@@ -15,9 +15,11 @@ See [docs/scope.md](docs/scope.md) for the plan.
 
 ## Run it yourself
 
+Needs [Godot 4.8](https://godotengine.org/download) (`winget install GodotEngine.GodotEngine`).
+
 ```
-npm install
-npm run dev      # http://localhost:5173
-npm run check    # typecheck + headless sim of every level
-npm run build    # static bundle in dist/
+godot --path . --import                   # first time: build the import cache
+godot --path .                            # play
+godot --path . -e                         # open the editor
+godot --headless --path . -s tests/check.gd   # headless sim check of every level
 ```

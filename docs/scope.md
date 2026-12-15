@@ -56,13 +56,13 @@ Same idea, our own content: new name, rooms, toys, monsters, art and sound.
 
 ## Tech
 
-- **TypeScript + Vite + PixiJS 8** (2D WebGL). Same toolchain as oxare, swapping Three.js for Pixi since the game is flat top-down.
-- **Sim/view split.** `sim.ts` is pure, deterministic, fixed 60 Hz tick. The view interpolates. This makes fast-forward trivial, enables replays, and lets `scripts/check.ts` play every level headlessly in Node.
-- **Grid:** tile grid for building and clutter; monsters follow a spline through path waypoints.
-- **Data-driven:** towers, monsters, waves, rooms as typed data; the editor writes the same JSON.
-- **Art:** procedural vector shapes first (fast to iterate, crisp on any screen); swap in drawn sprites later if wanted.
-- **Input:** pointer events, works the same for mouse and touch; landscape-first, playable portrait.
-- **Hosting:** static build (GitHub Pages or Vercel).
+- **Godot 4.8, GDScript, GL Compatibility renderer** (runs on desktop, mobile and web exports from one project). Chosen as an experiment after oxare's web stack; 2D top-down needs nothing more.
+- **Sim/view split.** `sim/` is plain `RefCounted` GDScript: whole game state, fixed 60 Hz tick, seeded RNG, no nodes. `view/` reads it and draws. This keeps fast-forward trivial, enables replays, and lets `tests/check.gd` play every level headlessly.
+- **Grid:** tile grid for building and clutter; monsters follow a `Curve2D` through path waypoints.
+- **Data-driven:** towers, monsters, waves, rooms as JSON in `data/`; the editor writes the same JSON.
+- **Art:** procedural `_draw()` shapes first; swap in sprites later if wanted.
+- **Scenes written as text:** keep `.tscn` files small and build most of the tree from code, so they stay easy to diff and edit outside the editor.
+- **Hosting:** web export to GitHub Pages; desktop/mobile exports later.
 
 ## Not in scope (for now)
 

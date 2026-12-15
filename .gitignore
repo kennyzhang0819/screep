@@ -1,3 +1,4 @@
-node_modules
-dist
-*.local
+.godot/
+/build/
+*.tmp
+export_presets.cfg
