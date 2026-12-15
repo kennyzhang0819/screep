@@ -2,6 +2,10 @@ extends Node2D
 ## Runs the sim at a fixed tick, draws the room, and turns taps into sim commands.
 ## Never mutates sim state directly.
 
+const Defs := preload("res://sim/defs.gd")
+const Sim := preload("res://sim/sim.gd")
+const Hud := preload("res://view/hud.gd")
+
 const ROOM := "res://data/rooms/lights_out.json"
 const TILE := 80.0
 const ORIGIN := Vector2(0, 80)
@@ -45,7 +49,8 @@ func _ready() -> void:
 
 
 func restart() -> void:
-	sim = Sim.from_file(ROOM)
+	sim = Sim.new()
+	sim.load_file(ROOM)
 	speed = 1
 	paused = false
 	_deselect()

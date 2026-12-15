@@ -1,7 +1,9 @@
-class_name Hud
 extends CanvasLayer
 ## Top bar, side panel (build / tower info) and the end screen. Built in code.
 ## Emits signals; main.gd turns them into sim commands.
+
+const Defs := preload("res://sim/defs.gd")
+const Sim := preload("res://sim/sim.gd")
 
 signal start_pressed
 signal speed_pressed

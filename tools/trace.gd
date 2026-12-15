@@ -1,9 +1,14 @@
 extends SceneTree
 ## Prints the bot's run wave by wave: godot --headless --path . -s tools/trace.gd
 
+const Defs := preload("res://sim/defs.gd")
+const Sim := preload("res://sim/sim.gd")
+const Bot := preload("res://sim/bot.gd")
+
 func _initialize() -> void:
-	var sim := Sim.from_file("res://data/rooms/lights_out.json")
-	var bot := Bot.lights_out()
+	var sim := Sim.new()
+	sim.load_file("res://data/rooms/lights_out.json")
+	var bot := Bot.new(Bot.lights_out_plan())
 	var w := -1
 	var leaks := 0
 	while not sim.state in ["won", "lost"] and sim.tick < 60 * 60 * 30:

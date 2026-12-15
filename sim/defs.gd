@@ -1,4 +1,3 @@
-class_name Defs
 extends RefCounted
 ## Unit stats. Distances in tiles, times in seconds. Arrays are per level (0..2).
 ## cost[0] builds, cost[1] and cost[2] upgrade.

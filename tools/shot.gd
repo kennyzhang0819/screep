@@ -3,6 +3,9 @@ extends SceneTree
 ## godot --path . -s tools/shot.gd -- out.png [bot_seconds] [select_x,select_y]
 ## bot_seconds > 0 lets the scripted bot play that long first.
 
+const Sim := preload("res://sim/sim.gd")
+const Bot := preload("res://sim/bot.gd")
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := args[0] if args.size() > 0 else "user://shot.png"
@@ -10,7 +13,7 @@ func _initialize() -> void:
 	var game: Node2D = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	var bot := Bot.lights_out()
+	var bot := Bot.new(Bot.lights_out_plan())
 	var sim: Sim = game.sim
 	while sim.tick < seconds * Sim.TICK_HZ and not sim.state in ["won", "lost"]:
 		bot.act(sim)

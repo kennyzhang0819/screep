@@ -18,7 +18,6 @@ See [docs/scope.md](docs/scope.md) for the plan.
 Needs [Godot 4.8](https://godotengine.org/download) (`winget install GodotEngine.GodotEngine`).
 
 ```
-godot --path . --import                   # first time: build the import cache
 godot --path .                            # play
 godot --path . -e                         # open the editor
 godot --headless --path . -s tests/check.gd        # balance + rules check, plays the room headlessly

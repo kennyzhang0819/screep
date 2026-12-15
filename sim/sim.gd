@@ -1,7 +1,8 @@
-class_name Sim
 extends RefCounted
 ## Whole game state and a fixed 60 Hz tick. No Node, scene, Input or rendering here.
 ## Positions are in tiles; tile (c, r) spans c..c+1, r..r+1.
+
+const Defs := preload("res://sim/defs.gd")
 
 const TICK_HZ := 60
 const DT := 1.0 / TICK_HZ
@@ -40,11 +41,8 @@ var _next_id := 1
 var _pending: Array = []
 
 
-static func from_file(file: String) -> Sim:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
-	var sim := Sim.new()
-	sim.load_room(data)
-	return sim
+func load_file(file: String) -> void:
+	load_room(JSON.parse_string(FileAccess.get_file_as_string(file)))
 
 
 func load_room(data: Dictionary) -> void:

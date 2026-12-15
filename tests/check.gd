@@ -1,6 +1,10 @@
 extends SceneTree
 ## Headless check: godot --headless --path . -s tests/check.gd
 
+const Defs := preload("res://sim/defs.gd")
+const Sim := preload("res://sim/sim.gd")
+const Bot := preload("res://sim/bot.gd")
+
 const ROOM := "res://data/rooms/lights_out.json"
 const MAX_TICKS := Sim.TICK_HZ * 60 * 30
 
@@ -12,7 +16,7 @@ func _initialize() -> void:
 	check_idle_loses()
 	check_lazy_loses()
 	var a := check_bot_wins()
-	var b := run(Bot.lights_out())
+	var b := run(Bot.new(Bot.lights_out_plan()))
 	expect(a.tick == b.tick and a.money == b.money and a.lives == b.lives, "bot run is deterministic")
 	print("check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -25,7 +29,8 @@ func expect(ok: bool, what: String) -> void:
 
 
 func run(bot: Bot) -> Sim:
-	var sim := Sim.from_file(ROOM)
+	var sim := Sim.new()
+	sim.load_file(ROOM)
 	while not sim.state in ["won", "lost"] and sim.tick < MAX_TICKS:
 		if bot:
 			bot.act(sim)
@@ -37,7 +42,8 @@ func run(bot: Bot) -> Sim:
 
 
 func check_room() -> void:
-	var sim := Sim.from_file(ROOM)
+	var sim := Sim.new()
+	sim.load_file(ROOM)
 	expect(sim.path_len > 10.0, "path has length")
 	for c in sim.path_cells:
 		expect(sim.in_bounds(c), "path cell %s in bounds" % c)
@@ -79,7 +85,7 @@ func check_lazy_loses() -> void:
 
 
 func check_bot_wins() -> Sim:
-	var bot := Bot.lights_out()
+	var bot := Bot.new(Bot.lights_out_plan())
 	var sim := run(bot)
 	print("bot: %s at wave %d, lives %d, money %d, plan %d/%d, props left %d, %.0f s" % [
 		sim.state, sim.wave, sim.lives, sim.money, bot.next, bot.plan.size(), sim.props.size(),

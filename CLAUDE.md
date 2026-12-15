@@ -3,7 +3,8 @@
 Top-down 2D tower defense (bedroom, toy towers, nightmares from the closet). Godot 4.8 + GDScript, GL Compatibility renderer. No image assets to start: levels and unit stats are JSON in `data/`, art is procedural `_draw()`.
 
 - Original take, not a copy: no names, characters, art, sounds or level layouts from The Creeps!. Same genre and core idea; balance may follow docs/teardown.md.
-- Godot on this machine: `$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_*/Godot_v4.8-stable_win64_console.exe` (no `godot` alias). Run `--import` once after adding a `class_name` script, or headless runs can't find it.
+- Godot on this machine: `$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_*/Godot_v4.8-stable_win64_console.exe` (no `godot` alias).
+- No `class_name`: scripts reach each other with `const X := preload("res://...")`. A fresh clone has no `.godot/` class cache, so `class_name` types fail to parse when the game is run directly instead of opened in the editor first.
 - On every change: `godot --headless --path . -s tests/check.gd` (room sanity, idle and lazy builds lose, scripted bot wins, determinism) and `-s tests/input_check.gd` (taps through the real scene). Exit code 1 on failure.
 - Balance: `-s tools/trace.gd` prints the bot's run wave by wave (money, lives, leaks, towers). `sim/bot.gd` holds the scripted plan; if a balance change breaks it, say so rather than quietly re-tuning the plan.
 - To see the game: `godot --path . -s tools/shot.gd -- <out.png> [bot_seconds] [x,y]` lets the bot play, optionally selects a cell/tower, and saves a screenshot; read it. Headless windows are 64×64, so map test input through `root.get_final_transform()`.

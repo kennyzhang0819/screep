@@ -1,8 +1,10 @@
-class_name Bot
 extends RefCounted
 ## Scripted player for headless checks and screenshots. Works through `plan` in order,
 ## waiting until each step is affordable, and keeps towers busy clearing clutter.
 ## Step: {"op": "build"|"upgrade"|"sell", "kind": String, "at": Vector2i, "wave": int (optional min wave)}
+
+const Defs := preload("res://sim/defs.gd")
+const Sim := preload("res://sim/sim.gd")
 
 var plan: Array = []
 var next := 0
@@ -80,10 +82,10 @@ func _clutter_target(sim: Sim) -> Dictionary:
 	return best
 
 
-static func lights_out() -> Bot:
+static func lights_out_plan() -> Array:
 	var s := func(op: String, kind: String, x: int, y: int, w: int = 0) -> Dictionary:
 		return {"op": op, "kind": kind, "at": Vector2i(x, y), "wave": w}
-	return Bot.new([
+	return [
 		s.call("build", "slingshot", 8, 2),
 		s.call("build", "slingshot", 3, 3),
 		s.call("upgrade", "", 8, 2),
@@ -108,4 +110,4 @@ static func lights_out() -> Bot:
 		s.call("build", "robot", 4, 5),
 		s.call("upgrade", "", 4, 5),
 		s.call("upgrade", "", 4, 5),
-	])
+	]
