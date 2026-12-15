@@ -1,0 +1,23 @@
+# Screep
+
+Screep is my personal reimagination of the classic iOS tower defense game: The Creeps!. Screep is an anagram of the name. Nightmares crawl out of the closet every night and march toward a sleeping kid's bed; you stop them with towers built from toys. What made the original great was the clutter: every room is full of junk you have to clear to make room and money, so the order you clean up in matters as much as where you build. I wanted more of it on a modern engine, with my own rooms, toys and monsters, plus an editor so anyone can build a room.
+
+## Features
+
+In order of building:
+
+- A playable first room: toy towers, nightmare waves, clutter to clear (in progress).
+- A full campaign of new rooms designed by me.
+- A room editor for anyone to build any level.
+- Community rooms, shared and voted on.
+
+See [docs/scope.md](docs/scope.md) for the plan.
+
+## Run it yourself
+
+```
+npm install
+npm run dev      # http://localhost:5173
+npm run check    # typecheck + headless sim of every level
+npm run build    # static bundle in dist/
+```
