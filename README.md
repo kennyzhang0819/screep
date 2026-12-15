@@ -13,6 +13,8 @@ In order of building:
 
 See [docs/scope.md](docs/scope.md) for the plan.
 
+![Lights Out](docs/images/lights-out.png)
+
 ## Run it yourself
 
 Needs [Godot 4.8](https://godotengine.org/download) (`winget install GodotEngine.GodotEngine`).
@@ -22,4 +24,5 @@ godot --path .                            # play
 godot --path . -e                         # open the editor
 godot --headless --path . -s tests/check.gd        # balance + rules check, plays the room headlessly
 godot --headless --path . -s tests/input_check.gd  # taps through the real scene
+python art/make_art.py                             # redraw sprites (pip install skia-python)
 ```

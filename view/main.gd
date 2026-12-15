@@ -1,29 +1,26 @@
 extends Node2D
-## Runs the sim at a fixed tick, draws the room, and turns taps into sim commands.
+## Runs the sim at a fixed tick, draws the room from sprites, and turns taps into sim commands.
 ## Never mutates sim state directly.
 
 const Defs := preload("res://sim/defs.gd")
 const Sim := preload("res://sim/sim.gd")
 const Hud := preload("res://view/hud.gd")
+const Art := preload("res://view/art.gd")
 
 const ROOM := "res://data/rooms/lights_out.json"
-const TILE := 80.0
-const ORIGIN := Vector2(0, 80)
-
-const C_FLOOR_A := Color("261f3b")
-const C_FLOOR_B := Color("2b2343")
-const C_RUG := Color("5a3f6e")
-const C_RUG_EDGE := Color("7a5a90")
-const C_SELECT := Color(1, 1, 1, 0.18)
-const C_FOCUS := Color("ff4d5e")
-const C_MONEY := Color("ffd166")
+const ROOM_ART := "room_lights_out"
+const TILE := 90.0
+const ORIGIN := Vector2(100, 0)
+## Monster sprites are 256 px with a ~180 px body.
+const ENEMY_ART_SCALE := 256.0 / 180.0
+const C_MONEY := Color("ffd35a")
+const C_BAD := Color("ff5d73")
 
 var sim: Sim
 var speed := 1
 var paused := false
 var selected_cell := Vector2i(-1, -1)
 var selected_tower := -1
-var font: Font
 var hud: Hud
 
 var _acc := 0.0
@@ -31,12 +28,16 @@ var _time := 0.0
 var _floaters: Array = [] # {pos, text, color, t}
 var _rings: Array = [] # {pos, radius, color, t}
 var _punches: Array = [] # {from, to, t}
+var _recoil := {} # tower id -> seconds since last shot
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var layer := CanvasLayer.new()
+	add_child(layer)
 	hud = Hud.new()
-	add_child(hud)
+	hud.game = self
+	layer.add_child(hud)
 	hud.start_pressed.connect(func() -> void: sim.start_wave())
 	hud.speed_pressed.connect(func() -> void: speed = speed % 3 + 1)
 	hud.pause_pressed.connect(func() -> void: paused = not paused)
@@ -57,6 +58,7 @@ func restart() -> void:
 	_floaters.clear()
 	_rings.clear()
 	_punches.clear()
+	_recoil.clear()
 
 
 func _process(delta: float) -> void:
@@ -73,11 +75,13 @@ func _process(delta: float) -> void:
 		var fx_dt := delta * speed
 		for f in _floaters:
 			f.t += fx_dt
-			f.pos.y -= fx_dt * 0.6
+			f.pos.y -= fx_dt * 0.7
 		for r in _rings:
 			r.t += fx_dt
 		for p in _punches:
 			p.t += fx_dt
+		for id in _recoil:
+			_recoil[id] += fx_dt
 		_floaters = _floaters.filter(func(f: Dictionary) -> bool: return f.t < 1.0)
 		_rings = _rings.filter(func(r: Dictionary) -> bool: return r.t < 0.35)
 		_punches = _punches.filter(func(p: Dictionary) -> bool: return p.t < 0.12)
@@ -85,8 +89,8 @@ func _process(delta: float) -> void:
 		_deselect()
 	if selected_cell != Vector2i(-1, -1) and not sim.cell_free(selected_cell):
 		_deselect()
-	hud.refresh(self)
 	queue_redraw()
+	hud.queue_redraw()
 
 
 func _take_events() -> void:
@@ -95,16 +99,19 @@ func _take_events() -> void:
 			"kill", "payout":
 				_floaters.append({"pos": e.pos, "text": "+%d" % e.amount, "color": C_MONEY, "t": 0.0})
 			"interest":
-				_floaters.append({"pos": e.pos, "text": "+%d saved" % e.amount, "color": Color("ff9fc0"), "t": 0.0})
+				_floaters.append({"pos": e.pos, "text": "+%d" % e.amount, "color": Color("ffb3d1"), "t": 0.0})
 			"leak":
-				_floaters.append({"pos": e.pos, "text": "-%d" % e.amount, "color": C_FOCUS, "t": 0.0})
+				_floaters.append({"pos": e.pos, "text": "-%d" % e.amount, "color": C_BAD, "t": 0.0})
 			"boom":
-				var col := Color("9fdcff") if e.slow else Color("ffb36b")
+				var col := Color("bfe9ff") if e.slow else Color("ffb36b")
 				_rings.append({"pos": e.pos, "radius": e.radius, "color": col, "t": 0.0})
 			"punch":
 				_punches.append({"from": e.from, "to": e.to, "t": 0.0})
 			"build":
 				_rings.append({"pos": e.pos, "radius": 0.6, "color": Color.WHITE, "t": 0.0})
+	for t in sim.towers:
+		if t.active and t.kind != "nightlight" and t.kind != "piggy":
+			_recoil[t.id] = 0.0
 	sim.events.clear()
 
 
@@ -112,7 +119,9 @@ func _take_events() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_tap(event.position)
+		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+		if not hud.tap(at):
+			_tap(at)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -122,8 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_deselect()
 
 
-func _tap(screen: Vector2) -> void:
-	var local := (get_global_transform_with_canvas().affine_inverse() * screen - ORIGIN) / TILE
+func _tap(at: Vector2) -> void:
+	var local := (at - ORIGIN) / TILE
 	var cell := Vector2i(floori(local.x), floori(local.y))
 	if not sim.in_bounds(cell):
 		_deselect()
@@ -156,7 +165,6 @@ func _deselect() -> void:
 
 func _on_build(kind: String) -> void:
 	if sim.build(kind, selected_cell):
-		selected_tower = sim.tower_at(selected_cell).id
 		selected_cell = Vector2i(-1, -1)
 
 
@@ -171,284 +179,167 @@ func px(v: Vector2) -> Vector2:
 	return ORIGIN + v * TILE
 
 
+func sprite(name: String, center: Vector2, size: Vector2, tint := Color.WHITE, flip := false) -> void:
+	var t := Art.tex(name)
+	if t == null:
+		return
+	if flip:
+		draw_set_transform(center, 0.0, Vector2(-1, 1))
+		draw_texture_rect(t, Rect2(-size / 2, size), false, tint)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_texture_rect(t, Rect2(center - size / 2, size), false, tint)
+
+
 func _draw() -> void:
-	_draw_floor()
-	_draw_path()
+	draw_texture_rect(Art.tex(ROOM_ART), Rect2(0, 0, 1280, 720), false)
 	_draw_bed()
 	_draw_closet()
 	if selected_cell != Vector2i(-1, -1):
-		draw_rect(Rect2(px(Vector2(selected_cell)), Vector2(TILE, TILE)), C_SELECT)
-		draw_rect(Rect2(px(Vector2(selected_cell)), Vector2(TILE, TILE)), Color(1, 1, 1, 0.6), false, 2.0)
-	for p in sim.props:
-		_draw_prop(p)
+		var r := Rect2(px(Vector2(selected_cell)), Vector2(TILE, TILE)).grow(-4)
+		Art.panel(self, r, Color(1, 1, 1, 0.25), 14, 4)
 	for t in sim.towers:
 		if t.kind == "nightlight":
 			_draw_glow(t)
 	var sel := sim.find(selected_tower)
 	if not sel.is_empty() and sim.tower_range(sel) > 0.0:
-		draw_circle(px(sel.pos), sim.tower_range(sel) * TILE, Color(0.6, 1, 0.6, 0.12))
-		draw_arc(px(sel.pos), sim.tower_range(sel) * TILE, 0, TAU, 64, Color(0.6, 1, 0.6, 0.6), 2.0)
+		draw_circle(px(sel.pos), sim.tower_range(sel) * TILE, Color(1, 1, 1, 0.14))
+		draw_arc(px(sel.pos), sim.tower_range(sel) * TILE, 0, TAU, 96, Art.INK, 7.0)
+		draw_arc(px(sel.pos), sim.tower_range(sel) * TILE, 0, TAU, 96, Color("fff1d6"), 3.0)
+	var items: Array = []
+	for p in sim.props:
+		items.append([p.pos.y + p.size.y / 2.0, 0, p])
 	for t in sim.towers:
-		_draw_tower(t, t.id == selected_tower)
+		items.append([t.pos.y + 0.4, 1, t])
 	for e in sim.enemies:
-		_draw_enemy(e)
+		items.append([e.pos.y + 0.3, 2, e])
+	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for it in items:
+		match it[1]:
+			0: _draw_prop(it[2])
+			1: _draw_tower(it[2])
+			2: _draw_enemy(it[2])
 	for s in sim.shots:
 		_draw_shot(s)
 	for p in _punches:
-		draw_line(px(p.from), px(p.to), Color(1, 0.9, 0.5, 1.0 - p.t / 0.12), 5.0)
+		var k: float = 1.0 - p.t / 0.12
+		draw_line(px(p.from), px(p.to), Color(Art.INK, k), 12.0)
+		draw_line(px(p.from), px(p.to), Color(1, 0.9, 0.4, k), 6.0)
 	for r in _rings:
 		var k: float = r.t / 0.35
-		draw_arc(px(r.pos), r.radius * TILE * (0.5 + 0.5 * k), 0, TAU, 32, Color(r.color, 1.0 - k), 4.0)
+		var rad: float = r.radius * TILE * (0.5 + 0.5 * k)
+		draw_arc(px(r.pos), rad, 0, TAU, 40, Color(Art.INK, (1.0 - k) * 0.8), 9.0)
+		draw_arc(px(r.pos), rad, 0, TAU, 40, Color(r.color, 1.0 - k), 5.0)
 	_draw_focus()
 	for f in _floaters:
-		var a: float = 1.0 - f.t
-		_text(px(f.pos) + Vector2(0, -20), f.text, 20, Color(f.color, a), true)
-
-
-func _text(at: Vector2, s: String, size: int, col: Color, outline := false) -> void:
-	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var p := at - Vector2(w / 2.0, -size * 0.35)
-	if outline:
-		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0, 0, 0, col.a * 0.8))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
-
-
-func _draw_floor() -> void:
-	draw_rect(Rect2(ORIGIN, Vector2(sim.cols, sim.rows) * TILE), C_FLOOR_A)
-	for y in sim.rows * 2:
-		if y % 2 == 1:
-			draw_rect(Rect2(ORIGIN + Vector2(0, y * TILE / 2.0), Vector2(sim.cols * TILE, TILE / 2.0)), C_FLOOR_B)
-		var off := (y * 3 % 5) * TILE * 0.7
-		var x := off
-		while x < sim.cols * TILE:
-			draw_line(ORIGIN + Vector2(x, y * TILE / 2.0), ORIGIN + Vector2(x, (y + 1) * TILE / 2.0), Color(0, 0, 0, 0.25), 2.0)
-			x += TILE * 3.1
-	# moonlight from a window off the top-right
-	var moon := PackedVector2Array([px(Vector2(7.5, 0)), px(Vector2(10.5, 0)), px(Vector2(8.5, 8)), px(Vector2(4.0, 8))])
-	draw_colored_polygon(moon, Color(0.7, 0.75, 1.0, 0.05))
-
-
-func _draw_path() -> void:
-	for pass_i in 3:
-		var half: float = [TILE * 0.44, TILE * 0.38, TILE * 0.30][pass_i]
-		var col: Color = [C_RUG_EDGE, C_RUG, C_RUG.lightened(0.08)][pass_i]
-		for i in range(1, sim.path.size()):
-			var a := px(sim.path[i - 1])
-			var b := px(sim.path[i])
-			var r := Rect2(a, Vector2.ZERO).expand(b).grow(half)
-			draw_rect(r, col)
-	for i in range(1, sim.path.size()):
-		draw_dashed_line(px(sim.path[i - 1]), px(sim.path[i]), Color(1, 1, 1, 0.1), 3.0, 12.0)
+		var a: float = clampf(2.0 - f.t * 2.0, 0.0, 1.0)
+		Art.text(self, px(f.pos) + Vector2(0, -24), f.text, 26, Color(f.color, a), 9)
 
 
 func _draw_bed() -> void:
-	var head: Vector2i = sim.bed_cells[1]
-	var foot: Vector2i = sim.bed_cells[0]
-	var r := Rect2(px(Vector2(mini(head.x, foot.x), mini(head.y, foot.y))), Vector2.ONE * TILE).merge(
-		Rect2(px(Vector2(maxi(head.x, foot.x), maxi(head.y, foot.y))), Vector2.ONE * TILE)).grow(-6)
-	draw_rect(r, Color("8a6248"))
-	draw_rect(r.grow(-6), Color("6f8fd8"))
-	var hp := px(Vector2(head) + Vector2(0.5, 0.5))
-	draw_rect(Rect2(hp - Vector2(26, 18), Vector2(52, 30)), Color("eef0ff"))
-	draw_circle(hp + Vector2(0, 2), 13, Color("f4c7a1"))
-	draw_arc(hp + Vector2(0, 2), 13, PI, TAU, 12, Color("5a3a2a"), 7.0)
-	draw_line(hp + Vector2(-6, 6), hp + Vector2(-2, 6), Color("3a2a2a"), 2.0)
-	draw_line(hp + Vector2(2, 6), hp + Vector2(6, 6), Color("3a2a2a"), 2.0)
+	var a: Vector2i = sim.bed_cells[0]
+	var b: Vector2i = sim.bed_cells[1]
+	var top := Vector2(mini(a.x, b.x), mini(a.y, b.y))
+	var r := Rect2(px(top), Vector2(TILE, TILE * 2))
+	draw_texture_rect(Art.tex("bed"), r, false)
+	var head := r.position + Vector2(TILE * 0.5, TILE * 0.5)
 	for i in 3:
-		var z := hp + Vector2(24 + i * 8, -4 - i * 9 - sin(_time * 2 + i) * 2)
-		_text(z, "z", 14 + i * 3, Color(1, 1, 1, 0.5))
-	draw_rect(Rect2(r.position + Vector2(6, r.size.y * 0.55), Vector2(r.size.x - 12, 8)), Color("5876c0"))
+		var z := head + Vector2(26 + i * 10, -10 - i * 12 - sin(_time * 2 + i) * 3)
+		Art.text(self, z, "z", 16 + i * 4, Color(1, 1, 1, 0.85), 6)
 
 
 func _draw_closet() -> void:
-	var r := Rect2(px(Vector2(sim.spawn_cell)), Vector2(TILE, TILE)).grow(-4)
-	draw_rect(r.grow(4), Color("2a1d18"))
-	draw_rect(r, Color("6b4a3a"))
-	var glow := 0.55 + 0.3 * sin(_time * 3.0)
-	var gap := Rect2(r.position + Vector2(r.size.x * 0.46, 6), Vector2(r.size.x * 0.12, r.size.y - 12))
-	draw_rect(gap.grow(6), Color(0.75, 0.3, 1.0, glow * 0.3))
-	draw_rect(gap, Color(0.8, 0.4, 1.0, glow))
-	draw_rect(Rect2(r.position + Vector2(6, 6), Vector2(r.size.x * 0.4 - 6, r.size.y - 12)), Color("7d5a47"))
-	draw_rect(Rect2(r.position + Vector2(r.size.x * 0.6, 6), Vector2(r.size.x * 0.4 - 6, r.size.y - 12)), Color("7d5a47"))
-	draw_circle(gap.position + Vector2(-6, gap.size.y / 2), 3, Color("d8b46a"))
-	draw_circle(gap.end + Vector2(6, -gap.size.y / 2), 3, Color("d8b46a"))
+	var c := px(Vector2(sim.spawn_cell))
+	var r := Rect2(c + Vector2(0, -TILE * 0.22), Vector2(TILE, TILE * 1.22))
+	var glow := 0.5 + 0.25 * sin(_time * 3.0)
+	draw_circle(c + Vector2(TILE / 2, TILE / 2), TILE * 0.75, Color(0.75, 0.35, 1.0, glow * 0.25))
+	draw_texture_rect(Art.tex("closet"), r, false)
 
 
 func _bar(center: Vector2, frac: float, w: float) -> void:
-	var r := Rect2(center - Vector2(w / 2, 0), Vector2(w, 6))
-	draw_rect(r.grow(1), Color(0, 0, 0, 0.7))
-	draw_rect(Rect2(r.position, Vector2(w * clampf(frac, 0, 1), 6)), Color("7ee081").lerp(Color("ff5d5d"), 1.0 - frac))
+	var r := Rect2(center - Vector2(w / 2, 5), Vector2(w, 10))
+	draw_rect(r.grow(3), Art.INK)
+	draw_rect(r, Color("3a2f58"))
+	draw_rect(Rect2(r.position, Vector2(w * clampf(frac, 0, 1), 10)), Color("8be36b").lerp(Color("ff5d5d"), 1.0 - frac))
 
 
 func _draw_prop(p: Dictionary) -> void:
-	var c := px(p.pos)
-	var s := TILE
-	match p.kind:
-		"sock":
-			var col := Color("e07a8f")
-			draw_rect(Rect2(c + Vector2(-8, -22), Vector2(16, 28)), col)
-			draw_rect(Rect2(c + Vector2(-8, -2), Vector2(28, 14)), col)
-			draw_rect(Rect2(c + Vector2(-8, -22), Vector2(16, 6)), Color.WHITE)
-			draw_rect(Rect2(c + Vector2(-8, -10), Vector2(16, 4)), Color("f6d36b"))
-		"books":
-			var cols := [Color("c0504d"), Color("4f81bd"), Color("9bbb59"), Color("f2b84b")]
-			for i in 4:
-				var w := s * (0.62 - i * 0.06)
-				var r := Rect2(c + Vector2(-w / 2 + (i % 2) * 4 - 2, 16 - i * 11), Vector2(w, 10))
-				draw_rect(r, cols[i])
-				draw_line(r.position + Vector2(4, 5), r.position + Vector2(r.size.x - 4, 5), Color(1, 1, 1, 0.35), 1.0)
-		"toybox":
-			var r := Rect2(c - Vector2(s * 0.36, s * 0.26), Vector2(s * 0.72, s * 0.56))
-			draw_rect(r, Color("c46f3c"))
-			draw_rect(Rect2(r.position - Vector2(4, 8), Vector2(r.size.x + 8, 12)), Color("e08a4f"))
-			_star(c + Vector2(0, 6), 11, Color("ffe17a"))
-		"laundry":
-			var blobs := [[-0.45, 0.2, 0.42, "7aa2d8"], [0.35, 0.25, 0.45, "e8e2d0"], [-0.1, -0.3, 0.42, "d98c6a"],
-				[0.45, -0.35, 0.3, "8fcf9a"], [-0.5, -0.4, 0.28, "c79ad6"], [0.0, 0.45, 0.35, "f0c75e"]]
-			for b in blobs:
-				draw_circle(c + Vector2(b[0], b[1]) * s, b[2] * s, Color(b[3]).darkened(0.25))
-				draw_circle(c + Vector2(b[0], b[1]) * s + Vector2(-3, -3), b[2] * s * 0.88, Color(b[3]))
+	var size: Vector2 = Vector2(p.size) * TILE
+	var shake := 0.0
+	if p.hp < p.max_hp and sim.focus_id == p.id:
+		shake = sin(_time * 30.0) * 1.5
+	sprite("prop_" + p.kind, px(p.pos) + Vector2(shake, 0), size)
 	if p.hp < p.max_hp:
-		_bar(c + Vector2(0, -p.size.y * s / 2.0 + 2), p.hp / p.max_hp, 46 * p.size.x)
-
-
-func _star(c: Vector2, r: float, col: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 10:
-		var a := -PI / 2 + i * PI / 5
-		pts.append(c + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.45))
-	draw_colored_polygon(pts, col)
+		_bar(px(p.pos) + Vector2(0, -size.y / 2 + 4), p.hp / p.max_hp, 50 * p.size.x)
 
 
 func _draw_glow(t: Dictionary) -> void:
 	var r := sim.tower_range(t) * TILE
-	var flick := 0.06 + (0.03 * sin(_time * 5.0) if t.active else 0.0)
-	draw_circle(px(t.pos), r, Color(1, 0.85, 0.45, flick))
-	draw_circle(px(t.pos), r * 0.55, Color(1, 0.85, 0.45, flick * 0.8))
+	var flick := 0.10 + (0.03 * sin(_time * 5.0) if t.active else 0.0)
+	draw_circle(px(t.pos), r, Color(1, 0.9, 0.5, flick))
+	draw_circle(px(t.pos), r * 0.6, Color(1, 0.9, 0.5, flick * 0.8))
+	draw_arc(px(t.pos), r, 0, TAU, 80, Color(1, 0.9, 0.5, 0.35), 3.0)
 
 
-func _draw_tower(t: Dictionary, selected: bool) -> void:
+func _draw_tower(t: Dictionary) -> void:
 	var c := px(t.pos)
-	draw_circle(c + Vector2(0, 6), 30, Color(0, 0, 0, 0.35))
-	draw_circle(c, 30, Color("4a4066") if not selected else Color("6a5c94"))
-	draw_arc(c, 30, 0, TAU, 32, Color("8a7bb8"), 2.0)
-	match t.kind:
-		"slingshot":
-			draw_line(c + Vector2(0, 18), c + Vector2(0, 2), Color("8b5a2b"), 6.0)
-			draw_line(c + Vector2(0, 4), c + Vector2(-12, -16), Color("8b5a2b"), 6.0)
-			draw_line(c + Vector2(0, 4), c + Vector2(12, -16), Color("8b5a2b"), 6.0)
-			var pull := 6.0 if t.cd > 0.4 else 0.0
-			draw_polyline(PackedVector2Array([c + Vector2(-12, -16), c + Vector2(0, -8 + pull), c + Vector2(12, -16)]), Color("e05a5a"), 3.0)
-		"bubble":
-			draw_line(c + Vector2(-10, 16), c + Vector2(6, -6), Color("d8d0f0"), 4.0)
-			draw_arc(c + Vector2(10, -11), 11, 0, TAU, 20, Color("d8d0f0"), 3.0)
-			draw_circle(c + Vector2(10, -11), 9, Color(0.6, 0.85, 1.0, 0.35))
-			draw_circle(c + Vector2(-12, -14), 5, Color(0.6, 0.85, 1.0, 0.5))
-		"mortar":
-			draw_circle(c, 20, Color("6d7280"))
-			draw_circle(c + Vector2(0, -4), 12, Color("22252c"))
-			draw_circle(c + Vector2(-5, -9), 4, Color(1, 1, 1, 0.35))
-		"robot":
-			var bob := sin(_time * 10.0) * 2.0 if t.active else 0.0
-			var r := Rect2(c + Vector2(-15, -16 + bob), Vector2(30, 30))
-			draw_rect(r, Color("b9c3cf"))
-			draw_rect(Rect2(r.position + Vector2(5, 7), Vector2(20, 9)), Color("2a2f3a"))
-			draw_circle(r.position + Vector2(10, 11), 3, Color("ff6b6b"))
-			draw_circle(r.position + Vector2(20, 11), 3, Color("ff6b6b"))
-			draw_line(c + Vector2(15, 0 + bob), c + Vector2(24, 0 + bob), Color("d8b46a"), 4.0)
-			draw_line(c + Vector2(24, -6 + bob), c + Vector2(24, 6 + bob), Color("d8b46a"), 4.0)
-		"nightlight":
-			draw_rect(Rect2(c + Vector2(-8, 6), Vector2(16, 10)), Color("e8e2d0"))
-			draw_circle(c + Vector2(0, -4), 15, Color("fff0a8") if t.active else Color("f2df8a"))
-			draw_circle(c + Vector2(0, -4), 22, Color(1, 0.9, 0.5, 0.25))
-		"piggy":
-			draw_circle(c + Vector2(0, 2), 19, Color("f7a8c4"))
-			draw_circle(c + Vector2(15, 0), 8, Color("f48fb1"))
-			draw_circle(c + Vector2(13, -1), 2, Color("b55d7c"))
-			draw_circle(c + Vector2(17, -1), 2, Color("b55d7c"))
-			draw_circle(c + Vector2(5, -6), 2.5, Color("3a2a3a"))
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -16), c + Vector2(2, -24), c + Vector2(4, -14)]), Color("f48fb1"))
-			draw_rect(Rect2(c + Vector2(-6, -18), Vector2(10, 3)), Color("8a4a60"))
-			_text(c + Vector2(0, -42), "%d" % int(t.bank), 16, Color("ffc6dc"), true)
-	for i in t.level + 1:
-		draw_circle(c + Vector2((i - t.level / 2.0) * 10, 24), 4, Color("ffd166"))
+	var tile := Vector2(TILE, TILE)
+	if t.id == selected_tower:
+		draw_circle(c + Vector2(0, 6), TILE * 0.46, Color(1, 1, 1, 0.3))
+	sprite("plate_%d" % (t.level + 1), c, tile)
+	var since: float = _recoil.get(t.id, 1.0)
+	var kick := 1.0 + maxf(0.0, 0.12 - since) * 1.2
+	var lift := Vector2(0, -TILE * 0.16)
+	if t.kind == "robot" and t.active:
+		lift.y += sin(_time * 14.0) * 3.0
+	var size: Vector2 = tile * (0.92 + t.level * 0.06)
+	sprite("tower_" + t.kind, c + lift, Vector2(size.x * kick, size.y / kick))
+	if t.kind == "piggy":
+		Art.text(self, c + Vector2(0, TILE * 0.42), "%d" % int(t.bank), 20, Color("ffd1e3"), 7)
 
 
 func _draw_enemy(e: Dictionary) -> void:
 	var def: Dictionary = Defs.ENEMIES[e.kind]
+	var d: float = def.radius * 2.0 * TILE * ENEMY_ART_SCALE
 	var c := px(e.pos)
-	var r: float = def.radius * TILE
-	var wob := sin(_time * 8.0 + e.id) * 2.0
-	var alpha := 1.0 if e.revealed else 0.22
-	var col := Color.WHITE
-	match e.kind:
-		"crawler": col = Color("7bd389")
-		"skitter": col = Color("f2c14e")
-		"shellback": col = Color("8d99ae")
-		"shade": col = Color("6b4c9a")
-		"splitter": col = Color("ef6f6c")
-		"moth": col = Color("c9b6e4")
-		"boogeyman": col = Color("3d2c5e")
-	col.a = alpha
-	if def.get("flying", false):
-		c.y -= 10 + wob
-		draw_circle(px(e.pos) + Vector2(0, 8), r * 0.7, Color(0, 0, 0, 0.25 * alpha))
-		var flap := absf(sin(_time * 16.0 + e.id)) * 0.6 + 0.4
-		draw_colored_polygon(PackedVector2Array([c, c + Vector2(-r * 1.5, -r * flap), c + Vector2(-r * 1.2, r * 0.6)]), Color(col, alpha * 0.8))
-		draw_colored_polygon(PackedVector2Array([c, c + Vector2(r * 1.5, -r * flap), c + Vector2(r * 1.2, r * 0.6)]), Color(col, alpha * 0.8))
-	else:
-		draw_circle(c + Vector2(0, r * 0.6), r * 0.9, Color(0, 0, 0, 0.25 * alpha))
-	if e.kind == "shellback":
-		draw_circle(c, r, col)
-		draw_arc(c, r * 0.7, PI * 1.1, PI * 1.9, 12, Color(0.3, 0.33, 0.4, alpha), 5.0)
-		draw_arc(c, r, 0, TAU, 24, Color(0.25, 0.28, 0.35, alpha), 4.0)
-	elif e.kind == "boogeyman":
-		draw_circle(c, r, col)
-		for i in 7:
-			var a := PI + i * PI / 6.0
-			draw_line(c + Vector2(cos(a), sin(a)) * r * 0.8, c + Vector2(cos(a), sin(a)) * (r + 8 + wob), col, 5.0)
-	else:
-		draw_circle(c + Vector2(0, wob * 0.5), r, col)
-		if e.kind == "skitter":
-			for i in 3:
-				var y := -4.0 + i * 5.0
-				draw_line(c + Vector2(-r, y), c + Vector2(-r - 7, y + wob), col, 2.0)
-				draw_line(c + Vector2(r, y), c + Vector2(r + 7, y - wob), col, 2.0)
-		if e.kind == "splitter":
-			draw_line(c + Vector2(0, -r), c + Vector2(0, r), Color(0.5, 0.15, 0.15, alpha), 2.0)
+	var bounce := absf(sin(_time * 9.0 + e.id))
+	var size := Vector2(d * (1.0 + bounce * 0.05), d * (1.0 - bounce * 0.05))
+	var tint := Color.WHITE
+	if not e.revealed:
+		tint.a = 0.25
 	if e.slow > 0.0:
-		draw_arc(c, r + 4, 0, TAU, 24, Color(0.6, 0.85, 1.0, 0.8 * alpha), 3.0)
-	var eye := r * 0.32
-	var look: Vector2 = e.dir * eye * 0.35
-	var eye_col := Color("ff3b3b") if e.kind == "boogeyman" else Color.WHITE
-	for sx in [-1, 1]:
-		var ep := c + Vector2(sx * r * 0.38, -r * 0.15)
-		draw_circle(ep, eye, Color(eye_col, alpha))
-		draw_circle(ep + look, eye * 0.5, Color(0.05, 0.05, 0.1, alpha))
+		tint = tint * Color(0.7, 0.9, 1.25, 1.0)
+	if def.get("flying", false):
+		c.y -= 12 + sin(_time * 4.0 + e.id) * 4.0
+		draw_circle(px(e.pos) + Vector2(0, d * 0.32), d * 0.22, Color(0, 0, 0, 0.25 * tint.a))
+	else:
+		c.y -= bounce * 4.0
+	sprite("enemy_" + e.kind, c - Vector2(0, d * 0.12), size, tint, e.dir.x > 0.1)
+	if e.slow > 0.0:
+		for i in 3:
+			var a := _time * 3.0 + i * TAU / 3.0
+			draw_circle(c + Vector2(cos(a), sin(a) * 0.4) * d * 0.38, 5, Color(0.75, 0.93, 1.0, 0.85))
 	if e.hp < e.max_hp and e.revealed:
-		_bar(c + Vector2(0, -r - 12), e.hp / e.max_hp, maxf(36.0, r * 2.0))
+		_bar(c + Vector2(0, -d * 0.5 - 4), e.hp / e.max_hp, maxf(44.0, d * 0.55))
 
 
 func _draw_shot(s: Dictionary) -> void:
 	match s.kind:
 		"slingshot":
-			draw_circle(px(s.pos), 5, Color("c9c2b5"))
+			sprite("shot_slingshot", px(s.pos), Vector2(22, 22))
 		"bubble":
-			draw_circle(px(s.pos), 9, Color(0.6, 0.85, 1.0, 0.35))
-			draw_arc(px(s.pos), 9, 0, TAU, 16, Color(0.8, 0.95, 1.0, 0.9), 2.0)
+			sprite("shot_bubble", px(s.pos), Vector2(30, 30))
 		"mortar":
 			var k: float = minf(1.0, s.t / s.flight)
-			var lift := sin(PI * k) * TILE * 0.9
-			draw_circle(px(s.pos), 6, Color(0, 0, 0, 0.3))
-			draw_circle(px(s.pos) - Vector2(0, lift), 8, Color("5ec8e5"))
-			draw_circle(px(s.pos) - Vector2(2, lift + 2), 3, Color(1, 1, 1, 0.6))
+			var lift := sin(PI * k) * TILE * 1.1
+			draw_circle(px(s.pos), 9, Color(0, 0, 0, 0.3))
+			sprite("shot_mortar", px(s.pos) - Vector2(0, lift), Vector2(28, 28))
 
 
 func _draw_focus() -> void:
 	var f := sim.find(sim.focus_id)
 	if f.is_empty():
 		return
-	var top: float = (f.size.y / 2.0 * TILE) if f.has("size") else Defs.ENEMIES[f.kind].radius * TILE + 14
-	var c := px(f.pos) - Vector2(0, top + 14 + sin(_time * 6.0) * 4.0)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-11, -12), c + Vector2(11, -12), c + Vector2(0, 4)]), C_FOCUS)
-	draw_polyline(PackedVector2Array([c + Vector2(-11, -12), c + Vector2(11, -12), c + Vector2(0, 4), c + Vector2(-11, -12)]), Color(0.3, 0, 0), 2.0)
+	var top: float = (f.size.y / 2.0 * TILE) if f.has("size") else Defs.ENEMIES[f.kind].radius * TILE * 1.6
+	var c := px(f.pos) - Vector2(0, top + 22 + sin(_time * 6.0) * 5.0)
+	sprite("ui_focus", c, Vector2(38, 38))

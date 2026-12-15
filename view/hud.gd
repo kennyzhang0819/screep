@@ -1,9 +1,7 @@
-extends CanvasLayer
-## Top bar, side panel (build / tower info) and the end screen. Built in code.
-## Emits signals; main.gd turns them into sim commands.
-
-const Defs := preload("res://sim/defs.gd")
-const Sim := preload("res://sim/sim.gd")
+extends Node2D
+## Floating HUD drawn over the room: money/lives, wave pill, round buttons, the build tray,
+## the upgrade/sell bubbles next to a selected tower, and the end screen.
+## It only emits signals; main.gd turns them into sim commands.
 
 signal start_pressed
 signal speed_pressed
@@ -14,269 +12,178 @@ signal sell_pressed
 signal close_pressed
 signal restart_pressed
 
-const BG := Color("17132a")
-const PANEL := Color("201a38")
-const ACCENT := Color("ffd166")
-const TEXT := Color("ece6ff")
-const MUTED := Color("9a90c0")
+const Defs := preload("res://sim/defs.gd")
+const Art := preload("res://view/art.gd")
 
-var money_label: Label
-var lives_label: Label
-var wave_label: Label
-var next_label: Label
-var start_button: Button
-var speed_button: Button
-var pause_button: Button
-var side: VBoxContainer
-var end_panel: PanelContainer
-var end_title: Label
-var end_stars: StarRow
+const CREAM := Color("fff1d6")
+const GOLD := Color("ffd35a")
+const CARD := Vector2(104, 116)
 
-var _side_key := ""
-var _build_buttons := {}
-var _upgrade_button: Button
-var _sell_button: Button
-var _tower_stats: Label
+var game: Node2D
+var _hits: Array = [] # [Rect2, action, arg]
+var _tray_t := 0.0
+var _time := 0.0
 
 
 func _ready() -> void:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.theme = _make_theme()
-	add_child(root)
-
-	var top := Panel.new()
-	top.position = Vector2.ZERO
-	top.size = Vector2(1280, 80)
-	top.add_theme_stylebox_override("panel", _box(BG, 0))
-	root.add_child(top)
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(20, 0)
-	bar.size = Vector2(1240, 80)
-	bar.add_theme_constant_override("separation", 28)
-	top.add_child(bar)
-	money_label = _label(bar, "", 30, ACCENT)
-	lives_label = _label(bar, "", 26, Color("ff8fa3"))
-	var mid := VBoxContainer.new()
-	mid.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid.add_theme_constant_override("separation", 0)
-	bar.add_child(mid)
-	wave_label = _label(mid, "", 24, TEXT)
-	next_label = _label(mid, "", 16, MUTED)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(spacer)
-	start_button = _button(bar, "Start", func() -> void: start_pressed.emit())
-	start_button.custom_minimum_size = Vector2(170, 56)
-	speed_button = _button(bar, "x1", func() -> void: speed_pressed.emit())
-	speed_button.custom_minimum_size = Vector2(70, 56)
-	pause_button = _button(bar, "Pause", func() -> void: pause_pressed.emit())
-	pause_button.custom_minimum_size = Vector2(110, 56)
-	for b in [start_button, speed_button, pause_button]:
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-
-	var side_bg := Panel.new()
-	side_bg.position = Vector2(960, 80)
-	side_bg.size = Vector2(320, 640)
-	side_bg.add_theme_stylebox_override("panel", _box(PANEL, 0))
-	root.add_child(side_bg)
-	side = VBoxContainer.new()
-	side.position = Vector2(16, 16)
-	side.size = Vector2(288, 608)
-	side.add_theme_constant_override("separation", 5)
-	side_bg.add_child(side)
-
-	end_panel = PanelContainer.new()
-	end_panel.add_theme_stylebox_override("panel", _box(Color(0.08, 0.06, 0.15, 0.95), 18, ACCENT))
-	end_panel.position = Vector2(290, 220)
-	end_panel.size = Vector2(380, 280)
-	end_panel.visible = false
-	root.add_child(end_panel)
-	var ev := VBoxContainer.new()
-	ev.alignment = BoxContainer.ALIGNMENT_CENTER
-	ev.add_theme_constant_override("separation", 18)
-	end_panel.add_child(ev)
-	end_title = _label(ev, "", 30, TEXT)
-	end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	end_title.autowrap_mode = TextServer.AUTOWRAP_WORD
-	end_stars = StarRow.new()
-	end_stars.custom_minimum_size = Vector2(340, 60)
-	ev.add_child(end_stars)
-	var again := _button(ev, "Play again", func() -> void: restart_pressed.emit())
-	again.custom_minimum_size = Vector2(200, 56)
-	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
-func refresh(game: Node2D) -> void:
-	var sim: Sim = game.sim
-	money_label.text = "$ %d" % sim.money
-	lives_label.text = "Lives %d" % sim.lives
-	wave_label.text = "Wave %d / %d" % [sim.wave, sim.waves.size()]
-	var nxt := sim.wave + (1 if sim.state in ["build", "between"] else 0)
-	var preview := sim.wave_preview(nxt)
-	next_label.text = ("Next: " + ", ".join(preview.map(func(g: Array) -> String:
-		return "%d %s" % [int(g[1]), Defs.ENEMIES[g[0]].name]))) if not preview.is_empty() and nxt > sim.wave else ""
-	match sim.state:
-		"build":
-			start_button.text = "Start wave"
-			start_button.disabled = false
-		"between":
-			start_button.text = "Next (%d)" % ceili(sim.gap_timer)
-			start_button.disabled = false
-		_:
-			start_button.text = "Wave %d" % sim.wave
-			start_button.disabled = true
-	speed_button.text = "x%d" % game.speed
-	pause_button.text = "Play" if game.paused else "Pause"
-	end_panel.visible = sim.state in ["won", "lost"]
-	if end_panel.visible:
-		end_title.text = "The kid slept through the night!" if sim.state == "won" else "The kid woke up!"
-		end_stars.count = sim.stars()
-		end_stars.queue_redraw()
-	_refresh_side(game, sim)
+func _process(delta: float) -> void:
+	_time += delta
+	var open: bool = game.selected_cell != Vector2i(-1, -1)
+	_tray_t = move_toward(_tray_t, 1.0 if open else 0.0, delta * 7.0)
 
 
-func _refresh_side(game: Node2D, sim: Sim) -> void:
-	var t := sim.find(game.selected_tower)
-	var key := "help"
-	if not t.is_empty():
-		key = "tower:%d" % t.id
-	elif game.selected_cell != Vector2i(-1, -1):
-		key = "build"
-	if key != _side_key:
-		_side_key = key
-		for c in side.get_children():
-			c.queue_free()
-		_build_buttons.clear()
-		match key:
-			"help": _show_help()
-			"build": _show_build()
-			_: _show_tower(t)
-	if key == "build":
-		for kind in _build_buttons:
-			_build_buttons[kind].disabled = sim.money < Defs.TOWERS[kind].cost[0]
-	elif not t.is_empty():
-		var def: Dictionary = Defs.TOWERS[t.kind]
-		var up := sim.upgrade_cost(t)
-		_upgrade_button.text = "Max level" if up < 0 else "Upgrade  $%d" % up
-		_upgrade_button.disabled = up < 0 or sim.money < up
-		_sell_button.text = ("Cash out  $%d" if t.kind == "piggy" else "Sell  $%d") % sim.sell_value(t)
-		_tower_stats.text = _stats(t, def)
+## Returns true if the tap landed on the HUD.
+func tap(at: Vector2) -> bool:
+	for i in range(_hits.size() - 1, -1, -1):
+		var h: Array = _hits[i]
+		if not h[0].has_point(at):
+			continue
+		match h[1]:
+			"start": start_pressed.emit()
+			"speed": speed_pressed.emit()
+			"pause": pause_pressed.emit()
+			"build": build_pressed.emit(h[2])
+			"upgrade": upgrade_pressed.emit()
+			"sell": sell_pressed.emit()
+			"restart": restart_pressed.emit()
+		return true
+	return false
 
 
-func _show_help() -> void:
-	_label(side, "Lights Out", 26, ACCENT)
-	var l := _label(side, "Nightmares crawl out of the closet and head for the bed.\n\n" +
-		"Tap an empty floor tile to build a toy.\n\nTap clutter or a monster to focus fire on it. " +
-		"Clutter pays out when it breaks and frees the floor.\n\nSpace pauses.", 18, TEXT)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.custom_minimum_size.x = 288
+func _hit(r: Rect2, action: String, arg := "") -> void:
+	_hits.append([r, action, arg])
 
 
-func _show_build() -> void:
-	_label(side, "Build", 24, ACCENT)
-	for kind in Defs.TOWER_ORDER:
-		var def: Dictionary = Defs.TOWERS[kind]
-		var b := _button(side, "%s   $%d" % [def.name, def.cost[0]], func() -> void: build_pressed.emit(kind))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(288, 42)
-		_build_buttons[kind] = b
-		var d := _label(side, def.desc, 13, MUTED)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD
-		d.custom_minimum_size.x = 288
-	_button(side, "Close", func() -> void: close_pressed.emit()).custom_minimum_size = Vector2(288, 40)
+func _icon(name: String, center: Vector2, size: float, tint := Color.WHITE) -> void:
+	var t := Art.tex(name)
+	if t:
+		draw_texture_rect(t, Rect2(center - Vector2(size, size) / 2, Vector2(size, size)), false, tint)
 
 
-func _show_tower(t: Dictionary) -> void:
-	var def: Dictionary = Defs.TOWERS[t.kind]
-	_label(side, "%s  L%d" % [def.name, t.level + 1], 26, ACCENT)
-	var d := _label(side, def.desc, 16, MUTED)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD
-	d.custom_minimum_size.x = 288
-	_tower_stats = _label(side, "", 18, TEXT)
-	_upgrade_button = _button(side, "", func() -> void: upgrade_pressed.emit())
-	_upgrade_button.custom_minimum_size = Vector2(288, 52)
-	_sell_button = _button(side, "", func() -> void: sell_pressed.emit())
-	_sell_button.custom_minimum_size = Vector2(288, 44)
-	_button(side, "Close", func() -> void: close_pressed.emit()).custom_minimum_size = Vector2(288, 40)
+func _button(name: String, center: Vector2, size: float, action: String, enabled := true) -> void:
+	var press := 1.0 + sin(_time * 4.0) * 0.03 if enabled and action == "start" else 1.0
+	_icon(name, center, size * press, Color.WHITE if enabled else Color(0.55, 0.55, 0.6, 0.8))
+	if enabled:
+		_hit(Rect2(center - Vector2(size, size) / 2, Vector2(size, size)), action)
 
 
-func _stats(t: Dictionary, def: Dictionary) -> String:
-	var lv: int = t.level
-	match t.kind:
-		"piggy":
-			return "Holds $%d\nInterest %d%% per wave\nCap $%d" % [int(t.bank), int(def.interest[lv] * 100), def.cap[lv]]
-		"nightlight":
-			return "Burn %d / s\nRange %.1f" % [def.dps[lv], def.range[lv]]
-		_:
-			var s := "Damage %d\nShots %.1f / s\nRange %.1f" % [def.dmg[lv], def.rate[lv], def.range[lv]]
-			if def.has("slow"):
-				s += "\nSlow %d%%" % int(def.slow[lv] * 100)
-			if def.has("splash"):
-				s += "\nSplash %.1f" % def.splash[lv]
-			return s
+func _draw() -> void:
+	_hits.clear()
+	var sim = game.sim
+	_draw_top(sim)
+	_draw_tower_bubbles(sim)
+	_draw_tray(sim)
+	if sim.towers.is_empty() and sim.wave == 0 and _tray_t == 0.0:
+		var r := Rect2(640 - 190, 650, 380, 50)
+		Art.panel(self, r, Color(0.11, 0.08, 0.16, 0.85), 25, 4)
+		Art.text(self, r.get_center(), "Tap the floor to build a toy", 24, CREAM, 8)
+	if sim.state in ["won", "lost"]:
+		_draw_end(sim)
 
 
-# --- widgets ---
+func _draw_top(sim) -> void:
+	_icon("ui_coin", Vector2(40, 38), 54)
+	Art.text(self, Vector2(72, 38), str(sim.money), 36, GOLD, 11, HORIZONTAL_ALIGNMENT_LEFT)
+	_icon("ui_heart", Vector2(40, 94), 48)
+	Art.text(self, Vector2(72, 94), str(sim.lives), 32, Color("ff9fb0"), 10, HORIZONTAL_ALIGNMENT_LEFT)
 
-func _label(parent: Node, text: String, size: int, col: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(l)
-	return l
+	var pill := Rect2(640 - 105, 10, 210, 48)
+	Art.panel(self, pill, Color(0.11, 0.08, 0.16, 0.85), 24, 4)
+	Art.text(self, pill.get_center(), "Wave %d / %d" % [sim.wave, sim.waves.size()], 26, CREAM, 8)
 
-
-func _button(parent: Node, text: String, on_press: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(on_press)
-	parent.add_child(b)
-	return b
-
-
-func _box(col: Color, radius: int, border := Color.TRANSPARENT) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = col
-	s.set_corner_radius_all(radius)
-	if border.a > 0.0:
-		s.set_border_width_all(3)
-		s.border_color = border
-	s.content_margin_left = 14
-	s.content_margin_right = 14
-	s.content_margin_top = 10
-	s.content_margin_bottom = 10
-	return s
+	_button("ui_btn_resume" if game.paused else "ui_btn_pause", Vector2(1236, 44), 72, "pause")
+	_button("ui_btn_speed%d" % game.speed, Vector2(1158, 44), 72, "speed")
+	var can_start: bool = sim.state in ["build", "between"]
+	_button("ui_btn_play", Vector2(1066, 48), 90, "start", can_start)
+	if sim.state == "between":
+		Art.text(self, Vector2(1066, 92), "%d" % ceili(sim.gap_timer), 24, CREAM, 8)
+	var nxt: int = sim.wave + (1 if can_start else 0)
+	var preview: Array = sim.wave_preview(nxt) if can_start else []
+	for i in preview.size():
+		var g: Array = preview[i]
+		var c := Vector2(984 - i * 74, 48)
+		_icon("enemy_" + g[0], c, 62)
+		Art.text(self, c + Vector2(18, 22), "x%d" % int(g[1]), 20, CREAM, 7)
 
 
-func _make_theme() -> Theme:
-	var th := Theme.new()
-	th.default_font_size = 20
-	th.set_stylebox("normal", "Button", _box(Color("3b3166"), 12))
-	th.set_stylebox("hover", "Button", _box(Color("4d4183"), 12))
-	th.set_stylebox("pressed", "Button", _box(Color("2c2450"), 12))
-	th.set_stylebox("disabled", "Button", _box(Color("2a2442"), 12))
-	th.set_color("font_color", "Button", TEXT)
-	th.set_color("font_hover_color", "Button", Color.WHITE)
-	th.set_color("font_pressed_color", "Button", ACCENT)
-	th.set_color("font_disabled_color", "Button", Color("6a6290"))
-	return th
+func _tower_center(t: Dictionary) -> Vector2:
+	return game.ORIGIN + t.pos * game.TILE
 
 
-class StarRow:
-	extends Control
-	var count := 0
+func _draw_tower_bubbles(sim) -> void:
+	var t: Dictionary = sim.find(game.selected_tower)
+	if t.is_empty():
+		return
+	var c := _tower_center(t)
+	var off: float = game.TILE * 0.98
+	var up_at := c + Vector2(0, -off)
+	var sell_at := c + Vector2(0, off)
+	if up_at.y < 70 or sell_at.y > 680:
+		up_at = c + Vector2(-off, 0)
+		sell_at = c + Vector2(off, 0)
+	var cost: int = sim.upgrade_cost(t)
+	if cost < 0:
+		_icon("ui_btn_max", up_at, 66, Color(1, 1, 1, 0.9))
+	else:
+		var ok: bool = sim.money >= cost
+		_button("ui_btn_up", up_at, 70, "upgrade", ok)
+		_price(up_at + Vector2(0, -44), cost, ok)
+	_button("ui_btn_sell", sell_at, 62, "sell")
+	_price(sell_at + Vector2(0, 40), sim.sell_value(t), true)
 
-	func _draw() -> void:
-		for i in 3:
-			var c := Vector2(size.x / 2 + (i - 1) * 70, size.y / 2)
-			var pts := PackedVector2Array()
-			for k in 10:
-				var a := -PI / 2 + k * PI / 5
-				pts.append(c + Vector2(cos(a), sin(a)) * (28.0 if k % 2 == 0 else 12.0))
-			draw_colored_polygon(pts, Color("ffd166") if i < count else Color("3b3166"))
+
+func _price(center: Vector2, amount: int, ok: bool) -> void:
+	var s := str(amount)
+	var w := ThemeDB.fallback_font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var r := Rect2(center - Vector2((w + 40) / 2, 15), Vector2(w + 40, 30))
+	Art.panel(self, r, Color(0.11, 0.08, 0.16, 0.9), 15, 3)
+	_icon("ui_coin", r.position + Vector2(16, 15), 24)
+	Art.text(self, r.position + Vector2(29, 15), s, 22, GOLD if ok else Color("ff7a8a"), 6, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+func _draw_tray(sim) -> void:
+	if _tray_t <= 0.0:
+		return
+	var kinds: Array = Defs.TOWER_ORDER
+	var w: float = kinds.size() * (CARD.x + 10) + 30
+	var h := CARD.y + 30
+	var cell: Vector2i = game.selected_cell
+	var at_top := cell != Vector2i(-1, -1) and cell.y >= 5
+	var k := 1.0 - pow(1.0 - _tray_t, 3.0)
+	var y: float = lerpf(-h, 74, k) if at_top else lerpf(720, 720 - h - 10, k)
+	var panel := Rect2(640 - w / 2, y, w, h)
+	Art.panel(self, panel, Color(0.16, 0.11, 0.22, 0.94), 26, 5)
+	_hit(panel, "tray")
+	for i in kinds.size():
+		var kind: String = kinds[i]
+		var cost: int = Defs.TOWERS[kind].cost[0]
+		var ok: bool = sim.money >= cost
+		var r := Rect2(panel.position + Vector2(20 + i * (CARD.x + 10), 15), CARD)
+		var tint := Color.WHITE if ok else Color(0.6, 0.55, 0.65)
+		draw_texture_rect(Art.tex("ui_card"), r, false, tint)
+		var c := r.position + Vector2(CARD.x / 2, 46)
+		_icon("plate_1", c + Vector2(0, 4), 78, tint)
+		_icon("tower_" + kind, c + Vector2(0, -10), 74, tint)
+		_icon("ui_coin", r.position + Vector2(24, CARD.y - 20), 26)
+		Art.text(self, r.position + Vector2(40, CARD.y - 20), str(cost), 22, GOLD if ok else Color("ff7a8a"), 7, HORIZONTAL_ALIGNMENT_LEFT)
+		if not ok:
+			_icon("ui_no", r.position + Vector2(CARD.x - 20, 20), 30)
+		else:
+			_hit(r, "build", kind)
+
+
+func _draw_end(sim) -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.05, 0.03, 0.08, 0.55))
+	var r := Rect2(640 - 240, 170, 480, 340)
+	Art.panel(self, r, Color("2a1f3d"), 30, 6)
+	var won: bool = sim.state == "won"
+	Art.text(self, r.position + Vector2(240, 60), "Sweet dreams!" if won else "The kid woke up!", 40, GOLD if won else Color("ff9fb0"), 12)
+	for i in 3:
+		var lit: bool = i < sim.stars()
+		var pop := 1.0 + (0.08 * sin(_time * 5.0 + i) if lit else 0.0)
+		_icon("ui_star" if lit else "ui_star_empty", r.position + Vector2(240 + (i - 1) * 110, 160 - (16 if i == 1 else 0)), 100 * pop)
+	_hit(Rect2(0, 0, 1280, 720), "modal")
+	_button("ui_btn_again", r.position + Vector2(240, 270), 96, "restart")

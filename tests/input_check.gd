@@ -13,7 +13,9 @@ func _initialize() -> void:
 	game.hud.build_pressed.emit("slingshot")
 	var t: Dictionary = game.sim.tower_at(Vector2i(8, 2))
 	expect(not t.is_empty() and game.sim.money == 200, "build menu builds a slingshot")
-	expect(game.selected_tower == t.id, "new tower is selected")
+	expect(game.selected_cell == Vector2i(-1, -1), "building closes the tray")
+	await tap(game, Vector2i(8, 2))
+	expect(game.selected_tower == t.id, "tapping a tower selects it")
 	game.hud.upgrade_pressed.emit()
 	expect(game.sim.tower_at(Vector2i(8, 2)).level == 1, "upgrade button upgrades")
 	await tap(game, Vector2i(9, 2))
@@ -23,18 +25,23 @@ func _initialize() -> void:
 	await tap(game, Vector2i(8, 2))
 	game.hud.sell_pressed.emit()
 	expect(game.sim.tower_at(Vector2i(8, 2)).is_empty() and game.sim.money == 240, "sell refunds 80%")
-	game.hud.start_pressed.emit()
-	expect(game.sim.state == "wave", "start button starts the wave")
+	await tap_at(Vector2(1066, 48))
+	expect(game.sim.state == "wave", "tapping the floating start button starts the wave")
 	print("input check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
 
 
 func tap(game: Node2D, cell: Vector2i) -> void:
+	await tap_at(game.ORIGIN + (Vector2(cell) + Vector2(0.5, 0.5)) * game.TILE)
+
+
+func tap_at(at: Vector2) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
-	ev.position = root.get_final_transform() * (game.ORIGIN + (Vector2(cell) + Vector2(0.5, 0.5)) * game.TILE)
+	ev.position = root.get_final_transform() * at
 	root.push_input(ev)
+	await process_frame
 	await process_frame
 
 
