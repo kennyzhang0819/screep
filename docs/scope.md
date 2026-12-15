@@ -16,7 +16,9 @@ Same idea, our own content: new name, rooms, toys, monsters, art and sound.
 4. Monsters that reach the bed cost lives (big ones cost more).
 5. Clear all waves → 1–3 stars by lives left. Unlocks the next room.
 
-## Content for v0.1 (one playable room)
+## Content for v0.1 (one playable room): built
+
+Built as "Lights Out" (`data/rooms/lights_out.json`, stats in `sim/defs.gd`). Differences from the plan below: the Shade is targetable only inside a Nightlight's glow, the Moth follows the path (Mortar and Robot can't hit it), focus fire overrides normal targeting just like the reference, and the Piggy Bank holds everything paid into it and pays it all back on sale (not 80%).
 
 **Towers** (3 upgrade levels each, sell for 70%):
 

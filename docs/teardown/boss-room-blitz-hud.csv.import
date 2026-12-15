@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://do2lonxx4st6l"
+
+[deps]
+
+files=["res://docs/teardown/boss-room-blitz-hud.money.translation", "res://docs/teardown/boss-room-blitz-hud.score.translation", "res://docs/teardown/boss-room-blitz-hud.wave.translation", "res://docs/teardown/boss-room-blitz-hud.paused.translation"]
+
+source_file="res://docs/teardown/boss-room-blitz-hud.csv"
+dest_files=["res://docs/teardown/boss-room-blitz-hud.money.translation", "res://docs/teardown/boss-room-blitz-hud.score.translation", "res://docs/teardown/boss-room-blitz-hud.wave.translation", "res://docs/teardown/boss-room-blitz-hud.paused.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

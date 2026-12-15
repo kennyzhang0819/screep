@@ -6,7 +6,7 @@ Screep is my personal reimagination of the classic iOS tower defense game: The C
 
 In order of building:
 
-- A playable first room: toy towers, nightmare waves, clutter to clear (in progress).
+- A playable first room, "Lights Out": 6 toy towers, 7 nightmares, 15 waves, clutter to clear for money and floor space.
 - A full campaign of new rooms designed by me.
 - A room editor for anyone to build any level.
 - Community rooms, shared and voted on.
@@ -21,5 +21,6 @@ Needs [Godot 4.8](https://godotengine.org/download) (`winget install GodotEngine
 godot --path . --import                   # first time: build the import cache
 godot --path .                            # play
 godot --path . -e                         # open the editor
-godot --headless --path . -s tests/check.gd   # headless sim check of every level
+godot --headless --path . -s tests/check.gd        # balance + rules check, plays the room headlessly
+godot --headless --path . -s tests/input_check.gd  # taps through the real scene
 ```
