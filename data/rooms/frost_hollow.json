@@ -1,0 +1,302 @@
+{
+  "name": "Frost Hollow",
+  "theme": "frost",
+  "cols": 12,
+  "rows": 8,
+  "money": 450,
+  "lives": 10,
+  "path": [
+    [
+      0,
+      6
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      6,
+      6
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      8,
+      3
+    ],
+    [
+      10,
+      3
+    ],
+    [
+      10,
+      1
+    ]
+  ],
+  "props": [
+    {
+      "kind": "icepond",
+      "at": [
+        4,
+        4
+      ]
+    },
+    {
+      "kind": "icepond",
+      "at": [
+        1,
+        4
+      ]
+    },
+    {
+      "kind": "pine",
+      "at": [
+        9,
+        7
+      ]
+    },
+    {
+      "kind": "pine",
+      "at": [
+        2,
+        2
+      ]
+    },
+    {
+      "kind": "pine",
+      "at": [
+        10,
+        5
+      ]
+    },
+    {
+      "kind": "pine",
+      "at": [
+        11,
+        1
+      ]
+    },
+    {
+      "kind": "pine",
+      "at": [
+        6,
+        7
+      ]
+    },
+    {
+      "kind": "iceboulder",
+      "at": [
+        0,
+        2
+      ]
+    },
+    {
+      "kind": "iceboulder",
+      "at": [
+        8,
+        2
+      ]
+    },
+    {
+      "kind": "iceboulder",
+      "at": [
+        8,
+        0
+      ]
+    },
+    {
+      "kind": "iceboulder",
+      "at": [
+        1,
+        7
+      ]
+    },
+    {
+      "kind": "iceboulder",
+      "at": [
+        0,
+        3
+      ]
+    },
+    {
+      "kind": "iceboulder",
+      "at": [
+        3,
+        0
+      ]
+    },
+    {
+      "kind": "iceboulder",
+      "at": [
+        5,
+        6
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        11,
+        6
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        10,
+        6
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        8,
+        7
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        7,
+        3
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        7,
+        1
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        3,
+        7
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        11,
+        2
+      ]
+    },
+    {
+      "kind": "snowbush",
+      "at": [
+        11,
+        4
+      ]
+    }
+  ],
+  "waves": [
+    [
+      [
+        "crawler",
+        10
+      ]
+    ],
+    [
+      [
+        "skitter",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        10
+      ]
+    ],
+    [
+      [
+        "moth",
+        10
+      ]
+    ],
+    [
+      [
+        "splitter",
+        10
+      ]
+    ],
+    [
+      [
+        "shellback",
+        10
+      ]
+    ],
+    [
+      [
+        "skitter",
+        10
+      ]
+    ],
+    [
+      [
+        "shade",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        5
+      ],
+      [
+        "boogeyman",
+        1
+      ]
+    ],
+    [
+      [
+        "moth",
+        10
+      ]
+    ],
+    [
+      [
+        "shellback",
+        10
+      ]
+    ],
+    [
+      [
+        "shade",
+        10
+      ]
+    ],
+    [
+      [
+        "splitter",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        8
+      ],
+      [
+        "boogeyman",
+        2
+      ]
+    ]
+  ]
+}

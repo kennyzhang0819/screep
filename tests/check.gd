@@ -6,13 +6,16 @@ const Sim := preload("res://sim/sim.gd")
 const Bot := preload("res://sim/bot.gd")
 
 const ROOM := "res://data/rooms/lights_out.json"
+const OTHER_ROOMS := ["frost_hollow", "sunscorch_dunes", "ember_wastes"]
 const MAX_TICKS := Sim.TICK_HZ * 60 * 30
 
 var failures := 0
 
 
 func _initialize() -> void:
-	check_room()
+	check_room(ROOM)
+	for name in OTHER_ROOMS:
+		check_room("res://data/rooms/%s.json" % name)
 	check_idle_loses()
 	check_lazy_loses()
 	var a := check_bot_wins()
@@ -41,9 +44,9 @@ func run(bot: Bot) -> Sim:
 	return sim
 
 
-func check_room() -> void:
+func check_room(file: String) -> void:
 	var sim := Sim.new()
-	sim.load_file(ROOM)
+	sim.load_file(file)
 	expect(sim.path_len > 10.0, "path has length")
 	for c in sim.path_cells:
 		expect(sim.in_bounds(c), "path cell %s in bounds" % c)
@@ -61,7 +64,8 @@ func check_room() -> void:
 		for y in sim.rows:
 			if sim.cell_free(Vector2i(x, y)):
 				free += 1
-	print("room: path %.0f tiles, %d props, %d free cells, %d waves" % [sim.path_len, sim.props.size(), free, sim.waves.size()])
+	expect(free >= 25, "%s leaves room to build" % sim.room_name)
+	print("%s: path %.0f tiles, %d props, %d free cells, %d waves" % [sim.room_name, sim.path_len, sim.props.size(), free, sim.waves.size()])
 
 
 func check_idle_loses() -> void:

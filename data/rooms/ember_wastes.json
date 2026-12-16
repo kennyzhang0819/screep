@@ -1,0 +1,294 @@
+{
+  "name": "Ember Wastes",
+  "theme": "ember",
+  "cols": 12,
+  "rows": 8,
+  "money": 450,
+  "lives": 10,
+  "path": [
+    [
+      11,
+      6
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "props": [
+    {
+      "kind": "lavapool",
+      "at": [
+        0,
+        4
+      ]
+    },
+    {
+      "kind": "lavapool",
+      "at": [
+        9,
+        4
+      ]
+    },
+    {
+      "kind": "spire",
+      "at": [
+        3,
+        3
+      ]
+    },
+    {
+      "kind": "spire",
+      "at": [
+        7,
+        7
+      ]
+    },
+    {
+      "kind": "spire",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "spire",
+      "at": [
+        10,
+        1
+      ]
+    },
+    {
+      "kind": "spire",
+      "at": [
+        2,
+        0
+      ]
+    },
+    {
+      "kind": "obsidian",
+      "at": [
+        3,
+        2
+      ]
+    },
+    {
+      "kind": "obsidian",
+      "at": [
+        0,
+        7
+      ]
+    },
+    {
+      "kind": "obsidian",
+      "at": [
+        1,
+        6
+      ]
+    },
+    {
+      "kind": "obsidian",
+      "at": [
+        1,
+        7
+      ]
+    },
+    {
+      "kind": "obsidian",
+      "at": [
+        11,
+        1
+      ]
+    },
+    {
+      "kind": "obsidian",
+      "at": [
+        6,
+        5
+      ]
+    },
+    {
+      "kind": "obsidian",
+      "at": [
+        9,
+        7
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        4,
+        0
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        6,
+        3
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        4,
+        3
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        9,
+        0
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        3,
+        5
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        0,
+        6
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        3,
+        7
+      ]
+    },
+    {
+      "kind": "ashbush",
+      "at": [
+        11,
+        3
+      ]
+    }
+  ],
+  "waves": [
+    [
+      [
+        "crawler",
+        10
+      ]
+    ],
+    [
+      [
+        "skitter",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        10
+      ]
+    ],
+    [
+      [
+        "moth",
+        10
+      ]
+    ],
+    [
+      [
+        "splitter",
+        10
+      ]
+    ],
+    [
+      [
+        "shellback",
+        10
+      ]
+    ],
+    [
+      [
+        "skitter",
+        10
+      ]
+    ],
+    [
+      [
+        "shade",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        5
+      ],
+      [
+        "boogeyman",
+        1
+      ]
+    ],
+    [
+      [
+        "moth",
+        10
+      ]
+    ],
+    [
+      [
+        "shellback",
+        10
+      ]
+    ],
+    [
+      [
+        "shade",
+        10
+      ]
+    ],
+    [
+      [
+        "splitter",
+        10
+      ]
+    ],
+    [
+      [
+        "crawler",
+        8
+      ],
+      [
+        "boogeyman",
+        2
+      ]
+    ]
+  ]
+}

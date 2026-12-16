@@ -21,6 +21,7 @@ var waves: Array = []
 
 var tick := 0
 var money := 0
+var score := 0
 var lives := 0
 var max_lives := 0
 var wave := 0
@@ -49,6 +50,7 @@ func load_room(data: Dictionary) -> void:
 	room_name = data.name
 	cols = int(data.cols)
 	rows = int(data.rows)
+	score = 0
 	money = int(data.money)
 	lives = int(data.lives)
 	max_lives = lives
@@ -69,7 +71,9 @@ func load_room(data: Dictionary) -> void:
 	path_cells[pts[-1]] = true
 	path_len = path_cum[-1]
 	spawn_cell = pts[0]
-	bed_cells = [pts[-1], pts[-1] + (pts[-1] - pts[-2]).sign()]
+	bed_cells = [pts[-1]]
+	if not data.get("compact", false):
+		bed_cells.append(pts[-1] + (pts[-1] - pts[-2]).sign())
 	for p in data.props:
 		var kind: String = p.kind
 		var def: Dictionary = Defs.PROPS[kind]
@@ -256,8 +260,10 @@ func step() -> void:
 	_move_enemies()
 	if state == "lost":
 		return
-	_update_towers()
-	_update_shots()
+	# Towers hold fire until the first wave is started.
+	if state != "build":
+		_update_towers()
+		_update_shots()
 	_cleanup()
 	if state == "wave" and spawn_queue.is_empty() and enemies.is_empty():
 		if wave >= waves.size():
@@ -453,6 +459,7 @@ func _damage(ent: Dictionary, amount: float, pierce: bool) -> void:
 		return
 	var def: Dictionary = Defs.ENEMIES[ent.kind]
 	money += int(def.reward)
+	score += 10 * int(def.reward)
 	events.append({"type": "kill", "pos": ent.pos, "amount": int(def.reward), "kind": ent.kind})
 	if def.has("splits"):
 		for off in [-0.15, 0.15]:

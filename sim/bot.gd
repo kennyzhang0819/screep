@@ -44,7 +44,7 @@ func act(sim: Sim) -> void:
 		var p := _clutter_target(sim)
 		if not p.is_empty():
 			sim.set_focus(p.id)
-	if sim.state == "build" and next > 0 and (sim.focus_id == -1 or sim.tick > Sim.TICK_HZ * 30):
+	if sim.state == "build" and next > 0:
 		sim.start_wave()
 
 
@@ -90,12 +90,12 @@ static func lights_out_plan() -> Array:
 		s.call("build", "slingshot", 3, 3),
 		s.call("upgrade", "", 8, 2),
 		s.call("upgrade", "", 3, 3),
-		s.call("build", "piggy", 11, 1),
-		s.call("build", "robot", 9, 5),
-		s.call("build", "nightlight", 6, 3),
-		s.call("build", "mortar", 2, 3),
 		s.call("upgrade", "", 8, 2),
 		s.call("upgrade", "", 3, 3),
+		s.call("build", "robot", 9, 5),
+		s.call("build", "piggy", 11, 1),
+		s.call("build", "nightlight", 6, 3),
+		s.call("build", "mortar", 2, 3),
 		s.call("upgrade", "", 6, 3),
 		s.call("build", "bubble", 7, 2),
 		s.call("sell", "", 11, 1, 11),

@@ -20,15 +20,18 @@ func _initialize() -> void:
 		sim.step()
 		if sim.tick % 6 != 0:
 			sim.events.clear()
-	if args.size() > 2:
+	if args.size() > 2 and args[2] == "editor":
+		game.open_editor()
+	elif args.size() > 2:
 		var xy := args[2].split(",")
 		var c := Vector2i(int(xy[0]), int(xy[1]))
 		if not sim.tower_at(c).is_empty():
 			game.selected_tower = sim.tower_at(c).id
 		else:
 			game.selected_cell = c
+	game._update_aim(1.0)
 	game.paused = true
-	for i in 10:
+	for i in 30:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)
