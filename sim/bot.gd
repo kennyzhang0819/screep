@@ -1,113 +1,53 @@
 extends RefCounted
-## Scripted player for headless checks and screenshots. Works through `plan` in order,
-## waiting until each step is affordable, and keeps towers busy clearing clutter.
-## Step: {"op": "build"|"upgrade"|"sell", "kind": String, "at": Vector2i, "wave": int (optional min wave)}
+## Scripted player for headless checks and screenshots. It uses `LOADOUT`, buys its towers in
+## turn onto `spots` in order, and once it has `first_build` towers it spends on upgrading the
+## lowest-level tower before building more. `builds` false makes the lazy player that only
+## spends its starting money once.
 
-const Defs := preload("res://sim/defs.gd")
 const Sim := preload("res://sim/sim.gd")
 
-var plan: Array = []
-var next := 0
-var clear_clutter := true
+const LOADOUT := ["blaster", "cannon", "freezer", "laser", "pulse"]
+
+var spots: Array = []
+var builds := true
+var first_build := 4
+var _next := 0
+var _done_once := false
 
 
-func _init(steps: Array = []) -> void:
-	plan = steps
+func _init(tower_spots: Array = [], keep_building := true) -> void:
+	spots = tower_spots
+	builds = keep_building
 
 
 func act(sim: Sim) -> void:
-	if sim.state in ["won", "lost"]:
+	if sim.over() or (not builds and _done_once):
 		return
-	while next < plan.size():
-		var s: Dictionary = plan[next]
-		if sim.wave < int(s.get("wave", 0)):
-			break
-		var at: Vector2i = s.at
-		var ok := false
-		match s.op:
-			"build":
-				ok = sim.build(s.kind, at)
-			"upgrade":
-				var t := sim.tower_at(at)
-				ok = not t.is_empty() and sim.upgrade(t.id)
-			"sell":
-				var t := sim.tower_at(at)
-				ok = not t.is_empty() and sim.sell(t.id)
-		if not ok:
-			break
-		next += 1
-	var busy := _enemy_in_reach(sim)
-	var focus := sim.find(sim.focus_id)
-	if busy and focus.has("size"):
-		sim.set_focus(focus.id)
-	elif clear_clutter and not busy and sim.focus_id == -1:
-		var p := _clutter_target(sim)
-		if not p.is_empty():
-			sim.set_focus(p.id)
-	if sim.state == "build" and next > 0:
-		sim.start_wave()
+	while _spend(sim):
+		pass
+	if not builds:
+		_done_once = true
 
 
-func _enemy_in_reach(sim: Sim) -> bool:
-	for t in sim.towers:
-		if t.kind == "piggy":
-			continue
-		for e in sim.enemies:
-			if Sim.dist_to(t.pos, e) <= sim.tower_range(t) + 0.5:
-				return true
+func _spend(sim: Sim) -> bool:
+	if sim.towers.size() >= first_build or _next >= spots.size():
+		var low := {}
+		for t: Dictionary in sim.towers:
+			if t.level < 2 and (low.is_empty() or t.level < low.level):
+				low = t
+		if not low.is_empty():
+			return sim.upgrade(low.id)
+	while _next < spots.size() and not sim.cell_free(spots[_next]):
+		_next += 1
+	if _next >= spots.size():
+		return false
+	var kind: String = LOADOUT[_next % LOADOUT.size()]
+	if sim.buy(kind, spots[_next]):
+		_next += 1
+		return true
 	return false
 
 
-## Prefers clutter blocking the next build spot, then the weakest piece in reach.
-func _clutter_target(sim: Sim) -> Dictionary:
-	var want := Vector2i(-1, -1)
-	if next < plan.size() and plan[next].op == "build":
-		want = plan[next].at
-	var best: Dictionary = {}
-	var best_score := INF
-	for p in sim.props:
-		var reach := false
-		for t in sim.towers:
-			if t.kind != "piggy" and Sim.dist_to(t.pos, p) <= sim.tower_range(t):
-				reach = true
-				break
-		if not reach:
-			continue
-		var score: float = p.hp
-		if Rect2i(p.cell, p.size).has_point(want):
-			score -= 100000.0
-		if score < best_score:
-			best_score = score
-			best = p
-	return best
-
-
-static func lights_out_plan() -> Array:
-	var s := func(op: String, kind: String, x: int, y: int, w: int = 0) -> Dictionary:
-		return {"op": op, "kind": kind, "at": Vector2i(x, y), "wave": w}
-	return [
-		s.call("build", "slingshot", 8, 2),
-		s.call("build", "slingshot", 3, 3),
-		s.call("upgrade", "", 8, 2),
-		s.call("upgrade", "", 3, 3),
-		s.call("upgrade", "", 8, 2),
-		s.call("upgrade", "", 3, 3),
-		s.call("build", "robot", 9, 5),
-		s.call("build", "piggy", 11, 1),
-		s.call("build", "nightlight", 6, 3),
-		s.call("build", "mortar", 2, 3),
-		s.call("upgrade", "", 6, 3),
-		s.call("build", "bubble", 7, 2),
-		s.call("sell", "", 11, 1, 11),
-		s.call("upgrade", "", 9, 5),
-		s.call("upgrade", "", 2, 3),
-		s.call("upgrade", "", 6, 3),
-		s.call("upgrade", "", 9, 5),
-		s.call("build", "slingshot", 6, 2),
-		s.call("upgrade", "", 6, 2),
-		s.call("upgrade", "", 6, 2),
-		s.call("upgrade", "", 2, 3),
-		s.call("build", "robot", 4, 5),
-		s.call("upgrade", "", 4, 5),
-		s.call("upgrade", "", 4, 5),
-	]
+static func switchback_spots() -> Array:
+	return [[6, 5], [6, 6], [6, 4], [6, 7], [10, 3], [12, 3], [15, 7], [15, 5], [18, 8], [19, 7], [6, 3], [6, 8], [10, 5], [11, 6], [11, 4]].map(
+		func(p: Array) -> Vector2i: return Vector2i(p[0], p[1]))

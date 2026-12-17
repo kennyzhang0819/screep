@@ -1,503 +1,686 @@
 extends Node2D
-## Runs the sim at a fixed tick, draws the room from sprites, and turns taps into sim commands.
-## Never mutates sim state directly.
+## Runs the sim at a fixed tick, draws the board, and turns taps and drags into sim
+## commands (buy, upgrade, sell). Never mutates sim state directly.
+## Everything animated here (particles, shake, recoil, pop-ins) is view-only.
 
 const Defs := preload("res://sim/defs.gd")
 const Sim := preload("res://sim/sim.gd")
 const Hud := preload("res://view/hud.gd")
-const Art := preload("res://view/art.gd")
+const Ui := preload("res://view/ui.gd")
+const Fx := preload("res://view/fx.gd")
 
-const ROOMS := ["lights_out", "frost_hollow", "sunscorch_dunes", "ember_wastes"]
-## Ground and trail textures per room theme; rooms without one use the grove.
-const THEME_ART := {"grove": ["room_lights_out", "path_moss"]}
-const TILE := 81.0
-const ORIGIN := Vector2(154, 72)
-## Allow for the transparent margins around each monster.
-const ENEMY_ART_SCALE := 1.81
-const PUFF_TIME := 0.5
-const C_MONEY := Color("ffd35a")
-const C_BAD := Color("ff5d73")
+const ROOM := "res://data/rooms/switchback.json"
+const SETTINGS := "user://settings.cfg"
+const DESIGN_SIZE := Vector2(1280, 720)
+const TILE := 52.0
+const ORIGIN := Vector2(68, 48)
+const PAN_SPEED := 700.0
+const NONE := Vector2i(1 << 30, 1 << 30) # the board has no edge, so "no cell" sits far away
+const PAN_MARGIN := 12.0 # tiles the view may slide past the lane's extent
+const ZOOM_MIN := 0.5
+const ZOOM_MAX := 2.0
+const ZOOM_STEP := 1.12
+const DRAG_START := 6.0 # a press that moves this far becomes a drag
 
-const MapEditor := preload("res://view/editor.gd")
-var editor: MapEditor
-var meadow := Sprite2D.new()
 var screen: Rect2
-var trail := preload("res://view/trail.gd").new()
-var original: Dictionary
-var room_index := 0
 var room: Dictionary
 var sim: Sim
 var speed := 1
 var paused := false
-var selected_cell := Vector2i(-1, -1)
+var menu := false # the Escape menu; the game holds still while it is up
 var selected_tower := -1
+## The tower being bought: {kind, at, cell}.
+var drag := {}
+## How far the map has been slid with WASD or a right-drag. The HUD does not move with it.
+var pan := Vector2.ZERO
+## Board scale; scrolling zooms around the pointer.
+var zoom := 1.0
 var hud: Hud
 
-var _shadow := GradientTexture2D.new()
+var _press := {}
 var _acc := 0.0
 var _time := 0.0
-var _floaters: Array = [] # {pos, text, color, t}
-var _rings: Array = [] # {pos, radius, color, t}
-var _punches: Array = [] # {from, to, t}
-var _puffs: Array = [] # {pos, size, t}
-var _recoil := {} # tower id -> seconds since last shot
-var _aim := {} # tower id -> head rotation
-var _last_cd := {}
+var fx := Fx.new()
+var _ground: Texture2D
+var _texts: Array = [] # {pos, text, col, t}
+var _shake := 0.0
+var _base_hit := 1.0
+var _kick := {} # tower id -> seconds since it fired
+var _born := {} # tower id -> _time it was placed or upgraded
+var _turn := {} # tower or enemy id -> the angle it is drawn facing, eased toward its target
+var _hit := {} # enemy or prop id -> seconds since a solid hit
+var _burn := {} # id -> seconds of beam glow left
+var _age := {}
+var _last_hp := {}
+var _base := Transform2D.IDENTITY
+var _centre := Vector2.ZERO
+var _pan_from := Vector2.INF
 
 
 func _ready() -> void:
-	material = Art.ink_material()
-	_shadow.gradient = Gradient.new()
-	_shadow.gradient.colors = PackedColorArray([Color("2a112756"),Color("2a112700")])
-	_shadow.fill = GradientTexture2D.FILL_RADIAL
-	_shadow.fill_from = Vector2(0.5,0.5)
-	_shadow.fill_to = Vector2(1,0.5)
+	room = JSON.parse_string(FileAccess.get_file_as_string(ROOM))
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_read_room(0)
-	_apply_theme()
-	meadow.centered = false
-	meadow.z_index = -2
-	add_child(meadow)
-	trail.z_index = -1
-	add_child(trail)
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	Ui.set_theme(int(cfg.get_value("view", "theme", Ui.DEFAULT_THEME)))
+	_ground = _make_ground()
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = Hud.new()
 	hud.game = self
+	hud.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	layer.add_child(hud)
-	hud.start_pressed.connect(func() -> void: sim.start_wave())
 	hud.speed_pressed.connect(func() -> void: speed = speed % 3 + 1)
 	hud.pause_pressed.connect(func() -> void: paused = not paused)
-	hud.build_pressed.connect(_on_build)
 	hud.upgrade_pressed.connect(func() -> void: sim.upgrade(selected_tower))
 	hud.sell_pressed.connect(_on_sell)
-	hud.close_pressed.connect(_deselect)
 	hud.restart_pressed.connect(restart)
+	hud.resume_pressed.connect(func() -> void: menu = false)
+	hud.quit_pressed.connect(func() -> void: get_tree().quit())
+	hud.theme_pressed.connect(_on_theme)
 	get_viewport().size_changed.connect(_layout)
-	_layout()
 	restart()
-	if "--edit-map" in OS.get_cmdline_user_args():
-		open_editor()
+	_layout()
+	Ui.bake_emoji(self)
 
 
 func _layout() -> void:
-	var viewport := get_viewport()
-	var visible := viewport.get_visible_rect().size
-	position = (visible - Art.DESIGN_SIZE) * 0.5
-	hud.position = position
-	screen = Rect2(-position, visible)
-	# Overscan by a few physical pixels to cover fractional stretch rounding.
-	var density := viewport.get_final_transform().x.length()
-	var cover := screen.grow(3.0 / maxf(density, 0.01))
-	var grass_size := meadow.texture.get_size()
-	var ratio := cover.size / grass_size
-	meadow.scale = Vector2.ONE * maxf(ratio.x, ratio.y)
-	meadow.position = screen.get_center() - grass_size * meadow.scale * 0.5
-	var width := Art.border_for_scale(density)
-	for item in [self, hud, trail]:
-		item.material.set_shader_parameter("border_px", width)
-	hud.queue_redraw()
-	queue_redraw()
+	var visible := get_viewport().get_visible_rect().size
+	_centre = (visible - DESIGN_SIZE) * 0.5
+	hud.position = _centre
+	position = _centre + pan
+	scale = Vector2.ONE * zoom
+	# In HUD coordinates; to_hud() takes a board position there.
+	screen = Rect2(-_centre, visible)
 
 
-func _read_room(i: int) -> void:
-	room_index = posmod(i, ROOMS.size())
-	original = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms/%s.json" % ROOMS[room_index]))
-	room = original
+## game_seed 0 picks a fresh random game; tests and screenshots pass a fixed one.
 
 
-func next_room() -> void:
-	_read_room(room_index + 1)
-	restart()
-
-
-func _apply_theme() -> void:
-	var theme: String = room.get("theme", "grove")
-	var art: Array = THEME_ART.get(theme, ["room_" + theme, "path_" + theme])
-	if meadow.texture != Art.tex(art[0]):
-		meadow.texture = Art.tex(art[0])
-		trail.material.set_shader_parameter("surface_tex", Art.tex(art[1]))
-		if hud:
-			_layout()
-
-
-func restart() -> void:
-	_apply_theme()
+func restart(game_seed := 0) -> void:
 	sim = Sim.new()
-	sim.load_room(room)
-	trail.rebuild(sim, ORIGIN, TILE)
+	sim.load_room(room, game_seed if game_seed != 0 else randi())
 	_acc = 0.0
 	speed = 1
 	paused = false
-	_deselect()
-	_floaters.clear()
-	_rings.clear()
-	_punches.clear()
-	_puffs.clear()
-	_recoil.clear()
-	_aim.clear()
-
-
-func _process(delta: float) -> void:
-	_time += delta
-	if not paused and editor == null:
-		_acc += delta * speed
-		var steps := 0
-		while _acc >= Sim.DT and steps < 12:
-			sim.step()
-			_acc -= Sim.DT
-			steps += 1
-		_acc = minf(_acc, Sim.DT)
-		_take_events()
-		var fx_dt := delta * speed
-		_update_aim(fx_dt)
-		for f in _floaters:
-			f.t += fx_dt
-			f.pos.y -= fx_dt * 0.7
-		for r in _rings:
-			r.t += fx_dt
-		for p in _punches:
-			p.t += fx_dt
-		for p in _puffs:
-			p.t += fx_dt
-		for id in _recoil:
-			_recoil[id] += fx_dt
-		_floaters = _floaters.filter(func(f: Dictionary) -> bool: return f.t < 1.0)
-		_rings = _rings.filter(func(r: Dictionary) -> bool: return r.t < 0.35)
-		_puffs = _puffs.filter(func(p: Dictionary) -> bool: return p.t < PUFF_TIME)
-		_punches = _punches.filter(func(p: Dictionary) -> bool: return p.t < 0.12)
-	if selected_tower != -1 and sim.find(selected_tower).is_empty():
-		_deselect()
-	if selected_cell != Vector2i(-1, -1) and not sim.cell_free(selected_cell):
-		_deselect()
-	queue_redraw()
-	hud.queue_redraw()
-
-
-func _take_events() -> void:
-	for e in sim.events:
-		match e.type:
-			"kill", "payout":
-				var big: float = Defs.ENEMIES[e.kind].radius * 2.0 if e.type == "kill" and Defs.ENEMIES.has(e.kind) else 0.9
-				_puffs.append({"pos": e.pos, "size": big * TILE, "t": 0.0})
-				_floaters.append({"pos": e.pos, "text": "+%d" % e.amount, "color": C_MONEY, "t": 0.0})
-			"interest":
-				_floaters.append({"pos": e.pos, "text": "+%d" % e.amount, "color": Color("ffb3d1"), "t": 0.0})
-			"leak":
-				_floaters.append({"pos": e.pos, "text": "-%d" % e.amount, "color": C_BAD, "t": 0.0})
-			"boom":
-				var col := Color("bfe9ff") if e.slow else Color("ffb36b")
-				_rings.append({"pos": e.pos, "radius": e.radius, "color": col, "t": 0.0})
-			"punch":
-				_punches.append({"from": e.from, "to": e.to, "t": 0.0})
-			"build":
-				_rings.append({"pos": e.pos, "radius": 0.6, "color": Color.WHITE, "t": 0.0})
-	for t in sim.towers:
-		var cd: float = t.get("cd", 0.0)
-		if cd > _last_cd.get(t.id, 0.0) + 0.01:
-			_recoil[t.id] = 0.0
-		_last_cd[t.id] = cd
-	sim.events.clear()
-
-
-func _update_aim(dt: float) -> void:
-	for t in sim.towers:
-		var rot: float = _aim.get(t.id, 0.0)
-		if t.kind == "nightlight":
-			rot += dt * (2.0 if t.active else 0.4)
-		elif t.kind != "piggy":
-			var target := sim._pick_target(t, sim.find(sim.focus_id), sim.tower_range(t), Defs.TOWERS[t.kind].get("ground_only", false))
-			if not target.is_empty():
-				var d: Vector2 = target.pos - t.pos
-				rot = lerp_angle(rot, d.angle() + PI / 2.0, minf(1.0, dt * 14.0))
-		_aim[t.id] = rot
-
-
-# --- input ---
-
-func open_editor() -> void:
-	_deselect()
-	editor = MapEditor.new(self)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if editor:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			editor.pointer(to_local(event.position), event.pressed, false)
-		elif event is InputEventMouseMotion:
-			editor.pointer(to_local(event.position), bool(event.button_mask & MOUSE_BUTTON_MASK_LEFT), true)
-		elif event is InputEventKey and event.pressed and not event.echo:
-			match event.keycode:
-				KEY_ESCAPE: editor.action("Cancel")
-				KEY_Z: editor.action("Undo")
-		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-		if not hud.tap(at):
-			_tap(at)
-		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_E: open_editor()
-			KEY_M: next_room()
-			KEY_SPACE:
-				paused = not paused
-			KEY_ESCAPE:
-				_deselect()
-
-
-func _tap(at: Vector2) -> void:
-	var local := (at - ORIGIN) / TILE
-	var cell := Vector2i(floori(local.x), floori(local.y))
-	if not sim.in_bounds(cell):
-		_deselect()
-		return
-	for e in sim.enemies:
-		if e.revealed and e.pos.distance_to(local) <= Defs.ENEMIES[e.kind].radius + 0.25:
-			sim.set_focus(e.id)
-			return
-	var t := sim.tower_at(cell)
-	if not t.is_empty():
-		selected_tower = -1 if selected_tower == t.id else t.id
-		selected_cell = Vector2i(-1, -1)
-		return
-	var p := sim.prop_at(cell)
-	if not p.is_empty():
-		sim.set_focus(p.id)
-		_deselect()
-		return
-	if sim.cell_free(cell):
-		selected_tower = -1
-		selected_cell = Vector2i(-1, -1) if selected_cell == cell else cell
-		return
-	_deselect()
-
-
-func _deselect() -> void:
-	selected_cell = Vector2i(-1, -1)
+	menu = false
 	selected_tower = -1
+	drag = {}
+	_press = {}
+	_shake = 0.0
+	restart_view()
+	fx.clear()
+	_texts.clear()
+	for map: Dictionary in [_kick, _born, _hit, _burn, _age, _last_hp, _turn]:
+		map.clear()
 
-
-func _on_build(kind: String) -> void:
-	if sim.build(kind, selected_cell):
-		selected_cell = Vector2i(-1, -1)
-
-
-func _on_sell() -> void:
-	sim.sell(selected_tower)
-	_deselect()
-
-
-# --- drawing ---
 
 func px(v: Vector2) -> Vector2:
 	return ORIGIN + v * TILE
 
 
-func sprite(name: String, center: Vector2, size: Vector2, tint := Color.WHITE, flip := false) -> void:
-	if flip:
-		draw_set_transform(center, 0.0, Vector2(-1, 1))
-		center = Vector2.ZERO
-	var rect := Rect2(center - size / 2, size)
-	if name.begins_with("ui_"):
-		draw_texture_rect(Art.tex(name), rect, false, tint)
-	else:
-		Art.inked(self, name, rect, tint)
-	if flip:
-		draw_set_transform(Vector2.ZERO)
+func cell_at(at: Vector2) -> Vector2i:
+	return Vector2i(((at - ORIGIN) / TILE).floor())
+
+
+func to_hud(board_at: Vector2) -> Vector2:
+	return board_at * zoom + pan
+
+
+func _slide(by: Vector2) -> void:
+	# The board is endless, but the lane should never drift far out of view.
+	var lane := Rect2(sim.path[0], Vector2.ZERO)
+	for p in sim.path:
+		lane = lane.expand(p)
+	var limit := (lane.size * 0.5 + Vector2.ONE * PAN_MARGIN) * TILE * zoom
+	# Pan that keeps the lane's middle where it sits at zoom 1.
+	var home := px(lane.get_center()) * (1.0 - zoom)
+	pan = (pan + by).clamp(home - limit, home + limit)
+	position = _centre + pan
+
+
+## Fits the whole lane, portal to base, into the open board left of the tower sidebar.
+func restart_view() -> void:
+	var lane := Rect2(sim.path[0], Vector2.ZERO)
+	for p in sim.path:
+		lane = lane.expand(p)
+	var open := Rect2(screen.position, Vector2(hud.side_rect().position.x - screen.position.x, screen.size.y))
+	var fit := open.size / ((lane.size + Vector2(3, 3)) * TILE)
+	zoom = clampf(minf(fit.x, fit.y), ZOOM_MIN, 1.0)
+	scale = Vector2.ONE * zoom
+	_slide(open.get_center() - px(lane.get_center()) * zoom - pan)
+
+
+## Zooms keeping the board point under `at` (HUD coordinates) still.
+
+
+func _zoom_at(at: Vector2, factor: float) -> void:
+	var under := (at - pan) / zoom
+	zoom = clampf(zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	scale = Vector2.ONE * zoom
+	pan = at - under * zoom
+	_slide(Vector2.ZERO)
+
+
+func _on_theme(i: int) -> void:
+	Ui.set_theme(i)
+	_ground = _make_ground()
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	cfg.set_value("view", "theme", Ui.theme)
+	cfg.save(SETTINGS)
+
+
+func _process(delta: float) -> void:
+	hud.advance(delta)
+	var keys := Vector2(
+		float(Input.is_key_pressed(KEY_A)) - float(Input.is_key_pressed(KEY_D)),
+		float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
+	if keys != Vector2.ZERO and not menu:
+		_slide(keys * PAN_SPEED * delta)
+	if not paused and not menu:
+		_acc += delta * speed
+		var steps := 0
+		while _acc >= Sim.DT and steps < 12:
+			sim.step()
+			_take_events()
+			_acc -= Sim.DT
+			steps += 1
+		_acc = minf(_acc, Sim.DT)
+		_animate(delta * speed)
+	_shake *= exp(-14.0 * delta)
+	if _shake < 0.2:
+		_shake = 0.0
+	if selected_tower != -1 and sim.find(selected_tower).is_empty():
+		selected_tower = -1
+	queue_redraw()
+	hud.queue_redraw()
+
+
+func _animate(dt: float) -> void:
+	_time += dt
+	_base_hit += dt
+	fx.advance(dt)
+	for f: Dictionary in _texts:
+		f.t += dt
+	_texts = _texts.filter(func(f: Dictionary) -> bool: return f.t < 0.9)
+	for map: Dictionary in [_kick, _hit, _age]:
+		for id: int in map:
+			map[id] += dt
+	for id: int in _burn:
+		_burn[id] -= dt
+	# Continuous effects: beams, trails, auras, frost on slowed enemies, the portal.
+	for t: Dictionary in sim.towers:
+		var c := px(t.pos)
+		var col: Color = Ui.COL[t.kind]
+		var reach := sim.tower_range(t) * TILE
+		if t.beam_on:
+			fx.beam(c, px(t.beam), col, dt, _heat(t))
+		if t.active and t.kind == "freezer":
+			fx.frost(c, reach, col, dt)
+		elif t.active and t.kind == "pulse":
+			fx.aura(c, col, reach, dt)
+		if t.kind == "mint":
+			fx.gleam(c, Color("fde68a"), dt, 1.5)
+		elif t.kind == "arc" and t.cd <= 0.0 and randf() < 3.0 * dt:
+			fx.static_arc(c, col)
+		if t.level == 2:
+			fx.gleam(c, Color("fde68a"), dt, 1.2)
+	for s: Dictionary in sim.shots:
+		if s.kind == "cannon":
+			var lift := sin(PI * minf(1.0, s.t / Defs.SHELL_FLIGHT)) * 34.0
+			fx.trail("cannon", px(s.pos) - Vector2(0, lift), 0.0, Ui.COL.cannon, dt)
+		else:
+			var src: String = s.get("src", "blaster")
+			fx.trail(src, px(s.pos), s.dir, Ui.COL[src], dt)
+	for e: Dictionary in sim.enemies:
+		if e.cold > 0.0:
+			fx.chilled(px(e.pos), Ui.ENEMY_R[e.kind] * TILE / 48.0, dt)
+	fx.portal(px(sim.path[0]), Ui.ACCENT, sim.state == "wave" and not sim.spawn_queue.is_empty(), dt)
+
+
+func _take_events() -> void:
+	for e: Dictionary in sim.events:
+		var at := px(e.pos) if e.has("pos") else Vector2.ZERO
+		match e.type:
+			"kill":
+				var col: Color = Ui.COL[e.kind]
+				var big: bool = e.kind == "boss"
+				if e.prop:
+					fx.debris(at, e.kind)
+				else:
+					fx.shatter(at, col, Ui.ENEMY_R[e.kind] * TILE / 48.0, big)
+				if e.amount > 0:
+					_texts.append({"pos": at, "text": "+¤%d" % e.amount, "col": Ui.GOOD, "t": 0.0})
+				if big or (e.prop and Defs.PROPS[e.kind].rar > 0):
+					_shake = maxf(_shake, 6.0)
+			"leak":
+				_base_hit = 0.0
+				_shake = maxf(_shake, 5.0)
+				fx.shatter(at, Ui.BAD, 14.0, true)
+				_texts.append({"pos": at, "text": "−%d" % e.amount, "col": Ui.BAD, "t": 0.0})
+			"fire":
+				_kick[e.id] = 0.0
+				if e.kind != "arc":
+					var lv: int = sim.find(e.id).get("level", 0)
+					fx.muzzle(at, e.aim, Ui.COL[e.kind], e.kind == "cannon", 1.0 + lv * 0.3)
+				if e.kind == "cannon":
+					_shake = maxf(_shake, 1.5)
+			"hit":
+				var col: Color = Ui.COL[e.kind]
+				match e.kind:
+					"needle": fx.pierce(at, e.dir, col)
+					"volley": fx.arrow_hit(at, e.dir, col, e.get("shove", false))
+					_: fx.impact(at, e.dir, col, 1.0 + e.get("lv", 0) * 0.3)
+			"zap":
+				var links: Array = []
+				for p: Vector2 in e.links:
+					links.append(px(p))
+				fx.zap(at, px(e.to), links, Ui.COL.arc)
+				_shake = maxf(_shake, 3.5)
+			"mint":
+				_kick[e.id] = 0.0
+				fx.coins(at, 4)
+				_texts.append({"pos": at, "text": "+¤%d" % e.amount, "col": Ui.GOOD, "t": 0.0})
+			"boom":
+				fx.explode(at, e.radius * TILE)
+				_shake = maxf(_shake, 4.0 + e.radius * 2.0)
+			"prop":
+				fx.ring(at, Ui.COL[e.kind], 4.0, 30.0, 0.35, 2.5)
+				fx.add("dots", at, 0.45, {"col": Ui.COL[e.kind], "n": 8, "reach": 18.0, "r": 2.4})
+			"place":
+				_born[e.id] = _time
+				fx.summon(at, Ui.COL[e.kind])
+			"upgrade":
+				_born[e.id] = _time
+				fx.summon(at, Ui.COL[e.kind], e.level)
+				_shake = maxf(_shake, 2.0 + e.level * 2.0)
+			"sell":
+				fx.coins(at, 6)
+				fx.ring(at, Ui.GOOD, 30.0, 4.0, 0.3)
+				_texts.append({"pos": at, "text": "+¤%d" % e.amount, "col": Ui.GOOD, "t": 0.0})
+	sim.events.clear()
+	# A solid hit punches the target; a beam only makes it glow.
+	for list: Array in [sim.enemies, sim.props]:
+		for x: Dictionary in list:
+			var lost: float = float(_last_hp.get(x.id, x.hp)) - x.hp
+			if lost >= 5.0:
+				_hit[x.id] = 0.0
+			elif lost > 0.0:
+				_burn[x.id] = 0.12
+			_last_hp[x.id] = x.hp
+			if not _age.has(x.id):
+				_age[x.id] = 0.0
+	if _last_hp.size() > 600:
+		for map: Dictionary in [_hit, _burn, _age, _last_hp]:
+			map.clear()
+
+# --- input ---
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+		if event.pressed:
+			_down(at)
+			if not _press.is_empty():
+				_press.screen = _on_hud(event.position)
+		else:
+			if _press.get("panning", false):
+				_pan_from = Vector2.INF
+				_press = {}
+			_up(at)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		_pan_from = _on_hud(event.position) if event.pressed else Vector2.INF
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if not menu:
+			var f := ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP
+			_zoom_at(_on_hud(event.position), f)
+	elif event is InputEventMouseMotion:
+		# A left press on open board that moves becomes a pan.
+		if not _press.is_empty() and not _press.panning and _on_hud(event.position).distance_to(_press.screen) > DRAG_START:
+			_press.panning = true
+			_pan_from = _press.screen
+		if _pan_from != Vector2.INF and not menu:
+			var now := _on_hud(event.position)
+			_slide(now - _pan_from)
+			_pan_from = now
+		_moved(get_global_transform_with_canvas().affine_inverse() * event.position)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE: paused = not paused
+			KEY_ESCAPE:
+				menu = not menu
+				drag = {}
+				_press = {}
+			KEY_F11:
+				var full := get_window().mode == Window.MODE_FULLSCREEN
+				get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN
+
+
+func _on_hud(at: Vector2) -> Vector2:
+	return hud.get_global_transform_with_canvas().affine_inverse() * at
+
+
+func _down(at: Vector2) -> void:
+	_press = {}
+	if menu:
+		hud.tap(to_hud(at))
+		return
+	var slot := hud.slot_at(to_hud(at))
+	if slot >= 0 and not sim.over():
+		var kind: String = Defs.TOWER_ORDER[slot]
+		if sim.can_buy(kind):
+			drag = {"kind": kind, "at": at, "cell": NONE}
+			selected_tower = -1
+		return
+	if hud.tap(to_hud(at)) or sim.over():
+		return
+	var c := cell_at(at)
+	_press = {"tower": sim.tower_at(c).get("id", -1), "panning": false}
+
+
+func _moved(at: Vector2) -> void:
+	if not drag.is_empty():
+		drag.at = at
+		drag.cell = NONE if hud.blocks(to_hud(at)) else cell_at(at)
+
+
+func _up(_at: Vector2) -> void:
+	if not drag.is_empty():
+		if drag.cell != NONE:
+			sim.buy(drag.kind, drag.cell)
+		drag = {}
+	elif not _press.is_empty():
+		# A tap picks a tower to upgrade or sell.
+		if _press.tower != -1:
+			selected_tower = -1 if selected_tower == _press.tower else int(_press.tower)
+		else:
+			selected_tower = -1
+	_press = {}
+
+
+func _on_sell() -> void:
+	sim.sell(selected_tower)
+	selected_tower = -1
+
+
+# --- drawing ---
 
 
 func _draw() -> void:
-	if editor:
-		return
-	_draw_bed()
-	_draw_closet()
-	if selected_cell != Vector2i(-1, -1):
-		var r := Rect2(px(Vector2(selected_cell)), Vector2(TILE, TILE)).grow(-4)
-		Art.panel(self, r, Color(1, 1, 1, 0.25), 14, 4)
-	for t in sim.towers:
-		if t.kind == "nightlight":
-			_draw_glow(t)
-	var sel := sim.find(selected_tower)
-	if not sel.is_empty() and sim.tower_range(sel) > 0.0:
-		draw_circle(px(sel.pos), sim.tower_range(sel) * TILE, Color(1, 1, 1, 0.14))
-		draw_arc(px(sel.pos), sim.tower_range(sel) * TILE, 0, TAU, 96, Art.INK, 7.0)
-		draw_arc(px(sel.pos), sim.tower_range(sel) * TILE, 0, TAU, 96, Color("fff1d6"), 3.0)
-	var items: Array = []
-	for p in sim.props:
-		items.append([p.pos.y + p.size.y / 2.0, 0, p])
-	for t in sim.towers:
-		items.append([t.pos.y + 0.4, 1, t])
-	for e in sim.enemies:
-		items.append([e.pos.y + 0.3, 2, e])
-	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for it in items:
-		match it[1]:
-			0: _draw_prop(it[2])
-			1: _draw_tower(it[2])
-			2: _draw_enemy(it[2])
-	for s in sim.shots:
-		_draw_shot(s)
-	for p in _punches:
-		var k: float = 1.0 - p.t / 0.12
-		draw_line(px(p.from), px(p.to), Color(Art.INK, k), 20.0)
-		draw_line(px(p.from), px(p.to), Color(1, 0.42, 0.1, k), 14.0)
-		draw_line(px(p.from), px(p.to), Color(1, 0.86, 0.3, k), 6.0)
-		draw_circle(px(p.to), 16.0 * (1.5 - k), Color(1, 0.55, 0.15, k * 0.8))
-	for r in _rings:
-		var k: float = r.t / 0.35
-		var rad: float = r.radius * TILE * (0.5 + 0.5 * k)
-		draw_arc(px(r.pos), rad, 0, TAU, 40, Color(Art.INK, (1.0 - k) * 0.8), 9.0)
-		draw_arc(px(r.pos), rad, 0, TAU, 40, Color(r.color, 1.0 - k), 5.0)
-	for p in _puffs:
-		_draw_puff(p)
-	_draw_focus()
-	for f in _floaters:
-		var a: float = clampf(2.0 - f.t * 2.0, 0.0, 1.0)
-		Art.text(self, px(f.pos) + Vector2(0, -24), f.text, 26, Color(f.color, a), 9)
+	_draw_ground()
+	_base = Transform2D(0.0, Vector2(randf() - 0.5, randf() - 0.5) * _shake)
+	draw_set_transform_matrix(_base)
+	fx.base = _base
+	_draw_track()
+	fx.draw_ground(self)
+	for p: Dictionary in sim.props:
+		_draw_prop(p)
+	for t: Dictionary in sim.towers:
+		_draw_tower(t)
+	_draw_ghost()
+	for i in range(sim.enemies.size() - 1, -1, -1):
+		_draw_enemy(sim.enemies[i])
+	_draw_shots()
+	fx.draw_over(self)
+	for f: Dictionary in _texts:
+		var k: float = f.t / 0.9
+		var rise := 18.0 + 30.0 * (1.0 - pow(1.0 - k, 3.0))
+		Ui.text_sharp(self, f.pos - Vector2(0, rise), f.text, 13.0 * (1.0 + maxf(0.0, 0.15 - f.t) * 3.0), Color(f.col, 1.0 - pow(k, 3.0)), zoom, _base, 700)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-func _ground_shadow(at: Vector2, width: float) -> void:
-	var size := Vector2(width * 1.28, width * 0.36)
-	draw_texture_rect(_shadow, Rect2(at-size*0.5, size), false)
+## A faint dot on every tile corner in view: the whole canvas is buildable.
 
 
-func _draw_bed() -> void:
-	var a: Vector2i = sim.bed_cells[0]
-	if sim.bed_cells.size()==1:
-		Art.inked(self, "bed", Rect2(px(a),Vector2.ONE*TILE))
-		return
-	var b: Vector2i = sim.bed_cells[1]
-	var top := Vector2(mini(a.x, b.x), mini(a.y, b.y))
-	var r := Rect2(px(top) + Vector2(-18, 7), Vector2(117, 126))
-	_ground_shadow(r.end - Vector2(52, 6), 110)
-	Art.inked(self, "bed", r)
-	var head := r.position + Vector2(TILE * 0.5, TILE * 0.5)
+## A soft, seamless stone texture tiled under the whole board.
+
+
+func _draw_ground() -> void:
+	var view := Rect2((screen.position - pan) / zoom, screen.size / zoom)
+	var size := _ground.get_size()
+	var from := (view.position / size).floor() * size
+	var y := from.y
+	while y < view.end.y:
+		var x := from.x
+		while x < view.end.x:
+			draw_texture(_ground, Vector2(x, y))
+			x += size.x
+		y += size.y
+
+
+static func _make_ground() -> Texture2D:
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.008
+	noise.fractal_octaves = 3
+	var img := noise.get_seamless_image(256, 256)
+	var grain := FastNoiseLite.new()
+	grain.seed = 11
+	grain.frequency = 0.35
+	var fine := grain.get_seamless_image(256, 256)
+	img.convert(Image.FORMAT_RGB8)
+	var lo := Ui.GROUND_LO
+	var hi := Ui.GROUND_HI
+	for y in 256:
+		for x in 256:
+			# Mostly flat: a faint slow drift and a fine grain, nothing that reads as a pattern.
+			var k := img.get_pixel(x, y).r * 0.7 + fine.get_pixel(x, y).r * 0.3
+			img.set_pixel(x, y, lo.lerp(hi, clampf(0.5 + (k - 0.5) * 0.45, 0.0, 1.0)))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _draw_track() -> void:
+	var pts := PackedVector2Array()
+	for p in sim.path:
+		pts.append(px(p))
+	for layer: Array in [[TILE * 0.8, Ui.DOT], [TILE * 0.8 - 2.0, Ui.TRACK]]:
+		# Separate segments with a disc on every corner give round joins.
+		draw_circle(pts[0], layer[0] / 2.0, layer[1], true, -1.0, true)
+		for i in range(1, pts.size()):
+			draw_line(pts[i - 1], pts[i], layer[1], layer[0], true)
+			draw_circle(pts[i], layer[0] / 2.0, layer[1], true, -1.0, true)
+	_draw_portal(pts[0])
+	var end := pts[-1]
+	var hurt := maxf(0.0, 1.0 - _base_hit / 0.3)
+	Ui.box(self, Rect2(end - Vector2(20, 20), Vector2(40, 40)), 11, Ui.BAD if hurt > 0.0 else Color("1e293b"), Ui.EDGE, 1.0)
+	Ui.text_sharp(self, end, str(sim.lives), 15.0 + hurt * 6.0, Color.WHITE, zoom, _base)
+	Ui.text_sharp(self, end - Vector2(0, 32), "BASE", 10, Ui.FAINT, zoom, _base)
+
+
+## Where enemies come from: a swirl of arcs that spins up while a wave is spawning.
+
+
+func _draw_portal(c: Vector2) -> void:
+	var busy: bool = sim.state == "wave" and not sim.spawn_queue.is_empty()
+	var spin := _time * (2.6 if busy else 0.9)
+	var col := Ui.ACCENT
+	Ui.disc(self, c, TILE * 0.48, Color(col, 0.1), Color(col, 0.5), 1.5)
 	for i in 3:
-		var z := head + Vector2(26 + i * 10, -10 - i * 12 - sin(_time * 2 + i) * 3)
-		draw_circle(z + Vector2(0, 49), 2.5 + sin(_time * 3 + i), C_MONEY)
-
-
-func _draw_closet() -> void:
-	var c := px(Vector2(sim.spawn_cell))
-	var r := Rect2(c + Vector2(0, -TILE * 0.22), Vector2(TILE, TILE * 1.22))
-	var glow := 0.5 + 0.25 * sin(_time * 3.0)
-	for i in 14:
-		draw_circle(c + Vector2(TILE / 2, TILE / 2), TILE * (0.78 - i * 0.035), Color(0.64, 0.12, 0.89, glow * 0.062))
-	Art.inked(self, "closet", r)
+		var r := TILE * (0.4 - i * 0.1)
+		var a := spin * (1.0 + i * 0.6) * (-1.0 if i % 2 else 1.0) + i
+		for k in 2:
+			draw_arc(c, r, a + k * PI, a + k * PI + PI * 0.6, 16, Color(col, 0.9 - i * 0.2), 2.5 - i * 0.5, true)
+	Ui.disc(self, c, TILE * 0.08 * (1.3 if busy else 1.0), col)
 
 
 func _draw_prop(p: Dictionary) -> void:
-	var size: Vector2 = Vector2(p.size) * TILE
-	if p.kind not in ["lake", "reeds", "icepond", "oasis", "lavapool"]:
-		_ground_shadow(px(p.pos) + Vector2(0, size.y * 0.35), size.x * 0.88)
-	sprite("prop_" + p.kind, px(p.pos), size)
-	if p.hp < p.max_hp:
-		Art.health_bar(self, px(p.pos) - Vector2(0, size.y * 0.44 + 9), minf(74, 48 * p.size.x), p.hp / p.max_hp)
+	var col: Color = Ui.COL[p.kind]
+	var s := TILE - 14.0
+	var jolt := maxf(0.0, 1.0 - float(_hit.get(p.id, 1.0)) / 0.15) * 3.0
+	var c := px(p.pos) + Vector2(randf() - 0.5, randf() - 0.5) * jolt
+	var hurt: bool = p.hp < p.max_hp
+	Ui.emoji(self, p.kind, c - Vector2(0, 3.0 if hurt else 0.0), TILE * 0.78)
+	if hurt:
+		var w := s - 12.0
+		var at := Vector2(c.x - w / 2.0, c.y + s / 2.0 - 7.0)
+		draw_rect(Rect2(at, Vector2(w, 3)), Ui.LINE)
+		draw_rect(Rect2(at, Vector2(w * p.hp / p.max_hp, 3)), col)
 
 
-func _draw_glow(t: Dictionary) -> void:
-	var c := px(t.pos)
-	var r := sim.tower_range(t) * TILE
-	var flick := 0.08 + (0.03 * sin(_time * 9.0) if t.active else 0.0)
-	draw_circle(c, r, Color(0.55, 0.85, 1.0, flick))
-	draw_arc(c, r, 0, TAU, 80, Color(0.6, 0.9, 1.0, 0.4), 3.0)
-	if not t.active:
-		return
-	var zaps := 0
-	for e in sim.enemies:
-		if zaps == 4 or e.dead or Sim.dist_to(t.pos, e) > sim.tower_range(t):
-			continue
-		zaps += 1
-		var pts := PackedVector2Array([c])
-		var to := px(e.pos)
-		for i in range(1, 6):
-			var n := (to - c).orthogonal().normalized() * randf_range(-10.0, 10.0)
-			pts.append(c.lerp(to, i / 6.0) + n)
-		pts.append(to)
-		draw_polyline(pts, Color(Art.INK, 0.8), 7.0)
-		draw_polyline(pts, Color(0.7, 0.95, 1.0), 3.0)
+## The freezer's slow zone: a soft, slowly churning cloud of frost with no hard edge. It always
+## shows faintly, and thickens while enemies are inside it.
+func _draw_frost_cloud(c: Vector2, reach: float, t: Dictionary) -> void:
+	var thick := 1.0 if t.active else 0.45
+	var rng := RandomNumberGenerator.new()
+	rng.seed = t.id
+	for i in 26:
+		var spin := rng.randf_range(0.05, 0.16) * (1.0 if i % 2 else -1.0)
+		var a := rng.randf() * TAU + _time * spin
+		var r := reach * rng.randf_range(0.18, 0.36) * (1.0 + 0.08 * sin(_time * 0.9 + i))
+		var d := (reach - r * 0.7) * sqrt(rng.randf())
+		draw_circle(c + Vector2.from_angle(a) * d, r, Color(Color("67d4f5"), 0.05 * thick), true, -1.0, true)
+	for i in 6:
+		var a := rng.randf() * TAU - _time * 0.08
+		draw_circle(c + Vector2.from_angle(a) * reach * rng.randf_range(0.1, 0.4), reach * 0.4, Color(Color("e0f7ff"), 0.025 * thick), true, -1.0, true)
+
+
+## 0..1: how far a laser has ramped up on its current target.
+func _heat(t: Dictionary) -> float:
+	return float(t.held) / Defs.TOWERS.laser.ramp_time if t.kind == "laser" else 0.0
 
 
 func _draw_tower(t: Dictionary) -> void:
+	var col: Color = Ui.COL[t.kind]
 	var c := px(t.pos)
-	var lv: int = t.level + 1
-	var frame := Vector2.ONE * TILE * 1.2
-	if t.id == selected_tower:
-		draw_circle(c, TILE * 0.52, Color(1, 1, 1, 0.3))
-	_ground_shadow(c + Vector2(0, 16 + lv * 4), 44 + lv * 14)
-	sprite("tower_%s_%d_base" % [t.kind, lv], c, frame)
-	var kick := maxf(0.0, 0.12 - float(_recoil.get(t.id, 1.0))) * 60.0
-	draw_set_transform(c, _aim.get(t.id, 0.0))
-	sprite("tower_%s_%d_head" % [t.kind, lv], Vector2(0, kick), frame)
-	draw_set_transform(Vector2.ZERO)
-	if t.kind == "piggy":
-		Art.text(self, c + Vector2(0, TILE * 0.5), "%d" % int(t.bank), 20, Color("ffe08a"), 7)
+	var lv: int = t.level
+	var picked: bool = t.id == selected_tower
+	var reach := sim.tower_range(t) * TILE
+	if picked and reach > 0.0:
+		Ui.disc(self, c, reach, Color(Ui.ACCENT, 0.08), Color(Ui.ACCENT, 0.6), 1.2)
+	if t.kind == "freezer":
+		_draw_frost_cloud(c, reach, t)
+	if t.active and t.kind == "pulse":
+		# Waves roll out from a pulse tower.
+		draw_circle(c, reach, Color(col, 0.05), true, -1.0, true)
+		for i in 3:
+			var k := fmod(_time * 1.5 + i / 3.0, 1.0)
+			var a := (1.0 - k) * 0.6
+			draw_circle(c, maxf(1.0, reach * k), Color(col.lightened(0.2), a * 0.5), false, 6.0 * (1.0 - k) + 1.0, true)
+			draw_circle(c, maxf(1.0, reach * k), Color(1, 1, 1, a), false, 1.5, true)
+	if t.beam_on:
+		fx.draw_beam(self, c, px(t.beam), col, lv, _heat(t))
+	# The plate stays put; the turret on it turns to aim and kicks back when it fires.
+	var kick := maxf(0.0, 1.0 - float(_kick.get(t.id, 1.0)) / 0.16)
+	var born := minf(1.0, (_time - float(_born.get(t.id, -9.0))) / 0.3)
+	var pop := 1.0 + sin(born * PI) * 0.25 if born < 1.0 else 1.0
+	_draw_plate(c, lv, col, picked, pop)
+	var size := TILE * (0.72 + lv * 0.06) * pop
+	if Ui.FACING.has(t.kind):
+		var want: float = (px(t.beam) - c).angle() if t.beam_on else t.aim
+		var face := lerp_angle(float(_turn.get(t.id, want)), want, 0.25)
+		_turn[t.id] = face
+		Ui.emoji_turned(self, t.kind, c - Vector2.from_angle(face) * kick * 5.0, size, face, _base)
+	else:
+		var spin := _time * 1.5 if t.kind == "freezer" and t.active else 0.0
+		draw_set_transform_matrix(_base * Transform2D(spin, Vector2.ONE * (1.0 + kick * 0.12), 0.0, c))
+		Ui.emoji(self, t.kind, Vector2.ZERO, size)
+		draw_set_transform_matrix(_base)
+
+
+## The base shows the level, the same for every tower: a plain steel plate, then a bigger plate
+## with a silver frame, then a gold-rimmed plate with star studs.
+func _draw_plate(c: Vector2, lv: int, col: Color, picked: bool, pop: float) -> void:
+	var gold := Color("f5b301")
+	var plate := TILE * (0.84 + lv * 0.05) * pop
+	var box := Rect2(c - Vector2.ONE * plate / 2.0, Vector2.ONE * plate)
+	Ui.box(self, Rect2(box.position + Vector2(0, 3), box.size), 12, Color(0.06, 0.09, 0.16, 0.2))
+	var silver := Color("cbd5e1")
+	var edge: Color = [Ui.EDGE, silver, gold][lv]
+	Ui.box(self, box, 12, Ui.PLATE, Ui.TEXT if picked else edge, 2.0 if picked or lv > 0 else 1.5)
+	if lv >= 1:
+		Ui.loop(self, Ui.round_pts(box.grow(-5.0), 8), Color(edge, 0.4), 1.5)
+	for k in 4:
+		var at := c + Vector2(plate * 0.36, plate * 0.36).rotated(k * PI / 2.0)
+		if lv == 2:
+			fx.star(self, at, 3.4, PI / 4.0, gold)
+		else:
+			draw_circle(at, 1.8 + lv * 0.4, Ui.EDGE if lv == 0 else silver, true, -1.0, true)
+
+
+## The tower being bought, snapped to the tile under the pointer, with its reach.
+
+
+func _draw_ghost() -> void:
+	if drag.is_empty() or drag.cell == NONE:
+		return
+	var ok := sim.cell_free(drag.cell) and sim.can_buy(drag.kind)
+	var col: Color = Ui.ACCENT if ok else Ui.BAD
+	var c := px(Vector2(drag.cell) + Vector2(0.5, 0.5))
+	var reach: float = Defs.TOWERS[drag.kind].range[0] * TILE
+	if reach > 0.0:
+		Ui.disc(self, c, reach, Color(col, 0.08), Color(col, 0.6), 1.2)
+	Ui.emoji(self, drag.kind, c, TILE * 0.82, Color(1, 1, 1, 0.8) if ok else Color(1, 0.55, 0.55, 0.5))
+
+
+## A coloured token whose number is the hit points it has left.
 
 
 func _draw_enemy(e: Dictionary) -> void:
-	var def: Dictionary = Defs.ENEMIES[e.kind]
-	var d: float = def.radius * 2.0 * TILE * ENEMY_ART_SCALE
 	var c := px(e.pos)
-	if e.revealed:
-		_ground_shadow(c + Vector2(0, d * 0.29), d * 0.75)
-	var size := Vector2(d, d)
+	# Enemies grow in at the start and swell for a moment when a shot lands.
+	var punch := maxf(0.0, 1.0 - float(_hit.get(e.id, 1.0)) / 0.12)
+	var size: float = Ui.ENEMY_R[e.kind] * TILE / 48.0 * 2.5 * minf(1.0, float(_age.get(e.id, 1.0)) / 0.2) * (1.0 + punch * 0.18)
+	var ahead: Vector2 = sim.point_at(e.d + 0.3) - e.pos
+	var want: float = ahead.angle() if ahead.length() > 0.01 else float(_turn.get(e.id, 0.0))
+	var face := lerp_angle(float(_turn.get(e.id, want)), want, 0.2)
+	_turn[e.id] = face
 	var tint := Color.WHITE
-	if e.kind == "skitter":
-		for i in 3:
-			var tail: Vector2 = c - e.dir * d * 0.36 + Vector2(-e.dir.y, e.dir.x) * (i - 1) * 6
-			draw_line(tail, tail - e.dir * (16 - absf(i - 1) * 6), Color("fff1bf"), 2.0, true)
-	if not e.revealed:
-		tint.a = 0.25
-	if e.slow > 0.0:
-		tint = tint * Color(0.7, 0.9, 1.25, 1.0)
-	if def.get("flying", false):
-		c.y -= 12
-	sprite("enemy_" + e.kind, c - Vector2(0, d * 0.12), size, tint, e.dir.x > 0.1)
-	if e.hp < e.max_hp and e.revealed:
-		Art.health_bar(self, c - Vector2(0, d * 0.55 + 10), maxf(44.0, d * 0.60), e.hp / e.max_hp)
+	if float(_burn.get(e.id, 0.0)) > 0.0:
+		tint = Color(1, 0.72, 0.68)
+	elif e.cold > 0.0:
+		tint = Color(0.72, 0.92, 1.0)
+	var wiggle := sin(_time * 18.0 + e.id) * 0.1
+	Ui.emoji_turned(self, e.kind, c, size, face + wiggle, _base, tint)
+	var hp := str(ceili(e.hp))
+	var w := Ui.text_w(hp, 9.0, 700) + 8.0
+	var at := c + Vector2(0, size * 0.5 + 2.0)
+	Ui.box(self, Rect2(at - Vector2(w / 2.0, 6.0), Vector2(w, 12.0)), 6.0, Color(0.06, 0.09, 0.16, 0.8))
+	Ui.text_sharp(self, at, hp, 9.0, Color.WHITE, zoom, _base, 700)
 
 
-## Smoke burst: puffs drift outward, swell, then shrink away.
-func _draw_puff(p: Dictionary) -> void:
-	var k: float = p.t / PUFF_TIME
-	var c := px(p.pos)
-	var r: float = maxf(p.size, 40.0) * 0.85
-	var swell := sin(PI * minf(1.0, k * 1.4)) * (1.0 - k * 0.5)
-	for pass_i in 2:
-		for i in 7:
-			var a := TAU * i / 7.0 + float(p.pos.x) * 3.0
-			var at := c + Vector2.from_angle(a) * r * (0.2 + 0.75 * k) - Vector2(0, k * 18.0)
-			var rad := r * (0.4 + 0.12 * (i % 3)) * swell
-			if pass_i == 0:
-				draw_circle(at, rad + 3.0, Color(Art.INK, 0.8 * (1.0 - k)))
-			else:
-				draw_circle(at, rad, Color(0.93, 0.91, 0.96, 1.0 - k * 0.6))
-	if k < 0.25:
-		draw_circle(c, r * (0.4 + k * 2.0), Color(1.0, 0.95, 0.8, 1.0 - k * 4.0))
 
-
-func _draw_shot(s: Dictionary) -> void:
-	match s.kind:
-		"slingshot":
-			var tgt := sim.find(s.target)
-			var aim: Vector2 = tgt.pos if not tgt.is_empty() else s.aim
-			draw_set_transform(px(s.pos), (aim - s.pos).angle() + PI / 2.0)
-			sprite("shot_slingshot", Vector2.ZERO, Vector2(40, 40))
-			draw_set_transform(Vector2.ZERO)
-		"bubble":
-			sprite("shot_bubble", px(s.pos), Vector2(30, 30))
-		"mortar":
-			var k: float = minf(1.0, s.t / s.flight)
-			var lift := sin(PI * k) * TILE * 1.1
-			draw_circle(px(s.pos), 9, Color(0, 0, 0, 0.3))
-			sprite("shot_mortar", px(s.pos) - Vector2(0, lift), Vector2(30, 30) * (1.0 + 0.35 * sin(PI * k)))
-
-
-func _draw_focus() -> void:
-	var f := sim.find(sim.focus_id)
-	if f.is_empty():
-		return
-	var top: float = (f.size.y / 2.0 * TILE) if f.has("size") else Defs.ENEMIES[f.kind].radius * TILE * 1.6
-	var c := px(f.pos) - Vector2(0, top + 22 + sin(_time * 6.0) * 5.0)
-	sprite("ui_focus", c, Vector2(38, 38))
+func _draw_shots() -> void:
+	for s: Dictionary in sim.shots:
+		var c := px(s.pos)
+		var lv: int = s.get("lv", 0)
+		var k := 1.0 + lv * 0.25
+		if s.kind == "cannon":
+			# The shell arcs up off the board and its shadow stays on the ground.
+			var lift := sin(PI * minf(1.0, s.t / Defs.SHELL_FLIGHT))
+			var up := c - Vector2(0, lift * 40.0)
+			draw_circle(c, (7.0 + lift * 2.0) * k, Color(0.06, 0.09, 0.16, 0.24 - lift * 0.12), true, -1.0, true)
+			draw_set_transform_matrix(_base * Transform2D(s.t * 9.0, Vector2.ONE * (1.0 + lift * 0.4), 0.0, up))
+			Ui.emoji(self, "cannon", Vector2.ZERO, 30.0 * k)
+			draw_set_transform_matrix(_base)
+			continue
+		var src: String = s.get("src", "blaster")
+		var col: Color = Ui.COL[src]
+		var d := Vector2.from_angle(s.dir)
+		var n := d.orthogonal()
+		match src:
+			"blaster":
+				# An energy slug: dark rim, bright body, white-hot nose; higher levels run bigger and hotter.
+				var l := 17.0 * k
+				var w := 7.5 * k
+				draw_colored_polygon(PackedVector2Array([c + d * l * 0.7, c + n * w, c - d * l * 1.3, c - n * w]), col.darkened(0.15))
+				draw_colored_polygon(PackedVector2Array([c + d * l * 0.55, c + n * w * 0.6, c - d * l * 0.8, c - n * w * 0.6]), col.lightened(0.45 + lv * 0.15))
+				draw_circle(c + d * l * 0.2, w * 0.38, Color.WHITE, true, -1.0, true)
+			"needle":
+				var tail := 64.0 * k
+				draw_polyline_colors(PackedVector2Array([c - d * tail, c]), PackedColorArray([Color(col, 0.0), col]), 5.5 * k, true)
+				draw_line(c - d * tail * 0.4, c, Color.WHITE, 2.4 * k, true)
+				fx.tri(self, c, s.dir, 8.0 * k, 12.0 * k, col.lightened(0.5) if lv < 2 else Color.WHITE)
+			_:
+				# An arrow: fading streak, dark shaft, steel head, coloured fletching.
+				k *= 1.5
+				var head := Color("e2e8f0") if lv < 2 else Color("fbbf24")
+				draw_polyline_colors(PackedVector2Array([c - d * 34.0 * k, c - d * 8.0]), PackedColorArray([Color(col, 0.0), Color(col.lightened(0.3), 0.7)]), 5.0 * k, true)
+				draw_line(c - d * 16.0 * k, c, Color("334155"), 2.4 * k, true)
+				fx.tri(self, c - d * 2.0, s.dir, 8.0 * k, 9.0 * k, head)
+				for side in [-1.0, 1.0]:
+					fx.tri(self, c - d * 14.0 * k, s.dir + PI * 0.82 * side, 3.0 * k, 7.0 * k, col)

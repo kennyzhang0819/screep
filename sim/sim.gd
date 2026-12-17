@@ -1,60 +1,59 @@
 extends RefCounted
 ## Whole game state and a fixed 60 Hz tick. No Node, scene, Input or rendering here.
 ## Positions are in tiles; tile (c, r) spans c..c+1, r..r+1.
+## The board has no edge: any cell off the path is buildable. Every tower can be bought from the
+## start: buy() places one for money, upgrade() levels it, sell() refunds.
 
 const Defs := preload("res://sim/defs.gd")
 
 const TICK_HZ := 60
 const DT := 1.0 / TICK_HZ
-const WAVE_GAP := 4.0
+const FIRST_GAP := 8.0
+const WAVE_GAP := 5.0
+const BOLT_R := 0.35
+
+var rng := RandomNumberGenerator.new()
 
 var room_name := ""
-var cols := 0
-var rows := 0
 var path := PackedVector2Array()
 var path_cum := PackedFloat32Array()
 var path_len := 0.0
 var path_cells := {}
-var bed_cells: Array[Vector2i] = []
-var spawn_cell := Vector2i.ZERO
-var waves: Array = []
+var base_cell := Vector2i.ZERO
+var waves: Array = [] # per wave: [[kind, count], ...]
 
 var tick := 0
 var money := 0
-var score := 0
 var lives := 0
 var max_lives := 0
 var wave := 0
-var state := "build" # build, wave, between, won, lost
+var state := "between" # between, wave, won, lost
 var gap_timer := 0.0
 var spawn_queue: Array = []
-var spawn_timer := 0.0
-var focus_id := -1
+var spawn_t := 0.0
 
-var props: Array = []
 var towers: Array = []
-var enemies: Array = []
+var props: Array = []
+var enemies: Array = [] # furthest along first
 var shots: Array = []
 ## Things that happened this tick, for effects. Whoever reads them clears them.
 var events: Array = []
 
 var _next_id := 1
-var _pending: Array = []
 
 
-func load_file(file: String) -> void:
-	load_room(JSON.parse_string(FileAccess.get_file_as_string(file)))
+func load_file(file: String, game_seed := 1) -> void:
+	load_room(JSON.parse_string(FileAccess.get_file_as_string(file)), game_seed)
 
 
-func load_room(data: Dictionary) -> void:
+func load_room(data: Dictionary, game_seed := 1) -> void:
+	rng.seed = game_seed
 	room_name = data.name
-	cols = int(data.cols)
-	rows = int(data.rows)
-	score = 0
 	money = int(data.money)
 	lives = int(data.lives)
 	max_lives = lives
 	waves = data.waves
+	gap_timer = FIRST_GAP
 	var pts: Array[Vector2i] = []
 	for p in data.path:
 		pts.append(Vector2i(int(p[0]), int(p[1])))
@@ -70,32 +69,18 @@ func load_room(data: Dictionary) -> void:
 				c += dir
 	path_cells[pts[-1]] = true
 	path_len = path_cum[-1]
-	spawn_cell = pts[0]
-	bed_cells = [pts[-1]]
-	if not data.get("compact", false):
-		bed_cells.append(pts[-1] + (pts[-1] - pts[-2]).sign())
-	for p in data.props:
-		var kind: String = p.kind
-		var def: Dictionary = Defs.PROPS[kind]
-		var cell := Vector2i(int(p.at[0]), int(p.at[1]))
-		var size: Vector2i = def.size
-		props.append({
-			"id": _new_id(), "kind": kind, "cell": cell, "size": size,
-			"pos": Vector2(cell) + Vector2(size) / 2.0, "hp": def.hp, "max_hp": def.hp, "dead": false,
-		})
+	base_cell = pts[-1]
+	for p: Array in data.get("props", []):
+		var c := Vector2i(int(p[1]), int(p[2]))
+		if not cell_free(c):
+			continue
+		_add_prop(p[0], c)
 
 
 # --- queries ---
 
-func in_bounds(c: Vector2i) -> bool:
-	return c.x >= 0 and c.y >= 0 and c.x < cols and c.y < rows
-
-
-func prop_at(c: Vector2i) -> Dictionary:
-	for p in props:
-		if Rect2i(p.cell, p.size).has_point(c):
-			return p
-	return {}
+func over() -> bool:
+	return state == "won" or state == "lost"
 
 
 func tower_at(c: Vector2i) -> Dictionary:
@@ -105,21 +90,22 @@ func tower_at(c: Vector2i) -> Dictionary:
 	return {}
 
 
+func prop_at(c: Vector2i) -> Dictionary:
+	for p in props:
+		if p.cell == c and not p.dead:
+			return p
+	return {}
+
+
 func cell_free(c: Vector2i) -> bool:
-	return in_bounds(c) and not path_cells.has(c) and not bed_cells.has(c) \
-		and prop_at(c).is_empty() and tower_at(c).is_empty()
+	return not path_cells.has(c) and tower_at(c).is_empty() and prop_at(c).is_empty()
 
 
 func find(id: int) -> Dictionary:
-	for e in enemies:
-		if e.id == id:
-			return e
-	for p in props:
-		if p.id == id:
-			return p
-	for t in towers:
-		if t.id == id:
-			return t
+	for list: Array in [enemies, towers, props]:
+		for x in list:
+			if x.id == id:
+				return x
 	return {}
 
 
@@ -140,131 +126,88 @@ func tower_range(t: Dictionary) -> float:
 	return Defs.TOWERS[t.kind].range[t.level]
 
 
-func upgrade_cost(t: Dictionary) -> int:
-	if t.level >= 2:
-		return -1
-	return Defs.TOWERS[t.kind].cost[t.level + 1]
-
-
 func sell_value(t: Dictionary) -> int:
-	if t.kind == "piggy":
-		return int(t.bank)
 	return int(t.spent * Defs.SELL_RATE)
 
 
-func wave_preview(n: int) -> Array:
-	if n < 1 or n > waves.size():
-		return []
-	return waves[n - 1]
+func prop_value(p: Dictionary) -> int:
+	var def: Dictionary = Defs.PROPS[p.kind]
+	return int(def.pay) + int(def.get("grow", 0)) * (wave - int(p.wave0))
 
 
-func stars() -> int:
-	if state != "won":
-		return 0
-	if lives >= max_lives:
-		return 3
-	if lives * 2 >= max_lives:
-		return 2
-	return 1
+func price(kind: String) -> int:
+	return Defs.TOWERS[kind].price
 
 
-static func dist_to(from: Vector2, ent: Dictionary) -> float:
-	if ent.has("size"):
-		var r := Rect2(Vector2(ent.cell), Vector2(ent.size))
-		return from.distance_to(from.clamp(r.position, r.end))
-	return from.distance_to(ent.pos)
+## What taking `t` up one level costs, or -1 at the top level.
+func upgrade_cost(t: Dictionary) -> int:
+	if t.level >= 2:
+		return -1
+	return price(t.kind) * (1 << t.level)
+
+
+func can_buy(kind: String) -> bool:
+	return not over() and Defs.TOWERS.has(kind) and money >= price(kind)
 
 
 # --- commands ---
 
-func build(kind: String, c: Vector2i) -> bool:
-	var cost: int = Defs.TOWERS[kind].cost[0]
-	if state in ["won", "lost"] or not cell_free(c) or money < cost:
+func buy(kind: String, c: Vector2i) -> bool:
+	if not can_buy(kind) or not cell_free(c):
 		return false
-	money -= cost
+	money -= price(kind)
+	var pos := Vector2(c) + Vector2(0.5, 0.5)
 	var t := {
-		"id": _new_id(), "kind": kind, "cell": c, "pos": Vector2(c) + Vector2(0.5, 0.5),
-		"level": 0, "spent": cost, "cd": 0.0, "bank": 0.0, "active": false,
+		"id": _new_id(), "kind": kind, "cell": c, "pos": pos, "level": 0, "spent": price(kind),
+		"cd": 0.0, "aim": 0.0, "active": false, "beam_on": false, "beam": pos, "lock": -1, "held": 0.0,
 	}
-	if kind == "piggy":
-		t.bank = float(cost)
 	towers.append(t)
-	events.append({"type": "build", "pos": t.pos})
+	events.append({"type": "place", "id": t.id, "pos": pos, "kind": kind})
 	return true
 
 
 func upgrade(id: int) -> bool:
 	var t := find(id)
-	if t.is_empty() or not t.has("spent") or state in ["won", "lost"]:
+	if over() or t.is_empty() or not t.has("level"):
 		return false
 	var cost := upgrade_cost(t)
 	if cost < 0 or money < cost:
 		return false
 	money -= cost
-	t.spent += cost
 	t.level += 1
-	if t.kind == "piggy":
-		t.bank += cost
-	events.append({"type": "build", "pos": t.pos})
+	t.spent += cost
+	events.append({"type": "upgrade", "id": t.id, "pos": t.pos, "kind": t.kind, "level": t.level})
 	return true
 
 
 func sell(id: int) -> bool:
 	var t := find(id)
-	if t.is_empty() or not t.has("spent") or state in ["won", "lost"]:
+	if over() or t.is_empty() or not t.has("level"):
 		return false
 	var value := sell_value(t)
 	money += value
 	towers.erase(t)
-	events.append({"type": "payout", "pos": t.pos, "amount": value})
+	events.append({"type": "sell", "pos": t.pos, "amount": value})
 	return true
 
-
-## Marks an enemy or prop as everyone's priority target; again to clear.
-func set_focus(id: int) -> void:
-	focus_id = -1 if focus_id == id else id
-
-
-func start_wave() -> bool:
-	if not state in ["build", "between"] or wave >= waves.size():
-		return false
-	wave += 1
-	state = "wave"
-	spawn_queue.clear()
-	for group in waves[wave - 1]:
-		for i in int(group[1]):
-			spawn_queue.append(group[0])
-	spawn_timer = 0.0
-	for t in towers:
-		if t.kind == "piggy":
-			var def: Dictionary = Defs.TOWERS.piggy
-			var before: float = t.bank
-			t.bank = minf(def.cap[t.level], t.bank * (1.0 + def.interest[t.level]))
-			if t.bank > before:
-				events.append({"type": "interest", "pos": t.pos, "amount": int(t.bank) - int(before)})
-	return true
-
-
-# --- tick ---
 
 func step() -> void:
-	if state in ["won", "lost"]:
+	if over():
 		return
 	tick += 1
 	if state == "between":
 		gap_timer -= DT
 		if gap_timer <= 0.0:
-			start_wave()
+			_start_wave()
 	if state == "wave":
 		_spawn()
 	_move_enemies()
 	if state == "lost":
 		return
-	# Towers hold fire until the first wave is started.
-	if state != "build":
-		_update_towers()
-		_update_shots()
-	_cleanup()
+	_update_towers()
+	_update_shots()
+	enemies = enemies.filter(func(e: Dictionary) -> bool: return not e.dead)
+	props = props.filter(func(p: Dictionary) -> bool: return not p.dead)
 	if state == "wave" and spawn_queue.is_empty() and enemies.is_empty():
 		if wave >= waves.size():
 			state = "won"
@@ -279,38 +222,78 @@ func _new_id() -> int:
 	return _next_id - 1
 
 
+func _add_prop(kind: String, c: Vector2i) -> Dictionary:
+	var hp: float = Defs.PROPS[kind].hp
+	var p := {
+		"id": _new_id(), "kind": kind, "cell": c, "pos": Vector2(c) + Vector2(0.5, 0.5), "hp": hp,
+		"max_hp": hp, "wave0": wave, "dead": false, "prop": true,
+	}
+	props.append(p)
+	return p
+
+
+## Each wave a few new props turn up on free cells near the lane.
+## New props take the free cells closest to the lane first, one ring of tiles at a time.
+func _grow_props() -> void:
+	var ring := {} # cell -> tiles from the lane
+	for cell: Vector2i in path_cells:
+		for dx in range(-Defs.PROP_NEAR, Defs.PROP_NEAR + 1):
+			for dy in range(-Defs.PROP_NEAR, Defs.PROP_NEAR + 1):
+				var c := cell + Vector2i(dx, dy)
+				var d := maxi(absi(dx), absi(dy))
+				if cell_free(c) and d < int(ring.get(c, 99)):
+					ring[c] = d
+	for i in mini(Defs.PROP_WAVE, Defs.PROP_MAX - props.size()):
+		if ring.is_empty():
+			return
+		var best: int = ring.values().min()
+		var spots: Array = ring.keys().filter(func(c: Vector2i) -> bool: return ring[c] == best)
+		spots.sort()
+		var c: Vector2i = spots[rng.randi_range(0, spots.size() - 1)]
+		ring.erase(c)
+		var roll := rng.randf()
+		var rar := 0 if roll < Defs.PROP_ODDS[0] else (1 if roll < Defs.PROP_ODDS[0] + Defs.PROP_ODDS[1] else 2)
+		var kinds: Array = Defs.PROP_ORDER.filter(func(k: String) -> bool: return Defs.PROPS[k].rar == rar)
+		var p := _add_prop(kinds[rng.randi_range(0, kinds.size() - 1)], c)
+		events.append({"type": "prop", "pos": p.pos, "kind": p.kind})
+
+
+func _start_wave() -> void:
+	wave += 1
+	state = "wave"
+	_grow_props()
+	spawn_t = 0.0
+	spawn_queue = []
+	for group: Array in waves[wave - 1]:
+		for i in int(group[1]):
+			spawn_queue.append(group[0])
+
+
 func _spawn() -> void:
-	spawn_timer -= DT
-	if spawn_timer > 0.0 or spawn_queue.is_empty():
+	if spawn_queue.is_empty():
+		return
+	spawn_t -= DT
+	if spawn_t > 0.0:
 		return
 	var kind: String = spawn_queue.pop_front()
-	enemies.append(_make_enemy(kind, 0.0, 1.0))
-	spawn_timer = Defs.ENEMIES[kind].gap
-
-
-func _make_enemy(kind: String, d: float, hp_frac: float) -> Dictionary:
 	var def: Dictionary = Defs.ENEMIES[kind]
-	var hp: float = def.hp * hp_mult() * hp_frac
-	return {
-		"id": _new_id(), "kind": kind, "d": d, "pos": point_at(d), "dir": Vector2.LEFT,
-		"hp": hp, "max_hp": hp, "slow": 0.0, "slow_t": 0.0, "revealed": not def.get("hidden", false),
-		"dead": false,
-	}
+	var hp := roundf(def.hp * hp_mult())
+	spawn_t = def.gap
+	enemies.append({
+		"id": _new_id(), "kind": kind, "d": 0.0, "pos": point_at(0.0), "hp": hp, "max_hp": hp,
+		"slow": 0.0, "cold": 0.0, "dead": false,
+	})
 
 
 func _move_enemies() -> void:
 	for e in enemies:
 		var def: Dictionary = Defs.ENEMIES[e.kind]
-		if e.slow_t > 0.0:
-			e.slow_t -= DT
-		else:
-			e.slow = 0.0
 		e.d += def.speed * (1.0 - e.slow) * DT
-		var p := point_at(e.d)
-		if p != e.pos:
-			e.dir = (p - e.pos).normalized()
-		e.pos = p
-		if e.d >= path_len and not e.dead:
+		e.pos = point_at(e.d)
+		# Freezers re-apply their slow every tick; `cold` is last tick's, for drawing.
+		e.cold = e.slow
+		e.slow = 0.0
+		if e.d >= path_len:
 			e.dead = true
 			lives -= int(def.lives)
 			events.append({"type": "leak", "pos": e.pos, "amount": int(def.lives)})
@@ -318,156 +301,227 @@ func _move_enemies() -> void:
 		lives = 0
 		state = "lost"
 		events.append({"type": "lost"})
-
-
-func _targetable(e: Dictionary, ground_only: bool) -> bool:
-	if e.dead:
-		return false
-	if e.has("size"):
-		return true
-	var def: Dictionary = Defs.ENEMIES[e.kind]
-	if ground_only and def.get("flying", false):
-		return false
-	return e.revealed
+		return
+	enemies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.d > b.d or (a.d == b.d and a.id < b.id))
 
 
 func _update_towers() -> void:
-	for e in enemies:
-		e.revealed = not Defs.ENEMIES[e.kind].get("hidden", false)
-	for t in towers:
-		if t.kind == "nightlight":
-			for e in enemies:
-				if dist_to(t.pos, e) <= tower_range(t):
-					e.revealed = true
-	var focus := find(focus_id)
-	if focus.is_empty() or focus.dead or focus.has("spent"):
-		focus_id = -1
-		focus = {}
 	for t in towers:
 		var def: Dictionary = Defs.TOWERS[t.kind]
-		var r := tower_range(t)
+		var lv: int = t.level
+		var r: float = def.range[lv]
 		t.active = false
-		if t.kind == "piggy":
+		t.beam_on = false
+		t.cd = maxf(0.0, t.cd - DT)
+		if t.kind == "mint":
+			if not t.has("timer"):
+				t.timer = def.every[lv]
+			t.timer -= DT
+			if t.timer <= 0.0:
+				t.timer += def.every[lv]
+				money += int(def.pay[lv])
+				events.append({"type": "mint", "id": t.id, "pos": t.pos, "amount": int(def.pay[lv])})
 			continue
-		if t.kind == "nightlight":
-			var dmg: float = def.dps[t.level] * DT
-			for e in enemies:
-				if not e.dead and dist_to(t.pos, e) <= r:
-					_damage(e, dmg, true)
-					t.active = true
-			if not focus.is_empty() and focus.has("size") and dist_to(t.pos, focus) <= r:
-				_damage(focus, dmg, true)
-				t.active = true
+		var foes: Array = []
+		for e in enemies:
+			if not e.dead and t.pos.distance_to(e.pos) <= r:
+				foes.append(e)
+		if t.kind == "arc":
+			t.active = t.cd <= 0.0
+			if t.active and not foes.is_empty():
+				_zap(t, foes)
 			continue
-		t.cd -= DT
+		if t.kind == "freezer":
+			for e in foes:
+				e.slow = maxf(e.slow, def.slow[lv])
+			t.active = not foes.is_empty()
+			continue
+		var near: Array = []
+		for p in props:
+			if not p.dead and t.pos.distance_to(p.pos) <= r:
+				near.append(p)
+		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return a.hp < b.hp or (a.hp == b.hp and a.id < b.id))
+		# Enemies come first; with none in reach a tower shoots the weakest prop it can reach.
+		var idle: Array = near.slice(0, 1) if foes.is_empty() else []
+		if t.kind == "pulse":
+			var all: Array = foes + idle
+			for x in all:
+				_damage(x, def.dps[lv] * DT)
+			t.active = not all.is_empty()
+			continue
+		var pool: Array = foes if not foes.is_empty() else idle
+		if pool.is_empty():
+			t.lock = -1
+			t.held = 0.0
+			continue
+		var target: Dictionary = pool[0]
+		if t.kind == "needle":
+			# The sniper takes the toughest enemy in reach, not the one in front.
+			for x in pool:
+				if x.hp > target.hp:
+					target = x
+		if t.kind == "laser":
+			# The beam stays on its target while it is in reach, and burns hotter the longer it holds.
+			for x in pool:
+				if x.id == t.lock:
+					target = x
+			if target.id != t.lock:
+				t.lock = target.id
+				t.held = 0.0
+			t.held = minf(t.held + DT, def.ramp_time)
+			t.beam_on = true
+			t.beam = target.pos
+			_damage(target, def.dps[lv] * lerpf(1.0, def.ramp, t.held / def.ramp_time) * DT)
+			continue
 		if t.cd > 0.0:
 			continue
-		var target := _pick_target(t, focus, r, def.get("ground_only", false))
-		if target.is_empty():
-			continue
-		t.cd = 1.0 / def.rate[t.level]
-		t.active = true
-		_fire(t, def, target)
+		t.cd = 1.0 / def.rate[lv]
+		var bolt: bool = def.has("pierce") or def.has("bolts")
+		var speed: float = Defs.SHOT_SPEED * float(def.get("speed", 1.0))
+		var to: Vector2 = (_lead(t.pos, target, speed) if bolt else target.pos) - t.pos
+		t.aim = to.angle()
+		events.append({"type": "fire", "id": t.id, "kind": t.kind, "pos": t.pos, "aim": t.aim})
+		if bolt:
+			var n: int = def.bolts[lv] if def.has("bolts") else 1
+			var fan: float = deg_to_rad(def.fan[lv]) if def.has("fan") else 0.0
+			for i in n:
+				shots.append({
+					"kind": "bolt", "src": t.kind, "pos": t.pos, "dir": t.aim + fan * (i - (n - 1) / 2.0),
+					"speed": speed, "left": r + 0.6, "dmg": def.dmg[lv], "target": target.id,
+					"pierce": def.pierce[lv] if def.has("pierce") else 0, "hit": [], "done": false, "lv": lv,
+					"push": def.push[lv] if def.has("push") else 0.0,
+				})
+		elif t.kind == "cannon":
+			var n: int = def.shells[lv]
+			var side := Vector2.from_angle(t.aim).orthogonal() * 0.3
+			for i in n:
+				var at: Vector2 = target.pos + side * (i - (n - 1) / 2.0)
+				shots.append({
+					"kind": "cannon", "from": t.pos, "pos": t.pos, "aim": at, "t": 0.0, "lv": lv,
+					"dmg": def.dmg[lv], "splash": def.splash[lv], "done": false,
+				})
+		else:
+			var n: int = def.twin[lv]
+			var side := Vector2.from_angle(t.aim).orthogonal() * 0.22
+			for i in n:
+				shots.append({
+					"kind": "blaster", "pos": t.pos + side * (i - (n - 1) / 2.0), "target": target.id, "aim": target.pos,
+					"dir": t.aim, "dmg": def.dmg[lv], "lv": lv, "done": false,
+				})
 
 
-func _pick_target(t: Dictionary, focus: Dictionary, r: float, ground_only: bool) -> Dictionary:
-	if not focus.is_empty() and _targetable(focus, ground_only) and dist_to(t.pos, focus) <= r:
-		return focus
-	var best: Dictionary = {}
-	for e in enemies:
-		if _targetable(e, ground_only) and dist_to(t.pos, e) <= r and (best.is_empty() or e.d > best.d):
-			best = e
-	return best
+## Where `x` will be when a shot of `speed` from `from` reaches it.
+func _lead(from: Vector2, x: Dictionary, speed: float) -> Vector2:
+	if not x.has("d"):
+		return x.pos
+	var at: Vector2 = x.pos
+	var pace: float = Defs.ENEMIES[x.kind].speed * (1.0 - x.cold)
+	for i in 2:
+		at = point_at(x.d + pace * from.distance_to(at) / speed)
+	return at
 
 
-func _fire(t: Dictionary, def: Dictionary, target: Dictionary) -> void:
+## Strikes the toughest enemy in reach; whatever the budget has left chains to its neighbours.
+func _zap(t: Dictionary, foes: Array) -> void:
+	var def: Dictionary = Defs.TOWERS.arc
 	var lv: int = t.level
-	match t.kind:
-		"robot":
-			_damage(target, def.dmg[lv], true)
-			events.append({"type": "punch", "from": t.pos, "to": target.pos})
-		"mortar":
-			shots.append({
-				"kind": "mortar", "from": t.pos, "pos": t.pos, "aim": target.pos, "t": 0.0,
-				"flight": def.flight, "dmg": def.dmg[lv], "splash": def.splash[lv], "done": false,
-			})
-		_:
-			shots.append({
-				"kind": t.kind, "pos": t.pos, "target": target.id, "aim": target.pos,
-				"speed": def.shot_speed, "dmg": def.dmg[lv], "done": false,
-				"splash": def.splash[lv] if def.has("splash") else 0.0,
-				"slow": def.slow[lv] if def.has("slow") else 0.0,
-				"slow_time": def.get("slow_time", 0.0),
-			})
+	var target: Dictionary = foes[0]
+	for e in foes:
+		if e.hp > target.hp:
+			target = e
+	var near: Array = []
+	for e in enemies:
+		if not e.dead and e != target and e.pos.distance_to(target.pos) <= def.chain_r:
+			near.append(e)
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.pos.distance_to(target.pos) < b.pos.distance_to(target.pos))
+	var budget: float = def.dmg[lv]
+	var hit := minf(clampf(target.hp, def.first[0], def.first[1]), budget)
+	budget -= hit
+	var links: Array = []
+	var chained: Array = []
+	for e in near:
+		if budget <= 0.0:
+			break
+		var take := minf(clampf(e.hp, def.chain[0], def.chain[1]), budget)
+		budget -= take
+		chained.append([e, take])
+		links.append(e.pos)
+	t.cd = def.recharge[lv]
+	t.aim = (target.pos - t.pos).angle()
+	events.append({"type": "fire", "id": t.id, "kind": "arc", "pos": t.pos, "aim": t.aim})
+	events.append({"type": "zap", "pos": t.pos, "to": target.pos, "links": links})
+	_damage(target, hit)
+	for pair: Array in chained:
+		_damage(pair[0], pair[1])
 
 
 func _update_shots() -> void:
 	for s in shots:
-		if s.kind == "mortar":
-			s.t += DT
-			s.pos = s.from.lerp(s.aim, minf(1.0, s.t / s.flight))
-			if s.t >= s.flight:
+		if s.kind == "bolt":
+			var travel: float = s.speed * DT
+			s.pos += Vector2.from_angle(s.dir) * travel
+			s.left -= travel
+			for x in enemies + props:
+				if x.dead or x.id in s.hit or s.pos.distance_to(x.pos) > BOLT_R:
+					continue
+				# Bolts fly over props unless the tower was aiming at them.
+				if x.has("prop") and x.id != s.target:
+					continue
+				s.hit.append(x.id)
+				_damage(x, s.dmg)
+				var shove: bool = s.push > 0.0 and not x.has("prop") and not x.dead and not Defs.ENEMIES[x.kind].get("steady", false)
+				if shove:
+					x.d = maxf(0.0, x.d - s.push)
+					x.pos = point_at(x.d)
+				events.append({"type": "hit", "pos": x.pos, "dir": s.dir, "kind": s.src, "lv": s.lv, "shove": shove})
+				if s.hit.size() > s.pierce:
+					s.done = true
+					break
+			if s.left <= 0.0:
 				s.done = true
-				_explode(s.aim, s.splash, s.dmg, true, 0.0, 0.0)
+			continue
+		if s.kind == "cannon":
+			s.t += DT
+			s.pos = s.from.lerp(s.aim, minf(1.0, s.t / Defs.SHELL_FLIGHT))
+			if s.t >= Defs.SHELL_FLIGHT:
+				s.done = true
+				events.append({"type": "boom", "pos": s.aim, "radius": s.splash})
+				# Splash hurts every prop it touches.
+				for x in enemies + props:
+					if not x.dead and x.pos.distance_to(s.aim) <= s.splash:
+						_damage(x, s.dmg)
 			continue
 		var tgt := find(s.target)
 		if not tgt.is_empty() and not tgt.dead:
 			s.aim = tgt.pos
 		var to: Vector2 = s.aim - s.pos
-		var step_len: float = s.speed * DT
+		var step_len: float = Defs.SHOT_SPEED * DT
 		if to.length() > step_len:
+			s.dir = to.angle()
 			s.pos += to.normalized() * step_len
 			continue
 		s.pos = s.aim
 		s.done = true
-		if s.splash > 0.0:
-			_explode(s.aim, s.splash, s.dmg, false, s.slow, s.slow_time)
-		elif not tgt.is_empty():
-			_damage(tgt, s.dmg, false)
+		events.append({"type": "hit", "pos": s.aim, "dir": s.dir, "kind": "blaster", "lv": s.lv})
+		if not tgt.is_empty():
+			_damage(tgt, s.dmg)
 	shots = shots.filter(func(s: Dictionary) -> bool: return not s.done)
 
 
-func _explode(at: Vector2, radius: float, dmg: float, ground_only: bool, slow: float, slow_time: float) -> void:
-	events.append({"type": "boom", "pos": at, "radius": radius, "slow": slow > 0.0})
-	for e in enemies:
-		if not e.dead and (not ground_only or not Defs.ENEMIES[e.kind].get("flying", false)) \
-				and e.pos.distance_to(at) <= radius:
-			_damage(e, dmg, false)
-			if slow > 0.0:
-				e.slow = maxf(e.slow, slow)
-				e.slow_t = slow_time
-	for p in props:
-		if not p.dead and dist_to(at, p) <= radius:
-			_damage(p, dmg, false)
-
-
-func _damage(ent: Dictionary, amount: float, pierce: bool) -> void:
-	if ent.dead:
+func _damage(x: Dictionary, amount: float) -> void:
+	if x.dead:
 		return
-	if ent.has("size"):
-		ent.hp -= amount
+	x.hp -= amount
+	if x.hp > 0.0:
+		return
+	x.dead = true
+	var pay := 0
+	if x.has("prop"):
+		pay = prop_value(x)
 	else:
-		var armor: float = 0.0 if pierce else Defs.ENEMIES[ent.kind].armor
-		ent.hp -= maxf(amount - armor, amount * 0.25)
-	if ent.hp > 0.0:
-		return
-	ent.dead = true
-	if ent.has("size"):
-		var pay: int = Defs.PROPS[ent.kind].pay
-		money += pay
-		events.append({"type": "payout", "pos": ent.pos, "amount": pay, "prop": true})
-		return
-	var def: Dictionary = Defs.ENEMIES[ent.kind]
-	money += int(def.reward)
-	score += 10 * int(def.reward)
-	events.append({"type": "kill", "pos": ent.pos, "amount": int(def.reward), "kind": ent.kind})
-	if def.has("splits"):
-		for off in [-0.15, 0.15]:
-			_pending.append(_make_enemy(def.splits, maxf(ent.d + off, 0.0), 0.5))
-
-
-func _cleanup() -> void:
-	enemies = enemies.filter(func(e: Dictionary) -> bool: return not e.dead)
-	props = props.filter(func(p: Dictionary) -> bool: return not p.dead)
-	enemies.append_array(_pending)
-	_pending.clear()
+		pay = int(Defs.ENEMIES[x.kind].reward)
+	money += pay
+	events.append({"type": "kill", "pos": x.pos, "kind": x.kind, "prop": x.has("prop"), "amount": pay})

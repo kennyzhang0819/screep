@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tower Defense</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --line: #e5e7eb; --text: #0f172a; --muted: #64748b;
+    --accent: #4f46e5; --accent-soft: #eef2ff; --good: #059669; --bad: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font: 14px/1.4 Inter, "Segoe UI", system-ui, -apple-system, sans-serif; user-select: none; touch-action: none; }
+  .app { max-width: 1120px; margin: 0 auto; padding: 16px 20px; height: 100%; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  .brand { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; margin-right: 8px; }
+  .brand i { width: 22px; height: 22px; border-radius: 7px; background: var(--accent); display: inline-block; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; min-width: 92px; }
+  .stat small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+  .stat b { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .spacer { flex: 1; }
+  button { font: inherit; font-weight: 600; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 8px 14px; cursor: pointer; transition: background .12s, box-shadow .12s, opacity .12s; }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(79,70,229,.35); }
+  button.primary:hover { background: #4338ca; }
+  button:disabled { opacity: .45; cursor: default; }
+  .board { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.05); overflow: hidden; align-self: center; max-width: 100%; }
+  canvas { display: block; }
+  .pill { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    padding: 6px 12px 6px 7px; border-radius: 999px; font-size: 12.5px; box-shadow: 0 6px 18px rgba(15,23,42,.14);
+    animation: pop .16s cubic-bezier(.2,1.4,.4,1) backwards; }
+  .pill.sell { padding: 5px 12px; color: var(--muted); }
+  .tag { position: absolute; z-index: 2; transform: translate(-50%, -50%); font-size: 11px; font-weight: 600; color: var(--muted);
+    background: rgba(255,255,255,.9); padding: 1px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+  @keyframes pop { from { opacity: 0; scale: .6; } }
+  .tray { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .slot { width: 58px; height: 58px; padding: 0; border-radius: 16px; display: grid; place-items: center; position: relative;
+    background: var(--card); border: 1.5px solid var(--r, var(--line)); box-shadow: 0 2px 8px rgba(15,23,42,.07); cursor: grab; touch-action: none; }
+  .slot:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--r) 18%, transparent), 0 2px 8px rgba(15,23,42,.07); }
+  .slot.empty { background: #eceef2; border-color: transparent; box-shadow: none; cursor: default; }
+  .slot.held { opacity: .3; }
+  .slot.new { animation: pop .3s cubic-bezier(.2,1.6,.4,1); }
+  .slot.r1 { box-shadow: 0 0 0 3px rgba(14,165,233,.12), 0 0 14px rgba(14,165,233,.35); }
+  .holo { border: 2px solid transparent !important; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #f59e0b, #f472b6, #38bdf8, #a3e635, #f59e0b) border-box;
+    background-size: 100% 100%, 300% 100%; animation: holo 2.5s linear infinite, glow 1.4s ease-in-out infinite; box-shadow: 0 0 16px rgba(245,158,11,.4); }
+  .slot.new { animation: pop .3s cubic-bezier(.2,1.6,.4,1); }
+  .slot.new.holo { animation: pop .3s cubic-bezier(.2,1.6,.4,1), holo 2.5s linear infinite, glow 1.4s ease-in-out infinite; }
+  @keyframes holo { to { background-position: 0 0, 300% 0; } }
+  @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(245,158,11,.16), 0 0 34px rgba(245,158,11,.7); } }
+  .packwrap { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(246,247,249,.84); backdrop-filter: blur(4px); cursor: pointer; }
+  .pack { width: 150px; height: 214px; position: relative; filter: drop-shadow(0 18px 30px rgba(79,70,229,.35));
+    animation: packin .45s cubic-bezier(.2,1.3,.4,1), wobble 1s .45s ease-in-out infinite; }
+  .pack .top, .pack .body { position: absolute; left: 0; right: 0; overflow: hidden; background: linear-gradient(135deg, #4f46e5, #7c3aed 50%, #db2777); }
+  .pack .top { top: 0; height: 28px; border-radius: 5px 5px 0 0; border-bottom: 1px solid rgba(255,255,255,.35);
+    background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 3px, transparent 3px 7px), linear-gradient(135deg, #4f46e5, #7c3aed); }
+  .pack .body { top: 28px; bottom: 0; border-radius: 0 0 5px 5px; display: grid; place-items: center; color: #fff; font-weight: 700; letter-spacing: .12em; font-size: 11px; }
+  .pack .body::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 3px, transparent 3px 7px); }
+  .pack .body::after, .card.r2 .face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.5) 50%, transparent 65%); transform: translateX(-100%); animation: sheen 1.5s infinite; }
+  .pack .logo { width: 74px; height: 74px; border-radius: 50%; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.5); display: grid; place-items: center; margin-bottom: 8px; }
+  .pack.torn { animation: none; }
+  .pack.torn .top { animation: tear .45s ease-in forwards; }
+  .pack.torn .body { animation: drop .45s .12s ease-in forwards; }
+  @keyframes packin { from { opacity: 0; transform: translateY(-80px) rotate(-10deg) scale(.7); } }
+  @keyframes wobble { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) scale(1.03); } }
+  @keyframes sheen { to { transform: translateX(100%); } }
+  @keyframes tear { to { transform: translate(70px, -90px) rotate(40deg); opacity: 0; } }
+  @keyframes drop { to { transform: translateY(150px); opacity: 0; } }
+  .cards { display: flex; gap: 20px; }
+  .card { width: 128px; height: 178px; perspective: 800px; animation: deal .4s cubic-bezier(.2,1.3,.4,1) backwards; animation-delay: calc(var(--i) * 90ms); transition: transform .32s ease-in, opacity .32s; }
+  .card .inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .55s cubic-bezier(.3,1.5,.5,1); }
+  .card.show .inner { transform: rotateY(0) scale(1.04); }
+  .card.r2.show .inner { transform: rotateY(0) scale(1.12); }
+  .card .back, .card .face { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; overflow: hidden; }
+  .card .back { transform: rotateY(180deg); background: linear-gradient(135deg, #4f46e5, #7c3aed); display: grid; place-items: center; box-shadow: 0 10px 26px rgba(15,23,42,.2); border: 4px solid #fff; }
+  .card.r1 .back { box-shadow: 0 0 26px rgba(14,165,233,.6); }
+  .card.r2 .back { box-shadow: 0 0 34px rgba(245,158,11,.9); animation: wobble .5s ease-in-out infinite; }
+  .card .face { background: #fff; border: 2px solid var(--r); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 10px 26px rgba(15,23,42,.14); }
+  .card.r1 .face { box-shadow: 0 0 0 4px rgba(14,165,233,.14), 0 0 30px rgba(14,165,233,.5); }
+  .card .art { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 10%, #fff); margin-bottom: 6px; }
+  .card b { font-size: 15px; letter-spacing: -.01em; } .card small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .card em { position: absolute; bottom: 10px; display: flex; gap: 4px; } .card em u { width: 6px; height: 6px; border-radius: 50%; background: var(--r); }
+  .card.take { transform: translateY(240px) scale(.3); opacity: 0; }
+  .card s { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: #fbbf24; animation: spark .7s ease-out forwards; pointer-events: none; }
+  @keyframes deal { from { opacity: 0; transform: translateY(60px) scale(.6); } }
+  @keyframes spark { to { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; } }
+  .slot i { position: absolute; bottom: 5px; width: 14px; height: 3px; border-radius: 2px; background: var(--r); }
+  #spin { height: 58px; padding: 0 20px; border-radius: 16px; display: flex; align-items: center; gap: 10px; font-size: 14px; margin-right: 6px; }
+  #chip { position: fixed; z-index: 9; pointer-events: none; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 14px; display: none; place-items: center;
+    background: #fff; border: 1.5px solid var(--r); box-shadow: 0 10px 24px rgba(15,23,42,.2); }
+  body.dragging, body.dragging * { cursor: grabbing !important; }
+  .over { position: absolute; inset: 0; z-index: 3; background: rgba(246,247,249,.78); backdrop-filter: blur(3px); display: grid; place-items: center; }
+  .over div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px 36px; text-align: center; box-shadow: 0 20px 50px rgba(15,23,42,.16); }
+  .over h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; } .over p { margin: 0 0 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><i></i>Tower Defense</div>
+    <div class="stat"><small>Balance</small><b id="money"></b></div>
+    <div class="stat"><small>Lives</small><b id="lives"></b></div>
+    <div class="stat"><small>Wave</small><b id="wave"></b></div>
+    <div class="spacer"></div>
+    <button id="speed">1×</button>
+    <button id="go">Pause</button>
+  </header>
+  <div class="board" id="board"><canvas id="c"></canvas><div id="ui"></div><div id="pack"></div></div>
+  <div class="tray"><button id="spin" class="primary"></button><div class="tray" id="slots"></div></div>
+  <div id="chip"></div>
+</div>
+<script>
+"use strict";
+// ---------- data ----------
+const COLS = 22, ROWS = 12, TILE = 48, W = COLS * TILE, H = ROWS * TILE;
+const PATH = [[0,2],[4,2],[4,9],[8,9],[8,2],[13,2],[13,6],[17,6],[17,9],[20,9],[20,3],[21,3]];
+const SELL = 0.8, HP_GROWTH = 0.22;
+const C = (r, x = 12, y = 12) => `M${x + r} ${y}a${r} ${r} 0 1 1-${2 * r} 0a${r} ${r} 0 0 1 ${2 * r} 0Z`;
+const spokes = (n, r0, r1, rot = 0) => Array.from({length: n}, (_, i) => { const a = rot + i * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a);
+  return `M${(12 + c * r0).toFixed(1)} ${(12 + s * r0).toFixed(1)}L${(12 + c * r1).toFixed(1)} ${(12 + s * r1).toFixed(1)}`; }).join("");
+// Each arm of the snowflake, with barbs added as it levels up.
+const flake = barbs => Array.from({length: 6}, (_, i) => { const a = i * Math.PI / 3 - Math.PI / 2, p = (r, da = 0) => `${(12 + Math.cos(a + da) * r).toFixed(1)} ${(12 + Math.sin(a + da) * r).toFixed(1)}`;
+  return `M12 12L${p(9.5)}` + barbs.map(r => `M${p(r + 2.6, .42)}L${p(r)}L${p(r + 2.6, -.42)}`).join(""); }).join("");
+const BOLT = "M13 3L5 13.5h6L10.5 21L19 10h-6Z";
+const ICON = {
+  blaster: [spokes(4, 6, 9) + C(4), spokes(4, 7, 10) + C(5) + C(1.2), spokes(4, 7, 10.5) + spokes(4, 7, 9, Math.PI / 4) + C(5.5) + C(2)],
+  freezer: [flake([]), flake([5]), flake([3, 6]) + C(2)],
+  cannon: [C(7) + "M12 9v6M9 12h6", C(7.5) + C(3) + spokes(4, 7.5, 10.5), C(7) + C(3.5) + C(.8) + spokes(8, 7, 10.5)],
+  laser: [BOLT, BOLT + "M4 5l2 2M20 19l-2-2", BOLT + "M4 5l2 2M20 19l-2-2M3 11h2.5M18.5 13H21M19 4l-1.5 2M5 20l1.5-2"],
+  pulse: [C(3) + "M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4",
+          C(3) + "M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14",
+          C(3.5) + C(1) + C(7) + "M4.2 4.2a11 11 0 0 0 0 15.6M19.8 4.2a11 11 0 0 1 0 15.6"],
+  up: ["M12 19V6M6.5 11.5L12 6l5.5 5.5"],
+  tree: ["M12 21v-7M12 14a5.5 5.5 0 1 1 0-11a5.5 5.5 0 0 1 0 11ZM12 11l2.5-2.5"],
+  bush: ["M6 18a3.5 3.5 0 0 1 .6-6.9A4.6 4.6 0 0 1 15.4 9.6A4.2 4.2 0 0 1 18 18Z"],
+  rock: ["M4 18l2.5-7.5l5-3.5l5.5 3.5l3 7.5ZM11.5 7l1.5 5l4 -1.5"],
+  crate: ["M4 8l8-4l8 4v8l-8 4l-8-4ZM4 8l8 4l8-4M12 12v8"],
+  crystal: ["M12 3l6 7l-6 11l-6-11ZM6 10h12M12 3l-2.5 7l2.5 11l2.5-11Z"],
+  vault: ["M5 5h14v14H5Z" + C(3.5) + "M12 8.5v2M12 13.5v2M8.5 12h2M13.5 12h2"],
+  pack: ["M6 3h12v18H6ZM6 7h12M6 18h12M12 10.5l1 1.5l-1 1.5l-1-1.5Z"],
+};
+// rar: 0 common, 1 uncommon, 2 rare. Gacha odds and trade-in values go by rarity.
+const TOWERS = {
+  blaster: {name: "Blaster", rar: 0, col: "#4f46e5", cost: [100,160,260], dmg: [18,30,50], rate: [2.5,3,3.6], range: [2.3,2.6,2.9]},
+  freezer: {name: "Freezer", rar: 1, col: "#0891b2", cost: [150,200,250], slow: [.3,.4,.5], range: [1.8,2.1,2.4]},
+  cannon:  {name: "Cannon", rar: 1, col: "#d97706", cost: [250,400,600], dmg: [70,140,260], rate: [.55,.6,.7], range: [3.2,3.7,4.2], splash: [1,1.15,1.3]},
+  laser:   {name: "Laser", rar: 2, col: "#dc2626", cost: [350,450,650], dps: [95,180,340], range: [1.9,2.1,2.3]},
+  pulse:   {name: "Pulse", rar: 2, col: "#7c3aed", cost: [500,600,800], dps: [28,50,90], range: [2.2,2.5,2.8]},
+};
+// Props are targets you plant for cash. crate drops a random tower; vault is worth more each wave it survives.
+const PROPS = {
+  bush:    {name: "Bush", rar: 0, col: "#16a34a", hp: 60, pay: 40, r: 15},
+  rock:    {name: "Rock", rar: 0, col: "#64748b", hp: 220, pay: 90, r: 15},
+  tree:    {name: "Tree", rar: 1, col: "#15803d", hp: 520, pay: 190, r: 16},
+  crate:   {name: "Crate", rar: 1, col: "#b45309", hp: 150, pay: 0, r: 15, drop: true},
+  crystal: {name: "Crystal", rar: 2, col: "#db2777", hp: 1200, pay: 480, r: 16},
+  vault:   {name: "Vault", rar: 2, col: "#ca8a04", hp: 400, pay: 150, r: 16, grow: 60},
+};
+const RARITY = ["#94a3b8", "#0ea5e9", "#f59e0b"], ODDS = [60, 30, 10], WORTH = [60, 125, 250], PACK_COST = 200, PACK_SIZE = 3, SLOTS = 9;
+const defOf = it => it.type === "tower" ? TOWERS[it.kind] : PROPS[it.kind];
+const POOL = [...Object.keys(TOWERS).map(kind => ({type: "tower", kind})), ...Object.keys(PROPS).map(kind => ({type: "prop", kind}))];
+function roll(towersOnly) {
+  let n = Math.random() * 100, rar = n < ODDS[0] ? 0 : n < ODDS[0] + ODDS[1] ? 1 : 2;
+  const fits = POOL.filter(it => defOf(it).rar === rar && (!towersOnly || it.type === "tower"));
+  return {...fits[Math.random() * fits.length | 0]};
+}
+const ENEMIES = {
+  basic: {name: "Basic", col: "#64748b", hp: 30, speed: 1.5, pay: 10, gap: .55, r: 13},
+  fast:  {name: "Fast", col: "#f59e0b", hp: 20, speed: 2.7, pay: 10, gap: .38, r: 11},
+  tank:  {name: "Tank", col: "#334155", hp: 130, speed: 1.05, pay: 22, gap: .9, r: 16},
+  boss:  {name: "Boss", col: "#e11d48", hp: 900, speed: .8, pay: 120, gap: 1.5, r: 21, lives: 5},
+};
+const WAVES = Array.from({length: 20}, (_, i) => {
+  const w = i + 1, out = [];
+  if (w % 5 === 0) { out.push(["basic", 6 + w / 2], ["tank", w / 5 + 1], ["boss", w / 10 | 0 || 1]); return out; }
+  if (w % 3 === 2) out.push(["fast", 8 + w]);
+  else if (w % 4 === 3) out.push(["tank", 3 + (w / 2 | 0)], ["basic", 6]);
+  else out.push(["basic", 8 + (w / 2 | 0)]);
+  if (w > 8) out.push(["tank", w / 4 | 0]);
+  if (w > 12) out.push(["fast", w - 6]);
+  return out;
+});
+
+// ---------- path ----------
+const pts = PATH.map(p => [p[0] + .5, p[1] + .5]);
+const cum = [0], pathCells = new Set();
+for (let i = 1; i < pts.length; i++) {
+  cum.push(cum[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+  let [x, y] = PATH[i-1]; const dx = Math.sign(PATH[i][0]-x), dy = Math.sign(PATH[i][1]-y);
+  while (x !== PATH[i][0] || y !== PATH[i][1]) { pathCells.add(x + "," + y); x += dx; y += dy; }
+}
+pathCells.add(PATH.at(-1).join(","));
+const LEN = cum.at(-1);
+function pointAt(d) {
+  d = Math.max(0, Math.min(LEN, d));
+  for (let i = 1; i < pts.length; i++) if (d <= cum[i]) {
+    const k = (d - cum[i-1]) / (cum[i] - cum[i-1]);
+    return [pts[i-1][0] + (pts[i][0]-pts[i-1][0]) * k, pts[i-1][1] + (pts[i][1]-pts[i-1][1]) * k];
+  }
+  return pts.at(-1);
+}
+
+// ---------- state ----------
+let opening = null, S, sel = null, speed = 1, paused = false, fx = [], time = 0, parts = [], shake = 0, baseHit = 1;
+// Particles live in board pixels and are only ever read by the drawing code.
+function burst(pos, col, n, spd, o = {}) {
+  for (let i = 0; i < n; i++) {
+    const a = o.dir === undefined ? Math.random() * 7 : o.dir + (Math.random() - .5) * (o.spread || 1), v = spd * (.35 + Math.random() * .65);
+    parts.push({x: pos[0] * TILE, y: pos[1] * TILE, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: (o.life || .4) * (.6 + Math.random() * .6),
+      col, size: (o.size || 2.4) * (.6 + Math.random() * .8), drag: o.drag || 4, line: !!o.line, grow: o.grow || 0});
+  }
+}
+function reset() {
+  S = {money: 200, lives: 20, wave: 0, state: "between", gap: 8, queue: [], spawnT: 0, foes: [], towers: [], shots: [], props: [],
+    tray: [{type: "tower", kind: "blaster"}, {type: "tower", kind: "blaster"}]};
+  opening = null; if (document.getElementById("pack")) document.getElementById("pack").innerHTML = "";
+  sel = null; fx = []; parts = []; speed = 1; paused = false;
+}
+const payOf = p => PROPS[p.kind].pay + (PROPS[p.kind].grow || 0) * (S.wave - p.wave0);
+const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+const towerAt = (x, y) => S.towers.find(t => t.x === x && t.y === y);
+const propAt = (x, y) => S.props.find(p => p.x === x && p.y === y);
+const free = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && !pathCells.has(x + "," + y) && !towerAt(x, y) && !propAt(x, y);
+function startWave() {
+  if ((S.state !== "build" && S.state !== "between") || S.wave >= WAVES.length) return;
+  S.wave++; S.state = "wave"; S.queue = []; S.spawnT = 0;
+  for (const [kind, n] of WAVES[S.wave-1]) for (let i = 0; i < Math.floor(n); i++) S.queue.push(kind);
+}
+function damage(f, amount) {
+  if (f.dead) return;
+  f.hp -= amount;
+  if (amount >= 5) f.hit = 0; else f.burn = .12;
+  if (f.hp > 0) return;
+  const def = f.prop ? PROPS[f.kind] : ENEMIES[f.kind];
+  let pay = f.prop ? payOf(f) : def.pay;
+  if (def.drop) { if (S.tray.length < SLOTS) S.tray.push({...roll(true), fresh: time}); else pay = 80; }
+  f.dead = true; S.money += pay;
+  fx.push({type: "pop", pos: f.pos, col: def.col, r: def.r, t: 0});
+  if (pay) fx.push({type: "text", pos: f.pos, text: "+" + pay, col: "#059669", t: 0});
+  burst(f.pos, def.col, f.kind === "boss" ? 34 : 12, f.kind === "boss" ? 260 : 170, {life: .5, size: 3.2});
+  burst(f.pos, "#ffffff", 5, 120, {life: .3, size: 2});
+  if (f.kind === "boss" || (f.prop && def.rar > 0)) shake = Math.max(shake, 5);
+}
+function step(dt) {
+  if (S.state === "won" || S.state === "lost") return;
+  if (S.state === "between" && (S.gap -= dt) <= 0) startWave();
+  if (S.state === "wave" && S.queue.length && (S.spawnT -= dt) <= 0) {
+    const kind = S.queue.shift(), def = ENEMIES[kind], hp = Math.round(def.hp * (1 + HP_GROWTH * (S.wave - 1)));
+    S.foes.push({kind, d: 0, pos: pointAt(0), hp, max: hp, slow: 0, hit: 1, burn: 0, age: 0}); S.spawnT = def.gap;
+  }
+  for (const f of S.foes) {
+    f.d += ENEMIES[f.kind].speed * (1 - f.slow) * dt; f.pos = pointAt(f.d); f.cold = f.slow; f.slow = 0; f.hit += dt; f.burn -= dt; f.age += dt;
+    if (f.d >= LEN) { f.dead = true; const n = ENEMIES[f.kind].lives || 1; S.lives -= n; baseHit = 0; shake = Math.max(shake, 4); burst(f.pos, "#dc2626", 10, 150, {life: .45}); fx.push({type: "text", pos: f.pos, text: "−" + n, col: "#dc2626", t: 0}); }
+  }
+  if (S.lives <= 0) { S.lives = 0; S.state = "lost"; return; }
+  S.foes.sort((a, b) => b.d - a.d);
+  for (const p of S.props) if (p.hit !== undefined) p.hit += dt;
+  for (const t of S.towers) {
+    const def = TOWERS[t.kind], r = def.range[t.level], at = [t.x + .5, t.y + .5];
+    t.kick += dt; t.beam = null; t.on = false;
+    const foes = S.foes.filter(f => !f.dead && dist(at, f.pos) <= r);
+    if (t.kind === "freezer") { for (const f of foes) f.slow = Math.max(f.slow, def.slow[t.level]); t.on = foes.length > 0; continue; }
+    // A marked prop in reach comes first; unmarked props only get attention when no enemy is around.
+    const props = S.props.filter(p => !p.dead && dist(at, p.pos) <= r).sort((a, b) => a.hp - b.hp), marked = props.filter(p => p.marked);
+    const idle = foes.length ? [] : props.slice(0, 1);
+    if (t.kind === "pulse") { const all = [...foes, ...marked, ...idle.filter(p => !p.marked)]; for (const f of all) damage(f, def.dps[t.level] * dt); t.on = all.length > 0; continue; }
+    const inRange = marked.length ? marked : foes.length ? foes : idle;
+    if (!inRange.length) continue;
+    const target = inRange[0];
+    if (t.kind === "laser") { damage(target, def.dps[t.level] * dt); t.beam = target.pos; continue; }
+    if ((t.cd -= dt) > 0) continue;
+    t.cd = 1 / def.rate[t.level]; t.kick = 0; t.aim = Math.atan2(target.pos[1] - at[1], target.pos[0] - at[0]);
+    burst([at[0] + Math.cos(t.aim) * .4, at[1] + Math.sin(t.aim) * .4], def.col, t.kind === "cannon" ? 8 : 3, t.kind === "cannon" ? 150 : 110, {dir: t.aim, spread: .9, life: .22});
+    if (t.kind === "cannon") S.shots.push({kind: "cannon", from: at, pos: at, aim: target.pos.slice(), t: 0, dmg: def.dmg[t.level], splash: def.splash[t.level]});
+    else S.shots.push({kind: "blaster", pos: at.slice(), target, aim: target.pos, dmg: def.dmg[t.level]});
+  }
+  for (const t of S.towers) if (t.cd > 0 && t.kind !== "blaster" && t.kind !== "cannon") t.cd = 0;
+  for (const s of S.shots) {
+    if (s.kind === "cannon") {
+      s.t += dt; const k = Math.min(1, s.t / .5); s.pos = [s.from[0] + (s.aim[0]-s.from[0]) * k, s.from[1] + (s.aim[1]-s.from[1]) * k];
+      if (k >= 1) { s.done = true; fx.push({type: "ring", pos: s.aim, r: s.splash, col: TOWERS.cannon.col, t: 0}, {type: "ring", pos: s.aim, r: s.splash * .55, col: "#fbbf24", t: -.05});
+        burst(s.aim, TOWERS.cannon.col, 16, 230, {life: .5, size: 3}); burst(s.aim, "#78716c", 8, 90, {life: .7, size: 5, grow: 6, drag: 3}); shake = Math.max(shake, 3 + s.splash); for (const f of [...S.foes, ...S.props]) if (dist(f.pos, s.aim) <= s.splash) damage(f, s.dmg); }
+      continue;
+    }
+    if (!s.target.dead) s.aim = s.target.pos;
+    const dx = s.aim[0] - s.pos[0], dy = s.aim[1] - s.pos[1], L = Math.hypot(dx, dy), go = 22 * dt; s.dir = Math.atan2(dy, dx);
+    if (L > go) { s.pos[0] += dx / L * go; s.pos[1] += dy / L * go; continue; }
+    s.done = true; damage(s.target, s.dmg); burst(s.aim, TOWERS.blaster.col, 5, 140, {dir: s.dir + Math.PI, spread: 2.2, life: .25, line: true});
+  }
+  S.shots = S.shots.filter(s => !s.done);
+  S.foes = S.foes.filter(f => !f.dead);
+  S.props = S.props.filter(p => !p.dead);
+  if (S.state === "wave" && !S.queue.length && !S.foes.length) {
+    if (S.wave >= WAVES.length) S.state = "won"; else { S.state = "between"; S.gap = 5; }
+  }
+}
+
+// ---------- canvas ----------
+const cv = document.getElementById("c"), g = cv.getContext("2d"), board = document.getElementById("board"), ui = document.getElementById("ui");
+let scale = 1;
+function fit() {
+  scale = Math.min((innerWidth - 40) / W, (innerHeight - 190) / H, 1.4);
+  const dpr = devicePixelRatio || 1;
+  cv.width = W * scale * dpr; cv.height = H * scale * dpr;
+  cv.style.width = W * scale + "px"; cv.style.height = H * scale + "px";
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); uiKey = "";
+}
+const px = p => [p[0] * TILE, p[1] * TILE];
+const FONT = 'Inter, "Segoe UI", system-ui, sans-serif';
+function label(s, x, y, size, col, weight = 600) {
+  g.font = weight + " " + size + "px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = col; g.fillText(s, x, y);
+}
+function icon(kind, x, y, size, col, level = 0, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.translate(-size / 2, -size / 2); g.scale(size / 24, size / 24);
+  g.strokeStyle = col; g.lineWidth = 2; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(new Path2D(ICON[kind][level])); g.restore();
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.save(); g.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  g.fillStyle = "#e2e5ea";
+  for (let x = 1; x < COLS; x++) for (let y = 1; y < ROWS; y++) g.fillRect(x * TILE - 1, y * TILE - 1, 2, 2);
+  // path
+  const P = pts.map(px); P[0] = [-10, P[0][1]];
+  for (const [w, col] of [[TILE * .8, "#e2e5ea"], [TILE * .8 - 2, "#f3f4f6"]]) {
+    g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    g.strokeStyle = col; g.lineWidth = w; g.lineJoin = "round"; g.lineCap = "round"; g.stroke();
+  }
+  const end = P.at(-1);
+  g.beginPath(); g.roundRect(end[0] - 20, end[1] - 20, 40, 40, 11); g.fillStyle = baseHit < .3 ? "#dc2626" : "#0f172a"; g.fill(); label(S.lives, end[0], end[1] + 1, 15 + Math.max(0, 1 - baseHit / .3) * 6, "#fff");
+  label("START", 26, P[0][1] - TILE * .62, 9.5, "#94a3b8"); label("BASE", end[0], end[1] - 32, 9.5, "#94a3b8");
+  // props: scenery that idle towers clear for cash once marked
+  for (const p of S.props) {
+    if (drag && drag.prop === p) continue;
+    const def = PROPS[p.kind], s = TILE - 14, jolt = Math.max(0, 1 - (p.hit ?? 1) / .15) * 3, [x, y] = [p.pos[0] * TILE + (Math.random() - .5) * jolt, p.pos[1] * TILE + (Math.random() - .5) * jolt];
+    g.beginPath(); g.roundRect(x - s / 2, y - s / 2, s, s, 10); g.fillStyle = def.col + "12"; g.fill();
+    if (p.marked) { g.strokeStyle = "#dc2626"; g.lineWidth = 1.5; g.stroke(); }
+    icon(p.kind, x, y - (p.hp < p.max ? 4 : 0), 24, def.col);
+    if (p.hp < p.max) { const w = s - 12; g.fillStyle = "#e5e7eb"; g.fillRect(x - w / 2, y + s / 2 - 7, w, 3); g.fillStyle = def.col; g.fillRect(x - w / 2, y + s / 2 - 7, w * p.hp / p.max, 3); }
+    if (p.marked) label("$" + (payOf(p) || "?"), x, y - s / 2 - 5, 10, "#dc2626", 700);
+  }
+  // towers
+  for (const t of S.towers) {
+    if (drag && drag.tower === t) continue;
+    const def = TOWERS[t.kind], [cx, cy] = px([t.x + .5, t.y + .5]), picked = sel && sel.tower === t, R = def.range[t.level] * TILE;
+    if (picked) { g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = def.col + "14"; g.fill(); g.strokeStyle = def.col + "99"; g.lineWidth = 1.2; g.stroke(); }
+    if (t.on) {
+      // Area towers breathe: rings roll out from a pulse tower and in toward a freezer.
+      g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = def.col + "0d"; g.fill();
+      for (let i = 0; i < 3; i++) {
+        let k = (time * (t.kind === "pulse" ? 1.5 : .6) + i / 3) % 1; if (t.kind === "freezer") k = 1 - k;
+        g.beginPath(); g.arc(cx, cy, Math.max(1, R * k), 0, 7); g.globalAlpha = (t.kind === "freezer" ? k : 1 - k) * .55; g.strokeStyle = def.col; g.lineWidth = t.kind === "pulse" ? 2.5 * (1 - k) + .5 : 1.2; g.stroke(); g.globalAlpha = 1;
+      }
+    }
+    if (t.beam) {
+      const b = px(t.beam), flick = Math.sin(time * 55) * .5 + Math.sin(time * 23) * .5;
+      g.lineCap = "round"; g.beginPath(); g.moveTo(cx, cy); g.lineTo(b[0], b[1]);
+      g.strokeStyle = def.col + "30"; g.lineWidth = 10 + flick * 3 + t.level * 2; g.stroke();
+      g.strokeStyle = def.col; g.lineWidth = 3 + flick + t.level; g.stroke(); g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.stroke();
+      g.beginPath(); g.arc(b[0], b[1], 6 + flick * 2 + t.level * 1.5, 0, 7); g.fillStyle = def.col + "55"; g.fill();
+      g.beginPath(); g.arc(b[0], b[1], 2.5, 0, 7); g.fillStyle = "#fff"; g.fill();
+    }
+    // Recoil pushes the tile back along the shot; a fresh or upgraded tower pops in.
+    const kick = Math.max(0, 1 - t.kick / .14), born = Math.min(1, (time - (t.born ?? -9)) / .22), pop = born < 1 ? 1 + Math.sin(born * Math.PI) * .22 : 1;
+    const x = cx - Math.cos(t.aim || 0) * kick * (t.kind === "cannon" ? 6 : 3), y = cy - Math.sin(t.aim || 0) * kick * (t.kind === "cannon" ? 6 : 3);
+    const s = (TILE - 12 + t.level * 3) * pop * (t.beam ? 1 + Math.sin(time * 30) * .015 : 1), top = t.level === 2;
+    if (kick > .55 && t.kind !== "laser") { const mx = cx + Math.cos(t.aim) * (TILE * .5), my = cy + Math.sin(t.aim) * (TILE * .5); g.beginPath(); g.arc(mx, my, (t.kind === "cannon" ? 11 : 6) * kick, 0, 7); g.fillStyle = def.col + "88"; g.fill(); g.beginPath(); g.arc(mx, my, (t.kind === "cannon" ? 5 : 2.5) * kick, 0, 7); g.fillStyle = "#fff"; g.fill(); }
+    g.shadowColor = top || t.on || t.beam ? def.col + "77" : "rgba(15,23,42,.14)"; g.shadowBlur = top || t.on || t.beam ? 14 : 8; g.shadowOffsetY = 2;
+    g.beginPath(); g.roundRect(x - s / 2, y - s / 2, s, s, 10); g.fillStyle = top ? def.col : "#fff"; g.fill();
+    g.shadowColor = "transparent"; g.shadowBlur = 0; g.shadowOffsetY = 0;
+    if (t.level === 1) { g.fillStyle = def.col + "1c"; g.fill(); }
+    g.strokeStyle = picked ? (top ? "#0f172a" : def.col) : t.level ? def.col : "#d8dce3"; g.lineWidth = picked ? 2 : t.level ? 1.5 : 1; g.stroke();
+    const spin = t.kind === "freezer" ? time * (t.on ? 1.6 : .25) : t.kind === "blaster" ? kick * .5 : 0;
+    icon(t.kind, x, y - 2, (20 + t.level * 2) * (1 + kick * .15), top ? "#fff" : def.col, t.level, spin);
+    for (let i = 0; i <= t.level; i++) { g.beginPath(); g.arc(x + (i - t.level / 2) * 6, y + s / 2 - 5.5, 1.7, 0, 7); g.fillStyle = top ? "#fff" : def.col; g.fill(); }
+  }
+  // What you are dragging, snapped to the tile under the pointer, with its reach if it is a tower.
+  if (drag && drag.cell) {
+    const def = defOf(drag.item), lv = drag.item.level, into = mergeTarget(drag.item, drag.cell, drag.tower), ok = into || free(drag.cell[0], drag.cell[1]);
+    const col = ok ? def.col : "#dc2626", [x, y] = px([drag.cell[0] + .5, drag.cell[1] + .5]), s = TILE - 12;
+    if (drag.item.type === "tower") { g.beginPath(); g.arc(x, y, def.range[into ? into.level + 1 : lv] * TILE, 0, 7); g.fillStyle = col + "14"; g.fill(); g.strokeStyle = col + "99"; g.lineWidth = 1.2; g.stroke(); }
+    if (into) {
+      // Dropping here merges: show the level it becomes.
+      const k = 1 + Math.sin(time * 9) * .05, m = (TILE + 2) * k;
+      g.beginPath(); g.roundRect(x - m / 2, y - m / 2, m, m, 13); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
+      g.beginPath(); g.arc(x + m / 2 - 3, y - m / 2 + 3, 9, 0, 7); g.fillStyle = col; g.fill(); icon("up", x + m / 2 - 3, y - m / 2 + 3, 12, "#fff");
+    } else {
+      g.globalAlpha = ok ? .75 : .45; g.beginPath(); g.roundRect(x - s / 2, y - s / 2, s, s, 10); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke();
+      icon(drag.item.kind, x, y - (drag.item.type === "tower" ? 2 : 0), drag.item.type === "tower" ? 20 + lv * 2 : 24, col, lv);
+      for (let i = 0; i <= lv && drag.item.type === "tower"; i++) { g.beginPath(); g.arc(x + (i - lv / 2) * 6, y + s / 2 - 5.5, 1.7, 0, 7); g.fillStyle = col; g.fill(); }
+      g.globalAlpha = 1;
+    }
+  }
+  // enemies: a coloured token showing hit points left
+  for (let i = S.foes.length - 1; i >= 0; i--) {
+    const f = S.foes[i], def = ENEMIES[f.kind], [x, y] = px(f.pos), square = f.kind === "tank" || f.kind === "boss";
+    // Enemies grow in at the start and punch outward when a shot lands.
+    const punch = Math.max(0, 1 - f.hit / .12), r = def.r * Math.min(1, f.age / .2) * (1 + punch * .2);
+    const outline = grow => {
+      const R = r + grow, p = new Path2D();
+      if (!square) p.arc(x, y, R, 0, 7); else p.roundRect(x - R, y - R, R * 2, R * 2, r * .42 + grow);
+      return p;
+    };
+    const body = outline(0);
+    g.fillStyle = def.col; g.fill(body);
+    if (punch > 0) { g.globalAlpha = punch * .8; g.fillStyle = "#fff"; g.fill(body); g.globalAlpha = 1; }
+    else if (f.burn > 0) { g.globalAlpha = .28; g.fillStyle = "#fff"; g.fill(body); g.globalAlpha = 1; }
+    g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(body);
+    if (f.cold) { g.strokeStyle = "#0891b2"; g.lineWidth = 1.5; g.stroke(outline(5)); }
+    label(Math.ceil(f.hp), x, y + .5, (f.hp >= 1000 ? 9 : f.hp >= 100 ? 10.5 : 11.5) * (1 + punch * .25), "#fff", 700);
+  }
+  for (const s of S.shots) {
+    const [x, y] = px(s.pos);
+    if (s.kind === "cannon") {
+      // The shell arcs up off the board and its shadow stays on the ground.
+      const k = Math.min(1, s.t / .5), lift = Math.sin(Math.PI * k), big = 5 + lift * 4;
+      g.beginPath(); g.ellipse(x, y, 5 + lift * 2, 3, 0, 0, 7); g.fillStyle = `rgba(15,23,42,${.22 - lift * .12})`; g.fill();
+      g.beginPath(); g.arc(x, y - lift * 34, big, 0, 7); g.fillStyle = "#1f2937"; g.fill(); g.strokeStyle = TOWERS.cannon.col; g.lineWidth = 2; g.stroke();
+      g.beginPath(); g.arc(x - big * .3, y - lift * 34 - big * .3, big * .25, 0, 7); g.fillStyle = "rgba(255,255,255,.7)"; g.fill();
+    } else {
+      const a = s.dir || 0, tx = x - Math.cos(a) * 20, ty = y - Math.sin(a) * 20, grad = g.createLinearGradient(tx, ty, x, y);
+      grad.addColorStop(0, TOWERS.blaster.col + "00"); grad.addColorStop(1, TOWERS.blaster.col);
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.strokeStyle = grad; g.lineWidth = 3.5; g.lineCap = "round"; g.stroke();
+      g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fillStyle = "#fff"; g.fill();
+    }
+  }
+  for (const p of parts) {
+    const k = p.t / p.life; g.globalAlpha = 1 - k * k;
+    if (p.line) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); g.strokeStyle = p.col; g.lineWidth = 1.6; g.lineCap = "round"; g.stroke(); }
+    else { g.beginPath(); g.arc(p.x, p.y, Math.max(.3, p.size * (1 - k) + p.grow * k), 0, 7); g.fillStyle = p.col; g.fill(); }
+  }
+  g.globalAlpha = 1;
+  for (const f of fx) {
+    const [x, y] = px(f.pos);
+    if (f.t < 0) continue;
+    if (f.type === "ring") { const k = f.t / .35; g.globalAlpha = 1 - k; g.beginPath(); g.arc(x, y, f.r * TILE * (.3 + .7 * k), 0, 7); g.fillStyle = f.col + "22"; g.fill(); g.strokeStyle = f.col; g.lineWidth = 4 * (1 - k) + 1; g.stroke(); }
+    else if (f.type === "pop") { const k = f.t / .3; g.globalAlpha = 1 - k; g.beginPath(); g.arc(x, y, f.r * (1 + k * 1.2), 0, 7); g.strokeStyle = f.col; g.lineWidth = 2; g.stroke(); }
+    else { g.globalAlpha = 1 - (f.t / .8) ** 3; label(f.text, x, y - 18 - 22 * f.t, 12, f.col, 700); }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+
+// ---------- DOM UI ----------
+const $ = id => document.getElementById(id);
+const svg = (kind, col, level = 0, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[kind][level]}"/></svg>`;
+let uiKey = "", trayKey = "", drag = null;
+const at = (x, y) => `left:${(x * scale).toFixed(1)}px;top:${(y * scale).toFixed(1)}px`;
+// A tower dropped on another of the same kind and level merges into it: two level 1s make a 2, two 2s make a 3.
+const mergeTarget = (it, c, self) => { const t = it.type === "tower" && c && towerAt(c[0], c[1]); return t && t !== self && t.kind === it.kind && t.level === it.level && t.level < 2 ? t : null; };
+const canOpen = () => !opening && S.money >= PACK_COST && S.tray.length + PACK_SIZE <= SLOTS && S.state !== "won" && S.state !== "lost";
+// Buying a pack freezes the game while it is torn open and its cards flip one by one.
+function openPack() {
+  if (!canOpen()) return;
+  S.money -= PACK_COST; sel = null;
+  const o = opening = {items: Array.from({length: PACK_SIZE}, () => roll(false)), stage: 0}, box = $("pack");
+  box.innerHTML = `<div class="packwrap"><div class="pack"><div class="top"></div><div class="body"><div><div class="logo">${svg("blaster", "#fff", 2, 40)}</div>TOWER PACK</div></div></div></div>`;
+  const wrap = box.firstChild, later = (fn, ms) => setTimeout(() => { if (opening === o) fn(); }, ms);
+  const collect = () => {
+    if (o.stage !== 2) return; o.stage = 3;
+    wrap.querySelectorAll(".card").forEach(c => c.classList.add("take"));
+    later(() => { S.tray.push(...o.items.map(it => ({...it, fresh: time}))); box.innerHTML = ""; opening = null; trayKey = ""; }, 320);
+  };
+  const tear = () => {
+    if (o.stage) return; o.stage = 1;
+    wrap.firstChild.classList.add("torn");
+    later(() => {
+      wrap.innerHTML = `<div class="cards">` + o.items.map((it, i) => { const d = defOf(it);
+        return `<div class="card r${d.rar}" style="--i:${i};--r:${RARITY[d.rar]};--c:${d.col}"><div class="inner"><div class="back">${svg("blaster", "rgba(255,255,255,.8)", 2, 44)}</div>
+          <div class="face${d.rar === 2 ? " holo" : ""}"><div class="art">${svg(it.kind, d.col, 0, 44)}</div><b>${d.name}</b><small>${it.type}</small><em>${"<u></u>".repeat(d.rar + 1)}</em></div></div></div>`; }).join("") + `</div>`;
+      // Flip in order; a rare card makes you wait a beat longer, then throws sparks.
+      let when = 520;
+      o.items.forEach((it, i) => {
+        const rar = defOf(it).rar; when += rar === 2 ? 620 : 380;
+        later(() => { const c = wrap.querySelectorAll(".card")[i]; c.classList.add("show");
+          if (rar === 2) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, r = 80 + Math.random() * 60; c.insertAdjacentHTML("beforeend", `<s style="--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px"></s>`); } }, when);
+      });
+      later(() => { o.stage = 2; }, when + 350); later(collect, when + 1900);
+    }, 480);
+  };
+  wrap.onclick = () => o.stage === 0 ? tear() : collect();
+  later(tear, 1100);
+}
+function updateUI() {
+  $("money").textContent = "$" + S.money.toLocaleString(); $("lives").textContent = S.lives; $("wave").textContent = S.wave + " / " + WAVES.length;
+  $("go").textContent = paused ? "Resume" : "Pause"; $("speed").textContent = speed + "×";
+  // The tray: cards you hold, then empty slots.
+  const tk = [S.tray.map(it => it.kind).join(), drag ? drag.i : "", canOpen()].join("|");
+  if (tk !== trayKey) {
+    trayKey = tk;
+    $("spin").innerHTML = svg("pack", "#fff", 0, 20) + "Open pack $" + PACK_COST; $("spin").disabled = !canOpen();
+    let html = S.tray.map((it, i) => { const d = defOf(it), fresh = it.fresh !== undefined && time - it.fresh < .3;
+      return `<button class="slot r${d.rar}${d.rar === 2 ? " holo" : ""}${drag && drag.i === i ? " held" : ""}${fresh ? " new" : ""}" data-i="${i}" title="${d.name}" style="--r:${RARITY[d.rar]}">${svg(it.kind, d.col, 0, 26)}<i></i></button>`; }).join("");
+    for (let i = S.tray.length; i < SLOTS; i++) html += `<div class="slot empty"></div>`;
+    $("slots").innerHTML = html;
+  }
+  // Rebuild the floating controls only when what they show changes, so hover and the pop-in survive.
+  const done = S.state === "won" || S.state === "lost";
+  const key = [done ? S.state : "", sel ? "t" + S.towers.indexOf(sel.tower) + sel.tower.level : "", scale].join("|");
+  if (key === uiKey) return; uiKey = key;
+  if (done) {
+    ui.innerHTML = `<div class="over"><div><h2>${S.state === "won" ? "All waves cleared" : "Base overrun"}</h2><p>${S.state === "won" ? S.lives + " lives left" : "Reached wave " + S.wave}</p><button class="primary" data-act="reset">Play again</button></div></div>`;
+    return;
+  }
+  if (!sel) { ui.innerHTML = ""; return; }
+  const t = sel.tower, value = Math.floor(t.spent * SELL), flip = t.y >= ROWS - 2 ? -1 : 1;
+  ui.innerHTML = `<button class="pill sell" data-act="sell" style="${at((t.x + .5) * TILE, (t.y + .5) * TILE + flip * (TILE * .5 + 22 / scale))}">Sell $${value}</button>`;
+}
+ui.addEventListener("pointerdown", e => {
+  e.stopPropagation();
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  if (act === "reset") reset();
+  else if (act === "sell") { const t = sel.tower; S.money += Math.floor(t.spent * SELL); S.towers.splice(S.towers.indexOf(t), 1); sel = null; }
+});
+// Anything can be dragged: cards out of their slots, and towers and props already on the field.
+const cellAt = e => { const b = cv.getBoundingClientRect(), x = Math.floor((e.clientX - b.left) / scale / TILE), y = Math.floor((e.clientY - b.top) / scale / TILE); return x >= 0 && y >= 0 && x < COLS && y < ROWS ? [x, y] : null; };
+let press = null;
+function moveDrag(e) {
+  drag.cell = cellAt(e);
+  const chip = $("chip"); chip.style.display = drag.cell ? "none" : "grid"; chip.style.left = e.clientX + "px"; chip.style.top = e.clientY + "px";
+}
+function startDrag(d, e) {
+  const def = defOf(d.item); drag = d; sel = null; document.body.classList.add("dragging");
+  $("chip").innerHTML = svg(d.item.kind, def.col, d.item.level, 26); $("chip").style.setProperty("--r", RARITY[def.rar]); moveDrag(e);
+}
+function endDrag() { drag = null; press = null; $("chip").style.display = "none"; document.body.classList.remove("dragging"); }
+function mergeFx(t) {
+  const col = TOWERS[t.kind].col, at = [t.x + .5, t.y + .5]; t.born = time;
+  burst(at, col, 22 + t.level * 10, 210, {life: .5, line: true}); burst(at, "#fff", 8, 120, {life: .35});
+  fx.push({type: "ring", pos: at, r: 1 + t.level * .3, col, t: 0}); shake = Math.max(shake, 2 + t.level * 2);
+}
+function drop(e) {
+  const c = cellAt(e), it = drag.item, into = mergeTarget(it, c, drag.tower), open = c && free(c[0], c[1]);
+  if (drag.i !== undefined) {
+    if (into) { S.tray.splice(drag.i, 1); into.level++; into.spent += WORTH[TOWERS[it.kind].rar]; mergeFx(into); }
+    else if (open) {
+      S.tray.splice(drag.i, 1);
+      if (it.type === "tower") S.towers.push({kind: it.kind, level: 0, x: c[0], y: c[1], spent: WORTH[TOWERS[it.kind].rar], cd: 0, kick: 1, aim: 0, born: time});
+      else S.props.push({prop: true, kind: it.kind, x: c[0], y: c[1], pos: [c[0] + .5, c[1] + .5], hp: PROPS[it.kind].hp, max: PROPS[it.kind].hp, marked: false, wave0: S.wave});
+      burst([c[0] + .5, c[1] + .5], defOf(it).col, 10, 130, {life: .35});
+    }
+  } else if (drag.tower) {
+    const t = drag.tower;
+    if (into) { S.towers.splice(S.towers.indexOf(t), 1); into.level++; into.spent += t.spent; mergeFx(into); }
+    else if (open) { t.x = c[0]; t.y = c[1]; t.born = time; t.beam = null; }
+  } else if (open) { const p = drag.prop; p.x = c[0]; p.y = c[1]; p.pos = [c[0] + .5, c[1] + .5]; }
+}
+$("slots").addEventListener("pointerdown", e => {
+  const b = e.target.closest("[data-i]"); if (!b || opening || S.state === "won" || S.state === "lost") return;
+  e.preventDefault();
+  const i = +b.dataset.i; startDrag({i, item: {...S.tray[i], level: 0}}, e);
+});
+cv.addEventListener("pointerdown", e => {
+  if (S.state === "won" || S.state === "lost") return;
+  const c = cellAt(e); if (!c) return;
+  press = {x: e.clientX, y: e.clientY, tower: towerAt(c[0], c[1]), prop: propAt(c[0], c[1])};
+});
+addEventListener("pointermove", e => {
+  // A press on the field becomes a drag once the pointer has moved a little; otherwise it stays a click.
+  if (!drag && press && (press.tower || press.prop) && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6)
+    startDrag(press.tower ? {tower: press.tower, item: {type: "tower", kind: press.tower.kind, level: press.tower.level}} : {prop: press.prop, item: {type: "prop", kind: press.prop.kind, level: 0}}, e);
+  if (drag) moveDrag(e);
+});
+addEventListener("pointerup", e => {
+  if (drag) { drop(e); endDrag(); return; }
+  if (press) {
+    if (press.prop) { press.prop.marked = !press.prop.marked; sel = null; }
+    else if (press.tower) sel = sel && sel.tower === press.tower ? null : {tower: press.tower};
+    else sel = null;
+  }
+  press = null;
+});
+addEventListener("pointercancel", endDrag);
+$("spin").onclick = openPack;
+$("speed").onclick = () => speed = speed % 3 + 1;
+$("go").onclick = () => paused = !paused;
+addEventListener("keydown", e => { if (e.code === "Space") { paused = !paused; e.preventDefault(); } if (e.key === "Escape") sel = null; });
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("resize", fit);
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!paused && !opening) {
+    acc += dt * speed; time += dt * speed;
+    while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
+    const fdt = dt * speed;
+    for (const f of fx) f.t += fdt;
+    for (const q of parts) { q.t += fdt; q.x += q.vx * fdt; q.y += q.vy * fdt; const d = Math.exp(-q.drag * fdt); q.vx *= d; q.vy *= d; }
+    parts = parts.filter(q => q.t < q.life); if (parts.length > 900) parts.splice(0, parts.length - 900);
+    shake *= Math.exp(-14 * dt); if (shake < .2) shake = 0; baseHit += fdt;
+    // Continuous effects: laser sparks, shell smoke, frost flecks on slowed enemies.
+    for (const t of S.towers) if (t.beam && Math.random() < .6) burst(t.beam, Math.random() < .3 ? "#fff" : TOWERS.laser.col, 1, 150, {life: .28, line: true});
+    for (const q of S.shots) if (q.kind === "cannon" && Math.random() < .5) { const lift = Math.sin(Math.PI * Math.min(1, q.t / .5)); burst([q.pos[0], q.pos[1] - lift * 34 / TILE], "#a8a29e", 1, 12, {life: .4, size: 2.5, grow: 3}); }
+    for (const f of S.foes) if (f.cold && Math.random() < .12) burst([f.pos[0] + (Math.random() - .5) * .5, f.pos[1] + (Math.random() - .5) * .5], "#67e8f9", 1, 14, {life: .6, size: 1.6});
+    fx = fx.filter(f => f.t < (f.type === "ring" ? .35 : f.type === "pop" ? .3 : .8));
+  }
+  draw(); updateUI(); requestAnimationFrame(frame);
+}
+reset(); fit(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

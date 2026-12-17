@@ -10,28 +10,27 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := args[0] if args.size() > 0 else "user://shot.png"
 	var seconds := float(args[1]) if args.size() > 1 else 0.0
+	root.mode = Window.MODE_WINDOWED
+	root.size = Vector2i(1280, 720)
 	var game: Node2D = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	var bot := Bot.new(Bot.lights_out_plan())
+	game.restart(1)
 	var sim: Sim = game.sim
-	while sim.tick < seconds * Sim.TICK_HZ and not sim.state in ["won", "lost"]:
+	game.paused = true
+	var bot := Bot.new(Bot.switchback_spots())
+	while sim.tick < seconds * Sim.TICK_HZ and not sim.over():
 		bot.act(sim)
 		sim.step()
-		if sim.tick % 6 != 0:
-			sim.events.clear()
-	if args.size() > 2 and args[2] == "editor":
-		game.open_editor()
-	elif args.size() > 2:
+		game._take_events()
+		game._animate(Sim.DT)
+	if args.size() > 2 and args[2] != "-":
 		var xy := args[2].split(",")
-		var c := Vector2i(int(xy[0]), int(xy[1]))
-		if not sim.tower_at(c).is_empty():
-			game.selected_tower = sim.tower_at(c).id
-		else:
-			game.selected_cell = c
-	game._update_aim(1.0)
-	game.paused = true
-	for i in 30:
+		game.selected_tower = sim.tower_at(Vector2i(int(xy[0]), int(xy[1]))).get("id", -1)
+	game.set_process(false)
+	game.queue_redraw()
+	game.hud.queue_redraw()
+	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)

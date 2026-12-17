@@ -1,0 +1,26 @@
+{"name": "Switchback", "money": 320, "lives": 20,
+  "props": [["bush", 5, 5], ["rock", 7, 5], ["tree", 5, 6], ["crate", 7, 6], ["bush", 10, 4], ["rock", 11, 3], ["crystal", 5, 3], ["vault", 7, 3], ["bush", 18, 11], ["bush", 21, 12], ["bush", 3, 1], ["bush", 16, 3], ["bush", 15, 1], ["bush", 23, 1], ["bush", 7, 2], ["bush", 2, 3], ["bush", 16, 5], ["rock", 14, 12], ["rock", 20, 2], ["rock", 7, 7], ["rock", 21, 10], ["rock", 10, 8], ["rock", 4, 12], ["rock", 24, 5], ["crate", 18, 2], ["crate", 3, 7], ["crate", 24, 6], ["crate", 22, 12], ["crate", 12, 6], ["tree", 7, 11], ["tree", -1, -1], ["tree", 1, 9], ["tree", 4, 11], ["tree", 2, 8], ["crystal", 9, 12], ["crystal", 20, 10], ["vault", -3, 4], ["vault", 2, 12]],
+  "path": [[0, 2], [4, 2], [4, 9], [8, 9], [8, 2], [13, 2], [13, 6], [17, 6], [17, 9], [20, 9], [20, 3], [21, 3]],
+  "waves": [
+    [["basic", 8]],
+    [["fast", 10]],
+    [["tank", 4], ["basic", 6]],
+    [["basic", 10]],
+    [["basic", 8], ["tank", 2], ["boss", 1]],
+    [["basic", 11]],
+    [["tank", 6], ["basic", 6]],
+    [["fast", 16]],
+    [["basic", 12], ["tank", 2]],
+    [["basic", 11], ["tank", 3], ["boss", 1]],
+    [["fast", 19], ["tank", 2]],
+    [["basic", 14], ["tank", 3]],
+    [["basic", 14], ["tank", 3], ["fast", 7]],
+    [["fast", 22], ["tank", 3], ["fast", 8]],
+    [["basic", 13], ["tank", 4], ["boss", 1]],
+    [["basic", 16], ["tank", 4], ["fast", 10]],
+    [["fast", 25], ["tank", 4], ["fast", 11]],
+    [["basic", 17], ["tank", 4], ["fast", 12]],
+    [["tank", 12], ["basic", 6], ["tank", 4], ["fast", 13]],
+    [["basic", 16], ["tank", 5], ["boss", 2]]
+  ]
+}

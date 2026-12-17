@@ -1,78 +1,69 @@
 extends RefCounted
-## Unit stats. Distances in tiles, times in seconds. Arrays are per level (0..2).
-## cost[0] builds, cost[1] and cost[2] upgrade.
+## Unit stats. Distances in tiles, times in seconds. Tower arrays are per level (0..2).
+## Each upgrade should change what a tower visibly does (more shots, faster, wider), not only its damage.
+## Towers: price is the cost to build; upgrades cost 1x then 2x the price. cat is the sidebar group.
+## Props: rar (0 common, 1 uncommon, 2 rare) sets how often one grows each wave.
 
-const HP_GROWTH := 0.25 # enemy hp multiplier per wave: 1 + HP_GROWTH * (wave - 1)
+const HP_GROWTH := 0.22 # enemy hp multiplier per wave: 1 + HP_GROWTH * (wave - 1)
 const SELL_RATE := 0.8
+const SHOT_SPEED := 22.0
+const SHELL_FLIGHT := 0.5
 
-const TOWER_ORDER := ["slingshot", "bubble", "mortar", "robot", "nightlight", "piggy"]
+## Sidebar groups, top to bottom: [id, label].
+const CATEGORIES := [["primary", "Primary"], ["heavy", "Heavy"], ["magic", "Magic"], ["support", "Support"]]
+
+const TOWER_ORDER := ["blaster", "volley", "needle", "cannon", "laser", "freezer", "pulse", "arc", "mint"]
+const PROP_ORDER := ["bush", "rock", "tree", "crate", "crystal", "vault"]
 
 const TOWERS := {
-	"slingshot": {
-		"name": "Arrow Tower", "desc": "Cheap and quick. One target at a time.",
-		"cost": [100, 200, 335], "dmg": [10.0, 18.0, 30.0], "rate": [1.5, 1.8, 2.2],
-		"range": [2.3, 2.6, 2.9], "shot_speed": 9.0,
+	# twin: homing shots fired side by side per volley.
+	"blaster": {"cat": "primary", "price": 60, "dmg": [18.0, 15.0, 20.0], "rate": [2.5, 3.0, 3.0], "range": [2.3, 2.6, 2.9], "twin": [1, 2, 3]},
+	"freezer": {"cat": "magic", "price": 125, "slow": [0.3, 0.4, 0.5], "range": [1.8, 2.1, 2.4]},
+	"cannon": {
+		"cat": "heavy", "price": 125, "dmg": [70.0, 140.0, 130.0], "rate": [0.55, 0.6, 0.7], "range": [3.2, 3.7, 4.2],
+		"splash": [1.0, 1.15, 1.3], "shells": [1, 1, 2],
 	},
-	"bubble": {
-		"name": "Frost Tower", "desc": "Frost shots that slow everything nearby.",
-		"cost": [180, 270, 275], "dmg": [2.0, 3.0, 4.0], "rate": [1.0, 1.1, 1.2],
-		"range": [1.75, 2.0, 2.25], "shot_speed": 6.0, "splash": [0.6, 0.7, 0.8],
-		"slow": [0.35, 0.45, 0.55], "slow_time": 2.0,
+	"laser": {"cat": "heavy", "price": 250, "dps": [95.0, 180.0, 340.0], "range": [1.9, 2.1, 2.3],
+		"ramp": 4.0, "ramp_time": 3.0}, # damage climbs to ramp x over ramp_time s on one target
+	"pulse": {"cat": "magic", "price": 250, "dps": [28.0, 50.0, 90.0], "range": [2.2, 2.5, 2.8]},
+	# Ported towers, see docs/ported-towers.md for where the numbers come from.
+	# push: tiles a volley bolt shoves an enemy back along the path; "steady" enemies don't move.
+	"volley": {
+		"cat": "primary", "price": 125, "dmg": [27.0, 27.0, 27.0], "rate": [1.39, 1.56, 2.5], "range": [1.88, 2.3, 2.3],
+		"bolts": [3, 4, 5], "fan": [10.0, 8.0, 6.0], "push": [0.15, 0.18, 0.22],
 	},
-	"mortar": {
-		"name": "Bomb Tower", "desc": "Slow lobbed splash. Great on clutter. Can't hit fliers.",
-		"cost": [300, 550, 750], "dmg": [30.0, 60.0, 110.0], "rate": [0.6, 0.65, 0.7],
-		"range": [3.0, 3.5, 4.0], "flight": 0.8, "splash": [0.9, 1.0, 1.2], "ground_only": true,
+	"needle": {
+		"cat": "primary", "price": 250, "dmg": [18.0, 13.5, 13.5], "rate": [7.58, 7.58, 15.6], "range": [4.0, 4.4, 4.8],
+		"pierce": [0, 0, 1], "speed": 1.2, "bolts": [1, 2, 2], "fan": [0.0, 3.0, 3.0],
 	},
-	"robot": {
-		"name": "Flame Tower", "desc": "Short reach, burns through armour. Can't hit fliers.",
-		"cost": [450, 600, 800], "dmg": [25.0, 45.0, 80.0], "rate": [2.5, 2.7, 3.0],
-		"range": [1.3, 1.4, 1.5], "pierce": true, "ground_only": true,
+	# first/chain: [min, max] hp each struck enemy is charged against the dmg budget.
+	"arc": {
+		"cat": "magic", "price": 125, "dmg": [2880.0, 2880.0, 2880.0], "recharge": [16.0, 12.0, 8.0], "range": [1.88, 1.88, 1.88],
+		"first": [45.0, 1080.0], "chain": [36.0, 180.0], "chain_r": 2.3,
 	},
-	"nightlight": {
-		"name": "Tesla Tower", "desc": "Shocks everything in its field. Reveals shades.",
-		"cost": [600, 700, 900], "dps": [12.0, 22.0, 40.0], "range": [2.5, 2.9, 3.3],
-	},
-	"piggy": {
-		"name": "Gold Mine", "desc": "Holds what you put in and earns interest each wave. Sell to cash out.",
-		"cost": [250, 400, 600], "interest": [0.06, 0.09, 0.12], "cap": [600, 1500, 3000],
-		"range": [0.0, 0.0, 0.0],
-	},
+	"mint": {"cat": "support", "price": 60, "pay": [12, 18, 18], "every": [12.0, 12.0, 7.2], "range": [0.0, 0.0, 0.0]},
 }
 
-const ENEMIES := {
-	"crawler": {"name": "Leafling", "hp": 40.0, "speed": 1.0, "armor": 0.0, "reward": 12, "lives": 1, "gap": 0.8, "radius": 0.24},
-	"skitter": {"name": "Foxfire", "hp": 22.0, "speed": 2.0, "armor": 0.0, "reward": 12, "lives": 1, "gap": 0.5, "radius": 0.18},
-	"shellback": {"name": "Shellback", "hp": 70.0, "speed": 0.8, "armor": 6.0, "reward": 12, "lives": 1, "gap": 1.0, "radius": 0.28},
-	"shade": {"name": "Shade", "hp": 35.0, "speed": 1.1, "armor": 0.0, "reward": 12, "lives": 1, "gap": 0.8, "radius": 0.24, "hidden": true},
-	"splitter": {"name": "Splitter", "hp": 50.0, "speed": 0.9, "armor": 0.0, "reward": 12, "lives": 1, "gap": 0.9, "radius": 0.27, "splits": "crawler"},
-	"moth": {"name": "Bat", "hp": 35.0, "speed": 1.4, "armor": 0.0, "reward": 12, "lives": 1, "gap": 0.7, "radius": 0.22, "flying": true},
-	"boogeyman": {"name": "Briar King", "hp": 600.0, "speed": 0.5, "armor": 4.0, "reward": 84, "lives": 5, "gap": 2.0, "radius": 0.42, "boss": true},
-}
+## New props that grow near the lane at the start of each wave, at most this many in all.
+const PROP_WAVE := 4
+const PROP_MAX := 40
+const PROP_NEAR := 3 # tiles from the lane
+const PROP_ODDS := [0.62, 0.3, 0.08] # chance of each rarity
 
+## Obstacles the room places; shooting one down pays. `grow`: worth this much more per wave.
 const PROPS := {
-	"oak": {"name": "Oak", "size": Vector2i.ONE, "hp": 250.0, "pay": 150},
-	"outcrop": {"name": "Outcrop", "size": Vector2i(1, 1), "hp": 80.0, "pay": 45},
-	"bush": {"name": "Bush", "size": Vector2i(1, 1), "hp": 25.0, "pay": 15},
-	"berries": {"name": "Berry bush", "size": Vector2i(1, 1), "hp": 25.0, "pay": 15},
-	"lake": {"name": "Lily lake", "size": Vector2i(2, 2), "hp": 700.0, "pay": 400},
-	"reeds": {"name": "Reed lake", "size": Vector2i(2, 2), "hp": 700.0, "pay": 400},
-	"rock": {"name": "Boulders", "size": Vector2i.ONE, "hp": 80.0, "pay": 45},
-	"tree": {"name": "Dead Tree", "size": Vector2i.ONE, "hp": 250.0, "pay": 150},
-	"sock": {"name": "Copper Urn", "size": Vector2i(1, 1), "hp": 25.0, "pay": 15},
-	"books": {"name": "Ruby Cluster", "size": Vector2i(1, 1), "hp": 80.0, "pay": 45},
-	"toybox": {"name": "Gravestone", "size": Vector2i(1, 1), "hp": 250.0, "pay": 150},
-	"laundry": {"name": "Stone Pillar", "size": Vector2i(2, 2), "hp": 700.0, "pay": 400},
-	"snowbush": {"name": "Snowy bush", "size": Vector2i.ONE, "hp": 25.0, "pay": 15},
-	"iceboulder": {"name": "Ice boulder", "size": Vector2i.ONE, "hp": 80.0, "pay": 45},
-	"pine": {"name": "Pine", "size": Vector2i.ONE, "hp": 250.0, "pay": 150},
-	"icepond": {"name": "Frozen pond", "size": Vector2i(2, 2), "hp": 700.0, "pay": 400},
-	"drybush": {"name": "Dry bush", "size": Vector2i.ONE, "hp": 25.0, "pay": 15},
-	"sandstone": {"name": "Sandstone", "size": Vector2i.ONE, "hp": 80.0, "pay": 45},
-	"cactus": {"name": "Cactus", "size": Vector2i.ONE, "hp": 250.0, "pay": 150},
-	"oasis": {"name": "Oasis", "size": Vector2i(2, 2), "hp": 700.0, "pay": 400},
-	"ashbush": {"name": "Ash bush", "size": Vector2i.ONE, "hp": 25.0, "pay": 15},
-	"obsidian": {"name": "Obsidian", "size": Vector2i.ONE, "hp": 80.0, "pay": 45},
-	"spire": {"name": "Basalt spire", "size": Vector2i.ONE, "hp": 250.0, "pay": 150},
-	"lavapool": {"name": "Lava pool", "size": Vector2i(2, 2), "hp": 700.0, "pay": 400},
+	"bush": {"rar": 0, "hp": 60.0, "pay": 40},
+	"rock": {"rar": 0, "hp": 220.0, "pay": 90},
+	"tree": {"rar": 1, "hp": 520.0, "pay": 190},
+	"crate": {"rar": 1, "hp": 150.0, "pay": 80},
+	"crystal": {"rar": 2, "hp": 1200.0, "pay": 480},
+	"vault": {"rar": 2, "hp": 400.0, "pay": 150, "grow": 60},
+}
+
+## gap: seconds before the next enemy of the wave spawns.
+const ENEMIES := {
+	"basic": {"hp": 30.0, "speed": 1.5, "reward": 10, "gap": 0.55, "lives": 1},
+	"fast": {"hp": 20.0, "speed": 2.7, "reward": 10, "gap": 0.38, "lives": 1},
+	"tank": {"hp": 130.0, "speed": 1.05, "reward": 22, "gap": 0.9, "lives": 1},
+	"boss": {"hp": 900.0, "speed": 0.8, "reward": 120, "gap": 1.5, "lives": 5, "steady": true},
 }
