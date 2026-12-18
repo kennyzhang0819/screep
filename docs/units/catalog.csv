@@ -1,0 +1,536 @@
+source_name,source_id,source_draw,source_role,pack,screep_kind,screep_name,emoji,role,ability_kind,ability_idea,path_of,priority,status,note
+Zealot,Zealot,General,100hp+50sh; melee; Charge,militia,guard,Guard,💂,melee,passive,armored front-line blocker,,1,implemented,
+Aiur Zealot,ZealotAiur,General,"100hp+50sh; melee; Charge, Whirlwind",militia,berserker,Berserker,🧌,melee,passive,no armor; fast cleaving hits,guard,1,implemented,
+Giant Zealot,ZealotGiant,General,160hp+100sh; melee; Charge,militia,bulwark,Bulwark,👮,melee,passive,more armor; taunts bugs around it every 7 s,guard,1,implemented,
+Sentinel,ZealotPurifier,General,100hp+50sh; melee; Charge,militia,reborn,Reborn,💂‍♀️,melee,passive,once per round stands back up at half hp,guard,3,idea,
+Giant Aiur Zealot,ZealotAiurGiant,Morph,160hp+100sh; melee; Charge,militia,,,,,,,bulwark,3,merged,giant forms of the base melee unit
+Giant Sentinel,ZealotPurifierGiant,Morph,160hp+100sh; melee; Charge,militia,,,,,,,bulwark,3,merged,giant forms of the base melee unit
+Prisoner Zealot,PrisonZealot,General,"100hp+100sh; melee; Charge, Psionic Gloves",militia,,,,,,,guard,3,merged,prisoner form of the base melee unit
+Tal'darim SlAiur,ZealotTaldarim,General,"100hp+50sh; melee; Life Leech, Charge",militia,,,,,,,berserker,3,merged,life-leech blade form
+Marine,Marine,General,45hp; attack; Stimpack,militia,archer,Archer,🧝,ranged,active,steady ranged fire; Q: volley on an area,,1,implemented,
+Ghost,Ghost,Support,"100hp; range 6; NukeCalldown, EMP",militia,marksman,Marksman,🕵️,ranged,none,"long range, slow heavy shots, no volley",archer,1,implemented,
+Sons of Korhal,MengskMarine,General,"55hp; range 6; Stimpack, Combat Shield",militia,shieldbearer,Shieldbearer,🧝‍♀️,ranged,passive,"carries a buckler: armor, slower shots",archer,3,idea,
+Elite Marine,Marine_BlackOps,General,120hp; attack; Super Stimpack,militia,skirmisher,Skirmisher,🥷,ranged,active,"fast, rapid fire, shorter range",archer,1,implemented,
+Emperor's Shadow,GhostMengsk,General,"200hp; range 6; Hold Fire, Pyrokinetic Immolation",militia,,,,,,,marksman,3,merged,sniper variants
+Ghost Vulture,GhostVulture,General,"175hp; no attack; Snipe, NukeCalldown",militia,,,,,,,marksman,3,merged,sniper variants
+Spec Ops Ghost,GhostFemale_BlackOps,General,"150hp; range 6; Snipe, EMP",militia,,,,,,,marksman,3,merged,sniper variants
+Tauren Space Marine,TaurenSpaceMarine,General,"150hp; range 7; StimMarauder, Bullet Barrage",militia,,,,,,,shieldbearer,3,merged,shielded or big rifle infantry
+War Pig,WarPig,General,"65hp; attack; Stimpack, Combat Shield",militia,,,,,,,shieldbearer,3,merged,shielded or big rifle infantry
+Firebat,Firebat,General,145hp; range 2; StimMarauder,militia,flamer,Flamer,🧑‍🚒,cone,passive,short flame cone; leaves napalm when it dies,,1,implemented,
+Frostbat,MengskFirebat,General,"185hp; range 2; Frostwave Gunner, StimMarauder",militia,frostcaller,Frostcaller,🧞,cone,passive,cone chills bugs,flamer,1,implemented,
+Devil Dog,DevilDog,General,175hp; range 2; StimMarauder,militia,incinerator,Incinerator,🦹,cone,passive,"longer, hotter cone; bigger napalm",flamer,1,implemented,
+Poisonbat,Poisonbat,Morph,"175hp; range 2; StimMarauder, Poison",militia,venomist,Venomist,👩‍🚒,cone,passive,cone poisons; ticks after the bug leaves,flamer,3,idea,
+"Miles ""Blaze"" Lewis",TychusFirebat,Special,"1000hp; range 2.5; Oil Spill, Barrage",militia,,,,,,,incinerator,3,merged,outlaw flamer hero
+Medic,Medic,Support,"60hp; no attack; Heal, Flare",militia,medic,Medic,🧑‍⚕️,heal,auto,heals allies around it by itself,,1,implemented,
+Skibi's Angel,MercMedic,General,"75hp; no attack; Dual Healing, Super Heal",militia,angel,Angel,🧚,heal,auto,stronger heals,medic,1,implemented,
+Infested Medic,InfestedMedic,General,250hp; no attack; Heal,militia,combat_medic,Combat Medic,🦸,ranged,auto,tough medic that also shoots,medic,1,implemented,
+Field Response Theta,MengskMedic,General,75hp; no attack; Advanced Healing,militia,,,,,,,angel,3,merged,elite healer
+Marauder,Marauder,General,125hp; range 6; Magrail Munitions,militia,sapper,Sapper,👷,lob,active,lobbed charges with splash; Q: big charge,,1,implemented,
+Marauder Commando,Marauder_BlackOps,General,"210hp; range 6; Magrail Munitions, StimMarauder",militia,demolisher,Demolisher,🤹,lob,active,bigger charge; blows up when it dies,sapper,1,implemented,
+Dominion Kill Team,DominionKillTeam,General,"125hp; range 6; Concussive Shells, Stimpack",militia,grenadier,Grenadier,🤾,lob,none,"faster, shorter lobs",sapper,1,implemented,
+Elite Marauder,MengskMarauder,General,150hp; range 6; StimMarauder,militia,,,,,,,demolisher,3,merged,heavy grenade infantry
+Hammer Securities,HammerSecurity,General,150hp; range 6; StimMarauder,militia,,,,,,,demolisher,3,merged,heavy grenade infantry
+"Kev ""Rattlesnake"" West",TychusMarauder,Special,"625hp; range 6; Deploy Revitalizer, Secret Stash Stimpack",militia,,,,,,,sapper,3,merged,outlaw grenadier hero
+Mengsk Aegis Guard,MarauderMengsk,General,"200hp; range 6; High-Grade Stimpacks, Royal Guard of the Dominion",militia,,,,,,,demolisher,3,merged,heavy grenade infantry
+Reaper,Reaper,General,"50hp; range 4.5; G-4 Cluster Bombs, KD8 Charge",militia,raider,Raider,🏃,ranged,passive,fast skirmisher; tosses a small charge every 6 s by itself,,1,designed,
+HH Wraith,HHReaper,General,"60hp; attack; KD8 Charge, Jet Pack Overdrive",militia,acrobat,Acrobat,🤸,ranged,passive,charges knock bugs back,raider,2,designed,
+Death Head,MercReaper,General,"75hp; range 4.5; G-4 Cluster Bombs, Combat Drugs",militia,minelayer,Minelayer,🏃‍♂️,ranged,passive,drops a mine where it stands every 10 s,raider,2,designed,
+Elite Reaper,MengskReaper,General,"60hp; range 4.5 splash; KD8 Charge, Stimpack",militia,,,,,,,raider,3,merged,raider variant
+Dominion Trooper,TrooperMengsk,General,"45hp; attack; Working Crew, Cooperative Operations",militia,conscript,Conscript,🙋‍♂️,ranged,none,very cheap rifle; comes in big numbers,,1,designed,
+Dominion Flame Trooper,TrooperMengskFlamethrower,General,"145hp; range 2; Working Crew, Cooperative Operations",militia,flametrooper,Flametrooper,👨‍🦰,ranged,none,swaps the rifle for a small flamer,conscript,2,designed,
+Dominion Assault Trooper,TrooperMengskImproved,General,"45hp; attack; Working Crew, Cooperative Operations",militia,regular,Regular,🧍‍♂️,ranged,none,"better rifle, more hp",conscript,2,designed,
+Dominion Rocket Trooper,TrooperMengskAA,General,"45hp; range 10; Working Crew, Cooperative Operations",militia,,,,,,,regular,3,merged,rifle and rocket infantry
+Separatist,Separatist,General,35hp; attack; Cooperative Operations,militia,,,,,,,regular,3,merged,rifle and rocket infantry
+Imperial Witness,RavenMengsk,General,350hp; no attack; Patriot Mode,militia,herald,Herald,🧑‍🎤,support,passive,aura: allies around it attack 15% faster,,1,designed,aura unit; source is a support ship that buffs allies
+,,Original,,militia,ironsinger,Ironsinger,👩‍🎤,support,passive,aura gives armor instead,herald,2,designed,
+,,Original,,militia,warcrier,Warcrier,👨‍🎤,support,passive,aura gives damage instead,herald,2,designed,
+Scientist,Scientist,Support,"60hp; no attack; Nano-Repair, Place Turrey",builders,chemist,Chemist,🧑‍🔬,builder,active,Q in prep: glue turret that slows bugs; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
+Gas Turret,LabTurret,Support,300hp; no attack; Gas Tower,builders,brewer,Brewer,🧑‍🍳,builder,active,Q in prep: one glue turret that lasts the whole round,chemist,1,implemented,
+Psi Disrupter,PsiDisruptor,Support,200hp; no attack; Psi Disruption,builders,herbalist,Herbalist,🧓,builder,passive,no turret; shots chill,chemist,1,implemented,
+Kel-Morian Worker,KelMorianWorker,General,"90hp; no attack; Build Railgun Turret, Build Perdition Turret",builders,welder,Welder,🧑‍🏭,builder,active,Q in prep: flame turret; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
+Perdition Turret,PerditionTurret,Support,350hp; range 4,builders,forgemaster,Forgemaster,🧔,builder,active,Q in prep: one flame turret that lasts the whole round,welder,1,implemented,
+Miner,MinerMale,General,"275hp; range 2.5 splash; Combat Drugs, Explosive Drill",builders,strongarm,Strongarm,🏋️,cone,passive,no turret; armored flame fighter,welder,1,implemented,
+SCV,SCV,Support,"45hp; melee; Advanced Construction, Build Automated Refinery",builders,mechanic,Mechanic,🧑‍🔧,builder,active,Q in prep: lightning turret; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
+EMP Scrambler,ShadowScrambler,Support,"350hp; no attack; EMP Nova, EMP",builders,lineman,Lineman,🧗,builder,none,no turret; heavy long-range zaps,mechanic,1,implemented,
+HH SCV,HHSCV,General,"45hp; melee; CommandCenter, SupplyDepot",builders,technician,Technician,🧑‍💻,builder,active,Q in prep: one lightning turret that lasts the whole round,mechanic,1,implemented,
+Science Officer,DOMScientist,General,"75hp; no attack; Precision Repair, Place Turrey",builders,,,,,,,technician,3,merged,worker and repair variants
+Scientist Officer,ScientistOfficer,General,"75hp; no attack; Dual Repair, Place Turrey",builders,,,,,,,technician,3,merged,worker and repair variants
+Tychus SCV,TychusSCV,General,"45hp; melee; Build Command Center, Build Gunslingers' Hideout",builders,,,,,,,technician,3,merged,worker and repair variants
+Probe,Probe,Support,"20hp+20sh; melee; Orbital Assimilator, Pylon",builders,astronaut,Astronaut,🧑‍🚀,builder,active,Q in prep: laser turret; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
+Drakken Laser Drill,DrakkenLaserDrillCoop,General,"500hp; range 500; Concentrated Beam, Pulse Cannon",builders,lightsmith,Lightsmith,🧑‍🎨,builder,active,Q in prep: one laser turret that lasts the whole round,astronaut,1,implemented,
+Warp Energy Supporter,WarpEnergySupporter,Support,"50hp+450sh; attack; Dimensional Power Support, Invulnerability",builders,saucer,Saucer,🛸,builder,none,no turret; a steady gun at range 7,astronaut,1,implemented,
+PhotonCannon,PhotonCannon,General,150hp+150sh; range 7,builders,,,,,,,lightsmith,3,merged,static laser and cannon turrets
+Railgun Turret,NovaACLaserTurret,General,200hp; range 6,builders,,,,,,,lightsmith,3,merged,static laser and cannon turrets
+Dominion Laborer,SCVMengsk,General,"45hp; melee; Report for Combat, Working Crew",builders,bombardier,Bombardier,🧑‍✈️,builder,active,Q in prep: mortar turret; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
+Earthsplitter Ordnance,ArtilleryMengsk,General,"400hp; range 50; Bombardment, Contaminated Strike",builders,cadet,Cadet,🧑‍🎓,builder,active,Q in prep: one mortar that lasts the whole round,bombardier,1,implemented,
+Theia Raven,HHRaven,General,"140hp; no attack; Imaging Radar, Analyze Weakness",builders,spotter,Spotter,🕴️,builder,passive,no turret; aura that helps allies hit,bombardier,1,implemented,
+Devastation Turret,KelMorianGrenadeTurret,General,300hp; range 6,builders,,,,,,,cadet,3,merged,grenade turret builders
+Station Officer,StationOfficer,General,"75hp; no attack; Place Turrey, Build Devastation Turret",builders,,,,,,,cadet,3,merged,grenade turret builders
+Bunker,Bunker,General,"400hp; range 6; Neosteel Bunker, Super Stimpack",builders,mason,Mason,👷‍♀️,builder,mode,in prep builds a wall that bugs must chew through,,1,designed,
+Supply Bunker,BunkerDepotMengsk,General,400hp; no attack,builders,fortifier,Fortifier,👷‍♂️,builder,mode,wall has two firing slots for ranged allies,mason,2,designed,
+SupplyDepot,SupplyDepot,General,400hp; no attack,builders,gatewright,Gatewright,🦺,builder,mode,"gate wall: open for allies, shut for bugs",mason,2,designed,
+SpineCrawler,SpineCrawler,General,300hp; range 7,builders,farmer,Farmer,🧑‍🌾,builder,mode,in prep plants a thorn bush that stabs bugs walking past,,2,designed,
+SporeCrawler,SporeCrawler,General,400hp; range 7,builders,sporeherd,Sporeherd,👩‍🌾,builder,mode,"plants a spore pod: ranged, good vs crowds",farmer,3,idea,
+NydusCanalCreeper,NydusCanalCreeper,Support,"400hp; no attack; Creep Spray, Projectile Creep",builders,vinetender,Vinetender,👨‍🌾,builder,mode,plants creeping vines that slow bugs,farmer,3,idea,
+SpineCrawlerUprooted,SpineCrawlerUprooted,General,300hp; no attack,builders,,,,,,,farmer,3,merged,rooted crawlers and creep
+SporeCrawlerUprooted,SporeCrawlerUprooted,General,400hp; no attack,builders,,,,,,,farmer,3,merged,rooted crawlers and creep
+Toxic Creep Tumor,CreepTumorBurrowed22,General,"50hp; no attack; Creep Generator, Building Move 3 Tile Limit",builders,,,,,,,farmer,3,merged,rooted crawlers and creep
+Shield Battery,ShieldBattery,Support,"75hp+50sh; no attack; Restore, Fortification Barrier",builders,cook,Cook,👨‍🍳,builder,mode,in prep sets a soup pot that slowly heals units around it,,1,designed,
+,,Original,,builders,feastmaster,Feastmaster,👩‍🍳,builder,mode,"bigger pot, wider heal",cook,2,designed,
+Shadow Shield Generator,ShadowShieldGeneratorSmall,Support,"500hp; no attack; Activate Shield Generator, Deactivate Shield Generator",builders,wardcook,Wardcook,🫕,builder,mode,pot also gives a damage shield,cook,2,designed,
+Raven,Raven,Support,"140hp; no attack; AutoTurret, HunterSeekerMissile",builders,hacker,Hacker,👩‍💻,builder,mode,in prep drops an auto-gun drone,,3,idea,
+,,Original,,builders,analyst,Analyst,🧐,builder,passive,no drone; bugs in reach take 15% more damage,hacker,3,idea,
+Raven Type-II,Raven_BlackOps,General,"350hp; no attack; Build Railgun Turret, Deploy Bio-Mechanical Repair Drone",builders,railhacker,Railhacker,👨‍💻,builder,mode,drone is a rail gun,hacker,3,idea,
+Havoc,Monitor,Support,"40hp+40sh; range 7; Target Lock, Squad Sight",builders,,,,,,,hacker,3,merged,drone and EMP devices
+Changeling,Changeling,Support,"100hp; no attack; Changling ON, Changling OFF",builders,painter,Painter,👩‍🎨,builder,mode,in prep paints a decoy that bugs attack first,,3,idea,
+,,Original,,builders,crowdmaker,Crowdmaker,🎭,builder,mode,three small decoys,painter,3,idea,
+,,Original,,builders,mirrorist,Mirrorist,👨‍🎨,builder,mode,decoy reflects some damage,painter,3,idea,
+Siege Tank,SiegeTank,General,160hp; range 7; Ignite Afterburners,machines,howitzer,Howitzer,🚜,ranged,mode,"siege in prep: long-range splash, cannot move",,1,implemented,machines pack being built now
+Heavy Siege Tank,SiegeTank_BlackOps,General,"425hp; range 7; Siege Mode, Deploy Spider Mines",machines,bastion,Bastion,🚛,ranged,mode,"more hp; longer, heavier siege",howitzer,1,implemented,
+Siege Breaker,SiegeBreaker,General,200hp; range 7,machines,breaker,Breaker,🚚,ranged,mode,faster shells that stun briefly,howitzer,1,implemented,
+Cannon Tank,CannonTank,General,210hp; range 10,machines,,,,,,,howitzer,3,merged,tank variants
+Infested Siege Tank,StukovInfestedSiegeTankUprooted,General,"200hp; range 7; Root, Volatile Biomass",machines,,,,,,,howitzer,3,merged,tank variants
+Plague Siege Tank,NovaInfestedSiegeTankUprooted,General,"180hp; range 7; Root, Plagued Munitions",machines,,,,,,,howitzer,3,merged,tank variants
+Shock Division,SiegeTankMengsk,General,"230hp; range 7; Siege Mode, Royal Guard of the Dominion",machines,,,,,,,bastion,3,merged,royal siege tank
+Goliath,Goliath,General,175hp; range 6; Multi-Lock Weapons System,machines,walker,Walker,🤖,melee,passive,slow armored stomping walker; cleaves; repairs itself to half,,1,implemented,machines pack being built now
+Strike Goliath,Goliath_BlackOps,General,450hp; range 6,machines,aegis,Aegis,🛡️,melee,passive,"heavy armor, thorns, taunts",walker,1,implemented,
+Thor,Thor,General,"400hp; range 10 splash; Emergency Repair, 250mm Strike Cannons",machines,thunderer,Thunderer,🚀,melee,active,Q: barrage that stuns,walker,1,implemented,
+Blackhammer,MengskThor,General,"500hp; range 10 splash; 330mm Barrage Cannons, Javelin Missile",machines,,,,,,,thunderer,3,merged,heavy mech variants
+Bulwark Company,MengskGoliath,General,275hp; range 6,machines,,,,,,,aegis,3,merged,armored walker variants
+Crane Robot,CraneRobot,General,"325hp; melee; FireSuppressionSystems, Steel Shield",machines,,,,,,,aegis,3,merged,armored walker variants
+Mengsk Blackhammer,ThorMengsk,General,"800hp; range 10 splash; Overwatch Mode, Royal Guard of the Dominion",machines,,,,,,,thunderer,3,merged,heavy mech variants
+Spartan Company,SpartanCompany,General,200hp; range 6,machines,,,,,,,aegis,3,merged,armored walker variants
+Warhound,WarHound,General,280hp; range 7; FireSuppressionSystems,machines,,,,,,,aegis,3,merged,armored walker variants
+Hellion,Hellion,General,90hp; range 4.5; Hellbat Mode,machines,buggy,Buggy,🏎️,cone,passive,fast flame buggy,,1,implemented,machines pack being built now
+Vulture,Vulture,General,"75hp; range 6; Deploy Spider Mine, Ignite Afterburners",machines,outrider,Outrider,🏍️,cone,passive,fast bike that regenerates,buggy,1,implemented,
+Hellion Ranger,HellionBlackOps,General,150hp; attack; Hellbat Mode,machines,torcher,Torcher,🚒,cone,passive,"armored, slower, bigger flame",buggy,1,implemented,
+Elite Hellion,MercHellion,General,120hp; range 7 splash,machines,,,,,,,torcher,3,merged,flame car variants
+Elite Vulture,MercVulture,General,"130hp; range 6; Deploy Spider Mine, Spider Mine Deployment",machines,,,,,,,outrider,3,merged,bike variant
+HH Hellion,HHHellion,General,"90hp; range 6 splash; Hellbat Mode, Tar Bombs",machines,,,,,,,torcher,3,merged,flame car variants
+Outback Hunter,MengskHellion,General,120hp; attack,machines,,,,,,,torcher,3,merged,flame car variants
+Cyclone,Cyclone,General,"200hp; range 6; Lock On, Mag-Field Accelerator",machines,rover,Rover,🛻,ranged,passive,gun rover,,1,implemented,machines pack being built now
+Tornado,Tornado,General,"120hp; range 6; Scan Move, Tornado Missile",machines,command_car,Command Car,🚓,ranged,passive,aura that buffs allies,rover,1,implemented,
+Diamondback,Diamondback,General,"180hp; range 6; Fire on the Move, Chain Railgun",machines,lancer,Lancer,🚙,ranged,passive,long-range rail gun,rover,1,implemented,
+A.R.E.S.,Warbot,General,"500hp; range 9 splash; Energy Recharge, Equip 120mm Cannon",machines,,,,,,,rover,3,merged,modular gun platform
+Infested Diamondback,StukovInfestedDiamondBack,General,"250hp; range 8; Fire on the Move, Fungal Snare",machines,,,,,,,lancer,3,merged,rail hovertank variants
+Red Adder,MengskDiamondback,General,"250hp; range 6; Fire on the Move, Chain Railgun",machines,,,,,,,lancer,3,merged,rail hovertank variants
+Widow Mine,WidowMine,General,"90hp; no attack; Sentinel Missiles, Activate Mine",machines,snapmine,Snapmine,🪤,trap,mode,"placed in prep, hidden; fires a splash missile every 20 s",,1,designed,
+Shredder,Shredder,General,100hp; range 7; Self-Destruct,machines,buzzbot,Buzzbot,⚙️,trap,mode,laser that burns everything around it,snapmine,2,designed,
+HH Spider Mine,HHWidowMine,General,"90hp; no attack; Sentinel Missiles, Activate Mine",machines,clustermine,Cluster Mine,🧨,trap,mode,missile splits into 3,snapmine,2,designed,
+UtilityBot,UtilityBot,General,100hp; attack,machines,,,,,,,snapmine,3,merged,small grenade bot
+Medivac,Medivac,Support,"150hp; no attack; Heal, Emergency Thrusters",machines,ambulance,Ambulance,🚑,heal,passive,heals every living ally around it a little,,1,designed,
+Medivac BlackOps,Medivac_BlackOps,General,"375hp; no attack; Heal, Emergency Thrusters",machines,field_hospital,Field Hospital,🏥,heal,mode,in prep parks and becomes a big heal station,ambulance,2,designed,
+Imperial Intercessor,MedivacMengsk,General,"150hp; no attack; Heal, Ignite Afterburners",machines,paramedic_van,Paramedic Van,🚐,heal,passive,"faster heals, smaller area",ambulance,2,designed,
+Armored Personnel Carrier,ColonistTransport,Support,500hp; range 7,machines,battle_bus,Battle Bus,🚌,support,mode,"in prep load up to 4 infantry; they shoot from inside, safe",,3,idea,
+Aircraft Transport,MilitarizedColonistTransport,Support,500hp; range 7,machines,armored_bus,Armored Bus,🚍,support,mode,bus has its own gun,battle_bus,3,idea,
+Infested APC,InfestedColonistTransportNova,General,500hp; range 7,machines,hive_bus,Hive Bus,🚎,support,mode,spawns small biters when destroyed,battle_bus,3,idea,
+Hercules,HerculesLanderFlying,Support,"500hp; no attack; Consume, Land",machines,,,,,,,armored_bus,3,merged,armed transports
+Mengsk APC,MengskTransport,General,500hp; range 7,machines,,,,,,,armored_bus,3,merged,armed transports
+Militarized Transport,MilitarizedColonistTransportNova,General,500hp; range 7,machines,,,,,,,armored_bus,3,merged,armed transports
+MilitarizedColonistShipFlying,MilitarizedColonistShipFlying,General,"1250hp; range 6; Rapid Deployment, FireSuppressionSystems",machines,,,,,,,armored_bus,3,merged,armed transports
+Spe-Hercules,Hercules,General,"500hp; no attack; Rapid Deployment, Tactical Jump",machines,,,,,,,armored_bus,3,merged,armed transports
+Predator,Predator,General,"200hp; melee; Lightning Field, Combat Drugs",machines,prowler,Prowler,🐈‍⬛,melee,passive,"robot cat; splash claws, shocks bugs around it",,3,idea,
+Bulldozer,PredatorRobot,General,"240hp; melee; Retribution Field, Combat Drugs",machines,dozer,Dozer,🛞,melee,passive,damage grows while it keeps fighting,prowler,3,idea,
+,,Original,,machines,stormcat,Stormcat,🐈,melee,passive,bigger shock field,prowler,3,idea,
+Zergling,Zergling,Support,"25hp; melee; Morph Zergling to Raptor, Shredding Claws",beasts,wolf,Dire Wolf,🐺,melee,passive,fast cheap melee; regenerates out of combat,,1,designed,
+Hunter Zergling,HotSRaptor,General,"40hp; melee; Aggressive, Cliff Jumper",beasts,fox,Fox Leaper,🦊,melee,passive,leaps onto bugs from 3 tiles,wolf,2,designed,
+Wild Zergling,PrimalZergling,General,65hp; melee; Stunning Blow,beasts,hound,Hound,🐕,melee,passive,every 4th bite stuns,wolf,2,designed,
+Mecha Zergling,ZerglingStetmann,General,60hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
+Primal Zergling,DehakaZerglingLevel2,General,80hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
+Swarm Zergling,HotSSwarmling,General,45hp; melee; Rapid Gestation,beasts,,,,,,,wolf,3,merged,fast melee creature variants
+Roach,Roach,General,"145hp; range 3; Tunneling Claws, Hydriodic Bile",beasts,snapper,Snapper,🐢,ranged,passive,armored spitter; regenerates very fast when not hit,,1,designed,
+Primal Igniter,DehakaRoachLevel3,General,350hp; range 2,beasts,igniter,Igniter,🦎,ranged,passive,fire breath cone instead of spit,snapper,2,designed,
+Vile Roach,RoachVile,General,"160hp; range 4; Vile Strain, Exoskeleton Shell",beasts,stinkback,Stinkback,🦨,ranged,passive,spit slows,snapper,2,designed,
+Corpser Roach,RoachCorpser,General,"145hp; range 4; Infest Roachlings, Morph to Ravager",beasts,,,,,,,snapper,3,merged,armored spitter variants
+Mecha Roach,RoachStetmann,General,165hp; range 4; Rapid Regeneration,beasts,,,,,,,snapper,3,merged,armored spitter variants
+Primal Roach,DehakaRoachLevel2,General,175hp; range 4; Primal Guardian,beasts,,,,,,,snapper,3,merged,armored spitter variants
+Wild Roach,PrimalRoach,General,165hp; melee; Spine Barrage,beasts,,,,,,,snapper,3,merged,armored spitter variants
+Ravager,RavagerAbathur,General,"120hp; range 6; Corrosive Bile, Evolve to Brutalisk",beasts,toad,Bile Toad,🐸,lob,passive,lobs bile; every 8 s a big glob on the densest clump,,1,designed,
+Ravager,RavagerHero,Hero,"500hp; range 6 splash; Corrosive Bile, Acidic Bile",beasts,hippo,Bile Hippo,🦛,lob,passive,two globs at once,toad,2,designed,
+Mecha Ravager,RavagerStetmann,General,120hp; range 6; Environmentally Unfriendly Eruption,beasts,lobster,Iron Lobster,🦞,lob,passive,"armored, faster lobs",toad,2,designed,
+Ravasaur,Ravasaur,General,200hp; range 9,beasts,longneck,Longneck,🦕,lob,none,very long range acid spit,,2,designed,
+Primal Ravasaurs,DehakaRavasaur,General,90hp; range 7 splash,beasts,llama,Spitting Llama,🦙,lob,none,faster splash spit,longneck,3,idea,
+Kaliosaur,RavasaurAdvanced,Morph,200hp; range 8; Point Strike,beasts,rex,Rex,🦖,lob,none,spit leaves a spike that hits again,longneck,3,idea,
+Hydralisk,Hydralisk,General,"90hp; attack; Muscular Augments, Lunge",beasts,quillback,Quillback,🦔,ranged,passive,spine shooter; regenerates out of combat,,1,designed,
+Hunter Killer,HydraliskEvolved,Hero,"500hp; range 8; Frenzy, Aggressive Mutation",beasts,spinehunter,Spinehunter,🦡,ranged,passive,spines also hit a cone behind the target,quillback,2,designed,
+Wild Hydralisk,PrimalHydralisk,General,"80hp; attack; Lunge, Distributed Spinebone",beasts,wildquill,Wildquill,🦝,ranged,passive,"faster spines, less hp",quillback,2,designed,
+Hunter Killer,HunterKiller,General,150hp; melee; Lunge,beasts,,,,,,,quillback,3,merged,spine shooter variants
+Mecha Hydralisk,HydraliskStetmann,General,80hp; range 9; Juiced Up Payload,beasts,,,,,,,quillback,3,merged,spine shooter variants
+Primal Hydralisk,DehakaHydraliskLevel2,General,"125hp; attack; Lunge, Impale",beasts,,,,,,,quillback,3,merged,spine shooter variants
+LurkerMP,LurkerMP,General,200hp; no attack; Burrow,beasts,croc,Burrower,🐊,ranged,mode,burrows in prep; spines hit every bug in a line,,1,designed,
+Mutant Lurker,Lurker,General,200hp; range 9; Burrow,beasts,sand_serpent,Sand Serpent,🐍,ranged,mode,"longer line, more damage",croc,2,designed,
+Impaler,Impaler,General,200hp; range 11; Point Strike,beasts,spearjaw,Spearjaw,🦈,ranged,mode,"one long spike, bonus vs big bugs",croc,2,designed,
+Impaler Hydralisk,HydraliskImpaler,General,"100hp; attack; Lunge, Sharp Spikes",beasts,,,,,,,croc,3,merged,line-spine ambusher variants
+Mecha Lurker,LurkerStetmann,General,200hp; no attack; Focused Strike Algorithm,beasts,,,,,,,croc,3,merged,line-spine ambusher variants
+Mutant Lurker Hydralisk,HydraliskLurker,General,"100hp; attack; Lunge, Impale",beasts,,,,,,,croc,3,merged,line-spine ambusher variants
+Primal Imparler,ImpalerDehaka,General,200hp; no attack,beasts,,,,,,,croc,3,merged,line-spine ambusher variants
+Ultralisk,Ultralisk,General,"500hp; melee splash; Burrow Charge, Tissue Assimilation",beasts,rhino,Rhino,🦏,melee,passive,cleaving horn; immune to slows and stuns,,1,designed,
+Noxious,HotSNoxious,General,"500hp; melee splash; Frenzied, Noxious Cloud",beasts,toxic_boar,Toxic Boar,🐗,melee,passive,poison cloud around it,rhino,2,designed,
+Torrasque,HotSTorrasque,General,"500hp; melee splash; Frenzied, Burrow Charge",beasts,undying_buffalo,Undying Buffalo,🐃,melee,passive,revives once per round,rhino,2,designed,
+Mecha Ultralisk,UltraliskStetmann,General,"500hp; melee splash; Frenzied, Vectored Burrow Charge",beasts,,,,,,,rhino,3,merged,heavy cleave beast variants
+Primal Ultralisk,DehakaUltraliskLevel2,General,"625hp; melee; Frenzied, Brutal Charge",beasts,,,,,,,rhino,3,merged,heavy cleave beast variants
+Pygalisk,Pygalisk,General,175hp; melee,beasts,,,,,,,rhino,3,merged,heavy cleave beast variants
+Wild Ultralisk,PrimalUltralisk,General,"650hp; melee splash; Frenzied, Swipe",beasts,mammoth,Mammoth,🦣,melee,passive,huge melee; swipes hit every bug around it,,2,designed,
+Omegalisk,Omegalisk,General,"1250hp; melee; Frenzied, Rampage Attack",beasts,charger,Charger,🫎,melee,passive,charges the first bug each wave,mammoth,3,idea,
+Primal Tyrannozor,DehakaUltraliskLevel3,General,"1000hp; melee; Frenzied, Barrage of Spikes",beasts,tyrant_bison,Tyrant Bison,🦬,melee,passive,bigger; hits flyers too,mammoth,3,idea,
+Wild Terrorzor,Terrorzor,General,1500hp; melee splash; Frenzy,beasts,war_elephant,War Elephant,🐘,melee,passive,spike bursts at range,mammoth,3,idea,
+Aberration,InfestedAbomination,General,"450hp; range 1.5; Towering, Rapid Regeneration",beasts,bear,Brute Bear,🐻,melee,passive,durable bruiser; rapid regeneration,,1,designed,
+Giant Abomination,InfestedAbominationGiant,Morph,"400hp; range 1.5; Towering, Rapid Regeneration",beasts,polar_bear,Polar Bear,🐻‍❄️,melee,passive,"bigger, heavier hits",bear,2,designed,
+Toxic Abomination,InfestedAbominationPoison,General,"290hp; range 1.5; Towering, Incubate Banelings",beasts,rot_panda,Rot Panda,🐼,melee,passive,leaves a poison cloud when it dies,bear,2,designed,
+Miomination,InfestedAbominationMix,Morph,"320hp; melee; Rapid Regeneration, Incubate Banelings",beasts,,,,,,,bear,3,merged,bruiser variants
+Swarm Abomination,InfestedAbominationMini,General,175hp; melee; Rapid Regeneration,beasts,,,,,,,bear,3,merged,bruiser variants
+Mutalisk,Mutalisk,General,"120hp; range 3; Tissue Regeneration, Stukov Infested Wild Mutation",beasts,bat,Glaive Bat,🦇,ranged,passive,flyer; its shot bounces to 3 bugs,,2,designed,flyer
+Wild Mutalisk,PrimalMutalisk,General,120hp; range 3; Stukov Infested Wild Mutation,beasts,crow,Crow,🐦‍⬛,ranged,passive,bounces keep full damage,bat,3,idea,
+Viper Mutalisk,MutaliskViper,General,"120hp; range 3; Stukov Infested Wild Mutation, Abduct",beasts,night_owl,Night Owl,🦉,ranged,passive,pulls one bug back every 10 s,bat,3,idea,
+Devourer,Devourer,Support,"250hp; range 6; Corrosive Acid, Devour",beasts,,,,,,,bat,3,merged,flying biter variants
+Primal Mutalisk,DehakaMutaliskLevel3,General,200hp; range 3,beasts,,,,,,,bat,3,merged,flying biter variants
+Swarm Brood Mutalisk,MutaliskBroodlord,General,120hp; range 3; Stukov Infested Wild Mutation,beasts,,,,,,,bat,3,merged,flying biter variants
+Guardian,GuardianMP,General,"150hp; range 9; Evolve to Leviathan, Wild Mutation",beasts,eagle,Sky Eagle,🦅,lob,none,flyer; long-range acid drops on ground bugs,,2,designed,flyer
+Primal Guardian,DehakaGuardian,General,175hp; range 9; Explosive Spores,beasts,acid_swan,Acid Swan,🦢,lob,none,acid splashes,eagle,3,idea,
+Wild Guardian,PrimalFlyer,General,150hp; range 9; Stukov Infested Wild Mutation,beasts,war_goose,War Goose,🪿,lob,none,faster; also hits flyers,eagle,3,idea,
+Hunterling,Hunterling,Hero,400hp; range 1.5; Leap Attack,beasts,pouncer,Pouncer,🐆,melee,passive,leaps at a bug from 4 tiles and stuns it,,2,designed,
+,,Original,,beasts,kangaroo,Boxer,🦘,melee,passive,leaps again on every kill,pouncer,3,idea,
+,,Original,,beasts,tiger,Tiger,🐅,melee,passive,landing stuns all bugs nearby,pouncer,3,idea,
+Crooked Sam,TychusReaper,Hero,"400hp; range 6; Demolition Charge, Procyon Shade Suit",outlaws,gunslinger,Gunslinger,🤠,ranged,passive,heavy single shots; first shot each wave crits; bounty,,2,designed,
+,,Original,,outlaws,bounty_hunter,Bounty Hunter,🕵️‍♂️,ranged,passive,double bounty on big bugs,gunslinger,3,idea,
+,,Original,,outlaws,desperado,Desperado,🦹‍♀️,ranged,passive,two quick shots instead of one heavy,gunslinger,3,idea,
+HERC,HERC,General,"200hp; range 2 splash; Grapple, Chemical Treatment",outlaws,brawler,Brawler,🧔‍♀️,melee,passive,splash punches; hooks one bug in every 10 s; bounty,,2,designed,
+Infested HERC,InfestedHERC,Morph,"250hp; range 2 splash; Chemical Treatment, Combat Drugs",outlaws,hulk,Hulk,💪,melee,passive,"much more hp, slower",brawler,3,idea,
+,,Original,,outlaws,prizefighter,Prizefighter,🥊,melee,passive,"faster punches, combo stun",brawler,3,idea,
+"Rob ""Cannonball"" Boswell",TychusHERC,Special,"500hp; range 2; Heavy Impact, Critical Response System",outlaws,,,,,,,brawler,3,merged,outlaw heavy hero
+Prisoner,SpacePrisonerBig,General,40hp; melee,outlaws,convict,Convict,👨‍🦲,melee,none,very cheap fists; comes in crowds,,2,designed,
+Special Prisoner,PrisonerSpectre,General,75hp; melee,outlaws,ex_agent,Ex-Agent,🧑‍🦲,melee,none,"fast, hard-hitting fists",convict,3,idea,
+Prisoner S,SpacePrisonerSpecial,General,55hp; melee; Special Prisoner Suit,outlaws,glowfist,Glowfist,👩‍🦲,melee,none,glowing fists: small splash,convict,3,idea,
+Civilian Prisoner,PrisonerCivilian,General,50hp; melee,outlaws,,,,,,,convict,3,merged,prisoner variants
+Trusty,SpacePrisoner,General,55hp; melee,outlaws,,,,,,,convict,3,merged,prisoner variants
+Civilian,Civilian,General,30hp; range 12 splash; Stimpack,outlaws,rioter,Rioter,👱,lob,none,throws fire bottles; small burning splash,,2,designed,
+Beach Boy,BeachMale,General,50hp; melee,outlaws,beach_bum,Beach Bum,🏄,lob,none,"just punches, but very cheap and very many",rioter,3,idea,
+Colonist,Colonist,General,35hp; range 13.5 splash; Stimpack,outlaws,firebomber,Firebomber,👱‍♂️,lob,none,bigger firebombs,rioter,3,idea,
+Lt. Layna Nikara,TychusMedic,Hero,"450hp; range 7; Reinvigorating Burst, XM-77 Matrix Generator",outlaws,quack,Back-Alley Doc,👨‍⚕️,heal,passive,heals in bursts; overheal becomes a shield,,2,designed,
+,,Original,,outlaws,matrix_doc,Matrix Doc,🩺,heal,passive,shields one ally from its next big hit,quack,3,idea,
+,,Original,,outlaws,stim_doc,Stim Doc,👩‍⚕️,heal,passive,healed allies attack faster for 3 s,quack,3,idea,
+Spectre,Spectre,Support,"80hp; range 6; Hold Fire, Weapons Free",outlaws,hitman,Hitman,🤵,ranged,passive,hidden until it fires; every 12 s a pulse stuns bugs around it,,2,designed,
+Elite Spectre,SpectreElite,General,"120hp; range 6; Hold Fire, Weapons Free",outlaws,cleaner,Cleaner,🤵‍♂️,ranged,passive,"stays hidden longer, more damage",hitman,3,idea,
+Nux,TychusSpectre,Special,"500hp; attack; Ultrasonic Pulse, Barrage",outlaws,screamer,Screamer,🤵‍♀️,ranged,passive,bigger stun pulse,hitman,3,idea,
+,,Original,,outlaws,fence,Fence,🧑‍💼,support,passive,does not fight; pays chips at the end of each round it survives,,3,idea,economy unit
+,,Original,,outlaws,banker,Banker,👨‍💼,support,passive,pays interest on chips held,fence,3,idea,
+,,Original,,outlaws,smuggler,Smuggler,👩‍💼,support,passive,"once per run, a free shop buy",fence,3,idea,
+MULE,MULE,General,60hp; no attack,outlaws,,,,,,,fence,3,merged,harvester: economy idea
+,,Original,,outlaws,duelist,Duelist,🤺,melee,passive,fast single-target lunges; bounty,,3,idea,
+,,Original,,outlaws,flurry,Flurry,👩‍🦱,melee,passive,every 5th lunge hits 3 bugs,duelist,3,idea,
+,,Original,,outlaws,riposte,Riposte,👨‍🦱,melee,passive,strikes back at the bug that hit it,duelist,3,idea,
+Banshee,Banshee,General,140hp; range 6; Ignite Afterburners,skyfleet,chopper,Gunship,🚁,ranged,none,rocket strafes on ground bugs,,2,designed,flyer
+Dusk Wings,DuskWing,General,"175hp; range 6; Cloak, Shockwave Missile Battery",skyfleet,rocket_gunship,Rocket Gunship,🎇,ranged,none,rocket barrage with splash,chopper,3,idea,
+Covert Banshee,Banshee_BlackOps,General,350hp; range 6; Rocket Barrage,skyfleet,silent_gunship,Silent Gunship,🌙,ranged,passive,hidden from spitters,chopper,3,idea,
+Infested Banshee,StukovInfestedBanshee,General,"140hp; range 6; Rapid Hibernation, Remote Deployment",skyfleet,,,,,,,rocket_gunship,3,merged,gunship variants
+Night Wolf,MengskBanshee,General,160hp; range 6,skyfleet,,,,,,,silent_gunship,3,merged,gunship variant
+Plague Banshee,InfestedBanshee,General,175hp; range 6,skyfleet,,,,,,,rocket_gunship,3,merged,gunship variants
+Viking,VikingFighter,General,135hp; range 9 splash; Ignite Afterburners,skyfleet,skyhawk,Skyhawk,🛩️,ranged,mode,"prep mode: fly (fast, long range) or land (walker, gatling)",,2,designed,flyer
+Sky Fury,MengskVikingFighter,Morph,180hp; range 9 splash; Ignite Afterburners,skyfleet,ironhawk,Ironhawk,🗜️,ranged,mode,land mode is armored,skyhawk,3,idea,
+Hel's Angel,HelsAngelFighter,Morph,180hp; range 9 splash,skyfleet,kitehawk,Kitehawk,🪁,ranged,mode,air mode hits harder,skyhawk,3,idea,
+Deimos Viking,HHVikingFighter,General,"300hp; range 9; Tactical Jump, W.I.L.D. Missiles",skyfleet,,,,,,,skyhawk,3,merged,two-mode fighter variants
+Mengsk Sky Fury,VikingMengskFighter,General,"230hp; no attack; Assault Mode, Royal Guard of the Dominion",skyfleet,,,,,,,skyhawk,3,merged,two-mode fighter variants
+Viking,VikingAssault,General,135hp; range 6; Ignite Afterburners,skyfleet,,,,,,,skyhawk,3,merged,two-mode fighter variants
+VikingMengskAssault,VikingMengskAssault,General,"230hp; no attack; Fighter Mode, Royal Guard of the Dominion",skyfleet,,,,,,,skyhawk,3,merged,two-mode fighter variants
+Wraith,Wraith,General,"140hp; attack; Cloak, Decloak",skyfleet,jet,Jet,✈️,ranged,none,fast flyer with laser bursts,,3,idea,flyer
+Winged Nightmare,MengskWraith,General,"160hp; attack; Cloak, Pulse Amplifier",skyfleet,night_jet,Night Jet,🌃,ranged,passive,hidden until it fires,jet,3,idea,
+Asteria Wraith,HHWraith,General,"300hp; attack; Tactical Jump, Cloak",skyfleet,streak_jet,Streak Jet,💨,ranged,none,"more hp, faster lasers",jet,3,idea,
+Infested Wraith,SIWraith,General,"140hp; attack; Cloak, Decloak",skyfleet,,,,,,,jet,3,merged,fast flyer variants
+Scout,Scout,General,150hp+100sh; range 4,skyfleet,,,,,,,jet,3,merged,fast flyer variants
+Battlecruiser,Battlecruiser,General,"550hp; no attack; Tactical Jump, ATX Laser Battery",skyfleet,cruiser,Cruiser,⛴️,ranged,passive,big slow flyer; every 15 s a huge shot at the biggest bug,,3,idea,flyer
+Jackson's Revenge,DukesRevenge,General,"700hp; range 6; Yamato Cannon, Missile Pods",skyfleet,broadside,Broadside,☄️,ranged,passive,missile pods with splash,cruiser,3,idea,
+Sovereign Battlecruiser,HHBattlecruiser,General,"900hp; range 6; Tactical Jump, Overcharged Reactor",skyfleet,long_gun,Long Gun,🌠,ranged,passive,huge shot every 8 s,cruiser,3,idea,
+Pride of Augustgrad,BattlecruiserMengsk,General,"800hp; range 6; Yamato Cannon, Tactical Jump",skyfleet,,,,,,,cruiser,3,merged,warship and long-range artillery ship variants
+Purifier Tempest,TempestPurifier,General,300hp+150sh; range 12; Deconstruction,skyfleet,,,,,,,cruiser,3,merged,warship and long-range artillery ship variants
+Shadow Battlecruiser,ShadowBattlecruiser,General,"1000hp; range 4; MissilePod, Spawn Shadow Battlecruiser",skyfleet,,,,,,,cruiser,3,merged,warship and long-range artillery ship variants
+Tempest,Tempest,General,300hp+150sh; range 12; Disintegration,skyfleet,,,,,,,cruiser,3,merged,warship and long-range artillery ship variants
+Valor of Vardona,MengskBC,General,"550hp; range 6; YamatoGun, Missile Pods",skyfleet,,,,,,,cruiser,3,merged,warship and long-range artillery ship variants
+Liberator,Liberator,General,"180hp; attack splash; Cloak, Ignite Afterburners",skyfleet,bomber,Bomber,🛫,lob,mode,in prep pick a circle; it bombs bugs inside all wave,,2,designed,flyer
+Raid Liberator,Liberator_BlackOps,General,450hp; range 9 splash; Defender Mode,skyfleet,raid_bomber,Raid Bomber,🛬,lob,mode,bigger circle,bomber,3,idea,
+Infested Liberator,SILiberator,General,180hp; melee,skyfleet,spore_bomber,Spore Bomber,🍂,lob,mode,bombs leave lingering spores,bomber,3,idea,
+Science Vessel,ScienceVessel,Support,"200hp; no attack; Nano-Repair, Defensive Matrix",skyfleet,balloon,Science Balloon,🎈,support,passive,shields the most hurt ally every 10 s,,3,idea,flyer
+Elite Science Vessel,ScienceVesselElite,Morph,"200hp; no attack; Irradiate, Nano Repair",skyfleet,irradiator,Irradiator,☢️,support,passive,instead burns the biggest bug,balloon,3,idea,
+,,Original,,skyfleet,repair_drop,Repair Drop,🧰,support,passive,repairs machines,balloon,3,idea,
+Carrier,Carrier,General,300hp+150sh; range 8,skyfleet,drone_mother,Drone Mother,🛰️,summon,passive,launches small drones that attack,,3,idea,flyer
+Skylord,CarrierTaldarim,General,450hp+150sh; range 8; Repair Drones,skyfleet,drone_queen,Drone Queen,📶,summon,passive,tougher drones and a beam,drone_mother,3,idea,
+Aiur Carrier,CarrierAiur,General,300hp+150sh; range 8; Repair Drones,skyfleet,drone_swarm,Drone Swarm,📡,summon,passive,twice as many drones,drone_mother,3,idea,
+Phoenix,Phoenix,General,"120hp+60sh; range 4; Graviton Beam, Destruction Beam",skyfleet,firebird,Firebird,🐦‍🔥,ranged,passive,every 10 s lifts a bug off the ground,,2,designed,flyer
+Aiur Phoenix,PhoenixAiur,General,"120hp+60sh; range 4; Graviton Beam, Anion Pulse-Crystals",skyfleet,twinbird,Twinbird,🐦,ranged,passive,lifts two bugs,firebird,3,idea,
+Corsair,CorsairMP,Support,"120hp+60sh; attack splash; Disruption Web, Dimensional Shift",skyfleet,webwing,Webwing,🕸️,ranged,passive,drops a web that stops bugs biting,firebird,3,idea,
+HighTemplar,HighTemplar,Support,40hp+40sh; range 7; PsiStorm,mystics,stormcaller,Stormcaller,🧙‍♂️,support,active,Q: storm on an area (the pack's one big spell),,2,designed,
+Xel'Naga Arbiter,ZeratulJudge,General,40hp+40sh; range 7; Judgment,mystics,judge,Judge,🧑‍⚖️,support,active,storm marks bugs to take more damage,stormcaller,3,idea,
+Aiur High Templar,HighArchonTemplar,Morph,40hp+40sh; range 7; PsiStorm,mystics,thundercaller,Thundercaller,⛈️,support,active,bigger storm,stormcaller,3,idea,
+Archon,Archon,General,"10hp+350sh; range 2 splash; Feedback, PsiStorm",mystics,sunborn,Sunborn,🌞,ranged,none,"energy being; splash bolts; all shield, no hp",,2,designed,
+Xel'Naga Archon,ZeratulDarkArchon,General,"10hp+450sh; range 3 splash; Mind Control, Maelstrom",mystics,eclipse,Eclipse,🌝,ranged,passive,bolts stun briefly,sunborn,3,idea,
+,,Original,,mystics,radiant,Radiant,🌟,ranged,passive,aura burns bugs nearby,sunborn,3,idea,
+Dark Archon,DarkArchon,Support,"10hp+350sh; range 3 splash; Mind Control, Confusion",mystics,mesmer,Mesmer,🌚,support,passive,every 20 s turns the biggest bug nearby to fight for you for 8 s,,2,designed,
+,,Original,,mystics,confuser,Confuser,😵‍💫,support,passive,bugs in an area attack each other,mesmer,3,idea,
+,,Original,,mystics,whirlmind,Whirlmind,🌪️,support,passive,stuns a clump instead,mesmer,3,idea,
+Hive Mind Emulator,HiveMindEmulator,Support,"300hp; no attack; Mind Control, Healing Mental Control",mystics,,,,,,,mesmer,3,merged,mind-control themed
+Vega,TychusGhost,Special,"500hp; attack; Dominate, Psi Projector",mystics,,,,,,,mesmer,3,merged,mind-control themed
+Sentry,Sentry,Support,"40hp+40sh; range 6; ForceField, GuardianShield",mystics,ward_monk,Ward Monk,🧘,support,mode,in prep raises a force wall; aura cuts damage allies take,,2,designed,
+Energizer,SentryPurifier,Support,"40hp+160sh; range 6; Chrono Beam, Phasing Mode",mystics,haste_monk,Haste Monk,🙏,support,passive,aura speeds allied attacks,ward_monk,3,idea,
+Nullifier,Nullifier,Morph,"40hp+40sh; range 6; Force Field, Shield Generator",mystics,hush_monk,Hush Monk,🧘‍♂️,support,passive,no wall; bigger damage-cut aura,ward_monk,3,idea,
+Aiur Sentry,SentryAiur,Morph,"40hp+40sh; range 6; Shield Generator, Double Shield Recharge",mystics,twin_ward,Twin Ward,🧘‍♀️,support,mode,two walls,ward_monk,3,idea,
+Conservator,SentryFenix,Support,"40hp+40sh; range 6; Protective Field, Phasing Mode",mystics,,,,,,,ward_monk,3,merged,small shield caster variants
+Mini Nullifier,NullifierSmall,Morph,"40hp+40sh; range 6; Force Field, Shield Generator",mystics,,,,,,,ward_monk,3,merged,small shield caster variants
+Mini Sentry,SentryMini,General,"40hp+40sh; range 6; ForceField, GuardianShield",mystics,,,,,,,ward_monk,3,merged,small shield caster variants
+Purifier,SentryFenixUpgrade,Support,40hp+40sh; no attack,mystics,,,,,,,ward_monk,3,merged,small shield caster variants
+Xel'Naga Shieldguard,ZeratulSentry,Support,"60hp+60sh; range 6; Reflection Shield, Combat Chrono Aura",mystics,,,,,,,ward_monk,3,merged,small shield caster variants
+Oracle,Oracle,Support,"100hp+60sh; range 4; Deactivate Pulsar Beam, Stasis Ward",mystics,seeress,Seeress,🧙‍♀️,trap,mode,in prep sets a stasis ward that freezes the first pack to touch it,,2,designed,
+Prophet,OracleUpgrade,General,"100hp+60sh; range 4; Pulsar Beam Activation, Pulsar Beam Deactivation",mystics,farseer,Farseer,🪬,trap,mode,two wards,seeress,3,idea,
+,,Original,,mystics,lantern_seeress,Lantern Seeress,🏮,trap,passive,no wards; strong beam vs small bugs,seeress,3,idea,
+Adept,Adept,Support,"90hp+90sh; range 6; Psionic Transfer, Apostle Weapon Damage",mystics,glaivist,Glaivist,🧝‍♂️,ranged,passive,glaive bounces to a second bug,,2,designed,
+Supplicant,Supplicant,General,75hp+125sh; range 3; Devotion,mystics,devotee,Devotee,🙇,ranged,passive,gives its shield to a hurt ally,glaivist,3,idea,
+PreserverA,PreserverA,General,100hp+50sh; range 8; Feedback,mystics,drainer,Drainer,🪄,ranged,passive,shots slow,glaivist,3,idea,
+Mothership Core,MothershipCore,Support,"130hp+60sh; attack; Time Warp, Photon Overcharge",mystics,timekeeper,Timekeeper,👵,support,active,Q: time field slows all bugs in an area for 6 s,,3,idea,
+,,Original,,mystics,hastekeeper,Hastekeeper,⏱️,support,active,field speeds allies instead,timekeeper,3,idea,
+,,Original,,mystics,stillkeeper,Stillkeeper,⌛,support,active,smaller field that stops bugs fully,timekeeper,3,idea,
+,,Original,,mystics,lightweaver,Lightweaver,🧚‍♂️,heal,passive,restores shields to allies around it,,3,idea,
+,,Original,,mystics,bondweaver,Bondweaver,🧶,heal,passive,shares damage with one ally,lightweaver,3,idea,
+,,Original,,mystics,mender,Mender,💖,heal,passive,heals in a pulse every 6 s,lightweaver,3,idea,
+Stalker,Stalker,General,140hp+120sh; range 6; Blink,constructs,strider,Strider,👾,ranged,passive,shielded walker; blinks back when its shield breaks,,2,designed,
+Instigator,StalkerPurifier,General,"140hp+120sh; range 6; Blink, Concentration",constructs,blinker,Blinker,👽,ranged,passive,"more blinks, faster shots",strider,3,idea,
+Slayer,StalkerShakuras,General,"140hp+120sh; range 6; Blink, Phase Reactor",constructs,phase_strider,Phase Strider,🦾,ranged,passive,blink restores shield,strider,3,idea,
+Aiur Dragoon,DragoonAiur,General,"130hp+80sh; attack; Phase Disruptor, Phase Shield",constructs,,,,,,,strider,3,merged,four-legged shield walkers
+Dragoon,Dragoon,General,100hp+80sh; range 5; Phase Disruptor,constructs,,,,,,,strider,3,merged,four-legged shield walkers
+Xel'Naga Ambusher,ZeratulStalker,General,"100hp+100sh; range 6; Predictive Blink, Vengeance of the Void",constructs,,,,,,,blinker,3,merged,blink-strike walker
+Immortal,Immortal,General,200hp+100sh; range 6; Barrier,constructs,temple_walker,Temple Walker,🏛️,ranged,passive,barrier absorbs the first 200 damage each wave; bonus vs big bugs,,2,designed,
+Annihilator,ImmortalShakuras,General,"200hp+100sh; range 6; Shadow Cannon, Plasma Beam",constructs,piercer,Piercer,🪡,ranged,passive,shots pierce,temple_walker,3,idea,
+Vanguard,ImmortalTaldarim,General,200hp+100sh; range 6; Scatter Cannon,constructs,scatterer,Scatterer,🎆,ranged,passive,shots splash,temple_walker,3,idea,
+Aiur Immortal,ImmortalAiur,General,"100hp+150sh; range 6; Barrier, Shadow Cannon",constructs,,,,,,,temple_walker,3,merged,barrier walker variants
+Xel'Naga Enforcer,ZeratulImmortal,General,"300hp+100sh; range 11 splash; Barrier, Force Cannon",constructs,,,,,,,temple_walker,3,merged,barrier walker variants
+Colossus,Colossus,General,200hp+150sh; range 6; CliffWalk,constructs,stilt,Stiltwalker,🦿,beam,none,tall walker; beam sweeps a line of bugs,,2,designed,
+Wrathwalker,ColossusTaldarim,General,"200hp+150sh; range 11; CliffWalk, Charged Blast",constructs,longshot,Longshot,🎯,beam,none,one huge charged shot instead of a sweep,stilt,3,idea,
+Purifier Colossus,ColossusPurifier,General,200hp+150sh; range 6; Fire Beam,constructs,pyre_stilt,Pyre Stilt,🕯️,beam,none,beam leaves fire,stilt,3,idea,
+Xel'Naga Colossus,ZeratulColossus,General,"200hp+150sh; range 6; CliffWalk, Time Warp",constructs,,,,,,,stilt,3,merged,tall walker variant
+Reaver,Reaver,General,"200hp+150sh; range 9 splash; Create Scarab, Scarab",constructs,slug,Bomb Slug,🐌,lob,none,slow crawler; rolls a bomb that blows up a clump,,2,designed,
+Warbringer Reaver,WarbringerReaver,Hero,"250hp+250sh; range 9 splash; Thunder Missile Launch, Neutron Missile Launch",constructs,bombslug,Big Bomber Slug,💥,lob,none,super bomb every 3rd shot,slug,3,idea,
+,,Original,,constructs,twin_slug,Twin Slug,🐚,lob,none,two smaller bombs,slug,3,idea,
+Disruptor,Disruptor,General,100hp+100sh; no attack; Purification Nova,constructs,orb,Nova Orb,🔮,support,passive,every 15 s releases a nova on the densest clump,,2,designed,
+Xel'Naga Abrogator,ZeratulDisruptor,General,200hp+200sh; range 10; Purification Nova,constructs,quick_orb,Quick Orb,🎱,support,passive,smaller nova every 8 s,orb,3,idea,
+Destroser,Disruptor2,General,100hp+200sh; no attack; Purification Nova,constructs,sunorb,Sun Orb,🌕,support,passive,bigger nova,orb,3,idea,
+Replicant,Replicant,Support,100hp+150sh; range 6; Replicate,constructs,mimic,Mimic,🪞,support,passive,copies the attack of the strongest ally beside it,,3,idea,
+Imitator,ReplicantHero,Special,"200hp+100sh; range 6; Hero Mimic, Total Mimic",constructs,copycat,Copycat,😼,support,passive,copies at full strength,mimic,3,idea,
+,,Original,,constructs,nesting_doll,Nesting Doll,🪆,support,passive,splits into two mimics when it dies,mimic,3,idea,
+Warden Support Alpha,RoguePurifierSupportDroneA,General,100hp+50sh; range 8,constructs,mote,Mote,🧿,ranged,passive,floating drone; zaps bugs; recharges shields of constructs,,3,idea,
+Warden Support Omega,RoguePurifierSupportDroneB,Support,"100hp+200sh; no attack; Shield Recharge, Shield Restoration",constructs,recharger,Recharger,🔋,ranged,passive,"only recharges shields, much faster",mote,3,idea,
+Warden Support Beta,RoguePurifierSupportDroneC,General,50hp+250sh; melee,constructs,zapper,Zapper,🌩️,ranged,passive,"only fights, faster zaps",mote,3,idea,
+Charged Crystal,ZeratulXelNagaChargedCrystalCyan,General,75hp+25sh; range 5; Psionic Winds,constructs,shard,Shard,🔷,beam,passive,crystal minion; beam sometimes sparks a tiny storm,,3,idea,
+Xel'Naga Emerald,XelNagaChargedCrystal,Morph,100hp+50sh; range 6; Judgment,constructs,ember_shard,Ember Shard,🔶,beam,passive,beam burns,shard,3,idea,
+,,Original,,constructs,resonant_shard,Resonant Shard,🔹,beam,passive,stronger next to other shards,shard,3,idea,
+Queen,QueenCoop,Support,"175hp; range 8; BuildCreepTumor, Transfusion",swarm,nurse,Nurse Bee,🐝,heal,passive,every 8 s a big heal on the most hurt ally,,2,designed,insect emoji may read as enemy bugs: tint or pick another
+Naktul,BroodMother,Morph,"250hp; range 7; BuildCreepTumor, Self Heal",swarm,bloom_nurse,Bloom Nurse,🌼,heal,passive,heals all allies a little,nurse,3,idea,
+Swarm Queen,Queen,General,"175hp; range 8; MorphMorphalisk, Build Creep Tumor",swarm,swift_nurse,Swift Nurse,🌸,heal,passive,heal every 4 s,nurse,3,idea,
+Brood Queen,QueenClassic,Support,"120hp; no attack; Ocular Symbiote, Ensnare",swarm,,,,,,,nurse,3,merged,flying brood queen
+Swarm Host,SwarmHost,General,"120hp; range 15; Burrow, Spawn Locusts",swarm,nest,Brood Nest,🪺,summon,mode,rooted in prep; hatches 2 short-lived biters every 15 s,,2,designed,
+Burrow Swarm Host,SwarmHostSplitB,General,"120hp; range 15; Generate Creep, Deep Tunnel",swarm,burrow_nest,Burrow Nest,🪵,summon,mode,hatchlings pop up at the front,nest,3,idea,
+Primal Creeper Host,DehakaPrimalSwarmHost,General,"160hp; no attack; Spawn Explosive Creeper, Flying Explosive Creepers",swarm,creeper_nest,Creeper Nest,🌰,summon,mode,hatchlings explode,nest,3,idea,
+Insect Swarm Host,SwarmHostSplitA,General,"120hp; range 15; Root, Burrow",swarm,winged_nest,Winged Nest,🪹,summon,mode,hatchlings fly,nest,3,idea,
+Infested Bunker,SIInfestedBunkerUprooted,General,"500hp; attack; Root, Spawning Chamber",swarm,,,,,,,nest,3,merged,spawner variants
+Primal Hive,PrimalTownHallUprooted,General,300hp; range 9; Root,swarm,,,,,,,nest,3,merged,spawner variants
+Primal Swarm Host,DehakaSwarmHost,General,"160hp; no attack; Spawn Primal Locusts, Flying Primal Locusts",swarm,,,,,,,nest,3,merged,spawner variants
+Virophage,ACVirophage,Support,"350hp; range 7; Infestation Source, Point Strike",swarm,,,,,,,nest,3,merged,spawner variants
+Baneling,Baneling,General,"30hp; melee; Morph Baneling to Splitterling, Enable Structure Attack",swarm,puffer,Puffer,🐡,melee,passive,"rolls into bugs and bursts (splash, dies)",,2,designed,
+Hunter Baneling,HotSHunter,General,"30hp; melee; Explosion, Cliff Jumper",swarm,launcher,Launcher,🐟,melee,passive,launches itself from 6 tiles,puffer,3,idea,
+Swarm Baneling,HotSSplitterlingBig,General,"30hp; melee; Division, Explosion",swarm,splitter,Splitter,🐠,melee,passive,splits into 2 small puffers,puffer,3,idea,
+Kaboomer,Kaboomer,Hero,"500hp; range 2.5; Slivan Puke, Psionic Charge",swarm,,,,,,,puffer,3,merged,burst-on-death variants
+Mecha Baneling,BanelingStetmann,General,"30hp; melee; Egonergy Impact Barrier, Explode",swarm,,,,,,,puffer,3,merged,burst-on-death variants
+Scourge,Scourge,General,"25hp; melee splash; Detonate, Enable Structure Attack",swarm,,,,,,,puffer,3,merged,burst-on-death variants
+Scourge E,ScourgeMP,General,25hp; melee splash,swarm,,,,,,,puffer,3,merged,burst-on-death variants
+Broodling,Broodling2,General,40hp; melee,swarm,ant,Brood Ant,🐜,melee,none,fast biter that lives for one wave,,2,designed,insect emoji may read as enemy bugs: tint or pick another
+Queen Larva,LarvalQueen,General,75hp; melee; Parasitic Invasion,swarm,ant_queen,Ant Queen,👑,melee,passive,grows stronger with each kill,ant,3,idea,
+,,Original,,swarm,fire_ant,Fire Ant,🌶️,melee,none,bites burn,ant,3,idea,
+Infestor,Infestor,Support,"150hp; no attack; FungalGrowth, InfestedTerrans",swarm,sporecap,Sporecap,🍄,support,passive,every 10 s roots the densest clump of bugs in place,,2,designed,
+Mecha Infestor,InfestorStetmann,General,"170hp; no attack; Roaches Away!, UMI-C Charging Protocol",swarm,petri,Petri,🧫,support,passive,"roots more often, smaller area",sporecap,3,idea,
+Primal Infestor,InfestorPrimal,General,"175hp; range 8; Bacterial Growth, Consumption",swarm,rootcap,Rootcap,🍄‍🟫,support,passive,rooted bugs also take damage,sporecap,3,idea,
+Defiler,DefilerMP,Support,"180hp; no attack; Plague, Consumption",swarm,grub,Plague Grub,🐛,support,passive,a dark cloud where allies inside take half damage,,3,idea,insect emoji may read as enemy bugs: tint or pick another
+Primal Defiler,DefilerPrimal,General,"220hp; no attack; Primal Gas Cloud, Consumption",swarm,cloudgrub,Cloudgrub,🌫️,support,passive,bigger cloud,grub,3,idea,
+Plaguer,Plaguer,General,"280hp; range 9; Consumption, Dark Swarm",swarm,rotgrub,Rotgrub,🪱,support,passive,cloud poisons bugs instead,grub,3,idea,
+Spotter,Spotter,Hero,"500hp; range 4; Corruption, Mutagenic Transformation Summon",swarm,,,,,,,grub,3,merged,contaminating support
+Viper,Viper,Support,"150hp; range 6; Parasitic Bomb, Abduct",swarm,mosquito,Bloodsucker,🦟,ranged,passive,flyer; drains a bug and heals itself,,3,idea,flyer; insect emoji may read as enemy bugs: tint or pick another
+,,Original,,swarm,blinder,Blinder,🪰,ranged,passive,a cloud that stops spitters,mosquito,3,idea,
+Corruptor,Corruptor,Support,"200hp; range 6; CorruptionAbility, Caustic Spray",swarm,bomb_tick,Bomb Tick,🦠,ranged,passive,parasite bursts on its host,mosquito,3,idea,
+Mecha Corruptor,CorruptorStetmann,General,"200hp; range 6; Cluster Busters, Terraclean Solvent",swarm,,,,,,,mosquito,3,merged,flying caster variant
+Larva,Larva,Support,"25hp; no attack; Larva and Egg, Infestor",swarm,egg,Brood Egg,🥚,summon,mode,placed in prep; hatches into a random beast at wave start,,3,idea,
+Stukov Larva,SILarva,General,"25hp; no attack; Overlord, Morph to Aberration",swarm,hatchling_egg,Hatchling Egg,🐣,summon,mode,hatches three small biters,egg,3,idea,
+Mecha Larva,LarvaStetmann,General,25hp; no attack; Larva and Egg,swarm,tin_egg,Tin Egg,🥫,summon,mode,hatches an armored beast,egg,3,idea,
+Primal Larva,DehakaLarva,General,25hp; no attack,swarm,,,,,,,egg,3,merged,egg variants
+Super Egg,SuperEgg,Support,"1000hp; no attack; Building Move 3 Tile Limit, Self-destruct",swarm,,,,,,,egg,3,merged,egg variants
+BroodLord,BroodLord,General,225hp; range 9.5; Frenzied,swarm,moth,Brood Moth,🦋,summon,none,flyer; drops hatchlings on bugs from range,,3,idea,flyer
+Swarm Brood Lord,SS_SwarmGuardian,General,100hp; range 8; Infinite Spores,swarm,endless_moth,Endless Moth,🌺,summon,none,drops twice as often,moth,3,idea,
+Mecha Battlecarrier Lord,BroodLordStetmann,General,"550hp; range 9.5; Ready Mecha Broodling, Build Mecha Locusceptor",swarm,iron_moth,Iron Moth,🪶,summon,none,tougher hatchlings,moth,3,idea,
+Choker,Choker,Hero,"500hp; range 8; Tentacle Attack, Fungal Growth",swarm,lasher,Lasher,🐙,support,passive,every 8 s pulls a bug to the front line and holds it,,3,idea,
+,,Original,,swarm,grip_lasher,Grip Lasher,🦀,support,passive,holds two bugs,lasher,3,idea,
+,,Original,,swarm,long_lasher,Long Lasher,🦑,support,passive,pulls from twice as far,lasher,3,idea,
+DarkTemplar,DarkTemplar,General,"40hp+80sh; melee; Deep Shadow Blink, Shadow Stride",void,shade,Shade,👤,melee,passive,always hidden; huge slow blade,,2,designed,
+Blood Hunter,DarkTemplarTaldarim,General,"40hp+80sh; melee; Void Stasis, Shadow Fury",void,bloodshade,Bloodshade,🩸,melee,passive,heals on kill,shade,3,idea,
+Avenger,DarkTemplarAiur,General,"40hp+80sh; melee; Blink, Shadow Stride",void,vengeblade,Vengeblade,👥,melee,passive,blinks to the next bug after a kill,shade,3,idea,
+Shakuras Dark Templar,DarkTemplarShakuras,General,"60hp+130sh; melee; Xel'Naga Overseer Fusion, Blink",void,,,,,,,shade,3,merged,hidden blade variants
+Void Templar,ZeratulDarkTemplar,General,"80hp+320sh; melee; Blink, Back to the Shadows",void,,,,,,,shade,3,merged,hidden blade variants
+VoidRay,VoidRay,General,"150hp+100sh; range 7; Prismatic Allignment, PrismaticBeam",void,dark_lens,Dark Lens,💠,beam,none,flyer; beam grows stronger the longer it holds one bug,,2,designed,flyer
+Destroyer,VoidRayTaldarim,General,150hp+100sh; range 6; Destruction Beam,void,bounce_lens,Bounce Lens,❇️,beam,none,beam bounces to 3 bugs,dark_lens,3,idea,
+Aiur VoidRay,VoidRayAiur,General,150hp+100sh; range 6 splash; Destruction Beam,void,bright_lens,Bright Lens,✴️,beam,none,beam splashes,dark_lens,3,idea,
+Shakuras VoidRay,VoidRayShakuras,General,150hp+100sh; range 6; Prismatic Alignment,void,,,,,,,dark_lens,3,merged,beam flyer variant
+Centurion,ZealotShakuras,General,"100hp+50sh; melee; Shadow Charge, Darkcoil",void,duskblade,Duskblade,👻,melee,passive,shadow-charges the first bug; a dark coil pulls bugs in,,2,designed,
+,,Original,,void,coilblade,Coilblade,🪢,melee,passive,bigger pull,duskblade,3,idea,
+,,Original,,void,flicker,Flicker,😶,melee,passive,charges again on every kill,duskblade,3,idea,
+Observer,Observer,Support,"40hp+20sh; no attack; Gravitic Boosters, Surveillance Mode",void,seeing_eye,Seeing Eye,👁️,support,passive,floating eye; bugs it sees take 15% more damage,,3,idea,
+,,Original,,void,cruel_eye,Cruel Eye,🕶️,support,passive,"25% more damage, smaller sight",seeing_eye,3,idea,
+Xel'Naga Watcher,ZeratulObserver,General,"40hp+20sh; no attack; Permanently Cloaked, Surveillance Mode",void,far_eye,Far Eye,👀,support,passive,sees twice as far,seeing_eye,3,idea,
+Xel'Naga Void Array,ZeratulWarpPrism,General,"200hp+200sh; no attack; Wormhole Mode, Select Wormhole Exit",void,rift,Rift,🕳️,trap,mode,opened in prep on the lane; bugs that step in reappear further back,,3,idea,
+Titanic Warp Prism,WarpPrismGiant,General,"1000hp+1000sh; no attack; Warp in Corsair, Immortal",void,great_rift,Great Rift,🌑,trap,mode,wider rift,rift,3,idea,
+WarpPrism,WarpPrism,Support,"80hp+100sh; no attack; Summon Zealot, Stalker",void,warp_door,Warp Door,🚪,trap,mode,spits out a small ally every 20 s,rift,3,idea,
+Shuttle,ProtossFrigate,Support,200hp+100sh; no attack,void,,,,,,,rift,3,merged,transport and warp variants
+War Prism,WarpPrismTaldarim,General,"100hp+100sh; range 7; Phasing Mode, War Configuration",void,,,,,,,rift,3,merged,transport and warp variants
+Arbiter,ArbiterMP,Support,200hp+150sh; range 6; Cloak Field,void,veil,Veil,😶‍🌫️,support,passive,allies around it are hidden from spitters,,3,idea,
+,,Original,,void,recall_veil,Recall Veil,🎐,support,passive,pulls dying allies back to it once,veil,3,idea,
+,,Original,,void,stasis_veil,Stasis Veil,🧊,support,passive,every 20 s freezes a pack,veil,3,idea,
+Slayn Elemental,SlaynElemental,Hero,"500hp; attack; Essence Nullification, Essence Leech",void,wisp,Wisp,🌀,beam,passive,drains bugs: they slow and it heals,,3,idea,
+,,Original,,void,solar_wisp,Solar Wisp,☀️,beam,passive,beam burns instead,wisp,3,idea,
+,,Original,,void,spark_wisp,Spark Wisp,✨,beam,passive,leaves an egg that hatches another wisp,wisp,3,idea,
+Void Reanimator,MutatorVoidReanimator,Hero,"250hp+250sh; range 8; Reanimate, Resurrection",void,revenant,Revenant,💀,support,passive,once per wave raises a fallen ally as a ghost for 10 s,,3,idea,
+,,Original,,void,gravecaller,Gravecaller,☠️,support,passive,raises two,revenant,3,idea,
+,,Original,,void,undertaker,Undertaker,🪦,support,passive,ghost lasts 20 s,revenant,3,idea,
+Talandar,FenixCoop,Hero,"300hp+500sh; melee; Thunderous Charge, Whirlwind",champions,warden,Warden,🗿,melee,active,Q: rampart wall; cleaving tank,,1,implemented,hero 500; theme militia
+Kaldalis,FenixKaldalisZealot,Hero,"250hp+250sh; melee; Engage, Shield Capacitor",champions,shieldwarden,Shieldwarden,🏯,melee,passive,shield aura on allies around it,warden,2,designed,
+Stone Zealot,StoneZealot,General,500hp; range 7,champions,stoneborn,Stoneborn,⛰️,melee,passive,"statue: huge armor, eye beams, cannot move",warden,2,designed,
+Stone Zealot Statue,StoneZealotStatue,General,500hp; no attack,champions,,,,,,,stoneborn,3,merged,statue form
+Karass,Karass,Hero,"250hp+200sh; range 7; Plasma Surge, Shield Restore",champions,sage,Sage,🧙,ranged,active,Q: stunning nova,,1,implemented,hero 500; theme mystics
+Telbrus,ZeratulSummonKarass,Special,"80hp+380sh; range 6; Rock, Fire",champions,elementalist,Elementalist,🌈,ranged,active,"cycles rock, fire, frost and lightning spells",sage,2,designed,
+Ascendant,HighTemplarTaldarim,Hero,"200hp+150sh; range 7; Psionic Orb, Mind Blast",champions,soul_drinker,Soul Drinker,😇,ranged,active,grows stronger from fallen allies,sage,2,designed,
+Yagdra,Yagdra,Hero,"1000hp; range 11 splash; Spit Fire, Yagdra Tunnel",champions,dragon,Dragon,🐉,cone,active,Q: meteor; flying breath,,1,implemented,great 1000; theme beasts
+Glevig,DehakaGlevig,Special,"1250hp; range 12 splash; Combustive Glands, Deep Tunnel",champions,ember_wyrm,Ember Wyrm,🐲,cone,active,breath leaves burning ground,dragon,2,designed,
+Leviathan,Leviathan,Special,"1000hp; range 12; Bio-Plasmid Discharge, Bio-Stasis",champions,sky_whale,Sky Whale,🐋,cone,active,huge sky beast that drops bats,dragon,2,designed,
+Brutalisk,Brutalisk,Special,"1500hp; range 6 splash; Deep Tunnel, Frenzied",champions,titan,Titan,🦍,melee,auto,quake by itself; huge cleave,,1,implemented,great 1000; theme beasts
+Dakrun,DehakaDakrun,Special,"1500hp; melee; Brutal Charge, Make Way for the King",champions,rampager,Rampager,🦧,melee,auto,charges through a line of bugs,titan,2,designed,
+Stank,Stank,Special,"1500hp; melee; Headbutt, Wild Mutation",champions,sky_leaper,Sky Leaper,🐒,melee,auto,leaps and stuns where it lands,titan,2,designed,
+Kraith,Kraith,Hero,"1000hp; melee; Spine Volley, Crashing Charge",champions,,,,,,,rampager,3,merged,charging pack leader
+Raynor Commando,Raynor,Hero,"300hp; range 6; Grenade, Experimental Plasma Gun",champions,marshal,Marshal,🧔‍♂️,ranged,active,Q: grenade; tough rifleman,,1,designed,hero 500; theme militia
+Raynor Sniper,RaynorCommando,Hero,"300hp; range 7; Penetrator Round, Radar",champions,long_marshal,Long Marshal,🔭,ranged,active,piercing rifle round,marshal,2,designed,
+Raynor Lab,RaynorLab,Special,"500hp; range 6; Saturation Rounds, Stimpack",champions,rebel_marshal,Rebel Marshal,📣,ranged,active,calls in an air strike,marshal,2,designed,
+General Warfield,MarineWarfield,Hero,"300hp; range 6 splash; Shell, Siege Breakers",champions,general,General,👨‍🦳,lob,active,Q: artillery call on an area,,3,idea,hero 500; theme militia
+Valerian Mengsk,ValerianLab,Special,"250hp; no attack; Drop Request, Forced Conscription",champions,emperor,Emperor,🫅,lob,active,calls in a drop of conscripts,general,3,idea,
+,,Original,,champions,siege_general,Siege General,🎖️,lob,passive,machines near it hit harder,general,3,idea,
+Nova,Nova,Hero,"300hp; range 7; Snipe, Domination",champions,night_agent,Night Agent,🕵️‍♀️,ranged,active,Q: snipe the biggest bug; always hidden,,2,designed,hero 500; theme outlaws
+Hero Nova,NovaHero,Special,"100hp; range 8 splash; Blink, Fury of One",champions,blade_agent,Blade Agent,🗡️,ranged,active,dashes through bugs with a blade,night_agent,3,idea,
+Vulture Nova,NovaVulture,Hero,"400hp; no attack; Snipe, Pulse Grenades",champions,case_agent,Case Agent,💼,ranged,mode,sets mines in prep,night_agent,3,idea,
+Co-op Nova,NovaCoop,Special,"300hp; attack; Snipe, Penetrating Blast",champions,,,,,,,night_agent,3,merged,covert operative variants
+Stone,NovaStoneHeroic,Special,"250hp; range 6; Sniper Round, EMP",champions,,,,,,,night_agent,3,merged,covert operative variants
+Tosh,Tosh,Hero,"300hp; attack; Mindblast, Psi Shield",champions,,,,,,,night_agent,3,merged,covert operative variants
+Tychus Findlay,TychusCoop,Special,"650hp; attack splash; Shredder Grenade, Barrage",champions,ringleader,Ringleader,🦹‍♂️,ranged,active,Q: shredder grenade; minigun,,2,designed,great 1000; theme outlaws
+Tychus Commando,TychusCommando,Hero,"300hp; range 6 splash; Hail of Lead, Toss Shredder Grenade",champions,lead_gunner,Lead Gunner,🔫,ranged,active,hail of lead in a cone,ringleader,3,idea,
+Tychus Odin,TychusOdin,Special,"1000hp; range 10 splash; Burst Fire, Annihilate",champions,mech_boss,Mech Boss,🕹️,ranged,active,rides a giant walker,ringleader,3,idea,
+Char Kerrigan,KerriganChar,Hero,"500hp; melee; Implosion, Razor Swarm",champions,psi_empress,Psi Empress,👸,melee,active,Q: psi blast cone,,3,idea,hero 500; theme swarm
+Sarah Kerrigan,KerriganGhostLab,Hero,"300hp; range 6; Kinetic Blast, Crushing Grip",champions,grip_empress,Grip Empress,💜,melee,active,crushing grip on one bug,psi_empress,3,idea,
+Xel'Naga Kerrigan,KerriganEpilogue03,Special,"1000hp; range 4 splash; Improved Overlords, Malignant Creep",champions,starborn,Starborn,💫,melee,active,great tier: wing beam and a nova,psi_empress,3,idea,
+Ascen Kerrigan,KerriganEpilogue022,Special,"1000hp; range 20; Astral Shift, Maelstrom",champions,,,,,,,psi_empress,3,merged,queen variants
+K5 Kerrigan,K5Kerrigan,Special,"300hp+200sh; range 6; Heroic Fortitude, Metamorph Aura",champions,,,,,,,psi_empress,3,merged,queen variants
+Void Kerrigan,KerriganVoid,Special,"400hp; range 6; Leaping Strike, Spawn Banelings",champions,,,,,,,psi_empress,3,merged,queen variants
+Fenix Dragoon,FenixDragoon,Hero,"300hp+200sh; range 9; Solar Cannon, Solarite Flare",champions,suit_pilot,Suit Pilot,👨‍🚀,ranged,active,Q: solar cannon; picks a combat suit,,3,idea,hero 500; theme constructs
+Warbringer,FenixWarbringerColossus,Hero,"300hp+200sh; range 9; Purification Blast, CliffWalk",champions,siege_suit,Siege Suit,🔧,ranged,active,purification blast,suit_pilot,3,idea,
+Fenix Arbiter,FenixArbiter,Hero,"250hp+250sh; range 6; Stasis Field, Enable Cloaking Field",champions,stasis_suit,Stasis Suit,👩‍🚀,ranged,active,freezes an area,suit_pilot,3,idea,
+Clolarion,FenixClolarionCarrier,Hero,"600hp+300sh; range 8; Build Interceptor, Build Interdictor",champions,,,,,,,suit_pilot,3,merged,suit variants of the same hero
+Taldarin,FenixTaldarinImmortal,Hero,"400hp+200sh; range 6 splash; Psionic Barrier, Graviton Disruptors",champions,,,,,,,suit_pilot,3,merged,suit variants of the same hero
+Talis,FenixTalisAdept,Hero,"180hp+180sh; range 6; Psionic Projection, Ricochet Glaive",champions,,,,,,,suit_pilot,3,merged,suit variants of the same hero
+Xel'Naga Construct,XelNagaConstruct,Special,"1250hp; range 7; Summon Charged Crystals, Xel'Naga Shadow Step",champions,crystal_giant,Crystal Giant,💎,beam,active,Q: summon charged shards,,3,idea,great 1000; theme constructs
+Avatar of Essence,ZeratulXelNagaConstruct,Special,"1250hp; range 7; Devolution Wave, Evolution Aura",champions,essence_giant,Essence Giant,❄️,beam,active,weakening wave,crystal_giant,3,idea,
+Avatar of Form,ZeratulXelNagaConstructCyan,Hero,"750hp; range 7; EntropicBlast, Psionic Gale",champions,form_giant,Form Giant,🪩,beam,active,psionic gale,crystal_giant,3,idea,
+Gatekeeper Construct,CODXelNagaConstruct,Special,"500hp+1000sh; range 7; Omnia Burst, Summon Artifact Truck",champions,,,,,,,crystal_giant,3,merged,guardian construct
+Egon Stetmann,Stetmann,Hero,"200hp; no attack; Heal, Selfix Armor",champions,tinkerer,Tinkerer,👨‍🔬,heal,active,"Q: emergency heal; heals fast, no attack",,3,idea,hero 500; theme builders
+,,Original,,champions,overload,Overload,🔌,heal,active,overcharges a turret,tinkerer,3,idea,
+Gary,GaryStetmann,Hero,"500hp; range 7; E-Gorb, Remnant Recycler",champions,pal,Pal,🫠,heal,active,brings a big friendly blob that fights,tinkerer,3,idea,
+Super Gary,SuperGaryStetmann,Special,"1000hp; range 7; E-Gorb, Remnant Recycler",champions,,,,,,,pal,3,merged,bigger pal
+Rory Swann,Swann,Hero,"200hp; attack; Place Flaming Betty, Decimation Turret Deployment",champions,foreman,Foreman,👨‍🏭,builder,mode,in prep places a strong permanent flame turret,,1,designed,hero 500; theme builders
+,,Original,,champions,decimator,Decimator,🏭,builder,mode,turret is a heavy laser,foreman,2,designed,
+Karax,KaraxChampion,Hero,"100hp+200sh; range 6; Master Phase-smith, Phase Cannon",champions,wardsmith,Wardsmith,⚒️,builder,mode,builds a shield pylon,foreman,2,designed,
+"James ""Sirius"" Sykes",TychusWarhound,Special,"650hp; range 7; Deploy Warhound Turret, Moebius M34 Terror Rounds",champions,,,,,,,foreman,3,merged,turret-building heroes
+Probius,ProbeHero,Hero,"200hp+150sh; melee; Warp in Ancient Nexus, Warp In Xel'Naga Passageway",champions,,,,,,,wardsmith,3,merged,worker hero that warps in buildings
+Suppression Tower,CybrosEscortTowerUp,Hero,"750hp; no attack; Laser Barrage, Suppression Beam",champions,,,,,,,foreman,3,merged,turret-building heroes
+Niadra,SwarmQueen,Hero,"500hp; attack; Regeneration Aura, Spawn Zergling",champions,hive_queen,Hive Queen,🧚‍♀️,summon,active,Q: spawn a brood; regen aura,,2,designed,hero 500; theme swarm
+Slivan,Slivan,Hero,"750hp; range 6; Slivan Puke, Spawn Creepers",champions,eternal_mother,Eternal Mother,🪷,summon,active,acid vomit slows; spawns creepers,hive_queen,3,idea,
+Zagara,ZagaraVoidCoop,Special,"600hp; range 6; Relentless Swarmer, Baneling Barrage",champions,frenzy_queen,Frenzy Queen,🪻,summon,active,mass frenzy on the brood,hive_queen,3,idea,
+Abathur,Abathur,Special,"750hp; attack; Collect Biomass, Creep Mend",champions,,,,,,,hive_queen,3,merged,brood commanders
+Blightbringer,Blightbringer,Hero,"500hp; range 10; Spawn Egg, Spawn Large Egg",champions,,,,,,,eternal_mother,3,merged,spawner pack leaders
+Hive Tyrant,HiveTyrant,Hero,"500hp; melee; Psionic Scream, HeathSynapse",champions,,,,,,,hive_queen,3,merged,brood commanders
+Mitoscarab,Mitosaurus,Hero,750hp; attack; Abomination Generation,champions,,,,,,,hive_queen,3,merged,brood commanders
+Murvar,DehakaMurvar,Special,"1250hp; range 6; Spawn Swarm, Oppressive Stench",champions,,,,,,,eternal_mother,3,merged,spawner pack leaders
+Alexei Stukov,InfestedStukovCoop,Hero,"300hp; range 7; Corrosive Blast, Explode Infested",champions,plague_admiral,Plague Admiral,🧛‍♂️,ranged,active,Q: spawn four short-lived husks,,3,idea,hero 500; theme swarm
+Apocalisk,StukovApocalisk,Hero,"1000hp; melee; Cluster Rockets, Burrow Charge",champions,beast_form,Beast Form,👹,ranged,active,huge beast with rockets,plague_admiral,3,idea,
+Aleksander,StukovAleksander,Special,"1500hp; range 6; Infested Swarm, Infected Terran Drop",champions,plague_ship,Plague Ship,⚓,ranged,active,flying ship that drops husks,plague_admiral,3,idea,
+Infested Civilian,InfestedCivilian,General,50hp; melee,champions,,,,,,,plague_admiral,3,merged,infested minions it spawns
+Infested Civilian,SIInfestedCivilian,General,35hp; melee splash,champions,,,,,,,plague_admiral,3,merged,infested minions it spawns
+Infested Marine,SIInfestedMarine,General,55hp; attack,champions,,,,,,,plague_admiral,3,merged,infested minions it spawns
+Infested SCV,SISCV,General,"45hp; melee; Build Infested Command Center, Build Infested Barracks",champions,,,,,,,plague_admiral,3,merged,infested minions it spawns
+Infested Trooper,SIInfestedTrooper,General,50hp; attack; Cooperative Operations,champions,,,,,,,plague_admiral,3,merged,infested minions it spawns
+Dehaka,Dehaka,Hero,"500hp; melee; Drag, Generate Spawns",champions,pack_alpha,Pack Alpha,🦁,melee,active,Q: leap; devours bugs to grow,,1,designed,hero 500; theme beasts
+Primal Dehaka,DehakaCoop,Special,"650hp; range 1.5; Leap, Intimidating Roar",champions,glutton,Glutton,🐯,melee,active,grows a level every 50 kills,pack_alpha,2,designed,
+Brakk,Brakk,Hero,"800hp; range 4 splash; Frenzied, Stukov Infected Wild Mutation",champions,smasher,Smasher,🐂,melee,active,ground smash stun,pack_alpha,2,designed,
+Zurvan,ZurvanCore,Special,"1000hp; range 20; Spawn Primal Zergling, Spawn Primal Hydralisk",champions,,,,,,,pack_alpha,3,merged,primal pack leader
+The Turking,MutatorTurking,Hero,"500hp; range 1.4 splash; Terrifying Gobble, Mini-Turkey Generation",champions,gobbler,Gobbler,🦃,melee,active,Q: terrifying gobble scatters bugs,,3,idea,hero 500; theme beasts
+,,Original,,champions,flock,Flock,🐔,melee,passive,spawns mini gobblers,gobbler,3,idea,
+Turkemperor,Turkemperor,Special,"1250hp; range 6 splash; Piercing Spines, Summon Turkey Family",champions,gobbler_king,Gobbler King,🐓,melee,active,great tier; spits spines,gobbler,3,idea,
+Hybrid,Hybrid,Hero,"500hp; melee splash; Hybrid Channel Start, Consume DNA",champions,chimera,Chimera,👺,melee,active,Q: bio-barrage; claws,,3,idea,hero 500; theme void
+Hybrid Behemoth,HybridBehemoth,Special,"1250hp; range 6 splash; Consume DNA, Constricting Slime",champions,giant_chimera,Giant Chimera,👿,melee,active,"great tier, much bigger",chimera,3,idea,
+Hybrid Dominator,HybridDominator,Hero,"200hp+300sh; range 4; Psionic Shockwave, Graviton Prison",champions,mind_chimera,Mind Chimera,🧠,melee,active,storm caster,chimera,3,idea,
+Hybrid Immortal,MutatorHybridImmortal,Hero,"500hp; range 1.2; Mutator Hybrid Immortal Death, Hybrid Immortal Consume",champions,,,,,,,chimera,3,merged,hybrids
+Maar,Maar,Special,"500hp+500sh; range 2; Maar Channel Start, Psionic Shockwave",champions,,,,,,,mind_chimera,3,merged,psionic hybrids
+Moebius Hybrid,HybridDominatorCoopBoss,Special,"1000hp+250sh; range 8; Blink, Purification",champions,,,,,,,mind_chimera,3,merged,psionic hybrids
+Void Hybrid Devastator,HybridDominatorVoid,Hero,"200hp+300sh; range 4; Psionic Storm, Laser Attack",champions,,,,,,,mind_chimera,3,merged,psionic hybrids
+Void Thrasher,VoidThrasherWalker,Special,"1000hp+250sh; no attack; Void Barrage, Lightning AoE",champions,,,,,,,giant_chimera,3,merged,void behemoth
+Archangel,ArchAngelCoopAssault,Hero,"500hp; range 12 splash; Repel, Minigun Strafe",champions,seraph,Seraph,🪽,ranged,active,Q: bombing run; flyer,,3,idea,hero 500; theme skyfleet
+Balius,ArchAngelPnPAssault,Special,"1000hp; range 11 splash; Stasis Chamber Breaker Missiles, BombingRun",champions,heavy_seraph,Heavy Seraph,🔱,ranged,active,"great tier, more guns",seraph,3,idea,
+Warhawk,SkyTank,Special,"1000hp; range 10; MissilePod, Giant EMP",champions,stormhawk,Stormhawk,🌬️,ranged,active,giant EMP,seraph,3,idea,
+Raynor Hyperion,HyperionVoidCoop,Special,"2000hp; range 10; Hyperjump, Yamato Cannon",champions,dreadnought,Dreadnought,🛳️,ranged,active,Q: huge cannon shot; flagship,,3,idea,great 1000; theme skyfleet
+Gorgon Battlecruiser,GehennaCruiser,Special,"1500hp; range 4; MissilePod, Emergency Thrusters",champions,ironclad,Ironclad,🚢,ranged,active,nearly immune to small hits,dreadnought,3,idea,
+Pirate Capital Ship,ACPirateCapitalShip,Hero,"750hp; range 8; YamatoGun, Shock Blast",champions,privateer,Privateer,⛵,ranged,active,tractor beam pulls bugs,dreadnought,3,idea,
+Artanis Mothership,Artanis,Special,"1000hp+600sh; range 7; Deploy Dark Pylon, Warp In Reinforcements",champions,star_ark,Star Ark,🪐,support,active,Q: time field; hides allies under it,,3,idea,great 1000; theme void
+Alarak Mothership,Flagship,Special,"800hp+400sh; range 7; Flagship Warp In Phoenix, Flagship Warp In Scout",champions,black_ark,Black Ark,🌌,support,active,black hole,star_ark,3,idea,
+Tal’darim Mothership,SOAMothershipv4,General,"300hp+300sh; range 7; Black Hole, Blink",champions,moon_ark,Moon Ark,🌘,support,active,warps in a beam flyer,star_ark,3,idea,
+Aiur Mothership,MothershipAiur06,General,"300hp+300sh; range 7; Purify, Time Warp",champions,,,,,,,star_ark,3,merged,smaller ark
+Odin,Odin,Hero,"750hp; range 10 splash; Nova Odin Annihilate, Barrage",champions,iron_colossus,Iron Colossus,🏗️,ranged,active,Q: barrage; giant walker,,3,idea,great 1000; theme machines
+Terratron,SS_TerraTron,Special,"2000hp; range 50 splash; SS_TerraTronSawAttack, Bunker Toss",champions,saw_colossus,Saw Colossus,🪚,ranged,active,saw blade sweep,iron_colossus,3,idea,
+Xanthos,NovaXanthosAssault,Special,"2000hp; range 12 splash; Death Laser, Repair Mode Off",champions,war_engine,War Engine,🚂,ranged,active,death laser,iron_colossus,3,idea,
+Eradicator,NovaEradicator,Special,"1000hp; range 10; Fire Missile, Missile Mode",champions,,,,,,,war_engine,3,merged,security war bot
+Sgt. Hammer,HammerTank,Special,"750hp; range 7; Overdrive, Siege Mode",champions,iron_sergeant,Iron Sergeant,🪖,lob,mode,siege in prep; tank hero,,3,idea,great 1000; theme machines
+,,Original,,champions,gravity_sergeant,Gravity Sergeant,🧲,lob,mode,shells pull bugs together,iron_sergeant,3,idea,
+,,Original,,champions,mine_sergeant,Mine Sergeant,🔩,lob,mode,mines around the tank,iron_sergeant,3,idea,
+Purifier Warden,RoguePurifier,Special,"750hp+500sh; range 6; Spawn Support Alpha, Spawn Support Omega",champions,prime_construct,Prime Construct,🗼,beam,active,Q: purifying beam; spawns motes,,3,idea,great 1000; theme constructs
+Megalith,MegalithCutter,Special,"750hp+500sh; range 6; Megalith Cutter Beam, Purifier Beam",champions,cutter,Cutter,✂️,beam,active,cutting beam along a line,prime_construct,3,idea,
+,,Original,,champions,mote_lord,Mote Lord,🎛️,beam,passive,more motes,prime_construct,3,idea,
+Alarak,AlarakCoop,Special,"200hp+200sh; range 2; Deadly Charge, Soul Absorption",champions,dread_lord,Dread Lord,😈,ranged,active,Q: destruction wave; drains souls,,3,idea,great 1000; theme mystics
+Ji'nara,PitAlarak,Special,"250hp+150sh; range 7; Blink, Energy Surge",champions,first_blade,First Blade,⚔️,ranged,active,blink strikes,dread_lord,3,idea,
+,,Original,,champions,soulbinder,Soulbinder,❤️‍🔥,ranged,passive,grows with each ally lost,dread_lord,3,idea,
+Artanis,ArtanisVoid,Special,"200hp+500sh; melee; Lightning Dash, Astral Wind",champions,sun_king,Sun King,🤴,melee,active,Q: lightning dash; twin blades,,3,idea,great 1000; theme mystics
+Twilight Executor,SpecialHighArchon,Special,"0hp+1000sh; range 3.5 splash; Forked Lightning, Zelnaga Overseer Summon",champions,dawn_king,Dawn King,🌅,melee,active,"giant energy form, forked lightning",sun_king,3,idea,
+Tassadar,Tassadar,Hero,"200hp+200sh; range 8; Concentrated Feedback, Vortex",champions,spirit,Spirit,👼,melee,active,energy beam and vortex,sun_king,3,idea,
+Zeratul,Zeratul,Hero,"300hp+100sh; melee; Blink, Void Prison",champions,voidwalker,Voidwalker,🫥,melee,active,Q: blink strike; always hidden,,2,designed,hero 500; theme void
+Vorazun,VorazunChampion,Hero,"150hp+150sh; melee; Veil of Shadows, Shadow Fury",champions,moon_mother,Moon Mother,🌒,melee,active,shadow clones,voidwalker,3,idea,
+Xel'Naga Zeratul,ZeratulCoop,Special,"150hp+450sh; melee; Blink, Shadow Cleave",champions,relic_walker,Relic Walker,🏺,melee,active,"great tier, shadow cleave",voidwalker,3,idea,
+Serdath,ZeratulHeroDarkArchon,Hero,"50hp+750sh; range 3 splash; Mind Control, Maelstrom",champions,,,,,,,voidwalker,3,merged,dark caster hero
+Urun,Urun,Special,"400hp+200sh; range 6 splash; Graviton Beam Urun, Urun's Fury",champions,sky_ace,Sky Ace,👨‍✈️,ranged,active,Q: lifts bugs off the ground; flyer,,3,idea,great 1000; theme skyfleet
+,,Original,,champions,boomerang_ace,Boomerang Ace,🪃,ranged,passive,faster cannons,sky_ace,3,idea,
+Mirage,PhoenixPurifier,Hero,300hp+60sh; range 4,champions,phase_ace,Phase Ace,👩‍✈️,ranged,active,phasing: dodges hits,sky_ace,3,idea,
+Assault Galleon,HHMercStarportNoArmy,General,500hp; no attack,,,,,,,,,3,cut,production building; no combat role
+Barracks,Barracks,General,"500hp; no attack; Reaper, Train Medic",,,,,,,,,3,cut,production building; no combat role
+Command Center,CommandCenter,General,"1500hp; no attack; CalldownMULE, OrbitalCommand",,,,,,,,,3,cut,production building; no combat role
+DarkShrine,DarkShrine,General,"500hp+500sh; no attack; Research Shadow Stride, Research Shadow Fury",,,,,,,,,3,cut,production building; no combat role
+Drone,Drone,Support,"40hp; melee; Carry Biomass, Harvest Quillgor Corpse",,,,,,,,,3,cut,worker; the builders pack covers the idea
+EngineeringBay,EngineeringBay,General,"850hp; no attack; Upgrade Neosteel Armor, Upgrade Infantry Armor Level 2",,,,,,,,,3,cut,production building; no combat role
+Forge,Forge,General,"400hp+400sh; no attack; Photon Cannon, Khaydarin Monolith",,,,,,,,,3,cut,production building; no combat role
+Hatchery,Hatchery,General,"750hp; no attack; Birth Queen, Birth Swarm Queen",,,,,,,,,3,cut,production building; no combat role
+Mecha Drone,DroneStetmann,General,"40hp; melee; Mutate into Mecha Evolution Chamber, Mutate into Mecha Hatchery",,,,,,,,,3,cut,worker; the builders pack covers the idea
+Mecha Infestation Pit,InfestationPitStetmann,General,"850hp; no attack; Mecha Infestor, Science Multiplier",,,,,,,,,3,cut,production building; no combat role
+Mecha Overlord,OverlordStetmann,General,200hp; no attack,,,,,,,,,3,cut,supply or transport; no combat role
+Mecha Overseer,OverseerStetmann,General,"200hp; no attack; SpawnChangeling, Contaminate",,,,,,,,,3,cut,supply or transport; no combat role
+Nexus,Nexus,General,"1000hp+1000sh; no attack; Warp In Mothership Core, Time Amplification",,,,,,,,,3,cut,production building; no combat role
+Nydus Network,NydusNetwork,General,"300hp; no attack; Subterranean Scales, Summon Nydus Worm",,,,,,,,,3,cut,production building; no combat role
+Overlord,Overlord,Support,200hp; no attack; MorphToOverseer,,,,,,,,,3,cut,supply or transport; no combat role
+Overlord Transport,OverlordTransport,General,200hp; no attack,,,,,,,,,3,cut,supply or transport; no combat role
+Overseer,Overseer,General,"200hp; no attack; Contaminate, SpawnChangeling",,,,,,,,,3,cut,supply or transport; no combat role
+Preserver Prison,PreserverPrison,Support,400hp; no attack; Soul Channel,,,,,,,,,3,cut,"map objective, not a unit"
+Primal Drone,DehakaDrone,General,"40hp; melee; Summon Primal Hive, Summon Primal Warden",,,,,,,,,3,cut,worker; the builders pack covers the idea
+Pylon,Pylon,General,200hp+200sh; no attack,,,,,,,,,3,cut,production building; no combat role
+ScienceVessel2,ScienceVessel2,General,0hp; no attack,,,,,,,,,3,cut,empty entry in the source data
+Shackled Ultralisk,CastanarUltraliskShackledUnit,General,600hp; no attack,,,,,,,,,3,cut,"map objective, not a unit"
+Stukov Drone,SIDrone,General,"40hp; melee; EvolutionChamber, Mutate into Sunken Colony",,,,,,,,,3,cut,worker; the builders pack covers the idea

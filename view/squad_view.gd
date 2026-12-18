@@ -1,8 +1,9 @@
 extends Node2D
 ## Squad defense on screen, played like an RTS. Left-drag box-selects, a click picks one unit
-## (double-click: every one of its kind), right-click moves or attacks. A then click attack-moves,
-## S stops, H holds, Q uses the lead unit's ability. Ctrl+1-9 sets a group and 1-9 recalls it.
-## Arrow keys or a middle-drag pan, the wheel zooms, Space looks at the held choke.
+## (double-click: every one of its kind), right-click moves or attacks. F then click attack-moves,
+## X stops, H holds, M moves, Q uses the lead unit's ability, E switches its mode (siege). Units of
+## one kind show their paths beside the command card. Ctrl+1-9 sets a group and 1-9 recalls it.
+## WASD, arrow keys or a middle-drag pan, the wheel zooms, Space looks at the held choke.
 ## The view only reads `sim`; input becomes sim commands.
 
 const Sprites := preload("res://view/sprites.gd")
@@ -29,7 +30,13 @@ const AMBER := Color("f59e0b")
 const SELECT := Color("22c55e")
 const MARK_TIME := 0.45 # how long a click marker stays
 const ABILITY_KEYS := {"brace": "Brace", "volley": "Volley", "napalm": "Napalm", "mend": "Mend", "charge": "Charge",
-	"rampart": "Rampart", "nova": "Nova", "meteor": "Meteor", "quake": "Quake", "build": "Build"}
+	"rampart": "Rampart", "nova": "Nova", "meteor": "Meteor", "quake": "Quake", "build": "Build", "barrage": "Barrage", "siege": "Siege"}
+## Fluent emoji on each ability's button.
+const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
+	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "brace": "🛡️", "napalm": "🔥"}
+## Stats a path's card compares with its base kind, and their short labels.
+const PATH_STATS := [["hp", "HP"], ["dmg", "DMG"], ["range", "RNG"], ["rate", "SPD"], ["speed", "MOVE"]]
+const TRAITS := {"armor": "Armor", "taunt": "Taunt", "chill": "Slow", "aura": "Aura", "thorns": "Thorns", "regen": "Regen", "death": "Blast"}
 
 var sim: Squad
 var map_data := {}
@@ -63,6 +70,7 @@ var _beams: Array = [] # {a, b, t}
 var _texts: Array = [] # {pos, text, col, t}
 var _marks: Array = [] # move and attack markers: {pos, col, t}
 var _toast := {"text": "", "t": 0.0}
+var intro := "" # shown as the map opens, when it brings a new pack
 
 
 ## Walk frame for a body: legs swap only while the sim has it walking, never from being nudged.
@@ -72,9 +80,24 @@ func _frame(id: int, walking: bool) -> int:
 	return 1 + int(_time * 8.0 + id * 0.37) % 2
 
 
+## A kind's colour: its pack's, else the shared palette's.
+func _col(kind: String) -> Color:
+	if D.UNITS.has(kind) and D.UNITS[kind].has("color"):
+		return Color(D.UNITS[kind].color)
+	return Ui.COL.get(kind, Ui.ACCENT)
+
+
+func _name(kind: String) -> String:
+	if D.UNITS.has(kind):
+		return D.UNITS[kind].get("name", kind)
+	return Ui.NAME.get(kind, kind)
+
+
 ## Panel and card icons: the kind's Fluent emoji upright.
 func _icon(ci: CanvasItem, kind: String, at: Vector2, size: float) -> void:
-	var glyph: String = Sprites.GLYPH.get(kind, Ui.EMOJI.get(kind, ""))
+	var glyph: String = Sprites.glyph(kind)
+	if glyph == "":
+		glyph = Ui.EMOJI.get(kind, "")
 	var t := Fluent.texture(glyph, size * Sprites.screen_scale(ci))
 	if t == null:
 		Ui.emoji(ci, kind, at, size)
@@ -100,6 +123,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	restart()
+	if intro != "":
+		_toast = {"text": intro, "t": 7.0}
 	if Ui._baked.is_empty():
 		Ui.bake_emoji(self)
 	if not Sprites.ready():
@@ -174,8 +199,8 @@ func _zoom_at(at: Vector2, f: float) -> void:
 
 func _process(delta: float) -> void:
 	var keys := Vector2(
-		float(Input.is_key_pressed(KEY_LEFT)) - float(Input.is_key_pressed(KEY_RIGHT)),
-		float(Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_DOWN)))
+		float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)) - float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)),
+		float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)))
 	if keys != Vector2.ZERO and not menu:
 		pan += keys * PAN_SPEED * delta
 		_clamp()
@@ -217,8 +242,8 @@ func _animate(dt: float) -> void:
 		if b.slow_t > 0.0:
 			fx.chilled(px(b.pos), D.BUGS[b.kind].r * TILE, dt)
 	for u: Dictionary in sim.units:
-		if u.firing and D.stats(u.kind).role == "cone" and randf() < 30.0 * dt:
-			_ember(u.pos, u.aim, D.stats(u.kind).range)
+		if u.firing and sim.ustats(u).role == "cone" and randf() < 30.0 * dt:
+			_ember(u.pos, u.aim, sim.ustats(u).range)
 	for t: Dictionary in sim.turrets:
 		if t.firing and t.kind == "flame" and randf() < 30.0 * dt:
 			_ember(t.pos, t.aim, D.TURRETS.flame.range)
@@ -235,19 +260,19 @@ func _take_events() -> void:
 		anim.event(e, at, px(e.to) if e.get("to") is Vector2 else at)
 		match e.type:
 			"kill":
-				fx.shatter(at, Ui.COL[e.kind], D.BUGS[e.kind].r * TILE, e.kind == "boss")
+				fx.shatter(at, _col(e.kind), D.BUGS[e.kind].r * TILE, e.kind == "boss")
 				if e.kind == "boss":
 					_shake = maxf(_shake, 8.0)
 			"down":
-				fx.shatter(at, Ui.COL.get(e.kind, Ui.BAD), TILE * 0.4, true)
-				_texts.append({"pos": at, "text": Ui.NAME.get(e.kind, e.kind), "col": Ui.BAD, "t": 0.0})
+				fx.shatter(at, _col(e.kind), TILE * 0.4, true)
+				_texts.append({"pos": at, "text": _name(e.kind), "col": Ui.BAD, "t": 0.0})
 				_shake = maxf(_shake, 3.0)
 			"shoot":
-				fx.muzzle(at, e.dir, Ui.COL[e.kind], e.kind in ["mortar", "sapper"], 1.0)
+				fx.muzzle(at, e.dir, _col(e.kind), e.kind in ["mortar", "sapper"] or sim.find(e.get("id", -1)).get("moded", false), 1.0)
 			"strike":
-				fx.impact(at, e.dir, Ui.COL[e.kind], 1.3 if sim.find(e.id).get("champion", false) else 1.0)
+				fx.impact(at, e.dir, _col(e.kind), 1.3 if sim.find(e.id).get("champion", false) else 1.0)
 			"hit":
-				fx.impact(at, e.dir, Ui.COL[e.kind], 1.0)
+				fx.impact(at, e.dir, _col(e.kind), 1.0)
 				if e.kind == "glue":
 					fx.ring(at, Ui.COL.glue, 4.0, 18.0, 0.3, 3.0)
 			"boom":
@@ -268,8 +293,13 @@ func _take_events() -> void:
 					fx.impact(px(e.to), (e.to - e.pos).angle(), Ui.COL.spitter, 0.8)
 			"cast":
 				_cast_fx(e, at)
+			"specialize":
+				fx.ring(at, AMBER, 4.0, TILE * 1.1, 0.45, 3.0)
+				fx.add("dots", at, 0.5, {"col": _col(e.kind), "n": 10, "reach": TILE, "r": 2.5})
+			"mode":
+				fx.ring(at, _col(e.kind), TILE * 0.3, TILE * 0.9, 0.35, 3.0)
 			"join", "summon", "merge", "place":
-				fx.ring(at, Ui.COL.get(e.kind, Ui.ACCENT), 4.0, TILE * 0.8, 0.4, 3.0)
+				fx.ring(at, _col(e.kind), 4.0, TILE * 0.8, 0.4, 3.0)
 				if e.type == "merge":
 					fx.add("dots", at, 0.5, {"col": Color("fbbf24"), "n": 12, "reach": TILE, "r": 2.5})
 				if e.type == "summon":
@@ -294,7 +324,7 @@ func _take_events() -> void:
 
 
 func _cast_fx(e: Dictionary, at: Vector2) -> void:
-	var col: Color = Ui.COL[e.kind]
+	var col: Color = _col(e.kind)
 	match e.ability:
 		"brace":
 			fx.ring(at, Ui.ACCENT, TILE * 0.4, TILE * 1.4, 0.4, 3.0)
@@ -366,13 +396,13 @@ func _key(k: InputEventKey) -> void:
 	if menu:
 		return
 	match k.keycode:
-		KEY_A:
+		KEY_F:
 			if not selected.is_empty():
 				mode = "attack"
 		KEY_M:
 			if not selected.is_empty():
 				mode = "move"
-		KEY_S:
+		KEY_X:
 			sim.order(selected, "stop")
 			mode = ""
 		KEY_H:
@@ -380,6 +410,8 @@ func _key(k: InputEventKey) -> void:
 			mode = ""
 		KEY_Q:
 			_ability()
+		KEY_E:
+			_mode()
 		KEY_SPACE:
 			look_at_tile(sim.rooms[_busiest_room()].centre)
 		KEY_F2:
@@ -415,7 +447,10 @@ func _ability() -> void:
 	var lead := _lead()
 	if lead.is_empty():
 		return
-	var a: Dictionary = D.stats(lead.kind).ability
+	var s := sim.ustats(lead)
+	if not s.has("ability") or s.ability.get("auto", false):
+		return
+	var a: Dictionary = s.ability
 	if a.aim:
 		mode = "cast"
 		return
@@ -423,6 +458,37 @@ func _ability() -> void:
 		var u := sim.find(id)
 		if u.kind == lead.kind and u.ab <= 0.0:
 			sim.cast(id)
+
+
+## E: every selected unit of the lead's kind switches its mode the way the lead does not stand.
+func _mode() -> void:
+	var lead := _lead()
+	if lead.is_empty() or not D.stats(lead.kind).has("mode"):
+		return
+	var on: bool = not (lead.mode_to if lead.shift > 0.0 else lead.moded)
+	for id: int in selected:
+		var u := sim.find(id)
+		if not u.is_empty() and u.kind == lead.kind:
+			sim.set_mode(id, on)
+
+
+## Buys `variant` for every selected unit that can still take it, while the chips last.
+func _specialize(variant: String) -> void:
+	for id: int in selected.duplicate():
+		sim.specialize(id, variant)
+
+
+## The kind whose paths the command card shows: every selected unit is that kind and it has paths.
+func path_kind() -> String:
+	if selected.is_empty():
+		return ""
+	var k: String = sim.find(selected[0]).get("kind", "")
+	if k == "" or D.stats(k).get("paths", []).is_empty():
+		return ""
+	for id: int in selected:
+		if sim.find(id).get("kind", "") != k:
+			return ""
+	return k
 
 
 func _lead() -> Dictionary:
@@ -459,7 +525,7 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 			if not u.is_empty() and u.kind == lead.get("kind", "") and u.ab <= 0.0 and (caster.is_empty() or u.pos.distance_to(p) < caster.pos.distance_to(p)):
 				caster = u
 		if not caster.is_empty() and sim.cast(caster.id, p):
-			_marks.append({"pos": px(p), "col": Ui.COL[caster.kind], "t": 0.0})
+			_marks.append({"pos": px(p), "col": _col(caster.kind), "t": 0.0})
 		mode = "cast" if shift else ""
 		return
 	_box = {"from": at, "to": at, "shift": shift, "double": double}
@@ -555,6 +621,8 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			return action
 		if action.begins_with("buy:"):
 			sim.buy(action.substr(4), focus_room())
+		elif action.begins_with("path:"):
+			_specialize(action.substr(5))
 		elif action == "shop":
 			_shop_open = not _shop_open
 		elif action.begins_with("unit:"):
@@ -574,6 +642,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			"restart": restart()
 			"leave": leave.emit()
 			"ability": _ability()
+			"mode": _mode()
 			"attack": mode = "attack"
 			"move": mode = "move"
 			"stop": sim.order(selected, "stop")
@@ -676,15 +745,15 @@ func _draw() -> void:
 		Ui.text_sharp(self, f.pos - Vector2(0, 20 + 30 * k), f.text, 14, Color(f.col, 1.0 - k * k), zoom, base, 700)
 	if mode != "":
 		var p := px(board_at(_mouse))
-		var col: Color = Ui.BAD if mode == "attack" else (SELECT if mode == "move" else Ui.COL.get(_lead().get("kind", ""), Ui.ACCENT))
+		var col: Color = Ui.BAD if mode == "attack" else (SELECT if mode == "move" else _col(_lead().get("kind", "")))
 		draw_arc(p, 14.0, 0.0, TAU, 28, col, 2.5, true)
 		draw_line(p - Vector2(20, 0), p - Vector2(8, 0), col, 2.0)
 		draw_line(p + Vector2(8, 0), p + Vector2(20, 0), col, 2.0)
 		if mode == "cast":
 			var lead := _lead()
 			if not lead.is_empty():
-				var a: Dictionary = D.stats(lead.kind).ability
-				if a.name == "build":
+				var a: Dictionary = sim.ustats(lead).get("ability", {})
+				if a.get("name", "") == "build":
 					# The cell the turret would go on, and how far it will reach.
 					var spot := sim._build_spot(lead, board_at(_mouse))
 					var ok := spot.x >= 0
@@ -746,7 +815,7 @@ func _draw_zone(z: Dictionary) -> void:
 			var a := _time * 2.0 + i * TAU / 5.0
 			draw_circle(c + Vector2.from_angle(a) * r * 0.5 * (0.6 + 0.4 * sin(_time * 5.0 + i)), r * 0.18, Color(Fx.FLAME, 0.35), true, -1.0, true)
 		return
-	var col: Color = {"volley": Ui.COL.archer, "charge": Ui.COL.sapper, "meteor": Fx.EMBER}.get(z.kind, Ui.BAD)
+	var col: Color = {"volley": Ui.COL.archer, "charge": Ui.COL.sapper, "meteor": Fx.EMBER, "barrage": _col("thunderer")}.get(z.kind, Ui.BAD)
 	draw_circle(c, r, Color(col, 0.12), true, -1.0, true)
 	draw_arc(c, r, 0.0, TAU, 48, Color(col, 0.8), 2.5, true)
 	draw_arc(c, r * clampf(z.t / 1.2, 0.05, 1.0), 0.0, TAU, 40, col, 2.0, true)
@@ -786,10 +855,20 @@ func _draw_cone(from: Vector2, aim: float, reach: float, half: float) -> void:
 
 
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
-	var s: Dictionary = D.stats(u.kind)
+	var s: Dictionary = sim.ustats(u)
 	var c := px(u.pos)
 	var r: float = s.r * TILE
 	var picked: bool = u.id in selected
+	if u.moded or u.shift > 0.0:
+		# Sieged: the unit sits on a turret's plate; changing over, a ring fills toward the new mode.
+		var k: float = 1.0 if u.shift <= 0.0 else 1.0 - u.shift / D.stats(u.kind).mode.time
+		if u.moded or u.mode_to:
+			Sprites.draw(self, "base", 0, c, r * 3.9, 0.0, base)
+		if u.shift > 0.0:
+			draw_arc(c, r * 1.6, -PI / 2.0, -PI / 2.0 + TAU * maxf(k, 0.02), 40, AMBER, 3.0, true)
+		if picked and u.moded:
+			draw_arc(c, s.range * TILE, 0.0, TAU, 96, Color(_col(u.kind), 0.45), 2.0, true)
+			draw_arc(c, s.get("min", 0.0) * TILE, 0.0, TAU, 40, Color(Ui.BAD, 0.35), 1.5, true)
 	draw_circle(c + Vector2(0, r * 0.35), r * 0.95, Color(0, 0, 0, 0.18), true, -1.0, true)
 	if picked:
 		draw_arc(c, r + 4.0, 0.0, TAU, 32, SELECT, 2.5, true)
@@ -826,7 +905,7 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 
 
 func _draw_shot(s: Dictionary) -> void:
-	var col: Color = Ui.COL.get(s.kind, Ui.ACCENT)
+	var col: Color = _col(s.kind)
 	var k: float = minf(1.0, s.t / s.flight)
 	var p := px(s.pos)
 	if s.lob:
@@ -915,7 +994,7 @@ func _draw_draw_panel() -> void:
 	var w := 288.0
 	var x := screen.end.x - 20 - w
 	var y := screen.position.y + 18 + BAR_H + 12
-	var shop: Array = D.SHOP.keys()
+	var shop: Array = D.SHOP.keys().filter(func(k: String) -> bool: return sim.allows(k))
 	var shop_h := 50.0 + (ceili(shop.size() / 5.0) * 58.0 if _shop_open else 0.0)
 	var h := 14 + 40 + 2 * 62 + shop_h + 8
 	Ui.box(ui, Rect2(x, y, w, h), 20, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
@@ -926,7 +1005,8 @@ func _draw_draw_panel() -> void:
 	_amber_icon(Vector2(x + w - 30 - Ui.text_w(chips, 22), wy), 9)
 	y += 40
 	var rows := [["Roll", "roll", sim.coins > 0, -1], ["Exchange", "exchange", sim.coins > 0, -1],
-		["Hero", "summon0", sim.chips >= D.HERO_COST[0], D.HERO_COST[0]], ["Great", "summon1", sim.chips >= D.HERO_COST[1], D.HERO_COST[1]]]
+		["Hero", "summon0", sim.chips >= D.HERO_COST[0] and not sim.heroes(0).is_empty(), D.HERO_COST[0]],
+		["Great", "summon1", sim.chips >= D.HERO_COST[1] and not sim.heroes(1).is_empty(), D.HERO_COST[1]]]
 	var bw := (w - 28 - 8) / 2.0
 	for i in rows.size():
 		var r := Rect2(x + 14 + (i % 2) * (bw + 8), y + 14 + (i / 2) * 62, bw, 54)
@@ -960,8 +1040,9 @@ func _draw_draw_panel() -> void:
 
 ## Bottom right, as in StarCraft: the command card, a grid of orders and the lead unit's ability.
 func command_rect() -> Rect2:
+	var rows := 3 if path_kind() != "" else 2
 	var w := 4 * CMD + 3 * 6 + 20
-	var h := 2 * CMD + 6 + 20
+	var h := rows * CMD + (rows - 1) * 6 + 20
 	return Rect2(screen.end.x - 20 - w, screen.end.y - 20 - h, w, h)
 
 
@@ -971,20 +1052,153 @@ func _draw_command_card() -> void:
 	var box := command_rect()
 	Ui.box(ui, box, 18, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
 	var lead := _lead()
-	var a: Dictionary = D.stats(lead.kind).ability if not lead.is_empty() else {}
-	var cmds := [["Move", "M", "move"], ["Stop", "S", "stop"], ["Hold", "H", "hold"], ["Attack", "A", "attack"],
-		[ABILITY_KEYS.get(a.get("name", ""), "-"), "Q", "ability"]]
-	for i in cmds.size():
-		var r := Rect2(box.position + Vector2(10 + (i % 4) * (CMD + 6), 10 + (i / 4) * (CMD + 6)), Vector2(CMD, CMD))
-		var hot: bool = mode == {0: "move", 3: "attack", 4: "cast"}.get(i, "-")
-		var col: Color = Ui.COL.get(lead.get("kind", ""), Ui.ACCENT) if i == 4 else Ui.ACCENT
-		Ui.box(ui, r, 12, Color(col, 0.25) if hot else (Color(col, 0.12) if i == 4 else Ui.EMPTY), col if hot else Ui.CLEAR, 2.0)
-		Ui.text(ui, r.get_center() + Vector2(0, -7), cmds[i][0], 14, Ui.TEXT, 700)
-		Ui.text(ui, r.get_center() + Vector2(0, 14), cmds[i][1], 12, Ui.FAINT, 600)
-		if i == 4 and not lead.is_empty() and lead.ab > 0.0:
-			var k: float = clampf(lead.ab / a.cd, 0.0, 1.0)
-			ui.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * k)), Color(0, 0, 0, 0.35))
-		_hits.append([r, cmds[i][2]])
+	var tip := []
+	for c: Dictionary in _commands(lead):
+		var r := Rect2(box.position + Vector2(10 + (c.slot % 4) * (CMD + 6), 10 + (c.slot / 4) * (CMD + 6)), Vector2(CMD, CMD))
+		var col: Color = c.col
+		var over := r.has_point(_mouse)
+		Ui.box(ui, r, 12, Color(col, 0.3) if c.hot else (Color(col, 0.2) if over else Color(col, 0.1)), col if c.hot or over else Ui.CLEAR, 2.0)
+		if c.has("line"):
+			Ui.icon(ui, c.line, r.get_center(), CMD * 0.5, Ui.TEXT if c.key != "" else Ui.MUTED)
+		elif c.has("kind"):
+			_icon(ui, c.kind, r.get_center() - Vector2(0, 5), CMD * 0.55)
+			var price := str(c.cost)
+			var pc := Ui.TEXT if sim.chips >= c.cost else Ui.BAD
+			Ui.text(ui, r.get_center() + Vector2(5, 20), price, 11, pc, 700)
+			_amber_icon(r.get_center() + Vector2(-Ui.text_w(price, 11) / 2.0 - 1.0, 20), 5)
+		else:
+			var t := Fluent.texture(c.glyph, CMD * 0.6 * Sprites.screen_scale(ui))
+			if t != null:
+				ui.draw_texture_rect(t, Rect2(r.get_center() - Vector2.ONE * CMD * 0.3, Vector2.ONE * CMD * 0.6), false, Color(1, 1, 1, 1.0 if c.key != "" else 0.6))
+		if c.key != "":
+			Ui.text(ui, r.position + Vector2(CMD - 9, 10), c.key, 11, Ui.FAINT, 700)
+		if c.wait > 0.0:
+			ui.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * c.wait)), Color(0, 0, 0, 0.35))
+		_hits.append([r, c.action])
+		if over:
+			tip = [r, c]
+	if not tip.is_empty():
+		# Tooltips sit above the whole card so they never hide a button.
+		var r: Rect2 = tip[0]
+		_draw_tip(Rect2(Vector2(r.position.x, box.position.y), r.size), tip[1].title + ("  (%s)" % tip[1].key if tip[1].key != "" else ""), tip[1].text)
+
+
+## The buttons the selection's lead unit shows, in fixed grid slots as in StarCraft: orders on top,
+## its active ability and prep mode below. Abilities it lacks leave no button.
+func _commands(lead: Dictionary) -> Array:
+	var out: Array = [
+		{"slot": 0, "action": "move", "key": "M", "line": "cmd_move", "title": "Move", "text": "Walk to a spot and ignore enemies on the way.", "hot": mode == "move"},
+		{"slot": 1, "action": "stop", "key": "X", "line": "cmd_stop", "title": "Stop", "text": "Stop and stand ready where you are.", "hot": false},
+		{"slot": 2, "action": "hold", "key": "H", "line": "cmd_hold", "title": "Hold", "text": "Hold position: never moves, and neither allies\nnor enemies can push it.", "hot": false},
+		{"slot": 3, "action": "attack", "key": "F", "line": "cmd_attack", "title": "Attack", "text": "Attack-move: walk to a spot and fight\neverything met on the way.", "hot": mode == "attack"},
+	]
+	for c: Dictionary in out:
+		c.col = Ui.ACCENT
+		c.wait = 0.0
+	if lead.is_empty():
+		return out
+	var s := sim.ustats(lead)
+	var a: Dictionary = s.get("ability", {})
+	if not a.is_empty():
+		var auto: bool = a.get("auto", false)
+		out.append({"slot": 4, "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"),
+			"title": ABILITY_KEYS.get(a.name, a.name.capitalize()), "text": ability_text(a), "hot": mode == "cast", "col": _col(lead.kind),
+			"wait": clampf(lead.ab / a.cd, 0.0, 1.0) if lead.ab > 0.0 else 0.0})
+	var md: Dictionary = s.get("mode", {})
+	if not md.is_empty():
+		out.append({"slot": 5, "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"),
+			"title": ABILITY_KEYS.get(md.name, md.name.capitalize()), "text": ability_text(md),
+			"hot": lead.mode_to if lead.shift > 0.0 else lead.moded, "col": _col(lead.kind),
+			"wait": clampf(lead.shift / md.time, 0.0, 1.0) if lead.shift > 0.0 else 0.0})
+	# The bottom row: this kind's paths, bought for every selected unit; there is no going back.
+	var kind := path_kind()
+	if kind != "":
+		var paths: Array = D.stats(kind).paths
+		for i in paths.size():
+			var v: String = paths[i]
+			var cost: int = D.stats(v).cost
+			out.append({"slot": 8 + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "col": _col(v), "wait": 0.0,
+				"title": "Become %s" % _name(v), "text": "%s\n%s\n%d chips per unit. There is no going back." % [_desc(v), path_gist(kind, v), cost]})
+	return out
+
+
+## A kind's description from its pack, for tooltips.
+func _desc(kind: String) -> String:
+	return D.stats(kind).get("desc", "") if D.UNITS.has(kind) else ""
+
+
+## What an ability does, for its tooltip.
+func ability_text(a: Dictionary) -> String:
+	var said: String = {
+		"volley": "Rains arrows on a spot.",
+		"charge": "Throws a charge that blows up after a short fuse.",
+		"mend": "Heals nearby allies.",
+		"quake": "Stuns and hits everything around it.",
+		"build": "Sets down a %s turret near the spot. Place it in prep;\nduring a wave the builder rebuilds it by itself." % _name(a.get("turret", "")),
+		"rampart": "Raises a stone wall across the lane.",
+		"nova": "Stuns and hurts everything nearby.",
+		"meteor": "Calls a meteor down on a spot after a moment.",
+		"barrage": "Fires a barrage that stuns where it lands.",
+		"siege": "Roots in place for long range and splash, with a\nblind spot up close. Instant in prep, slow in a wave.",
+	}.get(a.name, "")
+	if a.get("auto", false):
+		said += "\nFires by itself."
+	elif a.has("cd") and a.cd > 0.0:
+		said += "\nCooldown %d s." % roundi(a.cd)
+	return said
+
+
+## A tooltip above `r`: a title line and up to a few lines of text, kept on screen.
+func _draw_tip(r: Rect2, title: String, body: String) -> void:
+	var lines := body.split("\n", false)
+	var w := Ui.text_w(title, 15) + 28.0
+	for l in lines:
+		w = maxf(w, Ui.text_w(l, 13) + 28.0)
+	var h := 36.0 + lines.size() * 19.0
+	var at := Vector2(clampf(r.get_center().x - w / 2.0, screen.position.x + 8, screen.end.x - w - 8), r.position.y - h - 10)
+	Ui.box(ui, Rect2(at, Vector2(w, h)), 12, Ui.CARD, Ui.LINE, 1.0, SHADE, 10, Vector2(0, 3))
+	Ui.text(ui, at + Vector2(14, 20), title, 15, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_LEFT)
+	for i in lines.size():
+		Ui.text(ui, at + Vector2(14, 40 + i * 19), lines[i], 13, Ui.MUTED, 600, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+## What a path changes, in a few words: the two biggest stat changes and a new trait or ability.
+func path_gist(kind: String, v: String) -> String:
+	var a: Dictionary = D.stats(kind)
+	var b: Dictionary = D.stats(v)
+	var deltas: Array = []
+	# A kind with a mode is also compared in it, labelled with the mode's name.
+	for moded: bool in ([false, true] if a.has("mode") else [false]):
+		var sa: Dictionary = D.stats(kind, moded)
+		var sb: Dictionary = D.stats(v, moded)
+		for st: Array in PATH_STATS:
+			var x: float = sa.get(st[0], 0.0)
+			var y: float = sb.get(st[0], 0.0)
+			if x > 0.0 and absf(y - x) / x > 0.05 and (not moded or st[0] != "hp"):
+				var label: String = (ABILITY_KEYS.get(a.mode.name, "") + " " if moded else "") + st[1]
+				deltas.append([absf(y - x) / x, "%s %s" % [label, _num(y)]])
+	deltas.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
+	var out: Array = deltas.slice(0, 2).map(func(d: Array) -> String: return d[1])
+	if D.stats(v, true).get("stun", 0.0) > D.stats(kind, true).get("stun", 0.0):
+		out.append("Stun")
+	var pa: Dictionary = a.get("passive", {})
+	var pb: Dictionary = b.get("passive", {})
+	for t: String in TRAITS:
+		if pb.has(t) and (not pa.has(t) or (t == "armor" and pb.armor > pa.armor)):
+			out.append(TRAITS[t] + (" %d" % pb.armor if t == "armor" else ""))
+			break
+	var ab: Dictionary = b.get("ability", {})
+	if a.has("ability") and ab.is_empty():
+		out.append("No Q")
+	elif not ab.is_empty() and ab.name != a.get("ability", {}).get("name", ""):
+		out.append(ABILITY_KEYS.get(ab.name, ab.name.capitalize()))
+	elif ab.get("life", 0.0) > 100.0:
+		out.append("Lasts")
+	return "  ".join(out.slice(0, 3))
+
+
+func _num(x: float) -> String:
+	return str(int(x)) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
 
 
 ## Bottom middle: one tile per selected unit with its health; a tile picks that unit alone.
@@ -1003,6 +1217,7 @@ func _draw_selection() -> void:
 	var x := clampf((left + right) / 2.0 - w / 2.0, left, right - w)
 	var y := screen.end.y - 20 - h
 	Ui.box(ui, Rect2(x, y, w, h), 18, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	var tip := []
 	for i in shown:
 		var r := Rect2(x + 10 + (i % cols) * cell, y + 8 + (i / cols) * cell, cell - 4, cell - 4)
 		if i == shown - 1 and selected.size() > shown:
@@ -1018,6 +1233,10 @@ func _draw_selection() -> void:
 		ui.draw_rect(Rect2(r.position + Vector2(5, r.size.y - 8), Vector2(r.size.x - 10, 4)), Color(0, 0, 0, 0.4))
 		ui.draw_rect(Rect2(r.position + Vector2(5, r.size.y - 8), Vector2((r.size.x - 10) * k, 4)), SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
 		_hits.append([r, "unit:%d" % u.id])
+		if r.has_point(_mouse):
+			tip = [r, u.kind]
+	if not tip.is_empty():
+		_draw_tip(tip[0], _name(tip[1]), _desc(tip[1]))
 
 
 func _draw_menu() -> void:

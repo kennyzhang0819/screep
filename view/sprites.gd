@@ -4,6 +4,7 @@ extends RefCounted
 ## Walkers get two leg frames. Squad figures wear TEAM; bugs are earthy.
 
 const Fluent := preload("res://view/fluent.gd")
+const D := preload("res://sim/squad_defs.gd")
 
 const CELL := 128 # pixels per baked frame
 const S := 1.0 # drawing units: a figure spans about -50..50
@@ -64,8 +65,9 @@ static func bake(host: Node) -> void:
 ## The figure centred on `at`, `size` pixels across, turned to `angle`. Falls back to a plain disc
 ## until the bake is done.
 static func draw(ci: CanvasItem, kind: String, frame: int, at: Vector2, size: float, angle: float, base: Transform2D, tint := Color.WHITE, tilt := 0.0) -> void:
-	if GLYPH.has(kind):
-		var e: Texture2D = Fluent.texture(GLYPH[kind], size * screen_scale(ci, base))
+	var glyph := glyph(kind)
+	if glyph != "":
+		var e: Texture2D = Fluent.texture(glyph, size * screen_scale(ci, base))
 		if e != null:
 			_draw_emoji(ci, kind, e, frame, at, size, angle, base, tint, tilt)
 			return
@@ -89,17 +91,23 @@ static func screen_scale(ci: CanvasItem, base := Transform2D.IDENTITY) -> float:
 	return (ci.get_viewport().get_final_transform() * ci.get_global_transform_with_canvas() * base).get_scale().x
 
 
-## Fluent Emoji flat for each kind. Creatures listed in TURN are seen from above and turn to
-## walk; everyone else stands upright and only mirrors to face left or right.
+## Fluent Emoji flat for bugs, turrets and the hive. Squad units name theirs in their pack file
+## ("emoji" in data/squad/packs/*.json). Creatures listed in TURN are seen from above and turn
+## to walk; everyone else stands upright and only mirrors to face left or right.
 const GLYPH := {
-	"guard": "💂", "archer": "🧝", "flamer": "🧑‍🚒", "medic": "🧑‍⚕️", "sapper": "👷",
-	"warden": "🗿", "sage": "🧙", "dragon": "🐉", "titan": "🦍",
 	"basic": "🧟", "fast": "🪳", "tank": "🪲", "spitter": "🦂", "boss": "🕷️",
 	"glue": "🍯", "flame": "🔥", "mortar": "💣", "lightning": "⚡", "laser": "🔦", "stone": "🪨",
-	"chemist": "🧑‍🔬", "welder": "🧑‍🏭", "mechanic": "🧑‍🔧", "astronaut": "🧑‍🚀", "bombardier": "🧑‍✈️", "hive": "🏰",
+	"hive": "🏰",
 }
 ## Which way each top-down creature's head points as drawn in the set.
 const TURN := {"fast": -PI / 2.0, "tank": -PI / 2.0, "spitter": PI / 2.0, "boss": -PI / 2.0}
+
+
+## The emoji a kind is drawn with, or "" for none.
+static func glyph(kind: String) -> String:
+	if GLYPH.has(kind):
+		return GLYPH[kind]
+	return D.UNITS[kind].get("emoji", "") if D.UNITS.has(kind) else ""
 
 
 static func _draw_emoji(ci: CanvasItem, kind: String, t: Texture2D, frame: int, at: Vector2, size: float, angle: float, base: Transform2D, tint: Color, tilt := 0.0) -> void:
@@ -112,6 +120,9 @@ static func _draw_emoji(ci: CanvasItem, kind: String, t: Texture2D, frame: int, 
 		# Upright figures hop a little while walking and face the way they look.
 		var hop := -size * 0.06 if frame == 1 else 0.0
 		var flip := -1.0 if cos(angle) < -0.2 else 1.0
+		# Vehicles in the set are drawn facing left.
+		if D.UNITS.has(kind) and D.UNITS[kind].get("faces", "") == "left":
+			flip = -flip
 		xf = Transform2D(tilt, Vector2(flip, 1.0), 0.0, at + Vector2(0, hop))
 	ci.draw_set_transform_matrix(base * xf)
 	ci.draw_texture_rect(t, Rect2(-Vector2.ONE * size / 2.0, Vector2.ONE * size), false, tint)

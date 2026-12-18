@@ -7,6 +7,7 @@ const Squad := preload("res://sim/squad.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Bot := preload("res://sim/squad_bot.gd")
 const View := preload("res://view/squad_view.gd")
+const Fluent := preload("res://view/fluent.gd")
 
 var failures := 0
 var map: Dictionary
@@ -22,6 +23,10 @@ func _initialize() -> void:
 	check_gacha()
 	check_abilities()
 	check_turrets()
+	check_packs()
+	check_paths()
+	check_modes()
+	check_passives()
 	check_runs()
 	await check_controls()
 	print("squad check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
@@ -326,22 +331,191 @@ func check_turrets() -> void:
 	var room: Dictionary = sim.rooms[1]
 	var maker := sim._add_unit("bombardier", room.centre, 1, 1)
 	var want: Vector2 = room.centre + Vector2(0, 2.5)
-	expect(sim.cast(maker.id, want) and sim.turrets.size() == 1, "a builder's ability sets down a turret")
+	expect(sim.cast(maker.id, want) and sim.turrets.size() == 1, "in the build phase a builder's Q sets down a turret")
 	var t: Dictionary = sim.turrets[0]
 	expect(t.kind == "mortar" and sim.room_at(t.pos) == 1 and t.pos.distance_to(want) < 1.5, "the turret stands in the builder's room, near where it was aimed")
 	expect(not sim.can_place(Vector2i(t.pos.floor())), "not on top of another")
 	expect(not sim.cast(maker.id, want), "a builder waits out its cooldown")
+	run(sim, 10.0)
+	expect(t.life == t.max_life, "a turret set in the build phase does not age before the wave")
 	var hall := Vector2(room.hi.x + 1.5, room.centre.y)
 	var other := sim._add_unit("mechanic", room.centre, 1, 1)
 	expect(not sim.cast(other.id, hall + Vector2(6, 0)) or sim.room_at(sim.turrets[-1].pos) == 1, "a turret never goes outside the builder's room")
+	var rebuild := empty()
+	var b := rebuild._add_unit("chemist", rebuild.rooms[2].centre, 1, 2)
+	var spot: Vector2 = rebuild.rooms[2].centre + Vector2(1, 2)
+	rebuild.cast(b.id, spot)
+	rebuild.state = "wave"
+	rebuild._queue = ["basic"]
+	rebuild._spawn_t = 999.0
+	run(rebuild, D.stats("chemist").ability.life + 0.5)
+	expect(rebuild.turrets.is_empty(), "in the wave it falls when its time is up")
+	run(rebuild, D.stats("chemist").ability.cd - D.stats("chemist").ability.life + 0.5)
+	expect(rebuild.turrets.size() == 1 and rebuild.turrets[0].pos.distance_to(spot) < 1.0, "and the builder rebuilds it on the same spot by itself")
+	var fort := empty()
+	var cadet := fort._add_unit("cadet", fort.rooms[3].centre, 1, 3)
+	fort.cast(cadet.id, fort.rooms[3].centre + Vector2(0, 2))
+	fort.state = "wave"
+	fort._queue = ["basic"]
+	fort._spawn_t = 999.0
+	run(fort, 40.0)
+	expect(fort.turrets.size() == 1 and fort.turrets[0].life > 900.0, "a fort builder's turret stands for the round")
 	sim.units.clear()
 	sim.turrets = [t]
 	sim.bugs.append({"id": 998, "kind": "tank", "pos": t.pos + Vector2(1.0, 0), "hp": 500.0, "max_hp": 500.0, "cd": 0.0, "stun": 5.0, "slow": 0.0, "slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 9, "aim": 0.0, "look": 0, "biting": false})
 	run(sim, 3.0)
 	expect(sim.bugs[0].hp == 500.0, "a mortar cannot hit bugs right next to it")
 	sim.bugs.clear()
+	sim.state = "wave"
+	sim._queue = ["basic"]
+	sim._spawn_t = 999.0
 	run(sim, D.UNITS.bombardier.ability.life)
 	expect(sim.turrets.filter(func(x: Dictionary) -> bool: return x.kind == "mortar").is_empty(), "a built turret falls when its time is up")
+
+
+func load_map(id: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/squad/%s.json" % id))
+
+
+func a_bug(sim: Squad, at: Vector2, hp := 1e6) -> Dictionary:
+	var b := {"id": sim._id(), "kind": "basic", "pos": at, "hp": hp, "max_hp": hp, "cd": 9.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": false}
+	sim.bugs.append(b)
+	sim._index()
+	sim._fill_buckets()
+	return b
+
+
+func check_packs() -> void:
+	for id: String in ["militia", "builders", "champions", "machines"]:
+		expect(id in D.PACK_IDS, "the %s pack loads" % id)
+	var art := true
+	var paths := true
+	for kind: String in D.UNITS:
+		var s: Dictionary = D.UNITS[kind]
+		art = art and Fluent.has(s.get("emoji", ""))
+		if s.has("from"):
+			paths = paths and kind in D.UNITS[s.from].paths and s.cost > 0 and not s.has("paths")
+		for v: String in s.get("paths", []):
+			paths = paths and D.UNITS.has(v) and D.UNITS[v].from == kind
+	expect(art, "every unit's emoji is in the Fluent set")
+	expect(paths, "every path is a variant of its base, with a price and no further paths")
+	expect(D.BUNDLES.values().all(func(b: Dictionary) -> bool: return b.units.keys().all(func(k: String) -> bool: return D.UNITS.has(k) and not D.UNITS[k].has("from"))), "bundles hold base units that exist")
+	var first := Squad.new()
+	first.load_map(load_map("first-choke"), 3)
+	first.coins = 12
+	while first.roll():
+		pass
+	expect(first.coins == 0 and first.units.all(func(u: Dictionary) -> bool: return D.UNITS[u.kind].pack == "militia"), "First Choke rolls only militia")
+	first.chips = 5000
+	expect(not first.summon(0) and not first.summon(1) and first.chips == 5000, "a map without the champions pack rolls no heroes")
+	expect(not first.buy("chemist") and not first.buy("howitzer") and first.buy("guard"), "the shop sells only the map's packs")
+	var twin := Squad.new()
+	twin.load_map(load_map("twin-gates"), 4)
+	twin.round = 5
+	twin.coins = 20
+	while twin.roll():
+		pass
+	expect(twin.units.all(func(u: Dictionary) -> bool: return D.UNITS[u.kind].pack in ["militia", "builders"]), "Twin Gates rolls no machines")
+	var hive := fresh(2)
+	hive.chips = 400
+	expect(hive.buy("howitzer") and hive.units[-1].kind == "howitzer", "the hive map sells machines")
+
+
+func check_paths() -> void:
+	var sim := empty()
+	var g := sim._add_unit("guard", sim.rooms[1].centre, 1, 1)
+	g.hp = g.max_hp * 0.5
+	var cost: int = D.stats("bulwark").cost
+	sim.chips = cost - 1
+	expect(not sim.specialize(g.id, "bulwark") and g.kind == "guard", "a path needs its chips")
+	sim.chips = 1000
+	sim.order([g.id], "hold")
+	expect(sim.specialize(g.id, "bulwark") and sim.chips == 1000 - cost, "a path costs its chips")
+	expect(g.kind == "bulwark" and g.room == 1 and g.rank == 1 and g.order.type == "hold", "the unit becomes the variant and keeps its room, rank and orders")
+	expect(absf(g.hp / g.max_hp - 0.5) < 0.001 and g.max_hp == sim.unit_stat(g, "hp"), "and keeps its share of hit points")
+	expect(not sim.specialize(g.id, "berserker") and not sim.specialize(g.id, "bulwark") and g.kind == "bulwark", "no second path and no going back")
+	var a := sim._add_unit("archer", sim.rooms[1].centre, 1, 1)
+	expect(not sim.specialize(a.id, "bulwark"), "a unit takes only its own kind's paths")
+	run(sim, 1.0)
+	expect(g.kind == "bulwark", "a path lasts")
+	var w := fresh(6)
+	w.roll()
+	w.ready()
+	var u: Dictionary = w.units[0]
+	var v: String = D.stats(u.kind).paths[1]
+	w.chips = 1000
+	expect(w.state == "wave" and w.specialize(u.id, v), "paths can be bought during a wave")
+
+
+func check_modes() -> void:
+	var sim := empty()
+	var c: Vector2 = sim.rooms[2].centre
+	var h := sim._add_unit("howitzer", c, 1, 2)
+	var at: Vector2 = h.pos
+	expect(sim.unit_stat(h, "range") == D.stats("howitzer").range, "a howitzer starts mobile")
+	expect(sim.set_mode(h.id, true) and h.moded and h.shift == 0.0, "in the build phase siege mode is instant")
+	expect(sim.ustats(h).range > D.stats("howitzer").range and sim.ustats(h).splash > 0.0, "sieged, it outranges itself and splashes")
+	sim.order([h.id], "move", c + Vector2(4, 0))
+	run(sim, 2.0)
+	expect(h.pos.distance_to(at) < 0.05, "a sieged unit is rooted")
+	var near := a_bug(sim, h.pos + Vector2(1.2, 0))
+	var far := a_bug(sim, h.pos + Vector2(-8.5, 0))
+	near.stun = 99.0
+	far.stun = 99.0
+	run(sim, 4.0)
+	expect(far.hp < far.max_hp and near.hp == near.max_hp or near.pos.distance_to(far.pos) < 2.0, "it shells a far bug and cannot hit one at its feet")
+	sim.bugs.clear()
+	sim._index()
+	sim.state = "wave"
+	sim._queue = ["basic"]
+	sim._spawn_t = 999.0
+	expect(sim.set_mode(h.id, false) and h.moded and h.shift > 0.0, "during a wave unsieging takes a while")
+	run(sim, D.stats("howitzer").mode.time + 0.1)
+	expect(not h.moded and h.shift <= 0.0, "then the unit is mobile again")
+	sim.order([h.id], "move", c + Vector2(3, 0))
+	run(sim, 3.0)
+	expect(h.pos.distance_to(c + Vector2(3, 0)) < 0.6, "and walks")
+
+
+func check_passives() -> void:
+	var sim := empty()
+	var c: Vector2 = sim.rooms[1].centre
+	var g := sim._add_unit("guard", c, 1, 1)
+	var hp: float = g.hp
+	sim._hurt_squad(g, 16.0)
+	expect(is_equal_approx(hp - g.hp, 16.0 - D.stats("guard").passive.armor), "armor takes a flat share off every bite")
+	var w := sim._add_unit("walker", c + Vector2(0, 3), 1, 1)
+	w.hp = w.max_hp * 0.2
+	run(sim, 60.0)
+	expect(is_equal_approx(w.hp, w.max_hp * D.stats("walker").passive.regen_cap), "a walker repairs itself up to half")
+	var m := sim._add_unit("medic", c + Vector2(1, 0), 1, 1)
+	g.hp = g.max_hp * 0.3
+	expect(not sim.cast(m.id), "an ability a unit uses by itself takes no orders")
+	run(sim, 1.0)
+	expect(m.ab > 0.0 and g.hp > g.max_hp * 0.5, "a medic mends hurt allies by itself")
+	var spot := sim._add_unit("spotter", c + Vector2(-1, 0), 1, 1)
+	run(sim, 0.1)
+	expect(g.aura_dmg > 0.0 and sim.unit_stat(g, "dmg") > D.stats("guard").dmg * D.ALLY_POWER, "a spotter's aura lifts nearby allies' damage")
+	sim.units.erase(spot)
+	var b := sim._add_unit("bulwark", sim.rooms[3].centre, 1, 3)
+	var bug := a_bug(sim, b.pos + Vector2(2.0, 0))
+	run(sim, 0.1)
+	expect(bug.taunt == b.id and bug.taunt_t > 0.0, "a bulwark taunts bugs around it")
+	var aegis := sim._add_unit("aegis", sim.rooms[4].centre, 1, 4)
+	var biter := a_bug(sim, aegis.pos + Vector2(1.0, 0), 500.0)
+	sim._hurt_squad(aegis, 20.0, biter)
+	expect(biter.hp == 500.0 - D.stats("aegis").passive.thorns, "thorns hurt the bug that bites")
+	var f := sim._add_unit("flamer", sim.rooms[0].centre, 1, 0)
+	var zones := sim.zones.size()
+	sim._hurt_squad(f, 1e6)
+	expect(sim.zones.size() == zones + 1 and sim.zones[-1].kind == "napalm", "a flamer leaves fire where it falls")
+	var cold := empty()
+	var fc := cold._add_unit("frostcaller", cold.rooms[2].centre, 1, 2)
+	cold.order([fc.id], "hold")
+	var target := a_bug(cold, fc.pos + Vector2(1.2, 0))
+	target.stun = 99.0
+	run(cold, 1.0)
+	expect(target.slow_t > 0.0 and target.slow > 0.0, "a frostcaller's flame slows")
 
 
 func check_runs() -> void:
@@ -420,7 +594,7 @@ func check_controls() -> void:
 	expect(v.selected == [one.id], "a click picks one unit")
 	await key(KEY_1, false)
 	expect(v.selected.size() == ids.size(), "Ctrl+1 saves a group and 1 brings it back")
-	await key(KEY_A, false)
+	await key(KEY_F, false)
 	expect(v.mode == "attack", "A waits for an attack-move target")
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, goal), true)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, goal), false)
@@ -452,6 +626,19 @@ func check_controls() -> void:
 	await tap_action(v, "shop")
 	await tap_action(v, "buy:guard")
 	expect(sim.units.size() == before + 1 and sim.units[-1].kind == "guard" and sim.units[-1].room == v.focus_room(), "a shop tile buys that troop for the room in view")
+	var bought: Dictionary = sim.units[-1]
+	v.selected = [bought.id]
+	sim.chips = 1000
+	await tap_action(v, "path:bulwark")
+	expect(bought.kind == "bulwark" and sim.chips == 1000 - D.stats("bulwark").cost, "the paths panel turns the selected unit into its variant")
+	await process_frame
+	expect(v._hits.all(func(h: Array) -> bool: return not String(h[1]).begins_with("path:")), "a variant shows no further paths")
+	var tank := sim._add_unit("howitzer", sim.rooms[0].centre, 1, 0)
+	v.selected = [tank.id]
+	await key(KEY_E, false)
+	expect(tank.moded or tank.shift > 0.0, "E sieges")
+	await tap_action(v, "mode")
+	expect(tank.mode_to == false, "the command card's mode button unsieges")
 	v.queue_free()
 
 

@@ -1,0 +1,416 @@
+{
+  "name": "Militia",
+  "blurb": "Foot soldiers: blades, bows, fire, medicine and bombs.",
+  "icon": "guard",
+  "units": {
+    "guard": {
+      "name": "Guard",
+      "desc": "Front-line soldier. Armoured, holds the choke in melee.",
+      "emoji": "💂",
+      "color": "64748b",
+      "shop": 120,
+      "hp": 300,
+      "dmg": 20,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 3.15,
+      "r": 0.5,
+      "role": "melee",
+      "passive": {
+        "armor": 2
+      },
+      "paths": [
+        "bulwark",
+        "berserker"
+      ]
+    },
+    "archer": {
+      "name": "Archer",
+      "desc": "Shoots from behind the line. Q: volley rains arrows on a spot.",
+      "emoji": "🧝",
+      "color": "0d9488",
+      "shop": 120,
+      "hp": 100,
+      "dmg": 12,
+      "rate": 1.0,
+      "range": 5.5,
+      "speed": 3.15,
+      "r": 0.375,
+      "role": "ranged",
+      "ability": {
+        "name": "volley",
+        "cd": 9.0,
+        "aim": true,
+        "radius": 1.5,
+        "dmg": 60,
+        "reach": 7.0
+      },
+      "paths": [
+        "marksman",
+        "skirmisher"
+      ]
+    },
+    "flamer": {
+      "name": "Flamer",
+      "desc": "Short-range fire cone that burns crowds. Leaves fire where it falls.",
+      "emoji": "🧑‍🚒",
+      "color": "ea580c",
+      "shop": 180,
+      "hp": 150,
+      "dmg": 14,
+      "rate": 0.0,
+      "range": 2.0,
+      "speed": 3.15,
+      "r": 0.45,
+      "role": "cone",
+      "passive": {
+        "death": {
+          "kind": "napalm",
+          "radius": 1.4,
+          "dps": 30,
+          "time": 5.0
+        }
+      },
+      "paths": [
+        "incinerator",
+        "frostcaller"
+      ]
+    },
+    "medic": {
+      "name": "Medic",
+      "desc": "Heals the most hurt ally nearby, and mends everyone around it by itself.",
+      "emoji": "🧑‍⚕️",
+      "color": "10b981",
+      "shop": 180,
+      "hp": 60,
+      "dmg": 12.6,
+      "rate": 0.0,
+      "range": 4.0,
+      "speed": 3.15,
+      "r": 0.375,
+      "role": "heal",
+      "ability": {
+        "name": "mend",
+        "auto": true,
+        "cd": 14.0,
+        "aim": false,
+        "radius": 3.0,
+        "heal": 100
+      },
+      "paths": [
+        "angel",
+        "combat_medic"
+      ]
+    },
+    "sapper": {
+      "name": "Sapper",
+      "desc": "Lobs explosives over the line. Q: a charge that blows up after a fuse.",
+      "emoji": "👷",
+      "color": "dc2626",
+      "shop": 220,
+      "hp": 175,
+      "dmg": 40,
+      "rate": 0.47,
+      "range": 7.0,
+      "speed": 3.15,
+      "r": 0.6,
+      "role": "lob",
+      "splash": 1.25,
+      "ability": {
+        "name": "charge",
+        "cd": 10.0,
+        "aim": true,
+        "radius": 1.6,
+        "dmg": 200,
+        "reach": 6.0,
+        "fuse": 1.2
+      },
+      "paths": [
+        "grenadier",
+        "demolisher"
+      ]
+    }
+  },
+  "variants": {
+    "bulwark": {
+      "from": "guard",
+      "name": "Bulwark",
+      "desc": "Heavy shield. Much more armour and HP, and keeps pulling bugs onto itself.",
+      "emoji": "👮",
+      "color": "475569",
+      "cost": 120,
+      "hp": 420,
+      "dmg": 16,
+      "passive": {
+        "armor": 5,
+        "taunt": {
+          "radius": 2.5,
+          "time": 3.0,
+          "every": 7.0
+        }
+      }
+    },
+    "berserker": {
+      "from": "guard",
+      "name": "Berserker",
+      "desc": "Trades armour for fury: hits hard and fast and cleaves every bug in front.",
+      "emoji": "🧌",
+      "color": "65a30d",
+      "cost": 120,
+      "hp": 260,
+      "dmg": 30,
+      "rate": 1.3,
+      "cleave": 0.8,
+      "passive": {
+        "armor": null
+      }
+    },
+    "marksman": {
+      "from": "archer",
+      "name": "Marksman",
+      "desc": "Long-range shooter. Fewer, heavier shots from far behind the line.",
+      "emoji": "🕵️",
+      "color": "0f766e",
+      "cost": 120,
+      "dmg": 30,
+      "rate": 0.6,
+      "range": 9.0,
+      "ability": null
+    },
+    "skirmisher": {
+      "from": "archer",
+      "name": "Skirmisher",
+      "desc": "Fast, light archer. Quick shots and a quicker volley.",
+      "emoji": "🥷",
+      "color": "334155",
+      "cost": 100,
+      "hp": 120,
+      "dmg": 10,
+      "rate": 1.7,
+      "range": 4.5,
+      "speed": 4.4
+    },
+    "incinerator": {
+      "from": "flamer",
+      "name": "Incinerator",
+      "desc": "Hotter flames, and a bigger fire when it falls.",
+      "emoji": "🦹",
+      "color": "b91c1c",
+      "cost": 150,
+      "hp": 190,
+      "dmg": 20,
+      "range": 2.6,
+      "passive": {
+        "death": {
+          "radius": 2.0,
+          "dps": 45
+        }
+      }
+    },
+    "frostcaller": {
+      "from": "flamer",
+      "name": "Frostcaller",
+      "desc": "Ice instead of fire: its cone slows every bug it touches.",
+      "emoji": "🧞",
+      "color": "0891b2",
+      "cost": 150,
+      "dmg": 10,
+      "range": 2.4,
+      "passive": {
+        "death": null,
+        "chill": {
+          "slow": 0.45,
+          "time": 2.0
+        }
+      }
+    },
+    "angel": {
+      "from": "medic",
+      "name": "Angel",
+      "desc": "A stronger healer that mends a wider circle by itself.",
+      "emoji": "🧚",
+      "color": "f472b6",
+      "cost": 150,
+      "hp": 80,
+      "dmg": 20,
+      "ability": {
+        "cd": 10.0,
+        "radius": 3.5,
+        "heal": 160
+      }
+    },
+    "combat_medic": {
+      "from": "medic",
+      "name": "Combat Medic",
+      "desc": "Fights as well as heals, and slowly regenerates its own wounds.",
+      "emoji": "🦸",
+      "color": "059669",
+      "cost": 120,
+      "hp": 140,
+      "dmg": 14,
+      "rate": 1.0,
+      "range": 4.5,
+      "role": "ranged",
+      "ability": {
+        "cd": 12.0,
+        "heal": 70
+      },
+      "passive": {
+        "regen": 3
+      }
+    },
+    "grenadier": {
+      "from": "sapper",
+      "name": "Grenadier",
+      "desc": "Throws faster, bigger blasts. No charge to aim.",
+      "emoji": "🤾",
+      "color": "c2410c",
+      "cost": 150,
+      "dmg": 28,
+      "rate": 0.9,
+      "range": 6.0,
+      "splash": 1.0,
+      "ability": null
+    },
+    "demolisher": {
+      "from": "sapper",
+      "name": "Demolisher",
+      "desc": "Bigger charges, and blows up when it falls.",
+      "emoji": "🤹",
+      "color": "7f1d1d",
+      "cost": 180,
+      "ability": {
+        "cd": 9.0,
+        "radius": 2.0,
+        "dmg": 320
+      },
+      "passive": {
+        "death": {
+          "kind": "charge",
+          "radius": 1.8,
+          "dmg": 150,
+          "time": 0.4
+        }
+      }
+    }
+  },
+  "bundles": {
+    "Shield Wall": {
+      "from": 1,
+      "w": 10,
+      "units": {
+        "guard": 5,
+        "archer": 3,
+        "medic": 2
+      }
+    },
+    "Firing Line": {
+      "from": 1,
+      "w": 10,
+      "units": {
+        "archer": 8,
+        "guard": 2
+      }
+    },
+    "Vanguard": {
+      "from": 1,
+      "w": 10,
+      "units": {
+        "guard": 3,
+        "archer": 5,
+        "flamer": 1
+      }
+    },
+    "Burn Squad": {
+      "from": 1,
+      "w": 8,
+      "units": {
+        "flamer": 4,
+        "guard": 3,
+        "medic": 1
+      }
+    },
+    "Field Hospital": {
+      "from": 1,
+      "w": 6,
+      "units": {
+        "medic": 4,
+        "guard": 3,
+        "archer": 3
+      }
+    },
+    "Battle Cry": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "guard": 6,
+        "archer": 3
+      },
+      "effects": [
+        "might"
+      ]
+    },
+    "Iron Skin": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "guard": 4,
+        "archer": 4
+      },
+      "effects": [
+        "vigor"
+      ]
+    },
+    "Second Wind": {
+      "from": 3,
+      "w": 3,
+      "units": {
+        "medic": 3,
+        "archer": 4
+      },
+      "effects": [
+        "renew"
+      ]
+    },
+    "Demolition": {
+      "from": 1,
+      "w": 7,
+      "units": {
+        "sapper": 4,
+        "archer": 3,
+        "guard": 2
+      }
+    },
+    "Quickening": {
+      "from": 3,
+      "w": 4,
+      "units": {
+        "archer": 7,
+        "medic": 1
+      },
+      "effects": [
+        "haste"
+      ]
+    },
+    "Warband": {
+      "from": 4,
+      "w": 4,
+      "units": {
+        "guard": 5,
+        "archer": 6,
+        "flamer": 3,
+        "sapper": 2,
+        "medic": 2
+      }
+    },
+    "Horde": {
+      "from": 2,
+      "w": 2,
+      "units": {
+        "guard": 10,
+        "archer": 10,
+        "medic": 3
+      }
+    }
+  }
+}

@@ -6,6 +6,9 @@ extends Node2D
 const Ui := preload("res://view/ui.gd")
 const Levels := preload("res://view/levels.gd")
 const Thumb := preload("res://view/thumb.gd")
+const Sprites := preload("res://view/sprites.gd")
+const Fluent := preload("res://view/fluent.gd")
+const SquadDefs := preload("res://sim/squad_defs.gd")
 
 signal back
 signal picked(id: String) # "" in edit mode means a new level
@@ -120,6 +123,7 @@ func _card(r: Rect2, id: String, i: int) -> void:
 	var room: Dictionary = _rooms.get(id, {})
 	if mode == "squad":
 		Thumb.rows(self, room.get("rows", []), pic.grow(-10))
+		_packs(pic, room.get("packs", SquadDefs.PACK_IDS))
 	else:
 		Thumb.draw(self, room, pic.grow(-10))
 	if not open:
@@ -131,6 +135,17 @@ func _card(r: Rect2, id: String, i: int) -> void:
 		_star(Vector2(r.end.x - 74 + k * 24, r.end.y - 20), 10, k < got)
 	if open:
 		_hits.append([r, id])
+
+
+## A squad map's unit packs: one small tile each, with the pack's emoji, along the picture's top.
+func _packs(pic: Rect2, packs: Array) -> void:
+	for i in packs.size():
+		var p: Dictionary = SquadDefs.PACKS.get(packs[i], {})
+		var r := Rect2(pic.end.x - 8 - (packs.size() - i) * 34, pic.position.y + 8, 30, 30)
+		Ui.box(self, r, 8, Ui.CARD, Ui.LINE, 1.0)
+		var t := Fluent.texture(Sprites.glyph(p.get("icon", "")), 22.0 * Sprites.screen_scale(self))
+		if t != null:
+			draw_texture_rect(t, Rect2(r.get_center() - Vector2(11, 11), Vector2(22, 22)), false)
 
 
 func _star(c: Vector2, rad: float, on: bool) -> void:

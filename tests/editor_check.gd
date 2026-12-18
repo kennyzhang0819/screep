@@ -4,6 +4,7 @@ extends SceneTree
 ## Levels are written to a scratch folder under user://, never to data/rooms.
 
 const Levels := preload("res://view/levels.gd")
+const D := preload("res://sim/squad_defs.gd")
 
 var failures := 0
 var app: Node
@@ -27,7 +28,7 @@ func _initialize() -> void:
 	for i in 4:
 		await process_frame
 	expect(app.current == "title", "the game opens on the title page")
-	await click(ui_title(2))
+	await click(ui_title(3))
 	expect(app.current == "create", "Create opens the level list for editing")
 	var list = app.screen
 	expect(list.cards().size() == 2, "the edit list has every level and a new-level card")
@@ -92,12 +93,17 @@ func _initialize() -> void:
 	app.show_title()
 	for i in 3:
 		await process_frame
-	await click(ui_title(0))
-	expect(app.current == "squads" and app.screen.cards().size() == Levels.squad_ids().size(), "Play opens the squad map list")
+	await click(ui_title(1))
+	expect(app.current == "squads" and app.screen.cards().size() == Levels.squad_ids().size(), "Campaign opens the squad map list")
 	await click(app.screen.card_rect(1).get_center())
 	expect(app.current == "squads", "a locked squad map does not open")
 	await click(app.screen.card_rect(0).get_center())
 	expect(app.current == "squad" and app.screen.sim.rooms.size() == 1, "the first squad map plays, with one room")
+	app.show_title()
+	for i in 3:
+		await process_frame
+	await click(ui_title(0))
+	expect(app.current == "squad" and app.screen.sim.packs.size() == D.PACK_IDS.size(), "Play starts free play with every pack")
 	print("editor check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
 

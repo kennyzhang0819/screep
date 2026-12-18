@@ -364,6 +364,10 @@ static func _build_paths() -> void:
 		"crystal": ["M12 3l6 7l-6 11l-6-11ZM6 10h12M12 3l-2.5 7l2.5 11l2.5-11Z"],
 		"vault": ["M5 5h14v14H5Z" + _c(3.5) + "M12 8.5v2M12 13.5v2M8.5 12h2M13.5 12h2"],
 		"pack": ["M6 3h12v18H6ZM6 7h12M6 18h12M12 10.5l1 1.5l-1 1.5l-1-1.5Z"],
+		"cmd_move": ["M4 20L20 4M11 4h9v9"],
+		"cmd_stop": ["M6 6h12v12H6Z"],
+		"cmd_hold": ["M12 3l7 3v6c0 4.5-3 7.5-7 9c-4-1.5-7-4.5-7-9V6Z"],
+		"cmd_attack": ["M5 19L17 7M17 7V3.5M17 7h3.5M13.5 3.5L20.5 10.5M5 19l-1.5 1.5M8 16l-3-3"],
 	}
 
 
