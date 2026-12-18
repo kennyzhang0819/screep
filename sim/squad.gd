@@ -1,9 +1,9 @@
 extends RefCounted
-## Squad defense: the whole game state and a fixed 60 Hz tick. Bugs pour from the nest toward
-## the hive through a chain of identical rooms. Every draw drops its troops into every room, and
-## units stay in the room they were dropped in unless they fly. Plain data, deterministic: only
-## `rng` is random. Commands: order, cast, set_mode, specialize, roll, exchange, summon, buy, ready.
-## See docs/squad.md.
+## Squad defense: the whole game state and a fixed 60 Hz tick. A run drafts rooms one at a time
+## onto the nest side of a chain; bugs pour from the nest toward the hive through every room. Each
+## room has its own coins and rolls its own troops, and units stay in the room they were dropped in
+## unless they fly. Plain data, deterministic: only `rng` is random. Commands: pick, order, cast,
+## set_mode, specialize, roll, exchange, summon, buy, ready. See docs/squad.md.
 
 const D := preload("res://sim/squad_defs.gd")
 
@@ -19,14 +19,16 @@ const SHOT_SPEED := 14.0
 
 var rng := RandomNumberGenerator.new()
 var tick := 0
-var map_name := ""
 var size := Vector2i.ZERO
-var ground := PackedByteArray() # 1 where bugs and units can walk
+var ground := PackedByteArray() # 1 where units can walk; bugs also keep off sandbags
+var feature := PackedByteArray() # index into D.FEATURE_IDS per cell
 var nest := Vector2.ZERO
 var hive := Vector2.ZERO
 var region := PackedInt32Array() # room index per cell, -1 outside every room
-var rooms: Array = [] # {cells, centre, lo, hi}
-var flow := PackedFloat32Array() # walking distance to the hive per cell
+## Oldest first: rooms[0] is by the hive, the last one faces the nest.
+## {id, name, coins, cells, centre, lo, hi, shrines, solid (rock inside its box)}
+var rooms: Array = []
+var flow := PackedFloat32Array() # bugs' walking distance to the hive per cell
 
 var units: Array = [] # squad units and champions
 var turrets: Array = [] # placed turrets and rampart stones
@@ -35,70 +37,149 @@ var shots: Array = []
 var zones: Array = [] # timed ground effects: blasts with a fuse, burning ground
 var events: Array = []
 
-var state := "build" # build, wave, won, lost
+var state := "draft" # draft, build, wave, won, lost
 var round := 1
-var waves: Array = []
+var draft: Array = [] # layout ids offered while the state is draft
+var unlocked: Array = [] # base kinds rolls, heroes and the shop may give
 var build_left := D.BUILD_TIME
 var hive_hp := D.HIVE_HP
 var hive_cd := 0.0
 var hive_aim := PI
 var wave := 0 # pack of the current round being sent, from 1
-var coins := D.START_COINS
-var chips := D.CHIPS_PER_ROUND[0]
+var chips := 0
 var buffs := {"dmg": 0.0, "hp": 0.0, "rate": 0.0}
-var packs: Array = [] # unit packs this map draws from; rolls, heroes and the shop stay inside them
 
 var _queue: Array = []
 var _spawn_t := 0.0
 var _in_pack := 0
 var _next_id := 1
-var _fields := {} # target cell -> distance field, for move orders
+var _fields := {} # (target cell, room) -> distance field, for move orders
 var _bucket := {} # cell -> bugs in it, rebuilt each tick
 var _ground := {} # cell -> ground units and turrets in it, rebuilt each tick
 var _ids := {} # id -> unit, bug or turret
 
 
-func load_map(data: Dictionary, game_seed := 1) -> void:
+## A new run: no rooms yet, and the first draft on offer. `kinds` are the unlocked base kinds;
+## empty unlocks every one.
+func start(game_seed := 1, kinds: Array = []) -> void:
 	rng.seed = game_seed
-	map_name = data.get("name", "")
-	packs = Array(data.get("packs", D.PACK_IDS)).duplicate()
-	waves = data.waves
-	var rows: Array = data.rows
-	size = Vector2i(String(rows[0]).length(), rows.size())
-	ground.resize(size.x * size.y)
-	region.resize(size.x * size.y)
+	unlocked = (kinds if not kinds.is_empty() else D.base_kinds()).duplicate()
+	state = "draft"
+	_offer()
+
+
+func _offer() -> void:
+	var pool: Array = D.ROOM_IDS.duplicate()
+	if not rooms.is_empty() and pool.size() > D.DRAFT:
+		pool.erase(rooms[-1].id)
+	draft.clear()
+	while draft.size() < D.DRAFT and not pool.is_empty():
+		draft.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+
+
+## Takes the draft's option `i`: its room joins the chain on the nest side, and the build phase opens.
+func pick(i: int) -> bool:
+	if state != "draft" or i < 0 or i >= draft.size():
+		return false
+	add_room(draft[i])
+	draft.clear()
+	state = "build"
+	build_left = D.BUILD_TIME
+	chips += _stipend() * rooms.size()
+	return true
+
+
+## Appends layout `id` on the nest side and rebuilds the ground, regions and the bugs' flow.
+## Rooms already in the chain keep their place, so nothing standing in them moves.
+func add_room(id: String) -> void:
+	rooms.append({"id": id, "name": D.ROOMS[id].name, "coins": D.START_COINS})
+	_build()
+	events.append({"type": "room", "room": rooms.size() - 1, "pos": rooms[-1].centre})
+
+
+func _build() -> void:
+	var w := 2 + D.YARD + D.HALL + D.YARD + 2
+	for r: Dictionary in rooms:
+		w += D.HALL + D.ROOMS[r.id].size.x
+	size = Vector2i(w, D.LANE_H)
+	var n := size.x * size.y
+	ground.resize(n)
+	ground.fill(0)
+	feature.resize(n)
+	feature.fill(0)
+	region.resize(n)
 	region.fill(-1)
-	var room_cells := {}
-	for y in size.y:
-		var row: String = rows[y]
-		for x in size.x:
-			var ch := row[x]
-			ground[x + y * size.x] = 0 if ch == "#" else 1
-			if ch == "N":
-				nest = Vector2(x, y) + Vector2(0.5, 0.5)
-			elif ch == "H":
-				hive = Vector2(x, y) + Vector2(0.5, 0.5)
-			elif ch >= "0" and ch <= "9":
-				var k := ch.to_int()
-				region[x + y * size.x] = k
-				if not room_cells.has(k):
-					room_cells[k] = []
-				room_cells[k].append(Vector2i(x, y))
-	flow = _dijkstra(Vector2i(hive.floor()))
-	var keys: Array = room_cells.keys()
-	keys.sort()
-	for k: int in keys:
-		var cells: Array = room_cells[k]
-		var lo := Vector2(INF, INF)
-		var hi := -lo
-		for c: Vector2i in cells:
-			lo = lo.min(Vector2(c))
-			hi = hi.max(Vector2(c) + Vector2.ONE)
-		rooms.append({"cells": cells, "centre": (lo + hi) / 2.0, "lo": lo, "hi": hi})
-	for r in rooms.size():
-		for kind: String in D.START_SQUAD:
-			_add_unit(kind, rooms[r].centre, 1, r)
-	events.clear()
+	var cy := D.LANE_ROW
+	_floor(Rect2i(2, cy - D.YARD / 2, D.YARD, D.YARD))
+	hive = Vector2(3.5, cy + 0.5)
+	var x := 2 + D.YARD
+	for i in rooms.size():
+		_floor(Rect2i(x, cy - 1, D.HALL, 3))
+		x += D.HALL
+		var lay: Dictionary = D.ROOMS[rooms[i].id]
+		var top: int = cy - lay.size.y / 2
+		var cells: Array = []
+		var shrines: Array = []
+		var solid := false
+		for yy in lay.size.y:
+			var row: String = lay.rows[yy]
+			for xx in lay.size.x:
+				var c := Vector2i(x + xx, top + yy)
+				var k := c.x + c.y * size.x
+				if row[xx] == "#":
+					solid = true
+					continue
+				ground[k] = 1
+				region[k] = i
+				feature[k] = _feature_of(row[xx])
+				if D.FEATURE_IDS[feature[k]] == "shrine":
+					shrines.append(Vector2(c) + Vector2(0.5, 0.5))
+				cells.append(c)
+		var lo := Vector2(x, top)
+		var hi := lo + Vector2(lay.size)
+		var r: Dictionary = rooms[i]
+		r.cells = cells
+		r.lo = lo
+		r.hi = hi
+		r.shrines = shrines
+		r.solid = solid
+		r.centre = (lo + hi) / 2.0
+		r.centre = _nearest_cell(cells, r.centre)
+		x += lay.size.x
+	_floor(Rect2i(x, cy - 1, D.HALL, 3))
+	x += D.HALL
+	_floor(Rect2i(x, cy - D.YARD / 2, D.YARD, D.YARD))
+	nest = Vector2(x + D.YARD - 1.5, cy + 0.5)
+	_fields.clear()
+	flow = _dijkstra(Vector2i(hive.floor()), -1, true)
+
+
+func _floor(r: Rect2i) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			ground[x + y * size.x] = 1
+
+
+func _feature_of(ch: String) -> int:
+	for i in range(1, D.FEATURE_IDS.size()):
+		if D.FEATURES[D.FEATURE_IDS[i]].char == ch:
+			return i
+	return 0
+
+
+## The centre of the cell in `cells` nearest `p` (p itself when its cell is one of them).
+func _nearest_cell(cells: Array, p: Vector2) -> Vector2:
+	var best := p
+	var bd := INF
+	var at := Vector2i(p.floor())
+	for c: Vector2i in cells:
+		if c == at:
+			return p
+		var d := (Vector2(c) + Vector2(0.5, 0.5)).distance_squared_to(p)
+		if d < bd:
+			bd = d
+			best = Vector2(c) + Vector2(0.5, 0.5)
+	return best
 
 
 # --- grid ---
@@ -111,53 +192,96 @@ func walkable(c: Vector2i) -> bool:
 	return inside(c) and ground[c.x + c.y * size.x] == 1
 
 
+## Floor bugs can walk: everything but sandbags.
+func passable(c: Vector2i) -> bool:
+	return walkable(c) and D.FEATURE_IDS[feature[c.x + c.y * size.x]] != "sandbag"
+
+
+## The feature under `p` ("plinth", "shrine", "high", "sandbag", "tar"), or "".
+func feature_at(p: Vector2) -> String:
+	var c := Vector2i(p.floor())
+	return D.FEATURE_IDS[feature[c.x + c.y * size.x]] if inside(c) else ""
+
+
+func _open(c: Vector2i, room: int, bugs: bool) -> bool:
+	if not (passable(c) if bugs else walkable(c)):
+		return false
+	return room < 0 or region[c.x + c.y * size.x] == room
+
+
 func flow_at(p: Vector2) -> float:
 	var c := Vector2i(p.floor())
 	return flow[c.x + c.y * size.x] if walkable(c) else INF
 
 
-## Walking distance from every floor cell to `to`: 8 ways, no cutting past a wall corner.
-func _dijkstra(to: Vector2i) -> PackedFloat32Array:
+## Walking distance from every floor cell to `to`: 8 ways, no cutting past a wall corner. With
+## `room` only that room's cells count; with `bugs` sandbags are walls.
+func _dijkstra(to: Vector2i, room := -1, bugs := false) -> PackedFloat32Array:
 	var dist := PackedFloat32Array()
 	dist.resize(size.x * size.y)
 	dist.fill(INF)
-	if not walkable(to):
+	if not _open(to, room, bugs):
 		return dist
 	dist[to.x + to.y * size.x] = 0.0
-	var open: Array = [to]
-	while not open.is_empty():
-		# Small maps: a plain scan for the nearest open cell is fast enough.
-		var best := 0
-		for i in range(1, open.size()):
-			if dist[open[i].x + open[i].y * size.x] < dist[open[best].x + open[best].y * size.x]:
-				best = i
-		var c: Vector2i = open[best]
-		open.remove_at(best)
-		var here := dist[c.x + c.y * size.x]
+	# A binary heap of (distance, cell index).
+	var keys := PackedFloat32Array([0.0])
+	var heap := PackedInt32Array([to.x + to.y * size.x])
+	while not heap.is_empty():
+		var here := keys[0]
+		var ci := heap[0]
+		var last := heap.size() - 1
+		keys[0] = keys[last]
+		heap[0] = heap[last]
+		keys.resize(last)
+		heap.resize(last)
+		var i := 0
+		while true:
+			var l := i * 2 + 1
+			if l >= last:
+				break
+			var m := l + 1 if l + 1 < last and keys[l + 1] < keys[l] else l
+			if keys[m] >= keys[i]:
+				break
+			var tk := keys[i]
+			keys[i] = keys[m]
+			keys[m] = tk
+			var tc := heap[i]
+			heap[i] = heap[m]
+			heap[m] = tc
+			i = m
+		if here > dist[ci]:
+			continue
+		var c := Vector2i(ci % size.x, ci / size.x)
 		for d: Vector2i in NEIGHBOURS:
 			var n := c + d
-			if not walkable(n) or (d.x != 0 and d.y != 0 and not (walkable(c + Vector2i(d.x, 0)) and walkable(c + Vector2i(0, d.y)))):
+			if not _open(n, room, bugs) or (d.x != 0 and d.y != 0 and not (_open(c + Vector2i(d.x, 0), room, bugs) and _open(c + Vector2i(0, d.y), room, bugs))):
 				continue
 			var nd := here + (SQRT2 if d.x != 0 and d.y != 0 else 1.0)
-			if nd < dist[n.x + n.y * size.x]:
-				if dist[n.x + n.y * size.x] == INF:
-					open.append(n)
-				dist[n.x + n.y * size.x] = nd
+			var ni := n.x + n.y * size.x
+			if nd < dist[ni]:
+				dist[ni] = nd
+				var j := keys.size()
+				keys.append(nd)
+				heap.append(ni)
+				while j > 0 and keys[(j - 1) / 2] > keys[j]:
+					var p := (j - 1) / 2
+					var tk := keys[p]
+					keys[p] = keys[j]
+					keys[j] = tk
+					var tc := heap[p]
+					heap[p] = heap[j]
+					heap[j] = tc
+					j = p
 	return dist
 
 
-func _downhill(c: Vector2i, steps: int) -> Vector2:
-	for i in steps:
-		c = _next_cell(flow, c)
-	return Vector2(c) + Vector2(0.5, 0.5)
-
-
-func _next_cell(field: PackedFloat32Array, c: Vector2i) -> Vector2i:
+## The neighbour of `c` lowest on `field`; with `bugs`, never onto or past a sandbag.
+func _next_cell(field: PackedFloat32Array, c: Vector2i, bugs := false) -> Vector2i:
 	var best := c
 	var low := field[c.x + c.y * size.x] if walkable(c) else INF
 	for d: Vector2i in NEIGHBOURS:
 		var n := c + d
-		if not walkable(n) or (d.x != 0 and d.y != 0 and not (walkable(c + Vector2i(d.x, 0)) and walkable(c + Vector2i(0, d.y)))):
+		if not _open(n, -1, bugs) or (d.x != 0 and d.y != 0 and not (_open(c + Vector2i(d.x, 0), -1, bugs) and _open(c + Vector2i(0, d.y), -1, bugs))):
 			continue
 		if field[n.x + n.y * size.x] < low:
 			low = field[n.x + n.y * size.x]
@@ -165,25 +289,27 @@ func _next_cell(field: PackedFloat32Array, c: Vector2i) -> Vector2i:
 	return best
 
 
-## Which way to walk from `p` along a distance field: toward the cell two steps downhill.
-func _steer(field: PackedFloat32Array, p: Vector2) -> Vector2:
+## Which way to walk from `p` along a distance field: toward the cell two steps downhill, or one
+## with `near`.
+func _steer(field: PackedFloat32Array, p: Vector2, bugs := false, near := false) -> Vector2:
 	var c := Vector2i(p.floor())
 	if not walkable(c):
 		return Vector2.ZERO
-	var a := _next_cell(field, c)
-	var b := _next_cell(field, a)
+	var a := _next_cell(field, c, bugs)
+	var b := a if near else _next_cell(field, a, bugs)
 	var aim := Vector2(b) + Vector2(0.5, 0.5)
 	if b == c:
 		return Vector2.ZERO
 	return (aim - p).normalized()
 
 
-func _field(to: Vector2i) -> PackedFloat32Array:
-	if not _fields.has(to):
+func _field(to: Vector2i, room: int) -> PackedFloat32Array:
+	var key := Vector3i(to.x, to.y, room)
+	if not _fields.has(key):
 		if _fields.size() > 48:
 			_fields.clear()
-		_fields[to] = _dijkstra(to)
-	return _fields[to]
+		_fields[key] = _dijkstra(to, room)
+	return _fields[key]
 
 
 # --- lookups ---
@@ -224,7 +350,7 @@ func room_at(p: Vector2) -> int:
 	return region[c.x + c.y * size.x] if inside(c) else -1
 
 
-## The closest point to `p` inside room `r`.
+## The closest point to `p` inside room `r`'s box.
 func clamp_to_room(r: int, p: Vector2, margin := 0.35) -> Vector2:
 	if r < 0 or r >= rooms.size() or room_at(p) == r:
 		return p
@@ -233,12 +359,38 @@ func clamp_to_room(r: int, p: Vector2, margin := 0.35) -> Vector2:
 	return p.clamp(lo, hi)
 
 
+## `p` if it is on room `r`'s floor, else the nearest point that is.
+func room_point(r: int, p: Vector2) -> Vector2:
+	if r < 0 or r >= rooms.size() or room_at(p) == r:
+		return p
+	var q := clamp_to_room(r, p)
+	return q if room_at(q) == r else _nearest_cell(rooms[r].cells, q)
+
+
+## Bugs round `r` sends: the round's share per room times the rooms in the chain.
+func wave_size(r: int) -> int:
+	return D.WAVE_PER_ROOM[mini(r, D.WAVE_PER_ROOM.size()) - 1] * maxi(1, rooms.size())
+
+
+## Bugs in each pack of round `r`: the original's pack for five rooms, scaled to the chain.
+func pack_size(r: int) -> int:
+	return ceili(D.PACK[mini(r, D.PACK.size()) - 1] * maxi(1, rooms.size()) / float(D.PACK_ROOMS))
+
+
 ## Packs the round `r` sends.
 func waves_in(r: int) -> int:
-	var n := 0
-	for g: Array in waves[r - 1]:
-		n += int(g[1])
-	return ceili(n / float(D.PACK[mini(r, D.PACK.size()) - 1]))
+	return ceili(wave_size(r) / float(pack_size(r)))
+
+
+func coins_in(r: int) -> int:
+	return rooms[r].coins if r >= 0 and r < rooms.size() else 0
+
+
+## How far a unit reaches from where it stands: ranged units on high ground reach farther.
+func reach(u: Dictionary, s: Dictionary) -> float:
+	if s.role in ["ranged", "lob"] and feature_at(u.pos) == "high":
+		return s.range + D.FEATURES.high.range
+	return s.range
 
 
 func over() -> bool:
@@ -250,9 +402,9 @@ func ustats(u: Dictionary) -> Dictionary:
 	return D.stats(u.kind, u.moded)
 
 
-## Whether this map's packs hold `kind`.
+## Whether `kind` (or the base it is a path of) is unlocked for this run.
 func allows(kind: String) -> bool:
-	return D.UNITS.has(kind) and D.UNITS[kind].pack in packs
+	return D.UNITS.has(kind) and D.base_of(kind) in unlocked
 
 
 func unit_stat(u: Dictionary, key: String) -> float:
@@ -297,7 +449,7 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 		if not walkable(Vector2i(goal.floor())):
 			goal = at
 		if not u.air:
-			goal = clamp_to_room(u.room, goal)
+			goal = room_point(u.room, goal)
 		var o := {"type": type, "at": goal if type != "stop" and type != "hold" else u.pos, "target": target, "n": 1 if keep_shape else group.size()}
 		if not keep_shape and group.size() > 1 and type in ["move", "attack_move"]:
 			if not flocks.has(u.room):
@@ -373,10 +525,15 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 				_hurt_bug(b, a.dmg * power)
 		"build":
 			var hp: float = D.TURRETS[a.turret].hp * pow(D.RANK_MULT, u.rank - 1)
-			var t := {"id": _id(), "kind": a.turret, "pos": at, "hp": hp, "max_hp": hp, "cd": 0.0, "life": a.life, "max_life": a.life,
-				"aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": u.room, "power": pow(D.RANK_MULT, u.rank - 1)}
+			# On a plinth it hits harder and stands for the whole round.
+			var plinth := feature_at(at) == "plinth"
+			var life: float = 1e6 if plinth else a.life
+			var t := {"id": _id(), "kind": a.turret, "pos": at, "hp": hp, "max_hp": hp, "cd": 0.0, "life": life, "max_life": life,
+				"aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": u.room, "plinth": plinth,
+				"power": pow(D.RANK_MULT, u.rank - 1) * (D.FEATURES.plinth.power if plinth else 1.0)}
 			turrets.append(t)
 			_ids[t.id] = t
+			u.built = t.id
 			events.append({"type": "place", "id": t.id, "kind": t.kind, "pos": t.pos})
 		"rampart":
 			var along := _steer(flow, at)
@@ -391,41 +548,58 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 	return true
 
 
-## Basic gacha: one coin, one random bundle of this round's pool, dropped into every room.
-func roll() -> bool:
-	if coins <= 0 or over():
+## Basic gacha: one of room `room`'s coins for a random bundle of what this run has unlocked,
+## dropped into that room only.
+func roll(room := 0) -> bool:
+	if coins_in(room) <= 0 or over() or state == "draft":
 		return false
-	var pool: Array = []
-	var weights: Array = []
-	for name: String in D.BUNDLES:
-		if D.BUNDLES[name].from <= round and D.BUNDLES[name].packs.all(func(p: String) -> bool: return p in packs):
-			pool.append(name)
-			weights.append(float(D.BUNDLES[name].w))
+	var pool := bundles()
 	if pool.is_empty():
 		return false
-	coins -= 1
-	var name: String = pool[rng.rand_weighted(PackedFloat32Array(weights))]
-	var b: Dictionary = D.BUNDLES[name]
-	for r in rooms.size():
-		var at: Vector2 = rooms[r].centre
-		var n := 0
-		for kind: String in b.get("units", {}):
-			for k in b.units[kind]:
-				# Spread the drop so a bundle lands as a crowd, not one stack.
-				var p := at + Vector2.from_angle(n * 2.4) * (0.3 + 0.18 * sqrt(n))
-				_add_unit(kind, p if room_at(p) == r else at, 1, r)
-				n += 1
+	var weights := PackedFloat32Array()
+	for name: String in pool:
+		weights.append(float(pool[name].w))
+	rooms[room].coins -= 1
+	var name: String = pool.keys()[rng.rand_weighted(weights)]
+	var b: Dictionary = pool[name]
+	var at: Vector2 = rooms[room].centre
+	var n := 0
+	for kind: String in b.get("units", {}):
+		for k in b.units[kind]:
+			# Spread the drop so a bundle lands as a crowd, not one stack.
+			var p := at + Vector2.from_angle(n * 2.4) * (0.3 + 0.18 * sqrt(n))
+			_add_unit(kind, p if room_at(p) == room else at, 1, room)
+			n += 1
 	for kind: String in b.get("effects", []):
 		_apply_effect(kind)
-	events.append({"type": "roll", "bundle": name})
+	events.append({"type": "roll", "bundle": name, "room": room, "pos": at})
 	return true
 
 
-## One coin for a random handful of chips.
-func exchange() -> bool:
-	if coins <= 0 or over():
+## What a roll can give this round: every pack bundle whose units are all unlocked, and for each
+## unlocked kind none of those holds, a bundle of that kind alone, so every unlock can drop.
+func bundles() -> Dictionary:
+	var out := {}
+	var held := {}
+	for name: String in D.BUNDLES:
+		var b: Dictionary = D.BUNDLES[name]
+		if b.from <= round and b.units.keys().all(allows):
+			out[name] = b
+			for k: String in b.units:
+				held[k] = true
+	for kind: String in unlocked:
+		if held.has(kind) or not D.UNITS.has(kind) or D.CHAMPIONS.has(kind):
+			continue
+		var n := clampi(roundi(D.SOLO_BUNDLE / float(D.UNITS[kind].get("shop", 225))), 1, 8)
+		out[D.UNITS[kind].get("name", kind)] = {"from": 1, "w": 6, "units": {kind: n}}
+	return out
+
+
+## One of room `room`'s coins for a random handful of chips, which every room shares.
+func exchange(room := 0) -> bool:
+	if coins_in(room) <= 0 or over() or state == "draft":
 		return false
-	coins -= 1
+	rooms[room].coins -= 1
 	var got := rng.randi_range(D.EXCHANGE[0], D.EXCHANGE[1])
 	chips += got
 	events.append({"type": "exchange", "amount": got})
@@ -434,7 +608,7 @@ func exchange() -> bool:
 
 ## A troop bought with chips for room `room`.
 func buy(kind: String, room := 0) -> bool:
-	if not D.SHOP.has(kind) or not allows(kind) or chips < D.SHOP[kind] or over():
+	if not D.SHOP.has(kind) or not allows(kind) or chips < D.SHOP[kind] or over() or rooms.is_empty():
 		return false
 	chips -= D.SHOP[kind]
 	room = clampi(room, 0, rooms.size() - 1)
@@ -457,20 +631,19 @@ func _apply_effect(kind: String) -> void:
 				u.hp += u.max_hp - was
 
 
-## Hero gacha: chips for a random hero of `tier`. Like every gacha it lands in every room.
-func summon(tier: int) -> bool:
+## Hero gacha: chips for a random unlocked hero of `tier`, into room `room`.
+func summon(tier: int, room := 0) -> bool:
 	var kinds := heroes(tier)
-	if chips < D.HERO_COST[tier] or kinds.is_empty() or over():
+	if chips < D.HERO_COST[tier] or kinds.is_empty() or over() or room < 0 or room >= rooms.size():
 		return false
 	chips -= D.HERO_COST[tier]
 	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
-	for r in rooms.size():
-		var u := _add_unit(kind, rooms[r].centre, 1, r)
-		events.append({"type": "summon", "id": u.id, "kind": u.kind, "pos": u.pos})
+	var u := _add_unit(kind, rooms[room].centre, 1, room)
+	events.append({"type": "summon", "id": u.id, "kind": u.kind, "pos": u.pos})
 	return true
 
 
-## Heroes of `tier` this map's packs can roll.
+## Heroes of `tier` this run has unlocked.
 func heroes(tier: int) -> Array:
 	var kinds: Array = []
 	for k: String in D.CHAMPIONS:
@@ -515,7 +688,7 @@ func set_mode(id: int, on: bool) -> bool:
 	u.order = {"type": "hold" if on else "stop", "at": u.pos, "target": -1}
 	u.wind = 0.0
 	u.walking = false
-	if state == "build":
+	if state != "wave":
 		u.moded = on
 		u.shift = 0.0
 	else:
@@ -561,10 +734,29 @@ func ready() -> void:
 		_start_wave()
 
 
+## Rounds held: every one after a win, the ones before the last otherwise.
+func survived() -> int:
+	return D.ROUNDS if state == "won" else round - 1
+
+
+## Unlock picks a finished run earns: one, and one more for every UNLOCK_EVERY rounds held.
+func unlock_picks() -> int:
+	return 1 + survived() / D.UNLOCK_EVERY
+
+
+## Up to UNLOCK_OFFER base kinds not in `owned`, drawn with the run's rng.
+func unlock_offer(owned: Array) -> Array:
+	var pool: Array = D.base_kinds().filter(func(k: String) -> bool: return not k in owned)
+	var out: Array = []
+	while out.size() < D.UNLOCK_OFFER and not pool.is_empty():
+		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	return out
+
+
 # --- the tick ---
 
 func step() -> void:
-	if over():
+	if over() or state == "draft":
 		return
 	tick += 1
 	# The view takes events after each step; a long run with no reader must not pile them up.
@@ -638,9 +830,7 @@ func _merge(kind: String, rank: int) -> void:
 func _start_wave() -> void:
 	state = "wave"
 	_queue.clear()
-	var groups: Array = []
-	for g: Array in waves[round - 1]:
-		groups.append([g[0], int(g[1])])
+	var groups: Array = [["basic", wave_size(round)]]
 	# Groups take turns so a wave is a mix, not one kind after another.
 	var left := true
 	while left:
@@ -657,22 +847,28 @@ func _start_wave() -> void:
 
 
 func _end_round() -> void:
-	coins += D.COINS_PER_ROUND
+	for r: Dictionary in rooms:
+		r.coins += D.COINS_PER_ROUND
+	turrets.clear()
+	zones.clear()
+	shots.clear()
 	if D.ARMY_RESETS:
 		units.clear()
-		turrets.clear()
-		zones.clear()
-		_index()
+	_index()
 	for u: Dictionary in units:
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.5)
+		u.ab = 0.0
 	events.append({"type": "cleared", "round": round})
-	if round >= waves.size():
+	if round >= D.ROUNDS:
 		state = "won"
 		return
 	round += 1
-	state = "build"
-	build_left = D.BUILD_TIME
-	chips += _stipend()
+	state = "draft"
+	_offer()
+	# Builders set their turrets back where they stood, waiting for the next wave.
+	for u: Dictionary in units:
+		if u.has("post") and ustats(u).get("ability", {}).get("name", "") == "build":
+			_use(u, u.post)
 
 
 func _stipend() -> int:
@@ -690,7 +886,7 @@ func _spawn() -> void:
 	if _in_pack == 1:
 		wave += 1
 	_spawn_t = D.SPAWN_GAP
-	if _in_pack >= D.PACK[mini(round, D.PACK.size()) - 1]:
+	if _in_pack >= pack_size(round):
 		_in_pack = 0
 		_spawn_t = D.PACK_GAP
 	var kind: String = _queue.pop_front()
@@ -737,6 +933,8 @@ func _move_bugs() -> void:
 		var foe := _bug_target(b, s)
 		b.biting = false
 		var speed: float = (s.speed + (D.CHARGE_SPEED if round >= D.CHARGE_ROUND else 0.0)) * (1.0 - b.slow if b.slow_t > 0.0 else 1.0)
+		if feature_at(b.pos) == "tar":
+			speed *= 1.0 - D.FEATURES.tar.slow
 		# Charge: once per bug, a short dash at the first squad body it goes for.
 		if b.get("lunge", 0.0) > 0.0:
 			b.lunge -= DT
@@ -754,7 +952,7 @@ func _move_bugs() -> void:
 					_hurt_squad(foe, s.dmg, b)
 					events.append({"type": "bite", "id": b.id, "target": foe.id, "kind": b.kind, "pos": b.pos, "to": foe.pos, "ranged": s.reach > 1.0})
 				continue
-			b.pos += (foe.pos - b.pos).normalized() * speed * DT
+			_bug_step(b, (foe.pos - b.pos).normalized() * speed * DT)
 		elif b.pos.distance_to(hive) - s.r - HIVE_R <= s.reach:
 			b.biting = true
 			b.aim = (hive - b.pos).angle()
@@ -763,10 +961,27 @@ func _move_bugs() -> void:
 				_hurt_hive(s.dmg)
 				events.append({"type": "bite", "id": b.id, "target": -1, "kind": b.kind, "pos": b.pos, "to": hive, "ranged": s.reach > 1.0})
 		else:
-			var dir := _steer(flow, b.pos)
+			var dir := _steer(flow, b.pos, true)
 			if dir != Vector2.ZERO:
 				b.aim = dir.angle()
-			b.pos += dir * speed * DT
+			# Cut off at a sandbag corner, it heads for the next cell instead.
+			if not _bug_step(b, dir * speed * DT):
+				_bug_step(b, _steer(flow, b.pos, true, true) * speed * DT)
+
+
+## Moves a bug by `d`, sliding along sandbags and walls instead of stepping onto them; false if
+## it could not move at all.
+func _bug_step(b: Dictionary, d: Vector2) -> bool:
+	var to: Vector2 = b.pos + d
+	if passable(Vector2i(to.floor())) or not passable(Vector2i(b.pos.floor())):
+		b.pos = to
+	elif passable(Vector2i(Vector2(to.x, b.pos.y).floor())):
+		b.pos.x = to.x
+	elif passable(Vector2i(Vector2(b.pos.x, to.y).floor())):
+		b.pos.y = to.y
+	else:
+		return false
+	return true
 
 
 func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
@@ -895,7 +1110,7 @@ func _passives() -> void:
 					b.taunt_t = t.time
 				u.taunt_cd = t.every if not hit.is_empty() else 0.25
 		# A builder places turrets by hand in the build phase; in a wave it rebuilds at its last spot by itself.
-		if s.has("ability") and s.ability.get("rebuild", false) and u.ab <= 0.0 and state == "wave" and (tick + u.id) % 10 == 0:
+		if s.has("ability") and s.ability.get("rebuild", false) and u.ab <= 0.0 and state == "wave" and (tick + u.id) % 10 == 0 and find(u.get("built", -1)).is_empty():
 			if not _use(u, u.get("post", u.pos)):
 				_use(u, u.pos)
 		if s.has("ability") and s.ability.get("auto", false) and u.ab <= 0.0 and u.shift <= 0.0 and (tick + u.id) % 10 == 0:
@@ -910,6 +1125,11 @@ func _passives() -> void:
 				go = near(u.pos, a.get("radius", 2.0)).size() >= 3
 			if go:
 				_use(u, u.pos)
+		if u.room >= 0 and u.room < rooms.size() and u.hp < u.max_hp:
+			for at: Vector2 in rooms[u.room].shrines:
+				if u.pos.distance_to(at) <= D.FEATURES.shrine.radius:
+					u.hp = minf(u.max_hp, u.hp + u.max_hp * D.FEATURES.shrine.heal * DT)
+					break
 
 
 func _move_units() -> void:
@@ -950,7 +1170,7 @@ func _move_units() -> void:
 		if not foe.is_empty():
 			var gap: float = u.pos.distance_to(foe.pos) - s.r - D.BUGS[foe.kind].r
 			u.aim = (foe.pos - u.pos).angle()
-			if gap <= s.range:
+			if gap <= reach(u, s):
 				if o.type != "hold":
 					u.push = 0.3
 				_attack(u, s, foe)
@@ -1012,7 +1232,8 @@ func _move_units() -> void:
 
 
 func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
-	var look: float = s.range + s.r + (0.6 if o.type == "hold" else 2.0)
+	var span := reach(u, s)
+	var look: float = span + s.r + (0.6 if o.type == "hold" else 2.0)
 	var least: float = s.get("min", 0.0) # a sieged gun cannot hit bugs this close
 	# Keep the last target while it stays in sight; look again only now and then.
 	var keep: Dictionary = _ids.get(u.target, {})
@@ -1030,7 +1251,7 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 			bd = d
 			best = b
 	# Idle units chase only so far from where they were told to stand.
-	if not best.is_empty() and o.type == "stop" and best.pos.distance_to(o.at) > s.range + D.LEASH:
+	if not best.is_empty() and o.type == "stop" and best.pos.distance_to(o.at) > span + D.LEASH:
 		best = {}
 	u.target = best.get("id", -1)
 	return best
@@ -1102,12 +1323,13 @@ func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 	if not u.air:
 		to = clamp_to_room(u.room, to)
 	var dir: Vector2
-	# Inside a room, and for flyers, the way is always straight.
-	if u.air or u.room >= 0 or to.distance_to(u.pos) < 1.5 or _clear_line(u.pos, to):
+	# Flyers, and units in a room with no rock inside it, walk straight; around pillars and walls
+	# a unit follows a distance field over its own room.
+	var plain: bool = u.room < 0 or u.room >= rooms.size() or not rooms[u.room].solid
+	if u.air or plain or to.distance_to(u.pos) < 1.5 or _clear_line(u.pos, to):
 		dir = (to - u.pos).normalized()
 	else:
-		var goal := Vector2i(to.floor())
-		dir = _steer(_field(goal) if walkable(goal) else flow, u.pos)
+		dir = _steer(_field(Vector2i(room_point(u.room, to).floor()), u.room), u.pos)
 	if dir == Vector2.ZERO:
 		dir = (to - u.pos).normalized()
 	u.pos += dir * minf(speed * DT, u.pos.distance_to(to))
@@ -1264,16 +1486,16 @@ func _collide() -> void:
 		if side[i] == 2 or move[i] == Vector2.ZERO:
 			continue
 		refs[i].pos = pos[i] + move[i].limit_length(cap[i])
-		_unstick(refs[i], rad[i])
+		_unstick(refs[i], rad[i], side[i] == 0)
 
 
-## Keeps a body out of the rock.
-func _unstick(x: Dictionary, r: float) -> void:
+## Keeps a body out of the rock, and bugs off sandbags.
+func _unstick(x: Dictionary, r: float, bug := false) -> void:
 	var c := Vector2i(x.pos.floor())
-	if not walkable(c):
+	if not _open(c, -1, bug):
 		var best := Vector2.INF
 		for d: Vector2i in NEIGHBOURS:
-			if walkable(c + d):
+			if _open(c + d, -1, bug):
 				var box := Rect2(Vector2(c + d), Vector2.ONE).grow(-0.02)
 				var p := Vector2(clampf(x.pos.x, box.position.x, box.end.x), clampf(x.pos.y, box.position.y, box.end.y))
 				if best == Vector2.INF or p.distance_to(x.pos) < best.distance_to(x.pos):
@@ -1283,7 +1505,7 @@ func _unstick(x: Dictionary, r: float) -> void:
 		return
 	for d: Vector2i in NEIGHBOURS:
 		var n := c + d
-		if walkable(n):
+		if _open(n, -1, bug):
 			continue
 		var box := Rect2(Vector2(n), Vector2.ONE)
 		var q := Vector2(clampf(x.pos.x, box.position.x, box.end.x), clampf(x.pos.y, box.position.y, box.end.y))

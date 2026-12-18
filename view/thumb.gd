@@ -26,29 +26,34 @@ static func ends(ci: CanvasItem, start: Vector2, end: Vector2, s: float) -> void
 	Ui.box(ci, Rect2(end - Vector2.ONE * s * 0.4, Vector2.ONE * s * 0.8), s * 0.2, Color("1e293b"), Ui.EDGE, maxf(1.0, s * 0.04))
 
 
-## A squad map's rows fitted and centred in `box`: floor, rooms, the nest and the hive.
-static func rows(ci: CanvasItem, rows: Array, box: Rect2) -> void:
+## Squad room features' colours, shared with the board; high ground is a lighter floor.
+const FEATURE_COL := {"plinth": Color("f59e0b"), "shrine": Color("22c55e"), "sandbag": Color("b08d57"), "tar": Color("292524")}
+
+
+## A squad room layout's rows (data/squad/rooms) fitted and centred in `box`, with a stub of hall
+## on each side: floor, rock left out, features in their colours.
+static func room(ci: CanvasItem, rows: Array, box: Rect2, features: Dictionary) -> void:
 	if rows.is_empty():
 		return
 	var w := String(rows[0]).length()
-	var s := minf(box.size.x / w, box.size.y / rows.size())
-	var at := box.get_center() - Vector2(w, rows.size()) * s / 2.0
-	for y in rows.size():
+	var h := rows.size()
+	var s := minf(box.size.x / (w + 2), box.size.y / h)
+	var at := box.get_center() - Vector2(w, h) * s / 2.0
+	var floor := Ui.GROUND_LO.lerp(Ui.TEXT, 0.18)
+	for x: float in [at.x - s, at.x + w * s]:
+		ci.draw_rect(Rect2(x, at.y + (h / 2 - 1) * s, s, 3 * s).grow(0.3), floor.lerp(Ui.GROUND_LO, 0.5))
+	var by_char := {}
+	for f: String in features:
+		by_char[features[f].char] = f
+	for y in h:
 		var row: String = rows[y]
 		for x in w:
 			var ch := row[x]
 			if ch == "#":
 				continue
-			var cell := Rect2(at + Vector2(x, y) * s, Vector2(s, s))
-			ci.draw_rect(cell.grow(0.3), Color(Ui.TEXT, 0.16) if ch >= "0" and ch <= "9" else Ui.TRACK)
-	for y in rows.size():
-		var row: String = rows[y]
-		for x in w:
-			var c := at + (Vector2(x, y) + Vector2(0.5, 0.5)) * s
-			if row[x] == "N":
-				ci.draw_circle(c, s * 1.2, Ui.BAD, true, -1.0, true)
-			elif row[x] == "H":
-				ci.draw_circle(c, s * 1.2, Color("f59e0b"), true, -1.0, true)
+			var f: String = by_char.get(ch, "")
+			var col: Color = FEATURE_COL.get(f, Ui.GROUND_LO.lerp(Ui.TEXT, 0.34) if f == "high" else floor)
+			ci.draw_rect(Rect2(at + Vector2(x, y) * s, Vector2(s, s)).grow(0.3), col)
 
 
 ## The whole room fitted and centred in `box`.

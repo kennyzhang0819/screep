@@ -1,10 +1,10 @@
 extends Node2D
-## The title page: the game's name and three buttons over a live round of the first level that
+## The title page: the game's name and its buttons over a live round of the first level that
 ## the bot plays behind a soft veil.
 
 const Ui := preload("res://view/ui.gd")
 
-signal chose(action: String) # "free" (squad free play), "squad" (campaign), "play" (classic levels), "create" or "quit"
+signal chose(action: String) # "squad" (a squad defense run), "play" (classic levels), "create" or "quit"
 
 const BUTTON := Vector2(280, 64)
 
@@ -61,7 +61,7 @@ func _draw() -> void:
 	Ui.emoji(self, "basic", c + Vector2(-212, -118 + bob), 54)
 	Ui.emoji(self, "fast", c + Vector2(214, -128 - bob), 48)
 	Ui.text(self, c + Vector2(0, -130), "Screep", 96, Ui.TEXT, 800)
-	var rows := [["Play", "free"], ["Campaign", "squad"], ["Classic", "play"], ["Create", "create"], ["Quit", "quit"]]
+	var rows := [["Play", "squad"], ["Classic", "play"], ["Create", "create"], ["Quit", "quit"]]
 	for i in rows.size():
 		var r := button_rect(i)
 		var hot := r.has_point(_hover)

@@ -1,10 +1,11 @@
 extends RefCounted
-## Scripted squad player for checks and the title backdrop. Each build phase it rolls every coin,
-## spends chips on heroes, a share of the rest on paths and the rest on guards for the thinnest
-## room, stands melee on the lane and the rest behind, sieges its howitzers once they stand, then
-## starts the wave. Builders set turrets beside the lane in the build phase and rebuild them there
-## by themselves; each room casts at its bugs.
-## `active` false makes the idle player that never draws, orders or casts.
+## Scripted squad player for checks. It takes the first room each draft. Each build phase it rolls
+## every room's coins into that room, spends chips on heroes for the thinnest room, a share of the
+## rest on paths and the rest on guards for the thinnest room, stands melee on the lane and the
+## rest behind, sieges its howitzers once they stand, then starts the wave. Builders set turrets on
+## plinths or beside the lane in the build phase and rebuild them there by themselves; each room
+## casts at its bugs.
+## `active` false makes the idle player that never draws, orders or casts; it still drafts rooms.
 
 const Squad := preload("res://sim/squad.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -21,6 +22,9 @@ func _init(plays := true) -> void:
 
 
 func act(sim: Squad) -> void:
+	if sim.state == "draft":
+		sim.pick(0)
+		return
 	if not active or sim.over():
 		return
 	if sim.state == "build":
@@ -39,23 +43,30 @@ func act(sim: Squad) -> void:
 
 
 func _build(sim: Squad) -> void:
-	# Coins roll the basic gacha; the round's chips go on heroes.
-	while sim.coins > 0 and sim.roll():
-		pass
+	# Each room's coins roll the basic gacha there; the round's chips go on heroes.
+	for r in sim.rooms.size():
+		while sim.coins_in(r) > 0 and sim.roll(r):
+			pass
 	for tier: int in [1, 0]:
-		while sim.chips >= D.HERO_COST[tier] and sim.summon(tier):
+		while sim.chips >= D.HERO_COST[tier] and sim.summon(tier, _thinnest(sim)):
 			pass
 	_paths(sim, int(sim.chips * PATH_SHARE))
 	# Leftover chips buy guards for the room with the fewest bodies.
 	while sim.chips >= D.SHOP.guard and sim.buy("guard", _thinnest(sim)):
 		pass
 	_post(sim)
-	# Builders set a turret beside the lane, alternating sides; in the wave they rebuild there.
+	# Builders without a turret set one on a free plinth, else beside the lane, alternating sides;
+	# in the wave they rebuild there.
 	for u: Dictionary in sim.units:
 		var s := sim.ustats(u)
-		if u.room >= 0 and s.has("ability") and s.ability.get("rebuild", false):
+		if u.room >= 0 and s.get("ability", {}).get("name", "") == "build" and sim.find(u.get("built", -1)).is_empty():
 			var side := 2.5 if u.id % 2 == 0 else -2.5
-			sim.cast(u.id, sim.rooms[u.room].centre + Vector2(-1.0 + (u.id % 3), side))
+			var aim: Vector2 = sim.room_point(u.room, sim.rooms[u.room].centre + Vector2(-1.0 + (u.id % 3), side))
+			for c: Vector2i in sim.rooms[u.room].cells:
+				if sim.feature_at(Vector2(c)) == "plinth" and sim.can_place(c):
+					aim = Vector2(c) + Vector2(0.5, 0.5)
+					break
+			sim.cast(u.id, aim)
 
 
 ## Each kind's first path, a unit at a time and a room at a time, while the budget lasts.
@@ -104,10 +115,10 @@ func _post(sim: Squad) -> void:
 		var front: Array = []
 		var back: Array = []
 		for u: Dictionary in sim.units:
-			if u.room == r:
+			if u.room == r and not u.moded:
 				(front if D.stats(u.kind).role == "melee" else back).append(u.id)
 		sim.order(front, "attack_move", c)
-		sim.order(back, "attack_move", c + Vector2(3.0, 0))
+		sim.order(back, "attack_move", sim.room_point(r, (sim.hive - c).normalized() * 3.0 + c))
 
 
 func _cast(sim: Squad) -> void:

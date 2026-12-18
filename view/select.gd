@@ -6,9 +6,6 @@ extends Node2D
 const Ui := preload("res://view/ui.gd")
 const Levels := preload("res://view/levels.gd")
 const Thumb := preload("res://view/thumb.gd")
-const Sprites := preload("res://view/sprites.gd")
-const Fluent := preload("res://view/fluent.gd")
-const SquadDefs := preload("res://sim/squad_defs.gd")
 
 signal back
 signal picked(id: String) # "" in edit mode means a new level
@@ -17,7 +14,7 @@ const CARD := Vector2(280, 232)
 const GAP := 24.0
 const SHADE := Color(0.06, 0.09, 0.16, 0.1)
 
-var mode := "play" # play, edit or squad
+var mode := "play" # play or edit
 var screen := Rect2()
 var _hits: Array = []
 var _rooms := {}
@@ -28,16 +25,8 @@ var _time := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	for id: String in _ids():
-		_rooms[id] = Levels.squad_map(id) if mode == "squad" else Levels.load_level(id)
-
-
-func _ids() -> Array:
-	return Levels.squad_ids() if mode == "squad" else Levels.ids()
-
-
-func _key(id: String) -> String:
-	return ("squad:" + id) if mode == "squad" else id
+	for id: String in Levels.ids():
+		_rooms[id] = Levels.load_level(id)
 
 
 func _process(delta: float) -> void:
@@ -47,7 +36,7 @@ func _process(delta: float) -> void:
 
 
 func cards() -> Array:
-	var list: Array = _ids()
+	var list: Array = Levels.ids()
 	if mode == "edit":
 		list.append("")
 	return list
@@ -95,7 +84,7 @@ func _draw() -> void:
 	var b := Rect2(screen.position.x + 20, top, 96, 66)
 	Ui.box(self, b, 16, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
 	Ui.text(self, b.get_center(), "Back", 20, Ui.TEXT, 600)
-	Ui.text(self, Vector2(screen.get_center().x, top + 33), {"edit": "Create", "squad": "Squad"}.get(mode, "Levels"), 32, Ui.TEXT, 700)
+	Ui.text(self, Vector2(screen.get_center().x, top + 33), "Create" if mode == "edit" else "Levels", 32, Ui.TEXT, 700)
 	var list := cards()
 	for i in list.size():
 		var r := card_rect(i)
@@ -106,7 +95,7 @@ func _draw() -> void:
 
 
 func _card(r: Rect2, id: String, i: int) -> void:
-	var open := mode == "edit" or Levels.opened(_ids(), i, "squad:" if mode == "squad" else "")
+	var open := mode == "edit" or Levels.unlocked(i)
 	var hot := open and r.has_point(_hover)
 	var lift := Vector2(0, -3) if hot else Vector2.ZERO
 	r.position += lift
@@ -121,31 +110,16 @@ func _card(r: Rect2, id: String, i: int) -> void:
 		_hits.append([r, ""])
 		return
 	var room: Dictionary = _rooms.get(id, {})
-	if mode == "squad":
-		Thumb.rows(self, room.get("rows", []), pic.grow(-10))
-		_packs(pic, room.get("packs", SquadDefs.PACK_IDS))
-	else:
-		Thumb.draw(self, room, pic.grow(-10))
+	Thumb.draw(self, room, pic.grow(-10))
 	if not open:
 		Ui.box(self, pic, 14, Color(Ui.BG, 0.6))
 		_lock(pic.get_center())
 	Ui.text(self, Vector2(r.position.x + 18, r.end.y - 42), "%d  %s" % [i + 1, room.get("name", id)], 19, Ui.TEXT if open else Ui.FAINT, 700, HORIZONTAL_ALIGNMENT_LEFT)
-	var got := Levels.stars(_key(id))
+	var got := Levels.stars(id)
 	for k in 3:
 		_star(Vector2(r.end.x - 74 + k * 24, r.end.y - 20), 10, k < got)
 	if open:
 		_hits.append([r, id])
-
-
-## A squad map's unit packs: one small tile each, with the pack's emoji, along the picture's top.
-func _packs(pic: Rect2, packs: Array) -> void:
-	for i in packs.size():
-		var p: Dictionary = SquadDefs.PACKS.get(packs[i], {})
-		var r := Rect2(pic.end.x - 8 - (packs.size() - i) * 34, pic.position.y + 8, 30, 30)
-		Ui.box(self, r, 8, Ui.CARD, Ui.LINE, 1.0)
-		var t := Fluent.texture(Sprites.glyph(p.get("icon", "")), 22.0 * Sprites.screen_scale(self))
-		if t != null:
-			draw_texture_rect(t, Rect2(r.get_center() - Vector2(11, 11), Vector2(22, 22)), false)
 
 
 func _star(c: Vector2, rad: float, on: bool) -> void:

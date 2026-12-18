@@ -1,10 +1,12 @@
 extends Node2D
-## Squad defense on screen, played like an RTS. Left-drag box-selects, a click picks one unit
-## (double-click: every one of its kind), right-click moves or attacks. F then click attack-moves,
-## X stops, H holds, M moves, Q uses the lead unit's ability, E switches its mode (siege). Units of
-## one kind show their paths beside the command card. Ctrl+1-9 sets a group and 1-9 recalls it.
-## WASD, arrow keys or a middle-drag pan, the wheel zooms, Space looks at the held choke.
-## The view only reads `sim`; input becomes sim commands.
+## Squad defense on screen, played like an RTS. A run opens on a room draft and drafts one more
+## room after each round. Left-drag box-selects, a click picks one unit (double-click: every one
+## of its kind) or focuses the room under it, right-click moves or attacks. F then click
+## attack-moves, X stops, H holds, M moves, Q uses the lead unit's ability, E switches its mode
+## (siege). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
+## 1-9 recalls it. Tab cycles the focused room, whose coins the panel spends. WASD, arrow keys or
+## a middle-drag pan, the wheel zooms, Space looks at the busiest room. A finished run offers
+## unlocks. The view only reads `sim`; input becomes sim commands.
 
 const Sprites := preload("res://view/sprites.gd")
 const Fluent := preload("res://view/fluent.gd")
@@ -14,11 +16,12 @@ const Ui := preload("res://view/ui.gd")
 const Fx := preload("res://view/fx.gd")
 const Anim := preload("res://view/anim.gd")
 const Main := preload("res://view/main.gd")
+const Thumb := preload("res://view/thumb.gd")
 
 signal leave
 signal finished(won: bool, lives: int, max_lives: int)
+signal unlock(kind: String) # a kind picked on the end screen, to keep for later runs
 
-const MAP := "res://data/squad/hive.json"
 const TILE := 48.0
 const ZOOM_MIN := 0.45
 const ZOOM_MAX := 2.0
@@ -39,9 +42,12 @@ const PATH_STATS := [["hp", "HP"], ["dmg", "DMG"], ["range", "RNG"], ["rate", "S
 const TRAITS := {"armor": "Armor", "taunt": "Taunt", "chill": "Slow", "aura": "Aura", "thorns": "Thorns", "regen": "Regen", "death": "Blast"}
 
 var sim: Squad
-var map_data := {}
-var map_id := ""
+var unlocked: Array = [] # base kinds this player has; empty means every kind
+var focus := 0 # the room whose coins the panel spends
 var _reported := false
+var _offer: Array = [] # kinds offered on the end screen
+var _picks_left := 0
+var _pan_seen := Vector2.INF
 var screen := Rect2()
 var zoom := 1.0
 var pan := Vector2.ZERO
@@ -70,7 +76,6 @@ var _beams: Array = [] # {a, b, t}
 var _texts: Array = [] # {pos, text, col, t}
 var _marks: Array = [] # move and attack markers: {pos, col, t}
 var _toast := {"text": "", "t": 0.0}
-var intro := "" # shown as the map opens, when it brings a new pack
 
 
 ## Walk frame for a body: legs swap only while the sim has it walking, never from being nudged.
@@ -107,8 +112,6 @@ func _icon(ci: CanvasItem, kind: String, at: Vector2, size: float) -> void:
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if map_data.is_empty():
-		map_data = JSON.parse_string(FileAccess.get_file_as_string(MAP))
 	_ground = Main._make_ground()
 	_terrain = Node2D.new()
 	_terrain.show_behind_parent = true
@@ -123,8 +126,6 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	restart()
-	if intro != "":
-		_toast = {"text": intro, "t": 7.0}
 	if Ui._baked.is_empty():
 		Ui.bake_emoji(self)
 	if not Sprites.ready():
@@ -137,9 +138,12 @@ func _layout() -> void:
 
 func restart(game_seed := 0) -> void:
 	sim = Squad.new()
-	sim.load_map(map_data, game_seed if game_seed != 0 else randi())
+	sim.start(game_seed if game_seed != 0 else randi(), unlocked)
 	_reported = false
-	selected = sim.units.map(func(u: Dictionary) -> int: return u.id)
+	_offer = []
+	_picks_left = 0
+	focus = 0
+	selected = []
 	groups.clear()
 	mode = ""
 	menu = false
@@ -150,11 +154,15 @@ func restart(game_seed := 0) -> void:
 	_texts.clear()
 	_marks.clear()
 	_terrain.queue_redraw()
-	look_at_tile(sim.rooms[0].centre)
 
 
-## The room the player is looking at: the one under the middle of the screen, else the nearest.
+## The room the panel's coins, rolls, heroes and shop are for.
 func focus_room() -> int:
+	return clampi(focus, 0, maxi(0, sim.rooms.size() - 1))
+
+
+## The room nearest the middle of the screen.
+func _room_in_view() -> int:
 	var mid := board_at(screen.get_center())
 	var best := 0
 	var bd := INF
@@ -216,7 +224,14 @@ func _process(delta: float) -> void:
 		_animate(delta)
 	if sim.over() and not _reported:
 		_reported = true
+		_picks_left = sim.unlock_picks()
+		_offer = sim.unlock_offer(_owned())
 		finished.emit(sim.state == "won", ceili(sim.hive_hp), int(D.HIVE_HP))
+	# Moving the camera focuses the room it comes to rest over.
+	if pan != _pan_seen:
+		if _pan_seen != Vector2.INF and not sim.rooms.is_empty():
+			focus = _room_in_view()
+		_pan_seen = pan
 	_shake *= exp(-14.0 * delta)
 	_toast.t = maxf(0.0, _toast.t - delta)
 	var alive := {}
@@ -318,8 +333,13 @@ func _take_events() -> void:
 				_say("+%d chips" % e.amount)
 			"roll":
 				_shake = maxf(_shake, 5.0)
-				for r: Dictionary in sim.rooms:
-					fx.ring(px(r.centre), Ui.ACCENT, 10.0, TILE * 4.0, 0.6, 4.0)
+				fx.ring(at, Ui.ACCENT, 10.0, TILE * 4.0, 0.6, 4.0)
+			"room":
+				_terrain.queue_redraw()
+				focus = e.room
+				look_at_tile(e.pos)
+				_pan_seen = pan
+				fx.ring(at, Ui.ACCENT, 10.0, TILE * 6.0, 0.7, 4.0)
 	sim.events.clear()
 
 
@@ -413,7 +433,13 @@ func _key(k: InputEventKey) -> void:
 		KEY_E:
 			_mode()
 		KEY_SPACE:
-			look_at_tile(sim.rooms[_busiest_room()].centre)
+			if not sim.rooms.is_empty():
+				look_at_tile(sim.rooms[_busiest_room()].centre)
+		KEY_TAB:
+			if not sim.rooms.is_empty():
+				focus = (focus_room() + (-1 if k.shift_pressed else 1) + sim.rooms.size()) % sim.rooms.size()
+				look_at_tile(sim.rooms[focus].centre)
+				_pan_seen = pan
 		KEY_F2:
 			selected = sim.units.map(func(u: Dictionary) -> int: return u.id)
 		KEY_R:
@@ -500,7 +526,7 @@ func _lead() -> Dictionary:
 
 
 func _left_down(at: Vector2, shift: bool, double: bool) -> void:
-	if menu or sim.over():
+	if menu or sim.over() or sim.state == "draft":
 		_tap_ui(at, false)
 		return
 	var hit := _tap_ui(at, false)
@@ -546,6 +572,10 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 				var view := Rect2(board_at(screen.position), screen.size / zoom / TILE)
 				picked = sim.units.filter(func(v: Dictionary) -> bool: return v.kind == u.kind and view.has_point(v.pos)).map(func(v: Dictionary) -> int: return v.id)
 			_last_click = {"t": _time, "id": u.id}
+			if u.room >= 0:
+				focus = u.room
+		elif sim.room_at(board_at(at)) >= 0:
+			focus = sim.room_at(board_at(at))
 	else:
 		# A box takes every unit whose body it touches, not just those whose middle is inside.
 		for u: Dictionary in sim.units:
@@ -621,10 +651,16 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			return action
 		if action.begins_with("buy:"):
 			sim.buy(action.substr(4), focus_room())
+		elif action.begins_with("draft:"):
+			sim.pick(int(action.substr(6)))
+		elif action.begins_with("unlock:"):
+			_take_unlock(action.substr(7))
 		elif action.begins_with("path:"):
 			_specialize(action.substr(5))
 		elif action == "shop":
 			_shop_open = not _shop_open
+		elif action.begins_with("focus:"):
+			focus = int(action.substr(6))
 		elif action.begins_with("unit:"):
 			selected = [int(action.substr(5))]
 		elif action.begins_with("theme:"):
@@ -632,10 +668,10 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			_ground = Main._make_ground()
 			_terrain.queue_redraw()
 		match action:
-			"roll": sim.roll()
-			"exchange": sim.exchange()
-			"summon0": sim.summon(0)
-			"summon1": sim.summon(1)
+			"roll": sim.roll(focus_room())
+			"exchange": sim.exchange(focus_room())
+			"summon0": sim.summon(0, focus_room())
+			"summon1": sim.summon(1, focus_room())
 			"ready": sim.ready()
 			"menu": menu = true
 			"resume": menu = false
@@ -661,6 +697,8 @@ func _draw_terrain() -> void:
 	var shade := Color(0, 0, 0, 0.35 if dark else 0.12)
 	var map := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
 	_terrain.draw_rect(map.grow(4000.0), rock)
+	if sim.rooms.is_empty():
+		return
 	var halls := _hall_rects()
 	var rooms: Array = sim.rooms.map(func(r: Dictionary) -> Rect2: return Rect2(px(r.lo), px(r.hi - r.lo)))
 	var rad := TILE * 0.45
@@ -681,6 +719,58 @@ func _draw_terrain() -> void:
 	for r: Rect2 in rooms:
 		Ui.box(_terrain, r, TILE * 0.7, room, Color(Ui.LINE, 0.9), 2.0)
 		Ui.box(_terrain, r.grow(-TILE * 0.35), TILE * 0.5, Color(Ui.TEXT, 0.018))
+	# Rock inside a room's box: pillars, walls and cut corners, a run of cells at a time.
+	for rm: Dictionary in sim.rooms:
+		if not rm.solid:
+			continue
+		for y in range(int(rm.lo.y), int(rm.hi.y)):
+			var x := int(rm.lo.x)
+			while x < int(rm.hi.x):
+				if sim.walkable(Vector2i(x, y)):
+					x += 1
+					continue
+				var x0 := x
+				while x < int(rm.hi.x) and not sim.walkable(Vector2i(x, y)):
+					x += 1
+				_terrain.draw_rect(Rect2(px(Vector2(x0, y)), Vector2(x - x0, 1) * TILE).grow(0.5), rock)
+	_draw_features(floor)
+
+
+## Plinths, shrines, high ground, sandbags and tar, each drawn flat on its cells.
+func _draw_features(floor: Color) -> void:
+	var tar := floor.lerp(Thumb.FEATURE_COL.tar, 0.55)
+	for rm: Dictionary in sim.rooms:
+		for c: Vector2i in rm.cells:
+			var f := sim.feature_at(Vector2(c))
+			if f == "":
+				continue
+			var r := Rect2(px(Vector2(c)), Vector2.ONE * TILE)
+			match f:
+				"high":
+					_terrain.draw_rect(r, Color(Ui.TEXT, 0.07))
+					for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+						if sim.feature_at(Vector2(c + d)) != "high":
+							var a := r.get_center() + Vector2(d) * TILE * 0.5 + Vector2(d).orthogonal() * TILE * 0.5
+							_terrain.draw_line(a, a - Vector2(d).orthogonal() * TILE, Color(Ui.TEXT, 0.3), 2.0)
+				"tar":
+					Ui.box(_terrain, r.grow(3.0), TILE * 0.35, tar)
+					if (c.x * 7 + c.y * 3) % 5 == 0:
+						_terrain.draw_arc(r.get_center() + Vector2(c.y % 3 - 1, c.x % 3 - 1) * TILE * 0.15, TILE * 0.12, 0.0, TAU, 16, Color(floor, 0.5), 2.0, true)
+				"sandbag":
+					var bag: Color = Thumb.FEATURE_COL.sandbag
+					for k in 2:
+						Ui.box(_terrain, Rect2(r.position + Vector2(4, 4 + k * TILE * 0.47), Vector2(TILE - 8, TILE * 0.42)), 9, bag, bag.darkened(0.35), 2.0)
+				"plinth":
+					Ui.box(_terrain, r.grow(-4.0), 10, Ui.PLATE, Thumb.FEATURE_COL.plinth, 2.5)
+	for rm: Dictionary in sim.rooms:
+		for at: Vector2 in rm.shrines:
+			var c := px(at)
+			var green: Color = Thumb.FEATURE_COL.shrine
+			_terrain.draw_circle(c, D.FEATURES.shrine.radius * TILE, Color(green, 0.07), true, -1.0, true)
+			_terrain.draw_arc(c, D.FEATURES.shrine.radius * TILE, 0.0, TAU, 64, Color(green, 0.45), 2.0, true)
+			var t := Fluent.texture(D.FEATURES.shrine.emoji, 96.0)
+			if t != null:
+				_terrain.draw_texture_rect(t, Rect2(c - Vector2.ONE * TILE * 0.42, Vector2.ONE * TILE * 0.84), false)
 
 
 ## The floor outside rooms (halls and yards) as a few rectangles: each row's runs, stacked while they match.
@@ -710,9 +800,13 @@ func _hall_rects() -> Array:
 
 
 func _draw() -> void:
+	if sim.rooms.is_empty():
+		return
 	var base := Transform2D(0.0, Vector2(randf() - 0.5, randf() - 0.5) * _shake)
 	draw_set_transform_matrix(base)
 	fx.base = base
+	var fr: Dictionary = sim.rooms[focus_room()]
+	Ui.box(self, Rect2(px(fr.lo), px(fr.hi - fr.lo)).grow(3.0), TILE * 0.75, Ui.CLEAR, Ui.ACCENT, 3.0)
 	_draw_hive(base)
 	for z: Dictionary in sim.zones:
 		_draw_zone(z)
@@ -929,6 +1023,13 @@ func _draw_ui() -> void:
 	var s := screen
 	var top := s.position.y + 18
 	var end := _round_card(s.position.x + 20, top)
+	if sim.state == "draft":
+		_button(Rect2(s.end.x - 20 - 92, top, 92, BAR_H), "Menu", "menu")
+		_draw_draft()
+		if menu:
+			_draw_menu()
+		return
+	_room_badges()
 	if sim.state == "build":
 		var r := Rect2(end + 10, top, 132, BAR_H)
 		Ui.box(ui, r, 14, Ui.ACCENT, Ui.CLEAR, 0.0, SHADE, 14, Vector2(0, 4))
@@ -942,6 +1043,10 @@ func _draw_ui() -> void:
 		var r := Rect2(_box.from, Vector2.ZERO).expand(_box.to)
 		ui.draw_rect(r, Color(SELECT, 0.1))
 		ui.draw_rect(r, SELECT, false, 1.5)
+	elif _box.is_empty() and mode == "" and not menu and not sim.over() and not _over_ui(_mouse):
+		var f := sim.feature_at(board_at(_mouse))
+		if f != "":
+			_draw_tip(Rect2(_mouse - Vector2(0, 8), Vector2.ZERO), D.FEATURES[f].name, D.FEATURES[f].desc)
 	if _toast.t > 0.0:
 		var a: float = minf(1.0, _toast.t / 0.4)
 		var w := Ui.text_w(_toast.text, 20) + 44
@@ -956,7 +1061,7 @@ func _draw_ui() -> void:
 
 ## Round of the run and wave of the round in one small pill; returns its right edge.
 func _round_card(x: float, y: float) -> float:
-	var parts := [["ROUND", "%d/%d" % [sim.round, sim.waves.size()]], ["WAVE", "%d/%d" % [sim.wave, sim.waves_in(sim.round)]]]
+	var parts := [["ROUND", "%d/%d" % [sim.round, D.ROUNDS]], ["WAVE", "%d/%d" % [sim.wave if sim.state == "wave" else 0, sim.waves_in(sim.round)]]]
 	var w := 16.0
 	for p: Array in parts:
 		w += Ui.text_w(p[0], 12) + 6 + Ui.text_w(p[1], 19) + 16
@@ -999,12 +1104,15 @@ func _draw_draw_panel() -> void:
 	var h := 14 + 40 + 2 * 62 + shop_h + 8
 	Ui.box(ui, Rect2(x, y, w, h), 20, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
 	var wy := y + 14 + 16
-	Ui.text(ui, Vector2(x + 18, wy), "%s%d" % [Ui.COIN, sim.coins], 22, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_LEFT)
+	var room := focus_room()
+	var coins := sim.coins_in(room)
+	Ui.text(ui, Vector2(x + 18, wy), "%s%d" % [Ui.COIN, coins], 22, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, Vector2(x + w / 2.0 - 6, wy), sim.rooms[room].name, 13, Ui.MUTED, 600)
 	var chips := str(sim.chips)
 	Ui.text(ui, Vector2(x + w - 18, wy), chips, 22, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_RIGHT)
 	_amber_icon(Vector2(x + w - 30 - Ui.text_w(chips, 22), wy), 9)
 	y += 40
-	var rows := [["Roll", "roll", sim.coins > 0, -1], ["Exchange", "exchange", sim.coins > 0, -1],
+	var rows := [["Roll", "roll", coins > 0, -1], ["Exchange", "exchange", coins > 0, -1],
 		["Hero", "summon0", sim.chips >= D.HERO_COST[0] and not sim.heroes(0).is_empty(), D.HERO_COST[0]],
 		["Great", "summon1", sim.chips >= D.HERO_COST[1] and not sim.heroes(1).is_empty(), D.HERO_COST[1]]]
 	var bw := (w - 28 - 8) / 2.0
@@ -1246,7 +1354,7 @@ func _draw_menu() -> void:
 	var c := s.get_center()
 	Ui.box(ui, Rect2(c - Vector2(190, 180), Vector2(380, 420)), 24, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
 	Ui.text(ui, c + Vector2(0, -132), "Paused", 32, Ui.TEXT, 700)
-	var rows := [["Resume", "resume"], ["Restart", "restart"], ["Levels", "leave"]]
+	var rows := [["Resume", "resume"], ["Restart", "restart"], ["Leave", "leave"]]
 	for i in rows.size():
 		var r := Rect2(c + Vector2(-140, -86 + i * 76), Vector2(280, 60))
 		Ui.box(ui, r, 16, Ui.ACCENT if i == 0 else Ui.CARD, Ui.CLEAR if i == 0 else Ui.LINE, 1.0)
@@ -1261,20 +1369,118 @@ func _draw_menu() -> void:
 		_hits.append([Rect2(at - Vector2(28, 28), Vector2(56, 56)), "theme:%d" % i])
 
 
+## Over each room, its coins in a small pill; the focused room's is outlined. A tap focuses it.
+func _room_badges() -> void:
+	for i in sim.rooms.size():
+		var rm: Dictionary = sim.rooms[i]
+		var at := pan + px(Vector2(rm.centre.x, rm.lo.y)) * zoom - Vector2(0, 22)
+		var label := "%s%d" % [Ui.COIN, sim.coins_in(i)]
+		var r := Rect2(at - Vector2(Ui.text_w(label, 15) / 2.0 + 12, 15), Vector2(Ui.text_w(label, 15) + 24, 30))
+		var on := i == focus_room()
+		Ui.box(ui, r, 15, Ui.CARD, Ui.ACCENT if on else Ui.LINE, 2.0 if on else 1.0, SHADE, 8, Vector2(0, 2))
+		Ui.text(ui, r.get_center(), label, 15, Ui.TEXT, 700)
+		_hits.append([r, "focus:%d" % i])
+
+
+func draft_rect(i: int) -> Rect2:
+	var n := sim.draft.size()
+	var card := Vector2(300, 300)
+	var x0 := screen.get_center().x - (n * card.x + (n - 1) * 24.0) / 2.0
+	return Rect2(Vector2(x0 + i * (card.x + 24.0), screen.get_center().y - card.y / 2.0 + 24.0), card)
+
+
+## The features a layout holds, in the order D.FEATURE_IDS lists them.
+func layout_features(id: String) -> Array:
+	var rows := "".join(D.ROOMS[id].rows)
+	return D.FEATURE_IDS.filter(func(f: String) -> bool: return f != "" and D.FEATURES[f].char in rows)
+
+
+## The room draft: one card per offered layout, drawn small, with its name and its features.
+func _draw_draft() -> void:
+	ui.draw_rect(screen, Color(Ui.BG, 0.92 if sim.rooms.is_empty() else 0.72))
+	_hits.append([screen, "modal"])
+	Ui.text(ui, Vector2(screen.get_center().x, draft_rect(0).position.y - 44), "Room %d" % (sim.rooms.size() + 1), 30, Ui.TEXT, 700)
+	var tip := []
+	for i in sim.draft.size():
+		var id: String = sim.draft[i]
+		var lay: Dictionary = D.ROOMS[id]
+		var r := draft_rect(i)
+		var hot := r.has_point(_mouse)
+		if hot:
+			r.position.y -= 4
+		Ui.box(ui, r, 20, Ui.CARD, Ui.ACCENT if hot else Ui.LINE, 2.0 if hot else 1.0, SHADE, 18, Vector2(0, 6))
+		var pic := Rect2(r.position + Vector2(14, 14), Vector2(r.size.x - 28, 206))
+		Ui.box(ui, pic, 14, Ui.GROUND_LO.lerp(Ui.GROUND_HI, 0.5))
+		Thumb.room(ui, lay.rows, pic.grow(-14), D.FEATURES)
+		Ui.text(ui, Vector2(r.position.x + 20, r.end.y - 50), lay.name, 20, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(ui, Vector2(r.position.x + 20, r.end.y - 24), "%d×%d" % [lay.size.x, lay.size.y], 14, Ui.MUTED, 600, HORIZONTAL_ALIGNMENT_LEFT)
+		var fs := layout_features(id)
+		for k in fs.size():
+			var t := Fluent.texture(D.FEATURES[fs[k]].emoji, 26.0 * Sprites.screen_scale(ui))
+			var tr := Rect2(Vector2(r.end.x - 20 - (fs.size() - k) * 36 + 4, r.end.y - 52), Vector2(32, 32))
+			Ui.box(ui, tr, 8, Ui.EMPTY)
+			if t != null:
+				ui.draw_texture_rect(t, tr.grow(-4), false)
+		_hits.append([r, "draft:%d" % i])
+		if hot:
+			tip = [r, lay.name, "\n".join(fs.map(func(f: String) -> String: return "%s: %s" % [D.FEATURES[f].name, D.FEATURES[f].desc.replace("\n", " ")]))]
+	if not tip.is_empty() and tip[2] != "":
+		_draw_tip(tip[0], tip[1], tip[2])
+
+
+## Base kinds the player has, for the unlock offer.
+func _owned() -> Array:
+	return unlocked if not unlocked.is_empty() else D.base_kinds()
+
+
+func _take_unlock(kind: String) -> void:
+	if not kind in _offer or _picks_left <= 0:
+		return
+	unlocked.append(kind)
+	unlock.emit(kind)
+	_picks_left -= 1
+	_offer = sim.unlock_offer(_owned()) if _picks_left > 0 else []
+
+
+func unlock_rect(i: int) -> Rect2:
+	var n := _offer.size()
+	var card := Vector2(180, 150)
+	var c := screen.get_center()
+	return Rect2(Vector2(c.x - (n * card.x + (n - 1) * 16.0) / 2.0 + i * (card.x + 16.0), c.y - 40), card)
+
+
 func _draw_end() -> void:
 	var s := screen
 	ui.draw_rect(s, Color(Ui.BG, 0.8))
 	_hits.append([s, "modal"])
 	var c := s.get_center()
 	var won := sim.state == "won"
-	Ui.box(ui, Rect2(c - Vector2(220, 110), Vector2(440, 220)), 20, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
-	Ui.text(ui, c + Vector2(0, -58), "The hive holds" if won else "The hive falls", 30, Ui.TEXT, 700)
-	Ui.text(ui, c + Vector2(0, -18), "%d rounds" % sim.round if won else "Reached round %d" % sim.round, 18, Ui.MUTED, 500)
-	var again := Rect2(c + Vector2(-188, 26), Vector2(180, 54))
-	var back := Rect2(c + Vector2(8, 26), Vector2(180, 54))
+	var picks := _picks_left > 0 and not _offer.is_empty()
+	var box := Rect2(c - Vector2(320, 190), Vector2(640, 410)) if picks else Rect2(c - Vector2(220, 110), Vector2(440, 220))
+	Ui.box(ui, box, 20, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
+	Ui.text(ui, Vector2(c.x, box.position.y + 52), "The hive holds" if won else "The hive falls", 30, Ui.TEXT, 700)
+	Ui.text(ui, Vector2(c.x, box.position.y + 92), "%d/%d rounds" % [sim.survived(), D.ROUNDS], 18, Ui.MUTED, 500)
+	var tip := []
+	if picks:
+		Ui.text(ui, Vector2(c.x, box.position.y + 128), "Unlock  ×%d" % _picks_left, 16, Ui.FAINT, 700)
+		for i in _offer.size():
+			var kind: String = _offer[i]
+			var r := unlock_rect(i)
+			var hot := r.has_point(_mouse)
+			Ui.box(ui, r, 16, Color(Ui.ACCENT, 0.12) if hot else Ui.EMPTY, Ui.ACCENT if hot else Ui.CLEAR, 2.0)
+			_icon(ui, kind, r.position + Vector2(r.size.x / 2.0, 52), 56)
+			Ui.text(ui, r.position + Vector2(r.size.x / 2.0, 104), _name(kind), 17, Ui.TEXT, 700)
+			Ui.text(ui, r.position + Vector2(r.size.x / 2.0, 128), D.PACKS.get(D.UNITS[kind].pack, {}).get("name", ""), 13, Ui.MUTED, 600)
+			_hits.append([r, "unlock:" + kind])
+			if hot:
+				tip = [r, kind]
+	var again := Rect2(Vector2(c.x - 188, box.end.y - 80), Vector2(180, 54))
+	var back := Rect2(Vector2(c.x + 8, box.end.y - 80), Vector2(180, 54))
 	Ui.box(ui, again, 14, Ui.ACCENT)
 	Ui.text(ui, again.get_center(), "Play again", 18, Color.WHITE, 600)
 	Ui.box(ui, back, 14, Ui.CARD, Ui.LINE, 1.0)
-	Ui.text(ui, back.get_center(), "Levels", 18, Ui.TEXT, 600)
+	Ui.text(ui, back.get_center(), "Leave", 18, Ui.TEXT, 600)
 	_hits.append([again, "restart"])
 	_hits.append([back, "leave"])
+	if not tip.is_empty():
+		_draw_tip(tip[0], _name(tip[1]), _desc(tip[1]))
