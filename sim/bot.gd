@@ -48,6 +48,27 @@ func _spend(sim: Sim) -> bool:
 	return false
 
 
+## Free cells beside any lane, spread along it from the portal on: for screenshots and the
+## title page, where no hand-picked spots exist.
+static func rim_spots(sim: Sim) -> Array:
+	var lane: Array[Vector2i] = []
+	for i in range(1, sim.path.size()):
+		var a := Vector2i(sim.path[i - 1].floor())
+		var b := Vector2i(sim.path[i].floor())
+		var d := (b - a).sign()
+		while a != b:
+			lane.append(a)
+			a += d
+	var out: Array = []
+	for i in range(1, lane.size(), 3):
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+			var c := lane[i] + d
+			if sim.cell_free(c) and not c in out:
+				out.append(c)
+				break
+	return out
+
+
 static func switchback_spots() -> Array:
 	return [[6, 5], [6, 6], [6, 4], [6, 7], [10, 3], [12, 3], [15, 7], [15, 5], [18, 8], [19, 7], [6, 3], [6, 8], [10, 5], [11, 6], [11, 4]].map(
 		func(p: Array) -> Vector2i: return Vector2i(p[0], p[1]))

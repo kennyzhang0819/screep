@@ -8,6 +8,10 @@ const Sim := preload("res://sim/sim.gd")
 const Hud := preload("res://view/hud.gd")
 const Ui := preload("res://view/ui.gd")
 const Fx := preload("res://view/fx.gd")
+const Bot := preload("res://sim/bot.gd")
+
+signal leave # the player picked Levels from the menu or end screen
+signal finished(won: bool, lives: int, max_lives: int)
 
 const ROOM := "res://data/rooms/switchback.json"
 const SETTINGS := "user://settings.cfg"
@@ -23,7 +27,12 @@ const ZOOM_STEP := 1.12
 const DRAG_START := 6.0 # a press that moves this far becomes a drag
 
 var screen: Rect2
-var room: Dictionary
+var room: Dictionary # set before adding to the tree to play another level
+var in_app := false # inside the title/levels shell: Quit goes back to the level list
+var exit_label := "Levels" # what that button says
+var attract := false # the title page's backdrop: the bot plays, the HUD is hidden, input is ignored
+var _bot: Bot
+var _reported := false
 var sim: Sim
 var speed := 1
 var paused := false
@@ -58,7 +67,8 @@ var _pan_from := Vector2.INF
 
 
 func _ready() -> void:
-	room = JSON.parse_string(FileAccess.get_file_as_string(ROOM))
+	if room.is_empty():
+		room = JSON.parse_string(FileAccess.get_file_as_string(ROOM))
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
@@ -76,12 +86,18 @@ func _ready() -> void:
 	hud.sell_pressed.connect(_on_sell)
 	hud.restart_pressed.connect(restart)
 	hud.resume_pressed.connect(func() -> void: menu = false)
-	hud.quit_pressed.connect(func() -> void: get_tree().quit())
+	hud.quit_pressed.connect(func() -> void:
+		if in_app:
+			leave.emit()
+		else:
+			get_tree().quit())
+	hud.visible = not attract
 	hud.theme_pressed.connect(_on_theme)
 	get_viewport().size_changed.connect(_layout)
-	restart()
 	_layout()
-	Ui.bake_emoji(self)
+	restart()
+	if Ui._baked.is_empty():
+		Ui.bake_emoji(self)
 
 
 func _layout() -> void:
@@ -108,6 +124,10 @@ func restart(game_seed := 0) -> void:
 	drag = {}
 	_press = {}
 	_shake = 0.0
+	_reported = false
+	if attract:
+		_bot = Bot.new(Bot.rim_spots(sim))
+		speed = 2
 	restart_view()
 	fx.clear()
 	_texts.clear()
@@ -144,7 +164,7 @@ func restart_view() -> void:
 	var lane := Rect2(sim.path[0], Vector2.ZERO)
 	for p in sim.path:
 		lane = lane.expand(p)
-	var open := Rect2(screen.position, Vector2(hud.side_rect().position.x - screen.position.x, screen.size.y))
+	var open := screen if attract else Rect2(screen.position, Vector2(hud.side_rect().position.x - screen.position.x, screen.size.y))
 	var fit := open.size / ((lane.size + Vector2(3, 3)) * TILE)
 	zoom = clampf(minf(fit.x, fit.y), ZOOM_MIN, 1.0)
 	scale = Vector2.ONE * zoom
@@ -182,6 +202,8 @@ func _process(delta: float) -> void:
 		_acc += delta * speed
 		var steps := 0
 		while _acc >= Sim.DT and steps < 12:
+			if attract:
+				_bot.act(sim)
 			sim.step()
 			_take_events()
 			_acc -= Sim.DT
@@ -191,6 +213,11 @@ func _process(delta: float) -> void:
 	_shake *= exp(-14.0 * delta)
 	if _shake < 0.2:
 		_shake = 0.0
+	if sim.over() and not _reported:
+		_reported = true
+		finished.emit(sim.state == "won", sim.lives, sim.max_lives)
+		if attract:
+			get_tree().create_timer(2.0).timeout.connect(func() -> void: restart(1))
 	if selected_tower != -1 and sim.find(selected_tower).is_empty():
 		selected_tower = -1
 	queue_redraw()
@@ -337,6 +364,8 @@ func _take_events() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if attract:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
 		if event.pressed:

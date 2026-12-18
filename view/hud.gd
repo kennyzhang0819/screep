@@ -226,6 +226,12 @@ func _draw_end(sim) -> void:
 	Ui.text(self, c + Vector2(0, -58), "All waves cleared" if won else "Base overrun", 30, Ui.TEXT, 700)
 	Ui.text(self, c + Vector2(0, -18), "%d lives left" % sim.lives if won else "Reached wave %d" % sim.wave, 18, Ui.MUTED, 500)
 	var again := Rect2(c + Vector2(-90, 26), Vector2(180, 54))
+	if game.in_app:
+		again.position.x -= 98
+		var back := Rect2(c + Vector2(8, 26), Vector2(180, 54))
+		Ui.box(self, back, 14, Ui.CARD, Ui.LINE, 1.0)
+		Ui.text(self, back.get_center(), game.exit_label, 18, Ui.TEXT, 600)
+		_hits.append([back, "quit"])
 	Ui.box(self, again, 14, Ui.ACCENT)
 	Ui.text(self, again.get_center(), "Play again", 18, Color.WHITE, 600)
 	_hits.append([again, "restart"])
@@ -238,7 +244,7 @@ func _draw_menu() -> void:
 	var c := s.get_center()
 	Ui.box(self, Rect2(c - Vector2(190, 180), Vector2(380, 420)), 24, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
 	Ui.text(self, c + Vector2(0, -132), "Paused", 32, Ui.TEXT, 700)
-	var rows := [["Resume", "resume", true], ["Restart", "restart", false], ["Quit", "quit", false]]
+	var rows := [["Resume", "resume", true], ["Restart", "restart", false], [game.exit_label if game.in_app else "Quit", "quit", false]]
 	for i in rows.size():
 		var r := Rect2(c + Vector2(-140, -86 + i * 76), Vector2(280, 60))
 		var main: bool = rows[i][2]

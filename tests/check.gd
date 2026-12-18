@@ -13,6 +13,7 @@ var failures := 0
 
 func _initialize() -> void:
 	check_room(ROOM)
+	check_campaign()
 	check_economy()
 	check_props()
 	check_ported()
@@ -63,6 +64,22 @@ func check_room(file: String) -> void:
 		for group in w:
 			expect(Defs.ENEMIES.has(group[0]) and Defs.ENEMIES[group[0]].has("gap"), "wave enemy %s exists and can spawn" % group[0])
 	print("%s: path %.0f tiles, %d props, %d waves" % [sim.room_name, sim.path_len, sim.props.size(), sim.waves.size()])
+
+
+## Every level in the campaign loads, and its lane runs in straight steps with no gaps.
+func check_campaign() -> void:
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json")).levels
+	expect(not list.is_empty(), "the campaign has levels")
+	for id: String in list:
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms/%s.json" % id))
+		var path: Array = data.path
+		var straight := path.size() >= 2
+		for i in range(1, path.size()):
+			straight = straight and (int(path[i][0]) == int(path[i - 1][0])) != (int(path[i][1]) == int(path[i - 1][1]))
+		expect(straight, "%s: the lane is at least two cells and every leg is straight" % id)
+		var sim := Sim.new()
+		sim.load_room(data, 1)
+		expect(sim.path_len > 0.0 and not sim.waves.is_empty(), "%s loads with a lane and waves" % id)
 
 
 func small(money := 0) -> Sim:
