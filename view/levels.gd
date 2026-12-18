@@ -1,14 +1,16 @@
 extends RefCounted
 ## The campaign: which levels there are and in what order (data/campaign.json), reading and
-## writing each level's room JSON, and the player's stars (user://progress.cfg).
+## writing each level's room JSON, and the player's progress (user://progress.cfg): stars per
+## level and the squad units unlocked across runs.
 ## Levels are written into the project folder, so saving only works when run from source.
+
+const D := preload("res://sim/squad_defs.gd")
 
 const TEMPLATE := "switchback" # where a new level takes its money, lives and waves from
 
 static var dir := "res://data/rooms/"
 static var campaign := "res://data/campaign.json"
 static var progress := "user://progress.cfg"
-static var squad_dir := "res://data/squad/" # squad maps, in the order of their own campaign.json
 
 
 static func ids() -> Array:
@@ -16,22 +18,6 @@ static func ids() -> Array:
 		return []
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(campaign))
 	return data.get("levels", []) if data is Dictionary else []
-
-
-static func squad_ids() -> Array:
-	var path := squad_dir + "campaign.json"
-	if not FileAccess.file_exists(path):
-		return []
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return data.get("levels", []) if data is Dictionary else []
-
-
-static func squad_map(id: String) -> Dictionary:
-	var path := squad_dir + id + ".json"
-	if not FileAccess.file_exists(path):
-		return {}
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return data if data is Dictionary else {}
 
 
 static func load_level(id: String) -> Dictionary:
@@ -123,12 +109,30 @@ static func record(id: String, won: bool, lives: int, max_lives: int) -> int:
 
 ## The first level is always open; each one after opens once the one before is beaten.
 static func unlocked(i: int) -> bool:
-	return opened(ids(), i)
+	var list := ids()
+	return i == 0 or (i < list.size() and stars(str(list[i - 1])) > 0)
 
 
-## Squad maps keep their stars under "squad:<id>".
-static func opened(list: Array, i: int, prefix := "") -> bool:
-	return i == 0 or (i < list.size() and stars(prefix + str(list[i - 1])) > 0)
+## Squad base kinds the player has: the starter roster and every unlock kept so far.
+static func unlocks() -> Array:
+	var cfg := ConfigFile.new()
+	cfg.load(progress)
+	var out: Array = D.STARTER.duplicate()
+	for k: String in cfg.get_value("unlocks", "kinds", []):
+		if not k in out:
+			out.append(k)
+	return out.filter(func(k: String) -> bool: return D.UNITS.has(k))
+
+
+## Keeps a squad unit unlocked for every later run.
+static func unlock(kind: String) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(progress)
+	var kinds: Array = cfg.get_value("unlocks", "kinds", [])
+	if not kind in kinds:
+		kinds.append(kind)
+	cfg.set_value("unlocks", "kinds", kinds)
+	cfg.save(progress)
 
 
 # --- path cells ---

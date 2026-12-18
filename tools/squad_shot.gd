@@ -1,65 +1,89 @@
 extends SceneTree
 ## Renders squad defense and saves a PNG.
-## godot --path . -s tools/squad_shot.gd -- out.png [map|list] [bot_seconds] [kind] [siege]
-## The bot plays `bot_seconds` first. With `kind` (or a comma list of kinds), two of that kind join
-## the first room and are selected (the paths panel shows for one kind); `siege` sieges them.
+## godot --path . -s tools/squad_shot.gd -- out.png [draft|unlock|layout,layout,...] [bot_seconds] [kind] [siege]
+## `draft` shows a run's opening room draft; `unlock` the end screen of a lost run with unlock
+## picks. Otherwise the run is built from the listed layouts (default "hall"), as if it had reached
+## the round with that many rooms, and the bot plays `bot_seconds` of it. With `kind` (or a comma
+## list of kinds), two of that kind join the front room and are selected (the paths panel shows for
+## one kind); `siege` sieges them.
 
 const View := preload("res://view/squad_view.gd")
 const Squad := preload("res://sim/squad.gd")
 const Bot := preload("res://sim/squad_bot.gd")
-const Select := preload("res://view/select.gd")
+const D := preload("res://sim/squad_defs.gd")
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := args[0] if args.size() > 0 else "user://squad_shot.png"
-	var map := args[1] if args.size() > 1 else "hive"
+	var what := args[1] if args.size() > 1 else "hall"
 	var seconds := float(args[2]) if args.size() > 2 else 0.0
 	var kind := args[3] if args.size() > 3 else ""
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 720)
-	if map == "list":
-		# The squad map list, with each map's packs on its card.
-		var list: Node2D = Select.new()
-		list.mode = "squad"
-		root.add_child(list)
-		for i in 30:
-			await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(out)
-		print("saved ", out)
-		quit()
-		return
 	var v: Node2D = View.new()
-	v.map_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/squad/%s.json" % map))
+	if what == "unlock":
+		v.unlocked = D.STARTER.duplicate()
 	root.add_child(v)
 	await process_frame
 	v.restart(1)
 	v.paused = true
 	var sim: Squad = v.sim
+	if what == "draft":
+		await _save(v, out)
+		return
+	if what == "unlock":
+		sim.pick(0)
+		sim.round = 4
+		sim.state = "lost"
+		v._take_events()
+		v._process(0.0)
+		await _save(v, out)
+		return
+	var ids := what.split(",")
+	for id: String in ids:
+		sim.add_room(id)
+	sim.draft.clear()
+	sim.state = "build"
+	sim.round = ids.size()
+	sim.chips = sim._stipend() * ids.size()
+	for r: Dictionary in sim.rooms:
+		r.coins = D.COINS_PER_ROUND * ids.size()
 	var bot := Bot.new(true)
-	while sim.tick < seconds * Squad.TICK_HZ and not sim.over():
+	var end := sim.tick + seconds * Squad.TICK_HZ
+	while sim.tick < end and not sim.over():
 		bot.act(sim)
 		sim.step()
 		v._take_events()
 		v._animate(Squad.DT)
-	var c: Vector2 = sim.rooms[0].centre
+	var c: Vector2 = sim.rooms[-1].centre
 	if kind != "":
-		var ids: Array = []
+		var picked: Array = []
 		var kinds := kind.split(",")
 		for i in maxi(2, kinds.size()):
-			var u := sim._add_unit(kinds[i % kinds.size()], c + Vector2(2.5 + (i / 2) * 1.5, -1.5 + (i % 2) * 3.0), 1, 0)
-			ids.append(u.id)
+			var u := sim._add_unit(kinds[i % kinds.size()], sim.room_point(sim.rooms.size() - 1, c + Vector2(-2.5 - (i / 2) * 1.5, -1.5 + (i % 2) * 3.0)), 1, sim.rooms.size() - 1)
+			picked.append(u.id)
 			if "siege" in args:
 				sim.set_mode(u.id, true)
 		v._take_events()
-		v.selected = ids
+		v.selected = picked
 		if "siege" in args:
 			for i in 5 * Squad.TICK_HZ:
 				sim.step()
 				v._take_events()
 				v._animate(Squad.DT)
-	v.look_at_tile(c + Vector2(1.5, 0))
+	if ids.size() > 1:
+		# The whole chain in view.
+		v.zoom = minf(1.0, 1180.0 / ((sim.rooms[-1].hi.x - sim.rooms[0].lo.x) * v.TILE))
+		v.look_at_tile((sim.rooms[-1].hi + sim.rooms[0].lo) / 2.0 + Vector2(0, 1.5))
+	else:
+		v.look_at_tile(c)
+	v.focus = sim.rooms.size() - 1
+	v._pan_seen = v.pan
+	await _save(v, out)
+
+
+func _save(v: Node2D, out: String) -> void:
 	for i in 30:
 		v._animate(Squad.DT)
 		await process_frame
@@ -70,5 +94,5 @@ func _initialize() -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)
-	print("saved ", out, " tick ", sim.tick, " round ", sim.round, " state ", sim.state)
+	print("saved ", out, " tick ", v.sim.tick, " round ", v.sim.round, " state ", v.sim.state)
 	quit()

@@ -20,7 +20,7 @@ There is no fixed limit. The prep phase can be deep: placing several turrets, ea
 | beasts | beasts look after themselves: pull a hurt one back, don't heal it | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc, bat | pack_alpha, eagle / dragon, titan | dragon meteor only |
 | machines | set a mode in prep and leave it; machines are armored | howitzer, walker, buggy, rover | iron_sergeant / war_engine | thunderer barrage (a path), war_engine barrage |
 
-Maps list the packs they draw from (`"packs"` in `data/squad/<map>.json`): First Choke and Twin Gates draw humans, Three Halls humans and machines, Hive Run all three. Bundles may mix packs; a mixed bundle only rolls where all its packs are drawn.
+There are no fixed maps: each run drafts its rooms, and units unlock across runs. A run starts with the starter roster (`STARTER` in `sim/squad_defs.gd`: guard, archer, flamer, medic, warden), and every run's end screen offers new units to unlock from any of the three packs (`UNLOCK_ALL` in `view/app.gd` unlocks everything for testing). A pack bundle only rolls once all its units are unlocked; until then a fresh unlock drops as a bundle of its own.
 
 Where the earlier ten themes went: militia, builders and outlaws are **humans**; machines and skyfleet are **machines** (the skyfleet birds went to beasts); beasts stay **beasts**; each champion went to the pack of its theme; constructs, mystics, swarm and void are **later**.
 

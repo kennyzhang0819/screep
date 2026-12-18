@@ -1,5 +1,5 @@
 extends Node
-## The shell around the game: title page, level select, editor and a level being played.
+## The shell around the game: title page, squad runs, level select, editor and a level being played.
 ## Only one screen lives at a time; each tells the shell where to go next by signal.
 
 const Ui := preload("res://view/ui.gd")
@@ -11,8 +11,7 @@ const SquadView := preload("res://view/squad_view.gd")
 const GAME := preload("res://scenes/main.tscn")
 const D := preload("res://sim/squad_defs.gd")
 
-const FREE_MAP := "hive" # free play runs on the longest squad map
-const FREE_ALL := true # free play offers every pack, unlocked or not, while the game is being built
+const UNLOCK_ALL := true # every run gets every unit, unlocked or not, while the game is being built
 
 const SETTINGS := "user://settings.cfg"
 
@@ -57,9 +56,7 @@ func _on_title(action: String) -> void:
 	if action == "quit":
 		get_tree().quit()
 	elif action == "squad":
-		show_levels("squad")
-	elif action == "free":
-		play_free()
+		play_run()
 	else:
 		show_levels("edit" if action == "create" else "play")
 
@@ -69,13 +66,11 @@ func show_levels(mode: String) -> void:
 	list.mode = mode
 	list.back.connect(show_title)
 	list.picked.connect(func(id: String) -> void:
-		if mode == "squad":
-			play_squad(id)
-		elif mode == "edit":
+		if mode == "edit":
 			open_editor(id)
 		else:
 			play_level(id, Levels.load_level(id), false))
-	_swap(list, {"edit": "create", "squad": "squads"}.get(mode, "levels"))
+	_swap(list, "create" if mode == "edit" else "levels")
 
 
 func open_editor(id: String) -> void:
@@ -86,44 +81,13 @@ func open_editor(id: String) -> void:
 	_swap(ed, "editor")
 
 
-func play_squad(id: String) -> void:
+## A squad defense run: it opens on the room draft. Unit picks after the run are kept for the next.
+func play_run() -> void:
 	var view := SquadView.new()
-	view.map_id = id
-	view.map_data = Levels.squad_map(id)
-	# The campaign teaches one pack at a time: a map that brings a new pack names it as it opens.
-	var ids := Levels.squad_ids()
-	var i := ids.find(id)
-	var before: Array = Levels.squad_map(ids[i - 1]).get("packs", []) if i > 0 else []
-	for p: String in view.map_data.get("packs", []):
-		if not p in before and D.PACKS.has(p):
-			view.intro = "New: %s. %s" % [D.PACKS[p].name, D.PACKS[p].blurb]
-			break
-	view.leave.connect(func() -> void: show_levels("squad"))
-	view.finished.connect(func(won: bool, lives: int, max_lives: int) -> void: Levels.record("squad:" + id, won, lives, max_lives))
-	_swap(view, "squad")
-
-
-## Free play: the longest map with every pack the player has opened (every pack while FREE_ALL).
-func play_free() -> void:
-	var data := Levels.squad_map(FREE_MAP).duplicate(true)
-	data.packs = D.PACK_IDS.duplicate() if FREE_ALL else unlocked_packs()
-	var view := SquadView.new()
-	view.map_id = FREE_MAP
-	view.map_data = data
+	view.unlocked = D.base_kinds() if UNLOCK_ALL else Levels.unlocks()
 	view.leave.connect(show_title)
+	view.unlock.connect(Levels.unlock)
 	_swap(view, "squad")
-
-
-## Packs of every campaign map the player has opened.
-func unlocked_packs() -> Array:
-	var ids := Levels.squad_ids()
-	var out: Array = []
-	for i in ids.size():
-		if Levels.opened(ids, i, "squad:"):
-			for p: String in Levels.squad_map(ids[i]).get("packs", []):
-				if not p in out:
-					out.append(p)
-	return out
 
 
 ## Plays a level; from the editor, leaving goes back to editing it.

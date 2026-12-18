@@ -1,7 +1,7 @@
 # Squad defense: how to grow it
 
 **Status (Dec 2026):**
-- Built: rooms, a blind gacha (coins roll or exchange; chips buy heroes and shop troops), the original's wave sizes and stats with `ALLY_POWER` 1.3, armies cleared each round, and StarCraft II-style controls (see docs/squad.md).
+- Built: a roguelike run (draft a room layout each round, armies carry over, unlocks between runs), a blind per-room gacha (each room's coins roll or exchange; shared chips buy heroes and shop troops), stats with `ALLY_POWER` 1.3, and StarCraft II-style controls (see docs/squad.md).
 - Still to do: more units and bundles, a hero roster per tier, and sprite art (docs/art-pipeline.md).
 
 What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how Screep turns each idea into its own design.
