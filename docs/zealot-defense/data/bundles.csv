@@ -1,0 +1,492 @@
+﻿group_type,index,difficulty_tag,enabled,contents,unit_count
+GeneralRandom,0,Hard,true,1x SentryPurifier + 1x ZeratulSentry + 1x SentryMini (Mini Sentry) + 1x Sentry + 10x ZeratulXelNagaChargedCrystalCyan,14
+GeneralRandom,1,Hard,true,1x Sentry + 1x SentryPurifier + 1x ZeratulSentry + 4x Cyclone + 1x RavenMengsk + 1x Warbot,9
+GeneralRandom,2,Normal,true,1x Lurker (Mutant Lurker) + 1x Impaler + 2x SiegeTank + 1x WarHound + 1x Thor + 1x Spectre,7
+GeneralRandom,3,Normal,true,3x Changeling + 1x LurkerMP + 2x QueenCoop + 2x Ravasaur + 4x Hydralisk (Hydralisk),12
+GeneralRandom,4,Normal,true,2x Changeling + 3x SiegeTank + 2x ColonistTransport + 1x Scientist,8
+GeneralRandom,5,Normal,true,6x Marauder + 2x DominionKillTeam (Dominion Kill Team) + 3x Medic + 2x MengskThor,13
+GeneralRandom,6,Normal,true,1x PreserverPrison + 1x Immortal + 2x HighTemplar + 5x PreserverA + 1x ZeratulSentry,10
+GeneralRandom,7,Normal,true,2x Colossus + 2x StoneZealot + 1x SentryFenix + 1x Observer + 2x Zealot,8
+GeneralRandom,8,Normal,true,2x InfestedAbomination + 2x Reaver + 1x LurkerMP + 3x Roach + 1x Monitor,9
+GeneralRandom,9,Normal,true,3x SiegeTank + 1x WarHound + 1x Thor + 1x ColonistTransport,6
+GeneralRandom,10,Normal,true,2x ColonistTransport + 2x SiegeTank + 4x Cyclone + 4x Goliath,12
+GeneralRandom,11,Hard,true,3x Disruptor + 1x Thor + 2x Spectre + 3x WidowMine,9
+GeneralRandom,12,Hard,true,1x Monitor + 1x SentryPurifier + 1x SentryMini (Mini Sentry) + 3x Ravasaur,6
+GeneralRandom,13,Normal,true,1x PreserverPrison + 2x Archon + 1x SentryMini (Mini Sentry) + 2x HighTemplar + 1x Replicant,7
+GeneralRandom,14,Normal,true,2x Goliath_BlackOps + 2x Goliath + 4x Predator + 2x Reaper + 2x Medic,12
+GeneralRandom,15,Hard,true,2x Ravasaur + 1x SwarmHost + 2x Scientist + 2x Thor,7
+GeneralRandom,16,Normal,true,1x Lurker (Mutant Lurker) + 1x LurkerMP + 1x Replicant + 2x Roach + 1x QueenClassic + 1x SentryMini (Mini Sentry),7
+GeneralRandom,17,Normal,true,1x SentryPurifier + 3x Ultralisk + 8x Zealot,12
+GeneralRandom,18,Normal,true,1x Sentry + 6x Diamondback + 2x Archon + 2x HighTemplar,11
+GeneralRandom,19,Hard,true,1x MothershipCore + 2x StukovInfestedDiamondBack + 3x MarauderMengsk (Mengsk Aegis Guard) + 3x Cyclone,9
+GeneralRandom,20,Normal,true,1x Bunker + 1x PerditionTurret + 2x Firebat + 1x Medic + 1x Thor + 1x Scientist,7
+GeneralRandom,21,Hard,true,1x ProtossFrigate + 1x SentryPurifier + 1x WarpEnergySupporter (Warp Energy Supporter) + 1x Immortal,4
+GeneralRandom,22,Hard,true,1x HerculesLanderFlying + 1x Spectre + 6x Marine + 2x Medic + 2x WidowMine,12
+GeneralRandom,23,Normal,true,2x SIInfestedBunkerUprooted + 2x StukovInfestedSiegeTankUprooted + 6x SIInfestedMarine + 8x InfestedCivilian (Infested Civilian) + 1x Infestor,19
+GeneralRandom,24,Normal,true,2x Ravasaur + 6x Hydralisk (Hydralisk) + 10x Zergling + 1x Infestor + 1x DefilerMP + 1x CreepTumorBurrowed22 (Toxic Creep Tumor),21
+GeneralRandom,25,Normal,true,26x Zergling + 1x Ultralisk + 1x Ravasaur + 1x Infestor + 2x QueenCoop,31
+GeneralRandom,26,Normal,true,1x Colossus + 2x Immortal + 4x DarkTemplar + 1x Monitor + 1x SentryPurifier + 1x Archon,10
+GeneralRandom,27,Normal,true,2x PrimalTownHallUprooted + 8x DarkTemplar + 2x QueenCoop,12
+GeneralRandom,28,Normal,true,1x Replicant + 2x Thor + 1x SwarmHost + 1x Ultralisk,5
+GeneralRandom,29,Hard,true,4x Plaguer (Plaguer) + 3x InfestedAbomination + 2x Ravasaur + 1x CreepTumorBurrowed22 (Toxic Creep Tumor),10
+GeneralRandom,30,Normal,true,2x UltraliskStetmann + 4x HydraliskStetmann + 1x InfestorStetmann + 2x DroneStetmann,9
+GeneralRandom,31,Hard,true,2x MilitarizedColonistTransport (Aircraft Transport) + 3x Thor + 1x Scientist + 1x SwarmHostSplitA (Insect Swarm Host),7
+GeneralRandom,32,Normal,true,4x Thor + 3x SiegeTank,7
+GeneralRandom,33,Normal,true,2x DehakaUltraliskLevel2 + 2x DehakaRoachLevel2 + 4x DehakaHydraliskLevel2 + 1x InfestorPrimal (Primal Infestor),9
+GeneralRandom,34,Hard,true,2x ImpalerDehaka (Primal Imparler) + 2x DehakaRoachLevel3 + 2x DehakaHydraliskLevel2 + 1x InfestorPrimal (Primal Infestor),7
+GeneralRandom,35,Hard,true,2x Impaler + 4x Predator + 8x Reaper + 1x Medic,15
+GeneralRandom,36,Hard,true,3x SiegeTank + 2x SwarmHost + 2x Medic + 2x Firebat,9
+GeneralRandom,37,Normal,true,3x SiegeTank + 1x Impaler + 1x Immortal + 3x Hellion + 1x Scientist,9
+GeneralRandom,38,Hard,true,4x Spectre + 3x GhostMengsk,7
+GeneralRandom,39,Hard,true,2x WarHound + 2x SiegeTank + 2x Impaler,6
+GeneralRandom,40,Hard,true,2x Thor + 2x Diamondback + 2x WidowMine + 1x Scientist + 1x Infestor,8
+GeneralRandom,41,Normal,true,8x PreserverA + 2x Immortal + 1x ZeratulSentry + 1x SentryFenix + 1x SentryMini (Mini Sentry),13
+GeneralRandom,42,Normal,true,3x Thor + 1x ColonistTransport + 1x Scientist + 2x WidowMine,7
+GeneralRandom,43,Normal,true,12x Hydralisk (Hydralisk) + 1x ZeratulSentry + 1x ColonistTransport + 1x Spectre,15
+GeneralRandom,44,Normal,true,3x ColossusTaldarim + 2x DarkArchon + 1x Monitor + 1x SentryPurifier + 1x VoidRayTaldarim,8
+GeneralRandom,45,Normal,true,1x WarHound + 2x Scientist + 5x Cyclone + 1x Monitor + 2x Tornado (Tornado),11
+GeneralRandom,46,Normal,true,3x Archon + 1x SentryPurifier + 2x HighTemplar + 1x Sentry + 1x PsiDisruptor,8
+GeneralRandom,47,Hard,true,6x Predator + 1x LabTurret + 1x CorsairMP + 1x StationOfficer + 2x WidowMine,11
+GeneralRandom,48,Normal,true,2x HighTemplar + 3x Thor + 2x Replicant,7
+GeneralRandom,49,Normal,true,4x Pygalisk + 2x Ultralisk + 4x QueenCoop,10
+GeneralRandom,50,Normal,true,8x Pygalisk + 10x Zergling + 10x Baneling + 1x DefilerMP + 1x Infestor + 1x CreepTumorBurrowed22 (Toxic Creep Tumor),31
+GeneralRandom,51,Hard,true,18x Marine + 3x Infestor + 2x Spectre,23
+GeneralRandom,52,Hard,true,1x Sentry + 1x Monitor + 3x Disruptor + 1x CorsairMP,6
+GeneralRandom,53,Normal,true,5x SiegeTank + 2x Hellion + 1x MothershipCore,8
+GeneralRandom,54,Normal,true,1x ImmortalTaldarim + 1x ColossusTaldarim + 1x Monitor + 6x Supplicant + 1x DarkArchon,10
+GeneralRandom,55,Hard,true,1x ImmortalTaldarim + 2x Supplicant + 1x WarpPrismTaldarim,4
+GeneralRandom,56,Normal,true,2x ZeratulDarkArchon (Xel'Naga Archon) + 1x ZeratulSentry + 2x ZeratulImmortal + 2x ZeratulJudge (Xel'Naga Arbiter) + 1x ZeratulColossus (Xel'Naga Colossus),8
+GeneralRandom,57,Normal,true,2x Colossus + 1x Sentry + 4x ZeratulXelNagaChargedCrystalCyan + 4x ZealotGiant (Giant Zealot) + 1x StoneZealotStatue (Stone Zealot Statue),12
+GeneralRandom,58,Normal,true,2x PrimalUltralisk (Wild Ultralisk) + 3x SiegeTank + 1x Infestor,6
+GeneralRandom,59,Normal,true,2x QueenCoop + 6x Hydralisk (Hydralisk) + 1x Infestor + 1x NydusCanalCreeper + 2x InfestedAbomination + 4x SS_SwarmGuardian (Swarm Brood Lord),16
+GeneralRandom,60,Normal,true,4x Ravasaur + 8x Roach,12
+GeneralRandom,61,Normal,true,3x SwarmHost + 1x Colossus + 1x Ultralisk + 1x Infestor,6
+GeneralRandom,62,Normal,true,2x Thor + 7x Firebat + 2x Medic + 1x WarHound,12
+GeneralRandom,63,Normal,true,1x Spectre + 2x Firebat + 2x DevilDog + 2x MengskFirebat (Frostbat) + 3x Medic,10
+GeneralRandom,64,Hard,true,10x Stalker,10
+GeneralRandom,65,Hard,true,1x MothershipCore + 16x Reaper,17
+GeneralRandom,66,Hard,true,3x Immortal + 1x Sentry + 1x SentryFenix + 1x ZeratulSentry,6
+GeneralRandom,67,Hard,true,2x HighTemplar + 1x Sentry + 1x Immortal + 1x Colossus + 1x Reaver,6
+GeneralRandom,68,Normal,true,3x SiegeTank + 4x Hellion + 3x Medic,10
+GeneralRandom,69,Normal,true,1x Lurker (Mutant Lurker) + 1x LurkerMP + 8x Reaper + 1x HotSTorrasque (Torrasque),11
+GeneralRandom,70,Normal,true,3x StoneZealot + 2x SiegeTank + 1x Scientist,6
+GeneralRandom,71,Normal,true,1x ColonistTransport + 2x HighTemplar + 2x Archon + 2x Colossus + 1x Sentry,8
+GeneralRandom,72,Normal,true,2x Medic + 2x LurkerMP + 1x ZeratulSentry,5
+GeneralRandom,73,Normal,true,4x Archon + 1x Colossus + 8x Zealot + 1x Observer,14
+GeneralRandom,74,Normal,true,3x InfestedAbomination + 3x Colossus + 5x InfestedAbominationMini (Swarm Abomination) + 1x CorsairMP,12
+GeneralRandom,75,Normal,true,12x Hydralisk (Hydralisk) + 1x PsiDisruptor + 1x ZeratulSentry + 1x SentryPurifier + 1x Infestor + 1x Drone (Drone),17
+GeneralRandom,76,Normal,true,3x Thor + 1x LurkerMP + 12x Civilian,16
+GeneralRandom,77,Normal,true,1x UltraliskStetmann + 2x LurkerStetmann + 2x ZerglingStetmann + 1x InfestorStetmann,6
+GeneralRandom,78,Normal,true,2x Infestor + 2x HighTemplar + 3x Colossus + 8x Marine,15
+GeneralRandom,79,Normal,true,4x Thor + 4x WidowMine + 1x Banshee,9
+GeneralRandom,80,Hard,true,3x Replicant + 1x Colossus + 1x Immortal,5
+GeneralRandom,81,Normal,true,1x LurkerMP + 1x Ravasaur + 1x Infestor + 1x WarHound + 1x Replicant + 1x Scientist,6
+GeneralRandom,82,Normal,true,1x Ultralisk + 1x Infestor + 3x SwarmHost + 2x Ravasaur,7
+GeneralRandom,83,Normal,true,2x Thor + 12x Reaper + 1x ScienceVessel,15
+GeneralRandom,84,Normal,true,1x DarkArchon + 5x Dragoon + 2x Reaver,8
+GeneralRandom,85,Normal,true,1x EngineeringBay + 1x Scientist + 1x Thor + 2x Firebat + 1x Medic + 1x Spectre + 2x Diamondback + 1x WarHound,10
+GeneralRandom,86,Normal,true,2x Ultralisk + 6x Roach + 2x Hydralisk (Hydralisk) + 2x InfestedAbomination,12
+GeneralRandom,87,Normal,true,1x MothershipCore + 1x Sentry + 8x Zealot + 2x Disruptor,12
+GeneralRandom,88,Normal,true,6x Hellion + 4x Medic + 1x SentryFenix + 1x ScienceVessel,12
+GeneralRandom,89,Normal,true,1x BunkerDepotMengsk + 6x TrooperMengsk + 2x Medic + 2x TrooperMengskFlamethrower + 2x MengskTransport (Mengsk APC),13
+GeneralRandom,90,Hard,true,4x HighTemplar + 4x Infestor + 4x Broodling2 (Broodling),12
+GeneralRandom,91,Normal,true,2x Ultralisk + 2x WidowMine + 3x Medic + 4x Pygalisk,11
+GeneralRandom,92,Normal,true,6x Predator + 10x Marauder + 5x Medic,21
+GeneralRandom,93,Hard,true,6x Stalker + 2x Sentry,8
+GeneralRandom,94,Hard,true,2x GhostMengsk + 1x ThorMengsk (Mengsk Blackhammer) + 2x VikingMengskAssault + 1x BattlecruiserMengsk,6
+GeneralRandom,95,Hard,true,2x SwarmHost + 1x SiegeTank + 2x Warbot + 1x SentryPurifier,6
+GeneralRandom,96,Normal,true,2x Thor + 1x Reaver + 1x DarkArchon + 1x Viper + 1x ZeratulSentry,6
+GeneralRandom,97,Normal,true,3x Ultralisk + 2x DefilerMP + 1x Viper,6
+GeneralRandom,98,Hard,true,1x Ghost + 1x Sentry + 3x Spectre,5
+GeneralRandom,99,Hard,true,1x ArbiterMP + 1x Disruptor + 2x Thor + 2x SCV,6
+GeneralRandom,100,Hard,true,1x Battlecruiser + 1x ScienceVessel + 1x Liberator + 2x Wraith + 1x Raven,6
+GeneralRandom,101,Hard,true,3x Reaver + 4x HighTemplar,7
+GeneralRandom,102,Normal,true,1x Ultralisk + 2x QueenCoop + 3x SiegeTank,6
+GeneralRandom,103,Normal,true,1x SentryPurifier + 3x Archon + 1x LurkerMP + 2x HighTemplar + 1x Colossus,8
+GeneralRandom,104,Normal,true,6x WidowMine + 4x Vulture + 1x Raven,11
+GeneralRandom,105,Hard,true,10x Reaper + 6x Roach + 2x Infestor + 1x DefilerMP,19
+GeneralRandom,106,Hard,true,1x Colossus + 1x SentryPurifier + 1x SentryFenix + 1x Sentry + 2x HighTemplar,6
+GeneralRandom,107,Normal,true,2x WarHound + 1x Ravasaur + 2x Ultralisk + 1x QueenCoop,6
+GeneralRandom,108,Normal,true,2x LurkerMP + 8x Roach + 1x QueenCoop,11
+GeneralRandom,109,Hard,true,1x Sentry + 1x LurkerMP + 10x Reaper + 1x Medic,13
+GeneralRandom,110,Hard,true,1x QueenClassic + 1x Viper + 1x SiegeTank + 4x Disruptor,7
+GeneralRandom,111,Normal,true,2x Immortal + 2x HighTemplar + 6x DarkTemplar,10
+GeneralRandom,112,Normal,true,2x Infestor + 4x SiegeTank + 2x Hellion,8
+GeneralRandom,113,Normal,true,4x Medic + 14x Reaper + 1x Ultralisk,19
+GeneralRandom,114,Normal,true,2x PrisonZealot (Prisoner Zealot) + 1x ZeratulImmortal + 1x ZeratulSentry + 3x ZeratulDisruptor,7
+GeneralRandom,115,Hard,true,2x ZeratulImmortal + 3x ZeratulWarpPrism,5
+GeneralRandom,116,Hard,true,10x HHReaper (HH Wraith) + 4x HHWidowMine (HH Spider Mine) + 1x HHRaven,15
+GeneralRandom,117,Normal,true,6x HHHellion (HH Hellion) + 2x Medic + 2x Scientist,10
+GeneralRandom,118,Normal,true,1x Ghost + 4x Predator + 1x DarkArchon + 1x Sentry,7
+GeneralRandom,119,Hard,true,6x Drone (Drone) + 1x DroneStetmann + 1x DehakaDrone + 1x NydusNetwork,9
+GeneralRandom,120,Normal,true,3x Vulture + 3x Ghost + 6x Predator,12
+GeneralRandom,121,Normal,true,3x PrimalTownHallUprooted + 2x QueenCoop + 1x Ultralisk + 1x Infestor,7
+GeneralRandom,122,Hard,true,1x Sentry + 1x ZeratulSentry + 1x Ultralisk + 1x LurkerMP + 3x Roach,7
+GeneralRandom,123,Normal,true,3x SwarmHost + 1x Archon + 2x PrimalTownHallUprooted + 1x QueenCoop,7
+GeneralRandom,124,Normal,true,2x Reaver + 2x SentryPurifier + 1x LurkerMP + 1x ZeratulSentry,6
+GeneralRandom,125,Hard,true,1x SwarmHost + 2x Medic + 5x Firebat + 2x Colossus,10
+GeneralRandom,126,Normal,true,1x Infestor + 2x LurkerMP + 1x StoneZealot + 4x Hellion,8
+GeneralRandom,127,Normal,true,1x DefilerMP + 14x Zergling + 2x LurkerMP + 2x InfestedAbomination,19
+GeneralRandom,128,Normal,true,1x HotSTorrasque (Torrasque) + 2x SiegeTank + 5x Hellion + 2x Goliath,10
+GeneralRandom,129,Normal,true,1x Oracle + 5x SiegeTank + 4x Marauder,10
+GeneralRandom,130,Hard,true,1x Sentry + 3x WarHound + 1x Colossus + 1x Scientist,6
+GeneralRandom,131,Hard,true,1x Sentry + 1x SentryMini (Mini Sentry) + 4x Hellion + 1x Colossus,7
+GeneralRandom,132,Normal,true,1x Medivac + 3x Zealot + 4x Firebat + 2x SiegeTank + 2x Cyclone,12
+GeneralRandom,133,Normal,true,4x ColonistTransport + 2x Thor + 1x Scientist,7
+GeneralRandom,134,Normal,true,1x PerditionTurret + 2x Hellion + 1x Sentry + 1x LurkerMP,5
+GeneralRandom,135,Normal,true,4x SCV + 4x Firebat + 4x Reaper + 12x Marine + 1x Medic,25
+GeneralRandom,136,Normal,true,8x Hydralisk (Hydralisk) + 1x Immortal + 2x SiegeTank + 1x SentryPurifier + 1x ZeratulSentry,13
+GeneralRandom,137,Normal,true,4x DehakaRoachLevel2 + 8x DehakaHydraliskLevel2 + 2x DehakaRoachLevel3 + 1x InfestorPrimal (Primal Infestor),15
+GeneralRandom,138,Normal,true,2x DehakaUltraliskLevel2 + 6x DehakaZerglingLevel2 + 3x DehakaRavasaur (Primal Ravasaurs) + 1x DefilerMP + 1x Infestor,13
+GeneralRandom,139,Hard,true,2x Warbot + 2x Spectre + 1x Thor,5
+GeneralRandom,140,Normal,true,1x Warbot + 1x WarHound + 1x ColonistTransport + 1x Spectre + 1x Thor,5
+GeneralRandom,141,Normal,true,9x DarkTemplarTaldarim + 1x Monitor + 1x ColossusTaldarim + 2x Supplicant + 2x DarkTemplar,15
+GeneralRandom,142,Hard,true,1x Sentry + 3x Cyclone + 1x WarHound + 1x Scientist + 1x Colossus,7
+GeneralRandom,143,Normal,true,1x Oracle + 2x Thor + 2x WarHound + 1x Scientist + 1x Colossus,7
+GeneralRandom,144,Hard,true,1x Drone (Drone) + 1x Spectre + 2x HighTemplar + 2x Thor + 1x SentryPurifier + 1x ZeratulSentry,8
+GeneralRandom,145,Hard,true,1x WarpPrism + 2x Reaver + 2x Archon,5
+GeneralRandom,146,Normal,true,2x StukovInfestedDiamondBack + 2x StukovInfestedSiegeTankUprooted + 8x SIInfestedMarine + 1x Infestor,13
+GeneralRandom,147,Hard,true,1x LabTurret + 1x Warbot + 10x Reaper + 1x WarHound,13
+GeneralRandom,148,Hard,true,1x Sentry + 2x Disruptor + 3x SiegeTank,6
+GeneralRandom,149,Normal,true,1x Infestor + 2x LurkerMP + 2x Drone (Drone) + 2x Ravasaur,7
+GeneralRandom,150,Normal,true,2x Roach + 2x LurkerMP + 2x Drone (Drone) + 1x InfestedAbomination + 1x Corruptor,8
+GeneralRandom,151,Hard,true,2x GuardianMP + 2x SwarmHost + 3x PrimalTownHallUprooted + 1x Overlord,8
+GeneralRandom,152,Normal,true,1x Probe + 1x ShieldBattery + 2x Colossus + 1x HighTemplar,5
+GeneralRandom,153,Normal,true,1x QueenCoop + 1x Impaler + 1x Ultralisk + 2x LurkerMP + 4x Hydralisk (Hydralisk),9
+GeneralRandom,154,Hard,true,2x Disruptor + 3x SiegeTank + 1x Spectre + 2x SwarmHost,8
+GeneralRandom,155,Hard,true,8x TrooperMengsk + 2x Medic + 2x GhostMengsk + 1x ThorMengsk (Mengsk Blackhammer) + 1x RavenMengsk,14
+GeneralRandom,156,Normal,true,2x SentryFenix + 2x Infestor + 2x HighTemplar + 8x Zealot,14
+GeneralRandom,157,Normal,true,5x Medic + 3x CannonTank (Cannon Tank) + 4x Diamondback,12
+GeneralRandom,158,Normal,true,6x Roach + 6x Hellion + 3x Medic,15
+GeneralRandom,159,Hard,true,1x Impaler + 4x WidowMine + 5x Predator + 1x QueenCoop + 1x Drone (Drone),12
+GeneralRandom,160,Normal,true,2x StationOfficer + 3x Ravasaur + 1x Ultralisk + 4x DehakaRavasaur (Primal Ravasaurs),10
+GeneralRandom,161,Hard,true,1x NydusCanalCreeper + 1x Drone (Drone) + 3x SwarmHost + 2x Ravasaur,7
+GeneralRandom,162,Normal,true,4x WidowMine + 2x ColonistTransport + 3x SiegeTank,9
+GeneralRandom,163,Normal,true,1x ColonistTransport + 2x Colossus + 1x Ultralisk + 1x Infestor + 2x Scientist,7
+GeneralRandom,164,Hard,true,2x Roach + 6x RavagerAbathur + 1x QueenClassic + 1x NydusNetwork,10
+GeneralRandom,165,Hard,true,4x Colossus + 4x QueenCoop + 1x Viper,9
+GeneralRandom,166,Normal,true,1x Spectre + 2x SiegeTank + 1x Immortal + 1x Scientist + 1x Medic + 4x Hellion,10
+GeneralRandom,167,Normal,true,6x Marauder + 1x LurkerMP + 4x Medic + 2x Infestor,13
+GeneralRandom,168,Normal,true,1x PerditionTurret + 6x Marauder + 2x Colossus + 2x HighTemplar + 1x Oracle,12
+GeneralRandom,169,Normal,true,2x Archon + 2x Ultralisk + 1x Sentry + 1x Thor,6
+GeneralRandom,170,Normal,true,3x InfestedAbomination + 6x Predator + 4x HERC,13
+GeneralRandom,171,Normal,true,4x Medic + 10x Ghost + 5x Marauder,19
+GeneralRandom,172,Normal,true,2x Firebat + 1x ZeratulSentry + 2x Immortal + 2x Medic + 4x Zealot,11
+GeneralRandom,173,Hard,true,2x SentryPurifier + 2x DarkArchon + 1x Colossus + 1x ZeratulSentry,6
+GeneralRandom,174,Normal,true,1x Ultralisk + 2x LurkerMP + 2x SentryPurifier + 1x HighTemplar,6
+GeneralRandom,175,Normal,true,1x Replicant + 1x WarHound + 1x Ultralisk + 1x Immortal + 1x Scientist + 1x Medic,6
+GeneralRandom,176,Normal,true,1x Replicant + 1x Archon + 1x Thor + 1x LurkerMP + 1x ZeratulSentry + 1x HighTemplar,6
+GeneralRandom,177,Hard,true,1x DefilerMP + 1x SentryFenix + 1x Spectre + 4x Roach + 1x Warbot + 1x LurkerMP,9
+GeneralRandom,178,Normal,true,5x Ghost + 5x SiegeTank,10
+GeneralRandom,179,Normal,true,6x Roach + 6x Predator + 1x LurkerMP,13
+GeneralRandom,180,Hard,true,2x VikingAssault + 2x Scientist + 2x Medic + 2x Warbot,8
+GeneralRandom,181,Hard,true,5x ZeratulDarkTemplar,5
+GeneralRandom,182,Normal,true,5x Thor + 1x Battlecruiser,6
+GeneralRandom,183,Normal,true,14x Marine + 1x Sentry + 2x SiegeTank,17
+GeneralRandom,184,Normal,true,4x ZealotTaldarim (Tal'darim SlAiur) + 14x SpacePrisonerBig + 2x Medic + 3x Colossus,23
+GeneralRandom,185,Normal,true,1x Scientist + 2x WarHound + 2x Hellion + 1x Warbot + 2x Goliath,8
+GeneralRandom,186,Normal,true,1x Infestor + 6x TaurenSpaceMarine + 1x ZeratulSentry + 2x SiegeTank,10
+GeneralRandom,187,Normal,true,6x Predator + 4x Firebat + 1x Drone (Drone) + 2x QueenCoop,13
+GeneralRandom,188,Hard,true,2x Spectre + 3x WidowMine + 1x Warbot + 5x Predator,11
+GeneralRandom,189,Hard,true,1x Oracle + 1x Overlord + 12x Reaper + 4x Vulture,18
+GeneralRandom,190,Normal,true,1x Infestor + 15x Hydralisk (Hydralisk) + 1x Sentry,17
+GeneralRandom,191,Normal,true,2x Ultralisk + 1x Viper + 1x Colossus + 2x Immortal,6
+GeneralRandom,192,Normal,true,2x Thor + 2x Immortal + 2x SentryPurifier + 1x QueenClassic,7
+GeneralRandom,193,Hard,true,2x SiegeTank + 2x InfestedAbomination + 2x Colossus + 2x Marauder + 2x Roach + 2x Dragoon,12
+GeneralRandom,194,Normal,true,1x MilitarizedColonistTransport (Aircraft Transport) + 1x SentryPurifier + 2x LurkerMP + 3x Roach + 1x Raven,8
+GeneralRandom,195,Normal,true,2x WarHound + 20x Marine + 1x Sentry,23
+GeneralRandom,196,Hard,true,1x Raven + 2x Oracle + 2x Warbot,5
+GeneralRandom,197,Hard,true,2x Thor + 2x Scientist + 3x Medic + 8x LarvalQueen (Queen Larva),15
+GeneralRandom,198,Normal,true,1x PerditionTurret + 2x DroneStetmann + 2x Roach + 2x Larva + 1x InfestedAbomination + 2x SS_SwarmGuardian (Swarm Brood Lord),10
+GeneralRandom,199,Hard,true,1x ImmortalShakuras + 1x ZeratulSentry + 2x InfestorStetmann + 1x Replicant,5
+GeneralRandom,200,Hard,true,1x CorruptorStetmann + 4x InfestorStetmann + 2x DroneStetmann,7
+GeneralRandom,201,Normal,true,2x Dragoon + 2x Colossus + 2x SiegeTank + 2x Scientist,8
+GeneralRandom,202,Normal,true,2x Scientist + 6x Predator + 6x Diamondback + 2x WidowMine,16
+GeneralRandom,203,Normal,true,6x Roach + 1x Spectre + 2x Thor + 8x Reaper,17
+GeneralRandom,204,Normal,true,2x Pygalisk + 1x InfestedAbomination + 1x SwarmHost + 2x Lurker (Mutant Lurker) + 2x QueenCoop,8
+GeneralRandom,205,Hard,true,2x SiegeTank + 2x Medic + 1x QueenCoop + 2x PrimalTownHallUprooted,7
+GeneralRandom,206,Normal,true,5x Hellion + 4x Dragoon + 1x Medic + 1x Sentry + 1x ZeratulSentry,12
+GeneralRandom,207,Hard,true,4x DehakaSwarmHost (Primal Swarm Host) + 2x ImpalerDehaka (Primal Imparler) + 1x InfestorPrimal (Primal Infestor) + 8x DehakaZerglingLevel2,15
+GeneralRandom,208,Normal,true,2x Lurker (Mutant Lurker) + 1x Spectre + 1x SwarmHost + 2x ColonistTransport,6
+GeneralRandom,209,Normal,true,1x Raven_BlackOps + 4x Goliath_BlackOps + 4x HellionBlackOps + 1x StationOfficer,10
+GeneralRandom,210,Normal,true,3x Thor + 3x Infestor,6
+GeneralRandom,211,Normal,true,3x Ultralisk + 6x Predator + 1x ScienceVessel,10
+GeneralRandom,212,Normal,true,10x Zealot + 2x Cyclone + 3x PrimalTownHallUprooted,15
+GeneralRandom,213,Normal,true,2x Thor + 4x QueenCoop + 1x Warbot,7
+GeneralRandom,214,Normal,true,2x Ultralisk + 1x SiegeTank + 1x SentryFenix + 5x ZeratulXelNagaChargedCrystalCyan,9
+GeneralRandom,215,Normal,true,1x LurkerMP + 1x Lurker (Mutant Lurker) + 4x Goliath + 2x MengskGoliath + 1x Thor,9
+GeneralRandom,216,Hard,true,2x PrimalTownHallUprooted + 2x Ravasaur + 2x Spectre + 1x SentryMini (Mini Sentry),7
+GeneralRandom,217,Normal,true,3x Zealot + 2x SiegeTank + 2x Diamondback + 4x DarkTemplar + 2x Vulture,13
+GeneralRandom,218,Hard,true,6x Roach + 6x Marauder + 3x Medic + 1x QueenClassic,16
+GeneralRandom,219,Normal,true,1x ShadowShieldGeneratorSmall + 2x HighTemplar + 2x Thor + 2x Hellion,7
+GeneralRandom,220,Normal,true,1x CastanarUltraliskShackledUnit + 2x QueenCoop + 10x Zergling + 1x LurkerMP + 1x Ultralisk + 2x SpineCrawlerUprooted,17
+GeneralRandom,221,Normal,true,1x InfestationPitStetmann + 1x InfestorStetmann + 4x RoachStetmann + 4x RavagerStetmann,10
+GeneralRandom,222,Normal,true,1x Infestor + 1x Terrorzor (Wild Terrorzor) + 6x Hellion,8
+GeneralRandom,223,Hard,true,6x ZealotAiur (Aiur Zealot) + 2x Medic + 1x SentryPurifier + 3x Zealot + 1x Lurker (Mutant Lurker),13
+GeneralRandom,224,Hard,true,1x CorsairMP + 1x RoguePurifierSupportDroneB + 2x VoidRay + 1x Carrier,5
+GeneralRandom,225,Normal,true,2x SiegeTank + 2x HighTemplar + 2x ZeratulSentry + 2x Firebat,8
+GeneralRandom,226,Normal,true,1x WarHound + 2x PrimalTownHallUprooted + 6x Reaper + 1x SentryFenix + 1x Scientist,11
+GeneralRandom,227,Normal,true,2x Ultralisk + 1x QueenCoop + 1x ShadowShieldGeneratorSmall + 10x SpacePrisonerBig,14
+GeneralRandom,228,Normal,true,4x RoguePurifierSupportDroneC (Warden Support Beta) + 2x Colossus + 1x SentryMini (Mini Sentry) + 2x ZeratulSentry,9
+GeneralRandom,229,Normal,true,2x SiegeTank + 1x Archon + 4x DarkTemplar + 2x InfestedAbomination + 3x Medic,12
+GeneralRandom,230,Hard,true,3x Spectre + 4x HERC + 3x Medic + 2x Immortal + 1x Liberator,13
+GeneralRandom,231,Normal,true,2x PrimalTownHallUprooted + 2x QueenCoop + 2x InfestedAbomination + 8x Reaper,14
+GeneralRandom,232,Normal,true,2x SupplyDepot + 2x MULE + 2x WidowMine + 1x Spectre + 2x Thor + 2x WarHound,11
+GeneralRandom,233,Hard,true,3x SiegeTank + 4x DarkArchon,7
+GeneralRandom,234,Normal,true,2x ColonistTransport + 2x Scientist + 1x DarkArchon + 9x DarkTemplarTaldarim + 4x ZealotTaldarim (Tal'darim SlAiur),18
+GeneralRandom,235,Normal,true,2x Ultralisk + 2x QueenCoop + 2x Immortal + 1x CorsairMP,7
+GeneralRandom,236,Normal,true,5x Dragoon + 3x InfestedAbomination + 1x Infestor + 6x Hydralisk (Hydralisk),15
+GeneralRandom,237,Normal,true,3x Archon + 3x Ultralisk + 1x ZeratulSentry,7
+GeneralRandom,238,Normal,true,4x Archon + 2x DarkArchon + 2x HighTemplar,8
+GeneralRandom,239,Normal,true,2x SiegeTank + 8x Reaper + 1x Scientist + 2x Goliath,13
+GeneralRandom,240,Normal,true,6x Zealot + 1x SentryMini (Mini Sentry) + 2x Reaver + 2x RoguePurifierSupportDroneA,11
+GeneralRandom,241,Normal,true,1x CastanarUltraliskShackledUnit + 2x Thor + 4x Hydralisk (Hydralisk) + 1x Scientist + 1x Corruptor,9
+GeneralRandom,242,Normal,true,2x Ultralisk + 2x InfestedAbomination + 1x Devourer + 3x Hellion + 1x Impaler,9
+GeneralRandom,243,Normal,true,12x Marine + 4x Medic + 4x Firebat + 2x Marauder + 1x Bunker,23
+GeneralRandom,244,Normal,true,4x Archon + 2x Cyclone + 1x MothershipCore + 1x Scientist + 2x ColonistTransport,10
+GeneralRandom,245,Normal,true,4x Goliath + 3x Vulture + 4x SiegeTank,11
+GeneralRandom,246,Normal,true,3x Thor + 3x InfestedAbomination + 2x Medic,8
+GeneralRandom,247,Normal,true,2x LurkerMP + 2x SpineCrawlerUprooted + 2x SporeCrawlerUprooted + 1x Infestor,7
+GeneralRandom,248,Normal,true,2x Ultralisk + 4x Colossus + 2x Scientist,8
+GeneralRandom,249,Normal,true,4x MengskMarauder (Elite Marauder) + 4x DominionKillTeam (Dominion Kill Team) + 3x Immortal + 2x Medic + 1x ZeratulSentry,14
+GeneralRandom,250,Normal,true,1x Battlecruiser + 2x WarHound + 4x Predator + 1x Scientist + 6x TaurenSpaceMarine,14
+GeneralRandom,251,Normal,true,6x PrimalZergling (Wild Zergling) + 6x PrimalRoach (Wild Roach) + 2x PrimalHydralisk (Wild Hydralisk) + 2x PrimalUltralisk (Wild Ultralisk),16
+GeneralRandom,252,Normal,true,1x ACVirophage + 2x Infestor + 2x InfestedAbomination + 1x QueenCoop + 2x Roach,8
+GeneralRandom,253,Normal,true,5x Goliath + 3x MercHellion (Elite Hellion) + 3x MengskHellion + 1x SentryPurifier + 1x SentryFenix,13
+GeneralRandom,254,Normal,true,2x InfestedColonistTransportNova (Infested APC) + 3x NovaInfestedSiegeTankUprooted (Plague Siege Tank) + 4x SIInfestedMarine + 2x InfestedMedic,11
+GeneralRandom,255,Normal,true,2x SiegeTank + 2x Shredder (Shredder) + 3x Medic + 2x Ravasaur,9
+GeneralRandom,256,Hard,true,1x Thor + 1x Ultralisk + 1x WarHound + 1x Spectre + 1x Impaler + 1x SwarmHost,6
+GeneralRandom,257,Hard,true,2x HERC + 2x Medic + 1x Scientist + 2x SiegeTank + 1x Thor + 4x Marauder,12
+GeneralRandom,258,Normal,true,4x Larva + 2x HydraliskLurker (Mutant Lurker Hydralisk) + 2x HydraliskImpaler (Impaler Hydralisk) + 2x DehakaHydraliskLevel2 + 6x Hydralisk (Hydralisk) + 1x Infestor + 4x HunterKiller,21
+GeneralRandom,259,Hard,true,1x DarkShrine + 12x DarkTemplarAiur + 2x ShieldBattery,15
+GeneralRandom,260,Hard,true,2x ColonistTransport + 1x Spectre + 4x Shredder (Shredder) + 4x WidowMine + 1x StationOfficer,12
+GeneralRandom,261,Normal,true,3x Archon + 2x SiegeTank + 2x Roach + 10x Civilian + 1x ZeratulSentry,18
+GeneralRandom,262,Normal,true,1x Terrorzor (Wild Terrorzor) + 1x InfestedAbomination + 2x PrimalTownHallUprooted + 1x Corruptor + 1x QueenCoop,6
+GeneralRandom,263,Normal,true,2x WarpEnergySupporter (Warp Energy Supporter) + 2x ColonistTransport + 1x Pylon + 2x PhotonCannon + 1x Scientist + 1x SentryPurifier + 1x Carrier,10
+GeneralRandom,264,Normal,true,1x LabTurret + 2x HotSNoxious (Noxious) + 1x InfestedAbominationPoison (Toxic Abomination) + 3x Baneling,7
+GeneralRandom,265,Normal,true,2x SiegeTank + 1x Impaler + 2x Spectre + 12x TrooperMengsk,17
+GeneralRandom,266,Normal,true,1x Sentry + 5x Vulture + 2x Goliath + 1x Raven,9
+GeneralRandom,267,Normal,true,1x Omegalisk + 4x Zergling + 4x Predator + 4x SS_SwarmGuardian (Swarm Brood Lord) + 1x Raven + 1x Infestor,15
+GeneralRandom,268,Hard,true,1x CommandCenter + 1x SCV + 1x KelMorianWorker,3
+GeneralRandom,269,Normal,true,2x Colossus + 2x Zealot + 4x ZealotAiur (Aiur Zealot) + 3x ImmortalAiur (Aiur Immortal) + 1x SentryPurifier,12
+GeneralRandom,270,Normal,true,3x Mutalisk + 1x BroodLord + 1x Corruptor + 1x QueenClassic + 6x Scourge,12
+GeneralRandom,271,Normal,false,1x RoguePurifierSupportDroneB + 4x RoguePurifierSupportDroneA + 2x Dragoon + 1x Replicant + 2x Immortal,10
+GeneralRandom,272,Hard,false,2x SiegeTank + 2x DehakaSwarmHost (Primal Swarm Host) + 4x TrooperMengskFlamethrower + 10x TrooperMengsk,18
+GeneralRandom,273,Normal,false,2x Immortal + 3x Colossus + 1x SentryFenix + 2x HighTemplar,8
+GeneralRandom,274,Normal,false,1x Liberator + 2x Thor + 6x Reaper + 2x Hellion + 1x Scientist,12
+GeneralRandom,275,Hard,false,6x PredatorRobot (Bulldozer) + 16x SpacePrisoner (Trusty) + 3x MengskGoliath + 2x Scientist,27
+GeneralRandom,276,Normal,false,6x Genestealer (Genestealer) + 10x Termagant (Tomagant) + 5x Ravener (Ravener) + 2x TyrantGuard (Tyrant Guard) + 1x PickupScrapSalvage1x1,24
+GeneralRandom,277,Normal,false,1x Monitor + 6x HydraliskStetmann + 2x Colossus + 4x SS_SwarmGuardian (Swarm Brood Lord) + 2x Dragoon,15
+HeroRandom,0,Normal,true,1x Tosh,1
+HeroRandom,1,Normal,true,1x Nova,1
+HeroRandom,2,Normal,true,1x NovaVulture (Vulture Nova),1
+HeroRandom,3,Normal,true,1x ArchAngelCoopAssault,1
+HeroRandom,4,Normal,true,1x Swann,1
+HeroRandom,5,Normal,true,1x TychusMedic,1
+HeroRandom,6,Normal,true,1x Stetmann,1
+HeroRandom,7,Normal,true,1x RaynorCommando (Raynor Sniper),1
+HeroRandom,8,Normal,true,1x Raynor (Raynor Commando),1
+HeroRandom,9,Normal,true,1x TychusCommando (Tychus Commando),1
+HeroRandom,10,Normal,true,1x ACPirateCapitalShip,1
+HeroRandom,11,Normal,true,1x GaryStetmann,1
+HeroRandom,12,Normal,true,1x SwarmQueen,1
+HeroRandom,13,Normal,true,1x Slivan,1
+HeroRandom,14,Normal,true,1x Yagdra,1
+HeroRandom,15,Normal,true,1x Choker,1
+HeroRandom,16,Normal,true,1x Kraith,1
+HeroRandom,17,Normal,true,1x Kaboomer,1
+HeroRandom,18,Normal,true,1x Dehaka,1
+HeroRandom,19,Normal,true,1x Spotter,1
+HeroRandom,20,Normal,true,1x Mitosaurus,1
+HeroRandom,21,Normal,true,1x KerriganGhostLab,1
+HeroRandom,22,Normal,true,1x StukovApocalisk,1
+HeroRandom,23,Normal,true,1x InfestedStukovCoop,1
+HeroRandom,24,Normal,true,1x Blightbringer,1
+HeroRandom,25,Normal,true,1x Hunterling,1
+HeroRandom,26,Normal,true,1x KerriganChar (Char Kerrigan),1
+HeroRandom,27,Normal,true,1x FenixCoop (Talandar),1
+HeroRandom,28,Normal,true,1x Zeratul,1
+HeroRandom,29,Normal,true,1x VorazunChampion,1
+HeroRandom,30,Normal,true,1x ZeratulHeroDarkArchon,1
+HeroRandom,31,Normal,true,1x FenixDragoon (Fenix Dragoon),1
+HeroRandom,32,Normal,true,1x ProbeHero (Probius),1
+HeroRandom,33,Normal,true,1x KaraxChampion,1
+HeroRandom,34,Normal,true,1x FenixKaldalisZealot,1
+HeroRandom,35,Normal,true,1x FenixClolarionCarrier,1
+HeroRandom,36,Normal,true,1x FenixTaldarinImmortal,1
+HeroRandom,37,Normal,true,1x FenixTalisAdept,1
+HeroRandom,38,Normal,true,1x Tassadar,1
+HeroRandom,39,Normal,true,1x FenixArbiter (Fenix Arbiter),1
+HeroRandom,40,Normal,true,1x HighTemplarTaldarim,1
+HeroRandom,41,Normal,true,1x MutatorTurking,1
+HeroRandom,42,Normal,true,1x HiveTyrant (Hive Tyrant),1
+HeroRandom,43,Normal,true,1x Hybrid,1
+HeroRandom,44,Normal,true,1x MutatorHybridImmortal,1
+HeroRandom,45,Normal,true,1x HybridDominator,1
+HeroRandom,46,Normal,true,1x Karass,1
+HeroRandom,47,Normal,true,1x ZeratulXelNagaConstructCyan,1
+HeroRandom,48,Normal,true,1x HydraliskEvolved (Hunter Killer),1
+HeroRandom,49,Normal,true,1x MarineWarfield,1
+HeroRandom,50,Normal,true,1x SlaynElemental,1
+HeroRandom,51,Normal,true,1x HybridDominatorVoid (Void Hybrid Devastator),1
+HeroRandom,52,Normal,true,1x Odin,1
+HeroRandom,53,Normal,true,1x CybrosEscortTowerUp,1
+HeroRandom,54,Normal,true,1x TychusReaper,1
+HeroRandom,55,Normal,true,1x Brakk,1
+HeroRandom,56,Normal,true,1x MutatorVoidReanimator,1
+HeroRandom,57,Normal,true,1x FenixWarbringerColossus,1
+HeroRandom,58,Normal,true,1x RavagerHero (Ravager),1
+HeroRandom,59,Normal,true,1x WarbringerReaver (Warbringer Reaver),1
+HeroRandom,60,Normal,true,1x PhoenixPurifier,1
+HeroRandom,61,Normal,false,1x MutatorPropagator,1
+HeroRandom,62,Normal,false,1x Carnifex (Carnifex),1
+HeroRandom,63,Normal,false,1x Loki,1
+HeroRandom,64,Normal,false,1x NovaDroneOperator,1
+HeroRandom,65,Normal,false,1x NovaShip,1
+HeroRandom,66,Normal,false,1x OdinMKII,1
+HeroRandom,67,Normal,false,1x SelendisCoop (Mothership Selendis),1
+HeroRandom,68,Normal,false,1x PitMalash,1
+HeroRandom,69,Normal,false,1x VoidSeeker2 (Void Seeker),1
+HeroRandom,70,Normal,false,1x SpecialOpsDropship,1
+HeroRandom,71,Normal,false,1x Mohandar,1
+HeroRandom,72,Normal,false,1x AlanSchezar (Alan Schezar),1
+HeroRandom,73,Normal,false,1x HybridNemesis,1
+HeroRandom,74,Normal,false,1x FenixMojoScout,1
+HeroRandom,75,Normal,false,1x Selendis (Carrier Selendis),1
+HeroRandom,76,Normal,false,1x Mothership,1
+SupportRandom,0,Normal,true,4x Medic,4
+SupportRandom,1,Normal,true,2x ScienceVessel,2
+SupportRandom,2,Normal,true,2x Ghost,2
+SupportRandom,3,Normal,true,2x Spectre,2
+SupportRandom,4,Normal,true,2x Raven,2
+SupportRandom,5,Normal,true,2x Medivac,2
+SupportRandom,6,Normal,true,4x SCV,4
+SupportRandom,7,Normal,true,4x Scientist,4
+SupportRandom,8,Normal,true,1x HerculesLanderFlying,1
+SupportRandom,9,Normal,true,6x Drone (Drone),6
+SupportRandom,10,Normal,true,2x Infestor,2
+SupportRandom,11,Normal,true,4x QueenCoop,4
+SupportRandom,12,Normal,true,2x QueenClassic,2
+SupportRandom,13,Normal,true,2x DefilerMP + 6x Zergling,8
+SupportRandom,14,Normal,true,1x Viper,1
+SupportRandom,15,Normal,true,2x Overlord,2
+SupportRandom,16,Normal,true,12x Changeling,12
+SupportRandom,17,Normal,true,2x Corruptor,2
+SupportRandom,18,Normal,true,1x Sentry,1
+SupportRandom,19,Normal,true,4x HighTemplar,4
+SupportRandom,20,Normal,true,2x MothershipCore,2
+SupportRandom,21,Normal,true,1x Monitor,1
+SupportRandom,22,Normal,true,1x SentryFenix + 1x SentryFenixUpgrade (Purifier),2
+SupportRandom,23,Normal,true,2x Replicant,2
+SupportRandom,24,Normal,true,2x RoguePurifierSupportDroneB + 1x ShieldBattery,3
+SupportRandom,25,Normal,true,2x DarkArchon,2
+SupportRandom,26,Normal,true,2x Oracle,2
+SupportRandom,27,Normal,true,1x ArbiterMP,1
+SupportRandom,28,Normal,true,2x SentryPurifier,2
+SupportRandom,29,Normal,true,2x ZeratulSentry,2
+SupportRandom,30,Normal,true,1x CorsairMP,1
+SupportRandom,31,Normal,true,1x WarpPrism,1
+SupportRandom,32,Normal,true,1x Probe,1
+SupportRandom,33,Normal,true,1x ProtossFrigate,1
+SupportRandom,34,Normal,true,1x ShadowShieldGeneratorSmall,1
+SupportRandom,35,Normal,true,1x ShadowScrambler,1
+SupportRandom,36,Normal,true,1x HiveMindEmulator,1
+SupportRandom,37,Normal,true,4x SuperEgg (Super Egg),4
+SupportRandom,38,Normal,true,1x PerditionTurret,1
+SupportRandom,39,Normal,true,1x LabTurret,1
+SupportRandom,40,Normal,true,1x NydusCanalCreeper,1
+SupportRandom,41,Normal,true,1x ACVirophage,1
+SupportRandom,42,Normal,true,2x WarpEnergySupporter (Warp Energy Supporter) + 1x ShieldBattery,3
+SupportRandom,43,Normal,true,2x Observer,2
+SupportRandom,44,Normal,true,6x Larva,6
+SupportRandom,45,Normal,true,2x Devourer,2
+SupportRandom,46,Normal,true,6x Adept,6
+SupportRandom,47,Normal,true,1x PsiDisruptor,1
+SupportRandom,48,Normal,true,1x PreserverPrison,1
+SupportRandom,49,Normal,false,2x CODFlatbedTruck,2
+SupportRandom,50,Normal,false,1x ZenithStone,1
+SupportRandom,5,Normal,true,2x MilitarizedColonistTransport (Aircraft Transport),2
+SupportRandom,6,Normal,true,2x ColonistTransport,2
+SpecialRandom,0,Normal,true,1x GehennaCruiser,1
+SpecialRandom,1,Normal,true,1x TychusHERC,1
+SpecialRandom,2,Normal,true,1x TychusMarauder,1
+SpecialRandom,3,Normal,true,1x NovaStoneHeroic,1
+SpecialRandom,4,Normal,true,1x TychusGhost,1
+SpecialRandom,5,Normal,true,1x TychusCoop,1
+SpecialRandom,6,Normal,true,1x TychusFirebat,1
+SpecialRandom,7,Normal,true,1x HammerTank (Sgt. Hammer),1
+SpecialRandom,8,Normal,true,1x TychusSpectre,1
+SpecialRandom,9,Normal,true,1x TychusWarhound,1
+SpecialRandom,10,Normal,true,1x TychusOdin (Tychus Odin),1
+SpecialRandom,11,Normal,true,1x SuperGaryStetmann,1
+SpecialRandom,12,Normal,true,1x SS_TerraTron (Terratron),1
+SpecialRandom,13,Hard,true,1x NovaHero (Hero Nova),1
+SpecialRandom,14,Normal,true,1x NovaXanthosAssault,1
+SpecialRandom,15,Normal,true,1x Leviathan,1
+SpecialRandom,16,Normal,true,1x KerriganVoid (Void Kerrigan),1
+SpecialRandom,17,Normal,true,1x Stank,1
+SpecialRandom,18,Normal,true,1x DehakaGlevig,1
+SpecialRandom,19,Normal,true,1x DehakaDakrun,1
+SpecialRandom,20,Normal,true,1x DehakaCoop (Primal Dehaka),1
+SpecialRandom,21,Normal,true,1x DehakaMurvar,1
+SpecialRandom,22,Normal,true,1x Brutalisk,1
+SpecialRandom,23,Normal,true,1x StukovAleksander,1
+SpecialRandom,24,Normal,true,1x ZagaraVoidCoop,1
+SpecialRandom,25,Normal,true,1x KerriganEpilogue03 (Xel'Naga Kerrigan),1
+SpecialRandom,26,Normal,true,1x ZurvanCore,1
+SpecialRandom,27,Normal,true,1x Maar (Maar),1
+SpecialRandom,28,Normal,true,1x KerriganEpilogue022 (Ascen Kerrigan),1
+SpecialRandom,29,Normal,true,1x K5Kerrigan (K5 Kerrigan),1
+SpecialRandom,30,Normal,true,1x CODXelNagaConstruct,1
+SpecialRandom,31,Normal,true,1x ArtanisVoid,1
+SpecialRandom,32,Normal,true,1x Artanis (Artanis Mothership),1
+SpecialRandom,33,Normal,true,1x AlarakCoop,1
+SpecialRandom,34,Normal,true,1x RoguePurifier,1
+SpecialRandom,35,Normal,true,1x ZeratulCoop (Xel'Naga Zeratul),1
+SpecialRandom,36,Normal,true,1x XelNagaConstruct,1
+SpecialRandom,37,Normal,true,1x Flagship (Alarak Mothership),1
+SpecialRandom,38,Normal,true,1x ZeratulSummonKarass,1
+SpecialRandom,39,Normal,true,1x RaynorLab (Raynor Lab),1
+SpecialRandom,40,Normal,true,1x HybridBehemoth,1
+SpecialRandom,41,Normal,true,1x VoidThrasherWalker,1
+SpecialRandom,42,Normal,true,1x HyperionVoidCoop (Raynor Hyperion),1
+SpecialRandom,43,Normal,true,1x ZeratulXelNagaConstruct,1
+SpecialRandom,44,Normal,true,1x PitAlarak (Ji'nara),1
+SpecialRandom,45,Normal,true,1x NovaEradicator,1
+SpecialRandom,46,Normal,true,1x ValerianLab,1
+SpecialRandom,47,Normal,true,1x SpecialHighArchon (Twilight Executor),1
+SpecialRandom,48,Normal,true,1x MegalithCutter (Megalith),1
+SpecialRandom,49,Normal,true,1x SkyTank,1
+SpecialRandom,50,Normal,true,1x Abathur (Abathur),1
+SpecialRandom,51,Normal,true,1x ReplicantHero (Imitator),1
+SpecialRandom,52,Normal,true,1x Turkemperor (Turkemperor),1
+SpecialRandom,53,Normal,true,1x Urun,1
+SpecialRandom,54,Normal,true,1x ArchAngelPnPAssault,1
+SpecialRandom,55,Normal,true,1x NovaCoop (Co-op Nova),1
+SpecialRandom,56,Normal,true,1x HybridDominatorCoopBoss,1
+SpecialRandom,57,Normal,false,1x AmonAetherMawEpilogue03,1
+SpecialRandom,58,Normal,false,1x HybridGeneral,1
+SpecialRandom,59,Normal,false,1x DehakaCoopClone,1
+SpecialRandom,60,Normal,false,1x NarudEpilogue (Xel’naga Narud),1
+SpecialRandom,61,Normal,false,1x VoidThrasher (Void Thrasher),1
+SpecialRandom,62,Normal,false,1x AmonEpilogue03Unit,1
+SpecialRandom,63,Normal,false,1x Hyperion,1
+SpecialRandom,64,Normal,false,1x SOAMothership,1
+SpecialRandom,65,Normal,false,1x AmonShardA,1
+SpecialRandom,66,Normal,false,1x AmonShardB,1
+SpecialRandom,67,Normal,false,1x AmonShardC,1
+SpecialRandom,68,Normal,false,1x VoidSliverAC,1
+SpecialRandom,69,Normal,false,1x VoidShardAC,1
+SpecialRandom,70,Normal,false,1x Ulrezaj (Ulrezaj),1
+SpecialRandom,71,Normal,false,1x SJSpaceStationValerian,1
+SpecialRandom,72,Normal,false,1x TerranAdjutant (Monica Adjutant),1
+SpecialRandom,73,Normal,false,1x SpearOfAdun (Spear of Adun),1
+SpecialRandom,74,Normal,false,1x Hierophant (Hierophant ),1
+SpecialRandom,75,Normal,false,1x Cybros (Cybros),1
+SpecialRandom,76,Normal,false,1x Diablo (Diablo),1
+SpecialRandom,77,Normal,false,1x NarudXelNaga,1
+SpecialRandom,78,Normal,false,1x GeneralDavis,1
+SpecialRandom,79,Normal,false,1x Lasarra,1
+SpecialRandom,80,Normal,false,1x DrakkenLaserDrillCoop,1
+SpecialRandom,81,Normal,false,1x ZergAdjutant (Izsha Adjutant),1
+HitAndMissRandom,lv_i,Normal,true,,0

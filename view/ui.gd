@@ -46,12 +46,22 @@ const COL := {
 	"basic": Color("64748b"), "fast": Color("f59e0b"), "tank": Color("334155"), "boss": Color("e11d48"),
 	"swarm": Color("94a3b8"), "shellback": Color("a16207"), "jelly": Color("c084fc"), "brood": Color("44403c"),
 	"spiderling": Color("57534e"), "phantom": Color("a5b4fc"),
+	"guard": Color("64748b"), "archer": Color("0d9488"), "flamer": Color("ea580c"), "medic": Color("10b981"), "sapper": Color("dc2626"),
+	"warden": Color("78716c"), "sage": Color("8b5cf6"), "dragon": Color("16a34a"), "titan": Color("57534e"),
+	"glue": Color("f59e0b"), "flame": Color("ea580c"), "mortar": Color("d97706"), "lightning": Color("2563eb"), "stone": Color("78716c"), "hive": Color("e11d48"),
+	"chemist": Color("f59e0b"), "welder": Color("ea580c"), "mechanic": Color("2563eb"), "astronaut": Color("dc2626"), "bombardier": Color("d97706"),
+	"might": Color("dc2626"), "vigor": Color("e11d48"), "haste": Color("0ea5e9"), "renew": Color("eab308"), "spitter": Color("65a30d"),
 }
 const NAME := {
 	"blaster": "Blaster", "freezer": "Freezer", "cannon": "Cannon", "laser": "Laser", "pulse": "Pulse",
 	"volley": "Volley", "needle": "Needle", "arc": "Arc", "mint": "Mint",
 	"snare": "Snare", "seer": "Seer", "beacon": "Beacon", "bank": "Bank",
 	"bush": "Bush", "rock": "Rock", "tree": "Tree", "crate": "Crate", "crystal": "Crystal", "vault": "Vault",
+	"guard": "Guard", "archer": "Archer", "flamer": "Flamer", "medic": "Medic", "sapper": "Sapper",
+	"warden": "Warden", "sage": "Sage", "dragon": "Dragon", "titan": "Titan",
+	"glue": "Glue", "flame": "Flame", "mortar": "Mortar", "lightning": "Lightning",
+	"chemist": "Chemist", "welder": "Welder", "mechanic": "Mechanic", "astronaut": "Astronaut", "bombardier": "Bombardier",
+	"might": "Might", "vigor": "Vigor", "haste": "Haste", "renew": "Renew",
 }
 const EMOJI := {
 	"blaster": "🔫", "freezer": "❄️", "cannon": "💣", "laser": "🔦", "pulse": "📡",
@@ -60,12 +70,16 @@ const EMOJI := {
 	"bush": "🌿", "rock": "🪨", "tree": "🌳", "crate": "📦", "crystal": "💎", "vault": "🏦",
 	"basic": "🐞", "fast": "🪳", "tank": "🪲", "boss": "🦂",
 	"swarm": "🦟", "shellback": "🐌", "jelly": "🪼", "brood": "🕷️", "spiderling": "🕷️", "phantom": "🪰",
+	"guard": "🛡️", "archer": "🏹", "flamer": "🔥", "medic": "🩹", "sapper": "🧨",
+	"warden": "🗿", "sage": "🧙", "dragon": "🐉", "titan": "🦍",
+	"glue": "🍯", "flame": "🌋", "mortar": "🎯", "lightning": "⚡", "stone": "🪨",
+	"might": "💪", "vigor": "❤️", "haste": "💨", "renew": "✨", "spitter": "🦗", "hive": "🏰",
 }
 ## Which way each emoji points as drawn, for the ones that turn to aim or walk.
 const FACING := {
 	"blaster": PI, "cannon": PI * 0.75, "laser": PI * 0.75, "volley": -PI * 0.25, "needle": PI * 0.75,
 	"basic": -PI * 0.5, "fast": -PI * 0.5, "tank": -PI * 0.5, "boss": PI * 0.5,
-	"swarm": PI, "shellback": PI, "brood": -PI * 0.5, "spiderling": -PI * 0.5, "phantom": PI,
+	"swarm": PI, "shellback": PI, "brood": -PI * 0.5, "spiderling": -PI * 0.5, "phantom": PI, "spitter": PI,
 }
 ## Square ones are the heavy kinds.
 const SQUARE := ["tank", "boss"]

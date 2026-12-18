@@ -4,7 +4,7 @@ extends Node2D
 
 const Ui := preload("res://view/ui.gd")
 
-signal chose(action: String) # "play", "create" or "quit"
+signal chose(action: String) # "squad", "play" (classic levels), "create" or "quit"
 
 const BUTTON := Vector2(280, 64)
 
@@ -26,7 +26,7 @@ func _process(delta: float) -> void:
 
 func button_rect(i: int) -> Rect2:
 	var c := screen.get_center()
-	return Rect2(Vector2(c.x - BUTTON.x / 2.0, c.y + 10 + i * (BUTTON.y + 14)), BUTTON)
+	return Rect2(Vector2(c.x - BUTTON.x / 2.0, c.y - 20 + i * (BUTTON.y + 14)), BUTTON)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -60,8 +60,8 @@ func _draw() -> void:
 	var bob := sin(_time * 1.6) * 4.0
 	Ui.emoji(self, "basic", c + Vector2(-212, -118 + bob), 54)
 	Ui.emoji(self, "fast", c + Vector2(214, -128 - bob), 48)
-	Ui.text(self, c + Vector2(0, -110), "Screep", 96, Ui.TEXT, 800)
-	var rows := [["Play", "play"], ["Create", "create"], ["Quit", "quit"]]
+	Ui.text(self, c + Vector2(0, -130), "Screep", 96, Ui.TEXT, 800)
+	var rows := [["Play", "squad"], ["Classic", "play"], ["Create", "create"], ["Quit", "quit"]]
 	for i in rows.size():
 		var r := button_rect(i)
 		var hot := r.has_point(_hover)

@@ -1,0 +1,319 @@
+﻿pool,count,unit_id,name
+Basic,4,ZeratulXelNagaChargedCrystalCyan,
+Basic,4,Zealot,
+Basic,2,Stalker,
+Basic,2,DarkTemplar,
+Basic,2,DarkTemplarAiur,
+Basic,2,Adept,
+Basic,1,Archon,
+Basic,1,Immortal,
+Basic,2,Dragoon,
+Basic,1,Reaver,
+Basic,1,Disruptor,
+Basic,1,Colossus,
+Basic,3,LarvalQueen,Queen Larva
+Basic,8,Zergling,
+Basic,3,Baneling,
+Basic,3,Roach,
+Basic,2,RavagerAbathur,
+Basic,4,Hydralisk,Hydralisk
+Basic,1,Ultralisk,
+Basic,3,Pygalisk,
+Basic,1,PrimalUltralisk,Wild Ultralisk
+Basic,1,PrimalTownHallUprooted,
+Basic,1,InfestedAbomination,
+Basic,1,SwarmHost,
+Basic,2,SS_SwarmGuardian,Swarm Brood Lord
+Basic,6,Civilian,
+Basic,4,Colonist,
+Basic,4,BeachMale,
+Basic,4,SIInfestedCivilian,
+Basic,8,SpacePrisonerBig,
+Basic,5,Marine,
+Basic,3,WarPig,
+Basic,3,MengskMarine,Sons of Korhal
+Basic,3,SIInfestedMarine,
+Basic,5,TrooperMengsk,
+Basic,5,SIInfestedTrooper,
+Basic,7,Separatist,Separatist
+Basic,3,Reaper,
+Basic,3,Marauder,
+Basic,2,Firebat,
+Basic,2,Spectre,
+Basic,2,HERC,
+Basic,2,Hellion,
+Basic,2,MercHellion,Elite Hellion
+Basic,2,MengskHellion,
+Basic,1,Diamondback,
+Basic,1,Cyclone,
+Basic,2,Predator,
+Basic,1,SiegeTank,
+Basic,1,Thor,
+Basic,2,Vulture,
+Basic,1,WarHound,
+Basic,3,Goliath,
+Basic,2,WidowMine,
+Upgrade,1,RoguePurifierSupportDroneA,
+Upgrade,2,PreserverA,
+Upgrade,2,Supplicant,
+Upgrade,2,ZealotPurifier,
+Upgrade,2,ZealotAiur,Aiur Zealot
+Upgrade,2,PrisonZealot,Prisoner Zealot
+Upgrade,2,StalkerPurifier,
+Upgrade,2,ZeratulStalker,
+Upgrade,2,StalkerShakuras,Slayer
+Upgrade,2,DarkTemplarShakuras,Shakuras Dark Templar
+Upgrade,2,DarkTemplarTaldarim,
+Upgrade,1,ZeratulDarkArchon,Xel'Naga Archon
+Upgrade,1,ImmortalAiur,Aiur Immortal
+Upgrade,1,ImmortalShakuras,
+Upgrade,2,DragoonAiur,Aiur Dragoon
+Upgrade,1,Disruptor2,Destroser
+Upgrade,1,ZeratulDisruptor,
+Upgrade,1,ColossusTaldarim,
+Upgrade,1,StoneZealot,
+Upgrade,1,ZeratulColossus,Xel'Naga Colossus
+Upgrade,6,ZerglingStetmann,
+Upgrade,2,BanelingStetmann,
+Upgrade,6,HotSRaptor,Hunter Zergling
+Upgrade,2,HotSHunter,Hunter Baneling
+Upgrade,6,HotSSwarmling,Swarm Zergling
+Upgrade,2,HotSSplitterlingBig,Swarm Baneling
+Upgrade,6,PrimalZergling,Wild Zergling
+Upgrade,1,Ravasaur,
+Upgrade,4,DehakaZerglingLevel2,
+Upgrade,2,DehakaRavasaur,Primal Ravasaurs
+Upgrade,2,RoachVile,Vile Roach
+Upgrade,2,PrimalRoach,Wild Roach
+Upgrade,2,DehakaRoachLevel2,
+Upgrade,2,RoachStetmann,
+Upgrade,2,RavagerStetmann,
+Upgrade,3,PrimalHydralisk,Wild Hydralisk
+Upgrade,3,HydraliskStetmann,
+Upgrade,3,HydraliskLurker,Mutant Lurker Hydralisk
+Upgrade,3,HydraliskImpaler,Impaler Hydralisk
+Upgrade,3,DehakaHydraliskLevel2,
+Upgrade,1,ImpalerDehaka,Primal Imparler
+Upgrade,1,UltraliskStetmann,
+Upgrade,1,HotSNoxious,Noxious
+Upgrade,1,HotSTorrasque,Torrasque
+Upgrade,1,DehakaUltraliskLevel2,
+Upgrade,1,InfestedAbominationPoison,Toxic Abomination
+Upgrade,1,SwarmHostSplitA,Insect Swarm Host
+Upgrade,1,SwarmHostSplitB,Burrow Swarm Host
+Upgrade,1,DehakaSwarmHost,Primal Swarm Host
+Upgrade,6,SpacePrisoner,Trusty
+Upgrade,6,SpacePrisonerSpecial,Prisoner S
+Upgrade,4,PrisonerCivilian,Civilian Prisoner
+Upgrade,4,PrisonerSpectre,Special Prisoner
+Upgrade,3,TrooperMengskImproved,
+Upgrade,3,TrooperMengskAA,
+Upgrade,2,TrooperMengskFlamethrower,
+Upgrade,2,HHReaper,HH Wraith
+Upgrade,2,MercReaper,
+Upgrade,2,MengskReaper,Elite Reaper
+Upgrade,2,HammerSecurity,
+Upgrade,2,MengskMarauder,Elite Marauder
+Upgrade,2,DominionKillTeam,Dominion Kill Team
+Upgrade,1,DevilDog,
+Upgrade,1,MengskFirebat,Frostbat
+Upgrade,2,SpectreElite,Elite Spectre
+Upgrade,1,HellionBlackOps,
+Upgrade,1,HHHellion,HH Hellion
+Upgrade,2,MinerMale,
+Upgrade,1,MengskDiamondback,
+Upgrade,1,PredatorRobot,Bulldozer
+Upgrade,1,NovaInfestedSiegeTankUprooted,Plague Siege Tank
+Upgrade,1,SiegeBreaker,
+Upgrade,1,CannonTank,Cannon Tank
+Upgrade,1,MengskThor,
+Upgrade,1,MercVulture,Elite Vulture
+Upgrade,2,MengskGoliath,
+Upgrade,2,SpartanCompany,
+Upgrade,1,CraneRobot,Crane Robot
+Upgrade,2,Shredder,Shredder
+Upgrade,2,HHWidowMine,HH Spider Mine
+Upgrade,2,UtilityBot,
+Advanced,2,ZealotShakuras,
+Advanced,2,ZealotGiant,Giant Zealot
+Advanced,2,ZeratulDarkTemplar,
+Advanced,1,ImmortalTaldarim,
+Advanced,1,ZeratulImmortal,
+Advanced,1,ColossusPurifier,Purifier Colossus
+Advanced,1,RoachCorpser,Corpser Roach
+Advanced,1,DehakaRoachLevel3,
+Advanced,1,LurkerStetmann,
+Advanced,1,Lurker,Mutant Lurker
+Advanced,1,Impaler,
+Advanced,1,Omegalisk,
+Advanced,1,DehakaPrimalSwarmHost,Primal Creeper Host
+Advanced,3,Marine_BlackOps,
+Advanced,2,TaurenSpaceMarine,
+Advanced,2,Marauder_BlackOps,
+Advanced,1,MarauderMengsk,Mengsk Aegis Guard
+Advanced,1,StukovInfestedDiamondBack,
+Advanced,1,Warbot,
+Advanced,1,StukovInfestedSiegeTankUprooted,
+Advanced,1,SiegeTank_BlackOps,
+Advanced,1,SiegeTankMengsk,
+Advanced,1,ThorMengsk,Mengsk Blackhammer
+Advanced,1,Goliath_BlackOps,
+Support,1,RoguePurifierSupportDroneB,
+Support,2,HighTemplar,
+Support,1,DarkArchon,
+Support,1,SentryPurifier,
+Support,1,SentryFenix,
+Support,1,SentryFenix,
+Support,1,SentryMini,Mini Sentry
+Support,1,Monitor,
+Support,1,Sentry,
+Support,2,Replicant,
+Support,1,MothershipCore,
+Support,1,MothershipAiur06,Aiur Mothership
+Support,1,SOAMothershipv4,Tal’darim Mothership
+Support,1,WarpPrism,
+Support,1,WarpPrismTaldarim,
+Support,1,WarpPrismGiant,
+Support,1,ProtossFrigate,
+Support,1,ZeratulWarpPrism,
+Support,1,Oracle,
+Support,1,OracleUpgrade,Prophet
+Support,1,ArbiterMP,
+Support,1,CorsairMP,
+Support,1,WarpEnergySupporter,Warp Energy Supporter
+Support,2,QueenCoop,
+Support,1,Queen,
+Support,1,Infestor,
+Support,1,InfestorStetmann,
+Support,1,InfestorPrimal,Primal Infestor
+Support,1,Overlord,
+Support,1,OverlordTransport,Overlord Transport
+Support,1,Overseer,
+Support,1,OverlordStetmann,
+Support,1,OverseerStetmann,
+Support,1,Corruptor,
+Support,1,CorruptorStetmann,
+Support,1,DefilerMP,
+Support,1,Plaguer,Plaguer
+Support,1,DefilerPrimal,Primal Defiler
+Support,1,Viper,
+Support,1,QueenClassic,
+Support,2,Larva,
+Support,2,LarvaStetmann,
+Support,2,SILarva,Stukov Larva
+Support,2,DehakaLarva,Primal Larva
+Support,2,Medic,
+Support,1,InfestedMedic,
+Support,1,MengskMedic,
+Support,1,MercMedic,
+Support,2,Scientist,
+Support,1,DOMScientist,Science Officer
+Support,1,ScientistOfficer,
+Support,1,StationOfficer,
+Support,2,Ghost,
+Support,2,GhostVulture,Ghost Vulture
+Support,1,GhostFemale_BlackOps,
+Support,2,GhostMengsk,
+Support,1,ColonistTransport,
+Support,1,MilitarizedColonistTransport,Aircraft Transport
+Support,1,InfestedColonistTransportNova,Infested APC
+Support,1,MilitarizedColonistTransportNova,Militarized Transport
+Support,1,Medivac,
+Support,1,Medivac_BlackOps,Medivac BlackOps
+Support,1,MedivacMengsk,
+Support,1,ScienceVessel,
+Support,1,ScienceVessel2,
+Support,1,Raven,
+Support,1,Raven_BlackOps,
+Support,1,HHRaven,
+Support,1,RavenMengsk,
+Support,1,HerculesLanderFlying,
+Support,1,MilitarizedColonistShipFlying,
+Support,1,Hercules,Spe-Hercules
+Worker,3,SCV,
+Worker,2,SISCV,
+Worker,2,TychusSCV,Tychus SCV
+Worker,2,HHSCV,HH SCV
+Worker,2,SCVMengsk,
+Worker,2,KelMorianWorker,
+Worker,3,MULE,
+Worker,4,Drone,Drone
+Worker,2,DroneStetmann,
+Worker,2,DehakaDrone,
+Worker,2,SIDrone,Stukov Drone
+Worker,1,Probe,
+Building,1,ArtilleryMengsk,
+Building,1,HHMercStarportNoArmy,
+Building,1,KelMorianGrenadeTurret,
+Building,1,NovaACLaserTurret,
+Building,1,PerditionTurret,
+Building,1,DrakkenLaserDrillCoop,
+Building,1,CommandCenter,
+Building,1,EngineeringBay,
+Building,1,Barracks,
+Building,2,SupplyDepot,
+Building,1,Bunker,
+Building,1,Nexus,
+Building,1,Pylon,
+Building,1,PhotonCannon,
+Building,1,ShieldBattery,
+Building,1,Forge,
+Building,1,DarkShrine,
+Building,1,Hatchery,
+Building,1,SpineCrawler,
+Building,1,SporeCrawler,
+Building,1,ACVirophage,
+Building,1,CreepTumorBurrowed22,Toxic Creep Tumor
+Special,1,Odin,
+Special,1,Terrorzor,Wild Terrorzor
+Special,1,Brakk,
+Special,1,DehakaUltraliskLevel3,Primal Tyrannozor
+AirBasic,1,Tempest,
+AirBasic,2,Phoenix,
+AirBasic,1,VoidRay,
+AirBasic,1,Observer,
+AirBasic,2,Scout,
+AirBasic,1,DehakaGuardian,
+AirBasic,2,DehakaMutaliskLevel3,
+AirBasic,2,Mutalisk,
+AirBasic,2,MutaliskViper,Viper Mutalisk
+AirBasic,2,PrimalMutalisk,Wild Mutalisk
+AirBasic,1,Devourer,
+AirBasic,1,GuardianMP,
+AirBasic,1,MutaliskBroodlord,Swarm Brood Mutalisk
+AirBasic,1,PrimalFlyer,Wild Guardian
+AirBasic,4,Scourge,
+AirBasic,2,ScourgeMP,Scourge E
+AirBasic,1,Liberator,
+AirBasic,2,Wraith,
+AirBasic,2,VikingFighter,
+AirBasic,1,Banshee,
+AirBasic,1,Battlecruiser,
+AirUpgrade,1,TempestPurifier,Purifier Tempest
+AirUpgrade,1,Carrier,
+AirUpgrade,2,PhoenixAiur,Aiur Phoenix
+AirUpgrade,1,VoidRayAiur,Aiur VoidRay
+AirUpgrade,1,VoidRayShakuras,Shakuras VoidRay
+AirUpgrade,1,ZeratulObserver,
+AirUpgrade,1,BroodLord,
+AirUpgrade,1,Liberator_BlackOps,
+AirUpgrade,1,SILiberator,
+AirUpgrade,1,SIWraith,
+AirUpgrade,1,MengskWraith,
+AirUpgrade,1,VikingMengskFighter,Mengsk Sky Fury
+AirUpgrade,1,InfestedBanshee,Plague Banshee
+AirUpgrade,1,StukovInfestedBanshee,
+AirUpgrade,1,DuskWing,
+AirUpgrade,1,MengskBanshee,
+AirUpgrade,1,MengskBC,
+AirUpgrade,1,DukesRevenge,
+AirAdvanced,1,CarrierTaldarim,
+AirAdvanced,1,CarrierAiur,Aiur Carrier
+AirAdvanced,1,VoidRayTaldarim,
+AirAdvanced,1,BroodLordStetmann,
+AirAdvanced,1,BattlecruiserMengsk,
+AirAdvanced,1,HHBattlecruiser,
+AirAdvanced,1,ShadowBattlecruiser,
+AirAdvanced,2,HHWraith,
+AirAdvanced,1,HHVikingFighter,
+AirAdvanced,1,Banshee_BlackOps,

@@ -8,6 +8,7 @@ const TEMPLATE := "switchback" # where a new level takes its money, lives and wa
 static var dir := "res://data/rooms/"
 static var campaign := "res://data/campaign.json"
 static var progress := "user://progress.cfg"
+static var squad_dir := "res://data/squad/" # squad maps, in the order of their own campaign.json
 
 
 static func ids() -> Array:
@@ -15,6 +16,22 @@ static func ids() -> Array:
 		return []
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(campaign))
 	return data.get("levels", []) if data is Dictionary else []
+
+
+static func squad_ids() -> Array:
+	var path := squad_dir + "campaign.json"
+	if not FileAccess.file_exists(path):
+		return []
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data.get("levels", []) if data is Dictionary else []
+
+
+static func squad_map(id: String) -> Dictionary:
+	var path := squad_dir + id + ".json"
+	if not FileAccess.file_exists(path):
+		return {}
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
 
 
 static func load_level(id: String) -> Dictionary:
@@ -106,8 +123,12 @@ static func record(id: String, won: bool, lives: int, max_lives: int) -> int:
 
 ## The first level is always open; each one after opens once the one before is beaten.
 static func unlocked(i: int) -> bool:
-	var list := ids()
-	return i == 0 or (i < list.size() and stars(list[i - 1]) > 0)
+	return opened(ids(), i)
+
+
+## Squad maps keep their stars under "squad:<id>".
+static func opened(list: Array, i: int, prefix := "") -> bool:
+	return i == 0 or (i < list.size() and stars(prefix + str(list[i - 1])) > 0)
 
 
 # --- path cells ---

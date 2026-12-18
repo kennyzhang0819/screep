@@ -1,0 +1,680 @@
+﻿unit_id,name,mineral,gas,terrazine,food,morph_into
+CommandCenterMengsk,,0.0,300.0,0.0,0.0,CommandCenterMengskFlying
+BarracksMengsk,,0.0,200.0,0.0,0.0,BarracksMengskFlying
+EngineeringBayMengsk,Mengsk Engineering Bay,0.0,200.0,0.0,0.0,*
+GhostAcademyMengsk,,0.0,200.0,0.0,0.0,*
+FactoryMengsk,,0.0,200.0,0.0,0.0,FactoryMengskFlying
+StarportMengsk,,0.0,200.0,0.0,0.0,StarportMengskFlying
+ArmoryMengsk,,0.0,200.0,0.0,0.0,*
+FusionCoreMengsk,,0.0,200.0,0.0,0.0,*
+BunkerDepotMengsk,,0.0,75.0,0.0,0.0,*
+ArtilleryMengsk,,0.0,150.0,0.0,0.0,*
+MissileTurretMengsk,Mengsk Missile Turret,0.0,100.0,0.0,0.0,*
+SICommandCenter,,0.0,350.0,0.0,0.0,SICommandCenterFlying
+SIBarracks,,0.0,100.0,0.0,0.0,SIBarracksFlying
+SIEngineeringBay,,0.0,200.0,0.0,0.0,*
+SIMissileTurret,,0.0,200.0,0.0,0.0,SIMissileTurretFlying
+SIFactory,,0.0,200.0,0.0,0.0,SIFactoryFlying
+SIStarport,,0.0,200.0,0.0,0.0,SIStarportFlying
+SIArmory,,0.0,200.0,0.0,0.0,*
+SIInfestedBunker,,0.0,200.0,0.0,0.0,SIInfestedBunkerUprooted
+SICivilianStructure,,0.0,200.0,0.0,0.0,SICivilianStructureFlying
+SISupplyDepot,,0.0,15.0,0.0,0.0,SISupplyDepotLowered
+HHCommandCenter,HH Command Center,0.0,350.0,0.0,0.0,HHCommandCenterFlying
+HHMercCompound,HH Engineering Bay,0.0,100.0,0.0,0.0,*
+MissileTurret,,0.0,150.0,0.0,0.0,*
+HHMercStarportNoArmy,,0.0,125.0,0.0,0.0,*
+HHMercStarportUpgraded,,0.0,0.0,0.0,0.0,*
+HHGriffon,,0.0,25.0,0.0,0.0,*
+HHMercStarportCargo,,0.0,0.0,0.0,0.0,*
+HHBomberPlatform,,0.0,150.0,0.0,0.0,*
+HHBomber,,0.0,0.0,0.0,0.0,*
+Armory,,0.0,200.0,0.0,0.0,*
+FusionCore,,0.0,200.0,0.0,0.0,*
+TychusCommandCenter,Tychus Command Center,0.0,350.0,0.0,0.0,TychusCommandCenterFlying
+TychusEngineeringBay,Tychus Engineering Bay,0.0,200.0,0.0,0.0,*
+TychusResearchCenter,,0.0,99999.0,0.0,0.0,*
+TychusMedivacPlatform,,0.0,99999.0,0.0,0.0,*
+TychusArmory,,0.0,200.0,0.0,0.0,*
+TychusGhostAcademy,,0.0,200.0,0.0,0.0,*
+TychusMercCompound,,0.0,200.0,0.0,0.0,*
+TychusSCVAutoTurret,Tychus Auto-Turret,0.0,100.0,0.0,0.0,*
+KelMorianGrenadeTurret,,0.0,75.0,0.0,0.0,*
+NovaACLaserTurret,,0.0,100.0,0.0,0.0,*
+PerditionTurret,,0.0,375.0,0.0,0.0,*
+KelMorianMissileTurret,,0.0,125.0,0.0,0.0,*
+DrakkenLaserDrillCoop,,0.0,300.0,0.0,0.0,*
+KelMorianAutoTurret,Kelmorion AutoTurret,0.0,50.0,0.0,0.0,*
+CommandCenter,,0.0,400.0,0.0,0.0,CommandCenterFlying
+OrbitalCommand,,0.0,500.0,0.0,0.0,OrbitalCommandFlying
+PlanetaryFortress,,0.0,500.0,0.0,0.0,*
+EngineeringBay,,0.0,100.0,0.0,0.0,*
+Barracks,,0.0,150.0,0.0,0.0,BarracksFlying
+SupplyDepot,,0.0,0.0,0.0,0.0,SupplyDepotLowered
+Bunker,,0.0,50.0,0.0,0.0,*
+SCV,,0.0,500.0,0.0,0.0,*
+HHSCV,HH SCV,0.0,50.0,0.0,0.0,*
+KelMorianWorker,,0.0,50.0,0.0,0.0,*
+SISCV,,0.0,9999.0,0.0,0.0,*
+TychusSCV,Tychus SCV,0.0,9999.0,0.0,0.0,*
+SCVMengsk,,0.0,9999.0,0.0,0.0,*
+MULE,,0.0,150.0,0.0,0.0,*
+SpacePrisonerBig,,0.0,20.0,0.0,0.0,*
+SpacePrisoner,Trusty,0.0,5.0,0.0,0.0,*
+SpacePrisonerSpecial,Prisoner S,0.0,5.0,0.0,0.0,*
+PrisonerCivilian,Civilian Prisoner,0.0,9999.0,0.0,0.0,*
+PrisonerSpectre,Special Prisoner,0.0,9999.0,0.0,0.0,*
+Civilian,,0.0,30.0,0.0,0.0,*
+Colonist,,0.0,5.0,0.0,0.0,*
+SIInfestedCivilian,,0.0,5.0,0.0,0.0,SIInfestedCivilianBurrowed
+CivilianFemale,,0.0,0.0,0.0,0.0,*
+ColonistFemale,,0.0,0.0,0.0,0.0,*
+InfestedCivilian,Infested Civilian,0.0,5.0,0.0,0.0,InfestedCivilianBurrowed
+BeachMale,,0.0,9999.0,0.0,0.0,*
+Marine,,0.0,25.0,0.0,0.0,*
+SIInfestedMarine,,0.0,10.0,0.0,0.0,SIInfestedMarineBurrowed
+TaurenSpaceMarine,,0.0,40.0,0.0,0.0,*
+WarPig,,0.0,10.0,0.0,0.0,*
+MengskMarine,Sons of Korhal,0.0,10.0,0.0,0.0,*
+Marine_BlackOps,,0.0,25.0,0.0,0.0,*
+TrooperMengsk,,0.0,25.0,0.0,0.0,*
+Separatist,Separatist,0.0,10.0,0.0,0.0,*
+TrooperMengskImproved,,0.0,15.0,0.0,0.0,*
+SIInfestedTrooper,,0.0,10.0,0.0,0.0,SIInfestedTrooperBurrowed
+TrooperMengskAA,,0.0,15.0,0.0,0.0,*
+TrooperMengskFlamethrower,,0.0,60.0,0.0,0.0,*
+Reaper,,0.0,70.0,0.0,0.0,*
+HHReaper,HH Wraith,0.0,60.0,0.0,0.0,HHReaperFlying
+MercReaper,,0.0,50.0,0.0,0.0,*
+MengskReaper,Elite Reaper,0.0,25.0,0.0,0.0,*
+Marauder,,0.0,60.0,0.0,0.0,*
+HammerSecurity,,0.0,10.0,0.0,0.0,*
+Marauder_BlackOps,,0.0,35.0,0.0,0.0,*
+DominionKillTeam,Dominion Kill Team,0.0,25.0,0.0,0.0,*
+MengskMarauder,Elite Marauder,0.0,25.0,0.0,0.0,*
+MarauderMengsk,Mengsk Aegis Guard,0.0,65.0,0.0,0.0,*
+Firebat,,0.0,60.0,0.0,0.0,*
+DevilDog,,0.0,40.0,0.0,0.0,*
+MengskFirebat,Frostbat,0.0,40.0,0.0,0.0,*
+Poisonbat,Poisonbat,0.0,40.0,0.0,0.0,*
+Medic,,0.0,175.0,0.0,0.0,*
+InfestedMedic,,0.0,50.0,0.0,0.0,*
+MengskMedic,,0.0,50.0,0.0,0.0,*
+MercMedic,,0.0,75.0,0.0,0.0,*
+Scientist,,0.0,175.0,0.0,0.0,*
+DOMScientist,Science Officer,0.0,50.0,0.0,0.0,*
+ScientistOfficer,,0.0,75.0,0.0,0.0,*
+StationOfficer,,0.0,50.0,0.0,0.0,*
+Ghost,,0.0,350.0,0.0,0.0,*
+GhostVulture,Ghost Vulture,0.0,100.0,0.0,0.0,*
+GhostFemale_BlackOps,,0.0,50.0,0.0,0.0,*
+GhostMengsk,,0.0,125.0,0.0,0.0,*
+GhostAlternate,,0.0,0.0,0.0,0.0,*
+Ghost_BlackOps,,0.0,0.0,0.0,0.0,*
+Spectre,,0.0,250.0,0.0,0.0,*
+SpectreElite,Elite Spectre,0.0,100.0,0.0,0.0,*
+HERC,,0.0,100.0,0.0,0.0,*
+MinerMale,,0.0,50.0,0.0,0.0,*
+InfestedHERC,Infested HERC,0.0,75.0,0.0,0.0,*
+Hellion,,0.0,100.0,0.0,0.0,HellionTank
+HellionBlackOps,,0.0,65.0,0.0,0.0,HellbatBlackOps
+HHHellion,HH Hellion,0.0,65.0,0.0,0.0,HHHellionTank
+MercHellion,Elite Hellion,0.0,25.0,0.0,0.0,*
+MengskHellion,,0.0,25.0,0.0,0.0,*
+Diamondback,,0.0,140.0,0.0,0.0,*
+StukovInfestedDiamondBack,,0.0,200.0,0.0,0.0,*
+MengskDiamondback,,0.0,60.0,0.0,0.0,*
+Cyclone,,0.0,150.0,0.0,0.0,*
+Tornado,Tornado,0.0,100.0,0.0,0.0,*
+Warbot,,0.0,310.0,0.0,0.0,*
+Predator,,0.0,110.0,0.0,0.0,*
+PredatorRobot,Bulldozer,0.0,60.0,0.0,0.0,*
+SiegeTank,,0.0,325.0,0.0,0.0,SiegeTankSieged
+NovaInfestedSiegeTankUprooted,Plague Siege Tank,0.0,75.0,0.0,0.0,NovaInfestedSiegeTank
+StukovInfestedSiegeTankUprooted,,0.0,125.0,0.0,0.0,StukovInfestedSiegeTank
+SiegeBreaker,,0.0,115.0,0.0,0.0,SiegeBreakerSieged
+SiegeTank_BlackOps,,0.0,175.0,0.0,0.0,SiegeTankSieged_BlackOps
+SiegeTankMengsk,,0.0,125.0,0.0,0.0,SiegeTankMengskSieged
+CannonTank,Cannon Tank,0.0,70.0,0.0,0.0,*
+Thor,,0.0,230.0,0.0,0.0,ThorAP
+MengskThor,,0.0,120.0,0.0,0.0,*
+ThorMengsk,Mengsk Blackhammer,0.0,340.0,0.0,0.0,ThorMengskSieged
+Vulture,,0.0,210.0,0.0,0.0,*
+MercVulture,Elite Vulture,0.0,100.0,0.0,0.0,*
+Goliath,,0.0,55.0,0.0,0.0,*
+MengskGoliath,,0.0,60.0,0.0,0.0,*
+SpartanCompany,,0.0,50.0,0.0,0.0,*
+Goliath_BlackOps,,0.0,80.0,0.0,0.0,*
+WarHound,,0.0,210.0,0.0,0.0,*
+CraneRobot,Crane Robot,0.0,75.0,0.0,0.0,*
+ColonistTransport,,0.0,250.0,0.0,0.0,*
+MilitarizedColonistTransport,Aircraft Transport,0.0,150.0,0.0,0.0,*
+InfestedColonistTransportNova,Infested APC,0.0,100.0,0.0,0.0,*
+MilitarizedColonistTransportNova,Militarized Transport,0.0,100.0,0.0,0.0,*
+MengskTransport,Mengsk APC,0.0,100.0,0.0,0.0,*
+WidowMine,,0.0,85.0,0.0,0.0,WidowMineBurrowed
+Shredder,Shredder,0.0,25.0,0.0,0.0,*
+HHWidowMine,HH Spider Mine,0.0,115.0,0.0,0.0,HHWidowMineBurrowed
+UtilityBot,,0.0,50.0,0.0,0.0,*
+Wraith,,0.0,185.0,0.0,0.0,*
+SIWraith,,0.0,25.0,0.0,0.0,*
+MengskWraith,,0.0,60.0,0.0,0.0,*
+HHWraith,,0.0,135.0,0.0,0.0,*
+VikingFighter,,0.0,140.0,0.0,0.0,VikingAssault
+HHVikingFighter,,0.0,500.0,0.0,0.0,HHVikingAssault
+HelsAngelFighter,,0.0,30.0,0.0,0.0,HelsAngelAssault
+MengskVikingFighter,,0.0,30.0,0.0,0.0,MengskVikingAssault
+VikingMengskFighter,Mengsk Sky Fury,0.0,75.0,0.0,0.0,VikingMengskAssault
+Banshee,,0.0,200.0,0.0,0.0,*
+StukovInfestedBanshee,,0.0,125.0,0.0,0.0,StukovInfestedBansheeBurrowed
+Banshee_BlackOps,,0.0,425.0,0.0,0.0,*
+DuskWing,,0.0,300.0,0.0,0.0,*
+InfestedBanshee,Plague Banshee,0.0,9999.0,0.0,0.0,*
+MengskBanshee,,0.0,9999.0,0.0,0.0,*
+Liberator,,0.0,300.0,0.0,0.0,LiberatorAG
+SILiberator,,0.0,125.0,0.0,0.0,*
+Liberator_BlackOps,,0.0,190.0,0.0,0.0,LiberatorAG_BlackOps
+Battlecruiser,,0.0,360.0,0.0,0.0,*
+HHBattlecruiser,,0.0,385.0,0.0,0.0,*
+ShadowBattlecruiser,,0.0,385.0,0.0,0.0,*
+MengskBC,,0.0,9999.0,0.0,0.0,*
+BattlecruiserMengsk,,0.0,385.0,0.0,0.0,*
+DukesRevenge,,0.0,180.0,0.0,0.0,*
+Medivac,,0.0,300.0,0.0,0.0,*
+Medivac_BlackOps,Medivac BlackOps,0.0,200.0,0.0,0.0,*
+MedivacMengsk,,0.0,200.0,0.0,0.0,*
+ScienceVessel,,0.0,250.0,0.0,0.0,*
+ScienceVesselElite,Elite Science Vessel,0.0,125.0,0.0,0.0,*
+Raven,,0.0,225.0,0.0,0.0,*
+Raven_BlackOps,,0.0,150.0,0.0,0.0,*
+HHRaven,,0.0,175.0,0.0,0.0,HHRavenSiegeMode
+RavenMengsk,,0.0,150.0,0.0,0.0,RavenMengskSieged
+HerculesLanderFlying,,0.0,500.0,0.0,0.0,HerculesLander
+MilitarizedColonistShipFlying,,0.0,75.0,0.0,0.0,MilitarizedColonistShip
+Hercules,Spe-Hercules,0.0,75.0,0.0,0.0,*
+ACVirophage,,0.0,350.0,0.0,0.0,*
+Hatchery,,0.0,175.0,0.0,0.0,*
+EvolutionChamber,,0.0,225.0,0.0,0.0,*
+KorhalSporeCannon,,0.0,200.0,0.0,0.0,*
+SunkenColony,,0.0,200.0,0.0,0.0,*
+SpineCrawler,,0.0,0.0,0.0,0.0,SpineCrawlerUprooted
+SporeCrawler,,0.0,0.0,0.0,0.0,SporeCrawlerUprooted
+NydusCanal,,0.0,50.0,0.0,0.0,*
+NydusNetwork,,0.0,0.0,0.0,0.0,*
+GreaterNydusWorm,,0.0,450.0,0.0,0.0,*
+GreaterNydusWormAlly,Omega Nydus Worm,0.0,9999.0,0.0,0.0,*
+SIEvolutionChamber,Stukov Evolution Pit,0.0,125.0,0.0,0.0,*
+InfestationPit,,0.0,150.0,0.0,0.0,*
+HatcheryStetmann,,0.0,175.0,0.0,0.0,*
+ExtractorStetmann,,0.0,9999.0,0.0,0.0,*
+SpawningPoolStetmann,,0.0,175.0,0.0,0.0,*
+EvolutionChamberStetmann,,0.0,75.0,0.0,0.0,*
+HydraliskDenStetmann,,0.0,275.0,0.0,0.0,*
+SpireStetmann,,0.0,275.0,0.0,0.0,*
+UltraliskCavernStetmann,,0.0,325.0,0.0,0.0,*
+InfestationPitStetmann,,0.0,275.0,0.0,0.0,*
+BanelingNestStetmann,,0.0,225.0,0.0,0.0,*
+SpireStetmann,,0.0,275.0,0.0,0.0,*
+RoachWarrenStetmann,,0.0,200.0,0.0,0.0,*
+SpineCrawlerStetmann,,0.0,0.0,0.0,0.0,SpineCrawlerUprootedStetmann
+SporeCrawlerStetmann,,0.0,0.0,0.0,0.0,SporeCrawlerUprootedStetmann
+DehakaHatchery,,0.0,250.0,0.0,0.0,DehakaHatcheryUprooted
+DehakaBarracks,,0.0,100.0,0.0,0.0,DehakaBarracksUprooted
+DehakaGlevigStructure,,0.0,300.0,0.0,0.0,*
+DehakaMurvarStructure,,0.0,300.0,0.0,0.0,*
+DehakaDakrunStructure,,0.0,350.0,0.0,0.0,*
+DehakaNydusDestroyer,,0.0,0.0,0.0,0.0,*
+Larva,,0.0,175.0,0.0,0.0,*
+LarvaStetmann,,0.0,25.0,0.0,0.0,*
+SILarva,Stukov Larva,0.0,9999.0,0.0,0.0,*
+DehakaLarva,Primal Larva,0.0,9999.0,0.0,0.0,*
+LarvalQueen,Queen Larva,0.0,60.0,0.0,0.0,*
+Drone,Drone,0.0,150.0,0.0,0.0,DroneBurrowed
+DroneStetmann,,0.0,50.0,0.0,0.0,DroneStetmannBurrowed
+DehakaDrone,,0.0,50.0,0.0,0.0,DehakaDroneBurrowed
+SIDrone,Stukov Drone,0.0,9999.0,0.0,0.0,SIDroneBurrowed
+Zergling,,0.0,15.0,0.0,0.0,ZerglingBurrowed
+Baneling,,0.0,15.0,0.0,0.0,BanelingBurrowed
+HotSRaptor,Hunter Zergling,0.0,5.0,0.0,0.0,HotSRaptorBurrowed
+HotSHunter,Hunter Baneling,0.0,20.0,0.0,0.0,HotSHunterBurrowed
+HotSSwarmling,Swarm Zergling,0.0,5.0,0.0,0.0,HotSSwarmlingBurrowed
+HotSSplitterlingBig,Swarm Baneling,0.0,15.0,0.0,0.0,HotSSplitterlingBigBurrowed
+HotSSplitterlingMedium,,0.0,0.0,0.0,0.0,HotSSplitterlingMediumBurrowed
+ZerglingStetmann,,0.0,10.0,0.0,0.0,ZerglingStetmannBurrowed
+BanelingStetmann,,0.0,15.0,0.0,0.0,BanelingStetmannBurrowed
+DehakaZerglingLevel2,,0.0,15.0,0.0,0.0,DehakaZerglingLevel2Burrowed
+DehakaRavasaur,Primal Ravasaurs,0.0,35.0,0.0,0.0,DehakaRavasaurBurrowed
+PrimalZergling,Wild Zergling,0.0,10.0,0.0,0.0,PrimalZerglingBurrowed
+Ravasaur,,0.0,180.0,0.0,0.0,RavasaurBurrowed
+RavasaurAdvanced,Kaliosaur,0.0,100.0,0.0,0.0,RavasaurAdvancedBurrowed
+Roach,,0.0,60.0,0.0,0.0,RoachBurrowed
+RavagerAbathur,,0.0,50.0,0.0,0.0,RavagerAbathurBurrowed
+RoachVile,Vile Roach,0.0,50.0,0.0,0.0,RoachVileBurrowed
+RoachCorpser,Corpser Roach,0.0,225.0,0.0,0.0,RoachCorpserBurrowed
+Roachling,,0.0,0.0,0.0,0.0,*
+DehakaRoachLevel2,,0.0,25.0,0.0,0.0,DehakaRoachLevel2Burrowed
+DehakaGuardian,,0.0,180.0,0.0,0.0,*
+DehakaRoachLevel3,,0.0,190.0,0.0,0.0,DehakaRoachLevel3Burrowed
+DehakaGuardianFightMorph,,0.0,135.0,0.0,0.0,DehakaGuardian
+RoachStetmann,,0.0,25.0,0.0,0.0,RoachStetmannBurrowed
+RavagerStetmann,,0.0,35.0,0.0,0.0,RavagerStetmannBurrowed
+PrimalRoach,Wild Roach,0.0,25.0,0.0,0.0,PrimalRoachBurrowed
+Hydralisk,Hydralisk,0.0,40.0,0.0,0.0,HydraliskBurrowed
+PrimalHydralisk,Wild Hydralisk,0.0,25.0,0.0,0.0,PrimalHydraliskBurrowed
+HydraliskStetmann,,0.0,20.0,0.0,0.0,HydraliskStetmannBurrowed
+LurkerStetmann,,0.0,285.0,0.0,0.0,LurkerStetmannBurrowed
+HydraliskLurker,Mutant Lurker Hydralisk,0.0,10.0,0.0,0.0,HydraliskLurkerBurrowed
+Lurker,Mutant Lurker,0.0,250.0,0.0,0.0,LurkerBurrowed
+HydraliskImpaler,Impaler Hydralisk,0.0,20.0,0.0,0.0,HydraliskImpalerBurrowed
+Impaler,,0.0,280.0,0.0,0.0,ImpalerBurrowed
+DehakaHydraliskLevel2,,0.0,15.0,0.0,0.0,DehakaHydraliskLevel2Burrowed
+DehakaMutaliskLevel3,,0.0,85.0,0.0,0.0,*
+ImpalerDehaka,Primal Imparler,0.0,220.0,0.0,0.0,ImpalerDehakaBurrowed
+LurkerMP,,0.0,0.0,0.0,0.0,LurkerMPBurrowed
+Ultralisk,,0.0,210.0,0.0,0.0,UltraliskBurrowed
+Pygalisk,,0.0,20.0,0.0,0.0,PygaliskBurrowed
+UltraliskStetmann,,0.0,140.0,0.0,0.0,UltraliskStetmannBurrowed
+HotSNoxious,Noxious,0.0,100.0,0.0,0.0,HotSNoxiousBurrowed
+Omegalisk,,0.0,280.0,0.0,0.0,OmegaliskBurrowed
+OmegaliskCorpse,,0.0,280.0,0.0,0.0,*
+OmegaliskChrysalis,,0.0,280.0,0.0,0.0,*
+HotSTorrasque,Torrasque,0.0,180.0,0.0,0.0,HotSTorrasqueBurrowed
+TorrasqueCorpse,Torrasque Corpse,0.0,180,0.0,0.0,*
+TorrasqueChrysalis,Torrasque Chrysalis,0.0,180,0.0,0.0,*
+PrimalUltralisk,Wild Ultralisk,0.0,120.0,0.0,0.0,PrimalUltraliskBurrowed
+Terrorzor,Wild Terrorzor,0.0,360.0,0.0,0.0,*
+Brakk,,0.0,360.0,0.0,0.0,*
+DehakaUltraliskLevel2,,0.0,130.0,0.0,0.0,DehakaUltraliskLevel2Burrowed
+DehakaUltraliskLevel3,Primal Tyrannozor,0.0,570.0,0.0,0.0,DehakaUltraliskLevel3Burrowed
+PrimalTownHallUprooted,,0.0,260.0,0.0,0.0,PrimalTownHall
+InfestedAbomination,,0.0,170.0,0.0,0.0,InfestedAbominationBurrowed
+InfestedAbominationPoison,Toxic Abomination,0.0,50.0,0.0,0.0,InfestedAbominationPoisonBurrowed
+InfestedAbominationMini,Swarm Abomination,0.0,9999.0,0.0,0.0,InfestedAbominationMiniBurrowed
+InfestedAbominationMix,Miomination,0.0,50.0,0.0,0.0,InfestedAbominationMixBurrowed
+InfestedAbominationGiant,Giant Abomination,0.0,9999.0,0.0,0.0,InfestedAbominationGiantBurrowed
+QueenCoop,,0.0,175.0,0.0,0.0,QueenCoopBurrowed
+CreepTumorQueen,,0.0,0.0,0.0,0.0,CreepTumorBurrowed
+Queen,,0.0,55.0,0.0,0.0,QueenBurrowed
+ToxicNest,,0.0,0.0,0.0,0.0,ToxicNestBurrowed
+CreepTumorQueenNoCreep,Toxic Creep Tumor,0.0,0.0,0.0,0.0,CreepTumorBurrowed2
+QueenCoopMini,Little Queen,0.0,150.0,0.0,0.0,*
+CreepTumorBurrowed22,Toxic Creep Tumor,0.0,125.0,0.0,0.0,*
+BroodMother,,0.0,60.0,0.0,0.0,BroodMotherBurrowed
+NaktulCorpse,Naktul’s Corpse,0.0,60.0,0.0,0.0,*
+Infestor,,0.0,225.0,0.0,0.0,InfestorBurrowed
+InfestorTerran,,0.0,0.0,0.0,0.0,InfestorTerranBurrowed
+InfestorStetmann,,0.0,80.0,0.0,0.0,InfestorStetmannBurrowed
+InfestorPrimal,Primal Infestor,0.0,80.0,0.0,0.0,InfestorPrimalBurrowed
+InfestorPrimalMini,Primal Infestor Worm,0.0,0.0,0.0,0.0,*
+SwarmHost,,0.0,300.0,0.0,0.0,SwarmHostBurrowed
+SwarmHost,,0.0,300.0,0.0,0.0,SwarmHostRooted
+SwarmHostSplitA,Insect Swarm Host,0.0,25.0,0.0,0.0,SwarmHostSplitABurrowed
+SwarmHostSplitA,Insect Swarm Host,0.0,25.0,0.0,0.0,SwarmHostSplitARooted
+SwarmHostSplitB,Burrow Swarm Host,0.0,75.0,0.0,0.0,SwarmHostSplitBBurrowed
+SwarmHostSplitB,Burrow Swarm Host,0.0,75.0,0.0,0.0,SwarmHostSplitBRooted
+DehakaSwarmHost,Primal Swarm Host,0.0,50.0,0.0,0.0,DehakaSwarmHostBurrowed
+DehakaPrimalSwarmHost,Primal Creeper Host,0.0,125.0,0.0,0.0,DehakaPrimalSwarmHostBurrowed
+Locust,,0.0,0.0,0.0,0.0,*
+LocustFlying,Flying Lucust,0.0,0.0,0.0,0.0,*
+DehakaLocustFlying,,0.0,0.0,0.0,0.0,*
+DehakaLocust,,0.0,0.0,0.0,0.0,*
+DehakaCreeperFlying,,0.0,0.0,0.0,0.0,*
+Overlord,,0.0,250.0,0.0,0.0,*
+OverlordTransport,Overlord Transport,0.0,175.0,0.0,0.0,*
+OverlordStetmann,,0.0,175.0,0.0,0.0,*
+Overseer,,0.0,50.0,0.0,0.0,OverseerSiegeMode
+OverseerStetmann,,0.0,75.0,0.0,0.0,OverseerStetmannSiegeMode
+Mutalisk,,0.0,125.0,0.0,0.0,*
+MutaliskViper,Viper Mutalisk,0.0,75.0,0.0,0.0,*
+PrimalMutalisk,Wild Mutalisk,0.0,25.0,0.0,0.0,*
+GuardianMP,,0.0,180.0,0.0,0.0,*
+Devourer,,0.0,280.0,0.0,0.0,*
+MutaliskBroodlord,Swarm Brood Mutalisk,0.0,75.0,0.0,0.0,*
+PrimalFlyer,Wild Guardian,0.0,150.0,0.0,0.0,*
+Corruptor,,0.0,200.0,0.0,0.0,*
+BroodLord,,0.0,200.0,0.0,0.0,*
+CorruptorStetmann,,0.0,50.0,0.0,0.0,*
+BroodLordStetmann,,0.0,250.0,0.0,0.0,*
+BroodLordStetmann,,0.0,125.0,0.0,0.0,*
+DefilerMP,,0.0,250.0,0.0,0.0,DefilerMPBurrowed
+Plaguer,Plaguer,0.0,60.0,0.0,0.0,PlaguerBurrowed
+DefilerPrimal,Primal Defiler,0.0,100.0,0.0,0.0,DefilerPrimalBurrowed
+Viper,,0.0,425.0,0.0,0.0,*
+QueenClassic,,0.0,250.0,0.0,0.0,*
+Scourge,,0.0,50.0,0.0,0.0,*
+ScourgeMP,Scourge E,0.0,40.0,0.0,0.0,*
+SS_SwarmGuardian,Swarm Brood Lord,0.0,80.0,0.0,0.0,*
+ZagaraCorruptor,,0.0,0.0,0.0,0.0,*
+SIQueen,,0.0,0.0,0.0,0.0,*
+QueenMP,,0.0,0.0,0.0,0.0,*
+Nexus,,0.0,300.0,0.0,0.0,*
+Pylon,,0.0,0.0,0.0,0.0,*
+PhotonCannon,,0.0,0.0,0.0,0.0,*
+ShieldBattery,,0.0,100.0,0.0,0.0,*
+Forge,,0.0,100.0,0.0,0.0,*
+KhaydarinMonolith,,0.0,75.0,0.0,0.0,*
+DarkShrine,,0.0,150.0,0.0,0.0,*
+Probe,,0.0,500.0,0.0,0.0,*
+ZeratulXelNagaChargedCrystalCyan,,0.0,70.0,0.0,0.0,*
+XelNagaChargedCrystal,Xel'Naga Emerald,0.0,40.0,0.0,0.0,*
+RoguePurifierSupportDroneA,,0.0,150.0,0.0,0.0,*
+RoguePurifierSupportDroneB,,0.0,175.0,0.0,0.0,*
+RoguePurifierSupportDroneC,Warden Support Beta,0.0,150.0,0.0,0.0,*
+Zealot,,0.0,45.0,0.0,0.0,*
+Supplicant,,0.0,40.0,0.0,0.0,*
+PreserverA,,0.0,35.0,0.0,0.0,*
+ZealotPurifier,,0.0,40.0,0.0,0.0,ZealotPurifierReviveCorpse
+ZealotAiur,Aiur Zealot,0.0,35.0,0.0,0.0,*
+PrisonZealot,Prisoner Zealot,0.0,50.0,0.0,0.0,*
+ZealotShakuras,,0.0,50.0,0.0,0.0,*
+ZealotGiant,Giant Zealot,0.0,70.0,0.0,0.0,*
+ZealotAiurGiant,Giant Aiur Zealot,0.0,9999.0,0.0,0.0,*
+ZealotPurifierGiant,Giant Sentinel,0.0,9999.0,0.0,0.0,ZealotPurifierGiantReviveCorpse
+ZealotTaldarim,Tal'darim SlAiur,0.0,60.0,0.0,0.0,*
+ZealotAjax,Ajax,0.0,75.0,0.0,0.0,*
+ZealotXelnaga,Xel'Naga Contemplator,0.0,85.0,0.0,0.0,*
+ZealotAchilles,Achilles,0.0,500.0,0.0,0.0,*
+Stalker,,0.0,130.0,0.0,0.0,*
+ZeratulStalker,,0.0,25.0,0.0,0.0,*
+StalkerPurifier,,0.0,20.0,0.0,0.0,*
+StalkerShakuras,Slayer,0.0,20.0,0.0,0.0,*
+DarkTemplar,,0.0,95.0,0.0,0.0,*
+DarkTemplarShakuras,Shakuras Dark Templar,0.0,45.0,0.0,0.0,*
+DarkTemplarTaldarim,,0.0,20.0,0.0,0.0,*
+ZeratulDarkTemplar,,0.0,150.0,0.0,0.0,*
+DarkTemplarAiur,,0.0,20.0,0.0,0.0,*
+DarkTemplarGiant,Gigant Dark Templar,0.0,150.0,0.0,0.0,*
+DarkTemplarDouble,Dual Blade Templar,0.0,150.0,0.0,0.0,*
+Adept,,0.0,100.0,0.0,0.0,*
+HighTemplar,,0.0,150.0,0.0,0.0,*
+HighArchonTemplar,Aiur High Templar,0.0,60.0,0.0,0.0,*
+ZeratulJudge,Xel'Naga Arbiter,0.0,75.0,0.0,0.0,*
+DarkArchon,,0.0,175.0,0.0,0.0,*
+Archon,,0.0,165.0,0.0,0.0,*
+ZeratulDarkArchon,Xel'Naga Archon,0.0,80.0,0.0,0.0,*
+Monitor,,0.0,500.0,0.0,0.0,*
+SentryPurifier,,0.0,350.0,0.0,0.0,SentryPhasing
+ZeratulSentry,,0.0,350.0,0.0,0.0,*
+Sentry,,0.0,500.0,0.0,0.0,*
+SentryAiur,Aiur Sentry,0.0,150.0,0.0,0.0,*
+Nullifier,Nullifier,0.0,150.0,0.0,0.0,*
+SentryFenix,,0.0,350.0,0.0,0.0,SentryFenixPhasing
+SentryFenixUpgrade,Purifier,0.0,130.0,0.0,0.0,*
+SentryMini,Mini Sentry,0.0,350.0,0.0,0.0,*
+NullifierSmall,Mini Nullifier,0.0,75.0,0.0,0.0,*
+Replicant,,0.0,750.0,0.0,0.0,*
+Immortal,,0.0,180.0,0.0,0.0,*
+ImmortalAiur,Aiur Immortal,0.0,40.0,0.0,0.0,*
+ImmortalTaldarim,,0.0,240.0,0.0,0.0,*
+ZeratulImmortal,,0.0,100.0,0.0,0.0,*
+ImmortalShakuras,,0.0,70.0,0.0,0.0,*
+Reaver,,0.0,260.0,0.0,0.0,*
+Dragoon,,0.0,90.0,0.0,0.0,*
+DragoonAiur,Aiur Dragoon,0.0,50.0,0.0,0.0,*
+Disruptor,,0.0,210.0,0.0,0.0,*
+Disruptor2,Destroser,0.0,110.0,0.0,0.0,*
+ZeratulDisruptor,,0.0,110.0,0.0,0.0,*
+Colossus,,0.0,190.0,0.0,0.0,*
+ColossusPurifier,Purifier Colossus,0.0,250.0,0.0,0.0,*
+ColossusTaldarim,,0.0,50.0,0.0,0.0,*
+StoneZealot,,0.0,75.0,0.0,0.0,*
+ZeratulColossus,Xel'Naga Colossus,0.0,75.0,0.0,0.0,*
+Tempest,,0.0,175.0,0.0,0.0,*
+TempestPurifier,Purifier Tempest,0.0,75.0,0.0,0.0,*
+Carrier,,0.0,330.0,0.0,0.0,*
+CarrierAiur,Aiur Carrier,0.0,300.0,0.0,0.0,*
+CarrierTaldarim,,0.0,220.0,0.0,0.0,*
+Phoenix,,0.0,150.0,0.0,0.0,*
+PhoenixAiur,Aiur Phoenix,0.0,50.0,0.0,0.0,*
+VoidRay,,0.0,200.0,0.0,0.0,*
+VoidRayAiur,Aiur VoidRay,0.0,75.0,0.0,0.0,*
+VoidRayShakuras,Shakuras VoidRay,0.0,50.0,0.0,0.0,*
+VoidRayTaldarim,,0.0,140.0,0.0,0.0,*
+MothershipCore,,0.0,300.0,0.0,0.0,*
+MothershipAiur06,Aiur Mothership,0.0,350.0,0.0,0.0,*
+SOAMothershipv4,Tal’darim Mothership,0.0,350.0,0.0,0.0,*
+WarpPrism,,0.0,300.0,0.0,0.0,WarpPrismPhasing
+WarpPrismTaldarim,,0.0,150.0,0.0,0.0,WarpPrismPhasingTaldarim
+WarpPrismGiant,,0.0,250.0,0.0,0.0,WarpPrismGiantPhasing
+ProtossFrigate,,0.0,500.0,0.0,0.0,*
+ZeratulWarpPrism,,0.0,75.0,0.0,0.0,ZeratulWarpPrismPhasing
+Observer,,0.0,250.0,0.0,0.0,ObserverSiegeMode
+ZeratulObserver,,0.0,75.0,0.0,0.0,ZeratulObserverSiegeMode
+Oracle,,0.0,175.0,0.0,0.0,*
+OracleUpgrade,Prophet,0.0,75.0,0.0,0.0,*
+OracleStasisTrap,,0.0,0.0,0.0,0.0,*
+Scout,,0.0,185.0,0.0,0.0,*
+ArbiterMP,,0.0,500.0,0.0,0.0,*
+CorsairMP,,0.0,500.0,0.0,0.0,*
+WarpEnergySupporter,Warp Energy Supporter,0.0,250.0,0.0,0.0,*
+Genestealer,Genestealer,0.0,45.0,0.0,0.0,*
+GenestealerBroodlord,Genestealer Lord,0.0,70.0,0.0,0.0,*
+Warrior,Warrior,0.0,175.0,0.0,0.0,*
+Swarmlord,Swarmlord,0.0,250.0,0.0,0.0,*
+Ravener,Ravener,0.0,60.0,0.0,0.0,RavenerBurrowed
+TyrantGuard,Tyrant Guard,0.0,200.0,0.0,0.0,TyrantGuardSieldwall
+Biovore,Biovore,0.0,250.0,0.0,0.0,*
+Hormagaunt,Homagant,0.0,15.0,0.0,0.0,*
+Lictor,Lictor,0.0,100.0,0.0,0.0,*
+Termagant,Tomagant,0.0,25.0,0.0,0.0,*
+TermagantMotyxia,Tomagant Motyxia,0.0,10.0,0.0,0.0,*
+TermagantReaper,Tomagant Reaper,0.0,10.0,0.0,0.0,*
+Spinegaunt,Spinegunt,0.0,10.0,0.0,0.0,*
+Zoanthrope,Zoanthrope,0.0,175.0,0.0,0.0,*
+Gargoyle,Gargoyle,0.0,150.0,0.0,0.0,*
+Yeti,,0.0,2000.0,0.0,0.0,*
+Ripper,Reaper,0.0,250.0,0.0,0.0,*
+Primalisk,Primalisk,0.0,180.0,0.0,0.0,*
+TestUnit,,0.0,500.0,0.0,0.0,*
+HybridNemesis,,0.0,500.0,0.0,0.0,*
+ProtossSnakeSegmentDemo,,0.0,500.0,0.0,0.0,*
+Dog,,0.0,500.0,0.0,0.0,*
+Lyote,,0.0,500.0,0.0,0.0,*
+Cow,,0.0,500.0,0.0,0.0,*
+Artosilope,,0.0,500.0,0.0,0.0,*
+Sheep,,0.0,500.0,0.0,0.0,*
+Anteplott,,0.0,500.0,0.0,0.0,*
+ZerusAlienTreeWalker,,0.0,500.0,0.0,0.0,*
+AshWorm,,0.0,500.0,0.0,0.0,*
+CarrionBird,,0.0,500.0,0.0,0.0,*
+KarakMale,,0.0,500.0,0.0,0.0,*
+KarakFemale,,0.0,500.0,0.0,0.0,*
+Turkey,,0.0,150.0,0.0,1.0,*
+LeapingCritter,,0.0,500.0,0.0,0.0,*
+UrsadakCalf,,0.0,500.0,0.0,0.0,*
+UrsadakMale,,0.0,500.0,0.0,0.0,*
+UrsadakMaleExotic,,0.0,500.0,0.0,0.0,*
+UrsadakFemale,,0.0,500.0,0.0,0.0,*
+UrsadakFemaleExotic,,0.0,500.0,0.0,0.0,*
+SpaceCowSmall,,0.0,500.0,0.0,0.0,*
+SpaceCowMedium,,0.0,1500.0,0.0,0.0,*
+MediumTastyCorpse,Tasty Corpse,0.0,1500.0,0.0,0.0,*
+SpaceCowCorpse,,0.0,1500.0,0.0,0.0,*
+Yeti,,0.0,200.0,0.0,0.0,*
+GiantYeti,,0.0,400.0,0.0,0.0,*
+YetiMomma,,0.0,400.0,0.0,0.0,*
+Ursadon,,0.0,9999.0,0.0,0.0,*
+Ursula,,0.0,9999.0,0.0,0.0,*
+ZerusAlienTreeViper,,0.0,500.0,0.0,0.0,*
+ThornLizard,,0.0,500.0,0.0,0.0,*
+Crabeetle,,0.0,500.0,0.0,0.0,*
+Scantipede,,0.0,500.0,0.0,0.0,*
+RedstoneLavaCritter,,0.0,500.0,0.0,0.0,RedstoneLavaCritterBurrowed
+ReptileCrate,,0.0,500.0,0.0,0.0,*
+RedstoneLavaCritterInjured,,0.0,500.0,0.0,0.0,*
+RedstoneLavaCritterInjuredBurrowed,,0.0,500.0,0.0,0.0,*
+KasaiSpaceWhale,,0.0,500.0,0.0,0.0,*
+ZerusAlienTreeHover,,0.0,500.0,0.0,0.0,*
+Moopy,,0.0,500.0,0.0,0.0,*
+TreasureGoblin,,0.0,500.0,0.0,0.0,*
+SlaynSwarmHostSpawnFlyer,,0.0,500.0,0.0,0.0,*
+CarrionBug,,0.0,500.0,0.0,0.0,*
+LabBot,,0.0,500.0,0.0,0.0,*
+CleaningBot,,0.0,500.0,0.0,0.0,*
+Tosh,,0.0,0.0,0.0,0.0,*
+Nova,,0.0,0.0,0.0,0.0,*
+NovaVulture,Vulture Nova,0.0,0.0,0.0,0.0,*
+ArchAngelCoopAssault,,0.0,0.0,0.0,0.0,ArchAngelCoopFighter
+Swann,,0.0,0.0,0.0,0.0,*
+NovaStoneHeroic,,0.0,0.0,0.0,0.0,*
+Stetmann,,0.0,0.0,0.0,0.0,*
+RaynorCommando,Raynor Sniper,0.0,0.0,0.0,0.0,*
+Raynor,Raynor Commando,0.0,0.0,0.0,0.0,*
+TychusCommando,Tychus Commando,0.0,0.0,0.0,0.0,*
+ACPirateCapitalShip,,0.0,0.0,0.0,0.0,*
+GaryStetmann,,0.0,0.0,0.0,0.0,*
+NovaShip,,0.0,0.0,0.0,0.0,*
+Loki,,0.0,0.0,0.0,0.0,*
+OdinMKII,,0.0,0.0,0.0,0.0,OdinMKIIWreckage
+MarineWarfield,,0.0,0.0,0.0,0.0,*
+RaynorLab,Raynor Lab,0.0,0.0,0.0,0.0,*
+MutatorAmonTychus,Mutator Tychus,0.0,0.0,0.0,0.0,*
+MutatorAmonNova,Mutator Nova,0.0,0.0,0.0,0.0,*
+MutatorAmonRaynor,Mutator Raynor,0.0,0.0,0.0,0.0,*
+Odin,,0.0,0.0,0.0,0.0,*
+SwarmQueen,,0.0,0.0,0.0,0.0,SwarmQueenBurrowed
+Slivan,,0.0,0.0,0.0,0.0,*
+Yagdra,,0.0,0.0,0.0,0.0,*
+Kraith,,0.0,0.0,0.0,0.0,*
+Kaboomer,,0.0,0.0,0.0,0.0,*
+Dehaka,,0.0,0.0,0.0,0.0,DehakaBurrowed
+Spotter,,0.0,0.0,0.0,0.0,*
+Mitosaurus,,0.0,0.0,0.0,0.0,*
+KerriganGhostLab,,0.0,0.0,0.0,0.0,*
+KerriganGhostLabUnarmed,,0.0,0.0,0.0,0.0,*
+StukovApocalisk,,0.0,0.0,0.0,0.0,*
+InfestedStukovCoop,,0.0,0.0,0.0,0.0,InfestedStukovCoopBurrowed
+Blightbringer,,0.0,0.0,0.0,0.0,BlightbringerBurrowed
+Hunterling,,0.0,0.0,0.0,0.0,*
+KerriganChar,Char Kerrigan,0.0,0.0,0.0,0.0,KerriganCharBurrowed
+Choker,,0.0,0.0,0.0,0.0,*
+MutatorAmonDehaka,Mutator Dehaka,0.0,0.0,0.0,0.0,MutatorAmonDehakaBurrowed
+MutatorAmonDehakaMirrorImage,Mutator Dehaka Mirror,0.0,0.0,0.0,0.0,MutatorAmonDehakaMirrorImageBurrowed
+MutatorAmonKerrigan,Mutator Kerrigan,0.0,0.0,0.0,0.0,MutatorAmonKerriganBurrowed
+MutatorAmonZagara,Mutator Zagara,0.0,0.0,0.0,0.0,MutatorAmonZagaraBurrowed
+PitMalash,,0.0,0.0,0.0,0.0,*
+Mothership,,0.0,0.0,0.0,0.0,*
+SelendisCoop,Mothership Selendis,0.0,0.0,0.0,0.0,*
+FenixMojoScout,,0.0,0.0,0.0,0.0,*
+VorazunChampion,,0.0,0.0,0.0,0.0,*
+ZeratulHeroDarkArchon,,0.0,0.0,0.0,0.0,*
+PhoenixPurifier,,0.0,0.0,0.0,0.0,*
+FenixDragoon,Fenix Dragoon,0.0,0.0,0.0,0.0,*
+Selendis,Carrier Selendis,0.0,0.0,0.0,0.0,*
+FenixWarbringerColossus,,0.0,0.0,0.0,0.0,*
+Mohandar,,0.0,0.0,0.0,0.0,*
+Karass,,0.0,0.0,0.0,0.0,*
+KaraxChampion,,0.0,0.0,0.0,0.0,*
+FenixKaldalisZealot,,0.0,0.0,0.0,0.0,*
+FenixClolarionCarrier,,0.0,0.0,0.0,0.0,*
+FenixTaldarinImmortal,,0.0,0.0,0.0,0.0,*
+FenixTalisAdept,,0.0,0.0,0.0,0.0,*
+Tassadar,,0.0,0.0,0.0,0.0,*
+FenixArbiter,Fenix Arbiter,0.0,0.0,0.0,0.0,*
+HighTemplarTaldarim,,0.0,0.0,0.0,0.0,*
+Zeratul,,0.0,0.0,0.0,0.0,*
+FenixCoop,Talandar,0.0,0.0,0.0,0.0,*
+MutatorAmonArtanis,Mutator Artanis,0.0,0.0,0.0,0.0,*
+MutatorAmonKarax,Mutator Karax,0.0,0.0,0.0,0.0,*
+MutatorAmonKaraxServitorWeaponA,Mutator Thrall,0.0,0.0,0.0,0.0,*
+MutatorAmonZeratul,Mutator Zeratul,0.0,0.0,0.0,0.0,*
+HiveTyrant,Hive Tyrant,0.0,0.0,0.0,0.0,*
+Carnifex,Carnifex,0.0,0.0,0.0,0.0,*
+Hybrid,,0.0,0.0,0.0,0.0,*
+MutatorHybridImmortal,,0.0,0.0,0.0,0.0,MutatorHybridImmortalDead
+HybridDominator,,0.0,0.0,0.0,0.0,*
+HybridDominatorVoid,Void Hybrid Devastator,0.0,0.0,0.0,0.0,*
+HybridBehemothCoopBoss,,0.0,0.0,0.0,0.0,*
+HybridChannel,,0.0,0.0,0.0,0.0,*
+MaarChannel,,0.0,0.0,0.0,0.0,*
+HybridReaver,,0.0,0.0,0.0,0.0,*
+HybridDestroyer,,0.0,0.0,0.0,0.0,*
+MutatorTurking,,0.0,0.0,0.0,0.0,*
+SlaynElemental,,0.0,0.0,0.0,0.0,*
+GehennaCruiser,,0.0,0.0,0.0,0.0,*
+TychusHERC,,0.0,0.0,0.0,0.0,*
+TychusMarauder,,0.0,0.0,0.0,0.0,*
+TychusMedic,,0.0,0.0,0.0,0.0,*
+TychusGhost,,0.0,0.0,0.0,0.0,*
+TychusCoop,,0.0,0.0,0.0,0.0,*
+TychusFirebat,,0.0,0.0,0.0,0.0,*
+TychusReaper,,0.0,0.0,0.0,0.0,*
+TychusSpectre,,0.0,0.0,0.0,0.0,*
+TychusWarhound,,0.0,0.0,0.0,0.0,*
+TychusOdin,Tychus Odin,0.0,0.0,0.0,0.0,*
+SuperGaryStetmann,,0.0,0.0,0.0,0.0,*
+SS_TerraTron,Terratron,0.0,0.0,0.0,0.0,*
+SkyTank,,0.0,0.0,0.0,0.0,*
+SJSpaceStationValerian,,0.0,0.0,0.0,0.0,*
+NovaCoop,Co-op Nova,0.0,0.0,0.0,0.0,*
+NovaHero,Hero Nova,0.0,0.0,0.0,0.0,*
+ArchAngelPnPAssault,,0.0,0.0,0.0,0.0,ArchAngelPnPFighter
+NovaXanthosAssault,,0.0,0.0,0.0,0.0,*
+HyperionVoidCoop,Raynor Hyperion,0.0,0.0,0.0,0.0,*
+Hyperion,,0.0,0.0,0.0,0.0,*
+Leviathan,,0.0,0.0,0.0,0.0,*
+K5Kerrigan,K5 Kerrigan,0.0,0.0,0.0,0.0,K5KerriganBurrowed
+KerriganVoid,Void Kerrigan,0.0,0.0,0.0,0.0,*
+Stank,,0.0,0.0,0.0,0.0,*
+DehakaGlevig,,0.0,0.0,0.0,0.0,*
+DehakaDakrun,,0.0,0.0,0.0,0.0,*
+DehakaCoop,Primal Dehaka,0.0,0.0,0.0,0.0,*
+DehakaMurvar,,0.0,0.0,0.0,0.0,*
+Brutalisk,,0.0,0.0,0.0,0.0,BrutaliskBurrowed
+StukovAleksander,,0.0,0.0,0.0,0.0,*
+ZagaraVoidCoop,,0.0,0.0,0.0,0.0,ZagaraVoidCoopBurrowed
+KerriganEpilogue03,Xel'Naga Kerrigan,0.0,0.0,0.0,0.0,*
+ZurvanCore,,0.0,0.0,0.0,0.0,*
+DehakaCoopClone,,0.0,0.0,0.0,0.0,*
+KerriganEpilogue02,Ascen Kerrigan,0.0,0.0,0.0,0.0,*
+VoidSeeker,,0.0,0.0,0.0,0.0,*
+CODXelNagaConstruct,,0.0,0.0,0.0,0.0,*
+PitAlarak,Ji'nara,0.0,0.0,0.0,0.0,*
+ArtanisVoid,,0.0,0.0,0.0,0.0,*
+Artanis,Artanis Mothership,0.0,0.0,0.0,0.0,*
+MegalithCutter,Megalith,0.0,0.0,0.0,0.0,*
+AlarakCoop,,0.0,0.0,0.0,0.0,*
+Urun,,0.0,0.0,0.0,0.0,*
+ZeratulXelNagaConstruct,,0.0,0.0,0.0,0.0,*
+RoguePurifier,,0.0,0.0,0.0,0.0,*
+SOAMothership,,0.0,0.0,0.0,0.0,*
+ZeratulCoop,Xel'Naga Zeratul,0.0,0.0,0.0,0.0,*
+XelNagaConstruct,,0.0,0.0,0.0,0.0,*
+Flagship,Alarak Mothership,0.0,0.0,0.0,0.0,*
+ZeratulSummonKarass,,0.0,0.0,0.0,0.0,*
+ZeratulXelNagaConstructCyan,,0.0,0.0,0.0,0.0,*
+AmonAetherMawEpilogue03,,0.0,0.0,0.0,0.0,*
+Hierophant,Hierophant ,0.0,0.0,0.0,0.0,*
+HybridBehemoth,,0.0,0.0,0.0,0.0,*
+HybridDominatorCoopBoss,,0.0,0.0,0.0,0.0,*
+HybridGeneral,,0.0,0.0,0.0,0.0,*
+Maar,Maar,0.0,0.0,0.0,0.0,*
+NarudEpilogue,Xel’naga Narud,0.0,0.0,0.0,0.0,*
+VoidThrasher,Void Thrasher,0.0,0.0,0.0,0.0,*
+VoidThrasherWalker,,0.0,0.0,0.0,0.0,*
+AmonEpilogue03Unit,,0.0,0.0,0.0,0.0,*
+Turkemperor,Turkemperor,0.0,0.0,0.0,0.0,*
+NovaEradicator,,0.0,0.0,0.0,0.0,*
+ValerianLab,,0.0,0.0,0.0,0.0,*
+SpecialHighArchon,Twilight Executor,0.0,0.0,0.0,0.0,*
+MegalithCutter,Megalith,0.0,0.0,0.0,0.0,*
+HammerTank,Sgt. Hammer,0.0,0.0,0.0,0.0,HammerTankBurrowed
+TurkeyNormal,Turkey,0.0,150.0,0.0,0.0,*
+TurkeyKnife,Knife Turkey,0.0,150.0,0.0,0.0,*
+TurkeyGiant,Giant Turkey,0.0,150.0,0.0,0.0,*
+TurkeyInfested,Infested Turkey,0.0,150.0,0.0,0.0,*
+TurkeyNormal,Turkey,0.0,150.0,0.0,1.0,*
+TurkeyKnife,Knife Turkey,0.0,150.0,0.0,1.0,*
+TurkeyGiant,Giant Turkey,0.0,150.0,0.0,1.0,*
+TurkeyInfested,Infested Turkey,0.0,150.0,0.0,1.0,*
+Zealot,,0.0,0.0,0.0,1.0,*
+ZealotAiur,Aiur Zealot,0.0,0.0,0.0,1.0,*
+ZealotGiant,Giant Zealot,0.0,0.0,0.0,1.0,*
+ZealotAiurGiant,Giant Aiur Zealot,0.0,0.0,0.0,1.0,*
+ZealotPurifier,,0.0,0.0,0.0,1.0,ZealotPurifierReviveCorpse
+DarkTemplar,,0.0,0.0,0.0,1.0,*
+DarkTemplarGiant,Gigant Dark Templar,0.0,0.0,0.0,1.0,*
+PrisonZealot,Prisoner Zealot,0.0,0.0,0.0,1.0,*
+ZealotTaldarim,Tal'darim SlAiur,0.0,0.0,0.0,1.0,*
+InfestedAbomination,,0.0,0.0,0.0,2.0,InfestedAbominationBurrowed
+InfestedAbominationPoison,Toxic Abomination,0.0,0.0,0.0,2.0,InfestedAbominationPoisonBurrowed

@@ -26,6 +26,31 @@ static func ends(ci: CanvasItem, start: Vector2, end: Vector2, s: float) -> void
 	Ui.box(ci, Rect2(end - Vector2.ONE * s * 0.4, Vector2.ONE * s * 0.8), s * 0.2, Color("1e293b"), Ui.EDGE, maxf(1.0, s * 0.04))
 
 
+## A squad map's rows fitted and centred in `box`: floor, rooms, the nest and the hive.
+static func rows(ci: CanvasItem, rows: Array, box: Rect2) -> void:
+	if rows.is_empty():
+		return
+	var w := String(rows[0]).length()
+	var s := minf(box.size.x / w, box.size.y / rows.size())
+	var at := box.get_center() - Vector2(w, rows.size()) * s / 2.0
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in w:
+			var ch := row[x]
+			if ch == "#":
+				continue
+			var cell := Rect2(at + Vector2(x, y) * s, Vector2(s, s))
+			ci.draw_rect(cell.grow(0.3), Color(Ui.TEXT, 0.16) if ch >= "0" and ch <= "9" else Ui.TRACK)
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in w:
+			var c := at + (Vector2(x, y) + Vector2(0.5, 0.5)) * s
+			if row[x] == "N":
+				ci.draw_circle(c, s * 1.2, Ui.BAD, true, -1.0, true)
+			elif row[x] == "H":
+				ci.draw_circle(c, s * 1.2, Color("f59e0b"), true, -1.0, true)
+
+
 ## The whole room fitted and centred in `box`.
 static func draw(ci: CanvasItem, room: Dictionary, box: Rect2) -> void:
 	var cells := Levels.cells(room.get("path", []))

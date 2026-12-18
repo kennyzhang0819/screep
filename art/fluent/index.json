@@ -1,0 +1,7972 @@
+{
+"🥇": {
+"file": "1f947",
+"name": "1st place medal",
+"group": "Activities"
+},
+"🥈": {
+"file": "1f948",
+"name": "2nd place medal",
+"group": "Activities"
+},
+"🥉": {
+"file": "1f949",
+"name": "3rd place medal",
+"group": "Activities"
+},
+"🅰️": {
+"file": "1f170-fe0f",
+"name": "A button (blood type)",
+"group": "Symbols"
+},
+"🆎": {
+"file": "1f18e",
+"name": "AB button (blood type)",
+"group": "Symbols"
+},
+"🧮": {
+"file": "1f9ee",
+"name": "abacus",
+"group": "Objects"
+},
+"🪗": {
+"file": "1fa97",
+"name": "accordion",
+"group": "Objects"
+},
+"🩹": {
+"file": "1fa79",
+"name": "adhesive bandage",
+"group": "Objects"
+},
+"🎟️": {
+"file": "1f39f-fe0f",
+"name": "admission tickets",
+"group": "Activities"
+},
+"🚡": {
+"file": "1f6a1",
+"name": "aerial tramway",
+"group": "Travel & Places"
+},
+"✈️": {
+"file": "2708-fe0f",
+"name": "airplane",
+"group": "Travel & Places"
+},
+"🛬": {
+"file": "1f6ec",
+"name": "airplane arrival",
+"group": "Travel & Places"
+},
+"🛫": {
+"file": "1f6eb",
+"name": "airplane departure",
+"group": "Travel & Places"
+},
+"⏰": {
+"file": "23f0",
+"name": "alarm clock",
+"group": "Travel & Places"
+},
+"⚗️": {
+"file": "2697-fe0f",
+"name": "alembic",
+"group": "Objects"
+},
+"👽": {
+"file": "1f47d",
+"name": "alien",
+"group": "Smileys & Emotion"
+},
+"👾": {
+"file": "1f47e",
+"name": "alien monster",
+"group": "Smileys & Emotion"
+},
+"🚑": {
+"file": "1f691",
+"name": "ambulance",
+"group": "Travel & Places"
+},
+"🏈": {
+"file": "1f3c8",
+"name": "american football",
+"group": "Activities"
+},
+"🏺": {
+"file": "1f3fa",
+"name": "amphora",
+"group": "Food & Drink"
+},
+"🫀": {
+"file": "1fac0",
+"name": "anatomical heart",
+"group": "People & Body"
+},
+"⚓": {
+"file": "2693",
+"name": "anchor",
+"group": "Travel & Places"
+},
+"💢": {
+"file": "1f4a2",
+"name": "anger symbol",
+"group": "Smileys & Emotion"
+},
+"😠": {
+"file": "1f620",
+"name": "angry face",
+"group": "Smileys & Emotion"
+},
+"👿": {
+"file": "1f47f",
+"name": "angry face with horns",
+"group": "Smileys & Emotion"
+},
+"😧": {
+"file": "1f627",
+"name": "anguished face",
+"group": "Smileys & Emotion"
+},
+"🐜": {
+"file": "1f41c",
+"name": "ant",
+"group": "Animals & Nature"
+},
+"📶": {
+"file": "1f4f6",
+"name": "antenna bars",
+"group": "Symbols"
+},
+"😰": {
+"file": "1f630",
+"name": "anxious face with sweat",
+"group": "Smileys & Emotion"
+},
+"♒": {
+"file": "2652",
+"name": "Aquarius",
+"group": "Symbols"
+},
+"♈": {
+"file": "2648",
+"name": "Aries",
+"group": "Symbols"
+},
+"🚛": {
+"file": "1f69b",
+"name": "articulated lorry",
+"group": "Travel & Places"
+},
+"🧑‍🎨": {
+"file": "1f9d1-200d-1f3a8",
+"name": "artist",
+"group": "People & Body"
+},
+"🎨": {
+"file": "1f3a8",
+"name": "artist palette",
+"group": "Activities"
+},
+"😲": {
+"file": "1f632",
+"name": "astonished face",
+"group": "Smileys & Emotion"
+},
+"🧑‍🚀": {
+"file": "1f9d1-200d-1f680",
+"name": "astronaut",
+"group": "People & Body"
+},
+"🏧": {
+"file": "1f3e7",
+"name": "ATM sign",
+"group": "Symbols"
+},
+"⚛️": {
+"file": "269b-fe0f",
+"name": "atom symbol",
+"group": "Symbols"
+},
+"🛺": {
+"file": "1f6fa",
+"name": "auto rickshaw",
+"group": "Travel & Places"
+},
+"🚗": {
+"file": "1f697",
+"name": "automobile",
+"group": "Travel & Places"
+},
+"🥑": {
+"file": "1f951",
+"name": "avocado",
+"group": "Food & Drink"
+},
+"🪓": {
+"file": "1fa93",
+"name": "axe",
+"group": "Objects"
+},
+"🅱️": {
+"file": "1f171-fe0f",
+"name": "B button (blood type)",
+"group": "Symbols"
+},
+"👶": {
+"file": "1f476",
+"name": "baby",
+"group": "People & Body"
+},
+"👼": {
+"file": "1f47c",
+"name": "baby angel",
+"group": "People & Body"
+},
+"🍼": {
+"file": "1f37c",
+"name": "baby bottle",
+"group": "Food & Drink"
+},
+"🐤": {
+"file": "1f424",
+"name": "baby chick",
+"group": "Animals & Nature"
+},
+"🚼": {
+"file": "1f6bc",
+"name": "baby symbol",
+"group": "Symbols"
+},
+"🔙": {
+"file": "1f519",
+"name": "BACK arrow",
+"group": "Symbols"
+},
+"👇": {
+"file": "1f447",
+"name": "backhand index pointing down",
+"group": "People & Body"
+},
+"👈": {
+"file": "1f448",
+"name": "backhand index pointing left",
+"group": "People & Body"
+},
+"👉": {
+"file": "1f449",
+"name": "backhand index pointing right",
+"group": "People & Body"
+},
+"👆": {
+"file": "1f446",
+"name": "backhand index pointing up",
+"group": "People & Body"
+},
+"🎒": {
+"file": "1f392",
+"name": "backpack",
+"group": "Objects"
+},
+"🥓": {
+"file": "1f953",
+"name": "bacon",
+"group": "Food & Drink"
+},
+"🦡": {
+"file": "1f9a1",
+"name": "badger",
+"group": "Animals & Nature"
+},
+"🏸": {
+"file": "1f3f8",
+"name": "badminton",
+"group": "Activities"
+},
+"🥯": {
+"file": "1f96f",
+"name": "bagel",
+"group": "Food & Drink"
+},
+"🛄": {
+"file": "1f6c4",
+"name": "baggage claim",
+"group": "Symbols"
+},
+"🥖": {
+"file": "1f956",
+"name": "baguette bread",
+"group": "Food & Drink"
+},
+"⚖️": {
+"file": "2696-fe0f",
+"name": "balance scale",
+"group": "Objects"
+},
+"🩰": {
+"file": "1fa70",
+"name": "ballet shoes",
+"group": "Objects"
+},
+"🎈": {
+"file": "1f388",
+"name": "balloon",
+"group": "Activities"
+},
+"🗳️": {
+"file": "1f5f3-fe0f",
+"name": "ballot box with ballot",
+"group": "Objects"
+},
+"🍌": {
+"file": "1f34c",
+"name": "banana",
+"group": "Food & Drink"
+},
+"🪕": {
+"file": "1fa95",
+"name": "banjo",
+"group": "Objects"
+},
+"🏦": {
+"file": "1f3e6",
+"name": "bank",
+"group": "Travel & Places"
+},
+"📊": {
+"file": "1f4ca",
+"name": "bar chart",
+"group": "Objects"
+},
+"💈": {
+"file": "1f488",
+"name": "barber pole",
+"group": "Travel & Places"
+},
+"⚾": {
+"file": "26be",
+"name": "baseball",
+"group": "Activities"
+},
+"🧺": {
+"file": "1f9fa",
+"name": "basket",
+"group": "Objects"
+},
+"🏀": {
+"file": "1f3c0",
+"name": "basketball",
+"group": "Activities"
+},
+"🦇": {
+"file": "1f987",
+"name": "bat",
+"group": "Animals & Nature"
+},
+"🛁": {
+"file": "1f6c1",
+"name": "bathtub",
+"group": "Objects"
+},
+"🔋": {
+"file": "1f50b",
+"name": "battery",
+"group": "Objects"
+},
+"🏖️": {
+"file": "1f3d6-fe0f",
+"name": "beach with umbrella",
+"group": "Travel & Places"
+},
+"😁": {
+"file": "1f601",
+"name": "beaming face with smiling eyes",
+"group": "Smileys & Emotion"
+},
+"🫘": {
+"file": "1fad8",
+"name": "beans",
+"group": "Food & Drink"
+},
+"🐻": {
+"file": "1f43b",
+"name": "bear",
+"group": "Animals & Nature"
+},
+"💓": {
+"file": "1f493",
+"name": "beating heart",
+"group": "Smileys & Emotion"
+},
+"🦫": {
+"file": "1f9ab",
+"name": "beaver",
+"group": "Animals & Nature"
+},
+"🛏️": {
+"file": "1f6cf-fe0f",
+"name": "bed",
+"group": "Objects"
+},
+"🍺": {
+"file": "1f37a",
+"name": "beer mug",
+"group": "Food & Drink"
+},
+"🪲": {
+"file": "1fab2",
+"name": "beetle",
+"group": "Animals & Nature"
+},
+"🔔": {
+"file": "1f514",
+"name": "bell",
+"group": "Objects"
+},
+"🫑": {
+"file": "1fad1",
+"name": "bell pepper",
+"group": "Food & Drink"
+},
+"🔕": {
+"file": "1f515",
+"name": "bell with slash",
+"group": "Objects"
+},
+"🛎️": {
+"file": "1f6ce-fe0f",
+"name": "bellhop bell",
+"group": "Travel & Places"
+},
+"🍱": {
+"file": "1f371",
+"name": "bento box",
+"group": "Food & Drink"
+},
+"🧃": {
+"file": "1f9c3",
+"name": "beverage box",
+"group": "Food & Drink"
+},
+"🚲": {
+"file": "1f6b2",
+"name": "bicycle",
+"group": "Travel & Places"
+},
+"👙": {
+"file": "1f459",
+"name": "bikini",
+"group": "Objects"
+},
+"🧢": {
+"file": "1f9e2",
+"name": "billed cap",
+"group": "Objects"
+},
+"☣️": {
+"file": "2623-fe0f",
+"name": "biohazard",
+"group": "Symbols"
+},
+"🐦": {
+"file": "1f426",
+"name": "bird",
+"group": "Animals & Nature"
+},
+"🎂": {
+"file": "1f382",
+"name": "birthday cake",
+"group": "Food & Drink"
+},
+"🦬": {
+"file": "1f9ac",
+"name": "bison",
+"group": "Animals & Nature"
+},
+"🫦": {
+"file": "1fae6",
+"name": "biting lip",
+"group": "People & Body"
+},
+"🐈‍⬛": {
+"file": "1f408-200d-2b1b",
+"name": "black cat",
+"group": "Animals & Nature"
+},
+"⚫": {
+"file": "26ab",
+"name": "black circle",
+"group": "Symbols"
+},
+"🏴": {
+"file": "1f3f4",
+"name": "black flag",
+"group": "Flags"
+},
+"🖤": {
+"file": "1f5a4",
+"name": "black heart",
+"group": "Smileys & Emotion"
+},
+"⬛": {
+"file": "2b1b",
+"name": "black large square",
+"group": "Symbols"
+},
+"◼️": {
+"file": "25fc-fe0f",
+"name": "black medium square",
+"group": "Symbols"
+},
+"◾": {
+"file": "25fe",
+"name": "black medium-small square",
+"group": "Symbols"
+},
+"✒️": {
+"file": "2712-fe0f",
+"name": "black nib",
+"group": "Objects"
+},
+"▪️": {
+"file": "25aa-fe0f",
+"name": "black small square",
+"group": "Symbols"
+},
+"🔲": {
+"file": "1f532",
+"name": "black square button",
+"group": "Symbols"
+},
+"🐦‍⬛": {
+"file": "1f426-200d-2b1b",
+"name": "black bird",
+"group": "Animals & Nature"
+},
+"🌼": {
+"file": "1f33c",
+"name": "blossom",
+"group": "Animals & Nature"
+},
+"🐡": {
+"file": "1f421",
+"name": "blowfish",
+"group": "Animals & Nature"
+},
+"📘": {
+"file": "1f4d8",
+"name": "blue book",
+"group": "Objects"
+},
+"🔵": {
+"file": "1f535",
+"name": "blue circle",
+"group": "Symbols"
+},
+"💙": {
+"file": "1f499",
+"name": "blue heart",
+"group": "Smileys & Emotion"
+},
+"🟦": {
+"file": "1f7e6",
+"name": "blue square",
+"group": "Symbols"
+},
+"🫐": {
+"file": "1fad0",
+"name": "blueberries",
+"group": "Food & Drink"
+},
+"🐗": {
+"file": "1f417",
+"name": "boar",
+"group": "Animals & Nature"
+},
+"💣": {
+"file": "1f4a3",
+"name": "bomb",
+"group": "Smileys & Emotion"
+},
+"🦴": {
+"file": "1f9b4",
+"name": "bone",
+"group": "People & Body"
+},
+"🔖": {
+"file": "1f516",
+"name": "bookmark",
+"group": "Objects"
+},
+"📑": {
+"file": "1f4d1",
+"name": "bookmark tabs",
+"group": "Objects"
+},
+"📚": {
+"file": "1f4da",
+"name": "books",
+"group": "Objects"
+},
+"🪃": {
+"file": "1fa83",
+"name": "boomerang",
+"group": "Objects"
+},
+"🍾": {
+"file": "1f37e",
+"name": "bottle with popping cork",
+"group": "Food & Drink"
+},
+"💐": {
+"file": "1f490",
+"name": "bouquet",
+"group": "Animals & Nature"
+},
+"🏹": {
+"file": "1f3f9",
+"name": "bow and arrow",
+"group": "Objects"
+},
+"🥣": {
+"file": "1f963",
+"name": "bowl with spoon",
+"group": "Food & Drink"
+},
+"🎳": {
+"file": "1f3b3",
+"name": "bowling",
+"group": "Activities"
+},
+"🥊": {
+"file": "1f94a",
+"name": "boxing glove",
+"group": "Activities"
+},
+"👦": {
+"file": "1f466",
+"name": "boy",
+"group": "People & Body"
+},
+"🧠": {
+"file": "1f9e0",
+"name": "brain",
+"group": "People & Body"
+},
+"🍞": {
+"file": "1f35e",
+"name": "bread",
+"group": "Food & Drink"
+},
+"🤱": {
+"file": "1f931",
+"name": "breast-feeding",
+"group": "People & Body"
+},
+"🧱": {
+"file": "1f9f1",
+"name": "brick",
+"group": "Travel & Places"
+},
+"🌉": {
+"file": "1f309",
+"name": "bridge at night",
+"group": "Travel & Places"
+},
+"💼": {
+"file": "1f4bc",
+"name": "briefcase",
+"group": "Objects"
+},
+"🩲": {
+"file": "1fa72",
+"name": "briefs",
+"group": "Objects"
+},
+"🔆": {
+"file": "1f506",
+"name": "bright button",
+"group": "Symbols"
+},
+"🥦": {
+"file": "1f966",
+"name": "broccoli",
+"group": "Food & Drink"
+},
+"⛓️‍💥": {
+"file": "26d3-fe0f-200d-1f4a5",
+"name": "broken chain",
+"group": "Objects"
+},
+"💔": {
+"file": "1f494",
+"name": "broken heart",
+"group": "Smileys & Emotion"
+},
+"🧹": {
+"file": "1f9f9",
+"name": "broom",
+"group": "Objects"
+},
+"🟤": {
+"file": "1f7e4",
+"name": "brown circle",
+"group": "Symbols"
+},
+"🤎": {
+"file": "1f90e",
+"name": "brown heart",
+"group": "Smileys & Emotion"
+},
+"🍄‍🟫": {
+"file": "1f344-200d-1f7eb",
+"name": "brown mushroom",
+"group": "Food & Drink"
+},
+"🟫": {
+"file": "1f7eb",
+"name": "brown square",
+"group": "Symbols"
+},
+"🧋": {
+"file": "1f9cb",
+"name": "bubble tea",
+"group": "Food & Drink"
+},
+"🫧": {
+"file": "1fae7",
+"name": "bubbles",
+"group": "Objects"
+},
+"🪣": {
+"file": "1faa3",
+"name": "bucket",
+"group": "Objects"
+},
+"🐛": {
+"file": "1f41b",
+"name": "bug",
+"group": "Animals & Nature"
+},
+"🏗️": {
+"file": "1f3d7-fe0f",
+"name": "building construction",
+"group": "Travel & Places"
+},
+"🚅": {
+"file": "1f685",
+"name": "bullet train",
+"group": "Travel & Places"
+},
+"🎯": {
+"file": "1f3af",
+"name": "bullseye",
+"group": "Activities"
+},
+"🌯": {
+"file": "1f32f",
+"name": "burrito",
+"group": "Food & Drink"
+},
+"🚌": {
+"file": "1f68c",
+"name": "bus",
+"group": "Travel & Places"
+},
+"🚏": {
+"file": "1f68f",
+"name": "bus stop",
+"group": "Travel & Places"
+},
+"👤": {
+"file": "1f464",
+"name": "bust in silhouette",
+"group": "People & Body"
+},
+"👥": {
+"file": "1f465",
+"name": "busts in silhouette",
+"group": "People & Body"
+},
+"🧈": {
+"file": "1f9c8",
+"name": "butter",
+"group": "Food & Drink"
+},
+"🦋": {
+"file": "1f98b",
+"name": "butterfly",
+"group": "Animals & Nature"
+},
+"🌵": {
+"file": "1f335",
+"name": "cactus",
+"group": "Animals & Nature"
+},
+"📅": {
+"file": "1f4c5",
+"name": "calendar",
+"group": "Objects"
+},
+"🤙": {
+"file": "1f919",
+"name": "call me hand",
+"group": "People & Body"
+},
+"🐪": {
+"file": "1f42a",
+"name": "camel",
+"group": "Animals & Nature"
+},
+"📷": {
+"file": "1f4f7",
+"name": "camera",
+"group": "Objects"
+},
+"📸": {
+"file": "1f4f8",
+"name": "camera with flash",
+"group": "Objects"
+},
+"🏕️": {
+"file": "1f3d5-fe0f",
+"name": "camping",
+"group": "Travel & Places"
+},
+"♋": {
+"file": "264b",
+"name": "Cancer",
+"group": "Symbols"
+},
+"🕯️": {
+"file": "1f56f-fe0f",
+"name": "candle",
+"group": "Objects"
+},
+"🍬": {
+"file": "1f36c",
+"name": "candy",
+"group": "Food & Drink"
+},
+"🥫": {
+"file": "1f96b",
+"name": "canned food",
+"group": "Food & Drink"
+},
+"🛶": {
+"file": "1f6f6",
+"name": "canoe",
+"group": "Travel & Places"
+},
+"♑": {
+"file": "2651",
+"name": "Capricorn",
+"group": "Symbols"
+},
+"🗃️": {
+"file": "1f5c3-fe0f",
+"name": "card file box",
+"group": "Objects"
+},
+"📇": {
+"file": "1f4c7",
+"name": "card index",
+"group": "Objects"
+},
+"🗂️": {
+"file": "1f5c2-fe0f",
+"name": "card index dividers",
+"group": "Objects"
+},
+"🎠": {
+"file": "1f3a0",
+"name": "carousel horse",
+"group": "Travel & Places"
+},
+"🎏": {
+"file": "1f38f",
+"name": "carp streamer",
+"group": "Activities"
+},
+"🪚": {
+"file": "1fa9a",
+"name": "carpentry saw",
+"group": "Objects"
+},
+"🥕": {
+"file": "1f955",
+"name": "carrot",
+"group": "Food & Drink"
+},
+"🏰": {
+"file": "1f3f0",
+"name": "castle",
+"group": "Travel & Places"
+},
+"🐈": {
+"file": "1f408",
+"name": "cat",
+"group": "Animals & Nature"
+},
+"🐱": {
+"file": "1f431",
+"name": "cat face",
+"group": "Animals & Nature"
+},
+"😹": {
+"file": "1f639",
+"name": "cat with tears of joy",
+"group": "Smileys & Emotion"
+},
+"😼": {
+"file": "1f63c",
+"name": "cat with wry smile",
+"group": "Smileys & Emotion"
+},
+"⛓️": {
+"file": "26d3-fe0f",
+"name": "chains",
+"group": "Objects"
+},
+"🪑": {
+"file": "1fa91",
+"name": "chair",
+"group": "Objects"
+},
+"📉": {
+"file": "1f4c9",
+"name": "chart decreasing",
+"group": "Objects"
+},
+"📈": {
+"file": "1f4c8",
+"name": "chart increasing",
+"group": "Objects"
+},
+"💹": {
+"file": "1f4b9",
+"name": "chart increasing with yen",
+"group": "Objects"
+},
+"☑️": {
+"file": "2611-fe0f",
+"name": "check box with check",
+"group": "Symbols"
+},
+"✔️": {
+"file": "2714-fe0f",
+"name": "check mark",
+"group": "Symbols"
+},
+"✅": {
+"file": "2705",
+"name": "check mark button",
+"group": "Symbols"
+},
+"🧀": {
+"file": "1f9c0",
+"name": "cheese wedge",
+"group": "Food & Drink"
+},
+"🏁": {
+"file": "1f3c1",
+"name": "chequered flag",
+"group": "Flags"
+},
+"🍒": {
+"file": "1f352",
+"name": "cherries",
+"group": "Food & Drink"
+},
+"🌸": {
+"file": "1f338",
+"name": "cherry blossom",
+"group": "Animals & Nature"
+},
+"♟️": {
+"file": "265f-fe0f",
+"name": "chess pawn",
+"group": "Activities"
+},
+"🌰": {
+"file": "1f330",
+"name": "chestnut",
+"group": "Food & Drink"
+},
+"🐔": {
+"file": "1f414",
+"name": "chicken",
+"group": "Animals & Nature"
+},
+"🧒": {
+"file": "1f9d2",
+"name": "child",
+"group": "People & Body"
+},
+"🚸": {
+"file": "1f6b8",
+"name": "children crossing",
+"group": "Symbols"
+},
+"🐿️": {
+"file": "1f43f-fe0f",
+"name": "chipmunk",
+"group": "Animals & Nature"
+},
+"🍫": {
+"file": "1f36b",
+"name": "chocolate bar",
+"group": "Food & Drink"
+},
+"🥢": {
+"file": "1f962",
+"name": "chopsticks",
+"group": "Food & Drink"
+},
+"🎄": {
+"file": "1f384",
+"name": "Christmas tree",
+"group": "Activities"
+},
+"⛪": {
+"file": "26ea",
+"name": "church",
+"group": "Travel & Places"
+},
+"🚬": {
+"file": "1f6ac",
+"name": "cigarette",
+"group": "Objects"
+},
+"🎦": {
+"file": "1f3a6",
+"name": "cinema",
+"group": "Symbols"
+},
+"Ⓜ️": {
+"file": "24c2-fe0f",
+"name": "circled M",
+"group": "Symbols"
+},
+"🎪": {
+"file": "1f3aa",
+"name": "circus tent",
+"group": "Travel & Places"
+},
+"🏙️": {
+"file": "1f3d9-fe0f",
+"name": "cityscape",
+"group": "Travel & Places"
+},
+"🌆": {
+"file": "1f306",
+"name": "cityscape at dusk",
+"group": "Travel & Places"
+},
+"🆑": {
+"file": "1f191",
+"name": "CL button",
+"group": "Symbols"
+},
+"🗜️": {
+"file": "1f5dc-fe0f",
+"name": "clamp",
+"group": "Objects"
+},
+"🎬": {
+"file": "1f3ac",
+"name": "clapper board",
+"group": "Objects"
+},
+"👏": {
+"file": "1f44f",
+"name": "clapping hands",
+"group": "People & Body"
+},
+"🏛️": {
+"file": "1f3db-fe0f",
+"name": "classical building",
+"group": "Travel & Places"
+},
+"🍻": {
+"file": "1f37b",
+"name": "clinking beer mugs",
+"group": "Food & Drink"
+},
+"🥂": {
+"file": "1f942",
+"name": "clinking glasses",
+"group": "Food & Drink"
+},
+"📋": {
+"file": "1f4cb",
+"name": "clipboard",
+"group": "Objects"
+},
+"🔃": {
+"file": "1f503",
+"name": "clockwise vertical arrows",
+"group": "Symbols"
+},
+"📕": {
+"file": "1f4d5",
+"name": "closed book",
+"group": "Objects"
+},
+"📪": {
+"file": "1f4ea",
+"name": "closed mailbox with lowered flag",
+"group": "Objects"
+},
+"📫": {
+"file": "1f4eb",
+"name": "closed mailbox with raised flag",
+"group": "Objects"
+},
+"🌂": {
+"file": "1f302",
+"name": "closed umbrella",
+"group": "Travel & Places"
+},
+"☁️": {
+"file": "2601-fe0f",
+"name": "cloud",
+"group": "Travel & Places"
+},
+"🌩️": {
+"file": "1f329-fe0f",
+"name": "cloud with lightning",
+"group": "Travel & Places"
+},
+"⛈️": {
+"file": "26c8-fe0f",
+"name": "cloud with lightning and rain",
+"group": "Travel & Places"
+},
+"🌧️": {
+"file": "1f327-fe0f",
+"name": "cloud with rain",
+"group": "Travel & Places"
+},
+"🌨️": {
+"file": "1f328-fe0f",
+"name": "cloud with snow",
+"group": "Travel & Places"
+},
+"🤡": {
+"file": "1f921",
+"name": "clown face",
+"group": "Smileys & Emotion"
+},
+"♣️": {
+"file": "2663-fe0f",
+"name": "club suit",
+"group": "Activities"
+},
+"👝": {
+"file": "1f45d",
+"name": "clutch bag",
+"group": "Objects"
+},
+"🧥": {
+"file": "1f9e5",
+"name": "coat",
+"group": "Objects"
+},
+"🪳": {
+"file": "1fab3",
+"name": "cockroach",
+"group": "Animals & Nature"
+},
+"🍸": {
+"file": "1f378",
+"name": "cocktail glass",
+"group": "Food & Drink"
+},
+"🥥": {
+"file": "1f965",
+"name": "coconut",
+"group": "Food & Drink"
+},
+"⚰️": {
+"file": "26b0-fe0f",
+"name": "coffin",
+"group": "Objects"
+},
+"🪙": {
+"file": "1fa99",
+"name": "coin",
+"group": "Objects"
+},
+"🥶": {
+"file": "1f976",
+"name": "cold face",
+"group": "Smileys & Emotion"
+},
+"💥": {
+"file": "1f4a5",
+"name": "collision",
+"group": "Smileys & Emotion"
+},
+"☄️": {
+"file": "2604-fe0f",
+"name": "comet",
+"group": "Travel & Places"
+},
+"🧭": {
+"file": "1f9ed",
+"name": "compass",
+"group": "Travel & Places"
+},
+"💽": {
+"file": "1f4bd",
+"name": "computer disk",
+"group": "Objects"
+},
+"🖱️": {
+"file": "1f5b1-fe0f",
+"name": "computer mouse",
+"group": "Objects"
+},
+"🎊": {
+"file": "1f38a",
+"name": "confetti ball",
+"group": "Activities"
+},
+"😖": {
+"file": "1f616",
+"name": "confounded face",
+"group": "Smileys & Emotion"
+},
+"😕": {
+"file": "1f615",
+"name": "confused face",
+"group": "Smileys & Emotion"
+},
+"🚧": {
+"file": "1f6a7",
+"name": "construction",
+"group": "Travel & Places"
+},
+"👷": {
+"file": "1f477",
+"name": "construction worker",
+"group": "People & Body"
+},
+"🎛️": {
+"file": "1f39b-fe0f",
+"name": "control knobs",
+"group": "Objects"
+},
+"🏪": {
+"file": "1f3ea",
+"name": "convenience store",
+"group": "Travel & Places"
+},
+"🧑‍🍳": {
+"file": "1f9d1-200d-1f373",
+"name": "cook",
+"group": "People & Body"
+},
+"🍚": {
+"file": "1f35a",
+"name": "cooked rice",
+"group": "Food & Drink"
+},
+"🍪": {
+"file": "1f36a",
+"name": "cookie",
+"group": "Food & Drink"
+},
+"🍳": {
+"file": "1f373",
+"name": "cooking",
+"group": "Food & Drink"
+},
+"🆒": {
+"file": "1f192",
+"name": "COOL button",
+"group": "Symbols"
+},
+"©️": {
+"file": "00a9-fe0f",
+"name": "copyright",
+"group": "Symbols"
+},
+"🪸": {
+"file": "1fab8",
+"name": "coral",
+"group": "Animals & Nature"
+},
+"🛋️": {
+"file": "1f6cb-fe0f",
+"name": "couch and lamp",
+"group": "Objects"
+},
+"🔄": {
+"file": "1f504",
+"name": "counterclockwise arrows button",
+"group": "Symbols"
+},
+"🐄": {
+"file": "1f404",
+"name": "cow",
+"group": "Animals & Nature"
+},
+"🐮": {
+"file": "1f42e",
+"name": "cow face",
+"group": "Animals & Nature"
+},
+"🤠": {
+"file": "1f920",
+"name": "cowboy hat face",
+"group": "Smileys & Emotion"
+},
+"🦀": {
+"file": "1f980",
+"name": "crab",
+"group": "Food & Drink"
+},
+"🖍️": {
+"file": "1f58d-fe0f",
+"name": "crayon",
+"group": "Objects"
+},
+"💳": {
+"file": "1f4b3",
+"name": "credit card",
+"group": "Objects"
+},
+"🌙": {
+"file": "1f319",
+"name": "crescent moon",
+"group": "Travel & Places"
+},
+"🦗": {
+"file": "1f997",
+"name": "cricket",
+"group": "Animals & Nature"
+},
+"🏏": {
+"file": "1f3cf",
+"name": "cricket game",
+"group": "Activities"
+},
+"🐊": {
+"file": "1f40a",
+"name": "crocodile",
+"group": "Animals & Nature"
+},
+"🥐": {
+"file": "1f950",
+"name": "croissant",
+"group": "Food & Drink"
+},
+"❌": {
+"file": "274c",
+"name": "cross mark",
+"group": "Symbols"
+},
+"❎": {
+"file": "274e",
+"name": "cross mark button",
+"group": "Symbols"
+},
+"🤞": {
+"file": "1f91e",
+"name": "crossed fingers",
+"group": "People & Body"
+},
+"🎌": {
+"file": "1f38c",
+"name": "crossed flags",
+"group": "Flags"
+},
+"⚔️": {
+"file": "2694-fe0f",
+"name": "crossed swords",
+"group": "Objects"
+},
+"👑": {
+"file": "1f451",
+"name": "crown",
+"group": "Objects"
+},
+"🩼": {
+"file": "1fa7c",
+"name": "crutch",
+"group": "Objects"
+},
+"😿": {
+"file": "1f63f",
+"name": "crying cat",
+"group": "Smileys & Emotion"
+},
+"😢": {
+"file": "1f622",
+"name": "crying face",
+"group": "Smileys & Emotion"
+},
+"🔮": {
+"file": "1f52e",
+"name": "crystal ball",
+"group": "Activities"
+},
+"🥒": {
+"file": "1f952",
+"name": "cucumber",
+"group": "Food & Drink"
+},
+"🥤": {
+"file": "1f964",
+"name": "cup with straw",
+"group": "Food & Drink"
+},
+"🧁": {
+"file": "1f9c1",
+"name": "cupcake",
+"group": "Food & Drink"
+},
+"🥌": {
+"file": "1f94c",
+"name": "curling stone",
+"group": "Activities"
+},
+"➰": {
+"file": "27b0",
+"name": "curly loop",
+"group": "Symbols"
+},
+"💱": {
+"file": "1f4b1",
+"name": "currency exchange",
+"group": "Symbols"
+},
+"🍛": {
+"file": "1f35b",
+"name": "curry rice",
+"group": "Food & Drink"
+},
+"🍮": {
+"file": "1f36e",
+"name": "custard",
+"group": "Food & Drink"
+},
+"🛃": {
+"file": "1f6c3",
+"name": "customs",
+"group": "Symbols"
+},
+"🥩": {
+"file": "1f969",
+"name": "cut of meat",
+"group": "Food & Drink"
+},
+"🌀": {
+"file": "1f300",
+"name": "cyclone",
+"group": "Travel & Places"
+},
+"🗡️": {
+"file": "1f5e1-fe0f",
+"name": "dagger",
+"group": "Objects"
+},
+"🍡": {
+"file": "1f361",
+"name": "dango",
+"group": "Food & Drink"
+},
+"💨": {
+"file": "1f4a8",
+"name": "dashing away",
+"group": "Smileys & Emotion"
+},
+"🌳": {
+"file": "1f333",
+"name": "deciduous tree",
+"group": "Animals & Nature"
+},
+"🦌": {
+"file": "1f98c",
+"name": "deer",
+"group": "Animals & Nature"
+},
+"🚚": {
+"file": "1f69a",
+"name": "delivery truck",
+"group": "Travel & Places"
+},
+"🏬": {
+"file": "1f3ec",
+"name": "department store",
+"group": "Travel & Places"
+},
+"🏚️": {
+"file": "1f3da-fe0f",
+"name": "derelict house",
+"group": "Travel & Places"
+},
+"🏜️": {
+"file": "1f3dc-fe0f",
+"name": "desert",
+"group": "Travel & Places"
+},
+"🏝️": {
+"file": "1f3dd-fe0f",
+"name": "desert island",
+"group": "Travel & Places"
+},
+"🖥️": {
+"file": "1f5a5-fe0f",
+"name": "desktop computer",
+"group": "Objects"
+},
+"🕵️": {
+"file": "1f575-fe0f",
+"name": "detective",
+"group": "People & Body"
+},
+"♦️": {
+"file": "2666-fe0f",
+"name": "diamond suit",
+"group": "Activities"
+},
+"💠": {
+"file": "1f4a0",
+"name": "diamond with a dot",
+"group": "Symbols"
+},
+"🔅": {
+"file": "1f505",
+"name": "dim button",
+"group": "Symbols"
+},
+"😞": {
+"file": "1f61e",
+"name": "disappointed face",
+"group": "Smileys & Emotion"
+},
+"🥸": {
+"file": "1f978",
+"name": "disguised face",
+"group": "Smileys & Emotion"
+},
+"➗": {
+"file": "2797",
+"name": "divide",
+"group": "Symbols"
+},
+"🤿": {
+"file": "1f93f",
+"name": "diving mask",
+"group": "Activities"
+},
+"🪔": {
+"file": "1fa94",
+"name": "diya lamp",
+"group": "Objects"
+},
+"💫": {
+"file": "1f4ab",
+"name": "dizzy",
+"group": "Smileys & Emotion"
+},
+"🧬": {
+"file": "1f9ec",
+"name": "dna",
+"group": "Objects"
+},
+"🦤": {
+"file": "1f9a4",
+"name": "dodo",
+"group": "Animals & Nature"
+},
+"🐕": {
+"file": "1f415",
+"name": "dog",
+"group": "Animals & Nature"
+},
+"🐶": {
+"file": "1f436",
+"name": "dog face",
+"group": "Animals & Nature"
+},
+"💵": {
+"file": "1f4b5",
+"name": "dollar banknote",
+"group": "Objects"
+},
+"🐬": {
+"file": "1f42c",
+"name": "dolphin",
+"group": "Animals & Nature"
+},
+"🫏": {
+"file": "1facf",
+"name": "donkey",
+"group": "Animals & Nature"
+},
+"🚪": {
+"file": "1f6aa",
+"name": "door",
+"group": "Objects"
+},
+"🫥": {
+"file": "1fae5",
+"name": "dotted line face",
+"group": "Smileys & Emotion"
+},
+"🔯": {
+"file": "1f52f",
+"name": "dotted six-pointed star",
+"group": "Symbols"
+},
+"➿": {
+"file": "27bf",
+"name": "double curly loop",
+"group": "Symbols"
+},
+"‼️": {
+"file": "203c-fe0f",
+"name": "double exclamation mark",
+"group": "Symbols"
+},
+"🍩": {
+"file": "1f369",
+"name": "doughnut",
+"group": "Food & Drink"
+},
+"🕊️": {
+"file": "1f54a-fe0f",
+"name": "dove",
+"group": "Animals & Nature"
+},
+"⬇️": {
+"file": "2b07-fe0f",
+"name": "down arrow",
+"group": "Symbols"
+},
+"↙️": {
+"file": "2199-fe0f",
+"name": "down-left arrow",
+"group": "Symbols"
+},
+"↘️": {
+"file": "2198-fe0f",
+"name": "down-right arrow",
+"group": "Symbols"
+},
+"😓": {
+"file": "1f613",
+"name": "downcast face with sweat",
+"group": "Smileys & Emotion"
+},
+"🔽": {
+"file": "1f53d",
+"name": "downwards button",
+"group": "Symbols"
+},
+"🐉": {
+"file": "1f409",
+"name": "dragon",
+"group": "Animals & Nature"
+},
+"🐲": {
+"file": "1f432",
+"name": "dragon face",
+"group": "Animals & Nature"
+},
+"👗": {
+"file": "1f457",
+"name": "dress",
+"group": "Objects"
+},
+"🤤": {
+"file": "1f924",
+"name": "drooling face",
+"group": "Smileys & Emotion"
+},
+"🩸": {
+"file": "1fa78",
+"name": "drop of blood",
+"group": "Objects"
+},
+"💧": {
+"file": "1f4a7",
+"name": "droplet",
+"group": "Travel & Places"
+},
+"🥁": {
+"file": "1f941",
+"name": "drum",
+"group": "Objects"
+},
+"🦆": {
+"file": "1f986",
+"name": "duck",
+"group": "Animals & Nature"
+},
+"🥟": {
+"file": "1f95f",
+"name": "dumpling",
+"group": "Food & Drink"
+},
+"📀": {
+"file": "1f4c0",
+"name": "dvd",
+"group": "Objects"
+},
+"📧": {
+"file": "1f4e7",
+"name": "e-mail",
+"group": "Objects"
+},
+"🦅": {
+"file": "1f985",
+"name": "eagle",
+"group": "Animals & Nature"
+},
+"👂": {
+"file": "1f442",
+"name": "ear",
+"group": "People & Body"
+},
+"🌽": {
+"file": "1f33d",
+"name": "ear of corn",
+"group": "Food & Drink"
+},
+"🦻": {
+"file": "1f9bb",
+"name": "ear with hearing aid",
+"group": "People & Body"
+},
+"🥚": {
+"file": "1f95a",
+"name": "egg",
+"group": "Food & Drink"
+},
+"🍆": {
+"file": "1f346",
+"name": "eggplant",
+"group": "Food & Drink"
+},
+"🕗": {
+"file": "1f557",
+"name": "eight o’clock",
+"group": "Travel & Places"
+},
+"✴️": {
+"file": "2734-fe0f",
+"name": "eight-pointed star",
+"group": "Symbols"
+},
+"✳️": {
+"file": "2733-fe0f",
+"name": "eight-spoked asterisk",
+"group": "Symbols"
+},
+"🕣": {
+"file": "1f563",
+"name": "eight-thirty",
+"group": "Travel & Places"
+},
+"⏏️": {
+"file": "23cf-fe0f",
+"name": "eject button",
+"group": "Symbols"
+},
+"🔌": {
+"file": "1f50c",
+"name": "electric plug",
+"group": "Objects"
+},
+"🐘": {
+"file": "1f418",
+"name": "elephant",
+"group": "Animals & Nature"
+},
+"🛗": {
+"file": "1f6d7",
+"name": "elevator",
+"group": "Objects"
+},
+"🕚": {
+"file": "1f55a",
+"name": "eleven o’clock",
+"group": "Travel & Places"
+},
+"🕦": {
+"file": "1f566",
+"name": "eleven-thirty",
+"group": "Travel & Places"
+},
+"🪹": {
+"file": "1fab9",
+"name": "empty nest",
+"group": "Animals & Nature"
+},
+"🔚": {
+"file": "1f51a",
+"name": "END arrow",
+"group": "Symbols"
+},
+"✉️": {
+"file": "2709-fe0f",
+"name": "envelope",
+"group": "Objects"
+},
+"📩": {
+"file": "1f4e9",
+"name": "envelope with arrow",
+"group": "Objects"
+},
+"💶": {
+"file": "1f4b6",
+"name": "euro banknote",
+"group": "Objects"
+},
+"🌲": {
+"file": "1f332",
+"name": "evergreen tree",
+"group": "Animals & Nature"
+},
+"🐑": {
+"file": "1f411",
+"name": "ewe",
+"group": "Animals & Nature"
+},
+"⁉️": {
+"file": "2049-fe0f",
+"name": "exclamation question mark",
+"group": "Symbols"
+},
+"🤯": {
+"file": "1f92f",
+"name": "exploding head",
+"group": "Smileys & Emotion"
+},
+"😑": {
+"file": "1f611",
+"name": "expressionless face",
+"group": "Smileys & Emotion"
+},
+"👁️": {
+"file": "1f441-fe0f",
+"name": "eye",
+"group": "People & Body"
+},
+"👁️‍🗨️": {
+"file": "1f441-fe0f-200d-1f5e8-fe0f",
+"name": "eye in speech bubble",
+"group": "Smileys & Emotion"
+},
+"👀": {
+"file": "1f440",
+"name": "eyes",
+"group": "People & Body"
+},
+"😘": {
+"file": "1f618",
+"name": "face blowing a kiss",
+"group": "Smileys & Emotion"
+},
+"😮‍💨": {
+"file": "1f62e-200d-1f4a8",
+"name": "face exhaling",
+"group": "Smileys & Emotion"
+},
+"🥹": {
+"file": "1f979",
+"name": "face holding back tears",
+"group": "Smileys & Emotion"
+},
+"😶‍🌫️": {
+"file": "1f636-200d-1f32b-fe0f",
+"name": "face in clouds",
+"group": "Smileys & Emotion"
+},
+"😋": {
+"file": "1f60b",
+"name": "face savoring food",
+"group": "Smileys & Emotion"
+},
+"😱": {
+"file": "1f631",
+"name": "face screaming in fear",
+"group": "Smileys & Emotion"
+},
+"🤮": {
+"file": "1f92e",
+"name": "face vomiting",
+"group": "Smileys & Emotion"
+},
+"🫤": {
+"file": "1fae4",
+"name": "face with diagonal mouth",
+"group": "Smileys & Emotion"
+},
+"🤭": {
+"file": "1f92d",
+"name": "face with hand over mouth",
+"group": "Smileys & Emotion"
+},
+"🤕": {
+"file": "1f915",
+"name": "face with head-bandage",
+"group": "Smileys & Emotion"
+},
+"😷": {
+"file": "1f637",
+"name": "face with medical mask",
+"group": "Smileys & Emotion"
+},
+"🧐": {
+"file": "1f9d0",
+"name": "face with monocle",
+"group": "Smileys & Emotion"
+},
+"🫢": {
+"file": "1fae2",
+"name": "face with open eyes and hand over mouth",
+"group": "Smileys & Emotion"
+},
+"😮": {
+"file": "1f62e",
+"name": "face with open mouth",
+"group": "Smileys & Emotion"
+},
+"🫣": {
+"file": "1fae3",
+"name": "face with peeking eye",
+"group": "Smileys & Emotion"
+},
+"🤨": {
+"file": "1f928",
+"name": "face with raised eyebrow",
+"group": "Smileys & Emotion"
+},
+"🙄": {
+"file": "1f644",
+"name": "face with rolling eyes",
+"group": "Smileys & Emotion"
+},
+"😵‍💫": {
+"file": "1f635-200d-1f4ab",
+"name": "face with spiral eyes",
+"group": "Smileys & Emotion"
+},
+"😤": {
+"file": "1f624",
+"name": "face with steam from nose",
+"group": "Smileys & Emotion"
+},
+"🤬": {
+"file": "1f92c",
+"name": "face with symbols on mouth",
+"group": "Smileys & Emotion"
+},
+"😂": {
+"file": "1f602",
+"name": "face with tears of joy",
+"group": "Smileys & Emotion"
+},
+"🤒": {
+"file": "1f912",
+"name": "face with thermometer",
+"group": "Smileys & Emotion"
+},
+"😛": {
+"file": "1f61b",
+"name": "face with tongue",
+"group": "Smileys & Emotion"
+},
+"😶": {
+"file": "1f636",
+"name": "face without mouth",
+"group": "Smileys & Emotion"
+},
+"🏭": {
+"file": "1f3ed",
+"name": "factory",
+"group": "Travel & Places"
+},
+"🧑‍🏭": {
+"file": "1f9d1-200d-1f3ed",
+"name": "factory worker",
+"group": "People & Body"
+},
+"🧆": {
+"file": "1f9c6",
+"name": "falafel",
+"group": "Food & Drink"
+},
+"🍂": {
+"file": "1f342",
+"name": "fallen leaf",
+"group": "Animals & Nature"
+},
+"🧑‍🌾": {
+"file": "1f9d1-200d-1f33e",
+"name": "farmer",
+"group": "People & Body"
+},
+"⏬": {
+"file": "23ec",
+"name": "fast down button",
+"group": "Symbols"
+},
+"⏪": {
+"file": "23ea",
+"name": "fast reverse button",
+"group": "Symbols"
+},
+"⏫": {
+"file": "23eb",
+"name": "fast up button",
+"group": "Symbols"
+},
+"⏩": {
+"file": "23e9",
+"name": "fast-forward button",
+"group": "Symbols"
+},
+"📠": {
+"file": "1f4e0",
+"name": "fax machine",
+"group": "Objects"
+},
+"😨": {
+"file": "1f628",
+"name": "fearful face",
+"group": "Smileys & Emotion"
+},
+"🪶": {
+"file": "1fab6",
+"name": "feather",
+"group": "Animals & Nature"
+},
+"♀️": {
+"file": "2640-fe0f",
+"name": "female sign",
+"group": "Symbols"
+},
+"🎡": {
+"file": "1f3a1",
+"name": "ferris wheel",
+"group": "Travel & Places"
+},
+"⛴️": {
+"file": "26f4-fe0f",
+"name": "ferry",
+"group": "Travel & Places"
+},
+"🏑": {
+"file": "1f3d1",
+"name": "field hockey",
+"group": "Activities"
+},
+"🗄️": {
+"file": "1f5c4-fe0f",
+"name": "file cabinet",
+"group": "Objects"
+},
+"📁": {
+"file": "1f4c1",
+"name": "file folder",
+"group": "Objects"
+},
+"🎞️": {
+"file": "1f39e-fe0f",
+"name": "film frames",
+"group": "Objects"
+},
+"📽️": {
+"file": "1f4fd-fe0f",
+"name": "film projector",
+"group": "Objects"
+},
+"🔥": {
+"file": "1f525",
+"name": "fire",
+"group": "Travel & Places"
+},
+"🚒": {
+"file": "1f692",
+"name": "fire engine",
+"group": "Travel & Places"
+},
+"🧯": {
+"file": "1f9ef",
+"name": "fire extinguisher",
+"group": "Objects"
+},
+"🧨": {
+"file": "1f9e8",
+"name": "firecracker",
+"group": "Activities"
+},
+"🧑‍🚒": {
+"file": "1f9d1-200d-1f692",
+"name": "firefighter",
+"group": "People & Body"
+},
+"🎆": {
+"file": "1f386",
+"name": "fireworks",
+"group": "Activities"
+},
+"🌓": {
+"file": "1f313",
+"name": "first quarter moon",
+"group": "Travel & Places"
+},
+"🌛": {
+"file": "1f31b",
+"name": "first quarter moon face",
+"group": "Travel & Places"
+},
+"🐟": {
+"file": "1f41f",
+"name": "fish",
+"group": "Animals & Nature"
+},
+"🍥": {
+"file": "1f365",
+"name": "fish cake with swirl",
+"group": "Food & Drink"
+},
+"🎣": {
+"file": "1f3a3",
+"name": "fishing pole",
+"group": "Activities"
+},
+"🕔": {
+"file": "1f554",
+"name": "five o’clock",
+"group": "Travel & Places"
+},
+"🕠": {
+"file": "1f560",
+"name": "five-thirty",
+"group": "Travel & Places"
+},
+"⛳": {
+"file": "26f3",
+"name": "flag in hole",
+"group": "Activities"
+},
+"🦩": {
+"file": "1f9a9",
+"name": "flamingo",
+"group": "Animals & Nature"
+},
+"🔦": {
+"file": "1f526",
+"name": "flashlight",
+"group": "Objects"
+},
+"🥿": {
+"file": "1f97f",
+"name": "flat shoe",
+"group": "Objects"
+},
+"🫓": {
+"file": "1fad3",
+"name": "flatbread",
+"group": "Food & Drink"
+},
+"⚜️": {
+"file": "269c-fe0f",
+"name": "fleur-de-lis",
+"group": "Symbols"
+},
+"💪": {
+"file": "1f4aa",
+"name": "flexed biceps",
+"group": "People & Body"
+},
+"💾": {
+"file": "1f4be",
+"name": "floppy disk",
+"group": "Objects"
+},
+"🎴": {
+"file": "1f3b4",
+"name": "flower playing cards",
+"group": "Activities"
+},
+"😳": {
+"file": "1f633",
+"name": "flushed face",
+"group": "Smileys & Emotion"
+},
+"🪈": {
+"file": "1fa88",
+"name": "flute",
+"group": "Objects"
+},
+"🪰": {
+"file": "1fab0",
+"name": "fly",
+"group": "Animals & Nature"
+},
+"🥏": {
+"file": "1f94f",
+"name": "flying disc",
+"group": "Activities"
+},
+"🛸": {
+"file": "1f6f8",
+"name": "flying saucer",
+"group": "Travel & Places"
+},
+"🌫️": {
+"file": "1f32b-fe0f",
+"name": "fog",
+"group": "Travel & Places"
+},
+"🌁": {
+"file": "1f301",
+"name": "foggy",
+"group": "Travel & Places"
+},
+"🙏": {
+"file": "1f64f",
+"name": "folded hands",
+"group": "People & Body"
+},
+"🪭": {
+"file": "1faad",
+"name": "folding hand fan",
+"group": "Objects"
+},
+"🫕": {
+"file": "1fad5",
+"name": "fondue",
+"group": "Food & Drink"
+},
+"🦶": {
+"file": "1f9b6",
+"name": "foot",
+"group": "People & Body"
+},
+"👣": {
+"file": "1f463",
+"name": "footprints",
+"group": "People & Body"
+},
+"🍴": {
+"file": "1f374",
+"name": "fork and knife",
+"group": "Food & Drink"
+},
+"🍽️": {
+"file": "1f37d-fe0f",
+"name": "fork and knife with plate",
+"group": "Food & Drink"
+},
+"🥠": {
+"file": "1f960",
+"name": "fortune cookie",
+"group": "Food & Drink"
+},
+"⛲": {
+"file": "26f2",
+"name": "fountain",
+"group": "Travel & Places"
+},
+"🖋️": {
+"file": "1f58b-fe0f",
+"name": "fountain pen",
+"group": "Objects"
+},
+"🍀": {
+"file": "1f340",
+"name": "four leaf clover",
+"group": "Animals & Nature"
+},
+"🕓": {
+"file": "1f553",
+"name": "four o’clock",
+"group": "Travel & Places"
+},
+"🕟": {
+"file": "1f55f",
+"name": "four-thirty",
+"group": "Travel & Places"
+},
+"🦊": {
+"file": "1f98a",
+"name": "fox",
+"group": "Animals & Nature"
+},
+"🖼️": {
+"file": "1f5bc-fe0f",
+"name": "framed picture",
+"group": "Activities"
+},
+"🆓": {
+"file": "1f193",
+"name": "FREE button",
+"group": "Symbols"
+},
+"🍟": {
+"file": "1f35f",
+"name": "french fries",
+"group": "Food & Drink"
+},
+"🍤": {
+"file": "1f364",
+"name": "fried shrimp",
+"group": "Food & Drink"
+},
+"🐸": {
+"file": "1f438",
+"name": "frog",
+"group": "Animals & Nature"
+},
+"🐥": {
+"file": "1f425",
+"name": "front-facing baby chick",
+"group": "Animals & Nature"
+},
+"☹️": {
+"file": "2639-fe0f",
+"name": "frowning face",
+"group": "Smileys & Emotion"
+},
+"😦": {
+"file": "1f626",
+"name": "frowning face with open mouth",
+"group": "Smileys & Emotion"
+},
+"⛽": {
+"file": "26fd",
+"name": "fuel pump",
+"group": "Travel & Places"
+},
+"🌕": {
+"file": "1f315",
+"name": "full moon",
+"group": "Travel & Places"
+},
+"🌝": {
+"file": "1f31d",
+"name": "full moon face",
+"group": "Travel & Places"
+},
+"⚱️": {
+"file": "26b1-fe0f",
+"name": "funeral urn",
+"group": "Objects"
+},
+"🎲": {
+"file": "1f3b2",
+"name": "game die",
+"group": "Activities"
+},
+"🧄": {
+"file": "1f9c4",
+"name": "garlic",
+"group": "Food & Drink"
+},
+"⚙️": {
+"file": "2699-fe0f",
+"name": "gear",
+"group": "Objects"
+},
+"💎": {
+"file": "1f48e",
+"name": "gem stone",
+"group": "Objects"
+},
+"♊": {
+"file": "264a",
+"name": "Gemini",
+"group": "Symbols"
+},
+"👻": {
+"file": "1f47b",
+"name": "ghost",
+"group": "Smileys & Emotion"
+},
+"🫚": {
+"file": "1fada",
+"name": "ginger root",
+"group": "Food & Drink"
+},
+"🦒": {
+"file": "1f992",
+"name": "giraffe",
+"group": "Animals & Nature"
+},
+"👧": {
+"file": "1f467",
+"name": "girl",
+"group": "People & Body"
+},
+"🥛": {
+"file": "1f95b",
+"name": "glass of milk",
+"group": "Food & Drink"
+},
+"👓": {
+"file": "1f453",
+"name": "glasses",
+"group": "Objects"
+},
+"🌎": {
+"file": "1f30e",
+"name": "globe showing Americas",
+"group": "Travel & Places"
+},
+"🌏": {
+"file": "1f30f",
+"name": "globe showing Asia-Australia",
+"group": "Travel & Places"
+},
+"🌍": {
+"file": "1f30d",
+"name": "globe showing Europe-Africa",
+"group": "Travel & Places"
+},
+"🌐": {
+"file": "1f310",
+"name": "globe with meridians",
+"group": "Travel & Places"
+},
+"🧤": {
+"file": "1f9e4",
+"name": "gloves",
+"group": "Objects"
+},
+"🌟": {
+"file": "1f31f",
+"name": "glowing star",
+"group": "Travel & Places"
+},
+"🥅": {
+"file": "1f945",
+"name": "goal net",
+"group": "Activities"
+},
+"🐐": {
+"file": "1f410",
+"name": "goat",
+"group": "Animals & Nature"
+},
+"👺": {
+"file": "1f47a",
+"name": "goblin",
+"group": "Smileys & Emotion"
+},
+"🥽": {
+"file": "1f97d",
+"name": "goggles",
+"group": "Objects"
+},
+"🪿": {
+"file": "1fabf",
+"name": "goose",
+"group": "Animals & Nature"
+},
+"🦍": {
+"file": "1f98d",
+"name": "gorilla",
+"group": "Animals & Nature"
+},
+"🎓": {
+"file": "1f393",
+"name": "graduation cap",
+"group": "Objects"
+},
+"🍇": {
+"file": "1f347",
+"name": "grapes",
+"group": "Food & Drink"
+},
+"🍏": {
+"file": "1f34f",
+"name": "green apple",
+"group": "Food & Drink"
+},
+"📗": {
+"file": "1f4d7",
+"name": "green book",
+"group": "Objects"
+},
+"🟢": {
+"file": "1f7e2",
+"name": "green circle",
+"group": "Symbols"
+},
+"💚": {
+"file": "1f49a",
+"name": "green heart",
+"group": "Smileys & Emotion"
+},
+"🥗": {
+"file": "1f957",
+"name": "green salad",
+"group": "Food & Drink"
+},
+"🟩": {
+"file": "1f7e9",
+"name": "green square",
+"group": "Symbols"
+},
+"🩶": {
+"file": "1fa76",
+"name": "grey heart",
+"group": "Smileys & Emotion"
+},
+"😬": {
+"file": "1f62c",
+"name": "grimacing face",
+"group": "Smileys & Emotion"
+},
+"😺": {
+"file": "1f63a",
+"name": "grinning cat",
+"group": "Smileys & Emotion"
+},
+"😸": {
+"file": "1f638",
+"name": "grinning cat with smiling eyes",
+"group": "Smileys & Emotion"
+},
+"😀": {
+"file": "1f600",
+"name": "grinning face",
+"group": "Smileys & Emotion"
+},
+"😃": {
+"file": "1f603",
+"name": "grinning face with big eyes",
+"group": "Smileys & Emotion"
+},
+"😄": {
+"file": "1f604",
+"name": "grinning face with smiling eyes",
+"group": "Smileys & Emotion"
+},
+"😅": {
+"file": "1f605",
+"name": "grinning face with sweat",
+"group": "Smileys & Emotion"
+},
+"😆": {
+"file": "1f606",
+"name": "grinning squinting face",
+"group": "Smileys & Emotion"
+},
+"💗": {
+"file": "1f497",
+"name": "growing heart",
+"group": "Smileys & Emotion"
+},
+"💂": {
+"file": "1f482",
+"name": "guard",
+"group": "People & Body"
+},
+"🦮": {
+"file": "1f9ae",
+"name": "guide dog",
+"group": "Animals & Nature"
+},
+"🎸": {
+"file": "1f3b8",
+"name": "guitar",
+"group": "Objects"
+},
+"🪮": {
+"file": "1faae",
+"name": "hair pick",
+"group": "Objects"
+},
+"🍔": {
+"file": "1f354",
+"name": "hamburger",
+"group": "Food & Drink"
+},
+"🔨": {
+"file": "1f528",
+"name": "hammer",
+"group": "Objects"
+},
+"⚒️": {
+"file": "2692-fe0f",
+"name": "hammer and pick",
+"group": "Objects"
+},
+"🛠️": {
+"file": "1f6e0-fe0f",
+"name": "hammer and wrench",
+"group": "Objects"
+},
+"🪬": {
+"file": "1faac",
+"name": "hamsa",
+"group": "Activities"
+},
+"🐹": {
+"file": "1f439",
+"name": "hamster",
+"group": "Animals & Nature"
+},
+"🖐️": {
+"file": "1f590-fe0f",
+"name": "hand with fingers splayed",
+"group": "People & Body"
+},
+"🫰": {
+"file": "1faf0",
+"name": "hand with index finger and thumb crossed",
+"group": "People & Body"
+},
+"👜": {
+"file": "1f45c",
+"name": "handbag",
+"group": "Objects"
+},
+"🤝": {
+"file": "1f91d",
+"name": "handshake",
+"group": "People & Body"
+},
+"🐣": {
+"file": "1f423",
+"name": "hatching chick",
+"group": "Animals & Nature"
+},
+"🙂‍↔️": {
+"file": "1f642-200d-2194-fe0f",
+"name": "head shaking horizontally",
+"group": "Smileys & Emotion"
+},
+"🙂‍↕️": {
+"file": "1f642-200d-2195-fe0f",
+"name": "head shaking vertically",
+"group": "Smileys & Emotion"
+},
+"🎧": {
+"file": "1f3a7",
+"name": "headphone",
+"group": "Objects"
+},
+"🪦": {
+"file": "1faa6",
+"name": "headstone",
+"group": "Objects"
+},
+"🧑‍⚕️": {
+"file": "1f9d1-200d-2695-fe0f",
+"name": "health worker",
+"group": "People & Body"
+},
+"🙉": {
+"file": "1f649",
+"name": "hear-no-evil monkey",
+"group": "Smileys & Emotion"
+},
+"💟": {
+"file": "1f49f",
+"name": "heart decoration",
+"group": "Smileys & Emotion"
+},
+"❣️": {
+"file": "2763-fe0f",
+"name": "heart exclamation",
+"group": "Smileys & Emotion"
+},
+"🫶": {
+"file": "1faf6",
+"name": "heart hands",
+"group": "People & Body"
+},
+"❤️‍🔥": {
+"file": "2764-fe0f-200d-1f525",
+"name": "heart on fire",
+"group": "Smileys & Emotion"
+},
+"♥️": {
+"file": "2665-fe0f",
+"name": "heart suit",
+"group": "Activities"
+},
+"💘": {
+"file": "1f498",
+"name": "heart with arrow",
+"group": "Smileys & Emotion"
+},
+"💝": {
+"file": "1f49d",
+"name": "heart with ribbon",
+"group": "Smileys & Emotion"
+},
+"💲": {
+"file": "1f4b2",
+"name": "heavy dollar sign",
+"group": "Symbols"
+},
+"🟰": {
+"file": "1f7f0",
+"name": "heavy equals sign",
+"group": "Symbols"
+},
+"🦔": {
+"file": "1f994",
+"name": "hedgehog",
+"group": "Animals & Nature"
+},
+"🚁": {
+"file": "1f681",
+"name": "helicopter",
+"group": "Travel & Places"
+},
+"🌿": {
+"file": "1f33f",
+"name": "herb",
+"group": "Animals & Nature"
+},
+"🌺": {
+"file": "1f33a",
+"name": "hibiscus",
+"group": "Animals & Nature"
+},
+"⚡": {
+"file": "26a1",
+"name": "high voltage",
+"group": "Travel & Places"
+},
+"👠": {
+"file": "1f460",
+"name": "high-heeled shoe",
+"group": "Objects"
+},
+"🚄": {
+"file": "1f684",
+"name": "high-speed train",
+"group": "Travel & Places"
+},
+"🥾": {
+"file": "1f97e",
+"name": "hiking boot",
+"group": "Objects"
+},
+"🛕": {
+"file": "1f6d5",
+"name": "hindu temple",
+"group": "Travel & Places"
+},
+"🦛": {
+"file": "1f99b",
+"name": "hippopotamus",
+"group": "Animals & Nature"
+},
+"🕳️": {
+"file": "1f573-fe0f",
+"name": "hole",
+"group": "Smileys & Emotion"
+},
+"⭕": {
+"file": "2b55",
+"name": "hollow red circle",
+"group": "Symbols"
+},
+"🍯": {
+"file": "1f36f",
+"name": "honey pot",
+"group": "Food & Drink"
+},
+"🐝": {
+"file": "1f41d",
+"name": "honeybee",
+"group": "Animals & Nature"
+},
+"🪝": {
+"file": "1fa9d",
+"name": "hook",
+"group": "Objects"
+},
+"🚥": {
+"file": "1f6a5",
+"name": "horizontal traffic light",
+"group": "Travel & Places"
+},
+"🐎": {
+"file": "1f40e",
+"name": "horse",
+"group": "Animals & Nature"
+},
+"🐴": {
+"file": "1f434",
+"name": "horse face",
+"group": "Animals & Nature"
+},
+"🏇": {
+"file": "1f3c7",
+"name": "horse racing",
+"group": "People & Body"
+},
+"🏥": {
+"file": "1f3e5",
+"name": "hospital",
+"group": "Travel & Places"
+},
+"☕": {
+"file": "2615",
+"name": "hot beverage",
+"group": "Food & Drink"
+},
+"🌭": {
+"file": "1f32d",
+"name": "hot dog",
+"group": "Food & Drink"
+},
+"🥵": {
+"file": "1f975",
+"name": "hot face",
+"group": "Smileys & Emotion"
+},
+"🌶️": {
+"file": "1f336-fe0f",
+"name": "hot pepper",
+"group": "Food & Drink"
+},
+"♨️": {
+"file": "2668-fe0f",
+"name": "hot springs",
+"group": "Travel & Places"
+},
+"🏨": {
+"file": "1f3e8",
+"name": "hotel",
+"group": "Travel & Places"
+},
+"⌛": {
+"file": "231b",
+"name": "hourglass done",
+"group": "Travel & Places"
+},
+"⏳": {
+"file": "23f3",
+"name": "hourglass not done",
+"group": "Travel & Places"
+},
+"🏠": {
+"file": "1f3e0",
+"name": "house",
+"group": "Travel & Places"
+},
+"🏡": {
+"file": "1f3e1",
+"name": "house with garden",
+"group": "Travel & Places"
+},
+"🏘️": {
+"file": "1f3d8-fe0f",
+"name": "houses",
+"group": "Travel & Places"
+},
+"🤗": {
+"file": "1f917",
+"name": "hugging face",
+"group": "Smileys & Emotion"
+},
+"💯": {
+"file": "1f4af",
+"name": "hundred points",
+"group": "Smileys & Emotion"
+},
+"😯": {
+"file": "1f62f",
+"name": "hushed face",
+"group": "Smileys & Emotion"
+},
+"🛖": {
+"file": "1f6d6",
+"name": "hut",
+"group": "Travel & Places"
+},
+"🪻": {
+"file": "1fabb",
+"name": "hyacinth",
+"group": "Animals & Nature"
+},
+"🧊": {
+"file": "1f9ca",
+"name": "ice",
+"group": "Food & Drink"
+},
+"🍨": {
+"file": "1f368",
+"name": "ice cream",
+"group": "Food & Drink"
+},
+"🏒": {
+"file": "1f3d2",
+"name": "ice hockey",
+"group": "Activities"
+},
+"⛸️": {
+"file": "26f8-fe0f",
+"name": "ice skate",
+"group": "Activities"
+},
+"🆔": {
+"file": "1f194",
+"name": "ID button",
+"group": "Symbols"
+},
+"🪪": {
+"file": "1faaa",
+"name": "identification card",
+"group": "Objects"
+},
+"📥": {
+"file": "1f4e5",
+"name": "inbox tray",
+"group": "Objects"
+},
+"📨": {
+"file": "1f4e8",
+"name": "incoming envelope",
+"group": "Objects"
+},
+"🫵": {
+"file": "1faf5",
+"name": "index pointing at the viewer",
+"group": "People & Body"
+},
+"☝️": {
+"file": "261d-fe0f",
+"name": "index pointing up",
+"group": "People & Body"
+},
+"♾️": {
+"file": "267e-fe0f",
+"name": "infinity",
+"group": "Symbols"
+},
+"ℹ️": {
+"file": "2139-fe0f",
+"name": "information",
+"group": "Symbols"
+},
+"🔤": {
+"file": "1f524",
+"name": "input latin letters",
+"group": "Symbols"
+},
+"🔡": {
+"file": "1f521",
+"name": "input latin lowercase",
+"group": "Symbols"
+},
+"🔠": {
+"file": "1f520",
+"name": "input latin uppercase",
+"group": "Symbols"
+},
+"🔢": {
+"file": "1f522",
+"name": "input numbers",
+"group": "Symbols"
+},
+"🔣": {
+"file": "1f523",
+"name": "input symbols",
+"group": "Symbols"
+},
+"🎃": {
+"file": "1f383",
+"name": "jack-o-lantern",
+"group": "Activities"
+},
+"🉑": {
+"file": "1f251",
+"name": "Japanese “acceptable” button",
+"group": "Symbols"
+},
+"🈸": {
+"file": "1f238",
+"name": "Japanese “application” button",
+"group": "Symbols"
+},
+"🉐": {
+"file": "1f250",
+"name": "Japanese “bargain” button",
+"group": "Symbols"
+},
+"🏯": {
+"file": "1f3ef",
+"name": "Japanese castle",
+"group": "Travel & Places"
+},
+"㊗️": {
+"file": "3297-fe0f",
+"name": "Japanese “congratulations” button",
+"group": "Symbols"
+},
+"🈹": {
+"file": "1f239",
+"name": "Japanese “discount” button",
+"group": "Symbols"
+},
+"🎎": {
+"file": "1f38e",
+"name": "Japanese dolls",
+"group": "Activities"
+},
+"🈚": {
+"file": "1f21a",
+"name": "Japanese “free of charge” button",
+"group": "Symbols"
+},
+"🈁": {
+"file": "1f201",
+"name": "Japanese “here” button",
+"group": "Symbols"
+},
+"🈷️": {
+"file": "1f237-fe0f",
+"name": "Japanese “monthly amount” button",
+"group": "Symbols"
+},
+"🈵": {
+"file": "1f235",
+"name": "Japanese “no vacancy” button",
+"group": "Symbols"
+},
+"🈶": {
+"file": "1f236",
+"name": "Japanese “not free of charge” button",
+"group": "Symbols"
+},
+"🈺": {
+"file": "1f23a",
+"name": "Japanese “open for business” button",
+"group": "Symbols"
+},
+"🈴": {
+"file": "1f234",
+"name": "Japanese “passing grade” button",
+"group": "Symbols"
+},
+"🏣": {
+"file": "1f3e3",
+"name": "Japanese post office",
+"group": "Travel & Places"
+},
+"🈲": {
+"file": "1f232",
+"name": "Japanese “prohibited” button",
+"group": "Symbols"
+},
+"🈯": {
+"file": "1f22f",
+"name": "Japanese “reserved” button",
+"group": "Symbols"
+},
+"㊙️": {
+"file": "3299-fe0f",
+"name": "Japanese “secret” button",
+"group": "Symbols"
+},
+"🈂️": {
+"file": "1f202-fe0f",
+"name": "Japanese “service charge” button",
+"group": "Symbols"
+},
+"🔰": {
+"file": "1f530",
+"name": "Japanese symbol for beginner",
+"group": "Symbols"
+},
+"🈳": {
+"file": "1f233",
+"name": "Japanese “vacancy” button",
+"group": "Symbols"
+},
+"🫙": {
+"file": "1fad9",
+"name": "jar",
+"group": "Food & Drink"
+},
+"👖": {
+"file": "1f456",
+"name": "jeans",
+"group": "Objects"
+},
+"🪼": {
+"file": "1fabc",
+"name": "jellyfish",
+"group": "Animals & Nature"
+},
+"🃏": {
+"file": "1f0cf",
+"name": "joker",
+"group": "Activities"
+},
+"🕹️": {
+"file": "1f579-fe0f",
+"name": "joystick",
+"group": "Activities"
+},
+"🧑‍⚖️": {
+"file": "1f9d1-200d-2696-fe0f",
+"name": "judge",
+"group": "People & Body"
+},
+"🕋": {
+"file": "1f54b",
+"name": "kaaba",
+"group": "Travel & Places"
+},
+"🦘": {
+"file": "1f998",
+"name": "kangaroo",
+"group": "Animals & Nature"
+},
+"🔑": {
+"file": "1f511",
+"name": "key",
+"group": "Objects"
+},
+"⌨️": {
+"file": "2328-fe0f",
+"name": "keyboard",
+"group": "Objects"
+},
+"0️⃣": {
+"file": "0030-fe0f-20e3",
+"name": "keycap: 0",
+"group": "Symbols"
+},
+"1️⃣": {
+"file": "0031-fe0f-20e3",
+"name": "keycap: 1",
+"group": "Symbols"
+},
+"🔟": {
+"file": "1f51f",
+"name": "keycap: 10",
+"group": "Symbols"
+},
+"2️⃣": {
+"file": "0032-fe0f-20e3",
+"name": "keycap: 2",
+"group": "Symbols"
+},
+"3️⃣": {
+"file": "0033-fe0f-20e3",
+"name": "keycap: 3",
+"group": "Symbols"
+},
+"4️⃣": {
+"file": "0034-fe0f-20e3",
+"name": "keycap: 4",
+"group": "Symbols"
+},
+"5️⃣": {
+"file": "0035-fe0f-20e3",
+"name": "keycap: 5",
+"group": "Symbols"
+},
+"6️⃣": {
+"file": "0036-fe0f-20e3",
+"name": "keycap: 6",
+"group": "Symbols"
+},
+"7️⃣": {
+"file": "0037-fe0f-20e3",
+"name": "keycap: 7",
+"group": "Symbols"
+},
+"8️⃣": {
+"file": "0038-fe0f-20e3",
+"name": "keycap: 8",
+"group": "Symbols"
+},
+"9️⃣": {
+"file": "0039-fe0f-20e3",
+"name": "keycap: 9",
+"group": "Symbols"
+},
+"*️⃣": {
+"file": "002a-fe0f-20e3",
+"name": "keycap: asterisk",
+"group": "Symbols"
+},
+"#️⃣": {
+"file": "0023-fe0f-20e3",
+"name": "keycap: hash",
+"group": "Symbols"
+},
+"🪯": {
+"file": "1faaf",
+"name": "khanda",
+"group": "Symbols"
+},
+"🛴": {
+"file": "1f6f4",
+"name": "kick scooter",
+"group": "Travel & Places"
+},
+"👘": {
+"file": "1f458",
+"name": "kimono",
+"group": "Objects"
+},
+"💋": {
+"file": "1f48b",
+"name": "kiss mark",
+"group": "Smileys & Emotion"
+},
+"😽": {
+"file": "1f63d",
+"name": "kissing cat",
+"group": "Smileys & Emotion"
+},
+"😗": {
+"file": "1f617",
+"name": "kissing face",
+"group": "Smileys & Emotion"
+},
+"😚": {
+"file": "1f61a",
+"name": "kissing face with closed eyes",
+"group": "Smileys & Emotion"
+},
+"😙": {
+"file": "1f619",
+"name": "kissing face with smiling eyes",
+"group": "Smileys & Emotion"
+},
+"🔪": {
+"file": "1f52a",
+"name": "kitchen knife",
+"group": "Food & Drink"
+},
+"🪁": {
+"file": "1fa81",
+"name": "kite",
+"group": "Activities"
+},
+"🥝": {
+"file": "1f95d",
+"name": "kiwi fruit",
+"group": "Food & Drink"
+},
+"😵": {
+"file": "1f635",
+"name": "knocked-out face",
+"group": "Smileys & Emotion"
+},
+"🪢": {
+"file": "1faa2",
+"name": "knot",
+"group": "Activities"
+},
+"🐨": {
+"file": "1f428",
+"name": "koala",
+"group": "Animals & Nature"
+},
+"🥼": {
+"file": "1f97c",
+"name": "lab coat",
+"group": "Objects"
+},
+"🏷️": {
+"file": "1f3f7-fe0f",
+"name": "label",
+"group": "Objects"
+},
+"🥍": {
+"file": "1f94d",
+"name": "lacrosse",
+"group": "Activities"
+},
+"🪜": {
+"file": "1fa9c",
+"name": "ladder",
+"group": "Objects"
+},
+"🐞": {
+"file": "1f41e",
+"name": "lady beetle",
+"group": "Animals & Nature"
+},
+"💻": {
+"file": "1f4bb",
+"name": "laptop",
+"group": "Objects"
+},
+"🔷": {
+"file": "1f537",
+"name": "large blue diamond",
+"group": "Symbols"
+},
+"🔶": {
+"file": "1f536",
+"name": "large orange diamond",
+"group": "Symbols"
+},
+"🌗": {
+"file": "1f317",
+"name": "last quarter moon",
+"group": "Travel & Places"
+},
+"🌜": {
+"file": "1f31c",
+"name": "last quarter moon face",
+"group": "Travel & Places"
+},
+"⏮️": {
+"file": "23ee-fe0f",
+"name": "last track button",
+"group": "Symbols"
+},
+"✝️": {
+"file": "271d-fe0f",
+"name": "latin cross",
+"group": "Symbols"
+},
+"🍃": {
+"file": "1f343",
+"name": "leaf fluttering in wind",
+"group": "Animals & Nature"
+},
+"🥬": {
+"file": "1f96c",
+"name": "leafy green",
+"group": "Food & Drink"
+},
+"📒": {
+"file": "1f4d2",
+"name": "ledger",
+"group": "Objects"
+},
+"⬅️": {
+"file": "2b05-fe0f",
+"name": "left arrow",
+"group": "Symbols"
+},
+"↪️": {
+"file": "21aa-fe0f",
+"name": "left arrow curving right",
+"group": "Symbols"
+},
+"🛅": {
+"file": "1f6c5",
+"name": "left luggage",
+"group": "Symbols"
+},
+"🗨️": {
+"file": "1f5e8-fe0f",
+"name": "left speech bubble",
+"group": "Smileys & Emotion"
+},
+"🤛": {
+"file": "1f91b",
+"name": "left-facing fist",
+"group": "People & Body"
+},
+"↔️": {
+"file": "2194-fe0f",
+"name": "left-right arrow",
+"group": "Symbols"
+},
+"🫲": {
+"file": "1faf2",
+"name": "leftwards hand",
+"group": "People & Body"
+},
+"🫷": {
+"file": "1faf7",
+"name": "leftwards pushing hand",
+"group": "People & Body"
+},
+"🦵": {
+"file": "1f9b5",
+"name": "leg",
+"group": "People & Body"
+},
+"🍋": {
+"file": "1f34b",
+"name": "lemon",
+"group": "Food & Drink"
+},
+"♌": {
+"file": "264c",
+"name": "Leo",
+"group": "Symbols"
+},
+"🐆": {
+"file": "1f406",
+"name": "leopard",
+"group": "Animals & Nature"
+},
+"🎚️": {
+"file": "1f39a-fe0f",
+"name": "level slider",
+"group": "Objects"
+},
+"♎": {
+"file": "264e",
+"name": "Libra",
+"group": "Symbols"
+},
+"🩵": {
+"file": "1fa75",
+"name": "light blue heart",
+"group": "Smileys & Emotion"
+},
+"💡": {
+"file": "1f4a1",
+"name": "light bulb",
+"group": "Objects"
+},
+"🚈": {
+"file": "1f688",
+"name": "light rail",
+"group": "Travel & Places"
+},
+"🍋‍🟩": {
+"file": "1f34b-200d-1f7e9",
+"name": "lime",
+"group": "Food & Drink"
+},
+"🔗": {
+"file": "1f517",
+"name": "link",
+"group": "Objects"
+},
+"🖇️": {
+"file": "1f587-fe0f",
+"name": "linked paperclips",
+"group": "Objects"
+},
+"🦁": {
+"file": "1f981",
+"name": "lion",
+"group": "Animals & Nature"
+},
+"💄": {
+"file": "1f484",
+"name": "lipstick",
+"group": "Objects"
+},
+"🚮": {
+"file": "1f6ae",
+"name": "litter in bin sign",
+"group": "Symbols"
+},
+"🦎": {
+"file": "1f98e",
+"name": "lizard",
+"group": "Animals & Nature"
+},
+"🦙": {
+"file": "1f999",
+"name": "llama",
+"group": "Animals & Nature"
+},
+"🦞": {
+"file": "1f99e",
+"name": "lobster",
+"group": "Food & Drink"
+},
+"🔒": {
+"file": "1f512",
+"name": "locked",
+"group": "Objects"
+},
+"🔐": {
+"file": "1f510",
+"name": "locked with key",
+"group": "Objects"
+},
+"🔏": {
+"file": "1f50f",
+"name": "locked with pen",
+"group": "Objects"
+},
+"🚂": {
+"file": "1f682",
+"name": "locomotive",
+"group": "Travel & Places"
+},
+"🍭": {
+"file": "1f36d",
+"name": "lollipop",
+"group": "Food & Drink"
+},
+"🪘": {
+"file": "1fa98",
+"name": "long drum",
+"group": "Objects"
+},
+"🧴": {
+"file": "1f9f4",
+"name": "lotion bottle",
+"group": "Objects"
+},
+"🪷": {
+"file": "1fab7",
+"name": "lotus",
+"group": "Animals & Nature"
+},
+"😭": {
+"file": "1f62d",
+"name": "loudly crying face",
+"group": "Smileys & Emotion"
+},
+"📢": {
+"file": "1f4e2",
+"name": "loudspeaker",
+"group": "Objects"
+},
+"🏩": {
+"file": "1f3e9",
+"name": "love hotel",
+"group": "Travel & Places"
+},
+"💌": {
+"file": "1f48c",
+"name": "love letter",
+"group": "Smileys & Emotion"
+},
+"🤟": {
+"file": "1f91f",
+"name": "love-you gesture",
+"group": "People & Body"
+},
+"🪫": {
+"file": "1faab",
+"name": "low battery",
+"group": "Objects"
+},
+"🧳": {
+"file": "1f9f3",
+"name": "luggage",
+"group": "Travel & Places"
+},
+"🫁": {
+"file": "1fac1",
+"name": "lungs",
+"group": "People & Body"
+},
+"🤥": {
+"file": "1f925",
+"name": "lying face",
+"group": "Smileys & Emotion"
+},
+"🪄": {
+"file": "1fa84",
+"name": "magic wand",
+"group": "Activities"
+},
+"🧲": {
+"file": "1f9f2",
+"name": "magnet",
+"group": "Objects"
+},
+"🔍": {
+"file": "1f50d",
+"name": "magnifying glass tilted left",
+"group": "Objects"
+},
+"🔎": {
+"file": "1f50e",
+"name": "magnifying glass tilted right",
+"group": "Objects"
+},
+"🀄": {
+"file": "1f004",
+"name": "mahjong red dragon",
+"group": "Activities"
+},
+"♂️": {
+"file": "2642-fe0f",
+"name": "male sign",
+"group": "Symbols"
+},
+"🦣": {
+"file": "1f9a3",
+"name": "mammoth",
+"group": "Animals & Nature"
+},
+"👨": {
+"file": "1f468",
+"name": "man",
+"group": "People & Body"
+},
+"👨‍🎨": {
+"file": "1f468-200d-1f3a8",
+"name": "man artist",
+"group": "People & Body"
+},
+"👨‍🚀": {
+"file": "1f468-200d-1f680",
+"name": "man astronaut",
+"group": "People & Body"
+},
+"👨‍🦲": {
+"file": "1f468-200d-1f9b2",
+"name": "man: bald",
+"group": "People & Body"
+},
+"🧔‍♂️": {
+"file": "1f9d4-200d-2642-fe0f",
+"name": "man: beard",
+"group": "People & Body"
+},
+"🚴‍♂️": {
+"file": "1f6b4-200d-2642-fe0f",
+"name": "man biking",
+"group": "People & Body"
+},
+"👱‍♂️": {
+"file": "1f471-200d-2642-fe0f",
+"name": "man: blond hair",
+"group": "People & Body"
+},
+"⛹️‍♂️": {
+"file": "26f9-fe0f-200d-2642-fe0f",
+"name": "man bouncing ball",
+"group": "People & Body"
+},
+"🙇‍♂️": {
+"file": "1f647-200d-2642-fe0f",
+"name": "man bowing",
+"group": "People & Body"
+},
+"🤸‍♂️": {
+"file": "1f938-200d-2642-fe0f",
+"name": "man cartwheeling",
+"group": "People & Body"
+},
+"🧗‍♂️": {
+"file": "1f9d7-200d-2642-fe0f",
+"name": "man climbing",
+"group": "People & Body"
+},
+"👷‍♂️": {
+"file": "1f477-200d-2642-fe0f",
+"name": "man construction worker",
+"group": "People & Body"
+},
+"👨‍🍳": {
+"file": "1f468-200d-1f373",
+"name": "man cook",
+"group": "People & Body"
+},
+"👨‍🦱": {
+"file": "1f468-200d-1f9b1",
+"name": "man: curly hair",
+"group": "People & Body"
+},
+"🕺": {
+"file": "1f57a",
+"name": "man dancing",
+"group": "People & Body"
+},
+"🧏‍♂️": {
+"file": "1f9cf-200d-2642-fe0f",
+"name": "deaf man",
+"group": "People & Body"
+},
+"🕵️‍♂️": {
+"file": "1f575-fe0f-200d-2642-fe0f",
+"name": "man detective",
+"group": "People & Body"
+},
+"🧝‍♂️": {
+"file": "1f9dd-200d-2642-fe0f",
+"name": "man elf",
+"group": "People & Body"
+},
+"🤦‍♂️": {
+"file": "1f926-200d-2642-fe0f",
+"name": "man facepalming",
+"group": "People & Body"
+},
+"👨‍🏭": {
+"file": "1f468-200d-1f3ed",
+"name": "man factory worker",
+"group": "People & Body"
+},
+"🧚‍♂️": {
+"file": "1f9da-200d-2642-fe0f",
+"name": "man fairy",
+"group": "People & Body"
+},
+"👨‍🌾": {
+"file": "1f468-200d-1f33e",
+"name": "man farmer",
+"group": "People & Body"
+},
+"👨‍🍼": {
+"file": "1f468-200d-1f37c",
+"name": "man feeding baby",
+"group": "People & Body"
+},
+"👨‍🚒": {
+"file": "1f468-200d-1f692",
+"name": "man firefighter",
+"group": "People & Body"
+},
+"🙍‍♂️": {
+"file": "1f64d-200d-2642-fe0f",
+"name": "man frowning",
+"group": "People & Body"
+},
+"🧞‍♂️": {
+"file": "1f9de-200d-2642-fe0f",
+"name": "man genie",
+"group": "People & Body"
+},
+"🙅‍♂️": {
+"file": "1f645-200d-2642-fe0f",
+"name": "man gesturing NO",
+"group": "People & Body"
+},
+"🙆‍♂️": {
+"file": "1f646-200d-2642-fe0f",
+"name": "man gesturing OK",
+"group": "People & Body"
+},
+"💇‍♂️": {
+"file": "1f487-200d-2642-fe0f",
+"name": "man getting haircut",
+"group": "People & Body"
+},
+"💆‍♂️": {
+"file": "1f486-200d-2642-fe0f",
+"name": "man getting massage",
+"group": "People & Body"
+},
+"🏌️‍♂️": {
+"file": "1f3cc-fe0f-200d-2642-fe0f",
+"name": "man golfing",
+"group": "People & Body"
+},
+"💂‍♂️": {
+"file": "1f482-200d-2642-fe0f",
+"name": "man guard",
+"group": "People & Body"
+},
+"👨‍⚕️": {
+"file": "1f468-200d-2695-fe0f",
+"name": "man health worker",
+"group": "People & Body"
+},
+"🧘‍♂️": {
+"file": "1f9d8-200d-2642-fe0f",
+"name": "man in lotus position",
+"group": "People & Body"
+},
+"👨‍🦽": {
+"file": "1f468-200d-1f9bd",
+"name": "man in manual wheelchair",
+"group": "People & Body"
+},
+"👨‍🦽‍➡️": {
+"file": "1f468-200d-1f9bd-200d-27a1-fe0f",
+"name": "man in manual wheelchair facing right",
+"group": "People & Body"
+},
+"👨‍🦼": {
+"file": "1f468-200d-1f9bc",
+"name": "man in motorized wheelchair",
+"group": "People & Body"
+},
+"👨‍🦼‍➡️": {
+"file": "1f468-200d-1f9bc-200d-27a1-fe0f",
+"name": "man in motorized wheelchair facing right",
+"group": "People & Body"
+},
+"🧖‍♂️": {
+"file": "1f9d6-200d-2642-fe0f",
+"name": "man in steamy room",
+"group": "People & Body"
+},
+"🤵‍♂️": {
+"file": "1f935-200d-2642-fe0f",
+"name": "man in tuxedo",
+"group": "People & Body"
+},
+"👨‍⚖️": {
+"file": "1f468-200d-2696-fe0f",
+"name": "man judge",
+"group": "People & Body"
+},
+"🤹‍♂️": {
+"file": "1f939-200d-2642-fe0f",
+"name": "man juggling",
+"group": "People & Body"
+},
+"🧎‍♂️": {
+"file": "1f9ce-200d-2642-fe0f",
+"name": "man kneeling",
+"group": "People & Body"
+},
+"🧎‍♂️‍➡️": {
+"file": "1f9ce-200d-2642-fe0f-200d-27a1-fe0f",
+"name": "man kneeling facing right",
+"group": "People & Body"
+},
+"🏋️‍♂️": {
+"file": "1f3cb-fe0f-200d-2642-fe0f",
+"name": "man lifting weights",
+"group": "People & Body"
+},
+"🧙‍♂️": {
+"file": "1f9d9-200d-2642-fe0f",
+"name": "man mage",
+"group": "People & Body"
+},
+"👨‍🔧": {
+"file": "1f468-200d-1f527",
+"name": "man mechanic",
+"group": "People & Body"
+},
+"🧜‍♂️": {
+"file": "1f9dc-200d-2642-fe0f",
+"name": "merman",
+"group": "People & Body"
+},
+"🚵‍♂️": {
+"file": "1f6b5-200d-2642-fe0f",
+"name": "man mountain biking",
+"group": "People & Body"
+},
+"👨‍💼": {
+"file": "1f468-200d-1f4bc",
+"name": "man office worker",
+"group": "People & Body"
+},
+"👨‍✈️": {
+"file": "1f468-200d-2708-fe0f",
+"name": "man pilot",
+"group": "People & Body"
+},
+"🤾‍♂️": {
+"file": "1f93e-200d-2642-fe0f",
+"name": "man playing handball",
+"group": "People & Body"
+},
+"🤽‍♂️": {
+"file": "1f93d-200d-2642-fe0f",
+"name": "man playing water polo",
+"group": "People & Body"
+},
+"👮‍♂️": {
+"file": "1f46e-200d-2642-fe0f",
+"name": "man police officer",
+"group": "People & Body"
+},
+"🙎‍♂️": {
+"file": "1f64e-200d-2642-fe0f",
+"name": "man pouting",
+"group": "People & Body"
+},
+"🙋‍♂️": {
+"file": "1f64b-200d-2642-fe0f",
+"name": "man raising hand",
+"group": "People & Body"
+},
+"👨‍🦰": {
+"file": "1f468-200d-1f9b0",
+"name": "man: red hair",
+"group": "People & Body"
+},
+"🚣‍♂️": {
+"file": "1f6a3-200d-2642-fe0f",
+"name": "man rowing boat",
+"group": "People & Body"
+},
+"🏃‍♂️": {
+"file": "1f3c3-200d-2642-fe0f",
+"name": "man running",
+"group": "People & Body"
+},
+"🏃‍♂️‍➡️": {
+"file": "1f3c3-200d-2642-fe0f-200d-27a1-fe0f",
+"name": "man running facing right",
+"group": "People & Body"
+},
+"👨‍🔬": {
+"file": "1f468-200d-1f52c",
+"name": "man scientist",
+"group": "People & Body"
+},
+"🤷‍♂️": {
+"file": "1f937-200d-2642-fe0f",
+"name": "man shrugging",
+"group": "People & Body"
+},
+"👨‍🎤": {
+"file": "1f468-200d-1f3a4",
+"name": "man singer",
+"group": "People & Body"
+},
+"🧍‍♂️": {
+"file": "1f9cd-200d-2642-fe0f",
+"name": "man standing",
+"group": "People & Body"
+},
+"👨‍🎓": {
+"file": "1f468-200d-1f393",
+"name": "man student",
+"group": "People & Body"
+},
+"🦸‍♂️": {
+"file": "1f9b8-200d-2642-fe0f",
+"name": "man superhero",
+"group": "People & Body"
+},
+"🦹‍♂️": {
+"file": "1f9b9-200d-2642-fe0f",
+"name": "man supervillain",
+"group": "People & Body"
+},
+"🏄‍♂️": {
+"file": "1f3c4-200d-2642-fe0f",
+"name": "man surfing",
+"group": "People & Body"
+},
+"🏊‍♂️": {
+"file": "1f3ca-200d-2642-fe0f",
+"name": "man swimming",
+"group": "People & Body"
+},
+"👨‍🏫": {
+"file": "1f468-200d-1f3eb",
+"name": "man teacher",
+"group": "People & Body"
+},
+"👨‍💻": {
+"file": "1f468-200d-1f4bb",
+"name": "man technologist",
+"group": "People & Body"
+},
+"💁‍♂️": {
+"file": "1f481-200d-2642-fe0f",
+"name": "man tipping hand",
+"group": "People & Body"
+},
+"🧛‍♂️": {
+"file": "1f9db-200d-2642-fe0f",
+"name": "man vampire",
+"group": "People & Body"
+},
+"🚶‍♂️": {
+"file": "1f6b6-200d-2642-fe0f",
+"name": "man walking",
+"group": "People & Body"
+},
+"🚶‍♂️‍➡️": {
+"file": "1f6b6-200d-2642-fe0f-200d-27a1-fe0f",
+"name": "man walking facing right",
+"group": "People & Body"
+},
+"👳‍♂️": {
+"file": "1f473-200d-2642-fe0f",
+"name": "man wearing turban",
+"group": "People & Body"
+},
+"👨‍🦳": {
+"file": "1f468-200d-1f9b3",
+"name": "man: white hair",
+"group": "People & Body"
+},
+"👯‍♂️": {
+"file": "1f46f-200d-2642-fe0f",
+"name": "men with bunny ears",
+"group": "People & Body"
+},
+"👰‍♂️": {
+"file": "1f470-200d-2642-fe0f",
+"name": "man with veil",
+"group": "People & Body"
+},
+"👨‍🦯": {
+"file": "1f468-200d-1f9af",
+"name": "man with white cane",
+"group": "People & Body"
+},
+"👨‍🦯‍➡️": {
+"file": "1f468-200d-1f9af-200d-27a1-fe0f",
+"name": "man with white cane facing right",
+"group": "People & Body"
+},
+"🤼‍♂️": {
+"file": "1f93c-200d-2642-fe0f",
+"name": "men wrestling",
+"group": "People & Body"
+},
+"🧟‍♂️": {
+"file": "1f9df-200d-2642-fe0f",
+"name": "man zombie",
+"group": "People & Body"
+},
+"🥭": {
+"file": "1f96d",
+"name": "mango",
+"group": "Food & Drink"
+},
+"👞": {
+"file": "1f45e",
+"name": "man’s shoe",
+"group": "Objects"
+},
+"🕰️": {
+"file": "1f570-fe0f",
+"name": "mantelpiece clock",
+"group": "Travel & Places"
+},
+"🦽": {
+"file": "1f9bd",
+"name": "manual wheelchair",
+"group": "Travel & Places"
+},
+"🗾": {
+"file": "1f5fe",
+"name": "map of Japan",
+"group": "Travel & Places"
+},
+"🍁": {
+"file": "1f341",
+"name": "maple leaf",
+"group": "Animals & Nature"
+},
+"🪇": {
+"file": "1fa87",
+"name": "maracas",
+"group": "Objects"
+},
+"🥋": {
+"file": "1f94b",
+"name": "martial arts uniform",
+"group": "Activities"
+},
+"🧉": {
+"file": "1f9c9",
+"name": "mate",
+"group": "Food & Drink"
+},
+"🍖": {
+"file": "1f356",
+"name": "meat on bone",
+"group": "Food & Drink"
+},
+"🧑‍🔧": {
+"file": "1f9d1-200d-1f527",
+"name": "mechanic",
+"group": "People & Body"
+},
+"🦾": {
+"file": "1f9be",
+"name": "mechanical arm",
+"group": "People & Body"
+},
+"🦿": {
+"file": "1f9bf",
+"name": "mechanical leg",
+"group": "People & Body"
+},
+"⚕️": {
+"file": "2695-fe0f",
+"name": "medical symbol",
+"group": "Symbols"
+},
+"📣": {
+"file": "1f4e3",
+"name": "megaphone",
+"group": "Objects"
+},
+"🍈": {
+"file": "1f348",
+"name": "melon",
+"group": "Food & Drink"
+},
+"🫠": {
+"file": "1fae0",
+"name": "melting face",
+"group": "Smileys & Emotion"
+},
+"📝": {
+"file": "1f4dd",
+"name": "memo",
+"group": "Objects"
+},
+"❤️‍🩹": {
+"file": "2764-fe0f-200d-1fa79",
+"name": "mending heart",
+"group": "Smileys & Emotion"
+},
+"🕎": {
+"file": "1f54e",
+"name": "menorah",
+"group": "Symbols"
+},
+"🚹": {
+"file": "1f6b9",
+"name": "men’s room",
+"group": "Symbols"
+},
+"🚇": {
+"file": "1f687",
+"name": "metro",
+"group": "Travel & Places"
+},
+"🦠": {
+"file": "1f9a0",
+"name": "microbe",
+"group": "Animals & Nature"
+},
+"🎤": {
+"file": "1f3a4",
+"name": "microphone",
+"group": "Objects"
+},
+"🔬": {
+"file": "1f52c",
+"name": "microscope",
+"group": "Objects"
+},
+"🖕": {
+"file": "1f595",
+"name": "middle finger",
+"group": "People & Body"
+},
+"🪖": {
+"file": "1fa96",
+"name": "military helmet",
+"group": "Objects"
+},
+"🎖️": {
+"file": "1f396-fe0f",
+"name": "military medal",
+"group": "Activities"
+},
+"🌌": {
+"file": "1f30c",
+"name": "milky way",
+"group": "Travel & Places"
+},
+"🚐": {
+"file": "1f690",
+"name": "minibus",
+"group": "Travel & Places"
+},
+"➖": {
+"file": "2796",
+"name": "minus",
+"group": "Symbols"
+},
+"🪞": {
+"file": "1fa9e",
+"name": "mirror",
+"group": "Objects"
+},
+"🪩": {
+"file": "1faa9",
+"name": "mirror ball",
+"group": "Activities"
+},
+"🗿": {
+"file": "1f5ff",
+"name": "moai",
+"group": "Objects"
+},
+"📱": {
+"file": "1f4f1",
+"name": "mobile phone",
+"group": "Objects"
+},
+"📴": {
+"file": "1f4f4",
+"name": "mobile phone off",
+"group": "Symbols"
+},
+"📲": {
+"file": "1f4f2",
+"name": "mobile phone with arrow",
+"group": "Objects"
+},
+"💰": {
+"file": "1f4b0",
+"name": "money bag",
+"group": "Objects"
+},
+"💸": {
+"file": "1f4b8",
+"name": "money with wings",
+"group": "Objects"
+},
+"🤑": {
+"file": "1f911",
+"name": "money-mouth face",
+"group": "Smileys & Emotion"
+},
+"🐒": {
+"file": "1f412",
+"name": "monkey",
+"group": "Animals & Nature"
+},
+"🐵": {
+"file": "1f435",
+"name": "monkey face",
+"group": "Animals & Nature"
+},
+"🚝": {
+"file": "1f69d",
+"name": "monorail",
+"group": "Travel & Places"
+},
+"🥮": {
+"file": "1f96e",
+"name": "moon cake",
+"group": "Food & Drink"
+},
+"🎑": {
+"file": "1f391",
+"name": "moon viewing ceremony",
+"group": "Activities"
+},
+"🫎": {
+"file": "1face",
+"name": "moose",
+"group": "Animals & Nature"
+},
+"🕌": {
+"file": "1f54c",
+"name": "mosque",
+"group": "Travel & Places"
+},
+"🦟": {
+"file": "1f99f",
+"name": "mosquito",
+"group": "Animals & Nature"
+},
+"🛥️": {
+"file": "1f6e5-fe0f",
+"name": "motor boat",
+"group": "Travel & Places"
+},
+"🛵": {
+"file": "1f6f5",
+"name": "motor scooter",
+"group": "Travel & Places"
+},
+"🏍️": {
+"file": "1f3cd-fe0f",
+"name": "motorcycle",
+"group": "Travel & Places"
+},
+"🦼": {
+"file": "1f9bc",
+"name": "motorized wheelchair",
+"group": "Travel & Places"
+},
+"🛣️": {
+"file": "1f6e3-fe0f",
+"name": "motorway",
+"group": "Travel & Places"
+},
+"🗻": {
+"file": "1f5fb",
+"name": "mount fuji",
+"group": "Travel & Places"
+},
+"⛰️": {
+"file": "26f0-fe0f",
+"name": "mountain",
+"group": "Travel & Places"
+},
+"🚠": {
+"file": "1f6a0",
+"name": "mountain cableway",
+"group": "Travel & Places"
+},
+"🚞": {
+"file": "1f69e",
+"name": "mountain railway",
+"group": "Travel & Places"
+},
+"🐁": {
+"file": "1f401",
+"name": "mouse",
+"group": "Animals & Nature"
+},
+"🐭": {
+"file": "1f42d",
+"name": "mouse face",
+"group": "Animals & Nature"
+},
+"🪤": {
+"file": "1faa4",
+"name": "mouse trap",
+"group": "Objects"
+},
+"👄": {
+"file": "1f444",
+"name": "mouth",
+"group": "People & Body"
+},
+"🎥": {
+"file": "1f3a5",
+"name": "movie camera",
+"group": "Objects"
+},
+"🤶": {
+"file": "1f936",
+"name": "Mrs. Claus",
+"group": "People & Body"
+},
+"✖️": {
+"file": "2716-fe0f",
+"name": "multiply",
+"group": "Symbols"
+},
+"🍄": {
+"file": "1f344",
+"name": "mushroom",
+"group": "Food & Drink"
+},
+"🎹": {
+"file": "1f3b9",
+"name": "musical keyboard",
+"group": "Objects"
+},
+"🎵": {
+"file": "1f3b5",
+"name": "musical note",
+"group": "Objects"
+},
+"🎶": {
+"file": "1f3b6",
+"name": "musical notes",
+"group": "Objects"
+},
+"🎼": {
+"file": "1f3bc",
+"name": "musical score",
+"group": "Objects"
+},
+"🔇": {
+"file": "1f507",
+"name": "muted speaker",
+"group": "Objects"
+},
+"🧑‍🎄": {
+"file": "1f9d1-200d-1f384",
+"name": "mx claus",
+"group": "People & Body"
+},
+"💅": {
+"file": "1f485",
+"name": "nail polish",
+"group": "People & Body"
+},
+"📛": {
+"file": "1f4db",
+"name": "name badge",
+"group": "Symbols"
+},
+"🏞️": {
+"file": "1f3de-fe0f",
+"name": "national park",
+"group": "Travel & Places"
+},
+"🤢": {
+"file": "1f922",
+"name": "nauseated face",
+"group": "Smileys & Emotion"
+},
+"🧿": {
+"file": "1f9ff",
+"name": "nazar amulet",
+"group": "Activities"
+},
+"👔": {
+"file": "1f454",
+"name": "necktie",
+"group": "Objects"
+},
+"🤓": {
+"file": "1f913",
+"name": "nerd face",
+"group": "Smileys & Emotion"
+},
+"🪺": {
+"file": "1faba",
+"name": "nest with eggs",
+"group": "Animals & Nature"
+},
+"🪆": {
+"file": "1fa86",
+"name": "nesting dolls",
+"group": "Activities"
+},
+"😐": {
+"file": "1f610",
+"name": "neutral face",
+"group": "Smileys & Emotion"
+},
+"🆕": {
+"file": "1f195",
+"name": "NEW button",
+"group": "Symbols"
+},
+"🌑": {
+"file": "1f311",
+"name": "new moon",
+"group": "Travel & Places"
+},
+"🌚": {
+"file": "1f31a",
+"name": "new moon face",
+"group": "Travel & Places"
+},
+"📰": {
+"file": "1f4f0",
+"name": "newspaper",
+"group": "Objects"
+},
+"⏭️": {
+"file": "23ed-fe0f",
+"name": "next track button",
+"group": "Symbols"
+},
+"🆖": {
+"file": "1f196",
+"name": "NG button",
+"group": "Symbols"
+},
+"🌃": {
+"file": "1f303",
+"name": "night with stars",
+"group": "Travel & Places"
+},
+"🕘": {
+"file": "1f558",
+"name": "nine o’clock",
+"group": "Travel & Places"
+},
+"🕤": {
+"file": "1f564",
+"name": "nine-thirty",
+"group": "Travel & Places"
+},
+"🥷": {
+"file": "1f977",
+"name": "ninja",
+"group": "People & Body"
+},
+"🚳": {
+"file": "1f6b3",
+"name": "no bicycles",
+"group": "Symbols"
+},
+"⛔": {
+"file": "26d4",
+"name": "no entry",
+"group": "Symbols"
+},
+"🚯": {
+"file": "1f6af",
+"name": "no littering",
+"group": "Symbols"
+},
+"📵": {
+"file": "1f4f5",
+"name": "no mobile phones",
+"group": "Symbols"
+},
+"🔞": {
+"file": "1f51e",
+"name": "no one under eighteen",
+"group": "Symbols"
+},
+"🚷": {
+"file": "1f6b7",
+"name": "no pedestrians",
+"group": "Symbols"
+},
+"🚭": {
+"file": "1f6ad",
+"name": "no smoking",
+"group": "Symbols"
+},
+"🚱": {
+"file": "1f6b1",
+"name": "non-potable water",
+"group": "Symbols"
+},
+"👃": {
+"file": "1f443",
+"name": "nose",
+"group": "People & Body"
+},
+"📓": {
+"file": "1f4d3",
+"name": "notebook",
+"group": "Objects"
+},
+"📔": {
+"file": "1f4d4",
+"name": "notebook with decorative cover",
+"group": "Objects"
+},
+"🔩": {
+"file": "1f529",
+"name": "nut and bolt",
+"group": "Objects"
+},
+"🅾️": {
+"file": "1f17e-fe0f",
+"name": "O button (blood type)",
+"group": "Symbols"
+},
+"🐙": {
+"file": "1f419",
+"name": "octopus",
+"group": "Animals & Nature"
+},
+"🍢": {
+"file": "1f362",
+"name": "oden",
+"group": "Food & Drink"
+},
+"🏢": {
+"file": "1f3e2",
+"name": "office building",
+"group": "Travel & Places"
+},
+"🧑‍💼": {
+"file": "1f9d1-200d-1f4bc",
+"name": "office worker",
+"group": "People & Body"
+},
+"👹": {
+"file": "1f479",
+"name": "ogre",
+"group": "Smileys & Emotion"
+},
+"🛢️": {
+"file": "1f6e2-fe0f",
+"name": "oil drum",
+"group": "Travel & Places"
+},
+"🆗": {
+"file": "1f197",
+"name": "OK button",
+"group": "Symbols"
+},
+"👌": {
+"file": "1f44c",
+"name": "OK hand",
+"group": "People & Body"
+},
+"🗝️": {
+"file": "1f5dd-fe0f",
+"name": "old key",
+"group": "Objects"
+},
+"👴": {
+"file": "1f474",
+"name": "old man",
+"group": "People & Body"
+},
+"👵": {
+"file": "1f475",
+"name": "old woman",
+"group": "People & Body"
+},
+"🧓": {
+"file": "1f9d3",
+"name": "older person",
+"group": "People & Body"
+},
+"🫒": {
+"file": "1fad2",
+"name": "olive",
+"group": "Food & Drink"
+},
+"🕉️": {
+"file": "1f549-fe0f",
+"name": "om",
+"group": "Symbols"
+},
+"🔛": {
+"file": "1f51b",
+"name": "ON! arrow",
+"group": "Symbols"
+},
+"🚘": {
+"file": "1f698",
+"name": "oncoming automobile",
+"group": "Travel & Places"
+},
+"🚍": {
+"file": "1f68d",
+"name": "oncoming bus",
+"group": "Travel & Places"
+},
+"👊": {
+"file": "1f44a",
+"name": "oncoming fist",
+"group": "People & Body"
+},
+"🚔": {
+"file": "1f694",
+"name": "oncoming police car",
+"group": "Travel & Places"
+},
+"🚖": {
+"file": "1f696",
+"name": "oncoming taxi",
+"group": "Travel & Places"
+},
+"🕐": {
+"file": "1f550",
+"name": "one o’clock",
+"group": "Travel & Places"
+},
+"🩱": {
+"file": "1fa71",
+"name": "one-piece swimsuit",
+"group": "Objects"
+},
+"🕜": {
+"file": "1f55c",
+"name": "one-thirty",
+"group": "Travel & Places"
+},
+"🧅": {
+"file": "1f9c5",
+"name": "onion",
+"group": "Food & Drink"
+},
+"📖": {
+"file": "1f4d6",
+"name": "open book",
+"group": "Objects"
+},
+"📂": {
+"file": "1f4c2",
+"name": "open file folder",
+"group": "Objects"
+},
+"👐": {
+"file": "1f450",
+"name": "open hands",
+"group": "People & Body"
+},
+"📭": {
+"file": "1f4ed",
+"name": "open mailbox with lowered flag",
+"group": "Objects"
+},
+"📬": {
+"file": "1f4ec",
+"name": "open mailbox with raised flag",
+"group": "Objects"
+},
+"⛎": {
+"file": "26ce",
+"name": "Ophiuchus",
+"group": "Symbols"
+},
+"💿": {
+"file": "1f4bf",
+"name": "optical disk",
+"group": "Objects"
+},
+"📙": {
+"file": "1f4d9",
+"name": "orange book",
+"group": "Objects"
+},
+"🟠": {
+"file": "1f7e0",
+"name": "orange circle",
+"group": "Symbols"
+},
+"🧡": {
+"file": "1f9e1",
+"name": "orange heart",
+"group": "Smileys & Emotion"
+},
+"🟧": {
+"file": "1f7e7",
+"name": "orange square",
+"group": "Symbols"
+},
+"🦧": {
+"file": "1f9a7",
+"name": "orangutan",
+"group": "Animals & Nature"
+},
+"☦️": {
+"file": "2626-fe0f",
+"name": "orthodox cross",
+"group": "Symbols"
+},
+"🦦": {
+"file": "1f9a6",
+"name": "otter",
+"group": "Animals & Nature"
+},
+"📤": {
+"file": "1f4e4",
+"name": "outbox tray",
+"group": "Objects"
+},
+"🦉": {
+"file": "1f989",
+"name": "owl",
+"group": "Animals & Nature"
+},
+"🐂": {
+"file": "1f402",
+"name": "ox",
+"group": "Animals & Nature"
+},
+"🦪": {
+"file": "1f9aa",
+"name": "oyster",
+"group": "Food & Drink"
+},
+"🅿️": {
+"file": "1f17f-fe0f",
+"name": "P button",
+"group": "Symbols"
+},
+"📦": {
+"file": "1f4e6",
+"name": "package",
+"group": "Objects"
+},
+"📄": {
+"file": "1f4c4",
+"name": "page facing up",
+"group": "Objects"
+},
+"📃": {
+"file": "1f4c3",
+"name": "page with curl",
+"group": "Objects"
+},
+"📟": {
+"file": "1f4df",
+"name": "pager",
+"group": "Objects"
+},
+"🖌️": {
+"file": "1f58c-fe0f",
+"name": "paintbrush",
+"group": "Objects"
+},
+"🫳": {
+"file": "1faf3",
+"name": "palm down hand",
+"group": "People & Body"
+},
+"🌴": {
+"file": "1f334",
+"name": "palm tree",
+"group": "Animals & Nature"
+},
+"🫴": {
+"file": "1faf4",
+"name": "palm up hand",
+"group": "People & Body"
+},
+"🤲": {
+"file": "1f932",
+"name": "palms up together",
+"group": "People & Body"
+},
+"🥞": {
+"file": "1f95e",
+"name": "pancakes",
+"group": "Food & Drink"
+},
+"🐼": {
+"file": "1f43c",
+"name": "panda",
+"group": "Animals & Nature"
+},
+"📎": {
+"file": "1f4ce",
+"name": "paperclip",
+"group": "Objects"
+},
+"🪂": {
+"file": "1fa82",
+"name": "parachute",
+"group": "Travel & Places"
+},
+"🦜": {
+"file": "1f99c",
+"name": "parrot",
+"group": "Animals & Nature"
+},
+"〽️": {
+"file": "303d-fe0f",
+"name": "part alternation mark",
+"group": "Symbols"
+},
+"🎉": {
+"file": "1f389",
+"name": "party popper",
+"group": "Activities"
+},
+"🥳": {
+"file": "1f973",
+"name": "partying face",
+"group": "Smileys & Emotion"
+},
+"🛳️": {
+"file": "1f6f3-fe0f",
+"name": "passenger ship",
+"group": "Travel & Places"
+},
+"🛂": {
+"file": "1f6c2",
+"name": "passport control",
+"group": "Symbols"
+},
+"⏸️": {
+"file": "23f8-fe0f",
+"name": "pause button",
+"group": "Symbols"
+},
+"🐾": {
+"file": "1f43e",
+"name": "paw prints",
+"group": "Animals & Nature"
+},
+"🫛": {
+"file": "1fadb",
+"name": "pea pod",
+"group": "Food & Drink"
+},
+"☮️": {
+"file": "262e-fe0f",
+"name": "peace symbol",
+"group": "Symbols"
+},
+"🍑": {
+"file": "1f351",
+"name": "peach",
+"group": "Food & Drink"
+},
+"🦚": {
+"file": "1f99a",
+"name": "peacock",
+"group": "Animals & Nature"
+},
+"🥜": {
+"file": "1f95c",
+"name": "peanuts",
+"group": "Food & Drink"
+},
+"🍐": {
+"file": "1f350",
+"name": "pear",
+"group": "Food & Drink"
+},
+"🖊️": {
+"file": "1f58a-fe0f",
+"name": "pen",
+"group": "Objects"
+},
+"✏️": {
+"file": "270f-fe0f",
+"name": "pencil",
+"group": "Objects"
+},
+"🐧": {
+"file": "1f427",
+"name": "penguin",
+"group": "Animals & Nature"
+},
+"😔": {
+"file": "1f614",
+"name": "pensive face",
+"group": "Smileys & Emotion"
+},
+"🫂": {
+"file": "1fac2",
+"name": "people hugging",
+"group": "People & Body"
+},
+"🎭": {
+"file": "1f3ad",
+"name": "performing arts",
+"group": "Activities"
+},
+"😣": {
+"file": "1f623",
+"name": "persevering face",
+"group": "Smileys & Emotion"
+},
+"🧑": {
+"file": "1f9d1",
+"name": "person",
+"group": "People & Body"
+},
+"🧑‍🦲": {
+"file": "1f9d1-200d-1f9b2",
+"name": "person: bald",
+"group": "People & Body"
+},
+"🧔": {
+"file": "1f9d4",
+"name": "person: beard",
+"group": "People & Body"
+},
+"🚴": {
+"file": "1f6b4",
+"name": "person biking",
+"group": "People & Body"
+},
+"👱": {
+"file": "1f471",
+"name": "person: blond hair",
+"group": "People & Body"
+},
+"⛹️": {
+"file": "26f9-fe0f",
+"name": "person bouncing ball",
+"group": "People & Body"
+},
+"🙇": {
+"file": "1f647",
+"name": "person bowing",
+"group": "People & Body"
+},
+"🤸": {
+"file": "1f938",
+"name": "person cartwheeling",
+"group": "People & Body"
+},
+"🧗": {
+"file": "1f9d7",
+"name": "person climbing",
+"group": "People & Body"
+},
+"🧑‍🦱": {
+"file": "1f9d1-200d-1f9b1",
+"name": "person: curly hair",
+"group": "People & Body"
+},
+"🧏": {
+"file": "1f9cf",
+"name": "deaf person",
+"group": "People & Body"
+},
+"🧝": {
+"file": "1f9dd",
+"name": "elf",
+"group": "People & Body"
+},
+"🤦": {
+"file": "1f926",
+"name": "person facepalming",
+"group": "People & Body"
+},
+"🧚": {
+"file": "1f9da",
+"name": "fairy",
+"group": "People & Body"
+},
+"🧑‍🍼": {
+"file": "1f9d1-200d-1f37c",
+"name": "person feeding baby",
+"group": "People & Body"
+},
+"🤺": {
+"file": "1f93a",
+"name": "person fencing",
+"group": "People & Body"
+},
+"🙍": {
+"file": "1f64d",
+"name": "person frowning",
+"group": "People & Body"
+},
+"🧞": {
+"file": "1f9de",
+"name": "genie",
+"group": "People & Body"
+},
+"🙅": {
+"file": "1f645",
+"name": "person gesturing NO",
+"group": "People & Body"
+},
+"🙆": {
+"file": "1f646",
+"name": "person gesturing OK",
+"group": "People & Body"
+},
+"💇": {
+"file": "1f487",
+"name": "person getting haircut",
+"group": "People & Body"
+},
+"💆": {
+"file": "1f486",
+"name": "person getting massage",
+"group": "People & Body"
+},
+"🏌️": {
+"file": "1f3cc-fe0f",
+"name": "person golfing",
+"group": "People & Body"
+},
+"🛌": {
+"file": "1f6cc",
+"name": "person in bed",
+"group": "People & Body"
+},
+"🧘": {
+"file": "1f9d8",
+"name": "person in lotus position",
+"group": "People & Body"
+},
+"🧑‍🦽": {
+"file": "1f9d1-200d-1f9bd",
+"name": "person in manual wheelchair",
+"group": "People & Body"
+},
+"🧑‍🦽‍➡️": {
+"file": "1f9d1-200d-1f9bd-200d-27a1-fe0f",
+"name": "person in manual wheelchair facing right",
+"group": "People & Body"
+},
+"🧑‍🦼": {
+"file": "1f9d1-200d-1f9bc",
+"name": "person in motorized wheelchair",
+"group": "People & Body"
+},
+"🧑‍🦼‍➡️": {
+"file": "1f9d1-200d-1f9bc-200d-27a1-fe0f",
+"name": "person in motorized wheelchair facing right",
+"group": "People & Body"
+},
+"🧖": {
+"file": "1f9d6",
+"name": "person in steamy room",
+"group": "People & Body"
+},
+"🕴️": {
+"file": "1f574-fe0f",
+"name": "person in suit levitating",
+"group": "People & Body"
+},
+"🤵": {
+"file": "1f935",
+"name": "person in tuxedo",
+"group": "People & Body"
+},
+"🤹": {
+"file": "1f939",
+"name": "person juggling",
+"group": "People & Body"
+},
+"🧎": {
+"file": "1f9ce",
+"name": "person kneeling",
+"group": "People & Body"
+},
+"🧎‍➡️": {
+"file": "1f9ce-200d-27a1-fe0f",
+"name": "person kneeling facing right",
+"group": "People & Body"
+},
+"🏋️": {
+"file": "1f3cb-fe0f",
+"name": "person lifting weights",
+"group": "People & Body"
+},
+"🧙": {
+"file": "1f9d9",
+"name": "mage",
+"group": "People & Body"
+},
+"🧜": {
+"file": "1f9dc",
+"name": "merperson",
+"group": "People & Body"
+},
+"🚵": {
+"file": "1f6b5",
+"name": "person mountain biking",
+"group": "People & Body"
+},
+"🤾": {
+"file": "1f93e",
+"name": "person playing handball",
+"group": "People & Body"
+},
+"🤽": {
+"file": "1f93d",
+"name": "person playing water polo",
+"group": "People & Body"
+},
+"🙎": {
+"file": "1f64e",
+"name": "person pouting",
+"group": "People & Body"
+},
+"🙋": {
+"file": "1f64b",
+"name": "person raising hand",
+"group": "People & Body"
+},
+"🧑‍🦰": {
+"file": "1f9d1-200d-1f9b0",
+"name": "person: red hair",
+"group": "People & Body"
+},
+"🚣": {
+"file": "1f6a3",
+"name": "person rowing boat",
+"group": "People & Body"
+},
+"🏃": {
+"file": "1f3c3",
+"name": "person running",
+"group": "People & Body"
+},
+"🏃‍➡️": {
+"file": "1f3c3-200d-27a1-fe0f",
+"name": "person running facing right",
+"group": "People & Body"
+},
+"🤷": {
+"file": "1f937",
+"name": "person shrugging",
+"group": "People & Body"
+},
+"🧍": {
+"file": "1f9cd",
+"name": "person standing",
+"group": "People & Body"
+},
+"🦸": {
+"file": "1f9b8",
+"name": "superhero",
+"group": "People & Body"
+},
+"🦹": {
+"file": "1f9b9",
+"name": "supervillain",
+"group": "People & Body"
+},
+"🏄": {
+"file": "1f3c4",
+"name": "person surfing",
+"group": "People & Body"
+},
+"🏊": {
+"file": "1f3ca",
+"name": "person swimming",
+"group": "People & Body"
+},
+"🛀": {
+"file": "1f6c0",
+"name": "person taking bath",
+"group": "People & Body"
+},
+"💁": {
+"file": "1f481",
+"name": "person tipping hand",
+"group": "People & Body"
+},
+"🧛": {
+"file": "1f9db",
+"name": "vampire",
+"group": "People & Body"
+},
+"🚶": {
+"file": "1f6b6",
+"name": "person walking",
+"group": "People & Body"
+},
+"🚶‍➡️": {
+"file": "1f6b6-200d-27a1-fe0f",
+"name": "person walking facing right",
+"group": "People & Body"
+},
+"👳": {
+"file": "1f473",
+"name": "person wearing turban",
+"group": "People & Body"
+},
+"🧑‍🦳": {
+"file": "1f9d1-200d-1f9b3",
+"name": "person: white hair",
+"group": "People & Body"
+},
+"👯": {
+"file": "1f46f",
+"name": "people with bunny ears",
+"group": "People & Body"
+},
+"🫅": {
+"file": "1fac5",
+"name": "person with crown",
+"group": "People & Body"
+},
+"👲": {
+"file": "1f472",
+"name": "person with skullcap",
+"group": "People & Body"
+},
+"👰": {
+"file": "1f470",
+"name": "person with veil",
+"group": "People & Body"
+},
+"🧑‍🦯": {
+"file": "1f9d1-200d-1f9af",
+"name": "person with white cane",
+"group": "People & Body"
+},
+"🧑‍🦯‍➡️": {
+"file": "1f9d1-200d-1f9af-200d-27a1-fe0f",
+"name": "person with white cane facing right",
+"group": "People & Body"
+},
+"🤼": {
+"file": "1f93c",
+"name": "people wrestling",
+"group": "People & Body"
+},
+"🧟": {
+"file": "1f9df",
+"name": "zombie",
+"group": "People & Body"
+},
+"🧫": {
+"file": "1f9eb",
+"name": "petri dish",
+"group": "Objects"
+},
+"🐦‍🔥": {
+"file": "1f426-200d-1f525",
+"name": "phoenix",
+"group": "Animals & Nature"
+},
+"⛏️": {
+"file": "26cf-fe0f",
+"name": "pick",
+"group": "Objects"
+},
+"🛻": {
+"file": "1f6fb",
+"name": "pickup truck",
+"group": "Travel & Places"
+},
+"🥧": {
+"file": "1f967",
+"name": "pie",
+"group": "Food & Drink"
+},
+"🐖": {
+"file": "1f416",
+"name": "pig",
+"group": "Animals & Nature"
+},
+"🐷": {
+"file": "1f437",
+"name": "pig face",
+"group": "Animals & Nature"
+},
+"🐽": {
+"file": "1f43d",
+"name": "pig nose",
+"group": "Animals & Nature"
+},
+"💩": {
+"file": "1f4a9",
+"name": "pile of poo",
+"group": "Smileys & Emotion"
+},
+"💊": {
+"file": "1f48a",
+"name": "pill",
+"group": "Objects"
+},
+"🧑‍✈️": {
+"file": "1f9d1-200d-2708-fe0f",
+"name": "pilot",
+"group": "People & Body"
+},
+"🤌": {
+"file": "1f90c",
+"name": "pinched fingers",
+"group": "People & Body"
+},
+"🤏": {
+"file": "1f90f",
+"name": "pinching hand",
+"group": "People & Body"
+},
+"🎍": {
+"file": "1f38d",
+"name": "pine decoration",
+"group": "Activities"
+},
+"🍍": {
+"file": "1f34d",
+"name": "pineapple",
+"group": "Food & Drink"
+},
+"🏓": {
+"file": "1f3d3",
+"name": "ping pong",
+"group": "Activities"
+},
+"🩷": {
+"file": "1fa77",
+"name": "pink heart",
+"group": "Smileys & Emotion"
+},
+"🏴‍☠️": {
+"file": "1f3f4-200d-2620-fe0f",
+"name": "pirate flag",
+"group": "Flags"
+},
+"♓": {
+"file": "2653",
+"name": "Pisces",
+"group": "Symbols"
+},
+"🍕": {
+"file": "1f355",
+"name": "pizza",
+"group": "Food & Drink"
+},
+"🪅": {
+"file": "1fa85",
+"name": "piñata",
+"group": "Activities"
+},
+"🪧": {
+"file": "1faa7",
+"name": "placard",
+"group": "Objects"
+},
+"🛐": {
+"file": "1f6d0",
+"name": "place of worship",
+"group": "Symbols"
+},
+"▶️": {
+"file": "25b6-fe0f",
+"name": "play button",
+"group": "Symbols"
+},
+"⏯️": {
+"file": "23ef-fe0f",
+"name": "play or pause button",
+"group": "Symbols"
+},
+"🛝": {
+"file": "1f6dd",
+"name": "playground slide",
+"group": "Travel & Places"
+},
+"🥺": {
+"file": "1f97a",
+"name": "pleading face",
+"group": "Smileys & Emotion"
+},
+"🪠": {
+"file": "1faa0",
+"name": "plunger",
+"group": "Objects"
+},
+"➕": {
+"file": "2795",
+"name": "plus",
+"group": "Symbols"
+},
+"🐻‍❄️": {
+"file": "1f43b-200d-2744-fe0f",
+"name": "polar bear",
+"group": "Animals & Nature"
+},
+"🚓": {
+"file": "1f693",
+"name": "police car",
+"group": "Travel & Places"
+},
+"🚨": {
+"file": "1f6a8",
+"name": "police car light",
+"group": "Travel & Places"
+},
+"👮": {
+"file": "1f46e",
+"name": "police officer",
+"group": "People & Body"
+},
+"🐩": {
+"file": "1f429",
+"name": "poodle",
+"group": "Animals & Nature"
+},
+"🎱": {
+"file": "1f3b1",
+"name": "pool 8 ball",
+"group": "Activities"
+},
+"🍿": {
+"file": "1f37f",
+"name": "popcorn",
+"group": "Food & Drink"
+},
+"🏤": {
+"file": "1f3e4",
+"name": "post office",
+"group": "Travel & Places"
+},
+"📯": {
+"file": "1f4ef",
+"name": "postal horn",
+"group": "Objects"
+},
+"📮": {
+"file": "1f4ee",
+"name": "postbox",
+"group": "Objects"
+},
+"🍲": {
+"file": "1f372",
+"name": "pot of food",
+"group": "Food & Drink"
+},
+"🚰": {
+"file": "1f6b0",
+"name": "potable water",
+"group": "Symbols"
+},
+"🥔": {
+"file": "1f954",
+"name": "potato",
+"group": "Food & Drink"
+},
+"🪴": {
+"file": "1fab4",
+"name": "potted plant",
+"group": "Animals & Nature"
+},
+"🍗": {
+"file": "1f357",
+"name": "poultry leg",
+"group": "Food & Drink"
+},
+"💷": {
+"file": "1f4b7",
+"name": "pound banknote",
+"group": "Objects"
+},
+"🫗": {
+"file": "1fad7",
+"name": "pouring liquid",
+"group": "Food & Drink"
+},
+"😾": {
+"file": "1f63e",
+"name": "pouting cat",
+"group": "Smileys & Emotion"
+},
+"😡": {
+"file": "1f621",
+"name": "pouting face",
+"group": "Smileys & Emotion"
+},
+"📿": {
+"file": "1f4ff",
+"name": "prayer beads",
+"group": "Objects"
+},
+"🫃": {
+"file": "1fac3",
+"name": "pregnant man",
+"group": "People & Body"
+},
+"🫄": {
+"file": "1fac4",
+"name": "pregnant person",
+"group": "People & Body"
+},
+"🤰": {
+"file": "1f930",
+"name": "pregnant woman",
+"group": "People & Body"
+},
+"🥨": {
+"file": "1f968",
+"name": "pretzel",
+"group": "Food & Drink"
+},
+"🤴": {
+"file": "1f934",
+"name": "prince",
+"group": "People & Body"
+},
+"👸": {
+"file": "1f478",
+"name": "princess",
+"group": "People & Body"
+},
+"🖨️": {
+"file": "1f5a8-fe0f",
+"name": "printer",
+"group": "Objects"
+},
+"🚫": {
+"file": "1f6ab",
+"name": "prohibited",
+"group": "Symbols"
+},
+"🟣": {
+"file": "1f7e3",
+"name": "purple circle",
+"group": "Symbols"
+},
+"💜": {
+"file": "1f49c",
+"name": "purple heart",
+"group": "Smileys & Emotion"
+},
+"🟪": {
+"file": "1f7ea",
+"name": "purple square",
+"group": "Symbols"
+},
+"👛": {
+"file": "1f45b",
+"name": "purse",
+"group": "Objects"
+},
+"📌": {
+"file": "1f4cc",
+"name": "pushpin",
+"group": "Objects"
+},
+"🧩": {
+"file": "1f9e9",
+"name": "puzzle piece",
+"group": "Activities"
+},
+"🐇": {
+"file": "1f407",
+"name": "rabbit",
+"group": "Animals & Nature"
+},
+"🐰": {
+"file": "1f430",
+"name": "rabbit face",
+"group": "Animals & Nature"
+},
+"🦝": {
+"file": "1f99d",
+"name": "raccoon",
+"group": "Animals & Nature"
+},
+"🏎️": {
+"file": "1f3ce-fe0f",
+"name": "racing car",
+"group": "Travel & Places"
+},
+"📻": {
+"file": "1f4fb",
+"name": "radio",
+"group": "Objects"
+},
+"🔘": {
+"file": "1f518",
+"name": "radio button",
+"group": "Symbols"
+},
+"☢️": {
+"file": "2622-fe0f",
+"name": "radioactive",
+"group": "Symbols"
+},
+"🚃": {
+"file": "1f683",
+"name": "railway car",
+"group": "Travel & Places"
+},
+"🛤️": {
+"file": "1f6e4-fe0f",
+"name": "railway track",
+"group": "Travel & Places"
+},
+"🌈": {
+"file": "1f308",
+"name": "rainbow",
+"group": "Travel & Places"
+},
+"🏳️‍🌈": {
+"file": "1f3f3-fe0f-200d-1f308",
+"name": "rainbow flag",
+"group": "Flags"
+},
+"🤚": {
+"file": "1f91a",
+"name": "raised back of hand",
+"group": "People & Body"
+},
+"✊": {
+"file": "270a",
+"name": "raised fist",
+"group": "People & Body"
+},
+"✋": {
+"file": "270b",
+"name": "raised hand",
+"group": "People & Body"
+},
+"🙌": {
+"file": "1f64c",
+"name": "raising hands",
+"group": "People & Body"
+},
+"🐏": {
+"file": "1f40f",
+"name": "ram",
+"group": "Animals & Nature"
+},
+"🐀": {
+"file": "1f400",
+"name": "rat",
+"group": "Animals & Nature"
+},
+"🪒": {
+"file": "1fa92",
+"name": "razor",
+"group": "Objects"
+},
+"🧾": {
+"file": "1f9fe",
+"name": "receipt",
+"group": "Objects"
+},
+"⏺️": {
+"file": "23fa-fe0f",
+"name": "record button",
+"group": "Symbols"
+},
+"♻️": {
+"file": "267b-fe0f",
+"name": "recycling symbol",
+"group": "Symbols"
+},
+"🍎": {
+"file": "1f34e",
+"name": "red apple",
+"group": "Food & Drink"
+},
+"🔴": {
+"file": "1f534",
+"name": "red circle",
+"group": "Symbols"
+},
+"🧧": {
+"file": "1f9e7",
+"name": "red envelope",
+"group": "Activities"
+},
+"❗": {
+"file": "2757",
+"name": "red exclamation mark",
+"group": "Symbols"
+},
+"❤️": {
+"file": "2764-fe0f",
+"name": "red heart",
+"group": "Smileys & Emotion"
+},
+"🏮": {
+"file": "1f3ee",
+"name": "red paper lantern",
+"group": "Objects"
+},
+"❓": {
+"file": "2753",
+"name": "red question mark",
+"group": "Symbols"
+},
+"🟥": {
+"file": "1f7e5",
+"name": "red square",
+"group": "Symbols"
+},
+"🔺": {
+"file": "1f53a",
+"name": "red triangle pointed up",
+"group": "Symbols"
+},
+"🔻": {
+"file": "1f53b",
+"name": "red triangle pointed down",
+"group": "Symbols"
+},
+"®️": {
+"file": "00ae-fe0f",
+"name": "registered",
+"group": "Symbols"
+},
+"😌": {
+"file": "1f60c",
+"name": "relieved face",
+"group": "Smileys & Emotion"
+},
+"🎗️": {
+"file": "1f397-fe0f",
+"name": "reminder ribbon",
+"group": "Activities"
+},
+"🔁": {
+"file": "1f501",
+"name": "repeat button",
+"group": "Symbols"
+},
+"🔂": {
+"file": "1f502",
+"name": "repeat single button",
+"group": "Symbols"
+},
+"⛑️": {
+"file": "26d1-fe0f",
+"name": "rescue worker’s helmet",
+"group": "Objects"
+},
+"🚻": {
+"file": "1f6bb",
+"name": "restroom",
+"group": "Symbols"
+},
+"◀️": {
+"file": "25c0-fe0f",
+"name": "reverse button",
+"group": "Symbols"
+},
+"💞": {
+"file": "1f49e",
+"name": "revolving hearts",
+"group": "Smileys & Emotion"
+},
+"🦏": {
+"file": "1f98f",
+"name": "rhinoceros",
+"group": "Animals & Nature"
+},
+"🎀": {
+"file": "1f380",
+"name": "ribbon",
+"group": "Activities"
+},
+"🍙": {
+"file": "1f359",
+"name": "rice ball",
+"group": "Food & Drink"
+},
+"🍘": {
+"file": "1f358",
+"name": "rice cracker",
+"group": "Food & Drink"
+},
+"🗯️": {
+"file": "1f5ef-fe0f",
+"name": "right anger bubble",
+"group": "Smileys & Emotion"
+},
+"➡️": {
+"file": "27a1-fe0f",
+"name": "right arrow",
+"group": "Symbols"
+},
+"⤵️": {
+"file": "2935-fe0f",
+"name": "right arrow curving down",
+"group": "Symbols"
+},
+"↩️": {
+"file": "21a9-fe0f",
+"name": "right arrow curving left",
+"group": "Symbols"
+},
+"⤴️": {
+"file": "2934-fe0f",
+"name": "right arrow curving up",
+"group": "Symbols"
+},
+"🤜": {
+"file": "1f91c",
+"name": "right-facing fist",
+"group": "People & Body"
+},
+"🫱": {
+"file": "1faf1",
+"name": "rightwards hand",
+"group": "People & Body"
+},
+"🫸": {
+"file": "1faf8",
+"name": "rightwards pushing hand",
+"group": "People & Body"
+},
+"💍": {
+"file": "1f48d",
+"name": "ring",
+"group": "Objects"
+},
+"🛟": {
+"file": "1f6df",
+"name": "ring buoy",
+"group": "Travel & Places"
+},
+"🪐": {
+"file": "1fa90",
+"name": "ringed planet",
+"group": "Travel & Places"
+},
+"🍠": {
+"file": "1f360",
+"name": "roasted sweet potato",
+"group": "Food & Drink"
+},
+"🤖": {
+"file": "1f916",
+"name": "robot",
+"group": "Smileys & Emotion"
+},
+"🪨": {
+"file": "1faa8",
+"name": "rock",
+"group": "Travel & Places"
+},
+"🚀": {
+"file": "1f680",
+"name": "rocket",
+"group": "Travel & Places"
+},
+"🧻": {
+"file": "1f9fb",
+"name": "roll of paper",
+"group": "Objects"
+},
+"🗞️": {
+"file": "1f5de-fe0f",
+"name": "rolled-up newspaper",
+"group": "Objects"
+},
+"🎢": {
+"file": "1f3a2",
+"name": "roller coaster",
+"group": "Travel & Places"
+},
+"🛼": {
+"file": "1f6fc",
+"name": "roller skate",
+"group": "Travel & Places"
+},
+"🤣": {
+"file": "1f923",
+"name": "rolling on the floor laughing",
+"group": "Smileys & Emotion"
+},
+"🐓": {
+"file": "1f413",
+"name": "rooster",
+"group": "Animals & Nature"
+},
+"🌹": {
+"file": "1f339",
+"name": "rose",
+"group": "Animals & Nature"
+},
+"🏵️": {
+"file": "1f3f5-fe0f",
+"name": "rosette",
+"group": "Animals & Nature"
+},
+"📍": {
+"file": "1f4cd",
+"name": "round pushpin",
+"group": "Objects"
+},
+"🏉": {
+"file": "1f3c9",
+"name": "rugby football",
+"group": "Activities"
+},
+"🎽": {
+"file": "1f3bd",
+"name": "running shirt",
+"group": "Activities"
+},
+"👟": {
+"file": "1f45f",
+"name": "running shoe",
+"group": "Objects"
+},
+"😥": {
+"file": "1f625",
+"name": "sad but relieved face",
+"group": "Smileys & Emotion"
+},
+"🧷": {
+"file": "1f9f7",
+"name": "safety pin",
+"group": "Objects"
+},
+"🦺": {
+"file": "1f9ba",
+"name": "safety vest",
+"group": "Objects"
+},
+"♐": {
+"file": "2650",
+"name": "Sagittarius",
+"group": "Symbols"
+},
+"⛵": {
+"file": "26f5",
+"name": "sailboat",
+"group": "Travel & Places"
+},
+"🍶": {
+"file": "1f376",
+"name": "sake",
+"group": "Food & Drink"
+},
+"🧂": {
+"file": "1f9c2",
+"name": "salt",
+"group": "Food & Drink"
+},
+"🫡": {
+"file": "1fae1",
+"name": "saluting face",
+"group": "Smileys & Emotion"
+},
+"🥪": {
+"file": "1f96a",
+"name": "sandwich",
+"group": "Food & Drink"
+},
+"🎅": {
+"file": "1f385",
+"name": "Santa Claus",
+"group": "People & Body"
+},
+"🥻": {
+"file": "1f97b",
+"name": "sari",
+"group": "Objects"
+},
+"🛰️": {
+"file": "1f6f0-fe0f",
+"name": "satellite",
+"group": "Travel & Places"
+},
+"📡": {
+"file": "1f4e1",
+"name": "satellite antenna",
+"group": "Objects"
+},
+"🦕": {
+"file": "1f995",
+"name": "sauropod",
+"group": "Animals & Nature"
+},
+"🎷": {
+"file": "1f3b7",
+"name": "saxophone",
+"group": "Objects"
+},
+"🧣": {
+"file": "1f9e3",
+"name": "scarf",
+"group": "Objects"
+},
+"🏫": {
+"file": "1f3eb",
+"name": "school",
+"group": "Travel & Places"
+},
+"🧑‍🔬": {
+"file": "1f9d1-200d-1f52c",
+"name": "scientist",
+"group": "People & Body"
+},
+"✂️": {
+"file": "2702-fe0f",
+"name": "scissors",
+"group": "Objects"
+},
+"♏": {
+"file": "264f",
+"name": "Scorpio",
+"group": "Symbols"
+},
+"🦂": {
+"file": "1f982",
+"name": "scorpion",
+"group": "Animals & Nature"
+},
+"🪛": {
+"file": "1fa9b",
+"name": "screwdriver",
+"group": "Objects"
+},
+"📜": {
+"file": "1f4dc",
+"name": "scroll",
+"group": "Objects"
+},
+"🦭": {
+"file": "1f9ad",
+"name": "seal",
+"group": "Animals & Nature"
+},
+"💺": {
+"file": "1f4ba",
+"name": "seat",
+"group": "Travel & Places"
+},
+"🙈": {
+"file": "1f648",
+"name": "see-no-evil monkey",
+"group": "Smileys & Emotion"
+},
+"🌱": {
+"file": "1f331",
+"name": "seedling",
+"group": "Animals & Nature"
+},
+"🤳": {
+"file": "1f933",
+"name": "selfie",
+"group": "People & Body"
+},
+"🐕‍🦺": {
+"file": "1f415-200d-1f9ba",
+"name": "service dog",
+"group": "Animals & Nature"
+},
+"🕖": {
+"file": "1f556",
+"name": "seven o’clock",
+"group": "Travel & Places"
+},
+"🕢": {
+"file": "1f562",
+"name": "seven-thirty",
+"group": "Travel & Places"
+},
+"🪡": {
+"file": "1faa1",
+"name": "sewing needle",
+"group": "Activities"
+},
+"🫨": {
+"file": "1fae8",
+"name": "shaking face",
+"group": "Smileys & Emotion"
+},
+"🥘": {
+"file": "1f958",
+"name": "shallow pan of food",
+"group": "Food & Drink"
+},
+"☘️": {
+"file": "2618-fe0f",
+"name": "shamrock",
+"group": "Animals & Nature"
+},
+"🦈": {
+"file": "1f988",
+"name": "shark",
+"group": "Animals & Nature"
+},
+"🍧": {
+"file": "1f367",
+"name": "shaved ice",
+"group": "Food & Drink"
+},
+"🌾": {
+"file": "1f33e",
+"name": "sheaf of rice",
+"group": "Animals & Nature"
+},
+"🛡️": {
+"file": "1f6e1-fe0f",
+"name": "shield",
+"group": "Objects"
+},
+"⛩️": {
+"file": "26e9-fe0f",
+"name": "shinto shrine",
+"group": "Travel & Places"
+},
+"🚢": {
+"file": "1f6a2",
+"name": "ship",
+"group": "Travel & Places"
+},
+"🌠": {
+"file": "1f320",
+"name": "shooting star",
+"group": "Travel & Places"
+},
+"🛍️": {
+"file": "1f6cd-fe0f",
+"name": "shopping bags",
+"group": "Objects"
+},
+"🛒": {
+"file": "1f6d2",
+"name": "shopping cart",
+"group": "Objects"
+},
+"🍰": {
+"file": "1f370",
+"name": "shortcake",
+"group": "Food & Drink"
+},
+"🩳": {
+"file": "1fa73",
+"name": "shorts",
+"group": "Objects"
+},
+"🚿": {
+"file": "1f6bf",
+"name": "shower",
+"group": "Objects"
+},
+"🦐": {
+"file": "1f990",
+"name": "shrimp",
+"group": "Food & Drink"
+},
+"🔀": {
+"file": "1f500",
+"name": "shuffle tracks button",
+"group": "Symbols"
+},
+"🤫": {
+"file": "1f92b",
+"name": "shushing face",
+"group": "Smileys & Emotion"
+},
+"🤘": {
+"file": "1f918",
+"name": "sign of the horns",
+"group": "People & Body"
+},
+"🧑‍🎤": {
+"file": "1f9d1-200d-1f3a4",
+"name": "singer",
+"group": "People & Body"
+},
+"🕕": {
+"file": "1f555",
+"name": "six o’clock",
+"group": "Travel & Places"
+},
+"🕡": {
+"file": "1f561",
+"name": "six-thirty",
+"group": "Travel & Places"
+},
+"🛹": {
+"file": "1f6f9",
+"name": "skateboard",
+"group": "Travel & Places"
+},
+"⛷️": {
+"file": "26f7-fe0f",
+"name": "skier",
+"group": "People & Body"
+},
+"🎿": {
+"file": "1f3bf",
+"name": "skis",
+"group": "Activities"
+},
+"💀": {
+"file": "1f480",
+"name": "skull",
+"group": "Smileys & Emotion"
+},
+"☠️": {
+"file": "2620-fe0f",
+"name": "skull and crossbones",
+"group": "Smileys & Emotion"
+},
+"🦨": {
+"file": "1f9a8",
+"name": "skunk",
+"group": "Animals & Nature"
+},
+"🛷": {
+"file": "1f6f7",
+"name": "sled",
+"group": "Activities"
+},
+"😴": {
+"file": "1f634",
+"name": "sleeping face",
+"group": "Smileys & Emotion"
+},
+"😪": {
+"file": "1f62a",
+"name": "sleepy face",
+"group": "Smileys & Emotion"
+},
+"🙁": {
+"file": "1f641",
+"name": "slightly frowning face",
+"group": "Smileys & Emotion"
+},
+"🙂": {
+"file": "1f642",
+"name": "slightly smiling face",
+"group": "Smileys & Emotion"
+},
+"🎰": {
+"file": "1f3b0",
+"name": "slot machine",
+"group": "Activities"
+},
+"🦥": {
+"file": "1f9a5",
+"name": "sloth",
+"group": "Animals & Nature"
+},
+"🛩️": {
+"file": "1f6e9-fe0f",
+"name": "small airplane",
+"group": "Travel & Places"
+},
+"🔹": {
+"file": "1f539",
+"name": "small blue diamond",
+"group": "Symbols"
+},
+"🔸": {
+"file": "1f538",
+"name": "small orange diamond",
+"group": "Symbols"
+},
+"😻": {
+"file": "1f63b",
+"name": "smiling cat with heart-eyes",
+"group": "Smileys & Emotion"
+},
+"☺️": {
+"file": "263a-fe0f",
+"name": "smiling face",
+"group": "Smileys & Emotion"
+},
+"😇": {
+"file": "1f607",
+"name": "smiling face with halo",
+"group": "Smileys & Emotion"
+},
+"😍": {
+"file": "1f60d",
+"name": "smiling face with heart-eyes",
+"group": "Smileys & Emotion"
+},
+"🥰": {
+"file": "1f970",
+"name": "smiling face with hearts",
+"group": "Smileys & Emotion"
+},
+"😈": {
+"file": "1f608",
+"name": "smiling face with horns",
+"group": "Smileys & Emotion"
+},
+"😊": {
+"file": "1f60a",
+"name": "smiling face with smiling eyes",
+"group": "Smileys & Emotion"
+},
+"😎": {
+"file": "1f60e",
+"name": "smiling face with sunglasses",
+"group": "Smileys & Emotion"
+},
+"🥲": {
+"file": "1f972",
+"name": "smiling face with tear",
+"group": "Smileys & Emotion"
+},
+"😏": {
+"file": "1f60f",
+"name": "smirking face",
+"group": "Smileys & Emotion"
+},
+"🐌": {
+"file": "1f40c",
+"name": "snail",
+"group": "Animals & Nature"
+},
+"🐍": {
+"file": "1f40d",
+"name": "snake",
+"group": "Animals & Nature"
+},
+"🤧": {
+"file": "1f927",
+"name": "sneezing face",
+"group": "Smileys & Emotion"
+},
+"🏔️": {
+"file": "1f3d4-fe0f",
+"name": "snow-capped mountain",
+"group": "Travel & Places"
+},
+"🏂": {
+"file": "1f3c2",
+"name": "snowboarder",
+"group": "People & Body"
+},
+"❄️": {
+"file": "2744-fe0f",
+"name": "snowflake",
+"group": "Travel & Places"
+},
+"☃️": {
+"file": "2603-fe0f",
+"name": "snowman",
+"group": "Travel & Places"
+},
+"⛄": {
+"file": "26c4",
+"name": "snowman without snow",
+"group": "Travel & Places"
+},
+"🧼": {
+"file": "1f9fc",
+"name": "soap",
+"group": "Objects"
+},
+"⚽": {
+"file": "26bd",
+"name": "soccer ball",
+"group": "Activities"
+},
+"🧦": {
+"file": "1f9e6",
+"name": "socks",
+"group": "Objects"
+},
+"🍦": {
+"file": "1f366",
+"name": "soft ice cream",
+"group": "Food & Drink"
+},
+"🥎": {
+"file": "1f94e",
+"name": "softball",
+"group": "Activities"
+},
+"🔜": {
+"file": "1f51c",
+"name": "SOON arrow",
+"group": "Symbols"
+},
+"🆘": {
+"file": "1f198",
+"name": "SOS button",
+"group": "Symbols"
+},
+"♠️": {
+"file": "2660-fe0f",
+"name": "spade suit",
+"group": "Activities"
+},
+"🍝": {
+"file": "1f35d",
+"name": "spaghetti",
+"group": "Food & Drink"
+},
+"❇️": {
+"file": "2747-fe0f",
+"name": "sparkle",
+"group": "Symbols"
+},
+"🎇": {
+"file": "1f387",
+"name": "sparkler",
+"group": "Activities"
+},
+"✨": {
+"file": "2728",
+"name": "sparkles",
+"group": "Activities"
+},
+"💖": {
+"file": "1f496",
+"name": "sparkling heart",
+"group": "Smileys & Emotion"
+},
+"🙊": {
+"file": "1f64a",
+"name": "speak-no-evil monkey",
+"group": "Smileys & Emotion"
+},
+"🔊": {
+"file": "1f50a",
+"name": "speaker high volume",
+"group": "Objects"
+},
+"🔈": {
+"file": "1f508",
+"name": "speaker low volume",
+"group": "Objects"
+},
+"🔉": {
+"file": "1f509",
+"name": "speaker medium volume",
+"group": "Objects"
+},
+"🗣️": {
+"file": "1f5e3-fe0f",
+"name": "speaking head",
+"group": "People & Body"
+},
+"💬": {
+"file": "1f4ac",
+"name": "speech balloon",
+"group": "Smileys & Emotion"
+},
+"🚤": {
+"file": "1f6a4",
+"name": "speedboat",
+"group": "Travel & Places"
+},
+"🕷️": {
+"file": "1f577-fe0f",
+"name": "spider",
+"group": "Animals & Nature"
+},
+"🕸️": {
+"file": "1f578-fe0f",
+"name": "spider web",
+"group": "Animals & Nature"
+},
+"🗓️": {
+"file": "1f5d3-fe0f",
+"name": "spiral calendar",
+"group": "Objects"
+},
+"🗒️": {
+"file": "1f5d2-fe0f",
+"name": "spiral notepad",
+"group": "Objects"
+},
+"🐚": {
+"file": "1f41a",
+"name": "spiral shell",
+"group": "Animals & Nature"
+},
+"🧽": {
+"file": "1f9fd",
+"name": "sponge",
+"group": "Objects"
+},
+"🥄": {
+"file": "1f944",
+"name": "spoon",
+"group": "Food & Drink"
+},
+"🚙": {
+"file": "1f699",
+"name": "sport utility vehicle",
+"group": "Travel & Places"
+},
+"🏅": {
+"file": "1f3c5",
+"name": "sports medal",
+"group": "Activities"
+},
+"🐳": {
+"file": "1f433",
+"name": "spouting whale",
+"group": "Animals & Nature"
+},
+"🦑": {
+"file": "1f991",
+"name": "squid",
+"group": "Food & Drink"
+},
+"😝": {
+"file": "1f61d",
+"name": "squinting face with tongue",
+"group": "Smileys & Emotion"
+},
+"🏟️": {
+"file": "1f3df-fe0f",
+"name": "stadium",
+"group": "Travel & Places"
+},
+"⭐": {
+"file": "2b50",
+"name": "star",
+"group": "Travel & Places"
+},
+"☪️": {
+"file": "262a-fe0f",
+"name": "star and crescent",
+"group": "Symbols"
+},
+"✡️": {
+"file": "2721-fe0f",
+"name": "star of David",
+"group": "Symbols"
+},
+"🤩": {
+"file": "1f929",
+"name": "star-struck",
+"group": "Smileys & Emotion"
+},
+"🚉": {
+"file": "1f689",
+"name": "station",
+"group": "Travel & Places"
+},
+"🗽": {
+"file": "1f5fd",
+"name": "Statue of Liberty",
+"group": "Travel & Places"
+},
+"🍜": {
+"file": "1f35c",
+"name": "steaming bowl",
+"group": "Food & Drink"
+},
+"🩺": {
+"file": "1fa7a",
+"name": "stethoscope",
+"group": "Objects"
+},
+"⏹️": {
+"file": "23f9-fe0f",
+"name": "stop button",
+"group": "Symbols"
+},
+"🛑": {
+"file": "1f6d1",
+"name": "stop sign",
+"group": "Travel & Places"
+},
+"⏱️": {
+"file": "23f1-fe0f",
+"name": "stopwatch",
+"group": "Travel & Places"
+},
+"📏": {
+"file": "1f4cf",
+"name": "straight ruler",
+"group": "Objects"
+},
+"🍓": {
+"file": "1f353",
+"name": "strawberry",
+"group": "Food & Drink"
+},
+"🧑‍🎓": {
+"file": "1f9d1-200d-1f393",
+"name": "student",
+"group": "People & Body"
+},
+"🎙️": {
+"file": "1f399-fe0f",
+"name": "studio microphone",
+"group": "Objects"
+},
+"🥙": {
+"file": "1f959",
+"name": "stuffed flatbread",
+"group": "Food & Drink"
+},
+"☀️": {
+"file": "2600-fe0f",
+"name": "sun",
+"group": "Travel & Places"
+},
+"⛅": {
+"file": "26c5",
+"name": "sun behind cloud",
+"group": "Travel & Places"
+},
+"🌥️": {
+"file": "1f325-fe0f",
+"name": "sun behind large cloud",
+"group": "Travel & Places"
+},
+"🌦️": {
+"file": "1f326-fe0f",
+"name": "sun behind rain cloud",
+"group": "Travel & Places"
+},
+"🌤️": {
+"file": "1f324-fe0f",
+"name": "sun behind small cloud",
+"group": "Travel & Places"
+},
+"🌞": {
+"file": "1f31e",
+"name": "sun with face",
+"group": "Travel & Places"
+},
+"🌻": {
+"file": "1f33b",
+"name": "sunflower",
+"group": "Animals & Nature"
+},
+"🕶️": {
+"file": "1f576-fe0f",
+"name": "sunglasses",
+"group": "Objects"
+},
+"🌅": {
+"file": "1f305",
+"name": "sunrise",
+"group": "Travel & Places"
+},
+"🌄": {
+"file": "1f304",
+"name": "sunrise over mountains",
+"group": "Travel & Places"
+},
+"🌇": {
+"file": "1f307",
+"name": "sunset",
+"group": "Travel & Places"
+},
+"🍣": {
+"file": "1f363",
+"name": "sushi",
+"group": "Food & Drink"
+},
+"🚟": {
+"file": "1f69f",
+"name": "suspension railway",
+"group": "Travel & Places"
+},
+"🦢": {
+"file": "1f9a2",
+"name": "swan",
+"group": "Animals & Nature"
+},
+"💦": {
+"file": "1f4a6",
+"name": "sweat droplets",
+"group": "Smileys & Emotion"
+},
+"🕍": {
+"file": "1f54d",
+"name": "synagogue",
+"group": "Travel & Places"
+},
+"💉": {
+"file": "1f489",
+"name": "syringe",
+"group": "Objects"
+},
+"🦖": {
+"file": "1f996",
+"name": "T-Rex",
+"group": "Animals & Nature"
+},
+"👕": {
+"file": "1f455",
+"name": "t-shirt",
+"group": "Objects"
+},
+"🌮": {
+"file": "1f32e",
+"name": "taco",
+"group": "Food & Drink"
+},
+"🥡": {
+"file": "1f961",
+"name": "takeout box",
+"group": "Food & Drink"
+},
+"🫔": {
+"file": "1fad4",
+"name": "tamale",
+"group": "Food & Drink"
+},
+"🎋": {
+"file": "1f38b",
+"name": "tanabata tree",
+"group": "Activities"
+},
+"🍊": {
+"file": "1f34a",
+"name": "tangerine",
+"group": "Food & Drink"
+},
+"♉": {
+"file": "2649",
+"name": "Taurus",
+"group": "Symbols"
+},
+"🚕": {
+"file": "1f695",
+"name": "taxi",
+"group": "Travel & Places"
+},
+"🧑‍🏫": {
+"file": "1f9d1-200d-1f3eb",
+"name": "teacher",
+"group": "People & Body"
+},
+"🍵": {
+"file": "1f375",
+"name": "teacup without handle",
+"group": "Food & Drink"
+},
+"🫖": {
+"file": "1fad6",
+"name": "teapot",
+"group": "Food & Drink"
+},
+"📆": {
+"file": "1f4c6",
+"name": "tear-off calendar",
+"group": "Objects"
+},
+"🧑‍💻": {
+"file": "1f9d1-200d-1f4bb",
+"name": "technologist",
+"group": "People & Body"
+},
+"🧸": {
+"file": "1f9f8",
+"name": "teddy bear",
+"group": "Activities"
+},
+"☎️": {
+"file": "260e-fe0f",
+"name": "telephone",
+"group": "Objects"
+},
+"📞": {
+"file": "1f4de",
+"name": "telephone receiver",
+"group": "Objects"
+},
+"🔭": {
+"file": "1f52d",
+"name": "telescope",
+"group": "Objects"
+},
+"📺": {
+"file": "1f4fa",
+"name": "television",
+"group": "Objects"
+},
+"🕙": {
+"file": "1f559",
+"name": "ten o’clock",
+"group": "Travel & Places"
+},
+"🕥": {
+"file": "1f565",
+"name": "ten-thirty",
+"group": "Travel & Places"
+},
+"🎾": {
+"file": "1f3be",
+"name": "tennis",
+"group": "Activities"
+},
+"⛺": {
+"file": "26fa",
+"name": "tent",
+"group": "Travel & Places"
+},
+"🧪": {
+"file": "1f9ea",
+"name": "test tube",
+"group": "Objects"
+},
+"🌡️": {
+"file": "1f321-fe0f",
+"name": "thermometer",
+"group": "Travel & Places"
+},
+"🤔": {
+"file": "1f914",
+"name": "thinking face",
+"group": "Smileys & Emotion"
+},
+"🩴": {
+"file": "1fa74",
+"name": "thong sandal",
+"group": "Objects"
+},
+"💭": {
+"file": "1f4ad",
+"name": "thought balloon",
+"group": "Smileys & Emotion"
+},
+"🧵": {
+"file": "1f9f5",
+"name": "thread",
+"group": "Activities"
+},
+"🕒": {
+"file": "1f552",
+"name": "three o’clock",
+"group": "Travel & Places"
+},
+"🕞": {
+"file": "1f55e",
+"name": "three-thirty",
+"group": "Travel & Places"
+},
+"👎": {
+"file": "1f44e",
+"name": "thumbs down",
+"group": "People & Body"
+},
+"👍": {
+"file": "1f44d",
+"name": "thumbs up",
+"group": "People & Body"
+},
+"🎫": {
+"file": "1f3ab",
+"name": "ticket",
+"group": "Activities"
+},
+"🐅": {
+"file": "1f405",
+"name": "tiger",
+"group": "Animals & Nature"
+},
+"🐯": {
+"file": "1f42f",
+"name": "tiger face",
+"group": "Animals & Nature"
+},
+"⏲️": {
+"file": "23f2-fe0f",
+"name": "timer clock",
+"group": "Travel & Places"
+},
+"😫": {
+"file": "1f62b",
+"name": "tired face",
+"group": "Smileys & Emotion"
+},
+"🚽": {
+"file": "1f6bd",
+"name": "toilet",
+"group": "Objects"
+},
+"🗼": {
+"file": "1f5fc",
+"name": "Tokyo tower",
+"group": "Travel & Places"
+},
+"🍅": {
+"file": "1f345",
+"name": "tomato",
+"group": "Food & Drink"
+},
+"👅": {
+"file": "1f445",
+"name": "tongue",
+"group": "People & Body"
+},
+"🧰": {
+"file": "1f9f0",
+"name": "toolbox",
+"group": "Objects"
+},
+"🦷": {
+"file": "1f9b7",
+"name": "tooth",
+"group": "People & Body"
+},
+"🪥": {
+"file": "1faa5",
+"name": "toothbrush",
+"group": "Objects"
+},
+"🔝": {
+"file": "1f51d",
+"name": "TOP arrow",
+"group": "Symbols"
+},
+"🎩": {
+"file": "1f3a9",
+"name": "top hat",
+"group": "Objects"
+},
+"🌪️": {
+"file": "1f32a-fe0f",
+"name": "tornado",
+"group": "Travel & Places"
+},
+"🖲️": {
+"file": "1f5b2-fe0f",
+"name": "trackball",
+"group": "Objects"
+},
+"🚜": {
+"file": "1f69c",
+"name": "tractor",
+"group": "Travel & Places"
+},
+"™️": {
+"file": "2122-fe0f",
+"name": "trade mark",
+"group": "Symbols"
+},
+"🚆": {
+"file": "1f686",
+"name": "train",
+"group": "Travel & Places"
+},
+"🚊": {
+"file": "1f68a",
+"name": "tram",
+"group": "Travel & Places"
+},
+"🚋": {
+"file": "1f68b",
+"name": "tram car",
+"group": "Travel & Places"
+},
+"🏳️‍⚧️": {
+"file": "1f3f3-fe0f-200d-26a7-fe0f",
+"name": "transgender flag",
+"group": "Flags"
+},
+"⚧️": {
+"file": "26a7-fe0f",
+"name": "transgender symbol",
+"group": "Symbols"
+},
+"🚩": {
+"file": "1f6a9",
+"name": "triangular flag",
+"group": "Flags"
+},
+"📐": {
+"file": "1f4d0",
+"name": "triangular ruler",
+"group": "Objects"
+},
+"🔱": {
+"file": "1f531",
+"name": "trident emblem",
+"group": "Symbols"
+},
+"🧌": {
+"file": "1f9cc",
+"name": "troll",
+"group": "People & Body"
+},
+"🚎": {
+"file": "1f68e",
+"name": "trolleybus",
+"group": "Travel & Places"
+},
+"🏆": {
+"file": "1f3c6",
+"name": "trophy",
+"group": "Activities"
+},
+"🍹": {
+"file": "1f379",
+"name": "tropical drink",
+"group": "Food & Drink"
+},
+"🐠": {
+"file": "1f420",
+"name": "tropical fish",
+"group": "Animals & Nature"
+},
+"🎺": {
+"file": "1f3ba",
+"name": "trumpet",
+"group": "Objects"
+},
+"🌷": {
+"file": "1f337",
+"name": "tulip",
+"group": "Animals & Nature"
+},
+"🥃": {
+"file": "1f943",
+"name": "tumbler glass",
+"group": "Food & Drink"
+},
+"🦃": {
+"file": "1f983",
+"name": "turkey",
+"group": "Animals & Nature"
+},
+"🐢": {
+"file": "1f422",
+"name": "turtle",
+"group": "Animals & Nature"
+},
+"🕛": {
+"file": "1f55b",
+"name": "twelve o’clock",
+"group": "Travel & Places"
+},
+"🕧": {
+"file": "1f567",
+"name": "twelve-thirty",
+"group": "Travel & Places"
+},
+"💕": {
+"file": "1f495",
+"name": "two hearts",
+"group": "Smileys & Emotion"
+},
+"🕑": {
+"file": "1f551",
+"name": "two o’clock",
+"group": "Travel & Places"
+},
+"🐫": {
+"file": "1f42b",
+"name": "two-hump camel",
+"group": "Animals & Nature"
+},
+"🕝": {
+"file": "1f55d",
+"name": "two-thirty",
+"group": "Travel & Places"
+},
+"☂️": {
+"file": "2602-fe0f",
+"name": "umbrella",
+"group": "Travel & Places"
+},
+"⛱️": {
+"file": "26f1-fe0f",
+"name": "umbrella on ground",
+"group": "Travel & Places"
+},
+"☔": {
+"file": "2614",
+"name": "umbrella with rain drops",
+"group": "Travel & Places"
+},
+"😒": {
+"file": "1f612",
+"name": "unamused face",
+"group": "Smileys & Emotion"
+},
+"🦄": {
+"file": "1f984",
+"name": "unicorn",
+"group": "Animals & Nature"
+},
+"🔓": {
+"file": "1f513",
+"name": "unlocked",
+"group": "Objects"
+},
+"⬆️": {
+"file": "2b06-fe0f",
+"name": "up arrow",
+"group": "Symbols"
+},
+"🆙": {
+"file": "1f199",
+"name": "UP! button",
+"group": "Symbols"
+},
+"↕️": {
+"file": "2195-fe0f",
+"name": "up-down arrow",
+"group": "Symbols"
+},
+"↖️": {
+"file": "2196-fe0f",
+"name": "up-left arrow",
+"group": "Symbols"
+},
+"↗️": {
+"file": "2197-fe0f",
+"name": "up-right arrow",
+"group": "Symbols"
+},
+"🙃": {
+"file": "1f643",
+"name": "upside-down face",
+"group": "Smileys & Emotion"
+},
+"🔼": {
+"file": "1f53c",
+"name": "upwards button",
+"group": "Symbols"
+},
+"🚦": {
+"file": "1f6a6",
+"name": "vertical traffic light",
+"group": "Travel & Places"
+},
+"📳": {
+"file": "1f4f3",
+"name": "vibration mode",
+"group": "Symbols"
+},
+"✌️": {
+"file": "270c-fe0f",
+"name": "victory hand",
+"group": "People & Body"
+},
+"📹": {
+"file": "1f4f9",
+"name": "video camera",
+"group": "Objects"
+},
+"🎮": {
+"file": "1f3ae",
+"name": "video game",
+"group": "Activities"
+},
+"📼": {
+"file": "1f4fc",
+"name": "videocassette",
+"group": "Objects"
+},
+"🎻": {
+"file": "1f3bb",
+"name": "violin",
+"group": "Objects"
+},
+"♍": {
+"file": "264d",
+"name": "Virgo",
+"group": "Symbols"
+},
+"🌋": {
+"file": "1f30b",
+"name": "volcano",
+"group": "Travel & Places"
+},
+"🏐": {
+"file": "1f3d0",
+"name": "volleyball",
+"group": "Activities"
+},
+"🆚": {
+"file": "1f19a",
+"name": "VS button",
+"group": "Symbols"
+},
+"🖖": {
+"file": "1f596",
+"name": "vulcan salute",
+"group": "People & Body"
+},
+"🧇": {
+"file": "1f9c7",
+"name": "waffle",
+"group": "Food & Drink"
+},
+"🌘": {
+"file": "1f318",
+"name": "waning crescent moon",
+"group": "Travel & Places"
+},
+"🌖": {
+"file": "1f316",
+"name": "waning gibbous moon",
+"group": "Travel & Places"
+},
+"⚠️": {
+"file": "26a0-fe0f",
+"name": "warning",
+"group": "Symbols"
+},
+"🗑️": {
+"file": "1f5d1-fe0f",
+"name": "wastebasket",
+"group": "Objects"
+},
+"⌚": {
+"file": "231a",
+"name": "watch",
+"group": "Travel & Places"
+},
+"🐃": {
+"file": "1f403",
+"name": "water buffalo",
+"group": "Animals & Nature"
+},
+"🚾": {
+"file": "1f6be",
+"name": "water closet",
+"group": "Symbols"
+},
+"🔫": {
+"file": "1f52b",
+"name": "water pistol",
+"group": "Objects"
+},
+"🌊": {
+"file": "1f30a",
+"name": "water wave",
+"group": "Travel & Places"
+},
+"🍉": {
+"file": "1f349",
+"name": "watermelon",
+"group": "Food & Drink"
+},
+"👋": {
+"file": "1f44b",
+"name": "waving hand",
+"group": "People & Body"
+},
+"〰️": {
+"file": "3030-fe0f",
+"name": "wavy dash",
+"group": "Symbols"
+},
+"🌒": {
+"file": "1f312",
+"name": "waxing crescent moon",
+"group": "Travel & Places"
+},
+"🌔": {
+"file": "1f314",
+"name": "waxing gibbous moon",
+"group": "Travel & Places"
+},
+"🙀": {
+"file": "1f640",
+"name": "weary cat",
+"group": "Smileys & Emotion"
+},
+"😩": {
+"file": "1f629",
+"name": "weary face",
+"group": "Smileys & Emotion"
+},
+"💒": {
+"file": "1f492",
+"name": "wedding",
+"group": "Travel & Places"
+},
+"🐋": {
+"file": "1f40b",
+"name": "whale",
+"group": "Animals & Nature"
+},
+"🛞": {
+"file": "1f6de",
+"name": "wheel",
+"group": "Travel & Places"
+},
+"☸️": {
+"file": "2638-fe0f",
+"name": "wheel of dharma",
+"group": "Symbols"
+},
+"♿": {
+"file": "267f",
+"name": "wheelchair symbol",
+"group": "Symbols"
+},
+"🦯": {
+"file": "1f9af",
+"name": "white cane",
+"group": "Objects"
+},
+"⚪": {
+"file": "26aa",
+"name": "white circle",
+"group": "Symbols"
+},
+"❕": {
+"file": "2755",
+"name": "white exclamation mark",
+"group": "Symbols"
+},
+"🏳️": {
+"file": "1f3f3-fe0f",
+"name": "white flag",
+"group": "Flags"
+},
+"💮": {
+"file": "1f4ae",
+"name": "white flower",
+"group": "Animals & Nature"
+},
+"🤍": {
+"file": "1f90d",
+"name": "white heart",
+"group": "Smileys & Emotion"
+},
+"⬜": {
+"file": "2b1c",
+"name": "white large square",
+"group": "Symbols"
+},
+"◻️": {
+"file": "25fb-fe0f",
+"name": "white medium square",
+"group": "Symbols"
+},
+"◽": {
+"file": "25fd",
+"name": "white medium-small square",
+"group": "Symbols"
+},
+"❔": {
+"file": "2754",
+"name": "white question mark",
+"group": "Symbols"
+},
+"▫️": {
+"file": "25ab-fe0f",
+"name": "white small square",
+"group": "Symbols"
+},
+"🔳": {
+"file": "1f533",
+"name": "white square button",
+"group": "Symbols"
+},
+"🥀": {
+"file": "1f940",
+"name": "wilted flower",
+"group": "Animals & Nature"
+},
+"🎐": {
+"file": "1f390",
+"name": "wind chime",
+"group": "Activities"
+},
+"🌬️": {
+"file": "1f32c-fe0f",
+"name": "wind face",
+"group": "Travel & Places"
+},
+"🪟": {
+"file": "1fa9f",
+"name": "window",
+"group": "Objects"
+},
+"🍷": {
+"file": "1f377",
+"name": "wine glass",
+"group": "Food & Drink"
+},
+"🪽": {
+"file": "1fabd",
+"name": "wing",
+"group": "Animals & Nature"
+},
+"😉": {
+"file": "1f609",
+"name": "winking face",
+"group": "Smileys & Emotion"
+},
+"😜": {
+"file": "1f61c",
+"name": "winking face with tongue",
+"group": "Smileys & Emotion"
+},
+"🛜": {
+"file": "1f6dc",
+"name": "wireless",
+"group": "Symbols"
+},
+"🐺": {
+"file": "1f43a",
+"name": "wolf",
+"group": "Animals & Nature"
+},
+"👩": {
+"file": "1f469",
+"name": "woman",
+"group": "People & Body"
+},
+"👩‍🎨": {
+"file": "1f469-200d-1f3a8",
+"name": "woman artist",
+"group": "People & Body"
+},
+"👩‍🚀": {
+"file": "1f469-200d-1f680",
+"name": "woman astronaut",
+"group": "People & Body"
+},
+"👩‍🦲": {
+"file": "1f469-200d-1f9b2",
+"name": "woman: bald",
+"group": "People & Body"
+},
+"🧔‍♀️": {
+"file": "1f9d4-200d-2640-fe0f",
+"name": "woman: beard",
+"group": "People & Body"
+},
+"🚴‍♀️": {
+"file": "1f6b4-200d-2640-fe0f",
+"name": "woman biking",
+"group": "People & Body"
+},
+"👱‍♀️": {
+"file": "1f471-200d-2640-fe0f",
+"name": "woman: blond hair",
+"group": "People & Body"
+},
+"⛹️‍♀️": {
+"file": "26f9-fe0f-200d-2640-fe0f",
+"name": "woman bouncing ball",
+"group": "People & Body"
+},
+"🙇‍♀️": {
+"file": "1f647-200d-2640-fe0f",
+"name": "woman bowing",
+"group": "People & Body"
+},
+"🤸‍♀️": {
+"file": "1f938-200d-2640-fe0f",
+"name": "woman cartwheeling",
+"group": "People & Body"
+},
+"🧗‍♀️": {
+"file": "1f9d7-200d-2640-fe0f",
+"name": "woman climbing",
+"group": "People & Body"
+},
+"👷‍♀️": {
+"file": "1f477-200d-2640-fe0f",
+"name": "woman construction worker",
+"group": "People & Body"
+},
+"👩‍🍳": {
+"file": "1f469-200d-1f373",
+"name": "woman cook",
+"group": "People & Body"
+},
+"👩‍🦱": {
+"file": "1f469-200d-1f9b1",
+"name": "woman: curly hair",
+"group": "People & Body"
+},
+"💃": {
+"file": "1f483",
+"name": "woman dancing",
+"group": "People & Body"
+},
+"🧏‍♀️": {
+"file": "1f9cf-200d-2640-fe0f",
+"name": "deaf woman",
+"group": "People & Body"
+},
+"🕵️‍♀️": {
+"file": "1f575-fe0f-200d-2640-fe0f",
+"name": "woman detective",
+"group": "People & Body"
+},
+"🧝‍♀️": {
+"file": "1f9dd-200d-2640-fe0f",
+"name": "woman elf",
+"group": "People & Body"
+},
+"🤦‍♀️": {
+"file": "1f926-200d-2640-fe0f",
+"name": "woman facepalming",
+"group": "People & Body"
+},
+"👩‍🏭": {
+"file": "1f469-200d-1f3ed",
+"name": "woman factory worker",
+"group": "People & Body"
+},
+"🧚‍♀️": {
+"file": "1f9da-200d-2640-fe0f",
+"name": "woman fairy",
+"group": "People & Body"
+},
+"👩‍🌾": {
+"file": "1f469-200d-1f33e",
+"name": "woman farmer",
+"group": "People & Body"
+},
+"👩‍🍼": {
+"file": "1f469-200d-1f37c",
+"name": "woman feeding baby",
+"group": "People & Body"
+},
+"👩‍🚒": {
+"file": "1f469-200d-1f692",
+"name": "woman firefighter",
+"group": "People & Body"
+},
+"🙍‍♀️": {
+"file": "1f64d-200d-2640-fe0f",
+"name": "woman frowning",
+"group": "People & Body"
+},
+"🧞‍♀️": {
+"file": "1f9de-200d-2640-fe0f",
+"name": "woman genie",
+"group": "People & Body"
+},
+"🙅‍♀️": {
+"file": "1f645-200d-2640-fe0f",
+"name": "woman gesturing NO",
+"group": "People & Body"
+},
+"🙆‍♀️": {
+"file": "1f646-200d-2640-fe0f",
+"name": "woman gesturing OK",
+"group": "People & Body"
+},
+"💇‍♀️": {
+"file": "1f487-200d-2640-fe0f",
+"name": "woman getting haircut",
+"group": "People & Body"
+},
+"💆‍♀️": {
+"file": "1f486-200d-2640-fe0f",
+"name": "woman getting massage",
+"group": "People & Body"
+},
+"🏌️‍♀️": {
+"file": "1f3cc-fe0f-200d-2640-fe0f",
+"name": "woman golfing",
+"group": "People & Body"
+},
+"💂‍♀️": {
+"file": "1f482-200d-2640-fe0f",
+"name": "woman guard",
+"group": "People & Body"
+},
+"👩‍⚕️": {
+"file": "1f469-200d-2695-fe0f",
+"name": "woman health worker",
+"group": "People & Body"
+},
+"🧘‍♀️": {
+"file": "1f9d8-200d-2640-fe0f",
+"name": "woman in lotus position",
+"group": "People & Body"
+},
+"👩‍🦽": {
+"file": "1f469-200d-1f9bd",
+"name": "woman in manual wheelchair",
+"group": "People & Body"
+},
+"👩‍🦽‍➡️": {
+"file": "1f469-200d-1f9bd-200d-27a1-fe0f",
+"name": "woman in manual wheelchair facing right",
+"group": "People & Body"
+},
+"👩‍🦼": {
+"file": "1f469-200d-1f9bc-200d-27a1-fe0f",
+"name": "woman in motorized wheelchair facing right",
+"group": "People & Body"
+},
+"🧖‍♀️": {
+"file": "1f9d6-200d-2640-fe0f",
+"name": "woman in steamy room",
+"group": "People & Body"
+},
+"🤵‍♀️": {
+"file": "1f935-200d-2640-fe0f",
+"name": "woman in tuxedo",
+"group": "People & Body"
+},
+"👩‍⚖️": {
+"file": "1f469-200d-2696-fe0f",
+"name": "woman judge",
+"group": "People & Body"
+},
+"🤹‍♀️": {
+"file": "1f939-200d-2640-fe0f",
+"name": "woman juggling",
+"group": "People & Body"
+},
+"🧎‍♀️": {
+"file": "1f9ce-200d-2640-fe0f",
+"name": "woman kneeling",
+"group": "People & Body"
+},
+"🧎‍♀️‍➡️": {
+"file": "1f9ce-200d-2640-fe0f-200d-27a1-fe0f",
+"name": "woman kneeling facing right",
+"group": "People & Body"
+},
+"🏋️‍♀️": {
+"file": "1f3cb-fe0f-200d-2640-fe0f",
+"name": "woman lifting weights",
+"group": "People & Body"
+},
+"🧙‍♀️": {
+"file": "1f9d9-200d-2640-fe0f",
+"name": "woman mage",
+"group": "People & Body"
+},
+"👩‍🔧": {
+"file": "1f469-200d-1f527",
+"name": "woman mechanic",
+"group": "People & Body"
+},
+"🧜‍♀️": {
+"file": "1f9dc-200d-2640-fe0f",
+"name": "mermaid",
+"group": "People & Body"
+},
+"🚵‍♀️": {
+"file": "1f6b5-200d-2640-fe0f",
+"name": "woman mountain biking",
+"group": "People & Body"
+},
+"👩‍💼": {
+"file": "1f469-200d-1f4bc",
+"name": "woman office worker",
+"group": "People & Body"
+},
+"👩‍✈️": {
+"file": "1f469-200d-2708-fe0f",
+"name": "woman pilot",
+"group": "People & Body"
+},
+"🤾‍♀️": {
+"file": "1f93e-200d-2640-fe0f",
+"name": "woman playing handball",
+"group": "People & Body"
+},
+"🤽‍♀️": {
+"file": "1f93d-200d-2640-fe0f",
+"name": "woman playing water polo",
+"group": "People & Body"
+},
+"👮‍♀️": {
+"file": "1f46e-200d-2640-fe0f",
+"name": "woman police officer",
+"group": "People & Body"
+},
+"🙎‍♀️": {
+"file": "1f64e-200d-2640-fe0f",
+"name": "woman pouting",
+"group": "People & Body"
+},
+"🙋‍♀️": {
+"file": "1f64b-200d-2640-fe0f",
+"name": "woman raising hand",
+"group": "People & Body"
+},
+"👩‍🦰": {
+"file": "1f469-200d-1f9b0",
+"name": "woman: red hair",
+"group": "People & Body"
+},
+"🚣‍♀️": {
+"file": "1f6a3-200d-2640-fe0f",
+"name": "woman rowing boat",
+"group": "People & Body"
+},
+"🏃‍♀️": {
+"file": "1f3c3-200d-2640-fe0f",
+"name": "woman running",
+"group": "People & Body"
+},
+"🏃‍♀️‍➡️": {
+"file": "1f3c3-200d-2640-fe0f-200d-27a1-fe0f",
+"name": "woman running facing right",
+"group": "People & Body"
+},
+"👩‍🔬": {
+"file": "1f469-200d-1f52c",
+"name": "woman scientist",
+"group": "People & Body"
+},
+"🤷‍♀️": {
+"file": "1f937-200d-2640-fe0f",
+"name": "woman shrugging",
+"group": "People & Body"
+},
+"👩‍🎤": {
+"file": "1f469-200d-1f3a4",
+"name": "woman singer",
+"group": "People & Body"
+},
+"🧍‍♀️": {
+"file": "1f9cd-200d-2640-fe0f",
+"name": "woman standing",
+"group": "People & Body"
+},
+"👩‍🎓": {
+"file": "1f469-200d-1f393",
+"name": "woman student",
+"group": "People & Body"
+},
+"🦸‍♀️": {
+"file": "1f9b8-200d-2640-fe0f",
+"name": "woman superhero",
+"group": "People & Body"
+},
+"🦹‍♀️": {
+"file": "1f9b9-200d-2640-fe0f",
+"name": "woman supervillain",
+"group": "People & Body"
+},
+"🏄‍♀️": {
+"file": "1f3c4-200d-2640-fe0f",
+"name": "woman surfing",
+"group": "People & Body"
+},
+"🏊‍♀️": {
+"file": "1f3ca-200d-2640-fe0f",
+"name": "woman swimming",
+"group": "People & Body"
+},
+"👩‍🏫": {
+"file": "1f469-200d-1f3eb",
+"name": "woman teacher",
+"group": "People & Body"
+},
+"👩‍💻": {
+"file": "1f469-200d-1f4bb",
+"name": "woman technologist",
+"group": "People & Body"
+},
+"💁‍♀️": {
+"file": "1f481-200d-2640-fe0f",
+"name": "woman tipping hand",
+"group": "People & Body"
+},
+"🧛‍♀️": {
+"file": "1f9db-200d-2640-fe0f",
+"name": "woman vampire",
+"group": "People & Body"
+},
+"🚶‍♀️": {
+"file": "1f6b6-200d-2640-fe0f",
+"name": "woman walking",
+"group": "People & Body"
+},
+"🚶‍♀️‍➡️": {
+"file": "1f6b6-200d-2640-fe0f-200d-27a1-fe0f",
+"name": "woman walking facing right",
+"group": "People & Body"
+},
+"👳‍♀️": {
+"file": "1f473-200d-2640-fe0f",
+"name": "woman wearing turban",
+"group": "People & Body"
+},
+"👩‍🦳": {
+"file": "1f469-200d-1f9b3",
+"name": "woman: white hair",
+"group": "People & Body"
+},
+"👯‍♀️": {
+"file": "1f46f-200d-2640-fe0f",
+"name": "women with bunny ears",
+"group": "People & Body"
+},
+"🧕": {
+"file": "1f9d5",
+"name": "woman with headscarf",
+"group": "People & Body"
+},
+"👰‍♀️": {
+"file": "1f470-200d-2640-fe0f",
+"name": "woman with veil",
+"group": "People & Body"
+},
+"👩‍🦯": {
+"file": "1f469-200d-1f9af",
+"name": "woman with white cane",
+"group": "People & Body"
+},
+"👩‍🦯‍➡️": {
+"file": "1f469-200d-1f9af-200d-27a1-fe0f",
+"name": "woman with white cane facing right",
+"group": "People & Body"
+},
+"🤼‍♀️": {
+"file": "1f93c-200d-2640-fe0f",
+"name": "women wrestling",
+"group": "People & Body"
+},
+"🧟‍♀️": {
+"file": "1f9df-200d-2640-fe0f",
+"name": "woman zombie",
+"group": "People & Body"
+},
+"👢": {
+"file": "1f462",
+"name": "woman’s boot",
+"group": "Objects"
+},
+"👚": {
+"file": "1f45a",
+"name": "woman’s clothes",
+"group": "Objects"
+},
+"👒": {
+"file": "1f452",
+"name": "woman’s hat",
+"group": "Objects"
+},
+"👡": {
+"file": "1f461",
+"name": "woman’s sandal",
+"group": "Objects"
+},
+"🚺": {
+"file": "1f6ba",
+"name": "women’s room",
+"group": "Symbols"
+},
+"🪵": {
+"file": "1fab5",
+"name": "wood",
+"group": "Travel & Places"
+},
+"🥴": {
+"file": "1f974",
+"name": "woozy face",
+"group": "Smileys & Emotion"
+},
+"🗺️": {
+"file": "1f5fa-fe0f",
+"name": "world map",
+"group": "Travel & Places"
+},
+"🪱": {
+"file": "1fab1",
+"name": "worm",
+"group": "Animals & Nature"
+},
+"😟": {
+"file": "1f61f",
+"name": "worried face",
+"group": "Smileys & Emotion"
+},
+"🎁": {
+"file": "1f381",
+"name": "wrapped gift",
+"group": "Activities"
+},
+"🔧": {
+"file": "1f527",
+"name": "wrench",
+"group": "Objects"
+},
+"✍️": {
+"file": "270d-fe0f",
+"name": "writing hand",
+"group": "People & Body"
+},
+"🩻": {
+"file": "1fa7b",
+"name": "x-ray",
+"group": "Objects"
+},
+"🧶": {
+"file": "1f9f6",
+"name": "yarn",
+"group": "Activities"
+},
+"🥱": {
+"file": "1f971",
+"name": "yawning face",
+"group": "Smileys & Emotion"
+},
+"🟡": {
+"file": "1f7e1",
+"name": "yellow circle",
+"group": "Symbols"
+},
+"💛": {
+"file": "1f49b",
+"name": "yellow heart",
+"group": "Smileys & Emotion"
+},
+"🟨": {
+"file": "1f7e8",
+"name": "yellow square",
+"group": "Symbols"
+},
+"💴": {
+"file": "1f4b4",
+"name": "yen banknote",
+"group": "Objects"
+},
+"☯️": {
+"file": "262f-fe0f",
+"name": "yin yang",
+"group": "Symbols"
+},
+"🪀": {
+"file": "1fa80",
+"name": "yo-yo",
+"group": "Activities"
+},
+"🤪": {
+"file": "1f92a",
+"name": "zany face",
+"group": "Smileys & Emotion"
+},
+"🦓": {
+"file": "1f993",
+"name": "zebra",
+"group": "Animals & Nature"
+},
+"🤐": {
+"file": "1f910",
+"name": "zipper-mouth face",
+"group": "Smileys & Emotion"
+},
+"💤": {
+"file": "1f4a4",
+"name": "zzz",
+"group": "Smileys & Emotion"
+}
+}

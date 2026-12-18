@@ -1,0 +1,1433 @@
+﻿unit_id,name,parent,life,armor,shields,speed,sight,food,weapons,abilities,behaviors
+DryDockedBattlecruiser,,,,,,,,,,,
+PhysicsPrimitiveParent,,,,,,2.25,5,,,stop attack move,
+Shape,,,50,,,2.25,5,,,stop attack move,
+IonCannonsWeapon2,,MISSILE,,,,,,,,,
+Devourer,,,,,,,,,,Predation ,
+GreaterNydusWorm,,,350,,,,,,,BuildNydusCanal,
+RavasaurWeapon22,Ravasaurs Weapon,MISSILE,,,,,,,,,
+GreaterNydusWormAlly,Omega Nydus Worm,,350,,,,,,,,
+MengskTransport,Mengsk APC,,500,1,,1.6992,8,,MilitarizedColonistTransport2,stop attack move GhostWeaponsFree GhostHoldFire,
+DarkTemplarDouble,Dual Blade Templar,,60,1,120,2.8125,8,-2,DarkTemplarGiantWeapon2,stop attack move,
+FenixKaldalisZealotDark,Dark Kaldaris,,350,2,350,3,9,-3,FenixKaldalisZealotPsiBlades2,stop attack move Warpable ProgressRally FenixKaldalisZealotCharge VoidZealotShieldRestore GuardianShieldVoid22 FenixThunderousChargeCoop2,
+SuperExplode,Super Scarab,,10,,,6,,,SuperScarabExplode,stop attack move,
+WarbringerReaverBombScarubWeapon,Warbringer Reaver Bomb Scarab Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+ScarabWeapon3,Scarab Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+BroodMother,,,,2,,,,,,TransfusionNaktul KerriganEnhance QueenBurstHeal NaktulCorpse,NaktulDontDie
+InfestedAbominationMix,Miomination,,320,2,,2.9531,8,-3,InfestedAbominationMix,stop attack move BurrowInfestedAbominationMixDown,AberrationMixAura AberrationArmorAura AbberationBanelingIncubation
+InfestedAbominationMixBurrowed,,,320,1,,,8,-3,,BurrowInfestedAbominationMixUp,
+SentryFenixUpgrade,Purifier,,40,1,40,1.25,6,,,stop move,SentryFenixUpgradeBehaviorSearch
+CarrierRepairDrone,,,,,,,,,,,
+CycloneMissile2,Cyclone Missile,MISSILE,,,,,,,,,
+HailstormMissilesWeapon2,Hellstorm Missile,MISSILE,,,,,,,,,
+Interceptor,,,,,,,,,,,
+WarbringerReaver,Warbringer Reaver,,250,1,250,2.3007,10,-6,ReaverScarabsLaunch3,stop attack move WarbringerReaverBombScarub WarbringerReaverBombScarub2 ReaverHangar22 HangarQueue522,
+RaynorLab,Raynor Lab,,500,1,,,,,,AsheW Stimpack NovaGadgetFlashBangGrenades HornerAirFleetExecute, 
+BroodMotherBurrowed,,,,2,,,,,,,
+NaktulCorpse,Naktul’s Corpse,,300,2,,,3,,,,
+TorrasqueChrysalis,Torrasque Chrysalis,,500,50,,,,,,,
+Cyclone,,,,,,,,,,FDTrainUnitForMorphCyclone,
+Tornado,Tornado,,120,1,,3.375,11,-3,TyphoonMissilePod2 ,attack stop move TornadoMS,
+TestBuilding1x1,Test Building 1x1,,150,1,,,7,,,stop attack,
+TestBuilding2x2,Test Building 2x2,,150,1,,,7,,,stop attack,BuildingIs2x2
+TrooperMengskFlamethrower,,,,,,,,,,,Separatist1Behavior
+DigesterCreepSprayTargetUnit,,,,,,,,,,,
+BattlecruiserMengsk,,,,,,,,,,,BattlecruiserMengskVeterancyController BattlecruiserMengskBonusRangeSource 
+GhostMengsk,,,,,,,,,,ArmSiloWithNukeMengsk ArmSiloWithNukeCustom,GhostMengskVeterancyController 
+MercHellionWeaponAttackMissile,Mercenary Hellion Weapon,MISSILE,,,,,,,,,
+SiegeTankMengsk,,,230,,,,,,,,SiegeTankMengskVeterancyController 
+SiegeTankMengskSieged,,,230,,,,,,,,SiegeTankMengskVeterancyController SiegeTankMengskRangeBonus 
+StukovInfestedBanshee,,,,,,,,,,BurrowStukovInfestedBansheeDown CommanderPrestigeStukovBansheesDeploy InfestedBansheeCloakingField ,
+SpacePrisonerSpecial,Prisoner S,,55,,,2,,,NP,,SpeicalPrisonerShield
+NarudEpilogue,Xel’naga Narud,,1500,,,,,,,,
+DehakaUltraliskLevel3,Primal Tyrannozor,,,,,,,,,,DehakaTyrannozorArmorAuraCaster DehakaUltraliskBash Frenzy OutOfCombatLifeRegenDehakaUltraliskLevel3
+DehakaUltraliskLevel3Burrowed,Primal Tyrannozor,,,,,,,,,,DehakaTyrannozorArmorAuraCaster Frenzy OutOfCombatLifeRegenDehakaUltraliskLevel3
+RavagerCorrosiveBileAoeMissile2,Corrosive Bile AoE Projectile,MISSILE_INVULNERABLE,,,,,,,,,
+RavagerCorrosiveBileAoeMissile3,Corrosive Bile AoE Projectile,MISSILE_INVULNERABLE,,,,,,,,,
+RavagerCorrosiveBileAoeMissile4,Corrosive Bile AoE Projectile,MISSILE_INVULNERABLE,,,,,,,,,
+NovaDroneOperator,,,,,,,,,,,
+NovaSonarDrone,,,,,,1.75,,,,,
+SelendisInterceptor,,,,,,,,,,,
+MutatorVoidReanimator,,,250,,250,,,,MutatorVoidReanimatorWeapon,attack stop MutatorVoidReanimatorSkillNormal MutatorVoidReanimatorSkillHero,
+NullifierSmall,Mini Nullifier,,40,1,40,2.25,10,-2,DisruptionBeam,attack stop move Warpable ForceFieldAir GuardianShield2 ProgressRally BuildInProgress HallucinationArchon HallucinationColossus HallucinationHighTemplar HallucinationImmortal HallucinationPhoenix HallucinationProbe HallucinationStalker HallucinationVoidRay HallucinationWarpPrism HallucinationZealot HallucinationOracle HallucinationDisruptor HallucinationAdept VoidSentryShieldRepairDouble,VoidSentrySubgroupModifier 
+FlamingBetty,,,300,,,,,,,,BuildingIs2x2 RoryBuilding
+SMX1BanelingT1,,,,,,,,,,,
+SMX1BanelingT1A,,,,,,,,,,,
+SMX1BanelingT1B,,,,,,,,,,,
+SMX1DominionSpaceSet,,,,,,,,,,,
+SMX1DominionSpaceSet01,,,,,,,,,,,
+SMX1DominionSpaceSet02,,,,,,,,,,,
+SMX1EggMonsterT1A,,,,,,,,,,,
+SMX1EggMonsterT1B,,,,,,,,,,,
+SMX1EggRoomSet,,,,,,,,,,,
+SMX1EggRoomSetCalloutPositions,,,,,,,,,,,
+SMX1HydraliskT1,,,,,,,,,,,
+SMX1HydraliskT1A,,,,,,,,,,,
+SMX1HydraliskT1B,,,,,,,,,,,
+SMX1KerriganUpgradeBackground,,,,,,,,,,,
+SMX1KerriganUpgradeSet,,,,,,,,,,,
+SMX1LeviathanSet,,,,,,,,,,,
+SMX1LeviathanSet01,,,,,,,,,,,
+SMX1LeviathanSet02,,,,,,,,,,,
+SMX1LeviathanSet03,,,,,,,,,,,
+SMX1LeviathanSetCalloutPositions,,,,,,,,,,,
+SMX1MutaliskT1,,,,,,,,,,,
+SMX1MutaliskT1A,,,,,,,,,,,
+SMX1MutaliskT1B,,,,,,,,,,,
+SMX1RoachT1,,,,,,,,,,,
+SMX1RoachT1A,,,,,,,,,,,
+SMX1RoachT1B,,,,,,,,,,,
+SMX1UltraliskT1,,,,,,,,,,,
+SMX1UltraliskT1A,,,,,,,,,,,
+SMX1UltraliskT1B,,,,,,,,,,,
+SMX1ZerglingT1,,,,,,,,,,,
+SMX1ZerglingT1A,,,,,,,,,,,
+SMX1ZerglingT1B,,,,,,,,,,,
+SMX2_ArmyRoomSet00,,,,,,,,,,,
+SMX2_ArmyRoomSet03,,,,,,,,,,,
+SMX2_ArmyRoomSet04,,,,,,,,,,,
+SMX2_Bridge00,,,,,,,,,,,
+SMX2_Bridge03,,,,,,,,,,,
+SMX2_Bridge04,,,,,,,,,,,
+SMX2_Bridge05,,,,,,,,,,,
+SMX2_Bridge06,,,,,,,,,,,
+SMX2_Bridge07,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet00,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet01,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet02,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet03,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet04,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet05,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet06,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet07,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet08,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet09,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet10,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet11,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet12,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet13,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet14,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet15,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet16,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet17,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet18,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_MainSet19,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom00,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom01,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom02,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom03,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom04,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom05,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom06,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom07,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom08,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom09,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom10,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom11,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom12,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom13,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom14,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom15,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom16,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom17,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom18,,,,,,,,,,,
+SMX3_Cutscene_MP01_010_WranglerRoom19,,,,,,,,,,,
+HybridNemesis,,,,,,,,,,HybridImmortalShadowPull HybridNemesisStream,
+CharDestructibleRockCoverV,,,3000,,,,,,,,
+AlanSchezar,Alan Schezar,,175,1,,2.6875,9,-2,,stop attack move,
+TychusCommando,Tychus Commando,,300,,,,,,,CommandoTychusPassiveSkill,HailOfLeadDummy 
+InfestedHERC,Infested HERC,,250,1,,2.25,9,-3,HERCWeapon2,stop attack move HercGrapple,HercBanelingImmunity PredatorRegen
+DevilDog,,,175,2,,,,,,StimpackMarauder,
+Poisonbat,Poisonbat,,175,2,,2.25,8,-2,PoisonbatWeapon,stop attack move StimpackMarauder,ImmuneGasTurret
+PygaliskBurrowed,Pygalisk,,175,1,,,9,-6,,BurrowPygaliskUp,
+InterceptorAiur,,,,,,,,,,,
+NornQueensNest,Norn Queens Nest,,,,,,,,,,
+MineralField5HM,,MineralFieldDefault,,,,,,,,,MineralFieldMinerals3
+HammerTankBurrowed,Sgt. Hammer,,750,2,,,11,-3,HammerSiegeModeWeapon,stop attack move Unsiege2 HammerOverdrive AsheR DeploySpiderMines23 HammerRound,HammerTankSiegedBH
+PenetratingRoundWeapon,Penetrating Round Weapon,MISSILE,,,,,,,,,
+AmonHostDeathBeamUnit2,Amon's Host Death Ray Unit,,10000,,,7,20,,,stop move,
+TurkingOfKingKing,Turkkkkking,Critter,50000,1,,3,,-10,TurkingOfKingKingWeapon,attack,
+Brakk,,,800,,,,,,,StukovInfestedWildMutation2 BrakkSkill,
+PointDefenseDroneTerran,Point Defense Drone,,250,1,,2,10,,,stop move UltrasonicPulse2,
+AlarakChampion,,,,,,,,,,,
+BroodlingEscort,,,,,,,,,,,
+DehakaCreeperFlying,,,,,,,,,,,
+GeneralDavis,,,,,,,,,,,
+HybridGeneral,,,,,,,,,,,
+InterceptorStetmann,,,,,,,,,,,
+Lasarra,,,,,,,,,,,
+TerrazineHarvester,,,,,,,,,,,
+Nullifier,Nullifier,,40,1,40,2.25,10,-2,DisruptionBeam,attack stop move Warpable ForceFieldAir GuardianShield2 ProgressRally BuildInProgress HallucinationArchon HallucinationColossus HallucinationHighTemplar HallucinationImmortal HallucinationPhoenix HallucinationProbe HallucinationStalker HallucinationVoidRay HallucinationWarpPrism HallucinationZealot HallucinationOracle HallucinationDisruptor HallucinationAdept VoidSentryShieldRepairDouble,VoidSentrySubgroupModifier 
+InfestedTerransEgg,,,,,,,,,,,
+RavagerStetmannEgg,,,,,,,,,,,
+RoachStetmannEgg,,,,,,,,,,,
+ToxicNestBurrowedAbathur,Toxic Nest,,50,,,,11,,,ToxicNestExplode,ImmuneGasTurret AbathurHiddenToxicNest MasteryAbathurToxicNestRespawn
+InfestedMarauder,,,175,,,,,,,,
+Odin,,,750,,,,,,OdinAntiAir2 Odin2,SelfRepair2,
+HydraliskStetmannBurrowed,,,,,,,,,,,HydraliskStetmannMissilePowerOn 
+HotSTorrasque,Torrasque,,,,,,,,,,VorazunCloakDamageBoostPermanentUltraliskBurrowCharge TorrasqueDontDie UltraliskOutOfCombat1
+BunkerDepotMengskDrop,,,,,,,,,,,
+PunisherGrenadesLMWeapon3,Punisher Grenade,MISSILE,,,,,,,,,
+SIEvolutionChamber,Stukov Evolution Pit,,950,,,,,,,,ZergBuildingDies6  
+BroodLordEggMissile2,Overlord Missile,MISSILE_INVULNERABLE,,,,,,,,,
+DestructibleKorhalTree,,,1000,,,,,,,,
+AsheRWeapon,Ashe R Weapon,MISSILE,,,,,,,,,
+GaryStetmann,,,,,,,,,,JUICEOverloadStetmann HUGSOverloadStetmann FASTOverloadStetmann GaryArea,
+SuperGaryStetmann,,,,,,,,,,JUICEOverloadStetmann2 HUGSOverloadStetmann2 FASTOverloadStetmann2 GaryArea2  ,Detector11 SuperGaryStetmannTheBestOilAttribute  
+KaraxChampion,,,,,,,,,,PhaseCannon PhaseCannon2 PhaseCannon3 KaraxMasterSmith,
+Artifact,,,,,,,,,,,
+HealthDispenserPickup,,,,,,,,,,,
+OvermindRemains,,,,,,,,,,,
+PickupScrapSalvage1x1,,,,,,,,,,,
+HurricaneMissileLeft22,Hurricane Missile Left,MISSILE_INVULNERABLE,5,,,,,,,,
+HurricaneMissileRight22,Hurricane Missile Right,MISSILE_INVULNERABLE,5,,,,,,,,
+DehakaGlevig,,,1250,,,,,,,YagdraFireball,   
+DehakaGuardian,,,,,,,,,,,
+DehakaGuardianFightMorph,,,,,,,,,,,
+Caboose,,,500,,,,,,,,
+FreightCar,,,500,,,,,,,,
+InfestedAbominationGiant,Giant Abomination,,400,2,,2.9531,8,-3,InfestedAbominationGiant,stop attack move BurrowInfestedAbominationGiantDown,AberrationArmorAura AbberationBanelingIncubationGiant
+InfestedAbominationGiantBurrowed,,,400,2,,,8,-3,,BurrowInfestedAbominationGiantUp,
+PreserverB,Protoss Civilian,,,,,,,,,,
+TarsonisEngine,,,500,,,,,,,,
+TarsonisEngineFast,,,500,,,,,,,,
+FenixSentryPhotonOverchargeWeapon2,,MISSILE,,,,,,,,,
+Ravager,,,500,,,,,,,,
+RavagerHero,Ravager,,500,1,,2.75,9,-3,RavagerWeapon2,stop attack move RavagerCorrosiveBileD RavagerHeroSkillR RavagerCorrosiveBileC,
+RavagerWeaponMissile2,Ravager Missile,MISSILE,,,,,,,,,
+UltraliskStetmannBurrowed,,,,3,,,,,,,ChitinousPlatingStetmann 
+DarkTemplar,,,,,,,,,,FDTrainUnitForMorphDarkTemplar FDTrainUnitForMorphDarkTemplarForZeratulDarkTemplar DarkTemplarShadowDash ArchonWarp VoidDarkTemplarDeepShadowBlink,  
+SlaynElementalGrabGroundUnit2,Solarite Cocoon,,200,,,,4,,,,
+Cybros,Cybros,,1500,4,500,1,12,,,stop attack move SOAPurifierBeam2,
+SJSpaceStationMercenary,,,2000,,,,,,,,
+AmonHostBody,,,500,,500,2.25,,,,stop attack move,
+BanelingEggNestVoid,,,500,,,,,,,,BanelingNextBehavior
+GunTower,,,100,,,,,,,,
+MercCompound,,,250,,,,,,,,
+InfestedCivilian,Infested Civilian,,50,,,,,,,,
+Overmind,,,3000,,,,,,,K5DropPods2,
+MutatorInfestedTurkey,,,,,,,,,,,
+ContaminateWeapon2,Corrupted Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+MutatorHybridImmortal,,,500,,,,,,,HybridImmortalShadowPull2,MutatorHybridImmortalDontDie 
+Sun,Sun,,999,1,,2.8125,11,-3,,stop attack move SunSkill,
+StoneZealotStatue,Stone Zealot Statue,,500,2,,,9,,,BuildInProgress stop,
+ScourgeMP,Scourge E,,,,,,,,,,
+TurkingOfPrince,Turking Of Prince,Critter,2000,1,,3,,-10,TurkingOfKingWeapon2,attack MorphToTurkingOfKing,TurkingOfPrinceMorphBehavior
+Urun,,,,,,,,,,Warpable ProgressRally GravitonBeamUrun UrunsFury SOAGravitonBombExecute,
+Earth,Earth,,999,1,,2.8125,11,-3,,stop attack move EarthExplosion,
+Selendis,Carrier Selendis,,,,,,,,,,
+PlacementHelperHM,This unit will do everything for you,,200,1,100,2.25,10,-2,,attack stop move ForceFieldBuilding2,
+ScantipedeParasitic,,,300,,,,,,,,
+ScantipedeParasiticSmall,,,,,,,,,,,
+StukovAleksanderCrashed,,,1500,,,,,,,,
+BileLauncherZagara,,,,,,,,,,,UnderConstruction  
+HHMercStarportUpgraded,,,,,,,,,,,
+TermagantWepon2,,MISSILE,,,,,,,,,
+TermagantWepon3,,MISSILE,,,,,,,,,
+MainCellBlock,,,,,,,,,,,
+TaurenOuthouse,,,,,,,,,,,BuildingIs2x2
+HotSLeviathan,,,,,,,,,,,
+HHVikingFighter,,,300,,,,,,,,HHArmyOOCRegenSpeed 
+Purifier,,,,,,,,,,,
+CODFlatbedTruckFlying,,,,,,,,,,,
+SJBattlecruiser,,,,,,,,,,,
+SJMercAATower,,,,,,,,,,TimeStop,
+SJMineralFormation1,,,,,,,,,,,
+SJMineralFormation2,,,,,,,,,,,
+SJSpaceStationMercenaryShield,,,,,,,,,,,
+SJSpaceStationValerianWarpIn,,,,,,,,,,,
+SJWraith,,,,,,,,,,,
+KorhalPalaceTurret,,,,,,,,,,,
+TychusMedic,,,,,,,,,TychusMedicWeapon,TychusMedicDefensiveMatrix TychusMedicAoE TychusMedivacDoubleHealPlusMech GhostHoldFire GhostWeaponsFree,TychusHeroCount TychusSquadDetector AllUnitBehaviorController
+ShadowShieldGenerator,Advanced Shadow Shield Generator,,250,,,,,,,ShadowShieldGeneratorOn ShadowShieldGeneratorOff,BuildingIs2x2
+CommanderPrestigeZeratulTornadoesTornado,Void Tornado,,,,,,,,,,
+DOMHealingBot,Healing Bot,,,,,,,,,, BuildingIs2x2
+DOMHealthDispenser,Health Dispenser,,,,,,,,,,BuildingIs2x2
+HealerBot,Healer Bot,,,,,,,,,, BuildingIs2x2
+HealthDispenser,Health Dispenser,,,,,,,,,,BuildingIs2x2
+MutatorBoomBot,,,,,,,,,,,
+MutatorBoomBotHelper,,,,,,,,,,,
+BroodlingEscortStetmann,,,50,,,,,,,,
+SlaynElemental,,,500,2,,1.5,,,,SlaynElementalSpawnEgg,
+HiveTyrant,Hive Tyrant,,500,3,,,,,,,
+ImpalerDehakaBurrowed,Primal Imparler,,,,,,,,,BurrowImpalerDehakaUp ,ImpalerGenerateCreep 
+NovaCoopDecoy,Co-op Nova Hologram,,300,,,,,,,,
+NovaHoloDecoy,Hero Nova Hologram,,100,,,,,,NovaWeaponBlazefireBlade NovaWeaponBlazefireBladeGun,,NovaArmorStealthSuitHoloDecoy NovaHelmetGhostVisorDetector NovaHelmetSensorVisor NovaCliffJump 
+NovaMothership,Nova Mothership,,,,,,,,,,
+PhysicsCapsule,,,,,,2.25,5,,,stop attack move,
+PhysicsCube,,,,,,2.25,5,,,stop attack move,
+PhysicsCylinder,,,,,,2.25,5,,,stop attack move,
+PhysicsKnot,,,,,,2.25,5,,,stop attack move,
+PhysicsL,,,,,,2.25,5,,,stop attack move,
+PhysicsPrimitives,,,,,,2.25,5,,,stop attack move,
+PhysicsSphere,,,,,,2.25,5,,,stop attack move,
+PhysicsStar,,,,,,2.25,5,,,stop attack move,
+SentryMine,,,,,,,,,,,
+BlokckerWar1x1,,,10000,,,,8,,,stop attack,
+DisruptorPhased,,,,,,,,,,PurificationNova2,
+CreepTumor,,,,,,,,,,,
+TurkemperorSpike2,Turkey Emperor Spike,MISSILE_INVULNERABLE,,,,,,,,,TurkemperorSpikeDamageSearch
+TurkingOfKing,Turking Of King,Critter,5000,1,,3,,-10,TurkingOfKingWeapon,attack TurkemperorSpike2 DehakaTyrannozorFanOfKnives22 MorphToTurkingOfKingKing,TurkingOfKingMorphBehavior
+NarudXelNaga,,,,,,,,,,,
+ArtifactAiur06,,,500,,,,,,,,
+AccelerationZoneSmall,,,,,,,,,,,
+CargoTruckUnitBarrels,,,750,,,,,,,,
+CargoTruckUnitFlatbed,,,750,,,,,,,,
+CargoTruckUnitTrailer,,,750,,,,,,,,
+DarkTemplarShuttle,,,,,,,,,,VoidSeekerTransport,
+DumpTruck,,,,,,,,,,,
+Excavator,,,,,,,,,,,
+Feederling,,,,,,,,,NeedleClawsLarva,attack,
+FlatbedTruck,,,,,,,,,,,
+ForceFieldEmitter,,,,,,,,,,,ForceFieldEmitterBehaviorSearch
+InhibitorZoneFlyingSmall,,,,,,,,,,,
+TruckFlatbedUnit,,,,,,,,,,,
+TruckSemiUnit,,,,,,,,,,,
+Armory,,,,,,,,,,,FireSuppressionSystem ArmoryQueue ChronoBoostTarget 
+CODResearchFacility,,,,,,,,,,,
+FusionCore,,,,,,,,,,,FireSuppressionSystem ChronoBoostTarget 
+GlaciusDefenseCannon,,,,,,,,,,,
+HHMercCompound,HH Engineering Bay,,,,,,,,,,FireSuppressionSystem UnderConstruction ChronoBoostTarget 
+HybridHoldingCellSmallUnit,,,,,,,,,,,
+HybridHoldingCellSmallUnitVoid,,,,,,,,,,,
+HybridHoldingCellUnit,,,,,,,,,,,
+HybridStasisChamberA,,,,,,,,,,,
+HybridStasisChamberB,,,,,,,,,,,
+KelMorianGrenadeTurret,,,,,,,,,,SalvageSharedPlacementHelper,UnderConstruction FireSuppressionSystem BuildingIs2x2
+MissileTurret,,,,,,,,,,,Detector11 UnderConstruction HellstormMissiles FireSuppressionSystem BuildingIs2x2
+Nuke,,,,,,,,,,,
+PsiDecimator,,,,,,,,,,,
+PsiDisruptor,,,,,,,,,,,PsiDisruptionSearch BuildingIs2x2 
+RefineryMengsk,,,,,,,,,,,FireSuppressionSystem RefineryMorph  
+RenegadeMissileTurret,,,,,,,,,,,BuildingIs2x2
+SIBarracksFlying,,,,,,,,,,,
+SICivilianStructureFlying,,,,,,,,,,,
+SICommandCenterFlying,,,,,,,,,,,
+SIFactoryFlying,,,,,,,,,,,
+SIStarportFlying,,,,,,,,,,,
+SJMercStarport,,,,,,,,,,,
+SupplyDepot,,,,,,,,,,SalvageSharedPlacementHelper,FireSuppressionSystem BuildingIs2x2
+TychusMarauderHealingWard,,,150,,,,,,,,FireSuppressionSystem TychusMarauderHealingWardCaster NoScrapDrop BuildingIs2x2
+TychusWarhoundAutoTurret,,,,,,,,,,SalvageSharedPlacementHelper,FireSuppressionSystem Detector7 NoScrapDrop BuildingIs2x2
+CollapsiblePurifierTowerDebris,,,500,,,,,,,,
+CollapsiblePurifierTowerDiagonal,,,,,,,,,,,
+CollapsiblePurifierTowerPushUnit,,,,,,,,,,,
+CommanderPrestigeArtanisOrbitalStrikesArchon,,,,,,,,,,,CommanderPrestigeArtanisOrbitalStrikesArchon 
+DroneFull,,,,,,,,,,,
+ElsecaroResort,,,,,,,,,,,
+EngineeringBayMengsk,Mengsk Engineering Bay,,,,,,,,,BuildInProgressMengsk,FireSuppressionSystem ChronoBoostTarget 
+ExplodingBarrelLarge,,,,,,1.5,,,,stop attack move,BuildingIs2x2
+Marine,,,,,,,5,,,FDTrainUnitForMorphMarine ,
+MonlythForceFieldStatue,,,,,,,,,,,BuildingIs2x2
+PreserverPrison,,,400,2,,,,,,,
+RoughTerrain,,,,,,,,,,,
+TychusEngineeringBay,Tychus Engineering Bay,,,,,,,,,,ChronoBoostTarget TychusTier1Behavior UnderConstruction 
+FlameTurretSCW,,,,,,,,,,,BuildingIs2x2
+FlameTurretSCWUnderground,,,,,,,,,,,BuildingIs2x2
+HHMercenarySpaceStation,,,,,,,,,,,
+SS_SwarmGuardianSkill,Swarm Guardian Skill,MISSILE,,,,,,,,,
+BattlecruiserHeliosMorph,,,,,,,,,,CrashAttack,
+Shape4PointStar,,,50,,,2.25,5,,,stop attack move,
+Shape5PointStar,,,50,,,2.25,5,,,stop attack move,
+Shape6PointStar,,,50,,,2.25,5,,,stop attack move,
+Shape8PointStar,,,50,,,2.25,5,,,stop attack move,
+ShapeApple,,,50,,,2.25,5,,,stop attack move,
+ShapeArrowPointer,,,50,,,2.25,5,,,stop attack move,
+ShapeBanana,,,50,,,2.25,5,,,stop attack move,
+ShapeBaseball,,,50,,,2.25,5,,,stop attack move,
+ShapeBaseballBat,,,50,,,2.25,5,,,stop attack move,
+ShapeBasketball,,,50,,,2.25,5,,,stop attack move,
+ShapeBowl,,,50,,,2.25,5,,,stop attack move,
+ShapeBox,,,50,,,2.25,5,,,stop attack move,
+ShapeCapsule,,,50,,,2.25,5,,,stop attack move,
+ShapeCarrot,,,50,,,2.25,5,,,stop attack move,
+ShapeCashLarge,,,50,,,2.25,5,,,stop attack move,
+ShapeCashMedium,,,50,,,2.25,5,,,stop attack move,
+ShapeCashSmall,,,50,,,2.25,5,,,stop attack move,
+ShapeCherry,,,50,,,2.25,5,,,stop attack move,
+ShapeCone,,,50,,,2.25,5,,,stop attack move,
+ShapeCrescentMoon,,,50,,,2.25,5,,,stop attack move,
+ShapeCube,,,50,,,2.25,5,,,stop attack move,
+ShapeCylinder,,,50,,,2.25,5,,,stop attack move,
+ShapeDecahedron,,,50,,,2.25,5,,,stop attack move,
+ShapeDiamond,,,50,,,2.25,5,,,stop attack move,
+ShapeDodecahedron,,,50,,,2.25,5,,,stop attack move,
+ShapeDollarSign,,,50,,,2.25,5,,,stop attack move,
+ShapeEgg,,,50,,,2.25,5,,,stop attack move,
+ShapeEuroSign,,,50,,,2.25,5,,,stop attack move,
+ShapeFootball,,,50,,,2.25,5,,,stop attack move,
+ShapeFootballColored,,,50,,,2.25,5,,,stop attack move,
+ShapeGemstone,,,50,,,2.25,5,,,stop attack move,
+ShapeGolfClub,,,50,,,2.25,5,,,stop attack move,
+ShapeGolfball,,,50,,,2.25,5,,,stop attack move,
+ShapeGrape,,,50,,,2.25,5,,,stop attack move,
+ShapeHand,,,50,,,2.25,5,,,stop attack move,
+ShapeHeart,,,50,,,2.25,5,,,stop attack move,
+ShapeHockeyPuck,,,50,,,2.25,5,,,stop attack move,
+ShapeHockeyStick,,,50,,,2.25,5,,,stop attack move,
+ShapeHorseshoe,,,50,,,2.25,5,,,stop attack move,
+ShapeIcosahedron,,,50,,,2.25,5,,,stop attack move,
+ShapeJack,,,50,,,2.25,5,,,stop attack move,
+ShapeLemon,,,50,,,2.25,5,,,stop attack move,
+ShapeLemonSmall,,,50,,,2.25,5,,,stop attack move,
+ShapeMoneyBag,,,50,,,2.25,5,,,stop attack move,
+ShapeO,,,50,,,2.25,5,,,stop attack move,
+ShapeOctahedron,,,50,,,2.25,5,,,stop attack move,
+ShapeOrange,,,50,,,2.25,5,,,stop attack move,
+ShapeOrangeSmall,,,50,,,2.25,5,,,stop attack move,
+ShapePeanut,,,50,,,2.25,5,,,stop attack move,
+ShapePear,,,50,,,2.25,5,,,stop attack move,
+ShapePineapple,,,50,,,2.25,5,,,stop attack move,
+ShapePlusSign,,,50,,,2.25,5,,,stop attack move,
+ShapePoundSign,,,50,,,2.25,5,,,stop attack move,
+ShapePyramid,,,50,,,2.25,5,,,stop attack move,
+ShapeRainbow,,,50,,,2.25,5,,,stop attack move,
+ShapeRoundedCube,,,50,,,2.25,5,,,stop attack move,
+ShapeSadFace,,,50,,,2.25,5,,,stop attack move,
+ShapeShamrock,,,50,,,2.25,5,,,stop attack move,
+ShapeSmileyFace,,,50,,,2.25,5,,,stop attack move,
+ShapeSoccerball,,,50,,,2.25,5,,,stop attack move,
+ShapeSpade,,,50,,,2.25,5,,,stop attack move,
+ShapeSphere,,,50,,,2.25,5,,,stop attack move,
+ShapeStrawberry,,,50,,,2.25,5,,,stop attack move,
+ShapeTennisball,,,50,,,2.25,5,,,stop attack move,
+ShapeTetrahedron,,,50,,,2.25,5,,,stop attack move,
+ShapeThickTorus,,,50,,,2.25,5,,,stop attack move,
+ShapeThinTorus,,,50,,,2.25,5,,,stop attack move,
+ShapeTorus,,,50,,,2.25,5,,,stop attack move,
+ShapeTreasureChestClosed,,,50,,,2.25,5,,,stop attack move,
+ShapeTreasureChestOpen,,,50,,,2.25,5,,,stop attack move,
+ShapeTube,,,50,,,2.25,5,,,stop attack move,
+ShapeWatermelon,,,50,,,2.25,5,,,stop attack move,
+ShapeWatermelonSmall,,,50,,,2.25,5,,,stop attack move,
+ShapeWonSign,,,50,,,2.25,5,,,stop attack move,
+ShapeX,,,50,,,2.25,5,,,stop attack move,
+ShapeYenSign,,,50,,,2.25,5,,,stop attack move,
+HydraliskImpaleMissile2,Hydralisk Piercing Missile,MISSILE,,,,,,,,,HydraliskImpaleMissileGroundCracks
+HercSkillPullGrapple,Hercules Skill Pull Grapple,MISSILE_INVULNERABLE,,,,,,,,,
+MinerMale,,,275,,,2.25,,,Miner,attack MinerSkill, PredatorRegen
+NovaXThosFighter,,,,,,,,,,,
+NovaGriffinBombingRunDummyAltLMWeapon2,,MISSILE,,,,,,,,,
+NovaGriffinBombingRunDummyLMWeapon2,,MISSILE,,,,,,,,,
+NovaGriffinBombingRunStrafer2,Griffin,,375,1,,12,3,,,stop move,NovaGriffinBombingRunStraferDummyLMDelay2
+Diablo,Diablo,,2500,2,,2.8515,8,,DiabloWaepon,stop move attack VoidTendrilShockwave VoidShardACDeathGrip ZeratulVoidPrisonAiur01,
+MarineWarfield,,,300,,,2.75,,,,SOAStarfall SummonSiegeBreakersCreateUnit Yamato2 StimpackMarauder,
+CoopCasterHorner,,,,,,,,,,,
+CoopCasterNova,,,,,,,,,,,
+SoACaster,,,,,,,,,,,
+Guardian,,,,,,,,,,StukovInfestedWildMutation3,
+GuardianMP,,,,,,,,,,StukovInfestedWildMutation3 ,
+SpearOfAdunInterceptor,Spear of Adun Interceptor,,50,,30,7.5,7,,SelendisInterceptorBeam2,stop attack move,TriggerInheritsParentBuffs
+ColossusTaldarimWeapon2,,MISSILE_INVULNERABLE,,,,,,,,,
+BlokckerGround1x1,,,10000,,,,8,,,stop attack,
+HammerRoundWeapon,Hammer Round Weapon,MISSILE,,,,,5,,,,
+VoidRift,,,,,,,,,,,
+VoidSeekerCrashed,,,,,,,,,,,
+VoidSeekerWeapon23,Void Seeker,MISSILE,,,,,,,,,
+WarHoundWeapon2,Warhound,MISSILE,,,,,,,,,
+WarbringerReaverBombScarubWeapon2,Warbringer Reaver Bomb Scarab Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+XelNagaChargedCrystal,Xel'Naga Emerald,,,,50,,,,,Judgement2,
+XelNagaHealingShrine,,,,,,,,,,,
+ZealotAchilles,Achilles,,1500,1,1000,2.25,9,-2,ZealotAchillesWaepon,stop attack move Warpable ProgressRally Charge2,
+ZealotAjax,Ajax,,150,2,50,2.25,9,-2,ZealotAjaxWaepon,stop attack move Warpable ProgressRally Charge,
+ZealotGold,Golden Zealot,,100,1,50,2.25,9,-2,ZealotGoldWeapon,stop attack move Warpable ProgressRally Charge,
+SantaClaus,Santa Claus,,5,1,,2.25,9,-2,,stop attack move,
+ZealotPurifierGiant,Giant Sentinel,,160,1,100,2.25,9,-2,PsiBlades2,stop attack move Warpable ProgressRally Charge ZealotPurifierReviveDeath2, ZealotPurifierRevive2 FenixSuppressAvengingProtocol ZealotRespawnDeath
+ZealotPurifierGiantReviveCorpse,Destroyed Giant Sentinel,,160,1,100,,9,-2,,stop attack move Warpable ProgressRally que1 ZealotPurifierReviveRebuild2,ImmuneToDamageZealotPurifier2 ZealotPurifierReviveCorpseTimedLife2
+ZealotXelnaga,Xel'Naga Contemplator,,5,1,300,2.25,9,-2,ZealotXelnagaWeapon,stop attack move Warpable ProgressRally Charge,
+ZenithStone,,,500,,,,,,,,
+ZeratulDisruptorPhased,,,,,,,,,,PurificationNova2,
+ZeratulJudge,Xel'Naga Arbiter,,40,,40,2.25,10,-2,ZeratulJudgeWeapon,stop move Warpable ProgressRally BuildInProgress attack Judgement ArchonWarp,
+ZeratulJudgeWeapon,Zeratul Judge Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+FungalGrowthMissile3,Fungal Growth,MISSILE_INVULNERABLE,,,,,,,,,
+InfestorPrimalMini,Primal Infestor Worm,,20,,,2.5,10,-2,Spit22,stop move attack,
+PrimalInfesctorMiniWeapon,Primal Infested Worm,MISSILE_HALFLIFE,,,,,,,,,
+Roachling,,,25,,,,,,,,
+SpitMissile3,Spit Missile,MISSILE_HALFLIFE,,,,,,,,,
+FenixTaldarinImmortal,,,,,,,,,,VoodooShield3 VoidImmortalSuperCannons,
+FenixWarbringerColossus,,,300,,200,,,,,,FenixWarbringerColossusPowerShotAutoCast 
+Diamondback,,,180,,,,,,,FDTrainUnitForMorphDiamondback ChainRailgun FDTrainUnitForMorphDiamondbackForStukovInfestedDiamondBack, 
+Immortal,,,,,,,,,,FDTrainUnitForMorphImmortal,
+Maar,Maar,,500,,500,,,,,VoidOracleMiniTimeWarp AmonHostDeathBeam2,
+SpartanCompany,,,200,,,,,,SpartanCompanyAUpgraded   ,,
+StukovInfestedSiegeTankWeapon2,,MISSILE_INVULNERABLE,,,,,,,,,
+Biovore,Biovore,,300,,,,,,StukovInfestedSiegeTank2,, 
+CreepTumorBurrowed,,,,,,,,,,  ,CreepTumorHidden CreepTumorVisible CommanderPrestigeKerriganCreepGrowth QueenCreepTunerTimedLife 
+CreepTumorQueen,,,,,,,,,,,
+CreepTumorQueenNoCreep,Toxic Creep Tumor,,,,,,,,,BurrowCreepTumorDown2,ImmuneGasTurret
+NovaHyperion,Horner Hyperion,,,,,,,,,,
+ShadowScrambler,,,350,,,,,,,EMPVulture2,BuildingIs2x2
+MitosaurusB,Medium Mitosaurus,,250,2,,,,,,,
+MitosaurusC,Small Mitosaurus,,,1,,,,,,,
+PitAlarak,Ji'nara,,250,,150,,,,ZeratulSummonKarassPsiDischarge2,AscendantSacrificeInstant AlarakSingularity ZeratulSummonKarassSkillStrom2,AscendantSacrificeSelfBuff 
+RavasaurAdvanced,Kaliosaur,,200,1,,2,9,-3,Ravasaur4,move attack stop BurrowRavasaurDown2,
+RavasaurAdvancedBurrowed,,,200,1,,,9,-3,,BurrowRavasaurUp2,
+RavasaurWeapon3,Ravasaurs Weapon,MISSILE,,,,,,,,,
+SeismicRoarDummy,,,,,,,,,,,
+CastanarUltraliskShackledUnit,,,,,,,,,,,
+SpacePrisoner,Trusty,,55,,,2,,,,,
+SpacePrisonerBig,,,40,,,2,,,,FDTrainUnitForMorphSpacePrisonerBig,
+EggForLarva1,Mecha larvaegg,,200,2,,,5,,,que1 Rally,
+DehakaLarva,Primal Larva,,,2,,2.25,,,,stop move attack,  
+EggForLarva0,Larvaegg,,200,2,,,5,,,que1 Rally,
+HydraliskEvolved,Hunter Killer,,500,,,,,,EvolvedNeedleSpines ,HydraliskFrenzy2 AggressiveMutation ToxicAdrenaline,
+TurkemperorSpike,Turkey Emperor Spike,MISSILE_INVULNERABLE,,,,,,,,,TurkemperorSpikeDamageSearch
+WarpEnergySupporter,Warp Energy Supporter,,50,,450,2,,,WarpEnergySupporterWeapon,stop move attack NexusInvulnerability,WarpEnergySupporterPowerSource
+ParasiticBombDummy,,,,,,,,,,,
+AbathurSymbioteLeviathan,,,,,,,,,,,
+LocustNest,,,100,,,,,,,,makeCreep3x3
+LocustNestBurrowed,,,100,,,,,,,,makeCreep3x3
+SwarmQueenAcidSpinesMissile2,Acid Spine Missile,MISSILE_HALFLIFE,,,,,,,,,
+AlarakReviveBeacon,,,,1,100,,,,,BuildInProgress     ,AlarakBeaconBuff BuildingIs2x2   
+DefilerPrimalBurrowed,,,220,2,,,5,-2,,DefilerMPUnburrow22,
+DefilerPrimal,Primal Defiler,,220,2,,2.25,10,-2,,stop move DefilerPrimalBurrow que1 attack PrimalGasCloud DefilerMPConsume,
+InfestorPrimalBurrowed,,,175,,,2,10,-2,,stop move BurrowInfestorUp2 NeuralParasite  NPSwarm  PrimalMutation,
+InfestorPrimal,Primal Infestor,,175,,,2.5,10,-2,Spit2,stop move BurrowInfestorDown2 NeuralParasite BacterialGrowth NPSwarm InfestorConsumption PrimalMutation,
+ACVirophage,,,350,,,,,,,,Detector12  
+MediumTastyCorpse,Tasty Corpse,,50,,,,,,,, 
+HammerTank,Sgt. Hammer,,750,2,,2.25,11,-3,90mmCannons 90mmCannonsLookAt,stop attack move SiegeMode2 HammerOverdrive AsheR DeploySpiderMines23 HammerRound,HammerTankBH
+SpearOfAdun,Spear of Adun,,1500,4,500,1,12,,Selendis2,stop attack move SpearOfAdunHangar HangarQueue5 Warpable ProgressRally SpearofAdunAOEBlast SpearofAdunLineAOE SpearofAdunSingleTarget,
+TerranAdjutant,Monica Adjutant,,1500,4,,2.8125,11,-3, ,stop attack move,
+WidowMineBurrowed,,,,,,,,,,,
+GlevigWeapon,Glevig Weapon,MISSILE,,,,,,,,,
+YagdraFireballWeapon2,Acid Spit,MISSILE,,,,,,,,,
+YoinkMissile2,Missile Kidnap,MISSILE_INVULNERABLE,,,,,,,,,
+ZealotSantaClaus,Santa Zealot,,100,1,50,2.25,9,-2,ZealotSantaClausWeapon,stop attack move Warpable ProgressRally Charge,
+ZeratulCoopReviveBeacon,,,,1,100,,,,,BuildInProgress  ,ZeratulBeaconBuff BuildingIs2x2   
+ZeratulCyberneticsCore,,,,,,,,,,,
+ZeratulDarkShrine,,,,,,,,,,,BuildingIs2x2
+ZeratulGateway,,,250,,250,,,,,,
+ZeratulKhaydarinMonolith,,,100,,100,,,,,,BuildingIs2x2
+ZeratulKhaydarinMonolithProjection,,,,,100,,,,,SalvageSharedPlacementHelper,BuildingIs2x2
+ZeratulObserverSiegeMode,,,,,,,,,,,ObserverAuroraSearch2 
+ZeratulPhaseCannonPlaceholder,,,,,,,,,,,
+ZeratulPhotonCannon,,,,,,,,,,,BuildingIs2x2
+ZeratulPhotonCannonProjection,,,,,,,,,,SalvageSharedPlacementHelper,BuildingIs2x2
+ZeratulRoboticsBay,,,,,,,,,,,
+ZeratulRoboticsFacility,,,,,,,,,,,
+ZeratulSummonKarassSkillStrom2,Zeratul Summon Karass Storm,SS_Plane,,,,7,,,,move stop,
+ZeratulVoidAiur01,,,,,,,,,,,
+ZergAdjutant,Izsha Adjutant,,1500,1,,2.25,9,-2,  ,stop attack move,
+DeploySpiderMinesMissile2,Spider Mine Missile Deploy,MISSILE_INVULNERABLE,,,,,,,,,
+ProbeHero,Probius,,200,,150,2.8125,8,-1,ParticleBeam2,stop attack move Warpable ProgressRally ZeratulBuild BuildingBugSolution,
+PrimalFlyer,Wild Guardian,,,,,,,,, StukovInfestedWildMutation,
+PrimalHydralisk,Wild Hydralisk,,,,,,,,,HydraliskFrenzy,
+PrimalMutalisk,Wild Mutalisk,,,,,,,,MutaliskGlaiveWurm,FDTrainUnitForMorphPrimalMutalisk StukovInfestedWildMutation,
+PrimalRoach,Wild Roach,,165,,,,,,,DehakaTyrannozorFanOfKnives2,
+PrimalUltralisk,Wild Ultralisk,,650,3,,,,,,FDTrainUnitForMorphPrimalUltralisk DehakaSwipe,
+PrimalZergling,Wild Zergling,,65,,,,,,,FDTrainUnitForMorphPrimalZergling VoidDarkTemplarStunningBlow, 
+SJGriffon,,,,,,,,,,,  
+SJViking,,,,,,,,,,,
+Terrorzor,Wild Terrorzor,,1500,3,,,,,,TerrorzorFrenzy,
+SpecialOpsDropship,,,500,,,,,,,MedivacDoubleBeamHeal MedivacSpeedBoost InvulnerabilityShield,
+SpineCrawlerUprootedStetmann,,,350,,,,,,,,BuildingIs2x2
+SporeCrawlerStetmann,,,450,2,,,,,,,BuildingIs2x2
+SporeCrawlerUprootedStetmann,,,450,2,,,,,,,BuildingIs2x2
+MengskMarauder,Elite Marauder,,,,,,,,,,
+Oracle,,,,,,,,,,OracleCloakField FDTrainUnitForMorphOracle,
+OracleUpgrade,Prophet,,100,,60,4,10,-3,Oracle2,stop move Warpable attack OracleWeapon2 OracleRevelationV2 OracleStasisTrapBuild2,
+InfestedBanshee,Plague Banshee,,,,,,,,,,
+InfestedColonistTransportNova,Infested APC,,500,,,1.6992,,,MilitarizedColonistTransport,GhostWeaponsFree GhostHoldFire,
+KerriganEpilogue02,Ascen Kerrigan,,,1,,2.25,,,,move KerriganEpilogue03LineDashAttack,KerriganEpilogueDamageAura
+KerriganEpilogue03,Xel'Naga Kerrigan,,,,,,,,,KerriganEpilogue03Heal KerriganEpilogue03Extinction KerriganEpilogue03StrikeAmon KerriganEpilogue03StrikeGround KerriganEpilogue03CreepTeleport ,
+Medivac_BlackOps,Medivac BlackOps,,,,,,,,,WarpableNova ,
+MilitarizedColonistTransport,Aircraft Transport,,500,,,1.6992,,,,GhostWeaponsFree GhostHoldFire,
+MilitarizedColonistTransportNova,Militarized Transport,,500,,,1.6992,,,,GhostWeaponsFree GhostHoldFire,
+NovaInfestedSiegeTank,Plague Siege Tank,,180,,,,,,,,
+NovaInfestedSiegeTankUprooted,Plague Siege Tank,,180,,,1.75,,,NovaInfestedSiegeTankUprootedWeapon,attack,
+StukovInfestedBansheeBurrowed,,,,,,,,,,InfestedBansheeCloakingField,
+StukovInfestedSiegeTank,,,,,,,,,, StukovInfestedSiegeTankAmmoRestockTarget InfestedSiegeTankWeaponBan,SISiegeTankSiegedTentacle InfestedSiegeTankAmmoAuto  
+StukovInfestedSiegeTankUprooted,,,,,,,,,,StukovInfestedSiegeTankAmmoRestockTarget InfestedSiegeTankWeaponBan,SISiegeTankSiegedTentacle StukovInfestedSiegeTankOnCreep InfestedSiegeTankAmmoAuto  
+MengskMarine,Sons of Korhal,,55,,,,,,,,
+NydusCanalCreeper,,,400,,,,,,,ProjectileCreep,
+ArchonBombB1x1,Executor B1x1,,10,,350,2.8125,9,-4,,stop attack move,
+ArchonBombR1x1,Executor R1x1,,10,,350,2.8125,9,-4,,stop attack move,
+ArchonBombY1x1,Executor Y1x1,,10,,350,2.8125,9,-4,,stop attack move,
+PunisherGrenadesLMWeapon2,Punisher Grenade,MISSILE,,,,,,,,,
+AcidSporesMissile2,Acid Spores,MISSILE,,,,,,,,,
+SS_SwarmGuardian,Swarm Brood Lord,,100,,,2.25,,,AcidSpores2,attack SS_SwarmGuardianSkill,
+NydusWarm,Nydus Warm,,40,,,2.8125,8,-1,NydusWarmWeapon,stop attack move,
+CreepTumorBurrowed22,Toxic Creep Tumor,,50,,,,11,,,,ImmuneGasTurret makeCreep4x4 QueenofVenomCreepTumorSearch CreepTumorHidden CreepTumorVisible CommanderPrestigeKerriganCreepGrowth
+InfestedAbomination,,,,2,,,,,,FDTrainUnitForMorphInfestedAbomination,AbberationBanelingIncubation 
+InfestedAbominationMini,Swarm Abomination,,175,1,,2.9531,8,-3,InfestedAbominationMini,stop attack move BurrowInfestedAbominationMiniDown,
+InfestedAbominationMiniBurrowed,,,175,1,,,8,-3,,BurrowInfestedAbominationUp2,
+LightningBombWeapon2,Lightning Bomb Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+ReplicantHero,Imitator,,200,1,100,2.25,15,-2,ReplicantWeapon2,stop attack move Warpable ReplicantReplicate2 ProgressRally ReplicantReplicate22,
+SuperEgg,Super Egg,,1000,8,,,5,,,SalvageSharedPlacementHelper,
+HiveMindEmulator,,,300,,,,,,,MindControl2 MindControl22 HiveMindEmulatorSkillOn2,BuildingIs2x2 
+Hormagaunt,Homagant,,45,,,,,,,FDTrainUnitForMorphHormagaunt,ReaperJump
+AutoTurret,,,,,,,,,,SalvageBunker SalvageSharedPlacementHelper,BuildingIs2x2 
+DehakaBarracksUprooted,,,,,,,,,,,
+DehakaHatcheryUprooted,,,1250,2,,,,,,,
+CybrosEscortTowerDown,,,1500,,,,,,,,
+CybrosEscortTowerUp,,,750,,,,,,,CybrosEscortTowerGroundMissileVolley CybrosEscortTowerSingleTargetLockOn CybrosEscortTowerMultiAOE ,OutOfCombatEnergyRegenCybrosEscortTowerUp
+RavasaurWeapon2,Ravasaurs Weapon,MISSILE,,,,,,,,,
+BroodlingStetmann,,,50,,,,,,,,
+DehakaLocustFlying,,,100,,,2.25,,,,,
+ArchonBombB2x2,Executor B2x2,,10,,350,2.8125,9,-4,,stop attack move,
+Pylon,,,,,,,,,,,BuildingIs2x2
+DarkTemplarGiant,Gigant Dark Templar,,80,1,160,2.8125,8,-2,DarkTemplarGiantWeapon,stop attack move,
+EngineeringBay,,,,,,,,,,,ChronoBoostTarget  
+DroneStetmannBurrowed,,,,,,,,,,,
+KhaydarinMonolith,,,,,,,,,KhaydarinBeam   ,,  
+SJValkyrie,,,,,,,,,,,
+LocustFlying,Flying Lucust,,,,,2.1015,,,,,
+EMP2Weapon2,EMP,MISSILE_INVULNERABLE,,,,,,,,,
+HHMercStarportNoArmy,,,,,,,,,,,
+MiraStarportMissile2,Mira Starport Missile,MISSILE,,,,,,,,,
+SkyTank,,,,,,,,,MiraStarportTyphoonMissilePod2,SkyTankLaserBeamFastActive attack GhostHoldFire GhostWeaponsFree,
+ScarabExplode,Explosive Scarab,,10,,,6,,,ScarabExplode2,stop attack move,
+ScarabExplodeWeapon,Scarab Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+ScienceVesselElite,Elite Science Vessel,,200,1,,2,11,-2,,stop move Irradiate2 NanoRepair4 DefensiveMatrixTarget3,Detector11
+SpectreElite,Elite Spectre,,120,,,2.75,11,-2,Specter2,attack move stop UltrasonicPulse Obliterate SpectreHoldFire SpectreWeaponsFree CloakingDroneElite DOMGhostPersonalDefensiveMatrix obligate,
+ForceField,,,,,,,,,,,
+CODFlatbedTruck,,,500,2,,,,,,,PreventKnockback AbilityTargetExclusionBehavior SuppressCloak CODConstructDisableCaster   
+InfestedAbominationPoisonBurrowed,,,290,2,,,8,-3,,BurrowInfestedAbominationPoisonUp,ImmuneGasTurret
+InfestedAbominationPoison,Toxic Abomination,,290,2,,2.9531,8,-3,InfestedAbominationPoisonWeapon,stop attack move BurrowInfestedAbominationPoisonDown,ImmuneGasTurret AberrationArmorAura NoxiousDamageAura2 AbberationBanelingIncubation UltraliskOutOfCombat1
+Colossus,,,,,,,,,,FDTrainUnitForMorphColossus, 
+RoguePurifierSupportDroneC,Warden Support Beta,,50,,250,3,,,RoguePurifierSupportDroneAWeapon2,stop move attack,DarkArchonMindControlPrevention
+SOAPurifierBeamUnit,,,,,,,,,,,SOAPurifierWeaponDisable AbilityTargetExclusionBehavior 
+NydusCanal,,,,,,,,,,,NydusDetect NydusWormAllyCreate  
+YamatoWeapon2,Yamato,MISSILE_INVULNERABLE,,,,,,,,,
+Zealot,,,,,,2.25,,,,FDTrainUnitForMorphZealot,  
+ZealotTaldarim,Tal'darim SlAiur,,100,1,50,2.25,9,-2,PsiBladesGiant2,stop attack move Warpable ProgressRally Charge,
+ZeratulEntropicBlastCyanWeapon2,,MISSILE_INVULNERABLE,,,,,,,,,
+ZeratulHeroDarkArchon,,,,,750,,,,,DarkArchonConfusion,
+Ulrezaj,Ulrezaj,,,1,2000,2.8125,9,,DarkArchonHeroWeapon2,stop attack move AlarakACSummonDeathfleetTarget,
+ZeratulKarassWeapon3,,MISSILE,,,,,,,,,
+ZeratulStalkerGhost,,,,,,,,,,,ZeratulStalkerGhostTimedLife 
+ZeratulSummonKarassSkillStrom,Zeratul Summon Karass Storm,SS_Plane,,,,7,,,,move stop,
+ZeratulSummonKarassSkillFireMissileLeft,Zeratul Summon Karass Missile Left,MISSILE_INVULNERABLE,5,,,,,,,,
+ZeratulSummonKarassSkillFireMissileRight,Zeratul Summon Karass Missile Right,MISSILE_INVULNERABLE,5,,,,,,,,
+ZeratulSummonKarassSkillRock,Zeratul Summon Karass Rock,MISSILE,,,,,,,,,
+ShadowShieldGeneratorSmall,,,500,,,,,,,ShadowShieldGeneratorSmallOn ShadowShieldGeneratorSmallOff,BuildingIs2x2
+SpecialHighArchon,Twilight Executor,,,,1000,2.8125,9,-4,PsionicShockwave2,stop attack move SOAPurification AlarakForkedLightning WarpInHighArchon,
+ZeratulColossus,Xel'Naga Colossus,,200,1,150,2.25,10,-6,ZelnagaColossusWeapon,stop attack move Warpable ProgressRally FDTrainUnitForMorphColossus,
+HHRavenSiegeMode,,,,,,,,,,,HHRavenSensor HHArmyOOCRegenSpeed HHRavenAura
+DragoonAiur,Aiur Dragoon,,130,1,80,2.9492,10,-2,Dragoon2,stop attack move Warpable ProgressRally,DragoonAiurShield
+DragoonWeapon2,Dragoon Weapon,MISSILE,,,,,,,,,
+Barracks,,,500,,,,,,,,ReactorQueue FireSuppressionSystem ChronoBoostTarget ChronoBoostBlackOpsBarracks 
+BarracksFlying,,,500,,,,,,,,FireSuppressionSystem ChronoBoostTarget 
+PhotonCannon,,,,,,,,,,,BuildingIs2x2
+DehakaCoop,Primal Dehaka,,650,2,,,,,,,DehakaAttEssence DehakaAirUnkillable DehakaVeterancyCoopFinal  
+NovaStoneHeroic,,,250,,,,,,C10CanisterRifle2,TacNukeStrike2, 
+NovaXThosCore,,,,,,,,,,,
+Kaboomer,,,500,,,2.75,,,,SlivanPuke2 SpawnBanelings PsiStrike2 ZagaraVoidCoopBanelingBarrage,ImmuneGasTurret
+AbathurLavaWorm,Yagdra,,,,,,,,,,
+AdeptPhaseShift,,,,,,3,,,,,AdeptPsionicTransferDamageBuff2 
+AlarakCoop,,,,,,,,,DarkArchonChampionWeaponFunctionalHoldPos AlarakAA ,,SoulAbsorption AlarakTheStrongestSurvive AlarakEmpowerDisplay  
+AmonAetherMawEpilogue03,,,1000,,,2.25,,,,attack AetherMawAetherStorm stop move NydusDestroyerDeepTunnel,
+AmonEpilogue03Unit,,,5000,,,1.1992,,,,,VoidShadeAmonSearch
+Anteplott,,,,,,,,,,attack,
+ArchAngelCoopBombardmentFlyByWeapon2,Archangel Low-altitude Bombing,MISSILE_INVULNERABLE,,,,,,,,,
+ArchAngelPnPAssault,,,1000,3,,,,,ArchAngelPnPGun  ,ArchAngelPnPEMPAir NovaGriffinBombingRunExecute2 ArchAngelCoopBombardment2,PreventKnockback ArchAngelPnPAssaultAirSkillBan
+ArchAngelPnPFighter,,,1000,3,,4,,,ArchAngelPnPMissile,NovaGriffinBombingRunExecute2 ArchAngelCoopBombardment2 ArchAngelPnPEMP,PreventKnockback ArchAngelPnPAssaultSkillBan 
+ArmoryMengsk,,,,,,,,,,BuildInProgressMengsk,FireSuppressionSystem ArmoryQueue ChronoBoostTarget 
+ArtanisVoid,,,,1,,,,,,,
+ArtilleryMengsk,,,,,,,,,,BuildInProgressMengsk,UnderConstruction FireSuppressionSystem ArtilleryMengskCargo ArtilleryMengskUnderConstruction 
+Artosilope,,,,,,,,,,attack,
+AshWorm,,,,,,,,,,,
+BanelingNestStetmann,,,,,,,,,,,
+BarracksMengsk,,,,,,,,,,BuildInProgressMengsk,ReactorQueue FireSuppressionSystem ChronoBoostTarget ChronoBoostBlackOpsBarracks 
+Broodling,,,40,,,,,,,,
+Brutalisk,,,,,,,,,,StukovInfestedWildMutation24,
+ChangelingMarine,,,,,,,,,,,ChanglingTimedLife ChangelingDisable
+ChangelingMarineShield,,,,,,,,,,,ChanglingTimedLife ChangelingDisable
+ChangelingZealot,,,,,,,,,,,ChanglingTimedLife ChangelingDisable
+ChangelingZergling,,,,,,,,,,,ChanglingTimedLife ChangelingDisable
+ChangelingZerglingWings,,,,,,,,,,,ChanglingTimedLife ChangelingDisable
+CivilianWeapon3,Civilian Weapon,MISSILE,,,,,,,,,
+Plaguer,Plaguer,,280,2,,2.25,10,-2,DefilerMP2Weapon,stop move DefilerMPConsume DefilerMPDarkSwarm DefilerMPPlague DefilerMPBurrow2 que1 attack,
+PlaguerBurrowed,Plaguer,,280,2,,,5,-2,,DefilerMPUnburrow2,
+DehakaRavasaur,Primal Ravasaurs,,,,,,,,,,
+DehakaRavasaurBurrowed,Primal Ravasaurs,,,,,,,,,,
+DestructibleRockEx16x6,,,,,,,,,,,
+Forge,,,,,,,,,,,ChronoBoostTarget 
+GuideArrowUnit,,,,,,,,,,,
+HighTemplarWeapon2,High Templar Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+HyperionAdvancedPointDefenseDrone,,,,,,,,,SJBattlecruiser2,,
+HyperionKorhal,Raynor Hyperion,,,,,,,,,,
+HyperionVoidCoop,Raynor Hyperion,,,,,,,,,BansheeAirstrike2 SJHyperionLightningStorm,
+InfestedEngBay,,,,,,,,,,,
+Karass,,,250,,,,,,KarassWeapon,VulcanChampionShieldRestore KaraxDisintegrationBeam KarassPsiStorm KaraxRepairDrone,
+KerriganVoidUlnar02,Void Kerrigan,,,,,,,,,,
+LifeBuildingWeapon,Life Building Weapon,MISSILE,,,,,,,,,
+LifeBuilding,Life,CoopGlobalCaster,1000,2,1000,,,,LifeBuildingWeapon,attack,
+DamageChecker,Damage Measuring Unit,,500000,,,,5,-1,,stop move attack,
+Beacon_TerranSmall,Move Up,,,,,,,,,,
+Beacon_ZergSmall,Move Down,,,,,,,,,,
+Blightbringer,,,500,,,,,,,,
+BlightbringerBurrowed,,,,,,,,,,,
+BlightbringerEgg,,,,3,,,,,,,
+BlightbringerLargeEgg,,,,5,,,,,,,
+ACPirateCapitalShip,,,750,,,,,,,,
+Adept,,,,,,,,,,FenixAdeptShadeCooldown ,FenixAdeptShadeCooldown 
+AdeptFenix,,,,,,,,,,,FenixAdeptShadeCooldown FenixSuppressAvengingProtocol 
+ArbiterMP,,,,,,,,,,,  
+ArchAngelCoopAssault,,,500,3,,,,,,ArchAngelCoopFighterMode ArchAngelCoopRepel TitanMechGunShot ArchAngelCoopBombardment ArchAngelCoopMissileShot,ArchAngelCoopAirSkillBan
+ArchAngelCoopFighter,,,500,3,,,,,,ArchAngelCoopMissileShot ArchAngelCoopRepel TitanMechGunShot,ArchAngelCoopGroundSkillBan
+Archon,,,,,,,,,,FDTrainUnitForMorphArchon,ArtanisHighArchon 
+Artanis,Artanis Mothership,,,,,2.75,,,,SOAWarpInReinforcements SOADarkPylon SOAGravitonBombActivate SOAOrbitalStrikeActivate MothershipAiur06PlanetCracker FlagshipTimeBomb,
+Baneling,,,,,,,,,BanelingExplode2 ,Explode2  ,BanelingExplode2 SupplyLT1 NoScrapDrop ImmuneGasTurret
+BanelingBurrowed,,,,,,,,,,Explode2 ,BanelingBurrowedExplode2 SupplyLT1 NoScrapDrop ImmuneGasTurret
+BanelingStetmann,,,,,,,,,,BanelingStetmannJump ,SupplyLT1 NoScrapDrop BanelingStetmannManaShield ImmuneGasTurret 
+BanelingStetmannBurrowed,,,,,,,,,,BanelingStetmannExplode ,BurrowCracks SupplyLT1 NoScrapDrop BanelingStetmannManaShield ImmuneGasTurret 
+Banshee,,,,,,,,,,FDTrainUnitForMorphBanshee,VorazunCloakedShieldRegenPermanent BansheePermanentCloak RegenerativeBioSteelBanshee 
+Banshee_BlackOps,,,,,,,,,,,VorazunCloakedShieldRegenPermanent BansheeBlackOpsPermanentCloak 
+BeachGirl,,,50,,,,,,,,
+BeachMale,,,50,,,,,,BeachMan,,
+BroodLord,,,,,,,,,,FDTrainUnitForMorphBroodLord,
+BroodLordStetmann,,,,,,,,,,,BroodLordStetmannDisableBroodlingArm 
+Broodling2,Broodling,BroodlingDefault,40,10,,3.836,,,NeedleClaws2,stop attack move,
+BrutaliskBurrowed,,,,,,,,,,BrutaliskDeepTunnel,
+Bunker,,,,,,,,,,Rally StimpackRedirect StimpackMarauderRedirect StopRedirect AttackRedirect healRedirect BunkerAttack BunkerStop SuperStimpackMarineRedirect SuperStimpackMarauderRedirect SuperStimpackReaperRedirect ReaperSpiderMinesRedirect GhostWeaponsFree GhostHoldFire,BunkerNotJumbo ShrikeTurret FireSuppressionSystem 
+BunkerDepotMengsk,,,,,,,,,,BuildInProgressMengsk SalvageBunker SalvageSharedPlacementHelper ,BuildingIs2x2
+CODXelNagaConstruct,,,500,1,1000,2,,,,move WarpInCODFlatbedTruck CODXelNagaConstructChaseBeam VoodooShield32, 
+Carnifex,Carnifex,,750,,,,,,,,
+CarrierAiur,Aiur Carrier,,,,,,,,,,
+CarrierTaldarim,,,450,,,,,,,,
+CarrionBird,,,,,,,,,,attack FDTrainUnitForMorphCarrionBird,
+CarrionBug,,,,,,,,,,attack,
+Changeling,,,100,,,,,,,ChangelingDummySkill ChanglingOnOff,
+Choker,,,500,2,,,,,,FungalGrowth2 InfestorConsumption2,
+Civilian,,,,,,2,,,,FDTrainUnitForMorphCivilian,
+CivilianWeapon2,Civilian Weapon,MISSILE,,,,,,,,,
+CleaningBot,,,,,,,,,,attack,
+CommandCenter,,,,,,,,,,,CommandCenterQueue GameTime5Seconds ChronoBoostTarget  
+CommandCenterFlying,,,,,,,,,,VehicleAfterburners,CommandCenterQueue ChronoBoostTarget  
+CommandCenterMengsk,,,,,,,,,,BuildInProgressMengsk,CommandCenterQueue FireSuppressionSystem GameTime5Seconds ChronoBoostTarget 
+Cow,,,,,,,,,,attack,
+Crabeetle,,,,,,,,,,attack,
+CreepTumorBurrowed2,Toxic Creep Tumor,,50,,,,11,,,,ImmuneGasTurret makeCreep4x4 QueenofVenomCreepTumorSearch CreepTumorHidden CreepTumorVisible CommanderPrestigeKerriganCreepGrowth QueenCreepTunerTimedLife2
+CreepTumorZagara,,,,,,,,,,,
+D8ClusterBombWeapon2,G-4 Focused Ammo,MISSILE_INVULNERABLE,,,,,,,,,
+DamagedDrakkenLaserDrillCoop,,,500,,,,,,,,
+DarkPylon,,,250,,500,,,,,,BuildingIs2x2 
+DarkShrine,,,,,,,,,,,ReapplyingDarkShrineRecallBehavior ChronoBoostTarget BuildingIs2x2
+DefilerMPBurrowed,,,180,2,,,,,,,
+Dehaka,,,,2,,,,,,,
+DehakaBarracks,,,,,,,,,,,
+DehakaBurrowed,,,,2,,0,,,,,
+DehakaDakrunStructure,,,750,,,,,,,,
+DehakaGlevigStructure,,,750,,,,,,,,
+DehakaHatchery,,,1250,2,,,,,,attack,
+DehakaMirrorImage,,,,2,,,,,,DehakaHeal2,
+DehakaMurvarStructure,,,750,,,,,,,,
+DehakaNydusDestroyer,,,,,,,,,,,BuildingIs2x2
+DehakaSwarmHostBurrowed,Primal Swarm Host,,,,,,,,,,
+DehakaViper,,,,,,,,,,,
+Dog,,,,,,,,,,FDTrainUnitForMorphDog,
+DrakkenLaserDrillCoop,,,500,,,,,,,DrakkenLaserDrillBFG DrakkenLaserDrillNuke Queue1Passive  ,DrakkenLaserDrillDisableAttackInitial    
+EvolutionChamber,,,,,,,,,,,ZergBuildingDies6 EvolutionChamberQueue ChronoBoostTarget  
+EvolutionChamberStetmann,,,,,,,,,,,
+ExtractorStetmann,,,,,,,,,,,
+FactoryMengsk,,,,,,,,,,BuildInProgressMengsk,ReactorQueue FireSuppressionSystem ChronoBoostTarget ChronoBoostBlackOpsFactory 
+FenixAdeptShade2,Shadow,,90,,,4,4,,FenixAdeptShade2,stop attack move,NoBiomassDrop
+FenixAdeptShadeWeapon2,,MISSILE,,,,,,,,,
+FenixArbiter,Fenix Arbiter,,250,,250,,,,,ArbiterMPRecall2,FenixArbiterDetector  
+FenixChampion,Talandar,,,,,,,,,,
+FenixCoop,Talandar,,300,3,,,,,,, 
+FenixDragoon,Fenix Dragoon,,300,1,200,,,,,,OutOfCombatEnergyRegenFenixDragoon 
+FenixSOA,Talandar,,,,,,,,,,
+FenixTalisAdept,,,,,,,,,,FenixTalisAdeptBounceShot2 FenixTalisAdeptPhaseShift FenixTalisAdeptPhaseShiftCancel,FenixTalisShadeCooldown 
+FenixTalisAdeptPhaseShift,,,,,,,,,,FenixTalisAdeptPhaseShiftCancel,AdeptPsionicTransferDamageBuff
+Flagship,Alarak Mothership,,,,,2.5,,,,VoidSentryBlackHole2 SOAMothershipLineAttack2 WormholeTransit FlagshipWarpInVoidRay,
+FungalGrowthMissile2,Fungal Growth,MISSILE_INVULNERABLE,,,,,,,,,
+FusionCoreMengsk,,,,,,,,,,BuildInProgressMengsk,FireSuppressionSystem ChronoBoostTarget 
+GehennaCruiser,,,1500,,,1.25,,,,VehicleAfterburners MengskBCMissilePods2 GorgonAddWeapon,
+GhostAcademyMengsk,,,,,,,,,,BuildInProgressMengsk,ReactorQueue FireSuppressionSystem ChronoBoostTarget 
+GiantYeti,,,750,,,,,,,,
+GorgonCruiserMissile2,Gorgon Battlecruiser Missile,MISSILE,,,,,,,,,
+GreaterSpireStetmann,,,,,,,,,,,BuildingIs2x2
+GunTurret,,,150,,,,,,,SalvageSharedPlacementHelper,BuildingIs2x2
+GunTurretUnderground,,,150,,,,,,,SalvageSharedPlacementHelper,BuildingIs2x2
+HHBomberPlatform,,,,,,,,,,,
+HHCommandCenter,HH Command Center,,,,,,,,,,ChronoBoostTarget 
+HHRaven,,,,,,,,,,,HHRavenSensor HHArmyOOCRegenSpeed 
+Hatchery,,,750,,,,,,,,ZergBuildingDies9 QueenofVenomHatcherySearch makeCreep4x4 HatcheryLarvaDeath ChronoBoostTarget HatcheryDoubleQueue   
+HatcheryStetmann,,,1000,,,,,,,,ZergBuildingStetmannDies9 GameTime5Seconds ChronoBoostTarget GaryAreaHat StetmannBuildingDoubleQueue  
+HealingDrone,,,,,,,,,,  ,
+Hierophant,Hierophant ,,,2,,,,,PunisherGrenades2,,
+HighArchonTemplar,Aiur High Templar,,,,,,,,,Warpable ProgressRally BuildInProgress ArchonWarp  ,
+HighTemplarTaldarim,,,200,,150,,,,,Warpable VoidHighTemplarPsiOrb BuildInProgress attack AscendantSacrificeInstant  ,
+MarauderMengsk,Mengsk Aegis Guard,,200,,,,,,,,MarauderMengskVeterancyController 
+MedivacMengsk,,,,,,,,,,,MedivacMengskPermanentCloak SiegeTankMengskRangeBonus 
+MengskFirebat,Frostbat,,185,2,,,,,,StimpackMarauder,MercFirebatAttackCount
+ControlNexus,Control Nexus,,1000,1,1000,,11,,,SpawnUnit ArmSiloWithNuke,
+NovaEradicator,,,,2,,,,,UmojanLabWarbot NovaEradicatorFlamethrower,  ,NovaEradicatorFlamethrower
+NovaEradicatorMissileWeapon2,Annihilator Missile,MISSILE_INVULNERABLE,,,,,,,,,
+PrisonZealot,Prisoner Zealot,,,,100,,,,,GhostHoldFire GhostWeaponsFree,
+QueenCoopMini,Little Queen,,125,1,,2.25,9,-2,AcidSpines TalonsMissile Talons,stop attack move QueenBuild Transfusion2,
+Replicant,,,,,,,,,,,
+SIInfestedBunker,,,500,,,,,,,StopRedirect Rally BarracksTrain2 ,SIInfestedBunkerAutoSpawner 
+SJBattlecruiserWeapon2,Weapon — Battlecruiser,MISSILE_INVULNERABLE,,,,,,,,,
+Sentry,,,,,,,,,,GuardianShield2 FDTrainUnitForMorphSentry,
+SentryMini,Mini Sentry,,40,1,40,2.25,10,-2,DisruptionBeam,attack stop move Warpable ForceField GuardianShield2 ProgressRally BuildInProgress HallucinationArchon HallucinationColossus HallucinationHighTemplar HallucinationImmortal HallucinationPhoenix HallucinationProbe HallucinationStalker HallucinationVoidRay HallucinationWarpPrism HallucinationZealot HallucinationOracle HallucinationDisruptor HallucinationAdept VoidSentryShieldRepair FDTrainUnitForMorphSentrySmall,VoidSentrySubgroupModifier 
+Separatist,Separatist,,35,,,2.9492,,,,,
+SpitMissile2,Spit Missile,MISSILE_HALFLIFE,,,,,,,,,
+StoneZealot,,,,,,,,,,,
+TalDarimMothership,Alarak Mothership,,,,,,,,,,
+ThorMengsk,Mengsk Blackhammer,,800,,,,,,ThorsHammerMengsk ,330mmBarrageCannons,ThorMengskVeterancyController ThorMengskArmorAura 
+TorrasqueCorpse,Torrasque Corpse,,,,,,,,,,
+TurkeyMini,Mini Turkey,Critter,125,1,,2.25,9,-2,TurkeyMiniWeapon,attack,
+TychusMedicWeapon,Tychus Medic Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+HiveStetmann,,,,,,,,,,,
+HotSRaptor,Hunter Zergling,,40,,,,,,,HotSRaptorCharge FDTrainUnitForMorphHotSRaptor  ,MasteryZagaraZerglingDodgeChance
+HugeSwarmQueen,,,,,,,,,,,
+HugeSwarmQueenBurrowed,,,,,,,,,,,
+HurricaneMissileLeft2,Hurricane Missile Left,MISSILE_INVULNERABLE,5,,,,,,,,
+HurricaneMissileRight2,Hurricane Missile Right,MISSILE_INVULNERABLE,5,,,,,,,,
+HybridBehemoth,,,1250,,,,,,,,BybridShield
+HybridDominatorCoopBoss,,,,2,250,,,,,MoebiusSkill,TimeStopImmune PreventKnockback LavaDamageCoopImmune 
+HybridDominatorVoid,Void Hybrid Devastator,,200,,300,,,,,HybridDominatorVoidPsychicClones ZenithStonePsiStorm2 SOALaserAttack SpearofAdunSingleTarget ,
+HydraliskDenStetmann,,,,,,,,,,,
+HydraliskLurkerBurrowed,,,100,,,,,,,,
+Hyperion,,,,,,,,,,,
+InfestationPit,,,1000,,,,,,,,ZergBuildingDies6 ChronoBoostTarget  
+InfestationPitStetmann,,,,,,,,,,,
+InfestedStukov,,,,,,,,,,,
+InfestedStukovCoopBurrowed,,,300,,,,,,,,
+InfestorBurrowed,,,150,,,,,,,,
+InfestorStetmann,,,170,,,,,,,,
+InfestorStetmannBurrowed,,,170,,,,,,,,
+K5KerriganBurrowed,K5 Kerrigan,,,1,,,,,,Apocalypse KerriganMaelstrom KerriganVoidCoopEconDrop KerriganVoidCoopCrushingGripWave  ,HeroicFortitude 
+KarakFemale,,,,,,,,,,attack,
+KarakMale,,,,,,,,,,attack,
+KasaiSpaceWhale,,,,,,,,,,,
+KelMorianAutoTurret,Kelmorion AutoTurret,,,,,,,,,,FireSuppressionSystem BuildingIs2x2
+KelMorianMissileTurret,,,,,,,,,,,Detector11 UnderConstruction HellstormMissiles FireSuppressionSystem BuildingIs2x2
+KelMorianWorker,,,,,,,,,,BuildingBugSolution,
+Kerrigan,Kerrigan,,,,,,,,,,
+KerriganEpilogue022,Ascen Kerrigan,,1000,2,,2.6992,9,,CelestialBeamWeapon,stop attack move KerriganNova KerriganEpilogue03LineDashAttack KerriganEpilogue03LeapAttack KerriganMaelstrom,
+KerriganGhostLab,,,,,,,,,,WildMutation,
+KerriganGhostLabUnarmed,,,,,,,,,,,
+KerriganVoid,Void Kerrigan,,400,,,,,,,K5KerriganPsiStrikeMorph PsiStrikeWalk PrimalSlash KerriganVoidSpawnBanelings PrimalHeal K5DropPods     ,
+KorhalSporeCannon,,,250,,,,,,,,KorhalSporeCannonRegen  
+Kraith,,,1000,3,,2.25,,,Mitosaurus2,KraithCrashingCharge2 GhostHoldFire GhostWeaponsFree,
+LabBot,,,,,,,,,,attack,
+LabTurret,,,300,,,,,,,,LabTurretPoisonRange BuildingIs2x2
+LabTurretUp,,,300,,,,,,,GasTurretDouble,PoisonGasFiring BuildingIs2x2
+LairStetmann,,,1500,,,,,,,,StetmannBuildingDoubleQueue  
+LargeSwarmQueen,,,,,,,,,,,
+LargeSwarmQueenBurrowed,,,,,,,,,,,
+LeapingCritter,,,,,,,,,,,
+Leviathan,,,1000,,,,,,,LeviathanSpawnScourge,
+LurkerDenStetmann,,,,,,,,,,,
+LurkerMP,,,,,,,,,,,
+LurkerStetmannBurrowed,,,,,,,,,,,
+LurkerStetmannWeapon2,Lurker Stetmann Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+Lyote,,,,,,,,,,attack,
+MegalithCutter,Megalith,,750,,500,,,,RoguePurifierWeapon2,VirusCureBeam SOAPurifierBeam2 SOARepairBeam,PreventKnockback     
+MengskMedic,,,,,,,,,,,
+MercMedic,,,75,,,,,,,MercMedicHealCustom , 
+MissileTurretMengsk,Mengsk Missile Turret,,,,,,,,,BuildInProgressMengsk,Detector11 UnderConstruction BuildingIs2x2
+Moopy,,,,,,,,,,,
+Mothership,,,,,,,,,,,
+MothershipAiur06,Aiur Mothership,,300,,300,,,,,PhotonOvercharge TemporalField SOATimeFreeze SOAProxyPylon,AiurMothershipRadar
+MurvarCreepSpawnWeapon002,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon012,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon022,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon032,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon042,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon052,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon122,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon132,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon142,,MISSILE,,,,,,,,,
+MurvarCreepSpawnWeapon152,,MISSILE,,,,,,,,,
+MurvarRangedWeapon2,,MISSILE,,,,,,,,,
+MutaliskBroodlord,Swarm Brood Mutalisk,,,,,,,,,FDTrainUnitForMorphMutaliskBroodlord StukovInfestedWildMutation BroodLordQueue22 BroodLordHangar2,  
+MutatorAmonArtanis,Mutator Artanis,,,,,,,,,,
+MutatorAmonDehaka,Mutator Dehaka,,,,,,,,,,
+MutatorAmonDehakaBurrowed,,,,,,,,,,,
+MutatorAmonDehakaMirrorImage,Mutator Dehaka Mirror,,,,,,,,,,
+MutatorAmonDehakaMirrorImageBurrowed,,,,,,,,,,,
+MutatorAmonKarax,Mutator Karax,,,,,,,,,,
+MutatorAmonKaraxServitorWeaponA,Mutator Thrall,,,,,,,,,,
+MutatorAmonKerrigan,Mutator Kerrigan,,,,,,,,,,
+MutatorAmonKerriganBurrowed,Mutator Kerrigan,,,,,,,,,,
+MutatorAmonNova,Mutator Nova,,,,,,,,,,
+MutatorAmonRaynor,Mutator Raynor,,,,,,,,,,
+MutatorAmonTychus,Mutator Tychus,,,,,,,,,,
+MutatorAmonZagara,Mutator Zagara,,,,,,,,,,
+MutatorAmonZagaraBurrowed,Mutator Zagara,,,,,,,,,,
+MutatorAmonZeratul,Mutator Zeratul,,,,,,,,,,
+MutatorInfestedTurkeyDisgustingSpewWeapon2,Infested Turkey Bile Blast,MISSILE,,,,,,,,,
+MutatorInfestedTurkeyDisgustingSpewWeapon22,Infested Turkey Bile Blast,MISSILE,,,,,,,,,
+MutatorInfestedTurkeyDisgustingSpewWeapon222,Infested Turkey Bile Blast,MISSILE,,,,,,,,,
+MutatorInfestedTurkeyDisgustingSpewWeapon2222,Infested Turkey Bile Blast,MISSILE,,,,,,,,,
+MutatorTurkey,,,,,,,,,,,
+MutatorTurking,,,500,,,,,,,SpawnMiniTurkeyTurking TurkingWingThrow,
+RedstoneLavaCritter,,,,,,,,,,,CritterBurrow  
+RedstoneLavaCritterBurrowed,,,,,,,,,,,CritterBurrow 
+RedstoneLavaCritterInjured,,,,,,,,,,,CritterBurrow  
+RedstoneLavaCritterInjuredBurrowed,,,,,,,,,,,CritterBurrow 
+ReptileCrate,,,,,,,,,,attack FDTrainUnitForMorphReptileCrate,
+Scantipede,,,,,,,,,,attack,
+Sheep,,,,,,,,,,,
+Shredder,Shredder,,100,,,2,4,,ShredderWeapon,stop move attack UtilityBot2000ExplosionCircle UtilityBot2000ExplosionCross UtilityBot2000ExplosionDiagonal,
+NovaVulture,Vulture Nova,,,,,,,,,DeploySpiderMines2,
+NovaXThosExposedWeaknessUnit,,,1500,,,,,,,,
+NovaXThosFighterLaunchBayUnit,,,,,,,,,, ,
+NovaXanthosFlameTurret,,,,,,,,,,,
+NovaXanthosRailGunTurret,,,,,,,,,,,
+NovaXanthosRocketBarrage,,,,,,,,,,,
+PredatorRobot,Bulldozer,,240,2,,2.8515,10,-3,PredatorRobot,attack move stop PradatorGrinding,OutOfCombatLifeRegenPredatorRobot
+PukePuddle2,Acid Pool,,10,,,,,,,,PukePuddleSearch12
+CannonTank,Cannon Tank,,210,1,,2.25,11,-3,90mmCannons2,stop attack move,
+SlaynSwarmHostSpawnFlyer,,,,,,,,,,attack,
+SlivanPukeWeapon2,Sleevan Acid,MISSILE,,,,,,,,,
+SpaceCowCorpse,,,,,,,,,,SalvageSharedPlacementHelper,
+SpaceCowMedium,,,,,,,,,,,
+SpaceCowSmall,,,,,,,,,,FDTrainUnitForMorphSpaceCowSmall,
+SpiderMine,,,,,,,,,,,
+Thor,,,,,,,,,ThorsHammer LanceMissileLaunchers,attack move ThorAPMode SelfRepair 330mmBarrageCannons stop FDTrainUnitForMorphThor , 
+ThorAP,,,,,,,,,JavelinMissileLaunchers ,SelfRepair  , 
+ThornLizard,,,,,,,,,,attack,
+TreasureGoblin,,,,,,,,,,attack,TreasureGoblinRun 
+Turkemperor,Turkemperor,Critter,1250,3,,3,,-10,TurkemperorWeapon TurkeyemperorWeapon1 TurkeyemperorWeapon2 TurkeyemperorWeapon3 TurkeyemperorWeapon4,attack TurkemperorSpike TurkemperorSpawn MutatorInfestedTurkeyTerrifyingGobble2,
+Nexus,,,,,,,,,,TimeWarp2,
+NovaACLaserTurret,,,200,,,,,,,,BuildingIs2x2 
+NovaAcidPuddle,,,,,,,,,,,
+NovaCoop,Co-op Nova,,300,0,,,,,,NovaWeaponsFree NovaCoopCasterNuke NovaNukeTimer NovaEquipmentSwap NovaKitSwap NovaCoopDecoyTarget NovaGadgetPulseGrenades,NovaHelmetGhostVisorDetector NovaDetector NovaWeaponImprovedCanisterRifle NovaWeaponHellfireShotgun NovaPermanentlyCloaked NovaDecoyCooldown NovaNukeCooldown   
+NovaHero,Hero Nova,,100,,,,,,NovaWeaponBlazefireBlade NovaWeaponBlazefireBladeGun,SuperStimpackNova NovaWeaponsFree NovaHoldFire NovaNukeTimer NovaApolloCloak NovaHelmetDomination NovaReleaseMinion NovaArmorBlinkSuitBlink NovaGadgetDefensiveDroneSummon NovaWeaponBlazefireBladeShadowFury NovaPersonalDefensiveMatrix  ,
+NovaXanthosAssault,,,2000,,,2,,,XanthosFighterWeapon NovaXanthosFlameTurret2 NovaXanthosRailGunTurret2,NovaXanthosDeathLaser FighterHanger HangarQueue5 NovaXanthosRocketBarrage NovaWeaponPlasmaBlastNew,
+NydusNetwork,,,300,,,,,,,,ZergBuildingDies6 NydusNetworkAllyCreate ChronoBoostTarget   
+OdinAAWeapon2,Odin AA Mode,MISSILE,,,,,,,,,
+OdinMKIIWreckage,,,,,,,,,,HyperionKorhalRegen,
+OrbitalCommand,,,,,,,,,,CalldownMULE,CommandCenterQueue FireSuppressionSystem ChronoBoostTarget 
+OrbitalCommandFlying,,,,,,,,,,VehicleAfterburners,CommandCenterQueue ChronoBoostTarget  
+PerditionTurret,,,,,,,,,,stop  ,DistortionSensors BuildingIs2x2  
+PerditionTurretUnderground,,,,,,,,,,,DistortionSensors FireSuppressionSystem BuildingIs2x2
+PlanetaryFortress,,,2000,,,,,,,VespeneDroneCast ,CommandCenterQueue ChronoBoostTarget  
+QueenClassic,,,,,,,,,,,
+QueenMP,,,,,,,,,,,
+RavenMengsk,,,,,,2.5,,,,,
+RavenMengskSieged,,,,,,,,,,,RavenMengskPropagandaAura 
+Raven_BlackOps,,,,,,,,,,,
+Raynor01,Raynor Commando,,,,,,,,,,
+Reaver,,,,,,,,,,HangarQueue52 ReaverHangar2 ReaverBombScarub GhostWeaponsFree GhostHoldFire,
+RedstoneSalamander,Yagdra,,,,,,,,,,
+RoachCorpserBurrowed,Corpser Roach,,,,,,,,,,RoachRegenDummy  
+RoachWarrenStetmann,,,,,,,,,,,
+RoguePurifier,,,750,,500,,,,,PurifierWardenTrain,
+SIArmory,,,,,,,,,,,ZergBuildingDies6  
+SIBarracks,,,,,,,,,,,ZergBuildingDies6   
+SICivilianStructure,,,,,,,,,,,ZergBuildingDies6 ChronoBoostTarget  
+SICommandCenter,,,,,,,,,,,
+SIDroneBurrowed,,,,,,,,,,,
+SIEngineeringBay,,,,,,,,,,,ZergBuildingDies6  
+SIFactory,,,,,,,,,,,ZergBuildingDies6   
+SIInfestedBunkerUprooted,,,500,,,2,,,InfestedBunkerFakeUprootedMelee,,DisableRedirect  
+SIMissileTurret,,,,,,,,,,,BuildingIs2x2 
+SIMissileTurretFlying,,,,,,,,,,,BuildingIs2x2
+SIQueen,,,,,,,,,,,
+SIStarport,,,,,,,,,,,ZergBuildingDies6   
+SISupplyDepot,,,,,,,,,,,ZergBuildingDies6 BuildingIs2x2
+SISupplyDepotLowered,,,,,,,,,,,BuildingIs2x2
+SJPirateCapitalShip,,,,,,,,,,,
+SOAMothership,,,,,,,,,,,
+SOAMothershipLineAttackWeapon2,SOA Mothership Linear Weapon,MISSILE_INVULNERABLE,,,,,,,,,
+SOAMothershipv4,Tal’darim Mothership,,300,,300,,,,,VoidSentryBlackHole3 AlarakStructureOvercharge   ,CommanderPrestigeAlarakDeathFleetPowerSource 
+SS_TerraTron,Terratron,,2000,2,,1.3007,,,SS_TerraTron,SS_TerraTronBeamAttack2 TerraTronClaw TerraTronBunker TerraTronEngineeringBay VehicleAfterburners,
+SS_TerraTronSaw,,,,,,,,,,,
+SelendisCoop,Mothership Selendis,,,,,,,,,,SOASummonSelendisPlanetCracker 
+SentryPhasing,,,,,160,,,,,VoidSentryMobileMode VoidSentryShieldRepair2 ,OutOfCombatEnergyRegenSentryPurifier  
+SentryPurifier,,,,,160,,,,,TimeWarp2,VoidSentryChronoBeamRally VoidSentryChronoBeamRallyB 
+ShieldBattery,,,75,,50,,,,,,BuildingIs2x2
+ShrineGuardian,Ascendant,,,,,,,,,,
+Slivan,,,750,,,2.25,,,SlivanRanged2,SlivanPuke CoopMurvarSpawnCreepersTarget,
+SpawningPoolStetmann,,,850,,,,,,,,
+SpineCrawler,,,,,,,,,,,BuildingIs2x2 
+SpineCrawlerStetmann,,,350,,,,,,,,BuildingIs2x2
+SpineCrawlerUprooted,,,,,,,,,,,BuildingIs2x2
+SpireStetmann,,,,,,,,,,,BuildingIs2x2
+SporeCrawler,,,,2,,,,,,,UnderConstruction BuildingIs2x2 
+SporeCrawlerUprooted,,,,2,,,,,,,BuildingIs2x2
+StalkerShakuras,Slayer,,140,,120,,,,,,AlarakStalkerPhasingArmor
+Stank,,,1500,3,,,,,,StukovInfestedWildMutation22,
+StarportMengsk,,,,,,,,,,BuildInProgressMengsk,ReactorQueue FireSuppressionSystem ChronoBoostTarget ChronoBoostBlackOpsStarport 
+SunkenColony,,,250,,,,,,,,BuildingIs2x2
+SupplyDepotLowered,,,,,,,,,,SalvageSharedPlacementHelper,FireSuppressionSystem BuildingIs2x2
+SwarmHostBurrowedMP,,,,,,,,,,,
+SwarmHostMP,,,,,,,,,,,
+SwarmQueen,,,500,,,,,,,que1 NoxiousCreep AbathurMend NiadraSpawnHydralisk NiadraSpawnRoach NiadraSpawnZergling,
+SwarmQueenBurrowed,,,500,,,,,,,,
+Talis,,,,,,,,,,,
+Tassadar,,,,,,,,,EnergyBall2,Warpable ProgressRally BuildInProgress TalDarimVortex attack FeedbackTassadar,
+Termagant,Tomagant,,55,,,,,,,FDTrainUnitForMorphTermagant AdrenalRush,
+Genestealer,Genestealer,,175,1,,,,,,FDTrainUnitForMorphGenestealer,
+CivilianFemale,,,35,,,2,,,,,
+Colonist,,,35,,,2,,,ThrowMolotov2 , Stimpack,
+ColonistFemale,,,45,,,2,,,,,
+ColossusPurifier,Purifier Colossus,,,,,,,,,,
+ColossusTaldarim,,,,,,,,,,ColossusTaldarimSkill,
+CorruptorStetmann,,,,,,,,,,stop attack move CorruptorStetmannMissilePods CorruptorStetmannCausticSpray FDTrainUnitForMorphCorruptorStetmann Corruption,
+CorsairMP,,,,,,,,,,BuildingStasis2,CorsairDisableFakeWeapon CorsairPermanentCloak VorazunCloakedShieldRegenPermanent 
+CycloneWreckage,,,,,,,,,,,Unrepairable AllUnitBehaviorController 
+DOMScientist,Science Officer,,75,,,2.25,,,,ScientistPlaceTurret NanoRepair2,
+DarkArchon,,,,,,,,,,,
+DarkTemplarAiur,,,,,,,,,,DarkTemplarShadowDash VoidDarkTemplarDeepShadowBlink VoidDarkTemplarPowerStrike,VoidDetectorRadar DarkTemplarRecallToDarkShrine 
+DarkTemplarShakuras,Shakuras Dark Templar,,60,,130,,,,,ArchonAdvancedMerge DarkTemplarShadowDash VoidDarkTemplarPowerStrike VoidDarkTemplarDeepShadowBlink ArchonWarp,VoidDetectorRadar DarkTemplarRecallToDarkShrine VorazunCloakedShieldRegenPermanent 
+DarkTemplarTalDarimShadowClone,,,,,,,,,,,
+DarkTemplarTaldarim,,,,,,,,,,DarkTemplarShadowFury VoidDarkTemplarDeepShadows,VoidDetectorRadar 
+Defiler,,,180,2,,,,,,,
+DefilerMP,,,180,2,,,,,,que1 FDTrainUnitForMorphDefilerMP  ,
+DehakaDrone,,,,,,,,,,BuildingBugSolution,
+DehakaDroneBurrowed,,,,,,,,,,,
+DehakaHydraliskLevel2,,,125,,,,,,,FDTrainUnitForMorphDehakaHydraliskLevel2 HyperionVoidCoopHyperjump HydraliskFrenzy Impale,
+DehakaHydraliskLevel2Burrowed,,,125,,,,,,,,
+DehakaLocust,,,100,,,,,,,,
+DehakaMutaliskLevel3,,,,,,,,,,,DehakaMutaliskDamageReduction PrimalReconstitutionCooldownIndicator AllUnitBehaviorController
+HydraliskStetmann,,,,,,,,,HydraliskNeedleSpinesStetmann HydraliskHellfireMissilesStetmann,HydraliskStetmannMissilePowerOn HydraliskStetmannMissilePowerOff FDTrainUnitForMorphHydraliskStetmann,HydraliskStetmannMissilePowerOn 
+HydraliskLurker,Mutant Lurker Hydralisk,,100,,,,,,,BurrowHydraliskLurkerDown HydraliskFrenzy FDTrainUnitForMorphHydraliskLurker Impale,
+HydraliskImpaler,Impaler Hydralisk,,100,,,,,,,BurrowHydraliskImpalerDown HydraliskFrenzy FDTrainUnitForMorphHydraliskImpaler Impale2 ,
+OverlordStetmann,,,,,,2.75,,,,OverlordStetmannTransport ,SupplyLT1 GenerateCreepHealingBehavior 
+Scourge,,,,,,,,,,FDTrainUnitForMorphScourge,SupplyLT1 NoScrapDrop 
+DehakaMutaliskLevel3FightMorph,,,,,,,,,,,DehakaMutaliskDamageReduction DehakaMutaliskFightMorphToDehakaMutalisk 
+DehakaPrimalSwarmHost,Primal Creeper Host,,,,,,,,,,DehakaPrimalSwarmHostUnburrowedPassive
+DehakaPrimalSwarmHostBurrowed,Primal Creeper Host,,,,,,,,,,
+DehakaRoachLevel2,,,,,,,,,,FDTrainUnitForMorphDehakaRoachLevel2,
+DehakaRoachLevel2Burrowed,,,,,,,,,,,
+DehakaRoachLevel3,,,,2,,,,,,,
+DehakaRoachLevel3Burrowed,,,,2,,,,,,,
+DehakaSwarmHost,Primal Swarm Host,,,,,,,,,FDTrainUnitForMorphDehakaSwarmHost,DehakaSwarmHostUnburrowedPassive
+DehakaUltraliskLevel2,,,,,,,,,,FDTrainUnitForMorphDehakaUltraliskLevel2,DehakaUltraliskBash Frenzy OutOfCombatLifeRegenPrimalUltralisk
+DehakaUltraliskLevel2Burrowed,,,,,,,,,,,Frenzy OutOfCombatLifeRegenPrimalUltralisk
+DehakaZerglingLevel2,,,80,,,,,,,FDTrainUnitForMorphDehakaZerglingLevel2,
+DehakaZerglingLevel2Burrowed,,,80,,,,,,,,
+DiamondbackWreckage,,,,,,,,,,,Unrepairable  
+Disruptor,,,,,,,,,,attack FDTrainUnitForMorphDisruptor PurificationNovaTargeted,  
+Disruptor2,Destroser,,100,1,200,2.25,9,-4,DisruptorPsiBlast2,stop move Warpable attack FenixPurificationNova,
+DominionKillTeam,Dominion Kill Team,,,,,,,,,,
+Dragoon,,,,,,,,,,FDTrainUnitForMorphDragoon, 
+DroneBurrowed,,,,,,,,,,,
+DroneStetmann,,,,,,,,,,BuildingBugSolution,
+DukesRevenge,,,,,,,,,DRCannonsG DRCannonsA  ,VehicleAfterburners,
+DuskWing,,,,,,,,,,, 
+FenixClolarionCarrier,,,,,,,,,,,
+FenixKaldalisZealot,,,250,,250,,,,,VoidZealotShieldRestore GuardianShieldVoid22 FenixThunderousChargeCoop2,
+FenixMojoScout,,,,,,,,,,,
+FenixProbiusProbe,,,,,,,,,,,
+Gargoyle,Gargoyle,,125,,,,,,,,
+GenestealerBroodlord,Genestealer Lord,,280,1,,,,,,AdrenalRush,
+GhostAlternate,,,,,,,,,,,
+GhostAlternateDetectorCone,,,,,,,,,,,DetectorCone9 
+GhostDetectorCone,,,,,,,,,,,DetectorCone9 
+GhostFemale_BlackOps,,,150,,,3.25,,,,TacNukeStrike, 
+GhostLaserLines,,,,,,,,,,,
+GhostVulture,Ghost Vulture,,175,,,3.25,,,,VultureSpiderMines2 TacNukeStrike,
+Ghost_BlackOps,,,,,,,,,,,PermanentlyCloaked 
+Goliath,,,175,,,,,,,FDTrainUnitForMorphGoliath,GoliathCliffJump RegenerativeBioSteelGoliath 
+GoliathWreckage,,,,,,,,,,,
+Goliath_BlackOps,,,,,,,,,,,
+HERC,,,200,,,,,,,HERCSkillPull FDTrainUnitForMorphHERC HercGrapple2,PredatorRegen
+HHBattlecruiser,,,,,,,,,,,HHYamatoShotsActivate HHArmyOOCRegenSpeed 
+HHHellion,HH Hellion,,,,,,,,,,NoScrapDrop 
+HHHellionTank,HH Hellbat,,,,,,,,,,HHHellbatDeathPassive 
+HHReaper,HH Wraith,,,,,,,,,,ReaperRegen NoScrapDrop HHreaperNotDied
+HHReaperFlying,,,,,,,,,,,ReaperRegen NoScrapDrop HHreaperNotDied
+HHSCV,HH SCV,,,,,,,,,TerranBuild BuildingBugSolution,
+HHVikingAssault,,,300,,,,,,,,HHArmyOOCRegenSpeed 
+HHWidowMine,HH Spider Mine,,,,,,,,,,NoScrapDrop HHWidowMineBlossom WidowMineUnburrowedPassive2
+HHWidowMineBurrowed,HH Spider Mine,,,,,,,,,, HHWidowMineBlossom
+HHWraith,,,300,,,,,,,,HHWraithPermanentCloak HHArmyOOCRegenSpeed 
+HammerSecurity,,,150,,,,,,,,
+HellbatBlackOps,,,225,,,,,,,,NovaStunResistance 
+HellbatWreckage,,,,,,,,,,,
+HellionBlackOps,,,150,,,,,,,,NovaStunResistance 
+HellionWreckage,,,,,,,,,,,
+HelsAngelAssault,,,,,,,,,,,
+HelsAngelFighter,,,,,,,,,,,
+Hercules,Spe-Hercules,,,,,3,,,,HerculesTransport2, 
+HerculesLander,,,,,,,,,,,BuildingIs2x2
+HighTemplar,,,,,,,,,,FDTrainUnitForMorphHighTemplar,
+HotSHunter,Hunter Baneling,,,,,,,,BanelingExplode4   ,Explode4  ,BanelingExplode4 ImmuneGasTurret
+HotSHunterBurrowed,,,,,,,,,,Explode4 ,BanelingExplode4 ImmuneGasTurret
+HotSNoxious,Noxious,,,3,,,,,,,VorazunCloakDamageBoostPermanentUltraliskBurrowCharge ImmuneGasTurret
+HotSNoxiousBurrowed,,,,3,,,,,,,ImmuneGasTurret
+HotSRaptorBurrowed,,,40,,,,,,,,
+HotSSplitterlingBig,Swarm Baneling,,,,,,,,BanelingExplode3 ,MorphSplitterlingBigToMedium Explode3  ,BanelingExplode3 NoScrapDrop ImmuneGasTurret
+HotSSplitterlingBigBurrowed,,,,,,,,,,Explode3 ,BanelingExplode3 NoScrapDrop ImmuneGasTurret
+HotSSplitterlingMedium,,,,,,,,,BanelingExplode5 ,ExplodeSmall ,ImmuneGasTurret
+HotSSplitterlingMediumBurrowed,,,,,,,,,,,ImmuneGasTurret
+HotSSwarmling,Swarm Zergling,,45,,,,,,,MorphZerglingToSplitterling FDTrainUnitForMorphHotSSplitterlingBig ,MasteryZagaraZerglingDodgeChance 
+HotSSwarmlingBurrowed,,,45,,,,,,,,
+HotSTorrasqueBurrowed,,,,,,,,,,,  TorrasqueDontDie
+HoverHellbat,,,,,,,,,,,
+HoverHellion,,,,,,,,,,,
+HoverSiegeTank,,,,,,,,,,,
+HoverSiegeTankSieged,,,,,,,,,,,
+HunterKiller,,,,,,,,,,HydraliskFrenzy,ZagaraOwned 
+HunterKillerBurrowed,,,,,,,,,,,
+Hunterling,,,400,2,,,,,,,
+Hybrid,,,500,,,,,,,,HybridUnitDummy BybridShield2
+HybridBehemothCoopBoss,,,,,,,,,,,
+HybridChannel,,,,,,,,,,,
+HybridDestroyer,,,,,,,,,,,
+HybridDominator,,,200,,300,,,,,ZenithStonePsiStorm2 DarkTemplarShadowDash,
+HybridReaver,,,,,,,,,,,
+HydraliskBurrowed,,,,,,,,,,,
+HydraliskImpalerBurrowed,,,100,,,,,,,,
+HydraliskMengsk,,,,,,,,,,,MengskZergSpawnDelay MengskZergTimedLife 
+HydraliskMengskBurrowed,,,,,,,,,,,
+ImmortalAiur,Aiur Immortal,,100,,150,,,,PhaseDisruptors2,VoidImmortalSuperCannons,
+ImmortalShakuras,,,,,,,,,,PlasmaMissile,
+ImmortalTaldarim,,,,,,,,,,,
+Impaler,,,,2,,,,,,,
+ImpalerAbathur,,,,,,,,,,,
+ImpalerAbathurBurrowed,,,,,,,,,,,ImpalerGenerateCreep 
+ImpalerBurrowed,,,,2,,,,,,DeepBurrowCustom,ImpalarAttackIngnoreRoundNo
+ImpalerDehaka,Primal Imparler,,,,,,,,,,
+InfestedAbominationBurrowed,,,,2,,,,,,, 
+InfestedCivilianBurrowed,,,50,,,,,,,,
+InfestedMedic,,,250,,,2.25,,,,heal,
+InfestedSiegeBreaker,Infested Siege Breaker,,,,,,,,,,
+InfestedSiegeBreakerSieged,Infested Siege Breaker,,,,,,,,,,
+InfestedStukovCoop,,,300,,,,,,,StukovInfestedTerrans,HeroCCImmunity 
+InfestorTerran,,,,,,,,,,,
+InfestorTerranBurrowed,,,,,,,,,,,
+K5Kerrigan,K5 Kerrigan,,300,1,,,,,,Apocalypse K5KerriganBurrow KerriganMaelstrom GuardianShield22 KerriganVoidCoopCrushingGripWave          ,HeroicFortitude 
+KerriganChar,Char Kerrigan,,500,,,,,,,,ForceShieldSpell ForceShield Detector10  
+KerriganCharBurrowed,Char Kerrigan,,500,,,,,,,,ForceShieldSpell ForceShield  
+Larva,,,,2,,2.25,,,,LarvaEgg0 stop move attack FDTrainUnitForMorphLarva,  
+LarvaStetmann,,,,2,,2.25,,,,LarvaEgg1 stop move attack, 
+LarvalQueen,Queen Larva,,75,,,2.25,,,NeedleClawsLarva,attack,
+Liberator,,,,,,,,,,FDTrainUnitForMorphLiberator, 
+LiberatorAG,,,,,,,,,,, 
+LiberatorAG_BlackOps,,,,,,,,,,,
+Liberator_BlackOps,,,,,,,,,,,
+Lictor,Lictor,,,,,,,,, ,
+Locust,,,,,,,,,,,
+LocustMP,,,,,,,,,,,
+LocustMPFlying,,,,,,,,,,,
+Loki,,,,,,,,,,,
+Lurker,Mutant Lurker,,,,,,,,,,
+LurkerBurrowed,,,,,,,,,,,
+LurkerMPBurrowed,,,,,,,,,,,
+LurkerStetmann,,,,,,,,,,,
+MaarChannel,,,,,,,,,,,
+Marauder_BlackOps,,,210,,,,,,,StimpackMarauder MagrailMunitionsMarauder ,
+Marine_BlackOps,,,120,,,,,,,,
+Medivac_BlackOpsSpawnerUnit,,,,,,,,,,,
+MengskBC,,,,,,,,,,,
+MengskBanshee,,,,,,,,,,,
+MengskDiamondback,,,,,,,,,,ChainRailgun2,
+MengskGoliath,,,275,,,,,,,,
+MengskHellion,,,120,,,,,,,,
+MengskReaper,Elite Reaper,,60,,,,,,MengskReaperD8Charge ,Stimpack KD8Charge,ReaperRegen
+MengskSiegeTank,,,,,,,,,,,
+MengskSiegeTankSieged,,,,,,,,,,,
+MengskThor,,,,,,,,,,BlackHammerWeaponExchange 330mmBarrageCannons,
+MengskVikingAssault,,,180,,,,,,,VehicleAfterburners,
+MengskVikingFighter,,,180,,,,,,,VehicleAfterburners,
+MengskWraith,,,,,,,,,,,SwannBurstLaserMovementBuff2 SwannGeminiMissileMovementBuff
+MercHellion,Elite Hellion,,120,,,,,,MercHellionWeapon,,
+MercVulture,Elite Vulture,,,,,,,,,DeploySpiderMines22,
+MilitarizedColonistShip,,,1250,2,,,,,,,FireSuppressionSystem2 BuildingIs2x2
+MilitarizedColonistShipFlying,,,1250,2,,2.25,,,,,FireSuppressionSystem2 BuildingIs2x2
+Mitosaurus,,,750,3,,,,,,MitosaurSpawnB,
+Mohandar,,,,,,,,,,,
+Monitor,,,,,,,,,,ObserverSquadSight,Detector11 HavocPermanentCloak   
+MothershipCore,,,,,,,,,,TemporalField move stop attack Warpable FDTrainUnitForMorphMothershipcore PhotonOvercharge SOAProxyPylon,
+MurlocMarine,,,,,,,,,,,
+MutaliskMengsk,,,,,,,,,,,MengskZergSpawnDelay MengskZergTimedLife MutaliskMengskAirDropDelay MutaliskMengskAirDrop 
+MutaliskViper,Viper Mutalisk,,,,,,,,,FDTrainUnitForMorphMutaliskViper Yoink2 StukovInfestedWildMutation,
+MutatorHybridImmortalDead,,,500,25,,,,,,,ImmuneToDamageKerriganEpil2
+MutatorStoneZealot,,,,,,,,,,,
+Nova,,,,,,,,,,HeroArmNuke NovaBasicCloak,
+NovaInfestedBanshee,,,,,,,,,,BurrowNovaInfestedBansheeDown ,
+NovaInfestedBansheeBurrowed,,,,,,,,,,,
+NovaShip,,,,,,,,,,NovaGriffinBombingRunExecute,
+ObserverSiegeMode,,,,,,,,,,,ObserverAuroraSearch
+OdinMKII,,,750,,250,,,,,TychusOdinNuclearStrike,
+Omegalisk,,,1250,,,,,,,Rampage,OmegaliskShield
+OmegaliskBurrowed,,,1250,,,,,,,,
+OmegaliskChrysalis,,,,,,,,,,,
+OmegaliskCorpse,,,,,,,,,,,
+OracleStasisTrap,,,,,,,,,,,OracleTimedLife OracleStasisTrapTargetRange
+OverlordTransport,Overlord Transport,,,,,2.8398,,,,,
+Overseer,,,,,,2.75,,,,FDTrainUnitForMorphOverlordStetmann,SupplyLT1 
+OverseerSiegeMode,,,,,,,,,,,SupplyLT1 OverseerBuff
+OverseerStetmann,,,,,,2.75,,,,SpawnChangeling2 Contaminate2,SupplyLT1 
+OverseerStetmannSiegeMode,,,,,,,,,,SpawnChangeling2 Contaminate2,SupplyLT1 OverseerStatmannBuff
+PhoenixAiur,Aiur Phoenix,,,,,,,,,GravitonBeamVoidCampaign Warpable ProgressRally , 
+PhoenixPurifier,,,300,,,,,,ArtanisIonCannons2,Warpable ProgressRally MirageGravitonBeamVoidCampaign UrunsFury2 ,VoidPhoenixPhasingArmor 
+PitMalash,,,150,,150,,,,,,
+PowerTowerStetmann,,,,,,,,,,,
+Predator,,,200,,,,,,,FDTrainUnitForMorphPredator,OutOfCombatLifeRegenPredator
+PreserverA,,,100,,50,,,,EnergyBall,attack Feedback2,
+PreserverC,,,,,,,,,,,
+PrimalHydraliskBurrowed,,,,,,,,,,,
+PrimalRoachBurrowed,,,165,,,2.5,,,,stop move,
+PrimalTownHall,,,550,,,,,,,move,BuildingIs2x2
+PrimalTownHallUprooted,,,300,,,,,,Ravasaur32,PrimalTownHallRoot     ,BuildingIs2x2
+PrimalUltraliskBurrowed,,,650,3,,,,,,,
+PrimalZerglingBurrowed,,,65,,,,,,,,
+PrisonerCivilian,Civilian Prisoner,,50,,,2,,,NP3,attack,
+PrisonerSpectre,Special Prisoner,,75,,,2,,,NP2,attack,
+Probe,,,,,,,,,,BuildingBugSolution, 
+Pygalisk,,,175,1,,,,,,BurrowPygaliskDown, 
+Queen,,,,,,,,,,QueenBurstHeal SpawnLarva BioMechanicalTransfusion BuildingBugSolution SpawnMiniTurkeyTurking22 ,
+QueenBurrowed,,,,,,,,,, ,
+QueenCoopBurrowed,,,,,,,,,,,
+RavagerAbathur,,,,,,,,,,BurrowRavagerAbathurDown RavagerAbathurCorrosiveBile   ,
+RavagerAbathurBurrowed,,,,,,,,,, ,
+RavagerBurrowed,,,,,,,,,,,
+RavagerStetmann,,,120,,,,,,,,
+RavagerStetmannBurrowed,,,120,,,,,,,,
+Ravasaur,,,,,,,,,,FDTrainUnitForMorphRavasaur,
+RavasaurBurrowed,,,,,,,,,,,
+Ravener,Ravener,,,,,,,,,HydraliskFrenzy,
+RavenerBurrowed,Ravener,,,,,,,,,,
+Raynor,Raynor Commando,,300,,,,,,,,
+RaynorCommando,Raynor Sniper,,300,,,,,,,SnipeRayner,  
+Ripper,Reaper,,,,,,,,,,
+RoachBurrowed,,,,,,,,,,  ,RoachRegenDummy  
+RoachCorpser,Corpser Roach,,,,,,,,, , 
+RoachStetmannBurrowed,,,165,,,,,,,,
+RoachVile,Vile Roach,,160,,,,,,,MorphRoachVileToRavager   ,AbathurPropArmor RoachVileShield
+RoachVileBurrowed,,,160,,,,,,,  ,RoachVileShield
+RoguePurifierSupportDroneA,,,,,50,,,,,,
+RoguePurifierSupportDroneB,,,,,,,,,,VulcanChampionShieldRestore2,
+SCVMengsk,,,,,,,,,,BuildingBugSolution,
+SIDrone,Stukov Drone,,,,,,,,,BuildingBugSolution,
+SIInfestedCivilian,,,,,,,,,ThrowMolotov3,,TimeStopHaste NoScrapDrop 
+SIInfestedCivilianBurrowed,,,,,,,,,,,TimeStopHaste NoScrapDrop 
+SIInfestedMarine,,,55,,,,,,,,
+SIInfestedMarineBurrowed,,,55,,,,,,,,
+SIInfestedTrooper,,,,,,,,,,,
+SIInfestedTrooperBurrowed,,,,,,,,,,,
+SILarva,Stukov Larva,,,2,,2.25,,,,stop move attack, 
+SILiberator,,,,,,,,,,, 
+SIOverlord,Stukov Overlord,,,,,,,,,,
+SISCV,,,,,,,,,,BuildingBugSolution,
+SIWraith,,,,1,,,,,,StukovInfestedWildMutation32,
+SJHyperion,Horner Hyperion,,,,,,,,,,
+SJSpaceStationValerian,,,1500,,,1.75,,,LaunchValkyrie,SJSpaceStationValerianHangerValkyrie move HangarQueue5,
+ScienceVessel,,,,,,,,,,DefensiveMatrixTarget FDTrainUnitForMorphScienceVessel  ,
+ScientistOfficer,,,75,,,2.25,,,,ScienceVesselNanoRepairDouble ScientistPlaceTurret,
+Scout,,,,,,,,,,, 
+ScoutMP,,,,,,,,,,,
+SentryAiur,Aiur Sentry,,,,,,,,,GuardianShieldVoid2 ForceField HallucinationArchon HallucinationColossus HallucinationHighTemplar HallucinationImmortal HallucinationPhoenix HallucinationProbe HallucinationStalker HallucinationVoidRay HallucinationWarpPrism HallucinationZealot HallucinationOracle HallucinationDisruptor HallucinationAdept,
+SentryFenix,,,,,,,,,,FDTrainUnitForMorphSentryFenix,
+SentryFenixPhasing,,,,,,,,,,,SentryPowerSource FenixSentryGuardianZonePhasingMode 
+ShadowBattlecruiser,,,1000,,,,,,ShadowBattlecruiserGround1 ShadowBattlecruiserGround2 ShadowBattlecruiserGround3 ShadowBattlecruiserGround4 ShadowBattlecruiserGround5 ShadowBattlecruiserGround6 ShadowBattlecruiserGround7 ShadowBattlecruiserGround8 ShadowBattlecruiserGround9 ShadowBattlecruiserGround10 ShadowBattlecruiserGround11 ShadowBattlecruiserGround12 ShadowBattlecruiserGround13 ShadowBattlecruiserGround14 ShadowBattlecruiserGround15 ShadowBattlecruiserGround16,MengskBCMissilePods22 ShadowBattlecruiserReinforcements VehicleAfterburners,
+SiegeBreaker,,,,,,,,,,,
+SiegeBreakerSieged,,,,,,,,,,,
+SiegeTankSieged,,,,,,,,,,VehicleAfterburners   , 
+SiegeTankSieged_BlackOps,,,425,,,,,,,,UnknownBehavior2
+SiegeTankWreckage,,,,,,,,,,,
+SiegeTank_BlackOps,,,425,,,,,,,,
+Spectre,,,,,,,,,,UltrasonicPulse Obliterate SpectreHoldFire SpectreWeaponsFree CloakingDrone FDTrainUnitForMorphSpectre    ,
+SpectreNuke,,,,,,,,,,,
+Spinegaunt,Spinegunt,,55,,,,,,,,
+SporeMine,Spore Mine,,,,,,,,,,
+Spotter,,,,,,,,,,SpotterSpawnChangeling Contaminate3,
+StalkerPurifier,,,140,,120,,,,,Concentration,
+StationOfficer,,,75,,,2.25,,,,ScientistPlaceTurret ScientistPlaceTurret2 NanoRepair3,
+Stetmann,,,200,,,,,,,UgentHeal,OutOfCombatEnergyRegen OutOfCombatEnergyRegenDummy 
+StukovApocalisk,,,1000,3,,,,,,SIClusterRockets2,Frenzy TimeStopHaste NoScrapDrop 
+StukovInfestedDiamondBack,,,,,,,,,,,StukovInfestedDiamondSlimePuddleCreator DiamondBackSnareAutoCastCheck  
+StukovInfestedTerran,,,,,,,,,,,
+Supplicant,,,,,,2.25,,,,Warpable,UnderConstructionOrDeadTracker 
+Swann,,,,,,,,,,DutchPlaceTurret2,
+SwarmHostBurrowed,,,,,,,,,,  ,SwarmHostCreep 
+SwarmHostRooted,,,,,,,,,,,
+SwarmHostSplitA,Insect Swarm Host,,,,,,,,,LocustFlyingLaunch,SwarmHostSplitAUnburrowedPassive
+SwarmHostSplitABurrowed,,,,,,,,,,,
+SwarmHostSplitARooted,,,,,,,,,,,
+SwarmHostSplitB,Burrow Swarm Host,,,,,,,,,LocustLaunchCreeper,SwarmHostSplitBUnburrowedPassive
+SwarmHostSplitBBurrowed,,,,,,,,,,,SwarmHostClock
+SwarmHostSplitBPlacement,,,,,,,,,,,
+SwarmHostSplitBRooted,,,,,,,,,,,
+Swarmlord,Swarmlord,,,,,,,,,,
+TaurenSpaceMarine,,,150,1,,2.25,,,,StimpackMarauder,
+TempestPurifier,Purifier Tempest,,,,,,,,,LightningBomb2,
+TermagantMotyxia,Tomagant Motyxia,,25,,,,,,DevourerBiomorph2,,
+TermagantReaper,Tomagant Reaper,,,,,,,,DevourerBiomorph3,,
+ThorMengskSieged,,,500,,,,,,,,ThorMengskVeterancyController ThorMengskSiegeAttackRate  
+ThorWreckage,,,,,,,,,,,
+TitanMechAssault,,,,,,,,,,,
+TitanMechFighter,,,,,,,,,,,
+Tosh,,,,,,,,,,CloakingDroneElite2,
+ToxicNest,,,,,,,,,,,ImmuneGasTurret
+ToxicNestBurrowed,,,,,,,,,,,AbathurHiddenToxicNest MasteryAbathurToxicNestRespawn ToxicNestBurrowedTimedLife ImmuneGasTurret
+TrooperMengsk,,,,,,,,,,FDTrainUnitForMorphTrooperMengsk,
+TrooperMengskAA,,,,,,,,,,,
+TrooperMengskImproved,,,,,,,,,,,
+ChangelingTurkey,Changeling,Critter,140,1,,2.25,9,-2,,attack,ChanglingTimedLife ChangelingDisable
+TurkeyNormal,Turkey,Critter,150,1,,2.25,9,-2,TurkeyNormalWeapon,attack Charge,
+Primalisk,Primalisk,Critter,500,3,,2.25,9,-2,PrimaliskWeapon,attack,
+TurkeyGiant,Giant Turkey,Critter,225,1,,2.25,9,-2,TurkeyGiantWeapon,attack,
+TurkeyInfested,Infested Turkey,Critter,150,1,,2.25,9,-2,TurkeyInfestedWeapon,attack Charge,
+TychusArmory,,,,,,,,,,,UnderConstruction 
+TychusChaingun,,,,,,,,,,,
+TychusCommandCenter,Tychus Command Center,,,,,,,,,,CommandCenterQueue GameTime5Seconds ChronoBoostTarget 
+TychusCommandCenterFlying,,,,,,,,,,,CommandCenterQueue ChronoBoostTarget 
+TychusGhostAcademy,,,,,,,,,,,UnderConstruction 
+TychusHERC,,,500,2,,,,,,,TychusHercGrappleStunPassive1
+TychusMarauder,,,,,,,,,,,
+TychusMedivacPlatform,,,,,,,,,,,TychusMedivacCooldownTracker ChronoBoostTarget 
+TychusMercCompound,,,,,,,,,,,UnderConstruction 
+TychusOdin,Tychus Odin,,1000,,,,,,,NovaOdinAnnihilate2 OdinCoopDashAttack2,HeroCCImmunity TychusCalldownOdinInitialOdinFallingStun Frenzy TychusOdinDeathPassive
+TychusReaper,,,400,,,,,,,,TychusHeroCount ReaperJump TychusReaperBombDamage AllUnitBehaviorController 
+TychusResearchCenter,,,,,,,,,,,
+TychusSCV,Tychus SCV,,,,,,,,,BuildingBugSolution,
+TychusSCVAutoTurret,Tychus Auto-Turret,,,,,,,,,,FireSuppressionSystem Detector7 BuildingIs2x2
+TychusWarhound,,,,,,,,,,TychusWarhoundTornadoSprayMissile2,TychusHeroCount AllUnitBehaviorController
+TyrantGuard,Tyrant Guard,,400,,,,,,,ShieldwallPlace Terrify,
+TyrantGuardSieldwall,Tyrant Guard,,400,,,,,,,Terrify,
+UltraliskBurrowed,,,,,,,,,,,
+UltraliskCavernStetmann,,,,,,,,,,,
+UltraliskMengsk,,,,,,,,,,,MengskZergSpawnDelay MengskZergTimedLife 
+UltraliskStetmann,,,,3,,,,,,,VorazunCloakDamageBoostPermanentUltraliskBurrowCharge ChitinousPlatingStetmann 
+UrsadakCalf,,,,,,,,,,attack FDTrainUnitForMorphUrsadakCalf,
+UrsadakFemale,,,,,,,,,,attack,
+UrsadakFemaleExotic,,,,,,,,,,attack,
+UrsadakMale,,,,,,,,,,attack,
+UrsadakMaleExotic,,,,,,,,,,attack,
+Ursadon,,,,,,,,,,attack,
+Ursula,,,,,,,,,,attack,
+UtilityBot,,,100,,,,,,Robot2000,attack,
+ValerianLab,,,250,1,,2.75,,,,attack ValerianSpawnUnit ZeratulBlink CalldownValerian ValerianAirDrop ArtilleryMengskGlobalExperimentalStrike MengskZergCalldownLevel4 BunkerDepotMengskDrop BuildingBugSolution,
+VikingAssault,,,,,,,,,,,
+VikingFighter,,,,,,,,,,FDTrainUnitForMorphVikingFighter,
+Raven,,,,,,,,,,attack FDTrainUnitForMorphRaven RavenScramblerMissile   ,
+VikingMengskAssault,,,230,,,,,,,,OnDeathControllerDeathPrevent
+VikingMengskFighter,Mengsk Sky Fury,,230,,,,,,,VehicleAfterburners,OnDeathControllerDeathPrevent 
+Viper,,,,,,,,,,ViperConsumeStructure  ,
+VoidCoopARES,,,,,,,,,,,
+VoidRayAiur,Aiur VoidRay,,,,,,,,VoidRayVoid ,,BeamBounceWeaponUpgrade 
+VoidRayShakuras,Shakuras VoidRay,,,,,,,,,,
+VoidRayTaldarim,,,,,,,,,,,
+VoidSeeker,,,,,,,,,,,
+VoidSeeker2,Void Seeker,,200,,200,2.5,10,,VoidSeeker,stop VoidSeekerTransport attack move PsytrousOxide VoidSeekerDock VoidSeekerPhaseMineBlast,
+VoidSeekerWeapon2,Void Seeker,MISSILE,,,,,,,,,
+VoidSeekerWeapon22,Void Seeker,MISSILE,,,,,,,,,
+VoidThrasher,Void Thrasher,,,,,,,,,,
+VoidThrasherWalker,,,1000,,250,,,,,attack   ,OutOfCombatEnergyRegenVoidThrasherWalker
+VorazunChampion,,,,,,,,,,NovaGadgetHolographicDecoy2 PrologueVoidArmor2,
+Vulture,,,,,,,,,,FDTrainUnitForMorphVulture,
+WarHound,,,280,4,,,,,,FDTrainUnitForMorphWarhound,FireSuppressionSystem22
+CraneRobot,Crane Robot,,325,4,,2.8125,11,-3,WarHoundMelee2 WarHound2,stop attack move,FireSuppressionSystem222 CraneRobotShield
+Warbot,,,500,,,,,,WarbotA WarbotB,EnergyRestoreWarbot 120mmCannon T82MissilePod,WarbotWeapon1
+WarpPrismGiant,,,,,,,,,,Warpable WarpGateTrainImmortal WarpGateTrainArchon WarpGateTrainSentryPurifier WarpGateTrainReaver WarpGateTrainDisruptor WarpGateTrainCorsairMP,WarpPrismGiantSkillBan
+WarpPrismGiantPhasing,,,,,,,,,,AttackWarpPrismGiant stop EnergyRestoreWarpPrismGiant WarpGateTrain22 WarpGateTrainImmortal WarpGateTrainArchon WarpGateTrainSentryPurifier WarpGateTrainReaver WarpGateTrainDisruptor WarpGateTrainCorsairMP,WarpPrismGiantPhasePassive
+WarpPrismPhasing,,,,,,,,,,AttackWarpPrism stop WarpGateTrain EnergyRestoreWarpPrism WarpGateTrainZealot WarpGateTrainStalker WarpGateTrainHighTemplar WarpGateTrainDarkTemplar WarpGateTrainSentry,WarpPrismPhasePassive
+WarpPrismPhasingTaldarim,,,,,,,,,,attack stop EnergyRestoreWarpPrismTaldarim WarpGateTrainSupplicant WarpGateTrainImmortalTaldarim WarpGateTrainDarkArchon WarpGateTrainDarkTemplarTaldarim WarpGateTrainColossusTaldarim WarpGateTrain2,WarpPrismTaldarimPhasePassive
+WarpPrismTaldarim,,,,,,,,,,Warpable WarpGateTrainSupplicant WarpGateTrainImmortalTaldarim WarpGateTrainDarkArchon WarpGateTrainDarkTemplarTaldarim WarpGateTrainColossusTaldarim,WarpPrismTaldarimSkillBan
+Warrior,Warrior,,225,,,,,,,,
+Wraith,,,,,,,,,,FDTrainUnitForMorphWraith,  
+SiegeTank,,,,,,,,,,FDTrainUnitForMorphSiegeTank   , 
+WidowMine,,,,,,,,,,FDTrainUnitForMorphWidowMine WidowMineExplosion,WidowMineUnburrowedPassive
+ColonistTransport,,,500,,,1.6992,,,,FDTrainUnitForMorphColonistTransport GhostWeaponsFree GhostHoldFire,
+HerculesLanderFlying,,,,,,,,,,FDTrainUnitForMorphHerculesLander,BuildingIs2x2
+Observer,,,,,,,,,,FDTrainUnitForMorphObserver,
+Tempest,,,,,,,,,,FDTrainUnitForMorphTempest,
+WarpPrism,,,,,,,,,,Warpable FDTrainUnitForMorphWarpPrism WarpGateTrainZealot WarpGateTrainStalker WarpGateTrainHighTemplar WarpGateTrainDarkTemplar WarpGateTrainSentry,WarpPrismSkillBan
+Carrier,,,,,,,,,,FDTrainUnitForMorphCarrier,
+VoidRay,,,,,,,,,,FDTrainUnitForMorphVoidRay,
+Stalker,,,140,,120,,,,,FDTrainUnitForMorphStalker, 
+Phoenix,,,,,,,,,,Warpable ProgressRally FDTrainUnitForMorphPhoenix,  
+ProtossFrigate,,,,,,2.25,,,,FDTrainUnitForMorphProtossFrigate,  
+ShredderWeapon,Shredder Weapon Unit,MISSILE,,,,,,,,,
+PlasmaMissileWeapon,Annihilator Plasma,MISSILE_INVULNERABLE,,,,,,,,,
+XelNagaConstruct,,,1250,2,,,,,,,
+Yagdra,,,1000,,,,,,,move YagdraTunnel YagdraFirebreath ,
+ValerianAirDropWeapon,Valerian Air Drop Weapon,MISSILE,,,,,,,,,
+Yeti,,,,,,,,,,FDTrainUnitForMorphYeti,
+YetiMomma,,,1000,,,,,,,,
+ZHybridPlasmaWeapon2,Hybrid Destroyer Plasma,MISSILE_INVULNERABLE,,,,,,,,,
+ZaGara,,,,,,,,,,,
+ZaGaraBurrowed,,,,,,,,,,,
+ZagaraCorruptor,,,,,,,,,,,CorruptorScourgeIncubation 
+ZagaraVoidCoop,,,,,,,,,,ZagaraVoidCoopSpawnBroodlings ZagaraVoidCoopCreepMaster ZagaraVoidCoopSpawnHunterKillers ZagaraVoidCoopSpawnMutalisk ZagaraVoidCoopMassFrenzy ZagaraVoidCoopWildInfestation ZagaraVoidCoopDeepTunnel ZagaraVoidCoopNydusWorm ZagaraVoidCoopTransfusionWave ZagaraVoidCoopDevouringMaw ZagaraVoidCoopBurrow ZagaraVoidCoopMassRoachDrop CommanderPrestigeZagaraZagaraDeepTunnel ,  
+RoachStetmann,,,165,,,,,,,FDTrainUnitForMorphRoachStetmann,
+Infestor,,,150,,,,,,,InfestorConsumption InfestedTerrans FDTrainUnitForMorphInfestor,
+SwarmHost,,,,,,,,,,MorphToSwarmHostBurrowed LocustLaunch que1 FDTrainUnitForMorphSwarmHost FDTrainUnitForMorphSwarmHostForSwarmHostSplitB  ,SwarmHostUnburrowedPassive 
+Overlord,,,,,,2.25,,,,GenerateCreep FDTrainUnitForMorphOverlord ,  
+Drone,Drone,,,,,,,,,FDTrainUnitForMorphDrone BuildingBugSolution,
+Ultralisk,,,,,,,,,,FDTrainUnitForMorphUltralisk,    
+QueenCoop,,,,,,2.25,,,,FDTrainUnitForMorphQueenCoop BuildingBugSolution ,
+Corruptor,,,,,,,,,,FDTrainUnitForMorphCorruptor CorruptionBomb,
+ZagaraVoidCoopBurrowed,,,,,,,,,,,
+ZealotAiurGiant,Giant Aiur Zealot,,160,1,100,2.25,9,-2,ZealotAiurGiantWaepon,stop attack move Warpable ProgressRally Charge2,
+ZealotGiant,Giant Zealot,,160,1,100,2.25,9,-2,PsiBladesGiant,stop attack move Warpable ProgressRally FDTrainUnitForMorphZealotGiant Charge2,
+ZealotAiur,Aiur Zealot,,,,,2.25,,,,,
+ZealotPurifier,,,,,,2.25,,,,,ZealotPurifierRevive ZealotRespawnDeath
+ZealotPurifierReviveCorpse,,,,,50,,,,,,ImmuneToDamageZealotPurifier ZealotPurifierReviveCorpseTimedLife
+ZealotShakuras,,,,,,2.25,,,,, 
+Zeratul,,,,,,,,,,,
+ZeratulCoop,Xel'Naga Zeratul,,,,,,,,,ShadowBlade PrologueVoidArmor,ZeratulShadowPhaseController   
+ZeratulDarkArchon,Xel'Naga Archon,,,,450,,,,DarkArchonWeapon2,DarkArchonMergeable2 ProgressRally Warpable ,
+ZeratulDarkTemplar,,,,,,,,,,VoidDarkTemplarDeepShadowBlink,ZeratulDarkTemplarRetreatCooldownDisplay  
+ZeratulDisruptor,,,,,,,,,,ZeratulPurificationNovaTargeted,
+ZeratulImmortal,,,300,,100,,,,ZeratulPhaseDisruptors ZeratulPhaseDisruptorsAir,ZeratulImmortalSkill,
+ZeratulKarassWeapon2,,MISSILE,,,,,,,,,
+ZeratulObserver,,,,,,,,,,, 
+ZeratulSentry,,,60,,60,,,,,VoidSentryForcePush VoidSentryCombatChronoAura VoodooShield2,
+ZeratulStalker,,,,,,,,,,,ZeratulStalkerShadowBlink 
+ZeratulSummonKarass,,,,,380,,,,,ZeratulSummonKarassSkillRock ZeratulSummonKarassSkillFire ZeratulSummonKarassSkillStrom LightningStrike ZeratulBlink,
+ZeratulSummonVoidRay,,,,,,,,,,,
+ZeratulSummonZealot,,,,,,,,,,,
+ZeratulTransportPhasingVoidSeeker,,,,,,,,,,,
+ZeratulTransportVoidSeeker,,,,,,,,,,,
+ZeratulVoid,,,,,,,,,,,
+ZeratulWarpPrism,,,,,,,,,,,ZeratulSuppressPassager 
+ZeratulWarpPrismPhasing,,,,,,,,,,,
+ZeratulXelNagaChargedCrystalCyan,,,75,1,25,,,,,ChargedCyristalPassive FDTrainUnitForMorphZeratulXelNagaChargedCrystalCyan,
+ZeratulXelNagaConstruct,,,1250,3,,,,,,ZeratulXelNagaConstructDevolveTarget SOABlind SOAChronoBeam, 
+ZeratulXelNagaConstructCyan,,,750,2,,,,,,ZeratulEntropicBlastCyan2, 
+Abathur,Abathur,,750,1,,2.25,9,-2,SwarmQueenAcidSpines2,stop attack move AbathurMarkforCollection AbathurCreepMend SpawnLocustNest SpawnToxicNest BuildingBugSolution AbathurSymbioteHangerLeviathan SpawnMiniTurkeyTurking2 AbathurSkillLocust,MakeCreep5x5
+ZergTowerArtillery,,,,,,,,,,,
+Zergling,,,25,,,,,,,FDTrainUnitForMorphZergling,MasteryZagaraZerglingDodgeChance  
+Hydralisk,Hydralisk,,,,,,,,,FDTrainUnitForMorphHydralisk,
+Mutalisk,,,,,,,,,,FDTrainUnitForMorphMutalisk    , 
+Roach,,,,,,,,,,FDTrainUnitForMorphRoach   ,  
+Battlecruiser,,,,,,,,,,FDTrainUnitForMorphBattlecruiser,RegenerativeBioSteelBattlecruiser 
+BioAcidSporeMine,,,,,,,,,,  ,
+CarrionNest,Turkey Nest,,10000,,,,,,,SpawnUnit ArmSiloWithNuke,
+DehakaCoopClone,,,650,2,,,,,,,DehakaAttEssence DehakaAirUnkillable DehakaVeterancyCoopFinal  
+DehakaDakrun,,,1500,2,,2.25,,,,,   
+DehakaMurvar,,,1250,2,,,,,,CoopMurvarSpawnCreepers3,NoScrapDrop    
+Firebat,,,145,,,,,,,FDTrainUnitForMorphFirebat,
+ForceFieldBasic,Force Field,,15,,,,,,,,
+ForceFieldBuilding,Force Field,,15,,,,,,,,
+ForceFieldAir,Force Field,,15,,,,,,,Shatter,
+Ghost,,,,,,3.25,,,,Snipe TacNukeStrike GhostHoldFire EMP GhostWeaponsFree FDTrainUnitForMorphGhost     ,
+Hellion,,,,,,,,,,FDTrainUnitForMorphHellion,
+Scientist,,,60,,,2.25,,,,FDTrainUnitForMorphScientist ScientistPlaceTurret NanoRepair,
+HellionTank,,,,,,,,,,SuperStimpackHellbat ,
+MULE,,,,,,,,,,,KelMorianWorkerCloak SupplyLT1 
+Marauder,,,,,,,,,,FDTrainUnitForMorphMarauder ,
+Medic,,,,,,,,,,move heal FDTrainUnitForMorphMedic ,
+Medivac,,,,,,,,,,stop move MedivacSpeedBoost MedivacDoubleBeamHeal WarpableNova FDTrainUnitForMorphMedivac ,
+MercReaper,,,,,,,,,,Stimpack, 
+NovaXThosYamatoCannonUnit,,,,,,3,,,,,
+PlacementHelper,Placement Helper,,500,1,500,2.25,10,-2,,attack stop move ForceFieldBasic ForceFieldBuilding PlacementHelperFFDestroy SalvageSharedPlacementHelper,
+Reaper,,,,,,,,,P38ScytheGuassPistol ,KD8Charge FDTrainUnitForMorphReaper Stimpack,ReaperRegen 
+SCV,,,,,,,,,,SprayTerran FDTrainUnitForMorphSCV BuildingBugSolution,
+SporeCrawlerWeapon2,Spore Tentacle Weapon,MISSILE,,,,,,,,,
+StukovAleksander,,,1500,,,,,,,StukovInfestedTerrans2 AleksanderPassiveBuff AleksanderPassiveBuff2,MercAirDrop StukovAleksanderTentacleStunSearch StukovAleksanderCrashedResponse    
+TurkeySporeColony,Turkey Spore,,1000,2,,,10,,SporeColony2,stop attack,
+TurkeyKnife,Knife Turkey,Critter,150,1,,2.25,9,-2,TurkeyKnifeWeapon,attack Charge,
+TychusCoop,,,650,,,,,,,,TychusHeroCount TychusACEquipPiercingRounds TychusACEquipRageGrenades TychusACEquipImplosionGrenades TychusACBandofBrothersController AllUnitBehaviorController  
+TychusFirebat,,,,2,,,,,,,TychusHeroCount TychusFirebatShield TychusFirebatPremiumPetroleum TychusFirebatBlueFlameOil TychusFirebatIncendiaryPetroleum AllUnitBehaviorController
+TychusGhost,,,,,,,,,,,TychusHeroCount TychusSquadDetector AllUnitBehaviorController
+TychusSpectre,,,,,,,,,,,TychusHeroCount TychusSquadDetector TychusSpectreBrillianceAuraCasterLv1 AllUnitBehaviorController
+WarPig,,,65,,,,9,,,,
+ZerglingBomb,Bomb Zergling,,25,,,2.9531,8,-0.5,Claws,stop attack move,
+ZerglingBurrowed,,,25,,,,,,,,
+ZerglingCarbot,,,,,,,,,,,
+ZerglingCarbotBurrowed,,,,,,,,,,,
+ZerglingMengsk,,,,,,,,,,,MengskZergSpawnDelay MengskZergTimedLife 
+ZerglingMengskBurrowed,,,,,,,,,,,
+ZerglingStetmann,,,60,,,,,,,FDTrainUnitForMorphZerglingStetmann,ZerglingAttackSpeedStetmann ZerglingHardenedShieldStetmann 
+ZerglingStetmannBurrowed,,,60,,,,,,,,ZerglingHardenedShieldStetmann 
+ZerusAlienTreeHover,,,,,,,,,,attack FDTrainUnitForMorphZerusAlienTreeHover,
+ZerusAlienTreeViper,,,,,,,,,,,
+ZerusAlienTreeWalker,,,,,,,,,,attack,
+Zoanthrope,Zoanthrope,,,,,,,,,,
+ZurvanCore,,,1000,3,,2,,,Ravasaur3,GhostHoldFire GhostWeaponsFree,
+TestUnit,,,160,1,,2.25,11,-3,TestUnitWeapon,stop attack move,
+TurkemperorSpawn,Turkey Emperor Spawn,MISSILE_INVULNERABLE,,,,,,,,,

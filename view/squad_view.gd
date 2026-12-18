@@ -1,0 +1,1061 @@
+extends Node2D
+## Squad defense on screen, played like an RTS. Left-drag box-selects, a click picks one unit
+## (double-click: every one of its kind), right-click moves or attacks. A then click attack-moves,
+## S stops, H holds, Q uses the lead unit's ability. Ctrl+1-9 sets a group and 1-9 recalls it.
+## Arrow keys or a middle-drag pan, the wheel zooms, Space looks at the held choke.
+## The view only reads `sim`; input becomes sim commands.
+
+const Sprites := preload("res://view/sprites.gd")
+const Fluent := preload("res://view/fluent.gd")
+const Squad := preload("res://sim/squad.gd")
+const D := preload("res://sim/squad_defs.gd")
+const Ui := preload("res://view/ui.gd")
+const Fx := preload("res://view/fx.gd")
+const Anim := preload("res://view/anim.gd")
+const Main := preload("res://view/main.gd")
+
+signal leave
+signal finished(won: bool, lives: int, max_lives: int)
+
+const MAP := "res://data/squad/hive.json"
+const TILE := 48.0
+const ZOOM_MIN := 0.45
+const ZOOM_MAX := 2.0
+const PAN_SPEED := 800.0
+const BAR_H := 46.0
+const CMD := 64.0 # a command card button
+const SHADE := Color(0.06, 0.09, 0.16, 0.12)
+const AMBER := Color("f59e0b")
+const SELECT := Color("22c55e")
+const MARK_TIME := 0.45 # how long a click marker stays
+const ABILITY_KEYS := {"brace": "Brace", "volley": "Volley", "napalm": "Napalm", "mend": "Mend", "charge": "Charge",
+	"rampart": "Rampart", "nova": "Nova", "meteor": "Meteor", "quake": "Quake", "build": "Build"}
+
+var sim: Squad
+var map_data := {}
+var map_id := ""
+var _reported := false
+var screen := Rect2()
+var zoom := 1.0
+var pan := Vector2.ZERO
+var paused := false
+var menu := false
+var selected: Array = []
+var groups := {}
+var mode := "" # "", "move", "attack" or "cast": the next left click is an order
+var ui: Node2D
+var fx := Fx.new()
+var anim := Anim.new()
+
+var _terrain: Node2D
+var _ground: Texture2D
+var _acc := 0.0
+var _time := 0.0
+var _shake := 0.0
+var _box := {}
+var _pan_from := Vector2.INF
+var _mouse := Vector2.ZERO # in HUD coordinates
+var _hits: Array = []
+var _shop_open := false
+var _last_click := {"t": -9.0, "id": -1}
+var _last_group := {"t": -9.0, "n": -1}
+var _beams: Array = [] # {a, b, t}
+var _texts: Array = [] # {pos, text, col, t}
+var _marks: Array = [] # move and attack markers: {pos, col, t}
+var _toast := {"text": "", "t": 0.0}
+
+
+## Walk frame for a body: legs swap only while the sim has it walking, never from being nudged.
+func _frame(id: int, walking: bool) -> int:
+	if not walking:
+		return 0
+	return 1 + int(_time * 8.0 + id * 0.37) % 2
+
+
+## Panel and card icons: the kind's Fluent emoji upright.
+func _icon(ci: CanvasItem, kind: String, at: Vector2, size: float) -> void:
+	var glyph: String = Sprites.GLYPH.get(kind, Ui.EMOJI.get(kind, ""))
+	var t := Fluent.texture(glyph, size * Sprites.screen_scale(ci))
+	if t == null:
+		Ui.emoji(ci, kind, at, size)
+		return
+	ci.draw_texture_rect(t, Rect2(at - Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if map_data.is_empty():
+		map_data = JSON.parse_string(FileAccess.get_file_as_string(MAP))
+	_ground = Main._make_ground()
+	_terrain = Node2D.new()
+	_terrain.show_behind_parent = true
+	_terrain.draw.connect(_draw_terrain)
+	add_child(_terrain)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = Node2D.new()
+	ui.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ui.draw.connect(_draw_ui)
+	layer.add_child(ui)
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+	restart()
+	if Ui._baked.is_empty():
+		Ui.bake_emoji(self)
+	if not Sprites.ready():
+		Sprites.bake(self)
+
+
+func _layout() -> void:
+	screen = get_viewport().get_visible_rect()
+
+
+func restart(game_seed := 0) -> void:
+	sim = Squad.new()
+	sim.load_map(map_data, game_seed if game_seed != 0 else randi())
+	_reported = false
+	selected = sim.units.map(func(u: Dictionary) -> int: return u.id)
+	groups.clear()
+	mode = ""
+	menu = false
+	paused = false
+	fx.clear()
+	anim.clear()
+	_beams.clear()
+	_texts.clear()
+	_marks.clear()
+	_terrain.queue_redraw()
+	look_at_tile(sim.rooms[0].centre)
+
+
+## The room the player is looking at: the one under the middle of the screen, else the nearest.
+func focus_room() -> int:
+	var mid := board_at(screen.get_center())
+	var best := 0
+	var bd := INF
+	for i in sim.rooms.size():
+		var d: float = sim.rooms[i].centre.distance_to(mid)
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+
+func px(v: Vector2) -> Vector2:
+	return v * TILE
+
+
+func board_at(hud: Vector2) -> Vector2:
+	return (hud - pan) / zoom / TILE
+
+
+func look_at_tile(at: Vector2) -> void:
+	pan = screen.get_center() - at * TILE * zoom
+	_clamp()
+
+
+func _clamp() -> void:
+	var map := Vector2(sim.size) * TILE * zoom
+	var lo := screen.end - map - Vector2(300, 200)
+	var hi := screen.position + Vector2(300, 200)
+	pan = pan.clamp(Vector2(minf(lo.x, hi.x), minf(lo.y, hi.y)), Vector2(maxf(lo.x, hi.x), maxf(lo.y, hi.y)))
+	position = pan
+	scale = Vector2.ONE * zoom
+
+
+func _zoom_at(at: Vector2, f: float) -> void:
+	var under := (at - pan) / zoom
+	zoom = clampf(zoom * f, ZOOM_MIN, ZOOM_MAX)
+	pan = at - under * zoom
+	_clamp()
+
+
+# --- the loop ---
+
+func _process(delta: float) -> void:
+	var keys := Vector2(
+		float(Input.is_key_pressed(KEY_LEFT)) - float(Input.is_key_pressed(KEY_RIGHT)),
+		float(Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_DOWN)))
+	if keys != Vector2.ZERO and not menu:
+		pan += keys * PAN_SPEED * delta
+		_clamp()
+	if not paused and not menu:
+		_acc += delta
+		var steps := 0
+		while _acc >= Squad.DT and steps < 12:
+			sim.step()
+			_take_events()
+			_acc -= Squad.DT
+			steps += 1
+		_acc = minf(_acc, Squad.DT)
+		_animate(delta)
+	if sim.over() and not _reported:
+		_reported = true
+		finished.emit(sim.state == "won", ceili(sim.hive_hp), int(D.HIVE_HP))
+	_shake *= exp(-14.0 * delta)
+	_toast.t = maxf(0.0, _toast.t - delta)
+	var alive := {}
+	for u: Dictionary in sim.units:
+		alive[u.id] = true
+	selected = selected.filter(func(id: int) -> bool: return alive.has(id))
+	queue_redraw()
+	ui.queue_redraw()
+
+
+func _animate(dt: float) -> void:
+	_time += dt
+	fx.advance(dt)
+	anim.advance(dt)
+	for list: Array in [_beams, _texts, _marks]:
+		for x: Dictionary in list:
+			x.t += dt
+	_beams = _beams.filter(func(b: Dictionary) -> bool: return b.t < 0.25)
+	_texts = _texts.filter(func(f: Dictionary) -> bool: return f.t < 1.1)
+	_marks = _marks.filter(func(m: Dictionary) -> bool: return m.t < MARK_TIME)
+	fx.portal(px(sim.nest), Ui.BAD, sim.state == "wave", dt)
+	for b: Dictionary in sim.bugs:
+		if b.slow_t > 0.0:
+			fx.chilled(px(b.pos), D.BUGS[b.kind].r * TILE, dt)
+	for u: Dictionary in sim.units:
+		if u.firing and D.stats(u.kind).role == "cone" and randf() < 30.0 * dt:
+			_ember(u.pos, u.aim, D.stats(u.kind).range)
+	for t: Dictionary in sim.turrets:
+		if t.firing and t.kind == "flame" and randf() < 30.0 * dt:
+			_ember(t.pos, t.aim, D.TURRETS.flame.range)
+
+
+func _ember(from: Vector2, aim: float, reach: float) -> void:
+	var a := aim + randf_range(-0.45, 0.45)
+	fx.part("ember", px(from) + Vector2.from_angle(a) * TILE * 0.4, Vector2.from_angle(a) * TILE * reach * randf_range(1.6, 2.6), 0.4, {"col": Fx.FLAME, "r": randf_range(1.5, 3.0)})
+
+
+func _take_events() -> void:
+	for e: Dictionary in sim.events:
+		var at := px(e.pos) if e.has("pos") else Vector2.ZERO
+		anim.event(e, at, px(e.to) if e.get("to") is Vector2 else at)
+		match e.type:
+			"kill":
+				fx.shatter(at, Ui.COL[e.kind], D.BUGS[e.kind].r * TILE, e.kind == "boss")
+				if e.kind == "boss":
+					_shake = maxf(_shake, 8.0)
+			"down":
+				fx.shatter(at, Ui.COL.get(e.kind, Ui.BAD), TILE * 0.4, true)
+				_texts.append({"pos": at, "text": Ui.NAME.get(e.kind, e.kind), "col": Ui.BAD, "t": 0.0})
+				_shake = maxf(_shake, 3.0)
+			"shoot":
+				fx.muzzle(at, e.dir, Ui.COL[e.kind], e.kind in ["mortar", "sapper"], 1.0)
+			"strike":
+				fx.impact(at, e.dir, Ui.COL[e.kind], 1.3 if sim.find(e.id).get("champion", false) else 1.0)
+			"hit":
+				fx.impact(at, e.dir, Ui.COL[e.kind], 1.0)
+				if e.kind == "glue":
+					fx.ring(at, Ui.COL.glue, 4.0, 18.0, 0.3, 3.0)
+			"boom":
+				if e.kind == "hive":
+					fx.impact(at, 0.0, Ui.COL.hive, 1.2)
+					fx.ring(at, Ui.COL.hive, 4.0, e.radius * TILE, 0.3, 3.0)
+					continue
+				fx.explode(at, e.radius * TILE)
+				_shake = maxf(_shake, 2.0 + e.radius * 2.0)
+			"zap":
+				fx.discharge(at, Ui.COL.lightning)
+				fx.zap(at, px(e.to), [], Ui.COL.lightning)
+				_shake = maxf(_shake, 1.5)
+			"laser":
+				_beams.append({"a": at, "b": px(e.to), "t": 0.0})
+			"bite":
+				if e.ranged:
+					fx.impact(px(e.to), (e.to - e.pos).angle(), Ui.COL.spitter, 0.8)
+			"cast":
+				_cast_fx(e, at)
+			"join", "summon", "merge", "place":
+				fx.ring(at, Ui.COL.get(e.kind, Ui.ACCENT), 4.0, TILE * 0.8, 0.4, 3.0)
+				if e.type == "merge":
+					fx.add("dots", at, 0.5, {"col": Color("fbbf24"), "n": 12, "reach": TILE, "r": 2.5})
+				if e.type == "summon":
+					_shake = maxf(_shake, 6.0)
+					fx.ring(at, AMBER, 10.0, TILE * 2.5, 0.6, 4.0)
+			"lunge":
+				fx.ring(at, Color(Ui.BAD, 0.7), 4.0, TILE * 0.7, 0.25, 2.0)
+			"gone":
+				fx.shatter(at, Ui.COL.get(e.kind, Ui.MUTED), TILE * 0.4, not e.expired)
+				if e.expired:
+					fx.ring(at, Color(Ui.MUTED, 0.8), TILE * 0.5, TILE * 0.9, 0.3, 2.0)
+			"leak":
+				_shake = maxf(_shake, 1.5)
+				fx.ring(px(sim.hive), Ui.BAD, TILE * 0.6, TILE * 1.0, 0.3, 2.0)
+			"exchange":
+				_say("+%d chips" % e.amount)
+			"roll":
+				_shake = maxf(_shake, 5.0)
+				for r: Dictionary in sim.rooms:
+					fx.ring(px(r.centre), Ui.ACCENT, 10.0, TILE * 4.0, 0.6, 4.0)
+	sim.events.clear()
+
+
+func _cast_fx(e: Dictionary, at: Vector2) -> void:
+	var col: Color = Ui.COL[e.kind]
+	match e.ability:
+		"brace":
+			fx.ring(at, Ui.ACCENT, TILE * 0.4, TILE * 1.4, 0.4, 3.0)
+		"mend":
+			fx.ring(at, Ui.GOOD, TILE * 0.4, TILE * 3.0, 0.5, 3.0)
+			fx.add("dots", at, 0.5, {"col": Ui.GOOD, "n": 10, "reach": TILE * 1.5, "r": 2.5})
+		"nova", "quake":
+			fx.ring(at, col, TILE * 0.5, TILE * D.stats(e.kind).ability.radius, 0.6, 6.0)
+			fx.discharge(at, col)
+			_shake = maxf(_shake, 7.0)
+		"rampart":
+			fx.ring(at, col, 8.0, TILE * 1.8, 0.5, 5.0)
+			_shake = maxf(_shake, 4.0)
+		_:
+			fx.ring(at, col, TILE * 0.4, TILE * 0.9, 0.3, 2.5)
+
+
+func _say(s: String) -> void:
+	_toast = {"text": s, "t": 2.0}
+
+
+# --- input ---
+
+func _hud_at(at: Vector2) -> Vector2:
+	return ui.get_global_transform_with_canvas().affine_inverse() * at
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse = _hud_at(event.position)
+	if event is InputEventMouseButton:
+		var b := event as InputEventMouseButton
+		if b.button_index == MOUSE_BUTTON_LEFT:
+			if b.pressed:
+				_left_down(_mouse, b.shift_pressed, b.double_click)
+			else:
+				_left_up(_mouse, b.shift_pressed, b.ctrl_pressed)
+		elif b.button_index == MOUSE_BUTTON_RIGHT and b.pressed and not menu:
+			if mode != "":
+				mode = ""
+			elif _tap_ui(_mouse, true) == "":
+				_command(_mouse, b.shift_pressed)
+		elif b.button_index == MOUSE_BUTTON_MIDDLE:
+			_pan_from = _mouse if b.pressed else Vector2.INF
+		elif b.pressed and b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not menu:
+			_zoom_at(_mouse, 1.12 if b.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12)
+	elif event is InputEventMouseMotion:
+		if _pan_from != Vector2.INF:
+			pan += _mouse - _pan_from
+			_pan_from = _mouse
+			_clamp()
+		if not _box.is_empty():
+			_box.to = _mouse
+	elif event is InputEventKey and event.pressed and not event.echo:
+		_key(event)
+
+
+func _key(k: InputEventKey) -> void:
+	if k.keycode == KEY_ESCAPE:
+		if mode != "":
+			mode = ""
+		else:
+			menu = not menu
+		return
+	if k.keycode == KEY_F11:
+		var full := get_window().mode == Window.MODE_FULLSCREEN
+		get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN
+		return
+	if menu:
+		return
+	match k.keycode:
+		KEY_A:
+			if not selected.is_empty():
+				mode = "attack"
+		KEY_M:
+			if not selected.is_empty():
+				mode = "move"
+		KEY_S:
+			sim.order(selected, "stop")
+			mode = ""
+		KEY_H:
+			sim.order(selected, "hold")
+			mode = ""
+		KEY_Q:
+			_ability()
+		KEY_SPACE:
+			look_at_tile(sim.rooms[_busiest_room()].centre)
+		KEY_F2:
+			selected = sim.units.map(func(u: Dictionary) -> int: return u.id)
+		KEY_R:
+			sim.ready()
+		KEY_P:
+			paused = not paused
+	if k.keycode >= KEY_1 and k.keycode <= KEY_9:
+		var n := int(k.keycode - KEY_0)
+		# Ctrl sets a group, Shift adds the selection to it, Alt steals the selection into it.
+		if k.ctrl_pressed or k.alt_pressed:
+			if k.alt_pressed:
+				for g: int in groups:
+					groups[g] = groups[g].filter(func(id: int) -> bool: return not id in selected)
+			groups[n] = selected.duplicate()
+		elif k.shift_pressed:
+			var g: Array = groups.get(n, [])
+			for id: int in selected:
+				if not id in g:
+					g.append(id)
+			groups[n] = g
+		elif groups.has(n):
+			var live: Array = groups[n].filter(func(id: int) -> bool: return not sim.find(id).is_empty())
+			selected = live
+			if _last_group.n == n and _time - _last_group.t < 0.4 and not live.is_empty():
+				look_at_tile(sim.find(live[0]).pos)
+			_last_group = {"t": _time, "n": n}
+
+
+## The lead unit is the first selected one; its ability goes off now, or waits for a target.
+func _ability() -> void:
+	var lead := _lead()
+	if lead.is_empty():
+		return
+	var a: Dictionary = D.stats(lead.kind).ability
+	if a.aim:
+		mode = "cast"
+		return
+	for id: int in selected:
+		var u := sim.find(id)
+		if u.kind == lead.kind and u.ab <= 0.0:
+			sim.cast(id)
+
+
+func _lead() -> Dictionary:
+	for id: int in selected:
+		var u := sim.find(id)
+		if not u.is_empty() and u.ab <= 0.0:
+			return u
+	return sim.find(selected[0]) if not selected.is_empty() else {}
+
+
+func _left_down(at: Vector2, shift: bool, double: bool) -> void:
+	if menu or sim.over():
+		_tap_ui(at, false)
+		return
+	var hit := _tap_ui(at, false)
+	if hit != "":
+		return
+	var p := board_at(at)
+	if mode == "attack":
+		_order_at(p, "attack_move", shift)
+		mode = "attack" if shift else ""
+		return
+	if mode == "move":
+		sim.order(selected, "move", p, -1, shift)
+		_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
+		mode = "move" if shift else ""
+		return
+	if mode == "cast":
+		# Smart cast: of the selected units of the lead's kind that are ready, the one nearest the spot.
+		var lead := _lead()
+		var caster := {}
+		for id: int in selected:
+			var u := sim.find(id)
+			if not u.is_empty() and u.kind == lead.get("kind", "") and u.ab <= 0.0 and (caster.is_empty() or u.pos.distance_to(p) < caster.pos.distance_to(p)):
+				caster = u
+		if not caster.is_empty() and sim.cast(caster.id, p):
+			_marks.append({"pos": px(p), "col": Ui.COL[caster.kind], "t": 0.0})
+		mode = "cast" if shift else ""
+		return
+	_box = {"from": at, "to": at, "shift": shift, "double": double}
+
+
+func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
+	if _box.is_empty():
+		return
+	var box: Dictionary = _box
+	_box = {}
+	var r := Rect2(box.from, Vector2.ZERO).expand(at)
+	var picked: Array = []
+	if r.size.length() < 6.0:
+		var u := _unit_under(board_at(at))
+		if not u.is_empty():
+			picked = [u.id]
+			if ctrl or box.double or (_last_click.id == u.id and _time - _last_click.t < 0.35):
+				var view := Rect2(board_at(screen.position), screen.size / zoom / TILE)
+				picked = sim.units.filter(func(v: Dictionary) -> bool: return v.kind == u.kind and view.has_point(v.pos)).map(func(v: Dictionary) -> int: return v.id)
+			_last_click = {"t": _time, "id": u.id}
+	else:
+		# A box takes every unit whose body it touches, not just those whose middle is inside.
+		for u: Dictionary in sim.units:
+			var c: Vector2 = px(u.pos) * zoom + pan
+			var rad: float = D.stats(u.kind).r * TILE * zoom
+			if c.clamp(r.position, r.end).distance_to(c) <= rad:
+				picked.append(u.id)
+	if shift:
+		for id: int in picked:
+			if id in selected and picked.size() == 1 and not ctrl:
+				selected.erase(id)
+			elif not id in selected:
+				selected.append(id)
+	else:
+		selected = picked
+
+
+func _unit_under(p: Vector2) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for u: Dictionary in sim.units:
+		var d: float = u.pos.distance_to(p)
+		if d < D.stats(u.kind).r + 0.25 and d < bd:
+			bd = d
+			best = u
+	return best
+
+
+func _bug_under(p: Vector2) -> Dictionary:
+	for b: Dictionary in sim.near(p, 0.3):
+		return b
+	return {}
+
+
+## A right-click: attack the bug under the pointer, or move there. Shift queues it.
+func _command(at: Vector2, shift: bool) -> void:
+	if selected.is_empty():
+		return
+	var p := board_at(at)
+	var bug := _bug_under(p)
+	if not bug.is_empty():
+		sim.order(selected, "attack", bug.pos, bug.id, shift)
+		_marks.append({"pos": px(bug.pos), "col": Ui.BAD, "t": 0.0})
+	else:
+		sim.order(selected, "move", p, -1, shift)
+		_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
+
+
+func _order_at(p: Vector2, type: String, shift: bool) -> void:
+	var bug := _bug_under(p)
+	if not bug.is_empty():
+		sim.order(selected, "attack", bug.pos, bug.id, shift)
+	else:
+		sim.order(selected, type, p, -1, shift)
+	_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+
+
+func _over_ui(at: Vector2) -> bool:
+	for h: Array in _hits:
+		if h[0].has_point(at):
+			return true
+	return false
+
+
+## Runs the HUD button under `at`; returns its action, or "" if there was none.
+func _tap_ui(at: Vector2, only_check: bool) -> String:
+	for i in range(_hits.size() - 1, -1, -1):
+		var h: Array = _hits[i]
+		if not h[0].has_point(at):
+			continue
+		var action: String = h[1]
+		if only_check:
+			return action
+		if action.begins_with("buy:"):
+			sim.buy(action.substr(4), focus_room())
+		elif action == "shop":
+			_shop_open = not _shop_open
+		elif action.begins_with("unit:"):
+			selected = [int(action.substr(5))]
+		elif action.begins_with("theme:"):
+			Ui.set_theme(int(action.substr(6)))
+			_ground = Main._make_ground()
+			_terrain.queue_redraw()
+		match action:
+			"roll": sim.roll()
+			"exchange": sim.exchange()
+			"summon0": sim.summon(0)
+			"summon1": sim.summon(1)
+			"ready": sim.ready()
+			"menu": menu = true
+			"resume": menu = false
+			"restart": restart()
+			"leave": leave.emit()
+			"ability": _ability()
+			"attack": mode = "attack"
+			"move": mode = "move"
+			"stop": sim.order(selected, "stop")
+			"hold": sim.order(selected, "hold")
+		return action
+	return ""
+
+
+# --- drawing: the board ---
+
+func _draw_terrain() -> void:
+	var dark := Ui.dark()
+	var rock := Ui.BG.darkened(0.35) if dark else Ui.BG.darkened(0.1)
+	var floor := Ui.TRACK if dark else Ui.EMPTY
+	var room := floor.lightened(0.05) if dark else Ui.CARD
+	var shade := Color(0, 0, 0, 0.35 if dark else 0.12)
+	var map := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
+	_terrain.draw_rect(map.grow(4000.0), rock)
+	var halls := _hall_rects()
+	var rooms: Array = sim.rooms.map(func(r: Dictionary) -> Rect2: return Rect2(px(r.lo), px(r.hi - r.lo)))
+	var rad := TILE * 0.45
+	for r: Rect2 in halls + rooms:
+		Ui.box(_terrain, r, rad, Ui.CLEAR, Ui.CLEAR, 0.0, shade, 22, Vector2(0, 6))
+	for r: Rect2 in halls:
+		Ui.box(_terrain, r, rad, floor)
+	# Where two floors meet, fill the joint so their rounded corners leave no notch.
+	var all: Array = halls + rooms
+	for a in all.size():
+		for b in range(a + 1, all.size()):
+			var x: Rect2 = all[a]
+			var y: Rect2 = all[b]
+			var meet := x.grow(1.0).intersection(y.grow(1.0))
+			if meet.has_area():
+				_terrain.draw_rect(meet.grow_individual(rad if meet.size.x < meet.size.y else 0.0, rad if meet.size.x >= meet.size.y else 0.0,
+					rad if meet.size.x < meet.size.y else 0.0, rad if meet.size.x >= meet.size.y else 0.0).intersection(x.merge(y)), floor)
+	for r: Rect2 in rooms:
+		Ui.box(_terrain, r, TILE * 0.7, room, Color(Ui.LINE, 0.9), 2.0)
+		Ui.box(_terrain, r.grow(-TILE * 0.35), TILE * 0.5, Color(Ui.TEXT, 0.018))
+
+
+## The floor outside rooms (halls and yards) as a few rectangles: each row's runs, stacked while they match.
+func _hall_rects() -> Array:
+	var out: Array = []
+	var open := {}
+	for y in sim.size.y + 1:
+		var runs := {}
+		var x := 0
+		while y < sim.size.y and x < sim.size.x:
+			var c := Vector2i(x, y)
+			if sim.walkable(c) and sim.room_at(Vector2(c)) < 0:
+				var x0 := x
+				while x < sim.size.x and sim.walkable(Vector2i(x, y)) and sim.room_at(Vector2(x, y)) < 0:
+					x += 1
+				runs[Vector2i(x0, x)] = true
+			x += 1
+		for k: Vector2i in open.keys():
+			if not runs.has(k):
+				var y0: int = open[k]
+				out.append(Rect2(Vector2(k.x, y0) * TILE, Vector2(k.y - k.x, y - y0) * TILE))
+				open.erase(k)
+		for k: Vector2i in runs:
+			if not open.has(k):
+				open[k] = y
+	return out
+
+
+func _draw() -> void:
+	var base := Transform2D(0.0, Vector2(randf() - 0.5, randf() - 0.5) * _shake)
+	draw_set_transform_matrix(base)
+	fx.base = base
+	_draw_hive(base)
+	for z: Dictionary in sim.zones:
+		_draw_zone(z)
+	fx.draw_ground(self)
+	for t: Dictionary in sim.turrets:
+		_draw_turret(t, base)
+	for u: Dictionary in sim.units:
+		_draw_unit(u, base)
+	for b: Dictionary in sim.bugs:
+		_draw_bug(b, base)
+	anim.draw_claws(self, TILE)
+	_draw_bars()
+	for s: Dictionary in sim.shots:
+		_draw_shot(s)
+	for bm: Dictionary in _beams:
+		var k: float = 1.0 - bm.t / 0.25
+		draw_line(bm.a, bm.b, Color(Ui.COL.laser, 0.5 * k), 12.0 * k, true)
+		draw_line(bm.a, bm.b, Color(1, 1, 1, 0.9 * k), 4.0 * k, true)
+	fx.draw_over(self)
+	for m: Dictionary in _marks:
+		var k: float = m.t / MARK_TIME
+		var col := Color(m.col, 1.0 - k * k)
+		var d := 5.0 + 16.0 * (1.0 - k) * (1.0 - k)
+		for q in 4:
+			var v := Vector2.from_angle(q * PI / 2.0 + PI / 4.0)
+			var tip: Vector2 = m.pos + v * d
+			draw_polyline(PackedVector2Array([tip + v.rotated(0.9) * 8.0, tip, tip + v.rotated(-0.9) * 8.0]), col, 2.5, true)
+	for f: Dictionary in _texts:
+		var k: float = f.t / 1.1
+		Ui.text_sharp(self, f.pos - Vector2(0, 20 + 30 * k), f.text, 14, Color(f.col, 1.0 - k * k), zoom, base, 700)
+	if mode != "":
+		var p := px(board_at(_mouse))
+		var col: Color = Ui.BAD if mode == "attack" else (SELECT if mode == "move" else Ui.COL.get(_lead().get("kind", ""), Ui.ACCENT))
+		draw_arc(p, 14.0, 0.0, TAU, 28, col, 2.5, true)
+		draw_line(p - Vector2(20, 0), p - Vector2(8, 0), col, 2.0)
+		draw_line(p + Vector2(8, 0), p + Vector2(20, 0), col, 2.0)
+		if mode == "cast":
+			var lead := _lead()
+			if not lead.is_empty():
+				var a: Dictionary = D.stats(lead.kind).ability
+				if a.name == "build":
+					# The cell the turret would go on, and how far it will reach.
+					var spot := sim._build_spot(lead, board_at(_mouse))
+					var ok := spot.x >= 0
+					var at := px(Vector2(spot) + Vector2(0.5, 0.5)) if ok else p
+					var c2 := Color(Ui.ACCENT if ok else Ui.BAD, 0.7)
+					draw_arc(at, D.TURRETS[a.turret].range * TILE, 0.0, TAU, 64, c2, 2.0, true)
+					Ui.box(self, Rect2(at - Vector2.ONE * TILE * 0.45, Vector2.ONE * TILE * 0.9), 8, Color(c2, 0.15), c2, 2.0)
+				else:
+					draw_arc(p, a.get("radius", 1.0) * TILE, 0.0, TAU, 48, Color(col, 0.7), 2.0, true)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none hides one.
+func _draw_bars() -> void:
+	var hk: float = sim.hive_hp / float(D.HIVE_HP)
+	_hp_bar(px(sim.hive) - Vector2(0, TILE * 0.6 + 12.0), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
+	for u: Dictionary in sim.units:
+		var r: float = D.stats(u.kind).r * TILE
+		var k: float = u.hp / u.max_hp
+		_hp_bar(px(u.pos) - Vector2(0, r * 1.3 + 8.0), maxf(26.0, r * 2.0), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+	for b: Dictionary in sim.bugs:
+		var r: float = D.BUGS[b.kind].r * TILE
+		_hp_bar(px(b.pos) - Vector2(0, r * 1.25 + 7.0), maxf(22.0, r * 1.8), b.hp / b.max_hp, Ui.BAD)
+	for t: Dictionary in sim.turrets:
+		if t.hp < t.max_hp:
+			_hp_bar(px(t.pos) - Vector2(0, TILE * 0.62 + 6.0), TILE * 0.8, t.hp / t.max_hp, SELECT)
+		if t.has("max_life"):
+			# How long a built turret has left, under its plate.
+			_hp_bar(px(t.pos) + Vector2(0, TILE * 0.62 + 4.0), TILE * 0.8, t.life / t.max_life, Ui.ACCENT)
+
+
+func _busiest_room() -> int:
+	var best := 0
+	var most := -1
+	for i in sim.rooms.size():
+		var r: Dictionary = sim.rooms[i]
+		var n := 0
+		for b: Dictionary in sim.bugs:
+			if Rect2(r.lo, r.hi - r.lo).grow(2.0).has_point(b.pos):
+				n += 1
+		if n > most:
+			most = n
+			best = i
+	return best
+
+
+func _draw_hive(base: Transform2D) -> void:
+	var c := px(sim.hive)
+	Ui.box(self, Rect2(c - Vector2.ONE * TILE * 0.6, Vector2.ONE * TILE * 1.2), 14, Ui.PLATE, AMBER, 2.0)
+	Sprites.draw(self, "hive", 0, c, TILE * 0.9, 0.0, base)
+
+
+func _draw_zone(z: Dictionary) -> void:
+	var c := px(z.pos)
+	var r: float = z.radius * TILE
+	if z.kind == "napalm":
+		draw_circle(c, r, Color(Fx.EMBER, 0.22), true, -1.0, true)
+		for i in 5:
+			var a := _time * 2.0 + i * TAU / 5.0
+			draw_circle(c + Vector2.from_angle(a) * r * 0.5 * (0.6 + 0.4 * sin(_time * 5.0 + i)), r * 0.18, Color(Fx.FLAME, 0.35), true, -1.0, true)
+		return
+	var col: Color = {"volley": Ui.COL.archer, "charge": Ui.COL.sapper, "meteor": Fx.EMBER}.get(z.kind, Ui.BAD)
+	draw_circle(c, r, Color(col, 0.12), true, -1.0, true)
+	draw_arc(c, r, 0.0, TAU, 48, Color(col, 0.8), 2.5, true)
+	draw_arc(c, r * clampf(z.t / 1.2, 0.05, 1.0), 0.0, TAU, 40, col, 2.0, true)
+
+
+func _hp_bar(c: Vector2, w: float, k: float, col: Color) -> void:
+	var at := c - Vector2(w / 2.0, 2.5)
+	draw_rect(Rect2(at, Vector2(w, 5)), Color(0, 0, 0, 0.55))
+	draw_rect(Rect2(at + Vector2(1, 1), Vector2((w - 2) * clampf(k, 0.0, 1.0), 3)), col)
+
+
+func _draw_turret(t: Dictionary, base: Transform2D) -> void:
+	var c := px(t.pos)
+	if t.kind == "stone":
+		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base)
+		return
+	Sprites.draw(self, "base", 0, c, TILE * 1.15, 0.0, base)
+	if t.kind == "flame" and t.firing:
+		_draw_cone(t.pos, t.aim, D.TURRETS.flame.range, D.TURRETS.flame.cone)
+	Sprites.draw(self, t.kind, 0, c, TILE * 0.78, t.aim, base)
+
+
+func _draw_cone(from: Vector2, aim: float, reach: float, half: float) -> void:
+	var c := px(from)
+	var pts := PackedVector2Array([c])
+	var cols := PackedColorArray([Color(Fx.HOT, 0.75)])
+	var n := 8
+	for i in n + 1:
+		var a := aim - half + 2.0 * half * i / n
+		var flick := 1.0 + 0.08 * sin(_time * 30.0 + i * 1.7)
+		pts.append(c + Vector2.from_angle(a) * reach * TILE * flick)
+		cols.append(Color(Fx.EMBER, 0.0))
+	var idx := PackedInt32Array()
+	for i in n:
+		idx.append_array([0, i + 1, i + 2])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+
+
+func _draw_unit(u: Dictionary, base: Transform2D) -> void:
+	var s: Dictionary = D.stats(u.kind)
+	var c := px(u.pos)
+	var r: float = s.r * TILE
+	var picked: bool = u.id in selected
+	draw_circle(c + Vector2(0, r * 0.35), r * 0.95, Color(0, 0, 0, 0.18), true, -1.0, true)
+	if picked:
+		draw_arc(c, r + 4.0, 0.0, TAU, 32, SELECT, 2.5, true)
+	if u.champion:
+		draw_arc(c, r + 1.0, 0.0, TAU, 32, Color(AMBER, 0.8), 2.0, true)
+	if s.role == "cone" and u.firing:
+		_draw_cone(u.pos, u.aim, s.range, 0.55)
+	if s.role == "heal" and u.firing:
+		var v := sim.find(u.target)
+		if not v.is_empty():
+			draw_line(c, px(v.pos), Color(Ui.GOOD, 0.6), 3.0, true)
+	if u.brace > 0.0:
+		draw_arc(c, r + 7.0, 0.0, TAU, 32, Color(Ui.ACCENT, 0.8), 3.0, true)
+	var ready: float = u.wind / D.WINDUP.get(s.role, 0.1) if u.wind > 0.0 else 0.0
+	var pose := anim.pose(u.id, u.face, ready, TILE)
+	Sprites.draw(self, u.kind, _frame(u.id, u.walking), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)
+	if Anim.SWORD.has(u.kind):
+		anim.draw_sword(self, u.id, u.kind, c + pose.off, r, u.face, ready)
+	for i in u.rank - 1:
+		draw_circle(c + Vector2(-r * 0.5 + i * r, -r - 4.0), 3.5, Color("fbbf24"), true, -1.0, true)
+
+
+func _draw_bug(b: Dictionary, base: Transform2D) -> void:
+	var s: Dictionary = D.BUGS[b.kind]
+	var c := px(b.pos)
+	var tint := Color(0.75, 0.85, 1.0) if b.slow_t > 0.0 else Color.WHITE
+	var ready := clampf(1.0 - b.cd / 0.25, 0.0, 1.0) if b.biting else 0.0
+	var pose := anim.pose(b.id, b.aim, ready, TILE)
+	Sprites.draw(self, b.kind, _frame(b.id, not b.biting and b.stun <= 0.0), c + pose.off, s.r * TILE * 2.9, b.aim, base, tint * pose.tint, pose.tilt)
+	if b.stun > 0.0:
+		for i in 3:
+			var a := _time * 6.0 + i * TAU / 3.0
+			draw_circle(c + Vector2(cos(a) * s.r * TILE, -s.r * TILE - 4 + sin(a) * 3.0), 2.5, Color("fde68a"), true, -1.0, true)
+
+
+func _draw_shot(s: Dictionary) -> void:
+	var col: Color = Ui.COL.get(s.kind, Ui.ACCENT)
+	var k: float = minf(1.0, s.t / s.flight)
+	var p := px(s.pos)
+	if s.lob:
+		p.y -= sin(PI * k) * TILE * 1.2
+		draw_circle(p, 7.0, Color("1e293b"), true, -1.0, true)
+		draw_circle(p, 4.0, col, true, -1.0, true)
+		return
+	var dir := (px(s.to) - px(s.from)).normalized()
+	if s.kind == "glue":
+		draw_circle(p, 6.0, col, true, -1.0, true)
+		draw_circle(p - dir * 3.0, 3.5, Color("fde68a"), true, -1.0, true)
+	else:
+		draw_line(p - dir * 18.0, p, Color(col, 0.6), 3.0, true)
+		draw_line(p - dir * 6.0, p + dir * 2.0, Color.WHITE, 3.5, true)
+
+
+# --- drawing: the HUD ---
+
+func _draw_ui() -> void:
+	_hits.clear()
+	var s := screen
+	var top := s.position.y + 18
+	var end := _round_card(s.position.x + 20, top)
+	if sim.state == "build":
+		var r := Rect2(end + 10, top, 132, BAR_H)
+		Ui.box(ui, r, 14, Ui.ACCENT, Ui.CLEAR, 0.0, SHADE, 14, Vector2(0, 4))
+		Ui.text(ui, r.get_center(), "Ready  %d" % ceili(sim.build_left), 17, Color.WHITE, 700)
+		_hits.append([r, "ready"])
+	_button(Rect2(s.end.x - 20 - 92, top, 92, BAR_H), "Menu", "menu")
+	_draw_draw_panel()
+	_draw_selection()
+	_draw_command_card()
+	if not _box.is_empty() and _box.from.distance_to(_box.to) > 8.0:
+		var r := Rect2(_box.from, Vector2.ZERO).expand(_box.to)
+		ui.draw_rect(r, Color(SELECT, 0.1))
+		ui.draw_rect(r, SELECT, false, 1.5)
+	if _toast.t > 0.0:
+		var a: float = minf(1.0, _toast.t / 0.4)
+		var w := Ui.text_w(_toast.text, 20) + 44
+		var r := Rect2(Vector2(s.get_center().x - w / 2.0, top + BAR_H + 14), Vector2(w, 50))
+		Ui.box(ui, r, 14, Color(Ui.CARD, a), Color(Ui.LINE, a), 1.0)
+		Ui.text(ui, r.get_center(), _toast.text, 20, Color(Ui.TEXT, a), 700)
+	if sim.over():
+		_draw_end()
+	elif menu:
+		_draw_menu()
+
+
+## Round of the run and wave of the round in one small pill; returns its right edge.
+func _round_card(x: float, y: float) -> float:
+	var parts := [["ROUND", "%d/%d" % [sim.round, sim.waves.size()]], ["WAVE", "%d/%d" % [sim.wave, sim.waves_in(sim.round)]]]
+	var w := 16.0
+	for p: Array in parts:
+		w += Ui.text_w(p[0], 12) + 6 + Ui.text_w(p[1], 19) + 16
+	Ui.box(ui, Rect2(x, y, w, BAR_H), 14, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	var cx := x + 16
+	var cy := y + BAR_H / 2.0
+	for p: Array in parts:
+		Ui.text(ui, Vector2(cx, cy), p[0], 12, Ui.FAINT, 600, HORIZONTAL_ALIGNMENT_LEFT)
+		cx += Ui.text_w(p[0], 12) + 6
+		Ui.text(ui, Vector2(cx, cy), p[1], 19, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_LEFT)
+		cx += Ui.text_w(p[1], 19) + 16
+	return x + w
+
+
+func _amber_icon(c: Vector2, r: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 6:
+		pts.append(c + Vector2.from_angle(i * TAU / 6.0 + PI / 6.0) * r)
+	ui.draw_colored_polygon(pts, AMBER)
+	pts.append(pts[0])
+	ui.draw_polyline(pts, Color("b45309"), 1.5, true)
+	ui.draw_circle(c + Vector2(-r * 0.25, -r * 0.25), r * 0.28, Color("fde68a"), true, -1.0, true)
+
+
+func _button(r: Rect2, label: String, action: String, on := true, main := false) -> void:
+	Ui.box(ui, r, 14, (Ui.ACCENT if main else Ui.CARD) if on else Color(Ui.CARD, 0.6), Ui.CLEAR if main else Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	Ui.text(ui, r.get_center(), label, 17, (Color.WHITE if main else Ui.TEXT) if on else Ui.FAINT, 600)
+	_hits.append([r, action])
+
+
+## Right side: the coin gachas, the chip gachas, the troop shop for the room in view (folded
+## behind a button), and the
+## turrets waiting to be placed.
+func _draw_draw_panel() -> void:
+	var w := 288.0
+	var x := screen.end.x - 20 - w
+	var y := screen.position.y + 18 + BAR_H + 12
+	var shop: Array = D.SHOP.keys()
+	var shop_h := 50.0 + (ceili(shop.size() / 5.0) * 58.0 if _shop_open else 0.0)
+	var h := 14 + 40 + 2 * 62 + shop_h + 8
+	Ui.box(ui, Rect2(x, y, w, h), 20, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	var wy := y + 14 + 16
+	Ui.text(ui, Vector2(x + 18, wy), "%s%d" % [Ui.COIN, sim.coins], 22, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_LEFT)
+	var chips := str(sim.chips)
+	Ui.text(ui, Vector2(x + w - 18, wy), chips, 22, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_RIGHT)
+	_amber_icon(Vector2(x + w - 30 - Ui.text_w(chips, 22), wy), 9)
+	y += 40
+	var rows := [["Roll", "roll", sim.coins > 0, -1], ["Exchange", "exchange", sim.coins > 0, -1],
+		["Hero", "summon0", sim.chips >= D.HERO_COST[0], D.HERO_COST[0]], ["Great", "summon1", sim.chips >= D.HERO_COST[1], D.HERO_COST[1]]]
+	var bw := (w - 28 - 8) / 2.0
+	for i in rows.size():
+		var r := Rect2(x + 14 + (i % 2) * (bw + 8), y + 14 + (i / 2) * 62, bw, 54)
+		var on: bool = rows[i][2]
+		Ui.box(ui, r, 14, (Ui.ACCENT if i == 0 else Ui.EMPTY) if on else Color(Ui.EMPTY, 0.5))
+		var tc := (Color.WHITE if i == 0 else Ui.TEXT) if on else Ui.FAINT
+		Ui.text(ui, Vector2(r.position.x + 12, r.get_center().y), rows[i][0], 16, tc, 700, HORIZONTAL_ALIGNMENT_LEFT)
+		if rows[i][3] < 0:
+			Ui.text(ui, Vector2(r.end.x - 10, r.get_center().y), "%s1" % Ui.COIN, 15, tc, 700, HORIZONTAL_ALIGNMENT_RIGHT)
+		else:
+			Ui.text(ui, Vector2(r.end.x - 10, r.get_center().y), str(rows[i][3]), 15, tc, 700, HORIZONTAL_ALIGNMENT_RIGHT)
+			_amber_icon(Vector2(r.end.x - 18 - Ui.text_w(str(rows[i][3]), 15), r.get_center().y), 7)
+		_hits.append([r, rows[i][1]])
+	var ry := y + 14 + 2 * 62
+	var toggle := Rect2(x + 14, ry, w - 28, 42)
+	Ui.box(ui, toggle, 12, Color(Ui.ACCENT, 0.2) if _shop_open else Ui.EMPTY)
+	Ui.text(ui, Vector2(toggle.position.x + 12, toggle.get_center().y), "Purchase units", 15, Ui.TEXT, 700, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, Vector2(toggle.end.x - 12, toggle.get_center().y), "−" if _shop_open else "+", 18, Ui.MUTED, 700, HORIZONTAL_ALIGNMENT_RIGHT)
+	_hits.append([toggle, "shop"])
+	ry += 50
+	var cw := (w - 28) / 5.0
+	for i in (shop.size() if _shop_open else 0):
+		var kind: String = shop[i]
+		var r := Rect2(x + 14 + (i % 5) * cw, ry + (i / 5) * 58, cw - 6, 52)
+		var on: bool = sim.chips >= D.SHOP[kind]
+		Ui.box(ui, r, 12, Ui.EMPTY if on else Color(Ui.EMPTY, 0.4))
+		_icon(ui, kind, r.get_center() - Vector2(0, 8), 28)
+		Ui.text(ui, r.get_center() + Vector2(0, 17), str(D.SHOP[kind]), 12, Ui.TEXT if on else Ui.FAINT, 700)
+		_hits.append([r, "buy:" + kind])
+
+
+## Bottom right, as in StarCraft: the command card, a grid of orders and the lead unit's ability.
+func command_rect() -> Rect2:
+	var w := 4 * CMD + 3 * 6 + 20
+	var h := 2 * CMD + 6 + 20
+	return Rect2(screen.end.x - 20 - w, screen.end.y - 20 - h, w, h)
+
+
+func _draw_command_card() -> void:
+	if selected.is_empty():
+		return
+	var box := command_rect()
+	Ui.box(ui, box, 18, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	var lead := _lead()
+	var a: Dictionary = D.stats(lead.kind).ability if not lead.is_empty() else {}
+	var cmds := [["Move", "M", "move"], ["Stop", "S", "stop"], ["Hold", "H", "hold"], ["Attack", "A", "attack"],
+		[ABILITY_KEYS.get(a.get("name", ""), "-"), "Q", "ability"]]
+	for i in cmds.size():
+		var r := Rect2(box.position + Vector2(10 + (i % 4) * (CMD + 6), 10 + (i / 4) * (CMD + 6)), Vector2(CMD, CMD))
+		var hot: bool = mode == {0: "move", 3: "attack", 4: "cast"}.get(i, "-")
+		var col: Color = Ui.COL.get(lead.get("kind", ""), Ui.ACCENT) if i == 4 else Ui.ACCENT
+		Ui.box(ui, r, 12, Color(col, 0.25) if hot else (Color(col, 0.12) if i == 4 else Ui.EMPTY), col if hot else Ui.CLEAR, 2.0)
+		Ui.text(ui, r.get_center() + Vector2(0, -7), cmds[i][0], 14, Ui.TEXT, 700)
+		Ui.text(ui, r.get_center() + Vector2(0, 14), cmds[i][1], 12, Ui.FAINT, 600)
+		if i == 4 and not lead.is_empty() and lead.ab > 0.0:
+			var k: float = clampf(lead.ab / a.cd, 0.0, 1.0)
+			ui.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * k)), Color(0, 0, 0, 0.35))
+		_hits.append([r, cmds[i][2]])
+
+
+## Bottom middle: one tile per selected unit with its health; a tile picks that unit alone.
+func _draw_selection() -> void:
+	if selected.is_empty():
+		return
+	var cell := 50.0
+	var left := screen.position.x + 20
+	var right := command_rect().position.x - 16
+	var cols := maxi(1, mini(16, int((right - left - 20) / cell)))
+	var shown := mini(selected.size(), cols * 2)
+	var per := mini(shown, cols)
+	var rows := ceili(shown / float(cols))
+	var w := per * cell + 20
+	var h := rows * cell + 16
+	var x := clampf((left + right) / 2.0 - w / 2.0, left, right - w)
+	var y := screen.end.y - 20 - h
+	Ui.box(ui, Rect2(x, y, w, h), 18, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	for i in shown:
+		var r := Rect2(x + 10 + (i % cols) * cell, y + 8 + (i / cols) * cell, cell - 4, cell - 4)
+		if i == shown - 1 and selected.size() > shown:
+			Ui.box(ui, r, 10, Ui.EMPTY)
+			Ui.text(ui, r.get_center(), "+%d" % (selected.size() - shown + 1), 15, Ui.MUTED, 700)
+			continue
+		var u := sim.find(selected[i])
+		if u.is_empty():
+			continue
+		Ui.box(ui, r, 10, Ui.EMPTY)
+		_icon(ui, u.kind, r.get_center() - Vector2(0, 4), 28)
+		var k: float = u.hp / u.max_hp
+		ui.draw_rect(Rect2(r.position + Vector2(5, r.size.y - 8), Vector2(r.size.x - 10, 4)), Color(0, 0, 0, 0.4))
+		ui.draw_rect(Rect2(r.position + Vector2(5, r.size.y - 8), Vector2((r.size.x - 10) * k, 4)), SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+		_hits.append([r, "unit:%d" % u.id])
+
+
+func _draw_menu() -> void:
+	var s := screen
+	ui.draw_rect(s, Color(Ui.BG, 0.82))
+	_hits.append([s, "modal"])
+	var c := s.get_center()
+	Ui.box(ui, Rect2(c - Vector2(190, 180), Vector2(380, 420)), 24, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
+	Ui.text(ui, c + Vector2(0, -132), "Paused", 32, Ui.TEXT, 700)
+	var rows := [["Resume", "resume"], ["Restart", "restart"], ["Levels", "leave"]]
+	for i in rows.size():
+		var r := Rect2(c + Vector2(-140, -86 + i * 76), Vector2(280, 60))
+		Ui.box(ui, r, 16, Ui.ACCENT if i == 0 else Ui.CARD, Ui.CLEAR if i == 0 else Ui.LINE, 1.0)
+		Ui.text(ui, r.get_center(), rows[i][0], 21, Color.WHITE if i == 0 else Ui.TEXT, 600)
+		_hits.append([r, rows[i][1]])
+	for i in Ui.THEMES.size():
+		var t: Dictionary = Ui.THEMES[i]
+		var at := c + Vector2((i - (Ui.THEMES.size() - 1) / 2.0) * 68.0, 186)
+		ui.draw_circle(at, 23, Color(t.CARD), true, -1.0, true)
+		ui.draw_circle(at, 12, Color(t.BG), true, -1.0, true)
+		ui.draw_arc(at, 23, 0.0, TAU, 40, Ui.ACCENT if i == Ui.theme else Ui.LINE, 3.5 if i == Ui.theme else 1.5, true)
+		_hits.append([Rect2(at - Vector2(28, 28), Vector2(56, 56)), "theme:%d" % i])
+
+
+func _draw_end() -> void:
+	var s := screen
+	ui.draw_rect(s, Color(Ui.BG, 0.8))
+	_hits.append([s, "modal"])
+	var c := s.get_center()
+	var won := sim.state == "won"
+	Ui.box(ui, Rect2(c - Vector2(220, 110), Vector2(440, 220)), 20, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
+	Ui.text(ui, c + Vector2(0, -58), "The hive holds" if won else "The hive falls", 30, Ui.TEXT, 700)
+	Ui.text(ui, c + Vector2(0, -18), "%d rounds" % sim.round if won else "Reached round %d" % sim.round, 18, Ui.MUTED, 500)
+	var again := Rect2(c + Vector2(-188, 26), Vector2(180, 54))
+	var back := Rect2(c + Vector2(8, 26), Vector2(180, 54))
+	Ui.box(ui, again, 14, Ui.ACCENT)
+	Ui.text(ui, again.get_center(), "Play again", 18, Color.WHITE, 600)
+	Ui.box(ui, back, 14, Ui.CARD, Ui.LINE, 1.0)
+	Ui.text(ui, back.get_center(), "Levels", 18, Ui.TEXT, 600)
+	_hits.append([again, "restart"])
+	_hits.append([back, "leave"])

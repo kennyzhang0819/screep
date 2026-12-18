@@ -7,6 +7,7 @@ const Levels := preload("res://view/levels.gd")
 const Title := preload("res://view/title.gd")
 const Select := preload("res://view/select.gd")
 const Editor := preload("res://view/editor.gd")
+const SquadView := preload("res://view/squad_view.gd")
 const GAME := preload("res://scenes/main.tscn")
 
 const SETTINGS := "user://settings.cfg"
@@ -51,6 +52,8 @@ func show_title() -> void:
 func _on_title(action: String) -> void:
 	if action == "quit":
 		get_tree().quit()
+	elif action == "squad":
+		show_levels("squad")
 	else:
 		show_levels("edit" if action == "create" else "play")
 
@@ -60,11 +63,13 @@ func show_levels(mode: String) -> void:
 	list.mode = mode
 	list.back.connect(show_title)
 	list.picked.connect(func(id: String) -> void:
-		if mode == "edit":
+		if mode == "squad":
+			play_squad(id)
+		elif mode == "edit":
 			open_editor(id)
 		else:
 			play_level(id, Levels.load_level(id), false))
-	_swap(list, "create" if mode == "edit" else "levels")
+	_swap(list, {"edit": "create", "squad": "squads"}.get(mode, "levels"))
 
 
 func open_editor(id: String) -> void:
@@ -73,6 +78,15 @@ func open_editor(id: String) -> void:
 	ed.back.connect(func() -> void: show_levels("edit"))
 	ed.play.connect(func(room: Dictionary) -> void: play_level(ed.level_id, room, true))
 	_swap(ed, "editor")
+
+
+func play_squad(id: String) -> void:
+	var view := SquadView.new()
+	view.map_id = id
+	view.map_data = Levels.squad_map(id)
+	view.leave.connect(func() -> void: show_levels("squad"))
+	view.finished.connect(func(won: bool, lives: int, max_lives: int) -> void: Levels.record("squad:" + id, won, lives, max_lives))
+	_swap(view, "squad")
 
 
 ## Plays a level; from the editor, leaving goes back to editing it.
