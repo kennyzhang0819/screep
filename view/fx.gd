@@ -143,6 +143,22 @@ func _bolt(a: Vector2, b: Vector2, col: Color, life: float, w: float, branches: 
 	add("bolt", a, life, {"col": col, "paths": paths, "w": w})
 
 
+## Sparks drawn in from the charge ring toward the coil, faster as the charge builds.
+func gather(c: Vector2, r: float, col: Color, charge: float) -> void:
+	var p := c + Vector2.from_angle(randf() * TAU) * r * randf_range(1.0, 1.4)
+	part("spark", p, (c - p) * (3.0 + charge * 3.0), 0.28, {"col": WHITE, "col2": col, "s": 1.8 + charge * 1.4, "drag": 0.5})
+
+
+## The arc letting go: a white flash, a hard shockwave and spokes thrown off the coil.
+func discharge(p: Vector2, col: Color) -> void:
+	add("disc", p, 0.12, {"col": WHITE, "s": 30.0})
+	ring(p, WHITE, 10.0, 70.0, 0.25, 4.0)
+	ring(p, col, 8.0, 50.0, 0.4, 3.0, {"delay": 0.04})
+	add("spokes", p, 0.3, {"col": col.lightened(0.4), "n": 10, "r0": 14.0, "len": 30.0})
+	for i in 4:
+		static_arc(p, col)
+
+
 func static_arc(c: Vector2, col: Color) -> void:
 	var off := Vector2.from_angle(randf() * TAU) * randf_range(12.0, 20.0)
 	_bolt(c + off * 0.4, c + off, col, 0.1, 1.2, 0)
@@ -229,6 +245,12 @@ func chilled(p: Vector2, r: float, dt: float) -> void:
 		part("flake", p + Vector2.from_angle(randf() * TAU) * r * 0.6, Vector2(randf_range(-6, 6), randf_range(6, 18)), 0.7, {"col": Color("a5f3fc"), "col2": WHITE, "s": randf_range(1.4, 2.4), "spin": randf_range(-3, 3), "drag": 1.0})
 
 
+## Armour flaking off an enemy whose shell an arc strike cracked.
+func cracked(p: Vector2, r: float, dt: float) -> void:
+	if randf() < 9.0 * dt:
+		part("shard", p + Vector2.from_angle(randf() * TAU) * r * 0.5, Vector2.from_angle(randf() * TAU) * randf_range(30, 70), 0.5, {"col": Color("a8a29e"), "s": randf_range(2.0, 3.2), "g": 260.0, "spin": randf_range(-12, 12), "drag": 2.0})
+
+
 func aura(c: Vector2, col: Color, reach: float, dt: float) -> void:
 	if randf() < 10.0 * dt:
 		var p := c + Vector2.from_angle(randf() * TAU) * reach * randf_range(0.3, 0.95)
@@ -238,6 +260,21 @@ func aura(c: Vector2, col: Color, reach: float, dt: float) -> void:
 func gleam(c: Vector2, col: Color, dt: float, rate := 2.0) -> void:
 	if randf() < rate * dt:
 		add("twinkle", c + Vector2(randf_range(-15, 15), randf_range(-16, 6)), 0.5, {"col": col, "s": 5.0})
+
+
+## Motes of light drifting through a seer's sight, thicker while it is watching something.
+func sight(c: Vector2, reach: float, col: Color, dt: float, busy: bool) -> void:
+	if randf() < (10.0 if busy else 3.0) * dt:
+		var p := c + Vector2.from_angle(randf() * TAU) * reach * sqrt(randf()) * 0.95
+		part("dot", p, Vector2(0, -randf_range(6, 16)), 1.1, {"col": col.lightened(0.4), "col2": col, "s": randf_range(1.6, 2.6), "drag": 0.5})
+
+
+## A snare's jaws snapping: a hard spark burst and a few splinters.
+func bite(p: Vector2, col: Color) -> void:
+	add("burst", p, 0.2, {"rot": 0.0, "col": WHITE, "n": 8, "reach": 20.0, "len": 7.0, "ring": 6.0, "cone": PI})
+	ring(p, col.lightened(0.3), 4.0, 22.0, 0.22, 2.5)
+	for i in 3:
+		part("shard", p, Vector2.from_angle(randf() * TAU) * randf_range(60, 130), 0.4, {"col": Color("a8a29e"), "s": 2.6, "g": 300.0, "spin": randf_range(-14, 14), "drag": 2.0})
 
 
 func portal(c: Vector2, col: Color, busy: bool, dt: float) -> void:

@@ -20,7 +20,7 @@ func _initialize() -> void:
 	for i in Defs.TOWER_ORDER.size():
 		if not side.encloses(game.hud.slot_rect(i)):
 			inside -= 1
-	expect(inside == Defs.TOWER_ORDER.size() and side.end.x <= game.screen.end.x, "every tower sits in the sidebar on screen")
+	expect(inside == Defs.TOWER_ORDER.size() and game.screen.encloses(side), "every tower sits in the sidebar on screen")
 	game.paused = true
 	var a := Vector2i(6, 5)
 	var b := Vector2i(40, -12)
@@ -39,18 +39,15 @@ func _initialize() -> void:
 	var t: Dictionary = sim.tower_at(a)
 	expect(game.selected_tower == t.id, "tapping a tower selects it")
 	sim.money = 1000
-	var pills: Vector2 = game.px(t.pos) + Vector2(0, game.TILE * 0.5 + 22.0)
-	var up_w: float = game.Ui.text_w("Upgrade  ¤%d" % sim.upgrade_cost(t), 12, 600) + 24.0
-	var sell_w: float = game.Ui.text_w("Sell  ¤%d" % sim.sell_value(t), 12, 600) + 24.0
-	var left: float = pills.x - (up_w + sell_w + 8.0) / 2.0
-	await tap(Vector2(left + up_w / 2.0, pills.y))
-	expect(t.level == 1 and sim.money == 1000 - sim.price("blaster"), "the upgrade pill levels the tower up")
+	var up: Vector2 = hud_point(game.hud.pill_rects().upgrade.get_center())
+	await tap(up)
+	expect(t.level == 1 and sim.money == 1000 - sim.price("blaster"), "the upgrade button levels the tower up")
+	await tap(up)
+	await tap(up)
+	expect(t.level == 2 and not sim.tower_at(a).is_empty(), "tapping upgrade past the top level never sells")
 	money = sim.money
 	var value: int = sim.sell_value(t)
-	up_w = game.Ui.text_w("Upgrade  ¤%d" % sim.upgrade_cost(t), 12, 600) + 24.0
-	sell_w = game.Ui.text_w("Sell  ¤%d" % value, 12, 600) + 24.0
-	left = pills.x - (up_w + sell_w + 8.0) / 2.0
-	await tap(Vector2(left + up_w + 8.0 + sell_w / 2.0, pills.y))
+	await tap(hud_point(game.hud.pill_rects().sell.get_center()))
 	expect(sim.tower_at(a).is_empty() and sim.money == money + value, "the sell pill sells for 80%")
 	var open: Vector2 = game.to_hud(cell(Vector2i(10, 10)))
 	var pan0: Vector2 = game.pan
@@ -78,7 +75,7 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	expect(game.menu, "Escape opens the menu")
-	await tap((game.screen.get_center() + Vector2(0, -35) - game.pan) / game.zoom)
+	await tap((game.screen.get_center() + Vector2(0, -56) - game.pan) / game.zoom)
 	expect(not game.menu, "Resume closes it")
 	print("input check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -87,6 +84,11 @@ func _initialize() -> void:
 ## Board positions; HUD positions are turned back into board ones so they land on screen.
 func cell(c: Vector2i) -> Vector2:
 	return game.px(Vector2(c) + Vector2(0.5, 0.5))
+
+
+## A HUD point as the board point under it, for tap() and drag().
+func hud_point(p: Vector2) -> Vector2:
+	return (p - game.pan) / game.zoom
 
 
 func slot(i: int) -> Vector2:

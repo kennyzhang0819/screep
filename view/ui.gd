@@ -40,28 +40,34 @@ const COL := {
 	"blaster": Color("4f46e5"), "freezer": Color("0891b2"), "cannon": Color("d97706"),
 	"laser": Color("dc2626"), "pulse": Color("7c3aed"),
 	"volley": Color("0d9488"), "needle": Color("c026d3"), "arc": Color("2563eb"), "mint": Color("65a30d"),
+	"snare": Color("b45309"), "seer": Color("a855f7"), "beacon": Color("f59e0b"), "bank": Color("eab308"),
 	"bush": Color("16a34a"), "rock": Color("64748b"), "tree": Color("15803d"),
 	"crate": Color("b45309"), "crystal": Color("db2777"), "vault": Color("ca8a04"),
 	"basic": Color("64748b"), "fast": Color("f59e0b"), "tank": Color("334155"), "boss": Color("e11d48"),
+	"swarm": Color("94a3b8"), "shellback": Color("a16207"), "jelly": Color("c084fc"), "brood": Color("44403c"),
+	"spiderling": Color("57534e"), "phantom": Color("a5b4fc"),
 }
 const NAME := {
 	"blaster": "Blaster", "freezer": "Freezer", "cannon": "Cannon", "laser": "Laser", "pulse": "Pulse",
 	"volley": "Volley", "needle": "Needle", "arc": "Arc", "mint": "Mint",
+	"snare": "Snare", "seer": "Seer", "beacon": "Beacon", "bank": "Bank",
 	"bush": "Bush", "rock": "Rock", "tree": "Tree", "crate": "Crate", "crystal": "Crystal", "vault": "Vault",
 }
 const EMOJI := {
 	"blaster": "🔫", "freezer": "❄️", "cannon": "💣", "laser": "🔦", "pulse": "📡",
 	"volley": "🏹", "needle": "🪡", "arc": "⚡", "mint": "💰",
+	"snare": "🪤", "seer": "🔮", "beacon": "🗼", "bank": "🪙",
 	"bush": "🌿", "rock": "🪨", "tree": "🌳", "crate": "📦", "crystal": "💎", "vault": "🏦",
 	"basic": "🐞", "fast": "🪳", "tank": "🪲", "boss": "🦂",
+	"swarm": "🦟", "shellback": "🐌", "jelly": "🪼", "brood": "🕷️", "spiderling": "🕷️", "phantom": "🪰",
 }
 ## Which way each emoji points as drawn, for the ones that turn to aim or walk.
 const FACING := {
 	"blaster": PI, "cannon": PI * 0.75, "laser": PI * 0.75, "volley": -PI * 0.25, "needle": PI * 0.75,
 	"basic": -PI * 0.5, "fast": -PI * 0.5, "tank": -PI * 0.5, "boss": PI * 0.5,
+	"swarm": PI, "shellback": PI, "brood": -PI * 0.5, "spiderling": -PI * 0.5, "phantom": PI,
 }
-## Enemy radius in pixels at a 48 px tile. Square ones are the heavy kinds.
-const ENEMY_R := {"basic": 13.0, "fast": 11.0, "tank": 16.0, "boss": 21.0}
+## Square ones are the heavy kinds.
 const SQUARE := ["tank", "boss"]
 const ICON_SCALE := 4.0
 const BOLT := "M13 3L5 13.5h6L10.5 21L19 10h-6Z"
@@ -175,11 +181,11 @@ static func emoji(ci: CanvasItem, kind: String, at: Vector2, size: float, tint :
 
 ## The emoji turned to point along `angle`. Side-on ones flip instead of going upside down.
 static func emoji_turned(ci: CanvasItem, kind: String, at: Vector2, size: float, angle: float, base: Transform2D, tint := Color.WHITE) -> void:
-	var face: float = FACING.get(kind, 0.0)
+	var face: float = FACING.get(kind, angle)
 	var flip := Vector2.ONE
 	var rot := angle - face
-	if kind == "blaster" and cos(angle) > 0.0:
-		# A side-on gun aiming right is mirrored, then turned only by how far it leans.
+	if is_equal_approx(face, PI) and cos(angle) > 0.0:
+		# A side-on emoji facing left is mirrored to face right, then turned only by how far it leans.
 		flip = Vector2(-1, 1)
 		rot = angle
 	ci.draw_set_transform_matrix(base * Transform2D(rot, flip, 0.0, at))

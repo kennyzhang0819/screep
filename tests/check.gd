@@ -18,6 +18,8 @@ func _initialize() -> void:
 	check_ported()
 	check_upgrades()
 	check_roles()
+	check_enemies()
+	check_support()
 	var idle := run(null)
 	expect(idle.state == "lost", "doing nothing loses (got %s)" % idle.state)
 	print("idle: %s at wave %d" % [idle.state, idle.wave])
@@ -59,7 +61,7 @@ func check_room(file: String) -> void:
 	expect(sim.props.size() == data.get("props", []).size(), "every room prop lands off the path")
 	for w in sim.waves:
 		for group in w:
-			expect(Defs.ENEMIES.has(group[0]), "wave enemy %s exists" % group[0])
+			expect(Defs.ENEMIES.has(group[0]) and Defs.ENEMIES[group[0]].has("gap"), "wave enemy %s exists and can spawn" % group[0])
 	print("%s: path %.0f tiles, %d props, %d waves" % [sim.room_name, sim.path_len, sim.props.size(), sim.waves.size()])
 
 
@@ -114,6 +116,15 @@ func check_props() -> void:
 	while sim.money == 0 and sim.tick < 2000:
 		sim.step()
 	expect(crystal.hp == hp, "an enemy in reach comes before a prop")
+	var edge := small(10000)
+	edge.load_room({"name": "t", "money": 10000, "lives": 5, "path": [[0, 1], [11, 1]],
+		"waves": [[["basic", 1]]], "props": [["rock", 8, 6]]})
+	edge.buy("needle", Vector2i(5, 3))
+	var rock: Dictionary = edge.props[0]
+	var gap: float = edge.towers[0].pos.distance_to(rock.pos) - edge.tower_range(edge.towers[0])
+	for i in 120:
+		edge.step()
+	expect(gap > 0.0 and gap < Defs.PROP_R and rock.hp < rock.max_hp, "a prop only partly inside the range still gets shot (centre %.2f out)" % gap)
 	var bush: Dictionary = sim.prop_at(Vector2i(9, 3))
 	var before := sim.money
 	sim._damage(bush, 999.0)
@@ -173,8 +184,10 @@ func check_roles() -> void:
 	sim.waves = [[["boss", 1]]]
 	sim.buy("laser", Vector2i(5, 2))
 	var t: Dictionary = sim.towers[0]
-	while (sim.enemies.is_empty() or not t.beam_on) and not sim.over() and sim.tick < Sim.TICK_HZ * 30:
+	sim.props.clear()
+	while (sim.enemies.is_empty() or t.lock != sim.enemies[0].id) and not sim.over() and sim.tick < Sim.TICK_HZ * 30:
 		sim.step()
+		sim.props.clear()
 	var e: Dictionary = sim.enemies[0]
 	var hp: float = e.hp
 	sim.step()
@@ -212,3 +225,97 @@ func check_roles() -> void:
 				back = sim.enemies[0].d < last - 0.01
 				last = sim.enemies[0].d
 		expect(back == (kind == "basic"), "volley shoves a %s back: %s" % [kind, back])
+
+
+## Each new enemy's rule: armour blunts hits until an arc strike cracks it, a jelly caps each hit
+## but not ticks, a brood leaves spiderlings behind.
+func check_enemies() -> void:
+	var sim := small()
+	sim.waves = [[["shellback", 1], ["jelly", 1], ["brood", 1]]]
+	sim.wave = 1
+	var shell: Dictionary = sim._add_enemy("shellback", 1.0)
+	var jelly: Dictionary = sim._add_enemy("jelly", 1.0)
+	var brood: Dictionary = sim._add_enemy("brood", 4.0)
+	var hp: float = shell.hp
+	sim._damage(shell, 18.0)
+	expect(hp - shell.hp == 18.0 - Defs.ENEMIES.shellback.armor, "armour takes a flat bite out of each hit")
+	hp = shell.hp
+	sim._damage(shell, 10.0, true)
+	expect(is_equal_approx(hp - shell.hp, 5.0), "armour halves beam and aura ticks")
+	shell.bare = Defs.TOWERS.arc.strip
+	hp = shell.hp
+	sim._damage(shell, 18.0)
+	expect(hp - shell.hp == 18.0, "a cracked shell takes full damage")
+	hp = jelly.hp
+	sim._damage(jelly, 70.0)
+	expect(hp - jelly.hp == Defs.ENEMIES.jelly.cap, "a jelly caps a big hit")
+	hp = jelly.hp
+	sim._damage(jelly, 30.0, true)
+	expect(hp - jelly.hp == 30.0, "a jelly takes ticks in full")
+	sim._damage(brood, 9999.0)
+	var spiders: Array = sim.enemies.filter(func(e: Dictionary) -> bool: return e.kind == "spiderling")
+	var behind := spiders.all(func(e: Dictionary) -> bool: return e.d <= brood.d)
+	expect(spiders.size() == Defs.ENEMIES.brood.split[1] and behind, "a brood splits into spiderlings where it died")
+
+	sim = small(10000)
+	sim.waves = [[["shellback", 3]]]
+	sim.buy("arc", Vector2i(5, 2))
+	var cracked := false
+	while not sim.over() and sim.tick < Sim.TICK_HZ * 30 and not cracked:
+		sim.step()
+		cracked = sim.enemies.any(func(e: Dictionary) -> bool: return e.bare > 0.0)
+	expect(cracked, "an arc strike cracks shellback armour")
+
+
+## Step 3: the snare lives on the path and breaks after its bites, a seer reveals phantoms and
+## marks enemies, a beacon speeds its neighbours, a bank pays interest when a wave starts.
+func check_support() -> void:
+	var sim := small(10000)
+	expect(not sim.buy("snare", Vector2i(5, 2)) and sim.buy("snare", Vector2i(5, 1)), "a snare goes on the path and only there")
+	expect(not sim.buy("blaster", Vector2i(5, 1)), "nothing else builds on a snare")
+	var snare: Dictionary = sim.towers[0]
+	sim.waves = [[["tank", 12]]]
+	var bit := 0
+	while not sim.over() and sim.tick < Sim.TICK_HZ * 60 and sim.find(snare.id).size() > 0:
+		sim.step()
+		for e: Dictionary in sim.events:
+			if e.type == "fire" and e.kind == "snare":
+				bit += 1
+		sim.events.clear()
+	expect(bit == Defs.TOWERS.snare.bites[0] and sim.find(snare.id).is_empty(), "a snare breaks after %d bites (got %d)" % [Defs.TOWERS.snare.bites[0], bit])
+
+	sim = small(10000)
+	sim.waves = [[["phantom", 1]]]
+	sim.buy("blaster", Vector2i(3, 2))
+	var shot := false
+	while not sim.over() and sim.tick < Sim.TICK_HZ * 30:
+		sim.step()
+		shot = shot or sim.shots.any(func(s: Dictionary) -> bool: return s.has("target") and not sim.find(s.target).has("prop"))
+	expect(sim.state == "lost" or sim.lives < 5, "a phantom slips past towers that can't see it")
+	expect(not shot, "no tower aims at an unrevealed phantom")
+	sim = small(10000)
+	sim.waves = [[["phantom", 1]]]
+	sim.buy("blaster", Vector2i(3, 2))
+	sim.buy("seer", Vector2i(4, 2))
+	while not sim.over() and sim.tick < Sim.TICK_HZ * 30:
+		sim.step()
+	expect(sim.state == "won" and sim.lives == 5, "with a seer the same blaster kills the phantom")
+	var e: Dictionary = sim._add_enemy("basic", 4.0)
+	sim._support()
+	var hp: float = e.hp
+	sim._damage(e, 10.0)
+	expect(is_equal_approx(hp - e.hp, 10.0 * (1.0 + Defs.TOWERS.seer.mark[0])), "a seer marks enemies to take more damage")
+
+	sim = small(10000)
+	sim.buy("blaster", Vector2i(3, 3))
+	sim.buy("beacon", Vector2i(4, 4))
+	sim.buy("blaster", Vector2i(8, 3))
+	sim._support()
+	expect(sim.towers[0].boost == Defs.TOWERS.beacon.boost[0] and sim.towers[2].boost == 0.0, "a beacon speeds up only its neighbours")
+
+	sim = small(1000)
+	sim.buy("bank", Vector2i(3, 3))
+	var before := sim.money
+	sim._start_wave()
+	var want := mini(Defs.TOWERS.bank.cap[0], int(before * Defs.TOWERS.bank.rate[0]))
+	expect(sim.money - before == want, "a bank pays interest when a wave starts (+%d)" % (sim.money - before))

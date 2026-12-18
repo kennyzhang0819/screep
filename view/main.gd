@@ -220,10 +220,19 @@ func _animate(dt: float) -> void:
 			fx.frost(c, reach, col, dt)
 		elif t.active and t.kind == "pulse":
 			fx.aura(c, col, reach, dt)
-		if t.kind == "mint":
+		if t.kind in ["mint", "bank"]:
 			fx.gleam(c, Color("fde68a"), dt, 1.5)
-		elif t.kind == "arc" and t.cd <= 0.0 and randf() < 3.0 * dt:
-			fx.static_arc(c, col)
+		elif t.kind == "seer":
+			fx.sight(c, reach, col, dt, t.active)
+		elif t.kind == "beacon":
+			fx.gleam(c + Vector2(0, -TILE * 0.2), Color("fde68a"), dt, 3.0)
+		elif t.kind == "arc":
+			var charge := _charge(t)
+			if charge >= 1.0:
+				if randf() < 9.0 * dt:
+					fx.static_arc(c, col)
+			elif randf() < (2.0 + charge * 14.0) * dt:
+				fx.gather(c, TILE * 0.56, col, charge)
 		if t.level == 2:
 			fx.gleam(c, Color("fde68a"), dt, 1.2)
 	for s: Dictionary in sim.shots:
@@ -235,7 +244,9 @@ func _animate(dt: float) -> void:
 			fx.trail(src, px(s.pos), s.dir, Ui.COL[src], dt)
 	for e: Dictionary in sim.enemies:
 		if e.cold > 0.0:
-			fx.chilled(px(e.pos), Ui.ENEMY_R[e.kind] * TILE / 48.0, dt)
+			fx.chilled(px(e.pos), Defs.ENEMIES[e.kind].r * TILE, dt)
+		if e.bare > 0.0 and Defs.ENEMIES[e.kind].has("armor"):
+			fx.cracked(px(e.pos), Defs.ENEMIES[e.kind].r * TILE, dt)
 	fx.portal(px(sim.path[0]), Ui.ACCENT, sim.state == "wave" and not sim.spawn_queue.is_empty(), dt)
 
 
@@ -249,7 +260,7 @@ func _take_events() -> void:
 				if e.prop:
 					fx.debris(at, e.kind)
 				else:
-					fx.shatter(at, col, Ui.ENEMY_R[e.kind] * TILE / 48.0, big)
+					fx.shatter(at, col, Defs.ENEMIES[e.kind].r * TILE, big)
 				if e.amount > 0:
 					_texts.append({"pos": at, "text": "+¤%d" % e.amount, "col": Ui.GOOD, "t": 0.0})
 				if big or (e.prop and Defs.PROPS[e.kind].rar > 0):
@@ -261,7 +272,10 @@ func _take_events() -> void:
 				_texts.append({"pos": at, "text": "−%d" % e.amount, "col": Ui.BAD, "t": 0.0})
 			"fire":
 				_kick[e.id] = 0.0
-				if e.kind != "arc":
+				if e.kind == "snare":
+					fx.bite(at, Ui.COL.snare)
+					_shake = maxf(_shake, 1.2)
+				elif e.kind != "arc":
 					var lv: int = sim.find(e.id).get("level", 0)
 					fx.muzzle(at, e.aim, Ui.COL[e.kind], e.kind == "cannon", 1.0 + lv * 0.3)
 				if e.kind == "cannon":
@@ -276,8 +290,12 @@ func _take_events() -> void:
 				var links: Array = []
 				for p: Vector2 in e.links:
 					links.append(px(p))
+				fx.discharge(at, Ui.COL.arc)
 				fx.zap(at, px(e.to), links, Ui.COL.arc)
 				_shake = maxf(_shake, 3.5)
+			"snap":
+				fx.shatter(at, Ui.COL.snare, TILE * 0.3, true)
+				fx.debris(at, "rock")
 			"mint":
 				_kick[e.id] = 0.0
 				fx.coins(at, 4)
@@ -539,6 +557,60 @@ func _draw_frost_cloud(c: Vector2, reach: float, t: Dictionary) -> void:
 		draw_circle(c + Vector2.from_angle(a) * reach * rng.randf_range(0.1, 0.4), reach * 0.4, Color(Color("e0f7ff"), 0.025 * thick), true, -1.0, true)
 
 
+## A snare sits flat on the path: a dark pad, the trap that snaps shut when it bites, and one
+## pip per bite it has left.
+func _draw_snare(t: Dictionary, c: Vector2) -> void:
+	var picked: bool = t.id == selected_tower
+	var snap := maxf(0.0, 1.0 - float(_kick.get(t.id, 1.0)) / 0.2)
+	var born := minf(1.0, (_time - float(_born.get(t.id, -9.0))) / 0.3)
+	var pop := 1.0 + sin(born * PI) * 0.25 if born < 1.0 else 1.0
+	var r: float = TILE * (0.36 + t.level * 0.03) * pop
+	draw_circle(c + Vector2(0, 2), r, Color(0.06, 0.09, 0.16, 0.35), true, -1.0, true)
+	draw_circle(c, r, Ui.PLATE.darkened(0.15), true, -1.0, true)
+	draw_arc(c, r, 0.0, TAU, 40, Ui.TEXT if picked else [Ui.EDGE, Color("cbd5e1"), Color("f5b301")][t.level], 2.0, true)
+	draw_set_transform_matrix(_base * Transform2D(0.0, Vector2(1.0 + snap * 0.25, 1.0 - snap * 0.3), 0.0, c))
+	Ui.emoji(self, "snare", Vector2.ZERO, TILE * (0.6 + t.level * 0.05))
+	draw_set_transform_matrix(_base)
+	var n: int = t.bites
+	var most: int = Defs.TOWERS.snare.bites[t.level]
+	var gap := minf(5.0, TILE * 0.8 / most)
+	for i in most:
+		var at := c + Vector2((i - (most - 1) / 2.0) * gap, r + 5.0)
+		draw_circle(at, 1.7, Color("f59e0b") if i < n else Color(Ui.EDGE, 0.5), true, -1.0, true)
+
+
+## Light runs out from a beacon to each tower it speeds up.
+func _draw_beacon_rays(b: Dictionary, c: Vector2, col: Color) -> void:
+	var r: float = sim.tower_range(b)
+	for t: Dictionary in sim.towers:
+		if t == b or t.kind == "beacon" or b.pos.distance_to(t.pos) > r:
+			continue
+		var to := px(t.pos)
+		var k := fmod(_time * 1.2 + t.id * 0.37, 1.0)
+		draw_line(c, to, Color(col, 0.22), 3.0, true)
+		draw_circle(c.lerp(to, k), 3.0, Color(Color("fde68a"), 1.0 - k), true, -1.0, true)
+
+
+## 0..1: how far an arc has recharged since its last strike.
+func _charge(t: Dictionary) -> float:
+	return 1.0 - float(t.cd) / float(Defs.TOWERS.arc.recharge[t.level])
+
+
+## The arc's charge bar under its plate fills left to right; once full it glows and the coil
+## throbs, ready to strike. Returns how much to swell the coil drawn on top.
+func _draw_charge(c: Vector2, col: Color, charge: float) -> float:
+	var w := TILE * 0.78
+	var bar := Rect2(c + Vector2(-w / 2.0, TILE * 0.5 + 3.0), Vector2(w, 6.0))
+	Ui.box(self, bar.grow(1.5), 4.5, Color(0.06, 0.09, 0.16, 0.75))
+	if charge < 1.0:
+		Ui.box(self, Rect2(bar.position, Vector2(maxf(bar.size.y, w * charge), bar.size.y)), 3.0, col.lightened(0.2))
+		return 1.0 + charge * 0.06
+	var beat := 0.5 + 0.5 * sin(_time * 9.0)
+	Ui.box(self, bar.grow(1.5 + beat * 1.5), 5.0, Color(col.lightened(0.5), 0.35 * beat))
+	Ui.box(self, bar, 3.0, col.lightened(0.25).lerp(Color.WHITE, beat * 0.6))
+	return 1.08 + beat * 0.06
+
+
 ## 0..1: how far a laser has ramped up on its current target.
 func _heat(t: Dictionary) -> float:
 	return float(t.held) / Defs.TOWERS.laser.ramp_time if t.kind == "laser" else 0.0
@@ -552,6 +624,11 @@ func _draw_tower(t: Dictionary) -> void:
 	var reach := sim.tower_range(t) * TILE
 	if picked and reach > 0.0:
 		Ui.disc(self, c, reach, Color(Ui.ACCENT, 0.08), Color(Ui.ACCENT, 0.6), 1.2)
+	if t.kind == "snare":
+		_draw_snare(t, c)
+		return
+	if t.kind == "beacon":
+		_draw_beacon_rays(t, c, col)
 	if t.kind == "freezer":
 		_draw_frost_cloud(c, reach, t)
 	if t.active and t.kind == "pulse":
@@ -570,6 +647,8 @@ func _draw_tower(t: Dictionary) -> void:
 	var pop := 1.0 + sin(born * PI) * 0.25 if born < 1.0 else 1.0
 	_draw_plate(c, lv, col, picked, pop)
 	var size := TILE * (0.72 + lv * 0.06) * pop
+	if t.kind == "arc":
+		size *= _draw_charge(c, col, _charge(t))
 	if Ui.FACING.has(t.kind):
 		var want: float = (px(t.beam) - c).angle() if t.beam_on else t.aim
 		var face := lerp_angle(float(_turn.get(t.id, want)), want, 0.25)
@@ -608,7 +687,7 @@ func _draw_plate(c: Vector2, lv: int, col: Color, picked: bool, pop: float) -> v
 func _draw_ghost() -> void:
 	if drag.is_empty() or drag.cell == NONE:
 		return
-	var ok := sim.cell_free(drag.cell) and sim.can_buy(drag.kind)
+	var ok: bool = sim.can_place(drag.kind, drag.cell) and sim.can_buy(drag.kind)
 	var col: Color = Ui.ACCENT if ok else Ui.BAD
 	var c := px(Vector2(drag.cell) + Vector2(0.5, 0.5))
 	var reach: float = Defs.TOWERS[drag.kind].range[0] * TILE
@@ -624,7 +703,7 @@ func _draw_enemy(e: Dictionary) -> void:
 	var c := px(e.pos)
 	# Enemies grow in at the start and swell for a moment when a shot lands.
 	var punch := maxf(0.0, 1.0 - float(_hit.get(e.id, 1.0)) / 0.12)
-	var size: float = Ui.ENEMY_R[e.kind] * TILE / 48.0 * 2.5 * minf(1.0, float(_age.get(e.id, 1.0)) / 0.2) * (1.0 + punch * 0.18)
+	var size: float = Defs.ENEMIES[e.kind].r * TILE * 2.5 * minf(1.0, float(_age.get(e.id, 1.0)) / 0.2) * (1.0 + punch * 0.18)
 	var ahead: Vector2 = sim.point_at(e.d + 0.3) - e.pos
 	var want: float = ahead.angle() if ahead.length() > 0.01 else float(_turn.get(e.id, 0.0))
 	var face := lerp_angle(float(_turn.get(e.id, want)), want, 0.2)
@@ -634,13 +713,15 @@ func _draw_enemy(e: Dictionary) -> void:
 		tint = Color(1, 0.72, 0.68)
 	elif e.cold > 0.0:
 		tint = Color(0.72, 0.92, 1.0)
+	elif e.bare > 0.0 and Defs.ENEMIES[e.kind].has("armor"):
+		tint = Color(1.0, 0.85, 0.6)
+	if not sim.visible(e):
+		# An unrevealed phantom is a faint shimmer that nothing can hit.
+		tint = Color(0.8, 0.85, 1.0, 0.22 + 0.08 * sin(_time * 6.0 + e.id))
+	elif Defs.ENEMIES[e.kind].get("phantom", false):
+		tint = Color(0.85, 0.75, 1.0)
 	var wiggle := sin(_time * 18.0 + e.id) * 0.1
 	Ui.emoji_turned(self, e.kind, c, size, face + wiggle, _base, tint)
-	var hp := str(ceili(e.hp))
-	var w := Ui.text_w(hp, 9.0, 700) + 8.0
-	var at := c + Vector2(0, size * 0.5 + 2.0)
-	Ui.box(self, Rect2(at - Vector2(w / 2.0, 6.0), Vector2(w, 12.0)), 6.0, Color(0.06, 0.09, 0.16, 0.8))
-	Ui.text_sharp(self, at, hp, 9.0, Color.WHITE, zoom, _base, 700)
 
 
 

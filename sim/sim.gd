@@ -135,6 +135,11 @@ func prop_value(p: Dictionary) -> int:
 	return int(def.pay) + int(def.get("grow", 0)) * (wave - int(p.wave0))
 
 
+## Body radius of an enemy or prop, in tiles.
+func body(x: Dictionary) -> float:
+	return Defs.PROP_R if x.has("prop") else float(Defs.ENEMIES[x.kind].r)
+
+
 func price(kind: String) -> int:
 	return Defs.TOWERS[kind].price
 
@@ -146,6 +151,18 @@ func upgrade_cost(t: Dictionary) -> int:
 	return price(t.kind) * (1 << t.level)
 
 
+## Snares go on the path and nowhere else; every other tower goes anywhere off it.
+func can_place(kind: String, c: Vector2i) -> bool:
+	if Defs.TOWERS.get(kind, {}).get("on_path", false):
+		return path_cells.has(c) and tower_at(c).is_empty()
+	return cell_free(c)
+
+
+## Phantoms can be targeted and hit only while a seer reveals them.
+func visible(e: Dictionary) -> bool:
+	return e.seen or not Defs.ENEMIES[e.kind].get("phantom", false)
+
+
 func can_buy(kind: String) -> bool:
 	return not over() and Defs.TOWERS.has(kind) and money >= price(kind)
 
@@ -153,13 +170,14 @@ func can_buy(kind: String) -> bool:
 # --- commands ---
 
 func buy(kind: String, c: Vector2i) -> bool:
-	if not can_buy(kind) or not cell_free(c):
+	if not can_buy(kind) or not can_place(kind, c):
 		return false
 	money -= price(kind)
 	var pos := Vector2(c) + Vector2(0.5, 0.5)
 	var t := {
 		"id": _new_id(), "kind": kind, "cell": c, "pos": pos, "level": 0, "spent": price(kind),
 		"cd": 0.0, "aim": 0.0, "active": false, "beam_on": false, "beam": pos, "lock": -1, "held": 0.0,
+		"boost": 0.0, "bites": int(Defs.TOWERS[kind].get("bites", [0])[0]),
 	}
 	towers.append(t)
 	events.append({"type": "place", "id": t.id, "pos": pos, "kind": kind})
@@ -176,6 +194,8 @@ func upgrade(id: int) -> bool:
 	money -= cost
 	t.level += 1
 	t.spent += cost
+	if Defs.TOWERS[t.kind].has("bites"):
+		t.bites = int(Defs.TOWERS[t.kind].bites[t.level])
 	events.append({"type": "upgrade", "id": t.id, "pos": t.pos, "kind": t.kind, "level": t.level})
 	return true
 
@@ -206,6 +226,7 @@ func step() -> void:
 		return
 	_update_towers()
 	_update_shots()
+	towers = towers.filter(func(t: Dictionary) -> bool: return not t.get("broken", false))
 	enemies = enemies.filter(func(e: Dictionary) -> bool: return not e.dead)
 	props = props.filter(func(p: Dictionary) -> bool: return not p.dead)
 	if state == "wave" and spawn_queue.is_empty() and enemies.is_empty():
@@ -262,6 +283,13 @@ func _start_wave() -> void:
 	wave += 1
 	state = "wave"
 	_grow_props()
+	for t in towers:
+		if t.kind == "bank":
+			var def: Dictionary = Defs.TOWERS.bank
+			var pay := mini(int(def.cap[t.level]), int(money * def.rate[t.level]))
+			if pay > 0:
+				money += pay
+				events.append({"type": "mint", "id": t.id, "pos": t.pos, "amount": pay})
 	spawn_t = 0.0
 	spawn_queue = []
 	for group: Array in waves[wave - 1]:
@@ -276,13 +304,18 @@ func _spawn() -> void:
 	if spawn_t > 0.0:
 		return
 	var kind: String = spawn_queue.pop_front()
-	var def: Dictionary = Defs.ENEMIES[kind]
-	var hp := roundf(def.hp * hp_mult())
-	spawn_t = def.gap
-	enemies.append({
-		"id": _new_id(), "kind": kind, "d": 0.0, "pos": point_at(0.0), "hp": hp, "max_hp": hp,
-		"slow": 0.0, "cold": 0.0, "dead": false,
-	})
+	spawn_t = Defs.ENEMIES[kind].gap
+	_add_enemy(kind, 0.0)
+
+
+func _add_enemy(kind: String, d: float) -> Dictionary:
+	var hp := roundf(Defs.ENEMIES[kind].hp * hp_mult())
+	var e := {
+		"id": _new_id(), "kind": kind, "d": d, "pos": point_at(d), "hp": hp, "max_hp": hp,
+		"slow": 0.0, "cold": 0.0, "bare": 0.0, "seen": false, "mark": 0.0, "dead": false,
+	}
+	enemies.append(e)
+	return e
 
 
 func _move_enemies() -> void:
@@ -293,6 +326,7 @@ func _move_enemies() -> void:
 		# Freezers re-apply their slow every tick; `cold` is last tick's, for drawing.
 		e.cold = e.slow
 		e.slow = 0.0
+		e.bare = maxf(0.0, e.bare - DT)
 		if e.d >= path_len:
 			e.dead = true
 			lives -= int(def.lives)
@@ -306,18 +340,48 @@ func _move_enemies() -> void:
 		return a.d > b.d or (a.d == b.d and a.id < b.id))
 
 
+## Seers and beacons act first: what they reveal, mark and speed up counts this same tick.
+func _support() -> void:
+	for e in enemies:
+		e.seen = false
+		e.mark = 0.0
+	for t in towers:
+		t.boost = 0.0
+	for s in towers:
+		var def: Dictionary = Defs.TOWERS[s.kind]
+		var r: float = def.range[s.level]
+		if s.kind == "seer":
+			s.active = false
+			for e in enemies:
+				if not e.dead and s.pos.distance_to(e.pos) <= r + Defs.ENEMIES[e.kind].r:
+					e.seen = true
+					e.mark = maxf(e.mark, def.mark[s.level])
+					s.active = true
+		elif s.kind == "beacon":
+			for t in towers:
+				if t != s and t.kind != "beacon" and s.pos.distance_to(t.pos) <= r:
+					t.boost = maxf(t.boost, def.boost[s.level])
+
+
 func _update_towers() -> void:
+	_support()
 	for t in towers:
 		var def: Dictionary = Defs.TOWERS[t.kind]
 		var lv: int = t.level
 		var r: float = def.range[lv]
-		t.active = false
+		var pace := 1.0 + float(t.boost)
 		t.beam_on = false
-		t.cd = maxf(0.0, t.cd - DT)
+		t.cd = maxf(0.0, t.cd - DT * pace)
+		if t.kind in ["seer", "beacon", "bank"]:
+			continue
+		t.active = false
+		if t.kind == "snare":
+			_bite(t)
+			continue
 		if t.kind == "mint":
 			if not t.has("timer"):
 				t.timer = def.every[lv]
-			t.timer -= DT
+			t.timer -= DT * pace
 			if t.timer <= 0.0:
 				t.timer += def.every[lv]
 				money += int(def.pay[lv])
@@ -325,7 +389,7 @@ func _update_towers() -> void:
 			continue
 		var foes: Array = []
 		for e in enemies:
-			if not e.dead and t.pos.distance_to(e.pos) <= r:
+			if not e.dead and visible(e) and t.pos.distance_to(e.pos) <= r + Defs.ENEMIES[e.kind].r:
 				foes.append(e)
 		if t.kind == "arc":
 			t.active = t.cd <= 0.0
@@ -339,7 +403,7 @@ func _update_towers() -> void:
 			continue
 		var near: Array = []
 		for p in props:
-			if not p.dead and t.pos.distance_to(p.pos) <= r:
+			if not p.dead and t.pos.distance_to(p.pos) <= r + Defs.PROP_R:
 				near.append(p)
 		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return a.hp < b.hp or (a.hp == b.hp and a.id < b.id))
@@ -348,7 +412,7 @@ func _update_towers() -> void:
 		if t.kind == "pulse":
 			var all: Array = foes + idle
 			for x in all:
-				_damage(x, def.dps[lv] * DT)
+				_damage(x, def.dps[lv] * pace * DT, true)
 			t.active = not all.is_empty()
 			continue
 		var pool: Array = foes if not foes.is_empty() else idle
@@ -373,7 +437,7 @@ func _update_towers() -> void:
 			t.held = minf(t.held + DT, def.ramp_time)
 			t.beam_on = true
 			t.beam = target.pos
-			_damage(target, def.dps[lv] * lerpf(1.0, def.ramp, t.held / def.ramp_time) * DT)
+			_damage(target, def.dps[lv] * pace * lerpf(1.0, def.ramp, t.held / def.ramp_time) * DT, true)
 			continue
 		if t.cd > 0.0:
 			continue
@@ -412,6 +476,25 @@ func _update_towers() -> void:
 				})
 
 
+## A snare bites the front-most enemy standing on it, then resets; it breaks after its last bite.
+func _bite(t: Dictionary) -> void:
+	var def: Dictionary = Defs.TOWERS.snare
+	if t.cd > 0.0:
+		return
+	for e in enemies:
+		if e.dead or not visible(e) or t.pos.distance_to(e.pos) > 0.5 + Defs.ENEMIES[e.kind].r:
+			continue
+		t.cd = 1.0 / def.rate[t.level]
+		t.bites -= 1
+		t.aim = (e.pos - t.pos).angle()
+		events.append({"type": "fire", "id": t.id, "kind": "snare", "pos": t.pos, "aim": t.aim})
+		_damage(e, def.dmg[t.level])
+		if t.bites <= 0:
+			t.broken = true
+			events.append({"type": "snap", "pos": t.pos})
+		return
+
+
 ## Where `x` will be when a shot of `speed` from `from` reaches it.
 func _lead(from: Vector2, x: Dictionary, speed: float) -> Vector2:
 	if not x.has("d"):
@@ -433,7 +516,7 @@ func _zap(t: Dictionary, foes: Array) -> void:
 			target = e
 	var near: Array = []
 	for e in enemies:
-		if not e.dead and e != target and e.pos.distance_to(target.pos) <= def.chain_r:
+		if not e.dead and visible(e) and e != target and e.pos.distance_to(target.pos) <= def.chain_r:
 			near.append(e)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a.pos.distance_to(target.pos) < b.pos.distance_to(target.pos))
@@ -453,9 +536,12 @@ func _zap(t: Dictionary, foes: Array) -> void:
 	t.aim = (target.pos - t.pos).angle()
 	events.append({"type": "fire", "id": t.id, "kind": "arc", "pos": t.pos, "aim": t.aim})
 	events.append({"type": "zap", "pos": t.pos, "to": target.pos, "links": links})
+	# The strike lands first, then cracks the armour of everything it touched.
 	_damage(target, hit)
+	target.bare = def.strip
 	for pair: Array in chained:
 		_damage(pair[0], pair[1])
+		pair[0].bare = def.strip
 
 
 func _update_shots() -> void:
@@ -465,7 +551,9 @@ func _update_shots() -> void:
 			s.pos += Vector2.from_angle(s.dir) * travel
 			s.left -= travel
 			for x in enemies + props:
-				if x.dead or x.id in s.hit or s.pos.distance_to(x.pos) > BOLT_R:
+				if x.dead or x.id in s.hit or s.pos.distance_to(x.pos) > BOLT_R + body(x):
+					continue
+				if not x.has("prop") and not visible(x):
 					continue
 				# Bolts fly over props unless the tower was aiming at them.
 				if x.has("prop") and x.id != s.target:
@@ -491,7 +579,7 @@ func _update_shots() -> void:
 				events.append({"type": "boom", "pos": s.aim, "radius": s.splash})
 				# Splash hurts every prop it touches.
 				for x in enemies + props:
-					if not x.dead and x.pos.distance_to(s.aim) <= s.splash:
+					if not x.dead and (x.has("prop") or visible(x)) and x.pos.distance_to(s.aim) <= s.splash + body(x):
 						_damage(x, s.dmg)
 			continue
 		var tgt := find(s.target)
@@ -511,9 +599,17 @@ func _update_shots() -> void:
 	shots = shots.filter(func(s: Dictionary) -> bool: return not s.done)
 
 
-func _damage(x: Dictionary, amount: float) -> void:
+## tick: continuous damage (beams, auras). Armour halves ticks; hit caps don't apply to them.
+func _damage(x: Dictionary, amount: float, tick := false) -> void:
 	if x.dead:
 		return
+	if not x.has("prop"):
+		var def: Dictionary = Defs.ENEMIES[x.kind]
+		if def.has("armor") and x.bare <= 0.0:
+			amount = amount * 0.5 if tick else maxf(1.0, amount - def.armor)
+		if def.has("cap") and not tick:
+			amount = minf(amount, def.cap)
+		amount *= 1.0 + x.mark
 	x.hp -= amount
 	if x.hp > 0.0:
 		return
@@ -523,5 +619,9 @@ func _damage(x: Dictionary, amount: float) -> void:
 		pay = prop_value(x)
 	else:
 		pay = int(Defs.ENEMIES[x.kind].reward)
+		if Defs.ENEMIES[x.kind].has("split"):
+			var split: Array = Defs.ENEMIES[x.kind].split
+			for i in int(split[1]):
+				_add_enemy(split[0], maxf(0.0, x.d - i * 0.25))
 	money += pay
 	events.append({"type": "kill", "pos": x.pos, "kind": x.kind, "prop": x.has("prop"), "amount": pay})

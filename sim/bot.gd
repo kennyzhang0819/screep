@@ -6,7 +6,7 @@ extends RefCounted
 
 const Sim := preload("res://sim/sim.gd")
 
-const LOADOUT := ["blaster", "cannon", "freezer", "laser", "pulse"]
+const LOADOUT := ["blaster", "cannon", "freezer", "laser", "pulse", "seer"]
 
 var spots: Array = []
 var builds := true

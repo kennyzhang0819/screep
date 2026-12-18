@@ -12,7 +12,9 @@ const SHELL_FLIGHT := 0.5
 ## Sidebar groups, top to bottom: [id, label].
 const CATEGORIES := [["primary", "Primary"], ["heavy", "Heavy"], ["magic", "Magic"], ["support", "Support"]]
 
-const TOWER_ORDER := ["blaster", "volley", "needle", "cannon", "laser", "freezer", "pulse", "arc", "mint"]
+const TOWER_ORDER := [
+	"blaster", "volley", "needle", "cannon", "laser", "snare", "freezer", "pulse", "arc", "seer", "mint", "beacon", "bank",
+]
 const PROP_ORDER := ["bush", "rock", "tree", "crate", "crystal", "vault"]
 
 const TOWERS := {
@@ -38,9 +40,20 @@ const TOWERS := {
 	},
 	# first/chain: [min, max] hp each struck enemy is charged against the dmg budget.
 	"arc": {
-		"cat": "magic", "price": 125, "dmg": [2880.0, 2880.0, 2880.0], "recharge": [16.0, 12.0, 8.0], "range": [1.88, 1.88, 1.88],
-		"first": [45.0, 1080.0], "chain": [36.0, 180.0], "chain_r": 2.3,
+		"cat": "magic", "price": 125, "dmg": [2880.0, 2880.0, 2880.0], "recharge": [9.0, 7.0, 5.0], "range": [1.88, 1.88, 1.88],
+		"first": [45.0, 1080.0], "chain": [36.0, 180.0], "chain_r": 2.3, "strip": 5.0,
 	},
+	# The snare is the one tower built on the path: it bites what walks over it and breaks after `bites`.
+	"snare": {
+		"cat": "heavy", "price": 80, "dmg": [60.0, 110.0, 200.0], "rate": [1.0, 1.25, 1.6], "range": [0.0, 0.0, 0.0],
+		"bites": [8, 12, 16], "on_path": true,
+	},
+	# No attack: reveals phantoms in range and marks enemies there to take `mark` more damage.
+	"seer": {"cat": "magic", "price": 150, "range": [2.4, 2.8, 3.2], "mark": [0.15, 0.2, 0.3]},
+	# No attack: towers in range (its eight neighbours) fire `boost` faster.
+	"beacon": {"cat": "support", "price": 175, "range": [1.5, 1.5, 1.5], "boost": [0.25, 0.35, 0.5]},
+	# No attack: when a wave starts, pays `rate` of your unspent coins, up to `cap`.
+	"bank": {"cat": "support", "price": 120, "rate": [0.05, 0.07, 0.1], "cap": [40, 70, 120], "range": [0.0, 0.0, 0.0]},
 	"mint": {"cat": "support", "price": 60, "pay": [12, 18, 18], "every": [12.0, 12.0, 7.2], "range": [0.0, 0.0, 0.0]},
 }
 
@@ -51,6 +64,7 @@ const PROP_NEAR := 3 # tiles from the lane
 const PROP_ODDS := [0.62, 0.3, 0.08] # chance of each rarity
 
 ## Obstacles the room places; shooting one down pays. `grow`: worth this much more per wave.
+const PROP_R := 0.35 # body radius of every prop, in tiles
 const PROPS := {
 	"bush": {"rar": 0, "hp": 60.0, "pay": 40},
 	"rock": {"rar": 0, "hp": 220.0, "pay": 90},
@@ -60,10 +74,21 @@ const PROPS := {
 	"vault": {"rar": 2, "hp": 400.0, "pay": 150, "grow": 60},
 }
 
+## r: body radius in tiles; a tower reaches an enemy once any of its body is in range.
 ## gap: seconds before the next enemy of the wave spawns.
+## armor: damage each hit loses (beam and aura ticks are halved instead); arc strikes strip it.
+## cap: most damage one hit can do (ticks ignore it). split: [kind, count] left behind on death.
+## Kinds with no gap only appear by splitting.
 const ENEMIES := {
-	"basic": {"hp": 30.0, "speed": 1.5, "reward": 10, "gap": 0.55, "lives": 1},
-	"fast": {"hp": 20.0, "speed": 2.7, "reward": 10, "gap": 0.38, "lives": 1},
-	"tank": {"hp": 130.0, "speed": 1.05, "reward": 22, "gap": 0.9, "lives": 1},
-	"boss": {"hp": 900.0, "speed": 0.8, "reward": 120, "gap": 1.5, "lives": 5, "steady": true},
+	"basic": {"r": 0.27, "hp": 30.0, "speed": 1.5, "reward": 10, "gap": 0.55, "lives": 1},
+	"fast": {"r": 0.23, "hp": 20.0, "speed": 2.7, "reward": 10, "gap": 0.38, "lives": 1},
+	"tank": {"r": 0.33, "hp": 130.0, "speed": 1.05, "reward": 22, "gap": 0.9, "lives": 1},
+	"boss": {"r": 0.44, "hp": 900.0, "speed": 0.8, "reward": 120, "gap": 1.5, "lives": 5, "steady": true},
+	"swarm": {"r": 0.16, "hp": 8.0, "speed": 1.9, "reward": 3, "gap": 0.12, "lives": 1},
+	"shellback": {"r": 0.31, "hp": 90.0, "speed": 1.0, "reward": 18, "gap": 0.8, "lives": 1, "armor": 12.0},
+	"jelly": {"r": 0.29, "hp": 120.0, "speed": 1.2, "reward": 18, "gap": 0.7, "lives": 1, "cap": 12.0},
+	"brood": {"r": 0.33, "hp": 70.0, "speed": 1.2, "reward": 12, "gap": 0.9, "lives": 1, "split": ["spiderling", 4]},
+	# Phantoms can't be targeted or hit until a seer reveals them.
+	"phantom": {"r": 0.25, "hp": 60.0, "speed": 1.4, "reward": 15, "gap": 0.7, "lives": 1, "phantom": true},
+	"spiderling": {"r": 0.16, "hp": 10.0, "speed": 2.0, "reward": 2, "lives": 1},
 }

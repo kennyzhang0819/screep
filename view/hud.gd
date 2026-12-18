@@ -16,11 +16,14 @@ const Defs := preload("res://sim/defs.gd")
 const Ui := preload("res://view/ui.gd")
 
 const LEFT := HORIZONTAL_ALIGNMENT_LEFT
-const SLOT := Vector2(66, 72)
+const SLOT := Vector2(82, 84)
 const SLOT_GAP := 8.0
-const SIDE_COLS := 2
-const SIDE_PAD := 12.0
-const HEAD := 22.0 # height of a group label
+const SIDE_COLS := 3
+const SIDE_PAD := 14.0
+const HEAD := 26.0 # height of a group label
+const CARD_H := 66.0 # stat cards and top buttons
+const PILL := Vector2(200, 46) # upgrade and sell buttons
+const PILL_GAP := 18.0
 const SHADE := Color(0.06, 0.09, 0.16, 0.1)
 
 var game: Node2D
@@ -57,7 +60,7 @@ func _layout() -> Dictionary:
 func side_rect() -> Rect2:
 	var w := SIDE_COLS * SLOT.x + (SIDE_COLS - 1) * SLOT_GAP + SIDE_PAD * 2.0
 	var s: Rect2 = game.screen
-	return Rect2(s.end.x - 20.0 - w, s.position.y + 84.0, w, _layout().h)
+	return Rect2(s.end.x - 20.0 - w, s.position.y + 18.0 + CARD_H + 14.0, w, _layout().h)
 
 
 func slot_rect(i: int) -> Rect2:
@@ -116,24 +119,24 @@ func _draw() -> void:
 
 func _stat(x: float, label: String, value: String) -> void:
 	var y: float = game.screen.position.y + 18.0
-	Ui.box(self, Rect2(x, y, 104, 50), 14, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
-	Ui.text(self, Vector2(x + 14, y + 15), label.to_upper(), 10, Ui.FAINT, 600, LEFT)
-	Ui.text(self, Vector2(x + 14, y + 33), value, 19, Ui.TEXT, 700, LEFT)
+	Ui.box(self, Rect2(x, y, 144, CARD_H), 16, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	Ui.text(self, Vector2(x + 18, y + 19), label.to_upper(), 13, Ui.FAINT, 600, LEFT)
+	Ui.text(self, Vector2(x + 18, y + 44), value, 26, Ui.TEXT, 700, LEFT)
 
 
 func _button(r: Rect2, label: String, action: String) -> void:
-	Ui.box(self, r, 14, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
-	Ui.text(self, r.get_center(), label, 15, Ui.TEXT, 600)
+	Ui.box(self, r, 16, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	Ui.text(self, r.get_center(), label, 20, Ui.TEXT, 600)
 	_hits.append([r, action])
 
 
 func _draw_header(sim) -> void:
 	var s: Rect2 = game.screen
 	_stat(s.position.x + 20, "Balance", "¤%d" % sim.money)
-	_stat(s.position.x + 134, "Lives", str(sim.lives))
-	_stat(s.position.x + 248, "Wave", "%d / %d" % [sim.wave, sim.waves.size()])
-	_button(Rect2(s.end.x - 20 - 100, s.position.y + 18, 100, 50), "Resume" if game.paused else "Pause", "pause")
-	_button(Rect2(s.end.x - 20 - 100 - 10 - 58, s.position.y + 18, 58, 50), "%d×" % game.speed, "speed")
+	_stat(s.position.x + 176, "Lives", str(sim.lives))
+	_stat(s.position.x + 332, "Wave", "%d / %d" % [sim.wave, sim.waves.size()])
+	_button(Rect2(s.end.x - 20 - 130, s.position.y + 18, 130, CARD_H), "Resume" if game.paused else "Pause", "pause")
+	_button(Rect2(s.end.x - 20 - 130 - 12 - 76, s.position.y + 18, 76, CARD_H), "%d×" % game.speed, "speed")
 
 
 func _draw_side(sim) -> void:
@@ -144,7 +147,7 @@ func _draw_side(sim) -> void:
 	var heads: Dictionary = _layout().heads
 	for group: Array in Defs.CATEGORIES:
 		var at := panel.position + Vector2(SIDE_PAD + 2.0, heads[group[0]] + HEAD / 2.0)
-		Ui.text(self, at, group[1].to_upper(), 10, Ui.MUTED, 700, LEFT)
+		Ui.text(self, at, group[1].to_upper(), 13, Ui.MUTED, 700, LEFT)
 	for i in Defs.TOWER_ORDER.size():
 		var kind: String = Defs.TOWER_ORDER[i]
 		var alpha := 1.0 if sim.can_buy(kind) else 0.4
@@ -155,38 +158,52 @@ func _draw_side(sim) -> void:
 
 ## A tower tile: icon and its price under it.
 func _draw_tile(kind: String, r: Rect2, alpha: float, caption: String) -> void:
-	Ui.box(self, r, 14, Color(Ui.BG, 0.5 * alpha), Color(Ui.LINE, alpha), 1.0)
-	Ui.emoji(self, kind, r.get_center() - Vector2(0, 9), 36.0, Color(1, 1, 1, alpha))
-	Ui.text(self, Vector2(r.get_center().x, r.end.y - 13.0), caption, 12, Color(Ui.TEXT, alpha), 700)
+	Ui.box(self, r, 16, Color(Ui.BG, 0.5 * alpha), Color(Ui.LINE, alpha), 1.0)
+	Ui.emoji(self, kind, r.get_center() - Vector2(0, 11), 44.0, Color(1, 1, 1, alpha))
+	Ui.text(self, Vector2(r.get_center().x, r.end.y - 14.0), caption, 15, Color(Ui.TEXT, alpha), 700)
+
+
+## Where the upgrade and sell buttons for the selected tower go: stacked, upgrade nearest the
+## tower and sell a clear gap further out, so repeated upgrade taps never land on sell. The
+## upgrade slot stays put at the top level too.
+func pill_rects() -> Dictionary:
+	var t: Dictionary = game.sim.find(game.selected_tower)
+	if t.is_empty():
+		return {}
+	var c: Vector2 = game.to_hud(game.px(t.pos))
+	var half: float = game.TILE * game.zoom * 0.5
+	var need := PILL.y * 2.0 + PILL_GAP + 14.0
+	var down: bool = c.y + half + need < game.screen.end.y - 10.0
+	var sign := 1.0 if down else -1.0
+	var first := c.y + sign * (half + 14.0 + PILL.y / 2.0)
+	var second := first + sign * (PILL.y + PILL_GAP)
+	var x := c.x - PILL.x / 2.0
+	return {
+		"upgrade": Rect2(x, first - PILL.y / 2.0, PILL.x, PILL.y),
+		"sell": Rect2(x, second - PILL.y / 2.0, PILL.x, PILL.y),
+	}
 
 
 func _draw_tower_pills(sim) -> void:
-	var t: Dictionary = sim.find(game.selected_tower)
-	if t.is_empty():
+	var rects := pill_rects()
+	if rects.is_empty():
 		return
-	var pills: Array = []
+	var t: Dictionary = sim.find(game.selected_tower)
 	var cost: int = sim.upgrade_cost(t)
+	var up: Rect2 = rects.upgrade
+	var shade := Color(0.06, 0.09, 0.16, 0.14)
 	if cost >= 0:
-		pills.append(["Upgrade  ¤%d" % cost, "upgrade", sim.money >= cost])
-	pills.append(["Sell  ¤%d" % sim.sell_value(t), "sell", true])
-	var widths: Array = pills.map(func(p: Array) -> float: return Ui.text_w(p[0], 12, 600) + 24.0)
-	var total: float = widths.reduce(func(a: float, b: float) -> float: return a + b, 0.0) + 8.0 * (pills.size() - 1)
-	var c: Vector2 = game.to_hud(game.px(t.pos))
-	var half: float = game.TILE * game.zoom * 0.5
-	var floor_y: float = game.screen.end.y - 10.0
-	var below: bool = c.y + half + 40.0 < floor_y
-	c.y += (half + 22.0) * (1.0 if below else -1.0)
-	var x := c.x - total / 2.0
-	for i in pills.size():
-		var p: Array = pills[i]
-		var r := Rect2(x, c.y - 14.0, widths[i], 28)
-		var main: bool = p[1] == "upgrade"
-		var ok: bool = p[2]
-		var fill := (Ui.ACCENT if ok else Color("b4b0f0")) if main else Ui.CARD
-		Ui.box(self, r, 14, fill, Ui.CLEAR if main else Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.12), 12, Vector2(0, 4))
-		Ui.text(self, r.get_center(), p[0], 12, Color.WHITE if main else Ui.MUTED, 600)
-		_hits.append([r.grow(4), p[1]])
-		x += widths[i] + 8.0
+		var ok: bool = sim.money >= cost
+		Ui.box(self, up, 16, Ui.ACCENT if ok else Color("b4b0f0"), Ui.CLEAR, 0.0, shade, 12, Vector2(0, 4))
+		Ui.text(self, up.get_center(), "Upgrade  ¤%d" % cost, 17, Color.WHITE, 700)
+	else:
+		Ui.box(self, up, 16, Ui.CARD, Ui.LINE, 1.0, shade, 12, Vector2(0, 4))
+		Ui.text(self, up.get_center(), "Max level", 17, Ui.FAINT, 700)
+	_hits.append([up.grow(4), "upgrade"])
+	var sell: Rect2 = rects.sell
+	Ui.box(self, sell, 16, Ui.CARD, Ui.LINE, 1.0, shade, 12, Vector2(0, 4))
+	Ui.text(self, sell.get_center(), "Sell  ¤%d" % sim.sell_value(t), 17, Ui.MUTED, 700)
+	_hits.append([sell.grow(4), "sell"])
 
 
 ## Off the board, the tower being bought rides under the pointer as a small chip.
@@ -195,8 +212,8 @@ func _draw_chip() -> void:
 	if d.is_empty() or d.cell != game.NONE:
 		return
 	var at: Vector2 = game.to_hud(d.at)
-	Ui.box(self, Rect2(at - Vector2(26, 26), Vector2(52, 52)), 14, Ui.CARD, Ui.LINE, 1.5, Color(0.06, 0.09, 0.16, 0.2), 20, Vector2(0, 8))
-	Ui.emoji(self, d.kind, at, 40.0)
+	Ui.box(self, Rect2(at - Vector2(32, 32), Vector2(64, 64)), 16, Ui.CARD, Ui.LINE, 1.5, Color(0.06, 0.09, 0.16, 0.2), 20, Vector2(0, 8))
+	Ui.emoji(self, d.kind, at, 50.0)
 
 
 func _draw_end(sim) -> void:
@@ -205,12 +222,12 @@ func _draw_end(sim) -> void:
 	_hits.append([b, "modal"])
 	var c := b.get_center()
 	var won: bool = sim.state == "won"
-	Ui.box(self, Rect2(c - Vector2(160, 84), Vector2(320, 168)), 16, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
-	Ui.text(self, c + Vector2(0, -44), "All waves cleared" if won else "Base overrun", 22, Ui.TEXT, 700)
-	Ui.text(self, c + Vector2(0, -14), "%d lives left" % sim.lives if won else "Reached wave %d" % sim.wave, 13, Ui.MUTED, 500)
-	var again := Rect2(c + Vector2(-64, 18), Vector2(128, 38))
-	Ui.box(self, again, 10, Ui.ACCENT)
-	Ui.text(self, again.get_center(), "Play again", 13, Color.WHITE, 600)
+	Ui.box(self, Rect2(c - Vector2(210, 110), Vector2(420, 220)), 20, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
+	Ui.text(self, c + Vector2(0, -58), "All waves cleared" if won else "Base overrun", 30, Ui.TEXT, 700)
+	Ui.text(self, c + Vector2(0, -18), "%d lives left" % sim.lives if won else "Reached wave %d" % sim.wave, 18, Ui.MUTED, 500)
+	var again := Rect2(c + Vector2(-90, 26), Vector2(180, 54))
+	Ui.box(self, again, 14, Ui.ACCENT)
+	Ui.text(self, again.get_center(), "Play again", 18, Color.WHITE, 600)
 	_hits.append([again, "restart"])
 
 
@@ -219,20 +236,20 @@ func _draw_menu() -> void:
 	draw_rect(s, Color(Ui.BG, 0.82))
 	_hits.append([s, "modal"])
 	var c := s.get_center()
-	Ui.box(self, Rect2(c - Vector2(150, 132), Vector2(300, 320)), 20, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
-	Ui.text(self, c + Vector2(0, -94), "Paused", 24, Ui.TEXT, 700)
+	Ui.box(self, Rect2(c - Vector2(190, 180), Vector2(380, 420)), 24, Ui.CARD, Ui.LINE, 1.0, Color(0.06, 0.09, 0.16, 0.16), 34, Vector2(0, 16))
+	Ui.text(self, c + Vector2(0, -132), "Paused", 32, Ui.TEXT, 700)
 	var rows := [["Resume", "resume", true], ["Restart", "restart", false], ["Quit", "quit", false]]
 	for i in rows.size():
-		var r := Rect2(c + Vector2(-110, -58 + i * 58), Vector2(220, 46))
+		var r := Rect2(c + Vector2(-140, -86 + i * 76), Vector2(280, 60))
 		var main: bool = rows[i][2]
-		Ui.box(self, r, 14, Ui.ACCENT if main else Ui.CARD, Ui.CLEAR if main else Ui.LINE, 1.0)
-		Ui.text(self, r.get_center(), rows[i][0], 16, Color.WHITE if main else Ui.TEXT, 600)
+		Ui.box(self, r, 16, Ui.ACCENT if main else Ui.CARD, Ui.CLEAR if main else Ui.LINE, 1.0)
+		Ui.text(self, r.get_center(), rows[i][0], 21, Color.WHITE if main else Ui.TEXT, 600)
 		_hits.append([r, rows[i][1]])
 	# One swatch per theme, showing its background and card colours.
 	for i in Ui.THEMES.size():
 		var t: Dictionary = Ui.THEMES[i]
-		var at := c + Vector2((i - (Ui.THEMES.size() - 1) / 2.0) * 52.0, 140)
-		draw_circle(at, 17, Color(t.CARD), true, -1.0, true)
-		draw_circle(at, 9, Color(t.BG), true, -1.0, true)
-		draw_arc(at, 17, 0.0, TAU, 40, Ui.ACCENT if i == Ui.theme else Ui.LINE, 3.0 if i == Ui.theme else 1.5, true)
-		_hits.append([Rect2(at - Vector2(21, 21), Vector2(42, 42)), "theme:%d" % i])
+		var at := c + Vector2((i - (Ui.THEMES.size() - 1) / 2.0) * 68.0, 186)
+		draw_circle(at, 23, Color(t.CARD), true, -1.0, true)
+		draw_circle(at, 12, Color(t.BG), true, -1.0, true)
+		draw_arc(at, 23, 0.0, TAU, 40, Ui.ACCENT if i == Ui.theme else Ui.LINE, 3.5 if i == Ui.theme else 1.5, true)
+		_hits.append([Rect2(at - Vector2(28, 28), Vector2(56, 56)), "theme:%d" % i])
