@@ -47,7 +47,8 @@ It exits 1 on an error: a pack that isn't humans, beasts, machines or later, an 
 1. Run the checker with `--todo`, or filter the CSV: `status = designed`, `priority = 1`. Only humans, beasts and machines are being built; leave `later` rows until a pack takes them.
 2. Take a base unit together with its paths, or a few paths of a unit that already exists. A batch of 3 to 6 kinds is a good size.
 3. Set their status to `in_progress` and save the CSV before touching game code.
-4. Keep the battle light: few in-wave actives per pack, one per hero. Prep-phase actions have no limit; prefer them, or passives, over in-wave buttons.
+4. A path is the same unit with new gear: different armour, weapon, colours or a small change (knight to dark knight, paladin or spiked knight), never a different creature or a total redesign. Name it and draw it that way, and give it its base's emoji.
+5. Keep the battle light: few in-wave actives per pack, one per hero. Prep-phase actions have no limit; prefer them, or passives, over in-wave buttons.
 
 ## What "implemented" requires
 

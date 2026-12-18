@@ -17,14 +17,17 @@ const Fx := preload("res://view/fx.gd")
 const Anim := preload("res://view/anim.gd")
 const Main := preload("res://view/main.gd")
 const Thumb := preload("res://view/thumb.gd")
+const Pix := preload("res://view/pix.gd")
 
 signal leave
 signal finished(won: bool, lives: int, max_lives: int)
 signal unlock(kind: String) # a kind picked on the end screen, to keep for later runs
 
 const TILE := 48.0
-const ZOOM_MIN := 0.45
+const T := Pix.T # board units per art pixel: a 16 px sprite is one tile
+const ZOOM_MIN := 0.3
 const ZOOM_MAX := 2.0
+const LIFT := 10 # art pixels a flyer hovers above its shadow
 const PAN_SPEED := 800.0
 const BAR_H := 46.0
 const CMD := 64.0 # a command card button
@@ -76,6 +79,7 @@ var _beams: Array = [] # {a, b, t}
 var _texts: Array = [] # {pos, text, col, t}
 var _marks: Array = [] # move and attack markers: {pos, col, t}
 var _toast := {"text": "", "t": 0.0}
+var _levels: Array = [] # zooms that keep an art pixel a whole number of screen pixels
 
 
 ## Walk frame for a body: legs swap only while the sim has it walking, never from being nudged.
@@ -98,8 +102,13 @@ func _name(kind: String) -> String:
 	return Ui.NAME.get(kind, kind)
 
 
-## Panel and card icons: the kind's Fluent emoji upright.
+## Panel and card icons: the kind's pixel art at a whole number of screen pixels per art pixel,
+## else its Fluent emoji upright.
 func _icon(ci: CanvasItem, kind: String, at: Vector2, size: float) -> void:
+	var p := Sprites.pixel(kind)
+	if p != null:
+		_pixel_icon(ci, p, at, size)
+		return
 	var glyph: String = Sprites.glyph(kind)
 	if glyph == "":
 		glyph = Ui.EMOJI.get(kind, "")
@@ -110,8 +119,45 @@ func _icon(ci: CanvasItem, kind: String, at: Vector2, size: float) -> void:
 	ci.draw_texture_rect(t, Rect2(at - Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
 
 
+## Pixel art fitted to about `size` (HUD units) and snapped to the screen's pixels.
+func _pixel_icon(ci: CanvasItem, p: Texture2D, at: Vector2, size: float, tint := Color.WHITE) -> void:
+	var s := Sprites.screen_scale(ci)
+	var w := float(maxi(p.get_width(), p.get_height()))
+	var fit := size * s * 1.25
+	var n := floorf(fit / w) if fit >= w else 1.0 / ceilf(w / fit)
+	var d := Vector2(p.get_size()) * n / s
+	ci.draw_texture_rect(p, Rect2(((at - d / 2.0) * s).round() / s, d), false, tint)
+
+
+## Whether a bug flies: from the bug itself or its kind (none do yet).
+func _bug_air(b: Dictionary) -> bool:
+	return b.get("air", D.BUGS[b.kind].get("air", false))
+
+
+## How far above its ground point a body is drawn, in board units: flyers hover LIFT art pixels
+## up and bob by one, slowly.
+func _lift(air: bool, id: int) -> float:
+	if not air:
+		return 0.0
+	return (LIFT + (1.0 if fmod(_time * 0.8 + id * 0.37, 2.0) < 1.0 else 0.0)) * T
+
+
+func _unit_dims(u: Dictionary) -> Vector2:
+	return Sprites.dims(u.kind, sim.ustats(u).r * TILE * 2.6)
+
+
+func _bug_dims(b: Dictionary) -> Vector2:
+	return Sprites.dims(b.kind, D.BUGS[b.kind].r * TILE * 2.9)
+
+
+## Where a unit is drawn, in tiles: flyers sit above their shadows.
+func _unit_drawn(u: Dictionary) -> Vector2:
+	return u.pos - Vector2(0, _lift(u.air, u.id) / TILE)
+
+
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx.pixel = true
 	_ground = Main._make_ground()
 	_terrain = Node2D.new()
 	_terrain.show_behind_parent = true
@@ -134,6 +180,39 @@ func _ready() -> void:
 
 func _layout() -> void:
 	screen = get_viewport().get_visible_rect()
+	_levels = levels_for(_stretch())
+	if sim != null:
+		set_zoom(zoom)
+
+
+## Screen pixels per HUD unit (the window's stretch).
+func _stretch() -> float:
+	return get_viewport().get_final_transform().get_scale().x
+
+
+## Zooms at which one art pixel covers a whole number of screen pixels (k / (T * stretch)),
+## smallest first; empty when the window is too small for any (headless runs): zoom is then free.
+static func levels_for(stretch: float) -> Array:
+	var out: Array = []
+	for k in range(1, 49):
+		var z := k / (T * stretch)
+		if z >= ZOOM_MIN - 0.001 and z <= ZOOM_MAX + 0.001:
+			out.append(z)
+	return out
+
+
+func zoom_levels() -> Array:
+	return _levels
+
+
+func set_zoom(z: float) -> void:
+	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
+	var best := INF
+	for l: float in _levels:
+		if absf(l - z) < best:
+			best = absf(l - z)
+			zoom = l
+	_clamp()
 
 
 func restart(game_seed := 0) -> void:
@@ -192,13 +271,27 @@ func _clamp() -> void:
 	var lo := screen.end - map - Vector2(300, 200)
 	var hi := screen.position + Vector2(300, 200)
 	pan = pan.clamp(Vector2(minf(lo.x, hi.x), minf(lo.y, hi.y)), Vector2(maxf(lo.x, hi.x), maxf(lo.y, hi.y)))
-	position = pan
+	# On whole screen pixels, so art pixels never shimmer as the map slides.
+	var s := _stretch()
+	position = (pan * s).round() / s if not _levels.is_empty() else pan
 	scale = Vector2.ONE * zoom
 
 
+## One wheel step: the next pixel-perfect zoom in or out, around `at`.
 func _zoom_at(at: Vector2, f: float) -> void:
 	var under := (at - pan) / zoom
-	zoom = clampf(zoom * f, ZOOM_MIN, ZOOM_MAX)
+	if _levels.is_empty():
+		zoom = clampf(zoom * f, ZOOM_MIN, ZOOM_MAX)
+	elif f > 1.0:
+		for l: float in _levels:
+			if l > zoom + 0.001:
+				zoom = l
+				break
+	else:
+		for i in range(_levels.size() - 1, -1, -1):
+			if _levels[i] < zoom - 0.001:
+				zoom = _levels[i]
+				break
 	pan = at - under * zoom
 	_clamp()
 
@@ -579,7 +672,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	else:
 		# A box takes every unit whose body it touches, not just those whose middle is inside.
 		for u: Dictionary in sim.units:
-			var c: Vector2 = px(u.pos) * zoom + pan
+			var c: Vector2 = px(_unit_drawn(u)) * zoom + pan
 			var rad: float = D.stats(u.kind).r * TILE * zoom
 			if c.clamp(r.position, r.end).distance_to(c) <= rad:
 				picked.append(u.id)
@@ -593,20 +686,26 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 		selected = picked
 
 
+## The unit drawn under `p` (tiles): a flyer is hit where it hovers, not at its shadow.
 func _unit_under(p: Vector2) -> Dictionary:
 	var best := {}
 	var bd := INF
 	for u: Dictionary in sim.units:
-		var d: float = u.pos.distance_to(p)
-		if d < D.stats(u.kind).r + 0.25 and d < bd:
+		var d: float = _unit_drawn(u).distance_to(p)
+		var reach: float = maxf(D.stats(u.kind).r + 0.25, _unit_dims(u).x * 0.4 / TILE)
+		if d < reach and d < bd:
 			bd = d
 			best = u
 	return best
 
 
 func _bug_under(p: Vector2) -> Dictionary:
+	for b: Dictionary in sim.bugs:
+		if _bug_air(b) and (b.pos - Vector2(0, _lift(true, b.id) / TILE)).distance_to(p) < D.BUGS[b.kind].r + 0.3:
+			return b
 	for b: Dictionary in sim.near(p, 0.3):
-		return b
+		if not _bug_air(b):
+			return b
 	return {}
 
 
@@ -689,56 +788,89 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 
 # --- drawing: the board ---
 
+## Floors, halls, rock and room features, all in whole art pixels: rooms keep their rounded shape
+## with stepped corners, floors are a faint 16 px checker with a few specks per tile.
 func _draw_terrain() -> void:
 	var dark := Ui.dark()
 	var rock := Ui.BG.darkened(0.35) if dark else Ui.BG.darkened(0.1)
 	var floor := Ui.TRACK if dark else Ui.EMPTY
 	var room := floor.lightened(0.05) if dark else Ui.CARD
-	var shade := Color(0, 0, 0, 0.35 if dark else 0.12)
+	var shade := Color(0, 0, 0, 0.3 if dark else 0.1)
 	var map := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
 	_terrain.draw_rect(map.grow(4000.0), rock)
+	_specks(Rect2i(Vector2i.ZERO, sim.size), rock, 0.06)
 	if sim.rooms.is_empty():
 		return
 	var halls := _hall_rects()
 	var rooms: Array = sim.rooms.map(func(r: Dictionary) -> Rect2: return Rect2(px(r.lo), px(r.hi - r.lo)))
-	var rad := TILE * 0.45
-	for r: Rect2 in halls + rooms:
-		Ui.box(_terrain, r, rad, Ui.CLEAR, Ui.CLEAR, 0.0, shade, 22, Vector2(0, 6))
+	const RAD := 4
 	for r: Rect2 in halls:
-		Ui.box(_terrain, r, rad, floor)
-	# Where two floors meet, fill the joint so their rounded corners leave no notch.
-	var all: Array = halls + rooms
-	for a in all.size():
-		for b in range(a + 1, all.size()):
-			var x: Rect2 = all[a]
-			var y: Rect2 = all[b]
+		Pix.box(_terrain, Rect2(r.position + Vector2(0, 2 * T), r.size), 0, shade)
+	for r: Rect2 in rooms:
+		Pix.box(_terrain, Rect2(r.position + Vector2(0, 2 * T), r.size), RAD, shade)
+	for r: Rect2 in halls:
+		Pix.box(_terrain, r, 0, floor)
+		_checker(Rect2i(Vector2i((r.position / TILE).round()), Vector2i((r.size / TILE).round())), floor, false)
+	for r: Rect2 in rooms:
+		Pix.box(_terrain, r, RAD, room)
+		_checker(Rect2i(Vector2i((r.position / TILE).round()), Vector2i((r.size / TILE).round())), room, true)
+		Pix.box_line(_terrain, r, RAD, Color(Ui.LINE, 0.9))
+	# Where a hall meets a room, fill the joint so the room's stepped corner leaves no notch.
+	for x: Rect2 in halls:
+		for y: Rect2 in rooms:
 			var meet := x.grow(1.0).intersection(y.grow(1.0))
 			if meet.has_area():
-				_terrain.draw_rect(meet.grow_individual(rad if meet.size.x < meet.size.y else 0.0, rad if meet.size.x >= meet.size.y else 0.0,
-					rad if meet.size.x < meet.size.y else 0.0, rad if meet.size.x >= meet.size.y else 0.0).intersection(x.merge(y)), floor)
-	for r: Rect2 in rooms:
-		Ui.box(_terrain, r, TILE * 0.7, room, Color(Ui.LINE, 0.9), 2.0)
-		Ui.box(_terrain, r.grow(-TILE * 0.35), TILE * 0.5, Color(Ui.TEXT, 0.018))
-	# Rock inside a room's box: pillars, walls and cut corners, a run of cells at a time.
+				var along_y := meet.size.x < meet.size.y
+				var r := meet.grow_individual(0.0 if along_y else RAD * T, RAD * T if along_y else 0.0, 0.0 if along_y else RAD * T, RAD * T if along_y else 0.0).intersection(x)
+				Pix.rect(_terrain, r, floor)
+	# Rock inside a room's box: pillars, walls and cut corners, with a darker face where floor lies below.
 	for rm: Dictionary in sim.rooms:
 		if not rm.solid:
 			continue
 		for y in range(int(rm.lo.y), int(rm.hi.y)):
-			var x := int(rm.lo.x)
-			while x < int(rm.hi.x):
-				if sim.walkable(Vector2i(x, y)):
-					x += 1
+			for x in range(int(rm.lo.x), int(rm.hi.x)):
+				var c := Vector2i(x, y)
+				if sim.walkable(c):
 					continue
-				var x0 := x
-				while x < int(rm.hi.x) and not sim.walkable(Vector2i(x, y)):
-					x += 1
-				_terrain.draw_rect(Rect2(px(Vector2(x0, y)), Vector2(x - x0, 1) * TILE).grow(0.5), rock)
-	_draw_features(floor)
+				_terrain.draw_rect(Rect2(px(Vector2(c)), Vector2.ONE * TILE), rock)
+				if sim.walkable(c + Vector2i.DOWN):
+					_terrain.draw_rect(Rect2(px(Vector2(c + Vector2i.DOWN)) - Vector2(0, 3 * T), Vector2(TILE, 3 * T)), rock.darkened(0.25))
+					_terrain.draw_rect(Rect2(px(Vector2(c + Vector2i.DOWN)), Vector2(TILE, T)), shade)
+	_draw_features(room)
 
 
-## Plinths, shrines, high ground, sandbags and tar, each drawn flat on its cells.
+## A faint checker of whole tiles over walkable floor, and a few specks in each tile.
+func _checker(cells: Rect2i, col: Color, corners: bool) -> void:
+	var alt := col.darkened(0.018) if not Ui.dark() else col.lightened(0.022)
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			var c := Vector2i(x, y)
+			if not sim.walkable(c):
+				continue
+			# A room's corner tiles keep their stepped corners.
+			if corners and (x == cells.position.x or x == cells.end.x - 1) and (y == cells.position.y or y == cells.end.y - 1):
+				continue
+			if (x + y) % 2 == 1:
+				_terrain.draw_rect(Rect2(px(Vector2(c)), Vector2.ONE * TILE), alt)
+	_specks(cells, col, 0.07)
+
+
+## A speck or two of art pixels per tile, the same every redraw.
+func _specks(cells: Rect2i, col: Color, k: float) -> void:
+	var dark := col.darkened(k) if not Ui.dark() else col.lightened(k * 0.6)
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			var h := absi(hash(Vector2i(x, y)))
+			if h % 3 == 0:
+				continue
+			var at := px(Vector2(x, y)) + Vector2(1 + h / 3 % 13, 1 + h / 41 % 13) * T
+			_terrain.draw_rect(Rect2(at, Vector2(1 + h / 7 % 2, 1) * T), dark)
+
+
+## Plinths, shrines, high ground, sandbags and tar, each drawn in art pixels on its cells.
 func _draw_features(floor: Color) -> void:
 	var tar := floor.lerp(Thumb.FEATURE_COL.tar, 0.55)
+	var high := Color(Ui.TEXT, 0.07)
 	for rm: Dictionary in sim.rooms:
 		for c: Vector2i in rm.cells:
 			var f := sim.feature_at(Vector2(c))
@@ -747,27 +879,49 @@ func _draw_features(floor: Color) -> void:
 			var r := Rect2(px(Vector2(c)), Vector2.ONE * TILE)
 			match f:
 				"high":
-					_terrain.draw_rect(r, Color(Ui.TEXT, 0.07))
-					for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-						if sim.feature_at(Vector2(c + d)) != "high":
-							var a := r.get_center() + Vector2(d) * TILE * 0.5 + Vector2(d).orthogonal() * TILE * 0.5
-							_terrain.draw_line(a, a - Vector2(d).orthogonal() * TILE, Color(Ui.TEXT, 0.3), 2.0)
+					_terrain.draw_rect(r, high)
+					var edge := Color(Ui.TEXT, 0.3)
+					if sim.feature_at(Vector2(c + Vector2i.UP)) != "high":
+						_terrain.draw_rect(Rect2(r.position, Vector2(TILE, T)), Color(Color.WHITE, 0.25 if Ui.dark() else 0.6))
+					if sim.feature_at(Vector2(c + Vector2i.DOWN)) != "high":
+						_terrain.draw_rect(Rect2(r.position + Vector2(0, TILE - 2 * T), Vector2(TILE, 2 * T)), edge)
+					if sim.feature_at(Vector2(c + Vector2i.LEFT)) != "high":
+						_terrain.draw_rect(Rect2(r.position, Vector2(T, TILE)), edge)
+					if sim.feature_at(Vector2(c + Vector2i.RIGHT)) != "high":
+						_terrain.draw_rect(Rect2(r.position + Vector2(TILE - T, 0), Vector2(T, TILE)), edge)
 				"tar":
-					Ui.box(_terrain, r.grow(3.0), TILE * 0.35, tar)
-					if (c.x * 7 + c.y * 3) % 5 == 0:
-						_terrain.draw_arc(r.get_center() + Vector2(c.y % 3 - 1, c.x % 3 - 1) * TILE * 0.15, TILE * 0.12, 0.0, TAU, 16, Color(floor, 0.5), 2.0, true)
+					_terrain.draw_rect(r, tar)
+					# Outer corners step in where the pool ends on both sides.
+					for d: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+						if sim.feature_at(Vector2(c + Vector2i(d.x, 0))) != "tar" and sim.feature_at(Vector2(c + Vector2i(0, d.y))) != "tar":
+							var corner := r.position + Vector2(0.0 if d.x < 0 else TILE - T, 0.0 if d.y < 0 else TILE - T)
+							for o: Vector2 in [Vector2.ZERO, Vector2(-d.x, 0), Vector2(0, -d.y)]:
+								_terrain.draw_rect(Rect2(corner + o * T, Vector2(T, T)), floor)
+					var h := absi(hash(c))
+					if h % 3 == 0:
+						Pix.box_line(_terrain, Rect2(r.position + Vector2(3 + h / 3 % 7, 3 + h / 29 % 7) * T, Vector2(4, 4) * T), 1, Color(floor, 0.35))
 				"sandbag":
 					var bag: Color = Thumb.FEATURE_COL.sandbag
 					for k in 2:
-						Ui.box(_terrain, Rect2(r.position + Vector2(4, 4 + k * TILE * 0.47), Vector2(TILE - 8, TILE * 0.42)), 9, bag, bag.darkened(0.35), 2.0)
+						var b := Rect2(r.position + Vector2(T, T + k * 8 * T), Vector2(14, 7) * T)
+						Pix.box(_terrain, b, 1, bag.darkened(0.35))
+						Pix.box(_terrain, b.grow(-T), 1, bag)
+						_terrain.draw_rect(Rect2(b.position + Vector2(2 * T, 2 * T), Vector2(4 * T, T)), bag.lightened(0.25))
 				"plinth":
-					Ui.box(_terrain, r.grow(-4.0), 10, Ui.PLATE, Thumb.FEATURE_COL.plinth, 2.5)
+					var b := r.grow(-T)
+					Pix.box(_terrain, b, 2, Thumb.FEATURE_COL.plinth)
+					Pix.box(_terrain, b.grow(-T), 1, Ui.PLATE)
+					_terrain.draw_rect(Rect2(b.position + Vector2(2 * T, b.size.y - 3 * T), Vector2(b.size.x - 4 * T, T)), Color(Thumb.FEATURE_COL.plinth, 0.35))
 	for rm: Dictionary in sim.rooms:
 		for at: Vector2 in rm.shrines:
 			var c := px(at)
 			var green: Color = Thumb.FEATURE_COL.shrine
-			_terrain.draw_circle(c, D.FEATURES.shrine.radius * TILE, Color(green, 0.07), true, -1.0, true)
-			_terrain.draw_arc(c, D.FEATURES.shrine.radius * TILE, 0.0, TAU, 64, Color(green, 0.45), 2.0, true)
+			Pix.disc(_terrain, c, D.FEATURES.shrine.radius * TILE, Color(green, 0.07))
+			Pix.ring(_terrain, c, D.FEATURES.shrine.radius * TILE, Color(green, 0.45))
+			var p := Sprites.pixel("shrine")
+			if p != null:
+				Sprites.draw(_terrain, "shrine", 0, c, TILE, 0.0, Transform2D.IDENTITY)
+				continue
 			var t := Fluent.texture(D.FEATURES.shrine.emoji, 96.0)
 			if t != null:
 				_terrain.draw_texture_rect(t, Rect2(c - Vector2.ONE * TILE * 0.42, Vector2.ONE * TILE * 0.84), false)
@@ -799,14 +953,17 @@ func _hall_rects() -> Array:
 	return out
 
 
+## Bodies in passes so nothing on the ground covers a flyer: shadows and rings, ground bodies,
+## ground bars, shots, then flyers and their bars on top.
 func _draw() -> void:
 	if sim.rooms.is_empty():
 		return
-	var base := Transform2D(0.0, Vector2(randf() - 0.5, randf() - 0.5) * _shake)
+	# Shake moves the board by whole art pixels.
+	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake))
 	draw_set_transform_matrix(base)
 	fx.base = base
 	var fr: Dictionary = sim.rooms[focus_room()]
-	Ui.box(self, Rect2(px(fr.lo), px(fr.hi - fr.lo)).grow(3.0), TILE * 0.75, Ui.CLEAR, Ui.ACCENT, 3.0)
+	Pix.box_line(self, Rect2(px(fr.lo), px(fr.hi - fr.lo)).grow(2 * T), 5, Ui.ACCENT)
 	_draw_hive(base)
 	for z: Dictionary in sim.zones:
 		_draw_zone(z)
@@ -814,17 +971,30 @@ func _draw() -> void:
 	for t: Dictionary in sim.turrets:
 		_draw_turret(t, base)
 	for u: Dictionary in sim.units:
-		_draw_unit(u, base)
+		_draw_unit_floor(u)
 	for b: Dictionary in sim.bugs:
-		_draw_bug(b, base)
+		_draw_shadow(px(b.pos), _bug_dims(b), _bug_air(b))
+	for u: Dictionary in sim.units:
+		if not u.air:
+			_draw_unit(u, base)
+	for b: Dictionary in sim.bugs:
+		if not _bug_air(b):
+			_draw_bug(b, base)
 	anim.draw_claws(self, TILE)
-	_draw_bars()
+	_draw_bars(false)
 	for s: Dictionary in sim.shots:
 		_draw_shot(s)
 	for bm: Dictionary in _beams:
 		var k: float = 1.0 - bm.t / 0.25
-		draw_line(bm.a, bm.b, Color(Ui.COL.laser, 0.5 * k), 12.0 * k, true)
-		draw_line(bm.a, bm.b, Color(1, 1, 1, 0.9 * k), 4.0 * k, true)
+		Pix.line(self, bm.a, bm.b, Color(Ui.COL.laser, 0.5 * k), maxi(1, roundi(4.0 * k)))
+		Pix.line(self, bm.a, bm.b, Color(1, 1, 1, 0.9 * k), 1)
+	for u: Dictionary in sim.units:
+		if u.air:
+			_draw_unit(u, base)
+	for b: Dictionary in sim.bugs:
+		if _bug_air(b):
+			_draw_bug(b, base)
+	_draw_bars(true)
 	fx.draw_over(self)
 	for m: Dictionary in _marks:
 		var k: float = m.t / MARK_TIME
@@ -833,16 +1003,16 @@ func _draw() -> void:
 		for q in 4:
 			var v := Vector2.from_angle(q * PI / 2.0 + PI / 4.0)
 			var tip: Vector2 = m.pos + v * d
-			draw_polyline(PackedVector2Array([tip + v.rotated(0.9) * 8.0, tip, tip + v.rotated(-0.9) * 8.0]), col, 2.5, true)
+			Pix.polyline(self, PackedVector2Array([tip + v.rotated(0.9) * 8.0, tip, tip + v.rotated(-0.9) * 8.0]), col)
 	for f: Dictionary in _texts:
 		var k: float = f.t / 1.1
 		Ui.text_sharp(self, f.pos - Vector2(0, 20 + 30 * k), f.text, 14, Color(f.col, 1.0 - k * k), zoom, base, 700)
 	if mode != "":
 		var p := px(board_at(_mouse))
 		var col: Color = Ui.BAD if mode == "attack" else (SELECT if mode == "move" else _col(_lead().get("kind", "")))
-		draw_arc(p, 14.0, 0.0, TAU, 28, col, 2.5, true)
-		draw_line(p - Vector2(20, 0), p - Vector2(8, 0), col, 2.0)
-		draw_line(p + Vector2(8, 0), p + Vector2(20, 0), col, 2.0)
+		Pix.ring(self, p, 14.0, col)
+		Pix.line(self, p - Vector2(20, 0), p - Vector2(8, 0), col)
+		Pix.line(self, p + Vector2(8, 0), p + Vector2(20, 0), col)
 		if mode == "cast":
 			var lead := _lead()
 			if not lead.is_empty():
@@ -853,30 +1023,43 @@ func _draw() -> void:
 					var ok := spot.x >= 0
 					var at := px(Vector2(spot) + Vector2(0.5, 0.5)) if ok else p
 					var c2 := Color(Ui.ACCENT if ok else Ui.BAD, 0.7)
-					draw_arc(at, D.TURRETS[a.turret].range * TILE, 0.0, TAU, 64, c2, 2.0, true)
-					Ui.box(self, Rect2(at - Vector2.ONE * TILE * 0.45, Vector2.ONE * TILE * 0.9), 8, Color(c2, 0.15), c2, 2.0)
+					Pix.ring(self, at, D.TURRETS[a.turret].range * TILE, c2)
+					var cell := Rect2(at - Vector2.ONE * TILE * 0.5, Vector2.ONE * TILE)
+					Pix.box(self, cell, 2, Color(c2, 0.15))
+					Pix.box_line(self, cell, 2, c2)
 				else:
-					draw_arc(p, a.get("radius", 1.0) * TILE, 0.0, TAU, 48, Color(col, 0.7), 2.0, true)
+					Pix.ring(self, p, a.get("radius", 1.0) * TILE, Color(col, 0.7))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none hides one.
-func _draw_bars() -> void:
-	var hk: float = sim.hive_hp / float(D.HIVE_HP)
-	_hp_bar(px(sim.hive) - Vector2(0, TILE * 0.6 + 12.0), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
+## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none
+## hides one; flyers' bars go with the flyers, over everything on the ground.
+func _draw_bars(air: bool) -> void:
+	if not air:
+		var hk: float = sim.hive_hp / float(D.HIVE_HP)
+		var hd := Sprites.dims("hive", TILE * 0.9)
+		_hp_bar(px(sim.hive) - Vector2(0, maxf(hd.y * 0.5, TILE * 0.6) + 3 * T), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
+		for t: Dictionary in sim.turrets:
+			if t.hp < t.max_hp:
+				_hp_bar(px(t.pos) - Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.hp / t.max_hp, SELECT)
+			if t.has("max_life"):
+				# How long a built turret has left, under its plate.
+				_hp_bar(px(t.pos) + Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.life / t.max_life, Ui.ACCENT)
 	for u: Dictionary in sim.units:
-		var r: float = D.stats(u.kind).r * TILE
+		if u.air != air:
+			continue
+		var d := _unit_dims(u)
+		var top := px(_unit_drawn(u)) - Vector2(0, d.y * 0.5 + 2 * T)
 		var k: float = u.hp / u.max_hp
-		_hp_bar(px(u.pos) - Vector2(0, r * 1.3 + 8.0), maxf(26.0, r * 2.0), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+		_hp_bar(top, maxf(10 * T, d.x * 0.7), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+		for i in u.rank - 1:
+			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
 	for b: Dictionary in sim.bugs:
-		var r: float = D.BUGS[b.kind].r * TILE
-		_hp_bar(px(b.pos) - Vector2(0, r * 1.25 + 7.0), maxf(22.0, r * 1.8), b.hp / b.max_hp, Ui.BAD)
-	for t: Dictionary in sim.turrets:
-		if t.hp < t.max_hp:
-			_hp_bar(px(t.pos) - Vector2(0, TILE * 0.62 + 6.0), TILE * 0.8, t.hp / t.max_hp, SELECT)
-		if t.has("max_life"):
-			# How long a built turret has left, under its plate.
-			_hp_bar(px(t.pos) + Vector2(0, TILE * 0.62 + 4.0), TILE * 0.8, t.life / t.max_life, Ui.ACCENT)
+		if _bug_air(b) != air:
+			continue
+		var d := _bug_dims(b)
+		var top := px(b.pos) - Vector2(0, _lift(air, b.id) + d.y * 0.5 + 2 * T)
+		_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 
 
 func _busiest_room() -> int:
@@ -896,7 +1079,9 @@ func _busiest_room() -> int:
 
 func _draw_hive(base: Transform2D) -> void:
 	var c := px(sim.hive)
-	Ui.box(self, Rect2(c - Vector2.ONE * TILE * 0.6, Vector2.ONE * TILE * 1.2), 14, Ui.PLATE, AMBER, 2.0)
+	var r := Rect2(c - Vector2.ONE * 10 * T, Vector2.ONE * 20 * T)
+	Pix.box(self, r, 3, AMBER)
+	Pix.box(self, r.grow(-T), 2, _plate_col())
 	Sprites.draw(self, "hive", 0, c, TILE * 0.9, 0.0, base)
 
 
@@ -904,21 +1089,43 @@ func _draw_zone(z: Dictionary) -> void:
 	var c := px(z.pos)
 	var r: float = z.radius * TILE
 	if z.kind == "napalm":
-		draw_circle(c, r, Color(Fx.EMBER, 0.22), true, -1.0, true)
+		Pix.disc(self, c, r, Color(Fx.EMBER, 0.22))
 		for i in 5:
 			var a := _time * 2.0 + i * TAU / 5.0
-			draw_circle(c + Vector2.from_angle(a) * r * 0.5 * (0.6 + 0.4 * sin(_time * 5.0 + i)), r * 0.18, Color(Fx.FLAME, 0.35), true, -1.0, true)
+			Pix.disc(self, c + Vector2.from_angle(a) * r * 0.5 * (0.6 + 0.4 * sin(_time * 5.0 + i)), r * 0.18, Color(Fx.FLAME, 0.35))
 		return
 	var col: Color = {"volley": Ui.COL.archer, "charge": Ui.COL.sapper, "meteor": Fx.EMBER, "barrage": _col("thunderer")}.get(z.kind, Ui.BAD)
-	draw_circle(c, r, Color(col, 0.12), true, -1.0, true)
-	draw_arc(c, r, 0.0, TAU, 48, Color(col, 0.8), 2.5, true)
-	draw_arc(c, r * clampf(z.t / 1.2, 0.05, 1.0), 0.0, TAU, 40, col, 2.0, true)
+	Pix.disc(self, c, r, Color(col, 0.12))
+	Pix.ring(self, c, r, Color(col, 0.8))
+	Pix.ring(self, c, r * clampf(z.t / 1.2, 0.05, 1.0), col)
 
 
+## A bar one art pixel tall inside a one-pixel dark frame, centred on `c`.
 func _hp_bar(c: Vector2, w: float, k: float, col: Color) -> void:
-	var at := c - Vector2(w / 2.0, 2.5)
-	draw_rect(Rect2(at, Vector2(w, 5)), Color(0, 0, 0, 0.55))
-	draw_rect(Rect2(at + Vector2(1, 1), Vector2((w - 2) * clampf(k, 0.0, 1.0), 3)), col)
+	var n := maxi(4, roundi(w / T))
+	var at := Pix.snap(c - Vector2((n + 2) * T / 2.0, 1.5 * T))
+	draw_rect(Rect2(at, Vector2(n + 2, 3) * T), Color(0, 0, 0, 0.6))
+	var fill := roundi(n * clampf(k, 0.0, 1.0))
+	if k > 0.0:
+		fill = maxi(fill, 1)
+	draw_rect(Rect2(at + Vector2(T, T), Vector2(fill, 1) * T), col)
+
+
+## The plate turrets and sieged units sit on: a touch lighter than the floor in light themes,
+## lighter than the dark floor in dark ones.
+func _plate_col() -> Color:
+	return Ui.EMPTY.lerp(Ui.TEXT, 0.1) if not Ui.dark() else Ui.EMPTY.lerp(Ui.TEXT, 0.14)
+
+
+## A square plate of `n` art pixels with stepped corners, an edge and four rivets.
+func _plate(c: Vector2, n: int) -> void:
+	var col := _plate_col()
+	var r := Rect2(Pix.snap(c - Vector2.ONE * n * T / 2.0), Vector2.ONE * n * T)
+	Pix.box(self, r, 2, col.darkened(0.35) if not Ui.dark() else col.lerp(Ui.TEXT, 0.3))
+	Pix.box(self, r.grow(-T), 1, col)
+	draw_rect(Rect2(r.position + Vector2(T, r.size.y - 2 * T), Vector2(r.size.x - 2 * T, T)), col.darkened(0.15))
+	for q: Vector2 in [Vector2(2, 2), Vector2(n - 3, 2), Vector2(2, n - 3), Vector2(n - 3, n - 3)]:
+		draw_rect(Rect2(r.position + q * T, Vector2.ONE * T), col.lightened(0.3))
 
 
 func _draw_turret(t: Dictionary, base: Transform2D) -> void:
@@ -926,76 +1133,104 @@ func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 	if t.kind == "stone":
 		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base)
 		return
-	Sprites.draw(self, "base", 0, c, TILE * 1.15, 0.0, base)
+	_plate(c, 16)
 	if t.kind == "flame" and t.firing:
 		_draw_cone(t.pos, t.aim, D.TURRETS.flame.range, D.TURRETS.flame.cone)
 	Sprites.draw(self, t.kind, 0, c, TILE * 0.78, t.aim, base)
 
 
+## A fire cone in three flat bands, hottest near the nozzle.
 func _draw_cone(from: Vector2, aim: float, reach: float, half: float) -> void:
 	var c := px(from)
-	var pts := PackedVector2Array([c])
-	var cols := PackedColorArray([Color(Fx.HOT, 0.75)])
-	var n := 8
-	for i in n + 1:
-		var a := aim - half + 2.0 * half * i / n
-		var flick := 1.0 + 0.08 * sin(_time * 30.0 + i * 1.7)
-		pts.append(c + Vector2.from_angle(a) * reach * TILE * flick)
-		cols.append(Color(Fx.EMBER, 0.0))
-	var idx := PackedInt32Array()
-	for i in n:
-		idx.append_array([0, i + 1, i + 2])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+	for band: Array in [[1.0, Color(Fx.EMBER, 0.28)], [0.66, Color(Fx.FLAME, 0.35)], [0.33, Color(Fx.HOT, 0.5)]]:
+		var pts := PackedVector2Array([c])
+		var n := 6
+		for i in n + 1:
+			var a := aim - half + 2.0 * half * i / n
+			var flick := 1.0 + 0.08 * sin(_time * 30.0 + i * 1.7)
+			pts.append(c + Vector2.from_angle(a) * reach * TILE * band[0] * flick)
+		Pix.poly(self, pts, band[1])
 
 
-func _draw_unit(u: Dictionary, base: Transform2D) -> void:
+## A body's shadow at its feet. A flyer's is smaller and darker, and stays on the ground while
+## the flyer hovers, so the gap between them reads as height.
+func _draw_shadow(c: Vector2, d: Vector2, air: bool) -> void:
+	var feet := c + Vector2(0, d.y * 0.5 - 2 * T)
+	if air:
+		Pix.oval(self, feet, maxf(3 * T, d.x * 0.28), 1.5 * T, Color(0, 0, 0, 0.38 if Ui.dark() else 0.24))
+	else:
+		Pix.oval(self, feet, maxf(4 * T, d.x * 0.36), 2 * T, Color(0, 0, 0, 0.3 if Ui.dark() else 0.14))
+
+
+## What lies under a unit on the ground: its siege plate, mode and range rings, shadow and the
+## selection, champion and brace rings round its feet (a flyer's round its shadow).
+func _draw_unit_floor(u: Dictionary) -> void:
 	var s: Dictionary = sim.ustats(u)
 	var c := px(u.pos)
-	var r: float = s.r * TILE
+	var d := _unit_dims(u)
 	var picked: bool = u.id in selected
 	if u.moded or u.shift > 0.0:
 		# Sieged: the unit sits on a turret's plate; changing over, a ring fills toward the new mode.
 		var k: float = 1.0 if u.shift <= 0.0 else 1.0 - u.shift / D.stats(u.kind).mode.time
 		if u.moded or u.mode_to:
-			Sprites.draw(self, "base", 0, c, r * 3.9, 0.0, base)
+			_plate(c, roundi(maxf(d.x, d.y) / T) + 4)
 		if u.shift > 0.0:
-			draw_arc(c, r * 1.6, -PI / 2.0, -PI / 2.0 + TAU * maxf(k, 0.02), 40, AMBER, 3.0, true)
+			Pix.arc(self, c, maxf(d.x, d.y) * 0.7, -PI / 2.0, TAU * maxf(k, 0.02), AMBER, 2)
 		if picked and u.moded:
-			draw_arc(c, s.range * TILE, 0.0, TAU, 96, Color(_col(u.kind), 0.45), 2.0, true)
-			draw_arc(c, s.get("min", 0.0) * TILE, 0.0, TAU, 40, Color(Ui.BAD, 0.35), 1.5, true)
-	draw_circle(c + Vector2(0, r * 0.35), r * 0.95, Color(0, 0, 0, 0.18), true, -1.0, true)
-	if picked:
-		draw_arc(c, r + 4.0, 0.0, TAU, 32, SELECT, 2.5, true)
+			Pix.ring(self, c, s.range * TILE, Color(_col(u.kind), 0.45))
+			Pix.ring(self, c, s.get("min", 0.0) * TILE, Color(Ui.BAD, 0.35))
+	_draw_shadow(c, d, u.air)
+	var feet := c + Vector2(0, d.y * 0.5 - 2 * T)
+	var rx := maxf(6 * T, d.x * 0.45)
 	if u.champion:
-		draw_arc(c, r + 1.0, 0.0, TAU, 32, Color(AMBER, 0.8), 2.0, true)
+		Pix.ring(self, feet, rx, Color(AMBER, 0.85), 1, 0.5)
+	if picked:
+		Pix.ring(self, feet, rx + 2 * T, SELECT, 1, 0.5)
+	if u.brace > 0.0:
+		Pix.ring(self, feet, rx + 4 * T, Color(Ui.ACCENT, 0.8), 1, 0.5)
+
+
+func _draw_unit(u: Dictionary, base: Transform2D) -> void:
+	var s: Dictionary = sim.ustats(u)
+	var c := px(_unit_drawn(u))
+	var r: float = s.r * TILE
+	if u.air:
+		# A thin drop line from the flyer down to its shadow.
+		var d := _unit_dims(u)
+		var ground := px(u.pos) + Vector2(0, d.y * 0.5 - 2 * T)
+		Pix.line(self, ground, c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
 	if s.role == "cone" and u.firing:
-		_draw_cone(u.pos, u.aim, s.range, 0.55)
+		_draw_cone(_unit_drawn(u), u.aim, s.range, 0.55)
 	if s.role == "heal" and u.firing:
 		var v := sim.find(u.target)
 		if not v.is_empty():
-			draw_line(c, px(v.pos), Color(Ui.GOOD, 0.6), 3.0, true)
-	if u.brace > 0.0:
-		draw_arc(c, r + 7.0, 0.0, TAU, 32, Color(Ui.ACCENT, 0.8), 3.0, true)
+			Pix.line(self, c, px(_unit_drawn(v)), Color(Ui.GOOD, 0.6))
 	var ready: float = u.wind / D.WINDUP.get(s.role, 0.1) if u.wind > 0.0 else 0.0
 	var pose := anim.pose(u.id, u.face, ready, TILE)
 	Sprites.draw(self, u.kind, _frame(u.id, u.walking), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)
 	if Anim.SWORD.has(u.kind):
-		anim.draw_sword(self, u.id, u.kind, c + pose.off, r, u.face, ready)
-	for i in u.rank - 1:
-		draw_circle(c + Vector2(-r * 0.5 + i * r, -r - 4.0), 3.5, Color("fbbf24"), true, -1.0, true)
+		if Sprites.pixel(u.kind) != null:
+			anim.draw_slash_px(self, u.id, u.kind, c + pose.off, r, u.face, ready)
+		else:
+			anim.draw_sword(self, u.id, u.kind, c + pose.off, r, u.face, ready)
 
 
 func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 	var s: Dictionary = D.BUGS[b.kind]
-	var c := px(b.pos)
+	var air := _bug_air(b)
+	var c := px(b.pos) - Vector2(0, _lift(air, b.id))
+	if air:
+		var d := _bug_dims(b)
+		Pix.line(self, px(b.pos) + Vector2(0, d.y * 0.5 - 2 * T), c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
 	var tint := Color(0.75, 0.85, 1.0) if b.slow_t > 0.0 else Color.WHITE
 	var ready := clampf(1.0 - b.cd / 0.25, 0.0, 1.0) if b.biting else 0.0
 	var pose := anim.pose(b.id, b.aim, ready, TILE)
 	Sprites.draw(self, b.kind, _frame(b.id, not b.biting and b.stun <= 0.0), c + pose.off, s.r * TILE * 2.9, b.aim, base, tint * pose.tint, pose.tilt)
 	if b.stun > 0.0:
+		var top := c - Vector2(0, _bug_dims(b).y * 0.5)
 		for i in 3:
 			var a := _time * 6.0 + i * TAU / 3.0
-			draw_circle(c + Vector2(cos(a) * s.r * TILE, -s.r * TILE - 4 + sin(a) * 3.0), 2.5, Color("fde68a"), true, -1.0, true)
+			Pix.dot(self, top + Vector2(cos(a) * s.r * TILE, sin(a) * 2 * T), 1, Color("fde68a"))
 
 
 func _draw_shot(s: Dictionary) -> void:
@@ -1003,17 +1238,18 @@ func _draw_shot(s: Dictionary) -> void:
 	var k: float = minf(1.0, s.t / s.flight)
 	var p := px(s.pos)
 	if s.lob:
+		Pix.oval(self, p + Vector2(0, T * 2), 2 * T, T, Color(0, 0, 0, 0.2))
 		p.y -= sin(PI * k) * TILE * 1.2
-		draw_circle(p, 7.0, Color("1e293b"), true, -1.0, true)
-		draw_circle(p, 4.0, col, true, -1.0, true)
+		Pix.dot(self, p, 4, Color("1e293b"))
+		Pix.dot(self, p, 2, col)
 		return
 	var dir := (px(s.to) - px(s.from)).normalized()
 	if s.kind == "glue":
-		draw_circle(p, 6.0, col, true, -1.0, true)
-		draw_circle(p - dir * 3.0, 3.5, Color("fde68a"), true, -1.0, true)
+		Pix.disc(self, p, 6.0, col)
+		Pix.dot(self, p - dir * 3.0, 1, Color("fde68a"))
 	else:
-		draw_line(p - dir * 18.0, p, Color(col, 0.6), 3.0, true)
-		draw_line(p - dir * 6.0, p + dir * 2.0, Color.WHITE, 3.5, true)
+		Pix.line(self, p - dir * 18.0, p, Color(col, 0.6))
+		Pix.dot(self, p, 2, Color.WHITE)
 
 
 # --- drawing: the HUD ---
@@ -1417,9 +1653,13 @@ func _draw_draft() -> void:
 		Ui.text(ui, Vector2(r.position.x + 20, r.end.y - 24), "%d×%d" % [lay.size.x, lay.size.y], 14, Ui.MUTED, 600, HORIZONTAL_ALIGNMENT_LEFT)
 		var fs := layout_features(id)
 		for k in fs.size():
-			var t := Fluent.texture(D.FEATURES[fs[k]].emoji, 26.0 * Sprites.screen_scale(ui))
 			var tr := Rect2(Vector2(r.end.x - 20 - (fs.size() - k) * 36 + 4, r.end.y - 52), Vector2(32, 32))
 			Ui.box(ui, tr, 8, Ui.EMPTY)
+			var pf := Sprites.pixel(fs[k])
+			if pf != null:
+				_pixel_icon(ui, pf, tr.get_center(), 24.0)
+				continue
+			var t := Fluent.texture(D.FEATURES[fs[k]].emoji, 26.0 * Sprites.screen_scale(ui))
 			if t != null:
 				ui.draw_texture_rect(t, tr.grow(-4), false)
 		_hits.append([r, "draft:%d" % i])

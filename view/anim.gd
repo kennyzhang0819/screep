@@ -1,8 +1,11 @@
 extends RefCounted
 ## Attack animations, view only. A body's pose for this frame (lean back while winding up, lunge
 ## on the hit, flinch and flash when struck), plus what is drawn over bodies: sword sweeps with
-## a slash crescent, and claw streaks where a zombie lands a smack. Fed by sim events, aged by
+## a slash crescent (just the crescent for pixel art, which holds its own blade), and claw
+## streaks where a zombie lands a smack. Fed by sim events, aged by
 ## frame time; the sim never reads any of it.
+
+const Pix := preload("res://view/pix.gd")
 
 const STRIKE := 0.1 # seconds a sweep or lunge takes to land
 const RECOVER := 0.26 # seconds to settle back
@@ -150,7 +153,24 @@ func _slash(ci: CanvasItem, at: Vector2, from: float, to: float, reach: float, f
 	ci.draw_polyline(outer, Color(0.85, 0.95, 1.0, 0.9 * fade), 2.0, true)
 
 
-## Three raking streaks where a smack landed.
+## Pixel art carries its own blade, so only the sweep shows: a crescent of art pixels over the
+## swept arc while the blow lands, thicker at its leading edge.
+func draw_slash_px(ci: CanvasItem, id: int, kind: String, c: Vector2, r: float, aim: float, ready: float) -> void:
+	var p := phase(id, ready)
+	if p <= 0.0 or p >= 1.45:
+		return
+	var size: float = SWORD.get(kind, 1.0)
+	var back := aim - 1.5
+	var through := aim + 1.05
+	var to := lerp_angle(back, through, _ease_out(p)) if p < 1.0 else through
+	var fade := 1.0 if p < 1.0 else 1.0 - (p - 1.0) / 0.45
+	var sweep := angle_difference(back, to)
+	var reach := r * 1.5 * size
+	Pix.arc(ci, c, reach, back + sweep * 0.45, sweep * 0.55, Color(1, 1, 1, 0.9 * fade), 2 if size > 1.0 else 1)
+	Pix.arc(ci, c, reach - Pix.T, back, sweep, Color(0.85, 0.95, 1.0, 0.7 * fade))
+
+
+## Three raking streaks of art pixels where a smack landed.
 func draw_claws(ci: CanvasItem, tile: float) -> void:
 	for c: Dictionary in _claws:
 		var k: float = c.t / CLAW
@@ -162,8 +182,8 @@ func draw_claws(ci: CanvasItem, tile: float) -> void:
 			var half := tile * 0.28 * (1.0 - absf(i - 1) * 0.25)
 			var a := mid - v * half
 			var b := mid - v * half + v * half * 2.0 * grow
-			ci.draw_line(a, b, Color(0.55, 0.05, 0.05, 0.85 * (1.0 - k)), tile * 0.07 * (1.0 - k * 0.5), true)
-			ci.draw_line(a, b, Color(1, 0.9, 0.9, 0.9 * (1.0 - k)), tile * 0.025, true)
+			Pix.line(ci, a, b, Color(0.55, 0.05, 0.05, 0.85 * (1.0 - k)), 2 if k < 0.5 else 1)
+			Pix.line(ci, a, b, Color(1, 0.9, 0.9, 0.9 * (1.0 - k)))
 
 
 static func _ease_out(k: float) -> float:

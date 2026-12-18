@@ -5,16 +5,29 @@ extends SceneTree
 ## picks. Otherwise the run is built from the listed layouts (default "hall"), as if it had reached
 ## the round with that many rooms, and the bot plays `bot_seconds` of it. With `kind` (or a comma
 ## list of kinds), two of that kind join the front room and are selected (the paths panel shows for
-## one kind); `siege` sieges them.
+## one kind); `siege` sieges them. `theme=N` draws in theme N (0 Light .. 3 Night) without saving
+## it; `art=DIR` reads pixel art from DIR instead of art/pixel; `zoom=Z` picks the nearest pixel-perfect zoom and centres the last room.
 
 const View := preload("res://view/squad_view.gd")
 const Squad := preload("res://sim/squad.gd")
 const Bot := preload("res://sim/squad_bot.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Ui := preload("res://view/ui.gd")
+const Sprites := preload("res://view/sprites.gd")
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+	var opts := {}
+	var args := PackedStringArray()
+	for a: String in OS.get_cmdline_user_args():
+		if "=" in a:
+			opts[a.get_slice("=", 0)] = a.get_slice("=", 1)
+		else:
+			args.append(a)
+	if opts.has("art"):
+		Sprites.pixel_dir = opts.art.trim_suffix("/") + "/"
+	if opts.has("theme"):
+		Ui.set_theme(int(opts.theme))
 	var out := args[0] if args.size() > 0 else "user://squad_shot.png"
 	var what := args[1] if args.size() > 1 else "hall"
 	var seconds := float(args[2]) if args.size() > 2 else 0.0
@@ -72,9 +85,12 @@ func _initialize() -> void:
 				sim.step()
 				v._take_events()
 				v._animate(Squad.DT)
-	if ids.size() > 1:
+	if opts.has("zoom"):
+		v.set_zoom(float(opts.zoom))
+		v.look_at_tile(c)
+	elif ids.size() > 1:
 		# The whole chain in view.
-		v.zoom = minf(1.0, 1180.0 / ((sim.rooms[-1].hi.x - sim.rooms[0].lo.x) * v.TILE))
+		v.set_zoom(minf(1.0, 1180.0 / ((sim.rooms[-1].hi.x - sim.rooms[0].lo.x) * v.TILE)))
 		v.look_at_tile((sim.rooms[-1].hi + sim.rooms[0].lo) / 2.0 + Vector2(0, 1.5))
 	else:
 		v.look_at_tile(c)

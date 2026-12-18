@@ -22,7 +22,7 @@ Devil Dog,DevilDog,General,175hp; range 2; StimMarauder,humans,incinerator,Incin
 Poisonbat,Poisonbat,Morph,"175hp; range 2; StimMarauder, Poison",humans,venomist,Venomist,👩‍🚒,cone,passive,cone poisons; ticks after the bug leaves,flamer,3,idea,
 "Miles ""Blaze"" Lewis",TychusFirebat,Special,"1000hp; range 2.5; Oil Spill, Barrage",humans,,,,,,,incinerator,3,merged,outlaw flamer hero
 Medic,Medic,Support,"60hp; no attack; Heal, Flare",humans,medic,Medic,🧑‍⚕️,heal,auto,heals allies around it by itself,,1,implemented,
-Skibi's Angel,MercMedic,General,"75hp; no attack; Dual Healing, Super Heal",humans,angel,Angel,🧚,heal,auto,stronger heals,medic,1,implemented,
+Skibi's Angel,MercMedic,General,"75hp; no attack; Dual Healing, Super Heal",humans,angel,Saint,🧑‍⚕️,heal,auto,stronger heals,medic,1,implemented,
 Infested Medic,InfestedMedic,General,250hp; no attack; Heal,humans,combat_medic,Combat Medic,🦸,ranged,auto,tough medic that also shoots,medic,1,implemented,
 Field Response Theta,MengskMedic,General,75hp; no attack; Advanced Healing,humans,,,,,,,angel,3,merged,elite healer
 Marauder,Marauder,General,125hp; range 6; Magrail Munitions,humans,sapper,Sapper,👷,lob,active,lobbed charges with splash; Q: big charge,,1,implemented,
@@ -58,7 +58,7 @@ Scientist Officer,ScientistOfficer,General,"75hp; no attack; Dual Repair, Place 
 Tychus SCV,TychusSCV,General,"45hp; melee; Build Command Center, Build Gunslingers' Hideout",humans,,,,,,,technician,3,merged,worker and repair variants
 Probe,Probe,Support,"20hp+20sh; melee; Orbital Assimilator, Pylon",humans,astronaut,Astronaut,🧑‍🚀,builder,active,Q in prep: laser turret; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
 Drakken Laser Drill,DrakkenLaserDrillCoop,General,"500hp; range 500; Concentrated Beam, Pulse Cannon",humans,lightsmith,Lightsmith,🧑‍🎨,builder,active,Q in prep: one laser turret that lasts the whole round,astronaut,1,implemented,
-Warp Energy Supporter,WarpEnergySupporter,Support,"50hp+450sh; attack; Dimensional Power Support, Invulnerability",humans,saucer,Saucer,🛸,builder,none,no turret; a steady gun at range 7,astronaut,1,implemented,
+Warp Energy Supporter,WarpEnergySupporter,Support,"50hp+450sh; attack; Dimensional Power Support, Invulnerability",humans,saucer,Raygunner,🧑‍🚀,builder,none,no turret; a steady gun at range 7,astronaut,1,implemented,
 PhotonCannon,PhotonCannon,General,150hp+150sh; range 7,humans,,,,,,,lightsmith,3,merged,static laser and cannon turrets
 Railgun Turret,NovaACLaserTurret,General,200hp; range 6,humans,,,,,,,lightsmith,3,merged,static laser and cannon turrets
 Dominion Laborer,SCVMengsk,General,"45hp; melee; Report for Combat, Working Crew",humans,bombardier,Bombardier,🧑‍✈️,builder,active,Q in prep: mortar turret; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
@@ -133,8 +133,8 @@ Predator,Predator,General,"200hp; melee; Lightning Field, Combat Drugs",machines
 Bulldozer,PredatorRobot,General,"240hp; melee; Retribution Field, Combat Drugs",machines,dozer,Dozer,🛞,melee,passive,damage grows while it keeps fighting,prowler,3,idea,
 ,,Original,,machines,stormcat,Stormcat,🐈,melee,passive,bigger shock field,prowler,3,idea,
 Zergling,Zergling,Support,"25hp; melee; Morph Zergling to Raptor, Shredding Claws",beasts,wolf,Dire Wolf,🐺,melee,passive,fast cheap biter; comes in packs; slow regen,,1,implemented,
-Hunter Zergling,HotSRaptor,General,"40hp; melee; Aggressive, Cliff Jumper",beasts,fox,Fox,🦊,melee,passive,fastest feet and bites; fast regen,wolf,1,implemented,
-Wild Zergling,PrimalZergling,General,65hp; melee; Stunning Blow,beasts,hound,Hound,🐕,melee,passive,aura: allies around it bite 15% faster,wolf,1,implemented,
+Hunter Zergling,HotSRaptor,General,"40hp; melee; Aggressive, Cliff Jumper",beasts,fox,Swift Wolf,🐺,melee,passive,fastest feet and bites; fast regen,wolf,1,implemented,
+Wild Zergling,PrimalZergling,General,65hp; melee; Stunning Blow,beasts,hound,Alpha Wolf,🐺,melee,passive,aura: allies around it bite 15% faster,wolf,1,implemented,
 Mecha Zergling,ZerglingStetmann,General,60hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
 Primal Zergling,DehakaZerglingLevel2,General,80hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
 Swarm Zergling,HotSSwarmling,General,45hp; melee; Rapid Gestation,beasts,,,,,,,wolf,3,merged,fast melee creature variants
@@ -146,8 +146,8 @@ Mecha Roach,RoachStetmann,General,165hp; range 4; Rapid Regeneration,beasts,,,,,
 Primal Roach,DehakaRoachLevel2,General,175hp; range 4; Primal Guardian,beasts,,,,,,,snapper,3,merged,armored spitter variants
 Wild Roach,PrimalRoach,General,165hp; melee; Spine Barrage,beasts,,,,,,,snapper,3,merged,armored spitter variants
 Ravager,RavagerAbathur,General,"120hp; range 6; Corrosive Bile, Evolve to Brutalisk",beasts,toad,Bile Toad,🐸,lob,passive,lobs bile with splash; bursts in a blast when it dies,,1,implemented,
-Ravager,RavagerHero,Hero,"500hp; range 6 splash; Corrosive Bile, Acidic Bile",beasts,hippo,Bile Hippo,🦛,lob,passive,huge splash globs; thick body,toad,1,implemented,
-Mecha Ravager,RavagerStetmann,General,120hp; range 6; Environmentally Unfriendly Eruption,beasts,lobster,Iron Lobster,🦞,lob,passive,"armored, faster smaller lobs",toad,1,implemented,
+Ravager,RavagerHero,Hero,"500hp; range 6 splash; Corrosive Bile, Acidic Bile",beasts,hippo,Bile Toad,🐸,lob,passive,huge splash globs; thick body,toad,1,implemented,
+Mecha Ravager,RavagerStetmann,General,120hp; range 6; Environmentally Unfriendly Eruption,beasts,lobster,Armoured Toad,🐸,lob,passive,"armored, faster smaller lobs",toad,1,implemented,
 Ravasaur,Ravasaur,General,200hp; range 9,beasts,longneck,Longneck,🦕,lob,none,very long range acid spit,,2,designed,
 Primal Ravasaurs,DehakaRavasaur,General,90hp; range 7 splash,beasts,llama,Spitting Llama,🦙,lob,none,faster splash spit,longneck,3,idea,
 Kaliosaur,RavasaurAdvanced,Morph,200hp; range 8; Point Strike,beasts,rex,Rex,🦖,lob,none,spit leaves a spike that hits again,longneck,3,idea,
@@ -158,30 +158,30 @@ Hunter Killer,HunterKiller,General,150hp; melee; Lunge,beasts,,,,,,,quillback,3,
 Mecha Hydralisk,HydraliskStetmann,General,80hp; range 9; Juiced Up Payload,beasts,,,,,,,quillback,3,merged,spine shooter variants
 Primal Hydralisk,DehakaHydraliskLevel2,General,"125hp; attack; Lunge, Impale",beasts,,,,,,,quillback,3,merged,spine shooter variants
 LurkerMP,LurkerMP,General,200hp; no attack; Burrow,beasts,croc,Burrower,🐊,melee,mode,bites; burrow in prep (E): rooted spine shooter with splash,,1,implemented,
-Mutant Lurker,Lurker,General,200hp; range 9; Burrow,beasts,sand_serpent,Sand Serpent,🐍,ranged,mode,burrowed: wider splash; shots slow,croc,1,implemented,
+Mutant Lurker,Lurker,General,200hp; range 9; Burrow,beasts,sand_serpent,Sand Croc,🐊,ranged,mode,burrowed: wider splash; shots slow,croc,1,implemented,
 Impaler,Impaler,General,200hp; range 11; Point Strike,beasts,spearjaw,Spearjaw,🦈,ranged,mode,burrowed: one long heavy spike (range 9.5),croc,1,implemented,
 Impaler Hydralisk,HydraliskImpaler,General,"100hp; attack; Lunge, Sharp Spikes",beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Mecha Lurker,LurkerStetmann,General,200hp; no attack; Focused Strike Algorithm,beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Mutant Lurker Hydralisk,HydraliskLurker,General,"100hp; attack; Lunge, Impale",beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Primal Imparler,ImpalerDehaka,General,200hp; no attack,beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Ultralisk,Ultralisk,General,"500hp; melee splash; Burrow Charge, Tissue Assimilation",beasts,rhino,Rhino,🦏,melee,passive,armored cleaving horn; slow regen,,1,implemented,
-Noxious,HotSNoxious,General,"500hp; melee splash; Frenzied, Noxious Cloud",beasts,razorback,Razorback,🐗,melee,passive,faster; thorns hurt every bug that bites it (wanted: poison cloud),rhino,1,implemented,
-Torrasque,HotSTorrasque,General,"500hp; melee splash; Frenzied, Burrow Charge",beasts,buffalo,Herd Buffalo,🐃,melee,passive,armor 5; taunts bugs around it (wanted: revive once a round),rhino,1,implemented,
+Noxious,HotSNoxious,General,"500hp; melee splash; Frenzied, Noxious Cloud",beasts,razorback,Spiked Rhino,🦏,melee,passive,faster; thorns hurt every bug that bites it (wanted: poison cloud),rhino,1,implemented,
+Torrasque,HotSTorrasque,General,"500hp; melee splash; Frenzied, Burrow Charge",beasts,buffalo,Iron Rhino,🦏,melee,passive,armor 5; taunts bugs around it (wanted: revive once a round),rhino,1,implemented,
 Mecha Ultralisk,UltraliskStetmann,General,"500hp; melee splash; Frenzied, Vectored Burrow Charge",beasts,,,,,,,rhino,3,merged,heavy cleave beast variants
 Primal Ultralisk,DehakaUltraliskLevel2,General,"625hp; melee; Frenzied, Brutal Charge",beasts,,,,,,,rhino,3,merged,heavy cleave beast variants
 Pygalisk,Pygalisk,General,175hp; melee,beasts,,,,,,,rhino,3,merged,heavy cleave beast variants
 Wild Ultralisk,PrimalUltralisk,General,"650hp; melee splash; Frenzied, Swipe",beasts,mammoth,Mammoth,🦣,melee,auto,huge cleaving melee; stomps (quake) by itself when bugs crowd it,,1,implemented,
 Omegalisk,Omegalisk,General,"1250hp; melee; Frenzied, Rampage Attack",beasts,charger,Charger,🫎,melee,passive,charges the first bug each wave,mammoth,3,idea,
-Primal Tyrannozor,DehakaUltraliskLevel3,General,"1000hp; melee; Frenzied, Barrage of Spikes",beasts,tyrant_bison,Tyrant Bison,🦬,melee,auto,"harder, wider swings; stomps more often",mammoth,1,implemented,
-Wild Terrorzor,Terrorzor,General,1500hp; melee splash; Frenzy,beasts,war_elephant,War Elephant,🐘,melee,auto,"armor 4, taunts; longer stomp stun",mammoth,1,implemented,
+Primal Tyrannozor,DehakaUltraliskLevel3,General,"1000hp; melee; Frenzied, Barrage of Spikes",beasts,tyrant_bison,Great Tusk,🦣,melee,auto,"harder, wider swings; stomps more often",mammoth,1,implemented,
+Wild Terrorzor,Terrorzor,General,1500hp; melee splash; Frenzy,beasts,war_elephant,War Mammoth,🦣,melee,auto,"armor 4, taunts; longer stomp stun",mammoth,1,implemented,
 Aberration,InfestedAbomination,General,"450hp; range 1.5; Towering, Rapid Regeneration",beasts,bear,Brute Bear,🐻,melee,passive,durable bruiser; fast regen,,1,implemented,
-Giant Abomination,InfestedAbominationGiant,Morph,"400hp; range 1.5; Towering, Rapid Regeneration",beasts,polar_bear,Polar Bear,🐻‍❄️,melee,passive,"bigger, armored, cleaving swipes",bear,1,implemented,
-Toxic Abomination,InfestedAbominationPoison,General,"290hp; range 1.5; Towering, Incubate Banelings",beasts,rot_panda,Rot Panda,🐼,melee,passive,faster regen; poison cloud (napalm) when it dies,bear,1,implemented,
+Giant Abomination,InfestedAbominationGiant,Morph,"400hp; range 1.5; Towering, Rapid Regeneration",beasts,polar_bear,Armoured Bear,🐻,melee,passive,"bigger, armored, cleaving swipes",bear,1,implemented,
+Toxic Abomination,InfestedAbominationPoison,General,"290hp; range 1.5; Towering, Incubate Banelings",beasts,rot_panda,Rot Bear,🐻,melee,passive,faster regen; poison cloud (napalm) when it dies,bear,1,implemented,
 Miomination,InfestedAbominationMix,Morph,"320hp; melee; Rapid Regeneration, Incubate Banelings",beasts,,,,,,,bear,3,merged,bruiser variants
 Swarm Abomination,InfestedAbominationMini,General,175hp; melee; Rapid Regeneration,beasts,,,,,,,bear,3,merged,bruiser variants
 Mutalisk,Mutalisk,General,"120hp; range 3; Tissue Regeneration, Stukov Infested Wild Mutation",beasts,bat,Glaive Bat,🦇,ranged,passive,flyer: crosses walls and rooms; slow regen (wanted: bouncing shot),,1,implemented,flyer
-Wild Mutalisk,PrimalMutalisk,General,120hp; range 3; Stukov Infested Wild Mutation,beasts,crow,Crow,🐦‍⬛,ranged,passive,quicker wings and strikes,bat,1,implemented,
-Viper Mutalisk,MutaliskViper,General,"120hp; range 3; Stukov Infested Wild Mutation, Abduct",beasts,night_owl,Night Owl,🦉,ranged,passive,"longer range, heavier shots that daze (stun 0.3 s)",bat,1,implemented,
+Wild Mutalisk,PrimalMutalisk,General,120hp; range 3; Stukov Infested Wild Mutation,beasts,crow,Swift Bat,🦇,ranged,passive,quicker wings and strikes,bat,1,implemented,
+Viper Mutalisk,MutaliskViper,General,"120hp; range 3; Stukov Infested Wild Mutation, Abduct",beasts,night_owl,Night Bat,🦇,ranged,passive,"longer range, heavier shots that daze (stun 0.3 s)",bat,1,implemented,
 Devourer,Devourer,Support,"250hp; range 6; Corrosive Acid, Devour",beasts,,,,,,,bat,3,merged,flying biter variants
 Primal Mutalisk,DehakaMutaliskLevel3,General,200hp; range 3,beasts,,,,,,,bat,3,merged,flying biter variants
 Swarm Brood Mutalisk,MutaliskBroodlord,General,120hp; range 3; Stukov Infested Wild Mutation,beasts,,,,,,,bat,3,merged,flying biter variants

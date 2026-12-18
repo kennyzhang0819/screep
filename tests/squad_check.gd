@@ -8,6 +8,7 @@ const D := preload("res://sim/squad_defs.gd")
 const Bot := preload("res://sim/squad_bot.gd")
 const View := preload("res://view/squad_view.gd")
 const Fluent := preload("res://view/fluent.gd")
+const Sprites := preload("res://view/sprites.gd")
 const Levels := preload("res://view/levels.gd")
 
 var failures := 0
@@ -31,6 +32,7 @@ func _initialize() -> void:
 	check_passives()
 	check_runs()
 	await check_controls()
+	await check_pixel_art()
 	print("squad check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
 
@@ -820,6 +822,43 @@ func check_controls() -> void:
 	await tap_action(v, "unlock:" + first)
 	expect(picked == [first] and first in v.unlocked, "picking one unlocks it")
 	v.queue_free()
+
+
+## Pixel art from a scratch folder under user://: a kind with a PNG draws at its canvas size times
+## the texel, on the art grid; a kind without one falls back to its emoji; flyers hover.
+func check_pixel_art() -> void:
+	var dir := "user://pixel_check/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	for f: Array in [["guard", 16], ["mammoth", 32], ["bat", 16]]:
+		var img := Image.create(f[1], f[1], false, Image.FORMAT_RGBA8)
+		img.fill(Color.RED)
+		img.save_png(dir + f[0] + ".png")
+	var was := Sprites.pixel_dir
+	Sprites.pixel_dir = dir
+	Sprites.forget()
+	var r := Sprites.pixel_rect("guard", Vector2(100.4, 51.0))
+	expect(Sprites.pixel("guard") != null and r.size == Vector2(16, 16) * Sprites.TEXEL and r.size.x == View.TILE, "a 16 px sprite draws one tile wide")
+	expect(is_equal_approx(fposmod(r.position.x, Sprites.TEXEL), 0.0) and is_equal_approx(fposmod(r.position.y, Sprites.TEXEL), 0.0), "and lands on the art grid")
+	expect(Sprites.dims("mammoth", 1.0) == Vector2.ONE * 2.0 * View.TILE, "a 32 px sprite draws two tiles wide, whatever its body radius")
+	expect(Sprites.pixel("archer") == null and Sprites.dims("archer", 77.0) == Vector2.ONE * 77.0 and Sprites.glyph("archer") != "", "a kind with no pixel art falls back to its emoji")
+	expect(View.levels_for(1.0).has(1.0) and View.levels_for(1.5).all(func(z: float) -> bool: return is_equal_approx(z * View.T * 1.5, roundf(z * View.T * 1.5))), "every zoom step keeps an art pixel whole on screen")
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(3)
+	v.paused = true
+	v.sim.pick(0)
+	v.sim.units.clear()
+	var bat: Dictionary = v.sim._add_unit("bat", v.sim.rooms[0].centre, 1, 0)
+	var drawn: Vector2 = v._unit_drawn(bat)
+	expect(bat.air and bat.pos.y - drawn.y >= v.LIFT * v.T / v.TILE, "a flyer is drawn hovering over its shadow")
+	expect(v._unit_under(drawn).get("id", -1) == bat.id, "a click on a flyer where it is drawn picks it")
+	await process_frame
+	v.queue_free()
+	Sprites.pixel_dir = was
+	Sprites.forget()
+	for f: String in ["guard", "mammoth", "bat"]:
+		DirAccess.remove_absolute(dir + f + ".png")
 
 
 func hud(v: Node2D, tile: Vector2) -> Vector2:

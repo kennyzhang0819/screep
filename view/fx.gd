@@ -2,6 +2,9 @@ extends RefCounted
 ## View-only effects in board pixels: crisp shapes, no blur. Each effect is a short timeline
 ## whose shapes are a function of its progress (`fin` 0..1, `fout` 1..0), and its scatter is
 ## seeded so a particle keeps its place from frame to frame. Nothing here touches the sim.
+## With `pixel` on (squad defense), every shape is drawn in whole art pixels by view/pix.gd.
+
+const Pix := preload("res://view/pix.gd")
 
 const WHITE := Color(1, 1, 1)
 const GOLD := Color("fbbf24")
@@ -20,6 +23,8 @@ var parts: Array = []
 var marks: Array = []
 ## The board's draw transform (it carries the screen shake).
 var base := Transform2D.IDENTITY
+## Draw on the pixel-art grid instead of with smooth shapes.
+var pixel := false
 var _time := 0.0
 
 
@@ -310,6 +315,9 @@ func advance(dt: float) -> void:
 # --- drawing ---
 
 func draw_ground(ci: CanvasItem) -> void:
+	if pixel:
+		_ground_px(ci)
+		return
 	for m: Dictionary in marks:
 		var a: float = (1.0 - m.t / m.life) * 0.22
 		var rng := RandomNumberGenerator.new()
@@ -374,6 +382,9 @@ static func _fire(k: float) -> Color:
 
 
 func _effect(ci: CanvasItem, e: Dictionary) -> void:
+	if pixel:
+		_effect_px(ci, e)
+		return
 	var fin: float = e.t / e.life
 	var fout := 1.0 - fin
 	var finpow := 1.0 - pow(fout, 3.0)
@@ -447,6 +458,9 @@ func _effect(ci: CanvasItem, e: Dictionary) -> void:
 
 
 func _part(ci: CanvasItem, q: Dictionary) -> void:
+	if pixel:
+		_part_px(ci, q)
+		return
 	var fin: float = q.t / q.life
 	var fout := 1.0 - fin
 	var col: Color = q.col.lerp(q.col2, fin)
@@ -472,6 +486,117 @@ func _part(ci: CanvasItem, q: Dictionary) -> void:
 			ci.draw_circle(Vector2.ZERO, q.s, Color("d97706"), true, -1.0, true)
 			ci.draw_circle(Vector2.ZERO, q.s * 0.8, GOLD, true, -1.0, true)
 			ci.draw_set_transform_matrix(base)
+
+
+# --- pixel-art drawing: the same timelines on the art grid ---
+
+## Art pixels for a size in board units, at least one.
+static func _n(v: float) -> int:
+	return maxi(1, roundi(v / Pix.T))
+
+
+func _ground_px(ci: CanvasItem) -> void:
+	for m: Dictionary in marks:
+		var a: float = (1.0 - m.t / m.life) * 0.28
+		var rng := RandomNumberGenerator.new()
+		rng.seed = m.seed
+		var col := Color(0.2, 0.17, 0.15, a)
+		Pix.disc(ci, m.p, m.r * 0.55, col)
+		for i in 7:
+			var off: Vector2 = Vector2.from_angle(rng.randf() * TAU) * m.r * rng.randf_range(0.3, 0.8)
+			Pix.dot(ci, m.p + off, _n(m.r * rng.randf_range(0.2, 0.4)), col)
+
+
+func _effect_px(ci: CanvasItem, e: Dictionary) -> void:
+	var fin: float = e.t / e.life
+	var fout := 1.0 - fin
+	var finpow := 1.0 - pow(fout, 3.0)
+	var col: Color = e.col
+	var rng := RandomNumberGenerator.new()
+	rng.seed = e.seed
+	match e.k:
+		"ring":
+			Pix.ring(ci, e.p, lerpf(e.from, e.to, finpow), Color(col, minf(1.0, fout * 2.0)), _n(e.w * fout * 0.8))
+		"disc":
+			Pix.disc(ci, e.p, e.s * (0.5 + 0.5 * fout), Color(col, fout))
+		"flash":
+			var c := col.lightened(0.6).lerp(col, fin)
+			Pix.tri(ci, e.p, e.rot, Pix.T + e.wid * fout, e.len * fout, c)
+			Pix.tri(ci, e.p, e.rot + PI / 2.0, Pix.T + e.wid * 0.5 * fout, e.len * 0.25 * fout, c)
+			Pix.tri(ci, e.p, e.rot - PI / 2.0, Pix.T + e.wid * 0.5 * fout, e.len * 0.25 * fout, c)
+		"puff":
+			var c := col.lightened(0.5).lerp(SMOKE, fin)
+			for i in int(e.n):
+				var d: Vector2 = Vector2.from_angle(e.rot + rng.randf_range(-e.cone, e.cone)) * e.reach * rng.randf_range(0.4, 1.0)
+				var n := _n(e.r * 1.6 * fout * rng.randf_range(0.7, 1.3))
+				if fout > 0.15:
+					Pix.dot(ci, e.p + d * finpow, n, c)
+		"sparks", "burst":
+			var c: Color = _fire(fin) if e.get("fire", false) else WHITE.lerp(col, minf(1.0, fin * 1.6))
+			var ring_r: float = e.get("ring", 0.0)
+			if ring_r > 0.0 and fin < 0.5:
+				var k := fin / 0.5
+				Pix.ring(ci, e.p, ring_r * k + Pix.T, Color(c, 1.0 - k))
+			for i in int(e.n):
+				var a: float = rng.randf() * TAU if e.cone >= TAU else e.rot + rng.randf_range(-e.cone / 2.0, e.cone / 2.0)
+				var d := Vector2.from_angle(a)
+				var start: Vector2 = e.p + d * e.reach * finpow * rng.randf_range(0.6, 1.0)
+				Pix.line(ci, start, start + d * e.len * fout, c)
+		"dots":
+			var c := col.lightened(0.2).lerp(col, fin)
+			for i in int(e.n):
+				var d: Vector2 = Vector2.from_angle(rng.randf() * TAU) * e.reach * rng.randf_range(0.3, 1.0)
+				var n := _n(e.r * 1.4 * fout + 1.0)
+				Pix.dot(ci, e.p + d * (0.2 + finpow), n, c)
+				if e.get("inner", false):
+					Pix.dot(ci, e.p + d * finpow * 0.5, n, c)
+		"blades":
+			var c := _fire(fin * 0.8)
+			var r: float = e.s * (0.25 + 0.8 * finpow)
+			for i in int(e.n):
+				var a := rng.randf() * TAU
+				var at: Vector2 = e.p + Vector2.from_angle(a) * r
+				var l: float = (e.s * 0.35 * rng.randf_range(0.5, 1.0) + 4.0) * fout
+				var side := Vector2.from_angle(a + PI / 2.0) * l
+				Pix.line(ci, at - side, at + side, c)
+		"bolt":
+			var c: Color = col.lerp(WHITE, fin)
+			var main := true
+			for pts: PackedVector2Array in e.paths:
+				Pix.polyline(ci, pts, c, 2 if main and fin < 0.5 else 1)
+				main = false
+		"square":
+			var s: float = e.s + 10.0 * fout
+			Pix.box_line(ci, Rect2(e.p - Vector2.ONE * s / 2.0, Vector2.ONE * s), 0, Color(col, fout))
+		"spokes":
+			for i in int(e.n):
+				var d := Vector2.from_angle(i * TAU / e.n + fin * 0.6)
+				var start: Vector2 = e.p + d * (e.r0 + finpow * 16.0)
+				Pix.line(ci, start, start + d * e.len * fout, col.lightened(0.3))
+		"twinkle":
+			var n := roundi(e.s / Pix.T * sin(fin * PI))
+			Pix.dot(ci, e.p, 1, col)
+			for k in range(1, n + 1):
+				for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+					Pix.dot(ci, e.p + d * k * Pix.T, 1, col)
+
+
+func _part_px(ci: CanvasItem, q: Dictionary) -> void:
+	var fin: float = q.t / q.life
+	var fout := 1.0 - fin
+	var col: Color = q.col.lerp(q.col2, fin)
+	match q.k:
+		"dot", "flake":
+			Pix.dot(ci, q.p, _n(q.s * 1.5 * fout + 1.0), col)
+		"smoke":
+			Pix.disc(ci, q.p, maxf(Pix.T, q.s * (0.6 + 0.6 * fin)), Color(col, col.a * 0.55))
+		"spark":
+			Pix.line(ci, q.p - q.v * 0.025, q.p, col)
+		"shard":
+			Pix.dot(ci, q.p, _n(q.s * (0.6 + 0.6 * fout)), col)
+		"coin":
+			Pix.dot(ci, q.p, 2, Color("d97706"))
+			Pix.dot(ci, q.p + Vector2(0, -Pix.T * 0.5), 1, GOLD)
 
 
 func _crack(a: Vector2, b: Vector2, rng: RandomNumberGenerator, rough: float) -> PackedVector2Array:

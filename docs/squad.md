@@ -198,7 +198,7 @@ Mid-wave, bundles average under one active kind each (volley in most, charge in 
 
 ## Adding a unit
 
-1. Add it to a pack file in `data/squad/packs/` (or a new `<pack>.json`), with `name`, `emoji`, `color` and its stats. Check the emoji is a key in `art/fluent/index.json` (copy it from there; some need `U+FE0F`). For a variant, add it under `variants` with `from` and `cost`, and list it in the base's `paths`.
+1. Add it to a pack file in `data/squad/packs/` (or a new `<pack>.json`), with `name`, `emoji`, `color` and its stats. Check the emoji is a key in `art/fluent/index.json` (copy it from there; some need `U+FE0F`). For a variant, add it under `variants` with `from` and `cost`, and list it in the base's `paths`. A path is the same unit with new gear: different armour, weapon, colours or a small change (knight to dark knight, paladin or spiked knight), never a different creature or a total redesign. Name it and draw it that way, and give it its base's emoji.
 2. Put it in a bundle (and give it a `shop` price if the shop should sell it). Until a bundle holds it, an unlocked kind still rolls as a bundle of its own.
 3. A new ability name, passive key or role needs code in `sim/squad.gd` (`_use`, `_passives`, `_hurt_squad`, `_attack`) and a label in `ABILITY_KEYS` in `view/squad_view.gd`.
 4. Run `tests/squad_check.gd`: `check_packs` checks every emoji is in the set and every path points at a real variant. Add a check for any new rule. See it with `tools/squad_shot.gd -- out.png hive 20 <kind>`.
@@ -234,14 +234,24 @@ Mid-wave, bundles average under one active kind each (volley in most, charge in 
 - **Groups:** Ctrl+1–9 sets a group, Shift+N adds the selection to it, Alt+N steals the selection into it, N recalls it, and a double tap centres the camera on it.
 - **Camera and other keys:**
   - F2 selects everything, Space jumps to the busiest room.
-  - WASD, the arrow keys or a middle-drag pan; the wheel zooms.
+  - WASD, the arrow keys or a middle-drag pan; the wheel zooms one pixel-perfect step at a time.
   - P pauses.
 
 ## Code
 
 - **Rules:** `sim/squad.gd` (rules: `start`, `pick`, `add_room` build a run), `sim/squad_defs.gd` (numbers, the pack and layout loaders), `data/squad/packs/*.json` (humans, beasts, machines: units, variants, heroes, bundles), `data/squad/rooms/*.json` (layouts), `sim/squad_bot.gd` (the scripted player: takes the first room offered, rolls every room's coins into it, heroes and guards for the thinnest room, 40% of the leftover chips on each kind's first path, builders on plinths, then sieges and readies).
 - **View:** `view/squad_view.gd` (view and input).
-- **Art:** units and bugs are Fluent Emoji flat (`art/fluent/`, loaded by `view/fluent.gd`). Units name their emoji in their pack file; bugs, turrets and the hive are mapped in `view/sprites.gd`.
-- **Tests:** `tests/squad_check.gd` checks layouts, the draft, features, unlocks, the rules, the per-room gacha, packs, paths, modes, passives, a full scripted run (`-- full`), and the controls, draft and unlock picks through the real view.
+- **Art:** pixel art, see below. Kinds without a PNG fall back to Fluent Emoji flat (`art/fluent/`, loaded by `view/fluent.gd`): units name their emoji in their pack file; bugs, turrets and the hive are mapped in `view/sprites.gd`.
+- **Tests:** `tests/squad_check.gd` checks layouts, the draft, features, unlocks, the rules, the per-room gacha, packs, paths, modes, passives, a full scripted run (`-- full`), the controls, draft and unlock picks through the real view, and pixel art sizing, fallback, zoom steps and flyer picking.
 - **Balance:** `godot --headless --path . -s tools/squad_trace.gd -- [seed] [starter]` prints the bot's run round by round.
 - **Screenshots:** `godot --path . -s tools/squad_shot.gd -- out.png [draft|unlock|layout,layout,...] [bot_seconds] [kind,kind...] [siege]`.
+
+## Pixel art
+
+- **Files:** `art/pixel/<kind>.png`, named by the exact kind id (`guard`, `basic` for the zombie, `lightning` for the turret, `hive`, `shrine` for the feature), facing right, transparent background. An optional `<kind>_1.png` is the walk frame, swapped in while the unit walks; art without one hops one art pixel instead. Any kind without a file falls back to its emoji, so art can land a kind at a time. `art/pixel` has a `.gdignore`: the PNGs are read as bytes at runtime (`Sprites.pixel`), so an export must pack the folder explicitly.
+- **Size:** one art pixel is 3 board units (`Sprites.TEXEL`, TILE / 16) for every sprite, so all art shares one resolution on screen: a 16 px troop covers one tile, a 24 px hero 1.5, a 32 px giant 2, a 48 px ship 3. The canvas size sets drawn size, not the body radius (`Sprites.dims`, `Sprites.pixel_rect`). Sprites only mirror to face left or right; the corner snaps to the art grid; attack poses move by whole art pixels and a tilt becomes a lean of one or two art pixels. Melee art carries its own blade, so only the slash crescent is drawn over it (in art pixels).
+- **Camera:** the wheel steps through zooms where an art pixel is a whole number of screen pixels (`zoom = k / (3 × window stretch)`, between 0.3 and 2), around the pointer; the board's position is rounded to screen pixels, so nothing shimmers while panning. The board draws with nearest filtering and pixel textures carry nearest filtering themselves (a `CanvasTexture`), so HUD icons stay crisp too.
+- **Board shapes:** `view/pix.gd` draws everything else on the same grid: room floors as a faint 16 px checker with specks, rooms with stepped corners and a hard drop shadow, rock with a darker face over floor, plinths, sandbags, tar, high ground and the shrine circle as pixel tiles, turret and siege plates (a 16 px plate, lighter than the floor), ground shadows, 1 art pixel HP bars in a dark frame, selection rings as flat pixel ellipses at the feet, click markers, and every effect (`fx.pixel`: rings, bursts, sparks, shards, bolts, beams, cones in three flat bands, claws, smoke as flat discs).
+- **Flyers:** a unit (or bug) with `air` hovers 10 art pixels above its ground point, bobbing one art pixel slowly. Its shadow stays on the ground, smaller and darker than a walker's, with its selection ring around it, and a thin solid drop line joins the two, so the gap reads as height at a glance in every theme. Flyers and their bars draw after every ground body and bar. Clicks and boxes hit a flyer where it is drawn.
+- **HUD:** cards, text, buttons and tooltips stay vector. Unit icons in the HUD (selection tiles, path buttons, shop, unlock picks, draft feature icons) use the pixel art at a whole number of screen pixels per art pixel.
+- **Check it:** `tools/squad_shot.gd -- out.png hall,shrine 40 bat,guard,dragon theme=0 zoom=2` (themes 0 Light .. 3 Night; `art=DIR` reads PNGs from another folder).

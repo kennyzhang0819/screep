@@ -324,9 +324,9 @@
   },
   "variants": {
     "hound": {
-      "name": "Hound",
+      "name": "Alpha Wolf",
       "desc": "Pack leader: allies around it bite 15% faster.",
-      "emoji": "🐕",
+      "emoji": "🐺",
       "color": "a16207",
       "faces": "left",
       "from": "wolf",
@@ -340,9 +340,9 @@
       }
     },
     "fox": {
-      "name": "Fox",
+      "name": "Swift Wolf",
       "desc": "Quickest feet and bites, and heals much faster.",
-      "emoji": "🦊",
+      "emoji": "🐺",
       "color": "ea580c",
       "from": "wolf",
       "cost": 100,
@@ -355,9 +355,9 @@
       }
     },
     "polar_bear": {
-      "name": "Polar Bear",
+      "name": "Armoured Bear",
       "desc": "Bigger and armoured; its swipes hit every bug in front.",
-      "emoji": "🐻‍❄️",
+      "emoji": "🐻",
       "color": "e2e8f0",
       "from": "bear",
       "cost": 150,
@@ -371,9 +371,9 @@
       }
     },
     "rot_panda": {
-      "name": "Rot Panda",
+      "name": "Rot Bear",
       "desc": "Heals even faster, and falls into a poison cloud that burns bugs.",
-      "emoji": "🐼",
+      "emoji": "🐻",
       "color": "52525b",
       "from": "bear",
       "cost": 150,
@@ -389,9 +389,9 @@
       }
     },
     "razorback": {
-      "name": "Razorback",
+      "name": "Spiked Rhino",
       "desc": "Faster, with bristles that hurt every bug that bites it.",
-      "emoji": "🐗",
+      "emoji": "🦏",
       "color": "9a3412",
       "from": "rhino",
       "cost": 150,
@@ -404,9 +404,9 @@
       }
     },
     "buffalo": {
-      "name": "Herd Buffalo",
+      "name": "Iron Rhino",
       "desc": "A wall of horn: heavy armour, and keeps pulling bugs onto itself.",
-      "emoji": "🐃",
+      "emoji": "🦏",
       "color": "44403c",
       "from": "rhino",
       "cost": 180,
@@ -422,9 +422,9 @@
       }
     },
     "war_elephant": {
-      "name": "War Elephant",
+      "name": "War Mammoth",
       "desc": "Thicker hide, pulls bugs onto itself, and its stomp stuns longer.",
-      "emoji": "🐘",
+      "emoji": "🦣",
       "color": "64748b",
       "from": "mammoth",
       "cost": 300,
@@ -442,9 +442,9 @@
       }
     },
     "tyrant_bison": {
-      "name": "Tyrant Bison",
+      "name": "Great Tusk",
       "desc": "Bigger horns: harder, wider swings, and it stomps more often.",
-      "emoji": "🦬",
+      "emoji": "🦣",
       "color": "78350f",
       "from": "mammoth",
       "cost": 250,
@@ -455,9 +455,9 @@
       }
     },
     "hippo": {
-      "name": "Bile Hippo",
+      "name": "Bile Toad",
       "desc": "Huge bile globs, and a thick body that soaks bites.",
-      "emoji": "🦛",
+      "emoji": "🐸",
       "color": "a78bfa",
       "faces": "left",
       "from": "toad",
@@ -473,9 +473,9 @@
       }
     },
     "lobster": {
-      "name": "Iron Lobster",
+      "name": "Armoured Toad",
       "desc": "Armoured shell and faster, smaller lobs.",
-      "emoji": "🦞",
+      "emoji": "🐸",
       "color": "dc2626",
       "from": "toad",
       "cost": 150,
@@ -559,9 +559,9 @@
       }
     },
     "sand_serpent": {
-      "name": "Sand Serpent",
+      "name": "Sand Croc",
       "desc": "Burrowed, it sprays sand: wider blasts that slow bugs.",
-      "emoji": "🐍",
+      "emoji": "🐊",
       "color": "ca8a04",
       "from": "croc",
       "cost": 220,
@@ -581,9 +581,9 @@
       }
     },
     "night_owl": {
-      "name": "Night Owl",
+      "name": "Night Bat",
       "desc": "Sees farther; its heavier strikes daze bugs for a moment.",
-      "emoji": "🦉",
+      "emoji": "🦇",
       "color": "a16207",
       "from": "bat",
       "cost": 150,
@@ -594,9 +594,9 @@
       "stun": 0.3
     },
     "crow": {
-      "name": "Crow",
+      "name": "Swift Bat",
       "desc": "Quicker wings and quicker, lighter strikes.",
-      "emoji": "🐦‍⬛",
+      "emoji": "🦇",
       "color": "312e81",
       "from": "bat",
       "cost": 120,

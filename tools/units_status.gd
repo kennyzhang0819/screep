@@ -72,8 +72,16 @@ func _init() -> void:
 	for r: Dictionary in rows:
 		if r.path_of != "" and not kinds.has(r.path_of):
 			errors.append("%s: path_of '%s' is not a kind" % [_label(r), r.path_of])
+	# A path may share its base's emoji (paths are the same unit with new gear); other repeats warn.
+	var base_of := {}
+	for r: Dictionary in rows:
+		if r.screep_kind != "":
+			base_of[r.screep_kind] = r.path_of if r.path_of != "" else r.screep_kind
 	for e: String in emoji_of:
-		if emoji_of[e].size() > 1:
+		var families := {}
+		for k: String in emoji_of[e]:
+			families[base_of.get(k, k)] = true
+		if families.size() > 1:
 			warnings.append("emoji %s used by %s" % [e, ", ".join(emoji_of[e])])
 	for k: String in game:
 		if not kinds.has(k):

@@ -1,7 +1,8 @@
 extends RefCounted
-## Squad defense art: every unit, bug and turret is drawn here in code as a small top-down figure
-## facing right, then baked once into textures so hundreds of them cost one draw each.
-## Walkers get two leg frames. Squad figures wear TEAM; bugs are earthy.
+## Squad defense art. A kind with art/pixel/<kind>.png (and optionally a walk frame
+## <kind>_1.png) is drawn as pixel art: every art pixel is TEXEL board units, so a 16 px troop
+## covers one tile and a 48 px ship three, and the sprite only mirrors, never turns. Any kind
+## without one falls back to its Fluent emoji. art/pixel has a .gdignore: PNGs are read as bytes.
 
 const Fluent := preload("res://view/fluent.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -25,6 +26,63 @@ const KINDS := {
 }
 
 static var _tex := {} # "kind:frame" -> Texture2D
+
+static var pixel_dir := "res://art/pixel/" # tests and tools may point it elsewhere
+const TEXEL := 3.0 # board units per art pixel: TILE / 16
+static var _px := {} # "kind" or "kind_1" -> Texture2D, null when there is no file
+
+
+## The pixel art for a kind (frame 1: its walk frame), or null. Nearest filtering rides on the
+## texture itself, so it stays crisp on any canvas item.
+static func pixel(kind: String, frame := 0) -> Texture2D:
+	var key := kind if frame == 0 else "%s_%d" % [kind, frame]
+	if not _px.has(key):
+		var t: Texture2D = null
+		var path := pixel_dir + key + ".png"
+		if kind != "" and FileAccess.file_exists(path):
+			var img := Image.new()
+			if img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
+				var ct := CanvasTexture.new()
+				ct.diffuse_texture = ImageTexture.create_from_image(img)
+				ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				t = ct
+		_px[key] = t
+	return _px[key]
+
+
+## Forgets loaded pixel art, so new files are picked up.
+static func forget() -> void:
+	_px.clear()
+
+
+## How big a kind draws, in board units: its pixel canvas times TEXEL, else `fallback` square.
+static func dims(kind: String, fallback: float) -> Vector2:
+	var t := pixel(kind)
+	return Vector2(t.get_size()) * TEXEL if t != null else Vector2.ONE * fallback
+
+
+## Where pixel art centred on `at` lands: its canvas times TEXEL, its corner on the art grid.
+## Frame 1 is the walk frame, or a one-pixel hop for art without one; tilt becomes a lean of whole
+## art pixels.
+static func pixel_rect(kind: String, at: Vector2, frame := 0, tilt := 0.0) -> Rect2:
+	var t := pixel(kind, 1) if frame == 1 and pixel(kind, 1) != null else pixel(kind)
+	if t == null:
+		return Rect2(at, Vector2.ZERO)
+	var hop := -TEXEL if frame == 1 and pixel(kind, 1) == null else 0.0
+	var size := Vector2(t.get_size()) * TEXEL
+	var lean := roundf(clampf(tilt * 5.0, -2.0, 2.0)) * TEXEL
+	return Rect2(((at - size / 2.0 + Vector2(lean, hop)) / TEXEL).round() * TEXEL, size)
+
+
+## Pixel art upright, mirrored to face left or right; it never turns.
+static func _draw_pixel(ci: CanvasItem, kind: String, t: Texture2D, frame: int, at: Vector2, angle: float, base: Transform2D, tint: Color, tilt: float) -> void:
+	if frame == 1 and pixel(kind, 1) != null:
+		t = pixel(kind, 1)
+	var r := pixel_rect(kind, at, frame, tilt)
+	var xf := Transform2D(0.0, Vector2(-1.0, 1.0), 0.0, r.position + Vector2(r.size.x, 0.0)) if cos(angle) < -0.2 else Transform2D(0.0, r.position)
+	ci.draw_set_transform_matrix(base * xf)
+	ci.draw_texture_rect(t, Rect2(Vector2.ZERO, r.size), false, tint)
+	ci.draw_set_transform_matrix(base)
 
 
 static func ready() -> bool:
@@ -62,9 +120,13 @@ static func bake(host: Node) -> void:
 		_tex["%s:%d" % names[i]] = ImageTexture.create_from_image(cell)
 
 
-## The figure centred on `at`, `size` pixels across, turned to `angle`. Falls back to a plain disc
-## until the bake is done.
+## The figure centred on `at`: pixel art at its own size, else the emoji `size` pixels across,
+## turned to `angle`; a plain disc until the bake is done.
 static func draw(ci: CanvasItem, kind: String, frame: int, at: Vector2, size: float, angle: float, base: Transform2D, tint := Color.WHITE, tilt := 0.0) -> void:
+	var p := pixel(kind)
+	if p != null:
+		_draw_pixel(ci, kind, p, frame, at, angle, base, tint, tilt)
+		return
 	var glyph := glyph(kind)
 	if glyph != "":
 		var e: Texture2D = Fluent.texture(glyph, size * screen_scale(ci, base))

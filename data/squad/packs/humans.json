@@ -407,9 +407,9 @@
     },
     "angel": {
       "from": "medic",
-      "name": "Angel",
+      "name": "Saint",
       "desc": "A stronger healer that mends a wider circle by itself.",
-      "emoji": "🧚",
+      "emoji": "🧑‍⚕️",
       "color": "f472b6",
       "cost": 150,
       "hp": 80,
@@ -571,9 +571,9 @@
     },
     "saucer": {
       "from": "astronaut",
-      "name": "Saucer",
+      "name": "Raygunner",
       "desc": "Gives up building for a stronger gun of its own.",
-      "emoji": "🛸",
+      "emoji": "🧑‍🚀",
       "color": "a855f7",
       "cost": 120,
       "dmg": 22,
