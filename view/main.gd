@@ -693,7 +693,18 @@ func _draw_ghost() -> void:
 	var reach: float = Defs.TOWERS[drag.kind].range[0] * TILE
 	if reach > 0.0:
 		Ui.disc(self, c, reach, Color(col, 0.08), Color(col, 0.6), 1.2)
-	Ui.emoji(self, drag.kind, c, TILE * 0.82, Color(1, 1, 1, 0.8) if ok else Color(1, 0.55, 0.55, 0.5))
+	# The ghost is the tower as it will stand: its base, then the turret on top.
+	if drag.kind == "snare":
+		var r := TILE * 0.36
+		draw_circle(c, r, Ui.PLATE.darkened(0.15), true, -1.0, true)
+		draw_arc(c, r, 0.0, TAU, 40, Ui.EDGE if ok else Ui.BAD, 2.0, true)
+	else:
+		_draw_plate(c, 0, col, false, 1.0)
+	if not ok:
+		var plate := TILE * 0.84
+		Ui.box(self, Rect2(c - Vector2.ONE * plate / 2.0, Vector2.ONE * plate), 12, Color(Ui.BAD, 0.28), Ui.BAD, 2.0)
+	var size := TILE * (0.6 if drag.kind == "snare" else 0.72)
+	Ui.emoji(self, drag.kind, c, size, Color.WHITE if ok else Color(1, 0.6, 0.6, 0.75))
 
 
 ## A coloured token whose number is the hit points it has left.
