@@ -9,7 +9,7 @@ const CATALOG := "res://docs/units/catalog.csv"
 const EMOJI_INDEX := "res://art/fluent/index.json"
 const PACK_DIR := "res://data/squad/packs/"
 ## The game's packs (data/squad/packs/<id>.json), plus "later" for rows parked until a pack fits them.
-const PACKS := ["humans", "beasts", "machines", "later"]
+const PACKS := ["humans", "beasts", "plants", "later"]
 const STATUSES := ["implemented", "in_progress", "designed", "idea", "merged", "cut"]
 const ABILITIES := ["", "none", "passive", "mode", "auto", "active"]
 ## Kinds the squad game already uses for bugs, turrets and the hive.

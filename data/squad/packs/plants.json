@@ -1,0 +1,453 @@
+{
+  "name": "Plants",
+  "blurb": "Rooted, patient and regrowing: briars, bulbs, mushrooms and walking trees. Bark shields regrow between hits, and a Heartwood roots a room so plants can regrow there from any other rooted room.",
+  "icon": "thornblade",
+  "units": {
+    "thornblade": {
+      "name": "Thornblade",
+      "desc": "Walking briar with blade leaves. Bark shield regrows between fights.",
+      "emoji": "🌵",
+      "color": "4d7c0f",
+      "shop": 130,
+      "hp": 200,
+      "bark": 100,
+      "dmg": 22,
+      "rate": 1.1,
+      "range": 0.3,
+      "speed": 3.4,
+      "r": 0.5,
+      "role": "melee",
+      "paths": [
+        "ironthorn",
+        "bloodthorn"
+      ]
+    },
+    "bramble": {
+      "name": "Bramble Strider",
+      "desc": "Shoots thorns from range. Q: seed hop, a short blink to a spot.",
+      "emoji": "🌿",
+      "color": "65a30d",
+      "shop": 150,
+      "hp": 110,
+      "bark": 90,
+      "dmg": 13,
+      "rate": 1.0,
+      "range": 5.5,
+      "speed": 3.4,
+      "r": 0.45,
+      "role": "ranged",
+      "ability": {
+        "name": "hop",
+        "cd": 8,
+        "range": 6
+      },
+      "paths": [
+        "swift_bramble",
+        "longthorn"
+      ]
+    },
+    "bulb": {
+      "name": "Bulb Ward",
+      "desc": "Sturdy flower bulb that draws bugs onto itself; allies near it attack faster.",
+      "emoji": "🌷",
+      "color": "db2777",
+      "shop": 170,
+      "hp": 240,
+      "bark": 180,
+      "dmg": 8,
+      "rate": 0.8,
+      "range": 4.0,
+      "speed": 2.8,
+      "r": 0.5,
+      "role": "ranged",
+      "passive": {
+        "taunt": {
+          "radius": 2.5,
+          "time": 3.0,
+          "every": 8.0
+        },
+        "aura": {
+          "radius": 3.0,
+          "rate": 0.1
+        }
+      },
+      "paths": [
+        "sun_bulb",
+        "stone_bulb"
+      ]
+    },
+    "ironbark": {
+      "name": "Ironbark",
+      "desc": "Walking oak with a cannon of hardwood. Huge bark, armoured.",
+      "emoji": "🌲",
+      "color": "78350f",
+      "shop": 300,
+      "hp": 420,
+      "bark": 300,
+      "dmg": 40,
+      "rate": 0.6,
+      "range": 6.0,
+      "speed": 2.4,
+      "r": 0.7,
+      "role": "ranged",
+      "passive": {
+        "armor": 3
+      },
+      "paths": [
+        "splinterbark",
+        "burlbark"
+      ]
+    },
+    "sporecaller": {
+      "name": "Sporecaller",
+      "desc": "Mushroom that lobs spore pods over the line; they burst on a crowd.",
+      "emoji": "🍄",
+      "color": "dc2626",
+      "shop": 200,
+      "hp": 120,
+      "bark": 100,
+      "dmg": 34,
+      "rate": 0.5,
+      "range": 6.5,
+      "speed": 2.8,
+      "r": 0.45,
+      "role": "lob",
+      "splash": 1.4,
+      "paths": [
+        "puffcap",
+        "blightcap"
+      ]
+    },
+    "heartwood": {
+      "name": "Heartwood",
+      "desc": "Rooted tree; roots its room, so plants there can regrow in any other rooted room.",
+      "emoji": "🌳",
+      "color": "15803d",
+      "shop": 300,
+      "hp": 800,
+      "bark": 400,
+      "dmg": 8,
+      "rate": 0.8,
+      "range": 4.0,
+      "speed": 0.0,
+      "r": 0.75,
+      "role": "ranged",
+      "passive": {
+        "armor": 2,
+        "root": {
+          "name": "root"
+        }
+      },
+      "paths": [
+        "deeproot",
+        "bloomwood"
+      ]
+    },
+    "nightshade": {
+      "name": "Nightshade",
+      "desc": "Hero. Dark blade-flower that cleaves. Q: seed hop onto a spot.",
+      "emoji": "🥀",
+      "color": "7e22ce",
+      "tier": 0,
+      "hp": 520,
+      "bark": 300,
+      "dmg": 42,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 4.0,
+      "r": 0.6,
+      "role": "melee",
+      "cleave": 0.6,
+      "ability": {
+        "name": "hop",
+        "cd": 8,
+        "range": 6
+      }
+    },
+    "pollen_mother": {
+      "name": "Pollen Mother",
+      "desc": "Hero. Flying sunflower that showers bugs with seed drones.",
+      "emoji": "🌻",
+      "color": "eab308",
+      "tier": 0,
+      "air": true,
+      "hp": 420,
+      "bark": 260,
+      "dmg": 12,
+      "rate": 2.2,
+      "range": 7.0,
+      "speed": 3.2,
+      "r": 0.8,
+      "role": "ranged",
+      "splash": 0.6
+    },
+    "elder_bloom": {
+      "name": "Elder Bloom",
+      "desc": "Great champion. Giant merged flower; bolts splash. Q: a nova that stuns.",
+      "emoji": "💐",
+      "color": "ec4899",
+      "tier": 1,
+      "hp": 1300,
+      "bark": 800,
+      "dmg": 55,
+      "rate": 0.8,
+      "range": 5.0,
+      "speed": 2.4,
+      "r": 1.0,
+      "role": "ranged",
+      "splash": 1.4,
+      "ability": {
+        "name": "nova",
+        "cd": 15.0,
+        "aim": false,
+        "radius": 3.5,
+        "stun": 2.5,
+        "dmg": 120
+      }
+    }
+  },
+  "variants": {
+    "ironthorn": {
+      "name": "Ironthorn",
+      "desc": "Bark-plated briar: thick bark, armour, and pulls bugs onto itself.",
+      "emoji": "🌵",
+      "color": "57534e",
+      "from": "thornblade",
+      "cost": 120,
+      "hp": 260,
+      "bark": 200,
+      "dmg": 16,
+      "passive": {
+        "armor": 2,
+        "taunt": {
+          "radius": 2.5,
+          "time": 3.0,
+          "every": 8.0
+        }
+      }
+    },
+    "bloodthorn": {
+      "name": "Bloodthorn",
+      "desc": "Red-blossomed briar: fast, cleaving slashes, thin bark.",
+      "emoji": "🌵",
+      "color": "be123c",
+      "from": "thornblade",
+      "cost": 130,
+      "bark": 60,
+      "dmg": 28,
+      "rate": 1.4,
+      "cleave": 0.6
+    },
+    "swift_bramble": {
+      "name": "Swift Bramble",
+      "desc": "Light runner: quick thorns, quick feet, hops more often.",
+      "emoji": "🌿",
+      "color": "84cc16",
+      "from": "bramble",
+      "cost": 110,
+      "dmg": 11,
+      "rate": 1.6,
+      "speed": 4.2,
+      "ability": {
+        "name": "hop",
+        "cd": 5,
+        "range": 6
+      }
+    },
+    "longthorn": {
+      "name": "Longthorn",
+      "desc": "Grows a long barbed spine: heavy, slow shots at long range.",
+      "emoji": "🌿",
+      "color": "166534",
+      "from": "bramble",
+      "cost": 130,
+      "dmg": 28,
+      "rate": 0.55,
+      "range": 8.0
+    },
+    "sun_bulb": {
+      "name": "Sun Bulb",
+      "desc": "Golden bloom: no taunt, a wider aura that lifts attack speed and damage.",
+      "emoji": "🌷",
+      "color": "eab308",
+      "from": "bulb",
+      "cost": 150,
+      "passive": {
+        "taunt": null,
+        "aura": {
+          "radius": 4.0,
+          "rate": 0.2,
+          "dmg": 0.1
+        }
+      }
+    },
+    "stone_bulb": {
+      "name": "Stone Bulb",
+      "desc": "Rock-hard bulb: armoured, thick bark, taunts more often.",
+      "emoji": "🌷",
+      "color": "78716c",
+      "from": "bulb",
+      "cost": 150,
+      "hp": 320,
+      "bark": 280,
+      "passive": {
+        "armor": 3,
+        "taunt": {
+          "radius": 3.0,
+          "every": 6.0
+        }
+      }
+    },
+    "splinterbark": {
+      "name": "Splinterbark",
+      "desc": "Fires one huge splinter: heavier, slower, longer.",
+      "emoji": "🌲",
+      "color": "92400e",
+      "from": "ironbark",
+      "cost": 200,
+      "dmg": 75,
+      "rate": 0.38,
+      "range": 7.0
+    },
+    "burlbark": {
+      "name": "Burlbark",
+      "desc": "Knotted burls burst on impact: shots splash.",
+      "emoji": "🌲",
+      "color": "a16207",
+      "from": "ironbark",
+      "cost": 200,
+      "dmg": 34,
+      "splash": 1.1
+    },
+    "puffcap": {
+      "name": "Puffcap",
+      "desc": "Swollen cap: big slow spore clouds with a wide burst.",
+      "emoji": "🍄",
+      "color": "a855f7",
+      "from": "sporecaller",
+      "cost": 170,
+      "dmg": 46,
+      "rate": 0.38,
+      "splash": 2.0
+    },
+    "blightcap": {
+      "name": "Blightcap",
+      "desc": "Grey-green cap: its spores slow the bugs they hit.",
+      "emoji": "🍄",
+      "color": "65a30d",
+      "from": "sporecaller",
+      "cost": 150,
+      "passive": {
+        "chill": {
+          "slow": 0.4,
+          "time": 2.5
+        }
+      }
+    },
+    "deeproot": {
+      "name": "Deeproot",
+      "desc": "Old gnarled heartwood: armour and thorns that hurt biters.",
+      "emoji": "🌳",
+      "color": "44403c",
+      "from": "heartwood",
+      "cost": 200,
+      "hp": 1200,
+      "passive": {
+        "armor": 4,
+        "thorns": 10
+      }
+    },
+    "bloomwood": {
+      "name": "Bloomwood",
+      "desc": "Blossoming heartwood: plants around it attack faster.",
+      "emoji": "🌳",
+      "color": "f472b6",
+      "from": "heartwood",
+      "cost": 200,
+      "passive": {
+        "aura": {
+          "radius": 4.0,
+          "rate": 0.15
+        }
+      }
+    }
+  },
+  "bundles": {
+    "Briar Patch": {
+      "from": 1,
+      "w": 10,
+      "units": {
+        "thornblade": 5,
+        "bramble": 3
+      }
+    },
+    "Hedgerow": {
+      "from": 1,
+      "w": 9,
+      "units": {
+        "thornblade": 3,
+        "bramble": 4,
+        "bulb": 1
+      }
+    },
+    "Spore Garden": {
+      "from": 1,
+      "w": 7,
+      "units": {
+        "sporecaller": 3,
+        "thornblade": 3,
+        "bulb": 1
+      }
+    },
+    "Thorn Grove": {
+      "from": 2,
+      "w": 5,
+      "units": {
+        "ironbark": 1,
+        "thornblade": 4,
+        "bramble": 3
+      }
+    },
+    "Rootstock": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "heartwood": 1,
+        "thornblade": 3,
+        "bramble": 2
+      }
+    },
+    "Flowerbed": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "bulb": 2,
+        "sporecaller": 2,
+        "bramble": 4
+      },
+      "effects": [
+        "vigor"
+      ]
+    },
+    "Old Wood": {
+      "from": 3,
+      "w": 3,
+      "units": {
+        "ironbark": 2,
+        "bulb": 1,
+        "sporecaller": 2
+      }
+    },
+    "Wildwood": {
+      "from": 4,
+      "w": 3,
+      "units": {
+        "heartwood": 1,
+        "ironbark": 1,
+        "thornblade": 4,
+        "bramble": 4,
+        "sporecaller": 2
+      }
+    }
+  }
+}

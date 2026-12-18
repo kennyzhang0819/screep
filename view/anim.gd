@@ -11,15 +11,18 @@ const STRIKE := 0.1 # seconds a sweep or lunge takes to land
 const RECOVER := 0.26 # seconds to settle back
 const FLINCH := 0.16
 const CLAW := 0.22
-const SWORD := {"guard": 1.0, "warden": 1.3} # melee kinds that carry a blade, by blade size
+const SWORD := {"guard": 1.0, "bulwark": 1.0, "berserker": 1.25, "warden": 1.3} # melee kinds that carry a blade, by blade size
 const STEEL := Color("e2e8f0")
 const STEEL_DARK := Color("64748b")
 const GRIP := Color("7c2d12")
 const GOLD := Color("fbbf24")
+const PLANT := 0.24 # seconds of the stomp when a unit takes up Hold
+const SETTLE := 0.8 # seconds the fresh crack takes to fade to the lasting stance mark
 
 var _act := {} # attacker id -> {t, dir, ranged}
 var _hurt := {} # body id -> {t, dir}
 var _claws: Array = [] # {pos (pixels), dir, t}
+var _held := {} # unit id -> {t, side}: how long it has stood on Hold, and the side it planted toward
 
 
 func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
@@ -54,12 +57,15 @@ func advance(dt: float) -> void:
 	for c: Dictionary in _claws:
 		c.t += dt
 	_claws = _claws.filter(func(c: Dictionary) -> bool: return c.t < CLAW)
+	for h: Dictionary in _held.values():
+		h.t += dt
 
 
 func clear() -> void:
 	_act.clear()
 	_hurt.clear()
 	_claws.clear()
+	_held.clear()
 
 
 ## How far into its swing a body is: negative while winding up (-1 fully drawn back), 0..1 while
@@ -69,6 +75,17 @@ func phase(id: int, ready: float) -> float:
 		var t: float = _act[id].t
 		return t / STRIKE if t < STRIKE else 1.0 + (t - STRIKE) / RECOVER
 	return -ready if ready > 0.0 else 2.0
+
+
+## Which attack pose a body's sprite shows: 2 the wind-up, 1 the blow (from the hit until half
+## its recovery, or all along while `busy`: streaming, healing, holding aim between shots), else 0.
+func attack_pose(id: int, ready: float, busy: bool) -> int:
+	var p := phase(id, ready)
+	if p < 0.0:
+		return 2
+	if p < 1.5 or busy:
+		return 1
+	return 0
 
 
 ## Offset (pixels), tilt (radians) and tint for a body this frame; `tile` is one tile in pixels.
@@ -91,6 +108,9 @@ func pose(id: int, aim: float, ready: float, tile: float) -> Dictionary:
 	elif ready > 0.0:
 		off -= dir * tile * 0.07 * ready
 		tilt -= lean * 0.16 * ready
+	if _held.has(id) and _held[id].t < PLANT:
+		# Plant: up one art pixel, then down one, then back.
+		off.y += -Pix.T if _held[id].t < PLANT * 0.3 else Pix.T
 	var tint := Color.WHITE
 	if _hurt.has(id):
 		var h: Dictionary = _hurt[id]
@@ -184,6 +204,65 @@ func draw_claws(ci: CanvasItem, tile: float) -> void:
 			var b := mid - v * half + v * half * 2.0 * grow
 			Pix.line(ci, a, b, Color(0.55, 0.05, 0.05, 0.85 * (1.0 - k)), 2 if k < 0.5 else 1)
 			Pix.line(ci, a, b, Color(1, 0.9, 0.9, 0.9 * (1.0 - k)))
+
+
+## Tracks which ground units stand on Hold (a sieged unit has its plate instead); returns the
+## ones that have just taken it up.
+func holds(units: Array) -> Array:
+	var now := {}
+	var fresh: Array = []
+	for u: Dictionary in units:
+		if u.order.type != "hold" or u.air or u.moded or u.shift > 0.0:
+			continue
+		if _held.has(u.id):
+			now[u.id] = _held[u.id]
+		else:
+			now[u.id] = {"t": 0.0, "side": side(u.face)}
+			fresh.append(u)
+	_held = now
+	return fresh
+
+
+## Which way a body faces as drawn: 1 right, -1 left.
+static func side(face: float) -> float:
+	return signf(cos(face)) if absf(cos(face)) > 0.1 else 1.0
+
+
+## The ground under a unit on Hold, in art pixels from its front toe (x ahead, y down): a groove
+## where the foot (or shield) bit in, a wedge of cracks running ahead, dirt scuffed up behind.
+const CRACK := [Vector2i(-1, 0), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, -1), Vector2i(3, -1), Vector2i(4, -2), Vector2i(5, -2),
+	Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 2)]
+const CHIPS := [Vector2i(7, -3), Vector2i(6, 1), Vector2i(5, 3)]
+const SCUFF := [Vector2i(-2, 0), Vector2i(-4, -1), Vector2i(-5, 1)]
+
+
+## The stance mark: fresh and dark as the unit plants, the cracks running out over a few frames,
+## then settled into a faint lasting mark. `feet` and `rx` are its shadow's centre and half width.
+func draw_stance(ci: CanvasItem, id: int, feet: Vector2, rx: float, dark: bool) -> void:
+	if not _held.has(id):
+		return
+	var h: Dictionary = _held[id]
+	var grow := clampf((h.t - PLANT * 0.3) / 0.1, 0.0, 1.0)
+	if grow <= 0.0:
+		return
+	var k := clampf((h.t - PLANT) / SETTLE, 0.0, 1.0)
+	var a := lerpf(0.85, 0.5, k) if dark else lerpf(0.55, 0.3, k)
+	var s := int(h.side)
+	var toe := Vector2i((Pix.snap(feet) / Pix.T).round()) + Vector2i(s * roundi(rx * 0.75 / Pix.T), 1)
+	var back := toe - Vector2i(s * roundi(rx * 1.5 / Pix.T), 0)
+	for q: Vector2i in CRACK:
+		if q.x <= grow * 5.0:
+			_px(ci, toe, q, s, Color(0, 0, 0, a))
+	if grow >= 1.0:
+		for q: Vector2i in CHIPS:
+			_px(ci, toe, q, s, Color(0, 0, 0, a * 0.55))
+	for q: Vector2i in SCUFF:
+		_px(ci, back, q, s, Color(0, 0, 0, a * 0.6))
+
+
+func _px(ci: CanvasItem, at: Vector2i, q: Vector2i, s: int, col: Color) -> void:
+	var x := at.x + (q.x if s > 0 else -q.x - 1)
+	ci.draw_rect(Rect2(Vector2(x, at.y + q.y) * Pix.T, Vector2.ONE * Pix.T), col)
 
 
 static func _ease_out(k: float) -> float:

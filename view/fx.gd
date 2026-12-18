@@ -196,6 +196,16 @@ func debris(p: Vector2, kind: String) -> void:
 		coins(p, 6)
 
 
+## Dust kicked out low to both sides of a unit's feet as it plants them on Hold, most ahead.
+func plant(p: Vector2, rx: float, side: float) -> void:
+	var dust := Color(0.8, 0.74, 0.64, 0.9)
+	for i in 8:
+		var s := side if i < 5 else -side
+		var v := Vector2(s * randf_range(45, 110), randf_range(-40, -10))
+		part("dot", p + Vector2(s * rx * randf_range(0.5, 1.0), randf_range(-2, 2)), v, randf_range(0.25, 0.45),
+			{"col": dust, "col2": Color(dust, 0.0), "s": randf_range(1.5, 3.0), "g": 160.0, "drag": 7.0})
+
+
 func coins(p: Vector2, n: int) -> void:
 	for i in n:
 		part("coin", p, Vector2(randf_range(-110, 110), randf_range(-320, -200)), 0.75, {"g": 900.0, "drag": 0.6, "s": 5.5, "spin": randf_range(10, 16), "col": GOLD})

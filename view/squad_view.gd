@@ -1,8 +1,8 @@
 extends Node2D
 ## Squad defense on screen, played like an RTS. A run opens on a room draft and drafts one more
 ## room after each round. Left-drag box-selects, a click picks one unit (double-click: every one
-## of its kind) or focuses the room under it, right-click moves or attacks. F then click
-## attack-moves, X stops, H holds, M moves, Q uses the lead unit's ability, E switches its mode
+## of its kind) or focuses the room under it, right-click moves, or attacks the enemy under
+## it. F then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
 ## (siege). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
 ## 1-9 recalls it. Tab cycles the focused room, whose coins the panel spends. WASD, arrow keys or
 ## a middle-drag pan, the wheel zooms, Space looks at the busiest room. A finished run offers
@@ -18,6 +18,7 @@ const Anim := preload("res://view/anim.gd")
 const Main := preload("res://view/main.gd")
 const Thumb := preload("res://view/thumb.gd")
 const Pix := preload("res://view/pix.gd")
+const Attacks := preload("res://view/attacks.gd")
 
 signal leave
 signal finished(won: bool, lives: int, max_lives: int)
@@ -36,10 +37,14 @@ const AMBER := Color("f59e0b")
 const SELECT := Color("22c55e")
 const MARK_TIME := 0.45 # how long a click marker stays
 const ABILITY_KEYS := {"brace": "Brace", "volley": "Volley", "napalm": "Napalm", "mend": "Mend", "charge": "Charge",
-	"rampart": "Rampart", "nova": "Nova", "meteor": "Meteor", "quake": "Quake", "build": "Build", "barrage": "Barrage", "siege": "Siege", "burrow": "Burrow"}
+	"rampart": "Rampart", "nova": "Nova", "meteor": "Meteor", "quake": "Quake", "build": "Build", "barrage": "Barrage", "siege": "Siege", "burrow": "Burrow",
+	"hop": "Seed hop", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow"}
 ## Fluent emoji on each ability's button.
 const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
-	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "burrow": "🕳️", "brace": "🛡️", "napalm": "🔥"}
+	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "burrow": "🕳️", "brace": "🛡️", "napalm": "🔥",
+	"hop": "🌾", "unload": "📦", "tunnel": "🕳️", "regrow": "🌱"}
+const CREEP := Color("6b3f5e") # creep's purple-brown
+const BARK := Color("38bdf8")
 ## Stats a path's card compares with its base kind, and their short labels.
 const PATH_STATS := [["hp", "HP"], ["dmg", "DMG"], ["range", "RNG"], ["rate", "SPD"], ["speed", "MOVE"]]
 const TRAITS := {"armor": "Armor", "taunt": "Taunt", "chill": "Slow", "aura": "Aura", "thorns": "Thorns", "regen": "Regen", "death": "Blast"}
@@ -58,10 +63,11 @@ var paused := false
 var menu := false
 var selected: Array = []
 var groups := {}
-var mode := "" # "", "move", "attack" or "cast": the next left click is an order
+var mode := "" # "", "attack" or "cast": the next left click is an order
 var ui: Node2D
 var fx := Fx.new()
 var anim := Anim.new()
+var atk := Attacks.new()
 
 var _terrain: Node2D
 var _ground: Texture2D
@@ -80,6 +86,10 @@ var _texts: Array = [] # {pos, text, col, t}
 var _marks: Array = [] # move and attack markers: {pos, col, t}
 var _toast := {"text": "", "t": 0.0}
 var _levels: Array = [] # zooms that keep an art pixel a whole number of screen pixels
+var _creep_layer: Node2D
+var _creep_tex: Texture2D # held here because the canvas only keeps its id
+var _creep_seen := -1
+var _creep_theme := -1
 
 
 ## Walk frame for a body: legs swap only while the sim has it walking, never from being nudged.
@@ -87,6 +97,11 @@ func _frame(id: int, walking: bool) -> int:
 	if not walking:
 		return 0
 	return 1 + int(_time * 8.0 + id * 0.37) % 2
+
+
+## The sprite frame for an attack pose from Anim.attack_pose (2 wind-up, 1 blow), else `walk`.
+func _pose_frame(atk: int, walk: int) -> int:
+	return Sprites.WIND if atk == 2 else Sprites.ATK if atk == 1 else walk
 
 
 ## A kind's colour: its pack's, else the shared palette's.
@@ -155,14 +170,24 @@ func _unit_drawn(u: Dictionary) -> Vector2:
 	return u.pos - Vector2(0, _lift(u.air, u.id) / TILE)
 
 
+func _exit_tree() -> void:
+	Ui.coin_px = null
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	Ui.coin_px = Sprites.pixel("icon_coin")
 	fx.pixel = true
+	atk.v = self
 	_ground = Main._make_ground()
 	_terrain = Node2D.new()
 	_terrain.show_behind_parent = true
 	_terrain.draw.connect(_draw_terrain)
 	add_child(_terrain)
+	_creep_layer = Node2D.new()
+	_creep_layer.show_behind_parent = true
+	_creep_layer.draw.connect(_draw_creep)
+	add_child(_creep_layer)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	ui = Node2D.new()
@@ -229,6 +254,7 @@ func restart(game_seed := 0) -> void:
 	paused = false
 	fx.clear()
 	anim.clear()
+	atk.clear()
 	_beams.clear()
 	_texts.clear()
 	_marks.clear()
@@ -331,6 +357,12 @@ func _process(delta: float) -> void:
 	for u: Dictionary in sim.units:
 		alive[u.id] = true
 	selected = selected.filter(func(id: int) -> bool: return alive.has(id))
+	if sim.creep_ver != _creep_seen or Ui.theme != _creep_theme:
+		_creep_seen = sim.creep_ver
+		_creep_theme = Ui.theme
+		_creep_layer.queue_redraw()
+	if mode in ["tunnel", "regrow"] and _crossing(_lead()) != mode:
+		mode = ""
 	queue_redraw()
 	ui.queue_redraw()
 
@@ -346,26 +378,22 @@ func _animate(dt: float) -> void:
 	_texts = _texts.filter(func(f: Dictionary) -> bool: return f.t < 1.1)
 	_marks = _marks.filter(func(m: Dictionary) -> bool: return m.t < MARK_TIME)
 	fx.portal(px(sim.nest), Ui.BAD, sim.state == "wave", dt)
+	for u: Dictionary in anim.holds(sim.units):
+		var d := _unit_dims(u)
+		fx.plant(px(u.pos) + Vector2(0, d.y * 0.5 - 2 * T), maxf(4 * T, d.x * 0.36), Anim.side(u.face))
 	for b: Dictionary in sim.bugs:
 		if b.slow_t > 0.0:
 			fx.chilled(px(b.pos), D.BUGS[b.kind].r * TILE, dt)
-	for u: Dictionary in sim.units:
-		if u.firing and sim.ustats(u).role == "cone" and randf() < 30.0 * dt:
-			_ember(u.pos, u.aim, sim.ustats(u).range)
-	for t: Dictionary in sim.turrets:
-		if t.firing and t.kind == "flame" and randf() < 30.0 * dt:
-			_ember(t.pos, t.aim, D.TURRETS.flame.range)
-
-
-func _ember(from: Vector2, aim: float, reach: float) -> void:
-	var a := aim + randf_range(-0.45, 0.45)
-	fx.part("ember", px(from) + Vector2.from_angle(a) * TILE * 0.4, Vector2.from_angle(a) * TILE * reach * randf_range(1.6, 2.6), 0.4, {"col": Fx.FLAME, "r": randf_range(1.5, 3.0)})
+	atk.tick(dt)
 
 
 func _take_events() -> void:
 	for e: Dictionary in sim.events:
 		var at := px(e.pos) if e.has("pos") else Vector2.ZERO
 		anim.event(e, at, px(e.to) if e.get("to") is Vector2 else at)
+		_crossing_fx(e, at)
+		if atk.event(e):
+			continue
 		match e.type:
 			"kill":
 				fx.shatter(at, _col(e.kind), D.BUGS[e.kind].r * TILE, e.kind == "boss")
@@ -512,12 +540,6 @@ func _key(k: InputEventKey) -> void:
 		KEY_F:
 			if not selected.is_empty():
 				mode = "attack"
-		KEY_M:
-			if not selected.is_empty():
-				mode = "move"
-		KEY_X:
-			sim.order(selected, "stop")
-			mode = ""
 		KEY_H:
 			sim.order(selected, "hold")
 			mode = ""
@@ -536,7 +558,10 @@ func _key(k: InputEventKey) -> void:
 		KEY_F2:
 			selected = sim.units.map(func(u: Dictionary) -> int: return u.id)
 		KEY_R:
-			sim.ready()
+			if _crossing(_lead()) != "":
+				_cross()
+			else:
+				sim.ready()
 		KEY_P:
 			paused = not paused
 	if k.keycode >= KEY_1 and k.keycode <= KEY_9:
@@ -570,7 +595,7 @@ func _ability() -> void:
 	if not s.has("ability") or s.ability.get("auto", false):
 		return
 	var a: Dictionary = s.ability
-	if a.aim:
+	if Squad.aimed(a):
 		mode = "cast"
 		return
 	for id: int in selected:
@@ -630,11 +655,6 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 		_order_at(p, "attack_move", shift)
 		mode = "attack" if shift else ""
 		return
-	if mode == "move":
-		sim.order(selected, "move", p, -1, shift)
-		_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
-		mode = "move" if shift else ""
-		return
 	if mode == "cast":
 		# Smart cast: of the selected units of the lead's kind that are ready, the one nearest the spot.
 		var lead := _lead()
@@ -646,6 +666,9 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 		if not caster.is_empty() and sim.cast(caster.id, p):
 			_marks.append({"pos": px(p), "col": _col(caster.kind), "t": 0.0})
 		mode = "cast" if shift else ""
+		return
+	if mode == "tunnel" or mode == "regrow":
+		_cross_at(p)
 		return
 	_box = {"from": at, "to": at, "shift": shift, "double": double}
 
@@ -709,7 +732,8 @@ func _bug_under(p: Vector2) -> Dictionary:
 	return {}
 
 
-## A right-click: attack the bug under the pointer, or move there. Shift queues it.
+## A right-click: attack the bug under the pointer, follow the troop under it, or move there.
+## Shift queues it.
 func _command(at: Vector2, shift: bool) -> void:
 	if selected.is_empty():
 		return
@@ -718,6 +742,12 @@ func _command(at: Vector2, shift: bool) -> void:
 	if not bug.is_empty():
 		sim.order(selected, "attack", bug.pos, bug.id, shift)
 		_marks.append({"pos": px(bug.pos), "col": Ui.BAD, "t": 0.0})
+		return
+	var mate := _unit_under(p)
+	if not mate.is_empty():
+		var rest := _carry_command(mate)
+		sim.order(rest.filter(func(id: int) -> bool: return id != mate.id), "move", mate.pos, mate.id, shift)
+		_marks.append({"pos": px(mate.pos), "col": SELECT, "t": 0.0})
 	else:
 		sim.order(selected, "move", p, -1, shift)
 		_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
@@ -779,9 +809,8 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			"ability": _ability()
 			"mode": _mode()
 			"attack": mode = "attack"
-			"move": mode = "move"
-			"stop": sim.order(selected, "stop")
 			"hold": sim.order(selected, "hold")
+			"cross": _cross()
 		return action
 	return ""
 
@@ -801,58 +830,101 @@ func _draw_terrain() -> void:
 	_specks(Rect2i(Vector2i.ZERO, sim.size), rock, 0.06)
 	if sim.rooms.is_empty():
 		return
-	var halls := _hall_rects()
-	var rooms: Array = sim.rooms.map(func(r: Dictionary) -> Rect2: return Rect2(px(r.lo), px(r.hi - r.lo)))
-	const RAD := 4
-	for r: Rect2 in halls:
-		Pix.box(_terrain, Rect2(r.position + Vector2(0, 2 * T), r.size), 0, shade)
-	for r: Rect2 in rooms:
-		Pix.box(_terrain, Rect2(r.position + Vector2(0, 2 * T), r.size), RAD, shade)
-	for r: Rect2 in halls:
-		Pix.box(_terrain, r, 0, floor)
-		_checker(Rect2i(Vector2i((r.position / TILE).round()), Vector2i((r.size / TILE).round())), floor, false)
-	for r: Rect2 in rooms:
-		Pix.box(_terrain, r, RAD, room)
-		_checker(Rect2i(Vector2i((r.position / TILE).round()), Vector2i((r.size / TILE).round())), room, true)
-		Pix.box_line(_terrain, r, RAD, Color(Ui.LINE, 0.9))
-	# Where a hall meets a room, fill the joint so the room's stepped corner leaves no notch.
-	for x: Rect2 in halls:
-		for y: Rect2 in rooms:
-			var meet := x.grow(1.0).intersection(y.grow(1.0))
-			if meet.has_area():
-				var along_y := meet.size.x < meet.size.y
-				var r := meet.grow_individual(0.0 if along_y else RAD * T, RAD * T if along_y else 0.0, 0.0 if along_y else RAD * T, RAD * T if along_y else 0.0).intersection(x)
-				Pix.rect(_terrain, r, floor)
-	# Rock inside a room's box: pillars, walls and cut corners, with a darker face where floor lies below.
-	for rm: Dictionary in sim.rooms:
-		if not rm.solid:
-			continue
-		for y in range(int(rm.lo.y), int(rm.hi.y)):
-			for x in range(int(rm.lo.x), int(rm.hi.x)):
-				var c := Vector2i(x, y)
-				if sim.walkable(c):
-					continue
-				_terrain.draw_rect(Rect2(px(Vector2(c)), Vector2.ONE * TILE), rock)
-				if sim.walkable(c + Vector2i.DOWN):
-					_terrain.draw_rect(Rect2(px(Vector2(c + Vector2i.DOWN)) - Vector2(0, 3 * T), Vector2(TILE, 3 * T)), rock.darkened(0.25))
-					_terrain.draw_rect(Rect2(px(Vector2(c + Vector2i.DOWN)), Vector2(TILE, T)), shade)
+	_floor = _floor_art(floor, room)
+	var art := _floor
+	var at := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
+	# Shadow and a one-pixel edge under the whole floor, then the floor, then rock standing inside rooms
+	# with a darker face where floor lies below it.
+	_terrain.draw_texture_rect(art.floor, Rect2(at.position + Vector2(0, 2 * T), at.size), false, shade)
+	var edge := Color(Ui.LINE, 0.9)
+	for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		_terrain.draw_texture_rect(art.floor, Rect2(at.position + o * T, at.size), false, Color(edge.r, edge.g, edge.b, edge.a))
+	_terrain.draw_texture_rect(art.floor, at, false)
+	_terrain.draw_texture_rect(art.rock, Rect2(at.position + Vector2(0, 4 * T), at.size), false, shade)
+	_terrain.draw_texture_rect(art.rock, Rect2(at.position + Vector2(0, 3 * T), at.size), false, rock.darkened(0.25))
+	_terrain.draw_texture_rect(art.rock, at, false, rock)
 	_draw_features(room)
 
 
-## A faint checker of whole tiles over walkable floor, and a few specks in each tile.
-func _checker(cells: Rect2i, col: Color, corners: bool) -> void:
-	var alt := col.darkened(0.018) if not Ui.dark() else col.lightened(0.022)
-	for y in range(cells.position.y, cells.end.y):
-		for x in range(cells.position.x, cells.end.x):
+var _floor := {} # the floor textures; held here because the canvas only keeps their ids
+const ROUND := 6 # art pixels: how round floor and rock corners are drawn; cells stay square in play
+
+
+## The floor as art pixels with every corner rounded (floor corners cut, rock corners filled), and
+## the rock standing inside rooms as a white mask. Only the look is round: play uses whole cells.
+func _floor_art(hall: Color, room: Color) -> Dictionary:
+	var n := 16
+	var w := sim.size.x
+	var h := sim.size.y
+	var fl := Image.create(w * n, h * n, false, Image.FORMAT_RGBA8)
+	var rk := Image.create(w * n, h * n, false, Image.FORMAT_RGBA8)
+	var dark := Ui.dark()
+	var walk := func(c: Vector2i) -> bool: return sim.walkable(c)
+	var tone := func(c: Vector2i) -> Color:
+		var base: Color = room if sim.room_at(Vector2(c)) >= 0 else hall
+		if (c.x + c.y) % 2 == 1:
+			base = base.lightened(0.022) if dark else base.darkened(0.018)
+		return base
+	var inner := func(c: Vector2i) -> bool: return sim.inside(c) and not sim.walkable(c) and sim.room_at(Vector2(c)) >= 0
+	for y in h:
+		for x in w:
 			var c := Vector2i(x, y)
-			if not sim.walkable(c):
+			if walk.call(c):
+				fl.fill_rect(Rect2i(x * n, y * n, n, n), tone.call(c))
+			elif inner.call(c):
+				rk.fill_rect(Rect2i(x * n, y * n, n, n), Color.WHITE)
+	for y in h:
+		for x in w:
+			var c := Vector2i(x, y)
+			var on: bool = walk.call(c)
+			for d: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+				var sx := c + Vector2i(d.x, 0)
+				var sy := c + Vector2i(0, d.y)
+				var a: bool = walk.call(sx)
+				var b: bool = walk.call(sy)
+				if on and not a and not b:
+					var shut: bool = inner.call(sx) or inner.call(sy)
+					_round_corner(fl, rk, c, d, Color(0, 0, 0, 0), shut)
+				elif not on and a and b and sim.inside(c):
+					_round_corner(fl, rk, c, d, tone.call(sx if sim.room_at(Vector2(sx)) >= 0 else sy), false, true)
+	var specks := hall.darkened(0.07) if not dark else hall.lightened(0.042)
+	var rspecks := room.darkened(0.07) if not dark else room.lightened(0.042)
+	for y in h:
+		for x in w:
+			var hs := absi(hash(Vector2i(x, y)))
+			if hs % 3 == 0 or not sim.walkable(Vector2i(x, y)):
 				continue
-			# A room's corner tiles keep their stepped corners.
-			if corners and (x == cells.position.x or x == cells.end.x - 1) and (y == cells.position.y or y == cells.end.y - 1):
+			var p := Vector2i(x * n + 1 + hs / 3 % 13, y * n + 1 + hs / 41 % 13)
+			for k in 1 + hs / 7 % 2:
+				if fl.get_pixelv(p + Vector2i(k, 0)).a > 0.0:
+					fl.set_pixelv(p + Vector2i(k, 0), rspecks if sim.room_at(Vector2(x, y)) >= 0 else specks)
+	var out := {}
+	for pair: Array in [["floor", fl], ["rock", rk]]:
+		var ct := CanvasTexture.new()
+		ct.diffuse_texture = ImageTexture.create_from_image(pair[1])
+		ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		out[pair[0]] = ct
+	return out
+
+
+## One corner of cell `c` toward `d`, rounded: a floor cell's corner is cut away (and joins the inner
+## rock mask when `shut`), a rock cell's corner is filled with `col`.
+func _round_corner(fl: Image, rk: Image, c: Vector2i, d: Vector2i, col: Color, shut: bool, fill := false) -> void:
+	var n := 16
+	for j in ROUND:
+		for i in ROUND:
+			var dx := ROUND - i - 0.5
+			var dy := ROUND - j - 0.5
+			if dx * dx + dy * dy <= ROUND * ROUND:
 				continue
-			if (x + y) % 2 == 1:
-				_terrain.draw_rect(Rect2(px(Vector2(c)), Vector2.ONE * TILE), alt)
-	_specks(cells, col, 0.07)
+			var p := Vector2i(c.x * n + (i if d.x < 0 else n - 1 - i), c.y * n + (j if d.y < 0 else n - 1 - j))
+			if fill:
+				fl.set_pixelv(p, col)
+				rk.set_pixelv(p, Color(0, 0, 0, 0))
+			else:
+				fl.set_pixelv(p, col)
+				if shut:
+					rk.set_pixelv(p, Color.WHITE)
 
 
 ## A speck or two of art pixels per tile, the same every redraw.
@@ -927,32 +999,6 @@ func _draw_features(floor: Color) -> void:
 				_terrain.draw_texture_rect(t, Rect2(c - Vector2.ONE * TILE * 0.42, Vector2.ONE * TILE * 0.84), false)
 
 
-## The floor outside rooms (halls and yards) as a few rectangles: each row's runs, stacked while they match.
-func _hall_rects() -> Array:
-	var out: Array = []
-	var open := {}
-	for y in sim.size.y + 1:
-		var runs := {}
-		var x := 0
-		while y < sim.size.y and x < sim.size.x:
-			var c := Vector2i(x, y)
-			if sim.walkable(c) and sim.room_at(Vector2(c)) < 0:
-				var x0 := x
-				while x < sim.size.x and sim.walkable(Vector2i(x, y)) and sim.room_at(Vector2(x, y)) < 0:
-					x += 1
-				runs[Vector2i(x0, x)] = true
-			x += 1
-		for k: Vector2i in open.keys():
-			if not runs.has(k):
-				var y0: int = open[k]
-				out.append(Rect2(Vector2(k.x, y0) * TILE, Vector2(k.y - k.x, y - y0) * TILE))
-				open.erase(k)
-		for k: Vector2i in runs:
-			if not open.has(k):
-				open[k] = y
-	return out
-
-
 ## Bodies in passes so nothing on the ground covers a flyer: shadows and rings, ground bodies,
 ## ground bars, shots, then flyers and their bars on top.
 func _draw() -> void:
@@ -962,12 +1008,13 @@ func _draw() -> void:
 	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake))
 	draw_set_transform_matrix(base)
 	fx.base = base
-	var fr: Dictionary = sim.rooms[focus_room()]
-	Pix.box_line(self, Rect2(px(fr.lo), px(fr.hi - fr.lo)).grow(2 * T), 5, Ui.ACCENT)
+	atk.view = Rect2(-pan / zoom, screen.size / zoom).grow(TILE * 2.0)
 	_draw_hive(base)
 	for z: Dictionary in sim.zones:
 		_draw_zone(z)
 	fx.draw_ground(self)
+	atk.draw_ground(self)
+	_draw_crossing_ground()
 	for t: Dictionary in sim.turrets:
 		_draw_turret(t, base)
 	for u: Dictionary in sim.units:
@@ -983,11 +1030,8 @@ func _draw() -> void:
 	anim.draw_claws(self, TILE)
 	_draw_bars(false)
 	for s: Dictionary in sim.shots:
-		_draw_shot(s)
-	for bm: Dictionary in _beams:
-		var k: float = 1.0 - bm.t / 0.25
-		Pix.line(self, bm.a, bm.b, Color(Ui.COL.laser, 0.5 * k), maxi(1, roundi(4.0 * k)))
-		Pix.line(self, bm.a, bm.b, Color(1, 1, 1, 0.9 * k), 1)
+		atk.draw_shot(self, s)
+	atk.draw(self)
 	for u: Dictionary in sim.units:
 		if u.air:
 			_draw_unit(u, base)
@@ -1009,7 +1053,7 @@ func _draw() -> void:
 		Ui.text_sharp(self, f.pos - Vector2(0, 20 + 30 * k), f.text, 14, Color(f.col, 1.0 - k * k), zoom, base, 700)
 	if mode != "":
 		var p := px(board_at(_mouse))
-		var col: Color = Ui.BAD if mode == "attack" else (SELECT if mode == "move" else _col(_lead().get("kind", "")))
+		var col: Color = Ui.BAD if mode == "attack" else _col(_lead().get("kind", ""))
 		Pix.ring(self, p, 14.0, col)
 		Pix.line(self, p - Vector2(20, 0), p - Vector2(8, 0), col)
 		Pix.line(self, p + Vector2(8, 0), p + Vector2(20, 0), col)
@@ -1052,6 +1096,7 @@ func _draw_bars(air: bool) -> void:
 		var top := px(_unit_drawn(u)) - Vector2(0, d.y * 0.5 + 2 * T)
 		var k: float = u.hp / u.max_hp
 		_hp_bar(top, maxf(10 * T, d.x * 0.7), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
 	for b: Dictionary in sim.bugs:
@@ -1089,10 +1134,8 @@ func _draw_zone(z: Dictionary) -> void:
 	var c := px(z.pos)
 	var r: float = z.radius * TILE
 	if z.kind == "napalm":
-		Pix.disc(self, c, r, Color(Fx.EMBER, 0.22))
-		for i in 5:
-			var a := _time * 2.0 + i * TAU / 5.0
-			Pix.disc(self, c + Vector2.from_angle(a) * r * 0.5 * (0.6 + 0.4 * sin(_time * 5.0 + i)), r * 0.18, Color(Fx.FLAME, 0.35))
+		Pix.disc(self, c, r, Color(0.2, 0.08, 0.04, 0.3))
+		Pix.ring(self, c, r, Color(Fx.EMBER, 0.45))
 		return
 	var col: Color = {"volley": Ui.COL.archer, "charge": Ui.COL.sapper, "meteor": Fx.EMBER, "barrage": _col("thunderer")}.get(z.kind, Ui.BAD)
 	Pix.disc(self, c, r, Color(col, 0.12))
@@ -1134,22 +1177,7 @@ func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base)
 		return
 	_plate(c, 16)
-	if t.kind == "flame" and t.firing:
-		_draw_cone(t.pos, t.aim, D.TURRETS.flame.range, D.TURRETS.flame.cone)
 	Sprites.draw(self, t.kind, 0, c, TILE * 0.78, t.aim, base)
-
-
-## A fire cone in three flat bands, hottest near the nozzle.
-func _draw_cone(from: Vector2, aim: float, reach: float, half: float) -> void:
-	var c := px(from)
-	for band: Array in [[1.0, Color(Fx.EMBER, 0.28)], [0.66, Color(Fx.FLAME, 0.35)], [0.33, Color(Fx.HOT, 0.5)]]:
-		var pts := PackedVector2Array([c])
-		var n := 6
-		for i in n + 1:
-			var a := aim - half + 2.0 * half * i / n
-			var flick := 1.0 + 0.08 * sin(_time * 30.0 + i * 1.7)
-			pts.append(c + Vector2.from_angle(a) * reach * TILE * band[0] * flick)
-		Pix.poly(self, pts, band[1])
 
 
 ## A body's shadow at its feet. A flyer's is smaller and darker, and stays on the ground while
@@ -1181,6 +1209,8 @@ func _draw_unit_floor(u: Dictionary) -> void:
 			Pix.ring(self, c, s.get("min", 0.0) * TILE, Color(Ui.BAD, 0.35))
 	_draw_shadow(c, d, u.air)
 	var feet := c + Vector2(0, d.y * 0.5 - 2 * T)
+	if not u.air:
+		anim.draw_stance(self, u.id, feet, maxf(4 * T, d.x * 0.36), Ui.dark())
 	var rx := maxf(6 * T, d.x * 0.45)
 	if u.champion:
 		Pix.ring(self, feet, rx, Color(AMBER, 0.85), 1, 0.5)
@@ -1199,15 +1229,10 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		var d := _unit_dims(u)
 		var ground := px(u.pos) + Vector2(0, d.y * 0.5 - 2 * T)
 		Pix.line(self, ground, c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
-	if s.role == "cone" and u.firing:
-		_draw_cone(_unit_drawn(u), u.aim, s.range, 0.55)
-	if s.role == "heal" and u.firing:
-		var v := sim.find(u.target)
-		if not v.is_empty():
-			Pix.line(self, c, px(_unit_drawn(v)), Color(Ui.GOOD, 0.6))
 	var ready: float = u.wind / D.WINDUP.get(s.role, 0.1) if u.wind > 0.0 else 0.0
 	var pose := anim.pose(u.id, u.face, ready, TILE)
-	Sprites.draw(self, u.kind, _frame(u.id, u.walking), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)
+	var busy: bool = u.firing or (s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0)
+	Sprites.draw(self, u.kind, _pose_frame(anim.attack_pose(u.id, ready, busy), _frame(u.id, u.walking)), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)
 	if Anim.SWORD.has(u.kind):
 		if Sprites.pixel(u.kind) != null:
 			anim.draw_slash_px(self, u.id, u.kind, c + pose.off, r, u.face, ready)
@@ -1225,31 +1250,12 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 	var tint := Color(0.75, 0.85, 1.0) if b.slow_t > 0.0 else Color.WHITE
 	var ready := clampf(1.0 - b.cd / 0.25, 0.0, 1.0) if b.biting else 0.0
 	var pose := anim.pose(b.id, b.aim, ready, TILE)
-	Sprites.draw(self, b.kind, _frame(b.id, not b.biting and b.stun <= 0.0), c + pose.off, s.r * TILE * 2.9, b.aim, base, tint * pose.tint, pose.tilt)
+	Sprites.draw(self, b.kind, _pose_frame(anim.attack_pose(b.id, ready, false), _frame(b.id, not b.biting and b.stun <= 0.0)), c + pose.off, s.r * TILE * 2.9, b.aim, base, tint * pose.tint, pose.tilt)
 	if b.stun > 0.0:
 		var top := c - Vector2(0, _bug_dims(b).y * 0.5)
 		for i in 3:
 			var a := _time * 6.0 + i * TAU / 3.0
 			Pix.dot(self, top + Vector2(cos(a) * s.r * TILE, sin(a) * 2 * T), 1, Color("fde68a"))
-
-
-func _draw_shot(s: Dictionary) -> void:
-	var col: Color = _col(s.kind)
-	var k: float = minf(1.0, s.t / s.flight)
-	var p := px(s.pos)
-	if s.lob:
-		Pix.oval(self, p + Vector2(0, T * 2), 2 * T, T, Color(0, 0, 0, 0.2))
-		p.y -= sin(PI * k) * TILE * 1.2
-		Pix.dot(self, p, 4, Color("1e293b"))
-		Pix.dot(self, p, 2, col)
-		return
-	var dir := (px(s.to) - px(s.from)).normalized()
-	if s.kind == "glue":
-		Pix.disc(self, p, 6.0, col)
-		Pix.dot(self, p - dir * 3.0, 1, Color("fde68a"))
-	else:
-		Pix.line(self, p - dir * 18.0, p, Color(col, 0.6))
-		Pix.dot(self, p, 2, Color.WHITE)
 
 
 # --- drawing: the HUD ---
@@ -1274,6 +1280,7 @@ func _draw_ui() -> void:
 	_button(Rect2(s.end.x - 20 - 92, top, 92, BAR_H), "Menu", "menu")
 	_draw_draw_panel()
 	_draw_selection()
+	_draw_cargo_panel()
 	_draw_command_card()
 	if not _box.is_empty() and _box.from.distance_to(_box.to) > 8.0:
 		var r := Rect2(_box.from, Vector2.ZERO).expand(_box.to)
@@ -1313,6 +1320,10 @@ func _round_card(x: float, y: float) -> float:
 
 
 func _amber_icon(c: Vector2, r: float) -> void:
+	var chip := Sprites.pixel("icon_chip")
+	if chip != null:
+		_pixel_icon(ui, chip, c, r * 2.0)
+		return
 	var pts := PackedVector2Array()
 	for i in 6:
 		pts.append(c + Vector2.from_angle(i * TAU / 6.0 + PI / 6.0) * r)
@@ -1384,8 +1395,9 @@ func _draw_draw_panel() -> void:
 
 ## Bottom right, as in StarCraft: the command card, a grid of orders and the lead unit's ability.
 func command_rect() -> Rect2:
-	var rows := 3 if path_kind() != "" else 2
-	var w := 4 * CMD + 3 * 6 + 20
+	var rows := 2 if path_kind() != "" else 1
+	var cols := 5 if not selected.is_empty() and _crossing(_lead()) != "" else 4
+	var w := cols * CMD + (cols - 1) * 6 + 20
 	var h := rows * CMD + (rows - 1) * 6 + 20
 	return Rect2(screen.end.x - 20 - w, screen.end.y - 20 - h, w, h)
 
@@ -1398,11 +1410,14 @@ func _draw_command_card() -> void:
 	var lead := _lead()
 	var tip := []
 	for c: Dictionary in _commands(lead):
-		var r := Rect2(box.position + Vector2(10 + (c.slot % 4) * (CMD + 6), 10 + (c.slot / 4) * (CMD + 6)), Vector2(CMD, CMD))
+		var r := Rect2(box.position + Vector2(10 + (c.slot % 10) * (CMD + 6), 10 + (c.slot / 10) * (CMD + 6)), Vector2(CMD, CMD))
 		var col: Color = c.col
 		var over := r.has_point(_mouse)
 		Ui.box(ui, r, 12, Color(col, 0.3) if c.hot else (Color(col, 0.2) if over else Color(col, 0.1)), col if c.hot or over else Ui.CLEAR, 2.0)
-		if c.has("line"):
+		var pic := Sprites.pixel(c.get("px", ""))
+		if pic != null:
+			_pixel_icon(ui, pic, r.get_center(), CMD * 0.5, Color(1, 1, 1, 1.0 if c.key != "" else 0.6))
+		elif c.has("line"):
 			Ui.icon(ui, c.line, r.get_center(), CMD * 0.5, Ui.TEXT if c.key != "" else Ui.MUTED)
 		elif c.has("kind"):
 			_icon(ui, c.kind, r.get_center() - Vector2(0, 5), CMD * 0.55)
@@ -1427,33 +1442,36 @@ func _draw_command_card() -> void:
 		_draw_tip(Rect2(Vector2(r.position.x, box.position.y), r.size), tip[1].title + ("  (%s)" % tip[1].key if tip[1].key != "" else ""), tip[1].text)
 
 
-## The buttons the selection's lead unit shows, in fixed grid slots as in StarCraft: orders on top,
-## its active ability and prep mode below. Abilities it lacks leave no button.
+## The buttons the selection's lead unit shows, in fixed slots: Hold and Attack, then its active
+## ability, prep mode and way across rooms (slot 4, only when it has one), then its paths on a
+## second row (slots 10 on). Abilities it lacks leave no button.
 func _commands(lead: Dictionary) -> Array:
 	var out: Array = [
-		{"slot": 0, "action": "move", "key": "M", "line": "cmd_move", "title": "Move", "text": "Walk to a spot and ignore enemies on the way.", "hot": mode == "move"},
-		{"slot": 1, "action": "stop", "key": "X", "line": "cmd_stop", "title": "Stop", "text": "Stop and stand ready where you are.", "hot": false},
-		{"slot": 2, "action": "hold", "key": "H", "line": "cmd_hold", "title": "Hold", "text": "Hold position: never moves, and neither allies\nnor enemies can push it.", "hot": false},
-		{"slot": 3, "action": "attack", "key": "F", "line": "cmd_attack", "title": "Attack", "text": "Attack-move: walk to a spot and fight\neverything met on the way.", "hot": mode == "attack"},
+		{"slot": 0, "action": "hold", "key": "H", "line": "cmd_hold", "title": "Hold", "text": "Hold position: never moves, and neither allies\nnor enemies can push it.", "hot": false},
+		{"slot": 1, "action": "attack", "key": "F", "line": "cmd_attack", "title": "Attack", "text": "Attack-move: walk to a spot and fight\neverything met on the way.", "hot": mode == "attack"},
 	]
 	for c: Dictionary in out:
 		c.col = Ui.ACCENT
 		c.wait = 0.0
+		c.px = "icon_" + c.action
 	if lead.is_empty():
 		return out
 	var s := sim.ustats(lead)
 	var a: Dictionary = s.get("ability", {})
 	if not a.is_empty():
 		var auto: bool = a.get("auto", false)
-		out.append({"slot": 4, "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"),
+		out.append({"slot": 2, "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + a.name,
 			"title": ABILITY_KEYS.get(a.name, a.name.capitalize()), "text": ability_text(a), "hot": mode == "cast", "col": _col(lead.kind),
 			"wait": clampf(lead.ab / a.cd, 0.0, 1.0) if lead.ab > 0.0 else 0.0})
 	var md: Dictionary = s.get("mode", {})
 	if not md.is_empty():
-		out.append({"slot": 5, "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"),
+		out.append({"slot": 3, "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"), "px": "icon_" + md.name,
 			"title": ABILITY_KEYS.get(md.name, md.name.capitalize()), "text": ability_text(md),
 			"hot": lead.mode_to if lead.shift > 0.0 else lead.moded, "col": _col(lead.kind),
 			"wait": clampf(lead.shift / md.time, 0.0, 1.0) if lead.shift > 0.0 else 0.0})
+	var cross := _cross_button(lead)
+	if not cross.is_empty():
+		out.append(cross)
 	# The bottom row: this kind's paths, bought for every selected unit; there is no going back.
 	var kind := path_kind()
 	if kind != "":
@@ -1461,7 +1479,7 @@ func _commands(lead: Dictionary) -> Array:
 		for i in paths.size():
 			var v: String = paths[i]
 			var cost: int = D.stats(v).cost
-			out.append({"slot": 8 + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "col": _col(v), "wait": 0.0,
+			out.append({"slot": 10 + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "col": _col(v), "wait": 0.0,
 				"title": "Become %s" % _name(v), "text": "%s\n%s\n%d chips per unit. There is no going back." % [_desc(v), path_gist(kind, v), cost]})
 	return out
 
@@ -1485,6 +1503,7 @@ func ability_text(a: Dictionary) -> String:
 		"barrage": "Fires a barrage that stuns where it lands.",
 		"siege": "Roots in place for long range and splash, with a\nblind spot up close. Instant in prep, slow in a wave.",
 		"burrow": "Digs in and shoots spines from under the ground.\nRooted while burrowed. Instant in prep, slow in a wave.",
+		"hop": "Blinks to a spot in its room, or through a hall\ninto the next room.",
 	}.get(a.name, "")
 	if a.get("auto", false):
 		said += "\nFires by itself."
@@ -1616,6 +1635,8 @@ func _room_badges() -> void:
 		var on := i == focus_room()
 		Ui.box(ui, r, 15, Ui.CARD, Ui.ACCENT if on else Ui.LINE, 2.0 if on else 1.0, SHADE, 8, Vector2(0, 2))
 		Ui.text(ui, r.get_center(), label, 15, Ui.TEXT, 700)
+		if sim.rooted(i):
+			_leaf_badge(Vector2(r.end.x - 2, r.position.y + 2))
 		_hits.append([r, "focus:%d" % i])
 
 
@@ -1653,11 +1674,11 @@ func _draw_draft() -> void:
 		Ui.text(ui, Vector2(r.position.x + 20, r.end.y - 24), "%d×%d" % [lay.size.x, lay.size.y], 14, Ui.MUTED, 600, HORIZONTAL_ALIGNMENT_LEFT)
 		var fs := layout_features(id)
 		for k in fs.size():
-			var tr := Rect2(Vector2(r.end.x - 20 - (fs.size() - k) * 36 + 4, r.end.y - 52), Vector2(32, 32))
+			var tr := Rect2(Vector2(r.end.x - 20 - (fs.size() - k) * 42 + 4, r.end.y - 56), Vector2(38, 38))
 			Ui.box(ui, tr, 8, Ui.EMPTY)
 			var pf := Sprites.pixel(fs[k])
 			if pf != null:
-				_pixel_icon(ui, pf, tr.get_center(), 24.0)
+				_pixel_icon(ui, pf, tr.get_center(), 28.0)
 				continue
 			var t := Fluent.texture(D.FEATURES[fs[k]].emoji, 26.0 * Sprites.screen_scale(ui))
 			if t != null:
@@ -1725,3 +1746,305 @@ func _draw_end() -> void:
 	_hits.append([back, "leave"])
 	if not tip.is_empty():
 		_draw_tip(tip[0], _name(tip[1]), _desc(tip[1]))
+
+
+# --- crossing rooms: airlift, creep and tunnels, the root network, bark ---
+
+## The way across the lead unit has: "unload" (a transport), "tunnel" (a beast, once there is
+## creep), "regrow" (a plant), or "".
+func _crossing(lead: Dictionary) -> String:
+	if lead.is_empty() or not sim.units.has(lead):
+		return ""
+	if sim.carry(lead) > 0:
+		return "unload"
+	match sim.pack_of(lead):
+		"beasts":
+			return "tunnel" if not lead.air and sim.creep_ver > 0 and sim.creep.has(1) else ""
+		"plants":
+			return "" if Squad.has_trait(sim.ustats(lead), "root") else "regrow"
+	return ""
+
+
+## R: transports unload; beasts and plants wait for a spot to tunnel or regrow to.
+func _cross() -> void:
+	var how := _crossing(_lead())
+	if how == "unload":
+		for id: int in selected:
+			sim.unload(id)
+		return
+	for id: int in selected:
+		var u := sim.find(id)
+		if (how == "tunnel" and sim.can_tunnel(u)) or (how == "regrow" and sim.can_regrow(u)):
+			mode = how
+			return
+
+
+## The click after R: every selected unit that can goes there.
+func _cross_at(p: Vector2) -> void:
+	var how := mode
+	mode = ""
+	var n := 0
+	for id: int in selected.duplicate():
+		var u := sim.find(id)
+		if u.is_empty():
+			continue
+		if how == "tunnel" and sim.can_tunnel(u):
+			# Spread a group's exits a little so they do not all surface on one spot.
+			var at := p + Vector2.from_angle(n * 2.4) * (0.45 * sqrt(n))
+			if sim.tunnel_spot(u, at).x < 0:
+				at = p
+			if sim.tunnel(id, at):
+				n += 1
+		elif how == "regrow" and sim.regrow(id, sim.room_at(p)):
+			n += 1
+	if n > 0:
+		_marks.append({"pos": px(p), "col": CREEP.lightened(0.3) if how == "tunnel" else BARK, "t": 0.0})
+
+
+func _cross_button(lead: Dictionary) -> Dictionary:
+	var how := _crossing(lead)
+	if how == "":
+		return {}
+	var b := {"slot": 4, "action": "cross", "key": "R", "glyph": ABILITY_GLYPH[how], "px": "icon_" + how, "title": ABILITY_KEYS[how],
+		"hot": mode == how, "col": _col(lead.kind), "wait": 0.0}
+	match how:
+		"unload":
+			var used := sim.cargo_slots(lead)
+			b.text = "Drops everyone aboard onto the room below.\nRight-click a unit to pick it up; right-click this\nwith ground units selected to board. %d/%d slots." % [used, sim.carry(lead)]
+			if used == 0 or sim.room_at(lead.pos) < 0:
+				b.wait = 1.0
+		"tunnel":
+			b.text = "Burrows from creep and surfaces on creep\nin another room. Can't be hit underground."
+			if not selected.any(func(id: int) -> bool: return sim.can_tunnel(sim.find(id))):
+				b.wait = 1.0
+		"regrow":
+			b.text = "Withers here and sprouts by the Heartwood of\nanother rooted room %d s later, with half its bark.\nCooldown %d s." % [roundi(D.REGROW_TIME), roundi(D.REGROW_CD)]
+			if not sim.rooted(lead.room) or sim.roots.size() < 2:
+				b.wait = 1.0
+			elif lead.regrow_cd > 0.0:
+				b.wait = clampf(lead.regrow_cd / D.REGROW_CD, 0.0, 1.0)
+	return b
+
+
+## A right-click on one of your units: ground units board a transport, a transport picks up a
+## ground unit. Returns the selected ids left to follow it as usual.
+func _carry_command(mate: Dictionary) -> Array:
+	var rest: Array = []
+	var riders: Array = []
+	for id: int in selected:
+		var u := sim.find(id)
+		if u.is_empty() or id == mate.id:
+			continue
+		if sim.carry(mate) > 0 and sim.can_board(u):
+			riders.append(id)
+		elif sim.carry(u) > 0 and sim.can_board(mate):
+			sim.order([id], "load", mate.pos, mate.id)
+			riders.append(id)
+		else:
+			rest.append(id)
+	if sim.carry(mate) > 0 and not riders.is_empty():
+		sim.order(riders, "board", mate.pos, mate.id)
+	return rest
+
+
+func _crossing_fx(e: Dictionary, at: Vector2) -> void:
+	var dirt := Color("8a6a4a")
+	match e.type:
+		"board":
+			fx.ring(at, _col(e.kind), TILE * 0.5, TILE * 0.1, 0.25, 2.0)
+		"unload":
+			fx.ring(at, _col(e.kind), TILE * 0.3, TILE * 1.4, 0.4, 3.0)
+		"burrow", "surface":
+			fx.add("dots", at, 0.5, {"col": dirt, "n": 12, "reach": TILE * 0.8, "r": 2.5})
+			fx.ring(at, dirt, TILE * 0.2, TILE * 0.8, 0.35, 2.0)
+			if e.type == "surface":
+				_shake = maxf(_shake, 2.0)
+		"wither":
+			fx.add("dots", at, 0.8, {"col": Color("a16207"), "n": 10, "reach": TILE * 0.6, "r": 2.0})
+		"sprout":
+			fx.ring(at, BARK, TILE * 0.2, TILE * 1.0, 0.45, 2.0)
+			fx.add("dots", at, 0.6, {"col": BARK, "n": 10, "reach": TILE * 0.8, "r": 2.0})
+		"cast":
+			if e.ability == "hop":
+				for p: Vector2 in [px(e.from), at]:
+					fx.add("dots", p, 0.6, {"col": Color("fef3c7"), "n": 12, "reach": TILE * 0.9, "r": 2.0})
+					fx.add("dots", p, 0.5, {"col": BARK, "n": 6, "reach": TILE * 0.6, "r": 1.5})
+
+
+## Creep as one texture in art pixels over the creeped cells: purple-brown, with a dark rim,
+## rounded outer corners and a few veins and specks. Redrawn only when the creep changes.
+func _draw_creep() -> void:
+	if sim.rooms.is_empty() or not sim.creep.has(1):
+		return
+	var lo := Vector2i(sim.size)
+	var hi := Vector2i(-1, -1)
+	for i in sim.creep.size():
+		if sim.creep[i] == 1:
+			var c := Vector2i(i % sim.size.x, i / sim.size.x)
+			lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
+			hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+	var n := 16
+	var cells := hi - lo + Vector2i.ONE
+	var img := Image.create(cells.x * n, cells.y * n, false, Image.FORMAT_RGBA8)
+	var dark := Ui.dark()
+	var body := Color(CREEP, 0.5 if dark else 0.42)
+	var rim := Color(CREEP.darkened(0.35), 0.85)
+	var vein := Color(CREEP.darkened(0.2), 0.7)
+	var speck := Color(CREEP.lightened(0.3), 0.7)
+	var on := func(c: Vector2i) -> bool: return sim.inside(c) and sim.creep[c.x + c.y * sim.size.x] == 1
+	for y in cells.y:
+		for x in cells.x:
+			var c := lo + Vector2i(x, y)
+			if not on.call(c):
+				continue
+			var o := Vector2i(x * n, y * n)
+			img.fill_rect(Rect2i(o, Vector2i(n, n)), body)
+			var h := absi(hash(c))
+			img.fill_rect(Rect2i(o + Vector2i(2 + h % 9, 3 + h / 9 % 9), Vector2i(3 + h / 81 % 3, 1)), vein)
+			img.fill_rect(Rect2i(o + Vector2i(3 + h / 7 % 10, 2 + h / 70 % 11), Vector2i(1, 1)), speck)
+			if h % 3 == 0:
+				img.fill_rect(Rect2i(o + Vector2i(1 + h / 13 % 12, 1 + h / 130 % 12), Vector2i(2, 2)), vein)
+			if not on.call(c + Vector2i.UP):
+				img.fill_rect(Rect2i(o, Vector2i(n, 1)), rim)
+			if not on.call(c + Vector2i.DOWN):
+				img.fill_rect(Rect2i(o + Vector2i(0, n - 1), Vector2i(n, 1)), rim)
+			if not on.call(c + Vector2i.LEFT):
+				img.fill_rect(Rect2i(o, Vector2i(1, n)), rim)
+			if not on.call(c + Vector2i.RIGHT):
+				img.fill_rect(Rect2i(o + Vector2i(n - 1, 0), Vector2i(1, n)), rim)
+			for d: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+				if on.call(c + Vector2i(d.x, 0)) or on.call(c + Vector2i(0, d.y)):
+					continue
+				var rr := 6
+				for j in rr:
+					for i in rr:
+						var dd := Vector2(rr - i - 0.5, rr - j - 0.5).length()
+						if dd <= rr - 1:
+							continue
+						var p := o + Vector2i(i if d.x < 0 else n - 1 - i, j if d.y < 0 else n - 1 - j)
+						img.set_pixelv(p, Color(0, 0, 0, 0) if dd > rr else rim)
+	_creep_tex = ImageTexture.create_from_image(img)
+	_creep_layer.draw_texture_rect(_creep_tex, Rect2(px(Vector2(lo)), px(Vector2(cells))), false)
+
+
+## On the floor under the bodies: Heartwood roots, tunnelling mounds, withering and sprouting
+## plants, and where a tunnel, a regrow or a seed hop would go.
+func _draw_crossing_ground() -> void:
+	var base := fx.base
+	var root := Color("7c5a3a")
+	for r: int in sim.roots:
+		var hw := sim.find(sim.roots[r])
+		if hw.is_empty():
+			continue
+		var feet := px(hw.pos) + Vector2(0, _unit_dims(hw).y * 0.5 - 2 * T)
+		var h := absi(hash(hw.id))
+		for i in 6:
+			var a := i * TAU / 6.0 + (h % 7) * 0.3
+			var pts := PackedVector2Array([feet])
+			var p := feet
+			for k in 4:
+				a += (float((h >> (i + k)) % 5) - 2.0) * 0.25
+				p += Vector2(cos(a), sin(a) * 0.6) * TILE * 0.4
+				pts.append(p)
+			Pix.polyline(self, pts, Color(root, 0.55))
+			Pix.dot(self, p, 1, Color(BARK, 0.7))
+	for a: Dictionary in sim.away:
+		var u: Dictionary = a.unit
+		var k: float = 1.0 - a.t / a.time
+		if a.kind == "tunnel":
+			var p := px(a.from.lerp(a.to, k))
+			var dir: Vector2 = (a.to - a.from).normalized()
+			for i in 4:
+				Pix.dot(self, p - dir * TILE * (0.45 + 0.3 * i) + Vector2(0, (i % 2) * 2 * T), 3 - i / 2, Color(0.35, 0.25, 0.18, 0.7 - 0.15 * i))
+			var bob := 1.0 if fmod(_time * 6.0, 2.0) < 1.0 else 0.0
+			Pix.oval(self, p + Vector2(0, T), 8 * T, 3.5 * T, Color(0, 0, 0, 0.25))
+			Pix.oval(self, p, 7 * T, 3 * T + bob * T, Color("5b4330"))
+			Pix.oval(self, p - Vector2(0, 2 * T), 5 * T, 2 * T, Color("8a6a4a"))
+			Pix.dot(self, p - Vector2(2 * T, 3 * T), 1, Color("b08d68"))
+			Pix.dot(self, p + Vector2(3 * T, -2 * T), 1, Color("b08d68"))
+		else:
+			var gone: float = a.time - a.t
+			if gone < 0.8:
+				var f := 1.0 - gone / 0.8
+				Sprites.draw(self, u.kind, 0, px(a.from) + Vector2(0, (1.0 - f) * 6 * T), sim.ustats(u).r * TILE * 2.6, u.face, base, Color(0.8, 0.62, 0.4, f))
+			var to := px(a.to)
+			var g := roundi(12.0 * minf(1.0, k * 1.25))
+			var foot := to + Vector2(0, 6 * T)
+			Pix.oval(self, foot, 6 * T, 2 * T, Color("5b4330"))
+			Pix.oval(self, foot - Vector2(0, T), 4 * T, T, Color("8a6a4a"))
+			if g > 0:
+				draw_rect(Rect2(Pix.snap(foot - Vector2(T, g * T)), Vector2(2 * T, g * T)), Color("4d7c0f"))
+			if g > 4:
+				Pix.oval(self, foot - Vector2(3 * T, (g - 2) * T), 2.5 * T, 1.2 * T, BARK)
+			if g > 8:
+				Pix.oval(self, foot - Vector2(-3 * T, (g + 0) * T), 2.5 * T, 1.2 * T, BARK)
+			if k > 0.8:
+				# The plant fades in over its sprout for the last moment.
+				Sprites.draw(self, u.kind, 0, to, sim.ustats(u).r * TILE * 2.6, u.face, base, Color(1, 1, 1, (k - 0.8) / 0.2))
+	var lead := _lead()
+	if lead.is_empty():
+		return
+	var at := board_at(_mouse)
+	if mode == "tunnel":
+		var ok := false
+		for id: int in selected:
+			var u := sim.find(id)
+			ok = ok or (sim.can_tunnel(u) and sim.tunnel_spot(u, at).x >= 0)
+		var cell := Rect2(px(at.floor()), Vector2.ONE * TILE)
+		Pix.box_line(self, cell, 2, Color(SELECT if ok else Ui.BAD, 0.8), 1)
+	elif mode == "regrow":
+		for r: int in sim.roots:
+			var rm: Dictionary = sim.rooms[r]
+			var hot: bool = r != lead.room and sim.room_at(at) == r
+			Pix.box_line(self, Rect2(px(rm.lo), px(rm.hi - rm.lo)), 6, Color(BARK, 0.8 if hot else 0.3), 2 if hot else 1)
+	elif mode == "cast" and sim.ustats(lead).get("ability", {}).get("name", "") == "hop":
+		var a: Dictionary = sim.ustats(lead).ability
+		Pix.ring(self, px(lead.pos), float(a.get("reach", a.get("range", 6.0))) * TILE, Color(_col(lead.kind), 0.4))
+
+
+## Bark as a lime bar over the HP bar, and a transport's slots as pips above; returns the new top.
+func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
+	if u.max_bark > 0.0:
+		top -= Vector2(0, 2 * T)
+		_hp_bar(top, w, u.bark / u.max_bark, BARK)
+	var slots := sim.carry(u)
+	if slots > 0:
+		top -= Vector2(0, 3 * T)
+		var used := sim.cargo_slots(u)
+		var at := Pix.snap(top - Vector2((slots * 3 + 1) * T / 2.0, T))
+		draw_rect(Rect2(at, Vector2(slots * 3 + 1, 4) * T), Color(0, 0, 0, 0.6))
+		for i in slots:
+			draw_rect(Rect2(at + Vector2(1 + i * 3, 1) * T, Vector2(2, 2) * T), Color("fbbf24") if i < used else Color(1, 1, 1, 0.18))
+	return top
+
+
+## A single transport selected: its passengers as tiles just above the selection card.
+func _draw_cargo_panel() -> void:
+	if selected.size() != 1:
+		return
+	var h := sim.find(selected[0])
+	if h.is_empty() or sim.carry(h) <= 0 or h.cargo.is_empty():
+		return
+	var cell := 50.0
+	var left := screen.position.x + 20
+	var right := command_rect().position.x - 16
+	var n: int = h.cargo.size()
+	var w := n * cell + 20
+	var x := clampf((left + right) / 2.0 - w / 2.0, left, right - w)
+	var y := screen.end.y - 20 - (cell + 16) - 8 - (cell + 16)
+	Ui.box(ui, Rect2(x, y, w, cell + 16), 18, Ui.CARD, Ui.LINE, 1.0, SHADE, 14, Vector2(0, 4))
+	for i in n:
+		var p: Dictionary = h.cargo[i]
+		var r := Rect2(x + 10 + i * cell, y + 8, cell - 4, cell - 4)
+		Ui.box(ui, r, 10, Ui.EMPTY)
+		_icon(ui, p.kind, r.get_center() - Vector2(0, 4), 28)
+		var k: float = p.hp / p.max_hp
+		ui.draw_rect(Rect2(r.position + Vector2(5, r.size.y - 8), Vector2(r.size.x - 10, 4)), Color(0, 0, 0, 0.4))
+		ui.draw_rect(Rect2(r.position + Vector2(5, r.size.y - 8), Vector2((r.size.x - 10) * k, 4)), SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+
+
+## A small leaf on a rooted room's coin pill.
+func _leaf_badge(c: Vector2) -> void:
+	var pts := PackedVector2Array([c + Vector2(-7, 5), c + Vector2(-2, -6), c + Vector2(7, -7), c + Vector2(3, 3)])
+	ui.draw_colored_polygon(pts, Color("65a30d"))
+	ui.draw_line(c + Vector2(-7, 5), c + Vector2(4, -4), Color("ecfccb"), 1.5, true)

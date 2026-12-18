@@ -72,7 +72,7 @@ A new feature needs a character and numbers in `FEATURES`, its name appended to 
 
 ## Gacha and the per-room economy
 
-- **Coins belong to rooms.** A new room arrives with 2 coins (`START_COINS`); every cleared round pays every room 2 more (`COINS_PER_ROUND`). Unspent coins carry over. The panel shows and spends the coins of the **focused room**, outlined in the accent colour, with its name in the panel. Each room also shows its coins in a small pill above it.
+- **Coins belong to rooms.** A new room arrives with 2 coins (`START_COINS`); every cleared round pays every room 2 more (`COINS_PER_ROUND`). Unspent coins carry over. The panel shows and spends the coins of the **focused room** (the one in view; it gets no outline on the board), with its name in the panel. Each room also shows its coins in a small pill above it.
 - **Focus:** a click on a room's floor or its coin pill focuses it, Tab (Shift+Tab back) cycles rooms and centres the camera, a new room takes the focus as it joins, and moving the camera focuses the room it comes to rest over.
 - A coin either:
   - **Rolls** the basic gacha: one random bundle lands in that room only. Rooms roll separately, so each gets different troops. Nothing is shown before it lands.
@@ -97,9 +97,10 @@ Units come in packs, one JSON file each under `data/squad/packs/` (like Super Au
 
 | Pack | Rule | Units | Heroes |
 |---|---|---|---|
-| Humans (`humans.json`) | placement: melee in front, ranged behind; builders set turrets before the wave | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier | warden, sage (500) |
-| Beasts (`beasts.json`) | beasts look after themselves: most regenerate, some hurt what bites them, pull bugs or burst when they fall | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc (burrower), bat | pack alpha, sky eagle (500); dragon, titan (1,000) |
-| Machines (`machines.json`) | set a mode in prep and leave it; armored, they repair themselves | howitzer, walker, buggy, rover | iron sergeant (500); war engine (1,000) |
+| Humans (`humans.json`) | placement: melee in front, ranged behind; builders set turrets before the wave; vehicles set a mode in prep and leave it, armored, repairing themselves | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier; howitzer, walker, buggy, rover | warden, sage, iron sergeant (500); war engine (1,000) |
+| Beasts (`beasts.json`) | beasts look after themselves: most regenerate, some hurt what bites them, pull enemies or burst when they fall. Bugs and swarm creatures belong here too (designed, not built yet) | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc (burrower), bat | pack alpha, sky eagle (500); dragon, titan (1,000) |
+
+The enemy is only the zombie (`BUGS` in `sim/squad_defs.gd` holds just `basic`); the old fast, tank, spitter and boss bugs are gone.
 
 The plan for each pack, the ideas still to build and the mechanics beasts want are in `docs/units/packs.md`.
 
@@ -188,13 +189,13 @@ Per unit:
 | walker | passive (armor, regen to 50%) | a wall that looks after itself. |
 | buggy, rover | none | plain bodies and guns. |
 | iron sergeant | mode (siege) | a hero tank; sieged in prep like the howitzer. |
-| war engine | active (barrage) | the machines' great hero; also repairs itself and speeds allies' attacks. |
+| war engine | active (barrage) | the vehicles' great hero; also repairs itself and speeds allies' attacks. |
 | beasts | passive | regen on almost all; armor, thorns, taunts, auras and death blasts instead of buttons. |
 | mammoth | auto (quake) | stomps by itself when 3 or more bugs crowd it. |
 | croc (burrower) | mode (burrow) | burrowed in prep, it is a rooted spine shooter; never touched in the wave. |
 | pack alpha, sky eagle | passive | beast heroes with no button: an aura lion and a flying striker. |
 
-Mid-wave, bundles average under one active kind each (volley in most, charge in some, none from builders, beasts or machines); none asks for more than two. A room gets two rolls a round plus heroes, and keeps them, so it usually holds 2 to 4 active kinds.
+Mid-wave, bundles average under one active kind each (volley in most, charge in some, none from builders, beasts or vehicles); none asks for more than two. A room gets two rolls a round plus heroes, and keeps them, so it usually holds 2 to 4 active kinds.
 
 ## Adding a unit
 
@@ -211,9 +212,9 @@ Mid-wave, bundles average under one active kind each (volley in most, charge in 
   - A click selects one unit. Ctrl+click or a double-click selects every unit of that kind on screen.
   - Shift adds to or toggles the selection.
 - **Orders:**
-  - Right-click moves, or attacks the bug under the cursor.
-  - F then click attack-moves. X stops. H holds position. (WASD pans the camera, so attack and stop are off A and S.)
-  - M then click moves. The command card (bottom right) shows icon buttons for Move, Stop, Hold and Attack, then the lead kind's ability (Q) and mode (E) only if it has them. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
+  - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
+  - F then click attack-moves. H holds position. (WASD pans the camera, so attack is off A.) There is no Move or Stop button: right-click moves, attacks the enemy under the pointer, or follows the troop under it (the selection walks after that troop and waits beside it).
+  - The command card (bottom right) shows icon buttons for Hold and Attack, then the lead kind's ability (Q), mode (E) and way across rooms (R: Unload, Tunnel or Regrow, see Crossing rooms) only if it has them. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
   - Shift with any order queues it. A click leaves a marker that is gone within half a second; there are no path lines.
   - A compact group sent outside its own spread keeps its formation; a spread-out group converges and balls up at the target.
 - **Pushing:**
@@ -237,9 +238,20 @@ Mid-wave, bundles average under one active kind each (volley in most, charge in 
   - WASD, the arrow keys or a middle-drag pan; the wheel zooms one pixel-perfect step at a time.
   - P pauses.
 
+## Crossing rooms
+
+Ground units stay in the room they dropped in; flyers go anywhere. Each pack has its own way across the chain (design: `docs/units/crossing.md`). The way the lead unit has sits in the command card's fifth slot (key R); the card is five wide only when it has one. With nothing to cross, R is still Ready.
+
+- **Humans: Airlift.** A unit with `"carry": N` (the Hauler) is a flying transport with N slots that never attacks; a passenger takes 1 slot with body r ≤ 0.55, 2 up to 0.8, else 3. With ground units selected, right-click the transport: they walk to it (only from the room it can reach them in) and board when touching. With a transport selected, right-click a ground unit: it flies over and loads it. Passengers leave the board (not drawn, can't be hit, don't act) and show as pips over the transport and as tiles above the selection card. **Unload (R)** drops everyone around it on the floor of the room below, which becomes their room; over a hall it does nothing. A transport that falls drops its passengers where it was, in the nearest room. Orders `board` / `load`, command `sim.unload(id)`.
+- **Beasts: Creep and tunnels.** `sim.creep` is a per-cell layer kept for the run (it carries over when a room is added). A unit with passive `{"name": "creep", "radius": R, "rate": T}` spreads it from where it stands, one ring every T seconds out to R, only on its own room's floor (a flyer: the floor of the room it is over); moving more than a tile starts again from the new spot. The pack JSON writes it `"passive": {"creep": {"name": "creep", "radius": R, "rate": T}}`; the root likewise. Beasts (`pack == "beasts"`) on creep walk `CREEP_SPEED` (30%) faster and heal `CREEP_REGEN` (1% of max HP) a second. **Tunnel (R, then click):** a beast on the ground on creep burrows and surfaces on a creeped cell of another room after distance / `TUNNEL_SPEED` seconds (bodies bigger than `TUNNEL_R` dig slower). Underground it is off the board; a dirt mound shows it moving. `sim.tunnel(id, at)`.
+- **Plants: Root network.** A unit with passive `{"name": "root"}` (the Heartwood) roots its room while it lives (roots drawn round it, a leaf on the room's coin pill). **Regrow (R, then click a room):** a plant (`pack == "plants"`, not the Heartwood) in a rooted room withers and sprouts by another rooted room's Heartwood `REGROW_TIME` (4 s) later with half its bark; cooldown `REGROW_CD`. `sim.regrow(id, room)`. **Seed hop** is an ability (`{"name": "hop", "cd": 8, "range": 6}`, Q then click): a blink inside the room or through one hall into the next room, whose unit it then becomes.
+- **Bark:** stat `"bark": B` is a shield over HP (Protoss shields): hits take it first, and after `BARK_DELAY` (3 s) without a hit it regrows at `BARK_RATE` (10% of B) a second. A sky-blue bar over the HP bar.
+
+The tunables are in `sim/squad_defs.gd` under "Crossing rooms". Units off the board (underground or regrowing) wait in `sim.away`; passengers in their transport's `cargo`; `sim.all_units()` lists every one. A unit's `room` is always set when it comes back.
+
 ## Code
 
-- **Rules:** `sim/squad.gd` (rules: `start`, `pick`, `add_room` build a run), `sim/squad_defs.gd` (numbers, the pack and layout loaders), `data/squad/packs/*.json` (humans, beasts, machines: units, variants, heroes, bundles), `data/squad/rooms/*.json` (layouts), `sim/squad_bot.gd` (the scripted player: takes the first room offered, rolls every room's coins into it, heroes and guards for the thinnest room, 40% of the leftover chips on each kind's first path, builders on plinths, then sieges and readies).
+- **Rules:** `sim/squad.gd` (rules: `start`, `pick`, `add_room` build a run), `sim/squad_defs.gd` (numbers, the pack and layout loaders), `data/squad/packs/*.json` (humans, beasts: units, variants, heroes, bundles), `data/squad/rooms/*.json` (layouts), `sim/squad_bot.gd` (the scripted player: takes the first room offered, rolls every room's coins into it, heroes and guards for the thinnest room, 40% of the leftover chips on each kind's first path, builders on plinths, then sieges and readies).
 - **View:** `view/squad_view.gd` (view and input).
 - **Art:** pixel art, see below. Kinds without a PNG fall back to Fluent Emoji flat (`art/fluent/`, loaded by `view/fluent.gd`): units name their emoji in their pack file; bugs, turrets and the hive are mapped in `view/sprites.gd`.
 - **Tests:** `tests/squad_check.gd` checks layouts, the draft, features, unlocks, the rules, the per-room gacha, packs, paths, modes, passives, a full scripted run (`-- full`), the controls, draft and unlock picks through the real view, and pixel art sizing, fallback, zoom steps and flyer picking.

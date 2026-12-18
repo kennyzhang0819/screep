@@ -11,7 +11,7 @@ godot --headless --path . -s tools/units_status.gd            # counts per pack 
 godot --headless --path . -s tools/units_status.gd -- --todo  # also lists priority 1 units still to build
 ```
 
-It exits 1 on an error: a pack that isn't humans, beasts, machines or later, an emoji that isn't in `art/fluent/index.json`, a duplicate kind, a kind that clashes with a bug or turret, a bad status, a `path_of` that points nowhere, or a row marked implemented/in_progress that no pack JSON defines. Warnings cover emoji used twice and kinds whose emoji or pack differs between the pack JSON and the catalog. It reads only the CSV, the emoji index and the pack JSON files.
+It exits 1 on an error: a pack that isn't humans, beasts, plants or later, an emoji that isn't in `art/fluent/index.json`, a duplicate kind, a kind that clashes with a bug or turret, a bad status, a `path_of` that points nowhere, or a row marked implemented/in_progress that no pack JSON defines. Warnings cover emoji used twice and kinds whose emoji or pack differs between the pack JSON and the catalog. It reads only the CSV, the emoji index and the pack JSON files.
 
 ## Columns
 
@@ -20,7 +20,7 @@ It exits 1 on an error: a pack that isn't humans, beasts, machines or later, an 
 | source_name, source_id | The Zealot Defense unit (its name and `unit_id`). Empty for `Original` rows. Reference only: never shown in game. |
 | source_draw | Hero, Special, Support, General, Morph, or Original. |
 | source_role | HP, shields, attack and first abilities of the source, for reference. |
-| pack | Screep pack: `humans`, `beasts` or `machines` (the files in `data/squad/packs/`), or `later` for rows no pack fits yet (and cut rows). Must match the pack JSON that defines the kind. |
+| pack | Screep pack: `humans`, `beasts` or `plants` (the files in `data/squad/packs/`), or `later` for rows no pack fits yet (and cut rows). Must match the pack JSON that defines the kind. |
 | screep_kind | The id in `data/squad/packs/<pack>.json`. Unique across units, variants, bugs and turrets. Empty for merged and cut rows. |
 | screep_name, emoji | What the player sees. The emoji must be a key of `art/fluent/index.json`. |
 | role | melee, ranged, lob, cone, beam, heal, support, builder, summon or trap. |
@@ -44,7 +44,7 @@ It exits 1 on an error: a pack that isn't humans, beasts, machines or later, an 
 
 ## Picking the next units
 
-1. Run the checker with `--todo`, or filter the CSV: `status = designed`, `priority = 1`. Only humans, beasts and machines are being built; leave `later` rows until a pack takes them.
+1. Run the checker with `--todo`, or filter the CSV: `status = designed`, `priority = 1`. Humans, beasts and plants are being built; leave `later` rows until a pack takes them.
 2. Take a base unit together with its paths, or a few paths of a unit that already exists. A batch of 3 to 6 kinds is a good size.
 3. Set their status to `in_progress` and save the CSV before touching game code.
 4. A path is the same unit with new gear: different armour, weapon, colours or a small change (knight to dark knight, paladin or spiked knight), never a different creature or a total redesign. Name it and draw it that way, and give it its base's emoji.
@@ -66,14 +66,14 @@ It exits 1 on an error: a pack that isn't humans, beasts, machines or later, an 
 
 ## Summary
 
-From `tools/units_status.gd` after the roster was reorganised into three packs (Dec 2026). 354 kinds; 181 source rows are merged or cut.
+From `tools/units_status.gd` after the plants pack was added (Dec 2026): the Protoss-like rows moved from `later` to `plants` with plant names, the leftover swarm rows to `beasts`, and the hauler, brood nest and nurse bee were built for crossing rooms. 360 kinds; 179 source rows are merged or cut.
 
 | Pack | implemented | in_progress | designed | idea | merged | cut | total |
 |---|---|---|---|---|---|---|---|
-| humans | 32 | - | 34 | 39 | 41 | - | 146 |
-| machines | 14 | - | 9 | 37 | 38 | - | 98 |
-| beasts | 31 | - | 9 | 12 | 24 | - | 76 |
-| later | - | - | 21 | 116 | 55 | 23 | 215 |
-| all | 77 | 0 | 73 | 204 | 158 | 23 | 535 |
+| humans | 49 | - | 43 | 76 | 77 | - | 245 |
+| beasts | 37 | - | 13 | 42 | 50 | - | 142 |
+| plants | 21 | - | 8 | 68 | 24 | - | 121 |
+| later | - | - | - | 3 | 6 | 22 | 31 |
+| all | 107 | 0 | 64 | 189 | 157 | 22 | 539 |
 
-Implemented: humans (the 5 militia and 5 builders with their 20 paths, warden and sage), beasts (9 base units with 18 paths; pack alpha, eagle, dragon, titan) and machines (4 base units with 8 paths; iron sergeant, war engine).
+Implemented: humans (the 5 militia and 5 builders with their 20 paths, warden and sage; the 4 vehicles with 8 paths, iron sergeant and war engine; the hauler with 2 paths), beasts (9 base units with 18 paths; pack alpha, eagle, dragon, titan; brood nest and nurse bee with 2 paths each) and plants (thornblade, bramble strider, bulb ward, ironbark, sporecaller and heartwood with 2 paths each; nightshade, pollen mother and elder bloom). The rest of the swarm is designed under beasts but not built; only the hybrids are still `later`.

@@ -209,6 +209,8 @@ static func emoji_turned(ci: CanvasItem, kind: String, at: Vector2, size: float,
 
 ## Write COIN in a string where a coin icon should stand instead of a currency sign.
 const COIN := "¤"
+## Squad defense sets a pixel-art coin here; text then draws it in whole screen pixels per art pixel.
+static var coin_px: Texture2D = null
 
 
 static func text_w(s: String, size: float, weight := 600) -> float:
@@ -220,7 +222,13 @@ static func text_w(s: String, size: float, weight := 600) -> float:
 
 
 static func _coin_w(size: float) -> float:
+	if coin_px != null:
+		return _coin_n(size) * coin_px.get_width() + 3.0
 	return size * 0.95
+
+
+static func _coin_n(size: float) -> int:
+	return maxi(1, floori(size / 10.0 + 0.25))
 
 
 ## A flat gold coin: darker rim, bright face, a lighter inner ring.
@@ -241,7 +249,13 @@ static func text(ci: CanvasItem, at: Vector2, s: String, size: float, col: Color
 	var parts := s.split(COIN)
 	for i in parts.size():
 		if i > 0:
-			coin(ci, Vector2(x + _coin_w(px) * 0.42, at.y), px * 0.38, col.a)
+			if coin_px != null:
+				var sc := (ci.get_viewport().get_final_transform() * ci.get_global_transform_with_canvas()).get_scale().x
+				var n := maxf(1.0, roundf(_coin_n(px) * sc))
+				var d := Vector2(coin_px.get_size()) * n / sc
+				ci.draw_texture_rect(coin_px, Rect2((Vector2(x, at.y - d.y / 2.0) * sc).round() / sc, d), false, Color(1, 1, 1, col.a))
+			else:
+				coin(ci, Vector2(x + _coin_w(px) * 0.42, at.y), px * 0.38, col.a)
 			x += _coin_w(px)
 		ci.draw_string(font(weight), Vector2(x, at.y + px * 0.36), parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 		x += font(weight).get_string_size(parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x

@@ -51,6 +51,17 @@ const PUSH_SPEED := 1.0 # a body is never pushed faster than this times its walk
 const PACKING := 0.7 # how tightly a group that walked to one point fills the disc around it
 const GIVE_UP := 0.6 # seconds without getting closer before a moving unit stops where it is
 
+## Crossing rooms (docs/squad.md): airlift, creep and tunnels, the root network, bark.
+const CARRY_REACH := 0.5 # how close (past touching) a passenger and its transport must be to board
+const CREEP_SPEED := 0.3 # beasts on creep walk this much faster
+const CREEP_REGEN := 0.01 # and regrow this share of their max HP a second
+const TUNNEL_SPEED := 6.0 # tiles a second underground for a unit of body r TUNNEL_R or smaller
+const TUNNEL_R := 0.55 # bigger bodies tunnel slower, in proportion
+const REGROW_TIME := 4.0 # seconds a plant is gone between withering and sprouting
+const REGROW_CD := 20.0 # seconds before a plant can regrow again
+const BARK_RATE := 0.1 # share of max bark regrown a second
+const BARK_DELAY := 3.0 # seconds without being hit before bark regrows
+
 ## Turrets are built by builder units, sit on a floor cell, block bugs, can be broken and fall after their life.
 const TURRETS := {
 	"glue": {"hp": 300.0, "dmg": 8.0, "rate": 1.3, "range": 5.0, "slow": 0.5, "slow_time": 3.0},
@@ -91,13 +102,9 @@ const FEATURES := {
 ## Feature name by its index in a sim's feature grid; 0 is plain floor.
 const FEATURE_IDS := ["", "plinth", "shrine", "high", "sandbag", "tar"]
 
-## Bugs: hp, dmg, rate, reach (how far past touching they hit), speed, r, ranged attacks shoot.
+## Enemies (the zombie is the only one): hp, dmg, rate, reach (how far past touching it hits), speed, r.
 const BUGS := {
 	"basic": {"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 3.15, "r": 0.5},
-	"fast": {"hp": 45.0, "dmg": 6.0, "rate": 1.6, "reach": 0.15, "speed": 3.0, "r": 0.26},
-	"tank": {"hp": 260.0, "dmg": 23.0, "rate": 1.17, "reach": 0.2, "speed": 3.15, "r": 0.75},
-	"spitter": {"hp": 90.0, "dmg": 14.0, "rate": 0.7, "reach": 2.8, "speed": 1.5, "r": 0.3},
-	"boss": {"hp": 5200.0, "dmg": 70.0, "rate": 0.7, "reach": 0.3, "speed": 0.9, "r": 0.7},
 }
 
 

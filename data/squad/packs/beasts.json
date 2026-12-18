@@ -230,6 +230,68 @@
         "crow"
       ]
     },
+    "nest": {
+      "name": "Brood Nest",
+      "desc": "Slow brood mound that spreads creep. Beasts on creep tunnel to other creeped rooms.",
+      "emoji": "🪺",
+      "color": "a16207",
+      "shop": 260,
+      "hp": 600,
+      "dmg": 10,
+      "rate": 0.8,
+      "range": 4.5,
+      "speed": 1.0,
+      "r": 0.65,
+      "role": "ranged",
+      "passive": {
+        "armor": 1,
+        "regen": 6,
+        "creep": {
+          "name": "creep",
+          "radius": 5,
+          "rate": 2.0
+        }
+      },
+      "paths": [
+        "creeper_nest",
+        "stone_nest"
+      ]
+    },
+    "nurse": {
+      "name": "Nurse Bee",
+      "desc": "Flying healer: beams the most hurt beast, mends all around it, and drips creep.",
+      "emoji": "🐝",
+      "color": "eab308",
+      "shop": 200,
+      "air": true,
+      "hp": 160,
+      "dmg": 10,
+      "rate": 0.0,
+      "range": 4.0,
+      "speed": 3.6,
+      "r": 0.45,
+      "role": "heal",
+      "passive": {
+        "regen": 2,
+        "creep": {
+          "name": "creep",
+          "radius": 3,
+          "rate": 2.5
+        }
+      },
+      "ability": {
+        "name": "mend",
+        "auto": true,
+        "cd": 12.0,
+        "aim": false,
+        "radius": 3.0,
+        "heal": 80
+      },
+      "paths": [
+        "bloom_nurse",
+        "swift_nurse"
+      ]
+    },
     "pack_alpha": {
       "name": "Pack Alpha",
       "desc": "Hero. A lion that leads: allies around it hit 20% harder. Cleaves and heals fast.",
@@ -603,6 +665,63 @@
       "dmg": 12,
       "rate": 2.0,
       "speed": 5.0
+    },
+    "creeper_nest": {
+      "name": "Creeper Nest",
+      "desc": "Spreads creep wider and faster.",
+      "emoji": "🪺",
+      "color": "7e22ce",
+      "from": "nest",
+      "cost": 150,
+      "passive": {
+        "creep": {
+          "name": "creep",
+          "radius": 7,
+          "rate": 1.2
+        }
+      }
+    },
+    "stone_nest": {
+      "name": "Stone Nest",
+      "desc": "Hard-shelled mound: much tougher, heals fast.",
+      "emoji": "🪺",
+      "color": "57534e",
+      "from": "nest",
+      "cost": 150,
+      "hp": 900,
+      "passive": {
+        "armor": 3,
+        "regen": 10
+      }
+    },
+    "bloom_nurse": {
+      "name": "Royal Nurse",
+      "desc": "Bigger, more frequent mends over a wider ring.",
+      "emoji": "🐝",
+      "color": "c026d3",
+      "from": "nurse",
+      "cost": 150,
+      "hp": 200,
+      "ability": {
+        "cd": 9.0,
+        "radius": 4.0,
+        "heal": 120
+      }
+    },
+    "swift_nurse": {
+      "name": "Swift Nurse",
+      "desc": "Quick wings and a stronger heal beam; creeps faster.",
+      "emoji": "🐝",
+      "color": "f97316",
+      "from": "nurse",
+      "cost": 130,
+      "dmg": 16,
+      "speed": 4.8,
+      "passive": {
+        "creep": {
+          "rate": 1.5
+        }
+      }
     }
   },
   "bundles": {
@@ -679,6 +798,25 @@
         "rhino": 2,
         "wolf": 5,
         "toad": 2
+      }
+    },
+    "Creep Hive": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "nest": 1,
+        "wolf": 4,
+        "quillback": 2,
+        "toad": 1
+      }
+    },
+    "Nursery": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "nurse": 2,
+        "bear": 2,
+        "wolf": 3
       }
     }
   }

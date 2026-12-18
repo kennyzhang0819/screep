@@ -1,6 +1,6 @@
 extends RefCounted
 ## Squad defense art. A kind with art/pixel/<kind>.png (and optionally a walk frame
-## <kind>_1.png) is drawn as pixel art: every art pixel is TEXEL board units, so a 16 px troop
+## <kind>_1.png, and attack poses <kind>_atk.png / _atk1.png) is drawn as pixel art: every art pixel is TEXEL board units, so a 16 px troop
 ## covers one tile and a 48 px ship three, and the sprite only mirrors, never turns. Any kind
 ## without one falls back to its Fluent emoji. art/pixel has a .gdignore: PNGs are read as bytes.
 
@@ -29,13 +29,15 @@ static var _tex := {} # "kind:frame" -> Texture2D
 
 static var pixel_dir := "res://art/pixel/" # tests and tools may point it elsewhere
 const TEXEL := 3.0 # board units per art pixel: TILE / 16
-static var _px := {} # "kind" or "kind_1" -> Texture2D, null when there is no file
+static var _px := {} # "kind", "kind_1", "kind_atk" or "kind_atk1" -> Texture2D, null when there is no file
+const ATK := 3 # frame: the attack pose, <kind>_atk.png (the blow, shot or heal)
+const WIND := 4 # frame: the wind-up before it, <kind>_atk1.png
 
 
-## The pixel art for a kind (frame 1: its walk frame), or null. Nearest filtering rides on the
-## texture itself, so it stays crisp on any canvas item.
+## The pixel art for a kind (frame 1: its walk frame, ATK / WIND its attack poses), or null.
+## Nearest filtering rides on the texture itself, so it stays crisp on any canvas item.
 static func pixel(kind: String, frame := 0) -> Texture2D:
-	var key := kind if frame == 0 else "%s_%d" % [kind, frame]
+	var key := kind if frame == 0 else kind + "_atk" if frame == ATK else kind + "_atk1" if frame == WIND else "%s_%d" % [kind, frame]
 	if not _px.has(key):
 		var t: Texture2D = null
 		var path := pixel_dir + key + ".png"
@@ -48,6 +50,16 @@ static func pixel(kind: String, frame := 0) -> Texture2D:
 				t = ct
 		_px[key] = t
 	return _px[key]
+
+
+## The art drawn for a frame: a missing wind-up falls back to the attack pose, and any missing
+## frame to the standing sprite.
+static func frame_tex(kind: String, frame: int) -> Texture2D:
+	if frame == WIND and pixel(kind, WIND) == null:
+		frame = ATK
+	if frame != 0 and pixel(kind, frame) != null:
+		return pixel(kind, frame)
+	return pixel(kind)
 
 
 ## Forgets loaded pixel art, so new files are picked up.
@@ -65,7 +77,7 @@ static func dims(kind: String, fallback: float) -> Vector2:
 ## Frame 1 is the walk frame, or a one-pixel hop for art without one; tilt becomes a lean of whole
 ## art pixels.
 static func pixel_rect(kind: String, at: Vector2, frame := 0, tilt := 0.0) -> Rect2:
-	var t := pixel(kind, 1) if frame == 1 and pixel(kind, 1) != null else pixel(kind)
+	var t := frame_tex(kind, frame)
 	if t == null:
 		return Rect2(at, Vector2.ZERO)
 	var hop := -TEXEL if frame == 1 and pixel(kind, 1) == null else 0.0
@@ -76,8 +88,7 @@ static func pixel_rect(kind: String, at: Vector2, frame := 0, tilt := 0.0) -> Re
 
 ## Pixel art upright, mirrored to face left or right; it never turns.
 static func _draw_pixel(ci: CanvasItem, kind: String, t: Texture2D, frame: int, at: Vector2, angle: float, base: Transform2D, tint: Color, tilt: float) -> void:
-	if frame == 1 and pixel(kind, 1) != null:
-		t = pixel(kind, 1)
+	t = frame_tex(kind, frame)
 	var r := pixel_rect(kind, at, frame, tilt)
 	var xf := Transform2D(0.0, Vector2(-1.0, 1.0), 0.0, r.position + Vector2(r.size.x, 0.0)) if cos(angle) < -0.2 else Transform2D(0.0, r.position)
 	ci.draw_set_transform_matrix(base * xf)
@@ -127,6 +138,8 @@ static func draw(ci: CanvasItem, kind: String, frame: int, at: Vector2, size: fl
 	if p != null:
 		_draw_pixel(ci, kind, p, frame, at, angle, base, tint, tilt)
 		return
+	if frame >= ATK:
+		frame = 0
 	var glyph := glyph(kind)
 	if glyph != "":
 		var e: Texture2D = Fluent.texture(glyph, size * screen_scale(ci, base))

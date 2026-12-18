@@ -3,7 +3,7 @@ extends RefCounted
 ## onto the nest side of a chain; bugs pour from the nest toward the hive through every room. Each
 ## room has its own coins and rolls its own troops, and units stay in the room they were dropped in
 ## unless they fly. Plain data, deterministic: only `rng` is random. Commands: pick, order, cast,
-## set_mode, specialize, roll, exchange, summon, buy, ready. See docs/squad.md.
+## set_mode, specialize, unload, tunnel, regrow, roll, exchange, summon, buy, ready. See docs/squad.md.
 
 const D := preload("res://sim/squad_defs.gd")
 
@@ -36,6 +36,12 @@ var bugs: Array = []
 var shots: Array = []
 var zones: Array = [] # timed ground effects: blasts with a fuse, burning ground
 var events: Array = []
+## Units off the board for a while: {unit, kind ("tunnel" or "regrow"), t, time, from, to, room}.
+## Passengers are not here: they ride in their transport's `cargo`.
+var away: Array = []
+var creep := PackedByteArray() # 1 on creeped floor; kept for the run
+var creep_ver := 0 # bumped whenever creep changes, so the view knows to redraw it
+var roots := {} # rooted room -> the id of a Heartwood standing in it, refreshed each tick
 
 var state := "draft" # draft, build, wave, won, lost
 var round := 1
@@ -57,6 +63,7 @@ var _fields := {} # (target cell, room) -> distance field, for move orders
 var _bucket := {} # cell -> bugs in it, rebuilt each tick
 var _ground := {} # cell -> ground units and turrets in it, rebuilt each tick
 var _ids := {} # id -> unit, bug or turret
+var _boards: Array = [] # [passenger, transport] pairs touching this tick
 
 
 ## A new run: no rooms yet, and the first draft on offer. `kinds` are the unlocked base kinds;
@@ -101,6 +108,8 @@ func _build() -> void:
 	var w := 2 + D.YARD + D.HALL + D.YARD + 2
 	for r: Dictionary in rooms:
 		w += D.HALL + D.ROOMS[r.id].size.x
+	var was := size
+	var old_creep := creep.duplicate()
 	size = Vector2i(w, D.LANE_H)
 	var n := size.x * size.y
 	ground.resize(n)
@@ -150,6 +159,14 @@ func _build() -> void:
 	x += D.HALL
 	_floor(Rect2i(x, cy - D.YARD / 2, D.YARD, D.YARD))
 	nest = Vector2(x + D.YARD - 1.5, cy + 0.5)
+	# Rooms keep their cells when one is added, so creep carries over cell for cell.
+	creep.resize(n)
+	creep.fill(0)
+	for yy in mini(was.y, size.y):
+		for xx in mini(was.x, size.x):
+			if old_creep[xx + yy * was.x] == 1 and region[xx + yy * size.x] >= 0:
+				creep[xx + yy * size.x] = 1
+	creep_ver += 1
 	_fields.clear()
 	flow = _dijkstra(Vector2i(hive.floor()), -1, true)
 
@@ -367,6 +384,104 @@ func room_point(r: int, p: Vector2) -> Vector2:
 	return q if room_at(q) == r else _nearest_cell(rooms[r].cells, q)
 
 
+## The room whose box lies nearest `p` (the room under it when there is one).
+func nearest_room(p: Vector2) -> int:
+	var best := room_at(p)
+	if best >= 0:
+		return best
+	var bd := INF
+	for i in rooms.size():
+		var d: float = p.distance_to(p.clamp(rooms[i].lo, rooms[i].hi))
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+
+# --- crossing rooms ---
+
+func on_creep(p: Vector2) -> bool:
+	var c := Vector2i(p.floor())
+	return inside(c) and creep[c.x + c.y * size.x] == 1
+
+
+func pack_of(u: Dictionary) -> String:
+	return D.UNITS[u.kind].get("pack", "") if D.UNITS.has(u.kind) else ""
+
+
+func rooted(r: int) -> bool:
+	return roots.has(r)
+
+
+## Transport slots a passenger takes, by body size: a troop 1, a big unit 2, a vehicle 3.
+func slots(kind: String) -> int:
+	var r: float = D.stats(kind).r
+	return 1 if r <= 0.55 else (2 if r <= 0.8 else 3)
+
+
+func carry(u: Dictionary) -> int:
+	return int(ustats(u).get("carry", 0))
+
+
+func cargo_slots(u: Dictionary) -> int:
+	var n := 0
+	for p: Dictionary in u.cargo:
+		n += slots(p.kind)
+	return n
+
+
+## Whether `u` may ride in a transport: on the ground and not a transport itself.
+func can_board(u: Dictionary) -> bool:
+	return not u.air and carry(u) == 0 and not u.moded and u.shift <= 0.0
+
+
+## A beast on the ground standing on creep.
+func can_tunnel(u: Dictionary) -> bool:
+	return not u.is_empty() and pack_of(u) == "beasts" and not u.air and not u.moded and u.shift <= 0.0 and on_creep(u.pos)
+
+
+## Where a tunnel to `at` would surface: a creeped floor cell of another room, else x is -1.
+func tunnel_spot(u: Dictionary, at: Vector2) -> Vector2:
+	var r := room_at(at)
+	if r < 0 or r == u.room or not on_creep(at) or not walkable(Vector2i(at.floor())):
+		return Vector2(-1, -1)
+	return at
+
+
+## A plant in a rooted room, ready to regrow (a Heartwood itself stays rooted).
+func can_regrow(u: Dictionary) -> bool:
+	return not u.is_empty() and pack_of(u) == "plants" and rooted(u.room) and u.regrow_cd <= 0.0 and not u.moded and u.shift <= 0.0 \
+		and not has_trait(ustats(u), "root")
+
+
+## A passive trait by name, written either as {"name": n, ...} or as {n: {...}}; {} when absent.
+static func trait_of(s: Dictionary, name: String) -> Dictionary:
+	var p: Variant = s.get("passive", {})
+	if not p is Dictionary:
+		return {}
+	if p.get("name", "") == name:
+		return p
+	var v: Variant = p.get(name)
+	if v is Dictionary:
+		return v
+	return {"name": name} if v != null and v != false else {}
+
+
+static func has_trait(s: Dictionary, name: String) -> bool:
+	return not trait_of(s, name).is_empty()
+
+
+## Every unit of the squad: on the board, underground or regrowing, and riding in transports.
+func all_units() -> Array:
+	var out: Array = []
+	for u: Dictionary in units:
+		out.append(u)
+		out.append_array(u.cargo)
+	for a: Dictionary in away:
+		out.append(a.unit)
+	return out
+
+
 ## Bugs round `r` sends: the round's share per room times the rooms in the chain.
 func wave_size(r: int) -> int:
 	return D.WAVE_PER_ROOM[mini(r, D.WAVE_PER_ROOM.size()) - 1] * maxi(1, rooms.size())
@@ -421,8 +536,8 @@ func unit_stat(u: Dictionary, key: String) -> float:
 
 # --- commands ---
 
-## type: move, attack (a bug id), attack_move, hold or stop.
-## type: move, attack (a bug id), attack_move, hold or stop. With `queue` the order waits behind
+## type: move, attack (a bug id), attack_move, hold, stop, board (`target` a transport to ride in)
+## or load (a transport fetching unit `target`). With `queue` the order waits behind
 ## the unit's current orders (Shift). A compact group sent outside its own spread keeps its
 ## formation; otherwise every unit heads for the same point and they ball up there.
 func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := false) -> void:
@@ -440,7 +555,8 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 		mid += u.pos
 		box = box.expand(u.pos)
 	mid /= group.size()
-	var keep_shape: bool = type in ["move", "attack_move"] and group.size() > 1 and maxf(box.size.x, box.size.y) <= D.FORMATION and not box.grow(0.5).has_point(at)
+	var follow: bool = type == "move" and target >= 0
+	var keep_shape: bool = not follow and type in ["move", "attack_move"] and group.size() > 1 and maxf(box.size.x, box.size.y) <= D.FORMATION and not box.grow(0.5).has_point(at)
 	# Units sent to one shared point count arrivals together, per room, so the spot they stop
 	# around grows as they come in instead of all fighting for its centre.
 	var flocks := {}
@@ -451,7 +567,7 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 		if not u.air:
 			goal = room_point(u.room, goal)
 		var o := {"type": type, "at": goal if type != "stop" and type != "hold" else u.pos, "target": target, "n": 1 if keep_shape else group.size()}
-		if not keep_shape and group.size() > 1 and type in ["move", "attack_move"]:
+		if not keep_shape and not follow and group.size() > 1 and type in ["move", "attack_move"]:
 			if not flocks.has(u.room):
 				flocks[u.room] = {"done": 0, "area": 0.0}
 			o.flock = flocks[u.room]
@@ -491,11 +607,14 @@ func cast(id: int, at := Vector2.ZERO) -> bool:
 
 func _use(u: Dictionary, at: Vector2) -> bool:
 	var a: Dictionary = ustats(u).ability
-	if a.aim:
-		if u.pos.distance_to(at) > a.reach:
-			at = u.pos + (at - u.pos).normalized() * a.reach
+	if aimed(a):
+		var span := float(a.get("reach", a.get("range", 6.0)))
+		if u.pos.distance_to(at) > span:
+			at = u.pos + (at - u.pos).normalized() * span
 	else:
 		at = u.pos
+	if a.name == "hop":
+		return _hop(u, at, a)
 	if a.name == "build":
 		var spot := _build_spot(u, at)
 		if spot.x < 0:
@@ -545,6 +664,32 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 				var p: Vector2 = at + across * (i - n / 2.0) * 0.6
 				if walkable(Vector2i(p.floor())):
 					turrets.append({"id": _id(), "kind": "stone", "pos": p, "hp": a.hp / (n + 1), "max_hp": a.hp / (n + 1), "cd": 0.0, "life": a.time, "aim": 0.0, "firing": false})
+	return true
+
+
+## Whether an ability waits for a spot (seed hop always does).
+static func aimed(a: Dictionary) -> bool:
+	return a.get("aim", false) or a.get("name", "") == "hop"
+
+
+## Seed hop: a blink to `at`, inside the unit's room or through a hall into the next one.
+func _hop(u: Dictionary, at: Vector2, a: Dictionary) -> bool:
+	var r := room_at(at)
+	if not u.air and (r < 0 or absi(r - u.room) > 1 or not walkable(Vector2i(at.floor()))):
+		r = u.room
+		at = room_point(r, at)
+	if u.pos.distance_to(at) < 0.3:
+		return false
+	u.ab = a.cd
+	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": "hop", "pos": at, "from": u.pos})
+	u.pos = at
+	u.last = at
+	u.creep_at = at
+	if not u.air:
+		u.room = r
+	u.queue.clear()
+	u.order = {"type": "stop", "at": at, "target": -1}
+	u.wind = 0.0
 	return true
 
 
@@ -619,13 +764,13 @@ func buy(kind: String, room := 0) -> bool:
 
 func _apply_effect(kind: String) -> void:
 	if kind == "renew":
-		for u: Dictionary in units:
+		for u: Dictionary in all_units():
 			u.hp = u.max_hp
 	else:
 		for key: String in D.EFFECTS[kind]:
 			buffs[key] += D.EFFECTS[kind][key]
 		if D.EFFECTS[kind].has("hp"):
-			for u: Dictionary in units:
+			for u: Dictionary in all_units():
 				var was: float = u.max_hp
 				u.max_hp = unit_stat(u, "hp")
 				u.hp += u.max_hp - was
@@ -671,6 +816,8 @@ func specialize(id: int, variant: String) -> bool:
 	u.air = D.stats(variant).get("air", false)
 	u.max_hp = unit_stat(u, "hp")
 	u.hp = share * u.max_hp
+	u.max_bark = _max_bark(u)
+	u.bark = minf(u.bark, u.max_bark)
 	events.append({"type": "specialize", "id": u.id, "kind": variant, "pos": u.pos})
 	return true
 
@@ -695,6 +842,167 @@ func set_mode(id: int, on: bool) -> bool:
 		u.shift = D.stats(u.kind).mode.time
 	events.append({"type": "mode", "id": u.id, "kind": u.kind, "on": on, "pos": u.pos})
 	return true
+
+
+func _max_bark(u: Dictionary) -> float:
+	return float(ustats(u).get("bark", 0.0)) * pow(D.RANK_MULT, u.rank - 1)
+
+
+## A transport drops everyone it carries around itself, onto the floor of the room under it.
+func unload(id: int) -> bool:
+	var h := _unit(id)
+	if h.is_empty() or h.cargo.is_empty() or over() or room_at(h.pos) < 0:
+		return false
+	_drop(h, room_at(h.pos))
+	return true
+
+
+func _drop(h: Dictionary, r: int) -> void:
+	var at := room_point(r, h.pos)
+	var n := 0
+	for p: Dictionary in h.cargo:
+		var spot := at + Vector2.from_angle(n * 2.4) * (0.3 + 0.3 * sqrt(n))
+		if room_at(spot) != r:
+			spot = room_point(r, spot)
+		n += 1
+		_put_back(p, spot, r)
+	events.append({"type": "unload", "id": h.id, "kind": h.kind, "pos": at, "n": h.cargo.size()})
+	h.cargo.clear()
+
+
+## A unit that was off the board stands at `at` in room `r`, idle.
+func _put_back(u: Dictionary, at: Vector2, r: int) -> void:
+	u.pos = at
+	u.last = at
+	u.creep_at = at
+	u.room = r
+	u.queue.clear()
+	u.order = {"type": "stop", "at": at, "target": -1}
+	u.target = -1
+	u.walking = false
+	u.wind = 0.0
+	units.append(u)
+	_ids[u.id] = u
+
+
+## A beast on creep burrows and surfaces on creep in another room after distance / speed seconds.
+func tunnel(id: int, at: Vector2) -> bool:
+	var u := _unit(id)
+	if over() or not can_tunnel(u):
+		return false
+	var to := tunnel_spot(u, at)
+	if to.x < 0:
+		return false
+	var speed: float = D.TUNNEL_SPEED * minf(1.0, D.TUNNEL_R / ustats(u).r)
+	var time: float = maxf(0.5, u.pos.distance_to(to) / speed)
+	units.erase(u)
+	_ids.erase(u.id)
+	away.append({"unit": u, "kind": "tunnel", "t": time, "time": time, "from": u.pos, "to": to, "room": room_at(to)})
+	events.append({"type": "burrow", "id": u.id, "kind": u.kind, "pos": u.pos, "to": to})
+	return true
+
+
+## A plant in a rooted room withers and sprouts by the Heartwood of rooted room `r` REGROW_TIME later.
+func regrow(id: int, r: int) -> bool:
+	var u := _unit(id)
+	if over() or not can_regrow(u) or r == u.room or not rooted(r):
+		return false
+	units.erase(u)
+	_ids.erase(u.id)
+	u.regrow_cd = D.REGROW_CD
+	var to := _sprout_spot(u, r)
+	away.append({"unit": u, "kind": "regrow", "t": D.REGROW_TIME, "time": D.REGROW_TIME, "from": u.pos, "to": to, "room": r})
+	events.append({"type": "wither", "id": u.id, "kind": u.kind, "pos": u.pos, "to": to})
+	return true
+
+
+## A free floor spot near room `r`'s Heartwood (its centre if it has none), the same every time.
+func _sprout_spot(u: Dictionary, r: int) -> Vector2:
+	var hw := find(roots.get(r, -1))
+	var at: Vector2 = hw.pos if not hw.is_empty() else rooms[r].centre
+	var base: float = (ustats(hw).r if not hw.is_empty() else 0.0) + ustats(u).r + 0.2
+	for ring in 6:
+		var n := 6 + ring * 4
+		for i in n:
+			var p: Vector2 = at + Vector2.from_angle(i * TAU / n + ring * 0.5) * (base + ring * 0.6)
+			if room_at(p) != r or not walkable(Vector2i(p.floor())):
+				continue
+			var free := true
+			for v: Dictionary in units:
+				if not v.air and v.pos.distance_to(p) < ustats(v).r + ustats(u).r:
+					free = false
+					break
+			for a: Dictionary in away:
+				if a.unit != u and a.room == r and a.to.distance_to(p) < ustats(a.unit).r + ustats(u).r:
+					free = false
+			if free:
+				return p
+	return room_point(r, at)
+
+
+## Units underground or regrowing count down, then come back on the board.
+func _update_away() -> void:
+	var back: Array = []
+	for a: Dictionary in away:
+		a.t -= DT
+		a.unit.regrow_cd -= DT
+		if a.t <= 0.0:
+			back.append(a)
+	for a: Dictionary in back:
+		away.erase(a)
+		var u: Dictionary = a.unit
+		var to: Vector2 = a.to
+		if a.kind == "regrow":
+			to = _sprout_spot(u, a.room) if rooted(a.room) else room_point(a.room, to)
+			u.bark = u.max_bark * 0.5
+			u.bark_t = 0.0
+		_put_back(u, room_point(a.room, to), a.room)
+		events.append({"type": "surface" if a.kind == "tunnel" else "sprout", "id": u.id, "kind": u.kind, "pos": u.pos})
+
+
+## Bark regrowth, creep spreading, and beasts healing on creep.
+func _crossing_passives(u: Dictionary, s: Dictionary) -> void:
+	u.regrow_cd -= DT
+	if u.max_bark > 0.0:
+		u.bark_t += DT
+		if u.bark_t >= D.BARK_DELAY and u.bark < u.max_bark:
+			u.bark = minf(u.max_bark, u.bark + u.max_bark * D.BARK_RATE * DT)
+	var cp := trait_of(s, "creep")
+	if not cp.is_empty():
+		_spread_creep(u, cp)
+	if not u.air and u.hp < u.max_hp and pack_of(u) == "beasts" and on_creep(u.pos):
+		u.hp = minf(u.max_hp, u.hp + u.max_hp * D.CREEP_REGEN * DT)
+
+
+## Creep spreads a ring at a time from where each creep unit stands, onto its own room's floor.
+func _spread_creep(u: Dictionary, p: Dictionary) -> void:
+	# A flyer spreads it on the floor of whatever room it is over.
+	var room: int = room_at(u.pos) if u.air else u.room
+	if room < 0:
+		return
+	if u.pos.distance_to(u.creep_at) > 1.0:
+		u.creep_at = u.pos
+		u.ring = 0
+		u.spread = 0.0
+	u.spread -= DT
+	if u.spread > 0.0:
+		return
+	u.spread = float(p.get("rate", 1.0))
+	var c := Vector2i(u.creep_at.floor())
+	var reach: int = u.ring
+	var changed := false
+	for y in range(c.y - reach, c.y + reach + 1):
+		for x in range(c.x - reach, c.x + reach + 1):
+			var k := Vector2i(x, y)
+			if not walkable(k) or Vector2(k - c).length() > reach + 0.5:
+				continue
+			var i := x + y * size.x
+			if region[i] == room and creep[i] == 0:
+				creep[i] = 1
+				changed = true
+	if changed:
+		creep_ver += 1
+	u.ring = mini(u.ring + 1, int(p.get("radius", 3)))
 
 
 ## A cell a turret may stand on: in a room, clear of turrets and bugs. Units step aside.
@@ -779,6 +1087,7 @@ func step() -> void:
 	_update_hive()
 	_update_shots()
 	_update_zones()
+	_update_away()
 	_reap()
 	if state == "wave" and _queue.is_empty() and bugs.is_empty():
 		_end_round()
@@ -803,9 +1112,12 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	var u := {"id": _id(), "kind": kind, "rank": rank, "pos": spot, "hp": 0.0, "max_hp": 0.0, "cd": 0.0, "ab": 0.0,
 		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
 		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "taunt_cd": 0.0,
-		"order": {"type": "stop", "at": spot, "target": -1}, "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "best": INF, "since": 0.0}
+		"order": {"type": "stop", "at": spot, "target": -1}, "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "best": INF, "since": 0.0,
+		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0, "regrow_cd": 0.0, "spread": 0.0, "ring": 0, "creep_at": spot}
 	u.max_hp = unit_stat(u, "hp")
 	u.hp = u.max_hp
+	u.max_bark = _max_bark(u)
+	u.bark = u.max_bark
 	units.append(u)
 	_ids[u.id] = u
 	events.append({"type": "join", "id": u.id, "kind": kind, "pos": u.pos, "rank": rank})
@@ -854,8 +1166,9 @@ func _end_round() -> void:
 	shots.clear()
 	if D.ARMY_RESETS:
 		units.clear()
+		away.clear()
 	_index()
-	for u: Dictionary in units:
+	for u: Dictionary in all_units():
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.5)
 		u.ab = 0.0
 	events.append({"type": "cleared", "round": round})
@@ -1084,12 +1397,16 @@ func _keep_in_rooms() -> void:
 
 ## Passive traits: auras, regeneration, taunts, and abilities a unit uses by itself.
 func _passives() -> void:
+	roots.clear()
 	for u: Dictionary in units:
 		u.aura_dmg = 0.0
 		u.aura_rate = 0.0
+		if u.room >= 0 and not roots.has(u.room) and has_trait(ustats(u), "root"):
+			roots[u.room] = u.id
 	for u: Dictionary in units:
 		var s := ustats(u)
 		var p: Dictionary = s.get("passive", {})
+		_crossing_passives(u, s)
 		if p.has("aura"):
 			var a: Dictionary = p.aura
 			for v: Dictionary in units:
@@ -1156,16 +1473,20 @@ func _move_units() -> void:
 		u.push = 0.0 if u.order.type == "hold" else 1.0
 		var o: Dictionary = u.order
 		var foe := {}
+		if o.type == "board" or o.type == "load":
+			_carry_order(u, s, o)
+			continue
 		if o.type == "attack":
 			foe = find(o.target)
-			if foe.is_empty() or not foe.has("slow"):
+			# Transports never fight.
+			if foe.is_empty() or not foe.has("slow") or s.has("carry"):
 				_next_order(u)
 				o = u.order
 				foe = {}
 		if s.role == "heal":
 			if _heal(u, s):
 				continue
-		elif foe.is_empty() and o.type != "move":
+		elif foe.is_empty() and o.type != "move" and float(s.get("dmg", 0.0)) > 0.0 and not s.has("carry"):
 			foe = _unit_target(u, s, o)
 		if not foe.is_empty():
 			var gap: float = u.pos.distance_to(foe.pos) - s.r - D.BUGS[foe.kind].r
@@ -1182,6 +1503,23 @@ func _move_units() -> void:
 				_walk(u, foe.pos, s.speed, true)
 			continue
 		u.wind = 0.0
+		# A move aimed at an ally follows it, and waits beside it without shoving the crowd.
+		if o.type == "move" and o.target >= 0:
+			var mate := find(o.target)
+			if mate.is_empty() or mate.has("slow") or mate.id == u.id or not units.has(mate):
+				_next_order(u)
+				continue
+			o.at = mate.pos if u.air else room_point(u.room, mate.pos)
+			var near: float = s.r + ustats(mate).r + 0.5 + 0.45 * sqrt(float(o.get("n", 1)))
+			var gap: float = u.pos.distance_to(mate.pos)
+			if gap <= near or (u.stuck > 0.35 and gap <= near + 1.5):
+				continue
+			var was: Vector2 = u.pos
+			u.push = 0.15
+			u.walking = true
+			_walk(u, o.at, s.speed, false)
+			u.stuck = u.stuck + DT if was.distance_to(u.pos) < s.speed * DT * 0.3 else 0.0
+			continue
 		# An idle unit nudged by its own army stays where it was nudged; only a chase sends it back.
 		if o.type == "stop":
 			var off: float = u.pos.distance_to(o.at)
@@ -1228,6 +1566,38 @@ func _move_units() -> void:
 			_next_order(u)
 	for u: Dictionary in units:
 		u.face = rotate_toward(u.face, u.aim, D.TURN * DT)
+	# Boarding waits until every unit has moved, so the list is not changed while it is walked.
+	for pair: Array in _boards:
+		var p: Dictionary = pair[0]
+		var h: Dictionary = pair[1]
+		if not units.has(p) or not units.has(h) or cargo_slots(h) + slots(p.kind) > carry(h):
+			continue
+		units.erase(p)
+		_ids.erase(p.id)
+		h.cargo.append(p)
+		if h.order.type == "load" and h.order.target == p.id:
+			_next_order(h)
+		events.append({"type": "board", "id": p.id, "kind": p.kind, "pos": p.pos, "to": h.id})
+	_boards.clear()
+
+
+## Walking to a transport to board it (`board`), or a transport flying to a unit to pick it up (`load`).
+func _carry_order(u: Dictionary, s: Dictionary, o: Dictionary) -> void:
+	var other := _unit(o.target)
+	var h: Dictionary = other if o.type == "board" else u
+	var p: Dictionary = u if o.type == "board" else other
+	if other.is_empty() or other.id == u.id or carry(h) <= 0 or not can_board(p) or cargo_slots(h) + slots(p.kind) > carry(h):
+		_next_order(u)
+		return
+	var touch: float = ustats(p).r + ustats(h).r + D.CARRY_REACH
+	if p.pos.distance_to(h.pos) <= touch:
+		_boards.append([p, h])
+		return
+	var goal: Vector2 = other.pos if u.air else room_point(u.room, other.pos)
+	if u.pos.distance_to(goal) > 0.1:
+		u.walking = true
+		u.push = 0.15
+		_walk(u, goal, s.speed, false)
 
 
 
@@ -1322,6 +1692,8 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 	if not u.air:
 		to = clamp_to_room(u.room, to)
+		if on_creep(u.pos) and pack_of(u) == "beasts":
+			speed *= 1.0 + D.CREEP_SPEED
 	var dir: Vector2
 	# Flyers, and units in a room with no rock inside it, walk straight; around pillars and walls
 	# a unit follows a distance field over its own room.
@@ -1358,6 +1730,14 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 		dmg = maxf(1.0, dmg - p.get("armor", 0.0))
 		if p.has("thorns") and not from.is_empty():
 			_hurt_bug(from, p.thorns)
+		# Bark takes the hit first and stops regrowing for a while.
+		if x.max_bark > 0.0:
+			x.bark_t = 0.0
+			var soak: float = minf(x.bark, dmg)
+			x.bark -= soak
+			dmg -= soak
+			if dmg <= 0.0:
+				return
 	x.hp -= dmg
 	if x.hp <= 0.0:
 		events.append({"type": "down", "id": x.id, "kind": x.kind, "pos": x.pos})
@@ -1625,6 +2005,10 @@ func _update_zones() -> void:
 
 func _reap() -> void:
 	bugs = bugs.filter(func(b: Dictionary) -> bool: return b.hp > 0.0)
+	# A transport that falls drops what it carries where it fell, in the nearest room.
+	for u: Dictionary in units.duplicate():
+		if u.hp <= 0.0 and not u.cargo.is_empty() and not rooms.is_empty():
+			_drop(u, nearest_room(u.pos))
 	units = units.filter(func(u: Dictionary) -> bool: return u.hp > 0.0)
 	var before := turrets.size()
 	for t: Dictionary in turrets:
