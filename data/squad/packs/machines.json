@@ -1,6 +1,6 @@
 {
   "name": "Machines",
-  "blurb": "Vehicles: a howitzer that sieges, a slow armoured walker, a fast flame buggy and a gun rover.",
+  "blurb": "Vehicles: a howitzer that sieges, a slow armoured walker, a fast flame buggy, a gun rover, and two iron heroes.",
   "icon": "howitzer",
   "units": {
     "howitzer": {
@@ -104,6 +104,70 @@
         "lancer",
         "command_car"
       ]
+    },
+    "iron_sergeant": {
+      "name": "Iron Sergeant",
+      "desc": "Hero. A veteran's heavy tank. Siege it in prep (E) for the longest, biggest shells.",
+      "emoji": "🪖",
+      "color": "365314",
+      "tier": 0,
+      "hp": 900,
+      "dmg": 40,
+      "rate": 0.9,
+      "range": 6.0,
+      "speed": 2.4,
+      "r": 0.75,
+      "role": "ranged",
+      "passive": {
+        "armor": 4
+      },
+      "mode": {
+        "name": "siege",
+        "time": 3.0,
+        "set": {
+          "role": "lob",
+          "range": 12.0,
+          "min": 2.0,
+          "splash": 1.8,
+          "dmg": 110,
+          "rate": 0.45
+        }
+      }
+    },
+    "war_engine": {
+      "name": "War Engine",
+      "desc": "Great hero. An armoured engine that repairs itself and speeds the guns around it. Q: a rocket barrage that stuns.",
+      "emoji": "🚂",
+      "color": "334155",
+      "faces": "left",
+      "tier": 1,
+      "hp": 1800,
+      "dmg": 50,
+      "rate": 1.0,
+      "range": 6.0,
+      "speed": 2.0,
+      "r": 1.0,
+      "role": "ranged",
+      "splash": 1.0,
+      "passive": {
+        "armor": 5,
+        "regen": 8,
+        "regen_cap": 0.5,
+        "aura": {
+          "radius": 4.0,
+          "rate": 0.2
+        }
+      },
+      "ability": {
+        "name": "barrage",
+        "cd": 18.0,
+        "aim": true,
+        "radius": 2.6,
+        "dmg": 260,
+        "stun": 2.5,
+        "fuse": 0.8,
+        "reach": 9.0
+      }
     }
   },
   "variants": {
@@ -306,6 +370,25 @@
         "mechanic": 2,
         "welder": 1,
         "walker": 1
+      }
+    },
+    "Iron Menagerie": {
+      "from": 3,
+      "w": 3,
+      "units": {
+        "rhino": 1,
+        "wolf": 4,
+        "buggy": 3,
+        "rover": 1
+      }
+    },
+    "Convoy Guard": {
+      "from": 3,
+      "w": 3,
+      "units": {
+        "howitzer": 2,
+        "bear": 2,
+        "quillback": 3
       }
     }
   }

@@ -1,13 +1,15 @@
 extends SceneTree
 ## Unit tracker report: counts docs/units/catalog.csv per pack and status, and checks it.
 ## godot --headless --path . -s tools/units_status.gd [-- --todo]
-## Errors (exit 1): unknown emoji, duplicate or reserved kind, bad status, path_of pointing nowhere,
+## Errors (exit 1): unknown pack, unknown emoji, duplicate or reserved kind, bad status, path_of pointing nowhere,
 ## a kind marked implemented/in_progress that no pack JSON defines.
-## Warnings: emoji used twice, pack JSON kinds missing from the catalog, emoji that differ from the JSON.
+## Warnings: emoji used twice, pack JSON kinds missing from the catalog, emoji or pack that differ from the JSON.
 
 const CATALOG := "res://docs/units/catalog.csv"
 const EMOJI_INDEX := "res://art/fluent/index.json"
 const PACK_DIR := "res://data/squad/packs/"
+## The game's packs (data/squad/packs/<id>.json), plus "later" for rows parked until a pack fits them.
+const PACKS := ["humans", "beasts", "machines", "later"]
 const STATUSES := ["implemented", "in_progress", "designed", "idea", "merged", "cut"]
 const ABILITIES := ["", "none", "passive", "mode", "auto", "active"]
 ## Kinds the squad game already uses for bugs, turrets and the hive.
@@ -25,14 +27,17 @@ func _init() -> void:
 		quit(1)
 		return
 	var emoji_ok: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EMOJI_INDEX))
-	var game := _game_kinds()
+	var game_pack := {}
+	var game := _game_kinds(game_pack)
 
 	var kinds := {}
 	var emoji_of := {}
 	var packs: Array[String] = []
 	var counts := {} # pack -> status -> n
 	for r: Dictionary in rows:
-		var pack: String = r.pack if r.pack != "" else "(cut)"
+		var pack: String = r.pack if r.pack != "" else "(none)"
+		if not r.pack in PACKS:
+			errors.append("%s: unknown pack '%s'" % [_label(r), r.pack])
 		if not pack in packs:
 			packs.append(pack)
 		if not counts.has(pack):
@@ -62,6 +67,8 @@ func _init() -> void:
 			errors.append("%s is %s but no pack JSON defines it" % [kind, r.status])
 		if game.has(kind) and game[kind] != "" and game[kind] != r.emoji:
 			warnings.append("%s: catalog emoji %s, pack JSON %s" % [kind, r.emoji, game[kind]])
+		if game_pack.has(kind) and game_pack[kind] != r.pack:
+			warnings.append("%s: catalog pack %s, pack JSON %s" % [kind, r.pack, game_pack[kind]])
 	for r: Dictionary in rows:
 		if r.path_of != "" and not kinds.has(r.path_of):
 			errors.append("%s: path_of '%s' is not a kind" % [_label(r), r.path_of])
@@ -107,8 +114,9 @@ func _read_csv(path: String) -> Array[Dictionary]:
 	return out
 
 
-## kind -> emoji for every unit and variant in the pack JSON files (plain data, no game code).
-func _game_kinds() -> Dictionary:
+## kind -> emoji for every unit and variant in the pack JSON files (plain data, no game code);
+## fills `pack_of` with kind -> pack id.
+func _game_kinds(pack_of: Dictionary) -> Dictionary:
 	var out := {}
 	if not DirAccess.dir_exists_absolute(PACK_DIR):
 		return out
@@ -122,6 +130,7 @@ func _game_kinds() -> Dictionary:
 			var d: Dictionary = data.get(group, {})
 			for k: String in d:
 				out[k] = d[k].get("emoji", "")
+				pack_of[k] = file.get_basename()
 	return out
 
 

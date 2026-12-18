@@ -386,7 +386,7 @@ func a_bug(sim: Squad, at: Vector2, hp := 1e6) -> Dictionary:
 
 
 func check_packs() -> void:
-	for id: String in ["militia", "builders", "champions", "machines"]:
+	for id: String in ["humans", "beasts", "machines"]:
 		expect(id in D.PACK_IDS, "the %s pack loads" % id)
 	var art := true
 	var paths := true
@@ -405,17 +405,17 @@ func check_packs() -> void:
 	first.coins = 12
 	while first.roll():
 		pass
-	expect(first.coins == 0 and first.units.all(func(u: Dictionary) -> bool: return D.UNITS[u.kind].pack == "militia"), "First Choke rolls only militia")
+	expect(first.coins == 0 and first.units.all(func(u: Dictionary) -> bool: return D.UNITS[u.kind].pack == "humans"), "First Choke rolls only humans")
 	first.chips = 5000
-	expect(not first.summon(0) and not first.summon(1) and first.chips == 5000, "a map without the champions pack rolls no heroes")
-	expect(not first.buy("chemist") and not first.buy("howitzer") and first.buy("guard"), "the shop sells only the map's packs")
+	expect(not first.summon(1) and first.chips == 5000, "a map with no great hero in its packs rolls none")
+	expect(not first.buy("wolf") and not first.buy("howitzer") and first.buy("guard"), "the shop sells only the map's packs")
 	var twin := Squad.new()
 	twin.load_map(load_map("twin-gates"), 4)
 	twin.round = 5
 	twin.coins = 20
 	while twin.roll():
 		pass
-	expect(twin.units.all(func(u: Dictionary) -> bool: return D.UNITS[u.kind].pack in ["militia", "builders"]), "Twin Gates rolls no machines")
+	expect(twin.units.all(func(u: Dictionary) -> bool: return D.UNITS[u.kind].pack == "humans"), "Twin Gates rolls no machines")
 	var hive := fresh(2)
 	hive.chips = 400
 	expect(hive.buy("howitzer") and hive.units[-1].kind == "howitzer", "the hive map sells machines")

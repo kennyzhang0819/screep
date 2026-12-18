@@ -6,7 +6,7 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
 
 - **Campaign:** Play opens a list of squad maps from `data/squad/campaign.json`, each with a drawn thumbnail and stars (kept as `squad:<id>` in `user://progress.cfg`). A map opens once the one before is beaten.
   - First Choke (1 room, 3 rounds), Twin Gates (2 rooms, 4), Three Halls (3 rooms, 5), Hive Run (5 rooms, 6).
-  - Each map lists the unit packs it draws from (`"packs"` in its JSON), shown as small emoji tiles on its card. First Choke: militia. Twin Gates: + builders and champions. Three Halls and Hive Run: + machines. A map without `"packs"` uses them all.
+  - Each map lists the unit packs it draws from (`"packs"` in its JSON), shown as small emoji tiles on its card. First Choke and Twin Gates: humans. Three Halls: + machines. Hive Run: + beasts. A map without `"packs"` uses them all.
   - The smaller maps take the original's wave sizes scaled by rooms ÷ 5.
 - **Map:** each `data/squad/<id>.json`, drawn in text.
   - `#` is rock and `.` is hall floor.
@@ -16,8 +16,8 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
   - Identical rooms sit on one lane, joined by 3-wide halls that meet the middle of each room's side.
 - **Rooms:** stand in for the original's players.
   - Every gacha drops its troops into every room at once.
-  - A unit can never leave its room. Flyers (the dragon) can.
-  - Turrets come only from builders (chemist: glue, welder: flame, mechanic: lightning, astronaut: laser, bombardier: mortar). In the build phase a builder's Q sets one down on a free cell of its own room near where you aim, every 20 s (mortar 22 s). A turret set in the build phase waits; once the wave is on it stands for 15 s, with a bar under it counting down, and the builder rebuilds it on the same spot by itself whenever its cooldown is up. Q still works mid-wave, but it is never needed. It hits harder from a higher-rank builder. A builder's "fort" path (brewer, forgemaster, technician, lightsmith, cadet) builds once a round instead, and that turret stands until the round ends: set it in the build phase and forget it.
+  - A unit can never leave its room. Flyers (the dragon, the sky eagle, bats and their paths) can.
+  - Turrets come only from builders (humans) (chemist: glue, welder: flame, mechanic: lightning, astronaut: laser, bombardier: mortar). In the build phase a builder's Q sets one down on a free cell of its own room near where you aim, every 20 s (mortar 22 s). A turret set in the build phase waits; once the wave is on it stands for 15 s, with a bar under it counting down, and the builder rebuilds it on the same spot by itself whenever its cooldown is up. Q still works mid-wave, but it is never needed. It hits harder from a higher-rank builder. A builder's "fort" path (brewer, forgemaster, technician, lightsmith, cadet) builds once a round instead, and that turret stands until the round ends: set it in the build phase and forget it.
 - **Rounds:** 6.
   - **Build phase:** up to 60 s to roll and place. Press Ready (R) to start early.
   - **Wave:** packs of bugs (30 in rounds 1–2, then 40) come every 6.4 s, until the round's count is spent: 420, 480, 760, 840, 1,000, then 1,040.
@@ -34,8 +34,8 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
   - **Rolls** the basic gacha: one random bundle of about 10 troops (sometimes builders or a squad-wide effect) lands in every room. Nothing is shown before it lands.
   - **Exchanges** for 500–1,500 chips.
 - **Chips:**
-  - **Hero (500):** a random hero (warden or sage) in every room.
-  - **Great hero (1,000):** a random dragon or titan in every room.
+  - **Hero (500):** a random hero from the map's packs (warden, sage, pack alpha, sky eagle, iron sergeant) in every room.
+  - **Great hero (1,000):** a random great hero from the map's packs (dragon, titan, war engine) in every room. Humans have none yet, so a humans-only map rolls no great hero.
   - **Shop:** buys one specific troop or builder for the room you are looking at. Use it to patch a weak room.
   - **Paths:** turn one unit into one of its kind's variants (below).
 - Rolls, heroes and the shop only draw from the map's packs. A bundle can be rolled only when every unit in it belongs to one of them, so a mixed bundle waits for its last pack.
@@ -45,12 +45,13 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
 
 Units come in packs, one JSON file each under `data/squad/packs/`, so the roster grows a pack at a time and players meet it a pack at a time (like Super Auto Pets packs). `sim/squad_defs.gd` reads every file once, in file-name order, into `UNITS` (bases, variants and heroes), `CHAMPIONS`, `BUNDLES` and `SHOP`.
 
-| Pack | Units | Heroes |
-|---|---|---|
-| Militia | guard, archer, flamer, medic, sapper | |
-| Builders | chemist, welder, mechanic, astronaut, bombardier | |
-| Champions | | warden, sage (500); dragon, titan (1,000) |
-| Machines | howitzer, walker, buggy, rover | |
+| Pack | Rule | Units | Heroes |
+|---|---|---|---|
+| Humans (`humans.json`) | placement: melee in front, ranged behind; builders set turrets before the wave | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier | warden, sage (500) |
+| Beasts (`beasts.json`) | beasts look after themselves: most regenerate, some hurt what bites them, pull bugs or burst when they fall | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc (burrower), bat | pack alpha, sky eagle (500); dragon, titan (1,000) |
+| Machines (`machines.json`) | set a mode in prep and leave it; armored, they repair themselves | howitzer, walker, buggy, rover | iron sergeant (500); war engine (1,000) |
+
+The plan for each pack, the ideas still to build and the mechanics beasts want are in `docs/units/packs.md`.
 
 A pack file holds:
 
@@ -93,6 +94,24 @@ Click a unit, or select units of one kind, and the command card grows a bottom r
 | buggy | outrider | 150 | faster, longer flame, regenerates |
 | rover | lancer | 200 | range 8.5, heavy slow shots |
 | rover | command car | 220 | allies within 3.5 tiles attack 20% faster |
+| wolf | hound | 120 | allies within 3 tiles attack 15% faster |
+| wolf | fox | 100 | fastest feet, quick bites, regen 8 |
+| bear | polar bear | 150 | 620 HP, armor 2, heavier cleaving swipes |
+| bear | rot panda | 150 | regen 12; a poison fire where it falls |
+| rhino | razorback | 150 | faster; thorns 10 |
+| rhino | herd buffalo | 180 | 650 HP, armor 5, taunts bugs within 2.5 tiles every 8 s; less damage |
+| mammoth | war elephant | 300 | 1,300 HP, armor 4, taunts; stomp stuns 2.5 s |
+| mammoth | tyrant bison | 250 | 60 damage, wider cleave, stomps every 11 s |
+| toad | bile hippo | 180 | 420 HP, armor 1, 50-damage globs with a bigger splash |
+| toad | iron lobster | 150 | armor 3, faster, smaller lobs |
+| quillback | spinehunter | 130 | heavier spines with a small splash |
+| quillback | wildquill | 110 | twice the fire rate, quick feet; less HP |
+| snapper | stinkback | 130 | its spit slows |
+| snapper | igniter | 150 | a fire cone instead of spit |
+| croc | spearjaw | 220 | burrowed: range 9.5, one 80-damage spike |
+| croc | sand serpent | 220 | burrowed: wider splash that slows |
+| bat | night owl | 150 | range 6.5, heavier shots that daze 0.3 s |
+| bat | crow | 120 | faster wings and strikes |
 
 ## Abilities: active, mode, passive
 
@@ -100,7 +119,7 @@ The rule is about the battle, not the build phase. The build phase can be deep: 
 
 - **Active (Q):** aimed or instant, on a cooldown. The command card shows it; Q casts it.
 - **Prep active:** used in the build phase and then kept up by the unit (`"rebuild": true`): builders place turrets by hand before the wave and rebuild them on the same spot during it.
-- **Mode (E):** set in the build phase and left alone, like a siege tank. A howitzer sieged cannot move, reaches 11 tiles, splashes, and cannot hit bugs within 2 tiles. Switching is instant in the build phase and takes 3 s mid-wave (rooted, not firing, a ring fills). `sim.set_mode(id, on)`; the bot sieges its howitzers once they reach their posts.
+- **Mode (E):** set in the build phase and left alone, like a siege tank (the burrower's `burrow` works the same way). A howitzer sieged cannot move, reaches 11 tiles, splashes, and cannot hit bugs within 2 tiles. Switching is instant in the build phase and takes 3 s mid-wave (rooted, not firing, a ring fills). `sim.set_mode(id, on)`; the bot switches on every unit's mode once it reaches its post.
 - **Passive:** needs no input. `passive` in the stats: `armor` (flat cut from every bite), `regen` (HP a second, up to `regen_cap` of max), `thorns` (damage back to the biter), `taunt` ({radius, time, every}), `aura` ({radius, dmg, rate} for allies in the room), `death` ({kind: napalm or charge, radius, dps or dmg, time}), `chill` ({slow, time} on its hits). An ability with `"auto": true` is used by the unit itself (it shows on the card with no key).
 
 Per unit:
@@ -118,8 +137,14 @@ Per unit:
 | howitzer | mode (siege) | set in prep and never touched, as in the original. |
 | walker | passive (armor, regen to 50%) | a wall that looks after itself. |
 | buggy, rover | none | plain bodies and guns. |
+| iron sergeant | mode (siege) | a hero tank; sieged in prep like the howitzer. |
+| war engine | active (barrage) | the machines' great hero; also repairs itself and speeds allies' attacks. |
+| beasts | passive | regen on almost all; armor, thorns, taunts, auras and death blasts instead of buttons. |
+| mammoth | auto (quake) | stomps by itself when 3 or more bugs crowd it. |
+| croc (burrower) | mode (burrow) | burrowed in prep, it is a rooted spine shooter; never touched in the wave. |
+| pack alpha, sky eagle | passive | beast heroes with no button: an aura lion and a flying striker. |
 
-Mid-wave, bundles average under one active kind each (volley in most, charge in some, none from builders or machines); none asks for more than two. A room gets two rolls a round plus heroes, so it usually holds 2 or 3 active kinds.
+Mid-wave, bundles average under one active kind each (volley in most, charge in some, none from builders, beasts or machines); none asks for more than two. A room gets two rolls a round plus heroes, so it usually holds 2 or 3 active kinds.
 
 ## Adding a unit
 
@@ -163,7 +188,7 @@ Mid-wave, bundles average under one active kind each (volley in most, charge in 
 
 ## Code
 
-- **Rules:** `sim/squad.gd` (rules), `sim/squad_defs.gd` (numbers and the pack loader), `data/squad/packs/*.json` (units, variants, heroes, bundles), `sim/squad_bot.gd` (the scripted player: rolls, heroes, 40% of the leftover chips on each kind's first path, guards, then sieges and readies).
+- **Rules:** `sim/squad.gd` (rules), `sim/squad_defs.gd` (numbers and the pack loader), `data/squad/packs/*.json` (humans, beasts, machines: units, variants, heroes, bundles), `sim/squad_bot.gd` (the scripted player: rolls, heroes, 40% of the leftover chips on each kind's first path, guards, then sieges and readies).
 - **View:** `view/squad_view.gd` (view and input).
 - **Art:** units and bugs are Fluent Emoji flat (`art/fluent/`, loaded by `view/fluent.gd`). Units name their emoji in their pack file; bugs, turrets and the hive are mapped in `view/sprites.gd`.
 - **Tests:** `tests/squad_check.gd` checks the rules, the gacha, packs, paths, modes, passives, rooms, a full scripted run, and the controls through the real view.
