@@ -1,8 +1,9 @@
 extends Node2D
-## Squad defense on screen, played like an RTS. Between rounds the
-## player picks an artifact and places it in the room left of the base. Left-drag box-selects, a click picks one unit (double-click: every one
-## of its kind) or focuses the room under it, right-click moves, or attacks the enemy under
-## it. F then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
+## Squad defense on screen. Between rounds the player picks an artifact and places it in the room
+## left of the base. In the build phase the squad is moved into place like in an RTS; once the wave
+## starts everyone holds and only abilities are left to use. Left-drag box-selects, a click picks one unit (double-click: every one
+## of its kind) or focuses the room under it, right-click moves,
+## Q uses the lead unit's ability, E switches its mode
 ## (siege). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
 ## 1-9 recalls it. Tab goes from room to room. WASD, arrow keys or
 ## a middle-drag pan, the wheel zooms, Space looks at the busiest room. A finished run offers
@@ -71,7 +72,7 @@ var paused := false
 var menu := false
 var selected: Array = []
 var groups := {}
-var mode := "" # "", "attack" or "cast": the next left click is an order
+var mode := "" # "", "cast", "tunnel" or "regrow": the next left click is an order
 var ui: Node2D
 var fx := Fx.new()
 var anim := Anim.new()
@@ -610,12 +611,6 @@ func _key(k: InputEventKey) -> void:
 	if menu:
 		return
 	match k.keycode:
-		KEY_F:
-			if not selected.is_empty():
-				mode = "attack"
-		KEY_H:
-			sim.order(selected, "hold")
-			mode = ""
 		KEY_Q:
 			_ability()
 		KEY_E:
@@ -734,10 +729,6 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 	if hit != "":
 		return
 	var p := board_at(at)
-	if mode == "attack":
-		_order_at(p, "attack_move", shift)
-		mode = "attack" if shift else ""
-		return
 	if mode == "cast":
 		# Smart cast: of the selected units of the lead's kind that are ready, the one nearest the spot.
 		var lead := _lead()
@@ -808,27 +799,12 @@ func _unit_under(p: Vector2) -> Dictionary:
 	return best
 
 
-func _bug_under(p: Vector2) -> Dictionary:
-	for b: Dictionary in sim.bugs:
-		if _bug_air(b) and (b.pos - Vector2(0, _lift(true, b.id) / TILE)).distance_to(p) < D.BUGS[b.kind].r + 0.3:
-			return b
-	for b: Dictionary in sim.near(p, 0.3):
-		if not _bug_air(b):
-			return b
-	return {}
-
-
-## A right-click: attack the bug under the pointer, follow the troop under it, or move there.
-## Shift queues it.
+## A right-click in the build phase: follow the troop under the pointer, or move there. Shift queues
+## it. In a wave everyone holds, so it does nothing.
 func _command(at: Vector2, shift: bool) -> void:
-	if selected.is_empty():
+	if selected.is_empty() or sim.state != "build":
 		return
 	var p := board_at(at)
-	var bug := _bug_under(p)
-	if not bug.is_empty():
-		sim.order(selected, "attack", bug.pos, bug.id, shift)
-		_marks.append({"pos": px(bug.pos), "col": Ui.BAD, "t": 0.0})
-		return
 	var mate := _unit_under(p)
 	if not mate.is_empty():
 		var rest := _carry_command(mate)
@@ -837,15 +813,6 @@ func _command(at: Vector2, shift: bool) -> void:
 	else:
 		sim.order(selected, "move", p, -1, shift)
 		_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
-
-
-func _order_at(p: Vector2, type: String, shift: bool) -> void:
-	var bug := _bug_under(p)
-	if not bug.is_empty():
-		sim.order(selected, "attack", bug.pos, bug.id, shift)
-	else:
-		sim.order(selected, type, p, -1, shift)
-	_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
 
 
 ## Scrolls the open shop when the pointer is over its panel; false leaves the scroll to the map.
@@ -930,8 +897,6 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			"leave": leave.emit()
 			"ability": _ability()
 			"mode": _mode()
-			"attack": mode = "attack"
-			"hold": sim.order(selected, "hold")
 			"cross": _cross()
 		return action
 	return ""
@@ -1175,7 +1140,7 @@ func _draw() -> void:
 		Ui.text_sharp(self, f.pos - Vector2(0, 20 + 30 * k), f.text, Ui.BODY, Color(f.col, 1.0 - k * k), zoom, base)
 	if mode != "":
 		var p := px(board_at(_mouse))
-		var col: Color = Ui.BAD if mode == "attack" else _col(_lead().get("kind", ""))
+		var col: Color = _col(_lead().get("kind", ""))
 		Pix.ring(self, p, 14.0, col)
 		Pix.line(self, p - Vector2(20, 0), p - Vector2(8, 0), col)
 		Pix.line(self, p + Vector2(8, 0), p + Vector2(20, 0), col)
@@ -1470,7 +1435,7 @@ func _draw_ui() -> void:
 	_room_badges()
 	if sim.state == "build":
 		var r := Rect2(end + 10, top, 132, BAR_H)
-		_button(r, "Ready %d" % ceili(sim.build_left), "ready", true)
+		_button(r, "Ready", "ready", true)
 	_button(Rect2(s.end.x - 20 - 92, top, 92, BAR_H), "Menu", "menu")
 	_draw_draw_panel()
 	_draw_selection()
@@ -1594,19 +1559,23 @@ func _draw_shop(shop: Array) -> void:
 		Ui.box(ui, thumb, Ui.FAINT if _shop_grab == INF else Ui.MUTED, 0)
 
 
-## Bottom right, as in StarCraft: the command card, a grid of orders and the lead unit's ability.
+## Bottom right, as in StarCraft: the command card, empty when the lead unit has nothing to press.
 func command_rect() -> Rect2:
-	var rows := 2 if path_kind() != "" else 1
-	var cols := 5 if not selected.is_empty() and _crossing(_lead()) != "" else 4
-	var w := cols * CMD + (cols - 1) * 6 + 20
-	var h := rows * CMD + (rows - 1) * 6 + 20
-	return Rect2(screen.end.x - 20 - w, screen.end.y - 20 - h, w, h)
+	var cols := 0
+	var rows := 0
+	for c: Dictionary in _commands(_lead()) if not selected.is_empty() else []:
+		cols = maxi(cols, c.slot % 10 + 1)
+		rows = maxi(rows, c.slot / 10 + 1)
+	var size := Vector2.ZERO if cols == 0 else Vector2(cols, rows) * CMD + Vector2(cols - 1, rows - 1) * 6 + Vector2(20, 20)
+	return Rect2(screen.end - Vector2(20, 20) - size, size)
 
 
 func _draw_command_card() -> void:
 	if selected.is_empty():
 		return
 	var box := command_rect()
+	if not box.has_area():
+		return
 	Ui.panel(ui, box)
 	var lead := _lead()
 	var tip := []
@@ -1639,44 +1608,39 @@ func _draw_command_card() -> void:
 		_draw_tip(Rect2(Vector2(r.position.x, box.position.y), r.size), tip[1].title + ("  (%s)" % tip[1].key if tip[1].key != "" else ""), tip[1].text)
 
 
-## The buttons the selection's lead unit shows, in fixed slots: Hold and Attack, then its active
-## ability, prep mode and way across rooms (slot 4, only when it has one), then its paths on a
-## second row (slots 10 on). Abilities it lacks leave no button.
+## The buttons the selection's lead unit shows: its active ability, its mode and, in the build
+## phase, its way across rooms, then its paths on a row of their own. What it lacks leaves no gap,
+## and a unit with none of these has no card.
 func _commands(lead: Dictionary) -> Array:
-	var out: Array = [
-		{"slot": 0, "action": "hold", "key": "H", "glyph": "🛡️", "title": "Hold", "text": "Hold position: never moves, and neither allies\nnor enemies can push it.", "hot": false},
-		{"slot": 1, "action": "attack", "key": "F", "glyph": "⚔️", "title": "Attack", "text": "Attack-move: walk to a spot and fight\neverything met on the way.", "hot": mode == "attack"},
-	]
-	for c: Dictionary in out:
-		c.col = Ui.ACCENT
-		c.wait = 0.0
-		c.px = "icon_" + c.action
+	var out: Array = []
 	if lead.is_empty():
 		return out
 	var s := sim.ustats(lead)
 	var a: Dictionary = s.get("ability", {})
 	if not a.is_empty():
 		var auto: bool = a.get("auto", false)
-		out.append({"slot": 2, "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + a.name,
+		out.append({"slot": out.size(), "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + a.name,
 			"title": ABILITY_KEYS.get(a.name, a.name.capitalize()), "text": ability_text(a), "hot": mode == "cast", "col": _col(lead.kind),
 			"wait": clampf(lead.ab / a.cd, 0.0, 1.0) if lead.ab > 0.0 else 0.0})
 	var md: Dictionary = s.get("mode", {})
 	if not md.is_empty():
-		out.append({"slot": 3, "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"), "px": "icon_" + md.name,
+		out.append({"slot": out.size(), "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"), "px": "icon_" + md.name,
 			"title": ABILITY_KEYS.get(md.name, md.name.capitalize()), "text": ability_text(md),
 			"hot": lead.mode_to if lead.shift > 0.0 else lead.moded, "col": _col(lead.kind),
 			"wait": clampf(lead.shift / md.time, 0.0, 1.0) if lead.shift > 0.0 else 0.0})
 	var cross := _cross_button(lead)
 	if not cross.is_empty():
+		cross.slot = out.size()
 		out.append(cross)
 	# The bottom row: this kind's paths, bought for every selected unit; there is no going back.
 	var kind := path_kind()
+	var row := 0 if out.is_empty() else 10
 	if kind != "":
 		var paths: Array = D.stats(kind).paths
 		for i in paths.size():
 			var v: String = paths[i]
 			var cost: int = D.stats(v).cost
-			out.append({"slot": 10 + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "col": _col(v), "wait": 0.0,
+			out.append({"slot": row + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "col": _col(v), "wait": 0.0,
 				"title": "Become %s" % _name(v), "text": "%s\n%s\n%d chips per unit. There is no going back." % [_desc(v), path_gist(kind, v), cost]})
 	return out
 
@@ -1952,7 +1916,7 @@ func _draw_end() -> void:
 ## The way across the lead unit has: "unload" (a transport), "tunnel" (a beast, once there is
 ## creep), "regrow" (a plant), or "".
 func _crossing(lead: Dictionary) -> String:
-	if lead.is_empty() or not sim.units.has(lead):
+	if lead.is_empty() or sim.state != "build" or not sim.units.has(lead):
 		return ""
 	if sim.carry(lead) > 0:
 		return "unload"

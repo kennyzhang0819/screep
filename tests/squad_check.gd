@@ -30,6 +30,7 @@ func _initialize() -> void:
 	check_micro()
 	check_walls()
 	check_waves()
+	check_solid()
 	check_hive()
 	check_gacha()
 	check_abilities()
@@ -481,7 +482,7 @@ func check_walls() -> void:
 			expect(worst < 2.6 and not inside, "%ss never jump or enter rock in %s (worst step %.2f walks)" % [kind, layout, worst])
 
 
-## A round is five waves, each held until the last one is dead.
+## Waves are one size and come on a clock; a round ends once every bug is dead.
 func check_waves() -> void:
 	var sim := fresh(1, [], "hall", 1)
 	var more := true
@@ -494,23 +495,63 @@ func check_waves() -> void:
 			w.round = r
 			w.ready()
 			w.hive_hp = 1e9
-			for i in int((D.WAVE_SIZE * D.SPAWN_GAP + 1.0) * Squad.TICK_HZ):
+			for i in 20 * Squad.TICK_HZ:
 				w.step()
-			expect(w.bugs.size() + w._queue.size() == D.WAVE_SIZE * w.waves_in(r) and w._in_wave == 0 and w.wave == 1, "round %d, %d rooms: a wave is the same size" % [r, rooms])
+				if w._due == 0:
+					break
+			expect(w.bugs.size() + w._queue.size() == D.WAVE_SIZE * w.waves_in(r) and w._queue.size() == D.WAVE_SIZE * (w.waves_in(r) - w.wave), "round %d, %d rooms: a wave is the same size" % [r, rooms])
 			expect(w.bugs.all(func(b: Dictionary) -> bool: return b.max_hp == D.BUGS[b.kind].hp), "round %d: bugs are no tougher" % r)
+	# Waves come on the clock, whether the field is full or empty.
 	sim.ready()
-	run(sim, D.WAVE_SIZE * D.SPAWN_GAP + 1.0)
-	expect(sim.wave == 1 and sim.bugs.size() == D.WAVE_SIZE, "the first wave comes whole")
 	sim.hive_hp = 1e9
-	for b: Dictionary in sim.bugs:
-		b.hp = 1e9
-	run(sim, 30.0)
-	expect(sim.wave == 1, "the next wave waits while any bug is alive")
+	var called: Array = []
+	for i in int((D.WAVE_EVERY * 4 + 1.0) * Squad.TICK_HZ):
+		var was := sim.wave
+		sim.step()
+		if sim.wave > was:
+			called.append(i)
+		if sim.wave == 1:
+			sim.bugs.clear()
+	var gaps := range(1, called.size()).map(func(i: int) -> int: return called[i] - called[i - 1])
+	expect(called.size() == 5 and gaps.all(func(g: int) -> bool: return absi(g - int(D.WAVE_EVERY * Squad.TICK_HZ)) <= 1), "a wave comes every WAVE_EVERY seconds, cleared or not (%s)" % [gaps])
+	for i in 60 * Squad.TICK_HZ:
+		sim.step()
+		for b: Dictionary in sim.bugs:
+			b.hp = 1e9
+	expect(sim.state == "wave" and sim._queue.is_empty() and sim.wave == sim.waves_in(1), "the round goes on while any bug is alive")
 	sim.bugs.clear()
-	run(sim, D.WAVE_GAP - 0.5)
-	expect(sim.bugs.is_empty() and sim.state == "wave", "and a moment after the last one falls")
-	run(sim, 1.0)
-	expect(sim.wave == 2 and not sim.bugs.is_empty(), "then it comes")
+	sim.step()
+	expect(sim.round == 2, "and ends when the last one falls")
+
+
+## Bodies are solid: a crowd never squeezes through a gap a bug does not fit, or into each other.
+func check_solid() -> void:
+	for lane: Array in [[[-1.0, 0.0, 1.0], "hold", false], [[-1.0, 0.0, 1.0], "stop", false], [[-0.75, 0.75], "hold", false], [[-1.1, 1.1], "hold", true]]:
+		for r: int in [1, D.CHARGE_ROUND]:
+			var sim := fresh(3, [], "hall", 1)
+			sim.round = r
+			var x: float = sim.rooms[0].hi.x
+			for y: float in lane[0]:
+				var u := sim._add_unit("guard", sim.rooms[0].centre, 1, 0)
+				u.pos = Vector2(x - 0.5, D.LANE_ROW + 0.5 + y)
+				u.order.at = u.pos
+				u.hp = 1e9
+				u.max_hp = 1e9
+				if lane[1] == "hold":
+					sim.order([u.id], "hold")
+			sim.hive_hp = 1e9
+			sim.ready()
+			var past := false
+			var inside := 0.0
+			for i in 25 * Squad.TICK_HZ:
+				sim.step()
+				sim.events.clear()
+				for b: Dictionary in sim.bugs:
+					past = past or b.pos.x < x - 1.6
+					for u: Dictionary in sim.units:
+						inside = maxf(inside, 1.0 - b.pos.distance_to(u.pos))
+			expect(past == lane[2], "round %d, guards at %s on %s: bugs %s" % [r, lane[0], lane[1], "walk through a gap they fit" if lane[2] else "do not get past"])
+			expect(inside < 0.2, "and never stand inside a unit (deepest %.2f)" % inside)
 
 
 func check_fighting() -> void:
@@ -521,7 +562,7 @@ func check_fighting() -> void:
 	sim._queue = ["basic", "basic"]
 	sim.state = "wave"
 	var lowest: float = guard.hp
-	for i in 25 * Squad.TICK_HZ:
+	for i in 70 * Squad.TICK_HZ:
 		sim.step()
 		sim.events.clear()
 		lowest = minf(lowest, guard.hp)
@@ -753,6 +794,7 @@ func check_modes() -> void:
 	expect(sim.set_mode(h.id, false) and h.moded and h.shift > 0.0, "during a wave unsieging takes a while")
 	run(sim, D.stats("howitzer").mode.time + 0.1)
 	expect(not h.moded and h.shift <= 0.0, "then the unit is mobile again")
+	sim.state = "build"
 	sim.order([h.id], "move", c + Vector2(3, 0))
 	run(sim, 3.0)
 	expect(h.pos.distance_to(c + Vector2(3, 0)) < 0.6, "and walks")
@@ -1066,15 +1108,21 @@ func check_controls() -> void:
 	expect(v.selected == [one.id], "a click picks one unit")
 	await key(KEY_1, false)
 	expect(v.selected.size() == ids.size(), "Ctrl+1 saves a group and 1 brings it back")
-	await key(KEY_F, false)
-	expect(v.mode == "attack", "A waits for an attack-move target")
-	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, goal), true)
-	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, goal), false)
-	expect(v.mode == "" and sim.units[0].order.type == "attack_move", "the next click attack-moves")
-	await key(KEY_H, false)
-	expect(sim.units.all(func(u: Dictionary) -> bool: return u.order.type == "hold"), "H holds")
-	await tap_action(v, "hold")
-	expect(sim.units.all(func(u: Dictionary) -> bool: return u.order.type == "hold"), "the command card's Hold button holds")
+	expect(v._hits.all(func(h: Array) -> bool: return not h[1] in ["hold", "attack"]), "there are no Hold or Attack buttons")
+	run(sim, 90.0)
+	expect(sim.state == "build", "the build phase waits for Ready")
+	# Once the wave starts everyone holds where they stand, and orders are over.
+	sim.order(ids, "move", goal)
+	sim.ready()
+	sim.step()
+	var stood: Array = sim.units.map(func(u: Dictionary) -> Vector2: return u.pos)
+	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, goal), true)
+	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, goal), false)
+	run(sim, 1.0)
+	expect(sim.units.all(func(u: Dictionary) -> bool: return u.order.type == "hold") and sim.units.map(func(u: Dictionary) -> Vector2: return u.pos) == stood, "in a wave everyone holds and a right-click moves no one")
+	sim.state = "build"
+	sim._queue.clear()
+	sim.bugs.clear()
 	var archer: Dictionary = sim.units.filter(func(u: Dictionary) -> bool: return u.kind == "archer")[0]
 	v.selected = [archer.id]
 	await key(KEY_Q, false)

@@ -15,6 +15,8 @@ const TURRET_R := 0.45
 const HIVE_R := 0.6
 const STONE_R := 0.32
 const SLOP := 0.04 # how far two bodies may overlap before they push apart
+const SOLID_SLOP := 0.06 # and how far they ever may where one is solid to the other
+const CROWD := 0.85 # bugs in a pack squeeze this close to each other
 const SHOT_SPEED := 14.0
 
 var rng := RandomNumberGenerator.new()
@@ -51,7 +53,6 @@ var artifacts: Array = [] # artifact id by slot of the artifact room, row by row
 var vault := Rect2i() # the artifact room's cells; nothing can walk there
 var _perks := {} # artifact effect -> its sum
 var unlocked: Array = [] # base kinds rolls, heroes and the shop may give
-var build_left := D.BUILD_TIME
 var hive_hp := D.HIVE_HP
 var hive_cd := 0.0
 var hive_aim := PI
@@ -62,7 +63,8 @@ var buffs := {"dmg": 0.0, "hp": 0.0, "rate": 0.0}
 
 var _queue: Array = []
 var _spawn_t := 0.0
-var _in_wave := 0 # bugs of the current wave sent so far
+var _wave_t := 0.0 # seconds to the next wave
+var _due := 0 # bugs of the waves called so far that have not come up yet
 var _next_id := 1
 var _fields := {} # (target cell, room) -> distance field, for move orders
 var _bucket := {} # cell -> bugs in it, rebuilt each tick
@@ -139,7 +141,6 @@ func _open_round() -> void:
 	add_room(pool[rng.randi_range(0, pool.size() - 1)])
 	draft.clear()
 	state = "build"
-	build_left = D.BUILD_TIME
 	chips += _stipend() + int(perk("chips"))
 	hive_hp = minf(D.HIVE_HP, hive_hp + perk("repair"))
 	for id: String in artifacts:
@@ -595,8 +596,11 @@ func unit_stat(u: Dictionary, key: String) -> float:
 ## type: move, attack (a bug id), attack_move, hold, stop, board (`target` a transport to ride in)
 ## or load (a transport fetching unit `target`). With `queue` the order waits behind
 ## the unit's current orders (Shift). A compact group sent outside its own spread keeps its
-## formation; otherwise every unit heads for the same point and they ball up there.
+## formation; otherwise every unit heads for the same point and they ball up there. Orders are for
+## the build phase: in a wave everyone holds.
 func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := false) -> void:
+	if state == "wave":
+		return
 	var group: Array = []
 	for id: int in ids:
 		var u := _unit(id)
@@ -637,6 +641,11 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 		u.since = 0.0
 		if type == "move":
 			u.wind = 0.0
+
+
+## Standing idle at `at`: on hold in a wave, where nobody moves.
+func _rest(at: Vector2) -> Dictionary:
+	return {"type": "hold" if state == "wave" else "stop", "at": at, "target": -1}
 
 
 ## The unit's next queued order, or standing idle where it is.
@@ -744,7 +753,7 @@ func _hop(u: Dictionary, at: Vector2, a: Dictionary) -> bool:
 	if not u.air:
 		u.room = r
 	u.queue.clear()
-	u.order = {"type": "stop", "at": at, "target": -1}
+	u.order = _rest(at)
 	u.wind = 0.0
 	return true
 
@@ -889,7 +898,7 @@ func set_mode(id: int, on: bool) -> bool:
 		return false
 	u.mode_to = on
 	u.queue.clear()
-	u.order = {"type": "hold" if on else "stop", "at": u.pos, "target": -1}
+	u.order = {"type": "hold", "at": u.pos, "target": -1} if on else _rest(u.pos)
 	u.wind = 0.0
 	u.walking = false
 	if state != "wave":
@@ -908,7 +917,7 @@ func _max_bark(u: Dictionary) -> float:
 ## A transport drops everyone it carries around itself, onto the floor of the room under it.
 func unload(id: int) -> bool:
 	var h := _unit(id)
-	if h.is_empty() or h.cargo.is_empty() or over() or room_at(h.pos) < 0:
+	if h.is_empty() or h.cargo.is_empty() or over() or state == "wave" or room_at(h.pos) < 0:
 		return false
 	_drop(h, room_at(h.pos))
 	return true
@@ -934,7 +943,7 @@ func _put_back(u: Dictionary, at: Vector2, r: int) -> void:
 	u.creep_at = at
 	u.room = r
 	u.queue.clear()
-	u.order = {"type": "stop", "at": at, "target": -1}
+	u.order = _rest(at)
 	u.target = -1
 	u.walking = false
 	u.wind = 0.0
@@ -945,7 +954,7 @@ func _put_back(u: Dictionary, at: Vector2, r: int) -> void:
 ## A beast on creep burrows and surfaces on creep in another room after distance / speed seconds.
 func tunnel(id: int, at: Vector2) -> bool:
 	var u := _unit(id)
-	if over() or not can_tunnel(u):
+	if over() or state == "wave" or not can_tunnel(u):
 		return false
 	var to := tunnel_spot(u, at)
 	if to.x < 0:
@@ -962,7 +971,7 @@ func tunnel(id: int, at: Vector2) -> bool:
 ## A plant in a rooted room withers and sprouts by the Heartwood of rooted room `r` REGROW_TIME later.
 func regrow(id: int, r: int) -> bool:
 	var u := _unit(id)
-	if over() or not can_regrow(u) or r == u.room or not rooted(r):
+	if over() or state == "wave" or not can_regrow(u) or r == u.room or not rooted(r):
 		return false
 	units.erase(u)
 	_ids.erase(u.id)
@@ -1127,19 +1136,19 @@ func step() -> void:
 	# The view takes events after each step; a long run with no reader must not pile them up.
 	if events.size() > 4000:
 		events.clear()
-	if state == "build":
-		build_left -= DT
-		if build_left <= 0.0:
-			_start_wave()
-	elif state == "wave":
+	if state == "wave":
 		_spawn()
 	_fill_buckets()
+	for list: Array in [units, bugs]:
+		for x: Dictionary in list:
+			x.was = x.pos
 	_move_bugs()
 	_passives()
 	_move_units()
 	_collide()
 	_push_off_hive()
 	_keep_in_rooms()
+	_solid()
 	_update_turrets()
 	_update_hive()
 	_update_shots()
@@ -1169,7 +1178,7 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	var u := {"id": _id(), "kind": kind, "rank": rank, "pos": spot, "hp": 0.0, "max_hp": 0.0, "cd": 0.0, "ab": 0.0,
 		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
 		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "taunt_cd": 0.0,
-		"order": {"type": "stop", "at": spot, "target": -1}, "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "best": INF, "since": 0.0,
+		"order": _rest(spot), "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "best": INF, "since": 0.0,
 		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0, "regrow_cd": 0.0, "spread": 0.0, "ring": 0, "creep_at": spot,
 		"way": Vector2.INF, "way_to": Vector2i(-1, -1), "way_t": 0, "left": INF}
 	u.max_hp = unit_stat(u, "hp")
@@ -1199,6 +1208,13 @@ func _merge(kind: String, rank: int) -> void:
 
 func _start_wave() -> void:
 	state = "wave"
+	# Nobody sits out the fight in a transport.
+	for u: Dictionary in units.duplicate():
+		if not u.cargo.is_empty():
+			_drop(u, nearest_room(u.pos))
+	for u: Dictionary in units:
+		u.queue.clear()
+		u.order = _rest(u.pos)
 	_queue.clear()
 	var groups: Array = [["basic", waves_in(round) * D.WAVE_SIZE]]
 	# Groups take turns so a wave is a mix, not one kind after another.
@@ -1211,7 +1227,8 @@ func _start_wave() -> void:
 				g[1] -= 1
 				left = true
 	_spawn_t = 0.0
-	_in_wave = 0
+	_wave_t = 0.0
+	_due = 0
 	wave = 0
 	events.append({"type": "wave", "round": round})
 
@@ -1251,25 +1268,31 @@ func _stipend() -> int:
 	return D.CHIPS_PER_ROUND[mini(round, D.CHIPS_PER_ROUND.size()) - 1]
 
 
+## A wave is called every WAVE_EVERY seconds, cleared or not; its bugs come up as fast as there is room.
 func _spawn() -> void:
-	# The next wave holds until every bug of the last one is dead.
-	if _queue.is_empty() or (_in_wave == 0 and wave > 0 and not bugs.is_empty()):
-		return
+	if _queue.size() > _due:
+		_wave_t -= DT
+		if _wave_t <= 0.0:
+			_wave_t += D.WAVE_EVERY
+			_due = mini(_due + D.WAVE_SIZE, _queue.size())
+			wave += 1
 	_spawn_t -= DT
-	if _spawn_t > 0.0:
+	if _due <= 0 or _spawn_t > 0.0:
 		return
-	_in_wave += 1
-	if _in_wave == 1:
-		wave += 1
+	# Each bug comes up in a free spot of the nest's yard, or waits for one.
+	var at := nest
+	var free := false
+	for i in 8:
+		at = nest + Vector2(rng.randf_range(-3.0, 1.0), rng.randf_range(-2.0, 2.0))
+		free = walkable(Vector2i(at.floor())) and bugs.all(func(b: Dictionary) -> bool: return b.pos.distance_to(at) > 0.9)
+		if free:
+			break
+	if not free:
+		return
+	_due -= 1
 	_spawn_t = D.SPAWN_GAP
-	if _in_wave >= D.WAVE_SIZE:
-		_in_wave = 0
-		_spawn_t = D.WAVE_GAP
 	var kind: String = _queue.pop_front()
 	var s: Dictionary = D.BUGS[kind]
-	var at := nest + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))
-	if not walkable(Vector2i(at.floor())):
-		at = nest
 	bugs.append({"id": _id(), "kind": kind, "pos": at, "hp": s.hp, "max_hp": s.hp, "cd": 0.0, "stun": 0.0, "slow": 0.0,
 		"slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": rng.randi_range(0, 9), "biting": false})
 	_ids[bugs[-1].id] = bugs[-1]
@@ -1997,6 +2020,86 @@ func _collide() -> void:
 		if move[i] != Vector2.ZERO:
 			refs[i].pos = _slide(pos[i], pos[i] + move[i].limit_length(cap[i]), rad[i], bug)
 		_ease_off(refs[i], rad[i], cap[i] * 0.5, bug)
+
+
+## Bodies are solid: whatever a crowd pushes, no bug ends a tick inside a unit or turret, and no
+## walking unit inside a bug, a turret or a unit on Hold. One that cannot be eased clear stays where
+## it began the tick, so nothing squeezes through a gap it does not fit.
+func _solid() -> void:
+	var stand := {} # cell -> what stops a bug
+	var stop := {} # cell -> what stops a walking unit
+	for u: Dictionary in units:
+		if not u.air:
+			_put(stand, u)
+			if u.push == 0.0:
+				_put(stop, u)
+	for t: Dictionary in turrets:
+		_put(stand, t)
+		_put(stop, t)
+	for b: Dictionary in bugs:
+		_put(stop, b)
+	for u: Dictionary in units:
+		if u.walking and not u.air and u.push > 0.0:
+			_clear_of(u, D.stats(u.kind).r, stop, false)
+			if u.room >= 0 and room_at(u.pos) != u.room:
+				u.pos = u.was
+	# Bugs settle front to back, each clear of the ones ahead, so a pack queues instead of piling up.
+	var ranks: Array = []
+	for b: Dictionary in bugs:
+		ranks.append([-1.0 if b.biting else flow_at(b.pos), b.id, b])
+	ranks.sort()
+	for q: Array in ranks:
+		_clear_of(q[2], D.BUGS[q[2].kind].r, stand, true)
+		_put(stand, q[2])
+
+
+func _put(grid: Dictionary, x: Dictionary) -> void:
+	var c := Vector2i(x.pos.floor())
+	if not grid.has(c):
+		grid[c] = []
+	grid[c].append(x)
+
+
+## Moves `x` out of the solid bodies in `grid`, or back to where it began the tick if that fails
+## and it was better off there.
+func _clear_of(x: Dictionary, r: float, grid: Dictionary, bug: bool) -> void:
+	var close: Array = [] # [place, distance to keep]
+	# Only the cells a body of r 1 or less can reach from.
+	var lo := Vector2i((x.pos - Vector2.ONE * (r + 1.0)).floor())
+	var hi := Vector2i((x.pos + Vector2.ONE * (r + 1.0)).floor())
+	for cy in range(lo.y, hi.y + 1):
+		for cx in range(lo.x, hi.x + 1):
+			var k := Vector2i(cx, cy)
+			if not grid.has(k):
+				continue
+			for y: Dictionary in grid[k]:
+				var keep: float = r + _radius(y) - SOLID_SLOP
+				if bug and y.has("slow"):
+					keep *= CROWD
+				if y.id != x.id and y.pos.distance_squared_to(x.pos) < (keep + 0.2) * (keep + 0.2):
+					close.append([y.pos, keep])
+	if close.is_empty():
+		return
+	var p: Vector2 = x.pos
+	for i in 4:
+		var moved := false
+		for y: Array in close:
+			var d: Vector2 = p - y[0]
+			var len := d.length()
+			if len < y[1] and len > 0.0001:
+				p = _slide(p, y[0] + d / len * y[1], r, bug)
+				moved = true
+		if not moved:
+			break
+	# Out of a crowd a step at a time, never in a jump.
+	var speed: float = (D.BUGS if bug else D.UNITS)[x.kind].speed
+	p = x.was + (p - x.was).limit_length(maxf(x.pos.distance_to(x.was), 2.0 * speed * DT))
+	var now := 0.0
+	var before := 0.01
+	for y: Array in close:
+		now = maxf(now, y[1] - p.distance_to(y[0]))
+		before = maxf(before, y[1] - x.was.distance_to(y[0]))
+	x.pos = p if now <= before else x.was
 
 
 ## Eases a body whose edge is over rock (or a bug's over sandbags) off it, at most `most` a tick,

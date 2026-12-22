@@ -21,7 +21,7 @@ What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how S
 
 - **Draws:** a draw shows 3 bundles (`BUNDLES` in `sim/squad_defs.gd`). Picking one drops the whole crowd, plus any turrets and effects it includes. Merging is off (`MERGE := 0`), so the squad stays a crowd.
 - **Amber:** paid every round (`INCOME`) and saved between rounds. Champions cost 500 and great champions 1,000, the same tiers as Hero and Special.
-- **Enemies:** come in waves of one fixed size, more waves each round (`WAVE_SIZE`, `WAVES`, `WAVE_GAP`). For now there is one enemy: the basic melee bug, which only attacks ground units.
+- **Enemies:** come in waves of one fixed size, more waves each round (`WAVE_SIZE`, `WAVES`, `WAVE_EVERY`). For now there is one enemy: the basic melee bug, which only attacks ground units.
 - **Art:** every unit, bug and turret is a Fluent Emoji flat image (1,594 in `art/fluent/`, MIT). Kinds map to emoji in `view/sprites.gd`. People stand upright, hop while walking and mirror to face left or right; top-down creatures turn and sway as they walk. The older code-drawn figures are kept as a fallback.
 
 ## Next steps, in order

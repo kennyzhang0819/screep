@@ -13,6 +13,7 @@ const PATH_SHARE := 0.4 # of the chips left after heroes, the most spent on path
 const SETTLE := 8.0 # seconds of the build phase the bot waits at most for units to reach their posts
 
 var active := true
+var _since := 0 # the tick its build phase began
 var _built := "" # the sim and round whose build phase is done
 
 
@@ -30,6 +31,7 @@ func act(sim: Squad) -> void:
 		var key := "%d:%d" % [sim.get_instance_id(), sim.round]
 		if _built != key:
 			_built = key
+			_since = sim.tick
 			_build(sim)
 		if _settled(sim):
 			for u: Dictionary in sim.units:
@@ -87,7 +89,7 @@ func _paths(sim: Squad, budget: int) -> void:
 
 ## Ready once every unit with a mode has reached its post, or the bot has waited long enough.
 func _settled(sim: Squad) -> bool:
-	if sim.build_left < D.BUILD_TIME - SETTLE:
+	if sim.tick - _since > SETTLE * Squad.TICK_HZ:
 		return true
 	for u: Dictionary in sim.units:
 		if D.stats(u.kind).has("mode") and not u.moded and u.order.type != "stop":

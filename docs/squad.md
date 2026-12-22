@@ -9,8 +9,9 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
 - **Artifacts:** left of the base is a separate, closed 3 by 3 artifact room (`VAULT`). Every run starts with the Mint in its middle (`FIRST_ARTIFACT`), which pays the usual 2 coins a round. After every cleared round the player picks one of three artifacts the run does not have yet and sets it on a free slot (click the card then the slot, or drag it there); that opens the next round. Artifacts last the whole run and their effects add up. They are data: `data/squad/artifacts.json`, one entry each with a name, a line of text and effect keys (`coins`, `chips`, `dmg`, `hp`, `rate`, `units`, `regen`, `hero`, `cooldown`, `turret`, `cannon`, `repair`, `slow`, `exchange`) that the sim reads through `perk()`. Which slot an artifact stands on changes nothing yet. Each needs `art/pixel/artifact_<id>.png`, drawn by `tools/pixel/artifacts.py`.
 - **The chain:** the new room joins on the **nest side**: the newest room is the first line the bugs hit, the older rooms are the fall-backs behind it. The nest moves to stay in front; rooms already in the chain keep their place. The ground, rooms and the bugs' flow field are rebuilt from the chain (`sim.add_room`).
 - **Rounds:** 6 (`ROUNDS`), so a run that holds ends with 6 rooms.
-  - **Build phase:** up to 60 s to roll and place. Press Ready (R) to start early.
-  - **Wave:** every wave is the same size (`WAVE_SIZE`, 40 bugs) in every round and with any number of rooms. Later rounds send more of them (`WAVES`: 5, 7, 9, 11, 13, 15). The next wave comes `WAVE_GAP` (3 s) after every bug of the last one is dead, and the round ends when the last wave is dead. These numbers are placeholders: balancing waits until the game settles.
+  - **Build phase:** roll, buy and move units into place for as long as you like; Ready (R) starts the round.
+  - **Battle:** every unit holds where it stands and attacks whatever comes in reach. It takes no move orders, and no unit boards, tunnels or regrows; anyone still in a transport is dropped as the round starts. Abilities (Q) and modes (E) still work. Troops rolled or bought mid-battle land in the middle of their room and hold there.
+  - **Wave:** every wave is the same size (`WAVE_SIZE`, 40 bugs) in every round and with any number of rooms. Later rounds send more of them (`WAVES`: 5, 7, 9, 11, 13, 15). A wave comes every `WAVE_EVERY` (10 s), cleared or not, so waves overlap when the squad is slow; bugs with no room to come up wait under the nest. The round ends once every bug is dead. These numbers are placeholders: balancing waits until the game settles.
   - **Bug health** never grows.
   - **Charge:** from round 5, bugs run faster and lunge at the first unit they meet.
 - **Every round starts over** (`ROUND_RESETS` is true): when a round is cleared, every unit, turret, squad-wide effect, creep, coin and chip is wiped, and the next build phase pays fresh coins and chips. Rooms, the hive's damage and unlocks stay. Set it false to keep them all, with units healed by half.
@@ -212,8 +213,8 @@ Mid-wave, bundles average under one active kind each (volley in most, charge in 
   - Shift adds to or toggles the selection.
 - **Orders:**
   - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
-  - F then click attack-moves. H holds position. (WASD pans the camera, so attack is off A.) There is no Move or Stop button: right-click moves, attacks the enemy under the pointer, or follows the troop under it (the selection walks after that troop and waits beside it).
-  - The command card (bottom right) shows icon buttons for Hold and Attack, then the lead kind's ability (Q), mode (E) and way across rooms (R: Unload, Tunnel or Regrow, see Crossing rooms) only if it has them. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
+  - Orders are for the build phase: right-click moves, or follows the troop under the pointer. There are no Hold or Attack orders, since in battle everyone holds.
+  - The command card (bottom right) shows the lead kind's ability (Q), mode (E), in the build phase its way across rooms (R: Unload, Tunnel or Regrow, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
   - Shift with any order queues it. A click leaves a marker that is gone within half a second; there are no path lines.
   - A compact group sent outside its own spread keeps its formation; a spread-out group converges and balls up at the target.
 - **Pushing:**
@@ -221,7 +222,8 @@ Mid-wave, bundles average under one active kind each (volley in most, charge in 
   - Moving units push idle allies aside, so a front-line unit can walk to the back through its own army.
   - Foes never shove each other, as in StarCraft II. A standing or fighting unit is a wall to bugs, however many surround it; they flow around it. A walking unit slides off bugs that are biting, and splits the push with bugs that are walking.
   - Bugs pile up around a target instead of shoving through each other.
-  - Separation is soft, as in StarCraft II: overlaps are eased apart over a few ticks (`SEPARATE`), and no body is ever pushed faster than it walks (`PUSH_SPEED`). Bodies pushed into rock or out of their room slide back along the edge; nothing snaps or teleports.
+  - **Nothing phases** (`_solid`): bugs never enter a unit, a turret or a gap they do not fit, they queue instead of standing in each other (`CROWD` is how tightly they pack), and a walking unit cannot enter a bug, a turret or a unit on Hold. Three troops side by side close a hall.
+  - Separation between the rest is soft, as in StarCraft II: overlaps are eased apart over a few ticks (`SEPARATE`), and no body is ever pushed faster than it walks (`PUSH_SPEED`). Bodies pushed into rock or out of their room slide back along the edge; nothing snaps or teleports.
   - An idle unit nudged less than a tile (`SETTLE`) stays where it ends up; only a unit returning from a chase walks back to its post.
 - **Attacks and turning:**
   - Units turn almost at once (about 1,000°/s).

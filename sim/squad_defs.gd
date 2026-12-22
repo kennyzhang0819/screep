@@ -13,7 +13,7 @@ const ARTIFACT_FILE := "res://data/squad/artifacts.json"
 ## Rounds get harder by sending more waves, never bigger waves or tougher bugs.
 const WAVE_SIZE := 40 # bugs in every wave, whatever the round or the number of rooms
 const WAVES := [5, 7, 9, 11, 13, 15] # waves by round
-const WAVE_GAP := 3.0 # seconds from the last bug of a wave falling to the next wave
+const WAVE_EVERY := 10.0 # seconds from one wave to the next, whether or not the last one is dead
 const SPAWN_GAP := 0.05 # between bugs inside a wave
 ## Gacha: one pool of coins and one of chips, and every purchase is for every room. A coin rolls the
 ## basic gacha (each room gets its own random bundle, unseen until it lands) or is exchanged for a
@@ -29,7 +29,6 @@ const UNLOCK_EVERY := 2 # one more pick for every this many rounds survived
 const SOLO_BUNDLE := 900.0
 const EXCHANGE := [500, 1500] # chips one coin exchanges for, inclusive
 const HERO_COST := [500, 1000] # chips for a hero roll, a great hero roll
-const BUILD_TIME := 60.0 # seconds to roll and place before a wave starts by itself
 const HIVE_HP := 3000.0 # bugs that reach the hive stop and bite it; at 0 the run is lost
 const HIVE_GUN := {"dmg": 45.0, "rate": 2.0, "range": 7.0, "splash": 1.2} # a splash cannon on the hive
 const ROUND_RESETS := true # a cleared round wipes every unit, turret, squad effect, creep, coin and chip; false keeps them
@@ -37,7 +36,7 @@ const MERGE := 0 # three of a kind at one rank become one of the next; 0 keeps e
 const ALLY_POWER := 1.3 # every squad and turret hit; at 1.25 the scripted player falls in round 4 now that bugs cannot push units
 const RANK_MULT := 1.8 # hp and damage per rank above the first
 const CHARGE_ROUND := 5 # from this round bugs run faster and lunge at the first unit they meet
-const CHARGE_SPEED := 0.7
+const CHARGE_SPEED := 0.35
 const LUNGE := {"range": 4.0, "speed": 2.4, "time": 0.45}
 const FORMATION := 6.0 # a group no wider than this keeps its shape when sent past itself
 const TURN := 17.4 # radians a second: units turn almost at once, as in classic RTS
@@ -108,7 +107,7 @@ const FEATURE_IDS := ["", "plinth", "shrine", "high", "sandbag", "tar"]
 
 ## Enemies (the zombie is the only one): hp, dmg, rate, reach (how far past touching it hits), speed, r.
 const BUGS := {
-	"basic": {"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 3.15, "r": 0.5},
+	"basic": {"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5},
 }
 
 

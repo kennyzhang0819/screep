@@ -4,7 +4,7 @@ extends RefCounted
 ## the toughest bodies in an arc round it, cones and healers behind them, everyone else as close as
 ## their range asks. Coins become chips, and chips buy enough front, enough healers,
 ## then whatever hurts a crowd most. Abilities go one at a time at the thickest bunch in reach, never at bugs that are
-## already as good as dead, and the line re-forms between waves.
+## already as good as dead.
 
 const Squad := preload("res://sim/squad.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -13,11 +13,10 @@ const HANDS := 10 # ticks between two casts
 const WAIT := 14.0 # seconds of the build phase it waits at most for units to reach their places
 
 ## Knobs the balance tool can turn.
-var opts := {"arc": 2.2, "melee": "stop", "ranged": "hold", "buy": "crowd", "front": 0.2, "heal": 0.14, "hero": false, "cash": 2.0}
+var opts := {"arc": 2.2, "buy": "crowd", "front": 0.2, "heal": 0.14, "hero": false, "cash": 2.0}
 var _built := ""
 var _since := 0
 var _slots := {} # unit id -> where it should stand
-var _formed := false # the line has been set since the last wave fell
 var _next_cast := 0
 var _seen := {} # bug id -> where it was at the last look, for leading a shot
 
@@ -39,10 +38,6 @@ func act(sim: Squad) -> void:
 			_dig_in(sim)
 			sim.ready()
 		return
-	if sim.bugs.is_empty() and not _formed:
-		_form(sim)
-	if sim.tick % 6 == 0:
-		_walk(sim)
 	if sim.tick >= _next_cast and not sim.bugs.is_empty():
 		_next_cast = sim.tick + HANDS
 		_cast(sim)
@@ -166,7 +161,6 @@ func _mouth(sim: Squad, r: int) -> Vector2:
 
 
 func _form(sim: Squad) -> void:
-	_formed = true
 	_slots.clear()
 	for r in sim.rooms.size():
 		_form_room(sim, r)
@@ -235,25 +229,14 @@ func _stand(kind: String) -> float:
 	return clampf(s.range - 1.5, opts.arc + 1.0, 6.5)
 
 
-## Walks everyone to their place, then has them take their stance; true once all have.
+## Walks everyone to their place; true once all are there.
 func _walk(sim: Squad) -> bool:
 	var done := true
 	for id: int in _slots.keys():
 		var u := sim.find(id)
 		if u.is_empty():
 			_slots.erase(id)
-			continue
-		if u.moded or u.shift > 0.0:
-			continue
-		var near: bool = u.pos.distance_to(_slots[id]) <= 0.35
-		var fight := sim.state == "wave" and not sim.near(u.pos, 7.0).is_empty()
-		if near or fight:
-			var stance: String = opts.melee if _is_front(u.kind) else opts.ranged
-			if u.order.type != stance:
-				sim.order([id], stance)
-			if fight:
-				_formed = false
-		else:
+		elif not u.moded and u.pos.distance_to(_slots[id]) > 0.35:
 			done = false
 			if u.order.type != "move" or u.order.at.distance_to(_slots[id]) > 0.1:
 				sim.order([id], "move", _slots[id])
