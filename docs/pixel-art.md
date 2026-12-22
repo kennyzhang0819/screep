@@ -1,5 +1,7 @@
 # Pixel art
 
+This is the first art set, now the "old style" (`-- style=old`, or F10 in a run). The game draws the set in `art/rich/` by default: see [rich-style.md](rich-style.md).
+
 Squad defense draws its units, bugs, turrets, the stone wall and the hive from small hand-drawn PNGs
 in `art/pixel/`, one per kind. Every sprite is drawn by one script, `tools/pixel/roster.py`; never edit
 the PNGs by hand.
@@ -109,3 +111,12 @@ gaping, bats in the downstroke, vehicles with the barrel kicked back and a puff 
 ## HUD icons
 
 Commands (`icon_move`, `icon_stop`, `icon_hold`, `icon_attack`), abilities (`icon_<ability name>`, e.g. `icon_siege`), the coin and chip (`icon_coin`, `icon_chip`, 10 px, drawn inline with text) and room features (`plinth`, `shrine`, `high`, `sandbag`, `tar`) are drawn by `tools/pixel/icons.py` in the same palette and outline as the units. Run `python -I tools/pixel/icons.py`; it rewrites them and the contact sheets `_icons.png` / `_icons_dark.png`. A new ability needs an `icon_<name>` there, or its button falls back to its emoji.
+
+## Study sprites
+
+`art/pixel_study/` holds seven example redraws (guard, zombie, sporecaller, bear, howitzer, lightning turret, hive) in a richer style learned from Terraria: outlines tinted per material, six tones per material, each part shaded on its own, texture in 1–3 px clusters. The game does not use them. `tools/pixel/study.py` draws them; to see them in play, write a full art folder and point the screenshot tool at it:
+
+    python -I tools/pixel/study.py --merge <dir>
+    godot --path . -s tools/squad_shot.gd -- out.png hall 14 guard,bear art=<dir>
+
+Downloaded reference sprites live in `refs/`, which git ignores. They belong to their makers: study them, never ship or trace them.

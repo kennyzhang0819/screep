@@ -1,0 +1,286 @@
+"""The rich style's drawing kit: material ramps, a sparse pixel figure, limbs, rotated weapons, sheets.
+
+A figure is drawn in its base canvas (0..n-1, feet on the bottom row) but may reach outside it: every
+frame of a sheet is a larger cell with the base canvas in its middle, so a swung sword has room.
+See docs/rich-style.md.
+"""
+import json, math, os
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+OUT = os.path.join(ROOT, "art", "rich")
+
+# Each material: outline tint, then deep, shade, mid, light, glint. Lights lean warm or cyan.
+RAMPS = {
+    "steel":  ["#1c2136", "#39415f", "#5f6b8a", "#8f9db6", "#c3cfd9", "#f7f8ee"],
+    "iron":   ["#17171f", "#2b2d3a", "#444858", "#666c7c", "#959ca8", "#d3d8d8"],
+    "stone":  ["#22222f", "#3d3f50", "#5b6072", "#7f8694", "#a9b0b5", "#dcdfd6"],
+    "white":  ["#2f3350", "#7d86a8", "#adb7cd", "#d8e0e8", "#f3f5f0", "#ffffff"],
+    "blue":   ["#101a49", "#1d3488", "#2c57cb", "#4a86ee", "#86bdff", "#d6f0ff"],
+    "navy":   ["#0e1230", "#1a2450", "#28397c", "#3c57a8", "#6284d0", "#a4c2f2"],
+    "gold":   ["#45200f", "#864617", "#c98426", "#f2bf45", "#ffe88a", "#fffbdc"],
+    "skin":   ["#4b2126", "#9c4f3c", "#d5855c", "#f3b887", "#ffdcb4", "#fff3dc"],
+    "wood":   ["#2a141b", "#4b2826", "#754430", "#a56a40", "#cf9a5e", "#f0cd8d"],
+    "leather":["#2b1716", "#54301f", "#80502e", "#ad7742", "#d6a566", "#f4d59c"],
+    "hair":   ["#24141a", "#3f2422", "#61382b", "#8a5638", "#b57d4e", "#dcae78"],
+    "ginger": ["#3f1610", "#83301a", "#c2541f", "#ec8434", "#ffb864", "#ffe2a6"],
+    "grey":   ["#2b2c38", "#5c6070", "#8b91a0", "#b9bfc8", "#e0e4e4", "#ffffff"],
+    "rot":    ["#15281f", "#2b4c37", "#4d7a4c", "#83ae5e", "#c0d983", "#eef5b5"],
+    "purple": ["#1c0f3a", "#3a2170", "#653aae", "#9563dc", "#cba2f8", "#f4e0ff"],
+    "dusk":   ["#171127", "#2a2140", "#43365f", "#63528a", "#8f7db4", "#c5b8dc"],
+    "red":    ["#390b1d", "#77172f", "#bd2d39", "#ea5a47", "#ffa078", "#ffe0bd"],
+    "orange": ["#43180f", "#8f3a16", "#d0641c", "#f79a34", "#ffcb6b", "#fff0bd"],
+    "bone":   ["#43303a", "#86685e", "#bd9f84", "#e6d2ae", "#faf0d4", "#ffffff"],
+    "leaf":   ["#10291f", "#1f5132", "#37833f", "#66b84e", "#afe070", "#ecf9ac"],
+    "olive":  ["#1b2316", "#364423", "#566a30", "#7f9444", "#b0bf68", "#e0e3a0"],
+    "cyan":   ["#0d2c4a", "#165f86", "#2aa2c0", "#64dcea", "#b5f8f5", "#ffffff"],
+    "ice":    ["#1b3566", "#3a6fae", "#6ea9dc", "#a6d8f6", "#d9f3ff", "#ffffff"],
+    "pink":   ["#431236", "#8b2766", "#cf4d8e", "#f58bb4", "#ffc4d6", "#fff0f2"],
+    "fire":   ["#5a1410", "#a82a14", "#e8581c", "#ff9d2e", "#ffdd5c", "#fffbd2"],
+    "smoke":  ["#2c2b33", "#46444d", "#66636b", "#8d8a8e", "#b6b3b1", "#dcdad4"],
+}
+BLOCKS = ("012345", "Aabcde", "Ffghij", "Kklmno", "Ppqrst", "Uuvwxy")
+INK = "#1a1420"
+WHITE = "#fbf7ea"
+
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
+def rnd(*k):
+    """A fixed 0..1 scatter per key, so every run draws the same sprite."""
+    n = 2166136261
+    for v in k:
+        n = ((n ^ (int(v) & 0xffff)) * 16777619) & 0xffffffff
+    n ^= n >> 13
+    return ((n * 1274126177) & 0xffffffff) / 4294967296.0
+
+
+def fur(x, y):
+    r = rnd((x + y) // 2, y // 2, 7)
+    return -1.0 if r < 0.24 else 0.9 if r > 0.74 else 0.0
+
+
+def smooth(x, y):
+    return 0.0
+
+
+def keyed(rows, ramps):
+    """An ASCII patch as {(x, y): colour}. Each ramp in turn owns one block of letters: 012345, Aabcde,
+    Ffghij, Kklmno, Ppqrst, Uuvwxy (line, deep, shade, mid, light, glint). '#' ink, 'W' white, '.' and
+    ' ' nothing."""
+    keys = {ch: (r, i) for r, b in zip(ramps, BLOCKS) for i, ch in enumerate(b)}
+    out = {}
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch == "#":
+                out[i, j] = INK
+            elif ch == "W":
+                out[i, j] = WHITE
+            elif ch not in " .":
+                out[i, j] = keys[ch]
+    return out
+
+
+class Tool:
+    """A held thing drawn pointing right (angle 0), gripped at `grip`; `tip` is where shots leave it."""
+
+    def __init__(self, rows, ramps, grip, tip=None, grip2=None):
+        self.px = keyed(rows, ramps)
+        self.grip = grip
+        w = max(x for x, _ in self.px)
+        self.tip = tip or (w, grip[1])
+        self.grip2 = grip2
+
+    def at(self, hand, deg):
+        """Pixels of the tool turned `deg` clockwise about the hand, chosen by coverage so thin blades keep
+        their width at every angle."""
+        if deg % 360 == 0:
+            ox, oy = math.floor(hand[0] - self.grip[0] + 0.5), math.floor(hand[1] - self.grip[1] + 0.5)
+            return {(ox + x, oy + y): c for (x, y), c in self.px.items()}
+        a = math.radians(deg)
+        ca, sa = math.cos(a), math.sin(a)
+        reach = 2 + max(math.hypot(x - self.grip[0], y - self.grip[1]) for x, y in self.px)
+        out = {}
+        sub = (-0.33, 0.0, 0.33)
+        for Y in range(int(hand[1] - reach) - 1, int(hand[1] + reach) + 2):
+            for X in range(int(hand[0] - reach) - 1, int(hand[0] + reach) + 2):
+                votes = {}
+                for sy in sub:
+                    for sx in sub:
+                        dx, dy = X + sx - hand[0], Y + sy - hand[1]
+                        q = (round(dx * ca + dy * sa + self.grip[0]), round(-dx * sa + dy * ca + self.grip[1]))
+                        c = self.px.get(q)
+                        if c is not None:
+                            votes[c] = votes.get(c, 0) + 1
+                if sum(votes.values()) >= 4:
+                    out[X, Y] = max(votes, key=lambda k: (votes[k], str(k)))
+        return out
+
+    def turn(self, p, hand, deg):
+        a = math.radians(deg)
+        x, y = p[0] - self.grip[0], p[1] - self.grip[1]
+        return (hand[0] + x * math.cos(a) - y * math.sin(a), hand[1] + x * math.sin(a) + y * math.cos(a))
+
+
+class Fig:
+    def __init__(self):
+        self.px = {}
+
+    def put(self, x, y, ramp, step):
+        self.px[int(x), int(y)] = (ramp, max(0, min(5, int(step))))
+
+    def dot(self, ramp, step, *pts):
+        for x, y in pts:
+            self.put(x, y, ramp, step)
+
+    def ink(self, c, *pts):
+        for p in pts:
+            self.px[p] = c
+
+    def cut(self, *pts):
+        for p in pts:
+            self.px.pop(p, None)
+
+    def paint(self, cells, rim=True):
+        """Lays cells over the figure. With `rim`, what they cover darkens to a line around them, so one
+        part never melts into the next."""
+        if rim:
+            for (x, y), c in cells.items():
+                line = (c[0], 0) if isinstance(c, tuple) else INK
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    q = (x + dx, y + dy)
+                    if q in self.px and q not in cells:
+                        self.px[q] = line
+        self.px.update(cells)
+
+    def g(self, x, y, rows, *ramps, rim=False):
+        self.paint({(x + i, y + j): c for (i, j), c in keyed(rows, ramps).items()}, rim)
+
+    def limb(self, pts, ramp, w=2, dark=0, rim=True):
+        """A thick jointed line, lit on its upper side."""
+        cells = {}
+        for a, b in zip(pts, pts[1:]):
+            n = max(1, int(max(abs(b[0] - a[0]), abs(b[1] - a[1])) * 2))
+            for i in range(n + 1):
+                k = i / n
+                x, y = a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
+                x0, y0 = math.floor(x - (w - 1) / 2 + 0.5), math.floor(y - (w - 1) / 2 + 0.5)
+                for dy in range(w):
+                    for dx in range(w):
+                        s = 3 - dark + (1 if dy == 0 and dx > 0 else 0) - (1 if dy == w - 1 and dx == 0 else 0)
+                        q = (x0 + dx, y0 + dy)
+                        cells[q] = (ramp, max(1, max(s, cells.get(q, (0, 0))[1])))
+        self.paint(cells, rim)
+        return cells
+
+    def ball(self, cx, cy, rx, ry, ramp, tex=smooth, lo=1, hi=4, rim=True, clip=None):
+        cells = {}
+        for y in range(int(cy - ry - 1), int(cy + ry + 2)):
+            for x in range(int(cx - rx - 1), int(cx + rx + 2)):
+                nx, ny = (x - cx) / rx, (y - cy) / ry
+                if nx * nx + ny * ny > 1.0 or (clip and not clip(x, y)):
+                    continue
+                nz = math.sqrt(max(0.0, 1.0 - nx * nx - ny * ny))
+                s = max(0.0, min(1.0, 0.42 + 0.16 * nx - 0.5 * ny + 0.22 * nz))
+                cells[x, y] = (ramp, max(lo, min(hi, round(s * (hi - lo) + lo + tex(x, y)))))
+        self.paint(cells, rim)
+
+    def box(self, x0, y0, x1, y1, ramp, lo=1, hi=4, rim=True):
+        cells = {}
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                s = hi - (hi - lo) * (y - y0) / max(1, y1 - y0) - (1 if x == x0 and x1 > x0 else 0)
+                cells[x, y] = (ramp, max(lo, min(hi, round(s))))
+        self.paint(cells, rim)
+
+    def shift(self, dx, dy):
+        self.px = {(x + dx, y + dy): c for (x, y), c in self.px.items()}
+
+    def render(self, cell, off):
+        """The figure in a cell-sized image, moved by `off`, with its tinted outline."""
+        im = Image.new("RGBA", (cell, cell))
+        px = {(x + off, y + off): c for (x, y), c in self.px.items()}
+        for (x, y), v in px.items():
+            if 0 <= x < cell and 0 <= y < cell:
+                im.putpixel((x, y), rgb(v if isinstance(v, str) else RAMPS[v[0]][v[1]]))
+        edge = {}
+        for (x, y), v in px.items():
+            if v == INK or (isinstance(v, tuple) and v[1] == 0):
+                continue
+            for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                q = (x + dx, y + dy)
+                if q not in px and q not in edge:
+                    edge[q] = INK if isinstance(v, str) else RAMPS[v[0]][0]
+        for (x, y), c in edge.items():
+            if 0 <= x < cell and 0 <= y < cell:
+                im.putpixel((x, y), rgb(c))
+        return im
+
+
+def deco(fn):
+    """Marks pixels that must not get an outline (glows, flames): painted after render."""
+    return fn
+
+
+class Pack:
+    """Collects kinds: a still for icons and a sheet of named animations, plus a manifest for the game."""
+
+    def __init__(self):
+        self.kinds = {}
+
+    def add(self, kind, n, cell, anims, tip=(0, 0), **meta):
+        """`anims`: name -> list of Fig. `tip`: where shots leave, in base-canvas pixels."""
+        frames, index = [], {}
+        off = (cell - n) // 2
+        for name, figs in anims.items():
+            index[name] = [len(frames), len(figs)]
+            frames += [f.render(cell, off) if isinstance(f, Fig) else f for f in figs]
+        sheet = Image.new("RGBA", (cell * len(frames), cell))
+        for i, im in enumerate(frames):
+            sheet.paste(im, (i * cell, 0))
+        # The icon: the first frame cut to a square round the figure, so no barrel is cropped.
+        x0, y0, x1, y1 = frames[0].getbbox()
+        side = max(x1 - x0, y1 - y0)
+        still = Image.new("RGBA", (side, side))
+        still.paste(frames[0].crop((x0, y0, x1, y1)), ((side - x1 + x0) // 2, side - (y1 - y0)))
+        info = {"n": n, "cell": cell, "anims": index, "tip": [round(tip[0] + 0.5 - n / 2, 1), round(tip[1] + 0.5 - n / 2, 1)]}
+        for k, v in meta.items():
+            info[k] = [round(v[0] + 0.5 - n / 2, 1), round(v[1] + 0.5 - n / 2, 1)] if k.endswith("tip") else v
+        self.kinds[kind] = {"still": still, "sheet": sheet, "frames": frames, "info": info, "n": n}
+
+    def save(self, name, out=OUT):
+        """Writes every kind added since the last save, and their manifest `<name>.json`."""
+        os.makedirs(out, exist_ok=True)
+        open(os.path.join(out, ".gdignore"), "w").close()
+        for k, d in self.kinds.items():
+            d["still"].save(os.path.join(out, k + ".png"))
+            d["sheet"].save(os.path.join(out, k + "_sheet.png"))
+        with open(os.path.join(out, name + ".json"), "w") as f:
+            json.dump({k: d["info"] for k, d in sorted(self.kinds.items())}, f, separators=(",", ":"))
+            f.write("\n")
+        n = sum(len(d["frames"]) for d in self.kinds.values())
+        print("%s: %d kinds, %d frames" % (name, len(self.kinds), n))
+        self.kinds = {}
+
+
+PACK = Pack()
+
+
+def contact(kinds, path, z=3, cols=None, bg=(46, 50, 64), names=True):
+    """Every frame of every kind, one row per kind."""
+    from PIL import ImageDraw
+    rows = [PACK.kinds[k] for k in kinds]
+    w = max(len(r["frames"]) * r["info"]["cell"] for r in rows) * z + 80
+    h = sum(r["info"]["cell"] for r in rows) * z
+    im = Image.new("RGB", (w, h), bg)
+    d = ImageDraw.Draw(im)
+    y = 0
+    for k, r in zip(kinds, rows):
+        c = r["info"]["cell"]
+        s = r["sheet"].resize((r["sheet"].width * z, c * z), Image.NEAREST)
+        im.paste(s, (80, y), s)
+        d.text((4, y + c * z // 2), k, fill=(230, 230, 235))
+        y += c * z
+    im.save(path)

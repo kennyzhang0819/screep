@@ -9,6 +9,8 @@ const Bot := preload("res://sim/squad_bot.gd")
 const View := preload("res://view/squad_view.gd")
 const Fluent := preload("res://view/fluent.gd")
 const Sprites := preload("res://view/sprites.gd")
+const Rich := preload("res://view/rich.gd")
+const Flair := preload("res://view/flair.gd")
 const Pix := preload("res://view/pix.gd")
 const Progress := preload("res://view/progress.gd")
 const App := preload("res://view/app.gd")
@@ -42,6 +44,7 @@ func _initialize() -> void:
 	await check_shop_scroll()
 	await check_crossing_controls()
 	await check_pixel_art()
+	await check_rich_art()
 	await check_title()
 	print("squad check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -1231,6 +1234,60 @@ func check_crossing_controls() -> void:
 
 ## Pixel art from a scratch folder under user://: a kind with a PNG draws at its canvas size times
 ## the texel, on the art grid; a kind without one falls back to its emoji; flyers hover.
+## The rich style: every unit of every pack, turret, bug, feature, artifact and icon has its art,
+## with the animations its role plays, and a fight in it runs and can be switched off again.
+func check_rich_art() -> void:
+	expect(not Rich.on and not Rich.has("guard"), "the rich style is off until it is turned on")
+	Rich.enable(true)
+	var kinds: Array = D.TURRETS.keys() + D.BUGS.keys() + D.UNITS.keys() + ["hive", "stone", "plinth", "shrine", "high", "sandbag", "tar"]
+	for f in DirAccess.get_files_at("res://art/pixel"):
+		if f.begins_with("icon_") and f.ends_with(".png"):
+			kinds.append(f.trim_suffix(".png"))
+	for id: String in D.ARTIFACTS:
+		kinds.append("artifact_" + id)
+	var none: Array = kinds.filter(func(k: String) -> bool: return not Rich.has(k) or Rich.still(k) == null or Rich.count(k, "idle") < 1)
+	expect(kinds.size() > 120 and none.is_empty(), "everything drawn on the board has rich art: " + str(none))
+	var lacking: Array = D.UNITS.keys().filter(func(k: String) -> bool:
+		var s: Dictionary = D.stats(k)
+		if s.speed > 0.0 and Rich.count(k, "walk") < 4:
+			return true
+		match s.get("role", ""):
+			"cone":
+				return maxi(Rich.count(k, "loop"), Rich.count(k, "loop@2")) < 3
+			"heal":
+				return Rich.count(k, "loop") < 3
+		if s.has("mode") and Rich.count(k, "s_idle") < 1:
+			return true
+		return s.get("dmg", 0.0) > 0.0 and maxi(Rich.count(k, "hit"), Rich.count(k, "hit@2")) < 3)
+	expect(lacking.is_empty(), "and every unit walks and attacks in several frames: " + str(lacking))
+	var dull: Array = D.UNITS.keys().filter(func(k: String) -> bool: return D.stats(k).get("dmg", 0.0) > 0.0 and not D.stats(k).get("role", "") in ["cone", "heal"] and not Flair.LOOK.has(k))
+	expect(dull.is_empty(), "and has its own attack look: " + str(dull))
+	expect(Rich.aim(-PI / 2.0) == 0 and Rich.aim(0.0) == 2 and Rich.aim(PI) == 2 and Rich.aim(PI / 2.0) == 4 and Rich.tip("astronaut", 0.0).x > 0.0 and Rich.tip("astronaut", PI).x < 0.0, "guns aim up and down and mirror to the left")
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(3)
+	v.paused = true
+	v.sim.pick(0)
+	for k: String in ["guard", "flamer", "sapper", "sage", "medic", "howitzer", "hauler", "bear", "toad", "dragon", "mammoth", "thornblade", "sporecaller", "elder_bloom"]:
+		v.sim._add_unit(k, v.sim.rooms[0].centre, 1, 0)
+	v.sim.state = "wave"
+	for i in 240:
+		if i % 20 == 0:
+			v.sim._queue = ["basic"]
+			v.sim._spawn_t = 0.0
+		v.sim.step()
+		v._take_events()
+		v._animate(Squad.DT)
+		if i % 40 == 0:
+			v.queue_redraw()
+			await process_frame
+	v.set_rich(false)
+	expect(not Rich.on and v.atk.get_script() == preload("res://view/attacks.gd") and Sprites.pixel("guard").get_size() == Vector2(16, 16), "switching it off brings the old art back")
+	v.queue_free()
+	await process_frame
+
+
 func check_pixel_art() -> void:
 	var dir := "user://pixel_check/"
 	DirAccess.make_dir_recursive_absolute(dir)

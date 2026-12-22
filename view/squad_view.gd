@@ -17,6 +17,9 @@ const Fx := preload("res://view/fx.gd")
 const Anim := preload("res://view/anim.gd")
 const Pix := preload("res://view/pix.gd")
 const Attacks := preload("res://view/attacks.gd")
+const Flair := preload("res://view/flair.gd")
+const Rich := preload("res://view/rich.gd")
+const RichFloor := preload("res://view/rich_floor.gd")
 
 signal leave
 signal unlock(kind: String) # a kind picked on the end screen, to keep for later runs
@@ -47,6 +50,7 @@ const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍�
 	"hop": "🌾", "unload": "📦", "tunnel": "🕳️", "regrow": "🌱"}
 const CREEP := Color("6b3f5e") # creep's purple-brown
 const BARK := Color("38bdf8")
+const RELIC_FPS := 7.0 # frames a second of an artifact's idle
 ## Stats a path's card compares with its base kind, and their short labels.
 const PATH_STATS := [["hp", "HP"], ["dmg", "DMG"], ["range", "RNG"], ["rate", "SPD"], ["speed", "MOVE"]]
 const TRAITS := {"armor": "Armor", "taunt": "Taunt", "chill": "Slow", "aura": "Aura", "thorns": "Thorns", "regen": "Regen", "death": "Blast"}
@@ -71,7 +75,7 @@ var mode := "" # "", "attack" or "cast": the next left click is an order
 var ui: Node2D
 var fx := Fx.new()
 var anim := Anim.new()
-var atk := Attacks.new()
+var atk: Attacks = Flair.new() if Rich.on else Attacks.new()
 
 var _terrain: Node2D
 var _acc := 0.0
@@ -220,6 +224,15 @@ func _ready() -> void:
 	restart()
 	if not Sprites.ready():
 		Sprites.bake(self)
+
+
+## Swaps the art style in play; effects in the air are dropped.
+func set_rich(yes: bool) -> void:
+	Rich.enable(yes)
+	atk = Flair.new() if Rich.on else Attacks.new()
+	atk.v = self
+	_terrain.queue_redraw()
+	_creep_layer.queue_redraw()
 
 
 func _layout() -> void:
@@ -415,7 +428,7 @@ func _animate(dt: float) -> void:
 	_beams = _beams.filter(func(b: Dictionary) -> bool: return b.t < 0.25)
 	_texts = _texts.filter(func(f: Dictionary) -> bool: return f.t < 1.1)
 	_marks = _marks.filter(func(m: Dictionary) -> bool: return m.t < MARK_TIME)
-	fx.portal(px(sim.nest), Ui.BAD, sim.state == "wave", dt)
+	fx.portal(px(sim.nest), (Color("83ae5e") if randf() < 0.5 else Color("9563dc")) if RichFloor.on() else Ui.BAD, sim.state == "wave", dt)
 	for u: Dictionary in anim.holds(sim.units):
 		var d := _unit_dims(u)
 		fx.plant(px(u.pos) + Vector2(0, d.y * 0.5 - 2 * T), maxf(4 * T, d.x * 0.36), Anim.side(u.face))
@@ -586,6 +599,9 @@ func _key(k: InputEventKey) -> void:
 			mode = ""
 		else:
 			menu = not menu
+		return
+	if k.keycode == KEY_F10:
+		set_rich(not Rich.on)
 		return
 	if k.keycode == KEY_F11:
 		var full := get_window().mode == Window.MODE_FULLSCREEN
@@ -926,6 +942,9 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 ## Floors, halls, rock and room features, all in whole art pixels: floors are a faint
 ## 16 px checker with a few specks per tile.
 func _draw_terrain() -> void:
+	if RichFloor.on():
+		_draw_deck()
+		return
 	var dark := Ui.dark()
 	var rock := Ui.BG.darkened(0.35) if dark else Ui.BG.darkened(0.1)
 	var floor := Ui.TRACK if dark else Ui.EMPTY
@@ -952,6 +971,45 @@ func _draw_terrain() -> void:
 	_draw_features(room)
 
 
+## The rich style's ground, built whole by view/rich_floor.gd, and where its moving pieces stand.
+func _draw_deck() -> void:
+	var map := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
+	_terrain.draw_rect(map.grow(4000.0), RichFloor.rock_col())
+	_fixed = []
+	if sim.rooms.is_empty():
+		return
+	_floor = {"deck": RichFloor.texture(RichFloor.paint(RichFloor.plan(sim)))}
+	_terrain.draw_texture_rect(_floor.deck, map.grow(RichFloor.PAD * TILE), false)
+	for i in sim.feature.size():
+		var c := Vector2i(i % sim.size.x, i / sim.size.x)
+		var at := px(Vector2(c) + Vector2(0.5, 0.5))
+		match D.FEATURE_IDS[sim.feature[i]]:
+			"shrine":
+				_fixed.append({"kind": "altar", "at": at - Vector2(0, 4 * T), "fps": 7.0, "from": 0.0})
+			"plinth":
+				_fixed.append({"kind": "deck_glow", "at": at, "fps": 4.0, "from": float(i % 4)})
+			"tar":
+				var h := absi(hash(c))
+				if h % 4 == 0 and sim.feature_at(Vector2(c + Vector2i.UP)) == "tar":
+					_fixed.append({"kind": "deck_bubble", "at": at, "fps": 5.0, "from": float(h % 40), "every": 24 + h / 7 % 16})
+
+
+## The nest, and whatever moves in the floor: one sprite each.
+func _draw_fixed(base: Transform2D) -> void:
+	for f: Dictionary in _fixed:
+		if not atk.view.has_point(f.at):
+			continue
+		var k := int(_time * f.fps + f.from)
+		if f.has("every"):
+			k = k % int(f.every)
+			if k >= Rich.count(f.kind, "idle"):
+				continue
+		Rich.draw(self, f.kind, "idle", k, f.at, false, base)
+	if atk.view.has_point(px(sim.nest)):
+		Rich.draw(self, "wound", "idle", int(_time * (11.0 if sim.state == "wave" else 6.0)), px(sim.nest), false, base)
+
+
+var _fixed: Array = [] # moving pieces of the rich floor: {kind, at (board px), fps, from, every (frames between plays)}
 var _floor := {} # the floor textures; held here because the canvas only keeps their ids
 
 
@@ -1070,6 +1128,8 @@ func _draw() -> void:
 	draw_set_transform_matrix(base)
 	fx.base = base
 	atk.view = Rect2(-pan / zoom, screen.size / zoom).grow(TILE * 2.0)
+	if RichFloor.on():
+		_draw_fixed(base)
 	_draw_artifacts(base)
 	_draw_hive(base)
 	for z: Dictionary in sim.zones:
@@ -1187,6 +1247,9 @@ func _busiest_room() -> int:
 ## The artifact room left of the base: nine plates and the buildings on them. While one is held, the
 ## free plates light up and it follows the pointer from plate to plate.
 func _draw_artifacts(base: Transform2D) -> void:
+	if RichFloor.on():
+		_draw_relics(base)
+		return
 	var r := Rect2(px(Vector2(sim.vault.position)), px(Vector2(sim.vault.size)))
 	Pix.box(self, Rect2(r.position + Vector2(0, 2 * T), r.size).grow(2 * T), 0, Color(0, 0, 0, 0.25))
 	Pix.box(self, r.grow(2 * T), 0, AMBER.darkened(0.45))
@@ -1204,8 +1267,33 @@ func _draw_artifacts(base: Transform2D) -> void:
 				Sprites.draw(self, "artifact_" + sim.draft[held], 0, c - Vector2(0, T), TILE, 0.0, base, Color(1, 1, 1, 0.7))
 
 
+## The same in the rich style, on the floor and walls view/rich_floor.gd built: a lit stand under each
+## artifact, and light running from them to the base.
+func _draw_relics(base: Transform2D) -> void:
+	var gap := px(Vector2(sim.vault.end.x + D.VAULT_GAP / 2.0, D.LANE_ROW + 0.5))
+	Rich.draw(self, "deck_pulse", "idle", int(_time * 9.0), gap + Vector2(0, 8 * T), false, base)
+	var over := sim.slot_at(board_at(_mouse)) if held >= 0 else -1
+	var lit := 0.55 + 0.45 * sin(_time * 5.0)
+	for i in sim.artifacts.size():
+		var c := px(sim.slot_pos(i))
+		var id: String = sim.artifacts[i]
+		var shown: String = id if id != "" else sim.draft[held] if i == over and held < sim.draft.size() else ""
+		if shown != "":
+			draw_texture_rect(RichFloor.stand(), Rect2(Pix.snap(c - Vector2.ONE * TILE / 2.0), Vector2.ONE * TILE), false)
+		if id == "" and held >= 0:
+			var cell := Rect2(c - Vector2.ONE * 7 * T, Vector2.ONE * 14 * T)
+			Pix.box(self, cell, 2, Color(SELECT, 0.12 + 0.12 * lit))
+			Pix.box_line(self, cell, 2, SELECT)
+		if shown != "":
+			Rich.draw(self, "artifact_" + shown, "idle", int(_time * RELIC_FPS) + i * 2, c - Vector2(0, 4 * T), false, base, Color.WHITE if id != "" else Color(1, 1, 1, 0.75))
+
+
 func _draw_hive(base: Transform2D) -> void:
 	var c := px(sim.hive)
+	if Rich.has("hive"):
+		var k := anim.clip("hive", Anim.HIVE_ID, {"face": 0.0, "time": _time})
+		Rich.draw(self, "hive", k[0], k[1], c, false, base)
+		return
 	var r := Rect2(c - Vector2.ONE * 10 * T, Vector2.ONE * 20 * T)
 	Pix.box(self, r, 3, AMBER)
 	Pix.box(self, r.grow(-T), 2, _plate_col())
@@ -1242,6 +1330,11 @@ func _plate_col() -> Color:
 
 ## A square plate of `n` art pixels with stepped corners, an edge and four rivets.
 func _plate(c: Vector2, n: int) -> void:
+	if RichFloor.on():
+		var pad := RichFloor.pad(n)
+		var size := pad.get_size() * T
+		draw_texture_rect(pad, Rect2(Pix.snap(c - size / 2.0), size), false)
+		return
 	var col := _plate_col()
 	var r := Rect2(Pix.snap(c - Vector2.ONE * n * T / 2.0), Vector2.ONE * n * T)
 	Pix.box(self, r, 2, col.darkened(0.35) if not Ui.dark() else col.lerp(Ui.TEXT, 0.3))
@@ -1257,6 +1350,10 @@ func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base)
 		return
 	_plate(c, 16)
+	if Rich.has(t.kind):
+		var k := anim.clip(t.kind, t.id, {"face": t.aim, "busy": true, "time": _time})
+		Rich.draw(self, t.kind, k[0], k[1], c - Vector2(0, 2 * T), Rich.left(t.aim), base)
+		return
 	Sprites.draw(self, t.kind, 0, c, TILE * 0.78, t.aim, base)
 
 
@@ -1313,6 +1410,11 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	var pose := anim.pose(u.id, u.face, ready, TILE)
 	pose.off += _hop(u.kind, u.id, u.walking)
 	var busy: bool = u.firing or (s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0)
+	if Rich.has(u.kind):
+		var k := anim.clip(u.kind, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal"],
+			"sieged": u.moded, "flying": u.air, "time": _time, "speed": s.speed})
+		Rich.draw(self, u.kind, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)
+		return
 	Sprites.draw(self, u.kind, _pose_frame(anim.attack_pose(u.id, ready, busy), _frame(u.id, u.walking)), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)
 	if Anim.SWORD.has(u.kind):
 		if Sprites.pixel(u.kind) != null:
@@ -1332,8 +1434,13 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 	var ready := clampf(1.0 - b.cd / 0.25, 0.0, 1.0) if b.biting else 0.0
 	var pose := anim.pose(b.id, b.aim, ready, TILE)
 	var walking: bool = not b.biting and b.stun <= 0.0
-	pose.off += _hop(b.kind, b.id, walking)
-	Sprites.draw(self, b.kind, _pose_frame(anim.attack_pose(b.id, ready, false), _frame(b.id, walking)), c + pose.off, s.r * TILE * 2.9, b.aim, base, tint * pose.tint, pose.tilt)
+	if Rich.has(b.kind):
+		var body := Rich.look(b.kind, b.look)
+		var k := anim.clip(body, b.id, {"face": b.aim, "ready": ready, "walking": walking, "time": _time, "speed": s.speed * (0.5 if b.slow_t > 0.0 else 1.0)})
+		Rich.draw(self, body, k[0], k[1], c + pose.off, Rich.left(b.aim), base, tint * pose.tint)
+	else:
+		pose.off += _hop(b.kind, b.id, walking)
+		Sprites.draw(self, b.kind, _pose_frame(anim.attack_pose(b.id, ready, false), _frame(b.id, walking)), c + pose.off, s.r * TILE * 2.9, b.aim, base, tint * pose.tint, pose.tilt)
 	if b.stun > 0.0:
 		var top := c - Vector2(0, _bug_dims(b).y * 0.5)
 		for i in 3:
@@ -1745,13 +1852,28 @@ func _draw_draft() -> void:
 			r.position.y -= 4
 		Ui.box(ui, r, Ui.CARD, 3, Ui.ACCENT if hot else Ui.INK, 2, 3 if hot else 2)
 		var pic := Sprites.pixel("artifact_" + id)
-		if pic != null:
+		if RichFloor.on():
+			_relic_card("artifact_" + id, Vector2(r.get_center().x, r.position.y + 78), 105.0)
+		elif pic != null:
 			_pixel_icon(ui, pic, Vector2(r.get_center().x, r.position.y + 72), 84.0)
 		Ui.text(ui, Vector2(r.get_center().x, r.position.y + 146), a.name, Ui.BODY, Ui.TEXT)
 		var lines := _wrap(a.desc, r.size.x - 32)
 		for k in lines.size():
 			Ui.prose(ui, Vector2(r.get_center().x - Ui.prose_w(lines[k]) / 2.0, r.position.y + 176 + k * 20), lines[k], Ui.MUTED)
 		_hits.append([r, "draft:%d" % i])
+
+
+## An artifact moving on its card: `size` HUD units are 21 art pixels, at a whole number of screen pixels
+## to each.
+func _relic_card(kind: String, at: Vector2, size: float) -> void:
+	var s := Sprites.screen_scale(ui)
+	var k := maxf(1.0, floorf(size * s / 21.0 + 0.01)) / s
+	ui.draw_set_transform((at * s).round() / s, 0.0, Vector2.ONE * k / T)
+	var step := Pix.step
+	Pix.step = T / 2.0
+	Rich.draw(ui, kind, "idle", int(_time * RELIC_FPS), Vector2.ZERO, false, Transform2D(0.0, Vector2.ONE * k / T, 0.0, (at * s).round() / s))
+	Pix.step = step
+	ui.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## The name and effect of the placed artifact under the pointer.
@@ -1953,6 +2075,11 @@ func _crossing_fx(e: Dictionary, at: Vector2) -> void:
 func _draw_creep() -> void:
 	if sim.rooms.is_empty() or not sim.creep.has(1):
 		return
+	if RichFloor.on():
+		var made := RichFloor.creep(sim)
+		_creep_tex = made.tex
+		_creep_layer.draw_texture_rect(_creep_tex, Rect2(made.rect.position * TILE, made.rect.size * TILE), false)
+		return
 	var lo := Vector2i(sim.size)
 	var hi := Vector2i(-1, -1)
 	for i in sim.creep.size():
@@ -2012,7 +2139,12 @@ func _draw_crossing_ground() -> void:
 				a += (float((h >> (i + k)) % 5) - 2.0) * 0.25
 				p += Vector2(cos(a), sin(a) * 0.6) * TILE * 0.4
 				pts.append(p)
-			Pix.polyline(self, pts, Color(root, 0.55))
+			if RichFloor.on():
+				Pix.polyline(self, pts, Color("2a141b"), 3)
+				Pix.polyline(self, pts, Color("754430"))
+				Pix.line(self, pts[0], pts[2], Color("a56a40"))
+			else:
+				Pix.polyline(self, pts, Color(root, 0.55))
 			Pix.dot(self, p, 1, Color(BARK, 0.7))
 	for a: Dictionary in sim.away:
 		var u: Dictionary = a.unit
@@ -2022,6 +2154,9 @@ func _draw_crossing_ground() -> void:
 			var dir: Vector2 = (a.to - a.from).normalized()
 			for i in 4:
 				Pix.dot(self, p - dir * TILE * (0.45 + 0.3 * i) + Vector2(0, (i % 2) * 2 * T), 3 - i / 2, Color(0.35, 0.25, 0.18, 0.7 - 0.15 * i))
+			if RichFloor.on():
+				Rich.draw(self, "deck_mound", "idle", int(_time * 10.0), p - Vector2(0, 4 * T), dir.x < 0.0, base)
+				continue
 			var bob := 0.5 + 0.5 * sin(_time * 6.0 * PI)
 			Pix.oval(self, p + Vector2(0, T), 8 * T, 3.5 * T, Color(0, 0, 0, 0.25))
 			Pix.oval(self, p, 7 * T, 3 * T + bob * T, Color("5b4330"), true)
@@ -2036,13 +2171,16 @@ func _draw_crossing_ground() -> void:
 			var to := px(a.to)
 			var g := 12.0 * minf(1.0, k * 1.25)
 			var foot := to + Vector2(0, 6 * T)
-			Pix.oval(self, foot, 6 * T, 2 * T, Color("5b4330"))
-			Pix.oval(self, foot - Vector2(0, T), 4 * T, T, Color("8a6a4a"))
-			draw_rect(Rect2(foot - Vector2(T, g * T), Vector2(2 * T, g * T)), Color("4d7c0f"))
-			if g > 4:
-				Pix.oval(self, foot - Vector2(3 * T, (g - 2) * T), 2.5 * T, 1.2 * T, BARK)
-			if g > 8:
-				Pix.oval(self, foot - Vector2(-3 * T, (g + 0) * T), 2.5 * T, 1.2 * T, BARK)
+			if RichFloor.on():
+				Rich.draw(self, "deck_sprout", "idle", mini(5, int(k * 7.0)), foot - Vector2(0, 10 * T), false, base)
+			else:
+				Pix.oval(self, foot, 6 * T, 2 * T, Color("5b4330"))
+				Pix.oval(self, foot - Vector2(0, T), 4 * T, T, Color("8a6a4a"))
+				draw_rect(Rect2(foot - Vector2(T, g * T), Vector2(2 * T, g * T)), Color("4d7c0f"))
+				if g > 4:
+					Pix.oval(self, foot - Vector2(3 * T, (g - 2) * T), 2.5 * T, 1.2 * T, BARK)
+				if g > 8:
+					Pix.oval(self, foot - Vector2(-3 * T, (g + 0) * T), 2.5 * T, 1.2 * T, BARK)
 			if k > 0.8:
 				# The plant fades in over its sprout for the last moment.
 				Sprites.draw(self, u.kind, 0, to, sim.ustats(u).r * TILE * 2.6, u.face, base, Color(1, 1, 1, (k - 0.8) / 0.2))

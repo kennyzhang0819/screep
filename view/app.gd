@@ -7,6 +7,7 @@ const Progress := preload("res://view/progress.gd")
 const Title := preload("res://view/title.gd")
 const SquadView := preload("res://view/squad_view.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Rich := preload("res://view/rich.gd")
 
 const UNLOCK_ALL := true # every run gets every unit, unlocked or not, while the game is being built
 
@@ -20,6 +21,8 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings)
 	Ui.set_theme(int(cfg.get_value("view", "theme", Ui.DEFAULT_THEME)))
+	# The rich style, unless `-- style=old`; F10 flips it in play.
+	Rich.enable(not "style=old" in OS.get_cmdline_user_args())
 	show_title()
 
 

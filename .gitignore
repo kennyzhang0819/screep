@@ -4,3 +4,6 @@
 export_presets.cfg
 
 __pycache__/
+
+# downloaded third-party sprites, for study only
+/refs/

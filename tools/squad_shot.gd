@@ -6,7 +6,7 @@ extends SceneTree
 ## the round with that many rooms, and the bot plays `bot_seconds` of it. With `kind` (or a comma
 ## list of kinds), two of that kind join the front room and are selected (the paths panel shows for
 ## one kind); `siege` sieges them. `theme=N` draws in theme N (0 Light .. 3 Night) without saving
-## it; `art=DIR` reads pixel art from DIR instead of art/pixel; `zoom=Z` picks the nearest
+## it; `art=DIR` reads pixel art from DIR instead of art/pixel; `style=old` draws the old art; `zoom=Z` picks the nearest
 ## pixel-perfect zoom and centres the last room; `shop=N` opens the shop, scrolled down by N;
 ## `menu=1` opens the Escape menu; `mouse=X,Y` rests the pointer there (HUD units, 1280 by 720), so
 ## buttons light up and tooltips show; `win=WxH` sets the window's size.
@@ -17,6 +17,7 @@ const Bot := preload("res://sim/squad_bot.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Ui := preload("res://view/ui.gd")
 const Sprites := preload("res://view/sprites.gd")
+const Rich := preload("res://view/rich.gd")
 const Title := preload("res://view/title.gd")
 
 var opts := {}
@@ -31,6 +32,7 @@ func _initialize() -> void:
 			args.append(a)
 	if opts.has("art"):
 		Sprites.pixel_dir = opts.art.trim_suffix("/") + "/"
+	Rich.enable(opts.get("style", "rich") == "rich")
 	if opts.has("theme"):
 		Ui.set_theme(int(opts.theme))
 	var out := args[0] if args.size() > 0 else "user://squad_shot.png"

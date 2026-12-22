@@ -5,6 +5,7 @@ extends RefCounted
 ## without one falls back to its Fluent emoji. art/pixel has a .gdignore: PNGs are read as bytes.
 
 const Fluent := preload("res://view/fluent.gd")
+const Rich := preload("res://view/rich.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Pix := preload("res://view/pix.gd")
 
@@ -38,6 +39,8 @@ const WIND := 4 # frame: the wind-up before it, <kind>_atk1.png
 ## The pixel art for a kind (frame 1: its walk frame, ATK / WIND its attack poses), or null.
 ## Nearest filtering rides on the texture itself, so it stays crisp on any canvas item.
 static func pixel(kind: String, frame := 0) -> Texture2D:
+	if Rich.has(kind):
+		return Rich.still(kind) if frame == 0 else null
 	var key := kind if frame == 0 else kind + "_atk" if frame == ATK else kind + "_atk1" if frame == WIND else "%s_%d" % [kind, frame]
 	if not _px.has(key):
 		var t: Texture2D = null
@@ -70,6 +73,8 @@ static func forget() -> void:
 
 ## How big a kind draws, in board units: its pixel canvas times TEXEL, else `fallback` square.
 static func dims(kind: String, fallback: float) -> Vector2:
+	if Rich.has(kind):
+		return Rich.dims(kind)
 	var t := pixel(kind)
 	return Vector2(t.get_size()) * TEXEL if t != null else Vector2.ONE * fallback
 

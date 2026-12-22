@@ -6,7 +6,9 @@ extends RefCounted
 ## frame time; the sim never reads any of it.
 
 const Pix := preload("res://view/pix.gd")
+const Rich := preload("res://view/rich.gd")
 
+const HIVE_ID := -7 # the hive fires without an id of its own
 const STRIKE := 0.1 # seconds a sweep or lunge takes to land
 const RECOVER := 0.26 # seconds to settle back
 const FLINCH := 0.16
@@ -43,6 +45,10 @@ func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
 		"shoot":
 			if e.has("id"):
 				_act[e.id] = {"t": 0.0, "dir": e.dir, "ranged": true}
+			elif e.kind == "hive":
+				_act[HIVE_ID] = {"t": 0.0, "dir": e.dir, "ranged": true}
+		"zap", "laser":
+			_act[e.id] = {"t": 0.0, "dir": (e.to - e.pos).angle(), "ranged": true}
 
 
 func advance(dt: float) -> void:
@@ -86,6 +92,53 @@ func attack_pose(id: int, ready: float, busy: bool) -> int:
 	if p < 1.5 or busy:
 		return 1
 	return 0
+
+
+const HIT_AT := [0.045, 0.1, 0.19] # seconds into a blow at which each of its frames gives way to the next
+
+
+## Strides a walking body has taken, whole cycles: feet and their dust keep step by it.
+static func gait(id: int, time: float, speed: float) -> float:
+	return time * speed * 0.62 + id * 0.37
+
+
+## Which animation of a rich sheet a body shows, and its frame. `o`: face, ready (the sim's wind-up
+## share), walking, busy (holding aim between shots), loop (streaming or healing), sieged, time, speed.
+func clip(kind: String, id: int, o: Dictionary) -> Array:
+	var pre := "s_" if o.get("sieged", false) and Rich.count(kind, "s_idle") > 0 else ""
+	var aim := "@%d" % Rich.aim(o.face)
+	var pick := func(n: String) -> String:
+		return pre + n if pre != "" else n + aim if Rich.count(kind, n + aim) > 0 else n
+	var time: float = o.time
+	if o.get("loop", false):
+		var n: String = pick.call("loop")
+		if Rich.count(kind, n) > 0:
+			return [n, int(time * 14.0)]
+	if _act.has(id):
+		var t: float = _act[id].t
+		var hit: String = pick.call("hit")
+		var n := Rich.count(kind, hit)
+		for i in n:
+			if t < HIT_AT[mini(i, 2)]:
+				return [hit, i]
+		var rest: String = pick.call("rest")
+		var m := Rich.count(kind, rest)
+		if m > 0:
+			return [rest, mini(m - 1, int((t - HIT_AT[2]) / (STRIKE + RECOVER - HIT_AT[2]) * m))]
+	var ready: float = o.get("ready", 0.0)
+	if ready > 0.0:
+		var wind: String = pick.call("wind")
+		var n := Rich.count(kind, wind)
+		if n > 0:
+			return [wind, mini(n - 1, int(ready * n))]
+	if o.get("walking", false) and Rich.count(kind, "walk") > 0:
+		return ["walk", int(gait(id, time, o.get("speed", 3.0)) * Rich.count(kind, "walk"))]
+	if o.get("busy", false):
+		var hold: String = pick.call("hold")
+		if Rich.count(kind, hold) > 0:
+			return [hold, int(time * 6.0 + id)]
+	var idle := pre + "idle"
+	return [idle, int(time * (14.0 if o.get("flying", false) else 5.0 if Rich.count(kind, idle) > 2 else 1.8) + id * 0.37)]
 
 
 ## Offset (pixels), tilt (radians) and tint for a body this frame; `tile` is one tile in pixels.

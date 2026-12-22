@@ -1,11 +1,14 @@
 extends Node2D
 ## The title page: the game's name and its buttons above a squad holding a room against zombies.
-## The fight is only for show: it is drawn from the squad's own art and runs no sim.
+## The fight is only for show: it is drawn from the squad's own art and runs no sim. In the rich
+## style view/title_fight.gd plays it.
 
 const Ui := preload("res://view/ui.gd")
 const Pix := preload("res://view/pix.gd")
 const Fx := preload("res://view/fx.gd")
 const Sprites := preload("res://view/sprites.gd")
+const RichFloor := preload("res://view/rich_floor.gd")
+const RichFight := preload("res://view/title_fight.gd")
 
 signal chose(action: String) # "squad" (a squad defense run) or "quit"
 
@@ -37,6 +40,7 @@ var _shots: Array = [] # {kind, a, b, t, life}
 var _spawn := 0.0
 var _ids := 0
 var _fx := Fx.new()
+var _rich: RichFight = RichFight.new() if RichFloor.on() else null
 
 
 func _ready() -> void:
@@ -120,6 +124,9 @@ func _draw() -> void:
 # --- the fight ---
 
 func _fight(dt: float) -> void:
+	if _rich != null:
+		_rich.advance(dt, _wide)
+		return
 	_time += dt
 	_fx.advance(dt)
 	_spawn -= dt
@@ -196,6 +203,9 @@ func _lift(kind: String) -> float:
 
 
 func _draw_scene() -> void:
+	if _rich != null:
+		_rich.draw(_scene, _wide, _floor_y() / _zoom)
+		return
 	var dark := Ui.dark()
 	var rock := Ui.BG.darkened(0.35) if dark else Ui.BG.darkened(0.1)
 	var floor := Ui.TRACK if dark else Ui.EMPTY

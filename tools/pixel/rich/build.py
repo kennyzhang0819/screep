@@ -1,0 +1,23 @@
+"""Draws the rich style into art/rich/. Run: python -I tools/pixel/rich/build.py [module ...]
+
+Modules build alone and write only their own files: humans machines structures beasts plants
+icons, and `common` for the shared effect sheets. With none named, all of them.
+A module has build() adding kinds to core.PACK, and may have build_fx() making effect sheets.
+"""
+import importlib, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import core, fx
+
+MODULES = ["common", "humans", "machines", "structures", "beasts", "plants", "icons"]
+
+if __name__ == "__main__":
+    for name in sys.argv[1:] or MODULES:
+        if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")) and name != "common":
+            continue
+        m = fx if name == "common" else importlib.import_module(name)
+        if hasattr(m, "build"):
+            m.build()
+            core.PACK.save(name)
+        if hasattr(m, "build_fx"):
+            m.build_fx()
+            fx.save(name)

@@ -1,0 +1,147 @@
+extends RefCounted
+## The rich style (art/rich/, drawn by tools/pixel/rich/): sheets of named animations per kind and
+## sheets of effect sprites. Off unless `on`; a kind it lacks keeps its art/pixel sprite. Like that
+## art it is drawn at TEXEL board units per art pixel, gliding by screen pixels, facing right, only mirrored.
+
+const Pix := preload("res://view/pix.gd")
+const DIR := "res://art/rich/"
+const T := 3.0 # board units per art pixel, as Pix.T
+const AIMS := [-60.0, -30.0, 0.0, 30.0, 60.0] # degrees a gun can point, facing right
+const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": "54301f", "stone": "3d3f50", "red": "77172f", "ice": "3a6fae", "pink": "8b2766"} # a material's deep tone, for stains
+const DIRS := 9 # directions of a turned effect, from straight up to straight down
+
+const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons"] # manifests of kinds
+const FX := ["common", "beasts", "plants"] # manifests of effect sheets
+
+static var on := false
+static var _info := {} # kind -> its entry in a pack's manifest
+static var _fx := {} # effect sheet -> its entry in an effects manifest
+static var _tex := {} # file -> Texture2D
+
+
+static func enable(yes: bool) -> void:
+	on = yes
+	if on and _info.is_empty():
+		for p: String in PACKS:
+			_info.merge(_json(p + ".json"))
+		for p: String in FX:
+			_fx.merge(_json("fx/" + p + ".json"))
+		on = not _info.is_empty()
+
+
+static func _json(file: String) -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + file)) if FileAccess.file_exists(DIR + file) else null
+	return d if d is Dictionary else {}
+
+
+static func _load(file: String) -> Texture2D:
+	if not _tex.has(file):
+		var img := Image.new()
+		var t: CanvasTexture = null
+		if FileAccess.file_exists(DIR + file) and img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + file)) == OK:
+			t = CanvasTexture.new()
+			t.diffuse_texture = ImageTexture.create_from_image(img)
+			t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_tex[file] = t
+	return _tex[file]
+
+
+static func has(kind: String) -> bool:
+	return on and _info.has(kind)
+
+
+## The kind cut to a square, for icons.
+static func still(kind: String) -> Texture2D:
+	return _load(kind + ".png")
+
+
+## How big a kind stands on the board, in board units (its frames are larger, to leave room for swings).
+static func dims(kind: String) -> Vector2:
+	return Vector2.ONE * float(_info[kind].n) * T
+
+
+static func count(kind: String, anim: String) -> int:
+	return int(_info[kind].anims[anim][1]) if _info[kind].anims.has(anim) else 0
+
+
+## A look for one of a crowd: "basic" has siblings "basic_b" and "basic_c".
+static func look(kind: String, id: int) -> String:
+	var k: String = [kind, kind + "_b", kind + "_c"][id % 3]
+	return k if _info.has(k) else kind
+
+
+static func left(angle: float) -> bool:
+	return cos(angle) < -0.05
+
+
+## The angle folded onto the right half, in degrees: -90 up, 0 ahead, 90 down.
+static func folded(angle: float) -> float:
+	return rad_to_deg(atan2(sin(angle), absf(cos(angle))))
+
+
+static func aim(angle: float) -> int:
+	return clampi(roundi((folded(angle) + 60.0) / 30.0), 0, 4)
+
+
+## Where shots leave a kind, from its centre in board units.
+static func tip(kind: String, angle: float, sieged := false) -> Vector2:
+	var i: Dictionary = _info[kind]
+	var p: Array = i.s_tip if sieged and i.has("s_tip") else i.aims[aim(angle)] if i.has("aims") else i.tip
+	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
+
+
+## Another named point (a smokestack), if the kind has it.
+static func point(kind: String, what: String, angle: float) -> Vector2:
+	var p: Array = _info[kind].get(what, [0.0, 0.0])
+	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
+
+
+static func has_point(kind: String, what: String) -> bool:
+	return _info[kind].has(what)
+
+
+static func draw(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool, base := Transform2D.IDENTITY, tint := Color.WHITE) -> void:
+	var i: Dictionary = _info[kind]
+	var t := _load(kind + "_sheet.png")
+	if t == null or not i.anims.has(anim):
+		return
+	var cell := int(i.cell)
+	var n := int(i.anims[anim][0]) + posmod(frame, int(i.anims[anim][1]))
+	_blit(ci, t, Rect2(n * cell, 0, cell, cell), at, flip, base, tint)
+
+
+static func _blit(ci: CanvasItem, t: Texture2D, src: Rect2, at: Vector2, flip: bool, base: Transform2D, tint: Color) -> void:
+	var size := src.size * T
+	var p := Pix.snap(at - size / 2.0)
+	if flip:
+		ci.draw_set_transform_matrix(base * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(p.x + size.x, p.y)))
+		ci.draw_texture_rect_region(t, Rect2(Vector2.ZERO, size), src, tint)
+		ci.draw_set_transform_matrix(base)
+	else:
+		ci.draw_texture_rect_region(t, Rect2(p, size), src, tint)
+
+
+# --- effect sheets ---
+
+static func has_fx(sheet: String) -> bool:
+	return _fx.has(sheet)
+
+
+static func fx_row(sheet: String, name: String) -> int:
+	return maxi(0, (_fx[sheet].names as Array).find(name))
+
+
+static func fx_frames(sheet: String) -> int:
+	return int(_fx[sheet].frames)
+
+
+## A cell of an effect sheet centred on `at`.
+static func fx(ci: CanvasItem, sheet: String, row: int, frame: int, at: Vector2, base := Transform2D.IDENTITY, flip := false, tint := Color.WHITE) -> void:
+	var c := float(_fx[sheet].cell)
+	_blit(ci, _load("fx/" + sheet + ".png"), Rect2(frame * c, row * c, c, c), at, flip, base, tint)
+
+
+## The same for a sheet with nine directions per name, turned to `angle`.
+static func fx_dir(ci: CanvasItem, sheet: String, name: String, frame: int, at: Vector2, angle: float, base := Transform2D.IDENTITY, tint := Color.WHITE) -> void:
+	var d := clampi(roundi((folded(angle) + 90.0) / 22.5), 0, DIRS - 1)
+	fx(ci, sheet, fx_row(sheet, name) * DIRS + d, frame, at, base, cos(angle) < 0.0, tint)
