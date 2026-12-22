@@ -6,7 +6,7 @@ extends Node2D
 ## Q uses the lead unit's ability, E switches its mode
 ## (siege). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
 ## 1-9 recalls it. Tab goes from room to room. WASD, arrow keys or
-## a middle-drag pan, the wheel zooms, Space looks at the busiest room. A finished run offers
+## a middle-drag pan, the wheel, a two-finger scroll or a pinch zooms, Space looks at the busiest room. A finished run offers
 ## unlocks. The view only reads `sim`; input becomes sim commands.
 
 const Sprites := preload("res://view/sprites.gd")
@@ -25,14 +25,19 @@ const RichFloor := preload("res://view/rich_floor.gd")
 signal leave
 signal unlock(kind: String) # a kind picked on the end screen, to keep for later runs
 signal themed(i: int) # a theme picked in the menu, to keep
+signal zoom_picked(speed: int) # a zoom speed picked in the menu, to keep
 
 const TILE := 48.0
 const FEATURE_COL := {"plinth": Color("f59e0b"), "shrine": Color("22c55e"), "sandbag": Color("b08d57"), "tar": Color("292524")}
 const T := Pix.T # board units per art pixel: a 16 px sprite is one tile
 const ZOOM_MIN := 0.3
 const ZOOM_MAX := 2.0
-const SCROLL_STEP := 0.5 # zoom steps per unit of trackpad scroll
-const PINCH_STEP := 6.0 # zoom steps for a pinch that doubles the size
+const ZOOM_NOTCH := 1.15 # how much one notch of a mouse wheel zooms
+const ZOOM_SCROLL := 1.04 # and one unit of trackpad scroll
+const SPEEDS := [0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0] # the admin panel's dial
+const SIM_BUDGET := 24000 # microseconds of a frame the sim may take before the game slows down instead
+const ZOOM_SPEEDS := 9 # settings in the Escape menu; each zooms half as fast again as the last
+const ZOOM_SPEED := 5 # the one that changes nothing
 const LIFT := 10 # art pixels a flyer hovers above its shadow
 const PAN_SPEED := 800.0
 const BAR_H := 46.0
@@ -67,7 +72,9 @@ var _picks_left := 0
 var _pan_seen := Vector2.INF
 var screen := Rect2()
 var zoom := 1.0
-var _scroll := 0.0 # trackpad scroll or pinch not yet spent on a zoom step
+var _zoom_to := 1.0 # the zoom it glides to
+var _zoom_pin := Vector2.ZERO # the pointer it glides around
+var zoom_speed := ZOOM_SPEED # 1 to ZOOM_SPEEDS, kept by view/app.gd
 var pan := Vector2.ZERO
 var paused := false
 var menu := false
@@ -80,6 +87,9 @@ var anim := Anim.new()
 var atk: Attacks = Flair.new() if Rich.on else Attacks.new()
 
 var _terrain: Node2D
+var admin := false # the admin panel is open (Ctrl or Cmd + Shift + S)
+var speed := 1.0 # how fast the game runs
+var _pace := 1.0 # and how fast it manages to, smoothed
 var _acc := 0.0
 var lag := 0.0 # seconds the drawn moment is behind the sim's last tick
 var _was := {} # body id -> where it stood one tick ago
@@ -261,10 +271,6 @@ static func levels_for(stretch: float) -> Array:
 	return out
 
 
-func zoom_levels() -> Array:
-	return _levels
-
-
 func set_zoom(z: float) -> void:
 	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
 	var best := INF
@@ -272,6 +278,7 @@ func set_zoom(z: float) -> void:
 		if absf(l - z) < best:
 			best = absf(l - z)
 			zoom = l
+	_zoom_to = zoom
 	_clamp()
 
 
@@ -325,6 +332,7 @@ func board_at(hud: Vector2) -> Vector2:
 
 
 func look_at_tile(at: Vector2) -> void:
+	_zoom_to = zoom
 	pan = screen.get_center() - at * TILE * zoom
 	_clamp()
 
@@ -341,33 +349,22 @@ func _clamp() -> void:
 	Pix.step = 1.0 / (zoom * s) if not _levels.is_empty() else 1.0
 
 
-## One wheel step: the next pixel-perfect zoom in or out, around `at`.
+## Zooms by `f` around `at`, times the player's zoom speed; the view glides there.
 func _zoom_at(at: Vector2, f: float) -> void:
-	var under := (at - pan) / zoom
-	if _levels.is_empty():
-		zoom = clampf(zoom * f, ZOOM_MIN, ZOOM_MAX)
-	elif f > 1.0:
-		for l: float in _levels:
-			if l > zoom + 0.001:
-				zoom = l
-				break
-	else:
-		for i in range(_levels.size() - 1, -1, -1):
-			if _levels[i] < zoom - 0.001:
-				zoom = _levels[i]
-				break
-	pan = at - under * zoom
+	_zoom_to = clampf(_zoom_to * pow(f, pow(1.5, zoom_speed - ZOOM_SPEED)), ZOOM_MIN, ZOOM_MAX)
+	_zoom_pin = at
+
+
+## One frame of that glide: the spot under the pointer stays under it.
+func _glide_zoom(delta: float) -> void:
+	if zoom == _zoom_to:
+		return
+	var under := (_zoom_pin - pan) / zoom
+	zoom *= pow(_zoom_to / zoom, 1.0 - exp(-16.0 * delta))
+	if absf(zoom / _zoom_to - 1.0) < 0.001:
+		zoom = _zoom_to
+	pan = _zoom_pin - under * zoom
 	_clamp()
-
-
-## Trackpads send small amounts of scroll or pinch; every whole one is a zoom step.
-func _scroll_zoom(at: Vector2, amount: float) -> void:
-	if signf(amount) != signf(_scroll):
-		_scroll = 0.0
-	_scroll += amount
-	while absf(_scroll) >= 1.0:
-		_zoom_at(at, 1.12 if _scroll > 0.0 else 1.0 / 1.12)
-		_scroll -= signf(_scroll)
 
 
 # --- the loop ---
@@ -376,13 +373,14 @@ func _process(delta: float) -> void:
 	var keys := Vector2(
 		float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)) - float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)),
 		float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)))
-	if keys != Vector2.ZERO and not menu:
+	if keys != Vector2.ZERO and not menu and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_META):
 		pan += keys * PAN_SPEED * delta
 		_clamp()
 	if not paused and not menu:
-		_acc += delta
+		_acc += delta * speed
 		var steps := 0
-		while _acc >= Squad.DT and steps < 12:
+		var began := Time.get_ticks_usec()
+		while _acc >= Squad.DT and steps < 40 and (steps == 0 or Time.get_ticks_usec() - began < SIM_BUDGET):
 			_was.clear()
 			for list: Array in [sim.units, sim.bugs]:
 				for b: Dictionary in list:
@@ -393,7 +391,9 @@ func _process(delta: float) -> void:
 			steps += 1
 		_acc = minf(_acc, Squad.DT)
 		lag = Squad.DT - _acc
-		_animate(delta)
+		if delta > 0.0:
+			_pace = lerpf(_pace, steps * Squad.DT / delta, 0.05)
+		_animate(delta * speed)
 	if sim.over() and not _reported:
 		_reported = true
 		_picks_left = sim.unlock_picks()
@@ -404,6 +404,7 @@ func _process(delta: float) -> void:
 			focus = _room_in_view()
 		_pan_seen = pan
 	_shake *= exp(-14.0 * delta)
+	_glide_zoom(delta)
 	_shop_at = lerpf(_shop_to, _shop_at, exp(-25.0 * delta))
 	_toast.t = maxf(0.0, _toast.t - delta)
 	var alive := {}
@@ -567,9 +568,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse = _hud_at(event.position)
 	if event is InputEventPanGesture and not menu:
 		if not _scroll_shop(_hud_at(event.position), event.delta.y * SHOP_SCROLL):
-			_scroll_zoom(_hud_at(event.position), -event.delta.y * SCROLL_STEP)
+			_zoom_at(_hud_at(event.position), pow(ZOOM_SCROLL, -event.delta.y))
 	elif event is InputEventMagnifyGesture and not menu:
-		_scroll_zoom(_hud_at(event.position), (event.factor - 1.0) * PINCH_STEP)
+		_zoom_at(_hud_at(event.position), event.factor)
 	if event is InputEventMouseButton:
 		var b := event as InputEventMouseButton
 		if b.button_index == MOUSE_BUTTON_LEFT:
@@ -588,8 +589,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif b.pressed and b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not menu:
 			var up := b.button_index == MOUSE_BUTTON_WHEEL_UP
 			if not _scroll_shop(_mouse, (-SHOP_ROW if up else SHOP_ROW) * (b.factor if b.factor > 0.0 else 1.0)):
-				_zoom_at(_mouse, 1.12 if up else 1.0 / 1.12)
+				_zoom_at(_mouse, ZOOM_NOTCH if up else 1.0 / ZOOM_NOTCH)
 	elif event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and _box.is_empty() and _tap_ui(_mouse, true).get_slice(":", 0) in ["zoom", "speed"]:
+			_tap_ui(_mouse, false)
 		if _shop_grab != INF:
 			_drag_shop(_mouse)
 		if _pan_from != Vector2.INF:
@@ -610,6 +613,9 @@ func _key(k: InputEventKey) -> void:
 			mode = ""
 		else:
 			menu = not menu
+		return
+	if k.keycode == KEY_S and k.shift_pressed and (k.ctrl_pressed or k.meta_pressed):
+		admin = not admin
 		return
 	if k.keycode == KEY_F10:
 		set_rich(not Rich.on)
@@ -893,6 +899,11 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			_shop_open = not _shop_open
 		elif action.begins_with("unit:"):
 			selected = [int(action.substr(5))]
+		elif action.begins_with("speed:"):
+			speed = SPEEDS[int(action.substr(6))]
+		elif action.begins_with("zoom:"):
+			zoom_speed = int(action.substr(5))
+			zoom_picked.emit(zoom_speed)
 		elif action.begins_with("theme:"):
 			Ui.set_theme(int(action.substr(6)))
 			themed.emit(Ui.theme)
@@ -1473,6 +1484,8 @@ func _draw_ui() -> void:
 			_draw_menu()
 		return
 	_room_badges()
+	if admin:
+		_draw_admin(Vector2(s.position.x + 20, top + BAR_H + 12))
 	if sim.state == "build":
 		var r := Rect2(end + 10, top, 132, BAR_H)
 		_button(r, "Ready", "ready", true)
@@ -1499,6 +1512,25 @@ func _draw_ui() -> void:
 		_draw_end()
 	elif menu:
 		_draw_menu()
+
+
+## The admin panel: how fast the game runs, and how fast it manages to when that is less.
+func _draw_admin(at: Vector2) -> void:
+	var r := Rect2(at, Vector2(232, 78))
+	Ui.panel(ui, r)
+	_hits.append([r, "panel"])
+	Ui.text(ui, at + Vector2(16, 20), "Speed", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var slow := not paused and not menu and _pace < speed * 0.8
+	var said := "x%s" % _num2(speed) + (" (%.1f)" % _pace if slow else "")
+	Ui.text(ui, at + Vector2(216, 20), said, Ui.BODY, Ui.BAD if slow else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in SPEEDS.size():
+		var step := Rect2(at + Vector2(16 + i * 25.5, 38), Vector2(22, 24))
+		Ui.slot(ui, step, Ui.INK, Ui.ACCENT if SPEEDS[i] <= speed else Ui.EMPTY)
+		_hits.append([step.grow_individual(2, 6, 2, 6), "speed:%d" % i])
+
+
+func _num2(x: float) -> String:
+	return str(int(x)) if x == floorf(x) else str(x)
 
 
 ## Round of the run and wave of the round in one small card; returns its right edge.
@@ -1621,9 +1653,10 @@ func _draw_command_card() -> void:
 	var tip := []
 	for c: Dictionary in _commands(lead):
 		var r := Rect2(box.position + Vector2(10 + (c.slot % 10) * (CMD + 6), 10 + (c.slot / 10) * (CMD + 6)), Vector2(CMD, CMD))
-		var col: Color = c.col
 		var over := r.has_point(_mouse)
-		Ui.box(ui, r, Ui.CARD.lerp(col, 0.4 if c.hot else 0.26 if over else 0.14), 2, col if c.hot or over else Ui.INK, -1 if c.hot else 2)
+		# One neutral fill for every unit: a red one would read as not usable.
+		var fill := Ui.CARD.lerp(Ui.ACCENT, 0.35) if c.hot else Ui.button_fill(false, over)
+		Ui.box(ui, r, fill, 2, Ui.ACCENT if c.hot or over else Ui.INK, -1 if c.hot else 2)
 		var pic := Sprites.pixel(c.get("px", ""))
 		if pic != null:
 			_pixel_icon(ui, pic, r.get_center(), CMD * 0.5, Color(1, 1, 1, 1.0 if c.key != "" else 0.6))
@@ -1660,13 +1693,13 @@ func _commands(lead: Dictionary) -> Array:
 	if not a.is_empty():
 		var auto: bool = a.get("auto", false)
 		out.append({"slot": out.size(), "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + a.name,
-			"title": ABILITY_KEYS.get(a.name, a.name.capitalize()), "text": ability_text(a), "hot": mode == "cast", "col": _col(lead.kind),
+			"title": ABILITY_KEYS.get(a.name, a.name.capitalize()), "text": ability_text(a), "hot": mode == "cast",
 			"wait": clampf(maxf(lead.ab / a.cd, 1.0 - lead.energy / maxf(1.0, a.get("energy", 0.0)) if a.has("energy") else 0.0), 0.0, 1.0)})
 	var md: Dictionary = s.get("mode", {})
 	if not md.is_empty():
 		out.append({"slot": out.size(), "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"), "px": "icon_" + md.name,
 			"title": ABILITY_KEYS.get(md.name, md.name.capitalize()), "text": ability_text(md),
-			"hot": lead.mode_to if lead.shift > 0.0 else lead.moded, "col": _col(lead.kind),
+			"hot": lead.mode_to if lead.shift > 0.0 else lead.moded,
 			"wait": clampf(lead.shift / md.time, 0.0, 1.0) if lead.shift > 0.0 else 0.0})
 	var cross := _cross_button(lead)
 	if not cross.is_empty():
@@ -1680,7 +1713,7 @@ func _commands(lead: Dictionary) -> Array:
 		for i in paths.size():
 			var v: String = paths[i]
 			var cost: int = D.stats(v).cost
-			out.append({"slot": row + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "col": _col(v), "wait": 0.0,
+			out.append({"slot": row + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "wait": 0.0,
 				"title": "Become %s" % _name(v), "text": "%s\n%s\n%d chips per unit. There is no going back." % [_desc(v), path_gist(kind, v), cost]})
 	return out
 
@@ -1829,7 +1862,7 @@ func _draw_menu() -> void:
 	ui.draw_rect(s, Color(Ui.BG, 0.82))
 	_hits.append([s, "modal"])
 	var c := s.get_center()
-	Ui.panel(ui, Rect2(c - Vector2(190, 180), Vector2(380, 420)))
+	Ui.panel(ui, Rect2(c - Vector2(190, 180), Vector2(380, 496)))
 	Ui.text(ui, c + Vector2(0, -132), "Paused", Ui.HEAD, Ui.TEXT)
 	var rows := [["Resume", "resume"], ["Restart", "restart"], ["Leave", "leave"]]
 	for i in rows.size():
@@ -1843,6 +1876,11 @@ func _draw_menu() -> void:
 		Ui.box(ui, r, Color(t.CARD), 2, Color(t.INK), 0)
 		Ui.box(ui, r.grow(-11), Color(t.BG), 1, Color(t.TEXT), 0)
 		_hits.append([Rect2(at - Vector2(28, 28), Vector2(56, 56)), "theme:%d" % i])
+	Ui.text(ui, c + Vector2(-140, 262), "Zoom speed", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	for i in range(1, ZOOM_SPEEDS + 1):
+		var step := Rect2(c + Vector2(-8 + (i - 1) * 16.5, 250), Vector2(14, 24))
+		Ui.slot(ui, step, Ui.INK, Ui.ACCENT if i <= zoom_speed else Ui.EMPTY)
+		_hits.append([step.grow_individual(2, 8, 2, 8), "zoom:%d" % i])
 
 
 ## A leaf over each room a Heartwood has rooted.
@@ -2025,7 +2063,7 @@ func _cross_button(lead: Dictionary) -> Dictionary:
 	if how == "":
 		return {}
 	var b := {"slot": 4, "action": "cross", "key": "R", "glyph": ABILITY_GLYPH[how], "px": "icon_" + how, "title": ABILITY_KEYS[how],
-		"hot": mode == how, "col": _col(lead.kind), "wait": 0.0}
+		"hot": mode == how, "wait": 0.0}
 	match how:
 		"unload":
 			var used := sim.cargo_slots(lead)

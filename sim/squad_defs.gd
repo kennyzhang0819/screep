@@ -29,8 +29,8 @@ const UNLOCK_EVERY := 2 # one more pick for every this many rounds survived
 const SOLO_BUNDLE := 900.0
 const EXCHANGE := [500, 1500] # chips one coin exchanges for, inclusive
 const HERO_COST := [500, 1000] # chips for a hero roll, a great hero roll
-const HIVE_HP := 3000.0 # bugs that reach the hive stop and bite it; at 0 the run is lost
-const HIVE_GUN := {"dmg": 45.0, "rate": 2.0, "range": 7.0, "splash": 1.2} # a splash cannon on the hive
+const HIVE_HP := 2500.0 # bugs that reach the hive stop and bite it; at 0 the run is lost
+const HIVE_GUN := {"dmg": 22.5, "rate": 2.0, "range": 7.0, "splash": 1.2} # a splash cannon on the hive
 const ROUND_RESETS := true # a cleared round wipes every unit, turret, squad effect, creep, coin and chip; false keeps them
 const MERGE := 0 # three of a kind at one rank become one of the next; 0 keeps every body
 const ALLY_POWER := 1.3 # every squad and turret hit; at 1.25 the scripted player falls in round 4 now that bugs cannot push units
@@ -99,7 +99,8 @@ const ROOM_DIR := "res://data/squad/rooms/"
 const LANE_H := 25
 const LANE_ROW := 12
 const HALL := 4
-const YARD := 5 # the hive's and the nest's yards are this many cells square
+const YARD := 5 # the hive's yard is this many cells square
+const NEST_YARD := Vector2i(24, 21) # the nest's: room for every bug of the biggest round at once, so none ever stack
 ## Built-in features: the character that marks them in a layout's rows, and their numbers.
 const FEATURES := {
 	"plinth": {"char": "P", "power": 1.5, "name": "Plinth", "emoji": "🏛️",

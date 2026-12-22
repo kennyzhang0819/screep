@@ -244,8 +244,8 @@ func _line(e: Dictionary) -> void:
 ## they were made of.
 func _fall(e: Dictionary) -> void:
 	var at: Vector2 = v.px(e.pos)
-	var s: Dictionary = D.stats(e.kind)
-	var big: bool = s.r >= 0.6
+	var s: Dictionary = D.UNITS.get(e.kind, {}) # a turret is no unit
+	var big: bool = s.get("r", 0.0) >= 0.6
 	match s.get("pack", "humans"):
 		"beasts":
 			_fxs("pop", at, 0.24, {"name": "red"})

@@ -50,12 +50,17 @@ func play_run() -> void:
 	view.unlocked = D.base_kinds() if UNLOCK_ALL else Progress.unlocks()
 	view.leave.connect(show_title)
 	view.unlock.connect(Progress.unlock)
-	view.themed.connect(_keep_theme)
+	var cfg := ConfigFile.new()
+	cfg.load(settings)
+	view.zoom_speed = clampi(int(cfg.get_value("view", "zoom_speed", SquadView.ZOOM_SPEED)), 1, SquadView.ZOOM_SPEEDS)
+	view.themed.connect(_keep.bind("theme"))
+	view.zoom_picked.connect(_keep.bind("zoom_speed"))
 	_swap(view, "squad")
 
 
-func _keep_theme(i: int) -> void:
+## Saves one of the menu's settings.
+func _keep(value: int, key: String) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings)
-	cfg.set_value("view", "theme", i)
+	cfg.set_value("view", key, value)
 	cfg.save(settings)

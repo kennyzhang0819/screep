@@ -274,9 +274,9 @@ static func paint(p: Dictionary) -> Image:
 			else:
 				_lay(img, "deck_slab", "small", [0, 0, 6, 7, 1, 3][h % 6], at)
 	if p.has("nest"):
-		for yard: int in [p.off.x + 2 + D.VAULT + D.VAULT_GAP, size.x - p.off.x - 2 - D.YARD]:
-			var lo := Vector2i(yard, p.row - D.YARD / 2)
-			_plates(img, p, lo, lo + Vector2i.ONE * D.YARD, hall, 1, 90 + yard)
+		for yard: Array in [[p.off.x + 2 + D.VAULT + D.VAULT_GAP, Vector2i.ONE * D.YARD], [size.x - p.off.x - 2 - D.NEST_YARD.x, D.NEST_YARD]]:
+			var lo := Vector2i(yard[0], p.row - yard[1].y / 2)
+			_plates(img, p, lo, lo + yard[1], hall, 1, 90 + yard[0])
 	_lane(img, p)
 	for r: Dictionary in p.rooms:
 		_seal(img, p, r)

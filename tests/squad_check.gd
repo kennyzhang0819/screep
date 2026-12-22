@@ -37,6 +37,7 @@ func _initialize() -> void:
 		check_walls()
 		check_waves()
 		check_solid()
+		check_crowd()
 		check_hive()
 	if part in ["", "rules"]:
 		check_gacha()
@@ -537,6 +538,36 @@ func check_waves() -> void:
 
 
 ## Bodies are solid: a crowd never squeezes through a gap a bug does not fit, or into each other.
+## The nest holds the whole last round behind a sealed hall, and still nothing stacks or leaks.
+func check_crowd() -> void:
+	expect(D.NEST_YARD.x * D.NEST_YARD.y * 1.2 >= D.WAVE_SIZE * D.WAVES[-1], "the nest's yard has room for the biggest round")
+	var sim := fresh(3, [], "hall", 1)
+	var x: float = sim.rooms[0].hi.x
+	for y in 3:
+		var u := sim._add_unit("guard", sim.rooms[0].centre, 1, 0)
+		u.pos = Vector2(x - 0.5, D.LANE_ROW - 0.5 + y)
+		u.max_hp = 1e9
+		u.hp = 1e9
+	sim.round = D.ROUNDS
+	sim.ready()
+	sim._due = sim._queue.size()
+	var past := false
+	var out := false
+	for i in 60 * Squad.TICK_HZ:
+		sim.step()
+		sim.events.clear()
+		for b: Dictionary in sim.bugs:
+			b.hp = 1e9
+			past = past or b.pos.x < x - 1.6
+			out = out or not sim.walkable(Vector2i(b.pos.floor()))
+	var cells := {}
+	for b: Dictionary in sim.bugs:
+		var c := Vector2i(b.pos.floor())
+		cells[c] = cells.get(c, 0) + 1
+	expect(sim.bugs.size() == D.WAVE_SIZE * D.WAVES[-1], "every bug of the last round came up (%d)" % sim.bugs.size())
+	expect(not past and not out and cells.values().max() <= 5, "none got past the line, into a wall or stacked (%d in the fullest cell)" % cells.values().max())
+
+
 func check_solid() -> void:
 	for lane: Array in [[[-1.0, 0.0, 1.0], "hold", false], [[-1.0, 0.0, 1.0], "stop", false], [[-0.75, 0.75], "hold", false], [[-1.1, 1.1], "hold", true]]:
 		for r: int in [1, D.CHARGE_ROUND]:
@@ -1527,6 +1558,28 @@ func check_controls() -> void:
 	expect(v.focus_room() == 1, "a new room takes the focus")
 	await key(KEY_TAB, false)
 	expect(v.focus_room() == 0, "Tab cycles the focused room")
+	# The admin panel and its speed dial.
+	await key(KEY_S, false)
+	expect(not v.admin, "S alone does nothing")
+	for meta: bool in [false, true]:
+		var press := InputEventKey.new()
+		press.keycode = KEY_S
+		press.shift_pressed = true
+		press.ctrl_pressed = not meta
+		press.meta_pressed = meta
+		press.pressed = true
+		root.push_input(press)
+		expect(v.admin != meta, "Ctrl or Cmd + Shift + S toggles the admin panel")
+	v.admin = true
+	v.paused = false
+	await tap_action(v, "speed:3")
+	var from: int = sim.tick
+	for i in 30:
+		v._process(1.0 / 60.0)
+	expect(v.speed == 2.0 and absi(sim.tick - from - 60) <= 2, "at x2 the game runs twice as fast (%d ticks)" % (sim.tick - from))
+	v.speed = 1.0
+	v.admin = false
+	v.paused = true
 	# The end screen offers locked kinds; a pick is kept.
 	v.unlocked = ["guard", "archer"]
 	sim.state = "lost"
@@ -1727,7 +1780,7 @@ func check_pixel_art() -> void:
 	expect(steps == 12, "and moves a screen pixel at a time, not an art pixel")
 	expect(Sprites.dims("mammoth", 1.0) == Vector2.ONE * 2.0 * View.TILE, "a 32 px sprite draws two tiles wide, whatever its body radius")
 	expect(Sprites.pixel("archer") == null and Sprites.dims("archer", 77.0) == Vector2.ONE * 77.0 and Sprites.glyph("archer") != "", "a kind with no pixel art falls back to its emoji")
-	expect(View.levels_for(1.0).has(1.0) and View.levels_for(1.5).all(func(z: float) -> bool: return is_equal_approx(z * View.T * 1.5, roundf(z * View.T * 1.5))), "every zoom step keeps an art pixel whole on screen")
+	expect(View.levels_for(1.0).has(1.0) and View.levels_for(1.5).all(func(z: float) -> bool: return is_equal_approx(z * View.T * 1.5, roundf(z * View.T * 1.5))), "the zooms a view starts at keep an art pixel whole on screen")
 	var v: Node2D = View.new()
 	root.add_child(v)
 	await process_frame
@@ -1735,6 +1788,19 @@ func check_pixel_art() -> void:
 	v.paused = true
 	v.sim.pick(0)
 	v.sim.units.clear()
+	# Whatever falls has a look: units, turrets and stones alike.
+	var shown := 0
+	var style: bool = View.Rich.on
+	for kind: String in D.UNITS.keys() + D.TURRETS.keys() + ["stone"]:
+		for on: bool in [true, false]:
+			v.set_rich(on)
+			v.sim.events.append({"type": "down", "id": -1, "kind": kind, "pos": v.sim.rooms[0].centre})
+			v._take_events()
+			v.sim.events.append({"type": "place", "id": -1, "kind": kind, "pos": v.sim.rooms[0].centre})
+			v._take_events()
+			shown += 1
+	expect(shown == (D.UNITS.size() + D.TURRETS.size() + 1) * 2, "every unit and turret can fall")
+	v.set_rich(style)
 	# Trackpad scroll and pinch zoom through real input, around the pointer.
 	var mid: Vector2 = v.screen.get_center()
 	v.set_zoom(1.0)
@@ -1743,14 +1809,33 @@ func check_pixel_art() -> void:
 	pinch.factor = 1.5
 	pinch.position = root.get_final_transform() * mid
 	root.push_input(pinch)
-	expect(v.zoom > 1.0 and v.board_at(mid).distance_to(under) < 0.1, "a pinch zooms in around the pointer")
+	var steps_in: Array = [v.zoom]
+	for i in 60:
+		v._process(1.0 / 60.0)
+		steps_in.append(v.zoom)
+	expect(is_equal_approx(v.zoom, 1.5) and v.board_at(mid).distance_to(under) < 0.1, "a pinch zooms in around the pointer")
+	expect(range(60).all(func(i: int) -> bool: return steps_in[i + 1] >= steps_in[i] and steps_in[i + 1] / steps_in[i] < 1.15), "and glides there")
 	var near: float = v.zoom
 	for i in 12:
 		var scroll := InputEventPanGesture.new()
 		scroll.delta = Vector2(0, 0.5)
 		scroll.position = root.get_final_transform() * mid
 		root.push_input(scroll)
+	for i in 60:
+		v._process(1.0 / 60.0)
 	expect(v.zoom < near, "a two-finger scroll down zooms out")
+	var far: float = near / v.zoom
+	v.set_zoom(near)
+	near = v.zoom
+	v.zoom_speed = 2
+	for i in 12:
+		var scroll := InputEventPanGesture.new()
+		scroll.delta = Vector2(0, 0.5)
+		scroll.position = root.get_final_transform() * mid
+		root.push_input(scroll)
+	for i in 60:
+		v._process(1.0 / 60.0)
+	expect(v.zoom < near and near / v.zoom < 1.0 + (far - 1.0) * 0.5, "a lower zoom speed zooms less")
 	# At 120 frames a second a walking unit is drawn farther along every frame, never in jumps.
 	var walker: Dictionary = v.sim._add_unit("guard", v.sim.rooms[0].centre - Vector2(3, 0), 1, 0)
 	v.sim.order([walker.id], "move", walker.pos + Vector2(6, 0))
@@ -1806,6 +1891,9 @@ func check_title() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(App.settings)
 	expect(int(cfg.get_value("view", "theme", -1)) == 1, "a theme picked in the menu is kept in the settings file")
+	await tap_action(run, "zoom:3")
+	cfg.load(App.settings)
+	expect(run.zoom_speed == 3 and int(cfg.get_value("view", "zoom_speed", -1)) == 3 and int(cfg.get_value("view", "theme", -1)) == 1, "and so is the zoom speed")
 	await tap_action(run, "resume")
 	expect(not run.menu, "Resume closes it")
 	run.menu = true

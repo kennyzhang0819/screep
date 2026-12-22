@@ -25,6 +25,7 @@ var size := Vector2i.ZERO
 var ground := PackedByteArray() # 1 where units can walk; bugs also keep off sandbags
 var feature := PackedByteArray() # index into D.FEATURE_IDS per cell
 var nest := Vector2.ZERO
+var nest_yard := Rect2i()
 var hive := Vector2.ZERO
 var _tight := PackedByteArray() # 1 where a cell or one beside it is closed to units or bugs
 var region := PackedInt32Array() # room index per cell, -1 outside every room
@@ -32,6 +33,7 @@ var region := PackedInt32Array() # room index per cell, -1 outside every room
 ## {id, name, cells, centre, lo, hi, shrines, solid (rock inside its box)}
 var rooms: Array = []
 var flow := PackedFloat32Array() # bugs' walking distance to the hive per cell
+var _flow_aim: Array = [PackedVector2Array(), PackedVector2Array()] # per cell, where that sends a bug: two cells on, and one
 
 var units: Array = [] # squad units and champions
 var turrets: Array = [] # placed turrets and rampart stones
@@ -166,7 +168,7 @@ func add_room(id: String) -> void:
 
 func _build() -> void:
 	var yard := 2 + D.VAULT + D.VAULT_GAP # the hive's yard starts here, right of the artifact room
-	var w := yard + D.YARD + D.HALL + D.YARD + 2
+	var w := yard + D.YARD + D.HALL + D.NEST_YARD.x + 2
 	for r: Dictionary in rooms:
 		w += D.HALL + D.ROOMS[r.id].size.x
 	var was := size
@@ -219,8 +221,9 @@ func _build() -> void:
 		x += lay.size.x
 	_floor(Rect2i(x, cy - 1, D.HALL, 3))
 	x += D.HALL
-	_floor(Rect2i(x, cy - D.YARD / 2, D.YARD, D.YARD))
-	nest = Vector2(x + D.YARD - 1.5, cy + 0.5)
+	nest_yard = Rect2i(Vector2i(x, cy - D.NEST_YARD.y / 2), D.NEST_YARD)
+	_floor(nest_yard)
+	nest = Vector2(nest_yard.end.x - 1.5, cy + 0.5)
 	# Rooms keep their cells when one is added, so creep carries over cell for cell.
 	creep.resize(n)
 	creep.fill(0)
@@ -240,6 +243,15 @@ func _build() -> void:
 			_tight[xx + yy * size.x] = shut
 	_fields.clear()
 	flow = _dijkstra(Vector2i(hive.floor()), -1, true)
+	for near: int in 2:
+		var aims := PackedVector2Array()
+		aims.resize(n)
+		for i in n:
+			var c := Vector2i(i % size.x, i / size.x)
+			if walkable(c):
+				var a := _next_cell(flow, c, true)
+				aims[i] = Vector2(a if near == 1 else _next_cell(flow, a, true)) + Vector2(0.5, 0.5)
+		_flow_aim[near] = aims
 
 
 func _floor(r: Rect2i) -> void:
@@ -377,18 +389,13 @@ func _next_cell(field: PackedFloat32Array, c: Vector2i, bugs := false) -> Vector
 	return best
 
 
-## Which way to walk from `p` along a distance field: toward the cell two steps downhill, or one
-## with `near`.
-func _steer(field: PackedFloat32Array, p: Vector2, bugs := false, near := false) -> Vector2:
+## Which way a bug at `p` walks: toward the cell two steps nearer the hive, or one with `near`.
+func _flow_dir(p: Vector2, near := false) -> Vector2:
 	var c := Vector2i(p.floor())
 	if not walkable(c):
 		return Vector2.ZERO
-	var a := _next_cell(field, c, bugs)
-	var b := a if near else _next_cell(field, a, bugs)
-	var aim := Vector2(b) + Vector2(0.5, 0.5)
-	if b == c:
-		return Vector2.ZERO
-	return (aim - p).normalized()
+	var aim: Vector2 = _flow_aim[1 if near else 0][c.x + c.y * size.x]
+	return Vector2.ZERO if Vector2i(aim.floor()) == c else (aim - p).normalized()
 
 
 func _field(to: Vector2i, room: int) -> PackedFloat32Array:
@@ -781,7 +788,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 			u.built = t.id
 			events.append({"type": "place", "id": t.id, "kind": t.kind, "pos": t.pos})
 		"rampart":
-			var along := _steer(flow, at)
+			var along := _flow_dir(at)
 			if along == Vector2.ZERO:
 				along = Vector2.RIGHT
 			var across := along.orthogonal()
@@ -1392,7 +1399,8 @@ func _stipend() -> int:
 	return D.CHIPS_PER_ROUND[mini(round, D.CHIPS_PER_ROUND.size()) - 1]
 
 
-## A wave is called every WAVE_EVERY seconds, cleared or not; its bugs come up as fast as there is room.
+## A wave is called every WAVE_EVERY seconds, cleared or not, and its bugs come up all over the
+## nest's yard at a steady pace.
 func _spawn() -> void:
 	if _queue.size() > _due:
 		_wave_t -= DT
@@ -1403,23 +1411,21 @@ func _spawn() -> void:
 	_spawn_t -= DT
 	if _due <= 0 or _spawn_t > 0.0:
 		return
-	# Each bug comes up in a free spot of the nest's yard, or waits for one.
-	var at := nest
-	var free := false
-	for i in 8:
-		at = nest + Vector2(rng.randf_range(-3.0, 1.0), rng.randf_range(-2.0, 2.0))
-		free = walkable(Vector2i(at.floor())) and bugs.all(func(b: Dictionary) -> bool: return b.pos.distance_to(at) > 0.9)
-		if free:
-			break
-	if not free:
-		return
-	_due -= 1
-	_spawn_t = D.SPAWN_GAP
-	var kind: String = _queue.pop_front()
+	for i in 24:
+		var at := Vector2(nest_yard.position) + Vector2(rng.randf_range(0.6, nest_yard.size.x - 0.6), rng.randf_range(0.6, nest_yard.size.y - 0.6))
+		if near(at, D.BUGS[_queue[0]].r - 0.1).is_empty():
+			_due -= 1
+			_spawn_t = D.SPAWN_GAP
+			_add_bug(_queue.pop_front(), at)
+			return
+
+
+func _add_bug(kind: String, at: Vector2) -> void:
 	var s: Dictionary = D.BUGS[kind]
-	bugs.append({"id": _id(), "kind": kind, "pos": at, "hp": s.hp, "max_hp": s.hp, "cd": 0.0, "stun": 0.0, "slow": 0.0,
-		"slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": rng.randi_range(0, 9), "biting": false})
-	_ids[bugs[-1].id] = bugs[-1]
+	var b := {"id": _id(), "kind": kind, "pos": at, "hp": s.hp, "max_hp": s.hp, "cd": 0.0, "stun": 0.0, "slow": 0.0,
+		"slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": rng.randi_range(0, 9), "biting": false}
+	bugs.append(b)
+	_ids[b.id] = b
 
 
 func _fill_buckets() -> void:
@@ -1456,10 +1462,13 @@ func _move_bugs() -> void:
 			# Scared: back the way it came.
 			b.fear -= DT
 			b.biting = false
-			var away_dir := -_steer(flow, b.pos, true)
+			b.stuck = false
+			var away_dir := -_flow_dir(b.pos)
 			if away_dir != Vector2.ZERO:
 				b.aim = away_dir.angle()
 				_bug_step(b, away_dir * s.speed * DT)
+			continue
+		if b.target == -1 and not b.biting and _dozes(b):
 			continue
 		var foe := _bug_target(b, s)
 		b.biting = false
@@ -1483,7 +1492,8 @@ func _move_bugs() -> void:
 					_hurt_squad(foe, s.dmg + (s.get("bonus", {}).get(D.stats(foe.kind).get("weight", ""), 0.0) if foe.has("rank") else 0.0), b)
 					events.append({"type": "bite", "id": b.id, "target": foe.id, "kind": b.kind, "pos": b.pos, "to": foe.pos, "ranged": s.reach > 1.0})
 				continue
-			_bug_step(b, (foe.pos - b.pos).normalized() * speed * DT)
+			if not _dozes(b):
+				_bug_step(b, (foe.pos - b.pos).normalized() * speed * DT)
 		elif b.pos.distance_to(hive) - s.r - HIVE_R <= s.reach:
 			b.biting = true
 			b.aim = (hive - b.pos).angle()
@@ -1491,13 +1501,33 @@ func _move_bugs() -> void:
 				b.cd = 1.0 / s.rate
 				_hurt_hive(s.dmg)
 				events.append({"type": "bite", "id": b.id, "target": -1, "kind": b.kind, "pos": b.pos, "to": hive, "ranged": s.reach > 1.0})
-		else:
-			var dir := _steer(flow, b.pos, true)
+		elif not _dozes(b):
+			var dir := _flow_dir(b.pos)
 			if dir != Vector2.ZERO:
 				b.aim = dir.angle()
 			# Cut off at a sandbag corner, it heads for the next cell instead.
 			if not _bug_step(b, dir * speed * DT):
-				_bug_step(b, _steer(flow, b.pos, true, true) * speed * DT)
+				_bug_step(b, _flow_dir(b.pos, true) * speed * DT)
+
+
+## A bug stuck in a jam rests and only tries again now and then, so big crowds stand still and cheap.
+func _dozes(b: Dictionary) -> bool:
+	return b.get("stuck", false) and (tick + b.id) % 6 != 0
+
+
+## Whether a bug that has just moved is stuck: one that got nowhere since its last check is, until
+## it walks freely twice in a row.
+func _check_stuck(b: Dictionary) -> void:
+	if b.get("stuck", false):
+		var step: float = D.BUGS[b.kind].speed * DT
+		b.free = b.free + 1 if (b.pos - b.was).dot(Vector2.from_angle(b.aim)) > step * 0.6 else 0
+		if b.free >= 2:
+			b.stuck = false
+			b.mark = b.pos
+	elif (tick + b.id) % 20 == 0:
+		b.stuck = b.has("mark") and b.pos.distance_to(b.mark) < 0.15
+		b.free = 0
+		b.mark = b.pos
 
 
 ## Moves a bug by `d`, sliding along sandbags and walls; false if it hardly moved.
@@ -2211,6 +2241,7 @@ func _collide() -> void:
 	var rad := PackedFloat32Array()
 	var wt := PackedFloat32Array()
 	var side := PackedByteArray() # 0 bug, 1 unit, 2 turret, 3 flyer: flyers only bump into each other
+	var doze := PackedByteArray() # 1 for a bug resting in a jam this tick: nothing pushes it
 	var cross := PackedFloat32Array() # how far a body gives way to the other side
 	var cap := PackedFloat32Array() # the most a body can be pushed in one tick
 	for b: Dictionary in bugs:
@@ -2219,6 +2250,7 @@ func _collide() -> void:
 		rad.append(D.BUGS[b.kind].r)
 		wt.append(1.0)
 		side.append(0)
+		doze.append(1 if _dozes(b) else 0)
 		cross.append(0.0 if b.biting else 1.0)
 		cap.append(D.BUGS[b.kind].speed * DT * D.PUSH_SPEED)
 	for u: Dictionary in units:
@@ -2227,6 +2259,7 @@ func _collide() -> void:
 		rad.append(D.stats(u.kind).r)
 		wt.append(u.push * (0.4 if u.champion else 1.0))
 		side.append(3 if u.air else 1)
+		doze.append(0)
 		cross.append(1.0 if u.walking and u.order.type != "hold" else 0.0)
 		cap.append(D.stats(u.kind).speed * DT * D.PUSH_SPEED)
 	for t: Dictionary in turrets:
@@ -2235,6 +2268,7 @@ func _collide() -> void:
 		rad.append(_radius(t))
 		wt.append(0.0)
 		side.append(2)
+		doze.append(0)
 		cross.append(0.0)
 		cap.append(0.0)
 	var n := refs.size()
@@ -2269,7 +2303,7 @@ func _collide() -> void:
 				var k := x + y * size.x
 				for m in range(start[k], start[k + 1]):
 					var j: int = order[m]
-					if j <= i or (side[i] == 3) != (side[j] == 3):
+					if j <= i or (side[i] == 3) != (side[j] == 3) or (doze[i] == 1 and doze[j] == 1):
 						continue
 					var d: Vector2 = pos[j] - pos[i]
 					# Bodies may overlap by a hair, so a settled crowd stops nudging itself.
@@ -2302,7 +2336,7 @@ func _collide() -> void:
 		if side[i] == 3:
 			refs[i].pos = pos[i] + move[i].limit_length(cap[i])
 			continue
-		if side[i] == 2:
+		if side[i] == 2 or doze[i] == 1:
 			continue
 		var bug := side[i] == 0
 		if move[i] != Vector2.ZERO:
@@ -2337,8 +2371,11 @@ func _solid() -> void:
 		ranks.append([-1.0 if b.biting else flow_at(b.pos), b.id, b])
 	ranks.sort()
 	for q: Array in ranks:
-		_clear_of(q[2], D.BUGS[q[2].kind].r, stand, true)
-		_put(stand, q[2])
+		var b: Dictionary = q[2]
+		if not _dozes(b):
+			_clear_of(b, D.BUGS[b.kind].r, stand, true)
+			_check_stuck(b)
+		_put(stand, b)
 
 
 func _put(grid: Dictionary, x: Dictionary) -> void:
@@ -2361,8 +2398,9 @@ func _clear_of(x: Dictionary, r: float, grid: Dictionary, bug: bool) -> void:
 			if not grid.has(k):
 				continue
 			for y: Dictionary in grid[k]:
-				var keep: float = r + _radius(y) - SOLID_SLOP
-				if bug and y.has("slow"):
+				var foe: bool = y.has("slow")
+				var keep: float = r + (D.BUGS[y.kind].r if foe else _radius(y)) - SOLID_SLOP
+				if bug and foe:
 					keep *= CROWD
 				if y.id != x.id and y.pos.distance_squared_to(x.pos) < (keep + 0.2) * (keep + 0.2):
 					close.append([y.pos, keep])
