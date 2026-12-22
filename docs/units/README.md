@@ -4,6 +4,7 @@ Shared progress on squad-defense units, built up a few units at a time by many a
 
 - `catalog.csv`: the tracker. One row per Zealot Defense unit in the teardown (`docs/zealot-defense/data/unit_guide.csv`, 480 rows), plus rows marked `Original` for Screep units and paths with no source.
 - `packs.md`: the plan. Each pack's rule, unlock order, base units with their paths, and its ability budget.
+- `roles.md`: the job each unit takes from its source, light and heavy, and the traits behind it. Read it before changing a unit.
 - `tools/units_status.gd`: counts and checks the catalog.
 
 ```
@@ -66,14 +67,14 @@ It exits 1 on an error: a pack that isn't humans, beasts, plants or later, an em
 
 ## Summary
 
-From `tools/units_status.gd` after the plants pack was added (Dec 2026): the Protoss-like rows moved from `later` to `plants` with plant names, the leftover swarm rows to `beasts`, and the hauler, brood nest and nurse bee were built for crossing rooms. 360 kinds; 179 source rows are merged or cut.
+From `tools/units_status.gd` after the plants pack was added (Dec 2026): the Protoss-like rows moved from `later` to `plants` with plant names, the leftover swarm rows to `beasts`, and the hauler, brood nest and nurse bee were built for crossing rooms. 365 kinds; 179 source rows are merged or cut.
 
 | Pack | implemented | in_progress | designed | idea | merged | cut | total |
 |---|---|---|---|---|---|---|---|
-| humans | 49 | - | 43 | 76 | 77 | - | 245 |
-| beasts | 37 | - | 13 | 42 | 50 | - | 142 |
-| plants | 21 | - | 8 | 68 | 24 | - | 121 |
+| humans | 53 | - | 42 | 75 | 77 | - | 247 |
+| beasts | 41 | - | 13 | 41 | 50 | - | 145 |
+| plants | 23 | - | 8 | 66 | 24 | - | 121 |
 | later | - | - | - | 3 | 6 | 22 | 31 |
-| all | 107 | 0 | 64 | 189 | 157 | 22 | 539 |
+| all | 117 | 0 | 63 | 185 | 157 | 22 | 544 |
 
-Implemented: humans (the 5 militia and 5 builders with their 20 paths, warden and sage; the 4 vehicles with 8 paths, iron sergeant and war engine; the hauler with 2 paths), beasts (9 base units with 18 paths; pack alpha, eagle, dragon, titan; brood nest and nurse bee with 2 paths each) and plants (thornblade, bramble strider, bulb ward, ironbark, sporecaller and heartwood with 2 paths each; nightshade, pollen mother and elder bloom). The rest of the swarm is designed under beasts but not built; only the hybrids are still `later`.
+Implemented: humans (the 5 militia and 5 builders with their 20 paths, warden, sage, tinkerer and night agent; the 4 vehicles with 8 paths, iron sergeant and war engine; the hauler with 2 paths), beasts (9 base units with 18 paths; pack alpha, eagle, gobbler, mole, dragon, titan; brood nest and nurse bee with 2 paths each) and plants (thornblade, bramble strider, bulb ward, ironbark, sporecaller and heartwood with 2 paths each; nightshade, pollen mother, copy vine, grave bloom and elder bloom). The rest of the swarm is designed under beasts but not built; only the hybrids are still `later`.

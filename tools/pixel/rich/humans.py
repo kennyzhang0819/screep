@@ -1,11 +1,12 @@
 """The Humans pack's soldiers: far-future, techno-gothic. Every unit and path is gear on the rig in rig.py.
 
-Three bodies: ARMOR (sealed plate, great pauldrons, a reactor on the back), GIANT (the warden) and SMALL
-(robed adepts and light scouts, hooded, with lit eyes and machine arms).
+Three bodies. HEAVY is for heavy units: sealed plate, great pauldrons, a reactor on the back, a head small
+in its shoulders. SMALL is for light ones: cloth, leather and bare faces, never metal plate; what they carry
+may be metal. GIANT is the warden.
 """
 import math
-from core import Fig, Tool, INK, WHITE
-from rig import Human, Pose, SMALL, ARMOR, GIANT, swing, gun, stream, throw, cast, bow, register as _reg
+from core import Fig, Tool, INK, WHITE, grow
+from rig import Human, Pose, SMALL, HEAVY, GIANT, swing, gun, stream, throw, cast, bow, register as _reg
 
 
 def wave(p, k=1.0, ph=0.0):
@@ -44,6 +45,51 @@ def helm(a, glow, trim, rows=None):
         "  122gh2A4",
         "  111fg23 ",
     ], a, glow, trim)
+
+
+# A bare face from the neck corner of the small body: skin a-e, eye glow g-i.
+FACE = [
+    "    bcdd",
+    "   bcddee",
+    "   bcd#d#",
+    "   bccddde",
+    "    bccd#",
+    "    abbc",
+]
+
+
+def face(skin="skin"):
+    return (0, 2, FACE, "iron", skin)
+
+
+def hair(ramp, style="mop"):
+    """Hair over a face: mop, crop, tail or wild."""
+    rows = {
+        "mop": ["    cdd   ", "  bccddde ", " abccddcdd", " abcc  b c", " abb      ", "  ab      "],
+        "crop": ["    ccdd  ", "   bccdde ", "  abcd    ", "  ab      "],
+        "tail": ["    cddd  ", "   bccddde", "  bbcdc   ", " bcab     ", "bcd       ", "bc        ", "ab        "],
+        "wild": ["  d d  e  ", " cdcdd de ", " bccdddde ", "abbccdcdd ", "abbc   b  ", " abc      ", " ab       "],
+    }[style]
+    return (0, 0 if style != "wild" else -1, rows, "iron", ramp)
+
+
+def goggles(glow, strap="leather"):
+    return (2, 4, ["11333345", "  3deede"], strap, glow)
+
+
+def cap(cloth, trim="gold", glow=None):
+    """A soft peaked cap."""
+    return (1, -1, ["    bcdd ", "  bccddde", " abbccddd", " fghhiijj", "      ###"], "iron", cloth, trim)
+
+
+def scarf_mask(cloth):
+    """Cloth wound over the nose and mouth, its end flying behind."""
+    def fn(f, x, y, p):
+        f.g(x + 3, y + 5, ["bccdde", "abccd", " abbc"], "iron", cloth, rim=True)
+        for i in range(5):
+            w = round(math.sin(2 * math.pi * p.t * 2 + i) * 0.8)
+            f.dot(cloth, 4 - min(2, i // 2), (x + 2 - i, y + 7 + w)); f.dot(cloth, 2, (x + 2 - i, y + 8 + w))
+    return fn
 
 
 def crest(ramp, h=3):
@@ -160,6 +206,11 @@ CHEST_CORE = [
     "fghhihhgg",
     "122333443",
 ]
+CHEST, CHEST_CORE = grow(CHEST, (4, 7), (1, 6)), grow(CHEST_CORE, (4, 7), (4, 6))
+# Soft chests, 6 wide 6 tall: a-e cloth, f-j straps and belt; or bare skin crossed by a harness.
+TUNIC = ["bcddee", "abhdde", "abchdc", "abcchc", "fghhig", "abbccb"]
+COAT = ["bchidd", "bcghdd", "abghdc", "abghdc", "ffgihg", "abghcb"]
+HARNESS = ["cdihde", "bchhdd", "bcdhhd", "bhhcdc", "fghhig", "123321"]
 # Robe chest, 6 wide 6 tall: a-e cloth, f-j trim.
 ROBE = ["bcddcc", "abhidc", "abhhdc", "abghdc", "ffhhgg", "abbccb"]
 
@@ -181,21 +232,21 @@ def seal(x, y, ph=0.0):
 
 def pads(a, trim, mark=None, spikes=None, big=False):
     """Great shoulder plates: the near one over the arm, a slice of the far one behind the neck."""
-    near = [
+    near = grow([
         "  344  ",
         " 344555",
         "3344555",
         "2334454",
         "ghhiihh",
         " 12233 ",
-    ]
+    ], (2, 4), (1, 3))
 
     def fn(f, dx, dy, p, far):
         g = 1 if big else 0
         if far:
-            f.g(15 + dx, 9 + dy, [" 344", "3344", "2334", "gghi", " 12"], a, "steel", trim, rim=True)
+            f.g(18 + dx, 11 + dy, ["  344", " 3344", "33445", "23344", "gghii", " 123 "], a, "steel", trim, rim=True)
             return
-        x, y = 2 + dx, 9 + dy
+        x, y = 2 + dx, 10 + dy
         f.g(x, y, near, a, "steel", trim, rim=True)
         if mark == "skull":
             f.g(x + 2, y + 1, [" W", "WW"], "bone")
@@ -206,7 +257,7 @@ def pads(a, trim, mark=None, spikes=None, big=False):
         elif mark:
             f.dot(mark, lit(p), (x + 3, y + 2), (x + 4, y + 2)); f.dot(mark, 3, (x + 3, y + 3), (x + 4, y + 3))
         if spikes:
-            f.g(x, y - 2, [" 4  4", " 34 3"], spikes)
+            f.g(x, y - 2, [" 4  4  4", " 34 34 3"], spikes)
     return fn
 
 
@@ -551,9 +602,17 @@ def item(rows, ramps, dx, dy, spark=None):
 
 
 VIAL = item([" 34 ", " 33 ", "3cd4", "3de4", "3cd3", " 22 "], ["steel", "leaf"], 0, -5, (2, 3, "leaf"))
-MELTABOMB = item(["  344 ", " 3445h", "33bdb4", "23ded4", "22bdb3", " 1223g", "  122 "], ["iron", "leaf", "gold"], -1, -6, (3, 3, "leaf"))
-FRAG = item([" 34h", "3445", "2cd4", "2bc3", "1223"], ["steel", "cyan", "gold"], 0, -4, (2, 2, "cyan"))
-SATCHEL = item(["ghihih", "3bccd4", "3b#cd4", "3bccd3", "ghihig", "122223"], ["iron", "red", "gold"], -1, -5, (2, 2, "fire"))
+def launcher(glow, metal="iron", band="gold"):
+    """A shoulder of a gun: a fat drum of shells and a mouth wide enough to put a fist in."""
+    return Tool([
+        "....3444.......",
+        "...34ed45..3445",
+        "r334bdcd4444hc5",
+        "q2333cb33333gd4",
+        "p.1222222222fb3",
+        "..12.33.....112",
+        "..11..2........",
+    ], [metal, glow, band, "steel", "leather"], (4, 4), tip=(15, 3))
 
 
 # --- the light bow: limbs, string and arrow of energy on a metal grip -----------------------------
@@ -612,40 +671,56 @@ def register(kind, h, made, **meta):
     _reg(kind, h, made(h) if callable(made) else made, **meta)
 
 
-def armor(plate, trim, glow, head, tool=None, chest=CHEST, back=None, mark=None, spikes=None, leg=None, glove=None, front=None, carry=None, sleeve=None, cell=60):
-    return Human(ARMOR, chest, [plate, glow, trim], sleeve or "iron", head, leg=leg or plate, boot=plate, glove=glove or "iron", tool=tool, front=front, carry=carry,
-                 back=back or reactor(plate, glow), pads=pads(plate, trim, mark, spikes), knee=trim, cell=cell)
+def lower(fn, dx=0, dy=2):
+    """A back or front written for a smaller body, set on the big one."""
+    return fn and (lambda f, x, y, p: fn(f, x + dx, y + dy, p))
+
+
+def armor(plate, trim, glow, head, tool=None, chest=CHEST, back=None, mark=None, spikes=None, leg=None, glove=None, front=None, carry=None, sleeve=None, cell=68):
+    """Heavy infantry."""
+    return Human(HEAVY, chest, [plate, glow, trim], sleeve or "iron", head, leg=leg or plate, boot=plate, glove=glove or "iron", tool=tool, front=front, carry=carry,
+                 back=lower(back or reactor(plate, glow)), pads=pads(plate, trim, mark, spikes), knee=trim, cell=cell)
 
 
 def adept(cloth, trim, head, tool=None, back=None, front=None, carry=None, glove="iron", cell=52, chest=ROBE, sleeve=None):
     return Human(SMALL, chest, ["iron", cloth, trim], sleeve or cloth, head, glove=glove, tool=tool, back=back, front=front, carry=carry, robe=robe(cloth, trim), cell=cell)
 
 
-def scout(cloth, trim, head, glow, chest=None, **k):
-    return Human(SMALL, chest or ["233445", "1gbcdg", "122334", "ghhihg", "122334", "112233"], ["iron", glow, trim], cloth, head, leg="iron", boot="iron", glove="iron", knee=trim, cell=52, **k)
+def soldier(cloth, trim, head, tool=None, chest=TUNIC, leg="leather", sleeve=None, glove="skin", cell=52, **k):
+    """A light body: a cloth tunic or a bare chest, soft boots, bare hands."""
+    return Human(SMALL, chest, ["iron", cloth, trim], sleeve or cloth, head, leg=leg, boot="leather", glove=glove, tool=tool, cell=cell, **k)
+
+
+def satchel(cloth, mark=None, x=1, y=8):
+    """A soft pack with a rolled blanket on it."""
+    def fn(f, dx, dy, p):
+        f.g(x + dx, y - 2 + dy, [" bcde ", "abccdd"], "iron", "bone")
+        f.g(x + dx, y + dy, ["bccdd ", "bcccdd", "abhhcd", "abbccd", " abbc "], "iron", cloth, "gold")
+        if mark:
+            f.g(x + 1 + dx, y + 1 + dy, [" b ", "bcb", " b "], "iron", mark)
+    return fn
 
 
 def build():
+    scout = lambda cloth, trim, head, glow, **k: soldier(cloth, trim, head, leg=k.pop("leg", "iron" if cloth == "dusk" else "leather"), **k)
     hood = lambda cloth, eye, mask="iron": (0, -1, HOOD, mask, cloth, eye)
 
     # --- guard: chain sword and buckler; bulwark: storm shield and power sword; berserker: chain axe ---
-    register("guard", armor("navy", "steel", "cyan", patches(helm("navy", "cyan", "steel"), crest("white", 2)), chain("orange"), mark="bar",
-                            front=buckler("cyan", "steel", 16, 9)), lambda h: swing(h, rest_deg=-58, at=(13.5, 12.5)))
-    register("bulwark", armor("steel", "gold", "cyan", patches(helm("steel", "cyan", "gold", GREATHELM), crest("red", 3)), POWERSWORD, mark="skull", front=forcefield("cyan", "steel", 17, 6, 14)),
+    visor = lambda g: (3, 4, ["0ccdddde", "00bccdde"], "leather", g)
+    register("guard", soldier("navy", "orange", patches(face(), hair("ginger", "wild"), visor("cyan")), chain("orange"), leg="navy", front=lambda f, dx, dy, p: buckler("cyan", "leather", 13, 7)(f, dx, dy, p), back=cape("navy", 7, 8, 4, 8), cell=60),
+             lambda h: swing(h, rest_deg=-58, at=(13, 12)))
+    register("bulwark", armor("steel", "gold", "cyan", patches(helm("steel", "cyan", "gold", GREATHELM), crest("red", 3)), POWERSWORD, mark="skull", front=forcefield("cyan", "steel", 21, 7, 18)),
              lambda h: swing(h, rest_deg=-60, at=(13.5, 12.5)))
-    register("berserker", armor("red", "bone", "fire", patches(helm("bone", "fire", "gold", SKULLHELM), horns("bone")), CHAINAXE, mark="skull", spikes="bone",
-                                back=both(cape("dusk", 7, 11, 6, 9), reactor("iron", "fire")), glove="red"), lambda h: swing(h, two=True, wide=15, rest_deg=-32, at=(10.5, 13)))
+    register("berserker", soldier("skin", "leather", patches((0, -1, SKULLHELM, "bone", "fire", "gold"), horns("bone")), CHAINAXE, chest=HARNESS, leg="red", back=cape("red", 7, 8, 6, 9, "bone"), cell=60),
+             lambda h: swing(h, two=True, wide=15, rest_deg=-32, at=(10.5, 13)))
 
     # --- archer: rangers with bows of light ---
     cloak = lambda r: cape(r, 7, 8, 5, 9)
-    visor = lambda g: (5, 4, ["0ccdde", "0bccde"], "iron", g)
-    register("archer", scout("leaf", "gold", patches(hood("leaf", "cyan"), visor("cyan")), "cyan", front=lightbow("cyan"), back=cloak("leaf")), lambda h: bow(h, 6))
+    slit = lambda g: (5, 4, ["0ccdde", "0bccde"], "iron", g)
+    register("archer", scout("leaf", "gold", patches(hood("leaf", "cyan"), slit("cyan")), "cyan", front=lightbow("cyan"), back=cloak("leaf")), lambda h: bow(h, 6))
     lenses = lambda f, x, y, p: (f.g(x + 5, y + 2, ["0b00b", "bdb0d", "0b0bd"], "iron", "red"), antennae(f, x + 1, y, p))
     register("marksman", scout("dusk", "red", patches(hood("dusk", "red"), lenses), "red", front=lightbow("red", "iron"), back=both(cape("dusk", 7, 8, 7, 10))), lambda h: bow(h, 8))
-    scarf = lambda f, x, y, p: [f.dot("red", 4 - min(2, i // 2), (x + 3 - i, y + 8 + round(math.sin(2 * math.pi * p.t * 2 + i) * 0.8)), (x + 3 - i, y + 9 + round(math.sin(2 * math.pi * p.t * 2 + i) * 0.8))) for i in range(7)]
-    register("skirmisher", scout("iron", "orange", patches((0, 0, ["   3445  ", "  334455 ", " 23344555", " 22AAAAA4", " 12Abcdee", " 122A23A3", "  1122g2 "], "steel", "orange", "gold"), scarf), "orange",
-                                 front=lightbow("orange"), back=lambda f, dx, dy, p: f.g(2 + dx, 8 + dy, ["34 ", "3d4", "2c3", "233", "hi ", " h "[: 2 + int(p.t * 4) % 2]], "steel", "orange", "fire")),
-             lambda h: bow(h, 5))
+    register("skirmisher", scout("orange", "leather", patches(face(), hair("dusk", "tail"), scarf_mask("red")), "orange", front=lightbow("orange"), back=satchel("leather", None, 1, 9)), lambda h: bow(h, 5))
 
     # --- flamer: sealed plate and heavy throwers ---
     for k, r, tr, g, t, hd, tk in (("flamer", "orange", "iron", "fire", HEAVYFLAMER, [helm("iron", "fire", "gold")], "red"),
@@ -655,22 +730,20 @@ def build():
                  lambda h: stream(h, grip=(12, 11), fore=7))
 
     # --- medic: white plate, a hand that pours light ---
-    register("medic", armor("white", "red", "leaf", patches(helm("white", "leaf", "red", VOIDHELM)), chest=[r.replace("W", "4").replace("#", "4") for r in CHEST_CORE], mark="cross",
-                            back=both(servo("white", "leaf", 5, 9), reactor("white", "leaf"))), heal)
-    seraphic = Human(ARMOR, CHEST, ["white", "gold", "gold"], "gold", patches(helm("white", "gold", "gold", GREATHELM)), leg="white", boot="gold", glove="gold",
-                     back=lambda f, dx, dy, p: (seraph(f, dx, dy, p), halo()(f, dx, dy, p, 6 + dx, 1 + dy)), pads=pads("white", "gold", "gold"), knee="gold", cell=60)
-    register("angel", seraphic, heal)
-    register("combat_medic", armor("olive", "white", "leaf", patches(helm("olive", "leaf", "white"), antennae), BOLTCARBINE, chest=CHEST_CORE, mark="cross"), lambda h: gun(h, grip=(11, 11), fore=6))
+    cross_cap = (1, -1, ["    344  ", "  3344455", " 23344455", " 2334bb45", "     b   "], "white", "red")
+    register("medic", adept("white", "red", patches(face(), hair("ginger", "mop"), cross_cap, goggles("leaf")), back=satchel("red", "white", 0, 8), glove="skin"), heal)
+    register("angel", adept("white", "gold", patches(hood("white", "gold", "gold")), back=lambda f, dx, dy, p: (seraph(f, dx - 1, dy - 2, p), halo()(f, dx, dy, p, 3 + dx, 0 + dy)), glove="skin", cell=60), heal)
+    register("combat_medic", soldier("olive", "leather", patches(face(), hair("hair", "crop"), cap("red", "gold")), BOLTCARBINE, leg="olive", back=satchel("white", "red", 0, 8)), lambda h: gun(h, grip=(11, 11), fore=6))
 
-    # --- sapper: siege plate and bombs ---
-    register("sapper", armor("leaf", "gold", "leaf", patches(helm("leaf", "leaf", "gold")), carry=MELTABOMB, chest=CHEST_CORE, mark="bar",
-                             back=lambda f, dx, dy, p: f.g(0 + dx, 5 + dy, [" 344 34 ", "3bdb3445", "3ded3bdb", "2bcb3ded", " 1222bcb", "3bdb3223", "3ded344 ", "2bcb23  ", " 122    "], "iron", "leaf")), throw)
-    belt = lambda f, x, y, p: None
-    register("grenadier", armor("blue", "steel", "cyan", patches(helm("steel", "cyan", "gold")), carry=FRAG, mark="skull",
-                                back=both(reactor("blue", "cyan"), lambda f, dx, dy, p: f.g(-1 + dx, -2 + dy, ["34444 ", "3#4#45", "344445", "3#4#44", "233334", "  233 "], "iron"))), throw)
-    register("demolisher", armor("orange", "iron", "fire", patches(helm("iron", "fire", "gold", GREATHELM), mohawk("orange")), carry=SATCHEL, mark="skull", spikes="iron",
+    # --- sapper: siege plate and shell launchers ---
+    shell = lambda h: gun(h, kick=3, fore=7, grip=(11, 11))
+    register("sapper", armor("leaf", "gold", "leaf", patches(helm("leaf", "leaf", "gold")), launcher("leaf"), chest=CHEST_CORE, mark="bar",
+                             back=lambda f, dx, dy, p: f.g(0 + dx, 5 + dy, [" 344 34 ", "3bdb3445", "3ded3bdb", "2bcb3ded", " 1222bcb", "3bdb3223", "3ded344 ", "2bcb23  ", " 122    "], "iron", "leaf")), shell)
+    register("grenadier", armor("blue", "steel", "cyan", patches(helm("steel", "cyan", "gold")), launcher("cyan", "steel"), mark="skull",
+                                back=both(reactor("blue", "cyan"), lambda f, dx, dy, p: f.g(-1 + dx, -2 + dy, ["34444 ", "3#4#45", "344445", "3#4#44", "233334", "  233 "], "iron"))), shell)
+    register("demolisher", armor("orange", "iron", "fire", patches(helm("iron", "fire", "gold", GREATHELM), mohawk("orange")), launcher("fire"), mark="skull", spikes="iron",
                                  back=lambda f, dx, dy, p: (f.g(-3 + dx, 1 + dy, ["  3444  ", " 344555 ", "33445554", "ghighigh", "3bWW#Wc4", "3bW#WWc4", "ghighigh", "23333444", " 122333 ", "  1222  "], "iron", "red", "gold"),
-                                                            f.dot("fire", lit(p), (0 + dx, 0 + dy), (1 + dx, 0 + dy)))), throw)
+                                                            f.dot("fire", lit(p), (0 + dx, 0 + dy), (1 + dx, 0 + dy)))), shell)
 
     # --- chemist: plague-masked alchemists ---
     tanks = lambda g: lambda f, dx, dy, p: (f.g(1 + dx, 5 + dy, [" 34 ", "3445", "3cd4", "3de4", "3dd4", "3cd3", "2bc3", " 22 "], "steel", g), f.dot(g, 5, (3 + dx, 11 - int(p.t * 4) % 4 + dy)))
@@ -684,13 +757,13 @@ def build():
 
     # --- welder: forge adepts with machine arms ---
     register("welder", adept("red", "gold", patches(hood("red", "fire")), FUSIONTORCH, back=servo("iron", "fire", 6, 9)), lambda h: gun(h, kick=1, fore=5, grip=(12, 11)))
-    register("forgemaster", armor("iron", "gold", "fire", patches(hood("red", "fire"), (1, -3, ["   g h i ", "  fghhhij", "   ghhii "], "iron", "iron", "gold")), FORGEHAMMER, chest=CHEST_CORE,
-                                  back=both(servo("iron", "fire", 6, 10, 1.4), servo("iron", None, 4, 12, 0.2), cape("red", 7, 11, 6, 9, "gold")), mark="fire"), lambda h: swing(h, two=True, rest_deg=-34, at=(10.5, 13)))
+    register("forgemaster", adept("red", "gold", patches(hood("red", "fire"), (0, -3, ["   g h i ", "  fghhhij", "   ghhii "], "iron", "iron", "gold")), FORGEHAMMER, back=both(servo("iron", "fire", 5, 8, 1.4), servo("iron", None, 3, 10, 0.2)), sleeve="skin", glove="leather", cell=64),
+             lambda h: swing(h, two=True, rest_deg=-34, at=(10.5, 13)))
     register("strongarm", armor("steel", "orange", "fire", patches(helm("steel", "fire", "orange", GREATHELM)), FURNACEFIST, chest=CHEST_CORE, mark="fire", back=reactor("iron", "fire")),
              lambda h: stream(h, one=True, grip=(14, 11)))
 
     # --- mechanic: storm engineers ---
-    register("mechanic", armor("blue", "gold", "cyan", patches(helm("gold", "cyan", "steel"), antennae), ARCGAUNTLET, chest=CHEST_CORE, mark="cyan", back=both(servo("steel", "cyan", 5, 10), reactor("steel", "cyan"))),
+    register("mechanic", soldier("blue", "gold", patches(face(), hair("gold", "crop"), goggles("cyan")), ARCGAUNTLET, leg="blue", back=both(servo("steel", "cyan", 4, 8), satchel("leather", None, 1, 9)), cell=60),
              lambda h: gun(h, one=True, kick=1, grip=(13, 11)))
 
     def codex(f, dx, dy, p):
@@ -706,12 +779,12 @@ def build():
         f.paint(c)
     register("technician", adept("purple", "cyan", patches(hood("purple", "cyan", "steel"), antennae), back=both(servo("iron", "cyan", 6, 8), servo("iron", "cyan", 4, 11, 0.0)), front=codex),
              lambda h: cast(h, hand=(11, 12), thrust=(14, 9), lift=(13, 10)))
-    register("lineman", armor("leather", "gold", "cyan", patches(helm("leather", "cyan", "gold")), COILCANNON, chest=CHEST_CORE, mark="bar",
-                              back=lambda f, dx, dy, p: f.g(0 + dx, 4 + dy, ["34 dd 34", "33cddc34", "3bcddcb4", "23bccb33", "3bcddcb4", "23bccb33", "3bcddcb4", "12333322"], "iron", "cyan")),
+    register("lineman", soldier("leather", "gold", patches(face(), hair("hair", "mop"), goggles("cyan", "gold")), COILCANNON, leg="navy",
+                              back=lambda f, dx, dy, p: f.g(0 + dx, 5 + dy, ["1 dd 1", "bcddcb", "accdca", "bcddcb", "accdca", "bcddcb", " 1111 "], "leather", "cyan"), cell=60),
              lambda h: gun(h, kick=3, fore=8, grip=(11, 11)))
 
     # --- astronaut: void troopers ---
-    register("astronaut", armor("white", "orange", "cyan", patches(helm("white", "cyan", "orange", VOIDHELM)), VOIDPISTOL, chest=CHEST_CORE, mark="bar"), lambda h: gun(h, one=True, kick=1, grip=(13, 11)))
+    register("astronaut", soldier("white", "orange", patches((0, 0, VOIDHELM, "white", "cyan")), VOIDPISTOL, leg="white", glove="orange", back=satchel("white", None, 1, 8)), lambda h: gun(h, one=True, kick=1, grip=(13, 11)))
 
     def shards(f, dx, dy, p):
         for i in range(3):
@@ -725,19 +798,35 @@ def build():
         f.g(-1 + dx, 5 + dy, [" 344 344", "34453445", "3dd43dd4", "2cc32cc3", "23332333", "122 122 ", "hij hij "], "dusk", "leaf", "fire")
         k = int(p.t * 8) % 2
         f.g(-1 + dx, 12 + dy, [["gih ghi ", " h  gh  ", "     g  "], [" hi hij ", "gh   h  ", " g      "]][k], "steel", "steel", "fire")
-    register("saucer", armor("dusk", "leaf", "leaf", patches(helm("dusk", "leaf", "purple", VOIDHELM)), RIFTGUN, chest=CHEST_CORE, mark="leaf", back=jets), lambda h: gun(h, one=True, kick=2, grip=(12, 11)))
+    register("saucer", soldier("dusk", "leaf", patches((0, 0, VOIDHELM, "dusk", "leaf")), RIFTGUN, leg="dusk", glove="leaf", back=lower(jets, 0, -1), cell=60), lambda h: gun(h, one=True, kick=2, grip=(12, 11)))
 
     # --- bombardier: officers of the guns ---
-    capped = lambda r, eye: patches((0, 1, ["", "", "  233AAA4", " 122Abdee4".replace("A", "0"), " 1223033h3", "  122hg204", "  11122g3 "], "iron", eye, "leather"),
-                                    (0, -1, ["    bcdd ", "  bccddde", " abcchijdd", " aaabbbbcc", "  #######0"], "iron", r, "gold"))
-    register("bombardier", armor("leather", "gold", "orange", capped("leather", "orange"), HANDCANNON, chest=CHEST_CORE, mark="skull", leg="iron",
-                                 back=lambda f, dx, dy, p: f.g(0 + dx, 2 + dy, ["  34 34 ", " h4 h45 ", " 34 345 ", "33433445", "3hh3hh34", "33333334", "23333334", " 122222 "], "iron", "iron", "gold")),
-             lambda h: gun(h, one=True, kick=2, grip=(13, 11)))
-    register("cadet", armor("navy", "gold", "cyan", capped("navy", "cyan"), HANDCANNON, mark="gold", back=both(banner("blue"), cape("navy", 7, 11, 5, 9))), lambda h: gun(h, one=True, kick=2, grip=(13, 11)))
+    register("bombardier", adept("leather", "gold", patches(face(), hair("grey", "crop"), cap("leather")), HANDCANNON, back=satchel("olive", None, 0, 8), glove="skin", chest=COAT, cell=56), lambda h: gun(h, one=True, kick=2, grip=(13, 11)))
+    register("cadet", soldier("navy", "gold", patches(face(), hair("ginger", "crop"), cap("navy")), HANDCANNON, chest=COAT, leg="white", back=both(banner("blue", 3, -8), cape("navy", 7, 8, 5, 8)), cell=64), lambda h: gun(h, one=True, kick=2, grip=(13, 11)))
     register("spotter", scout("dusk", "red", patches(hood("dusk", "red"), (4, 3, ["3344bdb", "2333ded", " 112bdb"], "iron", "red"), antennae), "red", tool=BEAMRIFLE, back=cape("dusk", 7, 8, 7, 10)),
              lambda h: gun(h, kick=2, fore=7, grip=(12, 11)))
 
     # --- heroes ---
+    def orbs(f, dx, dy, p):
+        # Two charged cells that circle him, sparks jumping to whoever is near.
+        for i in range(2):
+            a = 2 * math.pi * (p.t + i / 2.0)
+            x, y = round(9 + dx + 10 * math.cos(a)), round(7 + dy + 4 * math.sin(a))
+            f.g(x - 1, y - 2, ["hih", "ede", "cdd", "hgh"], "iron", "cyan", "gold", rim=True)
+            f.dot("cyan", lit(p, i * 0.5), (x + 3, y - 2), (x + 4, y - 3)); f.dot("cyan", 4, (x - 2, y + 3))
+    big_goggles = (2, 3, [" 344345", "3bde4de", "3ced4ed", " 122 12"], "gold", "cyan")
+    register("tinkerer", adept("white", "cyan", patches(face(), hair("grey", "wild"), big_goggles), back=satchel("leather", "cyan", 0, 8), front=orbs, glove="skin", chest=COAT, cell=60),
+             lambda h: cast(h, hand=(11, 12), thrust=(14, 9), lift=(13, 9)))
+
+    def third_eye(f, x, y, p):
+        # Mind-light over the brow, and motes that hang round her head.
+        f.dot("purple", lit(p), (x + 7, y + 3), (x + 8, y + 3)); f.dot("purple", 5, (x + 9, y + 2))
+        for i in range(3):
+            a = 2 * math.pi * (p.t + i / 3.0)
+            f.dot("purple", 5 if i else 4, (round(x + 5 + 7 * math.cos(a)), round(y + 2 + 3 * math.sin(a))))
+    register("night_agent", soldier("dusk", "purple", patches(face(), hair("gold", "tail"), goggles("purple", "dusk"), third_eye), BEAMRIFLE, leg="dusk", glove="dusk", cell=60),
+             lambda h: gun(h, kick=2, fore=7, grip=(12, 11)))
+
     collar = (-3, -5, [
         "  4         ",
         " 34     4   ",
@@ -803,4 +892,4 @@ def build():
 
 KINDS = ["guard", "bulwark", "berserker", "archer", "marksman", "skirmisher", "flamer", "incinerator", "frostcaller", "medic", "angel", "combat_medic",
          "sapper", "grenadier", "demolisher", "chemist", "brewer", "herbalist", "welder", "forgemaster", "strongarm", "mechanic", "technician", "lineman",
-         "astronaut", "lightsmith", "saucer", "bombardier", "cadet", "spotter", "warden", "sage"]
+         "astronaut", "lightsmith", "saucer", "bombardier", "cadet", "spotter", "warden", "sage", "tinkerer", "night_agent"]

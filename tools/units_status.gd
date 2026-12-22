@@ -13,9 +13,9 @@ const PACKS := ["humans", "beasts", "plants", "later"]
 const STATUSES := ["implemented", "in_progress", "designed", "idea", "merged", "cut"]
 const ABILITIES := ["", "none", "passive", "mode", "auto", "active"]
 ## Kinds the squad game already uses for bugs, turrets and the hive.
-const RESERVED := ["basic", "fast", "tank", "spitter", "boss", "glue", "flame", "mortar", "lightning", "laser", "base", "stone", "hive"]
+const RESERVED := ["basic", "brute", "fast", "tank", "spitter", "boss", "glue", "flame", "mortar", "lightning", "laser", "base", "stone", "hive"]
 ## Bug and turret emoji, so a unit never looks like an enemy or a turret.
-const RESERVED_EMOJI := ["🧟", "🪳", "🪲", "🦂", "🕷️", "🍯", "🔥", "💣", "⚡", "🔦", "🪨", "🏰"]
+const RESERVED_EMOJI := ["🧟", "🧟‍♂️", "🪳", "🪲", "🦂", "🕷️", "🍯", "🔥", "💣", "⚡", "🔦", "🪨", "🏰"]
 
 
 func _init() -> void:

@@ -5,7 +5,7 @@
   "units": {
     "thornblade": {
       "name": "Thornblade",
-      "desc": "Walking briar with blade leaves. Bark shield regrows between fights.",
+      "desc": "Walking briar that charges in, dazing every bug around where it lands. Bark regrows between fights.",
       "emoji": "🌵",
       "color": "4d7c0f",
       "shop": 130,
@@ -20,7 +20,17 @@
       "paths": [
         "ironthorn",
         "bloodthorn"
-      ]
+      ],
+      "weight": "light",
+      "passive": {
+        "charge": {
+          "range": 5.0,
+          "speed": 2.6,
+          "cd": 10.0,
+          "stun": 0.8,
+          "radius": 1.2
+        }
+      }
     },
     "bramble": {
       "name": "Bramble Strider",
@@ -44,46 +54,56 @@
       "paths": [
         "swift_bramble",
         "longthorn"
-      ]
+      ],
+      "weight": "heavy",
+      "bonus": {
+        "heavy": 6
+      }
     },
     "bulb": {
       "name": "Bulb Ward",
-      "desc": "Sturdy flower bulb that draws bugs onto itself; allies near it attack faster.",
+      "desc": "Hardly fights: armours every ally near it. Q: grows a short wall bugs cannot pass.",
       "emoji": "🌷",
       "color": "db2777",
-      "shop": 170,
-      "hp": 240,
-      "bark": 180,
-      "dmg": 8,
+      "shop": 150,
+      "hp": 90,
+      "bark": 100,
+      "dmg": 6,
       "rate": 0.8,
       "range": 4.0,
-      "speed": 2.8,
+      "speed": 3.15,
       "r": 0.5,
       "role": "ranged",
       "passive": {
-        "taunt": {
-          "radius": 2.5,
-          "time": 3.0,
-          "every": 8.0
-        },
         "aura": {
-          "radius": 3.0,
-          "rate": 0.1
+          "radius": 3.5,
+          "armor": 3
         }
       },
       "paths": [
         "sun_bulb",
         "stone_bulb"
-      ]
+      ],
+      "weight": "light",
+      "ability": {
+        "name": "rampart",
+        "aim": true,
+        "time": 8.0,
+        "hp": 900,
+        "len": 1.8,
+        "reach": 6.0,
+        "energy": 60,
+        "cd": 1.0
+      }
     },
     "ironbark": {
       "name": "Ironbark",
-      "desc": "Walking oak with a cannon of hardwood. Huge bark, armoured.",
+      "desc": "Walking oak with an armour-breaking cannon. The first bite raises a barrier that soaks a burst.",
       "emoji": "🌲",
       "color": "78350f",
       "shop": 300,
-      "hp": 420,
-      "bark": 300,
+      "hp": 380,
+      "bark": 220,
       "dmg": 40,
       "rate": 0.6,
       "range": 6.0,
@@ -91,32 +111,51 @@
       "r": 0.7,
       "role": "ranged",
       "passive": {
-        "armor": 3
+        "armor": 1,
+        "barrier": {
+          "soak": 200,
+          "time": 3.0,
+          "every": 18.0
+        }
       },
       "paths": [
         "splinterbark",
         "burlbark"
-      ]
+      ],
+      "weight": "heavy",
+      "bonus": {
+        "heavy": 50
+      }
     },
     "sporecaller": {
       "name": "Sporecaller",
-      "desc": "Mushroom that lobs spore pods over the line; they burst on a crowd.",
+      "desc": "Frail, and barely fights. Q: a spore storm that melts every bug standing in it.",
       "emoji": "🍄",
       "color": "dc2626",
       "shop": 200,
-      "hp": 120,
-      "bark": 100,
-      "dmg": 34,
-      "rate": 0.5,
-      "range": 6.5,
-      "speed": 2.8,
+      "hp": 50,
+      "bark": 50,
+      "dmg": 5,
+      "rate": 0.7,
+      "range": 5.0,
+      "speed": 2.6,
       "r": 0.45,
-      "role": "lob",
-      "splash": 1.4,
+      "role": "ranged",
       "paths": [
         "puffcap",
         "blightcap"
-      ]
+      ],
+      "weight": "light",
+      "ability": {
+        "name": "storm",
+        "aim": true,
+        "radius": 1.8,
+        "dmg": 220,
+        "time": 3.0,
+        "reach": 8.0,
+        "energy": 50,
+        "cd": 1.0
+      }
     },
     "heartwood": {
       "name": "Heartwood",
@@ -141,11 +180,12 @@
       "paths": [
         "deeproot",
         "bloomwood"
-      ]
+      ],
+      "weight": "heavy"
     },
     "nightshade": {
       "name": "Nightshade",
-      "desc": "Hero. Dark blade-flower that cleaves. Q: seed hop onto a spot.",
+      "desc": "Hero. Dark blade-flower no bug can see. Cleaves. Q: seed hop onto a spot.",
       "emoji": "🥀",
       "color": "7e22ce",
       "tier": 0,
@@ -162,47 +202,101 @@
         "name": "hop",
         "cd": 8,
         "range": 6
+      },
+      "weight": "light",
+      "passive": {
+        "hidden": true
       }
     },
     "pollen_mother": {
       "name": "Pollen Mother",
-      "desc": "Hero. Flying sunflower that showers bugs with seed drones.",
+      "desc": "Hero. Slow giant of the air: its seed drones strike four bugs at once.",
       "emoji": "🌻",
       "color": "eab308",
       "tier": 0,
       "air": true,
-      "hp": 420,
+      "hp": 520,
       "bark": 260,
       "dmg": 12,
-      "rate": 2.2,
-      "range": 7.0,
-      "speed": 3.2,
+      "rate": 1.4,
+      "range": 8.0,
+      "speed": 2.0,
       "r": 0.8,
       "role": "ranged",
-      "splash": 0.6
+      "weight": "heavy",
+      "multi": 4
     },
     "elder_bloom": {
       "name": "Elder Bloom",
-      "desc": "Great champion. Giant merged flower; bolts splash. Q: a nova that stuns.",
+      "desc": "Great champion. Nearly all bark, with bolts that splash up close. Q: a nova that stuns.",
       "emoji": "💐",
       "color": "ec4899",
       "tier": 1,
-      "hp": 1300,
-      "bark": 800,
+      "hp": 300,
+      "bark": 1800,
       "dmg": 55,
       "rate": 0.8,
-      "range": 5.0,
+      "range": 3.0,
       "speed": 2.4,
       "r": 1.0,
       "role": "ranged",
       "splash": 1.4,
       "ability": {
         "name": "nova",
-        "cd": 15.0,
         "aim": false,
         "radius": 3.5,
         "stun": 2.5,
-        "dmg": 120
+        "dmg": 120,
+        "energy": 55,
+        "cd": 1.0
+      },
+      "weight": "heavy"
+    },
+    "grave_bloom": {
+      "name": "Grave Bloom",
+      "desc": "Great hero. Allies that fall in its room stand up again at half health, once each, while its energy lasts.",
+      "emoji": "💀",
+      "color": "a78bfa",
+      "tier": 1,
+      "hp": 160,
+      "bark": 160,
+      "dmg": 10,
+      "rate": 0.8,
+      "range": 5.0,
+      "speed": 2.8,
+      "r": 0.5,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {
+        "revive": {
+          "hp": 0.5,
+          "energy": 20
+        }
+      }
+    },
+    "copyvine": {
+      "name": "Copy Vine",
+      "desc": "Hero. Q: grows a second one of any troop near it, for a while. Heroes are beyond it.",
+      "emoji": "🍇",
+      "color": "65a30d",
+      "tier": 0,
+      "hp": 120,
+      "bark": 120,
+      "dmg": 12,
+      "rate": 1.0,
+      "range": 5.0,
+      "speed": 3.2,
+      "r": 0.4,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "copy",
+        "aim": true,
+        "reach": 6.0,
+        "time": 20.0,
+        "hp": 0.7,
+        "energy": 60,
+        "cd": 1.0
       }
     }
   },
@@ -224,7 +318,8 @@
           "time": 3.0,
           "every": 8.0
         }
-      }
+      },
+      "weight": "heavy"
     },
     "bloodthorn": {
       "name": "Bloodthorn",
@@ -252,7 +347,8 @@
         "name": "hop",
         "cd": 5,
         "range": 6
-      }
+      },
+      "weight": "light"
     },
     "longthorn": {
       "name": "Longthorn",
@@ -267,7 +363,7 @@
     },
     "sun_bulb": {
       "name": "Sun Bulb",
-      "desc": "Golden bloom: no taunt, a wider aura that lifts attack speed and damage.",
+      "desc": "No wall and no armour: allies near it attack faster and harder.",
       "emoji": "🌷",
       "color": "eab308",
       "from": "bulb",
@@ -275,28 +371,36 @@
       "passive": {
         "taunt": null,
         "aura": {
+          "armor": null,
           "radius": 4.0,
           "rate": 0.2,
           "dmg": 0.1
         }
-      }
+      },
+      "ability": null
     },
     "stone_bulb": {
       "name": "Stone Bulb",
-      "desc": "Rock-hard bulb: armoured, thick bark, taunts more often.",
+      "desc": "Rock-hard bulb: gives allies more armour, and grows a longer wall.",
       "emoji": "🌷",
       "color": "78716c",
       "from": "bulb",
       "cost": 150,
-      "hp": 320,
-      "bark": 280,
+      "hp": 160,
+      "bark": 180,
       "passive": {
-        "armor": 3,
-        "taunt": {
-          "radius": 3.0,
-          "every": 6.0
+        "armor": 2,
+        "taunt": null,
+        "aura": {
+          "armor": 5
         }
-      }
+      },
+      "ability": {
+        "len": 3.0,
+        "hp": 1500,
+        "energy": 70
+      },
+      "weight": "heavy"
     },
     "splinterbark": {
       "name": "Splinterbark",
@@ -307,7 +411,10 @@
       "cost": 200,
       "dmg": 75,
       "rate": 0.38,
-      "range": 7.0
+      "range": 7.0,
+      "bonus": {
+        "heavy": 90
+      }
     },
     "burlbark": {
       "name": "Burlbark",
@@ -321,27 +428,25 @@
     },
     "puffcap": {
       "name": "Puffcap",
-      "desc": "Swollen cap: big slow spore clouds with a wide burst.",
+      "desc": "Swollen cap: a far wider storm, less often.",
       "emoji": "🍄",
       "color": "a855f7",
       "from": "sporecaller",
       "cost": 170,
-      "dmg": 46,
-      "rate": 0.38,
-      "splash": 2.0
+      "ability": {
+        "radius": 2.7,
+        "energy": 70
+      }
     },
     "blightcap": {
       "name": "Blightcap",
-      "desc": "Grey-green cap: its spores slow the bugs they hit.",
+      "desc": "Grey-green cap: its storm also slows every bug in it.",
       "emoji": "🍄",
       "color": "65a30d",
       "from": "sporecaller",
       "cost": 150,
-      "passive": {
-        "chill": {
-          "slow": 0.4,
-          "time": 2.5
-        }
+      "ability": {
+        "slow": 0.5
       }
     },
     "deeproot": {

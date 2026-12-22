@@ -97,17 +97,17 @@ Units come in packs, one JSON file each under `data/squad/packs/` (like Super Au
 
 | Pack | Rule | Units | Heroes |
 |---|---|---|---|
-| Humans (`humans.json`) | placement: melee in front, ranged behind; builders set turrets before the wave; vehicles set a mode in prep and leave it, armored, repairing themselves | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier; howitzer, walker, buggy, rover | warden, sage, iron sergeant (500); war engine (1,000) |
-| Beasts (`beasts.json`) | beasts look after themselves: most regenerate, some hurt what bites them, pull enemies or burst when they fall. Bugs and swarm creatures belong here too (designed, not built yet) | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc (burrower), bat | pack alpha, sky eagle (500); dragon, titan (1,000) |
+| Humans (`humans.json`) | placement: melee in front, ranged behind; builders set turrets before the wave; vehicles set a mode in prep and leave it, armored, repairing themselves | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier; howitzer, walker, buggy, rover | warden, sage, tinkerer, night agent, iron sergeant (500); war engine (1,000) |
+| Beasts (`beasts.json`) | beasts look after themselves: most regenerate, some hurt what bites them, pull enemies or burst when they fall. Bugs and swarm creatures belong here too (designed, not built yet) | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc (burrower), bat | pack alpha, sky eagle, gobbler, old mole (500); dragon, titan (1,000) |
 
-The enemy is only the zombie (`BUGS` in `sim/squad_defs.gd` holds just `basic`); the old fast, tank, spitter and boss bugs are gone.
+The enemy is the zombie (`basic`) and a few heavy, armored brutes (`brute`) spread through each wave: `BUGS` and `BRUTES` in `sim/squad_defs.gd`.
 
-The plan for each pack, the ideas still to build and the mechanics beasts want are in `docs/units/packs.md`.
+What each unit must stay good at is in `docs/units/roles.md`. The plan for each pack, the ideas still to build and the mechanics beasts want are in `docs/units/packs.md`.
 
 A pack file holds:
 
 - `name`, `blurb`, and `icon` (the unit whose emoji stands for the pack on map cards).
-- `units`: kind -> stats. `name`, `desc` (one line for tooltips), `emoji` (a key of `art/fluent/index.json`), `color` (hex), optional `faces: "left"` for emoji drawn facing left (the vehicles); `hp`, `dmg`, `rate`, `range`, `speed`, `r`, `role` (melee, ranged, lob, cone, heal), optional `splash`, `cleave`, `air`, `stun` (shells stun); `shop` (chips, if the shop sells it); `tier` (0 or 1, makes it a hero); `ability`, `mode`, `passive` (below); `paths`.
+- `units`: kind -> stats. `name`, `desc` (one line for tooltips), `emoji` (a key of `art/fluent/index.json`), `color` (hex), optional `faces: "left"` for emoji drawn facing left (the vehicles); `hp`, `dmg`, `rate`, `range`, `speed`, `r`, `role` (melee, ranged, lob, cone, heal), `weight` (light or heavy); optional `bonus` (extra damage by weight), `splash`, `cleave`, `line`, `multi`, `bounce`, `brood`, `air`, `stun`, `hatch` (only hatched by others, never unlocked or sold); `shop` (chips, if the shop sells it); `tier` (0 or 1, makes it a hero); `ability`, `mode`, `passive` (below); `paths`.
 - `variants`: kind -> the fields that differ from `from` (the base kind) plus `cost` in chips. Nested dictionaries merge; `null` removes a field (`"ability": null` takes the Q away); an ability with a new `name` replaces the old one.
 - `bundles`: name -> `{from: first round, w: weight, units: {kind: n}, effects: [...]}`. A bundle may mix units from other packs.
 
@@ -117,36 +117,36 @@ Click a unit, or select units of one kind, and the command card grows a bottom r
 
 | Base | Path | Cost | What changes |
 |---|---|---|---|
-| guard | bulwark | 120 | 420 HP, armor 5, taunts bugs within 2.5 tiles every 7 s; less damage |
-| guard | berserker | 120 | 30 damage, faster swings, cleave; less HP, no armor |
-| archer | marksman | 120 | range 9, 30 damage, slow shots; no Q |
-| archer | skirmisher | 100 | fast feet, quick short shots; keeps volley |
+| guard | bulwark | 120 | heavy: 420 HP, armor 5, taunts bugs within 2.5 tiles every 7 s; no charge, less damage |
+| guard | berserker | 120 | dashes out at bugs, 30 damage, faster swings, cleave; less HP, no armor |
+| archer | marksman | 120 | unseen by bugs; range 9, 40 damage, slow shots; no stim |
+| archer | skirmisher | 100 | fast feet, quick short shots, a stronger stim |
 | flamer | incinerator | 150 | hotter, longer flame, bigger fire on death |
 | flamer | frostcaller | 150 | its flame slows bugs; no fire on death |
 | medic | angel | 150 | faster heal beam, bigger and more frequent mend |
 | medic | combat medic | 120 | shoots instead of beaming, regenerates, smaller mend |
-| sapper | grenadier | 150 | quick small lobs; no Q |
-| sapper | demolisher | 180 | bigger charge on a shorter cooldown, blows up on death |
+| sapper | grenadier | 150 | faster shells that slow more |
+| sapper | demolisher | 180 | tougher, shells burst, blows up on death |
 | chemist | brewer | 150 | fort: one glue turret that lasts the round |
 | chemist | herbalist | 120 | no turret; its shots slow |
 | welder | forgemaster | 150 | fort: one flame turret that lasts the round |
 | welder | strongarm | 120 | no turret; a tough flamer up front (armor 2) |
 | mechanic | technician | 150 | fort: one lightning turret that lasts the round |
-| mechanic | lineman | 120 | no turret; slow, heavy zaps at range 6 |
+| mechanic | lineman | 120 | no turret; slow, heavy zaps at range 6 that stun |
 | astronaut | lightsmith | 150 | fort: one laser turret that lasts the round |
 | astronaut | saucer | 120 | no turret; a steady gun at range 7 |
 | bombardier | cadet | 150 | fort: one mortar that lasts the round |
 | bombardier | spotter | 150 | no turret; allies within 3.5 tiles deal 25% more |
 | howitzer | bastion | 250 | sieged: range 13, bigger splash, 70 damage; more HP |
 | howitzer | breaker | 220 | a stronger gun on the move; sieged: shorter range, faster shells that stun |
-| walker | thunderer | 300 | gains a Q: a missile barrage that stuns an area |
-| walker | aegis | 250 | 900 HP, armor 6, thorns, taunts |
-| buggy | torcher | 150 | double HP, armor 2, slower |
-| buggy | outrider | 150 | faster, longer flame, regenerates |
-| rover | lancer | 200 | range 8.5, heavy slow shots |
+| walker | thunderer | 300 | 900 HP, bigger guns, repairs itself to half; gains a Q: a missile barrage that stuns |
+| walker | aegis | 250 | 700 HP, armor 4, fires at three bugs at once |
+| buggy | torcher | 150 | heavy: slower, 380 HP, armor 3, a wide fire cone instead of the line |
+| buggy | outrider | 150 | even faster, a single gun, leaves mines |
+| rover | lancer | 200 | range 8.5, heavy slow shots, extra against heavy |
 | rover | command car | 220 | allies within 3.5 tiles attack 20% faster |
-| wolf | hound | 120 | allies within 3 tiles attack 15% faster |
-| wolf | fox | 100 | fastest feet, quick bites, regen 8 |
+| wolf | hound | 40 | bigger; allies within 3 tiles attack 15% faster |
+| wolf | fox | 30 | leaps at bugs, even faster bites and feet |
 | bear | polar bear | 150 | 620 HP, armor 2, heavier cleaving swipes |
 | bear | rot panda | 150 | regen 12; a poison fire where it falls |
 | rhino | razorback | 150 | faster; thorns 10 |
@@ -155,47 +155,49 @@ Click a unit, or select units of one kind, and the command card grows a bottom r
 | mammoth | tyrant bison | 250 | 60 damage, wider cleave, stomps every 11 s |
 | toad | bile hippo | 180 | 420 HP, armor 1, 50-damage globs with a bigger splash |
 | toad | iron lobster | 150 | armor 3, faster, smaller lobs |
-| quillback | spinehunter | 130 | heavier spines with a small splash |
-| quillback | wildquill | 110 | twice the fire rate, quick feet; less HP |
+| quillback | spinehunter | 130 | 220 HP, heavier spines with a small splash |
+| quillback | wildquill | 110 | faster fire and feet; less HP |
 | snapper | stinkback | 130 | its spit slows |
 | snapper | igniter | 150 | a fire cone instead of spit |
-| croc | spearjaw | 220 | burrowed: range 9.5, one 80-damage spike |
-| croc | sand serpent | 220 | burrowed: wider splash that slows |
-| bat | night owl | 150 | range 6.5, heavier shots that daze 0.3 s |
+| croc | spearjaw | 220 | burrowed: range 11, one 90-damage spike, extra against heavy |
+| croc | sand serpent | 220 | burrowed: a shorter, wider line that slows |
+| bat | night owl | 150 | range 5.5, heavier shots that daze 0.3 s |
 | bat | crow | 120 | faster wings and strikes |
 
 ## Abilities: active, mode, passive
 
 The rule is about the battle, not the build phase. The build phase can be deep: rolling, buying paths, posting units, sieging, placing turrets can take twenty steps and that is fine. During a wave a room should need only a few presses. There is no fixed number; when adding a unit, ask what it needs pressed mid-wave. So a unit has at most one active ability (Q), many have none, and the rest of the power goes into things set before the wave or that need no input:
 
-- **Active (Q):** aimed or instant, on a cooldown. The command card shows it; Q casts it.
+- **Active (Q):** aimed or instant, on a cooldown, or paid with energy by spellcasters (`energy` in the ability; see [units/roles.md](units/roles.md)). The command card shows it; Q casts it.
 - **Prep active:** used in the build phase and then kept up by the unit (`"rebuild": true`): builders place turrets by hand before the wave and rebuild them on the same spot during it.
 - **Mode (E):** set in the build phase and left alone, like a siege tank (the burrower's `burrow` works the same way). A howitzer sieged cannot move, reaches 11 tiles, splashes, and cannot hit bugs within 2 tiles. Switching is instant in the build phase and takes 3 s mid-wave (rooted, not firing, a ring fills). `sim.set_mode(id, on)`; the bot switches on every unit's mode once it reaches its post.
-- **Passive:** needs no input. `passive` in the stats: `armor` (flat cut from every bite), `regen` (HP a second, up to `regen_cap` of max), `thorns` (damage back to the biter), `taunt` ({radius, time, every}), `aura` ({radius, dmg, rate} for allies in the room), `death` ({kind: napalm or charge, radius, dps or dmg, time}), `chill` ({slow, time} on its hits). An ability with `"auto": true` is used by the unit itself (it shows on the card with no key).
+- **Passive:** needs no input. What each unit is for, light and heavy, and the traits `charge`, `hidden`, `barrier`, `mobile`, `spawn` and `mine` are in [units/roles.md](units/roles.md). The rest of `passive` in the stats: `armor` (flat cut from every bite), `regen` (HP a second, up to `regen_cap` of max), `thorns` (damage back to the biter), `taunt` ({radius, time, every}), `aura` ({radius, dmg, rate} for allies in the room), `death` ({kind: napalm or charge, radius, dps or dmg, time}), `chill` ({slow, time} on its hits). An ability with `"auto": true` is used by the unit itself (it shows on the card with no key).
 
 Per unit:
 
 | Unit | Kind | Why |
 |---|---|---|
-| guard | passive (armor 2) | was brace (Q). Guards come five at a time; pressing brace on them was busywork. Armor gives the same staying power. |
-| archer | active (volley) | the most common unit and the one skill shot worth aiming. |
+| guard | passive (armor 2) | The wall: it never leaves its post. |
+| archer | auto (stim) | They come many at a time, so the trade of health for speed is made for you when 3 bugs are near. |
 | flamer | passive (fire on death) | napalm (Q) asked for aim in the thick of a fight; now it burns where the flamer falls. |
 | medic | auto (mend) | a heal is a reaction, not a decision: it goes off when an ally nearby drops below 70%. |
-| sapper | active (charge) | a big delayed blast is a real choice of where. |
+| sapper | passive (slowing shells) | A tough gun that needs no aim. |
 | builders | prep active (build) | where a turret goes is a build-phase decision; mid-wave the builder rebuilds it there by itself, so five builders cost nothing to run in battle. The fort paths build once a round, a turret that lasts the round. |
 | warden, sage, dragon | active | heroes are the room's headline moves. |
 | titan | auto (quake) | stomps when 3 or more bugs are around it. |
 | howitzer | mode (siege) | set in prep and never touched, as in the original. |
-| walker | passive (armor, regen to 50%) | a wall that looks after itself. |
-| buggy, rover | none | plain bodies and guns. |
+| walker | passive (two targets) | It just shoots, at two things. |
+| buggy, rover | none; passive (locks on) | Both are played by where you park them. |
 | iron sergeant | mode (siege) | a hero tank; sieged in prep like the howitzer. |
 | war engine | active (barrage) | the vehicles' great hero; also repairs itself and speeds allies' attacks. |
-| beasts | passive | regen on almost all; armor, thorns, taunts, auras and death blasts instead of buttons. |
+| beasts | passive | charge, regen, armor, taunts, auras and death blasts instead of buttons. |
+| sporecaller | active (storm) | its whole worth is one storm, so where it lands is the choice. |
+| bulb | active (rampart) | a short wall at the right spot and moment. |
 | mammoth | auto (quake) | stomps by itself when 3 or more bugs crowd it. |
-| croc (burrower) | mode (burrow) | burrowed in prep, it is a rooted spine shooter; never touched in the wave. |
-| pack alpha, sky eagle | passive | beast heroes with no button: an aura lion and a flying striker. |
+| croc (burrower) | mode (burrow) | Harmless until burrowed in prep; then an unseen, rooted spine line, never touched in the wave. |
+| pack alpha, sky eagle | passive | beast heroes with no button: a leaping leader and slow air artillery. |
 
-Mid-wave, bundles average under one active kind each (volley in most, charge in some, none from builders, beasts or vehicles); none asks for more than two. A room gets two rolls a round plus heroes, and keeps them, so it usually holds 2 to 4 active kinds.
+Mid-wave, most bundles ask for no button at all; only the plants have two active kinds that can share one. A room gets two rolls a round plus heroes, and keeps them, so it usually holds 2 to 4 active kinds.
 
 ## Adding a unit
 
@@ -255,7 +257,7 @@ The tunables are in `sim/squad_defs.gd` under "Crossing rooms". Units off the bo
 - **Rules:** `sim/squad.gd` (rules: `start`, `pick`, `add_room` build a run), `sim/squad_defs.gd` (numbers, the pack and layout loaders), `data/squad/packs/*.json` (humans, beasts: units, variants, heroes, bundles), `data/squad/rooms/*.json` (layouts), `sim/squad_bot.gd` (the scripted player: takes the first artifact offered, rolls every coin, buys heroes and guards, 40% of the leftover chips on each kind's first path, builders on plinths, then sieges and readies).
 - **View:** `view/squad_view.gd` (view and input).
 - **Art:** pixel art, see below. Kinds without a PNG fall back to Fluent Emoji flat (`art/fluent/`, loaded by `view/fluent.gd`): units name their emoji in their pack file; bugs, turrets and the hive are mapped in `view/sprites.gd`.
-- **Tests:** `tests/squad_check.gd` checks layouts, artifacts, features, unlocks, the rules, the gacha, packs, paths, modes, passives, a full scripted run (`-- full`), the controls, artifact and unlock picks through the real view, pixel art sizing, fallback, zoom steps and flyer picking, and the title page and Escape menu through the real main scene.
+- **Tests:** `tests/squad_check.gd` checks layouts, artifacts, features, unlocks, the rules, the gacha, packs, paths, modes, passives, a full scripted run (`-- full`), the job of each unit, the controls, artifact and unlock picks through the real view, pixel art sizing, fallback, zoom steps and flyer picking, and the title page and Escape menu through the real main scene.
 - **Balance:** `godot --headless --path . -s tools/squad_trace.gd -- [seed] [starter]` prints the bot's run round by round. `tools/squad_balance.gd` prints how many waves an idle, casual (`sim/squad_bot.gd`) or strong (`sim/squad_pro.gd`) scripted player holds in each round.
 - **Screenshots:** `godot --path . -s tools/squad_shot.gd -- out.png [title|draft|unlock|layout,layout,...] [bot_seconds] [kind,kind...] [siege]`; its header lists the rest (`theme=`, `shop=`, `menu=`, `mouse=`, `win=`).
 

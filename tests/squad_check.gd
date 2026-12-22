@@ -20,33 +20,45 @@ var failures := 0
 
 
 func _initialize() -> void:
-	check_layouts()
-	check_draft()
-	check_artifacts()
-	check_features()
-	check_unlocks()
-	check_orders()
-	check_fighting()
-	check_micro()
-	check_walls()
-	check_waves()
-	check_solid()
-	check_hive()
-	check_gacha()
-	check_abilities()
-	check_turrets()
-	check_packs()
-	check_paths()
-	check_modes()
-	check_passives()
-	check_crossing()
-	check_runs()
-	await check_controls()
-	await check_shop_scroll()
-	await check_crossing_controls()
-	await check_pixel_art()
-	await check_rich_art()
-	await check_title()
+	# `-- part=field`, `part=rules` and `part=view` each run a share, so they can go side by side.
+	var part := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="):
+			part = a.trim_prefix("part=")
+	if part in ["", "field"]:
+		check_layouts()
+		check_draft()
+		check_artifacts()
+		check_features()
+		check_unlocks()
+		check_orders()
+		check_fighting()
+		check_micro()
+		check_walls()
+		check_waves()
+		check_solid()
+		check_hive()
+	if part in ["", "rules"]:
+		check_gacha()
+		check_abilities()
+		check_roles()
+		check_heroes()
+		check_energy()
+		check_brutes()
+		check_turrets()
+		check_packs()
+		check_paths()
+		check_modes()
+		check_passives()
+		check_crossing()
+		check_runs()
+	if part in ["", "view"]:
+		await check_controls()
+		await check_shop_scroll()
+		await check_crossing_controls()
+		await check_pixel_art()
+		await check_rich_art()
+		await check_title()
 	print("squad check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
 
@@ -170,9 +182,9 @@ func check_artifacts() -> void:
 	run(spring, 2.0)
 	expect(hurt.hp > 105.0 and hurt.hp < 107.0, "the spring heals units")
 	var glass: Squad = with.call("hourglass")
-	var archer := glass._add_unit("archer", at, 1, 0)
-	glass.cast(archer.id, at + Vector2(1, 0))
-	expect(is_equal_approx(archer.ab, D.stats("archer").ability.cd * 0.75), "the hourglass shortens cooldowns")
+	var caster := glass._add_unit("sporecaller", at, 1, 0)
+	glass.cast(caster.id, at + Vector2(1, 0))
+	expect(is_equal_approx(caster.ab, D.stats("sporecaller").ability.cd * 0.75), "the hourglass shortens cooldowns")
 
 
 func check_features() -> void:
@@ -541,6 +553,7 @@ func check_solid() -> void:
 					sim.order([u.id], "hold")
 			sim.hive_hp = 1e9
 			sim.ready()
+			sim._queue = sim._queue.map(func(_k: String) -> String: return "basic") # a brute would plug the gap
 			var past := false
 			var inside := 0.0
 			for i in 25 * Squad.TICK_HZ:
@@ -574,13 +587,216 @@ func check_fighting() -> void:
 	sim2.state = "wave"
 	run(sim2, 30.0)
 	expect(sim2.bugs.is_empty() and sim2.hive_hp == D.HIVE_HP, "archers shoot bugs walking through their room")
-	var air := empty()
-	var dragon := air._add_unit("dragon", air.rooms[0].centre)
-	air.order([dragon.id], "hold")
-	air._queue = ["basic", "basic", "basic"]
-	air.state = "wave"
-	run(air, 25.0)
-	expect(dragon.hp == dragon.max_hp, "bugs cannot reach a flyer")
+	check_flyers()
+
+
+func check_flyers() -> void:
+	var sim := empty()
+	sim.state = "wave"
+	sim._queue = ["basic"]
+	sim._spawn_t = 1e6
+	var c: Vector2 = sim.rooms[1].centre
+	var h := sim._add_unit("hauler", c, 1, 1)
+	sim.order([h.id], "hold")
+	var b := a_bug(sim, h.pos + Vector2(0.9, 0))
+	b.cd = 0.0
+	run(sim, 1.0)
+	expect(h.hp < h.max_hp, "a bug right under a flyer leaps up and bites it")
+	var hp: float = h.hp
+	var g := sim._add_unit("bulwark", b.pos + Vector2(1.2, 0), 1, 1)
+	sim.order([g.id], "hold")
+	b.target = -1
+	run(sim, 2.0)
+	expect(h.hp == hp and g.hp < g.max_hp, "but anything on the ground comes first")
+	var far := sim._add_unit("hauler", sim.rooms[3].centre, 1, 3)
+	sim.order([far.id], "hold")
+	var f := a_bug(sim, far.pos + Vector2(2.6, 0))
+	f.cd = 0.0
+	sim._fill_buckets()
+	expect(sim._bug_target(f, D.BUGS.basic).is_empty(), "and one out of its leap is left alone")
+	h.hp = 0.0
+	sim._reap()
+	expect(not sim.units.has(h), "a flyer out of health falls")
+	# Flyers are solid to each other and to nothing else.
+	var sky := empty()
+	c = sky.rooms[2].centre
+	var flock: Array = []
+	for i in 6:
+		var u := sky._add_unit("bat", c, 1, 2)
+		u.pos = c + Vector2(i * 0.01, 0)
+		flock.append(u)
+	var under := sky._add_unit("mammoth", c, 1, 2)
+	under.pos = c
+	sky.order([under.id], "hold")
+	run(sky, 3.0)
+	var near := INF
+	for i in 6:
+		for j in i:
+			near = minf(near, flock[i].pos.distance_to(flock[j].pos))
+	expect(near > D.stats("bat").r * 2.0 - 0.1, "flyers push apart instead of stacking (%.2f)" % near)
+	expect(under.pos.distance_to(c) < 0.01 and flock.any(func(u: Dictionary) -> bool: return u.pos.distance_to(c) < under_r(under)), "and pass freely over what is on the ground")
+
+
+func under_r(u: Dictionary) -> float:
+	return D.stats(u.kind).r
+
+
+## Heroes that earn their place by a trick rather than by bulk.
+func check_heroes() -> void:
+	var sim := empty()
+	var c: Vector2 = sim.rooms[1].centre
+	# Take over.
+	var agent := sim._add_unit("night_agent", c, 1, 1)
+	sim.order([agent.id], "hold")
+	expect(not sim.cast(agent.id, c + Vector2(4, 0)) and agent.energy == D.ENERGY.start, "taking over needs a bug, and costs nothing without one")
+	var big := a_bug(sim, c + Vector2(4, 0), D.BUGS.brute.hp)
+	big.kind = "brute"
+	big.max_hp = D.BUGS.brute.hp
+	big.hp = big.max_hp * 0.5
+	expect(sim.cast(agent.id, big.pos) and sim.bugs.is_empty(), "a night agent takes a brute off the bugs' side")
+	var mine: Array = sim.units.filter(func(u: Dictionary) -> bool: return u.kind == "thrall_brute")
+	expect(mine.size() == 1 and mine[0].room == 1 and is_equal_approx(mine[0].hp, mine[0].max_hp * 0.5), "which joins yours with the health it had left")
+	var foe := a_bug(sim, mine[0].pos + Vector2(1.6, 0), 500.0)
+	foe.stun = 1e6
+	run(sim, 2.0)
+	expect(foe.hp < 500.0, "and fights bugs")
+	run(sim, D.stats("night_agent").ability.time)
+	expect(not sim.units.has(mine[0]), "until it burns out")
+	# Energy for others.
+	sim = empty()
+	var tink := sim._add_unit("tinkerer", c, 1, 1)
+	var near := sim._add_unit("sporecaller", c + Vector2(1, 0), 1, 1)
+	var far := sim._add_unit("sporecaller", sim.rooms[3].centre, 1, 3)
+	near.energy = 0.0
+	far.energy = 0.0
+	run(sim, 2.0)
+	expect(absf(near.energy - far.energy * 2.0) < 0.3 and tink.aura_charge == 0.0, "a tinkerer doubles the energy of others near him")
+	near.ab = 10.0
+	run(sim, 1.0)
+	expect(absf(near.ab - 8.0) < 0.1, "and halves their cooldowns")
+	# Fear.
+	sim = empty()
+	var bird := sim._add_unit("gobbler", c, 1, 1)
+	sim.order([bird.id], "hold")
+	var scared := a_bug(sim, c + Vector2(2, 0))
+	var calm := a_bug(sim, c + Vector2(6.5, 0))
+	calm.stun = 1e6
+	var x: float = scared.pos.x
+	expect(sim.cast(bird.id), "a gobbler gobbles")
+	run(sim, 1.5)
+	expect(scared.pos.x > x + 2.0 and calm.get("fear", 0.0) <= 0.0, "bugs near it run back the way they came")
+	run(sim, D.stats("gobbler").ability.time)
+	var back: float = scared.pos.x
+	run(sim, 1.0)
+	expect(scared.pos.x < back, "then come on again")
+	# Digging with a crew.
+	sim = empty()
+	var mole := sim._add_unit("mole", c, 1, 1)
+	var crew: Array = []
+	for i in 10:
+		crew.append(sim._add_unit("guard" if i % 2 else "thornblade", c, 1, 1))
+	var bat := sim._add_unit("bat", c, 1, 1)
+	expect(not sim.cast(mole.id, c + Vector2(1, 0)) and mole.ab <= 0.0, "a mole digs only to another room")
+	expect(sim.cast(mole.id, sim.rooms[3].centre) and sim.away.size() == 9, "it takes eight ground allies of any pack down with it")
+	run(sim, 6.0)
+	expect(mole.room == 3 and sim.units.filter(func(u: Dictionary) -> bool: return u.room == 3).size() == 9 and bat.room == 1, "and they come up together there")
+	# The titan needs no creep.
+	var titan := sim._add_unit("titan", c, 1, 1)
+	expect(sim.can_tunnel(titan) and sim.tunnel(titan.id, sim.rooms[4].centre), "a titan tunnels without creep")
+	expect(not sim.can_tunnel(sim._add_unit("bear", c, 1, 1)), "other beasts still need it")
+	# Standing the fallen up.
+	sim = empty()
+	var grave := sim._add_unit("grave_bloom", c, 1, 1)
+	var g := sim._add_unit("guard", c + Vector2(1, 0), 1, 1)
+	var cost: float = D.stats("grave_bloom").passive.revive.energy
+	var had: float = grave.energy
+	sim._hurt_squad(g, 1e6)
+	sim._reap()
+	expect(sim.units.has(g) and is_equal_approx(g.hp, g.max_hp * 0.5) and is_equal_approx(grave.energy, had - cost), "a grave bloom stands the fallen up at half health")
+	sim._hurt_squad(g, 1e6)
+	sim._reap()
+	expect(not sim.units.has(g), "only once each")
+	var other := sim._add_unit("guard", sim.rooms[2].centre, 1, 2)
+	var poor := sim._add_unit("guard", c, 1, 1)
+	sim._hurt_squad(other, 1e6)
+	sim._reap()
+	grave.energy = cost - 1.0
+	sim._hurt_squad(poor, 1e6)
+	sim._reap()
+	expect(not sim.units.has(other) and not sim.units.has(poor), "only in its room, and only with the energy")
+	# Copies.
+	sim = empty()
+	var vine := sim._add_unit("copyvine", c, 1, 1)
+	var tank := sim._add_unit("howitzer", c + Vector2(2, 0), 1, 1)
+	sim.set_mode(tank.id, true)
+	var king := sim._add_unit("warden", c + Vector2(-3, 0), 1, 1)
+	expect(not sim.cast(vine.id, king.pos) and vine.energy == D.ENERGY.start, "a hero cannot be copied")
+	expect(sim.cast(vine.id, tank.pos), "a copy vine copies a troop")
+	var twin: Array = sim.units.filter(func(u: Dictionary) -> bool: return u.kind == "howitzer" and u.id != tank.id)
+	expect(twin.size() == 1 and twin[0].moded and is_equal_approx(twin[0].max_hp, tank.max_hp * D.stats("copyvine").ability.hp), "sieged like the first, with less health")
+	run(sim, D.stats("copyvine").ability.time + 0.2)
+	expect(sim.units.has(tank) and not sim.units.has(twin[0]), "and it does not last")
+	# The sage's shield.
+	sim = empty()
+	var sage := sim._add_unit("sage", c, 1, 1)
+	g = sim._add_unit("guard", c + Vector2(1, 0), 1, 1)
+	expect(sim.cast(sage.id) and g.ward_t > 0.0, "a sage shields allies around it")
+	sim._hurt_squad(g, D.stats("sage").ability.soak)
+	expect(g.hp == g.max_hp, "the shield soaks bites")
+	sim._hurt_squad(g, 50.0)
+	expect(g.hp < g.max_hp, "until it is spent")
+
+
+func check_energy() -> void:
+	var sim := empty()
+	var c: Vector2 = sim.rooms[1].centre
+	var s := sim._add_unit("sporecaller", c, 1, 1)
+	var cost: float = D.stats("sporecaller").ability.energy
+	sim.order([s.id], "hold")
+	s.energy = cost - 1.0
+	expect(not sim.cast(s.id, c + Vector2(2, 0)), "a spell needs its energy")
+	s.energy = cost
+	expect(sim.cast(s.id, c + Vector2(2, 0)) and is_equal_approx(s.energy, 0.0), "and spends it")
+	run(sim, 2.0)
+	expect(absf(s.energy - 2.0 * D.ENERGY.regen) < 0.2, "energy comes back over time")
+	s.energy = D.ENERGY.max
+	run(sim, 1.0)
+	expect(s.energy == D.ENERGY.max and sim.cast(s.id, c), "up to a full bar")
+	run(sim, 1.2)
+	expect(sim.cast(s.id, c), "which holds more than one spell")
+	expect(D.UNITS.values().all(func(u: Dictionary) -> bool: return u.get("ability", {}).get("energy", 0.0) <= D.ENERGY.max), "no spell costs more than a full bar")
+
+
+func check_brutes() -> void:
+	for r: int in [1, D.ROUNDS]:
+		var sim := fresh(1, [], "hall", 1)
+		sim.round = r
+		sim.ready()
+		var even := true
+		for w in sim.waves_in(r):
+			even = even and sim._queue.slice(w * D.WAVE_SIZE, (w + 1) * D.WAVE_SIZE).count("brute") == D.BRUTES[r - 1]
+		expect(even, "round %d: every wave has its share of brutes" % r)
+	var sim := empty()
+	var b := a_bug(sim, sim.rooms[1].centre, 500.0)
+	b.kind = "brute"
+	var armor: float = D.BUGS.brute.armor
+	sim._hurt_bug(b, 20.0)
+	expect(is_equal_approx(500.0 - b.hp, 20.0 - armor), "a brute's armor takes a share off each hit")
+	b.hp = 500.0
+	for i in Squad.TICK_HZ:
+		sim._hurt_bug(b, 20.0 * Squad.DT, Squad.DT)
+	expect(absf(500.0 - b.hp - (20.0 - armor)) < 0.01, "and the same off a second of fire")
+	b.hp = 500.0
+	sim._hurt_bug(b, 1.0)
+	expect(b.hp < 500.0, "but never all of it")
+	var oak := sim._add_unit("ironbark", b.pos - Vector2(4, 0), 1, 1)
+	sim.order([oak.id], "hold")
+	b.stun = 1e6
+	b.hp = 500.0
+	for i in 120:
+		if b.hp == 500.0:
+			sim.step()
+	expect(is_equal_approx(500.0 - b.hp, sim.unit_stat(oak, "dmg") * D.edge(D.stats("ironbark"), "heavy") - armor), "an ironbark's bonus breaks heavy bugs")
 
 
 func check_hive() -> void:
@@ -648,10 +864,10 @@ func check_gacha() -> void:
 func check_abilities() -> void:
 	var sim := empty()
 	var g: Vector2 = sim.rooms[0].centre
-	var sage := sim._add_unit("sage", g)
+	var sage := sim._add_unit("elder_bloom", g)
 	sim.bugs.append({"id": 999, "kind": "basic", "pos": g + Vector2(-1, 0), "hp": 70.0, "max_hp": 70.0, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": false})
 	sim._fill_buckets()
-	expect(sim.cast(sage.id) and sim.bugs[0].stun > 0.0, "nova stuns bugs around the sage")
+	expect(sim.cast(sage.id) and sim.bugs[0].stun > 0.0, "nova stuns bugs around the elder bloom")
 	expect(not sim.cast(sage.id), "an ability waits out its cooldown")
 	var w := sim._add_unit("warden", g + Vector2(-2, 0))
 	var before := sim.turrets.size()
@@ -660,11 +876,163 @@ func check_abilities() -> void:
 	run(sim, 8.0)
 	expect(sim.turrets.size() == before, "the wall crumbles after a while")
 	var s := empty()
-	var sap := s._add_unit("sapper", s.rooms[0].centre)
-	s.cast(sap.id, s.rooms[0].centre + Vector2(-2, 0))
-	expect(s.zones.size() == 1, "a sapper's charge waits on its fuse")
+	var th := s._add_unit("thunderer", s.rooms[0].centre)
+	s.cast(th.id, s.rooms[0].centre + Vector2(-2, 0))
+	expect(s.zones.size() == 1, "a thunderer's barrage waits on its fuse")
 	run(s, 2.0)
 	expect(s.zones.is_empty(), "then goes off")
+
+
+## The jobs in docs/units/roles.md: each kind does what its source does.
+func check_roles() -> void:
+	var bare: Array = D.UNITS.keys().filter(func(k: String) -> bool: return not D.UNITS[k].get("weight", "") in ["light", "heavy"])
+	expect(bare.is_empty() and D.BUGS.values().all(func(b: Dictionary) -> bool: return b.weight in ["light", "heavy"]), "every unit and bug is light or heavy: " + str(bare))
+	expect(is_equal_approx(D.edge({"dmg": 10.0, "bonus": {"light": 5.0}}, "light"), 1.5) and D.edge({"dmg": 10.0, "bonus": {"light": 5.0}}, "heavy") == 1.0, "a bonus only counts against its weight")
+	var w: Dictionary = D.stats("wolf")
+	expect(D.base_kinds().all(func(k: String) -> bool: return k == "wolf" or (D.stats(k).hp + D.stats(k).get("bark", 0.0) >= w.hp and D.stats(k).get("shop", 1e6) / D.stats(k).get("brood", 1.0) > w.shop / w.brood)), "the wolf is the cheapest body and the frailest")
+	expect(not D.base_kinds().has("hatchling"), "what a nest hatches is never unlocked")
+	var fresh_at := func() -> Array:
+		var s := empty()
+		s.state = "wave"
+		s._queue = ["basic"]
+		s._spawn_t = 1e6
+		return [s, s.rooms[2].centre]
+	var still := func(s: Squad, at: Vector2, hp := 1e6) -> Dictionary:
+		var b := a_bug(s, at, hp)
+		b.stun = 1e6
+		return b
+	var q: Array = fresh_at.call()
+	var sim: Squad = q[0]
+	var c: Vector2 = q[1]
+	sim.chips = 1000
+	sim.buy("wolf")
+	expect(sim.units.size() == sim.rooms.size() * 2, "one buy of wolves gives every room two")
+	sim.units.clear()
+	var g := sim._add_unit("guard", c, 1, 2)
+	var b := sim._add_unit("bulwark", sim.rooms[3].centre, 1, 3)
+	for u: Dictionary in [g, b]:
+		sim.order([u.id], "hold")
+		var biter := a_bug(sim, u.pos + Vector2(D.stats(u.kind).r + 0.5, 0))
+		biter.target = u.id
+		biter.cd = 0.0
+	var hp := [g.hp, b.hp]
+	for i in 30:
+		if g.hp == hp[0] or b.hp == hp[1]:
+			sim.step()
+	expect(is_equal_approx(hp[0] - g.hp, D.BUGS.basic.dmg + D.BUGS.basic.bonus.light - D.stats("guard").passive.armor) and is_equal_approx(hp[1] - b.hp, D.BUGS.basic.dmg - D.stats("bulwark").passive.armor), "bites do extra to light units only")
+	# Charge, hop, line, bounce, two guns.
+	q = fresh_at.call()
+	sim = q[0]
+	var t := sim._add_unit("thornblade", c, 1, 2)
+	var foe := a_bug(sim, t.pos + Vector2(3.6, 0))
+	foe.stun = 0.4
+	var dazed := false
+	for i in 60:
+		sim.step()
+		dazed = dazed or foe.stun > 0.5
+	expect(dazed and t.dash_cd > 0.0, "a thornblade charges and dazes what it lands on")
+	foe.hp = 0.0
+	run(sim, 4.0)
+	expect(t.order.type == "hold" and t.pos.distance_to(t.order.at) < 0.4, "then walks back to its post")
+	q = fresh_at.call()
+	sim = q[0]
+	var hell := sim._add_unit("buggy", c, 1, 2)
+	sim.order([hell.id], "hold")
+	var row: Array = [still.call(sim, hell.pos + Vector2(1.5, 0)), still.call(sim, hell.pos + Vector2(3.5, 0)), still.call(sim, hell.pos + Vector2(3.0, 2.0))]
+	run(sim, 1.0)
+	expect(row[0].hp < 1e6 and row[1].hp < 1e6 and row[2].hp == 1e6, "a buggy burns the whole line and nothing beside it")
+	q = fresh_at.call()
+	sim = q[0]
+	var bat := sim._add_unit("bat", c, 1, 2)
+	sim.order([bat.id], "hold")
+	row = [still.call(sim, bat.pos + Vector2(2, 0)), still.call(sim, bat.pos + Vector2(4.4, 0)), still.call(sim, bat.pos + Vector2(6.8, 0))]
+	for i in 60:
+		if bat.cd <= 0.0 or not sim.shots.is_empty():
+			sim.step()
+	expect(row[0].max_hp - row[0].hp > row[1].max_hp - row[1].hp and row[1].hp < 1e6 and row[2].hp < 1e6, "a glaive bounces on, weaker each time, past the bat's own reach")
+	q = fresh_at.call()
+	sim = q[0]
+	var go := sim._add_unit("walker", c, 1, 2)
+	sim.order([go.id], "hold")
+	row = [still.call(sim, go.pos + Vector2(3, 0)), still.call(sim, go.pos + Vector2(-3, 0)), still.call(sim, go.pos + Vector2(0, 5))]
+	run(sim, 0.8)
+	expect(row[0].hp < 1e6 and row[1].hp < 1e6 and row[2].hp == 1e6, "a walker fires at two bugs at once")
+	# Locking on, slowing shells, stim.
+	q = fresh_at.call()
+	sim = q[0]
+	var car := sim._add_unit("rover", c, 1, 2)
+	foe = still.call(sim, c + Vector2(4, 0))
+	var hits: Array = []
+	for i in 300:
+		var had: float = foe.hp
+		sim.step()
+		if foe.hp < had:
+			hits.append(had - foe.hp)
+	expect(hits.size() > 3 and hits[1] > hits[0] and hits[2] > hits[1], "a rover hits harder with every shot at the same bug %s" % [hits])
+	q = fresh_at.call()
+	sim = q[0]
+	var m := sim._add_unit("sapper", c, 1, 2)
+	foe = still.call(sim, m.pos + Vector2(3, 0))
+	run(sim, 0.7)
+	expect(foe.slow_t > 0.0, "a sapper's shells slow")
+	var a := sim._add_unit("archer", c + Vector2(0, 1), 1, 2)
+	for i in 3:
+		still.call(sim, c + Vector2(3, i))
+	run(sim, 0.4)
+	expect(a.stim > 0.0 and is_equal_approx(a.hp, a.max_hp - D.stats("archer").ability.cost) and sim.unit_stat(a, "rate") > D.stats("archer").rate * 1.4, "an archer stims itself for health")
+	# Unseen, storm, barrier, armour aura.
+	q = fresh_at.call()
+	sim = q[0]
+	var croc := sim._add_unit("croc", c, 1, 2)
+	foe = a_bug(sim, croc.pos + Vector2(1.2, 0))
+	sim._fill_buckets()
+	foe.target = croc.id
+	expect(not sim._squad_body(croc.id).is_empty(), "bugs see a croc above ground")
+	croc.moded = true
+	sim._fill_buckets()
+	expect(sim._squad_body(croc.id).is_empty() and sim._bug_target(foe, D.BUGS.basic).is_empty(), "and never go for one below it")
+	q = fresh_at.call()
+	sim = q[0]
+	var sp := sim._add_unit("sporecaller", c, 1, 2)
+	sim.order([sp.id], "hold")
+	row = [still.call(sim, c + Vector2(6, 0)), still.call(sim, c + Vector2(6, 1)), still.call(sim, c + Vector2(6, 4))]
+	expect(sim.cast(sp.id, c + Vector2(6, 0)), "a sporecaller calls a storm")
+	run(sim, D.stats("sporecaller").ability.time + 0.1)
+	expect(absf(1e6 - row[0].hp - D.stats("sporecaller").ability.dmg) < 8.0 and row[1].hp < 1e6 and row[2].hp == 1e6 and sim.zones.is_empty(), "it hurts every bug in it for its whole length, then ends")
+	var oak := sim._add_unit("ironbark", c + Vector2(-3, 0), 1, 2)
+	sim._hurt_squad(oak, 100.0)
+	expect(oak.hp == oak.max_hp and oak.bark == oak.max_bark, "an ironbark's barrier soaks the first bites")
+	sim._hurt_squad(oak, 300.0)
+	expect(oak.bark < oak.max_bark, "and no more than it can hold")
+	var ward := sim._add_unit("bulb", c + Vector2(-3, 1.5), 1, 2)
+	run(sim, 0.05)
+	expect(ward.aura_armor == D.stats("bulb").passive.aura.armor and oak.aura_armor == ward.aura_armor, "a bulb armours allies near it")
+	# Young and mines.
+	q = fresh_at.call()
+	sim = q[0]
+	still.call(sim, sim.rooms[4].centre)
+	var nest := sim._add_unit("nest", c, 1, 2)
+	run(sim, 0.2)
+	var young: Array = sim.units.filter(func(u: Dictionary) -> bool: return u.has("expires"))
+	expect(young.size() == D.stats("nest").passive.spawn.n and nest.hp == nest.max_hp, "a nest hatches young in a wave")
+	run(sim, D.stats("nest").passive.spawn.life)
+	expect(young.all(func(u: Dictionary) -> bool: return not sim.units.has(u)), "and they do not last")
+	q = fresh_at.call()
+	sim = q[0]
+	var bike := sim._add_unit("outrider", c, 1, 2)
+	still.call(sim, sim.rooms[4].centre)
+	run(sim, 1.0)
+	expect(sim.zones.size() == 1 and sim.zones[0].kind == "mine", "an outrider leaves a mine")
+	sim.units.erase(bike)
+	foe = still.call(sim, sim.zones[0].pos + Vector2(0.5, 0))
+	run(sim, 0.1)
+	expect(sim.zones.is_empty() and foe.hp < 1e6, "that goes off under a bug")
+	q = fresh_at.call()
+	sim = q[0]
+	var grub := sim._add_unit("creeperling", c, 1, 2)
+	foe = still.call(sim, grub.pos + Vector2(1.0, 0))
+	run(sim, 1.0)
+	expect(not sim.units.has(grub) and foe.hp < 1e6 - 50.0, "a creeperling bursts on what it bites")
 
 
 func check_turrets() -> void:
@@ -807,10 +1175,10 @@ func check_passives() -> void:
 	var hp: float = g.hp
 	sim._hurt_squad(g, 16.0)
 	expect(is_equal_approx(hp - g.hp, 16.0 - D.stats("guard").passive.armor), "armor takes a flat share off every bite")
-	var w := sim._add_unit("walker", c + Vector2(0, 3), 1, 1)
+	var w := sim._add_unit("thunderer", c + Vector2(0, 3), 1, 1)
 	w.hp = w.max_hp * 0.2
 	run(sim, 60.0)
-	expect(is_equal_approx(w.hp, w.max_hp * D.stats("walker").passive.regen_cap), "a walker repairs itself up to half")
+	expect(is_equal_approx(w.hp, w.max_hp * D.stats("thunderer").passive.regen_cap), "a thunderer repairs itself up to half")
 	var m := sim._add_unit("medic", c + Vector2(1, 0), 1, 1)
 	g.hp = g.max_hp * 0.3
 	expect(not sim.cast(m.id), "an ability a unit uses by itself takes no orders")
@@ -824,10 +1192,10 @@ func check_passives() -> void:
 	var bug := a_bug(sim, b.pos + Vector2(2.0, 0))
 	run(sim, 0.1)
 	expect(bug.taunt == b.id and bug.taunt_t > 0.0, "a bulwark taunts bugs around it")
-	var aegis := sim._add_unit("aegis", sim.rooms[4].centre, 1, 4)
-	var biter := a_bug(sim, aegis.pos + Vector2(1.0, 0), 500.0)
-	sim._hurt_squad(aegis, 20.0, biter)
-	expect(biter.hp == 500.0 - D.stats("aegis").passive.thorns, "thorns hurt the bug that bites")
+	var spiked := sim._add_unit("razorback", sim.rooms[4].centre, 1, 4)
+	var biter := a_bug(sim, spiked.pos + Vector2(1.0, 0), 500.0)
+	sim._hurt_squad(spiked, 20.0, biter)
+	expect(biter.hp == 500.0 - D.stats("razorback").passive.thorns, "thorns hurt the bug that bites")
 	var f := sim._add_unit("flamer", sim.rooms[0].centre, 1, 0)
 	var zones := sim.zones.size()
 	sim._hurt_squad(f, 1e6)
@@ -1123,7 +1491,7 @@ func check_controls() -> void:
 	sim.state = "build"
 	sim._queue.clear()
 	sim.bugs.clear()
-	var archer: Dictionary = sim.units.filter(func(u: Dictionary) -> bool: return u.kind == "archer")[0]
+	var archer: Dictionary = sim._add_unit("sporecaller", sim.rooms[0].centre, 1, 0)
 	v.selected = [archer.id]
 	await key(KEY_Q, false)
 	expect(v.mode == "cast", "Q on an aimed ability waits for a spot")
@@ -1307,6 +1675,9 @@ func check_rich_art() -> void:
 		if s.has("mode") and Rich.count(k, "s_idle") < 1:
 			return true
 		return s.get("dmg", 0.0) > 0.0 and maxi(Rich.count(k, "hit"), Rich.count(k, "hit@2")) < 3)
+	var plain: Array = D.UNITS.keys().filter(func(k: String) -> bool: return not D.CHAMPIONS.has(k))
+	var off: Array = plain.filter(func(k: String) -> bool: return Rich.dims(k).x > 24 * 3.0 if D.stats(k).weight == "light" else Rich.dims(k).x < 24 * 3.0)
+	expect(off.is_empty(), "light units are drawn small or medium, heavy ones medium or big: " + str(off))
 	expect(lacking.is_empty(), "and every unit walks and attacks in several frames: " + str(lacking))
 	var dull: Array = D.UNITS.keys().filter(func(k: String) -> bool: return D.stats(k).get("dmg", 0.0) > 0.0 and not D.stats(k).get("role", "") in ["cone", "heal"] and not Flair.LOOK.has(k))
 	expect(dull.is_empty(), "and has its own attack look: " + str(dull))
@@ -1317,7 +1688,7 @@ func check_rich_art() -> void:
 	v.restart(3)
 	v.paused = true
 	v.sim.pick(0)
-	for k: String in ["guard", "flamer", "sapper", "sage", "medic", "howitzer", "hauler", "bear", "toad", "dragon", "mammoth", "thornblade", "sporecaller", "elder_bloom"]:
+	for k: String in ["guard", "flamer", "sapper", "sage", "medic", "howitzer", "hauler", "bear", "toad", "dragon", "mammoth", "thornblade", "sporecaller", "elder_bloom", "buggy", "walker", "nest", "bulb", "ironbark", "marksman", "outrider", "pollen_mother", "tinkerer", "night_agent", "gobbler", "mole", "grave_bloom", "copyvine", "thrall_brute"]:
 		v.sim._add_unit(k, v.sim.rooms[0].centre, 1, 0)
 	v.sim.state = "wave"
 	for i in 240:

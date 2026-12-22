@@ -9,7 +9,7 @@
 	"hospital": {"name": "Field Hospital", "desc": "A free medic in every room each round.", "units": {"medic": 1}},
 	"spring": {"name": "Healing Spring", "desc": "Units heal 1% of their health a second.", "regen": 0.01},
 	"idol": {"name": "Hero Idol", "desc": "Heroes cost 30% less.", "hero": 0.3},
-	"hourglass": {"name": "Hourglass", "desc": "Abilities recharge 25% faster.", "cooldown": 0.25},
+	"hourglass": {"name": "Hourglass", "desc": "Abilities and energy recharge 25% faster.", "cooldown": 0.25},
 	"workshop": {"name": "Workshop", "desc": "Turrets hit 40% harder.", "turret": 0.4},
 	"cannon": {"name": "Great Cannon", "desc": "The base cannon hits twice as hard.", "cannon": 1.0},
 	"mason": {"name": "Mason", "desc": "Repairs 750 base health each round.", "repair": 750},

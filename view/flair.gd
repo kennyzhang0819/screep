@@ -170,6 +170,33 @@ func event(e: Dictionary) -> bool:
 		"mode":
 			puffs(v.px(e.pos) + Vector2(0, 26), 6, 90.0, {"col": "leather", "small": true, "wide": 22.0, "life": 0.6})
 			return true
+		"line":
+			_line(e)
+			return true
+		"charge":
+			dust(v.px(e.pos) + Vector2(0, 20), "leather", 14, 210.0, {"dir": (e.pos - e.to).angle(), "cone": 1.0, "life": 0.45, "g": 240.0, "lift": -60.0})
+			puffs(v.px(e.pos) + Vector2(0, 20), 4, 110.0, {"col": "leather", "dir": (e.pos - e.to).angle(), "cone": 1.0, "wide": 8.0, "life": 0.5})
+			return true
+		"land":
+			_quake(v.px(e.pos) + Vector2(0, TILE * 0.3), e.radius * TILE)
+			v._shake = maxf(v._shake, 2.5)
+			return true
+		"barrier":
+			_fxs("pop", v.px(e.pos), 0.3, {"name": "cyan"})
+			star(v.px(e.pos), "cyan", true)
+			return true
+		"raise":
+			var at: Vector2 = v.px(e.pos)
+			_fxs("column", at, 0.6, {"name": "cyan", "s": 7.0})
+			dust(at + Vector2(0, 18), "ice", 18, 110.0, {"life": 0.9, "lift": -70.0, "wide": 14.0})
+			for i in 12:
+				dust((v.px(e.from) as Vector2).lerp(at, i / 12.0), "ice", 1, 30.0, {"life": 0.6, "delay": i * 0.015})
+			return true
+		"hatch":
+			var col := "cyan" if e.kind == "creeper_nest" else "gold"
+			_fxs("pop", v.px(e.pos), 0.28, {"name": col})
+			dust(v.px(e.pos), col, 16, 170.0, {"life": 0.6, "g": 380.0, "lift": -120.0})
+			return true
 		"lunge":
 			dust(v.px(e.pos) + Vector2(0, 24), "leather", 5, 90.0, {"life": 0.35, "lift": -20.0})
 			return true
@@ -178,6 +205,39 @@ func event(e: Dictionary) -> bool:
 				star(v.px(e.to), "red")
 				dust(v.px(e.to), "steel", 4, 130.0, {"life": 0.3, "g": 260.0, "lift": -40.0})
 	return super(e)
+
+
+## A blow along a whole line: a jet of flame from a nozzle, or the ground giving way in a row.
+func _line(e: Dictionary) -> void:
+	var a: Vector2 = v.px(e.pos)
+	var b: Vector2 = v.px(e.to)
+	if not (_seen(a) or _seen(b)):
+		return
+	var n := int(a.distance_to(b) / (TILE * 0.5))
+	if D.stats(e.kind).get("pack", "") == "beasts":
+		var sand: bool = e.kind == "sand_serpent"
+		for i in range(1, n + 1):
+			var p := a.lerp(b, float(i) / n) + Vector2(randf_range(-4, 4), TILE * 0.25 + randf_range(-3, 3))
+			_fxs("spikes", p, 0.42, {"delay": i * 0.018, "s": randf_range(0.8, 1.15), "sand": sand})
+			dust(p, "gold" if sand else "leather", 3, 130.0, {"life": 0.5, "g": 380.0, "lift": -110.0, "delay": i * 0.018})
+			if sand:
+				puffs(p, 1, 40.0, {"col": "leather", "small": true, "delay": i * 0.018, "life": 0.6})
+		v._shake = maxf(v._shake, 1.5)
+		return
+	var u: Dictionary = v.sim.find(e.id)
+	if u.has("face"):
+		a = unit_tip(u)
+	var dir := (b - a).angle()
+	var row := Rich.fx_row("curl", "fire") * 3
+	_fxs("muzzle_l", a, 0.13, {"name": "fire", "rot": dir})
+	for i in int(34 * minf(1.0, _room())):
+		var k := randf()
+		var life := randf_range(0.28, 0.46)
+		var end := a.lerp(b, 0.25 + 0.75 * k) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * T * 3.0
+		_part("curl", a, (end - a) * 3.0 / (1.0 - exp(-3.0 * life)), life, {"drag": 3.0, "g": -30.0, "rot": row + randi() % 3})
+	for i in n:
+		dust(a.lerp(b, float(i + 1) / n), "fire", 2, 60.0, {"life": 0.6, "lift": -40.0, "delay": i * 0.012})
+	puffs(b, 2, 40.0, {"life": 0.6})
 
 
 ## One of ours goes down: machines and armour blow their reactors, beasts and plants burst into what
@@ -228,6 +288,12 @@ func _die(e: Dictionary) -> void:
 	if not _seen(at):
 		return
 	var look := int(e.get("id", randi())) % 3
+	if e.kind == "brute":
+		# It goes down like a wall: scrap, smoke and a shake.
+		_quake(at + Vector2(0, TILE * 0.4), TILE * 1.1)
+		dust(at, "steel", 14, 230.0, {"life": 0.7, "g": 440.0, "lift": -130.0, "wide": 14.0})
+		dust(at, "rot", 18, 210.0, {"life": 0.7, "g": 380.0, "lift": -110.0, "wide": 12.0})
+		v._shake = maxf(v._shake, 3.0)
 	_fxs("pop", at, 0.22, {"name": "leaf"})
 	dust(at, "rot", 12, 170.0, {"life": 0.6, "g": 380.0, "lift": -90.0})
 	dust(at, "purple", 5, 130.0, {"life": 0.5, "g": 300.0, "lift": -70.0})
@@ -349,6 +415,12 @@ func _boom(e: Dictionary) -> bool:
 		"charge":
 			blast(at, r, "leaf")
 			return true
+		"mine":
+			blast(at, r, "fire")
+			return true
+		"creeper":
+			_burst(at, r, "cyan")
+			return true
 		"meteor":
 			blast(at, r * 1.1, "fire")
 			_quake(at, r)
@@ -388,6 +460,42 @@ func _cast(e: Dictionary) -> void:
 		"quake":
 			_quake(at + Vector2(0, TILE * 0.4), D.stats(e.kind).get("ability", {}).get("radius", 2.5) * TILE)
 			v._shake = maxf(v._shake, 7.0)
+		"dominate":
+			# A rope of thought from her to it.
+			for i in 3:
+				_fxs("arc", v.px(e.from), 0.3, {"b": at, "name": "cyan", "delay": i * 0.05})
+			_fxs("boom_s", at, 0.45, {"name": "purple"})
+			dust(at, "purple", 18, 150.0, {"life": 0.7, "lift": -50.0})
+			star(at, "purple", true)
+		"copy":
+			_fxs("column", at, 0.45, {"name": "cyan", "s": 7.0})
+			dust(at, "leaf", 16, 140.0, {"life": 0.7, "lift": -40.0})
+			for i in 10:
+				dust((v.px(e.from) as Vector2).lerp(at, i / 10.0), "ice", 1, 30.0, {"life": 0.5, "delay": i * 0.015})
+		"dig":
+			for p: Vector2 in [v.px(e.from), at]:
+				_dig(p)
+			_quake(v.px(e.from), TILE * 1.6)
+		"shield":
+			var r: float = float(D.stats(e.kind).ability.radius) * TILE
+			v.fx.ring(at, Color("8fe9ff"), 8.0, r, 0.45, 3.0)
+			star(at, "cyan", true)
+			for i in 24:
+				dust(at + Vector2.from_angle(i * TAU / 24.0) * r * 0.9, "cyan", 1, 20.0, {"life": 0.7, "lift": -40.0})
+		"fear":
+			# A shriek: ring after ring, and feathers.
+			var r: float = float(D.stats(e.kind).ability.radius) * TILE
+			for i in 4:
+				v.fx.ring(at, Color("ffb067") if i % 2 == 0 else Color("fff0c8"), 10.0 + i * 14.0, r * (0.7 + i * 0.1), 0.3 + i * 0.09, 3.0)
+			dust(at, "orange", 22, 240.0, {"life": 0.8, "drag": 2.4, "lift": -30.0})
+			v._shake = maxf(v._shake, 5.0)
+		"stim":
+			_fxs("pop", at, 0.24, {"name": "red"})
+			dust(at, "red", 8, 90.0, {"life": 0.5, "lift": -60.0})
+		"storm":
+			v.fx.ring(at, Color("ffe88a"), 6.0, float(D.stats(e.kind).ability.radius) * TILE, 0.35, 2.0)
+			for i in 10:
+				dust((v.px(e.from) as Vector2).lerp(at, i / 10.0) - Vector2(0, sin(i / 10.0 * PI) * TILE), _storm_col(e.kind), 1, 30.0, {"life": 0.6, "delay": i * 0.015})
 		"hop":
 			for p: Vector2 in [v.px(e.from), at]:
 				dust(p, "leaf", 14, 130.0, {"life": 0.7, "lift": -30.0, "wide": 10.0})
@@ -421,10 +529,14 @@ func tick(dt: float) -> void:
 	for u: Dictionary in v.sim.units:
 		if Rich.has(u.kind):
 			_moving(u, dt, room)
+	for z: Dictionary in v.sim.zones:
+		if z.kind == "storm" and _seen(v.px(z.pos)):
+			_storm(v.px(z.pos), z.radius * TILE, "leaf" if z.slow > 0.0 else "cyan" if z.radius > 2.2 else "gold", dt * room)
 	for b: Dictionary in v.sim.bugs:
 		# One in four scuffs the floor, so a horde raises dust without filling the budget.
-		if b.id % 4 == 0 and not b.biting:
-			_step(b.id, v.px(b.pos) + Vector2(0, 26), D.BUGS[b.kind].speed, b.aim, 1)
+		var big: bool = b.kind == "brute"
+		if (big or b.id % 4 == 0) and not b.biting:
+			_step(b.id, v.px(b.pos) + Vector2(0, 40 if big else 26), D.BUGS[b.kind].speed, b.aim, 6 if big else 1)
 	for g: Dictionary in bits:
 		g.t += dt
 		g.vz -= 520.0 * dt
@@ -439,11 +551,42 @@ func tick(dt: float) -> void:
 	bits = bits.filter(func(g: Dictionary) -> bool: return g.t < g.life)
 
 
+static func _storm_col(kind: String) -> String:
+	return {"puffcap": "cyan", "blightcap": "leaf"}.get(kind, "gold")
+
+
+## A storm of spores: they swirl round, burst, and spit sparks between them.
+func _storm(c: Vector2, r: float, col: String, dt: float) -> void:
+	var area := r * r / (TILE * TILE)
+	for i in int(area * 26.0 * dt + randf()):
+		var a := randf() * TAU
+		var p := c + Vector2(cos(a), sin(a) * 0.8) * r * sqrt(randf())
+		_part("dust", p, Vector2(-sin(a), cos(a)) * 90.0 + Vector2(0, -40), randf_range(0.4, 0.8), {"drag": 1.2, "rot": Rich.fx_row("dust", col if randf() < 0.75 else "white"), "s": 0})
+	if randf() < area * 2.6 * dt:
+		puffs(c, 1, 50.0, {"col": "leaf" if col == "leaf" else "ice" if col == "cyan" else "leather", "wide": r * 0.7, "life": 0.8})
+	if randf() < area * 3.4 * dt:
+		var p := c + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * 0.85
+		star(p, col)
+		_fxs("arc", p - Vector2(randf_range(-10, 10), TILE * randf_range(0.7, 1.3)), 0.16, {"b": p, "name": "cyan"})
+
+
 ## What a body stirs up as it goes: footfalls in step with its walk, track dust, jets, chimney smoke.
 func _moving(u: Dictionary, dt: float, room: float) -> void:
 	var c: Vector2 = v.px(v._unit_drawn(u))
 	if not _seen(c):
 		return
+	var gives: float = v.sim.ustats(u).get("passive", {}).get("aura", {}).get("charge", 0.0)
+	if gives > 0.0 and randf() < 3.0 * dt * room:
+		# A spark jumps from the tinkerer to someone he is charging.
+		for w: Dictionary in v.sim.units:
+			if w.aura_charge > 0.0 and w.id != u.id and randf() < 0.3 and w.pos.distance_to(u.pos) < 5.0:
+				_fxs("arc", c - Vector2(0, 14), 0.16, {"b": v.px(v._unit_drawn(w)), "name": "cyan"})
+				dust(v.px(v._unit_drawn(w)), "cyan", 3, 60.0, {"life": 0.4, "s": 1})
+				break
+	if u.stim > 0.0 and randf() < 9.0 * dt * room:
+		dust(c + Vector2(randf_range(-10, 10), 6), "red", 1, 20.0, {"life": 0.45, "lift": -60.0, "s": 1})
+	if u.dash > 0.0 and randf() < 50.0 * dt * room:
+		puffs(v.px(u.pos) + Vector2(0, 22), 1, 30.0, {"col": "leather", "small": true, "wide": 6.0, "life": 0.4})
 	var back := -_mirror(u.face)
 	var feet: Vector2 = v.px(u.pos) + Vector2(0, Rich.dims(u.kind).y * 0.5 - 2 * T)
 	if u.air:
@@ -547,7 +690,7 @@ func shot_pos(s: Dictionary) -> Array:
 	var to: Vector2 = v.px(s.to)
 	var from: Vector2 = v.px(s.from)
 	var ang := (to - from).angle()
-	var start: Vector2 = _turret_tip(s.kind, s.from, ang) if D.TURRETS.has(s.kind) or s.kind == "hive" else from + Rich.tip(s.kind, ang, s.lob and not D.UNITS[s.kind].get("role", "") == "lob")
+	var start: Vector2 = from if s.get("hop", false) else _turret_tip(s.kind, s.from, ang) if D.TURRETS.has(s.kind) or s.kind == "hive" else from + Rich.tip(s.kind, ang, s.lob and not D.UNITS[s.kind].get("role", "") == "lob")
 	var k := clampf((s.t - v.lag) / s.flight, 0.0, 1.0)
 	var span := start.distance_to(to)
 	var h := maxf(TILE * 1.2, span * 0.45) if s.lob else span * 0.16 if LOOK.get(s.kind, {}).has("spin") else 0.0
@@ -651,6 +794,14 @@ func _draw_fx(ci: CanvasItem, e: Dictionary) -> void:
 			if fin < 0.6 and d.length() > 60.0:
 				var m := pts[n / 2]
 				Pix.line(ci, m, m + Vector2.from_angle(rng.randf() * TAU) * 26.0, Color("b5f8f5"))
+		"spikes":
+			# Three spines out of the floor, up fast and back down slowly.
+			var up := minf(1.0, fin * 5.0) * (1.0 - maxf(0.0, (fin - 0.45) / 0.55))
+			for i in [-1, 1, 0]:
+				var h: float = TILE * (0.62 - absi(i) * 0.2) * e.s * up
+				var foot: Vector2 = e.p + Vector2(i * T * 3, 0)
+				Pix.tri(ci, foot, -PI / 2.0 + i * 0.35, T * 4, h, Color("472c1a") if e.sand else Color("4b3a35"))
+				Pix.tri(ci, foot, -PI / 2.0 + i * 0.35, T * 2, h - T, Color("e9c574") if e.sand else Color("f5e6c8"))
 		"beam":
 			var w: int = [9, 7, 5, 3, 1][int(fin * 5.0)]
 			Pix.line(ci, e.p, e.b, Color(0.81, 0.3, 0.56, 0.45), w + 4)

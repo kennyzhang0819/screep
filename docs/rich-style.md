@@ -15,8 +15,9 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
 5. **Read at a glance.** Big clear head, a silhouette you can name, weapon or jaws clear of the face. Check it at 2x, not only at 5x. Things that come in crowds get fewer tones.
 6. **Not real life.** Nothing should look like a plain animal, plant or vehicle. Think StarCraft II and Warhammer 40,000 for mood: war gear, bone, glow, scars, relics, banners. The designs, emblems and names are our own; never copy a unit from those games or trace a sprite.
 7. **Allies are never green skin with purple**: that is the enemy.
-8. **A path is the same creature** as its base with other colours, armour, horns and gear, told apart at a glance.
-9. Faces right. The game mirrors it. Nothing is turned at run time; turned things are drawn turned.
+8. **Light or heavy shows.** Light units: small or medium (canvas 24 or less), cloth, leather, skin, hide or leaf, faces bare, no metal plate. Heavy units: medium or big (24 or more), plate, shell, stone or thick bark, the head small in the shoulders.
+9. **A path is the same creature** as its base with other colours, armour, horns and gear, told apart at a glance.
+10. Faces right. The game mirrors it. Nothing is turned at run time; turned things are drawn turned.
 
 ## How it should move
 
@@ -32,9 +33,9 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
 | --- | --- |
 | `core.py` | `RAMPS`; `Fig` (a figure that may reach outside its canvas: `g` ASCII patches, `limb`, `ball`, `box`, `dot`); `Tool` (a thing turned to any angle about its grip); `PACK.add(kind, n, cell, anims, tip, ...)` |
 | `rig.py` | the jointed person: legs, arms, bob, and the fighting styles `swing`, `gun`, `stream`, `throw`, `cast`, `bow` |
-| `humans.py` | soldiers as gear on the rig: `armor` (sealed plate), `adept` (robed), `scout` (light) |
+| `humans.py` | soldiers as gear on the rig: `armor` (heavy plate on the big body), `soldier` (light, in cloth), `adept` (robed) |
 | `machines.py` | tanks, dreadnoughts, trikes, hover guns, the war engine, dropships |
-| `structures.py` | turrets, stone, the hive, the three zombie looks |
+| `structures.py` | turrets, stone, the hive, the three zombie looks, the brute |
 | `beasts.py`, `plants.py` | their packs |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
 | `fx.py` | the shared effect sheets, and `sheet(name, cell, rows, ...)` for a module's own |

@@ -3,7 +3,7 @@ crystal thorns, faces in the wood. Bodies are built from vines, petals and hand-
 import math
 import core, fx
 from core import Fig, Tool, PACK, INK, rnd
-from rig import Human, Pose, ARMOR, AIMS, swing, lunge, register
+from rig import Human, Pose, ARMOR, SMALL, AIMS, swing, cast, lunge, register
 
 core.RAMPS.update({
     "plant_bark":  ["#1e1218", "#3d2426", "#653f2f", "#926340", "#c0935a", "#ecd094"],
@@ -354,6 +354,39 @@ def thornblades():
     register("bloodthorn", blood, swing(blood, rest_deg=-44, two=True, wide=12, at=(12, 13)))
 
 
+def copyvine():
+    """A slip of a thing with no face of its own: a looking-glass mask, and a tendril mirror that shows whoever it has met."""
+    GLASS = [
+        "   ghhii  ",
+        "  gbcdehi ",
+        " gbcdeedhi",
+        " gbccdeedi",
+        " gabcddeei",
+        " fabbcddeh",
+        "  gabbcdh ",
+        "   gghhh  ",
+    ]
+    MIRROR = Tool([
+        "............ghhi..",
+        "...........gcdeehi",
+        "2334h43343ggcddeei",
+        "1223g32233fgbcddeh",
+        "...........gbbcdh.",
+        "............fggh..",
+    ], [BARK, "ice", AMBER], (3, 2.5), tip=(16, 2.5))
+
+    def head(f, x, y, p):
+        for i, (deg, L) in enumerate(((150, 9), (178, 10), (206, 8))):
+            petal(f, x + 4, y + 3 + i, deg + sw(p.t, i * 0.2, 9), L, 4, FERN, rib=True, dark=0.2 * i)
+        f.g(x, y, GLASS, BARK, "ice", "gold", rim=True)
+        k = int(p.t * 8) % 5
+        f.dot("ice", 5, (x + 3 + k, y + 5 - k), (x + 4 + k, y + 5 - k))
+        petal(f, x + 5, y, -60 + sw(p.t, 0.4, 10), 5, 3, WINE)
+    geo = dict(SMALL, step=3.4)
+    b = Briar(geo, ["2h3445", "13h344", "123h34", "1h23h3", "12h33h", " 1223 "], [BARK, FERN, FERN], FERN, head, tool=MIRROR, front=lambda f, dx, dy, p: [petal(f, 8 + i * 2 + dx, 13 + dy, 120 - i * 30 + sw(p.t, i * 0.2, 6), 6, 3.6, FERN, rib=True) for i in range(3)], leg=BARK, glove=BARK, cell=60)
+    register("copyvine", b, cast(b, rest_deg=-70, hand=(13, 11), thrust=(15, 9), thrust_deg=-20))
+
+
 # =================================================================================================
 # AIMED PLANTS: a body that carries a gun grown at `pivot`
 # =================================================================================================
@@ -438,14 +471,15 @@ def brambles():
         "  1#1#1 ",
     ]
 
-    def make(kind, wood, leaf, eye, gun, thorns, leaves, r=(6.4, 5.8), cell=64, hi=0, step=3.6, hollow=HOLLOW, legs=4, kick=3, shell=(), spent=None):
+    def make(kind, wood, leaf, eye, gun, thorns, leaves, r=(6.4, 5.8), cell=64, hi=0, step=3.6, hollow=HOLLOW, legs=4, kick=3, shell=(), spent=None, plates=False):
         def leg(f, hip, base, ph, side, k, x, y, dark):
             fx, lift = stride(k, base, ph, step, 4.5)
             hx, hy = hip[0] + x, hip[1] + y
             if legs == 4:
                 kx, ky = hx + side * (5.5 if side < 0 else 7.0) + (fx - base) * 0.45, hy - (4.5 if side < 0 else 2.0) - lift * 0.5
-                vine(f, [(hx, hy), (kx, ky)], 2.6, 2.0, wood, dark, straight=True)
-                vine(f, [(kx, ky), ((kx + fx) / 2 + side * 0.6, (ky + 22 - lift) / 2), (fx, 22 - lift)], 2.4, 1.0, wood, dark, tip="bone")
+                w = 1.45 if plates else 1.0
+                vine(f, [(hx, hy), (kx, ky)], 2.6 * w, 2.0 * w, wood, dark, straight=True)
+                vine(f, [(kx, ky), ((kx + fx) / 2 + side * 0.6, (ky + 22 - lift) / 2), (fx, 22 - lift)], 2.4 * w, 1.3 * w, wood, dark, tip="bone")
                 if dark < 1:
                     thorn(f, kx, ky, -90 + side * 20, 3.2, 1.8, wood, dark=dark - 1)
             else:
@@ -470,6 +504,11 @@ def brambles():
                     thorn(q, 10.5 + math.cos(a) * (r[0] - 1), 8.5 + math.sin(a) * (r[1] - 1), deg, L, 2.2, "bone" if L > 3.5 else wood, rim=False)
                 for i, (sx, sy, deg, L, W) in enumerate(shell):
                     petal(q, sx, sy, deg + sw(t, i * 0.3, 4), L, W, leaf, rib=True, bend=-1.5, dark=-0.2)
+                if plates:
+                    # slabs of old bark lapped over the back like a beetle's shell
+                    for sx, sy, rows in ((0, 5, ["  3444 ", " 344455", "2333445", "2223334", " 11222 "]), (3, 1, ["  34445 ", " 3444455", "23334445", "12223334", "  1112  "]), (9, 0, [" 34445 ", "3444455", "2333445", " 11223 "])):
+                        q.g(sx, sy, rows, wood, rim=True)
+                    q.dot(leaf, 3, (4, 3), (5, 2), (11, 1), (2, 7)); q.dot(leaf, 4, (5, 3), (12, 1))
                 q.g(10, 5, hollow, wood, leaf, eye, rim=True)
                 q.dot(eye, lit(t), (12, 7), (15, 7))
             lay(f, x, y, body)
@@ -484,15 +523,25 @@ def brambles():
             return f, gun.turn(gun.tip, hand, aim - up)
         A, tips = gunner(draw, kick=kick)
         add(kind, 24, cell, A, tips)
-    make("bramble", BARK, FERN, AMBER, HORN, ((-150, 4), (-112, 5), (-80, 4), (-48, 3), (165, 3)), ((212, 9, 4.5), (238, 9, 4.5)), shell=((11, 3, 125, 11, 6), (13, 2.5, 160, 11, 6.5)))
+    make("bramble", BARK, FERN, AMBER, HORN, ((-150, 4), (-112, 5), (-80, 4), (-48, 3), (165, 3)), ((212, 9, 4.5), (238, 9, 4.5)), shell=(), r=(7.8, 6.8), plates=True)
     make("swift_bramble", HUSK, MOSS, RUNE, TWIN, ((-100, 3), (-65, 3)), ((172, 13, 4.5), (192, 15, 5), (212, 13, 4.5)), r=(5.4, 5.0), step=5.5, kick=2, legs=2)
-    make("longthorn", OAK, WINE, AMBER, SPINE, ((-160, 5), (-130, 6), (-100, 6), (-70, 5), (-42, 3)), ((190, 9, 4.5),), shell=((11, 3, 125, 10, 5), (12, 3, 160, 10, 5)), cell=84, kick=4, spent=STUMP)
+    make("longthorn", OAK, WINE, AMBER, SPINE, ((-160, 5), (-130, 6), (-100, 6), (-70, 5), (-42, 3)), ((190, 9, 4.5),), shell=(), r=(7.8, 6.8), plates=True, cell=84, kick=4, spent=STUMP)
 
 
 # =================================================================================================
 # BULB: a guardian in layered husk, a bloom for a crown and a mouth
 # =================================================================================================
 def bulbs():
+    SKULL_ = [
+        "  WWWW  ",
+        " WWWWWW ",
+        "WWWWWWWW",
+        "W##WW##W",
+        "W#iWW#iW",
+        "WWW##WWW",
+        " WWWWWW ",
+        "  W#W#W ",
+    ]
     FACE = [
         "   1##1 ",
         " 11###11",
@@ -504,7 +553,7 @@ def bulbs():
         "  11h1  ",
     ]
 
-    def make(kind, husk, bloom, glow, core_, leaf, tex=None, crown=5, ray=0, spikes=(), runes=(), L=10, cell=60):
+    def make(kind, husk, bloom, glow, core_, leaf, tex=None, crown=5, ray=0, spikes=(), runes=(), L=10, cell=60, mask=None, souls=False):
         def draw(lean=0.0, open_=0.35, squash=0.0, d=(0, 0), k=None, t=0.0, puff=0.0):
             f = Fig()
             x, y = d
@@ -542,7 +591,7 @@ def bulbs():
                     for (px, py), c in list(q.px.items()):
                         if isinstance(c, tuple) and c[0] == husk and c[1] > 1:
                             q.px[px, py] = (husk, max(1, min(5, round(c[1] + tex(px, py)))))
-                q.g(10, 11 + max(0, round(squash)), FACE, husk, leaf, glow, rim=True)
+                q.g(10, 11 + max(0, round(squash)), mask or FACE, husk, leaf, glow, rim=True)
                 q.dot(glow, lit(t), (13, 14 + max(0, round(squash))), (15, 14 + max(0, round(squash))))
                 for p_ in runes:
                     q.dot(glow, 4 if lit(t, 0.4) == 5 else 3, p_)
@@ -552,6 +601,13 @@ def bulbs():
             # arms: a leaf blade each side, held like shields
             petal(f, 5 + x, 17 + y, 200 - sw(t, 0, 6), 7, 4.5, leaf, rib=True)
             petal(f, 18 + x, 17 + y, -20 + sw(t, 0, 6), 7, 4.5, leaf, rib=True)
+            if souls:
+                # The lately dead, small and pale, waiting their turn.
+                for i in range(3):
+                    q = 2 * math.pi * (t + i / 3.0)
+                    sx, sy = round(11.5 + x + 11.5 * math.cos(q)), round(9 + y + 5 * math.sin(q))
+                    f.g(sx - 1, sy - 1, [" de ", "e##e", "deed"], "steel", "ice")
+                    f.dot("ice", 3, (sx - 1 - round(math.cos(q)), sy + 2), (sx - round(math.cos(q)), sy + 3))
             return f, tip
         wad = (0, 0, -1, -1)
         A = {"idle": [draw(d=(0, 0), t=i / 4, open_=0.35 + 0.08 * sw(i / 4), squash=(0, 1, 1, 0)[i])[0] for i in range(4)],
@@ -566,6 +622,7 @@ def bulbs():
             A["hold@%d" % i] = [draw(lean=ln * 0.7, open_=0.4)[0], draw(lean=ln * 0.7, open_=0.45, squash=1, t=0.5)[0]]
         add(kind, 24, cell, A, tips)
     make("bulb", HUSK, ROSE, AMBER, "bone", FERN, runes=((7, 11), (7, 12), (8, 13), (8, 14), (7, 15), (8, 16), (8, 17), (9, 18), (17, 19), (16, 20)))
+    make("grave_bloom", ASH, NIGHT, "ice", "bone", OAK, crown=7, L=11, mask=SKULL_, souls=True, spikes=((4, 14, -150, 4), (19, 14, -30, 4)), cell=64)
     make("sun_bulb", "gold", AMBER, AMBER, "bone", FERN, crown=7, ray=12, L=11)
     make("stone_bulb", IRON, RUNE, RUNE, RUNE, MOSS, tex=lambda x, y: bark(y, x), L=8, spikes=((4, 13, -150, 5), (19, 13, -30, 5), (3, 18, 170, 4), (20, 18, 10, 4)), runes=((6, 15), (6, 17), (7, 16), (17, 15), (17, 17), (18, 16)))
 
@@ -1136,7 +1193,7 @@ def elder_bloom():
     add("elder_bloom", 44, 120, A, (29, 8))
 
 
-FAMILIES = [(thornblades, "thornblade ironthorn bloodthorn"), (brambles, "bramble swift_bramble longthorn"), (bulbs, "bulb sun_bulb stone_bulb"), (ironbarks, "ironbark splinterbark burlbark"),
+FAMILIES = [(thornblades, "thornblade ironthorn bloodthorn"), (brambles, "bramble swift_bramble longthorn"), (bulbs, "bulb sun_bulb stone_bulb grave_bloom"), (copyvine, "copyvine"), (ironbarks, "ironbark splinterbark burlbark"),
             (sporecallers, "sporecaller puffcap blightcap"), (heartwoods, "heartwood deeproot bloomwood"), (nightshade, "nightshade"), (pollen_mother, "pollen_mother"), (elder_bloom, "elder_bloom")]
 KINDS = " ".join(names for _, names in FAMILIES).split()
 

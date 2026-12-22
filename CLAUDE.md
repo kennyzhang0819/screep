@@ -4,7 +4,7 @@ Top-down 2D squad defense in pixel art, HUD and all. It is a roguelike run: Play
 
 - Godot on this machine: `$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_*/Godot_v4.8-stable_win64_console.exe` (no `godot` alias).
 - No `class_name`: scripts reach each other with `const X := preload("res://...")`. A fresh clone has no `.godot/` class cache, so `class_name` types fail to parse when the game is run directly instead of opened in the editor first.
-- On every change: `godot --headless --path . -s tests/squad_check.gd` (layouts, artifacts, features, unlocks, rules, idle loses, RTS controls, title page and menu; add `-- full` for the ~5 min scripted run, only after balance or sim-rule changes). Exit code 1 on failure.
+- On every change: `godot --headless --path . -s tests/squad_check.gd` (layouts, artifacts, features, unlocks, rules, idle loses, RTS controls, title page and menu; `-- part=field`, `part=rules` and `part=view` run a share each, side by side; add `-- full` for the ~5 min scripted run, only after balance or sim-rule changes). Exit code 1 on failure.
 - To see the game: `godot --path . -s tools/squad_shot.gd -- <out.png> [title|draft|unlock|layout,layout,...] [bot_seconds] [kinds] [siege]` saves a screenshot (its header lists `theme=`, `shop=`, `menu=`, `mouse=`, `win=`); read it. `tools/squad_trace.gd -- [seed] [starter]` prints the squad bot's run round by round. Headless windows are 64×64, so map test input through `root.get_final_transform()`.
 - `sim/` is the whole game state and a fixed 60 Hz tick. Plain `RefCounted` only: no Node, scene, Input or rendering, deterministic (only the sim's seeded `rng`; no `randf()` or wall-clock time).
 - `view/app.gd` (the main scene, `scenes/app.tscn`) swaps the title page (`title.gd`) and a run (`squad_view.gd`) and keeps the theme; `view/progress.gd` keeps the unlocks.
@@ -17,6 +17,7 @@ Top-down 2D squad defense in pixel art, HUD and all. It is a roguelike run: Play
 - The map is the whole window. Stats, buttons and the shop panel float over it, pinned to the screen edges (`screen`); WASD, the arrow keys or a middle-drag pan the map under them (`pan`), and the scroll wheel zooms around the pointer. F11 toggles fullscreen and Escape opens the pause menu (Resume, Restart, Leave). Tooltip sentences use a system font (Bahnschrift, with fallbacks); bundle a font file before shipping.
 - No "start wave" button, countdown or next-wave preview: waves start by themselves.
 - Keep `.tscn` files minimal and build node trees in code so scenes stay diffable. Use static typing in GDScript.
+- Every unit does the job of its StarCraft II source and is light or heavy, in its rules and its look: read docs/units/roles.md before changing one.
 - Feel/balance tunables live in `sim/squad_defs.gd` and the pack and room JSON in `data/squad/`. The user judges feel by playing; don't change the numbers unasked.
 - `web/index.html` is the browser prototype of the removed classic tower defense mode; nothing uses it.
 - Comments: only where a dev would otherwise break something; one short plain line. Explanations go in docs/.

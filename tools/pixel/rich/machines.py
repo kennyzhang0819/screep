@@ -1,7 +1,7 @@
 """The Humans pack's war machines: siege tanks, dreadnoughts, spiked trikes, hover guns, dropships and a
 cathedral on tracks. Tracks and wheels turn, barrels aim and kick, engines burn."""
 import math
-from core import Fig, Tool, PACK, INK
+from core import Fig, Tool, PACK, INK, grow
 from rig import AIMS
 
 
@@ -229,15 +229,16 @@ def tanks():
 
 
 # --- dreadnoughts --------------------------------------------------------------------------------
-CLAW = Tool([
-    "........3445...",
-    "3444h.344..45..",
-    "2333g3445...45.",
-    "2bdbg344cd.....",
-    "2333g3344...45.",
-    "1222f.233..34..",
-    "........2333...",
-], ["steel", "fire", "gold"], (1, 3), tip=(13, 3))
+def autocannon(glow="fire"):
+    """A walker's gun arm: a drum of shells, a fluted barrel, a muzzle that glows."""
+    return Tool([
+        ".3444.........",
+        "344455gh3.4.4.",
+        "23bd445444444h",
+        "23dc33g333333e",
+        "12222.f12.1.2.",
+        ".111..........",
+    ], ["steel", glow, "gold"], (1, 2), tip=(14, 2.5))
 
 
 def leg2(f, hip, foot, lift, dark, ramp):
@@ -276,7 +277,7 @@ def walkers():
         "   1122223333   ",
     ]
 
-    def frame(ramp, light, feet, d=(0, 0), arm=(18, 14), deg=20, arm_back=0, t=0.0, back=None, front=None, claw=CLAW):
+    def frame(ramp, light, feet, d=(0, 0), arm=(18, 14), deg=20, arm_back=0, t=0.0, back=None, front=None, claw=None):
         f = Fig()
         x, y = d
         # stacks
@@ -309,18 +310,24 @@ def walkers():
                 out.append((base + 4 * (2 * s - 1), 28, round(3.4 * math.sin(math.pi * s))))
         return out
 
-    def make(kind, ramp, light, back=None, front=None):
-        F = lambda feet, **k: frame(ramp, light, feet, back=back, front=front, **k)
+    def make(kind, ramp, light, back=None, front=None, glow="fire"):
+        GUN = autocannon(glow)
+        F = lambda feet, **k: frame(ramp, light, feet, back=back, front=front, claw=GUN, **k)
         stand, wide = ((9, 28, 0), (18, 28, 0)), ((6, 28, 0), (21, 28, 0))
         bob = (1, 0, -1, 0, 1, 0, -1, 0)
         A = {
-            "idle": [F(stand), F(stand, d=(0, 1), t=0.5)],
-            "walk": [F(steps(i), d=(0, bob[i]), deg=20 + 6 * math.sin(i / 4.0 * math.pi), t=i / 8.0) for i in range(8)],
-            "wind": [F(stand, d=(-1, 0), arm=(14, 13), deg=5, t=0.1), F(stand, d=(-2, 1), arm=(11, 12), deg=-5, t=0.2)],
-            "hit": [F(wide, d=(2, 0), arm=(21, 13), deg=0, t=0.5), F(wide, d=(3, 1), arm=(25, 13), deg=4, t=0.6), F(wide, d=(3, 1), arm=(24, 14), deg=8, t=0.7)],
-            "rest": [F(wide, d=(1, 1), arm=(19, 14), deg=14, t=0.9), F(stand, arm=(18, 14), deg=20, t=1.0)],
+            "idle": [F(stand, deg=12), F(stand, d=(0, 1), deg=12, t=0.5)],
+            "walk": [F(steps(i), d=(0, bob[i]), deg=12 + 4 * math.sin(i / 4.0 * math.pi), t=i / 8.0) for i in range(8)],
         }
-        add(kind, 30, 76, (A, (28, 13), {}))
+        tips = []
+        for i, aim in enumerate(AIMS):
+            a = math.radians(aim)
+            arm = lambda k: (16 - k * math.cos(a), 13 - k * math.sin(a))
+            tips.append(GUN.turn(GUN.tip, (arm(0)[0] + 1, arm(0)[1] - 1), aim - 6) if front else GUN.turn(GUN.tip, (arm(0)[0] - 3, arm(0)[1]), aim))
+            A["hold@%d" % i] = [F(wide, arm=arm(0), deg=aim)]
+            # the two guns kick in turn
+            A["hit@%d" % i] = [F(wide, d=(-1, 0), arm=arm(3), deg=aim, t=0.4), F(wide, d=(-1, 1), arm=arm(1), arm_back=2, deg=aim, t=0.6), F(wide, arm=arm(1), deg=aim, t=0.8)]
+        add(kind, 30, 76, (A, tips[2], {"tips": tips}))
     make("walker", "steel", "cyan")
 
     def pod(f, x, y, t):
@@ -334,10 +341,10 @@ def walkers():
             " ghhihhihhih",
             "  1111111111",
         ], "iron", "red", "gold", rim=True)
-    make("thunderer", "dusk", "purple", back=pod)
+    make("thunderer", "dusk", "purple", back=pod, glow="purple")
 
     def plate(f, x, y, t, arm):
-        px, py = arm[0] + x + 1, arm[1] + y - 13
+        px, py = round(arm[0]) + x + 1, round(arm[1]) + y - 13
         f.limb([(arm[0] + x - 8, 14 + y), (px, 14 + y)], "iron", 3)
         k = int(t * 8)
         c = {}
@@ -350,7 +357,7 @@ def walkers():
         f.g(px - 1, py + 4, ["344", "3hh", "3hi", "3Wh", "3#h", "3hi", "3hh", "233"], "steel", "cyan", "gold", rim=True)
         for i in (3, 8, 13):
             f.dot("steel", 5, (px + 7, py + i), (px + 8, py + i))
-    make("aegis", "navy", "cyan", front=plate)
+    make("aegis", "navy", "cyan", front=plate, glow="cyan")
 
 
 # --- trikes and hover guns -----------------------------------------------------------------------
@@ -389,13 +396,14 @@ def riders():
         return draw
 
     def drum(f, x, y, t):
+        f.g(8 + x, 10 + y, ["3444444445", "2h3333h334", "2333333334", " 22h222h3 "], "steel", "red", "gold", rim=True)
         f.g(-3 + x, 1 + y, [" 34444 ", "3bcddd4", "3ghhii4", "3b#W#d4", "3bcWcd3", "3ghhih3", "2bbccc3", " 12222 "], "steel", "red", "gold", rim=True)
 
     def blades(f, x, y, t):
         f.g(-2 + x, 4 + y, ["45    ", " 345  ", "  3445", "   234"], "steel", rim=True)
         f.g(17 + x, 9 + y, ["   45", " 3455", "344. "], "steel", rim=True)
-    add("buggy", 22, 58, stream_loop(aimed(trike("red", "fire", "iron"), (14, 8), NOZZLE, kick=1)))
-    add("outrider", 22, 58, stream_loop(aimed(trike("orange", "fire", "bone", extra=blades), (14, 8), NOZZLE, kick=1)))
+    add("buggy", 22, 58, aimed(trike("red", "fire", "leather"), (14, 8), NOZZLE, kick=2))
+    add("outrider", 22, 58, aimed(trike("orange", "fire", "bone", extra=blades), (14, 8), NOZZLE, kick=2))
     add("torcher", 24, 62, stream_loop(aimed(trike("red", "fire", "steel", extra=drum), (14, 8), LONG, kick=1)))
 
     def hover(paint, light, trim, extra=None):
@@ -405,27 +413,30 @@ def riders():
             if layer == 0:
                 return
             # repulsor pads and the light they stand on
-            for q in (2, 9, 16):
+            y += 1
+            for q in (2, 11, 20):
                 k = (int(t * 4) + q) % 3
-                f.g(q + x, 17 + y, ["2333", " bc "], "iron", light)
-                f.dot(light, 5 - k, (q + 1 + x, 19 + y), (q + 2 + x, 19 + y)); f.dot(light, 3, (q + (k % 2) + x, 20 + y), (q + 2 + (k % 2) + x, 20 + y))
-            f.g(-1 + x, 10 + y, [
+                f.g(q + x, 20 + y, ["2333", " bc "], "iron", light)
+                f.dot(light, 5 - k, (q + 1 + x, 22 + y), (q + 2 + x, 22 + y)); f.dot(light, 3, (q + (k % 2) + x, 23 + y), (q + 2 + (k % 2) + x, 23 + y))
+            f.g(-1 + x, 11 + y, grow([
                 "34  3444h44444h4455    ",
                 "3dc344444h44444h444555 ",
                 "3ed3333333g3333g33344455",
                 "3dcghhiihhhhiihhhiihhhi5",
                 "23 122222222222222223334",
                 "   11111111111111111111 ",
-            ], paint, light, trim, rim=True)
-            f.g(5 + x, 4 + y, ["   34445 ", "  3444555", " h344AAAA", "gh23Acdee", " g122AAA4", "  ghhiihh"], paint, light, trim, rim=True)
+            ], (7, 11, 16), (1, 2, 4)), paint, light, trim, rim=True)
+            for q in (5, 12, 19):  # armour skirts bolted over the pads
+                f.g(q + x, 16 + y, ["34445", "23h34", "22334"], paint, light, trim, rim=True)
+            f.g(5 + x, 4 + y, grow(["   34445 ", "  3444555", " h344AAAA", "gh23Acdee", " g122AAA4", "  ghhiihh"], (4,), (1, 4)), paint, light, trim, rim=True)
             if extra:
                 extra(f, x, y, t)
         return draw
     SHORT = Tool(["........d.d..", "4445h4deded455", "3bc3g3dcdc3444", "1222f2bbbb2333", "........1.1.."], ["steel", "cyan", "gold"], (0, 2), tip=(13, 2))
     LANCE = Tool(["......d.d.d.d.....", "4445h4deededeed455", "3bc3g3dcdcdcdc344e", "1222f2bbbbbbbb2333", "......1.1.1.1....."], ["steel", "red", "gold"], (0, 2), tip=(18, 2))
     MG = Tool([".34........", "3444h444545", "3bc3g33.343", "1222f..122."], ["iron", "cyan", "gold"], (0, 2), tip=(11, 1.5))
-    add("rover", 24, 58, aimed(hover("steel", "cyan", "gold"), (13, 7), SHORT, kick=2))
-    add("lancer", 24, 66, aimed(hover("olive", "red", "gold"), (13, 7), LANCE, kick=3))
+    add("rover", 28, 66, aimed(hover("steel", "cyan", "gold"), (14, 9), SHORT, kick=2))
+    add("lancer", 28, 74, aimed(hover("olive", "red", "gold"), (14, 9), LANCE, kick=3))
 
     def uplink(f, x, y, t):
         k = int(t * 4) % 4
@@ -438,7 +449,7 @@ def riders():
         w = 3.4 * math.cos(t * 2 * math.pi)
         for j in range(-3, 4):
             f.dot("cyan", 3, (round(12 + x + w * math.sqrt(max(0, 1 - j * j / 11.6))), -1 + y + j))
-    add("command_car", 24, 58, aimed(hover("white", "cyan", "gold", uplink), (14, 8), MG, kick=1))
+    add("command_car", 28, 66, aimed(hover("white", "cyan", "gold", uplink), (15, 9), MG, kick=1))
 
 
 def stream_loop(made):
@@ -540,8 +551,8 @@ def ships():
         y = nose
         mid = lambda ch: ch * w
         # tail fins, hull, cockpit
-        f.g(0, 1 + y, ["45      ", "345     ", " 3345   ", " 23344  ", "  2233  "], paint, rim=True)
-        f.g(1, 6, [
+        f.g(-1, -1 + y, grow(["45      ", "345     ", " 3345   ", " 23344  ", "  2233  "], (2,), (1, 3)), paint, rim=True)
+        f.g(1, 5, grow([
             "   344444" + mid("4") + "444445     ",
             " 344444h4" + mid("4") + "4h444AAA5  ",
             "3344444h4" + mid("4") + "4h44Acdde5 ",
@@ -550,13 +561,14 @@ def ships():
             "1222222f2" + mid("2") + "2f222222334",
             " 11222222" + mid("2") + "222222233 ",
             "   111111" + mid("1") + "11111111  ",
-        ], paint, light, trim, rim=True)
+        ], (4, 7, 12 + w), (1, 3, 5)), paint, light, trim, rim=True)
         # two nacelles, their jets licking down
+        w += 3
         for q in (3, 15 + w):
-            f.g(q, 10, ["  344  ", " 34455 ", "h3bcb45", "h2cdc44", "g1bcb33", " fghhg "], paint, light, trim, rim=True)
-            f.dot(light, 5, (q + 3, 13))
+            f.g(q, 13, ["  344  ", " 34455 ", "h3bcb45", "h2cdc44", "g1bcb33", " fghhg "], paint, light, trim, rim=True)
+            f.dot(light, 5, (q + 3, 16))
             J = [["ijji", "hiij", " hi ", " g  "], ["ijji", "hjih", "gh h", "  g "], ["ijij", " iih", " h  ", ""], ["jiji", "hii ", " hg ", "  g"]][k]
-            f.g(q + 1, 16, J, "steel", "steel", "ice" if light in ("cyan", "ice") else "fire")
+            f.g(q + 1, 19, J, "steel", "steel", "ice" if light in ("cyan", "ice") else "fire")
         if extra:
             extra(f, k, w)
         return f
@@ -564,23 +576,23 @@ def ships():
     def make(kind, n, w, *a, extra=None):
         fly = [frame(*a, k, 0, w, extra) for k in range(4)]
         go = [frame(*a, k, -1, w, extra) for k in range(4)]
-        add(kind, n, 56, ({"idle": fly, "walk": go}, (28, 11), {}))
+        add(kind, n, 64, ({"idle": fly, "walk": go}, (30, 12), {}))
 
     def mark(f, k, w):
         f.g(9 + w // 2, 7, ["h W h", "ihWhi", " g#g "], "steel", "steel", "gold")
-    make("hauler", 30, 4, "steel", "cyan", "gold", extra=mark)
+    make("hauler", 32, 4, "steel", "cyan", "gold", extra=mark)
 
     def door(f, k, w):
         f.g(9, 7, ["1111", "1bd1", "1cd1", "1111"], "dusk", "orange", rim=True)
         f.g(-3, 7, ["45 ", "345", " 34"], "steel")
-    make("skiff", 28, 1, "gold", "orange", "iron", extra=door)
+    make("skiff", 30, 1, "gold", "orange", "iron", extra=door)
 
     def armour(f, k, w):
-        f.g(5, 4, [" 34444445 ", "3344444455", "ghhiihhiih"], "stone", "steel", "gold", rim=True)
-        f.g(9, 1, ["  3445", " 33445", " 22334"], "iron", rim=True)
-        f.dot("iron", 4, (15, 2), (16, 2), (17, 2), (18, 2)); f.dot("ice", glow(k / 4.0), (12, 2))
+        f.g(6, 3, [" 34444445 ", "3344444455", "ghhiihhiih"], "stone", "steel", "gold", rim=True)
+        f.g(10, 0, ["  3445", " 33445", " 22334"], "iron", rim=True)
+        f.dot("iron", 4, (16, 1), (17, 1), (18, 1), (19, 1)); f.dot("ice", glow(k / 4.0), (13, 1))
         mark(f, k, w)
-    make("freighter", 32, 6, "stone", "ice", "gold", extra=armour)
+    make("freighter", 34, 6, "stone", "ice", "gold", extra=armour)
 
 
 def build():

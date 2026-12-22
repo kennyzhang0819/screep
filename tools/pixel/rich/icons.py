@@ -102,6 +102,127 @@ def volley(f):  # three burning bolts coming down
         f.g(x, y, ["i.j", "hii", "hgh", ".4.", ".3.", ".4.", "dee", "cde", "cdd", ".c."], "steel", "cyan", "gold")
 
 
+def stim(f):  # an injector full of red, its needle down
+    f.g(1, 1, [
+        "..........hi..",
+        ".........hij4.",
+        "........ghi45.",
+        ".......4gh45..",
+        "......45344...",
+        ".....4dd43....",
+        "....4ddec3....",
+        "...3cdedc3....",
+        "...3ccdcb2....",
+        "..h2cccb2.....",
+        "..gh2cb2......",
+        "..5gh22.......",
+        ".5..g.........",
+        "5.............",
+    ], "steel", "red", "gold")
+
+
+def storm(f):  # a cloud of spores raining light
+    f.ball(7.5, 5.0, 5.6, 3.6, "gold", lo=1, hi=5)
+    f.ball(3.8, 6.4, 3.0, 2.2, "gold", lo=2, hi=4); f.ball(11.6, 6.4, 2.8, 2.2, "gold", lo=1, hi=4)
+    f.dot("gold", 0, (6, 4), (9, 5), (7, 6), (4, 6), (11, 6))
+    f.g(2, 9, ["..d..e...d", ".dd.ee..dd", ".d..e...d.", "d.........", "...e..d...", "..e..dd..."], "steel", "leaf")
+
+
+def dominate_(f):  # an eye in a ring of mind-light
+    f.g(1, 1, [
+        "......bb......",
+        "...bbccccbb...",
+        "..bcc....ccb..",
+        ".bc..hiih..cb.",
+        ".c..hijjih..c.",
+        "bc.hij##jih.cb",
+        "bc.hij##jih.cb",
+        ".c..hijjih..c.",
+        ".bc..hiih..cb.",
+        "..bcc....ccb..",
+        "...bbccccbb...",
+        "......dd......",
+        ".....d..d.....",
+        "....e....e....",
+    ], "steel", "purple", "gold")
+
+
+def fear_(f):  # a shrieking beak and its sound
+    f.g(1, 1, [
+        "..............",
+        "..ghi.......c.",
+        ".ghiij....c..d",
+        "ghi#iij..d.c.e",
+        "hii#iijj.e.d.e",
+        "hiiiii44.e.d.e",
+        "ghii334..e.d.e",
+        "ghi#####.e.d.e",
+        "ghii2334.e.d.e",
+        ".ghiii33.d.c.e",
+        "..ghii....c..d",
+        "...gh.......c.",
+        "..............",
+        "..............",
+    ], "steel", "red", "gold")
+
+
+def dig_(f):  # a hole and the shovel hand that made it
+    f.g(1, 1, [
+        "..............",
+        "....bcddc.....",
+        "..bcdeeddcb...",
+        ".bcd1111ddcb..",
+        "bcd1####1dcb..",
+        "bc1######1cb..",
+        "b1########1b..",
+        "..........3344",
+        ".........34455",
+        ".gh.....33445.",
+        ".ghih..23344..",
+        "..ghihh2334...",
+        "....ghhi23....",
+        "......gh......",
+    ], "iron", "leather", "wood")
+
+
+def copy_(f):  # one figure and its twin
+    f.g(1, 1, [
+        ".bcdc.........",
+        ".cdedc........",
+        "..cdc.........",
+        ".bcddc..ghih..",
+        "bcdddcb.hijih.",
+        "bc.dc.b..hih..",
+        "..bcdc..ghiih.",
+        ".bc..cbghiiihg",
+        ".b....bgh.ih.g",
+        "........ghih..",
+        ".......gh..hg.",
+        ".......g....g.",
+        "..............",
+        "..............",
+    ], "steel", "leaf", "ice")
+
+
+def shield_(f):  # someone safe in a bubble of light
+    f.g(1, 1, [
+        "....bbccbb....",
+        "..bbcddddcbb..",
+        ".bcd......dcb.",
+        ".bd...ij...db.",
+        "bcd..hiij..dcb",
+        "bd..ghiiih..db",
+        "cd..ghiiih..dc",
+        "cd...ghih...dc",
+        "cd...hiih...dc",
+        "bd..ghiiih..db",
+        "bcd.gh..hg.dcb",
+        ".bcd......dcb.",
+        "..bbcddddcbb..",
+        "....bbccbb....",
+    ], "steel", "cyan", "gold")
+
+
 def charge(f):  # a demolition charge with a skull on it and a lit fuse
     f.ball(6.6, 9.2, 5.9, 5.6, "iron", lo=1, hi=4)
     f.g(3, 6, [".WWWWW.", "WWWWWWW", "W##W##W", "W##W##W", "WWW#WWW", ".WWWWW.", ".W#W#W."], "bone")
@@ -1627,7 +1748,7 @@ def build_artifacts():
 
 
 def build_icons():
-    for k, fn in (("move", move), ("stop", stop), ("hold", hold), ("attack", attack), ("volley", volley), ("charge", charge), ("mend", mend),
+    for k, fn in (("move", move), ("stop", stop), ("hold", hold), ("attack", attack), ("volley", volley), ("charge", charge), ("mend", mend), ("stim", stim), ("storm", storm), ("dominate", dominate_), ("fear", fear_), ("dig", dig_), ("copy", copy_), ("shield", shield_),
             ("quake", quake), ("build", build_), ("rampart", rampart), ("nova", nova), ("meteor", meteor), ("barrage", barrage), ("siege", siege),
             ("burrow", burrow), ("unload", unload), ("tunnel", tunnel), ("regrow", regrow), ("hop", hop), ("brace", brace), ("napalm", napalm)):
         icon("icon_" + k, fn)

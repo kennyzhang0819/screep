@@ -1,7 +1,7 @@
 """What the Humans pack builds and defends (turrets, stone, the hive), and the zombies that come for it."""
 import math
 from core import Fig, Tool, PACK, rnd
-from rig import Human, Pose, SMALL, AIMS, lunge
+from rig import Human, Pose, SMALL, GIANT, AIMS, lunge
 
 
 # --- turrets, 20 px, on the plate the game draws ---------------------------------------------------
@@ -227,11 +227,19 @@ def zombies():
             if jaw:
                 f.g(x + 4, y + 7, ["#g##", "bccc"], "iron", "rot", "red")
             for q in hair:
+                if callable(q):
+                    q(f, x, y, p)
+                    continue
                 f.g(x + q[0], y + q[1], q[2], *q[3:])
         return fn
     mop = (1, -1, ["   2 34 2", "  123344", " 12233433", " 1123    ", " 112", " 11", " 1"], "dusk")
     cap = (1, 0, ["    344", "  2344455", " 12333445", " 122AAA", " 12Ade", " 122A", "  112"], "steel", "red")
     bald = (3, 1, ["  bccd", " bckld4", " bbll"], "rot", "rot", "red", "pink")
+    def halter(f, x, y, p):
+        # A ring of light round the brow: someone else is looking out.
+        f.g(x + 1, y + 1, ["  bccd", " bcccdd", "deeedeed", " bc"], "rot", "rot", rim=True)
+        f.g(x + 1, y + 3, ["bddeddee"], "steel", "cyan")
+        f.dot("cyan", 5, (x + 6, y + 5), (x + 2, y), (x + 8, y))
     shirts = ["bcddcc", "abhgdc", "ab#gcc", "abccdc", "ab#bcc", "a.bb.b"]
     vest = ["233445", "12gh44", "1bcd34", "12gg33", "ab#gcc", "a.bbcb"]
 
@@ -239,12 +247,12 @@ def zombies():
         def fn(f, dx, dy, p):
             # What wears them: boils on the back and a feeler that never stops moving.
             s = math.sin(2 * math.pi * p.t)
-            f.ball(5.5 + dx, 9.5 + dy, 2.4, 2.6, "purple"); f.dot("leaf", 5, (5 + dx, 9 + dy)); f.dot("leaf", 3, (6 + dx, 10 + dy))
+            f.ball(5.5 + dx, 9.5 + dy, 2.4, 2.6, "purple" if kind != "thrall" else "cyan"); f.dot("leaf", 5, (5 + dx, 9 + dy)); f.dot("leaf", 3, (6 + dx, 10 + dy))
             if kind != "basic_b":
                 pts = [(5 + dx, 8 + dy), (2 + dx, 5 + dy + s), (3 + dx + s, 1 + dy), (6 + dx + s * 2, -1 + dy)]
-                f.limb(pts, "purple", 1, 0); f.dot("bone", 5, (round(7 + dx + s * 2), round(-1 + dy)))
+                f.limb(pts, "purple" if kind != "thrall" else "cyan", 1, 0); f.dot("bone", 5, (round(7 + dx + s * 2), round(-1 + dy)))
         return fn
-    for kind, hair, tor, r, leg in (("basic", mop, shirts, "purple", "dusk"), ("basic_b", cap, vest, "rot", "iron"), ("basic_c", bald, shirts, "leather", "olive")):
+    for kind, hair, tor, r, leg in (("basic", mop, shirts, "purple", "dusk"), ("basic_b", cap, vest, "rot", "iron"), ("basic_c", bald, shirts, "leather", "olive"), ("thrall", halter, shirts, "navy", "navy")):
         h = Human(SMALL, tor, ["steel" if kind == "basic_b" else "iron", r, "red"], r, zhead(hair), leg=leg, boot="rot", glove="rot", back=growths(kind))
         h.geo = dict(SMALL, step=2.6)
         g = h.geo
@@ -267,10 +275,70 @@ def zombies():
         PACK.add(kind, 20, 48, A, (18, 9))
 
 
+# --- the heavy one: a dockhand swollen to twice a man, scrap hull bolted into the flesh ---------------
+def brute(kind="brute", light="purple", paint="iron", eye="fire"):
+    CHEST = [
+        "22334444555",
+        "2h3334443h5",
+        "22333b44445",
+        "2h33bcc34h4",
+        "12233b33444",
+        "abccddccddd",
+        "abbklcccdcc",
+        "abbbkbcccbb",
+        " abbbbbbbb ",
+    ]
+
+    def head(f, x, y, p):
+        jaw = 1 if p.kw.get("jaw") else 0
+        # a riveted bucket for a skull, one eye alight in the slot, the jaw bare
+        f.g(x + 3, y + 2, ["  34445 ", " 3444455", " 2h33344", " 2000000", " 200hi00", " 22h3344"], paint, "rot", eye, rim=True)
+        f.g(x + 4, y + 8 + jaw, ["bccdde", " W#W#W", " abbcc"], "iron", "rot", rim=True)
+        if jaw:
+            f.g(x + 5, y + 8, ["#####"], "iron")
+
+    def back(f, dx, dy, p):
+        s = math.sin(2 * math.pi * p.t)
+        f.ball(9 + dx, 13 + dy, 6.6, 6.2, light, tex=lambda x, y: -1 if rnd(x // 2, y // 2, 5) < 0.3 else 0)
+        for x, y in ((6, 9), (4, 13), (9, 8)):
+            f.ball(x + dx, y + dy, 1.7, 1.7, "leaf", lo=2, hi=5)
+        for i, (a, b) in enumerate(((3, 2), (8, -1))):
+            f.limb([(7 + i * 2 + dx, 9 + dy), (a + dx - s, 6 + dy), (a + dx + s * 1.5, b + 1 + dy)], light, 2, 0)
+            f.dot("bone", 5, (round(a + dx + s * 1.5), round(b + dy)))
+
+    def plates(f, dx, dy, p, far):
+        if far:
+            f.g(19 + dx, 11 + dy, [" 344 ", "33445", "2h334", " 223 "], paint, "rot", "gold", rim=True)
+            return
+        f.g(3 + dx, 11 + dy, ["   3444  ", " 33h4455 ", "233444h55", "2h3334445", "223h33344", "11222h33 ", "  1122   "], paint, "rot", "gold", rim=True)
+        f.dot("orange", 2, (6 + dx, 14 + dy), (7 + dx, 15 + dy), (10 + dx, 13 + dy)); f.dot("orange", 1, (6 + dx, 15 + dy))
+    h = Human(GIANT, CHEST, ["iron", "rot", "gold", "red"], "rot", head, leg="dusk", boot="iron", glove="rot", back=back, pads=plates, knee="iron", cell=80)
+    h.geo = dict(GIANT, step=3.4, arm=4)
+    g = h.geo
+    P = lambda x, y: (x * g["map"][0] + g["map"][1], y * g["map"][2] + g["map"][3])
+
+    def carry(k, bob):
+        s = math.sin(2 * math.pi * k)
+        return Pose(d=(1 if s > 0.3 else 0, bob), hand=P(12 + s * 1.4, 13 + bob), hand2=P(15 - s * 1.4, 12.5 + bob))
+    st = lambda **k: h.draw(Pose(**k))
+    A = {
+        "idle": [st(hand=P(12, 13), hand2=P(15, 12.5)), st(d=(0, 1), hand=P(12, 13.7), hand2=P(15, 13.2), t=0.5)],
+        "walk": h.walk(carry),
+        "wind": [st(d=(-1, 0), hand=P(8, 4), hand2=P(12, 3), jaw=1, t=0.1), st(d=(-2, -1), hand=P(6, 0), hand2=P(11, -1), jaw=1, t=0.2)],
+        "hit": [st(d=(2, 0), feet=lunge(g, 0.7), hand=P(15, 4), hand2=P(18, 5), jaw=1, t=0.4),
+                st(d=(4, 2), feet=lunge(g, 1.3), head=(1, 1), hand=P(17, 13), hand2=P(19, 13), jaw=1, t=0.6),
+                st(d=(4, 2), feet=lunge(g, 1.3), head=(1, 1), hand=P(16, 15), hand2=P(18, 15), t=0.8)],
+        "rest": [st(d=(2, 1), feet=lunge(g, 0.6), hand=P(14, 14), hand2=P(16, 14), t=0.9), st(hand=P(12, 13), hand2=P(15, 12.5), t=1.0)],
+    }
+    PACK.add(kind, 30, 80, A, P(18, 10))
+
+
 def build():
     turrets()
     hive()
     zombies()
+    brute()
+    brute("thrall_brute", "cyan", "navy", "cyan")
 
 
-KINDS = ["glue", "flame", "mortar", "laser", "lightning", "stone", "hive", "basic", "basic_b", "basic_c"]
+KINDS = ["glue", "flame", "mortar", "laser", "lightning", "stone", "hive", "basic", "basic_b", "basic_c", "brute", "thrall", "thrall_brute"]

@@ -37,6 +37,17 @@ const ALLY_POWER := 1.3 # every squad and turret hit; at 1.25 the scripted playe
 const RANK_MULT := 1.8 # hp and damage per rank above the first
 const CHARGE_ROUND := 5 # from this round bugs run faster and lunge at the first unit they meet
 const CHARGE_SPEED := 0.35
+## Casters whose ability has an `energy` cost pay with it instead of waiting out a long cooldown.
+const ENERGY := {"max": 100.0, "start": 75.0, "regen": 4.0} # regen is a second, in the build phase too
+const AIR_BITE := 1.0 # how close a flyer must be before a bug leaps at it, and only with nothing on the ground to bite
+## Heavy bugs in each wave, by round; they take the place of plain ones.
+const BRUTES := [1, 2, 3, 4, 5, 6]
+const PICK := 1.5 # how close to the click a bug or ally must be for an ability aimed at one body
+const BOUNCE := {"range": 3.0, "keep": 0.6} # how far a bouncing shot jumps, and the share of its damage it keeps
+const CHARGE_TIME := 0.7 # seconds a unit's charge lasts at most
+const CHARGE_STAY := 1.2 # and that it stays out fighting before it walks back to its post
+const MINE_ARM := 0.8 # seconds before a dropped mine can go off
+const MINE_TRIP := 0.7 # how close a bug sets it off
 const LUNGE := {"range": 4.0, "speed": 2.4, "time": 0.45}
 const FORMATION := 6.0 # a group no wider than this keeps its shape when sent past itself
 const TURN := 17.4 # radians a second: units turn almost at once, as in classic RTS
@@ -105,9 +116,11 @@ const FEATURES := {
 ## Feature name by its index in a sim's feature grid; 0 is plain floor.
 const FEATURE_IDS := ["", "plinth", "shrine", "high", "sandbag", "tar"]
 
-## Enemies (the zombie is the only one): hp, dmg, rate, reach (how far past touching it hits), speed, r.
+## Enemies (the zombie and its heavy kin): hp, dmg, rate, reach (how far past touching it hits), speed, r,
+## weight (light or heavy), thrall (the unit it becomes when turned), armor (flat cut from every hit) and bonus, extra damage per bite against one weight. See docs/units/roles.md.
 const BUGS := {
-	"basic": {"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5},
+	"basic": {"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5, "weight": "light", "bonus": {"light": 4.0}, "thrall": "thrall"},
+	"brute": {"hp": 520.0, "dmg": 40.0, "rate": 0.7, "reach": 0.2, "speed": 1.15, "r": 0.75, "weight": "heavy", "armor": 4.0, "thrall": "thrall_brute"},
 }
 
 
@@ -116,7 +129,7 @@ const BUGS := {
 ## They are read once, packs in file-name order, so lookups stay deterministic.
 const PACK_DIR := "res://data/squad/packs/"
 ## Fields that JSON gives as floats but the rules count with.
-const INTS := ["tier", "shop", "cost"]
+const INTS := ["tier", "shop", "cost", "brood", "multi", "bounce"]
 
 ## Every unit kind (base, variant and hero) -> its stats, with "pack" and, for a variant, "from".
 static var UNITS := {}
@@ -155,9 +168,9 @@ static func load_rooms() -> void:
 		ROOM_IDS.append(f.get_basename())
 
 
-## Every base kind (not a variant) in load order: what unlocks are made of.
+## Every base kind (not a variant, nor one only hatched by others) in load order: what unlocks are made of.
 static func base_kinds() -> Array:
-	return UNITS.keys().filter(func(k: String) -> bool: return not UNITS[k].has("from"))
+	return UNITS.keys().filter(func(k: String) -> bool: return not UNITS[k].has("from") and not UNITS[k].get("hatch", false))
 
 
 ## The base a kind is a path of, or the kind itself.
@@ -245,6 +258,12 @@ static func stats(kind: String, moded := false) -> Dictionary:
 		var s: Dictionary = UNITS[kind]
 		_moded[kind] = _merge(s, s.mode.set) if s.has("mode") else s
 	return _moded[kind]
+
+
+## How many times its damage a hit by `s` (a unit's stats) does to a body of `weight`.
+static func edge(s: Dictionary, weight: String) -> float:
+	var more: float = s.get("bonus", {}).get(weight, 0.0)
+	return 1.0 + more / s.dmg if more > 0.0 and s.dmg > 0.0 else 1.0
 
 
 ## "active" (Q), "auto" (an ability the unit uses by itself), "mode", "passive" or "none".

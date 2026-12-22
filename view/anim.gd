@@ -47,7 +47,7 @@ func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
 				_act[e.id] = {"t": 0.0, "dir": e.dir, "ranged": true}
 			elif e.kind == "hive":
 				_act[HIVE_ID] = {"t": 0.0, "dir": e.dir, "ranged": true}
-		"zap", "laser":
+		"zap", "laser", "line":
 			_act[e.id] = {"t": 0.0, "dir": (e.to - e.pos).angle(), "ranged": true}
 
 

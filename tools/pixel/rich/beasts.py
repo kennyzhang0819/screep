@@ -435,52 +435,59 @@ def add(b, kind, A, tip, **m):
 
 # 0-5 hide, a-e bone, f-j eyes, k-o mouth, p-t mane.
 WOLF_SHUT = [
-    " 4   4          ",
-    " 34  34         ",
-    " 234 344        ",
-    "p 2334445cd     ",
-    "pq22344000de    ",
-    "qr22330hhi0de   ",
-    "qrr223300hi0cdee",
-    "qrr2233344bbbcd#",
-    " qr122333#W#W#W#",
-    "  qr12230#b#W#b ",
-    "    1122233445  ",
-    "       1112234  ",
+    " 4  4     ",
+    " 34 34    ",
+    "p2344cd   ",
+    "qr3hi0cde ",
+    "qr23444bc#",
+    " q12#W#W# ",
+    "   11223  ",
 ]
 WOLF_OPEN = [
-    " 4   4          ",
-    " 34  34        e",
-    " 234 344     cde",
-    "p 2334445cdddcd#",
-    "pq22344000deb#W ",
-    "qr22330hhi0b#W# ",
-    "qrr223300hi#W   ",
-    "qrr223kk00n     ",
-    " qr122klmno     ",
-    "  qr122klmn#W W ",
-    "    112233W4W45 ",
-    "      1122233345",
-    "         111233 ",
+    " 4  4     ",
+    " 34 34 cde",
+    "p2344cdcd#",
+    "qr3hi0#W W",
+    "qr2kkln   ",
+    " q12klW W ",
+    "  11123344",
+    "     1122 ",
 ]
 
 
-class Wolf(Quad):
-    rump = (1, 10)
+class Small(Quad):
+    """A light runner: thin legs, two-pixel feet, a head as big as its chest."""
+    n, foot, cell = 18, 16, 48
+    hip, sho = (4, 9.5), (11, 9)
+    far = (1.6, -1)
+    hind, fore = (4.2, 3.6), (3.6, 3.4)
+    hr, fr = (2.2, 1.3, 0.8), (1.8, 1.1, 0.8)
+    hock, wrist = (-1.2, -2.2), (-0.3, -1.8)
+    stand = (-0.6, 0.4)
+    step, lift = 4.0, 2.4
+    phases = (0.0, 0.52, 0.12, 0.62)
+    neck, head0 = (12, 6.5), (13, 6)
+
+    def paw(self, f, x, y, dark, lift):
+        x, y = round(x), round(y)
+        f.paint({(x + i, y): (self.leg, s - dark) for i, s in ((0, 3), (1, 4))})
+        f.dot(self.claw, 4 - dark, (x + 2, y))
+
+
+class Wolf(Small):
+    rump = (1, 8)
     hide_, bone, eye, mane = "beast_ash", BONE, EYE, "beast_coal"
     tex = staticmethod(furry())
     shut, open_ = WOLF_SHUT, WOLF_OPEN
-    neck_ramp, neck_r = "beast_coal", (4.6, 3.6)
-    spines = ((1, 9, 3), (5, 8, 4), (9, 7, 5))
+    neck_ramp, neck_r = "beast_coal", (3.0, 2.4)
+    spines = ((4, 6, 3), (8, 5, 4))
+    tail_r = (1.0, 1.4, 1.2, 0.6)
 
     def body(self, f, t):
-        mass(f, [(3, 12, 4.6, 4.8), (8, 12, 5, 4.2), (13.5, 11.5, 5.6, 6.0), (16, 9, 4.6, 4.6)], self.hide_, self.tex)
-        # the ruff runs down the shoulder and along the back
-        mass(f, [(15.5, 7.6, 4.4, 4.0), (12, 8, 3.6, 2.6), (8, 8.4, 3, 1.6)], self.mane, self.tex, rim=False)
-        f.dot(self.mane, 3, (7, 6), (10, 5), (13, 3), (16, 3)); f.dot(self.mane, 4, (6, 5), (9, 4), (12, 2), (15, 2))
-        f.dot(self.mane, 2, (13, 12), (16, 13), (17, 12), (11, 10), (14, 12))
+        mass(f, [(3.4, 9, 3.2, 3.2), (7, 8.6, 3.6, 2.6), (10.6, 8.4, 3.6, 4.0)], self.hide_, self.tex)
+        mass(f, [(10.6, 5.8, 3.2, 2.4), (7, 6.2, 2.4, 1.4)], self.mane, self.tex, rim=False)
         for x, y, h in self.spines:
-            spike(f, (x + 1, y + 1), (x - 2, y - h), 2.8, self.bone)
+            spike(f, (x + 1, y + 1), (x - 1.5, y - h), 2.2, self.bone)
         self.gear(f, t)
 
     def gear(self, f, t): pass
@@ -488,62 +495,85 @@ class Wolf(Quad):
     def tail_(self, f, at, p):
         x, y = at
         s = p.tail
-        tube(f, [(x + 1, y), (x - 3, y - 1 + s * 0.6), (x - 7, y + 1 + s * 1.6), (x - 10, y - 1 + s * 2.4)], (1.5, 2.0, 1.8, 0.7), self.hide_, self.tex, org=(round(x), round(y)))
+        tube(f, [(x + 1, y), (x - 2, y - 0.6 + s * 0.5), (x - 4.6, y + 0.4 + s * 1.2), (x - 7, y - 1 + s * 1.8)], self.tail_r, self.hide_, self.tex, org=(round(x), round(y)))
 
     def head(self, mouth, t):
         if mouth not in self._body:
             rows = self.shut if mouth == "shut" else self.open_
-            self._body[mouth] = Tool(rows, [self.hide_, self.bone, self.eye, "red", self.mane], (3, 7))
+            self._body[mouth] = Tool(rows, [self.hide_, self.bone, self.eye, "red", self.mane], (2, 4))
         return self._body[mouth]
 
 
 class AlphaWolf(Wolf):
     """The leader: black hide, a red ruff, horns, an iron yoke and a standard over it."""
-    hide_, mane, neck_ramp = "beast_coal", "red", "red"
-    leg = "beast_coal"
-    spines = ((1, 9, 3), (4, 8, 4))
-    shut = ["    e           ", "   dd           ", "  cd  4         ", " bc  345        "] + WOLF_SHUT[3:]
-    open_ = ["    e           ", "   dd          e", "  cd  4      cde", " bc 2345cdddcd# "[:16]] + WOLF_OPEN[4:]
+    n, foot, cell = 20, 18, 52
+    hip, sho, rump, neck, head0 = (4, 11), (12, 10.5), (1, 9.5), (13, 8), (14, 7.4)
+    hind, fore = (4.6, 4.0), (4.0, 3.8)
+    hr, fr = (2.6, 1.5, 0.9), (2.2, 1.3, 0.9)
+    hide_, mane, neck_ramp, leg = "beast_coal", "red", "red", "beast_coal"
+    shut = ["   dd     ", "  cd4     "] + WOLF_SHUT[1:]
+    open_ = ["   dd     ", "  cd4  cde"] + WOLF_OPEN[2:]
 
     def body(self, f, t):
-        flag("red", 6, 9, 17, 8)(f, t)
-        super().body(f, t)
-
-    def gear(self, f, t):
-        f.g(7, 9, ["344", "3h4", "234", "2g3", "234", "2h3", "123"], "iron", "steel", "gold", rim=True)
-        f.g(8, 6, [" 3444 ", "3h34h4", "233333"], "iron", "steel", "gold", rim=True)
+        flag("red", 6, 8, 13, 6)(f, t)
+        mass(f, [(3.6, 10.4, 3.6, 3.7), (7.6, 10, 4, 3.0), (11.6, 9.8, 4.0, 4.5)], self.hide_, self.tex)
+        mass(f, [(11.8, 7, 3.6, 2.8)], self.mane, self.tex, rim=False)
+        f.g(6, 8, ["3h4", "2g3", "2h3", "123"], "iron", "steel", "gold", rim=True)
 
 
 class SwiftWolf(Wolf):
-    """All leg: a rust hide, blades at the elbow and twin tails that burn teal."""
-    hide_, mane, neck_ramp, eye = "beast_rust", "beast_cream", "beast_cream", "beast_glow"
-    leg = "beast_rust"
+    """All leg: a rust hide, a blade at the shoulder and a tail that burns teal."""
+    hide_, mane, neck_ramp, eye, leg = "beast_rust", "beast_cream", "beast_cream", "beast_glow", "beast_rust"
     spines = ()
-    step, lift = 6.0, 3.6
-    phases = (0.0, 0.52, 0.12, 0.62)
-    shut = ["5               ", "44  5           ", "334 44          "] + WOLF_SHUT[3:]
-    open_ = ["5               ", "44  5          e", "334 44       cde"] + WOLF_OPEN[3:]
+    step, lift = 4.8, 2.8
 
     def body(self, f, t):
-        mass(f, [(3, 12, 4.2, 4.4), (8, 11.6, 5, 3.2), (13.5, 11.5, 5.2, 5.2), (16, 9, 4.2, 4.2)], self.hide_, self.tex)
-        mass(f, [(15.5, 13, 3.6, 3.4), (12, 14.4, 3, 1.8)], self.mane, self.tex, rim=False)
-        # lit veins
+        mass(f, [(3.2, 9, 3.0, 3.0), (7, 8.4, 3.6, 2.0), (10.6, 8.4, 3.4, 3.6)], self.hide_, self.tex)
+        mass(f, [(11.4, 10, 2.2, 2.2)], self.mane, self.tex, rim=False)
         g = 4 if math.sin(2 * math.pi * t) > 0 else 3
-        f.dot("beast_glow", g, (3, 9), (4, 9), (5, 10), (6, 10), (7, 9), (8, 9), (9, 10), (10, 10)); f.dot("beast_glow", 5, (5, 9), (9, 9))
+        f.dot("beast_glow", g, (3, 7), (4, 7), (5, 8), (6, 8), (7, 7)); f.dot("beast_glow", 5, (5, 7))
 
     def tail_(self, f, at, p):
-        x, y = at
-        for k, lift in ((1, -3.5), (0, 1.0)):
-            s = p.tail * (1 if k else -0.8)
-            pts = [(x + 1, y), (x - 4, y + lift * 0.5 + s * 0.6), (x - 8, y + lift + s * 1.4), (x - 13, y + lift * 1.3 + s * 2.6)]
-            tube(f, pts, (1.2, 1.6, 1.5, 0.6), self.hide_, None, dark=k)
-            e = pts[-1]
-            f.dot("beast_glow", 4, (round(e[0]), round(e[1])), (round(e[0]) + 1, round(e[1]))); f.dot("beast_glow", 5, (round(e[0]) - 1, round(e[1])))
-            f.dot("beast_glow", 3, (round(e[0]) + 2, round(e[1])), (round(e[0]) + 1, round(e[1]) + 1))
+        super().tail_(f, at, p)
+        x, y = round(at[0] - 7), round(at[1] - 1 + p.tail * 1.8)
+        f.dot("beast_glow", 5, (x, y)); f.dot("beast_glow", 4, (x + 1, y), (x, y - 1)); f.dot("beast_glow", 3, (x + 1, y + 1))
 
     def over(self, f, J, p):
-        x, y = J((13, 13))
-        spike(f, (x, y), (x - 6, y - 3.5), 2.6, "beast_glow")
+        x, y = J((9, 9))
+        spike(f, (x, y), (x - 5, y - 3), 2.2, "beast_glow")
+
+
+# What the nests hatch: a wet grub-hound on six quick legs.
+class Hatchling(Small):
+    n, foot, cell = 14, 13, 40
+    hip, sho, rump, neck, head0 = (3, 8.5), (8.5, 8.5), (1, 7), (9, 7), (9.5, 7)
+    hind, fore = (3.0, 2.8), (3.0, 2.8)
+    hr, fr = (1.4, 0.9, 0.7), (1.4, 0.9, 0.7)
+    step, lift = 3.2, 2.2
+    shell, leg, belly, eye = "beast_rust", "beast_rust", EYE, EYE
+    swell = 1.0
+
+    def body(self, f, t):
+        s = 0.3 * math.sin(2 * math.pi * t)
+        f.ball(3.6, 6.6, 3.4 * self.swell + s, 3.0 * self.swell + s, self.belly, lo=1, hi=5)
+        mass(f, [(7.8, 7.4, 3.0, 2.8)], self.shell)
+        spike(f, (7, 5.5), (4.5, 2.5), 2.0, BONE)
+        x, y = J = (5.6, 9)
+        f.limb([(x, y), (x + 1.4 * math.sin(4 * math.pi * t), 12)], self.leg, 1)
+
+    def tail_(self, f, at, p): pass
+
+    def head(self, mouth, t):
+        if mouth not in self._body:
+            rows = [" 344  ", "2hi34 ", "13344b", " 12kbc"] if mouth == "shut" else [" 344 b", "2hi34c", "133kk ", " 12klb", "   1bc"]
+            self._body[mouth] = Tool(rows, [self.shell, BONE, self.eye, "red"], (0, 2))
+        return self._body[mouth]
+
+
+class Creeperling(Hatchling):
+    """The same grub, swollen with something that wants out."""
+    shell, leg, belly, eye = "beast_wine", "beast_teal", "beast_glow", "beast_glow"
+    swell = 1.3
 
 
 def bite(b, reach=6):
@@ -2898,9 +2928,10 @@ def build_fx():
 
 def wolves(add_):
     A = lambda b: dict(idle=b.idle(), walk=b.walk(), **bite(b))
-    add_("wolf", Wolf(), A, (22, 9))
-    add_("hound", AlphaWolf(), A, (22, 9))
-    add_("fox", SwiftWolf(), lambda b: dict(idle=b.idle(), walk=b.bound(), **bite(b, 7)), (22, 9))
+    R = lambda b: dict(idle=b.idle(), walk=b.bound(), **bite(b, 5))
+    add_("wolf", Wolf(), R, (16, 7))
+    add_("hound", AlphaWolf(), A, (18, 8))
+    add_("fox", SwiftWolf(), R, (16, 7))
 
 
 def bears(add_):
@@ -2970,9 +3001,103 @@ def nests(add_):
     add_("nest", Nest(), brood, (26, 16))
     add_("creeper_nest", CreeperNest(), brood, (26, 16))
     add_("stone_nest", StoneNest(), brood, (26, 16))
+    R = lambda b: dict(idle=b.idle(), walk=b.walk(6), **bite(b, 4))
+    add_("hatchling", Hatchling(), R, (13, 7))
+    add_("creeperling", Creeperling(), R, (13, 7))
+
+
+class Gobbler:
+    """A war-bird that is nearly all throat: a fan of painted feathers, a bare red neck, a trumpet of a beak."""
+    n, foot, cell = 24, 22, 68
+
+    def draw(self, d=(0, 0), t=0.0, feet=None, neck=0.0, fan=1.0, open_=False, puff=0.0):
+        f = Fig()
+        dx, dy = d
+        s = math.sin(2 * math.pi * t)
+        # the fan, each feather banded and tipped with an eye
+        for i in range(7):
+            a = math.radians(-172 + i * 17 * fan + s * 2)
+            L = 12.5 + 1.5 * math.sin(math.pi * i / 6)
+            x0, y0 = 7 + dx, 12 + dy
+            tube(f, [(x0, y0), (x0 + L * 0.5 * math.cos(a), y0 + L * 0.5 * math.sin(a)), (x0 + L * math.cos(a), y0 + L * math.sin(a))], (1.2, 2.0, 2.4), "beast_umber" if i % 2 else "beast_rust", banded(4, 0))
+            e = (round(x0 + (L - 1) * math.cos(a)), round(y0 + (L - 1) * math.sin(a)))
+            f.dot("beast_glow", 4, e); f.dot("beast_cream", 5, (e[0] + (1 if i > 3 else -1), e[1] - 1))
+        for i, (hx, dark) in enumerate(((12.5, 1), (9.5, 0))):
+            q = (feet or ((0, 0), (0, 0)))[1 - i]
+            fx, fy = hx + 0.5 + q[0], self.foot - 1 - q[1]
+            f.limb([(hx + dx * 0.6, 16 + dy), (hx - 1.4 + q[0] * 0.4 + dx * 0.4, 18.5 - q[1] * 0.5), (fx, fy)], "beast_amber", 2, dark)
+            f.dot("beast_amber", 3 - dark, (round(fx) + 2, round(fy) + 1), (round(fx) + 3, round(fy) + 1), (round(fx) - 1, round(fy) + 1), (round(fx) + 1, round(fy) + 1))
+        mass(f, [(10 + dx, 13 + dy, 6.4 + puff, 5.4 + puff), (13.5 + dx, 12 + dy, 4.6 + puff, 5.0 + puff)], "beast_umber", furry(8), org=(dx, dy))
+        mass(f, [(8 + dx, 13 + dy, 4.6, 3.0)], "beast_rust", banded(3, 0.5), org=(dx, dy))
+        hx, hy = 18 + dx + neck, 4 + dy - (1 if open_ else 0)
+        tube(f, [(15 + dx, 11 + dy), (18.4 + dx + neck * 0.4, 9 + dy), (hx, hy + 1)], (3.0, 2.2, 1.9), "red")
+        f.ball(hx + 1.6, hy + 5.6 + abs(s) * 0.5, 1.4 + puff * 0.8, 2.2 + puff, "beast_wine", lo=2, hi=5)
+        rows = [" 344  ", "2334  ", "2hi34bcd", "12344bccd", " 122 kk"] if not open_ else [" 344   bc", "2334  bcd", "2hi34bcd ", "1234kkl  ", " 122kbccd", "     bcd "]
+        f.g(round(hx) - 2, round(hy) - 2, rows, "beast_slate", "beast_amber", "beast_glow", "red", rim=True)
+        return f
+
+
+def strut(b):
+    D = b.draw
+    go = lambda k: tuple((3.0 * math.cos(2 * math.pi * (k + o)), 2.4 * max(0.0, math.sin(2 * math.pi * (k + o)))) for o in (0.0, 0.5))
+    return {
+        "idle": [D(d=(0, (0, 0, 1, 1)[i]), t=i / 4.0) for i in range(4)],
+        "walk": [D(d=(0, (0, -1, 0, -1)[i // 2]), t=i / 8.0, feet=go(i / 8.0), neck=1.6 * math.sin(4 * math.pi * i / 8.0), fan=0.75) for i in range(8)],
+        "wind": [D(d=(-1, 0), t=0.1, neck=-1.5, fan=1.1), D(d=(-2, 0), t=0.2, neck=-3, fan=1.2, open_=True, puff=0.6)],
+        "hit": [D(d=(3, 1), t=0.4, neck=4, open_=True, fan=0.8), D(d=(4, 1), t=0.6, neck=5, fan=0.7), D(d=(2, 0), t=0.8, neck=2, fan=0.9)],
+        "rest": [D(d=(1, 0), t=0.9, neck=0.5), D(t=1.0)],
+    }
+
+
+MOLE_SHUT = [
+    "   344    ",
+    "  23445   ",
+    " 2344445kl",
+    " 23f444klmm",
+    " 12344455lm",
+    "  1122334k",
+    "    1b b ",
+]
+MOLE_OPEN = MOLE_SHUT[:5] + ["  1122 k ", "   12kb b", "    1223 "]
+
+
+class Mole(Small):
+    """Round, soft and half blind: a pink star of a nose, hands like shovels, a miner's candle on its hat."""
+    n, foot, cell = 22, 20, 60
+    hip, sho, rump = (5, 14), (13, 14.5), (0, 13)
+    hind, fore = (3.2, 3.0), (3.0, 3.0)
+    hr, fr = (2.6, 1.8, 1.2), (2.8, 2.2, 1.8)
+    neck, head0 = (15, 11), (15.5, 11)
+    leg, claw = "beast_coal", "bone"
+    step, lift = 3.0, 2.0
+
+    def body(self, f, t):
+        mass(f, [(5, 12.6, 5.6, 5.4), (10.5, 12, 6.0, 5.8), (14, 12.4, 4.4, 4.8)], "beast_coal", furry(4), hi=5, bias=0.04)
+        # a bedroll and a little spade strapped across its back
+        f.g(3, 5, [" bcde bcd", "abccdbccd", " 11hh11h "], "leather", "beast_cream", "gold", rim=True)
+
+    def tail_(self, f, at, p):
+        x, y = at
+        tube(f, [(x + 1, y), (x - 3, y - 1 + p.tail)], (1.2, 0.8), "beast_wine")
+
+    def paw(self, f, x, y, dark, lift):
+        x, y = round(x), round(y)
+        f.paint({(x + i, y + j): ("beast_wine", max(1, 4 - j - dark)) for i in range(-1, 3) for j in (-1, 0)})
+        for i in range(4):
+            f.dot("bone", 5 - dark, (x + i, y + 1)) if i % 2 == 0 else None
+        f.dot("bone", 5 - dark, (x + 3, y))
+
+    def head(self, mouth, t):
+        if mouth not in self._body:
+            self._body[mouth] = piece(lambda f: (f.g(0, 0, MOLE_SHUT if mouth == "shut" else MOLE_OPEN, "beast_coal", "bone", "steel", "pink", rim=True),
+                                                 f.g(1, -3, ["  bcdd ", " bccdde", "abbccccdd"], "leather", "leather", rim=True),
+                                                 f.g(7, -5, [" e ", "ded", " c "], "leather", "fire")), (2, 4))
+        return self._body[mouth]
 
 
 def heroes(add_):
+    add_("gobbler", Gobbler(), strut, (24, 7))
+    add_("mole", Mole(), lambda b: dict(idle=b.idle(), walk=b.walk(), **claw(b, 2, 4)), (20, 13))
     add_("pack_alpha", PackAlpha(), lambda b: dict(idle=b.idle(), walk=b.walk(), **claw(b, 7, 6)), (36, 12))
     add_("eagle", Eagle(), soar, (28, 20))
 

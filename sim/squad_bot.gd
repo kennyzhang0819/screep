@@ -118,10 +118,10 @@ func _cast(sim: Squad) -> void:
 			continue
 		var aim: Vector2 = near[0].pos
 		for u: Dictionary in sim.units:
-			if u.room != r or u.ab > 0.0:
+			if u.room != r or not sim.can_use(u):
 				continue
 			var s := sim.ustats(u)
 			if not s.has("ability") or s.ability.get("auto", false) or s.ability.get("rebuild", false):
 				continue
-			sim.cast(u.id, aim)
-			break
+			if sim.cast(u.id, aim):
+				break

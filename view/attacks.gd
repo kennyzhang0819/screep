@@ -36,7 +36,7 @@ const DUST := Color(0.78, 0.71, 0.6, 0.85)
 const FAMILY := {
 	"guard": "blade", "bulwark": "blade", "warden": "blade", "berserker": "axe",
 	"archer": "arrow", "marksman": "arrow", "skirmisher": "arrow",
-	"flamer": "fire", "incinerator": "fire", "strongarm": "fire", "buggy": "fire", "torcher": "fire", "outrider": "fire",
+	"flamer": "fire", "incinerator": "fire", "strongarm": "fire", "buggy": "fire", "torcher": "fire", "outrider": "bullet",
 	"igniter": "fire", "dragon": "fire", "flame": "fire",
 	"frostcaller": "frost",
 	"medic": "heal", "angel": "heal",
@@ -48,8 +48,8 @@ const FAMILY := {
 	"astronaut": "energy", "lightsmith": "energy", "saucer": "energy",
 	"chemist": "vial", "brewer": "vial", "herbalist": "dart",
 	"sage": "magic",
-	"sapper": "bomb", "grenadier": "grenade", "demolisher": "dynamite",
-	"walker": "mech", "aegis": "mech", "thunderer": "mech",
+	"sapper": "shell", "grenadier": "shell", "demolisher": "shell",
+	"walker": "bullet", "aegis": "bullet", "thunderer": "shell",
 	"wolf": "bite", "hound": "bite", "fox": "bite", "croc": "bite", "spearjaw": "bite", "sand_serpent": "bite",
 	"bear": "claw", "polar_bear": "claw", "rot_panda": "claw", "pack_alpha": "claw",
 	"rhino": "gore", "razorback": "gore", "buffalo": "gore",
@@ -65,7 +65,7 @@ const FAMILY := {
 	"ironbark": "splinter", "splinterbark": "splinter", "burlbark": "splinter",
 	"sporecaller": "pod", "puffcap": "pod", "blightcap": "pod",
 	"pollen_mother": "pollen", "elder_bloom": "petal",
-	"nest": "spit", "creeper_nest": "spit", "stone_nest": "spit",
+	"hatchling": "bite", "creeperling": "bite",
 	"nurse": "heal", "bloom_nurse": "heal", "swift_nurse": "heal",
 }
 ## Burrowed crocs shoot instead of biting.

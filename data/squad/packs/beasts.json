@@ -5,36 +5,35 @@
   "units": {
     "wolf": {
       "name": "Dire Wolf",
-      "desc": "Cheap, fast biter that runs in packs and slowly licks its wounds.",
+      "desc": "Small, quick and cheap: one buy gives two. Dies in a few bites, so bring a pack.",
       "emoji": "🐺",
       "color": "71717a",
-      "shop": 100,
-      "hp": 200,
-      "dmg": 14,
-      "rate": 1.4,
+      "shop": 60,
+      "hp": 60,
+      "dmg": 6,
+      "rate": 2.0,
       "range": 0.3,
-      "speed": 4.4,
-      "r": 0.45,
+      "speed": 5.4,
+      "r": 0.3,
       "role": "melee",
-      "passive": {
-        "regen": 3
-      },
       "paths": [
         "hound",
         "fox"
-      ]
+      ],
+      "weight": "light",
+      "brood": 2
     },
     "bear": {
       "name": "Brute Bear",
-      "desc": "Big bruiser that heals fast. Lets the line take a beating.",
+      "desc": "One huge body with huge hits. Slow, and heals fast.",
       "emoji": "🐻",
       "color": "92400e",
       "shop": 200,
-      "hp": 480,
-      "dmg": 28,
-      "rate": 0.9,
+      "hp": 520,
+      "dmg": 36,
+      "rate": 0.7,
       "range": 0.4,
-      "speed": 3.0,
+      "speed": 2.8,
       "r": 0.65,
       "role": "melee",
       "passive": {
@@ -43,11 +42,15 @@
       "paths": [
         "polar_bear",
         "rot_panda"
-      ]
+      ],
+      "weight": "heavy",
+      "bonus": {
+        "heavy": 20
+      }
     },
     "rhino": {
       "name": "Rhino",
-      "desc": "Armoured horn that cleaves every bug in front of it.",
+      "desc": "Charges in and dazes what it lands on, then cleaves every bug in front.",
       "emoji": "🦏",
       "color": "78716c",
       "faces": "left",
@@ -62,12 +65,20 @@
       "cleave": 0.9,
       "passive": {
         "armor": 3,
-        "regen": 4
+        "regen": 4,
+        "charge": {
+          "range": 6.0,
+          "speed": 2.2,
+          "cd": 10.0,
+          "stun": 0.8,
+          "radius": 1.5
+        }
       },
       "paths": [
         "razorback",
         "buffalo"
-      ]
+      ],
+      "weight": "heavy"
     },
     "mammoth": {
       "name": "Mammoth",
@@ -100,11 +111,12 @@
       "paths": [
         "war_elephant",
         "tyrant_bison"
-      ]
+      ],
+      "weight": "heavy"
     },
     "toad": {
       "name": "Bile Toad",
-      "desc": "Lobs bile over the line, and bursts in a blast when it falls.",
+      "desc": "Soft and round. Lobs bile over the line, and bursts in a blast when it falls.",
       "emoji": "🐸",
       "color": "16a34a",
       "shop": 180,
@@ -128,68 +140,67 @@
       "paths": [
         "hippo",
         "lobster"
-      ]
+      ],
+      "weight": "light"
     },
     "quillback": {
       "name": "Quillback",
-      "desc": "Shoots spines, and every bug that bites it gets a mouthful of quills.",
+      "desc": "Fires hard and fast from range, on a thin body. Keep it behind the line.",
       "emoji": "🦔",
       "color": "a16207",
       "shop": 150,
-      "hp": 160,
-      "dmg": 14,
-      "rate": 1.1,
-      "range": 5.0,
+      "hp": 100,
+      "dmg": 15,
+      "rate": 1.5,
+      "range": 5.5,
       "speed": 3.15,
       "r": 0.4,
       "role": "ranged",
-      "passive": {
-        "thorns": 6,
-        "regen": 2
-      },
       "paths": [
         "spinehunter",
         "wildquill"
-      ]
+      ],
+      "weight": "light"
     },
     "snapper": {
       "name": "Snapper",
-      "desc": "Slow shelled spitter: heavy armour, quick to heal. Holds the front and shoots.",
+      "desc": "Cheap armoured spitter. Short range, tough, and heals very fast.",
       "emoji": "🐢",
       "color": "15803d",
       "faces": "left",
-      "shop": 170,
-      "hp": 300,
-      "dmg": 16,
-      "rate": 0.9,
-      "range": 4.5,
-      "speed": 2.2,
+      "shop": 130,
+      "hp": 260,
+      "dmg": 18,
+      "rate": 0.8,
+      "range": 3.5,
+      "speed": 3.15,
       "r": 0.55,
       "role": "ranged",
       "passive": {
-        "armor": 4,
-        "regen": 6
+        "armor": 3,
+        "regen": 10
       },
       "paths": [
         "stinkback",
         "igniter"
-      ]
+      ],
+      "weight": "heavy"
     },
     "croc": {
       "name": "Burrower",
-      "desc": "Bites up close. Burrow it in prep (E): rooted, it shoots spines that splash.",
+      "desc": "Harmless above ground. Burrow it in prep (E): unseen, its spines tear every bug in a line.",
       "emoji": "🐊",
       "color": "4d7c0f",
       "shop": 280,
-      "hp": 380,
-      "dmg": 30,
+      "hp": 260,
+      "dmg": 0,
       "rate": 0.8,
       "range": 0.4,
       "speed": 2.8,
       "r": 0.6,
       "role": "melee",
       "passive": {
-        "armor": 2,
+        "armor": 1,
         "regen": 3
       },
       "mode": {
@@ -197,29 +208,36 @@
         "time": 2.0,
         "set": {
           "role": "ranged",
-          "range": 7.0,
-          "dmg": 34,
+          "range": 8.0,
+          "dmg": 26,
+          "bonus": {
+            "heavy": 14
+          },
           "rate": 0.7,
-          "splash": 0.8
+          "line": 0.3,
+          "passive": {
+            "hidden": true
+          }
         }
       },
       "paths": [
         "spearjaw",
         "sand_serpent"
-      ]
+      ],
+      "weight": "heavy"
     },
     "bat": {
       "name": "Glaive Bat",
-      "desc": "Flyer. Crosses walls and rooms to bite where it is needed.",
+      "desc": "Fast flyer. Its glaive bounces on to two more bugs.",
       "emoji": "🦇",
       "color": "57534e",
       "shop": 160,
       "air": true,
-      "hp": 140,
+      "hp": 110,
       "dmg": 14,
-      "rate": 1.2,
-      "range": 4.5,
-      "speed": 4.0,
+      "rate": 1.1,
+      "range": 3.5,
+      "speed": 5.2,
       "r": 0.4,
       "role": "ranged",
       "passive": {
@@ -228,34 +246,43 @@
       "paths": [
         "night_owl",
         "crow"
-      ]
+      ],
+      "weight": "light",
+      "bounce": 2
     },
     "nest": {
       "name": "Brood Nest",
-      "desc": "Slow brood mound that spreads creep. Beasts on creep tunnel to other creeped rooms.",
+      "desc": "Never fights: hatches short-lived biters and spreads creep. Beasts on creep tunnel to other creeped rooms.",
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
-      "hp": 600,
-      "dmg": 10,
+      "hp": 320,
+      "dmg": 0,
       "rate": 0.8,
       "range": 4.5,
-      "speed": 1.0,
+      "speed": 2.0,
       "r": 0.65,
       "role": "ranged",
       "passive": {
         "armor": 1,
-        "regen": 6,
+        "regen": 4,
         "creep": {
           "name": "creep",
           "radius": 5,
           "rate": 2.0
+        },
+        "spawn": {
+          "kind": "hatchling",
+          "n": 2,
+          "every": 9.0,
+          "life": 14.0
         }
       },
       "paths": [
         "creeper_nest",
         "stone_nest"
-      ]
+      ],
+      "weight": "heavy"
     },
     "nurse": {
       "name": "Nurse Bee",
@@ -282,19 +309,21 @@
       "ability": {
         "name": "mend",
         "auto": true,
-        "cd": 12.0,
         "aim": false,
         "radius": 3.0,
-        "heal": 80
+        "heal": 80,
+        "energy": 40,
+        "cd": 4.0
       },
       "paths": [
         "bloom_nurse",
         "swift_nurse"
-      ]
+      ],
+      "weight": "light"
     },
     "pack_alpha": {
       "name": "Pack Alpha",
-      "desc": "Hero. A lion that leads: allies around it hit 20% harder. Cleaves and heals fast.",
+      "desc": "Hero. A lion that leaps in and leads: allies around it hit 20% harder.",
       "emoji": "🦁",
       "color": "d97706",
       "tier": 0,
@@ -311,29 +340,38 @@
         "aura": {
           "radius": 4.0,
           "dmg": 0.2
+        },
+        "charge": {
+          "range": 5.0,
+          "speed": 3.0,
+          "cd": 8.0,
+          "stun": 0.6,
+          "radius": 1.5
         }
-      }
+      },
+      "weight": "heavy"
     },
     "eagle": {
       "name": "Sky Eagle",
-      "desc": "Hero. Flies to any room; its dives splash and daze bugs.",
+      "desc": "Hero. Slow air artillery: outranges everything, and its bolts splash and daze.",
       "emoji": "🦅",
       "color": "854d0e",
       "faces": "left",
       "tier": 0,
       "air": true,
       "hp": 400,
-      "dmg": 30,
-      "rate": 1.0,
-      "range": 6.5,
-      "speed": 4.0,
+      "dmg": 48,
+      "rate": 0.6,
+      "range": 9.0,
+      "speed": 2.4,
       "r": 0.6,
       "role": "ranged",
-      "splash": 0.8,
+      "splash": 1.2,
       "stun": 0.4,
       "passive": {
         "regen": 4
-      }
+      },
+      "weight": "heavy"
     },
     "dragon": {
       "name": "Dragon",
@@ -357,11 +395,12 @@
         "dmg": 600,
         "fuse": 1.0,
         "reach": 8.0
-      }
+      },
+      "weight": "heavy"
     },
     "titan": {
       "name": "Titan",
-      "desc": "Great champion. Cleaving giant whose quake stuns everything around, by itself.",
+      "desc": "Great champion. A giant that can dig: it tunnels to any room, creep or none. Its quake stuns by itself.",
       "emoji": "🦍",
       "color": "57534e",
       "tier": 1,
@@ -381,39 +420,136 @@
         "radius": 3.6,
         "stun": 2.5,
         "dmg": 150
+      },
+      "weight": "heavy",
+      "passive": {
+        "deep": true
+      }
+    },
+    "hatchling": {
+      "name": "Hatchling",
+      "desc": "Short-lived biter from a Brood Nest.",
+      "emoji": "🐜",
+      "color": "d97706",
+      "hatch": true,
+      "weight": "light",
+      "hp": 50,
+      "dmg": 8,
+      "rate": 1.6,
+      "range": 0.3,
+      "speed": 4.8,
+      "r": 0.3,
+      "role": "melee"
+    },
+    "creeperling": {
+      "name": "Creeperling",
+      "desc": "Short-lived young of a Creeper Nest. Bursts on the first bug it reaches.",
+      "emoji": "🐛",
+      "color": "14b8a8",
+      "hatch": true,
+      "weight": "light",
+      "hp": 30,
+      "dmg": 10,
+      "rate": 2.0,
+      "range": 0.3,
+      "speed": 4.8,
+      "r": 0.3,
+      "role": "melee",
+      "passive": {
+        "burst": true,
+        "death": {
+          "kind": "creeper",
+          "radius": 1.3,
+          "dmg": 80,
+          "time": 0.05
+        }
+      }
+    },
+    "gobbler": {
+      "name": "Gobbler",
+      "desc": "Hero. A bird with a dreadful voice. Q: every bug around it turns and runs.",
+      "emoji": "🦃",
+      "color": "b45309",
+      "tier": 0,
+      "hp": 260,
+      "dmg": 16,
+      "rate": 1.4,
+      "range": 0.4,
+      "speed": 4.2,
+      "r": 0.45,
+      "role": "melee",
+      "weight": "light",
+      "ability": {
+        "name": "fear",
+        "aim": false,
+        "radius": 4.5,
+        "time": 3.0,
+        "cd": 18.0
+      }
+    },
+    "mole": {
+      "name": "Old Mole",
+      "desc": "Hero. Q: digs to any room and takes the eight ground allies nearest it along, whatever they are.",
+      "emoji": "🦫",
+      "color": "78716c",
+      "tier": 0,
+      "hp": 240,
+      "dmg": 18,
+      "rate": 1.1,
+      "range": 0.3,
+      "speed": 3.2,
+      "r": 0.45,
+      "role": "melee",
+      "weight": "light",
+      "passive": {
+        "regen": 5
+      },
+      "ability": {
+        "name": "dig",
+        "aim": true,
+        "radius": 3.0,
+        "n": 8,
+        "speed": 7.0,
+        "cd": 16.0
       }
     }
   },
   "variants": {
     "hound": {
       "name": "Alpha Wolf",
-      "desc": "Pack leader: allies around it bite 15% faster.",
+      "desc": "Bigger pack leader: allies around it bite 15% faster.",
       "emoji": "🐺",
       "color": "a16207",
       "faces": "left",
       "from": "wolf",
-      "cost": 120,
-      "hp": 220,
+      "cost": 40,
+      "hp": 110,
       "passive": {
         "aura": {
           "radius": 3.0,
           "rate": 0.15
         }
-      }
+      },
+      "dmg": 9,
+      "r": 0.35
     },
     "fox": {
       "name": "Swift Wolf",
-      "desc": "Quickest feet and bites, and heals much faster.",
+      "desc": "Leaps at bugs, and bites even faster.",
       "emoji": "🐺",
       "color": "ea580c",
       "from": "wolf",
-      "cost": 100,
-      "hp": 160,
-      "dmg": 12,
-      "rate": 2.0,
-      "speed": 5.5,
+      "cost": 30,
+      "hp": 60,
+      "dmg": 6,
+      "rate": 2.6,
+      "speed": 6.2,
       "passive": {
-        "regen": 8
+        "charge": {
+          "range": 4.0,
+          "speed": 2.4,
+          "cd": 5.0
+        }
       }
     },
     "polar_bear": {
@@ -439,7 +575,7 @@
       "color": "52525b",
       "from": "bear",
       "cost": 150,
-      "hp": 520,
+      "hp": 560,
       "passive": {
         "regen": 12,
         "death": {
@@ -517,7 +653,7 @@
       }
     },
     "hippo": {
-      "name": "Bile Toad",
+      "name": "Great Toad",
       "desc": "Huge bile globs, and a thick body that soaks bites.",
       "emoji": "🐸",
       "color": "a78bfa",
@@ -532,7 +668,8 @@
       "speed": 2.6,
       "passive": {
         "armor": 1
-      }
+      },
+      "weight": "heavy"
     },
     "lobster": {
       "name": "Armoured Toad",
@@ -547,20 +684,22 @@
       "splash": 1.0,
       "passive": {
         "armor": 3
-      }
+      },
+      "weight": "heavy"
     },
     "spinehunter": {
       "name": "Spinehunter",
-      "desc": "Heavier spines that burst into a small spray.",
+      "desc": "Far tougher, with heavier spines that burst.",
       "emoji": "🦡",
       "color": "52525b",
       "faces": "left",
       "from": "quillback",
       "cost": 130,
       "dmg": 22,
-      "rate": 0.9,
-      "range": 5.5,
-      "splash": 0.7
+      "rate": 1.0,
+      "range": 6.0,
+      "splash": 0.7,
+      "hp": 220
     },
     "wildquill": {
       "name": "Wildquill",
@@ -569,9 +708,9 @@
       "color": "737373",
       "from": "quillback",
       "cost": 110,
-      "hp": 130,
-      "dmg": 11,
-      "rate": 2.0,
+      "hp": 90,
+      "dmg": 12,
+      "rate": 2.3,
       "speed": 4.2
     },
     "stinkback": {
@@ -581,7 +720,7 @@
       "color": "18181b",
       "from": "snapper",
       "cost": 130,
-      "dmg": 12,
+      "dmg": 14,
       "passive": {
         "chill": {
           "slow": 0.4,
@@ -604,25 +743,29 @@
     },
     "spearjaw": {
       "name": "Spearjaw",
-      "desc": "Burrowed, it fires one long, heavy spike at a time.",
+      "desc": "Burrowed, it drives one long spike at a time, made to break armour.",
       "emoji": "🦈",
       "color": "0e7490",
       "faces": "left",
       "from": "croc",
       "cost": 220,
-      "hp": 420,
+      "hp": 300,
       "mode": {
         "set": {
-          "range": 9.5,
-          "splash": 0.0,
-          "dmg": 80,
+          "range": 11.0,
+          "line": null,
+          "splash": null,
+          "dmg": 90,
+          "bonus": {
+            "heavy": 40
+          },
           "rate": 0.4
         }
       }
     },
     "sand_serpent": {
       "name": "Sand Croc",
-      "desc": "Burrowed, it sprays sand: wider blasts that slow bugs.",
+      "desc": "Burrowed, it sprays a wider line of sand that slows bugs.",
       "emoji": "🐊",
       "color": "ca8a04",
       "from": "croc",
@@ -630,8 +773,9 @@
       "mode": {
         "set": {
           "range": 6.5,
-          "splash": 1.4,
-          "dmg": 28,
+          "splash": null,
+          "line": 0.7,
+          "dmg": 22,
           "rate": 0.8
         }
       },
@@ -652,7 +796,7 @@
       "hp": 160,
       "dmg": 22,
       "rate": 0.8,
-      "range": 6.5,
+      "range": 5.5,
       "stun": 0.3
     },
     "crow": {
@@ -662,13 +806,13 @@
       "color": "312e81",
       "from": "bat",
       "cost": 120,
-      "dmg": 12,
+      "dmg": 11,
       "rate": 2.0,
-      "speed": 5.0
+      "speed": 6.2
     },
     "creeper_nest": {
       "name": "Creeper Nest",
-      "desc": "Spreads creep wider and faster.",
+      "desc": "Hatches creeperlings that burst on bugs, and spreads creep wider.",
       "emoji": "🪺",
       "color": "7e22ce",
       "from": "nest",
@@ -678,6 +822,9 @@
           "name": "creep",
           "radius": 7,
           "rate": 1.2
+        },
+        "spawn": {
+          "kind": "creeperling"
         }
       }
     },
@@ -688,7 +835,7 @@
       "color": "57534e",
       "from": "nest",
       "cost": 150,
-      "hp": 900,
+      "hp": 700,
       "passive": {
         "armor": 3,
         "regen": 10
@@ -703,9 +850,9 @@
       "cost": 150,
       "hp": 200,
       "ability": {
-        "cd": 9.0,
         "radius": 4.0,
-        "heal": 120
+        "heal": 120,
+        "energy": 40
       }
     },
     "swift_nurse": {
@@ -729,7 +876,7 @@
       "from": 1,
       "w": 9,
       "units": {
-        "wolf": 7,
+        "wolf": 16,
         "quillback": 3
       }
     },
@@ -738,7 +885,7 @@
       "w": 8,
       "units": {
         "bear": 2,
-        "wolf": 3,
+        "wolf": 7,
         "quillback": 3,
         "toad": 1
       }
@@ -749,7 +896,7 @@
       "units": {
         "toad": 3,
         "snapper": 3,
-        "wolf": 3
+        "wolf": 7
       }
     },
     "Thornwall": {
@@ -766,7 +913,7 @@
       "w": 4,
       "units": {
         "bat": 5,
-        "wolf": 3,
+        "wolf": 7,
         "toad": 1
       }
     },
@@ -796,7 +943,7 @@
       "units": {
         "mammoth": 1,
         "rhino": 2,
-        "wolf": 5,
+        "wolf": 12,
         "toad": 2
       }
     },
@@ -804,8 +951,8 @@
       "from": 2,
       "w": 4,
       "units": {
-        "nest": 1,
-        "wolf": 4,
+        "nest": 2,
+        "wolf": 9,
         "quillback": 2,
         "toad": 1
       }
@@ -816,7 +963,7 @@
       "units": {
         "nurse": 2,
         "bear": 2,
-        "wolf": 3
+        "wolf": 7
       }
     }
   }

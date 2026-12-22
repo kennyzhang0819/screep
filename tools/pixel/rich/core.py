@@ -83,6 +83,13 @@ def keyed(rows, ramps):
     return out
 
 
+def grow(rows, cols=(), lines=()):
+    """An ASCII patch made bigger by drawing the named columns and rows twice."""
+    w = max(len(r) for r in rows)
+    wide = ["".join(ch * (2 if i in cols else 1) for i, ch in enumerate(r.ljust(w))) for r in rows]
+    return [r for j, r in enumerate(wide) for _ in range(2 if j in lines else 1)]
+
+
 class Tool:
     """A held thing drawn pointing right (angle 0), gripped at `grip`; `tip` is where shots leave it."""
 

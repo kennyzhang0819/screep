@@ -53,6 +53,16 @@ What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how S
 6. **Maps.** A text map is quick to author. Add a 2-lane map and a long chain map.
 7. **Meta progression.** Account rank, ranks that unlock bundles, and achievements, saved in `user://`.
 
+## To do: more kinds of enemy
+
+Built: the zombie (light) and the brute (heavy, armored). Still wanted; see [units/roles.md](units/roles.md):
+
+- [ ] **Something made to hit the air** (a spitter, or a flyer of its own): zombies only leap at flyers right over them. Needed before a big flying ship is worth building.
+- [ ] **Something that sees the unseen** (a detector): bugs never go for the marksman, the nightshade or a burrowed croc.
+- [ ] A fast light swarm, to test splash and lines.
+
+`BUGS` in `sim/squad_defs.gd` takes the new kinds and `_start_wave` in `sim/squad.gd` mixes them in; bug armor needs a line in `_hurt_bug`.
+
 ## Art direction note
 
 The teardown's units are StarCraft art and can't ship. Everything Screep shows has to be its own:

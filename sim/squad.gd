@@ -508,13 +508,18 @@ func can_board(u: Dictionary) -> bool:
 
 ## A beast on the ground standing on creep.
 func can_tunnel(u: Dictionary) -> bool:
-	return not u.is_empty() and pack_of(u) == "beasts" and not u.air and not u.moded and u.shift <= 0.0 and on_creep(u.pos)
+	return not u.is_empty() and pack_of(u) == "beasts" and not u.air and not u.moded and u.shift <= 0.0 and (deep(u) or on_creep(u.pos))
 
 
-## Where a tunnel to `at` would surface: a creeped floor cell of another room, else x is -1.
+## A digger that needs no creep at either end.
+func deep(u: Dictionary) -> bool:
+	return ustats(u).get("passive", {}).get("deep", false)
+
+
+## Where a tunnel to `at` would surface: a floor cell of another room (creeped, unless it digs deep), else x is -1.
 func tunnel_spot(u: Dictionary, at: Vector2) -> Vector2:
 	var r := room_at(at)
-	if r < 0 or r == u.room or not on_creep(at) or not walkable(Vector2i(at.floor())):
+	if r < 0 or r == u.room or not (deep(u) or on_creep(at)) or not walkable(Vector2i(at.floor())):
 		return Vector2(-1, -1)
 	return at
 
@@ -588,7 +593,14 @@ func unit_stat(u: Dictionary, key: String) -> float:
 		v *= pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.hp)
 	elif key == "rate":
 		v *= 1.0 + buffs.rate + u.aura_rate
+		if u.stim > 0.0:
+			v *= 1.0 + s.ability.rate
 	return v
+
+
+## Whether bugs never pick this body as a target.
+func hidden(x: Dictionary) -> bool:
+	return x.has("rank") and ustats(x).get("passive", {}).get("hidden", false)
 
 
 # --- commands ---
@@ -648,6 +660,11 @@ func _rest(at: Vector2) -> Dictionary:
 	return {"type": "hold" if state == "wave" else "stop", "at": at, "target": -1}
 
 
+## Young and turned zombies: nobody places them, so they alone run about in a wave.
+func roams(u: Dictionary) -> bool:
+	return D.stats(u.kind).get("hatch", false)
+
+
 ## The unit's next queued order, or standing idle where it is.
 func _next_order(u: Dictionary) -> void:
 	u.stuck = 0.0
@@ -656,12 +673,18 @@ func _next_order(u: Dictionary) -> void:
 	if not u.queue.is_empty():
 		u.order = u.queue.pop_front()
 	else:
-		u.order = {"type": "stop", "at": u.pos, "target": -1}
+		u.order = {"type": "stop", "at": u.pos, "target": -1} if roams(u) else _rest(u.pos)
+
+
+## Whether a unit has its ability off cooldown and the energy for it.
+func can_use(u: Dictionary) -> bool:
+	var s := ustats(u)
+	return s.has("ability") and u.ab <= 0.0 and u.shift <= 0.0 and u.energy >= s.ability.get("energy", 0.0)
 
 
 func cast(id: int, at := Vector2.ZERO) -> bool:
 	var u := _unit(id)
-	if u.is_empty() or u.ab > 0.0 or u.shift > 0.0 or over():
+	if u.is_empty() or not can_use(u) or over():
 		return false
 	var s := ustats(u)
 	# Units without an active ability, and those whose ability goes off by itself, ignore Q.
@@ -672,6 +695,7 @@ func cast(id: int, at := Vector2.ZERO) -> bool:
 
 func _use(u: Dictionary, at: Vector2) -> bool:
 	var a: Dictionary = ustats(u).ability
+	var goal := at # where the click was, before it is cut to reach
 	if aimed(a):
 		var span := float(a.get("reach", a.get("range", 6.0)))
 		if u.pos.distance_to(at) > span:
@@ -680,6 +704,21 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 		at = u.pos
 	if a.name == "hop":
 		return _hop(u, at, a)
+	# These need a body or a room to work on; without one the cast is not spent.
+	var mark := {}
+	match a.name:
+		"dominate":
+			mark = _bug_near(at)
+			if mark.is_empty():
+				return false
+		"copy":
+			mark = _ally_near(u, at)
+			if mark.is_empty():
+				return false
+		"dig":
+			if room_at(goal) < 0 or room_at(goal) == u.room or u.room < 0:
+				return false
+			at = goal
 	if a.name == "build":
 		var spot := _build_spot(u, at)
 		if spot.x < 0:
@@ -687,6 +726,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 		at = Vector2(spot) + Vector2(0.5, 0.5)
 		u.post = at
 	u.ab = a.cd * (1.0 - perk("cooldown"))
+	u.energy -= a.get("energy", 0.0)
 	var power: float = pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.dmg)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": a.name, "pos": at, "from": u.pos})
 	match a.name:
@@ -697,12 +737,33 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 				b.taunt_t = a.time
 		"volley", "charge", "meteor", "barrage":
 			zones.append({"kind": a.name, "pos": at, "radius": a.radius, "dmg": a.dmg * power, "t": a.get("fuse", 0.35), "stun": a.get("stun", 0.0)})
+		"storm":
+			zones.append({"kind": "storm", "pos": at, "radius": a.radius, "dps": a.dmg * power / a.time, "t": a.time, "slow": a.get("slow", 0.0)})
+		"stim":
+			u.stim = a.time
+			u.hp = maxf(1.0, u.hp - a.cost)
 		"napalm":
 			zones.append({"kind": "napalm", "pos": at, "radius": a.radius, "dps": a.dps * power, "t": a.time})
 		"mend":
 			for v: Dictionary in units:
 				if v.pos.distance_to(u.pos) <= a.radius:
 					v.hp = minf(v.max_hp, v.hp + a.heal * pow(D.RANK_MULT, u.rank - 1))
+		"dominate":
+			_dominate(u, mark, a)
+		"copy":
+			_copy(u, mark, a)
+		"dig":
+			_dig(u, at, a)
+		"shield":
+			for v: Dictionary in units:
+				if v.room == u.room and v.pos.distance_to(u.pos) <= a.radius:
+					v.ward = maxf(v.ward if v.ward_t > 0.0 else 0.0, a.soak * pow(D.RANK_MULT, u.rank - 1))
+					v.ward_t = a.time
+		"fear":
+			for b: Dictionary in near(u.pos, a.radius):
+				b.fear = a.time
+				b.target = -1
+				b.taunt_t = 0.0
 		"nova", "quake":
 			for b: Dictionary in near(u.pos, a.radius):
 				b.stun = maxf(b.stun, a.stun)
@@ -728,8 +789,68 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 			for i in n + 1:
 				var p: Vector2 = at + across * (i - n / 2.0) * 0.6
 				if walkable(Vector2i(p.floor())):
-					turrets.append({"id": _id(), "kind": "stone", "pos": p, "hp": a.hp / (n + 1), "max_hp": a.hp / (n + 1), "cd": 0.0, "life": a.time, "aim": 0.0, "firing": false})
+					turrets.append({"id": _id(), "kind": "stone", "maker": u.kind, "pos": p, "hp": a.hp / (n + 1), "max_hp": a.hp / (n + 1), "cd": 0.0, "life": a.time, "aim": 0.0, "firing": false})
 	return true
+
+
+func _bug_near(at: Vector2) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for b: Dictionary in near(at, D.PICK):
+		var d: float = b.pos.distance_to(at) - D.BUGS[b.kind].r
+		if d < bd and room_at(b.pos) >= 0:
+			bd = d
+			best = b
+	return best
+
+
+## The troop nearest `at` that can be copied: not a hero, not another copy.
+func _ally_near(u: Dictionary, at: Vector2) -> Dictionary:
+	var best := {}
+	var bd := D.PICK
+	for v: Dictionary in units:
+		var d: float = v.pos.distance_to(at) - ustats(v).r
+		if d < bd and v.id != u.id and v.room == u.room and v.hp > 0.0 and not v.champion and not v.has("expires"):
+			bd = d
+			best = v
+	return best
+
+
+## The bug changes sides, with the share of health it had left.
+func _dominate(u: Dictionary, b: Dictionary, a: Dictionary) -> void:
+	bugs.erase(b)
+	_ids.erase(b.id)
+	var t := _add_unit(D.BUGS[b.kind].thrall, b.pos, u.rank, room_at(b.pos))
+	t.pos = b.pos
+	t.hp = t.max_hp * b.hp / b.max_hp
+	t.expires = float(a.time)
+	_send_out(t)
+
+
+## A second one of an ally beside it, for a while. It takes orders from nobody and holds its ground.
+func _copy(u: Dictionary, v: Dictionary, a: Dictionary) -> void:
+	var t := _add_unit(v.kind, v.pos, v.rank, v.room)
+	t.moded = v.moded
+	t.mode_to = v.moded
+	t.max_hp *= a.hp
+	t.hp = t.max_hp
+	t.ghost = true
+	t.expires = float(a.time)
+
+
+## The digger takes the ground allies nearest it down with it, up to `n`, and they come up round `at`.
+func _dig(u: Dictionary, at: Vector2, a: Dictionary) -> void:
+	var crew: Array = units.filter(func(v: Dictionary) -> bool: return v.id != u.id and v.room == u.room and not v.air and not v.moded and v.shift <= 0.0 \
+		and not v.has("expires") and ustats(v).speed > 0.0 and v.pos.distance_to(u.pos) <= a.radius)
+	crew.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		var dx: float = x.pos.distance_squared_to(u.pos)
+		var dy: float = y.pos.distance_squared_to(u.pos)
+		return dx < dy if dx != dy else x.id < y.id)
+	crew = [u] + crew.slice(0, int(a.n))
+	var r := room_at(at)
+	for i in crew.size():
+		var to := at + Vector2.from_angle(i * 2.4) * (0.45 * sqrt(i))
+		_go_under(crew[i], to if room_at(to) == r and walkable(Vector2i(to.floor())) else at, a.speed)
 
 
 ## Whether an ability waits for a spot (seed hop always does).
@@ -801,7 +922,8 @@ func bundles() -> Dictionary:
 	for kind: String in unlocked:
 		if held.has(kind) or not D.UNITS.has(kind) or D.CHAMPIONS.has(kind):
 			continue
-		var n := clampi(roundi(D.SOLO_BUNDLE / float(D.UNITS[kind].get("shop", 225))), 1, 8)
+		var brood: int = D.UNITS[kind].get("brood", 1)
+		var n := clampi(roundi(D.SOLO_BUNDLE / float(D.UNITS[kind].get("shop", 225))), 1, 8) * brood
 		out[D.UNITS[kind].get("name", kind)] = {"from": 1, "w": 6, "units": {kind: n}}
 	return out
 
@@ -817,13 +939,14 @@ func exchange() -> bool:
 	return true
 
 
-## Chips buy one of a troop for every room, for one price.
+## Chips buy one of a troop (or its `brood`) for every room, for one price.
 func buy(kind: String) -> bool:
 	if not D.SHOP.has(kind) or not allows(kind) or chips < D.SHOP[kind] or over() or state == "draft" or rooms.is_empty():
 		return false
 	chips -= D.SHOP[kind]
 	for room in rooms.size():
-		_add_unit(kind, rooms[room].centre, 1, room)
+		for i in D.UNITS[kind].get("brood", 1):
+			_add_unit(kind, rooms[room].centre, 1, room)
 	events.append({"type": "buy", "kind": kind})
 	return true
 
@@ -875,6 +998,7 @@ func specialize(id: int, variant: String) -> bool:
 	chips -= cost
 	var share: float = u.hp / u.max_hp
 	u.kind = variant
+	u.stim = 0.0
 	if not D.stats(variant).has("mode"):
 		u.moded = false
 		u.mode_to = false
@@ -959,13 +1083,16 @@ func tunnel(id: int, at: Vector2) -> bool:
 	var to := tunnel_spot(u, at)
 	if to.x < 0:
 		return false
-	var speed: float = D.TUNNEL_SPEED * minf(1.0, D.TUNNEL_R / ustats(u).r)
+	_go_under(u, to, D.TUNNEL_SPEED * minf(1.0, D.TUNNEL_R / ustats(u).r))
+	return true
+
+
+func _go_under(u: Dictionary, to: Vector2, speed: float) -> void:
 	var time: float = maxf(0.5, u.pos.distance_to(to) / speed)
 	units.erase(u)
 	_ids.erase(u.id)
 	away.append({"unit": u, "kind": "tunnel", "t": time, "time": time, "from": u.pos, "to": to, "room": room_at(to)})
 	events.append({"type": "burrow", "id": u.id, "kind": u.kind, "pos": u.pos, "to": to})
-	return true
 
 
 ## A plant in a rooted room withers and sprouts by the Heartwood of rooted room `r` REGROW_TIME later.
@@ -1175,9 +1302,10 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	var spot := at + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6))
 	if not walkable(Vector2i(spot.floor())) or (room >= 0 and room_at(spot) != room):
 		spot = at
-	var u := {"id": _id(), "kind": kind, "rank": rank, "pos": spot, "hp": 0.0, "max_hp": 0.0, "cd": 0.0, "ab": 0.0,
+	var u := {"id": _id(), "kind": kind, "rank": rank, "pos": spot, "was": spot, "hp": 0.0, "max_hp": 0.0, "cd": 0.0, "ab": 0.0,
 		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
-		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "taunt_cd": 0.0,
+		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "aura_armor": 0.0, "aura_charge": 0.0, "taunt_cd": 0.0,
+		"energy": D.ENERGY.start, "stim": 0.0, "dash": 0.0, "dash_cd": 0.0, "out": 0.0, "lock": 0.0, "locked": -1, "ward": 0.0, "ward_t": 0.0, "ward_cd": 0.0, "lay_cd": 0.0,
 		"order": _rest(spot), "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "best": INF, "since": 0.0,
 		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0, "regrow_cd": 0.0, "spread": 0.0, "ring": 0, "creep_at": spot,
 		"way": Vector2.INF, "way_to": Vector2i(-1, -1), "way_t": 0, "left": INF}
@@ -1216,16 +1344,12 @@ func _start_wave() -> void:
 		u.queue.clear()
 		u.order = _rest(u.pos)
 	_queue.clear()
-	var groups: Array = [["basic", waves_in(round) * D.WAVE_SIZE]]
-	# Groups take turns so a wave is a mix, not one kind after another.
-	var left := true
-	while left:
-		left = false
-		for g: Array in groups:
-			if g[1] > 0:
-				_queue.append(g[0])
-				g[1] -= 1
-				left = true
+	# The brutes of a wave are spread evenly through it.
+	var n: int = D.BRUTES[mini(round, D.BRUTES.size()) - 1]
+	var every := D.WAVE_SIZE / maxi(1, n)
+	for w in waves_in(round):
+		for i in D.WAVE_SIZE:
+			_queue.append("brute" if i % every == every / 2 and i / every < n else "basic")
 	_spawn_t = 0.0
 	_wave_t = 0.0
 	_due = 0
@@ -1305,11 +1429,11 @@ func _fill_buckets() -> void:
 		if not _bucket.has(c):
 			_bucket[c] = []
 		_bucket[c].append(b)
-	# Ground units and turrets by cell, for bugs looking for something to bite.
+	# Units and turrets by cell, for bugs looking for something to bite.
 	_ground.clear()
 	for list: Array in [units, turrets]:
 		for x: Dictionary in list:
-			if x.get("air", false):
+			if hidden(x):
 				continue
 			var c := Vector2i(x.pos.floor())
 			if not _ground.has(c):
@@ -1327,6 +1451,15 @@ func _move_bugs() -> void:
 		b.slow_t -= DT
 		if b.stun > 0.0:
 			b.stun -= DT
+			continue
+		if b.get("fear", 0.0) > 0.0:
+			# Scared: back the way it came.
+			b.fear -= DT
+			b.biting = false
+			var away_dir := -_steer(flow, b.pos, true)
+			if away_dir != Vector2.ZERO:
+				b.aim = away_dir.angle()
+				_bug_step(b, away_dir * s.speed * DT)
 			continue
 		var foe := _bug_target(b, s)
 		b.biting = false
@@ -1347,7 +1480,7 @@ func _move_bugs() -> void:
 				b.biting = true
 				if b.cd <= 0.0:
 					b.cd = 1.0 / s.rate
-					_hurt_squad(foe, s.dmg, b)
+					_hurt_squad(foe, s.dmg + (s.get("bonus", {}).get(D.stats(foe.kind).get("weight", ""), 0.0) if foe.has("rank") else 0.0), b)
 					events.append({"type": "bite", "id": b.id, "target": foe.id, "kind": b.kind, "pos": b.pos, "to": foe.pos, "ranged": s.reach > 1.0})
 				continue
 			_bug_step(b, (foe.pos - b.pos).normalized() * speed * DT)
@@ -1396,7 +1529,15 @@ func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 				if t.hp <= 0.0:
 					continue
 				var d: float = t.pos.distance_to(b.pos) - _radius(t)
-				if d < reach and d < bd:
+				# A flyer is only leapt at from close by, and after anything on the ground.
+				if t.get("air", false):
+					if d > s.r + D.AIR_BITE:
+						continue
+					d += D.AGGRO
+					if d < bd and d < reach + D.AGGRO:
+						bd = d
+						best = t
+				elif d < reach and d < bd:
 					bd = d
 					best = t
 	b.target = best.get("id", -1)
@@ -1405,7 +1546,7 @@ func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 
 func _squad_body(id: int) -> Dictionary:
 	var x: Dictionary = _ids.get(id, {})
-	return x if not x.has("slow") and x.get("hp", 0.0) > 0.0 else {}
+	return x if not x.has("slow") and x.get("hp", 0.0) > 0.0 and not hidden(x) else {}
 
 
 func _radius(x: Dictionary) -> float:
@@ -1478,18 +1619,43 @@ func _passives() -> void:
 	for u: Dictionary in units:
 		u.aura_dmg = 0.0
 		u.aura_rate = 0.0
+		u.aura_armor = 0.0
+		u.aura_charge = 0.0
 		if u.room >= 0 and not roots.has(u.room) and has_trait(ustats(u), "root"):
 			roots[u.room] = u.id
+	var hatched: Array = []
 	for u: Dictionary in units:
 		var s := ustats(u)
 		var p: Dictionary = s.get("passive", {})
 		_crossing_passives(u, s)
+		u.stim -= DT
+		u.dash -= DT
+		u.dash_cd -= DT
+		u.out -= DT
+		u.ward_t -= DT
+		u.ward_cd -= DT
+		if u.has("expires"):
+			u.expires -= DT
+			if u.expires <= 0.0:
+				_hurt_squad(u, INF)
+				continue
+		if u.lay_cd > 0.0:
+			u.lay_cd -= DT
+		elif state == "wave" and not bugs.is_empty():
+			if p.has("spawn"):
+				u.lay_cd = p.spawn.every
+				hatched.append(u)
+			elif p.has("mine"):
+				_lay_mine(u, p.mine)
 		if p.has("aura"):
 			var a: Dictionary = p.aura
 			for v: Dictionary in units:
 				if v.room == u.room and v.pos.distance_to(u.pos) <= a.radius:
 					v.aura_dmg = maxf(v.aura_dmg, a.get("dmg", 0.0))
 					v.aura_rate = maxf(v.aura_rate, a.get("rate", 0.0))
+					v.aura_armor = maxf(v.aura_armor, a.get("armor", 0.0))
+					if v.id != u.id:
+						v.aura_charge = maxf(v.aura_charge, a.get("charge", 0.0))
 		if p.has("regen"):
 			var cap: float = u.max_hp * p.get("regen_cap", 1.0)
 			if u.hp < cap:
@@ -1507,7 +1673,7 @@ func _passives() -> void:
 		if s.has("ability") and s.ability.get("rebuild", false) and u.ab <= 0.0 and state == "wave" and (tick + u.id) % 10 == 0 and find(u.get("built", -1)).is_empty():
 			if not _use(u, u.get("post", u.pos)):
 				_use(u, u.pos)
-		if s.has("ability") and s.ability.get("auto", false) and u.ab <= 0.0 and u.shift <= 0.0 and (tick + u.id) % 10 == 0:
+		if s.has("ability") and s.ability.get("auto", false) and can_use(u) and (tick + u.id) % 10 == 0:
 			var a: Dictionary = s.ability
 			var go := false
 			if a.name == "mend":
@@ -1516,7 +1682,7 @@ func _passives() -> void:
 						go = true
 						break
 			else:
-				go = near(u.pos, a.get("radius", 2.0)).size() >= 3
+				go = near(u.pos, a.get("radius", 2.0)).size() >= 3 and u.hp > a.get("cost", 0.0) * 3.0
 			if go:
 				_use(u, u.pos)
 		if u.hp < u.max_hp:
@@ -1526,13 +1692,45 @@ func _passives() -> void:
 				if u.pos.distance_to(at) <= D.FEATURES.shrine.radius:
 					u.hp = minf(u.max_hp, u.hp + u.max_hp * D.FEATURES.shrine.heal * DT)
 					break
+	# Hatching waits for the end, so the list is not changed while it is walked.
+	for u: Dictionary in hatched:
+		_hatch(u, ustats(u).passive.spawn)
+
+
+## Short-lived young, sent at the way the bugs come in.
+func _hatch(u: Dictionary, p: Dictionary) -> void:
+	for i in int(p.n):
+		var y := _add_unit(p.kind, u.pos, u.rank, u.room)
+		y.expires = float(p.life)
+		_send_out(y)
+	events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos})
+
+
+func _send_out(y: Dictionary) -> void:
+	if y.room >= 0 and y.room < rooms.size():
+		y.order = {"type": "attack_move", "at": Vector2(rooms[y.room].hi.x - 0.5, D.LANE_ROW + 0.5), "target": -1}
+
+
+## A mine where the unit stands, unless one is close by or `max` of its own still lie.
+func _lay_mine(u: Dictionary, p: Dictionary) -> void:
+	var own := 0
+	for z: Dictionary in zones:
+		if z.kind == "mine":
+			own += int(z.owner == u.id)
+			if z.pos.distance_to(u.pos) < p.radius:
+				return
+	if own >= int(p.max):
+		return
+	u.lay_cd = p.every
+	zones.append({"kind": "mine", "owner": u.id, "pos": u.pos, "radius": p.radius, "dmg": p.dmg * pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.dmg), "t": 1e6, "arm": D.MINE_ARM, "stun": 0.0})
 
 
 func _move_units() -> void:
 	for u: Dictionary in units:
 		var s: Dictionary = ustats(u)
 		u.cd -= DT
-		u.ab -= DT
+		u.ab -= DT * (1.0 + u.aura_charge)
+		u.energy = minf(D.ENERGY.max, u.energy + D.ENERGY.regen / (1.0 - perk("cooldown")) * (1.0 + u.aura_charge) * DT)
 		u.brace -= DT
 		u.firing = false
 		u.walking = false
@@ -1567,19 +1765,35 @@ func _move_units() -> void:
 				continue
 		elif foe.is_empty() and o.type != "move" and float(s.get("dmg", 0.0)) > 0.0 and not s.has("carry"):
 			foe = _unit_target(u, s, o)
+		var ch: Dictionary = s.get("passive", {}).get("charge", {})
+		# After its charge a unit on Hold goes back to its post, fighting only if it cannot get there.
+		if not ch.is_empty() and o.type == "hold" and u.dash <= 0.0 and u.out <= 0.0 and u.pos.distance_to(o.at) > 0.25:
+			var was: Vector2 = u.pos
+			u.push = 0.3
+			u.walking = true
+			_walk(u, o.at, s.speed, false)
+			if was.distance_to(u.pos) > s.speed * DT * 0.3 and was.distance_to(u.was) < 1.0:
+				u.wind = 0.0
+				continue
 		if not foe.is_empty():
 			var gap: float = u.pos.distance_to(foe.pos) - s.r - D.BUGS[foe.kind].r
 			u.aim = (foe.pos - u.pos).angle()
 			if gap <= reach(u, s):
+				if u.dash > 0.0:
+					_land(u, s)
 				if o.type != "hold":
 					u.push = 0.3
 				_attack(u, s, foe)
 				continue
 			u.wind = 0.0
-			if o.type != "hold":
+			if not ch.is_empty() and u.dash_cd <= 0.0 and gap > 1.0 and gap <= ch.range:
+				u.dash = D.CHARGE_TIME
+				u.dash_cd = ch.cd
+				events.append({"type": "charge", "id": u.id, "kind": u.kind, "pos": u.pos, "to": foe.pos})
+			if o.type != "hold" or u.dash > 0.0:
 				u.push = 0.15
 				u.walking = true
-				_walk(u, foe.pos, s.speed, true)
+				_walk(u, foe.pos, s.speed * (ch.speed if u.dash > 0.0 else 1.0), true)
 			continue
 		u.wind = 0.0
 		# A move aimed at an ally follows it, and waits beside it without shoving the crowd.
@@ -1660,6 +1874,19 @@ func _move_units() -> void:
 	_boards.clear()
 
 
+## A charge ends on the bug it was after, dazing those around if it can.
+func _land(u: Dictionary, s: Dictionary) -> void:
+	u.dash = 0.0
+	u.out = D.CHARGE_STAY
+	var ch: Dictionary = s.get("passive", {}).get("charge", {})
+	if not ch.has("stun"):
+		return
+	var at: Vector2 = u.pos + Vector2.from_angle(u.aim) * s.r
+	for b: Dictionary in near(at, ch.radius):
+		_afflict(b, {}, ch.stun)
+	events.append({"type": "land", "id": u.id, "kind": u.kind, "pos": at, "radius": ch.radius})
+
+
 ## Walking to a transport to board it (`board`), or a transport flying to a unit to pick it up (`load`).
 func _carry_order(u: Dictionary, s: Dictionary, o: Dictionary) -> void:
 	var other := _unit(o.target)
@@ -1683,6 +1910,8 @@ func _carry_order(u: Dictionary, s: Dictionary, o: Dictionary) -> void:
 func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	var span := reach(u, s)
 	var look: float = span + s.r + (0.6 if o.type == "hold" else 2.0)
+	if u.dash > 0.0 or u.dash_cd <= 0.0:
+		look = maxf(look, s.get("passive", {}).get("charge", {}).get("range", 0.0) + s.r + 0.6)
 	var least: float = s.get("min", 0.0) # a sieged gun cannot hit bugs this close
 	# Keep the last target while it stays in sight; look again only now and then.
 	var keep: Dictionary = _ids.get(u.target, {})
@@ -1718,7 +1947,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			var chill: Dictionary = s.get("passive", {}).get("chill", {})
 			for b: Dictionary in near(u.pos, s.range + s.r):
 				if absf(angle_difference(u.aim, (b.pos - u.pos).angle())) < 0.55:
-					_hurt_bug(b, dps * DT)
+					_hurt_bug(b, dps * DT * D.edge(s, D.BUGS[b.kind].weight), DT)
 					_afflict(b, chill, 0.0)
 		_:
 			if u.cd > 0.0:
@@ -1730,19 +1959,56 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			u.wind = 0.0
 			u.cd = 1.0 / unit_stat(u, "rate")
 			var dmg := unit_stat(u, "dmg")
-			if s.role == "melee":
-				if s.has("cleave"):
-					for b: Dictionary in near(foe.pos, s.cleave):
-						_hurt_bug(b, dmg)
-				else:
-					_hurt_bug(foe, dmg)
+			if s.has("line"):
+				_hit_line(u, s, dmg)
+			elif s.role == "melee":
+				for b: Dictionary in near(foe.pos, s.cleave) if s.has("cleave") else [foe]:
+					_hurt_bug(b, dmg * D.edge(s, D.BUGS[b.kind].weight))
+					_afflict(b, {}, s.get("stun", 0.0))
 				events.append({"type": "strike", "id": u.id, "target": foe.id, "kind": u.kind, "pos": foe.pos, "dir": u.aim})
+				if s.get("passive", {}).get("burst", false):
+					_hurt_squad(u, INF)
 			else:
-				var lob: bool = s.role == "lob"
-				shots.append({"kind": u.kind, "pos": u.pos, "from": u.pos, "to": foe.pos, "target": foe.id, "dmg": dmg,
-					"splash": s.get("splash", 0.0), "t": 0.0, "flight": maxf(0.2, u.pos.distance_to(foe.pos) / (6.0 if lob else SHOT_SPEED)), "lob": lob,
-					"chill": s.get("passive", {}).get("chill", {}), "stun": s.get("stun", 0.0)})
+				# A gun that locks on hits harder with every shot at the same bug.
+				var lock: Dictionary = s.get("passive", {}).get("lock", {})
+				if not lock.is_empty():
+					u.lock = minf(lock.max, u.lock + lock.step) if u.locked == foe.id else 0.0
+					u.locked = foe.id
+					dmg *= 1.0 + u.lock
+				_fire(u, s, foe, dmg)
+				if s.get("multi", 1) > 1:
+					for b: Dictionary in _others(u, s, foe, s.multi - 1):
+						_fire(u, s, b, dmg)
 				events.append({"type": "shoot", "id": u.id, "kind": u.kind, "pos": u.pos, "dir": u.aim})
+
+
+func _fire(u: Dictionary, s: Dictionary, foe: Dictionary, dmg: float) -> void:
+	var lob: bool = s.role == "lob"
+	shots.append({"kind": u.kind, "pos": u.pos, "from": u.pos, "to": foe.pos, "target": foe.id, "dmg": dmg, "edge": s,
+		"splash": s.get("splash", 0.0), "t": 0.0, "flight": maxf(0.2, u.pos.distance_to(foe.pos) / (6.0 if lob else SHOT_SPEED)), "lob": lob,
+		"chill": s.get("passive", {}).get("chill", {}), "stun": s.get("stun", 0.0), "bounce": s.get("bounce", 0), "been": [foe.id]})
+
+
+## The `n` bugs in reach nearest to `u` besides `foe`.
+func _others(u: Dictionary, s: Dictionary, foe: Dictionary, n: int) -> Array:
+	var span: float = reach(u, s) + s.r
+	var list: Array = near(u.pos, span + 0.5).filter(func(b: Dictionary) -> bool: return b.id != foe.id and b.hp > 0.0 and b.pos.distance_to(u.pos) - D.BUGS[b.kind].r <= span)
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var da: float = a.pos.distance_squared_to(u.pos)
+		var db: float = b.pos.distance_squared_to(u.pos)
+		return da < db if da != db else a.id < b.id)
+	return list.slice(0, n)
+
+
+## Hits every bug on the way out to the unit's full range.
+func _hit_line(u: Dictionary, s: Dictionary, dmg: float) -> void:
+	var span: float = reach(u, s) + s.r
+	var end: Vector2 = u.pos + Vector2.from_angle(u.aim) * span
+	for b: Dictionary in near((u.pos + end) / 2.0, span / 2.0 + 0.5):
+		if Geometry2D.get_closest_point_to_segment(b.pos, u.pos, end).distance_to(b.pos) <= s.line + D.BUGS[b.kind].r:
+			_hurt_bug(b, dmg * D.edge(s, D.BUGS[b.kind].weight))
+			_afflict(b, s.get("passive", {}).get("chill", {}), s.get("stun", 0.0))
+	events.append({"type": "line", "id": u.id, "kind": u.kind, "pos": u.pos, "to": end, "dir": u.aim, "width": s.line})
 
 
 ## Medics mend the most hurt ally in reach; returns true while they are busy at it.
@@ -1773,6 +2039,8 @@ func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 		to = clamp_to_room(u.room, to)
 		if on_creep(u.pos) and pack_of(u) == "beasts":
 			speed *= 1.0 + D.CREEP_SPEED
+	if u.stim > 0.0:
+		speed *= 1.0 + D.stats(u.kind).ability.speed
 	# Flyers, and units in a room with no rock inside it, walk straight; around pillars and walls
 	# a unit heads for the farthest cell of its way there that it can walk straight to.
 	var plain: bool = u.air or u.room < 0 or u.room >= rooms.size() or not rooms[u.room].solid
@@ -1878,9 +2146,24 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 		p = s.get("passive", {})
 		if x.brace > 0.0:
 			dmg *= 1.0 - s.get("ability", {}).get("cut", 0.0)
-		dmg = maxf(1.0, dmg - p.get("armor", 0.0))
+		dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor)
 		if p.has("thorns") and not from.is_empty():
 			_hurt_bug(from, p.thorns)
+		# The first bite raises the barrier, which soaks what follows for a moment.
+		if p.has("barrier") and dmg < INF:
+			if x.ward_cd <= 0.0:
+				x.ward = p.barrier.soak * pow(D.RANK_MULT, x.rank - 1)
+				x.ward_t = p.barrier.time
+				x.ward_cd = p.barrier.every
+				events.append({"type": "barrier", "id": x.id, "kind": x.kind, "pos": x.pos})
+		if x.ward_t > 0.0 and dmg < INF:
+			var held: float = minf(x.ward, dmg)
+			x.ward -= held
+			dmg -= held
+			if x.ward <= 0.0:
+				x.ward_t = 0.0
+			if dmg <= 0.0:
+				return
 		# Bark takes the hit first and stops regrowing for a while.
 		if x.max_bark > 0.0:
 			x.bark_t = 0.0
@@ -1908,9 +2191,13 @@ func _afflict(b: Dictionary, chill: Dictionary, stun: float) -> void:
 		b.stun = maxf(b.stun, stun)
 
 
-func _hurt_bug(b: Dictionary, dmg: float) -> void:
+## A heavy bug's armor takes a flat share off each hit; a steady burn passes `over`, the part of a second it covers.
+func _hurt_bug(b: Dictionary, dmg: float, over := 1.0) -> void:
 	if b.hp <= 0.0:
 		return
+	var armor: float = D.BUGS[b.kind].get("armor", 0.0) * over
+	if armor > 0.0:
+		dmg = maxf(dmg * 0.2, dmg - armor)
 	b.hp -= dmg
 	if b.hp <= 0.0:
 		events.append({"type": "kill", "id": b.id, "kind": b.kind, "pos": b.pos})
@@ -1923,7 +2210,7 @@ func _collide() -> void:
 	var pos := PackedVector2Array()
 	var rad := PackedFloat32Array()
 	var wt := PackedFloat32Array()
-	var side := PackedByteArray() # 0 bug, 1 unit, 2 turret
+	var side := PackedByteArray() # 0 bug, 1 unit, 2 turret, 3 flyer: flyers only bump into each other
 	var cross := PackedFloat32Array() # how far a body gives way to the other side
 	var cap := PackedFloat32Array() # the most a body can be pushed in one tick
 	for b: Dictionary in bugs:
@@ -1935,13 +2222,11 @@ func _collide() -> void:
 		cross.append(0.0 if b.biting else 1.0)
 		cap.append(D.BUGS[b.kind].speed * DT * D.PUSH_SPEED)
 	for u: Dictionary in units:
-		if u.air:
-			continue
 		refs.append(u)
 		pos.append(u.pos)
 		rad.append(D.stats(u.kind).r)
 		wt.append(u.push * (0.4 if u.champion else 1.0))
-		side.append(1)
+		side.append(3 if u.air else 1)
 		cross.append(1.0 if u.walking and u.order.type != "hold" else 0.0)
 		cap.append(D.stats(u.kind).speed * DT * D.PUSH_SPEED)
 	for t: Dictionary in turrets:
@@ -1984,7 +2269,7 @@ func _collide() -> void:
 				var k := x + y * size.x
 				for m in range(start[k], start[k + 1]):
 					var j: int = order[m]
-					if j <= i:
+					if j <= i or (side[i] == 3) != (side[j] == 3):
 						continue
 					var d: Vector2 = pos[j] - pos[i]
 					# Bodies may overlap by a hair, so a settled crowd stops nudging itself.
@@ -2014,6 +2299,9 @@ func _collide() -> void:
 	# Every overlap is measured before anything moves, and no body is pushed faster than it walks,
 	# so a squeezed unit eases out instead of being flung.
 	for i in n:
+		if side[i] == 3:
+			refs[i].pos = pos[i] + move[i].limit_length(cap[i])
+			continue
 		if side[i] == 2:
 			continue
 		var bug := side[i] == 0
@@ -2176,7 +2464,7 @@ func _update_turrets() -> void:
 				t.firing = true
 				for b: Dictionary in near(t.pos, s.range):
 					if absf(angle_difference(t.aim, (b.pos - t.pos).angle())) < s.cone:
-						_hurt_bug(b, s.dps * power * DT)
+						_hurt_bug(b, s.dps * power * DT, DT)
 			"glue":
 				if t.cd <= 0.0:
 					t.cd = 1.0 / s.rate
@@ -2206,6 +2494,7 @@ func _update_turrets() -> void:
 
 
 func _update_shots() -> void:
+	var hops: Array = []
 	for s: Dictionary in shots:
 		s.t += DT
 		var target := find(s.target) if s.target != -1 else {}
@@ -2218,17 +2507,37 @@ func _update_shots() -> void:
 		s.done = true
 		if s.splash > 0.0:
 			for b: Dictionary in near(s.to, s.splash):
-				_hurt_bug(b, s.dmg)
+				_hurt_bug(b, s.dmg * D.edge(s.get("edge", {}), D.BUGS[b.kind].weight))
 				_afflict(b, s.get("chill", {}), s.get("stun", 0.0))
 			events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
 		elif not target.is_empty():
-			_hurt_bug(target, s.dmg)
+			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight))
 			_afflict(target, s.get("chill", {}), s.get("stun", 0.0))
 			if s.kind == "glue":
 				target.slow = D.TURRETS.glue.slow
 				target.slow_t = D.TURRETS.glue.slow_time
 			events.append({"type": "hit", "kind": s.kind, "pos": s.to, "dir": (s.to - s.from).angle()})
+		if s.get("bounce", 0) > 0:
+			_bounce(s, hops)
+	shots.append_array(hops)
 	shots = shots.filter(func(s: Dictionary) -> bool: return not s.get("done", false))
+
+
+## The shot goes on to the nearest bug it has not touched, weaker.
+func _bounce(s: Dictionary, hops: Array) -> void:
+	var next := {}
+	var bd := INF
+	for b: Dictionary in near(s.to, D.BOUNCE.range):
+		var d: float = b.pos.distance_to(s.to)
+		if d < bd and b.hp > 0.0 and not b.id in s.been:
+			bd = d
+			next = b
+	if next.is_empty():
+		return
+	var h := s.duplicate()
+	h.merge({"from": s.to, "pos": s.to, "to": next.pos, "target": next.id, "dmg": s.dmg * D.BOUNCE.keep, "t": 0.0,
+		"flight": maxf(0.1, bd / SHOT_SPEED), "bounce": s.bounce - 1, "been": s.been + [next.id], "hop": true, "done": false}, true)
+	hops.append(h)
 
 
 func _update_zones() -> void:
@@ -2236,14 +2545,42 @@ func _update_zones() -> void:
 		z.t -= DT
 		if z.kind == "napalm":
 			for b: Dictionary in near(z.pos, z.radius):
-				_hurt_bug(b, z.dps * DT)
-		elif z.t <= 0.0:
+				_hurt_bug(b, z.dps * DT, DT)
+		elif z.kind == "storm":
 			for b: Dictionary in near(z.pos, z.radius):
-				_hurt_bug(b, z.dmg)
-				if z.get("stun", 0.0) > 0.0:
-					b.stun = maxf(b.stun, z.stun)
-			events.append({"type": "boom", "pos": z.pos, "radius": z.radius, "kind": z.kind})
+				_hurt_bug(b, z.dps * DT, DT)
+				if z.slow > 0.0:
+					_afflict(b, {"slow": z.slow, "time": 0.5}, 0.0)
+		elif z.kind == "mine" and z.t > 0.0:
+			z.arm -= DT
+			if z.arm <= 0.0 and not near(z.pos, D.MINE_TRIP).is_empty():
+				z.t = 0.0
+				z.arm = 0.0
+				_blow(z)
+		elif z.t <= 0.0:
+			_blow(z)
 	zones = zones.filter(func(z: Dictionary) -> bool: return z.t > 0.0)
+
+
+func _blow(z: Dictionary) -> void:
+	for b: Dictionary in near(z.pos, z.radius):
+		_hurt_bug(b, z.dmg)
+		_afflict(b, {}, z.get("stun", 0.0))
+	events.append({"type": "boom", "pos": z.pos, "radius": z.radius, "kind": z.kind})
+
+
+## A fallen unit stands up again, once a round, if one that revives is alive in its room with the energy.
+func _raise(u: Dictionary) -> void:
+	for v: Dictionary in units:
+		var p: Dictionary = ustats(v).get("passive", {}).get("revive", {})
+		if p.is_empty() or v.hp <= 0.0 or v.room != u.room or v.energy < p.energy:
+			continue
+		v.energy -= p.energy
+		u.raised = true
+		u.hp = u.max_hp * p.hp
+		u.cd = 0.0
+		events.append({"type": "raise", "id": u.id, "kind": u.kind, "pos": u.pos, "from": v.pos})
+		return
 
 
 func _reap() -> void:
@@ -2252,6 +2589,9 @@ func _reap() -> void:
 	for u: Dictionary in units.duplicate():
 		if u.hp <= 0.0 and not u.cargo.is_empty() and not rooms.is_empty():
 			_drop(u, nearest_room(u.pos))
+	for u: Dictionary in units:
+		if u.hp <= 0.0 and not u.has("expires") and not u.has("raised"):
+			_raise(u)
 	units = units.filter(func(u: Dictionary) -> bool: return u.hp > 0.0)
 	var before := turrets.size()
 	for t: Dictionary in turrets:

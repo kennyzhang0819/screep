@@ -44,17 +44,18 @@ const SELECT := Color("22c55e")
 const MARK_TIME := 0.45 # how long a click marker stays
 const ABILITY_KEYS := {"brace": "Brace", "volley": "Volley", "napalm": "Napalm", "mend": "Mend", "charge": "Charge",
 	"rampart": "Rampart", "nova": "Nova", "meteor": "Meteor", "quake": "Quake", "build": "Build", "barrage": "Barrage", "siege": "Siege", "burrow": "Burrow",
-	"hop": "Seed hop", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow"}
+	"hop": "Seed hop", "stim": "Stim", "storm": "Spore storm", "dominate": "Take over", "copy": "Copy", "dig": "Dig", "shield": "Shield", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow"}
 ## Fluent emoji on each ability's button.
 const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
 	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "burrow": "🕳️", "brace": "🛡️", "napalm": "🔥",
-	"hop": "🌾", "unload": "📦", "tunnel": "🕳️", "regrow": "🌱"}
+	"hop": "🌾", "stim": "💉", "storm": "🌩️", "dominate": "🧠", "copy": "👥", "dig": "🕳️", "shield": "🛡️", "fear": "📣", "unload": "📦", "tunnel": "🕳️", "regrow": "🌱"}
 const CREEP := Color("6b3f5e") # creep's purple-brown
 const BARK := Color("38bdf8")
+const ENERGY := Color("d46bf5")
 const RELIC_FPS := 7.0 # frames a second of an artifact's idle
 ## Stats a path's card compares with its base kind, and their short labels.
 const PATH_STATS := [["hp", "HP"], ["dmg", "DMG"], ["range", "RNG"], ["rate", "SPD"], ["speed", "MOVE"]]
-const TRAITS := {"armor": "Armor", "taunt": "Taunt", "chill": "Slow", "aura": "Aura", "thorns": "Thorns", "regen": "Regen", "death": "Blast"}
+const TRAITS := {"hidden": "Unseen", "charge": "Charge", "lock": "Lock on", "spawn": "Hatches", "mine": "Mines", "armor": "Armor", "taunt": "Taunt", "chill": "Slow", "aura": "Aura", "thorns": "Thorns", "regen": "Regen", "death": "Blast"}
 
 var sim: Squad
 var unlocked: Array = [] # base kinds this player has; empty means every kind
@@ -470,6 +471,15 @@ func _take_events() -> void:
 					continue
 				fx.explode(at, e.radius * TILE)
 				_shake = maxf(_shake, 2.0 + e.radius * 2.0)
+			"raise":
+				fx.ring(at, BARK, 4.0, TILE, 0.45, 3.0)
+			"line":
+				for i in 6:
+					fx.impact(at.lerp(px(e.to), (i + 1) / 6.0), e.dir, _col(e.kind), 0.7)
+			"charge", "hatch":
+				fx.ring(at, _col(e.kind), 4.0, TILE * 0.7, 0.25, 2.0)
+			"land":
+				fx.ring(at, _col(e.kind), 4.0, e.radius * TILE, 0.3, 3.0)
 			"zap":
 				fx.discharge(at, Ui.COL.lightning)
 				fx.zap(at, px(e.to), [], Ui.COL.lightning)
@@ -668,7 +678,7 @@ func _ability() -> void:
 		return
 	for id: int in selected:
 		var u := sim.find(id)
-		if u.kind == lead.kind and u.ab <= 0.0:
+		if u.kind == lead.kind and sim.can_use(u):
 			sim.cast(id)
 
 
@@ -735,7 +745,7 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 		var caster := {}
 		for id: int in selected:
 			var u := sim.find(id)
-			if not u.is_empty() and u.kind == lead.get("kind", "") and u.ab <= 0.0 and (caster.is_empty() or u.pos.distance_to(p) < caster.pos.distance_to(p)):
+			if not u.is_empty() and u.kind == lead.get("kind", "") and sim.can_use(u) and (caster.is_empty() or u.pos.distance_to(p) < caster.pos.distance_to(p)):
 				caster = u
 		if not caster.is_empty() and sim.cast(caster.id, p):
 			_marks.append({"pos": px(p), "col": _col(caster.kind), "t": 0.0})
@@ -763,7 +773,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			picked = [u.id]
 			if ctrl or box.double or (_last_click.id == u.id and _time - _last_click.t < 0.35):
 				var view := Rect2(board_at(screen.position), screen.size / zoom / TILE)
-				picked = sim.units.filter(func(v: Dictionary) -> bool: return v.kind == u.kind and view.has_point(v.pos)).map(func(v: Dictionary) -> int: return v.id)
+				picked = sim.units.filter(func(v: Dictionary) -> bool: return v.kind == u.kind and not v.has("expires") and view.has_point(v.pos)).map(func(v: Dictionary) -> int: return v.id)
 			_last_click = {"t": _time, "id": u.id}
 			if u.room >= 0:
 				focus = u.room
@@ -774,7 +784,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 		for u: Dictionary in sim.units:
 			var c: Vector2 = px(_unit_drawn(u)) * zoom + pan
 			var rad: float = D.stats(u.kind).r * TILE * zoom
-			if c.clamp(r.position, r.end).distance_to(c) <= rad:
+			if not u.has("expires") and c.clamp(r.position, r.end).distance_to(c) <= rad:
 				picked.append(u.id)
 	if shift:
 		for id: int in picked:
@@ -792,6 +802,8 @@ func _unit_under(p: Vector2) -> Dictionary:
 	var bd := INF
 	for u: Dictionary in sim.units:
 		var d: float = _unit_drawn(u).distance_to(p)
+		if u.has("expires"):
+			continue # young live on their own
 		var reach: float = maxf(D.stats(u.kind).r + 0.25, _unit_dims(u).x * 0.4 / TILE)
 		if d < reach and d < bd:
 			bd = d
@@ -1272,6 +1284,17 @@ func _draw_zone(z: Dictionary) -> void:
 		Pix.disc(self, c, r, Color(0.2, 0.08, 0.04, 0.3))
 		Pix.ring(self, c, r, Color(Fx.EMBER, 0.45))
 		return
+	if z.kind == "mine":
+		Pix.disc(self, c, 4 * T, Ui.INK, true)
+		Pix.disc(self, c, 3 * T, Color("64748b"), true)
+		if z.arm <= 0.0 and int(_time * 3.0 + z.pos.x) % 2 == 0:
+			Pix.dot(self, c, 2, Color("ff5a3d"))
+		return
+	if z.kind == "storm":
+		var tone := Color("7fd6a0") if z.slow > 0.0 else Color("ffd45e")
+		Pix.disc(self, c, r, Color(tone, 0.16 * minf(1.0, z.t * 3.0)))
+		Pix.ring(self, c, r, Color(tone, 0.55 * minf(1.0, z.t * 3.0)))
+		return
 	var col: Color = {"volley": Ui.COL.archer, "charge": Ui.COL.sapper, "meteor": Fx.EMBER, "barrage": _col("thunderer")}.get(z.kind, Ui.BAD)
 	Pix.disc(self, c, r, Color(col, 0.12))
 	Pix.ring(self, c, r, Color(col, 0.8))
@@ -1312,7 +1335,8 @@ func _plate(c: Vector2, n: int) -> void:
 func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 	var c := px(t.pos)
 	if t.kind == "stone":
-		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base)
+		var grown: bool = D.UNITS.has(t.get("maker", "")) and D.UNITS[t.maker].pack == "plants"
+		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base, Color(0.7, 1.0, 0.55) if grown else Color.WHITE)
 		return
 	_plate(c, 16)
 	if Rich.has(t.kind):
@@ -1373,6 +1397,14 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		Pix.line(self, ground, c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
 	var ready: float = u.wind / D.WINDUP.get(s.role, 0.1) if u.wind > 0.0 else 0.0
 	var pose := anim.pose(u.id, u.face, ready, TILE)
+	if sim.hidden(u):
+		pose.tint.a = 0.55
+	if u.has("ghost"):
+		pose.tint *= Color(0.75, 1.0, 1.0, 0.7)
+	if u.ward_t > 0.0:
+		var bubble := maxf(_unit_dims(u).x, _unit_dims(u).y) * 0.62
+		Pix.disc(self, c, bubble, Color(BARK, 0.2))
+		Pix.ring(self, c, bubble, Color(BARK, 0.9))
 	pose.off += _hop(u.kind, u.id, u.walking)
 	var busy: bool = u.firing or (s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0)
 	if Rich.has(u.kind):
@@ -1392,6 +1424,10 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 	var s: Dictionary = D.BUGS[b.kind]
 	var air := _bug_air(b)
 	var c := _middle(b, air)
+	var prey: Dictionary = sim.find(b.target) if b.biting else {}
+	if prey.get("air", false):
+		# It leaps to claw at a flyer.
+		c.y -= LIFT * T * absf(sin((_time * D.BUGS[b.kind].rate + b.id * 0.37) * PI))
 	if air:
 		var d := _bug_dims(b)
 		Pix.line(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
@@ -1406,6 +1442,10 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 	else:
 		pose.off += _hop(b.kind, b.id, walking)
 		Sprites.draw(self, b.kind, _pose_frame(anim.attack_pose(b.id, ready, false), _frame(b.id, walking)), c + pose.off, s.r * TILE * 2.9, b.aim, base, tint * pose.tint, pose.tilt)
+	if b.get("fear", 0.0) > 0.0:
+		# Sweat flies off it as it runs.
+		for i in 2:
+			Pix.dot(self, c + Vector2(cos(b.aim + PI) * 8 * T, -8 * T - fmod(_time * 30.0 + i * 5.0, 8.0) * T * 0.5), 1, Color("bfe9ff"))
 	if b.stun > 0.0:
 		var top := c - Vector2(0, _bug_dims(b).y * 0.5)
 		for i in 3:
@@ -1621,7 +1661,7 @@ func _commands(lead: Dictionary) -> Array:
 		var auto: bool = a.get("auto", false)
 		out.append({"slot": out.size(), "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + a.name,
 			"title": ABILITY_KEYS.get(a.name, a.name.capitalize()), "text": ability_text(a), "hot": mode == "cast", "col": _col(lead.kind),
-			"wait": clampf(lead.ab / a.cd, 0.0, 1.0) if lead.ab > 0.0 else 0.0})
+			"wait": clampf(maxf(lead.ab / a.cd, 1.0 - lead.energy / maxf(1.0, a.get("energy", 0.0)) if a.has("energy") else 0.0), 0.0, 1.0)})
 	var md: Dictionary = s.get("mode", {})
 	if not md.is_empty():
 		out.append({"slot": out.size(), "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"), "px": "icon_" + md.name,
@@ -1645,9 +1685,16 @@ func _commands(lead: Dictionary) -> Array:
 	return out
 
 
-## A kind's description from its pack, for tooltips.
+## A kind's description from its pack, for tooltips, and its weight with any bonus some bug can suffer.
 func _desc(kind: String) -> String:
-	return D.stats(kind).get("desc", "") if D.UNITS.has(kind) else ""
+	if not D.UNITS.has(kind):
+		return ""
+	var s: Dictionary = D.stats(kind, true)
+	var out: String = s.get("weight", "").capitalize()
+	for w: String in s.get("bonus", {}):
+		if s.bonus[w] > 0.0 and D.BUGS.values().any(func(b: Dictionary) -> bool: return b.weight == w):
+			out += ", +%s damage to %s" % [_num(s.bonus[w]), w]
+	return "%s\n%s" % [s.get("desc", ""), out]
 
 
 ## What an ability does, for its tooltip.
@@ -1664,11 +1711,20 @@ func ability_text(a: Dictionary) -> String:
 		"barrage": "Fires a barrage that stuns where it lands.",
 		"siege": "Roots in place for long range and splash, with a\nblind spot up close. Instant in prep, slow in a wave.",
 		"burrow": "Digs in and shoots spines from under the ground.\nRooted while burrowed. Instant in prep, slow in a wave.",
+		"stim": "Trades a little health for faster shots and feet.",
+		"dominate": "Takes over the bug nearest the spot. It fights\nfor you for %d s." % roundi(a.get("time", 0.0)),
+		"copy": "Grows a second one of the troop you click, with\nless health, for %d s. Not heroes." % roundi(a.get("time", 0.0)),
+		"dig": "Click any other room: digs there with the %d\nground allies nearest it." % int(a.get("n", 0)),
+		"shield": "Shields every ally around it: soaks %d damage\nfor %d s." % [roundi(a.get("soak", 0.0)), roundi(a.get("time", 0.0))],
+		"fear": "Every bug around it runs away for %d s." % roundi(a.get("time", 0.0)),
+		"storm": "A storm of spores that hurts every bug standing in it.",
 		"hop": "Blinks to a spot in its room, or through a hall\ninto the next room.",
 	}.get(a.name, "")
 	if a.get("auto", false):
 		said += "\nFires by itself."
-	elif a.has("cd") and a.cd > 0.0:
+	if a.has("energy"):
+		said += "\nCosts %d energy." % roundi(a.energy)
+	elif a.has("cd") and a.cd > 0.0 and not a.get("auto", false):
 		said += "\nCooldown %d s." % roundi(a.cd)
 	return said
 
@@ -1922,7 +1978,7 @@ func _crossing(lead: Dictionary) -> String:
 		return "unload"
 	match sim.pack_of(lead):
 		"beasts":
-			return "tunnel" if not lead.air and sim.creep_ver > 0 and sim.creep.has(1) else ""
+			return "tunnel" if not lead.air and (sim.deep(lead) or (sim.creep_ver > 0 and sim.creep.has(1))) else ""
 		"plants":
 			return "" if Squad.has_trait(sim.ustats(lead), "root") else "regrow"
 	return ""
@@ -1977,7 +2033,7 @@ func _cross_button(lead: Dictionary) -> Dictionary:
 			if used == 0 or sim.room_at(lead.pos) < 0:
 				b.wait = 1.0
 		"tunnel":
-			b.text = "Burrows from creep and surfaces on creep\nin another room. Can't be hit underground."
+			b.text = "Digs to any spot in another room, creep or\nnone. Can't be hit underground." if sim.deep(lead) else "Burrows from creep and surfaces on creep\nin another room. Can't be hit underground."
 			if not selected.any(func(id: int) -> bool: return sim.can_tunnel(sim.find(id))):
 				b.wait = 1.0
 		"regrow":
@@ -2174,6 +2230,11 @@ func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 	if u.max_bark > 0.0:
 		top -= Vector2(0, 2 * T)
 		_hp_bar(top, w, u.bark / u.max_bark, BARK)
+	var cost: float = maxf(sim.ustats(u).get("ability", {}).get("energy", 0.0), Squad.trait_of(sim.ustats(u), "revive").get("energy", 0.0))
+	if cost > 0.0:
+		# Brighter once there is enough for a cast.
+		top -= Vector2(0, 2 * T)
+		_hp_bar(top, w, u.energy / D.ENERGY.max, ENERGY if u.energy >= cost else ENERGY.darkened(0.4))
 	var slots := sim.carry(u)
 	if slots > 0:
 		top -= Vector2(0, 3 * T)

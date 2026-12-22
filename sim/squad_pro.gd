@@ -90,24 +90,24 @@ func _spend(sim: Squad) -> void:
 ## Chips a unit is worth: its price, or a hero roll's.
 func _cost(kind: String) -> float:
 	var b := D.base_of(kind)
-	return float(D.SHOP[b]) if D.SHOP.has(b) else float(D.HERO_COST[int(D.UNITS[b].get("tier", 0))])
+	return float(D.SHOP[b]) / D.UNITS[b].get("brood", 1) if D.SHOP.has(b) else (0.0 if D.UNITS[b].get("hatch", false) else float(D.HERO_COST[int(D.UNITS[b].get("tier", 0))]))
 
 
 static func _tough(kind: String) -> float:
 	var s: Dictionary = D.stats(kind)
-	var bite: float = D.BUGS.basic.dmg
+	var bite: float = D.BUGS.basic.dmg + D.BUGS.basic.bonus.get(s.get("weight", ""), 0.0)
 	return (float(s.hp) + float(s.get("bark", 0.0))) * bite / maxf(1.0, bite - s.get("passive", {}).get("armor", 0.0))
 
 
 static func _is_front(kind: String) -> bool:
 	var s: Dictionary = D.stats(kind)
-	return not s.get("air", false) and not s.has("mode") and s.role in ["melee", "cone"] and _tough(kind) >= 180.0
+	return not s.get("air", false) and not s.has("mode") and s.role in ["melee", "cone"] and not s.get("hatch", false) and _tough(kind) >= 180.0
 
 
 ## What a chip of `kind` buys: toughness, healing, or damage a second to a crowd.
 static func worth(kind: String, want: String) -> float:
 	var s: Dictionary = D.stats(kind)
-	var cost := float(D.SHOP.get(kind, 1000))
+	var cost: float = float(D.SHOP.get(kind, 1000)) / s.get("brood", 1)
 	if want == "body":
 		return _tough(kind) / cost if _is_front(kind) else 0.0
 	if want == "heal":
@@ -119,12 +119,16 @@ static func worth(kind: String, want: String) -> float:
 	var hits := 1.0
 	if s.role == "cone":
 		hits = 2.0 * s.range
+	elif s.has("line"):
+		hits = clampf(s.range * 0.6, 1.0, 5.0)
+	elif s.has("multi") or s.has("bounce"):
+		hits = float(s.get("multi", 1)) + 0.8 * s.get("bounce", 0)
 	elif s.get("splash", 0.0) > 0.0 or s.has("cleave"):
 		hits = bunch(s.get("splash", s.get("cleave", 0.0)))
-	var out: float = s.dmg * (1.0 if s.role == "cone" else float(s.rate)) * hits * D.ALLY_POWER
+	var out: float = s.dmg * (1.0 if s.role == "cone" else float(s.rate)) * hits * D.ALLY_POWER * D.edge(s, D.BUGS.basic.weight)
 	var a: Dictionary = s.get("ability", {})
 	if a.has("dmg") and a.has("radius"):
-		out += minf(a.dmg, D.BUGS.basic.hp) * bunch(a.radius) / a.cd
+		out += minf(a.dmg, D.BUGS.basic.hp) * bunch(a.radius) / maxf(a.cd, a.get("energy", 0.0) / D.ENERGY.regen)
 	return out / cost
 
 
@@ -179,7 +183,7 @@ func _form_room(sim: Squad, r: int) -> void:
 	var ground: Array = []
 	var air: Array = []
 	for u: Dictionary in sim.units:
-		if u.room != r:
+		if u.room != r or u.has("expires"):
 			continue
 		if u.moded or D.stats(u.kind).speed <= 0.0:
 			taken.append([u.pos, D.stats(u.kind).r])
@@ -264,14 +268,23 @@ func _cast(sim: Squad) -> void:
 	for u: Dictionary in sim.units:
 		var s := sim.ustats(u)
 		var a: Dictionary = s.get("ability", {})
-		if a.is_empty() or u.ab > 0.0 or u.shift > 0.0 or a.get("auto", false) or a.get("rebuild", false) or asked.has([u.kind, u.room]):
+		if a.is_empty() or not sim.can_use(u) or a.get("auto", false) or a.get("rebuild", false) or asked.has([u.kind, u.room]):
 			continue
 		asked[[u.kind, u.room]] = true
 		var pick := {}
 		match a.name:
-			"volley", "charge", "meteor", "barrage":
+			"volley", "charge", "meteor", "barrage", "storm":
 				pick = _aim(sim, u, a, speed, doom)
-			"nova", "quake":
+			"dominate":
+				# The heavy ones are worth turning.
+				for b: Dictionary in sim.near(u.pos, a.reach):
+					if D.BUGS[b.kind].weight == "heavy" and b.hp > pick.get("worth", 0.0):
+						pick = {"at": b.pos, "worth": b.hp}
+			"shield":
+				var n := sim.near(u.pos, a.radius + 1.0).size()
+				if n >= 5:
+					pick = {"at": u.pos, "worth": n * 60.0}
+			"nova", "quake", "fear":
 				var n := sim.near(u.pos, a.radius).size()
 				if n >= 6:
 					pick = {"at": u.pos, "worth": n * 100.0}

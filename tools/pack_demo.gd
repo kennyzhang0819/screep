@@ -76,7 +76,7 @@ func _families(pack: String) -> Array:
 	var heroes: Array = []
 	for k: String in D.UNITS:
 		var d: Dictionary = D.UNITS[k]
-		if d.get("pack", "") != pack or d.has("from"):
+		if d.get("pack", "") != pack or d.has("from") or d.get("hatch", false):
 			continue
 		if d.get("paths", []).is_empty():
 			heroes.append(k)
@@ -145,8 +145,9 @@ func _feed(dt: float) -> void:
 	spawned += dt * (2.2 if scenes[at][0] in ["tanks", "bombs", "engine", "walkers", "riders"] else 1.6)
 	while spawned >= 1.0 and sim.bugs.size() < 14 and clock > 1.0:
 		spawned -= 1.0
-		var hp := 130.0
-		sim.bugs.append({"id": sim._id(), "kind": "basic", "pos": c + Vector2(5.6, rng.randf_range(-2.4, 2.4)), "hp": hp, "max_hp": hp, "cd": 0.0, "stun": 0.0, "slow": 0.0,
+		var kind := "brute" if rng.randf() < 0.12 else "basic"
+		var hp := 400.0 if kind == "brute" else 130.0
+		sim.bugs.append({"id": sim._id(), "kind": kind, "pos": c + Vector2(5.6, rng.randf_range(-2.4, 2.4)), "hp": hp, "max_hp": hp, "cd": 0.0, "stun": 0.0, "slow": 0.0,
 			"slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": PI, "look": rng.randi_range(0, 9), "biting": false})
 		sim._ids[sim.bugs[-1].id] = sim.bugs[-1]
 	spawned = minf(spawned, 3.0)

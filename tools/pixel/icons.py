@@ -153,6 +153,142 @@ def charge():  # a round bomb with a lit fuse
     return pen.done()
 
 
+@icon("icon_stim")
+def stim():  # a red syringe
+    return ascii16([
+        "................",
+        "...........gg...",
+        "..........gll...",
+        "...........gg...",
+        "........lg.g....",
+        ".......lrrg.....",
+        "......lrrrg.....",
+        ".....lrrrg......",
+        "....lrmrg.......",
+        "....lrrg........",
+        ".....lg.........",
+        "....g...........",
+        "...g............",
+        "..g.............",
+    ])
+
+
+@icon("icon_storm")
+def storm():  # a spore cloud raining
+    return ascii16([
+        "................",
+        "......yyyy......",
+        "....yyyyyyyy....",
+        "..yyyyyoyyyyyy..",
+        ".yyyoyyyyyyoyyy.",
+        ".yyyyyyoyyyyyyy.",
+        "..oyyyyyyyyoyo..",
+        "................",
+        "...f...f...f....",
+        "...f..ff..ff....",
+        "..f...f...f.....",
+        "................",
+        ".....f...f......",
+        "....ff..ff......",
+        "....f...f.......",
+    ])
+
+
+@icon("icon_dominate")
+def dominate_():  # an eye in a ring of mind-light
+    return ascii16([
+        "................",
+        "......pppp......",
+        "....pp....pp....",
+        "...p........p...",
+        "..p...vwwv...p..",
+        "..p..vwXXwv..p..",
+        ".p..vwwXXwwv..p.",
+        "..p..vwXXwv..p..",
+        "..p...vwwv...p..",
+        "...p........p...",
+        "....pp....pp....",
+        "......pppp......",
+        ".......vv.......",
+        "......v..v......",
+    ])
+
+
+@icon("icon_fear")
+def fear_():  # a shrieking beak and its sound
+    return ascii16([
+        "................",
+        "....oooo........",
+        "..ooooooo.....r.",
+        ".oooXoooo...r..r",
+        ".oooXooooyy.r..r",
+        ".ooooooyyy..r..r",
+        ".oooooXXXX..r..r",
+        ".ooooooyyy..r..r",
+        ".oooooooo.yyr..r",
+        "..ooooooo...r..r",
+        "....oooo......r.",
+        "................",
+    ])
+
+
+@icon("icon_dig")
+def dig_():  # a hole and the shovel hand that made it
+    return ascii16([
+        "................",
+        "....nnnnnn......",
+        "..nnnqqqqnnn....",
+        ".nnXXXXXXXXnn...",
+        ".nXXXXXXXXXXn...",
+        ".nXXXXXXXXXXn...",
+        "............ll..",
+        "...........lgg..",
+        "..........lgg...",
+        ".........ngg....",
+        "........nn......",
+        ".......nn.......",
+        "......nn........",
+    ])
+
+
+@icon("icon_copy")
+def copy_():  # one figure and its twin
+    return ascii16([
+        "................",
+        "...ff...........",
+        "..ffff..........",
+        "...ff....bb.....",
+        "..ffff..bbbb....",
+        ".ffffff..bb.....",
+        ".f.ff.f.bbbb....",
+        "...ff..bbbbbb...",
+        "..f..f.b.bb.b...",
+        "..f..f...bb.....",
+        "........b..b....",
+        "........b..b....",
+    ])
+
+
+@icon("icon_shield")
+def shield_():  # someone safe in a bubble of light
+    return ascii16([
+        "................",
+        "......bbbb......",
+        "....bb....bb....",
+        "...b........b...",
+        "..b....yy....b..",
+        "..b...yyyy...b..",
+        ".b.....yy.....b.",
+        ".b....yyyy....b.",
+        ".b...yyyyyy...b.",
+        "..b...yyyy...b..",
+        "..b...y..y...b..",
+        "...b........b...",
+        "....bb....bb....",
+        "......bbbb......",
+    ])
+
+
 @icon("icon_mend")
 def mend():  # a red heart with a white plus
     return ascii16([

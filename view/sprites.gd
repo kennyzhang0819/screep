@@ -173,7 +173,7 @@ static func screen_scale(ci: CanvasItem, base := Transform2D.IDENTITY) -> float:
 ## ("emoji" in data/squad/packs/*.json). Creatures listed in TURN are seen from above and turn
 ## to walk; everyone else stands upright and only mirrors to face left or right.
 const GLYPH := {
-	"basic": "🧟", "fast": "🪳", "tank": "🪲", "spitter": "🦂", "boss": "🕷️",
+	"brute": "🧟‍♂️", "basic": "🧟", "fast": "🪳", "tank": "🪲", "spitter": "🦂", "boss": "🕷️",
 	"glue": "🍯", "flame": "🔥", "mortar": "💣", "lightning": "⚡", "laser": "🔦", "stone": "🪨",
 	"hive": "🏰",
 }

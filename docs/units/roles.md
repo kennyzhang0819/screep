@@ -1,0 +1,99 @@
+# What each unit is for
+
+Every unit does the job of the StarCraft II unit it comes from, so no two feel alike. `catalog.csv` lists the sources; this page says what must stay true when numbers change. The numbers themselves are in the pack JSON.
+
+## Light and heavy
+
+- Every unit and bug has a `weight`: `light` (flesh, small, quick) or `heavy` (plated or huge).
+- `bonus` is extra damage a hit does to one weight: `"bonus": {"light": 9}`. It works on every kind of attack.
+- The zombie is light, and its bite does extra to light units (`BUGS.basic.bonus`). So light units want to be fast, far away or many, and heavy ones hold the line.
+- The brute is heavy: big, slow, few in each wave (`BRUTES`), with armor that takes a flat share off every hit (never more than 80% of it). Many small hits do little to it; big hits and a bonus against heavy break it.
+- **It must show.** Light units are drawn small or medium in cloth, leather, bare skin, hide, leaf or petal, with no metal plate; what they carry may be metal. Heavy units are medium or big, in plate, shell, stone or thick bark. `tests/squad_check.gd` checks the drawn sizes.
+
+## Energy
+
+Spellcasters pay for their ability with energy (`"energy": cost` in the ability) instead of a long cooldown: a bar of 100 that starts at 75 and fills by 4 a second, also between waves (`ENERGY`). A rested caster can cast twice in a row, then has to wait. Casters: Medic, Nurse Bee, Sporecaller, Bulb Ward and their paths; Sage, Night Agent, Copy Vine, Grave Bloom and Elder Bloom. Muscle and machines keep cooldowns, as in the source: stim, seed hop, the Thunderer's barrage, a hero's leap or meteor.
+
+## Flyers
+
+- Flyers pass over rock and ground bodies but push apart from each other, so they cannot stack.
+- A bug with nothing on the ground to bite leaps at a flyer within a tile of it (`AIR_BITE`). So flyers are safe behind or above a line that holds, and bleed when they hover alone over the horde.
+
+## Humans
+
+| Unit | Source | Weight | Its job, and what makes it different |
+|---|---|---|---|
+| Guard | Zealot | light | Sturdy melee line; the one that never leaves its post |
+| Archer | Marine | light | Cheap steady shooter; stims itself in a fight, paying health for speed (medics pay it back) |
+| Flamer | Firebat | heavy | Short fire cone, strong against light |
+| Medic | Medic | light | Heals, cannot fight; its big mend costs energy |
+| Sapper | Marauder | heavy | Tough shooter whose shells slow; made to kill heavy things |
+| Builders | SCV, Scientist and other workers | light | Set down turrets |
+| Howitzer | Siege Tank | heavy | Roots for huge range and splash, blind up close |
+| Walker | Goliath | heavy | Twin guns that fire at two bugs at once |
+| Buggy | Hellion | light | Very fast and fragile; burns a whole line at once, strong against light |
+| Rover | Cyclone | heavy | Locks on: each shot at the same bug hits harder |
+| Hauler | Hercules | heavy | Unarmed air transport |
+
+Paths keep the job and push it: Marksman (Ghost) snipes unseen, Outrider (Vulture) leaves mines, Thunderer (Thor) adds a barrage, Lineman (EMP) stuns.
+
+## Beasts
+
+| Unit | Source | Weight | Its job, and what makes it different |
+|---|---|---|---|
+| Dire Wolf | Zergling | light | Small, fastest on foot, dies in a few bites, and one buy gives two |
+| Quillback | Hydralisk | light | High damage at range on a thin body |
+| Snapper | Roach | heavy | Cheap, tough, short range, heals fast |
+| Bile Toad | Ravager | light | Lobs over the line |
+| Burrower | Lurker | heavy | Harmless above ground; burrowed it is unseen and its spines hit everything in a line |
+| Glaive Bat | Mutalisk | light | Fast flyer whose glaive bounces to two more bugs |
+| Brute Bear | Aberration | heavy | One big slow body with big hits |
+| Rhino | Ultralisk | heavy | Cleaves, and its charge dazes what it lands on |
+| Mammoth | Wild Ultralisk | heavy | The biggest wall; stomps |
+| Brood Nest | Swarm Host | heavy | Never fights: hatches short-lived biters, and spreads creep |
+| Nurse Bee | Queen | light | Heals and spreads creep |
+
+## Plants
+
+| Unit | Source | Weight | Its job, and what makes it different |
+|---|---|---|---|
+| Thornblade | Centurion | light | Charges, and the landing dazes every bug around it |
+| Bramble Strider | Stalker | heavy | Blinks (its Swift path is light) |
+| Bulb Ward | Sentry | light | Hardly fights: armours allies near it and grows a wall on demand |
+| Ironbark | Immortal | heavy | Slow anti-heavy cannon; the first bite raises a barrier that soaks a burst |
+| Sporecaller | High Templar | light | Very fragile, almost no attack; its spore storm melts a crowd, for energy |
+| Heartwood | Pylon | heavy | Roots the room |
+
+## Heroes
+
+A hero earns its price with something no troop can do, not with size. Most are small and light, and some hardly fight. Each has one trick.
+
+| Hero | Source | Weight | Its trick |
+|---|---|---|---|
+| Night Agent | Nova (Domination) | light | Takes over a bug, brute or not: it fights for you for 25 s |
+| Tinkerer | Egon Stetmann | light | Allies near him get energy and abilities back twice as fast |
+| Sage | Karass (Shield Restore) | light | Shields every ally around it |
+| Warden | Talandar | heavy | Walls the lane off |
+| Iron Sergeant | Sgt. Hammer | heavy | The longest siege gun |
+| Gobbler | The Turking (Terrifying Gobble) | light | Every bug around it runs back the way it came |
+| Old Mole | the Nydus Worm's job | light | Digs to any room and takes eight ground allies of any pack along |
+| Pack Alpha | Dehaka | heavy | Leaps in; allies around it hit harder |
+| Sky Eagle | Guardian | heavy | Slow air artillery with the longest reach on the move |
+| Copy Vine | Imitator | light | Grows a second one of any troop for 20 s, but not of a hero |
+| Nightshade | Zeratul | light | Unseen, and blinks |
+| Pollen Mother | Carrier | heavy | Its drones strike four bugs at once |
+| War Engine (great) | Xanthos | heavy | Speeds up every gun around it |
+| Dragon (great) | Yagdra | heavy | Flies, and calls a meteor |
+| Titan (great) | Brutalisk (Deep Tunnel) | heavy | The one giant that can go to any room: it tunnels without creep |
+| Grave Bloom (great) | Void Reanimator | light | Stands the fallen of its room up again, once each, while its energy lasts |
+| Elder Bloom (great) | Archon | heavy | Nearly all bark; a stunning nova |
+
+## Standing and charging
+
+In battle every unit holds its spot. Two kinds of exception, both without orders: a unit with `charge` dashes at a bug in its range, stays out for a moment (`CHARGE_STAY`) and walks back to its post, so it leaves a gap; and young or turned zombies (`hatch`) run at the bugs by themselves.
+
+## Traits these jobs use
+
+In a unit's JSON. `passive` traits: `charge` {range, speed, cd, stun, radius}, `hidden` (bugs never pick it; in a mode's `set` it holds only there), `barrier` {soak, time, every}, `lock` {step, max} (more damage for each shot at the same bug), `spawn` {kind, n, every, life}, `mine` {dmg, radius, every, max}, `deep` (tunnels with no creep), `revive` {hp, energy}, and `aura.armor` and `aura.charge` (how much faster others recharge). Top level: `multi` (targets shot at once), `bounce` (extra bugs a shot jumps to), `line` (half width of a hit on everything out to the range), `stun`, `brood` (bodies per buy). Abilities: `stim` {time, cost, rate, speed}, `storm` {radius, dmg, time, slow}, `dominate` {reach, time}, `copy` {reach, time, hp}, `dig` {radius, n, speed}, `shield` {radius, soak, time}, `fear` {radius, time}; any ability may have an `energy` cost.
+
+A path that must drop a trait of its base sets it to null.

@@ -5,9 +5,10 @@ from core import Fig, PACK
 
 AIMS = (-60, -30, 0, 30, 60)  # degrees a gun, bow or nozzle can point, facing right
 
-# Joints, in base-canvas pixels. n: canvas, foot: ground row, body: torso patch corner, neck: head patch corner.
+# Joints, in base-canvas pixels. SMALL is for light units, HEAVY for plated infantry. n: canvas, foot: ground row, body: torso patch corner, neck: head patch corner.
 SMALL = dict(map=(1.0, 0.0, 1.0, 0.0), n=20, foot=18, body=(6, 8), neck=(3, 0), hip=(8, 9), hip_y=13, near=(7, 9), far=(10, 9), leg=2, step=3.2, stand=(6, 9), arm=2)
 ARMOR = dict(map=(1.14, 0.4, 1.16, 0.6), n=24, foot=22, body=(7, 10), neck=(7, 1), hip=(8, 12), hip_y=16, near=(9, 12), far=(14, 12), leg=3, step=3.6, stand=(6, 12), arm=3)
+HEAVY = dict(map=(1.34, 0.6, 1.36, 0.8), n=28, foot=26, body=(8, 12), neck=(9, 2), hip=(9, 14), hip_y=20, near=(10, 14), far=(17, 14), leg=4, step=3.8, stand=(7, 14), arm=4)
 GIANT = dict(map=(1.36, 0.6, 1.42, 0.6), n=30, foot=28, body=(9, 12), neck=(8, 2), hip=(11, 16), hip_y=21, near=(12, 15), far=(18, 15), leg=4, step=4.4, stand=(8, 16), arm=3)
 
 
@@ -59,7 +60,7 @@ class Human:
         w = self.geo["arm"]
         x, y = round(p[0]), round(p[1])
         c = {(x, y): (self.glove, 4 - dark), (x + 1, y): (self.glove, 5 - dark), (x, y + 1): (self.glove, 3 - dark), (x + 1, y + 1): (self.glove, 4 - dark)}
-        if w == 3:
+        if w >= 3:
             c.update({(x + 2, y): (self.glove, 4 - dark), (x + 2, y + 1): (self.glove, 3 - dark), (x + 1, y + 2): (self.glove, 2 - dark), (x, y + 2): (self.glove, 2 - dark)})
         f.paint(c)
 

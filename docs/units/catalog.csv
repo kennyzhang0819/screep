@@ -1,22 +1,22 @@
 source_name,source_id,source_draw,source_role,pack,screep_kind,screep_name,emoji,role,ability_kind,ability_idea,path_of,priority,status,note
-Zealot,Zealot,General,100hp+50sh; melee; Charge,humans,guard,Guard,💂,melee,passive,armored front-line blocker,,1,implemented,
-Aiur Zealot,ZealotAiur,General,"100hp+50sh; melee; Charge, Whirlwind",humans,berserker,Berserker,🧌,melee,passive,no armor; fast cleaving hits,guard,1,implemented,
+Zealot,Zealot,General,100hp+50sh; melee; Charge,humans,guard,Guard,💂,melee,passive,sturdy melee soldier who holds the line,,1,implemented,
+Aiur Zealot,ZealotAiur,General,"100hp+50sh; melee; Charge, Whirlwind",humans,berserker,Berserker,🧌,melee,passive,"trades armour for fury: dashes out at bugs, hits hard and fast, and cleaves",guard,1,implemented,
 Giant Zealot,ZealotGiant,General,160hp+100sh; melee; Charge,humans,bulwark,Bulwark,👮,melee,passive,more armor; taunts bugs around it every 7 s,guard,1,implemented,
 Sentinel,ZealotPurifier,General,100hp+50sh; melee; Charge,humans,reborn,Reborn,💂‍♀️,melee,passive,once per round stands back up at half hp,guard,3,idea,
 Giant Aiur Zealot,ZealotAiurGiant,Morph,160hp+100sh; melee; Charge,humans,,,,,,,bulwark,3,merged,giant forms of the base melee unit
 Giant Sentinel,ZealotPurifierGiant,Morph,160hp+100sh; melee; Charge,humans,,,,,,,bulwark,3,merged,giant forms of the base melee unit
 Prisoner Zealot,PrisonZealot,General,"100hp+100sh; melee; Charge, Psionic Gloves",humans,,,,,,,guard,3,merged,prisoner form of the base melee unit
 Tal'darim SlAiur,ZealotTaldarim,General,"100hp+50sh; melee; Life Leech, Charge",humans,,,,,,,berserker,3,merged,life-leech blade form
-Marine,Marine,General,45hp; attack; Stimpack,humans,archer,Archer,🧝,ranged,active,steady ranged fire; Q: volley on an area,,1,implemented,
-Ghost,Ghost,Support,"100hp; range 6; NukeCalldown, EMP",humans,marksman,Marksman,🕵️,ranged,none,"long range, slow heavy shots, no volley",archer,1,implemented,
+Marine,Marine,General,45hp; attack; Stimpack,humans,archer,Archer,🧝,ranged,auto,"cheap, steady shooter. Stims itself in a fight: a little health for much faster shots",,1,implemented,
+Ghost,Ghost,Support,"100hp; range 6; NukeCalldown, EMP",humans,marksman,Marksman,🕵️,ranged,passive,unseen sniper: bugs never go for it. Heavy shots from far behind the line,archer,1,implemented,
 Sons of Korhal,MengskMarine,General,"55hp; range 6; Stimpack, Combat Shield",humans,shieldbearer,Shieldbearer,🧝‍♀️,ranged,passive,"carries a buckler: armor, slower shots",archer,3,idea,
-Elite Marine,Marine_BlackOps,General,120hp; attack; Super Stimpack,humans,skirmisher,Skirmisher,🥷,ranged,active,"fast, rapid fire, shorter range",archer,1,implemented,
+Elite Marine,Marine_BlackOps,General,120hp; attack; Super Stimpack,humans,skirmisher,Skirmisher,🥷,ranged,auto,fast veteran with a stronger stim,archer,1,implemented,
 Emperor's Shadow,GhostMengsk,General,"200hp; range 6; Hold Fire, Pyrokinetic Immolation",humans,,,,,,,marksman,3,merged,sniper variants
 Ghost Vulture,GhostVulture,General,"175hp; no attack; Snipe, NukeCalldown",humans,,,,,,,marksman,3,merged,sniper variants
 Spec Ops Ghost,GhostFemale_BlackOps,General,"150hp; range 6; Snipe, EMP",humans,,,,,,,marksman,3,merged,sniper variants
 Tauren Space Marine,TaurenSpaceMarine,General,"150hp; range 7; StimMarauder, Bullet Barrage",humans,,,,,,,shieldbearer,3,merged,shielded or big rifle infantry
 War Pig,WarPig,General,"65hp; attack; Stimpack, Combat Shield",humans,,,,,,,shieldbearer,3,merged,shielded or big rifle infantry
-Firebat,Firebat,General,145hp; range 2; StimMarauder,humans,flamer,Flamer,🧑‍🚒,cone,passive,short flame cone; leaves napalm when it dies,,1,implemented,
+Firebat,Firebat,General,145hp; range 2; StimMarauder,humans,flamer,Flamer,🧑‍🚒,cone,passive,"armoured, with a short fire cone that burns light bodies. Leaves fire where it falls",,1,implemented,
 Frostbat,MengskFirebat,General,"185hp; range 2; Frostwave Gunner, StimMarauder",humans,frostcaller,Frostcaller,🧞,cone,passive,cone chills bugs,flamer,1,implemented,
 Devil Dog,DevilDog,General,175hp; range 2; StimMarauder,humans,incinerator,Incinerator,🦹,cone,passive,"longer, hotter cone; bigger napalm",flamer,1,implemented,
 Poisonbat,Poisonbat,Morph,"175hp; range 2; StimMarauder, Poison",humans,venomist,Venomist,👩‍🚒,cone,passive,cone poisons; ticks after the bug leaves,flamer,3,idea,
@@ -25,9 +25,9 @@ Medic,Medic,Support,"60hp; no attack; Heal, Flare",humans,medic,Medic,🧑‍⚕
 Skibi's Angel,MercMedic,General,"75hp; no attack; Dual Healing, Super Heal",humans,angel,Saint,🧑‍⚕️,heal,auto,stronger heals,medic,1,implemented,
 Infested Medic,InfestedMedic,General,250hp; no attack; Heal,humans,combat_medic,Combat Medic,🦸,ranged,auto,tough medic that also shoots,medic,1,implemented,
 Field Response Theta,MengskMedic,General,75hp; no attack; Advanced Healing,humans,,,,,,,angel,3,merged,elite healer
-Marauder,Marauder,General,125hp; range 6; Magrail Munitions,humans,sapper,Sapper,👷,lob,active,lobbed charges with splash; Q: big charge,,1,implemented,
-Marauder Commando,Marauder_BlackOps,General,"210hp; range 6; Magrail Munitions, StimMarauder",humans,demolisher,Demolisher,🤹,lob,active,bigger charge; blows up when it dies,sapper,1,implemented,
-Dominion Kill Team,DominionKillTeam,General,"125hp; range 6; Concussive Shells, Stimpack",humans,grenadier,Grenadier,🤾,lob,none,"faster, shorter lobs",sapper,1,implemented,
+Marauder,Marauder,General,125hp; range 6; Magrail Munitions,humans,sapper,Sapper,👷,ranged,passive,"tough heavy trooper. Its shells slow what they hit, and are made to break armour",,1,implemented,
+Marauder Commando,Marauder_BlackOps,General,"210hp; range 6; Magrail Munitions, StimMarauder",humans,demolisher,Demolisher,🤹,ranged,passive,"tougher, with shells that burst, and blows up when it falls",sapper,1,implemented,
+Dominion Kill Team,DominionKillTeam,General,"125hp; range 6; Concussive Shells, Stimpack",humans,grenadier,Grenadier,🤾,ranged,passive,"fires faster, and its shells slow bugs more",sapper,1,implemented,
 Elite Marauder,MengskMarauder,General,150hp; range 6; StimMarauder,humans,,,,,,,demolisher,3,merged,heavy grenade infantry
 Hammer Securities,HammerSecurity,General,150hp; range 6; StimMarauder,humans,,,,,,,demolisher,3,merged,heavy grenade infantry
 "Kev ""Rattlesnake"" West",TychusMarauder,Special,"625hp; range 6; Deploy Revitalizer, Secret Stash Stimpack",humans,,,,,,,sapper,3,merged,outlaw grenadier hero
@@ -51,7 +51,7 @@ Kel-Morian Worker,KelMorianWorker,General,"90hp; no attack; Build Railgun Turret
 Perdition Turret,PerditionTurret,Support,350hp; range 4,humans,forgemaster,Forgemaster,🧔,builder,active,Q in prep: one flame turret that lasts the whole round,welder,1,implemented,
 Miner,MinerMale,General,"275hp; range 2.5 splash; Combat Drugs, Explosive Drill",humans,strongarm,Strongarm,🏋️,cone,passive,no turret; armored flame fighter,welder,1,implemented,
 SCV,SCV,Support,"45hp; melee; Advanced Construction, Build Automated Refinery",humans,mechanic,Mechanic,🧑‍🔧,builder,active,Q in prep: lightning turret; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
-EMP Scrambler,ShadowScrambler,Support,"350hp; no attack; EMP Nova, EMP",humans,lineman,Lineman,🧗,builder,none,no turret; heavy long-range zaps,mechanic,1,implemented,
+EMP Scrambler,ShadowScrambler,Support,"350hp; no attack; EMP Nova, EMP",humans,lineman,Lineman,🧗,builder,passive,gives up building; its shock gun stuns what it hits,mechanic,1,implemented,
 HH SCV,HHSCV,General,"45hp; melee; CommandCenter, SupplyDepot",humans,technician,Technician,🧑‍💻,builder,active,Q in prep: one lightning turret that lasts the whole round,mechanic,1,implemented,
 Science Officer,DOMScientist,General,"75hp; no attack; Precision Repair, Place Turrey",humans,,,,,,,technician,3,merged,worker and repair variants
 Scientist Officer,ScientistOfficer,General,"75hp; no attack; Dual Repair, Place Turrey",humans,,,,,,,technician,3,merged,worker and repair variants
@@ -92,25 +92,25 @@ Cannon Tank,CannonTank,General,210hp; range 10,humans,,,,,,,howitzer,3,merged,ta
 Infested Siege Tank,StukovInfestedSiegeTankUprooted,General,"200hp; range 7; Root, Volatile Biomass",humans,,,,,,,howitzer,3,merged,tank variants
 Plague Siege Tank,NovaInfestedSiegeTankUprooted,General,"180hp; range 7; Root, Plagued Munitions",humans,,,,,,,howitzer,3,merged,tank variants
 Shock Division,SiegeTankMengsk,General,"230hp; range 7; Siege Mode, Royal Guard of the Dominion",humans,,,,,,,bastion,3,merged,royal siege tank
-Goliath,Goliath,General,175hp; range 6; Multi-Lock Weapons System,humans,walker,Walker,🤖,melee,passive,slow armored stomping walker; cleaves; repairs itself to half,,1,implemented,machines pack being built now
-Strike Goliath,Goliath_BlackOps,General,450hp; range 6,humans,aegis,Aegis,🛡️,melee,passive,"heavy armor, thorns, taunts",walker,1,implemented,
-Thor,Thor,General,"400hp; range 10 splash; Emergency Repair, 250mm Strike Cannons",humans,thunderer,Thunderer,🚀,melee,active,Q: barrage that stuns,walker,1,implemented,
+Goliath,Goliath,General,175hp; range 6; Multi-Lock Weapons System,humans,walker,Walker,🤖,ranged,passive,twin-gun walker: fires at two bugs at once,,1,implemented,machines pack being built now
+Strike Goliath,Goliath_BlackOps,General,450hp; range 6,humans,aegis,Aegis,🛡️,ranged,passive,armoured elite walker: fires at three bugs at once,walker,1,implemented,
+Thor,Thor,General,"400hp; range 10 splash; Emergency Repair, 250mm Strike Cannons",humans,thunderer,Thunderer,🚀,ranged,active,towering twin-gun walker that repairs itself to half. Q: a rocket barrage that stuns,walker,1,implemented,
 Blackhammer,MengskThor,General,"500hp; range 10 splash; 330mm Barrage Cannons, Javelin Missile",humans,,,,,,,thunderer,3,merged,heavy mech variants
 Bulwark Company,MengskGoliath,General,275hp; range 6,humans,,,,,,,aegis,3,merged,armored walker variants
 Crane Robot,CraneRobot,General,"325hp; melee; FireSuppressionSystems, Steel Shield",humans,,,,,,,aegis,3,merged,armored walker variants
 Mengsk Blackhammer,ThorMengsk,General,"800hp; range 10 splash; Overwatch Mode, Royal Guard of the Dominion",humans,,,,,,,thunderer,3,merged,heavy mech variants
 Spartan Company,SpartanCompany,General,200hp; range 6,humans,,,,,,,aegis,3,merged,armored walker variants
 Warhound,WarHound,General,280hp; range 7; FireSuppressionSystems,humans,,,,,,,aegis,3,merged,armored walker variants
-Hellion,Hellion,General,90hp; range 4.5; Hellbat Mode,humans,buggy,Buggy,🏎️,cone,passive,fast flame buggy,,1,implemented,machines pack being built now
-Vulture,Vulture,General,"75hp; range 6; Deploy Spider Mine, Ignite Afterburners",humans,outrider,Outrider,🏍️,cone,passive,fast bike that regenerates,buggy,1,implemented,
-Hellion Ranger,HellionBlackOps,General,150hp; attack; Hellbat Mode,humans,torcher,Torcher,🚒,cone,passive,"armored, slower, bigger flame",buggy,1,implemented,
+Hellion,Hellion,General,90hp; range 4.5; Hellbat Mode,humans,buggy,Buggy,🏎️,ranged,passive,the fastest wheels and thin skin. Its jet of fire burns every light body in a line,,1,implemented,machines pack being built now
+Vulture,Vulture,General,"75hp; range 6; Deploy Spider Mine, Ignite Afterburners",humans,outrider,Outrider,🏍️,ranged,passive,even faster bike with a single gun. Drops mines where it fights,buggy,1,implemented,
+Hellion Ranger,HellionBlackOps,General,150hp; attack; Hellbat Mode,humans,torcher,Torcher,🚒,cone,passive,"stands and fights: armoured, slower, with a wide cone of fire",buggy,1,implemented,
 Elite Hellion,MercHellion,General,120hp; range 7 splash,humans,,,,,,,torcher,3,merged,flame car variants
 Elite Vulture,MercVulture,General,"130hp; range 6; Deploy Spider Mine, Spider Mine Deployment",humans,,,,,,,outrider,3,merged,bike variant
 HH Hellion,HHHellion,General,"90hp; range 6 splash; Hellbat Mode, Tar Bombs",humans,,,,,,,torcher,3,merged,flame car variants
 Outback Hunter,MengskHellion,General,120hp; attack,humans,,,,,,,torcher,3,merged,flame car variants
-Cyclone,Cyclone,General,"200hp; range 6; Lock On, Mag-Field Accelerator",humans,rover,Rover,🛻,ranged,passive,gun rover,,1,implemented,machines pack being built now
+Cyclone,Cyclone,General,"200hp; range 6; Lock On, Mag-Field Accelerator",humans,rover,Rover,🛻,ranged,passive,hover gun that locks on: every shot at the same bug hits harder than the last,,1,implemented,machines pack being built now
 Tornado,Tornado,General,"120hp; range 6; Scan Move, Tornado Missile",humans,command_car,Command Car,🚓,ranged,passive,aura that buffs allies,rover,1,implemented,
-Diamondback,Diamondback,General,"180hp; range 6; Fire on the Move, Chain Railgun",humans,lancer,Lancer,🚙,ranged,passive,long-range rail gun,rover,1,implemented,
+Diamondback,Diamondback,General,"180hp; range 6; Fire on the Move, Chain Railgun",humans,lancer,Lancer,🚙,ranged,passive,"longer rail gun that breaks armour, and locks on",rover,1,implemented,
 A.R.E.S.,Warbot,General,"500hp; range 9 splash; Energy Recharge, Equip 120mm Cannon",humans,,,,,,,rover,3,merged,modular gun platform
 Infested Diamondback,StukovInfestedDiamondBack,General,"250hp; range 8; Fire on the Move, Fungal Snare",humans,,,,,,,lancer,3,merged,rail hovertank variants
 Red Adder,MengskDiamondback,General,"250hp; range 6; Fire on the Move, Chain Railgun",humans,,,,,,,lancer,3,merged,rail hovertank variants
@@ -133,39 +133,39 @@ Spe-Hercules,Hercules,General,"500hp; no attack; Rapid Deployment, Tactical Jump
 Predator,Predator,General,"200hp; melee; Lightning Field, Combat Drugs",humans,prowler,Prowler,🐈‍⬛,melee,passive,"robot cat; splash claws, shocks bugs around it",,3,idea,
 Bulldozer,PredatorRobot,General,"240hp; melee; Retribution Field, Combat Drugs",humans,dozer,Dozer,🛞,melee,passive,damage grows while it keeps fighting,prowler,3,idea,
 ,,Original,,humans,stormcat,Stormcat,🐈,melee,passive,bigger shock field,prowler,3,idea,
-Zergling,Zergling,Support,"25hp; melee; Morph Zergling to Raptor, Shredding Claws",beasts,wolf,Dire Wolf,🐺,melee,passive,fast cheap biter; comes in packs; slow regen,,1,implemented,
-Hunter Zergling,HotSRaptor,General,"40hp; melee; Aggressive, Cliff Jumper",beasts,fox,Swift Wolf,🐺,melee,passive,fastest feet and bites; fast regen,wolf,1,implemented,
-Wild Zergling,PrimalZergling,General,65hp; melee; Stunning Blow,beasts,hound,Alpha Wolf,🐺,melee,passive,aura: allies around it bite 15% faster,wolf,1,implemented,
+Zergling,Zergling,Support,"25hp; melee; Morph Zergling to Raptor, Shredding Claws",beasts,wolf,Dire Wolf,🐺,melee,passive,"small, quick and cheap: one buy gives two. Dies in a few bites, so bring a pack",,1,implemented,
+Hunter Zergling,HotSRaptor,General,"40hp; melee; Aggressive, Cliff Jumper",beasts,fox,Swift Wolf,🐺,melee,passive,"leaps at bugs, and bites even faster",wolf,1,implemented,
+Wild Zergling,PrimalZergling,General,65hp; melee; Stunning Blow,beasts,hound,Alpha Wolf,🐺,melee,passive,bigger pack leader: allies around it bite 15% faster,wolf,1,implemented,
 Mecha Zergling,ZerglingStetmann,General,60hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
 Primal Zergling,DehakaZerglingLevel2,General,80hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
 Swarm Zergling,HotSSwarmling,General,45hp; melee; Rapid Gestation,beasts,,,,,,,wolf,3,merged,fast melee creature variants
-Roach,Roach,General,"145hp; range 3; Tunneling Claws, Hydriodic Bile",beasts,snapper,Snapper,🐢,ranged,passive,armored spitter (armor 4); quick regen,,1,implemented,
+Roach,Roach,General,"145hp; range 3; Tunneling Claws, Hydriodic Bile",beasts,snapper,Snapper,🐢,ranged,passive,"cheap armoured spitter. Short range, tough, and heals very fast",,1,implemented,
 Primal Igniter,DehakaRoachLevel3,General,350hp; range 2,beasts,igniter,Igniter,🦎,cone,none,fire breath cone instead of spit,snapper,1,implemented,
 Vile Roach,RoachVile,General,"160hp; range 4; Vile Strain, Exoskeleton Shell",beasts,stinkback,Stinkback,🦨,ranged,passive,spit slows (chill),snapper,1,implemented,
 Corpser Roach,RoachCorpser,General,"145hp; range 4; Infest Roachlings, Morph to Ravager",beasts,,,,,,,snapper,3,merged,armored spitter variants
 Mecha Roach,RoachStetmann,General,165hp; range 4; Rapid Regeneration,beasts,,,,,,,snapper,3,merged,armored spitter variants
 Primal Roach,DehakaRoachLevel2,General,175hp; range 4; Primal Guardian,beasts,,,,,,,snapper,3,merged,armored spitter variants
 Wild Roach,PrimalRoach,General,165hp; melee; Spine Barrage,beasts,,,,,,,snapper,3,merged,armored spitter variants
-Ravager,RavagerAbathur,General,"120hp; range 6; Corrosive Bile, Evolve to Brutalisk",beasts,toad,Bile Toad,🐸,lob,passive,lobs bile with splash; bursts in a blast when it dies,,1,implemented,
-Ravager,RavagerHero,Hero,"500hp; range 6 splash; Corrosive Bile, Acidic Bile",beasts,hippo,Bile Toad,🐸,lob,passive,huge splash globs; thick body,toad,1,implemented,
+Ravager,RavagerAbathur,General,"120hp; range 6; Corrosive Bile, Evolve to Brutalisk",beasts,toad,Bile Toad,🐸,lob,passive,"soft and round. Lobs bile over the line, and bursts in a blast when it falls",,1,implemented,
+Ravager,RavagerHero,Hero,"500hp; range 6 splash; Corrosive Bile, Acidic Bile",beasts,hippo,Great Toad,🐸,lob,passive,huge splash globs; thick body,toad,1,implemented,
 Mecha Ravager,RavagerStetmann,General,120hp; range 6; Environmentally Unfriendly Eruption,beasts,lobster,Armoured Toad,🐸,lob,passive,"armored, faster smaller lobs",toad,1,implemented,
 Ravasaur,Ravasaur,General,200hp; range 9,beasts,longneck,Longneck,🦕,lob,none,very long range acid spit,,2,designed,
 Primal Ravasaurs,DehakaRavasaur,General,90hp; range 7 splash,beasts,llama,Spitting Llama,🦙,lob,none,faster splash spit,longneck,3,idea,
 Kaliosaur,RavasaurAdvanced,Morph,200hp; range 8; Point Strike,beasts,rex,Rex,🦖,lob,none,spit leaves a spike that hits again,longneck,3,idea,
-Hydralisk,Hydralisk,General,"90hp; attack; Muscular Augments, Lunge",beasts,quillback,Quillback,🦔,ranged,passive,spine shooter; thorns hurt biters; slow regen,,1,implemented,
-Hunter Killer,HydraliskEvolved,Hero,"500hp; range 8; Frenzy, Aggressive Mutation",beasts,spinehunter,Spinehunter,🦡,ranged,passive,heavier spines that splash a little (wanted: pierce a cone),quillback,1,implemented,
+Hydralisk,Hydralisk,General,"90hp; attack; Muscular Augments, Lunge",beasts,quillback,Quillback,🦔,ranged,passive,"fires hard and fast from range, on a thin body. Keep it behind the line",,1,implemented,
+Hunter Killer,HydraliskEvolved,Hero,"500hp; range 8; Frenzy, Aggressive Mutation",beasts,spinehunter,Spinehunter,🦡,ranged,passive,"far tougher, with heavier spines that burst",quillback,1,implemented,
 Wild Hydralisk,PrimalHydralisk,General,"80hp; attack; Lunge, Distributed Spinebone",beasts,wildquill,Wildquill,🦝,ranged,passive,"faster spines, quick feet, less hp",quillback,1,implemented,
 Hunter Killer,HunterKiller,General,150hp; melee; Lunge,beasts,,,,,,,quillback,3,merged,spine shooter variants
 Mecha Hydralisk,HydraliskStetmann,General,80hp; range 9; Juiced Up Payload,beasts,,,,,,,quillback,3,merged,spine shooter variants
 Primal Hydralisk,DehakaHydraliskLevel2,General,"125hp; attack; Lunge, Impale",beasts,,,,,,,quillback,3,merged,spine shooter variants
-LurkerMP,LurkerMP,General,200hp; no attack; Burrow,beasts,croc,Burrower,🐊,melee,mode,bites; burrow in prep (E): rooted spine shooter with splash,,1,implemented,
-Mutant Lurker,Lurker,General,200hp; range 9; Burrow,beasts,sand_serpent,Sand Croc,🐊,ranged,mode,burrowed: wider splash; shots slow,croc,1,implemented,
-Impaler,Impaler,General,200hp; range 11; Point Strike,beasts,spearjaw,Spearjaw,🦈,ranged,mode,burrowed: one long heavy spike (range 9.5),croc,1,implemented,
+LurkerMP,LurkerMP,General,200hp; no attack; Burrow,beasts,croc,Burrower,🐊,melee,mode,"harmless above ground. Burrow it in prep (E): unseen, its spines tear every bug in a line",,1,implemented,
+Mutant Lurker,Lurker,General,200hp; range 9; Burrow,beasts,sand_serpent,Sand Croc,🐊,melee,mode,"burrowed, it sprays a wider line of sand that slows bugs",croc,1,implemented,
+Impaler,Impaler,General,200hp; range 11; Point Strike,beasts,spearjaw,Spearjaw,🦈,melee,mode,"burrowed, it drives one long spike at a time, made to break armour",croc,1,implemented,
 Impaler Hydralisk,HydraliskImpaler,General,"100hp; attack; Lunge, Sharp Spikes",beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Mecha Lurker,LurkerStetmann,General,200hp; no attack; Focused Strike Algorithm,beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Mutant Lurker Hydralisk,HydraliskLurker,General,"100hp; attack; Lunge, Impale",beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Primal Imparler,ImpalerDehaka,General,200hp; no attack,beasts,,,,,,,croc,3,merged,line-spine ambusher variants
-Ultralisk,Ultralisk,General,"500hp; melee splash; Burrow Charge, Tissue Assimilation",beasts,rhino,Rhino,🦏,melee,passive,armored cleaving horn; slow regen,,1,implemented,
+Ultralisk,Ultralisk,General,"500hp; melee splash; Burrow Charge, Tissue Assimilation",beasts,rhino,Rhino,🦏,melee,passive,"charges in and dazes what it lands on, then cleaves every bug in front",,1,implemented,
 Noxious,HotSNoxious,General,"500hp; melee splash; Frenzied, Noxious Cloud",beasts,razorback,Spiked Rhino,🦏,melee,passive,faster; thorns hurt every bug that bites it (wanted: poison cloud),rhino,1,implemented,
 Torrasque,HotSTorrasque,General,"500hp; melee splash; Frenzied, Burrow Charge",beasts,buffalo,Iron Rhino,🦏,melee,passive,armor 5; taunts bugs around it (wanted: revive once a round),rhino,1,implemented,
 Mecha Ultralisk,UltraliskStetmann,General,"500hp; melee splash; Frenzied, Vectored Burrow Charge",beasts,,,,,,,rhino,3,merged,heavy cleave beast variants
@@ -175,18 +175,18 @@ Wild Ultralisk,PrimalUltralisk,General,"650hp; melee splash; Frenzied, Swipe",be
 Omegalisk,Omegalisk,General,"1250hp; melee; Frenzied, Rampage Attack",beasts,charger,Charger,🫎,melee,passive,charges the first bug each wave,mammoth,3,idea,
 Primal Tyrannozor,DehakaUltraliskLevel3,General,"1000hp; melee; Frenzied, Barrage of Spikes",beasts,tyrant_bison,Great Tusk,🦣,melee,auto,"harder, wider swings; stomps more often",mammoth,1,implemented,
 Wild Terrorzor,Terrorzor,General,1500hp; melee splash; Frenzy,beasts,war_elephant,War Mammoth,🦣,melee,auto,"armor 4, taunts; longer stomp stun",mammoth,1,implemented,
-Aberration,InfestedAbomination,General,"450hp; range 1.5; Towering, Rapid Regeneration",beasts,bear,Brute Bear,🐻,melee,passive,durable bruiser; fast regen,,1,implemented,
+Aberration,InfestedAbomination,General,"450hp; range 1.5; Towering, Rapid Regeneration",beasts,bear,Brute Bear,🐻,melee,passive,"one huge body with huge hits. Slow, and heals fast",,1,implemented,
 Giant Abomination,InfestedAbominationGiant,Morph,"400hp; range 1.5; Towering, Rapid Regeneration",beasts,polar_bear,Armoured Bear,🐻,melee,passive,"bigger, armored, cleaving swipes",bear,1,implemented,
 Toxic Abomination,InfestedAbominationPoison,General,"290hp; range 1.5; Towering, Incubate Banelings",beasts,rot_panda,Rot Bear,🐻,melee,passive,faster regen; poison cloud (napalm) when it dies,bear,1,implemented,
 Miomination,InfestedAbominationMix,Morph,"320hp; melee; Rapid Regeneration, Incubate Banelings",beasts,,,,,,,bear,3,merged,bruiser variants
 Swarm Abomination,InfestedAbominationMini,General,175hp; melee; Rapid Regeneration,beasts,,,,,,,bear,3,merged,bruiser variants
-Mutalisk,Mutalisk,General,"120hp; range 3; Tissue Regeneration, Stukov Infested Wild Mutation",beasts,bat,Glaive Bat,🦇,ranged,passive,flyer: crosses walls and rooms; slow regen (wanted: bouncing shot),,1,implemented,flyer
+Mutalisk,Mutalisk,General,"120hp; range 3; Tissue Regeneration, Stukov Infested Wild Mutation",beasts,bat,Glaive Bat,🦇,ranged,passive,fast flyer. Its glaive bounces on to two more bugs,,1,implemented,flyer
 Wild Mutalisk,PrimalMutalisk,General,120hp; range 3; Stukov Infested Wild Mutation,beasts,crow,Swift Bat,🦇,ranged,passive,quicker wings and strikes,bat,1,implemented,
 Viper Mutalisk,MutaliskViper,General,"120hp; range 3; Stukov Infested Wild Mutation, Abduct",beasts,night_owl,Night Bat,🦇,ranged,passive,"longer range, heavier shots that daze (stun 0.3 s)",bat,1,implemented,
 Devourer,Devourer,Support,"250hp; range 6; Corrosive Acid, Devour",beasts,,,,,,,bat,3,merged,flying biter variants
 Primal Mutalisk,DehakaMutaliskLevel3,General,200hp; range 3,beasts,,,,,,,bat,3,merged,flying biter variants
 Swarm Brood Mutalisk,MutaliskBroodlord,General,120hp; range 3; Stukov Infested Wild Mutation,beasts,,,,,,,bat,3,merged,flying biter variants
-Guardian,GuardianMP,General,"150hp; range 9; Evolve to Leviathan, Wild Mutation",beasts,eagle,Sky Eagle,🦅,ranged,passive,hero: flyer; dives splash and daze bugs,,1,implemented,hero 500; theme beasts; flyer
+Guardian,GuardianMP,General,"150hp; range 9; Evolve to Leviathan, Wild Mutation",beasts,eagle,Sky Eagle,🦅,ranged,passive,"hero. Slow air artillery: outranges everything, and its bolts splash and daze",,1,implemented,hero 500; theme beasts; flyer
 Primal Guardian,DehakaGuardian,General,175hp; range 9; Explosive Spores,beasts,acid_swan,Acid Swan,🦢,lob,none,acid splashes,eagle,3,idea,
 Wild Guardian,PrimalFlyer,General,150hp; range 9; Stukov Infested Wild Mutation,beasts,war_goose,War Goose,🪿,lob,none,faster; also hits flyers,eagle,3,idea,
 Hunterling,Hunterling,Hero,400hp; range 1.5; Leap Attack,beasts,pouncer,Pouncer,🐆,melee,passive,leaps at a bug from 4 tiles and stuns it,,2,designed,
@@ -258,10 +258,10 @@ Aiur Carrier,CarrierAiur,General,300hp+150sh; range 8; Repair Drones,humans,dron
 Phoenix,Phoenix,General,"120hp+60sh; range 4; Graviton Beam, Destruction Beam",beasts,firebird,Firebird,🐦‍🔥,ranged,passive,every 10 s lifts a bug off the ground,,2,designed,flyer
 Aiur Phoenix,PhoenixAiur,General,"120hp+60sh; range 4; Graviton Beam, Anion Pulse-Crystals",beasts,twinbird,Twinbird,🐦,ranged,passive,lifts two bugs,firebird,3,idea,
 Corsair,CorsairMP,Support,"120hp+60sh; attack splash; Disruption Web, Dimensional Shift",beasts,webwing,Webwing,🕸️,ranged,passive,drops a web that stops bugs biting,firebird,3,idea,
-HighTemplar,HighTemplar,Support,40hp+40sh; range 7; PsiStorm,plants,sporecaller,Sporecaller,🍄,lob,none,lobs spore pods that burst on a crowd,,1,implemented,
-Xel'Naga Arbiter,ZeratulJudge,General,40hp+40sh; range 7; Judgment,plants,blightcap,Blightcap,🍄,lob,passive,spores slow the bugs they hit,sporecaller,1,implemented,
-Aiur High Templar,HighArchonTemplar,Morph,40hp+40sh; range 7; PsiStorm,plants,puffcap,Puffcap,🍄,lob,none,"big slow spore clouds, wide burst",sporecaller,1,implemented,
-Archon,Archon,General,"10hp+350sh; range 2 splash; Feedback, PsiStorm",plants,elder_bloom,Elder Bloom,💐,ranged,active,giant merged flower; splash bolts; Q: stunning nova,,1,implemented,great 1000
+HighTemplar,HighTemplar,Support,40hp+40sh; range 7; PsiStorm,plants,sporecaller,Sporecaller,🍄,ranged,active,"frail, and barely fights. Q: a spore storm that melts every bug standing in it",,1,implemented,
+Xel'Naga Arbiter,ZeratulJudge,General,40hp+40sh; range 7; Judgment,plants,blightcap,Blightcap,🍄,ranged,active,grey-green cap: its storm also slows every bug in it,sporecaller,1,implemented,
+Aiur High Templar,HighArchonTemplar,Morph,40hp+40sh; range 7; PsiStorm,plants,puffcap,Puffcap,🍄,ranged,active,"swollen cap: a far wider storm, less often",sporecaller,1,implemented,
+Archon,Archon,General,"10hp+350sh; range 2 splash; Feedback, PsiStorm",plants,elder_bloom,Elder Bloom,💐,ranged,active,"great champion. Nearly all bark, with bolts that splash up close. Q: a nova that stuns",,1,implemented,great 1000
 Xel'Naga Archon,ZeratulDarkArchon,General,"10hp+450sh; range 3 splash; Mind Control, Maelstrom",plants,moon_bloom,Moon Bloom,🌝,ranged,passive,bolts stun briefly,elder_bloom,3,idea,
 ,,Original,,plants,sun_bloom,Sun Bloom,🌟,ranged,passive,aura burns bugs nearby,elder_bloom,3,idea,
 Dark Archon,DarkArchon,Support,"10hp+350sh; range 3 splash; Mind Control, Confusion",plants,lure_lily,Lure Lily,🌸,support,passive,every 20 s charms the biggest bug nearby to fight for you for 8 s,,2,designed,
@@ -269,9 +269,9 @@ Dark Archon,DarkArchon,Support,"10hp+350sh; range 3 splash; Mind Control, Confus
 ,,Original,,plants,whirl_lily,Whirl Lily,🌪️,support,passive,stuns a clump instead,lure_lily,3,idea,
 Hive Mind Emulator,HiveMindEmulator,Support,"300hp; no attack; Mind Control, Healing Mental Control",beasts,,,,,,,lure_lily,3,merged,mind-control themed
 Vega,TychusGhost,Special,"500hp; attack; Dominate, Psi Projector",plants,,,,,,,lure_lily,3,merged,mind-control themed
-Sentry,Sentry,Support,"40hp+40sh; range 6; ForceField, GuardianShield",plants,bulb,Bulb Ward,🌷,support,passive,taunts bugs; aura: allies attack 10% faster,,1,implemented,
-Energizer,SentryPurifier,Support,"40hp+160sh; range 6; Chrono Beam, Phasing Mode",plants,sun_bulb,Sun Bulb,🌷,support,passive,no taunt; wider aura: faster and harder attacks,bulb,1,implemented,
-Nullifier,Nullifier,Morph,"40hp+40sh; range 6; Force Field, Shield Generator",plants,stone_bulb,Stone Bulb,🌷,support,passive,"armor 3, thick bark, taunts every 6 s",bulb,1,implemented,
+Sentry,Sentry,Support,"40hp+40sh; range 6; ForceField, GuardianShield",plants,bulb,Bulb Ward,🌷,support,active,hardly fights: armours every ally near it. Q: grows a short wall bugs cannot pass,,1,implemented,
+Energizer,SentryPurifier,Support,"40hp+160sh; range 6; Chrono Beam, Phasing Mode",plants,sun_bulb,Sun Bulb,🌷,support,passive,no wall and no armour: allies near it attack faster and harder,bulb,1,implemented,
+Nullifier,Nullifier,Morph,"40hp+40sh; range 6; Force Field, Shield Generator",plants,stone_bulb,Stone Bulb,🌷,support,active,"rock-hard bulb: gives allies more armour, and grows a longer wall",bulb,1,implemented,
 Aiur Sentry,SentryAiur,Morph,"40hp+40sh; range 6; Shield Generator, Double Shield Recharge",plants,,,,,,,stone_bulb,3,merged,two walls folded into the stone bulb
 Conservator,SentryFenix,Support,"40hp+40sh; range 6; Protective Field, Phasing Mode",plants,,,,,,,bulb,3,merged,small shield caster variants
 Mini Nullifier,NullifierSmall,Morph,"40hp+40sh; range 6; Force Field, Shield Generator",plants,,,,,,,bulb,3,merged,small shield caster variants
@@ -296,7 +296,7 @@ Slayer,StalkerShakuras,General,"140hp+120sh; range 6; Blink, Phase Reactor",plan
 Aiur Dragoon,DragoonAiur,General,"130hp+80sh; attack; Phase Disruptor, Phase Shield",plants,,,,,,,bramble,3,merged,four-legged shield walkers
 Dragoon,Dragoon,General,100hp+80sh; range 5; Phase Disruptor,plants,,,,,,,bramble,3,merged,four-legged shield walkers
 Xel'Naga Ambusher,ZeratulStalker,General,"100hp+100sh; range 6; Predictive Blink, Vengeance of the Void",plants,,,,,,,swift_bramble,3,merged,blink-strike walker
-Immortal,Immortal,General,200hp+100sh; range 6; Barrier,plants,ironbark,Ironbark,🌲,ranged,passive,"walking oak: huge bark, armor 3, hardwood cannon",,1,implemented,
+Immortal,Immortal,General,200hp+100sh; range 6; Barrier,plants,ironbark,Ironbark,🌲,ranged,passive,walking oak with an armour-breaking cannon. The first bite raises a barrier that soaks a burst,,1,implemented,
 Annihilator,ImmortalShakuras,General,"200hp+100sh; range 6; Shadow Cannon, Plasma Beam",plants,splinterbark,Splinterbark,🌲,ranged,passive,one huge splinter: heavy slow long shots,ironbark,1,implemented,
 Vanguard,ImmortalTaldarim,General,200hp+100sh; range 6; Scatter Cannon,plants,burlbark,Burlbark,🌲,ranged,passive,bursting burls: shots splash,ironbark,1,implemented,
 Aiur Immortal,ImmortalAiur,General,"100hp+150sh; range 6; Barrier, Shadow Cannon",plants,,,,,,,ironbark,3,merged,barrier walker variants
@@ -311,7 +311,7 @@ Warbringer Reaver,WarbringerReaver,Hero,"250hp+250sh; range 9 splash; Thunder Mi
 Disruptor,Disruptor,General,100hp+100sh; no attack; Purification Nova,plants,burstpod,Burstpod,🫛,support,passive,every 15 s a seed pod bursts on the densest clump,,2,designed,
 Xel'Naga Abrogator,ZeratulDisruptor,General,200hp+200sh; range 10; Purification Nova,plants,quick_pod,Quick Pod,🎱,support,passive,smaller nova every 8 s,burstpod,3,idea,
 Destroser,Disruptor2,General,100hp+200sh; no attack; Purification Nova,plants,sun_pod,Sun Pod,🌕,support,passive,bigger nova,burstpod,3,idea,
-Replicant,Replicant,Support,100hp+150sh; range 6; Replicate,plants,copyvine,Copy Vine,🍇,support,passive,copies the attack of the strongest ally beside it,,3,idea,
+Replicant,Replicant,Support,100hp+150sh; range 6; Replicate,plants,copyvine,Copy Vine,🍇,ranged,active,"hero. Q: grows a second one of any troop near it, for a while. Heroes are beyond it",,1,implemented,hero 500; theme plants
 Imitator,ReplicantHero,Special,"200hp+100sh; range 6; Hero Mimic, Total Mimic",plants,copycat_vine,Copycat Vine,😼,support,passive,copies at full strength,copyvine,3,idea,
 ,,Original,,plants,split_vine,Split Vine,🪆,support,passive,splits into two mimics when it dies,copyvine,3,idea,
 Warden Support Alpha,RoguePurifierSupportDroneA,General,100hp+50sh; range 8,plants,drift_seed,Drift Seed,🫐,ranged,passive,floating seed; zaps bugs; regrows the bark of nearby plants,,3,idea,
@@ -324,9 +324,9 @@ Queen,QueenCoop,Support,"175hp; range 8; BuildCreepTumor, Transfusion",beasts,nu
 Naktul,BroodMother,Morph,"250hp; range 7; BuildCreepTumor, Self Heal",beasts,bloom_nurse,Royal Nurse,🐝,heal,auto,"bigger, more frequent mends over a wider ring",nurse,1,implemented,
 Swarm Queen,Queen,General,"175hp; range 8; MorphMorphalisk, Build Creep Tumor",beasts,swift_nurse,Swift Nurse,🐝,heal,auto,"quick wings, stronger beam, creeps faster",nurse,1,implemented,
 Brood Queen,QueenClassic,Support,"120hp; no attack; Ocular Symbiote, Ensnare",beasts,,,,,,,nurse,3,merged,flying brood queen
-Swarm Host,SwarmHost,General,"120hp; range 15; Burrow, Spawn Locusts",beasts,nest,Brood Nest,🪺,ranged,passive,slow brood mound; spreads creep (radius 5) that beasts tunnel through,,1,implemented,
+Swarm Host,SwarmHost,General,"120hp; range 15; Burrow, Spawn Locusts",beasts,nest,Brood Nest,🪺,ranged,passive,never fights: hatches short-lived biters and spreads creep. Beasts on creep tunnel to other creeped rooms,,1,implemented,
 Burrow Swarm Host,SwarmHostSplitB,General,"120hp; range 15; Generate Creep, Deep Tunnel",beasts,stone_nest,Stone Nest,🪺,ranged,passive,"hard shell: more hp, armor 3, fast regen",nest,1,implemented,
-Primal Creeper Host,DehakaPrimalSwarmHost,General,"160hp; no attack; Spawn Explosive Creeper, Flying Explosive Creepers",beasts,creeper_nest,Creeper Nest,🪺,ranged,passive,"creep radius 7, spreads faster",nest,1,implemented,
+Primal Creeper Host,DehakaPrimalSwarmHost,General,"160hp; no attack; Spawn Explosive Creeper, Flying Explosive Creepers",beasts,creeper_nest,Creeper Nest,🪺,ranged,passive,"hatches creeperlings that burst on bugs, and spreads creep wider",nest,1,implemented,
 Insect Swarm Host,SwarmHostSplitA,General,"120hp; range 15; Root, Burrow",beasts,winged_nest,Winged Nest,🪹,ranged,passive,flies; drops creep where it lands,nest,3,idea,
 Infested Bunker,SIInfestedBunkerUprooted,General,"500hp; attack; Root, Spawning Chamber",beasts,,,,,,,nest,3,merged,spawner variants
 Primal Hive,PrimalTownHallUprooted,General,300hp; range 9; Root,beasts,,,,,,,nest,3,merged,spawner variants
@@ -373,7 +373,7 @@ VoidRay,VoidRay,General,"150hp+100sh; range 7; Prismatic Allignment, PrismaticBe
 Destroyer,VoidRayTaldarim,General,150hp+100sh; range 6; Destruction Beam,plants,bounce_dew,Bounce Dew,❇️,beam,none,beam bounces to 3 bugs,dew_lens,3,idea,
 Aiur VoidRay,VoidRayAiur,General,150hp+100sh; range 6 splash; Destruction Beam,plants,bright_dew,Bright Dew,✴️,beam,none,beam splashes,dew_lens,3,idea,
 Shakuras VoidRay,VoidRayShakuras,General,150hp+100sh; range 6; Prismatic Alignment,plants,,,,,,,dew_lens,3,merged,beam flyer variant
-Centurion,ZealotShakuras,General,"100hp+50sh; melee; Shadow Charge, Darkcoil",plants,thornblade,Thornblade,🌵,melee,passive,walking briar with blade leaves; bark shield,,1,implemented,
+Centurion,ZealotShakuras,General,"100hp+50sh; melee; Shadow Charge, Darkcoil",plants,thornblade,Thornblade,🌵,melee,passive,"walking briar that charges in, dazing every bug around where it lands. Bark regrows between fights",,1,implemented,
 ,,Original,,plants,ironthorn,Ironthorn,🌵,melee,passive,"bark-plated: armor, thick bark, taunts",thornblade,1,implemented,
 ,,Original,,plants,bloodthorn,Bloodthorn,🌵,melee,passive,"red blossoms: fast cleaving slashes, thin bark",thornblade,1,implemented,
 Observer,Observer,Support,"40hp+20sh; no attack; Gravitic Boosters, Surveillance Mode",plants,watchpod,Watchpod,👁️,support,passive,floating eye-pod; bugs it sees take 15% more damage,,3,idea,
@@ -390,20 +390,20 @@ Arbiter,ArbiterMP,Support,200hp+150sh; range 6; Cloak Field,plants,mist_fern,Mis
 Slayn Elemental,SlaynElemental,Hero,"500hp; attack; Essence Nullification, Essence Leech",plants,pollen_wisp,Pollen Wisp,🌀,beam,passive,drains bugs: they slow and it heals,,3,idea,
 ,,Original,,plants,sun_wisp,Sun Wisp,☀️,beam,passive,beam burns instead,pollen_wisp,3,idea,
 ,,Original,,plants,spark_pollen,Spark Pollen,✨,beam,passive,leaves a seed that sprouts another wisp,pollen_wisp,3,idea,
-Void Reanimator,MutatorVoidReanimator,Hero,"250hp+250sh; range 8; Reanimate, Resurrection",plants,grave_bloom,Grave Bloom,💀,support,passive,once per wave raises a fallen ally as a ghost for 10 s,,3,idea,
+Void Reanimator,MutatorVoidReanimator,Hero,"250hp+250sh; range 8; Reanimate, Resurrection",plants,grave_bloom,Grave Bloom,💀,ranged,passive,"great hero. Allies that fall in its room stand up again at half health, once each, while its energy lasts",,1,implemented,great 1000; theme plants
 ,,Original,,plants,grave_lily,Grave Lily,☠️,support,passive,raises two,grave_bloom,3,idea,
 ,,Original,,plants,tomb_bloom,Tomb Bloom,🪦,support,passive,ghost lasts 20 s,grave_bloom,3,idea,
-Talandar,FenixCoop,Hero,"300hp+500sh; melee; Thunderous Charge, Whirlwind",humans,warden,Warden,🗿,melee,active,Q: rampart wall; cleaving tank,,1,implemented,hero 500; theme humans
+Talandar,FenixCoop,Hero,"300hp+500sh; melee; Thunderous Charge, Whirlwind",humans,warden,Warden,🗿,melee,active,champion. Huge cleaving brawler that charges in. Q: raises a stone wall across the lane,,1,implemented,hero 500; theme humans
 Kaldalis,FenixKaldalisZealot,Hero,"250hp+250sh; melee; Engage, Shield Capacitor",humans,shieldwarden,Shieldwarden,🏯,melee,passive,shield aura on allies around it,warden,2,designed,
 Stone Zealot,StoneZealot,General,500hp; range 7,humans,stoneborn,Stoneborn,⛰️,melee,passive,"statue: huge armor, eye beams, cannot move",warden,2,designed,
 Stone Zealot Statue,StoneZealotStatue,General,500hp; no attack,humans,,,,,,,stoneborn,3,merged,statue form
-Karass,Karass,Hero,"250hp+200sh; range 7; Plasma Surge, Shield Restore",humans,sage,Sage,🧙,ranged,active,Q: stunning nova,,1,implemented,hero 500; theme mystics
+Karass,Karass,Hero,"250hp+200sh; range 7; Plasma Surge, Shield Restore",humans,sage,Sage,🧙,ranged,active,hero. A frail mystic. Q: wraps every ally around it in a shield that soaks bites for a while,,1,implemented,hero 500; theme mystics
 Telbrus,ZeratulSummonKarass,Special,"80hp+380sh; range 6; Rock, Fire",humans,elementalist,Elementalist,🌈,ranged,active,"cycles rock, fire, frost and lightning spells",sage,2,designed,
 Ascendant,HighTemplarTaldarim,Hero,"200hp+150sh; range 7; Psionic Orb, Mind Blast",humans,soul_drinker,Soul Drinker,😇,ranged,active,grows stronger from fallen allies,sage,2,designed,
 Yagdra,Yagdra,Hero,"1000hp; range 11 splash; Spit Fire, Yagdra Tunnel",beasts,dragon,Dragon,🐉,cone,active,Q: meteor; flying breath,,1,implemented,great 1000; theme beasts
 Glevig,DehakaGlevig,Special,"1250hp; range 12 splash; Combustive Glands, Deep Tunnel",beasts,ember_wyrm,Ember Wyrm,🐲,cone,active,breath leaves burning ground,dragon,2,designed,
 Leviathan,Leviathan,Special,"1000hp; range 12; Bio-Plasmid Discharge, Bio-Stasis",beasts,sky_whale,Sky Whale,🐋,cone,active,huge sky beast that drops bats,dragon,2,designed,
-Brutalisk,Brutalisk,Special,"1500hp; range 6 splash; Deep Tunnel, Frenzied",beasts,titan,Titan,🦍,melee,auto,quake by itself; huge cleave,,1,implemented,great 1000; theme beasts
+Brutalisk,Brutalisk,Special,"1500hp; range 6 splash; Deep Tunnel, Frenzied",beasts,titan,Titan,🦍,melee,auto,"great champion. A giant that can dig: it tunnels to any room, creep or none. Its quake stuns by itself",,1,implemented,great 1000; theme beasts
 Dakrun,DehakaDakrun,Special,"1500hp; melee; Brutal Charge, Make Way for the King",beasts,rampager,Rampager,🦧,melee,auto,charges through a line of bugs,titan,2,designed,
 Stank,Stank,Special,"1500hp; melee; Headbutt, Wild Mutation",beasts,sky_leaper,Sky Leaper,🐒,melee,auto,leaps and stuns where it lands,titan,2,designed,
 Kraith,Kraith,Hero,"1000hp; melee; Spine Volley, Crashing Charge",beasts,,,,,,,rampager,3,merged,charging pack leader
@@ -413,7 +413,7 @@ Raynor Lab,RaynorLab,Special,"500hp; range 6; Saturation Rounds, Stimpack",human
 General Warfield,MarineWarfield,Hero,"300hp; range 6 splash; Shell, Siege Breakers",humans,general,General,👨‍🦳,lob,active,Q: artillery call on an area,,3,idea,hero 500; theme humans
 Valerian Mengsk,ValerianLab,Special,"250hp; no attack; Drop Request, Forced Conscription",humans,emperor,Emperor,🫅,lob,active,calls in a drop of conscripts,general,3,idea,
 ,,Original,,humans,siege_general,Siege General,🎖️,lob,passive,machines near it hit harder,general,3,idea,
-Nova,Nova,Hero,"300hp; range 7; Snipe, Domination",humans,night_agent,Night Agent,🕵️‍♀️,ranged,active,Q: snipe the biggest bug; always hidden,,2,designed,hero 500; theme humans
+Nova,Nova,Hero,"300hp; range 7; Snipe, Domination",humans,night_agent,Night Agent,🕵️‍♀️,ranged,active,"hero. Q: takes over a bug's mind. It fights for you, brute or not, until it burns out",,1,implemented,hero 500; theme humans
 Hero Nova,NovaHero,Special,"100hp; range 8 splash; Blink, Fury of One",humans,blade_agent,Blade Agent,🗡️,ranged,active,dashes through bugs with a blade,night_agent,3,idea,
 Vulture Nova,NovaVulture,Hero,"400hp; no attack; Snipe, Pulse Grenades",humans,case_agent,Case Agent,💼,ranged,mode,sets mines in prep,night_agent,3,idea,
 Co-op Nova,NovaCoop,Special,"300hp; attack; Snipe, Penetrating Blast",humans,,,,,,,night_agent,3,merged,covert operative variants
@@ -438,7 +438,7 @@ Xel'Naga Construct,XelNagaConstruct,Special,"1250hp; range 7; Summon Charged Cry
 Avatar of Essence,ZeratulXelNagaConstruct,Special,"1250hp; range 7; Devolution Wave, Evolution Aura",plants,frost_amber,Frost Amber,❄️,beam,active,weakening frost wave,amber_giant,3,idea,
 Avatar of Form,ZeratulXelNagaConstructCyan,Hero,"750hp; range 7; EntropicBlast, Psionic Gale",plants,gale_amber,Gale Amber,🪩,beam,active,a gust of pollen that scatters bugs,amber_giant,3,idea,
 Gatekeeper Construct,CODXelNagaConstruct,Special,"500hp+1000sh; range 7; Omnia Burst, Summon Artifact Truck",plants,,,,,,,amber_giant,3,merged,guardian construct
-Egon Stetmann,Stetmann,Hero,"200hp; no attack; Heal, Selfix Armor",humans,tinkerer,Tinkerer,👨‍🔬,heal,active,"Q: emergency heal; heals fast, no attack",,3,idea,hero 500; theme humans
+Egon Stetmann,Stetmann,Hero,"200hp; no attack; Heal, Selfix Armor",humans,tinkerer,Tinkerer,👨‍🔬,ranged,passive,hero. Barely fights. Allies in his circle get energy and abilities back twice as fast,,1,implemented,hero 500; theme humans
 ,,Original,,humans,overload,Overload,🔌,heal,active,overcharges a turret,tinkerer,3,idea,
 Gary,GaryStetmann,Hero,"500hp; range 7; E-Gorb, Remnant Recycler",humans,pal,Pal,🫠,heal,active,brings a big friendly blob that fights,tinkerer,3,idea,
 Super Gary,SuperGaryStetmann,Special,"1000hp; range 7; E-Gorb, Remnant Recycler",humans,,,,,,,pal,3,merged,bigger pal
@@ -464,11 +464,11 @@ Infested Civilian,SIInfestedCivilian,General,35hp; melee splash,beasts,,,,,,,pla
 Infested Marine,SIInfestedMarine,General,55hp; attack,beasts,,,,,,,plague_admiral,3,merged,infested minions it spawns
 Infested SCV,SISCV,General,"45hp; melee; Build Infested Command Center, Build Infested Barracks",beasts,,,,,,,plague_admiral,3,merged,infested minions it spawns
 Infested Trooper,SIInfestedTrooper,General,50hp; attack; Cooperative Operations,beasts,,,,,,,plague_admiral,3,merged,infested minions it spawns
-Dehaka,Dehaka,Hero,"500hp; melee; Drag, Generate Spawns",beasts,pack_alpha,Pack Alpha,🦁,melee,passive,hero: cleaving lion; aura: allies hit 20% harder; fast regen (wanted: leap),,1,implemented,hero 500; theme beasts
+Dehaka,Dehaka,Hero,"500hp; melee; Drag, Generate Spawns",beasts,pack_alpha,Pack Alpha,🦁,melee,passive,hero. A lion that leaps in and leads: allies around it hit 20% harder,,1,implemented,hero 500; theme beasts
 Primal Dehaka,DehakaCoop,Special,"650hp; range 1.5; Leap, Intimidating Roar",beasts,glutton,Glutton,🐯,melee,active,grows a level every 50 kills,pack_alpha,2,designed,
 Brakk,Brakk,Hero,"800hp; range 4 splash; Frenzied, Stukov Infected Wild Mutation",beasts,smasher,Smasher,🐂,melee,active,ground smash stun,pack_alpha,2,designed,
 Zurvan,ZurvanCore,Special,"1000hp; range 20; Spawn Primal Zergling, Spawn Primal Hydralisk",beasts,,,,,,,pack_alpha,3,merged,primal pack leader
-The Turking,MutatorTurking,Hero,"500hp; range 1.4 splash; Terrifying Gobble, Mini-Turkey Generation",beasts,gobbler,Gobbler,🦃,melee,active,Q: terrifying gobble scatters bugs,,3,idea,hero 500; theme beasts
+The Turking,MutatorTurking,Hero,"500hp; range 1.4 splash; Terrifying Gobble, Mini-Turkey Generation",beasts,gobbler,Gobbler,🦃,melee,active,hero. A bird with a dreadful voice. Q: every bug around it turns and runs,,1,implemented,hero 500; theme beasts
 ,,Original,,beasts,flock,Flock,🐔,melee,passive,spawns mini gobblers,gobbler,3,idea,
 Turkemperor,Turkemperor,Special,"1250hp; range 6 splash; Piercing Spines, Summon Turkey Family",beasts,gobbler_king,Gobbler King,🐓,melee,active,great tier; spits spines,gobbler,3,idea,
 Hybrid,Hybrid,Hero,"500hp; melee splash; Hybrid Channel Start, Consume DNA",later,chimera,Chimera,👺,melee,active,Q: bio-barrage; claws,,3,idea,hero 500; theme void
@@ -493,7 +493,7 @@ Odin,Odin,Hero,"750hp; range 10 splash; Nova Odin Annihilate, Barrage",humans,ir
 Terratron,SS_TerraTron,Special,"2000hp; range 50 splash; SS_TerraTronSawAttack, Bunker Toss",humans,saw_colossus,Saw Colossus,🪚,ranged,active,saw blade sweep,iron_colossus,3,idea,
 Xanthos,NovaXanthosAssault,Special,"2000hp; range 12 splash; Death Laser, Repair Mode Off",humans,war_engine,War Engine,🚂,ranged,active,great hero: armored engine; repairs to half; aura: allies attack 20% faster; Q: stunning barrage,,1,implemented,great 1000; theme machines
 Eradicator,NovaEradicator,Special,"1000hp; range 10; Fire Missile, Missile Mode",humans,,,,,,,war_engine,3,merged,security war bot
-Sgt. Hammer,HammerTank,Special,"750hp; range 7; Overdrive, Siege Mode",humans,iron_sergeant,Iron Sergeant,🪖,lob,mode,hero: heavy tank; siege in prep for range 12 splash shells,,1,implemented,hero 500; theme machines
+Sgt. Hammer,HammerTank,Special,"750hp; range 7; Overdrive, Siege Mode",humans,iron_sergeant,Iron Sergeant,🪖,ranged,mode,hero: heavy tank; siege in prep for range 12 splash shells,,1,implemented,hero 500; theme machines
 ,,Original,,humans,gravity_sergeant,Gravity Sergeant,🧲,lob,mode,shells pull bugs together,iron_sergeant,3,idea,
 ,,Original,,humans,mine_sergeant,Mine Sergeant,🔩,lob,mode,mines around the tank,iron_sergeant,3,idea,
 Purifier Warden,RoguePurifier,Special,"750hp+500sh; range 6; Spawn Support Alpha, Spawn Support Omega",plants,root_spire,Root Spire,🎍,beam,active,Q: purifying beam; spawns drift seeds,,3,idea,great 1000; theme plants
@@ -505,7 +505,7 @@ Ji'nara,PitAlarak,Special,"250hp+150sh; range 7; Blink, Energy Surge",plants,bli
 Artanis,ArtanisVoid,Special,"200hp+500sh; melee; Lightning Dash, Astral Wind",plants,sun_lord,Sunpetal Lord,🤴,melee,active,Q: lightning dash; twin leaf blades,,3,idea,great 1000; theme plants
 Twilight Executor,SpecialHighArchon,Special,"0hp+1000sh; range 3.5 splash; Forked Lightning, Zelnaga Overseer Summon",plants,dawn_petal,Dawn Petal,🌅,melee,active,"giant blazing bloom form, forked lightning",sun_lord,3,idea,
 Tassadar,Tassadar,Hero,"200hp+200sh; range 8; Concentrated Feedback, Vortex",plants,spirit_petal,Spirit Petal,👼,melee,active,sun beam and a pollen vortex,sun_lord,3,idea,
-Zeratul,Zeratul,Hero,"300hp+100sh; melee; Blink, Void Prison",plants,nightshade,Nightshade,🥀,melee,active,hero: dark blade-flower that cleaves; Q: seed hop,,1,implemented,hero 500; theme plants
+Zeratul,Zeratul,Hero,"300hp+100sh; melee; Blink, Void Prison",plants,nightshade,Nightshade,🥀,melee,active,hero. Dark blade-flower no bug can see. Cleaves. Q: seed hop onto a spot,,1,implemented,hero 500; theme plants
 Vorazun,VorazunChampion,Hero,"150hp+150sh; melee; Veil of Shadows, Shadow Fury",plants,moon_nightshade,Moon Nightshade,🌒,melee,active,shadow clones,nightshade,3,idea,
 Xel'Naga Zeratul,ZeratulCoop,Special,"150hp+450sh; melee; Blink, Shadow Cleave",plants,relic_nightshade,Relic Nightshade,🏺,melee,active,"great tier, shadow cleave",nightshade,3,idea,
 Serdath,ZeratulHeroDarkArchon,Hero,"50hp+750sh; range 3 splash; Mind Control, Maelstrom",plants,,,,,,,nightshade,3,merged,dark caster hero
@@ -534,7 +534,12 @@ Primal Drone,DehakaDrone,General,"40hp; melee; Summon Primal Hive, Summon Primal
 Pylon,Pylon,General,200hp+200sh; no attack,plants,heartwood,Heartwood,🌳,support,passive,rooted tree (speed 0); roots its room so plants regrow between rooted rooms,,1,implemented,the root network (docs/units/crossing.md)
 ,,Original,,plants,deeproot,Deeproot,🌳,support,passive,armor 4 and thorns,heartwood,1,implemented,
 ,,Original,,plants,bloomwood,Bloomwood,🌳,support,passive,aura: plants around it attack 15% faster,heartwood,1,implemented,
-,,Original,,plants,pollen_mother,Pollen Mother,🌻,ranged,none,hero: flying sunflower; rapid seed-drone fire with a little splash,,1,implemented,hero 500; flyer; theme plants (the carrier)
+,,Original,,plants,pollen_mother,Pollen Mother,🌻,ranged,passive,hero. Slow giant of the air: its seed drones strike four bugs at once,,1,implemented,hero 500; flyer; theme plants (the carrier)
 ScienceVessel2,ScienceVessel2,General,0hp; no attack,later,,,,,,,,3,cut,empty entry in the source data
 Shackled Ultralisk,CastanarUltraliskShackledUnit,General,600hp; no attack,later,,,,,,,,3,cut,"map objective, not a unit"
 Stukov Drone,SIDrone,General,"40hp; melee; EvolutionChamber, Mutate into Sunken Colony",later,,,,,,,,3,cut,worker; the builders pack covers the idea
+,,Original,,beasts,hatchling,Hatchling,🐜,melee,none,short-lived biter from a brood nest,,1,implemented,hatched by nest; never drawn or bought
+,,Original,,beasts,creeperling,Creeperling,🐛,melee,passive,short-lived young of a creeper nest. bursts on the first bug it reaches,,1,implemented,hatched by creeper_nest; never drawn or bought
+,,Original,,beasts,mole,Old Mole,🦫,melee,active,"hero. Q: digs to any room and takes the eight ground allies nearest it along, whatever they are",,1,implemented,hero 500; theme beasts; the Nydus Worm's job
+,,Original,,humans,thrall,Thrall,🧟‍♀️,melee,none,a bug with its mind taken over,,1,implemented,"a turned zombie; made by night_agent, never drawn or bought"
+,,Original,,humans,thrall_brute,Thrall Brute,🧟‍♀️,melee,none,a brute with its mind taken over,,1,implemented,"a turned brute; made by night_agent, never drawn or bought"
