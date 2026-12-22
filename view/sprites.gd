@@ -6,6 +6,7 @@ extends RefCounted
 
 const Fluent := preload("res://view/fluent.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Pix := preload("res://view/pix.gd")
 
 const CELL := 128 # pixels per baked frame
 const S := 1.0 # drawing units: a figure spans about -50..50
@@ -73,17 +74,14 @@ static func dims(kind: String, fallback: float) -> Vector2:
 	return Vector2(t.get_size()) * TEXEL if t != null else Vector2.ONE * fallback
 
 
-## Where pixel art centred on `at` lands: its canvas times TEXEL, its corner on the art grid.
-## Frame 1 is the walk frame, or a one-pixel hop for art without one; tilt becomes a lean of whole
-## art pixels.
+## Where pixel art centred on `at` lands: its canvas times TEXEL, its corner on a whole screen
+## pixel, so it glides. Tilt becomes a lean of up to two art pixels.
 static func pixel_rect(kind: String, at: Vector2, frame := 0, tilt := 0.0) -> Rect2:
 	var t := frame_tex(kind, frame)
 	if t == null:
 		return Rect2(at, Vector2.ZERO)
-	var hop := -TEXEL if frame == 1 and pixel(kind, 1) == null else 0.0
 	var size := Vector2(t.get_size()) * TEXEL
-	var lean := roundf(clampf(tilt * 5.0, -2.0, 2.0)) * TEXEL
-	return Rect2(((at - size / 2.0 + Vector2(lean, hop)) / TEXEL).round() * TEXEL, size)
+	return Rect2(Pix.snap(at - size / 2.0 + Vector2(clampf(tilt * 5.0, -2.0, 2.0) * TEXEL, 0.0)), size)
 
 
 ## Pixel art upright, mirrored to face left or right; it never turns.

@@ -1,11 +1,10 @@
 extends RefCounted
-## Scripted squad player for checks. It takes the first room each draft. Each build phase it rolls
-## every room's coins into that room, spends chips on heroes for the thinnest room, a share of the
-## rest on paths and the rest on guards for the thinnest room, stands melee on the lane and the
+## Scripted squad player for checks. It takes the first artifact on offer. Each build phase it rolls
+## every coin, spends chips on heroes, a share of the rest on paths and the rest on guards, stands melee on the lane and the
 ## rest behind, sieges its howitzers once they stand, then starts the wave. Builders set turrets on
 ## plinths or beside the lane in the build phase and rebuild them there by themselves; each room
 ## casts at its bugs.
-## `active` false makes the idle player that never draws, orders or casts; it still drafts rooms.
+## `active` false makes the idle player that never draws, orders or casts; it still takes artifacts.
 
 const Squad := preload("res://sim/squad.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -43,16 +42,14 @@ func act(sim: Squad) -> void:
 
 
 func _build(sim: Squad) -> void:
-	# Each room's coins roll the basic gacha there; the round's chips go on heroes.
-	for r in sim.rooms.size():
-		while sim.coins_in(r) > 0 and sim.roll(r):
-			pass
+	while sim.roll():
+		pass
 	for tier: int in [1, 0]:
-		while sim.chips >= D.HERO_COST[tier] and sim.summon(tier, _thinnest(sim)):
+		while sim.chips >= sim.hero_cost(tier) and sim.summon(tier):
 			pass
 	_paths(sim, int(sim.chips * PATH_SHARE))
-	# Leftover chips buy guards for the room with the fewest bodies.
-	while sim.chips >= D.SHOP.guard and sim.buy("guard", _thinnest(sim)):
+	# Leftover chips buy guards.
+	while sim.chips >= D.SHOP.guard and sim.buy("guard"):
 		pass
 	_post(sim)
 	# Builders without a turret set one on a free plinth, else beside the lane, alternating sides;
@@ -96,16 +93,6 @@ func _settled(sim: Squad) -> bool:
 		if D.stats(u.kind).has("mode") and not u.moded and u.order.type != "stop":
 			return false
 	return true
-
-
-func _thinnest(sim: Squad) -> int:
-	var count: Array = []
-	count.resize(sim.rooms.size())
-	count.fill(0)
-	for u: Dictionary in sim.units:
-		if u.room >= 0:
-			count[u.room] += 1
-	return count.find(count.min())
 
 
 ## In every room melee stand on the lane and everyone else a little toward the hive.

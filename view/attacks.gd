@@ -2,8 +2,8 @@ extends RefCounted
 ## What every squad attack and heal looks like, view only: the projectile each kind fires (arrows,
 ## tracers, shells on an arc, bile, spines, bolts), its muzzle flash or bowstring twang, what it
 ## does where it lands, fire and frost streams that leave the nozzle and tumble out, melee rakes,
-## bites, gores and stomps, and heal beams with rising crosses. Everything is drawn in whole art
-## pixels. Fed by sim events, shots and unit state through `v` (the squad view); never writes sim
+## bites, gores and stomps, and heal beams with rising crosses. Everything is drawn as pixel art.
+## Fed by sim events, shots and unit state through `v` (the squad view); never writes sim
 ## state. Particles are capped, and nothing new is spawned off screen.
 
 const Pix := preload("res://view/pix.gd")
@@ -660,7 +660,7 @@ func _burn(p: Vector2, fam: String, dt: float) -> void:
 func _zone_k(z: Dictionary) -> float:
 	var key := "%s:%.2f:%.2f" % [z.kind, z.pos.x, z.pos.y]
 	_fuse[key] = maxf(_fuse.get(key, 0.0), z.t)
-	return clampf(1.0 - z.t / maxf(0.01, _fuse[key]), 0.0, 1.0)
+	return clampf(1.0 - (z.t + v.lag) / maxf(0.01, _fuse[key]), 0.0, 1.0)
 
 
 func _meteor_at(c: Vector2, k: float) -> Vector2:
@@ -712,7 +712,7 @@ func shot_pos(s: Dictionary) -> Array:
 		start += o
 		if D.UNITS.has(s.kind) and D.stats(s.kind).get("air", false):
 			start.y -= LIFT * T
-	var k: float = minf(1.0, s.t / s.flight)
+	var k := clampf((s.t - v.lag) / s.flight, 0.0, 1.0)
 	var span := start.distance_to(to)
 	var h := 0.0
 	if s.lob:
@@ -727,7 +727,7 @@ func shot_pos(s: Dictionary) -> Array:
 
 func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
 	var q := shot_pos(s)
-	var p: Vector2 = q[0]
+	var p := Pix.snap(q[0])
 	if not view.has_point(p):
 		return
 	var dir: Vector2 = q[1]
@@ -736,7 +736,7 @@ func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
 		# Its shadow on the ground under it, smaller the higher it is.
 		var ground: Vector2 = q[2] + Vector2(0, TILE * 0.3)
 		var hk: float = clampf(q[3] / (TILE * 3.0), 0.0, 1.0)
-		Pix.oval(ci, ground, T * (2.5 - hk), T * (1.2 - hk * 0.4), Color(0, 0, 0, 0.28 - hk * 0.1))
+		Pix.oval(ci, ground, T * (2.5 - hk), T * (1.2 - hk * 0.4), Color(0, 0, 0, 0.28 - hk * 0.1), true)
 	var side := dir.orthogonal()
 	match fam:
 		"arrow":
@@ -790,8 +790,8 @@ func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
 			Pix.dot(ci, p, 1, Color("f5e6c8"))
 		"pod":
 			var big := 4.0 if s.kind == "puffcap" else 3.0
-			Pix.disc(ci, p, big * T * 0.6, Color("8a6a4a"))
-			Pix.disc(ci, p + Vector2(0, -T * 0.5), big * T * 0.45, Color("c8a2d8") if s.kind == "blightcap" else Color("d9a05a"))
+			Pix.disc(ci, p, big * T * 0.6, Color("8a6a4a"), true)
+			Pix.disc(ci, p + Vector2(0, -T * 0.5), big * T * 0.45, Color("c8a2d8") if s.kind == "blightcap" else Color("d9a05a"), true)
 			Pix.dot(ci, p + Vector2(-1, -1) * T, 1, Color("f6ffd0"))
 		"electric":
 			var c: Array = _bolt_cols(s.kind, fam)
@@ -825,8 +825,8 @@ func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
 			Pix.dot(ci, p + Vector2(-0.5, -0.5) * T, 1, Color.WHITE)
 		"bile":
 			var big: float = 4.0 if s.kind == "hippo" else (2.0 if s.kind == "lobster" else 3.0)
-			Pix.disc(ci, p, big * T * 0.6, BILE_DARK)
-			Pix.disc(ci, p + Vector2(-0.3, -0.3) * T, big * T * 0.45, BILE)
+			Pix.disc(ci, p, big * T * 0.6, BILE_DARK, true)
+			Pix.disc(ci, p + Vector2(-0.3, -0.3) * T, big * T * 0.45, BILE, true)
 			Pix.dot(ci, p + Vector2(-1, -1) * T, 1, Color("e9ffd0"))
 		"vial":
 			var spin := _time * 18.0
@@ -956,9 +956,9 @@ func _zone_over(ci: CanvasItem, z: Dictionary) -> void:
 		"meteor":
 			var rock := _meteor_at(c, k)
 			var sz := 3.0 + 3.0 * k
-			Pix.oval(ci, c, r * 0.3 * (0.4 + k), r * 0.15 * (0.4 + k), Color(0, 0, 0, 0.3 * k))
-			Pix.disc(ci, rock, sz * T, Color("5a3824"))
-			Pix.disc(ci, rock + Vector2(-1, -1) * T, (sz - 1.5) * T, Color("a8501e"))
+			Pix.oval(ci, c, r * 0.3 * (0.4 + k), r * 0.15 * (0.4 + k), Color(0, 0, 0, 0.3 * k), true)
+			Pix.disc(ci, rock, sz * T, Color("5a3824"), true)
+			Pix.disc(ci, rock + Vector2(-1, -1) * T, (sz - 1.5) * T, Color("a8501e"), true)
 			Pix.dot(ci, rock + Vector2(1, 1) * T, 2, Color("ffe07a"))
 		"barrage":
 			for i in 5:
@@ -991,9 +991,9 @@ func _draw_part(ci: CanvasItem, q: Dictionary) -> void:
 			if n < 3:
 				Pix.dot(ci, q.p, n, _fire_col(FIRE, fin))
 			else:
-				Pix.disc(ci, q.p, n * T * 0.5, _fire_col(FIRE, minf(0.99, fin + 0.16)))
+				Pix.disc(ci, q.p, n * T * 0.5, _fire_col(FIRE, minf(0.99, fin + 0.16)), true)
 				if fin < 0.7:
-					Pix.disc(ci, q.p + Vector2(0, T * 0.5), (n - 2) * T * 0.5 + T * 0.4, _fire_col(FIRE, maxf(0.0, fin - 0.12)))
+					Pix.disc(ci, q.p + Vector2(0, T * 0.5), (n - 2) * T * 0.5 + T * 0.4, _fire_col(FIRE, maxf(0.0, fin - 0.12)), true)
 		"lick":
 			var col := _fire_col(FIRE, 0.1 + fin * 0.6)
 			Pix.dot(ci, q.p, 2 if fin < 0.5 else 1, col)
@@ -1080,10 +1080,10 @@ func _draw_fx(ci: CanvasItem, e: Dictionary) -> void:
 			Pix.line(ci, a, b, Color(1, 1, 1, 0.9 * fout))
 		"glow":
 			var r := T * (1.0 + 2.5 * fin)
-			Pix.ring(ci, e.p, r + T, Color(e.col, fout))
+			Pix.ring(ci, e.p, r + T, Color(e.col, fout), 1, 1.0, true)
 			Pix.dot(ci, e.p, 2 if fin < 0.5 else 1, e.col2)
 		"pop":
-			Pix.ring(ci, e.p, T * (1.5 + 4.0 * fin) + T, Color(e.col, fout))
+			Pix.ring(ci, e.p, T * (1.5 + 4.0 * fin) + T, Color(e.col, fout), 1, 1.0, true)
 			if fin < 0.4:
 				Pix.dot(ci, e.p, 2, e.col2)
 		"tick":
@@ -1131,13 +1131,13 @@ func _draw_fx(ci: CanvasItem, e: Dictionary) -> void:
 				Pix.line(ci, a, a + d * TILE * 0.7 * e.s * k, Color(1, 1, 1, fout * (1.0 if i == 1 else 0.6)), 2 if i == 1 and fin < 0.5 else 1)
 			Pix.tri(ci, e.p + d * TILE * 0.2, e.rot, T * 3.0, TILE * 0.3 * e.s * k, Color(1, 0.9, 0.8, fout * 0.8))
 		"clang":
-			var s := roundi(2.0 + 3.0 * fin)
+			var s := 2.0 + 3.0 * fin
 			Pix.box_line(ci, Rect2(e.p - Vector2.ONE * s * T, Vector2.ONE * s * T * 2.0), 0, Color(1, 0.85, 0.5, fout))
 			Pix.dot(ci, e.p, 2, Color(1, 1, 1, fout))
 		"quake":
 			var r: float = e.s * (0.2 + 0.8 * (1.0 - pow(fout, 3.0)))
-			Pix.ring(ci, e.p, r, Color(DUST, fout), 2 if fin < 0.5 else 1, 0.5)
-			Pix.ring(ci, e.p, r * 0.65, Color(1, 1, 1, fout * 0.6), 1, 0.5)
+			Pix.ring(ci, e.p, r, Color(DUST, fout), 2 if fin < 0.5 else 1, 0.5, true)
+			Pix.ring(ci, e.p, r * 0.65, Color(1, 1, 1, fout * 0.6), 1, 0.5, true)
 		"laser":
 			var flick := 1 if int(_time * 60.0 + e.seed) % 2 == 0 else 0
 			var wide := maxi(1, roundi(5.0 * fout)) + flick

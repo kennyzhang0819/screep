@@ -110,7 +110,8 @@ func pose(id: int, aim: float, ready: float, tile: float) -> Dictionary:
 		tilt -= lean * 0.16 * ready
 	if _held.has(id) and _held[id].t < PLANT:
 		# Plant: up one art pixel, then down one, then back.
-		off.y += -Pix.T if _held[id].t < PLANT * 0.3 else Pix.T
+		var k: float = _held[id].t / PLANT
+		off.y += Pix.T * (-sin(k / 0.3 * PI) if k < 0.3 else sin((k - 0.3) / 0.7 * PI))
 	var tint := Color.WHITE
 	if _hurt.has(id):
 		var h: Dictionary = _hurt[id]
@@ -248,8 +249,8 @@ func draw_stance(ci: CanvasItem, id: int, feet: Vector2, rx: float, dark: bool) 
 	var k := clampf((h.t - PLANT) / SETTLE, 0.0, 1.0)
 	var a := lerpf(0.85, 0.5, k) if dark else lerpf(0.55, 0.3, k)
 	var s := int(h.side)
-	var toe := Vector2i((Pix.snap(feet) / Pix.T).round()) + Vector2i(s * roundi(rx * 0.75 / Pix.T), 1)
-	var back := toe - Vector2i(s * roundi(rx * 1.5 / Pix.T), 0)
+	var toe := Pix.snap(feet) + Vector2(s * roundi(rx * 0.75 / Pix.T), 1) * Pix.T
+	var back := toe - Vector2(s * roundi(rx * 1.5 / Pix.T), 0) * Pix.T
 	for q: Vector2i in CRACK:
 		if q.x <= grow * 5.0:
 			_px(ci, toe, q, s, Color(0, 0, 0, a))
@@ -260,9 +261,8 @@ func draw_stance(ci: CanvasItem, id: int, feet: Vector2, rx: float, dark: bool) 
 		_px(ci, back, q, s, Color(0, 0, 0, a * 0.6))
 
 
-func _px(ci: CanvasItem, at: Vector2i, q: Vector2i, s: int, col: Color) -> void:
-	var x := at.x + (q.x if s > 0 else -q.x - 1)
-	ci.draw_rect(Rect2(Vector2(x, at.y + q.y) * Pix.T, Vector2.ONE * Pix.T), col)
+func _px(ci: CanvasItem, at: Vector2, q: Vector2i, s: int, col: Color) -> void:
+	ci.draw_rect(Rect2(at + Vector2(q.x if s > 0 else -q.x - 1, q.y) * Pix.T, Vector2.ONE * Pix.T), col)
 
 
 static func _ease_out(k: float) -> float:

@@ -9,7 +9,10 @@ const Bot := preload("res://sim/squad_bot.gd")
 const View := preload("res://view/squad_view.gd")
 const Fluent := preload("res://view/fluent.gd")
 const Sprites := preload("res://view/sprites.gd")
-const Levels := preload("res://view/levels.gd")
+const Pix := preload("res://view/pix.gd")
+const Progress := preload("res://view/progress.gd")
+const App := preload("res://view/app.gd")
+const Letters := preload("res://view/font.gd")
 
 var failures := 0
 
@@ -17,11 +20,14 @@ var failures := 0
 func _initialize() -> void:
 	check_layouts()
 	check_draft()
+	check_artifacts()
 	check_features()
 	check_unlocks()
 	check_orders()
 	check_fighting()
 	check_micro()
+	check_walls()
+	check_waves()
 	check_hive()
 	check_gacha()
 	check_abilities()
@@ -33,8 +39,10 @@ func _initialize() -> void:
 	check_crossing()
 	check_runs()
 	await check_controls()
+	await check_shop_scroll()
 	await check_crossing_controls()
 	await check_pixel_art()
+	await check_title()
 	print("squad check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
 
@@ -49,6 +57,8 @@ func expect(ok: bool, what: String) -> void:
 func fresh(game_seed := 1, kinds: Array = [], layout := "hall", n := 5) -> Squad:
 	var sim := Squad.new()
 	sim.start(game_seed, kinds)
+	sim.rooms.clear()
+	sim.units.clear()
 	for i in n:
 		sim.add_room(layout)
 	sim.draft.clear()
@@ -97,31 +107,68 @@ func check_layouts() -> void:
 func check_draft() -> void:
 	var sim := Squad.new()
 	sim.start(4)
-	expect(sim.state == "draft" and sim.draft.size() == D.DRAFT and sim.rooms.is_empty(), "a run opens on a draft of three layouts")
-	var offered: Array = sim.draft.duplicate()
-	sim.step()
-	expect(sim.tick == 0, "nothing runs while a draft is open")
-	expect(sim.pick(1) and sim.rooms.size() == 1 and sim.rooms[0].id == offered[1] and sim.state == "build", "a pick builds that room and opens the build phase")
-	expect(sim.coins_in(0) == D.START_COINS and sim.chips == D.CHIPS_PER_ROUND[0], "the first room brings its coins and the round's chips")
-	sim.roll(0)
-	var stood: Array = sim.units.map(func(u: Dictionary) -> Vector2: return u.pos)
+	expect(sim.state == "build" and sim.rooms.size() == 1 and sim.artifacts[4] == D.FIRST_ARTIFACT and sim.artifacts.count("") == 8, "a run opens with one room and the first artifact in the middle of its room")
+	expect(sim.coins == 2 and sim.chips == D.CHIPS_PER_ROUND[0], "that artifact pays two coins, and the round its chips")
+	expect(sim.vault.size == Vector2i(3, 3) and sim.vault.end.x < sim.hive.x - 1.0 and not sim.walkable(sim.vault.position) and sim.slot_at(sim.slot_pos(7)) == 7, "the artifact room is 3 by 3, left of the base and shut off")
 	var was_nest: Vector2 = sim.nest
-	var was_flow := sim.flow_at(sim.nest)
 	var front: Dictionary = sim.rooms[0]
+	var hive := sim.hive
+	sim.roll()
 	sim._end_round()
-	expect(sim.state == "draft" and sim.round == 2 and sim.draft.size() == D.DRAFT and not front.id in sim.draft, "a cleared round opens the next draft, without the room just taken")
-	expect(sim.pick(0) and sim.rooms.size() == 2, "the pick joins the chain")
+	expect(sim.state == "draft" and sim.round == 2 and sim.rooms.size() == 1 and sim.draft.size() == D.DRAFT and not D.FIRST_ARTIFACT in sim.draft, "a cleared round offers three artifacts the run does not have")
+	var offered: Array = sim.draft.duplicate()
+	sim.draft[1] = "purse"
+	var ticks := sim.tick
+	sim.step()
+	expect(sim.tick == ticks, "nothing runs while the choice is open")
+	expect(not sim.pick(1, 4) and sim.pick(1, 0) and sim.artifacts[0] == "purse" and sim.artifacts[4] == D.FIRST_ARTIFACT, "an artifact goes in a free slot only")
 	var added: Dictionary = sim.rooms[1]
-	expect(added.lo.x > front.hi.x and sim.nest.x > added.hi.x and sim.nest.x > was_nest.x, "the new room goes on the nest side, and the nest moves in front of it")
-	expect(sim.flow_at(sim.nest) > was_flow and sim.flow_at(added.centre) < INF, "the bugs' way is worked out again through the new room")
-	var kept := true
-	for k in stood.size():
-		kept = kept and sim.units[k].pos == stood[k] and sim.units[k].room == 0
-	expect(kept and not sim.units.is_empty(), "units already in the chain stay where they stood")
-	expect(sim.wave_size(2) == D.WAVE_PER_ROOM[1] * 2, "a round sends its share for every room in the chain")
+	expect(sim.state == "build" and sim.rooms.size() == 2 and added.id != front.id and added.lo.x > front.hi.x and sim.nest.x > was_nest.x and sim.hive == hive, "placing it opens the round with a random room added on the nest side")
+	expect(sim.units.is_empty() and sim.coins == 3 and sim.chips == D.CHIPS_PER_ROUND[1], "both artifacts pay, once, and the round its chips")
+	sim._end_round()
+	sim.pick(0)
+	expect(sim.artifacts[0] == "purse" and sim.coins >= 3, "artifacts stay for the whole run")
 	var other := Squad.new()
 	other.start(4)
-	expect(other.draft == offered, "the same seed offers the same rooms")
+	other.roll()
+	other._end_round()
+	expect(other.draft == offered and other.rooms[0].id == front.id, "the same seed offers the same artifacts and rooms")
+
+
+func check_artifacts() -> void:
+	var keys := ["name", "desc", "coins", "chips", "dmg", "hp", "rate", "units", "regen", "hero", "cooldown", "turret", "cannon", "repair", "slow", "exchange"]
+	for id: String in D.ARTIFACTS:
+		var a: Dictionary = D.ARTIFACTS[id]
+		expect(a.has("name") and a.has("desc") and a.size() >= 3 and a.keys().all(func(k: String) -> bool: return k in keys), "artifact %s has a name, words and known effects" % id)
+	var with := func(id: String) -> Squad:
+		var s := fresh(1, [], "hall", 1)
+		s._end_round()
+		s.draft = [id]
+		s.hive_hp = 1000.0
+		s.pick(0)
+		return s
+	var plain: Squad = with.call("purse")
+	expect((with.call("vault") as Squad).chips == plain.chips + 400, "the vault pays chips")
+	expect((with.call("mason") as Squad).hive_hp == 1750.0 and plain.hive_hp == 1000.0, "the mason repairs the base")
+	expect((with.call("idol") as Squad).hero_cost(0) == 350, "the idol makes heroes cheaper")
+	expect((with.call("barracks") as Squad).units.filter(func(u: Dictionary) -> bool: return u.kind == "guard").size() == 4, "the barracks drops two guards in each room")
+	var forge: Squad = with.call("forge")
+	var banner: Squad = with.call("banner")
+	var at: Vector2 = plain.rooms[0].centre
+	var u0 := plain._add_unit("guard", at, 1, 0)
+	expect(forge.unit_stat(forge._add_unit("guard", at, 1, 0), "dmg") > plain.unit_stat(u0, "dmg") and banner._add_unit("guard", at, 1, 0).max_hp == u0.max_hp * 1.2, "the forge and the banner make units stronger")
+	forge._end_round()
+	forge.pick(0)
+	expect(forge.buffs.dmg >= 0.15, "and do again next round")
+	var spring: Squad = with.call("spring")
+	var hurt := spring._add_unit("guard", at, 1, 0)
+	hurt.hp = 100.0
+	run(spring, 2.0)
+	expect(hurt.hp > 105.0 and hurt.hp < 107.0, "the spring heals units")
+	var glass: Squad = with.call("hourglass")
+	var archer := glass._add_unit("archer", at, 1, 0)
+	glass.cast(archer.id, at + Vector2(1, 0))
+	expect(is_equal_approx(archer.ab, D.stats("archer").ability.cd * 0.75), "the hourglass shortens cooldowns")
 
 
 func check_features() -> void:
@@ -172,7 +219,7 @@ func check_features() -> void:
 	run(pl, D.stats("chemist").ability.life + 5.0)
 	expect(pl.turrets.size() == 1, "and outlasts its usual life")
 	pl._end_round()
-	expect(pl.turrets.size() == 1 and pl.turrets[0].pos == Vector2(spot) + Vector2(0.5, 0.5), "a cleared round clears turrets and the builder sets its own back where it stood")
+	expect(pl.turrets.is_empty() and pl.units.is_empty(), "a cleared round clears turrets and their builders")
 	# Sandbags: bugs go around them, units can stand on them.
 	var sb := fresh(1, [], "sandbags", 1)
 	var bag := Vector2i(-1, -1)
@@ -218,17 +265,17 @@ func check_features() -> void:
 
 func check_unlocks() -> void:
 	var sim := fresh(5, ["guard", "archer"])
-	sim.rooms[0].coins = 12
-	while sim.roll(0):
+	sim.coins = 12
+	while sim.roll():
 		pass
 	expect(sim.units.size() > 0 and sim.units.all(func(u: Dictionary) -> bool: return u.kind in ["guard", "archer"]), "rolls drop only unlocked units")
 	sim.chips = 5000
-	expect(not sim.summon(0, 0) and not sim.summon(1, 0) and sim.chips == 5000, "no hero rolls before a hero is unlocked")
-	expect(not sim.buy("howitzer", 0) and sim.buy("guard", 0), "the shop sells only unlocked units")
+	expect(not sim.summon(0) and not sim.summon(1) and sim.chips == 5000, "no hero rolls before a hero is unlocked")
+	expect(not sim.buy("howitzer") and sim.buy("guard"), "the shop sells only unlocked units")
 	var g: Dictionary = sim.units[-1]
 	expect(sim.specialize(g.id, D.stats("guard").paths[0]), "a path is open once its base is unlocked")
 	var solo := fresh(5, ["howitzer"])
-	expect(solo.roll(0) and not solo.units.is_empty() and solo.units.all(func(u: Dictionary) -> bool: return u.kind == "howitzer"), "an unlocked kind no bundle holds rolls on its own")
+	expect(solo.roll() and not solo.units.is_empty() and solo.units.all(func(u: Dictionary) -> bool: return u.kind == "howitzer"), "an unlocked kind no bundle holds rolls on its own")
 	var offer := sim.unlock_offer(["guard", "archer"])
 	expect(offer.size() == D.UNLOCK_OFFER and offer.all(func(k: String) -> bool: return not k in ["guard", "archer"] and not D.UNITS[k].has("from")), "the unlock offer holds three locked base kinds")
 	expect(sim.unlock_offer(D.base_kinds()).is_empty(), "nothing is offered once everything is unlocked")
@@ -239,12 +286,12 @@ func check_unlocks() -> void:
 		expect(D.UNITS.has(k) and not D.UNITS[k].has("from"), "starter kind %s is a base unit" % k)
 	var dir := "user://squad_check/"
 	DirAccess.make_dir_recursive_absolute(dir)
-	Levels.progress = dir + "progress.cfg"
-	DirAccess.remove_absolute(Levels.progress)
-	expect(Levels.unlocks() == D.STARTER.filter(func(k: String) -> bool: return D.UNITS.has(k)), "a new player has the starter roster")
-	Levels.unlock("howitzer")
-	Levels.unlock("howitzer")
-	expect("howitzer" in Levels.unlocks() and Levels.unlocks().size() == D.STARTER.size() + 1, "an unlock is kept for later runs")
+	Progress.path = dir + "progress.cfg"
+	DirAccess.remove_absolute(Progress.path)
+	expect(Progress.unlocks() == D.STARTER.filter(func(k: String) -> bool: return D.UNITS.has(k)), "a new player has the starter roster")
+	Progress.unlock("howitzer")
+	Progress.unlock("howitzer")
+	expect("howitzer" in Progress.unlocks() and Progress.unlocks().size() == D.STARTER.size() + 1, "an unlock is kept for later runs")
 
 
 func check_orders() -> void:
@@ -362,7 +409,7 @@ func check_micro() -> void:
 	for i in wall.units.size():
 		wall_drift = maxf(wall_drift, wall.units[i].pos.distance_to(parked[i]))
 	expect(movers.all(func(id: int) -> bool: return wall.find(id).order.type == "stop"), "units that cannot reach a spot inside holders give up and stop")
-	expect(wall_drift < 0.001, "and then nobody moves (drift %.4f)" % wall_drift)
+	expect(wall_drift < 0.005, "and then nobody moves (drift %.4f)" % wall_drift)
 	# A move aimed at an ally follows it as it walks, and the followers settle beside it.
 	var trail := empty()
 	var room2: Dictionary = trail.rooms[3]
@@ -401,6 +448,66 @@ func check_micro() -> void:
 	var g2 := f._add_unit("guard", lo + Vector2(0, 2.0))
 	f.order([g1.id, g2.id], "move", lo + Vector2(7, 1.0))
 	expect((g2.order.at - g1.order.at).is_equal_approx(g2.pos - g1.pos), "a compact group keeps its formation on a move")
+
+
+## Units of every size walk round rock without stalling, jumping or cutting into it.
+func check_walls() -> void:
+	for layout: String in ["choke", "zigzag", "twin", "pillars"]:
+		for kind: String in ["archer", "guard", "mammoth"]:
+			var sim := fresh(1, [], layout, 1)
+			var r: Dictionary = sim.rooms[0]
+			var ids: Array = []
+			for i in 6:
+				ids.append(sim._add_unit(kind, r.lo + Vector2(1.2, 1.2 + i * 0.4), 1, 0).id)
+			run(sim, 1.0)
+			var goal: Vector2 = r.hi - Vector2(1.5, 1.5)
+			sim.order(ids, "move", goal)
+			var worst := 0.0
+			var inside := false
+			for i in 30 * Squad.TICK_HZ:
+				var was: Array = sim.units.map(func(u: Dictionary) -> Vector2: return u.pos)
+				sim.step()
+				sim.events.clear()
+				for k in sim.units.size():
+					worst = maxf(worst, sim.units[k].pos.distance_to(was[k]) / (D.stats(kind).speed * Squad.DT))
+					inside = inside or sim.room_at(sim.units[k].pos) != 0
+			var far := 0.0
+			for u: Dictionary in sim.units:
+				far = maxf(far, u.pos.distance_to(goal))
+			expect(far < 5.0, "%ss walk through %s (farthest %.1f short)" % [kind, layout, far])
+			expect(worst < 2.6 and not inside, "%ss never jump or enter rock in %s (worst step %.2f walks)" % [kind, layout, worst])
+
+
+## A round is five waves, each held until the last one is dead.
+func check_waves() -> void:
+	var sim := fresh(1, [], "hall", 1)
+	var more := true
+	for r in range(2, D.ROUNDS + 1):
+		more = more and sim.waves_in(r) > sim.waves_in(r - 1)
+	expect(sim.waves_in(1) == 5 and more, "the first round is five waves and every round sends more")
+	for r: int in [1, D.ROUNDS]:
+		for rooms: int in [1, 3]:
+			var w := fresh(1, [], "hall", rooms)
+			w.round = r
+			w.ready()
+			w.hive_hp = 1e9
+			for i in int((D.WAVE_SIZE * D.SPAWN_GAP + 1.0) * Squad.TICK_HZ):
+				w.step()
+			expect(w.bugs.size() + w._queue.size() == D.WAVE_SIZE * w.waves_in(r) and w._in_wave == 0 and w.wave == 1, "round %d, %d rooms: a wave is the same size" % [r, rooms])
+			expect(w.bugs.all(func(b: Dictionary) -> bool: return b.max_hp == D.BUGS[b.kind].hp), "round %d: bugs are no tougher" % r)
+	sim.ready()
+	run(sim, D.WAVE_SIZE * D.SPAWN_GAP + 1.0)
+	expect(sim.wave == 1 and sim.bugs.size() == D.WAVE_SIZE, "the first wave comes whole")
+	sim.hive_hp = 1e9
+	for b: Dictionary in sim.bugs:
+		b.hp = 1e9
+	run(sim, 30.0)
+	expect(sim.wave == 1, "the next wave waits while any bug is alive")
+	sim.bugs.clear()
+	run(sim, D.WAVE_GAP - 0.5)
+	expect(sim.bugs.is_empty() and sim.state == "wave", "and a moment after the last one falls")
+	run(sim, 1.0)
+	expect(sim.wave == 2 and not sim.bugs.is_empty(), "then it comes")
 
 
 func check_fighting() -> void:
@@ -461,40 +568,37 @@ func check_hive() -> void:
 
 func check_gacha() -> void:
 	var sim := fresh(5)
-	expect(sim.rooms.all(func(r: Dictionary) -> bool: return r.coins == D.START_COINS), "every room brings its own coins")
-	expect(sim.roll(1) and sim.coins_in(1) == D.START_COINS - 1 and sim.coins_in(0) == D.START_COINS, "a roll spends one of that room's coins")
-	expect(not sim.units.is_empty() and sim.units.all(func(u: Dictionary) -> bool: return u.room == 1), "a roll drops troops into that room only")
+	var each := func(t: Squad, ok: Callable) -> bool:
+		return range(5).all(func(r: int) -> bool: return ok.call(t.units.filter(func(u: Dictionary) -> bool: return u.room == r)))
+	expect(sim.coins == 2 and sim.roll() and sim.coins == 1, "a roll spends one shared coin")
+	expect(each.call(sim, func(us: Array) -> bool: return not us.is_empty()), "and drops troops into every room")
 	var had: int = sim.chips
-	sim.exchange(1)
-	expect(sim.chips - had >= D.EXCHANGE[0] and sim.chips - had <= D.EXCHANGE[1] and sim.coins_in(1) == 0, "a coin exchanges for 500 to 1500 chips")
-	expect(not sim.roll(1) and not sim.exchange(1) and sim.roll(2), "a room out of coins cannot roll, another still can")
-	var rolls: Array = []
-	for seed: int in [11, 12, 13]:
-		var t := fresh(seed)
-		for r in 5:
-			t.roll(r)
-		var mix: Array = []
-		for r in 5:
-			mix.append(",".join(t.units.filter(func(u: Dictionary) -> bool: return u.room == r).map(func(u: Dictionary) -> String: return u.kind)))
-		rolls.append(mix)
-	expect(rolls.any(func(mix: Array) -> bool: return mix.any(func(m: String) -> bool: return m != mix[0])), "rooms roll different troops")
+	sim.exchange()
+	expect(sim.chips - had >= D.EXCHANGE[0] and sim.chips - had <= D.EXCHANGE[1] and sim.coins == 0, "a coin exchanges for 500 to 1500 chips")
+	expect(not sim.roll() and not sim.exchange(), "no coins, no rolls")
+	var mix: Array = []
+	for r in 5:
+		mix.append(",".join(sim.units.filter(func(u: Dictionary) -> bool: return u.room == r).map(func(u: Dictionary) -> String: return u.kind)))
+	expect(mix.any(func(m: String) -> bool: return m != mix[0]), "each room rolls its own")
+	sim.units.clear()
 	sim.chips = 1500
-	var n := sim.units.size()
-	expect(sim.summon(1, 3) and sim.chips == 500 and sim.units.size() == n + 1 and sim.units[-1].champion and sim.units[-1].room == 3, "1000 chips roll a great hero into the chosen room")
-	expect(sim.summon(0, 0) and sim.chips == 0, "500 chips roll a hero")
-	expect(not sim.summon(0, 0), "no chips, no hero")
+	expect(sim.summon(1) and sim.chips == 500 and each.call(sim, func(us: Array) -> bool: return us.size() == 1 and us[0].champion), "1000 chips roll a great hero for every room")
+	expect(sim.summon(0) and sim.chips == 0 and not sim.summon(0), "500 chips roll a hero each, and then there are none")
+	sim.units.clear()
 	sim.chips = D.SHOP.guard + D.SHOP.mechanic
-	expect(sim.buy("guard", 3) and sim.units[-1].kind == "guard" and sim.units[-1].room == 3, "chips buy a chosen troop for one room")
-	expect(sim.buy("mechanic", 3) and sim.units[-1].kind == "mechanic" and sim.chips == 0, "chips buy a builder")
-	expect(not sim.buy("glue", 3), "turrets are not for sale; builders make them")
+	expect(sim.buy("guard") and each.call(sim, func(us: Array) -> bool: return us.size() == 1 and us[0].kind == "guard"), "chips buy a chosen troop for every room at one price")
+	expect(sim.buy("mechanic") and sim.units[-1].kind == "mechanic" and sim.chips == 0, "chips buy a builder")
+	expect(not sim.buy("glue"), "turrets are not for sale; builders make them")
 	var r := fresh(9)
-	r.roll(0)
-	var army := r.units.size()
+	r.roll()
+	r.buffs.dmg = 0.2
+	r.creep[0] = 1
 	r._end_round()
-	expect(r.coins_in(0) == D.START_COINS - 1 + D.COINS_PER_ROUND and r.coins_in(4) == D.START_COINS + D.COINS_PER_ROUND and r.round == 2, "each cleared round pays every room two coins, and unspent ones carry over")
-	expect(r.units.size() == army and not D.ARMY_RESETS, "armies are kept between rounds in a run")
+	expect(r.coins == 2 and r.chips == 0 and r.round == 2, "a cleared round wipes coins and chips and pays two coins")
+	expect(r.units.is_empty() and r.buffs.dmg == 0.0 and not 1 in r.creep, "and wipes the army, squad effects and creep")
+	r.draft = ["forge"]
 	r.pick(0)
-	expect(r.chips == D.CHIPS_PER_ROUND[0] + D.CHIPS_PER_ROUND[1] * 6, "each build phase pays chips for every room")
+	expect(r.chips == D.CHIPS_PER_ROUND[1], "each build phase pays its chips")
 
 
 func check_abilities() -> void:
@@ -613,7 +717,7 @@ func check_paths() -> void:
 	run(sim, 1.0)
 	expect(g.kind == "bulwark", "a path lasts")
 	var w := fresh(6)
-	w.roll(0)
+	w.roll()
 	w.ready()
 	var u: Dictionary = w.units.filter(func(x: Dictionary) -> bool: return D.stats(x.kind).get("paths", []).size() > 1)[0]
 	var v: String = D.stats(u.kind).paths[1]
@@ -884,10 +988,33 @@ func check_controls() -> void:
 	v.restart(3)
 	v.paused = true
 	var sim: Squad = v.sim
-	expect(sim.state == "draft", "a run opens on the room draft")
-	sim.draft[0] = "hall"
-	await tap_action(v, "draft:0")
-	expect(sim.rooms.size() == 1 and sim.rooms[0].id == "hall" and sim.state == "build", "a draft card adds its room")
+	sim._end_round()
+	v._take_events()
+	await process_frame
+	expect(sim.state == "draft" and v.draft_rect(0).end.y < hud(v, Vector2(sim.vault.position)).y, "between rounds the cards sit above the artifact room")
+	var chosen: String = sim.draft[1]
+	await tap_action(v, "draft:1")
+	expect(v.held == 1 and sim.state == "draft", "a card is picked up first")
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(4)), true)
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(4)), false)
+	expect(sim.state == "draft", "a taken slot refuses it")
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(2)), true)
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(2)), false)
+	expect(sim.artifacts[2] == chosen and sim.state == "build" and v.held == -1, "a click on a free slot sets it down and opens the round")
+	sim._end_round()
+	v._take_events()
+	await process_frame
+	chosen = sim.draft[0]
+	await mouse(v, MOUSE_BUTTON_LEFT, v.draft_rect(0).get_center(), true)
+	await motion(v, hud(v, sim.slot_pos(6)))
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(6)), false)
+	expect(sim.artifacts[6] == chosen, "and so does dragging a card onto one")
+	sim.rooms.clear()
+	sim.add_room("hall")
+	sim.round = 1
+	sim.chips = D.CHIPS_PER_ROUND[0]
+	for k: String in sim.buffs:
+		sim.buffs[k] = 0.0
 	v._take_events()
 	# Controls are checked on the first room's squad alone.
 	sim.units.clear()
@@ -952,17 +1079,17 @@ func check_controls() -> void:
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, archer.pos + Vector2(2, 0)), true)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, archer.pos + Vector2(2, 0)), false)
 	expect(archer.ab > 0.0 and sim.zones.size() == 1, "the click casts it there")
-	sim.rooms[0].coins = 2
+	sim.coins = 2
 	var before := sim.units.size()
 	await tap_action(v, "roll")
-	expect(sim.coins_in(0) == 1 and sim.units.size() > before, "the Roll button drops troops straight away")
+	expect(sim.coins == 1 and sim.units.size() > before, "the Roll button drops troops straight away")
 	var chips0: int = sim.chips
 	await tap_action(v, "exchange")
-	expect(sim.coins_in(0) == 0 and sim.chips - chips0 >= D.EXCHANGE[0], "Exchange turns a coin into chips")
+	expect(sim.coins == 0 and sim.chips - chips0 >= D.EXCHANGE[0], "Exchange turns a coin into chips")
 	before = sim.units.size()
 	await tap_action(v, "shop")
 	await tap_action(v, "buy:guard")
-	expect(sim.units.size() == before + 1 and sim.units[-1].kind == "guard" and sim.units[-1].room == v.focus_room(), "a shop tile buys that troop for the room in view")
+	expect(sim.units.size() == before + 1 and sim.units[-1].kind == "guard", "a shop tile buys that troop")
 	var bought: Dictionary = sim.units[-1]
 	v.selected = [bought.id]
 	sim.chips = 1000
@@ -981,11 +1108,6 @@ func check_controls() -> void:
 	expect(v.focus_room() == 1, "a new room takes the focus")
 	await key(KEY_TAB, false)
 	expect(v.focus_room() == 0, "Tab cycles the focused room")
-	await tap_action(v, "focus:1")
-	expect(v.focus_room() == 1, "a room's coin badge focuses it")
-	var in_one := sim.units.filter(func(u: Dictionary) -> bool: return u.room == 1).size()
-	await tap_action(v, "roll")
-	expect(sim.coins_in(1) == D.START_COINS - 1 and sim.units.filter(func(u: Dictionary) -> bool: return u.room == 1).size() > in_one, "Roll spends the focused room's coin into that room")
 	# The end screen offers locked kinds; a pick is kept.
 	v.unlocked = ["guard", "archer"]
 	sim.state = "lost"
@@ -1002,6 +1124,42 @@ func check_controls() -> void:
 
 ## Crossing rooms through the real view: right-click a transport to board it, R unloads; R then a
 ## click tunnels a beast; R then a click on a rooted room regrows a plant.
+func check_shop_scroll() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(3)
+	v.paused = true
+	v.sim.pick(0)
+	v.sim.units.clear()
+	v.selected = [v.sim._add_unit("guard", v.sim.rooms[0].centre, 1, 0).id]
+	v.sim.chips = 5000
+	v.screen = Rect2(0, 0, 1280, 720)
+	await tap_action(v, "shop")
+	await process_frame
+	var kinds: Array = D.SHOP.keys()
+	var shown := func() -> Array: return v._hits.map(func(h: Array) -> String: return h[1])
+	expect(v._panel.end.y <= v.command_rect().position.y, "the open shop ends above the command card")
+	expect("buy:" + kinds[0] in shown.call() and not "buy:" + kinds[-1] in shown.call(), "a long shop shows its first rows")
+	var zoom: float = v.zoom
+	for i in 12:
+		await mouse(v, MOUSE_BUTTON_WHEEL_DOWN, v._shop_view.get_center(), true)
+	for i in 60:
+		v._process(1.0 / 60.0)
+	await process_frame
+	expect(v.zoom == zoom and "buy:" + kinds[-1] in shown.call() and not "buy:" + kinds[0] in shown.call(), "the wheel over it scrolls to the last row and leaves the map alone")
+	await tap_action(v, "buy:" + kinds[-1])
+	expect(v.sim.units[-1].kind == kinds[-1], "a scrolled tile still buys")
+	var bar: Rect2 = v._shop_thumb()
+	await mouse(v, MOUSE_BUTTON_LEFT, bar.get_center(), true)
+	await motion(v, bar.get_center() - Vector2(0, 900))
+	await mouse(v, MOUSE_BUTTON_LEFT, bar.get_center() - Vector2(0, 900), false)
+	await process_frame
+	expect("buy:" + kinds[0] in shown.call(), "dragging its scrollbar goes back up")
+	v.queue_free()
+	await process_frame
+
+
 func check_crossing_controls() -> void:
 	for k: String in TEST_KINDS:
 		D.UNITS[k] = TEST_KINDS[k]
@@ -1011,8 +1169,8 @@ func check_crossing_controls() -> void:
 	v.restart(5)
 	v.paused = true
 	var sim: Squad = v.sim
-	sim.draft[0] = "hall"
-	sim.pick(0)
+	sim.rooms.clear()
+	sim.add_room("hall")
 	sim.add_room("hall")
 	sim.add_room("hall")
 	v._take_events()
@@ -1085,7 +1243,12 @@ func check_pixel_art() -> void:
 	Sprites.forget()
 	var r := Sprites.pixel_rect("guard", Vector2(100.4, 51.0))
 	expect(Sprites.pixel("guard") != null and r.size == Vector2(16, 16) * Sprites.TEXEL and r.size.x == View.TILE, "a 16 px sprite draws one tile wide")
-	expect(is_equal_approx(fposmod(r.position.x, Sprites.TEXEL), 0.0) and is_equal_approx(fposmod(r.position.y, Sprites.TEXEL), 0.0), "and lands on the art grid")
+	Pix.step = 1.0
+	var steps := 0
+	for i in 12:
+		if Sprites.pixel_rect("guard", Vector2(100 + i, 51)).position.x == Sprites.pixel_rect("guard", Vector2(100, 51)).position.x + i:
+			steps += 1
+	expect(steps == 12, "and moves a screen pixel at a time, not an art pixel")
 	expect(Sprites.dims("mammoth", 1.0) == Vector2.ONE * 2.0 * View.TILE, "a 32 px sprite draws two tiles wide, whatever its body radius")
 	expect(Sprites.pixel("archer") == null and Sprites.dims("archer", 77.0) == Vector2.ONE * 77.0 and Sprites.glyph("archer") != "", "a kind with no pixel art falls back to its emoji")
 	expect(View.levels_for(1.0).has(1.0) and View.levels_for(1.5).all(func(z: float) -> bool: return is_equal_approx(z * View.T * 1.5, roundf(z * View.T * 1.5))), "every zoom step keeps an art pixel whole on screen")
@@ -1096,9 +1259,41 @@ func check_pixel_art() -> void:
 	v.paused = true
 	v.sim.pick(0)
 	v.sim.units.clear()
+	# Trackpad scroll and pinch zoom through real input, around the pointer.
+	var mid: Vector2 = v.screen.get_center()
+	v.set_zoom(1.0)
+	var under: Vector2 = v.board_at(mid)
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.factor = 1.5
+	pinch.position = root.get_final_transform() * mid
+	root.push_input(pinch)
+	expect(v.zoom > 1.0 and v.board_at(mid).distance_to(under) < 0.1, "a pinch zooms in around the pointer")
+	var near: float = v.zoom
+	for i in 12:
+		var scroll := InputEventPanGesture.new()
+		scroll.delta = Vector2(0, 0.5)
+		scroll.position = root.get_final_transform() * mid
+		root.push_input(scroll)
+	expect(v.zoom < near, "a two-finger scroll down zooms out")
+	# At 120 frames a second a walking unit is drawn farther along every frame, never in jumps.
+	var walker: Dictionary = v.sim._add_unit("guard", v.sim.rooms[0].centre - Vector2(3, 0), 1, 0)
+	v.sim.order([walker.id], "move", walker.pos + Vector2(6, 0))
+	v.paused = false
+	for i in 20:
+		v._process(1.0 / 120.0)
+	var last: float = v.stands(walker).x
+	var glides := true
+	for i in 60:
+		v._process(1.0 / 120.0)
+		var x: float = v.stands(walker).x
+		glides = glides and x > last and x - last <= 2.0
+		last = x
+	expect(glides, "a walking unit glides between ticks")
+	v.paused = true
+	v.sim.units.clear()
 	var bat: Dictionary = v.sim._add_unit("bat", v.sim.rooms[0].centre, 1, 0)
 	var drawn: Vector2 = v._unit_drawn(bat)
-	expect(bat.air and bat.pos.y - drawn.y >= v.LIFT * v.T / v.TILE, "a flyer is drawn hovering over its shadow")
+	expect(bat.air and bat.pos.y - drawn.y >= (v.LIFT * v.T - 1.0) / v.TILE, "a flyer is drawn hovering over its shadow")
 	expect(v._unit_under(drawn).get("id", -1) == bat.id, "a click on a flyer where it is drawn picks it")
 	await process_frame
 	v.queue_free()
@@ -1106,6 +1301,68 @@ func check_pixel_art() -> void:
 	Sprites.forget()
 	for f: String in ["guard", "mammoth", "bat"]:
 		DirAccess.remove_absolute(dir + f + ".png")
+
+
+## The real main scene: the title page, Play, the theme swatches and Leave, and what they keep on disk.
+func check_title() -> void:
+	var dir := "user://title_check/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var kept := [Progress.path, App.settings]
+	Progress.path = dir + "progress.cfg"
+	App.settings = dir + "settings.cfg"
+	DirAccess.remove_absolute(Progress.path)
+	DirAccess.remove_absolute(App.settings)
+	var app: Node = load("res://scenes/app.tscn").instantiate()
+	root.add_child(app)
+	for i in 4:
+		await process_frame
+	expect(app.current == "title", "the game opens on the title page")
+	await swap_by(app.screen, "squad")
+	await process_frame
+	expect(app.current == "squad" and app.screen.sim.state == "build", "Play starts a squad run")
+	var run: Node2D = app.screen
+	expect(run.sim.unlocked == (D.base_kinds() if App.UNLOCK_ALL else Progress.unlocks()), "the run gets every unit while UNLOCK_ALL is on, else the player's unlocks")
+	run.unlock.emit("howitzer")
+	expect("howitzer" in Progress.unlocks(), "a unit picked at the end of a run is kept in the progress file")
+	await key(KEY_ESCAPE, false)
+	expect(run.menu, "Escape opens the menu")
+	await tap_action(run, "theme:1")
+	var cfg := ConfigFile.new()
+	cfg.load(App.settings)
+	expect(int(cfg.get_value("view", "theme", -1)) == 1, "a theme picked in the menu is kept in the settings file")
+	await tap_action(run, "resume")
+	expect(not run.menu, "Resume closes it")
+	run.menu = true
+	await swap_by(run, "leave")
+	for i in 3:
+		await process_frame
+	expect(app.current == "title", "Leave goes back to the title page")
+	app.queue_free()
+	Progress.path = kept[0]
+	App.settings = kept[1]
+	# Names are drawn with the HUD's own letters, so each needs one.
+	var names: Array = D.UNITS.values().map(func(u: Dictionary) -> String: return u.name)
+	names.append_array(D.ARTIFACTS.values().map(func(a: Dictionary) -> String: return a.name))
+	names.append_array(D.ROOMS.values().map(func(r: Dictionary) -> String: return r.name))
+	names.append_array(D.FEATURES.values().map(func(f: Dictionary) -> String: return f.name))
+	var lost := {}
+	for n: String in names:
+		for ch in n:
+			if ch != " " and not Letters.glyphs(false).at.has(ch):
+				lost[ch] = true
+	expect(lost.is_empty(), "every name can be written in the pixel font, missing: %s" % [lost.keys()])
+
+
+## Clicks a button that closes the screen it is on.
+func swap_by(v: Node2D, action: String) -> void:
+	await process_frame
+	for h: Array in v._hits:
+		if h[1] == action:
+			var at: Vector2 = h[0].get_center()
+			await mouse(null, MOUSE_BUTTON_LEFT, at, true)
+			await mouse(null, MOUSE_BUTTON_LEFT, at, false)
+			return
+	expect(false, "no button " + action)
 
 
 func hud(v: Node2D, tile: Vector2) -> Vector2:

@@ -2206,7 +2206,7 @@ ICON_FILES = {"plinth", "shrine", "high", "sandbag", "tar"}
 def main():
     for f in os.listdir(OUT):
         # icons.py owns icon_*, _icons* and the room feature PNGs; poses.py owns *_atk* and _poses
-        if (f.endswith(".png") and not f.startswith(("icon_", "_icons", "_poses")) and f[:-4] not in ICON_FILES
+        if (f.endswith(".png") and not f.startswith(("artifact_", "icon_", "_icons", "_poses")) and f[:-4] not in ICON_FILES
                 and "_atk" not in f):
             os.remove(os.path.join(OUT, f))
     groups = kinds_from_packs()

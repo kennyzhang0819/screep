@@ -1,7 +1,7 @@
 # Squad defense: how to grow it
 
 **Status (Dec 2026):**
-- Built: a roguelike run (draft a room layout each round, armies carry over, unlocks between runs), a blind per-room gacha (each room's coins roll or exchange; shared chips buy heroes and shop troops), stats with `ALLY_POWER` 1.3, and StarCraft II-style controls (see docs/squad.md).
+- Built: a roguelike run (a random room joins each round, one artifact to place each round, armies reset each round, unlocks between runs), a blind gacha (shared coins and chips; each purchase gives every room its own troops), stats with `ALLY_POWER` 1.3, and StarCraft II-style controls (see docs/squad.md).
 - Still to do: more units and bundles, a hero roster per tier, and sprite art (docs/art-pipeline.md).
 
 What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how Screep turns each idea into its own design.
@@ -21,7 +21,7 @@ What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how S
 
 - **Draws:** a draw shows 3 bundles (`BUNDLES` in `sim/squad_defs.gd`). Picking one drops the whole crowd, plus any turrets and effects it includes. Merging is off (`MERGE := 0`), so the squad stays a crowd.
 - **Amber:** paid every round (`INCOME`) and saved between rounds. Champions cost 500 and great champions 1,000, the same tiers as Hero and Special.
-- **Enemies:** come in packs (`PACK`, `PACK_GAP`), capped at `ALIVE_CAP` alive. For now there is one enemy: the basic melee bug, which only attacks ground units.
+- **Enemies:** come in waves of one fixed size, more waves each round (`WAVE_SIZE`, `WAVES`, `WAVE_GAP`). For now there is one enemy: the basic melee bug, which only attacks ground units.
 - **Art:** every unit, bug and turret is a Fluent Emoji flat image (1,594 in `art/fluent/`, MIT). Kinds map to emoji in `view/sprites.gd`. People stand upright, hop while walking and mirror to face left or right; top-down creatures turn and sway as they walk. The older code-drawn figures are kept as a fallback.
 
 ## Next steps, in order
@@ -50,7 +50,7 @@ What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how S
    - This needs the per-tick cost down: worst ticks hit about 19 ms today.
    - Cache flow fields per target cell, and run bug steering every other tick.
    - Late rounds add one twist at a time, such as a charge burst, instead of new enemy types.
-6. **Maps.** A text map is quick to author. Add a 2-lane map and a long chain map. The editor could also learn a squad-map mode.
+6. **Maps.** A text map is quick to author. Add a 2-lane map and a long chain map.
 7. **Meta progression.** Account rank, ranks that unlock bundles, and achievements, saved in `user://`.
 
 ## Art direction note

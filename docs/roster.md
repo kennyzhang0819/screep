@@ -1,5 +1,7 @@
 # Roster design: one niche per tower, one question per enemy
 
+> Written for the classic tower defense mode, which has been removed. Kept for reference; the files it names are gone.
+
 Steps 1 to 3 are built: the five tower reworks; swarm, shellback, jelly and brood (with the spiderlings a brood leaves); snare, seer with the phantom, beacon and bank. Step 4 is still a proposal.
 
 **Rule.** Every enemy asks the player one question. Every tower answers exactly one of those questions better than any other tower. If two towers answer the same question, one gets reworked or cut.

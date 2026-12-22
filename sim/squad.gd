@@ -1,7 +1,7 @@
 extends RefCounted
-## Squad defense: the whole game state and a fixed 60 Hz tick. A run drafts rooms one at a time
-## onto the nest side of a chain; bugs pour from the nest toward the hive through every room. Each
-## room has its own coins and rolls its own troops, and units stay in the room they were dropped in
+## Squad defense: the whole game state and a fixed 60 Hz tick. Every round adds a room
+## to the nest side of a chain, and between rounds the player sets one artifact; bugs pour from the nest toward the hive through every room. Coins
+## and chips are shared, every purchase gives each room its own troops, and units stay in the room they were dropped in
 ## unless they fly. Plain data, deterministic: only `rng` is random. Commands: pick, order, cast,
 ## set_mode, specialize, unload, tunnel, regrow, roll, exchange, summon, buy, ready. See docs/squad.md.
 
@@ -24,9 +24,10 @@ var ground := PackedByteArray() # 1 where units can walk; bugs also keep off san
 var feature := PackedByteArray() # index into D.FEATURE_IDS per cell
 var nest := Vector2.ZERO
 var hive := Vector2.ZERO
+var _tight := PackedByteArray() # 1 where a cell or one beside it is closed to units or bugs
 var region := PackedInt32Array() # room index per cell, -1 outside every room
 ## Oldest first: rooms[0] is by the hive, the last one faces the nest.
-## {id, name, coins, cells, centre, lo, hi, shrines, solid (rock inside its box)}
+## {id, name, cells, centre, lo, hi, shrines, solid (rock inside its box)}
 var rooms: Array = []
 var flow := PackedFloat32Array() # bugs' walking distance to the hive per cell
 
@@ -39,25 +40,29 @@ var events: Array = []
 ## Units off the board for a while: {unit, kind ("tunnel" or "regrow"), t, time, from, to, room}.
 ## Passengers are not here: they ride in their transport's `cargo`.
 var away: Array = []
-var creep := PackedByteArray() # 1 on creeped floor; kept for the run
+var creep := PackedByteArray() # 1 on creeped floor; kept for the round
 var creep_ver := 0 # bumped whenever creep changes, so the view knows to redraw it
 var roots := {} # rooted room -> the id of a Heartwood standing in it, refreshed each tick
 
 var state := "draft" # draft, build, wave, won, lost
 var round := 1
-var draft: Array = [] # layout ids offered while the state is draft
+var draft: Array = [] # artifact ids offered while the state is draft
+var artifacts: Array = [] # artifact id by slot of the artifact room, row by row; "" is free
+var vault := Rect2i() # the artifact room's cells; nothing can walk there
+var _perks := {} # artifact effect -> its sum
 var unlocked: Array = [] # base kinds rolls, heroes and the shop may give
 var build_left := D.BUILD_TIME
 var hive_hp := D.HIVE_HP
 var hive_cd := 0.0
 var hive_aim := PI
-var wave := 0 # pack of the current round being sent, from 1
+var wave := 0 # wave of the current round being sent, from 1
+var coins := 0
 var chips := 0
 var buffs := {"dmg": 0.0, "hp": 0.0, "rate": 0.0}
 
 var _queue: Array = []
 var _spawn_t := 0.0
-var _in_pack := 0
+var _in_wave := 0 # bugs of the current wave sent so far
 var _next_id := 1
 var _fields := {} # (target cell, room) -> distance field, for move orders
 var _bucket := {} # cell -> bugs in it, rebuilt each tick
@@ -66,46 +71,101 @@ var _ids := {} # id -> unit, bug or turret
 var _boards: Array = [] # [passenger, transport] pairs touching this tick
 
 
-## A new run: no rooms yet, and the first draft on offer. `kinds` are the unlocked base kinds;
+## A new run: the first artifact in the middle of its room, and the first build phase. `kinds` are the unlocked base kinds;
 ## empty unlocks every one.
 func start(game_seed := 1, kinds: Array = []) -> void:
 	rng.seed = game_seed
 	unlocked = (kinds if not kinds.is_empty() else D.base_kinds()).duplicate()
-	state = "draft"
-	_offer()
+	artifacts.resize(D.VAULT * D.VAULT)
+	artifacts.fill("")
+	_set_artifact(D.FIRST_ARTIFACT, artifacts.size() / 2)
+	_open_round()
 
 
+## Artifacts the run does not have yet, up to DRAFT of them.
 func _offer() -> void:
-	var pool: Array = D.ROOM_IDS.duplicate()
-	if not rooms.is_empty() and pool.size() > D.DRAFT:
-		pool.erase(rooms[-1].id)
+	var pool: Array = D.ARTIFACTS.keys().filter(func(k: String) -> bool: return not k in artifacts)
 	draft.clear()
 	while draft.size() < D.DRAFT and not pool.is_empty():
 		draft.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 
 
-## Takes the draft's option `i`: its room joins the chain on the nest side, and the build phase opens.
-func pick(i: int) -> bool:
-	if state != "draft" or i < 0 or i >= draft.size():
+## Sets the draft's option `i` in the artifact room's `slot` (the first free one when -1), and the
+## next build phase opens.
+func pick(i: int, slot := -1) -> bool:
+	if slot < 0:
+		slot = artifacts.find("")
+	if state != "draft" or i < 0 or i >= draft.size() or slot < 0 or slot >= artifacts.size() or artifacts[slot] != "":
 		return false
-	add_room(draft[i])
+	_set_artifact(draft[i], slot)
+	_open_round()
+	return true
+
+
+func _set_artifact(id: String, slot: int) -> void:
+	artifacts[slot] = id
+	var a: Dictionary = D.ARTIFACTS[id]
+	for key: String in a:
+		if a[key] is float:
+			_perks[key] = perk(key) + a[key]
+	# Rounds that are cleared start again from the sums; this one adds its own share now.
+	for key: String in buffs:
+		buffs[key] += a.get(key, 0.0)
+	coins += int(a.get("coins", 0))
+	events.append({"type": "artifact", "id": id, "slot": slot})
+
+
+## What the run's artifacts add up to for one effect, 0 when none has it.
+func perk(key: String) -> float:
+	return _perks.get(key, 0.0)
+
+
+## The middle of an artifact slot, in tiles.
+func slot_pos(slot: int) -> Vector2:
+	return Vector2(vault.position) + Vector2(slot % D.VAULT, slot / D.VAULT) + Vector2(0.5, 0.5)
+
+
+## The artifact slot at `p`, or -1.
+func slot_at(p: Vector2) -> int:
+	var c := Vector2i(p.floor())
+	return (c.x - vault.position.x) + (c.y - vault.position.y) * D.VAULT if vault.has_point(c) else -1
+
+
+## A random room joins the front, artifacts and the stipend pay out, and the build phase opens.
+func _open_round() -> void:
+	var pool: Array = D.ROOM_IDS.duplicate()
+	if not rooms.is_empty():
+		pool.erase(rooms[-1].id)
+	add_room(pool[rng.randi_range(0, pool.size() - 1)])
 	draft.clear()
 	state = "build"
 	build_left = D.BUILD_TIME
-	chips += _stipend() * rooms.size()
-	return true
+	chips += _stipend() + int(perk("chips"))
+	hive_hp = minf(D.HIVE_HP, hive_hp + perk("repair"))
+	for id: String in artifacts:
+		var free: Dictionary = D.ARTIFACTS.get(id, {}).get("units", {})
+		for kind: String in free:
+			for r in rooms.size():
+				for i in int(free[kind]):
+					_add_unit(kind, rooms[r].centre, 1, r)
+
+
+## Chips a hero roll of `tier` costs.
+func hero_cost(tier: int) -> int:
+	return roundi(D.HERO_COST[tier] * (1.0 - perk("hero")))
 
 
 ## Appends layout `id` on the nest side and rebuilds the ground, regions and the bugs' flow.
 ## Rooms already in the chain keep their place, so nothing standing in them moves.
 func add_room(id: String) -> void:
-	rooms.append({"id": id, "name": D.ROOMS[id].name, "coins": D.START_COINS})
+	rooms.append({"id": id, "name": D.ROOMS[id].name})
 	_build()
 	events.append({"type": "room", "room": rooms.size() - 1, "pos": rooms[-1].centre})
 
 
 func _build() -> void:
-	var w := 2 + D.YARD + D.HALL + D.YARD + 2
+	var yard := 2 + D.VAULT + D.VAULT_GAP # the hive's yard starts here, right of the artifact room
+	var w := yard + D.YARD + D.HALL + D.YARD + 2
 	for r: Dictionary in rooms:
 		w += D.HALL + D.ROOMS[r.id].size.x
 	var was := size
@@ -119,9 +179,10 @@ func _build() -> void:
 	region.resize(n)
 	region.fill(-1)
 	var cy := D.LANE_ROW
-	_floor(Rect2i(2, cy - D.YARD / 2, D.YARD, D.YARD))
-	hive = Vector2(3.5, cy + 0.5)
-	var x := 2 + D.YARD
+	vault = Rect2i(2, cy - D.VAULT / 2, D.VAULT, D.VAULT)
+	_floor(Rect2i(yard, cy - D.YARD / 2, D.YARD, D.YARD))
+	hive = Vector2(yard + 1.5, cy + 0.5)
+	var x := yard + D.YARD
 	for i in rooms.size():
 		_floor(Rect2i(x, cy - 1, D.HALL, 3))
 		x += D.HALL
@@ -167,6 +228,15 @@ func _build() -> void:
 			if old_creep[xx + yy * was.x] == 1 and region[xx + yy * size.x] >= 0:
 				creep[xx + yy * size.x] = 1
 	creep_ver += 1
+	_tight.resize(n)
+	for yy in size.y:
+		for xx in size.x:
+			var shut := 0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if not passable(Vector2i(xx + dx, yy + dy)):
+						shut = 1
+			_tight[xx + yy * size.x] = shut
 	_fields.clear()
 	flow = _dijkstra(Vector2i(hive.floor()), -1, true)
 
@@ -482,23 +552,9 @@ func all_units() -> Array:
 	return out
 
 
-## Bugs round `r` sends: the round's share per room times the rooms in the chain.
-func wave_size(r: int) -> int:
-	return D.WAVE_PER_ROOM[mini(r, D.WAVE_PER_ROOM.size()) - 1] * maxi(1, rooms.size())
-
-
-## Bugs in each pack of round `r`: the original's pack for five rooms, scaled to the chain.
-func pack_size(r: int) -> int:
-	return ceili(D.PACK[mini(r, D.PACK.size()) - 1] * maxi(1, rooms.size()) / float(D.PACK_ROOMS))
-
-
-## Packs the round `r` sends.
+## Waves round `r` sends, each of D.WAVE_SIZE bugs.
 func waves_in(r: int) -> int:
-	return ceili(wave_size(r) / float(pack_size(r)))
-
-
-func coins_in(r: int) -> int:
-	return rooms[r].coins if r >= 0 and r < rooms.size() else 0
+	return D.WAVES[mini(r, D.WAVES.size()) - 1]
 
 
 ## How far a unit reaches from where it stands: ranged units on high ground reach farther.
@@ -621,7 +677,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 			return false
 		at = Vector2(spot) + Vector2(0.5, 0.5)
 		u.post = at
-	u.ab = a.cd
+	u.ab = a.cd * (1.0 - perk("cooldown"))
 	var power: float = pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.dmg)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": a.name, "pos": at, "from": u.pos})
 	match a.name:
@@ -680,7 +736,7 @@ func _hop(u: Dictionary, at: Vector2, a: Dictionary) -> bool:
 		at = room_point(r, at)
 	if u.pos.distance_to(at) < 0.3:
 		return false
-	u.ab = a.cd
+	u.ab = a.cd * (1.0 - perk("cooldown"))
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": "hop", "pos": at, "from": u.pos})
 	u.pos = at
 	u.last = at
@@ -693,10 +749,10 @@ func _hop(u: Dictionary, at: Vector2, a: Dictionary) -> bool:
 	return true
 
 
-## Basic gacha: one of room `room`'s coins for a random bundle of what this run has unlocked,
-## dropped into that room only.
-func roll(room := 0) -> bool:
-	if coins_in(room) <= 0 or over() or state == "draft":
+## Basic gacha: a coin drops a random bundle of what this run has unlocked into every room, each
+## room rolling its own.
+func roll() -> bool:
+	if coins <= 0 or over() or state == "draft" or rooms.is_empty():
 		return false
 	var pool := bundles()
 	if pool.is_empty():
@@ -704,20 +760,21 @@ func roll(room := 0) -> bool:
 	var weights := PackedFloat32Array()
 	for name: String in pool:
 		weights.append(float(pool[name].w))
-	rooms[room].coins -= 1
-	var name: String = pool.keys()[rng.rand_weighted(weights)]
-	var b: Dictionary = pool[name]
-	var at: Vector2 = rooms[room].centre
-	var n := 0
-	for kind: String in b.get("units", {}):
-		for k in b.units[kind]:
-			# Spread the drop so a bundle lands as a crowd, not one stack.
-			var p := at + Vector2.from_angle(n * 2.4) * (0.3 + 0.18 * sqrt(n))
-			_add_unit(kind, p if room_at(p) == room else at, 1, room)
-			n += 1
-	for kind: String in b.get("effects", []):
-		_apply_effect(kind)
-	events.append({"type": "roll", "bundle": name, "room": room, "pos": at})
+	coins -= 1
+	for room in rooms.size():
+		var name: String = pool.keys()[rng.rand_weighted(weights)]
+		var b: Dictionary = pool[name]
+		var at: Vector2 = rooms[room].centre
+		var n := 0
+		for kind: String in b.get("units", {}):
+			for k in b.units[kind]:
+				# Spread the drop so a bundle lands as a crowd, not one stack.
+				var p := at + Vector2.from_angle(n * 2.4) * (0.3 + 0.18 * sqrt(n))
+				_add_unit(kind, p if room_at(p) == room else at, 1, room)
+				n += 1
+		for kind: String in b.get("effects", []):
+			_apply_effect(kind)
+		events.append({"type": "roll", "bundle": name, "room": room, "pos": at})
 	return true
 
 
@@ -740,24 +797,24 @@ func bundles() -> Dictionary:
 	return out
 
 
-## One of room `room`'s coins for a random handful of chips, which every room shares.
-func exchange(room := 0) -> bool:
-	if coins_in(room) <= 0 or over() or state == "draft":
+## A coin for a random handful of chips.
+func exchange() -> bool:
+	if coins <= 0 or over() or state == "draft":
 		return false
-	rooms[room].coins -= 1
-	var got := rng.randi_range(D.EXCHANGE[0], D.EXCHANGE[1])
+	coins -= 1
+	var got := rng.randi_range(D.EXCHANGE[0], D.EXCHANGE[1]) + int(perk("exchange"))
 	chips += got
 	events.append({"type": "exchange", "amount": got})
 	return true
 
 
-## A troop bought with chips for room `room`.
-func buy(kind: String, room := 0) -> bool:
-	if not D.SHOP.has(kind) or not allows(kind) or chips < D.SHOP[kind] or over() or rooms.is_empty():
+## Chips buy one of a troop for every room, for one price.
+func buy(kind: String) -> bool:
+	if not D.SHOP.has(kind) or not allows(kind) or chips < D.SHOP[kind] or over() or state == "draft" or rooms.is_empty():
 		return false
 	chips -= D.SHOP[kind]
-	room = clampi(room, 0, rooms.size() - 1)
-	_add_unit(kind, rooms[room].centre, 1, room)
+	for room in rooms.size():
+		_add_unit(kind, rooms[room].centre, 1, room)
 	events.append({"type": "buy", "kind": kind})
 	return true
 
@@ -776,15 +833,15 @@ func _apply_effect(kind: String) -> void:
 				u.hp += u.max_hp - was
 
 
-## Hero gacha: chips for a random unlocked hero of `tier`, into room `room`.
-func summon(tier: int, room := 0) -> bool:
+## Hero gacha: chips for a random unlocked hero of `tier` in every room, each room rolling its own.
+func summon(tier: int) -> bool:
 	var kinds := heroes(tier)
-	if chips < D.HERO_COST[tier] or kinds.is_empty() or over() or room < 0 or room >= rooms.size():
+	if chips < hero_cost(tier) or kinds.is_empty() or over() or state == "draft" or rooms.is_empty():
 		return false
-	chips -= D.HERO_COST[tier]
-	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
-	var u := _add_unit(kind, rooms[room].centre, 1, room)
-	events.append({"type": "summon", "id": u.id, "kind": u.kind, "pos": u.pos})
+	chips -= hero_cost(tier)
+	for room in rooms.size():
+		var u := _add_unit(kinds[rng.randi_range(0, kinds.size() - 1)], rooms[room].centre, 1, room)
+		events.append({"type": "summon", "id": u.id, "kind": u.kind, "pos": u.pos})
 	return true
 
 
@@ -1113,7 +1170,8 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
 		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "taunt_cd": 0.0,
 		"order": {"type": "stop", "at": spot, "target": -1}, "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "best": INF, "since": 0.0,
-		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0, "regrow_cd": 0.0, "spread": 0.0, "ring": 0, "creep_at": spot}
+		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0, "regrow_cd": 0.0, "spread": 0.0, "ring": 0, "creep_at": spot,
+		"way": Vector2.INF, "way_to": Vector2i(-1, -1), "way_t": 0, "left": INF}
 	u.max_hp = unit_stat(u, "hp")
 	u.hp = u.max_hp
 	u.max_bark = _max_bark(u)
@@ -1142,7 +1200,7 @@ func _merge(kind: String, rank: int) -> void:
 func _start_wave() -> void:
 	state = "wave"
 	_queue.clear()
-	var groups: Array = [["basic", wave_size(round)]]
+	var groups: Array = [["basic", waves_in(round) * D.WAVE_SIZE]]
 	# Groups take turns so a wave is a mix, not one kind after another.
 	var left := true
 	while left:
@@ -1153,20 +1211,25 @@ func _start_wave() -> void:
 				g[1] -= 1
 				left = true
 	_spawn_t = 0.0
-	_in_pack = 0
+	_in_wave = 0
 	wave = 0
 	events.append({"type": "wave", "round": round})
 
 
 func _end_round() -> void:
-	for r: Dictionary in rooms:
-		r.coins += D.COINS_PER_ROUND
 	turrets.clear()
 	zones.clear()
 	shots.clear()
-	if D.ARMY_RESETS:
+	if D.ROUND_RESETS:
 		units.clear()
 		away.clear()
+		roots.clear()
+		creep.fill(0)
+		creep_ver += 1
+		chips = 0
+		for k: String in buffs:
+			buffs[k] = perk(k)
+	coins = int(perk("coins")) + (0 if D.ROUND_RESETS else coins)
 	_index()
 	for u: Dictionary in all_units():
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.5)
@@ -1189,26 +1252,25 @@ func _stipend() -> int:
 
 
 func _spawn() -> void:
+	# The next wave holds until every bug of the last one is dead.
+	if _queue.is_empty() or (_in_wave == 0 and wave > 0 and not bugs.is_empty()):
+		return
 	_spawn_t -= DT
-	if _spawn_t > 0.0 or _queue.is_empty():
+	if _spawn_t > 0.0:
 		return
-	if bugs.size() >= D.ALIVE_CAP:
-		_spawn_t = 0.5
-		return
-	_in_pack += 1
-	if _in_pack == 1:
+	_in_wave += 1
+	if _in_wave == 1:
 		wave += 1
 	_spawn_t = D.SPAWN_GAP
-	if _in_pack >= pack_size(round):
-		_in_pack = 0
-		_spawn_t = D.PACK_GAP
+	if _in_wave >= D.WAVE_SIZE:
+		_in_wave = 0
+		_spawn_t = D.WAVE_GAP
 	var kind: String = _queue.pop_front()
 	var s: Dictionary = D.BUGS[kind]
-	var hp: float = s.hp * (1.0 + D.HP_GROWTH * (round - 1))
 	var at := nest + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))
 	if not walkable(Vector2i(at.floor())):
 		at = nest
-	bugs.append({"id": _id(), "kind": kind, "pos": at, "hp": hp, "max_hp": hp, "cd": 0.0, "stun": 0.0, "slow": 0.0,
+	bugs.append({"id": _id(), "kind": kind, "pos": at, "hp": s.hp, "max_hp": s.hp, "cd": 0.0, "stun": 0.0, "slow": 0.0,
 		"slow_t": 0.0, "target": -1, "taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": rng.randi_range(0, 9), "biting": false})
 	_ids[bugs[-1].id] = bugs[-1]
 
@@ -1245,7 +1307,7 @@ func _move_bugs() -> void:
 			continue
 		var foe := _bug_target(b, s)
 		b.biting = false
-		var speed: float = (s.speed + (D.CHARGE_SPEED if round >= D.CHARGE_ROUND else 0.0)) * (1.0 - b.slow if b.slow_t > 0.0 else 1.0)
+		var speed: float = (s.speed + (D.CHARGE_SPEED if round >= D.CHARGE_ROUND else 0.0)) * (1.0 - b.slow if b.slow_t > 0.0 else 1.0) * (1.0 - perk("slow"))
 		if feature_at(b.pos) == "tar":
 			speed *= 1.0 - D.FEATURES.tar.slow
 		# Charge: once per bug, a short dash at the first squad body it goes for.
@@ -1282,19 +1344,11 @@ func _move_bugs() -> void:
 				_bug_step(b, _steer(flow, b.pos, true, true) * speed * DT)
 
 
-## Moves a bug by `d`, sliding along sandbags and walls instead of stepping onto them; false if
-## it could not move at all.
+## Moves a bug by `d`, sliding along sandbags and walls; false if it hardly moved.
 func _bug_step(b: Dictionary, d: Vector2) -> bool:
-	var to: Vector2 = b.pos + d
-	if passable(Vector2i(to.floor())) or not passable(Vector2i(b.pos.floor())):
-		b.pos = to
-	elif passable(Vector2i(Vector2(to.x, b.pos.y).floor())):
-		b.pos.x = to.x
-	elif passable(Vector2i(Vector2(b.pos.x, to.y).floor())):
-		b.pos.y = to.y
-	else:
-		return false
-	return true
+	var was: Vector2 = b.pos
+	b.pos = _slide(was, was + d, D.BUGS[b.kind].r, true)
+	return was.distance_to(b.pos) > d.length() * 0.3
 
 
 func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
@@ -1375,7 +1429,7 @@ func _update_hive() -> void:
 	if hive_cd > 0.0:
 		return
 	hive_cd = 1.0 / g.rate
-	shots.append({"kind": "hive", "pos": hive, "from": hive, "to": foe.pos, "target": foe.id, "dmg": g.dmg,
+	shots.append({"kind": "hive", "pos": hive, "from": hive, "to": foe.pos, "target": foe.id, "dmg": g.dmg * (1.0 + perk("cannon")),
 		"splash": g.splash, "t": 0.0, "flight": maxf(0.15, bd / SHOT_SPEED), "lob": false})
 	events.append({"type": "shoot", "kind": "hive", "pos": hive, "dir": hive_aim})
 
@@ -1442,6 +1496,8 @@ func _passives() -> void:
 				go = near(u.pos, a.get("radius", 2.0)).size() >= 3
 			if go:
 				_use(u, u.pos)
+		if u.hp < u.max_hp:
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * perk("regen") * DT)
 		if u.room >= 0 and u.room < rooms.size() and u.hp < u.max_hp:
 			for at: Vector2 in rooms[u.room].shrines:
 				if u.pos.distance_to(at) <= D.FEATURES.shrine.radius:
@@ -1542,13 +1598,13 @@ func _move_units() -> void:
 					continue
 			# Blocked: a unit that has got no closer for a while (circling a wall of holders, say)
 			# takes where it stands as arrived.
-			var left: float = u.pos.distance_to(o.at)
+			var left: float = u.pos.distance_to(o.at) if u.left == INF else u.left
 			if left < u.best - 0.05:
 				u.best = left
 				u.since = 0.0
 			else:
 				u.since += DT
-			if u.since > D.GIVE_UP:
+			if u.since > (D.GIVE_UP if left < D.JAM else D.JAM):
 				if o.type == "stop":
 					o.at = u.pos
 					u.returning = false
@@ -1694,27 +1750,99 @@ func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 		to = clamp_to_room(u.room, to)
 		if on_creep(u.pos) and pack_of(u) == "beasts":
 			speed *= 1.0 + D.CREEP_SPEED
-	var dir: Vector2
 	# Flyers, and units in a room with no rock inside it, walk straight; around pillars and walls
-	# a unit follows a distance field over its own room.
-	var plain: bool = u.room < 0 or u.room >= rooms.size() or not rooms[u.room].solid
-	if u.air or plain or to.distance_to(u.pos) < 1.5 or _clear_line(u.pos, to):
-		dir = (to - u.pos).normalized()
-	else:
-		dir = _steer(_field(Vector2i(room_point(u.room, to).floor()), u.room), u.pos)
-	if dir == Vector2.ZERO:
-		dir = (to - u.pos).normalized()
-	u.pos += dir * minf(speed * DT, u.pos.distance_to(to))
-	if not chase:
+	# a unit heads for the farthest cell of its way there that it can walk straight to.
+	var plain: bool = u.air or u.room < 0 or u.room >= rooms.size() or not rooms[u.room].solid
+	var aim := to if plain else _waypoint(u, to)
+	var step: Vector2 = u.pos + (aim - u.pos).limit_length(speed * DT)
+	var dir: Vector2 = aim - u.pos
+	u.pos = step if u.air else _slide(u.pos, step, D.stats(u.kind).r)
+	if not chase and dir != Vector2.ZERO:
 		u.aim = dir.angle()
 
 
-func _clear_line(a: Vector2, b: Vector2) -> bool:
+## Where unit `u` heads next on its way to `to`: `to` itself when nothing is in between, else a
+## corner of the way round. Looked up every REPATH ticks. `u.left` is the walk left, INF when straight.
+func _waypoint(u: Dictionary, to: Vector2) -> Vector2:
+	var goal := Vector2i(room_point(u.room, to).floor())
+	if tick < u.way_t and u.way_to == goal:
+		return to if u.way == Vector2.INF else u.way
+	u.way_t = tick + D.REPATH
+	u.way_to = goal
+	var r := minf(D.stats(u.kind).r, D.WALL_R) - 0.03
+	var c := Vector2i(u.pos.floor())
+	if c == goal or not walkable(c) or _clear_line(u.pos, to, r):
+		u.way = Vector2.INF
+		u.left = INF
+		return to
+	var field := _field(goal, u.room)
+	var best := c
+	for i in D.LOOK:
+		var n := _next_cell(field, c)
+		if n == c or (i > 0 and not _clear_line(u.pos, Vector2(n) + Vector2(0.5, 0.5), r)):
+			break
+		best = n
+		c = n
+	u.way = Vector2(best) + Vector2(0.5, 0.5)
+	var left: float = u.pos.distance_to(u.way) + field[best.x + best.y * size.x]
+	# The walk round is longer than the straight line was: start timing progress afresh.
+	if u.left == INF:
+		u.best = INF
+	u.left = left
+	return u.way
+
+
+## Whether a body of radius `r` can walk straight from `a` to `b`.
+func _clear_line(a: Vector2, b: Vector2, r := 0.0) -> bool:
 	var n := int(a.distance_to(b) / 0.4) + 1
+	var side := (b - a).normalized().orthogonal() * r
 	for i in n + 1:
-		if not walkable(Vector2i(a.lerp(b, float(i) / n).floor())):
+		var p := a.lerp(b, float(i) / n)
+		var c := Vector2i(p.floor())
+		if not walkable(c):
+			return false
+		if r > 0.0 and _tight[c.x + c.y * size.x] == 1 and not (walkable(Vector2i((p + side).floor())) and walkable(Vector2i((p - side).floor()))):
 			return false
 	return true
+
+
+# --- walls ---
+
+## How far `p` is from the nearest closed cell, up to `most` (at most 1).
+func _clearance(p: Vector2, most: float, bug: bool) -> float:
+	var c := Vector2i(p.floor())
+	var out := most
+	for d: Vector2i in NEIGHBOURS:
+		if not _open(c + d, -1, bug):
+			var lo := Vector2(c + d)
+			out = minf(out, p.distance_to(p.clamp(lo, lo + Vector2.ONE)))
+	return out
+
+
+## Where a body of radius `r` ends up stepping from `from` to `to`: it slides along rock and round
+## corners. It is never pushed farther than the step itself, so nothing jumps; a body already too
+## close to a wall just gets no closer (`_ease_off` moves it away).
+func _slide(from: Vector2, to: Vector2, r: float, bug := false) -> Vector2:
+	var a := Vector2i(from.floor())
+	var c := Vector2i(to.floor())
+	if not _open(a, -1, bug) or (_open(c, -1, bug) and _tight[c.x + c.y * size.x] == 0):
+		return to
+	var keep := _clearance(from, minf(r, D.WALL_R), bug)
+	var p := to
+	for pass_n in 2:
+		for d: Vector2i in NEIGHBOURS:
+			if _open(a + d, -1, bug):
+				continue
+			var lo := Vector2(a + d)
+			var q := p.clamp(lo, lo + Vector2.ONE)
+			var away := p - q
+			var len := away.length()
+			if len < 0.0001:
+				# Inside the rock: back out the way it came.
+				return from
+			if len < keep:
+				p += away / len * (keep - len)
+	return p if _open(Vector2i(p.floor()), -1, bug) else from
 
 
 ## `from` is the bug that bit, for thorns.
@@ -1863,36 +1991,48 @@ func _collide() -> void:
 	# Every overlap is measured before anything moves, and no body is pushed faster than it walks,
 	# so a squeezed unit eases out instead of being flung.
 	for i in n:
-		if side[i] == 2 or move[i] == Vector2.ZERO:
+		if side[i] == 2:
 			continue
-		refs[i].pos = pos[i] + move[i].limit_length(cap[i])
-		_unstick(refs[i], rad[i], side[i] == 0)
+		var bug := side[i] == 0
+		if move[i] != Vector2.ZERO:
+			refs[i].pos = _slide(pos[i], pos[i] + move[i].limit_length(cap[i]), rad[i], bug)
+		_ease_off(refs[i], rad[i], cap[i] * 0.5, bug)
 
 
-## Keeps a body out of the rock, and bugs off sandbags.
-func _unstick(x: Dictionary, r: float, bug := false) -> void:
+## Eases a body whose edge is over rock (or a bug's over sandbags) off it, at most `most` a tick,
+## and puts one whose middle is inside back on the nearest floor.
+func _ease_off(x: Dictionary, r: float, most: float, bug := false) -> void:
 	var c := Vector2i(x.pos.floor())
+	if not inside(c) or _tight[c.x + c.y * size.x] == 0:
+		return
 	if not _open(c, -1, bug):
 		var best := Vector2.INF
 		for d: Vector2i in NEIGHBOURS:
 			if _open(c + d, -1, bug):
-				var box := Rect2(Vector2(c + d), Vector2.ONE).grow(-0.02)
-				var p := Vector2(clampf(x.pos.x, box.position.x, box.end.x), clampf(x.pos.y, box.position.y, box.end.y))
+				var lo := Vector2(c + d) + Vector2.ONE * 0.02
+				var p: Vector2 = x.pos.clamp(lo, lo + Vector2.ONE * 0.96)
 				if best == Vector2.INF or p.distance_to(x.pos) < best.distance_to(x.pos):
 					best = p
 		if best != Vector2.INF:
 			x.pos = best
 		return
+	# The strongest push each way, so a long flat wall pushes no harder than one cell of it and
+	# walls on both sides cancel out.
+	var lo_push := Vector2.ZERO
+	var hi_push := Vector2.ZERO
 	for d: Vector2i in NEIGHBOURS:
-		var n := c + d
-		if _open(n, -1, bug):
+		if _open(c + d, -1, bug):
 			continue
-		var box := Rect2(Vector2(n), Vector2.ONE)
-		var q := Vector2(clampf(x.pos.x, box.position.x, box.end.x), clampf(x.pos.y, box.position.y, box.end.y))
-		var away: Vector2 = x.pos - q
+		var lo := Vector2(c + d)
+		var away: Vector2 = x.pos - x.pos.clamp(lo, lo + Vector2.ONE)
 		var len := away.length()
-		if len < r and len > 0.0001:
-			x.pos += away / len * (r - len)
+		if len < r - SLOP and len > 0.0001:
+			var push := away / len * (r - SLOP - len)
+			lo_push = lo_push.min(push)
+			hi_push = hi_push.max(push)
+	var move := (lo_push + hi_push) * D.SEPARATE
+	if move.length_squared() > 1e-8:
+		x.pos = _slide(x.pos, x.pos + move.limit_length(most), r, bug)
 
 
 # --- turrets, shots, zones ---
@@ -1927,7 +2067,7 @@ func _update_turrets() -> void:
 		if foe.is_empty():
 			continue
 		t.aim = (foe.pos - t.pos).angle()
-		var power: float = (1.0 + buffs.dmg) * D.ALLY_POWER * t.get("power", 1.0)
+		var power: float = (1.0 + buffs.dmg) * D.ALLY_POWER * t.get("power", 1.0) * (1.0 + perk("turret"))
 		match t.kind:
 			"flame":
 				t.firing = true

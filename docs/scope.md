@@ -1,5 +1,7 @@
 # Scope
 
+> Written for the classic tower defense mode, which has been removed. Kept for reference; the files it names are gone.
+
 ## Pitch
 
 A kid's bedroom, after lights out. Nightmares crawl out of the closet (later: under the bed, the vent, the toy chest) and walk a fixed path to the bed. If enough reach it, the kid wakes up and you lose. You defend with toys.

@@ -1,14 +1,20 @@
 extends RefCounted
-## Pixel-art shapes for the squad board. One art pixel is T board units (TILE / 16), and every
-## shape here is built from whole art pixels on one grid shared with the sprites, so a ring, a
-## spark or a floor tile has the same pixel size as the troops. Shapes are rows of spans: a fill
-## draws each row once, an outline draws each row minus the part whose neighbours are inside.
+## Pixel-art shapes for the squad board. One art pixel is T board units (TILE / 16), so a ring, a
+## spark or a floor tile has the same pixel size as the troops. A shape's art pixels are counted
+## from its own place, never from a grid the whole board shares: it keeps its look and glides as it
+## moves. Places are rounded only to the screen's own pixels (`step`).
 
 const T := 3.0
+const OVAL := -1
+
+static var step := 1.0 # board units per screen pixel; the view sets it
+static var _shapes := {} # Vector4i(width, height, corner or OVAL, 1 for an outline) -> its rectangles
 
 
+## `p` on a whole screen pixel. The cut is off the half, so two parts of one body that sit half a
+## pixel apart always round the same way and never jitter against each other.
 static func snap(p: Vector2) -> Vector2:
-	return (p / T).round() * T
+	return (p / step + Vector2(0.25, 0.25)).floor() * step
 
 
 ## An n by n block of art pixels centred on `p`.
@@ -17,58 +23,25 @@ static func dot(ci: CanvasItem, p: Vector2, n: int, col: Color) -> void:
 	ci.draw_rect(Rect2(snap(p - Vector2.ONE * n * T / 2.0), Vector2.ONE * n * T), col)
 
 
-## A rectangle in board units, snapped outward to the grid.
-static func rect(ci: CanvasItem, r: Rect2, col: Color) -> void:
-	var a := (r.position / T).round()
-	var b := (r.end / T).round()
-	if b.x > a.x and b.y > a.y:
-		ci.draw_rect(Rect2(a * T, (b - a) * T), col)
-
-
-## A line `w` art pixels thick, stepped like Bresenham's.
+## A line `w` art pixels thick from `a` to `b`, in even steps of at most one art pixel. Both ends
+## sit exactly on their points, so it follows whatever moves them.
 static func line(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, w := 1) -> void:
-	var p0 := Vector2i((a / T).floor())
-	var p1 := Vector2i((b / T).floor())
-	var dx := absi(p1.x - p0.x)
-	var dy := -absi(p1.y - p0.y)
-	if dx - dy > 4000:
+	a = snap(a)
+	var d := (b - a) / T
+	var flat := absf(d.x) >= absf(d.y)
+	var run := absf(d.x if flat else d.y)
+	var rise := absf(d.y if flat else d.x)
+	if run > 4000.0:
 		return
-	var sx := 1 if p0.x < p1.x else -1
-	var sy := 1 if p0.y < p1.y else -1
-	var horiz := dx >= -dy
-	var err := dx + dy
-	var x := p0.x
-	var y := p0.y
-	var start := p0
-	var off := (w - 1) / 2
-	while true:
-		var done := x == p1.x and y == p1.y
-		var nx := x
-		var ny := y
-		if not done:
-			var e2 := 2 * err
-			if e2 >= dy:
-				err += dy
-				nx += sx
-			if e2 <= dx:
-				err += dx
-				ny += sy
-		# A run ends where the line steps across its minor axis.
-		if done or (horiz and ny != y) or (not horiz and nx != x):
-			var lo := Vector2(mini(start.x, x), mini(start.y, y))
-			var size := Vector2(absi(x - start.x) + 1, absi(y - start.y) + 1)
-			if horiz:
-				lo.y -= off
-				size.y = w
-			else:
-				lo.x -= off
-				size.x = w
-			ci.draw_rect(Rect2(lo * T, size * T), col)
-			start = Vector2i(nx, ny)
-		if done:
-			break
-		x = nx
-		y = ny
+	var dir := Vector2(-1.0 if d.x < 0.0 else 1.0, -1.0 if d.y < 0.0 else 1.0) * T
+	var steps := ceili(rise - 0.01)
+	for j in steps + 1:
+		var from := (j - 0.5) / steps * run if j > 0 else -0.5
+		var to := (j + 0.5) / steps * run if j < steps else run + 0.5
+		var off := j * rise / steps if steps > 0 else 0.0
+		var p := Vector2(from, off - w * 0.5) if flat else Vector2(off - w * 0.5, from)
+		var q := Vector2(to, off + w * 0.5) if flat else Vector2(off + w * 0.5, to)
+		ci.draw_rect(Rect2(a + p * dir, (q - p) * dir).abs(), col)
 
 
 static func polyline(ci: CanvasItem, pts: PackedVector2Array, col: Color, w := 1) -> void:
@@ -76,117 +49,73 @@ static func polyline(ci: CanvasItem, pts: PackedVector2Array, col: Color, w := 1
 		line(ci, pts[i], pts[i + 1], col, w)
 
 
-## Rows of an ellipse: [y, x0, x1] in art pixels, x1 exclusive.
-static func _oval_rows(c: Vector2, rx: float, ry: float) -> Array:
-	var cx := c.x / T
-	var cy := c.y / T
-	var ax := maxf(rx / T, 0.5)
-	var ay := maxf(ry / T, 0.5)
-	var out: Array = []
-	for y in range(floori(cy - ay), ceili(cy + ay) + 1):
-		var dy := (y + 0.5 - cy) / ay
-		if absf(dy) > 1.0:
-			continue
-		var half := ax * sqrt(1.0 - dy * dy)
-		var x0 := roundi(cx - half)
-		var x1 := roundi(cx + half)
-		if x1 <= x0:
-			x0 = floori(cx)
-			x1 = x0 + 1
-		out.append([y, x0, x1])
-	return out
+## A filled ellipse centred on `c`: a whole, even number of art pixels across, so it lines up with
+## the body it is centred on. `exact` stretches it to its true size, for shapes that grow or fly.
+static func oval(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, exact := false) -> void:
+	_oval(ci, c, rx, ry, col, false, exact)
 
 
-## Rows of a rectangle with stepped corners `rad` art pixels deep.
-static func _box_rows(r: Rect2, rad: int) -> Array:
-	var a := Vector2i((r.position / T).round())
-	var b := Vector2i((r.end / T).round())
-	var steps: Array = [[], [1], [2, 1], [3, 1, 1], [4, 2, 1, 1]][rad] if rad <= 4 else []
-	if rad > 4:
-		for k in rad:
-			steps.append(rad - roundi(sqrt(float(rad * rad) - pow(rad - k - 0.5, 2.0))))
-	var out: Array = []
-	var h := b.y - a.y
-	for y in range(a.y, b.y):
-		var k := mini(y - a.y, b.y - 1 - y)
-		var inset: int = steps[k] if k < steps.size() and h > 2 * k else 0
-		out.append([y, a.x + inset, b.x - inset])
-	return out
-
-
-static func _fill(ci: CanvasItem, rows: Array, col: Color) -> void:
-	# Rows with the same span are merged into one rectangle.
-	var i := 0
-	while i < rows.size():
-		var j := i
-		while j + 1 < rows.size() and rows[j + 1][1] == rows[i][1] and rows[j + 1][2] == rows[i][2] and rows[j + 1][0] == rows[j][0] + 1:
-			j += 1
-		ci.draw_rect(Rect2(Vector2(rows[i][1], rows[i][0]) * T, Vector2(rows[i][2] - rows[i][1], j - i + 1) * T), col)
-		i = j + 1
-
-
-## The 1 art pixel edge of a shape given by its rows.
-static func _edge(ci: CanvasItem, rows: Array, col: Color) -> void:
-	for i in rows.size():
-		var y: int = rows[i][0]
-		var x0: int = rows[i][1]
-		var x1: int = rows[i][2]
-		var inner := Vector2i(x1, x0)
-		if i > 0 and i < rows.size() - 1 and rows[i - 1][0] == y - 1 and rows[i + 1][0] == y + 1:
-			inner = Vector2i(maxi(x0, maxi(rows[i - 1][1], rows[i + 1][1])) + 1, mini(x1, mini(rows[i - 1][2], rows[i + 1][2])) - 1)
-		if inner.y <= inner.x:
-			ci.draw_rect(Rect2(Vector2(x0, y) * T, Vector2(x1 - x0, 1) * T), col)
-		else:
-			ci.draw_rect(Rect2(Vector2(x0, y) * T, Vector2(inner.x - x0, 1) * T), col)
-			ci.draw_rect(Rect2(Vector2(inner.y, y) * T, Vector2(x1 - inner.y, 1) * T), col)
-
-
-static func disc(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	_fill(ci, _oval_rows(c, r, r), col)
-
-
-static func oval(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:
-	_fill(ci, _oval_rows(c, rx, ry), col)
+static func disc(ci: CanvasItem, c: Vector2, r: float, col: Color, exact := false) -> void:
+	_oval(ci, c, r, r, col, false, exact)
 
 
 ## A circle's (or, with `squash` < 1, a flat ellipse's) outline, `w` art pixels thick.
-static func ring(ci: CanvasItem, c: Vector2, r: float, col: Color, w := 1, squash := 1.0) -> void:
-	for k in maxi(1, w):
-		var rr := r - k * T
+static func ring(ci: CanvasItem, c: Vector2, r: float, col: Color, w := 1, squash := 1.0, exact := false) -> void:
+	for i in maxi(1, w):
+		var rr := r - i * T
 		if rr < T * 0.5:
 			break
-		_edge(ci, _oval_rows(c, rr, rr * squash), col)
+		_oval(ci, c, rr, rr * squash, col, true, exact)
 
 
+static func _oval(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, hollow: bool, exact: bool) -> void:
+	var size := Vector2(maxf(rx, T * 0.5), maxf(ry, T * 0.5)) * 2.0
+	if exact:
+		var n := Vector2i((size / T).round())
+		_stamp(ci, _shape(n, OVAL, hollow), c - size / 2.0, size / Vector2(n), col)
+	else:
+		var n := Vector2i((size / (2.0 * T)).round().max(Vector2.ONE)) * 2
+		_stamp(ci, _shape(n, OVAL, hollow), snap(c - Vector2(n) * T / 2.0), Vector2(T, T), col)
+
+
+## A rectangle with stepped corners `rad` art pixels deep.
 static func box(ci: CanvasItem, r: Rect2, rad: int, col: Color) -> void:
-	_fill(ci, _box_rows(r, rad), col)
+	_box(ci, r, rad, col, false)
 
 
 static func box_line(ci: CanvasItem, r: Rect2, rad: int, col: Color, w := 1) -> void:
-	for k in maxi(1, w):
-		_edge(ci, _box_rows(r.grow(-k * T), maxi(0, rad - k)), col)
+	for i in maxi(1, w):
+		_box(ci, r.grow(-i * T), maxi(0, rad - i), col, true)
+
+
+static func _box(ci: CanvasItem, r: Rect2, rad: int, col: Color, hollow: bool) -> void:
+	var n := Vector2i((r.size / T).round())
+	if n.x > 0 and n.y > 0:
+		_stamp(ci, _shape(n, rad, hollow), snap(r.position), r.size / Vector2(n), col)
 
 
 ## Part of a circle's outline, from angle `a0` through `sweep` radians, one block per step.
 static func arc(ci: CanvasItem, c: Vector2, r: float, a0: float, sweep: float, col: Color, n := 1) -> void:
+	c = snap(c)
 	var seen := {}
 	var steps := maxi(4, ceili(absf(sweep) * r / T * 1.5))
 	for i in steps + 1:
-		var p := snap(c + Vector2.from_angle(a0 + sweep * i / steps) * r)
+		var p := (Vector2.from_angle(a0 + sweep * i / steps) * r / T - Vector2.ONE * n / 2.0).round()
 		if not seen.has(p):
 			seen[p] = true
-			ci.draw_rect(Rect2(p - Vector2.ONE * floorf(n / 2.0) * T, Vector2.ONE * n * T), col)
+			ci.draw_rect(Rect2(c + p * T, Vector2.ONE * n * T), col)
 
 
-## A convex polygon filled row by row.
+## A convex polygon filled row by row, its art pixels counted from the first corner.
 static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	if pts.size() < 3:
 		return
+	var o := snap(pts[0])
 	var lo := INF
 	var hi := -INF
 	for p in pts:
-		lo = minf(lo, p.y / T)
-		hi = maxf(hi, p.y / T)
+		lo = minf(lo, (p.y - o.y) / T)
+		hi = maxf(hi, (p.y - o.y) / T)
 	if hi - lo > 2000.0:
 		return
 	var rows: Array = []
@@ -195,8 +124,8 @@ static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 		var x0 := INF
 		var x1 := -INF
 		for i in pts.size():
-			var a := pts[i] / T
-			var b := pts[(i + 1) % pts.size()] / T
+			var a := (pts[i] - o) / T
+			var b := (pts[(i + 1) % pts.size()] - o) / T
 			if (a.y <= yc and b.y > yc) or (b.y <= yc and a.y > yc):
 				var x := a.x + (yc - a.y) / (b.y - a.y) * (b.x - a.x)
 				x0 = minf(x0, x)
@@ -205,7 +134,7 @@ static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 			var s0 := roundi(x0)
 			var s1 := maxi(roundi(x1), s0 + 1)
 			rows.append([y, s0, s1])
-	_fill(ci, rows, col)
+	_stamp(ci, _fill(rows), o, Vector2(T, T), col)
 
 
 ## A triangle pointing along `angle` from its base at `p`.
@@ -215,3 +144,73 @@ static func tri(ci: CanvasItem, p: Vector2, angle: float, width: float, length: 
 	var d := Vector2.from_angle(angle)
 	var n := d.orthogonal() * maxf(width, T) * 0.5
 	poly(ci, PackedVector2Array([p + n, p + d * length, p - n]), col)
+
+
+# --- shapes as rectangles of art pixels, counted from their top left corner ---
+
+static func _stamp(ci: CanvasItem, rects: Array, at: Vector2, unit: Vector2, col: Color) -> void:
+	for r: Rect2 in rects:
+		ci.draw_rect(Rect2(at + r.position * unit, r.size * unit), col)
+
+
+## An ellipse (`rad` OVAL) or a rectangle with stepped corners, `n` art pixels across and down.
+static func _shape(n: Vector2i, rad: int, hollow: bool) -> Array:
+	var key := Vector4i(n.x, n.y, rad, int(hollow))
+	if not _shapes.has(key):
+		var rows := _oval_rows(n) if rad == OVAL else _box_rows(n, rad)
+		_shapes[key] = _edge(rows) if hollow else _fill(rows)
+	return _shapes[key]
+
+
+## Rows of an ellipse: [y, x0, x1], x1 exclusive.
+static func _oval_rows(n: Vector2i) -> Array:
+	var out: Array = []
+	for y in n.y:
+		var v := (y + 0.5) * 2.0 / n.y - 1.0
+		var side := mini(roundi(n.x * 0.5 * (1.0 - sqrt(1.0 - v * v))), (n.x - 1) / 2)
+		out.append([y, side, n.x - side])
+	return out
+
+
+static func _box_rows(n: Vector2i, rad: int) -> Array:
+	var steps: Array = [[], [1], [2, 1], [3, 1, 1], [4, 2, 1, 1]][rad] if rad <= 4 else []
+	if rad > 4:
+		for k in rad:
+			steps.append(rad - roundi(sqrt(float(rad * rad) - pow(rad - k - 0.5, 2.0))))
+	var out: Array = []
+	for y in n.y:
+		var k := mini(y, n.y - 1 - y)
+		var inset: int = steps[k] if k < steps.size() and n.y > 2 * k else 0
+		out.append([y, inset, n.x - inset])
+	return out
+
+
+## Every row, with rows of the same span merged into one rectangle.
+static func _fill(rows: Array) -> Array:
+	var out: Array = []
+	var i := 0
+	while i < rows.size():
+		var j := i
+		while j + 1 < rows.size() and rows[j + 1][1] == rows[i][1] and rows[j + 1][2] == rows[i][2] and rows[j + 1][0] == rows[j][0] + 1:
+			j += 1
+		out.append(Rect2(rows[i][1], rows[i][0], rows[i][2] - rows[i][1], j - i + 1))
+		i = j + 1
+	return out
+
+
+## The edge one art pixel thick: each row minus the part whose neighbours are inside.
+static func _edge(rows: Array) -> Array:
+	var out: Array = []
+	for i in rows.size():
+		var y: int = rows[i][0]
+		var x0: int = rows[i][1]
+		var x1: int = rows[i][2]
+		var inner := Vector2i(x1, x0)
+		if i > 0 and i < rows.size() - 1:
+			inner = Vector2i(maxi(x0, maxi(rows[i - 1][1], rows[i + 1][1])) + 1, mini(x1, mini(rows[i - 1][2], rows[i + 1][2])) - 1)
+		if inner.y <= inner.x:
+			out.append(Rect2(x0, y, x1 - x0, 1))
+		else:
+			out.append(Rect2(x0, y, inner.x - x0, 1))
+			out.append(Rect2(inner.y, y, x1 - inner.y, 1))
+	return out

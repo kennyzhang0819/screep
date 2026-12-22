@@ -2,19 +2,25 @@ extends RefCounted
 ## Squad defense numbers: units, champions, turrets, effects, bugs and the round economy.
 ## Distances are in tiles, times in seconds, rates in attacks per second.
 
-## A run: draft a room, then each cleared round drafts one more onto the nest side, up to ROUNDS.
+## A run: every round adds a random room on the nest side, up to ROUNDS. Between rounds the player
+## picks one of DRAFT artifacts and sets it in the VAULT by VAULT artifact room, for the whole run.
 const ROUNDS := 6
-const DRAFT := 3 # room layouts offered at each draft
-## Bugs per room by round: a round sends this times the rooms in the chain.
-const WAVE_PER_ROOM := [90, 130, 200, 240, 290, 320]
-## Gacha: every room has its own coins. A cleared round pays each room COINS_PER_ROUND, and a new
-## room arrives with START_COINS. A coin rolls the basic gacha (a random bundle into that room,
-## unseen until it lands) or is exchanged for a random number of chips. Chips are shared: they
-## roll the hero gachas or buy a specific troop for one room. Both carry over between rounds.
-const COINS_PER_ROUND := 2
-## Chips paid per room as each build phase opens, by round, like the original's growing gas stipend.
+const DRAFT := 3
+const VAULT := 3
+const VAULT_GAP := 2 # cells of rock between the artifact room and the hive's yard
+const FIRST_ARTIFACT := "mint" # every run starts with it; it pays the coins
+const ARTIFACT_FILE := "res://data/squad/artifacts.json"
+## Rounds get harder by sending more waves, never bigger waves or tougher bugs.
+const WAVE_SIZE := 40 # bugs in every wave, whatever the round or the number of rooms
+const WAVES := [5, 7, 9, 11, 13, 15] # waves by round
+const WAVE_GAP := 3.0 # seconds from the last bug of a wave falling to the next wave
+const SPAWN_GAP := 0.05 # between bugs inside a wave
+## Gacha: one pool of coins and one of chips, and every purchase is for every room. A coin rolls the
+## basic gacha (each room gets its own random bundle, unseen until it lands) or is exchanged for a
+## random number of chips. Chips roll a hero for each room or buy one of a troop for each room.
+## Neither outlasts its round. Artifacts pay the coins.
+## Chips paid as each build phase opens, by round, like the original's growing gas stipend.
 const CHIPS_PER_ROUND := [250, 300, 625, 650, 1160, 1190]
-const START_COINS := 2
 ## Base kinds a new player can roll; the rest are unlocked after runs (see docs/squad.md).
 const STARTER := ["guard", "archer", "flamer", "medic", "warden"]
 const UNLOCK_OFFER := 3 # locked kinds offered per unlock pick
@@ -26,16 +32,10 @@ const HERO_COST := [500, 1000] # chips for a hero roll, a great hero roll
 const BUILD_TIME := 60.0 # seconds to roll and place before a wave starts by itself
 const HIVE_HP := 3000.0 # bugs that reach the hive stop and bite it; at 0 the run is lost
 const HIVE_GUN := {"dmg": 45.0, "rate": 2.0, "range": 7.0, "splash": 1.2} # a splash cannon on the hive
-const ARMY_RESETS := false # true wipes every unit and turret when a round ends, as in the original; a run keeps its armies
+const ROUND_RESETS := true # a cleared round wipes every unit, turret, squad effect, creep, coin and chip; false keeps them
 const MERGE := 0 # three of a kind at one rank become one of the next; 0 keeps every body
-const ALIVE_CAP := 380 # spawning waits while this many bugs are alive
 const ALLY_POWER := 1.3 # every squad and turret hit; at 1.25 the scripted player falls in round 4 now that bugs cannot push units
 const RANK_MULT := 1.8 # hp and damage per rank above the first
-const HP_GROWTH := 0.6 # bug hp per round; the original grows only the count, but a run keeps its armies
-const SPAWN_GAP := 0.05 # between bugs inside a pack
-const PACK := [30, 30, 40, 40, 40, 40] # bugs per pack, by round, for PACK_ROOMS rooms
-const PACK_ROOMS := 5 # packs scale with the rooms in the chain
-const PACK_GAP := 6.4 # seconds between packs
 const CHARGE_ROUND := 5 # from this round bugs run faster and lunge at the first unit they meet
 const CHARGE_SPEED := 0.7
 const LUNGE := {"range": 4.0, "speed": 2.4, "time": 0.45}
@@ -49,7 +49,11 @@ const SETTLE := 1.0 # an idle unit nudged less than this stays put instead of wa
 const SEPARATE := 0.5 # share of an overlap undone per tick: bodies ease apart over a few ticks
 const PUSH_SPEED := 1.0 # a body is never pushed faster than this times its walking speed
 const PACKING := 0.7 # how tightly a group that walked to one point fills the disc around it
+const WALL_R := 0.48 # the part of a body rock always stops; under half a cell so any body fits a one-cell gap
+const REPATH := 6 # ticks a unit keeps heading for the same corner before looking again
+const LOOK := 6 # cells ahead a unit looks for the farthest one it can walk straight to
 const GIVE_UP := 0.6 # seconds without getting closer before a moving unit stops where it is
+const JAM := 4.0 # and this many when it is still farther than this many tiles away: a jam clears
 
 ## Crossing rooms (docs/squad.md): airlift, creep and tunnels, the root network, bark.
 const CARRY_REACH := 0.5 # how close (past touching) a passenger and its transport must be to board
@@ -71,7 +75,7 @@ const TURRETS := {
 	"laser": {"hp": 300.0, "dmg": 30.0, "rate": 1.0, "range": 4.0, "reach": 10.0, "width": 0.4},
 }
 
-## Squad-wide effects a bundle can carry; they last the rest of the run and stack.
+## Squad-wide effects a bundle can carry; they last until the round ends and stack.
 const EFFECTS := {
 	"might": {"dmg": 0.2},
 	"vigor": {"hp": 0.25},
@@ -130,11 +134,14 @@ static var PACK_IDS: Array = []
 static var ROOMS := {}
 static var ROOM_IDS: Array = []
 static var _moded := {}
+## Artifact id -> {name, desc, and what it does (keys summed by Squad.perk)}.
+static var ARTIFACTS := {}
 
 
 static func _static_init() -> void:
 	load_packs()
 	load_rooms()
+	ARTIFACTS = JSON.parse_string(FileAccess.get_file_as_string(ARTIFACT_FILE))
 
 
 static func load_rooms() -> void:

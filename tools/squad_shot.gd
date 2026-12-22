@@ -1,12 +1,15 @@
 extends SceneTree
 ## Renders squad defense and saves a PNG.
-## godot --path . -s tools/squad_shot.gd -- out.png [draft|unlock|layout,layout,...] [bot_seconds] [kind] [siege]
-## `draft` shows a run's opening room draft; `unlock` the end screen of a lost run with unlock
+## godot --path . -s tools/squad_shot.gd -- out.png [title|draft|unlock|layout,layout,...] [bot_seconds] [kind] [siege]
+## `title` shows the title page; `draft` shows the first artifact choice; `unlock` the end screen of a lost run with unlock
 ## picks. Otherwise the run is built from the listed layouts (default "hall"), as if it had reached
 ## the round with that many rooms, and the bot plays `bot_seconds` of it. With `kind` (or a comma
 ## list of kinds), two of that kind join the front room and are selected (the paths panel shows for
 ## one kind); `siege` sieges them. `theme=N` draws in theme N (0 Light .. 3 Night) without saving
-## it; `art=DIR` reads pixel art from DIR instead of art/pixel; `zoom=Z` picks the nearest pixel-perfect zoom and centres the last room.
+## it; `art=DIR` reads pixel art from DIR instead of art/pixel; `zoom=Z` picks the nearest
+## pixel-perfect zoom and centres the last room; `shop=N` opens the shop, scrolled down by N;
+## `menu=1` opens the Escape menu; `mouse=X,Y` rests the pointer there (HUD units, 1280 by 720), so
+## buttons light up and tooltips show; `win=WxH` sets the window's size.
 
 const View := preload("res://view/squad_view.gd")
 const Squad := preload("res://sim/squad.gd")
@@ -14,10 +17,12 @@ const Bot := preload("res://sim/squad_bot.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Ui := preload("res://view/ui.gd")
 const Sprites := preload("res://view/sprites.gd")
+const Title := preload("res://view/title.gd")
+
+var opts := {}
 
 
 func _initialize() -> void:
-	var opts := {}
 	var args := PackedStringArray()
 	for a: String in OS.get_cmdline_user_args():
 		if "=" in a:
@@ -34,6 +39,23 @@ func _initialize() -> void:
 	var kind := args[3] if args.size() > 3 else ""
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 720)
+	if opts.has("win"):
+		# The window opens at the project's size, so it is changed once it is up.
+		for i in 2:
+			await process_frame
+		root.size = Vector2i(int(opts.win.get_slice("x", 0)), int(opts.win.get_slice("x", 1)))
+		for i in 10:
+			await process_frame
+	if what == "title":
+		var title: Node2D = Title.new()
+		root.add_child(title)
+		title._hover = _mouse()
+		for i in 30:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(out)
+		quit()
+		return
 	var v: Node2D = View.new()
 	if what == "unlock":
 		v.unlocked = D.STARTER.duplicate()
@@ -43,10 +65,11 @@ func _initialize() -> void:
 	v.paused = true
 	var sim: Squad = v.sim
 	if what == "draft":
+		sim._end_round()
+		v._take_events()
 		await _save(v, out)
 		return
 	if what == "unlock":
-		sim.pick(0)
 		sim.round = 4
 		sim.state = "lost"
 		v._take_events()
@@ -54,14 +77,13 @@ func _initialize() -> void:
 		await _save(v, out)
 		return
 	var ids := what.split(",")
+	sim.rooms.clear()
 	for id: String in ids:
 		sim.add_room(id)
-	sim.draft.clear()
 	sim.state = "build"
 	sim.round = ids.size()
-	sim.chips = sim._stipend() * ids.size()
-	for r: Dictionary in sim.rooms:
-		r.coins = D.COINS_PER_ROUND * ids.size()
+	sim.chips = sim._stipend()
+	sim.coins = 2
 	var bot := Bot.new(true)
 	var end := sim.tick + seconds * Squad.TICK_HZ
 	while sim.tick < end and not sim.over():
@@ -96,10 +118,23 @@ func _initialize() -> void:
 		v.look_at_tile(c)
 	v.focus = sim.rooms.size() - 1
 	v._pan_seen = v.pan
+	if opts.has("shop"):
+		v._shop_open = true
+		await process_frame
+		await process_frame
+		v._scroll_shop(v._panel.get_center(), float(opts.shop))
 	await _save(v, out)
 
 
+## Where the pointer rests, off the window unless `mouse=` says.
+func _mouse() -> Vector2:
+	var xy: PackedStringArray = opts.get("mouse", "-99,-99").split(",")
+	return Vector2(float(xy[0]), float(xy[1]))
+
+
 func _save(v: Node2D, out: String) -> void:
+	v.menu = opts.has("menu")
+	v._mouse = _mouse()
 	for i in 30:
 		v._animate(Squad.DT)
 		await process_frame

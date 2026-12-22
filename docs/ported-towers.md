@@ -1,5 +1,7 @@
 # Ported towers
 
+> Written for the classic tower defense mode, which has been removed. Kept for reference; the files it names are gone.
+
 Four towers whose mechanics and numbers come from another tower defense game's data, studied by decompiling it. Names, icons and colours are our own; only the mechanics and stat ratios carry over.
 
 ## Scaling

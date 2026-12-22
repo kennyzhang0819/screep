@@ -1,5 +1,7 @@
 # Teardown: the reference game's numbers
 
+> Written for the classic tower defense mode, which has been removed. Kept for reference; the files it names are gone.
+
 Measured from two 50-wave Survival runs and one 20-wave first campaign level of The Creeps! recorded at X2 (1 frame/s HUD transcription, every purchase and payout matched to a frame). Raw per-second `sec,money,score,wave,paused` logs are in `docs/teardown/`. **read** = seen on screen; **inf** = inferred from money/score deltas.
 
 These are reference numbers for balance and pacing. Screep's towers, monsters, rooms and art are our own.
