@@ -48,11 +48,34 @@ RAMPS = {
     "marble":     ["#3a2f3d", "#8a7a86", "#bcaeb4", "#e4dad6", "#f8f3ea", "#ffffff"],
     "marble_dark": ["#1f1824", "#453a48", "#6d5f6c", "#988a92", "#c6bbbd", "#efe9e4"],
     "opal":       ["#3d1846", "#8a3f8e", "#d76fb8", "#7fd6d8", "#d6f7ea", "#ffffff"],
+    # Every beast's eye.
+    "beast_amber": ["#64240a", "#b04a08", "#ee8412", "#ffbc2c", "#ffe878", "#fffce0"],
     "smoke":  ["#2c2b33", "#46444d", "#66636b", "#8d8a8e", "#b6b3b1", "#dcdad4"],
 }
 BLOCKS = ("012345", "Aabcde", "Ffghij", "Kklmno", "Ppqrst", "Uuvwxy")
 INK = "#1a1420"
 WHITE = "#fbf7ea"
+
+# The eyes that are shared, by who looks out of them (docs/rich-style.md, Faces). All face right: what is lit sits
+# behind, the dark in front. (x, y, colour) from the eye's top left pixel; a head names one and says where.
+# A number for a colour shades what is there by that many steps: the brow and the socket.
+EYES = {
+    "person": ((0, 0, WHITE), (0, 1, WHITE), (1, 0, INK), (1, 1, INK)),
+    "beast": ((0, 0, ("beast_amber", 4)), (1, 0, INK), (0, -1, -1), (1, -1, -2)),
+    "beast_big": ((0, 0, ("beast_amber", 4)), (1, 0, INK), (0, 1, ("beast_amber", 3)), (1, 1, INK),
+                  (-1, -1, -1), (0, -1, -2), (1, -1, -3), (2, 0, -2), (-1, 0, -1), (0, 2, -1), (1, 2, -1)),
+    # a bar of light under a brow, no pupil: things that live in the dark
+    "ember": ((0, 0, ("beast_amber", 3)), (1, 0, ("beast_amber", 4)), (2, 0, ("beast_amber", 5)), (-1, 0, -2), (0, -1, -3), (1, -1, -3), (2, -1, -3), (3, -1, -2), (3, 0, -2), (0, 1, -1), (1, 1, -1), (2, 1, -1)),
+    "zombie": ((0, 0, WHITE), (0, 1, WHITE), (1, 0, ("red", 3)), (1, 1, ("red", 2)), (0, -1, -1), (1, -1, -1)),
+    "zombie_big": ((0, 0, WHITE), (1, 0, WHITE), (0, 1, WHITE), (1, 1, WHITE), (2, 0, ("red", 3)), (2, 1, ("red", 2)),
+                   (-1, -1, -1), (0, -1, -2), (1, -1, -2), (2, -1, -2), (3, 0, -1), (-1, 0, -1), (0, 2, -1), (1, 2, -1), (2, 2, -1)),
+    # one that somebody else looks out of
+    "thrall": ((0, 0, WHITE), (0, 1, WHITE), (1, 0, ("cyan", 4)), (1, 1, ("cyan", 3)), (0, -1, -1), (1, -1, -1)),
+    "thrall_big": ((0, 0, WHITE), (1, 0, WHITE), (0, 1, WHITE), (1, 1, WHITE), (2, 0, ("cyan", 4)), (2, 1, ("cyan", 3)),
+                   (-1, -1, -1), (0, -1, -2), (1, -1, -2), (2, -1, -2), (3, 0, -1), (-1, 0, -1), (0, 2, -1), (1, 2, -1), (2, 2, -1)),
+    # bare bone: one hollow, a coal at the bottom of it
+    "socket": ((0, 0, INK), (1, 0, INK), (0, 1, INK), (1, 1, ("red", 4))),
+}
 
 
 def rgb(h):
@@ -102,18 +125,29 @@ def grow(rows, cols=(), lines=()):
 
 
 class Tool:
-    """A held thing drawn pointing right (angle 0), gripped at `grip`; `tip` is where shots leave it."""
+    """A held thing drawn pointing right (angle 0), gripped at `grip`; `tip` is where shots leave it. A head has an
+    `eye`: (x, y, name in EYES), or several. It is set in place after the turn, so it never smears."""
 
-    def __init__(self, rows, ramps, grip, tip=None, grip2=None):
+    eye = ()
+
+    def __init__(self, rows, ramps, grip, tip=None, grip2=None, eye=()):
         self.px = keyed(rows, ramps)
         self.grip = grip
         w = max(x for x, _ in self.px)
         self.tip = tip or (w, grip[1])
         self.grip2 = grip2
+        self.eye = eye
 
     def at(self, hand, deg):
-        """Pixels of the tool turned `deg` clockwise about the hand, chosen by coverage so thin blades keep
-        their width at every angle."""
+        """Pixels of the tool turned `deg` clockwise about the hand, with its eye."""
+        out = self.turned(hand, deg)
+        for x, y, name in (self.eye,) if self.eye and not isinstance(self.eye[0], tuple) else self.eye:
+            q = self.turn((x, y), hand, deg)
+            set_eye(out, math.floor(q[0] + 0.5), math.floor(q[1] + 0.5), name)
+        return out
+
+    def turned(self, hand, deg):
+        """Chosen by coverage, so thin blades keep their width at every angle."""
         if deg % 360 == 0:
             ox, oy = math.floor(hand[0] - self.grip[0] + 0.5), math.floor(hand[1] - self.grip[1] + 0.5)
             return {(ox + x, oy + y): c for (x, y), c in self.px.items()}
@@ -142,9 +176,25 @@ class Tool:
         return (hand[0] + x * math.cos(a) - y * math.sin(a), hand[1] + x * math.sin(a) + y * math.cos(a))
 
 
+def set_eye(px, x, y, name):
+    """`name` may end in /ramp: the same eye with another iris, for a hide its own would be lost on."""
+    name, _, iris = name.partition("/")
+    for i, j, c in EYES[name]:
+        q = (x + i, y + j)
+        if iris and isinstance(c, tuple):
+            c = (iris, c[1] - 1)
+        if not isinstance(c, int):
+            px[q] = c
+        elif isinstance(px.get(q), tuple) and px[q][1] > 0:
+            px[q] = (px[q][0], max(1, px[q][1] + c))
+
+
 class Fig:
     def __init__(self):
         self.px = {}
+
+    def eye(self, x, y, name):
+        set_eye(self.px, int(x), int(y), name)
 
     def put(self, x, y, ramp, step):
         self.px[int(x), int(y)] = (ramp, max(0, min(5, int(step))))

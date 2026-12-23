@@ -72,16 +72,17 @@ GLAIVE = Tool([
 
 
 def glaive_ferns():
-    HEAD = [
-        "  bcdd    ",
-        " bcddeed  ",
-        "bccdeeddde",
-        "bcdcdcbbdde",
-        "bccbb##b##b",
-        "bbch3#i4#i",
-        " bh2333344",
-        "  12h34h3 ",
-        "   12333  ",
+    COIL = [
+        "   ccdd   ",
+        "  cdeeddd ",
+        " bcdAAcdde",
+        " bcAcdAcde",
+        "bbcAiiAbcd",
+        "bbcAbbcAcd",
+        " bbcAAAbcd",
+        "  bbbbbccc",
+        "   AbbbbA ",
+        "    bcd   ",
     ]
     CREST = [
         " cdd ",
@@ -125,10 +126,10 @@ def glaive_ferns():
         for i, (qx, dg, L, dk) in enumerate(((9, 128, 6, 0.4), (12, 58, 5.5, 0.4), (10.5, 92, 6, -0.2))):
             petal(f, qx + x, 11.5 + y, dg + sw(t, i * 0.23, 7) + flow * 1.6, L, 3.6, WINE if i == 2 else FROND, rib=True, dark=dk)
         f.g(8 + x, 7 + y, CHEST, WINE, FROND, AMBER, rim=True)
-        # Two young fronds, still coiled, stand from her brow.
+        # Her head is a fern still coiled; two younger ones stand behind it.
         f.g(hx - 1 - round(flow * 0.12), hy - 5 + round(sw(t, 0.2, 0.6)), CREST, WINE, FROND, rim=True)
         f.g(hx + 3 - round(flow * 0.12), hy - 6 + round(sw(t, 0.45, 0.6)), CREST, WINE, FROND, rim=True)
-        f.g(hx, hy, HEAD, BIRCH, FROND, AMBER, rim=True)
+        f.g(hx, hy, COIL, BIRCH, FROND, AMBER, rim=True)
         petal(f, hx + 2, hy + 4, 168 + sw(t, 0.1, 7) - flow * 0.6, 7, 3.4, FROND, dark=0.4)
         vine(f, [(9 + x, 8.5 + y), ((9 + hand[0]) / 2 + x - 0.6, (8.5 + hand[1]) / 2 + y + 1.4), (hand[0] + x, hand[1] + y)], 2.4, 1.9, BIRCH, 0)
         if show and not behind:
@@ -255,8 +256,6 @@ def sun_reeds():
             q.ball(18, 7, 11.0, 5.6, BARK, bark)
             for px, py, rows in PLATES[::-1]:
                 q.g(px, py, rows, BARK, FERN, AMBER, rim=True)
-            for px, py in ((8, 10), (12, 11), (16, 11), (20, 11), (24, 10)):
-                q.dot(AMBER, lit(t, px * 0.07), (px, py)); q.dot(AMBER, 3, (px + 1, py))
             q.dot(MOSS, 4, (15, 0), (16, 0), (17, 0), (8, 3), (9, 3)); q.dot(MOSS, 3, (14, 1), (17, 1), (18, 1), (7, 4), (9, 4), (16, 2), (10, 4)); q.dot(MOSS, 2, (15, 2), (8, 5))
             for px, dg, L in ((9, -128, 5), (14, -112, 6), (20, -100, 5)):
                 thorn(q, px, 3 if px < 12 else 1, dg, L, 2.6, "bone")
@@ -339,13 +338,9 @@ def burstpods():
                 rim[e - 2 * s, y] = (HUSK, 2 if y < 13 else 1)
         q.px.update({p: c for p, c in rim.items() if p in q.px})
         if back:
-            for px, py in ((3, 7), (3, 8), (4, 9), (4, 10), (3, 11), (2, 9), (3, 12), (4, 13), (5, 7), (5, 8)):
-                q.dot(RUNE, 2 if dark else 4, (px, py))
             q.dot(MOSS, 4, (6, 0), (7, 0), (8, -1), (9, -1)); q.dot(MOSS, 3, (5, 1), (6, 1), (8, 0), (9, 0), (10, -1), (4, 3), (5, 2)); q.dot(MOSS, 2, (4, 2), (7, 1), (10, 0), (3, 4))
         else:
             q.dot(MOSS, 4, (16, -1), (17, 0), (18, 0)); q.dot(MOSS, 3, (17, 1), (18, 1), (19, 1), (20, 2)); q.dot(MOSS, 2, (20, 3), (19, 2))
-            for px, py in ((22, 7), (22, 8), (21, 9), (22, 10), (23, 10), (22, 12), (22, 13)):
-                q.dot(RUNE, 2 if dark else 3, (px, py))
         return q
 
     def lean(x, y, back, k):
@@ -426,7 +421,7 @@ def burstpods():
 
 
 # =================================================================================================
-# NIGHTTHORN: a hood, a rag of dead leaves, and one blade longer than it is tall
+# NIGHTTHORN: a shut hood, a rag of dead leaves, and one blade longer than it is tall
 # =================================================================================================
 def great_thorn(L=29, W=7.6, bow=6.5):
     """The blade: a black thorn, curved like a moon, light running along its edge."""
@@ -467,12 +462,12 @@ def nightthorns():
         "  2234    ",
         "  12344   ",
         "  1223445 ",
-        " 112233445",
-        " 1122####4",
-        " 112######",
-        " 112#e##e#",
-        "  112#c##c",
-        "  1122##3 ",
+        " 112234445",
+        " 1122334d5",
+        " 112233de4",
+        " 112233ce4",
+        "  11223d3 ",
+        "  11222c3 ",
         "   11223  ",
     ]
 
@@ -500,7 +495,7 @@ def nightthorns():
         hx, hy = 5 + x + head[0], -8 + y + head[1]
         petal(f, hx + 4, hy + 10, 166 + flow * 0.5 + sw(t, 0.3, 6), 11, 3.4, RUST, rib=True, dark=0.6, bend=-2)
         f.g(hx, hy, HOOD, DEAD, VOID, VOID, rim=True)
-        f.dot(VOID, lit(t), (hx + 5, hy + 8), (hx + 8, hy + 8))
+        f.dot(VOID, lit(t), (hx + 8, hy + 7), (hx + 8, hy + 8))
         if not behind:
             f.paint(BLADE.at((hand[0] + x, hand[1] + y), deg))
         sx, sy = 9 + x, 6 + y
@@ -526,36 +521,24 @@ def nightthorns():
 
 
 # =================================================================================================
-# WATCHPOD: a seed that looks back
+# WATCHPOD: a paper lantern of a seed pod, alight
 # =================================================================================================
 def watchpods():
     SHUT = [
-        "   345   ",
-        "  34455  ",
-        " 23####5 ",
-        "23#ghhg#5",
-        "23#hi##h#",
-        "12#hi##i#",
-        "12#ghiig#",
-        " 12####3 ",
-        "  12233  ",
+        "    34   ",
+        "   3445  ",
+        "  2h3i5  ",
+        " 2h4hi45 ",
+        "23h4ij4i5",
+        "12g3ij4h4",
+        "12g3hi3h4",
+        " 1g2hh3g ",
+        "  1223g  ",
         "   123   ",
-    ]
-    WIDE = [
-        "   4555   ",
-        "  4####5  ",
-        " 4#gghh#5 ",
-        "4#ghiijh#5",
-        "3#hi##Wi#4",
-        "3#hi##ji#4",
-        "2#ghijjh#3",
-        " 2#gghh#3 ",
-        "  2####3  ",
-        "   1222   ",
     ]
 
     def draw(t, spin=0.0, d=(0, 0), tilt=0.0):
-        """A winged seed: three vanes turn on a stalk over one lidded eye."""
+        """A winged seed: three vanes turn on a stalk over a lit pod."""
         f = Fig()
         x, y = d
         hx, hy = 6.5 + x + tilt * 0.12, 1.0 + y
@@ -574,7 +557,7 @@ def watchpods():
             petal(f, px + x, 11 + y, dg + sw(t, i * 0.4, 8) + tilt * 0.5, 4.5, 2.8, FERN, dark=0.2)
         vine(f, [(6.5 + x, 11 + y), (6.2 + x - tilt * 0.05, 14 + y), (6 + x + sw(t, 0, 1.2) - tilt * 0.12, 16.5 + y)], 1.4, 1.0, HUSK, 0.6, tip=AMBER)
         f.g(2 + x, 3 + y, SHUT, HUSK, FERN, AMBER, rim=True)
-        f.dot(AMBER, lit(t), (5 + x, 7 + y), (5 + x, 8 + y))
+        f.dot(AMBER, lit(t), (7 + x, 7 + y), (7 + x, 8 + y))
         return f
 
     def dx_tilt(cs, tilt):
@@ -588,8 +571,8 @@ def watchpods():
             petal(f, cx, cy, i * 45 + 22 + sw(t, i * 0.25, 4), 12.5, 4.6, FROND, dark=0.6)
         for i in range(8):
             petal(f, cx, cy, i * 45 + sw(t, i * 0.25 + 0.3, 4), 10.0 + sw(t, i * 0.5, 0.6), 5.2, WINE if i % 2 else "pink", dark=-0.2)
-        f.g(2 + x, 2 + y, WIDE, HUSK, FERN, AMBER, rim=True)
-        f.dot(AMBER, lit(t), (5 + x, 5 + y), (6 + x, 5 + y), (5 + x, 6 + y))
+        f.ball(cx, cy, 4.4, 4.4, BARK, lambda X, Y: -1.0 if (X + Y) % 2 else 0.0)
+        f.ball(cx, cy, 2.8, 2.8, AMBER, lo=3, hi=lit(t))
         for i in range(4):
             a = 2 * math.pi * (t / 4 + i / 4.0)
             f.dot(AMBER, 5 if (i + int(t * 8)) % 2 else 4, (round(cx + 14 * math.cos(a)), round(cy + 14 * math.sin(a))))

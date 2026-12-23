@@ -174,9 +174,6 @@ def kite_bloom():
         f.ball(14.5 + x, 11 + y, 3.8, 3.4, FERN, lo=2, hi=4)
         petal(f, 15 + x, 12.6 + y, 9 + 12 * dip, 10, 3.0, WINE, dark=0.2)
         petal(f, 14.5 + x, 10.8 + y, 2 + 12 * dip, 12.5, 3.6, FERN, edge=("gold"), bend=0.8)
-        ex, ey = round(15 + x), round(10 + y)
-        f.ink(INK, (ex - 1, ey), (ex + 2, ey), (ex, ey + 1), (ex + 1, ey + 1))
-        f.dot(AMBER, 5, (ex, ey), (ex + 1, ey))
         wing(True)
         # A sap light at the shoulder.
         f.ball(9 + x, 12.4 + y, 1.6, 1.6, BLUE, lo=3, hi=5)
@@ -229,11 +226,9 @@ def dew_lens():
         f.dot(DROP, 5, g(-5, -5), g(-4, -6), g(-3, -7), g(-6, -4), g(-4, -5), g(-5, -4), g(-6, -3))
         f.dot(DROP, 4, g(-2, -7), g(-3, -6), g(-7, -2))
         f.dot(DROP, 5, g(6, 4), g(5, 5), g(4, 6))
-        # The seed, a slit of amber that watches.
+        # The seed, a spark of amber.
         for a, b, s in ((0, -3, 3), (0, -2, 4), (1, -2, 4), (0, -1, 5), (1, -1, 5), (-1, -1, 4), (2, -1, 4), (-1, 0, 4), (0, 0, 5), (1, 0, 5), (2, 0, 4), (0, 1, 4), (1, 1, 5), (1, 2, 3), (0, 2, 3)):
             f.dot(AMBER, min(5, s + int(hot > 0.4)), g(a, b))
-        if not hot:
-            f.ink(INK, g(1, -1))
 
     def draw(d=(0, 0), t=0.0, spin=0.0, hot=0.0, lean=0.0, reach=0.0, beam=False):
         f = Air()
@@ -395,10 +390,6 @@ def snapvine():
                     f.dot(WINE, 1, (round(hx + X), round(hy + Y)))
         shell(1)
         at = shell(-1)
-        for i, u in enumerate((2.6, 5.6, 8.4)):
-            ex, ey = (round(q) for q in at(u, 2.3 + 0.4 * (i == 1)))
-            f.dot(FERN, 1, (ex - 1, ey), (ex, ey + 1), (ex + 1, ey + 1))
-            f.dot("gold", 5 if (i + int(t * 6)) % 6 else 3, (ex, ey), (ex + 1, ey))
         for i, (u, a, L) in enumerate(((0.5, -172, 9), (2.5, -156, 8))):
             p = at(u, 3.6)
             petal(f, p[0], p[1], a + sw(t, i * 0.2, 5), L, 3.4, WINE, rib=("gold", 4), dark=0.3 - i * 0.5)
@@ -474,7 +465,7 @@ def seed_gate():
                 X, Y = round(-2 + i * 3.4 + x), round(y0 + s_ * i * 0.85 + y)
                 f.dot(RUNE, on, (X, Y), (X + 1, Y))
                 f.dot(RUNE, 2, (X, Y + 1))
-        # Prow: a carved head curling over, an eye of light under it.
+        # Prow: a carved scroll curling over, a light under it.
         vine(f, P((35, 9), (40, 5), (43, 0), (39, -3), (37, 0)), 4.4, 1.8, HUSK, -0.2, tip="gold")
         f.dot(AMBER, 5, (round(41 + x), round(1 + y)), (round(41 + x), round(2 + y)))
         f.dot(RUNE, 5, (round(33 + x), round(11 + y)), (round(34 + x), round(11 + y))); f.dot(RUNE, 4, (round(32 + x), round(12 + y)), (round(33 + x), round(12 + y)))
@@ -602,9 +593,7 @@ def storm_lotus():
         for s, hx, hy in ((-1, cx - 28, cy - 9), (1, cx + 28, cy - 11)):
             thorn(f, hx, hy, -90 - s * 8, 12 if s > 0 else 9, 4.6, IRON, bend=-s * 5, dark=-0.4)
             thorn(f, hx + s, hy + 4, -30 if s > 0 else -150, 7, 3.0, HUSK, bend=-s * 2)
-            f.ball(hx, hy + 2, 2.6, 2.6, "gold", lo=1, hi=4)
-            f.dot(BLUE, 5, (round(hx), round(hy + 2)), (round(hx), round(hy + 1)))
-            f.dot(BLUE, 4, (round(hx) - 1, round(hy + 2)), (round(hx), round(hy + 3)), (round(hx) + 1, round(hy + 2)))
+            f.g(round(hx) - 2, round(hy) - 2, ["  4  ", " 345 ", "23445", "12344", " 234 ", "  2  "], BLUE, rim=True)
         # Banner of vines off the stern.
         for i in range(2):
             vine(f, [(cx - 30, cy - 1 + i * 4), (cx - 35 - lag, cy + 2 + i * 5 + sw(t, i * 0.3, 1.2)), (cx - 39 - lag, cy + 7 + i * 6 + sw(t, i * 0.3 + 0.2, 2))], 2.0, 1.0, FERN, 0.1, tip=ROSE)
@@ -743,12 +732,12 @@ def canopy_ark():
                 f.g(X - 1, Y + 2, ["bdb", "ded", "bdb"], "gold", AMBER)
             else:
                 f.dot(RUNE, 5 if on else 3, (X, Y + 2), (X - 1, Y + 3), (X + 1, Y + 3), (X, Y + 4), (X, Y + 5))
-        # Prow: a carved bill with the ark's eye set in it.
+        # Prow: a carved bill, the light it fires set in its tip.
         px_, py_ = cx + 29, hy + 5
         facet(f, [(px_ - 6, py_ - 5), (px_ + 4, py_ - 4), (px_ + 13, py_ + 2), (px_ + 3, py_ + 6), (px_ - 7, py_ + 8)], HUSK, 3.3, grain)
         facet(f, [(px_ - 7, py_ + 8), (px_ + 3, py_ + 6), (px_ + 13, py_ + 2), (px_ + 4, py_ + 10)], BARK, 2.0, grain)
         thorn(f, px_ - 2, py_ - 4, -120, 9, 3.4, "gold", bend=3); thorn(f, px_ + 2, py_ - 4, -100, 7, 2.8, "gold", bend=3)
-        f.ball(px_ + 2, py_ + 1, 2.6, 2.4, RUNE, lo=3, hi=5)
+        f.ball(px_ + 11, py_ + 2, 2.6, 2.4, RUNE, lo=3, hi=5)
         thorn(f, cx - 31, hy + 4, 200, 11, 5, HUSK, bend=4); thorn(f, cx - 31, hy + 8, 170, 8, 3.6, BARK, bend=3)
         # Lanterns on vines.
         for i, (q, L) in enumerate(((-24, 5), (-13, 8), (13, 8), (24, 5))):
@@ -822,8 +811,8 @@ def shots():
 
 
 def drones():
-    """pollen_mother's seedlings: a gold seed with a hooded eye ahead and two blade wings behind."""
-    body = Tool([".g343..", "ghjj44.", "2hi3b#d", "ghjj44.", ".g343.."], ["gold", RUNE, AMBER], (3, 2))
+    """pollen_mother's seedlings: a gold seed with a lit tip and two blade wings behind."""
+    body = Tool([".g343..", "ghjj44.", "2hi3bcd", "ghjj44.", ".g343.."], ["gold", RUNE, AMBER], (3, 2))
     c, m = 17, 8
     rows = []
     for deg in fx.DIRS:

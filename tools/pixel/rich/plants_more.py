@@ -139,15 +139,6 @@ def seed_gourd(px, cx, cy, r, turn, hot=0.0):
 
 
 def gourd_roller():
-    BROW = [
-        "  3344455 ",
-        " 334444455",
-        "2334444444",
-        "123#######",
-        " 12#hjjih#",
-        "  1#ghhg# ",
-        "   ##### ",
-    ]
 
     def ribs(x, y):
         # Lobes running over the shell from stem to root.
@@ -199,9 +190,6 @@ def gourd_roller():
             px = {}
             seed_gourd(px, mx + 0.8, my + 0.6, 3.9 * min(1.0, load), 0.6 + (load - 1.0), 0.0)
             f.paint(px, False)
-        # One eye over it, under a brow of bark.
-        f.g(round(14 + x), round(1 + y - gape * 1.2), BROW, BARK, FERN, AMBER, rim=True)
-        f.dot(AMBER, lit(t), (round(20 + x), round(5 + y - gape * 1.2)), (round(21 + x), round(5 + y - gape * 1.2)))
         for i in range(4):
             fx_, lift = step(k, -1.0 + i * 8.6, i * 0.25 + 0.62, 3.0, 3.0)
             hx = 3 + i * 5.6 + x
@@ -322,21 +310,21 @@ def glass_bud():
 
 
 # =================================================================================================
-# HUSH MOSS: a drifting cowl of moss, and in it a face with its mouth sewn shut
+# HUSH MOSS: a drifting cowl of moss, and under it one pale bell that makes no sound
 # =================================================================================================
 def hush_moss():
-    MASK = [
-        "  33445  ",
-        " 2344455 ",
-        "234444555",
-        "23#4445##",
-        "2##ij4#ij",
-        "123444444",
-        "123334445",
-        " 1#3#4#4 ",
-        " 12#3#4# ",
-        "  123334 ",
-        "   1223  ",
+    BELL = [
+        "   bcd    ",
+        "   344    ",
+        "  23445   ",
+        "  23445   ",
+        " 2334455  ",
+        " 2334445  ",
+        "123344455 ",
+        "1233444455",
+        "12 334 455",
+        "    hi    ",
+        "    ij    ",
     ]
 
     def wing(f, x, y, beat, side, dark):
@@ -363,10 +351,10 @@ def hush_moss():
         for dg, L in ((-128, 7), (-104, 6)):
             petal(f, 6 + x, 0 + y, dg + sw(t, L * 0.1, 5) - lean, L, 3.4, HUSH, rib=True)
         hx, hy = round(9 + x + head[0]), round(3 + y + head[1])
-        f.g(hx, hy, MASK, HUSK, FERN, RUNE, rim=True)
-        f.dot(RUNE, lit(t), (hx + 4, hy + 4), (hx + 8, hy + 4))
+        f.g(hx, hy, BELL, HUSK, FERN, RUNE, rim=True)
+        f.dot(RUNE, lit(t), (hx + 4, hy + 10), (hx + 5, hy + 10))
         if open_:
-            # The stitches part and the spores come out.
+            # It swings, and the spores come out.
             for i in range(5):
                 f.dot(HUSH, 5 if i % 2 else 4, (hx + 8 + round(open_ * (2 + i)), hy + 8 + (i * 7) % 4 - 1))
         wing(f, 8 + x, 8 + y, beat * 0.9 + 0.08, -1, 0.0)
@@ -387,14 +375,14 @@ def hush_moss():
 # TWINBUD: half a flower on two feet, looking for its other half
 # =================================================================================================
 def twinbud():
-    FACE = [
-        "  3445 ",
-        " 234455",
-        "2344445",
-        "23##4##",
-        "2#ij#ij",
-        "123444 ",
-        " 12333 ",
+    HALF = [
+        "  3445i",
+        " 23455j",
+        "234345j",
+        "233434j",
+        "223343j",
+        " 22334i",
+        "  1223h",
     ]
 
     def draw(d=(0, 0), k=None, t=0.0, hand=(14, 11), far=(12, 12), fan=0.0, orb=0.0, head=(0, 0)):
@@ -413,10 +401,9 @@ def twinbud():
         f.ball(8.5 + x, 11 + y, 3.4, 3.4, FERN)
         petal(f, 7 + x, 9 + y, 70 + sw(t, 0.2, 5), 6.5, 4.4, FERN, rib=True, dark=-0.3)
         petal(f, 9 + x, 9 + y, 118 + sw(t, 0.4, 5), 6, 4.0, ROSE, dark=0.2)
-        f.g(hx, hy, FACE, HUSK, FERN, AMBER, rim=True)
-        f.dot(AMBER, lit(t), (hx + 3, hy + 4), (hx + 6, hy + 4))
-        for i, (qx, qy) in enumerate(((4, -1), (5, -1), (6, 0))):
-            f.dot(AMBER, 5 if (i + int(t * 6)) % 2 else 3, (hx + qx, hy + qy))
+        f.g(hx, hy, HALF, BARK, FERN, AMBER, rim=True)
+        for i in range(1, 6):
+            f.dot(AMBER, 5 if (i + int(t * 6)) % 3 else 4, (hx + 6, hy + i))
         vine(f, [(8 + x, 10 + y), ((8 + hand[0]) / 2 + x - 0.4, (10 + hand[1]) / 2 + y + 1.2), (hand[0] + x, hand[1] + y)], 2.0, 1.4, FERN, 0, tip=HUSK)
         if orb:
             f.ball(hand[0] + 1.5 + x, hand[1] - 1 + y, orb, orb, ROSE, lo=3, hi=5)
@@ -437,17 +424,17 @@ def twinbud():
 # BIGBLOOM: the two of them wound into one, a whole flower at last
 # =================================================================================================
 def bigbloom():
-    FACE = [
-        "   34455   ",
-        "  3444555  ",
-        " 334444455 ",
-        "23##444##45",
-        "2##ij4##ij4",
-        "2#hij4#hij4",
-        "12334444445",
-        " 1233##4445",
-        " 1123h3444 ",
-        "  1122333  ",
+    WHOLE = [
+        "   33i44   ",
+        "  334j445  ",
+        " 2334j4455 ",
+        "22343j43455",
+        "22333j44445",
+        "12234j34345",
+        "12223j33444",
+        " 1122j3344 ",
+        "  112i334  ",
+        "   11h22   ",
     ]
 
     def draw(d=(0, 0), k=None, t=0.0, hands=((25, 13), (3, 14)), orb=2.4, fan=0.0, head=(0, 0), flare=0):
@@ -475,16 +462,11 @@ def bigbloom():
             for px, dg in ((9, 160), (19, 22)):
                 petal(q, px, 18, dg, 7, 5, FERN, rib=True)
         lay(f, x, y, body)
-        # Two half masks, one of each twin, and the light in the seam.
+        # Two half hearts, one of each twin, and the light in the seam.
         fx0, fy0 = round(cx) - 5, round(cy) - 4
-        f.g(fx0, fy0, FACE, HUSK, WINE, AMBER, rim=True)
-        for (qx, qy), c in list(f.px.items()):
-            if c[0] == HUSK and fx0 <= qx < fx0 + 5 and fy0 <= qy < fy0 + 10 and isinstance(c, tuple):
-                f.px[qx, qy] = (BARK, c[1])
-        for j in (0, 1, 2, 7, 8, 9):
+        f.g(fx0, fy0, WHOLE, BARK, WINE, AMBER, rim=True)
+        for j in range(10):
             f.dot(AMBER, 5 if (j + int(t * 6)) % 3 else 4, (fx0 + 5, fy0 + j))
-        for qx in (4, 5, 9, 10):
-            f.dot(AMBER, lit(t), (round(cx) - 5 + qx, round(cy)))
         for i, (base, ph) in enumerate(((23.0, 0.0), (3.5, 0.75))):
             fx_, lift = step(k, base, ph, 3.8, 4.0)
             vine(f, [(14 + (base - 14) * 0.6 + x, 21 + y), ((14 + (base - 14) * 0.6 + fx_) / 2 + (2.6 if base > 14 else -2.6), 21 + y * 0.5 - lift * 0.6), (fx_, 26.5 - lift)], 3.8, 2.4, BARK, 0.1, tex=bark, tip="bone")
@@ -515,7 +497,7 @@ def bigbloom():
 
 
 # =================================================================================================
-# EMBER POPPY: a burning flower on thin legs, all eye, and a wick it points with
+# EMBER POPPY: a burning flower on thin legs and a wick it points with
 # =================================================================================================
 def ember_poppy():
     def draw(d=(0, 0), k=None, t=0.0, aim=0.0, flare=0.0, hand=(15, 12), look=(0, 0), spit=0):
@@ -529,18 +511,14 @@ def ember_poppy():
         for i, dg in enumerate((136, 92, 50)):
             petal(f, 8.5 + x, 9 + y, dg + sw(t, i * 0.2, 6), 5.4, 4.2, FERN, dark=0.3 - 0.3 * i)
         vine(f, [(8 + x, 11 + y), (8.6 + x, 8 + y), (9 + x + look[0] * 0.5, 4.5 + y)], 2.8, 2.2, FERN, 0)
-        # The bloom, half from the side: four broad crumpled petals round a black heart.
+        # The bloom: five broad crumpled petals, sooty at the root, round a gold heart.
         a = math.radians(aim)
         cx, cy = 9.5 + x + look[0], 2.0 + y + look[1]
-        for i, (dg, L, W, dk) in enumerate(((180, 9.5, 11, 1.1), (-128, 10.5, 11, 0.5), (118, 8.5, 9.5, 0.9), (-62, 9.0, 9.5, -0.5), (62, 7.5, 8.5, 0.2))):
-            petal(f, cx - 0.4, cy, dg + aim * 0.5 + sw(t, i * 0.23, 5), L + flare * 1.6, W, POPPY, dark=dk, fat=1.25)
-        f.ball(cx + 0.6 * math.cos(a), cy + 0.6 * math.sin(a), 3.2, 3.2, SOOT, lo=1, hi=2)
-        ex, ey = round(cx + 1.4 * math.cos(a)), round(cy + 1.4 * math.sin(a))
-        f.g(ex - 1, ey - 1, ["bcd", "cee", "bdd"], SOOT, AMBER)
-        f.dot(AMBER, lit(t), (ex, ey), (ex + 1, ey))
-        for i in range(6):
-            q = 2 * math.pi * (i / 6.0) + 0.3
-            f.dot(AMBER, 3 if (i + int(t * 6)) % 3 else 5, (round(cx + 0.6 + 3.9 * math.cos(q)), round(cy + 3.9 * math.sin(q))))
+        for i, dk in ((2, 0.9), (3, 0.6), (1, 0.4), (4, 0.0), (0, -0.4)):
+            petal(f, cx, cy, i * 72 - 90 + sw(t, i * 0.23, 5), 9.4 + flare * 1.6, 10, POPPY, dark=dk, fat=1.25)
+        for i in range(5):
+            petal(f, cx, cy, i * 72 - 90, 4.8, 3.8, SOOT, dark=0.6, rim=False)
+        f.ball(cx, cy, 2.1, 2.1, AMBER, lambda X, Y: -1.0 if (X + Y) % 2 else 0.0, lo=2, hi=lit(t))
         # The wick: a long stamen with a live coal on its end.
         hx, hy = hand[0] + x, hand[1] + y
         vine(f, [(9.5 + x, 9.5 + y), ((9.5 + hand[0]) / 2 + x, max(9.5, hand[1]) + 1.2 + y), (hx, hy)], 1.8, 1.2, FERN, -0.2)

@@ -24,6 +24,29 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
     - A module sets `PACK.dress` in `build()` so shared metals (`steel`, `iron`, `stone`) come out in the faction's own greys.
 11. Faces right. The game mirrors it. Nothing is turned at run time; turned things are drawn turned.
 
+## Faces
+
+A face that is slightly wrong is the first thing anyone sees. The rules are learned from how Terraria draws its creatures. A face has to make sense within its own class; the classes do not share one.
+
+- **Humans** are one people, so they share one face: a nose, one small eye, no mouth. Hats, hair and beards tell them apart. `rig.face` draws the head, `rig.look` puts the eye on last. Hoods are hollow with one small light in them, helms have one slit under the brow.
+- **Beasts are different animals, and each family has the face of its animal.** Do not make them alike. What ties them together is colour: amber or red light, bone teeth. So far:
+  - one eye with a pupil under a brow: wolves, bears, rhinos, mammoths, quillbacks, snappers (a hooked beak), bats (tall ears, a snub nose, needles), the lion (its mane right round to the chin), eagle, dragon, Devourer
+  - a bank of eyes over tusks: toads
+  - a round lamp of an eye and no pupil: bees, wasps, moths, the Flesh Tailor's lens
+  - embers with no pupil, under a shell or a brow: burrowers, nests (three over a long snout), the Sporecap, the Brood Matron
+  - a coal in a bare skull: the Titan, the Plague Grub
+- **Plants have no face.** Each has one light instead: a seam of sap, the heart of a flower, a lantern.
+- **Zombies** share the white eye with a red pupil, so a crowd reads as one enemy. The Hulk keeps its grin (from the side), the Seer its great eye, the Ghoul its bare skull.
+- **Specials and machines** have a gem, a lens, a slit or a lamp. The scapegoat is an animal and keeps its eye.
+
+For all of them:
+
+1. **Nobody looks at the screen.** Every head is a profile that faces right, toward the enemy, with one eye; mouths open forward. Two eyes in a side view look like a mistake. A great eyeball has its pupil at the front edge. Only the toads are turned a little toward us, and flowers have no face to turn.
+2. **Use the eyes in `EYES`** (`core.py`) where one fits: `f.eye(x, y, name)`, or `eye=(x, y, name)` on a head that turns, so that it never smears. `beast_big/red` is the same eye with another iris, for hides amber would be lost on.
+3. **Teeth stand apart**, a few big ones with lip or gum between. A row of single black and white pixels reads as noise.
+4. **No heavy yellow lid over a sideways slit**, and no black box round a lone eye.
+5. **No faces as ornaments** on gear: no skull badges, no grinning grates. A trophy skull is drawn side on, with one socket.
+
 ## How it should move
 
 - Walk: 6 to 8 frames. Legs carry the motion; the trunk keeps one pose and rises a pixel as the legs pass. Tails, capes, leaves and feelers lag behind.
@@ -62,6 +85,6 @@ ASCII patches: each ramp passed to `g` owns a block of six letters in turn, `012
 - `Anim.clip` picks the animation and frame from the unit's state, the sim's wind-up and the time since its last blow. `Anim.gait` paces the walk, and footstep dust keeps to it.
 - `view/flair.gd` extends `view/attacks.gd` and replaces its effects. `view/looks/<pack>.gd` says what each kind fires, how it cuts and what colour it lands in; the fields are listed in `view/looks/humans.gd`. Kinds without an entry keep the old effect.
 - `view/kits.gd` shows what single units do: circles, traps, fields, beams that lift, drones, burrowed bodies. Ability icons for these are in `icons_new.py`.
-- `view/rich_floor.gd` paints the ground (deck plates, wall faces, hull, pads, creep) once per change of room, from the colours in `view/ui.gd`.
+- `view/rich_floor.gd` paints the ground (deck plates, wall faces, hull, pads) once per change of room, from the colours in `view/ui.gd`.
 - `view/title_fight.gd` is the fight behind the title page, drawn from the same art; it runs no sim.
 - Nothing here touches the sim. `tests/squad_check.gd` fails when a unit, turret, feature, artifact or icon has no rich art, or a unit has no attack look: add both with any new kind.

@@ -30,10 +30,10 @@ PUFF_HEAD = [
     " c  c ",
     " b44b ",
     "23444 ",
-    "2hi#45",
+    "234445",
     "123444",
-    "1W#W#W",
-    " 1223 ",
+    "111111",
+    " 12W3 ",
 ]
 
 
@@ -87,6 +87,7 @@ class Puffer:
         for x in (1, 7):
             f.paint({(x + i, self.foot - j): (self.hide_, 4 - j - (i == 0)) for i in (0, 1) for j in (0, 1)} | {(x + 2, self.foot): (BONE, 4)})
         f.g(round(10 + dx + head[0]), round(6 + dy + head[1]), PUFF_HEAD, self.hide_, BONE, "beast_amber", rim=True)
+        f.eye(round(10 + dx + head[0]) + 3, round(6 + dy + head[1]) + 3, "beast")
         return f
 
     def burst(self, k):
@@ -137,16 +138,16 @@ class Puffer:
 # =================================================================================================
 
 SPORE_HEAD = [
-    "   2344    ",
-    " 23344455  ",
-    "2334444445 ",
-    "2331ii1ii5 ",
-    "1231hi1hi4 ",
-    " 122333344 ",
-    "  1cd12cd3 ",
-    "   bcd bcd ",
-    "    bc  bc ",
-    "   ab  ab  ",
+    "   2344      ",
+    " 23344455    ",
+    "2334444445   ",
+    "23344444445  ",
+    "12333444444  ",
+    " 12233344445 ",
+    "  112223334cd",
+    "    11bcc bcd",
+    "     abccd cd",
+    "      abbc c ",
 ]
 
 
@@ -240,6 +241,7 @@ class Sporecap:
         self.shelf(f, 5.5 + dx, 12.6 + dy, 4, 3)
         self.shelf(f, 13.5 + dx, 10.8 + dy, 3, 2)
         f.g(round(17 + dx + head[0]), round(11 + dy + head[1]), SPORE_HEAD, self.shell, BONE, "beast_amber", rim=True)
+        f.eye(round(17 + dx + head[0]) + 6, round(11 + dy + head[1]) + 3, "ember")
         return f
 
     def anims(self):
@@ -258,7 +260,7 @@ class Sporecap:
 # =================================================================================================
 
 class Gazer:
-    """A bladder in a helmet of bone, hung with feelers, and most of the front of it is eyes."""
+    """A bladder in a helmet of bone, hung with feelers, and all the front of it is one eye."""
     n, cell = 26, 76
     skin_, plate, iris = "beast_drake", "beast_sand", "beast_fury"
 
@@ -276,19 +278,13 @@ class Gazer:
             if not far:
                 f.dot(self.iris, 4, (round(e[0]), round(e[1]))); f.dot(self.iris, 5, (round(e[0]), round(e[1]) - 1))
 
-    def eye(self, f, x, y, r, look=(0, 0), lid=0.0, big=False):
+    def ball(self, f, x, y, r, look=(0, 0), lid=0.0):
         f.ball(x, y, r + 1, r + 1, self.skin_, lo=0, hi=2)
         f.ball(x, y, r, r, "beast_cream", lo=2, hi=5, rim=False)
-        ix, iy, q = x + look[0], y + look[1], r * 0.68
-        if big:
-            f.ball(ix, iy, q, q, self.iris, lo=1, hi=4, rim=False)
-            for j in range(-2, 3):
-                f.ink(INK, (round(ix), round(iy) + j))
-                if abs(j) < 2:
-                    f.ink(INK, (round(ix) + 1, round(iy) + j))
-            f.ink(core.WHITE, (round(ix) - 1, round(iy) - 2), (round(ix) - 2, round(iy) - 2), (round(ix) - 2, round(iy) - 1))
-        else:
-            f.dot(self.iris, 3, (round(ix), round(iy)), (round(ix) + 1, round(iy))); f.ink(INK, (round(ix) + 1, round(iy)))
+        ix, iy = x + 1.6 + look[0] * 0.8, y + look[1] * 0.8
+        f.ball(ix, iy, r * 0.62, r * 0.66, self.iris, lo=2, hi=3, rim=False)
+        f.ball(ix + 0.8, iy, r * 0.32, r * 0.42, "beast_coal", lo=0, hi=0, rim=False)
+        f.ink(core.WHITE, (round(ix) - 1, round(iy) - 2), (round(ix) - 2, round(iy) - 1))
         if lid > 0:
             f.paint({(px, py): (self.skin_, 3 if py < y else 2) for px, py, d, a in ring(x, y, r + 0.4) if py < y - r + 2 * r * lid * 0.6 or py > y + r - 2 * r * lid * 0.35}, rim=False)
 
@@ -314,10 +310,7 @@ class Gazer:
                     f.dot("beast_ochre", 2 if u % 3 else 4, (u + dx, int(low) + dy))
         if pod is not None:
             self.pod(f, 9 + dx, 21 + dy + pod * 7, pod)
-        self.eye(f, 11.5 + dx, 14.5 + dy, 1.8, (0, 0), lid)
-        self.eye(f, 13.5 + dx, 19 + dy, 1.4, (0, 0), lid)
-        self.eye(f, 23.5 + dx, 18.6 + dy, 1.5, (0, 0), lid)
-        self.eye(f, 19 + dx, 12 + dy, 5.4, look, lid, True)
+        self.ball(f, 19 + dx, 12 + dy, 5.4, look, lid)
         return f
 
     def pod(self, f, x, y, k):
@@ -349,13 +342,13 @@ FAKE_HEAD = [
     " mno 23 mno",
     " 12 33444 l",
     "1233344443 ",
-    "1223bb3cccd",
-    "12bi#bcci#d",
-    "12ij#iccj#d",
-    "12bi#bcci#d",
-    " 1bbccccdd ",
-    " 1a#W#W#W# ",
-    "   abbccc  ",
+    "1223bbccc3 ",
+    "12bbcccccdd",
+    "12bbccccccd",
+    "12bbbccccdd",
+    " 1abbbbccd ",
+    " 1aaaaaaa  ",
+    "   abWbcc  ",
 ]
 
 
@@ -382,6 +375,7 @@ class Changeling:
         y = round(9.5 + dy + arms)
         f.dot(self.fur, 4, (12 + dx, y), (13 + dx, y - 1)); f.dot(self.fur, 3, (12 + dx, y - 1), (13 + dx, y)); f.dot(BONE, 5, (14 + dx, y - 1), (14 + dx, y + 1))
         f.g(2 + dx + head[0], -4 + dy + head[1], FAKE_HEAD, "dusk", "rot", "beast_amber", self.fur, rim=True)
+        f.eye(2 + dx + head[0] + 7, -4 + dy + head[1] + 5, "zombie")
         return self.lit(f, 2 + (s > 0.9))
 
     def lit(self, f, step):

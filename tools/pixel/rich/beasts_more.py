@@ -35,18 +35,18 @@ def mix(a, b, k):
 LONG_SHUT = [
     "  2344    ",
     " 234455   ",
-    "1230h4455 ",
-    "12230044bc",
-    " 1122334bc",
-    "   1a#b#b ",
+    "12334445  ",
+    "1223344bcc",
+    " 112233bcd",
+    "   1aaaab ",
 ]
 LONG_OPEN = [
     "  2344 bc ",
-    " 2344555bc",
-    "1230h44#b ",
-    "12230lmk  ",
-    " 122klmk  ",
-    "  1122kb b",
+    " 2344455bc",
+    "1233444bb ",
+    "12231lk W ",
+    " 122klk   ",
+    "  1122kb  ",
     "    11223 ",
 ]
 
@@ -117,6 +117,7 @@ class Longneck:
             f.dot(self.hide_, 2, (u + dx, 11 + dy), (u + dx, 12 + dy), (u + dx + (u > 8), 13 + dy))
         self.leg(f, (4.6 + dx, 11.6 + dy), 5.4 + n[0], n[1], 0)
         f.g(round(x) - 2, round(y) - 2, LONG_OPEN if open_ else LONG_SHUT, self.hide_, BONE, "bm_acid", "red", rim=True)
+        f.eye(round(x) + (1 if open_ else 2), round(y) - (0 if not open_ else 1), "beast")
         f.dot(self.hood, 4, (round(x), round(y) - 3), (round(x) - 1, round(y) - 4)); f.dot(BONE, 5, (round(x) - 2, round(y) - 5))
         if spit is not None:
             for i in range(3 + spit * 3):
@@ -150,13 +151,13 @@ class Longneck:
 WHIP_FACE = [
     "   qrst    ",
     " qrrsstt   ",
-    "qrr0hi0st  ",
-    "q230hi0344 ",
-    "1233444455d",
-    " 12kkl4cdde",
-    " 1kklcd#   ",
-    "  22kk d#d ",
-    "   1223cd  ",
+    "qrrrrsstt  ",
+    "q2333444445",
+    "12333444455",
+    " 1223344444",
+    " 1111111111",
+    "  1222233W ",
+    "   112222  ",
 ]
 
 
@@ -217,6 +218,7 @@ class WhipWorm:
             mass(f, [(x, y - 0.6, r + 0.4, r * 0.86)], self.shell, hide(i + 2), hi=5, bias=0.05, clip=lambda u, v, y=y: v <= y + 1.6)
             spike(f, (x + 0.4, y - r * 0.7), (x - 2.0, y - r * 0.7 - 4.0), 2.8)
         f.g(round(17.5 + sq + head[0]), round(15.5 - ys[3] + d + head[1]), WHIP_FACE, self.flesh, BONE, self.eye, "red", self.shell, rim=True)
+        f.eye(round(17.5 + sq + head[0]) + 6, round(15.5 - ys[3] + d + head[1]) + 3, "beast_big")
         return f
 
     def earth(self, f, k=0.0, seed=0):
@@ -236,6 +238,7 @@ class WhipWorm:
         spike(f, (2, 18.4), (-1.6, 13.6), 3.0)
         self.earth(f, k)
         f.g(round(14 + head[0]), round(15 + head[1]), WHIP_FACE, self.flesh, BONE, self.eye, "red", self.shell, rim=True)
+        f.eye(round(14 + head[0]) + 6, round(15 + head[1]) + 3, "beast_big")
         for i in range(4):   # and the clods its jaw rests on
             mass(f, [(14 + i * 3.4, 25.6 + (i % 2) * 0.6, 2.2, 1.6)], "leather", hide(i + 20), hi=4)
         if clod is not None:
@@ -310,15 +313,14 @@ class DartWasp:
         g.dot(BONE, 4, (6, 4), (8, 3)); g.dot(BONE, 5, (6, 3), (8, 2))
         spike(g, (12, 7.6), (21.5, 8.8), 3.2)
         g.ball(11.2, 6.8, 2.6, 2.5, self.hide_, lo=1, hi=5)
-        g.ball(12.0, 6.0, 1.4, 1.4, "beast_amber", lo=3, hi=5)
-        g.ink(INK, (13, 6)); g.dot("beast_amber", 5, (11, 5), (12, 5))
+        g.ball(12.0, 6.2, 1.7, 1.7, "beast_amber", lo=3, hi=5)
         for x in (6, 8, 10):   # legs trailing
             k = -2.6 if tuck else -0.8
             g.limb([(x, 9), (x + k, 11.4 if not tuck else 10.4)], self.hide_, 1, 1, rim=False)
         self.wing(g, 7.0, 4.8, a[0], 11.4 if not tuck else 12.0, 0)
         f = Fig()
         if tilt:
-            f.paint(Tool.at(TurnedFig(g.px, (7, 7)), (7 + d[0], 7 + d[1]), tilt), False)
+            f.paint(TurnedFig(g.px, (7, 7)).at((7 + d[0], 7 + d[1]), tilt), False)
         else:
             f.px = {(x + d[0], y + d[1]): c for (x, y), c in g.px.items()}
         return f
@@ -353,10 +355,10 @@ class DartWasp:
         }
 
 
-class TurnedFig:
-    """What Tool.at needs of a thing: its pixels and the point it turns about."""
+class TurnedFig(Tool):
+    """A whole figure turned as one thing about `grip`."""
     def __init__(self, px, grip):
-        self.px, self.grip = px, grip
+        self.px, self.grip, self.eye = px, grip, ()
 
 
 # =================================================================================================
@@ -364,7 +366,7 @@ class TurnedFig:
 # =================================================================================================
 
 class BroodEgg:
-    """A leather egg in a clutch of claws. Something with one eye is awake in it."""
+    """A leather egg in a clutch of claws. Something turns over in it."""
     n, foot, cell = 16, 14, 48
     rind, yolk = "beast_rust", "bm_yolk"
 
@@ -394,11 +396,10 @@ class BroodEgg:
                     c[x, y] = (self.rind, max(1, min(5, round(1 + lit * 3.4 + (-0.8 if n_ < 0.16 else 0.6 if n_ > 0.86 else 0)))))
         f.paint(c)
         X, Y = round(cx + lean * 0.5), round(cy + 1)
-        # the sleeper: a curl of tail and spine round a single eye
+        # the sleeper: a curl of tail and spine
         curl = [(-2, 2), (-3, 1), (-3, 0), (-3, -1), (-2, -2), (-1, -3), (0, -3), (1, -3), (2, -2), (-1, 3), (0, 3), (1, 3), (2, 2), (-2, -1), (-2, 0), (-2, 1), (-1, -2), (0, -2), (1, -2), (-1, 2), (0, 2)]
         f.dot(self.rind, 1, *[(X + i, Y + j) for i, j in curl]); f.dot(self.rind, 2, (X - 3, Y), (X - 2, Y - 1), (X, Y - 3))
-        e = (X + look, Y)
-        f.ink(INK, e, (e[0], e[1] - 1)); f.dot(self.yolk, 5, (e[0] + 1, e[1] - 1), (e[0] + 1, e[1]))
+        f.dot(self.rind, 1, (X + look, Y), (X + look, Y - 1), (X + 1 + look, Y - 1))
         # veins from the pane over the rind
         for pts in (((3, 2), (2, 1), (2, 0)), ((12, 3), (12, 2), (11, 1)), ((3, 10), (2, 11)), ((12, 10), (13, 11))):
             f.dot(self.rind, 1, *[q for q in ((round(x + lean_(y)), y - hop) for x, y in pts) if q in c])
@@ -434,14 +435,15 @@ class BroodEgg:
 # =================================================================================================
 
 GRUB_FACE = [
-    "  bccd   ",
-    " bcdddde ",
-    "bc##dc##e",
-    "bc#hdc#hd",
-    " bccddcd ",
-    "  b#c#c  ",
-    "  1b2b3  ",
-    "   1 2   ",
+    "  bccd    ",
+    " bcdddd   ",
+    "bccdd##de ",
+    "bcddd#h#de",
+    "bccdddddde",
+    " bccdddcc#",
+    "  1bcbcbc ",
+    "  12b2b2  ",
+    "   111    ",
 ]
 
 

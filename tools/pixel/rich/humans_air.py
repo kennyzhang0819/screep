@@ -4,6 +4,7 @@ import math
 import core
 import fx
 from core import Fig, Tool, PACK, rnd
+from rig import face, look
 from machines import add, glow
 
 
@@ -443,17 +444,16 @@ def chopper():
         f.limb([(19 + x, 17 + y), (18 + x, 12 + y)], "wood", 1)
         f.limb([(10 + x + lean, 12 + y), (13 + x + lean, 14 + y), (17 + x, 12 + y)], "leather", 2)
         f.dot("skin", 4, (17 + x, 12 + y), (18 + x, 12 + y)); f.dot("skin", 2, (17 + x, 13 + y), (18 + x, 13 + y))
-        f.g(6 + x + lean, 3 + y, [
-            "  34445  ",
-            " 3444445 ",
-            " 33444AAA",
-            " 233AAcde",
-            " 2334Klm4",
-            "  2kKlmno",
-            "   jKllmn",
-            "    jKK  ",
-        ], "leather", "cyan", "gold", "bone", rim=True)
-        f.dot("cyan", 5, (13 + x + lean, 6 + y))
+        face(f, 4 + x + lean, 3 + y)
+        f.g(6 + x + lean, 2 + y, [
+            "  34445 ",
+            " 3344455",
+            " 2333445",
+            " 23     ",
+            " 23     ",
+            "  2     ",
+        ], "leather", rim=True)
+        look(f, 4 + x + lean, 3 + y)
         sail(f, x, y - 1, flap)
         f.limb([(17 + x, 17 + y), (21 + x, 2 + y)], "wood", 1); f.limb([(3 + x, 17 + y), (2 + x, 6 + y)], "wood", 1)
         rack(f, 1 + x, 20 + y, left, slide)
@@ -579,8 +579,8 @@ def cruiser():
             f.dot("bone", 5, (q + p, 26 + y)); f.dot("bone", 3, (q + p, 27 + y))
             if q < 54:
                 f.dot("bone", 4, (q + 2 + p, 30 + y))
-        # winged skull on the bow
-        f.g(34 + p, 16 + y, ["h     3445", "ih h 34555", "iihhh3#4#5", " hihhh444h", "  hhh 3#3 "], "bone", "fire", "gold", rim=True)
+        # a winged sun on the bow
+        f.g(34 + p, 16 + y, ["h      hi ", "ih h  hiji", "iihhhhijji", " hihhhhiih", "  hhh  hh "], "bone", "fire", "gold", rim=True)
         # small batteries
         for i, (bx, by) in enumerate(BATTERY):
             f.g(bx + x, by + y, ["345  ", "34444", "223  "], "iron", rim=True)

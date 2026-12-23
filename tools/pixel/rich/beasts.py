@@ -16,7 +16,6 @@ core.RAMPS.update({
     "beast_moor":  ["#1d1518", "#403033", "#69534f", "#947c6e", "#c2ac95", "#ecdfc5"],
     "beast_shell": ["#16141b", "#34313a", "#57535d", "#847e87", "#b7b0b1", "#e9e2d8"],
     "beast_ochre": ["#351d10", "#6e4418", "#a87024", "#dba33e", "#f8d474", "#fff4c0"],
-    "beast_amber": ["#64240a", "#b04a08", "#ee8412", "#ffbc2c", "#ffe878", "#fffce0"],
     "beast_fury":  ["#3c0a10", "#8a1820", "#dc3a26", "#ff7e40", "#ffc884", "#fff6de"],
     "beast_bile":  ["#3a2a08", "#7c580c", "#c48e18", "#efc83c", "#fcee92", "#ffffe6"],
     "beast_wine":  ["#2a0c1c", "#5c1a2d", "#972d3a", "#cf4f48", "#f2946c", "#ffd9ac"],
@@ -154,14 +153,14 @@ def line(a, b):
 class Piece(Tool):
     """A painted figure that turns as one thing about `grip`."""
 
-    def __init__(self, px, grip):
-        self.px, self.grip, self.tip, self.grip2 = dict(px), grip, grip, None
+    def __init__(self, px, grip, eye=()):
+        self.px, self.grip, self.tip, self.grip2, self.eye = dict(px), grip, grip, None, eye
 
 
-def piece(fn, grip):
+def piece(fn, grip, eye=()):
     f = Fig()
     fn(f)
-    return Piece(f.px, grip)
+    return Piece(f.px, grip, eye)
 
 
 def spike(f, base, tip, w, ramp=BONE, rim=True, hi=5):
@@ -228,7 +227,7 @@ def flag(ramp, x, y, h=16, w=8, mark="gold"):
     return fn
 
 
-SKULL = [" 344 ", "34445", "3#4#4", " 3443", " 3 3 "]
+SKULL = ["  344 ", " 34445", "3444#4", " 34444", "  334 "]  # a trophy, side on
 
 
 # =================================================================================================
@@ -435,22 +434,23 @@ def add(b, kind, A, tip, **m):
 
 # 0-5 hide, a-e bone, f-j eyes, k-o mouth, p-t mane.
 WOLF_SHUT = [
-    " 4  4     ",
-    " 34 34    ",
-    "p2344cd   ",
-    "qr3hi0cde ",
-    "qr23444bc#",
-    " q12#W#W# ",
-    "   11223  ",
+    " 4  4      ",
+    " 34 34     ",
+    "p233445    ",
+    "qr2344445  ",
+    "qr23344445#",
+    " q12211111 ",
+    "   1223W3  ",
 ]
 WOLF_OPEN = [
     " 4  4     ",
-    " 34 34 cde",
-    "p2344cdcd#",
-    "qr3hi0#W W",
-    "qr2kkln   ",
-    " q12klW W ",
-    "  11123344",
+    " 34 34  45",
+    "p23344444#",
+    "qr23444443",
+    "qr2331111W",
+    " q12kllk  ",
+    "  112kkl W",
+    "   1122333",
     "     1122 ",
 ]
 
@@ -500,7 +500,7 @@ class Wolf(Small):
     def head(self, mouth, t):
         if mouth not in self._body:
             rows = self.shut if mouth == "shut" else self.open_
-            self._body[mouth] = Tool(rows, [self.hide_, self.bone, self.eye, "red", self.mane], (2, 4))
+            self._body[mouth] = Tool(rows, [self.hide_, self.bone, self.eye, "red", self.mane], (2, 4), eye=(5, 3 if mouth == "shut" else 2, "beast"))
         return self._body[mouth]
 
 
@@ -511,8 +511,8 @@ class AlphaWolf(Wolf):
     hind, fore = (4.6, 4.0), (4.0, 3.8)
     hr, fr = (2.6, 1.5, 0.9), (2.2, 1.3, 0.9)
     hide_, mane, neck_ramp, leg = "beast_coal", "red", "red", "beast_coal"
-    shut = ["   dd     ", "  cd4     "] + WOLF_SHUT[1:]
-    open_ = ["   dd     ", "  cd4  cde"] + WOLF_OPEN[2:]
+    shut = ["  dd4     "] + WOLF_SHUT[1:]
+    open_ = ["  dd4     "] + WOLF_OPEN[1:]
 
     def body(self, f, t):
         flag("red", 6, 8, 13, 6)(f, t)
@@ -565,8 +565,8 @@ class Hatchling(Small):
 
     def head(self, mouth, t):
         if mouth not in self._body:
-            rows = [" 344  ", "2hi34 ", "13344b", " 12kbc"] if mouth == "shut" else [" 344 b", "2hi34c", "133kk ", " 12klb", "   1bc"]
-            self._body[mouth] = Tool(rows, [self.shell, BONE, self.eye, "red"], (0, 2))
+            rows = [" 344  ", "23344 ", "123344", " 1111W"] if mouth == "shut" else [" 344 4", "233444", "1221kW", " 12kk ", "  1223"]
+            self._body[mouth] = Tool(rows, [self.shell, BONE, self.eye, "red"], (0, 2), eye=(2, 1, "beast"))
         return self._body[mouth]
 
 
@@ -621,36 +621,37 @@ class Brute(Quad):
 
 
 BEAR_SHUT = [
-    "  344     45      ",
-    " 23b45   3b45     ",
-    " 1233444444545    ",
-    " 122334444cdd     ",
-    "p12233344ccccd    ",
-    "pq12233300cdcdd   ",
-    "qr1222330hi0dcdde ",
-    "qrr1222330hi0ccde#",
-    "qqr11222333000cdd#",
-    " qr1122#W#cW#cW#b ",
-    "  qr1120#W#b#W#   ",
-    "    11122bccdW    ",
-    "      111bbccd    ",
+    "   344    344      ",
+    "  23b4   23b4      ",
+    "  23344444444      ",
+    " 1233444444444     ",
+    " 12233444444445    ",
+    "p1223344333333     ",
+    "pq1223344444444    ",
+    "qr122334444445dd   ",
+    "qrr12233344bccdd## ",
+    "qqr1122333bbccddd# ",
+    " qr112222abbbbccd  ",
+    "  qr11122a#W###Wa  ",
+    "    11122ab  bbb   ",
+    "      1111bbbbb    ",
 ]
 BEAR_OPEN = [
-    "  344     45      ",
-    " 23b45   3b45     ",
-    " 1233444444545    ",
-    " 122334444cddd    ",
-    "p12233344ccccdde  ",
-    "pq12233300cdcddde#",
-    "qr1222330hi0ddcdd#",
-    "qrr1222330hi#W#W# ",
-    "qqr1122kk00#W #W  ",
-    " qr112kklmmn#     ",
-    " qr112klmmno      ",
-    "  q1122klmnn#W #W ",
-    "   11122k##Wc##Wd ",
-    "     1112bbccccdd ",
-    "       111bbbcc   ",
+    "   344    344      ",
+    "  23b4   23b4      ",
+    "  23344444444    d ",
+    " 1233444444444 cd##",
+    " 1223344444445ccdd#",
+    "p1223344333344bccd ",
+    "pq122334444bbbcc   ",
+    "qr12233444abb#W#W  ",
+    "qrr1223331kk# W    ",
+    "qqr112221kklm      ",
+    " qr11221kklmm      ",
+    "  qr1121kkllm  W W ",
+    "   qr1122kk##Wc##W ",
+    "    11122bbbbcccc  ",
+    "      1111bbbbb    ",
 ]
 
 
@@ -675,7 +676,7 @@ class Bear(Brute):
     def head(self, mouth, t):
         if mouth not in self._body:
             rows = self.shut if mouth == "shut" else self.open_
-            self._body[mouth] = piece(lambda f: self.face(f, rows, mouth), (4, 7))
+            self._body[mouth] = piece(lambda f: self.face(f, rows, mouth), (4, 7), (10, 6, "beast_big"))
         return self._body[mouth]
 
     def face(self, f, rows, mouth):
@@ -706,16 +707,16 @@ class ArmourBear(Bear):
 
     def face(self, f, rows, mouth):
         super().face(f, rows, mouth)
-        f.g(1, 0, [
+        f.g(1, -1, [
             "    3445    ",
             "  33444555  ",
             " 2334h4455  ",
             " 2334h44455 ",
-            " 223AAhAAAA ",
-            " 22AbccdeeA ",
-            " 123AAhAAA5 ",
-            "  12ghhii45 ",
-            "   1gggg    ",
+            " 233AAhAAAA ",
+            " 22AAbceddA ",
+            " 1233AAhAAA ",
+            "  12ghhii   ",
+            "   1ggg     ",
         ], "steel", "red", "gold", rim=True)
 
 
@@ -763,15 +764,15 @@ RHINO_HEAD = [
     " 233 34            ",
     "p2333444455        ",
     "p123344444555      ",
-    "pq1223000044455    ",
-    "qr12230hii0 4555   ",
-    "qr11223000044444455",
-    "qqr1122233333333445",
-    " qr11222233333334##",
-    "  q1122122222333445",
-    "   1111##1#W##W##  ",
-    "     11122233344   ",
-    "       1111122     ",
+    "pq12233344444455   ",
+    "qr1223334444445555 ",
+    "qr11223333444444455",
+    "qqr1122233333334445",
+    " qr112222333333334#",
+    "  q111222222333333 ",
+    "   111121111111111 ",
+    "     1112223334444 ",
+    "       11111222    ",
 ]
 
 
@@ -810,7 +811,7 @@ class Rhino(Brute):
     def head(self, mouth, t):
         if mouth not in self._body:
             rows = RHINO_HEAD
-            self._body[mouth] = piece(lambda f: self.face(f, rows, mouth), (4, 8))
+            self._body[mouth] = piece(lambda f: self.face(f, rows, mouth), (4, 8), (9, 6, "beast_big"))
         return self._body[mouth]
 
     def face(self, f, rows, mouth):
@@ -868,13 +869,11 @@ class IronRhino(Rhino):
 
     def face(self, f, rows, mouth):
         super().face(f, rows, mouth)
-        f.g(4, 3, [
-            " 34455    ",
-            "3344h455  ",
-            "233AAAA55 ",
-            "22Acee0445",
-            "122AAAAh45",
-            " 122ghhih4",
+        f.g(4, 1, [
+            "  34455   ",
+            " 3344h455 ",
+            "23344h4455",
+            "ghhiihhiih",
         ], "iron", "red", "gold", rim=True)
         curve(f, [(17, 8), (21.5, 5), (20.5, -5)], 6.0, self.horn)
         f.dot("gold", 4, (16, 9), (17, 9), (18, 8), (19, 8))
@@ -961,7 +960,7 @@ class Mammoth(Brute):
 
     def head(self, mouth, t):
         """`mouth` here is the trunk: shut hangs and sways, open is thrown up, low is flung ahead."""
-        return piece(lambda f: self.skull(f, mouth, t), (5, 8))
+        return piece(lambda f: self.skull(f, mouth, t), (5, 8), (9, 8, "beast_big"))
 
     def skull(self, f, mouth, t):
         s = math.sin(2 * math.pi * t)
@@ -990,8 +989,6 @@ class Mammoth(Brute):
             "  222333",
             "   12  2",
         ], self.brow, rim=True)
-        f.g(9, 7, ["000000", "0hii0h", " 00000"], "beast_coal", "steel", self.eye)
-        f.dot(self.eye, 3, (13, 11)); f.dot(self.hide_, 0, (12, 11), (14, 11), (13, 10), (13, 12))
 
 
 class WarMammoth(Mammoth):
@@ -1037,12 +1034,8 @@ class WarMammoth(Mammoth):
             " 2334h44455",
             " 233ghi4445",
             " 2233h33344",
-            " 12AAAAAAA ",
-            " 12Adeed0ec",
-            "  1AAAAAA  ",
-            "  ghhiihh  ",
+            " ghhiihhiih",
         ], "iron", "red", "gold", rim=True)
-        f.dot("gold", 4, (17, 12), (18, 13)); f.dot("gold", 5, (17, 13))
 
 
 class GreatTusk(Mammoth):
@@ -1081,27 +1074,27 @@ def stomp(b):
 # =================================================================================================
 
 QUILL_SHUT = [
-    "   45        ",
-    "  2344       ",
-    " 233444000   ",
-    "p2233440hi0  ",
-    "pq2233440003bb  ",
-    "qr12233344hbbcd#",
-    " qr1222bbbbbbc##",
-    "  q111W#W#W#W  ",
-    "    11222233   ",
+    "   45          ",
+    "  2344         ",
+    " 2334445       ",
+    "p23344444      ",
+    "pq22334444cd   ",
+    "qr12233344bccd#",
+    " qr1222abbbbcc ",
+    "  q1112aaaaaa  ",
+    "    1122bbWb   ",
 ]
 QUILL_OPEN = [
-    "   45        ",
-    "  2344       ",
-    " 233444000   ",
-    "p2233440hi0 bcd#",
-    "pq223344000bbc##",
-    "qr1223334kbW#W ",
-    " qr1222kllm    ",
-    "  q1112kll#W#W ",
-    "    1122223333 ",
-    "      1122233  ",
+    "   45          ",
+    "  2344         ",
+    " 2334445    cd ",
+    "p2334444 bccdd#",
+    "pq22334abbbccc ",
+    "qr122331aaaaW  ",
+    " qr12221kl     ",
+    "  q11221kkl  W ",
+    "    11222bbbbc ",
+    "      1122bbb  ",
 ]
 
 
@@ -1116,6 +1109,7 @@ class Quillback(Quad):
     step, lift = 3.4, 2.4
     hide_ = leg = neck_ramp = "beast_ochre"
     mane, snout, eye = "beast_umber", "bone", EYE
+    look = "beast/red"
     quill, quill_tip = "bone", "beast_rust"
     count, long, fan, thick = 10, 11.0, (-178, -84), 2.3
     shut, open_ = QUILL_SHUT, QUILL_OPEN
@@ -1154,7 +1148,7 @@ class Quillback(Quad):
 
     def head(self, mouth, t):
         if mouth not in self._body:
-            self._body[mouth] = Tool(self.shut if mouth == "shut" else self.open_, [self.hide_, self.snout, self.eye, "red", self.mane], (3, 6))
+            self._body[mouth] = Tool(self.shut if mouth == "shut" else self.open_, [self.hide_, self.snout, self.eye, "red", self.mane], (3, 6), eye=(6, 3, self.look))
         return self._body[mouth]
 
 
@@ -1162,6 +1156,7 @@ class Spinehunter(Quillback):
     """Black, striped, patient: a few great spears where the others have needles."""
     hide_ = leg = neck_ramp = "beast_coal"
     mane, eye = "bone", "red"
+    look = "beast"
     quill, quill_tip = "bone", "beast_wine"
     count, long, fan, thick = 6, 15.0, (-170, -74), 3.8
 
@@ -1174,6 +1169,7 @@ class Wildquill(Quillback):
     """Lean and long in the leg, quills swept back and tipped with light."""
     hide_ = leg = neck_ramp = "beast_shell"
     mane, eye = "beast_coal", "beast_fury"
+    look = "beast"
     quill, quill_tip = "beast_coal", "beast_fury"
     count, long, fan, thick = 9, 12.0, (-186, -112), 2.6
     hip, sho = (4, 12), (13, 12)
@@ -1199,27 +1195,27 @@ def volley(b):
 # =================================================================================================
 
 SNAP_SHUT = [
-    "   3444     ",
-    "  334455    ",
-    " 2300000cd  ",
-    " 230hii0cdde",
-    "12333400bcdde",
-    "122333344bccd",
-    "12222233bb#c#",
-    " 1122222bccd ",
-    "   1122bbcc  ",
+    "   3444      ",
+    "  334455     ",
+    " 23344455    ",
+    " 233444445c  ",
+    "1223334444cd ",
+    "1223333334ccd",
+    "112222233bbcd",
+    " 112222aaaabc",
+    "   11222bbb b",
 ]
 SNAP_OPEN = [
-    "   3444     ",
-    "  334455 cd ",
-    " 2300000cdde",
-    " 230hii0bcdd#",
-    "12333400bb#c#",
-    "12233kkll    ",
-    "1222kklmno   ",
-    " 1122klmn#b# ",
-    "  11222bbccdd",
-    "     112bbcc ",
+    "   3444      ",
+    "  334455  c  ",
+    " 23344455ccd ",
+    " 23344444bccd",
+    "122333444bbcd",
+    "12223333aa bc",
+    "1122221kk   b",
+    " 112221kll   ",
+    "  111222bbbc ",
+    "     1122bb  ",
 ]
 AIMS = (-60, -30, 0, 30, 60)
 
@@ -1291,7 +1287,7 @@ class Snapper(Quad):
 
     def head(self, mouth, t):
         if mouth not in self._body:
-            self._body[mouth] = Tool(self.shut if mouth == "shut" else self.open_, [self.hide_, self.beak, self.eye, "red"], (2, 5))
+            self._body[mouth] = Tool(self.shut if mouth == "shut" else self.open_, [self.hide_, self.beak, self.eye, "red"], (2, 5), eye=(6, 3, "beast_big"))
         return self._body[mouth]
 
     def aimed(self, aim, back=0.0, mouth="shut", d=(0, 0), t=0.0, **kw):
@@ -1592,28 +1588,28 @@ def hopper(b):
 DIG_SHUT = [
     "   qrrss    ",
     " qrrssstt   ",
-    "qrssrqqrrs  ",
-    "23qq0hi0rrs ",
-    "2333400344rs",
-    " 23344444455",
-    " cde2222333#",
-    "  bcd#c#d#c ",
-    "   112233e  ",
-    "     122 d  ",
+    "qrssrrrrss  ",
+    "2qqqqqrrrrs ",
+    "23333444444s",
+    " 23344444445",
+    " 1233333333#",
+    "  1c1111c1c ",
+    "   122b33b  ",
+    "     112    ",
 ]
 DIG_OPEN = [
     "    qrrsstt ",
     " qrrsssttss ",
-    "qrssrqqrrrss",
-    "23qq0hi0 rrs",
-    "23334003445s",
-    " 2333k344455",
-    " 233kllc#d#d",
-    " cde2kll    ",
-    "  cde2kllc d",
-    "   12233kd d",
-    "     112233 ",
-    "       122  ",
+    "qrssrrrrrrss",
+    "2qqqqqrrrrrs",
+    "23334444444s",
+    " 2333334444#",
+    " 2331111111W",
+    " 233kllm    ",
+    "  233klll   ",
+    "  1223kkl W ",
+    "    1223334 ",
+    "      1122  ",
 ]
 DIRT = "leather"
 
@@ -1623,6 +1619,7 @@ class Burrower:
     Dug in, only the crown of the shell, the eyes and the spines show."""
     n, foot, cell = 30, 28, 96
     hide_, shell, ridge, eye, fang = "beast_rust", "beast_shell", "bone", EYE, "bone"
+    look = "ember"
     # base x, base y, height, lean back
     quills = ((3, 14, 7, 5), (7, 10.5, 10, 5.5), (11.5, 8.5, 12, 5), (16, 9, 9, 3.6))
     plates = ((3.6, 19, 5.6, 6.0), (8.2, 16.4, 6.6, 7.6), (13.4, 15.2, 7.0, 8.2), (18.6, 16.6, 6.0, 7.0))
@@ -1657,6 +1654,7 @@ class Burrower:
 
     def skull(self, f, x, y, open_):
         f.g(round(x), round(y), DIG_OPEN if open_ else DIG_SHUT, self.hide_, self.fang, self.eye, "red", self.shell, rim=True)
+        f.eye(round(x) + 5, round(y) + 4, self.look)
         self.horn(f, round(x), round(y))
 
     def draw(self, d=(0, 0), t=0.0, feet=((0, 0),) * 2, arms=((0, 0), (0, 0)), lift=0.0, head=(0, 0), open_=False, k=1.0):
@@ -1712,7 +1710,8 @@ class Burrower:
                 f.dot(self.shell, 5 if v % 3 else 3, (u, v))
         # the brow just clear of the ground, eyes burning under it
         X, Y = 18, 17 - round(rise)
-        f.g(X, Y, ["  qrrrss   ", " qrrssstt  ", "qrr0hij0rs ", "2330gh0344s", " 2233344444", " cde2223334"], self.hide_, self.fang, self.eye, "red", self.shell, rim=True)
+        f.g(X, Y, ["  qrrrss   ", " qrrssstt  ", "qrrrrrrrrs ", "2333444444s", " 2233344444", " 1222333334"], self.hide_, self.fang, self.eye, "red", self.shell, rim=True)
+        f.eye(X + 5, Y + 3, self.look)
         self.horn(f, X, Y - 1)
         self.earth(f, rise)
         # both blades hooked over the lip of the hole
@@ -1792,6 +1791,7 @@ class Spearjaw(Burrower):
 class SandCroc(Burrower):
     """Sun-bleached hide under a rust shell, with a fan of flat blades that flings the ground forward."""
     hide_, shell, ridge = "beast_sand", "beast_umber", "beast_ochre"
+    look = "ember/red"
     quills = ((3, 14, 6, 6), (6, 11.5, 8, 7), (9, 9.6, 9, 6.4), (12.5, 8.6, 9, 5), (16.5, 9, 7, 3.4))
 
     def rack(self, f, dx, dy, k=1.0, fan=0.0, hot=False):
@@ -1931,26 +1931,28 @@ GLAIVE = [
     "  222333    ",
 ]
 BAT_SHUT = [
-    "4       4   ",
-    "45     45   ",
-    "345   3a5   ",
-    "3a45  3a5   ",
-    " 3a4503a4   ",
-    " 1234444    ",
-    "123400400   ",
-    "12330hi0hi  ",
-    "123440044bb ",
-    " 1233334bcc ",
-    " 1122W#W#W  ",
-    "  1122233   ",
-]
-BAT_OPEN = BAT_SHUT[:7] + [
-    "12330hi0hib ",
-    "123440044bc ",
-    " 1233W#W#W  ",
-    " 112kllm    ",
-    " 112kll#W   ",
+    "   4   4    ",
+    "  34  35    ",
+    "  3a5 3a5   ",
+    " 33a5 3a5   ",
+    " 33a453a5   ",
+    " 2333444a   ",
+    " 23334444   ",
+    "122333444445",
+    "1223334 4455",
+    "122333444#4 ",
+    " 12223333345",
+    " 1122W1W11  ",
     "  11222333  ",
+    "    11222   ",
+]
+BAT_OPEN = BAT_SHUT[:10] + [
+    " 1222W3W3345",
+    " 1122kkkkW  ",
+    " 1122klll   ",
+    "  1122kkW   ",
+    "   112W333  ",
+    "     1122   ",
 ]
 
 
@@ -1961,6 +1963,7 @@ class Bat:
     glaive = ("bone",)
     vein, torn = None, 0
     shut, open_ = BAT_SHUT, BAT_OPEN
+    look = (6, 8, "beast")
     big = 1.0
 
     def __init__(self):
@@ -1980,7 +1983,7 @@ class Bat:
         self.gear(f, dx, dy, k)
         self.claws(f, dx, dy, grip, held)
         skin(f, root, lift, spread, self.L, self.skin_, self.bone_, (root[0] - 3, root[1] + 6), 0, vein=self.vein, lean=lean, torn=self.torn)
-        h = Tool(self.shut if mouth == "shut" else self.open_, [self.hide_, self.ruff, self.eye, "red"], (4, len(self.shut) - 4))
+        h = Tool(self.shut if mouth == "shut" else self.open_, [self.hide_, self.ruff, self.eye, "red"], (4, len(self.shut) - 4), eye=self.look)
         f.paint(h.at((15 + dx + round(lean * 0.03), 7 + dy), round(lean * 0.4)))
         return f
 
@@ -2005,20 +2008,24 @@ class NightBat(Bat):
     ruff = "beast_cream"
     glaive = ("gold",)
     L, big, cell = 25.0, 1.08, 96
+    look = (6, 6, "beast_big")
+    # a cowl drawn low over a big moon of an eye
     shut = [
-        "4         5",
-        "34       45",
-        "2345 0 3455",
-        " 234444445 ",
-        " 230000000 ",
-        "1230hh0hhh0",
-        "1230hi0hii0",
-        "12330004000",
-        " 122334bcc ",
-        "  1122bW#W ",
-        "   112233  ",
+        " 34         ",
+        " 234  35    ",
+        " 2334345    ",
+        "122333444   ",
+        "1222333444  ",
+        "12222333344 ",
+        "112233444445",
+        "1122334444 5",
+        "112233344#4 ",
+        " 1122abbbcc ",
+        "  112aW1W1  ",
+        "   112abbb  ",
+        "     1122   ",
     ]
-    open_ = shut[:8] + [" 12233bccc ", "  112#W#W  ", "  112kllm  ", "   1122W3  "]
+    open_ = shut[:9] + [" 1122abWbW  ", "  112kkkk   ", "  112kllW   ", "   112abbb  ", "     1122   "]
 
     def gear(self, f, dx, dy, k):
         f.g(7 + dx, 8 + dy, ["ghhi", " gh ", " g  "], "iron", "steel", "gold", rim=False)
@@ -2029,6 +2036,7 @@ class SwiftBat(Bat):
     hide_, skin_, bone_, eye = "beast_coal", "beast_coal", "beast_shell", "beast_fury"
     ruff = "beast_shell"
     glaive = ("beast_fury",)
+    look = (6, 8, "beast/beast_fury")
     vein = "beast_fury"
     L, big = 21.0, 0.86
 
@@ -2212,21 +2220,24 @@ class Nest:
             f.dot(self.twig, (3, 4, 2, 3)[x % 4], (x + dx, 8 + dy)); f.dot(self.twig, (1, 2, 2, 1)[x % 4], (x + dx, 9 + dy))
 
     def face(self, f, dx, dy, t, maw, glow):
-        x, y = 19 + dx, 17 + dy
-        h = 2.4 + 2.4 * maw
-        f.ball(x, y, 7.4, h + 1.7, self.shell, lo=2, hi=5)
-        f.ball(x + 0.4, y, 6.0, h, "red", lo=0, hi=2, rim=False)
-        if glow:
-            f.ball(x + 1, y, 3.4, max(1.2, h - 1.2), self.egg, lo=3, hi=5, rim=False)
-        for q in (-5, -3, -1, 1, 3, 5):
-            k = abs(q) * 0.28
-            f.dot("bone", 5, (round(x + q), round(y - h + 0.6 + k))); f.dot("bone", 4, (round(x + q), round(y - h + 1.5 + k)))
-            if q < 5:
-                f.dot("bone", 5, (round(x + q + 1), round(y + h - 0.6 - k)))
-        for ex, ey, r in ((12, 12, 2), (17.6, 10.8, 1), (7.6, 14.4, 1), (23.4, 11.6, 1)):
-            ex, ey = round(ex + dx), round(ey + dy)
-            f.dot(self.shell, 0, *[(ex + q, ey + j) for q in range(-1, r + 2) for j in (-1, 0, 1) if not (j and q in (-1, r + 1))])
-            f.dot(self.eye, 3, *[(ex + q, ey) for q in range(r + 1)]); f.dot(self.eye, 5, (ex + r - 1, ey))
+        """From the side: a snout pushed out of the shell, its lips parting forward, three embers over it."""
+        y, h = 16.2 + dy, 0.9 + 2.9 * maw
+        cells = {}
+        for X in range(14, 29):
+            half = h * min(1.0, (X - 13.0) / 9.0) ** 0.8 + 0.4
+            for Y in range(round(y - half), round(y + half) + 1):
+                hot = glow and X > 17 and abs(Y - y) < half * 0.7
+                cells[X + round(dx), Y] = (self.egg, 3 + (X > 20) + (X > 24)) if hot else ("red", 0 if X < 19 else 1 if X < 24 else 2)
+        f.paint(cells, False)
+        tube(f, [(12 + dx, y + 2.4), (19.5 + dx, y + 2.6 + h * 0.8), (26.5 + dx, y + 1.0 + h)], (3.0, 2.5, 1.5), self.shell, self.tex, 1)
+        for x, b in ((20.4, 0), (24.6, 1)):
+            spike(f, (x + dx, y + 1.6 + h - b * 0.4), (x + 0.6 + dx, y - 1.6 + h - b * 0.4), 2.2)
+        tube(f, [(12 + dx, y - 1.4), (20 + dx, y - 2.2 - h * 0.8), (28 + dx, y - 0.6 - h)], (3.6, 3.1, 1.9), self.shell, self.tex, 0)
+        for x, L in ((18.4, 3.0), (22.6, 3.4), (27.0, 4.0)):
+            spike(f, (x + dx, y - 0.6 - h * (0.8 if x < 20 else 0.95)), (x + 0.4 + dx, y - 0.6 - h * (0.8 if x < 20 else 0.95) + L), 2.4)
+        look = "ember" if self.eye == EYE else "ember/" + self.eye
+        for ex, ey in ((9, 13), (13, 11), (18, 11)):
+            f.eye(round(ex + dx), round(ey + dy), look)
 
     def feet(self, f, dx, dy, t, step, far):
         """Small legs that never keep time with each other."""
@@ -2294,36 +2305,37 @@ def brood(b):
 # =================================================================================================
 
 LION_SHUT = [
-    "    334444       ",
-    "   33344445      ",
-    "  2333444bcdd    ",
-    " 2234000bccdde   ",
-    " 223000hhi0cdd   ",
-    " 2233hi000bccdd  ",
-    " 22233004bbbccdde",
-    " 122333bbbbbccd##",
-    " 1122#W##W#W##b# ",
-    "  112#W#cW#WbcW  ",
-    "  11200c0W0W0b   ",
-    "   111bbbcccccW  ",
-    "     1abbbbbc    ",
-    "       1aabb     ",
+    "   34444       ",
+    " 334344445     ",
+    " 3b4444444     ",
+    " 2334443344    ",
+    " 23344430 45   ",
+    " 233444443445  ",
+    " 2233444444ckl ",
+    " 122334444bckk#",
+    " 12223344bbcccd",
+    "  1122233aaaaa ",
+    "  111222bWbbW  ",
+    "   1112bbbcc   ",
+    "     11abbb    ",
+    "       abb     ",
 ]
 LION_OPEN = [
-    "    334444       ",
-    "   33344445      ",
-    "  2333444bcdd  e ",
-    " 2234000bccdddde ",
-    " 223000hhi0ccddd#",
-    " 2233hi000bbccc##",
-    " 22233004b#W#cW# ",
-    " 122333kk0#W #W  ",
-    " 11223kklmm0     ",
-    "  1122klmnn0     ",
-    "  1112kklmm0 W W ",
-    "   1112#W#cW#Wc  ",
-    "    111bbbccccd  ",
-    "      1aabbbc    ",
+    "   34444        ",
+    " 334344445      ",
+    " 3b4444444   kl ",
+    " 2334443344 ckk#",
+    " 23344430 4bccd ",
+    " 23344444bbcccc ",
+    " 2233444baaaWaW ",
+    " 12233441kk     ",
+    " 1222333kkll    ",
+    "  112223kklm    ",
+    "  1112221kkl W  ",
+    "   11122bkkWbbW ",
+    "    111bbbbbcc  ",
+    "     11abbbbc   ",
+    "       aabb     ",
 ]
 
 
@@ -2372,19 +2384,19 @@ class PackAlpha(Quad):
             spike(f, (x + bx, y - 5), (x + tx, y + ty), 3.4, "gold")
 
     def head(self, mouth, t):
-        return piece(lambda f: self.face(f, mouth, t), (7, 9))
+        return piece(lambda f: self.face(f, mouth, t), (6, 9), (8, 4, "beast/red"))
 
     def face(self, f, mouth, t):
-        # the mane: two rings of fire-coloured locks, the outer lagging
-        for ring, (n, r0, r1, ramp) in enumerate(((13, 5, 13.5, "beast_wine"), (12, 4, 10.0, "beast_rust"))):
+        # the mane: two rings of fire-coloured locks from the brow round to the chin, the outer lagging
+        for ring, (n, r0, r1, ramp) in enumerate(((15, 5, 13.2, "beast_wine"), (14, 4, 10.4, "beast_rust"))):
             for i in range(n):
-                a = math.radians(62 + 238 * i / (n - 1.0)) + 0.06 * math.sin(2 * math.pi * t + i * 1.3)
-                r = r1 * (0.86 + 0.24 * rnd(i, ring, 5)) + 0.7 * math.sin(2 * math.pi * t + i * 0.9 + ring)
-                c = (6.5, 7.5)
+                a = math.radians(48 + 252 * i / (n - 1.0)) + 0.06 * math.sin(2 * math.pi * t + i * 1.3)
+                r = r1 * (0.88 + 0.2 * rnd(i, ring, 5)) + 0.7 * math.sin(2 * math.pi * t + i * 0.9 + ring)
+                c = (5.4, 7.4)
                 b = (c[0] + r0 * math.cos(a), c[1] + r0 * math.sin(a))
-                spike(f, b, (c[0] + r * math.cos(a) - 1, c[1] + r * math.sin(a) + 1.2), 5.4 - ring, ramp, hi=4 if ring == 0 else 5)
+                spike(f, b, (c[0] + r * math.cos(a) - 0.6, c[1] + r * math.sin(a) + 1.4), 5.4 - ring, ramp, hi=4 if ring == 0 else 5)
         f.g(0, 1, LION_SHUT if mouth == "shut" else LION_OPEN, self.hide_, "bone", self.eye, "red", rim=True)
-        f.g(1, -4, ["h    i    h", "hi  ihi  hi", "ghihgkghihi", " ghhhghhhh "], "steel", "steel", "gold", "red", rim=True)
+        f.g(0, -4, ["h    i    h", "hi  ihi  hi", "ghihgkghihi", " ghhhghhhh "], "steel", "steel", "gold", "red", rim=True)
 
 
 # =================================================================================================
@@ -2392,32 +2404,29 @@ class PackAlpha(Quad):
 # =================================================================================================
 
 EAGLE_SHUT = [
-    "   bcddd       ",
-    "  bcddede      ",
-    " 3445bcdd5     ",
-    " 23444bccd5    ",
-    "234400000cd    ",
-    " 2340hhii0bcd  ",
-    "2344400000ccde ",
-    " 12330hi0cccdde",
-    "  1233300bbccde",
-    " 1122333b abbcd",
-    "   11222   a cd",
-    "             c ",
+    "   33445       ",
+    "  3344455      ",
+    " 233444455     ",
+    " 2334444455    ",
+    "22334444444cc  ",
+    "223344444bccdd ",
+    " 22334444bccdde",
+    " 12233333abbcdd",
+    "  112222  aa cd",
+    "   1112      c ",
 ]
 EAGLE_OPEN = [
-    "   bcddd       ",
-    "  bcddede      ",
-    " 3445bcdd5     ",
-    " 23444bccd5  dd",
-    "234400000cdddde",
-    " 2340hhii0ccddd",
-    "2344400000bb cd",
-    " 12330hi0kkl  c",
-    "  123330kkln   ",
-    " 1122333bkl    ",
-    "   11222bbccd  ",
-    "         abcd  ",
+    "   33445       ",
+    "  3344455      ",
+    " 233444455     ",
+    " 2334444455 dd ",
+    "2233444444bccdd",
+    "223344444bbccdd",
+    " 22334443a kl d",
+    " 1223333 kkl c ",
+    "  112222bbl    ",
+    "   1112 abcc   ",
+    "          ab   ",
 ]
 
 
@@ -2458,7 +2467,7 @@ class Eagle:
         for i, (bx, by, tx, ty) in enumerate(((-2, 0, -11, 3), (-2, -2, -11, -3), (0, -4, -8, -9))):
             q = math.sin(2 * math.pi * k + i) * 0.8
             blade(f, (h[0] + bx, h[1] + by), (h[0] + tx, h[1] + ty + q), 3.0, "red", "gold", 0)
-        f.paint(Tool(EAGLE_SHUT if mouth == "shut" else EAGLE_OPEN, ["steel", "gold", "beast_fury", "red"], (4, 7)).at((round(h[0]), round(h[1])), round(lean * 0.45)))
+        f.paint(Tool(EAGLE_SHUT if mouth == "shut" else EAGLE_OPEN, ["steel", "gold", "beast_fury", "red"], (4, 7), eye=(7, 4 if mouth == "shut" else 3, "beast_big")).at((round(h[0]), round(h[1])), round(lean * 0.45)))
         return f
 
 
@@ -2479,24 +2488,24 @@ def soar(b):
 # =================================================================================================
 
 DRAKE_UP = [
-    "      345            ",
-    "     34455   5       ",
-    "   23444455 45    55 ",
-    "  2300000455554 4455 ",
-    " 12330hhj0455555455#",
-    "123333000044444444#5#",
-    "1233344444444444445544",
-    " 122333332233333344444",
-    "  111#W#1W1#W#W#W#W#W",
-    "      W  W  W W  W W ",
+    "      345             ",
+    "     34455   5        ",
+    "   23444455 45    55  ",
+    "  2334444455554 4455  ",
+    " 12333444445555455#   ",
+    "1233334444444444444455",
+    "1233344444444444444444",
+    " 122233333333333333344",
+    "  11112111111111111113",
+    "        W     W    W  ",
 ]
 DRAKE_LOW = [
-    "     W #W#W#W#W#W",
-    " 233kllmmmmmmn4W ",
-    "12333333444444445",
-    " 1223333333334444",
-    "  1112222223333  ",
-    "      1 1 1      ",
+    "        W     W   ",
+    " 23333444444444445",
+    "12333333444444445 ",
+    " 1223333333334444 ",
+    "  1112222223333   ",
+    "      1 1 1       ",
 ]
 
 
@@ -2522,8 +2531,7 @@ class Dragon:
                 curve(f, [(6, 4), (0, -3), (-8, -10)], 6.2)
                 f.dot("gold", 4, (1, -2), (2, -2), (1, -1), (2, 0), (3, -1), (3, 0)); f.dot("gold", 5, (2, -1))
                 f.paint(Tool(DRAKE_UP, [self.hide_, "bone", EYE, "red"], (4, 6)).at((4, 6), -g * 0.6))
-                f.dot(EYE, 3, (2, 7))
-            self._j[g] = piece(fn, (4, 7))
+            self._j[g] = piece(fn, (4, 7), (7 if g < 20 else 6, 4 if g < 20 else 3, "beast_big"))
         return self._j[g]
 
     def draw(self, k, d=(0, 0), aim=0.0, gape=0, heat=0.0, reach=0.0, lean=0.0, wing=None):
@@ -2660,38 +2668,49 @@ def drake(b):
 # =================================================================================================
 
 TITAN_SHUT = [
-    "    3444455    ",
-    "   334444455   ",
-    "  23344444455  ",
-    " 2233444444455 ",
-    " 22300003000045",
-    " 2230hi0330hh04",
-    " 1230ii0330hh04",
-    " 12230033230044",
-    "  1223331334444",
-    "  112kkkkkkkk4 ",
-    "  12W#W#W#W#W3 ",
-    "   1#W#W#W#W#3 ",
-    "   122333344433",
-    "    1112233333 ",
+    "    3444445     ",
+    "   344444445    ",
+    "  23444444455   ",
+    " 2334444444455  ",
+    " 23344444444555 ",
+    " 22333444555555 ",
+    " 2223344110001  ",
+    " 12223340###002 ",
+    " 12223340#ih#23 ",
+    " 122223341##3345",
+    "  12222333444145",
+    "  1122233333114 ",
+    "  112kkkkkkkkk  ",
+    "  112W1W1WW1W1  ",
+    "  1223313313324 ",
+    "  1222333333344 ",
+    "  1122233333344 ",
+    "   11222333344  ",
+    "     1112222    ",
 ]
 TITAN_ROAR = [
-    "    3444455    ",
-    "   334444455   ",
-    "  23344444455  ",
-    " 2233444444455 ",
-    " 22300003000045",
-    " 2230hi0330hh04",
-    " 1230ii0330hh04",
-    " 12230033230044",
-    "  1223331334444",
-    "  12W#W#W#W#W4 ",
-    "   1kkkkkkkkk  ",
-    "   1klllmmmlk  ",
-    "   1kklmmnlkk  ",
-    "  12#W#W#W#W#3 ",
-    "   122333344433",
-    "    1112233333 ",
+    "    3444445     ",
+    "   344444445    ",
+    "  23444444455   ",
+    " 2334444444455  ",
+    " 23344444444555 ",
+    " 22333444555555 ",
+    " 2223344110001  ",
+    " 12223340###002 ",
+    " 12223340#ih#23 ",
+    " 122223341##3345",
+    "  12222333444145",
+    "  1122233333114 ",
+    "  112kkkkkkkkk  ",
+    "  112W1W1WW1W1  ",
+    "   1klllmmmlk   ",
+    "   1kllmmmmlk   ",
+    "   1kkkkkkkkk   ",
+    "  1223313313324 ",
+    "  1222333333344 ",
+    "  1122233333344 ",
+    "   11222333344  ",
+    "     1112222    ",
 ]
 
 
@@ -2746,11 +2765,13 @@ class Titan:
         f.dot(self.fire, g - 1, (X - 2, Y - 1), (X - 1, Y), (X - 1, Y + 1), (X, Y + 2), (X + 1, Y + 1)); f.dot(self.fire, g, (X, Y + 1), (X - 2, Y))
 
     def skull(self, f, roar, g):
-        curve(f, [(3, 4), (-4, 2), (-4, -8)], 4.8)
-        f.g(0, 0, TITAN_ROAR if roar else TITAN_SHUT, "bone", "iron", self.fire, "red")
-        curve(f, [(10, 3), (16, 1), (17, -8)], 4.8)
-        j = 13 if roar else 11
-        spike(f, (4, j), (3, j - 5), 2.8); spike(f, (13, j), (14.4, j - 5), 2.8)
+        # the far horn, the skull, the near horn sweeping forward over the brow
+        curve(f, [(9, 2), (15, -1), (17, -9)], 4.0)
+        f.g(0, 0, TITAN_ROAR if roar else TITAN_SHUT, "bone", "iron", self.fire, "red", rim=True)
+        f.dot(self.fire, g, (9, 8), (10, 8)); f.dot(self.fire, 5, (10, 8))
+        curve(f, [(4, 4), (-3, 1), (2, -9)], 5.2)
+        j = 19 if roar else 15
+        spike(f, (12.4, j), (14.6, j - 6), 3.0)
 
     def leg(self, f, hip, foot, dark):
         fx, fy = foot[0], self.foot - foot[1] - dark
@@ -2829,7 +2850,6 @@ SHOTS = {
     "sand": ([["2..3.44..", ".23.34455", "3.2344555", ".2.33445.", "2..2.34.."], [".2..344.3", "2.3344455", ".32344455", "2.2334454", ".3..23.."], ["3..2.34..", "..3344454", "2323445 5".replace(" ", "4"), ".3.234445", "2...3.4.."]], ["beast_sand"], False),
     "feather": ([["...bcddddd....", "3344bcdddddee.", "2333abcccccddee", "...abbbccc...."], ["....bcddddd...", "3344bcdddddee.", "2333abcccccddee", "....abbbccc..."]], ["beast_umber", "steel"], True),
     "brood": ([[".344..", "3445bc", "23445c", ".233b."], [".344b.", "34445c", "2344bc", ".233.."]], [EYE, "beast_rust"], True),
-    "creep": ([[".344..", "3445bc", "23445c", ".233b."], [".344b.", "34445c", "2344bc", ".233.."]], ["beast_fury", "beast_moor"], True),
     "shard": ([["..3445..", "234b4455", "1233b344", "..122..."], ["..3445..", "2344b455", "123b3344", "..122..."]], ["stone", "orange"], True),
 }
 SPINS = {
@@ -3119,8 +3139,9 @@ class Gobbler:
         hx, hy = 18 + dx + neck, 4 + dy - (1 if open_ else 0)
         tube(f, [(15 + dx, 11 + dy), (18.4 + dx + neck * 0.4, 9 + dy), (hx, hy + 1)], (3.0, 2.2, 1.9), "red")
         f.ball(hx + 1.6, hy + 5.6 + abs(s) * 0.5, 1.4 + puff * 0.8, 2.2 + puff, "beast_wine", lo=2, hi=5)
-        rows = [" 344  ", "2334  ", "2hi34bcd", "12344bccd", " 122 kk"] if not open_ else [" 344   bc", "2334  bcd", "2hi34bcd ", "1234kkl  ", " 122kbccd", "     bcd "]
+        rows = [" 344  ", "23344 ", "23344bcd", "12333bccd", " 122 kk"] if not open_ else [" 344   bc", "23344 bcd", "23344bcd ", "1233kkl  ", " 122kbccd", "     bcd "]
         f.g(round(hx) - 2, round(hy) - 2, rows, "beast_shell", "beast_amber", "beast_fury", "red", rim=True)
+        f.eye(round(hx), round(hy), "beast")
         return f
 
 

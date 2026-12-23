@@ -12,6 +12,26 @@ HEAVY = dict(map=(1.34, 0.6, 1.36, 0.8), n=28, foot=26, body=(8, 12), neck=(9, 2
 GIANT = dict(map=(1.36, 0.6, 1.42, 0.6), n=30, foot=28, body=(9, 12), neck=(8, 2), hip=(11, 16), hip_y=21, near=(12, 15), far=(18, 15), leg=4, step=4.4, stand=(8, 16), arm=3)
 
 
+# The one face everybody bare-headed has, from the head patch's corner: a nose, an eye, no mouth. Hats, hair and
+# beards tell people apart. The eye goes on last, over whatever they wear.
+FACE = [
+    "    bccdd ",
+    "   bbccddd",
+    "   bbccddd",
+    "   bbccdddd",
+    "    bbccd ",
+    "    abbb  ",
+]
+
+
+def face(f, x, y, skin="skin"):
+    f.g(x, y + 2, FACE, "iron", skin, rim=True)
+
+
+def look(f, x, y):
+    f.eye(x + 7, y + 4, "person")
+
+
 class Pose:
     """feet: near and far foot (x, lift) or None to stand. d: body offset. hand/hand2: near and far hand from
     the body corner's frame. deg: tool angle. behind: tool drawn behind the body. show: tool visible."""

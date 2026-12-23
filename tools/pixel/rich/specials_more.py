@@ -272,14 +272,14 @@ def lodestone():
 
 
 # =================================================================================================
-# FATE DIE: a marble die on little gold claws; it has an eye until it has shown a number
+# FATE DIE: a marble die on little gold claws; it has a star until it has shown a number
 # =================================================================================================
 PIPS = {1: [(1, 1)], 2: [(0, 0), (2, 2)], 3: [(0, 0), (1, 1), (2, 2)], 4: [(0, 0), (2, 0), (0, 2), (2, 2)],
         5: [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)], 6: [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2)]}
 
 
 def fate_die():
-    def draw(face, k=None, t=0.0, d=(0, 0), squash=0, blink=False, flare=0.0):
+    def draw(face, k=None, t=0.0, d=(0, 0), squash=0, flare=0.0):
         f = Fig()
         x, y = d
         legs(f, (3.5 + x, 6.5 + x, 10.5 + x, 13.5 + x), 13 + y, 17, k, 2.0, 2.0, w=1, foot=False)
@@ -320,20 +320,16 @@ def fate_die():
         for q in ((1, 1), (S - 2, 1), (1, H - 2), (S - 2, H - 2)):
             f.put(x0 + q[0], y0 + q[1], "gold", 5 if q[1] < 3 else 3)
         if face == 0:
+            # no number yet: a star cut in the marble, an opal in the middle of it
             cx, cy = x0 + 6, y0 + H // 2
-            if blink:
-                f.paint({(cx + i, cy + (1 if abs(i) < 3 else 0)): ("opal", 0) for i in range(-4, 5)}, False)
-            else:
-                for i in range(-4, 5):
-                    h = (0, 1, 2, 2, 2, 2, 2, 1, 0)[i + 4]
-                    for j in range(-h, h + 1):
-                        f.put(cx + i, cy + j, "opal", 0 if abs(j) == h or abs(i) == 4 else 4)
-                look = (0, 0, 1, 1, 0, -1)[int(t * 6) % 6]
-                for j in range(-1, 2):
-                    for i in range(-1, 2):
-                        f.put(cx + look + i, cy + j, "sp_rose" if i + j < 0 else "sp_sea", 3)
-                f.ink(INK, (cx + look, cy))
-                f.put(cx + look - 1, cy - 1, "opal", 5)
+            for i in range(-4, 5):
+                for j in range(-4, 5):
+                    if abs(i) * abs(j) < 2 and abs(i) + abs(j) < 5 or max(abs(i), abs(j)) < 2:
+                        f.put(cx + i, cy + j, "gold", 3 if abs(i) + abs(j) > 3 else 2)
+            glow = int(t * 6) % 6
+            for n, (i, j) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
+                f.put(cx + i, cy + j, "sp_sea" if n % 2 else "sp_rose", 5 if n == glow % 4 else 3)
+            f.put(cx, cy, "opal", 5)
             return f
         for (i, j) in PIPS[face]:
             px, py = x0 + 1 + i * 4, y0 + 1 + round(j * 4 * (H - 1) / 12)
@@ -352,7 +348,7 @@ def fate_die():
 
     def walk(face):
         return [draw(face, k=i / 8, t=i / 8, d=(0, (0, 0, -1, -1)[i % 4])) for i in range(8)]
-    PACK.add("fate_die", 18, 40, {"idle": [draw(0, t=i / 8, d=(0, 1 if i in (3, 4) else 0), blink=i == 6) for i in range(8)], "walk": walk(0)}, (8, 6))
+    PACK.add("fate_die", 18, 40, {"idle": [draw(0, t=i / 8, d=(0, 1 if i in (3, 4) else 0)) for i in range(8)], "walk": walk(0)}, (8, 6))
     for n in range(1, 7):
         PACK.add("fate_die_%d" % n, 18, 40, {"idle": [draw(n, t=i / 6, d=(0, 1 if i in (2, 3) else 0), flare=(0, 0, 0, 0.4, 0.6, 0.4)[i]) for i in range(6)], "walk": walk(n)}, (8, 6))
     PACK.add("fate_die_roll", 18, 40, {"idle": [ghost()], "walk": [ghost()] * 8, "roll": [tumble(i / 16) for i in range(16)]}, (8, 6))

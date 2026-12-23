@@ -52,31 +52,34 @@ def hull(f, pts, ramp, crease=None, bias=0.0, rust=None, eaten=0.3, seed=0, org=
 # =================================================================================================
 #  plate 012345, flesh Aabcde, eye Ffghij, bone is Kklmno
 B_HEAD = [
-    " 34444445#    ",
-    " 233444445#cd ",
-    " 23344444#bcdd",
-    " 1222222233#cdd",
-    " 12334453#bccdd",
-    " 12334453#bccdde",
-    " 1000000#bbccdde",
-    " 10gjjg0#b##bcdd",
-    " 1000000#b####cd",
-    " p22343#cb#jg#cd",
-    " pq234#bcd###bcd",
-    " ppq3#bbccd#ccd",
-    " 0ppq#abmnno#oo",
-    "  000#lmnnnnoo",
-    "    #l#n#n#n#n",
-    "    #am#m#m#m#",
-    "     almnnnno",
-    "      klmmmn",
+    "  3444445          ",
+    " 23344444#         ",
+    " 233444445#c       ",
+    " 2333444445#cd     ",
+    " 1223344445#cdd    ",
+    " 12334454455#cdd   ",
+    " 12222333333#ccdde ",
+    " 1233445#bbccccdde ",
+    " 123344#bbbccccdddd",
+    " p23344#bbbccccddde",
+    " pq2334#abbbcccc##d",
+    " ppq234#aabbbccccdd",
+    "  ppq2#aamnnbbccc  ",
+    "   00##alllmnmaaaa ",
+    "     #aabbbcccdnd  ",
+    "     #aabbbccccddd ",
+    "      aaabbbbccc   ",
+    "        aaaabb     ",
 ]
-B_ROAR = B_HEAD[:15] + [
-    "    #a########",
-    "     #a######",
-    "     #m#m#m#m#",
-    "     almnnnno",
-    "      klmmmn",
+B_ROAR = B_HEAD[:12] + [
+    "  ppq2#aamnnbbncc  ",
+    "   00##al########  ",
+    "     #a#########   ",
+    "     #a#########   ",
+    "     #aa###n##dn  ",
+    "     #aabbbcccdnd ",
+    "     #aabbbccccddd",
+    "      aaabbbbccc  ",
 ]
 # A fist hanging down, turned about the wrist.
 B_FIST = [
@@ -104,11 +107,13 @@ B_FIST2 = [
 
 class Brute:
     n, foot, cell = 30, 28, 96
+    eye = "zombie_big"
     plate, rust, glow, growth, cloth, rag = "zb_iron", "beast_rust", "zb_acid", "purple", "dusk", "beast_wine"
 
     def head(self, f, x, y, roar):
         ramps = (self.plate, "rot", self.glow, "bone", self.rust)
         f.g(x, y, B_ROAR if roar else B_HEAD, *ramps, rim=True)
+        f.eye(x + 12, y + 8, self.eye)
 
     def leg(self, f, hip, foot, dark):
         fx, fy = foot[0], self.foot - round(foot[1])
@@ -202,6 +207,7 @@ class Brute:
 
 
 class ThrallBrute(Brute):
+    eye = "thrall_big"
     plate, rust, glow, growth, cloth, rag = "navy", "zb_tide", "cyan", "cyan", "dusk", "blue"
 
 
@@ -211,14 +217,15 @@ class ThrallBrute(Brute):
 #  flesh 012345, acid Aabcde, cloth Ffghij
 BL_HEAD = [
     "  1233445 ",
+    "  1233444 ",
     " 123344455",
-    " 2###4###5",
-    " 2#d#4#e#5",
-    " 1223#3344",
-    " 12#####44",
+    " 223344445",
+    " 223344445",
+    " 122333443",
     " 1#abccb#4",
-    "  1#bdc#3 ",
-    "   1234   ",
+    " 1#bcdcb#3",
+    "  1#bcb#3 ",
+    "   11234  ",
 ]
 # Veins in shares of the belly's radii from its middle.
 VEINS = [[(-0.95, -0.2), (-0.62, -0.05), (-0.5, 0.25), (-0.2, 0.3)], [(-0.62, -0.05), (-0.35, -0.2)], [(-0.7, 0.65), (-0.45, 0.55), (-0.25, 0.68)],
@@ -309,6 +316,7 @@ class Bloater:
         f.paint(coat)
         hx, hy = round(cx + 0.5 + head[0]), round(top - 4 + head[1])
         f.g(hx, hy, BL_HEAD, "rot", "zb_acid", rim=True)
+        f.eye(hx + 7, hy + 3, "zombie")
         self.arm(f, (cx - rx * 0.72, cy - ry * 0.45), (cx - rx - 2, cy + 3 - arms * 9), 0)
         for i in range(jets):
             # drops thrown off the seams, smaller the farther out
@@ -341,36 +349,37 @@ class Bloater:
 # =================================================================================================
 #  flesh 012345, fire Aabcde, bone Ffghij
 H_HEAD = [
-    "       2334445        ",
-    "    223334444455      ",
-    "   2233344444####55   ",
-    "  22###34444##de##55  ",
-    "  2##d##3344##ed##455 ",
-    " 223###33#34#####3445 ",
-    " 1223333##33443334455 ",
-    " 1fgh3hhi3iii3jjj3455 ",
-    "1fgghhhhiiiiiijjjjj#45",
-    "1#gh#hi#hi#ij#ij#jj#45",
-    "1#gh#hi#hi#ij#ij#jj#4 ",
-    "1#a#abb#bb#bbb#bb#a#4 ",
-    "1#abbcccddddcccbba#45 ",
-    "1#bccddeeeeeeddccb#45 ",
-    "1#gh#dd#ee#ee#ij#a#45 ",
-    "1#gh#hi#hi#ij#ij#j#4  ",
-    " 1fgghhhhiiiiijjjj45  ",
-    " 112333333344444455   ",
-    "   1122233334444      ",
+    "      23344445        ",
+    "    2233444444455     ",
+    "   223334444444455    ",
+    "  22333444444444455   ",
+    "  223334444443333345  ",
+    " 2223334444430##0445  ",
+    " 2223333444430##03345 ",
+    " 22233333444443344#45 ",
+    " 12223333444444444444 ",
+    " 1222233fghhhiiiiijj  ",
+    " 122223#ghh#hii#hii#j ",
+    " 122221#ghh#hii#hii#j ",
+    " 11222#abbbccccccdddcb",
+    " 11222#abccdddeeeeeddc",
+    " 11222#abbbccccccdddcb",
+    "  1122#ghh#hii#hii#j  ",
+    "  11222#hh#hii#hii#j  ",
+    "   11222ffgghhhhiiij  ",
+    "    112233333344444   ",
+    "      11122223333     ",
 ]
-H_ROAR = H_HEAD[:13] + ["1#bccddeeeeeeddccb#45 "] * 4 + H_HEAD[13:]
+H_ROAR = H_HEAD[:13] + [" 11222#abccdddeeeeeddc"] * 4 + H_HEAD[14:]
 H_FACE = [
     "  12334 ",
     " 1233445",
-    " 2##3##5",
-    " 2##3##4",
-    " 1233344",
-    " 12###34",
-    "  1###3 ",
-    "  1234  ",
+    " 1233444",
+    " 1223344",
+    " 122334 ",
+    "  1gg34 ",
+    "  11223 ",
+    "   112  ",
 ]
 # The knuckles it walks on are worn to the bone.
 H_FIST = [
@@ -414,14 +423,16 @@ class Hulk:
         if not dark:
             P = lambda s, w: (el[0] + ca * s - sa * w, el[1] + sa * s + ca * w)
             if sh[1] < fist[1]:
-                f.g(round(sh[0]) - 5, round(sh[1]) - 3, H_FACE, "rot", rim=True)
+                f.g(round(sh[0]) - 5, round(sh[1]) - 3, H_FACE, "rot", "rot", "red", rim=True)
+                f.eye(round(sh[0]), round(sh[1]) - 1, "zombie")
             hull(f, [P(l - 12, -7.4), P(l - 6, -8), P(l - 6, 8), P(l - 12, 7.4)], "zb_iron", rust="beast_rust", eaten=0.35, seed=6)
 
     def rider(self, f, x, y, s, arm=True):
         """A dead man sunk to the waist in the hump, one arm hanging down it."""
         tube(f, [(x + 5, y + 13), (x + 2, y + 8)], (5.0, 4.2), "zb_rag", None, 0)
         f.dot("zb_rag", 1, *[(x + i, y + 9 + j) for j in (0, 2) for i in range(1, 5)])
-        f.g(x - 5 + (s > 0), y - 1, H_FACE, "rot", rim=True)
+        f.g(x - 5 + (s > 0), y - 1, H_FACE, "rot", "rot", "red", rim=True)
+        f.eye(x + (s > 0), y + 1, "zombie")
         if arm:
             tube(f, [(x - 1, y + 7), (x - 5, y + 11), (x - 5 + s, y + 17)], (2.4, 2.0, 1.6), "rot", None, 0)
             f.g(round(x - 7 + s), round(y + 18), ["2334", "3334", "2.33", "..2."], "rot", rim=True)
@@ -461,9 +472,11 @@ class Hulk:
         hx, hy = round(16 + dx + head[0]), round(1 + dy + head[1])
         if not over:
             f.g(hx, hy, H_ROAR if roar else H_HEAD, "zb_dead", "fire", "bone", rim=True)
+            f.eye(hx + 14, hy + 5, "zombie")
         self.arm(f, (9 + dx, 18 + dy), near, 0, bend[0], deg, "zb_dead")
         if over:
             f.g(hx, hy, H_ROAR if roar else H_HEAD, "zb_dead", "fire", "bone", rim=True)
+            f.eye(hx + 14, hy + 5, "zombie")
         return f
 
     def anims(self):

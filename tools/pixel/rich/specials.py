@@ -232,13 +232,11 @@ def duplicator():
                     s -= 1
                 cells[X, Y] = (r, max(1, s))
         f.paint(cells)
-        # One pair of eyes, and the same pair again a little beside it.
-        ex, ey = round(cx), round(cy) - 1
-        for off, c in ((round(2 + wide), ("opal", 4)), (0, INK)):
-            for q in (ex - 2 + off, ex + 1 + off):
-                f.ink(c, (q, ey - (1 if c != INK else 0)), (q, ey + (0 if c != INK else 1)))
-            if c == INK:
-                f.ink(c, (ex - 2, ey), (ex + 1, ey))
+        # One gem in the glass, and the same gem again a little beside it.
+        ex, ey = round(cx) - 1, round(cy)
+        for off, r in ((round(2 + wide), "sp_sea"), (-1, "opal")):
+            for i, j, s in ((0, -2, 5), (-1, -1, 4), (0, -1, 5), (1, -1, 4), (-1, 0, 4), (0, 0, 4), (1, 0, 3), (0, 1, 3)):
+                f.put(ex + off + i, ey + j, r, s)
         f.g(round(cx) - 2, round(cy) - 11, ["..5..", ".343.", "33e32", ".232."], "gold", "sp_rose", rim=True)
         band(f, 5 + x, 14 + x, 12 + y, 2, 1.4)
         f.limb([(15 + x, 9 + y), (17.5 + x + arms, 10 + y - 3 * arms), (18.5 + x + 2 * arms, 7 + y - 4 * arms)], "marble", 2, dark=0 if arms else 1)
@@ -259,7 +257,7 @@ def duplicator():
 # KEYSTONE: the wedge from the top of an arch, up on its feet, looking for its place
 # =================================================================================================
 def keystone():
-    def draw(k=None, t=0.0, d=(0, 0), blink=False):
+    def draw(k=None, t=0.0, d=(0, 0)):
         f = Fig()
         x, y = d
         legs(f, (6.5 + x, 9.5 + x, 14.5 + x, 17.5 + x), 17 + y, 23, k, 2.4, 2.2, w=2, far=0)
@@ -277,17 +275,15 @@ def keystone():
             for j, w in enumerate((5, 4, 3, 2, 1)):
                 for i in range(w):
                     f.put(X + x + s * i, y + j, "gold", 0 if i == w - 1 else (5 if j == 0 else 4 - j // 2) - (0 if s > 0 else 1))
-        # Its face: one heavy brow over two lit eyes, and a stone set where a mouth would be.
-        slab(f, [(5 + x, 5 + y), (19.5 + x, 5 + y), (18.5 + x, 8 + y), (13 + x, 9 + y), (11 + x, 9 + y), (6 + x, 8 + y)], 9, dark=-0.3, hi=5, veins=0)
-        for ex in (6, 14):
-            f.paint({(ex + i + x, 8 + j + y): ("marble_dark", 0) for i in range(4) for j in range(3)}, False)
-            if not blink:
-                for i, (r, s) in enumerate((("sp_sea", 3), ("opal", 5), ("opal", 5), ("sp_rose", 3))):
-                    f.put(ex + i + x, 9 + y, r, s)
-                f.put(ex + 1 + x, 10 + y, "sp_sea", 2); f.put(ex + 2 + x, 10 + y, "sp_rose", 2)
-        opal(f, 11.5 + x, 14 + y, 1.9, t)
+        # A carved lintel, and the stone that holds it all set under it, in rays of gold.
+        slab(f, [(5 + x, 5 + y), (19.5 + x, 5 + y), (18.5 + x, 7 + y), (6 + x, 7 + y)], 9, dark=-0.3, hi=5, veins=0)
+        for a in range(8):
+            q = a * math.pi / 4
+            for r in (4, 5):
+                f.put(round(11.5 + x + r * math.cos(q)), round(12.5 + y + r * math.sin(q) * 0.9), "gold", 4 if r == 4 else 3)
+        opal(f, 11.5 + x, 12.5 + y, 2.5, t)
         return f
-    A = {"idle": loop(6, lambda t: draw(t=t, d=(0, 1 if 0.4 < t < 0.9 else 0), blink=0.6 < t < 0.8)),
+    A = {"idle": loop(6, lambda t: draw(t=t, d=(0, 1 if 0.4 < t < 0.9 else 0))),
          "walk": [draw(k=i / 8, t=i / 8, d=(0, (0, -1, -1, 0)[i % 4])) for i in range(8)]}
     PACK.add("keystone", 24, 48, A, (12, 12))
 
@@ -387,14 +383,13 @@ def scapegoat():
             "..34444...",
             ".34444443.",
             "2344444433",
-            "23344##433",
-            ".2333#b433",
+            "2334444433",
+            ".233344433",
             "..23344433",
-            "...1233#2.",
+            "...1233222",
             ".....211..",
         ], "marble", "sp_rose", rim=True)
-        f.put(hx + 4, hy, "opal", 5)
-        f.put(hx + 4, hy + (1 if t < 0.5 else 2), "sp_sea", 4)
+        f.eye(hx + 4, hy, "beast")
         horn(f, hx - 2.5, hy - 2.5, 5.4)
         for j, w in enumerate((3, 2, 1)):
             for i in range(w):

@@ -373,13 +373,13 @@ def landing():
 def zombies():
     ROT = [
         " bcdddd",
-        " bcdW#d",
-        " bcdd#dd",
-        " bbg#cdd",
-        "  abb#",
+        " bccddd",
+        " bccdddd",
+        " bbcaaad",
+        "  abbcc",
     ]
 
-    def zhead(*hair):
+    def zhead(eye, *hair):
         def fn(f, x, y, p):
             jaw = 1 if p.kw.get("jaw") else 0
             f.g(x + 2, y + 3, ROT, "iron", "rot", "red", rim=True)
@@ -390,9 +390,10 @@ def zombies():
                     q(f, x, y, p)
                     continue
                 f.g(x + q[0], y + q[1], q[2], *q[3:])
+            f.eye(x + 6, y + 4, eye)
         return fn
     mop = (1, -1, ["   2 34 2", "  123344", " 12233433", " 1123    ", " 112", " 11", " 1"], "dusk")
-    cap = (1, 0, ["    344", "  2344455", " 12333445", " 122AAA", " 12Ade", " 122A", "  112"], "steel", "red")
+    cap = (1, 0, ["    344", "  2344455", " 12333445", " 1222", " 122", " 122", "  112"], "steel", "red")
     bald = (3, 1, ["  bccd", " bckld4", " bbll"], "rot", "rot", "red", "pink")
     def halter(f, x, y, p):
         # A ring of light round the brow: someone else is looking out.
@@ -412,7 +413,7 @@ def zombies():
                 f.limb(pts, "purple" if kind != "thrall" else "cyan", 1, 0); f.dot("bone", 5, (round(7 + dx + s * 2), round(-1 + dy)))
         return fn
     for kind, hair, tor, r, leg in (("basic", mop, shirts, "purple", "dusk"), ("basic_b", cap, vest, "rot", "iron"), ("basic_c", bald, shirts, "leather", "olive"), ("thrall", halter, shirts, "navy", "navy")):
-        h = Human(SMALL, tor, ["steel" if kind == "basic_b" else "iron", r, "red"], r, zhead(hair), leg=leg, boot="rot", glove="rot", back=growths(kind))
+        h = Human(SMALL, tor, ["steel" if kind == "basic_b" else "iron", r, "red"], r, zhead("thrall" if kind == "thrall" else "zombie", hair), leg=leg, boot="rot", glove="rot", back=growths(kind))
         h.geo = dict(SMALL, step=2.6)
         g = h.geo
 

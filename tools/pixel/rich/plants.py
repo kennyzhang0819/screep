@@ -1,5 +1,6 @@
 """The Plants pack: an ancient forest that woke and armed itself. Bark plate split by lit sap, carved runes,
-crystal thorns, faces in the wood. Bodies are built from vines, petals and hand-drawn faces."""
+crystal thorns. No plant has a face or an eye: each has one light instead, a seam of sap or the heart of a flower.
+Bodies are built from vines and petals."""
 import math
 import core, fx
 from core import Fig, Tool, PACK, INK, rnd
@@ -240,52 +241,58 @@ def antlers(ramp, spots):
 
 
 def thornblades():
-    def face(rows, plate, sap, horns=None, eye=((4, 6), (5, 6)), after=None):
+    def pod(rows, plate, sap, horns, seam):
+        """A head that is a seed pod, sap alight in the seam it split along."""
         def fn(f, x, y, p):
-            if horns:
-                horns(f, x, y, p)
+            horns(f, x, y, p)
             f.g(x, y, rows, plate, FERN, sap, rim=True)
-            f.dot(sap, lit(p.t), *[(x + a, y + b) for a, b in eye])
-            if after:
-                after(f, x, y, p)
+            f.dot(sap, lit(p.t), *[(x + a, y + b) for a, b in seam])
         return fn
-    MASK = [
-        "    445    ",
-        "  2344455  ",
-        " 2334h4455 ",
-        " 233hh4445 ",
-        "12334h4334 ",
-        "122####4###",
-        "12#ijj#4#ij",
-        "122###34## ",
-        " 1123344443",
-        "  1#######3",
-        "   2 3 4 3 ",
+
+    def rosebud(f, x, y, p):
+        """A rose not yet open: petals wrapped to a point over a cup of leaves, gold in the fold."""
+        thorn(f, x + 2, y + 6, -165, 9, 2.8, "bone", 3)
+        f.g(x, y - 1, [
+            "      d    ",
+            "    ccde   ",
+            "   bccdde  ",
+            "  bbcddeed ",
+            " abbcdhded ",
+            " abbciicdde",
+            " aabcihccdd",
+            " aabbchbccd",
+            "  aabbcbbc ",
+            "  34aabb45 ",
+            "   334445  ",
+            "    2334   ",
+        ], MOSS, WINE, AMBER, rim=True)
+        f.dot(AMBER, lit(p.t), (x + 5, y + 4), (x + 5, y + 5))
+
+    POD = [
+        "     45    ",
+        "    3445   ",
+        "   234455  ",
+        "  2334h445 ",
+        " 12333h445 ",
+        " 1223gi3445",
+        " 1223gj3445",
+        " 1223gi3344",
+        "  1223h344 ",
+        "  1122h34  ",
+        "   112233  ",
     ]
     SLAB = [
         "  34444455 ",
         " 3344544555",
-        " 2334444455",
-        "123344h4445",
-        "12######h##",
-        "12#ghii#hi#",
-        "123####3h#4",
-        "1223343#h#4",
-        "12233343h34",
-        " 1122333334",
+        " 233444h455",
+        "123344hi445",
+        "12334ghj445",
+        "122334hi445",
+        "122334hjh45",
+        "122333hi345",
+        "1122334h345",
+        " 1122233334",
         "   1122233 ",
-    ]
-    THIN = [
-        "    345   ",
-        "   34455  ",
-        "  234445  ",
-        " 23344445 ",
-        " 12####4##",
-        " 1#hijj#ij",
-        " 12####3# ",
-        "  1233444 ",
-        "   1####3 ",
-        "    2 3 4 ",
     ]
 
     def chest(split):
@@ -343,13 +350,13 @@ def thornblades():
         f.dot(MOSS, 3, (X, Y + 2), (X, Y + 3), (X + 1, Y + 1)); f.dot(MOSS, 4, (X + 1, Y))
     geo = dict(ARMOR, neck=(9, 0), body=(7, 9), stand=(5, 13), step=4.0)
     S = dict(leg=BARK, glove=BARK, cell=68)
-    base = Briar(geo, chest(True), [BARK, FERN, AMBER], BARK, face(MASK, BARK, AMBER, antlers("bone", ((3, 2, -152, 10, 4, 0), (7, 1, -112, 8, 3, 0)))), tool=LEAFBLADE,
+    base = Briar(geo, chest(True), [BARK, FERN, AMBER], BARK, pod(POD, BARK, AMBER, antlers("bone", ((3, 3, -152, 10, 4, 0), (6, 1, -112, 8, 3, 0))), ((6, 5), (6, 6), (6, 7))), tool=LEAFBLADE,
                  back=mane(FERN, ((148, 11, 5.5), (176, 12, 5.5), (205, 9, 5))), front=skirt(FERN), pads=leaf_pads(FERN, "bone"), **S)
     register("thornblade", base, swing(base, rest_deg=-52, at=(14, 12.5)))
-    iron = Briar(dict(geo, neck=(8, 0), step=3.4), chest(False), [IRON, FERN, RUNE], IRON, face(SLAB, IRON, RUNE, antlers(IRON, ((2, 3, -140, 7, 2, 0), (8, 1, -60, 5, -1, 0))), ((4, 5), (5, 5))), tool=CLEAVER,
+    iron = Briar(dict(geo, neck=(8, 0), step=3.4), chest(False), [IRON, FERN, RUNE], IRON, pod(SLAB, IRON, RUNE, antlers(IRON, ((2, 3, -140, 7, 2, 0), (8, 1, -60, 5, -1, 0))), ((7, 4), (7, 6))), tool=CLEAVER,
                  back=mane(MOSS, ((140, 10, 5), (168, 9, 5))), front=lambda f, dx, dy, p: (skirt(MOSS, 4.5)(f, dx, dy, p), slab_shield(f, dx, dy, p)), pads=slab_pads, leg=IRON, glove=IRON, cell=68)
     register("ironthorn", iron, swing(iron, rest_deg=-8, at=(12, 14)))
-    blood = Briar(dict(geo, step=4.8), chest(True), [OAK, WINE, AMBER], OAK, face(THIN, OAK, AMBER, antlers("bone", ((3, 3, -160, 9, 3, 0),)), ((4, 5), (5, 5))), tool=SCYTHE,
+    blood = Briar(dict(geo, step=4.8), chest(True), [OAK, WINE, AMBER], OAK, rosebud, tool=SCYTHE,
                   back=mane(WINE, ((128, 12, 5), (150, 14, 5.5), (172, 14, 5.5), (196, 12, 5), (222, 9, 4.5)), step=0.2), front=skirt(WINE, 5.5), pads=leaf_pads(WINE, "bone", ROSE), leg=OAK, glove=OAK, cell=72)
     register("bloodthorn", blood, swing(blood, rest_deg=-44, two=True, wide=12, at=(12, 13)))
 
@@ -462,16 +469,16 @@ STUMP = made(dict((q, c) for q, c in SPINE.px.items() if q[0] < 13), SPINE.grip,
 
 
 def brambles():
-    HOLLOW = [
-        "  1111  ",
-        " 1####1 ",
-        "1#ij#ij#",
-        "1#hi#hi#",
-        " 1#####1",
-        "  1#1#1 ",
+    SEAM = [
+        "   12   ",
+        "  1h31  ",
+        "  1ij1  ",
+        "   1ji1 ",
+        "   1i21 ",
+        "    1h1 ",
     ]
 
-    def make(kind, wood, leaf, eye, gun, thorns, leaves, r=(6.4, 5.8), cell=64, hi=0, step=3.6, hollow=HOLLOW, legs=4, kick=3, shell=(), spent=None, plates=False):
+    def make(kind, wood, leaf, glow, gun, thorns, leaves, r=(6.4, 5.8), cell=64, hi=0, step=3.6, legs=4, kick=3, shell=(), spent=None, plates=False):
         def leg(f, hip, base, ph, side, k, x, y, dark):
             fx, lift = stride(k, base, ph, step, 4.5)
             hx, hy = hip[0] + x, hip[1] + y
@@ -509,8 +516,8 @@ def brambles():
                     for sx, sy, rows in ((0, 5, ["  3444 ", " 344455", "2333445", "2223334", " 11222 "]), (3, 1, ["  34445 ", " 3444455", "23334445", "12223334", "  1112  "]), (9, 0, [" 34445 ", "3444455", "2333445", " 11223 "])):
                         q.g(sx, sy, rows, wood, rim=True)
                     q.dot(leaf, 3, (4, 3), (5, 2), (11, 1), (2, 7)); q.dot(leaf, 4, (5, 3), (12, 1))
-                q.g(10, 5, hollow, wood, leaf, eye, rim=True)
-                q.dot(eye, lit(t), (12, 7), (15, 7))
+                q.g(9, 4, SEAM, wood, leaf, glow)
+                q.dot(glow, lit(t), (13, 6), (13, 7))
             lay(f, x, y, body)
             if legs == 4:
                 leg(f, (7, 11), -1.5, 0.0, -1, k, x, y, 0); leg(f, (14, 11), 23.0, 0.5, 1, k, x, y, 0)
@@ -532,28 +539,7 @@ def brambles():
 # BULB: a guardian in layered husk, a bloom for a crown and a mouth
 # =================================================================================================
 def bulbs():
-    SKULL_ = [
-        "  WWWW  ",
-        " WWWWWW ",
-        "WWWWWWWW",
-        "W##WW##W",
-        "W#iWW#iW",
-        "WWW##WWW",
-        " WWWWWW ",
-        "  W#W#W ",
-    ]
-    FACE = [
-        "   1##1 ",
-        " 11###11",
-        "1#i###i#",
-        "1#ji#ij#",
-        "1##j#j##",
-        "11#####1",
-        " 11#h#1 ",
-        "  11h1  ",
-    ]
-
-    def make(kind, husk, bloom, glow, core_, leaf, tex=None, crown=5, ray=0, spikes=(), runes=(), L=10, cell=60, mask=None, souls=False):
+    def make(kind, husk, bloom, glow, core_, leaf, tex=None, crown=5, ray=0, spikes=(), runes=(), L=10, cell=60, souls=False):
         def draw(lean=0.0, open_=0.35, squash=0.0, d=(0, 0), k=None, t=0.0, puff=0.0):
             f = Fig()
             x, y = d
@@ -587,12 +573,13 @@ def bulbs():
                 for deg, l, wd, dk in ((-138, 13, 7.5, 1.0), (-42, 13, 7.5, 0.6), (-118, 15.5, 8.5, 0.5), (-62, 15.5, 8.5, 0.1)):
                     petal(q, 11.5, 21.5, deg, (l - squash), wd * w, husk, dark=dk, fat=0.62, edge=None)
                 petal(q, 12.5, 22, -90, 16 - squash, 12 * w, husk, fat=0.62, dark=-0.1)
+                # skins under skins, like an onion's
+                petal(q, 10.6, 22, -97, 13.5 - squash, 6.5 * w, husk, fat=0.62, dark=0.4)
+                petal(q, 13.4, 22, -86, 11.5 - squash, 6.0 * w, husk, fat=0.62, dark=-0.3)
                 if tex:
                     for (px, py), c in list(q.px.items()):
                         if isinstance(c, tuple) and c[0] == husk and c[1] > 1:
                             q.px[px, py] = (husk, max(1, min(5, round(c[1] + tex(px, py)))))
-                q.g(10, 11 + max(0, round(squash)), mask or FACE, husk, leaf, glow, rim=True)
-                q.dot(glow, lit(t), (13, 14 + max(0, round(squash))), (15, 14 + max(0, round(squash))))
                 for p_ in runes:
                     q.dot(glow, 4 if lit(t, 0.4) == 5 else 3, p_)
                 for sx, sy, sd, sl in spikes:
@@ -606,7 +593,7 @@ def bulbs():
                 for i in range(3):
                     q = 2 * math.pi * (t + i / 3.0)
                     sx, sy = round(11.5 + x + 11.5 * math.cos(q)), round(9 + y + 5 * math.sin(q))
-                    f.g(sx - 1, sy - 1, [" de ", "e##e", "deed"], "steel", "ice")
+                    f.g(sx - 1, sy - 1, [" de ", "deed", "cddc"], "steel", "ice")
                     f.dot("ice", 3, (sx - 1 - round(math.cos(q)), sy + 2), (sx - round(math.cos(q)), sy + 3))
             return f, tip
         wad = (0, 0, -1, -1)
@@ -622,7 +609,7 @@ def bulbs():
             A["hold@%d" % i] = [draw(lean=ln * 0.7, open_=0.4)[0], draw(lean=ln * 0.7, open_=0.45, squash=1, t=0.5)[0]]
         add(kind, 24, cell, A, tips)
     make("bulb", HUSK, ROSE, AMBER, "bone", FERN, runes=((7, 11), (7, 12), (8, 13), (8, 14), (7, 15), (8, 16), (8, 17), (9, 18), (17, 19), (16, 20)))
-    make("grave_bloom", ASH, NIGHT, "ice", "bone", OAK, crown=7, L=11, mask=SKULL_, souls=True, spikes=((4, 14, -150, 4), (19, 14, -30, 4)), cell=64)
+    make("grave_bloom", ASH, NIGHT, "ice", "bone", OAK, crown=7, L=11, souls=True, spikes=((4, 14, -150, 4), (19, 14, -30, 4)), cell=64)
     make("sun_bulb", "gold", AMBER, AMBER, "bone", FERN, crown=7, ray=12, L=11)
     make("stone_bulb", IRON, RUNE, RUNE, RUNE, MOSS, tex=lambda x, y: bark(y, x), L=8, spikes=((4, 13, -150, 5), (19, 13, -30, 5), (3, 18, 170, 4), (20, 18, 10, 4)), runes=((6, 15), (6, 17), (7, 16), (17, 15), (17, 17), (18, 16)))
 
@@ -665,17 +652,17 @@ def log_gun(wood, band, glow, L=20, H=7.0, flare=1.6, bands=(6, 13), knots=(), l
 
 
 def ironbarks():
-    FACE = [
-        "   334455    ",
-        " 11223344455 ",
-        "11####34####4",
-        "1##ij##4#ij#4",
-        "123###h4##h34",
-        " 1233h45h3444",
-        " 12#########4",
-        " 1#ihjihjih#4",
-        " 12#4#4#4##3 ",
-        "  112#3#334  ",
+    CLEFT = [
+        "   3344455   ",
+        " 11223h44455 ",
+        "1122334h4455 ",
+        "112233#ih445 ",
+        "11223#hj#344 ",
+        " 1223#ijh#34 ",
+        " 1122#hji#34 ",
+        " 112234ih#34 ",
+        "  11223h334  ",
+        "   1122g33   ",
     ]
 
     def make(kind, wood, leaf, glow, gun, spent=None, canopy="oak", burls=(), hoop="gold", kick=4, cell=80):
@@ -706,8 +693,8 @@ def ironbarks():
                 trunk(q, 3, 20, lambda v: 5.0 + 0.12 * (v - 3) - (0.0 if v > 4 else 1.0 - v / 4.0), lambda v: 22.4 - 0.16 * (v - 3), wood)
                 for px, py, pr in burls:
                     q.ball(px, py, pr, pr, wood, lo=2); q.dot(glow, lit(t, px * 0.1), (px, py)); q.dot(glow, 3, (px - 1, py), (px, py + 1))
-                q.g(12, 4, FACE, wood, leaf, glow, rim=True)
-                q.dot(glow, lit(t), (15, 7), (16, 7), (21, 7))
+                q.g(11, 4, CLEFT, wood, leaf, glow, rim=True)
+                q.dot(glow, lit(t), (18, 8), (18, 9), (18, 10))
                 # A rune cut deep in the flank, sap standing in it.
                 for px, py in ((7, 6), (7, 7), (8, 8), (7, 9), (7, 10), (6, 8)):
                     q.dot(glow, 4 if lit(t, 0.4) == 5 else 3, (px, py))
@@ -730,10 +717,10 @@ def ironbarks():
 
 
 # =================================================================================================
-# SPORECALLER: a shaman under a great cap that fires like a mortar
+# SPORECALLER: a toadstool on the march, its great cap fires like a mortar
 # =================================================================================================
 def sporecallers():
-    def make(kind, cap, spot, glow, robe, eye, shape, rx=11.5, ry=8.0, spots=(), strands=(), skull=False, cell=64, swell=0.0):
+    def make(kind, cap, spot, glow, robe, shape, rx=11.5, ry=8.0, spots=(), strands=(), cell=64, swell=0.0):
         def draw(q=0.0, d=(0, 0), k=None, t=0.0, vent=0, arms=0.0, big=0.0):
             f = Fig()
             x, y = d
@@ -753,13 +740,10 @@ def sporecallers():
                             continue
                         s = 1.5 + 2.4 * math.sin(math.pi * min(1.0, 0.14 + w * 0.68)) - (1.2 if (X + round(u * 1.5)) % 4 == 0 and Y > 14 else 0)
                         p.put(X, Y, robe, max(1, min(4, round(s))))
-                if skull:
-                    p.g(10, 11, ["  34455 ", " 3444455", " ###4###", " ##j4##j", " 234#445", "  3#4#4 "], "bone", robe, eye, rim=True)
-                    p.dot(eye, lit(t), (13, 14), (17, 14))
-                else:
-                    p.g(9, 11, [" ####### ", "#########", "##ij##ij#", "##hi##hi#", " ####### ", "  1###1  "], robe, robe, eye)
-                    p.dot(eye, lit(t), (12, 13), (16, 13))
-                p.g(9, 17, ["ghhiihhg", " g hh g "], robe, robe, glow)
+                # its neck, in the shadow of the cap
+                p.g(9, 10, ["00000000", "01111110", " 122221 ", " 123331 ", " 123431 ", " 122331 "], robe)
+                # and the ring a toadstool wears
+                p.g(8, 14, [" 3445554 ", "233444543", " 1 2 2 1 "], robe)
             lay(f, x, y, veil)
             for sx, hx, dk in ((18.5, 20.5, 0.8), (6.5, 4.5, 0)):
                 up = arms * 9
@@ -817,10 +801,10 @@ def sporecallers():
             return cy - ry
         return fn
     S = dict(strands=((-0.95, 4), (-0.7, 6), (0.72, 5), (0.96, 3)))
-    make("sporecaller", WINE, "bone", AMBER, HUSK, AMBER, dome(WINE), spots=((-0.62, 0.36, 2), (-0.2, 0.62, 3), (0.42, 0.55, 2), (0.72, 0.2, 2), (0.12, 0.2, 2), (-0.35, 0.12, 1)), **S)
-    make("puffcap", ASH, RUNE, RUNE, HUSK, RUNE, dome(ASH, lambda x, y: -0.8 if rnd(x // 2, y // 2, 21) < 0.18 else 0.0, 2), rx=12.0, ry=11.0, swell=1.0,
+    make("sporecaller", WINE, "bone", AMBER, HUSK, dome(WINE), spots=((-0.62, 0.36, 2), (-0.2, 0.62, 3), (0.42, 0.55, 2), (0.72, 0.2, 2), (0.12, 0.2, 2), (-0.35, 0.12, 1)), **S)
+    make("puffcap", ASH, RUNE, RUNE, HUSK, dome(ASH, lambda x, y: -0.8 if rnd(x // 2, y // 2, 21) < 0.18 else 0.0, 2), rx=12.0, ry=11.0, swell=1.0,
          spots=((-0.55, 0.5, 2), (-0.12, 0.72, 2), (0.36, 0.42, 3), (0.7, 0.3, 2), (-0.3, 0.2, 2), (0.12, 0.1, 1), (-0.78, 0.12, 1)), strands=((-0.9, 3), (0.9, 3)))
-    make("blightcap", "olive", "leaf", "leaf", IRON, "leaf", cone("olive"), rx=11.0, ry=12.0, skull=True, spots=((-0.5, 0.25, 2), (0.45, 0.2, 2), (0.08, 0.5, 2)),
+    make("blightcap", "olive", "leaf", "leaf", IRON, cone("olive"), rx=11.0, ry=12.0, spots=((-0.5, 0.25, 2), (0.45, 0.2, 2), (0.08, 0.5, 2)),
          strands=((-1.0, 6), (-0.75, 8), (-0.55, 4), (0.62, 5), (0.82, 8), (1.0, 5)))
 
 
@@ -828,27 +812,18 @@ def sporecallers():
 # HEARTWOOD: rooted where it stands, a heart alight in its trunk
 # =================================================================================================
 def heartwoods():
-    FACE = [
-        "   3445544   ",
-        "  334444455  ",
-        " 33####4####4",
-        " 3##hi#4#hi#4",
-        " 23####5####4",
-        " 1233445h344 ",
-        "  1223455344 ",
-        "  12######34 ",
-        "  12#h##h#3  ",
-        "   11####22  ",
-    ]
     HEART = [
-        " 11#1#1 ",
-        "1#gh#hg1",
-        "1ghiiih#",
-        "1ghijih#",
-        "1#hiih#1",
-        " 1#hi#1 ",
-        "  1#h1  ",
-        "   1h   ",
+        "  111  111  ",
+        " 1###11###1 ",
+        "1#ghh##hhg#1",
+        "1#hiihhiih#1",
+        "1#hijjjjih#1",
+        "1#ghijjihg#1",
+        " 1#ghiihg#1 ",
+        "  1#ghhg#1  ",
+        "   1#gg#1   ",
+        "    1##1    ",
+        "     11     ",
     ]
 
     def make(kind, wood, leaf, glow, crowns, boughs, front, moss=MOSS, charms=(), petals=None, cell=88):
@@ -865,12 +840,10 @@ def heartwoods():
 
             def body(q):
                 trunk(q, 5, 29, lambda v: 9.5 + 1.8 * math.sin((v - 5) / 24.0 * math.pi) - max(0, v - 23) * 0.55, lambda v: 24.5 - 1.6 * math.sin((v - 5) / 24.0 * math.pi) + max(0, v - 23) * 0.55, wood)
-                q.g(11, 8, FACE, wood, leaf, glow, rim=True)
-                q.dot(glow, lit(t), (15, 11), (20, 11))
-                q.g(13, 19, HEART, wood, leaf, glow, rim=True)
+                q.g(11, 12, HEART, wood, leaf, glow, rim=True)
                 on = lit(t, 0.2) == 5 or beat
-                q.dot(glow, 5 if on else 4, (16, 21), (17, 21), (16, 22), (17, 22), (15, 21)); q.dot(glow, 4 if on else 3, (15, 22), (18, 21), (16, 23), (15, 20), (18, 20))
-                for px, py in ((12, 21), (11, 23), (12, 25), (21, 19), (22, 21), (21, 24), (17, 27), (16, 28)):
+                q.dot(glow, 5 if on else 4, *[(px, py) for px in (15, 16, 17, 18) for py in (16, 17)]); q.dot(glow, 5 if on else 3, (14, 15), (19, 15), (16, 18), (17, 18))
+                for px, py in ((13, 10), (12, 8), (13, 23), (12, 25), (20, 9), (21, 24), (17, 25), (16, 27), (17, 28)):
                     q.dot(glow, 4 if on else 2, (px, py))
             f.paint(dict((lambda q: (body(q), q.px)[1])(Fig())))
             tops(True)
@@ -894,7 +867,7 @@ def heartwoods():
                 w = sw(t, i * 0.3, 1.0)
                 for j in range(L):
                     f.put(round(cx + w * j / L), cy + j, moss, 3 if j % 2 else 2)
-                f.g(round(cx + w) - 2, cy + L, [" 345 ", "33445", "2#4#4", " 344 ", " 2 3 "], "bone", rim=True)
+                f.g(round(cx + w) - 2, cy + L, ["  3  ", " 3bd ", "3bcd4", "2bcc4", " 234 "], "bone", glow, rim=True)
             if petals:
                 for i in range(5):
                     k = (t + i * 0.23) % 1.0
@@ -929,20 +902,6 @@ def nightshade():
         "ppq.gh.aabbbccccccc.......",
         "....g.....................",
     ], ["steel", "purple", "gold", "steel", BARK], (2, 3))
-    HEAD = [
-        "   33445    ",
-        "  2344445   ",
-        " 23344h445  ",
-        " 2234AAA445 ",
-        "12234AdeeA4 ",
-        "1223AdeedeeA",
-        "1223A###e###",
-        "1223A#hh##hh",
-        "1223Ad##ed##",
-        " 122AcdeedA ",
-        "  112AbdeA  ",
-        "   11 AcA   ",
-    ]
     CHEST = [
         "  3445   ",
         " 23g4455 ",
@@ -985,11 +944,14 @@ def nightshade():
             petal(f, qx + x, 16 + y, dg + sw(t, i * 0.23, 6) + flow * 0.4, L, 5.4, NIGHT, rib=(ROSE, 3), dark=dk, edge=None)
         f.g(10 + x, 10 + y, CHEST, NIGHT, "bone", "gold", rim=True)
         f.dot("pink", lit(t), (14 + x, 13 + y))
-        f.g(9 + x + head[0], -2 + y + head[1], HEAD, NIGHT, "bone", "purple", rim=True)
-        f.dot("purple", lit(t) - 1, (16 + x + head[0], 5 + y + head[1]), (20 + x + head[0], 5 + y + head[1]))
-        # Petals drawn over the brow like a hood.
-        petal(f, 13 + x + head[0], -1.5 + y + head[1], 150 + sw(t, 0.1, 5) + flow * 0.5, 9, 4.5, NIGHT, rib=(ROSE, 3))
-        petal(f, 12.5 + x + head[0], 1 + y + head[1], 128 + sw(t, 0.3, 5) + flow * 0.5, 9, 4.5, NIGHT, rib=(ROSE, 3), dark=0.3)
+        # Her head is the flower: a star of petals round a spray of gold.
+        for ring, (n, L, W, turn, dk) in enumerate(((6, 9.6, 5.4, 0, 0.7), (6, 7.0, 4.6, 30, -0.2))):
+            for i in range(n):
+                petal(f, hx, hy, i * 360.0 / n + turn - 90 + sw(t, i * 0.17 + ring * 0.3, 4) + flow * 0.15, L, W, NIGHT, rib=(ROSE, 3) if ring else None, dark=dk)
+        f.ball(hx, hy, 1.9, 1.9, "gold", lo=2, hi=5)
+        for i in range(5):
+            a = math.radians(i * 72 - 60)
+            f.dot("gold", lit(t, i * 0.2), (round(hx + 3.3 * math.cos(a)), round(hy + 3.3 * math.sin(a))))
         if not near_back:
             f.paint(SABRE.at((near[0] + x, near[1] + y), nd))
         vine(f, [ns, ((ns[0] + near[0] + x) / 2 - 1, (ns[1] + near[1] + y) / 2 + 1.5), (near[0] + x, near[1] + y)], 3.0, 2.2, OAK, 0, tip="gold")
@@ -1011,7 +973,7 @@ def nightshade():
 
 
 # =================================================================================================
-# FLOWERS THAT FIGHT: rings of petals round an eye
+# FLOWERS THAT FIGHT: rings of petals round a heart
 # =================================================================================================
 def flower(f, x, y, rings, t=0.0, open_=1.0, squash=0.82, aim=0.0):
     """rings: (count, length, width, ramp, dark, turn, edge) each, far ones first. Shutting folds every petal toward `aim`."""
@@ -1031,19 +993,6 @@ def flower(f, x, y, rings, t=0.0, open_=1.0, squash=0.82, aim=0.0):
 
 
 def pollen_mother():
-    MASK = [
-        "  34455  ",
-        " 3444455 ",
-        "234444455",
-        "23##44##5",
-        "2#hj#4#hj",
-        "23##44##4",
-        "123344454",
-        " 123##44 ",
-        "  12344  ",
-        "   123   ",
-    ]
-
     def seedling(f, x, y, k, face):
         up = k % 2
         f.g(round(x) - 3, round(y) - 3, [["kl  kl ", " lmlm  "], ["       ", "klmnlm "]][up] + ["  bcd  ", " bbcde4", " abcdj ", "  abb  "], "bone", AMBER, "gold", "ice")
@@ -1073,11 +1022,7 @@ def pollen_mother():
         for i in range(14):
             a = i * 2 * math.pi / 14 + t * 2 * math.pi / 14
             f.dot(AMBER, 5 if (i + int(t * 8)) % 4 == 0 or flash else 3, (round(fx + 0.5 + 6.0 * math.cos(a)), round(fy + 6.6 * math.sin(a))))
-        f.g(round(fx) - 3, round(fy) - 5, MASK, "bone", FERN, AMBER, rim=True)
-        for px in (0, 5):
-            f.dot(AMBER, lit(t), (round(fx) + px, round(fy) - 1))
-        for i, (px, pd) in enumerate(((-1, -112), (2, -90), (5, -68))):
-            thorn(f, round(fx) + px, round(fy) - 5, pd, 5 if i == 1 else 4, 2, FERN)
+        f.ball(fx + 1.2, fy, 3.4, 3.8, AMBER, lambda X, Y: -1.0 if (X + Y) % 2 else 0.0, lo=2, hi=5 if lit(t) == 5 else 4)
         if flash:
             f.ball(fx + 11, fy + 1, 1.2 + flash, 1.2 + flash, AMBER, lo=4, hi=5)
         # Near wings, over the tail.
@@ -1111,19 +1056,6 @@ def elder_bloom():
         " 23##hh##33 ",
         "   222233   ",
     ]
-    EYE = [
-        "   1111    ",
-        " 11hiih11  ",
-        "1hiijjiih1 ",
-        "hiij##jjih1",
-        "hijj##Wjiih",
-        "hijj##jjiih",
-        "hiij##jjih1",
-        "1hiijjiih1 ",
-        " 11hiih11  ",
-        "   1111    ",
-    ]
-
     def leg(f, hx, hy, base, ph, k, dark, w):
         fx, lift = stride(k, base, ph, 5.0, 6.0)
         fy = 42 - lift
@@ -1140,7 +1072,7 @@ def elder_bloom():
             petal(f, x, y, i * 72 - 90 + sw(t, ph, 6), r, r * 0.85, ramp, rib=False, dark=0.1)
         f.dot(AMBER, lit(t, ph), (round(x), round(y)), (round(x) + 1, round(y))); f.dot(AMBER, 3, (round(x), round(y) + 1), (round(x) + 1, round(y) + 1))
 
-    def draw(d=(0, 0), k=None, t=0.0, open_=0.9, eye=0.0, arm=0.0, lean=0):
+    def draw(d=(0, 0), k=None, t=0.0, open_=0.9, flare=0.0, arm=0.0, lean=0):
         f = Fig()
         x, y = d
         # A mantle of fronds down the back.
@@ -1164,13 +1096,18 @@ def elder_bloom():
                 petal(q, px, 33.5, 92 + sw(t, i * 0.2, 6), L * 0.8, 3.4, MOSS, rib=True, dark=0.2 * (i % 2))
         f.paint(dict((lambda q: (body(q), q.px)[1])(Fig())))
         f.shift(0, 0)
-        # The great bloom: three rings of petals and an eye that opens to fire.
+        # The great bloom: three rings of petals and a heart that flares to fire.
         cx, cy = 23 + x + lean, 8 + y
         flower(f, cx, cy, ((11, 20, 10, WINE, 0.7, 6, None), (10, 17.5, 9, ROSE, 0.1, 24, None), (9, 12, 6.5, ROSE, -0.9, 2, None), (11, 8.5, 3.6, AMBER, -0.3, 10, None)), t, open_, 0.86, aim=-8)
         if open_ > 0.55:
-            f.g(round(cx) - 5, round(cy) - 5, EYE, WINE, FERN, RUNE if eye <= 0 else AMBER, rim=True)
-            if eye > 0:
-                f.ball(cx + 1, cy, 2 + eye, 2 + eye, RUNE, lo=4, hi=5)
+            # stamens round a well of light
+            for i in range(9):
+                a = 2 * math.pi * (i / 9.0 + t / 9.0)
+                q = (round(cx + 6.4 * math.cos(a) * 0.86), round(cy + 6.4 * math.sin(a)))
+                f.dot(AMBER, 5, q); f.dot(AMBER, 3, (q[0], q[1] + 1))
+            for i in range(7):
+                petal(f, cx, cy, i * 360.0 / 7 + 12 + sw(t, i * 0.2, 4), 5.4, 3.6, ROSE, dark=-0.8)
+            f.ball(cx, cy, 2.2 + flare, 2.3 + flare, RUNE if flare > 0 else AMBER, lo=3, hi=5)
         # Lesser blooms, thorns and charms on the shoulders.
         for sx, sy, dg in ((9, 19, -160), (11, 17, -140), (34, 18, -30)):
             thorn(f, sx + x, sy + y, dg, 8, 3.2, "bone", bend=1.5)
@@ -1186,7 +1123,7 @@ def elder_bloom():
         "idle": [draw(t=i / 6, d=(0, (0, 0, 1, 1, 1, 0)[i]), open_=0.92 + 0.08 * sw(i / 6)) for i in range(6)],
         "walk": [draw(k=i / 8, t=i / 8, d=(0, (1, 0, -1, 0)[i % 4]), open_=0.9, arm=0.12 * (1 + sw(i / 8)), lean=1) for i in range(8)],
         "wind": [draw(t=0.1, open_=0.65, arm=0.2, lean=-1), draw(t=0.2, d=(-1, 1), open_=0.1, arm=0.4, lean=-2)],
-        "hit": [draw(t=0.4, d=(1, -1), open_=1.12, eye=3.5, arm=1.0, lean=2), draw(t=0.55, open_=1.1, eye=2, arm=0.9, lean=0), draw(t=0.7, d=(-1, 0), open_=1.0, eye=0.6, arm=0.6, lean=-1)],
+        "hit": [draw(t=0.4, d=(1, -1), open_=1.12, flare=3.5, arm=1.0, lean=2), draw(t=0.55, open_=1.1, flare=2, arm=0.9, lean=0), draw(t=0.7, d=(-1, 0), open_=1.0, flare=0.6, arm=0.6, lean=-1)],
         "rest": [draw(t=0.8, open_=0.95, arm=0.3), draw(t=0.95, open_=0.9, arm=0.1)],
         "hold": [draw(t=0.0, open_=0.85, arm=0.2), draw(t=0.5, open_=0.9, arm=0.25, d=(0, 1))],
     }

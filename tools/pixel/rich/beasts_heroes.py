@@ -26,26 +26,26 @@ core.RAMPS.update({
 # =================================================================================================
 
 DEV_SKULL = [
-    "      pqst           ",
-    "   pqrrsst44         ",
-    "  pqrrsst3444455     ",
-    " pqrrss23334444455   ",
-    " qrrs2330hi333hi4455 ",
-    "pqr1122330gh3330g4455",
-    " q112222333333333445#",
-    "  1112222333334444##5",
-    "  1122b23bc3cc34cc4c4",
-    "   1bc.1bc.bcd.bcd.de",
-    "    c   c   cd  cd  e",
-    "                    e",
+    "      pqst            ",
+    "   pqrrsst44          ",
+    "  pqrrsst3444455      ",
+    " pqrrss23334444455    ",
+    " qrrs233344444444455  ",
+    "pqr112233344444444455 ",
+    " q112222333333333445# ",
+    "  1112222333333444455 ",
+    "   1111111111111111111",
+    "     c     c    cc  de",
+    "     b     b    b   d ",
+    "                    d ",
 ]
 DEV_JAW = [
-    "        e      e    e",
-    "   d   de  de  de  de",
-    " 1cd2.ccd3ccd3ccd4cd4",
-    "122333333334444444445",
-    " 11222333333333444444",
-    "   1112222333333334  ",
+    "        d     d    e ",
+    "        c     c    d ",
+    "  223334c33344c4444c4",
+    " 12333333334444444445",
+    "  1222333333333444444",
+    "   1112222222333334  ",
     "      1111222222     ",
 ]
 
@@ -98,7 +98,7 @@ class Devourer:
             w = m + 0.18
             tube(f, [(h[0] + 5 * math.cos(m), h[1] + 1 + 5 * math.sin(m)), (h[0] + 11 * math.cos(w), h[1] + 1 + 11 * math.sin(w)), (h[0] + 16 * math.cos(m - 0.1), h[1] + 1 + 16 * math.sin(m - 0.1))], (1.6, 1.4, 0.8), "red", rim=False)
         jaw = Tool(DEV_JAW, [self.hide_, BONE], (2, 3))
-        top = Tool(DEV_SKULL, [self.hide_, BONE, self.eye, "red", self.shell], (3, 8))
+        top = Tool(DEV_SKULL, [self.hide_, BONE, self.eye, "red", self.shell], (3, 8), eye=(9, 4, "beast_big"))
         f.paint(jaw.at((round(h[0]), round(h[1]) + 1), dn))
         f.paint(top.at((round(h[0]), round(h[1])), up))
         # tusks from the lower jaw, up past the snout
@@ -301,23 +301,19 @@ class Seeing(Devourer):
     def eyeball(self, f, x, y, r, look=1.0):
         f.ball(x, y, r + 1.1, r + 1.1, self.hide_, lo=0, hi=2)
         f.ball(x, y, r, r, "beast_cream", lo=2, hi=5, rim=False)
-        f.ball(x + look, y, r * 0.62, r * 0.62, "beast_fury", lo=1, hi=4, rim=False)
-        X, Y = round(x + look), round(y)
-        if r > 3:
-            f.ink(INK, *[(X, Y + j) for j in range(-2, 3)], *[(X + 1, Y + j) for j in range(-1, 2)])
-            f.ink(core.WHITE, (X - 2, Y - 2), (X - 1, Y - 2), (X - 2, Y - 1))
-        else:
-            f.ink(INK, (X, Y))
+        f.ball(x + 1.4 + look, y, r * 0.62, r * 0.66, "beast_fury", lo=2, hi=3, rim=False)
+        f.ball(x + 2.2 + look, y, r * 0.32, r * 0.42, "beast_coal", lo=0, hi=0, rim=False)
+        f.ink(core.WHITE, (round(x + look), round(y) - 2), (round(x + look) - 1, round(y) - 1))
 
     def back(self, f, o, t):
-        for i, (x, y, r) in enumerate(((3, 8.5, 2.3), (9, 5.4, 2.7), (14.5, 4.4, 2.1))):
-            self.eyeball(f, x + o[0], y + o[1], r, 0.8 if math.sin(TAU * t + i) > 0 else -0.6)
+        for x, y, tx, ty in ((3, 9, -3, 3), (9, 6, 4.5, -1.5), (14.5, 5, 11, -3.5)):
+            spike(f, (x + o[0], y + o[1]), (tx + o[0], ty + o[1]), 3.4, "bh_dark")
 
     def crown(self, f, h, t, deg):
         c = on_head(h, deg, 8, -7)
         for u in (-1.0, -0.35, 0.3, 0.95):
             spike(f, (c[0] + 5.6 * u, c[1] - 3.5 * math.cos(u)), (c[0] + 9.5 * u, c[1] - 9.5 * math.cos(u * 0.8)), 2.4, "bh_dark")
-        self.eyeball(f, c[0], c[1], 5.0, 1.0)
+        self.eyeball(f, c[0], c[1], 5.0, 0.4)
 
 
 class Winged(Devourer):
@@ -366,7 +362,7 @@ class Calling(Devourer):
 
     def back(self, f, o, t):
         for i, (x, y) in enumerate(((1, 8), (6, 5), (11.5, 3.4))):
-            f.g(round(x + o[0]), round(y + o[1] + (math.sin(TAU * (t + i * 0.3)) > 0.5)), [" 344 ", "34445", "3#4#4", " 3443", " 3 3 "], "bone", rim=True)
+            f.g(round(x + o[0]), round(y + o[1] + (math.sin(TAU * (t + i * 0.3)) > 0.5)), ["  344 ", " 34445", "3444#4", " 34444", "  334 "], "bone", rim=True)
 
 
 class Hulking(Devourer):
@@ -501,13 +497,13 @@ class Tailor:
 RAM = [
     "  3444       ",
     " 2344444     ",
-    "1234AAA444   ",
-    "123AbdeA3444 ",
-    "122AbdeA33445",
-    " 1223A#33##45",
-    "  112233344# ",
-    "   11##W2W2W ",
-    "     11112   ",
+    "12344444     ",
+    "123344444    ",
+    "1223344444   ",
+    " 1222333344# ",
+    "  112223333# ",
+    "   111111111 ",
+    "     12223   ",
 ]
 BELL = [
     "  4  ",
@@ -584,6 +580,7 @@ class Shepherd:
         h = (5 + X + head[0], -3 + Y + head[1])
         curve(f, [(h[0] + 6, h[1] + 1), (h[0] + 3, h[1] - 7), (h[0] - 4, h[1] - 5)], 3.4, "bh_shell")
         f.g(h[0], h[1], RAM, BONE, "beast_fury", rim=True)
+        f.eye(h[0] + 6, h[1] + 3, "beast_big/beast_fury")
         # the near horn goes once round behind the ear
         q = [(h[0] + 1.6 + 5.4 * (1 - j / 26.0) * math.cos(a) - 3.4, h[1] + 3.6 + 5.6 * (1 - j / 26.0) * math.sin(a)) for j, a in enumerate([-0.75 - 5.2 * i / 15.0 for i in range(16)])]
         tube(f, q, [2.5 - 1.8 * j / 15.0 for j in range(16)], "bh_shell", lambda x, y: -1.0 if (x + y) % 3 == 0 else 0.0, org=h, hi=5)
@@ -622,15 +619,16 @@ MATRON_FACE = [
     "    23333      ",
     "  1233333344   ",
     " 122333333344  ",
-    " 12F2333F33334 ",
-    "112FijhhFijh334",
-    "1122FgijFFgi333",
-    " 1122222333333 ",
-    " c1122kk##kk334",
-    " bc 1kno#onk3cd",
-    "  bccd#b#b##ccd",
-    "   abccd   bcd ",
-    "      bcd  b   ",
+    " 1222333333334 ",
+    "112223332222334",
+    "112223333333344",
+    " 11222333333344",
+    " c1122233333345",
+    " bc1122222233  ",
+    "  bc111aaaaaaa ",
+    "  bccd12bW3b   ",
+    "   abccd1223cd ",
+    "     abbc  bc  ",
 ]
 
 
@@ -660,9 +658,8 @@ class Matron:
         s = 0.4 * math.sin(TAU * t)
         f.ball(x, y, r + s, r + s, "bh_acid", lo=1, hi=5 if lit else 4)
         X, Y = round(x), round(y)
-        f.dot("beast_wine", 2, *[(X + i, Y + j) for i in (-1, 0, 1) for j in (0, 1)], (X - 2, Y + 1), (X, Y - 1))
-        f.dot("beast_wine", 1, (X - 2, Y - 1), (X + 2, Y - 1), (X, Y + 2)) if r > 3 else None
-        f.dot("beast_fury", 5, (X + 1, Y))
+        f.dot("beast_wine", 2, *[(X + i, Y + j) for i in (0, 1) for j in (0, 1)], *([(X - 1, Y + 1), (X + 2, Y), (X, Y + 2)] if r > 3 else []))
+        f.dot("beast_wine", 3, (X + 1, Y))
         f.dot("bh_acid", 5, (round(x - r * 0.4), round(y - r * 0.6)), (round(x - r * 0.4) + 1, round(y - r * 0.6)))
 
     def whip(self, f, pts, dark=0):
@@ -741,6 +738,7 @@ class Matron:
         mass(f, [(27.6 + dx, 16.4 + dy, 5.0, 4.4)], self.shell, banded(4, 0.6), hi=5, org=(round(dx), 0))
         f.ball(29 + dx, 17 + dy, 1.9, 1.9, "beast_amber", lo=3 if lit else 2, hi=5)
         f.g(round(hx), round(hy), MATRON_FACE, "bh_pale", BONE, "beast_amber", "red", rim=True)
+        f.eye(round(hx) + 9, round(hy) + 5, "ember")
         curve(f, [(hx + 8, hy + 1), (hx + 9, hy - 4), (hx + 14, hy - 5)], 2.6)
         if lash and not over:
             self.whip(f, [o(q) for q in lash])

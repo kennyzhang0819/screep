@@ -3,7 +3,7 @@ and the man in the long coat. See docs/rich-style.md."""
 import math
 import core, fx
 from core import Fig, Tool, PACK, RAMPS, INK, rnd
-from rig import Human, Pose, SMALL, HEAVY, lunge, register
+from rig import Human, Pose, SMALL, HEAVY, lunge, register, face, look
 from icons import icon
 
 RAMPS["hh_oil"] = ["#08070c", "#16141e", "#272433", "#443f58", "#7d7796", "#dcd6ec"]
@@ -38,13 +38,14 @@ MONK = dict(SMALL, body=(4, 8), neck=(4, 0), hip=(6, 10), near=(5, 10), far=(11,
 # a-e habit, f-j rope, k-o the apron, black with oil.
 HABIT = [" bcddmno ", "bccdlmnno", "bccdlmnon", "bccdlmmnn", "fghihiiih", "abcdlmmnm"]
 TONSURE = [
-    "    bcdd    ",
-    "   bcddee   ",
-    "  gcddddde  ",
-    "  ghdd#dd#  ",
-    " fghhcddeed ",
-    " lfghhgghh  ",
-    "klmgghhihh  ",
+    "            ",
+    "            ",
+    "            ",
+    "  gg        ",
+    " fghh       ",
+    " fghhg      ",
+    " ffghhhgh   ",
+    "klmgghhhhi  ",
     "kllmfghhg   ",
     " kllm fg    ",
 ]
@@ -85,8 +86,11 @@ def grease_monk():
             f.dot("hh_oil", 4 if k % 2 else 3, (x - 2, y + 11 + k))
 
     def head(f, x, y, p):
+        # bald on top, a ring of ginger round the back and a short beard
+        face(f, x, y)
+        f.g(x + 3, y, ["  cdd ", " bccdd", "bccddde", "bccdddd"], "iron", "skin", rim=True)
         f.g(x - 1, y - 1, TONSURE, "iron", "skin", "ginger", "cloth_drab", rim=True)
-        f.dot("hh_oil", 2, (x + 3, y + 1), (x + 4, y + 1))
+        look(f, x, y)
 
     def skirt(f, dx, dy, p, feet):
         s = (feet[0][0] - feet[1][0]) / 6.0
@@ -287,11 +291,11 @@ WIMPLE = [
     "   llmmmnn   ",
     "  llmmmmmnn  ",
     "  llmjjjjjj  ",
-    " lllhjbcddj  ",
-    " lllhib#dd#  ",
-    " lllhibcdde  ",
-    " llllhicddj  ",
-    "lllllhhiij   ",
+    " lllhi       ",
+    " lllhi       ",
+    " lllhi       ",
+    " llllhi      ",
+    "lllllhhii    ",
     "llllllmmm    ",
     "llkll        ",
 ]
@@ -319,9 +323,10 @@ def fuse_sister():
             f.dot("fire", 4, (x + q[0], y + q[1]))
 
     def head(f, x, y, p):
+        face(f, x, y)
         f.g(x, y - 2, WIMPLE, "iron", "skin", "white", "cloth_dark", rim=True)
         f.g(x + 5, y - 2, [" g ", "ghi", " g "], "iron", "skin", "red")
-        f.dot("red", 3, (x + 8, y + 5), (x + 9, y + 5))
+        look(f, x, y)
 
     def skirt(f, dx, dy, p, feet):
         s = (feet[0][0] - feet[1][0]) / 6.0
@@ -402,10 +407,6 @@ HAT = [
     "     klmnnoo  ",
     "  bbccdddeeee ",
     "abbbccccddddee",
-    "     ##g##g   ",
-    "    dfghhiiij ",
-    "   cddefgh##  ",
-    "   bcddeefgh  ",
 ]
 CASE = ["  344  ", " 3   3 ", "bcddeed", "bchddhd", "fgijiig", "abhcchc", "abbbccc"]
 
@@ -430,13 +431,11 @@ def fence():
                 f.put(x, y, "cloth_drab", max(1, step))
 
     def head(f, x, y, p):
-        look = p.kw.get("look", 0)
+        face(f, x, y)
         f.g(x - 3, y - 3, HAT, "iron", "cloth_dark", "skin", "gold", rim=True)
-        # nothing of his eyes but the glint
-        for ex in (4, 7):
-            f.dot("ember", 3, (x + ex + look, y + 3))
-        # the collar, turned up
-        f.g(x, y + 5, ["d  ", "de  ", "cdde"], "iron", "cloth_drab", rim=True)
+        # the collar, turned up to the chin
+        f.g(x, y + 5, ["d  ", "ded  ", "cddeed", " bccdd"], "iron", "cloth_drab", rim=True)
+        look(f, x, y)
 
     h = Human(SNEAK, COAT, ["iron", "cloth_drab", "gold"], "cloth_drab", head, glove="cloth_dark", robe=tails, cell=60)
 
@@ -452,7 +451,7 @@ def fence():
 
     def carry(k, bob):
         s = sway(k)
-        return Pose(d=(1, bob), hand=(14 + s * 0.8, 13 + bob), look=0, bag=(15 + s * 0.8, 12 + bob))
+        return Pose(d=(1, bob), hand=(14 + s * 0.8, 13 + bob), bag=(15 + s * 0.8, 12 + bob))
 
     def walk():
         out = []
@@ -488,7 +487,7 @@ def fence():
         head(f, 5, 2 + d, Pose())
         return f
     A = {
-        "idle": [st(d=(0, b), hand=(13, 13 + b), look=l, bag=(14, 12 + b), t=k / 6.0) for k, (b, l) in enumerate(((0, 0), (0, 1), (1, 1), (1, 0), (0, -1), (0, -1)))],
+        "idle": [st(d=(0, b), hand=(13, 13 + b), bag=(14, 12 + b), t=k / 6.0) for k, b in enumerate((0, 0, 1, 1, 0, 0))],
         "walk": walk(),
         "wind": [spread(0, 1)],
         "hit": [spread(1, 0), spread(2, 0), spread(3, 0)],

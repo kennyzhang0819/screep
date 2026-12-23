@@ -4,7 +4,7 @@ riveted bands. See docs/rich-style.md."""
 import math
 import core, fx
 from core import Fig, Tool, PACK, INK, rnd
-from rig import Human, Pose, SMALL, gun, swing, register
+from rig import Human, Pose, SMALL, gun, swing, register, face, look
 from machines import wheel
 from humans_air import plate, line
 from icons import icon
@@ -40,7 +40,7 @@ def conscript():
     def head(f, x, y, p):
         # a face under a quilted cap, its ear flaps flying as he runs
         k = p.kw.get("flap", 0)
-        f.g(x, y + 2, ["    bcdd  ", "   bccdde ", "   bc#d#d ", "   bccddde", "    bccc  "], "iron", "skin", rim=True)
+        face(f, x, y)
         f.g(x, y - 3, [
             "  bcc     ",
             "  bdeed   ",
@@ -51,6 +51,7 @@ def conscript():
         ], "leather", "hm_felt", "bone", rim=True)
         f.g(x + 7, y - 1, ["ij"], "iron", "iron", "gold")
         f.g(x + 0, y + 3 - k, [["ghi", "ghi", "ggh", " fg"], [" ghi", "gghh", "fgh ", "    "], ["ghhi", "fggh", "    ", "    "]][k], "iron", "hm_felt", "bone", rim=True)
+        look(f, x, y)
 
     def pack(f, dx, dy, p):
         # a blanket roll on a strap
@@ -124,11 +125,12 @@ def herald():
         f.dot("skin", 4, (9 + dx, 15 + dy), (10 + dx, 15 + dy)); f.dot("skin", 3, (9 + dx, 16 + dy), (10 + dx, 16 + dy))
 
     def head(f, x, y, p):
-        f.g(x, y + 2, ["    bcdd  ", "   bccdde ", "   bcd#d# ", "   bccddde", "    bccc  "], "iron", "skin", rim=True)
+        face(f, x, y)
         # a slouched beret with a gold pin, long hair under it
         f.g(x, y, ["   bccdd  ", " bbccddde ", "abbccihddd", " klmm   l ", " klmm     ", " kklm     ", "  klm     "], "iron", "hm_felt", "gold", "gold", rim=True)
         k = round(turn(p.t) * 0.7)
         f.g(x - 1 + k, y - 1, ["bc   ", "bcd  ", " bcde", "  bcd"], "iron", "red", rim=True)
+        look(f, x, y)
     h = Human(TALL, TABARD, ["leather", "cloth", "gold"], "cloth", head, leg="cloth_dark", boot="leather", glove="leather", tool=POCKETGUN, back=back, cell=72)
     A, tip, m = gun(h, one=True, kick=1, grip=(12, 12.5), low=(11, 15), low_deg=30)
 
@@ -168,7 +170,7 @@ def cook():
             "33444455",
             "2ghiihg4",
             "2AbdedA4",
-            "2A#d#cA4",
+            "2AcdecA4",
             "2AbdedA3",
             "1fgggf33",
             " 122222 ",
@@ -183,10 +185,9 @@ def cook():
         f.g(-6 + dx + s, 12 + dy, [" 3 ", " 3 ", "344", "234", " 2 "], "steel", rim=True)
 
     def head(f, x, y, p):
-        f.g(x, y + 2, ["    bcddd ", "   bccdddde", "   bcd#dd#", "   bccdeede", "   bccdddd", "    bccc  "], "iron", "skin", rim=True)
+        face(f, x, y)
         # a moustache with ideas of its own
-        f.g(x + 4, y + 6, [" bddddb", "bc bb cb"], "iron", "ginger")
-        f.dot("red", 4, (x + 5, y + 5))
+        f.g(x + 6, y + 6, [" ddde", "bc  c"], "iron", "ginger", rim=True)
         # the hat: a tall soft cloud, slumped backwards, on a gold band
         k = 1 if turn(p.t) < -0.2 else 0
         f.g(x - 1, y - 5 + k, [
@@ -197,6 +198,7 @@ def cook():
             " abccdcdd ",
         ] + ["  abccdd  "] * (1 - k), "iron", "hm_linen", rim=True)
         f.g(x + 2, y + 1, ["ghhiij"], "iron", "iron", "gold", rim=True)
+        look(f, x, y)
     h = Human(MID, APRON, ["leather", "cloth", "hm_linen"], "cloth", head, leg="cloth_dark", boot="leather", glove="skin", tool=LADLE, back=stove, cell=60)
     A, tip, m = swing(h, rest_deg=-52, at=(11.5, 13))
     register("cook", h, (A, tip, m))
@@ -309,17 +311,16 @@ def prowler():
         # head on a cable neck
         hx, hy = round(chest[0] + 3 + neck[0]), round(chest[1] - 6 + neck[1])
         f.limb([(chest[0], chest[1] - 1), (hx + 1, hy + 3)], "cloth_dark", 2, 0)
+        # a cat's skull in plate: two ears, a brow, one small light, a jaw that hinges
         f.g(hx - 2, hy - 3, [
-            " i    i  ",
-            " hi   hi ",
-            " ghi  ghi",
-            " fhhiijj ",
-            "ghh####ij",
-            "ggh#ed##j",
-            " gghh##ij",
-            "  g234445",
-        ] + (["   5.5.5 ", "  2344   "] if jaw else ["   12334 "]), "steel", "cyan", "cloth_drab", rim=True)
-        f.dot("cyan", 5, (hx + 2, hy + 2), (hx + 3, hy + 2)); f.dot("cyan", 4, (hx + 4, hy + 2)); f.dot("cyan", 3, (hx + 4, hy + 3))
+            " 3   4   ",
+            " 34  45  ",
+            " 2344455 ",
+            "123344455",
+            "1223344444",
+            "1122233344",
+        ] + ([" 1111    ", " 12222344"] if jaw else ["  1122233"]), "steel", rim=True)
+        f.eye(hx + 3, hy, "beast/cyan")
         for i in range(spark):
             a = rnd(i, spark, 5) * 6.28
             r = 7 + 5 * rnd(i, spark, 9)

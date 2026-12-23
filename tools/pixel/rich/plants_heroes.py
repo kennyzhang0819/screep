@@ -26,17 +26,6 @@ PEARL, TIGER, STEM, ROOT, SLATE, GENTIAN, BLACK, WINE, BLOOD = ("phero_" + k for
 # RECALL LOTUS: a pearl blossom in a carved bowl, walking on roots, a seed of light over its heart
 # =================================================================================================
 def recall_lotus():
-    FACE = [
-        "  12344321  ",
-        " 1##3443##1 ",
-        "12###33###21",
-        "1##ij##ij##1",
-        "12###44###21",
-        " 12334433 1 ",
-        " 1#3#33#3#1 ",
-        "  1#1##1#1  ",
-    ]
-
     def bloom(f, x, y, open_, t, near):
         """Rings of petals about the heart at (x, y): the far ones behind it, then the near ones over the bowl."""
         if not near:
@@ -71,7 +60,6 @@ def recall_lotus():
             trunk(q, 11, 23, lambda v: 13.5 - 12.2 * math.sqrt(max(0.0, 1 - ((v - 12) / 12.5) ** 2)) + 0.3, lambda v: 13.5 + 12.2 * math.sqrt(max(0.0, 1 - ((v - 12) / 12.5) ** 2)) - 0.3, ROOT)
             for X in range(2, 26):
                 q.dot(ROOT, 5 if X % 4 else 3, (X, 11)); q.dot(ROOT, 1, (X, 12))
-            q.g(8, 13, FACE, ROOT, MOSS, AMBER, rim=True)
             for px, py in ((4, 15), (4, 16), (5, 17), (5, 18), (6, 19), (23, 15), (23, 16), (22, 17), (22, 18), (21, 19)):
                 q.dot(AMBER, 4 if lit(t, 0.3) == 5 else 3, (px, py))
         lay(f, x, y, bowl)
@@ -97,18 +85,6 @@ def recall_lotus():
 # DISCORD LILY: a sly dancer in a skirt of leaves, a spotted lily for a hat and its anthers for bells
 # =================================================================================================
 def discord_lily():
-    MASK = [
-        "  34444  ",
-        " 3444445 ",
-        "23###4###",
-        "2#hij#hij",
-        "23###4###",
-        "23444444#",
-        "2#444444#",
-        " 2##W#W# ",
-        "  23###  ",
-        "    3    ",
-    ]
     CHEST = [
         " cdde ",
         "bcddde",
@@ -148,9 +124,11 @@ def discord_lily():
         for i, (qx, dg, L, r, dk) in enumerate(((10, 164, 7.5, TIGER, 0.8), (13, 18, 7, TIGER, 0.8), (10, 132, 6.0, TIGER, 0.2), (13, 48, 6.0, TIGER, 0.3), (11.5, 90, 4.6, TIGER, -0.2))):
             petal(f, qx + x, 12 + y, dg + sw(t, i * 0.23, 8) + flow, L, 4.6, r, rib=(r, 1), dark=dk, fat=0.9)
         f.g(9 + x, 9 + y, CHEST, SLATE, STEM, AMBER, rim=True)
-        # The face, pale in the lily's throat, and petals over its brow.
-        ix, iy = round(hx) - 4, round(hy)
-        f.g(ix, iy, MASK, "bone", STEM, AMBER, rim=True)
+        # The lily's throat, dark with gold in it, short petals under it and long ones over.
+        for i, dg in enumerate((160, 20, 125, 55, 90)):
+            petal(f, hx + 0.4, hy + 1.6, dg + sw(t, i * 0.2, 4), 7.0 if i < 4 else 6.4, 4.4, TIGER, edge=TIGER, dark=0.4 - 0.15 * i, fat=0.85)
+        f.ball(hx + 0.4, hy + 2.0, 2.2, 2.2, TIGER, lo=1, hi=1, rim=False)
+        f.dot(AMBER, lit(t), (round(hx + 0.4), round(hy + 2.0)), (round(hx + 0.4) + 1, round(hy + 1.0))); f.dot(AMBER, 3, (round(hx + 0.4) - 1, round(hy + 2.0)), (round(hx + 0.4), round(hy + 3.0)))
         for i, (dg, L, b) in enumerate(((-166, 8.5, -2.6), (-118, 7.5, -1.6), (-52, 7, 1.6))):
             a = -100 + (dg + 100) * open_ + sw(t, 0.1 + i * 0.2, 4) - flow * 0.4
             petal(f, hx - 0.5, hy, a, L, 5.0, TIGER, bend=b * open_, edge=TIGER, dark=0.0, fat=0.85)
@@ -165,7 +143,6 @@ def discord_lily():
             f.dot(TIGER, 1, (round(X), round(Y)), (round(X) + 1, round(Y))); f.dot(AMBER, 5, (round(X), round(Y) - 1), (round(X) + 1, round(Y) - 1))
         vine(f, [(9.5 + x, 10.5 + y), ((9.5 + near[0]) / 2 + x - 0.8, (10.5 + near[1]) / 2 + y + 1.6), (near[0] + x, near[1] + y)], 2.2, 1.6, STEM, 0, tip=TIGER)
         petal(f, 10 + x, 9.5 + y, 188 + flow * 0.5, 5.5, 3.6, STEM, rib=True, dark=-0.2)
-        
         return f
     go = lambda i: tuple((lambda q: (q[0], round(q[1])))(stride(i / 8, b, ph, 4.2, 3.4)) for b, ph in ((8.5, 0.0), (10.5, 0.5)))
     A = {
@@ -209,13 +186,14 @@ def maul():
 
 def root_smith():
     MAUL = maul()
-    FACE = [
+    # a brow of bark pulled down over a beard of moss
+    BEARD = [
         "   334445   ",
         " 1233444455 ",
-        "123##44##445",
-        "12#ij#4#ij#4",
-        "123##44##h34",
-        " 2344554434 ",
+        "123344444445",
+        "122334444445",
+        "112233344444",
+        " 1111222333 ",
         " bcddcddcdc ",
         "bcddeddeddcb",
         "abcddeddcdcb",
@@ -270,8 +248,7 @@ def root_smith():
         for i in range(5):
             petal(f, 5 + x, 3 + y, i * 72 - 90 + sw(t, 0.2, 5), 3.8, 3.4, GENTIAN, dark=-0.2, rim=i == 0)
         f.dot(AMBER, 5, (5 + x, 3 + y))
-        f.g(11 + x + head[0], 1 + y + head[1], FACE, ROOT, MOSS, AMBER, rim=True)
-        f.dot(AMBER, lit(t), (14 + x + head[0], 4 + y + head[1]), (19 + x + head[0], 4 + y + head[1]))
+        f.g(11 + x + head[0], 1 + y + head[1], BEARD, ROOT, MOSS, AMBER, rim=True)
         if not behind:
             f.paint(MAUL.at(hand, deg))
         vine(f, [(7 + x, 10 + y), ((7 + near[0]) / 2 + x - 0.5, (10 + near[1]) / 2 + 2.6 + y), hand], 5.4, 4.4, ROOT, 0, tex=bark)
@@ -350,21 +327,21 @@ def sceptre():
 
 def blight_lord():
     ROD = sceptre()
-    HEAD = [
+    HELM = [
         "4  3  4  5  4",
         "34 3 344 5 45",
         " 344334445545",
         "  1233444555 ",
-        " 112233344455",
-        " 12344444455 ",
-        " 12###44###4 ",
-        " 1##ij#4#ij# ",
-        " 12##j#4##j# ",
-        " 1233444#4#4 ",
-        "  122#####4  ",
-        "  1232#2#3   ",
-        "   112333    ",
-        "     22      ",
+        " 112233444455",
+        " 1223344h4455",
+        " 122334hj4445",
+        " 112233ij3445",
+        " 11223hji344 ",
+        "  1122gji334 ",
+        "  11223ih33  ",
+        "   1122h33   ",
+        "    11223    ",
+        "      2      ",
     ]
     CHEST = [
         "  12344555  ",
@@ -418,14 +395,13 @@ def blight_lord():
         if glow or lit(t) == 5:
             f.dot(BLOOD, 5, (17 + x, 15 + y), (18 + x, 15 + y), (17 + x, 14 + y))
         ix, iy = round(hx) - 6, round(hy) - 6
-        f.g(ix, iy, HEAD, BLACK, "bone", BLOOD, rim=True)
-        # The mask is bone: only the brow and jaw are burnt wood.
-        for j, row in enumerate(HEAD):
+        f.g(ix, iy, HELM, BLACK, "bone", BLOOD, rim=True)
+        # The crown is bone; the helm under it is burnt wood, split by what burns in it.
+        for j, row in enumerate(HELM[:3]):
             for i, ch in enumerate(row):
-                if ch in "2345" and 5 <= j <= 12:
-                    f.put(ix + i, iy + j, "bone", int(ch) - (1 if ch == "5" else 0))
-        f.dot(BLOOD, 3, (ix + 4, iy + 7), (ix + 5, iy + 8), (ix + 9, iy + 7), (ix + 10, iy + 8))
-        f.dot(BLOOD, 5 if lit(t) == 5 or glow else 4, (ix + 5, iy + 7), (ix + 10, iy + 7))
+                if ch in "2345":
+                    f.put(ix + i, iy + j, "bone", int(ch))
+        f.dot(BLOOD, 5 if lit(t) == 5 or glow else 4, (ix + 8, iy + 6), (ix + 8, iy + 7), (ix + 7, iy + 8))
         for px, py, dg, L in ((-1, 1, -140, 5), (12, 1, -42, 5), (6, 0, -92, 5)):
             thorn(f, ix + px, iy + py, dg, L, 2.4, BLACK, bend=0.8, dark=-0.6)
         if not behind:

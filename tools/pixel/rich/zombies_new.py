@@ -95,33 +95,36 @@ def cyst(f, x, y, r, ramp=GROW, lit=None):
 # =================================================================================================
 
 RUN_SHUT = [
-    "   334444     ",
-    " 23444444455  ",
-    "2344444444445 ",
-    "12333440004405",
-    " 11223#cd#400 ",
-    "  1122###3440 ",
-    "    1223340445",
-    "    12KnKnKnK ",
-    "    1gFgFgFg  ",
-    "    22mKnKnK  ",
-    "     1122333  ",
+    "   23344     ",
+    "  2334445    ",
+    " 233444445   ",
+    " 2334444455  ",
+    "12334443334  ",
+    "12334432  45 ",
+    " 1233432  445",
+    " 1122333333#4",
+    "  112gg222334",
+    "  1122n111n1 ",
+    "   112n333n4 ",
+    "    1122334  ",
+    "      1123   ",
 ]
 RUN_OPEN = [
-    "   334444     ",
-    " 23444444455  ",
-    "2344444444445 ",
-    "12333440004405",
-    " 11223#cd#400 ",
-    "  1122###3440 ",
-    "    1223340445",
-    "    12KnKnKnK ",
-    "    1gFmFmFmF ",
-    "    1gFFFF    ",
-    "    22gfFF    ",
-    "    122mFmFm  ",
-    "     122KnKnK ",
-    "      112233  ",
+    "   23344     ",
+    "  2334445    ",
+    " 233444445   ",
+    " 2334444455  ",
+    "12334443334  ",
+    "12334432  45 ",
+    " 1233432  445",
+    " 1122333333#4",
+    "  112gg223n4 ",
+    "  11gFFFFF   ",
+    "  112gFFFF   ",
+    "   12gFFF n  ",
+    "   112n33nd  ",
+    "    1122334  ",
+    "      1123   ",
 ]
 
 
@@ -165,7 +168,7 @@ class Runner:
             arm()
         # head, thrust out ahead of the shoulders
         rows = RUN_OPEN if mouth else RUN_SHUT
-        h = Tool(rows, [SKIN, "beast_amber", "red", "bone"], (3, 6))
+        h = Tool(rows, [SKIN, "beast_amber", "red", "bone"], (3, 7), eye=(8, 5, "zombie"))
         f.paint(h.at((sx + 2.0 + head[0], sy - 0.4 + head[1]), deg))
         if not under:
             arm()
@@ -238,7 +241,6 @@ class Seer:
         up = 0.9 * wide
         mass(f, [(ex - 4.6, ey - 2.6 - up, 5.0, 5.2), (ex - 1.6, ey - 5.6 - up, 5.2, 4.4), (ex + 1.8, ey - 6.0 - up, 3.6, 3.0)], SKIN, clip=out)
         x, y = round(ex), round(ey - 7.4 - up)
-        f.g(x - 1, y, ["##4##", "##4##", "0445#"], SKIN)
         f.dot(SKIN, 1, (x - 6, y + 2), (x - 5, y + 3), (x - 5, y + 4), (x - 6, y + 5))
         # the hinge and the jaw
         dn = 0.7 * wide
@@ -251,7 +253,7 @@ class Seer:
             if lip is None:
                 continue
             f.dot("red", 1 if a % 60 else 2, (round(ex + (R + 0.8) * math.cos(b)), round(ey + lip * 0.6 + (R + 0.8) * math.sin(b))))
-        for a in (40, 66, 92, 118, 196, 222, 248, 274, 300, 324):
+        for a in (62, 112, 206, 262, 312):
             b = math.radians(a)
             q = 0.6 * (-up if a > 160 else dn)
             for r in (R + 0.9, R):
@@ -263,7 +265,7 @@ class Seer:
     def eye(self, f, x, y, look, blink, t):
         R = 4.9
         cells = {}
-        ix, iy = x + 1.5 + look[0], y + 0.2 + look[1]
+        ix, iy = x + 2.2 + look[0] * 0.6, y + 0.2 + look[1]  # it looks ahead, never at the player
         for yy in range(int(y - R - 1), int(y + R + 2)):
             for xx in range(int(x - R - 1), int(x + R + 2)):
                 u, v = (xx - x) / R, (yy - y) / R
@@ -274,8 +276,8 @@ class Seer:
                 c = (SIGHT, max(2, min(5, round(s))))
                 r = math.hypot(xx - ix, yy - iy)
                 if r <= 2.9:
-                    c = (SOUL, 1 if r > 2.3 else 3 if yy > iy else 2)
-                    if abs(xx - ix) < 0.8 and abs(yy - iy) < 2.1:
+                    c = ("red", 2 if r > 2.3 else 3)
+                    if abs(xx - ix - 0.8) < 0.8 and abs(yy - iy) < 2.1:
                         c = INK
                 if blink and v < -0.1 + 0.6 * (blink - 1):
                     c = (GROW, 3 if v < -0.5 else 2)
@@ -322,24 +324,23 @@ GHOUL_SHUT = [
     "   2334mn   ",
     "  2344mnnn  ",
     " 23443nnnnn ",
-    " 2344mnnnnnn",
-    " 1234l##nn# ",
-    " 1231k#cmc# ",
-    " 122mnkkK#n ",
-    "  12lmnnlmk ",
-    "   KnKnKnK  ",
-    "   gFgFgFg  ",
-    "   KmKnKnK  ",
-    "    klmmm   ",
+    " 23443nnnnnn",
+    " 1234mnnnnnn",
+    " 1233lmnnnmn",
+    " 1223klmnnk ",
+    "  122kllmm  ",
+    "  11gknnnn  ",
+    "  11kkkkkk  ",
+    "   12lmnnm  ",
+    "    1klmm   ",
 ]
-GHOUL_OPEN = GHOUL_SHUT[:8] + [
-    "   KnKnKnK  ",
-    "  1gFmFmFm  ",
-    "  1gFFFF    ",
-    "  12gfFF    ",
-    "  1kKmFmFm  ",
-    "   kKnKnKn  ",
-    "    klmmm   ",
+GHOUL_OPEN = GHOUL_SHUT[:9] + [
+    "  11gFFFF   ",
+    "  1gFFFFF   ",
+    "  1ggFFF    ",
+    "  12gknnn   ",
+    "   12lmnnm  ",
+    "    1klmm   ",
 ]
 
 
@@ -387,7 +388,7 @@ class Ghoul:
         rags(f, hx + 2, hy - 1, 7, 4, k, drop=0.9, seed=2)
         cyst(f, sx - 3.6, sy - 1.0, 2.3)
         cyst(f, sx - 4.6, sy + 2.2, 1.5)
-        h = Tool(GHOUL_OPEN if mouth else GHOUL_SHUT, [SKIN, "beast_amber", "red", "bone"], (2, 8))
+        h = Tool(GHOUL_OPEN if mouth else GHOUL_SHUT, [SKIN, "beast_amber", "red", "bone"], (2, 8), eye=(8, 4, "socket"))
         f.paint(h.at((sx + 3.0, sy - 2.2), 0 if deg is None or abs(deg) < 7 else deg))
         # near arm, claws out ahead
         limb(f, (sx - 0.6, sy + 1.4), (hand[0] + dx, hand[1] + dy), 5.6, 6.0, -1, (1.7, 1.25, 1.0))
@@ -416,14 +417,14 @@ class Ghoul:
 CALL_HEAD = [
     " 23333444 ",
     " 234444445",
-    " 1233443444",
-    " 10###4###0",
-    " 12#cd4#cd ",
-    "  12##4##4 ",
-    "  1224##40 ",
-    "   nKnKn  ",
+    " 233444445",
+    " 233444445",
+    " 123344444",
+    " 122334433",
+    "  12233444",
+    "  1112222 ",
 ]
-CALL_JAW = ["  1nKnKn ", "   12334 ", "    123  "]
+CALL_JAW = ["  11nnmn ", "   12234 ", "    123  "]
 
 
 #: the crook, upright: its hook opens forward, over a caged light
@@ -506,6 +507,7 @@ class Caller:
         if mouth:
             f.g(hx, hy + 8, ["  1gFFFg", "  1gFFF "], SKIN, SOUL, "red", "bone")
         f.g(hx, hy, CALL_HEAD, SKIN, SOUL, "red", "bone", rim=True)
+        f.eye(hx + 6, hy + 3, "zombie")
         self.crown(f, hx, hy, t, glow)
         crook(f, H, deg, glow, t)
         X, Y = round(H[0]), round(H[1])

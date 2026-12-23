@@ -296,7 +296,8 @@ class Mothling:
                 f.dot("larva", 1 if j else 2, (round(a + x), round(8 + j + y - arch)))
         self.wing(f, X(5, 6 - arch), up, 0)
         hx, hy = round(9 + dx), round(5 + dy - rear)
-        f.g(hx, hy, [" 233 ", "23444", "23#de", "12#cd", " 122 "], "moth_shell", EYE, rim=True)
+        f.g(hx, hy, [" 233 ", "23444", "23444", "12334", " 122 "], "moth_shell", EYE, rim=True)
+        f.eye(hx + 2, hy + 2, "beast")
         if gape:
             f.dot("red", 1, (hx + 3, hy + 4), (hx + 2, hy + 4), (hx + 2, hy + 5)); f.dot("red", 3, (hx + 3, hy + 5), (hx + 4, hy + 4))
             f.dot("bone", 4, (hx + 5, hy + 3), (hx + 3, hy + 6)); f.dot("bone", 5, (hx + 6, hy + 3), (hx + 7, hy + 4), (hx + 4, hy + 7), (hx + 5, hy + 7), (hx + 6, hy + 6))
@@ -437,15 +438,13 @@ class Blightwing:
         x, y = round(x), round(y)
         f.dot("corrode", 2, (x - 1, y), (x, y), (x, y + 1), (x - 8, y), (x - 8, y + 1), (x - 7, y + 1)); f.dot("corrode", 3, (x - 1, y + 1)); f.dot("blight", 1, (x + 3, y - 5), (x + 2, y - 4), (x + 2, y - 3), (x + 1, y - 2))
         self.maw(f, X(26, 18), gape, heat, drip)
-        # brow: a hood of shell, a ram's horn, a row of eyes
+        # brow: a hood of shell, a ram's horn, an eye
         x, y = X(24, 11)
         curve(f, [(x - 1, y - 3), (x + 9, y - 6), (x + 10, y - 15)], 6.6)
         mass(f, [(x, y, 6.4, 5.0), (x + 4, y + 1, 4.4, 3.6)], "blight", None, hi=5, org=o, clip=lambda u, v: v <= y + 2.6 + 0.12 * (u - x))
         x, y = round(x), round(y)
         f.dot("bone", 4, *[(x + i, y + 3) for i in range(-4, 8)]); f.dot("bone", 2, (x - 2, y + 3), (x + 2, y + 3), (x + 6, y + 3))
-        for i, j in ((3, -1), (-3, -1)):
-            f.dot("blight", 0, *[(x + i + u, y + j + v) for u in range(-1, 4) for v in range(-1, 3) if (u, v) not in ((-1, -1), (3, -1), (-1, 2), (3, 2))])
-            f.dot(EYE, 5, (x + i + 1, y + j), (x + i + 2, y + j)); f.dot(EYE, 4, (x + i, y + j), (x + i + 1, y + j + 1)); f.dot(EYE, 3, (x + i + 2, y + j + 1))
+        f.eye(x + 3, y - 1, "beast_big")
         # near wing and case, over the shell
         blur(f, X(16, 8), near - 6, far - 6, 27, 9, "smoke_glass", 0)
         self.casing(f, X(18, 8), op - 6, 23, 0)
@@ -524,11 +523,9 @@ class Mosquito:
             if gape:
                 f.dot("blood", 3, (6, 4), (7, 4), (8, 4), (7, 5), (8, 5), (9, 5)); f.dot("blood", 1, (4, 4), (5, 4))
             tube(f, [(0, 0), (4, 0), (9, 2), (13, 3)], (5.2, 4.8, 2.6, 1.9), "bone", None, hi=5)
-            f.g(1, -2, ["0000 ", "00000", " 0000", "  00 "], "drake_grey")
-            f.dot("blood", 5, (3, -1), (4, -1)); f.dot("blood", 4, (3, 0), (4, 0), (2, -1)); f.dot("blood", 3, (5, 0), (4, 1))
-            f.dot("bone", 1, (9, 0), (10, 1), (6, 3), (-2, 1), (-1, 2), (-3, -1))
-            for i in range(4):
-                f.dot("bone", 5, (6 + i * 2, 5 - (i < 1))); f.dot("bone", 1, (7 + i * 2, 4))
+            f.dot("bone", 1, (9, 0), (10, 1), *[(5 + i, 4) for i in range(9)])
+            f.dot("bone", 5, (9, 5))
+            f.eye(2, -1, "beast_big/blood")
             curve(f, [(1, -3), (1, -11), (-6, -15)], 4.2, "drake_grey")
         return piece(fn, (0, 0))
 

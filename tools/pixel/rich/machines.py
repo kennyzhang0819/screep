@@ -154,9 +154,8 @@ def tank_body(paint, light, trim, extra=None, spikes=None):
             " 12222g1222g12222g122233",
             "  1111 1111 11111 111111",
         ], paint, light, trim, rim=True)
-        # the skull on the glacis, a lamp in each eye
-        f.g(20 + x, 13 + y, ["WWWW", "#W#W", "WWWW", " W W"], "bone", rim=True)
-        f.dot(light, 2, (20 + x, 14 + y), (22 + x, 14 + y))
+        # a lamp on the glacis
+        f.g(21 + x, 14 + y, ["cd", "bc"], "iron", light, rim=True)
         f.g(5 + x, 5 + y, [
             "    3444     ",
             "   3444555   ",
@@ -269,11 +268,11 @@ def walkers():
         "   g3444455h    ",
         "  g344444455h   ",
         " 23344444h4455  ",
-        " 2333AAAAhAAA45 ",
-        "g233AbcdeheedA4h",
-        "g1223AAAAhAAA34h",
-        "gh122333hWh3344h",
-        " gh12223#W#334h ",
+        " 2233344444h445 ",
+        "g2223AAAAAAAA45h",
+        "g1223AbcdeeedA4h",
+        "gh122333333h344h",
+        " gh1222333h334h ",
         "  ghhhhhhhhiih  ",
         "   1122223333   ",
     ]
@@ -367,7 +366,7 @@ def riders():
     LONG = Tool(["...34.....344", "344bb34444555", "233cd33g33444", "122bb22f22333", "......1...122"], ["iron", "fire", "gold"], (1, 2), tip=(13, 2))
 
     def rider(f, x, y, plate, light):
-        f.g(x, y, ["   3445 ", "  344555", " 22AAAAA", " 12Acdee", "  122g3 ", "3444h33 ", "33455h44", "ghhih344"], plate, light, "gold", rim=True)
+        f.g(x, y, ["   3445 ", "  344555", " 2333445", " 223AAAA", " 122cdee", "3444h33 ", "33455h44", "ghhih344"], plate, light, "gold", rim=True)
 
     def trike(paint, light, plate, big=False, extra=None):
         def draw(f, t, rock, layer, siege):
@@ -380,9 +379,9 @@ def riders():
                 "2332334      3445   ",
                 "33bccddddb  bccdde  ",
                 "abbccddddddddddddde5",
-                "ghhihhiihhhhiiWWWh45",
-                "abbbccccccccc3#W#334",
-                " 1111 111111112W2 5 ",
+                "ghhihhiihhhhiihhhh45",
+                "abbbccccccccc3344334",
+                " 1111 1111111122  5 ",
             ], "iron", paint, "gold", rim=True)
             if extra:
                 extra(f, x, y, t)
@@ -398,7 +397,7 @@ def riders():
 
     def drum(f, x, y, t):
         f.g(8 + x, 10 + y, ["3444444445", "2h3333h334", "2333333334", " 22h222h3 "], "steel", "red", "gold", rim=True)
-        f.g(-3 + x, 1 + y, [" 34444 ", "3bcddd4", "3ghhii4", "3b#W#d4", "3bcWcd3", "3ghhih3", "2bbccc3", " 12222 "], "steel", "red", "gold", rim=True)
+        f.g(-3 + x, 1 + y, [" 34444 ", "3bcddd4", "3ghhii4", "3bccdd4", "3bbccd3", "3ghhih3", "2bbccc3", " 12222 "], "steel", "red", "gold", rim=True)
 
     def blades(f, x, y, t):
         f.g(-2 + x, 4 + y, ["45    ", " 345  ", "  3445", "   234"], "steel", rim=True)
@@ -503,20 +502,19 @@ def engine():
             "1222222f222222f222222f2223334",
             " fgghhggghhggghhggghhggghhgg ",
         ], "navy", "fire", "gold", rim=True)
-        # the ram: a great skull with furnace eyes
-        f.g(26 + x, 13 + y, [
-            "  3444  ",
-            " 344455 ",
-            "33444455",
-            "3AA44AA5",
-            "3deA4de5",
-            "3AA44AA4",
-            " 344A44 ",
-            " 2A4A4A ",
-            " 24A4A4 ",
-            "  A3A3  ",
-        ], "bone", "fire", rim=True)
-        f.dot("fire", glow(t), (27 + x, 17 + y), (31 + x, 17 + y))
+        # the ram: a ploughshare on a boss, one lamp over it
+        f.g(26 + x, 12 + y, [
+            " ghh    ",
+            "23344   ",
+            "2333445 ",
+            "12333445",
+            "ghhhhhhii",
+            "122333445",
+            "1122333445",
+            " 1122233345",
+            "  1111222334",
+        ], "steel", "fire", "gold", rim=True)
+        f.dot("fire", glow(t), (28 + x, 14 + y), (29 + x, 14 + y)); f.dot("fire", 3, (28 + x, 15 + y), (29 + x, 15 + y))
         tracks(f, 1, 30, 22, 33, t, (5.5, 11.5, 17.5, 23.5), hub="steel")
         # skirts with buttresses
         for q in (3, 10, 17, 24):
@@ -580,7 +578,7 @@ def ships():
         add(kind, n, 64, ({"idle": fly, "walk": go}, (30, 12), {}))
 
     def mark(f, k, w):
-        f.g(9 + w // 2, 7, ["h W h", "ihWhi", " g#g "], "steel", "steel", "gold")
+        f.g(9 + w // 2, 7, ["h   h", "ihhhi", " gig "], "steel", "steel", "gold")
     make("hauler", 32, 4, "steel", "cyan", "gold", extra=mark)
 
     def door(f, k, w):

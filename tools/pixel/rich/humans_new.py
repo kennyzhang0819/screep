@@ -3,7 +3,7 @@ ambulance, and the gun the drone-ship drops."""
 import math
 import core
 from core import Fig, Tool, PACK, rnd
-from rig import Human, Pose, SMALL, AIMS, register
+from rig import face, look,  Human, Pose, SMALL, AIMS, register
 from machines import add
 import fx
 
@@ -44,13 +44,13 @@ def raider():
             f.paint(PISTOL.at(p.hand2, p.kw.get("deg2", p.deg)))
 
     def head(f, x, y, p):
-        f.g(x, y + 2, ["    bcdd  ", "   bccdde ", "   bcd#d# ", "   bccddde", "    234454", "    122233", "     abb  "], "steel", "skin", rim=True)
-        f.dot("fire", 4, (x + 8, y + 7))
+        face(f, x, y)
         # white hair blown back
         k = 1 if turn(p.t) > 0 else 0
         f.g(x - 1, y - 1, [["  5  45 5 ", " 44 34455 ", "  3444255 ", "45 34 34  ", " 3342     ", "   2      "], [" 5   5 45 ", "  44 34455", " 33444255 ", "  3334 34 ", "4432      ", "   2      "]][k], "bone", rim=True)
         # the scarf: a knot and a long tail over the pack
         f.g(x + 3, y + 7, ["bcdde", "abccd"], "iron", "cloth", rim=True)
+        look(f, x, y)
         n = 11 if p.kw.get("burn", 0) else 9
         cells = {}
         for i in range(n):
