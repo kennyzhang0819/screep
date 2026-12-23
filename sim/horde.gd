@@ -90,11 +90,10 @@ static func strike(sim: RefCounted, b: Dictionary, s: Dictionary, foe: Dictionar
 		fall(sim, b, s)
 		sim.events.append({"type": "kill", "id": b.id, "kind": b.kind, "pos": b.pos})
 		return true
-	var hook: bool = s.has("hooks") and foe.get("air", false)
-	if hook or s.has("spit") and not sim.hidden(foe):
+	if s.has("hooks") and not sim.hidden(foe):
 		var far: float = b.pos.distance_to(foe.pos)
-		var time: float = maxf(0.15, far / (s.hooks.speed if hook else s.spit))
-		sim.zones.append({"kind": "hook" if hook else "gob", "from": b.pos, "pos": b.pos, "to": foe.pos, "target": foe.id, "dmg": dmg, "radius": 0.0, "t": time, "time": time})
+		var time: float = maxf(0.15, far / s.hooks)
+		sim.zones.append({"kind": "hook", "from": b.pos, "pos": b.pos, "to": foe.pos, "target": foe.id, "dmg": dmg, "radius": 0.0, "t": time, "time": time})
 		return true
 	if s.has("smash"):
 		for list: Array in [sim.units, sim.turrets]:
@@ -121,7 +120,7 @@ static func fall(sim: RefCounted, b: Dictionary, s: Dictionary) -> void:
 
 ## Once a tick for every zone. True when the kind is the horde's own.
 static func zone(sim: RefCounted, z: Dictionary) -> bool:
-	if z.kind in ["gob", "hook"]:
+	if z.kind == "hook":
 		var x: Dictionary = sim._squad_body(z.target)
 		if not x.is_empty():
 			z.to = x.pos

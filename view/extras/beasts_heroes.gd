@@ -23,14 +23,13 @@ const TRICKS := {
 	"runner": ["Runner's Legs", "Walks {speed} tiles a second and bites {rate} times a second."],
 	"brute": ["Brute's Shell", "Armor {passive.armor}."],
 	"slinger": ["Slinger's Hooks", "Throws hooks up to {range} tiles, at flyers too: {dmg!} damage."],
-	"spitter": ["Spitter's Acid", "Spits up to {range} tiles: {dmg!} damage within {splash} tiles."],
 	"bloater": ["Bloater's Bile", "The next bite bursts for {passive.bloat.dmg} damage within {passive.bloat.radius} tiles."],
 	"seer": ["Seer's Eye", "Zombies within {passive.sight.radius} tiles take {passive.sight.more%} more damage."],
 	"ghoul": ["Ghoul's Wings", "Flies over walls, into any room, and bites flyers."],
 	"caller": ["Caller's Crown", "Raises {passive.calls.n} fallen zombies on your side every {passive.calls.every} s, for {passive.calls.time} s."],
 	"hulk": ["Hulk's Fists", "Huge. {dmg!} damage to all within {cleave} tiles of the target, armor {passive.armor}."],
 }
-const GLOW := {"basic": "red", "runner": "orange", "brute": "stone", "slinger": "steel", "spitter": "gold", "bloater": "pink", "seer": "white", "ghoul": "red", "caller": "white", "hulk": "leather"}
+const GLOW := {"basic": "red", "runner": "orange", "brute": "stone", "slinger": "steel", "bloater": "pink", "seer": "white", "ghoul": "red", "caller": "white", "hulk": "leather"}
 
 var v: Node2D
 var _time := 0.0

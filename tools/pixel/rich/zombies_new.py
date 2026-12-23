@@ -1,4 +1,4 @@
-"""The horde's specialists: runner, spitter, seer, ghoul and gravecaller, with the acid and the opening grave.
+"""The horde's specialists: runner, seer, ghoul and gravecaller, with the opening grave.
 
 One family: rotten green flesh, purple growths, scraps of the dead empire's cloth and metal, and one
 sickly light on each. Limbs and trunks are `mass`; heads are ASCII pieces turned with `Tool`.
@@ -201,154 +201,6 @@ class Runner:
                     self.draw((6.0, 9.0), (14.6, 8.8), (20.0, G), (21.0, G), (0.0, G), (4.0, G), t=0.75, arch=0.8, deg=14, mouth=0)],
             "rest": [self.draw((4.5, 9.2), (13.0, 8.4), (17.6, G), (15.0, G), (1.0, G), (4.6, G), t=0.85, arch=1.4, deg=8, mouth=0),
                      self.draw((3.2, 9.2), (11.8, 8.0), (16.0, G), (12.0, G), (1.2, G), (5.0, G), t=1.0, arch=1.4, deg=4, mouth=0)],
-        }
-
-
-# =================================================================================================
-# SPITTER: a neck like a hose, and what it carries in the bend of it
-# =================================================================================================
-
-SPIT_SHUT = [
-    "   34444    ",
-    "  3444445   ",
-    " 234444445  ",
-    " 23444444445",
-    " 1233#004#0 ",
-    " 122#cd#0cd ",
-    " 1223##0445 ",
-    "  112nKnKnKn",
-    "  12gFFFFFd ",
-    "  122KnKnKe ",
-    "   122333   ",
-]
-SPIT_OPEN = [
-    "   34444    ",
-    "  34444455  ",
-    " 23444444455",
-    " 2344#004#0 ",
-    " 123#cd#0cd4",
-    " 1223##044Kn",
-    "  112KnKnF  ",
-    "  12gFFFFcd ",
-    "  12gFFFcdee",
-    "  122gFFFcd ",
-    "   122KgFF  ",
-    "    122KnKn ",
-    "     112233 ",
-]
-
-
-class Spitter:
-    n = 20
-    NECK = [(9.0, 8.0), (4.0, 1.5), (6.5, -5.6), (13.0, -4.6)]
-
-    def draw(self, d=(0, 0), feet=((5.0, 0), (10.6, 0)), neck=None, deg=6, sac=3.6, bag=(11.6, 4.0), mouth=0, t=0.0, hand=(14, 15), hand2=(15.5, 14), drip=True):
-        f = Fig()
-        dx, dy = d
-        neck = neck or self.NECK
-        ctl = [(x + dx * (0.4 + 0.6 * (i > 0)), y + dy) for i, (x, y) in enumerate(neck)]
-
-        def at(k):
-            m = 1 - k
-            return tuple(m ** 3 * ctl[0][i] + 3 * m * m * k * ctl[1][i] + 3 * m * k * k * ctl[2][i] + k ** 3 * ctl[3][i] for i in (0, 1))
-        pts = [at(i / 8.0) for i in range(9)]
-        bx, by = 7.6 + dx, 11.6 + dy
-        limb(f, (bx + 3, by - 1.6), (hand2[0] + dx, hand2[1] + dy), 3.8, 3.8, -1, (1.2, 1.0, 0.9), dark=1)
-        claw(f, hand2[0] + dx, hand2[1] + dy, 60, L=2.2, dark=1)
-        self.leg(f, (bx + 1.8, by + 2.0), feet[1], 1)
-        # the parasite rides the back
-        for x, y, r in ((3.0, 8.6, 2.5), (1.8, 12.0, 2.0)):
-            cyst(f, x + dx, y + dy + 0.3 * wave(t, x), r)
-        self.leg(f, (bx - 1.4, by + 2.2), feet[0], 0)
-        mass(f, [(bx, by + 0.4, 4.4, 3.9), (bx + 0.9, by - 2.4, 3.6, 3.0)], SKIN)
-        # rag skirt under a chain
-        f.g(round(bx) - 5, round(by) + 1, [" cdcdcdcd ", " 23333443 ", " 1232334  ", "  1 23 2  "], RAG, "iron", rim=True)
-        c = (bag[0] + dx, bag[1] + dy)
-        tube(f, pts, (2.9, 2.5, 2.2, 2.0, 2.0, 2.0, 2.0, 2.0, 2.1), SKIN)
-        # rings of the windpipe
-        for i in range(1, 8):
-            p, q = pts[i], pts[min(8, i + 1)]
-            ux, uy = q[0] - p[0], q[1] - p[1]
-            L = max(0.1, math.hypot(ux, uy))
-            nx, ny = -uy / L, ux / L
-            for o in (-0.9, 0.0, 0.9):
-                f.dot(SKIN, 1 if o > 0 else 2, (round(p[0] + nx * o), round(p[1] + ny * o)))
-        self.sac(f, c, sac, t, pts)
-        # an iron collar, burst from its hasp
-        p = pts[1]
-        f.g(round(p[0]) - 3, round(p[1]) - 1, ["23444 ", "12h344", " 1122 "], "iron", RAG, "gold", rim=True)
-        h = Tool(SPIT_OPEN if mouth else SPIT_SHUT, [SKIN, ACID, "red", "bone"], (2, 7))
-        e = pts[8]
-        f.paint(h.at((e[0] + 0.5, e[1] + 0.4), deg if abs(deg) > 11 else 0))
-        if drip and not mouth:
-            y = int(4 * (t % 1.0))
-            f.dot(ACID, 4, (round(e[0] + 9), round(e[1] + 3 + y)))
-            f.dot(ACID, 3, (round(e[0] + 9), round(e[1] + 2 + y)))
-        limb(f, (bx + 1.0, by - 1.4), (hand[0] + dx, hand[1] + dy), 4.0, 4.0, -1, (1.5, 1.15, 1.0))
-        claw(f, hand[0] + dx, hand[1] + dy, 65, L=2.6)
-        return f
-
-    def sac(self, f, c, r, t, pts):
-        """The throat, let down into a pouch: skin at the jaw, thinner and brighter to its foot."""
-        r = r + 0.2 * wave(t)
-        chin, mid = pts[8], pts[6]
-        blobs = [(c[0], c[1], r, r * 1.05)]
-        for k in (0.0, 0.25, 0.5, 0.75):
-            q = 1.3 + (r - 1.3) * k ** 0.8
-            blobs.append((chin[0] + (c[0] - chin[0]) * k, chin[1] + 1.5 + (c[1] - chin[1] - 1.5) * k, q, q))
-            blobs.append((mid[0] + (c[0] - mid[0]) * k, mid[1] + 1.0 + (c[1] - mid[1] - 1.0) * k, q * 0.9, q * 0.9))
-        cells = {}
-        for y in range(int(min(b[1] - b[3] for b in blobs)) - 1, int(max(b[1] + b[3] for b in blobs)) + 2):
-            for x in range(int(min(b[0] - b[2] for b in blobs)) - 1, int(max(b[0] + b[2] for b in blobs)) + 2):
-                e = max(1 - math.hypot((x - b[0]) / b[2], (y - b[1]) / b[3]) for b in blobs)
-                if e < 0:
-                    continue
-                q = math.hypot(x - c[0] - r * 0.12, y - c[1] - r * 0.1) / r
-                s = 5.4 - 2.9 * q - (0.9 if e < 0.22 else 0.0)
-                a = math.atan2(y - c[1], x - c[0])
-                if 0.45 < q < 1.0 and abs(math.sin(a * 2.0 + 0.9 + q * 1.2)) < 0.15:
-                    s -= 1.4
-                if s < 1.7:
-                    cells[x, y] = (SKIN, 3 if e > 0.3 else 2)
-                else:
-                    cells[x, y] = (ACID, max(2, min(5, round(s))))
-        f.paint(cells)
-        f.dot(ACID, 5, (round(c[0] - r * 0.4), round(c[1] - r * 0.4)), (round(c[0] - r * 0.4) - 1, round(c[1] - r * 0.4) + 1))
-
-    def leg(self, f, hip, foot, dark):
-        G = self.n - 1.4
-        b = (foot[0], G - foot[1])
-        limb(f, hip, b, 3.4, 3.4, 1, (2.0, 1.4, 1.1), dark=dark)
-        x, y = round(b[0]), round(b[1])
-        f.dot(SKIN, 3 - dark, (x, y), (x + 1, y), (x + 2, y))
-        f.dot("bone", 4 - dark, (x + 3, y))
-
-    def anims(self):
-        def step(k):
-            def foot(p):
-                a = TAU * p
-                return (7.4 + 4.0 * math.cos(a), max(0.0, -math.sin(a)) * 2.6)
-            s = wave(k)
-            bob = -1 if int(k * 8) % 4 in (2, 3) else 0
-            nod = 1.5 * wave(k, -0.12)
-            lag = 0.9 * wave(k, -0.3)
-            return self.draw(d=(0, bob), feet=(foot(k), foot(k + 0.5)), t=k, sac=3.6, bag=(11.6 + lag, 4.2 - 0.4 * bob),
-                             neck=[(9.0, 8.0), (4.0 - nod * 0.4, 1.5), (6.5 + nod, -5.6 + nod * 0.3), (13.0 + nod, -4.4 + nod * 0.6)], deg=6 + 5 * wave(k, -0.2),
-                             hand=(13.5 + 1.8 * s, 15), hand2=(15 - 1.8 * s, 14.4))
-
-        def still(t):
-            return self.draw(t=t, sac=3.6 + 0.4 * wave(t), neck=[(9.0, 8.0), (4.0, 1.5 + 0.4 * wave(t)), (6.5, -5.6 + 0.5 * wave(t, 0.1)), (13.0, -4.6 + 0.9 * wave(t, 0.15))], hand=(14, 15 + 0.5 * wave(t)))
-        return {
-            "idle": [still(i / 4.0) for i in range(4)],
-            "walk": [step(i / 8.0) for i in range(8)],
-            "wind": [self.draw(d=(-1, 0), sac=4.5, bag=(11.0, 3.4), neck=[(9.0, 8.0), (3.0, 1.5), (3.8, -7.0), (10.5, -6.8)], deg=-2, t=0.1, hand=(13, 14), hand2=(15, 13), drip=False),
-                     self.draw(d=(-1, 0), sac=5.4, bag=(11.0, 2.8), neck=[(9.0, 8.0), (1.8, 2.0), (1.6, -7.4), (8.0, -8.2)], deg=-12, t=0.2, hand=(13, 14), hand2=(15, 13), drip=False),
-                     self.draw(d=(-2, 0), sac=6.3, bag=(11.0, 2.2), neck=[(9.0, 8.0), (0.0, 3.0), (-1.0, -7.0), (5.6, -9.4)], deg=-22, t=0.3, hand=(13, 14), hand2=(15.5, 13), drip=False)],
-            "hit": [self.draw(d=(2, 0), feet=((4, 0), (13, 0)), sac=3.0, bag=(14.6, 4.4), neck=[(9.0, 8.0), (8.6, -1.0), (15.0, -3.6), (20.0, 0.6)], deg=6, mouth=1, t=0.5, hand=(6, 13), hand2=(9, 13)),
-                    self.draw(d=(3, 1), feet=((4, 0), (14, 0)), sac=2.2, bag=(14.6, 4.6), neck=[(9.0, 8.0), (11.5, 1.0), (16.0, -0.6), (21.5, 3.6)], deg=16, mouth=1, t=0.6, hand=(4, 12), hand2=(7, 13)),
-                    self.draw(d=(2, 1), feet=((4, 0), (13, 0)), sac=1.9, bag=(13.6, 5.8), neck=[(9.0, 8.0), (11.0, 2.0), (14.5, 1.4), (18.5, 6.0)], deg=30, t=0.7, hand=(8, 15), hand2=(10, 14))],
-            "rest": [self.draw(d=(1, 1), feet=((5, 0), (12, 0)), sac=2.4, bag=(12.4, 4.4), neck=[(9.0, 8.0), (8.5, 1.0), (11.5, -2.2), (16.6, 0.6)], deg=20, t=0.8, hand=(12, 15), hand2=(14, 14)),
-                     self.draw(sac=3.0, neck=[(9.0, 8.0), (5.0, 1.5), (8.0, -4.6), (14.0, -3.0)], deg=12, t=1.0)],
         }
 
 
@@ -723,66 +575,9 @@ class Caller:
 # EFFECTS
 # =================================================================================================
 
-def spit_sheet():
-    """A gob that wobbles as it tumbles, dragging two drops round it."""
-    row, c, m = [], 19, 9
-    for k in range(8):
-        t = k / 8.0
-        a = TAU * t
-        lobes = [(0.0, 0.0, 4.0), (2.4 * math.cos(a), 2.4 * math.sin(a), 2.9), (2.8 * math.cos(a + 2.5), 2.8 * math.sin(a + 2.5), 2.2)]
-        px = {}
-        for y in range(c):
-            for x in range(c):
-                q = max(1 - math.hypot(x - m - lx, y - m - ly) / r for lx, ly, r in lobes)
-                if q > 0:
-                    lit = -0.10 * (x - m) - 0.22 * (y - m)
-                    px[x, y] = (ACID, max(1, min(5, round(2.2 + 1.9 * q + lit))))
-        px[m - 1, m - 2] = px[m - 2, m - 1] = (ACID, 5)
-        for q, b in ((7.0, a + 3.6), (6.0, a + 1.4)):
-            x, y = round(m + q * math.cos(b)), round(m + q * math.sin(b))
-            px[x, y] = (ACID, 4)
-            px.setdefault((x + 1, y), (ACID, 3))
-        row.append(fx.lined(px))
-    fx.sheet("spit_zombies", c, [row], names=["acid"])
-
-
 def patchy(x, y):
     """Scatter in clumps of two pixels, for things that eat away instead of fading."""
     return 0.7 * rnd(x // 2, y // 2, 31) + 0.3 * rnd(x, y, 32)
-
-
-def splash_sheet():
-    """The gob bursting: tongues thrown up and out, their tips breaking off as drops, then a pool that
-    eats itself away."""
-    c, m, g, row = 37, 18, 23, []
-    tongues = [(-172, 11, 3.0), (-147, 14, 3.4), (-118, 13, 3.2), (-90, 16, 3.8), (-61, 12, 3.2), (-34, 15, 3.4), (-9, 11, 3.0)]
-    for k in range(8):
-        f = Fig()
-        rx, ry = (3.5, 6.5, 9, 10.5, 11, 11, 10.5, 10)[k], (2, 2.8, 3.6, 4.2, 4.4, 4.4, 4.2, 4.0)[k]
-        gone = (0, 0, 0, 0, 0.12, 0.34, 0.58, 0.8)[k]
-        for y in range(g - 7, g + 8):
-            for x in range(m - 15, m + 16):
-                u, v = (x - m) / rx, (y - g) / ry
-                q = math.hypot(u, v) / (1.0 + 0.13 * math.sin(5 * math.atan2(v, u) + 1))
-                if q <= 1 and patchy(x, y) > gone * (0.65 + 0.5 * q):
-                    s = 3.5 - 0.22 * k - (1.0 if q > 0.78 and v > 0 else 0) + (1.0 if v < -0.3 and q > 0.55 and k < 5 else 0)
-                    f.put(x, y, ACID, max(1, min(5, round(s))))
-        out, back = (0.45, 0.85, 1.0, 1.05, 1.0, 0, 0, 0)[k], (0.0, 0.0, 0.2, 0.55, 0.8, 1, 1, 1)[k]
-        for i, (deg, L, w) in enumerate(tongues):
-            b = math.radians(deg)
-            sag = (0, 0, 1.0, 3.5, 8.0, 0, 0, 0)[k]
-            at = lambda q: (m + (2 + L * q) * math.cos(b), g - 1 + (2 + L * q) * math.sin(b) * 0.95 + sag * q * q)
-            if k > 4:
-                continue
-            if back < 0.5:
-                # the tongue itself, thick at the foot
-                spike(f, at(back), at(out), w, ACID, rim=False)
-            x, y = at(out)
-            r = (0, 1.2, 1.6, 1.5, 1.1)[k]
-            if r and y < g + 3:
-                f.ball(x, y, r, r, ACID, lo=3, hi=5, rim=False)
-        row.append(fx.lined(f.px) if k < 5 else dict(f.px))
-    fx.sheet("splash_zombies", c, [row], names=["acid"])
 
 
 def grave_sheet():
@@ -875,14 +670,12 @@ def grave_sheet():
 
 
 def build_fx():
-    spit_sheet()
-    splash_sheet()
     grave_sheet()
 
 
 def build(only=None):
-    # tips as they stand in the first frame of the blow: jaws, mouth, hand, claws, the light in the crook
-    todo = {"runner": (Runner, 64, (28, 12), {}), "spitter": (Spitter, 64, (31, 2), {}), "seer": (Seer, 64, (23, 9), {}),
+    # tips as they stand in the first frame of the blow: jaws, hand, claws, the light in the crook
+    todo = {"runner": (Runner, 64, (28, 12), {}), "seer": (Seer, 64, (23, 9), {}),
             "ghoul": (Ghoul, 88, (27, 9), {}), "caller": (Caller, 88, (26, -5), {"foot_tip": (22, 23)})}
     for kind, (cls, cell, tip, more) in todo.items():
         if not only or kind in only:

@@ -202,8 +202,6 @@ func unit_stats(u: Dictionary) -> Array:
 func bug_stats(b: Dictionary) -> Array:
 	var s: Dictionary = D.BUGS[b.kind]
 	var far := Words.num(s.reach)
-	if s.has("hooks"):
-		far += ", %s air" % Words.num(s.hooks.reach)
 	var held: bool = b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("pin", 0.0) > 0.0
 	var out: Array = [["Hits", Horde.hits(s)], ["Rate", Words.num(s.rate) + "/s"], ["Range", far], ["Speed", Words.num(0.0 if held else v.sim.bug_speed(b))]]
 	if s.has("armor"):
@@ -216,8 +214,6 @@ static func bug_damage(kind: String) -> String:
 	if s.has("burst"):
 		return "%s damage, once" % Words.num(s.burst.dmg)
 	var said := "%s damage" % Words.num(s.dmg)
-	if s.has("hooks"):
-		said += ", %s vs flyers" % Words.num(s.hooks.dmg)
 	for weight: String in s.get("bonus", {}):
 		said += ", +%s vs %s" % [Words.num(s.bonus[weight]), weight]
 	return said

@@ -13,7 +13,7 @@ const PACKS := ["humans", "beasts", "plants", "specials", "later"]
 const STATUSES := ["implemented", "in_progress", "designed", "idea", "merged", "cut"]
 const ABILITIES := ["", "none", "passive", "mode", "auto", "active"]
 ## Kinds the squad game already uses for bugs, turrets and the hive.
-const RESERVED := ["basic", "brute", "slinger", "runner", "spitter", "bloater", "seer", "ghoul", "caller", "hulk", "fast", "tank", "boss", "glue", "flame", "mortar", "lightning", "laser", "autogun", "stew", "briar", "base", "stone", "hive"]
+const RESERVED := ["basic", "brute", "slinger", "runner", "bloater", "seer", "ghoul", "caller", "hulk", "fast", "tank", "boss", "glue", "flame", "mortar", "lightning", "laser", "autogun", "stew", "briar", "base", "stone", "hive"]
 ## Bug and turret emoji, so a unit never looks like an enemy or a turret.
 const RESERVED_EMOJI := ["🧟", "🧟‍♂️", "🪳", "🪲", "🦂", "🕷️", "🍯", "🔥", "💣", "⚡", "🔦", "🪨", "🏰"]
 

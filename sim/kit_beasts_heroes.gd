@@ -12,7 +12,7 @@ const FLIGHT := 11.0 # tiles a second young are lobbed at
 const TOUCH := 1.0 # how near a zombie must be for a landing puffer to burst at once
 const ANEW := 2.0 # seconds left of a trick at which a scripted player looks for the next meal
 ## What a scripted player makes of each trick.
-const TASTE := {"hulk": 9.0, "brute": 5.0, "spitter": 4.0, "caller": 4.0, "bloater": 4.0, "seer": 3.0, "ghoul": 2.0, "slinger": 3.0, "runner": 2.0, "basic": 1.0}
+const TASTE := {"hulk": 9.0, "brute": 5.0, "caller": 4.0, "bloater": 4.0, "seer": 3.0, "ghoul": 2.0, "slinger": 3.0, "runner": 2.0, "basic": 1.0}
 
 static var _forms := {} # kind + trick -> its stats with that trick
 

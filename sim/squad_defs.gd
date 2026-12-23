@@ -53,10 +53,10 @@ const AUTO := {"crowd": 3, "hurt": 0.7} # an ability fires by itself at this man
 const HORDE := [
 	{"slinger": [2, 4]},
 	{"slinger": [3, 5], "runner": [6, 14], "brute": [0, 2]},
-	{"slinger": [3, 5], "runner": [6, 10], "brute": [2, 4], "spitter": [2, 6]},
-	{"slinger": [4, 6], "runner": [6, 10], "brute": [2, 4], "spitter": [3, 5], "bloater": [2, 6], "seer": [1, 2]},
-	{"slinger": [3, 5], "runner": [5, 7], "brute": [3, 4], "spitter": [3, 5], "bloater": [2, 4], "seer": [1, 2], "ghoul": [3, 6], "caller": [1, 2]},
-	{"slinger": [3, 5], "runner": [4, 5], "brute": [4, 6], "spitter": [3, 4], "bloater": [2, 4], "seer": [1, 2], "ghoul": [4, 7], "caller": [1, 2], "hulk": [0, 2]},
+	{"slinger": [3, 5], "runner": [6, 10], "brute": [2, 4], "bloater": [1, 3]},
+	{"slinger": [4, 6], "runner": [6, 10], "brute": [2, 4], "bloater": [2, 6], "seer": [1, 2]},
+	{"slinger": [3, 5], "runner": [5, 7], "brute": [3, 4], "bloater": [2, 4], "seer": [1, 2], "ghoul": [3, 6], "caller": [1, 2]},
+	{"slinger": [3, 5], "runner": [4, 5], "brute": [4, 6], "bloater": [2, 4], "seer": [1, 2], "ghoul": [4, 7], "caller": [1, 2], "hulk": [0, 2]},
 ]
 const PICK := 1.5 # how close to the click a bug or ally must be for an ability aimed at one body
 const BOUNCE := {"range": 3.0, "keep": 0.6} # how far a bouncing shot jumps, and the share of its damage it keeps
@@ -69,7 +69,8 @@ const FORMATION := 6.0 # a group no wider than this keeps its shape when sent pa
 const TURN := 17.4 # radians a second: units turn almost at once, as in classic RTS
 ## Wind-up before a hit by role; a move order during it cancels the attack (stutter step).
 const WINDUP := {"melee": 0.12, "ranged": 0.1, "lob": 0.2}
-const AGGRO := 1.7 # how close a squad body must be before a bug turns to fight it
+const AGGRO := 5.0 # how close a squad body must be before a bug turns to fight it: a Zealot's scan range
+const SORE := 3.0 # seconds a bug shot from farther than that goes after whoever shot it
 const LEASH := 3.0 # an idle unit chases this far past its range
 const SETTLE := 1.0 # an idle unit nudged less than this stays put instead of walking back
 const SEPARATE := 0.5 # share of an overlap undone per tick: bodies ease apart over a few ticks
@@ -115,7 +116,7 @@ const EFFECTS := {
 
 ## Room layouts live in ROOM_DIR, one JSON each: a name and rows of cells, all ROOM_SIZE (see docs/squad.md).
 const ROOM_DIR := "res://data/squad/rooms/"
-const ROOM_SIZE := Vector2i(17, 13)
+const ROOM_SIZE := Vector2i(15, 11)
 const HALL := 5 # halls are this many cells long, and as wide
 const NEST_YARD := ROOM_SIZE # the nest's; what finds no room in it waits inside
 ## Where the rooms of a run sit in a grid of 3 by 3, from the base out along the bugs' way to the nest, which
@@ -147,24 +148,22 @@ const FEATURE_IDS := ["", "plinth", "shrine", "high", "sandbag", "tar"]
 ## thrall (the unit it becomes when turned), armor (flat cut from every hit) and bonus, extra damage per
 ## bite against one weight. `name`, `desc` (numbers filled in by view/words.gd) and `trick`, its card's
 ## last tag, are for the player. The other keys are the tricks in sim/horde.gd; `air` flies over
-## ground and rock. On the ground only a kind with `hooks` can touch a flyer.
+## ground and rock. On the ground only a kind with `hooks` (how fast they fly) can touch a flyer.
 const BUGS := {
 	"basic": {"name": "Zombie", "desc": "Walks up and bites. Light units take {bonus.light} more.",
 		"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5, "weight": "light", "bonus": {"light": 4.0}, "thrall": "thrall"},
 	"brute": {"name": "Brute", "trick": "Armored", "desc": "Slow and tough: its armor takes {armor} off every hit.",
 		"hp": 520.0, "dmg": 40.0, "rate": 0.7, "reach": 0.2, "speed": 1.15, "r": 0.75, "weight": "heavy", "armor": 4.0, "thrall": "thrall_brute"},
-	"slinger": {"name": "Slinger", "trick": "Hooks flyers", "desc": "Throws hooks at flyers within {hooks.reach} tiles for {hooks.dmg} damage.",
-		"hp": 130.0, "dmg": 12.0, "rate": 0.8, "reach": 0.1, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "hooks": {"reach": 6.5, "dmg": 26.0, "speed": 11.0}},
+	"slinger": {"name": "Slinger", "trick": "Hooks", "desc": "Throws hooks {reach} tiles, at ground troops and flyers.",
+		"hp": 130.0, "dmg": 26.0, "rate": 0.8, "reach": 6.5, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "hooks": 11.0},
 	"runner": {"name": "Runner", "trick": "Fast", "desc": "Twice as fast as a zombie, with half the health.",
 		"hp": 75.0, "dmg": 9.0, "rate": 2.0, "reach": 0.1, "speed": 3.4, "r": 0.4, "weight": "light", "thrall": "thrall"},
-	"spitter": {"name": "Spitter", "trick": "Acid", "desc": "Spits acid {reach} tiles, over whoever stands in front.",
-		"hp": 110.0, "dmg": 20.0, "rate": 0.55, "reach": 4.5, "speed": 1.4, "r": 0.5, "weight": "light", "thrall": "thrall", "spit": 9.0},
 	"bloater": {"name": "Bloater", "trick": "Bursts", "desc": "Bursts when it dies or bites: {burst.dmg} damage to ground units within {burst.radius} tiles.",
 		"hp": 240.0, "dmg": 1.0, "rate": 2.0, "reach": 0.1, "speed": 1.25, "r": 0.65, "weight": "light", "thrall": "thrall", "burst": {"radius": 1.6, "dmg": 90.0, "fuse": 0.25}},
 	"seer": {"name": "Seer", "trick": "Sees hidden", "desc": "Hidden and buried units within {sees} tiles are seen by all.",
 		"hp": 130.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "sees": 5.0},
 	"ghoul": {"name": "Ghoul", "trick": "Hunts shooters", "desc": "Flies over fighters to whoever shoots or heals, up to {hunts} tiles away.",
-		"hp": 100.0, "dmg": 14.0, "rate": 1.2, "reach": 0.2, "speed": 2.4, "r": 0.45, "weight": "light", "thrall": "thrall", "air": true, "hunts": 3.0},
+		"hp": 100.0, "dmg": 14.0, "rate": 1.2, "reach": 0.2, "speed": 2.4, "r": 0.45, "weight": "light", "thrall": "thrall", "air": true, "hunts": 5.0},
 	"caller": {"name": "Gravecaller", "trick": "Raises dead", "desc": "Raises {raise.n} fallen light zombies every {raise.every} s, with {raise.hp%} of their health.",
 		"hp": 170.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.3, "r": 0.5, "weight": "light", "thrall": "thrall", "keeps": 5.0, "raise": {"n": 2, "every": 7.0, "reach": 5.0, "hp": 0.6, "time": 0.8}},
 	"hulk": {"name": "Hulk", "trick": "Smashes", "desc": "Its fists hit every ground unit within {smash} tiles of the target.",

@@ -92,16 +92,10 @@ static func _tricks(t: SceneTree) -> void:
 	var ghoul := B._still(t, got[0], got[2] + Vector2(5.5, 0), "ghoul")
 	t.run(got[0], 1.5)
 	t.expect(ghoul.hp < 1e6 and got[1].pos.distance_to(got[2]) < 0.1, "a slinger's hooks reach a flyer from where it stands")
-	# spitter: splash at range.
-	got = _fed(t, "spitter")
-	var front := B._still(t, got[0], got[2] + Vector2(4.5, 0))
-	var mate := B._still(t, got[0], got[2] + Vector2(5.4, 0.6))
-	t.run(got[0], 1.5)
-	t.expect(front.hp < 1e6 and mate.hp < 1e6, "a spitter's acid splashes from afar")
 	# bloater: one bite bursts.
 	got = _fed(t, "bloater")
-	front = B._still(t, got[0], got[2] + Vector2(1.4, 0))
-	mate = B._still(t, got[0], got[2] + Vector2(2.9, 1.2))
+	var front := B._still(t, got[0], got[2] + Vector2(1.4, 0))
+	var mate := B._still(t, got[0], got[2] + Vector2(2.9, 1.2))
 	t.run(got[0], 0.6)
 	var bloat: Dictionary = base.ability.tricks.bloater.passive.bloat
 	t.expect(is_equal_approx(1e6 - mate.hp, bloat.dmg) and not got[1].has("trick"), "a bloater's makes one bite burst, and is used up (%s)" % (1e6 - mate.hp))

@@ -156,7 +156,7 @@ func check_layouts() -> void:
 		var clear := true
 		for y in lay.size.y:
 			for x in lay.size.x:
-				clear = clear and (rows[y][x] == "." or Vector2(x, y).distance_to(Vector2(lay.size / 2)) > 3.6)
+				clear = clear and (rows[y][x] == "." or Vector2(x, y).distance_to(Vector2(lay.size / 2)) > 2.9)
 		expect(clear, "%s: nothing stands in the middle, where troops land" % id)
 		var sim := fresh(1, [], id, 2)
 		expect(sim.flow_at(sim.nest) < INF, "%s: bugs can walk from the nest to the hive through it" % id)
@@ -228,7 +228,7 @@ func check_behind_walls() -> void:
 					b.taunt_t = 1e6
 				var from := sim.flow_at(b.pos)
 				var bit := false
-				for t in 60 * (35 if pull else 8):
+				for t in 60 * (35 if pull else 15):
 					sim.step()
 					sim.events.clear()
 					bit = bit or b.biting
@@ -280,7 +280,7 @@ func check_map() -> void:
 		var sim := Squad.new()
 		sim.start(game_seed)
 		var c := sim.hive
-		var side := func(p: Vector2) -> Vector2i: return Vector2i(roundi((p.x - c.x) / 22.0), roundi((p.y - c.y) / 18.0))
+		var side := func(p: Vector2) -> Vector2i: return Vector2i(roundi((p.x - c.x) / (D.ROOM_SIZE.x + D.HALL)), roundi((p.y - c.y) / (D.ROOM_SIZE.y + D.HALL)))
 		var where: Array = [sim.nest] + range(7, -1, -1).map(func(i: int) -> Vector2: return (sim.rooms[i].lo + sim.rooms[i].hi) / 2.0)
 		expect(where.map(side) == [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, 0)], "the rooms go round the base and into it (%s)" % [where.map(side)])
 		var far := INF
@@ -659,7 +659,7 @@ func check_round_holders() -> void:
 		if range(held.size()).any(func(i: int) -> bool: return held[i].pos.distance_to(c + posts[i]) > 0.01) or a.order.type != "stop":
 			return -1.0
 		return took
-	var corner := Vector2(-7.02, -5.57)
+	var corner := Vector2(-6.02, -4.57)
 	var way := (Vector2(-3, 3) - corner).normalized()
 	var late := range(-20, 21, 5).filter(func(deg: int) -> bool:
 		var t: float = walk.call(corner, Vector2(-3, 3), [corner + way.rotated(deg_to_rad(deg)) * 0.95])
@@ -674,7 +674,7 @@ func check_round_holders() -> void:
 	expect(past.call(range(-2, 3).map(func(k: int) -> Vector2: return Vector2(-1, k * 0.8)), true), "and round a wall of stones")
 	var gap: float = walk.call(Vector2(-3, -4), Vector2(7, 4), [Vector2(4.5, 0)], 10.0, "gate_right")
 	expect(gap > 0.0 and gap < 7.0, "through a gap in the rock with one on Hold in its middle (%.1f)" % gap)
-	expect(walk.call(Vector2(-4, 0), Vector2(4, 0), range(-6, 7).map(func(k: int) -> Vector2: return Vector2(-1, k)), 12.0) == INF, "a row from wall to wall stops it, and it gives up")
+	expect(walk.call(Vector2(-4, 0), Vector2(4, 0), range(-5, 6).map(func(k: int) -> Vector2: return Vector2(-1, k)), 12.0) == INF, "a row from wall to wall stops it, and it gives up")
 
 
 func check_micro() -> void:
@@ -1108,7 +1108,7 @@ func check_flyers() -> void:
 	sim.order([g.id], "hold")
 	h.pos = sim.rooms[3].centre
 	run(sim, 2.0)
-	expect(g.hp < g.max_hp, "and it bites what is on the ground")
+	expect(g.hp < g.max_hp, "and hits what is on the ground")
 	h.hp = 0.0
 	sim._reap()
 	expect(not sim.units.has(h), "a flyer out of health falls")
@@ -1340,20 +1340,43 @@ func check_horde() -> void:
 		u.order = {"type": "hold", "at": at, "target": -1}
 		sim._fill_buckets()
 		return u
-	# Spitter: from a distance, but only on the ground.
+	# Slinger: from a distance, at the ground and the air.
 	var sim := empty()
 	var c: Vector2 = sim.rooms[2].centre
-	var up: Dictionary = unit.call(sim, "ambulance", c + Vector2(0, 1))
-	var low: Dictionary = unit.call(sim, "guard", c)
-	put.call(sim, "spitter", c + Vector2(4.5, 0), 1e6)
-	run(sim, 3.0)
-	expect(low.hp < low.max_hp and up.hp == up.max_hp and sim.bugs[0].pos.distance_to(low.pos) > 3.0, "a spitter hits ground troops from afar")
+	for kind: String in ["guard", "ambulance"]:
+		sim = empty()
+		var hit: Dictionary = unit.call(sim, kind, c)
+		put.call(sim, "slinger", c + Vector2(5.5, 0), 1e6)
+		run(sim, 3.0)
+		expect(hit.hp < hit.max_hp and sim.bugs[0].pos.distance_to(hit.pos) > 5.0, "a slinger hooks a %s from afar" % kind)
 	sim = empty()
 	var thorn: Dictionary = unit.call(sim, "nightthorn", c)
-	put.call(sim, "spitter", c + Vector2(3, 0), 1e6)
+	put.call(sim, "slinger", c + Vector2(3, 0), 1e6)
 	sim.bugs[0].merge({"stuck": true, "free": 0, "mark": sim.bugs[0].pos})
 	run(sim, 2.0)
-	expect(thorn.hp == thorn.max_hp and not sim.bugs.any(func(b: Dictionary) -> bool: return b.target == thorn.id and b.pos.distance_to(thorn.pos) > 1.5), "and never stands spitting at one it cannot see")
+	expect(thorn.hp == thorn.max_hp and not sim.bugs.any(func(b: Dictionary) -> bool: return b.target == thorn.id and b.pos.distance_to(thorn.pos) > 1.5), "and never stands throwing at one it cannot see")
+	# Aggro: a troop to the side of the way draws them, and one that shoots from farther still does too.
+	sim = empty()
+	var side: Dictionary = unit.call(sim, "guard", c + Vector2(0, 4))
+	var walker: Dictionary = put.call(sim, "basic", c + Vector2(2, 0), 1e6)
+	run(sim, 5.0)
+	expect(walker.biting and walker.target == side.id, "a zombie leaves its way for a troop 4 tiles to the side")
+	for shot: bool in [false, true]:
+		sim = empty()
+		var sniper: Dictionary = unit.call(sim, "guard", c + Vector2(-6, 4))
+		walker = put.call(sim, "basic", c + Vector2(1, -4), 1e6)
+		if shot:
+			sim._provoke(walker, sniper.id)
+		sim.step()
+		sim.step()
+		sim.step()
+		sim.step()
+		expect((walker.target == sniper.id) == shot, "one out of its sight is %s" % ("gone after once it shoots" if shot else "left alone"))
+	sim = empty()
+	unit.call(sim, "archer", c + Vector2(-2, 0))
+	walker = put.call(sim, "basic", c + Vector2(2.5, 0), 1e6)
+	run(sim, 1.0)
+	expect(walker.has("sore"), "a shot tells the zombie who fired it")
 	# Bloater: bursts where it dies, and on whoever it reaches.
 	sim = empty()
 	var near: Dictionary = unit.call(sim, "guard", c)

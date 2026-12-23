@@ -13,7 +13,7 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
   | side room | **base** | side room |
   | passage | side room | passage |
 
-  Bugs walk from the nest clockwise round the edge, then from the left into the base in the middle. Allies land in the four side rooms and the base (`homes()`), on a lit landing pad (`landing` in `tools/pixel/rich/structures.py`) with nothing standing within 3.6 tiles of the middle of a layout; the three passages are only on the way, for now, though flyers, tunnels, leaps and turrets may use them. Each run draws the side rooms' layouts at random, no two alike, and keeps them for all its rounds; the base and the passages are plain (`PLAIN_ROOM`).
+  Bugs walk from the nest clockwise round the edge, then from the left into the base in the middle. Allies land in the four side rooms and the base (`homes()`), on a lit landing pad (`landing` in `tools/pixel/rich/structures.py`) with nothing standing in the 5 by 5 cells round the middle of a layout; the three passages are only on the way, for now, though flyers, tunnels, leaps and turrets may use them. Each run draws the side rooms' layouts at random, no two alike, and keeps them for all its rounds; the base and the passages are plain (`PLAIN_ROOM`).
 - **Artifacts are shelved for now** (`RELICS` in `sim/squad_defs.gd` is false): a cleared round opens the next one at once, there are no stands by the crystal, and every round pays the Mint's 1,000 (`RELIC_PAY`) by itself. The rules below are kept and tested, and come back when it is true.
 - **Artifacts** stand on 3 by 3 slots (`VAULT`) right of the crystal, in the base's room; nobody walks over them. Every run starts with the Mint in their middle (`FIRST_ARTIFACT`), which pays 1,000 chips a round. After every cleared round the player picks one of three artifacts the run does not have yet and sets it on a free slot (click the card then the slot, or drag it there); that opens the next round. Artifacts last the whole run and their effects add up. They are data: `data/squad/artifacts.json`, one entry each with a name, a line of text and effect keys (`chips`, `carry`, `roll`, `dmg`, `hp`, `rate`, `units`, `regen`, `hero`, `cooldown`, `turret`, `cannon`, `repair`, `slow`) that the sim reads through `perk()`. Which slot an artifact stands on changes nothing yet. Each needs `art/pixel/artifact_<id>.png`, drawn by `tools/pixel/artifacts.py`.
 - **The way:** `rooms[0]` is the base's own room, `rooms[-1]` the first the bugs reach. A room knows where the bugs come in (`mouth`) and which way they face there (`into`). A run opens with the whole map in view, right of the shop (`see_all`), and zooming out always goes that far.
@@ -21,7 +21,7 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
   - **Build phase:** roll, buy and move units into place for as long as you like; Ready (R) starts the round.
   - **Battle:** units take orders just as in the build phase, and Ready changes nobody's orders. An idle unit fights what comes near, chases a little way past its range (`LEASH`) and walks back; one on Hold never leaves its spot. Idle units step sideways for an ally walking past.
   - **Wave:** every wave is the same size (`WAVE_SIZE`, 40 bugs) in every round and with any number of rooms. Later rounds send more of them (`WAVES`: 5, 7, 9, 11, 13, 15). A wave comes every `WAVE_EVERY` (10 s), cleared or not, so waves overlap when the squad is slow. The round ends once every bug is dead. These numbers are placeholders: balancing waits until the game settles.
-  - **Nest:** it sits in the middle of its yard. A wave bursts out of it as one pack in half a second (`SPAWN_GAP`): each bug on the free spot nearest the nest (`_spawn`, `Horde.spots`), so the pack is a tight, ragged disc that then marches off together. With ground still taken by the last wave the pack grows wider, and what finds no room in the yard waits its turn (`SPAWN_WAIT`). Nobody comes up in rock or in another body. The nest's room is as big as any other, about 230 bugs at once.
+  - **Nest:** it sits in the middle of its yard. A wave bursts out of it as one pack in half a second (`SPAWN_GAP`): each bug on the free spot nearest the nest (`_spawn`, `Horde.spots`), so the pack is a tight, ragged disc that then marches off together. With ground still taken by the last wave the pack grows wider, and what finds no room in the yard waits its turn (`SPAWN_WAIT`). Nobody comes up in rock or in another body. The nest's room is as big as any other, about 165 bugs at once.
   - **Bug health** never grows.
   - **Charge:** from round 5, bugs run faster and lunge at the first unit they meet.
 - **Every round starts over** (`ROUND_RESETS` is true): when a round is cleared, every unit, turret, squad-wide effect and the creep are wiped. Half of the unspent chips stay (`CARRY`). Rooms, the hive's damage and unlocks stay. Set it false to keep them all, with units healed by half.
@@ -29,33 +29,35 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
 - **Units and turrets:** a unit can never leave its room; flyers (the dragon) can. Turrets come only from builders (chemist: glue, welder: flame, mechanic: lightning, astronaut: laser, bombardier: mortar). A builder's Q sets one down on the very cell clicked, on any floor of any room or hall (not at the hive's door or in the nest's yard); a taken cell gives way to the nearest free one within `TURRET_SNAP`. In the build phase it can be set down again elsewhere as often as you like; in a wave the cooldown is 20 s (mortar 22 s). A turret set in the build phase waits; once the wave is on it stands for 15 s, with a bar under it counting down, and the builder rebuilds it on the same spot by itself whenever its cooldown is up and its turret is gone. It hits harder from a higher-rank builder. A builder's "fort" path (brewer, forgemaster, technician, lightsmith, cadet) builds once a round instead, and that turret stands until the round ends.
 - **Losing:** the hive has 2,500 hit points, shown on a bar over it. Bugs that reach it stop and bite it like any body. At 0 the run is lost; holding all 6 rounds wins.
 - **The base is a crystal** (`hive` in the code) that fires at the bug with the least way left to it, anywhere on the map: 1.5 shots a second for 10 each with a 0.8-tile splash (`HIVE_GUN`). It helps everywhere and holds nothing. Shooters within 6 tiles of it reach 7 tiles farther (`AMPLIFY`, `amplified`), far enough to hit the way round it in the next rooms; the ring on the floor shows how close that is. Troops walk round it (`crystal`); in its room they land, move and build like anywhere.
-- **Sizes:** all nine places, the nest's and the base's too, are 17 by 13 cells (`ROOM_SIZE`), halls 5 long and 5 wide (`HALL`). Tests and `tools/pack_demo.gd` lay rooms in a straight line instead (`tests/chain.gd`); `Squad.lay_out` takes any plan. Ghouls fly over walls but from room to room like everyone else (`_next_stop`).
+- **Sizes:** all nine places, the nest's and the base's too, are 15 by 11 cells (`ROOM_SIZE`), halls 5 long and 5 wide (`HALL`). Tests and `tools/pack_demo.gd` lay rooms in a straight line instead (`tests/chain.gd`); `Squad.lay_out` takes any plan. Ghouls fly over walls but from room to room like everyone else (`_next_stop`).
 
 ## Room layouts
 
-One JSON file per layout in `data/squad/rooms/`, read once in file-name order (`D.ROOMS`, `D.ROOM_IDS`): a `name` and `rows` of 13 lines, 17 characters each.
+One JSON file per layout in `data/squad/rooms/`, read once in file-name order (`D.ROOMS`, `D.ROOM_IDS`): a `name` and `rows` of 11 lines, 15 characters each.
 
 - Only floor (`.`) and rock (`#`). The outline is always a plain rectangle: rock is straight walls and blocks, never a stepped corner.
 - The middle 5 cells of all four sides stay open, since a room's doors depend on its place in the loop.
+- The halls' 5 cells take up nearly half of a side wall, so a wall across the room cannot reach it: hang it from the top or bottom instead.
+- The 5 by 5 cells in the middle are floor.
 - Every way is at least 3 cells wide, so a Hulk fits, and at least 40 floor cells lie within 5 of the middle, where troops land.
 - `tests/squad_check.gd` checks all of this. See a run's map with `tools/squad_shot.gd -- out.png map`, one layout with `-- out.png <id>`.
 
 | File | Name | What stands in it |
 |---|---|---|
 | aisles | Side Aisles | two walls across, open round both ends |
-| blocks | Four Blocks | four big ones |
+| blocks | Four Blocks | four wide ones |
 | bulwark | Bulwark | a block at the left, a gap at the right |
-| galleries | Gun Galleries | two walls along the room for shooters to stand behind |
+| galleries | Gun Galleries | two brackets, open to the middle, for shooters to stand in |
 | gate_left | West Gate | a wall with a 3-wide gap at the left |
 | gate_right | East Gate | the same at the right |
 | gates | Double Gate | both |
 | hall | Open Hall | nothing in the way |
 | lock_bottom | South Lock | only the bottom one |
 | lock_top | North Lock | only the top one |
-| locks | North and South Locks | walls with 3-wide gaps at the top and the bottom |
+| locks | North and South Locks | two thin walls carry the hall into the room at the top and the bottom |
 | pillars | Pillar Hall | four small pillars |
-| screens | Four Screens | a block in front of every door |
-| stairs | Switchback | two long walls, open at the right, then at the left |
+| screens | Four Screens | two bent screens in opposite corners of the middle |
+| stairs | Switchback | a wall down from the top at the left, one up from the bottom at the right |
 | zagzig | Zag-Zig | open at the top, then at the bottom |
 | zigzag | Zig-Zag | two walls, open at the bottom, then at the top |
 

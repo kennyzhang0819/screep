@@ -171,14 +171,14 @@ static func _sporecap(t: SceneTree) -> void:
 	t.expect(sim.cast(cap.id, c + Vector2(2, 0)) and cap.energy < 1.0 and sim.zones[-1].kind == "fungus", "a sporecap grows fungus on a spot")
 	t.run(sim, 0.05)
 	var at: Array = held.map(func(b: Dictionary) -> Vector2: return b.pos)
-	var fx: float = free.pos.x
 	var ghp: float = g.hp
+	var fp: Vector2 = free.pos
 	t.run(sim, a.time - 0.2)
 	var moved := 0.0
 	for i in held.size():
 		moved = maxf(moved, held[i].pos.distance_to(at[i]))
 	t.expect(moved < 0.01 and held.all(func(b: Dictionary) -> bool: return b.pin > 0.0), "every bug in it is rooted, however hard the ones behind push (%.2f)" % moved)
-	t.expect(free.pos.x < fx - 1.0, "and one beside it walks on")
+	t.expect(free.pos.distance_to(fp) > 1.0, "and one beside it walks on")
 	t.expect(g.hp < ghp, "rooted bugs still bite what is in reach")
 	var half: float = 1e6 - held[2].hp
 	sim.units.erase(g)

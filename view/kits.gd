@@ -599,7 +599,7 @@ func _field(ci: CanvasItem, c: Vector2, r: float) -> void:
 		Pix.dot(ci, c + Vector2.from_angle(i * TAU / 6.0 + _time * 0.9) * r, 3, Color.WHITE)
 
 
-## What the horde does: spit and hooks landing, a hulk's fists, a bloater's burst, the dead getting up.
+## What the horde does: hooks landing, a hulk's fists, a bloater's burst, the dead getting up.
 func _horde(e: Dictionary, at: Vector2) -> void:
 	if not Rich.on:
 		v.fx.ring(at, Color("9ad04a"), 6.0, float(e.get("radius", 0.6)) * TILE, 0.3, 3.0)
@@ -607,13 +607,8 @@ func _horde(e: Dictionary, at: Vector2) -> void:
 	var a: RefCounted = v.atk
 	match e.type:
 		"spat":
-			if e.kind == "hook":
-				a.star(at, "white")
-				a.dust(at, "steel", 6, 140.0, {"life": 0.3, "g": 260.0})
-			else:
-				if Rich.has_fx("splash_zombies"):
-					a.sheet("splash_zombies", at - Vector2(0, 5 * T), 0.4)
-				a.dust(at, "leaf", 9, 130.0, {"life": 0.4, "g": 320.0, "lift": -60.0})
+			a.star(at, "white")
+			a.dust(at, "steel", 6, 140.0, {"life": 0.3, "g": 260.0})
 		"smash":
 			a._quake(at + Vector2(0, TILE * 0.3), e.radius * TILE)
 			a.dust(at, "stone", 16, 260.0, {"life": 0.6, "g": 420.0, "lift": -120.0, "wide": 20.0})
@@ -632,22 +627,16 @@ func _horde(e: Dictionary, at: Vector2) -> void:
 			a.dust(at, "purple", 14, 110.0, {"life": 0.7, "lift": -40.0, "wide": 14.0})
 
 
-## Spit and hooks in the air; a hook trails its chain.
+## A hook in the air trails its chain.
 func _flying(ci: CanvasItem, z: Dictionary) -> void:
 	var k: float = 1.0 - z.t / z.time
 	var a: Vector2 = v.px(z.from) - Vector2(0, 8 * T)
 	var to: Vector2 = v.px(z.to)
-	if z.kind == "hook":
+	if v.sim.find(z.target).get("air", false):
 		to.y -= v.LIFT * T
 	var span := a.distance_to(to)
-	var h := span * (0.12 if z.kind == "hook" else 0.28)
+	var h := span * 0.12
 	var p := a.lerp(to, k) - Vector2(0, sin(PI * k) * h)
-	if z.kind == "gob":
-		if Rich.on and Rich.has_fx("spit_zombies"):
-			Rich.fx(ci, "spit_zombies", 0, posmod(int(_time * 16.0), Rich.fx_frames("spit_zombies")), p, v.fx.base)
-		else:
-			Pix.disc(ci, p, 3 * T, Color("a3d94a"), true)
-		return
 	var n := maxi(2, int(a.distance_to(p) / (3 * T)))
 	for i in n:
 		var q := float(i) / n
@@ -664,7 +653,7 @@ func draw_zone(ci: CanvasItem, z: Dictionary) -> bool:
 	for x: RefCounted in extras:
 		if x.draw_zone(ci, z):
 			return true
-	if z.kind in ["puffer", "gob", "hook", "bile"]:
+	if z.kind in ["puffer", "hook", "bile"]:
 		return true # it bursts within the tick or two its blast waits
 	if not z.kind in ZONES:
 		return false
@@ -760,7 +749,7 @@ func draw_over(ci: CanvasItem) -> void:
 	for x: RefCounted in extras:
 		x.draw_over(ci)
 	for z: Dictionary in v.sim.zones:
-		if z.kind in ["gob", "hook"]:
+		if z.kind == "hook":
 			_flying(ci, z)
 	for u: Dictionary in v.sim.units:
 		if v.sim.amplified(u):

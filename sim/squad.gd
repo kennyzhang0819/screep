@@ -93,7 +93,7 @@ var _tried := {} # body radius -> how many of Horde.spots() this burst has gone 
 var _next_id := 1
 var _fields := {} # (target cell, room) -> distance field, for move orders
 var _bucket := {} # cell -> bugs in it, rebuilt each tick
-var _ground := {} # cell -> ground units and turrets in it, rebuilt each tick
+var _prey: Array = [] # units and turrets a bug can see, rebuilt each tick
 var _ids := {} # id -> unit, bug or turret
 var _boards: Array = [] # [passenger, transport] pairs touching this tick
 
@@ -1764,16 +1764,7 @@ func _fill_buckets() -> void:
 		if not _bucket.has(c):
 			_bucket[c] = []
 		_bucket[c].append(b)
-	# Units and turrets by cell, for bugs looking for something to bite.
-	_ground.clear()
-	for list: Array in [units, turrets]:
-		for x: Dictionary in list:
-			if hidden(x):
-				continue
-			var c := Vector2i(x.pos.floor())
-			if not _ground.has(c):
-				_ground[c] = []
-			_ground[c].append(x)
+	_prey = (units + turrets).filter(func(x: Dictionary) -> bool: return x.hp > 0.0 and not hidden(x))
 
 
 # --- bugs ---
@@ -1786,6 +1777,8 @@ func _move_bugs() -> void:
 		b.slow_t -= DT
 		if b.has("expose_t"):
 			b.expose_t -= DT
+		if b.has("sore_t"):
+			b.sore_t -= DT
 		if b.has("pin"):
 			b.pin -= DT
 		if b.has("stasis"):
@@ -1828,16 +1821,15 @@ func _move_bugs() -> void:
 			if round >= D.CHARGE_ROUND and not b.has("lunge") and gap < D.LUNGE.range and not b.has("detour"):
 				b.lunge = D.LUNGE.time
 				events.append({"type": "lunge", "pos": b.pos})
-			var hook: bool = s.has("hooks") and foe.get("air", false)
-			if gap <= (s.hooks.reach if hook else s.reach):
+			if gap <= s.reach:
 				b.biting = true
 				b.aim = (foe.pos - b.pos).angle()
 				if b.cd <= 0.0:
 					b.cd = 1.0 / s.rate
-					var dmg: float = s.hooks.dmg if hook else s.dmg + (s.get("bonus", {}).get(D.stats(foe.kind).get("weight", ""), 0.0) if foe.has("rank") else 0.0)
+					var dmg: float = s.dmg + (s.get("bonus", {}).get(D.stats(foe.kind).get("weight", ""), 0.0) if foe.has("rank") else 0.0)
 					if not Horde.strike(self, b, s, foe, dmg):
 						_hurt_squad(foe, dmg, b)
-					events.append({"type": "bite", "id": b.id, "target": foe.id, "kind": b.kind, "pos": b.pos, "to": foe.pos, "ranged": hook or s.reach > 1.0})
+					events.append({"type": "bite", "id": b.id, "target": foe.id, "kind": b.kind, "pos": b.pos, "to": foe.pos, "ranged": s.reach > 1.0})
 				continue
 			if not _dozes(b) and not Horde.waits(self, b, s):
 				_bug_step(b, dir * speed * DT)
@@ -1926,29 +1918,34 @@ func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 		if not t.is_empty() and (not t.air or Horde.hits_air(s)) and (s.get("air", false) or t.air or room_at(t.pos) == room_at(b.pos) or _walks_to(b, s, t)):
 			return t
 	var reach: float = maxf(s.get("hunts", D.AGGRO), s.reach + 0.6)
-	var sky: float = -INF if not Horde.hits_air(s) else s.hooks.reach if s.has("hooks") else reach # how far it goes for a flyer
+	var sky: float = reach if Horde.hits_air(s) else -INF # how far it goes for a flyer
+	var sore: bool = b.get("sore_t", 0.0) > 0.0
+	var keep := {}
 	if b.target != -1:
-		var keep := _squad_body(b.target)
-		if not keep.is_empty() and keep.pos.distance_to(b.pos) <= (sky if keep.get("air", false) else reach) + 1.0 and (tick + b.id) % 12 != 0:
+		keep = _squad_body(b.target)
+		if not keep.is_empty() and (sore and b.target == b.sore or keep.pos.distance_to(b.pos) <= (sky if keep.get("air", false) else reach) + 1.0) and (tick + b.id) % 12 != 0:
 			return keep
+		# One that went behind a wall is still its prey, or it would turn back and forth at the corner.
+		if not keep.is_empty() and (not _same_room(b, keep) or keep.get("air", false) or keep.pos.distance_to(b.pos) > reach + 1.0):
+			keep = {}
 	elif (tick + b.id) % 4 != 0:
 		return {}
 	var best := {}
 	var bd := INF
-	var c := Vector2i(b.pos.floor())
-	var span := int(ceil(maxf(reach, sky) + 1.25))
-	for y in range(c.y - span, c.y + span + 1):
-		for x in range(c.x - span, c.x + span + 1):
-			for t: Dictionary in _ground.get(Vector2i(x, y), []):
-				if t.hp <= 0.0:
-					continue
-				var d: float = t.pos.distance_to(b.pos) - _radius(t)
-				# One that flies passes over the fighters for whoever stands behind them.
-				if s.has("hunts") and t.has("rank") and not t.get("air", false) and D.stats(t.kind).role == "melee":
-					continue
-				if d < (sky if t.get("air", false) else reach) and d < bd and (d - s.r <= s.reach or _walks_to(b, s, t)):
-					bd = d
-					best = t
+	for t: Dictionary in _prey:
+		if t.hp <= 0.0 or t.pos.distance_squared_to(b.pos) > (reach + 1.25) * (reach + 1.25):
+			continue
+		var d: float = t.pos.distance_to(b.pos) - _radius(t)
+		# One that flies passes over the fighters for whoever stands behind them.
+		if s.has("hunts") and t.has("rank") and not t.get("air", false) and D.stats(t.kind).role == "melee":
+			continue
+		if d < (sky if t.get("air", false) else reach) and d < bd and (d - s.r <= s.reach or _walks_to(b, s, t)):
+			bd = d
+			best = t
+	if best.is_empty() and sore:
+		var t := _squad_body(b.sore)
+		if not t.is_empty() and (not t.air or Horde.hits_air(s)) and (_same_room(b, t) or _walks_to(b, s, t)):
+			best = t
 	if best.is_empty() and b.get("stuck", false):
 		best = _blocker(b, s)
 		if not best.is_empty() and b.get("round", -1) != best.id:
@@ -1956,8 +1953,14 @@ func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 			b.sidle = SIDLE
 			b.stuck = false
 			best = {}
+	if best.is_empty():
+		best = keep
 	b.target = best.get("id", -1)
 	return best
+
+
+func _same_room(b: Dictionary, t: Dictionary) -> bool:
+	return room_at(b.pos) >= 0 and room_at(b.pos) == room_at(t.pos)
 
 
 ## The unseen unit a jammed bug is pressed against. It tries to get round it for SIDLE seconds, then
@@ -1975,13 +1978,15 @@ func _walks_to(b: Dictionary, s: Dictionary, t: Dictionary) -> bool:
 	if s.get("air", false) or t.get("air", false):
 		return true
 	var touch: Vector2 = t.pos + (b.pos - t.pos).limit_length(s.r + _radius(t))
-	return _clear_line(b.pos, touch, minf(s.r, D.WALL_R) - 0.03)
+	var body := minf(s.r, D.WALL_R)
+	# A wide body's edge can touch across a one-cell wall that keeps its middle out of reach.
+	return _clear_line(b.pos, touch, body - 0.03) and _clearance(touch, body, true) >= body - s.reach
 
 
-## Which way bug `b` goes for `foe`: straight, or round the wall between them when it was taunted over one.
+## Which way bug `b` goes for `foe`: straight, or round the wall between them.
 func _bug_way(b: Dictionary, s: Dictionary, foe: Dictionary) -> Vector2:
 	var straight: Vector2 = (foe.pos - b.pos).normalized()
-	if b.taunt_t <= 0.0 or b.taunt != foe.id:
+	if s.get("air", false) or foe.get("air", false):
 		b.erase("detour")
 		return straight
 	if (tick + b.id) % 6 != 0 and b.has("detour"):
@@ -2467,6 +2472,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			for b: Dictionary in within(s, u.pos, s.range + s.r):
 				if absf(angle_difference(u.aim, (b.pos - u.pos).angle())) < 0.55:
 					_hurt_bug(b, dps * DT * D.edge(s, D.BUGS[b.kind].weight), DT)
+					_provoke(b, u.id)
 					_afflict(b, chill, 0.0)
 		"beam":
 			# A steady ray on one bug, hotter the longer it stays on it (`ramp`: share a second, most).
@@ -2479,6 +2485,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			u.firing = true
 			var focus: float = s.ability.more if u.get("aligned", 0.0) > 0.0 and D.BUGS[foe.kind].weight == "heavy" else 0.0
 			_hurt_bug(foe, unit_stat(u, "dmg") * (1.0 + u.heat) * (1.0 + focus) * D.edge(s, D.BUGS[foe.kind].weight) * DT, DT)
+			_provoke(foe, u.id)
 		_:
 			if u.cd > 0.0:
 				return
@@ -2499,6 +2506,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 					if b.get("lift", 0.0) > 0.0:
 						continue
 					_hurt_bug(b, dmg * D.edge(s, D.BUGS[b.kind].weight))
+					_provoke(b, u.id)
 					_afflict(b, {}, s.get("stun", 0.0))
 				events.append({"type": "strike", "id": u.id, "target": foe.id, "kind": u.kind, "pos": foe.pos, "dir": u.aim})
 				if s.get("passive", {}).get("burst", false):
@@ -2542,6 +2550,7 @@ func _hit_line(u: Dictionary, s: Dictionary, dmg: float) -> void:
 	for b: Dictionary in within(s, (u.pos + end) / 2.0, span / 2.0 + 0.5):
 		if Geometry2D.get_closest_point_to_segment(b.pos, u.pos, end).distance_to(b.pos) <= s.line + D.BUGS[b.kind].r:
 			_hurt_bug(b, dmg * D.edge(s, D.BUGS[b.kind].weight))
+			_provoke(b, u.id)
 			_afflict(b, s.get("passive", {}).get("chill", {}), s.get("stun", 0.0))
 	events.append({"type": "line", "id": u.id, "kind": u.kind, "pos": u.pos, "to": end, "dir": u.aim, "width": s.line})
 
@@ -2860,6 +2869,14 @@ func _afflict(b: Dictionary, chill: Dictionary, stun: float) -> void:
 		b.slow_t = maxf(b.slow_t, chill.time)
 	if stun > 0.0:
 		b.stun = maxf(b.stun, stun)
+
+
+## Unit `id` has hurt `b`: with nobody nearer to fight, it goes after that one.
+func _provoke(b: Dictionary, id: int) -> void:
+	if D.BUGS[b.kind].has("hunts") or b.get("sore_t", 0.0) > 0.0 and b.sore != id and not _squad_body(b.sore).is_empty():
+		return
+	b.sore = id
+	b.sore_t = D.SORE
 
 
 ## A heavy bug's armor takes a flat share off each hit; a steady burn passes `over`, the part of a second it covers.
@@ -3239,10 +3256,14 @@ func _update_shots() -> void:
 		if s.splash > 0.0:
 			for b: Dictionary in within(s.get("edge", {}), s.to, s.splash):
 				_hurt_bug(b, s.dmg * D.edge(s.get("edge", {}), D.BUGS[b.kind].weight))
+				if s.has("by"):
+					_provoke(b, s.by)
 				_afflict(b, s.get("chill", {}), s.get("stun", 0.0))
 			events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
 		elif not target.is_empty():
 			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight))
+			if s.has("by"):
+				_provoke(target, s.by)
 			_afflict(target, s.get("chill", {}), s.get("stun", 0.0))
 			if s.kind == "glue":
 				target.slow = D.TURRETS.glue.slow

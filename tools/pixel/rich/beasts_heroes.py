@@ -276,30 +276,6 @@ class Hooked(Devourer):
         f.g(round(a[0] + 1) - 3, round(a[1] + 6), HOOK, "steel", rim=True)
 
 
-class Spitting(Devourer):
-    """On a spitter: a crop full of acid under the jaw, and vents along the back to let the heat out."""
-    gut = "bh_acid"
-    spines = ()
-
-    def back(self, f, o, t):
-        for i, (x, y) in enumerate(((2, 8.5), (7, 5), (13, 3))):
-            f.limb([(x + 2 + o[0], y + 4 + o[1]), (x + o[0], y - 2 + o[1])], "bh_shell", 4)
-            f.ball(x + o[0], y - 2 + o[1], 2.6, 1.9, "bh_shell", lo=2, hi=5)
-            f.ball(x + o[0], y - 2.4 + o[1], 1.6, 1.0, "bh_acid", lo=4, hi=5, rim=False)
-            u = (t + i * 0.33) % 1.0
-            f.dot("bh_acid", 4, (round(x + o[0] - u * 2), round(y - 5 - 4 * u + o[1])))
-
-    def front(self, f, o, t, h):
-        s = 0.5 * math.sin(TAU * t)
-        x, y = h[0] + 5.5, h[1] + 8.5
-        f.ball(x, y, 5.4 + s, 4.4 + s, "bh_acid", lo=1, hi=5)
-        f.dot("bh_acid", 5, (round(x - 1), round(y - 2)), (round(x), round(y - 2)))
-        for i, q in ((-2, 2), (2, 3)):
-            f.dot("bh_acid", 2, (round(x + i), round(y + q - 1)), (round(x + i + 1), round(y + q - 1)))
-        u = (t * 2) % 1.0
-        f.dot("bh_acid", 4, (round(h[0] + 17), round(h[1] + 3 + 5 * u)), (round(h[0] + 17), round(h[1] + 4 + 5 * u)))
-
-
 class Bloated(Devourer):
     """On a bloater: a drum of a belly that will not wait much longer."""
     hide_, limb, gut, swell, spines = "bh_pale", "bh_hide", "beast_fury", 3.4, ()
@@ -408,7 +384,7 @@ class Hulking(Devourer):
             f.dot(BONE, 5 - dark, (round(hand[0] - 1.5 + i * 2), round(hand[1] + 2)))
 
 
-FORMS = {"devourer": Devourer, "devourer_basic": Fleshed, "devourer_runner": Fleet, "devourer_brute": Plated, "devourer_slinger": Hooked, "devourer_spitter": Spitting,
+FORMS = {"devourer": Devourer, "devourer_basic": Fleshed, "devourer_runner": Fleet, "devourer_brute": Plated, "devourer_slinger": Hooked,
          "devourer_bloater": Bloated, "devourer_seer": Seeing, "devourer_ghoul": Winged, "devourer_caller": Calling, "devourer_hulk": Hulking}
 
 
