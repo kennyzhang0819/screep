@@ -236,7 +236,7 @@ Briars, bulbs, mushrooms and walking trees (the Protoss of the three). Every pla
 | `nightshade` | 🥀 | Nightshade | hero 500 | active | hero. Dark blade-flower no bug can see. Cleaves. Q: seed hop onto a spot | 🌒 `moon_nightshade` (i): shadow clones<br>🏺 `relic_nightshade` (i): great tier, shadow cleave | I | 1 |
 | `copyvine` | 🍇 | Copy Vine | hero 500 | active | hero. Q: grows a second one of any troop near it, for a while. Heroes are beyond it | 😼 `copycat_vine` (i): copies at full strength<br>🪆 `split_vine` (i): splits into two mimics when it dies | I | 1 |
 | `grave_bloom` | 💀 | Grave Bloom | great 1000 | passive | great hero. Allies that fall in its room stand up again at half health, once each, while its energy lasts | ☠️ `grave_lily` (i): raises two<br>🪦 `tomb_bloom` (i): ghost lasts 20 s | I | 1 |
-| `pollen_mother` | 🌻 | Pollen Mother | hero 500 | none | hero. Slow giant of the air: its seed drones strike four bugs at once |  | I | 1 |
+| `pollen_mother` | 🌻 | Pollen Mother | hero 500 | none | hero. Slow giant of the air: six seed drones fly out, each at its own bug |  | I | 1 |
 | `husk_knight` | 🌰 | Husk Knight | hero 500 | active | Q: sun cannon; grows a combat husk | 👩‍🚀 `frost_husk` (i): freezes an area in frost sap<br>🔧 `siege_husk` (i): a bursting seed blast | i | 3 |
 | `amber_giant` | 💎 | Amber Giant | great 1000 | active | Q: summon amber shards | ❄️ `frost_amber` (i): weakening frost wave<br>🪩 `gale_amber` (i): a gust of pollen that scatters bugs | i | 3 |
 | `canopy_ark` | 🌴 | Canopy Ark | great 1000 | active | Q: time field; hides allies under its canopy | 🌘 `moon_canopy` (i): drops a beam flyer<br>🌌 `night_canopy` (i): a pit that swallows bugs | i | 3 |
@@ -269,7 +269,7 @@ Cost is the shop price in chips for a base, `+n` for a path. Bark is the regrowi
 | `deeproot` | 🌳 | +200 | 1200 | 400 | 8 | 0.8 | 4 | 0 | ranged | heavy; armor 4; thorns 10; root |
 | `bloomwood` | 🌳 | +200 | 800 | 400 | 8 | 0.8 | 4 | 0 | ranged | heavy; armor 2; aura radius 4, rate 0.15; root |
 | `nightshade` | 🥀 | hero 500 | 520 | 300 | 42 | 1 | 0.5 | 4 | melee | light; cleave 0.6; unseen; Q hop (cd 8) |
-| `pollen_mother` | 🌻 | hero 500 | 520 | 260 | 12 | 1.4 | 8 | 2 | ranged | heavy; hits 4 at once; flyer |
+| `pollen_mother` | 🌻 | hero 500 | 520 | 260 | 0 | 1.4 | 8 | 2 | ranged | heavy; 6 drones of 10 damage at 1.25 a second; flyer |
 | `elder_bloom` | 💐 | hero 1000 | 300 | 1800 | 55 | 0.8 | 3 | 2.4 | ranged | heavy; splash 1.4; Q nova (55 energy, 120 dmg) |
 | `copyvine` | 🍇 | hero 500 | 120 | 120 | 12 | 1 | 5 | 3.2 | ranged | light; Q copy (60 energy, 20 s, 0.7 health) |
 | `grave_bloom` | 💀 | hero 1000 | 160 | 160 | 10 | 0.8 | 5 | 2.8 | ranged | light; revives fallen allies at half health for 20 energy, once each |

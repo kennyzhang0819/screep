@@ -82,6 +82,7 @@ const TURRETS := {
 	"flame": {"hp": 300.0, "dps": 30.0, "range": 2.5, "cone": 0.55},
 	"mortar": {"hp": 300.0, "dmg": 60.0, "rate": 0.33, "range": 9.0, "min": 2.5, "splash": 1.5, "flight": 1.1},
 	"lightning": {"hp": 300.0, "dmg": 110.0, "rate": 0.5, "range": 6.0},
+	"autogun": {"hp": 200.0, "dmg": 13.0, "rate": 2.5, "range": 6.0}, # dropped by a hacker
 	"laser": {"hp": 300.0, "dmg": 30.0, "rate": 1.0, "range": 4.0, "reach": 10.0, "width": 0.4},
 }
 
@@ -259,6 +260,11 @@ static func stats(kind: String, moded := false) -> Dictionary:
 		var s: Dictionary = UNITS[kind]
 		_moded[kind] = _merge(s, s.mode.set) if s.has("mode") else s
 	return _moded[kind]
+
+
+## Whether a kind's mode is for resting: a fighter that stops fighting in it.
+static func rests(kind: String) -> bool:
+	return UNITS[kind].has("mode") and UNITS[kind].dmg > 0.0 and stats(kind, true).dmg <= 0.0
 
 
 ## How many times its damage a hit by `s` (a unit's stats) does to a body of `weight`.

@@ -936,7 +936,7 @@ func _plus(ci: CanvasItem, p: Vector2, col: Color, mid: Color) -> void:
 ## What falls on an aimed ability before it lands: arrows, a meteor, rockets, a lit charge.
 func _zone_over(ci: CanvasItem, z: Dictionary) -> void:
 	var c: Vector2 = v.px(z.pos)
-	if not view.has_point(c):
+	if not z.has("radius") or not view.has_point(c):
 		return
 	var k := _zone_k(z)
 	var r: float = z.radius * TILE

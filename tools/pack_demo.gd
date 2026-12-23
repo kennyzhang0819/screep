@@ -25,6 +25,10 @@ const HUMANS := [
 	["walkers", "Walker, Thunderer, Aegis", [["walker", 0.4, -2.0], ["thunderer", 0.6, 0.2], ["aegis", 0.4, 2.3]]],
 	["riders", "Buggy, Outrider, Torcher, Rover, Lancer, Command car", [["buggy", 0.6, -2.4], ["outrider", 1.0, -0.6], ["torcher", 0.6, 1.4], ["rover", -1.8, -1.6], ["lancer", -2.6, 0.3], ["command_car", -1.7, 2.2]]],
 	["engine", "War engine, Hauler, Skiff, Freighter", [["war_engine", -1.4, 1.2], ["hauler", -3.4, -1.2], ["skiff", -0.6, -1.8], ["freighter", 1.8, -1.4], ["bulwark", 2.2, 1.4]]],
+	["raider", "Raider, Snap Mine", [["raider", -1.2, -2.0], ["raider", -1.6, 0.6], ["snapmine", 1.0, -0.8], ["snapmine", 1.0, 1.4], ["guard", 1.0, 1.4]]],
+	["hacker", "Hacker, Ambulance", [["hacker", -1.4, -1.6], ["ambulance", -1.6, 1.0], ["bulwark", 1.6, -1.0], ["guard", 1.6, 1.0]]],
+	["skyhawk", "Skyhawk, Gunship", [["skyhawk", -1.4, -1.8], ["chopper", -0.6, 0.4], ["bulwark", 1.8, -1.0], ["bulwark", 1.8, 1.0]]],
+	["cruiser", "Bomber, Cruiser", [["bomber", -2.4, -1.6], ["cruiser", -1.8, 1.4], ["bulwark", 1.8, 0.0]]],
 ]
 
 var scenes: Array = HUMANS
@@ -78,7 +82,11 @@ func _families(pack: String) -> Array:
 		if d.get("pack", "") != pack or d.has("from") or d.get("hatch", false):
 			continue
 		if d.get("paths", []).is_empty():
-			heroes.append(k)
+			if d.has("tier"):
+				heroes.append(k)
+			else:
+				var front: bool = d.get("role", "") == "melee"
+				out.append([k, d.name, [[k, 0.8 if front else -1.6, -1.2], [k, 0.8 if front else -1.6, 1.2], ["bulwark", 2.0, 0.0]]])
 			continue
 		var melee: bool = d.get("role", "") == "melee"
 		var squad: Array = []
@@ -155,8 +163,18 @@ func _feed(dt: float) -> void:
 	if clock > 2.0 and clock - dt <= 2.0:
 		# Tanks fire once or twice on the move, then dig in.
 		for u: Dictionary in sim.units:
-			if D.stats(u.kind).has("mode"):
+			if D.stats(u.kind).has("mode") and not D.rests(u.kind):
 				sim.set_mode(u.id, true)
+	# Every few seconds whoever can uses its Q, on the nearest bug or, with none about, ahead of it.
+	if fmod(clock, 4.0) < fmod(clock - dt, 4.0) and clock > 3.0:
+		for u: Dictionary in sim.units.duplicate():
+			if not sim.can_use(u) or D.stats(u.kind).get("ability", {}).get("name", "") in ["hop", "dig"]:
+				continue
+			var to: Vector2 = c + Vector2(2.6, 0.0)
+			for b: Dictionary in sim.bugs:
+				if b.pos.distance_to(u.pos) < to.distance_to(u.pos) or b.kind == "brute":
+					to = b.pos
+			sim.cast(u.id, to)
 
 
 func _process(dt: float) -> bool:

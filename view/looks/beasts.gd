@@ -37,5 +37,8 @@ const LOOK := {
 	"pack_alpha": {"cut": [C, "claw_big"], "big": true, "star": "gold", "dust": "fire"},
 	"eagle": {"sheet": S, "shot": "feather", "dust": "steel", "star": "white", "burst": "steel"},
 	"dragon": {"dust": "fire"},
+	"nurse": {"sheet": S, "shot": "needle", "dust": "gold", "star": "gold"},
+	"bloom_nurse": {"sheet": S, "shot": "needle", "dust": "pink", "star": "pink"},
+	"swift_nurse": {"sheet": S, "shot": "needle", "dust": "cyan", "star": "cyan"},
 	"titan": {"stomp": 1.6, "big": true, "star": "fire", "dust": "stone"},
 }

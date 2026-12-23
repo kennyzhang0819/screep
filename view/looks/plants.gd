@@ -24,6 +24,6 @@ const LOOK := {
 	"grave_bloom": {"shot": "rune", "sheet": S, "dust": "ice", "star": "ice", "pop": "ice"},
 	"copyvine": {"shot": "leaf", "sheet": S, "dust": "leaf", "star": "leaf", "pop": "leaf"},
 	"nightshade": {"cut": ["cut_plants", "night"], "big": true, "star": "purple", "dust": "purple"},
-	"pollen_mother": {"shot": "pollen", "sheet": S, "dust": "gold", "flash": "fire", "star": "gold", "boom": "gold"},
+	"pollen_mother": {"shot": "pollen", "sheet": S, "dust": "gold", "flash": "fire", "star": "gold", "pop": "gold"},
 	"elder_bloom": {"shot": "bloom", "sheet": S, "dust": "pink", "flash": "pink", "big": true, "boom": "pink"},
 }

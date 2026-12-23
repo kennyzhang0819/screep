@@ -1306,6 +1306,53 @@ class Snapper(Quad):
         return self.draw(p), tip
 
 
+    # --- burrowed ---
+    SCUTES = ((-9.6, 0), (-3.8, 0.4), (3.8, 0.4), (9.6, 0), (-6.6, -3.2), (0, -3.4), (6.6, -3.2), (-7.0, 3.4), (0, 3.8), (7.0, 3.4))
+
+    def scute(self, a, b):
+        return self.shell
+
+    def dug(self, t):
+        """Only the crown of the shell above broken floor, low enough to stand on; light wells up in the seams as it heals."""
+        f = Fig()
+        glow = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+        cx, cy = 12.5, 21.0
+        for i in range(13):   # slabs of floor heaved up round it
+            a = 2 * math.pi * i / 13 + 0.2
+            r = 1.0 + 0.12 * rnd(i, 7)
+            x, y = cx + 14.0 * r * math.cos(a), cy + 4.4 * r * math.sin(a)
+            mass(f, [(x, y, 2.4 + rnd(i, 3), 1.5 + 0.5 * rnd(i, 4))], "leather", lambda u, v: 0.8 if rnd(u, v, 9) > 0.86 else 0.0, lo=1, hi=4, bias=-0.06)
+        mass(f, [(cx, cy, 13.4, 4.8)], "leather", None, lo=0, hi=1)
+        lit = min(5, 2 + round(3 * glow))
+        cells = {}
+        for y in range(14, 26):
+            for x in range(0, 26):
+                u, v = (x - cx) / 11.8, (y - cy + 0.6) / 4.9
+                if u * u + v * v > 1.0:
+                    continue
+                q = sorted((math.hypot(x - cx - a, (y - cy + 0.6 - b) * 1.7), a, b) for a, b in self.SCUTES)
+                (d, a, b), e = q[0], q[1][0]
+                if e - d < 1.1 and u * u + v * v < 0.86:
+                    cells[x, y] = (self.seam, max(2, lit - (abs(u) > 0.55))) if (self.cracks or abs(x - cx) < 5 and y > 17) else (self.shell, 0)
+                    continue
+                w = 2.9 - 1.5 * v - (y - cy + 0.6 - b) * 0.5 + (0.5 if x > cx + a else 0)
+                cells[x, y] = (self.scute(a, b), max(1, min(5 if self.shine > 3 else 4, round(w))))
+        f.paint(cells)
+        self.crown(f, t)
+        for i, (x, ph) in enumerate(((5, 0.0), (12, 0.35), (19, 0.7))):   # what it heals with, rising out of the seams
+            q = (t + ph) % 1.0
+            if q < 0.7:
+                x, y = x + round(math.sin(q * 9 + i)), round(18 - q * 9)
+                f.dot(self.seam, 5 if q < 0.35 else 4, (x, y))
+                if q < 0.35:
+                    f.dot(self.seam, 4, (x + 1, y), (x, y + 1)); f.dot(self.seam, 3, (x + 1, y + 1))
+        return f
+
+    def crown(self, f, t):
+        for x, y, tx, ty in ((5.5, 18.4, 3.6, 14.8), (12.5, 17.4, 12, 13), (19.5, 18.4, 21.4, 14.8)):
+            spike(f, (x, y), (tx, ty), 3.0)
+
+
 class Stinkback(Snapper):
     """Black shell, white stripe, and vents that never close."""
     hide_ = leg = neck_ramp = "beast_ash"
@@ -1325,6 +1372,14 @@ class Stinkback(Snapper):
             f.dot("gold", 4 - (k + i) % 3, (x + 1 + (k + i) % 2, y - 2 - (k + i) % 4)); f.dot("gold", 3, (x + 2 - (k + i) % 2, y - 1 - (k + i + 2) % 4))
 
 
+    def scute(self, a, b):
+        return "beast_cream" if abs(b) < 1 else self.shell
+
+    def crown(self, f, t):
+        for x, y in ((4, 15), (11, 14), (18, 15)):
+            f.g(x, y, ["3445", "gihh", "1233"], "iron", "steel", "gold", rim=True)
+
+
 class Igniter(Snapper):
     """A furnace with legs: iron-red shell, fire in every seam."""
     hide_ = leg = neck_ramp = "beast_wine"
@@ -1339,6 +1394,13 @@ class Igniter(Snapper):
                 f.dot("fire", 5 - (j * 3) // h, (x + 2 + (1 if (j + k) % 3 == 0 else 0), y - 1 - j))
                 if j < h - 1:
                     f.dot("fire", 3, (x + 1 + (j + k) % 3, y - 1 - j)) if j < 2 else None
+
+
+    def crown(self, f, t):
+        k = int(t * 8)
+        for i, (x, y) in enumerate(((4, 15), (11, 14), (18, 15))):
+            f.g(x, y, ["34 45", "2bcd4", "11233"], "iron", "fire", rim=True)
+            f.dot("fire", 5 - (k + i) % 2, (x + 2, y)); f.dot("fire", 4 - (k + i) % 2, (x + 2 + (k + i) % 2, y - 1))
 
 
 def spit(b):
@@ -2963,9 +3025,15 @@ def quills(add_):
 
 
 def snappers(add_):
-    add_("snapper", Snapper(), spit)
-    add_("stinkback", Stinkback(), spit)
-    add_("igniter", Igniter(), breath)
+    def low(make):
+        def fn(b):
+            A, tips = make(b)
+            A["s_idle"] = [b.dug(i / 8.0) for i in range(8)]
+            return A, tips
+        return fn
+    add_("snapper", Snapper(), low(spit))
+    add_("stinkback", Stinkback(), low(spit))
+    add_("igniter", Igniter(), low(breath))
 
 
 def toads(add_):

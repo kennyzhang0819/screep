@@ -542,6 +542,247 @@
       ],
       "weight": "heavy"
     },
+    "raider": {
+      "name": "Raider",
+      "desc": "Jet-pack skirmisher. Q: leaps over walls and ledges. Lobs charges that throw bugs back, and heals fast when left alone.",
+      "emoji": "🪂",
+      "color": "b45309",
+      "shop": 110,
+      "hp": 110,
+      "dmg": 9,
+      "rate": 1.8,
+      "range": 4.5,
+      "speed": 4.6,
+      "r": 0.42,
+      "role": "ranged",
+      "ability": {
+        "name": "hop",
+        "cd": 8.0,
+        "range": 6.0
+      },
+      "passive": {
+        "toss": {
+          "every": 8.0,
+          "range": 5.0,
+          "radius": 1.2,
+          "dmg": 25,
+          "push": 1.8
+        },
+        "rest_regen": {
+          "hp": 10,
+          "after": 4.0
+        }
+      },
+      "weight": "light"
+    },
+    "snapmine": {
+      "name": "Snap Mine",
+      "desc": "Harmless until burrowed (E). Then unseen underfoot: one huge guided missile that bursts, and a long reload.",
+      "emoji": "🪤",
+      "color": "b91c1c",
+      "shop": 150,
+      "hp": 130,
+      "dmg": 0,
+      "rate": 0.8,
+      "range": 0.4,
+      "speed": 3.2,
+      "r": 0.5,
+      "role": "ranged",
+      "mode": {
+        "name": "burrow",
+        "time": 1.5,
+        "set": {
+          "range": 6.0,
+          "dmg": 170,
+          "rate": 0.09,
+          "splash": 1.5,
+          "passive": {
+            "hidden": true,
+            "under": true
+          }
+        }
+      },
+      "weight": "heavy"
+    },
+    "hacker": {
+      "name": "Hacker",
+      "desc": "Unarmed flying machine. Q: drops an auto-gun that shoots for a while, for energy.",
+      "emoji": "🛸",
+      "color": "0891b2",
+      "shop": 240,
+      "air": true,
+      "hp": 220,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 3.6,
+      "r": 0.5,
+      "role": "ranged",
+      "passive": {
+        "armor": 1
+      },
+      "ability": {
+        "name": "build",
+        "turret": "autogun",
+        "cd": 1.0,
+        "life": 14.0,
+        "aim": true,
+        "reach": 5.0,
+        "energy": 50,
+        "max": 2
+      },
+      "weight": "heavy"
+    },
+    "ambulance": {
+      "name": "Ambulance",
+      "desc": "Flying medic. Heals the hurt one near it, and carries 4 ground troops; E unloads them.",
+      "emoji": "🚑",
+      "color": "16a34a",
+      "shop": 260,
+      "air": true,
+      "hp": 260,
+      "dmg": 14,
+      "rate": 0.0,
+      "range": 4.0,
+      "speed": 4.2,
+      "r": 0.6,
+      "role": "heal",
+      "carry": 4,
+      "passive": {
+        "armor": 1
+      },
+      "weight": "heavy"
+    },
+    "skyhawk": {
+      "name": "Skyhawk",
+      "desc": "Changes form (E). In the air: slow twin missiles from very far, made for heavy targets. Landed: a walker with a fast gun against light.",
+      "emoji": "🛩️",
+      "color": "1d4ed8",
+      "shop": 260,
+      "air": true,
+      "hp": 280,
+      "dmg": 14,
+      "rate": 0.5,
+      "range": 9.0,
+      "speed": 3.8,
+      "r": 0.6,
+      "role": "ranged",
+      "bonus": {
+        "heavy": 22
+      },
+      "passive": {
+        "salvo": 2
+      },
+      "mode": {
+        "name": "land",
+        "walks": true,
+        "time": 2.0,
+        "set": {
+          "air": false,
+          "range": 5.0,
+          "dmg": 12,
+          "rate": 2.4,
+          "bonus": {
+            "heavy": null,
+            "light": 8
+          },
+          "passive": {
+            "salvo": null,
+            "armor": 1
+          }
+        }
+      },
+      "weight": "heavy"
+    },
+    "bomber": {
+      "name": "Bomber",
+      "desc": "A light splash gun in the air. E: covers a circle you pick and hits only what is inside, extremely hard, one bug at a time.",
+      "emoji": "✈️",
+      "color": "7c2d12",
+      "shop": 320,
+      "air": true,
+      "hp": 300,
+      "dmg": 10,
+      "rate": 1.1,
+      "range": 5.0,
+      "splash": 0.9,
+      "speed": 3.6,
+      "r": 0.65,
+      "role": "ranged",
+      "mode": {
+        "name": "defend",
+        "time": 2.0,
+        "circle": {
+          "reach": 6.0,
+          "radius": 2.0
+        },
+        "set": {
+          "range": 8.0,
+          "dmg": 150,
+          "rate": 0.7,
+          "splash": null,
+          "circle": {
+            "radius": 2.0
+          }
+        }
+      },
+      "weight": "heavy"
+    },
+    "chopper": {
+      "name": "Gunship",
+      "desc": "Fires rocket volleys at the ground. Q: cloaks, and bugs lose sight of it while its energy lasts.",
+      "emoji": "🛫",
+      "color": "475569",
+      "shop": 240,
+      "air": true,
+      "hp": 170,
+      "dmg": 13,
+      "rate": 0.8,
+      "range": 6.0,
+      "splash": 0.6,
+      "speed": 4.0,
+      "r": 0.5,
+      "role": "ranged",
+      "passive": {
+        "salvo": 3
+      },
+      "ability": {
+        "name": "cloak",
+        "cd": 1.0,
+        "aim": false,
+        "energy": 20,
+        "drain": 4.0
+      },
+      "weight": "light"
+    },
+    "cruiser": {
+      "name": "Cruiser",
+      "desc": "Slow, huge and armoured, with a stream of small lasers. Q: charges up, then one colossal shot at one bug.",
+      "emoji": "🚢",
+      "color": "334155",
+      "shop": 600,
+      "air": true,
+      "hp": 1100,
+      "dmg": 12,
+      "rate": 5.0,
+      "range": 6.0,
+      "speed": 1.8,
+      "r": 0.95,
+      "role": "ranged",
+      "passive": {
+        "armor": 3
+      },
+      "ability": {
+        "name": "yamato",
+        "cd": 1.0,
+        "aim": true,
+        "reach": 9.0,
+        "charge": 2.0,
+        "dmg": 900,
+        "energy": 75
+      },
+      "weight": "heavy"
+    },
     "tinkerer": {
       "name": "Tinkerer",
       "desc": "Hero. Barely fights. Allies in his circle get energy and abilities back twice as fast.",
@@ -666,14 +907,22 @@
     "marksman": {
       "from": "archer",
       "name": "Marksman",
-      "desc": "Unseen sniper: bugs never go for it. Heavy shots from far behind the line.",
+      "desc": "Unseen sniper: bugs never go for it. Q: marks a spot, and after a long wait a nuke lands there.",
       "emoji": "🕵️",
       "color": "0f766e",
       "cost": 120,
       "dmg": 40,
       "rate": 0.55,
       "range": 9.0,
-      "ability": null,
+      "ability": {
+        "name": "nuke",
+        "cd": 60.0,
+        "aim": true,
+        "reach": 11.0,
+        "radius": 3.5,
+        "dmg": 600,
+        "fuse": 5.0
+      },
       "hp": 100,
       "bonus": {
         "light": 10
@@ -1433,6 +1682,53 @@
         "guard": 3,
         "flamer": 2,
         "medic": 1
+      }
+    },
+    "Jet Raid": {
+      "from": 1,
+      "w": 6,
+      "units": {
+        "raider": 5,
+        "archer": 4,
+        "medic": 1
+      }
+    },
+    "Minefield": {
+      "from": 2,
+      "w": 5,
+      "units": {
+        "snapmine": 3,
+        "guard": 3,
+        "raider": 2
+      }
+    },
+    "Air Cavalry": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "ambulance": 1,
+        "chopper": 2,
+        "guard": 3
+      }
+    },
+    "Strike Wing": {
+      "from": 3,
+      "w": 4,
+      "units": {
+        "skyhawk": 2,
+        "bomber": 1,
+        "hacker": 1,
+        "guard": 2
+      }
+    },
+    "Flagship": {
+      "from": 4,
+      "w": 3,
+      "units": {
+        "cruiser": 1,
+        "hacker": 1,
+        "snapmine": 2,
+        "guard": 2
       }
     }
   }

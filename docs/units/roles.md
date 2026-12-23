@@ -81,7 +81,7 @@ A hero earns its price with something no troop can do, not with size. Most are s
 | Sky Eagle | Guardian | heavy | Slow air artillery with the longest reach on the move |
 | Copy Vine | Imitator | light | Grows a second one of any troop for 20 s, but not of a hero |
 | Nightshade | Zeratul | light | Unseen, and blinks |
-| Pollen Mother | Carrier | heavy | Its drones strike four bugs at once |
+| Pollen Mother | Carrier | heavy | No gun of its own: six drones fly out, each at its own bug |
 | War Engine (great) | Xanthos | heavy | Speeds up every gun around it |
 | Dragon (great) | Yagdra | heavy | Flies, and calls a meteor |
 | Titan (great) | Brutalisk (Deep Tunnel) | heavy | The one giant that can go to any room: it tunnels without creep |

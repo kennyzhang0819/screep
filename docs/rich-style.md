@@ -56,6 +56,7 @@ ASCII patches: each ramp passed to `g` owns a block of six letters in turn, `012
 - `view/rich.gd` loads and draws; `Rich.has(kind)` is false while the style is off.
 - `Anim.clip` picks the animation and frame from the unit's state, the sim's wind-up and the time since its last blow. `Anim.gait` paces the walk, and footstep dust keeps to it.
 - `view/flair.gd` extends `view/attacks.gd` and replaces its effects. `view/looks/<pack>.gd` says what each kind fires, how it cuts and what colour it lands in; the fields are listed in `view/looks/humans.gd`. Kinds without an entry keep the old effect.
+- `view/kits.gd` shows what single units do: circles, traps, fields, beams that lift, drones, burrowed bodies. Ability icons for these are in `icons_new.py`.
 - `view/rich_floor.gd` paints the ground (deck plates, wall faces, hull, pads, creep) once per change of room, from the colours in `view/ui.gd`.
 - `view/title_fight.gd` is the fight behind the title page, drawn from the same art; it runs no sim.
 - Nothing here touches the sim. `tests/squad_check.gd` fails when a unit, turret, feature, artifact or icon has no rich art, or a unit has no attack look: add both with any new kind.

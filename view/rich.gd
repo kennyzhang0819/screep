@@ -10,8 +10,9 @@ const AIMS := [-60.0, -30.0, 0.0, 30.0, 60.0] # degrees a gun can point, facing 
 const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": "54301f", "stone": "3d3f50", "red": "77172f", "ice": "3a6fae", "pink": "8b2766"} # a material's deep tone, for stains
 const DIRS := 9 # directions of a turned effect, from straight up to straight down
 
-const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons"] # manifests of kinds
-const FX := ["common", "beasts", "plants"] # manifests of effect sheets
+const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
+	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new"] # manifests of kinds
+const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new"] # manifests of effect sheets
 
 static var on := false
 static var _info := {} # kind -> its entry in a pack's manifest

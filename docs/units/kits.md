@@ -1,0 +1,89 @@
+# One unit for every StarCraft II unit
+
+Every army unit of StarCraft II has one of ours with the same gimmick. Names, looks and numbers are our own and a gimmick may be tuned (a faster cooldown, say), but what makes the unit itself stays. `roles.md` has the older units; this page has the ones added to complete the set, and the parts of the engine they use.
+
+## Where things live
+
+- `data/squad/packs/<pack>.json`: stats. `sim/squad.gd`: what several packs share. `sim/kit_<pack>.gd`: abilities and traits only one pack has, called through hooks: `can_use`, `use`, `tick`, `attack`, `landed`, `zone`.
+- `tests/kits/<pack>.gd`: a test of every gimmick, run by `squad_check.gd -- part=kits`.
+- Art modules in `tools/pixel/rich/`: `humans_new`, `humans_air`, `beasts_new`, `beasts_air`, `plants_new`, `plants_air`, and `icons_new` for ability icons. Attack looks in `view/looks/<module>.gd`.
+
+## Shared engine parts
+
+- `hidden` (bugs never pick it); `u.veil` seconds of the same, given by a cloak or canopy.
+- `under` in a mode's `passive`: dug in below the floor. Allies and bugs walk over it; it touches nothing.
+- `mingle` trait: walks among the bugs as one of them and touches nothing, above ground (`untouched` covers both).
+- A unit with `burst` and `charge` rolls (`rolling`): on its way it slips between its friends. A `death` blast may have a `bonus` by weight.
+- A shot carries `by`, the id of the unit that fired it.
+- `D.rests(kind)`: its mode is for resting, so the scripted players do not start a wave in it.
+- A mode's `set` may change `air`: the unit takes off or lands.
+- A mode with `circle` {reach, radius}: `set_mode(id, true, at)` places the circle, kept in `u.mark`. With `circle` {radius} in `set` too, the unit fires only at bugs inside it.
+- Role `beam`: a steady ray, `dmg` a second, at one bug (`u.beam` its id, `u.firing`). `ramp` {step, max}: `u.heat` grows by `step` a second up to `max` while it stays on the same bug.
+- `warp` {radius} trait: troops for the area below it arrive under the unit instead of in the middle of it (`landing`): bought, rolled or summoned, in battle too.
+- `stride` trait: a ground unit that walks over rock, ledges and bodies, into any area (`footing`); its area is the floor it last stood over, it comes to rest only on an area's floor, and others pass under it.
+- `sight` {radius, more} trait: bugs within the radius are `expose`d.
+- `double`: two shots at one bug each time it fires.
+- An unseen body on the ground is still solid. A bug pressed against one feels its way round it (`SIDLE`) and, if there is no way, gnaws at it (`_blocker`); without this a gate plugged with unseen troops would hold for ever.
+- On bugs: `expose(b, more, time)` (every hit on it does `more` extra; `b.expose`, `b.expose_t`), `b.pin` seconds rooted but still biting, `b.lift` seconds held in the air (helpless, melee cannot reach it), `fling(b, to)` throws it (event `fling` {pos, to, id, kind}).
+- Events for the view: `cast` {ability, pos, from, id, kind} for every ability, `mode`, `boom` {pos, radius, kind}, `line` {pos, to, width, kind}, `hatch`.
+
+## Humans (Terran)
+
+| Kind | Name | Source | Weight, size (n) | Gimmick that must hold | Data |
+|---|---|---|---|---|---|
+| `raider` | Raider | Reaper | light, 18 | Jet pack: Q leaps over walls and ledges. Lobs a small charge by itself that throws bugs back. Heals fast when it has not been hit for a while | ability `hop`; passive `toss` {every, range, radius, dmg, push}, `rest_regen` {hp, after} |
+| `snapmine` | Snap Mine | Widow Mine | heavy, 24 | Harmless until burrowed (E). Burrowed: unseen, `under`, allies walk over it; one huge guided missile with splash, then a long reload | mode `burrow`, set role ranged, big `dmg`, `splash`, low `rate`, range 6, passive `hidden`, `under` |
+| `hacker` | Hacker | Raven | heavy, 28, air | Unarmed flying machine. Q drops an auto-gun that shoots for a while, for energy | ability `build` with turret `autogun`, `energy`; new turret `autogun` in `D.TURRETS` (single target gun) |
+| `ambulance` | Ambulance | Medivac | heavy, 34, air | Flies, carries ground troops AND heals the hurt one near it | role `heal`, `carry` |
+| `skyhawk` | Skyhawk | Viking | heavy, 30 | E changes form. In the air: slow, very long-range twin missiles, made for heavy targets. Landed: a walker with a fast short gun against light | starts `air`; mode `land` set {air false, ...} |
+| `bomber` | Bomber | Liberator | heavy, 34, air | In the air a light splash gun. E: deploys on a circle you pick and hits only what is inside it, extremely hard, one bug at a time | mode `defend` with `circle` |
+| `chopper` | Gunship | Banshee | light, 24, air | Rocket volleys at the ground. Q cloaks it while energy lasts | ability `cloak` (`u.veil`, `drain` energy a second, casting again ends it) |
+| `cruiser` | Cruiser | Battlecruiser | heavy, 48, air | Slow, huge, armoured, a stream of small lasers. Q: one colossal shot at one bug after a charge-up | ability `yamato` {aim, reach, charge, dmg, energy}; zone kind `yamato` {t, target, from, pos} while charging |
+
+Also: `marksman` (Ghost) gets Q `nuke`: a marked spot, a long wait, an enormous blast (zone kind `nuke` {t, radius, fuse}).
+
+More fields and events of this pack:
+
+- Passive `salvo` (chopper 3, skyhawk in the air 2): shots per attack, each doing the full `dmg`, landing one after another.
+- `build` with `max`: how many of its own guns may stand at once (a turret's `owner` is its builder's id).
+- `u.cloaked` while a cloak is on; `drain` is the net loss of energy a second. Event `uncloak` {id, kind, pos} when it ends.
+- A raider's charge is a shot with `toss` (lobbed); event `toss` {id, kind, pos, to} when it is thrown, then `boom` and a `fling` for each bug.
+- Zone `yamato` also has `owner`, `radius`, `charge` (its whole length). At the end: event `yamato` {id, kind, pos, to} and a fast shot of kind `cruiser` with `yamato` true, then `boom` of kind `yamato`.
+- A flying human belongs to the area it is over; a skyhawk lands in the area nearest it.
+
+## Beasts (Zerg)
+
+| Kind | Name | Source | Weight, size | Gimmick | Data |
+|---|---|---|---|---|---|
+| `puffer` | Puffer | Baneling | light, 16 | Cheap roller. When bugs come near it rolls out by itself and bursts on contact: acid splash, strong against light. Bursts when killed too | `charge` with long range, `burst`, `death` |
+| `sporecap` | Sporecap | Infestor | heavy, 26 | No attack. Q: a fungal burst that roots every bug in it to the spot and hurts it over time | ability `fungus` {aim, radius, reach, dmg, time, energy}; zone kind `fungus`, `b.pin` |
+| `gazer` | Gazer | Overseer | heavy, 26, air | Unarmed eye that sees: bugs near it are `expose`d. Q: sends out a changeling the bugs take for their own; it walks among them and exposes the ones round it | passive `sight` {radius, more}; ability `changeling` {kind, life, energy} |
+| `changeling` | Changeling | Changeling | light, 16, `hatch` | Looks almost like a zombie. Never attacked, never attacks | `hidden`, `mingle`, `sight`, dmg 0 |
+| `moth` | Brood Moth | Brood Lord | heavy, 44, air | Slow siege flyer with very long range; every shot is a live moth larva that lands and fights on | passive `sow` {kind, life, max}, done in `landed` |
+| `mothling` | Mothling | Broodling | light, 14, `hatch` | Tiny, seconds to live | |
+| `blightwing` | Blightwing | Corruptor | heavy, 32, air | Tough flyer that spits at heavy targets; what it hits is corrupted and takes more from everyone | passive `corrupt` {more, time} |
+| `mosquito` | Bloodsucker | Viper | heavy, 32, air | Q: abduct: a long tongue yanks one bug, however heavy, out of the crowd to the spot below it. Drinks from a nearby ally of yours to refill energy when low | ability `abduct` {aim, reach, energy}; passive `consume` {below, hp, energy, every, reach}; event `consume` {pos, to} |
+
+Also: `nurse` (Queen) gets a sting when nobody in reach needs healing (passive `sting` {dmg, rate, range}; its shot has the kind of its nurse); `snapper` (Roach) gets mode `burrow`: unseen, `under`, heals very fast, does not fight; `croc` (Lurker) burrowed gets `under`.
+
+## Plants (Protoss)
+
+| Kind | Name | Source | Weight, size | Gimmick | Data |
+|---|---|---|---|---|---|
+| `glaive_fern` | Glaive Fern | Adept | light, 20 | Strong against light. Q: sends a shade to a spot; after a few seconds she is where the shade is | ability `shade` {aim, reach, time, cd}; `u.shade` {pos, from, to, t, time}, absent when there is none; event `shade` {pos, to, id, kind} as she arrives |
+| `sun_reed` | Sun Reed | Colossus | heavy, 44 | Very tall and thin-legged: walks over rock, ledges and other bodies (`stride`). Beams sweep sideways, burning a wide row of light bugs | passive `stride`; top-level `sweep` {half, width}; event `sweep` {pos, a, b, id, kind} |
+| `burstpod` | Burstpod | Disruptor | heavy, 26 | No attack. Q: a ball of light rolls out to a spot and goes off with a massive blast | ability `nova_ball` {aim, reach, radius, dmg, speed, cd}; zone kind `nova_ball` {pos, to, t}, ends in a `boom` of its kind; rock stops it early |
+| `nightthorn` | Nightthorn | Dark Templar | light, 20 | Always unseen; very slow, enormous single cuts. Q: a short blink | `hidden`, ability `hop` |
+| `watchpod` | Watchpod | Observer | light, 14, air | Tiny, unseen, unarmed; bugs in its sight are exposed. E: stands still and sees much farther | `hidden`, `sight`, mode `watch` |
+| `kite_bloom` | Kite Bloom | Phoenix | light, 22, air | Very fast flyer with double shots. Q: lifts one bug off the ground, helpless, as long as it holds the beam; it does nothing else meanwhile | `double`; ability `lift` {aim, reach, time, energy, drain}: `drain` energy a second while it holds; `u.holding` the bug's id, -1 or absent when none |
+| `dew_lens` | Dew Lens | Void Ray | heavy, 32, air | Beam that burns hotter the longer it stays on one target. Q: aligns: much more against heavy for a while | role `beam`, `ramp`; ability `align` {time, more, cd}; `u.aligned` seconds left |
+| `snapvine` | Snapvine | Oracle | heavy, 28, air | Fast flyer, close beam that shreds light bugs. Q: a stasis trap: the first bugs to touch it freeze, with everything round them | role `beam`; ability `stasis` {aim, reach, radius, time, arm, max, energy}: ready after `arm` seconds, `max` lying at once; zone kind `stasis` {armed}, ends in a `boom` of its kind; frozen bugs get `b.stasis` seconds and `b.stun` |
+| `seed_gate` | Seed Gate | Warp Prism | heavy, 34, air | Flying transport. E: opens a field: troops you buy or roll for that area arrive under it, even in battle | `carry`; mode `phase` set passive `warp` {radius} |
+| `storm_lotus` | Storm Lotus | Tempest | heavy, 44, air | The longest reach of all, a slow heavy ball of lightning, made for heavy targets | plain stats, range 13 or more |
+| `canopy_ark` | Canopy Ark | Mothership | heavy, 60, air, great hero (tier 1) | Allies under its canopy are unseen (never itself). Q: a time field where bugs crawl | passive `canopy` {radius} (sets `veil`); ability `timewarp` {aim, reach, radius, slow, time, energy}; zone kind `timewarp` |
+
+Also: `pollen_mother` (Carrier) becomes a true carrier: no gun of its own; passive `drones` {n, dmg, rate, rebuild, reach, speed, life}, each a small body in `u.drones` ({pos, target, cd, aim, life}) that flies out, shoots and comes back, and is replaced over time (`life` seconds in the field, a new one every `rebuild`). Its shots are `shoot` events with `drone` true, from where the drone is.
+
+## How they fight here
+
+Units take orders in battle. Some also move by themselves through a trait (a rolling Puffer, drones, young); a move order overrides the roll and makes a Kite Bloom drop what it holds. A mode roots its unit unless it `walks`, as a landed Skyhawk does. There are no flying or cloaked bugs yet, so anti-air became "against heavy" and detection became "sight": bugs that are seen take more damage.

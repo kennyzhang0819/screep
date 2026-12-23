@@ -16,11 +16,12 @@ const Progress := preload("res://view/progress.gd")
 const App := preload("res://view/app.gd")
 const Letters := preload("res://view/font.gd")
 
+const KITS := [preload("res://tests/kits/humans.gd"), preload("res://tests/kits/beasts.gd"), preload("res://tests/kits/plants.gd")]
 var failures := 0
 
 
 func _initialize() -> void:
-	# `-- part=field`, `part=rules` and `part=view` each run a share, so they can go side by side.
+	# `-- part=field`, `part=rules`, `part=kits` and `part=view` each run a share, so they can go side by side.
 	var part := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("part="):
@@ -54,6 +55,9 @@ func _initialize() -> void:
 		check_passives()
 		check_crossing()
 		check_runs()
+	if part in ["", "kits"]:
+		for k: GDScript in KITS:
+			k.check(self)
 	if part in ["", "view"]:
 		await check_controls()
 		await check_selection()

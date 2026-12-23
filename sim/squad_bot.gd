@@ -35,7 +35,7 @@ func act(sim: Squad) -> void:
 			_build(sim)
 		if _settled(sim):
 			for u: Dictionary in sim.units:
-				if D.stats(u.kind).has("mode"):
+				if D.stats(u.kind).has("mode") and not D.rests(u.kind):
 					sim.set_mode(u.id, true)
 			sim.ready()
 		return
@@ -92,7 +92,7 @@ func _settled(sim: Squad) -> bool:
 	if sim.tick - _since > SETTLE * Squad.TICK_HZ:
 		return true
 	for u: Dictionary in sim.units:
-		if D.stats(u.kind).has("mode") and not u.moded and u.order.type != "stop":
+		if D.stats(u.kind).has("mode") and not D.rests(u.kind) and not u.moded and u.order.type != "stop":
 			return false
 	return true
 
@@ -118,7 +118,7 @@ func _cast(sim: Squad) -> void:
 			continue
 		var aim: Vector2 = near[0].pos
 		for u: Dictionary in sim.units:
-			if u.room != r or not sim.can_use(u):
+			if u.room != r or not sim.can_use(u) or u.get("cloaked", false):
 				continue
 			var s := sim.ustats(u)
 			if not s.has("ability") or s.ability.get("auto", false) or s.ability.get("rebuild", false):

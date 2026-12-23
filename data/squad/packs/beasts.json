@@ -164,7 +164,7 @@
     },
     "snapper": {
       "name": "Snapper",
-      "desc": "Cheap armoured spitter. Short range, tough, and heals very fast.",
+      "desc": "Cheap armoured spitter. Short range, tough, heals very fast. E: digs in unseen and heals at once.",
       "emoji": "🐢",
       "color": "15803d",
       "faces": "left",
@@ -184,7 +184,19 @@
         "stinkback",
         "igniter"
       ],
-      "weight": "heavy"
+      "weight": "heavy",
+      "mode": {
+        "name": "burrow",
+        "time": 0.6,
+        "set": {
+          "dmg": 0,
+          "passive": {
+            "hidden": true,
+            "under": true,
+            "regen": 45
+          }
+        }
+      }
     },
     "croc": {
       "name": "Burrower",
@@ -216,7 +228,8 @@
           "rate": 0.7,
           "line": 0.3,
           "passive": {
-            "hidden": true
+            "hidden": true,
+            "under": true
           }
         }
       },
@@ -286,7 +299,7 @@
     },
     "nurse": {
       "name": "Nurse Bee",
-      "desc": "Flying healer: beams the most hurt beast, mends all around it, and drips creep.",
+      "desc": "Flying healer: beams the most hurt beast, mends all around it, and drips creep. Stings when all are well.",
       "emoji": "🐝",
       "color": "eab308",
       "shop": 200,
@@ -304,6 +317,11 @@
           "name": "creep",
           "radius": 3,
           "rate": 2.5
+        },
+        "sting": {
+          "dmg": 9,
+          "rate": 1.0,
+          "range": 5.0
         }
       },
       "ability": {
@@ -320,6 +338,186 @@
         "swift_nurse"
       ],
       "weight": "light"
+    },
+    "puffer": {
+      "name": "Puffer",
+      "desc": "Cheap living bomb: one buy gives three. Rolls at bugs by itself and bursts in acid, worst for light ones.",
+      "emoji": "🐡",
+      "color": "a3e635",
+      "shop": 100,
+      "brood": 3,
+      "hp": 60,
+      "dmg": 4,
+      "rate": 2.0,
+      "range": 0.3,
+      "speed": 3.4,
+      "r": 0.32,
+      "role": "melee",
+      "weight": "light",
+      "passive": {
+        "burst": true,
+        "charge": {
+          "range": 6.0,
+          "speed": 2.2,
+          "cd": 1.0
+        },
+        "death": {
+          "kind": "puffer",
+          "radius": 1.6,
+          "dmg": 40,
+          "bonus": {
+            "light": 60
+          },
+          "time": 0.05
+        }
+      }
+    },
+    "sporecap": {
+      "name": "Sporecap",
+      "desc": "Never attacks. Q: fungus roots every bug in it to the spot and eats at them.",
+      "emoji": "🍄",
+      "color": "a855f7",
+      "shop": 280,
+      "hp": 220,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 8.0,
+      "speed": 2.6,
+      "r": 0.5,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 1,
+        "regen": 3
+      },
+      "ability": {
+        "name": "fungus",
+        "aim": true,
+        "radius": 2.0,
+        "reach": 8.0,
+        "dmg": 100,
+        "time": 4.0,
+        "energy": 60,
+        "cd": 1.0
+      }
+    },
+    "gazer": {
+      "name": "Gazer",
+      "desc": "Unarmed flying eye: bugs in its sight take more from everyone. Q: sends a changeling in among them.",
+      "emoji": "👁️",
+      "color": "f472b6",
+      "shop": 180,
+      "air": true,
+      "hp": 240,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 5.5,
+      "speed": 3.2,
+      "r": 0.5,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 1,
+        "regen": 2,
+        "sight": {
+          "radius": 5.5,
+          "more": 0.2
+        }
+      },
+      "ability": {
+        "name": "changeling",
+        "aim": false,
+        "kind": "changeling",
+        "life": 25.0,
+        "energy": 50,
+        "cd": 1.0
+      }
+    },
+    "moth": {
+      "name": "Brood Moth",
+      "desc": "Slow siege flyer with a very long reach. Every shot is a live larva that lands and fights on.",
+      "emoji": "🦋",
+      "color": "b45309",
+      "shop": 450,
+      "air": true,
+      "hp": 420,
+      "dmg": 30,
+      "rate": 0.45,
+      "range": 10.0,
+      "speed": 1.6,
+      "r": 0.85,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 1,
+        "regen": 3,
+        "sow": {
+          "kind": "mothling",
+          "life": 7.0,
+          "max": 4
+        }
+      }
+    },
+    "blightwing": {
+      "name": "Blightwing",
+      "desc": "Tough flyer made to break heavy bugs. What it spits on takes more from everyone.",
+      "emoji": "🦑",
+      "color": "65a30d",
+      "shop": 240,
+      "air": true,
+      "hp": 380,
+      "dmg": 14,
+      "rate": 0.7,
+      "range": 6.0,
+      "speed": 3.2,
+      "r": 0.6,
+      "role": "ranged",
+      "weight": "heavy",
+      "bonus": {
+        "heavy": 30
+      },
+      "passive": {
+        "armor": 2,
+        "regen": 2,
+        "corrupt": {
+          "more": 0.25,
+          "time": 4.0
+        }
+      }
+    },
+    "mosquito": {
+      "name": "Bloodsucker",
+      "desc": "Unarmed flyer. Q: its tongue yanks one bug, however heavy, out of the crowd. Low on energy, it drinks from a healthy ally.",
+      "emoji": "🦟",
+      "color": "be123c",
+      "shop": 260,
+      "air": true,
+      "hp": 220,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 6.0,
+      "speed": 3.4,
+      "r": 0.6,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 1,
+        "regen": 2,
+        "consume": {
+          "below": 50,
+          "hp": 40,
+          "energy": 25,
+          "every": 2.0,
+          "reach": 4.0
+        }
+      },
+      "ability": {
+        "name": "abduct",
+        "aim": true,
+        "reach": 9.0,
+        "energy": 50,
+        "cd": 1.0
+      }
     },
     "pack_alpha": {
       "name": "Pack Alpha",
@@ -464,6 +662,44 @@
           "time": 0.05
         }
       }
+    },
+    "changeling": {
+      "name": "Changeling",
+      "desc": "Short-lived spy of a Gazer. Bugs take it for one of theirs; the ones round it take more from everyone.",
+      "emoji": "🥸",
+      "color": "84cc16",
+      "hatch": true,
+      "weight": "light",
+      "hp": 60,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 3.0,
+      "r": 0.35,
+      "role": "melee",
+      "passive": {
+        "hidden": true,
+        "mingle": true,
+        "sight": {
+          "radius": 3.0,
+          "more": 0.2
+        }
+      }
+    },
+    "mothling": {
+      "name": "Mothling",
+      "desc": "Larva of a Brood Moth, with seconds to live.",
+      "emoji": "🐛",
+      "color": "fbbf24",
+      "hatch": true,
+      "weight": "light",
+      "hp": 40,
+      "dmg": 6,
+      "rate": 1.6,
+      "range": 0.3,
+      "speed": 4.4,
+      "r": 0.25,
+      "role": "melee"
     },
     "gobbler": {
       "name": "Gobbler",
@@ -964,6 +1200,43 @@
         "nurse": 2,
         "bear": 2,
         "wolf": 7
+      }
+    },
+    "Acid Tide": {
+      "from": 1,
+      "w": 6,
+      "units": {
+        "puffer": 12,
+        "wolf": 8,
+        "quillback": 2
+      }
+    },
+    "Fungus Garden": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "sporecap": 1,
+        "snapper": 3,
+        "puffer": 6
+      }
+    },
+    "Watching Swarm": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "gazer": 1,
+        "mosquito": 1,
+        "bear": 1,
+        "quillback": 3
+      }
+    },
+    "Moth Season": {
+      "from": 3,
+      "w": 4,
+      "units": {
+        "moth": 1,
+        "blightwing": 2,
+        "bat": 1
       }
     }
   }

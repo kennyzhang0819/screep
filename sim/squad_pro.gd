@@ -55,7 +55,7 @@ func _spend(sim: Squad) -> void:
 	if opts.hero:
 		while sim.chips >= sim.hero_cost(1) and sim.summon(1):
 			pass
-	var shop: Array = D.SHOP.keys().filter(func(k: String) -> bool: return sim.allows(k) and not D.stats(k).has("carry") and D.stats(k).speed > 0.0)
+	var shop: Array = D.SHOP.keys().filter(func(k: String) -> bool: return sim.allows(k) and (not D.stats(k).has("carry") or D.stats(k).role == "heal") and D.stats(k).speed > 0.0)
 	while true:
 		var body := 0.0
 		var heal := 0.0
@@ -101,7 +101,7 @@ static func _tough(kind: String) -> float:
 
 static func _is_front(kind: String) -> bool:
 	var s: Dictionary = D.stats(kind)
-	return not s.get("air", false) and not s.has("mode") and s.role in ["melee", "cone"] and not s.get("hatch", false) and _tough(kind) >= 180.0
+	return not s.get("air", false) and (not s.has("mode") or D.rests(kind)) and s.role in ["melee", "cone"] and not s.get("hatch", false) and _tough(kind) >= 180.0
 
 
 ## What a chip of `kind` buys: toughness, healing, or damage a second to a crowd.
@@ -114,7 +114,10 @@ static func worth(kind: String, want: String) -> float:
 		return s.dmg / cost * (1.3 if s.get("air", false) else 1.0) if s.role == "heal" else 0.0
 	if s.role == "heal":
 		return 0.0
-	if s.has("mode"):
+	if s.get("ability", {}).get("name", "") == "build" and s.ability.has("energy"):
+		var gun: Dictionary = D.TURRETS[s.ability.turret]
+		return gun.dmg * gun.rate * D.ALLY_POWER * minf(s.ability.max, s.ability.life * D.ENERGY.regen / s.ability.energy) / cost
+	if s.has("mode") and not D.rests(kind):
 		s = D.stats(kind, true)
 	var hits := 1.0
 	if s.role == "cone":
@@ -125,7 +128,14 @@ static func worth(kind: String, want: String) -> float:
 		hits = float(s.get("multi", 1)) + 0.8 * s.get("bounce", 0)
 	elif s.get("splash", 0.0) > 0.0 or s.has("cleave"):
 		hits = bunch(s.get("splash", s.get("cleave", 0.0)))
-	var out: float = s.dmg * (1.0 if s.role == "cone" else float(s.rate)) * hits * D.ALLY_POWER * D.edge(s, D.BUGS.basic.weight)
+	elif s.has("sweep"):
+		hits = clampf(2.0 * s.sweep.half, 1.0, 5.0)
+	hits *= maxf(1.0, s.get("passive", {}).get("salvo", 1.0))
+	if s.get("double", false):
+		hits *= 2.0
+	if s.role == "beam":
+		hits = 1.0 + s.get("passive", {}).get("ramp", {}).get("max", 0.0) * 0.4
+	var out: float = s.dmg * (1.0 if s.role in ["cone", "beam"] else float(s.rate)) * hits * D.ALLY_POWER * D.edge(s, D.BUGS.basic.weight)
 	var a: Dictionary = s.get("ability", {})
 	if a.has("dmg") and a.has("radius"):
 		out += minf(a.dmg, D.BUGS.basic.hp) * bunch(a.radius) / maxf(a.cd, a.get("energy", 0.0) / D.ENERGY.regen)
@@ -144,9 +154,12 @@ func _dig_in(sim: Squad) -> void:
 		if u.room < 0:
 			continue
 		var s := sim.ustats(u)
-		if D.stats(u.kind).has("mode"):
+		# Of the skyhawks every other one stays up, for the brutes.
+		if D.stats(u.kind).has("mode") and not D.rests(u.kind) and not (D.stats(u.kind).get("air", false) and not D.stats(u.kind, true).get("air", false) and u.id % 2 == 0):
 			sim.set_mode(u.id, true)
 		var a: Dictionary = s.get("ability", {})
+		if a.get("name", "") == "stasis":
+			sim.cast(u.id, u.pos.move_toward(_mouth(sim, u.room), a.reach))
 		if a.get("name", "") == "build" and sim.find(u.get("built", -1)).is_empty():
 			var mouth := _mouth(sim, u.room)
 			var gun: Dictionary = D.TURRETS[a.turret]
@@ -220,12 +233,15 @@ func _form_room(sim: Squad, r: int) -> void:
 		_slots[u.id] = best
 	for i in air.size():
 		var u: Dictionary = air[i]
-		_slots[u.id] = mouth + Vector2(-0.8 - 0.8 * (i / 5), (i % 5 - 2) * 0.8)
+		var s: Dictionary = D.stats(u.kind)
+		# Flyers with long guns, healers and the unarmed keep behind the line.
+		var back: float = 0.8 if s.role != "heal" and s.range <= 4.0 and s.dmg > 0.0 else _stand(u.kind)
+		_slots[u.id] = mouth + Vector2(-back - 0.8 * (i / 5), (i % 5 - 2) * 0.8)
 
 
 ## How far from the mouth a unit that is not in the front stands: as close as it needs to be.
 func _stand(kind: String) -> float:
-	var s: Dictionary = D.stats(kind, true)
+	var s: Dictionary = D.stats(kind, not D.rests(kind))
 	match s.role:
 		"cone":
 			return opts.arc + 1.0
@@ -262,25 +278,87 @@ func _cast(sim: Squad) -> void:
 	var doom := {} # damage already on its way to each bug
 	for z: Dictionary in sim.zones:
 		if z.get("dmg", 0.0) > 0.0:
-			for b: Dictionary in sim.near(z.pos, z.radius):
+			for b: Dictionary in sim.near(z.get("to", z.pos), z.radius):
 				doom[b.id] = doom.get(b.id, 0.0) + z.dmg
 	var asked := {}
 	var best := {}
 	for u: Dictionary in sim.units:
 		var s := sim.ustats(u)
+		if u.moded and s.has("circle") and sim.near(u.mark, s.circle.radius).is_empty():
+			# An empty circle moves to the toughest bug in reach.
+			var ring: Dictionary = D.stats(u.kind).mode.circle
+			var foe := _toughest(sim, u.pos, ring.reach)
+			if not foe.is_empty():
+				sim.set_mode(u.id, true, foe.pos)
+		if D.rests(u.kind) and u.shift <= 0.0 and (u.hp > u.max_hp * 0.9 if u.moded else u.hp < u.max_hp * 0.35):
+			# The hurt dig in and come up again healed.
+			sim.set_mode(u.id, not u.moded)
 		var a: Dictionary = s.get("ability", {})
 		if a.is_empty() or not sim.can_use(u) or a.get("auto", false) or a.get("rebuild", false) or asked.has([u.kind, u.room]):
 			continue
 		asked[[u.kind, u.room]] = true
 		var pick := {}
 		match a.name:
-			"volley", "charge", "meteor", "barrage", "storm":
+			"volley", "charge", "meteor", "barrage", "storm", "nuke":
 				pick = _aim(sim, u, a, speed, doom)
 			"dominate":
 				# The heavy ones are worth turning.
 				for b: Dictionary in sim.near(u.pos, a.reach):
 					if D.BUGS[b.kind].weight == "heavy" and b.hp > pick.get("worth", 0.0):
 						pick = {"at": b.pos, "worth": b.hp}
+			"yamato":
+				var foe := _toughest(sim, u.pos, a.reach)
+				if not foe.is_empty() and D.BUGS[foe.kind].weight == "heavy" and foe.hp - doom.get(foe.id, 0.0) > 200.0:
+					pick = {"at": foe.pos, "worth": foe.hp}
+			"cloak":
+				# Off sight when bitten at, and back in it once the coast is clear.
+				var sought: bool = sim.bugs.any(func(b: Dictionary) -> bool: return b.target == u.id)
+				if sought != u.get("cloaked", false) and (sought or sim.near(u.pos, 4.0).is_empty()):
+					pick = {"at": u.pos, "worth": 250.0}
+			"build":
+				var at: Vector2 = u.pos.move_toward(_mouth(sim, u.room), 2.0) if u.room >= 0 else u.pos
+				if sim.near(at, D.TURRETS[a.turret].range).size() >= 3 and sim._build_spot(u, at).x >= 0 and Squad.KITS[0].can_use(sim, u, a, at):
+					pick = {"at": at, "worth": 200.0}
+			"hop":
+				# A hurt raider leaps back to rest.
+				if s.get("passive", {}).has("rest_regen") and u.hp < u.max_hp * 0.4 and not sim.near(u.pos, 1.5).is_empty() and u.room >= 0:
+					var back: Vector2 = _mouth(sim, u.room) - sim.rooms[u.room].centre
+					pick = {"at": sim.room_point(u.room, u.pos - back.normalized() * a.range), "worth": 150.0}
+			"fungus":
+				pick = _aim(sim, u, a, speed, doom)
+				# Not where some already grows.
+				for z: Dictionary in sim.zones:
+					if not pick.is_empty() and z.kind == "fungus" and z.pos.distance_to(pick.at) < z.radius + a.radius * 0.5:
+						pick = {}
+			"changeling":
+				if sim.near(u.pos, 12.0).size() >= 5 and not sim.units.any(func(v: Dictionary) -> bool: return v.kind == a.kind and v.room == u.room):
+					pick = {"at": u.pos, "worth": 200.0}
+			"abduct":
+				# A brute out of the crowd, unless it is already at the line.
+				var foe := _toughest(sim, u.pos, a.reach)
+				if not foe.is_empty() and D.BUGS[foe.kind].weight == "heavy" and foe.pos.distance_to(u.pos) > 3.0:
+					pick = {"at": foe.pos, "worth": foe.hp * 0.5}
+			"nova_ball":
+				pick = _aim(sim, u, a.merged({"fuse": 5.0 / a.speed}), speed, doom)
+			"shade":
+				# A hurt fern leaves the line.
+				if u.bark <= 0.0 and not sim.near(u.pos, 2.0).is_empty() and u.room >= 0:
+					pick = {"at": sim.room_point(u.room, u.pos + (sim.rooms[u.room].centre - _mouth(sim, u.room)).normalized() * 5.0), "worth": 120.0}
+			"lift":
+				var foe := _toughest(sim, u.pos, a.reach)
+				if not foe.is_empty() and D.BUGS[foe.kind].weight == "heavy" and foe.get("lift", 0.0) <= 0.0:
+					pick = {"at": foe.pos, "worth": foe.hp * 0.6}
+			"align":
+				if sim.near(u.pos, s.range + 1.0).any(func(b: Dictionary) -> bool: return D.BUGS[b.kind].weight == "heavy"):
+					pick = {"at": u.pos, "worth": 300.0}
+			"stasis":
+				var foes := sim.near(u.pos, a.reach + 1.0)
+				if foes.size() >= 6 and not sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "stasis" and z.owner == u.id):
+					pick = {"at": sim.room_point(u.room, foes[foes.size() / 2].pos), "worth": 200.0}
+			"timewarp":
+				var foes := sim.near(u.pos, a.reach)
+				if foes.size() >= 8 and not sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "timewarp"):
+					pick = {"at": foes[foes.size() / 2].pos, "worth": foes.size() * 60.0}
 			"shield":
 				var n := sim.near(u.pos, a.radius + 1.0).size()
 				if n >= 5:
@@ -298,6 +376,14 @@ func _cast(sim: Squad) -> void:
 			best.id = u.id
 	if not best.is_empty():
 		sim.cast(best.id, best.at)
+
+
+func _toughest(sim: Squad, at: Vector2, r: float) -> Dictionary:
+	var best := {}
+	for b: Dictionary in sim.near(at, r):
+		if b.hp > best.get("hp", 0.0):
+			best = b
+	return best
 
 
 ## The spot in reach where a blast does the most, counting only damage a bug still needs.

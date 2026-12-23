@@ -6,7 +6,7 @@ extends RefCounted
 ## star, pop: colours of the glint and ring where it lands; splash: material that spatters; arc: sparks jump.
 ## boom: blast colour (a row of boom_s) for shots that splash; burst: a splash of a material instead, no fire.
 ## slash: crescent colour (a row of slash_s) round the attacker; cut: [sheet, name], a nine-direction mark
-## on the target (claws, jaws); stomp: tiles, a shockwave under the blow.
+## on the target (claws, jaws); stomp: tiles, a shockwave under the blow. s: fields that differ in its second mode.
 const LOOK := {
 	"archer": {"shot": "ray", "dust": "cyan", "star": "cyan", "pop": "cyan"},
 	"marksman": {"shot": "rayred", "dust": "red", "star": "red", "pop": "red"},

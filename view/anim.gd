@@ -7,6 +7,7 @@ extends RefCounted
 
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
+const D := preload("res://sim/squad_defs.gd")
 
 const HIVE_ID := -7 # the hive fires without an id of its own
 const STRIKE := 0.1 # seconds a sweep or lunge takes to land
@@ -18,6 +19,7 @@ const STEEL := Color("e2e8f0")
 const STEEL_DARK := Color("64748b")
 const GRIP := Color("7c2d12")
 const GOLD := Color("fbbf24")
+const CAST := 0.16 # seconds an unarmed caster winds up before its throw shows
 const PLANT := 0.24 # seconds of the stomp when a unit takes up Hold
 const SETTLE := 0.8 # seconds the fresh crack takes to fade to the lasting stance mark
 
@@ -42,19 +44,29 @@ func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
 				_claws.append({"pos": to_px, "dir": d, "t": 0.0})
 			if e.get("target", -1) >= 0:
 				_hurt[e.target] = {"t": 0.0, "dir": d}
+		"cast":
+			# Units with no gun keep their blow for casting.
+			if Rich.has(e.kind) and D.UNITS.has(e.kind) and D.UNITS[e.kind].get("dmg", 0.0) <= 0.0 and Rich.count(e.kind, "hit") > 0:
+				# An abductor only winds up: its blow has a tongue drawn in, and the real one is drawn by kits.gd.
+				_act[e.id] = {"t": -CAST, "dir": (e.pos - e.from).angle(), "ranged": true, "wind_only": e.ability == "abduct"}
 		"shoot":
+			if e.get("drone", false):
+				return
 			if e.has("id"):
 				_act[e.id] = {"t": 0.0, "dir": e.dir, "ranged": true}
 			elif e.kind == "hive":
 				_act[HIVE_ID] = {"t": 0.0, "dir": e.dir, "ranged": true}
-		"zap", "laser", "line":
+		"sweep":
+			if e.has("id"):
+				_act[e.id] = {"t": 0.0, "dir": ((e.a + e.b) / 2.0 - e.pos).angle(), "ranged": true}
+		"zap", "laser", "line", "yamato":
 			_act[e.id] = {"t": 0.0, "dir": (e.to - e.pos).angle(), "ranged": true}
 
 
 func advance(dt: float) -> void:
 	for id: int in _act.keys():
 		_act[id].t += dt
-		if _act[id].t > STRIKE + RECOVER:
+		if _act[id].t > STRIKE + RECOVER or _act[id].t >= 0.0 and _act[id].get("wind_only", false):
 			_act.erase(id)
 	for id: int in _hurt.keys():
 		_hurt[id].t += dt
@@ -116,6 +128,9 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 			return [n, int(time * 14.0)]
 	if _act.has(id):
 		var t: float = _act[id].t
+		var draw: String = pick.call("wind")
+		if t < 0.0 and Rich.count(kind, draw) > 0:
+			return [draw, mini(Rich.count(kind, draw) - 1, int((1.0 + t / CAST) * Rich.count(kind, draw)))]
 		var hit: String = pick.call("hit")
 		var n := Rich.count(kind, hit)
 		for i in n:
@@ -131,8 +146,9 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 		var n := Rich.count(kind, wind)
 		if n > 0:
 			return [wind, mini(n - 1, int(ready * n))]
-	if o.get("walking", false) and Rich.count(kind, "walk") > 0:
-		return ["walk", int(gait(id, time, o.get("speed", 3.0)) * Rich.count(kind, "walk"))]
+	var walk := pre + "walk" if Rich.count(kind, pre + "walk") > 0 else "walk"
+	if o.get("walking", false) and Rich.count(kind, walk) > 0:
+		return [walk, int(gait(id, time, o.get("speed", 3.0)) * Rich.count(kind, walk))]
 	if o.get("busy", false):
 		var hold: String = pick.call("hold")
 		if Rich.count(kind, hold) > 0:

@@ -1,0 +1,422 @@
+"""The Humans pack's newer kinds: a jet-pack raider, a mine on legs, a drone-ship that drops guns, a flying
+ambulance, and the gun the drone-ship drops."""
+import math
+from core import Fig, Tool, PACK, rnd
+from rig import Human, Pose, SMALL, AIMS, register
+from machines import add
+import fx
+
+
+def turn(t, ph=0.0):
+    return math.sin(2 * math.pi * (t + ph))
+
+
+# --- raider ----------------------------------------------------------------------------------------
+# SMALL moved so that the soles stand on the bottom row of an 18 px canvas.
+LEAN = dict(SMALL, n=18, foot=17, body=(5, 7), neck=(2, -1), hip=(7, 8), hip_y=12, near=(6, 8), far=(9, 8), stand=(4, 9), step=3.8)
+PISTOL = Tool([
+    "..34555444",
+    "r344de4455",
+    "q233cd2#..",
+    "p.12......",
+], ["iron", "fire", "gold", "steel", "leather"], (1, 2), tip=(10, 1.2))
+JACKET = ["bccdhe", "abhcde", "abchdd", "fghhij", "1bbccd", "1abbcc"]
+
+
+def raider():
+    def pack(f, dx, dy, p):
+        x, y, t = dx, dy, p.t
+        burn = p.kw.get("burn", 0)
+        # winglets, swept up and back like a hawk's
+        f.g(-7 + x, -1 + y, ["45        ", "345       ", " 3445     ", " bccd45   ", "  bcdd445 ", "   abcd445", "     abc33"], "steel", "orange", rim=True)
+        for q, dark in ((2, 1), (-2, 0)):
+            f.g(q + x, 6 + y, [" 34 ", "3445", "2dd4", "2344", "ghhi", "2334", "2233", " 12 "], "iron" if dark else "steel", "fire", "gold", rim=True)
+            k = int(t * 8 + (q > 0)) % 2
+            n = (1, 3, 6)[burn] + (k if burn else 0)
+            for j in range(n):
+                u = j / max(1.0, n - 1.0)
+                w = 1 if u > 0.55 or burn == 0 else 2
+                back = round(j * (0.0, 0.25, 0.6)[burn])
+                for i in range(w):
+                    f.dot("fire", 5 if u < 0.35 else 4 if u < 0.7 else 2, (q + 1 + i + x - back, 14 + y + j))
+        if p.hand2 and p.show:
+            f.paint(PISTOL.at(p.hand2, p.kw.get("deg2", p.deg)))
+
+    def head(f, x, y, p):
+        f.g(x, y + 2, ["    bcdd  ", "   bccdde ", "   bcd#d# ", "   bccddde", "    234454", "    122233", "     abb  "], "steel", "skin", rim=True)
+        f.dot("fire", 4, (x + 8, y + 7))
+        # white hair blown back
+        k = 1 if turn(p.t) > 0 else 0
+        f.g(x - 1, y - 1, [["  5  45 5 ", " 44 34455 ", "  3444255 ", "45 34 34  ", " 3342     ", "   2      "], [" 5   5 45 ", "  44 34455", " 33444255 ", "  3334 34 ", "4432      ", "   2      "]][k], "bone", rim=True)
+        # the scarf: a knot and a long tail over the pack
+        f.g(x + 3, y + 7, ["bcdde", "abccd"], "iron", "blue", rim=True)
+        n = 11 if p.kw.get("burn", 0) else 9
+        cells = {}
+        for i in range(n):
+            w = turn(p.t * 2, -i * 0.11) * min(1.4, i * 0.3)
+            droop = -i * 0.12 if p.kw.get("burn", 0) else i * 0.3
+            for j in range(2 if i < n - 1 else 1):
+                cells[x + 3 - i, round(y + 7 + w + droop) + j] = ("blue", (4, 2)[j] if i % 4 != 3 else (3, 1)[j])
+        f.paint(cells)
+
+    h = Human(LEAN, JACKET, ["iron", "leather", "gold"], "leather", head, leg="dusk", boot="leather", glove="iron", tool=PISTOL, back=pack, cell=56)
+
+    def carry(k, bob):
+        s = turn(k)
+        return Pose(d=(1, bob), head=(1, 0), hand=(10.5 + s * 1.5, 12 + bob), hand2=(13 - s * 1.5, 10 + bob), deg=28 + 10 * s, deg2=8 - 10 * s, burn=2)
+
+    def aimed(aim, near=(0.0, 0.0), far=(0.0, 0.0), d=(0, 0), t=0.0, burn=1, drop=0.0):
+        """near, far: how far back and how many degrees up each pistol is thrown."""
+        a = math.radians(aim)
+        ca, sa = math.cos(a), math.sin(a)
+        n = (8.5 + (4.0 - near[0]) * ca + d[0], 10.0 + (3.8 - near[0]) * sa + d[1] + drop)
+        r = (11.0 + (4.0 - far[0]) * ca + d[0], 7.5 + (3.8 - far[0]) * sa + d[1] + drop)
+        return Pose(d=d, feet=((3, 0), (10, 0)), hand=n, hand2=r, deg=aim - near[1], deg2=aim - far[1], t=t, burn=burn)
+
+    def rest(i):
+        b = (0, 0, 1, 1)[i]
+        return Pose(d=(0, b), hand=(10, 13 + b), hand2=(13, 11.5 + b), deg=35, deg2=22, t=i / 4.0)
+    A = {"idle": [h.draw(rest(i)) for i in range(4)], "walk": h.walk(carry)}
+    tips = []
+    for i, aim in enumerate(AIMS):
+        tips.append(h.tip_at(aimed(aim)))
+        A["wind@%d" % i] = [h.draw(aimed(aim, (2.5, 30), (1.5, 20), (-1, 0), 0.1)), h.draw(aimed(aim, (0.5, 6), (3, 34), (0, 0), 0.2))]
+        # the pistols speak in turn
+        A["hit@%d" % i] = [h.draw(aimed(aim, (3, 26), (0, 0), (-1, 0), 0.4)), h.draw(aimed(aim, (0.5, 6), (3, 26), (-2, 0), 0.6)), h.draw(aimed(aim, (0, 0), (1, 10), (-1, 0), 0.8))]
+        A["rest@%d" % i] = [h.draw(aimed(aim, (1, -12), (1, -8), (0, 1), 0.9, 0, 1.0))]
+        A["hold@%d" % i] = [h.draw(aimed(aim, t=q / 4.0)) for q in range(4)]
+    register("raider", h, (A, tips[2], {"tips": tips}))
+
+
+# --- snap mine -------------------------------------------------------------------------------------
+def spike(f, hip, knee, foot, dark=0):
+    f.limb([hip, knee], "steel", 2, dark)
+    f.limb([knee, (foot[0], foot[1] - 2)], "iron", 2, dark)
+    f.dot("steel" if dark else "gold", 4 - dark, (round(knee[0]), round(knee[1])), (round(knee[0]) + 1, round(knee[1])))
+    x, y = round(foot[0]), round(foot[1])
+    f.paint({(x, y - 1): ("iron", 4 - dark), (x + 1, y - 1): ("iron", 3 - dark), (x, y): ("iron", 3 - dark)})
+
+
+SHELL = [
+    "     344445     ",
+    "   3344444455   ",
+    " nn##nn##nn##oo ",
+    " n##nn##nn##oo# ",
+    "2##nn##nn##nn##5",
+    "2333334444444455",
+    "223h33344444h445",
+    " 12223333444444 ",
+    "   122bb22bb3   ",
+]
+EYE = ["  34445 ", " 3000004", "300ccd04", "30cdeed4", "30cdeed4", "300ccd04", " 2333344"]
+MISSILE = [" bd ", " bd ", "bcde", "bcde", "3445", "ghhi", "2344", "2344", "bcde", "b  d"]
+
+
+def snapmine():
+    N = 8
+
+    def stand(t=0.0, step=False, d=(0, 0), eye=5):
+        f = Fig()
+        x, y = d
+        legs = []
+        # hip, knee and foot from the middle: four near legs, two far ones, moving in two sets
+        for i, (hx, hy, kx, ky, fx) in enumerate(((-7, 14, -10, 9, -13), (-3, 17, -6, 16, -8), (3, 17, 6, 16, 7), (8, 14, 10, 9, 13), (-5, 11, -8, 5, -10), (5, 11, 8, 5, 10))):
+            far = i >= 4
+            k = (t + (0.5 if i in (1, 3, 4) else 0.0)) % 1.0
+            lift, q = 0, 0.0
+            if step:
+                if k < 0.5:
+                    q = 2.0 - 8.0 * k
+                else:
+                    s = (k - 0.5) * 2
+                    q, lift = -2.0 + 4.0 * s, 3.0 * math.sin(math.pi * s)
+            foot = (12 + fx + q, (19 if far else 23) - lift)
+            legs.append((far, (12 + hx + x, hy + y), (12 + kx + q * 0.5 + x, ky + y - lift * 0.7), foot))
+        for far, a, b, c in legs:
+            if far:
+                spike(f, a, b, c, 1)
+        f.box(7 + x, 14 + y, 17 + x, 17 + y, "iron", 1, 3)
+        for far, a, b, c in legs:
+            if not far:
+                spike(f, a, b, c, 0)
+        f.g(4 + x, 6 + y, SHELL, "steel", "red", "iron", "gold", rim=True)
+        f.g(12 + x, 8 + y, EYE, "iron", "red", rim=True)
+        f.dot("red", eye, *[(16 + i + x, 11 + j + y) for i in (0, 1) for j in (0, 1)])
+        return f
+
+    def buried(eye=5, look=0, open_=0, rise=None, burn=0, smoke=0, lamps=0):
+        """Under the deck: broken plates round a flat lid. open_ 0..3 parts the lid; rise lifts the missile."""
+        f = Fig()
+        cx, cy = 11.5, 18.5
+        for y in range(13, 24):
+            for x in range(-1, 25):
+                a = math.atan2((y - cy) / 4.6, (x - cx) / 11.6)
+                r = math.hypot((x - cx) / 11.6, (y - cy) / 4.6)
+                edge = 1.0 - 0.13 * rnd(int((a + 4) * 3.2), 3, 5)
+                if r > edge:
+                    continue
+                if r > 0.74:
+                    s = 3 if y < cy - 1 else 2
+                    s += 1 if rnd(int((a + 4) * 3.2), 8, 1) > 0.6 else 0
+                    f.put(x, y, "stone" if rnd(int((a + 4) * 3.2), 1, 2) > 0.35 else "leather", s)
+                else:
+                    f.put(x, y, "iron", 1 if r > 0.62 else 0)
+        # the lid, in two leaves
+        for y in range(15, 22):
+            for x in range(3, 21):
+                r = math.hypot((x - cx) / 7.6, (y - cy + 0.5) / 2.9)
+                if r > 1.0:
+                    continue
+                side = -1 if x < cx else 1
+                if abs(x - cx) < open_ * 1.6:
+                    hot = 2 + burn - math.hypot((x - cx) / 1.8, (y - cy) / 1.4)
+                    f.put(x, y, "fire" if burn and hot > 0.6 else "iron", round(min(5, hot + 1)) if burn and hot > 0.6 else 1)
+                    continue
+                if y <= 16:
+                    f.put(x, y, "steel", 4 if side > 0 else 3)
+                elif (x + y) // 2 % 2:
+                    f.put(x, y, "gold", 2)
+                else:
+                    f.ink("#1a1420", (x, y))
+        # leaves standing up on their hinges
+        if open_ >= 2:
+            f.g(1, 11, ["34 ", "3dd", "2##", "2cc", "1##"], "steel", "gold", rim=True)
+            f.g(20, 11, [" 45", "dd4", "##3", "cc3", "##2"], "steel", "gold", rim=True)
+        if rise is not None:
+            m = [r for j, r in enumerate(MISSILE) if rise + j < 18]
+            f.g(10, rise, m, "steel", "red", "gold", rim=True)
+        for j in range(burn * 3 if rise is not None and rise < 6 else 0):
+            y = rise + 10 + j
+            if y < 19:
+                w = 2 if j < 4 else 1
+                for i in range(w * 2):
+                    f.dot("fire", 5 if j < 3 else 4 if j < 6 else 3, (12 - w + i, y))
+        if open_ < 2:
+            # the slit and the eye that looks along it
+            f.g(8, 17, ["00000000", "00000000"], "iron")
+            f.dot("red", eye, (11 + look, 17), (12 + look, 17), (11 + look, 18), (12 + look, 18))
+            if eye > 2:
+                f.dot("red", eye - 2, (10 + look, 17), (13 + look, 17), (10 + look, 18), (13 + look, 18))
+        for i in range(lamps):
+            f.dot("orange", 5, ((6, 9, 14, 17)[i], 21))
+        for i in range(smoke):
+            a = i * 2 * math.pi / smoke + smoke
+            f.ball(11.5 + (2 + smoke) * math.cos(a), 13 + 3.0 * math.sin(a) - smoke * 0.7, 2.6 - smoke * 0.05 + (i % 2) * 0.8, 2.2 + (i % 2) * 0.6, "smoke", lo=2, hi=5)
+        return f
+    A = {
+        "idle": [stand(), stand(d=(0, 1), eye=4)],
+        "walk": [stand(i / N, True, (0, (0, -1, -1, 0)[i % 4])) for i in range(N)],
+        "s_idle": [buried(5, 0), buried(5, 1), buried(4, 1), buried(5, 0), buried(5, -1), buried(4, -1)],
+        "s_wind": [buried(5, open_=1), buried(5, open_=2, rise=11, burn=1), buried(5, open_=3, rise=8, burn=2)],
+        "s_hit": [buried(0, open_=3, rise=-6, burn=3), buried(0, open_=3, burn=2, smoke=6), buried(0, open_=3, burn=1, smoke=8)],
+        "s_rest": [buried(0, open_=2, smoke=0), buried(1, open_=1)],
+        "s_hold": [buried(1 + (i == 0), lamps=i + 1) for i in range(4)],
+    }
+    PACK.add("snapmine", 24, 60, A, (18, 11), s_tip=(12, 2))
+
+
+# --- hacker ----------------------------------------------------------------------------------------
+POD = ["  34444445   ", " 334bb44455  ", "3h34cd4h44455", "2h23bc3h33333", " 122222233445", "  1122222    "]
+
+
+def hacker():
+    HULL = [
+        "        344444      ",
+        "    33444h444455    ",
+        "  333444h444444455  ",
+        " 2333444h4444444445 ",
+        "ghhhiihhhhhiiihhhhii",
+        " 122333333g333333344",
+        "   112222g22222233  ",
+        "     1111f11112     ",
+    ]
+
+    def frame(k, y=0, pod=0, clamp=0, tilt=0):
+        f = Fig()
+        t = k / 4.0
+        glint = lambda ph: 5 if (k + ph) % 4 == 0 else 4
+        # sensor vanes: broad blades scissored up and down, lit cells along the trailing edge
+        def vane(ox, oy, h, up, dark):
+            cells = {}
+            for j in range(h):
+                a = ox - j * 0.75
+                w = 7.0 - j * (4.5 / h)
+                for i in range(round(w)):
+                    x, Y = round(a) + i, oy + y + (-j if up else j)
+                    if i == 0:
+                        c = ("orange", (5 if (j // 2 + k) % 4 == 0 else 3) - dark)
+                    elif j % 4 == 3:
+                        c = ("navy", 1)
+                    else:
+                        c = ("navy", (4 if i >= round(w) - 2 else 3 if i > 1 else 2) - dark)
+                    cells[x, Y] = c
+            f.paint(cells)
+        vane(10, 9, 9, True, 1)
+        vane(3, 9, 13, True, 0)
+        vane(3, 15, 8, False, 1)
+        # engine and its flame, straight back and down
+        f.g(-1, 10 + y, [" 3444", "33445", "2bcb4", "2cdc3", " 1222"], "iron", "ice", rim=True)
+        n = (4, 6, 5, 7)[k]
+        for j in range(n):
+            for i in range(3 if j < 2 else 2 if j < 4 else 1):
+                f.dot("ice", 5 if j < 2 else 4 if j < 4 else 2, (-2 - j, 11 + i + y + j // 2))
+        if pod is not None:
+            if clamp == 0:
+                f.dot("iron", 4, (12, 17 + y), (12, 18 + y), (18, 17 + y), (18, 18 + y))
+            py = 18 + pod + (y if pod == 0 else 0)
+            f.g(10, py, POD, "steel", "orange", "iron", rim=True)
+            if pod:
+                f.dot("fire", 5, (12, py + 6), (18, py + 6)); f.dot("fire", 3, (12, py + 7), (18, py + 7))
+        if clamp:
+            f.g(9, 16 + y, ["34       34", "3         4", "4         5"], "iron")
+        f.g(1, 8 + y, HULL, "navy", "orange", "gold", rim=True)
+        # the lens, deep under a brow
+        f.g(15, 9 + y, ["   344455 ", "  3AAAAAA5", " 33AbbbbA5", " 3AbcddebA", " 3AbdeedbA", " 2AbcddbbA", " 23AbbbbA4", "  2AAAAA4 ", "   12223  "], "steel", "orange", rim=True)
+        if clamp:
+            f.dot("orange", 2, (20, 13 + y), (21, 13 + y), (20, 14 + y), (21, 14 + y))
+        f.dot("orange", 5 if clamp or k % 4 != 2 else 4, (20, 12 + y), (21, 12 + y))
+        # a dish that turns
+        w = (3, 2, 1, 2)[k]
+        f.dot("steel", 4, (15, 7 + y), (15, 6 + y))
+        f.dot("steel", 5, *[(15 + i, 5 + y) for i in range(-w, w + 1)]); f.dot("steel", 3, *[(15 + i, 6 + y) for i in range(-w + 1, w)])
+        return f
+    hover = (0, 0, 1, 0)
+    A = {
+        "idle": [frame(k, hover[k]) for k in range(4)],
+        "walk": [frame(k, hover[k] - 1) for k in range(4)],
+        "wind": [frame(1, 1)],
+        "hit": [frame(0, 0, pod=3, clamp=1), frame(1, -2, pod=8, clamp=1), frame(2, -1, pod=None, clamp=1)],
+    }
+    PACK.add("hacker", 28, 68, A, (14, 22))
+
+
+# --- ambulance -------------------------------------------------------------------------------------
+def ambulance():
+    def fan(f, cx, cy, r, t):
+        cells = {}
+        for y in range(int(cy - r - 1), int(cy + r + 2)):
+            for x in range(int(cx - r - 1), int(cx + r + 2)):
+                d = math.hypot(x - cx, y - cy)
+                if d > r + 0.3:
+                    continue
+                if d > r - 1.8:
+                    u = (-(y - cy) + (x - cx) * 0.4) / r
+                    cells[x, y] = ("white", 4 if u > 0.4 else 3 if u > -0.4 else 2)
+                elif d < 1.2:
+                    cells[x, y] = ("gold", 4)
+                else:
+                    a = (math.atan2(y - cy, x - cx) - t * 2 * math.pi / 3) % (2 * math.pi / 3)
+                    cells[x, y] = ("steel", 4) if a < 0.5 else ("steel", 2) if a < 1.0 else ("iron", 1)
+        f.paint(cells)
+
+    def frame(k, y=0, shine=0):
+        f = Fig()
+        t = k / 4.0
+        # tail boom and the ring fan
+        f.g(2, 10 + y, ["  3344", "233344", "122333"], "white", rim=True)
+        fan(f, 3.5, 7.5 + y, 5.2, t)
+        # lift jets under the belly
+        for q in (9, 20):
+            f.g(q, 23 + y, ["23344", " 1bc "], "iron", "ice", rim=True)
+            n = (2, 3, 4, 3)[(k + q) % 4]
+            for j in range(n):
+                f.dot("ice", 5 - j, (q + 2, 25 + y + j)); f.dot("ice", 3, (q + 3 - (j + k) % 2 * 2, 25 + y + j)) if j < n - 1 else None
+        # the hull: an egg in plates
+        f.ball(16.5, 15 + y, 13.5, 9.0, "white", lo=1, hi=5)
+        for x in range(4, 31):
+            v = ((x - 16.5) / 13.5) ** 2
+            if v < 0.98:
+                e = math.sqrt(1 - v) * 9
+                if e > 3.4:
+                    f.dot("gold", 4 if x % 5 == 0 else 3, (x, 19 + y)); f.dot("gold", 2, (x, 20 + y))
+        for x, a, b in ((8, 10, 18), (22, 7, 18)):
+            f.dot("white", 1, *[(x, j + y) for j in range(a, b)])
+        # canopy
+        f.ball(16.5, 15 + y, 13.5, 9.0, "cyan", lo=2, hi=4, clip=lambda x, q: x > 23 and q < 19 + y)
+        f.dot("cyan", 5, (26, 10 + y), (27, 11 + y), (27, 12 + y), (28, 12 + y), (28, 13 + y))
+        f.dot("gold", 3, *[(24, q + y) for q in range(8, 19)]); f.dot("white", 3, *[(27, q + y) for q in range(14, 19)], (28, 14 + y), (29, 14 + y), (25, 14 + y), (26, 14 + y))
+        # buttressed spine
+        f.g(9, 4 + y, ["  gh   hi  ", " ghhhiihhij", "34444455555"], "white", "steel", "gold", rim=True)
+        # the chalice, inlaid
+        f.g(11, 8 + y, ["    d    ", "   ded   ", "   cec   ", " giiiiig ", " ghiiihg ", "  ghihg  ", "    h    ", "   ghi   ", "  ghiih  "], "steel", "leaf", "gold")
+        # the lamp, on an arm out of the bow
+        f.limb([(24, 21 + y), (28, 24 + y)], "iron", 2, 0)
+        hot = 5 if shine or k % 4 != 2 else 4
+        f.g(26, 23 + y, [" ghi ", "gbcdi", "gcddi", "gbcdi", " fgh "], "iron", "leaf", "gold", rim=True)
+        f.dot("leaf", hot, (28, 25 + y), (29, 25 + y), (28, 24 + y))
+        if shine:
+            # it flares: a cross of rays, long and short in turn
+            for i in range(8):
+                a = i * math.pi / 4
+                n = (3, 5, 7, 5)[(shine + i * 2) % 4] + (2 if i % 2 == 0 else 0)
+                for r in range(4, n + 1):
+                    X, Y = round(28 + r * math.cos(a) * (1 if i % 2 == 0 else 0.75)), round(25 + y + r * math.sin(a) * (1 if i % 2 == 0 else 0.75))
+                    f.dot("leaf", 5 if r < n - 1 else 4, (X, Y))
+            f.dot("leaf", 5, *[(27 + i, 25 + y) for i in range(4)], *[(28, 23 + i + y) for i in range(5)])
+        return f
+    hover = (0, 0, 1, 1)
+    A = {
+        "idle": [frame(k, hover[k]) for k in range(4)],
+        "walk": [frame(k, hover[k] - 1) for k in range(4)],
+        "loop": [frame(k, hover[k], 1 + k) for k in range(4)],
+    }
+    PACK.add("ambulance", 34, 76, A, (28, 25))
+
+
+# --- autogun ---------------------------------------------------------------------------------------
+def autogun():
+    GUN = Tool([
+        "..34445.......",
+        ".344dd44h..355",
+        "g334ce444hj445",
+        "g3344444hij345",
+        "g2333333ghh234",
+        ".122222.......",
+    ], ["steel", "orange", "iron"], (4, 2.5), tip=(14, 2.5))
+
+    def frame(aim, back=0.0, k=0, hot=0):
+        f = Fig()
+        # three claws dug into the plate
+        for a, b, c, d in (((9, 12), (10, 13), (11, 17), 1), ((8, 11), (4, 12), (2, 18), 0), ((11, 11), (15, 12), (17, 18), 0)):
+            f.limb([a, b], "steel", 2, d); f.limb([b, c], "iron", 2, 0)
+            f.dot("steel", 4 - d, (c[0] - 1, c[1]), (c[0], c[1]), (c[0] + 1, c[1]), (c[0] + 2, c[1]))
+            f.dot("gold", 4, b)
+        a = math.radians(aim)
+        hand = (9 - back * math.cos(a), 7.5 - back * math.sin(a))
+        f.paint(GUN.at(hand, aim))
+        # belt box and the pivot
+        f.g(5, 10, ["  3445  ", "h344445h", "i334455i", "h223344h", " 122233 "], "navy", "orange", "orange", rim=True)
+        f.dot("iron", 4, (5, 5), (5, 4), (5, 3))
+        f.dot("orange", 5 if k % 4 < 2 or hot else 2, (5, 2))
+        return f, GUN.turn(GUN.tip, hand, aim)
+    A, tips = {}, []
+    for i, aim in enumerate(AIMS):
+        tips.append(frame(aim)[1])
+        A["hold@%d" % i] = [frame(aim, k=k)[0] for k in range(4)]
+        A["hit@%d" % i] = [frame(aim, 2.5, hot=1)[0], frame(aim, 1.2, hot=1)[0], frame(aim, 0.4)[0]]
+    A = dict({"idle": A["hold@2"]}, **A)
+    add("autogun", 20, 48, (A, tips[2], {"tips": tips}))
+
+
+def build():
+    raider()
+    snapmine()
+    hacker()
+    ambulance()
+    autogun()
+
+
+def build_fx():
+    # The mine's missile, turned to its heading, and the raider's charge, tumbling.
+    S = {"snapmissile": [["b..b.......", "ghcd344bcd.", "hij3445cdde", "ghbc233bbc.", "a..a......."], ["b..b.......", ".gcd344bcd.", "ghi3445cdde", ".gbc233bbc.", "a..a......."], ["b..b.......", "hicd344bcd.", "ghj3445cdde", "hibc233bbc.", "a..a......."]]}
+    rows = []
+    for fr in S.values():
+        tools = [Tool(r, ["steel", "red", "fire"], (5, 2)) for r in fr]
+        for deg in fx.DIRS:
+            rows.append([fx.lined(q.at((12, 12), deg)) for q in tools])
+    fx.sheet("shot_humans_new", 25, rows, names=list(S), dirs=9)
+    t = Tool([".344.", "3bc45", "2ghi4", "2cb34", ".122."], ["iron", "orange", "gold"], (2, 2))
+    fx.sheet("spin_humans_new", 17, [[fx.lined(t.at((8, 8), a * 45)) for a in range(8)]], names=["charge"])
+
+
+KINDS = ["raider", "snapmine", "hacker", "ambulance", "autogun"]

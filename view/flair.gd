@@ -7,12 +7,15 @@ extends "res://view/attacks.gd"
 const Rich := preload("res://view/rich.gd")
 const Anim := preload("res://view/anim.gd")
 
-const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd")]
+const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd"),
+	preload("res://view/looks/humans_new.gd"), preload("res://view/looks/humans_air.gd"), preload("res://view/looks/beasts_new.gd"),
+	preload("res://view/looks/beasts_air.gd"), preload("res://view/looks/plants_new.gd"), preload("res://view/looks/plants_air.gd")]
 static var LOOK := _looks() # kind -> its look, from view/looks/
 const HEAVY := ["howitzer", "bastion", "breaker", "iron_sergeant", "war_engine", "walker", "thunderer", "aegis"] # shakes dust loose as it moves
 const WHEELS := ["buggy", "outrider", "torcher"]
 const HOVER := ["rover", "lancer", "command_car"]
-const JETS := {"hauler": "ice", "skiff": "fire", "freighter": "ice", "pollen_mother": "gold"}
+const JETS := {"hauler": "ice", "skiff": "fire", "freighter": "ice", "pollen_mother": "gold", "hacker": "ice", "ambulance": "ice", "skyhawk": "fire", "bomber": "ice", "cruiser": "fire",
+	"kite_bloom": "ice", "dew_lens": "cyan", "snapvine": "red", "seed_gate": "cyan", "storm_lotus": "ice", "canopy_ark": "gold"}
 const BITS := 220 # pieces of the dead lying about at most
 
 var bits: Array = [] # {row, p (ground, board px), v, z, vz, turn, spin, t, life}
@@ -31,6 +34,16 @@ static func _looks() -> Dictionary:
 	for f: GDScript in LOOKS:
 		d.merge(f.LOOK)
 	return d
+
+
+## A kind's look, with what differs in its second mode laid over it while `moded`.
+static func _look(kind: String, moded: bool) -> Dictionary:
+	var L: Dictionary = LOOK[kind]
+	return L.merged(L.s, true) if moded and L.has("s") else L
+
+
+func _shot_look(s: Dictionary) -> Dictionary:
+	return _look(s.kind, LOOK[s.kind].has("s") and v.sim.find(s.get("by", -1)).get("moded", false))
 
 
 static func _rich(kind: String) -> bool:
@@ -311,14 +324,16 @@ func _shoot(e: Dictionary) -> void:
 	if not _rich(e.kind):
 		super(e)
 		return
-	var L: Dictionary = LOOK[e.kind]
 	var turret: bool = D.TURRETS.has(e.kind) or e.kind == "hive"
 	var u: Dictionary = {} if turret else v.sim.find(e.get("id", -1))
+	var L := _look(e.kind, u.get("moded", false))
 	var at: Vector2 = unit_tip(u) if u.has("face") else _turret_tip(e.kind, e.pos, e.dir)
 	if not _seen(at):
 		return
 	var dir: float = e.dir
-	if u.get("moded", false) or e.kind == "mortar":
+	# Guns that lob from their siege, and a mine's missile, leave upward.
+	var up: bool = u.get("moded", false) and (D.stats(e.kind).mode.name == "siege" or e.kind == "snapmine")
+	if up or e.kind == "mortar":
 		dir = -PI / 2.0 + 0.5 * _mirror(e.dir)
 	if L.has("slash"):
 		_fxs("slash_s", v.px(e.pos), 0.24, {"name": L.slash, "rot": e.dir})
@@ -329,7 +344,7 @@ func _shoot(e: Dictionary) -> void:
 		if big:
 			puffs(at, 3, 70.0, {"dir": dir, "cone": 1.2, "wide": 3.0, "life": 0.55})
 			puffs(at - Vector2.from_angle(dir) * 24.0, 1, 40.0, {"small": true, "dir": dir + PI, "cone": 1.0, "life": 0.5})
-			v._shake = maxf(v._shake, 2.5 if u.get("moded", false) or turret else 1.2)
+			v._shake = maxf(v._shake, 2.5 if up or turret else 1.2)
 	else:
 		dust(at, L.dust, 4, 90.0, {"dir": dir, "cone": 1.2, "life": 0.25, "s": 1})
 	if L.has("casing"):
@@ -522,7 +537,7 @@ func tick(dt: float) -> void:
 			continue
 		var q := shot_pos(s)
 		if _seen(q[0]) and randf() < 55.0 * dt * room:
-			var L: Dictionary = LOOK[s.kind]
+			var L := _shot_look(s)
 			dust(q[0] - q[1] * T * 4, L.dust, 1, 26.0, {"life": 0.32, "s": 1})
 			if L.has("boom") and randf() < 0.45:
 				puffs(q[0] - q[1] * T * 5, 1, 12.0, {"life": 0.4, "wide": 2.0, "small": true})
@@ -590,7 +605,12 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 	var back := -_mirror(u.face)
 	var feet: Vector2 = v.px(u.pos) + Vector2(0, Rich.dims(u.kind).y * 0.5 - 2 * T)
 	if u.air:
-		if JETS.has(u.kind) and randf() < 16.0 * dt * room:
+		if Rich.has_point(u.kind, "jet_tip"):
+			# Jets push, so their flame trails behind; a cruiser has three nozzles.
+			if randf() < (40.0 if u.kind == "cruiser" else 20.0) * dt * room:
+				var jet := c + Rich.point(u.kind, "jet_tip", u.face) + Vector2(0, (randi() % 3 - 1) * 5 * T if u.kind == "cruiser" else 0.0)
+				dust(jet, JETS.get(u.kind, "fire"), 1, 90.0, {"dir": PI if back < 0 else 0.0, "cone": 0.5, "life": 0.35, "wide": 2.0})
+		elif JETS.has(u.kind) and randf() < 16.0 * dt * room:
 			dust(c + Vector2(randf_range(-26, 26), 24), JETS[u.kind], 1, 20.0, {"life": 0.35, "lift": 70.0})
 		if randf() < (7.0 if JETS.has(u.kind) or u.champion else 2.0) * dt * room:
 			puffs(v.px(u.pos) + Vector2(randf_range(-18, 18), 34), 1, 60.0, {"col": "leather", "small": true, "life": 0.45})
@@ -669,10 +689,22 @@ func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
 	var p: Vector2 = q[0]
 	if not view.has_point(p):
 		return
-	var L: Dictionary = LOOK[s.kind]
+	var L := _shot_look(s)
+	if s.get("yamato", false):
+		# The cruiser's one great shot: a lance of fire behind a white head.
+		var tail: Vector2 = p - q[1] * TILE * 2.2
+		Pix.line(ci, tail, p, Color("a82a14", 0.5), 13)
+		Pix.line(ci, tail, p, Color("ff9d2e"), 9)
+		Pix.line(ci, tail, p, Color("fffbd2"), 5)
+		Pix.disc(ci, p, 8 * T, Color("ffdd5c"))
+		Pix.disc(ci, p, 5 * T, Color.WHITE)
+		return
 	if q[3] > TILE * 0.3:
 		var hk: float = clampf(q[3] / (TILE * 3.0), 0.0, 1.0)
 		Pix.oval(ci, q[2] + Vector2(0, TILE * 0.3), T * (3.0 - hk), T * (1.4 - hk * 0.4), Color(0, 0, 0, 0.3 - hk * 0.1))
+	if s.has("toss") and Rich.has_fx("spin_humans_new"):
+		Rich.fx(ci, "spin_humans_new", 0, posmod(int(_time * 22.0), 8), p, v.fx.base, q[1].x < 0.0)
+		return
 	if L.has("spin"):
 		Rich.fx(ci, L.get("sheet", "tumble"), Rich.fx_row(L.get("sheet", "tumble"), L.spin), posmod(int(_time * 22.0), 8), p, v.fx.base, q[1].x < 0.0)
 		return
@@ -691,6 +723,15 @@ func shot_pos(s: Dictionary) -> Array:
 	var from: Vector2 = v.px(s.from)
 	var ang := (to - from).angle()
 	var start: Vector2 = from if s.get("hop", false) else _turret_tip(s.kind, s.from, ang) if D.TURRETS.has(s.kind) or s.kind == "hive" else from + Rich.tip(s.kind, ang, s.lob and not D.UNITS[s.kind].get("role", "") == "lob")
+	var u: Dictionary = v.sim.find(s.get("by", -1))
+	if s.get("yamato", false):
+		start = v.kits.lance(start)
+	elif s.kind == "pollen_mother":
+		start = from - Vector2(0, v.kits.DRONE * T) # a drone's own shot
+	elif u.has("face") and not s.get("hop", false):
+		start = from + unit_tip(u) - v.px(u.pos)
+	elif D.UNITS.get(s.kind, {}).get("air", false) and not s.get("hop", false):
+		start.y -= LIFT * T
 	var k := clampf((s.t - v.lag) / s.flight, 0.0, 1.0)
 	var span := start.distance_to(to)
 	var h := maxf(TILE * 1.2, span * 0.45) if s.lob else span * 0.16 if LOOK.get(s.kind, {}).has("spin") else 0.0
@@ -802,6 +843,12 @@ func _draw_fx(ci: CanvasItem, e: Dictionary) -> void:
 				var foot: Vector2 = e.p + Vector2(i * T * 3, 0)
 				Pix.tri(ci, foot, -PI / 2.0 + i * 0.35, T * 4, h, Color("472c1a") if e.sand else Color("4b3a35"))
 				Pix.tri(ci, foot, -PI / 2.0 + i * 0.35, T * 2, h - T, Color("e9c574") if e.sand else Color("f5e6c8"))
+		"ray":
+			# One great shot along a line: full width at once, then it thins out.
+			var w := maxi(1, int(e.w * (1.0 - fin)))
+			Pix.line(ci, e.p, e.b, Color(e.cols[0], 0.5), w + 6)
+			Pix.line(ci, e.p, e.b, e.cols[1], w + 2)
+			Pix.line(ci, e.p, e.b, e.cols[2] if fin > 0.3 else Color.WHITE, maxi(1, w - 3))
 		"beam":
 			var w: int = [9, 7, 5, 3, 1][int(fin * 5.0)]
 			Pix.line(ci, e.p, e.b, Color(0.81, 0.3, 0.56, 0.45), w + 4)
@@ -842,7 +889,7 @@ func _heal_beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color) -> void:
 
 
 func _zone_over(ci: CanvasItem, z: Dictionary) -> void:
-	if not Rich.on:
+	if not Rich.on or not z.has("radius"):
 		super(ci, z)
 		return
 	var c: Vector2 = v.px(z.pos)
