@@ -6,7 +6,6 @@ const D := preload("res://sim/squad_defs.gd")
 const DT := 1.0 / 60
 const PAD := 2.0 # a wall block keeps this far from the middle of a landing pad
 const RIM := 2 # and this many cells from the crystal
-const LAST := 3.0 # seconds before it hatches in which an egg is at its last crack
 const RING := [Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1)]
 const BESIDE := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
@@ -202,7 +201,7 @@ static func _aside(sim: RefCounted, p: Vector2, c: Vector2i, room: int) -> Vecto
 ## Once a tick for every unit; `p` is its passive traits.
 static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) -> void:
 	if p.has("incubate"):
-		_brood(sim, u, p.incubate)
+		_brood(sim, u)
 	elif p.has("scapegoat") and (sim.tick + u.id) % 6 == 0:
 		for v: Dictionary in sim.units:
 			if v.id != u.id and (v.get("goat", -1) == u.id or v.get("goat_t", -1) < sim.tick) and v.pos.distance_to(u.pos) <= p.scapegoat.radius \
@@ -213,66 +212,36 @@ static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) 
 
 # --- hero egg ---
 
-## `u.due`: the wave of the round whose call hatches it. One that comes after the last call takes as long
-## as a wave would (`u.late`, seconds).
-static func _brood(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
-	if not u.has("due"):
-		var r: float = sim.ustats(u).r
-		var at := _free_spot(sim, u.pos, u.room, r, false, u.id)
+## An egg lies on a free spot and cracks as the round goes by.
+static func _brood(sim: RefCounted, u: Dictionary) -> void:
+	if not u.has("laid"):
+		u.laid = true
+		var at := _free_spot(sim, u.pos, u.room, sim.ustats(u).r, false, u.id)
 		u.pos = at
 		u.last = at
 		if u.order.type in ["stop", "hold"]:
 			u.order.at = at
-	var last: int = sim.waves_in(sim.round)
-	if sim.state != "wave":
-		u.due = mini(int(p.waves), last)
-		u.erase("late")
-	elif not u.has("due"):
-		# One bought in the same tick as the round began still counts from the first wave.
-		var gone: int = 0 if sim.wave == 1 and sim._wave_t > D.WAVE_EVERY - DT * 1.5 else sim.wave
-		u.due = mini(gone + int(p.waves), last)
-		if gone >= last:
-			u.late = D.WAVE_EVERY
-	if u.has("late"):
-		u.late -= DT
-	var left := waves_left(sim, u)
-	var soon: float = u.late if u.has("late") else sim._wave_t if sim.state == "wave" else INF
-	if left <= 0:
-		_hatch(sim, u)
-		return
-	if left <= 2:
-		u.look = "hero_egg_%d" % (1 if left == 2 else 3 if soon < LAST else 2)
+	var n := cracks(sim)
+	if n > 0:
+		u.look = "hero_egg_%d" % n
 	else:
 		u.erase("look")
 
 
-## Waves still to be called before an egg hatches.
-static func waves_left(sim: RefCounted, u: Dictionary) -> int:
-	if u.has("late"):
-		return 1 if u.late > 0.0 else 0
-	return u.get("due", 0) - (sim.wave if sim.state == "wave" else 0)
+## How far the eggs are, 0 to 3: a third and two thirds of the waves called, then all of them.
+static func cracks(sim: RefCounted) -> int:
+	return int(3.0 * sim.wave / maxi(1, sim.waves_in(sim.round))) if sim.state == "wave" else 0
 
 
-## The egg becomes the hero, where it stood; it keeps its id, so whoever had it selected has the hero.
-static func _hatch(sim: RefCounted, u: Dictionary) -> void:
+## A random hero stands where an egg lived through the round.
+static func hatch(sim: RefCounted, at: Vector2, room: int) -> void:
 	var kinds: Array = sim.heroes(0)
 	if kinds.is_empty():
 		kinds = D.CHAMPIONS.keys().filter(func(k: String) -> bool: return D.CHAMPIONS[k].tier == 0)
-	for k: String in ["due", "late", "look", "goat", "goat_t", "past"]:
-		u.erase(k)
-	var egg: String = u.kind
-	u.kind = kinds[sim.rng.randi_range(0, kinds.size() - 1)]
-	var s := D.stats(u.kind)
-	u.champion = true
-	u.air = s.get("air", false)
-	u.max_hp = sim.unit_stat(u, "hp")
-	u.hp = u.max_hp
-	u.max_bark = sim._max_bark(u)
-	u.bark = u.max_bark
-	u.energy = D.ENERGY.start
-	u.cd = 0.0
-	u.ab = 0.0
-	sim.events.append({"type": "egg", "id": u.id, "kind": u.kind, "from": egg, "pos": u.pos})
+	var u: Dictionary = sim._add_unit(kinds[sim.rng.randi_range(0, kinds.size() - 1)], at, 1, room)
+	if sim.events[-1].type == "join":
+		sim.events.pop_back() # it is not beamed in
+	sim.events.append({"type": "egg", "id": u.id, "kind": u.kind, "from": "hero_egg", "pos": u.pos})
 
 
 ## Once per blow, after the wind-up. True when it was handled here.

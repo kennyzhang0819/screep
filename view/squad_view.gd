@@ -2018,7 +2018,7 @@ func _draw_shop(at: Vector2, w: float) -> void:
 	for i in sim.menu.size():
 		var kind: String = sim.menu[i]
 		var r := Rect2(at + Vector2((i % 5) * (w - 46) / 4.0, (i / 5) * SHOP_ROW), Vector2(46, 52))
-		var on: bool = sim.chips >= D.price(kind)
+		var on: bool = sim.chips >= D.price(kind) and not sim.too_late(kind)
 		Ui.slot(ui, r, Ui.ACCENT if on and _hot(r) else Ui.INK, Ui.EMPTY if on else Ui.EMPTY.lerp(Ui.CARD, 0.6))
 		_icon(ui, kind, r.get_center() - Vector2(0, 7), 28)
 		Ui.text(ui, r.get_center() + Vector2(0, 17), str(D.price(kind)), Ui.TINY, Ui.TEXT if on else Ui.FAINT)

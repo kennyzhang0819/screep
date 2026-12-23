@@ -100,6 +100,7 @@ Parts of the engine they brought:
 - `u.boon` {dmg, rate, speed as shares; armor, range, hp flat}, for the unit's life. `u.size` scales its drawing. `u.form`: a stats dictionary it has in place of its own for now. `u.look`: another set of sprites it wears.
 - `t.haste`: a turret's extra fire rate. A turret with `heal` mends instead of shooting (`stew`, the Cook's pot).
 - `sim.blocks`: cells walled off for the whole run by a Keystone; `_route()` works out all paths again.
+- `sim.nursery`: Hero Eggs that lived through the round; `_open_round` hatches them. `too_late(kind)`: an egg is neither sold nor rolled in the last round.
 - `sim.embers`: bugs marked by an Ember Poppy, reached from farther by shooters of its room (`ember_reach`).
 - `Squad.ALLIED`: abilities of `SINGLE` that take one of ours.
 - `under` as a plain trait: lies in the floor without a mode (Pitcher Pit). `replant`: a rooted troop that a move order sets down elsewhere before the round.

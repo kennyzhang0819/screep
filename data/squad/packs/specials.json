@@ -5,7 +5,7 @@
   "units": {
     "hero_egg": {
       "name": "Hero Egg",
-      "desc": "Cannot move or attack. If it lives until {passive.incubate.waves} waves have been called, a random hero hatches in its place.",
+      "desc": "Cannot move or attack. It must live through the whole round: then a random hero stands in its place as the next one opens.",
       "emoji": "🥚",
       "color": "f09ad0",
       "shop": 180,
@@ -19,9 +19,7 @@
       "weight": "heavy",
       "passive": {
         "armor": 2,
-        "incubate": {
-          "waves": 3
-        }
+        "incubate": true
       }
     },
     "duplicator": {

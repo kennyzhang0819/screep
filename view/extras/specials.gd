@@ -141,7 +141,7 @@ func draw_over(ci: CanvasItem) -> void:
 			var goat: Dictionary = v.sim.find(u.goat)
 			if not goat.is_empty() and goat.pos.distance_to(u.pos) <= D.stats("scapegoat").passive.scapegoat.radius:
 				_thread(ci, u, goat)
-		if u.kind == "hero_egg" and u.has("due"):
+		if u.kind == "hero_egg":
 			_count(ci, u)
 	for x: Dictionary in _plays:
 		if Rich.on and Rich.has_fx(x.sheet):
@@ -191,10 +191,10 @@ func _thread(ci: CanvasItem, u: Dictionary, goat: Dictionary) -> void:
 		Pix.dot(ci, p, 2, Color.WHITE)
 
 
-## Over an egg: a stone for every wave it still has to live through, the next one beating.
+## Over an egg: three stones that go out as the round goes by, the next one beating.
 func _count(ci: CanvasItem, u: Dictionary) -> void:
-	var n: int = D.stats("hero_egg").passive.incubate.waves
-	var left := Kit.waves_left(v.sim, u)
+	var n := 3
+	var left := n - Kit.cracks(v.sim)
 	var top: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, (12 + 4 + 8) * T)
 	if not v.atk.view.has_point(top):
 		return
@@ -239,9 +239,8 @@ func on_bug(_ci: CanvasItem, _b: Dictionary, _c: Vector2) -> void:
 ## More chips for a unit's card: Card._fx(name, tip, good, left, strong) dictionaries.
 func on_card(u: Dictionary) -> Array:
 	var out: Array = []
-	if u.kind == "hero_egg" and u.has("due"):
-		var n := Kit.waves_left(v.sim, u)
-		out.append(v.card._fx("Hatches", "A random hero hatches when this many more waves have been called.", 1, -1.0, "in %d wave%s" % [n, "" if n == 1 else "s"]))
+	if u.kind == "hero_egg":
+		out.append(v.card._fx("Hatches", "It must live to the end of this round. A random hero then stands in its place as the next one opens.", 1, -1.0, "next round"))
 	if u.get("goat_t", -1) >= v.sim.tick:
 		out.append(v.card._fx("Spared", "A Scapegoat near it takes every hit in its place.", 1))
 	return out

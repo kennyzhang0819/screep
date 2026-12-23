@@ -97,7 +97,7 @@ A fourth group that belongs to no faction. Each is one small, odd thing that ben
 
 | Unit | Its trick |
 |---|---|
-| **Hero Egg** | Stands still. If it lives until the third wave, a random hero hatches |
+| **Hero Egg** | Stands still. If it lives through the whole round, a random hero stands in its place as the next one opens. Not sold or rolled in the last round |
 | **Duplicator** | Click a troop near it: a full, lasting copy stands beside it. Then the Duplicator crumbles |
 | **Keystone** | Gives itself up to become a small wall block nothing can break, there for the rest of the run |
 | **Whetstone** | Gives itself up to give one troop near it one of its paths for free |

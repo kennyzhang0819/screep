@@ -569,7 +569,7 @@ Karax,,General,,plants,root_smith,Root Smith,🔨,melee,active,"Every turret in 
 ,,Original,,specials,last_bell,Last Bell,🔔,ranged,active,"No attack. Once a round, for some s, none of your troops in its room can die. It rings on Q, or by itself when one there would fall.",,1,implemented,
 ,,Original,,specials,lodestone,Lodestone,🧲,ranged,passive,"Cannot move or attack. Drags zombies within some tiles toward it, so they clump. It pulls heavy ones at some strength, flyers not at all.",,1,implemented,
 ,,Original,,specials,fate_die,Fate Die,🎲,ranged,passive,"No attack. Rolls itself as each wave starts, for its own room:",,1,implemented,
-,,Original,,specials,hero_egg,Hero Egg,🥚,ranged,passive,"Cannot move or attack. If it lives until some waves have been called, a random hero hatches in its place.",,1,implemented,
+,,Original,,specials,hero_egg,Hero Egg,🥚,ranged,passive,"Cannot move or attack. It must live through the whole round: then a random hero stands in its place as the next one opens.",,1,implemented,
 ,,Original,,specials,duplicator,Duplicator,🪞,ranged,active,"No attack. Q: a full copy of a troop within some tiles, path and health included, stands beside it for good. Then it crumbles. Not heroes, not Specials.",,1,implemented,
 ,,Original,,specials,keystone,Keystone,🧱,ranged,active,"No attack. Q: becomes a wall block on a tile within some tiles. Nothing breaks it, and it stands for the rest of the run.",,1,implemented,
 ,,Original,,specials,whetstone,Whetstone,🗡️,ranged,active,"No attack. Q: gives a troop within some tiles one of its paths at random, for free. Then it is used up.",,1,implemented,

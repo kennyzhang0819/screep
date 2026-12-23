@@ -52,53 +52,52 @@ static func _egg(t: SceneTree) -> void:
 	var c: Vector2 = sim.rooms[2].centre
 	var e := sim._add_unit("hero_egg", c, 1, 2)
 	var twin := sim._add_unit("hero_egg", c, 1, 2)
+	var broken := sim._add_unit("hero_egg", sim.rooms[1].centre, 1, 1)
 	t.run(sim, 0.5)
-	t.expect(e.pos.distance_to(twin.pos) > 1.0, "two eggs that land together lie beside each other")
-	t.expect(Kit.waves_left(sim, e) == 3 and not e.has("look"), "an egg waits three waves, whole")
+	t.expect(e.pos.distance_to(twin.pos) > 1.0 and not e.has("look"), "two eggs that land together lie beside each other, whole")
 	sim.hive_hp = 1e9
-	var at: Vector2 = e.pos
+	var spots: Array = [e.pos, twin.pos]
 	sim.ready()
 	sim.step()
-	t.expect(sim.wave == 1 and Kit.waves_left(sim, e) == 2 and e.look == "hero_egg_1", "each wave called cracks it further")
-	var calm := func(seconds: float) -> void:
-		for i in int(seconds * 60):
-			sim.step()
-			sim.bugs.clear()
-	calm.call(D.WAVE_EVERY)
-	t.expect(sim.wave == 2 and e.kind == "hero_egg" and e.look == "hero_egg_2", "two waves are not enough")
-	var late := sim._add_unit("hero_egg", sim.rooms[1].centre, 1, 1)
-	calm.call(D.WAVE_EVERY - 1.0)
-	t.expect(e.look == "hero_egg_3", "it is all cracks just before")
-	calm.call(1.0)
-	t.expect(sim.wave == 3 and e.kind in sim.heroes(0) and e.champion and sim.units.has(e) and sim.find(e.id) == e, "the third call hatches a hero out of it")
-	t.expect(e.pos.distance_to(at) < 0.7 and e.hp == e.max_hp and e.max_hp == sim.unit_stat(e, "hp") and not e.has("look") and not e.has("due"), "in its place, in full health")
-	t.expect(late.kind == "hero_egg" and late.due == 5, "one bought during a wave counts three further ones")
-	calm.call(D.WAVE_EVERY)
-	var last := sim._add_unit("hero_egg", sim.rooms[3].centre, 1, 3)
-	calm.call(D.WAVE_EVERY)
-	t.expect(sim.wave == 5 and late.kind != "hero_egg" and last.kind != "hero_egg", "and all hatch when the last wave is called")
-	sim = _wave(t)
-	sim.wave = sim.waves_in(sim.round)
-	e = _put(sim, "hero_egg", sim.rooms[2].centre)
-	t.run(sim, D.WAVE_EVERY - 1.0)
-	t.expect(e.kind == "hero_egg", "one bought after the last call takes as long as a wave would")
-	t.run(sim, 1.2)
-	t.expect(e.kind != "hero_egg", "and then hatches")
+	sim._hurt_squad(broken, 1e5)
+	var looks: Array = []
+	while sim.wave < sim.waves_in(sim.round):
+		sim.step()
+		sim.bugs.clear()
+		if e.get("look", "") != (looks[-1] if not looks.is_empty() else ""):
+			looks.append(e.look)
+	sim.step()
+	t.expect(looks == ["hero_egg_1", "hero_egg_2", "hero_egg_3"] or e.get("look", "") == "hero_egg_3", "it cracks as the round goes by (%s)" % [looks])
+	t.expect(e.kind == "hero_egg" and sim.units.has(e), "and does not open while the round lasts, however many waves come")
+	sim.events.clear()
+	for i in 1200:
+		if sim.round > 1:
+			break
+		sim.step()
+		sim.bugs.clear()
+	var out: Array = sim.units
+	t.expect(sim.round == 2 and sim.state == "build" and out.size() == 2 and out.all(func(u: Dictionary) -> bool: return u.kind in sim.heroes(0) and u.champion and u.room == 2 and u.hp == u.max_hp),
+		"as the next round opens a hero stands where each egg lived through it, and none for a broken one")
+	t.expect(out.all(func(u: Dictionary) -> bool: return spots.any(func(p: Vector2) -> bool: return p.distance_to(u.pos) < 0.8)), "in the egg's place")
+	var kinds: Array = sim.events.map(func(q: Dictionary) -> String: return q.type)
+	t.expect(kinds.count("egg") == 2 and kinds.find("cleared") < kinds.find("egg"), "after the old army is gone")
+	for q: Dictionary in sim.events:
+		if q.type == "cleared":
+			t.expect(not q.units.any(func(u: Dictionary) -> bool: return u.kind == "hero_egg"), "the eggs do not blow up with it")
+	sim._end_round()
+	t.expect(sim.units.is_empty() and sim.round == 3, "the hero is there for one round, like any other")
 	sim = t.fresh(4, ["guard", "warden", "hero_egg"])
 	e = sim._add_unit("hero_egg", sim.rooms[2].centre, 1, 2)
-	sim.ready()
-	sim.step()
-	sim.wave = 3
-	sim.step()
-	t.expect(e.kind == "warden", "only heroes the player has unlocked come out")
+	sim._end_round()
+	t.expect(sim.units.size() == 1 and sim.units[0].kind == "warden", "only heroes the player has unlocked come out")
+	# Nobody sells an egg that cannot open.
 	sim = t.fresh(4)
-	e = sim._add_unit("hero_egg", sim.rooms[2].centre, 1, 2)
-	sim.ready()
-	sim.step()
-	t.expect(e.due == 3, "an egg bought in the moment before the round counts from its first wave")
-	sim._hurt_squad(e, 1e5)
-	sim.step()
-	t.expect(not sim.units.has(e), "a broken egg hatches nobody")
+	sim.menu = ["hero_egg", "guard"]
+	sim.chips = 1000000
+	sim.round = D.ROUNDS - 1
+	t.expect(sim.buy("hero_egg") and sim.bundles().has("Golden Clutch"), "eggs are sold and rolled until the round before the last")
+	sim.round = D.ROUNDS
+	t.expect(not sim.buy("hero_egg") and sim.buy("guard") and not sim.bundles().values().any(func(b: Dictionary) -> bool: return b.units.has("hero_egg")), "and not in the last, when there is no next one")
 
 
 static func _twin(t: SceneTree) -> void:

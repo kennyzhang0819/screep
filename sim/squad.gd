@@ -43,6 +43,7 @@ var halls: Array = [] # Rect2i of each
 var hive := Vector2.ZERO
 var _tight := PackedByteArray() # 1 where a cell or one beside it is closed to units or bugs
 var region := PackedInt32Array() # room index per cell, -1 outside every room
+var nursery: Array = [] # Hero Eggs that lived through a round, {pos, room}: each opens as the next one does
 var blocks: Array = [] # cells walled off for the whole run, {cell, pos, from, tick, room}
 ## Oldest first: rooms[0] is by the hive, the last one faces the nest.
 ## {id, name, cells, centre, lo, hi, shrines, solid (rock inside its box)}
@@ -176,6 +177,9 @@ func _open_round() -> void:
 			for r: int in homes():
 				for i in int(free[kind]):
 					_add_unit(kind, rooms[r].centre, 1, r)
+	for egg: Dictionary in nursery:
+		MORE[6].hatch(self, egg.pos, egg.room)
+	nursery.clear()
 
 
 ## Chips a hero roll of `tier` costs.
@@ -1179,12 +1183,12 @@ func bundles() -> Dictionary:
 	var held := {}
 	for name: String in D.BUNDLES:
 		var b: Dictionary = D.BUNDLES[name]
-		if b.from <= round and b.units.keys().all(allows):
+		if b.from <= round and b.units.keys().all(allows) and not b.units.keys().any(too_late):
 			out[name] = b
 			for k: String in b.units:
 				held[k] = true
 	for kind: String in unlocked:
-		if held.has(kind) or not D.UNITS.has(kind) or D.CHAMPIONS.has(kind):
+		if held.has(kind) or not D.UNITS.has(kind) or D.CHAMPIONS.has(kind) or too_late(kind):
 			continue
 		var brood: int = D.UNITS[kind].get("brood", 1)
 		var n := clampi(roundi(D.SOLO_BUNDLE / float(D.UNITS[kind].get("shop", 225))), 1, 8) * brood
@@ -1192,9 +1196,14 @@ func bundles() -> Dictionary:
 	return out
 
 
+## Whether a kind that pays off only next round (a Hero Egg) comes in the last one, or in any from `from` on.
+func too_late(kind: String, from := D.ROUNDS) -> bool:
+	return round >= from and D.stats(kind).get("passive", {}).has("incubate")
+
+
 ## Chips buy one of a troop on the menu (or its `brood`) for every room, for one price.
 func buy(kind: String) -> bool:
-	if not kind in menu or chips < D.price(kind) or over() or state == "draft" or rooms.is_empty():
+	if not kind in menu or chips < D.price(kind) or too_late(kind) or over() or state == "draft" or rooms.is_empty():
 		return false
 	chips -= D.price(kind)
 	for room: int in homes():
@@ -1650,7 +1659,11 @@ func _end_round() -> void:
 	# What the reset takes away, for the view to show falling.
 	var fallen := {"units": units.duplicate() if D.ROUND_RESETS else [], "turrets": turrets.duplicate()}
 	var paid := 0
+	nursery.clear()
 	for u: Dictionary in units:
+		if u.hp > 0.0 and too_late(u.kind, 0):
+			nursery.append({"pos": u.pos, "room": u.room})
+			fallen.units.erase(u)
 		for kit: GDScript in MORE:
 			paid += kit.dues(self, u)
 	turrets.clear()
