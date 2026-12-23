@@ -1,71 +1,62 @@
 # Squad defense
 
-Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense arcade map: bugs march down one lane through a chain of rooms toward your hive, and every room is defended by troops you roll at random. It is played as a roguelike run: every round adds a room and lets you place an artifact that lasts the run, every round starts with a fresh army, and each run unlocks more units for the next. Names, units and rules are Screep's own; the numbers follow the teardown in `docs/zealot-defense/numbers.md`. Controls follow `docs/sc2-controls.md`.
+Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense arcade map: bugs march through six rooms on a loop toward your hive, and every room is defended by troops you roll at random. It is played as a roguelike run: every round lets you place an artifact that lasts the run, every round starts with a fresh army, and each run unlocks more units for the next. Names, units and rules are Screep's own; the numbers follow the teardown in `docs/zealot-defense/numbers.md`. Controls follow `docs/sc2-controls.md`.
 
 ## A run
 
 - **Play** on the title page starts a run. There is one mode.
-- **Rooms are not chosen.** A run opens with its whole chain: 6 random rooms (`CHAIN`), no two alike, the same for all its rounds.
-- **Artifacts:** left of the base is a separate, closed 3 by 3 artifact room (`VAULT`). Every run starts with the Mint in its middle (`FIRST_ARTIFACT`), which pays the usual 2 coins a round. After every cleared round the player picks one of three artifacts the run does not have yet and sets it on a free slot (click the card then the slot, or drag it there); that opens the next round. Artifacts last the whole run and their effects add up. They are data: `data/squad/artifacts.json`, one entry each with a name, a line of text and effect keys (`coins`, `chips`, `dmg`, `hp`, `rate`, `units`, `regen`, `hero`, `cooldown`, `turret`, `cannon`, `repair`, `slow`, `exchange`) that the sim reads through `perk()`. Which slot an artifact stands on changes nothing yet. Each needs `art/pixel/artifact_<id>.png`, drawn by `tools/pixel/artifacts.py`.
-- **The chain:** the room next to the nest is the first line the bugs hit, the ones behind it the fall-backs. A run opens with the whole chain in view (`see_all`), and zooming out always goes that far.
+- **The map** is the same shape in every run (`GRID`, `Squad.grid_plan`), 3 by 3:
+
+  | | | |
+  |---|---|---|
+  | nest | side room | passage |
+  | side room | **base** | side room |
+  | passage | side room | passage |
+
+  Bugs walk from the nest clockwise round the edge, then from the left into the base in the middle. Allies land in the four side rooms and the base (`homes()`), on a lit landing pad (`landing` in `tools/pixel/rich/structures.py`) with nothing standing within 3.6 tiles of the middle of a layout; the three passages are only on the way, for now, though flyers, tunnels, leaps and turrets may use them. Each run draws the side rooms' layouts at random, no two alike, and keeps them for all its rounds; the base and the passages are plain (`PLAIN_ROOM`).
+- **Artifacts** stand on 3 by 3 slots (`VAULT`) right of the crystal, in the base's room; nobody walks over them. Every run starts with the Mint in their middle (`FIRST_ARTIFACT`), which pays 1,000 chips a round. After every cleared round the player picks one of three artifacts the run does not have yet and sets it on a free slot (click the card then the slot, or drag it there); that opens the next round. Artifacts last the whole run and their effects add up. They are data: `data/squad/artifacts.json`, one entry each with a name, a line of text and effect keys (`chips`, `carry`, `roll`, `dmg`, `hp`, `rate`, `units`, `regen`, `hero`, `cooldown`, `turret`, `cannon`, `repair`, `slow`) that the sim reads through `perk()`. Which slot an artifact stands on changes nothing yet. Each needs `art/pixel/artifact_<id>.png`, drawn by `tools/pixel/artifacts.py`.
+- **The way:** `rooms[0]` is the base's own room, `rooms[-1]` the first the bugs reach. A room knows where the bugs come in (`mouth`) and which way they face there (`into`). A run opens with the whole map in view, right of the shop (`see_all`), and zooming out always goes that far.
 - **Rounds:** 6 (`ROUNDS`).
   - **Build phase:** roll, buy and move units into place for as long as you like; Ready (R) starts the round.
   - **Battle:** units take orders just as in the build phase, and Ready changes nobody's orders. An idle unit fights what comes near, chases a little way past its range (`LEASH`) and walks back; one on Hold never leaves its spot. Idle units step sideways for an ally walking past.
   - **Wave:** every wave is the same size (`WAVE_SIZE`, 40 bugs) in every round and with any number of rooms. Later rounds send more of them (`WAVES`: 5, 7, 9, 11, 13, 15). A wave comes every `WAVE_EVERY` (10 s), cleared or not, so waves overlap when the squad is slow. The round ends once every bug is dead. These numbers are placeholders: balancing waits until the game settles.
-  - **Nest:** it sits in the middle of its yard. A wave bursts out of it as one pack in half a second (`SPAWN_GAP`): each bug on the free spot nearest the nest (`_spawn`, `Horde.spots`), so the pack is a tight, ragged disc that then marches off together. With ground still taken by the last wave the pack grows wider, and what finds no room in the yard waits its turn (`SPAWN_WAIT`). Nobody comes up in rock or in another body. The yard is 24 by 21 cells (`NEST_YARD`), big enough for all 600 bugs of the last round at once.
+  - **Nest:** it sits in the middle of its yard. A wave bursts out of it as one pack in half a second (`SPAWN_GAP`): each bug on the free spot nearest the nest (`_spawn`, `Horde.spots`), so the pack is a tight, ragged disc that then marches off together. With ground still taken by the last wave the pack grows wider, and what finds no room in the yard waits its turn (`SPAWN_WAIT`). Nobody comes up in rock or in another body. The nest's room is as big as any other, about 230 bugs at once.
   - **Bug health** never grows.
   - **Charge:** from round 5, bugs run faster and lunge at the first unit they meet.
-- **Every round starts over** (`ROUND_RESETS` is true): when a round is cleared, every unit, turret, squad-wide effect, creep, coin and chip is wiped, and the next build phase pays fresh coins and chips. Rooms, the hive's damage and unlocks stay. Set it false to keep them all, with units healed by half.
+- **Every round starts over** (`ROUND_RESETS` is true): when a round is cleared, every unit, turret, squad-wide effect and the creep are wiped. Half of the unspent chips stay (`CARRY`). Rooms, the hive's damage and unlocks stay. Set it false to keep them all, with units healed by half.
   - The view first shows it: the army and turrets still standing all blow up at the same moment (`_start_ruin`), then the artifact cards come up. The camera stays where the player left it, and goes to the artifact room only once a card is picked up.
 - **Units and turrets:** a unit can never leave its room; flyers (the dragon) can. Turrets come only from builders (chemist: glue, welder: flame, mechanic: lightning, astronaut: laser, bombardier: mortar). A builder's Q sets one down on the very cell clicked, on any floor of any room or hall (not at the hive's door or in the nest's yard); a taken cell gives way to the nearest free one within `TURRET_SNAP`. In the build phase it can be set down again elsewhere as often as you like; in a wave the cooldown is 20 s (mortar 22 s). A turret set in the build phase waits; once the wave is on it stands for 15 s, with a bar under it counting down, and the builder rebuilds it on the same spot by itself whenever its cooldown is up and its turret is gone. It hits harder from a higher-rank builder. A builder's "fort" path (brewer, forgemaster, technician, lightsmith, cadet) builds once a round instead, and that turret stands until the round ends.
 - **Losing:** the hive has 2,500 hit points, shown on a bar over it. Bugs that reach it stop and bite it like any body. At 0 the run is lost; holding all 6 rounds wins.
-- **Hive cannon:** the hive shells the nearest bug within 7 tiles, 2 shots a second for 22.5 each with a 1.2-tile splash (`HIVE_GUN`). It stalls a leak; it does not hold a round.
-- **The chain on the map:** the hive's yard is on the left, the nest's yard on the right, so bugs walk right to left. Every room's middle row sits on one lane row (`LANE_ROW`), and 3-wide halls, 4 cells long (`HALL`), join the middle of each room's sides. `rooms[0]` is the oldest room, by the hive; `rooms[-1]` is the front.
+- **The base is a crystal** (`hive` in the code) that fires at the bug with the least way left to it, anywhere on the map: 1.5 shots a second for 10 each with a 0.8-tile splash (`HIVE_GUN`). It helps everywhere and holds nothing. Shooters within 6 tiles of it reach 7 tiles farther (`AMPLIFY`, `amplified`), far enough to hit the way round it in the next rooms; the ring on the floor shows how close that is. Troops walk round it (`crystal`); in its room they land, move and build like anywhere.
+- **Sizes:** all nine places, the nest's and the base's too, are 17 by 13 cells (`ROOM_SIZE`), halls 5 long and 5 wide (`HALL`). Tests and `tools/pack_demo.gd` lay rooms in a straight line instead (`tests/chain.gd`); `Squad.lay_out` takes any plan. Ghouls fly over walls but from room to room like everyone else (`_next_stop`).
 
 ## Room layouts
 
-One JSON file per layout in `data/squad/rooms/`, read once in file-name order (`D.ROOMS`, `D.ROOM_IDS`):
+One JSON file per layout in `data/squad/rooms/`, read once in file-name order (`D.ROOMS`, `D.ROOM_IDS`): a `name` and `rows` of 13 lines, 17 characters each.
 
-```json
-{
-  "name": "Narrow Choke",
-  "rows": [
-    "......###......",
-    "......###......",
-    "..............."
-  ]
-}
-```
+- Only floor (`.`) and rock (`#`). The outline is always a plain rectangle: rock is straight walls and blocks, never a stepped corner.
+- The middle 5 cells of all four sides stay open, since a room's doors depend on its place in the loop.
+- Every way is at least 3 cells wide, so a Hulk fits, and at least 40 floor cells lie within 5 of the middle, where troops land.
+- `tests/squad_check.gd` checks all of this. See a run's map with `tools/squad_shot.gd -- out.png map`, one layout with `-- out.png <id>`.
 
-- Every room is 15 by 13 (`ROOM_SIZE`), and only floor (`.`) and rock (`#`): a room differs from the next by its terrain, never by props.
-- The middle row and the rows either side of it must be open at both the left and right edge: that is where the halls join. Every way is at least 3 cells wide, so a Hulk fits and there are no dead pockets, at least 40 floor cells lie within 5 of the middle, where rolls land, and rock that stands free is at least 2 thick. `check_layouts` in `tests/squad_check.gd` checks all but the last.
-- Units walk straight across a plain room. In a room with rock in it, a unit whose straight line is blocked follows a distance field over its own room (cached per goal cell), heading for the farthest cell of the way it can walk straight to (`_waypoint`). Bodies slide along rock and round corners (`_slide`) and are never moved farther than their own step.
-
-Bugs come in from the right.
-
-| Layout | Shape | Idea |
+| File | Name | What stands in it |
 |---|---|---|
-| hall (Open Hall) | all floor | room for a wide arc round the entrance |
-| gate (Front Gate) | a wall with a 3-wide gap near the entrance | hold them in the lobby in front of it |
-| choke (Narrow Choke) | the same in the middle, thicker | two even halves, one plug |
-| backdoor (Back Door) | the same near the exit | a deep room, and a last stand behind the wall |
-| double (Double Gate) | a gap at both ends | fall back from one to the other |
-| twin (Twin Lanes) | a block in the middle | two wide lanes to cover |
-| trident (Three Lanes) | two long blocks | three narrow lanes side by side |
-| zigzag (Zig-Zag) | two walls from opposite sides | an S bend, long under fire |
-| sidedoor (Side Door) | one wall, open only at the top | shooters sit safe behind it at the bottom |
-| bend (Bent Corridor) | an arch round a block | one lane that turns twice |
-| funnel (Funnel) | wide at the entrance, 3 wide at the exit | the pack squeezes itself together |
-| fan (Fan) | 3 wide at the entrance, opening out | the army's arc closes on the mouth |
-| hourglass (Hourglass) | wide, 5 wide, wide | a soft choke with slanted sides |
-| arena (Round Arena) | narrow ends, wide middle | the fight spreads out in the middle |
-| cross (Crossroads) | a plus | two arms to fire from at the sides |
-| corridor (Long Corridor) | 7 high from end to end | lines and beams |
-| galleries (Gun Galleries) | a 3-wide lane between two walled galleries, open at the hive's end | shooters fire over the walls; the melee holds the lane |
-| pillars (Pillar Hall) | four pillars | gaps to plug, cover in every direction |
-| bulwark (Bulwark) | a block right behind the entrance | the pack splits as it comes in |
-
-**Adding a layout:** write `data/squad/rooms/<id>.json` with a `name` and `rows` as above, then run `tests/squad_check.gd`. It can turn up in runs at once. See it with `tools/squad_shot.gd -- out.png <id>`.
+| aisles | Side Aisles | two walls across, open round both ends |
+| blocks | Four Blocks | four big ones |
+| bulwark | Bulwark | a block at the left, a gap at the right |
+| galleries | Gun Galleries | two walls along the room for shooters to stand behind |
+| gate_left | West Gate | a wall with a 3-wide gap at the left |
+| gate_right | East Gate | the same at the right |
+| gates | Double Gate | both |
+| hall | Open Hall | nothing in the way |
+| lock_bottom | South Lock | only the bottom one |
+| lock_top | North Lock | only the top one |
+| locks | North and South Locks | walls with 3-wide gaps at the top and the bottom |
+| pillars | Pillar Hall | four small pillars |
+| screens | Four Screens | a block in front of every door |
+| stairs | Switchback | two long walls, open at the right, then at the left |
+| zagzig | Zag-Zig | open at the top, then at the bottom |
+| zigzag | Zig-Zag | two walls, open at the bottom, then at the top |
 
 ### Floor features
 
@@ -83,14 +74,11 @@ A new feature needs a character and numbers in `FEATURES`, its name appended to 
 
 ## Gacha and the economy
 
-- **Coins and chips are shared, and every purchase is for every room.** Artifacts pay the coins (the Mint pays 2 a round). What is not spent is lost when the round ends.
-- A coin either:
-  - **Rolls** the basic gacha: a random bundle lands in every room. Each room rolls its own, so they get different troops. Nothing is shown before it lands.
-  - **Exchanges** for 500–1,500 chips.
-- **Chips:** each build phase pays `CHIPS_PER_ROUND[round]` (250, 300, 625, 650, 1,160, 1,190), however many rooms there are.
+- **Chips are the only money, and every purchase is for every room.** A round pays `CHIPS_PER_ROUND` and what the artifacts pay. With the Mint that is 1,500 in round 1 and 500 more every round, 4,000 in round 6. Half of what is not spent is kept for the next round (`CARRY`; the Vault keeps all of it).
+  - **Roll (1,000, `ROLL_COST`):** a random bundle in every room. Each room rolls its own, so they get different troops. Nothing is shown before it lands.
   - **Hero (500):** a random unlocked tier-0 hero in every room, each room rolling its own.
   - **Great hero (1,000):** the same with tier-1 heroes.
-  - **Unit menu:** one of a chosen basic unit in every room, for one price. It is the dear way to get exactly what you need: a unit costs `MARKUP` (2.5) times what it is worth (its `shop` in the pack file), so coins go further.
+  - **Unit menu:** one of a chosen basic unit in every room, for one price. It is the dear way to get exactly what you need: a unit costs `MARKUP` (2.5) times what it is worth (its `shop` in the pack file), so a roll goes further.
     - A run draws `MENU` (10) random unlocked kinds as it starts, and they stay for every round.
     - Never on it: heroes, and anything that crosses rooms or helps others across (`D.crosses`): flyers, transports, hoppers and Glaive Ferns, the long-legged Sun Reed, Brood Nests and Heartwoods. Those only come from rolls.
     - **Reroll** draws a new menu for `REROLL` (100) chips, and each one in a run costs 100 more than the last. With 10 or fewer kinds to draw from there is nothing to reroll.
@@ -126,7 +114,7 @@ A pack file holds:
 
 ## Words
 
-Ability names are our own, never the source game's: players see `ABILITY_KEYS` in `view/squad_view.gd` (cloak is Smoke Veil, abduct Tongue Snare, siege Anchor, creep the mire). The ids in the data stay as they are; keep them out of texts.
+Ability names are our own, never the source game's: players see `NAMES` in `view/words.gd` (cloak is Smoke Veil, abduct Tongue Snare, siege Anchor, creep the mire). The ids in the data stay as they are; keep them out of texts.
 
 A text a player reads never holds a typed-in number that the stats already have. `desc` in the packs, `artifacts.json` and `FEATURES`, and the ability, turret and trait texts in `view/words.gd`, name the stat instead, and `Words.fill` puts the number in when the text is shown.
 
@@ -197,7 +185,7 @@ The rule is about the battle, not the build phase. The build phase can be deep: 
 - **Active (Q):** aimed or instant, on a cooldown, or paid with energy by spellcasters (`energy` in the ability; see [units/roles.md](units/roles.md)). The command card shows it; Q casts it.
 - **Prep active:** used in the build phase and then kept up by the unit (`"rebuild": true`): builders place turrets by hand before the wave and rebuild them on the same spot during it.
 - **Mode (E):** set in the build phase and left alone, like a siege tank (the burrower's `burrow` works the same way). A howitzer sieged cannot move, reaches 11 tiles, splashes, and cannot hit bugs within 2 tiles. Switching is instant in the build phase and takes 3 s mid-wave (rooted, not firing, a ring fills). `sim.set_mode(id, on)`; the bot switches on every unit's mode once it reaches its post.
-- **Passive:** needs no input. What each unit is for, light and heavy, and the traits `charge`, `hidden`, `barrier`, `mobile`, `spawn` and `mine` are in [units/roles.md](units/roles.md). The rest of `passive` in the stats: `armor` (flat cut from every bite), `regen` (HP a second, up to `regen_cap` of max), `thorns` (damage back to the biter), `taunt` ({radius, time, every}), `aura` ({radius, dmg, rate} for allies in the room), `death` ({kind: napalm or charge, radius, dps or dmg, time}), `chill` ({slow, time} on its hits). An ability with `"auto": true` is used by the unit itself (it shows on the card with no key).
+- **Passive:** needs no input. What each unit is for, light and heavy, and the traits `charge`, `hidden`, `barrier`, `mobile` (fires at what is in reach while it walks), `spawn` and `mine` are in [units/roles.md](units/roles.md). The rest of `passive` in the stats: `armor` (flat cut from every bite), `regen` (HP a second, up to `regen_cap` of max), `thorns` (damage back to the biter), `taunt` ({radius, time, every}), `aura` ({radius, dmg, rate} for allies in the room), `death` ({kind: napalm or charge, radius, dps or dmg, time}), `chill` ({slow, time} on its hits). An ability with `"auto": true` is used by the unit itself (it shows on the card with no key).
 
 Per unit:
 
@@ -229,7 +217,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 
 1. Add it to a pack file in `data/squad/packs/` (or a new `<pack>.json`), with `name`, `emoji`, `color` and its stats. Check the emoji is a key in `art/fluent/index.json` (copy it from there; some need `U+FE0F`). For a variant, add it under `variants` with `from` and `cost`, and list it in the base's `paths`. A path is the same unit with new gear: different armour, weapon, colours or a small change (knight to dark knight, paladin or spiked knight), never a different creature or a total redesign. Name it and draw it that way, and give it its base's emoji.
 2. Put it in a bundle (and give it a `shop` worth in chips, which also puts it up for the unit menu unless it crosses rooms). Until a bundle holds it, an unlocked kind still rolls as a bundle of its own.
-3. A new ability name, passive key or role needs code in `sim/squad.gd` (`_use`, `_passives`, `_hurt_squad`, `_attack`) and a label in `ABILITY_KEYS` in `view/squad_view.gd`.
+3. A new ability name, passive key or role needs code in `sim/squad.gd` (`_use`, `_passives`, `_hurt_squad`, `_attack`) and a label in `NAMES` in `view/words.gd`.
 4. Run `tests/squad_check.gd`: `check_packs` checks every emoji is in the set and every path points at a real variant. Add a check for any new rule. See it with `tools/squad_shot.gd -- out.png hive 20 <kind>`.
 5. Mark it in the unit tracker under `docs/units/`.
 
@@ -276,7 +264,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 
 Ground units stay in the room they dropped in; flyers go anywhere. Each pack has its own way across the chain (design: `docs/units/crossing.md`). The way the lead unit has sits in the command card's fifth slot (key R); the card is five wide only when it has one. With nothing to cross, R is still Ready.
 
-- **Humans: Airlift.** A unit with `"carry": N` (the Hauler) is a flying transport with N slots that never attacks; a passenger takes 1 slot with body r ≤ 0.55, 2 up to 0.8, else 3. With ground units selected, right-click the transport: they walk to it (only from the room it can reach them in) and board when touching. With a transport selected, right-click a ground unit: it flies over and loads it. Passengers leave the board (not drawn, can't be hit, don't act) and show as pips over the transport and as tiles above the selection card. **Unload (R)** drops everyone around it on the floor of the room below, which becomes their room; over a hall it does nothing. A transport that falls drops its passengers where it was, in the nearest room. Orders `board` / `load`, command `sim.unload(id)`.
+- **Ships: Airlift.** Each pack has a flying transport (`"carry": N` slots): the Ambulance and the bigger, unarmed Hauler, the Gazer, and the Seed Gate. A ship takes only light ground troops of its own pack, never a heavy unit or a hero (`can_board`); each takes 1 slot. With ground units selected, right-click the transport: they walk to it (only from the room it can reach them in) and board when touching. With a transport selected, right-click a ground unit: it flies over and loads it. Passengers leave the board (not drawn, can't be hit, don't act) and show as pips over the transport and as tiles above the selection card. **Unload (R)** drops everyone around it on the floor of the room below, which becomes their room; over a hall it does nothing. A transport that falls drops its passengers where it was, in the nearest room. Orders `board` / `load`, command `sim.unload(id)`.
 - **Beasts: Creep and tunnels.** `sim.creep` is a per-cell layer kept for the round (it stays when a room is added, until the round ends). A unit with passive `{"name": "creep", "radius": R, "rate": T}` spreads it from where it stands, one ring every T seconds out to R, only on its own room's floor (a flyer: the floor of the room it is over); moving more than a tile starts again from the new spot. The pack JSON writes it `"passive": {"creep": {"name": "creep", "radius": R, "rate": T}}`; the root likewise. Beasts (`pack == "beasts"`) on creep walk `CREEP_SPEED` (30%) faster and heal `CREEP_REGEN` (1% of max HP) a second. **Tunnel (R, then click):** a beast on the ground on creep burrows and surfaces on a creeped cell of another room after distance / `TUNNEL_SPEED` seconds (bodies bigger than `TUNNEL_R` dig slower). Underground it is off the board; a dirt mound shows it moving. `sim.tunnel(id, at)`.
 - **Plants: Root network.** A unit with passive `{"name": "root"}` (the Heartwood) roots its room while it lives (roots drawn round it, a leaf over the room). **Regrow (R, then click a room):** a plant (`pack == "plants"`, not the Heartwood) in a rooted room withers and sprouts by another rooted room's Heartwood `REGROW_TIME` (4 s) later with half its bark; cooldown `REGROW_CD`. `sim.regrow(id, room)`. **Seed hop** is an ability (`{"name": "hop", "cd": 8, "range": 6}`, Q then click): a blink inside the room or through one hall into the next room, whose unit it then becomes.
 - **Bark:** stat `"bark": B` is a shield over HP (Protoss shields): hits take it first, and after `BARK_DELAY` (3 s) without a hit it regrows at `BARK_RATE` (10% of B) a second. A sky-blue bar over the HP bar.

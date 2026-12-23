@@ -28,7 +28,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			u.shade = {"pos": u.pos, "from": u.pos, "to": _ground_near(sim, u, at), "t": float(a.time), "time": float(a.time)}
 		"nova_ball":
 			var far: float = u.pos.distance_to(at)
-			sim.zones.append({"kind": "nova_ball", "owner": u.id, "pos": u.pos, "to": at, "speed": a.speed, "radius": a.radius, "dmg": a.dmg * power, "t": far / a.speed + 1.0, "stun": 0.0})
+			sim.zones.append({"kind": "nova_ball", "owner": u.id, "pos": u.pos, "to": at, "speed": a.speed, "radius": a.radius, "dmg": a.dmg * power, "t": far / a.speed + 1.0, "stun": 0.0, "low": D.grounded(sim.ustats(u))})
 		"lift":
 			var b := _bug_at(sim, at)
 			u.holding = b.id
@@ -175,7 +175,7 @@ static func _step_down(sim: RefCounted, u: Dictionary) -> void:
 static func _sweep(sim: RefCounted, u: Dictionary, s: Dictionary, foe: Dictionary, dmg: float) -> void:
 	var way := Vector2.from_angle(u.aim)
 	var side := way.orthogonal()
-	for b: Dictionary in sim.near(foe.pos, s.sweep.half + s.sweep.width):
+	for b: Dictionary in sim.within(s, foe.pos, s.sweep.half + s.sweep.width):
 		var d: Vector2 = b.pos - foe.pos
 		var r: float = D.BUGS[b.kind].r
 		if absf(d.dot(side)) <= s.sweep.half + r and absf(d.dot(way)) <= s.sweep.width / 2.0 + r:

@@ -429,6 +429,10 @@ func _boom(e: Dictionary) -> bool:
 	var at: Vector2 = v.px(e.pos)
 	var r: float = e.radius * TILE
 	match e.kind:
+		"hive":
+			sheet("crystal_pop", at, 0.35)
+			dust(at, "cyan", 5, 120.0, {"life": 0.3})
+			return true
 		"volley":
 			for i in 8:
 				var p := at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * 0.85

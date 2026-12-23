@@ -1,6 +1,6 @@
 extends RefCounted
 ## Scripted squad player for checks. It takes the first artifact on offer. Each build phase it rolls
-## every coin, spends chips on heroes, a share of the rest on paths and the rest on the cheapest troop on the menu, stands melee on the lane and the
+## while it can, spends chips on heroes, a share of the rest on paths and the rest on the cheapest troop on the menu, stands melee on the lane and the
 ## rest behind, sieges its howitzers once they stand, then starts the wave. Builders set turrets on
 ## plinths or beside the lane in the build phase and rebuild them there by themselves; each room
 ## casts at its bugs.

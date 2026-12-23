@@ -17,7 +17,7 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 ## Flyers
 
 - Flyers pass over rock and ground bodies but push apart from each other, so they cannot stack.
-- Zombies on the ground cannot touch a flyer, but for the slinger, whose hooks reach 6.5 tiles. Ghouls fly themselves and fight in the air. Melee units on the ground cannot reach a ghoul.
+- Zombies on the ground cannot touch a flyer, but for the slinger, whose hooks reach 6.5 tiles. Ghouls fly themselves and fight in the air. Melee units on the ground cannot reach a ghoul, nor can anything of a unit marked `"hits": "ground"`: see [parity.md](parity.md).
 
 ## Humans
 
@@ -25,7 +25,7 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 |---|---|---|---|
 | Guard | Zealot | light | Sturdy melee line; the one that never leaves its post |
 | Archer | Marine | light | Cheap steady shooter; stims itself in a fight, paying health for speed (medics pay it back) |
-| Flamer | Firebat | heavy | Short fire cone, strong against light |
+| Flamer | Firebat | light | Short fire cone, strong against light |
 | Medic | Medic | light | Heals, cannot fight; its big mend costs energy |
 | Sapper | Marauder | heavy | Tough shooter whose shells slow; made to kill heavy things |
 | Builders | SCV, Scientist and other workers | light | Set down turrets |

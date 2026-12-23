@@ -54,14 +54,7 @@ const SHOP_ROW := 58.0
 const AMBER := Color("f59e0b")
 const SELECT := Color("22c55e")
 const MARK_TIME := 0.45 # how long a click marker stays
-## What players see each ability called; the ids in the data are only for the code.
-const ABILITY_KEYS := {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
-	"rampart": "Thorn Wall", "nova": "Bloom Burst", "meteor": "Falling Star", "quake": "Earthshake", "build": "Set Turret", "barrage": "Rocket Rain", "siege": "Anchor", "burrow": "Go to Ground",
-	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow",
-	"cloak": "Smoke Veil", "yamato": "Sun Cannon", "nuke": "Doomfall", "land": "Walker Form", "defend": "Kill Circle", "fungus": "Root Rot", "changeling": "Send Impostor",
-	"abduct": "Tongue Snare", "shade": "Afterimage", "nova_ball": "Rolling Sun", "lift": "Updraft", "align": "Burning Focus", "stasis": "Frost Trap", "phase": "Root Gate",
-	"watch": "Wide Eye", "timewarp": "Heavy Air"}
-const ABILITY_BY_PACK := {"hop:humans": "Jet Leap"} # where one ability has another name in one pack
+const ABILITY_KEYS := Words.NAMES
 ## Fluent emoji on each ability's button.
 const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
 	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "burrow": "🕳️", "brace": "🛡️", "napalm": "🔥",
@@ -299,15 +292,23 @@ static func levels_for(stretch: float) -> Array:
 	return out
 
 
-## The zoom that shows the whole chain, from the artifact room to the nest.
+## The part of the screen the whole map is fitted in: right of the shop.
+func _map_view() -> Rect2:
+	return Rect2(screen.position + Vector2(20 + 288 + 16, 12), screen.size - Vector2(20 + 288 + 16 + 12, 24)) if screen.size.x > 900.0 else screen.grow(-12.0)
+
+
+## The zoom that shows the whole map.
 func _zoom_out() -> float:
-	return minf(ZOOM_MIN, (screen.size.x - 24.0) / maxf(1.0, sim.size.x * TILE))
+	var room := _map_view().size / (Vector2(sim.size).max(Vector2.ONE) * TILE)
+	return minf(ZOOM_MIN, minf(room.x, room.y))
 
 
-## The whole chain in view, as every run opens.
+## The whole map in view, as every run opens.
 func see_all() -> void:
 	zoom = _zoom_out()
-	look_at_tile(Vector2(sim.size.x / 2.0, D.LANE_ROW + 0.5) - Vector2(0, 34.0 / zoom / TILE)) # clear of the shop
+	_zoom_to = zoom
+	pan = _map_view().get_center() - Vector2(sim.size) / 2.0 * TILE * zoom
+	_clamp()
 	_pan_seen = pan
 
 
@@ -347,7 +348,6 @@ func restart(game_seed := 0) -> void:
 	_ruin.clear()
 	_ruin_left = 0.0
 	_terrain.queue_redraw()
-	sim.events = sim.events.filter(func(e: Dictionary) -> bool: return e.type != "room")
 	focus = sim.rooms.size() - 1
 	see_all()
 
@@ -564,8 +564,6 @@ func _take_events() -> void:
 			"leak":
 				_shake = maxf(_shake, 1.5)
 				fx.ring(px(sim.hive), Ui.BAD, TILE * 0.6, TILE * 1.0, 0.3, 2.0)
-			"exchange":
-				_say("+%d chips" % e.amount)
 			"roll":
 				_shake = maxf(_shake, 5.0)
 				fx.ring(at, Ui.ACCENT, 10.0, TILE * 4.0, 0.6, 4.0)
@@ -575,12 +573,6 @@ func _take_events() -> void:
 			"artifact":
 				fx.ring(px(sim.slot_pos(e.slot)), AMBER, 8.0, TILE * 1.2, 0.5, 4.0)
 				fx.add("dots", px(sim.slot_pos(e.slot)), 0.5, {"col": AMBER, "n": 12, "reach": TILE, "r": 2.5})
-			"room":
-				_terrain.queue_redraw()
-				focus = e.room
-				look_at_tile(e.pos)
-				_pan_seen = pan
-				fx.ring(at, Ui.ACCENT, 10.0, TILE * 6.0, 0.7, 4.0)
 	sim.events.clear()
 
 
@@ -871,13 +863,13 @@ func _snap(p: Vector2) -> Dictionary:
 	for x: Dictionary in sim.units if load or a.get("name", "") == "copy" else sim.bugs:
 		var at: Vector2 = _unit_drawn(x) if x.has("rank") else _middle(x, _bug_air(x)) / TILE
 		var d := at.distance_to(p)
-		if d <= span and x.hp > 0.0 and not (load and not sim.can_board(x)) and not x.has("expires"):
+		if d <= span and x.hp > 0.0 and not (load and sim.carry(x) > 0) and not x.has("expires"):
 			near.append([d, x])
 	near.sort_custom(func(l: Array, r: Array) -> bool: return l[0] < r[0])
 	for q: Array in near:
 		var best := {}
 		for u: Dictionary in takers:
-			var ok: bool = sim.cargo_slots(u) + sim.slots(q[1].kind) <= sim.carry(u) and u.id != q[1].id if load else sim.can_take(u, a, q[1])
+			var ok: bool = sim.can_board(q[1], u) and sim.cargo_slots(u) + sim.slots(q[1].kind) <= sim.carry(u) if load else sim.can_take(u, a, q[1])
 			if ok and (best.is_empty() or u.pos.distance_squared_to(q[1].pos) < best.pos.distance_squared_to(q[1].pos)):
 				best = u
 		if not best.is_empty():
@@ -1159,7 +1151,6 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			zoom_picked.emit(zoom_speed)
 		match action:
 			"roll": sim.roll()
-			"exchange": sim.exchange()
 			"reroll": sim.reroll()
 			"summon0": sim.summon(0)
 			"summon1": sim.summon(1)
@@ -1233,8 +1224,12 @@ func _draw_deck() -> void:
 					_fixed.append({"kind": "deck_bubble", "at": at, "fps": 5.0, "from": float(h % 40), "every": 24 + h / 7 % 16})
 
 
-## The nest, and whatever moves in the floor: one sprite each.
+## The nest, the landing pads and whatever moves in the floor: one sprite each.
 func _draw_fixed(base: Transform2D) -> void:
+	for r: int in sim.homes():
+		var pad_at := px(sim.rooms[r].centre)
+		if atk.view.has_point(pad_at):
+			Rich.draw(self, "landing", "idle", int(_time * (8.0 if sim.state == "build" else 4.0)), pad_at, false, base)
 	for f: Dictionary in _fixed:
 		if not atk.view.has_point(f.at):
 			continue
@@ -1369,7 +1364,7 @@ func _draw() -> void:
 	if RichFloor.on():
 		_draw_fixed(base)
 	_draw_artifacts(base)
-	_draw_hive(base)
+	_draw_amplify()
 	for z: Dictionary in sim.zones:
 		_draw_zone(z)
 	fx.draw_ground(self)
@@ -1395,12 +1390,16 @@ func _draw() -> void:
 		if b.id == watched:
 			var d := _bug_dims(b)
 			Pix.ring(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), maxf(6 * T, d.x * 0.45) + 2 * T, Ui.BAD, 1, 0.5)
-	for u: Dictionary in sim.units + doomed:
-		if kits.high(u) <= 0.0 and not sim.under(u):
-			_draw_unit(u, base)
-	for b: Dictionary in sim.bugs:
-		if not _bug_up(b):
-			_draw_bug(b, base)
+	# The crystal is tall: whoever stands behind it goes first.
+	for front: bool in [false, true]:
+		for u: Dictionary in sim.units + doomed:
+			if kits.high(u) <= 0.0 and not sim.under(u) and _before(u.pos) == front:
+				_draw_unit(u, base)
+		for b: Dictionary in sim.bugs:
+			if not _bug_up(b) and _before(b.pos) == front:
+				_draw_bug(b, base)
+		if not front:
+			_draw_hive(base)
 	anim.draw_claws(self, TILE)
 	_draw_bars(false)
 	for s: Dictionary in sim.shots:
@@ -1514,7 +1513,7 @@ func _draw_bars(air: bool) -> void:
 	if not air:
 		var hk: float = sim.hive_hp / float(D.HIVE_HP)
 		var hd := Sprites.dims("hive", TILE * 0.9)
-		_hp_bar(px(sim.hive) - Vector2(0, maxf(hd.y * 0.5, TILE * 0.6) + 3 * T), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
+		_hp_bar(px(sim.hive) - Vector2(0, 41 * T if Rich.has("hive") else maxf(hd.y * 0.5, TILE * 0.6) + 3 * T), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
 		for t: Dictionary in sim.turrets:
 			if t.hp < t.max_hp:
 				_hp_bar(px(t.pos) - Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.hp / t.max_hp, SELECT)
@@ -1582,8 +1581,9 @@ func _draw_artifacts(base: Transform2D) -> void:
 ## The same in the rich style, on the floor and walls view/rich_floor.gd built: a lit stand under each
 ## artifact, and light running from them to the base.
 func _draw_relics(base: Transform2D) -> void:
-	var gap := px(Vector2(sim.vault.end.x + D.VAULT_GAP / 2.0, D.LANE_ROW + 0.5))
-	Rich.draw(self, "deck_pulse", "idle", int(_time * 9.0), gap + Vector2(0, 8 * T), false, base)
+	var left: bool = sim.vault.position.x < sim.hive.x
+	var gap := px(Vector2(sim.vault.end.x + D.VAULT_GAP / 2.0 if left else sim.vault.position.x - D.VAULT_GAP / 2.0, sim.hive.y))
+	Rich.draw(self, "deck_pulse", "idle", int(_time * 9.0), gap + Vector2(0, 8 * T), not left, base)
 	var over := sim.slot_at(board_at(_mouse)) if held >= 0 else -1
 	var lit := 0.55 + 0.45 * sin(_time * 5.0)
 	for i in sim.artifacts.size():
@@ -1598,6 +1598,16 @@ func _draw_relics(base: Transform2D) -> void:
 			Pix.box_line(self, cell, 2, SELECT)
 		if shown != "":
 			Rich.draw(self, "artifact_" + shown, "idle", int(_time * RELIC_FPS) + i * 2, c - Vector2(0, 4 * T), false, base, Color.WHITE if id != "" else Color(1, 1, 1, 0.75))
+
+
+## How far from the crystal it lengthens a shooter's reach, plainer while a troop is picked.
+func _draw_amplify() -> void:
+	if sim.crystal.has_area():
+		Pix.ring(self, px(sim.hive), D.AMPLIFY.radius * TILE, Color("7fe6f5", 0.5 if not selected.is_empty() else 0.22), maxi(1, roundi(0.6 / zoom)))
+
+
+func _before(p: Vector2) -> bool:
+	return p.y >= sim.hive.y or absf(p.x - sim.hive.x) > 3.0
 
 
 func _draw_hive(base: Transform2D) -> void:
@@ -1705,7 +1715,7 @@ func _draw_unit_floor(u: Dictionary) -> void:
 		if u.shift > 0.0:
 			Pix.arc(self, c, maxf(d.x, d.y) * 0.7, -PI / 2.0, TAU * maxf(k, 0.02), AMBER, 2)
 		if picked and u.moded and s.dmg > 0.0 and not s.has("circle"):
-			Pix.ring(self, c, s.range * TILE, Color(_col(u.kind), 0.45))
+			Pix.ring(self, c, sim.reach(u, s) * TILE, Color(_col(u.kind), 0.45))
 			Pix.ring(self, c, s.get("min", 0.0) * TILE, Color(Ui.BAD, 0.35))
 	if not sim.under(u):
 		_draw_shadow(c, d, kits.high(u))
@@ -1862,9 +1872,9 @@ func _num2(x: float) -> String:
 	return str(int(x)) if x == floorf(x) else str(x)
 
 
-## Round of the run and wave of the round in one small card; returns its right edge.
+## Round of the run, wave of the round and zombies killed in the whole run, in one small card; returns its right edge.
 func _round_card(x: float, y: float) -> float:
-	var parts := [["ROUND", "%d/%d" % [sim.round, D.ROUNDS]], ["WAVE", "%d/%d" % [sim.wave if sim.state == "wave" else 0, sim.waves_in(sim.round)]]]
+	var parts := [["ROUND", "%d/%d" % [sim.round, D.ROUNDS]], ["WAVE", "%d/%d" % [sim.wave if sim.state == "wave" else 0, sim.waves_in(sim.round)]], ["KILLS", str(sim.kills)]]
 	var w := 16.0
 	for p: Array in parts:
 		w += Ui.text_w(p[0], Ui.TINY) + 6 + Ui.text_w(p[1]) + 16
@@ -1889,8 +1899,7 @@ func _hot(r: Rect2) -> bool:
 	return r.has_point(_mouse) and _box.is_empty()
 
 
-## Top left, under the round: the coin gachas, the chip gachas and, folded behind a button, the unit
-## menu with its reroll.
+## Top left, under the round: the rolls and, folded behind a button, the unit menu with its reroll.
 func _draw_draw_panel() -> void:
 	var w := 288.0
 	var x := screen.position.x + 20
@@ -1903,16 +1912,15 @@ func _draw_draw_panel() -> void:
 	Ui.panel(ui, _panel)
 	_hits.append([_panel, "panel"])
 	var wy := y + 14 + 16
-	var coins := sim.coins
-	Ui.text(ui, Vector2(x + 18, wy), "%s%d" % [Ui.COIN, coins], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	Ui.text(ui, Vector2(x + w - 18, wy), "%s%d" % [Ui.CHIP, sim.chips], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.text(ui, Vector2(x + 18, wy), "%s%d" % [Ui.CHIP, sim.chips], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	y += 40
-	var rows := [["Roll", "roll", coins > 0, Ui.COIN + "1"], ["Exchange", "exchange", coins > 0, Ui.COIN + "1"],
+	var rows := [["Roll", "roll", sim.chips >= sim.roll_cost(), "%s%d" % [Ui.CHIP, sim.roll_cost()]],
 		["Hero", "summon0", sim.chips >= sim.hero_cost(0) and not sim.heroes(0).is_empty(), "%s%d" % [Ui.CHIP, sim.hero_cost(0)]],
 		["Great", "summon1", sim.chips >= sim.hero_cost(1) and not sim.heroes(1).is_empty(), "%s%d" % [Ui.CHIP, sim.hero_cost(1)]]]
 	var bw := (w - 28 - 8) / 2.0
 	for i in rows.size():
-		var r := Rect2(x + 14 + (i % 2) * (bw + 8), y + 14 + (i / 2) * 62, bw, 54)
+		# The roll takes the whole first row, the two hero rolls share the second.
+		var r := Rect2(x + 14, y + 14, w - 28, 54) if i == 0 else Rect2(x + 14 + (i - 1) * (bw + 8), y + 14 + 62, bw, 54)
 		var on: bool = rows[i][2]
 		var main := i == 0
 		Ui.box(ui, r, Ui.button_fill(main, _hot(r), on), 2, Ui.INK, 2 if on else 0)
@@ -2028,7 +2036,7 @@ func _commands(lead: Dictionary) -> Array:
 			"wait": clampf(lead.shift / md.time, 0.0, 1.0) if lead.shift > 0.0 else 0.0})
 	if sim.carry(lead) > 0:
 		out.append({"slot": out.size(), "action": "load", "key": "L", "glyph": "📦", "px": "icon_load", "title": "Load",
-			"text": "Then click a ground unit: it is picked up. Shift-click picks up several.", "hot": mode == "load", "wait": 1.0 if sim.cargo_slots(lead) >= sim.carry(lead) else 0.0})
+			"text": "Then click a light ground troop of the %s: it is picked up.\nNo heavy units, no heroes. Shift-click picks up several." % D.PACKS[sim.pack_of(lead)].name, "hot": mode == "load", "wait": 1.0 if sim.cargo_slots(lead) >= sim.carry(lead) else 0.0})
 	var cross := _cross_button(lead)
 	if not cross.is_empty():
 		cross.slot = out.size()
@@ -2047,7 +2055,7 @@ func _commands(lead: Dictionary) -> Array:
 
 
 static func ability_name(id: String, kind: String) -> String:
-	return ABILITY_BY_PACK.get("%s:%s" % [id, D.stats(kind).get("pack", "")], ABILITY_KEYS.get(id, id.capitalize()))
+	return Words.ability_name(id, kind)
 
 
 ## A tooltip above `r`: a title line and up to a few lines of text, kept on screen.
@@ -2412,7 +2420,7 @@ func _cross_button(lead: Dictionary) -> Dictionary:
 	match how:
 		"unload":
 			var used := sim.cargo_slots(lead)
-			b.text = "Drops everyone aboard onto the room below.\nRight-click a unit to pick it up; right-click this\nwith ground units selected to board. A troop takes 1 slot,\na big unit 2, a vehicle 3. %d/%d slots." % [used, sim.carry(lead)]
+			b.text = "Drops everyone aboard onto the room below.\nRight-click a unit to pick it up; right-click this\nwith troops selected to board. Takes light ground troops\nof its own class, no heroes. %d/%d aboard." % [used, sim.carry(lead)]
 			if used == 0 or sim.room_at(lead.pos) < 0:
 				b.wait = 1.0
 		"tunnel":
@@ -2437,9 +2445,9 @@ func _carry_command(mate: Dictionary) -> Array:
 		var u := sim.find(id)
 		if u.is_empty() or id == mate.id:
 			continue
-		if sim.carry(mate) > 0 and sim.can_board(u):
+		if sim.can_board(u, mate):
 			riders.append(id)
-		elif sim.carry(u) > 0 and sim.can_board(mate):
+		elif sim.can_board(mate, u):
 			sim.order([id], "load", mate.pos, mate.id)
 			riders.append(id)
 		else:

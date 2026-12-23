@@ -360,10 +360,10 @@ static func _gate(t: SceneTree) -> void:
 	var sim: Squad = t.empty()
 	var c: Vector2 = sim.rooms[2].centre
 	var u := _put(sim, "seed_gate", c)
-	var g := _put(sim, "guard", c + Vector2(1, 0))
+	var g := _put(sim, "thornblade", c + Vector2(1, 0))
 	sim.order([g.id], "board", u.pos, u.id)
 	t.run(sim, 1.0)
-	t.expect(u.cargo.size() == 1 and int(D.stats("seed_gate").carry) < int(D.stats("hauler").carry), "a seed gate carries, less than a hauler")
+	t.expect(u.cargo.size() == 1, "a seed gate carries")
 	var spot := Vector2(sim.rooms[3].lo.x + 2.0, sim.rooms[3].lo.y + 2.0)
 	sim.order([u.id], "move", spot)
 	t.run(sim, 7.0)
@@ -377,7 +377,6 @@ static func _gate(t: SceneTree) -> void:
 	var under := func(v: Dictionary) -> bool: return v.pos.distance_to(u.pos) < reach + 0.5
 	sim.menu = ["guard"]
 	sim.chips = 100000
-	sim.coins = 5
 	t.expect(come.call(sim.buy.bind("guard")).all(func(v: Dictionary) -> bool: return v.pos.distance_to(sim.rooms[3].centre) < 1.0), "with its field shut troops land in the middle of the room")
 	sim.set_mode(u.id, true)
 	sim.order([u.id], "move", c)

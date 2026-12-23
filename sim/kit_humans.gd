@@ -89,7 +89,7 @@ static func landed(sim: RefCounted, shot: Dictionary, target: Dictionary) -> voi
 	if shot.has("toss"):
 		var push: float = shot.toss.push
 		var out: Vector2 = (shot.to - shot.from).normalized() * shot.splash
-		for b: Dictionary in sim.near(shot.to, shot.splash):
+		for b: Dictionary in sim.within(D.stats(shot.kind), shot.to, shot.splash):
 			sim._hurt_bug(b, shot.dmg)
 			if b.hp > 0.0 and b.get("lift", 0.0) <= 0.0:
 				var far := push * (0.5 if D.BUGS[b.kind].weight == "heavy" else 1.0)
@@ -159,7 +159,7 @@ static func _toughest(sim: RefCounted, at: Vector2, r: float, closest := false) 
 static func _toss(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -> void:
 	var foe := {}
 	var bd := INF
-	for b: Dictionary in sim.near(u.pos, p.range + s.r):
+	for b: Dictionary in sim.within(s, u.pos, p.range + s.r):
 		var d: float = b.pos.distance_to(u.pos)
 		if d < bd and b.get("lift", 0.0) <= 0.0:
 			bd = d

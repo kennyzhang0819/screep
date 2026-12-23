@@ -166,7 +166,7 @@ static func _wander(sim: RefCounted, u: Dictionary) -> void:
 	var here: Array = sim.bugs.filter(func(b: Dictionary) -> bool: return b.hp > 0.0 and sim.room_at(b.pos) == u.room)
 	for b: Dictionary in here:
 		mid += b.pos / here.size()
-	var goal: Vector2 = Vector2(sim.rooms[u.room].hi.x - 0.5, D.LANE_ROW + 0.5)
+	var goal: Vector2 = sim.rooms[u.room].mouth + sim.rooms[u.room].into * 0.5
 	var bd := INF
 	for b: Dictionary in here:
 		var d: float = b.pos.distance_squared_to(mid)

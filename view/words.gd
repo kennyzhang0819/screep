@@ -7,6 +7,15 @@ const D := preload("res://sim/squad_defs.gd")
 const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "creep_speed": D.CREEP_SPEED, "creep_regen": D.CREEP_REGEN,
 	"regrow_time": D.REGROW_TIME, "regrow_cd": D.REGROW_CD, "bark_delay": D.BARK_DELAY}
 
+## What players see each ability called; the ids in the data are only for the code.
+const NAMES := {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
+	"rampart": "Thorn Wall", "nova": "Bloom Burst", "meteor": "Falling Star", "quake": "Earthshake", "build": "Set Turret", "barrage": "Rocket Rain", "siege": "Anchor", "burrow": "Go to Ground",
+	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow",
+	"cloak": "Smoke Veil", "yamato": "Sun Cannon", "nuke": "Doomfall", "land": "Walker Form", "defend": "Kill Circle", "fungus": "Root Rot", "changeling": "Send Impostor",
+	"abduct": "Tongue Snare", "shade": "Afterimage", "nova_ball": "Rolling Sun", "lift": "Updraft", "align": "Burning Focus", "stasis": "Frost Trap", "phase": "Root Gate",
+	"watch": "Wide Eye", "timewarp": "Heavy Air"}
+const NAMES_BY_PACK := {"hop:humans": "Jet Leap"} # where one ability has another name in one pack
+
 ## What each ability and mode does. Plain paths read the ability itself, `mode:` the unit in its mode.
 const ABILITY := {
 	"mend": "Heals every ally within {radius} tiles for {heal} health.",
@@ -25,7 +34,7 @@ const ABILITY := {
 	"shield": "Shields every ally within {radius} tiles: each shield soaks {soak} damage and lasts {time} s.",
 	"fear": "Every zombie within {radius} tiles runs away for {time} s.",
 	"storm": "A storm of spores up to {reach} tiles away: {dmg} damage over {time} s to every zombie within {radius} tiles.",
-	"hop": "Leaps up to {range} tiles, in its room or through a hall into the next.",
+	"hop": "Leaps up to {range} tiles, over walls and gaps, into any room that near.",
 	"cloak": "Zombies cannot see it while its energy lasts. Drains {drain} energy a second. Use it again to end it.",
 	"yamato": "Charges for {charge} s, then deals {dmg} damage to the zombie nearest the spot.",
 	"nuke": "Marks a spot up to {reach} tiles away. After {fuse} s a bomb deals {dmg} damage within {radius} tiles.",
@@ -52,7 +61,7 @@ const TURRET := {
 	"laser": "Every {turret:rate/} s it deals {turret:dmg!} damage to every zombie in a {turret:reach}-tile line.",
 }
 ## A path's new trait on its card, filled from the unit's passives.
-const TRAITS := {"hidden": "Unseen", "charge": "Charge {charge.range} tiles", "lock": "Homes in", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
+const TRAITS := {"mobile": "Fires on the move", "hidden": "Unseen", "charge": "Charge {charge.range} tiles", "lock": "Homes in", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
 	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "thorns": "Thorns {thorns}", "regen": "Heals {regen}/s", "death": "Blast",
 	"toss": "Tosses charges", "rest_regen": "Heals at rest", "sight": "Sight {sight.radius} tiles", "sow": "Sows young", "corrupt": "Blights", "consume": "Drinks allies",
 	"stride": "Walks over all", "ramp": "Heats up", "warp": "Calls troops in", "canopy": "Hides allies", "drones": "{drones.n} drones", "mingle": "Goes among zombies", "salvo": "Salvo {salvo}", "sting": "Stings"}
@@ -60,6 +69,10 @@ const TRAITS := {"hidden": "Unseen", "charge": "Charge {charge.range} tiles", "l
 static var _hole: RegEx
 static var _one: RegEx
 static var _an: RegEx
+
+
+static func ability_name(id: String, kind: String) -> String:
+	return NAMES_BY_PACK.get("%s:%s" % [id, D.stats(kind).get("pack", "")], NAMES.get(id, id.capitalize()))
 
 
 ## A number as players see it: whole, or with one decimal.
@@ -139,7 +152,7 @@ static func desc(kind: String) -> String:
 static func hits(kind: String) -> String:
 	var said := D.hits(D.stats(kind))
 	var other := D.hits(D.stats(kind, true))
-	return said if said == other else "%s. %s: %s" % [said, String(D.stats(kind).mode.name).capitalize(), other]
+	return said if said == other else "%s. %s: %s" % [said, ability_name(D.stats(kind).mode.name, kind), other]
 
 
 ## What the ability or mode `a` of a `kind` does, when it goes off by itself and what it costs.

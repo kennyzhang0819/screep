@@ -271,6 +271,8 @@ func on_unit(u: Dictionary) -> Array:
 		out.append(_fx("High ground", "Reaches %s tiles farther." % Words.num(D.FEATURES.high.range), 1, -1.0, "+" + Words.num(D.FEATURES.high.range)))
 	if sim.haste(u) > 1.0 and u.stim <= 0.0:
 		out.append(_fx("Mire", "Walks %s faster and heals on the mire." % _pct(D.CREEP_SPEED), 1, -1.0, "+" + _pct(D.CREEP_SPEED)))
+	if sim.amplified(u):
+		out.append(_fx("Amplified", "The crystal lengthens its reach by %s tiles." % Words.num(D.AMPLIFY.range), 1, -1.0, "+" + Words.num(D.AMPLIFY.range)))
 	if u.room >= 0 and u.room < sim.rooms.size() and sim.rooms[u.room].shrines.any(func(at: Vector2) -> bool: return u.pos.distance_to(at) <= D.FEATURES.shrine.radius):
 		out.append(_fx("Shrine", "Heals %s of its health a second." % _pct(D.FEATURES.shrine.heal), 1))
 	if u.heal_tick >= sim.tick - 1:

@@ -10,7 +10,7 @@ Ground units are bound to the room they dropped in; flyers already go anywhere. 
 
 ## Humans: Airlift (Terran drop ships)
 
-- A transport unit (working name **Hauler** 🚁): flies, unarmed, holds 6 slots (a troop 1, a big unit 2, vehicles 3).
+- Built since as the Hauler (6 slots) and Ambulance, Gazer and Seed Gate (4 each), all for light ground troops of their own pack only.
 - Orders: right-click a ground unit of yours with the hauler selected to load it (or select ground units and right-click the hauler); right-click a spot in any room to fly there; **Unload** (E) drops everyone around it. Units inside can't be hurt and don't fight.
 - Paths: a faster, lighter carrier; a heavier one that also heals what it carries.
 - Hero version later (a gunship that also carries 2).

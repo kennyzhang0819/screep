@@ -89,26 +89,48 @@ def raider():
 
 
 # --- snap mine -------------------------------------------------------------------------------------
-def spike(f, hip, knee, foot, dark=0):
-    f.limb([hip, knee], "steel", 2, dark)
-    f.limb([knee, (foot[0], foot[1] - 2)], "iron", 2, dark)
-    f.dot("steel" if dark else "gold", 4 - dark, (round(knee[0]), round(knee[1])), (round(knee[0]) + 1, round(knee[1])))
-    x, y = round(foot[0]), round(foot[1])
-    f.paint({(x, y - 1): ("iron", 4 - dark), (x + 1, y - 1): ("iron", 3 - dark), (x, y): ("iron", 3 - dark)})
+def coil(f, a, b, dark=0):
+    """A coiled spring standing between a and b: a bright turn, a dark gap, a bright turn."""
+    if a[1] > b[1]:
+        a, b = b, a
+    y0, y1 = round(a[1]), round(b[1])
+    cells = {}
+    for y in range(y0, y1 + 1):
+        x = round(a[0] + (b[0] - a[0]) * (y - y0) / max(1, y1 - y0))
+        if (y - y0) % 2:
+            cells.update({(x + i, y): ("steel", 5 - dark - (i == -1) - (i == 2) * 2) for i in range(-1, 3)})
+        else:
+            cells.update({(x + i, y): ("steel", 1) for i in range(0, 2)})
+    f.paint(cells)
 
 
-SHELL = [
-    "     344445     ",
-    "   3344444455   ",
-    " nn##nn##nn##oo ",
-    " n##nn##nn##oo# ",
-    "2##nn##nn##nn##5",
-    "2333334444444455",
-    "223h33344444h445",
-    " 12223333444444 ",
-    "   122bb22bb3   ",
+def leg(f, hip, knee, foot, dark=0):
+    """A sprung leg: a coil from hip to knee, a thin bent lath from knee to a hooked wooden foot."""
+    coil(f, hip, knee, dark)
+    mid = ((knee[0] + foot[0]) / 2.0 + (1.0 if foot[0] > 12 else -1.0), (knee[1] + foot[1]) / 2.0)
+    f.limb([knee, mid, (foot[0], foot[1] - 1)], "wood", 1, -1 + dark)
+    kx, ky = round(knee[0]), round(knee[1])
+    f.paint({(kx, ky): ("leather", 5 - dark), (kx + 1, ky): ("leather", 4 - dark), (kx, ky + 1): ("leather", 3 - dark), (kx + 1, ky + 1): ("leather", 2)})
+    x, y, s = round(foot[0]), round(foot[1]), 1 if foot[0] > 12 else -1
+    f.paint({(x, y - 1): ("wood", 4 - dark), (x, y): ("wood", 3 - dark), (x + s, y): ("wood", 5 - dark)})
+
+
+# A small drum: staves 0-5, hide lid and lacing a-e, bone teeth f-j, red-painted hoops k-o.
+DRUM = [
+    "  i  i  i  i ",
+    " hi hi hi hi ",
+    " bcdddddeeee ",
+    "bccdddddddeee",
+    "abbccccccccdd",
+    "klmbmmdmmdnnm",
+    "2331443144314",
+    "2331443144314",
+    "2331443144314",
+    "klmmmmnnmnnnm",
+    " 12213321332 ",
+    "  abbbcccb   ",
 ]
-EYE = ["  34445 ", " 3000004", "300ccd04", "30cdeed4", "30cdeed4", "300ccd04", " 2333344"]
+EYE = [" 23455 ", "2000004", "2000004", "2000004", "2000003", " 12233 "]
 MISSILE = [" bd ", " bd ", "bcde", "bcde", "3445", "ghhi", "2344", "2344", "bcde", "b  d"]
 
 
@@ -119,29 +141,32 @@ def snapmine():
         f = Fig()
         x, y = d
         legs = []
-        # hip, knee and foot from the middle: four near legs, two far ones, moving in two sets
-        for i, (hx, hy, kx, ky, fx) in enumerate(((-7, 14, -10, 9, -13), (-3, 17, -6, 16, -8), (3, 17, 6, 16, 7), (8, 14, 10, 9, 13), (-5, 11, -8, 5, -10), (5, 11, 8, 5, 10))):
-            far = i >= 4
-            k = (t + (0.5 if i in (1, 3, 4) else 0.0)) % 1.0
+        # two near legs and two far ones; a leg moves with its opposite
+        for i, (hx, hy, kx, ky, fx) in enumerate(((-8, 15, -11, 6, -13), (8, 15, 11, 6, 12), (-6, 10, -7, 2, -9), (6, 10, 7, 2, 9))):
+            far = i >= 2
+            k = (t + (0.5 if i in (1, 2) else 0.0)) % 1.0
             lift, q = 0, 0.0
             if step:
                 if k < 0.5:
-                    q = 2.0 - 8.0 * k
+                    q = 2.5 - 10.0 * k
                 else:
                     s = (k - 0.5) * 2
-                    q, lift = -2.0 + 4.0 * s, 3.0 * math.sin(math.pi * s)
-            foot = (12 + fx + q, (19 if far else 23) - lift)
-            legs.append((far, (12 + hx + x, hy + y), (12 + kx + q * 0.5 + x, ky + y - lift * 0.7), foot))
+                    q, lift = -2.5 + 5.0 * s, 4.0 * math.sin(math.pi * s)
+            foot = (12 + fx + q, (20 if far else 23) - lift)
+            legs.append((far, (12 + hx + x, hy + y), (12 + kx + q * 0.4 + x, ky + y - lift * 0.5), foot))
         for far, a, b, c in legs:
             if far:
-                spike(f, a, b, c, 1)
-        f.box(7 + x, 14 + y, 17 + x, 17 + y, "iron", 1, 3)
+                leg(f, a, b, c, 1)
+        f.g(5 + x, 7 + y, DRUM, "wood", "leather", "bone", "red", rim=True)
+        f.g(10 + x, 11 + y, EYE, "wood", rim=True)
+        for i in range(5):
+            for j in range(4):
+                r = abs(i - 2) + abs(j - 1.5)
+                if r < 3:
+                    f.dot("red", max(1, eye - (0 if r < 1 else 1 if r < 2 else 3)), (11 + i + x, 12 + j + y))
         for far, a, b, c in legs:
             if not far:
-                spike(f, a, b, c, 0)
-        f.g(4 + x, 6 + y, SHELL, "steel", "red", "iron", "gold", rim=True)
-        f.g(12 + x, 8 + y, EYE, "iron", "red", rim=True)
-        f.dot("red", eye, *[(16 + i + x, 11 + j + y) for i in (0, 1) for j in (0, 1)])
+                leg(f, a, b, c, 0)
         return f
 
     def buried(eye=5, look=0, open_=0, rise=None, burn=0, smoke=0, lamps=0):
@@ -172,16 +197,20 @@ def snapmine():
                     hot = 2 + burn - math.hypot((x - cx) / 1.8, (y - cy) / 1.4)
                     f.put(x, y, "fire" if burn and hot > 0.6 else "iron", round(min(5, hot + 1)) if burn and hot > 0.6 else 1)
                     continue
-                if y <= 16:
-                    f.put(x, y, "steel", 4 if side > 0 else 3)
-                elif (x + y) // 2 % 2:
-                    f.put(x, y, "gold", 2)
+                if y == 15 or y == 21 or abs(x - 11.5) > 6.6:
+                    f.put(x, y, "red", 3 if y < 18 else 2)
+                elif (x + 1) % 4 == 0:
+                    f.put(x, y, "wood", 1)
                 else:
-                    f.ink("#1a1420", (x, y))
-        # leaves standing up on their hinges
+                    f.put(x, y, "wood", 4 if y < 17 else 3 if y < 20 else 2)
+        # teeth along the rim
+        if open_ < 2:
+            for i in range(5):
+                f.dot("bone", 4, (4 + i * 4 - (i > 2), (16, 14, 14, 14, 16)[i])); f.dot("bone", 3, (4 + i * 4 - (i > 2), (17, 15, 15, 15, 17)[i]))
+        # leaves standing up on their hinges, toothed
         if open_ >= 2:
-            f.g(1, 11, ["34 ", "3dd", "2##", "2cc", "1##"], "steel", "gold", rim=True)
-            f.g(20, 11, [" 45", "dd4", "##3", "cc3", "##2"], "steel", "gold", rim=True)
+            f.g(1, 10, [" i ", "4hc", "34c", "14c", "33c", "13b"], "wood", "leather", "bone", rim=True)
+            f.g(20, 10, [" i ", "ch4", "d45", "d41", "c34", "c31"], "wood", "leather", "bone", rim=True)
         if rise is not None:
             m = [r for j, r in enumerate(MISSILE) if rise + j < 18]
             f.g(10, rise, m, "steel", "red", "gold", rim=True)
@@ -212,73 +241,83 @@ def snapmine():
         "s_rest": [buried(0, open_=2, smoke=0), buried(1, open_=1)],
         "s_hold": [buried(1 + (i == 0), lamps=i + 1) for i in range(4)],
     }
-    PACK.add("snapmine", 24, 60, A, (18, 11), s_tip=(12, 2))
+    PACK.add("snapmine", 24, 60, A, (16, 13), s_tip=(12, 2))
 
 
 # --- hacker ----------------------------------------------------------------------------------------
-POD = ["  34444445   ", " 334bb44455  ", "3h34cd4h44455", "2h23bc3h33333", " 122222233445", "  1122222    "]
+POD = [" bbcdd44    ", "bcddcde3445 ", "abcchidd4##5", "abbcgcc33345", " aabbcc22   "]
+
+
+def sail(f, hinge, tips, ramp, dark=0, patch=None):
+    """Canvas on ribs that fan from a hinge to the tips, its free edge scalloped between them."""
+    hx, hy = hinge
+    # angles are measured from the middle rib, so a vane may point straight back
+    mid = math.atan2(sum(y - hy for _, y in tips), sum(x - hx for x, _ in tips))
+    turned = lambda x, y: (math.atan2(y - hy, x - hx) - mid + math.pi) % (2 * math.pi) - math.pi
+    fan = sorted((turned(x, y), math.hypot(x - hx, y - hy)) for x, y in tips)
+    cells = {}
+    R = int(max(r for _, r in fan)) + 2
+    for y in range(int(hy) - R, int(hy) + R + 1):
+        for x in range(int(hx) - R, int(hx) + R + 1):
+            a, r = turned(x, y), math.hypot(x - hx, y - hy)
+            for i, ((a0, r0), (a1, r1)) in enumerate(zip(fan, fan[1:])):
+                if a0 <= a <= a1:
+                    k = (a - a0) / (a1 - a0)
+                    edge = (r0 + (r1 - r0) * k) * (1.0 - 0.22 * math.sin(math.pi * k))
+                    if r <= edge:
+                        c = 3 - i % 2 + (1 if r > edge - 1.6 else 0) + (1 if k < 0.3 else 0)
+                        cells[x, y] = (ramp, max(1, min(4, c) - dark))
+                        if patch and patch[0] < r < patch[1]:
+                            cells[x, y] = ("orange", max(1, min(4, c) - dark))
+    f.paint(cells)
+    for x, y in tips:
+        f.limb([hinge, (x, y)], "wood", 1, dark - 1, rim=False)
+        f.dot("bone", 4 - dark, (round(x), round(y)))
 
 
 def hacker():
-    HULL = [
-        "        344444      ",
-        "    33444h444455    ",
-        "  333444h444444455  ",
-        " 2333444h4444444445 ",
-        "ghhhiihhhhhiiihhhhii",
-        " 122333333g333333344",
-        "   112222g22222233  ",
-        "     1111f11112     ",
-    ]
+    def wire(f, a, b, sag, ramp, step):
+        cells = {}
+        for i in range(25):
+            t = i / 24.0
+            cells[round(a[0] + (b[0] - a[0]) * t), round(a[1] + (b[1] - a[1]) * t + 4 * sag * t * (1 - t))] = (ramp, step)
+        f.paint(cells)
 
-    def frame(k, y=0, pod=0, clamp=0, tilt=0):
+    def frame(k, y=0, pod=0, clamp=0):
         f = Fig()
-        t = k / 4.0
-        glint = lambda ph: 5 if (k + ph) % 4 == 0 else 4
-        # sensor vanes: broad blades scissored up and down, lit cells along the trailing edge
-        def vane(ox, oy, h, up, dark):
-            cells = {}
-            for j in range(h):
-                a = ox - j * 0.75
-                w = 7.0 - j * (4.5 / h)
-                for i in range(round(w)):
-                    x, Y = round(a) + i, oy + y + (-j if up else j)
-                    if i == 0:
-                        c = ("orange", (5 if (j // 2 + k) % 4 == 0 else 3) - dark)
-                    elif j % 4 == 3:
-                        c = ("navy", 1)
-                    else:
-                        c = ("navy", (4 if i >= round(w) - 2 else 3 if i > 1 else 2) - dark)
-                    cells[x, Y] = c
-            f.paint(cells)
-        vane(10, 9, 9, True, 1)
-        vane(3, 9, 13, True, 0)
-        vane(3, 15, 8, False, 1)
-        # engine and its flame, straight back and down
-        f.g(-1, 10 + y, [" 3444", "33445", "2bcb4", "2cdc3", " 1222"], "iron", "ice", rim=True)
-        n = (4, 6, 5, 7)[k]
-        for j in range(n):
-            for i in range(3 if j < 2 else 2 if j < 4 else 1):
-                f.dot("ice", 5 if j < 2 else 4 if j < 4 else 2, (-2 - j, 11 + i + y + j // 2))
+        flap = (0, 1, 2, 1)[k]
+        # far vane up and forward, small tail vane, the open truss and what hangs in it, the near vane
+        sail(f, (12, 7 + y), [(18, -4 + flap + y), (13, -7 + flap + y), (7, -6 + flap + y)], "navy", 0)
+        sail(f, (0, 14 + y), [(-6, 10 + flap // 2 + y), (-6, 15 + y), (-5, 20 - flap // 2 + y)], "blue", 0)
+        f.limb([(0, 16 + y), (13, 16 + y), (17, 13 + y)], "wood", 1, 0)
+        f.dot("red", 3, *[(x, 16 + y) for x in (6, 7, 10, 11)]); f.dot("red", 4, (14, 15 + y), (15, 14 + y), (16, 14 + y))
+        for a, b in (((0, 9), (0, 16)), ((12, 9), (12, 16))):
+            f.limb([(a[0], a[1] + y), (b[0], b[1] + y)], "wood", 1, 1)
+        # a lit cell lashed in the frame, wired to the lens and the pod
+        f.g(3, 10 + y, [" hi ", "bcde", "bdee", "bcde", " gh "], "iron", "cyan", "gold", rim=True)
+        f.dot("cyan", 5 if k % 2 else 4, (5, 11 + y), (5, 12 + y))
         if pod is not None:
-            if clamp == 0:
-                f.dot("iron", 4, (12, 17 + y), (12, 18 + y), (18, 17 + y), (18, 18 + y))
+            if pod == 0:
+                f.limb([(6, 16 + y), (6, 18 + y)], "leather", 1); f.limb([(11, 16 + y), (11, 18 + y)], "leather", 1)
+                wire(f, (2, 15 + y), (4, 20 + y), 0.8, "red", 3)
             py = 18 + pod + (y if pod == 0 else 0)
-            f.g(10, py, POD, "steel", "orange", "iron", rim=True)
+            f.g(4, py, POD, "steel", "leather", "orange", rim=True)
             if pod:
-                f.dot("fire", 5, (12, py + 6), (18, py + 6)); f.dot("fire", 3, (12, py + 7), (18, py + 7))
+                f.dot("fire", 5, (6, py + 5), (10, py + 5)); f.dot("fire", 3, (6, py + 6), (10, py + 6))
         if clamp:
-            f.g(9, 16 + y, ["34       34", "3         4", "4         5"], "iron")
-        f.g(1, 8 + y, HULL, "navy", "orange", "gold", rim=True)
-        # the lens, deep under a brow
-        f.g(15, 9 + y, ["   344455 ", "  3AAAAAA5", " 33AbbbbA5", " 3AbcddebA", " 3AbdeedbA", " 2AbcddbbA", " 23AbbbbA4", "  2AAAAA4 ", "   12223  "], "steel", "orange", rim=True)
+            for x, u in ((6, -1), (11, 1)):
+                f.dot("leather", 4, (x, 17 + y), (x + u, 18 + y)); f.dot("leather", 3, (x + u, 19 + y))
+            wire(f, (2, 15 + y), (1, 20 + y), 0.0, "red", 3)
+        # top spar, lashed
+        f.limb([(-1, 9 + y), (18, 8 + y)], "wood", 2)
+        for x in (1, 7, 15):
+            f.dot("leather", 5, (x, 8 + y + (x < 9))); f.dot("leather", 1, (x, 9 + y + (x < 9)))
+        sail(f, (11, 7 + y), [(4, -5 + flap + y), (-3, -3 + flap + y), (-6, 3 + flap + y)], "blue", 0, (8.5, 10.7))
+        # the lens, slung from the spar's end in a wooden hoop
+        f.g(16, 7 + y, ["   2455  ", "  345555 ", " 34AAAA45", " 3AbcddA5", "23AcdedA5", "23AcddcA4", " 2AbccbA4", " 23AAAA3 ", "  12233  "], "wood", "orange", rim=True)
+        f.dot("orange", 5 if k != 2 else 4, (20, 10 + y), (21, 10 + y)); f.dot("orange", 5, (21, 11 + y))
         if clamp:
-            f.dot("orange", 2, (20, 13 + y), (21, 13 + y), (20, 14 + y), (21, 14 + y))
-        f.dot("orange", 5 if clamp or k % 4 != 2 else 4, (20, 12 + y), (21, 12 + y))
-        # a dish that turns
-        w = (3, 2, 1, 2)[k]
-        f.dot("steel", 4, (15, 7 + y), (15, 6 + y))
-        f.dot("steel", 5, *[(15 + i, 5 + y) for i in range(-w, w + 1)]); f.dot("steel", 3, *[(15 + i, 6 + y) for i in range(-w + 1, w)])
+            f.dot("orange", 4, (19, 11 + y), (20, 12 + y), (21, 12 + y)); f.dot("orange", 5, (20, 11 + y))
         return f
     hover = (0, 0, 1, 0)
     A = {
@@ -287,7 +326,7 @@ def hacker():
         "wind": [frame(1, 1)],
         "hit": [frame(0, 0, pod=3, clamp=1), frame(1, -2, pod=8, clamp=1), frame(2, -1, pod=None, clamp=1)],
     }
-    PACK.add("hacker", 28, 68, A, (14, 22))
+    PACK.add("hacker", 24, 64, A, (11, 20))
 
 
 # --- ambulance -------------------------------------------------------------------------------------

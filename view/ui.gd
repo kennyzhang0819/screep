@@ -139,10 +139,9 @@ static func frame(ci: CanvasItem, r: Rect2, col: Color) -> void:
 const TINY := 0.0
 const BODY := 1.0
 const HEAD := 1.5
-## Write COIN or CHIP in a string where its icon should stand instead of a currency sign.
-const COIN := "¤"
+## Write CHIP in a string where its icon should stand instead of a currency sign.
 const CHIP := "◆"
-const INLINE := {COIN: "icon_coin", CHIP: "icon_chip"}
+const INLINE := {CHIP: "icon_chip"}
 
 
 ## Screen pixels per font pixel for a text size.

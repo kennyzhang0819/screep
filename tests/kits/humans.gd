@@ -445,7 +445,6 @@ static func _nuke(t: SceneTree) -> void:
 ## The scripted player gets something out of each of them.
 static func _pro(t: SceneTree) -> void:
 	var sim: Squad = t.empty()
-	sim.coins = 0
 	sim.chips = 0
 	for r in sim.rooms.size():
 		for k: String in ["guard", "guard", "guard", "raider", "snapmine", "hacker", "ambulance", "skyhawk", "skyhawk", "bomber", "chopper", "cruiser", "marksman"]:

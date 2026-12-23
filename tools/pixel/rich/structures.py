@@ -1,6 +1,8 @@
-"""What the Humans pack builds and defends (turrets, stone, the hive), and the zombies that come for it."""
+"""What the Humans pack builds and defends (turrets, stone, the hive's crystal and its shot), and the zombies that come for it."""
 import math
-from core import Fig, Tool, PACK, rnd
+import fx
+from PIL import Image
+from core import Fig, Tool, PACK, RAMPS, rgb, rnd
 from rig import Human, Pose, SMALL, AIMS, lunge
 
 
@@ -130,84 +132,241 @@ def turrets():
         PACK.add(k, 16, 16, {"idle": [f]}, (8, 8))
 
 
-# --- the hive ------------------------------------------------------------------------------------
-def bricks(f, x0, y0, x1, y1, ramp, w=5, h=3, bias=0.0):
-    for y in range(y0, y1 + 1):
-        row = (y - y0) // h
-        for x in range(x0, x1 + 1):
-            u = x - x0 + (row % 2) * (w // 2)
-            if (y - y0) % h == h - 1 or u % w == w - 1:
-                s = 1
+# --- the hive: a living crystal -------------------------------------------------------------------
+RAMPS["crystal"] = ["#0d2350", "#1c4c94", "#1f8ac0", "#45cbe2", "#aef4f6", "#ffffff"]
+RAMPS["depth"] = ["#171242", "#33308c", "#3f62c4", "#45cbe2", "#aef4f6", "#ffffff"]
+TOP = (23.5, -13)
+# The great shard's facets: corners, which way it faces (degrees round from the front), its own tone.
+_P = {"T": TOP, "a": (14, 5), "d": (33.4, 1), "b": (19, 10), "c": (29, 6), "e": (12.6, 24), "h": (35, 18), "f": (18, 29), "g": (29.6, 23),
+      "i": (15.4, 42), "l": (32, 42), "j": (20, 42), "k": (28, 42)}
+FACETS = [("Tab", -60, 2.5), ("Tbc", 0, 3.7), ("Tcd", 60, 3.0), ("abfe", -70, 1.9), ("bcg", 10, 3.2), ("bgf", -15, 2.6), ("cdhg", 65, 2.4),
+          ("efji", -60, 1.2), ("fgkj", 0, 2.1), ("ghlk", 60, 1.5)]
+
+
+def inside(p, poly):
+    hit = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > p[1]) != (by > p[1]) and p[0] < (bx - ax) * (p[1] - ay) / (by - ay) + ax:
+            hit = not hit
+    return hit
+
+
+def line(a, b):
+    n = max(1, round(max(abs(b[0] - a[0]), abs(b[1] - a[1]))))
+    return [(math.floor(a[0] + (b[0] - a[0]) * i / n + 0.5), math.floor(a[1] + (b[1] - a[1]) * i / n + 0.5)) for i in range(n + 1)]
+
+
+def great_shard(f, ph, hot):
+    """Flat facets, a light that turns inside and is bent at every edge."""
+    cells, face = {}, {}
+    for n, (names, az, tone) in enumerate(FACETS):
+        poly = [_P[c] for c in names]
+        turn = math.cos(math.radians(az) - ph)
+        for y in range(-14, 42):
+            for x in range(8, 40):
+                if (x, y) in cells or not inside((x + 0.01, y + 0.01), poly):
+                    continue
+                s = tone + 0.75 * turn
+                # The core, seen a little displaced through each facet.
+                dx = x - (23.5 + 6 * math.sin(ph) + (n % 3 - 1) * 1.5)
+                q = abs(dx) / 4.5 + abs(y - 16 - (n * 5 % 4)) / 19.0
+                front = 0.6 + 0.4 * math.cos(ph)
+                s += 1.6 * front if q < 0.5 else 0.8 * front if q < 1.0 else 0.0
+                s = max(1, min(5, round(s + hot)))
+                cells[x, y] = ("depth" if names in ("efji", "abfe", "ghlk") and s < 3 else "crystal", s)
+                face[x, y] = n
+    f.paint(cells)
+    # Cut edges catch the light, the long ones most.
+    for e, up in (("ab", 1), ("bc", 2), ("cd", 1), ("bg", 1), ("ef", 1), ("fg", 1), ("gh", 1), ("fj", 1), ("gk", 1), ("bf", 1), ("cg", 2), ("Tb", 1), ("Tc", 2)):
+        for q in line(_P[e[0]], _P[e[1]]):
+            if q in cells:
+                f.put(q[0], q[1], cells[q][0] if cells[q][1] + up < 3 else "crystal", min(5, cells[q][1] + up))
+
+
+def shard(f, foot, tip, w, tone, ph, hot, ramp="crystal"):
+    """A lesser crystal: three faces and a cut crown, along the line from foot to tip."""
+    ax, ay = tip[0] - foot[0], tip[1] - foot[1]
+    L = math.hypot(ax, ay)
+    ux, uy = ax / L, ay / L
+    cells = {}
+    for y in range(int(min(foot[1], tip[1])) - 2, int(max(foot[1], tip[1])) + 3):
+        for x in range(int(min(foot[0], tip[0]) - w) - 1, int(max(foot[0], tip[0]) + w) + 2):
+            t = ((x - foot[0]) * ux + (y - foot[1]) * uy) / L
+            v = -(x - foot[0]) * uy + (y - foot[1]) * ux
+            if not 0 <= t <= 1.02:
+                continue
+            wide = w / 2.0 * (0.75 + 0.25 * t / 0.62 if t < 0.62 else max(0.12, (1.02 - t) / 0.4))
+            if abs(v) > wide:
+                continue
+            u = v / wide
+            n = 0 if u < -0.25 else 1 if u < 0.45 else 2
+            s = tone + (-0.8, 0.9, 0.1)[n] + (0.9 if t > 0.66 + 0.1 * u else 0) - (0.8 if t < 0.25 else 0)
+            s += 0.6 * math.cos((n - 1) * 1.1 - ph)
+            if -0.25 <= u < -0.25 + 1.0 / wide and w > 4:
+                s += 1
+            s = max(1, min(5, round(s + hot)))
+            cells[x, y] = ("depth" if s < 3 and (n == 0 or ramp == "depth") else "crystal", s)
+    f.paint(cells)
+
+
+RUNES = [["d d", "ddd", " d "], [" dd", "dd ", " d "], ["ddd", " d ", "d d"], ["dd ", " dd", " d "]]
+FLOAT = [(4, 1, 2, 0.0), (43, -4, 2, 2.1), (9, -8, 1, 4.0), (37, -10, 1, 1.0), (49, 14, 1, 3.4), (-3, 15, 1, 5.2)]
+CLAW = ["     j", "   ijh", "  ijg ", " iig  ", " ih   ", "hih   ", "hig   ", "hih   ", "ghih  ", "fghg  "]
+
+
+def splinters(f, k, hot):
+    for x, y, r, at in FLOAT:
+        y += round(1.6 * math.sin(k * math.pi / 4 + at))
+        x += round(3 * hot * (1 if x > 24 else -1)) if y < 10 else 0 # blown aside by a shot
+        lit = math.cos(k * math.pi / 4 - at) > 0.2 or hot > 1
+        rows = [" 4 ", "245", "245", "134", "134", " 2 "] if r == 1 else ["  4 ", " 45 ", "2455", "2455", "1345", "1344", " 34 ", "  2 "]
+        f.g(x - r, y - 3, [q.replace("2", "3").replace("1", "2") if lit else q for q in rows], "crystal", rim=True)
+
+
+def cradle_back(f):
+    for y in range(29, 40):
+        for x in range(2, 46):
+            d = ((x - 23.5) / 21.5) ** 2 + ((y - 36) / 6.0) ** 2
+            if d <= 1:
+                f.put(x, y, "gold" if d > 0.84 and y < 36 else "stone", 2 if d > 0.84 and y < 36 else 1)
+
+
+def cradle_front(f, k, hot):
+    """A ring of carved blocks under a gilt lip, a rune in each lit in turn, and gilt claws that grip the crystal."""
+    cells = {}
+    joints = (4, 11, 18, 29, 36, 43)
+    for x in range(1, 47):
+        u = (x - 23.5) / 22.5
+        bow = math.sqrt(max(0, 1 - u * u))
+        lip, foot = round(35 + 3.4 * bow), round(41 + 6.4 * bow)
+        for y in range(lip, min(46, foot) + 1):
+            j, up = y - lip, min(46, foot) - y
+            if j < 2:
+                c = ("gold", (4 if abs(u + 0.1) < 0.45 else 3) if j == 0 else 2)
+            elif up < 2:
+                c = ("stone", 4 - (abs(u) > 0.6) if up == 1 else 2)
             else:
-                s = 2.6 + (rnd(u // w, row, 11) - 0.5) * 1.6 + (0.7 if (y - y0) % h == 0 else 0.0) + 0.5 - 1.1 * (x - x0) / max(1, x1 - x0) + bias
-            f.put(x, y, ramp, max(1, min(4, round(s))))
+                c = ("stone", 0 if x in joints else 3 if x - 1 in joints or j == 2 and abs(u) < 0.7 else 2)
+            cells[x, y] = c
+    f.paint(cells)
+    for i, x in enumerate((7, 13, 32, 38)):
+        lit = (k // 2) % 4 == i or hot > 0.4
+        y = round(35 + 3.4 * math.sqrt(1 - ((x + 1 - 23.5) / 22.5) ** 2)) + 3
+        for j, row in enumerate(RUNES[i]):
+            f.dot("crystal", 5 if lit and j == 1 else 4 if lit else 3, *[(x + q, y + j) for q, ch in enumerate(row) if ch == "d"])
+    # The keystone: a gilt gothic arch round a drop of the same light.
+    f.g(19, 34, [
+        "    ij    ",
+        "   hiij   ",
+        "  hi  ij  ",
+        " ghi  iih ",
+        " gh    ih ",
+        " gh    ih ",
+        " gh    ih ",
+        " gh    ih ",
+        " gh    ih ",
+        " ghi  iih ",
+        "ghhiiiiihh",
+        "fgggggggff",
+    ], "stone", "stone", "gold", rim=True)
+    glow = (3, 3, 4, 4, 5, 4, 4, 3)[k] if hot < 0.4 else 5
+    f.g(22, 36, [" 3  ", "1441", "1451", "1451", "1341", "1341", "1331", "1221"], "crystal")
+    f.dot("crystal", glow, (23, 37), (24, 37), (23, 38), (24, 38), (24, 39), (23, 39))
+    # Claws at the quarters, finials at the ends.
+    f.g(5, 27, CLAW, "stone", "stone", "gold", rim=True)
+    f.g(37, 27, [r[::-1] for r in CLAW], "stone", "stone", "gold", rim=True)
+    for x in (0, 45):
+        f.g(x, 34, [" j ", "hij", "ghi", "123", "123", "123", "123", "123", "233", "122"], "stone", "stone", "gold", rim=True)
+
+
+def burst(im, step):
+    """The shot leaving the point: a hard white star, then a ring that widens and breaks."""
+    def dot(x, y, s):
+        x, y = x + 16, y + 16
+        if 0 <= x < im.width and 0 <= y < im.height:
+            im.putpixel((x, y), rgb(RAMPS["crystal"][s]))
+    cx, cy = TOP[0], TOP[1] + 2
+    if step == 0:
+        for y in range(-16, 10):
+            for x in range(4, 44):
+                dx, dy = abs(x - cx), abs(y - cy)
+                q = min(dx / 15 + dy / 2.4, dx / 2.6 + dy / 9, dx / 6 + dy / 5)
+                if q < 1:
+                    dot(x, y, 5 if q < 0.7 else 4)
+        return im
+    rx, ry = ((13, 3.6), (19, 4.6))[step - 1]
+    for i in range(120):
+        a = i * math.pi / 60
+        if step == 2 and i % 15 > 6 or step == 1 and i % 30 > 25:
+            continue
+        x, y = math.floor(cx + rx * math.cos(a) + 0.5), math.floor(cy + ry * math.sin(a) + 0.5)
+        if math.sin(a) < -0.2 and abs(x - cx) < 4:
+            continue
+        dot(x, y, 5 if step == 1 else 4)
+        if step == 1:
+            dot(x, y + 1, 3)
+    return im
 
 
 def hive():
-    """A citadel: brick towers under spires, a rose window of light, a gate of force, a skull over it."""
-    def spire(f, x, y, h, w=7):
-        f.dot("gold", 5, (x + w // 2, y - 3)); f.dot("gold", 4, *[(x + w // 2 + i, y - 2) for i in (-1, 0, 1)]); f.dot("gold", 3, (x + w // 2, y - 1))
-        for j in range(h):
-            half = (j + 1) * (w / 2.0) / h
-            for i in range(w):
-                u = i - (w - 1) / 2.0
-                if abs(u) <= half:
-                    f.put(x + i, y + j, "navy", 4 if u > half * 0.2 else 3 if u > -half * 0.5 else 2)
-
-    def frame(k, back=0):
+    """The heart of the base: one towering crystal and its brood, in a cradle of carved stone and gilt."""
+    def frame(k, hot=0.0):
+        ph = k * math.pi / 4
         f = Fig()
-        bricks(f, 8, 15, 27, 32, "stone", bias=0.3)
-        bricks(f, 11, 7, 24, 16, "stone", w=4, bias=0.5)
-        spire(f, 13, -5, 11, 10)
-        f.g(11, 6, ["ghhiihhhhiihhh"], "stone", "steel", "gold")
-        for x0 in (1, 26):
-            bricks(f, x0, 12, x0 + 8, 32, "stone", w=4, bias=0.7 if x0 == 1 else 0.3)
-            spire(f, x0, 2, 9, 9)
-            f.g(x0 - (x0 == 1), 11, ["ghhiihhiih", " 11111111 "], "stone", "steel", "gold")
-            f.g(x0 + 3, 14, [" d ", "cde", "cee", "cde", "bcd"], "iron", ("fire", "orange", "fire", "fire")[k])
-        for y in range(13, 33):
-            f.dot("stone", 0, (10, y), (25, y))
-        # rose window, turning
-        for y in range(9, 16):
-            for x in range(14, 22):
-                d = math.hypot(x - 17.5, y - 12)
-                if d <= 3.9:
-                    a = math.atan2(y - 12, x - 17.5) + k * math.pi / 12
-                    f.put(x, y, "gold" if d > 3.0 else "cyan", 3 if d > 3.0 else 5 if d < 1 else 4 if math.cos(a * 6) > 0 else 2)
-        # gate: gilded arch, a skull for a keystone, a field that shimmers
-        f.g(12, 19, [
-            "   ghiihg   ",
-            "  gh    hg  ",
-            " gh      hg ",
-            " gh      hg ",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-            "gh        hg",
-        ], "stone", "cyan", "gold")
-        for y in range(20, 33):
-            for x in range(14, 22):
-                w = 2 if y == 20 else 1 if y < 23 else 0
-                if 14 + w <= x <= 21 - w:
-                    f.put(x, y, "cyan", 5 if (y + k * 2) % 7 == 0 else 3 if (x + y + k) % 3 == 0 else 2 if abs(x - 17.5) < 2.6 else 1)
-        f.g(15, 17, [" WWWW ", "WWWWWW", "W#WW#W", "WWWWWW", " W##W ", " W W W"], "bone", rim=True)
-        for x in (3, 28):
-            w = (0, 1, 0, -1)[k]
-            f.g(x, 20, ["hijij", "bcddc", "bhhhd", "bchcd", "bchcc", "bccdc", "bccdc"], "stone", "blue", "gold")
-            f.g(x + max(0, w), 27, ["bccc", "b cb"], "stone", "blue", "gold")
-        # the gun on the right tower
-        f.g(27 - back, 7, ["34444h3445", "3bcdcg4445", "2bcbbg3334", " 1111f1223"], "iron", "cyan", "gold", rim=True)
-        for x in range(1, 35):
-            if f.px.get((x, 32), ("",))[0] == "stone":
-                f.dot("stone", 1, (x, 32))
+        cradle_back(f)
+        shard(f, (12, 38), (4.5, 12), 8, 1.7, ph + 1, hot, "depth")
+        shard(f, (35, 38), (43.5, 7), 9, 1.9, ph + 2, hot, "depth")
+        great_shard(f, ph, hot)
+        shard(f, (42, 39), (49, 22), 6, 2.6, ph, hot)
+        shard(f, (14, 41), (9.5, 20), 7, 2.5, ph + 2.4, hot)
+        shard(f, (33, 41), (37, 26), 6, 2.8, ph + 1.2, hot)
+        shard(f, (5, 39), (-1.5, 24), 6, 2.4, ph + 3, hot)
+        shard(f, (18, 41), (16, 32), 5, 2.9, ph + 4, hot)
+        cradle_front(f, k, hot)
+        splinters(f, k, hot)
         return f
-    PACK.add("hive", 36, 56, {"idle": [frame(k) for k in range(4)], "hit": [frame(0, 3), frame(0, 2), frame(0, 1)]}, (37, 8))
+    hit = [burst(frame(0, h).render(80, 16), i) for i, h in enumerate((1.5, 0.9, 0.3))]
+    PACK.add("hive", 48, 80, {"idle": [frame(k) for k in range(8)], "hit": hit}, TOP)
+
+
+# --- where troops land ---------------------------------------------------------------------------------
+def landing():
+    """The landing pad, one cell: a steel tile with cut corners, a light running round it and a lit core."""
+    steel = ["#15171c", "#434a55", "#667080", "#97a3b2", "#d3dce4"]
+    light = RAMPS["crystal"]
+    ring = [(x, 3) for x in range(4, 12)] + [(12, y) for y in range(4, 12)] + [(x, 12) for x in range(11, 3, -1)] + [(3, y) for y in range(11, 3, -1)]
+
+    def frame(k):
+        im = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                ax, ay = abs(x - 7.5), abs(y - 7.5)
+                if ax + ay > 13:
+                    continue
+                d = max(ax, ay)
+                c = light[0]
+                if d > 7 or ax + ay > 12:
+                    c = steel[0]
+                elif d > 6:
+                    c = steel[4 if y < 2 else 3 if x < 2 else 2 if x > 13 else 1]
+                elif d > 5:
+                    c = steel[2 if y < 3 or x < 3 else 1]
+                elif d > 4:
+                    c = steel[0]
+                elif d > 3:
+                    c = light[1]
+                if ax + ay < 3.5:
+                    c = light[5 if ax + ay < 1.5 + (k % 4 < 2) else 4]
+                elif min(ax, ay) < 1 and d < 4:
+                    c = "#ffc648" if (k // 2) % 2 == 0 else "#c47a1c"
+                im.putpixel((x, y), rgb(c))
+        for n, (x, y) in enumerate(ring):
+            far = (k * 2 - n) % 16
+            im.putpixel((x, y), rgb(light[5 if far < 2 else 4 if far < 4 else 3 if far < 6 else 2]))
+        out = Image.new("RGBA", (24, 24))
+        out.paste(im, (4, 4))
+        return out
+    PACK.add("landing", 16, 24, {"idle": [frame(k) for k in range(8)]})
 
 
 # --- the infested: three, so a crowd is not one face ---------------------------------------------------
@@ -275,10 +434,60 @@ def zombies():
         PACK.add(kind, 20, 48, A, (18, 9))
 
 
+# --- the mark over a unit whose reach the crystal lengthens ---
+def amp_mark():
+    """Two chevrons of the crystal's light with a gilt edge; a glint climbs them."""
+    row = []
+    for k in range(6):
+        px = {}
+        for top, lit in ((1 - (k in (2, 3)), k == 2), (5 - (k in (1, 2)), k == 1)):
+            for x in range(1, 8):
+                d = abs(x - 4)
+                px[x + 1, top + d] = ("crystal", 5 if lit or d == 0 else 4)
+                px[x + 1, top + d + 1] = ("crystal", 4 if lit else 3)
+        edge = {(x + i, y + j) for x, y in px for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))} - set(px)
+        px.update({q: ("gold", 3 if (q[0], q[1] + 1) in px else 2) for q in edge})
+        row.append(px)
+    fx.sheet("amp_mark", 13, [[{(x + 1, y + 1): c for (x, y), c in px.items()} for px in row]], names=["mark"])
+
+
+# --- the crystal's shot and where it lands ---
+def build_fx():
+    S = [["......34444.....", "..12344455555...", "1223444555555555", "....23344444....", "................"],
+         ["....4..34444....", "...2344455555...", ".122344455555555", "..1..2334444....", "................"],
+         ["..3....34444....", "..12344455555...", "..12344455555555", "....23344444....", "...2............"]]
+    tools = [Tool(r, ["crystal"], (8, 2)) for r in S]
+    fx.sheet("crystal_bolt", 25, [[t.at((12, 12), deg) for t in tools] for deg in fx.DIRS], names=["bolt"], dirs=9)
+    row, m = [], 14
+    for k in range(6):
+        px = {}
+        far, size = (2, 5, 7.5, 9.5, 11, 12)[k], (4.5, 6, 5.5, 4.5, 3, 1.5)[k]
+        for i in range(8):
+            a = i * math.pi / 4 + 0.25 + (rnd(i, 3) - 0.5) * 0.4
+            d = far * (1.0 if i % 2 else 0.72)
+            for j in range(int(size * 2) + 1):
+                u = d + (j / 2.0 - size / 2.0)
+                if u < 0:
+                    continue
+                x, y = m + u * math.cos(a), m + u * math.sin(a) * 0.85
+                q = (round(x), round(y))
+                px[q] = ("crystal", max(2, (5 if j > size else 3) - (k > 3) - (k > 4)))
+        core = (5.5, 4, 2, 0, 0, 0)[k]
+        for y in range(29):
+            for x in range(29):
+                q = min(abs(x - m) + abs(y - m) * 3, abs(x - m) * 3 + abs(y - m))
+                if core and (q < core * 1.8 or math.hypot(x - m, y - m) < core * 0.6):
+                    px[x, y] = ("crystal", 5)
+        row.append(px)
+    fx.sheet("crystal_pop", 29, [row], names=["pop"])
+    amp_mark()
+
+
 def build():
     turrets()
     hive()
+    landing()
     zombies()
 
 
-KINDS = ["glue", "flame", "mortar", "laser", "lightning", "stone", "hive", "basic", "basic_b", "basic_c", "thrall"]
+KINDS = ["glue", "flame", "mortar", "laser", "lightning", "stone", "hive", "landing", "basic", "basic_b", "basic_c", "thrall"]

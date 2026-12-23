@@ -283,15 +283,6 @@ def reactor(a, glow, x=1, y=5, skull=False):
     return fn
 
 
-def fuel(a, x=0, y=5):
-    """Twin tanks, hazard-ringed, with a hose."""
-    def fn(f, dx, dy, p):
-        for i in (0, 4):
-            f.g(x + i + dx, y + dy, [" 34 ", "bcd4", "bcde", "3443", "bcdd", "bccd", "3443", "abcd", "abbc", " 12 "], "steel", a)
-        f.dot("iron", 4, (x + 1 + dx, y - 1 + dy), (x + 2 + dx, y - 2 + dy), (x + 3 + dx, y - 2 + dy), (x + 4 + dx, y - 2 + dy), (x + 5 + dx, y - 1 + dy))
-    return fn
-
-
 def seraph(f, dx, dy, p):
     """Mechanical wings: three blades of light on a gold frame."""
     up = math.sin(2 * math.pi * p.t) * 1.6
@@ -461,24 +452,32 @@ FORGEHAMMER = Tool([
     "..........1222gh",
     "..........11122g",
 ], ["iron", "fire", "gold", "steel", "leather"], (3, 3))
-HEAVYFLAMER = Tool([
-    "...3443.......h..",
-    "..34bcd4444334hi.",
-    ".334cde5444445344",
-    "g233bcd433333g334",
-    "h1223333222222223",
-    ".1.12..2333333344",
-    "...11...22222.1g.",
-], ["iron", "orange", "gold"], (4, 4), tip=(17, 2.5))
-FROSTGUN = Tool([
-    "...3443......d.d.",
-    "..34cde44444dede5",
-    ".334dee5444cdedee",
-    "g233cde4333bcdcdd",
-    "h122333322223bcc.",
-    ".1.12..12222.....",
-    "...11............",
-], ["steel", "ice", "gold"], (4, 4), tip=(17, 2.5))
+FLAMELANCE = Tool([
+    "............e...",
+    "............de..",
+    "...ghi.....34hi.",
+    "g4445444h4444ghi",
+    "f2223222g2222fgh",
+    ".1lm..kl...12fg.",
+    "..kl..kl........",
+], ["iron", "fire", "gold", "wood"], (3, 4), tip=(15.5, 3.5))
+TWINLANCE = Tool([
+    ".............e.hh.",
+    "....hi......34ghii",
+    "gg45445h444444fg..",
+    "gh23222g222222fg..",
+    "fg45445h444444fghh",
+    "..lm..kl....12.fgg",
+    "..kl..kl..........",
+], ["iron", "fire", "gold", "wood"], (3, 4), tip=(17, 3))
+FROSTLANCE = Tool([
+    ".............d..",
+    "...ghi.....34.de",
+    "g4445444h444cde.",
+    "f2223222g222bcde",
+    ".1lm..kl...12.cd",
+    "..kl..kl.....c..",
+], ["steel", "ice", "gold", "wood"], (3, 3), tip=(15.5, 2.5))
 FURNACEFIST = Tool([
     "..3444....",
     ".3445544h.",
@@ -701,6 +700,177 @@ def satchel(cloth, mark=None, x=1, y=8):
     return fn
 
 
+# =================================================================================================
+# FLAME TROOPERS: a quilted coat to the knee under a leather apron, a bare face, a tank and a hose.
+# =================================================================================================
+QUILT = dict(map=(1.0, 3.0, 1.0, 1.0), n=22, foot=20, body=(6, 9), neck=(4, 1), hip=(8, 11), hip_y=16, near=(7, 10), far=(12, 10), leg=2, step=3.4, stand=(7, 11), arm=2)
+# a-e coat, f-j apron, k-o collar and hem.
+QUILTED = [
+    " lmmnno ",
+    " cdhdeh ",
+    " bchhih ",
+    " dbghhi ",
+    " cdghhh ",
+    " 34454j4",
+    "bcdghhic",
+    "cbdfghhd",
+    "klmfgglm",
+]
+
+
+def drum_tank(a, band="gold"):
+    """One fat fuel drum on a pack frame, a gauge on its side."""
+    def fn(f, dx, dy, p):
+        f.g(-2 + dx, 5 + dy, [
+            "  3445  ",
+            "   34   ",
+            " bcddee ",
+            "abcdddee",
+            "hhiijjih",
+            "abc00dde",
+            "abc05cde",
+            "abc00cdd",
+            "gghiiihg",
+            "abbccccd",
+            " aabbcc ",
+            "   23   ",
+        ], "iron", a, band, rim=True)
+    return fn
+
+
+def twin_tank(a, glow="fire", band="gold"):
+    """Two tall bottles, one before the other, each with a slit where the fire inside shows."""
+    def fn(f, dx, dy, p):
+        for x, y in ((2, 3), (-2, 5)):
+            f.g(x + dx, y + dy, [
+                " hi  ",
+                " 344 ",
+                "23445",
+                "ghiij",
+                "23b45",
+                "23c44",
+                "23d44",
+                "23c34",
+                "22b34",
+                "ghiih",
+                "12333",
+                " 122 ",
+            ], a, glow, band, rim=True)
+            f.dot(glow, lit(p, 0.3 * x), (x + 2 + dx, y + 6 + dy))
+    return fn
+
+
+def frost_flask(f, dx, dy, p):
+    """A round glass of cold light in a wooden frame, rimed on top."""
+    f.g(-3 + dx, 4 + dy, [
+        "  k  45  l",
+        " kl  34  m",
+        " l bcddeem",
+        " lbcdeeedm",
+        " kbcdeWedl",
+        " kbccdeddl",
+        " kabccdddl",
+        " klabbccll",
+        " klllmmmml",
+        " k d  e  l",
+        "   d     k",
+    ], "steel", "cyan", "gold", "wood", rim=True)
+    k = int(p.t * 8) % 4
+    f.dot("cyan", 5, (2 + dx, 10 - k + dy)); f.dot("cyan", 5, (4 + dx, 8 + (k + 2) % 4 + dy))
+
+
+def hose(ramp, a, lance):
+    """From the tank's foot, under the elbow, to the lance's butt."""
+    def fn(f, dx, dy, p):
+        b = lance.turn((0, 3.5), p.hand, p.deg)
+        a0 = (a[0] + dx, a[1] + dy)
+        low = ((a0[0] + b[0]) / 2.0, max(a0[1], b[1]) + 4.5)
+        cells = {}
+        for i in range(41):
+            t = i / 40.0
+            x, y = [(1 - t) ** 2 * a0[q] + 2 * t * (1 - t) * low[q] + t * t * b[q] for q in (0, 1)]
+            cells[round(x), round(y)] = (ramp, 5 if i // 4 % 2 else 3)
+        f.paint(cells)
+    return fn
+
+
+def gauntlets(ramp, coat):
+    """A flared leather cuff behind the near hand, and the sleeve's stitches."""
+    def fn(f, dx, dy, p, far):
+        if far:
+            return
+        ax, ay = p.hand[0] - 7 - dx, p.hand[1] - 10 - dy
+        L = max(1.0, math.hypot(ax, ay))
+        x, y = round(p.hand[0] - 1.8 * ax / L), round(p.hand[1] - 1.8 * ay / L)
+        f.paint({(x, y): (ramp, 3), (x + 1, y): (ramp, 4), (x, y + 1): (ramp, 2), (x + 1, y + 1): (ramp, 3), (x + 1, y - 1): (ramp, 5)})
+        for k, u in ((0.05, 1), (0.35, 0)):
+            q = (round(7 + dx + ax * k), round(10 + dy + ay * k) + u)
+            if f.px.get(q, ("",))[0] == coat:
+                f.dot(coat, 2, q)
+    return fn
+
+
+# Whole heads, faces bare. A smith's hat (a-e) with goggles on its band, over a red scarf.
+BRIMHAT = (-1, -3, [
+    "    bcdd    ",
+    "   bccdde   ",
+    "  abccddde  ",
+    "  klmqstmqst",
+    "  abbcqrdqr ",
+    "aabbbccddddee",
+    "  a gghhii  ",
+    "   agh#i#i  ",
+    "   bghiiijj ",
+    "    fgg#i   ",
+], "iron", "leather", "skin", "gold", "fire")
+# A burning crest (a-e) on a shaved head, soot across the eyes, a forked beard (k-o).
+CRESTED = (-1, -4, [
+    "  d  d e  e ",
+    "  cd cdde ee",
+    " bbccddde e ",
+    "c bbccdde   ",
+    " cabbghiij  ",
+    "  ab ghiiij ",
+    " b 11111112 ",
+    "   fg1W#1W# ",
+    "   kfghiiijj",
+    "   kllmnnmn ",
+    "    klmm##n ",
+    "     klmnno ",
+    "     lm nm  ",
+], "iron", "fire", "skin", "ginger")
+# A hood (a-e) with a roll of fur (k-o) round the face, lenses (p-t) over the eyes.
+FURHOOD = (-1, -2, [
+    "    abcdd   ",
+    "  aabccdno  ",
+    " aabbcdnno  ",
+    " abbccmno## ",
+    "aabbccmn#rst#",
+    "aabbccmn#qrs#",
+    "aaabbcmnggiij",
+    " aabbclmnghi ",
+    " aaabblmmnno",
+    "   aaabllmn ",
+], "iron", "ice", "skin", "white", "cyan")
+
+
+def flamers():
+    def scarf(cloth):
+        def fn(f, x, y, p):
+            f.g(x + 2, y + 7, ["bccddde", " abbccd"], "iron", cloth, rim=True)
+            for i in range(6):
+                w = round(math.sin(2 * math.pi * p.t * 2 + i) * 0.8)
+                f.dot(cloth, 4 - min(2, i // 2), (x + 1 - i, y + 7 + w)); f.dot(cloth, 2, (x + 1 - i, y + 8 + w))
+        return fn
+    for kind, coat, apron, trim, head, back, tool, line, at in (
+        ("flamer", "orange", "wood", "bone", [BRIMHAT, scarf("red")], drum_tank("red"), FLAMELANCE, "iron", (2, 16)),
+        ("incinerator", "red", "hair", "gold", [CRESTED], twin_tank("iron"), TWINLANCE, "iron", (1, 16)),
+        ("frostcaller", "ice", "navy", "bone", [FURHOOD], frost_flask, FROSTLANCE, "cyan", (3, 14)),
+    ):
+        h = Human(QUILT, QUILTED, ["iron", coat, apron, trim], coat, patches(*head), leg="hair", boot="leather", glove="leather", tool=tool, back=back, front=hose(line, at, tool), pads=gauntlets("leather", coat), cell=60)
+        register(kind, h, lambda h: stream(h, grip=(12, 11), fore=5))
+
+
 def build():
     scout = lambda cloth, trim, head, glow, **k: soldier(cloth, trim, head, leg=k.pop("leg", "iron" if cloth == "dusk" else "leather"), **k)
     hood = lambda cloth, eye, mask="iron": (0, -1, HOOD, mask, cloth, eye)
@@ -722,12 +892,7 @@ def build():
     register("marksman", scout("dusk", "red", patches(hood("dusk", "red"), lenses), "red", front=lightbow("red", "iron"), back=both(cape("dusk", 7, 8, 7, 10))), lambda h: bow(h, 8))
     register("skirmisher", scout("orange", "leather", patches(face(), hair("dusk", "tail"), scarf_mask("red")), "orange", front=lightbow("orange"), back=satchel("leather", None, 1, 9)), lambda h: bow(h, 5))
 
-    # --- flamer: sealed plate and heavy throwers ---
-    for k, r, tr, g, t, hd, tk in (("flamer", "orange", "iron", "fire", HEAVYFLAMER, [helm("iron", "fire", "gold")], "red"),
-                                   ("incinerator", "red", "gold", "fire", HEAVYFLAMER, [helm("bone", "fire", "gold", SKULLHELM), mohawk("fire")], "orange"),
-                                   ("frostcaller", "white", "ice", "ice", FROSTGUN, [helm("white", "ice", "ice", VOIDHELM), (0, -2, ["   4  4  4", "  34 34 34", "  3  3  3 "], "ice")], "ice")):
-        register(k, armor(r, tr, g, patches(*hd), t, chest=CHEST_CORE, back=fuel(tk), mark="skull" if k == "incinerator" else g, leg="iron" if k != "frostcaller" else "white"),
-                 lambda h: stream(h, grip=(12, 11), fore=7))
+    flamers()
 
     # --- medic: white plate, a hand that pours light ---
     cross_cap = (1, -1, ["    344  ", "  3344455", " 23344455", " 2334bb45", "     b   "], "white", "red")

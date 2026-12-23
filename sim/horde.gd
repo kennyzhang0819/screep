@@ -5,6 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const DT := 1.0 / 60
 const SEEN := 0.3 # seconds a unit stays seen after the last look
+const BORED := 12.0 # seconds of biting after which a ghoul leaves the troops for the hive, or one nobody can hit would never end a round
 const GRAVES := 60 # fallen remembered at most
 
 
@@ -57,6 +58,8 @@ static func tick(sim: RefCounted, b: Dictionary, s: Dictionary) -> void:
 				u.seen = SEEN
 	if s.has("raise"):
 		_raise(sim, b, s.raise)
+	if s.has("hunts") and b.biting:
+		b.hunted = b.get("hunted", 0.0) + DT
 
 
 ## Whether it keeps back from `sim`'s troops instead of walking into them.

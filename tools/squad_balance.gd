@@ -1,6 +1,6 @@
 extends SceneTree
 ## How many waves an army holds in each round, for setting D.WAVES. Rounds start over, so each is
-## measured alone: a chain of that many rooms, that round's coins and chips, and waves without end
+## measured alone: that round's chips, and waves without end
 ## until the hive falls or `cap` waves are held.
 ## godot --headless --path . -s tools/squad_balance.gd -- [who=strong] [rounds=1,2,3,4,5,6] [seeds=1-6] [cap=40] [starter]
 ## `who` is idle, casual (sim/squad_bot.gd) or strong (sim/squad_pro.gd); any other key=value turns

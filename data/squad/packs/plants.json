@@ -98,6 +98,7 @@
     },
     "ironbark": {
       "name": "Ironbark",
+      "hits": "ground",
       "desc": "Walking oak with an armor-breaking cannon. When bitten it raises a barrier that soaks {passive.barrier.soak} damage for {passive.barrier.time} s, once every {passive.barrier.every} s.",
       "emoji": "🌲",
       "color": "78350f",
@@ -185,6 +186,7 @@
     },
     "glaive_fern": {
       "name": "Glaive Fern",
+      "hits": "ground",
       "desc": "Throws leaf glaives. Q: sends her shade up to {ability.reach} tiles away; {ability.time} s later she is where it stands.",
       "emoji": "🌱",
       "color": "16a34a",
@@ -211,6 +213,7 @@
     },
     "sun_reed": {
       "name": "Sun Reed",
+      "hits": "ground",
       "desc": "Walks over rock, ledges and bodies, into any room. Its beam burns every zombie up to {sweep.half} tiles to either side of its target.",
       "emoji": "🌾",
       "color": "f59e0b",
@@ -237,6 +240,7 @@
     },
     "burstpod": {
       "name": "Burstpod",
+      "hits": "ground",
       "desc": "No attack. Q: rolls a ball of light up to {ability.reach} tiles that goes off for {ability.dmg} damage within {ability.radius} tiles.",
       "emoji": "🔮",
       "color": "c026d3",
@@ -320,8 +324,11 @@
       }
     },
     "kite_bloom": {
+      "passive": {
+        "mobile": true
+      },
       "name": "Kite Bloom",
-      "desc": "Flies {speed} tiles a second and fires 2 shots at a time. Q: lifts one zombie off the ground, helpless, for up to {ability.time} s.",
+      "desc": "Flies {speed} tiles a second and fires 2 shots at a time, also while moving. Q: lifts one zombie off the ground, helpless, for up to {ability.time} s.",
       "emoji": "🪁",
       "color": "38bdf8",
       "shop": 180,
@@ -384,6 +391,7 @@
     },
     "snapvine": {
       "name": "Snapvine",
+      "hits": "ground",
       "desc": "Flies {speed} tiles a second, with a {range}-tile beam. Q: lays a trap; the first zombie to touch it freezes with all within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🪤",
       "color": "84cc16",
@@ -415,7 +423,7 @@
     },
     "seed_gate": {
       "name": "Seed Gate",
-      "desc": "Unarmed flying transport for {carry}. E: opens a field; troops for the room below arrive within {mode:passive.warp.radius} tiles of it, even in battle.",
+      "desc": "Unarmed flying transport for {carry} light Plant troops, no heroes. E: opens a field; troops for the room below arrive within {mode:passive.warp.radius} tiles of it, even in battle.",
       "emoji": "🚪",
       "color": "10b981",
       "shop": 220,

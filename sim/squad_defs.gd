@@ -5,11 +5,10 @@ extends RefCounted
 ## A run: every round adds a random room on the nest side, up to ROUNDS. Between rounds the player
 ## picks one of DRAFT artifacts and sets it in the VAULT by VAULT artifact room, for the whole run.
 const ROUNDS := 6
-const CHAIN := 6 # rooms, all there from the first round
 const DRAFT := 3
 const VAULT := 3
-const VAULT_GAP := 2 # cells of rock between the artifact room and the hive's yard
-const FIRST_ARTIFACT := "mint" # every run starts with it; it pays the coins
+const VAULT_GAP := 2 # cells of floor between the artifact slots and the hive
+const FIRST_ARTIFACT := "mint" # every run starts with it; it pays most of the chips
 const ARTIFACT_FILE := "res://data/squad/artifacts.json"
 ## Rounds get harder by sending more waves, never bigger waves or tougher bugs.
 const WAVE_SIZE := 40 # bugs in every wave, whatever the round or the number of rooms
@@ -17,19 +16,19 @@ const WAVES := [5, 7, 9, 11, 13, 15] # waves by round
 const WAVE_EVERY := 10.0 # seconds from one wave to the next, whether or not the last one is dead
 const SPAWN_GAP := 0.0125 # between bugs inside a wave: all of it is out in half a second
 const SPAWN_WAIT := 0.2 # before looking again when the nest's yard is full
-## Gacha: one pool of coins and one of chips, and every purchase is for every room. A coin rolls the
-## basic gacha (each room gets its own random bundle, unseen until it lands) or is exchanged for a
-## random number of chips. Chips roll a hero for each room or buy one of a troop on the menu for each room.
-## Neither outlasts its round. Artifacts pay the coins.
-## Chips paid as each build phase opens, by round, like the original's growing gas stipend.
-const CHIPS_PER_ROUND := [250, 300, 625, 650, 1160, 1190]
+## Chips are the only money, and every purchase is for every room: a roll (each room gets its own random
+## bundle, unseen until it lands), a hero for each room, or one of a troop on the menu for each.
+const ROLL_COST := 1000
+const CARRY := 0.5 # share of the unspent chips kept for the next round
+## Chips paid as each build phase opens, by round, on top of what artifacts pay: with the Mint's 1,000 that
+## is 1,500 in round 1 and 500 more each round, 4,000 in round 6.
+const CHIPS_PER_ROUND := [500, 1000, 1500, 2000, 2500, 3000]
 ## Base kinds a new player can roll; the rest are unlocked after runs (see docs/squad.md).
 const STARTER := ["guard", "archer", "flamer", "medic", "warden"]
 const UNLOCK_OFFER := 3 # locked kinds offered per unlock pick
 const UNLOCK_EVERY := 2 # one more pick for every this many rounds survived
 ## A kind that drops in no unlocked bundle rolls as a bundle of its own: this many chips' worth of it.
 const SOLO_BUNDLE := 900.0
-const EXCHANGE := [500, 1500] # chips one coin exchanges for, inclusive
 ## The unit menu: MENU random basic kinds, drawn as the run starts and kept until rerolled. Buying is
 ## the dear way to get exactly what you need: MARKUP times what a troop is worth (its `shop`).
 const MENU := 10
@@ -37,8 +36,8 @@ const MARKUP := 2.5
 const REROLL := 100 # chips for a run's first new menu; each one after costs this much more
 const HERO_COST := [500, 1000] # chips for a hero roll, a great hero roll
 const HIVE_HP := 2500.0 # bugs that reach the hive stop and bite it; at 0 the run is lost
-const HIVE_GUN := {"dmg": 22.5, "rate": 2.0, "range": 7.0, "splash": 1.2} # a splash cannon on the hive
-const ROUND_RESETS := true # a cleared round wipes every unit, turret, squad effect, creep, coin and chip; false keeps them
+const HIVE_GUN := {"dmg": 10.0, "rate": 1.5, "splash": 0.8, "speed": 30.0} # the crystal fires at whoever is nearest to reaching it, anywhere on the map
+const ROUND_RESETS := true # a cleared round wipes every unit, turret, squad effect and creep, and all but CARRY of the chips; false keeps them
 const MERGE := 0 # three of a kind at one rank become one of the next; 0 keeps every body
 const ALLY_POWER := 1.3 # every squad and turret hit; at 1.25 the scripted player falls in round 4 now that bugs cannot push units
 const RANK_MULT := 1.8 # hp and damage per rank above the first
@@ -111,14 +110,18 @@ const EFFECTS := {
 }
 
 ## Room layouts live in ROOM_DIR, one JSON each: a name and rows of cells, all ROOM_SIZE (see docs/squad.md).
-## Every room's middle row sits on LANE_ROW; halls are 3 rows high and HALL cells long.
 const ROOM_DIR := "res://data/squad/rooms/"
-const ROOM_SIZE := Vector2i(15, 13)
-const LANE_H := 25
-const LANE_ROW := 12
-const HALL := 4
-const YARD := 5 # the hive's yard is this many cells square
-const NEST_YARD := Vector2i(24, 21) # the nest's: room for every bug of the biggest round at once, so none ever stack
+const ROOM_SIZE := Vector2i(17, 13)
+const HALL := 5 # halls are this many cells long, and as wide
+const NEST_YARD := ROOM_SIZE # the nest's; what finds no room in it waits inside
+## Where the rooms of a run sit in a grid of 3 by 3, from the base out along the bugs' way to the nest, which
+## has the corner left. The first is the base's own room. Nobody lands in PASSAGES, the other corners.
+const GRID := [Vector2i(1, 1), Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(2, 1), Vector2i(2, 0), Vector2i(1, 0)]
+const NEST_AT := Vector2i(0, 0)
+const PASSAGES := [Vector2i(0, 2), Vector2i(2, 2), Vector2i(2, 0)]
+const PLAIN_ROOM := "hall" # the layout of the base's room and the passages
+## The crystal lengthens the reach of every shooter within `radius` tiles of it by `range`.
+const AMPLIFY := {"radius": 6.0, "range": 7.0}
 ## Floor features: the character that marks them in a layout's rows, and their numbers. No layout
 ## of a run has any; only those in tests/fixtures do.
 const FEATURES := {
@@ -154,7 +157,7 @@ const BUGS := {
 		"hp": 110.0, "dmg": 20.0, "rate": 0.55, "reach": 4.5, "speed": 1.4, "r": 0.5, "weight": "light", "thrall": "thrall", "spit": 9.0},
 	"bloater": {"name": "Bloater", "trick": "Bursts", "desc": "Bursts when it dies or bites: {burst.dmg} damage to ground units within {burst.radius} tiles.",
 		"hp": 240.0, "dmg": 1.0, "rate": 2.0, "reach": 0.1, "speed": 1.25, "r": 0.65, "weight": "light", "thrall": "thrall", "burst": {"radius": 1.6, "dmg": 90.0, "fuse": 0.25}},
-	"seer": {"name": "Seer", "trick": "Sees hidden", "desc": "Hidden and burrowed units within {sees} tiles are seen by all.",
+	"seer": {"name": "Seer", "trick": "Sees hidden", "desc": "Hidden and buried units within {sees} tiles are seen by all.",
 		"hp": 130.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "sees": 5.0},
 	"ghoul": {"name": "Ghoul", "trick": "Hunts shooters", "desc": "Flies over fighters to whoever shoots or heals, up to {hunts} tiles away.",
 		"hp": 100.0, "dmg": 14.0, "rate": 1.2, "reach": 0.2, "speed": 2.4, "r": 0.45, "weight": "light", "thrall": "thrall", "air": true, "hunts": 3.0},
@@ -342,9 +345,14 @@ static func armed(s: Dictionary) -> bool:
 
 
 ## Whether that weapon can be aimed at a flyer (`air`) or at a body on the ground. All targeting asks
-## this, and so does hits(): blades on the ground cannot reach flyers.
+## this, and so does hits(): blades on the ground cannot reach flyers, nor can a unit with "hits": "ground".
 static func can_hit(s: Dictionary, air: bool) -> bool:
-	return armed(s) and (not air or s.role != "melee" or s.get("air", false))
+	return armed(s) and (not air or s.get("hits", "") != "ground" and (s.role != "melee" or s.get("air", false)))
+
+
+## Whether nothing this unit does with its weapon, splash and bursts included, touches a flyer.
+static func grounded(s: Dictionary) -> bool:
+	return s.get("hits", "") == "ground" or armed(s) and not can_hit(s, true)
 
 
 ## What a unit's attack can hit, in words; drones and a healer's sting reach everything.

@@ -26,7 +26,7 @@ const EDGE := Color("6f675e") # metal of the walls
 static var _info := {} # sheet -> its entry in fx/icons.json: cell, names of its rows, counts, tones
 static var _sheets := {} # sheet -> its Image in the game's colours
 static var _pads := {} # width in art pixels -> gun pad, and "stand" for an artifact's
-static var _cards := {} # layout id -> the room drawn whole, for the draft
+static var _turned := {} # "sheet piece i" -> that piece turned a quarter, for halls that run up and down
 
 
 ## Whether the board is drawn this way: the style is on and its pieces are there.
@@ -147,11 +147,18 @@ static func plan(sim: Object, pad := PAD) -> Dictionary:
 			p.feature[q] = sim.feature[k]
 			p.region[q] = sim.region[k]
 	for r: Dictionary in sim.rooms:
-		p.rooms.append({"id": r.id, "lo": Vector2i(r.lo) + p.off, "hi": Vector2i(r.hi) + p.off})
-	p.row = D.LANE_ROW + pad
+		p.rooms.append({"id": r.id, "lo": Vector2i(r.lo) + p.off, "hi": Vector2i(r.hi) + p.off, "home": r.home})
+	var yards: Array = [sim.nest_yard]
+	if sim.room_at(Vector2(sim.castle.position)) < 0:
+		yards.append(sim.castle)
+	for y: Rect2i in yards:
+		if y.has_area():
+			p.yards.append(Rect2i(y.position + p.off, y.size))
+	for h: Rect2i in sim.halls:
+		p.halls.append(Rect2i(h.position + p.off, h.size))
 	p.hive = Vector2i((sim.hive * N).round()) + p.off * N
 	p.nest = Vector2i((sim.nest * N).round()) + p.off * N
-	# The artifact room has a floor and walls like the others, though nothing walks there.
+	# The artifacts' stands have a floor, though nothing walks there.
 	p.vault = Rect2i(sim.vault.position + p.off, sim.vault.size)
 	for y in range(p.vault.position.y, p.vault.end.y):
 		for x in range(p.vault.position.x, p.vault.end.x):
@@ -169,7 +176,7 @@ static func stage(size: Vector2i, off: Vector2i, room: Rect2i, hall: Rect2i, hiv
 				p.walk[x + y * size.x] = 1
 				p.region[x + y * size.x] = part[1]
 	p.rooms.append({"id": "title", "lo": room.position + off, "hi": room.end + off})
-	p.row = hall.position.y + 1 + off.y
+	p.halls.append(Rect2i(hall.position + off, hall.size))
 	p.hive = Vector2i((hive * N).round()) + off * N
 	return p
 
@@ -181,46 +188,10 @@ static func _empty(size: Vector2i, off: Vector2i) -> Dictionary:
 	var region := PackedInt32Array()
 	region.resize(size.x * size.y)
 	region.fill(-1)
-	return {"size": size, "off": off, "walk": walk, "feature": feature, "region": region, "rooms": [], "row": -1, "vault": Rect2i()}
+	return {"size": size, "off": off, "walk": walk, "feature": feature, "region": region, "rooms": [], "halls": [], "yards": [], "vault": Rect2i()}
 
 
-## A layout from data/squad/rooms drawn whole in the middle of `cells` cells of hull, with a stub of hall
-## on each side.
-static func card(id: String, cells: Vector2i) -> Texture2D:
-	var key := "%s %s" % [id, cells]
-	if not _cards.has(key):
-		var lay: Dictionary = D.ROOMS[id]
-		var size: Vector2i = cells.max(lay.size + Vector2i(4, 2))
-		var p := _empty(size, (size - lay.size) / 2)
-		for y in lay.size.y:
-			for x in lay.size.x:
-				var ch: String = lay.rows[y][x]
-				if ch == "#":
-					continue
-				var q: int = x + p.off.x + (y + p.off.y) * size.x
-				p.walk[q] = 1
-				p.region[q] = 0
-				for i in range(1, D.FEATURE_IDS.size()):
-					if D.FEATURES[D.FEATURE_IDS[i]].char == ch:
-						p.feature[q] = i
-		p.row = lay.size.y / 2 + p.off.y
-		for y in range(p.row - 1, p.row + 2):
-			for x in size.x:
-				if x < p.off.x or x >= p.off.x + lay.size.x:
-					p.walk[x + y * size.x] = 1
-		p.rooms.append({"id": id, "lo": p.off, "hi": p.off + lay.size})
-		var img := paint(p)
-		for i in p.feature.size():
-			if D.FEATURE_IDS[p.feature[i]] == "shrine":
-				img.blend_rect(_png("altar_sheet.png"), Rect2i(0, 0, 48, 48), Vector2i(i % size.x, i / size.x) * N + Vector2i(-16, -20))
-		img.generate_mipmaps()
-		_cards[key] = ImageTexture.create_from_image(img)
-	return _cards[key]
-
-
-
-
-## The whole ground as art pixels: hull, floors, seals, walls and what is built into the floor.
+## The whole ground as art pixels: hull, floors, walls and what is built into the floor.
 static func paint(p: Dictionary) -> Image:
 	var size: Vector2i = p.size
 	var walk: PackedByteArray = p.walk
@@ -233,7 +204,7 @@ static func paint(p: Dictionary) -> Image:
 	var hall := hall_col()
 	for i in p.rooms.size():
 		var r: Dictionary = p.rooms[i]
-		_plates(img, p, r.lo, r.hi, room, absi(hash(r.id)) % LAID.size(), i)
+		_plates(img, p, r.lo, r.hi, room if r.get("home", true) else hall, absi(hash(r.id)) % LAID.size(), i)
 	for y in size.y:
 		for x in size.x:
 			var k := x + y * size.x
@@ -241,23 +212,18 @@ static func paint(p: Dictionary) -> Image:
 				continue
 			var at := Vector2i(x, y) * N
 			var h := absi(hash(Vector2i(x, y)))
-			if p.vault.has_point(Vector2i(x, y)):
-				_lay(img, "deck_set", "socket", 0, at)
-				continue
 			img.fill_rect(Rect2i(at, Vector2i(N, N)), hall)
-			if y == p.row:
-				_lay(img, "deck_slab", "wide", [0, 6, 7][x / 2 % 3], at, Rect2i(x % 2 * N, 0, N, N))
-			elif absi(y - p.row) == 1:
-				_lay(img, "deck_wall", "sill", 2 + (h % 3 if h % 4 == 0 else 0), at)
-			else:
-				_lay(img, "deck_slab", "small", [0, 0, 6, 7, 1, 3][h % 6], at)
-	if p.has("nest"):
-		for yard: Array in [[p.off.x + 2 + D.VAULT + D.VAULT_GAP, Vector2i.ONE * D.YARD], [size.x - p.off.x - 2 - D.NEST_YARD.x, D.NEST_YARD]]:
-			var lo := Vector2i(yard[0], p.row - yard[1].y / 2)
-			_plates(img, p, lo, lo + yard[1], hall, 1, 90 + yard[0])
+			_lay(img, "deck_slab", "small", [0, 0, 6, 7, 1, 3][h % 6], at)
+	for h: Rect2i in p.halls:
+		_hall(img, p, h, hall)
+	for i in p.yards.size():
+		_plates(img, p, p.yards[i].position, p.yards[i].end, hall, 1, 90 + i)
+	# The artifacts' stands, over the castle's floor.
+	for y in range(p.vault.position.y, p.vault.end.y):
+		for x in range(p.vault.position.x, p.vault.end.x):
+			img.fill_rect(Rect2i(x * N, y * N, N, N), hall.darkened(0.25))
+			_lay(img, "deck_set", "socket", 0, Vector2i(x, y) * N)
 	_lane(img, p)
-	for r: Dictionary in p.rooms:
-		_seal(img, p, r)
 	if p.has("nest"):
 		_decal(img, p, "deck_big", "rot", p.nest, 128)
 	if p.has("hive"):
@@ -265,7 +231,7 @@ static func paint(p: Dictionary) -> Image:
 	_walls(img, p)
 	_built(img, p)
 	if p.vault.has_area():
-		_lay(img, "deck_big", "duct", 0, Vector2i(p.vault.end.x, p.row) * N, Rect2i(0, 0, D.VAULT_GAP * N, N))
+		_lay(img, "deck_big", "duct", 0, Vector2i(p.vault.end.x if p.vault.position.x * N < p.hive.x else p.vault.position.x - D.VAULT_GAP, p.vault.get_center().y) * N, Rect2i(0, 0, D.VAULT_GAP * N, N))
 	return img
 
 
@@ -382,41 +348,83 @@ static func _plates(img: Image, p: Dictionary, lo: Vector2i, hi: Vector2i, base:
 							_lay(img, kind, set, v, c * N, Rect2i(x * N, y * N, N, N))
 
 
-## Two brass lines along the middle row of every room, and the sills where halls meet rooms.
+## A piece laid a quarter turn round.
+static func _lay_turned(img: Image, sheet: String, piece: String, i: int, at: Vector2i) -> void:
+	var key := "%s %s %d" % [sheet, piece, i]
+	if not _turned.has(key):
+		var info: Dictionary = _info[sheet]
+		var cut := _sheet(sheet).get_region(Rect2i(Vector2i(i, (info.names as Array).find(piece)) * int(info.cell), Vector2i(N, N)))
+		cut.rotate_90(CLOCKWISE)
+		_turned[key] = cut
+	img.blend_rect(_turned[key], Rect2i(0, 0, N, N), at)
+
+
+static func _long(h: Rect2i, p: Dictionary) -> bool:
+	return _on(p, Vector2i(h.position.x - 1, h.get_center().y)) or _on(p, Vector2i(h.end.x, h.get_center().y))
+
+
+## A hall's floor: a runner down its middle and a rail along each side.
+static func _hall(img: Image, p: Dictionary, h: Rect2i, col: Color) -> void:
+	var across := _long(h, p) # it runs left and right
+	var half := (h.size.y if across else h.size.x) / 2
+	for y in range(maxi(0, h.position.y), mini(h.end.y, p.size.y)):
+		for x in range(maxi(0, h.position.x), mini(h.end.x, p.size.x)):
+			var at := Vector2i(x, y) * N
+			var side := absi(y - h.position.y - half) if across else absi(x - h.position.x - half)
+			var i := x if across else y
+			var g := absi(hash(Vector2i(x, y)))
+			if side == half:
+				img.fill_rect(Rect2i(at, Vector2i(N, N)), col)
+				if across:
+					_lay(img, "deck_wall", "sill", 2 + (g % 3 if g % 4 == 0 else 0), at)
+				else:
+					_lay_turned(img, "deck_wall", "sill", 2 + (g % 3 if g % 4 == 0 else 0), at)
+			elif side == 0:
+				img.fill_rect(Rect2i(at, Vector2i(N, N)), col)
+				if across:
+					_lay(img, "deck_slab", "wide", [0, 6, 7][i / 2 % 3], at, Rect2i(i % 2 * N, 0, N, N))
+				else:
+					_lay(img, "deck_slab", "tall", [0, 6, 7][i / 2 % 3], at, Rect2i(0, i % 2 * N, N, N))
+
+
+## Two brass lines from the middle of each room through its halls to the next, and sills where they meet.
 static func _lane(img: Image, p: Dictionary) -> void:
-	for y in range(p.row - 1, p.row + 2):
-		for x in p.size.x:
-			var c := Vector2i(x, y)
-			if not _on(p, c) or p.vault.has_point(c):
+	var places: Array = p.yards.duplicate()
+	for r: Dictionary in p.rooms:
+		places.append(Rect2i(r.lo, r.hi - r.lo))
+	for h: Rect2i in p.halls:
+		var across := _long(h, p)
+		var mid := h.get_center()
+		var from: int = h.position.x if across else h.position.y
+		var to: int = h.end.x if across else h.end.y
+		for q: Rect2i in places:
+			var c := q.get_center()
+			if across and mid.y >= q.position.y and mid.y < q.end.y:
+				if q.end.x == h.position.x:
+					from = c.x
+				elif q.position.x == h.end.x:
+					to = c.x
+			elif not across and mid.x >= q.position.x and mid.x < q.end.x:
+				if q.end.y == h.position.y:
+					from = c.y
+				elif q.position.y == h.end.y:
+					to = c.y
+		for i in range(from, to):
+			var c := Vector2i(i, mid.y) if across else Vector2i(mid.x, i)
+			if not _on(p, c) or p.vault.has_point(c) or p.feature[c.x + c.y * p.size.x] != 0:
 				continue
-			var k: int = x + y * p.size.x
-			if y == p.row and p.feature[k] == 0:
-				_lay(img, "deck_wall", "lane", 0 if x % 4 == 0 else 2 if x % 4 == 2 else 1, c * N)
-			if p.region[k] < 0 and x > 0 and x < p.size.x - 1:
-				if p.region[k - 1] >= 0:
-					_lay(img, "deck_wall", "sill", 0, c * N)
-				if p.region[k + 1] >= 0:
-					_lay(img, "deck_wall", "sill", 1, c * N)
-
-
-## A seal cut into the middle of a room with the space for one; round a shrine, the ground it heals.
-static func _seal(img: Image, p: Dictionary, r: Dictionary) -> void:
-	var holy := false
-	for y in range(r.lo.y, r.hi.y):
-		for x in range(r.lo.x, r.hi.x):
-			if _feature(p, Vector2i(x, y)) == "shrine":
-				_decal(img, p, "deck_seal", "halo", Vector2i(x, y) * N + Vector2i(8, 8), 96)
-				holy = true
-	var mid: Vector2i = (r.lo + r.hi) * N / 2
-	if holy:
-		return
-	var clear := 0
-	for y in 6:
-		for x in 6:
-			var c := (mid - Vector2i(40, 40) + Vector2i(x, y) * N) / N
-			clear += 1 if _on(p, c) and _feature(p, c) == "" else 0
-	if clear >= 30:
-		_decal(img, p, "deck_seal", "seal", mid, 96, absi(hash(r.id)) / 5 % 3)
+			var v := 0 if i % 4 == 0 else 2 if i % 4 == 2 else 1
+			if across:
+				_lay(img, "deck_wall", "lane", v, c * N)
+			else:
+				_lay_turned(img, "deck_wall", "lane", v, c * N)
+		for i in (h.size.y if across else h.size.x):
+			if across:
+				_lay(img, "deck_wall", "sill", 0, Vector2i(h.position.x, h.position.y + i) * N)
+				_lay(img, "deck_wall", "sill", 1, Vector2i(h.end.x - 1, h.position.y + i) * N)
+			else:
+				_lay_turned(img, "deck_wall", "sill", 0, Vector2i(h.position.x + i, h.position.y) * N)
+				_lay_turned(img, "deck_wall", "sill", 1, Vector2i(h.position.x + i, h.end.y - 1) * N)
 
 
 ## A big decal centred on `mid` (art pixels), on floor only.

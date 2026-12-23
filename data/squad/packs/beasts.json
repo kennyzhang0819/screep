@@ -116,6 +116,7 @@
     },
     "toad": {
       "name": "Bile Toad",
+      "hits": "ground",
       "desc": "Lobs bile that splashes {splash} tiles. When it falls it bursts for {passive.death.dmg} damage within {passive.death.radius} tiles.",
       "emoji": "🐸",
       "color": "16a34a",
@@ -164,6 +165,7 @@
     },
     "snapper": {
       "name": "Snapper",
+      "hits": "ground",
       "desc": "Armored spitter that heals {passive.regen} health a second. E: digs in unseen, stops fighting and heals {mode:passive.regen} a second.",
       "emoji": "🐢",
       "color": "15803d",
@@ -219,6 +221,7 @@
         "name": "burrow",
         "time": 2.0,
         "set": {
+          "hits": "ground",
           "role": "ranged",
           "range": 8.0,
           "dmg": 26,
@@ -403,7 +406,7 @@
     },
     "gazer": {
       "name": "Gazer",
-      "desc": "Unarmed flyer. Zombies within {passive.sight.radius} tiles take {passive.sight.more%} more damage. Q: sends an impostor among them for {ability.life} s.",
+      "desc": "Unarmed flyer. Zombies within {passive.sight.radius} tiles take {passive.sight.more%} more damage. Q: sends an impostor among them for {ability.life} s. Carries {carry} light Beast troops, no heroes; R unloads them.",
       "emoji": "👁️",
       "color": "f472b6",
       "shop": 180,
@@ -431,10 +434,12 @@
         "life": 25.0,
         "energy": 50,
         "cd": 1.0
-      }
+      },
+      "carry": 4
     },
     "moth": {
       "name": "Brood Moth",
+      "hits": "ground",
       "desc": "Slow, long-range flyer: one shot every {rate/} s, up to {range} tiles away. Each shot leaves a mothling that fights for {passive.sow.life} s, up to {passive.sow.max} at a time.",
       "emoji": "🦋",
       "color": "b45309",
@@ -551,6 +556,7 @@
     },
     "eagle": {
       "name": "Sky Eagle",
+      "hits": "ground",
       "desc": "Hero. Slow flyer that reaches {range} tiles. Its bolts splash {splash} tiles and stun for {stun} s.",
       "emoji": "🦅",
       "color": "854d0e",

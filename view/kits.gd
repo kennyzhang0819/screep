@@ -737,6 +737,12 @@ func draw_over(ci: CanvasItem) -> void:
 		if z.kind in ["gob", "hook"]:
 			_flying(ci, z)
 	for u: Dictionary in v.sim.units:
+		if v.sim.amplified(u):
+			var over: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, v._unit_dims(u).y * 0.5 + 12 * T)
+			if Rich.has_fx("amp_mark"):
+				Rich.fx(ci, "amp_mark", 0, posmod(int(_time * 8.0) + int(u.id), 6), over, v.fx.base)
+			else:
+				Pix.tri(ci, over, -PI / 2.0, 5 * T, 4 * T, Color("7fe6f5"))
 		# A seer has found it out: a red eye over its head.
 		if u.get("seen", 0.0) > 0.0 and (u.veil > 0.0 or v.sim.ustats(u).get("passive", {}).get("hidden", false)):
 			var top: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, v._unit_dims(u).y * 0.5 + 5 * T)

@@ -10,6 +10,7 @@ const Squad := preload("res://sim/squad.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Ui := preload("res://view/ui.gd")
 const Rich := preload("res://view/rich.gd")
+const Chain := preload("res://tests/chain.gd")
 
 ## Each squad: who stands where (tiles from the room's middle), and what comes with them.
 const HUMANS := [
@@ -111,7 +112,8 @@ func _stage(i: int) -> void:
 	spawned = 0.0
 	v.restart(7)
 	var sim: Squad = v.sim
-	sim.add_room("hall")
+	Chain.lay(sim, ["hall"])
+	v._terrain.queue_redraw()
 	sim.draft.clear()
 	sim.units.clear()
 	sim._ids.clear()

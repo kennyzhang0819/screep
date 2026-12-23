@@ -35,7 +35,7 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
 | `rig.py` | the jointed person: legs, arms, bob, and the fighting styles `swing`, `gun`, `stream`, `throw`, `cast`, `bow` |
 | `humans.py` | soldiers as gear on the rig: `armor` (heavy plate on the big body), `soldier` (light, in cloth), `adept` (robed) |
 | `machines.py` | tanks, dreadnoughts, trikes, hover guns, the war engine, dropships |
-| `structures.py` | turrets, stone, the hive, the three zombie looks, the brute |
+| `structures.py` | turrets, stone, the hive (a living crystal) and its shot, the three zombie looks, the brute |
 | `beasts.py`, `plants.py` | their packs |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
 | `fx.py` | the shared effect sheets, and `sheet(name, cell, rows, ...)` for a module's own |

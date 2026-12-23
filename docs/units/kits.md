@@ -32,8 +32,8 @@ Every army unit of StarCraft II has one of ours with the same gimmick. Names, lo
 | Kind | Name | Source | Weight, size (n) | Gimmick that must hold | Data |
 |---|---|---|---|---|---|
 | `raider` | Raider | Reaper | light, 18 | Jet pack: Q leaps over walls and ledges. Lobs a small charge by itself that throws bugs back. Heals fast when it has not been hit for a while | ability `hop`; passive `toss` {every, range, radius, dmg, push}, `rest_regen` {hp, after} |
-| `snapmine` | Snap Mine | Widow Mine | heavy, 24 | Harmless until burrowed (E). Burrowed: unseen, `under`, allies walk over it; one huge guided missile with splash, then a long reload | mode `burrow`, set role ranged, big `dmg`, `splash`, low `rate`, range 6, passive `hidden`, `under` |
-| `hacker` | Hacker | Raven | heavy, 28, air | Unarmed flying machine. Q drops an auto-gun that shoots for a while, for energy | ability `build` with turret `autogun`, `energy`; new turret `autogun` in `D.TURRETS` (single target gun) |
+| `snapmine` | Snap Mine | Widow Mine | light, 24 | Harmless until burrowed (E). Burrowed: unseen, `under`, allies walk over it; one huge guided missile with splash, then a long reload | mode `burrow`, set role ranged, big `dmg`, `splash`, low `rate`, range 6, passive `hidden`, `under` |
+| `hacker` | Hacker | Raven | light, 24, air | Unarmed flying machine. Q drops an auto-gun that shoots for a while, for energy | ability `build` with turret `autogun`, `energy`; new turret `autogun` in `D.TURRETS` (single target gun) |
 | `ambulance` | Ambulance | Medivac | heavy, 34, air | Flies, carries ground troops AND heals the hurt one near it | role `heal`, `carry` |
 | `skyhawk` | Skyhawk | Viking | heavy, 30 | E changes form. In the air: slow, very long-range twin missiles, made for heavy targets. Landed: a walker with a fast short gun against light | starts `air`; mode `land` set {air false, ...} |
 | `bomber` | Bomber | Liberator | heavy, 34, air | In the air a light splash gun. E: deploys on a circle you pick and hits only what is inside it, extremely hard, one bug at a time | mode `defend` with `circle` |
@@ -57,7 +57,7 @@ More fields and events of this pack:
 |---|---|---|---|---|---|
 | `puffer` | Puffer | Baneling | light, 16 | Cheap roller. When bugs come near it rolls out by itself and bursts on contact: acid splash, strong against light. Bursts when killed too | `charge` with long range, `burst`, `death` |
 | `sporecap` | Sporecap | Infestor | heavy, 26 | No attack. Q: a fungal burst that roots every bug in it to the spot and hurts it over time | ability `fungus` {aim, radius, reach, dmg, time, energy}; zone kind `fungus`, `b.pin` |
-| `gazer` | Gazer | Overseer | heavy, 26, air | Unarmed eye that sees: bugs near it are `expose`d. Q: sends out a changeling the bugs take for their own; it walks among them and exposes the ones round it | passive `sight` {radius, more}; ability `changeling` {kind, life, energy} |
+| `gazer` | Gazer | Overseer | heavy, 26, air | Unarmed eye that sees: bugs near it are `expose`d. Q: sends out a changeling the bugs take for their own; it walks among them and exposes the ones round it | `carry`; passive `sight` {radius, more}; ability `changeling` {kind, life, energy} |
 | `changeling` | Changeling | Changeling | light, 16, `hatch` | Looks almost like a zombie. Never attacked, never attacks | `hidden`, `mingle`, `sight`, dmg 0 |
 | `moth` | Brood Moth | Brood Lord | heavy, 44, air | Slow siege flyer with very long range; every shot is a live moth larva that lands and fights on | passive `sow` {kind, life, max}, done in `landed` |
 | `mothling` | Mothling | Broodling | light, 14, `hatch` | Tiny, seconds to live | |

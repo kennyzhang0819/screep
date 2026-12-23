@@ -20,13 +20,13 @@ const PARTS := 420 # loose effect pieces at most
 ## The squad: kind, what it does, place in tiles from the room's top left corner, seconds between
 ## attacks, reach in tiles.
 const SQUAD := [
-	["hive", "shot", Vector2(1.6, 2.2), 2.6, 99.0], ["dragon", "cone", Vector2(4.6, 1.5), 3.0, 5.4], ["howitzer", "shot", Vector2(4.3, 4.1), 2.8, 99.0],
+	["hive", "shot", Vector2(2.0, 2.2), 2.6, 99.0], ["dragon", "cone", Vector2(5.4, 1.4), 3.0, 5.4], ["howitzer", "shot", Vector2(4.3, 4.1), 2.8, 99.0],
 	["medic", "heal", Vector2(6.0, 3.3), 1.6, 9.0], ["archer", "shot", Vector2(7.5, 2.2), 0.9, 99.0], ["archer", "shot", Vector2(6.9, 4.2), 1.1, 99.0],
 	["flamer", "cone", Vector2(8.6, 4.2), 2.2, 3.4], ["mammoth", "melee", Vector2(9.2, 2.6), 1.9, 2.9],
 	["guard", "melee", Vector2(10.8, 1.5), 1.0, 2.1], ["berserker", "melee", Vector2(10.8, 3.6), 0.8, 2.2],
 ]
 const FLYERS := ["dragon"]
-const BLAST := {"howitzer": 1.3, "hive": 0.7} # how far these shots burst, in tiles
+const BLAST := {"howitzer": 1.3} # how far these shots burst, in tiles
 
 var rows := 5 # the room's height in tiles
 var _time := 0.0
@@ -370,7 +370,7 @@ func draw(ci: CanvasItem, wide: float, up: float) -> void:
 		var L: Dictionary = _look[s.kind]
 		var a: float = q[1].angle()
 		for i in [2, 1, 0]:
-			Rich.fx_dir(ci, "shot", L.shot, posmod(int(_time * 18.0), 3), q[0] - q[1] * T * 4.0 * i, a, Transform2D.IDENTITY, Color(1, 1, 1, 1.0 if i == 0 else 0.5 / i))
+			Rich.fx_dir(ci, L.get("sheet", "shot"), L.shot, posmod(int(_time * 18.0), 3), q[0] - q[1] * T * 4.0 * i, a, Transform2D.IDENTITY, Color(1, 1, 1, 1.0 if i == 0 else 0.5 / i))
 	_loose(ci, "curl")
 
 

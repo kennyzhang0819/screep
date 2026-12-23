@@ -23,7 +23,7 @@ const LOOK := {
 	"breaker": {"shot": "stunshell", "dust": "cyan", "flash": "cyan", "big": true, "boom": "cyan"},
 	"iron_sergeant": {"shot": "bigshell", "dust": "fire", "flash": "fire", "big": true, "boom": "fire"},
 	"war_engine": {"shot": "bigshell", "dust": "fire", "flash": "fire", "big": true, "boom": "fire"},
-	"hive": {"shot": "ray", "dust": "cyan", "flash": "cyan", "big": true, "boom": "cyan"},
+	"hive": {"sheet": "crystal_bolt", "shot": "bolt", "dust": "cyan", "flash": "cyan", "star": "cyan", "pop": "cyan"},
 	"mortar": {"shot": "bigshell", "dust": "fire", "flash": "fire", "big": true, "boom": "fire"},
 	"welder": {"shot": "plasma", "dust": "fire", "flash": "fire", "star": "fire", "pop": "fire"},
 	"forgemaster": {"shot": "plasma", "dust": "fire", "star": "fire", "pop": "fire", "slash": "fire"},

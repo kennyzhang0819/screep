@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders squad defense and saves a PNG.
 ## godot --path . -s tools/squad_shot.gd -- out.png [title|draft|unlock|layout,layout,...] [bot_seconds] [kind] [siege]
-## `title` shows the title page; `draft` shows the first artifact choice; `unlock` the end screen of a lost run with unlock
+## `title` shows the title page; `map` plays on a run's own map; `draft` shows the first artifact choice; `unlock` the end screen of a lost run with unlock
 ## picks. Otherwise the run is built from the listed layouts (default "hall"), as if it had reached
 ## the round with that many rooms, and the bot plays `bot_seconds` of it. With `kind` (or a comma
 ## list of kinds), two of that kind join the front room and are selected (the paths panel shows for
@@ -12,6 +12,7 @@ extends SceneTree
 
 const View := preload("res://view/squad_view.gd")
 const Squad := preload("res://sim/squad.gd")
+const Chain := preload("res://tests/chain.gd")
 const Bot := preload("res://sim/squad_bot.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Sprites := preload("res://view/sprites.gd")
@@ -75,13 +76,12 @@ func _initialize() -> void:
 		await _save(v, out)
 		return
 	var ids := what.split(",")
-	sim.rooms.clear()
-	for id: String in ids:
-		sim.add_room(id)
+	if what != "map":
+		Chain.lay(sim, ids)
+	v._terrain.queue_redraw()
 	sim.state = "build"
 	sim.round = ids.size()
-	sim.chips = sim._stipend()
-	sim.coins = 2
+	sim.chips = sim._stipend() + int(sim.perk("chips"))
 	var bot := Bot.new(true)
 	var end := sim.tick + seconds * Squad.TICK_HZ
 	while sim.tick < end and not sim.over():
@@ -108,6 +108,8 @@ func _initialize() -> void:
 	if opts.has("zoom"):
 		v.set_zoom(float(opts.zoom))
 		v.look_at_tile(c)
+	elif what == "map":
+		v.see_all()
 	elif ids.size() > 1:
 		# The whole chain in view.
 		v.set_zoom(minf(1.0, 1180.0 / ((sim.rooms[-1].hi.x - sim.rooms[0].lo.x) * v.TILE)))

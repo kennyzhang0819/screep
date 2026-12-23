@@ -57,6 +57,7 @@
     },
     "flamer": {
       "name": "Flamer",
+      "hits": "ground",
       "desc": "Burns every zombie in a {range}-tile cone. Leaves a fire where it falls: {passive.death.dps} damage a second for {passive.death.time} s.",
       "emoji": "🧑‍🚒",
       "color": "ea580c",
@@ -81,7 +82,7 @@
         "incinerator",
         "frostcaller"
       ],
-      "weight": "heavy",
+      "weight": "light",
       "bonus": {
         "light": 6
       }
@@ -116,6 +117,7 @@
     },
     "sapper": {
       "name": "Sapper",
+      "hits": "ground",
       "desc": "Fires armor-breaking shells that slow what they hit by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "👷",
       "color": "dc2626",
@@ -337,6 +339,7 @@
     },
     "howitzer": {
       "name": "Howitzer",
+      "hits": "ground",
       "desc": "Heavy gun. E: roots in place and lobs shells up to {mode:range} tiles away, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
       "emoji": "🚜",
       "color": "4d7c0f",
@@ -398,6 +401,7 @@
     },
     "buggy": {
       "name": "Buggy",
+      "hits": "ground",
       "desc": "Drives {speed} tiles a second. Its jet of fire burns every zombie in a {range}-tile line.",
       "emoji": "🏎️",
       "color": "dc2626",
@@ -422,7 +426,7 @@
     },
     "rover": {
       "name": "Rover",
-      "desc": "Hover gun that homes in: each further shot at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
+      "desc": "Hover gun that fires while moving and homes in: each further shot at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
       "emoji": "🛻",
       "color": "0369a1",
       "faces": "left",
@@ -435,6 +439,7 @@
       "r": 0.55,
       "role": "ranged",
       "passive": {
+        "mobile": true,
         "armor": 1,
         "lock": {
           "step": 0.2,
@@ -449,6 +454,7 @@
     },
     "iron_sergeant": {
       "name": "Iron Sergeant",
+      "hits": "ground",
       "desc": "Hero. Heavy tank. E: roots in place and lobs shells up to {mode:range} tiles away, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
       "emoji": "🪖",
       "color": "365314",
@@ -515,7 +521,7 @@
     },
     "hauler": {
       "name": "Hauler",
-      "desc": "Unarmed flying transport. Carries {carry} ground troops to any room; R unloads them.",
+      "desc": "Unarmed flying transport. Carries {carry} light Human troops, no heroes, to any room; R unloads them.",
       "emoji": "🚁",
       "color": "4d7c0f",
       "shop": 200,
@@ -539,6 +545,7 @@
     },
     "raider": {
       "name": "Raider",
+      "hits": "ground",
       "desc": "Q: leaps {ability.range} tiles, over walls and ledges. Every {passive.toss.every} s it lobs a charge: {passive.toss.dmg!} damage, and zombies fly up to {passive.toss.push} tiles back. Heals {passive.rest_regen.hp} health a second after {passive.rest_regen.after} s unhurt.",
       "emoji": "🪂",
       "color": "b45309",
@@ -597,7 +604,7 @@
           }
         }
       },
-      "weight": "heavy"
+      "weight": "light"
     },
     "hacker": {
       "name": "Hacker",
@@ -625,11 +632,11 @@
         "energy": 50,
         "max": 2
       },
-      "weight": "heavy"
+      "weight": "light"
     },
     "ambulance": {
       "name": "Ambulance",
-      "desc": "Flying medic. Heals the most hurt ally within {range} tiles by {dmg!} health a second. Carries {carry} ground troops; R unloads them.",
+      "desc": "Flying medic. Heals the most hurt ally within {range} tiles by {dmg!} health a second. Carries {carry} light Human troops, no heroes; R unloads them.",
       "emoji": "🚑",
       "color": "16a34a",
       "shop": 260,
@@ -672,6 +679,7 @@
         "walks": true,
         "time": 2.0,
         "set": {
+          "hits": "ground",
           "air": false,
           "range": 5.0,
           "dmg": 12,
@@ -711,6 +719,7 @@
           "radius": 2.0
         },
         "set": {
+          "hits": "ground",
           "range": 8.0,
           "dmg": 150,
           "rate": 0.7,
@@ -724,6 +733,7 @@
     },
     "chopper": {
       "name": "Gunship",
+      "hits": "ground",
       "desc": "Fires {passive.salvo} rockets at a time. Q: throws up a smoke veil, so zombies cannot see it, for {ability.drain} energy a second.",
       "emoji": "🛫",
       "color": "475569",
@@ -751,7 +761,7 @@
     },
     "cruiser": {
       "name": "Cruiser",
-      "desc": "Slow flyer that fires {rate} small lasers a second. Q: charges for {ability.charge} s, then deals {ability.dmg} damage to one zombie.",
+      "desc": "Slow flyer that fires {rate} small lasers a second, also while moving. Q: charges for {ability.charge} s, then deals {ability.dmg} damage to one zombie.",
       "emoji": "🚢",
       "color": "334155",
       "shop": 600,
@@ -764,6 +774,7 @@
       "r": 0.95,
       "role": "ranged",
       "passive": {
+        "mobile": true,
         "armor": 3
       },
       "ability": {
@@ -1099,6 +1110,7 @@
     "strongarm": {
       "from": "welder",
       "name": "Strongarm",
+      "hits": "ground",
       "desc": "Cannot build. Armored brawler that burns every zombie in a {range}-tile cone.",
       "emoji": "🏋️",
       "color": "c2410c",
@@ -1325,6 +1337,7 @@
     "lancer": {
       "from": "rover",
       "name": "Lancer",
+      "hits": "ground",
       "desc": "Rail gun that reaches {range} tiles. Each further shot at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
       "emoji": "🚙",
       "color": "1e40af",

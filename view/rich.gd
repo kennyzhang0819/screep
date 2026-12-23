@@ -12,7 +12,7 @@ const DIRS := 9 # directions of a turned effect, from straight up to straight do
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
 	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new"] # manifests of kinds
-const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new"] # manifests of effect sheets
+const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "structures"] # manifests of effect sheets
 
 const SAME := {"slinger": "basic_b"} # a kind drawn with another's sheets
 

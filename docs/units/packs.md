@@ -18,7 +18,7 @@ There is no fixed limit. The prep phase can be deep: placing several turrets, ea
 |---|---|---|---|---|
 | humans | positioning (melee in front, ranged behind) and structures set before the wave | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier | warden, sage / - | archer volley, sapper charge, warden rampart, sage nova (builder Q is a prep action) |
 | beasts | beasts look after themselves: pull a hurt one back, don't heal it; creep lets them tunnel between rooms | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc, bat, nest, nurse | pack_alpha, eagle / dragon, titan | dragon meteor only |
-| humans: vehicles | set a mode in prep and leave it; vehicles are armored | howitzer, walker, buggy, rover, hauler | iron_sergeant / war_engine | thunderer barrage (a path), war_engine barrage, hauler unload (E) |
+| humans: vehicles | set a mode in prep and leave it; vehicles are armored | howitzer, walker, buggy, rover, hauler | iron_sergeant / war_engine | thunderer barrage (a path), war_engine barrage |
 | plants | bark shields regrow between hits; a Heartwood roots a room, and plants regrow from one rooted room to another | thornblade, bramble, bulb, ironbark, sporecaller, heartwood | nightshade, pollen_mother / elder_bloom | bramble and nightshade seed hop, elder bloom nova |
 
 There are no fixed maps: each run drafts its rooms, and units unlock across runs. A run starts with the starter roster (`STARTER` in `sim/squad_defs.gd`: guard, archer, flamer, medic, warden), and every run's end screen offers new units to unlock from any pack (`UNLOCK_ALL` in `view/app.gd` unlocks everything for testing). A pack bundle only rolls once all its units are unlocked; until then a fresh unlock drops as a bundle of its own.
@@ -162,7 +162,7 @@ Cost is what a base is worth in chips (the unit menu charges `MARKUP` times that
 Vehicles: artillery, walkers, cars and rovers; later mines, an ambulance, a battle bus and the aircraft of the old skyfleet.
 
 - **Rule:** set a mode in prep and leave it (siege the howitzer once). Machines are armored and repair themselves rather than being healed.
-- **Airlift:** the hauler (`carry`: slots) flies ground troops between rooms and unloads them with E; skiff (fast, 4) and freighter (8, armoured) are its paths.
+- **Airlift:** every pack has a ship (`carry`: slots) that flies its light ground troops between rooms and unloads them with R: hauler (skiff and freighter are its paths) and ambulance, gazer, seed gate.
 - **Built:** 5 base units with 10 paths, the Iron Sergeant (a hero tank that sieges) and the War Engine (great hero: repairs, speeds allies' attacks, Q barrage). **Designed next:** snapmine, ambulance.
 
 | Kind | | Name | Role | Ability | Idea | Paths | St | P |
@@ -317,6 +317,6 @@ Beasts were designed with mechanics `sim/squad.gd` already has. These would let 
 ## Open questions
 
 - Swarm allies (🐝 🐜 🐛 🦟) may read as enemy bugs. The enemy is only the zombie now and units draw as pixel art, so the nurse bee is built; the rest of the swarm is designed under beasts.
-- Plant, hauler, nest and nurse numbers are untuned first guesses; the scripted bot has not been rerun with them.
+- Plant, nest and nurse numbers are untuned first guesses; the scripted bot has not been rerun with them.
 - Beast numbers are a first pass and the scripted bot has not been rerun on maps with beasts (the 20-minute full run).
 - Builder turrets: placed in prep, rebuilt by themselves; the fort paths last the round. The user judges the feel.

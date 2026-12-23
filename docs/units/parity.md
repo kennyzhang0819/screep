@@ -14,14 +14,14 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 | Hellbat | Flamer (`flamer`) | Short fire cone |
 | Widow Mine | Snap Mine (`snapmine`) | Burrowed underfoot, one guided missile, long reload |
 | Siege Tank | Howitzer (`howitzer`) | Sieges for range and splash |
-| Cyclone | Rover (`rover`) | Locks on |
+| Cyclone | Rover (`rover`) | Locks on, and fires while moving |
 | Thor | Thunderer (`thunderer`) | Heavy barrage (a path of the Walker) |
 | Viking | Skyhawk (`skyhawk`) | Flies with long-range missiles, lands as a gun walker |
-| Medivac | Ambulance (`ambulance`) | Heals and carries |
+| Medivac | Ambulance (`ambulance`) | Heals and carries light Humans |
 | Liberator | Bomber (`bomber`) | Hits only inside a circle it is set on |
 | Raven | Hacker (`hacker`) | Drops auto-guns for energy |
 | Banshee | Gunship (`chopper`) | Rockets, and a cloak that drains energy |
-| Battlecruiser | Cruiser (`cruiser`) | Small lasers, and one colossal shot |
+| Battlecruiser | Cruiser (`cruiser`) | Small lasers, also while moving, and one colossal shot |
 
 ## Zerg (15)
 
@@ -41,7 +41,7 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 | Corruptor | Blightwing (`blightwing`) | Breaks heavy targets, corrupts what it hits |
 | Brood Lord | Brood Moth (`moth`) | Very long range; every shot leaves a larva that fights |
 | Viper | Bloodsucker (`mosquito`) | Yanks one body out of the crowd; drinks from its own |
-| Overseer | Gazer (`gazer`) | Sees, and sends a changeling |
+| Overseer | Gazer (`gazer`) | Sees, sends an impostor, and carries light Beasts (the Overlord's job) |
 
 ## Protoss (18)
 
@@ -58,8 +58,8 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 | Disruptor | Burstpod (`burstpod`) | A rolling ball that goes off |
 | Archon | Elder Bloom (`elder_bloom`) | Nearly all shield, area damage (hero) |
 | Observer | Watchpod (`watchpod`) | Unseen eye; stands still to see farther |
-| Warp Prism | Seed Gate (`seed_gate`) | Carries, and brings new troops in under it |
-| Phoenix | Kite Bloom (`kite_bloom`) | Fast double shots, lifts one body |
+| Warp Prism | Seed Gate (`seed_gate`) | Carries light Plants, and brings new troops in under it |
+| Phoenix | Kite Bloom (`kite_bloom`) | Fast double shots, also while moving; lifts one body |
 | Void Ray | Dew Lens (`dew_lens`) | Beam that heats up; aligns against heavy |
 | Oracle | Snapvine (`snapvine`) | Close beam against light, stasis trap |
 | Tempest | Storm Lotus (`storm_lotus`) | The longest reach, for heavy targets |
@@ -69,5 +69,7 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 ## What still differs
 
 - Bugs do not cloak, so detectors make the bugs they see take more damage. Ghouls fly, but units made against flyers have no bonus against them yet: they are strong against heavy bugs.
+- Who fires on the move: the Cruiser, the Kite Bloom and the Rover (with its paths), as their sources do; Pollen Mother's drones fight wherever she flies. Everyone else stops to shoot.
+- What hits only the ground there hits only the ground here (`"hits": "ground"`), splash, cones, bursts and mines included: Sapper, Raider, Buggy, Flamer, Howitzer, Gunship, Lancer, Snapper, Bile Toad, Burrower, Brood Moth, Sky Eagle, Glaive Fern, Ironbark, Sun Reed, Snapvine, Burstpod, their paths, the landed Skyhawk, the Bomber on its circle, and every blade on the ground. What hits only the air there (Viking, Corruptor, Phoenix, Liberator in flight) hits both here, since only Ghouls fly, and not before round 5.
 - One unit has one Q. Second abilities were left out, among them the Battlecruiser's jump, the Infestor's neural parasite (our Night Agent has it), the Viper's blinding cloud and parasitic bomb, the High Templar's feedback, the Ghost's EMP (Lineman is close) and the Mothership's recall.
 - The upgrades bought at buildings do not exist; paths take their place. The units added last have no paths yet.

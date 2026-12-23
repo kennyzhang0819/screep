@@ -2,7 +2,7 @@ extends RefCounted
 ## A strong scripted squad player, for balance: what a good player does, with a player's commands
 ## and a quick player's hands. Each room makes its stand at the hall mouth the bugs come through:
 ## the toughest bodies in an arc round it, cones and healers behind them, everyone else as close as
-## their range asks. Coins become chips, and chips buy enough front, enough healers,
+## their range asks. Chips buy enough front, enough healers,
 ## then whatever hurts a crowd most. Abilities go one at a time at the thickest bunch in reach, never at bugs that are
 ## already as good as dead.
 
@@ -13,7 +13,7 @@ const HANDS := 10 # ticks between two casts
 const WAIT := 14.0 # seconds of the build phase it waits at most for units to reach their places
 
 ## Knobs the balance tool can turn.
-var opts := {"arc": 2.2, "buy": "crowd", "front": 0.2, "heal": 0.14, "hero": false, "cash": 2.0}
+var opts := {"arc": 2.2, "buy": "crowd", "front": 0.2, "heal": 0.14, "hero": false, "rolls": 0}
 var _built := ""
 var _since := 0
 var _slots := {} # unit id -> where it should stand
@@ -47,11 +47,8 @@ func act(sim: Squad) -> void:
 
 func _spend(sim: Squad) -> void:
 	var front := sim.rooms.size() - 1
-	while sim.coins > 0:
-		if sim.coins <= opts.cash:
-			sim.exchange()
-		else:
-			sim.roll()
+	for i in int(opts.rolls):
+		sim.roll()
 	if opts.hero:
 		while sim.chips >= sim.hero_cost(1) and sim.summon(1):
 			pass
@@ -174,7 +171,7 @@ func _dig_in(sim: Squad) -> void:
 
 ## Where the hall from the nest opens into room `r`.
 func _mouth(sim: Squad, r: int) -> Vector2:
-	return Vector2(sim.rooms[r].hi.x, D.LANE_ROW + 0.5)
+	return sim.rooms[r].mouth
 
 
 func _form(sim: Squad) -> void:
@@ -186,6 +183,7 @@ func _form(sim: Squad) -> void:
 ## Gives every unit of room `r` a place, the front first, each on the free spot that suits it best.
 func _form_room(sim: Squad, r: int) -> void:
 	var mouth := _mouth(sim, r)
+	var into: Vector2 = sim.rooms[r].into
 	var spots: Array = []
 	for c: Vector2i in sim.rooms[r].cells:
 		for o: Vector2 in [Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]:
@@ -217,7 +215,7 @@ func _form_room(sim: Squad, r: int) -> void:
 		for p: Vector2 in spots:
 			var d := p.distance_to(mouth)
 			# Off its distance, and off the lane's line: the arc closes round the middle first.
-			var off := absf(d - want) * (1.0 if d > want else 3.0) + absf(p.y - mouth.y) * 0.12
+			var off := absf(d - want) * (1.0 if d > want else 3.0) + absf((p - mouth).cross(into)) * 0.12
 			if off >= low:
 				continue
 			var free := true
@@ -235,7 +233,7 @@ func _form_room(sim: Squad, r: int) -> void:
 		var s: Dictionary = D.stats(u.kind)
 		# Flyers with long guns, healers and the unarmed keep behind the line.
 		var back: float = 0.8 if s.role != "heal" and s.range <= 4.0 and s.dmg > 0.0 else _stand(u.kind)
-		_slots[u.id] = mouth + Vector2(-back - 0.8 * (i / 5), (i % 5 - 2) * 0.8)
+		_slots[u.id] = mouth + into * (back + 0.8 * (i / 5)) + into.orthogonal() * ((i % 5 - 2) * 0.8)
 
 
 ## How far from the mouth a unit that is not in the front stands: as close as it needs to be.
