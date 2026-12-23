@@ -166,7 +166,7 @@ func _dig_in(sim: Squad) -> void:
 			var aim: Vector2 = u.pos.move_toward(mouth, 1.0)
 			for c: Vector2i in sim.rooms[u.room].cells:
 				var p := Vector2(c) + Vector2(0.5, 0.5)
-				if sim.feature_at(p) == "plinth" and sim.can_place(c) and p.distance_to(mouth) < gun.range and p.distance_to(u.pos) < a.reach + 1.0:
+				if sim.feature_at(p) == "plinth" and sim.can_place(c) and p.distance_to(mouth) < gun.range:
 					aim = p
 			sim.cast(u.id, aim)
 

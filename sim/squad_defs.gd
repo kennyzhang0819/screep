@@ -5,6 +5,7 @@ extends RefCounted
 ## A run: every round adds a random room on the nest side, up to ROUNDS. Between rounds the player
 ## picks one of DRAFT artifacts and sets it in the VAULT by VAULT artifact room, for the whole run.
 const ROUNDS := 6
+const CHAIN := 6 # rooms, all there from the first round
 const DRAFT := 3
 const VAULT := 3
 const VAULT_GAP := 2 # cells of rock between the artifact room and the hive's yard
@@ -14,7 +15,8 @@ const ARTIFACT_FILE := "res://data/squad/artifacts.json"
 const WAVE_SIZE := 40 # bugs in every wave, whatever the round or the number of rooms
 const WAVES := [5, 7, 9, 11, 13, 15] # waves by round
 const WAVE_EVERY := 10.0 # seconds from one wave to the next, whether or not the last one is dead
-const SPAWN_GAP := 0.05 # between bugs inside a wave
+const SPAWN_GAP := 0.0125 # between bugs inside a wave: all of it is out in half a second
+const SPAWN_WAIT := 0.2 # before looking again when the nest's yard is full
 ## Gacha: one pool of coins and one of chips, and every purchase is for every room. A coin rolls the
 ## basic gacha (each room gets its own random bundle, unseen until it lands) or is exchanged for a
 ## random number of chips. Chips roll a hero for each room or buy one of a troop for each room.
@@ -39,9 +41,17 @@ const CHARGE_ROUND := 5 # from this round bugs run faster and lunge at the first
 const CHARGE_SPEED := 0.35
 ## Casters whose ability has an `energy` cost pay with it instead of waiting out a long cooldown.
 const ENERGY := {"max": 100.0, "start": 75.0, "regen": 4.0} # regen is a second, in the build phase too
-const AIR_BITE := 1.0 # how close a flyer must be before a bug leaps at it, and only with nothing on the ground to bite
-## Heavy bugs in each wave, by round; they take the place of plain ones.
-const BRUTES := [1, 2, 3, 4, 5, 6]
+const AUTO := {"crowd": 3, "hurt": 0.7} # an ability fires by itself at this many zombies in its radius, or at an ally under this share of health
+## What each wave holds besides plain zombies, by round: kind -> how many in the round's first and
+## last wave. Later rounds are harder through new kinds, never through tougher ones (docs/enemies.md).
+const HORDE := [
+	{"slinger": [2, 4]},
+	{"slinger": [3, 5], "runner": [6, 14], "brute": [0, 2]},
+	{"slinger": [3, 5], "runner": [6, 10], "brute": [2, 4], "spitter": [2, 6]},
+	{"slinger": [4, 6], "runner": [6, 10], "brute": [2, 4], "spitter": [3, 5], "bloater": [2, 6], "seer": [1, 2]},
+	{"slinger": [3, 5], "runner": [5, 7], "brute": [3, 4], "spitter": [3, 5], "bloater": [2, 4], "seer": [1, 2], "ghoul": [3, 6], "caller": [1, 2]},
+	{"slinger": [3, 5], "runner": [4, 5], "brute": [4, 6], "spitter": [3, 4], "bloater": [2, 4], "seer": [1, 2], "ghoul": [4, 7], "caller": [1, 2], "hulk": [0, 2]},
+]
 const PICK := 1.5 # how close to the click a bug or ally must be for an ability aimed at one body
 const BOUNCE := {"range": 3.0, "keep": 0.6} # how far a bouncing shot jumps, and the share of its damage it keeps
 const CHARGE_TIME := 0.7 # seconds a unit's charge lasts at most
@@ -94,35 +104,58 @@ const EFFECTS := {
 	"renew": {"heal": 1.0}, # heals every unit to full once
 }
 
-## Room layouts live in ROOM_DIR, one JSON each: a name and rows of cells (see docs/squad.md).
+## Room layouts live in ROOM_DIR, one JSON each: a name and rows of cells, all ROOM_SIZE (see docs/squad.md).
 ## Every room's middle row sits on LANE_ROW; halls are 3 rows high and HALL cells long.
 const ROOM_DIR := "res://data/squad/rooms/"
+const ROOM_SIZE := Vector2i(15, 13)
 const LANE_H := 25
 const LANE_ROW := 12
 const HALL := 4
 const YARD := 5 # the hive's yard is this many cells square
 const NEST_YARD := Vector2i(24, 21) # the nest's: room for every bug of the biggest round at once, so none ever stack
-## Built-in features: the character that marks them in a layout's rows, and their numbers.
+## Floor features: the character that marks them in a layout's rows, and their numbers. No layout
+## of a run has any; only those in tests/fixtures do.
 const FEATURES := {
 	"plinth": {"char": "P", "power": 1.5, "name": "Plinth", "emoji": "🏛️",
-		"desc": "A builder's turret set here hits 50% harder\nand stands for the whole round."},
+		"desc": "A builder's turret set here deals {power} times\nits damage and stands for the whole round."},
 	"shrine": {"char": "S", "radius": 2.5, "heal": 0.04, "name": "Shrine", "emoji": "⛩️",
-		"desc": "Heals units within 2.5 tiles by 4% of\ntheir health every second."},
+		"desc": "Heals units within {radius} tiles by {heal%} of\ntheir health every second."},
 	"high": {"char": "^", "range": 1.5, "name": "High ground", "emoji": "⛰️",
-		"desc": "Ranged units standing here reach 1.5 tiles farther."},
+		"desc": "Ranged units standing here reach {range} tiles farther."},
 	"sandbag": {"char": "=", "name": "Sandbags", "emoji": "🧱",
-		"desc": "Bugs cannot cross. Units can stand on them."},
+		"desc": "Zombies cannot cross. Units can stand on them."},
 	"tar": {"char": "~", "slow": 0.4, "name": "Tar", "emoji": "🛢️",
-		"desc": "Bugs wading through are 40% slower."},
+		"desc": "Zombies wading through are {slow%} slower."},
 }
 ## Feature name by its index in a sim's feature grid; 0 is plain floor.
 const FEATURE_IDS := ["", "plinth", "shrine", "high", "sandbag", "tar"]
 
-## Enemies (the zombie and its heavy kin): hp, dmg, rate, reach (how far past touching it hits), speed, r,
-## weight (light or heavy), thrall (the unit it becomes when turned), armor (flat cut from every hit) and bonus, extra damage per bite against one weight. See docs/units/roles.md.
+## Enemies: hp, dmg, rate, reach (how far past touching it hits), speed, r, weight (light or heavy),
+## thrall (the unit it becomes when turned), armor (flat cut from every hit) and bonus, extra damage per
+## bite against one weight. `name`, `desc` (numbers filled in by view/words.gd) and `trick`, its card's
+## last tag, are for the player. The other keys are the tricks in sim/horde.gd; `air` flies over
+## ground and rock. On the ground only a kind with `hooks` can touch a flyer.
 const BUGS := {
-	"basic": {"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5, "weight": "light", "bonus": {"light": 4.0}, "thrall": "thrall"},
-	"brute": {"hp": 520.0, "dmg": 40.0, "rate": 0.7, "reach": 0.2, "speed": 1.15, "r": 0.75, "weight": "heavy", "armor": 4.0, "thrall": "thrall_brute"},
+	"basic": {"name": "Zombie", "desc": "Walks up and bites. Light units take {bonus.light} more.",
+		"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5, "weight": "light", "bonus": {"light": 4.0}, "thrall": "thrall"},
+	"brute": {"name": "Brute", "trick": "Armored", "desc": "Slow and tough: its armor takes {armor} off every hit.",
+		"hp": 520.0, "dmg": 40.0, "rate": 0.7, "reach": 0.2, "speed": 1.15, "r": 0.75, "weight": "heavy", "armor": 4.0, "thrall": "thrall_brute"},
+	"slinger": {"name": "Slinger", "trick": "Hooks flyers", "desc": "Throws hooks at flyers within {hooks.reach} tiles for {hooks.dmg} damage.",
+		"hp": 130.0, "dmg": 12.0, "rate": 0.8, "reach": 0.1, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "hooks": {"reach": 6.5, "dmg": 26.0, "speed": 11.0}},
+	"runner": {"name": "Runner", "trick": "Fast", "desc": "Twice as fast as a zombie, with half the health.",
+		"hp": 75.0, "dmg": 9.0, "rate": 2.0, "reach": 0.1, "speed": 3.4, "r": 0.4, "weight": "light", "thrall": "thrall"},
+	"spitter": {"name": "Spitter", "trick": "Acid", "desc": "Spits acid {reach} tiles, over whoever stands in front.",
+		"hp": 110.0, "dmg": 20.0, "rate": 0.55, "reach": 4.5, "speed": 1.4, "r": 0.5, "weight": "light", "thrall": "thrall", "spit": 9.0},
+	"bloater": {"name": "Bloater", "trick": "Bursts", "desc": "Bursts when it dies or bites: {burst.dmg} damage to ground units within {burst.radius} tiles.",
+		"hp": 240.0, "dmg": 1.0, "rate": 2.0, "reach": 0.1, "speed": 1.25, "r": 0.65, "weight": "light", "thrall": "thrall", "burst": {"radius": 1.6, "dmg": 90.0, "fuse": 0.25}},
+	"seer": {"name": "Seer", "trick": "Sees hidden", "desc": "Hidden and burrowed units within {sees} tiles are seen by all.",
+		"hp": 130.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "sees": 5.0},
+	"ghoul": {"name": "Ghoul", "trick": "Hunts shooters", "desc": "Flies over fighters to whoever shoots or heals, up to {hunts} tiles away.",
+		"hp": 100.0, "dmg": 14.0, "rate": 1.2, "reach": 0.2, "speed": 2.4, "r": 0.45, "weight": "light", "thrall": "thrall", "air": true, "hunts": 3.0},
+	"caller": {"name": "Gravecaller", "trick": "Raises dead", "desc": "Raises {raise.n} fallen light zombies every {raise.every} s, with {raise.hp%} of their health.",
+		"hp": 170.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.3, "r": 0.5, "weight": "light", "thrall": "thrall", "keeps": 5.0, "raise": {"n": 2, "every": 7.0, "reach": 5.0, "hp": 0.6, "time": 0.8}},
+	"hulk": {"name": "Hulk", "trick": "Smashes", "desc": "Its fists hit every ground unit within {smash} tiles of the target.",
+		"hp": 2400.0, "dmg": 80.0, "rate": 0.45, "reach": 0.4, "speed": 0.95, "r": 1.0, "weight": "heavy", "armor": 8.0, "thrall": "thrall_brute", "smash": 1.5},
 }
 
 
@@ -164,10 +197,16 @@ static func load_rooms() -> void:
 	var files: Array = Array(DirAccess.get_files_at(ROOM_DIR)).filter(func(f: String) -> bool: return f.ends_with(".json"))
 	files.sort()
 	for f: String in files:
-		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOM_DIR + f))
-		var rows: Array = data.rows
-		ROOMS[f.get_basename()] = {"name": data.get("name", f.get_basename()), "rows": rows, "size": Vector2i(String(rows[0]).length(), rows.size())}
+		load_room(ROOM_DIR + f)
 		ROOM_IDS.append(f.get_basename())
+
+
+## Reads one layout into ROOMS. Only those also in ROOM_IDS turn up in runs.
+static func load_room(path: String) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var rows: Array = data.rows
+	var id := path.get_file().get_basename()
+	ROOMS[id] = {"name": data.get("name", id), "rows": rows, "size": Vector2i(String(rows[0]).length(), rows.size())}
 
 
 ## Every base kind (not a variant, nor one only hatched by others) in load order: what unlocks are made of.
@@ -271,6 +310,29 @@ static func rests(kind: String) -> bool:
 static func edge(s: Dictionary, weight: String) -> float:
 	var more: float = s.get("bonus", {}).get(weight, 0.0)
 	return 1.0 + more / s.dmg if more > 0.0 and s.dmg > 0.0 else 1.0
+
+
+## Whether a unit with stats `s` fights with a weapon of its own: not the unarmed, healers or transports.
+static func armed(s: Dictionary) -> bool:
+	return float(s.get("dmg", 0.0)) > 0.0 and s.role != "heal" and not s.has("carry")
+
+
+## Whether that weapon can be aimed at a flyer (`air`) or at a body on the ground. All targeting asks
+## this, and so does hits(): blades on the ground cannot reach flyers.
+static func can_hit(s: Dictionary, air: bool) -> bool:
+	return armed(s) and (not air or s.role != "melee" or s.get("air", false))
+
+
+## What a unit's attack can hit, in words; drones and a healer's sting reach everything.
+static func hits(s: Dictionary) -> String:
+	var p: Dictionary = s.get("passive", {})
+	if s.role == "heal":
+		return "Allies, ground and air" if p.has("sting") else "Allies"
+	return "Ground and air" if p.has("drones") else reach_name(can_hit(s, false), can_hit(s, true))
+
+
+static func reach_name(ground: bool, air: bool) -> String:
+	return ("Ground and air" if air else "Ground") if ground else "Air" if air else "Nothing"
 
 
 ## "active" (Q), "auto" (an ability the unit uses by itself), "mode", "passive" or "none".

@@ -68,6 +68,6 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 
 ## What still differs
 
-- Bugs do not fly or cloak, so units made against flyers are strong against heavy bugs instead, and detectors make the bugs they see take more damage.
+- Bugs do not cloak, so detectors make the bugs they see take more damage. Ghouls fly, but units made against flyers have no bonus against them yet: they are strong against heavy bugs.
 - One unit has one Q. Second abilities were left out, among them the Battlecruiser's jump, the Infestor's neural parasite (our Night Agent has it), the Viper's blinding cloud and parasitic bomb, the High Templar's feedback, the Ghost's EMP (Lineman is close) and the Mothership's recall.
 - The upgrades bought at buildings do not exist; paths take their place. The units added last have no paths yet.

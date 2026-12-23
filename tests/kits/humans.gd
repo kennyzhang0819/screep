@@ -357,8 +357,9 @@ static func _chopper(t: SceneTree) -> void:
 	var seen := _watch(sim, 1.0)
 	t.expect(_of(seen, "shoot").size() == 1 and _of(seen, "boom").size() == int(D.stats("chopper").passive.salvo) and far.hp < 1e6, "a gunship fires a volley of rockets")
 	var b: Dictionary = t.a_bug(sim, c + Vector2(1.0, 0))
+	b.kind = "slinger"
 	t.run(sim, 0.5)
-	t.expect(b.target == u.id, "a bug goes for a lone gunship")
+	t.expect(b.target == u.id, "a slinger goes for a lone gunship")
 	u.energy = 60.0
 	t.expect(sim.cast(u.id), "Q cloaks it")
 	t.run(sim, 0.3)

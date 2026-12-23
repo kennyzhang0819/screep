@@ -164,6 +164,9 @@ func event(e: Dictionary) -> bool:
 					for i in 2:
 						v.atk._fxs("arc", tip(u, "s_tip"), 0.3, {"b": at + Vector2(0, 10), "name": "cyan", "delay": i * 0.06})
 			return false
+		"spat", "smash", "bile", "risen", "call":
+			_horde(e, at)
+			return true
 		"uncloak":
 			if Rich.on:
 				var u: Dictionary = v.sim.find(e.id)
@@ -575,9 +578,69 @@ func _field(ci: CanvasItem, c: Vector2, r: float) -> void:
 		Pix.dot(ci, c + Vector2.from_angle(i * TAU / 6.0 + _time * 0.9) * r, 3, Color.WHITE)
 
 
+## What the horde does: spit and hooks landing, a hulk's fists, a bloater's burst, the dead getting up.
+func _horde(e: Dictionary, at: Vector2) -> void:
+	if not Rich.on:
+		v.fx.ring(at, Color("9ad04a"), 6.0, float(e.get("radius", 0.6)) * TILE, 0.3, 3.0)
+		return
+	var a: RefCounted = v.atk
+	match e.type:
+		"spat":
+			if e.kind == "hook":
+				a.star(at, "white")
+				a.dust(at, "steel", 6, 140.0, {"life": 0.3, "g": 260.0})
+			else:
+				if Rich.has_fx("splash_zombies"):
+					a.sheet("splash_zombies", at - Vector2(0, 5 * T), 0.4)
+				a.dust(at, "leaf", 9, 130.0, {"life": 0.4, "g": 320.0, "lift": -60.0})
+		"smash":
+			a._quake(at + Vector2(0, TILE * 0.3), e.radius * TILE)
+			a.dust(at, "stone", 16, 260.0, {"life": 0.6, "g": 420.0, "lift": -120.0, "wide": 20.0})
+			v._shake = maxf(v._shake, 5.0)
+		"bile":
+			a.sheet("zb_burst", at, 0.45)
+			a.pool(at)
+			a.dust(at, "leaf", 26, e.radius * TILE * 3.4, {"life": 0.6, "g": 340.0, "lift": -110.0})
+			v._shake = maxf(v._shake, 3.0)
+		"risen":
+			if Rich.has_fx("grave_open"):
+				a.sheet("grave_open", at + Vector2(0, 6 * T), 0.9)
+			a.dust(at + Vector2(0, 20), "leather", 10, 120.0, {"life": 0.6, "g": 320.0, "lift": -110.0})
+		"call":
+			a.star(at - Vector2(0, TILE * 0.5), "purple", true)
+			a.dust(at, "purple", 14, 110.0, {"life": 0.7, "lift": -40.0, "wide": 14.0})
+
+
+## Spit and hooks in the air; a hook trails its chain.
+func _flying(ci: CanvasItem, z: Dictionary) -> void:
+	var k: float = 1.0 - z.t / z.time
+	var a: Vector2 = v.px(z.from) - Vector2(0, 8 * T)
+	var to: Vector2 = v.px(z.to)
+	if z.kind == "hook":
+		to.y -= v.LIFT * T
+	var span := a.distance_to(to)
+	var h := span * (0.12 if z.kind == "hook" else 0.28)
+	var p := a.lerp(to, k) - Vector2(0, sin(PI * k) * h)
+	if z.kind == "gob":
+		if Rich.on and Rich.has_fx("spit_zombies"):
+			Rich.fx(ci, "spit_zombies", 0, posmod(int(_time * 16.0), Rich.fx_frames("spit_zombies")), p, v.fx.base)
+		else:
+			Pix.disc(ci, p, 3 * T, Color("a3d94a"), true)
+		return
+	var n := maxi(2, int(a.distance_to(p) / (3 * T)))
+	for i in n:
+		var q := float(i) / n
+		Pix.dot(ci, a.lerp(to, k * q) - Vector2(0, sin(PI * k * q) * h), 1, Color("8f8a86") if i % 2 == 0 else Color("4c4846"))
+	var way := (to - a).normalized()
+	for o: Array in [[0.0, 2], [2.5, 2], [5.0, 1]]:
+		Pix.dot(ci, p + way * o[0] * T, o[1], Color("e8dfd2"))
+	Pix.dot(ci, p + way * 3.0 * T + way.orthogonal() * 2.5 * T, 1, Color("e8dfd2"))
+	Pix.dot(ci, p + way * 3.0 * T - way.orthogonal() * 2.5 * T, 1, Color("e8dfd2"))
+
+
 ## A zone's mark on the floor; false when it is none of these.
 func draw_zone(ci: CanvasItem, z: Dictionary) -> bool:
-	if z.kind == "puffer":
+	if z.kind in ["puffer", "gob", "hook", "bile"]:
 		return true # it bursts within the tick or two its blast waits
 	if not z.kind in ZONES:
 		return false
@@ -670,6 +733,17 @@ func _target(ci: CanvasItem, z: Dictionary, c: Vector2, r: float) -> void:
 # --- drawing: over the ground bodies ---
 
 func draw_over(ci: CanvasItem) -> void:
+	for z: Dictionary in v.sim.zones:
+		if z.kind in ["gob", "hook"]:
+			_flying(ci, z)
+	for u: Dictionary in v.sim.units:
+		# A seer has found it out: a red eye over its head.
+		if u.get("seen", 0.0) > 0.0 and (u.veil > 0.0 or v.sim.ustats(u).get("passive", {}).get("hidden", false)):
+			var top: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, v._unit_dims(u).y * 0.5 + 5 * T)
+			if Rich.has_fx("seen"):
+				Rich.fx(ci, "seen", 0, 0, top, v.fx.base, false, Color(1.0, 0.45, 0.5))
+			else:
+				Pix.dot(ci, top, 2, DOOM)
 	for u: Dictionary in v.sim.units:
 		var sh: Dictionary = u.get("shade", {})
 		if not sh.is_empty() and sh.get("t", 1.0) > 0.0:

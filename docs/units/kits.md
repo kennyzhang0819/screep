@@ -86,4 +86,4 @@ Also: `pollen_mother` (Carrier) becomes a true carrier: no gun of its own; passi
 
 ## How they fight here
 
-Units take orders in battle. Some also move by themselves through a trait (a rolling Puffer, drones, young); a move order overrides the roll and makes a Kite Bloom drop what it holds. A mode roots its unit unless it `walks`, as a landed Skyhawk does. There are no flying or cloaked bugs yet, so anti-air became "against heavy" and detection became "sight": bugs that are seen take more damage.
+Units take orders in battle. Some also move by themselves through a trait (a rolling Puffer, drones, young); a move order overrides the roll and makes a Kite Bloom drop what it holds. A mode roots its unit unless it `walks`, as a landed Skyhawk does. Anti-air became "against heavy", from before there were ghouls, and, with no cloaked bugs, detection became "sight": bugs that are seen take more damage.

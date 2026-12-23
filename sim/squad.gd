@@ -6,14 +6,17 @@ extends RefCounted
 ## set_mode, specialize, unload, tunnel, regrow, roll, exchange, summon, buy, ready. See docs/squad.md.
 
 const D := preload("res://sim/squad_defs.gd")
+const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
 const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd")]
 
 const TICK_HZ := 60
 const DT := 1.0 / TICK_HZ
+const SINGLE := ["lift", "abduct", "yamato", "dominate", "copy"] # abilities that take one body
 const SQRT2 := 1.41421356
 const NEIGHBOURS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const TURRET_R := 0.45
+const TURRET_SNAP := 1.6 # tiles a turret goes from the click when that cell is taken
 const HIVE_R := 0.6
 const STONE_R := 0.32
 const SLOP := 0.04 # how far two bodies may overlap before they push apart
@@ -47,6 +50,8 @@ var events: Array = []
 ## Units off the board for a while: {unit, kind ("tunnel" or "regrow"), t, time, from, to, room}.
 ## Passengers are not here: they ride in their transport's `cargo`.
 var away: Array = []
+var aimed_at := -1 # during a cast: the body it was aimed at, -1 for a spot
+var graves: Array = [] # where light zombies fell, {pos, tick}, for a caller to raise
 var creep := PackedByteArray() # 1 on creeped floor; kept for the round
 var creep_ver := 0 # bumped whenever creep changes, so the view knows to redraw it
 var roots := {} # rooted room -> the id of a Heartwood standing in it, refreshed each tick
@@ -70,6 +75,7 @@ var _queue: Array = []
 var _spawn_t := 0.0
 var _wave_t := 0.0 # seconds to the next wave
 var _due := 0 # bugs of the waves called so far that have not come up yet
+var _tried := {} # body radius -> how many of Horde.spots() this burst has gone through
 var _next_id := 1
 var _fields := {} # (target cell, room) -> distance field, for move orders
 var _bucket := {} # cell -> bugs in it, rebuilt each tick
@@ -86,6 +92,11 @@ func start(game_seed := 1, kinds: Array = []) -> void:
 	artifacts.resize(D.VAULT * D.VAULT)
 	artifacts.fill("")
 	_set_artifact(D.FIRST_ARTIFACT, artifacts.size() / 2)
+	var pool: Array = D.ROOM_IDS.duplicate()
+	while rooms.size() < D.CHAIN and not pool.is_empty():
+		var id: String = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+		rooms.append({"id": id, "name": D.ROOMS[id].name})
+	_build()
 	_open_round()
 
 
@@ -138,12 +149,8 @@ func slot_at(p: Vector2) -> int:
 	return (c.x - vault.position.x) + (c.y - vault.position.y) * D.VAULT if vault.has_point(c) else -1
 
 
-## A random room joins the front, artifacts and the stipend pay out, and the build phase opens.
+## Artifacts and the stipend pay out, and the build phase opens.
 func _open_round() -> void:
-	var pool: Array = D.ROOM_IDS.duplicate()
-	if not rooms.is_empty():
-		pool.erase(rooms[-1].id)
-	add_room(pool[rng.randi_range(0, pool.size() - 1)])
 	draft.clear()
 	state = "build"
 	chips += _stipend() + int(perk("chips"))
@@ -226,7 +233,7 @@ func _build() -> void:
 	x += D.HALL
 	nest_yard = Rect2i(Vector2i(x, cy - D.NEST_YARD.y / 2), D.NEST_YARD)
 	_floor(nest_yard)
-	nest = Vector2(nest_yard.end.x - 1.5, cy + 0.5)
+	nest = Vector2(nest_yard.get_center()) + Vector2(0.5, 0.5)
 	# Rooms keep their cells when one is added, so creep carries over cell for cell.
 	creep.resize(n)
 	creep.fill(0)
@@ -610,7 +617,7 @@ func unit_stat(u: Dictionary, key: String) -> float:
 
 ## Whether bugs never pick this body as a target.
 func hidden(x: Dictionary) -> bool:
-	return x.has("rank") and (x.veil > 0.0 or ustats(x).get("passive", {}).get("hidden", false))
+	return x.has("rank") and x.get("seen", 0.0) <= 0.0 and (x.veil > 0.0 or ustats(x).get("passive", {}).get("hidden", false))
 
 
 ## Whether a unit is dug in below the floor: allies and bugs alike walk over it.
@@ -730,7 +737,7 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 			if not flocks.has(u.room):
 				flocks[u.room] = {"done": 0, "area": 0.0}
 			o.flock = flocks[u.room]
-		if queue and type in ["move", "attack", "attack_move"] and u.order.type in ["move", "attack", "attack_move"]:
+		if queue and type in ["move", "attack", "attack_move", "load"] and u.order.type in ["move", "attack", "attack_move", "load"]:
 			u.queue.append(o)
 			continue
 		u.queue.clear()
@@ -762,10 +769,26 @@ func _next_order(u: Dictionary) -> void:
 func can_use(u: Dictionary) -> bool:
 	var s := ustats(u)
 	# Casting a cloak again ends it, whatever energy is left.
-	return s.has("ability") and (u.get("cloaked", false) or (u.ab <= 0.0 and u.shift <= 0.0 and u.energy >= s.ability.get("energy", 0.0)))
+	return s.has("ability") and (u.get("cloaked", false) or ((u.ab <= 0.0 or _resets(u, s)) and u.shift <= 0.0 and u.energy >= s.ability.get("energy", 0.0)))
 
 
-func cast(id: int, at := Vector2.ZERO) -> bool:
+## In the build phase a builder may set its turret down again elsewhere, as often as it likes.
+func _resets(u: Dictionary, s: Dictionary) -> bool:
+	return state == "build" and s.ability.get("rebuild", false) and not find(u.get("built", -1)).is_empty()
+
+
+## Whether the ability `a` (one of SINGLE) of `u` can take the body `x` where they stand.
+func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
+	if x.is_empty() or x.hp <= 0.0 or x.id == u.id or x.has("slow") == (a.name == "copy"):
+		return false
+	if a.name == "copy":
+		return x.has("rank") and x.room == u.room and not x.champion and not x.has("expires") and x.pos.distance_to(u.pos) <= a.reach
+	return x.pos.distance_to(u.pos) <= a.reach + D.BUGS[x.kind].r and (a.name != "lift" or x.get("lift", 0.0) <= 0.0) and (a.name != "dominate" or room_at(x.pos) >= 0)
+
+
+## Uses the unit's ability on the spot `at`. With `target` an ability that takes one body (SINGLE)
+## takes that very one, or is refused; without it, the one that suits it best near `at`.
+func cast(id: int, at := Vector2.ZERO, target := -1) -> bool:
 	var u := _unit(id)
 	if u.is_empty() or not can_use(u) or over():
 		return false
@@ -773,7 +796,14 @@ func cast(id: int, at := Vector2.ZERO) -> bool:
 	# Units without an active ability, and those whose ability goes off by itself, ignore Q.
 	if not s.has("ability") or s.ability.get("auto", false):
 		return false
-	return _use(u, at)
+	if target != -1:
+		if not s.ability.name in SINGLE or not can_take(u, s.ability, find(target)):
+			return false
+		at = find(target).pos
+	aimed_at = target
+	var done := _use(u, at)
+	aimed_at = -1
+	return done
 
 
 func _use(u: Dictionary, at: Vector2) -> bool:
@@ -782,7 +812,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 		return false
 	var goal := at # where the click was, before it is cut to reach
 	if aimed(a):
-		var span := float(a.get("reach", a.get("range", 6.0)))
+		var span := INF if a.name == "build" else float(a.get("reach", a.get("range", 6.0)))
 		if u.pos.distance_to(at) > span:
 			at = u.pos + (at - u.pos).normalized() * span
 	else:
@@ -862,12 +892,14 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 				b.stun = maxf(b.stun, a.stun)
 				_hurt_bug(b, a.dmg * power)
 		"build":
+			if state == "build" and a.get("rebuild", false):
+				turrets = turrets.filter(func(o: Dictionary) -> bool: return o.id != u.get("built", -1))
 			var hp: float = D.TURRETS[a.turret].hp * pow(D.RANK_MULT, u.rank - 1)
 			# On a plinth it hits harder and stands for the whole round.
 			var plinth := feature_at(at) == "plinth"
 			var life: float = 1e6 if plinth else a.life
 			var t := {"id": _id(), "kind": a.turret, "pos": at, "hp": hp, "max_hp": hp, "cd": 0.0, "life": life, "max_life": life,
-				"aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": u.room, "plinth": plinth, "owner": u.id,
+				"aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": room_at(at), "plinth": plinth, "owner": u.id,
 				"power": pow(D.RANK_MULT, u.rank - 1) * (D.FEATURES.plinth.power if plinth else 1.0)}
 			turrets.append(t)
 			_ids[t.id] = t
@@ -890,6 +922,8 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 
 
 func _bug_near(at: Vector2) -> Dictionary:
+	if aimed_at != -1:
+		return find(aimed_at)
 	var best := {}
 	var bd := INF
 	for b: Dictionary in near(at, D.PICK):
@@ -902,6 +936,8 @@ func _bug_near(at: Vector2) -> Dictionary:
 
 ## The troop nearest `at` that can be copied: not a hero, not another copy.
 func _ally_near(u: Dictionary, at: Vector2) -> Dictionary:
+	if aimed_at != -1:
+		return find(aimed_at)
 	var best := {}
 	var bd := D.PICK
 	for v: Dictionary in units:
@@ -1313,33 +1349,33 @@ func _spread_creep(u: Dictionary, p: Dictionary) -> void:
 	u.ring = mini(u.ring + 1, int(p.get("radius", 3)))
 
 
-## A cell a turret may stand on: in a room, clear of turrets and bugs. Units step aside.
-func can_place(c: Vector2i) -> bool:
-	# Turrets stand in rooms, never in the halls between them.
-	if not walkable(c) or region[c.x + c.y * size.x] < 0 or Vector2(c).distance_to(hive.floor()) < 1.5 or Vector2(c).distance_to(nest.floor()) < 3.0:
+## A cell a turret may stand on: any floor in the rooms and halls, clear of bugs and of turrets but the
+## one with id `but`, and neither at the hive's door nor in the nest's yard. Units step aside.
+func can_place(c: Vector2i, but := -1) -> bool:
+	if not walkable(c) or nest_yard.has_point(c) or Vector2(c).distance_to(hive.floor()) < 1.5:
 		return false
 	var at := Vector2(c) + Vector2(0.5, 0.5)
 	for list: Array in [bugs, turrets]:
 		for x: Dictionary in list:
-			if x.pos.distance_to(at) < 0.7:
+			if x.id != but and x.pos.distance_to(at) < 0.7:
 				return false
 	return true
 
 
-## The free cell in the builder's room nearest `at`, within its reach; x is -1 when there is none.
+## The cell a turret aimed at `at` goes on, in any room: that very cell, or the nearest free one
+## within TURRET_SNAP tiles; x is -1 when there is none.
 func _build_spot(u: Dictionary, at: Vector2) -> Vector2i:
-	var reach: float = ustats(u).ability.reach
-	var best := Vector2i(-1, -1)
-	var bd := INF
+	var own: int = u.get("built", -1) if state == "build" else -1 # about to move, so not in the way
 	var c := Vector2i(at.floor())
+	if can_place(c, own):
+		return c
+	var best := Vector2i(-1, -1)
+	var bd := TURRET_SNAP
 	for dy in range(-2, 3):
 		for dx in range(-2, 3):
 			var k := c + Vector2i(dx, dy)
-			if k.x < 0 or k.y < 0 or k.x >= size.x or k.y >= size.y or region[k.x + k.y * size.x] != u.room or not can_place(k):
-				continue
-			var p := Vector2(k) + Vector2(0.5, 0.5)
-			var d := p.distance_to(at)
-			if d < bd and p.distance_to(u.pos) <= reach + 1.0:
+			var d := (Vector2(k) + Vector2(0.5, 0.5)).distance_to(at)
+			if d < bd and can_place(k, own):
 				bd = d
 				best = k
 	return best
@@ -1451,13 +1487,8 @@ func _merge(kind: String, rank: int) -> void:
 
 func _start_wave() -> void:
 	state = "wave"
-	_queue.clear()
-	# The brutes of a wave are spread evenly through it.
-	var n: int = D.BRUTES[mini(round, D.BRUTES.size()) - 1]
-	var every := D.WAVE_SIZE / maxi(1, n)
-	for w in waves_in(round):
-		for i in D.WAVE_SIZE:
-			_queue.append("brute" if i % every == every / 2 and i / every < n else "basic")
+	_queue = Horde.waves(round, waves_in(round))
+	graves.clear()
 	_spawn_t = 0.0
 	_wave_t = 0.0
 	_due = 0
@@ -1471,6 +1502,7 @@ func _end_round() -> void:
 	turrets.clear()
 	zones.clear()
 	shots.clear()
+	graves.clear()
 	if D.ROUND_RESETS:
 		units.clear()
 		away.clear()
@@ -1502,25 +1534,50 @@ func _stipend() -> int:
 	return D.CHIPS_PER_ROUND[mini(round, D.CHIPS_PER_ROUND.size()) - 1]
 
 
-## A wave is called every WAVE_EVERY seconds, cleared or not, and its bugs come up all over the
-## nest's yard at a steady pace.
+## A wave is called every WAVE_EVERY seconds, cleared or not, and bursts out of the nest as one pack:
+## each bug on the free spot nearest to it, one every SPAWN_GAP.
 func _spawn() -> void:
 	if _queue.size() > _due:
 		_wave_t -= DT
 		if _wave_t <= 0.0:
 			_wave_t += D.WAVE_EVERY
 			_due = mini(_due + D.WAVE_SIZE, _queue.size())
+			_tried.clear()
 			wave += 1
-	_spawn_t -= DT
-	if _due <= 0 or _spawn_t > 0.0:
-		return
-	for i in 24:
-		var at := Vector2(nest_yard.position) + Vector2(rng.randf_range(0.6, nest_yard.size.x - 0.6), rng.randf_range(0.6, nest_yard.size.y - 0.6))
-		if near(at, D.BUGS[_queue[0]].r - 0.1).is_empty():
+	_spawn_t = maxf(_spawn_t - DT, -DT)
+	while _due > 0 and _spawn_t <= 0.0:
+		var at := _spawn_spot(D.BUGS[_queue[0]].r)
+		if at != Vector2.INF:
 			_due -= 1
-			_spawn_t = D.SPAWN_GAP
+			_spawn_t += D.SPAWN_GAP
 			_add_bug(_queue.pop_front(), at)
+			# The buckets are from the last tick; the next one out must see this one.
+			var c := Vector2i(at.floor())
+			if not _bucket.has(c):
+				_bucket[c] = []
+			_bucket[c].append(bugs[-1])
+			continue
+		# No room for a big one: a plain zombie of the same wave goes first.
+		var small := _queue.slice(0, _due).find("basic")
+		if small <= 0:
+			_tried.clear()
+			_spawn_t = D.SPAWN_WAIT
 			return
+		_queue[small] = _queue[0]
+		_queue[0] = "basic"
+
+
+## The free spot nearest the nest for a body of radius `r`, or INF when its yard is full.
+func _spawn_spot(r: float) -> Vector2:
+	var spots := Horde.spots()
+	var yard := Rect2(nest_yard).grow(-r)
+	for i in range(_tried.get(r, 0), spots.size()):
+		var at := nest + spots[i] + Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12))
+		if yard.has_point(at) and near(at, r - 0.1).is_empty():
+			_tried[r] = i + 1
+			return at
+	_tried[r] = spots.size()
+	return Vector2.INF
 
 
 func _add_bug(kind: String, at: Vector2) -> void:
@@ -1585,11 +1642,10 @@ func _move_bugs() -> void:
 			continue
 		if b.target == -1 and not b.biting and _dozes(b):
 			continue
+		Horde.tick(self, b, s)
 		var foe := _bug_target(b, s)
 		b.biting = false
-		var speed: float = (s.speed + (D.CHARGE_SPEED if round >= D.CHARGE_ROUND else 0.0)) * (1.0 - b.slow if b.slow_t > 0.0 else 1.0) * (1.0 - perk("slow"))
-		if feature_at(b.pos) == "tar":
-			speed *= 1.0 - D.FEATURES.tar.slow
+		var speed := bug_speed(b)
 		# Charge: once per bug, a short dash at the first squad body it goes for.
 		if b.get("lunge", 0.0) > 0.0:
 			b.lunge -= DT
@@ -1600,14 +1656,17 @@ func _move_bugs() -> void:
 			if round >= D.CHARGE_ROUND and not b.has("lunge") and gap < D.LUNGE.range:
 				b.lunge = D.LUNGE.time
 				events.append({"type": "lunge", "pos": b.pos})
-			if gap <= s.reach:
+			var hook: bool = s.has("hooks") and foe.get("air", false)
+			if gap <= (s.hooks.reach if hook else s.reach):
 				b.biting = true
 				if b.cd <= 0.0:
 					b.cd = 1.0 / s.rate
-					_hurt_squad(foe, s.dmg + (s.get("bonus", {}).get(D.stats(foe.kind).get("weight", ""), 0.0) if foe.has("rank") else 0.0), b)
-					events.append({"type": "bite", "id": b.id, "target": foe.id, "kind": b.kind, "pos": b.pos, "to": foe.pos, "ranged": s.reach > 1.0})
+					var dmg: float = s.hooks.dmg if hook else s.dmg + (s.get("bonus", {}).get(D.stats(foe.kind).get("weight", ""), 0.0) if foe.has("rank") else 0.0)
+					if not Horde.strike(self, b, s, foe, dmg):
+						_hurt_squad(foe, dmg, b)
+					events.append({"type": "bite", "id": b.id, "target": foe.id, "kind": b.kind, "pos": b.pos, "to": foe.pos, "ranged": hook or s.reach > 1.0})
 				continue
-			if not _dozes(b):
+			if not _dozes(b) and not Horde.waits(self, b, s):
 				_bug_step(b, (foe.pos - b.pos).normalized() * speed * DT)
 		elif b.pos.distance_to(hive) - s.r - HIVE_R <= s.reach:
 			b.biting = true
@@ -1616,6 +1675,11 @@ func _move_bugs() -> void:
 				b.cd = 1.0 / s.rate
 				_hurt_hive(s.dmg)
 				events.append({"type": "bite", "id": b.id, "target": -1, "kind": b.kind, "pos": b.pos, "to": hive, "ranged": s.reach > 1.0})
+		elif Horde.waits(self, b, s):
+			continue
+		elif s.get("air", false):
+			b.aim = (hive - b.pos).angle()
+			_bug_step(b, (hive - b.pos).normalized() * speed * DT)
 		elif not _dozes(b):
 			var dir := _flow_dir(b.pos)
 			if b.get("sidle", 0.0) > 0.0:
@@ -1626,6 +1690,15 @@ func _move_bugs() -> void:
 			# Cut off at a sandbag corner, it heads for the next cell instead.
 			if not _bug_step(b, dir * speed * DT):
 				_bug_step(b, _flow_dir(b.pos, true) * speed * DT)
+
+
+## How fast a bug walks now, slows, tar and artifacts counted, but not its charge.
+func bug_speed(b: Dictionary) -> float:
+	var s: Dictionary = D.BUGS[b.kind]
+	var speed: float = (s.speed + (D.CHARGE_SPEED if round >= D.CHARGE_ROUND else 0.0)) * (1.0 - b.slow if b.slow_t > 0.0 else 1.0) * (1.0 - perk("slow"))
+	if feature_at(b.pos) == "tar" and not s.get("air", false):
+		speed *= 1.0 - D.FEATURES.tar.slow
+	return speed
 
 
 ## A bug stuck in a jam rests and only tries again now and then, so big crowds stand still and cheap.
@@ -1653,6 +1726,9 @@ func _bug_step(b: Dictionary, d: Vector2) -> bool:
 	if b.get("pin", 0.0) > 0.0:
 		return true
 	var was: Vector2 = b.pos
+	if D.BUGS[b.kind].get("air", false):
+		b.pos = (was + d).clamp(Vector2.ONE, Vector2(size) - Vector2.ONE)
+		return true
 	b.pos = _slide(was, was + d, D.BUGS[b.kind].r, true)
 	return was.distance_to(b.pos) > d.length() * 0.3
 
@@ -1660,34 +1736,30 @@ func _bug_step(b: Dictionary, d: Vector2) -> bool:
 func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 	if b.taunt_t > 0.0:
 		var t := _unit(b.taunt)
-		if not t.is_empty():
+		if not t.is_empty() and (not t.air or Horde.hits_air(s)):
 			return t
-	var reach: float = maxf(D.AGGRO, s.reach + 0.6)
+	var reach: float = maxf(s.get("hunts", D.AGGRO), s.reach + 0.6)
+	var sky: float = -INF if not Horde.hits_air(s) else s.hooks.reach if s.has("hooks") else reach # how far it goes for a flyer
 	if b.target != -1:
 		var keep := _squad_body(b.target)
-		if not keep.is_empty() and keep.pos.distance_to(b.pos) <= reach + 1.0 and (tick + b.id) % 12 != 0:
+		if not keep.is_empty() and keep.pos.distance_to(b.pos) <= (sky if keep.get("air", false) else reach) + 1.0 and (tick + b.id) % 12 != 0:
 			return keep
 	elif (tick + b.id) % 4 != 0:
 		return {}
 	var best := {}
 	var bd := INF
 	var c := Vector2i(b.pos.floor())
-	var span := int(ceil(reach + 1.25))
+	var span := int(ceil(maxf(reach, sky) + 1.25))
 	for y in range(c.y - span, c.y + span + 1):
 		for x in range(c.x - span, c.x + span + 1):
 			for t: Dictionary in _ground.get(Vector2i(x, y), []):
 				if t.hp <= 0.0:
 					continue
 				var d: float = t.pos.distance_to(b.pos) - _radius(t)
-				# A flyer is only leapt at from close by, and after anything on the ground.
-				if t.get("air", false):
-					if d > s.r + D.AIR_BITE:
-						continue
-					d += D.AGGRO
-					if d < bd and d < reach + D.AGGRO:
-						bd = d
-						best = t
-				elif d < reach and d < bd:
+				# One that flies passes over the fighters for whoever stands behind them.
+				if s.has("hunts") and t.has("rank") and not t.get("air", false) and D.stats(t.kind).role == "melee":
+					continue
+				if d < (sky if t.get("air", false) else reach) and d < bd:
 					bd = d
 					best = t
 	if best.is_empty() and b.get("stuck", false):
@@ -1706,7 +1778,7 @@ func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 func _blocker(b: Dictionary, s: Dictionary) -> Dictionary:
 	for u: Dictionary in units:
 		if u.hp > 0.0 and not u.air and hidden(u) and not under(u) and not strides(u) and not D.stats(u.kind).get("hatch", false) \
-			and u.pos.distance_to(b.pos) - s.r - _radius(u) <= s.reach:
+			and u.pos.distance_to(b.pos) - s.r - _radius(u) <= minf(s.reach, 0.4):
 			return u
 	return {}
 
@@ -1808,6 +1880,8 @@ func _passives() -> void:
 		u.ward_t -= DT
 		u.ward_cd -= DT
 		u.veil -= DT
+		if u.has("seen"):
+			u.seen -= DT
 		for kit: GDScript in KITS:
 			kit.tick(self, u, s, p)
 		if u.has("expires"):
@@ -1857,11 +1931,11 @@ func _passives() -> void:
 			var go := false
 			if a.name == "mend":
 				for v: Dictionary in units:
-					if v.room == u.room and v.hp < v.max_hp * 0.7 and _can_mend(u, v, a):
+					if v.room == u.room and v.hp < v.max_hp * D.AUTO.hurt and _can_mend(u, v, a):
 						go = true
 						break
 			else:
-				go = near(u.pos, a.get("radius", 2.0)).size() >= 3 and u.hp > a.get("cost", 0.0) * 3.0
+				go = near(u.pos, a.get("radius", 2.0)).size() >= D.AUTO.crowd and u.hp > a.get("cost", 0.0) * 3.0
 			if go:
 				_use(u, u.pos)
 		if u.hp < u.max_hp:
@@ -1941,7 +2015,7 @@ func _move_units() -> void:
 		if o.type == "attack":
 			foe = find(o.target)
 			# Transports and the unarmed never fight.
-			if foe.is_empty() or not foe.has("slow") or s.has("carry") or float(s.get("dmg", 0.0)) <= 0.0:
+			if foe.is_empty() or not foe.has("slow") or s.has("carry") or s.role == "heal" or s.role != "heal" and not D.can_hit(s, D.BUGS[foe.kind].get("air", false)):
 				_next_order(u)
 				o = u.order
 				foe = {}
@@ -1949,7 +2023,7 @@ func _move_units() -> void:
 		if s.role == "heal" and not (o.type == "move" and s.has("carry")):
 			if _heal(u, s):
 				continue
-		elif foe.is_empty() and o.type != "move" and float(s.get("dmg", 0.0)) > 0.0 and not s.has("carry"):
+		elif foe.is_empty() and o.type != "move" and D.armed(s):
 			foe = _unit_target(u, s, o)
 		var ch: Dictionary = s.get("passive", {}).get("charge", {})
 		# After its charge a unit on Hold goes back to its post, fighting only if it cannot get there.
@@ -2111,8 +2185,9 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 		return {}
 	var best := {}
 	var bd := INF
+	var able := [D.can_hit(s, false), D.can_hit(s, true)]
 	for b: Dictionary in near(u.pos, look):
-		if s.role == "melee" and b.get("lift", 0.0) > 0.0:
+		if not able[int(D.BUGS[b.kind].get("air", false))] or s.role == "melee" and b.get("lift", 0.0) > 0.0:
 			continue
 		var d: float = b.pos.distance_to(u.pos)
 		if d < bd and d >= least:
@@ -2129,7 +2204,7 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 func _circle_target(u: Dictionary, s: Dictionary) -> Dictionary:
 	var best := {}
 	for b: Dictionary in near(u.mark, s.circle.radius):
-		if best.is_empty() or b.hp > best.hp:
+		if D.can_hit(s, D.BUGS[b.kind].get("air", false)) and (best.is_empty() or b.hp > best.hp):
 			best = b
 	u.target = best.get("id", -1)
 	return best
@@ -2208,7 +2283,7 @@ func _fire(u: Dictionary, s: Dictionary, foe: Dictionary, dmg: float) -> void:
 ## The `n` bugs in reach nearest to `u` besides `foe`.
 func _others(u: Dictionary, s: Dictionary, foe: Dictionary, n: int) -> Array:
 	var span: float = reach(u, s) + s.r
-	var list: Array = near(u.pos, span + 0.5).filter(func(b: Dictionary) -> bool: return b.id != foe.id and b.hp > 0.0 and b.pos.distance_to(u.pos) - D.BUGS[b.kind].r <= span)
+	var list: Array = near(u.pos, span + 0.5).filter(func(b: Dictionary) -> bool: return b.id != foe.id and b.hp > 0.0 and D.can_hit(s, D.BUGS[b.kind].get("air", false)) and b.pos.distance_to(u.pos) - D.BUGS[b.kind].r <= span)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var da: float = a.pos.distance_squared_to(u.pos)
 		var db: float = b.pos.distance_squared_to(u.pos)
@@ -2264,14 +2339,21 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 	return true
 
 
+## What creep under a unit and its own stim do to its walking speed.
+func haste(u: Dictionary) -> float:
+	var k := 1.0
+	if not u.air and not strides(u) and on_creep(u.pos) and pack_of(u) == "beasts":
+		k *= 1.0 + D.CREEP_SPEED
+	if u.stim > 0.0:
+		k *= 1.0 + D.stats(u.kind).ability.speed
+	return k
+
+
 func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 	var over := strides(u)
 	if not u.air and not over:
 		to = clamp_to_room(u.room, to)
-		if on_creep(u.pos) and pack_of(u) == "beasts":
-			speed *= 1.0 + D.CREEP_SPEED
-	if u.stim > 0.0:
-		speed *= 1.0 + D.stats(u.kind).ability.speed
+	speed *= haste(u)
 	# Flyers, and units in a room with no rock inside it, walk straight; around pillars and walls
 	# a unit heads for the farthest cell of its way there that it can walk straight to.
 	var plain: bool = u.air or over or u.room < 0 or u.room >= rooms.size() or not rooms[u.room].solid
@@ -2435,6 +2517,7 @@ func _hurt_bug(b: Dictionary, dmg: float, over := 1.0) -> void:
 		dmg = maxf(dmg * 0.2, dmg - armor)
 	b.hp -= dmg
 	if b.hp <= 0.0:
+		Horde.fall(self, b, D.BUGS[b.kind])
 		events.append({"type": "kill", "id": b.id, "kind": b.kind, "pos": b.pos})
 
 
@@ -2455,7 +2538,7 @@ func _collide() -> void:
 		pos.append(b.pos)
 		rad.append(D.BUGS[b.kind].r)
 		wt.append(0.0 if b.get("stasis", 0.0) > 0.0 else 1.0)
-		side.append(4 if b.get("lift", 0.0) > 0.0 else 0)
+		side.append(4 if b.get("lift", 0.0) > 0.0 else 3 if D.BUGS[b.kind].get("air", false) else 0)
 		doze.append(1 if _dozes(b) or b.get("pin", 0.0) > 0.0 else 0)
 		cross.append(0.0 if b.biting else 1.0)
 		sent.append(0)
@@ -2586,8 +2669,9 @@ func _solid() -> void:
 	var foes := {} # cell -> the bugs, all that stops a unit its own side pushes
 	for b: Dictionary in bugs:
 		if b.get("lift", 0.0) <= 0.0:
-			_put(stop, b)
-			_put(foes, b)
+			if not D.BUGS[b.kind].get("air", false):
+				_put(stop, b)
+				_put(foes, b)
 	var ahead := {} # cell -> what stops a rolling one, filled when there is one
 	for u: Dictionary in units:
 		if not u.air and u.pos != u.was and not strides(u) and not untouched(u):
@@ -2595,7 +2679,7 @@ func _solid() -> void:
 			if roll and ahead.is_empty():
 				for list: Array in [turrets, bugs]:
 					for x: Dictionary in list:
-						if x.get("lift", 0.0) <= 0.0:
+						if x.get("lift", 0.0) <= 0.0 and not (x.has("slow") and D.BUGS[x.kind].get("air", false)):
 							_put(ahead, x)
 			_clear_of(u, D.stats(u.kind).r, ahead if roll else stop if u.walking else foes, false)
 			if u.room >= 0 and room_at(u.pos) != u.room:
@@ -2603,7 +2687,7 @@ func _solid() -> void:
 	# Bugs settle front to back, each clear of the ones ahead, so a pack queues instead of piling up.
 	var ranks: Array = []
 	for b: Dictionary in bugs:
-		if b.get("lift", 0.0) > 0.0:
+		if b.get("lift", 0.0) > 0.0 or D.BUGS[b.kind].get("air", false):
 			continue
 		ranks.append([-1.0 if b.biting else flow_at(b.pos), b.id, b])
 	ranks.sort()
@@ -2826,7 +2910,7 @@ func _bounce(s: Dictionary, hops: Array) -> void:
 func _update_zones() -> void:
 	for z: Dictionary in zones:
 		z.t -= DT
-		var taken := false
+		var taken := Horde.zone(self, z)
 		for kit: GDScript in KITS:
 			taken = taken or kit.zone(self, z)
 		if taken:

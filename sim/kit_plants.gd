@@ -124,6 +124,8 @@ static func _ground_near(sim: RefCounted, u: Dictionary, at: Vector2) -> Vector2
 
 ## The bug nearest `at` that is not in the air already.
 static func _bug_at(sim: RefCounted, at: Vector2) -> Dictionary:
+	if sim.aimed_at != -1:
+		return sim.find(sim.aimed_at)
 	var best := {}
 	var bd := INF
 	for b: Dictionary in sim.near(at, D.PICK):

@@ -100,6 +100,18 @@ func _fxs(k: String, p: Vector2, life: float, o := {}) -> void:
 	fxs.append(e)
 
 
+## A one-row effect sheet played once.
+func sheet(name: String, p: Vector2, life: float) -> void:
+	if Rich.has_fx(name):
+		_fxs("sheet", p, life, {"sheet": name})
+
+
+## The acid a bloater leaves.
+func pool(p: Vector2) -> void:
+	if Rich.has_fx("zb_pool") and marks.size() < 90:
+		marks.append({"k": "pool", "p": p + Vector2(0, 16), "r": 0.0, "t": 0.0, "life": 3.0, "seed": randi()})
+
+
 func star(p: Vector2, col: String, big := false) -> void:
 	_fxs("star" if big else "star_s", p, 0.2, {"name": col})
 
@@ -301,9 +313,11 @@ func _die(e: Dictionary) -> void:
 	if not _seen(at):
 		return
 	var look := int(e.get("id", randi())) % 3
-	if e.kind == "brute":
+	if e.kind == "bloater":
+		return # its burst is the whole show
+	if D.BUGS.get(e.kind, {}).get("weight", "") == "heavy":
 		# It goes down like a wall: scrap, smoke and a shake.
-		_quake(at + Vector2(0, TILE * 0.4), TILE * 1.1)
+		_quake(at + Vector2(0, TILE * 0.4), TILE * (1.1 if e.kind == "brute" else 2.0))
 		dust(at, "steel", 14, 230.0, {"life": 0.7, "g": 440.0, "lift": -130.0, "wide": 14.0})
 		dust(at, "rot", 18, 210.0, {"life": 0.7, "g": 380.0, "lift": -110.0, "wide": 12.0})
 		v._shake = maxf(v._shake, 3.0)
@@ -549,7 +563,9 @@ func tick(dt: float) -> void:
 			_storm(v.px(z.pos), z.radius * TILE, "leaf" if z.slow > 0.0 else "cyan" if z.radius > 2.2 else "gold", dt * room)
 	for b: Dictionary in v.sim.bugs:
 		# One in four scuffs the floor, so a horde raises dust without filling the budget.
-		var big: bool = b.kind == "brute"
+		var big: bool = D.BUGS[b.kind].weight == "heavy"
+		if D.BUGS[b.kind].get("air", false):
+			continue
 		if (big or b.id % 4 == 0) and not b.biting:
 			_step(b.id, v.px(b.pos) + Vector2(0, 40 if big else 26), D.BUGS[b.kind].speed, b.aim, 6 if big else 1)
 	for g: Dictionary in bits:
@@ -746,6 +762,8 @@ func draw_ground(ci: CanvasItem) -> void:
 	for m: Dictionary in marks:
 		var fout: float = minf(1.0, (1.0 - m.t / m.life) * 2.0)
 		match m.k:
+			"pool":
+				Rich.fx(ci, "zb_pool", 0, 0 if m.t < 0.1 else 6 if fout < 0.3 else 5 if fout < 0.6 else 1 + int(m.t * 6.0) % 4, m.p, v.fx.base)
 			"scorch":
 				Pix.oval(ci, m.p, m.r, m.r * 0.6, Color(0.05, 0.03, 0.04, 0.32 * fout))
 				Pix.oval(ci, m.p, m.r * 0.6, m.r * 0.34, Color(0.05, 0.03, 0.04, 0.3 * fout))
@@ -817,6 +835,8 @@ func _draw_fx(ci: CanvasItem, e: Dictionary) -> void:
 			Rich.fx(ci, e.k, Rich.fx_row(e.k, e.name), int(fin * Rich.fx_frames(e.k)), e.p, v.fx.base)
 		"slash_s", "slash_l", "muzzle_s", "muzzle_l":
 			Rich.fx_dir(ci, e.k, e.name, int(fin * Rich.fx_frames(e.k)), e.p, e.rot, v.fx.base)
+		"sheet":
+			Rich.fx(ci, e.sheet, 0, int(fin * Rich.fx_frames(e.sheet)), e.p, v.fx.base)
 		"cut_sheet":
 			Rich.fx_dir(ci, e.sheet, e.name, int(fin * Rich.fx_frames(e.sheet)), e.p, e.rot, v.fx.base)
 		"arc":

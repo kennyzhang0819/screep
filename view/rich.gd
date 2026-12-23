@@ -11,8 +11,10 @@ const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": 
 const DIRS := 9 # directions of a turned effect, from straight up to straight down
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
-	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new"] # manifests of kinds
-const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new"] # manifests of effect sheets
+	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new"] # manifests of kinds
+const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new"] # manifests of effect sheets
+
+const SAME := {"slinger": "basic_b"} # a kind drawn with another's sheets
 
 static var on := false
 static var _info := {} # kind -> its entry in a pack's manifest
@@ -28,6 +30,8 @@ static func enable(yes: bool) -> void:
 		for p: String in FX:
 			_fx.merge(_json("fx/" + p + ".json"))
 		on = not _info.is_empty()
+		for k: String in SAME if on else {}:
+			_info[k] = _info[SAME[k]]
 
 
 static func _json(file: String) -> Dictionary:
@@ -53,7 +57,7 @@ static func has(kind: String) -> bool:
 
 ## The kind cut to a square, for icons.
 static func still(kind: String) -> Texture2D:
-	return _load(kind + ".png")
+	return _load(SAME.get(kind, kind) + ".png")
 
 
 ## How big a kind stands on the board, in board units (its frames are larger, to leave room for swings).
@@ -65,9 +69,9 @@ static func count(kind: String, anim: String) -> int:
 	return int(_info[kind].anims[anim][1]) if _info[kind].anims.has(anim) else 0
 
 
-## A look for one of a crowd: "basic" has siblings "basic_b" and "basic_c".
+## A look for one of a crowd: "basic" has a sibling, "basic_c" ("basic_b" is the slinger).
 static func look(kind: String, id: int) -> String:
-	var k: String = [kind, kind + "_b", kind + "_c"][id % 3]
+	var k: String = [kind, kind + "_c"][id % 2]
 	return k if _info.has(k) else kind
 
 
@@ -103,7 +107,7 @@ static func has_point(kind: String, what: String) -> bool:
 
 static func draw(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool, base := Transform2D.IDENTITY, tint := Color.WHITE) -> void:
 	var i: Dictionary = _info[kind]
-	var t := _load(kind + "_sheet.png")
+	var t := _load(SAME.get(kind, kind) + "_sheet.png")
 	if t == null or not i.anims.has(anim):
 		return
 	var cell := int(i.cell)

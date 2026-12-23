@@ -5,19 +5,19 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
 ## A run
 
 - **Play** on the title page starts a run. There is one mode.
-- **Rooms are not chosen.** A run opens with one random room, and every round adds another random one (never the same layout twice in a row).
+- **Rooms are not chosen.** A run opens with its whole chain: 6 random rooms (`CHAIN`), no two alike, the same for all its rounds.
 - **Artifacts:** left of the base is a separate, closed 3 by 3 artifact room (`VAULT`). Every run starts with the Mint in its middle (`FIRST_ARTIFACT`), which pays the usual 2 coins a round. After every cleared round the player picks one of three artifacts the run does not have yet and sets it on a free slot (click the card then the slot, or drag it there); that opens the next round. Artifacts last the whole run and their effects add up. They are data: `data/squad/artifacts.json`, one entry each with a name, a line of text and effect keys (`coins`, `chips`, `dmg`, `hp`, `rate`, `units`, `regen`, `hero`, `cooldown`, `turret`, `cannon`, `repair`, `slow`, `exchange`) that the sim reads through `perk()`. Which slot an artifact stands on changes nothing yet. Each needs `art/pixel/artifact_<id>.png`, drawn by `tools/pixel/artifacts.py`.
-- **The chain:** the new room joins on the **nest side**: the newest room is the first line the bugs hit, the older rooms are the fall-backs behind it. The nest moves to stay in front; rooms already in the chain keep their place. The ground, rooms and the bugs' flow field are rebuilt from the chain (`sim.add_room`).
-- **Rounds:** 6 (`ROUNDS`), so a run that holds ends with 6 rooms.
+- **The chain:** the room next to the nest is the first line the bugs hit, the ones behind it the fall-backs. A run opens with the whole chain in view (`see_all`), and zooming out always goes that far.
+- **Rounds:** 6 (`ROUNDS`).
   - **Build phase:** roll, buy and move units into place for as long as you like; Ready (R) starts the round.
   - **Battle:** units take orders just as in the build phase, and Ready changes nobody's orders. An idle unit fights what comes near, chases a little way past its range (`LEASH`) and walks back; one on Hold never leaves its spot. Idle units step sideways for an ally walking past.
   - **Wave:** every wave is the same size (`WAVE_SIZE`, 40 bugs) in every round and with any number of rooms. Later rounds send more of them (`WAVES`: 5, 7, 9, 11, 13, 15). A wave comes every `WAVE_EVERY` (10 s), cleared or not, so waves overlap when the squad is slow. The round ends once every bug is dead. These numbers are placeholders: balancing waits until the game settles.
-  - **Nest:** its yard is 24 by 21 cells (`NEST_YARD`), big enough for all 600 bugs of the last round at once. That matters: with more bugs than fit, nothing breaks through walls or units, but they stack in each other and the sim gets some 20 times too slow.
+  - **Nest:** it sits in the middle of its yard. A wave bursts out of it as one pack in half a second (`SPAWN_GAP`): each bug on the free spot nearest the nest (`_spawn`, `Horde.spots`), so the pack is a tight, ragged disc that then marches off together. With ground still taken by the last wave the pack grows wider, and what finds no room in the yard waits its turn (`SPAWN_WAIT`). Nobody comes up in rock or in another body. The yard is 24 by 21 cells (`NEST_YARD`), big enough for all 600 bugs of the last round at once.
   - **Bug health** never grows.
   - **Charge:** from round 5, bugs run faster and lunge at the first unit they meet.
 - **Every round starts over** (`ROUND_RESETS` is true): when a round is cleared, every unit, turret, squad-wide effect, creep, coin and chip is wiped, and the next build phase pays fresh coins and chips. Rooms, the hive's damage and unlocks stay. Set it false to keep them all, with units healed by half.
   - The view first shows it: the army and turrets still standing all blow up at the same moment (`_start_ruin`), then the artifact cards come up. The camera stays where the player left it, and goes to the artifact room only once a card is picked up.
-- **Units and turrets:** a unit can never leave its room; flyers (the dragon) can. Turrets come only from builders (chemist: glue, welder: flame, mechanic: lightning, astronaut: laser, bombardier: mortar). In the build phase a builder's Q sets one down on a free cell of its own room near where you aim, every 20 s (mortar 22 s). A turret set in the build phase waits; once the wave is on it stands for 15 s, with a bar under it counting down, and the builder rebuilds it on the same spot by itself whenever its cooldown is up and its turret is gone. It hits harder from a higher-rank builder. A builder's "fort" path (brewer, forgemaster, technician, lightsmith, cadet) builds once a round instead, and that turret stands until the round ends.
+- **Units and turrets:** a unit can never leave its room; flyers (the dragon) can. Turrets come only from builders (chemist: glue, welder: flame, mechanic: lightning, astronaut: laser, bombardier: mortar). A builder's Q sets one down on the very cell clicked, on any floor of any room or hall (not at the hive's door or in the nest's yard); a taken cell gives way to the nearest free one within `TURRET_SNAP`. In the build phase it can be set down again elsewhere as often as you like; in a wave the cooldown is 20 s (mortar 22 s). A turret set in the build phase waits; once the wave is on it stands for 15 s, with a bar under it counting down, and the builder rebuilds it on the same spot by itself whenever its cooldown is up and its turret is gone. It hits harder from a higher-rank builder. A builder's "fort" path (brewer, forgemaster, technician, lightsmith, cadet) builds once a round instead, and that turret stands until the round ends.
 - **Losing:** the hive has 2,500 hit points, shown on a bar over it. Bugs that reach it stop and bite it like any body. At 0 the run is lost; holding all 6 rounds wins.
 - **Hive cannon:** the hive shells the nearest bug within 7 tiles, 2 shots a second for 22.5 each with a 1.2-tile splash (`HIVE_GUN`). It stalls a leak; it does not hold a round.
 - **The chain on the map:** the hive's yard is on the left, the nest's yard on the right, so bugs walk right to left. Every room's middle row sits on one lane row (`LANE_ROW`), and 3-wide halls, 4 cells long (`HALL`), join the middle of each room's sides. `rooms[0]` is the oldest room, by the hive; `rooms[-1]` is the front.
@@ -31,37 +31,45 @@ One JSON file per layout in `data/squad/rooms/`, read once in file-name order (`
   "name": "Narrow Choke",
   "rows": [
     "......###......",
-    "....=.###......",
+    "......###......",
     "..............."
   ]
 }
 ```
 
-- `#` is rock inside the room's box (pillars, walls, cut corners), `.` is floor, and a feature's character (below) is floor with that feature.
-- Rows must all be the same length, an odd number of them, at most 21. The middle row and the rows either side of it must be open at both the left and right edge (not rock or sandbags): that is where the halls join. `check_layouts` in `tests/squad_check.gd` checks this, and that bugs can walk through.
+- Every room is 15 by 13 (`ROOM_SIZE`), and only floor (`.`) and rock (`#`): a room differs from the next by its terrain, never by props.
+- The middle row and the rows either side of it must be open at both the left and right edge: that is where the halls join. Every way is at least 3 cells wide, so a Hulk fits and there are no dead pockets, at least 40 floor cells lie within 5 of the middle, where rolls land, and rock that stands free is at least 2 thick. `check_layouts` in `tests/squad_check.gd` checks all but the last.
 - Units walk straight across a plain room. In a room with rock in it, a unit whose straight line is blocked follows a distance field over its own room (cached per goal cell), heading for the farthest cell of the way it can walk straight to (`_waypoint`). Bodies slide along rock and round corners (`_slide`) and are never moved farther than their own step.
 
-| Layout | Size | Shape and features |
+Bugs come in from the right.
+
+| Layout | Shape | Idea |
 |---|---|---|
-| hall (Square Hall) | 12×11 | plain, the original's room |
-| corridor (Long Corridor) | 22×7 | long and low, high ground along both walls |
-| zigzag (Zig-Zag) | 16×13 | two walls force an S bend; a plinth at each bend |
-| pillars (Pillar Hall) | 14×13 | nine square pillars |
-| choke (Narrow Choke) | 15×13 | a wall across the middle with a 3-wide gap; sandbags flank its hive side |
-| arena (Wide Arena) | 18×17 | big, cut corners, a shrine in the middle, four plinths |
-| twin (Twin Lanes) | 16×13 | a wall down the middle splits the lane in two |
-| sandbags (Sandbag Line) | 13×11 | two sandbag lines with gaps at the edges and the middle |
-| marsh (Tar Marsh) | 14×11 | four tar pools |
-| watchtower (Watchtower) | 12×13 | two high-ground platforms beside the lane |
-| shrine (Old Shrine) | 11×11 | round, a shrine in the middle |
-| plinths (Plinth Yard) | 13×11 | four plinths |
-| cross (Crossroads) | 15×15 | a plus shape, high ground in the two arms |
+| hall (Open Hall) | all floor | room for a wide arc round the entrance |
+| gate (Front Gate) | a wall with a 3-wide gap near the entrance | hold them in the lobby in front of it |
+| choke (Narrow Choke) | the same in the middle, thicker | two even halves, one plug |
+| backdoor (Back Door) | the same near the exit | a deep room, and a last stand behind the wall |
+| double (Double Gate) | a gap at both ends | fall back from one to the other |
+| twin (Twin Lanes) | a block in the middle | two wide lanes to cover |
+| trident (Three Lanes) | two long blocks | three narrow lanes side by side |
+| zigzag (Zig-Zag) | two walls from opposite sides | an S bend, long under fire |
+| sidedoor (Side Door) | one wall, open only at the top | shooters sit safe behind it at the bottom |
+| bend (Bent Corridor) | an arch round a block | one lane that turns twice |
+| funnel (Funnel) | wide at the entrance, 3 wide at the exit | the pack squeezes itself together |
+| fan (Fan) | 3 wide at the entrance, opening out | the army's arc closes on the mouth |
+| hourglass (Hourglass) | wide, 5 wide, wide | a soft choke with slanted sides |
+| arena (Round Arena) | narrow ends, wide middle | the fight spreads out in the middle |
+| cross (Crossroads) | a plus | two arms to fire from at the sides |
+| corridor (Long Corridor) | 7 high from end to end | lines and beams |
+| galleries (Gun Galleries) | a 3-wide lane between two walled galleries, open at the hive's end | shooters fire over the walls; the melee holds the lane |
+| pillars (Pillar Hall) | four pillars | gaps to plug, cover in every direction |
+| bulwark (Bulwark) | a block right behind the entrance | the pack splits as it comes in |
 
 **Adding a layout:** write `data/squad/rooms/<id>.json` with a `name` and `rows` as above, then run `tests/squad_check.gd`. It can turn up in runs at once. See it with `tools/squad_shot.gd -- out.png <id>`.
 
-### Built-in features
+### Floor features
 
-Their numbers and tooltip text are in `FEATURES` in `sim/squad_defs.gd`; the board draws them flat, and hovering a feature cell shows its tooltip.
+No room of a run has any now; the engine still knows them, and the test layouts in `tests/fixtures/rooms/` (never in `D.ROOM_IDS`, read with `D.load_room`) use them. Their numbers and tooltip text are in `FEATURES` in `sim/squad_defs.gd`; the board draws them flat, and hovering a feature cell shows its tooltip.
 
 | Feature | Char | What it does |
 |---|---|---|
@@ -102,20 +110,33 @@ Units come in packs, one JSON file each under `data/squad/packs/` (like Super Au
 | Humans (`humans.json`) | placement: melee in front, ranged behind; builders set turrets before the wave; vehicles set a mode in prep and leave it, armored, repairing themselves | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier; howitzer, walker, buggy, rover | warden, sage, tinkerer, night agent, iron sergeant (500); war engine (1,000) |
 | Beasts (`beasts.json`) | beasts look after themselves: most regenerate, some hurt what bites them, pull enemies or burst when they fall. Bugs and swarm creatures belong here too (designed, not built yet) | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc (burrower), bat | pack alpha, sky eagle, gobbler, old mole (500); dragon, titan (1,000) |
 
-The enemy is the zombie (`basic`) and a few heavy, armored brutes (`brute`) spread through each wave: `BUGS` and `BRUTES` in `sim/squad_defs.gd`.
+The horde is described in [enemies.md](enemies.md): the kinds are `BUGS`, what each round sends is `HORDE`, both in `sim/squad_defs.gd`; their tricks are in `sim/horde.gd`.
 
 What each unit must stay good at is in `docs/units/roles.md`. The plan for each pack, the ideas still to build and the mechanics beasts want are in `docs/units/packs.md`.
 
 A pack file holds:
 
 - `name`, `blurb`, and `icon` (the unit whose emoji stands for the pack on map cards).
-- `units`: kind -> stats. `name`, `desc` (one line for tooltips), `emoji` (a key of `art/fluent/index.json`), `color` (hex), optional `faces: "left"` for emoji drawn facing left (the vehicles); `hp`, `dmg`, `rate`, `range`, `speed`, `r`, `role` (melee, ranged, lob, cone, heal), `weight` (light or heavy); optional `bonus` (extra damage by weight), `splash`, `cleave`, `line`, `multi`, `bounce`, `brood`, `air`, `stun`, `hatch` (only hatched by others, never unlocked or sold); `shop` (chips, if the shop sells it); `tier` (0 or 1, makes it a hero); `ability`, `mode`, `passive` (below); `paths`.
+- `units`: kind -> stats. `name`, `desc` (a sentence or two for tooltips, its numbers as `{path}`, see Words), `emoji` (a key of `art/fluent/index.json`), `color` (hex), optional `faces: "left"` for emoji drawn facing left (the vehicles); `hp`, `dmg`, `rate`, `range`, `speed`, `r`, `role` (melee, ranged, lob, cone, heal), `weight` (light or heavy); optional `bonus` (extra damage by weight), `splash`, `cleave`, `line`, `multi`, `bounce`, `brood`, `air`, `stun`, `hatch` (only hatched by others, never unlocked or sold); `shop` (chips, if the shop sells it); `tier` (0 or 1, makes it a hero); `ability`, `mode`, `passive` (below); `paths`.
 - `variants`: kind -> the fields that differ from `from` (the base kind) plus `cost` in chips. Nested dictionaries merge; `null` removes a field (`"ability": null` takes the Q away); an ability with a new `name` replaces the old one.
 - `bundles`: name -> `{from: first round, w: weight, units: {kind: n}, effects: [...]}`. A bundle may mix units from other packs.
 
+## Words
+
+Ability names are our own, never the source game's: players see `ABILITY_KEYS` in `view/squad_view.gd` (cloak is Smoke Veil, abduct Tongue Snare, siege Anchor, creep the mire). The ids in the data stay as they are; keep them out of texts.
+
+A text a player reads never holds a typed-in number that the stats already have. `desc` in the packs, `artifacts.json` and `FEATURES`, and the ability, turret and trait texts in `view/words.gd`, name the stat instead, and `Words.fill` puts the number in when the text is shown.
+
+- `{passive.spawn.every}`: the number at that path in the kind's own (merged) stats. In an ability text, paths start at the ability.
+- `{mode:dmg}` reads the unit in its mode, `{turret:rate}` the turret its ability builds, `{hatchling:hp}` another kind, `{game:bounce.keep}` a rule number listed in `Words.GAME`.
+- `{dmg!}` is damage as the card shows it, times `ALLY_POWER`. Use it for attacks, heal beams, drones, tosses and turrets. Ability, mine, thorn and death damage and burst heals are dealt as written: no mark.
+- `{ability.rate%}` shows a share as a percentage, `{rate/}` a rate as the seconds between two.
+
+A path that does not exist keeps its braces, and `check_words` in `tests/squad_check.gd` fails on it. Players read "zombie", never "bug".
+
 ## Paths (specialization)
 
-Click a unit, or select units of one kind, and the command card grows a bottom row with that kind's paths: the variant's emoji and its price in chips per unit. Hovering one shows a tooltip with the variant's description (`desc` in its pack file), what changes most (its two biggest stat changes, a new trait or ability) and the price. Clicking one turns every selected unit of that kind into the variant while the chips last (`sim.specialize(id, variant)`). It works in the build phase and during waves. There is no going back, a variant has no further paths, and the unit keeps its share of hit points, rank, room and orders. Armies reset, so a path lasts until the round ends.
+Click a unit, or select units of one kind, and the command card grows a bottom row with that kind's paths: the variant's emoji and its price in chips per unit. Hovering one shows a tooltip with the variant's description (`desc` in its pack file), what changes most (its two biggest stat changes, a new trait or ability) and the price. Clicking one turns every selected unit of that kind into the variant while the chips last (`sim.specialize(id, variant)`). It works in the build phase and during waves. It cannot be undone, a variant has no further paths, and the unit keeps its share of hit points, rank, room and orders. Armies reset, so a path lasts until the round ends.
 
 | Base | Path | Cost | What changes |
 |---|---|---|---|
@@ -218,6 +239,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 - **Orders:**
   - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
   - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; F then a click attack-moves, on the key only.
+  - Abilities that take one body (`Squad.SINGLE`: lift, abduct, sun cannon, take over, copy) and a transport's Load (L) catch the one nearest the pointer (`_snap`), drawn in brackets, green when it can be taken and red when it is out of reach. A click that does nothing leaves the order waiting.
   - The command card (bottom right) shows the lead kind's ability (Q), mode (E), its way across rooms (R: Unload, Tunnel or Regrow, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
   - Shift with any order queues it. A click leaves a marker that is gone within half a second; there are no path lines.
   - A compact group sent outside its own spread keeps its formation; a spread-out group converges and balls up at the target.
@@ -237,9 +259,12 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 - **Paths:** with one kind selected, its paths fill the command card's bottom row; a click buys that path for every selected unit you can afford. Hovering a selected unit's tile shows its description.
 - **Title page:** Play starts a run, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
 - **Rooms:** Tab (Shift+Tab back) goes from room to room.
-- **HUD:** hit points show over every unit and bug. The selected units sit as tiles at the bottom middle, 16 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead: name, health, damage as it stands (buffs and mode counted, and any bonus against a weight) and tags (weight, how it fights, pack); the command card is separate, at the bottom right.
+- **HUD:** hit points show over every unit and bug. The shop is at the top left under the round, the selection in the middle of the bottom edge (`centred`). The selected units sit as tiles there, 16 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead (`view/card.gd`); the command card is separate, at the bottom right. The card has the unit's name, health, damage as it stands (buffs and mode counted, and any bonus against a weight), what its attack hits, rate, range, speed, armor, tags, and a chip for every effect on it (green helps, red hurts) with its strength and the seconds left; hovering a chip says what it does.
+- **Looking at a zombie:** a click on its drawn body shows the same card for it, with a red ring under it, in place of any selection of ours (as in StarCraft). It takes no orders. A unit of ours under the pointer wins, and Shift+click with units selected changes nothing. The card goes when the zombie dies, on Escape, or when something else is clicked. `watched` in `view/squad_view.gd` is its id; its name, line and trick are in `BUGS`.
+- **What an attack hits:** `D.can_hit` is the rule the targeting asks and `D.hits` the words for it (`Horde.hits_air` and `Horde.hits` for zombies). Blades on the ground cannot aim at flyers, but a cleave, a blast or thorns still hurts one that is near.
 - **Groups:** Ctrl+1–9 sets a group, Shift+N adds the selection to it, Alt+N steals the selection into it, N recalls it, and a double tap centres the camera on it.
 - **Camera and other keys:**
+  - Ctrl or Cmd with a click on a unit, or a double click, selects every unit of its kind in view; on a tile of the selection panel, those of its kind in the selection. Ctrl or Cmd + A selects all of ours (as F2 does).
   - F2 selects everything, Space jumps to the busiest room.
   - WASD, the arrow keys or a middle-drag pan; the wheel, a two-finger scroll or a pinch zooms one pixel-perfect step at a time.
   - P pauses.
@@ -272,4 +297,4 @@ The tunables are in `sim/squad_defs.gd` under "Crossing rooms". Units off the bo
 - **Board shapes:** `view/pix.gd` draws everything else in art pixels of the same size, counted from each shape's own place so it glides as it moves: room floors as a faint 16 px checker with specks, rooms with square corners and a hard drop shadow, rock with a darker face over floor, plinths, sandbags, tar, high ground and the shrine circle as pixel tiles, turret and siege plates (a 16 px plate, lighter than the floor), ground shadows, 1 art pixel HP bars in a dark frame, selection rings as flat pixel ellipses at the feet, click markers, and every effect (`view/fx.gd`: rings, bursts, sparks, shards, bolts, beams, cones in three flat bands, claws, smoke as flat discs).
 - **Flyers:** a unit (or bug) with `air` hovers 10 art pixels above its ground point, bobbing one art pixel slowly. Its shadow stays on the ground, smaller and darker than a walker's, with its selection ring around it, and a thin solid drop line joins the two, so the gap reads as height at a glance. Flyers and their bars draw after every ground body and bar. Clicks and boxes hit a flyer where it is drawn.
 - **HUD:** cards, buttons, slots, bars and tooltips are pixel art as well, drawn by `view/ui.gd` in UI pixels (`Ui.P`, two screen pixels at 1280×720): stepped corners, a one-pixel outline, a light top edge, a dark bottom one and a hard shadow. Text is a bitmap font drawn in `view/font.gd`; only tooltip sentences use the system font, which reads better that small. Unit icons in the HUD (selection tiles, path buttons, shop, unlock picks, artifact cards) use the pixel art at a whole number of screen pixels per art pixel.
-- **Check it:** `tools/squad_shot.gd -- out.png hall,shrine 40 bat,guard,dragon zoom=2` (`art=DIR` reads PNGs from another folder).
+- **Check it:** `tools/squad_shot.gd -- out.png hall,cross 40 bat,guard,dragon zoom=2` (`art=DIR` reads PNGs from another folder).

@@ -93,6 +93,8 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 
 ## The bug a tongue aimed at `at` takes: the heavy one nearest it, else the nearest.
 static func _prey(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) -> Dictionary:
+	if sim.aimed_at != -1:
+		return sim.find(sim.aimed_at)
 	var best := {}
 	var bd := INF
 	for b: Dictionary in sim.near(at, D.PICK):
@@ -147,7 +149,7 @@ static func _in_way(sim: RefCounted, u: Dictionary, s: Dictionary, span: float) 
 	for b: Dictionary in sim.near(u.pos, span + s.r):
 		var r: float = D.BUGS[b.kind].r
 		var gap: float = b.pos.distance_to(u.pos) - r
-		if gap >= bd or b.get("lift", 0.0) > 0.0:
+		if gap >= bd or b.get("lift", 0.0) > 0.0 or not D.can_hit(s, D.BUGS[b.kind].get("air", false)):
 			continue
 		if u.room >= 0 and sim.room_at(b.pos) != u.room and sim.room_point(u.room, b.pos).distance_to(b.pos) > (s.r + r + s.range) * 0.9:
 			continue

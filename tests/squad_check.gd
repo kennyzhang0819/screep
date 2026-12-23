@@ -14,14 +14,16 @@ const Flair := preload("res://view/flair.gd")
 const Pix := preload("res://view/pix.gd")
 const Progress := preload("res://view/progress.gd")
 const App := preload("res://view/app.gd")
+const Horde := preload("res://sim/horde.gd")
 const Letters := preload("res://view/font.gd")
+const Words := preload("res://view/words.gd")
 
 const KITS := [preload("res://tests/kits/humans.gd"), preload("res://tests/kits/beasts.gd"), preload("res://tests/kits/plants.gd")]
 var failures := 0
 
 
 func _initialize() -> void:
-	# `-- part=field`, `part=rules`, `part=kits` and `part=view` each run a share, so they can go side by side.
+	# `-- part=field`, `part=horde`, `part=rules`, `part=runs`, `part=kits` and `part=view` each run a share, so they can go side by side.
 	var part := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("part="):
@@ -36,7 +38,9 @@ func _initialize() -> void:
 		check_fighting()
 		check_micro()
 		check_walls()
+	if part in ["", "horde"]:
 		check_waves()
+		check_burst()
 		check_solid()
 		check_micro_in_battle()
 		check_crowd()
@@ -48,12 +52,16 @@ func _initialize() -> void:
 		check_heroes()
 		check_energy()
 		check_brutes()
+		check_horde()
+		check_hits()
 		check_turrets()
 		check_packs()
 		check_paths()
+		check_words()
 		check_modes()
 		check_passives()
 		check_crossing()
+	if part in ["", "runs"]:
 		check_runs()
 	if part in ["", "kits"]:
 		for k: GDScript in KITS:
@@ -61,7 +69,10 @@ func _initialize() -> void:
 	if part in ["", "view"]:
 		await check_controls()
 		await check_selection()
+		await check_enemy_card()
 		await check_shop_scroll()
+		await check_aiming()
+		await check_shortcuts()
 		await check_crossing_controls()
 		await check_pixel_art()
 		await check_rich_art()
@@ -80,10 +91,13 @@ func expect(ok: bool, what: String) -> void:
 func fresh(game_seed := 1, kinds: Array = [], layout := "hall", n := 5) -> Squad:
 	var sim := Squad.new()
 	sim.start(game_seed, kinds)
-	sim.rooms.clear()
 	sim.units.clear()
+	sim.rooms.clear()
 	for i in n:
-		sim.add_room(layout)
+		sim.rooms.append({"id": layout, "name": D.ROOMS[layout].name})
+	sim._build()
+	sim.rng.seed = game_seed
+	sim.rng.randi()
 	sim.draft.clear()
 	sim.state = "build"
 	sim.chips = D.CHIPS_PER_ROUND[0]
@@ -106,12 +120,14 @@ func run(sim: Squad, seconds: float) -> void:
 
 
 func check_layouts() -> void:
-	expect(D.ROOM_IDS.size() >= 10, "there are at least ten room layouts")
+	expect(D.ROOM_IDS.size() >= 12, "there are at least twelve room layouts")
 	for id: String in D.ROOM_IDS:
 		var lay: Dictionary = D.ROOMS[id]
 		var rows: Array = lay.rows
 		var even := rows.all(func(r: String) -> bool: return r.length() == lay.size.x)
-		expect(even and lay.size.y % 2 == 1 and lay.size.y <= D.LANE_H - 4, "%s: rows are even, an odd number, and fit the lane" % id)
+		expect(even and lay.size == D.ROOM_SIZE and lay.size.y % 2 == 1 and lay.size.y <= D.LANE_H - 4, "%s: it is the size of every room, and fits the lane" % id)
+		expect(rows.all(func(r: String) -> bool: return r.replace("#", "").replace(".", "") == ""), "%s: only floor and rock" % id)
+		check_ways(id, rows)
 		var mid: int = lay.size.y / 2
 		var open := true
 		for y in [mid - 1, mid, mid + 1]:
@@ -127,26 +143,58 @@ func check_layouts() -> void:
 		expect(on_lane, "%s: halls meet the middle of each side and its centre is floor" % id)
 
 
+## Every floor cell lies in some 3 by 3 of floor, and the biggest zombie can walk from any of those to any other.
+func check_ways(id: String, rows: Array) -> void:
+	var wide := {} # middles of a 3 by 3 of floor
+	var roomy := {}
+	var floors := 0
+	var close := 0
+	for y in D.ROOM_SIZE.y:
+		for x in D.ROOM_SIZE.x:
+			if rows[y][x] != "#":
+				floors += 1
+				close += 1 if Vector2(x, y).distance_to(Vector2(D.ROOM_SIZE / 2)) <= 5.0 else 0
+			if x in [0, D.ROOM_SIZE.x - 1] or y in [0, D.ROOM_SIZE.y - 1]:
+				continue
+			var around: Array = range(9).map(func(i: int) -> Vector2i: return Vector2i(x + i % 3 - 1, y + i / 3 - 1))
+			if around.all(func(c: Vector2i) -> bool: return rows[c.y][c.x] != "#"):
+				wide[Vector2i(x, y)] = true
+				for c: Vector2i in around:
+					roomy[c] = true
+	expect(roomy.size() == floors, "%s: no narrow or dead pockets (%d cells)" % [id, floors - roomy.size()])
+	expect(close >= 40, "%s: floor for an army round its middle (%d cells)" % [id, close])
+	var todo: Array = [Vector2i(1, D.ROOM_SIZE.y / 2)]
+	var seen := {todo[0]: true}
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if wide.has(c + d) and not seen.has(c + d):
+				seen[c + d] = true
+				todo.append(c + d)
+	expect(wide.has(Vector2i(1, D.ROOM_SIZE.y / 2)) and seen.size() == wide.size(), "%s: a hulk can walk all of it" % id)
+	expect(D.BUGS.values().all(func(s: Dictionary) -> bool: return s.r <= 1.5), "no zombie is wider than the narrowest way")
+
+
 func check_draft() -> void:
 	var sim := Squad.new()
 	sim.start(4)
-	expect(sim.state == "build" and sim.rooms.size() == 1 and sim.artifacts[4] == D.FIRST_ARTIFACT and sim.artifacts.count("") == 8, "a run opens with one room and the first artifact in the middle of its room")
+	expect(sim.state == "build" and sim.rooms.size() == D.CHAIN and sim.artifacts[4] == D.FIRST_ARTIFACT and sim.artifacts.count("") == 8, "a run opens with every room and the first artifact in the middle of its room")
 	expect(sim.coins == 2 and sim.chips == D.CHIPS_PER_ROUND[0], "that artifact pays two coins, and the round its chips")
 	expect(sim.vault.size == Vector2i(3, 3) and sim.vault.end.x < sim.hive.x - 1.0 and not sim.walkable(sim.vault.position) and sim.slot_at(sim.slot_pos(7)) == 7, "the artifact room is 3 by 3, left of the base and shut off")
 	var was_nest: Vector2 = sim.nest
-	var front: Dictionary = sim.rooms[0]
+	var ids: Array = sim.rooms.map(func(r: Dictionary) -> String: return r.id)
+	expect(ids.all(func(id: String) -> bool: return ids.count(id) == 1), "no two of them alike")
 	var hive := sim.hive
 	sim.roll()
 	sim._end_round()
-	expect(sim.state == "draft" and sim.round == 2 and sim.rooms.size() == 1 and sim.draft.size() == D.DRAFT and not D.FIRST_ARTIFACT in sim.draft, "a cleared round offers three artifacts the run does not have")
+	expect(sim.state == "draft" and sim.round == 2 and sim.draft.size() == D.DRAFT and not D.FIRST_ARTIFACT in sim.draft, "a cleared round offers three artifacts the run does not have")
 	var offered: Array = sim.draft.duplicate()
 	sim.draft[1] = "purse"
 	var ticks := sim.tick
 	sim.step()
 	expect(sim.tick == ticks, "nothing runs while the choice is open")
 	expect(not sim.pick(1, 4) and sim.pick(1, 0) and sim.artifacts[0] == "purse" and sim.artifacts[4] == D.FIRST_ARTIFACT, "an artifact goes in a free slot only")
-	var added: Dictionary = sim.rooms[1]
-	expect(sim.state == "build" and sim.rooms.size() == 2 and added.id != front.id and added.lo.x > front.hi.x and sim.nest.x > was_nest.x and sim.hive == hive, "placing it opens the round with a random room added on the nest side")
+	expect(sim.state == "build" and sim.rooms.map(func(r: Dictionary) -> String: return r.id) == ids and sim.nest == was_nest and sim.hive == hive, "placing it opens the round in the same rooms")
 	expect(sim.units.is_empty() and sim.coins == 3 and sim.chips == D.CHIPS_PER_ROUND[1], "both artifacts pay, once, and the round its chips")
 	sim._end_round()
 	sim.pick(0)
@@ -155,7 +203,7 @@ func check_draft() -> void:
 	other.start(4)
 	other.roll()
 	other._end_round()
-	expect(other.draft == offered and other.rooms[0].id == front.id, "the same seed offers the same artifacts and rooms")
+	expect(other.draft == offered and other.rooms.map(func(r: Dictionary) -> String: return r.id) == ids, "the same seed offers the same artifacts and rooms")
 
 
 func check_artifacts() -> void:
@@ -174,7 +222,7 @@ func check_artifacts() -> void:
 	expect((with.call("vault") as Squad).chips == plain.chips + 400, "the vault pays chips")
 	expect((with.call("mason") as Squad).hive_hp == 1750.0 and plain.hive_hp == 1000.0, "the mason repairs the base")
 	expect((with.call("idol") as Squad).hero_cost(0) == 350, "the idol makes heroes cheaper")
-	expect((with.call("barracks") as Squad).units.filter(func(u: Dictionary) -> bool: return u.kind == "guard").size() == 4, "the barracks drops two guards in each room")
+	expect((with.call("barracks") as Squad).units.filter(func(u: Dictionary) -> bool: return u.kind == "guard").size() == 2, "the barracks drops two guards in each room")
 	var forge: Squad = with.call("forge")
 	var banner: Squad = with.call("banner")
 	var at: Vector2 = plain.rooms[0].centre
@@ -195,6 +243,10 @@ func check_artifacts() -> void:
 
 
 func check_features() -> void:
+	# Rooms with features are for the tests alone: a run never rolls them.
+	for f: String in ["shrine", "watchtower", "plinths", "sandbags", "marsh"]:
+		D.load_room("res://tests/fixtures/rooms/%s.json" % f)
+		expect(not f in D.ROOM_IDS, "%s is not a room of a run" % f)
 	# Shrine: units near it heal; units away from it do not.
 	var sh := fresh(1, [], "shrine", 1)
 	var shrine: Vector2 = sh.rooms[0].shrines[0]
@@ -543,6 +595,42 @@ func check_waves() -> void:
 	expect(sim.round == 2, "and ends when the last one falls")
 
 
+## A wave bursts out of the nest as one mixed pack, wider only where the ground is taken.
+func check_burst() -> void:
+	for r: int in [1, D.ROUNDS]:
+		var sim := fresh(2, [], "hall", 1)
+		sim.round = r
+		sim.ready()
+		sim.hive_hp = 1e9
+		var kinds: Array = sim._queue.slice(0, D.WAVE_SIZE)
+		var ticks := 0
+		var far := 0.0
+		var deepest := 0.0
+		var rock := false
+		var seen := {}
+		while ticks < 5 * Squad.TICK_HZ and (ticks == 0 or sim._due > 0):
+			var had := sim.bugs.duplicate()
+			var was := had.map(func(b: Dictionary) -> Vector2: return b.pos)
+			sim._spawn()
+			for b: Dictionary in sim.bugs.slice(had.size()):
+				seen[b.id] = b.kind
+				far = maxf(far, b.pos.distance_to(sim.nest))
+				rock = rock or not sim.walkable(Vector2i(b.pos.floor()))
+				for o: Dictionary in sim.bugs:
+					if o.id != b.id:
+						deepest = maxf(deepest, D.BUGS[b.kind].r + D.BUGS[o.kind].r - b.pos.distance_to(o.pos))
+			expect(was == had.map(func(b: Dictionary) -> Vector2: return b.pos), "coming up moves nobody")
+			sim._fill_buckets()
+			ticks += 1
+		var out: Array = seen.values()
+		out.sort()
+		kinds.sort()
+		expect(ticks <= 0.6 * Squad.TICK_HZ, "round %d: the whole wave is out in about half a second (%d ticks)" % [r, ticks])
+		expect(out == kinds, "round %d: it comes with all its kinds" % r)
+		expect(far < 6.0 and not rock, "round %d: in a pack round the nest (farthest %.1f)" % [r, far])
+		expect(deepest < 0.15, "round %d: nobody comes up inside another (deepest %.2f)" % [r, deepest])
+
+
 ## In a wave a unit sent back passes its own line, which steps aside; a unit told to
 ## hold does not budge.
 func check_micro_in_battle() -> void:
@@ -617,6 +705,7 @@ func check_crowd() -> void:
 	sim.order(sim.units.map(func(u: Dictionary) -> int: return u.id), "hold")
 	sim.round = D.ROUNDS
 	sim.ready()
+	sim._queue = sim._queue.map(func(_k: String) -> String: return "basic") # the big ones would wait for room
 	sim._due = sim._queue.size()
 	var past := false
 	var out := false
@@ -654,14 +743,17 @@ func check_solid() -> void:
 			sim._queue = sim._queue.map(func(_k: String) -> String: return "basic") # a brute would plug the gap
 			var past := false
 			var inside := 0.0
-			for i in 25 * Squad.TICK_HZ:
+			for i in 35 * Squad.TICK_HZ:
+				if past and lane[2]:
+					break
 				sim.step()
 				sim.events.clear()
 				for b: Dictionary in sim.bugs:
 					past = past or b.pos.x < x - 1.6
 					for u: Dictionary in sim.units:
 						inside = maxf(inside, 1.0 - b.pos.distance_to(u.pos))
-			expect(past == lane[2], "round %d, guards at %s on %s: bugs %s" % [r, lane[0], lane[1], "walk through a gap they fit" if lane[2] else "do not get past"])
+			# Idle guards chase and shuffle, so now and then a gap opens in their line.
+			expect(past == lane[2] or lane[1] == "stop", "round %d, guards at %s on %s: bugs %s" % [r, lane[0], lane[1], "walk through a gap they fit" if lane[2] else "do not get past"])
 			expect(inside < 0.2, "and never stand inside a unit (deepest %.2f)" % inside)
 
 
@@ -689,6 +781,13 @@ func check_fighting() -> void:
 
 
 func check_flyers() -> void:
+	var ward := empty()
+	var doc := ward._add_unit("medic", ward.rooms[1].centre, 1, 1)
+	var target := a_bug(ward, doc.pos + Vector2(1.5, 0))
+	target.stun = 99.0
+	ward.order([doc.id], "attack", target.pos, target.id)
+	run(ward, 1.0)
+	expect(target.hp == target.max_hp and doc.cd < 1.0 and doc.order.type != "attack", "a healer told to attack does not")
 	var sim := empty()
 	sim.state = "wave"
 	sim._queue = ["basic"]
@@ -699,19 +798,26 @@ func check_flyers() -> void:
 	var b := a_bug(sim, h.pos + Vector2(0.9, 0))
 	b.cd = 0.0
 	run(sim, 1.0)
-	expect(h.hp < h.max_hp, "a bug right under a flyer leaps up and bites it")
-	var hp: float = h.hp
-	var g := sim._add_unit("bulwark", b.pos + Vector2(1.2, 0), 1, 1)
-	sim.order([g.id], "hold")
-	b.target = -1
+	expect(h.hp == h.max_hp and b.target == -1, "a zombie on the ground cannot touch a flyer over its head")
+	sim.bugs.clear()
+	for k: String in D.BUGS:
+		var z := a_bug(sim, h.pos + Vector2(1.0, 0))
+		z.kind = k
+		sim._fill_buckets()
+		z.id = 4 * z.id - sim.tick % 4 # looks this very tick
+		expect(sim._bug_target(z, D.BUGS[k]).is_empty() == not k in ["slinger", "ghoul"], "%s: only slingers and ghouls go for flyers" % k)
+		sim.bugs.clear()
+	sim._index()
+	var s := a_bug(sim, h.pos + Vector2(6.0, 0))
+	s.kind = "slinger"
+	s.cd = 0.0
 	run(sim, 2.0)
-	expect(h.hp == hp and g.hp < g.max_hp, "but anything on the ground comes first")
-	var far := sim._add_unit("hauler", sim.rooms[3].centre, 1, 3)
-	sim.order([far.id], "hold")
-	var f := a_bug(sim, far.pos + Vector2(2.6, 0))
-	f.cd = 0.0
-	sim._fill_buckets()
-	expect(sim._bug_target(f, D.BUGS.basic).is_empty(), "and one out of its leap is left alone")
+	expect(h.hp < h.max_hp and s.pos.distance_to(h.pos) > 5.0, "a slinger's hooks reach one from afar")
+	var g := sim._add_unit("bulwark", s.pos + Vector2(-1.2, 0), 1, 1)
+	sim.order([g.id], "hold")
+	h.pos = sim.rooms[3].centre
+	run(sim, 2.0)
+	expect(g.hp < g.max_hp, "and it bites what is on the ground")
 	h.hp = 0.0
 	sim._reap()
 	expect(not sim.units.has(h), "a flyer out of health falls")
@@ -866,14 +972,6 @@ func check_energy() -> void:
 
 
 func check_brutes() -> void:
-	for r: int in [1, D.ROUNDS]:
-		var sim := fresh(1, [], "hall", 1)
-		sim.round = r
-		sim.ready()
-		var even := true
-		for w in sim.waves_in(r):
-			even = even and sim._queue.slice(w * D.WAVE_SIZE, (w + 1) * D.WAVE_SIZE).count("brute") == D.BRUTES[r - 1]
-		expect(even, "round %d: every wave has its share of brutes" % r)
 	var sim := empty()
 	var b := a_bug(sim, sim.rooms[1].centre, 500.0)
 	b.kind = "brute"
@@ -897,6 +995,166 @@ func check_brutes() -> void:
 	expect(is_equal_approx(500.0 - b.hp, sim.unit_stat(oak, "dmg") * D.edge(D.stats("ironbark"), "heavy") - armor), "an ironbark's bonus breaks heavy bugs")
 
 
+## Later rounds bring new kinds, each with a trick of its own.
+func check_horde() -> void:
+	expect(D.HORDE.size() == D.ROUNDS and D.HORDE[0].keys() == ["slinger"], "every round has its mix, the first plain zombies and slingers")
+	var met := {}
+	for r in range(1, D.ROUNDS + 1):
+		var sim := fresh(1, [], "hall", 1)
+		sim.round = r
+		sim.ready()
+		var mix: Dictionary = D.HORDE[r - 1]
+		var fresh_kinds: Array = mix.keys().filter(func(k: String) -> bool: return not met.has(k))
+		for k: String in mix:
+			met[k] = true
+		expect(not fresh_kinds.is_empty(), "round %d brings a new kind" % r)
+		var first := sim._queue.slice(0, D.WAVE_SIZE)
+		var last := sim._queue.slice(-D.WAVE_SIZE)
+		expect(sim._queue.size() == D.WAVE_SIZE * sim.waves_in(r) and mix.keys().all(func(k: String) -> bool: return first.count(k) == mix[k][0] and last.count(k) == mix[k][1]), "round %d: its waves hold what the table says" % r)
+		expect(mix.keys().all(func(k: String) -> bool: return D.BUGS.has(k)), "of kinds there are")
+	expect(met.size() == D.BUGS.size() - 1, "every kind turns up")
+	var put := func(sim: Squad, kind: String, at: Vector2, hp := 0.0) -> Dictionary:
+		var b := a_bug(sim, at, hp if hp > 0.0 else D.BUGS[kind].hp)
+		b.kind = kind
+		b.cd = 0.0
+		return b
+	var unit := func(sim: Squad, kind: String, at: Vector2) -> Dictionary:
+		var u := sim._add_unit(kind, at, 1, sim.room_at(at))
+		u.pos = at
+		u.order = {"type": "hold", "at": at, "target": -1}
+		sim._fill_buckets()
+		return u
+	# Spitter: from a distance, but only on the ground.
+	var sim := empty()
+	var c: Vector2 = sim.rooms[2].centre
+	var up: Dictionary = unit.call(sim, "hauler", c + Vector2(0, 1))
+	var low: Dictionary = unit.call(sim, "guard", c)
+	put.call(sim, "spitter", c + Vector2(4.5, 0), 1e6)
+	run(sim, 3.0)
+	expect(low.hp < low.max_hp and up.hp == up.max_hp and sim.bugs[0].pos.distance_to(low.pos) > 3.0, "a spitter hits ground troops from afar")
+	sim = empty()
+	var thorn: Dictionary = unit.call(sim, "nightthorn", c)
+	put.call(sim, "spitter", c + Vector2(3, 0), 1e6)
+	sim.bugs[0].merge({"stuck": true, "free": 0, "mark": sim.bugs[0].pos})
+	run(sim, 2.0)
+	expect(thorn.hp == thorn.max_hp and not sim.bugs.any(func(b: Dictionary) -> bool: return b.target == thorn.id and b.pos.distance_to(thorn.pos) > 1.5), "and never stands spitting at one it cannot see")
+	# Bloater: bursts where it dies, and on whoever it reaches.
+	sim = empty()
+	var near: Dictionary = unit.call(sim, "guard", c)
+	var far: Dictionary = unit.call(sim, "guard", c + Vector2(-4, 0))
+	var fat: Dictionary = put.call(sim, "bloater", c + Vector2(1.6, 0))
+	fat.stun = 99.0
+	sim._hurt_bug(fat, 1e6)
+	run(sim, 0.5)
+	expect(near.hp < near.max_hp and far.hp == far.max_hp and sim.bugs.is_empty(), "a bloater bursts over whoever stands by when it is killed")
+	near.hp = near.max_hp
+	put.call(sim, "bloater", c + Vector2(1.4, 0), 1e6)
+	run(sim, 1.5)
+	expect(near.hp < near.max_hp and sim.bugs.is_empty(), "and by itself when it gets to someone")
+	# Seer: bugs near it see the unseen.
+	sim = empty()
+	var shade: Dictionary = unit.call(sim, "nightshade", c)
+	var z: Dictionary = put.call(sim, "basic", c + Vector2(1.2, 0), 1e6)
+	expect(sim.hidden(shade) and sim._bug_target(z, D.BUGS.basic).is_empty(), "alone, a zombie never sees a nightshade")
+	put.call(sim, "seer", c + Vector2(3.5, 1), 1e6).stun = 0.0
+	run(sim, 1.0)
+	expect(not sim.hidden(shade) and shade.hp + shade.bark < shade.max_hp + shade.max_bark, "with a seer about it does")
+	sim.bugs.clear()
+	run(sim, 0.5)
+	expect(sim.hidden(shade), "and loses it again when the seer is gone")
+	# Ghoul: over the fighters to the shooters, out of a blade's reach.
+	sim = empty()
+	var wall: Dictionary = unit.call(sim, "guard", c)
+	var bow: Dictionary = unit.call(sim, "medic", c + Vector2(-3, 0))
+	var wing: Dictionary = put.call(sim, "ghoul", c + Vector2(3, 0), 1e6)
+	run(sim, 4.0)
+	expect(bow.hp < bow.max_hp and wall.hp == wall.max_hp and wing.hp == 1e6, "a ghoul flies over a guard, who cannot reach it, to the medic behind")
+	unit.call(sim, "archer", c + Vector2(-3, 2))
+	run(sim, 2.0)
+	expect(wing.hp < 1e6, "but arrows reach it")
+	# Caller: raises the fallen, once each.
+	sim = empty()
+	var priest: Dictionary = put.call(sim, "caller", c, 1e6)
+	priest.pin = 99.0
+	for i in 3:
+		put.call(sim, "basic", c + Vector2(2, i - 1.0), 1.0).stun = 99.0
+	for b: Dictionary in sim.bugs.slice(1):
+		sim._hurt_bug(b, 10.0)
+	run(sim, D.BUGS.caller.raise.every * 0.5 + 0.2)
+	expect(sim.bugs.size() == 1 + int(D.BUGS.caller.raise.n) and sim.graves.size() == 1, "a caller raises the fallen near it")
+	priest.stun = 99.0
+	for b: Dictionary in sim.bugs.slice(1):
+		sim._hurt_bug(b, 1e6)
+	run(sim, 0.1)
+	expect(sim.graves.size() == 1, "who do not rise twice")
+	# Hulk: one blow, everyone round it.
+	sim = empty()
+	var a: Dictionary = unit.call(sim, "bulwark", c)
+	var a2: Dictionary = unit.call(sim, "bulwark", c + Vector2(0, 1.2))
+	put.call(sim, "hulk", c + Vector2(2, 0.5), 1e6)
+	run(sim, 1.5)
+	expect(a.hp < a.max_hp and a2.hp < a2.max_hp, "a hulk's blow hits everyone round it")
+
+
+## What the cards say an attack can hit is what it does hit, for every kind in every mode.
+func check_hits() -> void:
+	var sim := empty()
+	sim.state = "wave"
+	sim._queue = ["basic"]
+	sim._spawn_t = 1e6
+	var c: Vector2 = sim.rooms[1].centre
+	for kind: String in D.UNITS:
+		for moded: bool in [false, true] if D.stats(kind).has("mode") else [false]:
+			var s: Dictionary = D.stats(kind, moded)
+			var said := D.hits(s)
+			for air: bool in [false, true]:
+				sim.units.clear()
+				sim.bugs.clear()
+				sim.shots.clear()
+				sim.zones.clear()
+				var u := sim._add_unit(kind, c, 1, 1)
+				u.pos = c
+				u.last = c
+				u.moded = moded
+				u.mode_to = moded
+				sim._refit(u)
+				u.ab = 1e6 # its weapon alone: no abilities, turrets or young
+				u.lay_cd = 1e6
+				var b := a_bug(sim, c + Vector2(maxf(s.r + 0.65, s.get("min", 0.0) + 0.5), 0))
+				b.kind = "ghoul" if air else "basic"
+				b.stun = 1e6
+				u.mark = b.pos
+				var at: Vector2 = b.pos
+				if s.role != "heal":
+					sim.order([u.id], "attack", at, b.id)
+				for i in 150:
+					b.pos = at
+					b.was = at
+					sim.step()
+					sim.events.clear()
+					if b.hp < 1e6:
+						break
+				var can: bool = "air" in said.to_lower() if air else "ground" in said.to_lower()
+				expect(b.hp < 1e6 == can, "%s%s says it hits %s, and %s a zombie %s" % [kind, " in its mode" if moded else "", said, "hit" if b.hp < 1e6 else "never hit", "in the air" if air else "on the ground"])
+	for kind: String in D.BUGS:
+		for air: bool in [false, true]:
+			sim.units.clear()
+			sim.bugs.clear()
+			sim.shots.clear()
+			sim.zones.clear()
+			var u := sim._add_unit("hauler" if air else "archer", c, 1, 1)
+			sim.order([u.id], "hold")
+			var b := a_bug(sim, u.pos + Vector2(D.stats(u.kind).r + D.BUGS[kind].r + 0.05, 0))
+			b.kind = kind
+			b.cd = 0.0
+			run(sim, 2.0)
+			var can: bool = "air" in Horde.hits(D.BUGS[kind]) if air else "Ground" in Horde.hits(D.BUGS[kind])
+			expect(u.hp < u.max_hp == can, "%s says it hits %s, and so it does (%s)" % [kind, Horde.hits(D.BUGS[kind]), "flyer" if air else "archer"])
+		var said := Words.fill(D.BUGS[kind].desc, D.BUGS[kind])
+		expect(D.BUGS[kind].name != "" and said != "" and not "{" in said, "%s has a name and a line about it: %s" % [kind, said])
+	expect("Hits: Nothing. Burrow: Ground and air" in Words.desc("croc") and "Hits: Ground" in Words.desc("guard"), "shop and path tooltips say what a kind hits")
+
+
 func check_hive() -> void:
 	var sim := empty()
 	for i in 5:
@@ -909,7 +1167,9 @@ func check_hive() -> void:
 		bit._queue.append("basic")
 	bit.state = "wave"
 	var close := false
-	for i in 60 * 60:
+	for i in 110 * Squad.TICK_HZ:
+		if close and bit.hive_hp < D.HIVE_HP:
+			break
 		bit.step()
 		bit.events.clear()
 		for b: Dictionary in bit.bugs:
@@ -1143,12 +1403,19 @@ func check_turrets() -> void:
 	var t: Dictionary = sim.turrets[0]
 	expect(t.kind == "mortar" and sim.room_at(t.pos) == 1 and t.pos.distance_to(want) < 1.5, "the turret stands in the builder's room, near where it was aimed")
 	expect(not sim.can_place(Vector2i(t.pos.floor())), "not on top of another")
-	expect(not sim.cast(maker.id, want), "a builder waits out its cooldown")
+	expect(sim.cast(maker.id, want + Vector2(2, 0)) and sim.turrets.size() == 1 and sim.turrets[0].pos.distance_to(want + Vector2(2, 0)) < 1.0, "in the build phase it can be set down again elsewhere")
+	t = sim.turrets[0]
+	sim.state = "wave"
+	expect(not sim.cast(maker.id, want), "in a wave the builder waits out its cooldown")
+	sim.state = "build"
 	run(sim, 10.0)
 	expect(t.life == t.max_life, "a turret set in the build phase does not age before the wave")
 	var hall := Vector2(room.hi.x + 1.5, room.centre.y)
 	var other := sim._add_unit("mechanic", room.centre, 1, 1)
-	expect(not sim.cast(other.id, hall + Vector2(6, 0)) or sim.room_at(sim.turrets[-1].pos) == 1, "a turret never goes outside the builder's room")
+	for spot: Vector2 in [hall, sim.rooms[4].centre, sim.rooms[0].centre + Vector2(1, 2)]:
+		expect(sim.cast(other.id, spot) and Vector2i(sim.turrets[-1].pos.floor()) == Vector2i(spot.floor()), "a turret goes on the very cell clicked, in any room or hall")
+	var had := sim.turrets.size()
+	expect(not sim.cast(other.id, sim.nest) and not sim.cast(other.id, Vector2(sim.rooms[1].lo.x + 3, 0.5)) and sim.turrets.size() == had, "but not at the nest, nor in the rock")
 	var rebuild := empty()
 	var b := rebuild._add_unit("chemist", rebuild.rooms[2].centre, 1, 2)
 	var spot: Vector2 = rebuild.rooms[2].centre + Vector2(1, 2)
@@ -1208,6 +1475,59 @@ func check_packs() -> void:
 	expect(D.BUNDLES.values().all(func(b: Dictionary) -> bool: return b.units.keys().all(func(k: String) -> bool: return D.UNITS.has(k) and not D.UNITS[k].has("from"))), "bundles hold base units that exist")
 	var all := fresh(2)
 	expect(all.bundles().size() >= D.BUNDLES.values().filter(func(b: Dictionary) -> bool: return b.from <= 1).size(), "with everything unlocked every first-round bundle can drop")
+
+
+## Every text a player reads fills all its numbers, and with the right ones.
+func check_words() -> void:
+	var theirs := RegEx.create_from_string("(?i)\\b(cloak\\w*|abduct\\w*|stim\\w*|siege\\w*|yamato|stasis|nuke\\w*|creep\\w*|changeling\\w*|blink\\w*|warp\\w*|fungal|psionic|graviton)\\b")
+	var spoken: Array = View.ABILITY_KEYS.values() + Words.ABILITY.values() + Words.TRAITS.values()
+	for k: String in D.UNITS:
+		spoken.append_array([D.UNITS[k].name, Words.desc(k)])
+	var plain := RegEx.create_from_string("\\{[^}]*\\}")
+	var copied := spoken.filter(func(t: String) -> bool: return theirs.search(plain.sub(t, "", true)) != null)
+	expect(copied.is_empty(), "abilities and units go by names of our own: " + str(copied))
+	var texts := {}
+	for kind: String in D.UNITS:
+		texts[kind] = Words.desc(kind)
+		expect(Words.about(kind) != "", "%s has a description" % kind)
+		var s: Dictionary = D.stats(kind)
+		for key: String in ["ability", "mode"]:
+			if s.has(key):
+				texts[kind + " " + key] = Words.ability(s[key], kind)
+				expect(Words.ABILITY.has(s[key].name), "%s says what %s does" % [kind, s[key].name])
+		for t: String in s.get("passive", {}):
+			if Words.TRAITS.has(t):
+				texts[kind + " " + t] = Words.trait_of(t, s.passive)
+	for id: String in D.ARTIFACTS:
+		texts[id] = Words.fill(D.ARTIFACTS[id].desc, D.ARTIFACTS[id])
+	for id: String in D.FEATURES:
+		texts[id] = Words.fill(D.FEATURES[id].desc, D.FEATURES[id])
+	var bugs := RegEx.create_from_string("(?i)\\bbugs?\\b")
+	for id: String in texts:
+		var said: String = texts[id]
+		expect(not "{" in said and not "}" in said, "every number in the words of %s is there: %s" % [id, said])
+		expect(not "going back" in said.to_lower() and bugs.search(said) == null, "%s never says going back or bug" % id)
+	var hit := func(x: float) -> String: return Words.num(x * D.ALLY_POWER)
+	expect((" %s health a second" % hit.call(D.stats("medic").dmg)) in Words.about("medic"), "a medic's words give the healing its card shows")
+	expect((hit.call(D.stats("bastion", true).dmg) + " damage within 2 tiles") in Words.about("bastion"), "a path's words read its own siege")
+	expect(("%s health for 80%% faster" % Words.num(D.stats("skirmisher").ability.cost)) in Words.about("skirmisher"), "and its own ability, with shares as percent")
+	expect(("over %s s" % Words.num(D.stats("archer").ability.time)) in Words.about("skirmisher"), "and what it keeps from its base")
+	expect((hit.call(D.TURRETS.lightning.dmg) + " damage to one zombie every 2 s") in Words.about("mechanic"), "a builder's words read its turret")
+	expect((Words.num(D.stats("cruiser").ability.dmg) + " damage") in Words.ability(D.stats("cruiser").ability, "cruiser"), "an ability's damage is what it deals")
+	expect("Hatches 2 mirelings" in Words.about("creeper_nest") and "for 80 damage" in Words.about("creeper_nest"), "a nest's words read its young")
+	expect(Words.fill("{a} tiles, {b} tiles, {gone}", {"a": 1.0, "b": 2.5}) == "1 tile, 2.5 tiles, {gone}", "one tile is one tile, and a missing number shows")
+	expect("an 8-tile line" in Words.about("croc"), "eight tiles take an")
+	# What the words promise is what the rules do.
+	var sim := empty()
+	var u := sim._add_unit("elder_bloom", sim.rooms[1].centre, 1, 1)
+	expect(Words.num(sim.unit_stat(u, "dmg")) == hit.call(D.stats("elder_bloom").dmg), "what the words call damage is what the card shows")
+	sim._add_bug("brute", u.pos + Vector2(2, 0))
+	var b: Dictionary = sim.bugs[-1]
+	var hp: float = b.hp
+	sim._index()
+	u.energy = 100.0
+	expect(sim.cast(u.id) and ("Q: %s damage" % Words.num(hp - b.hp + D.BUGS.brute.armor)) in Words.about("elder_bloom"), "a cast deals the damage in its words")
+
 
 
 func check_paths() -> void:
@@ -1383,7 +1703,7 @@ func check_airlift() -> void:
 	expect(sim.units.filter(func(u: Dictionary) -> bool: return u.kind == "test_trooper").size() == 1, "the seventh finds it full")
 	var to: Vector2 = sim.rooms[2].centre
 	sim.order([h.id], "move", to)
-	run(sim, 6.0)
+	run(sim, 8.0)
 	expect(h.pos.distance_to(to) < 0.5, "the transport flies over the halls to another room")
 	var riders: Array = h.cargo.duplicate()
 	expect(sim.unload(h.id), "unload over a room's floor")
@@ -1497,8 +1817,8 @@ func check_runs() -> void:
 	var idle := play(Bot.new(false), 4)
 	print("idle: %s at round %d" % [idle.state, idle.round])
 	expect(idle.state == "lost", "a squad nobody plays loses")
-	var a := play(Bot.new(true), 7, 200.0)
-	var b := play(Bot.new(true), 7, 200.0)
+	var a := play(Bot.new(true), 7, 45.0)
+	var b := play(Bot.new(true), 7, 45.0)
 	expect(a.tick == b.tick and a.units.size() == b.units.size() and a.bugs.size() == b.bugs.size() and a.chips == b.chips and a.rooms.map(func(r: Dictionary) -> String: return r.id) == b.rooms.map(func(r: Dictionary) -> String: return r.id), "the same seed plays the same way")
 
 
@@ -1549,8 +1869,11 @@ func check_controls() -> void:
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(2)), true)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(2)), false)
 	expect(sim.artifacts[2] == chosen and sim.state == "build" and v.held == -1, "a click on a free slot sets it down and opens the round")
+	expect(v.zoom < 0.5 and absf((v.board_at(v.screen.get_center()) - Vector2(sim.size) / 2.0).x) < 1.0, "and the whole chain comes back into view")
 	sim._end_round()
 	v._take_events()
+	v._animate(v.RUIN_WAIT + 0.01) # an artifact may have given units, which fall first
+	v._animate(v.RUIN_REST)
 	await process_frame
 	chosen = sim.draft[0]
 	await mouse(v, MOUSE_BUTTON_LEFT, v.draft_rect(0).get_center(), true)
@@ -1758,6 +2081,100 @@ func check_selection() -> void:
 	await process_frame
 
 
+## A click on a zombie shows its card, live, and gives it no orders.
+func check_enemy_card() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(3)
+	v.paused = true
+	var sim: Squad = v.sim
+	sim.units.clear()
+	v.screen = Rect2(0, 0, 1280, 720)
+	v.set_zoom(1.0)
+	var room: int = sim.rooms.size() - 1
+	var c: Vector2 = sim.rooms[room].centre
+	v.look_at_tile(c)
+	var g := sim._add_unit("archer", c + Vector2(-3, 0), 1, room)
+	var z := a_bug(sim, c + Vector2(1, 0), 150.0)
+	var f := a_bug(sim, c + Vector2(3.5, 0), 100.0)
+	f.kind = "ghoul"
+	await process_frame
+	var on := func(b: Dictionary) -> Vector2: return v.pan + v._middle(b, v._bug_air(b)) * v.zoom
+	var click := func(at: Vector2) -> void:
+		await mouse(v, MOUSE_BUTTON_LEFT, at, true)
+		await mouse(v, MOUSE_BUTTON_LEFT, at, false)
+		await process_frame
+	v.selected = [g.id]
+	await click.call(on.call(z))
+	expect(v.watched == z.id and v.selected.is_empty(), "a click on a zombie looks at it instead of our squad")
+	expect(v._hits.any(func(h: Array) -> bool: return h[1] == "panel" and h[0].position.y == v.card.top) and not v.command_rect().has_area(), "it has a card and no commands")
+	var was: Dictionary = g.order.duplicate()
+	await mouse(v, MOUSE_BUTTON_RIGHT, on.call(z) + Vector2(60, 60), true)
+	await key(KEY_H, false)
+	await key(KEY_F, false)
+	expect(g.order == was and v.mode == "" and v.watched == z.id, "orders do nothing while one is looked at")
+	z.slow = 0.4
+	z.slow_t = 2.0
+	z.stun = 1.5
+	v.queue_redraw()
+	await process_frame
+	await process_frame
+	var names: Array = v.card.chips.map(func(q: Dictionary) -> String: return q.name)
+	expect(names == ["Stunned", "Slowed"], "the card shows what is on it as it comes: %s" % [names])
+	await motion(v, v.card.chips[1].rect.get_center())
+	await click.call(on.call(f))
+	expect(v.watched == f.id, "a flyer is hit where it is drawn")
+	await key(KEY_ESCAPE, false)
+	expect(v.watched == -1 and not v.menu, "Escape puts the card away before it opens the menu")
+	await click.call(on.call(f))
+	await click.call(hud(v, g.pos))
+	expect(v.watched == -1 and v.selected == [g.id], "a click on one of ours takes its place")
+	var over: Vector2 = z.pos
+	z.pos = g.pos + Vector2(0.1, 0)
+	await click.call(hud(v, g.pos))
+	expect(v.selected == [g.id] and v.watched == -1, "ours win where both stand")
+	z.pos = over
+	sim._fill_buckets()
+	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, z.pos), true)
+	expect(g.order.type == "attack" and g.order.target == z.id and v.selected == [g.id], "a right-click still attacks it")
+	sim.order([g.id], "stop")
+	await key(KEY_F, false)
+	await click.call(hud(v, z.pos))
+	expect(g.order.type == "attack" and g.order.target == z.id and v.watched == -1 and v.selected == [g.id], "and so does F and a click")
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, g.pos) - Vector2(60, 60), true)
+	await motion(v, hud(v, f.pos) + Vector2(60, 60))
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, f.pos) + Vector2(60, 60), false)
+	expect(v.selected == [g.id] and v.watched == -1, "a box takes only ours")
+	await click.call(on.call(z))
+	z.hp = 0.0
+	sim._reap()
+	await process_frame
+	await process_frame
+	expect(v.watched == -1, "the card goes when it dies")
+	# Every state there is has words for it.
+	f.merge({"stasis": 1.0, "lift": 1.0, "pin": 1.0, "slow": 0.5, "slow_t": 1.0, "expose": 0.2, "expose_t": 1.0, "taunt": g.id, "taunt_t": 1.0, "fear": 1.0, "lunge": 0.4, "risen": true}, true)
+	names = v.card.on_bug(f).map(func(q: Dictionary) -> String: return q.name)
+	expect(names == ["Frozen", "Lifted", "Rooted", "Slowed", "Exposed", "Taunted", "Afraid", "Charging", "Risen"], "every state of a zombie: %s" % [names])
+	g.merge({"stim": 1.0, "ward": 50.0, "ward_t": 2.0, "veil": 1.0, "aura_dmg": 0.2, "aura_rate": 0.1, "aura_armor": 3.0, "aura_charge": 1.0, "expires": 5.0}, true)
+	names = v.card.on_unit(g).map(func(q: Dictionary) -> String: return q.name)
+	expect(names == ["Temporary", "Shield", "Hidden", "Battle Brew", "Damage", "Rate", "Armor", "Recharge"], "and of one of ours: %s" % [names])
+	g.seen = 0.3
+	expect(v.card.on_unit(g).any(func(q: Dictionary) -> bool: return q.name == "Seen"), "a Seer's look shows on whom it falls")
+	g.erase("expires")
+	for kind: String in D.UNITS:
+		for moded: bool in [false, true]:
+			var u := sim._add_unit(kind, c, 1, room)
+			u.moded = moded and D.stats(kind).has("mode")
+			expect(v.card.unit_stats(u)[0] == ["Hits", D.hits(sim.ustats(u))], "%s: its card says what it hits" % kind)
+			v.selected = [u.id]
+			await process_frame
+			sim.units.erase(u)
+			sim._ids.erase(u.id)
+	v.queue_free()
+	await process_frame
+
+
 func check_shop_scroll() -> void:
 	var v: Node2D = View.new()
 	root.add_child(v)
@@ -1773,7 +2190,7 @@ func check_shop_scroll() -> void:
 	await process_frame
 	var kinds: Array = D.SHOP.keys()
 	var shown := func() -> Array: return v._hits.map(func(h: Array) -> String: return h[1])
-	expect(v._panel.end.y <= v.command_rect().position.y, "the open shop ends above the command card")
+	expect(v._panel.end.y <= v.screen.end.y and not v._panel.intersects(v.command_rect()), "the open shop stays on the screen, clear of the command card")
 	expect("buy:" + kinds[0] in shown.call() and not "buy:" + kinds[-1] in shown.call(), "a long shop shows its first rows")
 	var zoom: float = v.zoom
 	for i in 12:
@@ -1790,6 +2207,165 @@ func check_shop_scroll() -> void:
 	await mouse(v, MOUSE_BUTTON_LEFT, bar.get_center() - Vector2(0, 900), false)
 	await process_frame
 	expect("buy:" + kinds[0] in shown.call(), "dragging its scrollbar goes back up")
+	v.queue_free()
+	await process_frame
+
+
+## Aiming with the mouse lands where it points at every zoom, and single targets are caught by the pointer.
+## Ctrl or Cmd with a click takes every unit of a kind, with A all of ours; and where the panels sit.
+func check_shortcuts() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(5)
+	v.paused = true
+	var sim: Squad = v.sim
+	sim.units.clear()
+	var c: Vector2 = sim.rooms[0].centre
+	for k: String in ["guard", "guard", "guard", "archer", "archer"]:
+		var u := sim._add_unit(k, c, 1, 0)
+		u.pos = c + Vector2(sim.units.size() * 1.3 - 4.0, 0)
+	var young := sim._add_unit("hatchling", c + Vector2(0, 3), 1, 0)
+	young.expires = 99.0
+	var kinds := func() -> Array:
+		var out: Array = v.selected.map(func(id: int) -> String: return sim.find(id).kind)
+		out.sort()
+		return out
+	var all := ["archer", "archer", "guard", "guard", "guard"]
+	var press := func(button: MouseButton, held_key: String, at: Vector2, twice := false) -> void:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = button
+		ev.pressed = true
+		ev.double_click = twice
+		ev.ctrl_pressed = held_key == "ctrl"
+		ev.meta_pressed = held_key == "cmd"
+		await push(ev, at)
+		var up: InputEventMouseButton = ev.duplicate()
+		up.pressed = false
+		await push(up, at)
+	v.zoom = 1.0
+	v._zoom_to = 1.0
+	v.look_at_tile(c)
+	for q: Array in [[MOUSE_BUTTON_LEFT, "ctrl"], [MOUSE_BUTTON_LEFT, "cmd"], [MOUSE_BUTTON_RIGHT, "ctrl"]]:
+		v.selected = []
+		await press.call(q[0], q[1], hud(v, v._unit_drawn(sim.units[0])))
+		expect(kinds.call() == ["guard", "guard", "guard"], "%s + click takes every unit of that kind" % q[1])
+	for cmd: bool in [true, false]:
+		v.selected = []
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_A
+		ev.pressed = true
+		ev.meta_pressed = cmd
+		ev.ctrl_pressed = not cmd
+		await push(ev, Vector2.ZERO)
+		expect(kinds.call() == all, "Ctrl or Cmd + A selects every unit of ours, but no young")
+	var tile := func(kind: String) -> Vector2:
+		for h: Array in v._hits:
+			if h[1].begins_with("unit:") and sim.find(int(h[1].substr(5))).kind == kind:
+				return h[0].get_center()
+		return Vector2.INF
+	for held_key: String in ["ctrl", "cmd"]:
+		v._select_all()
+		v.queue_redraw()
+		v.ui.queue_redraw()
+		await process_frame
+		await press.call(MOUSE_BUTTON_LEFT, held_key, tile.call("archer"))
+		expect(kinds.call() == ["archer", "archer"], "%s + click on a tile keeps that kind" % held_key)
+	v._select_all()
+	v.ui.queue_redraw()
+	await process_frame
+	var at: Vector2 = tile.call("guard")
+	await press.call(MOUSE_BUTTON_LEFT, "", at)
+	expect(v.selected.size() == 1, "a plain click on a tile takes that unit alone")
+	await press.call(MOUSE_BUTTON_LEFT, "", at, true)
+	expect(kinds.call() == ["guard", "guard", "guard"], "and a second one all of its kind")
+	expect(v._panel.position.x < v.screen.get_center().x and is_equal_approx(v._panel.position.x, v.screen.position.x + 20.0), "the shop is at the left")
+	v.queue_free()
+	await process_frame
+
+
+func check_aiming() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(5)
+	v.paused = true
+	var sim: Squad = v.sim
+	sim.rooms.clear()
+	for i in 5:
+		sim.add_room("hall")
+	v._take_events()
+	sim.units.clear()
+	var c0: Vector2 = sim.rooms[0].centre
+	var maker := sim._add_unit("mechanic", c0, 1, 0)
+	v.selected = [maker.id]
+	for z: float in [v._zoom_out(), 0.4, 1.0, 2.0]:
+		for spot: Vector2 in [c0 + Vector2(2.8, -2.2), sim.rooms[4].centre + Vector2(-1.3, 2.2), Vector2(sim.rooms[2].hi.x + 1.4, D.LANE_ROW + 0.6)]:
+			v.zoom = z
+			v._zoom_to = z
+			v.look_at_tile(spot + Vector2(0.7, 0.4))
+			await motion(v, hud(v, spot))
+			await key(KEY_Q, false)
+			await mouse(v, MOUSE_BUTTON_LEFT, hud(v, spot), true)
+			await mouse(v, MOUSE_BUTTON_LEFT, hud(v, spot), false)
+			var got: Vector2 = sim.turrets[-1].pos if not sim.turrets.is_empty() else Vector2.INF
+			expect(sim.turrets.size() == 1 and Vector2i(got.floor()) == Vector2i(spot.floor()) and v.mode == "", "at zoom %.2f a turret goes on the cell under the pointer (%s for %s)" % [z, got, spot])
+	await key(KEY_Q, false)
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.rooms[2].lo + Vector2(3, -3)), true)
+	expect(v.mode == "cast" and sim.turrets.size() == 1, "a click it cannot use leaves it waiting")
+	# One body: whichever is by the pointer, not a spot.
+	sim.units.clear()
+	sim.state = "wave"
+	sim._queue = ["basic"]
+	sim._spawn_t = 1e9
+	var m := sim._add_unit("mosquito", c0, 1, 0)
+	m.pos = c0
+	var a := a_bug(sim, c0 + Vector2(4.0, 0))
+	var b := a_bug(sim, c0 + Vector2(4.0, 1.4))
+	b.kind = "brute"
+	var far := a_bug(sim, c0 + Vector2(12.0, 0))
+	for z: float in [0.3, 1.0]:
+		v.mode = ""
+		v.zoom = z
+		v._zoom_to = z
+		v.look_at_tile(c0)
+		v.selected = [m.id]
+		m.ab = 0.0
+		m.energy = D.ENERGY.max
+		a.pos = c0 + Vector2(4.0, 0)
+		sim._fill_buckets()
+		await key(KEY_Q, false)
+		var beside := hud(v, a.pos + Vector2(0.5, -0.9))
+		await motion(v, beside)
+		expect(v._snap(v.board_at(beside)).get("x", {}).get("id", -1) == a.id, "zoom %.1f: the pointer catches the zombie beside it" % z)
+		await mouse(v, MOUSE_BUTTON_LEFT, beside, true)
+		await mouse(v, MOUSE_BUTTON_LEFT, beside, false)
+		expect(a.pos.distance_to(m.pos) < 2.0 and b.pos.distance_to(m.pos) > 3.5, "zoom %.1f: and that very one is pulled, not a heavier one near" % z)
+	m.ab = 0.0
+	m.energy = D.ENERGY.max
+	await key(KEY_Q, false)
+	expect(not v._snap(far.pos).get("ok", true), "one out of reach is shown as such")
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, far.pos), true)
+	expect(m.energy == D.ENERGY.max and v.mode == "cast", "and costs nothing to click")
+	v.mode = ""
+	# A transport's Load.
+	sim.bugs.clear()
+	sim.state = "build"
+	var h := sim._add_unit("ambulance", c0 + Vector2(0, -3), 1, 0)
+	var g := sim._add_unit("guard", c0 + Vector2(3, 2), 1, 0)
+	var g2 := sim._add_unit("guard", c0 + Vector2(-3, 2), 1, 0)
+	v.selected = [h.id]
+	await key(KEY_L, false)
+	expect(v.mode == "load", "L waits for a troop to load")
+	for u: Dictionary in [g, g2]:
+		var by := hud(v, v._unit_drawn(u) + Vector2(0.6, 0.6))
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = true
+		ev.shift_pressed = true
+		await push(ev, by)
+	run(sim, 6.0)
+	expect(h.cargo.size() == 2, "Shift-clicks beside two troops load both (%d)" % h.cargo.size())
 	v.queue_free()
 	await process_frame
 

@@ -2,7 +2,7 @@ extends Node2D
 ## Squad defense on screen. Between rounds the player picks an artifact and places it in the room
 ## left of the base. The squad is commanded like in an RTS, in the build phase and in battle.
 ## Left-drag box-selects, a click picks one unit
-## (double-click: every one of its kind) or focuses the room under it, right-click moves or attacks
+## (double-click: every one of its kind), shows the enemy under it, or focuses the room under it, right-click moves or attacks
 ## the enemy under it, F then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
 ## (siege; a mode with a circle waits for a click, and Shift+E moves the circle). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
 ## 1-9 recalls it. Tab goes from room to room. WASD, arrow keys or
@@ -20,7 +20,9 @@ const Pix := preload("res://view/pix.gd")
 const Attacks := preload("res://view/attacks.gd")
 const Flair := preload("res://view/flair.gd")
 const Kits := preload("res://view/kits.gd")
+const Words := preload("res://view/words.gd")
 const Rich := preload("res://view/rich.gd")
+const Card := preload("res://view/card.gd")
 const RichFloor := preload("res://view/rich_floor.gd")
 
 signal leave
@@ -37,7 +39,8 @@ const ZOOM_SCROLL := 1.04 # and one unit of trackpad scroll
 const SPEEDS := [0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0] # the admin panel's dial
 const SEL_COLS := 8 # selected units across a page of the selection panel
 const SEL_ROWS := 2
-const CARD_H := 100.0 # the card about a single selected unit
+const PANEL_W := 482.0 # the widest the panel at the bottom gets
+const TIP_W := 380.0 # where a tooltip's lines wrap
 const RUIN_WAIT := 0.4 # seconds from the last bug falling to everything blowing up
 const RUIN_REST := 1.4 # and to look at what is left before the artifact cards come up
 const SIM_BUDGET := 24000 # microseconds of a frame the sim may take before the game slows down instead
@@ -52,12 +55,14 @@ const SHOP_SCROLL := 30.0 # HUD units per unit of trackpad scroll
 const AMBER := Color("f59e0b")
 const SELECT := Color("22c55e")
 const MARK_TIME := 0.45 # how long a click marker stays
-const ABILITY_KEYS := {"brace": "Brace", "volley": "Volley", "napalm": "Napalm", "mend": "Mend", "charge": "Charge",
-	"rampart": "Rampart", "nova": "Nova", "meteor": "Meteor", "quake": "Quake", "build": "Build", "barrage": "Barrage", "siege": "Siege", "burrow": "Burrow",
-	"hop": "Seed hop", "stim": "Stim", "storm": "Spore storm", "dominate": "Take over", "copy": "Copy", "dig": "Dig", "shield": "Shield", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow",
-	"cloak": "Cloak", "yamato": "Sun cannon", "nuke": "Nuke", "land": "Land", "defend": "Defend", "fungus": "Fungus", "changeling": "Changeling",
-	"abduct": "Abduct", "shade": "Shade", "nova_ball": "Nova ball", "lift": "Lift", "align": "Align", "stasis": "Stasis trap", "phase": "Phase field",
-	"watch": "Watch", "timewarp": "Time warp"}
+## What players see each ability called; the ids in the data are only for the code.
+const ABILITY_KEYS := {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
+	"rampart": "Thorn Wall", "nova": "Bloom Burst", "meteor": "Falling Star", "quake": "Earthshake", "build": "Set Turret", "barrage": "Rocket Rain", "siege": "Anchor", "burrow": "Go to Ground",
+	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow",
+	"cloak": "Smoke Veil", "yamato": "Sun Cannon", "nuke": "Doomfall", "land": "Walker Form", "defend": "Kill Circle", "fungus": "Root Rot", "changeling": "Send Impostor",
+	"abduct": "Tongue Snare", "shade": "Afterimage", "nova_ball": "Rolling Sun", "lift": "Updraft", "align": "Burning Focus", "stasis": "Frost Trap", "phase": "Root Gate",
+	"watch": "Wide Eye", "timewarp": "Heavy Air"}
+const ABILITY_BY_PACK := {"hop:humans": "Jet Leap"} # where one ability has another name in one pack
 ## Fluent emoji on each ability's button.
 const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
 	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "burrow": "🕳️", "brace": "🛡️", "napalm": "🔥",
@@ -65,7 +70,9 @@ const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍�
 	"cloak": "👻", "yamato": "☀️", "nuke": "☢️", "land": "🛬", "defend": "🎯", "fungus": "🍄", "changeling": "🎭", "abduct": "👅", "shade": "👤",
 	"nova_ball": "🔮", "lift": "🛸", "align": "🔺", "stasis": "🧊", "phase": "🌀", "watch": "👁️", "timewarp": "⏰"}
 const HEADROOM := {"sun_reed": 20, "chopper": 10, "cruiser": 13, "storm_lotus": 13, "canopy_ark": 14, "seed_gate": 9, "burstpod": 8, "sporecap": 7, "glaive_fern": 6, "gazer": 5} # art pixels a head stands over its canvas
-const PICKS := ["lift", "abduct", "yamato", "dominate"] # abilities that take the bug nearest the click
+const SNAP := 2.5 # tiles from the pointer a single target is caught at
+const SNAP_PX := 48.0 # and HUD units, for when the map is small
+const TOUCH_PX := 11.0 # HUD units round a body a click still hits
 const NO_PLATE := ["burrow", "land", "defend", "phase", "watch"] # modes that need no footing under the unit
 const CREEP := Color("6b3f5e") # creep's purple-brown
 const BARK := Color("38bdf8")
@@ -73,15 +80,13 @@ const ENERGY := Color("d46bf5")
 const RELIC_FPS := 7.0 # frames a second of an artifact's idle
 ## Stats a path's card compares with its base kind, and their short labels.
 const PATH_STATS := [["hp", "HP"], ["dmg", "DMG"], ["range", "RNG"], ["rate", "SPD"], ["speed", "MOVE"]]
-const TRAITS := {"hidden": "Unseen", "charge": "Charge", "lock": "Lock on", "spawn": "Hatches", "mine": "Mines", "armor": "Armor", "taunt": "Taunt", "chill": "Slow", "aura": "Aura", "thorns": "Thorns", "regen": "Regen", "death": "Blast",
-	"toss": "Tosses charges", "rest_regen": "Heals at rest", "sight": "Sight", "sow": "Sows young", "corrupt": "Corrupts", "consume": "Drinks allies",
-	"stride": "Walks over all", "ramp": "Heats up", "warp": "Warps troops in", "canopy": "Hides allies", "drones": "Drones", "mingle": "Goes among bugs", "salvo": "Salvo", "sting": "Stings"}
 
 var sim: Squad
 var unlocked: Array = [] # base kinds this player has; empty means every kind
 var focus := 0 # the room Tab goes on from
 var _ruin: Array = [] # a cleared round's army and turrets still to blow up: {body, turret}
 var _ruin_left := 0.0 # seconds until the cards or the end screen may show
+var _last_tile := {"t": -9.0, "id": -1, "of": []} # the last tile of the selection panel clicked, and what was selected
 var _page := 0 # the open page of the selection panel
 var held := -1 # the offered artifact picked up to place, or -1
 var _reported := false
@@ -97,13 +102,15 @@ var pan := Vector2.ZERO
 var paused := false
 var menu := false
 var selected: Array = []
+var watched := -1 # the bug whose card shows while nothing of ours is selected, or -1
 var groups := {}
-var mode := "" # "", "attack", "cast", "circle", "tunnel" or "regrow": the next left click is an order
+var mode := "" # "", "attack", "cast", "circle", "load", "tunnel" or "regrow": the next left click is an order
 var ui: Node2D
 var fx := Fx.new()
 var anim := Anim.new()
 var atk: Attacks = Flair.new() if Rich.on else Attacks.new()
 var kits := Kits.new()
+var card := Card.new()
 
 var _terrain: Node2D
 var admin := false # the admin panel is open (Ctrl or Cmd + Shift + S)
@@ -159,6 +166,8 @@ func _col(kind: String) -> Color:
 func _name(kind: String) -> String:
 	if D.UNITS.has(kind):
 		return D.UNITS[kind].get("name", kind)
+	if D.BUGS.has(kind):
+		return D.BUGS[kind].name
 	return kind.capitalize()
 
 
@@ -241,6 +250,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	atk.v = self
 	kits.v = self
+	card.v = self
 	_terrain = Node2D.new()
 	_terrain.show_behind_parent = true
 	_terrain.draw.connect(_draw_terrain)
@@ -295,8 +305,20 @@ static func levels_for(stretch: float) -> Array:
 	return out
 
 
+## The zoom that shows the whole chain, from the artifact room to the nest.
+func _zoom_out() -> float:
+	return minf(ZOOM_MIN, (screen.size.x - 24.0) / maxf(1.0, sim.size.x * TILE))
+
+
+## The whole chain in view, as every run opens.
+func see_all() -> void:
+	zoom = _zoom_out()
+	look_at_tile(Vector2(sim.size.x / 2.0, D.LANE_ROW + 0.5) - Vector2(0, 34.0 / zoom / TILE)) # clear of the shop
+	_pan_seen = pan
+
+
 func set_zoom(z: float) -> void:
-	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
+	zoom = clampf(z, _zoom_out(), ZOOM_MAX)
 	var best := INF
 	for l: float in _levels:
 		if absf(l - z) < best:
@@ -315,6 +337,7 @@ func restart(game_seed := 0) -> void:
 	focus = 0
 	held = -1
 	selected = []
+	watched = -1
 	groups.clear()
 	mode = ""
 	menu = false
@@ -330,7 +353,9 @@ func restart(game_seed := 0) -> void:
 	_ruin.clear()
 	_ruin_left = 0.0
 	_terrain.queue_redraw()
-	set_zoom(zoom)
+	sim.events = sim.events.filter(func(e: Dictionary) -> bool: return e.type != "room")
+	focus = sim.rooms.size() - 1
+	see_all()
 
 
 func focus_room() -> int:
@@ -355,7 +380,7 @@ func px(v: Vector2) -> Vector2:
 
 
 func board_at(hud: Vector2) -> Vector2:
-	return (hud - pan) / zoom / TILE
+	return (hud - position) / zoom / TILE # position, not pan: the board is drawn on whole pixels
 
 
 func look_at_tile(at: Vector2) -> void:
@@ -378,7 +403,7 @@ func _clamp() -> void:
 
 ## Zooms by `f` around `at`, times the player's zoom speed; the view glides there.
 func _zoom_at(at: Vector2, f: float) -> void:
-	_zoom_to = clampf(_zoom_to * pow(f, pow(1.5, zoom_speed - ZOOM_SPEED)), ZOOM_MIN, ZOOM_MAX)
+	_zoom_to = clampf(_zoom_to * pow(f, pow(1.5, zoom_speed - ZOOM_SPEED)), _zoom_out(), ZOOM_MAX)
 	_zoom_pin = at
 
 
@@ -439,10 +464,12 @@ func _process(delta: float) -> void:
 	for u: Dictionary in sim.units:
 		alive[u.id] = true
 	selected = selected.filter(func(id: int) -> bool: return alive.has(id))
+	if not selected.is_empty() or not sim.find(watched).has("slow"):
+		watched = -1
 	if sim.creep_ver != _creep_seen and _ruin_left <= 0.0:
 		_creep_seen = sim.creep_ver
 		_creep_layer.queue_redraw()
-	if mode in ["tunnel", "regrow"] and _crossing(_lead()) != mode or mode in ["cast", "circle"] and selected.is_empty():
+	if mode in ["tunnel", "regrow"] and _crossing(_lead()) != mode or mode in ["cast", "circle", "load"] and selected.is_empty():
 		mode = ""
 	queue_redraw()
 	ui.queue_redraw()
@@ -631,9 +658,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var b := event as InputEventMouseButton
 		if b.button_index == MOUSE_BUTTON_LEFT:
 			if b.pressed:
-				_left_down(_mouse, b.shift_pressed, b.double_click)
+				_left_down(_mouse, b.shift_pressed, b.double_click, b.ctrl_pressed or b.meta_pressed)
 			else:
-				_left_up(_mouse, b.shift_pressed, b.ctrl_pressed)
+				_left_up(_mouse, b.shift_pressed, b.ctrl_pressed or b.meta_pressed)
+		elif b.button_index == MOUSE_BUTTON_RIGHT and b.pressed and b.ctrl_pressed and held < 0 and mode == "" and not menu and _similar_at(_mouse, b.shift_pressed):
+			pass # macOS turns a Ctrl+click into a right click
 		elif b.button_index == MOUSE_BUTTON_RIGHT and b.pressed and not menu:
 			if held >= 0 or mode != "":
 				held = -1
@@ -667,6 +696,8 @@ func _key(k: InputEventKey) -> void:
 			held = -1
 		elif mode != "":
 			mode = ""
+		elif watched != -1 and not menu:
+			watched = -1
 		else:
 			menu = not menu
 		return
@@ -682,9 +713,14 @@ func _key(k: InputEventKey) -> void:
 		return
 	if menu:
 		return
+	if k.keycode == KEY_A and (k.ctrl_pressed or k.meta_pressed):
+		_select_all()
+		return
 	match k.keycode:
 		KEY_Q:
 			_ability()
+		KEY_L:
+			_load()
 		KEY_F:
 			if not selected.is_empty():
 				mode = "attack"
@@ -701,8 +737,7 @@ func _key(k: InputEventKey) -> void:
 				look_at_tile(sim.rooms[focus].centre)
 				_pan_seen = pan
 		KEY_F2:
-			selected = sim.units.map(func(u: Dictionary) -> int: return u.id)
-			_page = 0
+			_select_all()
 		KEY_R:
 			if _crossing(_lead()) != "":
 				_cross()
@@ -733,6 +768,12 @@ func _key(k: InputEventKey) -> void:
 			_last_group = {"t": _time, "n": n}
 
 
+## L: a transport waits for the troop it should fetch.
+func _load() -> void:
+	if selected.any(func(id: int) -> bool: return sim.carry(sim.find(id)) > 0 if not sim.find(id).is_empty() else false):
+		mode = "load"
+
+
 ## H: the selection stands where it is, whatever comes.
 func _hold() -> void:
 	sim.order(selected, "hold")
@@ -749,7 +790,9 @@ func _ability() -> void:
 		return
 	var a: Dictionary = s.ability
 	if Squad.aimed(a):
-		mode = "cast"
+		# With everyone recharging there is nothing to aim.
+		if not _caster(board_at(_mouse)).is_empty():
+			mode = "cast"
 		return
 	for id: int in selected:
 		var u := sim.find(id)
@@ -800,6 +843,80 @@ func _lead() -> Dictionary:
 	return sim.find(selected[0]) if not selected.is_empty() else {}
 
 
+## A click with an ability waiting for one. A click it cannot use is marked and leaves it waiting.
+func _cast_at(p: Vector2, again: bool) -> void:
+	var u := _caster(p)
+	var to := p
+	var target := -1
+	if u.is_empty():
+		mode = ""
+		return
+	if sim.ustats(u).ability.name in Squad.SINGLE:
+		var got := _snap(p)
+		if not got.get("ok", false):
+			_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+			return
+		u = got.u
+		to = got.x.pos
+		target = got.x.id
+	if not sim.cast(u.id, to, target):
+		_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+		return
+	_marks.append({"pos": px(to), "col": _col(u.kind), "t": 0.0})
+	mode = "cast" if again and not _caster(p).is_empty() else ""
+
+
+## The one body a click at `p` would take, for an ability that takes a single one or a transport's
+## Load: {x: it, u: who takes it, ok: whether it can be taken}. Bodies in reach come before nearer ones out
+## of it; empty with none near the pointer.
+func _snap(p: Vector2) -> Dictionary:
+	var lead := _lead()
+	if lead.is_empty():
+		return {}
+	var load := mode == "load"
+	var a: Dictionary = sim.ustats(lead).get("ability", {})
+	var takers: Array = selected.map(func(id: int) -> Dictionary: return sim.find(id)).filter(func(u: Dictionary) -> bool:
+		return not u.is_empty() and (sim.carry(u) > 0 if load else u.kind == lead.kind and sim.can_use(u)))
+	var span := maxf(SNAP, SNAP_PX / zoom / TILE)
+	var near: Array = []
+	for x: Dictionary in sim.units if load or a.get("name", "") == "copy" else sim.bugs:
+		var at: Vector2 = _unit_drawn(x) if x.has("rank") else _middle(x, _bug_air(x)) / TILE
+		var d := at.distance_to(p)
+		if d <= span and x.hp > 0.0 and not (load and not sim.can_board(x)) and not x.has("expires"):
+			near.append([d, x])
+	near.sort_custom(func(l: Array, r: Array) -> bool: return l[0] < r[0])
+	for q: Array in near:
+		var best := {}
+		for u: Dictionary in takers:
+			var ok: bool = sim.cargo_slots(u) + sim.slots(q[1].kind) <= sim.carry(u) and u.id != q[1].id if load else sim.can_take(u, a, q[1])
+			if ok and (best.is_empty() or u.pos.distance_squared_to(q[1].pos) < best.pos.distance_squared_to(q[1].pos)):
+				best = u
+		if not best.is_empty():
+			return {"x": q[1], "u": best, "ok": true}
+	return {} if near.is_empty() else {"x": near[0][1], "u": lead, "ok": false}
+
+
+## Corners drawn round the body `got` (from _snap) holds, and a line from who would take it.
+func _draw_snap(got: Dictionary, col: Color) -> void:
+	if got.is_empty():
+		return
+	var x: Dictionary = got.x
+	var ours: bool = x.has("rank")
+	var c: Vector2 = px(_unit_drawn(x)) if ours else _middle(x, _bug_air(x))
+	var d: Vector2 = _unit_dims(x) if ours else _bug_dims(x)
+	var tone: Color = SELECT if got.ok else Ui.BAD
+	var wide := maxi(1, roundi(0.7 / zoom))
+	if got.ok:
+		Pix.line(self, px(_unit_drawn(got.u)), c, Color(col, 0.6), wide)
+	var half := d * 0.5 + Vector2.ONE * (3.0 + sin(_time * 8.0)) * T
+	half = half.max(Vector2.ONE * 9.0 / zoom)
+	var arm := maxf(half.x * 0.45, 2.0 * T)
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var k := c + half * s
+		Pix.line(self, k, k - Vector2(arm * s.x, 0), tone, wide + 1)
+		Pix.line(self, k, k - Vector2(0, arm * s.y), tone, wide + 1)
+
+
 ## Smart cast: of the selected units of the lead's kind that are ready, the one nearest the spot.
 func _caster(p: Vector2) -> Dictionary:
 	var lead := _lead()
@@ -811,7 +928,44 @@ func _caster(p: Vector2) -> Dictionary:
 	return best
 
 
-func _left_down(at: Vector2, shift: bool, double: bool) -> void:
+## Selects every unit like the one at `at`: on the board all of its kind in view (added to the
+## selection with `more`), on a tile of the selection panel those of its kind in the selection.
+func _similar_at(at: Vector2, more := false) -> bool:
+	var hit := _tap_ui(at, true)
+	if hit.begins_with("unit:"):
+		_keep_kind(int(hit.substr(5)), selected)
+		return true
+	if hit != "" or sim.state == "draft" or sim.over():
+		return false
+	var u := _unit_under(board_at(at))
+	if u.is_empty():
+		return false
+	var like := _in_view(u.kind)
+	selected = selected + like.filter(func(id: int) -> bool: return not id in selected) if more else like
+	_page = 0
+	watched = -1
+	return true
+
+
+func _in_view(kind: String) -> Array:
+	var view := Rect2(board_at(screen.position), screen.size / zoom / TILE)
+	return sim.units.filter(func(u: Dictionary) -> bool: return u.kind == kind and not u.has("expires") and view.has_point(u.pos)).map(func(u: Dictionary) -> int: return u.id)
+
+
+func _keep_kind(id: int, from: Array) -> void:
+	var kind: String = sim.find(id).get("kind", "")
+	selected = from.filter(func(i: int) -> bool: return sim.find(i).get("kind", "") == kind)
+	_page = 0
+
+
+## Every unit of ours, but not the young, which live on their own.
+func _select_all() -> void:
+	selected = sim.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).map(func(u: Dictionary) -> int: return u.id)
+	_page = 0
+	watched = -1
+
+
+func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	if menu or sim.over():
 		_tap_ui(at, false)
 		return
@@ -825,6 +979,13 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 		_shop_grab = at.y - thumb.position.y if on else thumb.size.y / 2.0
 		_drag_shop(at)
 		return
+	# A second click on a tile of the selection panel, or one with Ctrl, keeps all of that kind.
+	if double and _time - _last_tile.t < 0.35 and _tap_ui(at, true) != "" and not sim.find(_last_tile.id).is_empty():
+		_keep_kind(_last_tile.id, _last_tile.of)
+		return
+	if ctrl and _tap_ui(at, true).begins_with("unit:"):
+		_similar_at(at)
+		return
 	var hit := _tap_ui(at, false)
 	if hit != "":
 		return
@@ -836,10 +997,16 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 		mode = "attack" if shift else ""
 		return
 	if mode == "cast":
-		var caster := _caster(p)
-		if not caster.is_empty() and sim.cast(caster.id, p):
-			_marks.append({"pos": px(p), "col": _col(caster.kind), "t": 0.0})
-		mode = "cast" if shift else ""
+		_cast_at(p, shift)
+		return
+	if mode == "load":
+		var got := _snap(p)
+		if got.get("ok", false):
+			sim.order([got.u.id], "load", got.x.pos, got.x.id, shift)
+			_marks.append({"pos": px(got.x.pos), "col": SELECT, "t": 0.0})
+			mode = "load" if shift else ""
+		else:
+			_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
 		return
 	if mode == "circle":
 		var lead := _lead()
@@ -865,18 +1032,20 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	_box = {}
 	var r := Rect2(box.from, Vector2.ZERO).expand(at)
 	var picked: Array = []
+	var foe := -1
 	if r.size.length() < 6.0:
 		var u := _unit_under(board_at(at))
 		if not u.is_empty():
 			picked = [u.id]
 			if ctrl or box.double or (_last_click.id == u.id and _time - _last_click.t < 0.35):
-				var view := Rect2(board_at(screen.position), screen.size / zoom / TILE)
-				picked = sim.units.filter(func(v: Dictionary) -> bool: return v.kind == u.kind and not v.has("expires") and view.has_point(v.pos)).map(func(v: Dictionary) -> int: return v.id)
+				picked = _in_view(u.kind)
 			_last_click = {"t": _time, "id": u.id}
 			if u.room >= 0:
 				focus = u.room
 		elif sim.room_at(board_at(at)) >= 0:
 			focus = sim.room_at(board_at(at))
+		if u.is_empty():
+			foe = _bug_drawn(board_at(at)).get("id", -1)
 	else:
 		# A box takes every unit whose body it touches, not just those whose middle is inside.
 		for u: Dictionary in sim.units:
@@ -884,6 +1053,9 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			var rad: float = D.stats(u.kind).r * TILE * zoom
 			if not u.has("expires") and c.clamp(r.position, r.end).distance_to(c) <= rad:
 				picked.append(u.id)
+	# A bug is only looked at: it takes the place of our selection, but never joins it.
+	if not shift or selected.is_empty():
+		watched = foe
 	if shift:
 		for id: int in picked:
 			if id in selected and picked.size() == 1 and not ctrl:
@@ -903,7 +1075,7 @@ func _unit_under(p: Vector2) -> Dictionary:
 		var d: float = _unit_drawn(u).distance_to(p)
 		if u.has("expires"):
 			continue # young live on their own
-		var reach: float = maxf(D.stats(u.kind).r + 0.25, _unit_dims(u).x * 0.4 / TILE)
+		var reach: float = maxf(maxf(D.stats(u.kind).r + 0.25, _unit_dims(u).x * 0.4 / TILE), TOUCH_PX / zoom / TILE)
 		if d < reach and d < bd:
 			bd = d
 			best = u
@@ -913,8 +1085,20 @@ func _unit_under(p: Vector2) -> Dictionary:
 ## The bug drawn under `p` (tiles).
 func _bug_under(p: Vector2) -> Dictionary:
 	var best := {}
-	for b: Dictionary in sim.near(p, 0.3):
+	for b: Dictionary in sim.near(p, maxf(0.3, TOUCH_PX / zoom / TILE)):
 		if best.is_empty() or b.pos.distance_squared_to(p) < best.pos.distance_squared_to(p):
+			best = b
+	return best
+
+
+## The bug whose drawn body is under `p` (tiles): a flyer is hit where it hovers.
+func _bug_drawn(p: Vector2) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for b: Dictionary in sim.bugs:
+		var d: float = (_middle(b, _bug_air(b)) / TILE).distance_to(p)
+		if d < bd and d < maxf(D.BUGS[b.kind].r, _bug_dims(b).x * 0.4 / TILE):
+			bd = d
 			best = b
 	return best
 
@@ -977,6 +1161,7 @@ func _place_artifact(at: Vector2) -> void:
 	var slot := sim.slot_at(board_at(at))
 	if held >= 0 and slot >= 0 and sim.pick(held, slot):
 		held = -1
+		see_all()
 
 
 ## A picked-up artifact goes in the artifact room, which then sits below the cards.
@@ -1006,7 +1191,8 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 		elif action == "shop":
 			_shop_open = not _shop_open
 		elif action.begins_with("unit:"):
-			selected = [int(action.substr(5))]
+			_last_tile = {"t": _time, "id": int(action.substr(5)), "of": selected}
+			selected = [_last_tile.id]
 		elif action.begins_with("page:"):
 			_page = int(action.substr(5))
 		elif action.begins_with("speed:"):
@@ -1026,6 +1212,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			"leave": leave.emit()
 			"ability": _ability()
 			"hold": _hold()
+			"load": _load()
 			"mode": _mode(Input.is_key_pressed(KEY_SHIFT))
 			"cross": _cross()
 		return action
@@ -1247,6 +1434,9 @@ func _draw() -> void:
 			_draw_unit_floor(u)
 	for b: Dictionary in sim.bugs:
 		_draw_shadow(stands(b), _bug_dims(b), 1.0 if _bug_up(b) else 0.0)
+		if b.id == watched:
+			var d := _bug_dims(b)
+			Pix.ring(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), maxf(6 * T, d.x * 0.45) + 2 * T, Ui.BAD, 1, 0.5)
 	for u: Dictionary in sim.units + doomed:
 		if kits.high(u) <= 0.0 and not sim.under(u):
 			_draw_unit(u, base)
@@ -1282,10 +1472,14 @@ func _draw() -> void:
 	if mode != "":
 		var p := px(board_at(_mouse))
 		var col: Color = Ui.BAD if mode == "attack" else _col(_lead().get("kind", ""))
-		Pix.ring(self, p, 14.0, col)
-		Pix.line(self, p - Vector2(20, 0), p - Vector2(8, 0), col)
-		Pix.line(self, p + Vector2(8, 0), p + Vector2(20, 0), col)
-		if mode == "cast":
+		var held_ability: String = sim.ustats(_lead()).get("ability", {}).get("name", "") if mode == "cast" and not _lead().is_empty() else ""
+		if mode != "load" and held_ability != "build" and not held_ability in Squad.SINGLE:
+			Pix.ring(self, p, 14.0, col)
+			Pix.line(self, p - Vector2(20, 0), p - Vector2(8, 0), col)
+			Pix.line(self, p + Vector2(8, 0), p + Vector2(20, 0), col)
+		if mode == "load":
+			_draw_snap(_snap(board_at(_mouse)), col)
+		elif mode == "cast":
 			_draw_aim(col)
 		elif mode == "circle":
 			_draw_circle_aim()
@@ -1305,39 +1499,30 @@ func _draw_aim(col: Color) -> void:
 	var name: String = a.get("name", "")
 	if name == "build":
 		# The cell the turret would go on, and how far it will reach.
-		var spot := sim._build_spot(u, u.pos + (p - u.pos).limit_length(float(a.get("reach", a.get("range", 6.0)))))
+		var spot := sim._build_spot(u, p)
 		var ok := spot.x >= 0
 		var at := px(Vector2(spot) + Vector2(0.5, 0.5)) if ok else px(p)
-		var c2 := Color(Ui.ACCENT if ok else Ui.BAD, 0.7)
-		Pix.ring(self, at, D.TURRETS[a.turret].range * TILE, c2)
-		var cell := Rect2(at - Vector2.ONE * TILE * 0.5, Vector2.ONE * TILE)
-		Pix.box(self, cell, 2, Color(c2, 0.15))
+		var c2 := Color(SELECT if ok else Ui.BAD, 0.85)
+		var wide := 1 if zoom >= 0.7 else ceili(1.0 / zoom) # lines stay visible on a small map
+		Pix.ring(self, at, D.TURRETS[a.turret].range * TILE, Color(c2, 0.6), wide)
+		var side := maxf(TILE, 16.0 / zoom)
+		var cell := Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+		Pix.box(self, cell, 2, Color(c2, 0.2))
+		if ok:
+			Sprites.draw(self, a.turret, 0, at - Vector2(0, 2 * T), TILE, 0.0, fx.base, Color(1, 1, 1, 0.65))
 		Pix.box_line(self, cell, 2, c2)
+		if not ok:
+			Pix.line(self, cell.position, cell.end, c2, wide + 1)
+			Pix.line(self, Vector2(cell.end.x, cell.position.y), Vector2(cell.position.x, cell.end.y), c2, wide + 1)
 		return
-	if name in ["copy", "dig"]:
+	if name == "dig":
 		Pix.ring(self, px(p), a.get("radius", 1.0) * TILE, Color(col, 0.7))
 		return
 	var reach := float(a.get("reach", a.get("range", 6.0)))
 	var goal: Vector2 = u.pos + (p - u.pos).limit_length(reach)
 	Pix.ring(self, px(u.pos), reach * TILE, Color(col, 0.4))
-	if name in PICKS:
-		# The kits' own pick, so the bug shown is the bug taken.
-		var b: Dictionary = {}
-		match name:
-			"abduct": b = Squad.KITS[1]._prey(sim, u, a, goal)
-			"yamato": b = Squad.KITS[0]._toughest(sim, goal, D.PICK, true)
-			"lift": b = Squad.KITS[2]._bug_at(sim, goal)
-			_: b = sim._bug_near(goal)
-		if b.is_empty():
-			Pix.ring(self, px(goal), D.PICK * TILE, Color(col, 0.45))
-			return
-		var d := _bug_dims(b)
-		var c := _middle(b, _bug_air(b))
-		Pix.line(self, px(_unit_drawn(u)), c, Color(col, 0.45))
-		Pix.ring(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), d.x * 0.5 + 2 * T, SELECT, 2, 0.5)
-		for i in 4:
-			var q := Vector2.from_angle(i * PI / 2.0 + PI / 4.0)
-			Pix.tri(self, c + q * (d.x * 0.62 + (2.0 + sin(_time * 8.0)) * T), q.angle() + PI, 5 * T, 4 * T, SELECT)
+	if name in Squad.SINGLE:
+		_draw_snap(_snap(p), col)
 		return
 	Pix.line(self, px(u.pos), px(goal), Color(col, 0.3))
 	var r: float = a.get("radius", 0.0)
@@ -1624,10 +1809,6 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 	var s: Dictionary = D.BUGS[b.kind]
 	var air := _bug_air(b)
 	var c := _middle(b, air)
-	var prey: Dictionary = sim.find(b.target) if b.biting else {}
-	if prey.get("air", false):
-		# It leaps to claw at a flyer.
-		c.y -= LIFT * T * absf(sin((_time * D.BUGS[b.kind].rate + b.id * 0.37) * PI))
 	if air:
 		var d := _bug_dims(b)
 		Pix.line(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
@@ -1680,7 +1861,7 @@ func _draw_ui() -> void:
 		return
 	_room_badges()
 	if admin:
-		_draw_admin(Vector2(s.position.x + 20, top + BAR_H + 12))
+		_draw_admin(Vector2(s.end.x - 20 - 232, top + BAR_H + 12))
 	if sim.state == "build":
 		var r := Rect2(end + 10, top, 132, BAR_H)
 		_button(r, "Ready", "ready", true)
@@ -1697,7 +1878,7 @@ func _draw_ui() -> void:
 		_artifact_tip()
 		var f := sim.feature_at(board_at(_mouse))
 		if f != "":
-			_draw_tip(Rect2(_mouse - Vector2(0, 8), Vector2.ZERO), D.FEATURES[f].name, D.FEATURES[f].desc)
+			_draw_tip(Rect2(_mouse - Vector2(0, 8), Vector2.ZERO), D.FEATURES[f].name, Words.fill(D.FEATURES[f].desc, D.FEATURES[f]))
 	if _toast.t > 0.0:
 		var w := Ui.text_w(_toast.text) + 44
 		var r := Rect2(Vector2(s.get_center().x - w / 2.0, top + BAR_H + 14), Vector2(w, 50))
@@ -1755,16 +1936,17 @@ func _hot(r: Rect2) -> bool:
 	return r.has_point(_mouse) and _box.is_empty()
 
 
-## Right side: the coin gachas, the chip gachas and the troop shop for the room in view, folded
-## behind a button. The panel ends above the command card; the shop's list scrolls in what is left.
+## Top left, under the round: the coin gachas, the chip gachas and the troop shop for the room in view, folded
+## behind a button. The shop's list scrolls in what is left of the screen's height.
 func _draw_draw_panel() -> void:
 	var w := 288.0
-	var x := screen.end.x - 20 - w
+	var x := screen.position.x + 20
 	var y := screen.position.y + 18 + BAR_H + 12
 	var shop: Array = D.SHOP.keys().filter(func(k: String) -> bool: return sim.allows(k))
 	var h := 14 + 40 + 2 * 62 + 50 + 8
 	if _shop_open:
-		var low := screen.end.y - 20 if selected.is_empty() else command_rect().position.y - 12
+		# In a narrow window it stops above the selection panel.
+		var low := screen.end.y - 20 - (0.0 if screen.get_center().x - PANEL_W / 2.0 > x + w + 12 or selected.is_empty() and watched == -1 else 156.0)
 		_shop_long = ceili(shop.size() / 5.0) * SHOP_ROW - 6
 		_shop_view = Rect2(x + 14, y + h - 8, w - 34, clampf(low - 14 - (y + h - 8), SHOP_ROW, _shop_long))
 		h += _shop_view.size.y + 6
@@ -1808,6 +1990,7 @@ func _draw_shop(shop: Array) -> void:
 	RenderingServer.canvas_item_set_custom_rect(item, true, _shop_view)
 	RenderingServer.canvas_item_set_clip(item, true)
 	RenderingServer.canvas_item_add_clip_ignore(item, false)
+	var tip := []
 	for i in shop.size():
 		var kind: String = shop[i]
 		var r := Rect2(_shop_view.position + Vector2((i % 5) * 52.0, (i / 5) * SHOP_ROW - _shop_at), Vector2(46, 52))
@@ -1819,11 +2002,15 @@ func _draw_shop(shop: Array) -> void:
 		_icon(ui, kind, r.get_center() - Vector2(0, 7), 28)
 		Ui.text(ui, r.get_center() + Vector2(0, 17), str(D.SHOP[kind]), Ui.TINY, Ui.TEXT if on else Ui.FAINT)
 		_hits.append([seen, "buy:" + kind])
+		if _hot(seen):
+			tip = [seen, kind]
 	RenderingServer.canvas_item_add_clip_ignore(item, true)
 	var thumb := _shop_thumb()
 	if thumb.has_area():
 		Ui.box(ui, Rect2(thumb.position.x, _shop_view.position.y, thumb.size.x, _shop_view.size.y), Ui.EMPTY, 0, Ui.INK, 0)
 		Ui.box(ui, thumb, Ui.FAINT if _shop_grab == INF else Ui.MUTED, 0)
+	if not tip.is_empty():
+		_draw_tip(tip[0], _name(tip[1]), Words.desc(tip[1]))
 
 
 ## Bottom right, as in StarCraft: the command card, empty when the lead unit has nothing to press.
@@ -1890,19 +2077,22 @@ func _commands(lead: Dictionary) -> Array:
 	if not a.is_empty():
 		var auto: bool = a.get("auto", false)
 		out.append({"slot": out.size(), "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + a.name,
-			"title": ABILITY_KEYS.get(a.name, a.name.capitalize()), "text": ability_text(a), "hot": mode == "cast" or a.name == "cloak" and lead.veil > 0.0 or lead.get("aligned", 0.0) > 0.0,
+			"title": ability_name(a.name, lead.kind), "text": Words.ability(a, lead.kind), "hot": mode == "cast" or a.name == "cloak" and lead.veil > 0.0 or lead.get("aligned", 0.0) > 0.0,
 			"wait": clampf(maxf(lead.ab / maxf(0.01, a.get("cd", 0.0)), 1.0 - lead.energy / maxf(1.0, a.get("energy", 0.0)) if a.has("energy") else 0.0), 0.0, 1.0)})
 	var md: Dictionary = s.get("mode", {})
 	if not md.is_empty():
 		out.append({"slot": out.size(), "action": "mode", "key": "E", "glyph": ABILITY_GLYPH.get(md.name, "🎯"), "px": "icon_" + md.name,
-			"title": ABILITY_KEYS.get(md.name, md.name.capitalize()), "text": ability_text(md),
+			"title": ability_name(md.name, lead.kind), "text": Words.ability(md, lead.kind),
 			"hot": mode == "circle" or (lead.mode_to if lead.shift > 0.0 else lead.moded),
 			"wait": clampf(lead.shift / md.time, 0.0, 1.0) if lead.shift > 0.0 else 0.0})
+	if sim.carry(lead) > 0:
+		out.append({"slot": out.size(), "action": "load", "key": "L", "glyph": "📦", "px": "icon_load", "title": "Load",
+			"text": "Then click a ground unit: it is picked up. Shift-click picks up several.", "hot": mode == "load", "wait": 1.0 if sim.cargo_slots(lead) >= sim.carry(lead) else 0.0})
 	var cross := _cross_button(lead)
 	if not cross.is_empty():
 		cross.slot = out.size()
 		out.append(cross)
-	# The bottom row: this kind's paths, bought for every selected unit; there is no going back.
+	# The bottom row: this kind's paths, bought for every selected unit.
 	var kind := path_kind()
 	var row := 0 if out.is_empty() else 10
 	if kind != "":
@@ -1911,88 +2101,21 @@ func _commands(lead: Dictionary) -> Array:
 			var v: String = paths[i]
 			var cost: int = D.stats(v).cost
 			out.append({"slot": row + i, "action": "path:" + v, "key": "", "kind": v, "cost": cost, "hot": false, "wait": 0.0,
-				"title": "Become %s" % _name(v), "text": "%s\n%s\n%d chips per unit. There is no going back." % [_desc(v), path_gist(kind, v), cost]})
+				"title": "Become %s" % _name(v), "text": "%s\n%s\n%d chips per unit." % [Words.desc(v), path_gist(kind, v), cost]})
 	return out
 
 
-## A kind's description from its pack, for tooltips, and its weight with any bonus some bug can suffer.
-func _desc(kind: String) -> String:
-	if not D.UNITS.has(kind):
-		return ""
-	var s: Dictionary = D.stats(kind, true)
-	var out: String = s.get("weight", "").capitalize()
-	for w: String in s.get("bonus", {}):
-		if s.bonus[w] > 0.0 and D.BUGS.values().any(func(b: Dictionary) -> bool: return b.weight == w):
-			out += ", +%s damage to %s" % [_num(s.bonus[w]), w]
-	return "%s\n%s" % [s.get("desc", ""), out]
-
-
-## What an ability does, for its tooltip.
-func ability_text(a: Dictionary) -> String:
-	var said: String = {
-		"volley": "Rains arrows on a spot.",
-		"charge": "Throws a charge that blows up after a short fuse.",
-		"mend": "Heals nearby allies.",
-		"quake": "Stuns and hits everything around it.",
-		"build": "Sets down a %s turret near the spot. Place it in prep;\nduring a wave the builder rebuilds it by itself." % _name(a.get("turret", "")),
-		"rampart": "Raises a stone wall across the lane.",
-		"nova": "Stuns and hurts everything nearby.",
-		"meteor": "Calls a meteor down on a spot after a moment.",
-		"barrage": "Fires a barrage that stuns where it lands.",
-		"siege": "Roots in place for long range and splash, with a\nblind spot up close. Instant in prep, slow in a wave.",
-		"burrow": _burrow_text(a),
-		"stim": "Trades a little health for faster shots and feet.",
-		"dominate": "Takes over the bug nearest the spot. It fights\nfor you for %d s." % roundi(a.get("time", 0.0)),
-		"copy": "Grows a second one of the troop you click, with\nless health, for %d s. Not heroes." % roundi(a.get("time", 0.0)),
-		"dig": "Click any other room: digs there with the %d\nground allies nearest it." % int(a.get("n", 0)),
-		"shield": "Shields every ally around it: soaks %d damage\nfor %d s." % [roundi(a.get("soak", 0.0)), roundi(a.get("time", 0.0))],
-		"fear": "Every bug around it runs away for %d s." % roundi(a.get("time", 0.0)),
-		"storm": "A storm of spores that hurts every bug standing in it.",
-		"hop": "Blinks to a spot in its room, or through a hall\ninto the next room.",
-		"cloak": "Unseen while its energy lasts: bugs leave it alone.\nDrains %s energy a second. Use it again to end it." % _num(a.get("drain", 0.0)),
-		"yamato": "Charges for %s s, then one colossal shot at the bug\nnearest the spot: %d damage." % [_num(a.get("charge", 0.0)), roundi(a.get("dmg", 0.0))],
-		"nuke": "Marks a spot. %s s later a bomb falls on it:\n%d damage to everything in a wide circle." % [_num(a.get("fuse", 0.0)), roundi(a.get("dmg", 0.0))],
-		"land": "Lands as a walker with a fast short gun for light\nbugs, or takes off again. Instant in prep, slow in a wave.",
-		"defend": "Pick a circle: it hits only what is inside, one bug at\na time, extremely hard. E stows it, Shift+E moves it.",
-		"fungus": "Roots every bug in the burst to the spot for %s s\nand hurts it for %d." % [_num(a.get("time", 0.0)), roundi(a.get("dmg", 0.0))],
-		"changeling": "Sends out a changeling for %d s. Bugs take it for\ntheir own, and those round it take more damage." % roundi(a.get("life", 0.0)),
-		"abduct": "Its tongue yanks one bug to the spot below it, the\nheaviest first, whatever it weighs.",
-		"shade": "Sends a shade to a spot. %s s later she is\nwhere the shade is." % _num(a.get("time", 0.0)),
-		"nova_ball": "Rolls a ball of light to a spot, where it goes off:\n%d damage to everything near." % roundi(a.get("dmg", 0.0)),
-		"lift": "Lifts one bug off the ground, helpless, for up to\n%s s. It does nothing else meanwhile." % _num(a.get("time", 0.0)),
-		"align": "Burns %d%% harder against heavy bugs for %s s." % [roundi(a.get("more", 0.0) * 100.0), _num(a.get("time", 0.0))],
-		"stasis": "Sets a trap. The first bug to touch it freezes with\neverything round it for %s s." % _num(a.get("time", 0.0)),
-		"phase": "Stands still and opens a field: troops for this area\narrive under it, even in battle.",
-		"watch": "Stands still and sees much farther. Bugs in its\nsight take more damage.",
-		"timewarp": "A field of slow time for %s s: bugs in it crawl." % _num(a.get("time", 0.0)),
-	}.get(a.name, "")
-	if a.get("auto", false):
-		said += "\nFires by itself."
-	if a.has("energy"):
-		said += "\nCosts %d energy." % roundi(a.energy)
-	elif a.has("cd") and a.cd > 0.0 and not a.get("auto", false):
-		said += "\nCooldown %d s." % roundi(a.cd)
-	return said
-
-
-## What digging in does depends on who digs: some fight from the ground and some only hide there.
-func _burrow_text(a: Dictionary) -> String:
-	var to: Dictionary = a.get("set", {})
-	var said := "Digs in, unseen; everyone walks over it.\n"
-	if to.has("line"):
-		said += "Shoots spines from under the ground."
-	elif float(to.get("dmg", 0.0)) > 0.0:
-		said += "Fires one huge homing missile, then reloads for %d s." % roundi(1.0 / maxf(0.01, to.get("rate", 1.0)))
-	else:
-		said += "Heals very fast, but does not fight."
-	return said + "\nInstant in prep, slow in a wave."
+static func ability_name(id: String, kind: String) -> String:
+	return ABILITY_BY_PACK.get("%s:%s" % [id, D.stats(kind).get("pack", "")], ABILITY_KEYS.get(id, id.capitalize()))
 
 
 ## A tooltip above `r`: a title line and up to a few lines of text, kept on screen.
 func _draw_tip(r: Rect2, title: String, body: String) -> void:
-	var lines := body.split("\n", false)
+	var lines: Array = []
+	for part: String in body.split("\n", false):
+		lines.append_array(_wrap(part, TIP_W))
 	var w := Ui.text_w(title) + 28.0
-	for l in lines:
+	for l: String in lines:
 		w = maxf(w, Ui.prose_w(l) + 28.0)
 	var h := 36.0 + lines.size() * 19.0
 	var at := Vector2(clampf(r.get_center().x - w / 2.0, screen.position.x + 8, screen.end.x - w - 8), r.position.y - h - 10)
@@ -2016,16 +2139,16 @@ func path_gist(kind: String, v: String) -> String:
 			var y: float = sb.get(st[0], 0.0)
 			if x > 0.0 and absf(y - x) / x > 0.05 and (not moded or st[0] != "hp"):
 				var label: String = (ABILITY_KEYS.get(a.mode.name, "") + " " if moded else "") + st[1]
-				deltas.append([absf(y - x) / x, "%s %s" % [label, _num(y)]])
+				deltas.append([absf(y - x) / x, "%s %s" % [label, _num(y * (D.ALLY_POWER if st[0] == "dmg" else 1.0))]])
 	deltas.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
 	var out: Array = deltas.slice(0, 2).map(func(d: Array) -> String: return d[1])
 	if D.stats(v, true).get("stun", 0.0) > D.stats(kind, true).get("stun", 0.0):
 		out.append("Stun")
 	var pa: Dictionary = a.get("passive", {})
 	var pb: Dictionary = b.get("passive", {})
-	for t: String in TRAITS:
+	for t: String in Words.TRAITS:
 		if pb.has(t) and (not pa.has(t) or (t == "armor" and pb.armor > pa.armor)):
-			out.append(TRAITS[t] + (" %d" % pb.armor if t == "armor" else ""))
+			out.append(Words.trait_of(t, pb))
 			break
 	var ab: Dictionary = b.get("ability", {})
 	if a.has("ability") and ab.is_empty():
@@ -2038,21 +2161,32 @@ func path_gist(kind: String, v: String) -> String:
 
 
 func _num(x: float) -> String:
-	return str(int(x)) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
+	return Words.num(x)
+
+
+## Where a panel `w` wide at the bottom starts: in the middle of the screen, or as near it as the
+## command card leaves room for.
+func centred(w: float) -> float:
+	return maxf(screen.position.x + 20, minf(screen.get_center().x - w / 2.0, command_rect().position.x - 16 - w))
 
 
 ## Bottom middle: the selected units as tiles, SEL_COLS by SEL_ROWS to a page with numbered tabs above
 ## them, or a card about the one unit that is selected. A tile picks that unit alone.
 func _draw_selection() -> void:
 	if selected.is_empty():
+		var foe := sim.find(watched)
+		if foe.has("slow"):
+			card.bug(foe)
 		return
 	if selected.size() == 1:
-		_draw_unit_card(sim.find(selected[0]))
+		var one := sim.find(selected[0])
+		if not one.is_empty():
+			card.unit(one)
 		return
 	var cell := 50.0
 	var left := screen.position.x + 20
 	var right := command_rect().position.x - 16
-	var cols := clampi(int((right - left - 20) / cell), 1, SEL_COLS)
+	var cols := clampi(int((minf(right - left, PANEL_W) - 20) / cell), 1, SEL_COLS)
 	var per := cols * SEL_ROWS
 	var pages := ceili(selected.size() / float(per))
 	_page = clampi(_page, 0, pages - 1)
@@ -2061,7 +2195,7 @@ func _draw_selection() -> void:
 	var tabs := 28.0 if pages > 1 else 0.0
 	var w := (cols if pages > 1 else mini(selected.size(), cols)) * cell + 20
 	var h := rows * cell + 16 + tabs
-	var box := Rect2(clampf((left + right) / 2.0 - w / 2.0, left, right - w), screen.end.y - 20 - h, w, h)
+	var box := Rect2(centred(w), screen.end.y - 20 - h, w, h)
 	Ui.panel(ui, box)
 	_hits.append([box, "panel"])
 	if pages > 1:
@@ -2085,57 +2219,24 @@ func _draw_selection() -> void:
 		if r.has_point(_mouse):
 			tip = [r, u.kind]
 	if not tip.is_empty():
-		_draw_tip(Rect2(Vector2(tip[0].position.x, box.position.y), tip[0].size), _name(tip[1]), _desc(tip[1]))
-
-
-## The one selected unit: its picture, name, health, damage and tags; its description on hover.
-func _draw_unit_card(u: Dictionary) -> void:
-	if u.is_empty():
-		return
-	var tags := unit_tags(u)
-	var hurts := damage_text(u)
-	var wide := 0.0
-	for t: String in tags:
-		wide += Ui.text_w(t, Ui.TINY) + 16
-	var name := _name(u.kind)
-	var inner := maxf(190.0, maxf(wide - 4, maxf(Ui.text_w(name), Ui.text_w(hurts))))
-	var left := screen.position.x + 20
-	var right := command_rect().position.x - 16
-	var w := 10 + 76 + 12 + inner + 14
-	var box := Rect2(clampf((left + right) / 2.0 - w / 2.0, left, maxf(left, right - w)), screen.end.y - 20 - CARD_H, w, CARD_H)
-	Ui.panel(ui, box)
-	_hits.append([box, "panel"])
-	var pic := Rect2(box.position + Vector2(10, 12), Vector2(76, 76))
-	Ui.slot(ui, pic)
-	_icon(ui, u.kind, pic.get_center(), 56)
-	var at := box.position + Vector2(98, 0)
-	Ui.text(ui, at + Vector2(0, 20), name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	var k: float = clampf(u.hp / u.max_hp, 0.0, 1.0)
-	var life := "%d/%d" % [ceili(u.hp), roundi(u.max_hp)]
-	Ui.text(ui, at + Vector2(inner, 40), life, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	Ui.bar(ui, Rect2(at + Vector2(0, 36), Vector2(inner - Ui.text_w(life, Ui.TINY) - 10, 4 * Ui.P)), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
-	Ui.text(ui, at + Vector2(0, 59), hurts, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	var x := 0.0
-	for t: String in tags:
-		var r := Rect2(at + Vector2(x, 72), Vector2(Ui.text_w(t, Ui.TINY) + 12, 18))
-		Ui.slot(ui, r)
-		Ui.text(ui, r.get_center(), t, Ui.TINY, Ui.MUTED)
-		x += r.size.x + 4
-	if _hot(box):
-		_draw_tip(box, name, _desc(u.kind))
+		_draw_tip(Rect2(Vector2(tip[0].position.x, box.position.y), tip[0].size), _name(tip[1]), Words.desc(tip[1]))
 
 
 ## What a hit of this unit does right now, buffs and mode counted: "26 damage, +10 vs heavy".
 func damage_text(u: Dictionary) -> String:
 	var s := sim.ustats(u)
-	if float(s.get("dmg", 0.0)) <= 0.0 or s.has("carry"):
+	var p: Dictionary = s.get("passive", {})
+	if p.has("drones"):
+		return "%s damage ×%d drones" % [_num(p.drones.dmg * pow(D.RANK_MULT, u.rank - 1) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER), int(p.drones.n)]
+	if not D.armed(s) and s.role != "heal":
 		return "No attack"
 	var hit := sim.unit_stat(u, "dmg")
 	if s.role == "heal":
 		return "Heals %s/s" % _num(hit)
-	var said := "%s damage" % _num(hit) + ("/s" if s.role == "cone" else "")
-	if s.get("multi", 1) > 1:
-		said += " ×%d" % s.multi
+	var said := "%s damage" % _num(hit) + ("/s" if s.role in ["cone", "beam"] else "")
+	var shots := maxi(int(s.get("multi", 1)), maxi(int(p.get("salvo", 1)), 2 if s.get("double", false) else 1))
+	if shots > 1:
+		said += " ×%d" % shots
 	for weight: String in s.get("bonus", {}):
 		said += ", +%s vs %s" % [_num(hit * (D.edge(s, weight) - 1.0)), weight]
 	return said
@@ -2150,7 +2251,7 @@ func unit_tags(u: Dictionary) -> Array:
 	elif s.get("ability", {}).get("name", "") == "build":
 		out.append("Builder")
 	else:
-		out.append({"melee": "Melee", "ranged": "Ranged", "lob": "Lobber", "cone": "Cone", "heal": "Healer"}.get(s.role, "Melee"))
+		out.append({"melee": "Melee", "ranged": "Ranged", "lob": "Lobber", "cone": "Cone", "beam": "Beam", "heal": "Healer"}.get(s.role, "Melee"))
 		if s.get("splash", 0.0) > 0.0 or s.has("cleave"):
 			out.append("Splash")
 	if u.air:
@@ -2218,7 +2319,7 @@ func _draw_draft() -> void:
 		elif pic != null:
 			_pixel_icon(ui, pic, Vector2(r.get_center().x, r.position.y + 72), 84.0)
 		Ui.text(ui, Vector2(r.get_center().x, r.position.y + 146), a.name, Ui.BODY, Ui.TEXT)
-		var lines := _wrap(a.desc, r.size.x - 32)
+		var lines := _wrap(Words.fill(a.desc, a), r.size.x - 32)
 		for k in lines.size():
 			Ui.prose(ui, Vector2(r.get_center().x - Ui.prose_w(lines[k]) / 2.0, r.position.y + 176 + k * 20), lines[k], Ui.MUTED)
 		_hits.append([r, "draft:%d" % i])
@@ -2242,7 +2343,7 @@ func _artifact_tip() -> void:
 	var slot := sim.slot_at(board_at(_mouse))
 	if slot >= 0 and sim.artifacts[slot] != "" and not menu:
 		var a: Dictionary = D.ARTIFACTS[sim.artifacts[slot]]
-		_draw_tip(Rect2(_mouse - Vector2(0, 8), Vector2.ZERO), a.name, a.desc)
+		_draw_tip(Rect2(_mouse - Vector2(0, 8), Vector2.ZERO), a.name, Words.fill(a.desc, a))
 
 
 func _wrap(s: String, w: float) -> Array:
@@ -2305,7 +2406,7 @@ func _draw_end() -> void:
 	_button(Rect2(Vector2(c.x - 188, box.end.y - 80), Vector2(180, 54)), "Play again", "restart", true)
 	_button(Rect2(Vector2(c.x + 8, box.end.y - 80), Vector2(180, 54)), "Leave", "leave")
 	if not tip.is_empty():
-		_draw_tip(tip[0], _name(tip[1]), _desc(tip[1]))
+		_draw_tip(tip[0], _name(tip[1]), Words.desc(tip[1]))
 
 
 # --- crossing rooms: airlift, creep and tunnels, the root network, bark ---
@@ -2370,11 +2471,11 @@ func _cross_button(lead: Dictionary) -> Dictionary:
 	match how:
 		"unload":
 			var used := sim.cargo_slots(lead)
-			b.text = "Drops everyone aboard onto the room below.\nRight-click a unit to pick it up; right-click this\nwith ground units selected to board. %d/%d slots." % [used, sim.carry(lead)]
+			b.text = "Drops everyone aboard onto the room below.\nRight-click a unit to pick it up; right-click this\nwith ground units selected to board. A troop takes 1 slot,\na big unit 2, a vehicle 3. %d/%d slots." % [used, sim.carry(lead)]
 			if used == 0 or sim.room_at(lead.pos) < 0:
 				b.wait = 1.0
 		"tunnel":
-			b.text = "Digs to any spot in another room, creep or\nnone. Can't be hit underground." if sim.deep(lead) else "Burrows from creep and surfaces on creep\nin another room. Can't be hit underground."
+			b.text = "Digs to any spot in another room, mire or\nnone. Can't be hit underground." if sim.deep(lead) else "Digs down in the mire and comes up in the mire\nin another room. Can't be hit underground."
 			if not selected.any(func(id: int) -> bool: return sim.can_tunnel(sim.find(id))):
 				b.wait = 1.0
 		"regrow":
@@ -2594,12 +2695,10 @@ func _draw_cargo_panel() -> void:
 	if h.is_empty() or sim.carry(h) <= 0 or h.cargo.is_empty():
 		return
 	var cell := 50.0
-	var left := screen.position.x + 20
-	var right := command_rect().position.x - 16
 	var n: int = h.cargo.size()
 	var w := n * cell + 20
-	var x := clampf((left + right) / 2.0 - w / 2.0, left, right - w)
-	var y := screen.end.y - 20 - CARD_H - 8 - (cell + 16)
+	var x := centred(w)
+	var y := card.top - 8 - (cell + 16)
 	Ui.panel(ui, Rect2(x, y, w, cell + 16))
 	for i in n:
 		var p: Dictionary = h.cargo[i]

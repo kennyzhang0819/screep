@@ -7,7 +7,7 @@ Every unit does the job of the StarCraft II unit it comes from, so no two feel a
 - Every unit and bug has a `weight`: `light` (flesh, small, quick) or `heavy` (plated or huge).
 - `bonus` is extra damage a hit does to one weight: `"bonus": {"light": 9}`. It works on every kind of attack.
 - The zombie is light, and its bite does extra to light units (`BUGS.basic.bonus`). So light units want to be fast, far away or many, and heavy ones hold the line.
-- The brute is heavy: big, slow, few in each wave (`BRUTES`), with armor that takes a flat share off every hit (never more than 80% of it). Many small hits do little to it; big hits and a bonus against heavy break it.
+- Brutes and hulks are heavy: big and slow, with armor that takes a flat share off every hit (never more than 80% of it). Many small hits do little to them; big hits and a bonus against heavy break them. All the zombies are in [../enemies.md](../enemies.md).
 - **It must show.** Light units are drawn small or medium in cloth, leather, bare skin, hide, leaf or petal, with no metal plate; what they carry may be metal. Heavy units are medium or big, in plate, shell, stone or thick bark. `tests/squad_check.gd` checks the drawn sizes.
 
 ## Energy
@@ -17,7 +17,7 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 ## Flyers
 
 - Flyers pass over rock and ground bodies but push apart from each other, so they cannot stack.
-- A bug with nothing on the ground to bite leaps at a flyer within a tile of it (`AIR_BITE`). So flyers are safe behind or above a line that holds, and bleed when they hover alone over the horde.
+- Zombies on the ground cannot touch a flyer, but for the slinger, whose hooks reach 6.5 tiles. Ghouls fly themselves and fight in the air. Melee units on the ground cannot reach a ghoul.
 
 ## Humans
 

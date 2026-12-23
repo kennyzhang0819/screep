@@ -9,7 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import core, fx
 
 MODULES = ["common", "humans", "machines", "structures", "beasts", "plants", "icons",
-           "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new"]
+           "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new",
+           "zombies_big", "zombies_new"]
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or MODULES:

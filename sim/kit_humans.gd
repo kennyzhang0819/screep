@@ -143,6 +143,8 @@ static func _charging(sim: RefCounted, u: Dictionary) -> bool:
 
 ## The bug with the most health left within `r` of `at`, or with `closest` the one nearest it.
 static func _toughest(sim: RefCounted, at: Vector2, r: float, closest := false) -> Dictionary:
+	if sim.aimed_at != -1:
+		return sim.find(sim.aimed_at)
 	var best := {}
 	var top := -INF
 	for b: Dictionary in sim.near(at, r):

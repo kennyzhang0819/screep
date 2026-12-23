@@ -5,7 +5,7 @@
   "units": {
     "thornblade": {
       "name": "Thornblade",
-      "desc": "Walking briar that charges in, dazing every bug around where it lands. Bark regrows between fights.",
+      "desc": "Charges zombies up to {passive.charge.range} tiles away and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s.",
       "emoji": "🌵",
       "color": "4d7c0f",
       "shop": 130,
@@ -34,7 +34,7 @@
     },
     "bramble": {
       "name": "Bramble Strider",
-      "desc": "Shoots thorns from range. Q: seed hop, a short blink to a spot.",
+      "desc": "Shoots thorns. Q: leaps up to {ability.range} tiles.",
       "emoji": "🌿",
       "color": "65a30d",
       "shop": 150,
@@ -62,7 +62,7 @@
     },
     "bulb": {
       "name": "Bulb Ward",
-      "desc": "Hardly fights: armours every ally near it. Q: grows a short wall bugs cannot pass.",
+      "desc": "Allies within {passive.aura.radius} tiles take {passive.aura.armor} less damage from every bite. Q: grows a wall {ability.len} tiles long with {ability.hp} health for {ability.time} s.",
       "emoji": "🌷",
       "color": "db2777",
       "shop": 150,
@@ -98,7 +98,7 @@
     },
     "ironbark": {
       "name": "Ironbark",
-      "desc": "Walking oak with an armour-breaking cannon. The first bite raises a barrier that soaks a burst.",
+      "desc": "Walking oak with an armor-breaking cannon. When bitten it raises a barrier that soaks {passive.barrier.soak} damage for {passive.barrier.time} s, once every {passive.barrier.every} s.",
       "emoji": "🌲",
       "color": "78350f",
       "shop": 300,
@@ -129,7 +129,7 @@
     },
     "sporecaller": {
       "name": "Sporecaller",
-      "desc": "Frail, and barely fights. Q: a spore storm that melts every bug standing in it.",
+      "desc": "Frail. Q: a rain of rot that deals {ability.dmg} damage over {ability.time} s to every zombie within {ability.radius} tiles.",
       "emoji": "🍄",
       "color": "dc2626",
       "shop": 200,
@@ -159,7 +159,7 @@
     },
     "heartwood": {
       "name": "Heartwood",
-      "desc": "Rooted tree; roots its room, so plants there can regrow in any other rooted room.",
+      "desc": "Cannot move. Roots its room: plants there can regrow in any other rooted room, in {game:regrow_time} s.",
       "emoji": "🌳",
       "color": "15803d",
       "shop": 300,
@@ -185,7 +185,7 @@
     },
     "glaive_fern": {
       "name": "Glaive Fern",
-      "desc": "Throws leaf glaives, strong against light. Q: sends her shade to a spot; a moment later she is where it stands.",
+      "desc": "Throws leaf glaives. Q: sends her shade up to {ability.reach} tiles away; {ability.time} s later she is where it stands.",
       "emoji": "🌱",
       "color": "16a34a",
       "shop": 140,
@@ -211,7 +211,7 @@
     },
     "sun_reed": {
       "name": "Sun Reed",
-      "desc": "Walks on tall thin legs over rock, ledges and bodies, into any area. Its beam sweeps sideways and burns a wide row.",
+      "desc": "Walks over rock, ledges and bodies, into any room. Its beam burns every zombie up to {sweep.half} tiles to either side of its target.",
       "emoji": "🌾",
       "color": "f59e0b",
       "shop": 350,
@@ -237,7 +237,7 @@
     },
     "burstpod": {
       "name": "Burstpod",
-      "desc": "No attack. Q: rolls a ball of light to a spot, where it goes off with a massive blast.",
+      "desc": "No attack. Q: rolls a ball of light up to {ability.reach} tiles that goes off for {ability.dmg} damage within {ability.radius} tiles.",
       "emoji": "🔮",
       "color": "c026d3",
       "shop": 300,
@@ -262,7 +262,7 @@
     },
     "nightthorn": {
       "name": "Nightthorn",
-      "desc": "No bug can see it. Very slow, enormous cuts. Q: a short blink.",
+      "desc": "Zombies cannot see it. One huge cut every {rate/} s. Q: leaps up to {ability.range} tiles.",
       "emoji": "🌙",
       "color": "4c1d95",
       "shop": 260,
@@ -286,7 +286,7 @@
     },
     "watchpod": {
       "name": "Watchpod",
-      "desc": "Tiny, unarmed and unseen: bugs in its sight take more damage. E: stands still and sees much farther.",
+      "desc": "Unarmed flyer that zombies cannot see. Zombies within {passive.sight.radius} tiles take {passive.sight.more%} more damage. E: stands still and sees {mode:passive.sight.radius} tiles.",
       "emoji": "🧿",
       "color": "0891b2",
       "shop": 100,
@@ -321,7 +321,7 @@
     },
     "kite_bloom": {
       "name": "Kite Bloom",
-      "desc": "Very fast flyer that shoots twice. Q: lifts one bug off the ground, helpless, for as long as it holds on.",
+      "desc": "Flies {speed} tiles a second and fires 2 shots at a time. Q: lifts one zombie off the ground, helpless, for up to {ability.time} s.",
       "emoji": "🪁",
       "color": "38bdf8",
       "shop": 180,
@@ -351,7 +351,7 @@
     },
     "dew_lens": {
       "name": "Dew Lens",
-      "desc": "Flyer whose beam burns hotter the longer it stays on one bug. Q: aligns, far stronger against heavy bugs for a while.",
+      "desc": "Flyer whose beam burns {passive.ramp.step%} hotter each second it stays on one zombie, up to {passive.ramp.max%}. Q: {ability.more%} more damage to heavy for {ability.time} s.",
       "emoji": "💧",
       "color": "06b6d4",
       "shop": 260,
@@ -384,7 +384,7 @@
     },
     "snapvine": {
       "name": "Snapvine",
-      "desc": "Fast flyer with a close beam that shreds light bugs. Q: lays a trap that freezes the first bug to touch it and all around it.",
+      "desc": "Flies {speed} tiles a second, with a {range}-tile beam. Q: lays a trap; the first zombie to touch it freezes with all within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🪤",
       "color": "84cc16",
       "shop": 270,
@@ -415,7 +415,7 @@
     },
     "seed_gate": {
       "name": "Seed Gate",
-      "desc": "Unarmed flying transport for four. E: opens a field, and troops for the area below arrive under it, even in battle.",
+      "desc": "Unarmed flying transport for {carry}. E: opens a field; troops for the room below arrive within {mode:passive.warp.radius} tiles of it, even in battle.",
       "emoji": "🚪",
       "color": "10b981",
       "shop": 220,
@@ -444,7 +444,7 @@
     },
     "storm_lotus": {
       "name": "Storm Lotus",
-      "desc": "Slow flyer with the longest reach of all: heavy balls of lightning, made for heavy bugs.",
+      "desc": "Slow flyer that reaches {range} tiles: one ball of lightning every {rate/} s.",
       "emoji": "🪷",
       "color": "6366f1",
       "shop": 400,
@@ -464,7 +464,7 @@
     },
     "nightshade": {
       "name": "Nightshade",
-      "desc": "Hero. Dark blade-flower no bug can see. Cleaves. Q: seed hop onto a spot.",
+      "desc": "Hero. Zombies cannot see it. Its cuts hit all within {cleave} tiles of the target. Q: leaps up to {ability.range} tiles.",
       "emoji": "🥀",
       "color": "7e22ce",
       "tier": 0,
@@ -489,7 +489,7 @@
     },
     "pollen_mother": {
       "name": "Pollen Mother",
-      "desc": "Hero. Slow giant of the air with no gun of its own: six seed drones fly out, each at its own bug, and new ones grow.",
+      "desc": "Hero. Slow flyer with no gun of its own: {passive.drones.n} seed drones each deal {passive.drones.dmg!} damage every {passive.drones.rate/} s. A lost one regrows in {passive.drones.rebuild} s.",
       "emoji": "🌻",
       "color": "eab308",
       "tier": 0,
@@ -517,7 +517,7 @@
     },
     "elder_bloom": {
       "name": "Elder Bloom",
-      "desc": "Great champion. Nearly all bark, with bolts that splash up close. Q: a nova that stuns.",
+      "desc": "Great hero. Its bolts splash {splash} tiles. Q: {ability.dmg} damage and a {ability.stun} s stun within {ability.radius} tiles.",
       "emoji": "💐",
       "color": "ec4899",
       "tier": 1,
@@ -543,7 +543,7 @@
     },
     "canopy_ark": {
       "name": "Canopy Ark",
-      "desc": "Great hero. A flying garden: bugs cannot see the allies under it, only itself. Q: a field of slow time where bugs crawl.",
+      "desc": "Great hero. Fires at {multi} zombies at once, and hides allies within {passive.canopy.radius} tiles from zombies. Q: slows zombies within {ability.radius} tiles by {ability.slow%} for {ability.time} s.",
       "emoji": "🛸",
       "color": "0d9488",
       "tier": 1,
@@ -577,7 +577,7 @@
     },
     "grave_bloom": {
       "name": "Grave Bloom",
-      "desc": "Great hero. Allies that fall in its room stand up again at half health, once each, while its energy lasts.",
+      "desc": "Great hero. Allies that fall in its room stand up again at {passive.revive.hp%} health, once each, for {passive.revive.energy} of its energy.",
       "emoji": "💀",
       "color": "a78bfa",
       "tier": 1,
@@ -599,7 +599,7 @@
     },
     "copyvine": {
       "name": "Copy Vine",
-      "desc": "Hero. Q: grows a second one of any troop near it, for a while. Heroes are beyond it.",
+      "desc": "Hero. Q: copies one troop within {ability.reach} tiles, at {ability.hp%} of its health, for {ability.time} s. Not heroes.",
       "emoji": "🍇",
       "color": "65a30d",
       "tier": 0,
@@ -626,7 +626,7 @@
   "variants": {
     "ironthorn": {
       "name": "Ironthorn",
-      "desc": "Bark-plated briar: thick bark, armour, and pulls bugs onto itself.",
+      "desc": "Armor takes {passive.armor} off every bite. Every {passive.taunt.every} s it pulls zombies within {passive.taunt.radius} tiles onto itself for {passive.taunt.time} s.",
       "emoji": "🌵",
       "color": "57534e",
       "from": "thornblade",
@@ -646,7 +646,7 @@
     },
     "bloodthorn": {
       "name": "Bloodthorn",
-      "desc": "Red-blossomed briar: fast, cleaving slashes, thin bark.",
+      "desc": "Slashes {rate} times a second and hits all within {cleave} tiles of the target, but its bark is thinner.",
       "emoji": "🌵",
       "color": "be123c",
       "from": "thornblade",
@@ -658,7 +658,7 @@
     },
     "swift_bramble": {
       "name": "Swift Bramble",
-      "desc": "Light runner: quick thorns, quick feet, hops more often.",
+      "desc": "Fires {rate} thorns a second, runs {speed} tiles a second, and can leap every {ability.cd} s.",
       "emoji": "🌿",
       "color": "84cc16",
       "from": "bramble",
@@ -675,7 +675,7 @@
     },
     "longthorn": {
       "name": "Longthorn",
-      "desc": "Grows a long barbed spine: heavy, slow shots at long range.",
+      "desc": "One barbed spine every {rate/} s, up to {range} tiles away.",
       "emoji": "🌿",
       "color": "166534",
       "from": "bramble",
@@ -686,7 +686,7 @@
     },
     "sun_bulb": {
       "name": "Sun Bulb",
-      "desc": "No wall and no armour: allies near it attack faster and harder.",
+      "desc": "No wall and no armor: allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster and hit {passive.aura.dmg%} harder.",
       "emoji": "🌷",
       "color": "eab308",
       "from": "bulb",
@@ -704,7 +704,7 @@
     },
     "stone_bulb": {
       "name": "Stone Bulb",
-      "desc": "Rock-hard bulb: gives allies more armour, and grows a longer wall.",
+      "desc": "Allies within {passive.aura.radius} tiles take {passive.aura.armor} less damage from every bite. Its wall is {ability.len} tiles long with {ability.hp} health.",
       "emoji": "🌷",
       "color": "78716c",
       "from": "bulb",
@@ -727,7 +727,7 @@
     },
     "splinterbark": {
       "name": "Splinterbark",
-      "desc": "Fires one huge splinter: heavier, slower, longer.",
+      "desc": "One huge splinter every {rate/} s, up to {range} tiles away.",
       "emoji": "🌲",
       "color": "92400e",
       "from": "ironbark",
@@ -741,7 +741,7 @@
     },
     "burlbark": {
       "name": "Burlbark",
-      "desc": "Knotted burls burst on impact: shots splash.",
+      "desc": "Its shots splash {splash} tiles.",
       "emoji": "🌲",
       "color": "a16207",
       "from": "ironbark",
@@ -751,7 +751,7 @@
     },
     "puffcap": {
       "name": "Puffcap",
-      "desc": "Swollen cap: a far wider storm, less often.",
+      "desc": "Its rain hits every zombie within {ability.radius} tiles, for {ability.energy} energy.",
       "emoji": "🍄",
       "color": "a855f7",
       "from": "sporecaller",
@@ -763,7 +763,7 @@
     },
     "blightcap": {
       "name": "Blightcap",
-      "desc": "Grey-green cap: its storm also slows every bug in it.",
+      "desc": "Its rain also slows zombies by {ability.slow%}.",
       "emoji": "🍄",
       "color": "65a30d",
       "from": "sporecaller",
@@ -774,7 +774,7 @@
     },
     "deeproot": {
       "name": "Deeproot",
-      "desc": "Old gnarled heartwood: armour and thorns that hurt biters.",
+      "desc": "Armor takes {passive.armor} off every bite, and every zombie that bites it takes {passive.thorns} damage.",
       "emoji": "🌳",
       "color": "44403c",
       "from": "heartwood",
@@ -787,7 +787,7 @@
     },
     "bloomwood": {
       "name": "Bloomwood",
-      "desc": "Blossoming heartwood: plants around it attack faster.",
+      "desc": "Allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster.",
       "emoji": "🌳",
       "color": "f472b6",
       "from": "heartwood",
