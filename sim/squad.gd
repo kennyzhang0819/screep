@@ -3,7 +3,7 @@ extends RefCounted
 ## from the nest round to the hive, and between rounds the player sets one artifact; bugs walk through every room. Chips
 ## are shared, every purchase gives each room its own troops, and units stay in the room they were dropped in
 ## unless they fly. Plain data, deterministic: only `rng` is random. Commands: pick, order, cast,
-## set_mode, specialize, unload, tunnel, regrow, roll, summon, buy, reroll, ready. See docs/squad.md.
+## set_mode, specialize, unload, tunnel, roll, summon, buy, reroll, ready. See docs/squad.md.
 
 const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
@@ -61,13 +61,11 @@ var bugs: Array = []
 var shots: Array = []
 var zones: Array = [] # timed ground effects: blasts with a fuse, burning ground
 var events: Array = []
-## Units off the board for a while: {unit, kind ("tunnel" or "regrow"), t, time, from, to, room}.
+## Units underground for a while: {unit, t, time, from, to, room}.
 ## Passengers are not here: they ride in their transport's `cargo`.
 var away: Array = []
 var aimed_at := -1 # during a cast: the body it was aimed at, -1 for a spot
 var graves: Array = [] # where light zombies fell, {pos, tick}, for a caller to raise
-var creep := PackedByteArray() # 1 on creeped floor; kept for the round
-var creep_ver := 0 # bumped whenever creep changes, so the view knows to redraw it
 var roots := {} # rooted room -> the id of a Heartwood standing in it, refreshed each tick
 var embers := {} # room -> {id of a zombie an Ember Poppy there has marked: [tiles more its shooters reach it from, tick]}
 
@@ -235,9 +233,6 @@ func lay_out(plan: Dictionary) -> void:
 	feature.fill(0)
 	region.resize(n)
 	region.fill(-1)
-	creep.resize(n)
-	creep.fill(0)
-	creep_ver += 1
 	halls = plan.halls
 	castle = plan.castle
 	nest_yard = plan.nest
@@ -576,11 +571,6 @@ func nearest_room(p: Vector2) -> int:
 
 # --- crossing rooms ---
 
-func on_creep(p: Vector2) -> bool:
-	var c := Vector2i(p.floor())
-	return inside(c) and creep[c.x + c.y * size.x] == 1
-
-
 func pack_of(u: Dictionary) -> String:
 	return D.UNITS[u.kind].get("pack", "") if D.UNITS.has(u.kind) else ""
 
@@ -613,28 +603,28 @@ func can_board(u: Dictionary, h: Dictionary) -> bool:
 		and not u.air and not u.moded and u.shift <= 0.0 and not u.has("expires") and (h.air or h.room == u.room)
 
 
-## A beast on the ground standing on creep.
 func can_tunnel(u: Dictionary) -> bool:
-	return not u.is_empty() and pack_of(u) == "beasts" and not u.air and not u.moded and u.shift <= 0.0 and (deep(u) or on_creep(u.pos))
+	return not u.is_empty() and deep(u) and not u.air and not u.moded and u.shift <= 0.0
 
 
-## A digger that needs no creep at either end.
+## A digger, that tunnels from room to room.
 func deep(u: Dictionary) -> bool:
 	return ustats(u).get("passive", {}).get("deep", false)
 
 
-## Where a tunnel to `at` would surface: a floor cell of another room (creeped, unless it digs deep), else x is -1.
+## Where a tunnel to `at` would surface: a floor cell of another room, else x is -1.
 func tunnel_spot(u: Dictionary, at: Vector2) -> Vector2:
 	var r := room_at(at)
-	if r < 0 or r == u.room or not (deep(u) or on_creep(at)) or not walkable(Vector2i(at.floor())):
+	if r < 0 or r == u.room or not walkable(Vector2i(at.floor())):
 		return Vector2(-1, -1)
 	return at
 
 
-## A plant in a rooted room, ready to regrow (a Heartwood itself stays rooted).
-func can_regrow(u: Dictionary) -> bool:
-	return not u.is_empty() and pack_of(u) == "plants" and rooted(u.room) and u.regrow_cd <= 0.0 and not u.moded and u.shift <= 0.0 \
-		and not has_trait(ustats(u), "root")
+## The share of its bark a plant gets back a second whatever hits it, in a room with a Heartwood.
+func fed(u: Dictionary) -> float:
+	if u.max_bark <= 0.0 or not rooted(u.room) or pack_of(u) != "plants":
+		return 0.0
+	return float(trait_of(ustats(find(roots[u.room])), "root").get("feed", 0.0))
 
 
 ## A passive trait by name, written either as {"name": n, ...} or as {n: {...}}; {} when absent.
@@ -654,7 +644,7 @@ static func has_trait(s: Dictionary, name: String) -> bool:
 	return not trait_of(s, name).is_empty()
 
 
-## Every unit of the squad: on the board, underground or regrowing, and riding in transports.
+## Every unit of the squad: on the board, underground, and riding in transports.
 func all_units() -> Array:
 	var out: Array = []
 	for u: Dictionary in units:
@@ -1175,7 +1165,6 @@ func _hop(u: Dictionary, at: Vector2, a: Dictionary) -> bool:
 func _blink(u: Dictionary, at: Vector2, r: int) -> void:
 	u.pos = at
 	u.last = at
-	u.creep_at = at
 	if not u.air:
 		u.room = r
 	u.queue.clear()
@@ -1414,7 +1403,6 @@ func _drop(h: Dictionary, r: int) -> void:
 func _put_back(u: Dictionary, at: Vector2, r: int) -> void:
 	u.pos = at
 	u.last = at
-	u.creep_at = at
 	u.room = r
 	u.erase("shade")
 	u.queue.clear()
@@ -1426,7 +1414,7 @@ func _put_back(u: Dictionary, at: Vector2, r: int) -> void:
 	_ids[u.id] = u
 
 
-## A beast on creep burrows and surfaces on creep in another room after distance / speed seconds.
+## A digger goes under and surfaces in another room after distance / speed seconds.
 func tunnel(id: int, at: Vector2) -> bool:
 	var u := _unit(id)
 	if over() or not can_tunnel(u):
@@ -1442,111 +1430,32 @@ func _go_under(u: Dictionary, to: Vector2, speed: float) -> void:
 	var time: float = maxf(0.5, u.pos.distance_to(to) / speed)
 	units.erase(u)
 	_ids.erase(u.id)
-	away.append({"unit": u, "kind": "tunnel", "t": time, "time": time, "from": u.pos, "to": to, "room": room_at(to)})
+	away.append({"unit": u, "t": time, "time": time, "from": u.pos, "to": to, "room": room_at(to)})
 	events.append({"type": "burrow", "id": u.id, "kind": u.kind, "pos": u.pos, "to": to})
 
 
-## A plant in a rooted room withers and sprouts by the Heartwood of rooted room `r` REGROW_TIME later.
-func regrow(id: int, r: int) -> bool:
-	var u := _unit(id)
-	if over() or not can_regrow(u) or r == u.room or not rooted(r):
-		return false
-	units.erase(u)
-	_ids.erase(u.id)
-	u.regrow_cd = D.REGROW_CD
-	var to := _sprout_spot(u, r)
-	away.append({"unit": u, "kind": "regrow", "t": D.REGROW_TIME, "time": D.REGROW_TIME, "from": u.pos, "to": to, "room": r})
-	events.append({"type": "wither", "id": u.id, "kind": u.kind, "pos": u.pos, "to": to})
-	return true
-
-
-## A free floor spot near room `r`'s Heartwood (its centre if it has none), the same every time.
-func _sprout_spot(u: Dictionary, r: int) -> Vector2:
-	var hw := find(roots.get(r, -1))
-	var at: Vector2 = hw.pos if not hw.is_empty() else rooms[r].centre
-	var base: float = (ustats(hw).r if not hw.is_empty() else 0.0) + ustats(u).r + 0.2
-	for ring in 6:
-		var n := 6 + ring * 4
-		for i in n:
-			var p: Vector2 = at + Vector2.from_angle(i * TAU / n + ring * 0.5) * (base + ring * 0.6)
-			if room_at(p) != r or not walkable(Vector2i(p.floor())):
-				continue
-			var free := true
-			for v: Dictionary in units:
-				if not v.air and v.pos.distance_to(p) < ustats(v).r + ustats(u).r:
-					free = false
-					break
-			for a: Dictionary in away:
-				if a.unit != u and a.room == r and a.to.distance_to(p) < ustats(a.unit).r + ustats(u).r:
-					free = false
-			if free:
-				return p
-	return room_point(r, at)
-
-
-## Units underground or regrowing count down, then come back on the board.
+## Units underground count down, then come back on the board.
 func _update_away() -> void:
 	var back: Array = []
 	for a: Dictionary in away:
 		a.t -= DT
-		a.unit.regrow_cd -= DT
 		if a.t <= 0.0:
 			back.append(a)
 	for a: Dictionary in back:
 		away.erase(a)
 		var u: Dictionary = a.unit
-		var to: Vector2 = a.to
-		if a.kind == "regrow":
-			to = _sprout_spot(u, a.room) if rooted(a.room) else room_point(a.room, to)
-			u.bark = u.max_bark * 0.5
-			u.bark_t = 0.0
-		_put_back(u, room_point(a.room, to), a.room)
-		events.append({"type": "surface" if a.kind == "tunnel" else "sprout", "id": u.id, "kind": u.kind, "pos": u.pos})
+		_put_back(u, room_point(a.room, a.to), a.room)
+		events.append({"type": "surface", "id": u.id, "kind": u.kind, "pos": u.pos})
 
 
-## Bark regrowth, creep spreading, and beasts healing on creep.
-func _crossing_passives(u: Dictionary, s: Dictionary) -> void:
-	u.regrow_cd -= DT
-	if u.max_bark > 0.0:
-		u.bark_t += DT
-		if u.bark_t >= D.BARK_DELAY and u.bark < u.max_bark:
-			u.bark = minf(u.max_bark, u.bark + u.max_bark * D.BARK_RATE * DT)
-	var cp := trait_of(s, "creep")
-	if not cp.is_empty():
-		_spread_creep(u, cp)
-	if not u.air and u.hp < u.max_hp and pack_of(u) == "beasts" and on_creep(u.pos):
-		u.hp = minf(u.max_hp, u.hp + u.max_hp * D.CREEP_REGEN * DT)
-
-
-## Creep spreads a ring at a time from where each creep unit stands, onto its own room's floor.
-func _spread_creep(u: Dictionary, p: Dictionary) -> void:
-	# A flyer spreads it on the floor of whatever room it is over.
-	var room: int = room_at(u.pos) if u.air else u.room
-	if room < 0:
+## Bark comes back once nothing has hit it for a while, and slower but all the time beside a Heartwood.
+func _grow_bark(u: Dictionary) -> void:
+	if u.max_bark <= 0.0:
 		return
-	if u.pos.distance_to(u.creep_at) > 1.0:
-		u.creep_at = u.pos
-		u.ring = 0
-		u.spread = 0.0
-	u.spread -= DT
-	if u.spread > 0.0:
-		return
-	u.spread = float(p.get("rate", 1.0))
-	var c := Vector2i(u.creep_at.floor())
-	var reach: int = u.ring
-	var changed := false
-	for y in range(c.y - reach, c.y + reach + 1):
-		for x in range(c.x - reach, c.x + reach + 1):
-			var k := Vector2i(x, y)
-			if not walkable(k) or Vector2(k - c).length() > reach + 0.5:
-				continue
-			var i := x + y * size.x
-			if region[i] == room and creep[i] == 0:
-				creep[i] = 1
-				changed = true
-	if changed:
-		creep_ver += 1
-	u.ring = mini(u.ring + 1, int(p.get("radius", 3)))
+	u.bark_t += DT
+	if u.bark < u.max_bark:
+		var rate: float = D.BARK_RATE if u.bark_t >= D.BARK_DELAY else fed(u)
+		u.bark = minf(u.max_bark, u.bark + u.max_bark * rate * DT)
 
 
 ## A cell a turret may stand on: any floor in the rooms and halls, clear of bugs and of turrets but the
@@ -1655,10 +1564,10 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 		spot = at
 	var u := {"id": _id(), "kind": kind, "rank": rank, "pos": spot, "was": spot, "hp": 0.0, "max_hp": 0.0, "cd": 0.0, "ab": 0.0,
 		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "still": 0.0, "trod": spot, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
-		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "aura_armor": 0.0, "aura_charge": 0.0, "taunt_cd": 0.0,
+		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "aura_armor": 0.0, "aura_charge": 0.0, "aura_speed": 0.0, "aura_heal": 0.0, "taunt_cd": 0.0,
 		"energy": D.ENERGY.start, "stim": 0.0, "dash": 0.0, "dash_cd": 0.0, "out": 0.0, "lock": 0.0, "locked": -1, "ward": 0.0, "ward_t": 0.0, "ward_cd": 0.0, "lay_cd": 0.0, "veil": 0.0, "mark": spot, "heat": 0.0, "beam": -1,
 		"order": _rest(spot), "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "heal_by": -1, "heal_tick": -9, "mend_by": -1, "mend_until": 0, "best": INF, "since": 0.0,
-		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0, "regrow_cd": 0.0, "spread": 0.0, "ring": 0, "creep_at": spot,
+		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0,
 		"way": Vector2.INF, "way_to": Vector2i(-1, -1), "way_t": 0, "left": INF}
 	u.max_hp = unit_stat(u, "hp")
 	u.hp = u.max_hp
@@ -1715,8 +1624,6 @@ func _end_round() -> void:
 		units.clear()
 		away.clear()
 		roots.clear()
-		creep.fill(0)
-		creep_ver += 1
 		chips = int(chips * minf(1.0, D.CARRY + perk("carry")))
 		for k: String in buffs:
 			buffs[k] = perk(k)
@@ -2156,6 +2063,8 @@ func _passives() -> void:
 		u.aura_rate = 0.0
 		u.aura_armor = 0.0
 		u.aura_charge = 0.0
+		u.aura_speed = 0.0
+		u.aura_heal = 0.0
 		if u.room >= 0 and not roots.has(u.room) and has_trait(ustats(u), "root"):
 			roots[u.room] = u.id
 	var hatched: Array = []
@@ -2163,7 +2072,7 @@ func _passives() -> void:
 	for u: Dictionary in units:
 		var s := ustats(u)
 		var p: Dictionary = s.get("passive", {})
-		_crossing_passives(u, s)
+		_grow_bark(u)
 		u.stim -= DT
 		u.dash -= DT
 		u.dash_cd -= DT
@@ -2191,11 +2100,11 @@ func _passives() -> void:
 		if p.has("sight") and (tick + u.id) % 3 == 0:
 			for b: Dictionary in near(u.pos, p.sight.radius):
 				expose(b, p.sight.more, 0.2)
+		if places.is_empty() and (p.has("aura") or p.has("den")):
+			for v: Dictionary in units:
+				places.append(v.pos)
 		if p.has("aura"):
 			var a: Dictionary = p.aura
-			if places.is_empty():
-				for v: Dictionary in units:
-					places.append(v.pos)
 			# A margin for whoever moved since: the true distance is what counts.
 			var span := pow(a.radius + 0.5, 2.0)
 			var from: Vector2 = u.pos
@@ -2209,6 +2118,18 @@ func _passives() -> void:
 					v.aura_armor = maxf(v.aura_armor, a.get("armor", 0.0))
 					if v.id != u.id:
 						v.aura_charge = maxf(v.aura_charge, a.get("charge", 0.0))
+		if p.has("den"):
+			# Its own pack on the ground around it: a flyer helps whoever is under it.
+			var den: Dictionary = p.den
+			var here: int = room_at(u.pos) if u.air else u.room
+			var span := pow(den.radius + 0.5, 2.0)
+			for i in mini(places.size(), units.size()):
+				if places[i].distance_squared_to(u.pos) > span:
+					continue
+				var v: Dictionary = units[i]
+				if v.room == here and not v.air and pack_of(v) == pack_of(u) and v.pos.distance_to(u.pos) <= den.radius:
+					v.aura_speed = maxf(v.aura_speed, den.get("speed", 0.0))
+					v.aura_heal = maxf(v.aura_heal, den.get("heal", 0.0))
 		if p.has("regen"):
 			var cap: float = u.max_hp * p.get("regen_cap", 1.0)
 			if u.hp < cap:
@@ -2245,6 +2166,9 @@ func _passives() -> void:
 				if u.pos.distance_to(at) <= D.FEATURES.shrine.radius:
 					u.hp = minf(u.max_hp, u.hp + u.max_hp * D.FEATURES.shrine.heal * DT)
 					break
+	for u: Dictionary in units:
+		if u.aura_heal > 0.0 and u.hp < u.max_hp:
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * u.aura_heal * DT)
 	# Hatching waits for the end, so the list is not changed while it is walked.
 	for u: Dictionary in hatched:
 		_hatch(u, ustats(u).passive.spawn)
@@ -2686,11 +2610,9 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 	return true
 
 
-## What creep under a unit and its own stim do to its walking speed.
+## What a den near a unit and its own stim do to its walking speed.
 func haste(u: Dictionary) -> float:
-	var k := 1.0
-	if not u.air and not strides(u) and on_creep(u.pos) and pack_of(u) == "beasts":
-		k *= 1.0 + D.CREEP_SPEED
+	var k: float = 1.0 + u.aura_speed
 	if u.stim > 0.0:
 		k *= 1.0 + D.stats(u.kind).ability.speed
 	return k * (1.0 + boon(u, "speed"))
@@ -2964,7 +2886,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 				x.ward_t = 0.0
 			if dmg <= 0.0:
 				return
-		# Bark takes the hit first and stops regrowing for a while.
+		# Bark takes the hit first and stops growing back for a while.
 		if x.max_bark > 0.0:
 			x.bark_t = 0.0
 			var soak: float = minf(x.bark, dmg)

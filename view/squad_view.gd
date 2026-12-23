@@ -59,7 +59,7 @@ static var ABILITY_KEYS := Words.NAMES
 ## Fluent emoji on each ability's button.
 const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
 	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "burrow": "🕳️", "brace": "🛡️", "napalm": "🔥",
-	"hop": "🌾", "stim": "💉", "storm": "🌩️", "dominate": "🧠", "copy": "👥", "dig": "🕳️", "shield": "🛡️", "fear": "📣", "unload": "📦", "tunnel": "🕳️", "regrow": "🌱",
+	"hop": "🌾", "stim": "💉", "storm": "🌩️", "dominate": "🧠", "copy": "👥", "dig": "🕳️", "shield": "🛡️", "fear": "📣", "unload": "📦", "tunnel": "🕳️",
 	"cloak": "👻", "yamato": "☀️", "nuke": "☢️", "land": "🛬", "defend": "🎯", "fungus": "🍄", "changeling": "🎭", "abduct": "👅", "shade": "👤",
 	"nova_ball": "🔮", "lift": "🛸", "align": "🔺", "stasis": "🧊", "phase": "🌀", "watch": "👁️", "timewarp": "⏰"}
 const HEADROOM := {"devourer": 4, "devourer_basic": 4, "devourer_brute": 5, "devourer_slinger": 9, "devourer_seer": 9, "devourer_ghoul": 4, "devourer_caller": 10, "devourer_hulk": 6, "flesh_tailor": 9, "husk_shepherd": 8, "brood_matron": 14, "herald": 13, "science_balloon": 7, "battle_bus": 5, "conscript": 3, "cook": 5,"blight_lord": 9, "recall_lotus": 9, "discord_lily": 8, "root_smith": 6, "longneck": 12, "whip_worm": 20, "tunnel_worm": 3, "plague_grub": 6, "rewind_clock": 10, "last_bell": 7, "last_bell_ring": 7, "last_bell_spent": 7, "lodestone": 7, "fate_die": 2, "hero_egg": 4, "duplicator": 5, "whetstone": 3, "scapegoat": 5, "sun_reed": 20, "chopper": 10, "cruiser": 13, "storm_lotus": 13, "canopy_ark": 14, "seed_gate": 9, "burstpod": 8, "sporecap": 7, "glaive_fern": 6, "gazer": 5} # art pixels a head stands over its canvas
@@ -67,7 +67,7 @@ const SNAP := 2.5 # tiles from the pointer a single target is caught at
 const SNAP_PX := 48.0 # and HUD units, for when the map is small
 const TOUCH_PX := 11.0 # HUD units round a body a click still hits
 const NO_PLATE := ["burrow", "latch", "land", "defend", "phase", "watch"] # modes that need no footing under the unit
-const CREEP := Color("6b3f5e") # creep's purple-brown
+const DIRT := Color("8a6a4a")
 const BARK := Color("38bdf8")
 const ENERGY := Color("d46bf5")
 const RELIC_FPS := 7.0 # frames a second of an artifact's idle
@@ -101,7 +101,7 @@ const CRYSTAL := -2
 const SPAWNER := -3
 const RELIC := -10 # less the slot of an artifact
 var groups := {}
-var mode := "" # "", "attack", "cast", "circle", "load", "tunnel" or "regrow": the next left click is an order
+var mode := "" # "", "attack", "cast", "circle", "load" or "tunnel": the next left click is an order
 var ui: Node2D
 var fx := Fx.new()
 var anim := Anim.new()
@@ -137,9 +137,6 @@ var _texts: Array = [] # {pos, text, col, t}
 var _marks: Array = [] # move and attack markers: {pos, col, t}
 var _toast := {"text": "", "t": 0.0}
 var _levels: Array = [] # zooms that keep an art pixel a whole number of screen pixels
-var _creep_layer: Node2D
-var _creep_tex: Texture2D # held here because the canvas only keeps its id
-var _creep_seen := -1
 
 
 ## Walk frame for a body: legs swap only while the sim has it walking, never from being nudged.
@@ -278,10 +275,6 @@ func _ready() -> void:
 	_terrain.show_behind_parent = true
 	_terrain.draw.connect(_draw_terrain)
 	add_child(_terrain)
-	_creep_layer = Node2D.new()
-	_creep_layer.show_behind_parent = true
-	_creep_layer.draw.connect(_draw_creep)
-	add_child(_creep_layer)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	ui = Node2D.new()
@@ -302,7 +295,6 @@ func set_rich(yes: bool) -> void:
 	atk = Flair.new() if Rich.on else Attacks.new()
 	atk.v = self
 	_terrain.queue_redraw()
-	_creep_layer.queue_redraw()
 
 
 func _layout() -> void:
@@ -496,10 +488,7 @@ func _process(delta: float) -> void:
 	selected = selected.filter(func(id: int) -> bool: return alive.has(id))
 	if not selected.is_empty() or not _watchable():
 		watched = NOTHING
-	if sim.creep_ver != _creep_seen and _ruin_left <= 0.0:
-		_creep_seen = sim.creep_ver
-		_creep_layer.queue_redraw()
-	if mode in ["tunnel", "regrow"] and _crossing(_lead()) != mode or mode in ["cast", "circle", "load"] and selected.is_empty():
+	if mode == "tunnel" and _crossing(_lead()) != mode or mode in ["cast", "circle", "load"] and selected.is_empty():
 		mode = ""
 	queue_redraw()
 	ui.queue_redraw()
@@ -1030,7 +1019,7 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		_marks.append({"pos": px(p), "col": Kits.CIRCLE, "t": 0.0})
 		mode = "circle" if shift else ""
 		return
-	if mode == "tunnel" or mode == "regrow":
+	if mode == "tunnel":
 		_cross_at(p)
 		return
 	_box = {"from": at, "to": at, "shift": shift, "double": double}
@@ -2509,57 +2498,43 @@ func _draw_end() -> void:
 		_draw_tip(tip[0], _name(tip[1]), Words.desc(tip[1]))
 
 
-# --- crossing rooms: airlift, creep and tunnels, the root network, bark ---
+# --- crossing rooms: airlift and tunnels; bark ---
 
-## The way across the lead unit has: "unload" (a transport), "tunnel" (a beast, once there is
-## creep), "regrow" (a plant), or "".
+## The way across the lead unit has: "unload" (a transport), "tunnel" (a digger), or "".
 func _crossing(lead: Dictionary) -> String:
 	if lead.is_empty() or not sim.units.has(lead):
 		return ""
 	if sim.carry(lead) > 0:
 		return "unload"
-	match sim.pack_of(lead):
-		"beasts":
-			return "tunnel" if not lead.air and (sim.deep(lead) or (sim.creep_ver > 0 and sim.creep.has(1))) else ""
-		"plants":
-			return "" if Squad.has_trait(sim.ustats(lead), "root") else "regrow"
-	return ""
+	return "tunnel" if sim.deep(lead) and not lead.air else ""
 
 
-## R: transports unload; beasts and plants wait for a spot to tunnel or regrow to.
+## R: transports unload; a digger waits for a spot to tunnel to.
 func _cross() -> void:
 	var how := _crossing(_lead())
 	if how == "unload":
 		for id: int in selected:
 			sim.unload(id)
 		return
-	for id: int in selected:
-		var u := sim.find(id)
-		if (how == "tunnel" and sim.can_tunnel(u)) or (how == "regrow" and sim.can_regrow(u)):
-			mode = how
-			return
+	if selected.any(func(id: int) -> bool: return sim.can_tunnel(sim.find(id))):
+		mode = how
 
 
 ## The click after R: every selected unit that can goes there.
 func _cross_at(p: Vector2) -> void:
-	var how := mode
 	mode = ""
 	var n := 0
 	for id: int in selected.duplicate():
 		var u := sim.find(id)
-		if u.is_empty():
-			continue
-		if how == "tunnel" and sim.can_tunnel(u):
+		if sim.can_tunnel(u):
 			# Spread a group's exits a little so they do not all surface on one spot.
 			var at := p + Vector2.from_angle(n * 2.4) * (0.45 * sqrt(n))
 			if sim.tunnel_spot(u, at).x < 0:
 				at = p
 			if sim.tunnel(id, at):
 				n += 1
-		elif how == "regrow" and sim.regrow(id, sim.room_at(p)):
-			n += 1
 	if n > 0:
-		_marks.append({"pos": px(p), "col": CREEP.lightened(0.3) if how == "tunnel" else BARK, "t": 0.0})
+		_marks.append({"pos": px(p), "col": DIRT, "t": 0.0})
 
 
 func _cross_button(lead: Dictionary) -> Dictionary:
@@ -2575,15 +2550,9 @@ func _cross_button(lead: Dictionary) -> Dictionary:
 			if used == 0 or sim.room_at(lead.pos) < 0:
 				b.wait = 1.0
 		"tunnel":
-			b.text = "Digs to any spot in another room, mire or\nnone. Can't be hit underground." if sim.deep(lead) else "Digs down in the mire and comes up in the mire\nin another room. Can't be hit underground."
+			b.text = "Digs to any spot in another room.\nCan't be hit underground."
 			if not selected.any(func(id: int) -> bool: return sim.can_tunnel(sim.find(id))):
 				b.wait = 1.0
-		"regrow":
-			b.text = "Withers here and sprouts by the Heartwood of\nanother rooted room %d s later, with half its bark.\nCooldown %d s." % [roundi(D.REGROW_TIME), roundi(D.REGROW_CD)]
-			if not sim.rooted(lead.room) or sim.roots.size() < 2:
-				b.wait = 1.0
-			elif lead.regrow_cd > 0.0:
-				b.wait = clampf(lead.regrow_cd / D.REGROW_CD, 0.0, 1.0)
 	return b
 
 
@@ -2609,22 +2578,16 @@ func _carry_command(mate: Dictionary) -> Array:
 
 
 func _crossing_fx(e: Dictionary, at: Vector2) -> void:
-	var dirt := Color("8a6a4a")
 	match e.type:
 		"board":
 			fx.ring(at, _col(e.kind), TILE * 0.5, TILE * 0.1, 0.25, 2.0)
 		"unload":
 			fx.ring(at, _col(e.kind), TILE * 0.3, TILE * 1.4, 0.4, 3.0)
 		"burrow", "surface":
-			fx.add("dots", at, 0.5, {"col": dirt, "n": 12, "reach": TILE * 0.8, "r": 2.5})
-			fx.ring(at, dirt, TILE * 0.2, TILE * 0.8, 0.35, 2.0)
+			fx.add("dots", at, 0.5, {"col": DIRT, "n": 12, "reach": TILE * 0.8, "r": 2.5})
+			fx.ring(at, DIRT, TILE * 0.2, TILE * 0.8, 0.35, 2.0)
 			if e.type == "surface":
 				_shake = maxf(_shake, 2.0)
-		"wither":
-			fx.add("dots", at, 0.8, {"col": Color("a16207"), "n": 10, "reach": TILE * 0.6, "r": 2.0})
-		"sprout":
-			fx.ring(at, BARK, TILE * 0.2, TILE * 1.0, 0.45, 2.0)
-			fx.add("dots", at, 0.6, {"col": BARK, "n": 10, "reach": TILE * 0.8, "r": 2.0})
 		"cast":
 			if e.ability == "hop":
 				for p: Vector2 in [px(e.from), at]:
@@ -2632,57 +2595,8 @@ func _crossing_fx(e: Dictionary, at: Vector2) -> void:
 					fx.add("dots", p, 0.5, {"col": BARK, "n": 6, "reach": TILE * 0.6, "r": 1.5})
 
 
-## Creep as one texture in art pixels over the creeped cells: purple-brown, with a dark rim
-## and a few veins and specks. Redrawn only when the creep changes.
-func _draw_creep() -> void:
-	if sim.rooms.is_empty() or not sim.creep.has(1):
-		return
-	if RichFloor.on():
-		var made := RichFloor.creep(sim)
-		_creep_tex = made.tex
-		_creep_layer.draw_texture_rect(_creep_tex, Rect2(made.rect.position * TILE, made.rect.size * TILE), false)
-		return
-	var lo := Vector2i(sim.size)
-	var hi := Vector2i(-1, -1)
-	for i in sim.creep.size():
-		if sim.creep[i] == 1:
-			var c := Vector2i(i % sim.size.x, i / sim.size.x)
-			lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
-			hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
-	var n := 16
-	var cells := hi - lo + Vector2i.ONE
-	var img := Image.create(cells.x * n, cells.y * n, false, Image.FORMAT_RGBA8)
-	var body := Color(CREEP, 0.5)
-	var rim := Color(CREEP.darkened(0.35), 0.85)
-	var vein := Color(CREEP.darkened(0.2), 0.7)
-	var speck := Color(CREEP.lightened(0.3), 0.7)
-	var on := func(c: Vector2i) -> bool: return sim.inside(c) and sim.creep[c.x + c.y * sim.size.x] == 1
-	for y in cells.y:
-		for x in cells.x:
-			var c := lo + Vector2i(x, y)
-			if not on.call(c):
-				continue
-			var o := Vector2i(x * n, y * n)
-			img.fill_rect(Rect2i(o, Vector2i(n, n)), body)
-			var h := absi(hash(c))
-			img.fill_rect(Rect2i(o + Vector2i(2 + h % 9, 3 + h / 9 % 9), Vector2i(3 + h / 81 % 3, 1)), vein)
-			img.fill_rect(Rect2i(o + Vector2i(3 + h / 7 % 10, 2 + h / 70 % 11), Vector2i(1, 1)), speck)
-			if h % 3 == 0:
-				img.fill_rect(Rect2i(o + Vector2i(1 + h / 13 % 12, 1 + h / 130 % 12), Vector2i(2, 2)), vein)
-			if not on.call(c + Vector2i.UP):
-				img.fill_rect(Rect2i(o, Vector2i(n, 1)), rim)
-			if not on.call(c + Vector2i.DOWN):
-				img.fill_rect(Rect2i(o + Vector2i(0, n - 1), Vector2i(n, 1)), rim)
-			if not on.call(c + Vector2i.LEFT):
-				img.fill_rect(Rect2i(o, Vector2i(1, n)), rim)
-			if not on.call(c + Vector2i.RIGHT):
-				img.fill_rect(Rect2i(o + Vector2i(n - 1, 0), Vector2i(1, n)), rim)
-	_creep_tex = ImageTexture.create_from_image(img)
-	_creep_layer.draw_texture_rect(_creep_tex, Rect2(px(Vector2(lo)), px(Vector2(cells))), false)
-
-
-## On the floor under the bodies: Heartwood roots, tunnelling mounds, withering and sprouting
-## plants, and where a tunnel, a regrow or a seed hop would go.
+## On the floor under the bodies: Heartwood roots, how far a selected den reaches, tunnelling mounds, and where a
+## tunnel or a seed hop would go.
 func _draw_crossing_ground() -> void:
 	var base := fx.base
 	var root := Color("7c5a3a")
@@ -2707,44 +2621,26 @@ func _draw_crossing_ground() -> void:
 			else:
 				Pix.polyline(self, pts, Color(root, 0.55))
 			Pix.dot(self, p, 1, Color(BARK, 0.7))
+	for id: int in selected:
+		var u := sim.find(id)
+		var den: Dictionary = {} if u.is_empty() else sim.ustats(u).get("passive", {}).get("den", {})
+		if not den.is_empty():
+			Pix.ring(self, stands(u), den.radius * TILE, Color(_col(u.kind), 0.45))
 	for a: Dictionary in sim.away:
-		var u: Dictionary = a.unit
 		var k := clampf(1.0 - (a.t + lag) / a.time, 0.0, 1.0)
-		if a.kind == "tunnel":
-			var p := px(a.from.lerp(a.to, k))
-			var dir: Vector2 = (a.to - a.from).normalized()
-			for i in 4:
-				Pix.dot(self, p - dir * TILE * (0.45 + 0.3 * i) + Vector2(0, (i % 2) * 2 * T), 3 - i / 2, Color(0.35, 0.25, 0.18, 0.7 - 0.15 * i))
-			if RichFloor.on():
-				Rich.draw(self, "deck_mound", "idle", int(_time * 10.0), p - Vector2(0, 4 * T), dir.x < 0.0, base)
-				continue
-			var bob := 0.5 + 0.5 * sin(_time * 6.0 * PI)
-			Pix.oval(self, p + Vector2(0, T), 8 * T, 3.5 * T, Color(0, 0, 0, 0.25))
-			Pix.oval(self, p, 7 * T, 3 * T + bob * T, Color("5b4330"), true)
-			Pix.oval(self, p - Vector2(0, 2 * T), 5 * T, 2 * T, Color("8a6a4a"))
-			Pix.dot(self, p - Vector2(2 * T, 3 * T), 1, Color("b08d68"))
-			Pix.dot(self, p + Vector2(3 * T, -2 * T), 1, Color("b08d68"))
-		else:
-			var gone: float = a.time - a.t
-			if gone < 0.8:
-				var f := 1.0 - gone / 0.8
-				Sprites.draw(self, u.kind, 0, px(a.from) + Vector2(0, (1.0 - f) * 6 * T), sim.ustats(u).r * TILE * 2.6, u.face, base, Color(0.8, 0.62, 0.4, f))
-			var to := px(a.to)
-			var g := 12.0 * minf(1.0, k * 1.25)
-			var foot := to + Vector2(0, 6 * T)
-			if RichFloor.on():
-				Rich.draw(self, "deck_sprout", "idle", mini(5, int(k * 7.0)), foot - Vector2(0, 10 * T), false, base)
-			else:
-				Pix.oval(self, foot, 6 * T, 2 * T, Color("5b4330"))
-				Pix.oval(self, foot - Vector2(0, T), 4 * T, T, Color("8a6a4a"))
-				draw_rect(Rect2(foot - Vector2(T, g * T), Vector2(2 * T, g * T)), Color("4d7c0f"))
-				if g > 4:
-					Pix.oval(self, foot - Vector2(3 * T, (g - 2) * T), 2.5 * T, 1.2 * T, BARK)
-				if g > 8:
-					Pix.oval(self, foot - Vector2(-3 * T, (g + 0) * T), 2.5 * T, 1.2 * T, BARK)
-			if k > 0.8:
-				# The plant fades in over its sprout for the last moment.
-				Sprites.draw(self, u.kind, 0, to, sim.ustats(u).r * TILE * 2.6, u.face, base, Color(1, 1, 1, (k - 0.8) / 0.2))
+		var p := px(a.from.lerp(a.to, k))
+		var dir: Vector2 = (a.to - a.from).normalized()
+		for i in 4:
+			Pix.dot(self, p - dir * TILE * (0.45 + 0.3 * i) + Vector2(0, (i % 2) * 2 * T), 3 - i / 2, Color(0.35, 0.25, 0.18, 0.7 - 0.15 * i))
+		if RichFloor.on():
+			Rich.draw(self, "deck_mound", "idle", int(_time * 10.0), p - Vector2(0, 4 * T), dir.x < 0.0, base)
+			continue
+		var bob := 0.5 + 0.5 * sin(_time * 6.0 * PI)
+		Pix.oval(self, p + Vector2(0, T), 8 * T, 3.5 * T, Color(0, 0, 0, 0.25))
+		Pix.oval(self, p, 7 * T, 3 * T + bob * T, Color("5b4330"), true)
+		Pix.oval(self, p - Vector2(0, 2 * T), 5 * T, 2 * T, Color("8a6a4a"))
+		Pix.dot(self, p - Vector2(2 * T, 3 * T), 1, Color("b08d68"))
+		Pix.dot(self, p + Vector2(3 * T, -2 * T), 1, Color("b08d68"))
 	var lead := _lead()
 	if lead.is_empty():
 		return
@@ -2756,11 +2652,6 @@ func _draw_crossing_ground() -> void:
 			ok = ok or (sim.can_tunnel(u) and sim.tunnel_spot(u, at).x >= 0)
 		var cell := Rect2(px(at.floor()), Vector2.ONE * TILE)
 		Pix.box_line(self, cell, 2, Color(SELECT if ok else Ui.BAD, 0.8), 1)
-	elif mode == "regrow":
-		for r: int in sim.roots:
-			var rm: Dictionary = sim.rooms[r]
-			var hot: bool = r != lead.room and sim.room_at(at) == r
-			Pix.box_line(self, Rect2(px(rm.lo), px(rm.hi - rm.lo)), 6, Color(BARK, 0.8 if hot else 0.3), 2 if hot else 1)
 	elif mode == "cast" and sim.ustats(lead).get("ability", {}).get("name", "") == "hop":
 		var a: Dictionary = sim.ustats(lead).ability
 		Pix.ring(self, px(lead.pos), float(a.get("reach", a.get("range", 6.0))) * TILE, Color(_col(lead.kind), 0.4))

@@ -77,7 +77,7 @@ static func _duplicate(sim: RefCounted, v: Dictionary) -> void:
 	if sim.events[-1].type == "join":
 		sim.events.pop_back() # it is not beamed in
 	t.pos = _free_spot(sim, v.pos, v.room, sim.ustats(v).r, v.air, t.id)
-	for k: String in ["was", "last", "creep_at", "trod"]:
+	for k: String in ["was", "last", "trod"]:
 		t[k] = t.pos
 	for k: String in ["max_hp", "hp", "max_bark", "bark", "energy", "moded", "mark", "face", "aim"]:
 		t[k] = v[k]
@@ -159,9 +159,6 @@ static func _wall(sim: RefCounted, u: Dictionary, c: Vector2i) -> void:
 	var room: int = sim.region[k]
 	sim.ground[k] = 0
 	sim.region[k] = -1
-	if sim.creep[k] == 1:
-		sim.creep[k] = 0
-		sim.creep_ver += 1
 	if room >= 0:
 		sim.rooms[room].cells.erase(c)
 		sim.rooms[room].solid = true
@@ -174,7 +171,6 @@ static func _wall(sim: RefCounted, u: Dictionary, c: Vector2i) -> void:
 		if Vector2i(v.pos.floor()) == c:
 			v.pos = _aside(sim, v.pos, c, v.room)
 			v.last = v.pos
-			v.creep_at = v.pos
 			if v.order.type in ["stop", "hold"]:
 				v.order.at = v.pos
 		elif v.order.has("at") and Vector2i(v.order.at.floor()) == c:

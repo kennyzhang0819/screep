@@ -24,7 +24,7 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
   - **Nest:** it sits in the middle of its yard. A wave bursts out of it as one pack in half a second (`SPAWN_GAP`): each bug on the free spot nearest the nest (`_spawn`, `Horde.spots`), so the pack is a tight, ragged disc that then marches off together. With ground still taken by the last wave the pack grows wider, and what finds no room in the yard waits its turn (`SPAWN_WAIT`). Nobody comes up in rock or in another body. The nest's room is as big as any other, about 165 bugs at once.
   - **Bug health** never grows.
   - **Charge:** from round 5, bugs run faster and lunge at the first unit they meet.
-- **Every round starts over** (`ROUND_RESETS` is true): when a round is cleared, every unit, turret, squad-wide effect and the creep are wiped. Half of the unspent chips stay (`CARRY`). Rooms, the hive's damage and unlocks stay. Set it false to keep them all, with units healed by half.
+- **Every round starts over** (`ROUND_RESETS` is true): when a round is cleared, every unit, turret and squad-wide effect is wiped. Half of the unspent chips stay (`CARRY`). Rooms, the hive's damage and unlocks stay. Set it false to keep them all, with units healed by half.
   - The view first shows it: the army and turrets still standing all blow up at the same moment (`_start_ruin`), then the artifact cards come up. The camera stays where the player left it, and goes to the artifact room only once a card is picked up.
 - **Units and turrets:** a unit can never leave its room; flyers (the dragon) can. Turrets come only from builders (chemist: glue, welder: flame, mechanic: lightning, astronaut: laser, bombardier: mortar). A builder's Q sets one down on the very cell clicked, on any floor of any room or hall (not at the hive's door or in the nest's yard); a taken cell gives way to the nearest free one within `TURRET_SNAP`. In the build phase it can be set down again elsewhere as often as you like; in a wave the cooldown is 20 s (mortar 22 s). A turret set in the build phase waits; once the wave is on it stands for 15 s, with a bar under it counting down, and the builder rebuilds it on the same spot by itself whenever its cooldown is up and its turret is gone. It hits harder from a higher-rank builder. A builder's "fort" path (brewer, forgemaster, technician, lightsmith, cadet) builds once a round instead, and that turret stands until the round ends.
 - **Losing:** the hive has 2,500 hit points, shown on a bar over it. Bugs that reach it stop and bite it like any body. At 0 the run is lost; holding all 6 rounds wins.
@@ -117,7 +117,7 @@ A pack file holds:
 
 ## Words
 
-Ability names are our own, never the source game's: players see `NAMES` in `view/words.gd` (cloak is Smoke Veil, abduct Tongue Snare, siege Anchor, creep the mire). The ids in the data stay as they are; keep them out of texts.
+Ability names are our own, never the source game's: players see `NAMES` in `view/words.gd` (cloak is Smoke Veil, abduct Tongue Snare, siege Anchor). The ids in the data stay as they are; keep them out of texts.
 
 A text a player reads never holds a typed-in number that the stats already have. `desc` in the packs, `artifacts.json` and `FEATURES`, and the ability, turret and trait texts in `view/words.gd`, name the stat instead, and `Words.fill` puts the number in when the text is shown.
 
@@ -234,7 +234,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
   - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; F then a click attack-moves, on the key only.
   - Abilities that take one body (`Squad.SINGLE`: lift, abduct, sun cannon, take over, copy) and a transport's Load (L) catch the one nearest the pointer (`_snap`), drawn in brackets, green when it can be taken and red when it is out of reach. A click that does nothing leaves the order waiting.
-  - The command card (bottom right) shows the lead kind's ability (Q), mode (E), its way across rooms (R: Unload, Tunnel or Regrow, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
+  - The command card (bottom right) shows the lead kind's ability (Q), mode (E), its way across rooms (R: Unload or Tunnel, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
   - Shift with any order queues it. A click leaves a marker that is gone within half a second; there are no path lines.
   - A compact group sent outside its own spread keeps its formation; a spread-out group converges and balls up at the target.
 - **Pushing:**
@@ -266,14 +266,19 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 
 ## Crossing rooms
 
-Ground units stay in the room they dropped in; flyers go anywhere. Each pack has its own way across the chain (design: `docs/units/crossing.md`). The way the lead unit has sits in the command card's fifth slot (key R); the card is five wide only when it has one. With nothing to cross, R is still Ready.
+Ground units stay in the room they dropped in; flyers go anywhere. Ships, diggers and seed hops take others across. The way the lead unit has sits in the command card's fifth slot (key R); the card is five wide only when it has one. With nothing to cross, R is still Ready.
 
 - **Ships: Airlift.** Each pack has a flying transport (`"carry": N` slots): the Ambulance and the bigger, unarmed Hauler, the Gazer, and the Seed Gate. A ship takes only light ground troops of its own pack, never a heavy unit or a hero (`can_board`); each takes 1 slot. With ground units selected, right-click the transport: they walk to it (only from the room it can reach them in) and board when touching. With a transport selected, right-click a ground unit: it flies over and loads it. Passengers leave the board (not drawn, can't be hit, don't act) and show as pips over the transport and as tiles above the selection card. **Unload (R)** drops everyone around it on the floor of the room below, which becomes their room; over a hall it does nothing. A transport that falls drops its passengers where it was, in the nearest room. Orders `board` / `load`, command `sim.unload(id)`.
-- **Beasts: Creep and tunnels.** `sim.creep` is a per-cell layer kept for the round (it stays when a room is added, until the round ends). A unit with passive `{"name": "creep", "radius": R, "rate": T}` spreads it from where it stands, one ring every T seconds out to R, only on its own room's floor (a flyer: the floor of the room it is over); moving more than a tile starts again from the new spot. The pack JSON writes it `"passive": {"creep": {"name": "creep", "radius": R, "rate": T}}`; the root likewise. Beasts (`pack == "beasts"`) on creep walk `CREEP_SPEED` (30%) faster and heal `CREEP_REGEN` (1% of max HP) a second. **Tunnel (R, then click):** a beast on the ground on creep burrows and surfaces on a creeped cell of another room after distance / `TUNNEL_SPEED` seconds (bodies bigger than `TUNNEL_R` dig slower). Underground it is off the board; a dirt mound shows it moving. `sim.tunnel(id, at)`.
-- **Plants: Root network.** A unit with passive `{"name": "root"}` (the Heartwood) roots its room while it lives (roots drawn round it, a leaf over the room). **Regrow (R, then click a room):** a plant (`pack == "plants"`, not the Heartwood) in a rooted room withers and sprouts by another rooted room's Heartwood `REGROW_TIME` (4 s) later with half its bark; cooldown `REGROW_CD`. `sim.regrow(id, room)`. **Seed hop** is an ability (`{"name": "hop", "cd": 8, "range": 6}`, Q then click): a blink inside the room or through one hall into the next room, whose unit it then becomes.
-- **Bark:** stat `"bark": B` is a shield over HP (Protoss shields): hits take it first, and after `BARK_DELAY` (3 s) without a hit it regrows at `BARK_RATE` (10% of B) a second. A sky-blue bar over the HP bar.
+- **Diggers.** A unit with passive `"deep": true` (the Titan) tunnels: **R, then click** a floor cell of another room; it surfaces there after distance / `TUNNEL_SPEED` seconds (bodies bigger than `TUNNEL_R` dig slower). Underground it is off the board; a dirt mound shows it moving. `sim.tunnel(id, at)`. The Old Mole's Q does it for a whole group.
+- **Seed hop** is an ability (`{"name": "hop", "cd": 8, "range": 6}`, Q then click): a blink inside the room or through one hall into the next room, whose unit it then becomes.
 
-The tunables are in `sim/squad_defs.gd` under "Crossing rooms". Units off the board (underground or regrowing) wait in `sim.away`; passengers in their transport's `cargo`; `sim.all_units()` lists every one. A unit's `room` is always set when it comes back.
+What a room's own support does:
+
+- **Bark:** stat `"bark": B` is a shield over HP (Protoss shields): hits take it first, and after `BARK_DELAY` (3 s) without a hit it grows back at `BARK_RATE` (10% of B) a second. A sky-blue bar over the HP bar.
+- **Heartwood:** passive `"root": {"name": "root", "feed": F}` roots its room while it lives (roots drawn round it, a leaf over the room). Every plant in that room gets the share F of its bark back a second, even while something is biting it (`sim.fed`); out of a fight the faster `BARK_RATE` takes over.
+- **Den:** passive `"den": {"radius": R, "speed": S, "heal": H}` (Brood Nest, Nurse Bee and their paths): beasts on the ground within R tiles walk S faster and heal the share H of their health a second. Dens do not add up, and a flyer helps whoever is under it. A selected den shows its reach as a ring.
+
+The tunables are in `sim/squad_defs.gd` under "Crossing rooms". Units underground wait in `sim.away`; passengers in their transport's `cargo`; `sim.all_units()` lists every one. A unit's `room` is always set when it comes back.
 
 ## Code
 

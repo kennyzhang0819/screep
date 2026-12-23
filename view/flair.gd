@@ -187,13 +187,6 @@ func event(e: Dictionary) -> bool:
 			return true
 		"burrow", "surface":
 			_dig(v.px(e.pos))
-		"wither":
-			dust(v.px(e.pos), "leather", 16, 70.0, {"life": 0.9, "lift": -30.0, "wide": 14.0})
-			puffs(v.px(e.pos), 4, 40.0, {"col": "leaf", "small": true, "wide": 12.0})
-		"sprout":
-			_dig(v.px(e.pos))
-			dust(v.px(e.pos), "leaf", 20, 170.0, {"life": 0.7, "g": 260.0, "lift": -110.0})
-			star(v.px(e.pos), "leaf", true)
 		"mode":
 			puffs(v.px(e.pos) + Vector2(0, 26), 6, 90.0, {"col": "leather", "small": true, "wide": 22.0, "life": 0.6})
 			return true

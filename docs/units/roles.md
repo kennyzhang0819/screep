@@ -50,8 +50,8 @@ Paths keep the job and push it: Marksman (Ghost) snipes unseen, Outrider (Vultur
 | Brute Bear | Aberration | heavy | One big slow body with big hits |
 | Rhino | Ultralisk | heavy | Cleaves, and its charge dazes what it lands on |
 | Mammoth | Wild Ultralisk | heavy | The biggest wall; stomps |
-| Brood Nest | Swarm Host | heavy | Never fights: hatches short-lived biters, and spreads creep |
-| Nurse Bee | Queen | light | Heals and spreads creep |
+| Brood Nest | Swarm Host | heavy | Never fights: hatches short-lived biters; beasts near it walk faster and heal |
+| Nurse Bee | Queen | light | Heals, and hurries the beasts under it |
 
 ## Plants
 
@@ -84,7 +84,7 @@ A hero earns its price with something no troop can do, not with size. Most are s
 | Pollen Mother | Carrier | heavy | No gun of its own: six drones fly out, each at its own bug |
 | War Engine (great) | Xanthos | heavy | Speeds up every gun around it |
 | Dragon (great) | Yagdra | heavy | Flies, and calls a meteor |
-| Titan (great) | Brutalisk (Deep Tunnel) | heavy | The one giant that can go to any room: it tunnels without creep |
+| Titan (great) | Brutalisk (Deep Tunnel) | heavy | The one giant that can go to any room: it tunnels |
 | Grave Bloom (great) | Void Reanimator | light | Stands the fallen of its room up again, once each, while its energy lasts |
 | Elder Bloom (great) | Archon | heavy | Nearly all bark; a stunning nova |
 
@@ -94,6 +94,6 @@ Idle units chase a little way and come back; units on Hold stay put. Two kinds o
 
 ## Traits these jobs use
 
-In a unit's JSON. `passive` traits: `charge` {range, speed, cd, stun, radius}, `hidden` (bugs never pick it; in a mode's `set` it holds only there), `barrier` {soak, time, every}, `lock` {step, max} (more damage for each shot at the same bug), `spawn` {kind, n, every, life}, `mine` {dmg, radius, every, max}, `deep` (tunnels with no creep), `revive` {hp, energy}, and `aura.armor` and `aura.charge` (how much faster others recharge). Top level: `multi` (targets shot at once), `bounce` (extra bugs a shot jumps to), `line` (half width of a hit on everything out to the range), `stun`, `brood` (bodies per buy). Abilities: `stim` {time, cost, rate, speed}, `storm` {radius, dmg, time, slow}, `dominate` {reach, time}, `copy` {reach, time, hp}, `dig` {radius, n, speed}, `shield` {radius, soak, time}, `fear` {radius, time}; any ability may have an `energy` cost.
+In a unit's JSON. `passive` traits: `charge` {range, speed, cd, stun, radius}, `hidden` (bugs never pick it; in a mode's `set` it holds only there), `barrier` {soak, time, every}, `lock` {step, max} (more damage for each shot at the same bug), `spawn` {kind, n, every, life}, `mine` {dmg, radius, every, max}, `deep` (tunnels to any room), `den` {radius, speed, heal} (its own pack on the ground near it), `root` {feed} (bark for the plants in its room), `revive` {hp, energy}, and `aura.armor` and `aura.charge` (how much faster others recharge). Top level: `multi` (targets shot at once), `bounce` (extra bugs a shot jumps to), `line` (half width of a hit on everything out to the range), `stun`, `brood` (bodies per buy). Abilities: `stim` {time, cost, rate, speed}, `storm` {radius, dmg, time, slow}, `dominate` {reach, time}, `copy` {reach, time, hp}, `dig` {radius, n, speed}, `shield` {radius, soak, time}, `fear` {radius, time}; any ability may have an `energy` cost.
 
 A path that must drop a trait of its base sets it to null.

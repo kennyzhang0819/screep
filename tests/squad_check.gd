@@ -1195,10 +1195,10 @@ func check_heroes() -> void:
 	expect(sim.cast(mole.id, sim.rooms[3].centre) and sim.away.size() == 9, "it takes eight ground allies of any pack down with it")
 	run(sim, 11.0)
 	expect(mole.room == 3 and sim.units.filter(func(u: Dictionary) -> bool: return u.room == 3).size() == 9 and bat.room == 1, "and they come up together there")
-	# The titan needs no creep.
+	# The titan digs from room to room; nobody else of its pack does.
 	var titan := sim._add_unit("titan", c, 1, 1)
-	expect(sim.can_tunnel(titan) and sim.tunnel(titan.id, sim.rooms[4].centre), "a titan tunnels without creep")
-	expect(not sim.can_tunnel(sim._add_unit("bear", c, 1, 1)), "other beasts still need it")
+	expect(sim.can_tunnel(titan) and sim.tunnel(titan.id, sim.rooms[4].centre), "a titan tunnels to any room")
+	expect(not sim.can_tunnel(sim._add_unit("bear", c, 1, 1)), "other beasts cannot")
 	# Standing the fallen up.
 	sim = empty()
 	var grave := sim._add_unit("grave_bloom", c, 1, 1)
@@ -1612,16 +1612,16 @@ func check_gacha() -> void:
 	r.chips = 1301
 	r.roll()
 	r.buffs.dmg = 0.2
-	r.creep[0] = 1
 	r._end_round()
 	expect(r.chips == 150 + 2000 and r.round == 2 and r.state == "build" and r.draft.is_empty(), "half the unspent chips carry over a cleared round, under the next one's pay")
-	expect(r.units.is_empty() and r.buffs.dmg == 0.0 and not 1 in r.creep, "and wipes the army, squad effects and creep")
+	expect(r.units.is_empty() and r.buffs.dmg == 0.0, "and wipes the army and squad effects")
 
 
 
 func check_menu() -> void:
-	var movers := ["hauler", "ambulance", "seed_gate", "bat", "cruiser", "raider", "bramble", "nightthorn", "glaive_fern", "sun_reed", "nest", "heartwood"]
+	var movers := ["hauler", "ambulance", "seed_gate", "bat", "cruiser", "raider", "bramble", "nightthorn", "glaive_fern", "sun_reed", "tunnel_worm"]
 	expect(movers.all(func(k: String) -> bool: return not k in D.basics()), "nothing that crosses rooms, or takes others across, is for sale")
+	expect("nest" in D.basics() and "heartwood" in D.basics(), "a nest and a Heartwood help their own room, so they are")
 	expect(D.basics().all(func(k: String) -> bool: return not D.CHAMPIONS.has(k) and not D.stats(k).get("air", false) and not D.UNITS[k].has("from")), "nor heroes, flyers or paths")
 	expect(D.basics().size() > D.MENU and D.basics().all(func(k: String) -> bool: return D.price(k) >= D.SHOP[k] * 2), "a troop costs at least twice what it is worth")
 	var sim := Squad.new()
@@ -1946,7 +1946,7 @@ func check_words() -> void:
 	expect(("over %s s" % Words.num(D.stats("archer").ability.time)) in Words.about("skirmisher"), "and what it keeps from its base")
 	expect((hit.call(D.TURRETS.lightning.dmg) + " damage to one zombie every 2 s") in Words.about("mechanic"), "a builder's words read its turret")
 	expect((Words.num(D.stats("cruiser").ability.dmg) + " damage") in Words.ability(D.stats("cruiser").ability, "cruiser"), "an ability's damage is what it deals")
-	expect("Hatches 2 mirelings" in Words.about("creeper_nest") and "for 80 damage" in Words.about("creeper_nest"), "a nest's words read its young")
+	expect("Hatches 2 burstlings" in Words.about("creeper_nest") and "for 80 damage" in Words.about("creeper_nest"), "a nest's words read its young")
 	expect(Words.fill("{a} tiles, {b} tiles, {gone}", {"a": 1.0, "b": 2.5}) == "1 tile, 2.5 tiles, {gone}", "one tile is one tile, and a missing number shows")
 	expect("a 6-tile line" in Words.about("croc") and Words.fill("a {a}-tile line", {"a": 8.0}) == "an 8-tile line", "six tiles take a, eight take an")
 	# What the words promise is what the rules do.
@@ -2087,9 +2087,10 @@ func check_passives() -> void:
 const TEST_KINDS := {
 	"test_hauler": {"emoji": "🚁", "name": "Hauler", "pack": "humans", "hp": 300.0, "dmg": 0.0, "rate": 1.0, "range": 0.5, "speed": 6.0, "r": 0.6, "role": "melee", "air": true, "carry": 6},
 	"test_trooper": {"emoji": "💂", "name": "Trooper", "pack": "humans", "hp": 200.0, "dmg": 10.0, "rate": 1.0, "range": 0.3, "speed": 3.0, "r": 0.45, "role": "melee"},
-	"test_nest": {"emoji": "🪺", "name": "Nest", "pack": "beasts", "hp": 400.0, "dmg": 0.0, "rate": 1.0, "range": 0.5, "speed": 0.0, "r": 0.6, "role": "melee", "passive": {"name": "creep", "radius": 3, "rate": 0.5}},
+	"test_nest": {"emoji": "🪺", "name": "Nest", "pack": "beasts", "hp": 400.0, "dmg": 0.0, "rate": 1.0, "range": 0.5, "speed": 0.0, "r": 0.6, "role": "melee", "passive": {"den": {"radius": 3.0, "speed": 0.3, "heal": 0.01}}},
+	"test_digger": {"emoji": "🦔", "name": "Digger", "pack": "beasts", "hp": 200.0, "dmg": 10.0, "rate": 1.0, "range": 0.3, "speed": 4.0, "r": 0.45, "role": "melee", "passive": {"deep": true}},
 	"test_beast": {"emoji": "🐺", "name": "Beast", "pack": "beasts", "hp": 200.0, "dmg": 10.0, "rate": 1.0, "range": 0.3, "speed": 4.0, "r": 0.45, "role": "melee"},
-	"test_heartwood": {"emoji": "🌳", "name": "Heartwood", "pack": "plants", "hp": 600.0, "dmg": 0.0, "rate": 1.0, "range": 0.5, "speed": 0.0, "r": 0.6, "role": "melee", "passive": {"name": "root"}},
+	"test_heartwood": {"emoji": "🌳", "name": "Heartwood", "pack": "plants", "hp": 600.0, "dmg": 0.0, "rate": 1.0, "range": 0.5, "speed": 0.0, "r": 0.6, "role": "melee", "passive": {"name": "root", "feed": 0.05}},
 	"test_plant": {"emoji": "🌿", "name": "Plant", "pack": "plants", "hp": 200.0, "dmg": 10.0, "rate": 1.0, "range": 0.3, "speed": 3.0, "r": 0.45, "role": "melee", "bark": 60.0, "ability": {"name": "hop", "cd": 8.0, "range": 6.0}},
 }
 
@@ -2099,16 +2100,19 @@ func check_crossing() -> void:
 		D.UNITS[k] = TEST_KINDS[k]
 	check_airlift()
 	check_ships()
-	check_creep()
+	check_den()
+	check_tunnel()
 	check_roots()
 	check_bark()
 	for k: String in TEST_KINDS:
 		D.UNITS.erase(k)
 	if D.UNITS.has("nurse"):
 		var sim := empty()
-		var n := sim._add_unit("nurse", sim.rooms[2].centre, 1, 2)
-		run(sim, 2.0)
-		expect(n.air and sim.on_creep(n.pos), "a flying nurse spreads creep on the floor under it")
+		var c: Vector2 = sim.rooms[2].centre
+		var n := sim._add_unit("nurse", c, 1, 2)
+		var wolf := sim._add_unit("wolf", c + Vector2(1, 0), 1, 2)
+		sim.step()
+		expect(n.air and wolf.aura_speed == D.stats("nurse").passive.den.speed, "a flying nurse hurries the beasts under it")
 	if D.UNITS.has("ambulance"):
 		var sim := empty()
 		var h := sim._add_unit("ambulance", sim.rooms[2].centre, 1, 2)
@@ -2117,6 +2121,9 @@ func check_crossing() -> void:
 		expect(b.hp == 1e6 and h.cd <= 0.0, "a transport never attacks")
 	if D.UNITS.has("heartwood"):
 		expect(Squad.has_trait(D.UNITS.heartwood, "root"), "the Heartwood roots its room")
+	for k: String in ["nest", "creeper_nest", "stone_nest"]:
+		var den: Dictionary = D.stats(k).get("passive", {}).get("den", {})
+		expect(den.get("radius", 0.0) > 0.0 and den.get("speed", 0.0) > 0.0 and den.get("heal", 0.0) > 0.0, "%s hurries and heals the beasts around it" % k)
 
 
 ## Every ship takes light ground troops of its own pack and nobody else.
@@ -2180,66 +2187,75 @@ func check_airlift() -> void:
 	expect(sim.units.has(g) and sim.room_at(g.pos) == g.room and g.room in [2, 3], "a fallen transport drops its riders into the nearest room")
 
 
-func check_creep() -> void:
+## A den hurries and heals its own pack on the ground around it, and nobody else.
+func check_den() -> void:
 	var sim := empty()
-	var r1: Dictionary = sim.rooms[1]
-	var n1 := sim._add_unit("test_nest", Vector2(r1.lo.x + 1.5, r1.centre.y), 1, 1)
-	var n2 := sim._add_unit("test_nest", sim.rooms[3].centre, 1, 3)
-	run(sim, 3.0)
-	var cells := 0
-	var stray := 0
-	for i in sim.creep.size():
-		if sim.creep[i] == 1:
-			cells += 1
-			if sim.region[i] < 0 or sim.ground[i] != 1:
-				stray += 1
-	expect(sim.on_creep(n1.pos) and sim.on_creep(n2.pos) and cells > 20, "creep spreads from where a creep beast stands")
-	expect(stray == 0 and not sim.on_creep(n1.pos + Vector2(-2, 0)), "only onto its own room's floor, never the hall")
-	expect(not sim.on_creep(n1.pos + Vector2(5, 0)), "and only out to its radius")
-	var b := sim._add_unit("test_beast", n1.pos + Vector2(1, 0), 1, 1)
-	var t := sim._add_unit("test_trooper", n1.pos + Vector2(1, 1), 1, 1)
-	b.hp = b.max_hp * 0.5
+	var c: Vector2 = sim.rooms[1].centre
+	sim._add_unit("test_nest", c, 1, 1)
+	var b := sim._add_unit("test_beast", c + Vector2(1.5, 0), 1, 1)
+	var far := sim._add_unit("test_beast", c + Vector2(4.5, 0), 1, 1)
+	var t := sim._add_unit("test_trooper", c + Vector2(1.5, 1), 1, 1)
+	var bat := sim._add_unit("bat", c + Vector2(1.5, -1), 1, 1)
+	for u: Dictionary in [b, far, t]:
+		u.hp = u.max_hp * 0.5
 	run(sim, 1.0)
-	expect(b.hp > b.max_hp * 0.5 + 1.0, "beasts heal on creep")
-	var x0: float = b.pos.x
-	sim.order([b.id], "move", n1.pos + Vector2(2.5, 0))
-	sim.step()
-	expect(b.pos.x - x0 > D.stats("test_beast").speed * Squad.DT * 1.2, "and walk faster on it")
+	expect(is_equal_approx(b.hp, b.max_hp * 0.51), "a den heals a beast near it a share of its health a second")
+	expect(is_equal_approx(sim.haste(b), 1.3) and sim.haste(far) == 1.0 and far.hp == far.max_hp * 0.5, "and hurries it, only within its reach")
+	expect(sim.haste(t) == 1.0 and t.hp == t.max_hp * 0.5 and sim.haste(bat) == 1.0, "neither other packs nor flyers")
+	sim._add_unit("test_nest", c + Vector2(0, 2), 1, 1)
 	run(sim, 1.0)
-	var spot: Vector2 = n2.pos + Vector2(1, 1)
-	expect(not sim.tunnel(t.id, spot), "a non-beast can't tunnel")
-	expect(not sim.tunnel(b.id, sim.rooms[2].centre), "a tunnel needs creep at the far end")
-	expect(sim.tunnel(b.id, spot), "a beast on creep tunnels to creep in another room")
-	expect(not sim.units.has(b) and sim.find(b.id).is_empty(), "underground it is off the board")
-	var trip: float = sim.away[0].time
-	run(sim, trip - 0.2)
-	expect(not sim.units.has(b), "the trip takes distance / tunnel speed")
-	run(sim, 0.4)
-	expect(sim.units.has(b) and b.room == 3 and b.pos.distance_to(spot) < 1.0, "it surfaces there, in that room")
-
-
-func check_roots() -> void:
-	var sim := empty()
-	var hw0 := sim._add_unit("test_heartwood", sim.rooms[0].centre, 1, 0)
-	var hw2 := sim._add_unit("test_heartwood", sim.rooms[2].centre, 1, 2)
-	var p := sim._add_unit("test_plant", sim.rooms[0].centre + Vector2(2, 0), 1, 0)
-	var g := sim._add_unit("test_trooper", sim.rooms[0].centre + Vector2(-2, 0), 1, 0)
+	expect(is_equal_approx(b.hp, b.max_hp * 0.52) and is_equal_approx(sim.haste(b), 1.3), "two dens do no more than one")
+	var from: Vector2 = b.pos
+	sim.order([b.id], "move", c + Vector2(2.8, 0))
 	sim.step()
-	expect(sim.rooted(0) and sim.rooted(2) and not sim.rooted(1), "a Heartwood roots its room")
-	expect(not sim.regrow(p.id, 1), "regrow needs a rooted room at the far end")
-	expect(not sim.regrow(g.id, 2) and not sim.regrow(hw0.id, 2), "only plants regrow, and a Heartwood stays rooted")
-	p.bark = 0.0
-	expect(sim.regrow(p.id, 2), "a plant in a rooted room regrows into another")
-	run(sim, D.REGROW_TIME - 0.1)
-	expect(not sim.units.has(p), "it is gone while it regrows")
-	run(sim, 0.2)
-	expect(sim.units.has(p) and p.room == 2 and p.pos.distance_to(hw2.pos) < 2.5, "then sprouts by that room's Heartwood")
-	expect(is_equal_approx(p.bark, p.max_bark * 0.5), "with half its bark")
-	expect(not sim.regrow(p.id, 0), "and can't regrow again for a while")
-	sim.units.erase(hw2)
+	expect(b.pos.distance_to(from) > D.stats("test_beast").speed * Squad.DT * 1.2, "it walks faster there")
+	sim.units = [b]
 	sim._index()
 	sim.step()
-	expect(not sim.rooted(2), "a room with no Heartwood is not rooted")
+	expect(sim.haste(b) == 1.0, "and no longer once the dens are gone")
+
+
+func check_tunnel() -> void:
+	var sim := empty()
+	var c: Vector2 = sim.rooms[1].centre
+	var d := sim._add_unit("test_digger", c, 1, 1)
+	var b := sim._add_unit("test_beast", c + Vector2(1, 0), 1, 1)
+	var spot: Vector2 = sim.rooms[3].centre + Vector2(1, 1)
+	expect(not sim.tunnel(b.id, spot), "a beast that does not dig stays where it is")
+	expect(not sim.tunnel(d.id, c + Vector2(2, 0)), "a digger digs only to another room")
+	expect(sim.tunnel(d.id, spot), "and to any spot there")
+	expect(not sim.units.has(d) and sim.find(d.id).is_empty(), "underground it is off the board")
+	var trip: float = sim.away[0].time
+	run(sim, trip - 0.2)
+	expect(not sim.units.has(d), "the trip takes distance / tunnel speed")
+	run(sim, 0.4)
+	expect(sim.units.has(d) and d.room == 3 and d.pos.distance_to(spot) < 1.0, "it surfaces there, in that room")
+
+
+## A Heartwood feeds the bark of every plant in its room, whatever is biting them.
+func check_roots() -> void:
+	var sim := empty()
+	var c: Vector2 = sim.rooms[0].centre
+	var hw := sim._add_unit("test_heartwood", c, 1, 0)
+	var p := sim._add_unit("test_plant", c + Vector2(2, 0), 1, 0)
+	var g := sim._add_unit("test_trooper", c + Vector2(-2, 0), 1, 0)
+	var other := sim._add_unit("test_plant", sim.rooms[2].centre, 1, 2)
+	sim.step()
+	expect(sim.rooted(0) and not sim.rooted(2), "a Heartwood roots its room")
+	expect(is_equal_approx(sim.fed(p), 0.05) and sim.fed(g) == 0.0 and sim.fed(other) == 0.0, "and feeds the plants in it, not other packs or rooms")
+	for u: Dictionary in [p, other]:
+		sim._hurt_squad(u, 30.0)
+	run(sim, 1.0)
+	expect(absf(p.bark - p.max_bark * 0.55) < 0.2 and other.bark == other.max_bark * 0.5, "their bark grows back at once, where others wait")
+	var was: float = p.bark
+	for i in 4:
+		sim._hurt_squad(p, 1.0)
+		run(sim, 1.0)
+	expect(p.bark > was + 6.0, "even while something bites them")
+	sim.units.erase(hw)
+	sim._index()
+	sim.step()
+	expect(not sim.rooted(0) and sim.fed(p) == 0.0, "a room with no Heartwood is not rooted")
 	# Seed hop: through a hall into the next room.
 	var hop := sim._add_unit("test_plant", Vector2(sim.rooms[1].hi.x - 0.35, sim.rooms[1].centre.y), 1, 1)
 	hop.pos.x = sim.rooms[1].hi.x - 0.35
@@ -2260,7 +2276,7 @@ func check_bark() -> void:
 	run(sim, D.BARK_DELAY - 0.5)
 	expect(p.bark == 0.0, "bark waits after a hit")
 	run(sim, 1.5)
-	expect(p.bark > 0.0 and p.bark < p.max_bark, "then regrows")
+	expect(p.bark > 0.0 and p.bark < p.max_bark, "then grows back")
 	run(sim, 1.0 / D.BARK_RATE)
 	expect(p.bark == p.max_bark, "up to full")
 
@@ -2498,7 +2514,7 @@ func check_controls() -> void:
 
 
 ## Crossing rooms through the real view: right-click a transport to board it, R unloads; R then a
-## click tunnels a beast; R then a click on a rooted room regrows a plant.
+## click tunnels a digger.
 ## The selection panel: pages of a fixed size, a tile picks its unit, and one unit shows its card.
 func check_selection() -> void:
 	var v: Node2D = View.new()
@@ -2924,30 +2940,19 @@ func check_crossing_controls() -> void:
 	expect(h.order.type == "load" and h.order.target == g.id, "a transport right-clicking a unit goes to load it")
 	sim.units.clear()
 	sim._index()
-	var n0 := sim._add_unit("test_nest", c0, 1, 0)
-	sim._add_unit("test_nest", sim.rooms[1].centre, 1, 1)
 	var b := sim._add_unit("test_beast", c0 + Vector2(1, 0), 1, 0)
-	run(sim, 2.0)
+	var d := sim._add_unit("test_digger", c0, 1, 0)
 	v.selected = [b.id]
+	await process_frame
+	expect(not v._hits.any(func(x: Array) -> bool: return x[1] == "cross"), "a beast that does not dig has no way across")
+	v.selected = [d.id]
 	await key(KEY_R, false)
-	expect(v.mode == "tunnel", "R on a beast on creep waits for a spot")
+	expect(v.mode == "tunnel", "R on a digger waits for a spot")
 	var spot: Vector2 = sim.rooms[1].centre + Vector2(1, 0)
 	v.look_at_tile(spot)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, spot), true)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, spot), false)
-	expect(v.mode == "" and not sim.units.has(b) and sim.away.size() == 1, "the click on creep in another room tunnels there")
-	sim.units.erase(n0)
-	sim._add_unit("test_heartwood", sim.rooms[0].centre, 1, 0)
-	sim._add_unit("test_heartwood", sim.rooms[2].centre, 1, 2)
-	var p := sim._add_unit("test_plant", sim.rooms[0].centre + Vector2(2, 0), 1, 0)
-	sim.step()
-	v.selected = [p.id]
-	await key(KEY_R, false)
-	expect(v.mode == "regrow", "R on a plant in a rooted room waits for a room")
-	v.look_at_tile(sim.rooms[2].centre)
-	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.rooms[2].centre + Vector2(2, 2)), true)
-	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.rooms[2].centre + Vector2(2, 2)), false)
-	expect(not sim.units.has(p) and sim.away.any(func(a: Dictionary) -> bool: return a.unit == p and a.room == 2), "the click on another rooted room regrows it there")
+	expect(v.mode == "" and not sim.units.has(d) and sim.away.size() == 1, "the click in another room tunnels there")
 	await process_frame
 	v.queue_free()
 	await process_frame

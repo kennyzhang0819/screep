@@ -33,7 +33,7 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 | Ravager | Bile Toad (`toad`) | Lobs bile over the line |
 | Hydralisk | Quillback (`quillback`) | High damage, thin body |
 | Lurker | Burrower (`croc`) | Burrowed, its spines tear a line |
-| Queen | Nurse Bee (`nurse`) | Heals, spreads creep, stings (flies, unlike hers) |
+| Queen | Nurse Bee (`nurse`) | Heals, hurries beasts near it, stings (flies, unlike hers) |
 | Infestor | Sporecap (`sporecap`) | Fungus roots and hurts a crowd |
 | Swarm Host | Brood Nest (`nest`) | Hatches short-lived young |
 | Ultralisk | Rhino (`rhino`) | Big, armoured, cleaves |

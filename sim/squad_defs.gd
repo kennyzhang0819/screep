@@ -41,7 +41,7 @@ const REROLL := 100 # chips for a run's first new menu; each one after costs thi
 const HERO_COST := [500, 1000] # chips for a hero roll, a great hero roll
 const HIVE_HP := 2500.0 # bugs that reach the hive stop and bite it; at 0 the run is lost
 const HIVE_GUN := {"dmg": 10.0, "rate": 1.5, "splash": 0.8, "speed": 30.0} # the crystal fires at whoever is nearest to reaching it, anywhere on the map
-const ROUND_RESETS := true # a cleared round wipes every unit, turret, squad effect and creep, and all but CARRY of the chips; false keeps them
+const ROUND_RESETS := true # a cleared round wipes every unit, turret and squad effect, and all but CARRY of the chips; false keeps them
 const MERGE := 0 # three of a kind at one rank become one of the next; 0 keeps every body
 const ALLY_POWER := 1.3 # every squad and turret hit; at 1.25 the scripted player falls in round 4 now that bugs cannot push units
 const RANK_MULT := 1.8 # hp and damage per rank above the first
@@ -85,16 +85,12 @@ const ROUNDABOUTS := 6 # ways round held allies and turrets a unit tries on one 
 const GIVE_UP := 0.6 # seconds without getting closer before a moving unit stops where it is
 const JAM := 4.0 # and this many when it is still farther than this many tiles away: a jam clears
 
-## Crossing rooms (docs/squad.md): airlift, creep and tunnels, the root network, bark.
+## Crossing rooms (docs/squad.md): airlift and tunnels. Then bark.
 const CARRY_REACH := 0.5 # how close (past touching) a passenger and its transport must be to board
-const CREEP_SPEED := 0.3 # beasts on creep walk this much faster
-const CREEP_REGEN := 0.01 # and regrow this share of their max HP a second
 const TUNNEL_SPEED := 6.0 # tiles a second underground for a unit of body r TUNNEL_R or smaller
 const TUNNEL_R := 0.55 # bigger bodies tunnel slower, in proportion
-const REGROW_TIME := 4.0 # seconds a plant is gone between withering and sprouting
-const REGROW_CD := 20.0 # seconds before a plant can regrow again
-const BARK_RATE := 0.1 # share of max bark regrown a second
-const BARK_DELAY := 3.0 # seconds without being hit before bark regrows
+const BARK_RATE := 0.1 # share of its bark a plant gets back a second
+const BARK_DELAY := 3.0 # seconds without being hit before it starts to
 
 ## Turrets are built by builder units, sit on a floor cell, block bugs, can be broken and fall after their life.
 const TURRETS := {
@@ -241,11 +237,11 @@ static func price(kind: String) -> int:
 
 
 ## Whether a kind gets itself or others into another room: flyers (all transports but the bus), hoppers, long legs,
-## and what grows the creep or roots others travel by. None of these are for sale.
+## diggers. None of these are for sale.
 static func crosses(kind: String) -> bool:
 	var s: Dictionary = UNITS[kind]
 	return s.get("air", false) or s.get("ability", {}).get("name", "") in ["hop", "shade"] \
-		or ["stride", "deep", "creep", "root", "maw"].any(func(t: String) -> bool: return s.get("passive", {}).has(t))
+		or ["stride", "deep", "maw"].any(func(t: String) -> bool: return s.get("passive", {}).has(t))
 
 
 ## Every kind the unit menu may offer.

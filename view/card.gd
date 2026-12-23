@@ -310,7 +310,7 @@ func on_unit(u: Dictionary) -> Array:
 	if u.has("expires"):
 		out.append(_fx("Temporary", "Gone when its time is up.", 0, u.expires))
 	if u.max_bark > 0.0:
-		out.append(_fx("Bark", "Takes damage before its health does, and regrows out of a fight.", 1, -1.0, "%d/%d" % [ceili(u.bark), roundi(u.max_bark)]))
+		out.append(_fx("Bark", "Takes damage before its health does, and grows back out of a fight.", 1, -1.0, "%d/%d" % [ceili(u.bark), roundi(u.max_bark)]))
 	var cost: float = maxf(a.get("energy", 0.0), p.get("revive", {}).get("energy", 0.0))
 	if cost > 0.0 or p.has("consume"):
 		out.append(_fx("Energy", "Its ability costs %d. It gains %s a second." % [roundi(cost), Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
@@ -354,8 +354,10 @@ func on_unit(u: Dictionary) -> Array:
 		out.append(_fx("Recharge", "An ally near it recharges its abilities and energy %s faster." % _pct(u.aura_charge), 1, -1.0, "+" + _pct(u.aura_charge)))
 	if s.role in ["ranged", "lob"] and D.armed(s) and sim.feature_at(u.pos) == "high":
 		out.append(_fx("High ground", "Reaches %s tiles farther." % Words.num(D.FEATURES.high.range), 1, -1.0, "+" + Words.num(D.FEATURES.high.range)))
-	if sim.haste(u) > 1.001 + Squad.boon(u, "speed") and u.stim <= 0.0:
-		out.append(_fx("Mire", "Walks %s faster and heals on the mire." % _pct(D.CREEP_SPEED), 1, -1.0, "+" + _pct(D.CREEP_SPEED)))
+	if u.aura_speed > 0.0:
+		out.append(_fx("Den", "A beast near it makes it walk %s faster%s." % [_pct(u.aura_speed), " and heals %s of its health a second" % _pct(u.aura_heal) if u.aura_heal > 0.0 else ""], 1, -1.0, "+" + _pct(u.aura_speed)))
+	if sim.fed(u) > 0.0:
+		out.append(_fx("Fed", "The Heartwood in this room gives it %s of its bark a second, even while it is bitten." % _pct(sim.fed(u)), 1, -1.0, "+" + _pct(sim.fed(u))))
 	if sim.amplified(u):
 		out.append(_fx("Amplified", "The crystal lengthens its reach by %s tiles." % Words.num(D.AMPLIFY.range), 1, -1.0, "+" + Words.num(D.AMPLIFY.range)))
 	if u.room >= 0 and u.room < sim.rooms.size() and sim.rooms[u.room].shrines.any(func(at: Vector2) -> bool: return u.pos.distance_to(at) <= D.FEATURES.shrine.radius):

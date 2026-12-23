@@ -320,14 +320,14 @@ Warden Support Beta,RoguePurifierSupportDroneC,General,50hp+250sh; melee,plants,
 Charged Crystal,ZeratulXelNagaChargedCrystalCyan,General,75hp+25sh; range 5; Psionic Winds,plants,glass_bud,Glass Bud,💎,ranged,passive,"Fires some faster for every other Glass Bud within some tiles, up to some. Move it before the round; in battle it stays put.",,3,implemented,
 Xel'Naga Emerald,XelNagaChargedCrystal,Morph,100hp+50sh; range 6; Judgment,plants,ember_bud,Ember Bud,🔶,beam,passive,beam burns,glass_bud,3,idea,
 ,,Original,,plants,chime_bud,Chime Bud,🔹,beam,passive,stronger next to other buds,glass_bud,3,idea,
-Queen,QueenCoop,Support,"175hp; range 8; BuildCreepTumor, Transfusion",beasts,nurse,Nurse Bee,🐝,heal,auto,"flying healer: heal beam, mends by itself, spreads creep (radius 3)",,1,implemented,flyer
+Queen,QueenCoop,Support,"175hp; range 8; BuildCreepTumor, Transfusion",beasts,nurse,Nurse Bee,🐝,heal,auto,"flying healer: heal beam, mends by itself, hurries the beasts under it",,1,implemented,flyer
 Naktul,BroodMother,Morph,"250hp; range 7; BuildCreepTumor, Self Heal",beasts,bloom_nurse,Royal Nurse,🐝,heal,auto,"bigger, more frequent mends over a wider ring",nurse,1,implemented,
-Swarm Queen,Queen,General,"175hp; range 8; MorphMorphalisk, Build Creep Tumor",beasts,swift_nurse,Swift Nurse,🐝,heal,auto,"quick wings, stronger beam, creeps faster",nurse,1,implemented,
+Swarm Queen,Queen,General,"175hp; range 8; MorphMorphalisk, Build Creep Tumor",beasts,swift_nurse,Swift Nurse,🐝,heal,auto,"quick wings, stronger beam, hurries beasts more",nurse,1,implemented,
 Brood Queen,QueenClassic,Support,"120hp; no attack; Ocular Symbiote, Ensnare",beasts,,,,,,,nurse,3,merged,flying brood queen
-Swarm Host,SwarmHost,General,"120hp; range 15; Burrow, Spawn Locusts",beasts,nest,Brood Nest,🪺,ranged,passive,never fights: hatches short-lived biters and spreads creep. Beasts on creep tunnel to other creeped rooms,,1,implemented,
+Swarm Host,SwarmHost,General,"120hp; range 15; Burrow, Spawn Locusts",beasts,nest,Brood Nest,🪺,ranged,passive,never fights: hatches short-lived biters; beasts near it walk faster and heal,,1,implemented,
 Burrow Swarm Host,SwarmHostSplitB,General,"120hp; range 15; Generate Creep, Deep Tunnel",beasts,stone_nest,Stone Nest,🪺,ranged,passive,"hard shell: more hp, armor 3, fast regen",nest,1,implemented,
-Primal Creeper Host,DehakaPrimalSwarmHost,General,"160hp; no attack; Spawn Explosive Creeper, Flying Explosive Creepers",beasts,creeper_nest,Creeper Nest,🪺,ranged,passive,"hatches creeperlings that burst on bugs, and spreads creep wider",nest,1,implemented,
-Insect Swarm Host,SwarmHostSplitA,General,"120hp; range 15; Root, Burrow",beasts,winged_nest,Winged Nest,🪹,ranged,passive,flies; drops creep where it lands,nest,3,idea,
+Primal Creeper Host,DehakaPrimalSwarmHost,General,"160hp; no attack; Spawn Explosive Creeper, Flying Explosive Creepers",beasts,creeper_nest,Burst Nest,🪺,ranged,passive,"hatches burstlings that burst on bugs, and reaches farther",nest,1,implemented,
+Insect Swarm Host,SwarmHostSplitA,General,"120hp; range 15; Root, Burrow",beasts,winged_nest,Winged Nest,🪹,ranged,passive,"flies, and helps whoever it hovers over",nest,3,idea,
 Infested Bunker,SIInfestedBunkerUprooted,General,"500hp; attack; Root, Spawning Chamber",beasts,,,,,,,nest,3,merged,spawner variants
 Primal Hive,PrimalTownHallUprooted,General,300hp; range 9; Root,beasts,,,,,,,nest,3,merged,spawner variants
 Primal Swarm Host,DehakaSwarmHost,General,"160hp; no attack; Spawn Primal Locusts, Flying Primal Locusts",beasts,,,,,,,nest,3,merged,spawner variants
@@ -373,7 +373,7 @@ VoidRay,VoidRay,General,"150hp+100sh; range 7; Prismatic Allignment, PrismaticBe
 Destroyer,VoidRayTaldarim,General,150hp+100sh; range 6; Destruction Beam,plants,bounce_dew,Bounce Dew,❇️,beam,none,beam bounces to 3 bugs,dew_lens,3,idea,
 Aiur VoidRay,VoidRayAiur,General,150hp+100sh; range 6 splash; Destruction Beam,plants,bright_dew,Bright Dew,✴️,beam,none,beam splashes,dew_lens,3,idea,
 Shakuras VoidRay,VoidRayShakuras,General,150hp+100sh; range 6; Prismatic Alignment,plants,,,,,,,dew_lens,3,merged,beam flyer variant
-Centurion,ZealotShakuras,General,"100hp+50sh; melee; Shadow Charge, Darkcoil",plants,thornblade,Thornblade,🌵,melee,passive,"walking briar that charges in, dazing every bug around where it lands. Bark regrows between fights",,1,implemented,
+Centurion,ZealotShakuras,General,"100hp+50sh; melee; Shadow Charge, Darkcoil",plants,thornblade,Thornblade,🌵,melee,passive,"walking briar that charges in, dazing every bug around where it lands. Bark grows back between fights",,1,implemented,
 ,,Original,,plants,ironthorn,Ironthorn,🌵,melee,passive,"bark-plated: armor, thick bark, taunts",thornblade,1,implemented,
 ,,Original,,plants,bloodthorn,Bloodthorn,🌵,melee,passive,"red blossoms: fast cleaving slashes, thin bark",thornblade,1,implemented,
 Observer,Observer,Support,"40hp+20sh; no attack; Gravitic Boosters, Surveillance Mode",plants,watchpod,Watchpod,🧿,ranged,passive,"Tiny, unarmed and unseen: bugs in its sight take more damage. E: stands still and sees much farther.",,3,implemented,
@@ -403,7 +403,7 @@ Ascendant,HighTemplarTaldarim,Hero,"200hp+150sh; range 7; Psionic Orb, Mind Blas
 Yagdra,Yagdra,Hero,"1000hp; range 11 splash; Spit Fire, Yagdra Tunnel",beasts,dragon,Dragon,🐉,cone,active,Q: meteor; flying breath,,1,implemented,great 1000; theme beasts
 Glevig,DehakaGlevig,Special,"1250hp; range 12 splash; Combustive Glands, Deep Tunnel",beasts,ember_wyrm,Ember Wyrm,🐲,cone,active,breath leaves burning ground,dragon,2,designed,
 Leviathan,Leviathan,Special,"1000hp; range 12; Bio-Plasmid Discharge, Bio-Stasis",beasts,sky_whale,Sky Whale,🐋,cone,active,huge sky beast that drops bats,dragon,2,designed,
-Brutalisk,Brutalisk,Special,"1500hp; range 6 splash; Deep Tunnel, Frenzied",beasts,titan,Titan,🦍,melee,auto,"great champion. A giant that can dig: it tunnels to any room, creep or none. Its quake stuns by itself",,1,implemented,great 1000; theme beasts
+Brutalisk,Brutalisk,Special,"1500hp; range 6 splash; Deep Tunnel, Frenzied",beasts,titan,Titan,🦍,melee,auto,"great champion. A giant that can dig: it tunnels to any room. Its quake stuns by itself",,1,implemented,great 1000; theme beasts
 Dakrun,DehakaDakrun,Special,"1500hp; melee; Brutal Charge, Make Way for the King",beasts,rampager,Rampager,🦧,melee,auto,charges through a line of bugs,titan,2,designed,
 Stank,Stank,Special,"1500hp; melee; Headbutt, Wild Mutation",beasts,sky_leaper,Sky Leaper,🐒,melee,auto,leaps and stuns where it lands,titan,2,designed,
 Kraith,Kraith,Hero,"1000hp; melee; Spine Volley, Crashing Charge",beasts,,,,,,,rampager,3,merged,charging pack leader
@@ -531,7 +531,7 @@ Overlord Transport,OverlordTransport,General,200hp; no attack,later,,,,,,,,3,cut
 Overseer,Overseer,General,"200hp; no attack; Contaminate, SpawnChangeling",beasts,gazer,Gazer,👁️,ranged,,Unarmed flying eye: bugs in its sight take more from everyone. Q: sends a changeling in among them.,,3,implemented,supply or transport; no combat role
 Preserver Prison,PreserverPrison,Support,400hp; no attack; Soul Channel,later,,,,,,,,3,cut,"map objective, not a unit"
 Primal Drone,DehakaDrone,General,"40hp; melee; Summon Primal Hive, Summon Primal Warden",later,,,,,,,,3,cut,worker; the builders pack covers the idea
-Pylon,Pylon,General,200hp+200sh; no attack,plants,heartwood,Heartwood,🌳,support,passive,rooted tree (speed 0); roots its room so plants regrow between rooted rooms,,1,implemented,the root network (docs/units/crossing.md)
+Pylon,Pylon,General,200hp+200sh; no attack,plants,heartwood,Heartwood,🌳,support,passive,rooted tree (speed 0); plants in its room get their bark back even while bitten,,1,implemented,
 ,,Original,,plants,deeproot,Deeproot,🌳,support,passive,armor 4 and thorns,heartwood,1,implemented,
 ,,Original,,plants,bloomwood,Bloomwood,🌳,support,passive,aura: plants around it attack 15% faster,heartwood,1,implemented,
 ,,Original,,plants,pollen_mother,Pollen Mother,🌻,ranged,passive,hero. Slow giant of the air: its seed drones strike four bugs at once,,1,implemented,hero 500; flyer; theme plants (the carrier)
@@ -539,7 +539,7 @@ ScienceVessel2,ScienceVessel2,General,0hp; no attack,later,,,,,,,,3,cut,empty en
 Shackled Ultralisk,CastanarUltraliskShackledUnit,General,600hp; no attack,later,,,,,,,,3,cut,"map objective, not a unit"
 Stukov Drone,SIDrone,General,"40hp; melee; EvolutionChamber, Mutate into Sunken Colony",later,,,,,,,,3,cut,worker; the builders pack covers the idea
 ,,Original,,beasts,hatchling,Hatchling,🐜,melee,none,short-lived biter from a brood nest,,1,implemented,hatched by nest; never drawn or bought
-,,Original,,beasts,creeperling,Creeperling,🐛,melee,passive,short-lived young of a creeper nest. bursts on the first bug it reaches,,1,implemented,hatched by creeper_nest; never drawn or bought
+,,Original,,beasts,creeperling,Burstling,🐛,melee,passive,short-lived young of a burst nest. bursts on the first bug it reaches,,1,implemented,hatched by creeper_nest; never drawn or bought
 ,,Original,,beasts,mole,Old Mole,🦫,melee,active,"hero. Q: digs to any room and takes the eight ground allies nearest it along, whatever they are",,1,implemented,hero 500; theme beasts; the Nydus Worm's job
 ,,Original,,humans,thrall,Thrall,🧟‍♀️,melee,none,a bug with its mind taken over,,1,implemented,"a turned zombie; made by night_agent, never drawn or bought"
 ,,Original,,humans,thrall_brute,Thrall Brute,🧟‍♀️,melee,none,a brute with its mind taken over,,1,implemented,"a turned brute; made by night_agent, never drawn or bought"

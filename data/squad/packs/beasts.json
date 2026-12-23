@@ -268,7 +268,7 @@
     },
     "nest": {
       "name": "Brood Nest",
-      "desc": "Never fights. Hatches {passive.spawn.n} hatchlings every {passive.spawn.every} s that live {passive.spawn.life} s. Spreads mire {passive.creep.radius} tiles; beasts walk {game:creep_speed%} faster on it and tunnel to other rooms with mire.",
+      "desc": "Never fights. Hatches {passive.spawn.n} hatchlings every {passive.spawn.every} s that live {passive.spawn.life} s. Beasts within {passive.den.radius} tiles walk {passive.den.speed%} faster and heal {passive.den.heal%} of their health a second.",
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
@@ -282,10 +282,10 @@
       "passive": {
         "armor": 1,
         "regen": 4,
-        "creep": {
-          "name": "creep",
+        "den": {
           "radius": 5,
-          "rate": 2.0
+          "speed": 0.3,
+          "heal": 0.01
         },
         "spawn": {
           "kind": "hatchling",
@@ -302,7 +302,7 @@
     },
     "nurse": {
       "name": "Nurse Bee",
-      "desc": "Flying healer: beams the most hurt ally for {dmg!} health a second, and mends all within {ability.radius} tiles for {ability.heal}. Drips mire. Stings for {passive.sting.dmg!} when nobody is hurt.",
+      "desc": "Flying healer: beams the most hurt ally for {dmg!} health a second, and mends all within {ability.radius} tiles for {ability.heal}. Beasts within {passive.den.radius} tiles walk {passive.den.speed%} faster. Stings for {passive.sting.dmg!} when nobody is hurt.",
       "emoji": "🐝",
       "color": "eab308",
       "shop": 200,
@@ -316,10 +316,9 @@
       "role": "heal",
       "passive": {
         "regen": 2,
-        "creep": {
-          "name": "creep",
+        "den": {
           "radius": 3,
-          "rate": 2.5
+          "speed": 0.3
         },
         "sting": {
           "dmg": 9,
@@ -604,7 +603,7 @@
     },
     "titan": {
       "name": "Titan",
-      "desc": "Great hero. Tunnels to any room, mire or none. Stomps by itself: {ability.dmg} damage and a {ability.stun} s stun within {ability.radius} tiles.",
+      "desc": "Great hero. Tunnels to any room. Stomps by itself: {ability.dmg} damage and a {ability.stun} s stun within {ability.radius} tiles.",
       "emoji": "🦍",
       "color": "57534e",
       "tier": 1,
@@ -646,8 +645,8 @@
       "role": "melee"
     },
     "creeperling": {
-      "name": "Mireling",
-      "desc": "Young of a Mire Nest. Bursts on the first zombie it reaches: {passive.death.dmg} damage within {passive.death.radius} tiles.",
+      "name": "Burstling",
+      "desc": "Young of a Burst Nest. Bursts on the first zombie it reaches: {passive.death.dmg} damage within {passive.death.radius} tiles.",
       "emoji": "🐛",
       "color": "14b8a8",
       "hatch": true,
@@ -1053,17 +1052,15 @@
       "speed": 6.2
     },
     "creeper_nest": {
-      "name": "Mire Nest",
-      "desc": "Hatches {passive.spawn.n} mirelings every {passive.spawn.every} s that burst on zombies for {creeperling:passive.death.dmg} damage. Spreads mire {passive.creep.radius} tiles.",
+      "name": "Burst Nest",
+      "desc": "Hatches {passive.spawn.n} burstlings every {passive.spawn.every} s that burst on zombies for {creeperling:passive.death.dmg} damage. Beasts within {passive.den.radius} tiles walk faster and heal.",
       "emoji": "🪺",
       "color": "7e22ce",
       "from": "nest",
       "cost": 150,
       "passive": {
-        "creep": {
-          "name": "creep",
-          "radius": 7,
-          "rate": 1.2
+        "den": {
+          "radius": 7
         },
         "spawn": {
           "kind": "creeperling"
@@ -1099,7 +1096,7 @@
     },
     "swift_nurse": {
       "name": "Swift Nurse",
-      "desc": "Flies {speed} tiles a second and beams {dmg!} health a second. Its mire grows a tile every {passive.creep.rate} s.",
+      "desc": "Flies {speed} tiles a second and beams {dmg!} health a second. Beasts within {passive.den.radius} tiles walk {passive.den.speed%} faster.",
       "emoji": "🐝",
       "color": "f97316",
       "from": "nurse",
@@ -1107,8 +1104,9 @@
       "dmg": 16,
       "speed": 4.8,
       "passive": {
-        "creep": {
-          "rate": 1.5
+        "den": {
+          "radius": 4,
+          "speed": 0.5
         }
       }
     }
@@ -1189,7 +1187,7 @@
         "toad": 2
       }
     },
-    "Creep Hive": {
+    "Brood Hive": {
       "from": 2,
       "w": 4,
       "units": {

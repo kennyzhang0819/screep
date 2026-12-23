@@ -4,13 +4,12 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 
 ## Rule numbers a text can name as `{game:...}`.
-const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "creep_speed": D.CREEP_SPEED, "creep_regen": D.CREEP_REGEN,
-	"regrow_time": D.REGROW_TIME, "regrow_cd": D.REGROW_CD, "bark_delay": D.BARK_DELAY}
+const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY}
 
 ## What players see each ability called; the ids in the data are only for the code.
 static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
 	"rampart": "Thorn Wall", "nova": "Bloom Burst", "meteor": "Falling Star", "quake": "Earthshake", "build": "Set Turret", "barrage": "Rocket Rain", "siege": "Anchor", "burrow": "Go to Ground",
-	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow",
+	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel",
 	"cloak": "Smoke Veil", "yamato": "Sun Cannon", "nuke": "Doomfall", "land": "Walker Form", "defend": "Kill Circle", "fungus": "Root Rot", "changeling": "Send Impostor",
 	"abduct": "Tongue Snare", "shade": "Afterimage", "nova_ball": "Rolling Sun", "lift": "Updraft", "align": "Burning Focus", "stasis": "Frost Trap", "phase": "Root Gate",
 	"watch": "Wide Eye", "timewarp": "Heavy Air"})
@@ -64,7 +63,7 @@ const TURRET := {
 }
 ## A path's new trait on its card, filled from the unit's passives.
 static var TRAITS: Dictionary = D.WORDS.traits.merged({"mobile": "Fires on the move", "hidden": "Unseen", "charge": "Charge {charge.range} tiles", "lock": "Homes in", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
-	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "thorns": "Thorns {thorns}", "regen": "Heals {regen}/s", "death": "Blast",
+	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "den": "Den {den.radius} tiles", "thorns": "Thorns {thorns}", "regen": "Heals {regen}/s", "death": "Blast",
 	"toss": "Tosses charges", "rest_regen": "Heals at rest", "sight": "Sight {sight.radius} tiles", "sow": "Sows young", "corrupt": "Blights", "consume": "Drinks allies",
 	"stride": "Walks over all", "ramp": "Heats up", "warp": "Calls troops in", "canopy": "Hides allies", "drones": "{drones.n} drones", "mingle": "Goes among zombies", "salvo": "Salvo {salvo}", "sting": "Stings"})
 
@@ -152,7 +151,7 @@ static func desc(kind: String) -> String:
 		s = D.stats(kind, true)
 	var out: String = s.get("weight", "").capitalize()
 	if s.has("bark"):
-		out += ", %s bark that regrows after %s s unhurt" % [num(s.bark), num(D.BARK_DELAY)]
+		out += ", %s bark that grows back after %s s unhurt" % [num(s.bark), num(D.BARK_DELAY)]
 	for w: String in s.get("bonus", {}):
 		if s.bonus[w] > 0.0 and D.BUGS.values().any(func(b: Dictionary) -> bool: return b.weight == w):
 			out += ", +%s damage to %s" % [num(s.bonus[w] * D.ALLY_POWER), w]

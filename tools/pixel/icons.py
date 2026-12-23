@@ -478,7 +478,7 @@ def unload():  # a gold arrow dropping a crate onto the ground
 
 
 @icon("icon_tunnel")
-def tunnel():  # a cut through the ground: creep on top, two holes joined by a burrow below
+def tunnel():  # a cut through the ground: two holes joined by a burrow below
     return ascii16([
         "................",
         "................",
@@ -495,20 +495,6 @@ def tunnel():  # a cut through the ground: creep on top, two holes joined by a b
         "NnnnnqnnnnnnnnnN",
         ".NNNNNNNNNNNNNN.",
     ])
-
-
-@icon("icon_regrow")
-def regrow():  # a sprout in soil with a circling green arrow
-    pen = Pen(16)
-    for a in range(40, 330, 6):
-        t = math.radians(a)
-        pen.p('z', (round(7.5 + 6.3 * math.cos(t)), round(7.0 - 6.3 * math.sin(t))))
-    pen.p('z', (12, 1), (13, 1), (13, 2), (11, 0))
-    pen.r(4, 12, 11, 13, 'n'); pen.r(5, 14, 10, 14, 'N')
-    pen.r(7, 6, 8, 11, 'E')
-    pen.g(3, 4, ["eee", "eeeeE", " EEE"])
-    pen.g(9, 3, ["  ee", "eeeee", "EEE"])
-    return pen.done()
 
 
 @icon("icon_hop")

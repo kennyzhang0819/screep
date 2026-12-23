@@ -212,7 +212,6 @@ static func _rewind(sim: RefCounted, u: Dictionary, a: Dictionary) -> void:
 		v.pos = r.to
 		v.was = r.to
 		v.last = r.to
-		v.creep_at = r.to
 		v.way = Vector2.INF
 		v.wind = 0.0
 		v.dash = 0.0

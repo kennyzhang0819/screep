@@ -1,6 +1,6 @@
 {
   "name": "Plants",
-  "blurb": "Rooted, patient and regrowing: briars, bulbs, mushrooms and walking trees. Bark shields regrow between hits, and a Heartwood roots a room so plants can regrow there from any other rooted room.",
+  "blurb": "Patient and thick-skinned: briars, bulbs, mushrooms and walking trees. Bark takes the hits first and grows back between them, and a Heartwood keeps it growing for a whole room.",
   "icon": "thornblade",
   "units": {
     "thornblade": {
@@ -160,7 +160,7 @@
     },
     "heartwood": {
       "name": "Heartwood",
-      "desc": "Cannot move. Roots its room: plants there can regrow in any other rooted room, in {game:regrow_time} s.",
+      "desc": "Cannot move. Plants in its room get {passive.root.feed%} of their bark back every second, even while being bitten.",
       "emoji": "🌳",
       "color": "15803d",
       "shop": 300,
@@ -175,7 +175,8 @@
       "passive": {
         "armor": 2,
         "root": {
-          "name": "root"
+          "name": "root",
+          "feed": 0.05
         }
       },
       "paths": [
@@ -497,7 +498,7 @@
     },
     "pollen_mother": {
       "name": "Pollen Mother",
-      "desc": "Hero. Slow flyer with no gun of its own: {passive.drones.n} seed drones each deal {passive.drones.dmg!} damage every {passive.drones.rate/} s. A lost one regrows in {passive.drones.rebuild} s.",
+      "desc": "Hero. Slow flyer with no gun of its own: {passive.drones.n} seed drones each deal {passive.drones.dmg!} damage every {passive.drones.rate/} s. A lost one is back in {passive.drones.rebuild} s.",
       "emoji": "🌻",
       "color": "eab308",
       "tier": 0,

@@ -421,7 +421,7 @@ def unload(f):  # a drop pod coming down on its jets
     ], "steel", "cyan", "gold", "ember")
 
 
-def tunnel(f):  # down one hole and up the other, under living creep
+def tunnel(f):  # down one hole and up the other, under living ground
     f.g(1, 1, [
         "..........ee..",
         ".dd......ceee.",
@@ -438,25 +438,6 @@ def tunnel(f):  # down one hole and up the other, under living creep
         "ghhg######hhhg",
         ".ggghghggghgg.",
     ], "flesh", "ember", "leather")
-
-
-def regrow(f):  # a sprout from a skull, the cycle turning round it
-    f.g(1, 1, [
-        "....34..345...",
-        "..j.23443442.j",
-        ".jii.234332.i.",
-        "jiiii..32...i.",
-        "..i....32....i",
-        ".i...cddde...i",
-        ".i..cdeedee..i",
-        ".i..d##d##d..i",
-        ".i..d##d##d..i",
-        ".i..ccd#ddc.i.",
-        "..i..cdddcjjij",
-        "..i..d.d.d.iii",
-        "...ii.....i.i.",
-        ".....iiiii....",
-    ], "leaf", "bone", "cyan")
 
 
 def hop(f):  # a winged seed leaping up its arc
@@ -1750,13 +1731,13 @@ def build_artifacts():
 def build_icons():
     for k, fn in (("move", move), ("stop", stop), ("hold", hold), ("attack", attack), ("volley", volley), ("charge", charge), ("mend", mend), ("stim", stim), ("storm", storm), ("dominate", dominate_), ("fear", fear_), ("dig", dig_), ("copy", copy_), ("shield", shield_),
             ("quake", quake), ("build", build_), ("rampart", rampart), ("nova", nova), ("meteor", meteor), ("barrage", barrage), ("siege", siege),
-            ("burrow", burrow), ("unload", unload), ("tunnel", tunnel), ("regrow", regrow), ("hop", hop), ("brace", brace), ("napalm", napalm)):
+            ("burrow", burrow), ("unload", unload), ("tunnel", tunnel), ("hop", hop), ("brace", brace), ("napalm", napalm)):
         icon("icon_" + k, fn)
     icon("icon_coin", coin, 10)
     icon("icon_chip", chip, 10)
 
 
-# Pools and creep are laid in quarter cells: each corner of a cell looks at its three neighbours there.
+# Pools are laid in quarter cells: each corner of a cell looks at its three neighbours there.
 # Kinds of quarter: 0 a corner, 1 an edge above or below, 2 an edge at the side, 3 an inner corner, 4 none.
 QUARTERS = [(-1, -1), (1, -1), (-1, 1), (1, 1)]
 
@@ -1774,13 +1755,12 @@ def quarters(paint, variants):
                     for x in range(8):
                         u = x if dx < 0 else 7 - x
                         v = y if dy < 0 else 7 - y
-                        wob = lambda t: 1.1 * math.sin(math.pi * (t + 0.5) / 8.0) * (0, 1, -1)[var]
                         if kind == 0:
                             d = 7.2 - math.hypot(7.5 - u, 7.5 - v) + (0.5 if var % 2 else 0.0)
                         elif kind == 1:
-                            d = v + (0.2 if paint is creep_paint else 0.0) - (wob(u) if paint is creep_paint else 0.0)
+                            d = v
                         elif kind == 2:
-                            d = u + (0.2 if paint is creep_paint else 0.0) - (wob(v) if paint is creep_paint else 0.0)
+                            d = u
                         elif kind == 3:
                             d = math.hypot(u + 1, v + 1) - 1.4
                         else:
@@ -1821,76 +1801,6 @@ def slicks():
             s.dot("#6a6078", (int(rnd(v, i, 614) * 30), int(rnd(v, i, 615) * 30)))
         out.append(s)
     return out
-
-
-def creep_paint(d, x, y, dx, dy, kind, var):
-    up = dy < 0 if kind in (0, 1, 3) else dx < 0
-    if d < 1.0:
-        return "k0"
-    if d < 2.2:
-        return "k4" if up else "k1"
-    if d < 3.4:
-        return "k3" if up else "k2"
-    return "k2"
-
-
-def folds():
-    """The grain of creep, 64 px and seamless: sinew running one way, bunching and parting."""
-    s = Slab(64, 64)
-    w = 2 * math.pi / 64
-
-    def band(x, y):
-        return math.sin(w * (4 * y + 2 * x) + 2.6 * math.sin(w * (x - y) + 1.0) + 2.0 * math.sin(w * (x + 2 * y)) + 0.7 * math.sin(w * (3 * x - 2 * y) + 2.0))
-    for y in range(64):
-        for x in range(64):
-            v = band(x, y)
-            if v > 0.955 and rnd(x // 5, y // 3, 620) > 0.22:
-                s.dot("k1", (x, y))
-            elif band(x, y - 1) > 0.955 and v <= 0.955 and rnd(x // 6, y // 3, 621) > 0.35:
-                s.dot("k3", (x, y))
-            elif v < -0.985 and rnd(x // 7, y // 4, 622) > 0.5:
-                s.dot("k3", (x, y))
-    for i in range(9):  # sores and small boils
-        x, y = 3 + int(rnd(i, 1, 623) * 56), 3 + int(rnd(i, 2, 623) * 56)
-        s.rows(x, y, [".11.", "1341", "1331", ".11."] if i % 3 else [".33.", "3543", "3432", ".11."], {"1": "k1", "2": "k1", "3": "k3", "4": "k4", "5": "k5"})
-    return s
-
-
-for i, c in enumerate(("#2c1a2a", "#432a3c", "#5a3a4b", "#74505c", "#94706f", "#b89a8a")):
-    TONES["k%d" % i] = c
-
-
-def veins():
-    """Laid over creep: branching veins, boils, and here and there a tooth or a lidded eye."""
-    out = []
-    for v in range(6):
-        s = Slab(32, 32)
-
-        def vein(x, y, a, n, depth):
-            for i in range(n):
-                a += (rnd(v, i + depth * 17, int(x), int(y)) - 0.5) * 0.9
-                q = (x + 2.0 * math.cos(a), y + 2.0 * math.sin(a))
-                s.line("k1", (x, y + 1), (q[0], q[1] + 1)).line("r5" if depth == 0 else "k4", (x, y), q)
-                x, y = q
-                if depth < 2 and i % 4 == 2:
-                    vein(x, y, a + (0.9 if i % 8 == 2 else -0.9), n // 2, depth + 1)
-        vein(2 + 5 * (v % 2), 6 + 4 * v, 0.2 - 0.25 * v, 13, 0)
-        for i in range(3 + v % 3):
-            x, y = 3 + int(rnd(v, i, 41) * 25), 3 + int(rnd(v, i, 42) * 25)
-            if i % 3 == 0:
-                s.rows(x, y, [".33.", "3543", "3432", ".11."], {"1": "k0", "2": "k1", "3": "k3", "4": "k4", "5": "k5"})
-            else:
-                s.dot("k4", (x, y)).dot("k0", (x + 1, y + 1), (x, y + 1))
-        if v == 2:
-            s.rows(18, 20, [".444.", "40004", "10O01", ".111."], {"4": "k4", "0": "k0", "1": "k1", "O": "#c98426"})
-        if v == 4:
-            for i in range(4):
-                s.dot("#bd9f84", (8 + i * 3, 22 + i % 2)).dot("#e6d2ae", (8 + i * 3, 21 + i % 2)).dot("k0", (9 + i * 3, 22 + i % 2))
-        out.append(s)
-    return out
-
-
-TONES["r5"] = "#7c3f4c"
 
 
 def dais():
@@ -2362,29 +2272,10 @@ def mound(k):
     return f
 
 
-def sprout(k):
-    """A regrown plant breaking the deck, from a split seed to a bud about to open."""
-    f = Fig()
-    f.ball(11.5, 21, 6.5, 2.4, "leather", rim=False)
-    f.g(5, 19, ["34", "23"], "iron"); f.g(16, 20, ["43", "32"], "iron")
-    h = (1, 4, 7, 10, 13, 14)[k]
-    f.limb([(11, 20), (11 + (k % 2), 20 - h // 2), (11, 20 - h)], "leaf", 2, 1)
-    if k >= 1:
-        f.g(11 - 5, 20 - h, ["344..", "23445", ".2233"], "leaf", rim=True)
-    if k >= 2:
-        f.g(13, 19 - h, ["..445", "34453", "2332."], "leaf", rim=True)
-    if k >= 3:
-        f.g(6, 25 - h, [".344", "2343", ".22."], "leaf", rim=True); f.g(13, 26 - h, ["344.", "2344", ".22."], "leaf", rim=True)
-    if k >= 4:
-        f.ball(11.5, 18.5 - h, 2.6 + (k == 5) * 0.8, 3.0 + (k == 5) * 0.8, "cyan", lo=2, hi=5)
-    return f
-
-
 def build_movers():
     PACK.add("altar", 24, 48, {"idle": [altar(k) for k in range(6)]})
     PACK.add("wound", 48, 64, {"idle": [wound(k) for k in range(8)]})
     PACK.add("deck_mound", 24, 24, {"idle": [mound(k) for k in range(4)]})
-    PACK.add("deck_sprout", 24, 24, {"idle": [sprout(k) for k in range(6)]})
     PACK.add("deck_glow", 20, 20, {"idle": [glow(k).image(20) for k in range(4)]})
     PACK.add("deck_pulse", 32, 32, {"idle": [pulse(k).image(32) for k in range(8)]})
     PACK.add("deck_bubble", 16, 16, {"idle": [bubble(k + 1).image(16) for k in range(8)]})
@@ -2402,9 +2293,7 @@ def build_fx():
     walls()
     deck("deck_seal", 96, {"seal": [seal(v) for v in range(3)], "halo": [halo()], "mark": [mark(MARKS[i % 3], i > 2) for i in range(6)]})
     deck("deck_tar", 8, quarters(tar_paint, 3))
-    deck("deck_creep", 8, quarters(creep_paint, 3))
-    deck("deck_vein", 32, {"vein": veins(), "slick": slicks()})
-    deck("deck_flesh", 64, {"folds": [folds()]})
+    deck("deck_vein", 32, {"slick": slicks()})
     deck("deck_high", 16, dais())
     deck("deck_set", 24, {"bags": barricade(), "plinth": [footing()], "pad": pads(), **sockets()})
     deck("deck_big", 128, {"rot": [rot()], "hive": [hive_pad()], "duct": [duct()]})

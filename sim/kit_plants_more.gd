@@ -157,7 +157,6 @@ static func _replant(sim: RefCounted, u: Dictionary) -> void:
 		u.pos = to
 		u.was = to
 		u.last = to
-		u.creep_at = to
 		if u.has("planted") and from.distance_to(to) > 0.05:
 			sim.events.append({"type": "replant", "id": u.id, "kind": u.kind, "pos": to, "from": from})
 		u.planted = true

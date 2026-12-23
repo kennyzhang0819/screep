@@ -17,9 +17,9 @@ There is no fixed limit. The prep phase can be deep: placing several turrets, ea
 | Pack | Rule it teaches | Base units | Heroes (500 / 1000) | In-wave actives (Q) |
 |---|---|---|---|---|
 | humans | positioning (melee in front, ranged behind) and structures set before the wave | guard, archer, flamer, medic, sapper; chemist, welder, mechanic, astronaut, bombardier | warden, sage / - | archer volley, sapper charge, warden rampart, sage nova (builder Q is a prep action) |
-| beasts | beasts look after themselves: pull a hurt one back, don't heal it; creep lets them tunnel between rooms | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc, bat, nest, nurse | pack_alpha, eagle / dragon, titan | dragon meteor only |
+| beasts | beasts look after themselves: pull a hurt one back, don't heal it; nests and nurses hurry the ones near them | wolf, bear, rhino, mammoth, toad, quillback, snapper, croc, bat, nest, nurse | pack_alpha, eagle / dragon, titan | dragon meteor only |
 | humans: vehicles | set a mode in prep and leave it; vehicles are armored | howitzer, walker, buggy, rover, hauler | iron_sergeant / war_engine | thunderer barrage (a path), war_engine barrage |
-| plants | bark shields regrow between hits; a Heartwood roots a room, and plants regrow from one rooted room to another | thornblade, bramble, bulb, ironbark, sporecaller, heartwood | nightshade, pollen_mother / elder_bloom | bramble and nightshade seed hop, elder bloom nova |
+| plants | bark takes the hits and grows back between them; a Heartwood keeps it growing for its whole room, mid-fight too | thornblade, bramble, bulb, ironbark, sporecaller, heartwood | nightshade, pollen_mother / elder_bloom | bramble and nightshade seed hop, elder bloom nova |
 
 There are no fixed maps: each run drafts its rooms, and units unlock across runs. A run starts with the starter roster (`STARTER` in `sim/squad_defs.gd`: guard, archer, flamer, medic, warden), and every run's end screen offers new units to unlock from any pack (`UNLOCK_ALL` in `view/app.gd` unlocks everything for testing). A pack bundle only rolls once all its units are unlocked; until then a fresh unlock drops as a bundle of its own.
 
@@ -86,8 +86,8 @@ Creatures: wolf packs, bears, horned brutes, bile toads, spitting turtles, a she
 
 - **Rule:** beasts look after themselves. Almost every beast regenerates, so a hurt one is pulled back a step instead of healed. They hit hard up close; some cleave (rhino, mammoth, polar bear), wolves come many at a time, a few hurt what bites them (quillback, razorback), pull bugs onto themselves (buffalo, war elephant), make allies hit harder (hound, pack alpha) or burst when they fall (toad, rot panda).
 - **Battle:** the dragon's meteor is the pack's only Q. The mammoth stomps by itself when bugs crowd it; the burrower burrows in prep (E) and is never touched again.
-- **Creep:** the brood nest and nurse bee spread creep (`passive.creep`: radius, a ring every `rate` s); a beast on creep can tunnel to a creeped tile in another room.
-- **Built:** 11 base units with 22 paths (nest and nurse added with creep), 4 heroes and 2 great heroes (dragon and titan moved here from the old champions file). Numbers are first-pass, set against human units of similar cost; the user tunes feel by playing.
+- **Dens:** beasts near a brood nest or under a nurse bee walk faster, and near a nest they heal too (`passive.den`: radius, speed, heal).
+- **Built:** 11 base units with 22 paths (nest and nurse added later), 4 heroes and 2 great heroes (dragon and titan moved here from the old champions file). Numbers are first-pass, set against human units of similar cost; the user tunes feel by playing.
 
 | Kind | | Name | Role | Ability | Idea | Paths | St | P |
 |---|---|---|---|---|---|---|---|---|
@@ -102,8 +102,8 @@ Creatures: wolf packs, bears, horned brutes, bile toads, spitting turtles, a she
 | `bear` | 🐻 | Brute Bear | melee | passive | one huge body with huge hits. Slow, and heals fast | 🐻‍❄️ `polar_bear` (I): bigger, armored, cleaving swipes<br>🐼 `rot_panda` (I): faster regen; poison cloud (napalm) when it dies | I | 1 |
 | `bat` | 🦇 | Glaive Bat | ranged | passive | fast flyer. Its glaive bounces on to two more bugs | 🐦‍⬛ `crow` (I): quicker wings and strikes<br>🦉 `night_owl` (I): longer range, heavier shots that daze (stun 0.3 s) | I | 1 |
 | `pouncer` | 🐆 | Pouncer | melee | passive | leaps at a bug from 4 tiles and stuns it | 🦘 `kangaroo` (i): leaps again on every kill<br>🐅 `tiger` (i): landing stuns all bugs nearby | D | 2 |
-| `nurse` | 🐝 | Nurse Bee | heal | auto | flying healer: heal beam, mends by itself, spreads creep (radius 3) | 🐝 `bloom_nurse` (I): bigger, more frequent mends over a wider ring<br>🐝 `swift_nurse` (I): quick wings, stronger beam, creeps faster | I | 1 |
-| `nest` | 🪺 | Brood Nest | ranged | passive | never fights: hatches short-lived biters and spreads creep. Beasts on creep tunnel to other creeped rooms | 🪺 `creeper_nest` (I): hatches creeperlings that burst on bugs, and spreads creep wider<br>🪺 `stone_nest` (I): hard shell: more hp, armor 3, fast regen<br>🪹 `winged_nest` (i): flies; drops creep where it lands | I | 1 |
+| `nurse` | 🐝 | Nurse Bee | heal | auto | flying healer: heal beam, mends by itself, hurries the beasts under it | 🐝 `bloom_nurse` (I): bigger, more frequent mends over a wider ring<br>🐝 `swift_nurse` (I): quick wings, stronger beam, hurries beasts more | I | 1 |
+| `nest` | 🪺 | Brood Nest | ranged | passive | never fights: hatches short-lived biters; beasts near it walk faster and heal | 🪺 `creeper_nest` (I): hatches burstlings that burst on bugs, and reaches farther<br>🪺 `stone_nest` (I): hard shell: more hp, armor 3, fast regen<br>🪹 `winged_nest` (i): flies, and helps whoever it hovers over | I | 1 |
 | `firebird` | 🐦‍🔥 | Firebird | ranged | passive | every 10 s lifts a bug off the ground | 🐦 `twinbird` (i): lifts two bugs<br>🕸️ `webwing` (i): drops a web that stops bugs biting | D | 2 |
 
 ### Beast heroes
@@ -112,7 +112,7 @@ Creatures: wolf packs, bears, horned brutes, bile toads, spitting turtles, a she
 |---|---|---|---|---|---|---|---|---|
 | `eagle` | 🦅 | Sky Eagle | hero 500 | passive | hero. Slow air artillery: outranges everything, and its bolts splash and daze | 🦢 `acid_swan` (i): acid splashes<br>🪿 `war_goose` (i): faster; also hits flyers | I | 1 |
 | `dragon` | 🐉 | Dragon | great 1000 | active | Q: meteor; flying breath | 🐲 `ember_wyrm` (D): breath leaves burning ground<br>🐋 `sky_whale` (D): huge sky beast that drops bats | I | 1 |
-| `titan` | 🦍 | Titan | great 1000 | auto | great champion. A giant that can dig: it tunnels to any room, creep or none. Its quake stuns by itself | 🦧 `rampager` (D): charges through a line of bugs<br>🐒 `sky_leaper` (D): leaps and stuns where it lands | I | 1 |
+| `titan` | 🦍 | Titan | great 1000 | auto | great champion. A giant that can dig: it tunnels to any room. Its quake stuns by itself | 🦧 `rampager` (D): charges through a line of bugs<br>🐒 `sky_leaper` (D): leaps and stuns where it lands | I | 1 |
 | `pack_alpha` | 🦁 | Pack Alpha | hero 500 | passive | hero. A lion that leaps in and leads: allies around it hit 20% harder | 🐯 `glutton` (D): grows a level every 50 kills<br>🐂 `smasher` (D): ground smash stun | I | 1 |
 | `gobbler` | 🦃 | Gobbler | hero 500 | active | hero. A bird with a dreadful voice. Q: every bug around it turns and runs | 🐔 `flock` (i): spawns mini gobblers<br>🐓 `gobbler_king` (i): great tier; spits spines | I | 1 |
 | `mole` | 🦫 | Old Mole | hero 500 | active | hero. Q: digs to any room and takes the eight ground allies nearest it along, whatever they are |  | I | 1 |
@@ -153,7 +153,7 @@ Cost is what a base is worth in chips (the unit menu charges `MARKUP` times that
 | `pack_alpha` | 🦁 | hero 500 | 700 | 38 | 1.2 | 0.5 | 3.6 | melee | heavy; cleave 0.7; regen 10; charge from 5 tiles every 8 s, daze 0.6 s; aura radius 4, dmg 0.2 |
 | `eagle` | 🦅 | hero 500 | 400 | 48 | 0.6 | 9 | 2.4 | ranged | heavy; splash 1.2; stun 0.4; regen 4; flyer |
 | `dragon` | 🐉 | hero 1000 | 1500 | 60 | cone | 6 | 1.75 | cone | heavy; flyer; Q meteor (cd 16, 600 dmg) |
-| `titan` | 🦍 | hero 1000 | 1500 | 60 | 1 | 0.6 | 2.6 | melee | heavy; cleave 1.2; auto quake (cd 14, 150 dmg); tunnels without creep |
+| `titan` | 🦍 | hero 1000 | 1500 | 60 | 1 | 0.6 | 2.6 | melee | heavy; cleave 1.2; auto quake (cd 14, 150 dmg); tunnels |
 | `gobbler` | 🦃 | hero 500 | 260 | 16 | 1.4 | 0.4 | 4.2 | melee | light; Q fear (cd 18, 4.5 tiles, 3 s) |
 | `mole` | 🦫 | hero 500 | 240 | 18 | 1.1 | 0.3 | 3.2 | melee | light; regen 5; Q dig (cd 16, 8 allies) |
 
@@ -197,9 +197,9 @@ Vehicles: artillery, walkers, cars and rovers; later mines, an ambulance, a batt
 
 ## Plants
 
-Briars, bulbs, mushrooms and walking trees (the Protoss of the three). Every plant grows **bark**, a shield on top of its hit points that regrows after a few seconds without being hit, so plants trade hits in bursts and step back to let bark regrow.
+Briars, bulbs, mushrooms and walking trees (the Protoss of the three). Every plant grows **bark**, a shield on top of its hit points that grows back after a few seconds without being hit, so plants trade hits in bursts.
 
-- **Rule:** bark shields and the root network. A **Heartwood** (speed 0, `passive.root`) roots its room; any plant in a rooted room can **regrow** in another rooted room (it withers here and sprouts there, like a warp-in). Plan the network in prep, regrow reinforcements mid-wave. The bramble strider and the nightshade hero have **seed hop** (Q, `hop`: a short aimed blink).
+- **Rule:** bark. A **Heartwood** (speed 0, `passive.root`) roots its room: the bark of every plant there grows back all the time, even while it is bitten. The bramble strider and the nightshade hero have **seed hop** (Q, `hop`: a short aimed blink).
 - **Battle:** seed hop (bramble paths and nightshade) and the elder bloom's nova, the sporecaller's storm and the bulb's wall are the pack's Qs; everything else is passive.
 - **Built:** 6 base units with 12 paths, 3 heroes (nightshade, pollen mother, copy vine) and 2 great heroes (elder bloom, grave bloom), with 8 bundles. Numbers are untuned first guesses set beside humans and beasts of similar cost; `bark` is on every plant and on nothing else.
 
@@ -209,8 +209,8 @@ Briars, bulbs, mushrooms and walking trees (the Protoss of the three). Every pla
 | `bulb` | 🌷 | Bulb Ward | support | active | hardly fights: armours every ally near it. Q: grows a short wall bugs cannot pass | 🌷 `stone_bulb` (I): rock-hard bulb: gives allies more armour, and grows a longer wall<br>🌷 `sun_bulb` (I): no wall and no armour: allies near it attack faster and harder | I | 1 |
 | `bramble` | 🌿 | Bramble Strider | ranged | active | thorn shooter; Q: seed hop (short blink) | 🌿 `longthorn` (I): heavy slow spines at range 8<br>🌿 `swift_bramble` (I): quick thorns and feet; hops every 5 s | I | 1 |
 | `ironbark` | 🌲 | Ironbark | ranged | passive | walking oak with an armour-breaking cannon. The first bite raises a barrier that soaks a burst | 🌲 `burlbark` (I): bursting burls: shots splash<br>🌲 `splinterbark` (I): one huge splinter: heavy slow long shots | I | 1 |
-| `thornblade` | 🌵 | Thornblade | melee | passive | walking briar that charges in, dazing every bug around where it lands. Bark regrows between fights | 🌵 `bloodthorn` (I): red blossoms: fast cleaving slashes, thin bark<br>🌵 `ironthorn` (I): bark-plated: armor, thick bark, taunts | I | 1 |
-| `heartwood` | 🌳 | Heartwood | support | passive | rooted tree (speed 0); roots its room so plants regrow between rooted rooms | 🌳 `bloomwood` (I): aura: plants around it attack 15% faster<br>🌳 `deeproot` (I): armor 4 and thorns | I | 1 |
+| `thornblade` | 🌵 | Thornblade | melee | passive | walking briar that charges in, dazing every bug around where it lands. Bark grows back between fights | 🌵 `bloodthorn` (I): red blossoms: fast cleaving slashes, thin bark<br>🌵 `ironthorn` (I): bark-plated: armor, thick bark, taunts | I | 1 |
+| `heartwood` | 🌳 | Heartwood | support | passive | rooted tree (speed 0); plants in its room get their bark back even while bitten | 🌳 `bloomwood` (I): aura: plants around it attack 15% faster<br>🌳 `deeproot` (I): armor 4 and thorns | I | 1 |
 | `lure_lily` | 🌸 | Lure Lily | support | passive | every 20 s charms the biggest bug nearby to fight for you for 8 s | 😵‍💫 `haze_lily` (i): bugs in an area attack each other<br>🌪️ `whirl_lily` (i): stuns a clump instead | D | 2 |
 | `snapvine` | 🪴 | Snapvine | trap | mode | in prep sets a snapping pod that freezes the first pack to touch it | 🏮 `glow_snapvine` (i): no pods; a strong glow beam vs small bugs<br>🪬 `twin_snapvine` (i): two snapping pods | D | 2 |
 | `glaive_fern` | 🍃 | Glaive Fern | ranged | passive | leaf glaive bounces to a second bug | 🪄 `drain_fern` (i): shots slow<br>🙇 `sap_fern` (i): gives its bark to a hurt ally | D | 2 |
@@ -246,7 +246,7 @@ Briars, bulbs, mushrooms and walking trees (the Protoss of the three). Every pla
 
 ### Plant numbers
 
-Cost is what a base is worth in chips (the unit menu charges `MARKUP` times that), `+n` for a path. Bark is the regrowing shield on top of HP.
+Cost is what a base is worth in chips (the unit menu charges `MARKUP` times that), `+n` for a path. Bark is the shield on top of HP that grows back.
 
 | Kind | | Cost | HP | Bark | Dmg | Rate | Range | Speed | Role | Traits |
 |---|---|---|---|---|---|---|---|---|---|---|

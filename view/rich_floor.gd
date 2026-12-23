@@ -1,8 +1,8 @@
 extends RefCounted
 ## The deck under the rich style's rooms: plates, seals, walls, the hull outside, high ground, tar,
-## creep and gun pads, put together from the pieces tools/pixel/rich/icons.py draws (art/rich/fx/deck_*).
+## and gun pads, put together from the pieces tools/pixel/rich/icons.py draws (art/rich/fx/deck_*).
 ## The pieces are drawn in named tones and take their colours here. Everything is built
-## into one image per ground or creep change, never per frame.
+## into one image per change of ground, never per frame.
 
 const Rich := preload("res://view/rich.gd")
 const Ui := preload("res://view/ui.gd")
@@ -79,10 +79,6 @@ static func _tones() -> Dictionary:
 	var rot := [Color("3a2170"), Color("3a2170"), Color("653aae"), Color("7ea253")]
 	for i in 4:
 		t["r%d" % (i + 1)] = Color(rot[i], [0.32, 0.5, 0.62, 0.8][i])
-	var flesh := [Color("24101f"), Color("3d2232"), Color("543345"), Color("6b4653"), Color("8d6468"), Color("b89a8a")]
-	for i in 6:
-		t["k%d" % i] = Color(flesh[i].lerp(room, 0.08), 0.94)
-	t.r5 = Color("8a3a48").lerp(room, 0.1)
 	return t
 
 
@@ -560,43 +556,6 @@ static func _skin(img: Image, kind: String, piece: String, v: int, c: Vector2i, 
 	var lo := Vector2i(0 if on.call(Vector2i.LEFT) else rim, 0 if on.call(Vector2i.UP) else rim)
 	var hi := Vector2i(N if on.call(Vector2i.RIGHT) else N - rim, N if on.call(Vector2i.DOWN) else N - rim)
 	_lay(img, kind, piece, v, at + lo, Rect2i(Vector2i(c.x % span, c.y % span) * N + lo, hi - lo))
-
-
-# --- creep ---
-
-## Creep as one texture and the cells it covers: {tex, rect}; empty where there is none.
-static func creep(sim: Object) -> Dictionary:
-	var size: Vector2i = sim.size
-	var cells: PackedByteArray = sim.creep
-	var lo := size
-	var hi := Vector2i(-1, -1)
-	for i in cells.size():
-		if cells[i] == 1:
-			lo = Vector2i(mini(lo.x, i % size.x), mini(lo.y, i / size.x))
-			hi = Vector2i(maxi(hi.x, i % size.x), maxi(hi.y, i / size.x))
-	if hi.x < 0:
-		return {}
-	var n := hi - lo + Vector2i.ONE
-	var img := Image.create(n.x * N, n.y * N, false, Image.FORMAT_RGBA8)
-	var has := func(c: Vector2i) -> bool: return sim.inside(c) and cells[c.x + c.y * size.x] == 1
-	# It creeps up to a wall and stops square against it.
-	var full := func(c: Vector2i) -> bool: return not sim.walkable(c) or cells[c.x + c.y * size.x] == 1
-	for y in range(lo.y, hi.y + 1):
-		for x in range(lo.x, hi.x + 1):
-			var c := Vector2i(x, y)
-			if has.call(c):
-				_quarters(img, "deck_creep", (c - lo) * N, absi(hash(c)), func(q: Vector2i) -> bool: return full.call(c + q))
-				_skin(img, "deck_flesh", "folds", 0, c, (c - lo) * N, 4, 4, func(q: Vector2i) -> bool: return full.call(c + q))
-	for y in range(lo.y - lo.y % 2, hi.y + 1, 2):
-		for x in range(lo.x - lo.x % 2, hi.x + 1, 2):
-			var h := absi(hash(Vector2i(x, y)))
-			if h % 5 > 1:
-				continue
-			for q: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
-				var c := Vector2i(x, y) + q
-				if has.call(c):
-					_skin(img, "deck_vein", "vein", [0, 1, 3, 5, 0, 1, 3, 5, 2, 4][h / 5 % 10], c, (c - lo) * N, 2, 2, func(o: Vector2i) -> bool: return full.call(c + o))
-	return {"tex": texture(img), "rect": Rect2(lo, n)}
 
 
 # --- pads ---
