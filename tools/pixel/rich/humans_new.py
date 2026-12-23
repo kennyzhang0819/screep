@@ -1,6 +1,7 @@
 """The Humans pack's newer kinds: a jet-pack raider, a mine on legs, a drone-ship that drops guns, a flying
 ambulance, and the gun the drone-ship drops."""
 import math
+import core
 from core import Fig, Tool, PACK, rnd
 from rig import Human, Pose, SMALL, AIMS, register
 from machines import add
@@ -49,14 +50,14 @@ def raider():
         k = 1 if turn(p.t) > 0 else 0
         f.g(x - 1, y - 1, [["  5  45 5 ", " 44 34455 ", "  3444255 ", "45 34 34  ", " 3342     ", "   2      "], [" 5   5 45 ", "  44 34455", " 33444255 ", "  3334 34 ", "4432      ", "   2      "]][k], "bone", rim=True)
         # the scarf: a knot and a long tail over the pack
-        f.g(x + 3, y + 7, ["bcdde", "abccd"], "iron", "blue", rim=True)
+        f.g(x + 3, y + 7, ["bcdde", "abccd"], "iron", "cloth", rim=True)
         n = 11 if p.kw.get("burn", 0) else 9
         cells = {}
         for i in range(n):
             w = turn(p.t * 2, -i * 0.11) * min(1.4, i * 0.3)
             droop = -i * 0.12 if p.kw.get("burn", 0) else i * 0.3
             for j in range(2 if i < n - 1 else 1):
-                cells[x + 3 - i, round(y + 7 + w + droop) + j] = ("blue", (4, 2)[j] if i % 4 != 3 else (3, 1)[j])
+                cells[x + 3 - i, round(y + 7 + w + droop) + j] = ("cloth", (4, 2)[j] if i % 4 != 3 else (3, 1)[j])
         f.paint(cells)
 
     h = Human(LEAN, JACKET, ["iron", "leather", "gold"], "leather", head, leg="dusk", boot="leather", glove="iron", tool=PISTOL, back=pack, cell=56)
@@ -288,7 +289,7 @@ def hacker():
         flap = (0, 1, 2, 1)[k]
         # far vane up and forward, small tail vane, the open truss and what hangs in it, the near vane
         sail(f, (12, 7 + y), [(18, -4 + flap + y), (13, -7 + flap + y), (7, -6 + flap + y)], "navy", 0)
-        sail(f, (0, 14 + y), [(-6, 10 + flap // 2 + y), (-6, 15 + y), (-5, 20 - flap // 2 + y)], "blue", 0)
+        sail(f, (0, 14 + y), [(-6, 10 + flap // 2 + y), (-6, 15 + y), (-5, 20 - flap // 2 + y)], "cloth_drab", 0)
         f.limb([(0, 16 + y), (13, 16 + y), (17, 13 + y)], "wood", 1, 0)
         f.dot("red", 3, *[(x, 16 + y) for x in (6, 7, 10, 11)]); f.dot("red", 4, (14, 15 + y), (15, 14 + y), (16, 14 + y))
         for a, b in (((0, 9), (0, 16)), ((12, 9), (12, 16))):
@@ -312,7 +313,7 @@ def hacker():
         f.limb([(-1, 9 + y), (18, 8 + y)], "wood", 2)
         for x in (1, 7, 15):
             f.dot("leather", 5, (x, 8 + y + (x < 9))); f.dot("leather", 1, (x, 9 + y + (x < 9)))
-        sail(f, (11, 7 + y), [(4, -5 + flap + y), (-3, -3 + flap + y), (-6, 3 + flap + y)], "blue", 0, (8.5, 10.7))
+        sail(f, (11, 7 + y), [(4, -5 + flap + y), (-3, -3 + flap + y), (-6, 3 + flap + y)], "cloth_drab", 0, (8.5, 10.7))
         # the lens, slung from the spar's end in a wooden hoop
         f.g(16, 7 + y, ["   2455  ", "  345555 ", " 34AAAA45", " 3AbcddA5", "23AcdedA5", "23AcddcA4", " 2AbccbA4", " 23AAAA3 ", "  12233  "], "wood", "orange", rim=True)
         f.dot("orange", 5 if k != 2 else 4, (20, 10 + y), (21, 10 + y)); f.dot("orange", 5, (21, 11 + y))
@@ -377,12 +378,12 @@ def ambulance():
         # buttressed spine
         f.g(9, 4 + y, ["  gh   hi  ", " ghhhiihhij", "34444455555"], "white", "steel", "gold", rim=True)
         # the chalice, inlaid
-        f.g(11, 8 + y, ["    d    ", "   ded   ", "   cec   ", " giiiiig ", " ghiiihg ", "  ghihg  ", "    h    ", "   ghi   ", "  ghiih  "], "steel", "leaf", "gold")
+        f.g(11, 8 + y, ["    d    ", "   ded   ", "   cec   ", " giiiiig ", " ghiiihg ", "  ghihg  ", "    h    ", "   ghi   ", "  ghiih  "], "steel", "red", "gold")
         # the lamp, on an arm out of the bow
         f.limb([(24, 21 + y), (28, 24 + y)], "iron", 2, 0)
         hot = 5 if shine or k % 4 != 2 else 4
-        f.g(26, 23 + y, [" ghi ", "gbcdi", "gcddi", "gbcdi", " fgh "], "iron", "leaf", "gold", rim=True)
-        f.dot("leaf", hot, (28, 25 + y), (29, 25 + y), (28, 24 + y))
+        f.g(26, 23 + y, [" ghi ", "gbcdi", "gcddi", "gbcdi", " fgh "], "iron", "red", "gold", rim=True)
+        f.dot("red", hot, (28, 25 + y), (29, 25 + y), (28, 24 + y))
         if shine:
             # it flares: a cross of rays, long and short in turn
             for i in range(8):
@@ -390,8 +391,8 @@ def ambulance():
                 n = (3, 5, 7, 5)[(shine + i * 2) % 4] + (2 if i % 2 == 0 else 0)
                 for r in range(4, n + 1):
                     X, Y = round(28 + r * math.cos(a) * (1 if i % 2 == 0 else 0.75)), round(25 + y + r * math.sin(a) * (1 if i % 2 == 0 else 0.75))
-                    f.dot("leaf", 5 if r < n - 1 else 4, (X, Y))
-            f.dot("leaf", 5, *[(27 + i, 25 + y) for i in range(4)], *[(28, 23 + i + y) for i in range(5)])
+                    f.dot("red", 5 if r < n - 1 else 4, (X, Y))
+            f.dot("red", 5, *[(27 + i, 25 + y) for i in range(4)], *[(28, 23 + i + y) for i in range(5)])
         return f
     hover = (0, 0, 1, 1)
     A = {
@@ -438,6 +439,7 @@ def autogun():
 
 
 def build():
+    core.PACK.dress = core.HUMAN_DRESS
     raider()
     snapmine()
     hacker()

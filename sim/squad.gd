@@ -100,7 +100,8 @@ func start(game_seed := 1, kinds: Array = []) -> void:
 	unlocked = (kinds if not kinds.is_empty() else D.base_kinds()).duplicate()
 	artifacts.resize(D.VAULT * D.VAULT)
 	artifacts.fill("")
-	_set_artifact(D.FIRST_ARTIFACT, artifacts.size() / 2)
+	if D.RELICS:
+		_set_artifact(D.FIRST_ARTIFACT, artifacts.size() / 2)
 	var pool: Array = D.ROOM_IDS.filter(func(id: String) -> bool: return id != D.PLAIN_ROOM)
 	var ids: Array = []
 	for i in D.GRID.size():
@@ -189,7 +190,7 @@ static func grid_plan(ids: Array) -> Dictionary:
 		plan.rooms.append({"id": ids[i], "at": at.call(D.GRID[i]), "home": not D.GRID[i] in D.PASSAGES})
 	# Troops for the base land between its door and the crystal; the artifacts stand behind it.
 	plan.rooms[0].centre = Vector2(plan.hive) + Vector2(-4.5, 0.5) # its pad must stay clear of the crystal
-	plan.vault = Rect2i(plan.hive + Vector2i(D.VAULT_GAP + 2, -(D.VAULT / 2)), Vector2i.ONE * D.VAULT)
+	plan.vault = Rect2i(plan.hive + Vector2i(D.VAULT_GAP + 2, -(D.VAULT / 2)), Vector2i.ONE * D.VAULT) if D.RELICS else Rect2i()
 	var way: Array = D.GRID + [D.NEST_AT]
 	for i in way.size() - 1:
 		plan.halls.append(_hall(Rect2i(at.call(way[i]), room), Rect2i(at.call(way[i + 1]), room)))
@@ -673,7 +674,12 @@ func unit_stat(u: Dictionary, key: String) -> float:
 
 ## Whether bugs never pick this body as a target.
 func hidden(x: Dictionary) -> bool:
-	return x.has("rank") and x.get("seen", 0.0) <= 0.0 and (x.veil > 0.0 or ustats(x).get("passive", {}).get("hidden", false))
+	return x.has("rank") and x.get("seen", 0.0) <= 0.0 and not bared(x) and (x.veil > 0.0 or ustats(x).get("passive", {}).get("hidden", false))
+
+
+## Whether a dug-in unit has given itself away: a mine that has fired is seen until it has reloaded.
+func bared(u: Dictionary) -> bool:
+	return u.moded and u.cd > 0.0 and ustats(u).get("passive", {}).get("bared", false)
 
 
 ## Whether the crystal lengthens a unit's reach: a shooter, or one with a ray, close enough to it.
@@ -1618,10 +1624,12 @@ func _end_round() -> void:
 	for u: Dictionary in units:
 		if u.has("post") and ustats(u).get("ability", {}).get("name", "") == "build":
 			_use(u, u.post)
+	if not D.RELICS:
+		_open_round()
 
 
 func _stipend() -> int:
-	return D.CHIPS_PER_ROUND[mini(round, D.CHIPS_PER_ROUND.size()) - 1]
+	return D.CHIPS_PER_ROUND[mini(round, D.CHIPS_PER_ROUND.size()) - 1] + (0 if D.RELICS else D.RELIC_PAY)
 
 
 ## A wave is called every WAVE_EVERY seconds, cleared or not, and bursts out of the nest as one pack:
@@ -3050,6 +3058,11 @@ func _ease_off(x: Dictionary, r: float, most: float, bug := false) -> void:
 
 # --- turrets, shots, zones ---
 
+## What a turret's damage is multiplied by.
+func turret_power(t: Dictionary) -> float:
+	return (1.0 + buffs.dmg) * D.ALLY_POWER * t.get("power", 1.0) * (1.0 + perk("turret"))
+
+
 func _update_turrets() -> void:
 	for t: Dictionary in turrets:
 		t.firing = false
@@ -3080,7 +3093,7 @@ func _update_turrets() -> void:
 		if foe.is_empty():
 			continue
 		t.aim = (foe.pos - t.pos).angle()
-		var power: float = (1.0 + buffs.dmg) * D.ALLY_POWER * t.get("power", 1.0) * (1.0 + perk("turret"))
+		var power := turret_power(t)
 		match t.kind:
 			"flame":
 				t.firing = true

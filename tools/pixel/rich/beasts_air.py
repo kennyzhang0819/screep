@@ -11,9 +11,9 @@ from beasts import along, blade, curve, line, mass, piece, poly, spike, tube, hi
 core.RAMPS.update({
     "moth_wing":  ["#2a2230", "#5d4c58", "#93807f", "#c9b7a4", "#eee1c6", "#fffaea"],
     "moth_dark":  ["#16131f", "#2b2838", "#453f55", "#665e75", "#938a9c", "#cfc6cc"],
-    "moth_shell": ["#141b2b", "#2a3a52", "#466080", "#7390a8", "#abc4cc", "#e8f3ea"],
+    "moth_shell": ["#19171e", "#38343d", "#5d5862", "#8a848b", "#bbb4b3", "#ebe4da"],
     "larva":      ["#4a2416", "#94582c", "#cf9650", "#f0cd86", "#fdedbc", "#ffffff"],
-    "blight":     ["#0b2029", "#164049", "#266a6c", "#489a8f", "#8fcdb2", "#e2f7da"],
+    "blight":     ["#1c141e", "#3b2d38", "#624c58", "#8f757a", "#c2a9a2", "#eddfce"],
     "gristle":    ["#2e1020", "#642840", "#9c4a56", "#cf7f74", "#f0b79a", "#ffe6cc"],
     "corrode":    ["#40140a", "#8c3208", "#d8640e", "#ff9c1e", "#ffd65a", "#fffbd8"],
     "blood":      ["#3a0614", "#82091f", "#cc1a2a", "#ff4a38", "#ff9a70", "#ffeccc"],
@@ -742,6 +742,7 @@ def build_fx():
 
 
 def build(only=None):
+    PACK.dress = core.BEAST_DRESS
     for kind, b, anims, tip in (("moth", Moth(), loom, (28, 34)), ("mothling", Mothling(), scuttle, (12, 8)), ("blightwing", Blightwing(), squirt, (30, 19)), ("mosquito", Mosquito(), whine, (50, 28))):
         if only is None or kind in only:
             PACK.add(kind, b.n, b.cell, anims(b), tip)

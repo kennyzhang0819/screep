@@ -32,7 +32,7 @@ Every army unit of StarCraft II has one of ours with the same gimmick. Names, lo
 | Kind | Name | Source | Weight, size (n) | Gimmick that must hold | Data |
 |---|---|---|---|---|---|
 | `raider` | Raider | Reaper | light, 18 | Jet pack: Q leaps over walls and ledges. Lobs a small charge by itself that throws bugs back. Heals fast when it has not been hit for a while | ability `hop`; passive `toss` {every, range, radius, dmg, push}, `rest_regen` {hp, after} |
-| `snapmine` | Snap Mine | Widow Mine | light, 24 | Harmless until burrowed (E). Burrowed: unseen, `under`, allies walk over it; one huge guided missile with splash, then a long reload | mode `burrow`, set role ranged, big `dmg`, `splash`, low `rate`, range 6, passive `hidden`, `under` |
+| `snapmine` | Snap Mine | Widow Mine | light, 24 | Harmless until burrowed (E). Burrowed: unseen, `under`, allies walk over it; one huge guided missile with splash, then a long reload, in which bugs see it (passive `bared`) | mode `burrow`, set role ranged, big `dmg`, `splash`, low `rate`, range 6, passive `hidden`, `under` |
 | `hacker` | Hacker | Raven | light, 24, air | Unarmed flying machine. Q drops an auto-gun that shoots for a while, for energy | ability `build` with turret `autogun`, `energy`; new turret `autogun` in `D.TURRETS` (single target gun) |
 | `ambulance` | Ambulance | Medivac | heavy, 34, air | Flies, carries ground troops AND heals the hurt one near it | role `heal`, `carry` |
 | `skyhawk` | Skyhawk | Viking | heavy, 30 | E changes form. In the air: slow, very long-range twin missiles, made for heavy targets. Landed: a walker with a fast short gun against light | starts `air`; mode `land` set {air false, ...} |

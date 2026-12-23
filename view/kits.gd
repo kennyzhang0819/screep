@@ -744,7 +744,7 @@ func draw_over(ci: CanvasItem) -> void:
 			else:
 				Pix.tri(ci, over, -PI / 2.0, 5 * T, 4 * T, Color("7fe6f5"))
 		# A seer has found it out: a red eye over its head.
-		if u.get("seen", 0.0) > 0.0 and (u.veil > 0.0 or v.sim.ustats(u).get("passive", {}).get("hidden", false)):
+		if (u.get("seen", 0.0) > 0.0 or v.sim.bared(u)) and (u.veil > 0.0 or v.sim.ustats(u).get("passive", {}).get("hidden", false)):
 			var top: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, v._unit_dims(u).y * 0.5 + 5 * T)
 			if Rich.has_fx("seen"):
 				Rich.fx(ci, "seen", 0, 0, top, v.fx.base, false, Color(1.0, 0.45, 0.5))

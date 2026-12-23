@@ -12,7 +12,7 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 | Ghost | Marksman (`marksman`) | Unseen sniper, and a nuke (a path of the Archer) |
 | Hellion | Buggy (`buggy`) | Fast, burns a line |
 | Hellbat | Flamer (`flamer`) | Short fire cone |
-| Widow Mine | Snap Mine (`snapmine`) | Burrowed underfoot, one guided missile, long reload |
+| Widow Mine | Snap Mine (`snapmine`) | Burrowed underfoot, one guided missile; seen while it reloads |
 | Siege Tank | Howitzer (`howitzer`) | Sieges for range and splash |
 | Cyclone | Rover (`rover`) | Locks on, and fires while moving |
 | Thor | Thunderer (`thunderer`) | Heavy barrage (a path of the Walker) |

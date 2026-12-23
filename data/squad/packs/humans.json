@@ -579,7 +579,7 @@
     },
     "snapmine": {
       "name": "Snap Mine",
-      "desc": "Harmless until it goes to ground (E). Then unseen: every {mode:rate/} s a homing missile deals {mode:dmg!} damage within {mode:splash} tiles.",
+      "desc": "Harmless until it goes to ground (E). Then unseen until it fires: a homing missile deals {mode:dmg!} damage within {mode:splash} tiles, and zombies see the mine for the {mode:rate/} s it reloads.",
       "emoji": "🪤",
       "color": "b91c1c",
       "shop": 150,
@@ -600,7 +600,8 @@
           "splash": 1.5,
           "passive": {
             "hidden": true,
-            "under": true
+            "under": true,
+            "bared": true
           }
         }
       },

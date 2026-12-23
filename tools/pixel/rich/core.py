@@ -37,6 +37,13 @@ RAMPS = {
     "ice":    ["#1b3566", "#3a6fae", "#6ea9dc", "#a6d8f6", "#d9f3ff", "#ffffff"],
     "pink":   ["#431236", "#8b2766", "#cf4d8e", "#f58bb4", "#ffc4d6", "#fff0f2"],
     "fire":   ["#5a1410", "#a82a14", "#e8581c", "#ff9d2e", "#ffdd5c", "#fffbd2"],
+    # Humans: every plate is one of three greys, every cloth one of three.
+    "mech":       ["#181a22", "#343843", "#595f6c", "#878d99", "#bcc1c8", "#f0f1ee"],
+    "mech_dark":  ["#121319", "#252831", "#3d414c", "#5c616d", "#8a8f99", "#c8ccd0"],
+    "mech_pale":  ["#2a2d37", "#636875", "#959ba6", "#c5cad0", "#e8eae9", "#ffffff"],
+    "cloth":      ["#1c1a20", "#3a373f", "#5b5760", "#807b83", "#aaa5a8", "#dad5d2"],
+    "cloth_dark": ["#131218", "#26242c", "#3e3b45", "#5b5762", "#837e88", "#bdb8bd"],
+    "cloth_drab": ["#231c1c", "#463b38", "#6c5f57", "#94857a", "#c0b2a2", "#e9decd"],
     "smoke":  ["#2c2b33", "#46444d", "#66636b", "#8d8a8e", "#b6b3b1", "#dcdad4"],
 }
 BLOCKS = ("012345", "Aabcde", "Ffghij", "Kklmno", "Ppqrst", "Uuvwxy")
@@ -236,9 +243,13 @@ class Pack:
 
     def __init__(self):
         self.kinds = {}
+        self.dress = {}
 
     def add(self, kind, n, cell, anims, tip=(0, 0), **meta):
-        """`anims`: name -> list of Fig. `tip`: where shots leave, in base-canvas pixels."""
+        """`anims`: name -> list of Fig. `tip`: where shots leave, in base-canvas pixels. A module's `dress`
+        turns ramps the whole pack shares (its metals) into the faction's own."""
+        for f in (f for figs in anims.values() for f in figs if self.dress and isinstance(f, Fig)):
+            f.px = {q: (self.dress.get(c[0], c[0]), c[1]) if isinstance(c, tuple) else c for q, c in f.px.items()}
         frames, index = [], {}
         off = (cell - n) // 2
         for name, figs in anims.items():
@@ -269,9 +280,11 @@ class Pack:
             f.write("\n")
         n = sum(len(d["frames"]) for d in self.kinds.values())
         print("%s: %d kinds, %d frames" % (name, len(self.kinds), n))
-        self.kinds = {}
+        self.kinds, self.dress = {}, {}
 
 
+HUMAN_DRESS = {"steel": "mech", "iron": "mech_dark", "stone": "mech_dark", "white": "mech_pale", "navy": "cloth_dark", "dusk": "cloth_dark"}
+BEAST_DRESS = {"steel": "beast_shell", "iron": "beast_shell", "stone": "beast_shell"}
 PACK = Pack()
 
 

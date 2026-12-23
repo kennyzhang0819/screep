@@ -1,5 +1,5 @@
 extends RefCounted
-## The card about one body, bottom middle: a selected unit of ours or the zombie being looked at.
+## The card about one body, bottom middle: a selected unit of ours, or the zombie or structure looked at.
 ## Picture, name, health, damage, stats, tags, and a chip for every effect on it, all read live.
 
 const Ui := preload("res://view/ui.gd")
@@ -8,9 +8,8 @@ const Words := preload("res://view/words.gd")
 const Horde := preload("res://sim/horde.gd")
 const Squad := preload("res://sim/squad.gd")
 
-const HIGH := 138.0 # with one row of chips, which is always kept free so the card stays put
+const HIGH := 144.0 # with one row of chips, which is always kept free so the card stays put
 const ROW := 22.0 # one more row of chips
-const WIDE := 300.0 # the least room for text
 const TEXT_X := 98.0
 
 var v: Node2D # the squad view
@@ -29,6 +28,80 @@ func bug(b: Dictionary) -> void:
 	_draw(b, s.name, bug_damage(b.kind), bug_stats(b), bug_tags(b.kind), on_bug(b), Words.fill(s.desc, s), Ui.BAD)
 
 
+func crystal() -> void:
+	var sim: Squad = v.sim
+	var g: Dictionary = D.HIVE_GUN
+	var more: float = sim.perk("cannon")
+	var fx: Array = [_fx("Amplifier", "Shooters within %s tiles of it reach %s tiles farther." % [Words.num(D.AMPLIFY.radius), Words.num(D.AMPLIFY.range)], 1, -1.0, "+%s range" % Words.num(D.AMPLIFY.range))]
+	if more > 0.0:
+		fx.append(_fx("Damage", "An artifact makes it hit %s harder." % _pct(more), 1, -1.0, "+" + _pct(more)))
+	if sim.perk("repair") > 0.0:
+		fx.append(_fx("Repairs", "An artifact mends %d of its health each round." % roundi(sim.perk("repair")), 1, -1.0, "+%d" % roundi(sim.perk("repair"))))
+	_draw({"kind": "hive", "hp": sim.hive_hp, "max_hp": D.HIVE_HP}, "Crystal", "%s damage" % Words.num(g.dmg * (1.0 + more)),
+		[["Hits", "Ground and air"], ["Rate", Words.num(g.rate) + "/s"], ["Range", "Whole map"], ["Splash", Words.num(g.splash)]],
+		["Structure", "Ranged", "Splash"], fx, "Lose it and the run is over. It fires at the zombie closest to reaching it.", Ui.INK)
+
+
+## A builder's turret, a dropped auto-gun, or a piece of wall.
+func turret(t: Dictionary) -> void:
+	var sim: Squad = v.sim
+	var fx: Array = []
+	if t.life < 1e5:
+		var waits: bool = t.has("max_life") and sim.state != "wave"
+		fx.append(_fx("Stands", "Gone when its time is up." + (" The time runs only in battle." if t.has("max_life") else ""), 0, t.life))
+		if waits:
+			fx[-1].tip += " Not counting yet."
+	elif t.kind != "stone":
+		fx.append(_fx("Lasting", "Stands for the whole round.", 1))
+	if t.kind == "stone":
+		var grown: bool = D.stats(t.maker).get("pack", "") == "plants" if D.UNITS.has(t.get("maker", "")) else false
+		_draw(t, "Thorn Wall" if grown else "Wall", "No attack", [["Hits", "Nothing"]], ["Structure", "Wall"], fx, "Zombies have to break it or go round.", Ui.INK)
+		return
+	var s: Dictionary = D.TURRETS[t.kind]
+	var power: float = sim.turret_power(t)
+	var stats: Array = [["Hits", "Ground and air"]]
+	if s.has("rate"):
+		stats.append(["Rate", Words.num(s.rate * (1.0 + sim.buffs.rate)) + "/s"])
+	stats.append(["Range", "%s-%s" % [Words.num(s.min), Words.num(s.range)] if s.has("min") else Words.num(s.range)])
+	if s.has("splash"):
+		stats.append(["Splash", Words.num(s.splash)])
+	if s.has("reach"):
+		stats.append(["Line", Words.num(s.reach)])
+	if s.has("slow"):
+		stats.append(["Slow", _pct(s.slow)])
+	var tags: Array = ["Structure", {"flame": "Cone", "mortar": "Splash", "laser": "Line", "glue": "Slows"}.get(t.kind, "One target")]
+	var by: Dictionary = sim.find(t.get("owner", -1))
+	if by.has("rank"):
+		tags.append("Built by " + v._name(by.kind))
+	if t.get("plinth", false):
+		fx.append(_fx("Plinth", "Deals %s times its damage here." % Words.num(D.FEATURES.plinth.power), 1))
+	if sim.perk("turret") > 0.0:
+		fx.append(_fx("Workshop", "An artifact makes turrets hit %s harder." % _pct(sim.perk("turret")), 1, -1.0, "+" + _pct(sim.perk("turret"))))
+	_boost(fx, "Damage", "damage", sim.buffs.dmg, 0.0)
+	_boost(fx, "Rate", "attack speed", sim.buffs.rate if s.has("rate") else 0.0, 0.0)
+	var hurts: String = "%s damage/s" % Words.num(s.dps * power) if s.has("dps") else "%s damage" % Words.num(s.dmg * power)
+	_draw(t, "Auto-gun" if t.kind == "autogun" else t.kind.capitalize() + " Turret", hurts, stats, tags, fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
+
+
+## Where the zombies come from: how many waves, and a chip for each kind this round sends.
+func spawner() -> void:
+	var sim: Squad = v.sim
+	var waves: int = sim.waves_in(sim.round)
+	var fx: Array = [_fx(D.BUGS.basic.name, Words.fill(D.BUGS.basic.desc, D.BUGS.basic), 0)]
+	var kinds: Dictionary = D.HORDE[clampi(sim.round, 1, D.HORDE.size()) - 1]
+	for kind: String in kinds:
+		var n: Array = kinds[kind]
+		fx.append(_fx(D.BUGS[kind].name, "%d to %d in a wave.\n%s" % [n[0], n[1], Words.fill(D.BUGS[kind].desc, D.BUGS[kind])], 0))
+	_draw({"kind": "wound"}, "Zombie Spawner", "Cannot be harmed. This round it sends:", [["Waves", str(waves)], ["A wave", str(D.WAVE_SIZE)], ["Still inside", str(sim._queue.size())], ["On the map", str(sim.bugs.size())]],
+		["Structure"], fx, "Every zombie comes out here.", Ui.BAD)
+
+
+func artifact(id: String) -> void:
+	var a: Dictionary = D.ARTIFACTS[id]
+	_draw({"kind": "artifact_" + id}, a.name, Words.fill(a.desc, a), [], ["Structure", "Artifact"], [], "Lasts the whole run.", Ui.INK)
+
+
+## A body without `hp` cannot be hurt: it has a sentence where the others have a bar and their damage.
 func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array, fx: Array, desc: String, edge: Color) -> void:
 	var ui: Node2D = v.ui
 	var screen: Rect2 = v.screen
@@ -38,7 +111,7 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 	var stats_w := -14.0
 	for st: Array in stats:
 		stats_w += Ui.text_w(st[0], Ui.TINY) + 6 + Ui.text_w(st[1], Ui.TINY) + 14
-	var inner := maxf(maxf(WIDE, stats_w), maxf(tags_w, maxf(Ui.text_w(name), Ui.text_w(hurts))))
+	var inner := maxf(maxf(v.PANEL_W - TEXT_X - 14, stats_w), maxf(tags_w, maxf(Ui.text_w(name), Ui.text_w(hurts) if b.has("hp") else Ui.prose_w(hurts))))
 	var rows := 1
 	var x := 0.0
 	var places: Array = []
@@ -59,12 +132,15 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 	v._icon(ui, b.kind, pic.get_center(), 56)
 	var at := box.position + Vector2(TEXT_X, 0)
 	Ui.text(ui, at + Vector2(0, 20), name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	var k: float = clampf(b.hp / b.max_hp, 0.0, 1.0)
-	var life := "%d/%d" % [ceili(b.hp), roundi(b.max_hp)]
-	Ui.text(ui, at + Vector2(inner, 40), life, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	var hue: Color = Ui.BAD if edge == Ui.BAD or k <= 0.25 else v.AMBER if k <= 0.5 else v.SELECT
-	Ui.bar(ui, Rect2(at + Vector2(0, 36), Vector2(inner - Ui.text_w(life, Ui.TINY) - 10, 4 * Ui.P)), k, hue)
-	Ui.text(ui, at + Vector2(0, 59), hurts, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	if b.has("hp"):
+		var k: float = clampf(b.hp / b.max_hp, 0.0, 1.0)
+		var life := "%d/%d" % [ceili(b.hp), roundi(b.max_hp)]
+		Ui.text(ui, at + Vector2(inner, 40), life, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+		var hue: Color = Ui.BAD if edge == Ui.BAD or k <= 0.25 else v.AMBER if k <= 0.5 else v.SELECT
+		Ui.bar(ui, Rect2(at + Vector2(0, 36), Vector2(inner - Ui.text_w(life, Ui.TINY) - 10, 4 * Ui.P)), k, hue)
+		Ui.text(ui, at + Vector2(0, 59), hurts, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		Ui.prose(ui, at + Vector2(0, 48), hurts, Ui.TEXT)
 	x = 0.0
 	for st: Array in stats:
 		Ui.text(ui, at + Vector2(x, 78), st[0], Ui.TINY, Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
@@ -244,6 +320,8 @@ func on_unit(u: Dictionary) -> Array:
 	if u.veil > 0.0 or p.get("hidden", false):
 		if u.get("seen", 0.0) > 0.0:
 			out.append(_fx("Seen", "A Seer is near: zombies see it though it hides.", -1))
+		elif sim.bared(u):
+			out.append(_fx("Revealed", "Its shot gave it away: zombies see it until it has reloaded.", -1, u.cd))
 		elif u.get("cloaked", false):
 			var net: float = a.get("drain", 0.0) + D.ENERGY.regen - _gain(u)
 			out.append(_fx("Veiled", "Zombies do not see it while its energy lasts.", 1, u.energy / net if net > 0.0 else -1.0))

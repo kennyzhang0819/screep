@@ -330,7 +330,7 @@ def shots():
     }
     P = {"arrow": ["steel", "steel", "gold", "steel", "leather"], "longarrow": ["steel", "leaf", "gold", "steel", "wood"], "bullet": ["steel", "steel", "fire"],
          "shell": ["steel", "steel", "fire"], "bigshell": ["iron", "steel", "fire"], "stunshell": ["steel", "cyan", "fire"], "bolt": ["steel", "cyan"], "plasma": ["steel", "steel", "fire"],
-         "ray": ["steel", "cyan"], "prism": ["steel", "pink"], "ringray": ["steel", "leaf"], "orb": ["steel", "purple"], "dart": ["steel", "ice"], "rayred": ["steel", "red"], "rayfire": ["steel", "fire"], "rocket": ["steel", "red", "fire"], "glob": ["steel", "steel", "gold"]}
+         "ray": ["steel", "cyan"], "prism": ["steel", "pink"], "ringray": ["steel", "purple"], "orb": ["steel", "purple"], "dart": ["steel", "ice"], "rayred": ["steel", "red"], "rayfire": ["steel", "fire"], "rocket": ["steel", "red", "fire"], "glob": ["steel", "steel", "gold"]}
     solid = {"arrow", "longarrow", "shell", "bigshell", "stunshell", "dart", "rocket", "glob"}
     names, rows, m = [], [], 12
     for k, fr in S.items():

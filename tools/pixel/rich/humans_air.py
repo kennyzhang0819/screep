@@ -1,6 +1,7 @@
 """The Humans pack's later aircraft: a fighter that lands as a walker, a gun-ship that locks its wings to
 fire, an open canvas strike glider and a cathedral battleship. Engines lick, fans turn, guns flash."""
 import math
+import core
 import fx
 from core import Fig, Tool, PACK, rnd
 from machines import add, glow
@@ -104,7 +105,7 @@ def pod(f, x, y, out, dark=0, lit=False):
 
 
 def skyhawk():
-    P, H, L = "red", "white", "cyan"
+    P, H, L = "steel", "red", "cyan"
 
     def prow(f, x, y):
         """An armoured beak: a steel ram split by a dark mouth, and a visor slit under a crested brow."""
@@ -230,7 +231,7 @@ def skyhawk():
 
 # --- bomber: a drum of guns with wings, that hangs itself in the sky and fires down -----------------
 def bomber():
-    P, L = "navy", "cyan"
+    P, L = "iron", "cyan"
     LEN = 21
 
     def barrel(hot):
@@ -436,9 +437,9 @@ def chopper():
             for j in range(2 if i < 6 else 1):
                 f.put(8 - i + x + lean, 10 + j + w[min(3, i // 2)] + y, "red", (4 if j == 0 else 2))
         # the pilot astride the keel: hood, mask, coat, a hand on the yoke
-        f.limb([(9 + x, 16 + y), (14 + x, 16 + y), (15 + x, 20 + y)], "olive", 3)
+        f.limb([(9 + x, 16 + y), (14 + x, 16 + y), (15 + x, 20 + y)], "cloth", 3)
         f.g(14 + x, 21 + y, ["344 ", "2334"], "hair", rim=True)
-        f.g(7 + x + lean, 10 + y, [" 34445 ", "3444445", "334h445", "23h4443", "ghhhhih"], "olive", "leather", "gold", rim=True)
+        f.g(7 + x + lean, 10 + y, [" 34445 ", "3444445", "334h445", "23h4443", "ghhhhih"], "cloth", "leather", "gold", rim=True)
         f.limb([(19 + x, 17 + y), (18 + x, 12 + y)], "wood", 1)
         f.limb([(10 + x + lean, 12 + y), (13 + x + lean, 14 + y), (17 + x, 12 + y)], "leather", 2)
         f.dot("skin", 4, (17 + x, 12 + y), (18 + x, 12 + y)); f.dot("skin", 2, (17 + x, 13 + y), (18 + x, 13 + y))
@@ -650,6 +651,7 @@ def build_fx():
 
 
 def build():
+    core.PACK.dress = core.HUMAN_DRESS
     skyhawk()
     bomber()
     chopper()

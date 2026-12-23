@@ -223,7 +223,7 @@
         "set": {
           "hits": "ground",
           "role": "ranged",
-          "range": 8.0,
+          "range": 6.0,
           "dmg": 26,
           "bonus": {
             "heavy": 14
@@ -994,7 +994,7 @@
       "hp": 300,
       "mode": {
         "set": {
-          "range": 11.0,
+          "range": 8.0,
           "line": null,
           "splash": null,
           "dmg": 90,
@@ -1006,7 +1006,7 @@
       }
     },
     "sand_serpent": {
-      "name": "Sand Croc",
+      "name": "Sand Ripper",
       "desc": "Underground, it sprays a wider {mode:range}-tile line of sand that slows zombies by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "🐊",
       "color": "ca8a04",
@@ -1014,7 +1014,7 @@
       "cost": 220,
       "mode": {
         "set": {
-          "range": 6.5,
+          "range": 5.0,
           "splash": null,
           "line": 0.7,
           "dmg": 22,

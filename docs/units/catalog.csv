@@ -159,7 +159,7 @@ Hunter Killer,HunterKiller,General,150hp; melee; Lunge,beasts,,,,,,,quillback,3,
 Mecha Hydralisk,HydraliskStetmann,General,80hp; range 9; Juiced Up Payload,beasts,,,,,,,quillback,3,merged,spine shooter variants
 Primal Hydralisk,DehakaHydraliskLevel2,General,"125hp; attack; Lunge, Impale",beasts,,,,,,,quillback,3,merged,spine shooter variants
 LurkerMP,LurkerMP,General,200hp; no attack; Burrow,beasts,croc,Burrower,🐊,melee,mode,"harmless above ground. Burrow it in prep (E): unseen, its spines tear every bug in a line",,1,implemented,
-Mutant Lurker,Lurker,General,200hp; range 9; Burrow,beasts,sand_serpent,Sand Croc,🐊,melee,mode,"burrowed, it sprays a wider line of sand that slows bugs",croc,1,implemented,
+Mutant Lurker,Lurker,General,200hp; range 9; Burrow,beasts,sand_serpent,Sand Ripper,🐊,melee,mode,"burrowed, it sprays a wider line of sand that slows bugs",croc,1,implemented,
 Impaler,Impaler,General,200hp; range 11; Point Strike,beasts,spearjaw,Spearjaw,🦈,melee,mode,"burrowed, it drives one long spike at a time, made to break armour",croc,1,implemented,
 Impaler Hydralisk,HydraliskImpaler,General,"100hp; attack; Lunge, Sharp Spikes",beasts,,,,,,,croc,3,merged,line-spine ambusher variants
 Mecha Lurker,LurkerStetmann,General,200hp; no attack; Focused Strike Algorithm,beasts,,,,,,,croc,3,merged,line-spine ambusher variants

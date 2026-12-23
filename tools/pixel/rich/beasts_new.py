@@ -5,9 +5,9 @@ from core import Fig, PACK, INK, rnd
 from beasts import along, mass, tube, spike, curve, hide, banded, scaly, BONE
 
 core.RAMPS.update({
-    "bn_shell": ["#12162c", "#263056", "#415284", "#6b82ae", "#a4bcd6", "#e4f1f4"],
+    "bn_shell": ["#16141b", "#34313a", "#57535d", "#847e87", "#b7b0b1", "#e9e2d8"],
     "bn_coral": ["#4c1024", "#982846", "#dc5058", "#ff8c68", "#ffc890", "#fff4d0"],
-    "bn_acid":  ["#454806", "#8a9408", "#c4d416", "#e8f43c", "#f8ff9c", "#fffff0"],
+    "bn_acid":  ["#4a3006", "#946408", "#dca016", "#fad43c", "#fff09c", "#fffff0"],
 })
 TAU = 2 * math.pi
 
@@ -260,7 +260,7 @@ class Sporecap:
 class Gazer:
     """A bladder in a helmet of bone, hung with feelers, and most of the front of it is eyes."""
     n, cell = 26, 76
-    skin_, plate, iris = "beast_drake", "beast_sand", "beast_glow"
+    skin_, plate, iris = "beast_drake", "beast_sand", "beast_fury"
 
     def feelers(self, f, dx, dy, t, lean, spread, far):
         for i, (x, L) in enumerate(((3, 11), (7, 14), (11, 12), (15, 13)) if not far else ((5, 9), (10, 10), (14, 9))):
@@ -369,7 +369,7 @@ class Changeling:
         dx, dy = d
         s = math.sin(TAU * t)
         tube(f, [(4 + dx, 11 + dy), (0 + dx, 11.5 + dy), (-3 + dx, 8 + dy + s), (-2 + dx + s, 5 + dy)], (1.2, 1.5, 1.7, 0.9), self.fur)
-        f.dot("beast_glow", 5, (round(-2 + dx + s), round(4 + dy)))
+        f.dot("beast_fury", 5, (round(-2 + dx + s), round(4 + dy)))
         f.limb([(8 + dx, 8.5 + dy), (13 + dx, 8 + dy - arms)], "purple", 2, 1)
         f.dot(self.fur, 3, (14 + dx, round(8 + dy - arms)), (14 + dx, round(7 + dy - arms)))
         for i in (1, 0):
@@ -377,7 +377,7 @@ class Changeling:
             f.limb([((4.5, 7.5)[i] + dx, 11 + dy), (x + 0.4, self.foot - 1 - up)], "dusk", 2, i)
             y = round(self.foot - up)
             f.dot(self.fur, 3 - i, (round(x), y), (round(x) + 1, y)); f.dot(BONE, 4 - i, (round(x) + 2, y))
-        f.g(3 + dx, 7 + dy, ["233445", "1kn345", "1nok33", "12k3.2"], "purple", BONE, BONE, "beast_glow", rim=True)
+        f.g(3 + dx, 7 + dy, ["233445", "1kn345", "1nok33", "12k3.2"], "purple", BONE, BONE, "beast_fury", rim=True)
         f.limb([(5 + dx, 8.5 + dy), (11 + dx, 9.5 + dy + arms)], "purple", 2)
         y = round(9.5 + dy + arms)
         f.dot(self.fur, 4, (12 + dx, y), (13 + dx, y - 1)); f.dot(self.fur, 3, (12 + dx, y - 1), (13 + dx, y)); f.dot(BONE, 5, (14 + dx, y - 1), (14 + dx, y + 1))
@@ -392,7 +392,7 @@ class Changeling:
         for x, y in solid:
             if any((x + i, y + j) not in solid for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 if (x - off, y - off) not in f.px or f.px[x - off, y - off] == INK or f.px[x - off, y - off][1] == 0:
-                    im.putpixel((x, y), core.rgb(core.RAMPS["beast_glow"][step]))
+                    im.putpixel((x, y), core.rgb(core.RAMPS["beast_fury"][step]))
         return im
 
     def anims(self):
@@ -410,5 +410,6 @@ class Changeling:
 
 
 def build():
+    PACK.dress = core.BEAST_DRESS
     for kind, b, tip in (("puffer", Puffer(), (12, 8)), ("sporecap", Sporecap(), (12, -2)), ("gazer", Gazer(), (9, 22)), ("changeling", Changeling(), (14, 8))):
         PACK.add(kind, b.n, b.cell, b.anims(), tip)

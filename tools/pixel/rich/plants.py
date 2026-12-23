@@ -8,8 +8,8 @@ from rig import Human, Pose, ARMOR, SMALL, AIMS, swing, cast, lunge, register
 core.RAMPS.update({
     "plant_bark":  ["#1e1218", "#3d2426", "#653f2f", "#926340", "#c0935a", "#ecd094"],
     "plant_oak":   ["#17131a", "#2f272d", "#4e4142", "#746255", "#a39076", "#d9cda8"],
-    "plant_iron":  ["#15151b", "#312f38", "#55525a", "#827c78", "#b5ab98", "#e8dfc6"],
-    "plant_ash":   ["#252330", "#4c4a5a", "#7b7a80", "#aeaba0", "#d9d5bf", "#faf7e2"],
+    "plant_iron":  ["#141812", "#2c3526", "#4d5a3e", "#78855c", "#adb585", "#e5e8bd"],
+    "plant_ash":   ["#22271f", "#485141", "#747e63", "#a6ad88", "#d5d7af", "#faf9df"],
     "plant_husk":  ["#2c1a20", "#61433a", "#9a7253", "#cca578", "#eed6a6", "#fff5da"],
     "plant_moss":  ["#12201f", "#23402f", "#416536", "#72923e", "#b0c059", "#ecec9c"],
     "plant_fern":  ["#0c2227", "#164640", "#287455", "#55a763", "#a2d97c", "#ecfab4"],

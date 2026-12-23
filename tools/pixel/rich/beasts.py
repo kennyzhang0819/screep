@@ -13,12 +13,12 @@ core.RAMPS.update({
     "beast_ash":   ["#1d1a2a", "#413d50", "#706a7c", "#a59da6", "#dcd3cc", "#fdf7e8"],
     "beast_rust":  ["#34110f", "#6e2518", "#ab4320", "#e07030", "#fba95a", "#ffe0a8"],
     "beast_umber": ["#26121a", "#552b1f", "#894a28", "#ba743b", "#e4a660", "#fbdb9e"],
-    "beast_teal":  ["#0a2430", "#124853", "#1d7678", "#3faa9d", "#90dfc2", "#e6fbe4"],
-    "beast_slate": ["#141a2a", "#28344a", "#446072", "#6c8a99", "#a5c0c4", "#e2efe6"],
+    "beast_moor":  ["#1d1518", "#403033", "#69534f", "#947c6e", "#c2ac95", "#ecdfc5"],
+    "beast_shell": ["#16141b", "#34313a", "#57535d", "#847e87", "#b7b0b1", "#e9e2d8"],
     "beast_ochre": ["#351d10", "#6e4418", "#a87024", "#dba33e", "#f8d474", "#fff4c0"],
     "beast_amber": ["#64240a", "#b04a08", "#ee8412", "#ffbc2c", "#ffe878", "#fffce0"],
-    "beast_glow":  ["#06383f", "#0a767a", "#14b8a8", "#4cf0cf", "#b4ffe6", "#ffffff"],
-    "beast_bile":  ["#2f3a0c", "#66760f", "#a8b31c", "#dfe23c", "#f8fa92", "#ffffe6"],
+    "beast_fury":  ["#3c0a10", "#8a1820", "#dc3a26", "#ff7e40", "#ffc884", "#fff6de"],
+    "beast_bile":  ["#3a2a08", "#7c580c", "#c48e18", "#efc83c", "#fcee92", "#ffffe6"],
     "beast_wine":  ["#2a0c1c", "#5c1a2d", "#972d3a", "#cf4f48", "#f2946c", "#ffd9ac"],
     "beast_coal":  ["#110e17", "#272430", "#423d4e", "#67606f", "#9a9298", "#d6ccc8"],
     "beast_sand":  ["#472c1a", "#8a5f30", "#c4954a", "#e9c574", "#fbe8ac", "#fffce4"],
@@ -523,7 +523,7 @@ class AlphaWolf(Wolf):
 
 class SwiftWolf(Wolf):
     """All leg: a rust hide, a blade at the shoulder and a tail that burns teal."""
-    hide_, mane, neck_ramp, eye, leg = "beast_rust", "beast_cream", "beast_cream", "beast_glow", "beast_rust"
+    hide_, mane, neck_ramp, eye, leg = "beast_rust", "beast_cream", "beast_cream", "beast_fury", "beast_rust"
     spines = ()
     step, lift = 4.8, 2.8
 
@@ -531,16 +531,16 @@ class SwiftWolf(Wolf):
         mass(f, [(3.2, 9, 3.0, 3.0), (7, 8.4, 3.6, 2.0), (10.6, 8.4, 3.4, 3.6)], self.hide_, self.tex)
         mass(f, [(11.4, 10, 2.2, 2.2)], self.mane, self.tex, rim=False)
         g = 4 if math.sin(2 * math.pi * t) > 0 else 3
-        f.dot("beast_glow", g, (3, 7), (4, 7), (5, 8), (6, 8), (7, 7)); f.dot("beast_glow", 5, (5, 7))
+        f.dot("beast_fury", g, (3, 7), (4, 7), (5, 8), (6, 8), (7, 7)); f.dot("beast_fury", 5, (5, 7))
 
     def tail_(self, f, at, p):
         super().tail_(f, at, p)
         x, y = round(at[0] - 7), round(at[1] - 1 + p.tail * 1.8)
-        f.dot("beast_glow", 5, (x, y)); f.dot("beast_glow", 4, (x + 1, y), (x, y - 1)); f.dot("beast_glow", 3, (x + 1, y + 1))
+        f.dot("beast_fury", 5, (x, y)); f.dot("beast_fury", 4, (x + 1, y), (x, y - 1)); f.dot("beast_fury", 3, (x + 1, y + 1))
 
     def over(self, f, J, p):
         x, y = J((9, 9))
-        spike(f, (x, y), (x - 5, y - 3), 2.2, "beast_glow")
+        spike(f, (x, y), (x - 5, y - 3), 2.2, "beast_fury")
 
 
 # What the nests hatch: a wet grub-hound on six quick legs.
@@ -572,7 +572,7 @@ class Hatchling(Small):
 
 class Creeperling(Hatchling):
     """The same grub, swollen with something that wants out."""
-    shell, leg, belly, eye = "beast_wine", "beast_teal", "beast_glow", "beast_glow"
+    shell, leg, belly, eye = "beast_wine", "beast_moor", "beast_fury", "beast_fury"
     swell = 1.3
 
 
@@ -722,7 +722,7 @@ class ArmourBear(Bear):
 class RotBear(Bear):
     """Half dead and feeding on it: hide gone from the ribs, teal rot bubbling out of the back."""
     hide_ = mane = neck_ramp = leg = "beast_coal"
-    eye = "beast_glow"
+    eye = "beast_fury"
     hr = (4.0, 2.8, 2.2)
 
     def body(self, f, t):
@@ -732,16 +732,16 @@ class RotBear(Bear):
         for y in range(11, 21):
             for x in range(8, 16):
                 if abs(y - 15.5) + abs(x - 11.5) * 0.6 < 6.4:
-                    f.dot("beast_glow", g if 12 < y < 18 and 9 < x < 14 else 1, (x, y))
+                    f.dot("beast_fury", g if 12 < y < 18 and 9 < x < 14 else 1, (x, y))
         for i, x in enumerate((8, 11, 14)):
             curve(f, [(x, 10 + (i == 0)), (x + 2.6, 15), (x - 0.5, 20)], 2.0)
 
     def plates(self, f, t):
         for x, y, r, ph in ((2.5, 10.5, 2.0, 0.0), (7, 8.2, 2.8, 0.35), (12.5, 6, 2.2, 0.6), (17.5, 4, 3.2, 0.15), (22, 6.5, 1.8, 0.8)):
-            sac(f, x, y, r, "beast_glow", t + ph)
+            sac(f, x, y, r, "beast_fury", t + ph)
         k = int(t * 4) % 4
         for i, (x, y) in enumerate(((5, 4), (13, 1), (19, -1))):
-            f.dot("beast_glow", 4 - (k + i) % 3, (x, y - (k + i) % 4))
+            f.dot("beast_fury", 4 - (k + i) % 3, (x, y - (k + i) % 4))
         spike(f, (10, 8), (8, 2), 2.6); spike(f, (15, 5), (14, -1), 2.6)
 
 
@@ -782,9 +782,9 @@ class Rhino(Brute):
     hr, fr = (5.0, 3.4, 2.7), (4.6, 3.2, 2.7)
     head0, neck = (24, 15), (20, 13)
     pad = 3
-    horn, plate = "bone", "beast_slate"
+    horn, plate = "bone", "beast_shell"
     step, lift = 4.8, 2.6
-    caps = (("hip", -1, -2, 5.4, 6.2, "beast_slate", None, scaly(1, 4, 3)), ("sho", 1, -4, 5.8, 6.4, "beast_slate", None, scaly(2, 4, 3)))
+    caps = (("hip", -1, -2, 5.4, 6.2, "beast_shell", None, scaly(1, 4, 3)), ("sho", 1, -4, 5.8, 6.4, "beast_shell", None, scaly(2, 4, 3)))
 
     def paw(self, f, x, y, dark, lift):
         self.toes(f, x, y, dark, "bone")
@@ -996,7 +996,7 @@ class Mammoth(Brute):
 
 class WarMammoth(Mammoth):
     """Slate hide hung with iron, a tower of trophies and a red standard on its back."""
-    hide_ = leg = mane = neck_ramp = "beast_slate"
+    hide_ = leg = mane = neck_ramp = "beast_shell"
     hair = "beast_coal"
     eye = "red"
     caps = (("hip", -1, -1, 7.4, 9.0, "iron", "gold"), ("sho", 1, -3, 7.8, 9.6, "iron", "gold"))
@@ -1172,9 +1172,9 @@ class Spinehunter(Quillback):
 
 class Wildquill(Quillback):
     """Lean and long in the leg, quills swept back and tipped with light."""
-    hide_ = leg = neck_ramp = "beast_slate"
-    mane, eye = "beast_coal", "beast_glow"
-    quill, quill_tip = "beast_coal", "beast_glow"
+    hide_ = leg = neck_ramp = "beast_shell"
+    mane, eye = "beast_coal", "beast_fury"
+    quill, quill_tip = "beast_coal", "beast_fury"
     count, long, fan, thick = 9, 12.0, (-186, -112), 2.6
     hip, sho = (4, 12), (13, 12)
     hind, fore = (4.8, 4.2), (4.6, 4.0)
@@ -1233,7 +1233,7 @@ class Snapper(Quad):
     far, step, lift = (3, -1), 2.8, 2.2
     head0, neck = (22, 15), (18, 17)
     neck_r = (4.2, 3.2)
-    hide_ = leg = neck_ramp = "beast_slate"
+    hide_ = leg = neck_ramp = "beast_shell"
     beak, eye = "bone", EYE
     shell, seam = "beast_ochre", EYE
     lip, cracks, shine = "beast_ochre", False, 4
@@ -1436,7 +1436,7 @@ def breath(b):
 class Toad:
     """A mouth on springs. Everything is measured from the ground so it can squash, leap and land."""
     n, foot, cell, S = 24, 22, 68, 1.0
-    hide_, belly, bile, eye = "beast_teal", "beast_ochre", "beast_bile", EYE
+    hide_, belly, bile, eye = "beast_moor", "beast_ochre", "beast_bile", EYE
     horn = "bone"
     BOILS = ((2, 10.5, 1.8, 0.0), (6.5, 7.6, 2.4, 0.3), (10.5, 6.4, 1.7, 0.7), (4.4, 13.6, 1.4, 0.5))
 
@@ -1537,7 +1537,7 @@ class Toad:
 class BigToad(Toad):
     """A cauldron of a beast: ochre, blistered from brow to rump, tusked."""
     n, foot, cell, S = 30, 28, 84, 1.32
-    hide_, belly, bile, eye = "beast_ochre", "beast_cream", "beast_glow", "red"
+    hide_, belly, bile, eye = "beast_ochre", "beast_cream", "beast_fury", "red"
     BOILS = ((0.5, 12, 1.6, 0.0), (3.2, 8.6, 2.2, 0.3), (7.6, 6.4, 2.7, 0.7), (11.6, 5.0, 1.7, 0.5), (3.6, 13.4, 1.5, 0.9), (8.6, 11.6, 1.6, 0.2))
 
     def gear(self, f, X, t, o):
@@ -1548,7 +1548,7 @@ class BigToad(Toad):
 
 class ArmourToad(Toad):
     """Red shell from brow to rump, plate over plate, over slate skin."""
-    hide_, belly, bile, eye = "beast_slate", "beast_cream", "beast_bile", EYE
+    hide_, belly, bile, eye = "beast_shell", "beast_cream", "beast_bile", EYE
     BOILS = ()
 
     def back(self, f, X, t):
@@ -1588,202 +1588,223 @@ def hopper(b):
 # BURROWERS
 # =================================================================================================
 
-CROC_UP = [
-    "   344   c        ",
-    "  20000 cdc    cd ",
-    " 230hi0033444445dd",
-    "12330000344555544#",
-    "123333444444444455",
-    " 1222#W#W#W#W#W#W#",
+# 0-5 hide, a-e bone, f-j eyes, k-o mouth, p-t shell. The skull is a wedge for breaking ground.
+DIG_SHUT = [
+    "   qrrss    ",
+    " qrrssstt   ",
+    "qrssrqqrrs  ",
+    "23qq0hi0rrs ",
+    "2333400344rs",
+    " 23344444455",
+    " cde2222333#",
+    "  bcd#c#d#c ",
+    "   112233e  ",
+    "     122 d  ",
 ]
-CROC_LOW = [
-    " 22k#W#W#W#W#W#W",
-    "1222lllllmmmmnW ",
-    "122222233333344 ",
-    " 1111222222233  ",
+DIG_OPEN = [
+    "    qrrsstt ",
+    " qrrsssttss ",
+    "qrssrqqrrrss",
+    "23qq0hi0 rrs",
+    "23334003445s",
+    " 2333k344455",
+    " 233kllc#d#d",
+    " cde2kll    ",
+    "  cde2kllc d",
+    "   12233kd d",
+    "     112233 ",
+    "       122  ",
 ]
 DIRT = "leather"
 
 
-class Croc(Quad):
-    n, foot, cell = 26, 24, 88
-    hip, sho, rump = (3, 18), (15, 18), (0, 17)
-    hind, fore = (3.8, 3.6), (3.6, 3.4)
-    hr, fr = (3.4, 2.2, 1.5), (3.0, 2.0, 1.5)
-    hock, wrist, stand = (-1.0, -1.8), (-0.4, -1.8), (-1.0, 0.5)
-    far, step, lift, bob = (3, -1), 3.4, 2.4, 0
-    head0, neck, neck_ramp = (19, 16), (16, 16), None
-    hide_ = leg = "beast_rust"
-    belly, ridge, eye = "beast_sand", "bone", EYE
-    tex = staticmethod(scaly(2, 3, 2))
-    UP, LOW = CROC_UP, CROC_LOW
-    armed = True
-    long = 11
+class Burrower:
+    """A digger under a humped shell: scythes for forelegs, a wedge of a skull, a rack of spines on its back.
+    Dug in, only the crown of the shell, the eyes and the spines show."""
+    n, foot, cell = 30, 28, 96
+    hide_, shell, ridge, eye, fang = "beast_rust", "beast_shell", "bone", EYE, "bone"
+    # base x, base y, height, lean back
+    quills = ((3, 14, 7, 5), (7, 10.5, 10, 5.5), (11.5, 8.5, 12, 5), (16, 9, 9, 3.6))
+    plates = ((3.6, 19, 5.6, 6.0), (8.2, 16.4, 6.6, 7.6), (13.4, 15.2, 7.0, 8.2), (18.6, 16.6, 6.0, 7.0))
 
-    def body(self, f, t): pass
+    def __init__(self):
+        self.tex = scaly(2, 3, 2)
 
-    def spine(self, J, p):
-        """The body as a chain that a wave runs down, strongest at the tail."""
-        x0, y0 = J((17, 16.5))
-        out = []
-        n = 17 + self.long
-        for i in range(n + 1):
-            k = i / n
-            amp = 0.3 + 2.4 * k * k
-            out.append((x0 - i, y0 + 1.2 * k + amp * math.sin(2 * math.pi * (p.t - k * 1.1)) + p.kw.get("coil", 0) * k * k))
-        return out
+    def rack(self, f, dx, dy, k=1.0, fan=0.0, hot=False):
+        for i, (x, y, h, lean) in enumerate(self.quills):
+            tip = (x + dx - lean * k + fan * (i - 1.5), y + dy - h * k)
+            spike(f, (x + dx, y + dy + 3), tip, 3.8, self.ridge)
+            if hot:
+                f.dot(self.eye, 5, (round(tip[0]), round(tip[1])), (round(tip[0]), round(tip[1]) + 1))
 
-    def under(self, f, J, p):
-        pts = self.spine(J, p)
-        n = len(pts) - 1
-        rad = [max(0.8, 5.0 * math.sin(math.pi * min(1.0, 0.42 + 0.62 * i / n)) ** 0.9 if i / n > 0.13 else 4.6) for i in range(n + 1)]
-        self.crest(f, pts, rad, p, 1)
-        o = (round(pts[0][0]), round(pts[0][1]))
-        mass(f, [(x, y, r, r) for (x, y), r in zip(pts, rad)], self.hide_, self.tex, org=o)
-        for i in range(2, int(n * 0.62)):
-            x, y = pts[i]
-            f.dot(self.belly, 3 if i % 3 else 2, (round(x), round(y + rad[i] - 1))); f.dot(self.belly, 2, (round(x), round(y + rad[i])))
-        self.crest(f, pts, rad, p, 0)
+    def dome(self, f, dx, dy, low=22):
+        for i, (x, y, rx, ry) in enumerate(self.plates):
+            c = mass(f, [(x + dx, y + dy, rx, ry)], self.shell, hide(3 + i), hi=4, bias=0.02, clip=lambda u, v: v <= low + dy)
+            edge = {}
+            for u, v in c:
+                edge[v] = max(edge.get(v, -99), u)
+            for v, u in edge.items():  # a worn, lit lip where each plate rides over the next
+                f.dot(self.shell, 5 if (v - round(dy)) % 3 else 3, (u, v))
 
-    def crest(self, f, pts, rad, p, far):
-        for i in range(2 + far, len(pts) - 3, 3):
-            x, y = pts[i]
-            h = 2.2 + 2.6 * math.sin(math.pi * min(1.0, 0.25 + i / len(pts)))
-            spike(f, (x, y - rad[i] + 0.6 + far * -0.4), (x - 2.2, y - rad[i] - h + far), 2.8, self.ridge, hi=3 if far else 5)
+    def scythe(self, f, sho, el, tip, dark):
+        """Upper arm, elbow, and a long hooked blade down to `tip`."""
+        tube(f, [sho, el], (2.6, 1.9), self.hide_, None if dark else self.tex, dark)
+        mid = (max(el[0], tip[0]) + 3.2, (el[1] + tip[1]) / 2 - 2.5)
+        curve(f, [el, mid, tip], 4.2, self.fang if not dark else "beast_cream")
+        f.ball(el[0], el[1], 2.0, 1.9, self.shell, lo=1, hi=5 - dark)
 
-    def head(self, mouth, t):
-        g = {"shut": 0, "ajar": 10, "open": 24}[mouth]
-        return self.jaws(g)
+    def horn(self, f, x, y): pass
 
-    def jaws(self, g):
-        key = ("jaw", g, self.armed)
-        if key not in self._body:
-            up, low = Tool(self.UP, [self.hide_, self.ridge, self.eye, "red"], (3, 4)), Tool(self.LOW, [self.hide_, self.belly, self.eye, "red"], (3, 1))
+    def skull(self, f, x, y, open_):
+        f.g(round(x), round(y), DIG_OPEN if open_ else DIG_SHUT, self.hide_, self.fang, self.eye, "red", self.shell, rim=True)
+        self.horn(f, round(x), round(y))
 
-            def fn(f):
-                f.paint(low.at((3, 6), g * 0.7))
-                if g:
-                    a, b = math.radians(-g), math.radians(g * 0.7)
-                    f.paint(poly([(4, 4.5), (4 + 9 * math.cos(a), 4.5 + 9 * math.sin(a)), (4 + 5 * math.cos(b), 6 + 5 * math.sin(b)), (4, 6)], lambda x, y: ("red", 2 if x < 9 else 1)), rim=False)
-                f.paint(up.at((3, 4), -g))
-                self.face(f, g)
-            self._body[key] = piece(fn, (2, 4))
-        return self._body[key]
+    def draw(self, d=(0, 0), t=0.0, feet=((0, 0),) * 2, arms=((0, 0), (0, 0)), lift=0.0, head=(0, 0), open_=False, k=1.0):
+        """`arms`: how far each blade's point is from its rest (near, far); `lift` raises both elbows."""
+        f = Fig()
+        dx, dy = d
+        s = math.sin(2 * math.pi * t)
+        for far in (1, 0):
+            if not far:
+                break
+            self.scythe(f, (18 + dx, 18 + dy), (24.5 + dx, 8.5 + dy - lift), (32.5 + dx * 0.4 + arms[1][0], 26 + arms[1][1]), 1)
+            q = feet[1]
+            tube(f, [(9 + dx, 21 + dy), (7.4 + q[0] * 0.5, 24 - q[1] * 0.5), (9 + q[0], 26 - q[1])], (3.0, 2.2, 1.7), self.hide_, None, 1)
+        tube(f, [(3 + dx, 21 + dy), (-1.6 + dx, 22.6 + dy + s * 0.6), (-5.4 + dx, 21.4 + dy + s * 1.3)], (3.4, 2.2, 0.9), self.hide_, banded(3, 0.3))
+        mass(f, [(6 + dx, 21.4 + dy, 6.6, 4.4), (14 + dx, 21 + dy, 7.6, 4.8)], self.hide_, self.tex, org=(round(dx), round(dy)))
+        f.dot("beast_sand", 3, *[(x, y) for x in range(5, 20) for y in (23 + round(dy), 24 + round(dy)) if (x, y) in f.px and (x + y) % 4])
+        self.rack(f, dx, dy, k)
+        self.dome(f, dx, dy)
+        q = feet[0]
+        tube(f, [(4.6 + dx, 21 + dy), (2.6 + q[0] * 0.5, 24.4 - q[1] * 0.5), (4.4 + q[0], 27 - q[1])], (3.6, 2.4, 1.9), self.hide_, self.tex)
+        for i in (0, 2):
+            f.dot("bone", 5, (round(6.4 + q[0]) + i - 1, round(28 - q[1])))
+        self.skull(f, 19 + dx + head[0], 14 + dy + head[1], open_)
+        self.scythe(f, (10 + dx, 20 + dy), (12.5 + dx, 13 + dy - lift), (17 + dx * 0.4 + arms[0][0], 27.6 + arms[0][1]), 0)
+        return f
 
-    def face(self, f, g): pass
-
-    # --- burrowed ---
-    def mound(self, f, t, up=0):
-        """Loose earth thrown up round it."""
-        mass(f, [(13, 23, 14, 4.6 + up * 0.6), (5, 22, 6, 4), (20, 22.4, 7, 3.6)], DIRT, lambda x, y: -1.0 if rnd(x // 2, y, 3) < 0.25 else 0.8 if rnd(x, y, 9) > 0.86 else 0.0, clip=lambda x, y: y <= 25)
-        for i, (x, y) in enumerate(((-2, 24), (1, 25), (28, 24), (25, 25), (9, 25), (18, 25))):
-            f.dot(DIRT, 3 + i % 2, (x, y), (x + 1, y)); f.dot(DIRT, 2, (x, y + 1))
+    # --- dug in ---
+    def earth(self, f, k=0.0):
+        """Broken floor heaved up round it, darker in the hole."""
+        for i in range(11):
+            a = math.pi * (0.02 + 0.096 * i)
+            x, y = 14 + 17 * math.cos(a), 24.2 + 4.4 * math.sin(a)
+            r = 1.8 + 1.5 * rnd(i, 5)
+            mass(f, [(x, y + 0.4 - k * 0.5 * (i % 2), r + 0.8, r)], DIRT if i % 3 else "beast_shell", hide(i), hi=4)
 
     def clods(self, f, k):
-        for i in range(9):
-            a = math.radians(-160 + i * 17.5)
-            r = (8 + 5 * rnd(i, 4)) * (0.6 + 0.5 * k)
-            x, y = round(13 + r * 1.2 * math.cos(a)), round(19 + r * math.sin(a) + k * k * 2)
+        for i in range(11):
+            a = math.radians(-168 + i * 15.6)
+            r = (9 + 6 * rnd(i, 4)) * (0.6 + 0.6 * k)
+            x, y = round(14 + r * 1.2 * math.cos(a)), round(20 + r * math.sin(a) + k * k * 3)
             f.dot(DIRT, 4 - i % 3, (x, y), (x + 1, y)); f.dot(DIRT, 2, (x, y + 1))
 
-    def dug(self, rise=0.0, spines=1.0, mouth=0, clod=None, t=0.0, y=0):
+    def dug(self, rise=0.0, spines=1.0, clod=None, dig=0.0, hot=False):
         f = Fig()
-        for i, (x, h) in enumerate(((2, 6), (6, 10), (10, 13), (14, 10), (17, 6))):
-            spike(f, (x, 21), (x - 3 + i * 0.7, 20 - h * spines - rise), 3.8, self.ridge)
-            if spines > 1.05:
-                f.dot(EYE, 5, (round(x - 3 + i * 0.7), round(20 - h * spines - rise)), (round(x - 3 + i * 0.7), round(21 - h * spines - rise)))
-        hd = self.jaws(mouth)
-        f.paint(hd.at((18, 19 - round(rise) + y), -6))
-        self.mound(f, t, rise)
+        y = 7 - rise
+        self.under_(f, rise, spines, hot)
+        for i, (x, py, rx, ry) in enumerate(self.plates[:3]):
+            c = mass(f, [(x + 2.6, py + y, rx, ry)], self.shell, hide(3 + i), hi=4, bias=0.02, clip=lambda u, v: v <= 25)
+            edge = {}
+            for u, v in c:
+                edge[v] = max(edge.get(v, -99), u)
+            for v, u in edge.items():
+                f.dot(self.shell, 5 if v % 3 else 3, (u, v))
+        # the brow just clear of the ground, eyes burning under it
+        X, Y = 18, 17 - round(rise)
+        f.g(X, Y, ["  qrrrss   ", " qrrssstt  ", "qrr0hij0rs ", "2330gh0344s", " 2233344444", " cde2223334"], self.hide_, self.fang, self.eye, "red", self.shell, rim=True)
+        self.horn(f, X, Y - 1)
+        self.earth(f, rise)
+        # both blades hooked over the lip of the hole
+        for x in (28, 9.5):
+            curve(f, [(x, 23 - dig), (x + 5, 18.5 - dig * 1.6), (x + 6, 28)], 3.8, self.fang)
         if clod is not None:
             self.clods(f, clod)
         return f
+
+    def under_(self, f, rise, spines, hot):
+        """The spines, stood up in a fan."""
+        for i, (x, h, lean) in enumerate(((4, 9, 6), (7.5, 14, 4.6), (11.5, 17, 1.6), (15.5, 13, -1.4))):
+            tip = (x - lean, 21 - rise - h * spines)
+            spike(f, (x, 23 - rise), tip, 4.2, self.ridge)
+            if hot:
+                f.dot(self.eye, 5, (round(tip[0]), round(tip[1])), (round(tip[0]), round(tip[1]) + 1)); f.dot(self.eye, 4, (round(tip[0]) + 1, round(tip[1]) + 2))
 
     def burrow(self):
         D = self.dug
-        return {"s_idle": [D(t=0), D(rise=1, t=0.25), D(rise=1, spines=1.05, t=0.5), D(t=0.75)], "s_wind": [D(rise=1, spines=1.15, y=1), D(rise=3, spines=1.3, mouth=10, y=2)],
-                "s_hit": [D(rise=0, spines=0.25, mouth=24, clod=0.3), D(spines=0.3, mouth=10, clod=0.7), D(spines=0.6, mouth=0, clod=1.0)]}, (9, 6)
+        return {"s_idle": [D(), D(rise=0.5), D(rise=1), D(rise=0.5)], "s_wind": [D(rise=1.5, spines=1.1, dig=1), D(rise=3, spines=1.28, dig=3, hot=True)],
+                "s_hit": [D(rise=-1, spines=0.2, clod=0.25), D(rise=-0.5, spines=0.3, clod=0.65), D(spines=0.65, clod=1.0)]}, (10, 5)
+
+    def anims(self):
+        D = self.draw
+        def go(i):
+            k = i / 8.0
+            st = lambda o, r, h: (r * math.cos(2 * math.pi * (k + o)), h * max(0.0, math.sin(2 * math.pi * (k + o))))
+            n, f = st(0.0, 3.4, 3.4), st(0.5, 3.4, 3.4)
+            return D(d=(0, -1 if i % 4 in (1, 2) else 0), t=k, feet=(st(0.5, 2.6, 2.2), st(0.0, 2.6, 2.2)), arms=((n[0], -n[1]), (f[0], -f[1])), head=(0, round(0.6 * math.sin(4 * math.pi * k))))
+        return {
+            "idle": [D(d=(0, (0, 0, 1, 1)[i]), t=i / 4.0, head=(0, (0, 0, 0, 1)[i])) for i in range(4)],
+            "walk": [go(i) for i in range(8)],
+            "wind": [D(d=(-1, 0), t=0.1, lift=3, arms=((-1, -6), (-1, -6)), head=(-1, 0)), D(d=(-2, -1), t=0.2, lift=5, arms=((0, -13), (0, -13)), head=(-2, -1), open_=True)],
+            "hit": [D(d=(2, 1), t=0.4, lift=-2, arms=((5, 0), (4, 0)), head=(2, 1), open_=True), D(d=(2, 1), t=0.6, lift=-2, arms=((4, 0), (3, 0)), head=(2, 1)), D(d=(1, 0), t=0.8, arms=((2, 0), (1, 0)))],
+            "rest": [D(t=0.9, arms=((1, -2), (0, 0))), D(t=1.0)],
+        }
 
 
-class Spearjaw(Croc):
-    """Teal, sleek, the upper jaw drawn out into a lance."""
-    hide_ = leg = "beast_teal"
-    belly, ridge, eye = "beast_cream", "steel", "red"
-    lance = "steel"
-    cell = 100
+class Spearjaw(Burrower):
+    """Black shell over blood-dark hide. All its bone has gone into one lance, drawn down before it flies."""
+    hide_, shell, eye = "beast_wine", "beast_coal", "beast_fury"
+    cell = 112
+    quills = ((3, 14, 4, 3), (7, 10.5, 5, 3), (16, 9, 5, 2))
 
-    def face(self, f, g):
-        """The lance grows out of the snout, barbed along the top."""
-        if not self.armed:
-            return
-        a = math.radians(-g)
-        x, y = 3 + 13 * math.cos(a), 4.2 + 13 * math.sin(a) - (0.5 if g else 0)
-        for k in (4, 8):
-            bx, by = x + k * math.cos(a), y + k * math.sin(a)
-            spike(f, (bx, by), (bx - 1.6, by - 3.2), 2.0, self.lance)
-        spike(f, (x - 2 * math.cos(a), y - 2 * math.sin(a)), (x + 15 * math.cos(a), y + 15 * math.sin(a)), 4.4, self.lance, rim=False)
+    def horn(self, f, x, y):
+        spike(f, (x + 7, y + 3), (x + 12, y - 6), 3.4, "bone")
 
-    def dug(self, rise=0.0, spines=1.0, mouth=0, clod=None, t=0.0, y=0):
-        """One great spear cocked on its back, drawn down before it flies."""
-        f = Fig()
-        self.armed = False
-        for x, h in ((-1, 4), (2, 6), (17, 5)):
-            spike(f, (x, 22), (x - 2, 21 - h), 3.4, self.ridge)
-        a = math.radians(-60)
-        out = {0.25: 0, 0.3: 0, 0.6: 9}.get(spines, 27 - (spines - 1) * 26)
-        if out:
-            bx, by = 8, 24 - rise
-            tx, ty = bx + out * math.cos(a), by + out * math.sin(a)
-            for k in (5, 9):
-                q = (tx - k * math.cos(a), ty - k * math.sin(a))
-                if out > 12:
-                    spike(f, q, (q[0] - 4.2, q[1] + 1.6), 2.4); spike(f, q, (q[0] + 2.4, q[1] + 5.0), 2.4)
-            spike(f, (bx, by), (tx, ty), 6.0)
-            if spines > 1.05:
-                f.dot("beast_glow", 5, (round(tx), round(ty)), (round(tx), round(ty) + 1)); f.dot("beast_glow", 4, (round(tx) + 1, round(ty) + 1), (round(tx) - 1, round(ty) + 1))
-        f.paint(self.jaws(mouth).at((18, 19 - round(rise) + y), -6))
-        self.armed = True
-        self.mound(f, t, rise)
-        if clod is not None:
-            self.clods(f, clod)
-        return f
+    def rack(self, f, dx, dy, k=1.0, fan=0.0, hot=False):
+        super().rack(f, dx, dy, k)
+        self.lance(f, (11 + dx, 11 + dy), 22 * k, 208, hot)
 
-    def burrow(self):
-        A, _ = super().burrow()
-        return A, (20, 2)
+    def lance(self, f, root, L, deg, hot):
+        a = math.radians(deg)
+        tip = (root[0] + L * math.cos(a), root[1] + L * math.sin(a))
+        px, py = -math.sin(a), math.cos(a)
+        for k in (0.45, 0.68):
+            q = (root[0] + L * k * math.cos(a), root[1] + L * k * math.sin(a))
+            for sgn in (1, -1):
+                if L > 12:
+                    spike(f, q, (q[0] - 3.6 * math.cos(a) + sgn * 3.4 * px, q[1] - 3.6 * math.sin(a) + sgn * 3.4 * py), 2.2)
+        spike(f, root, tip, 6.0)
+        if hot:
+            f.dot(self.eye, 5, (round(tip[0]), round(tip[1])), (round(tip[0]), round(tip[1]) + 1)); f.dot(self.eye, 4, (round(tip[0]) + 1, round(tip[1]) + 1), (round(tip[0]) - 1, round(tip[1]) + 1))
 
-
-class SandCroc(Croc):
-    """Sand on sand, a frill round the neck that snaps open."""
-    hide_ = leg = "beast_sand"
-    belly, ridge, eye = "beast_cream", "beast_rust", "beast_glow"
-
-    def face(self, f, g):
-        k = 0.5 + g / 34.0
-        for a, L in ((-150, 8), (-125, 9.5), (-100, 9), (150, 6), (125, 7.5)):
-            r = math.radians(a + (1 - k) * (-25 if a < 0 else 25))
-            spike(f, (3, 4), (3 + L * k * 1.2 * math.cos(r), 4 + L * k * 1.2 * math.sin(r)), 4.6, "beast_rust", hi=4)
-        mass(f, [(4, 4.4, 3.4, 3.6)], self.hide_, self.tex)
-        f.paint(Tool(self.UP, [self.hide_, self.ridge, self.eye, "red"], (3, 4)).at((3, 4), -g))
-
-    def dug(self, rise=0.0, spines=1.0, mouth=0, clod=None, t=0.0, y=0):
-        """Neck and frill out of the ground, spraying it back."""
-        f = Fig()
-        for x, h in ((-1, 3), (3, 5)):
-            spike(f, (x, 22), (x - 2, 21 - h), 3.2, self.ridge)
-        up = rise + (0 if spines > 0.5 else -2)
-        tube(f, [(9, 20), (10, 17 - up), (14, 12 - up)], (5.4, 4.6, 4.0), self.hide_, self.tex)
-        for i in range(4):
-            f.dot(self.belly, 3 - i % 2, (13 + i // 2, 20 - i * 2 - round(up)), (14 + i // 2, 20 - i * 2 - round(up)))
-        f.paint(self.jaws(24 if spines < 0.5 else 10 if spines > 1.1 else mouth).at((15, round(11 - up)), -42 if spines < 0.5 or spines > 1.1 else -20))
-        self.mound(f, t, rise)
-        if clod is not None:
-            self.clods(f, clod)
-        return f
+    def under_(self, f, rise, spines, hot):
+        for x, h in ((2, 5), (6, 7), (17, 5)):
+            spike(f, (x, 23 - rise), (x - 2.5, 21 - rise - h), 3.6, self.ridge)
+        L = 25 * spines if spines > 0.5 else 0
+        if L:
+            self.lance(f, (11, 22 - rise + (spines - 1) * 18), L, -72, hot)
 
     def burrow(self):
         A, _ = super().burrow()
-        return A, (25, 1)
+        return A, (19, -2)
+
+
+class SandCroc(Burrower):
+    """Sun-bleached hide under a rust shell, with a fan of flat blades that flings the ground forward."""
+    hide_, shell, ridge = "beast_sand", "beast_umber", "beast_ochre"
+    quills = ((3, 14, 6, 6), (6, 11.5, 8, 7), (9, 9.6, 9, 6.4), (12.5, 8.6, 9, 5), (16.5, 9, 7, 3.4))
+
+    def rack(self, f, dx, dy, k=1.0, fan=0.0, hot=False):
+        for x, y, h, lean in self.quills:
+            spike(f, (x + dx, y + dy + 4), (x + dx - lean * k, y + dy - h * k), 6.4, self.ridge, hi=4)
+
+    def under_(self, f, rise, spines, hot):
+        for x, h, lean in ((3, 7, 8), (6, 10, 6.6), (9.5, 12, 4), (13, 12, 0.6), (16.5, 9, -2.4)):
+            spike(f, (x, 23.5 - rise), (x - lean * (1.5 - 0.5 * spines), 21 - rise - h * spines), 6.6, self.ridge, hi=5 if hot else 4)
+
+    def burrow(self):
+        A, _ = super().burrow()
+        return A, (17, 7)
 
 
 # =================================================================================================
@@ -1980,7 +2001,7 @@ class Bat:
 
 class NightBat(Bat):
     """Heavy, hooded, moon-eyed: it sees before it is seen, and throws a bigger blade."""
-    hide_, skin_, bone_, eye = "beast_slate", "navy", "beast_slate", "gold"
+    hide_, skin_, bone_, eye = "beast_shell", "beast_umber", "beast_shell", "gold"
     ruff = "beast_cream"
     glaive = ("gold",)
     L, big, cell = 25.0, 1.08, 96
@@ -2005,10 +2026,10 @@ class NightBat(Bat):
 
 class SwiftBat(Bat):
     """A dart with wings: black, thin, edged with light, a blade in each foot."""
-    hide_, skin_, bone_, eye = "beast_coal", "beast_coal", "beast_slate", "beast_glow"
-    ruff = "beast_slate"
-    glaive = ("beast_glow",)
-    vein = "beast_glow"
+    hide_, skin_, bone_, eye = "beast_coal", "beast_coal", "beast_shell", "beast_fury"
+    ruff = "beast_shell"
+    glaive = ("beast_fury",)
+    vein = "beast_fury"
     L, big = 21.0, 0.86
 
     def weapon(self, f, x, y, turn):
@@ -2035,7 +2056,7 @@ def flit(b):
 class Nurse:
     """A war-hive's surgeon: a lamp of honey under it, four wings too quick to see, needles for feet."""
     n, cell = 24, 64
-    hide_, band, eye, light = "beast_coal", "beast_amber", "beast_glow", "beast_amber"
+    hide_, band, eye, light = "beast_coal", "beast_amber", "beast_fury", "beast_amber"
     ruff, glass = "beast_cream", "ice"
     pairs, size = 2, 1.0
     HEAD = [
@@ -2114,7 +2135,7 @@ class Nurse:
 
 class RoyalNurse(Nurse):
     """The hive's own blood: white ruff, crimson bands, a crown, a bigger lamp."""
-    hide_, band, eye, light = "beast_wine", "gold", "beast_glow", "pink"
+    hide_, band, eye, light = "beast_wine", "gold", "beast_fury", "pink"
     ruff, glass = "white", "pink"
     size, cell = 1.12, 72
 
@@ -2137,8 +2158,8 @@ class RoyalNurse(Nurse):
 
 class SwiftNurse(Nurse):
     """Three pairs of wings and a teal lamp: there before the wound opens."""
-    hide_, band, eye, light = "beast_rust", "beast_cream", "beast_glow", "beast_glow"
-    ruff, glass = "beast_ochre", "beast_glow"
+    hide_, band, eye, light = "beast_rust", "beast_cream", "beast_fury", "beast_fury"
+    ruff, glass = "beast_ochre", "beast_fury"
     pairs, size = 3, 0.94
 
 
@@ -2225,14 +2246,14 @@ class Nest:
 
 class CreeperNest(Nest):
     """All feelers: it is never where its edge is."""
-    shell, twig, egg, leg, eye = "beast_wine", "beast_teal", "beast_glow", "beast_teal", "beast_glow"
+    shell, twig, egg, leg, eye = "beast_wine", "beast_moor", "beast_fury", "beast_moor", "beast_fury"
 
     def feeler(self, f, x, y, tx, ty, t, ph, dark=0):
         s = math.sin(2 * math.pi * (t + ph))
         pts = [(x, y), ((x * 2 + tx) / 3 + s * 0.8, (y * 2 + ty) / 3), ((x + tx * 2) / 3 - s * 1.2, (y + ty * 2) / 3 - 0.6), (tx + s * 2.4, ty + s * 0.6)]
-        tube(f, pts, (2.0, 1.6, 1.2, 0.8), "beast_teal", None, dark)
+        tube(f, pts, (2.0, 1.6, 1.2, 0.8), "beast_moor", None, dark)
         e = pts[-1]
-        f.ball(e[0], e[1], 1.5, 1.4, "beast_glow", lo=3 - dark, hi=5)
+        f.ball(e[0], e[1], 1.5, 1.4, "beast_fury", lo=3 - dark, hi=5)
 
     def behind(self, f, dx, dy, t):
         for x, tx, ty, ph in ((7, 0, -8, 0.0), (14, 11, -11, 0.4), (20, 26, -9, 0.7)):
@@ -2318,7 +2339,7 @@ class PackAlpha(Quad):
     step, lift = 5.6, 3.4
     phases = (0.0, 0.45, 0.5, 0.95)
     hide_ = leg = "beast_ochre"
-    eye = "beast_glow"
+    eye = "beast_fury"
 
     def body(self, f, t):
         flag("red", 9, 9, 24, 11)(f, t)
@@ -2437,7 +2458,7 @@ class Eagle:
         for i, (bx, by, tx, ty) in enumerate(((-2, 0, -11, 3), (-2, -2, -11, -3), (0, -4, -8, -9))):
             q = math.sin(2 * math.pi * k + i) * 0.8
             blade(f, (h[0] + bx, h[1] + by), (h[0] + tx, h[1] + ty + q), 3.0, "red", "gold", 0)
-        f.paint(Tool(EAGLE_SHUT if mouth == "shut" else EAGLE_OPEN, ["steel", "gold", "beast_glow", "red"], (4, 7)).at((round(h[0]), round(h[1])), round(lean * 0.45)))
+        f.paint(Tool(EAGLE_SHUT if mouth == "shut" else EAGLE_OPEN, ["steel", "gold", "beast_fury", "red"], (4, 7)).at((round(h[0]), round(h[1])), round(lean * 0.45)))
         return f
 
 
@@ -2562,7 +2583,7 @@ class Dragon:
                 f.dot("gold", 4 if u % 3 else 5, (u, v))
         # the harness: a red stone in a gold boss, chained
         c = X(33, 27)
-        f.g(round(c[0]) - 3, round(c[1]) - 3, ["  hih  ", " hbcdh ", "gbcdeeh", "gbccdeh", " gbbch ", "  ggg  "], "steel", "beast_glow", "gold", rim=True)
+        f.g(round(c[0]) - 3, round(c[1]) - 3, ["  hih  ", " hbcdh ", "gbcdeeh", "gbccdeh", " gbbch ", "  ggg  "], "steel", "beast_fury", "gold", rim=True)
         for i in range(12):
             q = (round(c[0]) - 4 - i, round(c[1] + 2.5 * math.sin(math.pi * i / 11.0)))
             f.dot("iron", 5 if i % 2 else 3, q)
@@ -2677,7 +2698,7 @@ TITAN_ROAR = [
 class Titan:
     """An ape the size of a gatehouse, stone grown over it, a furnace where its heart was."""
     n, foot, cell = 40, 38, 116
-    hide_, limbs, rock, fire = "beast_coal", "beast_ash", "beast_slate", "beast_amber"
+    hide_, limbs, rock, fire = "beast_coal", "beast_ash", "beast_shell", "beast_amber"
 
     def draw(self, d=(0, 0), near=(23, 37), far=(37, 36), feet=((10, 0), (20, 0)), head=(0, 0, 0), roar=False, t=0.0, heat=0.0, front=False):
         """near, far: where the fists are. front: the near arm crosses before the head."""
@@ -2797,24 +2818,24 @@ SHOTS = {
     # name: (frames, ramps, solid)
     "bile": ([["...344..", "b.344554", "ab344555", "b.234454", "...233.."], ["..3444..", ".b344554", "bab34455", ".a233444", "...23..."], [".b.344..", "a.344555", ".b344555", "b.233444", "..b.33.."]], ["beast_bile", "beast_bile"], True),
     "bigbile": ([["....3444...", "b..34455544", ".b344555554", "ab234455555", ".b233444554", "b..22334444", "....2233..."], ["...34444...", ".b344555544", "b.344555554", "bab34455555", "b.233444554", ".a.2233444.", "....223...."],
-                 [".b..3444...", "..344555544", "ab344555554", ".b234455555", "ab233444554", "..b22334444", "....2233..."]], ["beast_glow", "beast_glow"], True),
+                 [".b..3444...", "..344555544", "ab344555554", ".b234455555", "ab233444554", "..b22334444", "....2233..."]], ["beast_fury", "beast_fury"], True),
     "spit": ([["..344.", "b34455", "a23445", "..233."], [".b344.", ".34455", "b23445", ".a233."]], [EYE, EYE], True),
     "stink": ([["b.b.34.", ".c.3455", "bcb3445", ".b.234."], [".b..34.", "bcb3455", ".c.3445", "b.b.23."]], ["beast_cream", "gold"], True),
     "spine": ([["bc.........", "abc23344455", "bc........."], [".bc........", "abc23344455", ".bc........"]], ["bone", "beast_rust"], True),
-    "needle": ([["bcd......", "abcd34445", "bcd......"], [".bcd.....", "abcd34445", ".bcd....."]], ["bone", "beast_glow"], True),
+    "needle": ([["bcd......", "abcd34445", "bcd......"], [".bcd.....", "abcd34445", ".bcd....."]], ["bone", "beast_fury"], True),
     "spike": ([["b..334.......", "bc2334444....", "bc23344444455", "bc1222334....", "b..122......."], [".b.334.......", "bc2334444....", "ab23344444455", "bc1222334....", ".b.122......."]], ["bone", "beast_wine"], True),
     "barb": ([["2334445....", "...........", "..2334445..", "...........", "2334445...."], [".2334445...", "...........", "2334445....", "...........", ".2334445..."]], ["bone"], True),
-    "spear": ([["bc..33................", "abc.3344443...........", "abcd2344444444444.....", "abcd223344444444444455", "abcd222333334444......", "abc.1222233...........", "bc..11................"], [".bc.33................", "babc3344443...........", ".bcd2344444444444.....", "babc223344444444444455", ".bcd222333334444......", "babc1222233...........", ".bc.11................"]], ["bone", "beast_glow"], True),
+    "spear": ([["bc..33................", "abc.3344443...........", "abcd2344444444444.....", "abcd223344444444444455", "abcd222333334444......", "abc.1222233...........", "bc..11................"], [".bc.33................", "babc3344443...........", ".bcd2344444444444.....", "babc223344444444444455", ".bcd222333334444......", "babc1222233...........", ".bc.11................"]], ["bone", "beast_fury"], True),
     "sand": ([["2..3.44..", ".23.34455", "3.2344555", ".2.33445.", "2..2.34.."], [".2..344.3", "2.3344455", ".32344455", "2.2334454", ".3..23.."], ["3..2.34..", "..3344454", "2323445 5".replace(" ", "4"), ".3.234445", "2...3.4.."]], ["beast_sand"], False),
     "feather": ([["...bcddddd....", "3344bcdddddee.", "2333abcccccddee", "...abbbccc...."], ["....bcddddd...", "3344bcdddddee.", "2333abcccccddee", "....abbbccc..."]], ["beast_umber", "steel"], True),
     "brood": ([[".344..", "3445bc", "23445c", ".233b."], [".344b.", "34445c", "2344bc", ".233.."]], [EYE, "beast_rust"], True),
-    "creep": ([[".344..", "3445bc", "23445c", ".233b."], [".344b.", "34445c", "2344bc", ".233.."]], ["beast_glow", "beast_teal"], True),
+    "creep": ([[".344..", "3445bc", "23445c", ".233b."], [".344b.", "34445c", "2344bc", ".233.."]], ["beast_fury", "beast_moor"], True),
     "shard": ([["..3445..", "234b4455", "1233b344", "..122..."], ["..3445..", "2344b455", "123b3344", "..122..."]], ["stone", "orange"], True),
 }
 SPINS = {
     "glaive": ([".....4455...", "...3445.....", "..344.......", ".334......5.", ".333......5.", ".2333....45.", "..233344445.", "...2223344..", ".....222...."], "bone"),
     "crescent": (["......44555....", "....34455......", "...3444........", "..3344.........", "..334........5.", "..333........5.", "..3333......45.", "...33334..4445.", "....223344445..", "......222334..."], "gold"),
-    "dartblade": ([".....45....", "...344.....", "..34....5..", ".233...45..", "..2344445..", "...22233..."], "beast_glow"),
+    "dartblade": ([".....45....", "...344.....", "..34....5..", ".233...45..", "..2344445..", "...22233..."], "beast_fury"),
 }
 
 
@@ -2928,8 +2949,8 @@ def cuts():
             return None
         return 5 if d < -w * 0.35 else 4 if d < w * 0.15 else 3 if d < w * 0.6 else 2
     small, large = claw_(3, 5.0, 11.5, 1.5), claw_(4, 5.6, 16, 2.1)
-    kinds = [("claw", small, "white"), ("claw_red", small, "red"), ("claw_glow", small, "beast_glow"), ("claw_big", large, "gold"), ("jaws", jaws_(8.0, 4), "red"), ("jaws_glow", jaws_(8.0, 4), "beast_glow"),
-             ("jaws_big", jaws_(11.5, 5), "red"), ("jaws_sand", jaws_(11.5, 5), "beast_rust"), ("jaws_deep", jaws_(11.5, 5), "beast_glow"), ("gore", gore_, "bone"), ("gore_red", gore_, "red"), ("gore_steel", gore_, "steel")]
+    kinds = [("claw", small, "white"), ("claw_red", small, "red"), ("claw_glow", small, "beast_fury"), ("claw_big", large, "gold"), ("jaws", jaws_(8.0, 4), "red"), ("jaws_glow", jaws_(8.0, 4), "beast_fury"),
+             ("jaws_big", jaws_(11.5, 5), "red"), ("jaws_sand", jaws_(11.5, 5), "beast_rust"), ("jaws_deep", jaws_(11.5, 5), "beast_fury"), ("gore", gore_, "bone"), ("gore_red", gore_, "red"), ("gore_steel", gore_, "steel")]
     rows = []
     for name, fn, ramp in kinds:
         fr = field(fn)
@@ -3044,11 +3065,9 @@ def toads(add_):
 
 def crocs(add_):
     def make(b):
-        A = dict(idle=b.idle(), walk=b.walk(), **bite(b, 6))
         S, tip = b.burrow()
-        A.update(S)
-        return A, (31, 16), {"s_tip": tip}
-    add_("croc", Croc(), make)
+        return dict(b.anims(), **S), (31, 20), {"s_tip": tip}
+    add_("croc", Burrower(), make)
     add_("spearjaw", Spearjaw(), make)
     add_("sand_serpent", SandCroc(), make)
 
@@ -3089,7 +3108,7 @@ class Gobbler:
             x0, y0 = 7 + dx, 12 + dy
             tube(f, [(x0, y0), (x0 + L * 0.5 * math.cos(a), y0 + L * 0.5 * math.sin(a)), (x0 + L * math.cos(a), y0 + L * math.sin(a))], (1.2, 2.0, 2.4), "beast_umber" if i % 2 else "beast_rust", banded(4, 0))
             e = (round(x0 + (L - 1) * math.cos(a)), round(y0 + (L - 1) * math.sin(a)))
-            f.dot("beast_glow", 4, e); f.dot("beast_cream", 5, (e[0] + (1 if i > 3 else -1), e[1] - 1))
+            f.dot("beast_fury", 4, e); f.dot("beast_cream", 5, (e[0] + (1 if i > 3 else -1), e[1] - 1))
         for i, (hx, dark) in enumerate(((12.5, 1), (9.5, 0))):
             q = (feet or ((0, 0), (0, 0)))[1 - i]
             fx, fy = hx + 0.5 + q[0], self.foot - 1 - q[1]
@@ -3101,7 +3120,7 @@ class Gobbler:
         tube(f, [(15 + dx, 11 + dy), (18.4 + dx + neck * 0.4, 9 + dy), (hx, hy + 1)], (3.0, 2.2, 1.9), "red")
         f.ball(hx + 1.6, hy + 5.6 + abs(s) * 0.5, 1.4 + puff * 0.8, 2.2 + puff, "beast_wine", lo=2, hi=5)
         rows = [" 344  ", "2334  ", "2hi34bcd", "12344bccd", " 122 kk"] if not open_ else [" 344   bc", "2334  bcd", "2hi34bcd ", "1234kkl  ", " 122kbccd", "     bcd "]
-        f.g(round(hx) - 2, round(hy) - 2, rows, "beast_slate", "beast_amber", "beast_glow", "red", rim=True)
+        f.g(round(hx) - 2, round(hy) - 2, rows, "beast_shell", "beast_amber", "beast_fury", "red", rim=True)
         return f
 
 
@@ -3176,6 +3195,7 @@ def champions(add_):
 
 
 def build(only=None):
+    PACK.dress = core.BEAST_DRESS
     def add_(kind, b, make, tip=None, **m):
         if only is None or kind in only:
             A = made = make(b)

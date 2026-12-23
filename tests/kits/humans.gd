@@ -152,12 +152,13 @@ static func _snapmine(t: SceneTree) -> void:
 	sim.state = "wave"
 	sim._queue = ["basic"]
 	sim._spawn_t = 1e6
-	m.cd = 1e6
+	m.cd = 0.0
 	var b: Dictionary = t.a_bug(sim, c + Vector2(2.0, 0))
 	b.cd = 0.0
 	top = INF
 	var chosen := false
 	for i in 300:
+		m.wind = 0.0 # loaded, but never let off
 		sim.step()
 		top = minf(top, b.pos.distance_to(m.pos))
 		chosen = chosen or b.target == m.id
@@ -192,7 +193,20 @@ static func _snapmine(t: SceneTree) -> void:
 	t.run(sim, D.stats("snapmine").mode.time - 0.2)
 	t.expect(b.hp == 1e6 and not sim.hidden(m), "in which it is seen and harmless")
 	t.run(sim, 1.5)
-	t.expect(m.moded and sim.under(m) and sim.hidden(m) and b.hp < 1e6, "then it fires")
+	t.expect(m.moded and sim.under(m) and b.hp < 1e6, "then it fires")
+	t.expect(sim.bared(m) and not sim.hidden(m), "and its shot gives it away")
+	var biter: Dictionary = t.a_bug(sim, c + Vector2(1.5, 0))
+	biter.cd = 0.0
+	t.run(sim, 3.0)
+	t.expect(m.hp < m.max_hp, "so a bug goes for it while it reloads")
+	sim.bugs.erase(biter)
+	sim._index()
+	m.hp = m.max_hp
+	m.cd = 0.02
+	b.pos = c + Vector2(9, 0)
+	t.run(sim, 0.2)
+	t.expect(sim.hidden(m), "reloaded, it is unseen again")
+	b.pos = c + Vector2(4, 0)
 	t.expect(sim.set_mode(m.id, false), "and it can come up again")
 	t.run(sim, D.stats("snapmine").mode.time + 0.1)
 	var left: float = b.hp

@@ -17,7 +17,12 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
 7. **Allies are never green skin with purple**: that is the enemy.
 8. **Light or heavy shows.** Light units: small or medium (canvas 24 or less), cloth, leather, skin, hide or leaf, faces bare, no metal plate. Heavy units: medium or big (24 or more), plate, shell, stone or thick bark, the head small in the shoulders.
 9. **A path is the same creature** as its base with other colours, armour, horns and gear, told apart at a glance.
-10. Faces right. The game mirrors it. Nothing is turned at run time; turned things are drawn turned.
+10. **Each faction has its own colours**, so a glance says whose a unit is:
+    - **Humans:** gunmetal plate and grey cloth, nothing else on large areas. Colour comes in small parts: gold trim, red cloth, and one light per unit (cyan, fire, red or purple) that says what its weapon does. Ramps `mech`, `mech_dark`, `mech_pale`, `cloth`, `cloth_dark`, `cloth_drab`.
+    - **Beasts:** brown, rust and red hides, warm grey shell (`beast_shell`, `beast_coal`), bone, and amber or red light. Hides may differ; the shell, bone and light tie them together. No teal or mint.
+    - **Plants:** bark, moss and leaf, one flower colour each, sap-gold or rune-blue light. Green is theirs alone: `tests/squad_check.gd` fails a Human or Beast that wears it.
+    - A module sets `PACK.dress` in `build()` so shared metals (`steel`, `iron`, `stone`) come out in the faction's own greys.
+11. Faces right. The game mirrors it. Nothing is turned at run time; turned things are drawn turned.
 
 ## How it should move
 

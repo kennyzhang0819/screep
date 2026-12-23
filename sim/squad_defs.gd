@@ -5,6 +5,8 @@ extends RefCounted
 ## A run: every round adds a random room on the nest side, up to ROUNDS. Between rounds the player
 ## picks one of DRAFT artifacts and sets it in the VAULT by VAULT artifact room, for the whole run.
 const ROUNDS := 6
+static var RELICS := false # artifacts are shelved: no choice between rounds, no stands by the crystal (tests switch them on)
+const RELIC_PAY := 1000 # chips a round in place of the first artifact's while they are shelved
 const DRAFT := 3
 const VAULT := 3
 const VAULT_GAP := 2 # cells of floor between the artifact slots and the hive
@@ -20,7 +22,7 @@ const SPAWN_WAIT := 0.2 # before looking again when the nest's yard is full
 ## bundle, unseen until it lands), a hero for each room, or one of a troop on the menu for each.
 const ROLL_COST := 1000
 const CARRY := 0.5 # share of the unspent chips kept for the next round
-## Chips paid as each build phase opens, by round, on top of what artifacts pay: with the Mint's 1,000 that
+## Chips paid as each build phase opens, by round, on top of what artifacts pay: with the Mint's 1,000 or RELIC_PAY that
 ## is 1,500 in round 1 and 500 more each round, 4,000 in round 6.
 const CHIPS_PER_ROUND := [500, 1000, 1500, 2000, 2500, 3000]
 ## Base kinds a new player can roll; the rest are unlocked after runs (see docs/squad.md).

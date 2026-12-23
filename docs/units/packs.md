@@ -82,7 +82,7 @@ People with a trade: soldiers with blades, bows, fire, medicine and bombs; build
 
 ## Beasts
 
-Creatures: wolf packs, bears, horned brutes, bile toads, spitting turtles, a burrowing croc, bats; a lion, an eagle, a dragon and a titan as heroes.
+Creatures: wolf packs, bears, horned brutes, bile toads, spitting turtles, a shelled burrower with scythe claws, bats; a lion, an eagle, a dragon and a titan as heroes.
 
 - **Rule:** beasts look after themselves. Almost every beast regenerates, so a hurt one is pulled back a step instead of healed. They hit hard up close; some cleave (rhino, mammoth, polar bear), wolves come many at a time, a few hurt what bites them (quillback, razorback), pull bugs onto themselves (buffalo, war elephant), make allies hit harder (hound, pack alpha) or burst when they fall (toad, rot panda).
 - **Battle:** the dragon's meteor is the pack's only Q. The mammoth stomps by itself when bugs crowd it; the burrower burrows in prep (E) and is never touched again.
@@ -144,9 +144,9 @@ Cost is what a base is worth in chips (the unit menu charges `MARKUP` times that
 | `snapper` | 🐢 | 130 | 260 | 18 | 0.8 | 3.5 | 3.15 | ranged | heavy; armor 3; regen 10 |
 | `stinkback` | 🦨 | +130 | 260 | 14 | 0.8 | 3.5 | 3.15 | ranged | heavy; armor 3; regen 10; chill 0.4 for 2.5 s |
 | `igniter` | 🦎 | +150 | 260 | 22 | cone | 2.2 | 3.15 | cone | heavy; armor 3; regen 10 |
-| `croc` | 🐊 | 280 | 260 | 0 | 0.8 | 0.4 | 2.8 | melee | heavy; armor 1; regen 3; E burrow: ranged, range 8, 26 dmg, rate 0.7, +14 vs heavy, hits a line, half width 0.3, unseen |
-| `spearjaw` | 🦈 | +220 | 300 | 0 | 0.8 | 0.4 | 2.8 | melee | heavy; armor 1; regen 3; E burrow: ranged, range 11, 90 dmg, rate 0.4, +40 vs heavy, unseen |
-| `sand_serpent` | 🐍 | +220 | 260 | 0 | 0.8 | 0.4 | 2.8 | melee | heavy; armor 1; regen 3; chill 0.35 for 2 s; E burrow: ranged, range 6.5, 22 dmg, rate 0.8, +14 vs heavy, hits a line, half width 0.7, unseen |
+| `croc` | 🐊 | 280 | 260 | 0 | 0.8 | 0.4 | 2.8 | melee | heavy; armor 1; regen 3; E burrow: ranged, range 6, 26 dmg, rate 0.7, +14 vs heavy, hits a line, half width 0.3, unseen |
+| `spearjaw` | 🦈 | +220 | 300 | 0 | 0.8 | 0.4 | 2.8 | melee | heavy; armor 1; regen 3; E burrow: ranged, range 8, 90 dmg, rate 0.4, +40 vs heavy, unseen |
+| `sand_serpent` | 🐍 | +220 | 260 | 0 | 0.8 | 0.4 | 2.8 | melee | heavy; armor 1; regen 3; chill 0.35 for 2 s; E burrow: ranged, range 5, 22 dmg, rate 0.8, +14 vs heavy, hits a line, half width 0.7, unseen |
 | `bat` | 🦇 | 160 | 110 | 14 | 1.1 | 3.5 | 5.2 | ranged | light; bounces 2 times; regen 2; flyer |
 | `night_owl` | 🦉 | +150 | 160 | 22 | 0.8 | 5.5 | 5.2 | ranged | light; bounces 2 times; stun 0.3; regen 2; flyer |
 | `crow` | 🐦‍⬛ | +120 | 110 | 11 | 2 | 3.5 | 6.2 | ranged | light; bounces 2 times; regen 2; flyer |

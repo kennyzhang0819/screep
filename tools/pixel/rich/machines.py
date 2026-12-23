@@ -1,6 +1,7 @@
 """The Humans pack's war machines: siege tanks, dreadnoughts, spiked trikes, hover guns, dropships and a
 cathedral on tracks. Tracks and wheels turn, barrels aim and kick, engines burn."""
 import math
+import core
 from core import Fig, Tool, PACK, INK, grow
 from rig import AIMS
 
@@ -200,7 +201,7 @@ def tanks():
             f.dot("cyan", glow(t + q * 0.1), (q + x, 4 + y - h), (q + x, 5 + y - h)); f.dot("cyan", 3, (q - 1 + x, 5 + y - h), (q + 1 + x, 5 + y - h))
         k = int(t * 4) % 2
         f.dot("cyan", 5, *[(5 + x + i, y + (-1 if (i + k) % 2 else 0)) for i in range(3)])
-    add("breaker", 30, 72, aimed(tank_body("navy", "cyan", "steel", pylon), (16, 10), twin("steel", 1, "cyan"), extra="siege"))
+    add("breaker", 30, 72, aimed(tank_body("white", "cyan", "steel", pylon), (16, 10), twin("steel", 1, "cyan"), extra="siege"))
 
     def sergeant(f, x, y, t):
         # The commander in the hatch: war helm, one arm on the rim, a standard behind.
@@ -224,8 +225,8 @@ def tanks():
             " 344hh445 ",
             "33445h4455",
             "ghhiih3445",
-        ], "olive", "fire", "gold", rim=True)
-    add("iron_sergeant", 32, 76, aimed(tank_body("olive", "fire", "gold", sergeant, spikes="bone"), (16, 10), twin("iron", 3, "fire"), kick=4, extra="siege"))
+        ], "iron", "fire", "gold", rim=True)
+    add("iron_sergeant", 32, 76, aimed(tank_body("iron", "fire", "gold", sergeant, spikes="bone"), (16, 10), twin("iron", 3, "fire"), kick=4, extra="siege"))
 
 
 # --- dreadnoughts --------------------------------------------------------------------------------
@@ -341,7 +342,7 @@ def walkers():
             " ghhihhihhih",
             "  1111111111",
         ], "iron", "red", "gold", rim=True)
-    make("thunderer", "dusk", "purple", back=pod, glow="purple")
+    make("thunderer", "iron", "purple", back=pod, glow="purple")
 
     def plate(f, x, y, t, arm):
         px, py = round(arm[0]) + x + 1, round(arm[1]) + y - 13
@@ -357,7 +358,7 @@ def walkers():
         f.g(px - 1, py + 4, ["344", "3hh", "3hi", "3Wh", "3#h", "3hi", "3hh", "233"], "steel", "cyan", "gold", rim=True)
         for i in (3, 8, 13):
             f.dot("steel", 5, (px + 7, py + i), (px + 8, py + i))
-    make("aegis", "navy", "cyan", front=plate, glow="cyan")
+    make("aegis", "white", "cyan", front=plate, glow="cyan")
 
 
 # --- trikes and hover guns -----------------------------------------------------------------------
@@ -402,9 +403,9 @@ def riders():
     def blades(f, x, y, t):
         f.g(-2 + x, 4 + y, ["45    ", " 345  ", "  3445", "   234"], "steel", rim=True)
         f.g(17 + x, 9 + y, ["   45", " 3455", "344. "], "steel", rim=True)
-    add("buggy", 22, 58, aimed(trike("red", "fire", "leather"), (14, 8), NOZZLE, kick=2))
-    add("outrider", 22, 58, aimed(trike("orange", "fire", "bone", extra=blades), (14, 8), NOZZLE, kick=2))
-    add("torcher", 24, 62, stream_loop(aimed(trike("red", "fire", "steel", extra=drum), (14, 8), LONG, kick=1)))
+    add("buggy", 22, 58, aimed(trike("steel", "fire", "leather"), (14, 8), NOZZLE, kick=2))
+    add("outrider", 22, 58, aimed(trike("white", "fire", "bone", extra=blades), (14, 8), NOZZLE, kick=2))
+    add("torcher", 24, 62, stream_loop(aimed(trike("iron", "fire", "steel", extra=drum), (14, 8), LONG, kick=1)))
 
     def hover(paint, light, trim, extra=None):
         def draw(f, t, rock, layer, siege):
@@ -436,7 +437,7 @@ def riders():
     LANCE = Tool(["......d.d.d.d.....", "4445h4deededeed455", "3bc3g3dcdcdcdc344e", "1222f2bbbbbbbb2333", "......1.1.1.1....."], ["steel", "red", "gold"], (0, 2), tip=(18, 2))
     MG = Tool([".34........", "3444h444545", "3bc3g33.343", "1222f..122."], ["iron", "cyan", "gold"], (0, 2), tip=(11, 1.5))
     add("rover", 28, 66, aimed(hover("steel", "cyan", "gold"), (14, 9), SHORT, kick=2))
-    add("lancer", 28, 74, aimed(hover("olive", "red", "gold"), (14, 9), LANCE, kick=3))
+    add("lancer", 28, 74, aimed(hover("iron", "red", "gold"), (14, 9), LANCE, kick=3))
 
     def uplink(f, x, y, t):
         k = int(t * 4) % 4
@@ -585,7 +586,7 @@ def ships():
     def door(f, k, w):
         f.g(9, 7, ["1111", "1bd1", "1cd1", "1111"], "dusk", "orange", rim=True)
         f.g(-3, 7, ["45 ", "345", " 34"], "steel")
-    make("skiff", 30, 1, "gold", "orange", "iron", extra=door)
+    make("skiff", 30, 1, "white", "orange", "gold", extra=door)
 
     def armour(f, k, w):
         f.g(6, 3, [" 34444445 ", "3344444455", "ghhiihhiih"], "stone", "steel", "gold", rim=True)
@@ -596,6 +597,7 @@ def ships():
 
 
 def build():
+    core.PACK.dress = core.HUMAN_DRESS
     tanks()
     walkers()
     riders()

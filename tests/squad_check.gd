@@ -35,6 +35,7 @@ func _initialize() -> void:
 		check_behind_walls()
 		check_kills()
 		check_draft()
+		check_shelved()
 		check_artifacts()
 		check_features()
 		check_unlocks()
@@ -78,6 +79,7 @@ func _initialize() -> void:
 		await check_controls()
 		await check_selection()
 		await check_enemy_card()
+		await check_structure_cards()
 		await check_shop()
 		await check_aiming()
 		await check_shortcuts()
@@ -385,6 +387,7 @@ func check_map() -> void:
 
 
 func check_draft() -> void:
+	D.RELICS = true
 	var sim := Squad.new()
 	sim.start(4)
 	expect(sim.state == "build" and sim.rooms.size() == D.GRID.size() and sim.artifacts[4] == D.FIRST_ARTIFACT and sim.artifacts.count("") == 8, "a run opens with every room and the first artifact in the middle of its room")
@@ -414,9 +417,25 @@ func check_draft() -> void:
 	other.roll()
 	other._end_round()
 	expect(other.draft == offered and other.rooms.map(func(r: Dictionary) -> String: return r.id) == ids, "the same seed offers the same artifacts and rooms")
+	D.RELICS = false
+
+
+## With artifacts shelved a cleared round opens the next at once, on the same pay, and the base has no stands.
+func check_shelved() -> void:
+	var sim := Squad.new()
+	sim.start(4)
+	expect(not D.RELICS and sim.artifacts.all(func(id: String) -> bool: return id == "") and not sim.vault.has_area(), "no artifacts and no stands")
+	expect(sim.chips == 1500, "a run still starts with 1,500 chips")
+	for r in range(2, D.ROUNDS + 1):
+		sim.chips = 0
+		sim._end_round()
+		expect(sim.state == "build" and sim.round == r and sim.draft.is_empty() and sim.chips == 1000 + 500 * r, "round %d opens at once, on its usual pay" % r)
+	sim._end_round()
+	expect(sim.state == "won", "and the last one still wins the run")
 
 
 func check_artifacts() -> void:
+	D.RELICS = true
 	var keys := ["name", "desc", "chips", "carry", "roll", "dmg", "hp", "rate", "units", "regen", "hero", "cooldown", "turret", "cannon", "repair", "slow"]
 	for id: String in D.ARTIFACTS:
 		var a: Dictionary = D.ARTIFACTS[id]
@@ -457,6 +476,7 @@ func check_artifacts() -> void:
 	var caster := glass._add_unit("sporecaller", at, 1, 0)
 	glass.cast(caster.id, at + Vector2(1, 0))
 	expect(is_equal_approx(caster.ab, D.stats("sporecaller").ability.cd * 0.75), "the hourglass shortens cooldowns")
+	D.RELICS = false
 
 
 func check_features() -> void:
@@ -1566,11 +1586,9 @@ func check_gacha() -> void:
 	r.buffs.dmg = 0.2
 	r.creep[0] = 1
 	r._end_round()
-	expect(r.chips == 150 and r.round == 2, "half the unspent chips carry over a cleared round")
+	expect(r.chips == 150 + 2000 and r.round == 2 and r.state == "build" and r.draft.is_empty(), "half the unspent chips carry over a cleared round, under the next one's pay")
 	expect(r.units.is_empty() and r.buffs.dmg == 0.0 and not 1 in r.creep, "and wipes the army, squad effects and creep")
-	r.draft = ["forge"]
-	r.pick(0)
-	expect(r.chips == 150 + 1000 + D.CHIPS_PER_ROUND[1], "and each build phase pays its own, with the Mint's")
+
 
 
 func check_menu() -> void:
@@ -1587,6 +1605,7 @@ func check_menu() -> void:
 	var other := Squad.new()
 	other.start(5)
 	expect(twin.menu == first and other.menu != first, "drawn with the run's seed")
+	D.RELICS = true
 	sim._end_round()
 	expect(not sim.reroll(), "no reroll while an artifact is picked")
 	sim.pick(0)
@@ -1600,6 +1619,7 @@ func check_menu() -> void:
 	sim._end_round()
 	sim.pick(0)
 	expect(sim.menu == kept and sim.reroll_cost() == D.REROLL * 3, "the new menu and its price last into the next round")
+	D.RELICS = false
 
 
 func check_abilities() -> void:
@@ -1900,7 +1920,7 @@ func check_words() -> void:
 	expect((Words.num(D.stats("cruiser").ability.dmg) + " damage") in Words.ability(D.stats("cruiser").ability, "cruiser"), "an ability's damage is what it deals")
 	expect("Hatches 2 mirelings" in Words.about("creeper_nest") and "for 80 damage" in Words.about("creeper_nest"), "a nest's words read its young")
 	expect(Words.fill("{a} tiles, {b} tiles, {gone}", {"a": 1.0, "b": 2.5}) == "1 tile, 2.5 tiles, {gone}", "one tile is one tile, and a missing number shows")
-	expect("an 8-tile line" in Words.about("croc"), "eight tiles take an")
+	expect("a 6-tile line" in Words.about("croc") and Words.fill("a {a}-tile line", {"a": 8.0}) == "an 8-tile line", "six tiles take a, eight take an")
 	# What the words promise is what the rules do.
 	var sim := empty()
 	var u := sim._add_unit("elder_bloom", sim.rooms[1].centre, 1, 1)
@@ -2248,6 +2268,7 @@ func check_controls() -> void:
 	var v: Node2D = View.new()
 	root.add_child(v)
 	await process_frame
+	D.RELICS = true
 	v.restart(3)
 	v.paused = true
 	var sim: Squad = v.sim
@@ -2289,6 +2310,7 @@ func check_controls() -> void:
 	await motion(v, hud(v, sim.slot_pos(6)))
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(6)), false)
 	expect(sim.artifacts[6] == chosen, "and so does dragging a card onto one")
+	D.RELICS = false
 	Chain.lay(sim, ["hall"])
 	sim.round = 1
 	sim.chips = D.CHIPS_PER_ROUND[0]
@@ -2459,30 +2481,106 @@ func check_selection() -> void:
 	v.sim.units.clear()
 	v.screen = Rect2(0, 0, 1280, 720)
 	var ids: Array = []
-	for i in 40:
+	for i in 48:
 		ids.append(v.sim._add_unit("guard" if i < 20 else "archer", v.sim.rooms[0].centre, 1, 0).id)
 	v.selected = ids.duplicate()
 	var shown := func() -> Array: return v._hits.map(func(h: Array) -> String: return h[1])
 	var tiles := func() -> int: return shown.call().filter(func(a: String) -> bool: return a.begins_with("unit:")).size()
 	await process_frame
-	expect(tiles.call() == 16 and "page:2" in shown.call() and not "page:3" in shown.call(), "forty units take three pages of sixteen")
+	expect(tiles.call() == 20 and "page:2" in shown.call() and not "page:3" in shown.call(), "forty-eight units take three pages of twenty")
+	var window := func() -> Array: return v._hits.filter(func(h: Array) -> bool: return h[1] == "panel" and h[0].end.y > 690).map(func(h: Array) -> Rect2: return h[0])
+	var shared: Array = window.call()
+	expect(shared.size() == 1, "the selection has one window")
 	await tap_action(v, "page:2")
 	await process_frame
-	expect(tiles.call() == 8 and v.selected.size() == 40 and "unit:%d" % ids[39] in shown.call(), "a tab shows the last page and keeps the selection")
-	await tap_action(v, "unit:%d" % ids[33])
-	expect(v.selected == [ids[33]], "a tile selects just that unit")
+	expect(tiles.call() == 8 and v.selected.size() == 48 and "unit:%d" % ids[47] in shown.call(), "a tab shows the last page and keeps the selection")
+	await tap_action(v, "unit:%d" % ids[43])
+	expect(v.selected == [ids[43]], "a tile selects just that unit")
 	await process_frame
 	expect(tiles.call() == 0 and not "page:0" in shown.call(), "which then shows its card instead of tiles")
+	expect(window.call().size() == 1 and window.call()[0].size == shared[0].size and window.call()[0].position.y == shared[0].position.y, "in the same window: %s, %s" % [window.call(), shared])
+	v.selected = ids.slice(0, 3)
+	v.watched = v.CRYSTAL
+	v.queue_redraw()
+	await process_frame
+	await process_frame
+	expect(window.call().size() == 1 and window.call()[0].size == shared[0].size and v.watched == v.NOTHING, "a selection puts a structure's card away")
+	v.selected = []
+	v.watched = v.CRYSTAL
+	await process_frame
+	await process_frame
+	expect(window.call().size() == 1 and tiles.call() == 0 and window.call()[0].position.y == shared[0].position.y, "and a structure's takes that window with nothing selected")
 	v.selected = ids.duplicate()
 	await key(KEY_1, true)
 	await key(KEY_1, false)
 	expect(v._page == 0, "recalling a group opens its first page")
-	var archer: Dictionary = v.sim.find(ids[33])
+	var archer: Dictionary = v.sim.find(ids[43])
 	expect(v.damage_text(archer).begins_with(v._num(v.sim.unit_stat(archer, "dmg"))) and v.unit_tags(archer) == ["Light", "Ranged", "Humans"], "the card tells an archer's damage and tags")
 	for kind: String in D.UNITS:
 		var u: Dictionary = v.sim._add_unit(kind, v.sim.rooms[0].centre, 1, 0)
 		var tags: Array = v.unit_tags(u)
 		expect(v.damage_text(u) != "" and tags.size() >= 3 and tags[0] in ["Light", "Heavy"], "%s has a card" % kind)
+	v.queue_free()
+	await process_frame
+
+
+## A click on a structure shows its card: the crystal, turrets, walls, artifacts and the spawner.
+func check_structure_cards() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	D.RELICS = true
+	v.restart(3)
+	D.RELICS = false
+	v.paused = true
+	var sim: Squad = v.sim
+	v.screen = Rect2(0, 0, 1280, 720)
+	v.set_zoom(1.0)
+	var room: int = sim.homes()[-1]
+	var c: Vector2 = sim.rooms[room].centre
+	v.look_at_tile(c)
+	await process_frame
+	var click := func(at: Vector2) -> void:
+		await mouse(v, MOUSE_BUTTON_LEFT, at, true)
+		await mouse(v, MOUSE_BUTTON_LEFT, at, false)
+		await process_frame
+	sim.units.clear()
+	sim.bugs.clear()
+	sim._index()
+	var chem := sim._add_unit("chemist", c + Vector2(-3, 2), 1, room)
+	expect(sim.cast(chem.id, c), "a chemist sets its turret down")
+	var t: Dictionary = sim.turrets[0]
+	sim.turrets.append({"id": sim._id(), "kind": "stone", "maker": "bulb", "pos": c + Vector2(3, 0), "hp": 40.0, "max_hp": 50.0, "cd": 0.0, "life": 9.0, "aim": 0.0, "firing": false})
+	var wall: Dictionary = sim.turrets[1]
+	v.selected = [chem.id]
+	for body: Dictionary in [t, wall]:
+		await click.call(hud(v, body.pos))
+		await process_frame
+		expect(v.watched == body.id and v.selected.is_empty(), "a click on a %s shows its card" % body.kind)
+		expect(v._hits.any(func(h: Array) -> bool: return h[1] == "panel" and h[0].position.y == v.card.top), "and it is drawn")
+	for kind: String in D.TURRETS:
+		t.kind = kind
+		v.watched = t.id
+		v.queue_redraw()
+		await process_frame
+		await process_frame
+		expect(v.watched == t.id and not v.card.chips.is_empty() and v.card.chips[0].name == "Stands", "a %s turret says how long it stands" % kind)
+	sim.turrets.erase(t)
+	sim._index()
+	await process_frame
+	await process_frame
+	expect(v.watched == v.NOTHING, "a turret's card goes with it")
+	for spot: Array in [[sim.hive, v.CRYSTAL], [sim.hive + Vector2(0, -1.8), v.CRYSTAL], [sim.nest, v.SPAWNER], [sim.slot_pos(sim.artifacts.find("mint")), v.RELIC - sim.artifacts.find("mint")]]:
+		v.look_at_tile(spot[0])
+		await process_frame
+		await click.call(hud(v, spot[0]))
+		await process_frame
+		expect(v.watched == spot[1], "a click on the crystal, the spawner or an artifact shows its card (%d for %d)" % [v.watched, spot[1]])
+	var near_hive := sim._add_unit("archer", sim.hive + Vector2(0, 1.2), 1, 0)
+	v.look_at_tile(sim.hive)
+	await process_frame
+	await click.call(hud(v, near_hive.pos))
+	expect(v.selected == [near_hive.id] and v.watched == v.NOTHING, "a troop before the crystal is picked first")
 	v.queue_free()
 	await process_frame
 
@@ -2843,6 +2941,20 @@ func check_rich_art() -> void:
 			kinds.append(f.trim_suffix(".png"))
 	for id: String in D.ARTIFACTS:
 		kinds.append("artifact_" + id)
+	# Green is the Plants' colour: only the chemist's poison and the masks worn by turned zombies may break it.
+	for k: String in D.UNITS:
+		if D.UNITS[k].get("pack", "") not in ["humans", "beasts"] or k in ["chemist", "thrall", "thrall_brute", "changeling"]:
+			continue
+		var im: Image = Rich.still(k).get_image()
+		var green := 0
+		var all := 0
+		for y in im.get_height():
+			for x in im.get_width():
+				var px := im.get_pixel(x, y)
+				if px.a > 0.5:
+					all += 1
+					green += int(px.s > 0.3 and px.v > 0.25 and px.h > 0.2 and px.h < 0.47)
+		expect(green < all * 0.03, "%s wears its faction's colours, not green (%d of %d)" % [k, green, all])
 	var none: Array = kinds.filter(func(k: String) -> bool: return not Rich.has(k) or Rich.still(k) == null or Rich.count(k, "idle") < 1)
 	expect(kinds.size() > 120 and none.is_empty(), "everything drawn on the board has rich art: " + str(none))
 	var lacking: Array = D.UNITS.keys().filter(func(k: String) -> bool:

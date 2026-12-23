@@ -37,9 +37,10 @@ const ZOOM_MAX := 2.0
 const ZOOM_NOTCH := 1.15 # how much one notch of a mouse wheel zooms
 const ZOOM_SCROLL := 1.04 # and one unit of trackpad scroll
 const SPEEDS := [0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0] # the admin panel's dial
-const SEL_COLS := 8 # selected units across a page of the selection panel
+const SEL_COLS := 10 # selected units across a page of the selection panel
 const SEL_ROWS := 2
-const PANEL_W := 482.0 # the widest the panel at the bottom gets
+const PANEL_W := 560.0 # the window at the bottom that the selection and every card share
+const PANEL_H := 144.0
 const TIP_W := 380.0 # where a tooltip's lines wrap
 const RUIN_WAIT := 0.4 # seconds from the last bug falling to everything blowing up
 const RUIN_REST := 1.4 # and to look at what is left before the artifact cards come up
@@ -94,7 +95,11 @@ var pan := Vector2.ZERO
 var paused := false
 var menu := false
 var selected: Array = []
-var watched := -1 # the bug whose card shows while nothing of ours is selected, or -1
+var watched := -1 # the bug or turret whose card shows while nothing of ours is selected, or one of:
+const NOTHING := -1
+const CRYSTAL := -2
+const SPAWNER := -3
+const RELIC := -10 # less the slot of an artifact
 var groups := {}
 var mode := "" # "", "attack", "cast", "circle", "load", "tunnel" or "regrow": the next left click is an order
 var ui: Node2D
@@ -457,8 +462,8 @@ func _process(delta: float) -> void:
 	for u: Dictionary in sim.units:
 		alive[u.id] = true
 	selected = selected.filter(func(id: int) -> bool: return alive.has(id))
-	if not selected.is_empty() or not sim.find(watched).has("slow"):
-		watched = -1
+	if not selected.is_empty() or not _watchable():
+		watched = NOTHING
 	if sim.creep_ver != _creep_seen and _ruin_left <= 0.0:
 		_creep_seen = sim.creep_ver
 		_creep_layer.queue_redraw()
@@ -1019,7 +1024,9 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 		elif sim.room_at(board_at(at)) >= 0:
 			focus = sim.room_at(board_at(at))
 		if u.is_empty():
-			foe = _bug_drawn(board_at(at)).get("id", -1)
+			foe = _bug_drawn(board_at(at)).get("id", NOTHING)
+			if foe == NOTHING and sim.state != "draft":
+				foe = _structure_under(board_at(at))
 	else:
 		# A box takes every unit whose body it touches, not just those whose middle is inside.
 		for u: Dictionary in sim.units:
@@ -1027,7 +1034,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			var rad: float = D.stats(u.kind).r * TILE * zoom
 			if not u.has("expires") and c.clamp(r.position, r.end).distance_to(c) <= rad:
 				picked.append(u.id)
-	# A bug is only looked at: it takes the place of our selection, but never joins it.
+	# A bug or a structure is only looked at: it takes the place of our selection, but never joins it.
 	if not shift or selected.is_empty():
 		watched = foe
 	if shift:
@@ -1075,6 +1082,59 @@ func _bug_drawn(p: Vector2) -> Dictionary:
 			bd = d
 			best = b
 	return best
+
+
+## The structure drawn under `p` (tiles), as `watched` names it.
+func _structure_under(p: Vector2) -> int:
+	var best := NOTHING
+	var bd := INF
+	for t: Dictionary in sim.turrets:
+		var d: float = t.pos.distance_to(p)
+		if d < bd and d < maxf(0.4 if t.kind == "stone" else 0.65, TOUCH_PX / zoom / TILE):
+			bd = d
+			best = t.id
+	if best != NOTHING:
+		return best
+	var slot := sim.slot_at(p)
+	if slot >= 0 and sim.artifacts[slot] != "":
+		return RELIC - slot
+	if Rect2(sim.hive + Vector2(-1.5, -2.5), Vector2(3.0, 3.8)).has_point(p):
+		return CRYSTAL
+	return SPAWNER if p.distance_to(sim.nest) < 1.6 else NOTHING
+
+
+func _turret(id: int) -> Dictionary:
+	for t: Dictionary in sim.turrets:
+		if t.id == id:
+			return t
+	return {}
+
+
+## Whether what is looked at is still there.
+func _watchable() -> bool:
+	if watched <= RELIC:
+		return RELIC - watched < sim.artifacts.size() and sim.artifacts[RELIC - watched] != ""
+	return watched in [CRYSTAL, SPAWNER] or sim.find(watched).has("slow") or not _turret(watched).is_empty()
+
+
+## The ring round a structure that is looked at, and how far a turret reaches.
+func _draw_watched() -> void:
+	if watched == CRYSTAL:
+		Pix.ring(self, px(sim.hive) + Vector2(0, 10 * T), 34 * T, SELECT, 1, 0.5)
+	elif watched == SPAWNER:
+		Pix.ring(self, px(sim.nest), 26 * T, Ui.BAD, 1)
+	elif watched <= RELIC:
+		Pix.ring(self, px(sim.slot_pos(RELIC - watched)), 10 * T, SELECT)
+	elif watched >= 0:
+		var t := _turret(watched)
+		if t.is_empty():
+			return
+		Pix.ring(self, px(t.pos), (8 if t.kind == "stone" else 12) * T, SELECT)
+		if D.TURRETS.has(t.kind):
+			var s: Dictionary = D.TURRETS[t.kind]
+			Pix.ring(self, px(t.pos), s.range * TILE, Color(SELECT, 0.4))
+			if s.has("min"):
+				Pix.ring(self, px(t.pos), s.min * TILE, Color(Ui.BAD, 0.4))
 
 
 ## A right-click: attack the bug under the pointer, follow the troop under it, or move there. Shift
@@ -1377,6 +1437,7 @@ func _draw() -> void:
 			_draw_turret(q.body, base)
 	for t: Dictionary in sim.turrets:
 		_draw_turret(t, base)
+	_draw_watched()
 	# Whoever is dug in lies in the floor: everyone else's shadow and body goes over it.
 	for u: Dictionary in sim.units + doomed:
 		if sim.under(u):
@@ -1558,6 +1619,8 @@ func _busiest_room() -> int:
 ## The artifact room left of the base: nine plates and the buildings on them. While one is held, the
 ## free plates light up and it follows the pointer from plate to plate.
 func _draw_artifacts(base: Transform2D) -> void:
+	if not sim.vault.has_area():
+		return
 	if RichFloor.on():
 		_draw_relics(base)
 		return
@@ -2126,6 +2189,14 @@ func _draw_selection() -> void:
 		var foe := sim.find(watched)
 		if foe.has("slow"):
 			card.bug(foe)
+		elif watched == CRYSTAL:
+			card.crystal()
+		elif watched == SPAWNER:
+			card.spawner()
+		elif watched <= RELIC and _watchable():
+			card.artifact(sim.artifacts[RELIC - watched])
+		elif watched >= 0 and not _turret(watched).is_empty():
+			card.turret(_turret(watched))
 		return
 	if selected.size() == 1:
 		var one := sim.find(selected[0])
@@ -2141,9 +2212,9 @@ func _draw_selection() -> void:
 	_page = clampi(_page, 0, pages - 1)
 	# Every page is the size of a full one, so the tabs stay put.
 	var rows := SEL_ROWS if pages > 1 else ceili(selected.size() / float(cols))
-	var tabs := 28.0 if pages > 1 else 0.0
-	var w := (cols if pages > 1 else mini(selected.size(), cols)) * cell + 20
-	var h := rows * cell + 16 + tabs
+	var w := maxf(cols * cell + 20, minf(right - left, PANEL_W))
+	var h := PANEL_H
+	var tabs := 28.0 if pages > 1 else (h - rows * cell + 4) / 2.0 - 8
 	var box := Rect2(centred(w), screen.end.y - 20 - h, w, h)
 	Ui.panel(ui, box)
 	_hits.append([box, "panel"])
@@ -2162,7 +2233,7 @@ func _draw_selection() -> void:
 		var u := sim.find(selected[_page * per + i])
 		if u.is_empty():
 			continue
-		var r := Rect2(box.position + Vector2(10 + (i % cols) * cell, 8 + tabs + (i / cols) * cell), Vector2.ONE * (cell - 4))
+		var r := Rect2(box.position + Vector2((w - cols * cell + 4) / 2.0 + (i % cols) * cell, 8 + tabs + (i / cols) * cell), Vector2.ONE * (cell - 4))
 		_unit_tile(r, u)
 		_hits.append([r, "unit:%d" % u.id])
 		if r.has_point(_mouse):
