@@ -1,36 +1,22 @@
 extends RefCounted
-## Drawing kit for everything around the board: the themes, the pixel-art panels, buttons, slots
+## Drawing kit for everything around the board: the colours, the pixel-art panels, buttons, slots
 ## and bars, and text. One UI pixel is P units, always a whole number of screen pixels, and every
 ## shape starts on one, so the HUD is as crisp as the troops. The bitmap letters are in font.gd.
 
 const Letters := preload("res://view/font.gd")
 const Sprites := preload("res://view/sprites.gd")
 
-## Surface colours come from the current theme; set_theme() swaps them all at once.
-const THEMES := [
-	{"name": "Light", "BG": "f6f7f9", "CARD": "ffffff", "LINE": "e5e7eb", "TRACK": "f3f4f6", "EMPTY": "e4e8ee",
-		"TEXT": "0f172a", "MUTED": "64748b", "FAINT": "94a3b8", "PLATE": "f8fafc", "LO": "ebe9e5", "HI": "f3f2ef", "INK": "2b3142"},
-	{"name": "Mist", "BG": "d5d9df", "CARD": "e6e9ed", "LINE": "c3c8d0", "TRACK": "dfe2e7", "EMPTY": "cdd2d9",
-		"TEXT": "1e2633", "MUTED": "566174", "FAINT": "7d8798", "PLATE": "e9ecf0", "LO": "cdd1d7", "HI": "d6d9de", "INK": "2b3240"},
-	{"name": "Dusk", "BG": "2b2825", "CARD": "3a3632", "LINE": "4d4843", "TRACK": "3b3733", "EMPTY": "45403b",
-		"TEXT": "f2ede6", "MUTED": "b8afa4", "FAINT": "8a8177", "PLATE": "4a4540", "LO": "2a2724", "HI": "312e2a", "INK": "12100e"},
-	{"name": "Night", "BG": "141922", "CARD": "1f2633", "LINE": "2e3747", "TRACK": "232b39", "EMPTY": "2a3240",
-		"TEXT": "e6eaf1", "MUTED": "9ca7b9", "FAINT": "6c778a", "PLATE": "2a3242", "LO": "141922", "HI": "1a202a", "INK": "05070b"},
-]
-const DEFAULT_THEME := 3
-static var theme := 0
-static var BG := Color("f6f7f9")
-static var CARD := Color("ffffff")
-static var LINE := Color("e5e7eb")
-static var TRACK := Color("f3f4f6")
-static var EMPTY := Color("e4e8ee")
-static var TEXT := Color("0f172a")
-static var MUTED := Color("64748b")
-static var FAINT := Color("94a3b8")
-static var PLATE := Color("f8fafc")
-static var GROUND_LO := Color("ebe9e5")
-static var GROUND_HI := Color("f3f2ef")
-static var INK := Color("2b3142") # outlines
+## Surface colours: one warm, dark brown scheme.
+const BG := Color("2b2825")
+const CARD := Color("3a3632")
+const LINE := Color("4d4843")
+const TRACK := Color("3b3733")
+const EMPTY := Color("45403b")
+const TEXT := Color("f2ede6")
+const MUTED := Color("b8afa4")
+const FAINT := Color("8a8177")
+const PLATE := Color("4a4540")
+const INK := Color("12100e") # outlines
 const ACCENT := Color("4f46e5")
 const GOOD := Color("059669")
 const BAD := Color("dc2626")
@@ -41,28 +27,6 @@ const COL := {
 	"glue": Color("f59e0b"), "flame": Color("ea580c"), "mortar": Color("d97706"), "lightning": Color("2563eb"), "laser": Color("dc2626"),
 	"stone": Color("78716c"), "hive": Color("e11d48"), "archer": Color("0d9488"), "sapper": Color("dc2626"),
 }
-
-
-static func set_theme(i: int) -> void:
-	theme = posmod(i, THEMES.size())
-	var t: Dictionary = THEMES[theme]
-	BG = Color(t.BG)
-	CARD = Color(t.CARD)
-	LINE = Color(t.LINE)
-	TRACK = Color(t.TRACK)
-	EMPTY = Color(t.EMPTY)
-	TEXT = Color(t.TEXT)
-	MUTED = Color(t.MUTED)
-	FAINT = Color(t.FAINT)
-	PLATE = Color(t.PLATE)
-	GROUND_LO = Color(t.LO)
-	GROUND_HI = Color(t.HI)
-	INK = Color(t.INK)
-	RenderingServer.set_default_clear_color(BG)
-
-
-static func dark() -> bool:
-	return BG.get_luminance() < 0.5
 
 
 # --- the pixel grid ---
@@ -112,14 +76,14 @@ static func _cut(ci: CanvasItem, r: Rect2, c: int, col: Color) -> void:
 static func box(ci: CanvasItem, r: Rect2, fill: Color, c := 2, edge := INK, lip := 1, drop := 0) -> void:
 	r = snapped_rect(r)
 	if drop > 0:
-		_cut(ci, Rect2(r.position + Vector2.ONE * drop * P, r.size), c, Color(0, 0, 0, 0.5 if dark() else 0.22))
+		_cut(ci, Rect2(r.position + Vector2.ONE * drop * P, r.size), c, Color(0, 0, 0, 0.5))
 	_cut(ci, r, c, edge)
 	var inner := r.grow(-P)
 	_cut(ci, inner, c - 1, fill)
 	if lip == 0:
 		return
-	var hi := fill.lightened(0.14 if dark() else 0.6)
-	var lo := fill.darkened(0.3 if dark() else 0.14)
+	var hi := fill.lightened(0.14)
+	var lo := fill.darkened(0.3)
 	var steps: Array = STEPS[clampi(c - 1, 0, STEPS.size() - 1)]
 	var top: float = (steps[0] if not steps.is_empty() else 0) * P
 	ci.draw_rect(Rect2(inner.position + Vector2(top, 0), Vector2(inner.size.x - 2 * top, P)), hi if lip > 0 else lo)
@@ -143,7 +107,7 @@ static func button(ci: CanvasItem, r: Rect2, label: String, main := false, hot :
 
 static func button_fill(main: bool, hot: bool, on := true) -> Color:
 	var fill := ACCENT if main and on else CARD if on else CARD.lerp(EMPTY, 0.5)
-	return fill.lightened(0.12) if hot and on and (main or dark()) else fill.darkened(0.05) if hot and on else fill
+	return fill.lightened(0.12) if hot and on else fill
 
 
 ## A place cut into a panel, for a picture or a unit; `edge` colours its rim when it is picked.

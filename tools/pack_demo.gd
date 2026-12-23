@@ -1,6 +1,6 @@
 extends SceneTree
 ## A pack in the rich style, one squad at a time against a horde, on the real sim and view.
-## godot --path . -s tools/pack_demo.gd [-- pack=humans|beasts|plants theme=N scene=NAME out=DIR secs=S fps=F]
+## godot --path . -s tools/pack_demo.gd [-- pack=humans|beasts|plants scene=NAME out=DIR secs=S fps=F]
 ## Humans have staged squads; other packs show each unit beside its paths (scene = the unit's id), then the champions.
 ## Left and right change the squad, space pauses, F10 flips to the old art, Escape quits. With `out`
 ## it plays `scene` for S seconds and saves every frame there instead.
@@ -44,7 +44,6 @@ func _initialize() -> void:
 	Rich.enable(opts.get("style", "rich") == "rich")
 	if opts.get("pack", "humans") != "humans":
 		scenes = _families(opts.pack)
-	Ui.set_theme(int(opts.get("theme", "3")))
 	RenderingServer.set_default_clear_color(Ui.BG)
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 720)

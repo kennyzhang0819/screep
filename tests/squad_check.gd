@@ -1279,6 +1279,29 @@ func check_passives() -> void:
 	expect(not sim.cast(m.id), "an ability a unit uses by itself takes no orders")
 	run(sim, 1.0)
 	expect(m.ab > 0.0 and g.hp > g.max_hp * 0.5, "a medic mends hurt allies by itself")
+	# One healer to a unit: more medics heal more units, not one unit faster.
+	var healed := func(medics: int, hurt: int) -> Array:
+		var ward := empty()
+		var bed: Vector2 = ward.rooms[2].centre
+		var sick: Array = []
+		for i in hurt:
+			var u := ward._add_unit("mammoth", bed, 1, 2)
+			u.pos = bed + Vector2(0, i * 2.5)
+			u.order.at = u.pos
+			u.hp = 100.0 + i
+			sick.append(u)
+		for i in medics:
+			var nurse := ward._add_unit("medic", bed, 1, 2)
+			nurse.pos = bed + Vector2(-2.0, i * 0.9)
+			nurse.order.at = nurse.pos
+		var was: Array = sick.map(func(u: Dictionary) -> float: return u.hp + D.stats("mammoth").passive.regen * 6.0)
+		run(ward, 6.0)
+		return range(hurt).map(func(i: int) -> float: return sick[i].hp - was[i])
+	var alone: Array = healed.call(1, 1)
+	var trio: Array = healed.call(3, 1)
+	expect(alone[0] > 60.0 and absf(trio[0] - alone[0]) < 8.0, "three medics heal one unit no faster than one does (%.0f and %.0f)" % [trio[0], alone[0]])
+	var two: Array = healed.call(2, 2)
+	expect(two.min() > 50.0, "two medics see to two units at once (%s)" % [two])
 	var spot := sim._add_unit("spotter", c + Vector2(-1, 0), 1, 1)
 	run(sim, 0.1)
 	expect(g.aura_dmg > 0.0 and sim.unit_stat(g, "dmg") > D.stats("guard").dmg * D.ALLY_POWER, "a spotter's aura lifts nearby allies' damage")
@@ -1496,13 +1519,26 @@ func check_controls() -> void:
 	v.restart(3)
 	v.paused = true
 	var sim: Squad = v.sim
+	v._take_events()
+	for k: String in ["guard", "bat", "mechanic"]:
+		sim._add_unit(k, sim.rooms[0].centre, 1, 0)
+	sim.turrets.append({"id": 9001, "kind": "laser", "pos": sim.rooms[0].centre + Vector2(2, 0), "hp": 1.0, "max_hp": 1.0, "cd": 0.0, "life": 9.0, "max_life": 9.0, "aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": 0, "plinth": false, "power": 1.0})
+	var view_at: Vector2 = v.pan
 	sim._end_round()
 	v._take_events()
 	await process_frame
-	expect(sim.state == "draft" and v.draft_rect(0).end.y < hud(v, Vector2(sim.vault.position)).y, "between rounds the cards sit above the artifact room")
+	var cards := func() -> bool: return v._hits.any(func(h: Array) -> bool: return h[1] == "draft:0")
+	expect(sim.state == "draft" and v._ruin.size() == 4 and not cards.call() and v.pan == view_at, "a cleared round first shows the army and turrets standing, where the camera was")
+	v._animate(v.RUIN_WAIT + 0.01)
+	await process_frame
+	expect(v._ruin.is_empty() and not cards.call(), "then all of it blows up at once")
+	v._animate(v.RUIN_REST)
+	await process_frame
+	expect(cards.call() and v.pan == view_at, "and the cards come up without moving the camera")
 	var chosen: String = sim.draft[1]
 	await tap_action(v, "draft:1")
 	expect(v.held == 1 and sim.state == "draft", "a card is picked up first")
+	expect(v.draft_rect(0).end.y < hud(v, Vector2(sim.vault.position)).y, "which brings up the artifact room, below the cards")
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(4)), true)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, sim.slot_pos(4)), false)
 	expect(sim.state == "draft", "a taken slot refuses it")
@@ -1986,7 +2022,7 @@ func check_pixel_art() -> void:
 		DirAccess.remove_absolute(dir + f + ".png")
 
 
-## The real main scene: the title page, Play, the theme swatches and Leave, and what they keep on disk.
+## The real main scene: the title page, Play, the zoom speed and Leave, and what they keep on disk.
 func check_title() -> void:
 	var dir := "user://title_check/"
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -2009,13 +2045,10 @@ func check_title() -> void:
 	expect("howitzer" in Progress.unlocks(), "a unit picked at the end of a run is kept in the progress file")
 	await key(KEY_ESCAPE, false)
 	expect(run.menu, "Escape opens the menu")
-	await tap_action(run, "theme:1")
 	var cfg := ConfigFile.new()
-	cfg.load(App.settings)
-	expect(int(cfg.get_value("view", "theme", -1)) == 1, "a theme picked in the menu is kept in the settings file")
 	await tap_action(run, "zoom:3")
 	cfg.load(App.settings)
-	expect(run.zoom_speed == 3 and int(cfg.get_value("view", "zoom_speed", -1)) == 3 and int(cfg.get_value("view", "theme", -1)) == 1, "and so is the zoom speed")
+	expect(run.zoom_speed == 3 and int(cfg.get_value("view", "zoom_speed", -1)) == 3, "a zoom speed picked in the menu is kept in the settings file")
 	await tap_action(run, "resume")
 	expect(not run.menu, "Resume closes it")
 	run.menu = true

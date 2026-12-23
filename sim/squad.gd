@@ -745,8 +745,10 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 			zones.append({"kind": "napalm", "pos": at, "radius": a.radius, "dps": a.dps * power, "t": a.time})
 		"mend":
 			for v: Dictionary in units:
-				if v.pos.distance_to(u.pos) <= a.radius:
+				if v.hp < v.max_hp and _can_mend(u, v, a):
 					v.hp = minf(v.max_hp, v.hp + a.heal * pow(D.RANK_MULT, u.rank - 1))
+					v.mend_by = u.id
+					v.mend_until = tick + int(maxf(a.get("cd", 0.0), a.get("energy", 0.0) / D.ENERGY.regen) * TICK_HZ)
 		"dominate":
 			_dominate(u, mark, a)
 		"copy":
@@ -1305,7 +1307,7 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
 		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "aura_armor": 0.0, "aura_charge": 0.0, "taunt_cd": 0.0,
 		"energy": D.ENERGY.start, "stim": 0.0, "dash": 0.0, "dash_cd": 0.0, "out": 0.0, "lock": 0.0, "locked": -1, "ward": 0.0, "ward_t": 0.0, "ward_cd": 0.0, "lay_cd": 0.0,
-		"order": _rest(spot), "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "best": INF, "since": 0.0,
+		"order": _rest(spot), "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "heal_by": -1, "heal_tick": -9, "mend_by": -1, "mend_until": 0, "best": INF, "since": 0.0,
 		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0, "regrow_cd": 0.0, "spread": 0.0, "ring": 0, "creep_at": spot,
 		"way": Vector2.INF, "way_to": Vector2i(-1, -1), "way_t": 0, "left": INF}
 	u.max_hp = unit_stat(u, "hp")
@@ -1350,6 +1352,8 @@ func _start_wave() -> void:
 
 
 func _end_round() -> void:
+	# What the reset takes away, for the view to show falling.
+	var fallen := {"units": units.duplicate() if D.ROUND_RESETS else [], "turrets": turrets.duplicate()}
 	turrets.clear()
 	zones.clear()
 	shots.clear()
@@ -1367,7 +1371,7 @@ func _end_round() -> void:
 	for u: Dictionary in all_units():
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.5)
 		u.ab = 0.0
-	events.append({"type": "cleared", "round": round})
+	events.append({"type": "cleared", "round": round, "units": fallen.units, "turrets": fallen.turrets})
 	if round >= D.ROUNDS:
 		state = "won"
 		return
@@ -1693,7 +1697,7 @@ func _passives() -> void:
 			var go := false
 			if a.name == "mend":
 				for v: Dictionary in units:
-					if v.room == u.room and v.hp < v.max_hp * 0.7 and v.pos.distance_to(u.pos) <= a.radius:
+					if v.room == u.room and v.hp < v.max_hp * 0.7 and _can_mend(u, v, a):
 						go = true
 						break
 			else:
@@ -2026,12 +2030,24 @@ func _hit_line(u: Dictionary, s: Dictionary, dmg: float) -> void:
 	events.append({"type": "line", "id": u.id, "kind": u.kind, "pos": u.pos, "to": end, "dir": u.aim, "width": s.line})
 
 
-## Medics mend the most hurt ally in reach; returns true while they are busy at it.
+## Whether another healer is at work on `v`: only one heals a unit at a time.
+func _tended(v: Dictionary, u: Dictionary) -> bool:
+	return v.heal_by != u.id and v.heal_tick >= tick - 1
+
+
+## Whether the burst heal `a` of unit `u` may reach `v`: not while another heals it, nor until
+## whoever last burst-healed it could have done so again.
+func _can_mend(u: Dictionary, v: Dictionary, a: Dictionary) -> bool:
+	return v.pos.distance_to(u.pos) <= a.radius and not _tended(v, u) and (v.mend_by == u.id or tick >= v.mend_until)
+
+
+## Medics mend the most hurt ally in reach that no other healer is busy with; returns true while
+## they are at it.
 func _heal(u: Dictionary, s: Dictionary) -> bool:
 	var best := {}
 	var low := 0.999
 	for v: Dictionary in units:
-		if v.room != u.room or v.hp >= v.max_hp:
+		if v.room != u.room or v.hp >= v.max_hp or _tended(v, u):
 			continue
 		var k: float = v.hp / v.max_hp
 		if k < low and v.pos.distance_to(u.pos) <= s.range + 3.0:
@@ -2043,6 +2059,8 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 	if best.pos.distance_to(u.pos) <= s.range:
 		u.firing = true
 		u.target = best.id
+		best.heal_by = u.id
+		best.heal_tick = tick
 		best.hp = minf(best.max_hp, best.hp + unit_stat(u, "dmg") * DT)
 	elif u.order.type != "hold":
 		_walk(u, best.pos, s.speed, true)

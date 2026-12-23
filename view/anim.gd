@@ -292,7 +292,7 @@ const SCUFF := [Vector2i(-2, 0), Vector2i(-4, -1), Vector2i(-5, 1)]
 
 ## The stance mark: fresh and dark as the unit plants, the cracks running out over a few frames,
 ## then settled into a faint lasting mark. `feet` and `rx` are its shadow's centre and half width.
-func draw_stance(ci: CanvasItem, id: int, feet: Vector2, rx: float, dark: bool) -> void:
+func draw_stance(ci: CanvasItem, id: int, feet: Vector2, rx: float) -> void:
 	if not _held.has(id):
 		return
 	var h: Dictionary = _held[id]
@@ -300,7 +300,7 @@ func draw_stance(ci: CanvasItem, id: int, feet: Vector2, rx: float, dark: bool) 
 	if grow <= 0.0:
 		return
 	var k := clampf((h.t - PLANT) / SETTLE, 0.0, 1.0)
-	var a := lerpf(0.85, 0.5, k) if dark else lerpf(0.55, 0.3, k)
+	var a := lerpf(0.85, 0.5, k)
 	var s := int(h.side)
 	var toe := Pix.snap(feet) + Vector2(s * roundi(rx * 0.75 / Pix.T), 1) * Pix.T
 	var back := toe - Vector2(s * roundi(rx * 1.5 / Pix.T), 0) * Pix.T

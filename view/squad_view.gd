@@ -24,7 +24,6 @@ const RichFloor := preload("res://view/rich_floor.gd")
 
 signal leave
 signal unlock(kind: String) # a kind picked on the end screen, to keep for later runs
-signal themed(i: int) # a theme picked in the menu, to keep
 signal zoom_picked(speed: int) # a zoom speed picked in the menu, to keep
 
 const TILE := 48.0
@@ -38,6 +37,8 @@ const SPEEDS := [0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0] # the admin panel's di
 const SEL_COLS := 8 # selected units across a page of the selection panel
 const SEL_ROWS := 2
 const CARD_H := 100.0 # the card about a single selected unit
+const RUIN_WAIT := 0.4 # seconds from the last bug falling to everything blowing up
+const RUIN_REST := 1.4 # and to look at what is left before the artifact cards come up
 const SIM_BUDGET := 24000 # microseconds of a frame the sim may take before the game slows down instead
 const ZOOM_SPEEDS := 9 # settings in the Escape menu; each zooms half as fast again as the last
 const ZOOM_SPEED := 5 # the one that changes nothing
@@ -68,6 +69,8 @@ const TRAITS := {"hidden": "Unseen", "charge": "Charge", "lock": "Lock on", "spa
 var sim: Squad
 var unlocked: Array = [] # base kinds this player has; empty means every kind
 var focus := 0 # the room Tab goes on from
+var _ruin: Array = [] # a cleared round's army and turrets still to blow up: {body, turret}
+var _ruin_left := 0.0 # seconds until the cards or the end screen may show
 var _page := 0 # the open page of the selection panel
 var held := -1 # the offered artifact picked up to place, or -1
 var _reported := false
@@ -120,7 +123,6 @@ var _levels: Array = [] # zooms that keep an art pixel a whole number of screen 
 var _creep_layer: Node2D
 var _creep_tex: Texture2D # held here because the canvas only keeps its id
 var _creep_seen := -1
-var _creep_theme := -1
 
 
 ## Walk frame for a body: legs swap only while the sim has it walking, never from being nudged.
@@ -306,6 +308,8 @@ func restart(game_seed := 0) -> void:
 	_texts.clear()
 	_marks.clear()
 	_was.clear()
+	_ruin.clear()
+	_ruin_left = 0.0
 	_terrain.queue_redraw()
 	set_zoom(zoom)
 
@@ -415,9 +419,8 @@ func _process(delta: float) -> void:
 	for u: Dictionary in sim.units:
 		alive[u.id] = true
 	selected = selected.filter(func(id: int) -> bool: return alive.has(id))
-	if sim.creep_ver != _creep_seen or Ui.theme != _creep_theme:
+	if sim.creep_ver != _creep_seen and _ruin_left <= 0.0:
 		_creep_seen = sim.creep_ver
-		_creep_theme = Ui.theme
 		_creep_layer.queue_redraw()
 	if mode in ["tunnel", "regrow"] and _crossing(_lead()) != mode:
 		mode = ""
@@ -443,6 +446,7 @@ func _animate(dt: float) -> void:
 		if b.slow_t > 0.0:
 			fx.chilled(px(b.pos), D.BUGS[b.kind].r * TILE, dt)
 	atk.tick(dt)
+	_run_ruin(dt)
 
 
 func _take_events() -> void:
@@ -524,8 +528,7 @@ func _take_events() -> void:
 				fx.ring(at, Ui.ACCENT, 10.0, TILE * 4.0, 0.6, 4.0)
 			"cleared":
 				held = -1
-				if sim.state == "draft":
-					look_at_artifacts()
+				_start_ruin(e)
 			"artifact":
 				fx.ring(px(sim.slot_pos(e.slot)), AMBER, 8.0, TILE * 1.2, 0.5, 4.0)
 				fx.add("dots", px(sim.slot_pos(e.slot)), 0.5, {"col": AMBER, "n": 12, "reach": TILE, "r": 2.5})
@@ -536,6 +539,32 @@ func _take_events() -> void:
 				_pan_seen = pan
 				fx.ring(at, Ui.ACCENT, 10.0, TILE * 6.0, 0.7, 4.0)
 	sim.events.clear()
+
+
+## A cleared round takes everything with it: the army and its turrets stay on screen and blow up
+## all at once. The camera stays put.
+func _start_ruin(e: Dictionary) -> void:
+	_ruin.clear()
+	for list: String in ["turrets", "units"]:
+		for x: Dictionary in e[list]:
+			var body: Dictionary = x.duplicate()
+			if list == "units":
+				body.merge({"firing": false, "walking": false, "wind": 0.0, "target": -1}, true)
+			_ruin.append({"body": body, "turret": list == "turrets"})
+	_ruin_left = 0.0 if _ruin.is_empty() else RUIN_WAIT + RUIN_REST
+
+
+func _run_ruin(dt: float) -> void:
+	_ruin_left -= dt
+	if _ruin.is_empty() or _ruin_left > RUIN_REST:
+		return
+	for q: Dictionary in _ruin:
+		var at := px(_unit_drawn(q.body)) if not q.turret else px(q.body.pos)
+		var down := {"type": "down", "id": q.body.id, "kind": q.body.kind, "pos": at / TILE}
+		if not atk.event(down):
+			fx.shatter(at, _col(q.body.kind), TILE * 0.4, true)
+	_shake = maxf(_shake, 8.0)
+	_ruin.clear()
 
 
 func _cast_fx(e: Dictionary, at: Vector2) -> void:
@@ -910,7 +939,7 @@ func _place_artifact(at: Vector2) -> void:
 		held = -1
 
 
-## Between rounds the artifact room sits below the offered cards.
+## A picked-up artifact goes in the artifact room, which then sits below the cards.
 func look_at_artifacts() -> void:
 	set_zoom(1.4)
 	look_at_tile(Vector2(sim.vault.get_center()) + Vector2(0.5, 0.5) - Vector2(0, 200.0 / zoom / TILE))
@@ -929,6 +958,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			sim.buy(action.substr(4))
 		elif action.begins_with("draft:"):
 			held = int(action.substr(6))
+			look_at_artifacts()
 		elif action.begins_with("unlock:"):
 			_take_unlock(action.substr(7))
 		elif action.begins_with("path:"):
@@ -944,10 +974,6 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 		elif action.begins_with("zoom:"):
 			zoom_speed = int(action.substr(5))
 			zoom_picked.emit(zoom_speed)
-		elif action.begins_with("theme:"):
-			Ui.set_theme(int(action.substr(6)))
-			themed.emit(Ui.theme)
-			_terrain.queue_redraw()
 		match action:
 			"roll": sim.roll()
 			"exchange": sim.exchange()
@@ -974,11 +1000,10 @@ func _draw_terrain() -> void:
 	if RichFloor.on():
 		_draw_deck()
 		return
-	var dark := Ui.dark()
-	var rock := Ui.BG.darkened(0.35) if dark else Ui.BG.darkened(0.1)
-	var floor := Ui.TRACK if dark else Ui.EMPTY
-	var room := floor.lightened(0.05) if dark else Ui.CARD
-	var shade := Color(0, 0, 0, 0.3 if dark else 0.1)
+	var rock := Ui.BG.darkened(0.35)
+	var floor := Ui.TRACK
+	var room := floor.lightened(0.05)
+	var shade := Color(0, 0, 0, 0.3)
 	var map := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
 	_terrain.draw_rect(map.grow(4000.0), rock)
 	_specks(Rect2i(Vector2i.ZERO, sim.size), rock, 0.06)
@@ -1049,11 +1074,10 @@ func _floor_art(hall: Color, room: Color) -> Dictionary:
 	var h := sim.size.y
 	var fl := Image.create(w * n, h * n, false, Image.FORMAT_RGBA8)
 	var rk := Image.create(w * n, h * n, false, Image.FORMAT_RGBA8)
-	var dark := Ui.dark()
 	var tone := func(c: Vector2i) -> Color:
 		var base: Color = room if sim.room_at(Vector2(c)) >= 0 else hall
 		if (c.x + c.y) % 2 == 1:
-			base = base.lightened(0.022) if dark else base.darkened(0.018)
+			base = base.lightened(0.022)
 		return base
 	for y in h:
 		for x in w:
@@ -1062,8 +1086,8 @@ func _floor_art(hall: Color, room: Color) -> Dictionary:
 				fl.fill_rect(Rect2i(x * n, y * n, n, n), tone.call(c))
 			elif sim.room_at(Vector2(c)) >= 0:
 				rk.fill_rect(Rect2i(x * n, y * n, n, n), Color.WHITE)
-	var specks := hall.darkened(0.07) if not dark else hall.lightened(0.042)
-	var rspecks := room.darkened(0.07) if not dark else room.lightened(0.042)
+	var specks := hall.lightened(0.042)
+	var rspecks := room.lightened(0.042)
 	for y in h:
 		for x in w:
 			var hs := absi(hash(Vector2i(x, y)))
@@ -1083,14 +1107,14 @@ func _floor_art(hall: Color, room: Color) -> Dictionary:
 
 ## A speck or two of art pixels per tile, the same every redraw.
 func _specks(cells: Rect2i, col: Color, k: float) -> void:
-	var dark := col.darkened(k) if not Ui.dark() else col.lightened(k * 0.6)
+	var fleck := col.lightened(k * 0.6)
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
 			var h := absi(hash(Vector2i(x, y)))
 			if h % 3 == 0:
 				continue
 			var at := px(Vector2(x, y)) + Vector2(1 + h / 3 % 13, 1 + h / 41 % 13) * T
-			_terrain.draw_rect(Rect2(at, Vector2(1 + h / 7 % 2, 1) * T), dark)
+			_terrain.draw_rect(Rect2(at, Vector2(1 + h / 7 % 2, 1) * T), fleck)
 
 
 ## Plinths, shrines, high ground, sandbags and tar, each drawn in art pixels on its cells.
@@ -1108,7 +1132,7 @@ func _draw_features(floor: Color) -> void:
 					_terrain.draw_rect(r, high)
 					var edge := Color(Ui.TEXT, 0.3)
 					if sim.feature_at(Vector2(c + Vector2i.UP)) != "high":
-						_terrain.draw_rect(Rect2(r.position, Vector2(TILE, T)), Color(Color.WHITE, 0.25 if Ui.dark() else 0.6))
+						_terrain.draw_rect(Rect2(r.position, Vector2(TILE, T)), Color(Color.WHITE, 0.25))
 					if sim.feature_at(Vector2(c + Vector2i.DOWN)) != "high":
 						_terrain.draw_rect(Rect2(r.position + Vector2(0, TILE - 2 * T), Vector2(TILE, 2 * T)), edge)
 					if sim.feature_at(Vector2(c + Vector2i.LEFT)) != "high":
@@ -1166,13 +1190,17 @@ func _draw() -> void:
 	fx.draw_ground(self)
 	atk.draw_ground(self)
 	_draw_crossing_ground()
+	var doomed: Array = _ruin.filter(func(q: Dictionary) -> bool: return not q.turret).map(func(q: Dictionary) -> Dictionary: return q.body)
+	for q: Dictionary in _ruin:
+		if q.turret:
+			_draw_turret(q.body, base)
 	for t: Dictionary in sim.turrets:
 		_draw_turret(t, base)
-	for u: Dictionary in sim.units:
+	for u: Dictionary in sim.units + doomed:
 		_draw_unit_floor(u)
 	for b: Dictionary in sim.bugs:
 		_draw_shadow(stands(b), _bug_dims(b), _bug_air(b))
-	for u: Dictionary in sim.units:
+	for u: Dictionary in sim.units + doomed:
 		if not u.air:
 			_draw_unit(u, base)
 	for b: Dictionary in sim.bugs:
@@ -1183,7 +1211,7 @@ func _draw() -> void:
 	for s: Dictionary in sim.shots:
 		atk.draw_shot(self, s)
 	atk.draw(self)
-	for u: Dictionary in sim.units:
+	for u: Dictionary in sim.units + doomed:
 		if u.air:
 			_draw_unit(u, base)
 	for b: Dictionary in sim.bugs:
@@ -1282,7 +1310,7 @@ func _draw_artifacts(base: Transform2D) -> void:
 	var r := Rect2(px(Vector2(sim.vault.position)), px(Vector2(sim.vault.size)))
 	Pix.box(self, Rect2(r.position + Vector2(0, 2 * T), r.size).grow(2 * T), 0, Color(0, 0, 0, 0.25))
 	Pix.box(self, r.grow(2 * T), 0, AMBER.darkened(0.45))
-	Pix.box(self, r.grow(T), 0, Ui.TRACK if Ui.dark() else Ui.CARD)
+	Pix.box(self, r.grow(T), 0, Ui.TRACK)
 	var over := sim.slot_at(board_at(_mouse)) if held >= 0 else -1
 	for i in sim.artifacts.size():
 		var c := px(sim.slot_pos(i))
@@ -1362,10 +1390,9 @@ func _hp_bar(c: Vector2, w: float, k: float, col: Color) -> void:
 		draw_rect(Rect2(at + Vector2(T, T), Vector2(clampf(n * k, 1.0, n), 1) * T), col)
 
 
-## The plate turrets and sieged units sit on: a touch lighter than the floor in light themes,
-## lighter than the dark floor in dark ones.
+## The plate turrets and sieged units sit on: a touch lighter than the floor.
 func _plate_col() -> Color:
-	return Ui.EMPTY.lerp(Ui.TEXT, 0.1) if not Ui.dark() else Ui.EMPTY.lerp(Ui.TEXT, 0.14)
+	return Ui.EMPTY.lerp(Ui.TEXT, 0.14)
 
 
 ## A square plate of `n` art pixels with stepped corners, an edge and four rivets.
@@ -1377,7 +1404,7 @@ func _plate(c: Vector2, n: int) -> void:
 		return
 	var col := _plate_col()
 	var r := Rect2(Pix.snap(c - Vector2.ONE * n * T / 2.0), Vector2.ONE * n * T)
-	Pix.box(self, r, 2, col.darkened(0.35) if not Ui.dark() else col.lerp(Ui.TEXT, 0.3))
+	Pix.box(self, r, 2, col.lerp(Ui.TEXT, 0.3))
 	Pix.box(self, r.grow(-T), 1, col)
 	draw_rect(Rect2(r.position + Vector2(T, r.size.y - 2 * T), Vector2(r.size.x - 2 * T, T)), col.darkened(0.15))
 	for q: Vector2 in [Vector2(2, 2), Vector2(n - 3, 2), Vector2(2, n - 3), Vector2(n - 3, n - 3)]:
@@ -1403,9 +1430,9 @@ func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 func _draw_shadow(c: Vector2, d: Vector2, air: bool) -> void:
 	var feet := c + Vector2(0, d.y * 0.5 - 2 * T)
 	if air:
-		Pix.oval(self, feet, maxf(3 * T, d.x * 0.28), 1.5 * T, Color(0, 0, 0, 0.38 if Ui.dark() else 0.24))
+		Pix.oval(self, feet, maxf(3 * T, d.x * 0.28), 1.5 * T, Color(0, 0, 0, 0.38))
 	else:
-		Pix.oval(self, feet, maxf(4 * T, d.x * 0.36), 2 * T, Color(0, 0, 0, 0.3 if Ui.dark() else 0.14))
+		Pix.oval(self, feet, maxf(4 * T, d.x * 0.36), 2 * T, Color(0, 0, 0, 0.3))
 
 
 ## What lies under a unit on the ground: its siege plate, mode and range rings, shadow and the
@@ -1428,7 +1455,7 @@ func _draw_unit_floor(u: Dictionary) -> void:
 	_draw_shadow(c, d, u.air)
 	var feet := c + Vector2(0, d.y * 0.5 - 2 * T)
 	if not u.air:
-		anim.draw_stance(self, u.id, feet, maxf(4 * T, d.x * 0.36), Ui.dark())
+		anim.draw_stance(self, u.id, feet, maxf(4 * T, d.x * 0.36))
 	var rx := maxf(6 * T, d.x * 0.45)
 	if u.champion:
 		Pix.ring(self, feet, rx, Color(AMBER, 0.85), 1, 0.5)
@@ -1519,8 +1546,9 @@ func _draw_ui() -> void:
 	var end := _round_card(s.position.x + 20, top)
 	if sim.state == "draft":
 		_button(Rect2(s.end.x - 20 - 92, top, 92, BAR_H), "Menu", "menu")
-		_draw_draft()
-		_artifact_tip()
+		if _ruin_left <= 0.0:
+			_draw_draft()
+			_artifact_tip()
 		if menu:
 			_draw_menu()
 		return
@@ -1549,7 +1577,7 @@ func _draw_ui() -> void:
 		var r := Rect2(Vector2(s.get_center().x - w / 2.0, top + BAR_H + 14), Vector2(w, 50))
 		Ui.panel(ui, r)
 		Ui.text(ui, r.get_center(), _toast.text, Ui.BODY, Ui.TEXT)
-	if sim.over():
+	if sim.over() and _ruin_left <= 0.0:
 		_draw_end()
 	elif menu:
 		_draw_menu()
@@ -1991,23 +2019,14 @@ func _draw_menu() -> void:
 	ui.draw_rect(s, Color(Ui.BG, 0.82))
 	_hits.append([s, "modal"])
 	var c := s.get_center()
-	Ui.panel(ui, Rect2(c - Vector2(190, 180), Vector2(380, 496)))
+	Ui.panel(ui, Rect2(c - Vector2(190, 180), Vector2(380, 408)))
 	Ui.text(ui, c + Vector2(0, -132), "Paused", Ui.HEAD, Ui.TEXT)
 	var rows := [["Resume", "resume"], ["Restart", "restart"], ["Leave", "leave"]]
 	for i in rows.size():
 		_button(Rect2(c + Vector2(-140, -86 + i * 76), Vector2(280, 60)), rows[i][0], rows[i][1], i == 0)
-	for i in Ui.THEMES.size():
-		var t: Dictionary = Ui.THEMES[i]
-		var at := c + Vector2((i - (Ui.THEMES.size() - 1) / 2.0) * 68.0, 186)
-		var r := Rect2(at - Vector2(23, 23), Vector2(46, 46))
-		if i == Ui.theme:
-			Ui.box(ui, r.grow(2 * Ui.P), Ui.ACCENT, 3, Ui.ACCENT, 0)
-		Ui.box(ui, r, Color(t.CARD), 2, Color(t.INK), 0)
-		Ui.box(ui, r.grow(-11), Color(t.BG), 1, Color(t.TEXT), 0)
-		_hits.append([Rect2(at - Vector2(28, 28), Vector2(56, 56)), "theme:%d" % i])
-	Ui.text(ui, c + Vector2(-140, 262), "Zoom speed", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, c + Vector2(-140, 174), "Zoom speed", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	for i in range(1, ZOOM_SPEEDS + 1):
-		var step := Rect2(c + Vector2(-8 + (i - 1) * 16.5, 250), Vector2(14, 24))
+		var step := Rect2(c + Vector2(-8 + (i - 1) * 16.5, 162), Vector2(14, 24))
 		Ui.slot(ui, step, Ui.INK, Ui.ACCENT if i <= zoom_speed else Ui.EMPTY)
 		_hits.append([step.grow_individual(2, 8, 2, 8), "zoom:%d" % i])
 
@@ -2277,8 +2296,7 @@ func _draw_creep() -> void:
 	var n := 16
 	var cells := hi - lo + Vector2i.ONE
 	var img := Image.create(cells.x * n, cells.y * n, false, Image.FORMAT_RGBA8)
-	var dark := Ui.dark()
-	var body := Color(CREEP, 0.5 if dark else 0.42)
+	var body := Color(CREEP, 0.5)
 	var rim := Color(CREEP.darkened(0.35), 0.85)
 	var vein := Color(CREEP.darkened(0.2), 0.7)
 	var speck := Color(CREEP.lightened(0.3), 0.7)

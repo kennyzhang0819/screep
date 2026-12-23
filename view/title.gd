@@ -206,30 +206,29 @@ func _draw_scene() -> void:
 	if _rich != null:
 		_rich.draw(_scene, _wide, _floor_y() / _zoom)
 		return
-	var dark := Ui.dark()
-	var rock := Ui.BG.darkened(0.35) if dark else Ui.BG.darkened(0.1)
-	var floor := Ui.TRACK if dark else Ui.EMPTY
-	var room := floor.lightened(0.05) if dark else Ui.CARD
+	var rock := Ui.BG.darkened(0.35)
+	var floor := Ui.TRACK
+	var room := floor.lightened(0.05)
 	var up := screen.size.y / _zoom
 	_scene.draw_rect(Rect2(-TILE, -up, (_wide + 2.0) * TILE, up * 2.0), rock)
 	var specks := RandomNumberGenerator.new()
 	specks.seed = 3
 	for i in 90:
 		var p := Vector2(specks.randi_range(0, int(_wide * 16.0)), specks.randi_range(int(-up / Pix.T), 0)) * Pix.T
-		_scene.draw_rect(Rect2(p, Vector2(specks.randi_range(1, 3), 1) * Pix.T), rock.lightened(0.05) if dark else rock.darkened(0.06))
+		_scene.draw_rect(Rect2(p, Vector2(specks.randi_range(1, 3), 1) * Pix.T), rock.lightened(0.05))
 	# The room, then the hall the zombies come through.
 	var side := floorf(_wide) - 3.0
 	var t := Pix.T
 	for part: Array in [[Rect2(side, 1, 6, 3), floor], [Rect2(-1, 0, side + 1, ROWS), room]]:
 		var r := Rect2(part[0].position * TILE, part[0].size * TILE)
-		_scene.draw_rect(Rect2(r.position + Vector2(0, 2 * t), r.size).grow(t), Color(0, 0, 0, 0.3 if dark else 0.1))
+		_scene.draw_rect(Rect2(r.position + Vector2(0, 2 * t), r.size).grow(t), Color(0, 0, 0, 0.3))
 		_scene.draw_rect(r.grow(t), Ui.LINE)
 	for part: Array in [[Rect2i(int(side), 1, 6, 3), floor], [Rect2i(-1, 0, int(side) + 1, ROWS), room]]:
 		var cells: Rect2i = part[0]
 		for y in range(cells.position.y, cells.end.y):
 			for x in range(cells.position.x, cells.end.x):
 				var shade: float = 0.0 if (x + y) % 2 == 0 else 0.03
-				_scene.draw_rect(Rect2(Vector2(x, y) * TILE, Vector2.ONE * TILE), part[1].lightened(shade) if dark else part[1].darkened(shade))
+				_scene.draw_rect(Rect2(Vector2(x, y) * TILE, Vector2.ONE * TILE), part[1].lightened(shade))
 		# Rock above a floor shows its face.
 		_scene.draw_rect(Rect2(cells.position.x * TILE - t, cells.position.y * TILE - t, cells.size.x * TILE + 2 * t, 4 * t), rock.darkened(0.25))
 	_fx.draw_ground(_scene)
@@ -242,7 +241,7 @@ func _draw_scene() -> void:
 	for b: Array in bodies:
 		var d := Sprites.dims(b[2], TILE)
 		var feet: Vector2 = b[1].pos * TILE + Vector2(0, d.y * 0.5 - 2 * t)
-		Pix.oval(_scene, feet, d.x * (0.28 if b[2] in FLYERS else 0.36), 2 * t, Color(0, 0, 0, 0.3 if dark else 0.14))
+		Pix.oval(_scene, feet, d.x * (0.28 if b[2] in FLYERS else 0.36), 2 * t, Color(0, 0, 0, 0.3))
 	for b: Array in bodies:
 		var at := Pix.snap(b[1].pos * TILE - Vector2(0, _lift(b[2])))
 		var foe: bool = b[2] == "basic"

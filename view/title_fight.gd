@@ -324,9 +324,9 @@ func _flight(s: Dictionary) -> Array:
 
 
 ## The room and its hall, `up` tiles of hull above them, as one texture; rebuilt when the window's
-## shape or the theme changes. `side` is the column the room ends at.
+## shape changes. `side` is the column the room ends at.
 func _ground(ci: CanvasItem, side: int, wide: int, up: int) -> void:
-	var key := "%d %d %d %d" % [side, wide, up, Ui.theme]
+	var key := "%d %d %d" % [side, wide, up]
 	if key != _floor_key:
 		_floor_key = key
 		var off := Vector2i(4, up + 2)
@@ -355,7 +355,7 @@ func draw(ci: CanvasItem, wide: float, up: float) -> void:
 	for b: Array in bodies:
 		var d := Rich.dims(b[1].kind)
 		if b[1].kind != "hive":
-			Pix.oval(ci, b[1].pos * TILE + Vector2(0, d.y * 0.5 - 2 * T), d.x * (0.28 if b[1].kind in FLYERS else 0.36), 2 * T, Color(0, 0, 0, 0.3 if Ui.dark() else 0.16))
+			Pix.oval(ci, b[1].pos * TILE + Vector2(0, d.y * 0.5 - 2 * T), d.x * (0.28 if b[1].kind in FLYERS else 0.36), 2 * T, Color(0, 0, 0, 0.3))
 	for b: Array in bodies:
 		if b[1].kind in FLYERS:
 			_loose(ci)

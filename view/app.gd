@@ -1,6 +1,6 @@
 extends Node
 ## The shell around the game: the title page and squad runs. Only one screen lives at a time; each
-## tells the shell where to go next by signal. The shell keeps the theme and the unlocks on disk.
+## tells the shell where to go next by signal. The shell keeps the settings and the unlocks on disk.
 
 const Ui := preload("res://view/ui.gd")
 const Progress := preload("res://view/progress.gd")
@@ -18,9 +18,7 @@ var current := "" # title or squad
 
 
 func _ready() -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(settings)
-	Ui.set_theme(int(cfg.get_value("view", "theme", Ui.DEFAULT_THEME)))
+	RenderingServer.set_default_clear_color(Ui.BG)
 	# The rich style, unless `-- style=old`; F10 flips it in play.
 	Rich.enable(not "style=old" in OS.get_cmdline_user_args())
 	show_title()
@@ -53,7 +51,6 @@ func play_run() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings)
 	view.zoom_speed = clampi(int(cfg.get_value("view", "zoom_speed", SquadView.ZOOM_SPEED)), 1, SquadView.ZOOM_SPEEDS)
-	view.themed.connect(_keep.bind("theme"))
 	view.zoom_picked.connect(_keep.bind("zoom_speed"))
 	_swap(view, "squad")
 

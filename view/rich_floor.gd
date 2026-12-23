@@ -1,8 +1,8 @@
 extends RefCounted
 ## The deck under the rich style's rooms: plates, seals, walls, the hull outside, high ground, tar,
 ## creep and gun pads, put together from the pieces tools/pixel/rich/icons.py draws (art/rich/fx/deck_*).
-## The pieces are drawn in named tones and take their colours from the theme here. Everything is built
-## into one image per ground, theme or creep change, never per frame.
+## The pieces are drawn in named tones and take their colours here. Everything is built
+## into one image per ground or creep change, never per frame.
 
 const Rich := preload("res://view/rich.gd")
 const Ui := preload("res://view/ui.gd")
@@ -22,87 +22,67 @@ const LAID := [
 const PLAIN := [0, 10, 11] # big plates with nothing cut in them, under seals
 const FEW := {"wide": [0, 0, 7, 7, 0, 7, 1, 6, 2, 3, 4, 5], "tall": [0, 0, 7, 7, 0, 7, 1, 6, 2, 3, 4, 5], "small": [0, 0, 6, 7, 6, 7, 1, 5, 2, 3, 4]}
 
-static var _theme := -1
+const EDGE := Color("6f675e") # metal of the walls
 static var _info := {} # sheet -> its entry in fx/icons.json: cell, names of its rows, counts, tones
-static var _sheets := {} # sheet -> its Image in this theme's colours
+static var _sheets := {} # sheet -> its Image in the game's colours
 static var _pads := {} # width in art pixels -> gun pad, and "stand" for an artifact's
 static var _cards := {} # layout id -> the room drawn whole, for the draft
 
 
 ## Whether the board is drawn this way: the style is on and its pieces are there.
-const EDGES := ["94a3b8", "8a94a4", "6f675e", "4f5a6d"] # metal of the walls, per theme
-
-
-static func _edge() -> Color:
-	return Color(EDGES[Ui.theme])
-
-
 static func on() -> bool:
 	if Rich.on and _info.is_empty():
 		_info = Rich._json("fx/icons.json")
 	return Rich.on and _info.has("deck_slab")
 
 
-static func _sync() -> void:
-	if _theme != Ui.theme:
-		_theme = Ui.theme
-		_sheets.clear()
-		_pads.clear()
-		_cards.clear()
-
-
 # --- colours ---
 
 static func hall_col() -> Color:
-	return Ui.TRACK if Ui.dark() else Ui.EMPTY.lerp(Ui.TEXT, 0.09)
+	return Ui.TRACK
 
 
 static func room_col() -> Color:
-	return Ui.TRACK.lightened(0.05) if Ui.dark() else Ui.CARD.lerp(Ui.TEXT, 0.08)
+	return Ui.TRACK.lightened(0.05)
 
 
 static func rock_col() -> Color:
-	return Ui.BG.darkened(0.35) if Ui.dark() else Ui.BG.darkened(0.16)
+	return Ui.BG.darkened(0.35)
 
 
-## Tone name -> colour. Floor tones lie over the theme's floor as light and dark; built things step
-## from the theme's edge colour toward its text or its card.
+## Tone name -> colour. Floor tones lie over the floor as light and dark; built things step
+## from EDGE toward the text or the lines.
 static func _tones() -> Dictionary:
-	var dark := Ui.dark()
 	var room := room_col()
 	var t := {}
 	var steps := func(pre: String, col: Color, alphas: Array) -> void:
 		for i in alphas.size():
 			t["%s%d" % [pre, i + 1]] = Color(col, alphas[i])
-	steps.call("d", Color.BLACK if dark else Ui.TEXT, [0.1, 0.2, 0.36, 0.55] if dark else [0.045, 0.1, 0.19, 0.34])
-	steps.call("l", Ui.TEXT if dark else Color.WHITE, [0.035, 0.07, 0.13] if dark else [0.35, 0.65, 0.95])
-	steps.call("s", Color.BLACK if dark else Ui.TEXT, [0.12, 0.24, 0.38] if dark else [0.07, 0.14, 0.24])
-	steps.call("b", Color("d99a3c") if dark else Color("94601c"), [0.1, 0.2, 0.34] if dark else [0.12, 0.26, 0.42])
-	steps.call("o", Color.BLACK if dark else Ui.TEXT, [0.16, 0.32] if dark else [0.05, 0.1])
-	t.o3 = Color(Ui.TEXT if dark else Color.WHITE, 0.03 if dark else 0.14)
-	t.o4 = Color(Ui.TEXT if dark else Color.WHITE, 0.07 if dark else 0.26)
+	steps.call("d", Color.BLACK, [0.1, 0.2, 0.36, 0.55])
+	steps.call("l", Ui.TEXT, [0.035, 0.07, 0.13])
+	steps.call("s", Color.BLACK, [0.12, 0.24, 0.38])
+	steps.call("b", Color("d99a3c"), [0.1, 0.2, 0.34])
+	steps.call("o", Color.BLACK, [0.16, 0.32])
+	t.o3 = Color(Ui.TEXT, 0.03)
+	t.o4 = Color(Ui.TEXT, 0.07)
 	steps.call("a", Color("e8581c"), [0.16, 0.34])
-	steps.call("n", Color("35a860"), [0.22, 0.42] if dark else [0.28, 0.55])
-	var w: Array
-	if dark:
-		w = [Ui.BG.darkened(0.45), Ui.BG.lerp(Ui.LINE, 0.4), Ui.LINE.lerp(_edge(), 0.12), Ui.LINE.lerp(_edge(), 0.62), _edge().lerp(Ui.TEXT, 0.16), _edge().lerp(Ui.TEXT, 0.45)]
-	else:
-		w = [_edge().darkened(0.5), _edge().darkened(0.16), _edge().lerp(Ui.LINE, 0.3), _edge().lerp(Ui.LINE, 0.7), Ui.LINE.lerp(Color.WHITE, 0.35), Color.WHITE]
+	steps.call("n", Color("35a860"), [0.22, 0.42])
+	var w := [Ui.BG.darkened(0.45), Ui.BG.lerp(Ui.LINE, 0.4), Ui.LINE.lerp(EDGE, 0.12), Ui.LINE.lerp(EDGE, 0.62), EDGE.lerp(Ui.TEXT, 0.16), EDGE.lerp(Ui.TEXT, 0.45)]
 	for i in 6:
 		t["w%d" % i] = w[i]
 	var gold := [Color("5c3315"), Color("9a5f20"), Color("d49a35"), Color("f5d678")]
 	for i in 4:
 		t["g%d" % (i + 1)] = gold[i].lerp(w[i + 1], 0.35)
-	var h := [Ui.LINE.lerp(_edge(), 0.4), room.lerp(_edge(), 0.2), room.lerp(_edge(), 0.36), room.lerp(_edge(), 0.62)] if dark else [w[3], room.lerp(_edge(), 0.3), room.lerp(Color.WHITE, 0.55), Color.WHITE]
+	var h := [Ui.LINE.lerp(EDGE, 0.4), room.lerp(EDGE, 0.2), room.lerp(EDGE, 0.36), room.lerp(EDGE, 0.62)]
 	for i in 4:
 		t["h%d" % (i + 1)] = h[i]
 	var rot := [Color("3a2170"), Color("3a2170"), Color("653aae"), Color("7ea253")]
 	for i in 4:
-		t["r%d" % (i + 1)] = Color(rot[i], [0.32, 0.5, 0.62, 0.8][i] if dark else [0.22, 0.38, 0.55, 0.9][i])
+		t["r%d" % (i + 1)] = Color(rot[i], [0.32, 0.5, 0.62, 0.8][i])
 	var flesh := [Color("24101f"), Color("3d2232"), Color("543345"), Color("6b4653"), Color("8d6468"), Color("b89a8a")]
 	for i in 6:
-		t["k%d" % i] = Color(flesh[i].lerp(room, 0.08 if dark else 0.3), 0.94)
-	t.r5 = Color("8a3a48").lerp(room, 0.1 if dark else 0.25)
+		t["k%d" % i] = Color(flesh[i].lerp(room, 0.08), 0.94)
+	t.r5 = Color("8a3a48").lerp(room, 0.1)
 	return t
 
 
@@ -207,7 +187,6 @@ static func _empty(size: Vector2i, off: Vector2i) -> Dictionary:
 ## A layout from data/squad/rooms drawn whole in the middle of `cells` cells of hull, with a stub of hall
 ## on each side.
 static func card(id: String, cells: Vector2i) -> Texture2D:
-	_sync()
 	var key := "%s %s" % [id, cells]
 	if not _cards.has(key):
 		var lay: Dictionary = D.ROOMS[id]
@@ -243,7 +222,6 @@ static func card(id: String, cells: Vector2i) -> Texture2D:
 
 ## The whole ground as art pixels: hull, floors, seals, walls and what is built into the floor.
 static func paint(p: Dictionary) -> Image:
-	_sync()
 	var size: Vector2i = p.size
 	var walk: PackedByteArray = p.walk
 	var feature: PackedByteArray = p.feature
@@ -324,7 +302,7 @@ static func _hull(img: Image, p: Dictionary) -> void:
 		edge = next
 	p.solid = _solid(p)
 	var rock := rock_col()
-	var near := rock.lerp(_edge(), 0.16)
+	var near := rock.lerp(EDGE, 0.16)
 	for y in size.y:
 		for x in size.x:
 			var k := x + y * size.x
@@ -575,7 +553,6 @@ static func _skin(img: Image, kind: String, piece: String, v: int, c: Vector2i, 
 
 ## Creep as one texture and the cells it covers: {tex, rect}; empty where there is none.
 static func creep(sim: Object) -> Dictionary:
-	_sync()
 	var size: Vector2i = sim.size
 	var cells: PackedByteArray = sim.creep
 	var lo := size
@@ -613,7 +590,6 @@ static func creep(sim: Object) -> Dictionary:
 
 ## The stand an artifact is set on.
 static func stand() -> Texture2D:
-	_sync()
 	if not _pads.has("stand"):
 		var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
 		_lay(img, "deck_set", "stand", 0, Vector2i.ZERO)
@@ -623,7 +599,6 @@ static func stand() -> Texture2D:
 
 ## The plate under a gun, `n` art pixels wide.
 static func pad(n: int) -> Texture2D:
-	_sync()
 	n = maxi(16, n)
 	if not _pads.has(n):
 		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
