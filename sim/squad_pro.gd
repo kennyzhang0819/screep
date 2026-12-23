@@ -34,7 +34,7 @@ func act(sim: Squad) -> void:
 			_since = sim.tick
 			_spend(sim)
 			_form(sim)
-		if sim.tick % 6 == 0 and (_walk(sim) or sim.tick - _since > WAIT * Squad.TICK_HZ):
+		if sim.tick % 3 == 0 and (_walk(sim) or sim.tick - _since > WAIT * Squad.TICK_HZ):
 			_dig_in(sim)
 			sim.ready()
 		return

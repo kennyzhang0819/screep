@@ -117,44 +117,64 @@ static func gait(id: int, time: float, speed: float) -> float:
 ## Which animation of a rich sheet a body shows, and its frame. `o`: face, ready (the sim's wind-up
 ## share), walking, busy (holding aim between shots), loop (streaming or healing), sieged, time, speed.
 func clip(kind: String, id: int, o: Dictionary) -> Array:
-	var pre := "s_" if o.get("sieged", false) and Rich.count(kind, "s_idle") > 0 else ""
-	var aim := "@%d" % Rich.aim(o.face)
-	var pick := func(n: String) -> String:
-		return pre + n if pre != "" else n + aim if Rich.count(kind, n + aim) > 0 else n
+	var pre: bool = o.get("sieged", false) and Rich.count(kind, "s_idle") > 0
+	var aim := Rich.aim(o.face)
 	var time: float = o.time
 	if o.get("loop", false):
-		var n: String = pick.call("loop")
-		if Rich.count(kind, n) > 0:
-			return [n, int(time * 14.0)]
+		var c := _clip(kind, "loop", aim, pre)
+		if c[1] > 0:
+			return [c[0], int(time * 14.0)]
 	if _act.has(id):
 		var t: float = _act[id].t
-		var draw: String = pick.call("wind")
-		if t < 0.0 and Rich.count(kind, draw) > 0:
-			return [draw, mini(Rich.count(kind, draw) - 1, int((1.0 + t / CAST) * Rich.count(kind, draw)))]
-		var hit: String = pick.call("hit")
-		var n := Rich.count(kind, hit)
-		for i in n:
+		var draw := _clip(kind, "wind", aim, pre) if t < 0.0 else []
+		if t < 0.0 and draw[1] > 0:
+			return [draw[0], mini(draw[1] - 1, int((1.0 + t / CAST) * draw[1]))]
+		var hit := _clip(kind, "hit", aim, pre)
+		for i: int in hit[1]:
 			if t < HIT_AT[mini(i, 2)]:
-				return [hit, i]
-		var rest: String = pick.call("rest")
-		var m := Rich.count(kind, rest)
-		if m > 0:
-			return [rest, mini(m - 1, int((t - HIT_AT[2]) / (STRIKE + RECOVER - HIT_AT[2]) * m))]
+				return [hit[0], i]
+		var rest := _clip(kind, "rest", aim, pre)
+		if rest[1] > 0:
+			return [rest[0], mini(rest[1] - 1, int((t - HIT_AT[2]) / (STRIKE + RECOVER - HIT_AT[2]) * rest[1]))]
 	var ready: float = o.get("ready", 0.0)
 	if ready > 0.0:
-		var wind: String = pick.call("wind")
-		var n := Rich.count(kind, wind)
+		var wind := _clip(kind, "wind", aim, pre)
+		if wind[1] > 0:
+			return [wind[0], mini(wind[1] - 1, int(ready * wind[1]))]
+	if o.get("walking", false):
+		var walk := "s_walk" if pre and Rich.count(kind, "s_walk") > 0 else "walk"
+		var n := Rich.count(kind, walk)
 		if n > 0:
-			return [wind, mini(n - 1, int(ready * n))]
-	var walk := pre + "walk" if Rich.count(kind, pre + "walk") > 0 else "walk"
-	if o.get("walking", false) and Rich.count(kind, walk) > 0:
-		return [walk, int(gait(id, time, o.get("speed", 3.0)) * Rich.count(kind, walk))]
+			return [walk, int(gait(id, time, o.get("speed", 3.0)) * n)]
 	if o.get("busy", false):
-		var hold: String = pick.call("hold")
-		if Rich.count(kind, hold) > 0:
-			return [hold, int(time * 6.0 + id)]
-	var idle := pre + "idle"
+		var hold := _clip(kind, "hold", aim, pre)
+		if hold[1] > 0:
+			return [hold[0], int(time * 6.0 + id)]
+	var idle := "s_idle" if pre else "idle"
 	return [idle, int(time * (14.0 if o.get("flying", false) else 5.0 if Rich.count(kind, idle) > 2 else 1.8) + id * 0.37)]
+
+
+static var _clips := {} # kind -> {clip name -> per aim, then per aim while sieged: [the name in its sheet, frames]}
+
+
+## The clip `name` of a kind as it is turned: the one for its aim if it has one.
+static func _clip(kind: String, name: String, aim: int, sieged: bool) -> Array:
+	if not _clips.has(kind):
+		_clips[kind] = {}
+	var of: Dictionary = _clips[kind]
+	if not of.has(name):
+		var all: Array = []
+		for i in Rich.AIMS.size() * 2:
+			var turned := "%s@%d" % [name, i]
+			var n := "s_" + name if i >= Rich.AIMS.size() else turned if Rich.count(kind, turned) > 0 else name
+			all.append([n, Rich.count(kind, n)])
+		of[name] = all
+	return of[name][aim + (Rich.AIMS.size() if sieged else 0)]
+
+
+## Whether a body is neither striking, flinching nor taking a stance: it only stands or walks.
+func calm(id: int) -> bool:
+	return not (_act.has(id) or _hurt.has(id) or _held.has(id))
 
 
 ## Offset (pixels), tilt (radians) and tint for a body this frame; `tile` is one tile in pixels.

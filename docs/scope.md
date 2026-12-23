@@ -61,7 +61,7 @@ Built as "Lights Out" (`data/rooms/lights_out.json`, stats in `sim/defs.gd`). Di
 ## Tech
 
 - **Godot 4.8, GDScript, GL Compatibility renderer** (runs on desktop, mobile and web exports from one project). Chosen as an experiment after oxare's web stack; 2D top-down needs nothing more.
-- **Sim/view split.** `sim/` is plain `RefCounted` GDScript: whole game state, fixed 60 Hz tick, seeded RNG, no nodes. `view/` reads it and draws. This keeps fast-forward trivial, enables replays, and lets `tests/check.gd` play every level headlessly.
+- **Sim/view split.** `sim/` is plain `RefCounted` GDScript: whole game state, fixed 30 Hz tick, seeded RNG, no nodes. `view/` reads it and draws. This keeps fast-forward trivial, enables replays, and lets `tests/check.gd` play every level headlessly.
 - **Grid:** tile grid for building and clutter; monsters follow a `Curve2D` through path waypoints.
 - **Data-driven:** towers, monsters, waves, rooms as JSON in `data/`; the editor writes the same JSON.
 - **Art:** procedural `_draw()` shapes first; swap in sprites later if wanted.

@@ -1,6 +1,6 @@
 # StarCraft II controls and movement: an implementer's spec
 
-For the squad mode (`sim/squad*.gd`, `view/squad_view.gd`): a fixed 60 Hz deterministic sim where units are circles. Each item gives SC2's behaviour, numbers where known, and an **Implement as** line.
+For the squad mode (`sim/squad*.gd`, `view/squad_view.gd`): a fixed 30 Hz deterministic sim where units are circles. Each item gives SC2's behaviour, numbers where known, and an **Implement as** line.
 
 How sure each part is:
 - **[data]**: read from Blizzard's exported balance data (s2protocol `BalanceData` JSON, build 95248), e.g. [Marine.json](https://docs.rs/crate/s2protocol/3.5.3/source/assets/BalanceData/95248/Marine.json).

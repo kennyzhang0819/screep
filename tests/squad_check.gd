@@ -1,6 +1,6 @@
 extends SceneTree
 ## Squad defense: rules in the sim, then RTS controls through the real view.
-## godot --headless --path . -s tests/squad_check.gd            (quick, under a minute)
+## godot --headless --path . -s tests/squad_check.gd            (about four minutes; `part=` and `kit=` run shares side by side, under one)
 ## godot --headless --path . -s tests/squad_check.gd -- full    (adds a whole scripted run, ~20 min)
 
 const Squad := preload("res://sim/squad.gd")
@@ -228,7 +228,7 @@ func check_behind_walls() -> void:
 					b.taunt_t = 1e6
 				var from := sim.flow_at(b.pos)
 				var bit := false
-				for t in 60 * (35 if pull else 15):
+				for t in Squad.TICK_HZ * (35 if pull else 15):
 					sim.step()
 					sim.events.clear()
 					bit = bit or b.biting
@@ -764,7 +764,7 @@ func check_micro() -> void:
 	for i in 8:
 		movers.append(wall._add_unit("archer", room3.lo + Vector2(1.0 + i * 1.2, 1.0)).id)
 	wall.order(movers, "move", room3.centre)
-	run(wall, 12.0)
+	run(wall, 18.0)
 	var parked: Array = wall.units.map(func(x: Dictionary) -> Vector2: return x.pos)
 	run(wall, 1.0)
 	var wall_drift := 0.0
@@ -1525,7 +1525,7 @@ func check_hits() -> void:
 				var at: Vector2 = b.pos
 				if s.role != "heal":
 					sim.order([u.id], "attack", at, b.id)
-				for i in 150:
+				for i in int(2.5 * Squad.TICK_HZ):
 					b.pos = at
 					b.was = at
 					sim.step()
@@ -1876,7 +1876,7 @@ func check_turrets() -> void:
 	sim.state = "wave"
 	sim._queue = ["basic"]
 	sim._spawn_t = 999.0
-	run(sim, D.UNITS.bombardier.ability.life)
+	run(sim, D.UNITS.bombardier.ability.life + 0.1)
 	expect(sim.turrets.filter(func(x: Dictionary) -> bool: return x.kind == "mortar").is_empty(), "a built turret falls when its time is up")
 
 
@@ -2055,7 +2055,7 @@ func check_passives() -> void:
 		return range(hurt).map(func(i: int) -> float: return sick[i].hp - was[i])
 	var alone: Array = healed.call(1, 1)
 	var trio: Array = healed.call(3, 1)
-	expect(alone[0] > 60.0 and absf(trio[0] - alone[0]) < 8.0, "three medics heal one unit no faster than one does (%.0f and %.0f)" % [trio[0], alone[0]])
+	expect(alone[0] > 60.0 and trio[0] < alone[0] + 8.0, "three medics heal one unit no faster than one does (%.0f and %.0f)" % [trio[0], alone[0]])
 	var two: Array = healed.call(2, 2)
 	expect(two.min() > 50.0, "two medics see to two units at once (%s)" % [two])
 	var spot := sim._add_unit("spotter", c + Vector2(-1, 0), 1, 1)
@@ -2479,7 +2479,7 @@ func check_controls() -> void:
 	var from: int = sim.tick
 	for i in 30:
 		v._process(1.0 / 60.0)
-	expect(v.speed == 2.0 and absi(sim.tick - from - 60) <= 2, "at x2 the game runs twice as fast (%d ticks)" % (sim.tick - from))
+	expect(v.speed == 2.0 and absi(sim.tick - from - Squad.TICK_HZ) <= 2, "at x2 the game runs twice as fast (%d ticks)" % (sim.tick - from))
 	v.speed = 1.0
 	v.admin = false
 	v.paused = true

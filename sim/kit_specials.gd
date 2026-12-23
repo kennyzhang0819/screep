@@ -3,7 +3,8 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
+const TICKS := ["incubate", "scapegoat"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
 const PAD := 2.0 # a wall block keeps this far from the middle of a landing pad
 const RIM := 2 # and this many cells from the crystal
 const RING := [Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1)]
@@ -202,12 +203,12 @@ static func _aside(sim: RefCounted, p: Vector2, c: Vector2i, room: int) -> Vecto
 static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) -> void:
 	if p.has("incubate"):
 		_brood(sim, u)
-	elif p.has("scapegoat") and (sim.tick + u.id) % 6 == 0:
+	elif p.has("scapegoat") and (sim.tick + u.id) % 3 == 0:
 		for v: Dictionary in sim.units:
 			if v.id != u.id and (v.get("goat", -1) == u.id or v.get("goat_t", -1) < sim.tick) and v.pos.distance_to(u.pos) <= p.scapegoat.radius \
 				and not sim.ustats(v).get("passive", {}).has("scapegoat"):
 				v.goat = u.id
-				v.goat_t = sim.tick + 7
+				v.goat_t = sim.tick + 4
 
 
 # --- hero egg ---

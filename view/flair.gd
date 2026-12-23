@@ -17,6 +17,7 @@ const WHEELS := ["buggy", "outrider", "torcher"]
 const HOVER := ["rover", "lancer", "command_car"]
 const JETS := {"hauler": "ice", "skiff": "fire", "freighter": "ice", "pollen_mother": "gold", "hacker": "ice", "ambulance": "ice", "skyhawk": "fire", "bomber": "ice", "cruiser": "fire",
 	"kite_bloom": "ice", "dew_lens": "cyan", "snapvine": "red", "seed_gate": "cyan", "storm_lotus": "ice", "canopy_ark": "gold"}
+const LAYER := {"puff": 0, "puff_s": 0, "smoke": 0, "curl": 1, "fire": 1, "mist": 1} # which particles go under which; the rest on top
 const BITS := 220 # pieces of the dead lying about at most
 
 var bits: Array = [] # {row, p (ground, board px), v, z, vz, turn, spin, t, life}
@@ -568,10 +569,12 @@ func tick(dt: float) -> void:
 			_storm(v.px(z.pos), z.radius * TILE, "leaf" if z.slow > 0.0 else "cyan" if z.radius > 2.2 else "gold", dt * room)
 	for b: Dictionary in v.sim.bugs:
 		# One in four scuffs the floor, so a horde raises dust without filling the budget.
+		if b.biting:
+			continue
 		var big: bool = D.BUGS[b.kind].weight == "heavy"
 		if D.BUGS[b.kind].get("air", false):
 			continue
-		if (big or b.id % 4 == 0) and not b.biting:
+		if big or b.id % 4 == 0:
 			_step(b.id, v.px(b.pos) + Vector2(0, 40 if big else 26), D.BUGS[b.kind].speed, b.aim, 6 if big else 1)
 	for g: Dictionary in bits:
 		g.t += dt
@@ -804,9 +807,23 @@ func draw(ci: CanvasItem) -> void:
 				_heal_beam(ci, unit_tip(u), v.px(v._unit_drawn(to)), HOLY if u.kind == "angel" else HEAL)
 	for z: Dictionary in sim.zones:
 		_zone_over(ci, z)
+	var layers: Array = [[], [], []]
+	for q: Dictionary in parts:
+		if q.delay <= 0.0 and view.has_point(q.p):
+			layers[LAYER.get(q.k, 2)].append(q)
+	# Dust is most of what flies, so it goes straight to the canvas.
+	var specks := Rich.fx_tex("dust")
+	var cell := Rich.fx_cell("dust")
+	var side := Vector2.ONE * cell * T
+	var step := Pix.step
 	for pass_no in 3:
-		for q: Dictionary in parts:
-			if q.delay <= 0.0 and (0 if q.k in ["puff", "puff_s", "smoke"] else 1 if q.k in ["curl", "fire", "mist"] else 2) == pass_no and view.has_point(q.p):
+		for q: Dictionary in layers[pass_no]:
+			if q.k == "dust":
+				var fin: float = minf(0.999, q.t / q.life)
+				var shape: int = (q.seed % 3) * 3 + mini(2, q.s + int(fin * (3 - q.s)))
+				var at: Vector2 = q.p - side / 2.0
+				ci.draw_texture_rect_region(specks, Rect2((at / step + Vector2(0.25, 0.25)).floor() * step, side), Rect2(shape * cell, int(q.rot) * cell, cell, cell))
+			else:
 				_draw_part(ci, q)
 		if pass_no == 1:
 			for e: Dictionary in fxs:
@@ -820,9 +837,6 @@ func draw(ci: CanvasItem) -> void:
 func _draw_part(ci: CanvasItem, q: Dictionary) -> void:
 	var fin: float = minf(0.999, q.t / q.life)
 	match q.k:
-		"dust":
-			var size := mini(2, q.s + int(fin * (3 - q.s)))
-			Rich.fx(ci, "dust", int(q.rot), (q.seed % 3) * 3 + size, q.p, v.fx.base)
 		"puff", "puff_s":
 			Rich.fx(ci, q.k, int(q.rot), int(fin * 6.0), q.p, v.fx.base)
 		"curl":

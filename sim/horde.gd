@@ -3,7 +3,7 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
+const DT := D.DT
 const SEEN := 0.3 # seconds a unit stays seen after the last look
 const BORED := 12.0 # seconds of biting after which a ghoul leaves the troops for the hive, or one nobody can hit would never end a round
 const GRAVES := 60 # fallen remembered at most
@@ -52,7 +52,7 @@ static func spots() -> PackedVector2Array:
 
 ## Once a tick for a bug that is free to act.
 static func tick(sim: RefCounted, b: Dictionary, s: Dictionary) -> void:
-	if s.has("sees") and (sim.tick + b.id) % 6 == 0:
+	if s.has("sees") and (sim.tick + b.id) % 3 == 0:
 		for u: Dictionary in sim.units:
 			if u.pos.distance_to(b.pos) <= s.sees:
 				u.seen = SEEN
@@ -66,7 +66,7 @@ static func tick(sim: RefCounted, b: Dictionary, s: Dictionary) -> void:
 static func waits(sim: RefCounted, b: Dictionary, s: Dictionary) -> bool:
 	if not s.has("keeps"):
 		return false
-	if (sim.tick + b.id) % 10 == 0:
+	if (sim.tick + b.id) % 5 == 0:
 		# Only with a crowd to stand behind, or a round would never end.
 		b.back = sim.bugs.any(func(o: Dictionary) -> bool: return not D.BUGS[o.kind].has("keeps") and o.pos.distance_to(b.pos) < s.keeps * 1.5) \
 			and sim.units.any(func(u: Dictionary) -> bool: return not sim.hidden(u) and u.pos.distance_to(b.pos) <= s.keeps)

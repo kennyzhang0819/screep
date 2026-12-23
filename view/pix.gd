@@ -9,6 +9,8 @@ const OVAL := -1
 
 static var step := 1.0 # board units per screen pixel; the view sets it
 static var _shapes := {} # Vector4i(width, height, corner or OVAL, 1 for an outline) -> its rectangles
+static var _drawn := {} # the same key -> how often it was drawn, then its place on the sheet, or -1 when it has none
+const WORTH := 6 # a shape drawn this often goes on the sheet as one picture instead of a pile of rectangles
 
 
 ## `p` on a whole screen pixel. The cut is off the half, so two parts of one body that sit half a
@@ -72,10 +74,10 @@ static func _oval(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, 
 	var size := Vector2(maxf(rx, T * 0.5), maxf(ry, T * 0.5)) * 2.0
 	if exact:
 		var n := Vector2i((size / T).round())
-		_stamp(ci, _shape(n, OVAL, hollow), c - size / 2.0, size / Vector2(n), col)
+		_stamp_shape(ci, n, OVAL, hollow, c - size / 2.0, size / Vector2(n), col)
 	else:
 		var n := Vector2i((size / (2.0 * T)).round().max(Vector2.ONE)) * 2
-		_stamp(ci, _shape(n, OVAL, hollow), snap(c - Vector2(n) * T / 2.0), Vector2(T, T), col)
+		_stamp_shape(ci, n, OVAL, hollow, snap(c - Vector2(n) * T / 2.0), Vector2(T, T), col)
 
 
 ## A rectangle with stepped corners `rad` art pixels deep.
@@ -91,7 +93,7 @@ static func box_line(ci: CanvasItem, r: Rect2, rad: int, col: Color, w := 1) -> 
 static func _box(ci: CanvasItem, r: Rect2, rad: int, col: Color, hollow: bool) -> void:
 	var n := Vector2i((r.size / T).round())
 	if n.x > 0 and n.y > 0:
-		_stamp(ci, _shape(n, rad, hollow), snap(r.position), r.size / Vector2(n), col)
+		_stamp_shape(ci, n, rad, hollow, snap(r.position), r.size / Vector2(n), col)
 
 
 ## Part of a circle's outline, from angle `a0` through `sweep` radians, one block per step.
@@ -151,6 +153,49 @@ static func tri(ci: CanvasItem, p: Vector2, angle: float, width: float, length: 
 static func _stamp(ci: CanvasItem, rects: Array, at: Vector2, unit: Vector2, col: Color) -> void:
 	for r: Rect2 in rects:
 		ci.draw_rect(Rect2(at + r.position * unit, r.size * unit), col)
+
+
+static func _stamp_shape(ci: CanvasItem, n: Vector2i, rad: int, hollow: bool, at: Vector2, unit: Vector2, col: Color) -> void:
+	var key := Vector4i(n.x, n.y, rad, int(hollow))
+	var seen: Variant = _drawn.get(key, 0)
+	if seen is Rect2:
+		ci.draw_texture_rect_region(_sheet, Rect2(at, Vector2(n) * unit), seen, col)
+		return
+	var rects := _shape(n, rad, hollow)
+	if rects.size() > 2 and seen >= 0:
+		_drawn[key] = seen + 1
+		if seen + 1 >= WORTH:
+			_keep(key, rects, n)
+	_stamp(ci, rects, at, unit, col)
+
+
+const SHEET := 512
+static var _sheet: CanvasTexture # every shape worth keeping, white, on one sheet so they are drawn in one go
+static var _sheet_img: Image
+static var _pen := Vector2i.ONE # where the next one goes, in rows as tall as their tallest
+static var _row := 0
+
+
+## Puts a shape on the sheet; one there is no room for stays rectangles.
+static func _keep(key: Vector4i, rects: Array, n: Vector2i) -> void:
+	if _sheet == null:
+		_sheet_img = Image.create(SHEET, SHEET, false, Image.FORMAT_RGBA8)
+		_sheet_img.fill(Color(1, 1, 1, 0))
+		_sheet = CanvasTexture.new()
+		_sheet.diffuse_texture = ImageTexture.create_from_image(_sheet_img)
+		_sheet.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if _pen.x + n.x + 1 > SHEET:
+		_pen = Vector2i(1, _pen.y + _row + 1)
+		_row = 0
+	if n.x > SHEET / 4 or n.y > SHEET / 4 or _pen.y + n.y + 1 > SHEET:
+		_drawn[key] = -1
+		return
+	for r: Rect2 in rects:
+		_sheet_img.fill_rect(Rect2i(Vector2i(r.position) + _pen, Vector2i(r.size)), Color.WHITE)
+	(_sheet.diffuse_texture as ImageTexture).update(_sheet_img)
+	_drawn[key] = Rect2(_pen, n)
+	_pen.x += n.x + 1
+	_row = maxi(_row, n.y)
 
 
 ## An ellipse (`rad` OVAL) or a rectangle with stepped corners, `n` art pixels across and down.

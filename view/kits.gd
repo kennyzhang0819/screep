@@ -45,6 +45,8 @@ var v: Node2D:
 		v = to
 		for x: RefCounted in extras:
 			x.v = to
+		_markers = extras.filter(func(x: RefCounted) -> bool: return x.has_method("on_bug"))
+var _markers: Array = [] # the extras that draw something on bugs
 var extras: Array = EXTRAS.map(func(x: GDScript) -> RefCounted: return x.new()) # the later units' own looks
 var _time := 0.0
 var _high := {} # unit id -> 0 on the floor to 1 in the air, while it differs from where it belongs
@@ -428,7 +430,8 @@ func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
 	if not sh.is_empty() and sh.get("t", 1.0) > 0.0:
 		if randf() < 24.0 * dt * room:
 			v.atk.dust(v.px(sh.pos) + Vector2(randf_range(-6, 6), randf_range(-4, 18)), "purple", 1, 20.0, {"life": 0.5, "lift": -20.0})
-	if room <= 0.0:
+	# Most units have nothing of this to show.
+	if room <= 0.0 or not (_flung.has(u.id) or u.veil > 0.0 or u.get("aligned", 0.0) > 0.0 or s.role == "beam" or s.get("passive", {}).has("warp") or u.get("holding", -1) >= 0):
 		return
 	var c: Vector2 = v.px(v._unit_drawn(u))
 	if not v.atk._seen(c):
@@ -907,7 +910,7 @@ func _shade(ci: CanvasItem, u: Dictionary, sh: Dictionary) -> void:
 
 ## Roots, ice: what holds this bug, laid over it where it is drawn (`c`).
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
-	for x: RefCounted in extras:
+	for x: RefCounted in _markers:
 		x.on_bug(ci, b, c)
 	if b.get("stasis", 0.0) > 0.0:
 		var big: bool = v._bug_dims(b).x > 20 * T

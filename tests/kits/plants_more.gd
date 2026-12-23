@@ -166,7 +166,7 @@ static func _pit(t: SceneTree) -> void:
 		_put(sim, "pitcher_pit", sim.rooms[r].centre, r)
 	sim.ready()
 	sim.hive_hp = 60.0
-	for i in 60 * 180:
+	for i in D.TICK_HZ * 180:
 		sim.step()
 		sim.events.clear()
 		if sim.state != "wave":

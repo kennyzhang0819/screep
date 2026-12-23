@@ -3,7 +3,8 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
+const TICKS := ["stride", "canopy", "drones"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
 const TRIP := 0.2 # how close to a stasis trap's middle a bug's edge sets it off
 const SHOT_SPEED := 14.0
 const PERCH := 1.0 # how far from its bug a drone hovers to shoot
@@ -211,7 +212,7 @@ static func _fly_drones(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 			idle.append(d)
 		else:
 			taken[d.target] = true
-	if not idle.is_empty() and (sim.tick + u.id) % 6 == 0:
+	if not idle.is_empty() and (sim.tick + u.id) % 3 == 0:
 		var foes: Array = sim.near(u.pos, p.reach)
 		foes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			var da: float = a.pos.distance_squared_to(u.pos)

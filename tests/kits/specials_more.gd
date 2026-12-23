@@ -184,7 +184,7 @@ static func _toll(t: SceneTree) -> void:
 	sim._hurt_squad(g, 1e4)
 	t.expect(absf(g.hp - 1.0) < 0.001 and not Kit.fresh(sim, bell), "it rings by itself when an ally in its room would die, which stops at 1")
 	t.expect(_event(sim, "toll").get("auto", false) and not sim.events.any(func(e: Dictionary) -> bool: return e.type == "down" and e.id == g.id), "and nobody goes down")
-	for i in int((a.time - 0.2) * 60):
+	for i in int((a.time - 0.2) * D.TICK_HZ):
 		sim._hurt_squad(g, 500.0)
 		sim._hurt_squad(bell, 500.0)
 		sim.step()
@@ -241,10 +241,10 @@ static func _toll_edges(t: SceneTree) -> void:
 	var two := _put(sim, "last_bell", c + Vector2(0, 3))
 	sim._hurt_squad(i, 1e5)
 	t.expect(i.hp > 0.0 and i.hp <= 1.01 and int(Kit.fresh(sim, bell)) + int(Kit.fresh(sim, two)) == 1, "of two bells one rings at a time")
-	t.run(sim, D.stats("last_bell").ability.time + 0.1)
+	t.run(sim, D.stats("last_bell").ability.time + 0.2)
 	sim._hurt_squad(i, 1e5)
 	t.expect(i.hp > 0.0 and not Kit.fresh(sim, bell) and not Kit.fresh(sim, two), "and the other the next time")
-	t.run(sim, D.stats("last_bell").ability.time + 0.1)
+	t.run(sim, D.stats("last_bell").ability.time + 0.2)
 	# One that fells the bell itself.
 	sim = _wave(t)
 	bell = _put(sim, "last_bell", c)
@@ -304,13 +304,13 @@ static func _drag_edges(t: SceneTree) -> void:
 		for i in 14:
 			pack.append(_live(t, sim, sim.rooms[1].mouth + Vector2(0.6 + 0.4 * (i % 4), i / 4 * 0.9 - 1.4), "brute" if i % 7 == 0 else "basic"))
 		var rock := false
-		for k in 60 * 60:
+		for k in 60 * D.TICK_HZ:
 			sim.step()
 			sim.events.clear()
 			sim.hive_hp = 1e6
 			if k % 10 == 0:
 				rock = rock or pack.any(func(b: Dictionary) -> bool: return not sim.walkable(Vector2i(b.pos.floor())))
-			if k % 60 == 0 and pack.all(func(b: Dictionary) -> bool: return b.pos.x < sim.rooms[1].lo.x):
+			if k % D.TICK_HZ == 0 and pack.all(func(b: Dictionary) -> bool: return b.pos.x < sim.rooms[1].lo.x):
 				break
 		t.expect(not rock, "a lodestone never pulls one into the rock (%s)" % id)
 		t.expect(pack.all(func(b: Dictionary) -> bool: return b.pos.x < sim.rooms[1].lo.x), "nor holds one for good (%s)" % id)
@@ -342,12 +342,12 @@ static func _roll(t: SceneTree) -> void:
 	var said: Array = []
 	var rolled: Array = []
 	var when: Array = []
-	for i in int((D.WAVE_EVERY + p.roll + 0.5) * 60):
+	for i in int((D.WAVE_EVERY + p.roll + 0.5) * D.TICK_HZ):
 		sim.step()
 		for e: Dictionary in sim.events:
 			if e.type == "fate_roll":
 				rolled.append([e.id, e.face])
-				when.append(i / 60.0)
+				when.append(i / float(D.TICK_HZ))
 			elif e.type == "fate":
 				said.append([e.id, e.face])
 		sim.events.clear()

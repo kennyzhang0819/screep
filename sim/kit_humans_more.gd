@@ -3,10 +3,11 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
+const TICKS := ["mantle"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
 const SEATS := [0.62, 0.12, -0.38, -0.88] # tiles ahead of a bus's middle its riders stand, the first to board in front
 const DECK := -0.32 # and how far up they are drawn, which is where their shots start
-const SIP := 10 # ticks between two servings of a pot
+const SIP := 5 # ticks between two servings of a pot
 
 static var _aboard := {} # kind -> {of, girth, s}: its stats with the reach of the bus round it
 
@@ -88,7 +89,7 @@ static func _jolt(sim: RefCounted, u: Dictionary, s: Dictionary, j: Dictionary) 
 ## Every so often a science balloon shields the ally near it that is hurt most and has no shield; with none hurt it waits.
 static func _mantle(sim: RefCounted, u: Dictionary, m: Dictionary) -> void:
 	u.mantle_cd = maxf(0.0, u.get("mantle_cd", 0.0) - DT)
-	if u.mantle_cd > 0.0 or (sim.tick + u.id) % 6 != 0:
+	if u.mantle_cd > 0.0 or (sim.tick + u.id) % 3 != 0:
 		return
 	var best := {}
 	var low := 0.999

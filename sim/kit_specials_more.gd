@@ -3,11 +3,12 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
-const HZ := 60.0
-const SAMPLE := 15 # ticks between two looks a clock takes at its room
+const TICKS := ["rewind", "lodestone", "fate"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
+const HZ := float(D.TICK_HZ)
+const SAMPLE := 8 # ticks between two looks a clock takes at its room
 const NUDGE := 0.3 # an ally that would go back less than this, and gain no health, is not worth a cast
-const LOOK := 6 # ticks between two looks a lodestone takes round itself
+const LOOK := 3 # ticks between two looks a lodestone takes round itself
 const PROGRESS := 0.4 # tiles nearer the hive a dragged bug must get within a lodestone's `patience`
 const RINGING := "last_bell_ring" # the sprites a bell wears while it rings
 const CRACKED := "last_bell_spent" # and for the rest of the round
@@ -68,7 +69,7 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 			if z.t <= 0.0 and not sim.find(z.owner).is_empty():
 				sim.find(z.owner).look = CRACKED
 		"fate_cold":
-			if (sim.tick + int(z.by)) % 4 == 0:
+			if (sim.tick + int(z.by)) % 2 == 0:
 				for b: Dictionary in sim.bugs:
 					if b.get("chilled", -1) != z.by and b.hp > 0.0 and sim.room_at(b.pos) == z.room:
 						b.chilled = z.by

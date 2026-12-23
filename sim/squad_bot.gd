@@ -39,7 +39,7 @@ func act(sim: Squad) -> void:
 					sim.set_mode(u.id, true)
 			sim.ready()
 		return
-	if sim.tick % 20 == 0:
+	if sim.tick % 10 == 0:
 		_cast(sim)
 
 

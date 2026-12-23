@@ -150,3 +150,7 @@ Parts of the engine they brought:
 | `last_bell` | Last Bell | specials | heavy, 26 | Q `last_toll` |
 | `lodestone` | Lodestone | specials | heavy, 26 | `lodestone` |
 | `fate_die` | Fate Die | specials | light, 18 | `fate` |
+
+## What a kit's tick is for
+
+Calling every kit for every unit was a large part of a big battle, so each kit names in `TICKS` the pack, passives and abilities its `tick` does something for, and Squad skips it for all others (`_tickers`). A mark a kit puts on a unit of any kind (`u.reel`, `u.grow`) goes in `MARKS` in `sim/squad.gd`: a unit that has one gets every kit. Forget either and the new tick is never called.

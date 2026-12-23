@@ -3,7 +3,8 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
+const TICKS := ["humans"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
 const VOLLEY_GAP := 0.09 # seconds between the shots of a salvo
 const TOSS_SPEED := 8.0
 const YAMATO_SPEED := 24.0
@@ -62,7 +63,7 @@ static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -
 		u.rest_hp = u.hp
 	if p.has("toss"):
 		u.toss_cd = u.get("toss_cd", 0.0) - DT
-		if u.toss_cd <= 0.0 and not sim.bugs.is_empty() and u.order.type != "move" and (sim.tick + u.id) % 6 == 0:
+		if u.toss_cd <= 0.0 and not sim.bugs.is_empty() and u.order.type != "move" and (sim.tick + u.id) % 3 == 0:
 			_toss(sim, u, s, p.toss)
 
 

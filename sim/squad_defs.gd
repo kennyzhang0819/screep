@@ -5,6 +5,8 @@ extends RefCounted
 ## A run: every round adds a random room on the nest side, up to ROUNDS. Between rounds the player
 ## picks one of DRAFT artifacts and sets it in the VAULT by VAULT artifact room, for the whole run.
 const ROUNDS := 6
+const TICK_HZ := 30 # how often the rules run; the view glides bodies between two ticks
+const DT := 1.0 / TICK_HZ
 static var RELICS := false # artifacts are shelved: no choice between rounds, no stands by the crystal (tests switch them on)
 const RELIC_PAY := 1000 # chips a round in place of the first artifact's while they are shelved
 const DRAFT := 3
@@ -77,7 +79,7 @@ const SEPARATE := 0.5 # share of an overlap undone per tick: bodies ease apart o
 const PUSH_SPEED := 1.0 # a body is never pushed faster than this times its walking speed
 const PACKING := 0.7 # how tightly a group that walked to one point fills the disc around it
 const WALL_R := 0.48 # the part of a body rock always stops; under half a cell so any body fits a one-cell gap
-const REPATH := 6 # ticks a unit keeps heading for the same corner before looking again
+const REPATH := 3 # ticks a unit keeps heading for the same corner before looking again
 const LOOK := 6 # cells ahead a unit looks for the farthest one it can walk straight to
 const ROUNDABOUTS := 6 # ways round held allies and turrets a unit tries on one order
 const GIVE_UP := 0.6 # seconds without getting closer before a moving unit stops where it is

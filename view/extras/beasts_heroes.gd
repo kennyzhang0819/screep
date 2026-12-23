@@ -293,11 +293,6 @@ func _thread(ci: CanvasItem, g: Dictionary) -> void:
 		Pix.polyline(ci, pts, Color("77172f") if i == 0 else Color("ff7a50"))
 
 
-## Marks on one bug whose body is drawn at `c` (board px).
-func on_bug(_ci: CanvasItem, _b: Dictionary, _c: Vector2) -> void:
-	pass
-
-
 ## More chips for a unit's card: Card._fx(name, tip, good, left, strong) dictionaries.
 func on_card(u: Dictionary) -> Array:
 	var out: Array = []

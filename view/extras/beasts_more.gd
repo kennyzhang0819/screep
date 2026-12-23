@@ -284,11 +284,6 @@ func draw_air(ci: CanvasItem) -> void:
 			Pix.tri(ci, c + q * d, q.angle() + PI, 4 * T, 4 * T, BRANDS[0])
 
 
-## Marks on one bug whose body is drawn at `c` (board px).
-func on_bug(_ci: CanvasItem, _b: Dictionary, _c: Vector2) -> void:
-	pass
-
-
 ## How far along a hatching egg is, 0 to 1.
 func _warmth(u: Dictionary) -> float:
 	return clampf(u.get("warm", 0.0) / float(D.stats(u.kind).passive.egg.time), 0.0, 1.0)

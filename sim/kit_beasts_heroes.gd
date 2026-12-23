@@ -6,8 +6,9 @@ extends RefCounted
 ## Brood Matron: `u.frenzy` seconds left of a frenzy, and `u.spur`, what it added to the unit's boon.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
-const LOOK := 20 # ticks between two looks round for a big fight
+const TICKS := ["calls", "frenzy"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
+const LOOK := 10 # ticks between two looks round for a big fight
 const FLIGHT := 11.0 # tiles a second young are lobbed at
 const TOUCH := 1.0 # how near a zombie must be for a landing puffer to burst at once
 const ANEW := 2.0 # seconds left of a trick at which a scripted player looks for the next meal

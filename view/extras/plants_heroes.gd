@@ -250,10 +250,6 @@ func _swirl(ci: CanvasItem, b: Dictionary) -> void:
 		Pix.ring(ci, top, 5 * T, TIGER, 1, 0.5)
 
 
-func on_bug(_ci: CanvasItem, _b: Dictionary, _c: Vector2) -> void:
-	pass
-
-
 ## More chips for a unit's card: Card._fx(name, tip, good, left, strong) dictionaries.
 func on_card(u: Dictionary) -> Array:
 	var Card: GDScript = v.card.get_script()

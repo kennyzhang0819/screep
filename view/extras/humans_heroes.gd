@@ -364,11 +364,6 @@ func _bomb(ci: CanvasItem, b: Dictionary, z: Dictionary) -> void:
 		Pix.disc(ci, p, (2 + size) * T, RED if on else Color("77172f"))
 
 
-## Marks on one bug whose body is drawn at `c` (board px).
-func on_bug(_ci: CanvasItem, _b: Dictionary, _c: Vector2) -> void:
-	pass
-
-
 ## More chips for a unit's card: Card._fx(name, tip, good, left, strong) dictionaries.
 func on_card(u: Dictionary) -> Array:
 	var owed: float = D.stats(u.kind).get("passive", {}).get("dues", {}).get("chips", 0)

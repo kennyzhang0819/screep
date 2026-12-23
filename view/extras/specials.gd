@@ -231,11 +231,6 @@ func aim(ci: CanvasItem, u: Dictionary, a: Dictionary, p: Vector2) -> bool:
 	return true
 
 
-## Marks on one bug whose body is drawn at `c` (board px).
-func on_bug(_ci: CanvasItem, _b: Dictionary, _c: Vector2) -> void:
-	pass
-
-
 ## More chips for a unit's card: Card._fx(name, tip, good, left, strong) dictionaries.
 func on_card(u: Dictionary) -> Array:
 	var out: Array = []

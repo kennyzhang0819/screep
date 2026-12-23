@@ -114,7 +114,7 @@ static func _riders(t: SceneTree) -> void:
 	var edge: float = D.stats("battle_bus").r + s.range + D.BUGS.basic.r
 	var b := _still(t, sim, h.pos + Vector2(edge - 0.2, 0))
 	var shots := 0
-	for i in 300:
+	for i in 5 * D.TICK_HZ:
 		sim.step()
 		shots += sim.events.filter(func(e: Dictionary) -> bool: return e.type == "shoot" and e.kind == "archer").size()
 		sim.events.clear()

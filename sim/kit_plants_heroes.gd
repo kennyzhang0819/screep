@@ -3,7 +3,8 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
+const TICKS := ["tend", "court"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
 const SCENT := 4.0 # tiles a maddened bug goes for another
 const TENDED := 0.1 # seconds a smith's care outlasts him
 
@@ -28,7 +29,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, _pow
 static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) -> void:
 	if p.has("tend"):
 		_tend(sim, u, p.tend.more)
-	if p.has("court") and (sim.tick + u.id) % 12 == 0:
+	if p.has("court") and (sim.tick + u.id) % 6 == 0:
 		var n := 0
 		for v: Dictionary in sim.units:
 			n += int(v.id != u.id and v.hp > 0.0 and v.pos.distance_to(u.pos) <= p.court.radius)
@@ -227,7 +228,7 @@ static func _advise_recall(sim: RefCounted, u: Dictionary, a: Dictionary) -> Dic
 ## One tick of a maddened bug: after the nearest other bug it can touch, or standing lost when alone.
 static func _rage(sim: RefCounted, b: Dictionary, s: Dictionary) -> void:
 	var foe: Dictionary = sim.find(b.get("prey", -1))
-	if foe.is_empty() or foe.hp <= 0.0 or (sim.tick + b.id) % 15 == 0:
+	if foe.is_empty() or foe.hp <= 0.0 or (sim.tick + b.id) % 8 == 0:
 		foe = {}
 		var bd := INF
 		for o: Dictionary in sim.near(b.pos, SCENT):

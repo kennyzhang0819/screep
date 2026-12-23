@@ -3,8 +3,9 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
-const LOOK := 12 # ticks between two looks round for a wasp
+const TICKS := ["dive", "egg", "maw"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
+const LOOK := 6 # ticks between two looks round for a wasp
 const SHELL := 1.4 # seconds an opened egg's shell lies about
 const LIP := 0.3 # how far from touching a Tunnel Worm its mouth takes a troop
 const HOLE := 0.8 # and from the middle of its other mouth
@@ -75,11 +76,11 @@ static func landed(_sim: RefCounted, _shot: Dictionary, _target: Dictionary) -> 
 static func zone(sim: RefCounted, z: Dictionary) -> bool:
 	match z.kind:
 		"murk":
-			if (sim.tick % 6) == 0 or z.t >= z.time - DT * 1.5:
+			if (sim.tick % 3) == 0 or z.t >= z.time - DT * 1.5:
 				for u: Dictionary in sim.units:
 					if u.pos.distance_to(z.pos) <= z.radius:
 						u.murk = maxf(z.cut, u.murk) if _murky(sim, u) else float(z.cut)
-						u.murk_until = sim.tick + 6
+						u.murk_until = sim.tick + 3
 		"eggshell":
 			if z.egg != -1:
 				_open(sim, z)

@@ -163,7 +163,7 @@ static func _hook(t: SceneTree) -> void:
 	t.run(sim, far / a.hook * 0.8)
 	t.expect(u.pos.distance_to(from) < 0.05 and not u.air, "he waits till it bites")
 	t.run(sim, far / a.hook * 0.2 + far / a.speed * 0.5)
-	t.expect(u.air and u.pos.distance_to(from.lerp(to, 0.5)) < 0.5, "then flies along the cable, over the rock")
+	t.expect(u.air and u.pos.distance_to(from.lerp(to, 0.5)) < 0.5 + a.speed * D.DT, "then flies along the cable, over the rock")
 	t.expect(near.hp == 1e6, "nobody is hurt on the way")
 	t.run(sim, far / a.speed * 0.5 + 0.1)
 	t.expect(not u.air and u.room == 3 and u.pos.distance_to(to) < 0.5 and not u.has("reel"), "he lands there and belongs to that room")

@@ -408,7 +408,7 @@ static func _snapper(t: SceneTree) -> void:
 		foe.target = -1
 		var guard := _put(sim, "guard", c + Vector2(-0.2, 0))
 		t.run(sim, 0.5)
-		t.expect(guard.pos.distance_to(c) < 0.3, "allies stand on top of it")
+		t.expect(guard.pos.distance_to(c) < 0.4, "allies stand on top of it")
 		sim.units.erase(guard)
 		var x: float = foe.pos.x
 		t.run(sim, 2.5)

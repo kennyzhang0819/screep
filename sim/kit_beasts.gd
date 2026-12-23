@@ -3,11 +3,12 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
-const LOOK := 6 # ticks between two looks round for a rolling one
+const TICKS := ["burst", "mingle", "sting", "consume"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
+const LOOK := 3 # ticks between two looks round for a rolling one
 const JAM := 0.5 # seconds one rolls against something before it bursts there or gives up
 const WAIT := 1.0 # and that it then waits before it tries again
-const WANDER := 20 # ticks between a changeling's changes of heart
+const WANDER := 10 # ticks between a changeling's changes of heart
 const HEALTHY := 0.6 # share of health an ally needs before it is drunk from
 
 

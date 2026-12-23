@@ -115,21 +115,25 @@ static func draw(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vec
 	_blit(ci, t, Rect2(n * cell, 0, cell, cell), at, flip, base, tint)
 
 
-static func _blit(ci: CanvasItem, t: Texture2D, src: Rect2, at: Vector2, flip: bool, base: Transform2D, tint: Color) -> void:
+static func _blit(ci: CanvasItem, t: Texture2D, src: Rect2, at: Vector2, flip: bool, _base: Transform2D, tint: Color) -> void:
 	var size := src.size * T
 	var p := Pix.snap(at - size / 2.0)
-	if flip:
-		ci.draw_set_transform_matrix(base * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(p.x + size.x, p.y)))
-		ci.draw_texture_rect_region(t, Rect2(Vector2.ZERO, size), src, tint)
-		ci.draw_set_transform_matrix(base)
-	else:
-		ci.draw_texture_rect_region(t, Rect2(p, size), src, tint)
+	# A negative width mirrors the picture where it stands.
+	ci.draw_texture_rect_region(t, Rect2(p, Vector2(-size.x, size.y) if flip else size), src, tint)
 
 
 # --- effect sheets ---
 
 static func has_fx(sheet: String) -> bool:
 	return _fx.has(sheet)
+
+
+static func fx_tex(sheet: String) -> Texture2D:
+	return _load("fx/" + sheet + ".png")
+
+
+static func fx_cell(sheet: String) -> float:
+	return float(_fx[sheet].cell)
 
 
 static func fx_row(sheet: String, name: String) -> int:

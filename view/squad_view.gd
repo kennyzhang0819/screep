@@ -116,6 +116,12 @@ var _pace := 1.0 # and how fast it manages to, smoothed
 var _acc := 0.0
 var lag := 0.0 # seconds the drawn moment is behind the sim's last tick
 var _was := {} # body id -> where it stood one tick ago
+# What is asked of every body many times in one frame, kept while nothing moves (see _hold_still).
+var _drawing := false
+var _stood := {} # body id -> stands()
+var _mids := {} # bug id -> _middle()
+var _tops := {} # unit id -> _unit_drawn()
+var _sizes := {} # bug kind -> _bug_dims()
 var _time := 0.0
 var _shake := 0.0
 var _box := {}
@@ -208,16 +214,34 @@ func _hop(kind: String, id: int, walking: bool) -> Vector2:
 ## Where a body stands as drawn, in board units, on a whole screen pixel: between its last two
 ## ticks, so it glides at any frame rate. One that moved over a tile in a tick has jumped.
 func stands(b: Dictionary) -> Vector2:
+	if _drawing and _stood.has(b.id):
+		return _stood[b.id]
 	var p: Vector2 = b.pos
 	var was: Vector2 = _was.get(b.id, p)
 	if was.distance_squared_to(p) < 1.0:
 		p = p.lerp(was, lag / Squad.DT)
-	return Pix.snap(px(kits.glide(b.id, p)))
+	p = Pix.snap(px(kits.glide(b.id, p)))
+	if _drawing:
+		_stood[b.id] = p
+	return p
 
 
 ## The middle of a bug as drawn: a flyer's, or one held or thrown in the air, is up above where it stands.
 func _middle(b: Dictionary, air: bool) -> Vector2:
-	return Pix.snap(stands(b) - Vector2(0, _lift(air, b.id) + kits.over(b.id)))
+	if _drawing and _mids.has(b.id):
+		return _mids[b.id]
+	var p := Pix.snap(stands(b) - Vector2(0, _lift(air, b.id) + kits.over(b.id)))
+	if _drawing:
+		_mids[b.id] = p
+	return p
+
+
+## From now to `false` nothing moves, so where bodies are drawn need only be worked out once.
+func _hold_still(yes: bool) -> void:
+	_stood.clear()
+	_mids.clear()
+	_tops.clear()
+	_drawing = yes
 
 
 ## Whether a bug is drawn over the ones on the floor.
@@ -230,12 +254,19 @@ func _unit_dims(u: Dictionary) -> Vector2:
 
 
 func _bug_dims(b: Dictionary) -> Vector2:
-	return Sprites.dims(b.kind, D.BUGS[b.kind].r * TILE * 2.9)
+	if not _sizes.has(b.kind):
+		_sizes[b.kind] = Sprites.dims(b.kind, D.BUGS[b.kind].r * TILE * 2.9)
+	return _sizes[b.kind]
 
 
 ## Where a unit is drawn, in tiles: flyers sit above their shadows.
 func _unit_drawn(u: Dictionary) -> Vector2:
-	return Pix.snap(stands(u) - Vector2(0, _lift(true, u.id) * kits.high(u) + kits.over(u.id))) / TILE
+	if _drawing and _tops.has(u.id):
+		return _tops[u.id]
+	var p := Pix.snap(stands(u) - Vector2(0, _lift(true, u.id) * kits.high(u) + kits.over(u.id))) / TILE
+	if _drawing:
+		_tops[u.id] = p
+	return p
 
 
 func _ready() -> void:
@@ -267,6 +298,7 @@ func _ready() -> void:
 ## Swaps the art style in play; effects in the air are dropped.
 func set_rich(yes: bool) -> void:
 	Rich.enable(yes)
+	_sizes.clear()
 	atk = Flair.new() if Rich.on else Attacks.new()
 	atk.v = self
 	_terrain.queue_redraw()
@@ -490,7 +522,9 @@ func _animate(dt: float) -> void:
 	for b: Dictionary in sim.bugs:
 		if b.slow_t > 0.0:
 			fx.chilled(px(b.pos), D.BUGS[b.kind].r * TILE, dt)
+	_hold_still(true)
 	atk.tick(dt)
+	_hold_still(false)
 	_run_ruin(dt)
 	kits.tick(dt)
 
@@ -1416,6 +1450,12 @@ func _draw_features(floor: Color) -> void:
 func _draw() -> void:
 	if sim.rooms.is_empty():
 		return
+	_hold_still(true)
+	_draw_board()
+	_hold_still(false)
+
+
+func _draw_board() -> void:
 	# Shake moves the board by whole screen pixels.
 	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake))
 	draw_set_transform_matrix(base)
@@ -1447,19 +1487,27 @@ func _draw() -> void:
 		if not sim.under(u):
 			_draw_unit_floor(u)
 	for b: Dictionary in sim.bugs:
+		if not _on_screen(b):
+			continue
 		_draw_shadow(stands(b), _bug_dims(b), 1.0 if _bug_up(b) else 0.0)
 		if b.id == watched:
 			var d := _bug_dims(b)
 			Pix.ring(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), maxf(6 * T, d.x * 0.45) + 2 * T, Ui.BAD, 1, 0.5)
 	# The crystal is tall: whoever stands behind it goes first.
-	for front: bool in [false, true]:
-		for u: Dictionary in sim.units + doomed:
-			if kits.high(u) <= 0.0 and not sim.under(u) and _before(u.pos) == front:
-				_draw_unit(u, base)
-		for b: Dictionary in sim.bugs:
-			if not _bug_up(b) and _before(b.pos) == front:
-				_draw_bug(b, base)
-		if not front:
+	var rows: Array = [[], []]
+	for u: Dictionary in sim.units + doomed:
+		if kits.high(u) <= 0.0 and not sim.under(u):
+			rows[int(_before(u.pos))].append(u)
+	for b: Dictionary in sim.bugs:
+		if not _bug_up(b):
+			rows[int(_before(b.pos))].append(b)
+	for front in 2:
+		for x: Dictionary in rows[front]:
+			if x.has("rank"):
+				_draw_unit(x, base)
+			else:
+				_draw_bug(x, base)
+		if front == 0:
 			_draw_hive(base)
 	anim.draw_claws(self, TILE)
 	_draw_bars(false)
@@ -1584,7 +1632,7 @@ func _draw_bars(air: bool) -> void:
 				# How long a built turret has left, under its plate.
 				_hp_bar(px(t.pos) + Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.life / t.max_life, Ui.ACCENT)
 	for u: Dictionary in sim.units:
-		if (kits.high(u) > 0.0) != air:
+		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
 		var d := _unit_dims(u)
 		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + (2 + HEADROOM.get(u.get("look", u.kind), 0)) * T)
@@ -1594,7 +1642,7 @@ func _draw_bars(air: bool) -> void:
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
 	for b: Dictionary in sim.bugs:
-		if _bug_up(b) != air:
+		if _bug_up(b) != air or not _on_screen(b):
 			continue
 		var d := _bug_dims(b)
 		var top := _middle(b, _bug_air(b)) - Vector2(0, d.y * 0.5 + 2 * T)
@@ -1669,6 +1717,11 @@ func _draw_relics(base: Transform2D) -> void:
 func _draw_amplify() -> void:
 	if sim.crystal.has_area():
 		Pix.ring(self, px(sim.hive), D.AMPLIFY.radius * TILE, Color("7fe6f5", 0.5 if not selected.is_empty() else 0.22), maxi(1, roundi(0.6 / zoom)))
+
+
+## Whether any of a body can show: the largest reach under two tiles past where they stand.
+func _on_screen(x: Dictionary) -> bool:
+	return atk.view.has_point(x.pos * TILE) or kits.raised(x.id)
 
 
 func _before(p: Vector2) -> bool:
@@ -1768,6 +1821,8 @@ func _draw_shadow(c: Vector2, d: Vector2, up: float) -> void:
 ## What lies under a unit on the ground: its siege plate, mode and range rings, shadow and the
 ## selection, champion and brace rings round its feet (a flyer's round its shadow).
 func _draw_unit_floor(u: Dictionary) -> void:
+	if not _on_screen(u) and not u.id in selected:
+		return
 	var s: Dictionary = sim.ustats(u)
 	var c := stands(u)
 	var d := _unit_dims(u)
@@ -1797,6 +1852,8 @@ func _draw_unit_floor(u: Dictionary) -> void:
 
 
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
+	if not _on_screen(u):
+		return
 	var s: Dictionary = sim.ustats(u)
 	var c := px(_unit_drawn(u))
 	var r: float = s.r * TILE
@@ -1848,12 +1905,22 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 
 
 func _draw_bug(b: Dictionary, base: Transform2D) -> void:
+	if not _on_screen(b):
+		return
 	var s: Dictionary = D.BUGS[b.kind]
 	var air := _bug_air(b)
 	var c := _middle(b, air)
 	if air:
 		var d := _bug_dims(b)
 		Pix.line(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
+	# Most of a horde just walks: straight to its stride, with none of what follows.
+	if not b.biting and b.slow_t <= 0.0 and b.stun <= 0.0 and anim.calm(b.id) and Rich.has(b.kind) and not b.has("stasis") and not b.has("pin") and not b.has("fear") and not b.has("lift"):
+		var walker := Rich.look(b.kind, b.look)
+		var n := Rich.count(walker, "walk")
+		if n > 0:
+			Rich.draw(self, walker, "walk", int(Anim.gait(b.id, _time, s.speed) * n), c, Rich.left(b.aim), base)
+			kits.on_bug(self, b, c)
+			return
 	var tint := Color(0.75, 0.85, 1.0) if b.slow_t > 0.0 else Color.WHITE
 	var ready := clampf(1.0 - b.cd / 0.25, 0.0, 1.0) if b.biting else 0.0
 	var pose := anim.pose(b.id, b.aim, ready, TILE)

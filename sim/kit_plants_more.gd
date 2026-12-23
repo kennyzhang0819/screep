@@ -3,7 +3,8 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
+const TICKS := ["replant", "gulp", "link", "ember"] # the pack, passives and abilities `tick` is for
+const DT := D.DT
 const NEST_FIELD := Vector3i(-1, -1, -2) # key of the bugs' walking distance from the nest among sim._fields
 const HUSHED := 0.3 # seconds until the next bite that a web keeps every bug under it at
 
@@ -28,7 +29,7 @@ static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) 
 		_replant(sim, u)
 	if p.has("gulp") and sim.state == "wave":
 		_gulp(sim, u, p.gulp)
-	if p.has("link") and (sim.tick + u.id) % 15 == 0:
+	if p.has("link") and (sim.tick + u.id) % 8 == 0:
 		_link(sim, u, p.link)
 	if p.has("ember"):
 		_ember(sim, u, p.ember)

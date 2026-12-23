@@ -3,8 +3,9 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const DT := 1.0 / 60
-const LOOK := 6 # ticks between two looks at who stands in a pool and what burns near it
+const TICKS := [] # the pack, passives and abilities `tick` is for
+const DT := D.DT
+const LOOK := 3 # ticks between two looks at who stands in a pool and what burns near it
 const THROW := 0.22 # seconds an arm takes to let go of a jug or a bomb
 const SOON := DT * 1.5 # a blast with this long to go goes off this tick
 ## What sets oil alight; a unit can also say so itself with "fire": true.

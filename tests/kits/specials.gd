@@ -225,7 +225,7 @@ static func _wall(t: SceneTree) -> void:
 	sim.units.clear()
 	sim._index()
 	var inside := false
-	for i in 60 * 8:
+	for i in D.TICK_HZ * 8:
 		sim.step()
 		inside = inside or Vector2i(b.pos.floor()) == cell
 	t.expect(not inside and sim.flow_at(b.pos) < sim.flow_at(spot + Vector2(3.5, 0)) - 5.0, "zombies too")

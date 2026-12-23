@@ -279,7 +279,6 @@ func draw_air(_ci: CanvasItem) -> void:
 
 ## Marks on one bug whose body is drawn at `c` (board px).
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
-	var top: Vector2 = c - Vector2(0, v._bug_dims(b).y * 0.5)
 	if b.get("hush", 0) >= v.sim.tick:
 		# Its mouth is sewn shut.
 		var m := c + Vector2(cos(b.aim) * 3 * T, -v._bug_dims(b).y * 0.12)
@@ -287,7 +286,7 @@ func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
 		for i in 3:
 			Pix.line(ci, m + Vector2((i - 1) * 2 * T, -T), m + Vector2((i - 1) * 2 * T, T), PALE)
 	if _lit.has(b.id):
-		var p := top - Vector2(0, (7.0 + 14.0 * maxf(0.0, 1.0 - _lit[b.id] * 3.5)) * T)
+		var p: Vector2 = c - Vector2(0, v._bug_dims(b).y * 0.5) - Vector2(0, (7.0 + 14.0 * maxf(0.0, 1.0 - _lit[b.id] * 3.5)) * T)
 		if Rich.has_fx("ember_mark"):
 			Rich.fx(ci, "ember_mark", 0, int(_time * 10.0) % 8, p, v.fx.base)
 		else:
