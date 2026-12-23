@@ -77,6 +77,7 @@ const PACKING := 0.7 # how tightly a group that walked to one point fills the di
 const WALL_R := 0.48 # the part of a body rock always stops; under half a cell so any body fits a one-cell gap
 const REPATH := 6 # ticks a unit keeps heading for the same corner before looking again
 const LOOK := 6 # cells ahead a unit looks for the farthest one it can walk straight to
+const ROUNDABOUTS := 6 # ways round held allies and turrets a unit tries on one order
 const GIVE_UP := 0.6 # seconds without getting closer before a moving unit stops where it is
 const JAM := 4.0 # and this many when it is still farther than this many tiles away: a jam clears
 

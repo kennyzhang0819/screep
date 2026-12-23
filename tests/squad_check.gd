@@ -37,6 +37,7 @@ func _initialize() -> void:
 		check_orders()
 		check_fighting()
 		check_micro()
+		check_round_holders()
 		check_walls()
 	if part in ["", "horde"]:
 		check_waves()
@@ -390,6 +391,50 @@ func check_orders() -> void:
 	sim.order([d.id], "move", sim.rooms[2].centre)
 	run(sim, 20.0)
 	expect(sim.room_at(d.pos) == 2, "a flyer can cross between rooms")
+
+
+## A walker goes round allies on Hold and turrets, which never budge for it.
+func check_round_holders() -> void:
+	# Seconds a guard takes from `from` to `to` (off the room's middle) past `posts`; INF when it never gets there.
+	var walk := func(from: Vector2, to: Vector2, posts: Array, seconds := 8.0, layout := "hall", stones := false) -> float:
+		var s := fresh(1, [], layout, 1)
+		var c: Vector2 = s.rooms[0].centre
+		var a := s._add_unit("guard", c, 1, 0)
+		a.pos = c + from
+		var held: Array = []
+		for p: Vector2 in posts:
+			if stones:
+				s.turrets.append({"id": s._id(), "kind": "stone", "maker": "warden", "pos": c + p, "hp": 1e6, "max_hp": 1e6, "cd": 0.0, "life": 99.0, "aim": 0.0, "firing": false})
+				continue
+			var b := s._add_unit("guard", c, 1, 0)
+			b.pos = c + p
+			held.append(b)
+		s.order(held.map(func(b: Dictionary) -> int: return b.id), "hold")
+		s.order([a.id], "move", c + to)
+		var took := INF
+		for i in int(seconds * Squad.TICK_HZ):
+			s.step()
+			if took == INF and a.pos.distance_to(c + to) < 0.6:
+				took = i / float(Squad.TICK_HZ)
+		if range(held.size()).any(func(i: int) -> bool: return held[i].pos.distance_to(c + posts[i]) > 0.01) or a.order.type != "stop":
+			return -1.0
+		return took
+	var corner := Vector2(-7.02, -5.57)
+	var way := (Vector2(-3, 3) - corner).normalized()
+	var late := range(-20, 21, 5).filter(func(deg: int) -> bool:
+		var t: float = walk.call(corner, Vector2(-3, 3), [corner + way.rotated(deg_to_rad(deg)) * 0.95])
+		return t < 0.0 or t > 4.0)
+	expect(late.is_empty(), "a unit in a corner walks out round one on Hold: " + str(late))
+	var past := func(posts: Array, stones := false) -> bool:
+		var t: float = walk.call(Vector2(-4, 0), Vector2(4, 0), posts, 8.0, "hall", stones)
+		return t > 0.0 and t < 4.5
+	expect(past.call([Vector2(-2, 0)]), "dead ahead of it too")
+	expect(past.call(range(-2, 3).map(func(k: int) -> Vector2: return Vector2(-1, k))), "round a whole row of them")
+	expect(past.call([Vector2(-1, -1), Vector2(-1, 0), Vector2(-1, 1), Vector2(-2, -1.6), Vector2(-2, 1.6)]), "and out of a pocket they make")
+	expect(past.call(range(-2, 3).map(func(k: int) -> Vector2: return Vector2(-1, k * 0.8)), true), "and round a wall of stones")
+	var gap: float = walk.call(Vector2(-6, -4), Vector2(6, 4), [Vector2(0, 0)], 10.0, "choke")
+	expect(gap > 0.0 and gap < 7.0, "through a gap in the rock with one on Hold in its middle (%.1f)" % gap)
+	expect(walk.call(Vector2(-4, 0), Vector2(4, 0), range(-6, 7).map(func(k: int) -> Vector2: return Vector2(-1, k)), 12.0) == INF, "a row from wall to wall stops it, and it gives up")
 
 
 func check_micro() -> void:
@@ -1973,7 +2018,6 @@ func check_controls() -> void:
 	expect(sim.state == "build", "the build phase waits for Ready")
 	# Ready leaves everyone's orders alone, and units still move and attack when told to.
 	sim.order(ids, "stop")
-	sim.find(ids[1]).pos = c0 + Vector2(3, 3) # out of the way of the walk below
 	sim.order([ids[1]], "hold")
 	sim.ready()
 	sim.step()

@@ -20,6 +20,9 @@ const TURRET_SNAP := 1.6 # tiles a turret goes from the click when that cell is 
 const HIVE_R := 0.6
 const STONE_R := 0.32
 const SLOP := 0.04 # how far two bodies may overlap before they push apart
+const STRIDE := 0.2 # tiles between two points of a way round solid allies
+const ROUND_STEPS := 120 # the longest such way, in strides
+const HUG := 0.03 # overlap at which a unit walks round a solid one: too little to be pushed off its way
 const SOLID_SLOP := 0.06 # and how far they ever may where one is solid to the other
 const CROWD := 0.85 # bugs in a pack squeeze this close to each other
 const SHOT_SPEED := 14.0
@@ -1492,7 +1495,7 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	if not walkable(Vector2i(spot.floor())) or (room >= 0 and room_at(spot) != room):
 		spot = at
 	var u := {"id": _id(), "kind": kind, "rank": rank, "pos": spot, "was": spot, "hp": 0.0, "max_hp": 0.0, "cd": 0.0, "ab": 0.0,
-		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
+		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "still": 0.0, "trod": spot, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
 		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "aura_armor": 0.0, "aura_charge": 0.0, "taunt_cd": 0.0,
 		"energy": D.ENERGY.start, "stim": 0.0, "dash": 0.0, "dash_cd": 0.0, "out": 0.0, "lock": 0.0, "locked": -1, "ward": 0.0, "ward_t": 0.0, "ward_cd": 0.0, "lay_cd": 0.0, "veil": 0.0, "mark": spot, "heat": 0.0, "beam": -1,
 		"order": _rest(spot), "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "heal_by": -1, "heal_tick": -9, "mend_by": -1, "mend_until": 0, "best": INF, "since": 0.0,
@@ -2396,6 +2399,8 @@ func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 	# a unit heads for the farthest cell of its way there that it can walk straight to.
 	var plain: bool = u.air or over or u.room < 0 or u.room >= rooms.size() or not rooms[u.room].solid
 	var aim := to if plain else _waypoint(u, to)
+	if not chase and not u.air and not over and u.room >= 0 and u.room < rooms.size():
+		aim = _way_round(u, to, aim, speed, plain)
 	var step: Vector2 = u.pos + (aim - u.pos).limit_length(speed * DT)
 	var dir: Vector2 = aim - u.pos
 	u.pos = step if u.air or over else _slide(u.pos, step, D.stats(u.kind).r)
@@ -2412,26 +2417,131 @@ func _waypoint(u: Dictionary, to: Vector2) -> Vector2:
 	u.way_t = tick + D.REPATH
 	u.way_to = goal
 	var r := minf(D.stats(u.kind).r, D.WALL_R) - 0.03
-	var c := Vector2i(u.pos.floor())
-	if c == goal or not walkable(c) or _clear_line(u.pos, to, r):
-		u.way = Vector2.INF
+	u.way = _corner(u.pos, to, goal, u.room, r)
+	if u.way == Vector2.INF:
 		u.left = INF
 		return to
 	var field := _field(goal, u.room)
-	var best := c
-	for i in D.LOOK:
-		var n := _next_cell(field, c)
-		if n == c or (i > 0 and not _clear_line(u.pos, Vector2(n) + Vector2(0.5, 0.5), r)):
-			break
-		best = n
-		c = n
-	u.way = Vector2(best) + Vector2(0.5, 0.5)
+	var best := Vector2i(u.way.floor())
 	var left: float = u.pos.distance_to(u.way) + field[best.x + best.y * size.x]
 	# The walk round is longer than the straight line was: start timing progress afresh.
 	if u.left == INF:
 		u.best = INF
 	u.left = left
 	return u.way
+
+
+## The farthest cell on the way from `from` to `to` that a body of radius `r` can walk straight to;
+## INF when `to` itself is.
+func _corner(from: Vector2, to: Vector2, goal: Vector2i, room: int, r: float) -> Vector2:
+	var c := Vector2i(from.floor())
+	if c == goal or not walkable(c) or _clear_line(from, to, r):
+		return Vector2.INF
+	var field := _field(goal, room)
+	var best := c
+	for i in D.LOOK:
+		var n := _next_cell(field, c)
+		if n == c or (i > 0 and not _clear_line(from, Vector2(n) + Vector2(0.5, 0.5), r)):
+			break
+		best = n
+		c = n
+	return Vector2(best) + Vector2(0.5, 0.5)
+
+
+# --- round solid allies ---
+
+## Where a walker heads: `aim`, or the next step round the units on Hold and turrets it is stuck
+## behind. Such a way is kept in its order, so a new order drops it.
+func _way_round(u: Dictionary, to: Vector2, aim: Vector2, speed: float, plain: bool) -> Vector2:
+	u.still = u.still + DT if u.pos.distance_to(u.trod) < speed * DT * 0.3 else minf(u.still, 0.0)
+	u.trod = u.pos
+	var o: Dictionary = u.order
+	if o.has("round"):
+		var w: Dictionary = o.round
+		while w.i < w.pts.size() and u.pos.distance_to(w.pts[w.i]) < (0.3 if w.i < w.pts.size() - 1 else 0.1):
+			w.i += 1
+		# Measured from here on: the way round may have led farther from the goal.
+		u.best = INF
+		u.since = 0.0
+		if w.i < w.pts.size() and tick < w.until and u.still < 0.4:
+			return w.pts[w.i]
+		o.erase("round")
+		return aim
+	if u.still < 0.1 or int(o.get("rounds", 0)) >= D.ROUNDABOUTS:
+		return aim
+	u.still = -0.5 # not looked for again at once
+	var pts := _outline(u, to, aim, plain)
+	if pts.is_empty():
+		return aim
+	o.rounds = int(o.get("rounds", 0)) + 1
+	o.round = {"pts": pts, "i": 0, "until": tick + int(pts.size() * STRIDE / speed * TICK_HZ * 2.0) + TICK_HZ}
+	return pts[0]
+
+
+## The shorter way round the solid bodies touching `u` on its way to `aim`, in steps of STRIDE, up to
+## where the way on to `to` is clear of them. Empty when nothing solid is there or both sides are shut.
+func _outline(u: Dictionary, to: Vector2, aim: Vector2, plain: bool) -> Array:
+	var r: float = D.stats(u.kind).r
+	var posts: Array = [] # [place, distance to keep]
+	var first := -1
+	for list: Array in [units, turrets]:
+		for x: Dictionary in list:
+			if x.id == u.id or x.has("rank") and (x.push > 0.0 or x.walking or x.air or untouched(x) or strides(x)):
+				continue
+			var keep: float = r + _radius(x) - HUG
+			var gap: float = u.pos.distance_to(x.pos) - keep
+			if gap < 0.15 and (aim - u.pos).dot(x.pos - u.pos) > 0.0 and (first < 0 or gap < u.pos.distance_to(posts[first][0]) - posts[first][1]):
+				first = posts.size()
+			posts.append([x.pos, keep])
+	if first < 0:
+		return []
+	var goal := Vector2i(room_point(u.room, to).floor())
+	var body := minf(r, D.WALL_R) - 0.03
+	var best: Array = []
+	var least := INF
+	for turn: float in [1.0, -1.0]:
+		var at := first
+		var angle: float = (u.pos - posts[at][0]).angle()
+		var seen := [first]
+		var pts: Array = []
+		for n in ROUND_STEPS:
+			angle += turn * STRIDE / posts[at][1]
+			var p: Vector2 = posts[at][0] + Vector2.from_angle(angle) * posts[at][1]
+			for j in posts.size():
+				if j != at and p.distance_to(posts[j][0]) < posts[j][1] - 0.001:
+					# On along the next body from where the two outlines cross.
+					p = _crossing_point(posts[at], posts[j], p)
+					at = j
+					angle = (p - posts[j][0]).angle()
+					if not j in seen:
+						seen.append(j)
+					break
+			if room_at(p) != u.room or _clearance(p, body, false) < body:
+				break
+			pts.append(p)
+			var next := to
+			if not plain:
+				next = _corner(p, to, goal, u.room, body)
+				if next == Vector2.INF:
+					next = to
+			if seen.all(func(k: int) -> bool: return Geometry2D.get_closest_point_to_segment(posts[k][0], p, next).distance_to(posts[k][0]) > posts[k][1] - 0.02):
+				var far := pts.size() * STRIDE + p.distance_to(next)
+				if far < least:
+					least = far
+					best = pts
+				break
+	return best
+
+
+## Where the circles `a` and `b` ([middle, radius]) cross, the crossing nearer `p`.
+static func _crossing_point(a: Array, b: Array, p: Vector2) -> Vector2:
+	var d: Vector2 = b[0] - a[0]
+	var len := maxf(d.length(), 0.001)
+	var along: float = (len * len + a[1] * a[1] - b[1] * b[1]) / (2.0 * len)
+	var off := sqrt(maxf(0.0, a[1] * a[1] - along * along))
+	var mid: Vector2 = a[0] + d / len * along
+	var side := d.orthogonal() / len * off
+	return mid + side if p.distance_squared_to(mid + side) < p.distance_squared_to(mid - side) else mid - side
 
 
 ## Whether a body of radius `r` can walk straight from `a` to `b`.
