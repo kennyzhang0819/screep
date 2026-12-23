@@ -9,11 +9,11 @@ const CATALOG := "res://docs/units/catalog.csv"
 const EMOJI_INDEX := "res://art/fluent/index.json"
 const PACK_DIR := "res://data/squad/packs/"
 ## The game's packs (data/squad/packs/<id>.json), plus "later" for rows parked until a pack fits them.
-const PACKS := ["humans", "beasts", "plants", "later"]
+const PACKS := ["humans", "beasts", "plants", "specials", "later"]
 const STATUSES := ["implemented", "in_progress", "designed", "idea", "merged", "cut"]
 const ABILITIES := ["", "none", "passive", "mode", "auto", "active"]
 ## Kinds the squad game already uses for bugs, turrets and the hive.
-const RESERVED := ["basic", "brute", "slinger", "runner", "spitter", "bloater", "seer", "ghoul", "caller", "hulk", "fast", "tank", "boss", "glue", "flame", "mortar", "lightning", "laser", "autogun", "base", "stone", "hive"]
+const RESERVED := ["basic", "brute", "slinger", "runner", "spitter", "bloater", "seer", "ghoul", "caller", "hulk", "fast", "tank", "boss", "glue", "flame", "mortar", "lightning", "laser", "autogun", "stew", "briar", "base", "stone", "hive"]
 ## Bug and turret emoji, so a unit never looks like an enemy or a turret.
 const RESERVED_EMOJI := ["🧟", "🧟‍♂️", "🪳", "🪲", "🦂", "🕷️", "🍯", "🔥", "💣", "⚡", "🔦", "🪨", "🏰"]
 
@@ -138,7 +138,7 @@ func _game_kinds(pack_of: Dictionary) -> Dictionary:
 			var d: Dictionary = data.get(group, {})
 			for k: String in d:
 				out[k] = d[k].get("emoji", "")
-				pack_of[k] = file.get_basename()
+				pack_of[k] = file.get_slice(".", 0)
 	return out
 
 

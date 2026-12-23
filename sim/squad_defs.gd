@@ -100,7 +100,9 @@ const TURRETS := {
 	"mortar": {"hp": 300.0, "dmg": 60.0, "rate": 0.33, "range": 9.0, "min": 2.5, "splash": 1.5, "flight": 1.1},
 	"lightning": {"hp": 300.0, "dmg": 110.0, "rate": 0.5, "range": 6.0},
 	"autogun": {"hp": 200.0, "dmg": 13.0, "rate": 2.5, "range": 6.0}, # dropped by a hacker
+	"briar": {"hp": 260.0, "dmg": 18.0, "rate": 1.2, "range": 6.5}, # grown by a root smith
 	"laser": {"hp": 300.0, "dmg": 30.0, "rate": 1.0, "range": 4.0, "reach": 10.0, "width": 0.4},
+	"stew": {"hp": 300.0, "heal": 6.0, "range": 3.0}, # a cook's pot
 }
 
 ## Squad-wide effects a bundle can carry; they last until the round ends and stack.
@@ -179,6 +181,8 @@ const INTS := ["tier", "shop", "cost", "brood", "multi", "bounce"]
 
 ## Every unit kind (base, variant and hero) -> its stats, with "pack" and, for a variant, "from".
 static var UNITS := {}
+## Words the later pack files bring: ability or mode id -> {name, text}, and trait id -> its few words.
+static var WORDS := {"abilities": {}, "traits": {}}
 ## Heroes by kind; tier 0 costs HERO_COST[0], tier 1 the other.
 static var CHAMPIONS := {}
 ## Bundle name -> {from: first round, w: weight, units: {kind: n}, effects: [...], packs: [...]}.
@@ -235,12 +239,12 @@ static func price(kind: String) -> int:
 	return roundi(SHOP[kind] * MARKUP)
 
 
-## Whether a kind gets itself or others into another room: flyers, transports, hoppers, long legs,
+## Whether a kind gets itself or others into another room: flyers (all transports but the bus), hoppers, long legs,
 ## and what grows the creep or roots others travel by. None of these are for sale.
 static func crosses(kind: String) -> bool:
 	var s: Dictionary = UNITS[kind]
-	return s.get("air", false) or s.has("carry") or s.get("ability", {}).get("name", "") in ["hop", "shade"] \
-		or ["stride", "deep", "creep", "root"].any(func(t: String) -> bool: return s.get("passive", {}).has(t))
+	return s.get("air", false) or s.get("ability", {}).get("name", "") in ["hop", "shade"] \
+		or ["stride", "deep", "creep", "root", "maw"].any(func(t: String) -> bool: return s.get("passive", {}).has(t))
 
 
 ## Every kind the unit menu may offer.
@@ -260,10 +264,15 @@ static func load_packs() -> void:
 	files.sort()
 	var variants := {}
 	for f: String in files:
-		var id := f.get_basename()
+		var id := f.get_slice(".", 0) # humans.json and humans.more.json are one pack
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PACK_DIR + f))
-		PACK_IDS.append(id)
-		PACKS[id] = {"name": data.get("name", id), "blurb": data.get("blurb", ""), "icon": data.get("icon", ""), "kinds": []}
+		if not PACKS.has(id):
+			PACK_IDS.append(id)
+			PACKS[id] = {"name": id, "blurb": "", "icon": "", "kinds": []}
+		for k: String in ["name", "blurb", "icon"]:
+			PACKS[id][k] = data.get(k, PACKS[id][k])
+		for what: String in data.get("words", {}):
+			WORDS[what].merge(data.words[what], true)
 		for kind: String in data.get("units", {}):
 			var s: Dictionary = _ints(data.units[kind])
 			s.pack = id

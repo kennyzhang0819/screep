@@ -1,0 +1,93 @@
+{
+  "units": {
+    "grease_monk": {
+      "name": "Grease Monk",
+      "desc": "Hero. Q: pours oil within {ability.radius} tiles that slows zombies by {ability.slow%}. Any fire of yours sets it alight: {ability.dps} damage a second for {ability.burn} s.",
+      "emoji": "🪔",
+      "color": "c2410c",
+      "tier": 0,
+      "hp": 190,
+      "dmg": 12,
+      "rate": 1.0,
+      "range": 5.0,
+      "speed": 3.2,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {"name": "oil", "aim": true, "reach": 7.0, "radius": 2.4, "slow": 0.6, "time": 16.0, "dps": 45, "burn": 6.0, "spark": 3.0, "max": 2, "cd": 11.0}
+    },
+    "harpooner": {
+      "name": "Harpooner",
+      "desc": "Hero. Q: fires a hook up to {ability.reach} tiles away, into any room, and flies after it. Zombies where he lands take {ability.dmg} damage and a {ability.stun} s stun.",
+      "emoji": "🪝",
+      "color": "64748b",
+      "tier": 0,
+      "hp": 620,
+      "dmg": 40,
+      "rate": 0.9,
+      "range": 0.6,
+      "speed": 3.0,
+      "r": 0.65,
+      "role": "melee",
+      "cleave": 0.7,
+      "weight": "heavy",
+      "passive": {"armor": 2},
+      "ability": {"name": "harpoon", "aim": true, "reach": 16.0, "radius": 1.8, "dmg": 130, "stun": 1.5, "hook": 30.0, "speed": 17.0, "cd": 12.0}
+    },
+    "fuse_sister": {
+      "name": "Fuse Sister",
+      "desc": "Hero. Q: sticks a bomb on one zombie. It goes off after {ability.time} s or when the zombie dies: {ability.dmg} damage, plus all the damage the zombie took by then, up to {ability.most} more.",
+      "emoji": "🧨",
+      "color": "be123c",
+      "tier": 0,
+      "hp": 180,
+      "dmg": 14,
+      "rate": 1.1,
+      "range": 5.5,
+      "speed": 3.4,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {"name": "fuse_bomb", "aim": true, "reach": 7.5, "radius": 1.5, "grow": 1.5, "dmg": 120, "share": 1.0, "most": 500, "time": 5.0, "cd": 10.0}
+    },
+    "fence": {
+      "name": "The Fence",
+      "desc": "Hero. Never fights. If he is alive when the round ends, he pays {passive.dues.chips} chips.",
+      "emoji": "🧥",
+      "color": "a16207",
+      "tier": 0,
+      "hp": 160,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 4.0,
+      "speed": 3.6,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {"dues": {"chips": 300}}
+    }
+  },
+  "variants": {
+  },
+  "bundles": {
+  },
+  "words": {
+    "abilities": {
+      "oil": {
+        "name": "Black Slick",
+        "text": "Pours oil up to {reach} tiles away, {max} pools at most. Zombies within {radius} tiles are {slow%} slower. Any fire of yours lights it, and the monk does himself {spark} s after the first zombie steps in: {dps} damage a second for {burn} s."
+      },
+      "harpoon": {
+        "name": "Long Haul",
+        "text": "Fires a hook at any floor up to {reach} tiles away, in another room too, and flies along the cable. Zombies within {radius} tiles of where he lands take {dmg} damage and are stunned for {stun} s."
+      },
+      "fuse_bomb": {
+        "name": "Slow Fuse",
+        "text": "Sticks a bomb on one zombie. All damage the zombie takes makes the blast stronger, by {most} at most, and wider. After {time} s, or when the zombie dies, it deals at least {dmg} damage within {radius} tiles."
+      }
+    },
+    "traits": {
+      "dues": "Pays {dues.chips} chips"
+    }
+  }
+}

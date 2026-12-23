@@ -24,7 +24,7 @@ const BAD := Color("dc2626")
 ## Effect colours of the kinds no pack file names, and of two abilities.
 const COL := {
 	"brute": Color("475569"), "basic": Color("64748b"), "fast": Color("f59e0b"), "tank": Color("334155"), "spitter": Color("65a30d"), "boss": Color("e11d48"),
-	"glue": Color("f59e0b"), "flame": Color("ea580c"), "mortar": Color("d97706"), "lightning": Color("2563eb"), "laser": Color("dc2626"), "autogun": Color("64748b"),
+	"glue": Color("f59e0b"), "flame": Color("ea580c"), "mortar": Color("d97706"), "lightning": Color("2563eb"), "laser": Color("dc2626"), "autogun": Color("64748b"), "briar": Color("ca8a04"), "stew": Color("d6a566"),
 	"stone": Color("78716c"), "hive": Color("e11d48"), "archer": Color("0d9488"), "sapper": Color("dc2626"),
 }
 

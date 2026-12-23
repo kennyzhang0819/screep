@@ -8,16 +8,16 @@ const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "creep_sp
 	"regrow_time": D.REGROW_TIME, "regrow_cd": D.REGROW_CD, "bark_delay": D.BARK_DELAY}
 
 ## What players see each ability called; the ids in the data are only for the code.
-const NAMES := {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
+static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
 	"rampart": "Thorn Wall", "nova": "Bloom Burst", "meteor": "Falling Star", "quake": "Earthshake", "build": "Set Turret", "barrage": "Rocket Rain", "siege": "Anchor", "burrow": "Go to Ground",
 	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel", "regrow": "Regrow",
 	"cloak": "Smoke Veil", "yamato": "Sun Cannon", "nuke": "Doomfall", "land": "Walker Form", "defend": "Kill Circle", "fungus": "Root Rot", "changeling": "Send Impostor",
 	"abduct": "Tongue Snare", "shade": "Afterimage", "nova_ball": "Rolling Sun", "lift": "Updraft", "align": "Burning Focus", "stasis": "Frost Trap", "phase": "Root Gate",
-	"watch": "Wide Eye", "timewarp": "Heavy Air"}
+	"watch": "Wide Eye", "timewarp": "Heavy Air"})
 const NAMES_BY_PACK := {"hop:humans": "Jet Leap"} # where one ability has another name in one pack
 
 ## What each ability and mode does. Plain paths read the ability itself, `mode:` the unit in its mode.
-const ABILITY := {
+static var ABILITY := _with("text", {
 	"mend": "Heals every ally within {radius} tiles for {heal} health.",
 	"quake": "Deals {dmg} damage to every zombie within {radius} tiles and stuns them for {stun} s.",
 	"build": "Sets down a {turret} turret on any floor, in any room. It stands {life} s.",
@@ -51,20 +51,31 @@ const ABILITY := {
 	"phase": "Stands still and opens a field: troops for the room below arrive within {mode:passive.warp.radius} tiles of it, even in battle.",
 	"watch": "Stands still. Zombies within {mode:passive.sight.radius} tiles take {mode:passive.sight.more%} more damage.",
 	"timewarp": "Slows every zombie within {radius} tiles of a spot by {slow%} for {time} s.",
-}
+})
 const TURRET := {
 	"glue": "Each shot deals {turret:dmg!} damage and slows by {turret:slow%} for {turret:slow_time} s.",
 	"flame": "It burns every zombie in a {turret:range}-tile cone for {turret:dps!} damage a second.",
 	"mortar": "Every {turret:rate/} s it deals {turret:dmg!} damage within {turret:splash} tiles, {turret:min} to {turret:range} tiles away.",
 	"lightning": "Every {turret:rate/} s it deals {turret:dmg!} damage to the healthiest zombie within {turret:range} tiles.",
 	"autogun": "It fires {turret:rate} shots a second of {turret:dmg!} damage, up to {turret:range} tiles away.",
+	"briar": "It spits {turret:rate} thorns a second of {turret:dmg!} damage, up to {turret:range} tiles away.",
 	"laser": "Every {turret:rate/} s it deals {turret:dmg!} damage to every zombie in a {turret:reach}-tile line.",
+	"stew": "It heals every ally within {turret:range} tiles by {turret:heal} health a second, but nobody a healer is at work on.",
 }
 ## A path's new trait on its card, filled from the unit's passives.
-const TRAITS := {"mobile": "Fires on the move", "hidden": "Unseen", "charge": "Charge {charge.range} tiles", "lock": "Homes in", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
+static var TRAITS: Dictionary = D.WORDS.traits.merged({"mobile": "Fires on the move", "hidden": "Unseen", "charge": "Charge {charge.range} tiles", "lock": "Homes in", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
 	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "thorns": "Thorns {thorns}", "regen": "Heals {regen}/s", "death": "Blast",
 	"toss": "Tosses charges", "rest_regen": "Heals at rest", "sight": "Sight {sight.radius} tiles", "sow": "Sows young", "corrupt": "Blights", "consume": "Drinks allies",
-	"stride": "Walks over all", "ramp": "Heats up", "warp": "Calls troops in", "canopy": "Hides allies", "drones": "{drones.n} drones", "mingle": "Goes among zombies", "salvo": "Salvo {salvo}", "sting": "Stings"}
+	"stride": "Walks over all", "ramp": "Heats up", "warp": "Calls troops in", "canopy": "Hides allies", "drones": "{drones.n} drones", "mingle": "Goes among zombies", "salvo": "Salvo {salvo}", "sting": "Stings"})
+
+
+
+## The later pack files' own words on top of `known`.
+static func _with(what: String, known: Dictionary) -> Dictionary:
+	for id: String in D.WORDS.abilities:
+		known[id] = D.WORDS.abilities[id].get(what, "")
+	return known
+
 
 static var _hole: RegEx
 static var _one: RegEx
@@ -72,7 +83,7 @@ static var _an: RegEx
 
 
 static func ability_name(id: String, kind: String) -> String:
-	return NAMES_BY_PACK.get("%s:%s" % [id, D.stats(kind).get("pack", "")], NAMES.get(id, id.capitalize()))
+	return NAMES.get("%s:%s" % [id, kind], NAMES_BY_PACK.get("%s:%s" % [id, D.stats(kind).get("pack", "")], NAMES.get(id, id.capitalize())))
 
 
 ## A number as players see it: whole, or with one decimal.
@@ -157,7 +168,7 @@ static func hits(kind: String) -> String:
 
 ## What the ability or mode `a` of a `kind` does, when it goes off by itself and what it costs.
 static func ability(a: Dictionary, kind: String) -> String:
-	var said: String = ABILITY.get(a.name, "")
+	var said: String = ABILITY.get("%s:%s" % [a.name, kind], ABILITY.get(a.name, ""))
 	var auto: bool = a.get("auto", false)
 	match a.name:
 		"build":

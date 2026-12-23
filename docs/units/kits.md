@@ -87,3 +87,65 @@ Also: `pollen_mother` (Carrier) becomes a true carrier: no gun of its own; passi
 ## How they fight here
 
 Units take orders in battle. Some also move by themselves through a trait (a rolling Puffer, drones, young); a move order overrides the roll and makes a Kite Bloom drop what it holds. A mode roots its unit unless it `walks`, as a landed Skyhawk does. Anti-air became "against heavy", from before there were ghouls, and, with no cloaked bugs, detection became "sight": bugs that are seen take more damage.
+
+## The second batch: 30 units and the Specials
+
+What each does is in its `desc` and in docs/next-ideas.md. Files come in groups: `humans_more` (troops), `humans_heroes`, the same for beasts and plants, and `specials`, `specials_more`. A group has `data/squad/packs/<pack>.<more|heroes>.json` (merged into its pack by the part of the name before the first dot; `words` in it holds the names and texts of its abilities and traits), `sim/kit_<group>.gd`, `view/extras/<group>.gd`, `view/looks/<group>.gd`, `tools/pixel/rich/<group>.py` and `tests/kits/<group>.gd` (`-- part=kits kit=<group>` runs one alone).
+
+**Specials** are a fourth pack of no faction: no ship takes them, and they have their own colours (`marble`, `marble_dark`, `gold`, `opal`).
+
+Parts of the engine they brought:
+
+- Hooks of the kits in `Squad.MORE`, on top of the older ones: `spelled` (a bug with `b.spell`), `soften` (a bite before armor), `felled` (a bug's death), `fallen` (a unit's death, true if it lives on), `dues` (chips as the round ends), `advise` (where the scripted player casts). Its order matters: Squad calls some entries by index.
+- `u.boon` {dmg, rate, speed as shares; armor, range, hp flat}, for the unit's life. `u.size` scales its drawing. `u.form`: a stats dictionary it has in place of its own for now. `u.look`: another set of sprites it wears.
+- `t.haste`: a turret's extra fire rate. A turret with `heal` mends instead of shooting (`stew`, the Cook's pot).
+- `sim.blocks`: cells walled off for the whole run by a Keystone; `_route()` works out all paths again.
+- `sim.embers`: bugs marked by an Ember Poppy, reached from farther by shooters of its room (`ember_reach`).
+- `Squad.ALLIED`: abilities of `SINGLE` that take one of ours.
+- `under` as a plain trait: lies in the floor without a mode (Pitcher Pit). `replant`: a rooted troop that a move order sets down elsewhere before the round.
+- A ground transport (`carry` without `air`, the Battle Bus) stays in its room; with `ports` its riders fight from it.
+- `"fire": true` on a unit's stats makes its attack light oil; the kinds that already do are listed in `kit_humans_heroes.gd`.
+- `view/extras` files may also have `aim(ci, u, a, p)`, to draw an ability being aimed themselves.
+
+| Kind | Name | Pack | Weight, size | Abilities and traits |
+|---|---|---|---|---|
+| `conscript` | Conscript | humans | light, 18 | plain stats |
+| `battle_bus` | Battle Bus | humans | heavy, 40 | `ports` |
+| `prowler` | Prowler | humans | light, 22 | `jolt` |
+| `cook` | Cook | humans | light, 20 | Q `build` |
+| `herald` | Herald | humans | light, 22 | `aura` |
+| `science_balloon` | Science Balloon | humans | heavy, 30 | `mantle` |
+| `grease_monk` | Grease Monk | humans | light, 20 | Q `oil` |
+| `harpooner` | Harpooner | humans | heavy, 26 | Q `harpoon` |
+| `fuse_sister` | Fuse Sister | humans | light, 20 | Q `fuse_bomb` |
+| `fence` | The Fence | humans | light, 20 | `dues` |
+| `longneck` | Longneck | beasts | light, 24 | plain stats |
+| `whip_worm` | Whip Worm | beasts | heavy, 28 | E `latch` |
+| `dart_wasp` | Dart Wasp | beasts | light, 14 | `dive`, `charge` |
+| `brood_egg` | Brood Egg | beasts | light, 16 | `egg` |
+| `plague_grub` | Plague Grub | beasts | light, 20 | Q `murk` |
+| `tunnel_worm` | Tunnel Worm | beasts | heavy, 34 | Q `bore`, `maw` |
+| `devourer` | Devourer | beasts | heavy, 28 | Q `devour` |
+| `flesh_tailor` | Flesh Tailor | beasts | light, 20 | Q `sew`, `scraps` |
+| `husk_shepherd` | Husk Shepherd | beasts | light, 22 | `herd` |
+| `brood_matron` | Brood Matron | beasts | heavy, 40 | Q `toss_young`, `frenzy` |
+| `pitcher_pit` | Pitcher Pit | plants | heavy, 30 | `hidden`, `under`, `replant`, `gulp` |
+| `gourd_roller` | Gourd Roller | plants | heavy, 30 | `gourd` |
+| `glass_bud` | Glass Bud | plants | heavy, 24 | `replant`, `link` |
+| `hush_moss` | Hush Moss | plants | light, 22 | Q `hush` |
+| `twinbud` | Twinbud | plants | light, 18 | Q `twine` |
+| `bigbloom` | Bigbloom | plants | heavy, 28 | plain stats |
+| `ember_poppy` | Ember Poppy | plants | light, 18 | `ember` |
+| `recall_lotus` | Recall Lotus | plants | heavy, 28 | Q `recall` |
+| `discord_lily` | Discord Lily | plants | light, 22 | Q `discord` |
+| `root_smith` | Root Smith | plants | heavy, 26 | Q `build`, `tend` |
+| `blight_lord` | Blight Lord | plants | heavy, 34 | `court`, `usurp` |
+| `hero_egg` | Hero Egg | specials | heavy, 24 | `incubate` |
+| `duplicator` | Duplicator | specials | light, 20 | Q `duplicate` |
+| `keystone` | Keystone | specials | heavy, 24 | Q `wall_in` |
+| `whetstone` | Whetstone | specials | light, 18 | Q `hone` |
+| `scapegoat` | Scapegoat | specials | heavy, 24 | `scapegoat` |
+| `rewind_clock` | Rewind Clock | specials | light, 20 | Q `rewind` |
+| `last_bell` | Last Bell | specials | heavy, 26 | Q `last_toll` |
+| `lodestone` | Lodestone | specials | heavy, 26 | `lodestone` |
+| `fate_die` | Fate Die | specials | light, 18 | `fate` |

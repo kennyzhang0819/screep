@@ -9,7 +9,8 @@ const Anim := preload("res://view/anim.gd")
 
 const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd"),
 	preload("res://view/looks/humans_new.gd"), preload("res://view/looks/humans_air.gd"), preload("res://view/looks/beasts_new.gd"),
-	preload("res://view/looks/beasts_air.gd"), preload("res://view/looks/plants_new.gd"), preload("res://view/looks/plants_air.gd")]
+	preload("res://view/looks/beasts_air.gd"), preload("res://view/looks/plants_new.gd"), preload("res://view/looks/plants_air.gd"),
+	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd")]
 static var LOOK := _looks() # kind -> its look, from view/looks/
 const HEAVY := ["howitzer", "bastion", "breaker", "iron_sergeant", "war_engine", "walker", "thunderer", "aegis"] # shakes dust loose as it moves
 const WHEELS := ["buggy", "outrider", "torcher"]

@@ -55,18 +55,18 @@ const SHOP_ROW := 58.0
 const AMBER := Color("f59e0b")
 const SELECT := Color("22c55e")
 const MARK_TIME := 0.45 # how long a click marker stays
-const ABILITY_KEYS := Words.NAMES
+static var ABILITY_KEYS := Words.NAMES
 ## Fluent emoji on each ability's button.
 const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
 	"nova": "✨", "meteor": "☄️", "barrage": "🚀", "siege": "🎯", "burrow": "🕳️", "brace": "🛡️", "napalm": "🔥",
 	"hop": "🌾", "stim": "💉", "storm": "🌩️", "dominate": "🧠", "copy": "👥", "dig": "🕳️", "shield": "🛡️", "fear": "📣", "unload": "📦", "tunnel": "🕳️", "regrow": "🌱",
 	"cloak": "👻", "yamato": "☀️", "nuke": "☢️", "land": "🛬", "defend": "🎯", "fungus": "🍄", "changeling": "🎭", "abduct": "👅", "shade": "👤",
 	"nova_ball": "🔮", "lift": "🛸", "align": "🔺", "stasis": "🧊", "phase": "🌀", "watch": "👁️", "timewarp": "⏰"}
-const HEADROOM := {"sun_reed": 20, "chopper": 10, "cruiser": 13, "storm_lotus": 13, "canopy_ark": 14, "seed_gate": 9, "burstpod": 8, "sporecap": 7, "glaive_fern": 6, "gazer": 5} # art pixels a head stands over its canvas
+const HEADROOM := {"devourer": 4, "devourer_basic": 4, "devourer_brute": 5, "devourer_slinger": 9, "devourer_spitter": 5, "devourer_seer": 9, "devourer_ghoul": 4, "devourer_caller": 10, "devourer_hulk": 6, "flesh_tailor": 9, "husk_shepherd": 8, "brood_matron": 14, "herald": 13, "science_balloon": 7, "battle_bus": 5, "conscript": 3, "cook": 5,"blight_lord": 9, "recall_lotus": 9, "discord_lily": 8, "root_smith": 6, "longneck": 12, "whip_worm": 20, "tunnel_worm": 3, "plague_grub": 6, "rewind_clock": 10, "last_bell": 7, "last_bell_ring": 7, "last_bell_spent": 7, "lodestone": 7, "fate_die": 2, "hero_egg": 4, "duplicator": 5, "whetstone": 3, "scapegoat": 5, "sun_reed": 20, "chopper": 10, "cruiser": 13, "storm_lotus": 13, "canopy_ark": 14, "seed_gate": 9, "burstpod": 8, "sporecap": 7, "glaive_fern": 6, "gazer": 5} # art pixels a head stands over its canvas
 const SNAP := 2.5 # tiles from the pointer a single target is caught at
 const SNAP_PX := 48.0 # and HUD units, for when the map is small
 const TOUCH_PX := 11.0 # HUD units round a body a click still hits
-const NO_PLATE := ["burrow", "land", "defend", "phase", "watch"] # modes that need no footing under the unit
+const NO_PLATE := ["burrow", "latch", "land", "defend", "phase", "watch"] # modes that need no footing under the unit
 const CREEP := Color("6b3f5e") # creep's purple-brown
 const BARK := Color("38bdf8")
 const ENERGY := Color("d46bf5")
@@ -865,7 +865,7 @@ func _snap(p: Vector2) -> Dictionary:
 		return not u.is_empty() and (sim.carry(u) > 0 if load else u.kind == lead.kind and sim.can_use(u)))
 	var span := maxf(SNAP, SNAP_PX / zoom / TILE)
 	var near: Array = []
-	for x: Dictionary in sim.units if load or a.get("name", "") == "copy" else sim.bugs:
+	for x: Dictionary in sim.units if load or a.get("name", "") in Squad.ALLIED else sim.bugs:
 		var at: Vector2 = _unit_drawn(x) if x.has("rank") else _middle(x, _bug_air(x)) / TILE
 		var d := at.distance_to(p)
 		if d <= span and x.hp > 0.0 and not (load and sim.carry(x) > 0) and not x.has("expires"):
@@ -1533,7 +1533,9 @@ func _draw_aim(col: Color) -> void:
 			Pix.line(self, cell.position, cell.end, c2, wide + 1)
 			Pix.line(self, Vector2(cell.end.x, cell.position.y), Vector2(cell.position.x, cell.end.y), c2, wide + 1)
 		return
-	if name == "dig":
+	if kits.aim(self, u, a, p):
+		return
+	if name in ["dig", "bore", "recall"]:
 		Pix.ring(self, px(p), a.get("radius", 1.0) * TILE, Color(col, 0.7))
 		return
 	var reach := float(a.get("reach", a.get("range", 6.0)))
@@ -1585,7 +1587,7 @@ func _draw_bars(air: bool) -> void:
 		if (kits.high(u) > 0.0) != air:
 			continue
 		var d := _unit_dims(u)
-		var top := px(_unit_drawn(u)) - Vector2(0, d.y * 0.5 + (2 + HEADROOM.get(u.kind, 0)) * T)
+		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + (2 + HEADROOM.get(u.get("look", u.kind), 0)) * T)
 		var k: float = u.hp / u.max_hp
 		_hp_bar(top, maxf(10 * T, d.x * 0.7), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
@@ -1820,13 +1822,21 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		Pix.disc(self, c, bubble, Color(BARK, 0.2))
 		Pix.ring(self, c, bubble, Color(BARK, 0.9))
 	pose.off += _hop(u.kind, u.id, u.walking)
+	var board := base
+	if u.get("size", 1.0) != 1.0:
+		# Drawn bigger or smaller about its feet.
+		var feet := c + Vector2(0, _unit_dims(u).y * 0.5)
+		base = base * Transform2D(Vector2(u.size, 0), Vector2(0, u.size), feet * (1.0 - u.size))
+		draw_set_transform_matrix(base)
 	var busy: bool = u.firing or (s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0)
 	if Rich.has(u.kind):
-		var k := anim.clip(u.kind, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
+		var art: String = u.get("look", u.kind) # another set of sprites it wears for now
+		var k := anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
 			"sieged": u.moded or charge >= 0.0, "flying": u.air, "time": _time, "speed": s.speed})
 		if u.veil > 0.0:
-			Rich.draw(self, u.kind, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))
-		Rich.draw(self, u.kind, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)
+			Rich.draw(self, art, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))
+		Rich.draw(self, art, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)
+		draw_set_transform_matrix(board)
 		return
 	Sprites.draw(self, u.kind, _pose_frame(anim.attack_pose(u.id, ready, busy), _frame(u.id, u.walking)), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)
 	if Anim.SWORD.has(u.kind):
@@ -1834,6 +1844,7 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 			anim.draw_slash_px(self, u.id, u.kind, c + pose.off, r, u.face, ready)
 		else:
 			anim.draw_sword(self, u.id, u.kind, c + pose.off, r, u.face, ready)
+	draw_set_transform_matrix(board)
 
 
 func _draw_bug(b: Dictionary, base: Transform2D) -> void:
@@ -2088,7 +2099,7 @@ func _commands(lead: Dictionary) -> Array:
 	var a: Dictionary = s.get("ability", {})
 	if not a.is_empty():
 		var auto: bool = a.get("auto", false)
-		out.append({"slot": out.size(), "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + a.name,
+		out.append({"slot": out.size(), "action": "ability", "key": "" if auto else "Q", "glyph": ABILITY_GLYPH.get(a.name, "✨"), "px": "icon_" + ("stew" if a.get("turret", "") == "stew" else a.name),
 			"title": ability_name(a.name, lead.kind), "text": Words.ability(a, lead.kind), "hot": mode == "cast" or a.name == "cloak" and lead.veil > 0.0 or lead.get("aligned", 0.0) > 0.0,
 			"wait": clampf(maxf(lead.ab / maxf(0.01, a.get("cd", 0.0)), 1.0 - lead.energy / maxf(1.0, a.get("energy", 0.0)) if a.has("energy") else 0.0), 0.0, 1.0)})
 	var md: Dictionary = s.get("mode", {})
@@ -2270,6 +2281,8 @@ func unit_tags(u: Dictionary) -> Array:
 		out.append("Transport")
 	elif s.get("ability", {}).get("name", "") == "build":
 		out.append("Builder")
+	elif s.role != "heal" and not D.armed(s) and not D.armed(D.stats(u.kind, true)):
+		out.append("Unarmed")
 	else:
 		out.append({"melee": "Melee", "ranged": "Ranged", "lob": "Lobber", "cone": "Cone", "beam": "Beam", "heal": "Healer"}.get(s.role, "Melee"))
 		if s.get("splash", 0.0) > 0.0 or s.has("cleave"):
@@ -2491,7 +2504,7 @@ func _cross_button(lead: Dictionary) -> Dictionary:
 	match how:
 		"unload":
 			var used := sim.cargo_slots(lead)
-			b.text = "Drops everyone aboard onto the room below.\nRight-click a unit to pick it up; right-click this\nwith troops selected to board. Takes light ground troops\nof its own class, no heroes. %d/%d aboard." % [used, sim.carry(lead)]
+			b.text = ("Drops everyone aboard onto the room below." if lead.air else "Lets everyone aboard off beside it.") + "\nRight-click a unit to pick it up; right-click this\nwith troops selected to board. Takes light ground troops\nof its own class, no heroes. %d/%d aboard." % [used, sim.carry(lead)]
 			if used == 0 or sim.room_at(lead.pos) < 0:
 				b.wait = 1.0
 		"tunnel":

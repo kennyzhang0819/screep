@@ -1,0 +1,141 @@
+{
+  "units": {
+    "rewind_clock": {
+      "name": "Rewind Clock",
+      "desc": "No attack. Q: every ally in its room goes back to the health and place it had {ability.back} s ago. The dead stay dead.",
+      "emoji": "🕰️",
+      "color": "7fd6d8",
+      "shop": 300,
+      "hp": 130,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 3.0,
+      "r": 0.45,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "rewind",
+        "back": 6.0,
+        "cd": 24.0
+      }
+    },
+    "last_bell": {
+      "name": "Last Bell",
+      "desc": "No attack. Once a round, for {ability.time} s, none of your troops in its room can die. It rings on Q, or by itself when one there would fall.",
+      "emoji": "🔔",
+      "color": "f2bf45",
+      "shop": 320,
+      "hp": 420,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 2.0,
+      "r": 0.6,
+      "role": "ranged",
+      "weight": "heavy",
+      "ability": {
+        "name": "last_toll",
+        "time": 4.0,
+        "cd": 1000.0
+      },
+      "passive": {
+        "armor": 3
+      }
+    },
+    "lodestone": {
+      "name": "Lodestone",
+      "desc": "Cannot move or attack. Drags zombies within {passive.lodestone.radius} tiles toward it, so they clump. It pulls heavy ones at {passive.lodestone.heavy%} strength, flyers not at all.",
+      "emoji": "🧲",
+      "color": "d76fb8",
+      "shop": 260,
+      "hp": 700,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 0.0,
+      "r": 0.65,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 4,
+        "lodestone": {
+          "radius": 5.5,
+          "pull": 0.85,
+          "heavy": 0.4,
+          "most": 0.55,
+          "patience": 3.0,
+          "rest": 2.5
+        }
+      }
+    },
+    "fate_die": {
+      "name": "Fate Die",
+      "desc": "No attack. Rolls itself as each wave starts, for its own room:\n1 Bad Luck: troops walk {passive.fate.slow%} slower for {passive.fate.slow_time} s\n2 Kind Hand: troops heal {passive.fate.heal%} of their health\n3 Cold Door: zombies there, and all that enter for {passive.fate.cold_time} s, freeze for {passive.fate.freeze} s\n4 Quick Hands: troops attack {passive.fate.rate%} faster for {passive.fate.rate_time} s\n5 New Friend: a random basic troop lands\n6 Thunderclap: {passive.fate.blast} damage to every zombie, once {passive.fate.crowd} are in or {passive.fate.wait} s pass",
+      "emoji": "🎲",
+      "color": "e4dad6",
+      "shop": 200,
+      "hp": 120,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 3.2,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {
+        "fate": {
+          "roll": 1.2,
+          "slow": 0.35,
+          "slow_time": 5.0,
+          "heal": 0.35,
+          "freeze": 2.0,
+          "cold_time": 9.0,
+          "rate": 0.5,
+          "rate_time": 9.0,
+          "blast": 140,
+          "crowd": 8,
+          "wait": 9.0
+        }
+      }
+    }
+  },
+  "variants": {
+  },
+  "bundles": {
+    "Loaded Dice": {
+      "from": 1,
+      "w": 5,
+      "units": {
+        "fate_die": 2,
+        "guard": 3,
+        "archer": 3
+      }
+    },
+    "Pulled Together": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "lodestone": 1,
+        "toad": 3,
+        "snapper": 1
+      }
+    }
+  },
+  "words": {
+    "abilities": {
+      "rewind": {
+        "name": "Turn Back",
+        "text": "Every ally in its room goes back to the health and place it had {back} s ago, or when it came in if that is less. Nobody loses health by it, and the dead stay dead."
+      },
+      "last_toll": {
+        "name": "Last Toll",
+        "text": "For {time} s none of your troops in its room can die: their health stops at 1. Works once a round, then the bell is cracked. If you have not rung it, it rings by itself when a troop there would fall."
+      }
+    },
+    "traits": {
+      "lodestone": "Drags zombies {lodestone.radius} tiles",
+      "fate": "Rolls a fate each wave"
+    }
+  }
+}

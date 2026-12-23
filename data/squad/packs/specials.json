@@ -1,0 +1,157 @@
+{
+  "name": "Specials",
+  "blurb": "They belong to no faction: old, strange, single-minded things that each bend one rule.",
+  "icon": "hero_egg",
+  "units": {
+    "hero_egg": {
+      "name": "Hero Egg",
+      "desc": "Cannot move or attack. If it lives until {passive.incubate.waves} waves have been called, a random hero hatches in its place.",
+      "emoji": "🥚",
+      "color": "f09ad0",
+      "shop": 180,
+      "hp": 420,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 0.0,
+      "r": 0.6,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 2,
+        "incubate": {
+          "waves": 3
+        }
+      }
+    },
+    "duplicator": {
+      "name": "Duplicator",
+      "desc": "No attack. Q: a full copy of a troop within {ability.reach} tiles, path and health included, stands beside it for good. Then it crumbles. Not heroes, not Specials.",
+      "emoji": "🪞",
+      "color": "7fd6d8",
+      "shop": 220,
+      "hp": 120,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 3.2,
+      "r": 0.4,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "duplicate",
+        "aim": true,
+        "reach": 3.0,
+        "cd": 0.0
+      }
+    },
+    "keystone": {
+      "name": "Keystone",
+      "desc": "No attack. Q: becomes a wall block on a tile within {ability.reach} tiles. Nothing breaks it, and it stands for the rest of the run.",
+      "emoji": "🧱",
+      "color": "e4dad6",
+      "shop": 200,
+      "hp": 420,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 2.2,
+      "r": 0.6,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 3
+      },
+      "ability": {
+        "name": "wall_in",
+        "aim": true,
+        "reach": 4.0,
+        "cd": 0.0
+      }
+    },
+    "whetstone": {
+      "name": "Whetstone",
+      "desc": "No attack. Q: gives a troop within {ability.reach} tiles one of its paths at random, for free. Then it is used up.",
+      "emoji": "🗡️",
+      "color": "f2bf45",
+      "shop": 100,
+      "hp": 110,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 3.4,
+      "r": 0.4,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "hone",
+        "aim": true,
+        "reach": 3.0,
+        "cd": 0.0
+      }
+    },
+    "scapegoat": {
+      "name": "Scapegoat",
+      "desc": "No attack. Every hit on an ally within {passive.scapegoat.radius} tiles lands on it instead, {passive.scapegoat.less%} weaker.",
+      "emoji": "🐐",
+      "color": "c98426",
+      "shop": 260,
+      "hp": 900,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 2.4,
+      "r": 0.6,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 2,
+        "scapegoat": {
+          "radius": 3.0,
+          "less": 0.4
+        }
+      }
+    }
+  },
+  "variants": {
+  },
+  "bundles": {
+    "Golden Clutch": {
+      "from": 1,
+      "w": 4,
+      "units": {
+        "hero_egg": 2
+      }
+    },
+    "Odd Company": {
+      "from": 1,
+      "w": 5,
+      "units": {
+        "keystone": 2,
+        "duplicator": 1,
+        "whetstone": 1,
+        "scapegoat": 1
+      }
+    }
+  },
+  "words": {
+    "abilities": {
+      "duplicate": {
+        "name": "Second Self",
+        "text": "Click a troop within {reach} tiles: a full copy of it stands beside it for good, with its health and path. The Duplicator crumbles. Not heroes, Specials or anything temporary."
+      },
+      "wall_in": {
+        "name": "Set in Place",
+        "text": "Becomes a wall block on a free tile within {reach} tiles, for the rest of the run. Nothing can break it. It cannot shut the zombies' way, nor stand on a landing pad or beside the crystal."
+      },
+      "hone": {
+        "name": "Hone",
+        "text": "Click a troop within {reach} tiles that has not taken a path: it takes one of its paths at random, for free. The Whetstone is used up."
+      }
+    },
+    "traits": {
+      "incubate": "Hatches a hero",
+      "scapegoat": "Takes hits for allies"
+    }
+  }
+}

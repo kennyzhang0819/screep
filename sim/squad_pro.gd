@@ -368,6 +368,10 @@ func _cast(sim: Squad) -> void:
 				var n := sim.near(u.pos, 4.0).size()
 				if n >= 8:
 					pick = {"at": _mouth(sim, u.room) + Vector2(0.6, 0.0), "worth": n * 60.0}
+			_:
+				for kit: GDScript in Squad.MORE:
+					if pick.is_empty():
+						pick = kit.advise(sim, u, a)
 		if not pick.is_empty() and pick.worth > best.get("worth", 0.0):
 			best = pick
 			best.id = u.id

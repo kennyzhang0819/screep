@@ -8,11 +8,14 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
-const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd")]
+const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd"),
+	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd")]
+const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
 
 const TICK_HZ := 60
 const DT := 1.0 / TICK_HZ
-const SINGLE := ["lift", "abduct", "yamato", "dominate", "copy"] # abilities that take one body
+const SINGLE := ["lift", "abduct", "yamato", "dominate", "copy", "devour", "sew", "fuse_bomb", "duplicate", "hone"] # abilities that take one body
+const ALLIED := ["copy", "sew", "duplicate", "hone"] # those of them that take an ally
 const SQRT2 := 1.41421356
 const NEIGHBOURS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const TURRET_R := 0.45
@@ -40,6 +43,7 @@ var halls: Array = [] # Rect2i of each
 var hive := Vector2.ZERO
 var _tight := PackedByteArray() # 1 where a cell or one beside it is closed to units or bugs
 var region := PackedInt32Array() # room index per cell, -1 outside every room
+var blocks: Array = [] # cells walled off for the whole run, {cell, pos, from, tick, room}
 ## Oldest first: rooms[0] is by the hive, the last one faces the nest.
 ## {id, name, cells, centre, lo, hi, shrines, solid (rock inside its box)}
 var rooms: Array = []
@@ -60,6 +64,7 @@ var graves: Array = [] # where light zombies fell, {pos, tick}, for a caller to 
 var creep := PackedByteArray() # 1 on creeped floor; kept for the round
 var creep_ver := 0 # bumped whenever creep changes, so the view knows to redraw it
 var roots := {} # rooted room -> the id of a Heartwood standing in it, refreshed each tick
+var embers := {} # room -> {id of a zombie an Ember Poppy there has marked: [tiles more its shooters reach it from, tick]}
 
 var state := "draft" # draft, build, wave, won, lost
 var round := 1
@@ -263,6 +268,13 @@ func lay_out(plan: Dictionary) -> void:
 		var hi := lo + Vector2(lay.size)
 		rooms.append({"id": id, "name": lay.name, "cells": cells, "lo": lo, "hi": hi, "shrines": shrines, "solid": solid, "home": plan.rooms[i].get("home", true),
 			"centre": _nearest_cell(cells, plan.rooms[i].get("centre", (lo + hi) / 2.0))})
+	blocks.clear()
+	_route()
+
+
+## Works out all that follows from which cells are floor: again when one is walled off during a run.
+func _route() -> void:
+	var n := size.x * size.y
 	_tight.resize(n)
 	for yy in size.y:
 		for xx in size.x:
@@ -575,7 +587,7 @@ func cargo_slots(u: Dictionary) -> int:
 func can_board(u: Dictionary, h: Dictionary) -> bool:
 	var s := D.stats(u.kind)
 	return carry(h) > 0 and pack_of(u) == pack_of(h) and s.get("weight", "light") == "light" and not s.has("tier") \
-		and not u.air and not u.moded and u.shift <= 0.0 and not u.has("expires")
+		and not u.air and not u.moded and u.shift <= 0.0 and not u.has("expires") and (h.air or h.room == u.room)
 
 
 ## A beast on the ground standing on creep.
@@ -637,11 +649,36 @@ func waves_in(r: int) -> int:
 
 ## How far a unit reaches from where it stands: ranged units on high ground or by the crystal reach farther.
 func reach(u: Dictionary, s: Dictionary) -> float:
+	var far: float = s.range + boon(u, "range")
 	if amplified(u):
-		return s.range + D.AMPLIFY.range
+		return far + D.AMPLIFY.range
 	if s.role in ["ranged", "lob"] and feature_at(u.pos) == "high":
-		return s.range + D.FEATURES.high.range
-	return s.range
+		return far + D.FEATURES.high.range
+	return far
+
+
+## How much farther `u` reaches bug `b`: only shooters in the room of the Ember Poppy that marked it do.
+func ember_reach(u: Dictionary, s: Dictionary, b: Dictionary) -> float:
+	if embers.is_empty() or not s.role in ["ranged", "lob", "beam"] or s.range <= 1.0 or s.has("line") or s.has("circle"):
+		return 0.0
+	var m: Array = embers.get(room_at(u.pos) if u.air else u.room, {}).get(b.id, [])
+	return m[0] if not m.is_empty() and m[1] >= tick - 1 else 0.0
+
+
+## The nearest marked bug that `u` reaches from where it stands.
+func _ember_target(u: Dictionary, s: Dictionary) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for id: int in embers.get(room_at(u.pos) if u.air else u.room, {}):
+		var b := find(id)
+		if b.is_empty() or b.hp <= 0.0 or not D.can_hit(s, D.BUGS[b.kind].get("air", false)):
+			continue
+		var more := ember_reach(u, s, b)
+		var gap: float = u.pos.distance_to(b.pos) - s.r - D.BUGS[b.kind].r
+		if more > 0.0 and gap < bd and gap <= reach(u, s) + more:
+			bd = gap
+			best = b
+	return best
 
 
 func over() -> bool:
@@ -650,7 +687,7 @@ func over() -> bool:
 
 ## A unit's stats as they stand: with its mode (siege) applied while it is in it.
 func ustats(u: Dictionary) -> Dictionary:
-	return D.stats(u.kind, u.moded)
+	return u.form if u.has("form") else D.stats(u.kind, u.moded) # `form`: what a kit has made of this one for now
 
 
 ## Whether `kind` (or the base it is a path of) is unlocked for this run.
@@ -662,14 +699,19 @@ func unit_stat(u: Dictionary, key: String) -> float:
 	var s: Dictionary = ustats(u)
 	var v: float = s[key]
 	if key == "dmg":
-		v *= pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.dmg + u.aura_dmg) * D.ALLY_POWER
+		v *= pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.dmg + u.aura_dmg + boon(u, "dmg")) * D.ALLY_POWER
 	elif key == "hp":
-		v *= pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.hp)
+		v = v * pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.hp) + boon(u, "hp")
 	elif key == "rate":
-		v *= 1.0 + buffs.rate + u.aura_rate
+		v *= 1.0 + buffs.rate + u.aura_rate + boon(u, "rate")
 		if u.stim > 0.0:
 			v *= 1.0 + s.ability.rate
 	return v
+
+
+## What a kit has given one unit for good: `u.boon` {dmg, rate, speed} as shares, {armor, range, hp} flat.
+static func boon(u: Dictionary, key: String) -> float:
+	return u.boon.get(key, 0.0) if u.has("boon") else 0.0
 
 
 ## Whether bugs never pick this body as a target.
@@ -690,7 +732,7 @@ func amplified(u: Dictionary) -> bool:
 
 ## Whether a unit is dug in below the floor: allies and bugs alike walk over it.
 func under(u: Dictionary) -> bool:
-	return u.moded and ustats(u).get("passive", {}).get("under", false)
+	return ustats(u).get("passive", {}).get("under", false)
 
 
 ## A burster on its way slips between its friends; bugs and turrets stop it.
@@ -805,6 +847,8 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 			if not flocks.has(u.room):
 				flocks[u.room] = {"done": 0, "area": 0.0}
 			o.flock = flocks[u.room]
+		if type == "move":
+			MORE[2].route(self, u, o, at) # through a Tunnel Worm, when aimed at one of its mouths
 		if queue and type in ["move", "attack", "attack_move", "load"] and u.order.type in ["move", "attack", "attack_move", "load"]:
 			u.queue.append(o)
 			continue
@@ -847,7 +891,15 @@ func _resets(u: Dictionary, s: Dictionary) -> bool:
 
 ## Whether the ability `a` (one of SINGLE) of `u` can take the body `x` where they stand.
 func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
-	if x.is_empty() or x.hp <= 0.0 or x.id == u.id or x.has("slow") == (a.name == "copy"):
+	if x.is_empty() or x.hp <= 0.0 or x.id == u.id or x.has("slow") == (a.name in ALLIED):
+		return false
+	if a.name in ["duplicate", "hone"]:
+		return MORE[6].can_take(self, u, a, x)
+	if a.name == "sew":
+		return x.has("rank") and not x.has("expires") and x.get("sewn", 0) < a.max and x.pos.distance_to(u.pos) <= a.reach
+	if a.name == "devour" and D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant:
+		return false
+	if a.name == "fuse_bomb" and x.get("fused", false):
 		return false
 	if a.name == "copy":
 		return x.has("rank") and x.room == u.room and not x.champion and not x.has("expires") and x.pos.distance_to(u.pos) <= a.reach
@@ -1297,8 +1349,9 @@ func unload(id: int) -> bool:
 func _drop(h: Dictionary, r: int) -> void:
 	var at := room_point(r, h.pos)
 	var n := 0
+	var wide: float = 0.0 if h.air or h.hp <= 0.0 else ustats(h).r # round one that stands on the ground, not under it
 	for p: Dictionary in h.cargo:
-		var spot := at + Vector2.from_angle(n * 2.4) * (0.3 + 0.3 * sqrt(n))
+		var spot := at + Vector2.from_angle(n * 2.4) * (0.3 + 0.3 * sqrt(n) + wide)
 		if room_at(spot) != r:
 			spot = room_point(r, spot)
 		n += 1
@@ -1596,6 +1649,10 @@ func _start_wave() -> void:
 func _end_round() -> void:
 	# What the reset takes away, for the view to show falling.
 	var fallen := {"units": units.duplicate() if D.ROUND_RESETS else [], "turrets": turrets.duplicate()}
+	var paid := 0
+	for u: Dictionary in units:
+		for kit: GDScript in MORE:
+			paid += kit.dues(self, u)
 	turrets.clear()
 	zones.clear()
 	shots.clear()
@@ -1613,6 +1670,7 @@ func _end_round() -> void:
 	for u: Dictionary in all_units():
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.5)
 		u.ab = 0.0
+	chips += paid
 	events.append({"type": "cleared", "round": round, "units": fallen.units, "turrets": fallen.turrets})
 	if round >= D.ROUNDS:
 		state = "won"
@@ -1727,6 +1785,8 @@ func _move_bugs() -> void:
 			continue
 		if b.stun > 0.0:
 			b.stun -= DT
+			continue
+		if b.has("spell") and MORE.any(func(kit: GDScript) -> bool: return kit.spelled(self, b, s)):
 			continue
 		if b.get("fear", 0.0) > 0.0:
 			# Scared: back the way it came.
@@ -2184,7 +2244,7 @@ func _move_units() -> void:
 		if not foe.is_empty():
 			var gap: float = u.pos.distance_to(foe.pos) - s.r - D.BUGS[foe.kind].r
 			u.aim = (foe.pos - u.pos).angle()
-			if gap <= reach(u, s):
+			if gap <= reach(u, s) + ember_reach(u, s, foe):
 				if u.dash > 0.0:
 					_land(u, s)
 				if o.type != "hold":
@@ -2267,6 +2327,8 @@ func _move_units() -> void:
 		if u.walking and u.order.type != "attack":
 			_fire_walking(u)
 		u.face = rotate_toward(u.face, u.aim, D.TURN * DT)
+		if not u.cargo.is_empty():
+			MORE[0].ride(self, u)
 	# Boarding waits until every unit has moved, so the list is not changed while it is walked.
 	for pair: Array in _boards:
 		var p: Dictionary = pair[0]
@@ -2334,6 +2396,8 @@ func _carry_order(u: Dictionary, s: Dictionary, o: Dictionary) -> void:
 func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	if s.has("circle"):
 		return _circle_target(u, s)
+	if s.get("passive", {}).has("dive"):
+		return {} # a Dart Wasp picks its own (kit_beasts_more.gd)
 	var span := reach(u, s)
 	var look: float = span + s.r + (0.6 if o.type == "hold" else 2.0)
 	if u.dash > 0.0 or u.dash_cd <= 0.0:
@@ -2341,7 +2405,7 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	var least: float = s.get("min", 0.0) # a sieged gun cannot hit bugs this close
 	# Keep the last target while it stays in sight; look again only now and then.
 	var keep: Dictionary = _ids.get(u.target, {})
-	if keep.has("slow") and keep.hp > 0.0 and not (s.role == "melee" and keep.get("lift", 0.0) > 0.0) and keep.pos.distance_to(u.pos) <= look + keep_r(keep) and keep.pos.distance_to(u.pos) >= least and (tick + u.id) % 8 != 0:
+	if keep.has("slow") and keep.hp > 0.0 and not (s.role == "melee" and keep.get("lift", 0.0) > 0.0) and keep.pos.distance_to(u.pos) <= look + keep_r(keep) + ember_reach(u, s, keep) and keep.pos.distance_to(u.pos) >= least and (tick + u.id) % 8 != 0:
 		return keep
 	if keep.is_empty() and u.target != -1:
 		u.target = -1
@@ -2360,6 +2424,9 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	# Idle units chase only so far from where they were told to stand.
 	if not best.is_empty() and o.type == "stop" and best.pos.distance_to(o.at) > span + D.LEASH:
 		best = {}
+	if not embers.is_empty() and (best.is_empty() or bd - s.r - keep_r(best) > span):
+		var lit := _ember_target(u, s)
+		best = lit if not lit.is_empty() else best
 	u.target = best.get("id", -1)
 	return best
 
@@ -2510,7 +2577,7 @@ func haste(u: Dictionary) -> float:
 		k *= 1.0 + D.CREEP_SPEED
 	if u.stim > 0.0:
 		k *= 1.0 + D.stats(u.kind).ability.speed
-	return k
+	return k * (1.0 + boon(u, "speed"))
 
 
 func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
@@ -2730,7 +2797,12 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 		p = s.get("passive", {})
 		if x.brace > 0.0:
 			dmg *= 1.0 - s.get("ability", {}).get("cut", 0.0)
-		dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor)
+		if dmg < INF:
+			for kit: GDScript in MORE:
+				dmg = kit.soften(self, x, dmg, from)
+			if dmg <= 0.0:
+				return
+		dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor"))
 		if p.has("thorns") and not from.is_empty():
 			_hurt_bug(from, p.thorns)
 		# The first bite raises the barrier, which soaks what follows for a moment.
@@ -3075,7 +3147,10 @@ func _update_turrets() -> void:
 		if t.kind == "stone":
 			continue
 		var s: Dictionary = D.TURRETS[t.kind]
-		t.cd -= DT * (1.0 + buffs.rate)
+		if s.has("heal"):
+			MORE[0].simmer(self, t, s)
+			continue
+		t.cd -= DT * (1.0 + buffs.rate + t.get("haste", 0.0))
 		var foe := {}
 		var bd := INF
 		for b: Dictionary in near(t.pos, s.range):
@@ -3099,7 +3174,7 @@ func _update_turrets() -> void:
 				t.firing = true
 				for b: Dictionary in near(t.pos, s.range):
 					if absf(angle_difference(t.aim, (b.pos - t.pos).angle())) < s.cone:
-						_hurt_bug(b, s.dps * power * DT, DT)
+						_hurt_bug(b, s.dps * power * (1.0 + t.get("haste", 0.0)) * DT, DT)
 			"glue":
 				if t.cd <= 0.0:
 					t.cd = 1.0 / s.rate
@@ -3112,12 +3187,12 @@ func _update_turrets() -> void:
 					shots.append({"kind": "mortar", "pos": t.pos, "from": t.pos, "to": foe.pos, "target": -1, "dmg": s.dmg * power,
 						"splash": s.splash, "t": 0.0, "flight": s.flight, "lob": true})
 					events.append({"type": "shoot", "id": t.id, "kind": "mortar", "pos": t.pos, "dir": t.aim})
-			"autogun":
+			"autogun", "briar":
 				if t.cd <= 0.0:
 					t.cd = 1.0 / s.rate
-					shots.append({"kind": "autogun", "pos": t.pos, "from": t.pos, "to": foe.pos, "target": foe.id, "dmg": s.dmg * power,
+					shots.append({"kind": t.kind, "pos": t.pos, "from": t.pos, "to": foe.pos, "target": foe.id, "dmg": s.dmg * power,
 						"splash": 0.0, "t": 0.0, "flight": maxf(0.05, t.pos.distance_to(foe.pos) / SHOT_SPEED), "lob": false})
-					events.append({"type": "shoot", "id": t.id, "kind": "autogun", "pos": t.pos, "dir": t.aim})
+					events.append({"type": "shoot", "id": t.id, "kind": t.kind, "pos": t.pos, "dir": t.aim})
 			"lightning":
 				if t.cd <= 0.0:
 					t.cd = 1.0 / s.rate
@@ -3235,6 +3310,13 @@ func _raise(u: Dictionary) -> void:
 func _reap() -> void:
 	var alive := bugs.filter(func(b: Dictionary) -> bool: return b.hp > 0.0)
 	kills += bugs.size() - alive.size()
+	if alive.size() < bugs.size():
+		for b: Dictionary in bugs:
+			if b.hp <= 0.0:
+				for kit: GDScript in MORE:
+					kit.felled(self, b)
+		# What a kit does with the dead may kill or raise others.
+		alive = bugs.filter(func(b: Dictionary) -> bool: return b.hp > 0.0)
 	bugs = alive
 	# A transport that falls drops what it carries where it fell, in the nearest room.
 	for u: Dictionary in units.duplicate():
@@ -3243,6 +3325,11 @@ func _reap() -> void:
 	for u: Dictionary in units:
 		if u.hp <= 0.0 and not u.has("expires") and not u.has("raised"):
 			_raise(u)
+	for u: Dictionary in units.duplicate():
+		if u.hp <= 0.0:
+			for kit: GDScript in MORE:
+				if kit.fallen(self, u):
+					break
 	units = units.filter(func(u: Dictionary) -> bool: return u.hp > 0.0)
 	var before := turrets.size()
 	for t: Dictionary in turrets:

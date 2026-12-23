@@ -146,6 +146,11 @@ static func plan(sim: Object, pad := PAD) -> Dictionary:
 			p.walk[q] = sim.ground[k]
 			p.feature[q] = sim.feature[k]
 			p.region[q] = sim.region[k]
+	# A block set during the run stands on the floor that was there; it is drawn on top.
+	for b: Dictionary in sim.blocks:
+		var q: int = b.cell.x + pad + (b.cell.y + pad) * p.size.x
+		p.walk[q] = 1
+		p.region[q] = b.room
 	for r: Dictionary in sim.rooms:
 		p.rooms.append({"id": r.id, "lo": Vector2i(r.lo) + p.off, "hi": Vector2i(r.hi) + p.off, "home": r.home})
 	var yards: Array = [sim.nest_yard]

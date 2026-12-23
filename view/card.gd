@@ -58,10 +58,15 @@ func turret(t: Dictionary) -> void:
 		_draw(t, "Thorn Wall" if grown else "Wall", "No attack", [["Hits", "Nothing"]], ["Structure", "Wall"], fx, "Zombies have to break it or go round.", Ui.INK)
 		return
 	var s: Dictionary = D.TURRETS[t.kind]
+	if s.has("heal"):
+		var cook: Dictionary = sim.find(t.get("owner", -1))
+		_draw(t, "Soup Pot", "Heals %s/s" % Words.num(s.heal * t.get("power", 1.0)), [["Hits", "Allies"], ["Range", Words.num(s.range)]],
+			["Structure", "Healer"] + (["Built by " + v._name(cook.kind)] if cook.has("rank") else []), fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
+		return
 	var power: float = sim.turret_power(t)
 	var stats: Array = [["Hits", "Ground and air"]]
 	if s.has("rate"):
-		stats.append(["Rate", Words.num(s.rate * (1.0 + sim.buffs.rate)) + "/s"])
+		stats.append(["Rate", Words.num(s.rate * (1.0 + sim.buffs.rate + t.get("haste", 0.0))) + "/s"])
 	stats.append(["Range", "%s-%s" % [Words.num(s.min), Words.num(s.range)] if s.has("min") else Words.num(s.range)])
 	if s.has("splash"):
 		stats.append(["Splash", Words.num(s.splash)])
@@ -77,9 +82,11 @@ func turret(t: Dictionary) -> void:
 		fx.append(_fx("Plinth", "Deals %s times its damage here." % Words.num(D.FEATURES.plinth.power), 1))
 	if sim.perk("turret") > 0.0:
 		fx.append(_fx("Workshop", "An artifact makes turrets hit %s harder." % _pct(sim.perk("turret")), 1, -1.0, "+" + _pct(sim.perk("turret"))))
+	if t.get("haste", 0.0) > 0.0:
+		fx.append(_fx("Tended", "A Root Smith in this room makes it fire %s faster." % _pct(t.haste), 1, -1.0, "+" + _pct(t.haste)))
 	_boost(fx, "Damage", "damage", sim.buffs.dmg, 0.0)
 	_boost(fx, "Rate", "attack speed", sim.buffs.rate if s.has("rate") else 0.0, 0.0)
-	var hurts: String = "%s damage/s" % Words.num(s.dps * power) if s.has("dps") else "%s damage" % Words.num(s.dmg * power)
+	var hurts: String = "%s damage/s" % Words.num(s.dps * power * (1.0 + t.get("haste", 0.0))) if s.has("dps") else "%s damage" % Words.num(s.dmg * power)
 	_draw(t, "Auto-gun" if t.kind == "autogun" else t.kind.capitalize() + " Turret", hurts, stats, tags, fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
 
 
@@ -284,10 +291,14 @@ func on_bug(b: Dictionary) -> Array:
 		var by: Dictionary = sim._unit(b.taunt)
 		if not by.is_empty() and (not by.air or Horde.hits_air(s)):
 			out.append(_fx("Taunted", "Attacks the %s that taunted it." % v._name(by.kind), -1, b.taunt_t))
+	if b.get("mad", 0) > sim.tick:
+		out.append(_fx("Maddened", "Bites other zombies %s times as hard, and leaves your troops alone." % Words.num(b.mad_more), -1, (b.mad - sim.tick) * Squad.DT))
 	if b.get("fear", 0.0) > 0.0:
 		out.append(_fx("Afraid", "Runs back the way it came.", -1, b.fear))
 	if b.get("lunge", 0.0) > 0.0:
 		out.append(_fx("Charging", "Runs %s times as fast." % Words.num(D.LUNGE.speed), 1, b.lunge))
+	if b.get("fused", false):
+		out.append(_fx("Bomb", "Goes off soon, or when it dies. All damage it takes makes the blast bigger.", -1))
 	if b.get("risen", false):
 		out.append(_fx("Risen", "Raised by a Gravecaller; it cannot be raised again.", 0))
 	return out
@@ -347,12 +358,14 @@ func on_unit(u: Dictionary) -> Array:
 		out.append(_fx("Recharge", "An ally near it recharges its abilities and energy %s faster." % _pct(u.aura_charge), 1, -1.0, "+" + _pct(u.aura_charge)))
 	if s.role in ["ranged", "lob"] and D.armed(s) and sim.feature_at(u.pos) == "high":
 		out.append(_fx("High ground", "Reaches %s tiles farther." % Words.num(D.FEATURES.high.range), 1, -1.0, "+" + Words.num(D.FEATURES.high.range)))
-	if sim.haste(u) > 1.0 and u.stim <= 0.0:
+	if sim.haste(u) > 1.001 + Squad.boon(u, "speed") and u.stim <= 0.0:
 		out.append(_fx("Mire", "Walks %s faster and heals on the mire." % _pct(D.CREEP_SPEED), 1, -1.0, "+" + _pct(D.CREEP_SPEED)))
 	if sim.amplified(u):
 		out.append(_fx("Amplified", "The crystal lengthens its reach by %s tiles." % Words.num(D.AMPLIFY.range), 1, -1.0, "+" + Words.num(D.AMPLIFY.range)))
 	if u.room >= 0 and u.room < sim.rooms.size() and sim.rooms[u.room].shrines.any(func(at: Vector2) -> bool: return u.pos.distance_to(at) <= D.FEATURES.shrine.radius):
 		out.append(_fx("Shrine", "Heals %s of its health a second." % _pct(D.FEATURES.shrine.heal), 1))
+	for x: RefCounted in v.kits.extras:
+		out.append_array(x.on_card(u))
 	if u.heal_tick >= sim.tick - 1:
 		out.append(_fx("Healed", "A healer is at work on it.", 1))
 	return out

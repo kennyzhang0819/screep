@@ -1,0 +1,229 @@
+{
+  "units": {
+    "pitcher_pit": {
+      "name": "Pitcher Pit",
+      "hits": "ground",
+      "desc": "A mouth in the floor that zombies do not see. One that steps on it comes up {passive.gulp.back} tiles back along its way, up to {passive.gulp.most} times each. Hulks do not fit. Move it before the round.",
+      "emoji": "🕳️",
+      "color": "9e203e",
+      "shop": 180,
+      "hp": 280,
+      "bark": 200,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 0.0,
+      "r": 0.8,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "hidden": true,
+        "under": true,
+        "replant": true,
+        "gulp": {
+          "reach": 0.65,
+          "back": 10,
+          "every": 0.9,
+          "most": 2,
+          "fits": 0.8,
+          "time": 0.9
+        }
+      }
+    },
+    "gourd_roller": {
+      "name": "Gourd Roller",
+      "hits": "ground",
+      "desc": "Slow. Every {rate/} s it rolls a gourd at the thickest bunch of zombies it sees. The gourd bursts for {dmg!} damage within {passive.gourd.radius} tiles.",
+      "emoji": "🎃",
+      "color": "c2541f",
+      "shop": 320,
+      "hp": 260,
+      "bark": 200,
+      "dmg": 110,
+      "rate": 0.18,
+      "range": 8.5,
+      "speed": 1.5,
+      "r": 0.7,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "gourd": {
+          "radius": 1.8,
+          "speed": 5.0
+        }
+      }
+    },
+    "glass_bud": {
+      "name": "Glass Bud",
+      "desc": "Fires {passive.link.rate%} faster for every other Glass Bud within {passive.link.radius} tiles, up to {passive.link.max}. Move it before the round; in battle it stays put.",
+      "emoji": "💎",
+      "color": "1fa6bd",
+      "shop": 150,
+      "hp": 150,
+      "bark": 150,
+      "dmg": 14,
+      "rate": 0.9,
+      "range": 6.5,
+      "speed": 0.0,
+      "r": 0.5,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "replant": true,
+        "link": {
+          "radius": 2.5,
+          "rate": 0.25,
+          "max": 4
+        }
+      }
+    },
+    "hush_moss": {
+      "name": "Hush Moss",
+      "desc": "Flyer with a weak sting. Q: hangs a web of moss for {ability.time} s. Zombies on the ground under it can walk, but not attack.",
+      "emoji": "🕸️",
+      "color": "72923e",
+      "shop": 200,
+      "air": true,
+      "hp": 90,
+      "bark": 70,
+      "dmg": 5,
+      "rate": 0.9,
+      "range": 4.0,
+      "speed": 3.8,
+      "r": 0.45,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "hush",
+        "aim": true,
+        "reach": 7.0,
+        "radius": 2.4,
+        "time": 7.0,
+        "energy": 60,
+        "cd": 1.0
+      }
+    },
+    "twinbud": {
+      "name": "Twinbud",
+      "desc": "One buy gives {brood}. Weak alone. Q: grows together with another Twinbud into one Bigbloom.",
+      "emoji": "🌸",
+      "color": "cf4583",
+      "shop": 180,
+      "brood": 2,
+      "hp": 60,
+      "bark": 50,
+      "dmg": 8,
+      "rate": 0.9,
+      "range": 4.5,
+      "speed": 3.2,
+      "r": 0.38,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "twine",
+        "aim": false,
+        "reach": 4.0,
+        "into": "bigbloom",
+        "time": 1.4,
+        "cd": 1.0
+      }
+    },
+    "bigbloom": {
+      "name": "Bigbloom",
+      "desc": "Two Twinbuds grown together. Its bolts hit all within {splash} tiles of the target.",
+      "emoji": "🌺",
+      "color": "f886aa",
+      "hatch": true,
+      "hp": 340,
+      "bark": 340,
+      "dmg": 32,
+      "rate": 1.1,
+      "range": 4.0,
+      "speed": 2.8,
+      "r": 0.65,
+      "splash": 1.2,
+      "role": "ranged",
+      "weight": "heavy"
+    },
+    "ember_poppy": {
+      "name": "Ember Poppy",
+      "desc": "Marks the toughest zombie within {passive.ember.radius} tiles. Every shooter in its room hits the marked one from {passive.ember.more} tiles farther.",
+      "emoji": "🏵️",
+      "color": "e8581c",
+      "shop": 160,
+      "hp": 80,
+      "bark": 70,
+      "dmg": 8,
+      "rate": 1.0,
+      "range": 5.0,
+      "speed": 3.2,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {
+        "ember": {
+          "radius": 11.0,
+          "more": 4.0
+        }
+      }
+    }
+  },
+  "variants": {},
+  "bundles": {
+    "Glass House": {
+      "from": 1,
+      "w": 6,
+      "units": {
+        "glass_bud": 3,
+        "thornblade": 2,
+        "pitcher_pit": 1
+      }
+    },
+    "Ember Bed": {
+      "from": 2,
+      "w": 5,
+      "units": {
+        "ember_poppy": 1,
+        "twinbud": 4,
+        "bramble": 2
+      }
+    },
+    "Gourd Patch": {
+      "from": 3,
+      "w": 4,
+      "units": {
+        "gourd_roller": 1,
+        "ember_poppy": 1,
+        "thornblade": 3
+      }
+    },
+    "Pit Trap": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "pitcher_pit": 1,
+        "gourd_roller": 1,
+        "thornblade": 3
+      }
+    }
+  },
+  "words": {
+    "abilities": {
+      "hush": {
+        "name": "Hush Web",
+        "text": "Hangs a web of moss up to {reach} tiles away for {time} s. Zombies on the ground within {radius} tiles of its middle can walk, but not attack."
+      },
+      "twine": {
+        "name": "Twine",
+        "text": "Grows together with the nearest other Twinbud within {reach} tiles into one Bigbloom, in {time} s. A Bigbloom deals {bigbloom:dmg!} damage within {bigbloom:splash} tiles, {bigbloom:rate} times a second."
+      }
+    },
+    "traits": {
+      "gulp": "Sends {gulp.back} tiles back",
+      "gourd": "Rolls gourds",
+      "link": "Links",
+      "ember": "Marks",
+      "replant": "Moves before the round"
+    }
+  }
+}

@@ -36,12 +36,12 @@ Reaper,Reaper,General,"50hp; range 4.5; G-4 Cluster Bombs, KD8 Charge",humans,ra
 HH Wraith,HHReaper,General,"60hp; attack; KD8 Charge, Jet Pack Overdrive",humans,acrobat,Acrobat,🤸,ranged,passive,charges knock bugs back,raider,2,designed,
 Death Head,MercReaper,General,"75hp; range 4.5; G-4 Cluster Bombs, Combat Drugs",humans,minelayer,Minelayer,🏃‍♂️,ranged,passive,drops a mine where it stands every 10 s,raider,2,designed,
 Elite Reaper,MengskReaper,General,"60hp; range 4.5 splash; KD8 Charge, Stimpack",humans,,,,,,,raider,3,merged,raider variant
-Dominion Trooper,TrooperMengsk,General,"45hp; attack; Working Crew, Cooperative Operations",humans,conscript,Conscript,🙋‍♂️,ranged,none,very cheap rifle; comes in big numbers,,1,designed,
+Dominion Trooper,TrooperMengsk,General,"45hp; attack; Working Crew, Cooperative Operations",humans,conscript,Conscript,🫡,ranged,passive,"One buy gives some. Fires some weak shots a second, up to some tiles away.",,1,implemented,
 Dominion Flame Trooper,TrooperMengskFlamethrower,General,"145hp; range 2; Working Crew, Cooperative Operations",humans,flametrooper,Flametrooper,👨‍🦰,ranged,none,swaps the rifle for a small flamer,conscript,2,designed,
 Dominion Assault Trooper,TrooperMengskImproved,General,"45hp; attack; Working Crew, Cooperative Operations",humans,regular,Regular,🧍‍♂️,ranged,none,"better rifle, more hp",conscript,2,designed,
 Dominion Rocket Trooper,TrooperMengskAA,General,"45hp; range 10; Working Crew, Cooperative Operations",humans,,,,,,,regular,3,merged,rifle and rocket infantry
 Separatist,Separatist,General,35hp; attack; Cooperative Operations,humans,,,,,,,regular,3,merged,rifle and rocket infantry
-Imperial Witness,RavenMengsk,General,350hp; no attack; Patriot Mode,humans,herald,Herald,🧑‍🎤,support,passive,aura: allies around it attack 15% faster,,1,designed,aura unit; source is a support ship that buffs allies
+Imperial Witness,RavenMengsk,General,350hp; no attack; Patriot Mode,humans,herald,Herald,🚩,ranged,passive,Carries the flag: allies within some tiles attack some faster. Its own pistol is weak.,,1,implemented,aura unit; source is a support ship that buffs allies
 ,,Original,,humans,ironsinger,Ironsinger,👩‍🎤,support,passive,aura gives armor instead,herald,2,designed,
 ,,Original,,humans,warcrier,Warcrier,👨‍🎤,support,passive,aura gives damage instead,herald,2,designed,
 Scientist,Scientist,Support,"60hp; no attack; Nano-Repair, Place Turrey",humans,chemist,Chemist,🧑‍🔬,builder,active,Q in prep: glue turret that slows bugs; rebuilds it on that spot by itself during waves,,1,implemented,today Q builds a 15 s turret every 20 s; its first path already makes the turret permanent (prep placement)
@@ -75,7 +75,7 @@ NydusCanalCreeper,NydusCanalCreeper,Support,"400hp; no attack; Creep Spray, Proj
 SpineCrawlerUprooted,SpineCrawlerUprooted,General,300hp; no attack,humans,,,,,,,farmer,3,merged,rooted crawlers and creep
 SporeCrawlerUprooted,SporeCrawlerUprooted,General,400hp; no attack,humans,,,,,,,farmer,3,merged,rooted crawlers and creep
 Toxic Creep Tumor,CreepTumorBurrowed22,General,"50hp; no attack; Creep Generator, Building Move 3 Tile Limit",humans,,,,,,,farmer,3,merged,rooted crawlers and creep
-Shield Battery,ShieldBattery,Support,"75hp+50sh; no attack; Restore, Fortification Barrier",humans,cook,Cook,👨‍🍳,builder,mode,in prep sets a soup pot that slowly heals units around it,,1,designed,
+Shield Battery,ShieldBattery,Support,"75hp+50sh; no attack; Restore, Fortification Barrier",humans,cook,Cook,🧑‍🍳,ranged,active,Builder. Q: puts a pot of soup on. It heals every ally within some tiles by some health a second.,,1,implemented,
 ,,Original,,humans,feastmaster,Feastmaster,👩‍🍳,builder,mode,"bigger pot, wider heal",cook,2,designed,
 Shadow Shield Generator,ShadowShieldGeneratorSmall,Support,"500hp; no attack; Activate Shield Generator, Deactivate Shield Generator",humans,wardcook,Wardcook,🫕,builder,mode,pot also gives a damage shield,cook,2,designed,
 Raven,Raven,Support,"140hp; no attack; AutoTurret, HunterSeekerMissile",humans,hacker,Hacker,🛸,ranged,mode,"Unarmed flying machine. Q: drops an auto-gun that shoots for a while, for energy.",,3,implemented,
@@ -121,7 +121,7 @@ UtilityBot,UtilityBot,General,100hp; attack,humans,,,,,,,snapmine,3,merged,small
 Medivac,Medivac,Support,"150hp; no attack; Heal, Emergency Thrusters",humans,ambulance,Ambulance,🚑,heal,passive,"Flying medic. Heals the hurt one near it, and carries 4 ground troops; E unloads them.",,1,implemented,
 Medivac BlackOps,Medivac_BlackOps,General,"375hp; no attack; Heal, Emergency Thrusters",humans,field_hospital,Field Hospital,🏥,heal,mode,in prep parks and becomes a big heal station,ambulance,2,designed,
 Imperial Intercessor,MedivacMengsk,General,"150hp; no attack; Heal, Ignite Afterburners",humans,paramedic_van,Paramedic Van,🚐,heal,passive,"faster heals, smaller area",ambulance,2,designed,
-Armored Personnel Carrier,ColonistTransport,Support,500hp; range 7,humans,battle_bus,Battle Bus,🚌,support,mode,"in prep load up to 4 infantry; they shoot from inside, safe",,3,idea,
+Armored Personnel Carrier,ColonistTransport,Support,500hp; range 7,humans,battle_bus,Battle Bus,🚌,ranged,passive,"Slow open-topped bus with no gun. Up to some light Human ground troops ride on it: they fight from the deck, and nothing can bite them. R lets them off; if it falls they climb out.",,3,implemented,
 Aircraft Transport,MilitarizedColonistTransport,Support,500hp; range 7,humans,armored_bus,Armored Bus,🚍,support,mode,bus has its own gun,battle_bus,3,idea,
 Infested APC,InfestedColonistTransportNova,General,500hp; range 7,humans,hive_bus,Hive Bus,🚎,support,mode,spawns small biters when destroyed,battle_bus,3,idea,
 Hercules,HerculesLanderFlying,Support,"500hp; no attack; Consume, Land",humans,hauler,Hauler,🚁,support,active,unarmed flying transport: carries 6 ground troops between rooms; E unloads,,1,implemented,flyer; airlift (docs/units/crossing.md)
@@ -130,7 +130,7 @@ Militarized Transport,MilitarizedColonistTransportNova,General,500hp; range 7,hu
 MilitarizedColonistShipFlying,MilitarizedColonistShipFlying,General,"1250hp; range 6; Rapid Deployment, FireSuppressionSystems",humans,,,,,,,armored_bus,3,merged,armed transports
 Spe-Hercules,Hercules,General,"500hp; no attack; Rapid Deployment, Tactical Jump",humans,freighter,Freighter,🚁,support,active,carries 8; armored hull that repairs itself,hauler,1,implemented,
 ,,Original,,humans,skiff,Sky Skiff,🚁,support,active,much faster; carries 4,hauler,1,implemented,
-Predator,Predator,General,"200hp; melee; Lightning Field, Combat Drugs",humans,prowler,Prowler,🐈‍⬛,melee,passive,"robot cat; splash claws, shocks bugs around it",,3,idea,
+Predator,Predator,General,"200hp; melee; Lightning Field, Combat Drugs",humans,prowler,Prowler,🐈‍⬛,melee,passive,"Fast cat of bare struts and cable. When it is bitten it shocks every ground zombie within some tiles for some damage, at most every some s.",,3,implemented,
 Bulldozer,PredatorRobot,General,"240hp; melee; Retribution Field, Combat Drugs",humans,dozer,Dozer,🛞,melee,passive,damage grows while it keeps fighting,prowler,3,idea,
 ,,Original,,humans,stormcat,Stormcat,🐈,melee,passive,bigger shock field,prowler,3,idea,
 Zergling,Zergling,Support,"25hp; melee; Morph Zergling to Raptor, Shredding Claws",beasts,wolf,Dire Wolf,🐺,melee,passive,"small, quick and cheap: one buy gives two. Dies in a few bites, so bring a pack",,1,implemented,
@@ -149,7 +149,7 @@ Wild Roach,PrimalRoach,General,165hp; melee; Spine Barrage,beasts,,,,,,,snapper,
 Ravager,RavagerAbathur,General,"120hp; range 6; Corrosive Bile, Evolve to Brutalisk",beasts,toad,Bile Toad,🐸,lob,passive,"soft and round. Lobs bile over the line, and bursts in a blast when it falls",,1,implemented,
 Ravager,RavagerHero,Hero,"500hp; range 6 splash; Corrosive Bile, Acidic Bile",beasts,hippo,Great Toad,🐸,lob,passive,huge splash globs; thick body,toad,1,implemented,
 Mecha Ravager,RavagerStetmann,General,120hp; range 6; Environmentally Unfriendly Eruption,beasts,lobster,Armoured Toad,🐸,lob,passive,"armored, faster smaller lobs",toad,1,implemented,
-Ravasaur,Ravasaur,General,200hp; range 9,beasts,longneck,Longneck,🦕,lob,none,very long range acid spit,,2,designed,
+Ravasaur,Ravasaur,General,200hp; range 9,beasts,longneck,Longneck,🦕,ranged,passive,"Spits acid up to some tiles away, one gob every some s. Only some health, so keep zombies off it.",,2,implemented,
 Primal Ravasaurs,DehakaRavasaur,General,90hp; range 7 splash,beasts,llama,Spitting Llama,🦙,lob,none,faster splash spit,longneck,3,idea,
 Kaliosaur,RavasaurAdvanced,Morph,200hp; range 8; Point Strike,beasts,rex,Rex,🦖,lob,none,spit leaves a spike that hits again,longneck,3,idea,
 Hydralisk,Hydralisk,General,"90hp; attack; Muscular Augments, Lunge",beasts,quillback,Quillback,🦔,ranged,passive,"fires hard and fast from range, on a thin body. Keep it behind the line",,1,implemented,
@@ -213,7 +213,7 @@ Lt. Layna Nikara,TychusMedic,Hero,"450hp; range 7; Reinvigorating Burst, XM-77 M
 Spectre,Spectre,Support,"80hp; range 6; Hold Fire, Weapons Free",humans,hitman,Hitman,🤵,ranged,passive,hidden until it fires; every 12 s a pulse stuns bugs around it,,2,designed,
 Elite Spectre,SpectreElite,General,"120hp; range 6; Hold Fire, Weapons Free",humans,cleaner,Cleaner,🤵‍♂️,ranged,passive,"stays hidden longer, more damage",hitman,3,idea,
 Nux,TychusSpectre,Special,"500hp; attack; Ultrasonic Pulse, Barrage",humans,screamer,Screamer,🤵‍♀️,ranged,passive,bigger stun pulse,hitman,3,idea,
-,,Original,,humans,fence,Fence,🧑‍💼,support,passive,does not fight; pays chips at the end of each round it survives,,3,idea,economy unit
+,,Original,,humans,fence,The Fence,🧥,ranged,passive,"Never fights. If he is alive when the round ends, he pays some chips.",,3,implemented,economy unit
 ,,Original,,humans,banker,Banker,👨‍💼,support,passive,pays interest on chips held,fence,3,idea,
 ,,Original,,humans,smuggler,Smuggler,👩‍💼,support,passive,"once per run, a free shop buy",fence,3,idea,
 MULE,MULE,General,60hp; no attack,humans,,,,,,,fence,3,merged,harvester: economy idea
@@ -317,7 +317,7 @@ Imitator,ReplicantHero,Special,"200hp+100sh; range 6; Hero Mimic, Total Mimic",p
 Warden Support Alpha,RoguePurifierSupportDroneA,General,100hp+50sh; range 8,plants,drift_seed,Drift Seed,🫐,ranged,passive,floating seed; zaps bugs; regrows the bark of nearby plants,,3,idea,
 Warden Support Omega,RoguePurifierSupportDroneB,Support,"100hp+200sh; no attack; Shield Recharge, Shield Restoration",plants,charge_seed,Charge Seed,🔋,ranged,passive,"only regrows bark, much faster",drift_seed,3,idea,
 Warden Support Beta,RoguePurifierSupportDroneC,General,50hp+250sh; melee,plants,zap_seed,Zap Seed,🌩️,ranged,passive,"only fights, faster zaps",drift_seed,3,idea,
-Charged Crystal,ZeratulXelNagaChargedCrystalCyan,General,75hp+25sh; range 5; Psionic Winds,plants,glass_bud,Glass Bud,🍒,beam,passive,crystal bud; beam sometimes sparks a tiny storm,,3,idea,
+Charged Crystal,ZeratulXelNagaChargedCrystalCyan,General,75hp+25sh; range 5; Psionic Winds,plants,glass_bud,Glass Bud,💎,ranged,passive,"Fires some faster for every other Glass Bud within some tiles, up to some. Move it before the round; in battle it stays put.",,3,implemented,
 Xel'Naga Emerald,XelNagaChargedCrystal,Morph,100hp+50sh; range 6; Judgment,plants,ember_bud,Ember Bud,🔶,beam,passive,beam burns,glass_bud,3,idea,
 ,,Original,,plants,chime_bud,Chime Bud,🔹,beam,passive,stronger next to other buds,glass_bud,3,idea,
 Queen,QueenCoop,Support,"175hp; range 8; BuildCreepTumor, Transfusion",beasts,nurse,Nurse Bee,🐝,heal,auto,"flying healer: heal beam, mends by itself, spreads creep (radius 3)",,1,implemented,flyer
@@ -499,7 +499,7 @@ Sgt. Hammer,HammerTank,Special,"750hp; range 7; Overdrive, Siege Mode",humans,ir
 Purifier Warden,RoguePurifier,Special,"750hp+500sh; range 6; Spawn Support Alpha, Spawn Support Omega",plants,root_spire,Root Spire,🎍,beam,active,Q: purifying beam; spawns drift seeds,,3,idea,great 1000; theme plants
 Megalith,MegalithCutter,Special,"750hp+500sh; range 6; Megalith Cutter Beam, Purifier Beam",plants,cutting_spire,Cutting Spire,✂️,beam,active,cutting beam along a line,root_spire,3,idea,
 ,,Original,,plants,seed_spire,Seed Spire,🎛️,beam,passive,more drift seeds,root_spire,3,idea,
-Alarak,AlarakCoop,Special,"200hp+200sh; range 2; Deadly Charge, Soul Absorption",plants,blight_lord,Blight Lord,😈,ranged,active,Q: wave of blight; drains bugs,,3,idea,great 1000; theme plants
+Alarak,AlarakCoop,Special,"200hp+200sh; range 2; Deadly Charge, Soul Absorption",plants,blight_lord,Blight Lord,🥀,melee,passive,"+some damage for each ally within some tiles, some at most. When he should die, the nearest ally in his room dies instead and he stands at some health.",,3,implemented,great 1000; theme plants
 Ji'nara,PitAlarak,Special,"250hp+150sh; range 7; Blink, Energy Surge",plants,blight_blade,Blight Blade,⚔️,ranged,active,hop strikes,blight_lord,3,idea,
 ,,Original,,plants,soul_blight,Soul Blight,❤️‍🔥,ranged,passive,grows with each ally lost,blight_lord,3,idea,
 Artanis,ArtanisVoid,Special,"200hp+500sh; melee; Lightning Dash, Astral Wind",plants,sun_lord,Sunpetal Lord,🤴,melee,active,Q: lightning dash; twin leaf blades,,3,idea,great 1000; theme plants
@@ -543,3 +543,34 @@ Stukov Drone,SIDrone,General,"40hp; melee; EvolutionChamber, Mutate into Sunken 
 ,,Original,,beasts,mole,Old Mole,🦫,melee,active,"hero. Q: digs to any room and takes the eight ground allies nearest it along, whatever they are",,1,implemented,hero 500; theme beasts; the Nydus Worm's job
 ,,Original,,humans,thrall,Thrall,🧟‍♀️,melee,none,a bug with its mind taken over,,1,implemented,"a turned zombie; made by night_agent, never drawn or bought"
 ,,Original,,humans,thrall_brute,Thrall Brute,🧟‍♀️,melee,none,a brute with its mind taken over,,1,implemented,"a turned brute; made by night_agent, never drawn or bought"
+Science Vessel,,General,,humans,science_balloon,Science Balloon,🎈,ranged,passive,Unarmed flyer. Every some s it shields the most hurt ally within some tiles. The shield soaks some damage and lasts some s.,,1,implemented,
+"Miles ""Blaze"" Lewis",,General,,humans,grease_monk,Grease Monk,🪔,ranged,active,Q: pours oil within some tiles that slows zombies by some. Any fire of yours sets it alight: some damage a second for some s.,,1,implemented,
+"Rob ""Cannonball"" Boswell",,General,,humans,harpooner,Harpooner,🪝,melee,active,"Q: fires a hook up to some tiles away, into any room, and flies after it. Zombies where he lands take some damage and a some s stun.",,1,implemented,
+Crooked Sam,,General,,humans,fuse_sister,Fuse Sister,🧨,ranged,active,"Q: sticks a bomb on one zombie. It goes off after some s or when the zombie dies: some damage, plus all the damage the zombie took by then, up to some more.",,1,implemented,
+Spine Crawler,,General,,beasts,whip_worm,Whip Worm,🦂,melee,mode,Harmless until it latches down (E). Then its lash sweeps some tiles out: some damage to every zombie in a some-degree arc.,,1,implemented,
+Scourge,,General,,beasts,dart_wasp,Dart Wasp,🪰,melee,passive,One buy gives some. Dives by itself at any flyer or heavy zombie within some tiles and bursts on it for some damage. Leaves the rest alone unless told.,,1,implemented,
+Larva,,General,,beasts,brood_egg,Brood Egg,🥚,melee,passive,"Cannot move. some s into the first wave it hatches into a random Beast troop, usually one worth more. Laid in battle, it takes as long.",,1,implemented,
+Defiler,,General,,beasts,plague_grub,Plague Grub,🐛,ranged,active,Never attacks. Q: a dark cloud for some s. Troops within some tiles of its middle take some less damage.,,1,implemented,
+Nydus Worm,,General,,beasts,tunnel_worm,Tunnel Worm,🪱,ranged,active,Cannot move or fight. Q: its second mouth opens in another room. Right-click either mouth and ground troops of any faction come out of the other in some s.,,1,implemented,
+Dehaka,,General,,beasts,devourer,Devourer,🐊,melee,active,"Q: swallows a zombie and has its trick for some s: armor from a Brute, speed from a Runner, wings from a Ghoul, and one from every other kind.",,1,implemented,
+Abathur,,General,,beasts,flesh_tailor,Flesh Tailor,🧵,ranged,active,"Gathers a scrap from every zombie that falls within some tiles, some from a heavy one. Q: sews them all onto one ally: some health and some damage each, for good.",,1,implemented,
+Alexei Stukov,,General,,beasts,husk_shepherd,Husk Shepherd,🔔,ranged,passive,"Zombies that fall within some tiles get up on your side for some s, some at a time, then burst for some damage within some tiles.",,1,implemented,
+Zagara,,General,,beasts,brood_matron,Brood Matron,👑,melee,active,"Q: lobs some live Puffers into a crowd, where they burst. In a big fight she whips every ally on the map into a frenzy every some s: some faster attacks and some faster feet for some s.",,1,implemented,
+Xel'Naga Void Array,,General,,plants,pitcher_pit,Pitcher Pit,🕳️,ranged,passive,"A mouth in the floor that zombies do not see. One that steps on it comes up some tiles back along its way, up to some times each. Hulks do not fit. Move it before the round.",,1,implemented,
+Reaver,,General,,plants,gourd_roller,Gourd Roller,🎃,ranged,passive,Slow. Every some s it rolls a gourd at the thickest bunch of zombies it sees. The gourd bursts for some damage within some tiles.,,1,implemented,
+Corsair,,General,,plants,hush_moss,Hush Moss,🕸️,ranged,active,"Flyer with a weak sting. Q: hangs a web of moss for some s. Zombies on the ground under it can walk, but not attack.",,1,implemented,
+Archon merge,,General,,plants,twinbud,Twinbud,🌸,ranged,active,One buy gives some. Weak alone. Q: grows together with another Twinbud into one Bigbloom.,,1,implemented,
+Archon merge,,General,,plants,bigbloom,Bigbloom,🌺,ranged,passive,Two Twinbuds grown together. Its bolts hit all within some tiles of the target.,,1,implemented,
+Havoc,,General,,plants,ember_poppy,Ember Poppy,🏵️,ranged,passive,Marks the toughest zombie within some tiles. Every shooter in its room hits the marked one from some tiles farther.,,1,implemented,
+Fenix Arbiter,,General,,plants,recall_lotus,Recall Lotus,🪷,ranged,active,Q: after some s every ally within some tiles of a spot anywhere on the map stands at its side. Dug-in and rooted ones stay.,,1,implemented,
+Serdath,,General,,plants,discord_lily,Discord Lily,🌺,ranged,active,"Q: a cloud of mad pollen for some s. Zombies in it, within some tiles, bite each other instead of you, some times as hard.",,1,implemented,
+Karax,,General,,plants,root_smith,Root Smith,🔨,melee,active,"Every turret in his room fires some faster while he is there, whoever built it. Q: grows a briar turret, some at most.",,1,implemented,
+,,Original,,specials,rewind_clock,Rewind Clock,🕰️,ranged,active,No attack. Q: every ally in its room goes back to the health and place it had some s ago. The dead stay dead.,,1,implemented,
+,,Original,,specials,last_bell,Last Bell,🔔,ranged,active,"No attack. Once a round, for some s, none of your troops in its room can die. It rings on Q, or by itself when one there would fall.",,1,implemented,
+,,Original,,specials,lodestone,Lodestone,🧲,ranged,passive,"Cannot move or attack. Drags zombies within some tiles toward it, so they clump. It pulls heavy ones at some strength, flyers not at all.",,1,implemented,
+,,Original,,specials,fate_die,Fate Die,🎲,ranged,passive,"No attack. Rolls itself as each wave starts, for its own room:",,1,implemented,
+,,Original,,specials,hero_egg,Hero Egg,🥚,ranged,passive,"Cannot move or attack. If it lives until some waves have been called, a random hero hatches in its place.",,1,implemented,
+,,Original,,specials,duplicator,Duplicator,🪞,ranged,active,"No attack. Q: a full copy of a troop within some tiles, path and health included, stands beside it for good. Then it crumbles. Not heroes, not Specials.",,1,implemented,
+,,Original,,specials,keystone,Keystone,🧱,ranged,active,"No attack. Q: becomes a wall block on a tile within some tiles. Nothing breaks it, and it stands for the rest of the run.",,1,implemented,
+,,Original,,specials,whetstone,Whetstone,🗡️,ranged,active,"No attack. Q: gives a troop within some tiles one of its paths at random, for free. Then it is used up.",,1,implemented,
+,,Original,,specials,scapegoat,Scapegoat,🐐,ranged,passive,"No attack. Every hit on an ally within some tiles lands on it instead, some weaker.",,1,implemented,

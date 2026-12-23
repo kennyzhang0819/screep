@@ -1,0 +1,210 @@
+{
+  "units": {
+    "longneck": {
+      "name": "Longneck",
+      "desc": "Spits acid up to {range} tiles away, one gob every {rate/} s. Only {hp} health, so keep zombies off it.",
+      "emoji": "🦕",
+      "color": "ad6f4b",
+      "shop": 160,
+      "hp": 60,
+      "dmg": 30,
+      "rate": 0.55,
+      "range": 10.0,
+      "speed": 3.3,
+      "r": 0.4,
+      "role": "ranged",
+      "weight": "light"
+    },
+    "whip_worm": {
+      "name": "Whip Worm",
+      "desc": "Harmless until it latches down (E). Then its lash sweeps {mode:range} tiles out: {mode:dmg!} damage to every zombie in a {mode:lash.arc}-degree arc.",
+      "emoji": "🦂",
+      "color": "877579",
+      "shop": 230,
+      "hp": 380,
+      "dmg": 0,
+      "rate": 0.6,
+      "range": 0.4,
+      "speed": 2.6,
+      "r": 0.6,
+      "role": "melee",
+      "weight": "heavy",
+      "passive": {
+        "armor": 2,
+        "regen": 3
+      },
+      "mode": {
+        "name": "latch",
+        "time": 1.5,
+        "set": {
+          "hits": "ground",
+          "range": 4.2,
+          "dmg": 28,
+          "bonus": {
+            "heavy": 12
+          },
+          "lash": {
+            "arc": 50
+          }
+        }
+      }
+    },
+    "dart_wasp": {
+      "name": "Dart Wasp",
+      "desc": "One buy gives {brood}. Dives by itself at any flyer or heavy zombie within {passive.dive.range} tiles and bursts on it for {dmg!} damage. Leaves the rest alone unless told.",
+      "emoji": "🪰",
+      "color": "e24f3f",
+      "shop": 120,
+      "brood": 3,
+      "air": true,
+      "hp": 60,
+      "dmg": 120,
+      "bonus": {
+        "heavy": 80
+      },
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 4.6,
+      "r": 0.28,
+      "role": "melee",
+      "weight": "light",
+      "passive": {
+        "dive": {
+          "range": 9.0
+        },
+        "charge": {
+          "range": 9.0,
+          "speed": 2.0,
+          "cd": 1.0
+        }
+      }
+    },
+    "brood_egg": {
+      "name": "Brood Egg",
+      "desc": "Cannot move. {passive.egg.time} s into the first wave it hatches into a random Beast troop, usually one worth more. Laid in battle, it takes as long.",
+      "emoji": "🥚",
+      "color": "e07030",
+      "shop": 160,
+      "hp": 120,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 0.0,
+      "r": 0.4,
+      "role": "melee",
+      "weight": "light",
+      "passive": {
+        "egg": {
+          "time": 4.0
+        }
+      }
+    },
+    "plague_grub": {
+      "name": "Plague Grub",
+      "desc": "Never attacks. Q: a dark cloud for {ability.time} s. Troops within {ability.radius} tiles of its middle take {ability.cut%} less damage.",
+      "emoji": "🐛",
+      "color": "c08a72",
+      "shop": 200,
+      "hp": 150,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 7.0,
+      "speed": 2.6,
+      "r": 0.45,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {
+        "regen": 2
+      },
+      "ability": {
+        "name": "murk",
+        "aim": true,
+        "reach": 7.0,
+        "radius": 2.6,
+        "cut": 0.5,
+        "time": 8.0,
+        "energy": 50,
+        "cd": 1.0
+      }
+    },
+    "tunnel_worm": {
+      "name": "Tunnel Worm",
+      "desc": "Cannot move or fight. Q: its second mouth opens in another room. Right-click either mouth and ground troops of any faction come out of the other in {passive.maw.trip} s.",
+      "emoji": "🪱",
+      "color": "972d3a",
+      "shop": 300,
+      "hp": 700,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 1.0,
+      "speed": 0.0,
+      "r": 0.85,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 3,
+        "regen": 4,
+        "maw": {
+          "trip": 1.6
+        }
+      },
+      "ability": {
+        "name": "bore",
+        "aim": true,
+        "reach": 100.0,
+        "open": 1.5,
+        "cd": 8.0
+      }
+    }
+  },
+  "variants": {},
+  "bundles": {
+    "Worm Road": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "tunnel_worm": 1,
+        "wolf": 6,
+        "longneck": 2
+      }
+    },
+    "Hatchery": {
+      "from": 1,
+      "w": 5,
+      "units": {
+        "brood_egg": 4,
+        "bear": 1
+      }
+    },
+    "Dark Cloud": {
+      "from": 3,
+      "w": 4,
+      "units": {
+        "plague_grub": 1,
+        "rhino": 2,
+        "quillback": 4
+      }
+    }
+  },
+  "words": {
+    "abilities": {
+      "latch": {
+        "name": "Latch Down",
+        "text": "Drives itself into the floor to fight. Every {mode:rate/} s its lash deals {mode:dmg!} damage to every zombie within {mode:range} tiles in a {mode:lash.arc}-degree arc. E again pulls it out to crawl."
+      },
+      "murk": {
+        "name": "Dark Breath",
+        "text": "Breathes a dark cloud up to {reach} tiles away. For {time} s troops within {radius} tiles of its middle take {cut%} less damage. Two clouds are no better than one."
+      },
+      "bore": {
+        "name": "Second Mouth",
+        "text": "Click the floor of any other room troops land in: its second mouth opens there in {open} s, or moves there. Right-click either mouth to send ground troops through. Zombies cannot use it."
+      }
+    },
+    "traits": {
+      "dive": "Dives {dive.range} tiles",
+      "egg": "Hatches",
+      "maw": "Two mouths"
+    }
+  }
+}

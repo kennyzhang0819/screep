@@ -2,6 +2,7 @@
 
 **Status (Dec 2026):**
 - Built: a roguelike run (a random room joins each round, one artifact to place each round, armies reset each round, unlocks between runs), a blind gacha (shared coins and chips; each purchase gives every room its own troops), stats with `ALLY_POWER` 1.3, and StarCraft II-style controls (see docs/squad.md).
+- Next: [next-ideas.md](next-ideas.md).
 - Still to do: more units and bundles, a hero roster per tier, and sprite art (docs/art-pipeline.md).
 
 What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how Screep turns each idea into its own design.

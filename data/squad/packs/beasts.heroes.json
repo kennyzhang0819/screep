@@ -1,0 +1,111 @@
+{
+  "units": {
+    "devourer": {
+      "name": "Devourer",
+      "desc": "Hero. Q: swallows a zombie and has its trick for {ability.time} s: armor from a Brute, speed from a Runner, wings from a Ghoul, and one from every other kind.",
+      "emoji": "🐊",
+      "color": "9f3a2a",
+      "tier": 0,
+      "hp": 780,
+      "dmg": 34,
+      "rate": 1.1,
+      "range": 0.5,
+      "speed": 3.3,
+      "r": 0.7,
+      "role": "melee",
+      "cleave": 0.6,
+      "weight": "heavy",
+      "passive": {"armor": 2, "regen": 6},
+      "ability": {
+        "name": "devour",
+        "aim": true,
+        "reach": 3.5,
+        "giant": 0.4,
+        "heal": 120,
+        "time": 20.0,
+        "cd": 7.0,
+        "tricks": {
+          "basic": {"passive": {"regen": 36}},
+          "runner": {"speed": 5.8, "rate": 1.9},
+          "brute": {"passive": {"armor": 9}},
+          "slinger": {"role": "ranged", "range": 6.0, "dmg": 46, "rate": 0.9, "cleave": null},
+          "spitter": {"role": "ranged", "range": 5.0, "dmg": 34, "rate": 0.8, "splash": 1.3, "cleave": null},
+          "bloater": {"passive": {"bloat": {"radius": 2.6, "dmg": 260}}},
+          "seer": {"passive": {"sight": {"radius": 6.0, "more": 0.35}}},
+          "ghoul": {"air": true, "speed": 4.6, "range": 0.7, "dmg": 40},
+          "caller": {"passive": {"calls": {"n": 2, "every": 5.0, "reach": 6.0, "time": 10.0, "hp": 0.6}}},
+          "hulk": {"dmg": 58, "cleave": 1.8, "size": 1.35, "passive": {"armor": 6}}
+        }
+      }
+    },
+    "flesh_tailor": {
+      "name": "Flesh Tailor",
+      "desc": "Hero. Gathers a scrap from every zombie that falls within {passive.scraps.radius} tiles, {passive.scraps.heavy} from a heavy one. Q: sews them all onto one ally: {ability.hp} health and {ability.dmg%} damage each, for good.",
+      "emoji": "🧵",
+      "color": "b4532a",
+      "tier": 0,
+      "hp": 240,
+      "dmg": 22,
+      "rate": 1.1,
+      "range": 5.5,
+      "speed": 3.3,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {"regen": 3, "scraps": {"radius": 7.0, "heavy": 4, "max": 24}},
+      "ability": {"name": "sew", "aim": true, "reach": 7.0, "hp": 15, "dmg": 0.03, "size": 0.02, "max": 24, "cd": 3.0}
+    },
+    "husk_shepherd": {
+      "name": "Husk Shepherd",
+      "desc": "Hero. Zombies that fall within {passive.herd.radius} tiles get up on your side for {passive.herd.time} s, {passive.herd.max} at a time, then burst for {passive.herd.dmg} damage within {passive.herd.blast} tiles.",
+      "emoji": "🔔",
+      "color": "a16207",
+      "tier": 0,
+      "hp": 260,
+      "dmg": 26,
+      "rate": 0.9,
+      "range": 6.0,
+      "speed": 3.2,
+      "r": 0.45,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {"regen": 3, "herd": {"radius": 6.5, "max": 8, "time": 10.0, "hp": 0.6, "dmg": 60, "blast": 1.6}}
+    },
+    "brood_matron": {
+      "name": "Brood Matron",
+      "desc": "Great hero. Q: lobs {ability.n} live Puffers into a crowd, where they burst. In a big fight she whips every ally on the map into a frenzy every {passive.frenzy.every} s: {passive.frenzy.rate%} faster attacks and {passive.frenzy.speed%} faster feet for {passive.frenzy.time} s.",
+      "emoji": "👑",
+      "color": "7f1d2d",
+      "tier": 1,
+      "hp": 1500,
+      "dmg": 52,
+      "rate": 0.9,
+      "range": 1.8,
+      "speed": 2.2,
+      "r": 1.0,
+      "role": "melee",
+      "cleave": 1.3,
+      "weight": "heavy",
+      "passive": {"armor": 3, "regen": 8, "frenzy": {"every": 24.0, "first": 3.0, "crowd": 10, "look": 9.0, "time": 7.0, "rate": 0.4, "speed": 0.3}},
+      "ability": {"name": "toss_young", "aim": true, "reach": 9.0, "radius": 1.6, "n": 4, "kind": "puffer", "life": 12.0, "energy": 45, "cd": 1.0}
+    }
+  },
+  "variants": {
+  },
+  "bundles": {
+  },
+  "words": {
+    "abilities": {
+      "devour": {"name": "Swallow Whole", "text": "Swallows one zombie within {reach} tiles, heals {heal} health and has its trick for {time} s. A new meal replaces the last. Heavy zombies must be below {giant%} health."},
+      "sew": {"name": "Sew On", "text": "Sews all scraps onto one ally within {reach} tiles, {max} at most on each. Every scrap gives it {hp} health, {dmg%} damage and a little size, for good."},
+      "toss_young": {"name": "Toss Young", "text": "Lobs {n} live Puffers up to {reach} tiles away. Each bursts on the crowd it lands in, for {puffer:passive.death.dmg} damage within {puffer:passive.death.radius} tiles, +{puffer:passive.death.bonus.light} to light. With nobody there it waits {life} s."}
+    },
+    "traits": {
+      "scraps": "Gathers scraps",
+      "herd": "Raises husks",
+      "frenzy": "Whips up a frenzy",
+      "bloat": "Next bite bursts",
+      "calls": "Raises the dead"
+    }
+  }
+}

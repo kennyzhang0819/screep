@@ -38,7 +38,14 @@ const RAYS := {
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
 
-var v: Node2D
+const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd")]
+
+var v: Node2D:
+	set(to):
+		v = to
+		for x: RefCounted in extras:
+			x.v = to
+var extras: Array = EXTRAS.map(func(x: GDScript) -> RefCounted: return x.new()) # the later units' own looks
 var _time := 0.0
 var _high := {} # unit id -> 0 on the floor to 1 in the air, while it differs from where it belongs
 var _aloft := {} # bug id -> the same for a bug held in the air
@@ -55,6 +62,8 @@ var _lance := Vector2.INF # where the last great shot left from (board px)
 
 
 func clear() -> void:
+	for x: RefCounted in extras:
+		x.clear()
 	for d: Dictionary in [_high, _aloft, _flung, _moded, _flies, _charging, _recoil]:
 		d.clear()
 	for l: Array in [_tongues, _sweeps, _clouds]:
@@ -119,8 +128,16 @@ func _throw(id: int, from: Vector2, to: Vector2, wait := 0.0) -> void:
 
 # --- events ---
 
+## An ability being aimed at `p` (tiles); true when an extra draws what it would do itself.
+func aim(ci: CanvasItem, u: Dictionary, a: Dictionary, p: Vector2) -> bool:
+	return extras.any(func(x: RefCounted) -> bool: return x.has_method("aim") and x.aim(ci, u, a, p))
+
+
 ## Called before the attack effects; true when the event's look is done here.
 func event(e: Dictionary) -> bool:
+	for x: RefCounted in extras:
+		if x.event(e):
+			return true
 	var at: Vector2 = v.px(e.pos) if e.has("pos") else Vector2.ZERO
 	match e.type:
 		"cast":
@@ -342,6 +359,8 @@ func mark() -> void:
 
 
 func tick(dt: float) -> void:
+	for x: RefCounted in extras:
+		x.tick(dt)
 	_time += dt
 	var room: float = minf(1.0, v.atk._room()) if Rich.on else 0.0
 	for id: int in _flung.keys():
@@ -509,6 +528,8 @@ func _bomb(c: Vector2, left: float) -> Vector2:
 # --- drawing: under the bodies ---
 
 func draw_floor(ci: CanvasItem) -> void:
+	for x: RefCounted in extras:
+		x.draw_floor(ci)
 	for u: Dictionary in v.sim.units:
 		var s: Dictionary = v.sim.ustats(u)
 		var p: Dictionary = s.get("passive", {})
@@ -640,6 +661,9 @@ func _flying(ci: CanvasItem, z: Dictionary) -> void:
 
 ## A zone's mark on the floor; false when it is none of these.
 func draw_zone(ci: CanvasItem, z: Dictionary) -> bool:
+	for x: RefCounted in extras:
+		if x.draw_zone(ci, z):
+			return true
 	if z.kind in ["puffer", "gob", "hook", "bile"]:
 		return true # it bursts within the tick or two its blast waits
 	if not z.kind in ZONES:
@@ -733,6 +757,8 @@ func _target(ci: CanvasItem, z: Dictionary, c: Vector2, r: float) -> void:
 # --- drawing: over the ground bodies ---
 
 func draw_over(ci: CanvasItem) -> void:
+	for x: RefCounted in extras:
+		x.draw_over(ci)
 	for z: Dictionary in v.sim.zones:
 		if z.kind in ["gob", "hook"]:
 			_flying(ci, z)
@@ -892,6 +918,8 @@ func _shade(ci: CanvasItem, u: Dictionary, sh: Dictionary) -> void:
 
 ## Roots, ice: what holds this bug, laid over it where it is drawn (`c`).
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
+	for x: RefCounted in extras:
+		x.on_bug(ci, b, c)
 	if b.get("stasis", 0.0) > 0.0:
 		var big: bool = v._bug_dims(b).x > 20 * T
 		var sheet := "stasis_l" if big else "stasis_s"
@@ -918,6 +946,8 @@ func mark_bug(ci: CanvasItem, b: Dictionary, top: Vector2) -> void:
 # --- drawing: over everything ---
 
 func draw_air(ci: CanvasItem) -> void:
+	for x: RefCounted in extras:
+		x.draw_air(ci)
 	for u: Dictionary in v.sim.units:
 		var ds: Array = u.get("drones", [])
 		for i in ds.size():

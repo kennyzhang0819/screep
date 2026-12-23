@@ -2,6 +2,7 @@ extends SceneTree
 ## A pack in the rich style, one squad at a time against a horde, on the real sim and view.
 ## godot --path . -s tools/pack_demo.gd [-- pack=humans|beasts|plants scene=NAME out=DIR secs=S fps=F]
 ## Humans have staged squads; other packs show each unit beside its paths (scene = the unit's id), then the champions.
+## `kinds=a,b,c` shows just those units (with `alone=1` nobody guards them).
 ## Left and right change the squad, space pauses, F10 flips to the old art, Escape quits. With `out`
 ## it plays `scene` for S seconds and saves every frame there instead.
 
@@ -49,6 +50,16 @@ func _initialize() -> void:
 	Rich.enable(opts.get("style", "rich") == "rich")
 	if opts.get("pack", "humans") != "humans":
 		scenes = _families(opts.pack)
+	if opts.has("kinds"):
+		# `kinds=a,b,c`: these units alone, in a column, behind a wall of two.
+		var squad: Array = []
+		var line: PackedStringArray = str(opts.kinds).split(",")
+		for i in line.size():
+			var near: bool = D.stats(line[i]).role == "melee"
+			squad.append([line[i], 0.8 if near else -1.6, (i - (line.size() - 1) / 2.0) * 1.8])
+		if not opts.has("alone"):
+			squad.append_array([["bulwark", 1.8, -1.0], ["bulwark", 1.8, 1.0]])
+		scenes = [["kinds", opts.kinds, squad]]
 	RenderingServer.set_default_clear_color(Ui.BG)
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 720)

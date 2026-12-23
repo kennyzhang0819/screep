@@ -1,0 +1,173 @@
+{
+  "units": {
+    "conscript": {
+      "name": "Conscript",
+      "desc": "One buy gives {brood}. Fires {rate} weak shots a second, up to {range} tiles away.",
+      "emoji": "🫡",
+      "color": "94857a",
+      "shop": 95,
+      "hp": 60,
+      "dmg": 5,
+      "rate": 1.0,
+      "range": 5.0,
+      "speed": 3.15,
+      "r": 0.33,
+      "role": "ranged",
+      "weight": "light",
+      "brood": 3
+    },
+    "battle_bus": {
+      "name": "Battle Bus",
+      "desc": "Slow open-topped bus with no gun. Up to {carry} light Human ground troops ride on it: they fight from the deck, and nothing can bite them. R lets them off; if it falls they climb out.",
+      "emoji": "🚌",
+      "color": "878d99",
+      "shop": 240,
+      "hp": 620,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 2.0,
+      "r": 0.85,
+      "role": "ranged",
+      "carry": 4,
+      "passive": {
+        "armor": 3,
+        "ports": true
+      },
+      "weight": "heavy"
+    },
+    "prowler": {
+      "name": "Prowler",
+      "desc": "Fast cat of bare struts and cable. When it is bitten it shocks every ground zombie within {passive.jolt.radius} tiles for {passive.jolt.dmg!} damage, at most every {passive.jolt.every} s.",
+      "emoji": "🐈‍⬛",
+      "color": "2aa2c0",
+      "shop": 150,
+      "hp": 230,
+      "dmg": 14,
+      "rate": 1.5,
+      "range": 0.3,
+      "speed": 4.8,
+      "r": 0.45,
+      "role": "melee",
+      "passive": {
+        "jolt": {
+          "radius": 1.7,
+          "dmg": 14,
+          "every": 0.6
+        }
+      },
+      "weight": "light"
+    },
+    "cook": {
+      "name": "Cook",
+      "desc": "Builder. Q: puts a pot of soup on. It heals every ally within {turret:range} tiles by {turret:heal} health a second.",
+      "emoji": "🧑‍🍳",
+      "color": "c0b2a2",
+      "shop": 180,
+      "hp": 120,
+      "dmg": 7,
+      "rate": 1.0,
+      "range": 4.5,
+      "speed": 3.15,
+      "r": 0.4,
+      "role": "ranged",
+      "ability": {
+        "name": "build",
+        "rebuild": true,
+        "turret": "stew",
+        "cd": 20.0,
+        "life": 15.0,
+        "aim": true
+      },
+      "weight": "light"
+    },
+    "herald": {
+      "name": "Herald",
+      "desc": "Carries the flag: allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster. Its own pistol is weak.",
+      "emoji": "🚩",
+      "color": "bd2d39",
+      "shop": 160,
+      "hp": 130,
+      "dmg": 5,
+      "rate": 0.7,
+      "range": 4.5,
+      "speed": 3.15,
+      "r": 0.4,
+      "role": "ranged",
+      "passive": {
+        "aura": {
+          "radius": 4.0,
+          "rate": 0.25
+        }
+      },
+      "weight": "light"
+    },
+    "science_balloon": {
+      "name": "Science Balloon",
+      "desc": "Unarmed flyer. Every {passive.mantle.every} s it shields the most hurt ally within {passive.mantle.radius} tiles. The shield soaks {passive.mantle.soak} damage and lasts {passive.mantle.time} s.",
+      "emoji": "🎈",
+      "color": "64dcea",
+      "shop": 240,
+      "air": true,
+      "hp": 260,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.5,
+      "speed": 3.0,
+      "r": 0.6,
+      "role": "ranged",
+      "passive": {
+        "armor": 1,
+        "mantle": {
+          "every": 4.0,
+          "radius": 6.0,
+          "soak": 90,
+          "time": 6.0
+        }
+      },
+      "weight": "heavy"
+    }
+  },
+  "variants": {},
+  "bundles": {
+    "Draft Day": {
+      "from": 1,
+      "w": 7,
+      "units": {
+        "conscript": 10,
+        "herald": 1
+      }
+    },
+    "Road Crew": {
+      "from": 2,
+      "w": 5,
+      "units": {
+        "battle_bus": 1,
+        "archer": 4,
+        "cook": 1
+      }
+    },
+    "Under the Floor": {
+      "from": 2,
+      "w": 4,
+      "units": {
+        "snapmine": 3,
+        "croc": 2,
+        "snapper": 2
+      }
+    }
+  },
+  "words": {
+    "abilities": {
+      "build:cook": {
+        "name": "Soup Pot",
+        "text": "Puts a pot of soup on any floor, in any room. It stands {life} s."
+      }
+    },
+    "traits": {
+      "jolt": "Shocks biters",
+      "ports": "Riders fight",
+      "mantle": "Shields the hurt"
+    }
+  }
+}

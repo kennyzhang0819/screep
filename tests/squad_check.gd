@@ -19,16 +19,20 @@ const Letters := preload("res://view/font.gd")
 const Words := preload("res://view/words.gd")
 const Chain := preload("res://tests/chain.gd")
 
-const KITS := [preload("res://tests/kits/humans.gd"), preload("res://tests/kits/beasts.gd"), preload("res://tests/kits/plants.gd")]
+const KITS := [preload("res://tests/kits/humans.gd"), preload("res://tests/kits/beasts.gd"), preload("res://tests/kits/plants.gd"),
+	preload("res://tests/kits/humans_more.gd"), preload("res://tests/kits/humans_heroes.gd"), preload("res://tests/kits/beasts_more.gd"), preload("res://tests/kits/beasts_heroes.gd"), preload("res://tests/kits/plants_more.gd"), preload("res://tests/kits/plants_heroes.gd"), preload("res://tests/kits/specials.gd"), preload("res://tests/kits/specials_more.gd")]
 var failures := 0
 
 
 func _initialize() -> void:
 	# `-- part=field`, `part=horde`, `part=rules`, `part=runs`, `part=kits` and `part=view` each run a share, so they can go side by side.
 	var part := ""
+	var only := "" # `kit=beasts_more` with part=kits runs that file of tests/kits alone
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("part="):
 			part = a.trim_prefix("part=")
+		if a.begins_with("kit="):
+			only = a.trim_prefix("kit=")
 	if part in ["", "field"]:
 		check_layouts()
 		check_map()
@@ -74,7 +78,8 @@ func _initialize() -> void:
 		check_runs()
 	if part in ["", "kits"]:
 		for k: GDScript in KITS:
-			k.check(self)
+			if only == "" or k.resource_path.get_file().get_basename() == only:
+				k.check(self)
 	if part in ["", "view"]:
 		await check_controls()
 		await check_selection()
@@ -2095,7 +2100,7 @@ func check_crossing() -> void:
 func check_ships() -> void:
 	var ships: Array = D.UNITS.keys().filter(func(k: String) -> bool: return D.UNITS[k].has("carry") and not TEST_KINDS.has(k))
 	ships.sort()
-	expect(ships == ["ambulance", "freighter", "gazer", "hauler", "seed_gate", "skiff"], "every pack has a ship (%s)" % [ships])
+	expect(ships == ["ambulance", "battle_bus", "freighter", "gazer", "hauler", "seed_gate", "skiff"], "every faction has a ship, Humans a bus too, and no Special is one (%s)" % [ships])
 	for ship: String in ships:
 		var wrong: Array = []
 		var taken := 0

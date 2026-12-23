@@ -44,6 +44,10 @@ RAMPS = {
     "cloth":      ["#1c1a20", "#3a373f", "#5b5760", "#807b83", "#aaa5a8", "#dad5d2"],
     "cloth_dark": ["#131218", "#26242c", "#3e3b45", "#5b5762", "#837e88", "#bdb8bd"],
     "cloth_drab": ["#231c1c", "#463b38", "#6c5f57", "#94857a", "#c0b2a2", "#e9decd"],
+    # Specials: white marble and gold with an opal light, like nobody's army.
+    "marble":     ["#3a2f3d", "#8a7a86", "#bcaeb4", "#e4dad6", "#f8f3ea", "#ffffff"],
+    "marble_dark": ["#1f1824", "#453a48", "#6d5f6c", "#988a92", "#c6bbbd", "#efe9e4"],
+    "opal":       ["#3d1846", "#8a3f8e", "#d76fb8", "#7fd6d8", "#d6f7ea", "#ffffff"],
     "smoke":  ["#2c2b33", "#46444d", "#66636b", "#8d8a8e", "#b6b3b1", "#dcdad4"],
 }
 BLOCKS = ("012345", "Aabcde", "Ffghij", "Kklmno", "Ppqrst", "Uuvwxy")
