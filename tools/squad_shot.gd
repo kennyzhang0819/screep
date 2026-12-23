@@ -6,7 +6,7 @@ extends SceneTree
 ## the round with that many rooms, and the bot plays `bot_seconds` of it. With `kind` (or a comma
 ## list of kinds), two of that kind join the front room and are selected (the paths panel shows for
 ## one kind); `siege` sieges them. `art=DIR` reads pixel art from DIR instead of art/pixel; `style=old` draws the old art; `zoom=Z` picks the nearest
-## pixel-perfect zoom and centres the last room; `shop=N` opens the shop, scrolled down by N;
+## pixel-perfect zoom and centres the last room; `shop=1` opens the shop;
 ## `menu=1` opens the Escape menu; `mouse=X,Y` rests the pointer there (HUD units, 1280 by 720), so
 ## buttons light up and tooltips show; `win=WxH` sets the window's size.
 
@@ -118,9 +118,6 @@ func _initialize() -> void:
 	v._pan_seen = v.pan
 	if opts.has("shop"):
 		v._shop_open = true
-		await process_frame
-		await process_frame
-		v._scroll_shop(v._panel.get_center(), float(opts.shop))
 	await _save(v, out)
 
 

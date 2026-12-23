@@ -375,6 +375,7 @@ static func _gate(t: SceneTree) -> void:
 		what.call()
 		return sim.units.filter(func(v: Dictionary) -> bool: return v.room == 3 and not had.has(v))
 	var under := func(v: Dictionary) -> bool: return v.pos.distance_to(u.pos) < reach + 0.5
+	sim.menu = ["guard"]
 	sim.chips = 100000
 	sim.coins = 5
 	t.expect(come.call(sim.buy.bind("guard")).all(func(v: Dictionary) -> bool: return v.pos.distance_to(sim.rooms[3].centre) < 1.0), "with its field shut troops land in the middle of the room")

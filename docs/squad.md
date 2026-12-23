@@ -90,13 +90,16 @@ A new feature needs a character and numbers in `FEATURES`, its name appended to 
 - **Chips:** each build phase pays `CHIPS_PER_ROUND[round]` (250, 300, 625, 650, 1,160, 1,190), however many rooms there are.
   - **Hero (500):** a random unlocked tier-0 hero in every room, each room rolling its own.
   - **Great hero (1,000):** the same with tier-1 heroes.
-  - **Shop:** one of a chosen unlocked troop or builder in every room, for one price.
+  - **Unit menu:** one of a chosen basic unit in every room, for one price. It is the dear way to get exactly what you need: a unit costs `MARKUP` (2.5) times what it is worth (its `shop` in the pack file), so coins go further.
+    - A run draws `MENU` (10) random unlocked kinds as it starts, and they stay for every round.
+    - Never on it: heroes, and anything that crosses rooms or helps others across (`D.crosses`): flyers, transports, hoppers and Glaive Ferns, the long-legged Sun Reed, Brood Nests and Heartwoods. Those only come from rolls.
+    - **Reroll** draws a new menu for `REROLL` (100) chips, and each one in a run costs 100 more than the last. With 10 or fewer kinds to draw from there is nothing to reroll.
   - **Paths:** turn one unit into one of its kind's variants (below).
-- **Bundles:** a roll draws from `sim.bundles()`: every pack bundle (`bundles` in the pack files, from its `from` round) whose units are all unlocked, plus, for each unlocked kind that none of those holds, a bundle of that kind alone (worth `SOLO_BUNDLE` = 900 chips at its shop price, 1–8 units, weight 6). So a fresh unlock drops at once even before a pack bundle uses it, and a mixed bundle waits until all its kinds are unlocked. Squad-wide effects in a bundle (might, vigor, haste, renew) still lift every room.
+- **Bundles:** a roll draws from `sim.bundles()`: every pack bundle (`bundles` in the pack files, from its `from` round) whose units are all unlocked, plus, for each unlocked kind that none of those holds, a bundle of that kind alone (worth `SOLO_BUNDLE` = 900 chips by its `shop` worth, 1–8 units, weight 6). So a fresh unlock drops at once even before a pack bundle uses it, and a mixed bundle waits until all its kinds are unlocked. Squad-wide effects in a bundle (might, vigor, haste, renew) still lift every room.
 
 ## Unlocks
 
-- A new player has the starter roster: guard, archer, flamer, medic and the warden hero (`STARTER` in `sim/squad_defs.gd`). Rolls, the hero gachas and the shop only give unlocked base kinds; a unit's paths are open once its base is unlocked.
+- A new player has the starter roster: guard, archer, flamer, medic and the warden hero (`STARTER` in `sim/squad_defs.gd`). Rolls, the hero gachas and the unit menu only give unlocked base kinds; a unit's paths are open once its base is unlocked.
 - **After every run**, won or lost, the end screen offers 3 locked base kinds (`UNLOCK_OFFER`, drawn with the run's seed) as cards; clicking one unlocks it. A run earns 1 pick plus 1 for every 2 rounds held (`UNLOCK_EVERY`), and each pick draws a fresh offer.
 - Unlocks are kept in `user://progress.cfg`, section `unlocks`, key `kinds` (`Progress.unlocks()` and `Progress.unlock()` in `view/progress.gd`).
 - **Dev switch:** `UNLOCK_ALL` in `view/app.gd` is true for now, so every run has every unit and the end screen offers nothing. Set it false to play with unlocks.
@@ -225,7 +228,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 ## Adding a unit
 
 1. Add it to a pack file in `data/squad/packs/` (or a new `<pack>.json`), with `name`, `emoji`, `color` and its stats. Check the emoji is a key in `art/fluent/index.json` (copy it from there; some need `U+FE0F`). For a variant, add it under `variants` with `from` and `cost`, and list it in the base's `paths`. A path is the same unit with new gear: different armour, weapon, colours or a small change (knight to dark knight, paladin or spiked knight), never a different creature or a total redesign. Name it and draw it that way, and give it its base's emoji.
-2. Put it in a bundle (and give it a `shop` price if the shop should sell it). Until a bundle holds it, an unlocked kind still rolls as a bundle of its own.
+2. Put it in a bundle (and give it a `shop` worth in chips, which also puts it up for the unit menu unless it crosses rooms). Until a bundle holds it, an unlocked kind still rolls as a bundle of its own.
 3. A new ability name, passive key or role needs code in `sim/squad.gd` (`_use`, `_passives`, `_hurt_squad`, `_attack`) and a label in `ABILITY_KEYS` in `view/squad_view.gd`.
 4. Run `tests/squad_check.gd`: `check_packs` checks every emoji is in the set and every path points at a real variant. Add a check for any new rule. See it with `tools/squad_shot.gd -- out.png hive 20 <kind>`.
 5. Mark it in the unit tracker under `docs/units/`.

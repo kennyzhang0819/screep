@@ -67,6 +67,7 @@ static func _puffer(t: SceneTree) -> void:
 	var acid: Dictionary = s.passive.death
 	var sim: Squad = t.empty()
 	sim.chips = 1000
+	sim.menu = ["puffer"]
 	sim.buy("puffer")
 	t.expect(sim.units.size() == sim.rooms.size() * 3, "one buy of puffers gives every room three")
 	sim = _wave(t)

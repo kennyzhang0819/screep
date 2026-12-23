@@ -51,7 +51,6 @@ const PAN_SPEED := 800.0
 const BAR_H := 46.0
 const CMD := 64.0 # a command card button
 const SHOP_ROW := 58.0
-const SHOP_SCROLL := 30.0 # HUD units per unit of trackpad scroll
 const AMBER := Color("f59e0b")
 const SELECT := Color("22c55e")
 const MARK_TIME := 0.45 # how long a click marker stays
@@ -127,11 +126,6 @@ var _mouse := Vector2.ZERO # in HUD coordinates
 var _hits: Array = []
 var _shop_open := false
 var _panel := Rect2() # the right-hand panel as last drawn
-var _shop_view := Rect2() # the window the shop's list shows through, empty while it is folded
-var _shop_long := 0.0 # that list's full height
-var _shop_to := 0.0 # how far it is scrolled, which _shop_at eases toward
-var _shop_at := 0.0
-var _shop_grab := INF # while its scrollbar is held: the pointer's distance below the thumb's top
 var _last_click := {"t": -9.0, "id": -1}
 var _last_group := {"t": -9.0, "n": -1}
 var _beams: Array = [] # {a, b, t}
@@ -458,7 +452,6 @@ func _process(delta: float) -> void:
 		_pan_seen = pan
 	_shake *= exp(-14.0 * delta)
 	_glide_zoom(delta)
-	_shop_at = lerpf(_shop_to, _shop_at, exp(-25.0 * delta))
 	_toast.t = maxf(0.0, _toast.t - delta)
 	var alive := {}
 	for u: Dictionary in sim.units:
@@ -650,8 +643,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_mouse = _hud_at(event.position)
 	if event is InputEventPanGesture and not menu:
-		if not _scroll_shop(_hud_at(event.position), event.delta.y * SHOP_SCROLL):
-			_zoom_at(_hud_at(event.position), pow(ZOOM_SCROLL, -event.delta.y))
+		_zoom_at(_hud_at(event.position), pow(ZOOM_SCROLL, -event.delta.y))
 	elif event is InputEventMagnifyGesture and not menu:
 		_zoom_at(_hud_at(event.position), event.factor)
 	if event is InputEventMouseButton:
@@ -673,13 +665,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pan_from = _mouse if b.pressed else Vector2.INF
 		elif b.pressed and b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not menu:
 			var up := b.button_index == MOUSE_BUTTON_WHEEL_UP
-			if not _scroll_shop(_mouse, (-SHOP_ROW if up else SHOP_ROW) * (b.factor if b.factor > 0.0 else 1.0)):
-				_zoom_at(_mouse, ZOOM_NOTCH if up else 1.0 / ZOOM_NOTCH)
+			_zoom_at(_mouse, ZOOM_NOTCH if up else 1.0 / ZOOM_NOTCH)
 	elif event is InputEventMouseMotion:
 		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and _box.is_empty() and _tap_ui(_mouse, true).get_slice(":", 0) in ["zoom", "speed"]:
 			_tap_ui(_mouse, false)
-		if _shop_grab != INF:
-			_drag_shop(_mouse)
 		if _pan_from != Vector2.INF:
 			pan += _mouse - _pan_from
 			_pan_from = _mouse
@@ -973,12 +962,6 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		if _tap_ui(at, false) == "":
 			_place_artifact(at)
 		return
-	var thumb := _shop_thumb()
-	if thumb.has_area() and Rect2(thumb.position.x - 6, _shop_view.position.y, thumb.size.x + 12, _shop_view.size.y).has_point(at):
-		var on := at.y >= thumb.position.y and at.y <= thumb.end.y
-		_shop_grab = at.y - thumb.position.y if on else thumb.size.y / 2.0
-		_drag_shop(at)
-		return
 	# A second click on a tile of the selection panel, or one with Ctrl, keeps all of that kind.
 	if double and _time - _last_tile.t < 0.35 and _tap_ui(at, true) != "" and not sim.find(_last_tile.id).is_empty():
 		_keep_kind(_last_tile.id, _last_tile.of)
@@ -1023,7 +1006,6 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
-	_shop_grab = INF
 	if sim.state == "draft":
 		_place_artifact(at)
 	if _box.is_empty():
@@ -1124,31 +1106,6 @@ func _command(at: Vector2, shift: bool) -> void:
 		_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
 
 
-## Scrolls the open shop when the pointer is over its panel; false leaves the scroll to the map.
-func _scroll_shop(at: Vector2, by: float) -> bool:
-	if not _shop_view.has_area() or not _panel.has_point(at):
-		return false
-	_shop_to = clampf(_shop_to + by, 0.0, maxf(0.0, _shop_long - _shop_view.size.y))
-	return true
-
-
-## The scrollbar beside the shop's list; empty while the whole list shows.
-func _shop_thumb() -> Rect2:
-	var hidden := _shop_long - _shop_view.size.y
-	if not _shop_view.has_area() or hidden <= 0.0:
-		return Rect2()
-	var tall := maxf(28.0, _shop_view.size.y * _shop_view.size.y / _shop_long)
-	return Rect2(_shop_view.end.x + 4, _shop_view.position.y + (_shop_view.size.y - tall) * _shop_at / hidden, 8, tall)
-
-
-func _drag_shop(at: Vector2) -> void:
-	var thumb := _shop_thumb()
-	if thumb.has_area():
-		var k := (at.y - _shop_grab - _shop_view.position.y) / (_shop_view.size.y - thumb.size.y)
-		_shop_to = clampf(k, 0.0, 1.0) * (_shop_long - _shop_view.size.y)
-		_shop_at = _shop_to
-
-
 func _over_ui(at: Vector2) -> bool:
 	for h: Array in _hits:
 		if h[0].has_point(at):
@@ -1203,6 +1160,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 		match action:
 			"roll": sim.roll()
 			"exchange": sim.exchange()
+			"reroll": sim.reroll()
 			"summon0": sim.summon(0)
 			"summon1": sim.summon(1)
 			"ready": sim.ready()
@@ -1843,11 +1801,6 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 
 func _draw_ui() -> void:
 	_hits.clear()
-	_shop_view = Rect2()
-	# The HUD ignores its own clipping, which only the shop's list turns on.
-	RenderingServer.canvas_item_set_clip(ui.get_canvas_item(), false)
-	RenderingServer.canvas_item_set_custom_rect(ui.get_canvas_item(), false)
-	RenderingServer.canvas_item_add_clip_ignore(ui.get_canvas_item(), true)
 	var s := screen
 	var top := s.position.y + 18
 	var end := _round_card(s.position.x + 20, top)
@@ -1936,20 +1889,16 @@ func _hot(r: Rect2) -> bool:
 	return r.has_point(_mouse) and _box.is_empty()
 
 
-## Top left, under the round: the coin gachas, the chip gachas and the troop shop for the room in view, folded
-## behind a button. The shop's list scrolls in what is left of the screen's height.
+## Top left, under the round: the coin gachas, the chip gachas and, folded behind a button, the unit
+## menu with its reroll.
 func _draw_draw_panel() -> void:
 	var w := 288.0
 	var x := screen.position.x + 20
 	var y := screen.position.y + 18 + BAR_H + 12
-	var shop: Array = D.SHOP.keys().filter(func(k: String) -> bool: return sim.allows(k))
-	var h := 14 + 40 + 2 * 62 + 50 + 8
+	var h := 14.0 + 40 + 2 * 62 + 50 + 8
+	var tiles := y + h - 8
 	if _shop_open:
-		# In a narrow window it stops above the selection panel.
-		var low := screen.end.y - 20 - (0.0 if screen.get_center().x - PANEL_W / 2.0 > x + w + 12 or selected.is_empty() and watched == -1 else 156.0)
-		_shop_long = ceili(shop.size() / 5.0) * SHOP_ROW - 6
-		_shop_view = Rect2(x + 14, y + h - 8, w - 34, clampf(low - 14 - (y + h - 8), SHOP_ROW, _shop_long))
-		h += _shop_view.size.y + 6
+		h += ceili(sim.menu.size() / 5.0) * SHOP_ROW + 48
 	_panel = Rect2(x, y, w, h)
 	Ui.panel(ui, _panel)
 	_hits.append([_panel, "panel"])
@@ -1978,37 +1927,29 @@ func _draw_draw_panel() -> void:
 	Ui.text(ui, Vector2(toggle.end.x - 12, toggle.get_center().y - Ui.P), "-" if _shop_open else "+", Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	_hits.append([toggle, "shop"])
 	if _shop_open:
-		_draw_shop(shop)
+		_draw_shop(Vector2(x + 14, tiles), w - 28)
 
 
-## The shop's list in its window, scrolled, with a scrollbar when it is longer than that.
-func _draw_shop(shop: Array) -> void:
-	var hidden := maxf(0.0, _shop_long - _shop_view.size.y)
-	_shop_to = minf(_shop_to, hidden)
-	_shop_at = minf(_shop_at, hidden)
-	var item := ui.get_canvas_item()
-	RenderingServer.canvas_item_set_custom_rect(item, true, _shop_view)
-	RenderingServer.canvas_item_set_clip(item, true)
-	RenderingServer.canvas_item_add_clip_ignore(item, false)
+## The unit menu's tiles from `at`, and under them the button that draws a new menu.
+func _draw_shop(at: Vector2, w: float) -> void:
 	var tip := []
-	for i in shop.size():
-		var kind: String = shop[i]
-		var r := Rect2(_shop_view.position + Vector2((i % 5) * 52.0, (i / 5) * SHOP_ROW - _shop_at), Vector2(46, 52))
-		var seen := r.intersection(_shop_view)
-		if not seen.has_area():
-			continue
-		var on: bool = sim.chips >= D.SHOP[kind]
-		Ui.slot(ui, r, Ui.ACCENT if on and _hot(seen) else Ui.INK, Ui.EMPTY if on else Ui.EMPTY.lerp(Ui.CARD, 0.6))
+	for i in sim.menu.size():
+		var kind: String = sim.menu[i]
+		var r := Rect2(at + Vector2((i % 5) * (w - 46) / 4.0, (i / 5) * SHOP_ROW), Vector2(46, 52))
+		var on: bool = sim.chips >= D.price(kind)
+		Ui.slot(ui, r, Ui.ACCENT if on and _hot(r) else Ui.INK, Ui.EMPTY if on else Ui.EMPTY.lerp(Ui.CARD, 0.6))
 		_icon(ui, kind, r.get_center() - Vector2(0, 7), 28)
-		Ui.text(ui, r.get_center() + Vector2(0, 17), str(D.SHOP[kind]), Ui.TINY, Ui.TEXT if on else Ui.FAINT)
-		_hits.append([seen, "buy:" + kind])
-		if _hot(seen):
-			tip = [seen, kind]
-	RenderingServer.canvas_item_add_clip_ignore(item, true)
-	var thumb := _shop_thumb()
-	if thumb.has_area():
-		Ui.box(ui, Rect2(thumb.position.x, _shop_view.position.y, thumb.size.x, _shop_view.size.y), Ui.EMPTY, 0, Ui.INK, 0)
-		Ui.box(ui, thumb, Ui.FAINT if _shop_grab == INF else Ui.MUTED, 0)
+		Ui.text(ui, r.get_center() + Vector2(0, 17), str(D.price(kind)), Ui.TINY, Ui.TEXT if on else Ui.FAINT)
+		_hits.append([r, "buy:" + kind])
+		if _hot(r):
+			tip = [r, kind]
+	var again := Rect2(at + Vector2(0, ceili(sim.menu.size() / 5.0) * SHOP_ROW), Vector2(w, 42))
+	var can := sim.can_reroll()
+	var col := Ui.TEXT if can else Ui.FAINT
+	Ui.box(ui, again, Ui.button_fill(false, _hot(again), can), 2, Ui.INK, 2 if can else 0)
+	Ui.text(ui, Vector2(again.position.x + 12, again.get_center().y - Ui.P), "Reroll", Ui.BODY, col, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, Vector2(again.end.x - 12, again.get_center().y - Ui.P), "%s%d" % [Ui.CHIP, sim.reroll_cost()], Ui.BODY, col, HORIZONTAL_ALIGNMENT_RIGHT)
+	_hits.append([again, "reroll"])
 	if not tip.is_empty():
 		_draw_tip(tip[0], _name(tip[1]), Words.desc(tip[1]))
 

@@ -19,7 +19,7 @@ const SPAWN_GAP := 0.0125 # between bugs inside a wave: all of it is out in half
 const SPAWN_WAIT := 0.2 # before looking again when the nest's yard is full
 ## Gacha: one pool of coins and one of chips, and every purchase is for every room. A coin rolls the
 ## basic gacha (each room gets its own random bundle, unseen until it lands) or is exchanged for a
-## random number of chips. Chips roll a hero for each room or buy one of a troop for each room.
+## random number of chips. Chips roll a hero for each room or buy one of a troop on the menu for each room.
 ## Neither outlasts its round. Artifacts pay the coins.
 ## Chips paid as each build phase opens, by round, like the original's growing gas stipend.
 const CHIPS_PER_ROUND := [250, 300, 625, 650, 1160, 1190]
@@ -30,6 +30,11 @@ const UNLOCK_EVERY := 2 # one more pick for every this many rounds survived
 ## A kind that drops in no unlocked bundle rolls as a bundle of its own: this many chips' worth of it.
 const SOLO_BUNDLE := 900.0
 const EXCHANGE := [500, 1500] # chips one coin exchanges for, inclusive
+## The unit menu: MENU random basic kinds, drawn as the run starts and kept until rerolled. Buying is
+## the dear way to get exactly what you need: MARKUP times what a troop is worth (its `shop`).
+const MENU := 10
+const MARKUP := 2.5
+const REROLL := 100 # chips for a run's first new menu; each one after costs this much more
 const HERO_COST := [500, 1000] # chips for a hero roll, a great hero roll
 const HIVE_HP := 2500.0 # bugs that reach the hive stop and bite it; at 0 the run is lost
 const HIVE_GUN := {"dmg": 22.5, "rate": 2.0, "range": 7.0, "splash": 1.2} # a splash cannon on the hive
@@ -172,7 +177,7 @@ static var UNITS := {}
 static var CHAMPIONS := {}
 ## Bundle name -> {from: first round, w: weight, units: {kind: n}, effects: [...], packs: [...]}.
 static var BUNDLES := {}
-## Chips for one troop bought for the room you are looking at.
+## Chips a troop is worth, by kind; buying one costs price().
 static var SHOP := {}
 ## Pack id -> {name, blurb, icon, kinds}; PACK_IDS in load order.
 static var PACKS := {}
@@ -217,6 +222,24 @@ static func base_kinds() -> Array:
 ## The base a kind is a path of, or the kind itself.
 static func base_of(kind: String) -> String:
 	return UNITS[kind].get("from", kind) if UNITS.has(kind) else kind
+
+
+## Chips to buy one of `kind` for every room.
+static func price(kind: String) -> int:
+	return roundi(SHOP[kind] * MARKUP)
+
+
+## Whether a kind gets itself or others into another room: flyers, transports, hoppers, long legs,
+## and what grows the creep or roots others travel by. None of these are for sale.
+static func crosses(kind: String) -> bool:
+	var s: Dictionary = UNITS[kind]
+	return s.get("air", false) or s.has("carry") or s.get("ability", {}).get("name", "") in ["hop", "shade"] \
+		or ["stride", "deep", "creep", "root"].any(func(t: String) -> bool: return s.get("passive", {}).has(t))
+
+
+## Every kind the unit menu may offer.
+static func basics() -> Array:
+	return SHOP.keys().filter(func(k: String) -> bool: return not CHAMPIONS.has(k) and not crosses(k))
 
 
 static func load_packs() -> void:

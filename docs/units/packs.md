@@ -119,7 +119,7 @@ Creatures: wolf packs, bears, horned brutes, bile toads, spitting turtles, a bur
 
 ### Beast numbers
 
-Cost is the shop price in chips for a base, `+n` for a path. Rate is attacks a second (`cone` burns continuously at its damage a second). Regen is hit points a second, all the time (see mechanics wanted).
+Cost is what a base is worth in chips (the unit menu charges `MARKUP` times that), `+n` for a path. Rate is attacks a second (`cone` burns continuously at its damage a second). Regen is hit points a second, all the time (see mechanics wanted).
 
 | Kind | | Cost | HP | Dmg | Rate | Range | Speed | Role | Traits |
 |---|---|---|---|---|---|---|---|---|---|
@@ -246,7 +246,7 @@ Briars, bulbs, mushrooms and walking trees (the Protoss of the three). Every pla
 
 ### Plant numbers
 
-Cost is the shop price in chips for a base, `+n` for a path. Bark is the regrowing shield on top of HP.
+Cost is what a base is worth in chips (the unit menu charges `MARKUP` times that), `+n` for a path. Bark is the regrowing shield on top of HP.
 
 | Kind | | Cost | HP | Bark | Dmg | Rate | Range | Speed | Role | Traits |
 |---|---|---|---|---|---|---|---|---|---|---|

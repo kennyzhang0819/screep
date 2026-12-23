@@ -3,7 +3,7 @@ extends RefCounted
 ## to the nest side of a chain, and between rounds the player sets one artifact; bugs pour from the nest toward the hive through every room. Coins
 ## and chips are shared, every purchase gives each room its own troops, and units stay in the room they were dropped in
 ## unless they fly. Plain data, deterministic: only `rng` is random. Commands: pick, order, cast,
-## set_mode, specialize, unload, tunnel, regrow, roll, exchange, summon, buy, ready. See docs/squad.md.
+## set_mode, specialize, unload, tunnel, regrow, roll, exchange, summon, buy, reroll, ready. See docs/squad.md.
 
 const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
@@ -62,7 +62,9 @@ var draft: Array = [] # artifact ids offered while the state is draft
 var artifacts: Array = [] # artifact id by slot of the artifact room, row by row; "" is free
 var vault := Rect2i() # the artifact room's cells; nothing can walk there
 var _perks := {} # artifact effect -> its sum
-var unlocked: Array = [] # base kinds rolls, heroes and the shop may give
+var unlocked: Array = [] # base kinds rolls, heroes and the unit menu may give
+var menu: Array = [] # the kinds for sale, the same every round until rerolled
+var rerolls := 0 # menus paid for this run
 var hive_hp := D.HIVE_HP
 var hive_cd := 0.0
 var hive_aim := PI
@@ -97,6 +99,7 @@ func start(game_seed := 1, kinds: Array = []) -> void:
 		var id: String = pool.pop_at(rng.randi_range(0, pool.size() - 1))
 		rooms.append({"id": id, "name": D.ROOMS[id].name})
 	_build()
+	_draw_menu()
 	_open_round()
 
 
@@ -1078,15 +1081,50 @@ func exchange() -> bool:
 	return true
 
 
-## Chips buy one of a troop (or its `brood`) for every room, for one price.
+## Chips buy one of a troop on the menu (or its `brood`) for every room, for one price.
 func buy(kind: String) -> bool:
-	if not D.SHOP.has(kind) or not allows(kind) or chips < D.SHOP[kind] or over() or state == "draft" or rooms.is_empty():
+	if not kind in menu or chips < D.price(kind) or over() or state == "draft" or rooms.is_empty():
 		return false
-	chips -= D.SHOP[kind]
+	chips -= D.price(kind)
 	for room in rooms.size():
 		for i in D.UNITS[kind].get("brood", 1):
 			_add_unit(kind, landing(room), 1, room)
 	events.append({"type": "buy", "kind": kind})
+	return true
+
+
+## Unlocked kinds the menu is drawn from.
+func _for_sale() -> Array:
+	return D.basics().filter(allows)
+
+
+## Draws the unit menu, kept in load order.
+func _draw_menu() -> void:
+	var all := _for_sale()
+	var pool := all.duplicate()
+	menu.clear()
+	while menu.size() < D.MENU and not pool.is_empty():
+		menu.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	menu = all.filter(func(k: String) -> bool: return k in menu)
+
+
+## Chips for the next new menu.
+func reroll_cost() -> int:
+	return D.REROLL * (rerolls + 1)
+
+
+## Whether a new menu could show anything new, and can be paid for.
+func can_reroll() -> bool:
+	return chips >= reroll_cost() and not over() and state != "draft" and _for_sale().size() > D.MENU
+
+
+## Chips for a new unit menu; every one in a run costs more than the last.
+func reroll() -> bool:
+	if not can_reroll():
+		return false
+	chips -= reroll_cost()
+	rerolls += 1
+	_draw_menu()
 	return true
 
 

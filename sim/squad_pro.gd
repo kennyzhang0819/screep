@@ -55,7 +55,6 @@ func _spend(sim: Squad) -> void:
 	if opts.hero:
 		while sim.chips >= sim.hero_cost(1) and sim.summon(1):
 			pass
-	var shop: Array = D.SHOP.keys().filter(func(k: String) -> bool: return sim.allows(k) and (not D.stats(k).has("carry") or D.stats(k).role == "heal") and D.stats(k).speed > 0.0)
 	while true:
 		var body := 0.0
 		var heal := 0.0
@@ -76,8 +75,8 @@ func _spend(sim: Squad) -> void:
 			want = "heal"
 		var best := ""
 		var top := 0.0
-		for k: String in shop:
-			if D.SHOP[k] > sim.chips:
+		for k: String in sim.menu:
+			if D.price(k) > sim.chips:
 				continue
 			var w := worth(k, want)
 			if w > top:
@@ -87,7 +86,7 @@ func _spend(sim: Squad) -> void:
 			break
 
 
-## Chips a unit is worth: its price, or a hero roll's.
+## Chips a unit is worth: its `shop`, or a hero roll's.
 func _cost(kind: String) -> float:
 	var b := D.base_of(kind)
 	return float(D.SHOP[b]) / D.UNITS[b].get("brood", 1) if D.SHOP.has(b) else (0.0 if D.UNITS[b].get("hatch", false) else float(D.HERO_COST[int(D.UNITS[b].get("tier", 0))]))

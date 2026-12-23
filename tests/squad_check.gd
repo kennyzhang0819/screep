@@ -47,6 +47,7 @@ func _initialize() -> void:
 		check_hive()
 	if part in ["", "rules"]:
 		check_gacha()
+		check_menu()
 		check_abilities()
 		check_roles()
 		check_heroes()
@@ -70,7 +71,7 @@ func _initialize() -> void:
 		await check_controls()
 		await check_selection()
 		await check_enemy_card()
-		await check_shop_scroll()
+		await check_shop()
 		await check_aiming()
 		await check_shortcuts()
 		await check_crossing_controls()
@@ -346,7 +347,8 @@ func check_unlocks() -> void:
 	expect(sim.units.size() > 0 and sim.units.all(func(u: Dictionary) -> bool: return u.kind in ["guard", "archer"]), "rolls drop only unlocked units")
 	sim.chips = 5000
 	expect(not sim.summon(0) and not sim.summon(1) and sim.chips == 5000, "no hero rolls before a hero is unlocked")
-	expect(not sim.buy("howitzer") and sim.buy("guard"), "the shop sells only unlocked units")
+	expect(sim.menu == ["guard", "archer"] and not sim.buy("howitzer") and sim.buy("guard"), "the menu sells only unlocked units")
+	expect(not sim.reroll() and sim.rerolls == 0, "and there is nothing to reroll for")
 	var g: Dictionary = sim.units[-1]
 	expect(sim.specialize(g.id, D.stats("guard").paths[0]), "a path is open once its base is unlocked")
 	var solo := fresh(5, ["howitzer"])
@@ -1203,10 +1205,12 @@ func check_gacha() -> void:
 	expect(sim.summon(1) and sim.chips == 500 and each.call(sim, func(us: Array) -> bool: return us.size() == 1 and us[0].champion), "1000 chips roll a great hero for every room")
 	expect(sim.summon(0) and sim.chips == 0 and not sim.summon(0), "500 chips roll a hero each, and then there are none")
 	sim.units.clear()
-	sim.chips = D.SHOP.guard + D.SHOP.mechanic
+	sim.menu = ["guard", "mechanic"]
+	sim.chips = D.price("guard") + D.price("mechanic")
 	expect(sim.buy("guard") and each.call(sim, func(us: Array) -> bool: return us.size() == 1 and us[0].kind == "guard"), "chips buy a chosen troop for every room at one price")
 	expect(sim.buy("mechanic") and sim.units[-1].kind == "mechanic" and sim.chips == 0, "chips buy a builder")
-	expect(not sim.buy("glue"), "turrets are not for sale; builders make them")
+	sim.chips = 5000
+	expect(not sim.buy("glue") and not sim.buy("archer") and sim.chips == 5000, "only what is on the menu is for sale")
 	var r := fresh(9)
 	r.roll()
 	r.buffs.dmg = 0.2
@@ -1217,6 +1221,35 @@ func check_gacha() -> void:
 	r.draft = ["forge"]
 	r.pick(0)
 	expect(r.chips == D.CHIPS_PER_ROUND[1], "each build phase pays its chips")
+
+
+func check_menu() -> void:
+	var movers := ["hauler", "ambulance", "seed_gate", "bat", "cruiser", "raider", "bramble", "nightthorn", "glaive_fern", "sun_reed", "nest", "heartwood"]
+	expect(movers.all(func(k: String) -> bool: return not k in D.basics()), "nothing that crosses rooms, or takes others across, is for sale")
+	expect(D.basics().all(func(k: String) -> bool: return not D.CHAMPIONS.has(k) and not D.stats(k).get("air", false) and not D.UNITS[k].has("from")), "nor heroes, flyers or paths")
+	expect(D.basics().size() > D.MENU and D.basics().all(func(k: String) -> bool: return D.price(k) >= D.SHOP[k] * 2), "a troop costs at least twice what it is worth")
+	var sim := Squad.new()
+	sim.start(4)
+	var first: Array = sim.menu.duplicate()
+	expect(first.size() == D.MENU and first.all(func(k: String) -> bool: return k in D.basics() and first.count(k) == 1), "a run opens with ten different basic units for sale")
+	var twin := Squad.new()
+	twin.start(4)
+	var other := Squad.new()
+	other.start(5)
+	expect(twin.menu == first and other.menu != first, "drawn with the run's seed")
+	sim._end_round()
+	expect(not sim.reroll(), "no reroll while an artifact is picked")
+	sim.pick(0)
+	expect(sim.menu == first, "the menu stays the same between rounds")
+	sim.chips = D.REROLL * 3
+	expect(sim.reroll() and sim.chips == D.REROLL * 2 and sim.menu != first and sim.menu.size() == D.MENU, "chips draw a new menu")
+	expect(sim.reroll() and sim.chips == 0 and sim.reroll_cost() == D.REROLL * 3, "and each one costs more than the last")
+	sim.chips = D.REROLL * 3 - 1
+	var kept: Array = sim.menu.duplicate()
+	expect(not sim.reroll() and sim.menu == kept and sim.chips == D.REROLL * 3 - 1, "too few chips draw nothing")
+	sim._end_round()
+	sim.pick(0)
+	expect(sim.menu == kept and sim.reroll_cost() == D.REROLL * 3, "the new menu and its price last into the next round")
 
 
 func check_abilities() -> void:
@@ -1263,6 +1296,7 @@ func check_roles() -> void:
 	var sim: Squad = q[0]
 	var c: Vector2 = q[1]
 	sim.chips = 1000
+	sim.menu = ["wolf"]
 	sim.buy("wolf")
 	expect(sim.units.size() == sim.rooms.size() * 2, "one buy of wolves gives every room two")
 	sim.units.clear()
@@ -1939,6 +1973,7 @@ func check_controls() -> void:
 	expect(sim.state == "build", "the build phase waits for Ready")
 	# Ready leaves everyone's orders alone, and units still move and attack when told to.
 	sim.order(ids, "stop")
+	sim.find(ids[1]).pos = c0 + Vector2(3, 3) # out of the way of the walk below
 	sim.order([ids[1]], "hold")
 	sim.ready()
 	sim.step()
@@ -1984,6 +2019,8 @@ func check_controls() -> void:
 	await tap_action(v, "exchange")
 	expect(sim.coins == 0 and sim.chips - chips0 >= D.EXCHANGE[0], "Exchange turns a coin into chips")
 	before = sim.units.size()
+	sim.menu = ["guard"]
+	sim.chips = 1000
 	await tap_action(v, "shop")
 	await tap_action(v, "buy:guard")
 	expect(sim.units.size() == before + 1 and sim.units[-1].kind == "guard", "a shop tile buys that troop")
@@ -2175,38 +2212,28 @@ func check_enemy_card() -> void:
 	await process_frame
 
 
-func check_shop_scroll() -> void:
+func check_shop() -> void:
 	var v: Node2D = View.new()
 	root.add_child(v)
 	await process_frame
 	v.restart(3)
 	v.paused = true
-	v.sim.pick(0)
 	v.sim.units.clear()
 	v.selected = [v.sim._add_unit("guard", v.sim.rooms[0].centre, 1, 0).id]
 	v.sim.chips = 5000
 	v.screen = Rect2(0, 0, 1280, 720)
 	await tap_action(v, "shop")
 	await process_frame
-	var kinds: Array = D.SHOP.keys()
-	var shown := func() -> Array: return v._hits.map(func(h: Array) -> String: return h[1])
-	expect(v._panel.end.y <= v.screen.end.y and not v._panel.intersects(v.command_rect()), "the open shop stays on the screen, clear of the command card")
-	expect("buy:" + kinds[0] in shown.call() and not "buy:" + kinds[-1] in shown.call(), "a long shop shows its first rows")
-	var zoom: float = v.zoom
-	for i in 12:
-		await mouse(v, MOUSE_BUTTON_WHEEL_DOWN, v._shop_view.get_center(), true)
-	for i in 60:
-		v._process(1.0 / 60.0)
+	var shown := func() -> Array: return v._hits.map(func(h: Array) -> String: return h[1]).filter(func(a: String) -> bool: return a.begins_with("buy:"))
+	var first: Array = v.sim.menu.map(func(k: String) -> String: return "buy:" + k)
+	expect(first.size() == D.MENU and shown.call() == first, "the open shop shows the whole menu")
+	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("buy:") or h[1] == "reroll").all(func(h: Array) -> bool: return v._panel.encloses(h[0])), "inside its panel")
+	expect(v._panel.end.y <= v.screen.end.y - 176 and not v._panel.intersects(v.command_rect()), "which stays clear of the selection and the command card")
+	await tap_action(v, "reroll")
 	await process_frame
-	expect(v.zoom == zoom and "buy:" + kinds[-1] in shown.call() and not "buy:" + kinds[0] in shown.call(), "the wheel over it scrolls to the last row and leaves the map alone")
-	await tap_action(v, "buy:" + kinds[-1])
-	expect(v.sim.units[-1].kind == kinds[-1], "a scrolled tile still buys")
-	var bar: Rect2 = v._shop_thumb()
-	await mouse(v, MOUSE_BUTTON_LEFT, bar.get_center(), true)
-	await motion(v, bar.get_center() - Vector2(0, 900))
-	await mouse(v, MOUSE_BUTTON_LEFT, bar.get_center() - Vector2(0, 900), false)
-	await process_frame
-	expect("buy:" + kinds[0] in shown.call(), "dragging its scrollbar goes back up")
+	expect(v.sim.chips == 5000 - D.REROLL and shown.call() != first and shown.call().size() == D.MENU, "the Reroll button draws a new menu")
+	await tap_action(v, "buy:" + v.sim.menu[-1])
+	expect(v.sim.units[-1].kind == v.sim.menu[-1], "whose tiles buy")
 	v.queue_free()
 	await process_frame
 
