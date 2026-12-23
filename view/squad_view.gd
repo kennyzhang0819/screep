@@ -1,9 +1,9 @@
 extends Node2D
 ## Squad defense on screen. Between rounds the player picks an artifact and places it in the room
-## left of the base. In the build phase the squad is moved into place like in an RTS; once the wave
-## starts everyone holds and only abilities are left to use. Left-drag box-selects, a click picks one unit (double-click: every one
-## of its kind) or focuses the room under it, right-click moves,
-## Q uses the lead unit's ability, E switches its mode
+## left of the base. The squad is commanded like in an RTS, in the build phase and in battle.
+## Left-drag box-selects, a click picks one unit
+## (double-click: every one of its kind) or focuses the room under it, right-click moves or attacks
+## the enemy under it, F then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
 ## (siege). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
 ## 1-9 recalls it. Tab goes from room to room. WASD, arrow keys or
 ## a middle-drag pan, the wheel, a two-finger scroll or a pinch zooms, Space looks at the busiest room. A finished run offers
@@ -35,6 +35,9 @@ const ZOOM_MAX := 2.0
 const ZOOM_NOTCH := 1.15 # how much one notch of a mouse wheel zooms
 const ZOOM_SCROLL := 1.04 # and one unit of trackpad scroll
 const SPEEDS := [0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0] # the admin panel's dial
+const SEL_COLS := 8 # selected units across a page of the selection panel
+const SEL_ROWS := 2
+const CARD_H := 100.0 # the card about a single selected unit
 const SIM_BUDGET := 24000 # microseconds of a frame the sim may take before the game slows down instead
 const ZOOM_SPEEDS := 9 # settings in the Escape menu; each zooms half as fast again as the last
 const ZOOM_SPEED := 5 # the one that changes nothing
@@ -65,6 +68,7 @@ const TRAITS := {"hidden": "Unseen", "charge": "Charge", "lock": "Lock on", "spa
 var sim: Squad
 var unlocked: Array = [] # base kinds this player has; empty means every kind
 var focus := 0 # the room Tab goes on from
+var _page := 0 # the open page of the selection panel
 var held := -1 # the offered artifact picked up to place, or -1
 var _reported := false
 var _offer: Array = [] # kinds offered on the end screen
@@ -80,7 +84,7 @@ var paused := false
 var menu := false
 var selected: Array = []
 var groups := {}
-var mode := "" # "", "cast", "tunnel" or "regrow": the next left click is an order
+var mode := "" # "", "attack", "cast", "tunnel" or "regrow": the next left click is an order
 var ui: Node2D
 var fx := Fx.new()
 var anim := Anim.new()
@@ -629,6 +633,11 @@ func _key(k: InputEventKey) -> void:
 	match k.keycode:
 		KEY_Q:
 			_ability()
+		KEY_F:
+			if not selected.is_empty():
+				mode = "attack"
+		KEY_H:
+			_hold()
 		KEY_E:
 			_mode()
 		KEY_SPACE:
@@ -641,6 +650,7 @@ func _key(k: InputEventKey) -> void:
 				_pan_seen = pan
 		KEY_F2:
 			selected = sim.units.map(func(u: Dictionary) -> int: return u.id)
+			_page = 0
 		KEY_R:
 			if _crossing(_lead()) != "":
 				_cross()
@@ -665,9 +675,16 @@ func _key(k: InputEventKey) -> void:
 		elif groups.has(n):
 			var live: Array = groups[n].filter(func(id: int) -> bool: return not sim.find(id).is_empty())
 			selected = live
+			_page = 0
 			if _last_group.n == n and _time - _last_group.t < 0.4 and not live.is_empty():
 				look_at_tile(sim.find(live[0]).pos)
 			_last_group = {"t": _time, "n": n}
+
+
+## H: the selection stands where it is, whatever comes.
+func _hold() -> void:
+	sim.order(selected, "hold")
+	mode = ""
 
 
 ## The lead unit is the first selected one; its ability goes off now, or waits for a target.
@@ -745,6 +762,12 @@ func _left_down(at: Vector2, shift: bool, double: bool) -> void:
 	if hit != "":
 		return
 	var p := board_at(at)
+	if mode == "attack":
+		var bug := _bug_under(p)
+		sim.order(selected, "attack_move" if bug.is_empty() else "attack", p, bug.get("id", -1), shift)
+		_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+		mode = "attack" if shift else ""
+		return
 	if mode == "cast":
 		# Smart cast: of the selected units of the lead's kind that are ready, the one nearest the spot.
 		var lead := _lead()
@@ -800,6 +823,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 				selected.append(id)
 	else:
 		selected = picked
+		_page = 0
 
 
 ## The unit drawn under `p` (tiles): a flyer is hit where it hovers, not at its shadow.
@@ -817,12 +841,26 @@ func _unit_under(p: Vector2) -> Dictionary:
 	return best
 
 
-## A right-click in the build phase: follow the troop under the pointer, or move there. Shift queues
-## it. In a wave everyone holds, so it does nothing.
+## The bug drawn under `p` (tiles).
+func _bug_under(p: Vector2) -> Dictionary:
+	var best := {}
+	for b: Dictionary in sim.near(p, 0.3):
+		if best.is_empty() or b.pos.distance_squared_to(p) < best.pos.distance_squared_to(p):
+			best = b
+	return best
+
+
+## A right-click: attack the bug under the pointer, follow the troop under it, or move there. Shift
+## queues it.
 func _command(at: Vector2, shift: bool) -> void:
-	if selected.is_empty() or sim.state != "build":
+	if selected.is_empty():
 		return
 	var p := board_at(at)
+	var bug := _bug_under(p)
+	if not bug.is_empty():
+		sim.order(selected, "attack", bug.pos, bug.id, shift)
+		_marks.append({"pos": px(bug.pos), "col": Ui.BAD, "t": 0.0})
+		return
 	var mate := _unit_under(p)
 	if not mate.is_empty():
 		var rest := _carry_command(mate)
@@ -899,6 +937,8 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			_shop_open = not _shop_open
 		elif action.begins_with("unit:"):
 			selected = [int(action.substr(5))]
+		elif action.begins_with("page:"):
+			_page = int(action.substr(5))
 		elif action.begins_with("speed:"):
 			speed = SPEEDS[int(action.substr(6))]
 		elif action.begins_with("zoom:"):
@@ -919,6 +959,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			"restart": restart()
 			"leave": leave.emit()
 			"ability": _ability()
+			"hold": _hold()
 			"mode": _mode()
 			"cross": _cross()
 		return action
@@ -1163,7 +1204,7 @@ func _draw() -> void:
 		Ui.text_sharp(self, f.pos - Vector2(0, 20 + 30 * k), f.text, Ui.BODY, Color(f.col, 1.0 - k * k), zoom, base)
 	if mode != "":
 		var p := px(board_at(_mouse))
-		var col: Color = _col(_lead().get("kind", ""))
+		var col: Color = Ui.BAD if mode == "attack" else _col(_lead().get("kind", ""))
 		Pix.ring(self, p, 14.0, col)
 		Pix.line(self, p - Vector2(20, 0), p - Vector2(8, 0), col)
 		Pix.line(self, p + Vector2(8, 0), p + Vector2(20, 0), col)
@@ -1681,13 +1722,15 @@ func _draw_command_card() -> void:
 		_draw_tip(Rect2(Vector2(r.position.x, box.position.y), r.size), tip[1].title + ("  (%s)" % tip[1].key if tip[1].key != "" else ""), tip[1].text)
 
 
-## The buttons the selection's lead unit shows: its active ability, its mode and, in the build
-## phase, its way across rooms, then its paths on a row of their own. What it lacks leaves no gap,
+## The buttons the selection's lead unit shows: its active ability, its mode and its way
+## across rooms, then its paths on a row of their own. What it lacks leaves no gap,
 ## and a unit with none of these has no card.
 func _commands(lead: Dictionary) -> Array:
 	var out: Array = []
 	if lead.is_empty():
 		return out
+	out.append({"slot": 0, "action": "hold", "key": "H", "glyph": "🛡️", "px": "icon_hold", "title": "Hold",
+		"text": "Stands its ground: fights what comes in reach,\nbut never chases or gets pushed.", "hot": lead.order.type == "hold", "wait": 0.0})
 	var s := sim.ustats(lead)
 	var a: Dictionary = s.get("ability", {})
 	if not a.is_empty():
@@ -1815,38 +1858,124 @@ func _num(x: float) -> String:
 	return str(int(x)) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
 
 
-## Bottom middle: one tile per selected unit with its health; a tile picks that unit alone.
+## Bottom middle: the selected units as tiles, SEL_COLS by SEL_ROWS to a page with numbered tabs above
+## them, or a card about the one unit that is selected. A tile picks that unit alone.
 func _draw_selection() -> void:
 	if selected.is_empty():
+		return
+	if selected.size() == 1:
+		_draw_unit_card(sim.find(selected[0]))
 		return
 	var cell := 50.0
 	var left := screen.position.x + 20
 	var right := command_rect().position.x - 16
-	var cols := maxi(1, mini(16, int((right - left - 20) / cell)))
-	var shown := mini(selected.size(), cols * 2)
-	var per := mini(shown, cols)
-	var rows := ceili(shown / float(cols))
-	var w := per * cell + 20
-	var h := rows * cell + 16
-	var x := clampf((left + right) / 2.0 - w / 2.0, left, right - w)
-	var y := screen.end.y - 20 - h
-	Ui.panel(ui, Rect2(x, y, w, h))
+	var cols := clampi(int((right - left - 20) / cell), 1, SEL_COLS)
+	var per := cols * SEL_ROWS
+	var pages := ceili(selected.size() / float(per))
+	_page = clampi(_page, 0, pages - 1)
+	# Every page is the size of a full one, so the tabs stay put.
+	var rows := SEL_ROWS if pages > 1 else ceili(selected.size() / float(cols))
+	var tabs := 28.0 if pages > 1 else 0.0
+	var w := (cols if pages > 1 else mini(selected.size(), cols)) * cell + 20
+	var h := rows * cell + 16 + tabs
+	var box := Rect2(clampf((left + right) / 2.0 - w / 2.0, left, right - w), screen.end.y - 20 - h, w, h)
+	Ui.panel(ui, box)
+	_hits.append([box, "panel"])
+	if pages > 1:
+		# With more pages than fit, the tabs shown slide along with the open one.
+		var fit := mini(pages, int((w - 20 + 4) / 30.0))
+		var from := clampi(_page - fit / 2, 0, pages - fit)
+		for i in fit:
+			var r := Rect2(box.position + Vector2(10 + i * 30.0, 8), Vector2(26, 22))
+			var on := from + i == _page
+			Ui.box(ui, r, Ui.button_fill(on, _hot(r)), 1, Ui.INK, 1)
+			Ui.text(ui, r.get_center(), str(from + i + 1), Ui.TINY, Color.WHITE if on else Ui.MUTED)
+			_hits.append([r.grow_individual(2, 6, 2, 2), "page:%d" % (from + i)])
 	var tip := []
-	for i in shown:
-		var r := Rect2(x + 10 + (i % cols) * cell, y + 8 + (i / cols) * cell, cell - 4, cell - 4)
-		if i == shown - 1 and selected.size() > shown:
-			Ui.slot(ui, r)
-			Ui.text(ui, r.get_center(), "+%d" % (selected.size() - shown + 1), Ui.BODY, Ui.MUTED)
-			continue
-		var u := sim.find(selected[i])
+	for i in mini(per, selected.size() - _page * per):
+		var u := sim.find(selected[_page * per + i])
 		if u.is_empty():
 			continue
+		var r := Rect2(box.position + Vector2(10 + (i % cols) * cell, 8 + tabs + (i / cols) * cell), Vector2.ONE * (cell - 4))
 		_unit_tile(r, u)
 		_hits.append([r, "unit:%d" % u.id])
 		if r.has_point(_mouse):
 			tip = [r, u.kind]
 	if not tip.is_empty():
-		_draw_tip(tip[0], _name(tip[1]), _desc(tip[1]))
+		_draw_tip(Rect2(Vector2(tip[0].position.x, box.position.y), tip[0].size), _name(tip[1]), _desc(tip[1]))
+
+
+## The one selected unit: its picture, name, health, damage and tags; its description on hover.
+func _draw_unit_card(u: Dictionary) -> void:
+	if u.is_empty():
+		return
+	var tags := unit_tags(u)
+	var hurts := damage_text(u)
+	var wide := 0.0
+	for t: String in tags:
+		wide += Ui.text_w(t, Ui.TINY) + 16
+	var name := _name(u.kind)
+	var inner := maxf(190.0, maxf(wide - 4, maxf(Ui.text_w(name), Ui.text_w(hurts))))
+	var left := screen.position.x + 20
+	var right := command_rect().position.x - 16
+	var w := 10 + 76 + 12 + inner + 14
+	var box := Rect2(clampf((left + right) / 2.0 - w / 2.0, left, maxf(left, right - w)), screen.end.y - 20 - CARD_H, w, CARD_H)
+	Ui.panel(ui, box)
+	_hits.append([box, "panel"])
+	var pic := Rect2(box.position + Vector2(10, 12), Vector2(76, 76))
+	Ui.slot(ui, pic)
+	_icon(ui, u.kind, pic.get_center(), 56)
+	var at := box.position + Vector2(98, 0)
+	Ui.text(ui, at + Vector2(0, 20), name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var k: float = clampf(u.hp / u.max_hp, 0.0, 1.0)
+	var life := "%d/%d" % [ceili(u.hp), roundi(u.max_hp)]
+	Ui.text(ui, at + Vector2(inner, 40), life, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.bar(ui, Rect2(at + Vector2(0, 36), Vector2(inner - Ui.text_w(life, Ui.TINY) - 10, 4 * Ui.P)), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+	Ui.text(ui, at + Vector2(0, 59), hurts, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var x := 0.0
+	for t: String in tags:
+		var r := Rect2(at + Vector2(x, 72), Vector2(Ui.text_w(t, Ui.TINY) + 12, 18))
+		Ui.slot(ui, r)
+		Ui.text(ui, r.get_center(), t, Ui.TINY, Ui.MUTED)
+		x += r.size.x + 4
+	if _hot(box):
+		_draw_tip(box, name, _desc(u.kind))
+
+
+## What a hit of this unit does right now, buffs and mode counted: "26 damage, +10 vs heavy".
+func damage_text(u: Dictionary) -> String:
+	var s := sim.ustats(u)
+	if float(s.get("dmg", 0.0)) <= 0.0 or s.has("carry"):
+		return "No attack"
+	var hit := sim.unit_stat(u, "dmg")
+	if s.role == "heal":
+		return "Heals %s/s" % _num(hit)
+	var said := "%s damage" % _num(hit) + ("/s" if s.role == "cone" else "")
+	if s.get("multi", 1) > 1:
+		said += " ×%d" % s.multi
+	for weight: String in s.get("bonus", {}):
+		said += ", +%s vs %s" % [_num(hit * (D.edge(s, weight) - 1.0)), weight]
+	return said
+
+
+## What a unit is, in one word each: its weight, how it fights, its pack.
+func unit_tags(u: Dictionary) -> Array:
+	var s := sim.ustats(u)
+	var out: Array = [String(s.get("weight", "light")).capitalize()]
+	if s.has("carry"):
+		out.append("Transport")
+	elif s.get("ability", {}).get("name", "") == "build":
+		out.append("Builder")
+	else:
+		out.append({"melee": "Melee", "ranged": "Ranged", "lob": "Lobber", "cone": "Cone", "heal": "Healer"}.get(s.role, "Melee"))
+		if s.get("splash", 0.0) > 0.0 or s.has("cleave"):
+			out.append("Splash")
+	if u.air:
+		out.append("Flyer")
+	if u.champion:
+		out.append("Hero")
+	out.append(D.PACKS.get(s.pack, {}).get("name", s.pack))
+	return out
 
 
 ## A unit in a slot with its health along the bottom.
@@ -2010,7 +2139,7 @@ func _draw_end() -> void:
 ## The way across the lead unit has: "unload" (a transport), "tunnel" (a beast, once there is
 ## creep), "regrow" (a plant), or "".
 func _crossing(lead: Dictionary) -> String:
-	if lead.is_empty() or sim.state != "build" or not sim.units.has(lead):
+	if lead.is_empty() or not sim.units.has(lead):
 		return ""
 	if sim.carry(lead) > 0:
 		return "unload"
@@ -2297,7 +2426,7 @@ func _draw_cargo_panel() -> void:
 	var n: int = h.cargo.size()
 	var w := n * cell + 20
 	var x := clampf((left + right) / 2.0 - w / 2.0, left, right - w)
-	var y := screen.end.y - 20 - (cell + 16) - 8 - (cell + 16)
+	var y := screen.end.y - 20 - CARD_H - 8 - (cell + 16)
 	Ui.panel(ui, Rect2(x, y, w, cell + 16))
 	for i in n:
 		var p: Dictionary = h.cargo[i]

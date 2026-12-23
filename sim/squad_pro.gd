@@ -139,6 +139,7 @@ static func bunch(r: float) -> float:
 
 ## Builders set their turret on a plinth in range of the mouth, else beside the line; guns siege.
 func _dig_in(sim: Squad) -> void:
+	sim.order(sim.units.map(func(u: Dictionary) -> int: return u.id), "hold")
 	for u: Dictionary in sim.units.duplicate():
 		if u.room < 0:
 			continue

@@ -10,7 +10,7 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
 - **The chain:** the new room joins on the **nest side**: the newest room is the first line the bugs hit, the older rooms are the fall-backs behind it. The nest moves to stay in front; rooms already in the chain keep their place. The ground, rooms and the bugs' flow field are rebuilt from the chain (`sim.add_room`).
 - **Rounds:** 6 (`ROUNDS`), so a run that holds ends with 6 rooms.
   - **Build phase:** roll, buy and move units into place for as long as you like; Ready (R) starts the round.
-  - **Battle:** every unit holds where it stands and attacks whatever comes in reach. It takes no move orders, and no unit boards, tunnels or regrows; anyone still in a transport is dropped as the round starts. Abilities (Q) and modes (E) still work. Troops rolled or bought mid-battle land in the middle of their room and hold there.
+  - **Battle:** units take orders just as in the build phase, and Ready changes nobody's orders. An idle unit fights what comes near, chases a little way past its range (`LEASH`) and walks back; one on Hold never leaves its spot. Idle units step sideways for an ally walking past.
   - **Wave:** every wave is the same size (`WAVE_SIZE`, 40 bugs) in every round and with any number of rooms. Later rounds send more of them (`WAVES`: 5, 7, 9, 11, 13, 15). A wave comes every `WAVE_EVERY` (10 s), cleared or not, so waves overlap when the squad is slow. The round ends once every bug is dead. These numbers are placeholders: balancing waits until the game settles.
   - **Nest:** its yard is 24 by 21 cells (`NEST_YARD`), big enough for all 600 bugs of the last round at once. That matters: with more bugs than fit, nothing breaks through walls or units, but they stack in each other and the sim gets some 20 times too slow.
   - **Bug health** never grows.
@@ -216,8 +216,8 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Shift adds to or toggles the selection.
 - **Orders:**
   - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
-  - Orders are for the build phase: right-click moves, or follows the troop under the pointer. There are no Hold or Attack orders, since in battle everyone holds.
-  - The command card (bottom right) shows the lead kind's ability (Q), mode (E), in the build phase its way across rooms (R: Unload, Tunnel or Regrow, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
+  - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; F then a click attack-moves, on the key only.
+  - The command card (bottom right) shows the lead kind's ability (Q), mode (E), its way across rooms (R: Unload, Tunnel or Regrow, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
   - Shift with any order queues it. A click leaves a marker that is gone within half a second; there are no path lines.
   - A compact group sent outside its own spread keeps its formation; a spread-out group converges and balls up at the target.
 - **Pushing:**
@@ -235,7 +235,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 - **Paths:** with one kind selected, its paths fill the command card's bottom row; a click buys that path for every selected unit you can afford. Hovering a selected unit's tile shows its description.
 - **Title page:** Play starts a run, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
 - **Rooms:** Tab (Shift+Tab back) goes from room to room.
-- **HUD:** hit points show over every unit and bug. The selected units sit as tiles at the bottom middle; the command card is separate, at the bottom right.
+- **HUD:** hit points show over every unit and bug. The selected units sit as tiles at the bottom middle, 16 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead: name, health, damage as it stands (buffs and mode counted, and any bonus against a weight) and tags (weight, how it fights, pack); the command card is separate, at the bottom right.
 - **Groups:** Ctrl+1–9 sets a group, Shift+N adds the selection to it, Alt+N steals the selection into it, N recalls it, and a double tap centres the camera on it.
 - **Camera and other keys:**
   - F2 selects everything, Space jumps to the busiest room.

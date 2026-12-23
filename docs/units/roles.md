@@ -90,7 +90,7 @@ A hero earns its price with something no troop can do, not with size. Most are s
 
 ## Standing and charging
 
-In battle every unit holds its spot. Two kinds of exception, both without orders: a unit with `charge` dashes at a bug in its range, stays out for a moment (`CHARGE_STAY`) and walks back to its post, so it leaves a gap; and young or turned zombies (`hatch`) run at the bugs by themselves.
+Idle units chase a little way and come back; units on Hold stay put. Two kinds of exception: a unit with `charge` dashes at a bug in its range even on Hold, stays out for a moment (`CHARGE_STAY`) and walks back to its post, so it leaves a gap; and young or turned zombies (`hatch`) run at the bugs by themselves.
 
 ## Traits these jobs use
 

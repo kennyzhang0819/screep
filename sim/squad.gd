@@ -615,11 +615,8 @@ func hidden(x: Dictionary) -> bool:
 ## type: move, attack (a bug id), attack_move, hold, stop, board (`target` a transport to ride in)
 ## or load (a transport fetching unit `target`). With `queue` the order waits behind
 ## the unit's current orders (Shift). A compact group sent outside its own spread keeps its
-## formation; otherwise every unit heads for the same point and they ball up there. Orders are for
-## the build phase: in a wave everyone holds.
+## formation; otherwise every unit heads for the same point and they ball up there.
 func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := false) -> void:
-	if state == "wave":
-		return
 	var group: Array = []
 	for id: int in ids:
 		var u := _unit(id)
@@ -662,14 +659,9 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 			u.wind = 0.0
 
 
-## Standing idle at `at`: on hold in a wave, where nobody moves.
+## Standing idle at `at`: it fights what comes near and walks back, but does not hold.
 func _rest(at: Vector2) -> Dictionary:
-	return {"type": "hold" if state == "wave" else "stop", "at": at, "target": -1}
-
-
-## Young and turned zombies: nobody places them, so they alone run about in a wave.
-func roams(u: Dictionary) -> bool:
-	return D.stats(u.kind).get("hatch", false)
+	return {"type": "stop", "at": at, "target": -1}
 
 
 ## The unit's next queued order, or standing idle where it is.
@@ -680,7 +672,7 @@ func _next_order(u: Dictionary) -> void:
 	if not u.queue.is_empty():
 		u.order = u.queue.pop_front()
 	else:
-		u.order = {"type": "stop", "at": u.pos, "target": -1} if roams(u) else _rest(u.pos)
+		u.order = _rest(u.pos)
 
 
 ## Whether a unit has its ability off cooldown and the energy for it.
@@ -1048,7 +1040,7 @@ func _max_bark(u: Dictionary) -> float:
 ## A transport drops everyone it carries around itself, onto the floor of the room under it.
 func unload(id: int) -> bool:
 	var h := _unit(id)
-	if h.is_empty() or h.cargo.is_empty() or over() or state == "wave" or room_at(h.pos) < 0:
+	if h.is_empty() or h.cargo.is_empty() or over() or room_at(h.pos) < 0:
 		return false
 	_drop(h, room_at(h.pos))
 	return true
@@ -1085,7 +1077,7 @@ func _put_back(u: Dictionary, at: Vector2, r: int) -> void:
 ## A beast on creep burrows and surfaces on creep in another room after distance / speed seconds.
 func tunnel(id: int, at: Vector2) -> bool:
 	var u := _unit(id)
-	if over() or state == "wave" or not can_tunnel(u):
+	if over() or not can_tunnel(u):
 		return false
 	var to := tunnel_spot(u, at)
 	if to.x < 0:
@@ -1105,7 +1097,7 @@ func _go_under(u: Dictionary, to: Vector2, speed: float) -> void:
 ## A plant in a rooted room withers and sprouts by the Heartwood of rooted room `r` REGROW_TIME later.
 func regrow(id: int, r: int) -> bool:
 	var u := _unit(id)
-	if over() or state == "wave" or not can_regrow(u) or r == u.room or not rooted(r):
+	if over() or not can_regrow(u) or r == u.room or not rooted(r):
 		return false
 	units.erase(u)
 	_ids.erase(u.id)
@@ -1343,13 +1335,6 @@ func _merge(kind: String, rank: int) -> void:
 
 func _start_wave() -> void:
 	state = "wave"
-	# Nobody sits out the fight in a transport.
-	for u: Dictionary in units.duplicate():
-		if not u.cargo.is_empty():
-			_drop(u, nearest_room(u.pos))
-	for u: Dictionary in units:
-		u.queue.clear()
-		u.order = _rest(u.pos)
 	_queue.clear()
 	# The brutes of a wave are spread evenly through it.
 	var n: int = D.BRUTES[mini(round, D.BRUTES.size()) - 1]
@@ -2244,6 +2229,7 @@ func _collide() -> void:
 	var doze := PackedByteArray() # 1 for a bug resting in a jam this tick: nothing pushes it
 	var cross := PackedFloat32Array() # how far a body gives way to the other side
 	var cap := PackedFloat32Array() # the most a body can be pushed in one tick
+	var sent := PackedByteArray() # 1 for a unit walking where it was told, 2 for an idle one, which lets it by
 	for b: Dictionary in bugs:
 		refs.append(b)
 		pos.append(b.pos)
@@ -2252,6 +2238,7 @@ func _collide() -> void:
 		side.append(0)
 		doze.append(1 if _dozes(b) else 0)
 		cross.append(0.0 if b.biting else 1.0)
+		sent.append(0)
 		cap.append(D.BUGS[b.kind].speed * DT * D.PUSH_SPEED)
 	for u: Dictionary in units:
 		refs.append(u)
@@ -2261,6 +2248,8 @@ func _collide() -> void:
 		side.append(3 if u.air else 1)
 		doze.append(0)
 		cross.append(1.0 if u.walking and u.order.type != "hold" else 0.0)
+		var idle: bool = u.order.type == "stop"
+		sent.append(0 if u.order.type == "hold" or u.shift > 0.0 or D.stats(u.kind).speed <= 0.0 or idle == u.walking else 2 if idle else 1)
 		cap.append(D.stats(u.kind).speed * DT * D.PUSH_SPEED)
 	for t: Dictionary in turrets:
 		refs.append(t)
@@ -2270,6 +2259,7 @@ func _collide() -> void:
 		side.append(2)
 		doze.append(0)
 		cross.append(0.0)
+		sent.append(0)
 		cap.append(0.0)
 	var n := refs.size()
 	# Bodies sorted by map cell (a counting sort), so neighbours are a slice of `order`.
@@ -2325,6 +2315,16 @@ func _collide() -> void:
 								wa = 1.0
 							else:
 								wb = 1.0
+					elif sent[i] + sent[j] == 3 and side[i] == side[j]:
+						# It steps aside, out of the walker's way instead of along in front of it.
+						var by: int = i if sent[i] == 1 else j
+						var rest: int = j if by == i else i
+						var way := Vector2.from_angle(refs[by].aim).orthogonal()
+						if way.dot(pos[rest] - pos[by]) < 0.0:
+							way = -way
+						move[rest] += way * (want - len)
+						move[by] += (push if by == j else -push) * 0.1
+						continue
 					var total := wa + wb
 					if total <= 0.0:
 						continue
@@ -2344,9 +2344,9 @@ func _collide() -> void:
 		_ease_off(refs[i], rad[i], cap[i] * 0.5, bug)
 
 
-## Bodies are solid: whatever a crowd pushes, no bug ends a tick inside a unit or turret, and no
-## walking unit inside a bug, a turret or a unit on Hold. One that cannot be eased clear stays where
-## it began the tick, so nothing squeezes through a gap it does not fit.
+## Bodies are solid: whatever a crowd pushes, no bug ends a tick inside a unit or turret, and no unit
+## that moved inside a bug, nor one that walked inside a turret or a unit told to hold. One that cannot be eased
+## clear stays where it began the tick, so nothing squeezes through a gap it does not fit.
 func _solid() -> void:
 	var stand := {} # cell -> what stops a bug
 	var stop := {} # cell -> what stops a walking unit
@@ -2358,11 +2358,13 @@ func _solid() -> void:
 	for t: Dictionary in turrets:
 		_put(stand, t)
 		_put(stop, t)
+	var foes := {} # cell -> the bugs, all that stops a unit its own side pushes
 	for b: Dictionary in bugs:
 		_put(stop, b)
+		_put(foes, b)
 	for u: Dictionary in units:
-		if u.walking and not u.air and u.push > 0.0:
-			_clear_of(u, D.stats(u.kind).r, stop, false)
+		if not u.air and u.pos != u.was:
+			_clear_of(u, D.stats(u.kind).r, stop if u.walking else foes, false)
 			if u.room >= 0 and room_at(u.pos) != u.room:
 				u.pos = u.was
 	# Bugs settle front to back, each clear of the ones ahead, so a pack queues instead of piling up.

@@ -37,6 +37,7 @@ func _initialize() -> void:
 		check_walls()
 		check_waves()
 		check_solid()
+		check_micro_in_battle()
 		check_crowd()
 		check_hive()
 	if part in ["", "rules"]:
@@ -55,6 +56,7 @@ func _initialize() -> void:
 		check_runs()
 	if part in ["", "view"]:
 		await check_controls()
+		await check_selection()
 		await check_shop_scroll()
 		await check_crossing_controls()
 		await check_pixel_art()
@@ -419,7 +421,7 @@ func check_micro() -> void:
 	for i in 8:
 		movers.append(wall._add_unit("archer", room3.lo + Vector2(1.0 + i * 1.2, 1.0)).id)
 	wall.order(movers, "move", room3.centre)
-	run(wall, 6.0)
+	run(wall, 12.0)
 	var parked: Array = wall.units.map(func(x: Dictionary) -> Vector2: return x.pos)
 	run(wall, 1.0)
 	var wall_drift := 0.0
@@ -537,6 +539,66 @@ func check_waves() -> void:
 	expect(sim.round == 2, "and ends when the last one falls")
 
 
+## In a wave a unit sent back passes its own line, which steps aside; a unit told to
+## hold does not budge.
+func check_micro_in_battle() -> void:
+	for told: bool in [false, true]:
+		var sim := fresh(3, [], "hall", 1)
+		var c: Vector2 = sim.rooms[0].centre
+		var line: Array = []
+		for y in 9:
+			var u := sim._add_unit("archer", c, 1, 0)
+			u.pos = c + Vector2(0, (y - 4) * 0.8)
+			u.order.at = u.pos
+			line.append(u)
+		var g := sim._add_unit("guard", c, 1, 0)
+		g.pos = c + Vector2(3, 0)
+		g.order.at = g.pos
+		sim.state = "wave"
+		sim._queue = ["basic"]
+		sim._wave_t = 1e9
+		if told:
+			sim.order(line.map(func(u: Dictionary) -> int: return u.id), "hold")
+		var was: Array = line.map(func(u: Dictionary) -> Vector2: return u.pos)
+		var most := 0.0
+		sim.order([g.id], "move", c + Vector2(-3, 0))
+		for i in 4 * Squad.TICK_HZ:
+			sim.step()
+			sim.events.clear()
+			for k in line.size():
+				most = maxf(most, line[k].pos.distance_to(was[k]))
+		if told:
+			expect(most < 0.05, "units told to hold do not step aside (%.2f)" % most)
+			continue
+		expect(g.pos.distance_to(c + Vector2(-3, 0)) < 0.6, "a unit sent back in battle gets through its own line")
+		run(sim, 3.0)
+		most = 0.0
+		for k in line.size():
+			most = maxf(most, line[k].pos.distance_to(was[k]))
+		expect(most < 0.6, "which stays in place (%.2f off)" % most)
+	# Orders all over the place in the thick of it, and still no unit ends up inside a bug.
+	var brawl := fresh(5, [], "hall", 1)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 2
+	for i in 20:
+		var u := brawl._add_unit(["guard", "archer", "wolf", "rhino"][i % 4], brawl.rooms[0].centre, 1, 0)
+		u.max_hp = 1e6
+		u.hp = 1e6
+	brawl.hive_hp = 1e9
+	brawl.ready()
+	var deepest := 0.0
+	for i in 40 * Squad.TICK_HZ:
+		if i % 10 == 0:
+			var some: Array = range(4).map(func(_k: int) -> int: return brawl.units[dice.randi_range(0, 19)].id)
+			brawl.order(some, ["move", "attack_move"][dice.randi_range(0, 1)], brawl.rooms[0].centre + Vector2(dice.randf_range(-5, 5), dice.randf_range(-5, 5)))
+		brawl.step()
+		brawl.events.clear()
+		for u: Dictionary in brawl.units:
+			for b: Dictionary in brawl.near(u.pos, 1.0):
+				deepest = maxf(deepest, D.stats(u.kind).r + D.BUGS[b.kind].r - b.pos.distance_to(u.pos))
+	expect(deepest < 0.15, "moving in battle never puts a unit inside a bug (deepest %.2f)" % deepest)
+
+
 ## Bodies are solid: a crowd never squeezes through a gap a bug does not fit, or into each other.
 ## The nest holds the whole last round behind a sealed hall, and still nothing stacks or leaks.
 func check_crowd() -> void:
@@ -548,6 +610,7 @@ func check_crowd() -> void:
 		u.pos = Vector2(x - 0.5, D.LANE_ROW - 0.5 + y)
 		u.max_hp = 1e9
 		u.hp = 1e9
+	sim.order(sim.units.map(func(u: Dictionary) -> int: return u.id), "hold")
 	sim.round = D.ROUNDS
 	sim.ready()
 	sim._due = sim._queue.size()
@@ -955,6 +1018,7 @@ func check_roles() -> void:
 	q = fresh_at.call()
 	sim = q[0]
 	var t := sim._add_unit("thornblade", c, 1, 2)
+	sim.order([t.id], "hold")
 	var foe := a_bug(sim, t.pos + Vector2(3.6, 0))
 	foe.stun = 0.4
 	var dazed := false
@@ -1507,18 +1571,38 @@ func check_controls() -> void:
 	expect(v.selected == [one.id], "a click picks one unit")
 	await key(KEY_1, false)
 	expect(v.selected.size() == ids.size(), "Ctrl+1 saves a group and 1 brings it back")
-	expect(v._hits.all(func(h: Array) -> bool: return not h[1] in ["hold", "attack"]), "there are no Hold or Attack buttons")
+	expect(v._hits.all(func(h: Array) -> bool: return h[1] != "attack") and v._hits.any(func(h: Array) -> bool: return h[1] == "hold"), "there is a Hold button and no Attack button")
 	run(sim, 90.0)
 	expect(sim.state == "build", "the build phase waits for Ready")
-	# Once the wave starts everyone holds where they stand, and orders are over.
-	sim.order(ids, "move", goal)
+	# Ready leaves everyone's orders alone, and units still move and attack when told to.
+	sim.order(ids, "stop")
+	sim.order([ids[1]], "hold")
 	sim.ready()
 	sim.step()
-	var stood: Array = sim.units.map(func(u: Dictionary) -> Vector2: return u.pos)
-	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, goal), true)
-	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, goal), false)
-	run(sim, 1.0)
-	expect(sim.units.all(func(u: Dictionary) -> bool: return u.order.type == "hold") and sim.units.map(func(u: Dictionary) -> Vector2: return u.pos) == stood, "in a wave everyone holds and a right-click moves no one")
+	expect(sim.find(ids[0]).order.type == "stop" and sim.find(ids[1]).order.type == "hold", "Ready puts nobody on hold but those told to")
+	v.selected = [ids[0]]
+	var mover: Dictionary = sim.find(ids[0])
+	var spot: Vector2 = c0 + Vector2(-3, 3)
+	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, spot), true)
+	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, spot), false)
+	expect(mover.order.type == "move", "a right-click in battle orders a move")
+	run(sim, 4.0)
+	expect(mover.pos.distance_to(spot) < 0.6 and mover.order.type == "stop", "the unit walks there and stands idle")
+	var prey := a_bug(sim, spot + Vector2(3, 0))
+	sim._fill_buckets()
+	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, prey.pos), true)
+	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, prey.pos), false)
+	expect(mover.order.type == "attack" and mover.order.target == prey.id, "a right-click on a bug attacks it")
+	await key(KEY_H, false)
+	expect(mover.order.type == "hold", "H holds")
+	sim.order([mover.id], "stop")
+	await tap_action(v, "hold")
+	expect(mover.order.type == "hold", "and so does the Hold button")
+	await key(KEY_F, false)
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c0), true)
+	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c0), false)
+	expect(mover.order.type == "attack_move" and v.mode == "", "F then a click attack-moves")
+	v.selected = ids.duplicate()
 	sim.state = "build"
 	sim._queue.clear()
 	sim.bugs.clear()
@@ -1596,6 +1680,44 @@ func check_controls() -> void:
 
 ## Crossing rooms through the real view: right-click a transport to board it, R unloads; R then a
 ## click tunnels a beast; R then a click on a rooted room regrows a plant.
+## The selection panel: pages of a fixed size, a tile picks its unit, and one unit shows its card.
+func check_selection() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(3)
+	v.paused = true
+	v.sim.units.clear()
+	v.screen = Rect2(0, 0, 1280, 720)
+	var ids: Array = []
+	for i in 40:
+		ids.append(v.sim._add_unit("guard" if i < 20 else "archer", v.sim.rooms[0].centre, 1, 0).id)
+	v.selected = ids.duplicate()
+	var shown := func() -> Array: return v._hits.map(func(h: Array) -> String: return h[1])
+	var tiles := func() -> int: return shown.call().filter(func(a: String) -> bool: return a.begins_with("unit:")).size()
+	await process_frame
+	expect(tiles.call() == 16 and "page:2" in shown.call() and not "page:3" in shown.call(), "forty units take three pages of sixteen")
+	await tap_action(v, "page:2")
+	await process_frame
+	expect(tiles.call() == 8 and v.selected.size() == 40 and "unit:%d" % ids[39] in shown.call(), "a tab shows the last page and keeps the selection")
+	await tap_action(v, "unit:%d" % ids[33])
+	expect(v.selected == [ids[33]], "a tile selects just that unit")
+	await process_frame
+	expect(tiles.call() == 0 and not "page:0" in shown.call(), "which then shows its card instead of tiles")
+	v.selected = ids.duplicate()
+	await key(KEY_1, true)
+	await key(KEY_1, false)
+	expect(v._page == 0, "recalling a group opens its first page")
+	var archer: Dictionary = v.sim.find(ids[33])
+	expect(v.damage_text(archer).begins_with(v._num(v.sim.unit_stat(archer, "dmg"))) and v.unit_tags(archer) == ["Light", "Ranged", "Humans"], "the card tells an archer's damage and tags")
+	for kind: String in D.UNITS:
+		var u: Dictionary = v.sim._add_unit(kind, v.sim.rooms[0].centre, 1, 0)
+		var tags: Array = v.unit_tags(u)
+		expect(v.damage_text(u) != "" and tags.size() >= 3 and tags[0] in ["Light", "Heavy"], "%s has a card" % kind)
+	v.queue_free()
+	await process_frame
+
+
 func check_shop_scroll() -> void:
 	var v: Node2D = View.new()
 	root.add_child(v)
