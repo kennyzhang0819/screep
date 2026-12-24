@@ -441,14 +441,29 @@ def seed_gate():
         X, Y = round(x2), round(y + 5)
         f.g(X - 1, Y, ["343", "bdb", "dee", "bdb", ".3."], "gold", AMBER, rim=True)
 
+    def sail(f, x, y, up, ramp, s, near=True):
+        """One husk folded back along the hull, long and pointed: a bowed leading edge that catches the light, a fuller
+        trailing one in shade, ribs between, a worn red tip on the near ones. `up` 1 for the upper pair, -1 the lower."""
+        Q = lambda *p: [(a + x, 13 + (b - 13) * up + y) for a, b in p]
+        lead = [(22, 9.5), (14, 5.0), (5, 1.6), (-6, -0.9), (-18, -2.4)]
+        trail = [(-13.6, 1.6), (-9.4, 5.2), (-3, 8.2), (4.6, 11.0), (12, 11.8)]
+        facet(f, Q(*lead, *trail), ramp, s, grain if not near else None, slope=1.2)
+        facet(f, Q((20, 10), (8, 6.6), (-3, 3.4), (-13.0, 1.2), *trail[1:]), ramp, s - 0.9, None, rim=False, slope=1.0, lip=False)
+        for a, b in (((14, 9.0), (-6.4, 4.6)), ((15, 10.4), (-1, 7.6))):
+            f.limb(Q(a, b), ramp, 1, 1 if up > 0 else 2, rim=False)
+        f.limb(Q(*lead[1:4]), ramp, 1, -2 if up > 0 else -1, rim=False)
+        if near:
+            facet(f, Q((-6, -0.9), (-18, -2.4), (-13.6, 1.6), (-9.4, 5.2), (-4.6, 7.6), (-4.4, 3.2)), WINE, s - 0.2)
+            facet(f, Q((-4.4, 3.2), (-12.6, 1.4), (-9.4, 5.2), (-4.6, 7.6)), WINE, s - 1.2, rim=False, lip=False)
+
     def draw(d=(0, 0), t=0.0, lag=0.0):
         f = Air()
         x, y = d
         P = lambda *p: [(a + x, b + y) for a, b in p]
         slat = lambda X, Y: grain(X, Y) + (-0.9 if (Y - round(y)) % 5 == 0 else 0)
         # The four sails, folded back along the hull like a shut bud.
-        facet(f, P((24, 3), (6, -3), (-13, -8), (-6, 1), (6, 8)), BARK, 2.4, grain)
-        facet(f, P((24, 23), (8, 28), (-11, 33), (-5, 25), (8, 18)), BARK, 1.7, grain)
+        sail(f, x + 3, y - 6.2, 1, BARK, 2.5, False)
+        sail(f, x + 4, y + 6.0, -1, BARK, 1.9, False)
         # Hull: a long cut gem of planks, its prow lifted.
         facet(f, P((-3, 13), (28, 13), (25, 26), (10, 26)), OAK, 2.0, slat)
         facet(f, P((28, 13), (43, 8), (35, 18), (25, 26)), OAK, 2.7, slat)
@@ -457,14 +472,12 @@ def seed_gate():
         facet(f, P((10, 4), (15, -1.5), (25, -1), (30, 4.5)), HUSK, 3.6, grain)
         f.limb(P((27, 14), (42, 9)), "gold", 1, 0, rim=False)
         # Near sails lie over the shoulders, a rune line on each.
-        facet(f, P((22, 9.5), (4, 1.5), (-17, -1), (-10, 6), (4, 12)), HUSK, 3.3, None, slope=1.2)
-        facet(f, P((-17, -1), (-10, 6), (-4, 8.6), (-7, 0.4)), WINE, 3.0)
-        facet(f, P((22, 16.5), (4, 23.5), (-15, 28), (-9, 20), (4, 14)), HUSK, 2.5, None, slope=1.2)
-        facet(f, P((-15, 28), (-9, 20), (-3, 17), (-5, 25.6)), WINE, 2.2)
+        sail(f, x, y, 1, HUSK, 3.3)
+        sail(f, x + 1, y + 0.6, -1, HUSK, 2.8)
         for s_, y0 in ((1, 4.4), (-1, 21.6)):
             for i in range(6):
                 on = 5 if (i + int(t * 8)) % 4 == 0 else 3
-                X, Y = round(-2 + i * 3.4 + x), round(y0 + s_ * i * 0.85 + y)
+                X, Y = round(-2 + i * 3.4 + x), round(y0 - 0.4 * s_ + s_ * i * 0.85 + y)
                 f.dot(RUNE, on, (X, Y), (X + 1, Y))
                 f.dot(RUNE, 2, (X, Y + 1))
         # Prow: a carved scroll curling over, a light under it.

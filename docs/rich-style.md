@@ -30,6 +30,7 @@ The scale is StarCraft II's, pushed a little further apart: a Cruiser fills the 
 
 - A drawing is resized by drawing it again, not by stretching the picture (`resize.py`): limbs, bodies, plates and leaves (functions marked `@brush`) are redone at the new size, rows of letters are stretched with smoothed corners. An art pixel is the same size on every unit.
 - **Small things stay small:** outlines, eyes, rivets, windows and sparks keep their pixels. That is what makes the body round them look huge. Loose spots of up to three pixels count as such.
+- A head that has to be right at its final size is drawn at that size, with the brushes of `kit.py`, and joined on with `native(fn, grip)` (`beasts.py`): the Mammoths' and the Pack Alpha's. The resizer leaves it alone, but it turns and moves with the body. Brow, deep-set eye, cheek, furrowed snout, jaw; no layer hung under the face.
 - Giants have small heads (`PART`). Mark a head that is drawn straight on the figure with `f.part("head", joint)`; one with an eye of its own is known by it.
 - Big plates get seams and rivets, big skins folds and warts, big tracks thick links, by themselves.
 - A light unit's canvas is at most 25 pixels, a heavy one's at least 23, heroes aside. `tests/squad_check.gd` checks that, and the scale.

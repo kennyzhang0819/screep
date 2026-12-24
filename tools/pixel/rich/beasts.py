@@ -8,8 +8,14 @@ and ovals melted into one lit form; heads and gear are ASCII pieces.
 import math
 import core, fx
 from core import Fig, Tool, PACK, INK, rnd, brush, Stamp
+from kit import carve, fang, plate, socket, stroke, tuft
 
 core.RAMPS.update({
+    "beast_lion":  ["#3c1c0b", "#7c4213", "#b9741f", "#e3a53a", "#f8d473", "#fff3bf"],
+    "beast_mane":  ["#2d0a12", "#5e1520", "#962524", "#cf4a2c", "#f58a48", "#ffd08a"],
+    "beast_mane2": ["#1d0b14", "#3d1420", "#66202a", "#983430", "#cc5c40", "#f29a66"],
+    "beast_brow":  ["#2b130c", "#5b3018", "#8d5226", "#b97638", "#dda25e", "#f5d3a0"],
+    "beast_maw":   ["#2a0712", "#5f1020", "#a11f2c", "#dc4638", "#ff8f62", "#ffd9b0"],
     "beast_ash":   ["#1d1a2a", "#413d50", "#706a7c", "#a59da6", "#dcd3cc", "#fdf7e8"],
     "beast_rust":  ["#34110f", "#6e2518", "#ab4320", "#e07030", "#fba95a", "#ffe0a8"],
     "beast_umber": ["#26121a", "#552b1f", "#894a28", "#ba743b", "#e4a660", "#fbdb9e"],
@@ -169,6 +175,13 @@ class Piece(Tool):
     def __init__(self, px, grip, eye=()):
         self.px, self.grip, self.tip, self.grip2, self.eye = dict(px), grip, grip, None, eye
         self.src = getattr(px, "fig", None)
+
+
+def native(fn, grip):
+    """A part drawn at the size it will have in the game; `grip` is the joint, in those pixels."""
+    p = piece(fn, grip)
+    p.native = True
+    return p
 
 
 def piece(fn, grip, eye=()):
@@ -972,48 +985,75 @@ class Mammoth(Brute):
         tube(f, [(x + 2, y - 1), (x - 2, y + 4), (x - 3 + s * 2, y + 10)], (2.0, 1.4, 0.9), self.hide_)
         tube(f, [(x - 3 + s * 2, y + 10), (x - 4 + s * 3, y + 13)], (1.4, 1.0), self.hair)
 
-    TUSKS = (((16, 13), (25, 17), (26, 5), 4.6),)
+    skin_, mop, ring = "beast_brow", "beast_mane", "gold"
+    TRUNK = {"shut": [(63, 27), (70, 33), (72, 43), (69, 53), (73, 60), (79, 58)], "open": [(63, 27), (72, 28), (81, 22), (84, 10), (79, 1), (84, -6)],
+             "low": [(63, 27), (72, 35), (83, 40), (94, 40), (102, 34)]}
 
     def head(self, mouth, t):
         """`mouth` here is the trunk: shut hangs and sways, open is thrown up, low is flung ahead."""
-        return piece(lambda f: self.skull(f, mouth, t), (5, 8), (9, 8, "beast_big"))
+        key = ("head", mouth, round(t * 8) % 8)
+        if key not in self._body:
+            self._body[key] = native(lambda f: self.skull(f, mouth, t), (51.8, 25.8))
+        return self._body[key]
 
     def skull(self, f, mouth, t):
-        s = math.sin(2 * math.pi * t)
-        for a, b, c, w in self.TUSKS:
-            curve(f, [(a[0] + 2, a[1] - 2), (b[0] + 2, b[1] - 2), (c[0] + 3, c[1] - 1)], w * 0.8, self.tusk)
-        path = {"shut": [(17, 11), (20, 17), (19 + s, 23), (22 + s * 2, 26)], "open": [(17, 10), (23, 10), (26, 3), (23 + s, -4)], "low": [(17, 11), (22, 15), (27, 17), (32, 14)]}[mouth]
-        tube(f, path, (4.4, 3.2, 2.4, 1.6), self.hide_, banded(3, -0.5) if mouth == "shut" else banded(3, 0.5))
-        e = path[-1]
-        f.dot("beast_wine", 3, (round(e[0]) + 1, round(e[1])), (round(e[0]) + 1, round(e[1]) + 1))
-        mass(f, [(7, 9, 8, 8.5), (9, 4, 6.5, 5.5), (14, 11, 5, 5)], self.hide_, self.tex)
-        mass(f, [(9, 0.5, 5, 3)], self.hair, furry(9))
-        self.face(f, t)
-        for a, b, c, w in self.TUSKS:
-            curve(f, [a, b, c], w, self.tusk)
-        # the ear
-        w = 0.6 * s
-        mass(f, [(1.5, 8, 4, 4.5), (0.5 - w, 12, 3.2, 4)], self.hide_, None, bias=-0.12)
-        f.dot(self.hide_, 4, (1, 5), (2, 5), (0, 6))
+        """A domed skull sunk at the temple, a sail of an ear, a ringed trunk out of the middle of the face."""
+        R, H, s = self.skin_, self.mop, math.sin(2 * math.pi * t)
+        self.tusks(f, True)
+        way = [(x + s * 1.6 * (i / 5.0) ** 2, y) for i, (x, y) in enumerate(self.TRUNK[mouth])]
+        stroke(f, way, (6.4, 5.4, 4.4, 3.4, 2.4, 1.1), R, 2.4, 1.7, 0, tex=lambda X, Y, u, v: -1.0 if (u * 17) % 1 < 0.24 else 0.4 if (u * 17) % 1 < 0.5 else 0)
+        f.dot("beast_maw", 4, (round(way[-1][0]), round(way[-1][1])), (round(way[-1][0]) + 1, round(way[-1][1])))
+        # jaw and chin
+        stroke(f, [(55, 39), (61, 43), (65, 41)], (3.4, 3.0, 1.4), R, 2.0, 1.3, 0.2)
+        for i in range(6):
+            stroke(f, [(53 + i * 2.2, 41 + i % 2), (52.4 + i * 2.3 + s * 0.4, 46), (53.4 + i * 2.2 + s, 51 - abs(i - 2) * 1.2)], (1.5, 1.2, 0.35), H, 2.2 + 0.3 * (i % 2), 1, 0.3)
+        # the dome
+        worn = lambda X, Y, u, v: -0.8 if rnd(X // 2, Y // 2, 19) < 0.10 else 0.7 if rnd(X // 2, Y // 2, 19) > 0.94 else 0
+        stroke(f, [(50, 30), (57, 24), (64, 28)], (10.4, 12.2, 7.6), R, 2.5, 1.8, 0.2, tex=worn)
+        stroke(f, [(54, 38), (60, 38.6), (66, 35)], (3.4, 3.4, 2.0), R, 2.9, 1.3, 0.1)
+        self.crown(f, s)
+        # the ear, a torn sail
+        e = s * 0.8
+        stroke(f, [(51, 20), (43.6 - e, 25), (42 - e, 35), (47, 44)], (4.4, 7.4, 7.2, 1.2), R, 2.2, 1.6, 0.1, tex=lambda X, Y, u, v: -0.8 if rnd(X // 2, Y // 3, 23) < 0.13 else 0.7 if rnd(X // 2, Y // 3, 23) > 0.93 else 0)
+        for i in range(3):
+            carve(f, [(50, 23), (45 + i * 1.4 - e, 30 + i * 2), (42 + i * 2.6 - e, 38 + i * 1.6)], (R,))
+        stroke(f, [(51, 20), (45 - e * 0.5, 22.4), (38.6 - e, 29)], (1.1, 1.2, 0.6), R, 3.7, 1.2, -0.1, rim=False)
+        f.dot(self.ring, 5, (46, 42), (46, 44)); f.dot(self.ring, 3, (46, 43), (47, 43))
+        socket(f, 61, 29.6, 2.7, 1.7, (0.6, 0.1), self.lamp)
+        stroke(f, [(55, 26.8), (60, 25), (65, 28.4)], (1.6, 2.4, 1.0), R, 3.4, 1.6, 0.1)
+        for q in ([(56, 31), (59, 33), (63, 32.4)], [(55.6, 33.4), (59, 35.4), (63, 34.6)], [(66, 26), (67.4, 29), (66.4, 32)], [(69, 28.4), (70, 31), (69, 34)]):
+            carve(f, q, (R,))
+        self.tusks(f, False)
 
-    def face(self, f, t):
-        f.g(8, 2, [
-            "   344  ",
-            "  34445 ",
-            " 2334445",
-            " 2233444",
-            "  222333",
-            "   12  2",
-        ], self.brow, rim=True)
+    lamp = "beast_amber"
+
+    def crown(self, f, s):
+        """A mop of hair down over the brow, a crest standing up behind it."""
+        for i in range(9):
+            u = i / 8.0
+            stroke(f, [(46 + u * 19, 17.5 - 6.4 * math.sin(u * 3.1)), (45 + u * 20.6, 21 - 4.6 * math.sin(u * 3.1)), (44.6 + u * 21.6 + s * 0.6, 27.5 - 3.0 * math.sin(u * 3.1) + i % 3)], (2.0, 2.0, 0.35), self.mop, 2.5 + 0.5 * (i % 2), 1.2, 0.3)
+        for i in range(6):
+            plate(f, 49 + i * 2.6, 13.6 + abs(i - 2.6) * 0.5, -128 + i * 17 + s * 3, 10 - abs(i - 2) * 0.8, 3.8, self.mop, base=2.6, edge=False)
+
+    def tusk_(self, f, pts, w, dark=0.0, bands=()):
+        stroke(f, pts, (w, w * 0.95, w * 0.85, w * 0.6, 0.35) if len(pts) > 4 else (w, w * 0.92, w * 0.66, 0.35), self.tusk, 2.7 - dark, 1.7, 0.5, tex=lambda X, Y, u, v: -1 if (u * 9) % 1 < 0.16 and u < 0.6 else 0)
+        for x, y in bands:
+            stroke(f, [(x - 1.4, y - 3.6), (x + 1.6, y + 3.4)], (0.9, 0.9), self.ring, 3.4, 1.2, 0)
+
+    def tusks(self, f, far):
+        if far:
+            self.tusk_(f, [(66, 33), (77, 38), (86, 33), (89, 22)], 3.0, 0.9)
+        else:
+            self.tusk_(f, [(62, 36), (72, 44), (84, 43), (92, 33), (94, 21)], 4.0, 0, ((68.7, 41.4), (72.1, 44.2)))
 
 
 class WarMammoth(Mammoth):
     """Slate hide hung with iron, a tower of trophies and a red standard on its back."""
     hide_ = leg = mane = neck_ramp = "beast_shell"
     hair = "beast_coal"
-    eye = "red"
+    eye = lamp = "red"
+    skin_, mop = "beast_shell", "beast_coal"
     caps = (("hip", -1, -1, 7.4, 9.0, "iron", "gold"), ("sho", 1, -3, 7.8, 9.6, "iron", "gold"))
-    brow = "iron"
 
     def body(self, f, t):
         flag("red", 9, 3, 18, 10)(f, t)
@@ -1042,24 +1082,21 @@ class WarMammoth(Mammoth):
         x, y = J(self.hip)
         f.g(round(x) - 3, round(y) - 7, [" h ", "hih", " h "], "iron", "steel", "gold")
 
-    def face(self, f, t):
-        super().face(f, t)
-        f.g(5, 0, [
-            "   3444455 ",
-            "  334h4455 ",
-            " 2334h44455",
-            " 233ghi4445",
-            " 2233h33344",
-            " ghhiihhiih",
-        ], "iron", "red", "gold", rim=True)
+    def crown(self, f, s):
+        """A war helm: three plates riveted over the dome, a gold rim, a spike."""
+        plate(f, 55, 12, -100, 11, 5, "iron", base=3.0)
+        for q, w, b in (([(45, 21), (49, 15.6), (55, 13)], (4.0, 4.6, 3.0), 2.4), ([(52, 14.4), (58, 13), (64, 16.4)], (4.6, 5.4, 3.4), 2.9), ([(60, 16), (65.4, 19), (68, 25)], (3.6, 3.8, 1.6), 3.1)):
+            stroke(f, q, w, "iron", b, 1.7, 0.1)
+        stroke(f, [(44, 25), (52, 19.6), (61, 19.4), (68.6, 26)], (1.1, 1.2, 1.2, 0.8), "gold", 3.3, 1.3, 0)
+        for x, y in ((48, 17), (54, 13), (60, 13), (65, 18)):
+            f.dot("iron", 5, (x, y)); f.dot("iron", 1, (x, y + 1))
 
 
 class GreatTusk(Mammoth):
     """Four tusks and a crown of horn: all of it for the swing."""
     hide_ = leg = mane = neck_ramp = "beast_coal"
     hair = "beast_wine"
-    eye = "beast_amber"
-    TUSKS = (((15, 14), (23, 24), (33, 14), 4.4), ((16, 11), (30, 15), (28, -4), 5.8))
+    skin_, mop = "beast_coal", "beast_wine"
 
     def gear(self, f, t):
         for x, y, tx, ty, w in ((5, 11, -1, 6, 4.4), (11, 7, 5, -1, 5.4), (18, 3, 13, -6, 6)):
@@ -1068,9 +1105,15 @@ class GreatTusk(Mammoth):
         for x, y in ((9, 13), (15, 10)):
             f.dot(EYE, g, (x, y), (x + 1, y + 1), (x, y + 2), (x + 1, y + 3)); f.dot(EYE, 5, (x + 1, y + 2))
 
-    def face(self, f, t):
-        super().face(f, t)
-        curve(f, [(9, 1), (3, -4), (5, -10)], 4.8)
+    def crown(self, f, s):
+        super().crown(f, s)
+        self.tusk_(f, [(52, 16), (43, 9), (40, -3), (47, -12)], 3.6)
+
+    def tusks(self, f, far):
+        k = 0.9 if far else 0.0
+        o = 4 if far else 0
+        self.tusk_(f, [(62 + o, 37 - o * 0.6), (72 + o, 48 - o), (86 + o, 50 - o), (97 + o, 41 - o)], 3.4, k)
+        self.tusk_(f, [(63 + o, 33 - o * 0.6), (76 + o, 38 - o), (88 + o, 32 - o), (93 + o, 18 - o), (90 + o, 4 - o)], 4.2, k, () if far else ((69.4, 36.4), (73, 38.4)))
 
 
 def stomp(b):
@@ -2401,19 +2444,40 @@ class PackAlpha(Quad):
             spike(f, (x + bx, y - 5), (x + tx, y + ty), 3.4, "gold")
 
     def head(self, mouth, t):
-        return piece(lambda f: self.face(f, mouth, t), (6, 9), (8, 4, "beast/red"))
+        key = ("head", mouth, round(t * 8) % 8)
+        if key not in self._body:
+            self._body[key] = native(lambda f: self.face(f, 0 if mouth == "shut" else 4, t), (42.8, 31.7))
+        return self._body[key]
 
-    def face(self, f, mouth, t):
-        # the mane: two rings of fire-coloured locks from the brow round to the chin, the outer lagging
-        for ring, (n, r0, r1, ramp) in enumerate(((15, 5, 13.2, "beast_wine"), (14, 4, 10.4, "beast_rust"))):
-            for i in range(n):
-                a = math.radians(48 + 252 * i / (n - 1.0)) + 0.06 * math.sin(2 * math.pi * t + i * 1.3)
-                r = r1 * (0.88 + 0.2 * rnd(i, ring, 5)) + 0.7 * math.sin(2 * math.pi * t + i * 0.9 + ring)
-                c = (5.4, 7.4)
-                b = (c[0] + r0 * math.cos(a), c[1] + r0 * math.sin(a))
-                spike(f, b, (c[0] + r * math.cos(a) - 0.6, c[1] + r * math.sin(a) + 1.4), 5.4 - ring, ramp, hi=4 if ring == 0 else 5)
-        f.g(0, 1, LION_SHUT if mouth == "shut" else LION_OPEN, self.hide_, "bone", self.eye, "red", rim=True)
-        f.g(0, -4, ["h    i    h", "hi  ihi  hi", "ghihgkghihi", " ghhhghhhh "], "steel", "steel", "gold", "red", rim=True)
+    def face(self, f, gape, t):
+        """A long furrowed snout under a heavy brow, out of three rings of mane; the crown sits on the brow."""
+        R, dark, fire, g = "beast_lion", "beast_mane2", "beast_mane", gape
+        tuft(f, 39, 28, 62, 298, 15, 16, 6.4, dark, 2.0, 3, -2, t)
+        tuft(f, 39, 28, 70, 290, 13, 13, 6, fire, 2.4, 4, -2, t + 0.2)
+        tuft(f, 41, 28, 84, 280, 10, 9, 5, fire, 3.2, 5, -1, t + 0.4)
+        # the jaw, its beard, the throat
+        tuft(f, 47 - g * 0.4, 38 + g, 50, 128, 6, 9, 3.8, dark, 2.6, 6, 0, t)
+        stroke(f, [(42, 34.4 + g * 0.5), (47 - g * 0.2, 38.4 + g), (52 - g * 0.5, 37.4 + g)], (2.8, 2.5, 1.0), R, 2.1, 1.4, 0.4)
+        tuft(f, 47 - g * 0.4, 39 + g, 58, 120, 5, 7, 3.2, fire, 2.8, 8, 0, t + 0.3)
+        f.paint({(X, Y): ("beast_maw", 1 if Y < 36 + g else 2) for X in range(45, 55 - g // 2) for Y in range(32, 38 + g) if Y < 38 + g - (X - 45) * 0.14}, False)
+        stroke(f, [(47, 36 + g * 0.8), (50.4, 35.6 + g * 0.8)], (0.8, 0.6), "beast_maw", 3.0, 0.8, 0.3, rim=False)
+        # skull, cheek, snout, lip
+        stroke(f, [(38, 27), (44, 24.6), (50, 27.4), (55, 30)], (6.4, 7.0, 4.7, 2.7), R, 2.6, 1.7, 0.3)
+        stroke(f, [(41, 32), (45, 33), (49, 31.8)], (2.5, 2.7, 1.3), R, 3.0, 1.3, 0.2)
+        stroke(f, [(49.4, 31.4), (52.6, 32.2), (55.4, 31.6)], (1.4, 1.7, 1.1), R, 4.0, 0.9, 0.1, rim=False)
+        for q in ([(49.2, 24.6), (50.8, 27), (50, 29.8)], [(52, 26.4), (53.2, 28.2), (52.4, 30.4)], [(42.6, 26), (44, 29), (43, 32)]):
+            carve(f, q, (R,))
+        f.dot(dark, 2, (55, 27), (56, 27), (57, 28), (56, 28), (57, 29), (55, 28)); f.dot(dark, 4, (56, 27)); f.dot(R, 0, (54, 27), (54, 28), (55, 29), (56, 30))
+        for x, y, h, w in ((53.8, 32.8, 5.4, 1.25), (50.8, 33.2, 2.4, 0.8), (48.2, 33.2, 2.2, 0.7)):
+            fang(f, x, y, 0.4, h, w)
+        fang(f, 51.8 - g * 0.4, 36.8 + g, 0.3, -4.2, 1.0, 0.3)
+        socket(f, 47.4, 23.8, 2.5, 1.5, (0.7, 0.1))
+        stroke(f, [(41.6, 21.6), (46, 19.6), (50.6, 22), (52.4, 24.4)], (1.8, 2.2, 1.7, 0.6), R, 3.4, 1.6, 0.2)
+        f.ball(38.4, 19.4, 2.6, 2.8, R, lo=1, hi=4); f.ball(38.8, 20, 1.2, 1.5, dark, lo=1, hi=2, rim=False)
+        for x, y, deg, L in ((38, 17.8, -122, 7), (41, 16.6, -108, 9), (44.4, 16.2, -95, 11), (48, 17.2, -80, 9), (51, 19, -66, 7)):
+            plate(f, x, y + 1.5, deg, L, 3.6, "gold", base=2.9)
+        stroke(f, [(36.6, 18.8), (44, 17.2), (52, 20.8)], (1.1, 1.2, 0.9), "gold", 3.4, 1.3, 0)
+        f.dot("red", 4, (40, 18), (44, 17), (48, 18))
 
 
 # =================================================================================================

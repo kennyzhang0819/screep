@@ -125,6 +125,8 @@ class Sizer:
 
     # --- things that turn ---
     def tool(self, t):
+        if getattr(t, "native", False):
+            return t  # drawn at its final size already
         if id(t) not in self.tools:
             if t.eye and self.head is not self:
                 self.tools[id(t)] = (self.head.tool(t), t)
