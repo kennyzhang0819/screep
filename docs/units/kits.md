@@ -146,7 +146,6 @@ Parts of the engine they brought:
 | `keystone` | Keystone | specials | heavy, 24 | Q `wall_in` |
 | `whetstone` | Whetstone | specials | light, 18 | Q `hone` |
 | `scapegoat` | Scapegoat | specials | heavy, 24 | `scapegoat` |
-| `rewind_clock` | Rewind Clock | specials | light, 20 | Q `rewind` |
 | `last_bell` | Last Bell | specials | heavy, 26 | Q `last_toll` |
 | `lodestone` | Lodestone | specials | heavy, 26 | `lodestone` |
 | `fate_die` | Fate Die | specials | light, 18 | `fate` |

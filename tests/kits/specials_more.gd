@@ -7,8 +7,6 @@ const Kit := preload("res://sim/kit_specials_more.gd")
 
 
 static func check(t: SceneTree) -> void:
-	_rewind(t)
-	_rewind_edges(t)
 	_toll(t)
 	_toll_edges(t)
 	_drag(t)
@@ -47,127 +45,6 @@ static func _event(sim: Squad, type: String) -> Dictionary:
 		if e.type == type:
 			return e
 	return {}
-
-
-static func _rewind(t: SceneTree) -> void:
-	var sim := _wave(t)
-	var c: Vector2 = sim.rooms[2].centre
-	var clock := _put(sim, "rewind_clock", c)
-	var a: Dictionary = D.stats("rewind_clock").ability
-	var g := _put(sim, "guard", c + Vector2(-3, 0))
-	var held := _put(sim, "archer", c + Vector2(0, 2))
-	var away := _put(sim, "guard", sim.rooms[3].centre, 3)
-	t.run(sim, 1.0)
-	t.expect(not sim.cast(clock.id) and clock.ab <= 0.0, "with nothing to turn back a rewind clock keeps its cast")
-	t.run(sim, a.back - 1.0)
-	var home: Vector2 = g.pos
-	var post: Vector2 = held.pos
-	sim.order([g.id], "move", c + Vector2(3, 0))
-	t.run(sim, 1.0)
-	g.hp = 40.0
-	held.hp = 10.0
-	away.hp = 10.0
-	t.run(sim, 1.5)
-	var gone := _put(sim, "guard", c + Vector2(0, -3))
-	t.run(sim, 0.5)
-	gone.hp = 0.0
-	sim.step()
-	sim.events.clear()
-	t.expect(g.pos.distance_to(home) > 3.0 and sim.cast(clock.id), "a rewind clock turns its room back")
-	t.expect(g.pos.distance_to(home) < 0.05 and g.hp == g.max_hp, "an ally goes back to its place and its health")
-	t.expect(held.hp == held.max_hp and held.pos.distance_to(post) < 0.05 and held.order.type == "hold", "one on Hold holds on")
-	t.expect(away.hp == 10.0, "other rooms are left alone")
-	t.expect(sim.units.all(func(v: Dictionary) -> bool: return v.id != gone.id), "the dead do not come back")
-	var e := _event(sim, "rewind")
-	t.expect(not e.is_empty() and e.back.any(func(r: Dictionary) -> bool: return r.id == g.id and r.way.size() > 8), "and the way back is told for the trails")
-	t.expect(not sim.can_use(clock), "then it waits")
-	t.run(sim, 1.0)
-	t.expect(sim.room_at(g.pos) == 2 and g.hp > 0.0, "nobody is thrown out of the room by it")
-	# Never less health than now, and an idle one stays where it was put.
-	sim = _wave(t)
-	clock = _put(sim, "rewind_clock", c)
-	g = _put(sim, "guard", c + Vector2(-3, 0))
-	g.order = sim._rest(g.pos)
-	g.hp = 50.0
-	t.run(sim, 1.0)
-	sim.order([g.id], "move", c + Vector2(1, 0))
-	t.run(sim, 3.0)
-	g.hp = 200.0
-	sim.cast(clock.id)
-	t.expect(g.hp == 200.0 and g.pos.distance_to(c + Vector2(-3, 0)) < 0.5, "no health is lost by it, and one that came lately goes back to where it landed")
-	t.run(sim, 1.0)
-	t.expect(g.pos.distance_to(c + Vector2(-3, 0)) < 0.5, "and an idle one does not walk off again")
-
-
-static func _rewind_edges(t: SceneTree) -> void:
-	var sim := _wave(t)
-	var c: Vector2 = sim.rooms[2].centre
-	var clock := _put(sim, "rewind_clock", c)
-	# Rooted by its mode it only heals; dug in or not, nothing breaks.
-	var h := _put(sim, "howitzer", c + Vector2(-3, -2))
-	t.run(sim, 1.0)
-	h.pos = c + Vector2(2, -2)
-	h.last = h.pos
-	h.moded = true
-	h.mode_to = true
-	h.hp = 50.0
-	# One from the next room: only its stay here counts.
-	var w := _put(sim, "wolf", sim.rooms[3].centre, 3)
-	var there := _put(sim, "rewind_clock", sim.rooms[3].centre + Vector2(2, 2), 3)
-	t.run(sim, 1.0)
-	w.pos = c + Vector2(0, 3)
-	w.last = w.pos
-	w.room = 2
-	w.order.at = w.pos
-	t.run(sim, 1.0)
-	w.pos = c + Vector2(4, 3)
-	w.last = w.pos
-	w.order.at = w.pos
-	t.run(sim, 0.2)
-	var rooted: Vector2 = h.pos
-	t.expect(sim.cast(clock.id) and h.pos == rooted and h.hp > 50.0, "one rooted by its mode gets its health back and stays put")
-	t.expect(w.room == 2 and sim.room_at(w.pos) == 2 and w.pos.distance_to(c + Vector2(0, 3)) < 0.1, "one that came from another room goes back to where it came in")
-	t.expect(there.hp > 0.0, "a clock in every room does no harm")
-	# Off the board for a while: what was before does not count.
-	sim = _wave(t)
-	clock = _put(sim, "rewind_clock", c)
-	var g := _put(sim, "guard", c + Vector2(-4, 0))
-	t.run(sim, 1.0)
-	sim.units.erase(g)
-	t.run(sim, 1.0)
-	sim._put_back(g, c + Vector2(4, 0), 2)
-	t.run(sim, 0.6)
-	g.hp = 30.0
-	t.expect(sim.cast(clock.id) and g.pos.distance_to(c + Vector2(4, 0)) < 0.3 and g.hp > 30.0, "one that rode or tunnelled goes back only as far as it has been here")
-	# Without a clock nobody keeps a history, and one that got old is dropped.
-	sim = _wave(t)
-	g = _put(sim, "guard", c)
-	t.run(sim, 1.0)
-	t.expect(not g.has("past"), "no clock, no history")
-	clock = _put(sim, "rewind_clock", c + Vector2(2, 2))
-	t.run(sim, 9.0)
-	t.expect(g.past.size() <= 26, "and with one it stays short")
-	var two := _put(sim, "rewind_clock", c + Vector2(2, -2))
-	t.run(sim, 9.0)
-	t.expect(g.past.size() <= 26 and two.hp > 0.0, "with two as well")
-	g.pos = c + Vector2(-2, 0)
-	sim.bugs.clear()
-	sim.cast(clock.id)
-	t.expect(not sim.can_use(clock) and not sim.cast(two.id), "a second clock cannot turn the same time back twice")
-	# Someone stands there now.
-	sim = _wave(t)
-	clock = _put(sim, "rewind_clock", c)
-	g = _put(sim, "guard", c + Vector2(-3, 0))
-	t.run(sim, 1.0)
-	g.pos = c + Vector2(3, 0)
-	g.last = g.pos
-	g.order.at = g.pos
-	t.run(sim, 1.0)
-	_put(sim, "bulwark", c + Vector2(-3, 0))
-	var b := _live(t, sim, c + Vector2(-3.2, 0.2))
-	sim.cast(clock.id)
-	t.run(sim, 2.0)
-	t.expect(sim.room_at(g.pos) == 2 and sim.walkable(Vector2i(g.pos.floor())) and sim.walkable(Vector2i(b.pos.floor())), "going back to a spot now taken leaves nobody in the rock")
 
 
 static func _toll(t: SceneTree) -> void:
@@ -464,12 +341,11 @@ static func _fates(t: SceneTree) -> void:
 static func _advice(t: SceneTree) -> void:
 	var sim := _wave(t)
 	var c: Vector2 = sim.rooms[2].centre
-	var clock := _put(sim, "rewind_clock", c)
 	var bell := _put(sim, "last_bell", c + Vector2(2, 0))
 	var pack: Array = range(4).map(func(i: int) -> Dictionary: return _put(sim, "guard", c + Vector2(-2, i - 2)))
 	t.run(sim, 1.0)
-	var qs := func() -> Array: return [clock, bell].map(func(u: Dictionary) -> Dictionary: return Kit.advise(sim, u, D.stats(u.kind).ability))
+	var qs := func() -> Array: return [bell].map(func(u: Dictionary) -> Dictionary: return Kit.advise(sim, u, D.stats(u.kind).ability))
 	t.expect(qs.call().all(func(d: Dictionary) -> bool: return d.is_empty()), "nobody advises a cast in peace")
 	for g: Dictionary in pack:
 		g.hp = 20.0
-	t.expect(qs.call().all(func(d: Dictionary) -> bool: return d.get("worth", 0.0) > 0.0), "both are advised once the line is going down")
+	t.expect(qs.call().all(func(d: Dictionary) -> bool: return d.get("worth", 0.0) > 0.0), "a bell is advised once the line is going down")

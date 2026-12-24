@@ -3,11 +3,9 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const TICKS := ["rewind", "lodestone", "fate"] # the pack, passives and abilities `tick` is for
+const TICKS := ["lodestone", "fate"] # the pack, passives and abilities `tick` is for
 const DT := D.DT
 const HZ := float(D.TICK_HZ)
-const SAMPLE := 8 # ticks between two looks a clock takes at its room
-const NUDGE := 0.3 # an ally that would go back less than this, and gain no health, is not worth a cast
 const LOOK := 3 # ticks between two looks a lodestone takes round itself
 const PROGRESS := 0.4 # tiles nearer the hive a dragged bug must get within a lodestone's `patience`
 const RINGING := "last_bell_ring" # the sprites a bell wears while it rings
@@ -20,8 +18,6 @@ const FATES := ["Bad Luck", "Kind Hand", "Cold Door", "Quick Hands", "New Friend
 ## False refuses a cast before anything is paid for it.
 static func can_use(sim: RefCounted, u: Dictionary, a: Dictionary, _at: Vector2) -> bool:
 	match a.name:
-		"rewind":
-			return _returns(sim, u, a).any(func(r: Dictionary) -> bool: return r.gain >= 1.0 or r.from.distance_to(r.to) > NUDGE)
 		"last_toll":
 			return sim.state == "wave" and fresh(sim, u) and room_of(sim, u) >= 0
 	return true
@@ -30,18 +26,14 @@ static func can_use(sim: RefCounted, u: Dictionary, a: Dictionary, _at: Vector2)
 ## Does a paid cast of one of this file's own abilities.
 static func use(sim: RefCounted, u: Dictionary, a: Dictionary, _at: Vector2, _power: float) -> void:
 	match a.name:
-		"rewind":
-			_rewind(sim, u, a)
 		"last_toll":
 			_toll(sim, u, a, false)
 
 
 ## Once a tick for every unit; `p` is its passive traits.
-static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -> void:
+static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) -> void:
 	if u.has("fated") or u.has("boon") and LUCK.values().any(func(k: String) -> bool: return u.boon.has(k)):
 		_wear_off(u)
-	if s.get("ability", {}).get("name", "") == "rewind" and sim.tick % SAMPLE == 0:
-		_remember(sim, u, s.ability)
 	if u.has("tolled") and fresh(sim, u):
 		u.erase("tolled")
 		u.erase("look")
@@ -132,12 +124,6 @@ static func dues(_sim: RefCounted, _u: Dictionary) -> int:
 ## Where the scripted player should cast `a` now and how much it is worth, as {at, worth}, or {} for not now.
 static func advise(sim: RefCounted, u: Dictionary, a: Dictionary) -> Dictionary:
 	match a.name:
-		"rewind":
-			var gain := 0.0
-			for r: Dictionary in _returns(sim, u, a):
-				gain += r.gain
-			if gain >= 250.0:
-				return {"at": u.pos, "worth": gain}
 		"last_toll":
 			var low: int = sim.units.filter(func(v: Dictionary) -> bool: return room_of(sim, v) == room_of(sim, u) and v.hp < v.max_hp * 0.3 and not v.has("expires")).size()
 			if fresh(sim, u) and low >= 3:
@@ -148,82 +134,6 @@ static func advise(sim: RefCounted, u: Dictionary, a: Dictionary) -> Dictionary:
 ## The room a unit counts for: a flyer's is the one under it, -1 over none.
 static func room_of(sim: RefCounted, u: Dictionary) -> int:
 	return sim.room_at(u.pos) if u.air else u.room
-
-
-# --- the rewind clock ---
-
-## Writes down where every ally in the clock's room is and how it does, in `u.past`, newest last.
-static func _remember(sim: RefCounted, u: Dictionary, a: Dictionary) -> void:
-	var r := room_of(sim, u)
-	if r < 0:
-		return
-	for v: Dictionary in sim.units:
-		if v.hp <= 0.0 or room_of(sim, v) != r:
-			continue
-		if not v.has("past"):
-			v.past = []
-		if not v.past.is_empty() and v.past[-1].tick == sim.tick:
-			continue # another clock has just done it
-		v.past.append({"tick": sim.tick, "pos": v.pos, "hp": v.hp, "bark": v.bark, "room": r, "air": v.air})
-		while v.past[0].tick < sim.tick - a.back * HZ:
-			v.past.pop_front()
-
-
-## Where each ally in the clock's room would go back to, {id, from, to, gain, bark, way}. Only an unbroken
-## stay in this room counts: not what was before it came in, rode something or went underground.
-static func _returns(sim: RefCounted, u: Dictionary, a: Dictionary) -> Array:
-	var out: Array = []
-	var r := room_of(sim, u)
-	if r < 0:
-		return out
-	for v: Dictionary in sim.units:
-		if v.hp <= 0.0 or not v.has("past") or room_of(sim, v) != r:
-			continue
-		var next: int = sim.tick
-		var then := {}
-		var way := PackedVector2Array([v.pos])
-		for i in range(v.past.size() - 1, -1, -1):
-			var q: Dictionary = v.past[i]
-			if q.room != r or next - q.tick > SAMPLE + 1 or q.tick < sim.tick - a.back * HZ - 1.0:
-				break
-			next = q.tick
-			then = q
-			way.append(q.pos)
-		if then.is_empty():
-			continue
-		var to: Vector2 = then.pos
-		if sim.rooted_by_mode(v) or v.shift > 0.0 or then.air != v.air or D.stats(v.kind).speed <= 0.0:
-			to = v.pos
-		elif not v.air and (sim.room_at(to) != r or not sim.walkable(Vector2i(to.floor()))):
-			to = sim.room_point(r, to)
-		out.append({"id": v.id, "kind": v.kind, "from": v.pos, "to": to, "gain": maxf(0.0, minf(then.hp, v.max_hp) - v.hp), "bark": then.bark, "way": way})
-	return out
-
-
-static func _rewind(sim: RefCounted, u: Dictionary, a: Dictionary) -> void:
-	var back := _returns(sim, u, a)
-	for r: Dictionary in back:
-		var v: Dictionary = sim.find(r.id)
-		v.hp += r.gain
-		v.bark = clampf(r.bark, v.bark, v.max_bark)
-		v.erase("past") # time already turned back is not there to turn back again
-		if r.from == r.to:
-			continue
-		v.pos = r.to
-		v.was = r.to
-		v.last = r.to
-		v.way = Vector2.INF
-		v.wind = 0.0
-		v.dash = 0.0
-		v.out = 0.0
-		v.stuck = 0.0
-		v.best = INF
-		v.since = 0.0
-		v.returning = false
-		v.erase("shade")
-		if v.order.type in ["stop", "hold"]:
-			v.order.at = r.to
-	sim.events.append({"type": "rewind", "id": u.id, "kind": u.kind, "pos": u.pos, "room": room_of(sim, u), "back": back})
 
 
 # --- the last bell ---

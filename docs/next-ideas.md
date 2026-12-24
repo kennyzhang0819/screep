@@ -102,7 +102,6 @@ A fourth group that belongs to no faction. Each is one small, odd thing that ben
 | **Keystone** | Gives itself up to become a small wall block nothing can break, there for the rest of the run |
 | **Whetstone** | Gives itself up to give one troop near it one of its paths for free |
 | **Scapegoat** | Every bite on an ally near it lands on it instead, softened |
-| **Rewind Clock** | Puts every ally in the room back to the health and place they had 6 s ago |
 | **Last Bell** | Once a round: for 4 s nobody in its room can die |
 | **Lodestone** | Drags every zombie near it slowly towards it, so they clump |
 | **Fate Die** | Rolls itself as every wave starts: one of six things happens in its room, mostly good |

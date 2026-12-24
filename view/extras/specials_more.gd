@@ -9,30 +9,24 @@ const D := preload("res://sim/squad_defs.gd")
 const Kit := preload("res://sim/kit_specials_more.gd")
 const TILE := 48.0
 const T := Pix.T
-const KINDS := ["rewind_clock", "last_bell", "lodestone", "fate_die"]
+const KINDS := ["last_bell", "lodestone", "fate_die"]
 const ROSE := Color("f09ad0")
 const SEA := Color("7fd6d8")
 const PALE := Color("fff3fb")
 const GOLD := Color("f2bf45")
 const ICE := Color("a6d8f6")
 const GLOOM := Color("8a7a86")
-const BACK := 0.55 # seconds a ghost takes to walk its last seconds backwards
-const LINGER := 0.5 # and that its trail takes to go out
 const SHOWN := 2.4 # seconds a die's face hangs over it
 const HOPS := [[0.0, 0.46, 30.0], [0.46, 0.76, 15.0], [0.76, 0.93, 6.0], [0.93, 1.0, 0.0]] # a roll's bounces: from, to, art pixels high
 
 var v: Node2D
 var _time := 0.0
-var _ghosts: Array = [] # {kind, way (board px, now to then), t, left}
-var _dials: Array = [] # {p, t}: a clock's face on the floor, running backwards
 var _rolls := {} # die id -> {t, time}
 var _faces: Array = [] # {id, p, face, name, t}
 var _hauled := {} # bug id -> the lodestone that drags it (board px)
 
 
 func clear() -> void:
-	_ghosts.clear()
-	_dials.clear()
 	_rolls.clear()
 	_faces.clear()
 	_hauled.clear()
@@ -40,11 +34,8 @@ func clear() -> void:
 
 func tick(dt: float) -> void:
 	_time += dt
-	for l: Array in [_ghosts, _dials, _faces]:
-		for x: Dictionary in l:
-			x.t += dt
-	_ghosts = _ghosts.filter(func(g: Dictionary) -> bool: return g.t < BACK + LINGER)
-	_dials = _dials.filter(func(d: Dictionary) -> bool: return d.t < 0.9)
+	for f: Dictionary in _faces:
+		f.t += dt
 	_faces = _faces.filter(func(f: Dictionary) -> bool: return f.t < SHOWN)
 	for id: int in _rolls.keys():
 		_rolls[id].t += dt
@@ -75,10 +66,7 @@ func event(e: Dictionary) -> bool:
 	var at: Vector2 = v.px(e.pos) if e.has("pos") else Vector2.ZERO
 	match e.type:
 		"cast":
-			return e.ability in ["rewind", "last_toll"]
-		"rewind":
-			_rewind(e, at)
-			return true
+			return e.ability == "last_toll"
 		"toll":
 			for i in 5:
 				v.fx.ring(at, GOLD if i % 2 == 0 else PALE, 12.0, TILE * (3.0 + i * 1.6), 0.5 + i * 0.14, 5.0 - i * 0.6, {"delay": i * 0.07})
@@ -119,72 +107,6 @@ func _break(at: Vector2, big: bool) -> void:
 	v.atk.dust(at, "pink", 10, 60.0, {"life": 1.1, "lift": -80.0, "wide": 10.0, "drag": 1.0})
 	v.atk.dust(at, "cyan", 8, 60.0, {"life": 1.1, "lift": -80.0, "wide": 10.0, "drag": 1.0})
 	v._shake = maxf(v._shake, 5.0 if big else 2.5)
-
-
-# --- the rewind clock ---
-
-func _rewind(e: Dictionary, at: Vector2) -> void:
-	_dials.append({"p": at, "t": 0.0})
-	for i in 3:
-		v.fx.ring(at, SEA if i % 2 == 0 else ROSE, TILE * (5.0 + i * 1.5), 14.0, 0.45 + i * 0.1, 3.0)
-	for r: Dictionary in e.back:
-		var to: Vector2 = v.px(r.to)
-		if r.from.distance_to(r.to) > 0.4:
-			var way := PackedVector2Array()
-			for p: Vector2 in r.way:
-				if way.is_empty() or v.px(p).distance_to(way[-1]) > T * 2.0:
-					way.append(v.px(p))
-			way.append(to)
-			_ghosts.append({"kind": r.kind, "way": way, "t": 0.0, "left": r.to.x > r.from.x})
-		if Rich.on:
-			v.atk._fxs("pop", to, 0.3, {"name": "ice"})
-			if r.gain >= 1.0:
-				v.atk.dust(to + Vector2(0, 14), "cyan", 7, 40.0, {"life": 0.8, "lift": -70.0, "wide": 14.0, "drag": 1.0})
-				v.atk.dust(to + Vector2(0, 14), "pink", 5, 40.0, {"life": 0.8, "lift": -70.0, "wide": 14.0, "drag": 1.0})
-
-
-func _along(way: PackedVector2Array, k: float) -> Vector2:
-	var x := clampf(k, 0.0, 1.0) * (way.size() - 1)
-	var i := mini(int(x), way.size() - 2)
-	return way[i].lerp(way[i + 1], x - i)
-
-
-func _ghost(ci: CanvasItem, g: Dictionary) -> void:
-	var k: float = g.t / BACK
-	var out := clampf(1.0 - (g.t - BACK) / LINGER, 0.0, 1.0)
-	var n: int = g.way.size()
-	# The thread it is wound back along, drawn as far as it has come.
-	var end := clampf(k, 0.0, 1.0)
-	for i in n - 1:
-		if float(i) / (n - 1) < end:
-			Pix.line(ci, g.way[i] + Vector2(0, 5 * T), g.way[i + 1] + Vector2(0, 5 * T), Color(SEA if i % 2 == 0 else ROSE, 0.75 * out), 2)
-	if not Rich.has(g.kind):
-		return
-	var anim := "walk" if Rich.count(g.kind, "walk") > 0 else "idle"
-	var far: bool = g.way[0].distance_to(g.way[-1]) > TILE * 1.6 # a short way has no room for more than one
-	for i in 4:
-		var u := (i + 0.5) / 4.0
-		if u < end and far:
-			Rich.draw(ci, g.kind, anim, 40 - i * 2, _along(g.way, u), g.left, v.fx.base, Color(0.75, 0.95, 1.0, 0.45 * out) if i % 2 == 0 else Color(1.0, 0.8, 0.95, 0.45 * out))
-	if k < 1.0:
-		Rich.draw(ci, g.kind, anim, 40 - int(g.t * 24.0), _along(g.way, k), g.left, v.fx.base, Color(0.85, 1.0, 1.0, 0.85))
-
-
-## A great dial laid on the floor whose hand runs the wrong way round.
-func _dial(ci: CanvasItem, d: Dictionary) -> void:
-	var k: float = d.t / 0.9
-	var a := 1.0 - k * k
-	var r := TILE * 2.1
-	Pix.disc(ci, d.p, r, Color(0.35, 0.22, 0.42, 0.35 * a))
-	Pix.ring(ci, d.p, r, Color(GOLD, 0.9 * a), 2)
-	Pix.ring(ci, d.p, r * 0.7, Color(SEA, 0.5 * a))
-	for i in 12:
-		var q := Vector2.from_angle(i * TAU / 12.0)
-		Pix.line(ci, d.p + q * r * 0.8, d.p + q * r * 0.93, Color(PALE, 0.9 * a), 2 if i % 3 == 0 else 1)
-	var turn := -PI / 2.0 - TAU * 1.5 * (1.0 - (1.0 - k) * (1.0 - k))
-	for i in 6:
-		Pix.line(ci, d.p, d.p + Vector2.from_angle(turn + i * 0.13) * r * 0.74, Color(ROSE if i % 2 == 0 else SEA, a * (0.9 - i * 0.14)), 2)
-	Pix.line(ci, d.p, d.p + Vector2.from_angle(turn) * r * 0.78, Color(PALE, a), 2)
 
 
 # --- the fate die ---
@@ -307,8 +229,6 @@ func _room_glow(ci: CanvasItem, r: int, col: Color, k: float) -> void:
 
 ## Under every body, over them on the ground, and over the flyers.
 func draw_floor(ci: CanvasItem) -> void:
-	for d: Dictionary in _dials:
-		_dial(ci, d)
 	for u: Dictionary in v.sim.units:
 		if u.has("hauls"):
 			_pull(ci, u)
@@ -317,8 +237,6 @@ func draw_floor(ci: CanvasItem) -> void:
 		if u.get("spared", -1) >= v.sim.tick:
 			var d: Vector2 = v._unit_dims(u)
 			Pix.ring(ci, v.stands(u) + Vector2(0, d.y * 0.5 - 2 * T), d.x * 0.45 + T, Color(GOLD, 0.85), 1, 0.5)
-		if u.kind == "rewind_clock" and u.id in v.selected and u.ab <= 0.0:
-			_foresee(ci, u)
 
 
 ## Rings of runes that close in on a lodestone, bright while it has hold of something.
@@ -358,17 +276,7 @@ func _luck(ci: CanvasItem, u: Dictionary) -> void:
 			Pix.ring(ci, feet, d.x * 0.5 + 2 * T, Color(GOLD, 0.8 * a), 1, 0.45)
 
 
-func _foresee(ci: CanvasItem, u: Dictionary) -> void:
-	for r: Dictionary in Kit._returns(v.sim, u, D.stats(u.kind).ability):
-		if r.from.distance_to(r.to) > 0.5:
-			var to: Vector2 = v.px(r.to) + Vector2(0, 6 * T)
-			Pix.line(ci, v.px(r.from) + Vector2(0, 6 * T), to, Color(SEA, 0.35))
-			Pix.ring(ci, to, 5 * T, Color(SEA, 0.8), 1, 0.5)
-
-
 func draw_over(ci: CanvasItem) -> void:
-	for g: Dictionary in _ghosts:
-		_ghost(ci, g)
 	var spared := {}
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "toll":

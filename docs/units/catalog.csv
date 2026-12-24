@@ -565,7 +565,6 @@ Havoc,,General,,plants,ember_poppy,Ember Poppy,🏵️,ranged,passive,Marks the 
 Fenix Arbiter,,General,,plants,recall_lotus,Recall Lotus,🪷,ranged,active,Q: after some s every ally within some tiles of a spot anywhere on the map stands at its side. Dug-in and rooted ones stay.,,1,implemented,
 Serdath,,General,,plants,discord_lily,Discord Lily,🌺,ranged,active,"Q: a cloud of mad pollen for some s. Zombies in it, within some tiles, bite each other instead of you, some times as hard.",,1,implemented,
 Karax,,General,,plants,root_smith,Root Smith,🔨,melee,active,"Every turret in his room fires some faster while he is there, whoever built it. Q: grows a briar turret, some at most.",,1,implemented,
-,,Original,,specials,rewind_clock,Rewind Clock,🕰️,ranged,active,No attack. Q: every ally in its room goes back to the health and place it had some s ago. The dead stay dead.,,1,implemented,
 ,,Original,,specials,last_bell,Last Bell,🔔,ranged,active,"No attack. Once a round, for some s, none of your troops in its room can die. It rings on Q, or by itself when one there would fall.",,1,implemented,
 ,,Original,,specials,lodestone,Lodestone,🧲,ranged,passive,"Cannot move or attack. Drags zombies within some tiles toward it, so they clump. It pulls heavy ones at some strength, flyers not at all.",,1,implemented,
 ,,Original,,specials,fate_die,Fate Die,🎲,ranged,passive,"No attack. Rolls itself as each wave starts, for its own room:",,1,implemented,

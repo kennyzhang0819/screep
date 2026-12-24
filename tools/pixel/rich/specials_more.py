@@ -20,71 +20,6 @@ def spot(f, x, y, ramp, s):
 
 
 # =================================================================================================
-# REWIND CLOCK: a gothic tower clock that got down off its shelf, a night-dark dial and a pendulum
-# =================================================================================================
-def rewind_clock():
-    def draw(k=None, t=0.0, d=(0, 0), hand=0.0, spin=0.0, lean=0.0):
-        """hand: where the long hand points, in turns. spin: how hard the dial is glowing, 0 to 1."""
-        f = Fig()
-        x, y = d
-        legs(f, (6 + x, 12 + x), 14 + y, 19, k, 2.6, 2.4, far=1)
-        L = round(lean)
-        # Side spires, then the tower with its steep gable.
-        for sx, dk in ((2, 0.0), (16, 1.0)):
-            slab(f, [(sx + x + L * 0.5, 2 + y), (sx + 2.6 + x + L * 0.5, 2 + y), (sx + 2.6 + x, 14.5 + y), (sx + x, 14.5 + y)], 4, dark=dk, veins=0)
-            for j, w in enumerate((0, 0, 1, 1)):
-                for i in range(-w, w + 1):
-                    f.put(round(sx + 1 + x + L * 0.5) + i, round(-2 + y) + j, "gold", clampi(4.4 - j * 0.6 - (i > 0) - dk, 1, 5))
-        slab(f, [(4 + x, 0 + y), (9.5 + x + L, -7 + y), (15.6 + x, 0 + y), (15.6 + x, 15.5 + y), (4 + x, 15.5 + y)], 2, hi=5)
-        # Gold along the gable, a finial on top.
-        for j in range(7):
-            f.put(round(9.5 + x + L * (1 - j / 7) - 0.86 * j) - 1, -7 + j + round(y), "gold", 4 if j % 3 else 5)
-            f.put(round(9.5 + x + L * (1 - j / 7) + 0.86 * j) + 1, -7 + j + round(y), "gold", 3 if j % 3 else 2)
-        f.g(round(9.5 + x + L) - 1, -11 + round(y), [".5.", "454", ".3.", ".2."], "gold", rim=True)
-        band(f, 3 + x, 16 + x, 14 + y, 2, 0.0)
-        # The dial.
-        cx, cy = 9.5 + x, 4.5 + y
-        f.ball(cx, cy, 5.9, 5.9, "gold", lo=2, hi=5)
-        cells = {}
-        for Y in range(-2, 12):
-            for X in range(3, 17):
-                dx, dy = X + round(x) - cx, Y + round(y) - cy
-                r = math.hypot(dx, dy)
-                if r > 4.75:
-                    continue
-                s = 0 if r < 3.4 else 1
-                ramp = "marble_dark"
-                if spin and r < 0.6 + 4.6 * spin:
-                    a = (math.atan2(dy, dx) / TAU + r * 0.12 - hand) % 1.0
-                    ramp, s = ("sp_rose" if a < 0.5 else "sp_sea"), clampi(4.6 - r * 0.45 * (1.4 - spin), 2, 5)
-                cells[X + round(x), Y + round(y)] = (ramp, s)
-        f.paint(cells, False)
-        for i in range(12 if not spin else 4):
-            a = i * TAU / (12 if not spin else 4)
-            f.put(round(cx + 4.3 * math.cos(a)), round(cy + 4.3 * math.sin(a)), "opal" if i % 3 == 0 else "marble", 4 if i % 3 == 0 else 2)
-        for a, r, s in ((hand / 12 + 0.6, 2.4, 3), (hand, 3.6, 5)):
-            ax, ay = math.cos(TAU * (a - 0.25)), math.sin(TAU * (a - 0.25))
-            for i in range(int(r * 2) + 1):
-                f.put(round(cx + ax * i / 2), round(cy + ay * i / 2), "opal" if s == 5 else "sp_sea", 5 if s == 5 else 4)
-        f.put(round(cx), round(cy), "gold", 5)
-        # The pendulum's case.
-        px, py = round(6 + x), round(11 + y)
-        f.paint({(px + i, py + j): ("marble_dark", 0 if j < 2 else 1) for i in range(8) for j in range(3)}, True)
-        sw = math.sin(TAU * (t if k is None else k))
-        bx = round(cx + 2.4 * sw)
-        f.dot("gold", 2, (round((cx + bx) / 2), py))
-        f.dot("gold", 5, (bx, py + 1)); f.dot("gold", 3, (bx + 1, py + 1)); f.dot("gold", 3, (bx, py + 2)); f.dot("gold", 2, (bx + 1, py + 2))
-        return f
-
-    A = {"idle": [draw(t=i / 8, hand=0.08 * (i // 2), d=(0, 1 if i in (3, 4) else 0)) for i in range(8)],
-         "walk": [draw(k=i / 8, hand=i / 8, d=(0, (0, 0, -1, -1)[i % 4]), lean=(0, 1, 1, 0, 0, -1, -1, 0)[i]) for i in range(8)],
-         "wind": [draw(t=0.1, hand=0.8, spin=0.25, lean=-1), draw(t=0.2, hand=0.55, spin=0.55, lean=-1), draw(t=0.3, hand=0.2, spin=0.8, lean=-1)],
-         "hit": [draw(t=0.5, hand=0.9, spin=1.0, d=(0, -1)), draw(t=0.7, hand=0.6, spin=1.0, d=(0, -2), lean=1), draw(t=0.9, hand=0.3, spin=1.0, d=(0, -1), lean=1)],
-         "rest": [draw(t=0.1, hand=0.1, spin=0.6), draw(t=0.3, hand=0.05, spin=0.3)]}
-    PACK.add("rewind_clock", 20, 44, A, (9, 4))
-
-
-# =================================================================================================
 # LAST BELL: a marble bell slung from a gold yoke between two pillars that walk
 # =================================================================================================
 CRACK = [(0.5, 3), (-1.5, 5.5), (0.8, 8), (-1.8, 10.5), (0.4, 13), (-0.8, 16)]
@@ -416,25 +351,6 @@ def tumble(t, h=6.2):
 # =================================================================================================
 # ICONS
 # =================================================================================================
-def rewind(f):  # a dial, and an arrow that goes round it the wrong way
-    f.g(1, 1, [
-        "...cc.........",
-        "..ccd.eeee....",
-        ".bcddeeeeeed..",
-        "bcccddd..eeed.",
-        ".bbbc...4..eed",
-        "..ab..j34.4.dd",
-        "......j333..dd",
-        "cb....jjj4..dd",
-        "dc...433334.dd",
-        "ddc...4.4..dcc",
-        ".ddc......dcc.",
-        "..dddccccddc..",
-        "...bdddddcb...",
-        ".....bbbb.....",
-    ], "marble", "sp_sea", "gold")
-
-
 def last_toll(f):  # a bell in full swing, and the light it throws
     f.g(1, 1, [
         "....n..ii.....",
@@ -533,13 +449,11 @@ def halo(t):
 
 
 def build():
-    rewind_clock()
     last_bell()
     last_bell("last_bell_ring", ringing=True)
     last_bell("last_bell_spent", True)
     lodestone()
     fate_die()
-    icon("icon_rewind", rewind)
     icon("icon_last_toll", last_toll)
 
 
