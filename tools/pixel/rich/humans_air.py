@@ -3,7 +3,7 @@ fire, an open canvas strike glider and a cathedral battleship. Engines lick, fan
 import math
 import core
 import fx
-from core import Fig, Tool, PACK, rnd
+from core import Fig, Tool, PACK, rnd, brush
 from rig import face, look
 from machines import add, glow
 
@@ -17,6 +17,7 @@ def inside(pts, x, y):
     return hit
 
 
+@brush(pts="pts", seams="ats", d="by")
 def plate(f, pts, ramp, hi=4, lo=1, seams=(), edge=None, rim=True, d=(0, 0)):
     """A shaped piece of armour: each column runs from light on top to dark below, seams cut it into
     panels, `edge` is the step of its lit upper rim."""
@@ -40,12 +41,14 @@ def plate(f, pts, ramp, hi=4, lo=1, seams=(), edge=None, rim=True, d=(0, 0)):
     return cells
 
 
+@brush(a="pt", b="pt")
 def line(f, a, b, ramp, step):
     n = max(1, int(max(abs(b[0] - a[0]), abs(b[1] - a[1]))))
     for i in range(n + 1):
         f.put(round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n), ramp, step)
 
 
+@brush(at="pt", length="size", look="look", half="size")
 def bar(f, at, deg, length, look, half=6, rim=True):
     """A turned thing drawn straight at its angle: look(u, v) gives the colour `u` along it and `v` below
     its middle, or None. Keeps fine bands crisp where a turned patch would smear."""
@@ -540,6 +543,12 @@ def cruiser():
             f.put(i + x, 33 + y, "gold", 3 if i % 8 else 5)
         for q in range(6):
             f.dot("fire", 4 if (q + k) % 6 else 5, (4 + q * 4 + x, 29 + y), (4 + q * 4 + x, 30 + y))
+        # portholes, deck over deck: specks that stay specks however big she is made
+        for q in range(15):
+            if (q * 7 + k) % 9:
+                f.dot("fire", 4 if (q * 5) % 3 else 3, (2 + q * 2 + x, 26 + y))
+            if q < 11 and (q * 5) % 7:
+                f.dot("fire", 3 if q % 3 else 4, (5 + q * 2 + x, 35 + y))
         # lantern spire hung from the keel
         f.g(11 + x, 41 + y, ["ghhhhhi", " 23344 ", " 2cde4 ", "  cd4  ", "  234  ", "   h   ", "   g   "], "iron", "fire", "gold", rim=True)
         # banner on the flank

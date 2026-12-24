@@ -7,7 +7,7 @@ and ovals melted into one lit form; heads and gear are ASCII pieces.
 """
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd
+from core import Fig, Tool, PACK, INK, rnd, brush, Stamp
 
 core.RAMPS.update({
     "beast_ash":   ["#1d1a2a", "#413d50", "#706a7c", "#a59da6", "#dcd3cc", "#fdf7e8"],
@@ -55,6 +55,16 @@ def hide(seed=0):
     return tex
 
 
+def pocked(x, y):
+    """The skin of something huge: folds, warts and old scars, all small."""
+    q = rnd(x // 3, y // 2, 17)
+    if q < 0.10:
+        return -0.9 if (x + y) % 2 or q < 0.05 else 0.0
+    if q > 0.93 and x % 3 == 1:
+        return 0.9 if y % 2 == 0 else -0.9
+    return 0.0
+
+
 def scaly(seed=0, w=3, h=2):
     def tex(x, y):
         r = y // h
@@ -75,11 +85,14 @@ def banded(w=4, slope=0.4):
 # FORMS
 # =================================================================================================
 
+@brush(blobs="blobs", org="by", clip="where")
 def mass(f, blobs, ramp, tex=None, lo=1, hi=4, rim=True, bias=0.0, org=(0, 0), side=0.16, clip=None):
     """Ovals (x, y, rx, ry) melted into one body, lit from above and a little ahead."""
     cells = {}
     x0, x1 = min(b[0] - b[2] for b in blobs), max(b[0] + b[2] for b in blobs)
     y0, y1 = min(b[1] - b[3] for b in blobs), max(b[1] + b[3] for b in blobs)
+    if tex is None and min(max(b[2] for b in blobs), max(b[3] for b in blobs)) >= 8:
+        tex, org = pocked, (round(x0), round(y0))  # nothing this big is smooth
     for y in range(int(y0 - 1), int(y1 + 2)):
         for x in range(int(x0 - 1), int(x1 + 2)):
             W = U = V = Z = 0.0
@@ -142,7 +155,7 @@ def poly(pts, fn):
                 c = fn(x, y)
                 if c is not None:
                     out[x, y] = c
-    return out
+    return Stamp(out, (poly, pts, fn))
 
 
 def line(a, b):
@@ -155,6 +168,7 @@ class Piece(Tool):
 
     def __init__(self, px, grip, eye=()):
         self.px, self.grip, self.tip, self.grip2, self.eye = dict(px), grip, grip, None, eye
+        self.src = getattr(px, "fig", None)
 
 
 def piece(fn, grip, eye=()):
@@ -163,6 +177,7 @@ def piece(fn, grip, eye=()):
     return Piece(f.px, grip, eye)
 
 
+@brush(base="pt", tip="pt", w="size")
 def spike(f, base, tip, w, ramp=BONE, rim=True, hi=5):
     """A horn, tusk or spine: thick at the base, lit along its upper edge, white at the point."""
     cells = {}
@@ -183,6 +198,7 @@ def spike(f, base, tip, w, ramp=BONE, rim=True, hi=5):
     f.paint(cells, rim)
 
 
+@brush(pts="pts", w="size")
 def curve(f, pts, w, ramp=BONE, rim=True):
     """A bent horn or tusk through three points."""
     a, b, c = pts
@@ -1896,6 +1912,7 @@ def plume(f, root, lift, spread, L, ramp, tip, cover, dark=0, n=9, lean=0.0):
     return wrist
 
 
+@brush(a="pt", b="pt", w="size")
 def blade(f, a, b, w, ramp, tip, dark, i=0):
     """One feather: a flat blade with a lit upper edge and a tip of another stuff."""
     dx, dy = b[0] - a[0], b[1] - a[1]
@@ -2750,11 +2767,15 @@ class Titan:
         hx, hy = 27 + dx + head[0], 6 + dy + head[1]
         hd = piece(lambda q: self.skull(q, roar, g), (7, 9))
         if not front:
+            f.part("head", (round(hx) + 2, round(hy) + 12))
             f.paint(hd.at((round(hx) + 4, round(hy) + 6), head[2]))
+            f.part(None)
         self.arm(f, (15 + dx, 16 + dy), near, 0, g)
         self.crag(f, 14.5 + dx, 12.0 + dy, 7.0, 5.8, 7 + dx, -2 + dy, g)
         if front:
+            f.part("head", (round(hx) + 2, round(hy) + 12))
             f.paint(hd.at((round(hx) + 4, round(hy) + 6), head[2]))
+            f.part(None)
         return f
 
     def crag(self, f, x, y, rx, ry, tx, ty, g):

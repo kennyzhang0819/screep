@@ -350,7 +350,7 @@
       "rate": 0.9,
       "range": 5.0,
       "speed": 2.4,
-      "r": 0.6,
+      "r": 0.8,
       "role": "ranged",
       "passive": {
         "armor": 2
@@ -412,7 +412,7 @@
       "rate": 0.55,
       "range": 5.0,
       "speed": 5.8,
-      "r": 0.5,
+      "r": 0.55,
       "role": "ranged",
       "paths": [
         "torcher",
@@ -436,7 +436,7 @@
       "rate": 0.9,
       "range": 6.0,
       "speed": 3.0,
-      "r": 0.55,
+      "r": 0.65,
       "role": "ranged",
       "passive": {
         "mobile": true,
@@ -464,7 +464,7 @@
       "rate": 0.9,
       "range": 6.0,
       "speed": 2.4,
-      "r": 0.75,
+      "r": 0.9,
       "role": "ranged",
       "passive": {
         "armor": 4
@@ -495,7 +495,7 @@
       "rate": 1.0,
       "range": 6.0,
       "speed": 2.0,
-      "r": 1.0,
+      "r": 1.2,
       "role": "ranged",
       "splash": 1.0,
       "passive": {
@@ -531,7 +531,7 @@
       "rate": 1.0,
       "range": 0.5,
       "speed": 4.5,
-      "r": 0.6,
+      "r": 0.75,
       "role": "ranged",
       "carry": 6,
       "passive": {
@@ -647,7 +647,7 @@
       "rate": 0.0,
       "range": 4.0,
       "speed": 4.2,
-      "r": 0.6,
+      "r": 0.75,
       "role": "heal",
       "carry": 4,
       "passive": {
@@ -667,7 +667,7 @@
       "rate": 0.5,
       "range": 9.0,
       "speed": 3.8,
-      "r": 0.6,
+      "r": 0.7,
       "role": "ranged",
       "bonus": {
         "heavy": 22
@@ -710,7 +710,7 @@
       "range": 5.0,
       "splash": 0.9,
       "speed": 3.6,
-      "r": 0.65,
+      "r": 0.8,
       "role": "ranged",
       "mode": {
         "name": "defend",
@@ -746,7 +746,7 @@
       "range": 6.0,
       "splash": 0.6,
       "speed": 4.0,
-      "r": 0.5,
+      "r": 0.75,
       "role": "ranged",
       "passive": {
         "salvo": 3
@@ -772,7 +772,7 @@
       "rate": 5.0,
       "range": 6.0,
       "speed": 1.8,
-      "r": 0.95,
+      "r": 1.3,
       "role": "ranged",
       "passive": {
         "mobile": true,
@@ -860,7 +860,7 @@
       "rate": 0.7,
       "range": 0.3,
       "speed": 2.6,
-      "r": 0.75,
+      "r": 0.9,
       "role": "melee",
       "cleave": 0.6,
       "passive": {
@@ -887,7 +887,7 @@
         }
       },
       "weight": "heavy",
-      "r": 0.55
+      "r": 0.6
     },
     "berserker": {
       "from": "guard",
@@ -1206,6 +1206,7 @@
     },
     "bastion": {
       "from": "howitzer",
+      "r": 0.85,
       "name": "Bastion",
       "desc": "Heavier gun: shells fly {mode:range} tiles and deal {mode:dmg!} damage within {mode:splash} tiles.",
       "emoji": "🚛",
@@ -1223,6 +1224,7 @@
     },
     "breaker": {
       "from": "howitzer",
+      "r": 0.8,
       "name": "Breaker",
       "desc": "Anchored, its shells stun zombies within {mode:splash} tiles for {mode:stun} s.",
       "emoji": "🚚",
@@ -1243,6 +1245,7 @@
     },
     "thunderer": {
       "from": "walker",
+      "r": 0.9,
       "name": "Thunderer",
       "desc": "Fires at {multi} zombies at once. Repairs itself by {passive.regen} health a second, up to {passive.regen_cap%} of its health. Q: rockets for {ability.dmg} damage and a {ability.stun} s stun.",
       "emoji": "🚀",
@@ -1271,6 +1274,7 @@
     },
     "aegis": {
       "from": "walker",
+      "r": 0.8,
       "name": "Aegis",
       "desc": "Armored walker that fires at {multi} zombies at once.",
       "emoji": "🛡️",
@@ -1298,7 +1302,7 @@
       "dmg": 20,
       "range": 2.4,
       "speed": 3.2,
-      "r": 0.6,
+      "r": 0.7,
       "passive": {
         "armor": 3
       },
@@ -1337,6 +1341,7 @@
     },
     "lancer": {
       "from": "rover",
+      "r": 0.65,
       "name": "Lancer",
       "hits": "ground",
       "desc": "Rail gun that reaches {range} tiles. Each further shot at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
@@ -1352,6 +1357,7 @@
     },
     "command_car": {
       "from": "rover",
+      "r": 0.7,
       "name": "Command Car",
       "desc": "Does not home in. Allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster.",
       "emoji": "🚓",
@@ -1384,6 +1390,7 @@
       "emoji": "🚁",
       "color": "475569",
       "from": "hauler",
+      "r": 0.9,
       "cost": 150,
       "hp": 520,
       "speed": 3.8,

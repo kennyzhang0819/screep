@@ -65,6 +65,16 @@ static func dims(kind: String) -> Vector2:
 	return Vector2.ONE * float(_info[kind].n) * T
 
 
+## How far a kind stands out over its canvas, in board units: its bars and marks go above that.
+static func head(kind: String) -> float:
+	return float(_info[kind].get("up", 0.0)) * T if has(kind) else 0.0
+
+
+## How many times its first drawing a kind is made (tools/pixel/rich/sizes.py): big ones move slower.
+static func grown(kind: String) -> float:
+	return float(_info[kind].get("k", 1.0)) if has(kind) else 1.0
+
+
 static func count(kind: String, anim: String) -> int:
 	return int(_info[kind].anims[anim][1]) if _info[kind].anims.has(anim) else 0
 

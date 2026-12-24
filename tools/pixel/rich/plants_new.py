@@ -2,7 +2,7 @@
 the watching seed. Built from the same petals, vines and bark as plants.py."""
 import math
 import core, fx
-from core import Fig, Tool, rnd
+from core import Fig, Tool, rnd, brush
 from rig import AIMS
 from plants import (petal, thorn, vine, curve, lay, sw, lit, bark, stride, specks, crescent, add, made,
                     BARK, OAK, HUSK, MOSS, FERN, AMBER, RUNE, WINE)
@@ -23,6 +23,7 @@ def step(k, base, ph, reach, high):
     return x, round(up)
 
 
+@brush(pts="pts", L="size")
 def frond(f, pts, L, ramp, dark=0.0, gap=2, stem=None):
     """A fern frond: a rib through `pts` with leaflets each side, long by the root and short at the tip."""
     line = curve(pts, 12)

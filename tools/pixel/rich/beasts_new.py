@@ -352,13 +352,27 @@ FAKE_HEAD = [
 ]
 
 
+class Lit(Fig):
+    """Our own light round the whole of it, so nobody shoots the wrong one."""
+    step = 2
+
+    def render(self, cell, off):
+        im = super().render(cell, off)
+        solid = {(x, y) for x in range(cell) for y in range(cell) if im.getpixel((x, y))[3]}
+        for x, y in solid:
+            if any((x + i, y + j) not in solid for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                if (x - off, y - off) not in self.px or self.px[x - off, y - off] == INK or self.px[x - off, y - off][1] == 0:
+                    im.putpixel((x, y), core.rgb(core.RAMPS["beast_fury"][self.step]))
+        return im
+
+
 class Changeling:
     """Its idea of a zombie: a mop, a green mask, a stolen shirt. The ears, the tail and the eyes are its own."""
     n, foot, cell = 16, 14, 48
     fur = "beast_rust"
 
     def draw(self, d=(0, 0), t=0.0, feet=((3, 0), (8, 0)), arms=0.0, head=(0, 0)):
-        f = Fig()
+        f = Lit()
         dx, dy = d
         s = math.sin(TAU * t)
         tube(f, [(4 + dx, 11 + dy), (0 + dx, 11.5 + dy), (-3 + dx, 8 + dy + s), (-2 + dx + s, 5 + dy)], (1.2, 1.5, 1.7, 0.9), self.fur)
@@ -376,18 +390,8 @@ class Changeling:
         f.dot(self.fur, 4, (12 + dx, y), (13 + dx, y - 1)); f.dot(self.fur, 3, (12 + dx, y - 1), (13 + dx, y)); f.dot(BONE, 5, (14 + dx, y - 1), (14 + dx, y + 1))
         f.g(2 + dx + head[0], -4 + dy + head[1], FAKE_HEAD, "dusk", "rot", "beast_amber", self.fur, rim=True)
         f.eye(2 + dx + head[0] + 7, -4 + dy + head[1] + 5, "zombie")
-        return self.lit(f, 2 + (s > 0.9))
-
-    def lit(self, f, step):
-        """Our own light round the whole of it, so nobody shoots the wrong one."""
-        off = (self.cell - self.n) // 2
-        im = f.render(self.cell, off)
-        solid = {(x, y) for x in range(self.cell) for y in range(self.cell) if im.getpixel((x, y))[3]}
-        for x, y in solid:
-            if any((x + i, y + j) not in solid for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                if (x - off, y - off) not in f.px or f.px[x - off, y - off] == INK or f.px[x - off, y - off][1] == 0:
-                    im.putpixel((x, y), core.rgb(core.RAMPS["beast_fury"][step]))
-        return im
+        f.step = 2 + (s > 0.9)
+        return f
 
     def anims(self):
         D = self.draw

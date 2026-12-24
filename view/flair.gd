@@ -263,9 +263,16 @@ func _line(e: Dictionary) -> void:
 ## One of ours goes down: machines and armour blow their reactors, beasts and plants burst into what
 ## they were made of.
 func _fall(e: Dictionary) -> void:
-	var at: Vector2 = v.px(e.pos)
+	var at: Vector2 = v.px(e.pos) - Vector2(0, v.rise(e))
 	var s: Dictionary = D.UNITS.get(e.kind, {}) # a turret is no unit
 	var big: bool = s.get("r", 0.0) >= 0.6
+	if s.get("r", 0.0) >= 0.85:
+		# It comes down like a house.
+		if not s.get("air", false):
+			_quake(v.px(e.pos) + Vector2(0, TILE * 0.4), TILE * s.r * 1.5)
+		puffs(at, 10, 150.0, {"col": "leather", "wide": 34.0 * s.r, "life": 0.9})
+		dust(at, "stone", 16, 260.0, {"life": 0.8, "g": 440.0, "lift": -150.0, "wide": 30.0 * s.r})
+		v._shake = maxf(v._shake, 6.0 * s.r)
 	match s.get("pack", "humans"):
 		"beasts":
 			_fxs("pop", at, 0.24, {"name": "red"})
@@ -304,7 +311,7 @@ func _quake(at: Vector2, r: float) -> void:
 
 ## A bug comes apart: its own head, an arm, a leg, bone, and a burst of what it was full of.
 func _die(e: Dictionary) -> void:
-	var at: Vector2 = v.px(e.pos)
+	var at: Vector2 = v.px(e.pos) - Vector2(0, v.rise(e))
 	if not _seen(at):
 		return
 	var look := int(e.get("id", randi())) % 3
@@ -312,7 +319,7 @@ func _die(e: Dictionary) -> void:
 		return # its burst is the whole show
 	if D.BUGS.get(e.kind, {}).get("weight", "") == "heavy":
 		# It goes down like a wall: scrap, smoke and a shake.
-		_quake(at + Vector2(0, TILE * 0.4), TILE * (1.1 if e.kind == "brute" else 2.0))
+		_quake(v.px(e.pos) + Vector2(0, TILE * 0.4), TILE * (1.3 if e.kind == "brute" else 2.4))
 		dust(at, "steel", 14, 230.0, {"life": 0.7, "g": 440.0, "lift": -130.0, "wide": 14.0})
 		dust(at, "rot", 18, 210.0, {"life": 0.7, "g": 380.0, "lift": -110.0, "wide": 12.0})
 		v._shake = maxf(v._shake, 3.0)
@@ -364,12 +371,12 @@ func _strike(e: Dictionary) -> void:
 	if not _rich(e.kind):
 		super(e)
 		return
-	var at: Vector2 = v.px(e.pos)
+	var at: Vector2 = v.struck(e.pos)
 	if not _seen(at):
 		return
 	var L: Dictionary = LOOK[e.kind]
 	var u: Dictionary = v.sim.find(e.id)
-	var from: Vector2 = v.px(u.pos) if u.has("pos") else at
+	var from: Vector2 = v.px(v._unit_drawn(u)) if u.has("face") else at
 	var big: bool = L.get("big", false)
 	if L.has("slash"):
 		_fxs("slash_l" if big else "slash_s", from + Vector2.from_angle(e.dir) * (8.0 if big else 6.0), 0.26 if big else 0.22, {"name": L.slash, "rot": e.dir})
@@ -395,7 +402,7 @@ func _strike(e: Dictionary) -> void:
 func _hit(e: Dictionary) -> bool:
 	if not _rich(e.kind):
 		return super(e)
-	var at: Vector2 = v.px(e.pos)
+	var at: Vector2 = v.struck(e.pos)
 	if not _seen(at):
 		return true
 	var L: Dictionary = LOOK[e.kind]
@@ -568,7 +575,7 @@ func tick(dt: float) -> void:
 		if D.BUGS[b.kind].get("air", false):
 			continue
 		if big or b.id % 4 == 0:
-			_step(b.id, v.px(b.pos) + Vector2(0, 40 if big else 26), D.BUGS[b.kind].speed, b.aim, 6 if big else 1)
+			_heavy_step(b, D.BUGS[b.kind], b.aim) if big else _step(b.kind, b.id, _feet(b), D.BUGS[b.kind].speed, b.aim, 1)
 	for g: Dictionary in bits:
 		g.t += dt
 		g.vz -= 520.0 * dt
@@ -620,7 +627,7 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 	if u.dash > 0.0 and randf() < 50.0 * dt * room:
 		puffs(v.px(u.pos) + Vector2(0, 22), 1, 30.0, {"col": "leather", "small": true, "wide": 6.0, "life": 0.4})
 	var back := -_mirror(u.face)
-	var feet: Vector2 = v.px(u.pos) + Vector2(0, Rich.dims(u.kind).y * 0.5 - 2 * T)
+	var feet := _feet(u)
 	if u.air:
 		if Rich.has_point(u.kind, "jet_tip"):
 			# Jets push, so their flame trails behind; a cruiser has three nozzles.
@@ -644,17 +651,35 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 			puffs(feet + Vector2(back * 26.0, 2), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 5.0, "life": 0.5})
 			dust(feet + Vector2(back * 20.0, 0), "leather", 2, 110.0, {"dir": PI if back < 0 else 0.0, "cone": 1.2, "life": 0.35, "g": 300.0, "lift": -60.0, "s": 1})
 		if u.kind in ["walker", "thunderer", "aegis"]:
-			_step(u.id, feet, v.sim.ustats(u).speed, u.face, 6)
+			_heavy_step(u, v.sim.ustats(u), u.face)
 	else:
 		var s: Dictionary = v.sim.ustats(u)
-		if _step(u.id, feet, s.speed, u.face, 3 if s.r < 0.65 else 8) and s.r >= 0.9:
-			puffs(feet, 3, 70.0, {"col": "leather", "small": true, "wide": 22.0, "life": 0.5})
-			v._shake = maxf(v._shake, 0.9)
+		if s.r < 0.65:
+			_step(u.kind, u.id, feet, s.speed, u.face, 3)
+		else:
+			_heavy_step(u, s, u.face)
+
+
+## Where a body's feet are drawn, in board units.
+func _feet(b: Dictionary) -> Vector2:
+	return v.px(b.pos) + Vector2(0, Rich.dims(b.kind).y * 0.5 - 2 * T - v.rise(b)) if Rich.has(b.kind) else v.px(b.pos) + Vector2(0, 26)
+
+
+## The tread of something big: the more it weighs the more dust, and the biggest are felt.
+func _heavy_step(b: Dictionary, s: Dictionary, face: float) -> void:
+	var feet := _feet(b)
+	if not _step(b.kind, b.id, feet, s.speed, face, 4 + int(s.r * 6.0)) or not _seen(feet):
+		return
+	if s.r >= 0.85:
+		puffs(feet, 2 + int(s.r * 2.0), 80.0, {"col": "leather", "small": s.r < 1.1, "wide": 26.0 * s.r, "life": 0.55})
+	if s.r >= 1.1:
+		dust(feet, "stone", 5, 130.0, {"life": 0.45, "g": 460.0, "lift": -90.0, "wide": 22.0, "s": 1})
+		v._shake = maxf(v._shake, 1.0)
 
 
 ## Dust where a foot comes down, twice a stride; true on the frame one does.
-func _step(id: int, feet: Vector2, speed: float, face: float, n: int) -> bool:
-	var half := floori(Anim.gait(id, _time, speed) * 2.0)
+func _step(kind: String, id: int, feet: Vector2, speed: float, face: float, n: int) -> bool:
+	var half := floori(Anim.gait(kind, id, _time, speed) * 2.0)
 	if _steps.get(id, half) == half:
 		_steps[id] = half
 		return false
@@ -736,10 +761,10 @@ func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
 func shot_pos(s: Dictionary) -> Array:
 	if not Rich.has(s.kind):
 		return super(s)
-	var to: Vector2 = v.px(s.to)
+	var to: Vector2 = v.struck(s.to)
 	var from: Vector2 = v.px(s.from)
 	var ang := (to - from).angle()
-	var start: Vector2 = from if s.get("hop", false) else _turret_tip(s.kind, s.from, ang) if D.TURRETS.has(s.kind) or s.kind == "hive" else from + Rich.tip(s.kind, ang, s.lob and not D.UNITS[s.kind].get("role", "") == "lob")
+	var start: Vector2 = from if s.get("hop", false) else _turret_tip(s.kind, s.from, ang) if D.TURRETS.has(s.kind) or s.kind == "hive" else from + Rich.tip(s.kind, ang, s.lob and not D.UNITS[s.kind].get("role", "") == "lob") - Vector2(0, v.rise(s))
 	var u: Dictionary = v.sim.find(s.get("by", -1))
 	if s.get("yamato", false):
 		start = v.kits.lance(start)

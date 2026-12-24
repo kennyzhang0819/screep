@@ -308,7 +308,7 @@ func _spare(ci: CanvasItem, u: Dictionary, left: float) -> void:
 		# Shafts of light at its back and sides.
 		var x: float = w * (i - 1)
 		ci.draw_rect(Rect2(Pix.snap(c + Vector2(x - T, -d.y * 0.4)), Vector2(2 * T, d.y * 0.85)), Color(1.0, 0.92, 0.6, 0.16 + 0.1 * sin(_time * 7.0 + i * 2.0 + u.id)))
-	var top := c - Vector2(0, d.y * 0.5 + (9 + v.HEADROOM.get(u.get("look", u.kind), 0)) * T)
+	var top := c - Vector2(0, d.y * 0.5 + 9 * T + Rich.head(u.get("look", u.kind)))
 	if Rich.has_fx("bell_halo"):
 		Rich.fx(ci, "bell_halo", 0, int(_time * 10.0 + u.id) % 8, top + Vector2(0, 4 * T), v.fx.base)
 	else:

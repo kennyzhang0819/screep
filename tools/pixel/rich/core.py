@@ -4,7 +4,7 @@ A figure is drawn in its base canvas (0..n-1, feet on the bottom row) but may re
 frame of a sheet is a larger cell with the base canvas in its middle, so a swung sword has room.
 See docs/rich-style.md.
 """
-import json, math, os
+import inspect, json, math, os
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -124,6 +124,20 @@ def grow(rows, cols=(), lines=()):
     return [r for j, r in enumerate(wide) for _ in range(2 if j in lines else 1)]
 
 
+class Stamp(dict):
+    """Pixels that know how they were made, so a resized figure can make them afresh: (tool, hand, degrees) for a
+    turned thing, (figure, dx, dy) for a moved one, (function, points) for a shape filled by a function of the place."""
+
+    def __init__(self, px, how):
+        dict.__init__(self, px)
+        self.how = how
+
+
+def moved(fig, dx, dy):
+    """A finished figure's pixels, moved whole pixels: to paint on another."""
+    return Stamp({(x + dx, y + dy): c for (x, y), c in fig.px.items()}, (fig, dx, dy))
+
+
 class Tool:
     """A held thing drawn pointing right (angle 0), gripped at `grip`; `tip` is where shots leave it. A head has an
     `eye`: (x, y, name in EYES), or several. It is set in place after the turn, so it never smears."""
@@ -132,6 +146,7 @@ class Tool:
 
     def __init__(self, rows, ramps, grip, tip=None, grip2=None, eye=()):
         self.px = keyed(rows, ramps)
+        self.rows = True
         self.grip = grip
         w = max(x for x, _ in self.px)
         self.tip = tip or (w, grip[1])
@@ -140,7 +155,7 @@ class Tool:
 
     def at(self, hand, deg):
         """Pixels of the tool turned `deg` clockwise about the hand, with its eye."""
-        out = self.turned(hand, deg)
+        out = Stamp(self.turned(hand, deg), (self, hand, deg))
         for x, y, name in (self.eye,) if self.eye and not isinstance(self.eye[0], tuple) else self.eye:
             q = self.turn((x, y), hand, deg)
             set_eye(out, math.floor(q[0] + 0.5), math.floor(q[1] + 0.5), name)
@@ -189,12 +204,94 @@ def set_eye(px, x, y, name):
             px[q] = (px[q][0], max(1, px[q][1] + c))
 
 
+class Px(dict):
+    """A figure's pixels. What is set in them from outside its brushes is noted, so it can be drawn at another size."""
+
+    def __init__(self, fig, px=()):
+        dict.__init__(self, px)
+        self.fig = fig
+
+    def __setitem__(self, q, c):
+        dict.__setitem__(self, q, c)
+        self.fig.note_dots({q: c})
+
+    def __delitem__(self, q):
+        dict.__delitem__(self, q)
+        self.fig.note_cut(q)
+
+    def update(self, px=()):
+        px = dict(px)
+        dict.update(self, px)
+        self.fig.note_dots(px)
+
+    def pop(self, q, *other):
+        self.fig.note_cut(q)
+        return dict.pop(self, q, *other)
+
+
+def brush(**how):
+    """Marks a function that draws on a figure (its first argument) from places and sizes: a resized figure calls it
+    again with those scaled. `how` says which arguments they are: `at` a place along one axis, `pt` (x, y), `pts` a
+    list of them, `size` a length, `sizes` a list, `by` an offset (dx, dy), `blobs` ovals (x, y, rx, ry), `rx` a
+    radius, `where` a function of (x, y). All others are passed on as they are."""
+    def wrap(fn):
+        def drawn(f, *a, **kw):
+            if f.quiet:
+                return fn(f, *a, **kw)
+            f.ops.append(("call", fn, a, kw, how))
+            f.quiet += 1
+            try:
+                return fn(f, *a, **kw)
+            finally:
+                f.quiet -= 1
+        drawn.__doc__, drawn.__name__, drawn.plain = fn.__doc__, fn.__name__, fn
+        return drawn
+    return wrap
+
+
 class Fig:
     def __init__(self):
-        self.px = {}
+        self.ops, self.quiet = [], 0
+        self._px = Px(self)
+
+    def blank(self):
+        return type(self)()
+
+    @property
+    def px(self):
+        return self._px
+
+    @px.setter
+    def px(self, px):
+        if not self.quiet:
+            self.ops = [("paint", px if isinstance(px, Stamp) else dict(px), False)]
+        self._px = Px(self, px)
+
+    def note_dots(self, px):
+        if self.quiet:
+            return
+        if not self.ops or self.ops[-1][0] != "dots":
+            self.ops.append(("dots", {}))
+        self.ops[-1][1].update(px)
+
+    def note_cut(self, q):
+        if self.quiet:
+            return
+        if not self.ops or self.ops[-1][0] != "cut":
+            self.ops.append(("cut", set()))
+        self.ops[-1][1].add(q)
+
+    def part(self, name, joint=None):
+        """What is drawn from here on is a part of its own, on a joint, that sizes.PART may keep smaller; None ends it."""
+        if not self.quiet:
+            self.ops.append(("part", name, joint))
 
     def eye(self, x, y, name):
+        if not self.quiet:
+            self.ops.append(("eye", int(x), int(y), name))
+        self.quiet += 1
         set_eye(self.px, int(x), int(y), name)
+        self.quiet -= 1
 
     def put(self, x, y, ramp, step):
         self.px[int(x), int(y)] = (ramp, max(0, min(5, int(step))))
@@ -214,18 +311,26 @@ class Fig:
     def paint(self, cells, rim=True):
         """Lays cells over the figure. With `rim`, what they cover darkens to a line around them, so one
         part never melts into the next."""
+        if not self.quiet:
+            self.ops.append(("paint", Stamp(cells, (cells.fig, 0, 0)) if isinstance(cells, Px) else cells if isinstance(cells, Stamp) else dict(cells), rim))
+        px = self._px
         if rim:
             for (x, y), c in cells.items():
                 line = (c[0], 0) if isinstance(c, tuple) else INK
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     q = (x + dx, y + dy)
-                    if q in self.px and q not in cells:
-                        self.px[q] = line
-        self.px.update(cells)
+                    if q in px and q not in cells:
+                        dict.__setitem__(px, q, line)
+        dict.update(px, cells)
 
     def g(self, x, y, rows, *ramps, rim=False):
+        if not self.quiet:
+            self.ops.append(("g", x, y, rows, ramps, rim))
+        self.quiet += 1
         self.paint({(x + i, y + j): c for (i, j), c in keyed(rows, ramps).items()}, rim)
+        self.quiet -= 1
 
+    @brush(pts="pts", w="width")
     def limb(self, pts, ramp, w=2, dark=0, rim=True):
         """A thick jointed line, lit on its upper side."""
         cells = {}
@@ -243,6 +348,7 @@ class Fig:
         self.paint(cells, rim)
         return cells
 
+    @brush(cx="at", cy="at", rx="rx", ry="rx", clip="where")
     def ball(self, cx, cy, rx, ry, ramp, tex=smooth, lo=1, hi=4, rim=True, clip=None):
         cells = {}
         for y in range(int(cy - ry - 1), int(cy + ry + 2)):
@@ -255,6 +361,7 @@ class Fig:
                 cells[x, y] = (ramp, max(lo, min(hi, round(s * (hi - lo) + lo + tex(x, y)))))
         self.paint(cells, rim)
 
+    @brush(x0="low", y0="low", x1="high", y1="high")
     def box(self, x0, y0, x1, y1, ramp, lo=1, hi=4, rim=True):
         cells = {}
         for y in range(y0, y1 + 1):
@@ -264,7 +371,9 @@ class Fig:
         self.paint(cells, rim)
 
     def shift(self, dx, dy):
-        self.px = {(x + dx, y + dy): c for (x, y), c in self.px.items()}
+        was = Fig()
+        was.ops, was._px = self.ops, self._px
+        self.px = Stamp({(x + dx, y + dy): c for (x, y), c in self.px.items()}, (was, dx, dy))
 
     def render(self, cell, off):
         """The figure in a cell-sized image, moved by `off`, with its tinted outline."""
@@ -302,8 +411,14 @@ class Pack:
     def add(self, kind, n, cell, anims, tip=(0, 0), **meta):
         """`anims`: name -> list of Fig. `tip`: where shots leave, in base-canvas pixels. A module's `dress`
         turns ramps the whole pack shares (its metals) into the faction's own."""
+        k = sizes.size(kind)
+        if k != 1:
+            import resize
+            sizer = resize.Sizer(k, sizes.PART.get(kind, 1))
+            anims = {name: [sizer.fig(f) for f in figs] for name, figs in anims.items()}
+            n, cell, tip, meta = sizer.canvas(n, anims, tip, meta)
         for f in (f for figs in anims.values() for f in figs if self.dress and isinstance(f, Fig)):
-            f.px = {q: (self.dress.get(c[0], c[0]), c[1]) if isinstance(c, tuple) else c for q, c in f.px.items()}
+            f._px = Px(f, {q: (self.dress.get(c[0], c[0]), c[1]) if isinstance(c, tuple) else c for q, c in f.px.items()})
         frames, index = [], {}
         off = (cell - n) // 2
         for name, figs in anims.items():
@@ -318,6 +433,12 @@ class Pack:
         still = Image.new("RGBA", (side, side))
         still.paste(frames[0].crop((x0, y0, x1, y1)), ((side - x1 + x0) // 2, side - (y1 - y0)))
         info = {"n": n, "cell": cell, "anims": index, "tip": [round(tip[0] + 0.5 - n / 2, 1), round(tip[1] + 0.5 - n / 2, 1)]}
+        if k != 1:
+            info["k"] = k
+        tops = [max(0, -min(y for _, y in f.px)) for f in anims["idle"] if isinstance(f, Fig) and f.px]
+        up = round(sum(tops) / max(1, len(tops)))  # over a whole beat of its wings, if it has any
+        if up:
+            info["up"] = up  # how far it stands out over its canvas, for what hangs above it
         for k, v in meta.items():
             info[k] = [round(v[0] + 0.5 - n / 2, 1), round(v[1] + 0.5 - n / 2, 1)] if k.endswith("tip") else v
         self.kinds[kind] = {"still": still, "sheet": sheet, "frames": frames, "info": info, "n": n}
@@ -340,6 +461,8 @@ class Pack:
 HUMAN_DRESS = {"steel": "mech", "iron": "mech_dark", "stone": "mech_dark", "white": "mech_pale", "navy": "cloth_dark", "dusk": "cloth_dark"}
 BEAST_DRESS = {"steel": "beast_shell", "iron": "beast_shell", "stone": "beast_shell"}
 PACK = Pack()
+
+import sizes
 
 
 def contact(kinds, path, z=3, cols=None, bg=(46, 50, 64), names=True):

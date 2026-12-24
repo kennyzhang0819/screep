@@ -289,7 +289,7 @@ static func _tunnel_worm(t: SceneTree) -> void:
 		for x: Dictionary in sim.away:
 			under = maxf(under, x.time)
 	t.expect(crowd.all(func(u: Dictionary) -> bool: return sim.units.has(u) and u.room == 0 and sim.room_at(u.pos) == 0 and u.pos.distance_to(d) < 4.0), "a right-click on the worm sends all on foot through: %s" % [crowd.map(func(u: Dictionary) -> int: return u.room)])
-	t.expect(under > 0.0 and under < s.passive.maw.trip + 0.3 and bat.room == 2 and bat.pos.distance_to(w.pos) < 3.0, "the trip is short (%.1f s), and a flyer only comes near" % under)
+	t.expect(under > 0.0 and under < s.passive.maw.trip + 0.3 and bat.room == 2 and bat.pos.distance_to(w.pos) < 4.5, "the trip is short (%.1f s), and a flyer only comes near" % under)
 	sim.order([g.id], "move", d + Vector2(-5, -2))
 	t.run(sim, 3.0)
 	t.expect(g.room == 0 and g.pos.distance_to(d + Vector2(-5, -2)) < 0.5, "they belong to that room now")

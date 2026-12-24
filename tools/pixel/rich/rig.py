@@ -114,7 +114,10 @@ class Human:
             self._leg(f, g["hip"][1] + dx * 0.5, feet[1][0], feet[1][1], dy, 1)
             self._leg(f, g["hip"][0] + dx * 0.5, feet[0][0], feet[0][1], dy, 0)
         f.g(g["body"][0] + dx, g["body"][1] + dy, self.torso, *self.torso_ramps, rim=True)
-        self.head(f, g["neck"][0] + dx + p.head[0], g["neck"][1] + dy + p.head[1], p)
+        nx, ny = g["neck"][0] + dx + p.head[0], g["neck"][1] + dy + p.head[1]
+        f.part("head", (nx + 4, ny + 10))
+        self.head(f, nx, ny, p)
+        f.part(None)
         if self.front and not p.kw.get("front_late"):
             self.front(f, dx, dy, p)
         if tool and not p.behind:

@@ -2,7 +2,7 @@
 Tunnel Worm, their ability icons and the sheets view/extras/beasts_more.gd draws. See docs/rich-style.md."""
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd
+from core import Fig, Tool, PACK, INK, rnd, moved
 from icons import icon
 from beasts import mass, along, tube, spike, curve, hide, banded, scaly, ik, poly, BONE
 
@@ -322,7 +322,7 @@ class DartWasp:
         if tilt:
             f.paint(TurnedFig(g.px, (7, 7)).at((7 + d[0], 7 + d[1]), tilt), False)
         else:
-            f.px = {(x + d[0], y + d[1]): c for (x, y), c in g.px.items()}
+            f.px = moved(g, d[0], d[1])
         return f
 
     def burst(self, k):
@@ -358,7 +358,7 @@ class DartWasp:
 class TurnedFig(Tool):
     """A whole figure turned as one thing about `grip`."""
     def __init__(self, px, grip):
-        self.px, self.grip, self.eye = px, grip, ()
+        self.px, self.grip, self.eye, self.src = px, grip, (), getattr(px, "fig", None)
 
 
 # =================================================================================================

@@ -2343,7 +2343,8 @@ func _move_units() -> void:
 				u.since = 0.0
 			else:
 				u.since += DT
-			if u.since > (D.GIVE_UP if left < D.JAM else D.JAM):
+			# The big go through a gap one by one, so they wait longer for their turn.
+			if u.since > (D.GIVE_UP if left < D.JAM else D.JAM * maxf(1.0, s.r / 0.5)):
 				if o.type == "stop":
 					o.at = u.pos
 					u.returning = false
@@ -3006,6 +3007,11 @@ func _collide() -> void:
 		order[fill[cell[i]]] = i
 		fill[cell[i]] += 1
 
+	# How many cells round itself a body looks for others. The one that looks farther settles the pair.
+	var span := PackedByteArray()
+	span.resize(n)
+	for i in n:
+		span[i] = 1 if rad[i] <= 0.5 else ceili(rad[i] * 2.0)
 	var wide := size.x
 	var last := size.x - 1
 	var low := size.y - 1
@@ -3013,17 +3019,18 @@ func _collide() -> void:
 		var si: int = side[i]
 		if si == 4:
 			continue
+		var by_far: int = span[i]
 		var cx: int = cell[i] % wide
 		var cy: int = cell[i] / wide
 		var pi := pos[i]
 		var ri: float = rad[i]
 		var di: int = doze[i]
 		# The cells of a row lie side by side in `order`, so each row is one run of it.
-		for y in range(cy - 1 if cy > 0 else 0, (cy + 1 if cy < low else low) + 1):
+		for y in range(maxi(cy - by_far, 0), mini(cy + by_far, low) + 1):
 			var row := y * wide
-			for m in range(start[row + (cx - 1 if cx > 0 else 0)], start[row + (cx + 1 if cx < last else last) + 1]):
+			for m in range(start[row + maxi(cx - by_far, 0)], start[row + mini(cx + by_far, last) + 1]):
 					var j: int = order[m]
-					if j <= i:
+					if span[j] > by_far or span[j] == by_far and j <= i:
 						continue
 					# Bodies may overlap by a hair, so a settled crowd stops nudging itself.
 					var want: float = ri + rad[j] - SLOP

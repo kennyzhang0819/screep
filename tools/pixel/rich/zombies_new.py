@@ -5,7 +5,7 @@ sickly light on each. Limbs and trunks are `mass`; heads are ASCII pieces turned
 """
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd
+from core import Fig, Tool, PACK, INK, rnd, brush
 from beasts import Piece, mass, tube, ik, line, spike, curve, skin
 
 core.RAMPS.update({
@@ -42,6 +42,7 @@ def claw(f, x, y, deg, n=3, L=2.6, dark=0, fan=26):
             f.dot("bone", max(1, (4 if k else 3) - dark), q)
 
 
+@brush(x="at", y="at", L="width", w="size")
 def rags(f, x, y, L, w, t, ramp=RAG, dark=0, drop=0.35, seed=0):
     """A torn strip streaming back from (x, y)."""
     cells = {}
@@ -58,6 +59,7 @@ def rags(f, x, y, L, w, t, ramp=RAG, dark=0, drop=0.35, seed=0):
     f.paint(cells)
 
 
+@brush(rows="pts", torn="size")
 def cloth(f, rows, ramp, t=0.0, folds=2.5, torn=3, seed=0, dark=0, skew=0.0, lo=1, hi=4):
     """A robe between edges: rows is [(y, left, right), ...] from the shoulders to the hem, folds running down."""
     cells = {}

@@ -1,7 +1,7 @@
 """The big infested: the brute and its thrall, the bloater and the hulk. Volumes come from beasts.py, faces are ASCII."""
 import math
 import core, fx
-from core import Fig, PACK, RAMPS, rnd
+from core import Fig, PACK, RAMPS, rnd, brush
 from beasts import mass, tube, ik, poly, line, piece
 
 core.RAMPS.update({
@@ -24,6 +24,7 @@ def grime(seed=0, amt=0.1):
     return tex
 
 
+@brush(pts="pts", crease="at", org="by")
 def hull(f, pts, ramp, crease=None, bias=0.0, rust=None, eaten=0.3, seed=0, org=(0, 0)):
     """A bent sheet of old armour: a lit top face down to the row `crease`, a mid face under it, a lit rim.
     The bottom `eaten` share of it has gone to `rust`, along a ragged edge."""

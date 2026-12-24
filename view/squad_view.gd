@@ -62,7 +62,6 @@ const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍�
 	"hop": "🌾", "stim": "💉", "storm": "🌩️", "dominate": "🧠", "copy": "👥", "dig": "🕳️", "shield": "🛡️", "fear": "📣", "unload": "📦", "tunnel": "🕳️",
 	"cloak": "👻", "yamato": "☀️", "nuke": "☢️", "land": "🛬", "defend": "🎯", "fungus": "🍄", "changeling": "🎭", "abduct": "👅", "shade": "👤",
 	"nova_ball": "🔮", "lift": "🛸", "align": "🔺", "stasis": "🧊", "phase": "🌀", "watch": "👁️", "timewarp": "⏰"}
-const HEADROOM := {"devourer": 4, "devourer_basic": 4, "devourer_brute": 5, "devourer_slinger": 9, "devourer_seer": 9, "devourer_ghoul": 4, "devourer_caller": 10, "devourer_hulk": 6, "flesh_tailor": 9, "husk_shepherd": 8, "brood_matron": 14, "herald": 13, "science_balloon": 7, "battle_bus": 5, "conscript": 3, "cook": 5,"blight_lord": 9, "recall_lotus": 9, "discord_lily": 8, "root_smith": 6, "longneck": 12, "whip_worm": 20, "tunnel_worm": 3, "plague_grub": 6, "last_bell": 7, "last_bell_ring": 7, "last_bell_spent": 7, "lodestone": 7, "fate_die": 2, "hero_egg": 4, "duplicator": 5, "whetstone": 3, "scapegoat": 5, "sun_reed": 20, "chopper": 10, "cruiser": 13, "storm_lotus": 13, "canopy_ark": 14, "seed_gate": 9, "burstpod": 8, "sporecap": 7, "glaive_fern": 6, "gazer": 5} # art pixels a head stands over its canvas
 const SNAP := 2.5 # tiles from the pointer a single target is caught at
 const SNAP_PX := 48.0 # and HUD units, for when the map is small
 const TOUCH_PX := 11.0 # HUD units round a body a click still hits
@@ -122,6 +121,7 @@ var _stood := {} # body id -> stands()
 var _mids := {} # bug id -> _middle()
 var _tops := {} # unit id -> _unit_drawn()
 var _sizes := {} # bug kind -> _bug_dims()
+var _rises := {} # kind -> rise()
 var _time := 0.0
 var _shake := 0.0
 var _box := {}
@@ -217,10 +217,27 @@ func stands(b: Dictionary) -> Vector2:
 	var was: Vector2 = _was.get(b.id, p)
 	if was.distance_squared_to(p) < 1.0:
 		p = p.lerp(was, lag / Squad.DT)
-	p = Pix.snap(px(kits.glide(b.id, p)))
+	p = Pix.snap(px(kits.glide(b.id, p)) - Vector2(0, rise(b)))
 	if _drawing:
 		_stood[b.id] = p
 	return p
+
+
+## How far above its place the middle of a big body is drawn, in board units, so that its feet are on the ground it
+## holds and not a tile below.
+func rise(b: Dictionary) -> float:
+	if not _rises.has(b.kind):
+		var r: float = D.BUGS[b.kind].r if D.BUGS.has(b.kind) else D.stats(b.kind).r if D.UNITS.has(b.kind) else 0.0
+		_rises[b.kind] = maxf(0.0, Rich.dims(b.kind).y * 0.5 - maxf(9.0 * T, r * TILE * 0.9)) if r > 0.0 and Rich.has(b.kind) else 0.0
+	return _rises[b.kind]
+
+
+## Where a blow that falls at `p` (tiles) shows, in board units: on the middle of the big body that stands there.
+func struck(p: Vector2) -> Vector2:
+	for b: Dictionary in sim.near(p, 0.1):
+		if rise(b) > 0.0 and b.pos.distance_squared_to(p) < 0.04:
+			return px(p) - Vector2(0, rise(b))
+	return px(p)
 
 
 ## The middle of a bug as drawn: a flyer's, or one held or thrown in the air, is up above where it stands.
@@ -292,6 +309,7 @@ func _ready() -> void:
 func set_rich(yes: bool) -> void:
 	Rich.enable(yes)
 	_sizes.clear()
+	_rises.clear()
 	atk = Flair.new() if Rich.on else Attacks.new()
 	atk.v = self
 	_terrain.queue_redraw()
@@ -507,7 +525,7 @@ func _animate(dt: float) -> void:
 	fx.portal(px(sim.nest), (Color("83ae5e") if randf() < 0.5 else Color("9563dc")) if RichFloor.on() else Ui.BAD, sim.state == "wave", dt)
 	for u: Dictionary in anim.holds(sim.units):
 		var d := _unit_dims(u)
-		fx.plant(px(u.pos) + Vector2(0, d.y * 0.5 - 2 * T), maxf(4 * T, d.x * 0.36), Anim.side(u.face))
+		fx.plant(px(u.pos) + Vector2(0, d.y * 0.5 - 2 * T - rise(u)), maxf(4 * T, d.x * 0.36), Anim.side(u.face))
 	for b: Dictionary in sim.bugs:
 		if b.slow_t > 0.0:
 			fx.chilled(px(b.pos), D.BUGS[b.kind].r * TILE, dt)
@@ -521,7 +539,7 @@ func _animate(dt: float) -> void:
 func _take_events() -> void:
 	for e: Dictionary in sim.events:
 		var at := px(e.pos) if e.has("pos") else Vector2.ZERO
-		anim.event(e, at, px(e.to) if e.get("to") is Vector2 else at)
+		anim.event(e, at, struck(e.to) if e.get("to") is Vector2 else at)
 		if kits.event(e):
 			continue
 		_crossing_fx(e, at)
@@ -1449,7 +1467,7 @@ func _draw_board() -> void:
 	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake))
 	draw_set_transform_matrix(base)
 	fx.base = base
-	atk.view = Rect2(-pan / zoom, screen.size / zoom).grow(TILE * 2.0)
+	atk.view = Rect2(-pan / zoom, screen.size / zoom).grow(TILE * 4.0)
 	if RichFloor.on():
 		_draw_fixed(base)
 	_draw_artifacts(base)
@@ -1491,7 +1509,7 @@ func _draw_board() -> void:
 		if not _bug_up(b):
 			rows[int(_before(b.pos))].append(b)
 	for front in 2:
-		for x: Dictionary in rows[front]:
+		for x: Dictionary in _by_feet(rows[front]):
 			if x.has("rank"):
 				_draw_unit(x, base)
 			else:
@@ -1504,12 +1522,13 @@ func _draw_board() -> void:
 		atk.draw_shot(self, s)
 	atk.draw(self)
 	kits.draw_over(self)
-	for u: Dictionary in sim.units + doomed:
-		if kits.high(u) > 0.0:
-			_draw_unit(u, base)
-	for b: Dictionary in sim.bugs:
-		if _bug_up(b):
-			_draw_bug(b, base)
+	var up: Array = (sim.units + doomed).filter(func(u: Dictionary) -> bool: return kits.high(u) > 0.0)
+	up.append_array(sim.bugs.filter(_bug_up))
+	for x: Dictionary in _by_feet(up):
+		if x.has("rank"):
+			_draw_unit(x, base)
+		else:
+			_draw_bug(x, base)
 	_draw_bars(true)
 	kits.draw_air(self)
 	fx.draw_over(self)
@@ -1624,7 +1643,7 @@ func _draw_bars(air: bool) -> void:
 		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
 		var d := _unit_dims(u)
-		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + (2 + HEADROOM.get(u.get("look", u.kind), 0)) * T)
+		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + 2 * T + Rich.head(u.get("look", u.kind)))
 		var k: float = u.hp / u.max_hp
 		_hp_bar(top, maxf(10 * T, d.x * 0.7), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
@@ -1711,6 +1730,18 @@ func _draw_amplify() -> void:
 ## Whether any of a body can show: the largest reach under two tiles past where they stand.
 func _on_screen(x: Dictionary) -> bool:
 	return atk.view.has_point(x.pos * TILE) or kits.raised(x.id)
+
+
+## Bodies from the back of the board to the front, so the small stand before the big and not under them.
+func _by_feet(list: Array) -> Array:
+	var keys := PackedInt64Array()
+	for i in list.size():
+		keys.append((int(list[i].pos.y * 64.0) + 65536) << 20 | i)
+	keys.sort()
+	var out: Array = []
+	for k in keys:
+		out.append(list[k & 0xfffff])
+	return out
 
 
 func _before(p: Vector2) -> bool:
@@ -1824,8 +1855,8 @@ func _draw_unit_floor(u: Dictionary) -> void:
 		if u.shift > 0.0:
 			Pix.arc(self, c, maxf(d.x, d.y) * 0.7, -PI / 2.0, TAU * maxf(k, 0.02), AMBER, 2)
 		if picked and u.moded and s.dmg > 0.0 and not s.has("circle"):
-			Pix.ring(self, c, sim.reach(u, s) * TILE, Color(_col(u.kind), 0.45))
-			Pix.ring(self, c, s.get("min", 0.0) * TILE, Color(Ui.BAD, 0.35))
+			Pix.ring(self, px(u.pos), sim.reach(u, s) * TILE, Color(_col(u.kind), 0.45))
+			Pix.ring(self, px(u.pos), s.get("min", 0.0) * TILE, Color(Ui.BAD, 0.35))
 	if not sim.under(u):
 		_draw_shadow(c, d, kits.high(u))
 	var feet := c + Vector2(0, d.y * 0.5 - 2 * T)
@@ -1907,7 +1938,7 @@ func _draw_bug(b: Dictionary, base: Transform2D) -> void:
 		var walker := Rich.look(b.kind, b.look)
 		var n := Rich.count(walker, "walk")
 		if n > 0:
-			Rich.draw(self, walker, "walk", int(Anim.gait(b.id, _time, s.speed) * n), c, Rich.left(b.aim), base)
+			Rich.draw(self, walker, "walk", int(Anim.gait(walker, b.id, _time, s.speed) * n), c, Rich.left(b.aim), base)
 			kits.on_bug(self, b, c)
 			return
 	var tint := Color(0.75, 0.85, 1.0) if b.slow_t > 0.0 else Color.WHITE

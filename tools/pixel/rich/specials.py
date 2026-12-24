@@ -4,7 +4,7 @@
 """
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd
+from core import Fig, Tool, PACK, INK, rnd, brush
 from icons import icon
 
 core.RAMPS.update({
@@ -23,6 +23,7 @@ def vein(seed=0, dark=1.2):
     return tex
 
 
+@brush(cx="at", cy="at", rx="rx", ry="rx", clip="where")
 def marble(f, cx, cy, rx, ry, seed=0, ramp="marble", lo=1, hi=5, clip=None, rim=True, veins=1.2):
     """A round body of polished marble: lit from above, veined, one glint high on the lit side."""
     f.ball(cx, cy, rx, ry, ramp, tex=vein(seed, veins), lo=lo, hi=hi, rim=rim, clip=clip)
@@ -33,6 +34,7 @@ def marble(f, cx, cy, rx, ry, seed=0, ramp="marble", lo=1, hi=5, clip=None, rim=
                 f.put(q[0], q[1], ramp, 5)
 
 
+@brush(pts="pts")
 def slab(f, pts, seed=0, ramp="marble", lo=1, hi=4, dark=0.0, rim=True, veins=1.2):
     """A cut block of marble with the corners `pts`: light top edge, dark foot and far side."""
     ys = [p[1] for p in pts]
@@ -59,6 +61,7 @@ def slab(f, pts, seed=0, ramp="marble", lo=1, hi=4, dark=0.0, rim=True, veins=1.
     f.paint(cells, rim)
 
 
+@brush(x0="at", x1="at", y="at", h="width", bow="size")
 def band(f, x0, x1, y, h=2, bow=1.0, ramp="gold", rim=True):
     """A gold hoop round a body from x0 to x1, its middle hanging `bow` pixels lower than its ends."""
     cells = {}
@@ -70,6 +73,7 @@ def band(f, x0, x1, y, h=2, bow=1.0, ramp="gold", rim=True):
     f.paint(cells, rim)
 
 
+@brush(x="at", y="at", r="rx")
 def opal(f, x, y, r, t=0.0, setting=True, rim=True):
     """An opal lit from within, its rose and sea-green sliding round it as `t` runs 0 to 1; in a gold setting."""
     if setting:

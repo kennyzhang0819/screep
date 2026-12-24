@@ -60,7 +60,7 @@ func _mid(u: Dictionary) -> Vector2:
 
 ## The top of a unit's body as drawn, whatever its size.
 func _top(u: Dictionary) -> Vector2:
-	return _mid(u) - Vector2(0, v._unit_dims(u).y * (u.get("size", 1.0) - 0.5) + v.HEADROOM.get(u.get("look", u.kind), 0) * T)
+	return _mid(u) - Vector2(0, v._unit_dims(u).y * (u.get("size", 1.0) - 0.5) + Rich.head(u.get("look", u.kind)))
 
 
 ## Shows a unit's blow without one having landed.

@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const TICKS := ["mantle"] # the pack, passives and abilities `tick` is for
 const DT := D.DT
-const SEATS := [0.62, 0.12, -0.38, -0.88] # tiles ahead of a bus's middle its riders stand, the first to board in front
+const SEATS := [0.9, 0.2, -0.5, -1.2] # tiles ahead of a bus's middle its riders stand, the first to board in front
 const DECK := -0.32 # and how far up they are drawn, which is where their shots start
 const SIP := 5 # ticks between two servings of a pot
 

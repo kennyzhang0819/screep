@@ -24,6 +24,17 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
     - A module sets `PACK.dress` in `build()` so shared metals (`steel`, `iron`, `stone`) come out in the faction's own greys.
 11. Faces right. The game mirrors it. Nothing is turned at run time; turned things are drawn turned.
 
+## Sizes
+
+The scale is StarCraft II's, pushed a little further apart: a Cruiser fills the picture of about 25 Archers, a Howitzer 8, a Mammoth 17 wolves. `tools/pixel/rich/sizes.py` says how big every kind is made, as a multiple of the size its drawing was written at; change a number there and rebuild its module.
+
+- A drawing is resized by drawing it again, not by stretching the picture (`resize.py`): limbs, bodies, plates and leaves (functions marked `@brush`) are redone at the new size, rows of letters are stretched with smoothed corners. An art pixel is the same size on every unit.
+- **Small things stay small:** outlines, eyes, rivets, windows and sparks keep their pixels. That is what makes the body round them look huge. Loose spots of up to three pixels count as such.
+- Giants have small heads (`PART`). Mark a head that is drawn straight on the figure with `f.part("head", joint)`; one with an eye of its own is known by it.
+- Big plates get seams and rivets, big skins folds and warts, big tracks thick links, by themselves.
+- A light unit's canvas is at most 25 pixels, a heavy one's at least 23, heroes aside. `tests/squad_check.gd` checks that, and the scale.
+- `r` in the pack JSON is the body and has to follow: about 0.35 for a soldier, 0.8 for a tank, 1.2 to 1.5 for the giants. Feet stand on the ground the body holds (`rise` in `view/squad_view.gd`), nearer bodies are drawn over farther ones, and big ones take longer strides, shake the floor and fall like houses (`view/flair.gd`).
+
 ## Faces
 
 A face that is slightly wrong is the first thing anyone sees. The rules are learned from how Terraria draws its creatures. A face has to make sense within its own class; the classes do not share one.

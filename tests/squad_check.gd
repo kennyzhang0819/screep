@@ -836,7 +836,8 @@ func check_walls() -> void:
 			var far := 0.0
 			for u: Dictionary in sim.units:
 				far = maxf(far, u.pos.distance_to(goal))
-			expect(far < 5.0, "%ss walk through %s (farthest %.1f short)" % [kind, layout, far])
+			# Six of them fill more ground round the goal the bigger they are.
+			expect(far < maxf(5.0, D.stats(kind).r * 6.0), "%ss walk through %s (farthest %.1f short)" % [kind, layout, far])
 			expect(worst < 2.6 and not inside, "%ss never jump or enter rock in %s (worst step %.2f walks)" % [kind, layout, worst])
 
 
@@ -1013,6 +1014,16 @@ func check_crowd() -> void:
 	sim._index()
 	run(sim, 2.0)
 	expect(sim.bugs.size() > 100, "who come as soon as there is room (%d)" % sim.bugs.size())
+
+
+## How many art pixels a kind's picture fills.
+func _solid_pixels(kind: String) -> float:
+	var im: Image = Rich.still(kind).get_image()
+	var n := 0.0
+	for y in im.get_height():
+		for x in im.get_width():
+			n += float(im.get_pixel(x, y).a > 0.5)
+	return n
 
 
 func check_solid() -> void:
@@ -3003,8 +3014,14 @@ func check_rich_art() -> void:
 			return true
 		return s.get("dmg", 0.0) > 0.0 and maxi(Rich.count(k, "hit"), Rich.count(k, "hit@2")) < 3)
 	var plain: Array = D.UNITS.keys().filter(func(k: String) -> bool: return not D.CHAMPIONS.has(k))
-	var off: Array = plain.filter(func(k: String) -> bool: return Rich.dims(k).x > 24 * 3.0 if D.stats(k).weight == "light" else Rich.dims(k).x < 24 * 3.0)
+	var off: Array = plain.filter(func(k: String) -> bool: return Rich.dims(k).x > 25 * 3.0 if D.stats(k).weight == "light" else Rich.dims(k).x < 23 * 3.0)
 	expect(off.is_empty(), "light units are drawn small or medium, heavy ones medium or big: " + str(off))
+	# The scale is StarCraft II's, or a little wilder: how many of the small cover the same ground as one of the big.
+	for q: Array in [["cruiser", "archer", 14], ["howitzer", "archer", 5], ["thunderer", "archer", 7], ["rhino", "wolf", 7], ["mammoth", "wolf", 10], ["pollen_mother", "sporecaller", 9], ["sun_reed", "sporecaller", 9], ["canopy_ark", "sporecaller", 14], ["hulk", "basic", 20]]:
+		var times: float = _solid_pixels(q[0]) / _solid_pixels(q[1])
+		expect(times >= q[2], "a %s covers what %d of %s do (%.1f)" % [q[0], q[2], q[1], times])
+		if D.UNITS.has(q[0]):
+			expect(D.stats(q[0]).r >= D.stats(q[1]).r * 1.9, "and its body is as much bigger: " + q[0])
 	expect(lacking.is_empty(), "and every unit walks and attacks in several frames: " + str(lacking))
 	var dull: Array = D.UNITS.keys().filter(func(k: String) -> bool: return D.stats(k).get("dmg", 0.0) > 0.0 and not D.stats(k).get("role", "") in ["cone", "heal"] and not Flair.LOOK.has(k))
 	expect(dull.is_empty(), "and has its own attack look: " + str(dull))

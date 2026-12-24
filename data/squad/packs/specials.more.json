@@ -11,7 +11,7 @@
       "rate": 1.0,
       "range": 0.5,
       "speed": 2.0,
-      "r": 0.6,
+      "r": 0.75,
       "role": "ranged",
       "weight": "heavy",
       "ability": {
@@ -34,7 +34,7 @@
       "rate": 1.0,
       "range": 0.5,
       "speed": 0.0,
-      "r": 0.65,
+      "r": 0.75,
       "role": "ranged",
       "weight": "heavy",
       "passive": {

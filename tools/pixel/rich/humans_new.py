@@ -2,7 +2,7 @@
 ambulance, and the gun the drone-ship drops."""
 import math
 import core
-from core import Fig, Tool, PACK, rnd
+from core import Fig, Tool, PACK, rnd, brush
 from rig import face, look,  Human, Pose, SMALL, AIMS, register
 from machines import add
 import fx
@@ -90,6 +90,7 @@ def raider():
 
 
 # --- snap mine -------------------------------------------------------------------------------------
+@brush(a="pt", b="pt")
 def coil(f, a, b, dark=0):
     """A coiled spring standing between a and b: a bright turn, a dark gap, a bright turn."""
     if a[1] > b[1]:
@@ -249,6 +250,7 @@ def snapmine():
 POD = [" bbcdd44    ", "bcddcde3445 ", "abcchidd4##5", "abbcgcc33345", " aabbcc22   "]
 
 
+@brush(hinge="pt", tips="pts", patch="sizes")
 def sail(f, hinge, tips, ramp, dark=0, patch=None):
     """Canvas on ribs that fan from a hinge to the tips, its free edge scalloped between them."""
     hx, hy = hinge

@@ -95,7 +95,7 @@ static func _board(t: SceneTree) -> void:
 	var to := c + Vector2(-3, -2)
 	sim.order([h.id], "move", to)
 	t.run(sim, 8.0)
-	t.expect(h.pos.distance_to(to) < 1.0 and h.cargo.all(func(p: Dictionary) -> bool: return p.pos.distance_to(h.pos) < 1.2), "it drives about with its riders on it (%s)" % h.pos.distance_to(to))
+	t.expect(h.pos.distance_to(to) < 1.0 and h.cargo.all(func(p: Dictionary) -> bool: return p.pos.distance_to(h.pos) < 1.4), "it drives about with its riders on it (%s)" % h.pos.distance_to(to))
 	var riders: Array = h.cargo.duplicate()
 	t.expect(sim.unload(h.id) and h.cargo.is_empty(), "R lets them off")
 	t.expect(riders.all(func(p: Dictionary) -> bool: return sim.units.has(p) and p.room == 2 and sim.room_at(p.pos) == 2 and p.pos.distance_to(h.pos) > D.stats("battle_bus").r), "beside it, not under it")

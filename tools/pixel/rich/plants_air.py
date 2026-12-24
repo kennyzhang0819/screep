@@ -3,7 +3,7 @@ belly, a lotus barge that gathers lightning, and a floating sacred grove. Also p
 import math
 from PIL import Image
 import core, fx
-from core import Fig, Tool, PACK, INK, RAMPS, rnd, rgb
+from core import Fig, Tool, PACK, INK, RAMPS, rnd, rgb, brush, moved
 from plants import BARK, OAK, IRON, ASH, HUSK, MOSS, FERN, AMBER, RUNE, WINE, ROSE, sw, lit, bark, leafy, petal, thorn, vine, curve
 
 RAMPS.update({
@@ -48,6 +48,7 @@ def inside(pts, x, y):
     return hit
 
 
+@brush(pts="pts")
 def facet(f, pts, ramp, s, tex=None, rim=True, slope=0.0, lip=True, hi=5):
     """A flat carved face: one tone, a lit lip along its top and a dark one along its foot."""
     x0, x1 = math.floor(min(p[0] for p in pts)), math.ceil(max(p[0] for p in pts))
@@ -68,6 +69,7 @@ def grain(x, y):
     return -0.8 if r < 0.22 else 0.6 if r > 0.84 else 0.0
 
 
+@brush(cx="at", cy="at", rx="rx", ry="size", h="width", x0="at", x1="at")
 def hoop(f, cx, cy, rx, ry, h, ramp, front=True, s=2.6, tex=None, rim=True, x0=None, x1=None):
     """Half of a level ring seen from a little above: its wall `h` pixels tall, lit from the upper right."""
     cells = {}
@@ -657,7 +659,7 @@ def canopy_ark():
             for j in range(int(w * 0.8)):
                 u = (j + 0.5) / int(w * 0.8) * 2 - 1
                 petal(q, CX + a + u * w * 0.9, b + h * math.sqrt(1 - u * u) * 0.75, 90 - u * 55, 5.0, 3.6, ramp if dk < 0.6 else DEEP, dark=0.9 - u * 0.4, rim=False)
-            f.paint({(X + x + sway, Y + y): c for (X, Y), c in q.px.items()})
+            f.paint(moved(q, x + sway, y))
         for i in range(11):
             a = -26 + 5.2 * i + 2 * rnd(i, 3)
             b = 18 - 17 * math.sqrt(max(0, 1 - (a / 31) ** 2)) + 13 * rnd(i, 8)

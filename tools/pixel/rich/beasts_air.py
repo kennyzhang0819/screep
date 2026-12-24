@@ -5,7 +5,7 @@ spots, veins and tears stay where they are while the wing foreshortens. See docs
 """
 import math
 import core, fx
-from core import Fig, Tool, PACK, rnd
+from core import Fig, Tool, PACK, rnd, brush
 from beasts import along, blade, curve, line, mass, piece, poly, spike, tube, hide, furry, banded, EYE
 
 core.RAMPS.update({
@@ -328,6 +328,7 @@ def scuttle(b):
 # THE BLIGHTWING
 # =================================================================================================
 
+@brush(x="at", y="at", L="size", w="size")
 def pane(f, x, y, deg, L, w, ramp, dark=0):
     """A clear insect wing: lit edge, two veins."""
     a = math.radians(deg)

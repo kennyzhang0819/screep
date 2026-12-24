@@ -2,11 +2,12 @@
 cathedral on tracks. Tracks and wheels turn, barrels aim and kick, engines burn."""
 import math
 import core
-from core import Fig, Tool, PACK, INK, grow
+from core import Fig, Tool, PACK, INK, grow, brush
 from rig import AIMS
 
 
 # --- running gear --------------------------------------------------------------------------------
+@brush(x0="low", x1="high", y0="low", y1="high", wheels="ats")
 def tracks(f, x0, x1, y0, y1, t, wheels, hub="steel"):
     """A belt with links that travel round it (t 0..1 is one link), over turning road wheels."""
     w, h = x1 - x0, y1 - y0
@@ -26,12 +27,26 @@ def tracks(f, x0, x1, y0, y1, t, wheels, hub="steel"):
         u = x if y < my else -x
         k = (u - t * 3.0) % 3.0
         cells[x, y] = ("iron", (4 if k < 1.0 else 3) if y < my else (3 if k < 1.0 else 2))
+    if h >= 13:
+        # A big belt: links as thick as a man's leg, a lit frame, and small rollers that carry the top run.
+        for x, y in list(cells):
+            d = min(x - x0, x1 - x, y - y0, y1 - y)
+            if d in (1, 2):
+                u = (x if y < my else -x) if min(y - y0, y1 - y) <= min(x - x0, x1 - x) else (y if x < mx else -y)
+                k = (u - t * 5.0) % 5.0
+                cells[x, y] = ("iron", (3 if d == 1 else 2) if k < 3.4 else 1)
+            elif d == 3:
+                cells[x, y] = ("iron", 0)
+        for y in (y0 + 5, y1 - 4):
+            for x in range(x0 + 5, x1 - 4):
+                cells[x, y] = ("iron", 3 if (x - x0) % 6 else 4)
     f.paint(cells)
     r = min((h - 2) / 2.0, (wheels[1] - wheels[0]) / 2.0 - 0.2)
     for i, x in enumerate(wheels):
         wheel(f, x, my, r, t / 3.0 + i * 0.1, hub, tyre=None)
 
 
+@brush(cx="at", cy="at", r="rx")
 def wheel(f, cx, cy, r, t, hub="steel", tyre="iron"):
     cells = {}
     a0 = t * 2 * math.pi
@@ -51,6 +66,10 @@ def wheel(f, cx, cy, r, t, hub="steel", tyre="iron"):
                     # A solid road wheel: lit rim, a hub, and one bolt going round.
                     bolt = d > 1.0 and abs((math.atan2(y - cy, x - cx) - a0 + math.pi) % (2 * math.pi) - math.pi) < 0.5
                     cells[x, y] = (hub, 1 if bolt else 4 if d < 0.8 else 3 if y < cy - 0.5 else 2)
+                    if r >= 5.0:
+                        # Big enough to see how it is made: a rim, a dished web with holes, a lit hub.
+                        a = (math.atan2(y - cy, x - cx) - a0) % (math.pi / 3)
+                        cells[x, y] = (hub, 4 if d > r - 1.0 and y < cy else 2 if d > r - 1.0 else 1 if abs(d - r * 0.6) < 0.9 and abs(a - math.pi / 6) * d < 1.0 else 5 if d < 1.0 else 4 if d < r * 0.32 else 3 if y < cy else 2)
     f.paint(cells)
 
 

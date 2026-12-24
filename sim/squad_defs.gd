@@ -151,7 +151,7 @@ const BUGS := {
 	"basic": {"name": "Zombie", "desc": "Walks up and bites. Light units take {bonus.light} more.",
 		"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5, "weight": "light", "bonus": {"light": 4.0}, "thrall": "thrall"},
 	"brute": {"name": "Brute", "trick": "Armored", "desc": "Slow and tough: its armor takes {armor} off every hit.",
-		"hp": 520.0, "dmg": 40.0, "rate": 0.7, "reach": 0.2, "speed": 1.15, "r": 0.75, "weight": "heavy", "armor": 4.0, "thrall": "thrall_brute"},
+		"hp": 520.0, "dmg": 40.0, "rate": 0.7, "reach": 0.2, "speed": 1.15, "r": 0.9, "weight": "heavy", "armor": 4.0, "thrall": "thrall_brute"},
 	"slinger": {"name": "Slinger", "trick": "Hooks", "desc": "Throws hooks {reach} tiles, at ground troops and flyers.",
 		"hp": 130.0, "dmg": 26.0, "rate": 0.8, "reach": 6.5, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "hooks": 11.0},
 	"runner": {"name": "Runner", "trick": "Fast", "desc": "Twice as fast as a zombie, with half the health.",
@@ -165,7 +165,7 @@ const BUGS := {
 	"caller": {"name": "Gravecaller", "trick": "Raises dead", "desc": "Raises {raise.n} fallen light zombies every {raise.every} s, with {raise.hp%} of their health.",
 		"hp": 170.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.3, "r": 0.5, "weight": "light", "thrall": "thrall", "keeps": 5.0, "raise": {"n": 2, "every": 7.0, "reach": 5.0, "hp": 0.6, "time": 0.8}},
 	"hulk": {"name": "Hulk", "trick": "Smashes", "desc": "Its fists hit every ground unit within {smash} tiles of the target.",
-		"hp": 2400.0, "dmg": 80.0, "rate": 0.45, "reach": 0.4, "speed": 0.95, "r": 1.0, "weight": "heavy", "armor": 8.0, "thrall": "thrall_brute", "smash": 1.5},
+		"hp": 2400.0, "dmg": 80.0, "rate": 0.45, "reach": 0.4, "speed": 0.95, "r": 1.35, "weight": "heavy", "armor": 8.0, "thrall": "thrall_brute", "smash": 1.5},
 }
 
 

@@ -3,7 +3,7 @@ crystal thorns. No plant has a face or an eye: each has one light instead, a sea
 Bodies are built from vines and petals."""
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd
+from core import Fig, Tool, PACK, INK, rnd, brush, moved
 from rig import Human, Pose, ARMOR, SMALL, AIMS, swing, cast, lunge, register
 
 core.RAMPS.update({
@@ -44,6 +44,7 @@ def leafy(x, y):
     return -1.0 if r < 0.3 else 1.0 if r > 0.72 else 0.0
 
 
+@brush(x="at", y="at", L="size", W="size", bend="size")
 def petal(f, x, y, deg, L, W, ramp, bend=0.0, rib=None, dark=0, fat=0.7, edge=None, rim=True, hi=5):
     """A leaf or petal from its root at (x, y) toward `deg`, lit from above, with a vein and a bent tip."""
     a = math.radians(deg)
@@ -94,6 +95,7 @@ def curve(pts, n=7):
     return out + [pts[-1]]
 
 
+@brush(pts="pts", w0="size", w1="size")
 def vine(f, pts, w0, w1, ramp, dark=0, tex=None, tip=None, rim=True, straight=False, glint=0.0):
     """A root, stem or branch through `pts`, tapering from w0 to w1 pixels wide."""
     line = curve(pts, 9) if not straight else [(a[0] + (b[0] - a[0]) * j / 12, a[1] + (b[1] - a[1]) * j / 12) for a, b in zip(pts, pts[1:]) for j in range(13)]
@@ -115,6 +117,7 @@ def vine(f, pts, w0, w1, ramp, dark=0, tex=None, tip=None, rim=True, straight=Fa
     f.paint(cells, rim)
 
 
+@brush(y0="low", y1="high", left="edge", right="edge")
 def trunk(f, y0, y1, left, right, ramp, tex=bark, rim=True, hi=4, dark=0.0):
     """A solid of bark between two edges, round across."""
     cells = {}
@@ -131,7 +134,7 @@ def lay(f, dx, dy, fn, rim=True):
     """Draws a part in its own frame and lays it, moved whole pixels, over the figure: textures stay put."""
     q = Fig()
     fn(q)
-    f.paint({(x + round(dx), y + round(dy)): c for (x, y), c in q.px.items()}, rim)
+    f.paint(moved(q, round(dx), round(dy)), rim)
 
 
 def claw_foot(f, x, y, ramp, dark=0, w=1.7, toes=(-2.4, 3.4), h=2.4, lift=0, tip="bone"):
@@ -155,7 +158,7 @@ def crown(f, x, y, r, ramp, t=0.0, n=9, seed=0, squash=0.75):
 def made(px, grip, tip):
     """A Tool from pixels rather than rows."""
     t = Tool.__new__(Tool)
-    t.px, t.grip, t.tip, t.grip2 = px, grip, tip, None
+    t.px, t.grip, t.tip, t.grip2, t.src = px, grip, tip, None, getattr(px, "fig", None)
     return t
 
 

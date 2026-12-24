@@ -109,9 +109,9 @@ func attack_pose(id: int, ready: float, busy: bool) -> int:
 const HIT_AT := [0.045, 0.1, 0.19] # seconds into a blow at which each of its frames gives way to the next
 
 
-## Strides a walking body has taken, whole cycles: feet and their dust keep step by it.
-static func gait(id: int, time: float, speed: float) -> float:
-	return time * speed * 0.62 + id * 0.37
+## Strides a walking body has taken, whole cycles: feet and their dust keep step by it. Long legs take fewer.
+static func gait(kind: String, id: int, time: float, speed: float) -> float:
+	return time * speed * 0.62 / Rich.grown(kind) + id * 0.37
 
 
 ## Which animation of a rich sheet a body shows, and its frame. `o`: face, ready (the sim's wind-up
@@ -145,13 +145,13 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 		var walk := "s_walk" if pre and Rich.count(kind, "s_walk") > 0 else "walk"
 		var n := Rich.count(kind, walk)
 		if n > 0:
-			return [walk, int(gait(id, time, o.get("speed", 3.0)) * n)]
+			return [walk, int(gait(kind, id, time, o.get("speed", 3.0)) * n)]
 	if o.get("busy", false):
 		var hold := _clip(kind, "hold", aim, pre)
 		if hold[1] > 0:
 			return [hold[0], int(time * 6.0 + id)]
 	var idle := "s_idle" if pre else "idle"
-	return [idle, int(time * (14.0 if o.get("flying", false) else 5.0 if Rich.count(kind, idle) > 2 else 1.8) + id * 0.37)]
+	return [idle, int(time * (14.0 if o.get("flying", false) else 5.0 if Rich.count(kind, idle) > 2 else 1.8) / Rich.grown(kind) + id * 0.37)]
 
 
 static var _clips := {} # kind -> {clip name -> per aim, then per aim while sieged: [the name in its sheet, frames]}
