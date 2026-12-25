@@ -6,6 +6,7 @@ extends "res://view/attacks.gd"
 
 const Rich := preload("res://view/rich.gd")
 const Anim := preload("res://view/anim.gd")
+const Armies := preload("res://view/looks/armies.gd")
 
 const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd"),
 	preload("res://view/looks/humans_new.gd"), preload("res://view/looks/humans_air.gd"), preload("res://view/looks/beasts_new.gd"),
@@ -18,6 +19,7 @@ const HOVER := ["rover", "lancer", "command_car"]
 const JETS := {"hauler": "ice", "skiff": "fire", "freighter": "ice", "pollen_mother": "gold", "hacker": "ice", "ambulance": "ice", "skyhawk": "fire", "bomber": "ice", "cruiser": "fire",
 	"kite_bloom": "ice", "dew_lens": "cyan", "snapvine": "red", "seed_gate": "cyan", "storm_lotus": "ice", "canopy_ark": "gold"}
 const LAYER := {"puff": 0, "puff_s": 0, "smoke": 0, "curl": 1, "fire": 1, "mist": 1} # which particles go under which; the rest on top
+const HEAL_ROW := {HOLY: "gold", COOL: "cyan"} # the sprites for a healing light
 const BITS := 220 # pieces of the dead lying about at most
 
 var bits: Array = [] # {row, p (ground, board px), v, z, vz, turn, spin, t, life}
@@ -29,6 +31,21 @@ func clear() -> void:
 	super()
 	bits.clear()
 	_steps.clear()
+
+
+## Dresses everybody as `army`: their art, the colours of their shots, and how they strike. "" is as they come.
+static func dress(army: String) -> void:
+	Rich.army = army
+	LOOK = _looks()
+	worn = {}
+	lights = {}
+	for kind: String in Armies.LOOK.get(army, {}):
+		var its: Dictionary = Armies.LOOK[army][kind]
+		if its.has("family"):
+			worn[kind] = its.family
+		if its.has("light"):
+			lights[kind] = its.light
+		LOOK[kind] = its if its.has("shot") or its.has("cut") or its.has("slash") else (LOOK.get(kind, {}) as Dictionary).merged(its, true)
 
 
 static func _looks() -> Dictionary:
@@ -478,7 +495,7 @@ func _cast(e: Dictionary) -> void:
 	var at: Vector2 = v.px(e.pos)
 	match e.ability:
 		"mend":
-			var col := "gold" if e.kind == "angel" else "leaf"
+			var col: String = HEAL_ROW.get(heal_tone(e.kind), "leaf")
 			var r: float = D.stats(e.kind).get("ability", {}).get("radius", 3.0) * TILE
 			v.fx.ring(at, Color("ffe88a") if col == "gold" else Color("afe070"), 8.0, r, 0.5, 2.0)
 			star(at, col)
@@ -822,7 +839,7 @@ func draw(ci: CanvasItem) -> void:
 		if u.firing and sim.ustats(u).role == "heal":
 			var to: Dictionary = sim.find(u.target)
 			if not to.is_empty() and to.has("face"):
-				_heal_beam(ci, unit_tip(u), v.px(v._unit_drawn(to)), HOLY if u.kind == "angel" else HEAL)
+				_heal_beam(ci, unit_tip(u), v.px(v._unit_drawn(to)), heal_tone(u.kind))
 	for z: Dictionary in sim.zones:
 		_zone_over(ci, z)
 	var layers: Array = [[], [], []]
@@ -932,7 +949,7 @@ func _heal_beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color) -> void:
 		return
 	var d := b - a
 	var n := d.orthogonal().normalized()
-	var row := Rich.fx_row("dust", "gold" if col == HOLY else "leaf")
+	var row := Rich.fx_row("dust", HEAL_ROW.get(col, "leaf"))
 	Pix.line(ci, a, b, Color(col, 0.35))
 	var steps := maxi(4, int(d.length() / 9.0))
 	for i in steps:
@@ -941,8 +958,8 @@ func _heal_beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color) -> void:
 		for sgn in [-1.0, 1.0]:
 			var ph := k * d.length() * 0.055 - _time * 7.0
 			Rich.fx(ci, "dust", row, (i % 3) * 3 + (0 if cos(ph) * sgn > 0.0 else 1), a + d * k + n * sin(ph) * sgn * w, v.fx.base)
-	Rich.fx(ci, "star_s", Rich.fx_row("star_s", "gold" if col == HOLY else "leaf"), [4, 3, 2, 3][int(_time * 14.0) % 4], a, v.fx.base)
-	Rich.fx(ci, "star_s", Rich.fx_row("star_s", "gold" if col == HOLY else "leaf"), [3, 4, 3, 2][int(_time * 14.0) % 4], b, v.fx.base)
+	Rich.fx(ci, "star_s", Rich.fx_row("star_s", HEAL_ROW.get(col, "leaf")), [4, 3, 2, 3][int(_time * 14.0) % 4], a, v.fx.base)
+	Rich.fx(ci, "star_s", Rich.fx_row("star_s", HEAL_ROW.get(col, "leaf")), [3, 4, 3, 2][int(_time * 14.0) % 4], b, v.fx.base)
 
 
 func _zone_over(ci: CanvasItem, z: Dictionary) -> void:

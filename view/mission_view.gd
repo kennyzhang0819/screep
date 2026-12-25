@@ -70,10 +70,21 @@ func _ready() -> void:
 
 
 func _new_sim(game_seed: int) -> Squad:
+	Flair.dress(commander)
 	m = Mission.new()
 	m.begin(commander, mission, difficulty, game_seed)
 	land.open(m.plan)
 	return m
+
+
+func _exit_tree() -> void:
+	super()
+	Flair.dress("")
+
+
+## What this commander calls a kind.
+func _name(kind: String) -> String:
+	return M.name_of(m.who, kind) if D.UNITS.has(kind) else super(kind)
 
 
 func restart(game_seed := 0) -> void:
@@ -845,8 +856,8 @@ func _draw_growing(t: Dictionary, at: Vector2, base: Transform2D) -> void:
 		at.y -= (1.0 - k * k) * TILE * 9.0
 		Rich.draw(self, t.kind, "idle", 0, at, false, base)
 		return
-	var i: Dictionary = Rich._info[t.kind]
-	var tex := Rich._load(t.kind + "_sheet.png")
+	var i: Dictionary = Rich._info[Rich.art(t.kind)]
+	var tex := Rich._load(Rich.art(t.kind) + "_sheet.png")
 	var cell := float(i.cell)
 	var foot := (cell + float(i.n)) / 2.0 # the row its feet are on
 	var up: float = roundf(foot * clampf(t.built, 0.06, 1.0))
@@ -1043,7 +1054,7 @@ func _draw_fixed_bars() -> void:
 			continue
 		var top := px(t.pos) if t.of != "lantern" else _lantern_at()
 		var wide: float = maxf(0.75, t.get("wide", 0.4) * 1.7) * TILE
-		var high: float = float(Rich._info[t.kind].get("n", 16)) * 0.5 if Rich.has(t.kind) else 10.0
+		var high: float = float(Rich._info[Rich.art(t.kind)].get("n", 16)) * 0.5 if Rich.has(t.kind) else 10.0
 		top -= Vector2(0, (high + {"core": 15.0, "works": 12.0, "lantern": 21.0}.get(t.of, 2.0)) * T)
 		if t.built < 1.0:
 			_hp_bar(top, wide, t.built, FIRE)

@@ -169,7 +169,7 @@ func _riders(ci: CanvasItem, u: Dictionary) -> void:
 		for i in u.cargo.size():
 			v.Sprites.draw(ci, u.cargo[i].kind, 0, c + Vector2(Kit.SEATS[i % Kit.SEATS.size()] * side, Kit.DECK * 2.0) * TILE, TILE * 0.8, u.cargo[i].face, v.fx.base)
 		return
-	var bus: Dictionary = Rich._info[u.kind]
+	var bus: Dictionary = Rich._info[Rich.art(u.kind)]
 	var k: Array = v.anim.clip(u.kind, u.id, {"face": u.face, "walking": u.walking, "time": v._time, "speed": v.sim.ustats(u).speed})
 	var rocks: Array = bus.rocks.get(k[0], [0])
 	var rail: float = (bus.deck - bus.n / 2.0 + rocks[posmod(k[1], rocks.size())]) * T
@@ -183,7 +183,7 @@ func _riders(ci: CanvasItem, u: Dictionary) -> void:
 ## One rider down to the rail that `at` lies on.
 func _rider(ci: CanvasItem, p: Dictionary, at: Vector2) -> void:
 	var s: Dictionary = D.stats(p.kind)
-	var look: Dictionary = Rich._info[p.kind]
+	var look: Dictionary = Rich._info[Rich.art(p.kind)]
 	var k: Array = v.anim.clip(p.kind, p.id, {"face": p.face, "ready": p.wind / D.WINDUP.get(s.role, 0.1) if p.wind > 0.0 else 0.0, "busy": s.role in ["ranged", "lob"] and p.target >= 0 and p.cd > 0.0,
 		"loop": p.firing and s.role in ["cone", "heal"], "time": v._time, "speed": s.speed})
 	if not look.anims.has(k[0]):
@@ -191,7 +191,7 @@ func _rider(ci: CanvasItem, p: Dictionary, at: Vector2) -> void:
 	var cell := float(look.cell)
 	var high := (cell + float(look.n)) / 2.0 - LEGS
 	var frame := int(look.anims[k[0]][0]) + posmod(k[1], int(look.anims[k[0]][1]))
-	Rich._blit(ci, Rich._load(p.kind + "_sheet.png"), Rect2(frame * cell, 0, cell, high), at - Vector2(0, high * T / 2.0), Rich.left(p.face), v.fx.base, Color.WHITE)
+	Rich._blit(ci, Rich._load(Rich.art(p.kind) + "_sheet.png"), Rect2(frame * cell, 0, cell, high), at - Vector2(0, high * T / 2.0), Rich.left(p.face), v.fx.base, Color.WHITE)
 	if p.firing and s.role == "heal":
 		var to: Dictionary = v.sim.find(p.target)
 		if to.has("face"):

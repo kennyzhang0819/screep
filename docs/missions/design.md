@@ -40,6 +40,8 @@ Which archetypes it uses: escort a moving objective, reach and defend, hold the 
 
 ## The commanders
 
+What each army is made of and looks like, and three more commanders drawn but not playable yet: [commanders.md](commanders.md).
+
 | | The Marshal | The Shepherd | The Fence |
 |---|---|---|---|
 | Fantasy | A line that does not break | The dead get up for him | Five outlaws, no army |
@@ -93,4 +95,4 @@ Buildings and the Lantern are selected like units: a click, Shift, a double clic
 - **Balance.** Only checked with the scripted player, which uses abilities and powers but no other micro. On Normal it wins with all three, base and Lantern close to whole. On Hard the Shepherd and the Fence win, the Marshal one time in two. The Fence has little left to spend chips on from about minute 15. Hard and Casual only change how many zombies come.
 - **Patrol** is not on the command card: the sim has no such order.
 - **Sound**, as in the rest of the game.
-- **Ideas for more commanders:** a Gardener whose guns uproot by day and root by night (the plants have no commander yet). **More missions:** collect against a flood, stop what moves.
+- **Ideas for more commanders:** the Stoker, the Architect and the Gardener are drawn and planned in [commanders.md](commanders.md). **More missions:** collect against a flood, stop what moves.

@@ -24,6 +24,7 @@ const SPORE := [Color("f6ffd0"), Color("d9f07a"), Color("a6d65a"), Color("6fae4a
 const HEAL := Color("4ade80")
 const HEAL_HI := Color("dcfce7")
 const HOLY := Color("fde68a")
+const COOL := Color("b5f8f5")
 const WOOD := Color("b07a45")
 const STEEL := Color("e2e8f0")
 const BILE := Color("9ed46a")
@@ -95,7 +96,18 @@ func clear() -> void:
 	_fuse.clear()
 
 
+static var worn := {} # kind -> its family in the army on screen (view/looks/armies.gd)
+static var lights := {} # healer -> the colour of its light there, a row of the dust sheet
+
+
+## The light a healer gives.
+static func heal_tone(kind: String) -> Color:
+	return {"gold": HOLY, "cyan": COOL}.get(lights.get(kind, "gold" if kind == "angel" else ""), HEAL)
+
+
 static func family(kind: String) -> String:
+	if worn.has(kind):
+		return worn[kind]
 	if FAMILY.has(kind):
 		return FAMILY[kind]
 	var b := D.base_of(kind)
@@ -440,7 +452,7 @@ func _cast(e: Dictionary) -> void:
 		"mend":
 			var a: Dictionary = D.stats(e.kind).get("ability", {})
 			var r: float = a.get("radius", 3.0)
-			var col := HOLY if e.kind == "angel" else HEAL
+			var col := heal_tone(e.kind)
 			for u: Dictionary in v.sim.units:
 				if u.pos.distance_to(e.pos) <= r:
 					for i in 2:
@@ -555,7 +567,7 @@ func tick(dt: float) -> void:
 		elif s.role == "heal":
 			var to: Dictionary = sim.find(u.target)
 			if not to.is_empty() and to.has("face") and randf() < 5.0 * dt:
-				_cross(v.px(v._unit_drawn(to)) + Vector2(randf_range(-9, 9), randf_range(-10, 4)), HOLY if family(u.kind) == "heal" and u.kind == "angel" else HEAL)
+				_cross(v.px(v._unit_drawn(to)) + Vector2(randf_range(-9, 9), randf_range(-10, 4)), heal_tone(u.kind))
 	for t: Dictionary in sim.turrets:
 		if t.firing and t.kind == "flame":
 			var at := _turret_tip("flame", t.pos, t.aim)
@@ -900,7 +912,7 @@ func draw(ci: CanvasItem) -> void:
 		if u.firing and sim.ustats(u).role == "heal":
 			var to: Dictionary = sim.find(u.target)
 			if not to.is_empty() and to.has("face"):
-				_heal_beam(ci, unit_tip(u), v.px(v._unit_drawn(to)), HOLY if u.kind == "angel" else HEAL)
+				_heal_beam(ci, unit_tip(u), v.px(v._unit_drawn(to)), heal_tone(u.kind))
 	for z: Dictionary in sim.zones:
 		_zone_over(ci, z)
 	for q: Dictionary in parts:

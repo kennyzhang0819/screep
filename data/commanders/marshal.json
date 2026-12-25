@@ -4,6 +4,7 @@
   "rule": "Everything he trains lands by pod at the rally point, on any lit ground.",
   "color": "7f9bd1",
   "show": ["howitzer", "guard", "archer", "medic", "walker"],
+  "names": {"archer": "Line Rifle", "guard": "Shieldman", "medic": "Field Surgeon", "flamer": "Blue Burner", "howitzer": "Siege Gun", "walker": "Strider", "war_engine": "The Great Organ", "rigger": "Rigger"},
   "start": {"chips": 250, "oil": 0, "workers": 10, "pumping": 2, "units": {"guard": 2, "archer": 4}},
   "worker": {"kind": "rigger", "chips": 50, "time": 9, "n": 1, "build": "stay"},
   "core": {"kind": "citadel", "name": "Citadel", "hp": 4000, "r": 1.6},
@@ -26,8 +27,8 @@
       "text": "{n} shells fall anywhere on the map within {radius} tiles of a spot, {dmg} damage each."},
     {"id": "rain", "name": "Steel Rain", "icon": "icon_unload", "cd": 110, "first": 150, "aim": true, "radius": 2.4, "units": {"guard": 2, "conscript": 6}, "stay": 60,
       "text": "Pods land anywhere on the map with {units.guard} Guards and {units.conscript} Conscripts, who stay {stay} s."},
-    {"id": "summon", "name": "War Engine", "kind": "war_engine", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
-      "text": "A War Engine drops in anywhere on the map and fights for {stay} s."}
+    {"id": "summon", "name": "The Great Organ", "kind": "war_engine", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
+      "text": "The Great Organ drops in anywhere on the map and fights for {stay} s."}
   ],
   "upgrades": [
     {"id": "weapons", "name": "Weapons", "icon": "icon_attack", "all": {"dmg": 0.12}, "text": "All troops deal {all.dmg%} more damage.",

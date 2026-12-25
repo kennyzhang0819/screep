@@ -47,7 +47,9 @@ ZOMBIES = {
     "basic": 0.86, "basic_b": 0.86, "basic_c": 0.86, "runner": 0.86, "seer": 0.92, "caller": 0.92, "ghoul": 0.92, "bloater": 1.05, "brute": 1.3, "hulk": 1.65,
     "thrall": 0.86, "thrall_brute": 1.3,
 }
-SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES}
+# The commanders' own looks (army_*.py) are drawn at their final size; these few reuse an older drawing.
+ARMIES = {"shepherd_whip_worm": 1.3}
+SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **ARMIES}
 
 # The head's share of that: giants have small heads for their bodies, and plate makes a helmet look small.
 PART = {

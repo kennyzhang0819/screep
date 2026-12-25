@@ -12,6 +12,7 @@ MODULES = ["common", "humans", "machines", "structures", "beasts", "plants", "ic
            "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new",
            "zombies_big", "zombies_new",
            "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "missions",
+           "army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener",
            "decor_land", "decor_ruins", "decor_works"]
 
 if __name__ == "__main__":

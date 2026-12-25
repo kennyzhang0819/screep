@@ -115,6 +115,7 @@ func _button(r: Rect2, label: String, action: String, main := false) -> void:
 
 
 func _draw_card(r: Rect2, who: Dictionary) -> void:
+	Rich.army = who.id
 	var on: bool = who.id == picked
 	if on:
 		r.position.y -= 6
@@ -142,7 +143,7 @@ func _draw_card(r: Rect2, who: Dictionary) -> void:
 		var s := Rect2(x + i * 44, row + 10, 40, 40)
 		_slot(s, who.has("hero") and i == 0)
 		_icon(men[i], s.get_center(), 28)
-		_note(s, D.UNITS[men[i]].name, Words.desc(men[i]))
+		_note(s, M.name_of(who, men[i]), Words.desc(men[i]))
 	row += 64
 	_label(Vector2(x, row), "Powers")
 	for i in who.powers.size():
@@ -163,6 +164,7 @@ func _draw_card(r: Rect2, who: Dictionary) -> void:
 		_slot(s, false)
 		_icon(kind, s.get_center(), 28)
 		_note(s, g.name, Words.desc(kind) if g.has("unit") else Words.fill(Words.TURRET[kind], {"turret": kind}))
+	Rich.army = ""
 
 
 func _label(at: Vector2, s: String) -> void:
@@ -207,7 +209,7 @@ func _draw_stage(r: Rect2, who: Dictionary) -> void:
 	var order := [0, 4, 1, 3, 2]
 	for i: int in order:
 		var kind: String = who.show[i]
-		var info: Dictionary = Rich._info[kind]
+		var info: Dictionary = Rich._info[Rich.art(kind)]
 		var p: Vector2 = foot + PLACES[i] * 1.35 * k
 		var up: float = 10.0 * k if D.stats(kind).get("air", false) else 0.0
 		draw_rect(Rect2(p + Vector2(-float(info.n) * 0.32, -1.5) * k, Vector2(float(info.n) * 0.64, 3) * k), Color(0, 0, 0, 0.3))

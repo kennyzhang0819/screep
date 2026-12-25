@@ -14,6 +14,7 @@ const View := preload("res://view/mission_view.gd")
 const Settings := preload("res://view/settings.gd")
 const Progress := preload("res://view/progress.gd")
 const Rich := preload("res://view/rich.gd")
+const Flair := preload("res://view/flair.gd")
 const Words := preload("res://view/words.gd")
 const Letters := preload("res://view/font.gd")
 
@@ -59,6 +60,7 @@ func _initialize() -> void:
 	if part in ["", "powers"]:
 		check_powers()
 	if part in ["", "view"]:
+		check_armies()
 		await check_app()
 		await check_controls()
 		await check_hud()
@@ -120,6 +122,45 @@ func house(sim: Mission, of: String) -> Dictionary:
 
 
 # --- the data and the map ---
+
+## An army is one people: whoever a commander can send has a drawing of his own for it, with every clip of the one it
+## stands in for, and all of them are painted with the same few colours.
+func check_armies() -> void:
+	for id: String in M.COMMANDER_IDS:
+		var who: Dictionary = M.COMMANDERS[id]
+		var troops: Array = who.roster.map(func(e: Dictionary) -> String: return e.kind) + who.show + [who.worker.kind]
+		troops += who.guns.map(func(g: Dictionary) -> String: return g.get("kind", g.get("unit")))
+		for p: Dictionary in who.powers:
+			troops += [p.kind] if p.has("kind") else p.get("units", {}).keys()
+		if who.has("hero"):
+			troops += [who.hero.kind, "thrall", "hatchling"]
+		Rich.army = ""
+		var plain := {}
+		for kind: String in troops:
+			plain[kind] = Rich._info[Rich.art(kind)].anims.keys()
+		Flair.dress(id)
+		var seen := {}
+		for kind: String in plain:
+			expect(Rich.art(kind) == id + "_" + kind, "%s has a %s of his own" % [who.name, kind])
+			var lost: Array = plain[kind].filter(func(clip: String) -> bool: return not Rich._info[Rich.art(kind)].anims.has(clip) and not clip.begins_with("rest"))
+			expect(lost.is_empty(), "%s of %s moves as it should, but lacks %s" % [kind, who.name, lost])
+			var img := Image.new()
+			img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/rich/%s_%s.png" % [id, kind]))
+			for y in img.get_height():
+				for x in img.get_width():
+					var c := img.get_pixel(x, y)
+					if c.a > 0.0:
+						seen[c.to_html(false)] = seen.get(c.to_html(false), 0) + 1
+		var most: Array = seen.values()
+		most.sort()
+		most.reverse()
+		var all: int = most.reduce(func(a: int, b: int) -> int: return a + b)
+		var few: int = most.slice(0, 44).reduce(func(a: int, b: int) -> int: return a + b)
+		expect(few > all * 0.94, "the army of %s is painted with the same few colours: 44 make up %d%%" % [who.name, 100 * few / all])
+	expect(M.name_of(M.COMMANDERS.shepherd, "rhino") == "Great Ram" and M.name_of(M.COMMANDERS.fence, "sage") == D.UNITS.sage.name, "a commander has names of his own for some")
+	Flair.dress("")
+	expect(Rich.art("rhino") == "rhino" and Flair.LOOK.guard.slash == "orange", "nobody else is dressed so")
+
 
 func check_data() -> void:
 	expect(M.COMMANDER_IDS.size() == 3, "there are three commanders")

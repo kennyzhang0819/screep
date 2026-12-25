@@ -159,6 +159,7 @@ static var _clips := {} # kind -> {clip name -> per aim, then per aim while sieg
 
 ## The clip `name` of a kind as it is turned: the one for its aim if it has one.
 static func _clip(kind: String, name: String, aim: int, sieged: bool) -> Array:
+	kind = Rich.art(kind)
 	if not _clips.has(kind):
 		_clips[kind] = {}
 	var of: Dictionary = _clips[kind]
