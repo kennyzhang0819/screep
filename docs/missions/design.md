@@ -77,6 +77,8 @@ Modelled on nothing in StarCraft II. It is the squad run's rolling, with the odd
 
 ## The commanders
 
+What each army is made of and looks like, and three more commanders drawn but not playable yet: [commanders.md](commanders.md).
+
 | | The Marshal | The Shepherd | The Fence |
 |---|---|---|---|
 | Fantasy | A line that does not break | The dead get up for him | A gang, not an army |
@@ -129,4 +131,4 @@ Buildings and the Lantern are selected like units: a click, Shift, a double clic
 - **A second player.** Nothing stands in for the ally of co-op, so there is one front at a time by day.
 - **Balance.** Only checked with the scripted player, which uses abilities and powers but no other micro, and builds by a fixed plan.
 - **Sound**, as in the rest of the game.
-- **Ideas for more commanders:** a Gardener whose guns uproot by day and root by night (the plants have no commander yet). **More missions:** collect against a flood, stop what moves.
+- **Ideas for more commanders:** the Stoker, the Architect and the Gardener are drawn and planned in [commanders.md](commanders.md). **More missions:** collect against a flood, stop what moves.

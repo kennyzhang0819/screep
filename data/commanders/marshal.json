@@ -4,6 +4,7 @@
   "rule": "Everyone he rolls lands by pod at the rally point, on any lit ground. Pods hit hard, and troops on Hold dig in.",
   "color": "7f9bd1",
   "show": ["howitzer", "guard", "archer", "medic", "walker"],
+  "names": {"archer": "Line Rifle", "guard": "Shieldman", "medic": "Field Surgeon", "flamer": "Blue Burner", "howitzer": "Siege Gun", "walker": "Strider", "war_engine": "The Great Organ"},
   "pods": true,
   "knows": ["entrench", "hot_pods"],
   "start": {"copper": 400, "oil": 0, "units": {"guard": 2, "archer": 4}},
@@ -44,8 +45,8 @@
       "text": "{n} shells fall anywhere on the map within {radius} tiles of a spot, {dmg} damage each."},
     {"id": "rain", "name": "Steel Rain", "icon": "icon_unload", "cd": 110, "first": 150, "aim": true, "radius": 2.4, "units": {"guard": 2, "conscript": 6}, "stay": 60,
       "text": "Pods land anywhere on the map with {units.guard} Guards and {units.conscript} Conscripts, who stay {stay} s."},
-    {"id": "summon", "name": "War Engine", "kind": "war_engine", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
-      "text": "A War Engine drops in anywhere on the map and fights for {stay} s."}
+    {"id": "summon", "name": "The Great Organ", "kind": "war_engine", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
+      "text": "The Great Organ drops in anywhere on the map and fights for {stay} s."}
   ],
   "upgrades": [
     {"id": "weapons", "all": {"dmg": 0.15}},

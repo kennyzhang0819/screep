@@ -11,11 +11,20 @@ const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": 
 const DIRS := 9 # directions of a turned effect, from straight up to straight down
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
-	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence"] # manifests of kinds
+	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence",
+	"army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener"] # manifests of kinds
 const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "structures"] # manifests of effect sheets
 
 const SAME := {"slinger": "basic_b"} # a kind drawn with another's sheets
 
+## The commander whose army is on screen, or "". A kind he has drawings of his own for, `<army>_<kind>`, wears them
+## wherever it is shown (docs/missions/commanders.md).
+static var army := "":
+	set(who):
+		if who != army:
+			army = who
+			_worn.clear()
+static var _worn := {} # kind -> the name its art goes by
 static var on := false
 static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest
@@ -51,32 +60,41 @@ static func _load(file: String) -> Texture2D:
 	return _tex[file]
 
 
+static func art(kind: String) -> String:
+	var name: Variant = _worn.get(kind)
+	if name == null:
+		name = army + "_" + kind if army != "" and _info.has(army + "_" + kind) else SAME.get(kind, kind)
+		_worn[kind] = name
+	return name
+
+
 static func has(kind: String) -> bool:
-	return on and _info.has(kind)
+	return on and _info.has(art(kind))
 
 
 ## The kind cut to a square, for icons.
 static func still(kind: String) -> Texture2D:
-	return _load(SAME.get(kind, kind) + ".png")
+	return _load(art(kind) + ".png")
 
 
 ## How big a kind stands on the board, in board units (its frames are larger, to leave room for swings).
 static func dims(kind: String) -> Vector2:
-	return Vector2.ONE * float(_info[kind].n) * T
+	return Vector2.ONE * float(_info[art(kind)].n) * T
 
 
 ## How far a kind stands out over its canvas, in board units: its bars and marks go above that.
 static func head(kind: String) -> float:
-	return float(_info[kind].get("up", 0.0)) * T if has(kind) else 0.0
+	return float(_info[art(kind)].get("up", 0.0)) * T if has(kind) else 0.0
 
 
 ## How many times its first drawing a kind is made (tools/pixel/rich/sizes.py): big ones move slower.
 static func grown(kind: String) -> float:
-	return float(_info[kind].get("k", 1.0)) if has(kind) else 1.0
+	return float(_info[kind if _info.has(kind) else art(kind)].get("k", 1.0)) if has(kind) else 1.0
 
 
 static func count(kind: String, anim: String) -> int:
-	return int(_info[kind].anims[anim][1]) if _info[kind].anims.has(anim) else 0
+	var anims: Dictionary = _info[art(kind)].anims
+	return int(anims[anim][1]) if anims.has(anim) else 0
 
 
 ## A look for one of a crowd: "basic" has a sibling, "basic_c" ("basic_b" is the slinger).
@@ -100,24 +118,24 @@ static func aim(angle: float) -> int:
 
 ## Where shots leave a kind, from its centre in board units.
 static func tip(kind: String, angle: float, sieged := false) -> Vector2:
-	var i: Dictionary = _info[kind]
+	var i: Dictionary = _info[art(kind)]
 	var p: Array = i.s_tip if sieged and i.has("s_tip") else i.aims[aim(angle)] if i.has("aims") else i.tip
 	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
 
 
 ## Another named point (a smokestack), if the kind has it.
 static func point(kind: String, what: String, angle: float) -> Vector2:
-	var p: Array = _info[kind].get(what, [0.0, 0.0])
+	var p: Array = _info[art(kind)].get(what, [0.0, 0.0])
 	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
 
 
 static func has_point(kind: String, what: String) -> bool:
-	return _info[kind].has(what)
+	return _info[art(kind)].has(what)
 
 
 static func draw(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool, base := Transform2D.IDENTITY, tint := Color.WHITE) -> void:
-	var i: Dictionary = _info[kind]
-	var t := _load(SAME.get(kind, kind) + "_sheet.png")
+	var i: Dictionary = _info[art(kind)]
+	var t := _load(art(kind) + "_sheet.png")
 	if t == null or not i.anims.has(anim):
 		return
 	var cell := int(i.cell)

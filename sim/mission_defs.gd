@@ -2,6 +2,7 @@ extends RefCounted
 ## Numbers of the missions: the commanders (data/commanders), the missions (data/missions) and the rules of
 ## the economy, the light and the horde that all of them share. Distances in tiles, times in seconds.
 
+const D := preload("res://sim/squad_defs.gd")
 const COMMANDER_DIR := "res://data/commanders/"
 const MISSION_DIR := "res://data/missions/"
 const MAP_DIR := "res://data/missions/maps/" # the land of each mission, written by tools/maps/
@@ -102,6 +103,11 @@ static func roster(who: Dictionary, kind: String) -> Dictionary:
 		if r.kind == kind:
 			return r
 	return {}
+
+
+## What a commander calls a kind: his `names` hold those that go by another name in his army.
+static func name_of(who: Dictionary, kind: String) -> String:
+	return who.get("names", {}).get(kind, D.UNITS[kind].name)
 
 
 ## The entry of a building a commander can set up, by the kind it is or the unit it turns into, or {}.

@@ -98,6 +98,8 @@ ASCII patches: each ramp passed to `g` owns a block of six letters in turn, `012
 
 ## In the game
 
+Commanders dress whole armies in one look: `army_*.py`, `Rich.army` and [missions/commanders.md](missions/commanders.md).
+
 - `view/rich.gd` loads and draws; `Rich.has(kind)` is false while the style is off.
 - `Anim.clip` picks the animation and frame from the unit's state, the sim's wind-up and the time since its last blow. `Anim.gait` paces the walk, and footstep dust keeps to it.
 - `view/flair.gd` extends `view/attacks.gd` and replaces its effects. `view/looks/<pack>.gd` says what each kind fires, how it cuts and what colour it lands in; the fields are listed in `view/looks/humans.gd`. Kinds without an entry keep the old effect.

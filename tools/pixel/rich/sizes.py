@@ -53,7 +53,9 @@ TOWN = {
     "tavern": 1.3, "clinic": 1.4, "chop_shop": 1.3,
     "archer_range": 1, "puffer_pit": 1, "nurse_comb": 1,
 }
-SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **TOWN}
+# The commanders' own looks (army_*.py) are drawn at their final size; these few reuse an older drawing.
+ARMIES = {"shepherd_whip_worm": 1.3, "shepherd_brood_pit": 1.4}
+SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **ARMIES, **TOWN}
 
 # The head's share of that: giants have small heads for their bodies, and plate makes a helmet look small.
 PART = {

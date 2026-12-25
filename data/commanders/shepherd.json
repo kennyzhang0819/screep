@@ -4,6 +4,7 @@
   "rule": "Every zombie that falls is a soul, and souls, not time, pay for his powers. His beasts come in litters.",
   "color": "e0b25c",
   "show": ["rhino", "wolf", "husk_shepherd", "quillback", "nurse"],
+  "names": {"wolf": "Hound", "puffer": "Lamb", "quillback": "Thornback", "rhino": "Great Ram", "nurse": "Lamp Raven", "mammoth": "Old Mammoth", "whip_worm": "Spine Worm", "nest": "Cradle", "brood_matron": "The Old Ewe", "husk_shepherd": "The Shepherd"},
   "souls": {"max": 150, "light": 1, "heavy": 4},
   "hero": {"kind": "husk_shepherd", "at": 1.0, "back": 40, "levels": [120, 420], "hp": 2.2, "text": "Leads from the front. Zombies that fall near him get up on his side."},
   "start": {"copper": 400, "oil": 0, "units": {"wolf": 4}},
@@ -11,7 +12,7 @@
   "faces": {"wolf": 2, "quillback": 2},
   "rolls": [
     {"id": "litter", "name": "Litter", "icon": "icon_muster", "copper": 210, "time": 9, "reels": 3, "main": true,
-      "desc": "A litter for every reel: wolves come in twos, puffers in threes. Three of a kind come a rank higher."},
+      "desc": "A litter for every reel: hounds come in twos, lambs in threes. Three of a kind come a rank higher."},
     {"id": "great", "name": "Great Beast", "icon": "icon_heavy", "copper": 200, "oil": 50, "time": 11, "reels": 1, "faces": {"rhino": 3, "mammoth": 1},
       "desc": "One reel with nothing small on it."},
     {"id": "runt", "name": "Runts", "icon": "icon_die", "copper": 65, "time": 5, "reels": 1,
@@ -36,16 +37,16 @@
   ],
   "roster": [{"kind": "wolf", "n": 2}, {"kind": "puffer", "n": 3}, {"kind": "quillback"}, {"kind": "rhino"}, {"kind": "nurse"}, {"kind": "mammoth"}],
   "guns": [
-    {"unit": "whip_worm", "name": "Whip Worm", "copper": 90, "time": 9},
-    {"unit": "nest", "name": "Brood Nest", "copper": 140, "oil": 30, "time": 12}
+    {"unit": "whip_worm", "name": "Spine Worm", "copper": 90, "time": 9},
+    {"unit": "nest", "name": "Cradle", "copper": 140, "oil": 30, "time": 12}
   ],
   "powers": [
     {"id": "raise", "name": "Get Up", "icon": "icon_dominate", "souls": 20, "cd": 1.5, "aim": true, "radius": 3.6, "n": 14, "time": 18, "hp": 0.8,
       "text": "Up to {n} light zombies that fell within {radius} tiles of a spot get up on your side for {time} s."},
     {"id": "fog", "name": "Grave Fog", "icon": "icon_storm", "souls": 35, "cd": 1.5, "aim": true, "radius": 3.8, "dps": 30, "slow": 0.45, "time": 9,
       "text": "A fog anywhere on the map: {dps} damage a second within {radius} tiles for {time} s, and {slow%} slower feet."},
-    {"id": "summon", "name": "The Matron", "kind": "brood_matron", "souls": 90, "cd": 60, "aim": true, "radius": 1.6, "stay": 60,
-      "text": "The Brood Matron comes up anywhere on the map and fights for {stay} s."}
+    {"id": "summon", "name": "The Old Ewe", "kind": "brood_matron", "souls": 90, "cd": 60, "aim": true, "radius": 1.6, "stay": 60,
+      "text": "The Old Ewe comes up anywhere on the map and fights for {stay} s."}
   ],
   "upgrades": [
     {"id": "weapons", "all": {"dmg": 0.15}},
