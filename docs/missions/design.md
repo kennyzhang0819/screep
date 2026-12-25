@@ -69,6 +69,15 @@ Modelled on nothing in StarCraft II. It is the squad run's rolling, with the odd
 | The base's own faces | Guard, Archer | Dire Wolf, Quillback | every outlaw he has not |
 | Houses | Range (Archers), Infirmary (Medics), Fire Hall (Flamers), Motor Pool (Walkers, Howitzers, seldom) | Kennel (Dire Wolves), Puffer Pit, Nurse Comb (Nurse Bees), Great Den (Rhinos, Mammoths, seldom) | Safehouse (a bed for one more), Gun Locker and Still (one half of the gang likelier, and better at what it does), Dice Den (more to win on a Bet) |
 
+| | The Stoker | The Architect | The Gardener |
+|---|---|---|---|
+| Miners and pumps | Slag Furnace | Sun Dish | Honey Tree |
+| Houses | Bellows, and machines that fall burst | Orrery | Bower, and roots take 30% off every hit |
+| One more reel | Casting Pit, and shells lie longer | Loom, and a web gives its light back | Seedbed |
+| Stronger troops | Great Anvil, and guns in its range | Master Prism, the same, and longer threads | Old Stump, and rooted shooters reach farther |
+| The base's own faces | Pillbug, Borer | Prism Strider, Crescents | Twinbud, Thornblade |
+| Houses | Ant Lion Pit, Mantis Rack, Scorpion Den, Firefly Roost | Halo Nest, Bulwark Fold, Dial Court, Heron Pool | Bulb Bed, Spore Bed, Bark Grove, Reed Pool |
+
 - **Three of a kind** (or more) on one roll come a rank higher: 1.8 times the health and damage. A town of one house makes that likely, a mixed one gives an army that can do everything.
 - **The base takes five rolls,** and one spins at a time. What spins cannot be taken back.
 - **Where a house stands matters twice over:** in the ring of a Drill Yard, and because the Shepherd's beasts come out of the very house whose face it was. The Marshal's pods land at the rally point whatever the house.
@@ -77,7 +86,9 @@ Modelled on nothing in StarCraft II. It is the squad run's rolling, with the odd
 
 ## The commanders
 
-What each army is made of and looks like, and three more commanders drawn but not playable yet: [commanders.md](commanders.md).
+The first three. The Stoker, the Architect and the Gardener, and what each army is made of and looks like, are in [commanders.md](commanders.md).
+
+The first three. The Stoker, the Architect and the Gardener, and what each army is made of and looks like, are in [commanders.md](commanders.md).
 
 | | The Marshal | The Shepherd | The Fence |
 |---|---|---|---|
@@ -117,7 +128,7 @@ Buildings and the Lantern are selected like units: a click, Shift, a double clic
 
 ## Code
 
-- **Sim:** `sim/mission.gd` extends `sim/squad.gd`, so orders, abilities, zombies and every unit work as in a run. The land comes as cells with a height each (`height`, [maps.md](maps.md)). Bodies find their way with the engine's A* (`trail`, `lead`) instead of the run's flow field, 0.05 ms a path on this map. `mission_works.gd` is the town (where things can stand, `plot`; what rings give, `relift`; what nodes bring), how troops come in, and outlaws coming back; `mission_rolls.gd` what is on the reels (`faces`), rolling and paying out; `mission_plot.gd` the clock, the Lantern, sleepers, hordes and bonuses; `mission_powers.gd` the powers.
+- **Sim:** `sim/mission.gd` extends `sim/squad.gd`, so orders, abilities, zombies and every unit work as in a run. The land comes as cells with a height each (`height`, [maps.md](maps.md)). Bodies find their way with the engine's A* (`trail`, `lead`) instead of the run's flow field, 0.05 ms a path on this map. `mission_works.gd` is the town (where things can stand, `plot`; what rings give, `relift`; what nodes bring), how troops come in, and outlaws coming back; `mission_rolls.gd` what is on the reels (`faces`), rolling and paying out; `mission_plot.gd` the clock, the Lantern, sleepers, hordes and bonuses; `mission_powers.gd` the powers, `mission_knacks.gd` what only one commander does.
 - **Buildings, guns and the Lantern** are bodies in `sim.turrets` with `of` (core, node, house, hall, gun, lantern), so zombies go for them by themselves. `sim.freeze()` and `thaw()` keep a whole mission as bytes.
 - **View:** `view/mission_view.gd` extends `view/squad_view.gd`; `mission_hud.gd` (the console and the text over the game), `mission_orders.gd` (the command card: its buttons, their keys and what they do), `minimap.gd`, `land.gd` (the ground and its lamps), `night.gd` (the dark, a shader in whole art pixels), `briefing.gd` (the page where a commander is picked).
 - **Art:** `missions.py`, `missions_more.py`, `annexes.py` and `town_*.py` in `tools/pixel/rich/`, `commands.py` for the icons of orders, and `tools/maps/` for the land.
@@ -131,4 +142,4 @@ Buildings and the Lantern are selected like units: a click, Shift, a double clic
 - **A second player.** Nothing stands in for the ally of co-op, so there is one front at a time by day.
 - **Balance.** Only checked with the scripted player, which uses abilities and powers but no other micro, and builds by a fixed plan.
 - **Sound**, as in the rest of the game.
-- **Ideas for more commanders:** the Stoker, the Architect and the Gardener are drawn and planned in [commanders.md](commanders.md). **More missions:** collect against a flood, stop what moves.
+- **More missions:** collect against a flood, stop what moves.

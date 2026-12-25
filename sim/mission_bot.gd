@@ -9,11 +9,15 @@ const Works := preload("res://sim/mission_works.gd")
 const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
+const Knacks := preload("res://sim/mission_knacks.gd")
 
 ## The houses it builds in turn.
 const HOUSES := {
 	"marshal": ["archer_range", "infirmary", "archer_range", "fire_hall", "motor_pool", "archer_range", "archer_range", "motor_pool", "archer_range", "archer_range"],
 	"shepherd": ["kennel", "nurse_comb", "great_den", "puffer_pit", "great_den", "kennel", "great_den", "kennel", "great_den", "nurse_comb"],
+	"stoker": ["mantis_rack", "antlion_pit", "scorpion_den", "firefly_roost", "mantis_rack", "mantis_rack", "scorpion_den", "firefly_roost", "mantis_rack", "antlion_pit"],
+	"architect": ["halo_nest", "bulwark_fold", "bulwark_fold", "dial_court", "heron_pool", "halo_nest", "bulwark_fold", "heron_pool", "dial_court", "heron_pool"],
+	"gardener": ["bark_grove", "bulb_bed", "spore_bed", "reed_pool", "bark_grove", "reed_pool", "spore_bed", "reed_pool", "bark_grove", "bulb_bed"],
 	"fence": ["safehouse", "safehouse", "still", "safehouse", "gun_locker", "still", "gun_locker", "safehouse", "gun_locker", "still"],
 }
 ## Where its halls stand, from the middle of the base: miners go round the first, houses round the second. And when it
@@ -45,9 +49,14 @@ func act(sim: Mission) -> void:
 
 # --- money ---
 
-## Everybody it leads. Worms and nests stay where they were set.
+## Whether this is a living gun that stands where it was set.
+static func _planted(sim: Mission, u: Dictionary) -> bool:
+	return M.setup(sim.who, u.kind).has("unit") and (u.moded or not D.stats(u.kind).has("mode"))
+
+
+## Everybody it leads.
 static func army(sim: Mission) -> Array:
-	return sim.units.filter(func(u: Dictionary) -> bool: return not u.has("expires") and u.kind != "nest" and not (u.moded and u.kind == "whip_worm"))
+	return sim.units.filter(func(u: Dictionary) -> bool: return not u.has("expires") and not _planted(sim, u) and D.stats(u.kind).speed > 0.0)
 
 
 func _spend(sim: Mission) -> void:
@@ -103,9 +112,9 @@ func _due(sim: Mission) -> Array:
 
 ## The free place for this nearest to `mid` that leaves the ground of its halls free.
 func _spot(sim: Mission, kind: String, mid: Vector2) -> Vector2:
-	var hall: bool = M.BUILDINGS[kind].of == "hall"
+	var hall: bool = M.setup(sim.who, kind).of == "hall"
 	for d: Vector2 in Works.around(9.0):
-		var cells := sim.footprint(mid + d, M.BUILDINGS[kind].wide)
+		var cells := sim.footprint(mid + d, M.setup(sim.who, kind).wide)
 		if not hall and HALL_AT.any(func(h: Vector2) -> bool: return sim.footprint(sim.core.pos + h, 3).intersects(cells)):
 			continue
 		var at := Vector2(cells.position) + Vector2(cells.size) / 2.0
@@ -118,7 +127,7 @@ func _spot(sim: Mission, kind: String, mid: Vector2) -> Vector2:
 func _set_guns(sim: Mission, lit: int) -> bool:
 	var home := 0
 	for t: Dictionary in sim.turrets + sim.units:
-		if (t.get("of", "") == "gun" or (t.kind == "nest" or t.kind == "whip_worm" and t.moded)) and t.pos.distance_to(sim.core.pos) < 24.0:
+		if (t.get("of", "") == "gun" or t.has("rank") and _planted(sim, t)) and t.pos.distance_to(sim.core.pos) < 24.0:
 			home += 1
 	var want := int(sim.clock > 90.0) + int(sim.clock > 140.0) + int(sim.clock > 330.0) + int(sim.clock > 500.0) + int(sim.clock > 700.0) + int(sim.clock > 800.0)
 	var kinds: Array = sim.who.guns.map(func(g: Dictionary) -> String: return g.get("kind", g.get("unit")))
@@ -167,7 +176,7 @@ func _command(sim: Mission) -> void:
 		if foes.size() >= 3:
 			goal = foes[0].pos
 	for u: Dictionary in all:
-		var siege: bool = D.stats(u.kind).has("mode") and u.kind in ["howitzer", "iron_sergeant"]
+		var siege: bool = D.stats(u.kind).has("mode") and u.kind in ["howitzer", "iron_sergeant", "snapmine"]
 		var dug: bool = sim.phase != "day" and u.pos.distance_to(l.pos) < 7.0
 		if siege and u.moded != dug and u.shift <= 0.0:
 			sim.set_mode(u.id, dug)
@@ -236,8 +245,22 @@ func _call(sim: Mission) -> void:
 		for mid: Vector2 in [sim.lantern.pos, sim.core.pos]:
 			var at := Vector2.INF
 			match p.id:
-				"shelling", "fog":
-					at = _crowd(sim, mid, 14.0, p.radius, 8)
+				"shelling", "fog", "slag", "lance":
+					at = _crowd(sim, mid, 14.0, p.radius, 8 if p.id != "lance" else 5)
+				"still":
+					at = _crowd(sim, mid, 10.0, p.radius, 14)
+				"relight":
+					var shells := Knacks.husks_at(sim, mid, 14.0)
+					if shells.size() >= 2 and sim.copper >= shells[0].copper * 2:
+						at = shells[0].pos
+				"hedge":
+					at = _crowd(sim, mid, 11.0, 2.5, 9)
+					if at != Vector2.INF:
+						at = at.lerp(mid, 0.35)
+				"spring":
+					var sore := sim.units.filter(func(u: Dictionary) -> bool: return u.pos.distance_to(mid) < 9.0 and u.hp < u.max_hp * 0.6)
+					if sore.size() >= 5:
+						at = sore[0].pos
 				"bribe":
 					at = _crowd(sim, mid, 12.0, p.radius, 10)
 				"summon", "rain":

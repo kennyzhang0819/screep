@@ -11,10 +11,12 @@ const Works := preload("res://sim/mission_works.gd")
 const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
+const Knacks := preload("res://sim/mission_knacks.gd")
 const Hud := preload("res://view/mission_hud.gd")
 const Minimap := preload("res://view/minimap.gd")
 const Night := preload("res://view/night.gd")
 const Land := preload("res://view/land.gd")
+const KnackView := preload("res://view/mission_knacks.gd")
 
 signal won(time: float, stars: int)
 
@@ -44,6 +46,7 @@ var hud := Hud.new()
 var minimap := Minimap.new()
 var night := Night.new()
 var land := Land.new()
+var knacks := KnackView.new()
 var alarms: Array = [] # {pos (tiles), t}: what the small map points at
 var picked_power := -1 # the power a click is waited for
 var picked_kind := "" # and the building
@@ -67,6 +70,7 @@ var _ending := 0.0 # seconds since the mission was won or lost
 
 func _ready() -> void:
 	hud.v = self
+	knacks.v = self
 	minimap.v = self
 	settings.keys = KEYS
 	super()
@@ -84,6 +88,15 @@ func _new_sim(game_seed: int) -> Squad:
 func _exit_tree() -> void:
 	super()
 	Flair.dress("")
+
+
+## A commander's people are of no pack.
+func unit_tags(u: Dictionary) -> Array:
+	return super(u).slice(0, -1)
+
+
+func marks_of(u: Dictionary, chip: Callable) -> Array:
+	return knacks.on_card(u, chip)
 
 
 ## What this commander calls a kind.
@@ -233,12 +246,16 @@ func _lamps() -> Array:
 		if not u.is_empty():
 			out.append([u.pos, 3.5])
 	out.append([m.nest, 6.0])
+	for l: Dictionary in m.lances:
+		out.append([l.pos, 5.0])
 	return out + land.lamps
 
 
 func _take_events() -> void:
 	for e: Dictionary in sim.events:
 		var at := px(e.pos) if e.has("pos") else Vector2.ZERO
+		if knacks.event(e):
+			continue
 		match e.type:
 			"landed":
 				_open_pods.append({"pos": e.pos, "t": 0.0})
@@ -505,7 +522,7 @@ func _own_click(p: Vector2, shift: bool) -> void:
 	match mode:
 		"power":
 			if not m.power(picked_power, p):
-				why = "Nobody to raise there" if m.who.powers[picked_power].id == "raise" else "Not there"
+				why = {"raise": "Nobody to raise there", "spring": "Nobody to heal there", "relight": "copper" if not Knacks.husks_at(m, p, m.who.powers[picked_power].radius).is_empty() else "No shell there"}.get(m.who.powers[picked_power].id, "Not there")
 			shift = false
 		"place":
 			why = Works.bar_place(m, picked_kind)
@@ -546,7 +563,7 @@ func _find_ghost() -> void:
 	ghost = {}
 	if mode != "place" or _over_ui(_mouse):
 		return
-	var e: Dictionary = M.BUILDINGS[picked_kind]
+	var e: Dictionary = M.setup(m.who, picked_kind)
 	var p := board_at(_mouse)
 	var at := Works.site(m, picked_kind, p, 0.0 if _laying else M.PLACE_SNAP)
 	var ok := at.x >= 0.0
@@ -555,19 +572,19 @@ func _find_ghost() -> void:
 		at = Vector2(cells.position) + Vector2(cells.size) / 2.0
 	ghost = {"at": at, "ok": ok, "more": 0.0, "rank": 0.0, "lifts": lifted(e, at)}
 	for h: Dictionary in _lifters(e.of):
-		if Works.in_ring(h.kind, h.pos, at):
-			ghost.more += M.BUILDINGS[h.kind].ring.get("more", 0.0)
-			ghost.rank += M.BUILDINGS[h.kind].ring.get("rank", 0.0)
+		if Works.in_ring(m, h.kind, h.pos, at):
+			ghost.more += M.setup(m.who, h.kind).ring.get("more", 0.0)
+			ghost.rank += M.setup(m.who, h.kind).ring.get("rank", 0.0)
 
 
 ## The halls whose rings lift buildings of this sort.
 func _lifters(of: String) -> Array:
-	return Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.BUILDINGS[h.kind].get("ring", {}).get("on", "") == of)
+	return Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.setup(m.who, h.kind).get("ring", {}).get("on", "") == of)
 
 
 ## What the ring of a hall lifts when it stands at `at`.
 func lifted(e: Dictionary, at: Vector2) -> Array:
-	return m.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == e.ring.on and Works.in_ring(e.kind, at, t.pos)) if e.has("ring") else []
+	return m.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == e.ring.on and Works.in_ring(m, e.kind, at, t.pos)) if e.has("ring") else []
 
 
 ## Where the base sends whom it rolls: a point, or after the Lantern.
@@ -679,6 +696,7 @@ func _draw_fixed(base: Transform2D) -> void:
 			Pix.ring(self, at, b.radius * TILE, Color(tone, 0.4), 1)
 			if b.t > 0.0:
 				Pix.arc(self, at, b.radius * TILE, -PI / 2.0, TAU * b.t / b.time, tone, 2)
+	knacks.under(base)
 
 
 ## The ground everything we have built stands on: plates that run into one another where buildings stand side by side.
@@ -759,7 +777,7 @@ func _icon(ci: CanvasItem, kind: String, at: Vector2, size: float) -> void:
 	if Sprites.pixel(kind) != null or Sprites.glyph(kind) != "":
 		super(ci, kind, at, size)
 		return
-	var t := Fluent.texture(HOUSE_GLYPH.get(M.BUILDINGS.get(kind, {}).get("of", kind), "🗼"), size * Sprites.screen_scale(ci))
+	var t := Fluent.texture(HOUSE_GLYPH.get(M.setup(m.who, kind).get("of", kind), "🗼"), size * Sprites.screen_scale(ci))
 	if t != null:
 		ci.draw_texture_rect(t, Rect2(at - Vector2.ONE * size / 2.0, Vector2.ONE * size), false)
 
@@ -771,7 +789,11 @@ func _lantern_at() -> Vector2:
 
 func _draw_house(t: Dictionary, base: Transform2D) -> void:
 	if not t.has("of"):
-		_draw_turret(t, base) # a piece of a Warden's wall
+		if Rich.art("stone") != "stone": # a wall as his own people raise it, up in a moment and gone in one
+			var up := minf(1.0, minf((t.get("whole", t.life) - t.life) * 5.0, t.life * 3.0)) if t.life < INF else 1.0
+			Rich.draw(self, "stone", "idle", t.id, px(t.pos) + Vector2(0, (1.0 - up) * 10 * T), false, base, Color(1, 1, 1, clampf(up * 2.0, 0.0, 1.0)))
+		else:
+			_draw_turret(t, base) # a piece of a Warden's wall
 		return
 	var at := px(t.pos)
 	match t.get("of", ""):
@@ -799,12 +821,12 @@ func _draw_growing(t: Dictionary, at: Vector2, base: Transform2D) -> void:
 	if not Rich.on:
 		_rich("", "", 0.0, at, base, "🥚")
 		return
-	if t.has("unit"):
+	if t.has("unit") and m.who.id == "shepherd":
 		# It stirs faster the nearer it is to hatching.
 		var beat := roundf(sin(_time * (4.0 + 10.0 * t.built)) * (0.6 + t.built))
 		Rich.draw(self, "brood_egg", "idle", int(_time * (4.0 + 8.0 * t.built)), at + Vector2(beat, 0.0) * T, false, base)
 		return
-	if m.who.id != "shepherd" and t.built < 0.5:
+	if m.who.id not in ["shepherd", "gardener"] and t.built < 0.5:
 		var k: float = t.built / 0.5
 		Pix.oval(self, at + Vector2(0, 6 * T), TILE * 0.5 * k, TILE * 0.2 * k, Color(0, 0, 0, 0.35))
 		at.y -= (1.0 - k * k) * TILE * 9.0
@@ -905,6 +927,7 @@ func _draw_board() -> void:
 	mode = was
 	draw_set_transform_matrix(fx.base)
 	_draw_falling()
+	knacks.over()
 	for w: Dictionary in _wisps:
 		var k: float = w.t / 0.9
 		var p: Vector2 = w.p - Vector2(sin(w.t * 9.0 + w.p.x) * 4.0, k * TILE * 1.3)
@@ -956,10 +979,10 @@ func _draw_orders() -> void:
 			Pix.ring(self, at, TILE * 0.5, AMBER, 1, 0.5)
 	for id: int in sites:
 		var w := m.find(id)
-		var ring: Dictionary = M.BUILDINGS.get(w.get("kind", ""), {}).get("ring", {})
+		var ring: Dictionary = M.setup(m.who, w.get("kind", "")).get("ring", {})
 		if not ring.is_empty() and sites.size() == 1:
 			Pix.ring(self, px(w.pos), ring.reach * TILE, AMBER, maxi(1, roundi(0.7 / zoom)))
-			_draw_lifted(lifted(M.BUILDINGS[w.kind], w.pos))
+			_draw_lifted(lifted(M.setup(m.who, w.kind), w.pos))
 		if w.has("rally"):
 			var to: Vector2 = px(Works.rally_point(m))
 			Pix.line(self, px(w.pos), to, Color(AMBER, 0.35))
@@ -980,10 +1003,10 @@ func _draw_site() -> void:
 			draw_rect(r, Color(_livery(), 0.13))
 	if ghost.is_empty():
 		return
-	var e: Dictionary = M.BUILDINGS[picked_kind]
+	var e: Dictionary = M.setup(m.who, picked_kind)
 	var thin := maxi(1, roundi(0.7 / zoom))
 	for h: Dictionary in _lifters(e.of):
-		Pix.ring(self, px(h.pos), M.BUILDINGS[h.kind].ring.reach * TILE, AMBER, thin)
+		Pix.ring(self, px(h.pos), M.setup(m.who, h.kind).ring.reach * TILE, AMBER, thin)
 	if e.has("ring"):
 		Pix.ring(self, px(ghost.at), e.ring.reach * TILE, AMBER, thin)
 		_draw_lifted(ghost.lifts)

@@ -1,0 +1,55 @@
+{
+  "name": "The Gardener",
+  "title": "Whoever stands still takes root",
+  "rule": "A plant that has stood still for {roots.after} s takes root: shooters reach {roots.range} tiles farther, and all of them heal {roots.heal%} of their health a second. A step tears them out.",
+  "color": "f886aa",
+  "show": ["ironbark", "sun_reed", "root_smith", "thornblade", "twinbud"],
+  "names": {"elder_bloom": "The Elder Bloom"},
+  "roots": {"after": 2.0, "range": 1.5, "heal": 0.012, "cut": 0.0},
+  "hero": {"kind": "root_smith", "at": 1.0, "back": 40, "levels": [], "hp": 1.6, "text": "Builds with his own hands: briars that shoot, wherever he stands."},
+  "start": {"copper": 400, "oil": 0, "units": {"twinbud": 4}},
+  "core": {"kind": "mother_tree", "name": "Mother Tree", "hp": 4000},
+  "faces": {"twinbud": 2, "thornblade": 2},
+  "rolls": [
+    {"id": "sowing", "name": "Sowing", "icon": "icon_muster", "copper": 250, "time": 9, "reels": 3, "main": true, "desc": "A lot for every reel: Twinbuds come in twos. Three of a kind come a rank higher."},
+    {"id": "great", "name": "Old Growth", "icon": "icon_heavy", "copper": 220, "oil": 70, "time": 11, "reels": 1, "faces": {"sun_reed": 1, "ironbark": 1, "dew_lens": 1}, "desc": "One reel with nothing small on it."},
+    {"id": "seed", "name": "Stray Seed", "icon": "icon_die", "copper": 80, "time": 5, "reels": 1, "desc": "One reel of the Sowing."}
+  ],
+  "nodes": {"copper": "root_digger", "oil": "sap_pump"},
+  "houses": [
+    {"kind": "bulb_bed", "name": "Bulb Bed", "copper": 120, "more": 30, "time": 8, "faces": {"bulb": 1}},
+    {"kind": "spore_bed", "name": "Spore Bed", "copper": 140, "oil": 20, "more": 35, "time": 10, "faces": {"sporecaller": 0.8}},
+    {"kind": "bark_grove", "name": "Bark Grove", "copper": 160, "oil": 30, "more": 40, "time": 10, "faces": {"ironbark": 0.7}},
+    {"kind": "reed_pool", "name": "Reed Pool", "copper": 170, "oil": 50, "more": 40, "time": 10, "faces": {"sun_reed": 0.35, "dew_lens": 0.35}}
+  ],
+  "halls": [
+    {"kind": "honey_tree", "name": "Honey Tree", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work half as fast again."},
+    {"kind": "bower", "name": "Bower", "copper": 260, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34}, "gives": ["deep"], "desc": "One in three plants from the houses in its range comes a rank higher. Whoever has taken root takes 30% less damage."},
+    {"kind": "seedbed", "name": "Seedbed", "copper": 320, "oil": 80, "time": 14, "reels": 1, "desc": "One more reel on every Sowing."},
+    {"kind": "old_stump", "name": "Old Stump", "copper": 280, "oil": 90, "time": 14, "gives": ["weapons", "armor", "tall"], "desc": "All plants deal 15% more damage, and every hit on them does 1 less. Once rooted, shooters reach 3 tiles farther."}
+  ],
+  "roster": [
+    {"kind": "twinbud", "n": 2},
+    {"kind": "thornblade"},
+    {"kind": "bulb"},
+    {"kind": "sporecaller"},
+    {"kind": "ironbark"},
+    {"kind": "dew_lens"},
+    {"kind": "sun_reed"}
+  ],
+  "guns": [
+    {"unit": "glass_bud", "name": "Glass Bud", "copper": 100, "time": 8},
+    {"unit": "heartwood", "name": "Heartwood", "copper": 170, "oil": 40, "time": 12}
+  ],
+  "powers": [
+    {"id": "hedge", "name": "Hedgerow", "kind": "stone", "cd": 55, "first": 60, "aim": true, "radius": 1.6, "len": 6.0, "hp": 3300, "time": 18, "text": "A hedge {len} tiles long with {hp} health shoots up across their way, anywhere on the map, and stands for {time} s."},
+    {"id": "spring", "name": "Second Spring", "icon": "icon_mend", "cd": 75, "first": 120, "aim": true, "radius": 4.5, "heal": 0.6, "text": "Every plant within {radius} tiles of a spot, anywhere on the map, gets {heal%} of its health and all of its bark back."},
+    {"id": "summon", "name": "The Elder Bloom", "kind": "elder_bloom", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60, "text": "The Elder Bloom comes up anywhere on the map and fights for {stay} s."}
+  ],
+  "upgrades": [
+    {"id": "weapons", "all": {"dmg": 0.15}},
+    {"id": "armor", "all": {"armor": 1}},
+    {"id": "tall", "roots": {"range": 3.0}},
+    {"id": "deep", "roots": {"cut": 0.3}}
+  ]
+}

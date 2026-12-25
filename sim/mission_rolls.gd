@@ -51,7 +51,7 @@ static func faces(sim: RefCounted, id: String) -> Array:
 	for k: String in own:
 		out.append([k, float(own[k]), -1, 0.0])
 	for t: Dictionary in Works.standing(sim, "house"):
-		var e: Dictionary = M.BUILDINGS[t.kind]
+		var e: Dictionary = M.setup(sim.who, t.kind)
 		if not feeds(e, r):
 			continue
 		for k: String in e.get("faces", {}):
@@ -80,7 +80,7 @@ static func reels(sim: RefCounted, id: String) -> int:
 	var r := entry(sim, id)
 	var n: int = r.reels
 	for t: Dictionary in Works.standing(sim, "hall") if r.get("main", false) else []:
-		n += M.BUILDINGS[t.kind].get("reels", 0)
+		n += M.setup(sim.who, t.kind).get("reels", 0)
 	return n
 
 

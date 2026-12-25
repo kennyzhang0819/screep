@@ -6,7 +6,7 @@ const D := preload("res://sim/squad_defs.gd")
 const COMMANDER_DIR := "res://data/commanders/"
 const MISSION_DIR := "res://data/missions/"
 const MAP_DIR := "res://data/missions/maps/" # the land of each mission, written by tools/maps/
-const COMMANDER_IDS := ["marshal", "shepherd", "fence"]
+const COMMANDER_IDS := ["marshal", "shepherd", "fence", "stoker", "architect", "gardener"]
 const FIRST_MISSION := "lantern_road"
 ## How many zombies come, by difficulty: a share of what the mission says.
 const LEVELS := [{"name": "Casual", "horde": 0.6}, {"name": "Normal", "horde": 1.0}, {"name": "Hard", "horde": 1.45}]
@@ -49,8 +49,6 @@ const POD_HOLDS := 4 # small troops to a pod
 
 static var COMMANDERS := {}
 static var MISSIONS := {}
-## Every building a commander can own: kind -> its entry, with `of` (core, node, house, hall or gun) and whose it is.
-static var BUILDINGS := {}
 
 
 static func _static_init() -> void:
@@ -58,12 +56,15 @@ static func _static_init() -> void:
 		var c: Dictionary = _whole(JSON.parse_string(FileAccess.get_file_as_string(COMMANDER_DIR + id + ".json")))
 		c.id = id
 		COMMANDERS[id] = c
-		_own(id, "core", c.core)
+		# Every building of his, by the kind it is or the unit it turns into, with `of` (core, node, house, hall or gun).
+		# They are his alone: two commanders may both set up a mortar.
+		c.buildings = {}
+		_own(c, "core", c.core)
 		for what: String in c.nodes:
-			_own(id, "node", NODES[what].merged({"kind": c.nodes[what], "digs": what}))
+			_own(c, "node", NODES[what].merged({"kind": c.nodes[what], "digs": what}))
 		for of: String in ["house", "hall", "gun"]:
 			for e: Dictionary in c[of + "s"]:
-				_own(id, of, e)
+				_own(c, of, e)
 	for f: String in DirAccess.get_files_at(MISSION_DIR):
 		if f.ends_with(".json"):
 			var m: Dictionary = _whole(JSON.parse_string(FileAccess.get_file_as_string(MISSION_DIR + f)))
@@ -72,14 +73,14 @@ static func _static_init() -> void:
 			MISSIONS[m.id] = m
 
 
-static func _own(id: String, of: String, e: Dictionary) -> void:
-	var b := e.merged({"of": of, "whose": id, "wide": WIDE.get(of, 1), "copper": 0, "oil": 0, "more": 0})
+static func _own(who: Dictionary, of: String, e: Dictionary) -> void:
+	var b := e.merged({"of": of, "wide": WIDE.get(of, 1), "copper": 0, "oil": 0, "more": 0})
 	if STURDY.has(of):
 		b.merge({"hp": STURDY[of]})
 	if of == "hall":
 		b.max = 1
 	b.r = b.wide * 0.5 + 0.05 if b.wide > 1 else 0.45
-	BUILDINGS[b.get("kind", b.get("unit"))] = b
+	who.buildings[b.get("kind", b.get("unit"))] = b
 
 
 ## JSON gives every number as a float. Those under these keys are counted with, so they become ints, all the way
@@ -110,14 +111,14 @@ static func name_of(who: Dictionary, kind: String) -> String:
 	return who.get("names", {}).get(kind, D.UNITS[kind].name)
 
 
-## The entry of a building a commander can set up, by the kind it is or the unit it turns into, or {}.
+## The entry of a building of a commander's, by the kind it is or the unit it turns into, or {}.
 static func setup(who: Dictionary, kind: String) -> Dictionary:
-	return BUILDINGS[kind] if BUILDINGS.has(kind) and BUILDINGS[kind].whose == who.id and BUILDINGS[kind].of != "core" else {}
+	return who.buildings.get(kind, {})
 
 
 ## The kinds of one sort (node, house, hall, gun) a commander can set up, in the order of their buttons.
 static func setups(who: Dictionary, of: String) -> Array:
-	return BUILDINGS.keys().filter(func(k: String) -> bool: return BUILDINGS[k].whose == who.id and BUILDINGS[k].of == of)
+	return who.buildings.keys().filter(func(k: String) -> bool: return who.buildings[k].of == of)
 
 
 static func upgrade(who: Dictionary, id: String) -> Dictionary:

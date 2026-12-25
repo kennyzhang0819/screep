@@ -2,13 +2,15 @@ extends "res://sim/squad.gd"
 ## A mission: one commander, one big map to build a town on, and a script of days and nights, on the squad's own
 ## rules for bodies, orders, abilities and zombies. The map is a single room, so nobody is shut in.
 ## Commands on top of the squad's: roll_for, cancel, place, scrap, power, set_rally, hold_lantern. The rest lives in
-## mission_works.gd (the town), mission_rolls.gd (whom the base rolls), mission_plot.gd (the script) and mission_powers.gd.
+## mission_works.gd (the town), mission_rolls.gd (whom the base rolls), mission_plot.gd (the script), mission_powers.gd and
+## mission_knacks.gd (what only one commander does).
 
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
 const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
+const Knacks := preload("res://sim/mission_knacks.gd")
 
 const LOOKS := 8 # ticks between two looks at whether a body can cut a corner
 const NEAR_ENOUGH := 0.36 # square of how close to a corner a body turns to the next one
@@ -32,6 +34,11 @@ var gathered := 0.0 # souls in the whole mission
 var waits := PackedFloat64Array() # seconds until each power can be used again
 var pods: Array = [] # on their way down, {pos, t, time, units, stay}
 var shells: Array = [] # still to fall, {pos, t, power}
+var knack := {} # what this commander alone does, with what he knows laid over it (mission_knacks.gd)
+var husks: Array = [] # shells of fallen machines, {kind, pos, face, rank, t, time, copper}
+var threads: Array = [] # lines that hold a web together, [id, id]
+var feeders := PackedVector2Array() # where Heartwoods stand
+var lances: Array = [] # pillars of light, {pos, t, time, radius, dps, speed}
 var leaving: Array = [] # ids of units that go again, with `leaves` seconds left
 
 var phase := "day" # day, night or last
@@ -69,6 +76,7 @@ func begin(commander: String, mission := M.FIRST_MISSION, difficulty := 1, game_
 	state = "wave" # the squad's rules for battle hold from start to end
 	Works.open(self)
 	Powers.open(self)
+	Knacks.open(self)
 	Plot.open(self)
 	_index()
 	events.clear()
@@ -452,6 +460,8 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 			dmg = maxf(1.0, dmg - x.armor)
 		elif x.get("firm", 0.0) > 0.0:
 			dmg *= 1.0 - Works.gift(self, "entrench", "cut")
+		else:
+			dmg *= 1.0 - Knacks.cut(self, x)
 	super(x, dmg, from)
 
 
@@ -471,7 +481,11 @@ func _reap() -> void:
 			_claim(t.cells, false)
 			Works._teach(self, t, -1)
 			fell = true
+	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
 	super()
+	for u: Dictionary in down:
+		if u.hp <= 0.0: # nobody got it back on its feet
+			Knacks.fell(self, u)
 	if fell:
 		Works.relift(self)
 	Works.count_losses(self)
@@ -480,9 +494,17 @@ func _reap() -> void:
 		events.append({"type": "over", "won": false, "pos": core.pos if core.hp <= 0.0 else lantern.pos, "why": "core" if core.hp <= 0.0 else "lantern"})
 
 
+func reach(u: Dictionary, s: Dictionary) -> float:
+	return super(u, s) + Knacks.reach(self, u, s)
+
+
+func fed(u: Dictionary) -> float:
+	return super(u) if Knacks.fed(self, u) else 0.0
+
+
 ## How hard a gun of ours hits.
 func turret_power(t: Dictionary) -> float:
-	return super(t) * (1.0 + (t.lift.more if t.has("lift") else 0.0))
+	return super(t) * (1.0 + (t.lift.more if t.has("lift") else 0.0) + Knacks.lit(self, t))
 
 
 # --- commands ---
@@ -544,6 +566,7 @@ func step() -> void:
 			x.was = x.pos
 	_move_bugs()
 	_passives()
+	Knacks.tick(self)
 	_move_units()
 	Works.tick(self)
 	Rolls.tick(self)

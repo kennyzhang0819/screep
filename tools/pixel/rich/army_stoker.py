@@ -79,34 +79,6 @@ def claw(f, x, y, deg, L, W, gape=0.3, dark=0.0):
             f.dot(STEEL, 5, (round(q[0] + s * W * 0.32 * math.sin(b)), round(q[1] - s * W * 0.32 * math.cos(b))))
 
 
-# --- the tick: digs, hauls, builds ---------------------------------------------------------------------------
-def tick(t=0.0, d=(0, 0), i=None, bite=0.2, dip=0):
-    f = Fig()
-    x, y = d
-    G = 15
-    feet = ((1, 0.5), (7.5, 0.0), (13, 0.5))
-    for n, (fx, ph) in enumerate(feet):
-        dx, up = step(i, ph + 0.5, stride=1.6, lift=2) if i is not None else (0, 0)
-        leg(f, (5.5 + n * 2 + x, 10 + y), (fx + 1 + dx, G - up), 2.4, 0.8, 1, False)
-    claw(f, 11 + x, 10 + y + dip, 10 + dip * 9, 5.4, 2.6, bite, 0.6)
-    f.ball(7.5 + x, 9.5 + y, 5.2, 3.4, IRON, lo=1, hi=3)
-    melt(f, 6 + x, 9.6 + y, 2.2, 1.4, t, False)
-    shell(f, 9.5 + x, 7.6 + y, 187, 9, 6.2, 1.5, 2.7, False)
-    shell(f, 12.5 + x, 8 + y, 200, 8, 5.6, 1.5, 3.1, True, t)
-    slit(f, 11 + x, 9 + y, 2, t)
-    for n, (fx, ph) in enumerate(feet):
-        dx, up = step(i, ph, stride=1.6, lift=2) if i is not None else (0, 0)
-        leg(f, (5 + n * 2.6 + x, 11 + y), (fx + dx, G - up), 1.8, 0.9, 0, False)
-    claw(f, 11.5 + x, 11 + y + dip, 14 + dip * 9, 6, 3, bite)
-    return f
-
-
-def ticks():
-    A = {"idle": [tick(k / 4.0, (0, (0, 0, 1, 1)[k])) for k in range(4)], "walk": [tick(k / 8.0, (0, (0, -1, 0, 0)[k % 4]), k) for k in range(8)],
-         "loop": [tick(k / 7.0, (a, 0), None, g, p) for k, (a, g, p) in enumerate(((-1, 0.9, -1), (-2, 1.1, -2), (-2, 1.1, -2), (1, 0.9, 1), (2, 0.0, 3), (2, 0.1, 3), (0, 0.4, 1)))]}
-    return A, (16, 11), {}
-
-
 # --- the ant lion: two jaws over a pit -----------------------------------------------------------------------
 def antlion(t=0.0, d=(0, 0), gape=1.0, i=None, buried=False):
     f = Fig()
@@ -142,7 +114,7 @@ def antlions():
     A = {"idle": [antlion(k / 4.0, (0, (0, 0, 1, 1)[k]), 0.85) for k in range(4)], "walk": [antlion(k / 8.0, (0, (0, -1, 0, 0)[k % 4]), 0.6, k) for k in range(8)],
          "s_idle": [antlion(k / 4.0, (0, 0), 1.0 + 0.06 * wave(k / 4.0), None, True) for k in range(4)], "s_wind": [antlion(0.1, (0, 0), 1.25, None, True)],
          "s_hit": [antlion(0.4, (0, -1), -0.25, None, True), antlion(0.6, (0, -1), -0.2, None, True), antlion(0.8, (0, 0), 0.3, None, True)], "s_rest": [antlion(0.9, (0, 0), 0.6, None, True)],
-         "wind": [antlion(0.1, (0, 0), 1.2)], "hit": [antlion(0.4, (0, -1), -0.25), antlion(0.6, (0, 0), -0.1), antlion(0.8, (0, 0), 0.4)]}
+         "s_hold": [antlion(0.0, (0, 0), 1.0, None, True)], "wind": [antlion(0.1, (0, 0), 1.2)], "hit": [antlion(0.4, (0, -1), -0.25), antlion(0.6, (0, 0), -0.1), antlion(0.8, (0, 0), 0.4)]}
     return A, (10, 3), {"s_tip": (10, 6)}
 
 
@@ -394,7 +366,7 @@ def firefly(t=0.0, d=(0, 0), beat=0, drop=None):
 def fireflies():
     A = {"idle": [firefly(k / 4.0, beat=k) for k in range(4)], "walk": [firefly(k / 4.0, beat=k) for k in range(4)], "wind": [firefly(0.1)],
          "hit": [firefly(0.3, (0, -1), 0, 0.0), firefly(0.5, (0, -1), 1, 0.5), firefly(0.8, (0, 0), 0, 1.0)]}
-    A["s_idle"], A["s_hit"] = A["idle"], A["hit"]
+    A["s_idle"], A["s_hit"], A["s_wind"], A["s_rest"] = A["idle"], A["hit"], A["wind"], [firefly(0.9, (0, 0), 1)]
     return A, (8, 42), {"s_tip": (8, 42)}
 
 
@@ -558,12 +530,15 @@ def crucibles():
     return A, tips[2], {"tips": tips}
 
 
+OWN = {"borer": "borer"}  # those nobody else has go by their own names
+
+
 def build():
-    from machines import aimed, stream_loop
-    for kind, n, cell, made, cx in (("tick", 18, 54, ticks(), 7.5), ("antlion", 20, 52, antlions(), 10), ("pillbug", 27, 85, stream_loop(aimed(pillbug, (14, 13), SNOUT, kick=1)), 14), ("borer", 34, 126, borers(), 26),
-                                    ("scorpion", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege"), 20), ("mantis", 52, 146, mantises(), 24), ("firefly", 44, 132, fireflies(), 25), ("crab", 64, 216, crabs(), 29),
-                                    ("crucible", 88, 232, crucibles(), 50)):
-        add("stoker_" + kind, n, cell, centred(made, n, cx))
+    from machines import aimed
+    for kind, n, cell, made, cx in (("snapmine", 20, 52, antlions(), 10), ("buggy", 27, 85, aimed(pillbug, (14, 13), SNOUT, kick=1), 14), ("borer", 34, 126, borers(), 26),
+                                    ("howitzer", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege"), 20), ("walker", 52, 146, mantises(), 24), ("bomber", 44, 132, fireflies(), 25), ("mammoth", 64, 216, crabs(), 29),
+                                    ("war_engine", 88, 232, crucibles(), 50)):
+        add(OWN.get(kind, "stoker_" + kind), n, cell, centred(made, n, cx))
 
 
-KINDS = ["stoker_" + k for k in ("tick", "antlion", "pillbug", "borer", "scorpion", "mantis", "firefly", "crab", "crucible")]
+KINDS = [OWN.get(k, "stoker_" + k) for k in ("snapmine", "buggy", "borer", "howitzer", "walker", "bomber", "mammoth", "war_engine")]

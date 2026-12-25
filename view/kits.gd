@@ -16,7 +16,7 @@ const CLOUD := 1.5 # seconds its cloud stands
 const DRONE := 13.0 # art pixels a drone flies over its shadow
 const LASH := 0.12 # seconds a tongue takes to reach its bug, after the wind-up
 const WIND := 0.16 # that wind-up, as long as Anim.CAST
-const RAY_STARS := {"kite_bloom": "ice", "dew_lens": "cyan", "snapvine": "red"}
+const RAY_STARS := {"kite_bloom": "ice", "dew_lens": "cyan", "snapvine": "red", "prism": "cyan"}
 const CIRCLE := Color("ffd45e")
 const SIGHT := Color("ff9d2e")
 const LIFT := Color("55a4f4")
@@ -33,7 +33,7 @@ const RAYS := {
 	"leaf": [Color("1f5132"), Color("66b84e"), Color("ecf9ac")], "pink": [Color("8b2766"), Color("f58bb4"), Color("fff0f2")],
 	"purple": [Color("3a2170"), Color("9563dc"), Color("f4e0ff")], "fire": [Color("a82a14"), Color("ff9d2e"), Color("fffbd2")],
 	"kite_bloom": [Color("1f3a94"), Color("55a4f4"), Color("eefcff")], "dew_lens": [Color("12527c"), Color("45c3d8"), Color("ffffff")],
-	"snapvine": [Color("77172f"), Color("dc4350"), Color("ffe88a")],
+	"snapvine": [Color("77172f"), Color("dc4350"), Color("ffe88a")], "prism": [Color("e4609f"), Color("76e9f0"), Color("ffffff")],
 	"red": [Color("77172f"), Color("ea5a47"), Color("ffe0bd")], "ice": [Color("3a6fae"), Color("a6d8f6"), Color("ffffff")],
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
@@ -207,8 +207,9 @@ func event(e: Dictionary) -> bool:
 		"hit":
 			if e.kind == "bomber" and Rich.on:
 				# Only its deployed gun hits a single bug: a pillar of light comes down on it.
-				v.atk._fxs("column", at, 0.3, {"name": "cyan", "s": 9.0})
-				v.atk.blast(at, TILE * 0.8, "cyan")
+				var tone: String = v.atk.LOOK.bomber.dust
+				v.atk._fxs("column", at, 0.3, {"name": tone, "s": 9.0})
+				v.atk.blast(at, TILE * 0.8, tone)
 				return true
 		"shoot":
 			if e.get("drone", false):
@@ -298,8 +299,9 @@ func _boom(e: Dictionary, at: Vector2) -> bool:
 			_shell(_lance if _lance != Vector2.INF else at - Vector2(0, TILE), at, maxf(r, TILE * 1.1))
 			return true
 		"bomber":
-			v.atk._fxs("boom_s", at, 0.4, {"name": "cyan"})
-			v.atk.dust(at, "cyan", 8, 180.0, {"life": 0.4})
+			var tone: String = v.atk.LOOK.bomber.dust
+			v.atk._fxs("boom_s", at, 0.4, {"name": tone})
+			v.atk.dust(at, tone, 8, 180.0, {"life": 0.4})
 			return true
 		"raider":
 			v.atk.blast(at, r * 0.8, "fire")
@@ -405,7 +407,8 @@ func tick(dt: float) -> void:
 	for s: Dictionary in _sweeps:
 		if room > 0.0:
 			var p: Vector2 = (s.a as Vector2).lerp(s.b, s.t / s.life)
-			v.atk.dust(p, "fire", 3, 110.0, {"life": 0.5, "lift": -60.0, "wide": 5.0})
+			var tone := _ray_name({"kind": s.kind}, "fire")
+			v.atk.dust(p, RAY_STARS.get(tone, tone), 3, 110.0, {"life": 0.5, "lift": -60.0, "wide": 5.0})
 			if randf() < 0.5:
 				v.atk._part("curl", p, Vector2(randf_range(-20, 20), -50), 0.35, {"drag": 1.0, "g": -20.0, "rot": Rich.fx_row("curl", "fire") * 3 + randi() % 3})
 
@@ -808,7 +811,7 @@ static func _heat(u: Dictionary, s: Dictionary) -> float:
 
 static func _ray_name(u: Dictionary, other := "cyan") -> String:
 	var L: Dictionary = preload("res://view/flair.gd").LOOK.get(u.kind, {})
-	var name: String = u.kind if RAYS.has(u.kind) else L.get("ray", L.get("dust", other))
+	var name: String = L.get("ray", u.kind if RAYS.has(u.kind) else L.get("dust", other))
 	return "fire" if u.get("aligned", 0.0) > 0.0 else name if RAYS.has(name) else other
 
 

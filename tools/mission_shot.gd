@@ -5,7 +5,7 @@ extends SceneTree
 ##   [group=N:SELECT/...] [refuse=WHY] [rich=1] [win=WxH] [level=N] [say=0]
 ## `order` puts rolls on order, `build` sets up so many of a kind where the scripted player would, `spin` turns the first roll that far, `group` sets control groups, `rich` hands out copper and oil.
 ## The scripted player plays `seconds` of it first, or on from a state tools/mission_trace.gd saved (`from`).
-## `out.png` may be `brief` for the page where a commander is picked: `-- out.png brief`.
+## `-- out.png brief [pick=COMMANDER]` is the page where one is picked.
 
 const View := preload("res://view/mission_view.gd")
 const Bot := preload("res://sim/mission_bot.gd")
@@ -34,6 +34,7 @@ func _initialize() -> void:
 	var out := args[0] if args.size() > 0 else "user://mission_shot.png"
 	if args.size() > 1 and args[1] == "brief":
 		var brief: Node2D = load("res://view/briefing.gd").new()
+		brief.picked = opts.get("pick", "")
 		root.add_child(brief)
 		for i in 30:
 			await process_frame
@@ -74,7 +75,7 @@ func _initialize() -> void:
 		m.oil = 1500
 	for one: String in opts.get("build", "").split(",", false):
 		var kind := one.get_slice(":", 0)
-		var e: Dictionary = M.BUILDINGS[kind]
+		var e: Dictionary = M.setup(m.who, kind)
 		for i in int(one.get_slice(":", 1)) if ":" in one else 1:
 			var had := [m.copper, m.oil]
 			m.copper = 9000

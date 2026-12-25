@@ -216,13 +216,6 @@ def lamp_hat(f, x, y, p):
     f.dot(L, lit(p), (x + 8, y + 3)); f.dot(L, 4, (x + 8, y + 2), (x + 9, y + 3)); f.dot(G, 4, (x + 7, y + 3), (x + 7, y + 2))
 
 
-def rigger():
-    """Digs, hauls and builds. The same coat, the levy's hat with a lamp on it."""
-    from missions import worker_anims
-    h = trooper(["233344", "lmmnno", "llmhno", "klmmno", "ghhihg"], list(INKS), patches((0, -1, KETTLE, *INKS), lamp_hat), sleeve=C, tool=HAMMER, back=RIG, robe=coat(C, None, long=3), cell=48)
-    return worker_anims(h, -52, (11, 12))
-
-
 def heavy(tool):
     return Human(HEAVY, BREAST, list(INKS), "iron", patches((1, 1, HELMET, *INKS)), leg=P, boot=P, glove="iron", tool=tool, back=reactor, pads=pauldrons, knee=G, cell=68)
 
@@ -240,7 +233,6 @@ def infantry():
     register("marshal_flamer", h, stream(h, grip=(12, 11), fore=5))
     h = soldier((0, -1, KETTLE, *INKS), ["233344", "233444", "123h34", "122334", "ghhihg"], sleeve="cloth", robe=coat("cloth", None), tool=CARBINE, back=BEDROLL)
     register("marshal_conscript", h, gun(h, grip=(11, 11), fore=4))
-    PACK.add("marshal_rigger", 18, 48, rigger(), (15, 8))
     h = heavy(LAUNCHER)
     register("marshal_sapper", h, gun(h, kick=3, fore=7, grip=(11, 11)))
 
@@ -504,7 +496,7 @@ def build():
     wear = {"steel": P, "iron": "mech_dark", "stone": "mech_dark", "gold": G, "red": C, "velvet": C, "orange": L, "fire": L, "leather": G}
     borrowed("marshal", ("mortar",), wear, structures.build)
     borrowed("marshal", ("autogun",), wear, humans_new.build)
-    borrowed("marshal", ("citadel", "pod_bay", "pod"), {**wear, "fire": "fire"}, missions.build)
+    borrowed("marshal", ("citadel", "pod"), {**wear, "fire": "fire"}, missions.build)
 
 
-KINDS = ["marshal_rigger", "marshal_archer", "marshal_guard", "marshal_medic", "marshal_flamer", "marshal_conscript", "marshal_sapper", "marshal_walker", "marshal_howitzer", "marshal_war_engine", "marshal_autogun", "marshal_mortar", "marshal_citadel", "marshal_pod_bay", "marshal_pod"]
+KINDS = ["marshal_archer", "marshal_guard", "marshal_medic", "marshal_flamer", "marshal_conscript", "marshal_sapper", "marshal_walker", "marshal_howitzer", "marshal_war_engine", "marshal_autogun", "marshal_mortar", "marshal_citadel", "marshal_pod"]

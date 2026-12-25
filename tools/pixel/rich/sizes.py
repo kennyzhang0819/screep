@@ -51,7 +51,8 @@ ZOMBIES = {
 TOWN = {
     "drill_yard": 1.4, "war_room": 1.4, "armory": 1.4, "milk_den": 1.35, "scent_post": 1.4, "brood_pit": 1.4, "bone_altar": 1.3,
     "tavern": 1.3, "clinic": 1.4, "chop_shop": 1.3,
-    "archer_range": 1, "puffer_pit": 1, "nurse_comb": 1,
+    "cast_pit": 1.4, "bellows": 1.4, "loom": 1.4, "orrery": 1.4, "seedbed": 1.4, "bower": 1.4,
+    "archer_range": 1, "puffer_pit": 1, "nurse_comb": 1, "bulwark_fold": 1, "bulb_bed": 1,
 }
 # The commanders' own looks (army_*.py) are drawn at their final size; these few reuse an older drawing.
 ARMIES = {"shepherd_whip_worm": 1.3, "shepherd_brood_pit": 1.4}

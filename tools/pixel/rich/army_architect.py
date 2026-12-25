@@ -86,28 +86,6 @@ def rays(f, x, y, deg, k, n=3):
             f.dot((ROSE, GLASS, GOLD)[i % 3], 5 if j < 2 + k * 2 else 4, (round(x + j * math.cos(a)), round(y + j * math.sin(a))))
 
 
-# --- the seed: gathers and builds ----------------------------------------------------------------------------
-def seed(t=0.0, d=(0, 0), open_=0.2, beam=0):
-    """A bud that floats; it works by opening and letting its light out."""
-    f = Fig()
-    x, y = 8 + d[0], 8 + d[1] + round(0.8 * wave(t))
-    for s, dk in ((-1, 0.6), (1, 0.0)):
-        leaf(f, x + s * 1.0, y + 4, -90 + s * (24 + 46 * open_), 11, 5.4, s * 2.0, 2.4 - dk + (0.6 if s > 0 else 0))
-    gem(f, x, y + 0.5, 8, 4.4, -90, t)
-    for s in (-1, 1):
-        leaf(f, x + s * 1.4, y + 5, -90 + s * (52 + 40 * open_), 9.5, 4.6, s * 2.2, 2.7 + 0.4 * s)
-    leaf(f, x, y + 4, 90, 6.5, 3.6, 0, 2.7)
-    if beam:
-        rays(f, x + 5, y + 4, 40, beam, 3)
-    return f
-
-
-def seeds():
-    A = {"idle": [seed(k / 4.0) for k in range(4)], "walk": [seed(k / 4.0, open_=0.05) for k in range(4)],
-         "loop": [seed(k / 7.0, (0, 0), o, b) for k, (o, b) in enumerate(((0.3, 0), (0.6, 0), (0.9, 1), (1.0, 2), (1.0, 1), (0.8, 2), (0.5, 0)))]}
-    return A, (14, 12), {}
-
-
 # --- the blade: two crescents and the spark between them ------------------------------------------------------
 def crescents(t=0.0, d=(0, 0), deg=0.0, apart=0.0, cut=0):
     """Two sickles of gold that chase each other round a splinter of glass. It has no front until it strikes."""
@@ -209,7 +187,8 @@ def halo(t=0.0, d=(0, 0), open_=0.5, on=0):
 
 
 def halos():
-    A = {"idle": [halo(k / 4.0, open_=0.35 + 0.1 * wave(k / 4.0)) for k in range(4)], "walk": [halo(k / 4.0, open_=0.15) for k in range(4)], "loop": [halo(k / 4.0, (0, 0), 1.0, 1 + k % 2) for k in range(4)]}
+    A = {"idle": [halo(k / 4.0, open_=0.35 + 0.1 * wave(k / 4.0)) for k in range(4)], "walk": [halo(k / 4.0, open_=0.15) for k in range(4)], "loop": [halo(k / 4.0, (0, 0), 1.0, 1 + k % 2) for k in range(4)],
+         "wind": [halo(0.1, (0, 0), 0.0)], "hit": [halo(0.2, (0, 0), 1.0, 2), halo(0.3, (0, 0), 0.9, 1), halo(0.4, (0, 0), 0.7)], "hold": [halo(0.0, open_=0.5)]}
     return A, (24, 15), {}
 
 
@@ -296,6 +275,7 @@ def herons():
         A["wind@%d" % n] = [heron(0.8, None, (0, 1), aim, 1)]
         A["hit@%d" % n] = [heron(0.4, None, (-1, 0), aim, 3), heron(0.6, None, (-1, 0), aim, 2), heron(0.8, None, (0, 0), aim)]
         A["hold@%d" % n] = [heron(0.0, None, (0, 0), aim)]
+    A["hold"] = A["hold@2"]
     return A, tips[2], {"tips": tips}
 
 
@@ -447,9 +427,9 @@ def seraphs():
 
 
 def build():
-    for kind, n, cell, made, cx in (("seed", 18, 52, seeds(), 8), ("crescents", 20, 60, crescent_anims(), 10), ("strider", 36, 108, striders(), 19.5), ("halo", 32, 88, halos(), 16), ("bulwark", 40, 124, bulwarks(), 20),
-                                    ("heron", 72, 160, herons(), 26), ("dial", 48, 136, dials(), 24), ("barque", 48, 160, barques(), 35), ("seraph", 88, 232, seraphs(), 50)):
+    for kind, n, cell, made, cx in (("thornblade", 20, 60, crescent_anims(), 10), ("bramble", 36, 108, striders(), 19.5), ("bulb", 32, 88, halos(), 16), ("ironbark", 40, 124, bulwarks(), 20),
+                                    ("sun_reed", 72, 160, herons(), 26), ("howitzer", 48, 136, dials(), 24), ("storm_lotus", 48, 160, barques(), 35), ("canopy_ark", 88, 232, seraphs(), 50)):
         add("architect_" + kind, n, cell, centred(made, n, cx))
 
 
-KINDS = ["architect_" + k for k in ("seed", "crescents", "strider", "halo", "bulwark", "heron", "dial", "barque", "seraph")]
+KINDS = ["architect_" + k for k in ("thornblade", "bramble", "bulb", "ironbark", "sun_reed", "howitzer", "storm_lotus", "canopy_ark")]

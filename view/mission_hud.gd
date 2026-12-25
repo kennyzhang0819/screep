@@ -244,7 +244,7 @@ func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var take := (room / n).floor().min(cut.size)
 	var size := take * n / s
 	var at := ((r.get_center() - size / 2.0) * s).round() / s
-	var from := cut.end.x - take.x if not M.BUILDINGS.has(kind) else cut.position.x + floorf((cut.size.x - take.x) / 2.0)
+	var from := cut.end.x - take.x if M.setup(v.m.who, kind).is_empty() else cut.position.x + floorf((cut.size.x - take.x) / 2.0)
 	v.ui.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, cut.position.y, take.x, take.y), tint)
 
 
@@ -378,6 +378,8 @@ func _draw_powers() -> void:
 			_shade(r, k)
 			Ui.float_text(ui, r.get_center(), str(ceili(m.waits[i])) if m.waits[i] < 100 else Mission.time_text(m.waits[i]), Ui.BODY, Color.WHITE)
 		Ui.float_text(ui, r.position + Vector2(9, 11), "ZXC"[i], Ui.TINY, Ui.TEXT)
+		if p.id == "relight" and not m.husks.is_empty(): # how many lie there
+			Ui.float_text(ui, r.end - Vector2(9, 10), str(m.husks.size()), Ui.BODY, DAY)
 		if souls:
 			Ui.text(ui, r.position + Vector2(CELL / 2.0, CELL - 9), str(p.souls), Ui.TINY, TEAL if why != "souls" else Ui.BAD.lightened(0.2))
 		v._hits.append([r, "power:%d" % i])
@@ -415,7 +417,7 @@ func _draw_money() -> void:
 func _draw_ghost() -> void:
 	if v.mode != "place" or v.ghost.is_empty():
 		return
-	var e: Dictionary = M.BUILDINGS[v.picked_kind]
+	var e: Dictionary = M.setup(v.m.who, v.picked_kind)
 	var said := ""
 	var tone: Color = Ui.TEXT
 	match e.of:
@@ -688,7 +690,7 @@ func _draw_many() -> void:
 
 
 func _name(x: Dictionary) -> String:
-	return "The Lantern" if x.get("of", "") == "lantern" else M.BUILDINGS[x.kind].name if x.has("of") else v._name(x.kind) if x.has("rank") else v.card.turret_name(x)
+	return "The Lantern" if x.get("of", "") == "lantern" else M.setup(v.m.who, x.kind).name if x.has("of") else v._name(x.kind) if x.has("rank") else v.card.turret_name(x)
 
 
 func _draw_tile(r: Rect2, x: Dictionary, leads: bool) -> void:
@@ -713,7 +715,7 @@ func _health(k: float) -> Color:
 ## One building of ours: its card, and beside it what it has on order or how far it has been built.
 func _house_card(t: Dictionary) -> void:
 	var m: Mission = v.m
-	var e: Dictionary = M.BUILDINGS.get(t.kind, {})
+	var e := M.setup(v.m.who, t.kind)
 	var fx: Array = []
 	var stats: Array = []
 	var says := ""
@@ -732,7 +734,7 @@ func _house_card(t: Dictionary) -> void:
 			desc = "Lose it and the mission is lost. Rolls for whoever fights for you, and shoots at whoever comes near."
 			fx = _odds_changed()
 		"node":
-			says = "%s %s a second" % [String.num(Works.yields(t), 2), e.digs]
+			says = "%s %s a second" % [String.num(Works.yields(m, t), 2), e.digs]
 			stats = [["Armor", Words.num(t.armor)]]
 			desc = "Every one there is makes the next dearer."
 		"house":
@@ -756,10 +758,10 @@ func _house_card(t: Dictionary) -> void:
 					stats.append(["Splash", Words.num(s.splash)])
 				desc = Words.fill(Words.TURRET[t.kind], {"turret": t.kind})
 	if t.has("lift") and t.lift.more + t.lift.rank > 0.0:
-		var by: Array = Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.BUILDINGS[h.kind].get("ring", {}).get("on", "") == t.of and Works.in_ring(h.kind, h.pos, t.pos))
+		var by: Array = Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.setup(v.m.who, h.kind).get("ring", {}).get("on", "") == t.of and Works.in_ring(m, h.kind, h.pos, t.pos))
 		for h: Dictionary in by:
-			var ring: Dictionary = M.BUILDINGS[h.kind].ring
-			fx.append(v.card._fx(M.BUILDINGS[h.kind].name, M.BUILDINGS[h.kind].desc, 1, -1.0, "Rank up %d%%" % roundi(ring.rank * 100.0) if ring.has("rank") else "×2" if t.of == "house" else "+%d%%" % roundi(ring.more * 100.0)))
+			var ring: Dictionary = M.setup(v.m.who, h.kind).ring
+			fx.append(v.card._fx(M.setup(v.m.who, h.kind).name, M.setup(v.m.who, h.kind).desc, 1, -1.0, "Rank up %d%%" % roundi(ring.rank * 100.0) if ring.has("rank") else "×2" if t.of == "house" else "+%d%%" % roundi(ring.more * 100.0)))
 	var beside: bool = t.built < 1.0 or t.of == "core"
 	if t.built < 1.0:
 		says = "%d%% built" % int(t.built * 100.0)

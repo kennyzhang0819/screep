@@ -53,7 +53,7 @@ static func _body(sim: RefCounted, kind: String, at: Vector2, hp: float) -> Dict
 
 ## Puts a building on the ground, `built` of the way done.
 static func _raise(sim: RefCounted, kind: String, at: Vector2, built: float) -> Dictionary:
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e := M.setup(sim.who, kind)
 	var cells: Rect2i = sim.footprint(at, e.wide)
 	var t := _body(sim, kind, Vector2(cells.position) + Vector2(cells.size) / 2.0, e.get("hp", 300.0))
 	t.merge({"of": e.of, "cells": cells, "wide": float(e.r), "built": built, "time": float(e.get("time", 1.0)), "armor": 4.0 if e.of == "core" else 1.0, "power": e.get("power", 1.0), "lift": {"more": 0.0, "rank": 0.0}}, true)
@@ -117,8 +117,8 @@ static func shoot(sim: RefCounted) -> void:
 # --- miners and pumps ---
 
 ## What a node brings in a second, its rings counted.
-static func yields(t: Dictionary) -> float:
-	var e: Dictionary = M.BUILDINGS[t.kind]
+static func yields(sim: RefCounted, t: Dictionary) -> float:
+	var e: Dictionary = M.setup(sim.who, t.kind)
 	return e.load / e.every * (1.0 + t.lift.more)
 
 
@@ -126,13 +126,13 @@ static func yields(t: Dictionary) -> float:
 static func income(sim: RefCounted) -> Dictionary:
 	var out := {"copper": 0.0, "oil": 0.0}
 	for t: Dictionary in standing(sim, "node"):
-		out[M.BUILDINGS[t.kind].digs] += yields(t)
+		out[M.setup(sim.who, t.kind).digs] += yields(sim, t)
 	return out
 
 
 static func _dig(sim: RefCounted, t: Dictionary) -> void:
-	var e: Dictionary = M.BUILDINGS[t.kind]
-	t.load += yields(t) * DT
+	var e: Dictionary = M.setup(sim.who, t.kind)
+	t.load += yields(sim, t) * DT
 	if t.load < e.load:
 		return
 	t.load -= e.load
@@ -152,20 +152,20 @@ static func standing(sim: RefCounted, of: String) -> Array:
 
 
 ## Whether a body at `at` stands in the ring of a hall of this kind that stands at `hall`.
-static func in_ring(kind: String, hall: Vector2, at: Vector2) -> bool:
-	return hall.distance_to(at) <= M.BUILDINGS[kind].ring.reach
+static func in_ring(sim: RefCounted, kind: String, hall: Vector2, at: Vector2) -> bool:
+	return hall.distance_to(at) <= M.setup(sim.who, kind).ring.reach
 
 
 ## Works out again what the rings give to whom: whenever something has come up or gone.
 static func relift(sim: RefCounted) -> void:
-	var halls := standing(sim, "hall").filter(func(h: Dictionary) -> bool: return M.BUILDINGS[h.kind].has("ring"))
+	var halls := standing(sim, "hall").filter(func(h: Dictionary) -> bool: return M.setup(sim.who, h.kind).has("ring"))
 	for t: Dictionary in sim.turrets:
 		if not t.has("lift"):
 			continue
 		t.lift = {"more": 0.0, "rank": 0.0}
 		for h: Dictionary in halls:
-			var ring: Dictionary = M.BUILDINGS[h.kind].ring
-			if ring.on == t.of and in_ring(h.kind, h.pos, t.pos):
+			var ring: Dictionary = M.setup(sim.who, h.kind).ring
+			if ring.on == t.of and in_ring(sim, h.kind, h.pos, t.pos):
 				t.lift.more += ring.get("more", 0.0)
 				t.lift.rank += ring.get("rank", 0.0)
 
@@ -223,7 +223,7 @@ static func _teach(sim: RefCounted, t: Dictionary, by: int) -> void:
 	if (by > 0) == t.get("taught", false):
 		return
 	t.taught = by > 0
-	for id: String in M.BUILDINGS.get(t.kind, {}).get("gives", []):
+	for id: String in M.setup(sim.who, t.kind).get("gives", []):
 		learn(sim, id, by)
 
 
@@ -275,7 +275,7 @@ static func equip(sim: RefCounted, g: Dictionary) -> void:
 static func beds(sim: RefCounted) -> int:
 	var n: int = sim.who.gang.beds
 	for t: Dictionary in standing(sim, "house"):
-		n += int(M.BUILDINGS[t.kind].get("beds", 0) * (1.0 + t.lift.more))
+		n += int(M.setup(sim.who, t.kind).get("beds", 0) * (1.0 + t.lift.more))
 	return n
 
 
@@ -438,7 +438,7 @@ static func plots(sim: RefCounted) -> Array:
 
 ## Whether `kind` can stand with its middle at `at`.
 static func fits(sim: RefCounted, kind: String, at: Vector2) -> bool:
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e := M.setup(sim.who, kind)
 	var cells: Rect2i = sim.footprint(at, e.wide)
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
@@ -450,7 +450,7 @@ static func fits(sim: RefCounted, kind: String, at: Vector2) -> bool:
 ## Where a building asked for at `at` would go: there, or the nearest place within `far` that it fits; x is -1 when there
 ## is none.
 static func site(sim: RefCounted, kind: String, at: Vector2, far := M.PLACE_SNAP) -> Vector2:
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e: Dictionary = M.setup(sim.who, kind)
 	for d: Vector2 in around(far):
 		var cells: Rect2i = sim.footprint(at + d, e.wide)
 		var p := Vector2(cells.position) + Vector2(cells.size) / 2.0
@@ -481,14 +481,14 @@ static func count(sim: RefCounted, kind: String) -> int:
 
 ## What a building costs now: every one there is of a kind makes the next one dearer.
 static func cost(sim: RefCounted, kind: String) -> Dictionary:
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e: Dictionary = M.setup(sim.who, kind)
 	return {"copper": e.copper + e.more * count(sim, kind), "oil": e.oil}
 
 
 ## Why a kind cannot be set up now: "" when it can, else copper, oil, most (there can be only one) or none.
 static func bar_place(sim: RefCounted, kind: String) -> String:
 	var e: Dictionary = M.setup(sim.who, kind)
-	if sim.over() or e.is_empty():
+	if sim.over() or e.is_empty() or e.of == "core":
 		return "none"
 	if e.has("max") and count(sim, kind) >= e.max:
 		return "most"

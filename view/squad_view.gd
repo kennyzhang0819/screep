@@ -2640,6 +2640,11 @@ func damage_text(u: Dictionary) -> String:
 	return said
 
 
+## More chips for a unit's card; `chip` makes one from a name, a tooltip and whether it is good.
+func marks_of(_u: Dictionary, _chip: Callable) -> Array:
+	return []
+
+
 ## What a unit is, in one word each: its weight, how it fights, its pack.
 func unit_tags(u: Dictionary) -> Array:
 	var s := sim.ustats(u)

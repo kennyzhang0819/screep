@@ -96,7 +96,7 @@ func face_name(what: String) -> String:
 
 func _setup(place: int, kind: String) -> Dictionary:
 	var m: Mission = v.m
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e: Dictionary = M.setup(v.m.who, kind)
 	var c := Works.cost(m, kind)
 	return _button(place, "build:" + kind, KEYS[place], e.name, says(kind), {"kind": kind, "copper": c.copper, "oil": c.oil, "time": e.time, "why": Works.bar_place(m, kind), "n": Works.count(m, kind), "lit": v.mode == "place" and v.picked_kind == kind})
 
@@ -104,7 +104,7 @@ func _setup(place: int, kind: String) -> Dictionary:
 ## What a building does, with what it would change about the odds as they are.
 func says(kind: String) -> String:
 	var m: Mission = v.m
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e: Dictionary = M.setup(v.m.who, kind)
 	match e.of:
 		"node":
 			return "Brings in %s %s a second. Drag to set up a row of them." % [Words.num(e.load / e.every), e.digs]
@@ -117,7 +117,7 @@ func says(kind: String) -> String:
 			for id: String in feeds(e):
 				out.append(change(id, e.faces))
 			return "\n".join(out)
-	return e.desc
+	return e.get("desc", "")
 
 
 ## The rolls whose reels a house has faces for, those that come to the same thing told once.

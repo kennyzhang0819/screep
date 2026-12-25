@@ -30,7 +30,7 @@ def scarf(f, x, y, t, n=6, w=5):
         f.dot("scarf", 4 - min(2, i // 2), (x - 1 - i, y + s)); f.dot("scarf", 2, (x - 1 - i, y + 1 + s))
 
 
-SCARF = {"fence": (7, 9), "grease_monk": (4, 8), "harpooner": (9, 11), "fuse_sister": (5, 8), "sage": (5, 8), "night_agent": (5, 8), "warden": (10, 12), "porter": (5, 9)}
+SCARF = {"fence": (7, 9), "grease_monk": (4, 8), "harpooner": (9, 11), "fuse_sister": (5, 8), "sage": (5, 8), "night_agent": (5, 8), "warden": (10, 12)}
 
 
 def outlaw(kind, build):
@@ -64,10 +64,9 @@ def build():
             outlaw(kind, humans.build)
         finally:
             humans.register = real
-    outlaw("porter", lambda: PACK.add("porter", 20, 44, missions.porter(), (16, 9)))
     borrowed("fence", ("iron_sergeant",), WEAR, machines.tanks)
     borrowed("fence", ("cruiser",), WEAR, humans_air.cruiser)
     borrowed("fence", ("laser", "lightning"), WEAR, structures.build)
 
 
-KINDS = ["fence_porter", "fence_fence", "fence_harpooner", "fence_grease_monk", "fence_fuse_sister", "fence_sage", "fence_night_agent", "fence_warden", "fence_iron_sergeant", "fence_cruiser", "fence_laser", "fence_lightning"]
+KINDS = ["fence_fence", "fence_harpooner", "fence_grease_monk", "fence_fuse_sister", "fence_sage", "fence_night_agent", "fence_warden", "fence_iron_sergeant", "fence_cruiser", "fence_laser", "fence_lightning"]

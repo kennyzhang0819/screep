@@ -474,37 +474,6 @@ KID_MASK = [
 ]
 
 
-def kid(t=0.0, feet=None, d=(0, 0), head=(0, 0), dust=0):
-    f = Fig()
-    x, y = d
-    G = 15
-    F = feet or ((4, G, 0), (11, G, 0), (5, G, 0), (12, G, 0))
-    for i in (0, 1):
-        leg(f, ((5, 11)[i] + x, 10 + y), (F[i][0], F[i][1] - F[i][2]), 0.9, 1)
-    lock(f, 3 + x, 8 + y, -150, 4, 1.0, 2.6, 0, 3, t)
-    curls(f, [(a + x, b + y, r) for a, b, r in ((4, 9.4, 2.2), (6.6, 10, 2.2), (9.4, 10, 2.2), (4.6, 7, 2.2), (7.4, 6.8, 2.3), (10.2, 7.2, 2.3))], t, 0.12)
-    # a pannier for what it digs
-    f.g(3 + x, 5 + y, ["3443 ", "2de3 ", "23332", " 122 "], BELL, COAL, rim=True)
-    for i in (2, 3):
-        leg(f, ((6, 12)[i - 2] + x, 10 + y), (F[i][0], F[i][1] - F[i][2]), 1.05, 0)
-    hx, hy = round(10 + x + head[0]), round(3 + y + head[1])
-    f.g(hx, hy, KID_MASK, BONE, COAL, rim=True)
-    f.dot(CORD, 3, (hx, hy + 6), (hx + 1, hy + 7), (hx + 2, hy + 7))
-    bell(f, hx + 2, hy + 8, 0, t)
-    for i in range(dust):
-        f.dot("soilb", 3 + i % 2, (18 + i * 2 + x, G - 1 - (i * 5) % 4))
-    return f
-
-
-def kids():
-    G = 15
-    B = ((4, 0.0), (11, 0.5), (5, 0.5), (12, 0.0))
-    A = {"idle": [kid(i / 2.0, d=(0, i)) for i in range(2)],
-         "walk": [kid(i / 8.0, gait(i, B, 2.4, G, 2), (0, (0, -1, -1, 0, 0, -1, -1, 0)[i])) for i in range(8)],
-         "loop": [kid(0.0, d=(-1, 0), head=(-1, 0)), kid(0.15, d=(-2, 0), head=(-1, -1)), kid(0.3, d=(-2, 0), head=(-1, -1)), kid(0.5, d=(1, 0), head=(1, 2)), kid(0.6, d=(2, 1), head=(1, 4), dust=4), kid(0.7, d=(2, 1), head=(0, 4), dust=3), kid(0.85, d=(0, 0), head=(0, 1), dust=1)]}
-    return A, (18, 9), {}
-
-
 # --- what comes out of the cradle --------------------------------------------------------------------------
 def tiny(t=0.0, feet=None, d=(0, 0), head=(0, 0)):
     f = Fig()
@@ -762,7 +731,7 @@ def husk():
 
 def build():
     for kind, n, cell, made, cx in (("wolf", 18, 54, hounds(), 9.5), ("puffer", 16, 44, lambs(), 7), ("quillback", 23, 63, thornbacks(), 14), ("rhino", 46, 126, rams(), 25), ("nurse", 24, 72, ravens(), 15), ("mammoth", 62, 200, mammoths(), 33),
-                                    ("pack_grub", 17, 51, kids(), 8), ("hatchling", 13, 39, tinies(), 5.5), ("nest", 36, 80, cradles(), 17), ("brood_matron", 58, 160, ewes(), 30), ("husk_shepherd", 36, 96, shepherds(), 14)):
+                                    ("hatchling", 13, 39, tinies(), 5.5), ("nest", 36, 80, cradles(), 17), ("brood_matron", 58, 160, ewes(), 30), ("husk_shepherd", 36, 96, shepherds(), 14)):
         add("shepherd_" + kind, n, cell, centred(made, n, cx))
     husk()
     spine()
@@ -772,4 +741,4 @@ def build():
                                                    "beast_amber": COAL, "red": CORD, "velvet": CORD, "beast_umber": WOOL, "beast_wine": CORD, "beast_rust": CORD}, missions.build)
 
 
-KINDS = ["shepherd_wolf", "shepherd_puffer", "shepherd_quillback", "shepherd_rhino", "shepherd_nurse", "shepherd_mammoth", "shepherd_pack_grub", "shepherd_hatchling", "shepherd_nest", "shepherd_brood_matron", "shepherd_husk_shepherd", "shepherd_whip_worm", "shepherd_thrall", "shepherd_warren", "shepherd_brood_pit"]
+KINDS = ["shepherd_wolf", "shepherd_puffer", "shepherd_quillback", "shepherd_rhino", "shepherd_nurse", "shepherd_mammoth", "shepherd_hatchling", "shepherd_nest", "shepherd_brood_matron", "shepherd_husk_shepherd", "shepherd_whip_worm", "shepherd_thrall", "shepherd_warren", "shepherd_brood_pit"]
