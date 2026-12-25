@@ -209,7 +209,8 @@ def halo(t=0.0, d=(0, 0), open_=0.5, on=0):
 
 
 def halos():
-    A = {"idle": [halo(k / 4.0, open_=0.35 + 0.1 * wave(k / 4.0)) for k in range(4)], "walk": [halo(k / 4.0, open_=0.15) for k in range(4)], "loop": [halo(k / 4.0, (0, 0), 1.0, 1 + k % 2) for k in range(4)]}
+    A = {"idle": [halo(k / 4.0, open_=0.35 + 0.1 * wave(k / 4.0)) for k in range(4)], "walk": [halo(k / 4.0, open_=0.15) for k in range(4)], "loop": [halo(k / 4.0, (0, 0), 1.0, 1 + k % 2) for k in range(4)],
+         "wind": [halo(0.1, (0, 0), 0.0)], "hit": [halo(0.2, (0, 0), 1.0, 2), halo(0.3, (0, 0), 0.9, 1), halo(0.4, (0, 0), 0.7)], "hold": [halo(0.0, open_=0.5)]}
     return A, (24, 15), {}
 
 
@@ -296,6 +297,7 @@ def herons():
         A["wind@%d" % n] = [heron(0.8, None, (0, 1), aim, 1)]
         A["hit@%d" % n] = [heron(0.4, None, (-1, 0), aim, 3), heron(0.6, None, (-1, 0), aim, 2), heron(0.8, None, (0, 0), aim)]
         A["hold@%d" % n] = [heron(0.0, None, (0, 0), aim)]
+    A["hold"] = A["hold@2"]
     return A, tips[2], {"tips": tips}
 
 
@@ -446,10 +448,13 @@ def seraphs():
     return A, (60, 48), {}
 
 
+OWN = {"seed": "gold_seed"}  # those nobody else has go by their own names
+
+
 def build():
-    for kind, n, cell, made, cx in (("seed", 18, 52, seeds(), 8), ("crescents", 20, 60, crescent_anims(), 10), ("strider", 36, 108, striders(), 19.5), ("halo", 32, 88, halos(), 16), ("bulwark", 40, 124, bulwarks(), 20),
-                                    ("heron", 72, 160, herons(), 26), ("dial", 48, 136, dials(), 24), ("barque", 48, 160, barques(), 35), ("seraph", 88, 232, seraphs(), 50)):
-        add("architect_" + kind, n, cell, centred(made, n, cx))
+    for kind, n, cell, made, cx in (("seed", 18, 52, seeds(), 8), ("thornblade", 20, 60, crescent_anims(), 10), ("bramble", 36, 108, striders(), 19.5), ("bulb", 32, 88, halos(), 16), ("ironbark", 40, 124, bulwarks(), 20),
+                                    ("sun_reed", 72, 160, herons(), 26), ("howitzer", 48, 136, dials(), 24), ("storm_lotus", 48, 160, barques(), 35), ("canopy_ark", 88, 232, seraphs(), 50)):
+        add(OWN.get(kind, "architect_" + kind), n, cell, centred(made, n, cx))
 
 
-KINDS = ["architect_" + k for k in ("seed", "crescents", "strider", "halo", "bulwark", "heron", "dial", "barque", "seraph")]
+KINDS = [OWN.get(k, "architect_" + k) for k in ("seed", "thornblade", "bramble", "bulb", "ironbark", "sun_reed", "howitzer", "storm_lotus", "canopy_ark")]

@@ -12,7 +12,7 @@ const DIRS := 9 # directions of a turned effect, from straight up to straight do
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
 	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "missions",
-	"army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener",
+	"army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener", "army_homes", "portraits",
 	"decor_land", "decor_ruins", "decor_works"] # manifests of kinds
 const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "structures"] # manifests of effect sheets
 

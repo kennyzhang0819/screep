@@ -8,6 +8,8 @@ const Rich := preload("res://view/rich.gd")
 const Anim := preload("res://view/anim.gd")
 const Armies := preload("res://view/looks/armies.gd")
 
+const Words := preload("res://view/words.gd")
+const M := preload("res://sim/mission_defs.gd")
 const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd"),
 	preload("res://view/looks/humans_new.gd"), preload("res://view/looks/humans_air.gd"), preload("res://view/looks/beasts_new.gd"),
 	preload("res://view/looks/beasts_air.gd"), preload("res://view/looks/plants_new.gd"), preload("res://view/looks/plants_air.gd"),
@@ -36,6 +38,7 @@ func clear() -> void:
 ## Dresses everybody as `army`: their art, the colours of their shots, and how they strike. "" is as they come.
 static func dress(army: String) -> void:
 	Rich.army = army
+	Words.who = M.COMMANDERS.get(army, {})
 	LOOK = _looks()
 	worn = {}
 	lights = {}
@@ -46,6 +49,11 @@ static func dress(army: String) -> void:
 		if its.has("light"):
 			lights[kind] = its.light
 		LOOK[kind] = its if its.has("shot") or its.has("cut") or its.has("slash") else (LOOK.get(kind, {}) as Dictionary).merged(its, true)
+
+
+## What keeps a flyer up, a colour of dust, or "" when it needs nothing: `jet` in its look, else its kind's.
+static func _jet(kind: String, other := "") -> String:
+	return LOOK.get(kind, {}).get("jet", JETS.get(kind, other))
 
 
 static func _looks() -> Dictionary:
@@ -650,10 +658,10 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 			# Jets push, so their flame trails behind; a cruiser has three nozzles.
 			if randf() < (40.0 if u.kind == "cruiser" else 20.0) * dt * room:
 				var jet := c + Rich.point(u.kind, "jet_tip", u.face) + Vector2(0, (randi() % 3 - 1) * 5 * T if u.kind == "cruiser" else 0.0)
-				dust(jet, JETS.get(u.kind, "fire"), 1, 90.0, {"dir": PI if back < 0 else 0.0, "cone": 0.5, "life": 0.35, "wide": 2.0})
-		elif JETS.has(u.kind) and randf() < 16.0 * dt * room:
-			dust(c + Vector2(randf_range(-26, 26), 24), JETS[u.kind], 1, 20.0, {"life": 0.35, "lift": 70.0})
-		if randf() < (7.0 if JETS.has(u.kind) or u.champion else 2.0) * dt * room:
+				dust(jet, _jet(u.kind, "fire"), 1, 90.0, {"dir": PI if back < 0 else 0.0, "cone": 0.5, "life": 0.35, "wide": 2.0})
+		elif _jet(u.kind) != "" and randf() < 16.0 * dt * room:
+			dust(c + Vector2(randf_range(-26, 26), 24), _jet(u.kind), 1, 20.0, {"life": 0.35, "lift": 70.0})
+		if randf() < (7.0 if _jet(u.kind) != "" or u.champion else 2.0) * dt * room:
 			puffs(v.px(u.pos) + Vector2(randf_range(-18, 18), 34), 1, 60.0, {"col": "leather", "small": true, "life": 0.45})
 		return
 	if Rich.has_point(u.kind, "stack_tip") and randf() < (12.0 if u.walking else 4.0) * dt * room:

@@ -1,0 +1,59 @@
+{
+  "name": "The Architect",
+  "title": "Light passed from hand to hand",
+  "rule": "Machines and guns {web.radius} tiles apart or closer hang together in one web of light. Each one in it makes all the others hit {web.more%} harder, up to {web.cap%}.",
+  "color": "76e9f0",
+  "bark": "light",
+  "show": ["storm_lotus", "sun_reed", "ironbark", "bramble", "thornblade"],
+  "names": {"thornblade": "Crescents", "bramble": "Prism Strider", "bulb": "Halo", "ironbark": "Bulwark", "howitzer": "Dial", "sun_reed": "Heron", "storm_lotus": "Moon Barque", "canopy_ark": "The Seraph", "gold_seed": "Seed"},
+  "says": {
+    "thornblade": "Two blades chasing each other. Charges zombies up to {passive.charge.range} tiles away and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s.",
+    "bramble": "Shoots splinters of light. Q: steps up to {ability.range} tiles through its own.",
+    "bulb": "Machines within {passive.aura.radius} tiles take {passive.aura.armor} less damage from every bite. Q: raises a wall {ability.len} tiles long with {ability.hp} health for {ability.time} s.",
+    "ironbark": "Petals that open to shoot. When bitten it folds behind a barrier that soaks {passive.barrier.soak} damage for {passive.barrier.time} s, once every {passive.barrier.every} s.",
+    "howitzer": "Rolls as rings. E: stands still and lines them up into a cannon of light that reaches {mode:range} tiles, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
+    "sun_reed": "Walks over rock, ledges and bodies. Its ray burns every zombie up to {sweep.half} tiles to either side of its target.",
+    "storm_lotus": "A slow ship that reaches {range} tiles: one ball of light every {rate/} s.",
+    "canopy_ark": "Fires at {multi} zombies at once, and hides machines within {passive.canopy.radius} tiles from zombies. Q: slows zombies within {ability.radius} tiles by {ability.slow%} for {ability.time} s."
+  },
+  "calls": {"hop": "Step Through", "siege": "Line Up", "rampart": "Wall of Light", "timewarp": "Heavy Light"},
+  "web": {"radius": 3.2, "more": 0.03, "cap": 0.45, "glow": 0.0},
+  "start": {"chips": 250, "oil": 0, "workers": 10, "pumping": 2, "units": {"thornblade": 2, "bramble": 2}},
+  "worker": {"kind": "gold_seed", "chips": 50, "time": 9, "n": 1, "build": "leave"},
+  "core": {"kind": "first_light", "name": "First Light", "hp": 4000, "r": 1.6},
+  "works": {"kind": "loom", "name": "Loom", "desc": "Thinks up machines and lets them out. More looms work side by side.", "chips": 150, "time": 22, "hp": 900, "r": 1.15, "max": 5},
+  "lab": {"kind": "orrery", "name": "Orrery", "desc": "The whole plan, turning, small enough to correct.", "chips": 125, "time": 20, "hp": 900, "r": 1.1, "max": 2},
+  "roster": [
+    {"kind": "thornblade", "chips": 95, "time": 10},
+    {"kind": "bramble", "chips": 110, "oil": 15, "time": 12},
+    {"kind": "bulb", "chips": 110, "oil": 25, "time": 13},
+    {"kind": "ironbark", "chips": 210, "oil": 55, "time": 19},
+    {"kind": "howitzer", "chips": 210, "oil": 70, "time": 22},
+    {"kind": "sun_reed", "chips": 250, "oil": 80, "time": 23},
+    {"kind": "storm_lotus", "chips": 290, "oil": 110, "time": 27}
+  ],
+  "guns": [
+    {"kind": "laser", "name": "Lens", "chips": 110, "time": 10, "hp": 450, "power": 1.3},
+    {"kind": "lightning", "name": "Spire", "chips": 160, "oil": 40, "time": 15, "hp": 500, "power": 1.3}
+  ],
+  "powers": [
+    {"id": "lance", "name": "Lance of Light", "icon": "icon_defend", "cd": 50, "first": 60, "aim": true, "radius": 1.5, "dps": 150, "time": 6, "speed": 3.0,
+      "text": "A pillar of light comes down anywhere on the map and walks after the zombies for {time} s: {dps} damage a second within {radius} tiles."},
+    {"id": "still", "name": "Stand Still", "icon": "icon_stasis", "cd": 80, "first": 120, "aim": true, "radius": 4.0, "time": 5,
+      "text": "No zombie within {radius} tiles of a spot, anywhere on the map, moves for {time} s."},
+    {"id": "summon", "name": "The Seraph", "kind": "canopy_ark", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
+      "text": "The Seraph opens anywhere on the map and fights for {stay} s."}
+  ],
+  "upgrades": [
+    {"id": "weapons", "name": "Clear Glass", "icon": "icon_attack", "all": {"dmg": 0.12}, "text": "All machines deal {all.dmg%} more damage.",
+      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
+    {"id": "armor", "name": "Folded Gold", "icon": "icon_hold", "all": {"armor": 1}, "text": "Every hit on a machine does {all.armor} less.",
+      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
+    {"id": "threads", "name": "Long Threads", "icon": "icon_latch", "web": {"radius": 4.8}, "text": "The web holds between machines {web.radius} tiles apart.",
+      "levels": [{"chips": 150, "oil": 75, "time": 45}]},
+    {"id": "mirrors", "name": "Mirror Leaf", "icon": "icon_shield", "web": {"glow": 0.04}, "text": "Whoever is in a web gets {web.glow%} of its light back a second, even while it is bitten.",
+      "levels": [{"chips": 150, "oil": 100, "time": 45}]},
+    {"id": "master", "name": "Master Prism", "icon": "icon_align", "web": {"cap": 0.8}, "text": "A web can make its machines hit up to {web.cap%} harder.",
+      "levels": [{"chips": 200, "oil": 125, "time": 55}]}
+  ]
+}

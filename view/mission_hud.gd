@@ -364,6 +364,8 @@ func _draw_powers() -> void:
 			_shade(r, k)
 			Ui.float_text(ui, r.get_center(), str(ceili(m.waits[i])) if m.waits[i] < 100 else Mission.time_text(m.waits[i]), Ui.BODY, Color.WHITE)
 		Ui.float_text(ui, r.position + Vector2(9, 11), "ZXC"[i], Ui.TINY, Ui.TEXT)
+		if p.id == "relight" and not m.husks.is_empty(): # how many lie there
+			Ui.float_text(ui, r.end - Vector2(9, 10), str(m.husks.size()), Ui.BODY, DAY)
 		if souls:
 			Ui.text(ui, r.position + Vector2(CELL / 2.0, CELL - 9), str(p.souls), Ui.TINY, TEAL if why != "souls" else Ui.BAD.lightened(0.2))
 		v._hits.append([r, "power:%d" % i])
@@ -633,11 +635,11 @@ func _draw_many() -> void:
 		_draw_tile(r, x, kinds.size() > 1 and v.sort_of(x) == lead)
 		v._hits.append([r, "unit:%d" % x.id])
 		if v._hot(r):
-			_tip = [Rect2(r.position.x, mid.position.y, r.size.x, 0), _name(x), Words.desc(x.kind) if x.has("rank") else M.BUILDINGS.get(x.kind, {}).get("desc", "")]
+			_tip = [Rect2(r.position.x, mid.position.y, r.size.x, 0), _name(x), Words.desc(x.kind) if x.has("rank") else M.setup(v.m.who, x.kind).get("desc", "")]
 
 
 func _name(x: Dictionary) -> String:
-	return "The Lantern" if x.get("of", "") == "lantern" else M.BUILDINGS[x.kind].name if x.has("of") else v._name(x.kind) if x.has("rank") else v.card.turret_name(x)
+	return "The Lantern" if x.get("of", "") == "lantern" else M.setup(v.m.who, x.kind).name if x.has("of") else v._name(x.kind) if x.has("rank") else v.card.turret_name(x)
 
 
 func _draw_tile(r: Rect2, x: Dictionary, leads: bool) -> void:
@@ -662,7 +664,7 @@ func _health(k: float) -> Color:
 ## One building of ours: its card, and beside it what it has on order or how far it has been built.
 func _house_card(t: Dictionary) -> void:
 	var m: Mission = v.m
-	var e: Dictionary = M.BUILDINGS.get(t.kind, {})
+	var e := M.setup(v.m.who, t.kind)
 	var fx: Array = []
 	var stats: Array = []
 	var says := ""

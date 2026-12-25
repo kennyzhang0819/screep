@@ -2646,6 +2646,12 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			for kit: GDScript in KITS:
 				if kit.attack(self, u, s, foe, dmg):
 					return
+			# One that locks on hits harder with every blow at the same bug.
+			var lock: Dictionary = s.get("passive", {}).get("lock", {})
+			if not lock.is_empty():
+				u.lock = minf(lock.max, u.lock + lock.step) if u.locked == foe.id else 0.0
+				u.locked = foe.id
+				dmg *= 1.0 + u.lock
 			if s.has("line"):
 				_hit_line(u, s, dmg)
 			elif s.role == "melee":
@@ -2659,12 +2665,6 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 				if s.get("passive", {}).get("burst", false):
 					_hurt_squad(u, INF)
 			else:
-				# A gun that locks on hits harder with every shot at the same bug.
-				var lock: Dictionary = s.get("passive", {}).get("lock", {})
-				if not lock.is_empty():
-					u.lock = minf(lock.max, u.lock + lock.step) if u.locked == foe.id else 0.0
-					u.locked = foe.id
-					dmg *= 1.0 + u.lock
 				_fire(u, s, foe, dmg)
 				if s.get("multi", 1) > 1:
 					for b: Dictionary in _others(u, s, foe, s.multi - 1):

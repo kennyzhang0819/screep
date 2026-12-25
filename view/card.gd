@@ -355,7 +355,7 @@ func on_unit(u: Dictionary) -> Array:
 	if u.has("expires"):
 		out.append(_fx("Temporary", "Gone when its time is up.", 0, u.expires))
 	if u.max_bark > 0.0:
-		out.append(_fx("Bark", "Takes damage before its health does, and grows back out of a fight.", 1, -1.0, "%d/%d" % [ceili(u.bark), roundi(u.max_bark)]))
+		out.append(_fx(Words.who.get("bark", "bark").capitalize(), "Takes damage before its health does, and grows back out of a fight.", 1, -1.0, "%d/%d" % [ceili(u.bark), roundi(u.max_bark)]))
 	var cost: float = maxf(a.get("energy", 0.0), p.get("revive", {}).get("energy", 0.0))
 	if cost > 0.0 or p.has("consume"):
 		out.append(_fx("Energy", "Its ability costs %d. It gains %s a second." % [roundi(cost), Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
@@ -402,13 +402,14 @@ func on_unit(u: Dictionary) -> Array:
 	if u.aura_speed > 0.0:
 		out.append(_fx("Den", "A beast near it makes it walk %s faster%s." % [_pct(u.aura_speed), " and heals %s of its health a second" % _pct(u.aura_heal) if u.aura_heal > 0.0 else ""], 1, -1.0, "+" + _pct(u.aura_speed)))
 	if sim.fed(u) > 0.0:
-		out.append(_fx("Fed", "The Heartwood in this room gives it %s of its bark a second, even while it is bitten." % _pct(sim.fed(u)), 1, -1.0, "+" + _pct(sim.fed(u))))
+		out.append(_fx("Fed", "A Heartwood gives it %s of its bark a second, even while it is bitten." % _pct(sim.fed(u)), 1, -1.0, "+" + _pct(sim.fed(u))))
 	if sim.amplified(u):
 		out.append(_fx("Amplified", "The crystal lengthens its reach by %s tiles." % Words.num(D.AMPLIFY.range), 1, -1.0, "+" + Words.num(D.AMPLIFY.range)))
 	if u.room >= 0 and u.room < sim.rooms.size() and sim.rooms[u.room].shrines.any(func(at: Vector2) -> bool: return u.pos.distance_to(at) <= D.FEATURES.shrine.radius):
 		out.append(_fx("Shrine", "Heals %s of its health a second." % _pct(D.FEATURES.shrine.heal), 1))
 	for x: RefCounted in v.kits.extras:
 		out.append_array(x.on_card(u))
+	out.append_array(v.marks_of(u, _fx))
 	if u.heal_tick >= sim.tick - 1:
 		out.append(_fx("Healed", "A healer is at work on it.", 1))
 	return out

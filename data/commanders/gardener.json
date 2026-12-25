@@ -1,0 +1,48 @@
+{
+  "name": "The Gardener",
+  "title": "Whoever stands still takes root",
+  "rule": "A plant that has stood still for {roots.after} s takes root: shooters reach {roots.range} tiles farther, and all of them heal {roots.heal%} of their health a second. A step tears them out.",
+  "color": "f886aa",
+  "show": ["ironbark", "sun_reed", "root_smith", "thornblade", "twinbud"],
+  "names": {"elder_bloom": "The Elder Bloom"},
+  "roots": {"after": 2.0, "range": 1.5, "heal": 0.012, "cut": 0.0},
+  "hero": {"kind": "root_smith", "at": 1.0, "back": 40, "levels": [], "hp": 1.6, "text": "Builds with his own hands: briars that shoot, wherever he stands."},
+  "start": {"chips": 250, "oil": 0, "workers": 10, "pumping": 2, "units": {"twinbud": 4}},
+  "worker": {"kind": "sprig", "chips": 50, "time": 9, "n": 1, "build": "leave"},
+  "core": {"kind": "mother_tree", "name": "Mother Tree", "hp": 4000, "r": 1.6},
+  "works": {"kind": "seedbed", "name": "Seedbed", "desc": "Where his troops come up. More beds, more at a time.", "chips": 140, "time": 22, "hp": 1000, "r": 1.15, "max": 5},
+  "lab": {"kind": "bower", "name": "Bower", "desc": "What the old trees know drips into its pool.", "chips": 120, "time": 20, "hp": 900, "r": 1.1, "max": 2},
+  "roster": [
+    {"kind": "twinbud", "chips": 125, "time": 11, "n": 2},
+    {"kind": "thornblade", "chips": 95, "time": 10},
+    {"kind": "bulb", "chips": 110, "oil": 25, "time": 13},
+    {"kind": "sporecaller", "chips": 140, "oil": 50, "time": 16},
+    {"kind": "ironbark", "chips": 210, "oil": 55, "time": 19},
+    {"kind": "dew_lens", "chips": 180, "oil": 60, "time": 18},
+    {"kind": "sun_reed", "chips": 250, "oil": 80, "time": 23}
+  ],
+  "guns": [
+    {"unit": "glass_bud", "name": "Glass Bud", "chips": 100, "time": 11},
+    {"unit": "heartwood", "name": "Heartwood", "chips": 170, "oil": 40, "time": 16}
+  ],
+  "powers": [
+    {"id": "hedge", "name": "Hedgerow", "kind": "stone", "cd": 55, "first": 60, "aim": true, "radius": 1.6, "len": 6.0, "hp": 3300, "time": 18,
+      "text": "A hedge {len} tiles long with {hp} health shoots up across their way, anywhere on the map, and stands for {time} s."},
+    {"id": "spring", "name": "Second Spring", "icon": "icon_mend", "cd": 75, "first": 120, "aim": true, "radius": 4.5, "heal": 0.6,
+      "text": "Every plant within {radius} tiles of a spot, anywhere on the map, gets {heal%} of its health and all of its bark back."},
+    {"id": "summon", "name": "The Elder Bloom", "kind": "elder_bloom", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
+      "text": "The Elder Bloom comes up anywhere on the map and fights for {stay} s."}
+  ],
+  "upgrades": [
+    {"id": "weapons", "name": "Sharp Thorns", "icon": "icon_attack", "all": {"dmg": 0.12}, "text": "All plants deal {all.dmg%} more damage.",
+      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
+    {"id": "armor", "name": "Old Bark", "icon": "icon_hold", "all": {"armor": 1}, "text": "Every hit on a plant does {all.armor} less.",
+      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
+    {"id": "deep", "name": "Deep Roots", "icon": "icon_brace", "roots": {"cut": 0.3}, "text": "Whoever has taken root takes {roots.cut%} less damage.",
+      "levels": [{"chips": 150, "oil": 75, "time": 45}]},
+    {"id": "tall", "name": "Tall Stems", "icon": "icon_siege", "roots": {"range": 3.0}, "text": "Shooters that have taken root reach {roots.range} tiles farther.",
+      "levels": [{"chips": 200, "oil": 125, "time": 55}]},
+    {"id": "litter", "name": "Triplets", "icon": "icon_twine", "litter": {"twinbud": 1}, "text": "One more Twinbud in every lot.",
+      "levels": [{"chips": 200, "oil": 100, "time": 55}]}
+  ]
+}

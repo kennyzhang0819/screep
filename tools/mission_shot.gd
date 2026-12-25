@@ -5,7 +5,7 @@ extends SceneTree
 ##   [group=N:SELECT/...] [refuse=WHY] [rich=1] [win=WxH] [level=N] [say=0]
 ## `order` puts things on order in what is selected, `group` sets control groups, `rich` hands out chips and oil.
 ## The scripted player plays `seconds` of it first, or on from a state tools/mission_trace.gd saved (`from`).
-## `out.png` may be `brief` for the page where a commander is picked: `-- out.png brief`.
+## `-- out.png brief [pick=COMMANDER]` is the page where one is picked.
 
 const View := preload("res://view/mission_view.gd")
 const Bot := preload("res://sim/mission_bot.gd")
@@ -34,6 +34,7 @@ func _initialize() -> void:
 	var out := args[0] if args.size() > 0 else "user://mission_shot.png"
 	if args.size() > 1 and args[1] == "brief":
 		var brief: Node2D = load("res://view/briefing.gd").new()
+		brief.picked = opts.get("pick", "")
 		root.add_child(brief)
 		for i in 30:
 			await process_frame
@@ -74,7 +75,7 @@ func _initialize() -> void:
 		m.oil = 1500
 	for g: String in opts.get("group", "").split("/", false):
 		v.groups[int(g.get_slice(":", 0))] = _picked(v, g.get_slice(":", 1))
-	v.selected = _picked(v, opts.get("select", ""))
+	v._choose(_picked(v, opts.get("select", "")))
 	for what: String in opts.get("order", "").split(",", false):
 		v.hud.orders.press(("train:" if not Works.price(m, what).is_empty() else "study:") + what)
 	match opts.get("watch", ""):

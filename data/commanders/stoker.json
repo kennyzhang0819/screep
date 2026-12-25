@@ -1,0 +1,57 @@
+{
+  "name": "The Stoker",
+  "title": "Nothing he builds is lost",
+  "rule": "A machine that falls leaves its shell lying there for {husks.time} s. While it lies, he can light it again for half of what it cost.",
+  "color": "e8772a",
+  "show": ["mammoth", "walker", "howitzer", "borer", "buggy"],
+  "names": {"snapmine": "Ant Lion", "buggy": "Pillbug", "bomber": "Firefly", "howitzer": "Scorpion", "walker": "Mantis", "mammoth": "Hammerclaw", "war_engine": "The Crucible"},
+  "says": {
+    "snapmine": "Harmless until it digs its pit (E). Then unseen until it fires: a homing coal deals {mode:dmg!} damage within {mode:splash} tiles, and zombies see the pit for the {mode:rate/} s it reloads.",
+    "buggy": "Curls up and rolls {speed} tiles a second. Its jet of fire burns every zombie in a {range}-tile line.",
+    "bomber": "In the air: spits coals that splash {splash} tiles. E: hangs over a circle of {mode:circle.radius} tiles and hits only there, one zombie at a time for {mode:dmg!} damage.",
+    "howitzer": "Its tail is the gun. E: digs its claws in and lobs slag up to {mode:range} tiles away, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
+    "walker": "Two guns for arms: fires at {multi} zombies at once.",
+    "mammoth": "Slams its claw down by itself once {game:auto.crowd} zombies are within {ability.radius} tiles: {ability.dmg} damage and a {ability.stun} s stun. Mends {passive.regen} health a second.",
+    "war_engine": "Mends itself by {passive.regen} health a second, up to {passive.regen_cap%} of its health. Machines within {passive.aura.radius} tiles attack {passive.aura.rate%} faster. Q: throws what is in it for {ability.dmg} damage and a {ability.stun} s stun."
+  },
+  "calls": {"burrow": "Dig a Pit", "siege": "Claws Down", "defend": "Hang Over", "quake": "Slam", "barrage": "Slop Over"},
+  "husks": {"time": 45, "share": 0.5, "hp": 0.5},
+  "start": {"chips": 250, "oil": 0, "workers": 10, "pumping": 2, "units": {"borer": 1, "buggy": 3}},
+  "worker": {"kind": "tick", "chips": 50, "time": 9, "n": 1, "build": "stay"},
+  "core": {"kind": "kiln", "name": "The Kiln", "hp": 4000, "r": 1.6},
+  "works": {"kind": "cast_pit", "name": "Casting Pit", "desc": "Casts machines. More pits cast side by side.", "chips": 150, "time": 22, "hp": 1000, "r": 1.15, "max": 5},
+  "lab": {"kind": "bellows", "name": "Bellows", "desc": "Where fires are taught to burn hotter and shells to last.", "chips": 125, "time": 20, "hp": 900, "r": 1.1, "max": 2},
+  "roster": [
+    {"kind": "buggy", "chips": 95, "time": 10},
+    {"kind": "borer", "chips": 140, "oil": 15, "time": 13},
+    {"kind": "snapmine", "chips": 100, "oil": 15, "time": 12},
+    {"kind": "walker", "chips": 220, "oil": 55, "time": 20},
+    {"kind": "howitzer", "chips": 210, "oil": 70, "time": 22},
+    {"kind": "bomber", "chips": 230, "oil": 80, "time": 22},
+    {"kind": "mammoth", "chips": 330, "oil": 110, "time": 28}
+  ],
+  "guns": [
+    {"kind": "flame", "name": "Vent", "chips": 90, "time": 10, "hp": 550, "power": 1.3},
+    {"kind": "mortar", "name": "Slag Pot", "chips": 150, "oil": 40, "time": 15, "hp": 500, "power": 1.3}
+  ],
+  "powers": [
+    {"id": "relight", "name": "Relight", "icon": "icon_blaze", "cd": 4, "aim": true, "radius": 3.6,
+      "text": "Shells within {radius} tiles of a spot get up again, wherever they lie, the nearest first. Each costs half of what the machine did, and no oil."},
+    {"id": "slag", "name": "Slag Rain", "icon": "icon_napalm", "cd": 50, "first": 60, "aim": true, "radius": 3.0, "n": 6, "dmg": 90, "splash": 1.4, "time": 2.0, "pool": {"radius": 1.5, "dps": 30, "time": 7},
+      "text": "{n} gobs of slag fall anywhere on the map within {radius} tiles of a spot: {dmg} damage each, and the ground there burns for {pool.dps} a second, {pool.time} s long."},
+    {"id": "summon", "name": "The Crucible", "kind": "war_engine", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
+      "text": "The Crucible walks in anywhere on the map and fights for {stay} s."}
+  ],
+  "upgrades": [
+    {"id": "weapons", "name": "Hotter Fires", "icon": "icon_attack", "all": {"dmg": 0.12}, "text": "All machines deal {all.dmg%} more damage.",
+      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
+    {"id": "armor", "name": "Thicker Shells", "icon": "icon_hold", "all": {"armor": 1}, "text": "Every hit on a machine does {all.armor} less.",
+      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
+    {"id": "coals", "name": "Banked Coals", "icon": "icon_fuel", "husks": {"time": 90, "hp": 0.9}, "text": "Shells lie there for {husks.time} s, and get up with {husks.hp%} of their health.",
+      "levels": [{"chips": 150, "oil": 75, "time": 45}]},
+    {"id": "boilers", "name": "Split Boilers", "icon": "icon_fuse_bomb", "husks": {"burst": 110, "wide": 2.0}, "text": "A machine that falls bursts for {husks.burst} damage within {husks.wide} tiles.",
+      "levels": [{"chips": 150, "oil": 100, "time": 45}]},
+    {"id": "feed", "name": "Quick Feed", "icon": "icon_siege", "kinds": {"snapmine": {"rate": 0.6}, "howitzer": {"rate": 0.3}}, "text": "Ant Lions reload {kinds.snapmine.rate%} faster, Scorpions {kinds.howitzer.rate%}.",
+      "levels": [{"chips": 200, "oil": 125, "time": 55}]}
+  ]
+}

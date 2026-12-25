@@ -1,0 +1,19 @@
+{
+  "units": {
+    "sprig": {
+      "name": "Sprig",
+      "desc": "Mines chips, pumps oil and mends what is broken. What it plants grows by itself. Does not fight.",
+      "emoji": "🌱",
+      "color": "66b84e",
+      "hatch": true,
+      "hp": 60,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 3.5,
+      "r": 0.36,
+      "role": "melee",
+      "weight": "light"
+    }
+  }
+}

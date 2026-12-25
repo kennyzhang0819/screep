@@ -58,7 +58,7 @@ static func _body(sim: RefCounted, kind: String, at: Vector2, hp: float) -> Dict
 
 ## Puts a building on the ground, `built` of the way done.
 static func _raise(sim: RefCounted, kind: String, at: Vector2, built: float) -> Dictionary:
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e := M.setup(sim.who, kind)
 	var cells: Rect2i = sim.footprint(at, e.wide)
 	var t := _body(sim, kind, Vector2(cells.position) + Vector2(cells.size) / 2.0, e.get("hp", 300.0))
 	t.merge({"of": e.of, "cells": cells, "built": built, "time": float(e.get("time", 1.0)), "armor": 4.0 if e.of == "core" else 1.0, "power": e.get("power", 1.0), "seat": {"core": 3, "works": 2, "lab": 2}.get(e.of, 1)}, true)
@@ -530,7 +530,7 @@ static func land(sim: RefCounted, pod: Dictionary) -> void:
 
 ## Whether `kind` can stand with its middle on `at`: on lit open floor, off the rails, clear of zombies.
 static func fits(sim: RefCounted, kind: String, at: Vector2) -> bool:
-	var e: Dictionary = M.BUILDINGS[kind]
+	var e := M.setup(sim.who, kind)
 	var cells: Rect2i = sim.footprint(at, e.wide)
 	var mid := Vector2(cells.position) + Vector2(cells.size) / 2.0
 	for y in range(cells.position.y, cells.end.y):
@@ -544,7 +544,7 @@ static func fits(sim: RefCounted, kind: String, at: Vector2) -> bool:
 
 ## Where a building asked for at `at` would go: there, or the nearest place it fits; x is -1 when there is none.
 static func site(sim: RefCounted, kind: String, at: Vector2) -> Vector2:
-	var wide: int = M.BUILDINGS[kind].wide
+	var wide: int = M.setup(sim.who, kind).wide
 	var best := Vector2(-1, -1)
 	var bd := M.PLACE_SNAP
 	for dy in range(-2, 3):
@@ -577,7 +577,7 @@ static func place(sim: RefCounted, kind: String, at: Vector2, by: Array = []) ->
 	var p := site(sim, kind, at)
 	if p.x < 0.0:
 		return false
-	_pay(sim, M.BUILDINGS[kind])
+	_pay(sim, M.setup(sim.who, kind))
 	var t := _raise(sim, kind, p, 0.0)
 	sim.events.append({"type": "place", "id": t.id, "kind": kind, "pos": p})
 	if sim.who.worker.build == "drop":
@@ -632,7 +632,7 @@ static func scrap(sim: RefCounted, id: int) -> bool:
 	var t: Dictionary = sim.find(id)
 	if sim.over() or not t.get("of", "") in ["gun", "works", "lab"] or t.of == "works" and t.built >= 1.0 and makers(sim, "works").size() < 2:
 		return false
-	var e: Dictionary = M.BUILDINGS[t.kind]
+	var e := M.setup(sim.who, t.kind)
 	var share: float = M.SCRAP if t.built >= 1.0 else 1.0
 	sim.chips += int(e.chips * share)
 	sim.oil += int(e.get("oil", 0) * share)
@@ -813,6 +813,11 @@ static func _work(sim: RefCounted, u: Dictionary) -> void:
 					drop_job(sim, u)
 					sim.units.erase(u)
 					sim._ids.erase(u.id)
+					return
+				if sim.who.worker.build == "leave":
+					t.grows = true
+					drop_job(sim, u)
+					find_work(sim, u)
 					return
 				u.aim = (t.pos - u.pos).angle()
 				u.firing = true

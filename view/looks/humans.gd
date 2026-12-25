@@ -51,6 +51,7 @@ const LOOK := {
 	"bulwark": {"slash": "cyan", "star": "cyan", "dust": "cyan"},
 	"berserker": {"slash": "red", "big": true, "star": "red", "dust": "red"},
 	"warden": {"slash": "blue", "big": true, "star": "white", "dust": "ice"},
+	"borer": {"star": "gold", "dust": "fire"},
 	"walker": {"shot": "bullet", "dust": "orange", "flash": "fire", "big": true, "star": "gold", "casing": true},
 	"thunderer": {"shot": "shell", "dust": "purple", "flash": "purple", "big": true, "star": "purple", "pop": "purple"},
 	"aegis": {"shot": "bolt", "dust": "cyan", "flash": "cyan", "big": true, "star": "cyan", "pop": "cyan"},

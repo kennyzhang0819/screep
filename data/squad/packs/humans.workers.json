@@ -29,6 +29,59 @@
       "r": 0.36,
       "role": "melee",
       "weight": "light"
+    },
+    "tick": {
+      "name": "Tick",
+      "desc": "Mines chips, pumps oil, puts up buildings and guns, and mends what is broken. Does not fight.",
+      "emoji": "🐜",
+      "color": "e8772a",
+      "hatch": true,
+      "hp": 70,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 3.5,
+      "r": 0.36,
+      "role": "melee",
+      "weight": "light"
+    },
+    "gold_seed": {
+      "name": "Seed",
+      "desc": "Mines chips, pumps oil and mends what is broken. What it begins to build finishes by itself. Does not fight.",
+      "emoji": "✨",
+      "color": "ecb43a",
+      "hatch": true,
+      "hp": 60,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 3.6,
+      "r": 0.36,
+      "role": "melee",
+      "weight": "light"
+    },
+    "borer": {
+      "name": "Borer",
+      "hits": "ground",
+      "desc": "Its drill goes deeper the longer it holds on: each further bite at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
+      "emoji": "🪱",
+      "color": "e8772a",
+      "hatch": true,
+      "hp": 400,
+      "dmg": 17,
+      "rate": 1.4,
+      "range": 0.5,
+      "speed": 3.3,
+      "r": 0.7,
+      "role": "melee",
+      "passive": {
+        "armor": 2,
+        "lock": {
+          "step": 0.2,
+          "max": 2.0
+        }
+      },
+      "weight": "heavy"
     }
   }
 }

@@ -5,6 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
+const Knacks := preload("res://sim/mission_knacks.gd")
 const Husks := preload("res://sim/kit_beasts_heroes.gd")
 const DT := D.DT
 
@@ -66,6 +67,9 @@ static func use(sim: RefCounted, i: int, at: Vector2) -> bool:
 				return false
 		"bribe":
 			sim.zones.append({"kind": "discord", "owner": -1, "pos": at, "radius": float(p.radius), "more": float(p.more), "t": float(p.time), "time": float(p.time)})
+		_:
+			if not Knacks.use(sim, p, at):
+				return false
 	sim.souls -= p.get("souls", 0)
 	sim.waits[i] = float(p.cd)
 	sim.events.append({"type": "power", "id": p.id, "i": i, "pos": at, "radius": float(p.radius)})
@@ -106,6 +110,8 @@ static func tick(sim: RefCounted) -> void:
 			for b: Dictionary in sim.near(s.pos, s.splash):
 				sim._hurt_bug(b, s.dmg)
 			sim.events.append({"type": "boom", "pos": s.pos, "radius": s.splash, "kind": "shell"})
+			if s.has("pool"):
+				Knacks.spill(sim, s)
 	sim.shells = sim.shells.filter(func(q: Dictionary) -> bool: return q.t > 0.0)
 	# Outlaws in the smoke step out of it.
 	for a: Dictionary in sim.away.duplicate():

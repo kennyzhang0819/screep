@@ -6,7 +6,7 @@ const D := preload("res://sim/squad_defs.gd")
 const COMMANDER_DIR := "res://data/commanders/"
 const MISSION_DIR := "res://data/missions/"
 const MAP_DIR := "res://data/missions/maps/" # the land of each mission, written by tools/maps/
-const COMMANDER_IDS := ["marshal", "shepherd", "fence"]
+const COMMANDER_IDS := ["marshal", "shepherd", "fence", "stoker", "architect", "gardener"]
 const FIRST_MISSION := "lantern_road"
 ## How many zombies come, by difficulty: a share of what the mission says.
 const LEVELS := [{"name": "Casual", "horde": 0.6}, {"name": "Normal", "horde": 1.0}, {"name": "Hard", "horde": 1.45}]
@@ -44,8 +44,6 @@ const POD_HOLDS := 4 # small troops to a pod
 
 static var COMMANDERS := {}
 static var MISSIONS := {}
-## Every building a commander can own: kind -> its entry, with `of` (core, works, lab or gun) and whose it is.
-static var BUILDINGS := {}
 
 
 static func _static_init() -> void:
@@ -53,11 +51,11 @@ static func _static_init() -> void:
 		var c: Dictionary = _whole(JSON.parse_string(FileAccess.get_file_as_string(COMMANDER_DIR + id + ".json")))
 		c.id = id
 		COMMANDERS[id] = c
-		BUILDINGS[c.core.kind] = c.core.merged({"of": "core", "whose": id, "wide": 3})
-		BUILDINGS[c.works.kind] = c.works.merged({"of": "works", "whose": id, "wide": 2})
-		BUILDINGS[c.lab.kind] = c.lab.merged({"of": "lab", "whose": id, "wide": 2})
+		# Every building of his, by the kind it is or the unit it turns into, with `of` (core, works, lab or gun). They
+		# are his alone: two commanders may both set up a mortar.
+		c.buildings = {c.core.kind: c.core.merged({"of": "core", "wide": 3}), c.works.kind: c.works.merged({"of": "works", "wide": 2}), c.lab.kind: c.lab.merged({"of": "lab", "wide": 2})}
 		for g: Dictionary in c.guns:
-			BUILDINGS[g.get("kind", g.get("unit"))] = g.merged({"of": "gun", "whose": id, "wide": 1})
+			c.buildings[g.get("kind", g.get("unit"))] = g.merged({"of": "gun", "wide": 1})
 	for f: String in DirAccess.get_files_at(MISSION_DIR):
 		if f.ends_with(".json"):
 			var m: Dictionary = _whole(JSON.parse_string(FileAccess.get_file_as_string(MISSION_DIR + f)))
@@ -94,9 +92,9 @@ static func name_of(who: Dictionary, kind: String) -> String:
 	return who.get("names", {}).get(kind, D.UNITS[kind].name)
 
 
-## The entry of a building or gun a commander can set up, by the kind it is or the unit it turns into.
+## The entry of a building or gun of a commander's, by the kind it is or the unit it turns into, or {}.
 static func setup(who: Dictionary, kind: String) -> Dictionary:
-	return BUILDINGS[kind] if BUILDINGS.has(kind) and BUILDINGS[kind].whose == who.id else {}
+	return who.buildings.get(kind, {})
 
 
 ## Everything a commander's workers can set up, in the order of their buttons.

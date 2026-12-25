@@ -9,6 +9,7 @@ const D := preload("res://sim/squad_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
+const Knacks := preload("res://sim/mission_knacks.gd")
 const Bot := preload("res://sim/mission_bot.gd")
 const View := preload("res://view/mission_view.gd")
 const Settings := preload("res://view/settings.gd")
@@ -59,6 +60,9 @@ func _initialize() -> void:
 		check_last_stand()
 	if part in ["", "powers"]:
 		check_powers()
+		check_shells()
+		check_webs()
+		check_roots()
 	if part in ["", "view"]:
 		check_armies()
 		await check_app()
@@ -141,11 +145,15 @@ func check_armies() -> void:
 		Flair.dress(id)
 		var seen := {}
 		for kind: String in plain:
-			expect(Rich.art(kind) == id + "_" + kind, "%s has a %s of his own" % [who.name, kind])
-			var lost: Array = plain[kind].filter(func(clip: String) -> bool: return not Rich._info[Rich.art(kind)].anims.has(clip) and not clip.begins_with("rest"))
+			# One that is in nobody else's army needs no second drawing.
+			var others: Array = M.COMMANDER_IDS.filter(func(o: String) -> bool: return o != id and (not M.roster(M.COMMANDERS[o], kind).is_empty() or M.COMMANDERS[o].worker.kind == kind))
+			var only: bool = D.UNITS.has(kind) and D.UNITS[kind].get("hatch", false) and others.is_empty()
+			expect(Rich.art(kind) == id + "_" + kind or only, "%s has a %s of his own" % [who.name, kind])
+			var clips: Dictionary = Rich._info[Rich.art(kind)].anims
+			var lost: Array = plain[kind].filter(func(clip: String) -> bool: return not clips.has(clip) and not clips.has(clip.get_slice("@", 0)) and not clip.begins_with("rest"))
 			expect(lost.is_empty(), "%s of %s moves as it should, but lacks %s" % [kind, who.name, lost])
 			var img := Image.new()
-			img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/rich/%s_%s.png" % [id, kind]))
+			img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/rich/%s.png" % Rich.art(kind)))
 			for y in img.get_height():
 				for x in img.get_width():
 					var c := img.get_pixel(x, y)
@@ -163,7 +171,7 @@ func check_armies() -> void:
 
 
 func check_data() -> void:
-	expect(M.COMMANDER_IDS.size() == 3, "there are three commanders")
+	expect(M.COMMANDER_IDS.size() == 6, "there are six commanders")
 	var words: Array = []
 	for id: String in M.COMMANDER_IDS:
 		var c: Dictionary = M.COMMANDERS[id]
@@ -175,6 +183,15 @@ func check_data() -> void:
 				words.append(Words.fill(e.gear.text, e.gear))
 		for g: Dictionary in c.guns:
 			expect(D.TURRETS.has(g.get("kind", "")) or D.UNITS.has(g.get("unit", "")), "%s: %s is a gun or a unit that stands like one" % [id, g.name])
+		words.append(Words.fill(c.rule, c))
+		Words.who = c
+		for kind: String in c.get("says", {}):
+			words.append(Words.desc(kind))
+			expect(kind == "war_engine" or kind == "canopy_ark" or not M.roster(c, kind).is_empty(), "%s: he has a %s to speak of" % [id, kind])
+		for ability: String in c.get("calls", {}):
+			expect(c.roster.any(func(e: Dictionary) -> bool: return D.stats(e.kind).get("ability", {}).get("name", "") == ability or D.stats(e.kind).get("mode", {}).get("name", "") == ability) \
+				or c.powers.any(func(p: Dictionary) -> bool: return D.stats(p.kind).get("ability", {}).get("name", "") == ability if D.UNITS.has(p.get("kind", "")) else false), "%s: somebody of his can %s" % [id, ability])
+		Words.who = {}
 		for p: Dictionary in c.powers:
 			words.append(Words.fill(p.text, p))
 			expect(Rich.has(p.get("icon", "")) or Rich.has(p.get("kind", "")), "%s: %s has a picture" % [id, p.name])
@@ -750,6 +767,158 @@ func check_powers() -> void:
 	expect(f.power(2, at) and not kinds(f, "cruiser").is_empty(), "a stolen cruiser joins in")
 
 
+## The Stoker: what falls lies there, and gets up again for half its chips.
+func check_shells() -> void:
+	var sim := fresh("stoker")
+	sim.units = kinds(sim, "tick")
+	var at := sim.room_point(0, sim.core.pos + Vector2(12, 6))
+	var fell: Array = []
+	for i in 3:
+		fell.append(sim._add_unit("walker", at + Vector2(i * 1.4, 0), 1))
+	var hand: Dictionary = kinds(sim, "tick")[0]
+	run(sim, 0.2)
+	for u: Dictionary in fell + [hand]:
+		sim._hurt_squad(u, INF)
+	run(sim, 0.1)
+	var price: int = M.roster(sim.who, "walker").chips
+	expect(sim.husks.size() == 3 and sim.husks.all(func(h: Dictionary) -> bool: return h.kind == "walker" and h.chips == price / 2), "three Mantises leave three shells, a Tick none")
+	sim.waits.fill(0.0)
+	sim.chips = price + 5
+	expect(not sim.power(0, at + Vector2(20, 0)) and sim.chips == price + 5, "Relight wants a shell")
+	expect(sim.power(0, at) and sim.chips == 5 and sim.husks.size() == 1 and kinds(sim, "walker").size() == 2, "chips for two light two again")
+	expect(is_equal_approx(kinds(sim, "walker")[0].hp, kinds(sim, "walker")[0].max_hp * 0.5), "at half their health")
+	run(sim, sim.who.husks.time + 0.5)
+	expect(sim.husks.is_empty(), "the last shell goes cold")
+	for id: String in ["coals", "boilers"]:
+		sim.known[id] = 1
+	run(sim, 0.1)
+	var foe := a_bug(sim, "brute", kinds(sim, "walker")[0].pos + Vector2(1.2, 0))
+	foe.stun = 60.0
+	sim._index()
+	var was: float = foe.hp
+	sim._hurt_squad(kinds(sim, "walker")[0], INF)
+	run(sim, 0.1)
+	expect(sim.husks[0].time == 90.0 and foe.hp < was - 60.0, "with what he learns, shells last longer and boilers burst")
+	sim.waits.fill(0.0)
+	sim.chips = 1000
+	sim.power(0, sim.husks[0].pos)
+	expect(kinds(sim, "walker").any(func(u: Dictionary) -> bool: return is_equal_approx(u.hp, u.max_hp * 0.9)), "and the fire was banked")
+	foe = a_bug(sim, "brute", at + Vector2(9, 0))
+	foe.stun = 60.0
+	sim.power(1, foe.pos)
+	run(sim, 3.0)
+	expect(foe.hp < foe.max_hp and sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "napalm"), "slag falls and burns on")
+	expect(sim.power(2, at) and kinds(sim, "war_engine").size() == 1, "the Crucible comes when called")
+	run(sim, 0.1)
+	sim._hurt_squad(kinds(sim, "war_engine")[0], INF)
+	var lying := sim.husks.size()
+	run(sim, 0.1)
+	expect(sim.husks.size() == lying, "and leaves no shell")
+	# The Borer's drill goes deeper the longer it holds on.
+	sim.units = kinds(sim, "tick")
+	foe = a_bug(sim, "hulk", at + Vector2(0, 5))
+	foe.stun = 600.0
+	var b: Dictionary = sim._add_unit("borer", foe.pos - Vector2(2.2, 0), 1)
+	sim._index()
+	expect(wait(sim, 12.0, func() -> bool: return b.lock >= 1.0) and b.locked == foe.id, "a Borer bites deeper and deeper")
+
+
+## The Architect: whoever hangs together hits harder, and a gun counts too.
+func check_webs() -> void:
+	var sim := fresh("architect")
+	sim.units = kinds(sim, "gold_seed")
+	var at := sim.room_point(0, sim.core.pos + Vector2(7, 3))
+	var aside := sim.room_point(0, sim.core.pos + Vector2(9, -7))
+	var row: Array = []
+	for i in 4:
+		row.append(sim._add_unit("bramble", at, 1))
+		row[-1].pos = at + Vector2(i * 2.8, 0)
+		row[-1].order = {"type": "hold", "at": row[-1].pos, "target": -1}
+	sim._index()
+	run(sim, 0.4)
+	var w: Dictionary = sim.who.web
+	expect(row.all(func(u: Dictionary) -> bool: return u.web == 4) and sim.threads.size() == 3, "four in a row are one web, held by three threads")
+	expect(is_equal_approx(row[0].aura_dmg, 3 * w.more), "each hits harder for the other three")
+	row[1].pos = aside
+	row[1].order.at = row[1].pos
+	run(sim, 0.4)
+	expect(row[0].web == 1 and row[0].aura_dmg == 0.0 and row[3].web == 2, "one that steps out of line cuts the web (%s)" % str(row.map(func(u: Dictionary) -> int: return u.web)))
+	sim.known.threads = 1
+	sim.known.mirrors = 1
+	row[1].pos = at + Vector2(4.2, 0)
+	row[1].order.at = row[1].pos
+	run(sim, 0.4)
+	expect(row[0].web == 4, "longer threads reach farther")
+	row[0].bark = 0.0
+	row[0].bark_t = 0.0
+	run(sim, 1.0)
+	expect(row[0].bark > row[0].max_bark * 0.03, "and light comes back along them")
+	var gun := Works._raise(sim, "laser", Works.site(sim, "laser", sim.core.pos + Vector2(4, 3)), 1.0)
+	run(sim, 0.4)
+	expect(gun.get("web", 1) >= 2 and Knacks.lit(sim, gun) > 0.0, "a gun by the base hangs together with it")
+	expect(sim.turret_power(gun) > gun.power, "and hits harder")
+	sim.waits.fill(0.0)
+	var foe := a_bug(sim, "brute", aside)
+	var other := a_bug(sim, "basic", aside + Vector2(1.5, 0.5))
+	sim._index()
+	expect(sim.power(1, foe.pos) and foe.stun >= 4.9 and foe.stasis >= 4.9 and other.stun > 0.0, "Stand Still stops them")
+	expect(sim.power(0, foe.pos + Vector2(-3, 0)) and sim.lances.size() == 1, "a pillar of light comes down")
+	run(sim, 3.0)
+	expect(foe.hp < foe.max_hp and sim.lances[0].pos.distance_to(foe.pos) < 3.5, "and walks after them")
+	run(sim, 4.0)
+	expect(sim.lances.is_empty(), "for its time")
+	expect(sim.power(2, at) and kinds(sim, "canopy_ark").size() == 1, "the Seraph comes when called")
+
+
+## The Gardener: who stands still takes root, and a step tears it out.
+func check_roots() -> void:
+	var sim := fresh("gardener")
+	expect(sim.gang.size() == 1 and sim.gang[0].kind == "root_smith", "he sends his smith with them")
+	sim.units = kinds(sim, "sprig")
+	sim.gang.clear()
+	var at := sim.room_point(0, sim.core.pos + Vector2(14, 6))
+	var u: Dictionary = sim._add_unit("twinbud", at, 1)
+	u.order = {"type": "hold", "at": u.pos, "target": -1}
+	u.hp = u.max_hp * 0.5
+	var s := sim.ustats(u)
+	run(sim, 1.0)
+	expect(not Knacks.rooted(sim, u) and sim.reach(u, s) == s.range, "not at once")
+	run(sim, 1.5)
+	var was: float = u.hp
+	expect(Knacks.rooted(sim, u) and is_equal_approx(sim.reach(u, s), s.range + sim.who.roots.range), "whoever stands still takes root and reaches farther")
+	run(sim, 2.0)
+	expect(u.hp > was, "and heals")
+	sim.known.tall = 1
+	sim.known.deep = 1
+	run(sim, 0.1)
+	expect(is_equal_approx(sim.reach(u, s), s.range + 3.0) and Knacks.cut(sim, u) > 0.0, "taller and deeper with what he learns")
+	sim.order([u.id], "move", at + Vector2(4, 0))
+	run(sim, 0.5)
+	expect(not Knacks.rooted(sim, u) and sim.reach(u, s) == s.range, "a step tears it out")
+	var lens: Dictionary = sim._add_unit("dew_lens", at, 1)
+	run(sim, 3.0)
+	expect(not Knacks.rooted(sim, lens), "what flies has no roots")
+	# Living guns grow where they were planted, and a Heartwood feeds only those near it.
+	sim.chips = 1000
+	sim.oil = 500
+	expect(sim.place("heartwood", sim.core.pos + Vector2(4, 5)) and wait(sim, 30.0, func() -> bool: return not kinds(sim, "heartwood").is_empty()), "a Heartwood grows by itself")
+	expect(kinds(sim, "sprig").all(func(w: Dictionary) -> bool: return w.get("job", {}).get("do", "") != "build"), "while whoever planted it is long back at the seams")
+	var wood: Dictionary = kinds(sim, "heartwood")[0]
+	var near: Dictionary = sim._add_unit("thornblade", sim.room_point(0, wood.pos + Vector2(2, 0)), 1)
+	run(sim, 0.2)
+	expect(sim.fed(near) > 0.0 and sim.fed(sim._add_unit("thornblade", sim.room_point(0, wood.pos + Vector2(20, 0)), 1)) == 0.0, "a Heartwood feeds those near it")
+	sim.waits.fill(0.0)
+	expect(not sim.power(1, at + Vector2(30, 0)), "Second Spring wants somebody to heal")
+	near.hp = near.max_hp * 0.2
+	near.bark = 0.0
+	expect(sim.power(1, near.pos) and is_equal_approx(near.hp, near.max_hp * 0.8) and near.bark == near.max_bark, "and then it does")
+	var walls := sim.turrets.size()
+	expect(sim.power(0, sim.core.pos + Vector2(9, 2)) and sim.turrets.size() >= walls + 8, "a hedge shoots up (%d)" % (sim.turrets.size() - walls))
+	run(sim, 19.0)
+	expect(sim.turrets.size() == walls, "and withers")
+	expect(sim.power(2, at) and kinds(sim, "elder_bloom").size() == 1, "the Elder Bloom comes when called")
+
+
 ## The scripted player wins with every commander, in the time a mission should take.
 func check_whole(id: String) -> void:
 	var sim := Mission.new()
@@ -781,7 +950,21 @@ func check_app() -> void:
 	for i in 3:
 		await process_frame
 	expect(app.current == "brief", "Play opens the page of commanders")
+	var page: Node2D = app.screen
+	var on := func() -> Array: return page._hits.map(func(h: Array) -> String: return h[1])
+	expect(sorted(on.call()) == sorted(M.COMMANDER_IDS.map(func(id: String) -> String: return "pick:" + id) + ["back"]), "with nothing on it but their faces, and a way back")
+	expect(M.COMMANDER_IDS.all(func(id: String) -> bool: return Rich.has("face_" + id)), "everybody has a face")
+	for i in M.COMMANDER_IDS.size():
+		expect(page.screen.encloses(page.face_rect(i)), "face %d is on the page" % i)
+	await key(KEY_ENTER)
+	expect(app.current == "brief", "nobody can start without a commander")
 	await tap_action(app.screen, "pick:fence")
+	page._process(1.0)
+	await process_frame
+	expect("start" in on.call() and "level:1" in on.call() and page.face_rect(2).size.x < 150.0, "a click on one moves the faces aside and opens the rest")
+	await key(KEY_RIGHT)
+	expect(page.picked == M.COMMANDER_IDS[3], "arrows go from one to the next")
+	await key(KEY_LEFT)
 	await tap_action(app.screen, "level:2")
 	await tap_action(app.screen, "start")
 	for i in 3:
@@ -1168,6 +1351,7 @@ func check_hud() -> void:
 			for spot: Vector2 in [at + Vector2(7, 5), at + Vector2(8, -5), at + Vector2(-1, 8), at + Vector2(-1, -8), at + Vector2(3, 8)]:
 				if m.place(kind, spot):
 					break
+			expect((m.turrets + m.units).any(func(t: Dictionary) -> bool: return t.kind == kind), "%s can set up his %s" % [id, kind])
 		var lab := house(m, "lab")
 		expect(not lab.is_empty(), "%s: a lab goes up" % id)
 		var site: Dictionary = {}
@@ -1247,7 +1431,7 @@ func _full_board(v: Node2D) -> void:
 	var at: Vector2 = m.lantern.pos
 	var ours: Array = ["guard", "conscript", "warden"]
 	for r: Dictionary in m.who.roster + m.who.powers + [m.who.get("hero", {})]:
-		if r.has("kind"):
+		if D.UNITS.has(r.get("kind", "")):
 			ours.append(r.kind)
 	for kind: String in M.setups(m.who):
 		m.place(kind, m.core.pos + Vector2(6, 6))
@@ -1258,6 +1442,12 @@ func _full_board(v: Node2D) -> void:
 		var u := m._add_unit(ours[i], m.room_point(0, at + Vector2(1.5 + i % 3, i / 3 - 2.0)))
 		m._index()
 		m.cast(u.id, u.pos + Vector2(3, 0))
+	if m.who.has("husks"): # and something for the Stoker to light again
+		var fell := m._add_unit(m.who.roster[0].kind, m.room_point(0, at + Vector2(4, 3)))
+		m._hurt_squad(fell, INF)
+		m.step()
+		expect(m.husks.size() == 1, "a machine leaves its shell")
+		m.chips = 1000
 	for i in m.who.powers.size():
 		m.graves.append({"pos": at + Vector2(4, 3), "tick": m.tick}) # somebody for the Shepherd to raise
 		m.waits.fill(0.0)

@@ -18,9 +18,9 @@ A commander is one people: one look, one rule he breaks, and a handful of units.
 | **The Marshal** | gunmetal, storm-blue cloth, white belts | brass | ice blue | the crested helmet or its plume, a white stripe on blue | playable |
 | **The Shepherd** | black fleece | carved bone | coals | a bone mask, a red cord with a bell, a fire behind the ribs | playable |
 | **The Fence** | brown leather, scrap iron | worn brass | lamplight | a red scarf | playable |
-| **The Stoker** | burnt-orange shells over black iron | steel | molten metal | insects and crabs with a fire inside | drawn |
-| **The Architect** | gold leaf over indigo | none | a prism: pink, cyan, white | petals or feathers round a prism | drawn |
-| **The Gardener** | one bark, one leaf | rose petals | golden pollen | a blossom | drawn, has no worker yet |
+| **The Stoker** | burnt-orange shells over black iron | steel | molten metal | insects and crabs with a fire inside | playable |
+| **The Architect** | gold leaf over indigo | none | a prism: pink, cyan, white | petals or feathers round a prism | playable |
+| **The Gardener** | one bark, one leaf | rose petals | golden pollen | a blossom | playable |
 
 Ideas without a drawing: **the Broodmother** (chitin blades and red flesh, everything in litters), **the Lampkeeper** (deep-sea shells and lures), **the Abbess** (black and violet, nobody sees her come).
 
@@ -34,25 +34,27 @@ Ideas without a drawing: **the Broodmother** (chitin blades and red flesh, every
 
 **The Fence**, five outlaws and no army. *Hires at most five, each a hero.* Harpooner, Grease Monk, Fuse Sister, Sage, Night Agent, Warden, Iron Sergeant. Called: a stolen Cruiser.
 
-**The Stoker**, nothing he builds is lost. *A machine that falls leaves its shell, and he can light it again for half the price.*
+**The Stoker**, nothing he builds is lost. *A machine that falls leaves its shell for 45 s. Relight gets it up again for half its chips and no oil.*
 
 | | Plays like | What is new about it |
 |---|---|---|
-| Tick | a worker | |
-| Ant Lion | Snap Mine | two jaws over a pit |
+| Tick | a worker, stands by what it builds | |
 | Pillbug | Buggy | curls up and rolls, spitting fire from its hub |
-| Borer | Rover, at arm's length | a centipede with a drill for a head; bites deeper the longer it holds on |
-| Firefly | Bomber | drops its lantern's coals on a circle you choose |
+| Borer | nobody | a centipede with a drill for a head; bites deeper the longer it holds on |
+| Ant Lion | Snap Mine | two jaws over a pit |
+| Mantis | Walker | two guns for arms |
 | Scorpion | Howitzer | its tail is the gun; claws dig in for the long shot |
-| Mantis | Walker | folds its two guns like arms in prayer |
+| Firefly | Bomber | hangs over a circle you choose and drops coals on it |
 | Hammerclaw | Mammoth | one claw as big as itself |
-| The Crucible | the great one | a cauldron on eight legs that throws what is in it |
+| The Crucible | War Engine | the great one: a cauldron on eight legs that throws what is in it |
 
-**The Architect**, light passed from hand to hand. *A beam that meets another of his prisms goes on through it, stronger.*
+Guns: Vent (a flame turret), Slag Pot (a mortar). Powers: Relight, Slag Rain, the Crucible.
+
+**The Architect**, light passed from hand to hand. *Machines and guns close to one another hang together in a web, and everybody in it hits 3% harder for each of the others, up to 45%.* The web is drawn, and counts as a whole: a chain works, a gap cuts it. The base and the guns are in it too, so guns can carry it to the front.
 
 | | Plays like | What is new about it |
 |---|---|---|
-| Seed | a worker | works by opening |
+| Seed | a worker; what it begins finishes by itself | works by opening |
 | Crescents | Thornblade | two blades that chase each other round a splinter of glass |
 | Prism Strider | Bramble Strider | a crystal in a bow, on four legs |
 | Halo | Bulb Ward | feathers that spread when it shields |
@@ -60,9 +62,11 @@ Ideas without a drawing: **the Broodmother** (chitin blades and red flesh, every
 | Dial | Howitzer | rolls as rings; planted, they line up into a cannon of light |
 | Heron | Sun Reed | three legs as tall as a tower |
 | Moon Barque | Storm Lotus | a ship with prisms hung in its ribs |
-| The Seraph | the great one | six wings, two wheels, one light |
+| The Seraph | Canopy Ark | the great one: six wings, two wheels, one light |
 
-**The Gardener**, his guns walk by day and root by night. Twinbud, Thornblade, Bulb Ward, Sporecaller, Bramble Strider, Ironbark, Sun Reed, Dew Lens, Heartwood. Hero: Root Smith. Called: Elder Bloom.
+Guns: Lens (a laser), Spire (a lightning coil). Powers: Lance of Light (a pillar that walks after the zombies), Stand Still, the Seraph.
+
+**The Gardener**, whoever stands still takes root. *A plant that has stood still for 2 s shoots 1.5 tiles farther and heals; a step tears it out.* Twinbud, Thornblade, Bulb Ward, Sporecaller, Ironbark, Dew Lens, Sun Reed, and the Root Smith himself, who comes back when he falls. Worker: the Sprig, whose plantings grow by themselves. Living guns: Glass Bud, Heartwood. Powers: Hedgerow (a hedge across their way), Second Spring (heals), the Elder Bloom.
 
 ## Rules for an army's art
 
@@ -82,7 +86,18 @@ Ideas without a drawing: **the Broodmother** (chitin blades and red flesh, every
 - `view/looks/armies.gd` gives his shots and his healers' light one colour. `names` in his JSON is what he calls his troops.
 - To see all six walk and strike: `godot --path . -s tools/army_parade.gd -- stoker` (left and right change army).
 
+## The page where one is picked
+
+`view/briefing.gd`, after StarCraft II's co-op menu: it opens with the six faces and nothing else. A click on one moves them aside and opens the rest: his army and base on parade, his rule, powers, defences and troops, the difficulty and Start. Arrows go from one to the next. The faces are `face_<id>`, 64 pixels, from `tools/pixel/rich/portraits.py`.
+
+## Adding one
+
+1. `data/commanders/<id>.json` and its id in `COMMANDER_IDS`. `names` is what he calls a kind, `says` his own sentence about it, `calls` his names for abilities, `bark` his word for bark.
+2. A rule only he has goes into `sim/mission_knacks.gd` under a key of his file (`husks`, `web`, `roots`), where an upgrade with the same key changes its numbers; its powers go there too. `view/mission_knacks.gd` draws them.
+3. The army in `tools/pixel/rich/army_<id>.py`; base, houses and guns in `army_homes.py`; a face in `portraits.py`. A unit nobody else has (Borer, the workers) is an entry in a `*.workers.json` pack with `hatch`, so that a squad run never sells it, and its art goes by its own name.
+4. A mix of troops in `ARMY` in `sim/mission_bot.gd`, so the scripted player can play him.
+
 ## Not done
 
-- **Playing the Stoker, the Architect or the Gardener.** Each needs a JSON in `data/commanders/`, his base buildings, and his rule in code. Units that play like an old one need an entry in a pack.
 - The Marshal's armory, the Shepherd's altar and the Fence's shops still have the colours they were drawn in.
+- Numbers of the three new ones are first guesses.

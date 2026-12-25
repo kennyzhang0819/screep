@@ -40,7 +40,7 @@ Which archetypes it uses: escort a moving objective, reach and defend, hold the 
 
 ## The commanders
 
-What each army is made of and looks like, and three more commanders drawn but not playable yet: [commanders.md](commanders.md).
+The first three. The Stoker, the Architect and the Gardener, and what each army is made of and looks like, are in [commanders.md](commanders.md).
 
 | | The Marshal | The Shepherd | The Fence |
 |---|---|---|---|
@@ -81,11 +81,11 @@ Buildings and the Lantern are selected like units: a click, Shift, a double clic
 
 ## Code
 
-- **Sim:** `sim/mission.gd` extends `sim/squad.gd`, so orders, abilities, zombies and every unit work as in a run. The land comes as cells with a height each (`height`, [maps.md](maps.md)). Bodies find their way with the engine's A* (`trail`, `lead`) instead of the run's flow field, 0.05 ms a path on this map. `mission_works.gd` is the economy, buildings, training and upgrades; `mission_plot.gd` the clock, the Lantern, sleepers, hordes and bonuses; `mission_powers.gd` the powers.
+- **Sim:** `sim/mission.gd` extends `sim/squad.gd`, so orders, abilities, zombies and every unit work as in a run. The land comes as cells with a height each (`height`, [maps.md](maps.md)). Bodies find their way with the engine's A* (`trail`, `lead`) instead of the run's flow field, 0.05 ms a path on this map. `mission_works.gd` is the economy, buildings, training and upgrades; `mission_plot.gd` the clock, the Lantern, sleepers, hordes and bonuses; `mission_powers.gd` the powers, `mission_knacks.gd` what only one commander does.
 - **Buildings, guns and the Lantern** are bodies in `sim.turrets` with `of` (core, works, lab, gun, lantern), so zombies go for them by themselves. `sim.freeze()` and `thaw()` keep a whole mission as bytes.
 - **View:** `view/mission_view.gd` extends `view/squad_view.gd`; `mission_hud.gd` (the console and the text over the game), `mission_orders.gd` (the command card: its buttons, their keys and what they do), `minimap.gd`, `land.gd` (the ground and what stands on it), `shimmer.gd` (water, and the veins that glow), `night.gd` (the dark, a shader in whole art pixels), `briefing.gd` (the page where a commander is picked).
 - **Art:** `tools/pixel/rich/missions.py` and `decor_works.py` for the buildings, `decor_*.py` for what stands on the land, `tools/maps/` for the land itself.
-- **A new commander** is a file in `data/commanders/` and its id in `COMMANDER_IDS`; a new kind of power needs a branch in `mission_powers.gd`. **A new mission** on the same verbs is a script in `tools/maps/` for its land and a file in `data/missions/` for its beacons, seams, gates, camps, and the days and nights.
+- **A new commander:** [commanders.md](commanders.md), Adding one. **A new mission** on the same verbs is a script in `tools/maps/` for its land and a file in `data/missions/` for its beacons, seams, gates, camps, and the days and nights.
 - **Tests:** `tests/mission_check.gd` (`-- part=data`, `works`, `plot`, `powers`, `view` side by side; `-- full marshal` plays the whole mission with the scripted player, `sim/mission_bot.gd`, and fails when it does not win in 18 to 25 minutes). A script error anywhere counts as a failure.
 - **To see it:** `tools/mission_shot.gd` (its header lists the options) and `tools/mission_trace.gd`, which prints a mission minute by minute and saves states to take pictures of.
 
@@ -95,4 +95,4 @@ Buildings and the Lantern are selected like units: a click, Shift, a double clic
 - **Balance.** Only checked with the scripted player, which uses abilities and powers but no other micro. On Normal it wins with all three, base and Lantern close to whole. On Hard the Shepherd and the Fence win, the Marshal one time in two. The Fence has little left to spend chips on from about minute 15. Hard and Casual only change how many zombies come.
 - **Patrol** is not on the command card: the sim has no such order.
 - **Sound**, as in the rest of the game.
-- **Ideas for more commanders:** the Stoker, the Architect and the Gardener are drawn and planned in [commanders.md](commanders.md). **More missions:** collect against a flood, stop what moves.
+- **More missions:** collect against a flood, stop what moves.

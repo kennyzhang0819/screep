@@ -8,14 +8,18 @@ const Mission := preload("res://sim/mission.gd")
 const Works := preload("res://sim/mission_works.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
+const Knacks := preload("res://sim/mission_knacks.gd")
 
 ## What share of the army each kind should be, and the order in which outlaws are hired.
 const ARMY := {
 	"marshal": {"archer": 10, "guard": 5, "medic": 2, "flamer": 2, "howitzer": 2, "walker": 2},
 	"shepherd": {"wolf": 6, "quillback": 8, "rhino": 3, "nurse": 2, "puffer": 3, "mammoth": 1},
+	"stoker": {"buggy": 6, "borer": 6, "walker": 5, "howitzer": 3, "snapmine": 2, "mammoth": 1},
+	"architect": {"bramble": 7, "thornblade": 5, "ironbark": 4, "bulb": 2, "howitzer": 2, "sun_reed": 2, "storm_lotus": 1},
+	"gardener": {"twinbud": 8, "thornblade": 4, "ironbark": 4, "bulb": 2, "sporecaller": 2, "sun_reed": 2, "dew_lens": 1},
 }
 const HIRE := ["grease_monk", "warden", "sage", "fuse_sister", "iron_sergeant", "night_agent"]
-const STUDY := ["weapons", "armor", "patch", "entrench", "flock", "weapons", "barrels", "graves", "guns", "armor", "hot_pods", "litter", "weapons", "armor"]
+const STUDY := ["weapons", "armor", "patch", "entrench", "flock", "coals", "threads", "deep", "weapons", "barrels", "graves", "feed", "master", "tall", "boilers", "mirrors", "guns", "armor", "hot_pods", "litter", "weapons", "armor"]
 const HOME_GUNS := [Vector2(15.5, 63.5), Vector2(28.5, 72.0), Vector2(20.5, 63.5), Vector2(28.5, 81.5), Vector2(18.0, 66.0), Vector2(26.5, 73.5)] # at the heads of the two ways up
 
 var bonus := true # whether it goes for the bonus objectives
@@ -37,7 +41,7 @@ func act(sim: Mission) -> void:
 # --- money ---
 
 static func army(sim: Mission) -> Array:
-	return sim.units.filter(func(u: Dictionary) -> bool: return u.kind != sim.who.worker.kind and not u.has("expires") and not (u.moded and u.kind == "whip_worm"))
+	return sim.units.filter(func(u: Dictionary) -> bool: return u.kind != sim.who.worker.kind and not u.has("expires") and not (u.moded and u.kind == "whip_worm") and D.stats(u.kind).speed > 0.0)
 
 
 func _spend(sim: Mission) -> void:
@@ -87,7 +91,10 @@ func _spend(sim: Mission) -> void:
 	var mix: Dictionary = ARMY[sim.who.id]
 	var have := {}
 	for u: Dictionary in sim.units:
-		have[u.kind] = have.get(u.kind, 0) + 1
+		if u.kind == "bigbloom": # was two Twinbuds
+			have.twinbud = have.get("twinbud", 0) + 2
+		else:
+			have[u.kind] = have.get(u.kind, 0) + 1
 	var best := ""
 	var low := INF
 	for k: String in mix:
@@ -128,7 +135,7 @@ func _hire(sim: Mission) -> void:
 func _set_guns(sim: Mission, lit: int) -> bool:
 	var home := 0
 	for t: Dictionary in sim.turrets + sim.units:
-		if (t.get("of", "") == "gun" or t.kind in ["whip_worm", "nest"] and t.get("moded", true)) and t.pos.distance_to(sim.core.pos) < 24.0:
+		if (t.get("of", "") == "gun" or t.has("rank") and M.setup(sim.who, t.kind).has("unit") and (t.moded or not D.stats(t.kind).has("mode"))) and t.pos.distance_to(sim.core.pos) < 24.0:
 			home += 1
 	var want := int(sim.clock > 90.0) + int(sim.clock > 140.0) + int(sim.clock > 330.0) + int(sim.clock > 500.0) + int(sim.clock > 700.0) + int(sim.clock > 800.0)
 	var kinds: Array = sim.who.guns.map(func(g: Dictionary) -> String: return g.get("kind", g.get("unit")))
@@ -177,7 +184,7 @@ func _command(sim: Mission) -> void:
 		if foes.size() >= 3:
 			goal = foes[0].pos
 	for u: Dictionary in all:
-		var siege: bool = D.stats(u.kind).has("mode") and u.kind in ["howitzer", "iron_sergeant"]
+		var siege: bool = D.stats(u.kind).has("mode") and u.kind in ["howitzer", "iron_sergeant", "snapmine"]
 		var dug: bool = sim.phase != "day" and u.pos.distance_to(l.pos) < 7.0
 		if siege and u.moded != dug and u.shift <= 0.0:
 			sim.set_mode(u.id, dug)
@@ -246,8 +253,22 @@ func _call(sim: Mission) -> void:
 		for mid: Vector2 in [sim.lantern.pos, sim.core.pos]:
 			var at := Vector2.INF
 			match p.id:
-				"shelling", "fog":
-					at = _crowd(sim, mid, 14.0, p.radius, 8)
+				"shelling", "fog", "slag", "lance":
+					at = _crowd(sim, mid, 14.0, p.radius, 8 if p.id != "lance" else 5)
+				"still":
+					at = _crowd(sim, mid, 10.0, p.radius, 14)
+				"relight":
+					var shells := Knacks.husks_at(sim, mid, 14.0)
+					if shells.size() >= 2 and sim.chips >= shells[0].chips * 2:
+						at = shells[0].pos
+				"hedge":
+					at = _crowd(sim, mid, 11.0, 2.5, 9)
+					if at != Vector2.INF:
+						at = at.lerp(mid, 0.35)
+				"spring":
+					var sore := sim.units.filter(func(u: Dictionary) -> bool: return u.pos.distance_to(mid) < 9.0 and u.hp < u.max_hp * 0.6)
+					if sore.size() >= 5:
+						at = sore[0].pos
 				"bribe":
 					at = _crowd(sim, mid, 12.0, p.radius, 10)
 				"summon", "rain":

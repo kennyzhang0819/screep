@@ -576,3 +576,7 @@ Karax,,General,,plants,root_smith,Root Smith,🔨,melee,active,"Every turret in 
 ,,Original,,humans,rigger,Rigger,👷,support,none,"the Marshal's worker: mines, pumps, builds and mends",,1,implemented,missions only; never drawn or bought
 ,,Original,,humans,porter,Porter,🎒,support,none,"the Fence's worker: mines, pumps and mends",,1,implemented,missions only; never drawn or bought
 ,,Original,,beasts,pack_grub,Grub,🐛,support,none,"the Shepherd's worker: mines, pumps and mends, and turns into what it builds",,1,implemented,missions only; never drawn or bought
+,,Original,,humans,tick,Tick,🐜,support,none,"the Stoker's worker: mines, pumps, builds and mends",,1,implemented,missions only; never drawn or bought
+,,Original,,humans,gold_seed,Seed,✨,support,none,"the Architect's worker: mines, pumps and mends; what it begins finishes by itself",,1,implemented,missions only; never drawn or bought
+,,Original,,plants,sprig,Sprig,🌱,support,none,"the Gardener's worker: mines, pumps and mends; what it plants grows by itself",,1,implemented,missions only; never drawn or bought
+,,Original,,humans,borer,Borer,🪱,melee,passive,"the Stoker's: each further bite at the same zombie hits harder",,1,implemented,missions only; never drawn or bought

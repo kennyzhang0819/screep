@@ -55,7 +55,7 @@ func buttons() -> Array:
 	if first.has("rally"):
 		out.append(_button(FOOT, "rally", KEY_Y, "Set the rally point", "Then click where whoever is trained should go.\nA right-click does the same.", {"icon": "icon_flag", "lit": v.mode == "rally"}))
 	if first.of in ["gun", "lab"] or first.of == "works" and Works.makers(v.m, "works").size() > 1:
-		var e: Dictionary = M.BUILDINGS[first.kind]
+		var e := M.setup(v.m.who, first.kind)
 		out.append(_button(PLACES - 2, "scrap", KEY_DELETE, "Take down", "Gives back %s." % _sum(int(e.chips * M.SCRAP), int(e.get("oil", 0) * M.SCRAP)), {"icon": "icon_scrap", "glyph": "🏚️"}))
 	if not _last(led).is_empty():
 		out.append(_button(PLACES - 1, "undo", KEY_ESCAPE, "Cancel", "Takes back the last order, for all it cost.", {"icon": "icon_cancel", "glyph": "❌"}))
@@ -87,7 +87,7 @@ func _worker() -> Array:
 	out.append(_button(5, "gather", KEY_V, "Gather", "Then click a seam or a well.\nA right-click on one does the same.", {"icon": "icon_gather", "glyph": "⛏️", "lit": v.mode == "gather"}))
 	out.append(_button(6, "mend", KEY_B, "Mend", "Then click a building or the Lantern.\nA right-click on what is broken does the same.", {"icon": "icon_build", "lit": v.mode == "mend"}))
 	for kind: String in M.setups(m.who):
-		var e: Dictionary = M.BUILDINGS[kind]
+		var e := M.setup(m.who, kind)
 		var text: String = e.get("desc", "")
 		if e.has("unit"):
 			text = Words.desc(kind)

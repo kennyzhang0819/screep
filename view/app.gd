@@ -17,7 +17,7 @@ const UNLOCK_ALL := true # every run gets every unit, unlocked or not, while the
 
 var screen: Node # the current screen's root
 var current := "" # title, brief, mission or squad
-var _picked := ["marshal", 1] # the last commander and difficulty, for the next mission
+var _picked := ["", 1] # the last commander and difficulty, for the next mission
 var _fps := Node2D.new()
 var _light := ColorRect.new() # over everything, only while the brightness is not 100%
 var _away := false # another window has the focus

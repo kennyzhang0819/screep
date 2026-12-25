@@ -142,7 +142,7 @@ def antlions():
     A = {"idle": [antlion(k / 4.0, (0, (0, 0, 1, 1)[k]), 0.85) for k in range(4)], "walk": [antlion(k / 8.0, (0, (0, -1, 0, 0)[k % 4]), 0.6, k) for k in range(8)],
          "s_idle": [antlion(k / 4.0, (0, 0), 1.0 + 0.06 * wave(k / 4.0), None, True) for k in range(4)], "s_wind": [antlion(0.1, (0, 0), 1.25, None, True)],
          "s_hit": [antlion(0.4, (0, -1), -0.25, None, True), antlion(0.6, (0, -1), -0.2, None, True), antlion(0.8, (0, 0), 0.3, None, True)], "s_rest": [antlion(0.9, (0, 0), 0.6, None, True)],
-         "wind": [antlion(0.1, (0, 0), 1.2)], "hit": [antlion(0.4, (0, -1), -0.25), antlion(0.6, (0, 0), -0.1), antlion(0.8, (0, 0), 0.4)]}
+         "s_hold": [antlion(0.0, (0, 0), 1.0, None, True)], "wind": [antlion(0.1, (0, 0), 1.2)], "hit": [antlion(0.4, (0, -1), -0.25), antlion(0.6, (0, 0), -0.1), antlion(0.8, (0, 0), 0.4)]}
     return A, (10, 3), {"s_tip": (10, 6)}
 
 
@@ -394,7 +394,7 @@ def firefly(t=0.0, d=(0, 0), beat=0, drop=None):
 def fireflies():
     A = {"idle": [firefly(k / 4.0, beat=k) for k in range(4)], "walk": [firefly(k / 4.0, beat=k) for k in range(4)], "wind": [firefly(0.1)],
          "hit": [firefly(0.3, (0, -1), 0, 0.0), firefly(0.5, (0, -1), 1, 0.5), firefly(0.8, (0, 0), 0, 1.0)]}
-    A["s_idle"], A["s_hit"] = A["idle"], A["hit"]
+    A["s_idle"], A["s_hit"], A["s_wind"], A["s_rest"] = A["idle"], A["hit"], A["wind"], [firefly(0.9, (0, 0), 1)]
     return A, (8, 42), {"s_tip": (8, 42)}
 
 
@@ -558,12 +558,15 @@ def crucibles():
     return A, tips[2], {"tips": tips}
 
 
+OWN = {"tick": "tick", "borer": "borer"}  # those nobody else has go by their own names
+
+
 def build():
-    from machines import aimed, stream_loop
-    for kind, n, cell, made, cx in (("tick", 18, 54, ticks(), 7.5), ("antlion", 20, 52, antlions(), 10), ("pillbug", 27, 85, stream_loop(aimed(pillbug, (14, 13), SNOUT, kick=1)), 14), ("borer", 34, 126, borers(), 26),
-                                    ("scorpion", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege"), 20), ("mantis", 52, 146, mantises(), 24), ("firefly", 44, 132, fireflies(), 25), ("crab", 64, 216, crabs(), 29),
-                                    ("crucible", 88, 232, crucibles(), 50)):
-        add("stoker_" + kind, n, cell, centred(made, n, cx))
+    from machines import aimed
+    for kind, n, cell, made, cx in (("tick", 18, 54, ticks(), 7.5), ("snapmine", 20, 52, antlions(), 10), ("buggy", 27, 85, aimed(pillbug, (14, 13), SNOUT, kick=1), 14), ("borer", 34, 126, borers(), 26),
+                                    ("howitzer", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege"), 20), ("walker", 52, 146, mantises(), 24), ("bomber", 44, 132, fireflies(), 25), ("mammoth", 64, 216, crabs(), 29),
+                                    ("war_engine", 88, 232, crucibles(), 50)):
+        add(OWN.get(kind, "stoker_" + kind), n, cell, centred(made, n, cx))
 
 
-KINDS = ["stoker_" + k for k in ("tick", "antlion", "pillbug", "borer", "scorpion", "mantis", "firefly", "crab", "crucible")]
+KINDS = [OWN.get(k, "stoker_" + k) for k in ("tick", "snapmine", "buggy", "borer", "howitzer", "walker", "bomber", "mammoth", "war_engine")]

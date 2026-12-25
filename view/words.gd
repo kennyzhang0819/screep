@@ -3,6 +3,9 @@ extends RefCounted
 
 const D := preload("res://sim/squad_defs.gd")
 
+## The commander on screen, for his own words: `says` (kind -> sentence), `calls` (ability -> name) and `bark`.
+static var who := {}
+
 ## Rule numbers a text can name as `{game:...}`.
 const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY}
 
@@ -82,6 +85,8 @@ static var _an: RegEx
 
 
 static func ability_name(id: String, kind: String) -> String:
+	if who.get("calls", {}).has(id):
+		return who.calls[id]
 	return NAMES.get("%s:%s" % [id, kind], NAMES_BY_PACK.get("%s:%s" % [id, D.stats(kind).get("pack", "")], NAMES.get(id, id.capitalize())))
 
 
@@ -139,7 +144,7 @@ static func _root(from: String, s: Dictionary, moded: Dictionary) -> Dictionary:
 
 ## A kind's sentence from its pack.
 static func about(kind: String) -> String:
-	return fill(D.stats(kind).get("desc", ""), D.stats(kind), D.stats(kind, true)) if D.UNITS.has(kind) else ""
+	return fill(who.get("says", {}).get(kind, D.stats(kind).get("desc", "")), D.stats(kind), D.stats(kind, true)) if D.UNITS.has(kind) else ""
 
 
 ## The same, over a line with its weight, bark and any bonus some zombie can suffer.
@@ -151,7 +156,7 @@ static func desc(kind: String) -> String:
 		s = D.stats(kind, true)
 	var out: String = s.get("weight", "").capitalize()
 	if s.has("bark"):
-		out += ", %s bark that grows back after %s s unhurt" % [num(s.bark), num(D.BARK_DELAY)]
+		out += ", %s %s that comes back after %s s unhurt" % [num(s.bark), who.get("bark", "bark"), num(D.BARK_DELAY)]
 	for w: String in s.get("bonus", {}):
 		if s.bonus[w] > 0.0 and D.BUGS.values().any(func(b: Dictionary) -> bool: return b.weight == w):
 			out += ", +%s damage to %s" % [num(s.bonus[w] * D.ALLY_POWER), w]

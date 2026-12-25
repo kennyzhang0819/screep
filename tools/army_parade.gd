@@ -10,11 +10,11 @@ const ARMIES := [
 	["marshal", "The Marshal", [["rigger", "Rigger"], ["conscript", "Conscript"], ["archer", "Line Rifle"], ["guard", "Shieldman"], ["medic", "Surgeon"], ["flamer", "Blue Burner"], ["sapper", "Sapper"], ["howitzer", "Siege Gun"], ["walker", "Strider"], ["war_engine", "The Great Organ"]]],
 	["shepherd", "The Shepherd", [["pack_grub", "Kid"], ["puffer", "Lamb"], ["wolf", "Hound"], ["quillback", "Thornback"], ["nurse", "Lamp Raven"], ["nest", "Cradle"], ["husk_shepherd", "The Shepherd"], ["rhino", "Great Ram"], ["mammoth", "Old Mammoth"], ["brood_matron", "The Old Ewe"]]],
 	["fence", "The Fence", [["porter", "Porter"], ["fence", "The Fence"], ["grease_monk", "Grease Monk"], ["fuse_sister", "Fuse Sister"], ["sage", "Sage"], ["night_agent", "Night Agent"], ["harpooner", "Harpooner"], ["warden", "Warden"], ["iron_sergeant", "Iron Sergeant"], ["cruiser", "Stolen Cruiser"]]],
-	["stoker", "The Stoker", [["tick", "Tick"], ["antlion", "Ant Lion"], ["pillbug", "Pillbug"], ["borer", "Borer"], ["firefly", "Firefly"], ["scorpion", "Scorpion"], ["mantis", "Mantis"], ["crab", "Hammerclaw"], ["crucible", "The Crucible"]]],
-	["architect", "The Architect", [["seed", "Seed"], ["crescents", "Crescents"], ["strider", "Prism Strider"], ["halo", "Halo"], ["bulwark", "Bulwark"], ["dial", "Dial"], ["heron", "Heron"], ["barque", "Moon Barque"], ["seraph", "The Seraph"]]],
-	["gardener", "The Gardener", [["twinbud", "Twinbud"], ["thornblade", "Thornblade"], ["bulb", "Bulb Ward"], ["sporecaller", "Sporecaller"], ["bramble", "Bramble"], ["ironbark", "Ironbark"], ["sun_reed", "Sun Reed"], ["dew_lens", "Dew Lens"], ["root_smith", "Root Smith"], ["elder_bloom", "Elder Bloom"]]],
+	["stoker", "The Stoker", [["tick", "Tick"], ["snapmine", "Ant Lion"], ["buggy", "Pillbug"], ["borer", "Borer"], ["bomber", "Firefly"], ["howitzer", "Scorpion"], ["walker", "Mantis"], ["mammoth", "Hammerclaw"], ["war_engine", "The Crucible"]]],
+	["architect", "The Architect", [["gold_seed", "Seed"], ["thornblade", "Crescents"], ["bramble", "Prism Strider"], ["bulb", "Halo"], ["ironbark", "Bulwark"], ["howitzer", "Dial"], ["sun_reed", "Heron"], ["storm_lotus", "Moon Barque"], ["canopy_ark", "The Seraph"]]],
+	["gardener", "The Gardener", [["sprig", "Sprig"], ["twinbud", "Twinbud"], ["thornblade", "Thornblade"], ["bulb", "Bulb Ward"], ["sporecaller", "Sporecaller"], ["bramble", "Bramble"], ["ironbark", "Ironbark"], ["sun_reed", "Sun Reed"], ["dew_lens", "Dew Lens"], ["root_smith", "Root Smith"], ["elder_bloom", "Elder Bloom"]]],
 ]
-const FLY := ["cruiser", "nurse", "firefly", "halo", "barque", "seraph", "dew_lens"]
+const D := preload("res://sim/squad_defs.gd")
 
 
 class Stage extends Node2D:
@@ -61,11 +61,12 @@ class Stage extends Node2D:
 		var win := Vector2(get_viewport_rect().size)
 		draw_rect(Rect2(Vector2.ZERO, win), Ui.BG)
 		var army: Array = ARMIES[at]
+		Rich.army = army[0]
 		Ui.text(self, Vector2(win.x / 2.0, 44), army[1], Ui.HEAD, Ui.TEXT)
 		# The small ones in front, the big ones behind them, all at one scale.
 		var half := ceili(army[2].size() * 0.55)
 		var rows: Array = [army[2].slice(half), army[2].slice(0, half)]
-		var widths: Array = rows.map(func(r: Array) -> float: return r.reduce(func(w: float, e: Array) -> float: return w + Rich.dims(army[0] + "_" + e[0]).x + 84.0, 0.0))
+		var widths: Array = rows.map(func(r: Array) -> float: return r.reduce(func(w: float, e: Array) -> float: return w + Rich.dims(e[0]).x + 84.0, 0.0))
 		var zoom := maxf(1.0, floorf(minf(win.x * 0.96 / maxf(widths[0], widths[1]), win.y / 560.0) * Rich.T)) / Rich.T # whole screen pixels to an art pixel
 		for n in 2:
 			var ground := win.y * (0.58 if n == 0 else 0.9)
@@ -74,11 +75,11 @@ class Stage extends Node2D:
 			var x: float = (win.x - widths[n] * zoom) / 2.0
 			for i in rows[n].size():
 				var e: Array = rows[n][i]
-				var kind: String = army[0] + "_" + e[0]
+				var kind: String = e[0]
 				var d := Rich.dims(kind) * zoom
 				x += 42.0 * zoom
 				var c := _clip(kind, time + i * 0.17)
-				var up := 34.0 * zoom + 6.0 * sin(time * 2.0 + i) if e[0] in FLY else 0.0
+				var up := 34.0 * zoom + 6.0 * sin(time * 2.0 + i) if D.stats(kind).get("air", false) else 0.0
 				var p := Vector2(x + d.x / 2.0, ground + 14.0 - d.y / 2.0 - up)
 				draw_rect(Rect2(p.x - d.x * 0.34, ground + 10, d.x * 0.68, 6), Color(0, 0, 0, 0.3))
 				draw_set_transform(p.round(), 0.0, Vector2.ONE * zoom)
