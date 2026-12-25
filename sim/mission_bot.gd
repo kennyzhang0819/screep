@@ -15,9 +15,9 @@ const Knacks := preload("res://sim/mission_knacks.gd")
 const HOUSES := {
 	"marshal": ["archer_range", "infirmary", "archer_range", "fire_hall", "motor_pool", "archer_range", "archer_range", "motor_pool", "archer_range", "archer_range"],
 	"shepherd": ["kennel", "nurse_comb", "great_den", "puffer_pit", "great_den", "kennel", "great_den", "kennel", "great_den", "nurse_comb"],
-	"stoker": ["mantis_rack", "antlion_pit", "scorpion_den", "firefly_roost", "mantis_rack", "mantis_rack", "scorpion_den", "firefly_roost", "mantis_rack", "antlion_pit"],
-	"architect": ["halo_nest", "bulwark_fold", "bulwark_fold", "dial_court", "heron_pool", "halo_nest", "bulwark_fold", "heron_pool", "dial_court", "heron_pool"],
-	"gardener": ["bark_grove", "bulb_bed", "spore_bed", "reed_pool", "bark_grove", "reed_pool", "spore_bed", "reed_pool", "bark_grove", "bulb_bed"],
+	"stoker": ["gun_brood", "drill_nest", "roll_yard", "great_mould", "gun_brood", "gun_brood", "drill_nest", "great_mould", "gun_brood", "great_mould"],
+	"architect": ["halo_shrine", "prism_bed", "ring_dock", "prism_bed", "mirror_court", "ring_dock", "halo_shrine", "ring_dock", "prism_bed", "ring_dock"],
+	"gardener": ["twin_bed", "spore_house", "old_grove", "twin_bed", "old_grove", "thorn_ring", "spore_house", "old_grove", "twin_bed", "old_grove"],
 	"fence": ["safehouse", "safehouse", "still", "safehouse", "gun_locker", "still", "gun_locker", "safehouse", "gun_locker", "still"],
 }
 ## Where its halls stand, from the middle of the base: miners go round the first, houses round the second. And when it

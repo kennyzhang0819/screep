@@ -20,24 +20,24 @@
   "web": {"radius": 3.2, "more": 0.03, "cap": 0.45, "glow": 0.0},
   "start": {"copper": 400, "oil": 0, "units": {"thornblade": 2, "bramble": 2}},
   "core": {"kind": "first_light", "name": "First Light", "hp": 4000},
-  "faces": {"bramble": 2, "thornblade": 2},
+  "faces": {"bramble": 2, "thornblade": 1, "ironbark": 0.5},
   "rolls": [
     {"id": "draft", "name": "Draft", "icon": "icon_muster", "copper": 260, "time": 9, "reels": 3, "main": true, "desc": "Everyone on the reels steps out. Three of a kind come a rank higher."},
     {"id": "great", "name": "Great Work", "icon": "icon_heavy", "copper": 230, "oil": 80, "time": 11, "reels": 1, "faces": {"sun_reed": 2, "storm_lotus": 1, "howitzer": 1}, "desc": "One reel with nothing small on it."},
     {"id": "sketch", "name": "Sketch", "icon": "icon_die", "copper": 85, "time": 5, "reels": 1, "desc": "One reel of the Draft."}
   ],
-  "nodes": {"copper": "prism_drill", "oil": "light_well"},
+  "nodes": {"copper": "sun_sieve", "oil": "dew_still"},
   "houses": [
-    {"kind": "halo_nest", "name": "Halo Nest", "copper": 120, "more": 30, "time": 8, "faces": {"bulb": 1}},
-    {"kind": "bulwark_fold", "name": "Bulwark Fold", "copper": 160, "oil": 30, "more": 40, "time": 10, "faces": {"ironbark": 0.7}},
-    {"kind": "dial_court", "name": "Dial Court", "copper": 170, "oil": 40, "more": 40, "time": 10, "faces": {"howitzer": 0.6}},
-    {"kind": "heron_pool", "name": "Heron Pool", "copper": 180, "oil": 60, "more": 45, "time": 10, "faces": {"sun_reed": 0.4, "storm_lotus": 0.15}}
+    {"kind": "mirror_court", "name": "Mirror Court", "copper": 120, "more": 30, "time": 8, "faces": {"thornblade": 1}},
+    {"kind": "prism_bed", "name": "Prism Bed", "copper": 130, "more": 30, "time": 8, "faces": {"bramble": 1}},
+    {"kind": "halo_shrine", "name": "Halo Shrine", "copper": 130, "oil": 20, "more": 35, "time": 10, "faces": {"bulb": 0.8, "ironbark": 0.4}},
+    {"kind": "ring_dock", "name": "Ring Dock", "copper": 190, "oil": 60, "more": 45, "time": 10, "faces": {"howitzer": 0.25, "sun_reed": 0.25, "storm_lotus": 0.15}}
   ],
   "halls": [
-    {"kind": "sun_dish", "name": "Sun Dish", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work half as fast again."},
+    {"kind": "sundial", "name": "Sundial", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work half as fast again."},
     {"kind": "orrery", "name": "Orrery", "copper": 260, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34}, "desc": "One in three machines from the houses in its range comes a rank higher."},
     {"kind": "loom", "name": "Loom", "copper": 320, "oil": 80, "time": 14, "reels": 1, "gives": ["mirrors"], "desc": "One more reel on every Draft. Whoever hangs in a web gets 4% of its light back a second."},
-    {"kind": "master_prism", "name": "Master Prism", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 4.5, "on": "gun", "more": 0.4}, "gives": ["weapons", "armor", "threads"], "desc": "All machines deal 15% more damage, every hit on them does 1 less, and their web holds over 4.8 tiles. Guns in its range deal 40% more."}
+    {"kind": "lattice", "name": "Lattice", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 4.5, "on": "gun", "more": 0.4}, "gives": ["weapons", "armor", "threads"], "desc": "All machines deal 15% more damage, every hit on them does 1 less, and their web holds over 4.8 tiles. Guns in its range deal 40% more."}
   ],
   "roster": [
     {"kind": "thornblade"},

@@ -71,12 +71,12 @@ Modelled on nothing in StarCraft II. It is the squad run's rolling, with the odd
 
 | | The Stoker | The Architect | The Gardener |
 |---|---|---|---|
-| Miners and pumps | Slag Furnace | Sun Dish | Honey Tree |
-| Houses | Bellows, and machines that fall burst | Orrery | Bower, and roots take 30% off every hit |
+| Lifts miners and pumps | Flue | Sundial | Rain Bowl |
+| Lifts houses | Stamp Mill, and machines that fall burst | Orrery | Graft Tree, and roots take 30% off every hit |
 | One more reel | Casting Pit, and shells lie longer | Loom, and a web gives its light back | Seedbed |
-| Stronger troops | Great Anvil, and guns in its range | Master Prism, the same, and longer threads | Old Stump, and rooted shooters reach farther |
-| The base's own faces | Pillbug, Borer | Prism Strider, Crescents | Twinbud, Thornblade |
-| Houses | Ant Lion Pit, Mantis Rack, Scorpion Den, Firefly Roost | Halo Nest, Bulwark Fold, Dial Court, Heron Pool | Bulb Bed, Spore Bed, Bark Grove, Reed Pool |
+| Stronger troops | Bellows, and guns in its range | Lattice, the same, and longer threads | Bower, and rooted shooters reach farther |
+| The base's own faces | Pillbug, Borer, Ant Lion | Prism Strider, Crescents, Bulwark | Twinbud, Thornblade, Bulb Ward |
+| Houses | Roll Yard (Pillbugs), Drill Nest (Borers), Gun Brood (Mantis, Scorpion), Great Mould (Hammerclaw, Firefly) | Mirror Court (Crescents), Prism Bed (Prism Striders), Halo Shrine (Halo, Bulwark), Ring Dock (Dial, Heron, Moon Barque) | Twin Bed, Thorn Ring, Spore House (Sporecaller, Bulb Ward), Old Grove (Ironbark, Sun Reed, Dew Lens) |
 
 - **Three of a kind** (or more) on one roll come a rank higher: 1.8 times the health and damage. A town of one house makes that likely, a mixed one gives an army that can do everything.
 - **The base takes five rolls,** and one spins at a time. What spins cannot be taken back.

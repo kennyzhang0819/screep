@@ -11,7 +11,7 @@ const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": 
 const DIRS := 9 # directions of a turned effect, from straight up to straight down
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
-	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence",
+	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
 	"army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener", "army_homes", "portraits"] # manifests of kinds
 const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "structures"] # manifests of effect sheets
 

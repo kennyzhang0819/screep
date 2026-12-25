@@ -64,7 +64,7 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 		"tend":
 			# Kept alive by the smith; when it runs out his turrets slow down again.
 			for t: Dictionary in sim.turrets:
-				if t.get("room", -1) == z.room:
+				if t.get("room", -1) == z.room and D.TURRETS.has(t.kind):
 					t.haste = z.more if z.t > 0.0 else 0.0
 		_:
 			return false

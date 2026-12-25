@@ -87,82 +87,6 @@ def kiln(t):
     return f
 
 
-def cast_pit(t):
-    """Where his machines are cast: a shell let down into the melt and lifted out of it, brighter at the foot."""
-    f = Fig()
-    x = 16
-    dip = 2.6 * wave(t)
-    for s, dk in ((-1, 0.7), (1, 0.3)):  # the far arms
-        stroke(f, [(x + s * 11, 22), (x + s * 14, 6), (x + s * 5, -4), (x, -3)], (1.6, 1.8, 1.4, 0.9), IRON, 2.4 - dk, 1.2, 0.3)
-        plate(f, x + s * 13.6, 11, -90 - s * 4, 13, 6.0, RED, s * -2, 2.9 - dk)
-    # the nest of plates round the pit, those behind first
-    for k in range(9):
-        a = math.pi + math.pi * k / 8.0
-        st.shell(f, x + 12.5 * math.cos(a), 23 + 3.4 * math.sin(a), -90 + (k - 4) * 17, 8.5, 6.4, 0, 2.3 + 0.1 * k, False)
-    f.paint({q: (STEEL, max(1, min(5, round(3 + 0.10 * (q[0] - x) - 0.5 * (q[1] - 24))))) for q in oval(x, 24, 14.4, 5.4)})
-    pool(f, x, 24, 12.6, 4.0, t)
-    # the shell on its hook, hottest where it was last in the melt
-    y = 11 + dip
-    f.dot(IRON, 3, *[(x, j) for j in range(-3, round(y) - 6)]); f.dot(IRON, 1, *[(x + 1, j) for j in range(-3, round(y) - 6, 2)])
-    cells = {}
-    for q in oval(x, y, 7.6, 7.6):
-        r, a = math.hypot(q[0] - x, q[1] - y), math.atan2(q[1] - y, q[0] - x)
-        if r < 2.4:
-            continue
-        hot = (q[1] - y) / 7.6
-        seam = abs(((a / TAU * 9 + r * 0.16) % 1.0) - 0.5) > 0.40
-        cells[q] = (MELT, max(2, min(5, round(3.2 + 1.6 * hot + (0.6 if seam else 0))))) if hot > 0.12 + 0.10 * math.sin(q[0] * 1.4) else (MELT, 4) if seam and hot > -0.35 else (RED, max(1, min(5, round(3.2 - 1.4 * hot + 0.10 * (q[0] - x) - (1.4 if seam else 0)))))
-    f.paint(cells)
-    f.dot(STEEL, 5, (x, round(y) - 8)); f.dot(STEEL, 3, (x - 1, round(y) - 7), (x + 1, round(y) - 7))
-    # drops, and the near plates of the nest
-    k = (t * 2) % 1.0
-    f.dot(MELT, 5, (x - 2, round(y + 8 + 5 * k))); f.dot(MELT, 4, (x + 3, round(y + 8 + 5 * ((k + 0.5) % 1.0))))
-    for k in sorted(range(7), key=lambda k: -abs(k - 3)):
-        u = (k - 3) / 3.0
-        st.shell(f, x + 13.5 * u, 26 - 1.5 * u * u, 90 - u * 62, 8.0, 7.0, 0, 2.6 + 0.12 * k, True, t)
-    for s in (-1, 1):
-        st.leg(f, (x + s * 10, 26), (x + s * 15, 31), 5, 1.4, 0.2, True)
-    return f
-
-
-def bellows(t):
-    """A lung on legs. It breathes in, breathes out, and the coals in the dish light up."""
-    f = Fig()
-    out = 0.5 - 0.5 * math.cos(TAU * t)  # 0 full, 1 squeezed
-    blow = max(0.0, wave(t))
-    # the dish and its fire, behind the snout
-    fx, fy = 26.5, 21
-    for s in (-1, 1):
-        st.leg(f, (fx + s * 2, 23), (fx + s * 4.5, 31), 2, 1.1, 0.4, False)
-    for i, (u, h, w, base) in enumerate(((-2.6, 7, 2.0, 2.6), (2.6, 8, 2.0, 2.4), (0, 12, 2.6, 3.4), (0, 7, 1.4, 5.0))):
-        h *= 0.8 + 0.75 * blow
-        stroke(f, [(fx + u, fy), (fx + u * 0.9 + 1.2 * wave(t, i * 0.3), fy - h * 0.55), (fx + u * 0.4 + 2.0 * wave(t, 0.2 + i * 0.3), fy - h)], (w, w * 0.8, 0.3), MELT, base, 0.4, -0.8, rim=i < 3)
-    f.paint({q: (STEEL, max(1, min(5, round(3.6 - 0.8 * (q[1] - 22) + 0.16 * (q[0] - fx))))) for q in oval(fx, 21, 5.6, 4.0, lambda X, Y: Y >= 21)})
-    f.dot(MELT, 5, *[(round(fx) + i, 21) for i in (-3, -1, 0, 2)]); f.dot(MELT, 3, *[(round(fx) + i, 21) for i in (-4, -2, 1, 3, 4)])
-    for s in (-1, 0):
-        st.leg(f, (9 + s * 4, 25), (6 + s * 5, 31), 4, 1.5, 0.6, True)
-    st.leg(f, (15, 25), (18, 31), 4, 1.5, 0.3, True)
-    # the lung, ring by ring from the tail
-    n = 6
-    span = 17.5 - 5.5 * out
-    for k in range(n):
-        u = k / (n - 1.0)
-        cx = 3.5 + (17.5 - span) * 0.45 + span * u
-        r = (6.0 + 5.4 * math.sin(math.pi * (0.16 + 0.74 * u))) * (1.0 + 0.10 * out)
-        cy = 17.5 - 1.5 * math.sin(math.pi * u)
-        f.paint({q: (IRON, max(1, min(4, round(2.6 - 0.16 * (q[1] - cy))))) for q in oval(cx + 1.6, cy, 2.4, r * 0.86)})
-        f.paint({q: (RED, max(1, min(5, round(3.0 - 2.0 * (q[1] - cy) / r + 0.35 * (q[0] - cx))))) for q in oval(cx, cy, 2.3, r)})
-        if out < 0.75:
-            f.dot(MELT, 4 if k % 2 else 5, *[(round(cx + 2.2), round(cy + j)) for j in (-3, 0, 3)])
-    # the snout
-    a = 3.5 + (17.5 - span) * 0.45 + span
-    f.g(round(a) + 1, 14, ["455", "3445", "23344", "12233", " 122"], STEEL, rim=True)
-    if blow > 0.25:
-        for i in range(3):
-            f.dot(MELT, 5 - i % 2, (round(a + 7 + i * 1.6), 16 + (i % 2)))
-    return f
-
-
 SNOUT = Tool([
     "..ghiij.....",
     ".ghiiij4445.",
@@ -249,67 +173,6 @@ def first_light(t):
     rung(f, x, y + 4, 17, 0.30, -14 + 5 * wave(t), "front", t)
     lotus(f, x, 44, ((7, 80, 16, 8.4, 2.3, NIGHT, 13), (7, 70, 15, 8.4, 2.7, GOLD, 11), (5, 58, 11.5, 8.0, 3.1, GOLD, 8.5)), t)
     f.dot(GLASS, 5, (x, 44), (x - 1, 45), (x + 1, 45)); f.dot(ROSE, 4, (x - 1, 44), (x, 45))
-    return f
-
-
-def loom(t):
-    """Two bows strung with light. What hangs between them is being thought up as you look."""
-    f = Fig()
-    x = 16
-    bow = lambda v: 13.4 * math.sqrt(max(0.0, 1.0 - ((v - 9.0) / 17.5) ** 2))  # how far out a bow stands at row v
-    for s, dk in ((-1, 0.5), (1, 0.1)):  # the far bows
-        stroke(f, [(x + s * bow(v) * 0.86, v - 3) for v in (24, 16, 8, 0, -5)], (1.2, 2.0, 2.2, 1.5, 0.4), NIGHT, 2.6 - dk, 1.4, 0.4)
-    # strings, a bright spot running along each
-    for k in range(7):
-        y = -3 + k * 3.6
-        w = bow(y) - 1.0
-        for X in range(round(x - w), round(x + w) + 1):
-            u = (X - (x - w)) / (2 * w)
-            near = abs(((u - t * (1 if k % 2 else -1)) % 1.0) - 0.5)
-            f.put(X, round(y), (ROSE, GLASS, GLASS)[k % 3], 5 if near < 0.10 else 4 if near < 0.22 else 3)
-    k = t % 1.0
-    L = 6 + 11 * min(1.0, k * 1.3)
-    for s in (-1, 1):  # what will be its wings
-        ar.leaf(f, x + s * 1.5, 11, -90 + s * (78 + 12 * wave(t)), 3 + 7 * min(1.0, k * 1.2), 4.6, s * 2, 3.0)
-    ar.gem(f, x, 8, L, L * 0.42, -90, t * 2)
-    for s, dk in ((-1, 0.3), (1, 0.0)):
-        stroke(f, [(x + s * (bow(v) + 0.6), v) for v in (26, 18, 9, 0, -7)], (1.6, 2.6, 3.0, 2.0, 0.4), GOLD, 2.8 - dk, 1.5, 0.5)
-        for v in (18, 9, 1):
-            ar.leaf(f, x + s * (bow(v) + 0.4), v + 2, -90 + s * (36 - (18 - v) * 1.4), 8, 4.2, s * -1.5, 3.2 - dk)
-    lotus(f, x, 30, ((5, 76, 11, 6.4, 2.3, NIGHT, 9), (5, 64, 9.5, 6.4, 2.9, GOLD, 7.5)), t)
-    f.dot(GLASS, 5, (x, 29), (x, 30))
-    return f
-
-
-def orrery(t):
-    """The whole plan, turning, small enough to correct."""
-    f = Fig()
-    x, y = 16, 6
-    ar.ribbon(f, [(x, 29), (x - 1, 22), (x, 14)], (2.0, 1.3, 1.6), GOLD, 2.8)
-    rings = ((16.0, 0.36, 16, GOLD, 4), (12.0, 0.46, -38, NIGHT, 3))
-    for r, q, d, ramp, w in rings:
-        rung(f, x, y, r, q, d, "back", t, ramp, w)
-    ends = []
-    for r, q, d, ph in ((16.0, 0.36, 16, 0.0), (12.0, 0.46, -38, 0.45), (16.0, 0.36, 16, 0.55)):
-        a, b = TAU * (t + ph), math.radians(d)
-        p, s = (r - 1) * math.cos(a), (r - 1) * q * math.sin(a)
-        ends.append((x + p * math.cos(b) - s * math.sin(b), y + p * math.sin(b) + s * math.cos(b), math.sin(a) > 0, ph))
-    for X, Y, near, ph in ends:
-        if not near:
-            ar.gem(f, X, Y, 6, 3.6, -90, t + ph, 1)
-    lens = {}
-    for q in oval(x, y, 6.6, 6.6):
-        e = math.hypot((q[0] - x) / 6.6, (q[1] - y) / 6.6)
-        w = (q[0] - x) / 6.6 * 0.8 + (q[1] - y) / 6.6 * 0.6 + 0.2 * wave(t)
-        lens[q] = (GOLD, 4 if q[1] < y else 2) if e > 0.86 else (ROSE, 3) if w < -0.4 else (GLASS, 3) if w < 0.1 else (GLASS, 4) if w < 0.5 else (GLASS, 5)
-    f.paint(lens)
-    f.dot(GLASS, 5, (x - 2, y - 2), (x - 1, y - 3))
-    for r, q, d, ramp, w in rings:
-        rung(f, x, y, r, q, d, "front", t, ramp, w)
-    for X, Y, near, ph in ends:
-        if near:
-            ar.gem(f, X, Y, 7, 4.2, -90, t + ph)
-    lotus(f, x, 29, ((5, 76, 10.5, 6.2, 2.3, NIGHT, 8), (5, 66, 9.5, 6.4, 2.8, GOLD, 7), (3, 36, 7, 5.4, 3.2, GOLD, 3.5)), t)
     return f
 
 
@@ -434,56 +297,6 @@ def pod_bud(f, x, y, h, open_, t):
         plate(f, x + s * 0.5, y, -90 + s * 48, h * 0.46, h * 0.30, LEAF, s * 1.5, 2.9 + 0.3 * s)
 
 
-def seedbed(t):
-    """Where his troops come up: a ring of roots round good ground, three buds in it and one of them open."""
-    f = Fig()
-    x = 16
-    f.paint({q: ("soil", max(1, min(3, round(2.4 - 0.35 * (q[1] - 24) + (0.8 if rnd(q[0], q[1], 5) > 0.8 else 0))))) for q in oval(x, 25, 14, 5.0)})
-    for k in range(7):  # the far roots
-        a = math.pi + math.pi * k / 6.0
-        X, Y = x + 14 * math.cos(a), 24 + 4.0 * math.sin(a)
-        limb(f, [(X, Y + 1), (X + 0.6 * math.cos(a), Y - 3.5), (X - 1.8 * math.cos(a), Y - 7)], (1.7, 1.3, 0.5), 2.2, (0.8, LEAF))
-    o = 0.5 - 0.5 * math.cos(TAU * t)
-    pod_bud(f, 5.0, 24, 11, 0.0, t)
-    pod_bud(f, 27.5, 24, 13, 0.0, t)
-    pod_bud(f, 16, 27, 21, 0.22 + 0.62 * o, t)
-    for k in range(3):
-        q = (t + k / 3.0) % 1.0
-        f.dot(POLLEN, 5 if q < 0.6 else 3, (round(16 - 4 + 4 * k + wave(q)), round(12 - 13 * q)))
-    for a, b in ((-15, -8), (-9, -1), (0, 8), (7, 15)):  # the near roots, woven
-        m = (a + b) / 2.0
-        limb(f, [(x + a, 27.5 - abs(a) * 0.12), (x + m, 31 - abs(m) * 0.12), (x + b, 28.5 - abs(b) * 0.12)], (1.2, 2.2, 1.0), 2.8 + m * 0.02)
-    bloom(f, 4, 28, 3.2, t, 5); bloom(f, 28, 27.5, 3.2, t + 0.5, 5)
-    return f
-
-
-def bower(t):
-    """Two old trees grown into an arch, and what they know dripping into a pool."""
-    f = Fig()
-    x = 16
-    leaves(f, x, -1, 15, 7.0, 22, t, 8, 8, 0.9)
-    f.paint({q: (POLLEN, 5 if b > 0.9 else 4 if b > 0.0 else 3 if b > -0.9 else 2) for q in oval(x, 28.5, 8.6, 2.7) for b in [math.sin((q[0] - x) * 0.7 + t * TAU) + 0.7 * math.sin(q[1] * 1.6 - t * TAU)]})
-    for s, dk in ((-1, 0.4), (1, 0.0)):
-        for b, h in ((17.0, 29), (7.5, 30), (13.0, 31)):  # roots
-            limb(f, [(x + s * 12.0, 20), (x + s * (b * 0.5 + 6.4), 26), (x + s * b, h)], (2.6, 1.9, 0.6), 2.6 - dk, (0.86, LEAF))
-        # two stems wound round each other, leaning in
-        limb(f, [(x + s * 13.0, 25), (x + s * 14.6, 14), (x + s * 10.0, 5), (x + s * 2.0, 0)], (2.4, 2.0, 1.8, 0.8), 2.2 - dk)
-        limb(f, [(x + s * 11.0, 26), (x + s * 10.2, 17), (x + s * 13.6, 9), (x + s * 7.0, 1), (x - s * 1.0, -2)], (2.6, 2.2, 2.0, 1.6, 0.7), 2.9 - dk)
-        for v, d in ((20, 30), (12, -10)):
-            plate(f, x + s * 14.0, v, -90 + s * (60 + d * 0.5), 6.5, 4.0, LEAF, s * 1.5, 3.0 - dk)
-    leaves(f, x - 9, 0, 8.0, 4.6, 11, t, 5, 7.5, 0.2)
-    leaves(f, x + 10, -1, 7.5, 4.6, 11, t, 6, 7.5, 0.0)
-    leaves(f, x, -5, 9, 4.4, 12, t, 7, 7.5, -0.3)
-    for k, (dx, L) in enumerate(((-6, 9), (-2, 5), (3, 6), (7, 10))):  # hanging blossom
-        q = [(x + dx, 2), (x + dx + 0.6 * wave(t, k * 0.2), 2 + L * 0.6), (x + dx + 1.2 * wave(t, k * 0.2), 2 + L)]
-        stroke(f, q, (0.7, 0.6, 0.5), LEAF, 2.6, 0.5, 0)
-        bloom(f, q[-1][0], q[-1][1], 3.0, t + k * 0.2, 5)
-    bloom(f, x, -2, 6.6, t, 7)
-    k = (t * 2) % 1.0
-    f.dot(POLLEN, 5, (x, round(8 + 18 * k)), (x, round(7 + 18 * k)))
-    return f
-
-
 # --- walls that go up and go again: pieces of them, four to choose from ------------------------------------------
 def hedge(k):
     """Leaves and thorns as high as a man, and a rose here and there."""
@@ -537,21 +350,15 @@ def build():
     core.RAMPS.setdefault("soil", ["#17120f", "#2c221c", "#443529", "#5f4b39", "#80684f", "#a88f70"])
     loop = lambda draw, n=8: {"idle": [draw(k / n) for k in range(n)]}
     PACK.add("kiln", 48, 92, loop(kiln), (24, -12))
-    PACK.add("cast_pit", 32, 72, loop(cast_pit), (16, 8))
-    PACK.add("bellows", 32, 68, loop(bellows), (27, 8))
     aimed_gun("stoker_flame", SNOUT, (8.5, 6.5), vent)
     PACK.add("stoker_mortar", 20, 48, {"idle": [slag_pot(0.45)], "hit": [slag_pot(1.0, 1.0, 1), slag_pot(0.9, 0.6, 2), slag_pot(0.6)]}, (13, 3))
     PACK.add("first_light", 48, 92, loop(first_light), (24, -10))
-    PACK.add("loom", 32, 72, loop(loom), (16, 8))
-    PACK.add("orrery", 32, 72, loop(orrery), (16, 6))
     aimed_gun("architect_laser", BARREL, (9.5, 7), stalk)
     PACK.add("architect_lightning", 20, 48, {"idle": [spire(k / 6.0) for k in range(6)], "hit": [spire(0.1, 2), spire(0.4, 1), spire(0.7)]}, (9.5, 0))
     PACK.add("mother_tree", 48, 96, loop(mother_tree), (24, 30))
-    PACK.add("seedbed", 32, 72, loop(seedbed), (16, 12))
-    PACK.add("bower", 32, 72, loop(bower), (16, 4))
     PACK.add("gardener_stone", 16, 44, {"idle": [hedge(k) for k in range(4)]}, (8, 8))
     PACK.add("architect_stone", 16, 48, {"idle": [rampart(k) for k in range(4)]}, (8, 8))
     borrowed("gardener", ("glass_bud", "bigbloom"), {"": ga.WEAR[""], "glass_bud": {"pmore_glass": POLLEN, "bone": PETAL}, "bigbloom": {}}, plants_more.build)
 
 
-KINDS = ["kiln", "cast_pit", "bellows", "stoker_flame", "stoker_mortar", "first_light", "loom", "orrery", "architect_laser", "architect_lightning", "mother_tree", "seedbed", "bower", "gardener_stone", "architect_stone", "gardener_glass_bud", "gardener_bigbloom"]
+KINDS = ["kiln", "stoker_flame", "stoker_mortar", "first_light", "architect_laser", "architect_lightning", "mother_tree", "gardener_stone", "architect_stone", "gardener_glass_bud", "gardener_bigbloom"]

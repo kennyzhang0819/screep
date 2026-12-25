@@ -9,24 +9,24 @@
   "hero": {"kind": "root_smith", "at": 1.0, "back": 40, "levels": [], "hp": 1.6, "text": "Builds with his own hands: briars that shoot, wherever he stands."},
   "start": {"copper": 400, "oil": 0, "units": {"twinbud": 4}},
   "core": {"kind": "mother_tree", "name": "Mother Tree", "hp": 4000},
-  "faces": {"twinbud": 2, "thornblade": 2},
+  "faces": {"twinbud": 2, "thornblade": 1, "bulb": 0.5},
   "rolls": [
     {"id": "sowing", "name": "Sowing", "icon": "icon_muster", "copper": 250, "time": 9, "reels": 3, "main": true, "desc": "A lot for every reel: Twinbuds come in twos. Three of a kind come a rank higher."},
     {"id": "great", "name": "Old Growth", "icon": "icon_heavy", "copper": 220, "oil": 70, "time": 11, "reels": 1, "faces": {"sun_reed": 1, "ironbark": 1, "dew_lens": 1}, "desc": "One reel with nothing small on it."},
     {"id": "seed", "name": "Stray Seed", "icon": "icon_die", "copper": 80, "time": 5, "reels": 1, "desc": "One reel of the Sowing."}
   ],
-  "nodes": {"copper": "root_digger", "oil": "sap_pump"},
+  "nodes": {"copper": "root_mole", "oil": "sap_tap"},
   "houses": [
-    {"kind": "bulb_bed", "name": "Bulb Bed", "copper": 120, "more": 30, "time": 8, "faces": {"bulb": 1}},
-    {"kind": "spore_bed", "name": "Spore Bed", "copper": 140, "oil": 20, "more": 35, "time": 10, "faces": {"sporecaller": 0.8}},
-    {"kind": "bark_grove", "name": "Bark Grove", "copper": 160, "oil": 30, "more": 40, "time": 10, "faces": {"ironbark": 0.7}},
-    {"kind": "reed_pool", "name": "Reed Pool", "copper": 170, "oil": 50, "more": 40, "time": 10, "faces": {"sun_reed": 0.35, "dew_lens": 0.35}}
+    {"kind": "twin_bed", "name": "Twin Bed", "copper": 130, "more": 30, "time": 8, "faces": {"twinbud": 1}},
+    {"kind": "thorn_ring", "name": "Thorn Ring", "copper": 120, "more": 30, "time": 8, "faces": {"thornblade": 1}},
+    {"kind": "spore_house", "name": "Spore House", "copper": 140, "oil": 20, "more": 35, "time": 10, "faces": {"sporecaller": 0.5, "bulb": 0.5}},
+    {"kind": "old_grove", "name": "Old Grove", "copper": 190, "oil": 60, "more": 45, "time": 10, "faces": {"ironbark": 0.3, "sun_reed": 0.2, "dew_lens": 0.2}}
   ],
   "halls": [
-    {"kind": "honey_tree", "name": "Honey Tree", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work half as fast again."},
-    {"kind": "bower", "name": "Bower", "copper": 260, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34}, "gives": ["deep"], "desc": "One in three plants from the houses in its range comes a rank higher. Whoever has taken root takes 30% less damage."},
+    {"kind": "rain_bowl", "name": "Rain Bowl", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work half as fast again."},
+    {"kind": "graft_tree", "name": "Graft Tree", "copper": 260, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34}, "gives": ["deep"], "desc": "One in three plants from the houses in its range comes a rank higher. Whoever has taken root takes 30% less damage."},
     {"kind": "seedbed", "name": "Seedbed", "copper": 320, "oil": 80, "time": 14, "reels": 1, "desc": "One more reel on every Sowing."},
-    {"kind": "old_stump", "name": "Old Stump", "copper": 280, "oil": 90, "time": 14, "gives": ["weapons", "armor", "tall"], "desc": "All plants deal 15% more damage, and every hit on them does 1 less. Once rooted, shooters reach 3 tiles farther."}
+    {"kind": "bower", "name": "Bower", "copper": 280, "oil": 90, "time": 14, "gives": ["weapons", "armor", "tall"], "desc": "All plants deal 15% more damage, and every hit on them does 1 less. Once rooted, shooters reach 3 tiles farther."}
   ],
   "roster": [
     {"kind": "twinbud", "n": 2},
