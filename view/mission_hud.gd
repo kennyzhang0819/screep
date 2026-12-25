@@ -1,7 +1,7 @@
 extends RefCounted
 ## A mission's screen. Along the bottom one console: the small map, what is selected, and the command card
-## (mission_orders.gd). Everything at the top is text straight over the game: the clock and the objective on the left,
-## the powers in the middle, the money on the right. It only reads the mission (`v.m`).
+## (mission_orders.gd), with the reels of the base over it. Everything at the top is text straight over the game: the
+## clock and the objective on the left, the powers in the middle, the money on the right. It only reads the mission (`v.m`).
 
 const Ui := preload("res://view/ui.gd")
 const Sprites := preload("res://view/sprites.gd")
@@ -10,14 +10,15 @@ const Words := preload("res://view/words.gd")
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
+const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Mission := preload("res://sim/mission.gd")
 const Orders := preload("res://view/mission_orders.gd")
 
 const PAD := 12.0 # from the console's edge to what is in it
-const MAP := 192.0
-const CELL := 52.0 # a button of the command card, and a power
+const MAP := 208.0
+const CELL := 50.0 # a button of the command card, and a power
 const GAP := 4.0
 const MID_H := 148.0
 const TILE := Vector2(50, 58) # one of several selected
@@ -30,12 +31,16 @@ const SHOWN := 3.4 # seconds a banner stands
 const REFUSED := 1.5 # and why something could not be done
 const RISES := 1.3 # and what was paid out
 const PLACES := ["first", "second", "third", "fourth"]
+const REEL := 56.0
+const LINGERS := 3.5 # seconds what came up on a roll stays in sight
+const SPINS := 13.0 # faces a second that go by on a reel
 
 var v: Node2D
 var orders := Orders.new()
 var _banners: Array = [] # {text, icon, tone, t}
 var _refused := {"text": "", "t": INF}
 var _rises: Array = [] # {pos (tiles), text, t}
+var _came := {"t": INF} # what the last roll gave, {got, match, id, t}
 var _pulse := 0.0
 var _tip := [] # [rect, title, text], drawn last
 var _cuts := {} # picture -> the part of it that is not empty
@@ -46,6 +51,7 @@ func open() -> void:
 	_banners.clear()
 	_rises.clear()
 	_refused.t = INF
+	_came = {"t": INF}
 	say(v.m.plan.name, "icon_lantern", Ui.TEXT)
 
 
@@ -60,6 +66,7 @@ func advance(dt: float) -> void:
 ## What answers a press goes on while the game is paused.
 func answer(dt: float) -> void:
 	_refused.t += dt
+	_came.t += dt
 	for r: Dictionary in _rises:
 		r.t += dt
 	_rises = _rises.filter(func(r: Dictionary) -> bool: return r.t < RISES)
@@ -82,10 +89,10 @@ func refuse(why: String) -> void:
 
 
 ## Shows what was paid out over a spot of the map.
-func pay(at: Vector2, chips: int, oil: int) -> void:
+func pay(at: Vector2, copper: int, oil: int) -> void:
 	var parts: Array = []
-	if chips > 0:
-		parts.append("+%d%s" % [chips, Ui.CHIP])
+	if copper > 0:
+		parts.append("+%d%s" % [copper, Ui.COPPER])
 	if oil > 0:
 		parts.append("+%d%s" % [oil, Ui.OIL])
 	if not parts.is_empty():
@@ -105,14 +112,19 @@ func told(e: Dictionary) -> void:
 		"bonus_won":
 			var b := _bonus(e.id)
 			say(Words.fill(b.gift, b), "icon_prize", DAY)
-			pay(m._spot(b.at), b.get("chips", 0), b.get("oil", 0))
+			pay(m._spot(b.at), 0, b.get("oil", 0))
 		"bonus_lost": say("Too late: " + _bonus(e.id).name, "icon_prize", Ui.FAINT)
 		"fallen": warn("%s is down" % v._name(e.kind))
 		"back": say("%s is back" % v._name(e.kind))
 		"rank": say("%s: %s" % [v._name(e.kind), e.get("gear", "Promoted")], "icon_prize", DAY)
-		"learned":
-			if not e.id.begins_with("rank:"):
-				say("%s done" % M.upgrade(m.who, e.id).name)
+		"rolled":
+			_came = {"got": e.got, "match": e.match, "id": e.id, "t": 0.0}
+			if e.match != "":
+				var n: int = e.got.filter(func(g: Dictionary) -> bool: return g.kind == e.match).size()
+				say("%s of a kind: %s" % [["Three", "Four", "Five"][clampi(n - 3, 0, 2)], v._name(e.match)], "icon_prize", DAY)
+			var r := Rolls.entry(m, e.id)
+			if r.has("pays"):
+				pay(e.pos, int(r.pays.copper) if e.got[0].kind == "copper" else 0, int(r.pays.oil) if e.got[0].kind == "oil" else 0)
 
 
 func _bonus(id: String) -> Dictionary:
@@ -133,9 +145,7 @@ func tap(action: String) -> bool:
 		"power":
 			v.ready_power(int(rest))
 		"drop":
-			orders.drop(int(rest.get_slice(":", 0)), int(rest.get_slice(":", 1)))
-		"idle":
-			v._idle_worker()
+			orders.drop(int(rest))
 		"army":
 			v._select_all()
 		"group":
@@ -159,7 +169,7 @@ func map_block() -> Rect2:
 
 
 func card_block() -> Rect2:
-	var size := Vector2(2 * PAD + Orders.COLS * (CELL + GAP) - GAP, PAD + 3 * (CELL + GAP) - GAP + PAD - 4)
+	var size := Vector2(2 * PAD + Orders.COLS * (CELL + GAP) - GAP, PAD + Orders.PLACES / Orders.COLS * (CELL + GAP) - GAP + PAD - 4)
 	return Rect2(v.screen.end - size, size)
 
 
@@ -172,8 +182,8 @@ func mid_block() -> Rect2:
 
 func draw() -> void:
 	_tip = []
-	_draw_crews()
 	_draw_rises()
+	_draw_ghost()
 	_draw_banner()
 	_draw_groups()
 	_draw_finders()
@@ -185,6 +195,7 @@ func draw() -> void:
 	v.minimap.draw(v.ui, map)
 	v._hits.append([map, "map"])
 	_draw_card()
+	_draw_reels()
 	_draw_picked()
 	_draw_objective()
 	_draw_powers()
@@ -215,7 +226,7 @@ func _float_pic(name: String, at: Vector2, size: float) -> void:
 
 
 ## A kind's likeness in `r`: what there is of it, as big as nearly fits in whole screen pixels. What is too much goes
-## off at its feet and its back, since they all face right.
+## off at its feet and its back, since they all face right; off both sides of a building.
 func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var p := Sprites.pixel(kind)
 	if p == null:
@@ -228,10 +239,13 @@ func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var s := Sprites.screen_scale(v.ui)
 	var room := r.size * s
 	var n := maxf(1.0, floorf(minf(room.x / (cut.size.x * 0.75), room.y / (cut.size.y * 0.66))))
+	if room.x < cut.size.x * 0.6 and room.y < cut.size.y * 0.6:
+		n = 0.5 # so little of a giant would not be known for one
 	var take := (room / n).floor().min(cut.size)
 	var size := take * n / s
 	var at := ((r.get_center() - size / 2.0) * s).round() / s
-	v.ui.draw_texture_rect_region(p, Rect2(at, size), Rect2(cut.end.x - take.x, cut.position.y, take.x, take.y), tint)
+	var from := cut.end.x - take.x if not M.BUILDINGS.has(kind) else cut.position.x + floorf((cut.size.x - take.x) / 2.0)
+	v.ui.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, cut.position.y, take.x, take.y), tint)
 
 
 # --- the top of the screen ---
@@ -381,45 +395,43 @@ func _shade(r: Rect2, k: float) -> void:
 	v.ui.draw_rect(Rect2(dim.position, Vector2(dim.size.x, snappedf(dim.size.y * clampf(k, 0.0, 1.0), Ui.P))), Color(0, 0, 0, 0.55))
 
 
-## Chips, oil, and workers out of how many the open seams and wells keep busy.
+## Copper and oil, and under each what comes in a second.
 func _draw_money() -> void:
 	var m: Mission = v.m
-	var hands := m.units.filter(func(u: Dictionary) -> bool: return u.kind == m.who.worker.kind).size()
-	var room := 0
-	for f in m.beacons.size() + 1:
-		if Works.open_field(m, f):
-			room += Works.crews(m, f).y + Works.crews(m, f, "oil").y
-	var y: float = v.screen.position.y + 25
-	var x: float = v.screen.end.x - 16
-	var crew := "%d/%d" % [hands, room]
-	Ui.float_text(v.ui, Vector2(x, y), crew, Ui.BODY, Ui.TEXT if hands <= room else DAY, HORIZONTAL_ALIGNMENT_RIGHT)
-	x -= Ui.text_w(crew) + 20
-	_face(m.who.worker.kind, Rect2(x - 15, y - 15, 30, 28))
-	x -= 32
-	for part: Array in [["%s%d" % [Ui.OIL, m.oil], TEAL], ["%s%d" % [Ui.CHIP, m.chips], Ui.TEXT]]:
-		Ui.float_text(v.ui, Vector2(x, y), part[0], Ui.BODY, part[1], HORIZONTAL_ALIGNMENT_RIGHT)
-		x -= maxf(Ui.text_w(part[0]), 62.0) + 18
-	_note(Rect2(x + 18, y - 14, v.screen.end.x - 16 - x - 18, 28), "Chips, oil and workers", "Workers there are, and how many the open seams\nand wells keep busy.")
+	var gain := Works.income(m)
+	var at := Vector2(v.screen.end.x - 16, v.screen.position.y + 24)
+	var x := at.x
+	for part: Array in [["%s%d" % [Ui.OIL, m.oil], TEAL, gain.oil], ["%s%d" % [Ui.COPPER, m.copper], Ui.TEXT, gain.copper]]:
+		Ui.float_text(v.ui, Vector2(x, at.y), part[0], Ui.BODY, part[1], HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.float_text(v.ui, Vector2(x, at.y + 19), "+%s/s" % Words.num(part[2]), Ui.TINY, part[1].darkened(0.2), HORIZONTAL_ALIGNMENT_RIGHT)
+		x -= maxf(Ui.text_w(part[0]), 66.0) + 18
+	_note(Rect2(x + 18, at.y - 14, at.x - x - 18, 42), "Copper and oil", "What there is, and what the Miners and Pumps\nbring in a second.")
 
 
 # --- over the game ---
 
-## How many workers dig at each field and well, while a worker or the base is selected.
-func _draw_crews() -> void:
-	var m: Mission = v.m
-	if not v._chosen().any(func(id: int) -> bool: return id == m.core.id or m.find(id).get("kind", "") == m.who.worker.kind):
+## By a building in the hand: what a miner would bring, how likely a house would make its troops, how many a hall
+## would lift.
+func _draw_ghost() -> void:
+	if v.mode != "place" or v.ghost.is_empty():
 		return
-	for f in m.beacons.size() + 1:
-		if Works.open_field(m, f):
-			_crew(m.core.pos - Vector2(0, 2.9) if f == 0 else m.beacons[f - 1].pos - Vector2(0, 2.9), Works.crews(m, f))
-	for s: Dictionary in m.seams:
-		if s.what == "oil" and s.left > 0 and Works.open_field(m, s.field):
-			_crew(s.pos - Vector2(0, 1.7), Vector2i(s.crew, M.CREW.oil))
-
-
-func _crew(at: Vector2, n: Vector2i) -> void:
-	if n.y > 0:
-		Ui.float_text(v.ui, v.hud_at_tile(at), "%d/%d" % [n.x, n.y], Ui.BODY, Ui.TEXT if n.x < n.y else v.SELECT.lightened(0.3) if n.x == n.y else DAY)
+	var e: Dictionary = M.BUILDINGS[v.picked_kind]
+	var said := ""
+	var tone: Color = Ui.TEXT
+	match e.of:
+		"node":
+			said = "+%s%s" % [String.num(e.load / e.every * (1.0 + v.ghost.more), 2), Ui.COPPER if e.digs == "copper" else Ui.OIL]
+			tone = DAY if v.ghost.more > 0.0 else Ui.TEXT
+		"house":
+			said = "×2" if v.ghost.more > 0.0 else "Rank up" if v.ghost.rank > 0.0 else ""
+			tone = DAY
+		"gun":
+			said = "+%d%%" % roundi(v.ghost.more * 100.0) if v.ghost.more > 0.0 else ""
+			tone = DAY
+		"hall":
+			said = "×%d" % v.ghost.lifts.size() if e.has("ring") and e.ring.on != "dead" else ""
+	if said != "" and v.ghost.ok:
+		Ui.float_text(v.ui, v.hud_at_tile(v.ghost.at - Vector2(0, e.wide * 0.5 + {"node": 0.7, "gun": 0.7, "house": 1.0, "hall": 1.3}[e.of])), said, Ui.BODY, tone)
 
 
 func _draw_rises() -> void:
@@ -470,17 +482,11 @@ func _draw_groups() -> void:
 		x += 70
 
 
-## Over the small map: whoever has nothing to do, and the army.
+## Over the small map: the army.
 func _draw_finders() -> void:
-	var m: Mission = v.m
-	var at := map_block().position + Vector2(8, -46)
-	var idle := m.units.filter(func(u: Dictionary) -> bool: return u.kind == m.who.worker.kind and not u.has("job")).size()
-	var army := m.units.filter(func(u: Dictionary) -> bool: return u.kind != m.who.worker.kind and not u.has("expires"))
-	if not army.is_empty():
-		_finder(at, "army", "F2", "icon_army", army.size(), Ui.INK, "Every troop")
-		at.x += 72
-	if idle > 0:
-		_finder(at, "idle", "F1", "icon_worker", idle, DAY, "Idle workers")
+	var army: int = v.m.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).size()
+	if army > 0:
+		_finder(map_block().position + Vector2(8, -46), "army", "F2", "icon_army", army, Ui.INK, "Every troop")
 
 
 func _finder(at: Vector2, action: String, key: String, icon: String, n: int, edge: Color, title: String) -> void:
@@ -523,7 +529,7 @@ func _draw_button(r: Rect2, b: Dictionary) -> void:
 		var inner := Ui.snapped_rect(r).grow(-Ui.P)
 		var h := snappedf(inner.size.y * clampf(b.fill, 0.0, 1.0), Ui.P)
 		ui.draw_rect(Rect2(Vector2(inner.position.x, inner.end.y - h), Vector2(inner.size.x, h)), Color(Ui.ACCENT, 0.5))
-	var priced: bool = b.chips > 0 or b.oil > 0 or b.has("done")
+	var priced: bool = b.copper > 0 or b.oil > 0
 	var pic := Rect2(r.position + Vector2(4, 3), Vector2(CELL - 8, CELL - (17 if priced else 8)))
 	if b.has("kind"):
 		_face(b.kind, pic)
@@ -533,18 +539,16 @@ func _draw_button(r: Rect2, b: Dictionary) -> void:
 		var t := Fluent.texture(b.glyph, 30 * Sprites.screen_scale(ui))
 		if t != null:
 			ui.draw_texture_rect(t, Rect2(pic.get_center() - Vector2(15, 15), Vector2(30, 30)), false)
-	if not on and not b.has("done") and b.n == 0:
+	if not on and (b.n == 0 or b.why == "most"):
 		ui.draw_rect(Ui.snapped_rect(pic), Color(Ui.CARD, 0.55))
 	if b.wait > 0.0:
 		_shade(r, b.wait)
 	if b.key != KEY_NONE:
 		Ui.float_text(ui, r.position + Vector2(6, 11), Orders.key_text(b.key), Ui.TINY, Ui.TEXT if on else Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	if b.has("done"):
-		Ui.text(ui, Vector2(r.get_center().x, r.end.y - 10), b.done, Ui.TINY, Ui.BAD.lightened(0.3) if b.done.ends_with(" s") else Ui.GOOD.lightened(0.3))
-	elif priced:
+	if priced:
 		var cost: Array = []
-		if b.chips > 0:
-			cost.append([str(b.chips), Ui.TEXT if m.chips >= b.chips else Ui.BAD.lightened(0.25)])
+		if b.copper > 0:
+			cost.append([str(b.copper), Ui.TEXT if m.copper >= b.copper else Ui.BAD.lightened(0.25)])
 		if b.oil > 0:
 			cost.append([str(b.oil), TEAL if m.oil >= b.oil else Ui.BAD.lightened(0.25)])
 		var w := 0.0
@@ -556,12 +560,7 @@ func _draw_button(r: Rect2, b: Dictionary) -> void:
 		for c: Array in cost:
 			Ui.text(ui, Vector2(x, r.end.y - 10), c[0], Ui.TINY, c[1], HORIZONTAL_ALIGNMENT_LEFT)
 			x += Ui.text_w(c[0], Ui.TINY) + gap
-	if b.has("most"):
-		for i: int in b.most:
-			var dot := Ui.snapped_rect(Rect2(Vector2(r.end.x - 6 - (b.most - i) * 8, r.position.y + 6), Vector2(6, 6)))
-			ui.draw_rect(dot, Ui.INK)
-			ui.draw_rect(dot.grow(-Ui.P * 0.5), DAY if i < b.level else Ui.FAINT.darkened(0.4))
-	elif b.n > 0:
+	if b.n > 0:
 		_badge(Vector2(r.end.x - 3, r.position.y + 3), b.n)
 
 
@@ -571,6 +570,60 @@ func _badge(at: Vector2, n: int) -> void:
 	var r := Rect2(at.x - w, at.y, w, 16)
 	Ui.box(v.ui, r, Ui.ACCENT, 1, Ui.INK, 0)
 	Ui.text(v.ui, r.get_center(), str(n), Ui.TINY, Color.WHITE)
+
+
+# --- the reels ---
+
+## What a reel shows: a troop, an outlaw, with a star when it is a prize for them, or an icon.
+func _sign(what: String, r: Rect2, prize: bool, tint := Color.WHITE) -> void:
+	if D.UNITS.has(what):
+		_face(what, r, tint)
+		if prize:
+			_pic("icon_prize", r.end - Vector2(9, 9), 16, tint)
+	else:
+		_pic({"copper": "icon_copper", "oil": "icon_fuel", "ready": "icon_stim"}.get(what, "icon_cancel"), r.get_center(), 28, tint if what != "nothing" else Color(tint, tint.a * 0.4))
+
+
+## One reel. At rest it shows `up`, how many ranks higher whoever stands on it comes, as gold squares.
+func _reel(r: Rect2, what: String, prize: bool, up: int, still: bool, lucky := false, fade := 1.0) -> void:
+	Ui.slot(v.ui, r, Color(DAY if lucky else Ui.TEXT.darkened(0.35) if still else Ui.INK, fade), Color(Ui.EMPTY.lerp(DAY, 0.22) if lucky else Ui.EMPTY, fade))
+	_sign(what, r.grow(-3), prize, Color(1, 1, 1, fade if still else 0.75))
+	var n: int = M.roster(v.m.who, what).get("n", 1)
+	if still and n > 1:
+		Ui.float_text(v.ui, r.end - Vector2(6, 9), "×%d" % n, Ui.TINY, Color(Ui.TEXT, fade), HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in up if still else 0:
+		Ui.box(v.ui, Rect2(r.position + Vector2(4 + i * 9, 4), Vector2(8, 8)), Color(DAY, fade), 0, Color(Ui.INK, fade), 0)
+
+
+## Over the command card, whatever is selected: the roll that spins, reel after reel coming to rest, and over it for a
+## while what the last one gave.
+func _draw_reels() -> void:
+	var m: Mission = v.m
+	var q := Rolls.now(m)
+	var card := card_block()
+	var y := card.position.y - REEL - 16
+	if q.has("got"):
+		var n: int = q.got.size()
+		var x := card.end.x - 10 - n * (REEL + GAP) + GAP
+		var prize: bool = Rolls.entry(m, q.roll).get("draws", "") == "prizes"
+		Ui.box(v.ui, Rect2(x - 7, y - 7, n * (REEL + GAP) - GAP + 14, REEL + 14), Ui.CARD, 2, Ui.INK, 1)
+		var all: Array = Rolls.chances(m, q.roll).map(func(c: Array) -> String: return c[0])
+		if all.is_empty():
+			all = q.got.map(func(g: Dictionary) -> String: return g.kind)
+		for i in n:
+			var stops: float = q.time * (0.4 + 0.58 * (i + 1.0) / n)
+			var still: bool = q.t >= stops
+			_reel(Rect2(x + i * (REEL + GAP), y, REEL, REEL), q.got[i].kind if still else all[int(_pulse * SPINS * (1.0 + 0.17 * i) + i * 2.3) % all.size()], prize, q.got[i].up, still, still and q.t - stops < 0.25)
+		v._hits.append([Rect2(x - 7, y - 7, n * (REEL + GAP) + 10, REEL + 14), "panel"])
+		y -= REEL + 18
+	if _came.t < LINGERS:
+		var n: int = _came.got.size()
+		var x := card.end.x - 10 - n * (REEL + GAP) + GAP
+		var prize: bool = Rolls.entry(m, _came.id).get("draws", "") == "prizes"
+		var fade := clampf((LINGERS - _came.t) * 2.0, 0.0, 1.0)
+		for i in n:
+			var g: Dictionary = _came.got[i]
+			_reel(Rect2(x + i * (REEL + GAP), y - 6.0 * minf(1.0, _came.t * 4.0), REEL, REEL), g.kind, prize, g.up, true, g.kind == _came.match, fade)
 
 
 # --- what is selected ---
@@ -594,11 +647,9 @@ func _draw_picked() -> void:
 	elif v.watched <= v.CRYSTAL - 10:
 		_beacon_card(v.CRYSTAL - 10 - v.watched)
 	elif v.watched != v.NOTHING:
-		var s := Works.seam(m, v.watched)
-		if s.is_empty():
-			v._draw_selection() # a zombie
-		else:
-			_seam_card(s)
+		v._draw_selection() # a zombie
+	else:
+		_house_card(m.core) # whose card the buttons are
 
 
 ## Several: a tile for each, those the command card is about with a bright rim, on pages when there are many.
@@ -633,7 +684,7 @@ func _draw_many() -> void:
 		_draw_tile(r, x, kinds.size() > 1 and v.sort_of(x) == lead)
 		v._hits.append([r, "unit:%d" % x.id])
 		if v._hot(r):
-			_tip = [Rect2(r.position.x, mid.position.y, r.size.x, 0), _name(x), Words.desc(x.kind) if x.has("rank") else M.BUILDINGS.get(x.kind, {}).get("desc", "")]
+			_tip = [Rect2(r.position.x, mid.position.y, r.size.x, 0), _name(x), Words.desc(x.kind) if x.has("rank") else orders.says(x.kind) if M.setup(m.who, x.kind).has("of") else ""]
 
 
 func _name(x: Dictionary) -> String:
@@ -643,8 +694,8 @@ func _name(x: Dictionary) -> String:
 func _draw_tile(r: Rect2, x: Dictionary, leads: bool) -> void:
 	var ui: Node2D = v.ui
 	Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else DAY if leads else Ui.INK, Ui.EMPTY.lightened(0.06) if leads else Ui.EMPTY)
-	var queue: Array = x.get("queue", []) if x.has("of") else [] # a unit's queue is of orders
-	var house: bool = x.has("of") and (x.has("queue") or x.built < 1.0)
+	var queue: Array = x.queue if x.get("of", "") == "core" else [] # a unit's queue is of orders
+	var house: bool = x.has("of") and (x.of == "core" or x.built < 1.0)
 	_face(x.kind, Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - (24 if house else 15))), Color(1, 1, 1, 0.6) if x.get("built", 1.0) < 1.0 else Color.WHITE)
 	var k: float = x.hp / x.max_hp
 	Ui.bar(ui, Rect2(r.position + Vector2(5, r.size.y - 10), Vector2(r.size.x - 10, 2 * Ui.P)), k, _health(k))
@@ -675,13 +726,26 @@ func _house_card(t: Dictionary) -> void:
 			if t.has("fire"):
 				fx.append(v.card._fx("Burning oil", "Burns zombies within %s tiles for %s damage a second." % [Words.num(t.fire.radius), Words.num(t.fire.dps)], 1, -1.0, "%s/s" % Words.num(t.fire.dps)))
 		"core":
-			var c := Works.crews(m, 0)
-			says = "%d of %d at the seams" % [c.x, c.y]
-			stats = [["Damage", Words.num(M.CORE_GUN.dmg)], ["Range", Words.num(M.CORE_GUN.range)], ["Armor", Words.num(t.armor)]]
-			desc = "Lose it and the mission is lost. Trains workers, and shoots at whoever comes near."
-		"works", "lab":
-			says = "Idle" if t.queue.is_empty() else "Training" if t.of == "works" else "Studying"
-			stats = [["Rally", "Lantern" if t.rally == Vector2.INF else "Flag"], ["Armor", Words.num(t.armor)]] if t.of == "works" else [["Armor", Words.num(t.armor)]]
+			var gain := Works.income(m)
+			says = "%d Miners, %d Pumps" % [Works.count(m, m.who.nodes.copper), Works.count(m, m.who.nodes.oil)]
+			stats = [["Damage", Words.num(M.CORE_GUN.dmg)], ["Range", Words.num(M.CORE_GUN.range)], ["Copper", "+%s/s" % Words.num(gain.copper)]]
+			desc = "Lose it and the mission is lost. Rolls for whoever fights for you, and shoots at whoever comes near."
+			fx = _odds_changed()
+		"node":
+			says = "%s %s a second" % [String.num(Works.yields(t), 2), e.digs]
+			stats = [["Armor", Words.num(t.armor)]]
+			desc = "Every one there is makes the next dearer."
+		"house":
+			var on := orders.feeds(e)
+			says = "A bed for %d more" % int(e.beds * (1.0 + t.lift.more)) if e.has("beds") else "On the %s: %s" % [Rolls.entry(m, on[0]).name, ", ".join(e.faces.keys().map(orders.face_name))] if not on.is_empty() else ""
+			stats = [["Armor", Words.num(t.armor)]]
+		"hall":
+			says = "The only one"
+			stats = [["Armor", Words.num(t.armor)]]
+			if e.has("ring"):
+				stats.append(["Range", Words.num(e.ring.reach)])
+				if e.ring.on != "dead":
+					says = "Lifts %d %s in its range" % [v.lifted(e, t.pos).size(), {"node": "miners and pumps", "house": "houses", "gun": "guns"}[e.ring.on]]
 		"gun":
 			var s: Dictionary = D.TURRETS.get(t.kind, {})
 			if not s.is_empty():
@@ -691,7 +755,12 @@ func _house_card(t: Dictionary) -> void:
 				if s.has("splash"):
 					stats.append(["Splash", Words.num(s.splash)])
 				desc = Words.fill(Words.TURRET[t.kind], {"turret": t.kind})
-	var beside: bool = t.built < 1.0 or t.has("queue")
+	if t.has("lift") and t.lift.more + t.lift.rank > 0.0:
+		var by: Array = Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.BUILDINGS[h.kind].get("ring", {}).get("on", "") == t.of and Works.in_ring(h.kind, h.pos, t.pos))
+		for h: Dictionary in by:
+			var ring: Dictionary = M.BUILDINGS[h.kind].ring
+			fx.append(v.card._fx(M.BUILDINGS[h.kind].name, M.BUILDINGS[h.kind].desc, 1, -1.0, "Rank up %d%%" % roundi(ring.rank * 100.0) if ring.has("rank") else "×2" if t.of == "house" else "+%d%%" % roundi(ring.more * 100.0)))
+	var beside: bool = t.built < 1.0 or t.of == "core"
 	if t.built < 1.0:
 		says = "%d%% built" % int(t.built * 100.0)
 	if beside:
@@ -708,6 +777,20 @@ func _house_card(t: Dictionary) -> void:
 			_draw_queue(at, t)
 
 
+## What the halls change for everybody, as chips on the base's card.
+func _odds_changed() -> Array:
+	var m: Mission = v.m
+	var out: Array = []
+	var main := Rolls.main_roll(m)
+	if not main.is_empty() and Rolls.reels(m, main.id) != main.reels:
+		out.append(v.card._fx("Reels", "Every %s has %d reels." % [main.name, Rolls.reels(m, main.id)], 1, -1.0, str(Rolls.reels(m, main.id))))
+	if m.known.has("weapons"):
+		out.append(v.card._fx("Damage", "Every troop of yours deals this much more damage.", 1, -1.0, "+%d%%" % roundi(m.known.weapons * M.upgrade(m.who, "weapons").all.dmg * 100.0)))
+	if m.who.has("gang"):
+		out.append(v.card._fx("Beds", "How many outlaws there is room for.", 0, -1.0, "%d/%d" % [m.gang.size(), Works.beds(m)]))
+	return out
+
+
 const QUEUE_W := 270.0
 
 
@@ -717,55 +800,43 @@ func _progress(at: Vector2, k: float, left: float, col: Color) -> void:
 	Ui.text(v.ui, at + Vector2(QUEUE_W - 4, 4), "%d s" % ceili(left), Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-## The five places of a building's queue: the order under way in the big one. A click takes an order back.
+## What is on order in the base, a click takes back what has not begun to spin; and under it the faces on its reels, with
+## the share each has of them.
 func _draw_queue(at: Vector2, t: Dictionary) -> void:
+	var m: Mission = v.m
 	var queue: Array = t.queue
 	if not queue.is_empty():
-		Ui.text(v.ui, at + Vector2(0, 20), _order_name(queue[0]), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(v.ui, at + Vector2(0, 20), Rolls.entry(m, queue[0].roll).name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		_progress(at + Vector2(0, 36), queue[0].t / queue[0].time, queue[0].time - queue[0].t, Ui.ACCENT.lightened(0.25))
-	var x := at.x
 	for i in M.QUEUE:
-		var side := 66.0 if i == 0 else 46.0
-		var r := Rect2(x, at.y + 122 - side, side, side)
-		x += side + GAP
+		var r := Rect2(at + Vector2(i * (40 + GAP), 47), Vector2.ONE * 40)
 		if i >= queue.size():
 			Ui.slot(v.ui, r, Ui.INK, Ui.CARD.darkened(0.14))
 			continue
-		var q: Dictionary = queue[i]
-		Ui.slot(v.ui, r, Ui.BAD if v._hot(r) else Ui.INK)
-		var pic := r.grow(-3)
-		if q.get("study", "rank:").begins_with("rank:"):
-			_face(q.kind if q.has("kind") else q.study.substr(5), pic)
-		else:
-			_pic(M.upgrade(v.m.who, q.study).icon, pic.get_center(), side * 0.66)
-		v._hits.append([r, "drop:%d:%d" % [t.id, i]])
+		var held: bool = queue[i].has("got")
+		Ui.slot(v.ui, r, Ui.BAD if v._hot(r) and not held else Ui.INK)
+		_pic(Rolls.entry(m, queue[i].roll).icon, r.get_center(), 28)
+		if not held:
+			v._hits.append([r, "drop:%d" % i])
+			if v._hot(r):
+				_pic("icon_cancel", r.get_center(), 28)
+				_tip = [Rect2(r.position.x, mid_block().position.y, r.size.x, 0), Rolls.entry(m, queue[i].roll).name, "Click to take it back, for all it cost."]
+	var main := Rolls.main_roll(m)
+	var id: String = main.id if not main.is_empty() else "hire" if Rolls.bar(m, "hire") != "done" else "score"
+	var all := Rolls.chances(m, id)
+	for i in mini(all.size(), 7):
+		var r := Rect2(at + Vector2(i * 38, 93), Vector2(35, 32))
+		Ui.slot(v.ui, r, Ui.INK)
+		_face(all[i][0], r.grow(-3))
+		Ui.text(v.ui, Vector2(r.get_center().x, r.end.y + 9), "%d%%" % roundi(all[i][1] * 100.0), Ui.TINY, Ui.TEXT)
 		if v._hot(r):
-			_pic("icon_cancel", r.get_center(), 28)
-			_tip = [Rect2(r.position.x, mid_block().position.y, r.size.x, 0), _order_name(q), "Click to take it back, for all it cost."]
-
-
-func _order_name(q: Dictionary) -> String:
-	if q.has("kind"):
-		return v._name(q.kind)
-	return "Promotion" if q.study.begins_with("rank:") else M.upgrade(v.m.who, q.study).name
-
-
-func _seam_card(s: Dictionary) -> void:
-	var m: Mission = v.m
-	var chips: bool = s.what == "chips"
-	var said := "%d left" % s.left if s.left > 0 else "Spent"
-	if not Works.open_field(m, s.field):
-		said += ". Out of reach until the %s beacon burns" % PLACES[s.field - 1]
-	v.card._draw({"kind": "seam_" + "abc"[s.id % 3] if chips else "well"}, "Seam" if chips else "Well", said, [["Workers", "%d/%d" % [s.crew, M.CREW[s.what]]], ["A load", str(M.LOAD[s.what])]],
-		["Chips" if chips else "Oil"], [], "Workers dig here and carry it to the nearest base or beacon.", Ui.INK)
+			_tip = [Rect2(r.position.x, mid_block().position.y, r.size.x, 0), v._name(all[i][0]), "%d%% of what stops on a reel of the %s.\nHouses add their own." % [roundi(all[i][1] * 100.0), Rolls.entry(m, id).name]]
 
 
 func _beacon_card(i: int) -> void:
-	var m: Mission = v.m
-	var b: Dictionary = m.beacons[i]
-	var c := Works.crews(m, i + 1)
-	v.card._draw({"kind": "beacon"}, "The %s beacon" % PLACES[i], "It lights the ground: build here, and bring chips here." if b.lit else "Dark, until the Lantern gets here.",
-		[["Light", Words.num(b.light) + " tiles"], ["Workers", "%d/%d" % [c.x, c.y]]], ["Structure"], [], "Troops nobody hurts mend in its light.", Ui.INK)
+	var b: Dictionary = v.m.beacons[i]
+	v.card._draw({"kind": "beacon"}, "The %s beacon" % PLACES[i], "It lights the ground: build here." if b.lit else "Dark, until the Lantern gets here.",
+		[["Light", Words.num(b.light) + " tiles"]], ["Structure"], [], "Troops and buildings nobody hurts mend in its light.", Ui.INK)
 
 
 # --- the end ---

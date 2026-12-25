@@ -546,9 +546,14 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_IN: _away = false
 
 
+## Whether the game stands still.
+func _still() -> bool:
+	return paused or menu or _away and Settings.on("pause_away")
+
+
 func _process(delta: float) -> void:
 	_scroll(_scroll_dir(), delta)
-	if not paused and not menu and not (_away and Settings.on("pause_away")):
+	if not _still():
 		_acc += delta * speed
 		var steps := 0
 		var began := Time.get_ticks_usec()

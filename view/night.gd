@@ -1,6 +1,6 @@
 extends Node2D
-## The dark over a mission's board: a sheet of night with a hole round every light, in hard steps of whole art
-## pixels, dithered where one step meets the next. Drawn over the board and under the HUD.
+## The dark over a mission's board: a sheet of night with a hole round every light, in five flat steps of whole art
+## pixels. Drawn over the board and under the HUD.
 
 const T := 3.0 # board units per art pixel
 const MOST := 64 # lights the shader takes
@@ -24,12 +24,8 @@ void fragment() {
 		vec2 d = (q * 3.0 + 1.5 - lights[i].xy) * vec2(1.0, 1.12);
 		lit = max(lit, 1.0 - length(d) / r);
 	}
-	float check = mod(q.x + q.y, 2.0) * 0.5 + mod(floor(q.y * 0.5) + q.x, 2.0) * 0.25;
-	float s = clamp(lit * 5.0 + 0.9, 0.0, 3.0);
-	float band = floor(s + check * 0.55 - 0.2);
-	float shade = band >= 3.0 ? 0.0 : band >= 2.0 ? 0.34 : band >= 1.0 ? 0.62 : 0.80;
-	vec3 tone = mix(night.rgb, warm.rgb, band >= 3.0 ? 1.0 : 0.0);
-	COLOR = vec4(tone, band >= 3.0 ? 0.05 * dark : shade * dark);
+	float band = clamp(floor(lit * 13.0) + 1.0, 0.0, 5.0);
+	COLOR = band >= 5.0 ? vec4(warm.rgb, 0.05 * dark) : vec4(night.rgb, (0.80 - 0.155 * band) * dark);
 }
 """
 

@@ -1,27 +1,43 @@
 {
   "name": "The Shepherd",
   "title": "The dead get up for him",
-  "rule": "Every zombie that falls is a soul, and souls, not time, pay for his powers.",
+  "rule": "Every zombie that falls is a soul, and souls, not time, pay for his powers. His beasts come in litters.",
   "color": "e0b25c",
   "show": ["rhino", "wolf", "husk_shepherd", "quillback", "nurse"],
   "souls": {"max": 150, "light": 1, "heavy": 4},
   "hero": {"kind": "husk_shepherd", "at": 1.0, "back": 40, "levels": [120, 420], "hp": 2.2, "text": "Leads from the front. Zombies that fall near him get up on his side."},
-  "start": {"chips": 250, "oil": 0, "workers": 10, "pumping": 2, "units": {"wolf": 4}},
-  "worker": {"kind": "pack_grub", "chips": 80, "time": 13, "n": 2, "build": "become"},
-  "core": {"kind": "warren", "name": "Great Warren", "hp": 4000, "r": 1.6},
-  "works": {"kind": "brood_pit", "name": "Brood Pit", "desc": "Breeds beasts. More of them breed side by side.", "chips": 130, "time": 22, "hp": 1000, "r": 1.15, "max": 5},
-  "lab": {"kind": "bone_altar", "name": "Bone Altar", "desc": "Where the flock is taught to bite harder and to last.", "chips": 110, "time": 20, "hp": 900, "r": 1.1, "max": 2},
-  "roster": [
-    {"kind": "wolf", "chips": 50, "time": 7, "n": 2},
-    {"kind": "puffer", "chips": 75, "oil": 10, "time": 9, "n": 3},
-    {"kind": "quillback", "chips": 100, "oil": 10, "time": 10},
-    {"kind": "rhino", "chips": 190, "oil": 35, "time": 17},
-    {"kind": "nurse", "chips": 130, "oil": 40, "time": 15},
-    {"kind": "mammoth", "chips": 330, "oil": 110, "time": 28}
+  "start": {"copper": 400, "oil": 0, "units": {"wolf": 4}},
+  "core": {"kind": "warren", "name": "Great Warren", "hp": 4000},
+  "faces": {"wolf": 2, "quillback": 2},
+  "rolls": [
+    {"id": "litter", "name": "Litter", "icon": "icon_muster", "copper": 210, "time": 9, "reels": 3, "main": true,
+      "desc": "A litter for every reel: wolves come in twos, puffers in threes. Three of a kind come a rank higher."},
+    {"id": "great", "name": "Great Beast", "icon": "icon_heavy", "copper": 200, "oil": 50, "time": 11, "reels": 1, "faces": {"rhino": 3, "mammoth": 1},
+      "desc": "One reel with nothing small on it."},
+    {"id": "runt", "name": "Runts", "icon": "icon_die", "copper": 65, "time": 5, "reels": 1,
+      "desc": "One reel of the Litter."}
   ],
+  "nodes": {"copper": "grub_hole", "oil": "bile_pump"},
+  "houses": [
+    {"kind": "kennel", "name": "Kennel", "copper": 110, "more": 25, "time": 8, "faces": {"wolf": 1}},
+    {"kind": "puffer_pit", "name": "Puffer Pit", "copper": 110, "more": 25, "time": 8, "faces": {"puffer": 1}},
+    {"kind": "nurse_comb", "name": "Nurse Comb", "copper": 120, "more": 30, "time": 8, "faces": {"nurse": 1}},
+    {"kind": "great_den", "name": "Great Den", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": {"rhino": 0.45, "mammoth": 0.15}}
+  ],
+  "halls": [
+    {"kind": "milk_den", "name": "Milk Den", "copper": 260, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5},
+      "desc": "Miners and Pumps in its range work half as fast again."},
+    {"kind": "scent_post", "name": "Scent Post", "copper": 250, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34},
+      "desc": "One in three litters from the houses in its range comes a rank higher."},
+    {"kind": "brood_pit", "name": "Brood Pit", "copper": 300, "oil": 80, "time": 14, "reels": 1,
+      "desc": "One more reel on every Litter."},
+    {"kind": "bone_altar", "name": "Bone Altar", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 9.0, "on": "dead", "more": 1.0}, "gives": ["weapons", "armor"],
+      "desc": "All beasts and husks deal 15% more damage, and every hit on them does 1 less. Zombies that fall in its range are worth twice the souls."}
+  ],
+  "roster": [{"kind": "wolf", "n": 2}, {"kind": "puffer", "n": 3}, {"kind": "quillback"}, {"kind": "rhino"}, {"kind": "nurse"}, {"kind": "mammoth"}],
   "guns": [
-    {"unit": "whip_worm", "name": "Whip Worm", "chips": 90, "time": 11},
-    {"unit": "nest", "name": "Brood Nest", "chips": 140, "oil": 30, "time": 15}
+    {"unit": "whip_worm", "name": "Whip Worm", "copper": 90, "time": 9},
+    {"unit": "nest", "name": "Brood Nest", "copper": 140, "oil": 30, "time": 12}
   ],
   "powers": [
     {"id": "raise", "name": "Get Up", "icon": "icon_dominate", "souls": 20, "cd": 1.5, "aim": true, "radius": 3.6, "n": 14, "time": 18, "hp": 0.8,
@@ -32,15 +48,7 @@
       "text": "The Brood Matron comes up anywhere on the map and fights for {stay} s."}
   ],
   "upgrades": [
-    {"id": "weapons", "name": "Claws", "icon": "icon_attack", "all": {"dmg": 0.12}, "text": "All beasts and husks deal {all.dmg%} more damage.",
-      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
-    {"id": "armor", "name": "Hides", "icon": "icon_hold", "all": {"armor": 1}, "text": "Every hit on a beast does {all.armor} less.",
-      "levels": [{"chips": 100, "oil": 60, "time": 40}, {"chips": 175, "oil": 110, "time": 55}, {"chips": 250, "oil": 160, "time": 70}]},
-    {"id": "flock", "name": "Bigger Flock", "icon": "icon_copy", "herd": {"max": 16, "time": 16.0}, "text": "He keeps {herd.max} husks at a time, for {herd.time} s each.",
-      "levels": [{"chips": 150, "oil": 75, "time": 45}]},
-    {"id": "graves", "name": "Deep Graves", "icon": "icon_dig", "more": 0.5, "text": "{more%} more souls.",
-      "levels": [{"chips": 150, "oil": 100, "time": 45}]},
-    {"id": "litter", "name": "Big Litters", "icon": "icon_burrow", "litter": {"wolf": 1, "puffer": 1}, "text": "One more Wolf and one more Puffer in every litter.",
-      "levels": [{"chips": 200, "oil": 100, "time": 55}]}
+    {"id": "weapons", "all": {"dmg": 0.15}},
+    {"id": "armor", "all": {"armor": 1}}
   ]
 }

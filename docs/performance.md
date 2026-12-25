@@ -25,9 +25,9 @@ Measured in the game's own loop on an M3 Pro, everyone fighting on one open fiel
 
 ## Missions
 
-A mission runs on a map of 96 by 96 cells, with about 230 sleepers standing on it. Measured in the game's loop on the same machine: 86 to 169 fps in the heaviest nights (177 units; or 91 units and 61 zombies), 5 ms a tick with 175 bodies fighting.
+A mission runs on a map of 96 by 96 cells, with about 230 sleepers standing on it. Measured in the game's loop on the same machine: 80 to 118 fps in the heaviest nights (118 units and 65 zombies; or 92 units and 209 zombies on the map).
 
-- The ground is one picture, painted beforehand. Only decorations somebody can stand behind are drawn by the game (about 680, those in view), sorted among the troops.
+- The ground is one picture, painted beforehand. Only the lamps are drawn by the game, sorted among the troops.
 - Bodies find their way with the engine's own A* (`AStarGrid2D`, 0.05 ms a path) and keep it (`lead` in `sim/mission.gd`); a flow field in script would take 75 ms for this map.
 - Sleepers are left out of the pushing: they wake before anybody can touch them.
 - `_collide` adds up only the rows of the map somebody is in.

@@ -51,6 +51,8 @@ RAMPS = {
     # Every beast's eye.
     "beast_amber": ["#64240a", "#b04a08", "#ee8412", "#ffbc2c", "#ffe878", "#fffce0"],
     "smoke":  ["#2c2b33", "#46444d", "#66636b", "#8d8a8e", "#b6b3b1", "#dcdad4"],
+    # What the missions mine.
+    "copper": ["#3b120c", "#85301a", "#c4572a", "#ec8a4a", "#ffc08a", "#fff0d8"],
 }
 BLOCKS = ("012345", "Aabcde", "Ffghij", "Kklmno", "Ppqrst", "Uuvwxy")
 INK = "#1a1420"

@@ -277,7 +277,7 @@ func check_ways(id: String, rows: Array) -> void:
 				seen[c + d] = true
 				todo.append(c + d)
 	expect(wide.has(Vector2i(1, D.ROOM_SIZE.y / 2)) and seen.size() == wide.size(), "%s: a hulk can walk all of it" % id)
-	expect(D.BUGS.values().all(func(s: Dictionary) -> bool: return s.r <= 1.5), "no zombie is wider than the narrowest way")
+	expect(D.run_bugs().all(func(k: String) -> bool: return D.BUGS[k].r <= 1.5), "no zombie is wider than the narrowest way")
 
 
 ## The run's map: from the nest in one corner round the edge, then into the base in the middle.

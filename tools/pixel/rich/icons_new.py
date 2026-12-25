@@ -304,26 +304,7 @@ def timewarp(f):  # a clock face melting out of its rim
     ], "steel", "cyan", "gold", "purple")
 
 
-def load(f):  # a soldier drawn up under a hull on a beam
-    f.g(1, 1, [
-        "...12333344...",
-        "..1233344455..",
-        ".12h33h33h345.",
-        "11222222233334",
-        "...n.oooo.n...",
-        "....noooon....",
-        "....o.34.o....",
-        "...n.2cd4.n...",
-        "...o..dd..o...",
-        "..n..bccd..n..",
-        "..o.b.cd.d.o..",
-        ".n....bc....n.",
-        ".o...b..d...o.",
-        "n...........o.",
-    ], "steel", "blue", "gold", "cyan")
-
-
-ICONS = {"load": load, "cloak": cloak, "yamato": yamato, "nuke": nuke, "land": land, "defend": defend, "fungus": fungus, "changeling": changeling,
+ICONS = {"cloak": cloak, "yamato": yamato, "nuke": nuke, "land": land, "defend": defend, "fungus": fungus, "changeling": changeling,
          "abduct": abduct, "shade": shade, "nova_ball": nova_ball, "lift": lift, "align": align, "stasis": stasis, "phase": phase,
          "watch": watch, "timewarp": timewarp}
 

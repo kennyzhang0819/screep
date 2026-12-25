@@ -7,6 +7,7 @@ extends SceneTree
 const Mission := preload("res://sim/mission.gd")
 const Bot := preload("res://sim/mission_bot.gd")
 const Plot := preload("res://sim/mission_plot.gd")
+const Works := preload("res://sim/mission_works.gd")
 const M := preload("res://sim/mission_defs.gd")
 
 
@@ -35,7 +36,7 @@ func _initialize() -> void:
 		sim.step()
 		worst = maxi(worst, Time.get_ticks_usec() - t)
 		for e: Dictionary in sim.events:
-			if e.type in ["night", "dawn", "lit", "raid", "bonus", "bonus_won", "bonus_lost", "last", "boss", "fallen", "over", "rank"]:
+			if e.type in ["night", "dawn", "lit", "raid", "bonus", "bonus_won", "bonus_lost", "last", "boss", "fallen", "over", "rank"] or e.type == "rolled" and e.match != "":
 				said.append("%s%s" % [e.type, ":" + str(e.get("id", e.get("kind", e.get("i", "")))) if e.has("id") or e.has("kind") or e.has("i") else ""])
 		sim.events.clear()
 		if opts.has("save") and (sim.tick % (120 * Mission.TICK_HZ) == 0 or said.size() > 0 and said[-1].get_slice(":", 0) in ["night", "dawn", "last", "boss"] and sim.spent < 0.1):
@@ -51,11 +52,15 @@ func _initialize() -> void:
 
 func _line(sim: Mission, worst: int, said: Array) -> void:
 	var have := {}
-	var worth := 0
+	var ranked := 0
 	for u: Dictionary in sim.units:
 		have[u.kind] = have.get(u.kind, 0) + 1
-		var e := M.roster(sim.who, u.kind)
-		worth += int(e.get("chips", 0) / maxi(1, e.get("n", 1)))
+		ranked += int(u.rank > 1)
+	var town := {}
+	for t: Dictionary in sim.turrets:
+		if t.get("of", "") in ["node", "house", "hall", "gun"]:
+			town[t.kind] = town.get(t.kind, 0) + 1
+	var gain := Works.income(sim)
 	var awake := sim.bugs.filter(func(b: Dictionary) -> bool: return not b.has("asleep")).size()
-	print("%5s %-5s%d  way %5.1f lantern %4d core %4d  chips %4d oil %3d  army %5d  awake %3d asleep %3d  worst %4.1f ms  %s  %s" % [Mission.time_text(sim.clock), sim.phase, sim.day, sim.lantern.way, sim.lantern.hp, sim.core.hp,
-		sim.chips, sim.oil, worth, awake, sim.bugs.size() - awake, worst / 1000.0, have, said])
+	print("%5s %-5s%d  way %5.1f lantern %4d core %4d  copper %4d +%.1f oil %3d +%.1f  troops %3d (%d ranked)  awake %3d asleep %3d  worst %4.1f ms  %s  %s  %s" % [Mission.time_text(sim.clock), sim.phase, sim.day, sim.lantern.way, sim.lantern.hp, sim.core.hp,
+		sim.copper, gain.copper, sim.oil, gain.oil, sim.units.size(), ranked, awake, sim.bugs.size() - awake, worst / 1000.0, have, town, said])

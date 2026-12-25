@@ -880,7 +880,7 @@ func fling(b: Dictionary, to: Vector2) -> void:
 
 # --- commands ---
 
-## type: move, attack (the id of a bug, or of a unit or turret of ours), attack_move, hold, stop, board (`target` a transport to ride in)
+## type: move, attack (the id of a bug, or of a unit or turret of ours), attack_move, patrol, hold, stop, board (`target` a transport to ride in)
 ## or load (a transport fetching unit `target`). With `queue` the order waits behind
 ## the unit's current orders (Shift). A compact group sent outside its own spread keeps its
 ## formation; otherwise every unit heads for the same point and they ball up there.
@@ -891,6 +891,10 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 		# A unit in its mode (sieged) or changing into it is rooted and takes no orders.
 		if not u.is_empty() and not rooted_by_mode(u) and u.shift <= 0.0:
 			group.append(u)
+	# A patrol is an attack-move that turns round at its end, see _next_order.
+	var patrol := type == "patrol"
+	if patrol:
+		type = "attack_move"
 	# An attack on one of ours is an order of its own, which the kits leave alone.
 	if type == "attack" and not find(target).is_empty() and not find(target).has("slow"):
 		type = "attack_own"
@@ -921,6 +925,8 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 			o.flock = flocks[u.room]
 		if type == "move":
 			MORE[2].route(self, u, o, at) # through a Tunnel Worm, when aimed at one of its mouths
+		if patrol:
+			o.back = u.queue[-1].at if queue and not u.queue.is_empty() else u.order.at if queue and u.order.type in QUEUES else u.pos
 		if queue and type in QUEUES and u.order.type in QUEUES:
 			u.queue.append(o)
 			continue
@@ -945,6 +951,8 @@ func _next_order(u: Dictionary) -> void:
 	u.since = 0.0
 	if not u.queue.is_empty():
 		u.order = u.queue.pop_front()
+	elif u.order.has("back"):
+		u.order = {"type": "attack_move", "at": u.order.back, "back": u.order.at, "target": -1, "n": 1}
 	else:
 		u.order = _rest(u.pos)
 

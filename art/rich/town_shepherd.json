@@ -1,0 +1,1 @@
+{"bile_pump":{"n":32,"cell":56,"anims":{"idle":[0,8]},"tip":[-3.5,-5.5],"up":8},"grub_hole":{"n":16,"cell":40,"anims":{"idle":[0,8]},"tip":[4.5,-7.5],"up":2},"kennel":{"n":32,"cell":56,"anims":{"idle":[0,8]},"tip":[0.5,4.5],"up":4},"nurse_comb":{"n":32,"cell":56,"anims":{"idle":[0,8]},"tip":[0.5,1.5],"up":9},"puffer_pit":{"n":32,"cell":56,"anims":{"idle":[0,8]},"tip":[0.5,-1.5]}}

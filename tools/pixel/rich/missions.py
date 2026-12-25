@@ -1,9 +1,7 @@
-"""What only the missions need: the three commanders' bases, works and workers, the Lantern on its rails, beacons,
-seams and wells, drop pods, the cracks zombies climb out of, the Bell, and the Gravemaw. See docs/rich-style.md."""
+"""What only the missions need: the three commanders' bases, the Lantern on its rails, beacons, drop pods, the cracks zombies climb out of, the Bell, and the Gravemaw. See docs/rich-style.md."""
 import math
 import core
-from core import Fig, Tool, PACK, INK, WHITE, rnd
-from rig import Human, Pose, SMALL, face, look
+from core import Fig, PACK, INK, WHITE, rnd
 from beasts import mass, tube, ik, poly, piece, spike, curve, line
 from machines import wheel
 from structures import shard
@@ -11,8 +9,6 @@ from icons import icon
 import zombies_big  # its ramps
 
 core.RAMPS.update({
-    "seam":     ["#4a1710", "#93320f", "#d85a16", "#f98d2b", "#ffc163", "#fff0c2"],
-    "seamdeep": ["#3a0f12", "#6b1f14", "#a83c14", "#e2691c", "#ffa84a", "#ffe6a8"],
     "oil":      ["#0c1c2b", "#12374c", "#1c5f78", "#2f93a4", "#7fd6d6", "#e6ffff"],
     "brass":    ["#2f1c12", "#664122", "#9d6b2f", "#d09c48", "#f3cf7e", "#fff3c9"],
     "velvet":   ["#2a0d18", "#5a1a2a", "#8d2b36", "#bd4a44", "#e58a69", "#ffd9b8"],
@@ -173,76 +169,6 @@ def pod_shape(f, x, y, flip=False):
     ], "steel", "cyan", "gold", "red", rim=True)
 
 
-def pod_bay(k):
-    f = Fig()
-    t = k / 8.0
-    steps(f, 0, 31, 31, 2)
-    # the rail tower behind, and its arm
-    for x in (20, 26):
-        f.limb([(x, 27), (x, -9)], "steel", 2, 0 if x == 20 else 1)
-    for y in range(-7, 26, 5):
-        f.limb([(21, y), (26, y + 4)], "iron", 1, 0, rim=False)
-    f.box(18, -12, 29, -9, "steel", lo=2, hi=4)
-    f.dot("gold", 4, *[(x, -9) for x in range(18, 30)])
-    f.dot("red", 5 if k % 8 < 4 else 2, (23, -14), (24, -14)); f.dot("red", 4 if k % 8 < 4 else 1, (23, -13), (24, -13))
-    f.limb([(20, 6), (15, 6)], "steel", 2)
-    pod_shape(f, 10, 27)
-    # steam round its feet
-    for i in range(4):
-        q = (t * 1.0 + i * 0.25) % 1.0
-        f.ball(6 + i * 3 + 2 * wave(q), 27 - q * 7, 2.2 * (1 - q) + 0.4, 1.8 * (1 - q) + 0.4, "smoke", lo=2, hi=4, rim=False)
-    # the blockhouse with a lit window
-    wall(f, 17, 15, 30, 28, "steel", 0, 4)
-    f.box(16, 12, 31, 15, "steel", lo=2, hi=5)
-    f.dot("gold", 3, *[(x, 16) for x in range(17, 31)])
-    f.g(20, 19, ["bccccccb", "cddddeec", "cdeddddc", "bccccccb"], "iron", "cyan", rim=True)
-    f.dot("cyan", 5, (21 + k % 6, 20), (22 + k % 6, 21))
-    f.g(21, 25, ["hihihihi"], "iron", "iron", "gold")
-    return f
-
-
-HARD_HAT = ["   hiij  ", "  hiiijj ", " ghiiiiij", "gghhhhiiij"]
-
-
-def rigger():
-    pick = Tool([
-        "..........34..",
-        "...........44.",
-        "...........445",
-        "qrsrsrsrsrsj45",
-        "pqqqqqqqqqqi44",
-        "...........34.",
-        "...........33.",
-        "..........23..",
-    ], ["steel", "red", "gold", "wood", "wood"], (2, 3), tip=(13, 3))
-    vest = [" hbccih ", "bhccdih ", "bhccdihd", "abihiiee", "aa3445d5", "abbccddd", "abbccddd"]
-
-    def head(f, x, y, p):
-        face(f, x, y + 1)
-        f.g(x + 0, y - 1, HARD_HAT, "iron", "iron", "gold", rim=True)
-        f.dot("cyan", 5, (x + 8, y)); f.dot("cyan", 4, (x + 8, y + 1))
-        look(f, x, y + 1)
-
-    def back(f, dx, dy, p):
-        # a frame to carry on
-        f.g(1 + dx, 7 + dy, ["3445", "2..4", "2334", "2..4", "2334", "12.3"], "iron", rim=True)
-    h = Human(SMALL, vest, ["steel", "cloth", "gold", "leather"], "cloth", head, leg="cloth_dark", boot="leather", glove="leather", tool=pick, back=back)
-    return worker_anims(h, rest=-58, at=(12, 13))
-
-
-def worker_anims(h, rest, at):
-    P = lambda **k: h.draw(Pose(**k))
-
-    def carry(k, bob):
-        s = math.sin(TAU * k)
-        return Pose(d=(0, bob), hand=(at[0] + s, at[1] + bob), deg=rest + 8 * s)
-    A = {"idle": [P(hand=at, deg=rest), P(d=(0, 1), hand=(at[0], at[1] + 1), deg=rest + 4, t=0.5)], "walk": h.walk(carry)}
-    # digging: up over the shoulder, down hard, a jar, and back
-    A["loop"] = [P(d=(-1, 0), hand=(8, 6), hand2=(10, 7), deg=-75, t=0.0), P(d=(-1, -1), hand=(7, 4), hand2=(9, 5), deg=-105, t=0.15), P(d=(-1, -1), hand=(7, 4), hand2=(9, 5), deg=-112, t=0.3),
-                 P(d=(1, 0), hand=(13, 7), hand2=(12, 9), deg=-10, t=0.5), P(d=(2, 1), hand=(15, 13), hand2=(13, 12), deg=48, t=0.6), P(d=(2, 1), hand=(15, 12), hand2=(13, 12), deg=42, t=0.7), P(d=(1, 0), hand=(13, 11), hand2=(12, 11), deg=5, t=0.85)]
-    return A
-
-
 # --- the Shepherd: hide, shell, bone, amber light ------------------------------------------------------
 def warren(k):
     f = Fig()
@@ -315,34 +241,6 @@ def brood_pit(k):
     tube(f, pts, (3.0, 2.6, 2.0, 1.6, 1.0), "beast_wine")
     f.dot("beast_amber", 5, (round(pts[-1][0]), round(pts[-1][1] + 1)))
     return f
-
-
-def grub():
-    def draw(ph=0.0, up=0.0, bite=0, t=0.0):
-        """A fat grub: segments that ripple as it goes, a hard little head, a saddle to carry on."""
-        f = Fig()
-        for i in range(4):  # feet, a wave of them
-            q = (ph + i * 0.25) % 1.0
-            x, y = 3.5 + i * 3.4 + 1.2 * math.cos(TAU * q), 17 - max(0, 1.6 * math.sin(TAU * q))
-            f.limb([(4 + i * 3.4, 13), (x, y)], "beast_rust", 2, 1)
-        seg = []
-        for i in range(5):
-            b = 0.9 * wave(ph, -i * 0.22)
-            seg.append((2.6 + i * 2.9, 11.4 - b - (up * (i / 4.0) ** 2), 3.0 + 0.5 * (i in (1, 2)), 4.0 + 0.7 * (i in (1, 2)) + 0.3 * b))
-        for i, (x, y, rx, ry) in enumerate(seg):
-            f.ball(x, y, rx, ry, "beast_ochre", lo=1, hi=5)
-            f.dot("beast_rust", 2, (round(x), round(y + ry - 1)))
-        hx, hy = round(seg[-1][0] + 1), round(seg[-1][1] - 1)
-        f.g(hx - 1, hy - 3, [" 2334 ", "233445", "233344", "123334", " 1223 "], "beast_rust", rim=True)
-        f.eye(hx + 2, hy - 1, "ember")
-        if bite:
-            f.g(hx + 4, hy, ["34", " 4", "3 "], "bone", rim=True)
-        else:
-            f.g(hx + 4, hy, ["34", "45"], "bone", rim=True)
-        f.g(3, round(seg[1][1]) - 6, ["hiiij", "ghhii"], "iron", "leather", "leather", rim=True)
-        return f
-    return {"idle": [draw(0.0), draw(0.12)], "walk": [draw(i / 8.0, 0.6) for i in range(8)],
-            "loop": [draw(0.0, 1.0), draw(0.05, 2.4), draw(0.1, 3.2), draw(0.1, 0.4, 1), draw(0.12, -0.8, 1), draw(0.1, -0.4), draw(0.05, 0.2, 1)]}
 
 
 # --- the Fence: brass, dark wood, wine-red velvet, warm lamps ------------------------------------------
@@ -444,28 +342,6 @@ def tavern(k):
     # barrels
     f.g(23, 23, [" 3445 ", "hiiiij", "233444", "233344", "hhiiij", "123344", " 1223 "], "wood", "wood", "brass", rim=True)
     return f
-
-
-def porter():
-    pry = Tool(["45.......", ".45......", "..444444q", "........q"], ["steel", "red", "gold", "wood", "leather"], (7, 2), tip=(0, 0))
-    pry.px = {(-x + 8, y): c for (x, y), c in pry.px.items()}
-    pry.grip = (1, 2)
-    coat = [" ghhii  ", "bcckdde ", "bcckddde", "abckcddd", "aahijhd5", "abckcddd", "abc.bcdd", " bc  cd "]
-
-    def head(f, x, y, p):
-        face(f, x, y + 1)
-        # a flat cap and a scarf up to the nose
-        f.g(x + 1, y - 1, ["   cdde  ", " bcddddee", "bbccccddde", " aabbbbccc"], "iron", "leather", rim=True)
-        f.g(x + 2, y + 6, ["bccdde", " bbcc "], "iron", "velvet", rim=True)
-        look(f, x, y + 1)
-
-    def sack(f, dx, dy, p):
-        s = wave(p.t) * 0.5
-        f.ball(2.5 + dx, 9.5 + dy + s, 4.4, 5.0, "leather", lo=1, hi=4)
-        f.g(1 + dx, 3 + dy, ["34", "hh", "23"], "leather", "iron", "red", rim=True)
-        f.dot("leather", 1, (1 + dx, 11 + dy), (2 + dx, 12 + dy), (4 + dx, 10 + dy))
-    h = Human(SMALL, coat, ["cloth", "cloth_drab", "red", "leather"], "cloth_drab", head, leg="cloth_dark", boot="leather", glove="leather", tool=pry, back=sack)
-    return worker_anims(h, rest=-20, at=(12, 12))
 
 
 # --- the Lantern ------------------------------------------------------------------------------------
@@ -570,86 +446,6 @@ def beacon(k, lit):
 
 
 # --- what is dug for -----------------------------------------------------------------------------------
-def gem(f, foot, tip, w, ramp, ph=0.0):
-    """A cut stone standing out of the ground: three faces, a bevelled crown."""
-    ax, ay = tip[0] - foot[0], tip[1] - foot[1]
-    L = math.hypot(ax, ay)
-    ux, uy = ax / L, ay / L
-    cells = {}
-    for y in range(int(min(foot[1], tip[1])) - 2, int(max(foot[1], tip[1])) + 3):
-        for x in range(int(min(foot[0], tip[0]) - w) - 1, int(max(foot[0], tip[0]) + w) + 2):
-            t = ((x - foot[0]) * ux + (y - foot[1]) * uy) / L
-            v = -(x - foot[0]) * uy + (y - foot[1]) * ux
-            half = w / 2.0 * (0.8 + 0.2 * t / 0.6 if t < 0.6 else max(0.1, (1.02 - t) / 0.42))
-            if not 0 <= t <= 1.02 or abs(v) > half:
-                continue
-            u = v / half
-            n = 0 if u < -0.3 else 1 if u < 0.4 else 2
-            s = (1.6, 3.5, 2.5)[n] + (0.9 if t > 0.62 + 0.12 * u else 0) - (0.9 if t < 0.22 else 0)
-            if abs(u + 0.3) < 1.0 / half and t < 0.7:
-                s += 1.0
-            if ph and abs(t - ph) < 0.09:
-                s += 1.6
-            cells[x, y] = ("seamdeep" if n == 0 else ramp, max(1, min(5, round(s))))
-    f.paint(cells)
-
-
-SEAMS = [
-    [((4, 13), (0, 3), 5), ((13, 13), (18, 1), 6), ((8.5, 14), (8, -8), 8), ((3, 15), (-3, 9), 4), ((14, 15), (20, 10), 4)],
-    [((12, 13), (16, -6), 7), ((5, 13), (1, 0), 6), ((9, 14), (9.5, 4), 5), ((15, 15), (21, 8), 4), ((2, 15), (-3, 11), 3)],
-    [((8, 13), (4, -6), 7), ((14, 13), (17, 0), 6), ((3, 14), (-3, 5), 5), ((10, 15), (12, 6), 5), ((16, 15), (20, 11), 3)],
-]
-
-
-def seam(v, much, k):
-    """Chips in the rock: a cluster that is dug away to a stump, then to rubble."""
-    f = Fig()
-    mass(f, [(8, 14.5, 10.5, 3.4), (3, 13.5, 5, 3.2), (13, 13.5, 5, 3.2)], "grave", lambda x, y: -0.8 if rnd(x // 2, y, v + 3) < 0.2 else 0.6 if rnd(x, y // 2, v) > 0.85 else 0.0, hi=4)
-    if much == 0:
-        for i in range(7):
-            f.dot("seamdeep", 2 + i % 2, (round(-1 + 18 * rnd(i, v, 4)), round(11 + 4 * rnd(i, v, 6))))
-        return f
-    for i, (foot, tip, w) in enumerate(SEAMS[v]):
-        q = 1.0 if much == 2 else (0.5 if i < 3 else 0.35)
-        at = (foot[0] + (tip[0] - foot[0]) * q, foot[1] + (tip[1] - foot[1]) * q)
-        ph = ((k - i * 1.5) % 12) / 6.0
-        gem(f, foot, at, w if much == 2 else w * 0.8, "seam", ph if 0 < ph < 1 else 0)
-    f.g(0, 14, ["3.34..433.4..34.", "12.122.23.122.23"], "grave", rim=False)
-    return f
-
-
-def well(k, on):
-    """A pump over a black pool, a blue flare burning off its stack."""
-    f = Fig()
-    t = k / 8.0
-    for y in range(9, 18):
-        for x in range(-4, 21):
-            d = math.hypot((x - 8) / 12.0, (y - 13) / 4.6)
-            if d <= 1:
-                f.put(x, y, "grave" if d > 0.82 else "oil", (4 if y < 12 else 2) if d > 0.82 else 1 if d > 0.4 else 2)
-    f.dot("oil", 5, (3, 12), (4, 12)); f.dot("oil", 4, (12, 14), (13, 14), (5, 13))
-    if on:
-        r = (k % 8) / 8.0
-        for i in range(12):
-            a = i * TAU / 12
-            f.dot("oil", 4 if r < 0.6 else 3, (round(8 + 9 * r * math.cos(a)), round(13.5 + 3 * r * math.sin(a))))
-    # the stack and its flare
-    f.limb([(16, 12), (16, -7)], "iron", 2, 0)
-    f.dot("gold", 3, (16, -2), (17, -2), (16, 5), (17, 5))
-    if on:
-        flame(f, 16.5, -8, k, 4, 7, "cyan")
-    # the horse: a beam that nods over the hole
-    a = math.radians(14 * wave(t)) if on else math.radians(14)
-    f.limb([(3, 13), (6, 2)], "steel", 2, 1); f.limb([(9, 13), (6, 2)], "steel", 2, 0)
-    ca, sa = math.cos(a), math.sin(a)
-    P = lambda s: (6 + s * ca, 1 + s * sa)
-    f.limb([P(-8), P(8)], "steel", 3, 0)
-    f.ball(*P(-8), 2.6, 2.6, "gold", lo=2, hi=5)
-    f.limb([P(8), (P(8)[0], 12)], "iron", 1, 0)
-    f.dot("gold", 5, (6, 1))
-    return f
-
-
 # --- things that come and go ---------------------------------------------------------------------------
 def pod_open(k):
     """The pod on the ground, k 0..3: shut, unlocking, and its three leaves down round a lit floor."""
@@ -930,6 +726,10 @@ def fuel(f):  # a drop of lamp oil
     f.g(1, 0, ["   d    ", "  ccd   ", "  cdd   ", " bccdd  ", " bcddde ", "bbcddeed", "bbccdeed", "abbccddd", " abbccd ", "  aabb  "], "iron", "oil", rim=True)
 
 
+def copper(f):  # an ingot
+    f.g(1, 2, ["  5555  ", " 455554 ", "44444443", "33333332", "33333332", "22222221"], "copper", rim=True)
+
+
 def sun(f):
     f.g(1, 1, ["      ij      ", "      ij      ", "  hi      ij  ", "   h  ij  i   ", "    hiiijj    ", "    iijjjj    ", "hi hiijjjjj ij", "gh hiijjjjj ij", "    iiijjj    ", "    hhiiij    ", "   h  hi  i   ", "  gh      hi  ", "      hi      ", "      gh      "], "iron", "iron", "gold", rim=True)
 
@@ -964,9 +764,6 @@ def lamp_icon(f):
 def build():
     PACK.dress = dict(core.HUMAN_DRESS)
     PACK.add("citadel", 48, 88, {"idle": [citadel(k) for k in range(8)]}, (24, -12))
-    PACK.add("pod_bay", 32, 64, {"idle": [pod_bay(k) for k in range(8)]}, (10, 6))
-    PACK.add("rigger", 20, 44, rigger(), (16, 9))
-    PACK.add("porter", 20, 44, porter(), (16, 9))
     PACK.add("pod", 18, 48, {"idle": [pod_open(0)], "open": [pod_open(k) for k in range(1, 4)]}, (8, 8))
     # the Lantern keeps its brighter metal, so the rest is saved undressed
     PACK.dress = {}
@@ -977,19 +774,13 @@ def build():
     PACK.add("bell", 32, 72, {"idle": [the_bell(k) for k in range(8)], "hit": [the_bell(0, i) for i in (1, 2, 3)]}, (16, 8))
     PACK.add("cellar", 32, 56, {"idle": [cellar(k) for k in range(6)]}, (16, 10))
     PACK.add("scar", 32, 48, {"idle": [scar(k) for k in range(6)]}, (16, 16))
-    PACK.add("well", 16, 56, {"idle": [well(0, False)], "loop": [well(k, True) for k in range(8)]}, (8, 0))
-    for v in range(3):
-        PACK.add("seam_" + "abc"[v], 16, 48, {"idle": [seam(v, 2, k) for k in range(12)], "low": [seam(v, 1, k) for k in range(12)], "spent": [seam(v, 0, 0)]}, (8, 4))
     g = Gravemaw()
     PACK.add("gravemaw", g.n, g.cell, g.anims(), g.tip)
     PACK.dress = dict(core.BEAST_DRESS)
     PACK.add("warren", 48, 88, {"idle": [warren(k) for k in range(8)]}, (24, -13))
     PACK.add("brood_pit", 32, 64, {"idle": [brood_pit(k) for k in range(8)]}, (16, 10))
-    PACK.add("pack_grub", 18, 36, grub(), (15, 10))
     PACK.dress = {}
     icon("icon_fuel", fuel, 10)
+    icon("icon_copper", copper, 10)
     for k, fn in (("sun", sun), ("moon", moon), ("blaze", blaze), ("prize", prize), ("spirit", spirit), ("flag", flag), ("lantern", lamp_icon)):
         icon("icon_" + k, fn)
-
-
-KINDS = ["citadel", "pod_bay", "rigger", "pod", "warren", "brood_pit", "pack_grub", "vault", "tavern", "porter", "lantern", "beacon", "bell", "cellar", "scar", "well", "seam_a", "seam_b", "seam_c", "gravemaw"]

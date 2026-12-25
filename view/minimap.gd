@@ -2,16 +2,13 @@ extends RefCounted
 ## The mission's small map, bottom left: the ground once as a picture, and everybody on it as dots.
 
 const Ui := preload("res://view/ui.gd")
-const Works := preload("res://sim/mission_works.gd")
 
 const ROCK := Color("1c1a18")
 const OURS := Color("4ade80")
-const WORKER := Color("2f9e6b")
 const HOUSE := Color("7dd3fc")
 const THEIRS := Color("ef4444")
 const ASLEEP := Color("8a3b57")
-const CHIPS := Color("f98d2b")
-const OIL := Color("2f93a4")
+const COPPER := Color("d97b3f")
 const FIRE := Color("ffdd5c")
 const RIFT := Color("a855f7")
 
@@ -42,19 +39,15 @@ func draw(ui: Node2D, box: Rect2) -> void:
 		ui.draw_rect(Rect2(rect.position + p * k - Vector2.ONE * n / 2.0, Vector2.ONE * n), col)
 	for l: Array in sim.lights():
 		_disc(ui, rect.position + l[0] * k, l[1] * k.x, Color(FIRE, 0.13))
-	for s: Dictionary in sim.seams:
-		if s.left > 0:
-			dot.call(s.pos, 2.5, CHIPS if s.what == "chips" else OIL)
 	for g: String in sim.gates:
 		dot.call(sim.gates[g], 5.0 if g == "wound" else 3.0, RIFT)
+	for t: Dictionary in sim.turrets:
+		if t.get("of", "") != "lantern":
+			dot.call(t.pos, {"core": 8.0, "hall": 5.0, "house": 4.0, "node": 2.0}.get(t.get("of", ""), 3.0), COPPER if t.get("of", "") == "node" else HOUSE)
 	for b: Dictionary in sim.bugs:
 		dot.call(b.pos, 2.0 if b.has("asleep") else 2.6, ASLEEP if b.has("asleep") else THEIRS)
 	for u: Dictionary in sim.units:
-		var w: bool = u.kind == sim.who.worker.kind
-		dot.call(u.pos, 2.0 if w else 3.0, WORKER if w else OURS)
-	for t: Dictionary in sim.turrets:
-		if t.get("of", "") != "lantern":
-			dot.call(t.pos, {"core": 8.0, "works": 5.0}.get(t.get("of", ""), 3.0), HOUSE)
+		dot.call(u.pos, 3.0, OURS)
 	for b: Dictionary in sim.beacons:
 		dot.call(b.pos, 5.0, FIRE if b.lit else Color("6b635a"))
 	var blink: bool = fmod(v._time, 0.6) < 0.35

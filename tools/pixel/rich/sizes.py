@@ -44,10 +44,16 @@ PLANTS = {
 }
 SPECIALS = {"whetstone": 0.88, "duplicator": 0.92, "fate_die": 0.92, "scapegoat": 1.15, "last_bell": 1.25, "lodestone": 1.3}
 ZOMBIES = {
-    "basic": 0.86, "basic_b": 0.86, "basic_c": 0.86, "runner": 0.86, "seer": 0.92, "caller": 0.92, "ghoul": 0.92, "bloater": 1.05, "brute": 1.3, "hulk": 1.65,
+    "basic": 0.86, "basic_b": 0.86, "basic_c": 0.86, "runner": 0.86, "seer": 0.92, "caller": 0.92, "ghoul": 0.92, "bloater": 1.05, "brute": 1.3, "hulk": 1.65, "gravemaw": 1.5,
     "thrall": 0.86, "thrall_brute": 1.3,
 }
-SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES}
+# What a commander builds: the great halls cover three tiles by three. The 1s are kinds named like a unit they are not.
+TOWN = {
+    "drill_yard": 1.4, "war_room": 1.4, "armory": 1.4, "milk_den": 1.35, "scent_post": 1.4, "brood_pit": 1.4, "bone_altar": 1.3,
+    "tavern": 1.3, "clinic": 1.4, "chop_shop": 1.3,
+    "archer_range": 1, "puffer_pit": 1, "nurse_comb": 1,
+}
+SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **TOWN}
 
 # The head's share of that: giants have small heads for their bodies, and plate makes a helmet look small.
 PART = {

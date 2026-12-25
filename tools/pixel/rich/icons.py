@@ -18,85 +18,7 @@ def icon(kind, draw, n=16):
     PACK.add(kind, n, n, {"idle": [f]})
 
 
-# --- commands ------------------------------------------------------------------------------------
-def move(f):  # a jump boot: plated greave, gilded cuff, burners under the sole
-    f.g(1, 1, [
-        ".hiijj........",
-        ".fghhi........",
-        "..2345........",
-        "..1244........",
-        "..1cd4........",
-        "..1244........",
-        ".fgiij........",
-        ".1233445......",
-        ".12333h445....",
-        ".112333h4455..",
-        ".1111222h3345.",
-        ".fgghhhhhhiiij",
-        "..lm.lmn..mn..",
-        "..m...m...m...",
-    ], "steel", "cyan", "gold", "ember")
-
-
-def stop(f):  # a barred gauntlet on a red ward
-    f.g(1, 1, [
-        "....344445....",
-        "...3cccccc4...",
-        "..3cdWcWcdc4..",
-        ".3cddWcWcWcc4.",
-        "2ccdcWcWcWccc3",
-        "2cddcWcWcWccc3",
-        "2ccdcWWWWWccc3",
-        "2ccWcWWWWWcbc3",
-        "2cccWWWWWWcbb2",
-        "1bccWWWWWWcbb2",
-        ".1bccWWWWcbb1.",
-        "..1bccccbbb1..",
-        "...1bbbbbb1...",
-        "....111111....",
-    ], "steel", "red")
-    f.dot("grey", 2, (10, 10), (9, 11), (8, 11))
-
-
-def hold(f):  # a storm shield: gilded rim, a sunburst key, charge crawling on the edge
-    f.g(1, 1, [
-        "hiij.ghhi.hiij",
-        "hdddhiijihddci",
-        "hddcccghcccccg",
-        "hdcccchhccccbg",
-        "hdcccchhccccbg",
-        "hdchhhiihhhcbg",
-        "hdcghhiihhgbbg",
-        "gdcccchhccccbg",
-        "gdcccchhccccbg",
-        "gccccchhcccbbf",
-        ".gccccghcccbf.",
-        "..gcccghcbbf..",
-        "...gccghbbf...",
-        ".....gggf.....",
-    ], "steel", "blue", "gold")
-    f.dot("cyan", 5, (2, 2), (3, 2), (2, 3)); f.dot("cyan", 4, (4, 2), (2, 4), (12, 2))
-
-
-def attack(f):  # a chainsword: teeth down both edges, a red motor housing, a gilded guard
-    f.g(1, 1, [
-        "..........5.55",
-        "........5.5445",
-        ".......1.14415",
-        "......5.544155",
-        "......1144112.",
-        "....5.544155..",
-        "....1144112...",
-        ".h..544155....",
-        ".hi1cd112.....",
-        "..iddce5......",
-        "..bcddch......",
-        ".1abccihi.....",
-        "121.a.hhi.....",
-        "11............",
-    ], "steel", "red", "gold")
-
-
+# --- what a unit does by itself --------------------------------------------------------------------
 def volley(f):  # three burning bolts coming down
     for x, y in ((1, 1), (6, 5), (11, 2)):
         f.g(x, y, ["i.j", "hii", "hgh", ".4.", ".3.", ".4.", "dee", "cde", "cdd", ".c."], "steel", "cyan", "gold")
@@ -1729,7 +1651,7 @@ def build_artifacts():
 
 
 def build_icons():
-    for k, fn in (("move", move), ("stop", stop), ("hold", hold), ("attack", attack), ("volley", volley), ("charge", charge), ("mend", mend), ("stim", stim), ("storm", storm), ("dominate", dominate_), ("fear", fear_), ("dig", dig_), ("copy", copy_), ("shield", shield_),
+    for k, fn in (("volley", volley), ("charge", charge), ("mend", mend), ("stim", stim), ("storm", storm), ("dominate", dominate_), ("fear", fear_), ("dig", dig_), ("copy", copy_), ("shield", shield_),
             ("quake", quake), ("build", build_), ("rampart", rampart), ("nova", nova), ("meteor", meteor), ("barrage", barrage), ("siege", siege),
             ("burrow", burrow), ("unload", unload), ("tunnel", tunnel), ("hop", hop), ("brace", brace), ("napalm", napalm)):
         icon("icon_" + k, fn)

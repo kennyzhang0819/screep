@@ -1,25 +1,34 @@
 extends RefCounted
-## The scripted player of a mission, for tests and tools: opens the economy, escorts the Lantern by day, holds
+## The scripted player of a mission, for tests and tools: lays out a town, rolls, escorts the Lantern by day, holds
 ## round it by night, and takes the bonuses it has time for. It plays plainly, with no micro but abilities.
 
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Mission := preload("res://sim/mission.gd")
 const Works := preload("res://sim/mission_works.gd")
+const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 
-## What share of the army each kind should be, and the order in which outlaws are hired.
-const ARMY := {
-	"marshal": {"archer": 10, "guard": 5, "medic": 2, "flamer": 2, "howitzer": 2, "walker": 2},
-	"shepherd": {"wolf": 6, "quillback": 8, "rhino": 3, "nurse": 2, "puffer": 3, "mammoth": 1},
+## The houses it builds in turn.
+const HOUSES := {
+	"marshal": ["archer_range", "infirmary", "archer_range", "fire_hall", "motor_pool", "archer_range", "archer_range", "motor_pool", "archer_range", "archer_range"],
+	"shepherd": ["kennel", "nurse_comb", "great_den", "puffer_pit", "great_den", "kennel", "great_den", "kennel", "great_den", "nurse_comb"],
+	"fence": ["safehouse", "safehouse", "still", "safehouse", "gun_locker", "still", "gun_locker", "safehouse", "gun_locker", "still"],
 }
-const HIRE := ["grease_monk", "warden", "sage", "fuse_sister", "iron_sergeant", "night_agent"]
-const STUDY := ["weapons", "armor", "patch", "entrench", "flock", "weapons", "barrels", "graves", "guns", "armor", "hot_pods", "litter", "weapons", "armor"]
-const HOME_GUNS := [Vector2(15.5, 63.5), Vector2(28.5, 72.0), Vector2(20.5, 63.5), Vector2(28.5, 81.5), Vector2(18.0, 66.0), Vector2(26.5, 73.5)] # at the heads of the two ways up
+## Where its halls stand, from the middle of the base: miners go round the first, houses round the second. And when it
+## wants each of its halls, houses and pumps, in seconds.
+const HALL_AT := [Vector2(-8, -1), Vector2(0, -7), Vector2(-6, 7), Vector2(2, 8)]
+const HALLS_BY := [150, 250, 370, 480]
+const HOUSES_BY := [40, 85, 140, 200, 265, 330, 410, 500, 600, 700]
+const PUMPS_BY := [45, 100, 180, 300, 450, 620]
+const MINERS := 20 # more than there are at the start
+const HOME_GUNS := [Vector2(10.5, 28.5), Vector2(26.5, 28.5), Vector2(6.5, 28.5), Vector2(18.5, 28.5), Vector2(8.5, 26.5), Vector2(15.5, 28.5)] # at the heads of the two ways up
 
 var bonus := true # whether it goes for the bonus objectives
 var _guns_at := {} # beacon -> guns asked for there
+var _paid := {"town": 0, "rolls": 0} # copper spent so far
+var _plan: Array = [] # what it builds, [when, kind, where from the middle of the base]
 
 
 func act(sim: Mission) -> void:
@@ -36,99 +45,80 @@ func act(sim: Mission) -> void:
 
 # --- money ---
 
+## Everybody it leads. Worms and nests stay where they were set.
 static func army(sim: Mission) -> Array:
-	return sim.units.filter(func(u: Dictionary) -> bool: return u.kind != sim.who.worker.kind and not u.has("expires") and not (u.moded and u.kind == "whip_worm"))
+	return sim.units.filter(func(u: Dictionary) -> bool: return not u.has("expires") and u.kind != "nest" and not (u.moded and u.kind == "whip_worm"))
 
 
 func _spend(sim: Mission) -> void:
-	var hands := sim.units.filter(func(u: Dictionary) -> bool: return u.kind == sim.who.worker.kind)
-	var lit := Plot.beacons_lit(sim)
-	var want := 0
-	for f in lit + 1:
-		want += Works.crews(sim, f).y + Works.crews(sim, f, "oil").y
-	want = mini(want, 19 if sim.clock < 260.0 else 24 if sim.clock < 520.0 else 30)
-	if hands.size() + Works.ordered(sim, sim.who.worker.kind) * sim.who.worker.n < want:
-		_train(sim, "core", sim.who.worker.kind)
-	for f in lit + 1:
-		var c := Works.crews(sim, f, "oil")
-		if c.x < c.y and sim.mined.chips > 200 * (f + 1) and sim.oil < 300:
-			for u: Dictionary in hands:
-				if u.get("job", {}).get("do", "") == "mine" and Works.seam(sim, u.job.seam).what == "chips":
-					for s: Dictionary in sim.seams:
-						if s.field == f and s.what == "oil" and s.left > 0:
-							sim.mine([u.id], s.id)
-					break
-	var works := sim.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == "works").size()
-	var enough := 1 + int(sim.clock > 60.0) + int(sim.clock > 230.0) + int(sim.clock > 420.0) + int(sim.clock > 640.0)
-	if works < mini(enough, sim.who.works.max):
-		if sim.place(sim.who.works.kind, sim.core.pos + Vector2(7.0, [-6.0, -9.0, 6.0, 9.0, 12.0][works - 1])):
+	if _set_guns(sim, Plot.beacons_lit(sim)):
+		return
+	# As much for troops as for the town at first, later more; and an outlaw for every free bed before all else.
+	var roll := _next_roll(sim)
+	var due := _due(sim)
+	var had := sim.copper
+	if not due.is_empty() and not (roll != "" and (roll == "hire" or _paid.rolls < _paid.town * (0.9 if sim.clock < 400.0 else 1.5))):
+		var at := _spot(sim, due[1], due[2])
+		if at.x >= 0.0 and sim.place(due[1], at, true):
+			_paid.town += had - sim.copper
 			return
-		if sim.chips < sim.who.works.chips:
+		if at.x >= 0.0 and Works.bar_place(sim, due[1]) == "copper" and sim.phase == "day":
 			return # saving for it
-	if _set_guns(sim, lit):
-		return
-	var labs := sim.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == "lab").size()
-	if labs < int(sim.clock > 150.0) + int(sim.clock > 600.0):
-		if sim.place(sim.who.lab.kind, sim.core.pos + Vector2(3.5 + 3.5 * labs, 7.5)):
-			return
-		if sim.chips < sim.who.lab.chips:
-			return
-	for t: Dictionary in Works.makers(sim, "lab"):
-		if not t.queue.is_empty():
-			continue
-		for id: String in STUDY:
-			if not Works.next_level(sim, id).is_empty() and not Works.studying(sim, id):
-				if sim.research(t.id, id):
-					return
-				break
-	if sim.who.has("gang"):
-		_hire(sim)
-		return
-	var mix: Dictionary = ARMY[sim.who.id]
-	var have := {}
-	for u: Dictionary in sim.units:
-		have[u.kind] = have.get(u.kind, 0) + 1
-	var best := ""
-	var low := INF
-	for k: String in mix:
-		var e := M.roster(sim.who, k)
-		var share: float = (have.get(k, 0) + Works.ordered(sim, k) * e.get("n", 1)) / float(mix[k])
-		if share < low and sim.oil >= e.get("oil", 0):
-			low = share
-			best = k
-	if best != "" and Works.makers(sim, "works").any(func(t: Dictionary) -> bool: return t.queue.size() < 2):
-		_train(sim, "works", best)
+	if roll != "" and sim.roll_for(roll):
+		_paid.rolls += had - sim.copper
 
 
-## Orders one lot where it would be done first.
-func _train(sim: Mission, of: String, kind: String) -> bool:
-	var t := Works.quickest(sim, Works.makers(sim, of).map(func(w: Dictionary) -> int: return w.id), of)
-	return not t.is_empty() and sim.train(t.id, kind)
+## The roll it would have next, one ahead of the one that spins, or "" when there is none it could save for.
+func _next_roll(sim: Mission) -> String:
+	if sim.core.queue.size() > 1:
+		return ""
+	for id: String in ["hire", "score"] if sim.who.has("gang") else [sim.who.rolls[1].id if sim.oil >= 150 else "", sim.who.rolls[0].id]:
+		if Rolls.bar(sim, id) in ["", "copper"]:
+			return id
+	return ""
 
 
-func _hire(sim: Mission) -> void:
-	for k: String in HIRE:
-		if Works.outlaw(sim, k).is_empty() and sim.gang.size() < 5:
-			_train(sim, "works", k)
-			if sim.gang.size() + Works.ordered(sim, k) < Works.slots(sim):
-				return
+## What it should have by now and has not, the oldest first: [since when, kind, where about], or [].
+func _due(sim: Mission) -> Array:
+	if _plan.is_empty():
+		var halls := M.setups(sim.who, "hall")
+		for i in MINERS:
+			_plan.append([10 + i * 11, sim.who.nodes.copper, HALL_AT[0]])
+		for t: int in PUMPS_BY:
+			_plan.append([t, sim.who.nodes.oil, HALL_AT[0]])
+		for i in HALLS_BY.size():
+			_plan.append([HALLS_BY[i], halls[i], HALL_AT[i]])
+		for i in HOUSES_BY.size():
+			_plan.append([HOUSES_BY[i], HOUSES[sim.who.id][i], HALL_AT[1]])
+		_plan.sort()
+	var wants := {sim.who.nodes.copper: sim.plan.home.miners.size()}
+	for p: Array in _plan:
+		if p[0] > sim.clock:
 			break
-	for t: Dictionary in Works.makers(sim, "lab"):
-		if not t.queue.is_empty():
+		wants[p[1]] = wants.get(p[1], 0) + 1
+		if Works.count(sim, p[1]) < wants[p[1]] and Works.bar_place(sim, p[1]) != "oil":
+			return [p[0], p[1], sim.core.pos + p[2]]
+	return []
+
+
+## The free place for this nearest to `mid` that leaves the ground of its halls free.
+func _spot(sim: Mission, kind: String, mid: Vector2) -> Vector2:
+	var hall: bool = M.BUILDINGS[kind].of == "hall"
+	for d: Vector2 in Works.around(9.0):
+		var cells := sim.footprint(mid + d, M.BUILDINGS[kind].wide)
+		if not hall and HALL_AT.any(func(h: Vector2) -> bool: return sim.footprint(sim.core.pos + h, 3).intersects(cells)):
 			continue
-		var low := {}
-		for g: Dictionary in sim.gang:
-			if not Works.next_level(sim, "rank:" + g.kind).is_empty() and not Works.studying(sim, "rank:" + g.kind) and (low.is_empty() or g.rank < low.rank):
-				low = g
-		if not low.is_empty():
-			sim.research(t.id, "rank:" + low.kind)
+		var at := Vector2(cells.position) + Vector2(cells.size) / 2.0
+		if Works.fits(sim, kind, at):
+			return at
+	return Vector2(-1, -1)
 
 
 ## Guns at the gates of the base first, then round every beacon while the Lantern stands there.
 func _set_guns(sim: Mission, lit: int) -> bool:
 	var home := 0
 	for t: Dictionary in sim.turrets + sim.units:
-		if (t.get("of", "") == "gun" or t.kind in ["whip_worm", "nest"] and t.get("moded", true)) and t.pos.distance_to(sim.core.pos) < 24.0:
+		if (t.get("of", "") == "gun" or (t.kind == "nest" or t.kind == "whip_worm" and t.moded)) and t.pos.distance_to(sim.core.pos) < 24.0:
 			home += 1
 	var want := int(sim.clock > 90.0) + int(sim.clock > 140.0) + int(sim.clock > 330.0) + int(sim.clock > 500.0) + int(sim.clock > 700.0) + int(sim.clock > 800.0)
 	var kinds: Array = sim.who.guns.map(func(g: Dictionary) -> String: return g.get("kind", g.get("unit")))

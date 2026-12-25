@@ -1,20 +1,20 @@
 extends "res://view/squad_view.gd"
-## A mission on screen: the squad's board and controls, with a base to run, as in StarCraft II. Our buildings and the
-## Lantern are the squad's `sites`, `selected` the troops and workers, which take orders. What can be
-## ordered is on the command card (mission_orders.gd), its hotkeys too. Besides those: Z, X and C are the commander's
-## powers, G sends the Lantern on or holds it, Space looks at it, Tab goes through the kinds in the selection, F1 finds
-## idle workers, F2 takes every troop and F3 every works.
+## A mission on screen: the squad's board and controls, with a town to build, laid out as in StarCraft II. Our buildings
+## and the Lantern are the squad's `sites`, `selected` the troops, which take orders. What can be ordered is on the command
+## card (mission_orders.gd), its hotkeys too. Besides those: Z, X and C are the commander's powers, G sends the Lantern on
+## or holds it, Space looks at it, Tab goes through the kinds in the selection, F2 takes every troop and F3 the base.
+## A building picked on the card stays in the hand until a right-click; with the button held it is laid in rows.
 
 const Mission := preload("res://sim/mission.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
+const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Hud := preload("res://view/mission_hud.gd")
 const Minimap := preload("res://view/minimap.gd")
 const Night := preload("res://view/night.gd")
 const Land := preload("res://view/land.gd")
-const Shimmer := preload("res://view/shimmer.gd")
 
 signal won(time: float, stars: int)
 
@@ -22,16 +22,18 @@ const NIGHTFALL := 5.0 # seconds the light takes to go or come back
 const POD_HIGH := 15.0 # tiles above the ground a pod is first seen
 const POD_LIES := 1.6 # seconds an opened pod lies about
 const START_ZOOM := 0.667
+const STROKE := 0.5 # tiles a press has to be drawn before it lays a row
 const ENDS := 2.6 # seconds the end is watched before its page comes up
 const FIRE := Color("ffb347")
-const GEM := Color("f98d2b")
-const HOUSE_GLYPH := {"core": "🏰", "works": "🏭", "lantern": "🏮", "beacon": "⛲", "well": "🛢️", "seam_a": "🔶", "seam_b": "🔶", "seam_c": "🔶"}
+const COPPER := Color("ec8a4a")
+const OIL := Color("7fd6d6")
+const HOUSE_GLYPH := {"core": "🏰", "node": "⛏️", "house": "🏠", "hall": "🏛️", "lantern": "🏮", "beacon": "⛲"}
 const CAST_KEYS := {KEY_Z: 0, KEY_X: 1, KEY_C: 2}
-const OWN_MODES := ["power", "place", "rally", "move", "gather", "mend"] # modes whose click this view takes itself
-const ON_MAP := ["power", "attack", "move", "rally"] # and those a click on the small map works for
-const CARD_ONLY := [KEY_Q, KEY_E, KEY_R, KEY_A, KEY_F, KEY_H, KEY_L] # the squad's hotkeys, which here only the card answers to
-const KEYS := [["Move", "M"], ["Stop", "Y"], ["Hold", "H"], ["Powers", "Z X C"], ["Lantern", "G"], ["Find it", "Space"], ["Idle worker", "F1"],
-	["All troops", "F2"], ["Production", "F3"], ["Next kind", "Tab"], ["Pause", "P"]] # for the settings page; the rest are on the card
+const OWN_MODES := ["power", "place", "rally", "move", "patrol"] # modes whose click this view takes itself
+const ON_MAP := ["power", "attack", "move", "patrol", "rally"] # and those a click on the small map works for
+const CARD_ONLY := [KEY_Q, KEY_E, KEY_R, KEY_A, KEY_F, KEY_H, KEY_L, KEY_P] # the squad's hotkeys, which here only the card answers to
+const KEYS := [["Move", "M"], ["Stop", "Y"], ["Hold", "H"], ["Patrol", "P"], ["Powers", "Z X C"], ["Send Lantern", "G"], ["Find Lantern", "Space"],
+	["All troops", "F2"], ["Base", "F3"], ["Next kind", "Tab"]] # for the settings page; the rest are on the card
 
 var commander := "marshal"
 var mission := M.FIRST_MISSION
@@ -42,15 +44,19 @@ var hud := Hud.new()
 var minimap := Minimap.new()
 var night := Night.new()
 var land := Land.new()
-var water := Shimmer.new()
-var veins := Shimmer.new(true)
 var alarms: Array = [] # {pos (tiles), t}: what the small map points at
 var picked_power := -1 # the power a click is waited for
 var picked_kind := "" # and the building
+var ghost := {} # where that would go: {at, ok, more and rank (what the rings there would give it), lifts (what its own would)}
+var _laying := false # the button is held with a building in the hand
+var _stroke := false # and the pointer has gone far enough for it to be no click
+var _laid := Vector2.ZERO # the tile it was last held over
+var _plots: Array = [] # the cells something could be put on, while a building is in the hand
+var _plots_of := 0 # and what they were worked out from
 var _dark := 0.0
 var _lead_kind := "" # the kind in the selection whose abilities the card shows
 var _open_pods: Array = [] # {pos (tiles), t}
-var _wisps: Array = [] # souls on their way up, {p (board px), t}
+var _wisps: Array = [] # souls, copper and oil on their way up, {p (board px), t, col}
 var _tolls := 9.0 # seconds since the Bell last tolled
 var _hurt_at := {} # body id -> when it last raised an alarm
 var _mapping := false # the pointer is dragging over the small map
@@ -64,9 +70,7 @@ func _ready() -> void:
 	minimap.v = self
 	settings.keys = KEYS
 	super()
-	_terrain.add_child(water)
 	add_child(night)
-	add_child(veins)
 
 
 func _new_sim(game_seed: int) -> Squad:
@@ -79,8 +83,6 @@ func _new_sim(game_seed: int) -> Squad:
 func restart(game_seed := 0) -> void:
 	super(game_seed)
 	minimap.paint(m, land.mini)
-	for s: Shimmer in [water, veins]:
-		s.open(land.moves, Rect2(Vector2.ZERO, Vector2(m.size) * TILE).grow(land.pad * TILE))
 	hud.open()
 	alarms.clear()
 	_open_pods.clear()
@@ -90,6 +92,7 @@ func restart(game_seed := 0) -> void:
 	_ending = 0.0
 	picked_power = -1
 	picked_kind = ""
+	ghost = {}
 	_number_gang()
 	set_zoom(START_ZOOM)
 	look_at_tile(m.core.pos)
@@ -142,7 +145,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if _reported and not before and m.state == "won":
 		won.emit(m.clock, m.bonuses.filter(func(b: Dictionary) -> bool: return b.state == "won").size())
-	if not paused and not menu:
+	if not _still():
 		var dt := delta * speed
 		if m.over():
 			_end(delta)
@@ -164,9 +167,8 @@ func _process(delta: float) -> void:
 		picked_power = -1
 	if mode != "place":
 		picked_kind = ""
-	var shine := _lantern_at()
-	water.show_at(_time)
-	veins.show_at(_time, _dark, Vector3(shine.x, shine.y, float(m.plan.lantern.light) * TILE))
+		_laying = false
+	_find_ghost()
 	night.show_dark(_dark, _lamps() if _dark > 0.0 else [], Rect2(-position / zoom, screen.size / zoom).grow(TILE), TILE, _time)
 
 
@@ -176,13 +178,9 @@ func _mode_stands() -> bool:
 		"power":
 			return picked_power >= 0
 		"place":
-			return picked_kind != "" and not hands().is_empty()
-		"gather", "mend":
-			return not hands().is_empty()
-		"move", "attack":
+			return picked_kind != ""
+		"move", "attack", "patrol":
 			return not selected.is_empty()
-		"rally":
-			return not _rallied().is_empty()
 	return true
 
 
@@ -211,9 +209,9 @@ func _lamps() -> Array:
 	for i in out.size():
 		if out[i][0] == m.lantern.pos:
 			out[i] = [_lantern_at() / TILE, out[i][1]]
-	# A little light goes with whoever carries one, and with what burns.
+	# A little light goes with whoever carries one, and with what was built where the Lantern has gone from.
 	for t: Dictionary in m.turrets:
-		if t.get("of", "") in ["gun", "works", "lab"]:
+		if t.has("paid") and not m.lit(t.pos):
 			out.append([t.pos, 3.5])
 	for g: Dictionary in m.gang:
 		var u := m.find(g.id)
@@ -245,8 +243,14 @@ func _take_events() -> void:
 				fx.ring(at, Color("b6b3b1"), 4.0, TILE, 0.35, 3.0)
 			"soul":
 				if atk.view.has_point(at) and _wisps.size() < 60:
-					_wisps.append({"p": at, "t": 0.0})
-			"built", "learned", "rank", "back", "trained":
+					_wisps.append({"p": at, "t": 0.0, "col": Color("7fd6d8")})
+			"dug":
+				if atk.view.has_point(at) and _wisps.size() < 60:
+					_wisps.append({"p": at - Vector2(0, TILE * 0.4), "t": 0.0, "col": COPPER if e.what == "copper" else OIL})
+			"rolled":
+				fx.ring(at, AMBER, 6.0, TILE * 2.4, 0.5, 4.0)
+				hud.told(e)
+			"built", "rank", "back", "trained":
 				fx.ring(at, AMBER, 4.0, TILE * 1.5, 0.45, 3.0)
 				if e.type == "rank":
 					fx.add("dots", at, 0.6, {"col": Color("fbbf24"), "n": 16, "reach": TILE, "r": 2.5})
@@ -288,7 +292,7 @@ func _alarm(e: Dictionary) -> void:
 	var x := m.find(e.get("target", -1))
 	if x.is_empty() or _time - _hurt_at.get("t", -9.0) < 4.0 or atk.view.has_point(px(e.pos)):
 		return
-	if x.has("of") or x.get("kind", "") == m.who.worker.kind:
+	if x.has("of"):
 		_hurt_at.t = _time
 		alarms.append({"pos": x.pos, "t": 0.0})
 		if x.get("of", "") in ["core", "lantern"]:
@@ -329,10 +333,11 @@ func _key(k: InputEventKey) -> void:
 			_last_space = _time
 		KEY_TAB:
 			_next_kind(-1 if k.shift_pressed else 1)
-		KEY_F1:
-			_idle_worker()
 		KEY_F3:
-			_take(Works.makers(m, "works").map(func(t: Dictionary) -> int: return t.id))
+			# Once to select it, again to go there.
+			if sites == [m.core.id] and selected.is_empty():
+				look_at_tile(m.core.pos)
+			_take([m.core.id])
 		_:
 			if not k.keycode in CARD_ONLY:
 				super(k)
@@ -363,19 +368,6 @@ func _take(ids: Array) -> void:
 	watched = NOTHING
 
 
-func _idle_worker() -> void:
-	var idle := m.units.filter(func(u: Dictionary) -> bool: return u.kind == m.who.worker.kind and not u.has("job"))
-	if idle.is_empty():
-		return
-	var next := idle[0] as Dictionary
-	for u: Dictionary in idle:
-		if _chosen().size() == 1 and u.id > _chosen()[0]:
-			next = u
-			break
-	_take([next.id])
-	look_at_tile(next.pos)
-
-
 # --- the selection ---
 
 func _ours() -> Array:
@@ -396,24 +388,14 @@ func _site_reach(id: int) -> float:
 	return m.find(id).get("wide", 0.4)
 
 
-## The selected workers.
-func hands() -> Array:
-	return selected.filter(func(id: int) -> bool: return m.find(id).get("kind", "") == m.who.worker.kind)
-
-
-## The selected buildings that send whom they train somewhere.
-func _rallied() -> Array:
-	return sites.filter(func(id: int) -> bool: return m.find(id).has("rally"))
-
-
 ## What a body counts as in a selection: its kind, or another one while it is being put up.
 func sort_of(x: Dictionary) -> String:
 	return "site:" + x.kind if x.get("built", 1.0) < 1.0 else x.kind
 
 
-## The kinds among these bodies, those with something to press first, workers and then buildings last.
+## The kinds among these bodies, those with something to press first, buildings last.
 func kinds_of(ids: Array) -> Array:
-	const HOUSES := {"works": -2, "lab": -3, "core": -4, "gun": -5, "lantern": -6}
+	const HOUSES := {"core": -2, "hall": -3, "house": -3, "node": -4, "gun": -5, "lantern": -6}
 	var seen := {}
 	for id: int in ids:
 		var x := m.find(id)
@@ -423,7 +405,7 @@ func kinds_of(ids: Array) -> Array:
 			seen[sort_of(x)] = -8 if not x.has("of") else HOUSES[x.of] if x.built >= 1.0 else -7
 			continue
 		var s := D.stats(x.kind)
-		seen[x.kind] = -1 if x.kind == m.who.worker.kind else (2 if s.has("ability") and not s.ability.get("auto", false) else 1 if s.has("mode") else 0) + (4 if x.champion else 0)
+		seen[x.kind] = (2 if s.has("ability") and not s.ability.get("auto", false) else 1 if s.has("mode") else 0) + (4 if x.champion else 0)
 	var out := seen.keys()
 	out.sort_custom(func(a: String, b: String) -> bool: return seen[a] > seen[b] if seen[a] != seen[b] else a < b)
 	return out
@@ -433,8 +415,10 @@ func kinds_in() -> Array:
 	return kinds_of(_chosen())
 
 
-## The bodies of the selection the command card is about.
+## The bodies of the selection the command card is about: the base when there is none.
 func led() -> Array:
+	if _chosen().is_empty():
+		return [m.core] if watched == NOTHING else []
 	var lead := _lead_now()
 	return _chosen().map(func(id: int) -> Dictionary: return m.find(id)).filter(func(x: Dictionary) -> bool: return not x.is_empty() and sort_of(x) == lead)
 
@@ -469,17 +453,10 @@ func path_kind() -> String:
 	return ""
 
 
-## The army, without the workers.
-func _select_all() -> void:
-	super()
-	selected = selected.filter(func(id: int) -> bool: return sim.find(id).kind != m.who.worker.kind)
-
-
-## A box takes troops, else workers, else buildings; with Ctrl it takes workers along with the troops.
-func _boxed(units: Array, built: Array, all: bool) -> Array:
-	var fighters := units.filter(func(id: int) -> bool: return m.find(id).kind != m.who.worker.kind)
+## A box takes troops, else buildings, the Lantern only by itself.
+func _boxed(units: Array, built: Array, _all: bool) -> Array:
 	if not units.is_empty():
-		return units if all or fighters.is_empty() else fighters
+		return units
 	var houses := built.filter(func(id: int) -> bool: return m.find(id).get("of", "") not in ["", "lantern"])
 	return built if houses.is_empty() else houses
 
@@ -488,18 +465,6 @@ func _boxed(units: Array, built: Array, all: bool) -> Array:
 func _victim_at(p: Vector2) -> Dictionary:
 	var x := super(p)
 	return {} if x.get("of", "") in ["lantern", "core"] else x
-
-
-## What the pointer is on: as in a run, and what a worker's Gather or Mend would take.
-func _aimed() -> Dictionary:
-	if mode in ["gather", "mend"] and not menu and not m.over() and not _over_ui(_mouse):
-		var p := board_at(_mouse)
-		if mode == "gather":
-			var s := _seam_under(p)
-			return {} if s.is_empty() else {"id": s.id, "col": AMBER if s.left > 0 and Works.open_field(m, s.field) else HOVER}
-		var t := m.find(_structure_under(p))
-		return {} if not t.has("of") else {"id": t.id, "col": SELECT if Works.broken(t) else HOVER}
-	return super()
 
 
 # --- the mouse ---
@@ -526,7 +491,6 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 ## The click a mode of this view waits for. One it cannot use is marked, says why, and leaves it waiting.
 func _own_click(p: Vector2, shift: bool) -> void:
 	var why := ""
-	var on := NOTHING # what it was given on
 	match mode:
 		"power":
 			if not m.power(picked_power, p):
@@ -534,72 +498,80 @@ func _own_click(p: Vector2, shift: bool) -> void:
 			shift = false
 		"place":
 			why = Works.bar_place(m, picked_kind)
-			if why == "" and not m.place(picked_kind, p, hands()):
+			if why == "" and not m.place(picked_kind, p):
 				why = "site"
-			why = "most" if why == "room" else why
-			shift = shift and Works.bar_place(m, picked_kind) == ""
+			if why == "":
+				# It stays in the hand, but for one there can be no more of.
+				_laying = Works.bar_place(m, picked_kind) != "most"
+				_stroke = false
+				_laid = p
+				mode = "place" if _laying else ""
+				return
 		"rally":
 			_set_rally(p)
 			return
-		"move":
-			m.order(selected, "move", p, -1, shift)
-		"gather":
-			on = _seam_under(p).get("id", NOTHING)
-			why = _gather(_seam_under(p))
-			shift = false
-		"mend":
-			on = _structure_under(p)
-			if not _mend(m.find(on)):
-				why = "Nothing to mend there"
-			shift = false
-	if on != NOTHING:
-		_blink(on, HOVER if why != "" else AMBER if mode == "gather" else SELECT)
-	else:
-		_marks.append({"pos": px(p), "col": SELECT if why == "" else Ui.BAD, "t": 0.0})
+		"move", "patrol":
+			m.order(selected, mode, p, -1, shift)
+	_marks.append({"pos": px(p), "col": SELECT if why == "" else Ui.BAD, "t": 0.0})
 	if why != "":
 		hud.refuse(why)
 	elif not shift:
 		mode = ""
 
 
-## Sends the selected workers to a seam; returns why not, or "".
-func _gather(s: Dictionary) -> String:
-	if s.is_empty():
-		return "Nothing to dig there"
-	if s.left <= 0:
-		return "Nothing left there"
-	if not Works.open_field(m, s.field):
-		return "Out of reach until its beacon burns"
-	m.mine(hands(), s.id)
-	return ""
+## With the button held, one after another where the pointer goes, as far as the copper lasts.
+func _lay_to(p: Vector2) -> void:
+	_stroke = _stroke or _laid.distance_to(p) > STROKE
+	if not _stroke:
+		return
+	var n := maxi(1, ceili(_laid.distance_to(p) * 2.0))
+	for i in range(1, n + 1):
+		m.place(picked_kind, _laid.lerp(p, float(i) / n), true)
+	_laid = p
 
 
-## Sends them to a building that is broken or half built, or along with the Lantern; false when it is neither.
-func _mend(t: Dictionary) -> bool:
-	if not Works.broken(t):
-		return false
-	m.mend(hands(), t.id)
-	return true
+## Where the building in the hand would go, and what rings would do for it or it for others.
+func _find_ghost() -> void:
+	ghost = {}
+	if mode != "place" or _over_ui(_mouse):
+		return
+	var e: Dictionary = M.BUILDINGS[picked_kind]
+	var p := board_at(_mouse)
+	var at := Works.site(m, picked_kind, p, 0.0 if _laying else M.PLACE_SNAP)
+	var ok := at.x >= 0.0
+	if not ok:
+		var cells := m.footprint(p, e.wide)
+		at = Vector2(cells.position) + Vector2(cells.size) / 2.0
+	ghost = {"at": at, "ok": ok, "more": 0.0, "rank": 0.0, "lifts": lifted(e, at)}
+	for h: Dictionary in _lifters(e.of):
+		if Works.in_ring(h.kind, h.pos, at):
+			ghost.more += M.BUILDINGS[h.kind].ring.get("more", 0.0)
+			ghost.rank += M.BUILDINGS[h.kind].ring.get("rank", 0.0)
 
 
-## Where the selected buildings send whom they train: a point, for the base a seam, or after the Lantern.
+## The halls whose rings lift buildings of this sort.
+func _lifters(of: String) -> Array:
+	return Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.BUILDINGS[h.kind].get("ring", {}).get("on", "") == of)
+
+
+## What the ring of a hall lifts when it stands at `at`.
+func lifted(e: Dictionary, at: Vector2) -> Array:
+	return m.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == e.ring.on and Works.in_ring(e.kind, at, t.pos)) if e.has("ring") else []
+
+
+## Where the base sends whom it rolls: a point, or after the Lantern.
 func _set_rally(p: Vector2) -> void:
-	var s := _seam_under(p)
 	if p.distance_to(m.lantern.pos) < 2.0:
-		m.set_rally(_rallied())
-	elif not s.is_empty():
-		m.set_rally(_rallied(), s.pos, s.id)
+		m.set_rally()
 	else:
-		m.set_rally(_rallied(), p)
-	if s.is_empty():
-		_marks.append({"pos": px(p), "col": AMBER, "t": 0.0})
-	else:
-		_blink(s.id, AMBER)
+		m.set_rally(p)
+	_marks.append({"pos": px(p), "col": AMBER, "t": 0.0})
 	mode = ""
 
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	_mapping = false
+	_laying = false
 	super(at, shift, ctrl)
 
 
@@ -617,37 +589,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.orders.take_back(hit)
 	if event is InputEventMouseMotion and _mapping:
 		look_at_tile(minimap.tile_at(_mouse).clamp(Vector2.ZERO, Vector2(sim.size)))
+	if event is InputEventMouseMotion and _laying and mode == "place" and not _over_ui(_mouse):
+		_lay_to(board_at(_mouse))
 
 
-## A right-click: for workers a seam, a building or whatever is broken; with nothing but buildings selected their
-## rally point; else as ever.
+## A right-click: with nothing but buildings selected their rally point; else as ever.
 func _command(at: Vector2, shift: bool) -> void:
 	var on_map := minimap.rect.has_point(at)
 	var p := minimap.tile_at(at) if on_map else board_at(at)
 	if selected.is_empty():
-		if not _rallied().is_empty():
+		if m.core.id in sites:
 			_set_rally(p)
 		return
 	if on_map:
 		m.order(selected, "move", p, -1, shift)
 		return
-	if not hands().is_empty():
-		var s := _seam_under(p)
-		var t := m.find(_structure_under(p))
-		if not s.is_empty() and _gather(s) == "":
-			_blink(s.id, AMBER)
-			return
-		if _mend(t):
-			_blink(t.id, SELECT)
-			return
 	super(at, shift)
-
-
-func _seam_under(p: Vector2) -> Dictionary:
-	for s: Dictionary in m.seams:
-		if (s.pos + Vector2(0, -0.3)).distance_to(p) < 0.95:
-			return s
-	return {}
 
 
 func _structure_under(p: Vector2) -> int:
@@ -661,18 +618,15 @@ func _structure_under(p: Vector2) -> int:
 			best = t.id
 	if best != NOTHING:
 		return best
-	var s := _seam_under(p)
-	if not s.is_empty():
-		return s.id
 	for i in m.beacons.size():
 		if (m.beacons[i].pos + Vector2(0, -0.8)).distance_to(p) < 1.2:
 			return CRYSTAL - 10 - i
 	return NOTHING
 
 
-## Zombies, seams and beacons; what is ours to command is selected instead.
+## Zombies and beacons; what is ours to command is selected instead.
 func _watchable() -> bool:
-	return watched <= CRYSTAL - 10 and CRYSTAL - 10 - watched < m.beacons.size() or m.find(watched).has("slow") or not Works.seam(m, watched).is_empty()
+	return watched <= CRYSTAL - 10 and CRYSTAL - 10 - watched < m.beacons.size() or m.find(watched).has("slow")
 
 
 func _tap_ui(at: Vector2, only_check: bool) -> String:
@@ -696,6 +650,7 @@ func _draw_terrain() -> void:
 
 ## The Wound, the cracks the zombies climb out of, and the ring of a bonus to stand in.
 func _draw_fixed(base: Transform2D) -> void:
+	_draw_foundation()
 	for g: String in m.gates:
 		var at := px(m.gates[g])
 		if g == "wound" or not atk.view.has_point(at):
@@ -713,6 +668,19 @@ func _draw_fixed(base: Transform2D) -> void:
 			Pix.ring(self, at, b.radius * TILE, Color(tone, 0.4), 1)
 			if b.t > 0.0:
 				Pix.arc(self, at, b.radius * TILE, -PI / 2.0, TAU * b.t / b.time, tone, 2)
+
+
+## The ground everything we have built stands on: plates that run into one another where buildings stand side by side.
+func _draw_foundation() -> void:
+	var parts: Array = []
+	for t: Dictionary in m.turrets:
+		if t.has("cells") and t.hp > 0.0:
+			var r := Rect2(Vector2(t.cells.position) * TILE, Vector2(t.cells.size) * TILE)
+			if atk.view.intersects(r.grow(TILE)):
+				parts.append(r)
+	for step: Array in [[2, Ui.INK], [1, Color("6b6259")], [0, Color("4b453e")]]:
+		for r: Rect2 in parts:
+			draw_rect(r.grow(step[0] * T), step[1])
 
 
 func _draw_hive(_base: Transform2D) -> void:
@@ -735,9 +703,6 @@ func _draw_bodies(doomed: Array, base: Transform2D) -> void:
 	for t: Dictionary in m.turrets:
 		if atk.view.grow(TILE * 2.0).has_point(px(t.pos)):
 			rows.append([t.pos.y, rows.size(), "house", t])
-	for s: Dictionary in m.seams:
-		if atk.view.has_point(px(s.pos)):
-			rows.append([s.pos.y, rows.size(), "seam", s])
 	for b: Dictionary in m.beacons:
 		if atk.view.grow(TILE * 2.0).has_point(px(b.pos)):
 			rows.append([b.pos.y, rows.size(), "beacon", b])
@@ -758,8 +723,6 @@ func _draw_bodies(doomed: Array, base: Transform2D) -> void:
 				_draw_bug(r[3], base)
 			"house":
 				_draw_house(r[3], base)
-			"seam":
-				_draw_seam(r[3], base)
 			"thing":
 				land.draw(self, r[3], _time, base)
 			"beacon":
@@ -778,16 +741,6 @@ func _rich(kind: String, clip: String, frame: float, at: Vector2, base: Transfor
 		var t := Fluent.texture(emoji, 96.0)
 		if t != null:
 			draw_texture_rect(t, Rect2(at - Vector2.ONE * TILE * 0.7, Vector2.ONE * TILE * 1.4), false, tint)
-
-
-func _draw_seam(s: Dictionary, base: Transform2D) -> void:
-	var at := px(s.pos)
-	if s.what == "oil":
-		var busy: bool = s.left > 0 and s.by != -1
-		_rich("well", "loop" if busy else "idle", _time * 9.0, at, base, "🛢️", Color.WHITE if s.left > 0 else Color(0.6, 0.6, 0.6))
-		return
-	var full: float = float(s.left) / s.whole
-	_rich("seam_" + "abc"[s.id % 3], "idle" if full > 0.45 else "low" if full > 0.0 else "spent", _time * 6.0 + s.id * 5, at, base, "🔶" if full > 0.0 else "")
 
 
 ## A building without a picture (the old style has none of them) shows the emoji it stands as.
@@ -825,7 +778,8 @@ func _draw_house(t: Dictionary, base: Transform2D) -> void:
 	if t.built < 1.0:
 		_draw_growing(t, at - Vector2(0, 2 * T if t.of == "gun" else 0.0), base)
 		return
-	Rich.draw(self, t.kind, "idle", int(_time * 7.0 + t.id), at, false, base)
+	# No two beside each other in step, and what a ring lifts works faster.
+	Rich.draw(self, t.kind, "idle", int(_time * 7.0 * (1.0 + t.lift.more) + t.id * 3), at, false, base)
 
 
 ## A building on its way up: shown from the ground to where it has got to, with a bright edge there. What a
@@ -839,7 +793,7 @@ func _draw_growing(t: Dictionary, at: Vector2, base: Transform2D) -> void:
 		var beat := roundf(sin(_time * (4.0 + 10.0 * t.built)) * (0.6 + t.built))
 		Rich.draw(self, "brood_egg", "idle", int(_time * (4.0 + 8.0 * t.built)), at + Vector2(beat, 0.0) * T, false, base)
 		return
-	if m.who.worker.build == "drop" and t.built < 0.5:
+	if m.who.id != "shepherd" and t.built < 0.5:
 		var k: float = t.built / 0.5
 		Pix.oval(self, at + Vector2(0, 6 * T), TILE * 0.5 * k, TILE * 0.2 * k, Color(0, 0, 0, 0.35))
 		at.y -= (1.0 - k * k) * TILE * 9.0
@@ -888,28 +842,13 @@ func _draw_burning(from: Vector2) -> void:
 		atk.dust(to + Vector2.from_angle(randf() * TAU) * TILE * randf_range(0.3, 1.2), "fire", 3, 140.0, {"life": 0.7, "lift": -90.0})
 
 
-## Workers swing at what they are at, and carry what they got on their backs.
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
-	if u.kind != m.who.worker.kind or not Rich.has(u.kind):
-		super(u, base)
-		if u.get("firm", 0.0) > 0.0:
-			# Dug in: a low bank in front of it.
-			var feet: Vector2 = px(_unit_drawn(u)) + Vector2(anim.side(u.face) * 7 * T, _unit_dims(u).y * 0.5 - 3 * T)
-			Pix.box(self, Rect2(feet - Vector2(4, 2) * T, Vector2(8, 4) * T), 1, Color("5f4b39"))
-			Pix.box(self, Rect2(feet - Vector2(4, 2) * T, Vector2(8, 1) * T), 0, Color("a88f70"))
-		return
-	if not _on_screen(u):
-		return
-	var pose := anim.pose(u.id, u.face, 0.0, TILE)
-	var at: Vector2 = px(_unit_drawn(u)) + pose.off
-	var clip := "loop" if u.firing else "walk" if u.walking else "idle"
-	var frame := int(_time * 11.0 + u.id * 3) if u.firing else int(Anim.gait(u.kind, u.id, _time, 3.4) * Rich.count(u.kind, "walk")) if u.walking else int(_time * 1.8 + u.id)
-	Rich.draw(self, u.kind, clip, frame, at, Rich.left(u.face), base, pose.tint)
-	if u.get("load", 0) > 0:
-		var pic := Sprites.pixel("icon_chip" if u.carries == "chips" else "icon_fuel")
-		if pic != null:
-			var size := Vector2(pic.get_size()) * T
-			draw_texture_rect(pic, Rect2(Pix.snap(at + Vector2(-Anim.side(u.face) * 6 * T, -7 * T) - size / 2.0), size), false)
+	super(u, base)
+	if u.get("firm", 0.0) > 0.0:
+		# Dug in: a low bank in front of it.
+		var feet: Vector2 = px(_unit_drawn(u)) + Vector2(anim.side(u.face) * 7 * T, _unit_dims(u).y * 0.5 - 3 * T)
+		Pix.box(self, Rect2(feet - Vector2(4, 2) * T, Vector2(8, 4) * T), 1, Color("5f4b39"))
+		Pix.box(self, Rect2(feet - Vector2(4, 2) * T, Vector2(8, 1) * T), 0, Color("a88f70"))
 
 
 ## Sleepers stand and sway; so does one that is back at its place. The Bell swings.
@@ -958,7 +897,7 @@ func _draw_board() -> void:
 	for w: Dictionary in _wisps:
 		var k: float = w.t / 0.9
 		var p: Vector2 = w.p - Vector2(sin(w.t * 9.0 + w.p.x) * 4.0, k * TILE * 1.3)
-		Pix.dot(self, p, 2, Color("7fd6d8", 0.9 * (1.0 - k)))
+		Pix.dot(self, p, 2, Color(w.col, 0.9 * (1.0 - k)))
 		Pix.dot(self, p - Vector2(0, T), 1, Color("ffffff", 1.0 - k))
 	_draw_orders()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -1001,38 +940,57 @@ func _draw_orders() -> void:
 				for g: Dictionary in m.graves:
 					Pix.dot(self, px(g.pos), 3, Color("7fd6d8", 0.95 if g.pos.distance_to(p) <= e.radius else 0.35))
 		"place":
-			_draw_site(p)
+			_draw_site()
 		"rally":
 			Pix.ring(self, at, TILE * 0.5, AMBER, 1, 0.5)
 	for id: int in sites:
 		var w := m.find(id)
-		# A base that rallies nowhere leaves its workers to find a seam.
-		if w.has("rally") and (w.of != "core" or w.rally != Vector2.INF):
-			var to: Vector2 = px(w.rally if w.of == "core" else Works.rally_point(m, w))
+		var ring: Dictionary = M.BUILDINGS.get(w.get("kind", ""), {}).get("ring", {})
+		if not ring.is_empty() and sites.size() == 1:
+			Pix.ring(self, px(w.pos), ring.reach * TILE, AMBER, maxi(1, roundi(0.7 / zoom)))
+			_draw_lifted(lifted(M.BUILDINGS[w.kind], w.pos))
+		if w.has("rally"):
+			var to: Vector2 = px(Works.rally_point(m))
 			Pix.line(self, px(w.pos), to, Color(AMBER, 0.35))
 			if Rich.has("icon_flag"):
 				Rich.draw(self, "icon_flag", "idle", 0, to - Vector2(-4 * T, 6 * T), false, fx.base)
 
 
-func _draw_site(p: Vector2) -> void:
+## With a building in the hand: the free ground there is light on, cell by cell, the rings that would lift it or its own
+## with what stands in it, and the building itself.
+func _draw_site() -> void:
+	var now := hash([m.claims, m.lights().map(func(l: Array) -> Vector2: return l[0].snapped(Vector2(0.5, 0.5)))])
+	if now != _plots_of:
+		_plots = Works.plots(m)
+		_plots_of = now
+	for c: Vector2i in _plots:
+		var r := Rect2(Vector2(c) * TILE, Vector2(TILE, TILE)).grow(-T)
+		if atk.view.intersects(r):
+			draw_rect(r, Color(_livery(), 0.13))
+	if ghost.is_empty():
+		return
 	var e: Dictionary = M.BUILDINGS[picked_kind]
-	for l: Array in m.lights():
-		Pix.ring(self, px(l[0]), (l[1] - 0.5) * TILE, Color(FIRE, 0.45), maxi(1, roundi(0.6 / zoom)))
-	var to := Works.site(m, picked_kind, p)
-	var ok := to.x >= 0.0
-	if not ok:
-		var cells := m.footprint(p, e.wide)
-		to = Vector2(cells.position) + Vector2(cells.size) / 2.0
-	var col := SELECT if ok else Ui.BAD
+	var thin := maxi(1, roundi(0.7 / zoom))
+	for h: Dictionary in _lifters(e.of):
+		Pix.ring(self, px(h.pos), M.BUILDINGS[h.kind].ring.reach * TILE, AMBER, thin)
+	if e.has("ring"):
+		Pix.ring(self, px(ghost.at), e.ring.reach * TILE, AMBER, thin)
+		_draw_lifted(ghost.lifts)
+	var col: Color = Ui.BAD if not ghost.ok or Works.bar_place(m, picked_kind) != "" else AMBER if ghost.more + ghost.rank > 0.0 else SELECT
 	var side: Vector2 = Vector2.ONE * e.wide * TILE
-	var box := Rect2(px(to) - side / 2.0, side)
-	Pix.box(self, box, 2, Color(col, 0.2))
-	Pix.box_line(self, box, 2, col, maxi(1, roundi(0.7 / zoom)))
-	var kind: String = e.get("kind", e.get("unit"))
-	if ok:
-		_rich(kind, "idle", 0.0, px(to) - Vector2(0, 2 * T if e.wide == 1 else 0.0), fx.base, "", Color(1, 1, 1, 0.65))
-	if D.TURRETS.has(kind):
-		Pix.ring(self, px(to), D.TURRETS[kind].range * TILE, Color(col, 0.5))
+	var box := Rect2(px(ghost.at) - side / 2.0, side)
+	Pix.box(self, box, 0, Color(col, 0.25))
+	Pix.box_line(self, box, 0, col, thin)
+	if ghost.ok:
+		_rich(picked_kind, "idle", 0.0, px(ghost.at) - Vector2(0, 2 * T if e.of == "gun" else 0.0), fx.base, "", Color(1, 1, 1, 0.65))
+	if D.TURRETS.has(picked_kind):
+		Pix.ring(self, px(ghost.at), D.TURRETS[picked_kind].range * TILE, Color(col, 0.5))
+
+
+## A line round everything a hall lifts.
+func _draw_lifted(list: Array) -> void:
+	for t: Dictionary in list:
+		Pix.box_line(self, Rect2(Vector2(t.cells.position) * TILE, Vector2(t.cells.size) * TILE), 0, AMBER, maxi(1, roundi(0.7 / zoom)))
 
 
 func _draw_fixed_bars() -> void:
@@ -1044,7 +1002,7 @@ func _draw_fixed_bars() -> void:
 		var top := px(t.pos) if t.of != "lantern" else _lantern_at()
 		var wide: float = maxf(0.75, t.get("wide", 0.4) * 1.7) * TILE
 		var high: float = float(Rich._info[t.kind].get("n", 16)) * 0.5 if Rich.has(t.kind) else 10.0
-		top -= Vector2(0, (high + {"core": 15.0, "works": 12.0, "lantern": 21.0}.get(t.of, 2.0)) * T)
+		top -= Vector2(0, (high + {"core": 15.0, "hall": 11.0, "house": 9.0, "node": 6.0, "lantern": 21.0}.get(t.of, 2.0)) * T)
 		if t.built < 1.0:
 			_hp_bar(top, wide, t.built, FIRE)
 		elif t.hp < t.max_hp or t.id in sites or t.of == "lantern":
@@ -1052,21 +1010,23 @@ func _draw_fixed_bars() -> void:
 			_hp_bar(top, wide, k, SELECT if k > 0.5 else AMBER if k > 0.25 else Ui.BAD)
 
 
-## The rings of what only a mission has: buildings as wide as they stand, the Lantern where it has rolled to, seams and beacons.
+## The rings of what only a mission has: buildings as wide as they stand, the Lantern where it has rolled to, and
+## beacons, which are nobody's and so never red.
 func _draw_ring(id: int, col: Color) -> void:
+	if id == watched and not m.find(id).has("slow"):
+		col = SELECT
 	if id <= CRYSTAL - 10:
 		Pix.ring(self, px(m.beacons[CRYSTAL - 10 - id].pos) + Vector2(0, 6 * T), 14 * T, col, 1, 0.5)
-		return
-	var s := Works.seam(m, id)
-	if not s.is_empty():
-		Pix.ring(self, px(s.pos) + Vector2(0, 4 * T), 13 * T, col, 1, 0.5)
 		return
 	var t := m.find(id)
 	if not t.has("of"):
 		super(id, col)
 		return
+	if t.has("cells"):
+		Pix.box_line(self, Rect2(Vector2(t.cells.position) * TILE, Vector2(t.cells.size) * TILE).grow(T), 0, col, 1)
+		return
 	var wide: float = t.get("wide", 0.5)
-	Pix.ring(self, (_lantern_at() if t.of == "lantern" else px(t.pos)) + Vector2(0, wide * TILE * 0.35), (wide + 0.35) * TILE, col, 1, 0.55)
+	Pix.ring(self, _lantern_at() + Vector2(0, wide * TILE * 0.35), (wide + 0.35) * TILE, col, 1, 0.55)
 
 
 # --- the HUD ---

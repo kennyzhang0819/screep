@@ -131,7 +131,7 @@ static func _horde(sim: RefCounted, e: Dictionary, on: bool, more := 0) -> void:
 		send(sim, half, from[(now + 1) % from.size()], "lantern")
 	send(sim, kinds, gate, "lantern")
 	if e.home > 0 and now % 2 == 1:
-		send(sim, _mix(sim, {"basic": e.home}), "nw", "core")
+		send(sim, _mix(sim, {"basic": e.home}), "w", "core")
 
 
 ## The kinds of a horde, in the order they come up: every kind spread evenly, scaled by the difficulty and
@@ -231,11 +231,13 @@ static func wake(sim: RefCounted, camp: int) -> void:
 			b.calm = 0.0
 
 
-## A camp with nobody left to fight goes back to its place and to sleep.
+## A camp with nobody left to fight goes back to its place and to sleep, and sleeps its wounds off: a hurt one would wake
+## the rest.
 static func _settle(_sim: RefCounted, b: Dictionary) -> void:
-	b.calm = b.get("calm", 0.0) + 1.0 if b.target == -1 and b.pos.distance_to(b.post) < 1.5 and b.hp >= b.max_hp * 0.99 else 0.0
+	b.calm = b.get("calm", 0.0) + 1.0 if b.target == -1 and b.pos.distance_to(b.post) < 1.5 else 0.0
 	if b.calm >= M.DOZE:
 		b.asleep = true
+		b.hp = b.max_hp
 
 
 ## Where a zombie with nobody to fight is going.
@@ -289,7 +291,7 @@ static func goal_way(sim: RefCounted) -> float:
 
 
 static func escorted(sim: RefCounted) -> bool:
-	return sim.units.any(func(u: Dictionary) -> bool: return u.kind != sim.who.worker.kind and u.pos.distance_to(sim.lantern.pos) <= sim.plan.lantern.near)
+	return sim.units.any(func(u: Dictionary) -> bool: return u.pos.distance_to(sim.lantern.pos) <= sim.plan.lantern.near)
 
 
 static func blocked(sim: RefCounted) -> bool:
@@ -342,7 +344,7 @@ static func _bonus(sim: RefCounted) -> void:
 			continue
 		var at: Vector2 = sim._spot(b.at)
 		if b.kind == "take":
-			var ours: bool = sim.units.any(func(u: Dictionary) -> bool: return u.pos.distance_to(at) <= b.radius and u.kind != sim.who.worker.kind)
+			var ours: bool = sim.units.any(func(u: Dictionary) -> bool: return u.pos.distance_to(at) <= b.radius)
 			var theirs: bool = not sim.near(at, b.radius + 1.0).is_empty()
 			b.t = clampf(b.t + (DT if ours and not theirs else -DT * 0.5), 0.0, b.time)
 			if b.t >= b.time:
@@ -382,19 +384,17 @@ static func _close(sim: RefCounted, b: Dictionary, how: String) -> void:
 
 # --- light ---
 
-## Troops nobody has hurt for a while mend where there is light. The Lantern mends at a beacon, by day.
+## Troops and buildings nobody has hurt for a while mend where there is light, and so does the Lantern, which is one.
 static func _heal(sim: RefCounted) -> void:
 	if sim.tick % 5 != 0:
 		return
 	var lights: Array = sim.lights()
 	var since := int(M.HEAL.after * D.TICK_HZ)
-	for u: Dictionary in sim.units:
-		if u.hp >= u.max_hp or sim.tick - int(u.get("sore", -999)) < since:
-			continue
-		for l: Array in lights:
-			if u.pos.distance_squared_to(l[0]) <= l[1] * l[1]:
-				u.hp = minf(u.max_hp, u.hp + u.max_hp * M.HEAL.share * DT * 5.0)
-				break
-	var l: Dictionary = sim.lantern
-	if l.hp < l.max_hp and l.docked >= 0 and sim.tick - int(l.sore) > since:
-		l.hp = minf(l.max_hp, l.hp + l.max_hp * M.HEAL.share * DT * 5.0)
+	for list: Array in [sim.units, sim.turrets]:
+		for u: Dictionary in list:
+			if u.hp >= u.max_hp or u.has("of") and u.built < 1.0 or u.kind == "stone" or sim.tick - int(u.get("sore", -999)) < since:
+				continue
+			for l: Array in lights:
+				if u.pos.distance_squared_to(l[0]) <= l[1] * l[1]:
+					u.hp = minf(u.max_hp, u.hp + u.max_hp * M.HEAL.share * DT * 5.0)
+					break

@@ -45,7 +45,7 @@ static func use(sim: RefCounted, i: int, at: Vector2) -> bool:
 					kinds.append(kind)
 			Works.drop(sim, kinds, sim.room_point(0, at), float(p.stay))
 		"summon":
-			if sim.who.works.get("pods", false):
+			if sim.who.get("pods", false):
 				Works.drop(sim, [p.kind], sim.room_point(0, at), float(p.stay))
 			else:
 				var u: Dictionary = sim._add_unit(p.kind, sim.room_point(0, at), 1)
@@ -133,7 +133,10 @@ static func tick(sim: RefCounted) -> void:
 static func soul(sim: RefCounted, b: Dictionary) -> void:
 	var e: Dictionary = sim.who.souls
 	var n: float = e.heavy if D.BUGS[b.kind].weight == "heavy" else e.light
-	n *= 1.0 + Works.gift(sim, "graves", "more")
+	for h: Dictionary in Works.standing(sim, "hall"):
+		var ring: Dictionary = M.BUILDINGS[h.kind].get("ring", {})
+		if ring.get("on", "") == "dead" and Works.in_ring(h.kind, h.pos, b.pos):
+			n *= 1.0 + ring.more
 	sim.souls = minf(e.max, sim.souls + n)
 	sim.gathered += n
 	sim.events.append({"type": "soul", "pos": b.pos, "n": n})

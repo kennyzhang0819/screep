@@ -1,11 +1,12 @@
 extends "res://sim/squad.gd"
-## A mission: one commander, one big map with an economy, and a script of days and nights, on the squad's own
+## A mission: one commander, one big map to build a town on, and a script of days and nights, on the squad's own
 ## rules for bodies, orders, abilities and zombies. The map is a single room, so nobody is shut in.
-## Commands on top of the squad's: train, cancel, place, scrap, research, mine, mend, power, set_rally, hold_lantern.
-## The rest lives in mission_works.gd (economy and buildings), mission_plot.gd (the script) and mission_powers.gd.
+## Commands on top of the squad's: roll_for, cancel, place, scrap, power, set_rally, hold_lantern. The rest lives in
+## mission_works.gd (the town), mission_rolls.gd (whom the base rolls), mission_plot.gd (the script) and mission_powers.gd.
 
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
+const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 
@@ -15,13 +16,15 @@ const NEAR_ENOUGH := 0.36 # square of how close to a corner a body turns to the 
 var who := {} # the commander
 var plan := {} # the mission
 var level := 1 # index into M.LEVELS
+var copper: int: # a mission's word for the money of a run
+	get: return chips
+	set(n): chips = n
 var oil := 0
-var mined := {"chips": 0, "oil": 0} # in the whole mission
+var mined := {"copper": 0, "oil": 0} # in the whole mission
 
 var core := {} # the base's own building, one of `turrets`
 var lantern := {} # and the Lantern, with `way`, how far along the rails it is
 var beacons: Array = [] # {pos, dock (tiles along the rails), light, lit}
-var seams: Array = [] # {id, cell, pos, what, left, whole, field, crew (workers sent there), by (id of the one digging)}
 var known := {} # upgrade id -> its level
 var gang: Array = [] # outlaws and heroes that come back, {kind, id, rank, back}
 var souls := 0.0
@@ -48,16 +51,18 @@ var _maze := AStarGrid2D.new()
 var _built := PackedByteArray() # 1 where a building stands
 var _beside := PackedByteArray() # 1 there and next to it
 var _road := PackedFloat32Array() # tiles along the rails at each of their corners
+var by_rail := {} # cells too near the rails to build on
+var claims := 0 # goes up whenever something takes ground or gives it back
 
 
-## Opens a mission with a commander: the map, the base, the first workers and troops, and day one.
+## Opens a mission with a commander: the map, the base, the first miners and troops, and day one.
 func begin(commander: String, mission := M.FIRST_MISSION, difficulty := 1, game_seed := 1) -> void:
 	who = M.COMMANDERS[commander]
 	plan = M.MISSIONS[mission]
 	level = difficulty
 	rng.seed = game_seed
 	kills = 0
-	chips = who.start.chips
+	copper = who.start.copper
 	oil = who.start.oil
 	unlocked = D.base_kinds()
 	_lay()
@@ -93,17 +98,17 @@ func _lay() -> void:
 			if row[x] != "#":
 				_cut_out([x, y, 1, 1], 1)
 				heights[x + y * size.x] = row.unicode_at(x) * 0.25 - 12.0
-	# Seams and beacons are part of the rock.
-	seams.clear()
-	for s: Dictionary in plan.seams:
-		var what := "chips" if s.has("chips") else "oil"
-		for at: Array in s.at:
-			_cut_out([at[0], at[1], 1, 1], 0)
-			seams.append({"id": _id(), "cell": Vector2i(at[0], at[1]), "pos": Vector2(at[0] + 0.5, at[1] + 0.5), "what": what, "left": s[what], "whole": s[what], "field": s.field, "crew": 0, "by": -1})
-	beacons.clear()
 	_road = PackedFloat32Array([0.0])
 	for i in range(1, plan.road.size()):
 		_road.append(_road[-1] + _spot(plan.road[i]).distance_to(_spot(plan.road[i - 1])))
+	by_rail.clear()
+	for k in int(_road[-1] * 4.0) + 1:
+		for d: Vector2 in Works.around(2.0):
+			var at := (on_way(k / 4.0) + d).floor()
+			if (at + Vector2(0.5, 0.5)).distance_to(on_way(k / 4.0)) < M.NEAR_ROAD:
+				by_rail[Vector2i(at)] = true
+	# Beacons are part of the rock.
+	beacons.clear()
 	for b: Dictionary in plan.beacons:
 		var at := _spot(b.at)
 		_cut_out([int(at.x), int(at.y), 1, 1], 0)
@@ -193,6 +198,7 @@ static func footprint(at: Vector2, wide: int) -> Rect2i:
 
 ## A building goes up (or comes down): walkers plan their way round it.
 func _claim(cells: Rect2i, yes: bool) -> void:
+	claims += 1
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
 			_built[x + y * size.x] = 1 if yes else 0
@@ -219,10 +225,6 @@ func on_way(k: float) -> Vector2:
 		if k <= _road[i]:
 			return _spot(plan.road[i - 1]).lerp(_spot(plan.road[i]), (k - _road[i - 1]) / (_road[i] - _road[i - 1]))
 	return _spot(plan.road[-1])
-
-
-func from_road(p: Vector2) -> float:
-	return p.distance_to(on_way(way_of(p)))
 
 
 # --- light ---
@@ -355,6 +357,20 @@ func _bug_way(b: Dictionary, s: Dictionary, foe: Dictionary) -> Vector2:
 	return (b.detour - b.pos).normalized()
 
 
+## Whether somebody on this open cell could walk to the Lantern: a town may shut a corner in.
+func leads_out(c: Vector2i) -> bool:
+	return not _maze.get_id_path(c, _free_cell(lantern.pos)).is_empty()
+
+
+## The middle of the open cell nearest to `p` that leads out.
+func way_out(p: Vector2) -> Vector2:
+	for d: Vector2 in Works.around(9.0):
+		var c := Vector2i((p + d).floor())
+		if inside(c) and _open_cell(c) and leads_out(c):
+			return Vector2(c) + Vector2(0.5, 0.5)
+	return room_point(0, p)
+
+
 func room_point(_r: int, p: Vector2) -> Vector2:
 	return p if walkable(Vector2i(p.floor())) else Vector2(_free_cell(p)) + Vector2(0.5, 0.5)
 
@@ -449,10 +465,15 @@ func _reap() -> void:
 	for b: Dictionary in bugs:
 		if b.hp <= 0.0 and who.has("souls"):
 			Powers.soul(self, b)
+	var fell := false
 	for t: Dictionary in turrets:
 		if t.hp <= 0.0 and t.has("cells"):
 			_claim(t.cells, false)
+			Works._teach(self, t, -1)
+			fell = true
 	super()
+	if fell:
+		Works.relift(self)
 	Works.count_losses(self)
 	if core.hp <= 0.0 or lantern.hp <= 0.0:
 		state = "lost"
@@ -461,7 +482,7 @@ func _reap() -> void:
 
 ## How hard a gun of ours hits.
 func turret_power(t: Dictionary) -> float:
-	return super(t) * (1.0 + Works.gift(self, "guns", "guns"))
+	return super(t) * (1.0 + (t.lift.more if t.has("lift") else 0.0))
 
 
 # --- commands ---
@@ -469,35 +490,23 @@ func turret_power(t: Dictionary) -> float:
 func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := false) -> void:
 	for id: int in ids:
 		var u := _unit(id)
-		if u.has("job"):
-			Works.drop_job(self, u)
 		u.erase("bound")
 		u.erase("trail")
 	super(ids, type, at, target, queue)
 
 
-func train(body: int, kind: String) -> bool:
-	return Works.train(self, body, kind)
+## Rolls for troops in the base.
+func roll_for(id: String) -> bool:
+	return Rolls.roll(self, id)
 
 
-func cancel(body: int, i: int) -> bool:
-	return Works.cancel(self, body, i)
+func cancel(i: int) -> bool:
+	return Rolls.cancel(self, i)
 
 
-func place(kind: String, at: Vector2, by: Array = []) -> bool:
-	return Works.place(self, kind, at, by)
-
-
-func research(body: int, id: String) -> bool:
-	return Works.research(self, body, id)
-
-
-func mine(ids: Array, seam: int) -> void:
-	Works.mine(self, ids, seam)
-
-
-func mend(ids: Array, body: int) -> void:
-	Works.mend(self, ids, body)
+## Sets up a building at `at`, or close by when that spot is taken; with `exact` there or nowhere.
+func place(kind: String, at: Vector2, exact := false) -> bool:
+	return Works.place(self, kind, at, exact)
 
 
 func scrap(body: int) -> bool:
@@ -508,9 +517,9 @@ func power(i: int, at := Vector2.ZERO) -> bool:
 	return Powers.use(self, i, at)
 
 
-## Where what these buildings train goes: a point, a seam, or the Lantern (workers: the seams) when `at` is INF.
-func set_rally(bodies: Array, at := Vector2.INF, on_seam := -1) -> void:
-	Works.set_rally(self, bodies, at, on_seam)
+## Where troops go: a point, or the Lantern when `at` is INF.
+func set_rally(at := Vector2.INF) -> void:
+	Works.set_rally(self, at)
 
 
 ## The Lantern waits where it is until told to go on. At a beacon it cannot be sent before the next morning.
@@ -537,6 +546,7 @@ func step() -> void:
 	_passives()
 	_move_units()
 	Works.tick(self)
+	Rolls.tick(self)
 	# Sleepers wake before anybody can touch them, so the pushing leaves them out.
 	var all := bugs
 	bugs = all.filter(func(b: Dictionary) -> bool: return not b.has("asleep"))
@@ -553,7 +563,7 @@ func step() -> void:
 
 # --- keeping a mission for later ---
 
-const LOOSE := ["_maze", "rng", "core", "lantern", "_ids", "heights", "ground", "region"] # worked out again, or kept in their own way
+const LOOSE := ["_maze", "rng", "core", "lantern", "_ids", "heights", "ground", "region", "copper"] # worked out again, or kept in their own way
 
 
 ## The whole mission as bytes, to go on from with `thaw`.

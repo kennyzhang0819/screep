@@ -1,6 +1,6 @@
 extends Node2D
 ## The page before a mission: what it is about, its three commanders side by side, and how hard it should be. A
-## card shows the commander's army on parade, the rule he breaks, his roster, his powers and his defences;
+## card shows the commander's army on parade, the rule he breaks, his roster, his powers and what he builds;
 ## hovering a picture says what it is. A click picks a card, Start plays it.
 
 const Ui := preload("res://view/ui.gd")
@@ -18,7 +18,7 @@ signal go(commander: String, level: int)
 signal back
 
 const GAP := 20.0
-const HIGH := 430.0
+const HIGH := 494.0
 const STAGE := 168.0 # how high the parade is
 const AMBER := Color("f2bf45")
 ## Where the five stand, in art pixels from the middle of the stage's foot, and who is in front.
@@ -143,26 +143,38 @@ func _draw_card(r: Rect2, who: Dictionary) -> void:
 		_slot(s, who.has("hero") and i == 0)
 		_icon(men[i], s.get_center(), 28)
 		_note(s, D.UNITS[men[i]].name, Words.desc(men[i]))
-	row += 64
+	row += 60
 	_label(Vector2(x, row), "Powers")
 	for i in who.powers.size():
 		var p: Dictionary = who.powers[i]
 		var s := Rect2(x + i * 44, row + 10, 40, 40)
 		_slot(s, false)
-		if p.has("kind"):
-			_icon(p.kind, s.get_center(), 28)
-		else:
-			_icon(p.icon, s.get_center(), 26)
+		_icon(p.get("kind", p.get("icon", "")), s.get_center(), 28 if p.has("kind") else 26)
 		_note(s, p.name, Words.fill(p.text, p))
-	var at := x + 4 * 44
-	_label(Vector2(at, row), "Defences")
-	for i in who.guns.size():
-		var g: Dictionary = who.guns[i]
-		var kind: String = g.get("kind", g.get("unit"))
-		var s := Rect2(at + i * 44, row + 10, 40, 40)
-		_slot(s, false)
-		_icon(kind, s.get_center(), 28)
-		_note(s, g.name, Words.desc(kind) if g.has("unit") else Words.fill(Words.TURRET[kind], {"turret": kind}))
+	var guns := M.setups(who, "gun")
+	_label(Vector2(r.end.x - 18 - guns.size() * 44, row), "Guns")
+	for i in guns.size():
+		_building(guns[i], Rect2(r.end.x - 14 - (guns.size() - i) * 44, row + 10, 40, 40))
+	row += 60
+	_label(Vector2(x, row), "Houses and great halls")
+	var town := M.setups(who, "house") + M.setups(who, "hall")
+	var wide := maxf(12.0, (r.size.x - 32.0) / town.size())
+	for i in town.size():
+		_building(town[i], Rect2(x + i * wide, row + 10, wide - 4.0, 40))
+
+
+## One building, and under the pointer what it does.
+func _building(kind: String, s: Rect2) -> void:
+	var e: Dictionary = M.BUILDINGS[kind]
+	_slot(s, false)
+	_icon(kind, s.get_center(), 28)
+	var says: String = e.get("desc", "")
+	if e.of == "gun":
+		says = Words.desc(kind) if e.has("unit") else Words.fill(Words.TURRET[kind], {"turret": kind})
+	elif e.of == "house":
+		var faces: Array = e.get("faces", {}).keys().map(func(k: String) -> String: return D.UNITS[k].name if D.UNITS.has(k) else k.capitalize())
+		says = "A bed for one more outlaw." if e.has("beds") else (says + "\n" if says != "" else "") + "Every one of these puts more of them on the reels: %s." % ", ".join(faces)
+	_note(s, e.name, says)
 
 
 func _label(at: Vector2, s: String) -> void:

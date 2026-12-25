@@ -11,8 +11,7 @@ import core, fx
 MODULES = ["common", "humans", "machines", "structures", "beasts", "plants", "icons",
            "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new",
            "zombies_big", "zombies_new",
-           "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "missions",
-           "decor_land", "decor_ruins", "decor_works"]
+           "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence"]
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or MODULES:

@@ -1,15 +1,15 @@
 extends SceneTree
 ## Renders a mission and saves a PNG.
 ## godot --path . -s tools/mission_shot.gd -- out.png [commander] [seconds] [from=FILE.sav] [zoom=Z] [at=X,Y] [mouse=X,Y]
-##   [select=army|workers|works|all_works|lab|core|lantern|KIND,...] [watch=seam|beacon] [mode=power:0|place:KIND|rally|gather|...] [order=KIND|STUDY,...]
+##   [select=army|core|node|house|hall|gun|lantern|KIND,...] [watch=beacon] [mode=power:0|place:KIND|rally|patrol|...] [order=ROLL,...] [build=KIND:N,...] [spin=0..1]
 ##   [group=N:SELECT/...] [refuse=WHY] [rich=1] [win=WxH] [level=N] [say=0]
-## `order` puts things on order in what is selected, `group` sets control groups, `rich` hands out chips and oil.
+## `order` puts rolls on order, `build` sets up so many of a kind where the scripted player would, `spin` turns the first roll that far, `group` sets control groups, `rich` hands out copper and oil.
 ## The scripted player plays `seconds` of it first, or on from a state tools/mission_trace.gd saved (`from`).
 ## `out.png` may be `brief` for the page where a commander is picked: `-- out.png brief`.
 
 const View := preload("res://view/mission_view.gd")
 const Bot := preload("res://sim/mission_bot.gd")
-const Works := preload("res://sim/mission_works.gd")
+const M := preload("res://sim/mission_defs.gd")
 const Rich := preload("res://view/rich.gd")
 
 var opts := {}
@@ -70,15 +70,36 @@ func _initialize() -> void:
 		v.set_zoom(float(opts.zoom))
 	v.look_at_tile(_xy("at", m.lantern.pos if m.clock > 90.0 else m.core.pos + Vector2(6, 1)))
 	if opts.has("rich"):
-		m.chips = 3000
+		m.copper = 3000
 		m.oil = 1500
+	for one: String in opts.get("build", "").split(",", false):
+		var kind := one.get_slice(":", 0)
+		var e: Dictionary = M.BUILDINGS[kind]
+		for i in int(one.get_slice(":", 1)) if ":" in one else 1:
+			var had := [m.copper, m.oil]
+			m.copper = 9000
+			m.oil = 9000
+			var from: Vector2 = Bot.HALL_AT[M.setups(m.who, "hall").find(kind)] if e.of == "hall" else Bot.HALL_AT[1] if e.of == "house" else Bot.HALL_AT[0]
+			if m.place(kind, bot._spot(m, kind, m.core.pos + from), true) and not e.has("unit"):
+				m.turrets[-1].built = 1.0 - 1e-5
+				m.turrets[-1].hp = m.turrets[-1].max_hp
+			m.copper = had[0]
+			m.oil = had[1]
+	if opts.has("build"):
+		m.step()
+		m.events.clear()
 	for g: String in opts.get("group", "").split("/", false):
 		v.groups[int(g.get_slice(":", 0))] = _picked(v, g.get_slice(":", 1))
-	v.selected = _picked(v, opts.get("select", ""))
+	v._choose(_picked(v, opts.get("select", "")))
 	for what: String in opts.get("order", "").split(",", false):
-		v.hud.orders.press(("train:" if not Works.price(m, what).is_empty() else "study:") + what)
+		v.hud.orders.press("roll:" + what)
+	if opts.has("spin") and not m.core.queue.is_empty():
+		var q: Dictionary = m.core.queue[0]
+		m.step()
+		q.t = q.time * float(opts.spin) - m.DT
+		m.step()
+		v._take_events()
 	match opts.get("watch", ""):
-		"seam": v.watched = m.seams[0].id
 		"beacon": v.watched = v.CRYSTAL - 10
 	if opts.has("refuse"):
 		v.hud.refuse(opts.refuse)
@@ -107,17 +128,14 @@ func _picked(v: Node2D, words: String) -> Array:
 			"army":
 				v._select_all()
 				out.append_array(v.selected)
-			"works", "lab":
-				out.append_array(m.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == word).slice(0, 1).map(func(t: Dictionary) -> int: return t.id))
-			"all_works":
-				out.append_array(Works.makers(m, "works").map(func(t: Dictionary) -> int: return t.id))
+			"node", "house", "hall", "gun":
+				out.append_array(m.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == word).map(func(t: Dictionary) -> int: return t.id))
 			"core":
 				out.append(m.core.id)
 			"lantern":
 				out.append(m.lantern.id)
 			_:
-				var kind: String = m.who.worker.kind if word == "workers" else word
-				out.append_array((m.units + m.turrets).filter(func(x: Dictionary) -> bool: return x.kind == kind).map(func(x: Dictionary) -> int: return x.id))
+				out.append_array((m.units + m.turrets).filter(func(x: Dictionary) -> bool: return x.kind == word).map(func(x: Dictionary) -> int: return x.id))
 	return out
 
 
