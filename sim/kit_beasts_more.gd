@@ -176,7 +176,7 @@ static func _dive(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 	if u.order.type == "attack":
 		u.dash = 0.1
 		return
-	if sim.state != "wave" or u.order.type == "move" or (sim.tick + u.id) % LOOK != 0:
+	if sim.state != "wave" or u.order.type in ["move", "attack_own"] or (sim.tick + u.id) % LOOK != 0:
 		return
 	var foe := _worthy(sim, u, p.range)
 	if foe.is_empty():

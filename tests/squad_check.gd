@@ -5,6 +5,7 @@ extends SceneTree
 
 const Squad := preload("res://sim/squad.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Ui := preload("res://view/ui.gd")
 const Bot := preload("res://sim/squad_bot.gd")
 const View := preload("res://view/squad_view.gd")
 const Fluent := preload("res://view/fluent.gd")
@@ -47,6 +48,8 @@ func _initialize() -> void:
 		check_orders()
 		check_fighting()
 		check_micro()
+		check_own_targets()
+		check_following()
 		check_round_holders()
 		check_walls()
 	if part in ["", "horde"]:
@@ -86,6 +89,8 @@ func _initialize() -> void:
 		await check_selection()
 		await check_enemy_card()
 		await check_structure_cards()
+		await check_structure_controls()
+		await check_target_rings()
 		await check_shop()
 		await check_aiming()
 		await check_shortcuts()
@@ -676,6 +681,104 @@ func check_round_holders() -> void:
 	var gap: float = walk.call(Vector2(-3, -4), Vector2(7, 4), [Vector2(4.5, 0)], 10.0, "gate_right")
 	expect(gap > 0.0 and gap < 7.0, "through a gap in the rock with one on Hold in its middle (%.1f)" % gap)
 	expect(walk.call(Vector2(-4, 0), Vector2(4, 0), range(-5, 6).map(func(k: int) -> Vector2: return Vector2(-1, k)), 12.0) == INF, "a row from wall to wall stops it, and it gives up")
+
+
+## Followers go at full speed right up to their leader, pack in round it, move as it does and stand when
+## it stands; and they stay with it corner to corner.
+func check_following() -> void:
+	for kind: String in ["bat", "mosquito", "guard"]:
+		for n: int in [1, 6, 12]:
+			var sim := Squad.new()
+			sim.start(5)
+			sim.units.clear()
+			var room: int = sim.homes()[0]
+			var c: Vector2 = sim.rooms[room].centre
+			var lead := sim._add_unit("howitzer", c + Vector2(-5, 0), 1, room)
+			var pack: Array = []
+			for i in n:
+				pack.append(sim._add_unit(kind, c + Vector2(1 + (i % 4) * 0.8, -2 + i / 4), 1, room))
+			sim._index()
+			var what := "%d %s" % [n, kind]
+			sim.order(pack.map(func(u: Dictionary) -> int: return u.id), "move", lead.pos, lead.id)
+			var from: Vector2 = pack[0].pos
+			sim.step()
+			sim.step()
+			if n == 1:
+				expect(absf(from.distance_to(pack[0].pos) - D.stats(kind).speed * Squad.DT * 2.0) < 0.02, "%s sets off at full speed" % what)
+			run(sim, 4.0)
+			var r: float = D.stats(kind).r
+			var span: float = D.stats("howitzer").r + r + 0.1 if kind == "guard" else 0.05
+			var far := func() -> float: return pack.map(func(u: Dictionary) -> float: return u.pos.distance_to(lead.pos)).max()
+			var most: float = span + (0.0 if n == 1 else 2.0 * r * (sqrt(n) + 0.5))
+			expect(far.call() <= most, "%s close right up (%.2f of %.2f)" % [what, far.call(), most])
+			var tight := 9.0
+			for u: Dictionary in pack:
+				for w: Dictionary in pack:
+					if u.id < w.id:
+						tight = minf(tight, u.pos.distance_to(w.pos) / (2.0 * r))
+			expect(tight > 0.85, "%s do not stand in each other (%.2f of touching)" % [what, tight])
+			sim.order([lead.id], "move", c + Vector2(5, 0))
+			run(sim, 0.5)
+			var jolts := 0
+			var was := {}
+			for i in 2 * Squad.TICK_HZ:
+				var before := {}
+				for u: Dictionary in pack:
+					before[u.id] = u.pos
+				sim.step()
+				for u: Dictionary in pack:
+					var v: Vector2 = (u.pos - before[u.id]) / Squad.DT
+					jolts += int(was.has(u.id) and v.distance_to(was[u.id]) > 1.0)
+					was[u.id] = v
+			expect(jolts <= n + 2, "%s move as it does (%d jolts)" % [what, jolts])
+			run(sim, 8.0)
+			var stood: Array = pack.map(func(u: Dictionary) -> Vector2: return u.pos)
+			run(sim, 1.0)
+			expect(range(n).all(func(i: int) -> bool: return pack[i].pos.distance_to(stood[i]) < 0.05) and far.call() <= most + 0.3, "%s stand still once it does (%.2f away)" % [what, far.call()])
+			for to: Vector2 in [Vector2(-5, 3), Vector2(4, -3)]:
+				sim.order([lead.id], "move", c + to)
+				run(sim, 10.0)
+			expect(far.call() <= most + 0.5, "%s are still with it after a walk about (%.2f away)" % [what, far.call()])
+
+
+## Told to, every armed unit brings down one of ours, and only that one.
+func check_own_targets() -> void:
+	for kind: String in D.UNITS:
+		var s: Dictionary = D.stats(kind)
+		if not D.armed(s):
+			continue
+		var sim := Squad.new()
+		sim.start(5)
+		sim.units.clear()
+		var room: int = sim.homes()[0]
+		var c: Vector2 = sim.rooms[room].centre
+		var u := sim._add_unit(kind, c + Vector2(-2.5, 0), 1, room)
+		var foe := sim._add_unit("guard", c + Vector2(1.5, 0), 1, room)
+		var by := sim._add_unit("guard", c + Vector2(1.5, 2.0), 1, room)
+		foe.hp = 20.0
+		foe.raised = true # nobody stands it up again
+		sim._index()
+		sim.step() # the rooted plant themselves first
+		sim.order([u.id, foe.id], "attack", foe.pos, foe.id)
+		expect(foe.order.type != "attack_own", "%s: the target takes no order against itself" % kind)
+		for i in 20 * Squad.TICK_HZ:
+			sim.step()
+			sim.events.clear()
+			if not sim.units.has(foe):
+				break
+		expect(not sim.units.has(foe) and by.hp == by.max_hp, "a %s kills the one of ours it is told to (%.0f left), and no other" % [kind, foe.hp])
+		run(sim, 0.2)
+		expect(u.order.type != "attack_own" or u.hp <= 0.0, "a %s is done then, or burst with it" % kind)
+	var sim := Squad.new()
+	sim.start(5)
+	sim.units.clear()
+	var c: Vector2 = sim.rooms[sim.homes()[0]].centre
+	var u := sim._add_unit("archer", c, 1, sim.homes()[0])
+	sim.turrets.append({"id": sim._id(), "kind": "glue", "pos": c + Vector2(3, 0), "hp": 20.0, "max_hp": 300.0, "cd": 0.0, "life": 1e6, "aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": 0})
+	sim._index()
+	sim.order([u.id], "attack", c, sim.turrets[0].id)
+	run(sim, 10.0)
+	expect(sim.turrets.is_empty(), "and a turret of ours")
 
 
 func check_micro() -> void:
@@ -2584,16 +2687,17 @@ func check_selection() -> void:
 	expect(tiles.call() == 0 and not "page:0" in shown.call(), "which then shows its card instead of tiles")
 	expect(window.call().size() == 1 and window.call()[0].size == shared[0].size and window.call()[0].position.y == shared[0].position.y, "in the same window: %s, %s" % [window.call(), shared])
 	v.selected = ids.slice(0, 3)
-	v.watched = v.CRYSTAL
+	v.sites = [v.CRYSTAL]
 	v.queue_redraw()
 	await process_frame
 	await process_frame
-	expect(window.call().size() == 1 and window.call()[0].size == shared[0].size and v.watched == v.NOTHING, "a selection puts a structure's card away")
+	expect(window.call().size() == 1 and window.call()[0].size == shared[0].size and tiles.call() == 4, "a structure selected with units is one more tile")
 	v.selected = []
-	v.watched = v.CRYSTAL
+	v.sites = [v.CRYSTAL]
 	await process_frame
 	await process_frame
 	expect(window.call().size() == 1 and tiles.call() == 0 and window.call()[0].position.y == shared[0].position.y, "and a structure's takes that window with nothing selected")
+	v.sites = []
 	v.selected = ids.duplicate()
 	await key(KEY_1, true)
 	await key(KEY_1, false)
@@ -2640,33 +2744,184 @@ func check_structure_cards() -> void:
 	for body: Dictionary in [t, wall]:
 		await click.call(hud(v, body.pos))
 		await process_frame
-		expect(v.watched == body.id and v.selected.is_empty(), "a click on a %s shows its card" % body.kind)
+		expect(v.sites == [body.id] and v.selected.is_empty(), "a click on a %s shows its card" % body.kind)
 		expect(v._hits.any(func(h: Array) -> bool: return h[1] == "panel" and h[0].position.y == v.card.top), "and it is drawn")
 	for kind: String in D.TURRETS:
 		t.kind = kind
-		v.watched = t.id
+		v.sites = [t.id]
 		v.queue_redraw()
 		await process_frame
 		await process_frame
-		expect(v.watched == t.id and not v.card.chips.is_empty() and v.card.chips[0].name == "Stands", "a %s turret says how long it stands" % kind)
+		expect(v.sites == [t.id] and not v.card.chips.is_empty() and v.card.chips[0].name == "Stands", "a %s turret says how long it stands" % kind)
 	sim.turrets.erase(t)
 	sim._index()
 	await process_frame
 	await process_frame
-	expect(v.watched == v.NOTHING, "a turret's card goes with it")
+	expect(v.sites.is_empty(), "a turret's card goes with it")
 	for spot: Array in [[sim.hive, v.CRYSTAL], [sim.hive + Vector2(0, -1.8), v.CRYSTAL], [sim.nest, v.SPAWNER], [sim.slot_pos(sim.artifacts.find("mint")), v.RELIC - sim.artifacts.find("mint")]]:
 		v.look_at_tile(spot[0])
 		await process_frame
 		await click.call(hud(v, spot[0]))
 		await process_frame
-		expect(v.watched == spot[1], "a click on the crystal, the spawner or an artifact shows its card (%d for %d)" % [v.watched, spot[1]])
+		expect(v.sites == [spot[1]] or spot[1] == v.SPAWNER and v.watched == spot[1] and v.sites.is_empty(), "a click on the crystal, the spawner or an artifact shows its card (%s, %d for %d)" % [v.sites, v.watched, spot[1]])
 	var near_hive := sim._add_unit("archer", sim.hive + Vector2(0, 1.2), 1, 0)
 	v.look_at_tile(sim.hive)
 	await process_frame
 	await click.call(hud(v, near_hive.pos))
-	expect(v.selected == [near_hive.id] and v.watched == v.NOTHING, "a troop before the crystal is picked first")
+	expect(v.selected == [near_hive.id] and v.sites.is_empty() and v.watched == v.NOTHING, "a troop before the crystal is picked first")
 	v.queue_free()
 	await process_frame
+
+
+## Structures are selected as units are: click, Shift, Ctrl, double-click, box, groups and tiles.
+func check_structure_controls() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(3)
+	v.paused = true
+	var sim: Squad = v.sim
+	v.screen = Rect2(0, 0, 1280, 720)
+	v.set_zoom(1.0)
+	var c: Vector2 = sim.rooms[sim.homes()[-1]].centre
+	v.look_at_tile(c)
+	sim.units.clear()
+	sim.bugs.clear()
+	var guns: Array = []
+	for q: Array in [["glue", Vector2(-2, 0)], ["glue", Vector2(0, 0)], ["laser", Vector2(2, 0)]]:
+		var t := {"id": sim._id(), "kind": q[0], "pos": c + q[1], "hp": 200.0, "max_hp": 300.0, "cd": 0.0, "life": 1e6, "max_life": 1e6, "aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": 0}
+		sim.turrets.append(t)
+		guns.append(t.id)
+	var troop := sim._add_unit("archer", c + Vector2(0, 2.5), 1, sim.homes()[-1])
+	sim._index()
+	await process_frame
+	var press := func(at: Vector2, held := "", twice := false, button := MOUSE_BUTTON_LEFT) -> void:
+		for down: bool in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = button
+			ev.pressed = down
+			ev.double_click = twice and down
+			ev.ctrl_pressed = held == "ctrl"
+			ev.shift_pressed = held == "shift"
+			await push(ev, at)
+	var on := func(i: int) -> Vector2: return hud(v, sim.turrets[i].pos)
+	for how: Array in [["ctrl", false, MOUSE_BUTTON_LEFT], ["", true, MOUSE_BUTTON_LEFT], ["ctrl", false, MOUSE_BUTTON_RIGHT]]:
+		v._choose([])
+		await press.call(on.call(0), how[0], how[1], how[2])
+		expect(v.sites == guns.slice(0, 2) and v.selected.is_empty(), "Ctrl+click or a double-click takes every turret of that kind (%s)" % [how])
+	await press.call(on.call(2), "shift")
+	expect(v.sites == guns, "Shift+click adds a turret")
+	await press.call(on.call(0), "shift")
+	expect(v.sites == guns.slice(1), "and takes one out")
+	await press.call(hud(v, v._unit_drawn(troop)), "shift")
+	expect(v.sites == guns.slice(1) and v.selected == [troop.id], "and mixes them with troops")
+	await key(KEY_4, true)
+	v._choose([])
+	await key(KEY_4, false)
+	expect(v.sites == guns.slice(1) and v.selected == [troop.id], "a group remembers both")
+	await press.call(hud(v, troop.pos + Vector2(3, 0)), "", false, MOUSE_BUTTON_RIGHT)
+	expect(troop.order.type == "move", "orders still reach the troops")
+	v._choose(guns)
+	await process_frame
+	await process_frame
+	var tile := func(id: int) -> Vector2:
+		for h: Array in v._hits:
+			if h[1] == "unit:%d" % id:
+				return h[0].get_center()
+		return Vector2.INF
+	await press.call(tile.call(guns[0]), "ctrl")
+	expect(v.sites == guns.slice(0, 2), "Ctrl+click on a tile keeps that kind")
+	await process_frame
+	await process_frame
+	await press.call(tile.call(guns[1]))
+	expect(v.sites == [guns[1]], "a click on a tile takes that turret alone")
+	var drag := func(from: Vector2, to: Vector2) -> void:
+		await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c + from), true)
+		await motion(v, hud(v, c + to))
+		await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c + to), false)
+	await drag.call(Vector2(-3, -1.2), Vector2(3, 1.2))
+	expect(v.sites == guns and v.selected.is_empty(), "a box takes turrets")
+	await drag.call(Vector2(-3, -1.2), Vector2(3, 3.2))
+	expect(v.sites.is_empty() and v.selected == [troop.id], "but only the troops when it holds any")
+	v._choose(guns)
+	await key(KEY_ESCAPE, false)
+	expect(v.sites.is_empty() and not v.menu, "Escape lets structures go before it opens the menu")
+	v.queue_free()
+	await process_frame
+
+
+## What the pointer is on gets a ring; a target of an order blinks and leaves no marker on the ground.
+func check_target_rings() -> void:
+	var v: Node2D = View.new()
+	root.add_child(v)
+	await process_frame
+	v.restart(3)
+	v.paused = true
+	var sim: Squad = v.sim
+	v.screen = Rect2(0, 0, 1280, 720)
+	v.set_zoom(1.0)
+	var room: int = sim.homes()[-1]
+	var c: Vector2 = sim.rooms[room].centre
+	v.look_at_tile(c)
+	sim.units.clear()
+	sim.bugs.clear()
+	sim.state = "wave"
+	var m := sim._add_unit("mosquito", c + Vector2(-2, 0), 1, room)
+	var mate := sim._add_unit("archer", c + Vector2(-2, 2), 1, room)
+	var z := a_bug(sim, c + Vector2(2, 0))
+	sim.turrets.append({"id": sim._id(), "kind": "glue", "pos": c + Vector2(2, 2.5), "hp": 300.0, "max_hp": 300.0, "cd": 0.0, "life": 1e6, "aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": room})
+	var t: Dictionary = sim.turrets[-1]
+	sim._index()
+	var on := func(at: Vector2) -> Vector2:
+		await motion(v, hud(v, at))
+		await process_frame
+		return hud(v, at)
+	for x: Dictionary in [mate, z, t]:
+		await on.call(x.pos)
+		expect(v._aim == {"id": x.id, "col": v.HOVER} and v._cursor == "", "the pointer on a %s rings it grey" % x.kind)
+	await on.call(c + Vector2(0, -2.5))
+	expect(v._aim.is_empty(), "and on bare floor nothing")
+	v.selected = [m.id]
+	for q: Array in [[z, Ui.BAD], [mate, v.SELECT], [t, v.SELECT]]:
+		v._blinks.clear()
+		v._marks.clear()
+		await mouse(v, MOUSE_BUTTON_RIGHT, await on.call(q[0].pos), true)
+		expect(v._marks.is_empty() and v._blinks.size() == 1 and v._blinks[0].id == q[0].id and v._blinks[0].col == q[1], "a right-click on a %s blinks its ring" % q[0].kind)
+	v._blinks.clear()
+	await mouse(v, MOUSE_BUTTON_RIGHT, await on.call(c + Vector2(0, -2.5)), true)
+	expect(v._marks.size() == 1 and v._blinks.is_empty(), "one on the floor marks the spot")
+	v._marks.clear()
+	await key(Settings.attack_key(), false)
+	var at: Vector2 = await on.call(z.pos)
+	expect(v._aim == {"id": z.id, "col": Ui.BAD} and v._cursor.ends_with("+"), "F lights the zombie under the pointer red, and the cursor with it")
+	await mouse(v, MOUSE_BUTTON_LEFT, at, true)
+	expect(m.order.type == "attack" and v._marks.is_empty() and v._blinks.size() == 1 and v.mode == "", "and a click on it blinks")
+	await process_frame
+	await process_frame
+	expect(v._cursor == "", "then the arrow is back")
+	for x: Dictionary in [mate, t]:
+		v._blinks.clear()
+		await key(Settings.attack_key(), false)
+		at = await on.call(x.pos)
+		expect(v._aim == {"id": x.id, "col": Ui.BAD}, "F lights a %s of ours red too" % x.kind)
+		await mouse(v, MOUSE_BUTTON_LEFT, at, true)
+		expect(m.order.type == "attack_own" and m.order.target == x.id and v._blinks[0].id == x.id, "and a click attacks it")
+	await key(Settings.attack_key(), false)
+	await mouse(v, MOUSE_BUTTON_LEFT, await on.call(v._unit_drawn(m)), true)
+	expect(m.order.target != m.id, "but a unit never attacks itself")
+	v._blinks.clear()
+	v._marks.clear()
+	m.ab = 0.0
+	m.energy = D.ENERGY.max
+	await on.call(z.pos)
+	await key(KEY_Q, false)
+	at = await on.call(z.pos)
+	expect(v.mode == "cast" and v._aim == {"id": z.id, "col": Ui.BAD}, "an ability lights its target the same way")
+	await mouse(v, MOUSE_BUTTON_LEFT, at, true)
+	expect(v.mode == "" and v._marks.is_empty() and v._blinks.size() == 1 and v._blinks[0].id == z.id, "and blinks it when cast")
+	v.queue_free()
+	await process_frame
+	expect(View.crosshair(Ui.BAD, true).get_size() == Vector2i.ONE * 17 * View.CURSOR_PX, "the cursor is whole pixels")
 
 
 ## A click on a zombie shows its card, live, and gives it no orders.

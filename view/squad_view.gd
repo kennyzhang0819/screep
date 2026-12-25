@@ -2,7 +2,7 @@ extends Node2D
 ## Squad defense on screen. Between rounds the player picks an artifact and places it in the room
 ## left of the base. The squad is commanded like in an RTS, in the build phase and in battle.
 ## Left-drag box-selects, a click picks one unit
-## (double-click: every one of its kind), shows the enemy under it, or focuses the room under it, right-click moves or attacks
+## or structure (double-click: every one of its kind), shows the enemy under it, or focuses the room under it, right-click moves or attacks
 ## the enemy under it, A (F in the WASD scheme) then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
 ## (siege; a mode with a circle waits for a click, and Shift+E moves the circle). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
 ## 1-9 recalls it. Tab goes from room to room. The screen's edge or WASD
@@ -55,7 +55,11 @@ const CMD := 64.0 # a command card button
 const SHOP_ROW := 58.0
 const AMBER := Color("f59e0b")
 const SELECT := Color("22c55e")
+const HOVER := Color("b4b4b4") # the ring round what the pointer is on
 const MARK_TIME := 0.45 # how long a click marker stays
+const BLINK_TIME := 0.6 # how long the ring round an order's target blinks
+const BLINKS := 3
+const CURSOR_PX := 2 # screen pixels to one of the aiming cursor's
 static var ABILITY_KEYS := Words.NAMES
 ## Fluent emoji on each ability's button.
 const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍🩹", "quake": "🌋", "build": "🛠️", "rampart": "🧱",
@@ -95,7 +99,8 @@ var paused := false
 var menu := false
 var settings := SettingsMenu.new() # over the Escape menu
 var selected: Array = []
-var watched := -1 # the bug or turret whose card shows while nothing of ours is selected, or one of:
+var sites: Array = [] # our selected structures: turret ids, CRYSTAL or an artifact; they take no orders
+var watched := -1 # the bug (or SPAWNER) whose card shows while nothing of ours is selected
 const NOTHING := -1
 const CRYSTAL := -2
 const SPAWNER := -3
@@ -138,7 +143,11 @@ var _last_click := {"t": -9.0, "id": -1}
 var _last_group := {"t": -9.0, "n": -1}
 var _beams: Array = [] # {a, b, t}
 var _texts: Array = [] # {pos, text, col, t}
-var _marks: Array = [] # move and attack markers: {pos, col, t}
+var _marks: Array = [] # move and attack markers on the ground: {pos, col, t}
+var _blinks: Array = [] # rings blinking round what an order was given on: {id, col, t}
+var _aim := {} # what a click would take now: {id, col}, or empty
+var _cursor := "" # the aiming cursor shown, or "" for the arrow
+static var _cursors := {} # its pictures
 var _toast := {"text": "", "t": 0.0}
 var _levels: Array = [] # zooms that keep an art pixel a whole number of screen pixels
 
@@ -252,6 +261,18 @@ func _middle(b: Dictionary, air: bool) -> Vector2:
 	if _drawing:
 		_mids[b.id] = p
 	return p
+
+
+## The middle of any body as drawn: a bug, a unit or a turret.
+func middle(x: Dictionary) -> Vector2:
+	if x.has("rank"):
+		return px(_unit_drawn(x))
+	return _middle(x, _bug_air(x)) if x.has("slow") else px(x.pos)
+
+
+## How wide the rings round a body drawn `d` big are.
+func _foot(d: Vector2) -> float:
+	return maxf(5 * T, d.x * 0.38)
 
 
 ## From now to `false` nothing moves, so where bodies are drawn need only be worked out once.
@@ -383,6 +404,7 @@ func restart(game_seed := 0) -> void:
 	focus = 0
 	held = -1
 	selected = []
+	sites = []
 	watched = -1
 	groups.clear()
 	mode = ""
@@ -395,6 +417,7 @@ func restart(game_seed := 0) -> void:
 	_beams.clear()
 	_texts.clear()
 	_marks.clear()
+	_blinks.clear()
 	_was.clear()
 	_ruin.clear()
 	_ruin_left = 0.0
@@ -546,12 +569,24 @@ func _process(delta: float) -> void:
 	for u: Dictionary in sim.units:
 		alive[u.id] = true
 	selected = selected.filter(func(id: int) -> bool: return alive.has(id))
-	if not selected.is_empty() or not _watchable():
+	sites = sites.filter(_is_site)
+	if not selected.is_empty() or not sites.is_empty() or not _watchable():
 		watched = NOTHING
 	if mode == "tunnel" and _crossing(_lead()) != mode or mode in ["cast", "circle", "load"] and selected.is_empty():
 		mode = ""
+	for x: Dictionary in _blinks:
+		x.t += delta
+	_blinks = _blinks.filter(func(x: Dictionary) -> bool: return x.t < BLINK_TIME)
+	_aim = _aimed()
+	_show_cursor()
 	queue_redraw()
 	ui.queue_redraw()
+
+
+func _exit_tree() -> void:
+	if _cursor != "":
+		Input.set_custom_mouse_cursor(null)
+		_cursor = ""
 
 
 func _animate(dt: float) -> void:
@@ -768,8 +803,9 @@ func _key(k: InputEventKey) -> void:
 			held = -1
 		elif mode != "":
 			mode = ""
-		elif watched != -1 and not menu:
+		elif (watched != -1 or selected.is_empty() and not sites.is_empty()) and not menu:
 			watched = -1
+			sites = []
 		else:
 			menu = not menu
 		return
@@ -820,20 +856,20 @@ func _key(k: InputEventKey) -> void:
 		if k.ctrl_pressed or k.alt_pressed:
 			if k.alt_pressed:
 				for g: int in groups:
-					groups[g] = groups[g].filter(func(id: int) -> bool: return not id in selected)
-			groups[n] = selected.duplicate()
+					groups[g] = groups[g].filter(func(id: int) -> bool: return not id in _chosen())
+			groups[n] = _chosen()
 		elif k.shift_pressed:
 			var g: Array = groups.get(n, [])
-			for id: int in selected:
+			for id: int in _chosen():
 				if not id in g:
 					g.append(id)
 			groups[n] = g
 		elif groups.has(n):
-			var live: Array = groups[n].filter(func(id: int) -> bool: return not sim.find(id).is_empty())
-			selected = live
+			var live: Array = groups[n].filter(_there)
+			_choose(live)
 			_page = 0
 			if _last_group.n == n and _time - _last_group.t < 0.4 and not live.is_empty():
-				look_at_tile(sim.find(live[0]).pos)
+				look_at_tile(_spot(live[0]))
 			_last_group = {"t": _time, "n": n}
 
 
@@ -923,7 +959,7 @@ func _cast_at(p: Vector2, again: bool) -> void:
 	if sim.ustats(u).ability.name in Squad.SINGLE:
 		var got := _snap(p)
 		if not got.get("ok", false):
-			_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+			_refuse(got, p)
 			return
 		u = got.u
 		to = got.x.pos
@@ -931,7 +967,10 @@ func _cast_at(p: Vector2, again: bool) -> void:
 	if not sim.cast(u.id, to, target):
 		_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
 		return
-	_marks.append({"pos": px(to), "col": _col(u.kind), "t": 0.0})
+	if target != -1:
+		_blink(target, _tone(sim.find(target)))
+	else:
+		_marks.append({"pos": px(to), "col": _col(u.kind), "t": 0.0})
 	mode = "cast" if again and not _caster(p).is_empty() else ""
 
 
@@ -965,25 +1004,72 @@ func _snap(p: Vector2) -> Dictionary:
 	return {} if near.is_empty() else {"x": near[0][1], "u": lead, "ok": false}
 
 
-## Corners drawn round the body `got` (from _snap) holds, and a line from who would take it.
-func _draw_snap(got: Dictionary, col: Color) -> void:
+## What the ring round an order's target is coloured: green for ours, red for theirs.
+func _tone(x: Dictionary) -> Color:
+	return Ui.BAD if x.has("slow") else SELECT
+
+
+func _blink(id: int, col: Color) -> void:
+	_blinks = _blinks.filter(func(x: Dictionary) -> bool: return x.id != id)
+	_blinks.append({"id": id, "col": col, "t": 0.0})
+
+
+## A click an order cannot use: the body it caught (from _snap) blinks grey, bare ground is marked red.
+func _refuse(got: Dictionary, p: Vector2) -> void:
 	if got.is_empty():
+		_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+	else:
+		_blink(got.x.id, HOVER)
+
+
+## What the pointer is on, as the next click would take it: {id, col}, empty with nothing there.
+func _aimed() -> Dictionary:
+	if menu or sim.state == "draft" or sim.over() or _over_ui(_mouse) or not _box.is_empty() and _box.from.distance_to(_box.to) >= 6.0:
+		return {}
+	var p := board_at(_mouse)
+	if mode == "":
+		var id := _under(p)
+		return {} if id == NOTHING else {"id": id, "col": HOVER}
+	if mode == "attack":
+		var foe := _victim_at(p)
+		return {} if foe.is_empty() else {"id": foe.id, "col": Ui.BAD}
+	if mode == "load" or mode == "cast" and sim.ustats(_lead()).get("ability", {}).get("name", "") in Squad.SINGLE:
+		var got := _snap(p)
+		return {} if got.is_empty() else {"id": got.x.id, "col": _tone(got.x) if got.ok else HOVER}
+	return {}
+
+
+## With an order waiting for its click the pointer is a crosshair, coloured by what it is on.
+func _show_cursor() -> void:
+	var look := ""
+	if mode != "" and not menu and sim.state != "draft" and not sim.over() and not _over_ui(_mouse):
+		var col: Color = _aim.get("col", Ui.BAD if mode == "attack" else Ui.TEXT)
+		look = col.to_html(false) + ("+" if not _aim.is_empty() else "")
+	if look == _cursor:
 		return
-	var x: Dictionary = got.x
-	var ours: bool = x.has("rank")
-	var c: Vector2 = px(_unit_drawn(x)) if ours else _middle(x, _bug_air(x))
-	var d: Vector2 = _unit_dims(x) if ours else _bug_dims(x)
-	var tone: Color = SELECT if got.ok else Ui.BAD
-	var wide := maxi(1, roundi(0.7 / zoom))
-	if got.ok:
-		Pix.line(self, px(_unit_drawn(got.u)), c, Color(col, 0.6), wide)
-	var half := d * 0.5 + Vector2.ONE * (3.0 + sin(_time * 8.0)) * T
-	half = half.max(Vector2.ONE * 9.0 / zoom)
-	var arm := maxf(half.x * 0.45, 2.0 * T)
-	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var k := c + half * s
-		Pix.line(self, k, k - Vector2(arm * s.x, 0), tone, wide + 1)
-		Pix.line(self, k, k - Vector2(0, arm * s.y), tone, wide + 1)
+	_cursor = look
+	if look == "":
+		Input.set_custom_mouse_cursor(null)
+		return
+	if not _cursors.has(look):
+		_cursors[look] = ImageTexture.create_from_image(crosshair(Color(look.trim_suffix("+")), look.ends_with("+")))
+	Input.set_custom_mouse_cursor(_cursors[look], Input.CURSOR_ARROW, Vector2.ONE * 8.5 * CURSOR_PX)
+
+
+## The aiming cursor, 17 art pixels square: four arms round a dot, drawn in when it is `on` a target.
+static func crosshair(col: Color, on: bool) -> Image:
+	var img := Image.create_empty(17, 17, false, Image.FORMAT_RGBA8)
+	var spots: Array = [Vector2i(8, 8)]
+	for i in 4:
+		var way: Vector2i = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP][i]
+		for k in range(2 if on else 4, 6 if on else 8):
+			spots.append(Vector2i(8, 8) + way * k)
+	for at: Vector2i in spots:
+		img.fill_rect(Rect2i(at - Vector2i.ONE, Vector2i(3, 3)), Ui.INK)
+	for at: Vector2i in spots:
+		img.set_pixelv(at, col)
+	img.resize(17 * CURSOR_PX, 17 * CURSOR_PX, Image.INTERPOLATE_NEAREST)
+	return img
 
 
 ## Smart cast: of the selected units of the lead's kind that are ready, the one nearest the spot.
@@ -997,20 +1083,20 @@ func _caster(p: Vector2) -> Dictionary:
 	return best
 
 
-## Selects every unit like the one at `at`: on the board all of its kind in view (added to the
-## selection with `more`), on a tile of the selection panel those of its kind in the selection.
+## Selects everything of ours like the unit or structure at `at`: on the board all of its kind in view
+## (added to the selection with `more`), on a tile of the selection panel those of its kind in the selection.
 func _similar_at(at: Vector2, more := false) -> bool:
 	var hit := _tap_ui(at, true)
 	if hit.begins_with("unit:"):
-		_keep_kind(int(hit.substr(5)), selected)
+		_keep_kind(int(hit.substr(5)), _chosen())
 		return true
 	if hit != "" or sim.state == "draft" or sim.over():
 		return false
-	var u := _unit_under(board_at(at))
-	if u.is_empty():
+	var id := _under(board_at(at))
+	if not _there(id):
 		return false
-	var like := _in_view(u.kind)
-	selected = selected + like.filter(func(id: int) -> bool: return not id in selected) if more else like
+	var like := _in_view(_kind_of(id))
+	_choose(_chosen() + like.filter(func(i: int) -> bool: return not i in _chosen()) if more else like)
 	_page = 0
 	watched = -1
 	return true
@@ -1018,18 +1104,74 @@ func _similar_at(at: Vector2, more := false) -> bool:
 
 func _in_view(kind: String) -> Array:
 	var view := Rect2(board_at(screen.position), screen.size / zoom / TILE)
-	return sim.units.filter(func(u: Dictionary) -> bool: return u.kind == kind and not u.has("expires") and view.has_point(u.pos)).map(func(u: Dictionary) -> int: return u.id)
+	return _ours().filter(func(id: int) -> bool: return _kind_of(id) == kind and view.has_point(_spot(id)))
 
 
 func _keep_kind(id: int, from: Array) -> void:
-	var kind: String = sim.find(id).get("kind", "")
-	selected = from.filter(func(i: int) -> bool: return sim.find(i).get("kind", "") == kind)
+	var kind := _kind_of(id)
+	_choose(from.filter(func(i: int) -> bool: return _kind_of(i) == kind))
 	_page = 0
+
+
+## Everything selected, units first.
+func _chosen() -> Array:
+	return selected + sites
+
+
+func _choose(ids: Array) -> void:
+	selected = ids.filter(func(id: int) -> bool: return not _is_site(id))
+	sites = ids.filter(_is_site)
+
+
+## Every id of ours that can be selected: all but the young, which live on their own.
+func _ours() -> Array:
+	var out: Array = []
+	for u: Dictionary in sim.units:
+		if not u.has("expires"):
+			out.append(u.id)
+	for t: Dictionary in sim.turrets:
+		out.append(t.id)
+	out.append(CRYSTAL)
+	for i in sim.artifacts.size():
+		if sim.artifacts[i] != "":
+			out.append(RELIC - i)
+	return out
+
+
+## Whether `id` names a structure of ours that still stands.
+func _is_site(id: int) -> bool:
+	if id <= RELIC:
+		return RELIC - id < sim.artifacts.size() and sim.artifacts[RELIC - id] != ""
+	return id == CRYSTAL or id >= 0 and not _turret(id).is_empty()
+
+
+func _there(id: int) -> bool:
+	return _is_site(id) or sim.find(id).has("rank")
+
+
+## What makes two of ours alike. A structure's never equals a unit's.
+func _kind_of(id: int) -> String:
+	if id == CRYSTAL:
+		return "site:crystal"
+	if id <= RELIC:
+		return "site:artifact_" + sim.artifacts[RELIC - id] if _is_site(id) else ""
+	var t := _turret(id)
+	return sim.find(id).get("kind", "") if t.is_empty() else "site:" + t.kind
+
+
+func _spot(id: int) -> Vector2:
+	if id == CRYSTAL:
+		return sim.hive
+	if id <= RELIC:
+		return sim.slot_pos(RELIC - id)
+	var t := _turret(id)
+	return sim.find(id).get("pos", Vector2.ZERO) if t.is_empty() else t.pos
 
 
 ## Every unit of ours, but not the young, which live on their own.
 func _select_all() -> void:
 	selected = sim.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).map(func(u: Dictionary) -> int: return u.id)
+	sites = []
 	_page = 0
 	watched = -1
 
@@ -1043,7 +1185,7 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 			_place_artifact(at)
 		return
 	# A second click on a tile of the selection panel, or one with Ctrl, keeps all of that kind.
-	if double and _time - _last_tile.t < 0.35 and _tap_ui(at, true) != "" and not sim.find(_last_tile.id).is_empty():
+	if double and _time - _last_tile.t < 0.35 and _tap_ui(at, true) != "" and _there(_last_tile.id):
 		_keep_kind(_last_tile.id, _last_tile.of)
 		return
 	if ctrl and _tap_ui(at, true).begins_with("unit:"):
@@ -1054,9 +1196,12 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		return
 	var p := board_at(at)
 	if mode == "attack":
-		var bug := _bug_under(p)
-		sim.order(selected, "attack_move" if bug.is_empty() else "attack", p, bug.get("id", -1), shift)
-		_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+		var foe := _victim_at(p)
+		sim.order(selected, "attack_move" if foe.is_empty() else "attack", p, foe.get("id", -1), shift)
+		if foe.is_empty():
+			_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+		else:
+			_blink(foe.id, Ui.BAD)
 		mode = "attack" if shift else ""
 		return
 	if mode == "cast":
@@ -1066,10 +1211,10 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		var got := _snap(p)
 		if got.get("ok", false):
 			sim.order([got.u.id], "load", got.x.pos, got.x.id, shift)
-			_marks.append({"pos": px(got.x.pos), "col": SELECT, "t": 0.0})
+			_blink(got.x.id, SELECT)
 			mode = "load" if shift else ""
 		else:
-			_marks.append({"pos": px(p), "col": Ui.BAD, "t": 0.0})
+			_refuse(got, p)
 		return
 	if mode == "circle":
 		var lead := _lead()
@@ -1094,41 +1239,72 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	_box = {}
 	var r := Rect2(box.from, Vector2.ZERO).expand(at)
 	var picked: Array = []
-	var foe := -1
+	var foe := NOTHING
 	if r.size.length() < 6.0:
-		var u := _unit_under(board_at(at))
-		if not u.is_empty():
-			picked = [u.id]
-			if ctrl or box.double or (_last_click.id == u.id and _time - _last_click.t < 0.35):
-				picked = _in_view(u.kind)
-			_last_click = {"t": _time, "id": u.id}
-			if u.room >= 0:
-				focus = u.room
-		elif sim.room_at(board_at(at)) >= 0:
+		var id := _under(board_at(at))
+		var u := sim.find(id)
+		if _there(id):
+			picked = [id]
+			if ctrl or box.double or (_last_click.id == id and _time - _last_click.t < 0.35):
+				picked = _in_view(_kind_of(id))
+			_last_click = {"t": _time, "id": id}
+		else:
+			foe = id
+		if u.has("rank") and u.room >= 0:
+			focus = u.room
+		elif not u.has("rank") and sim.room_at(board_at(at)) >= 0:
 			focus = sim.room_at(board_at(at))
-		if u.is_empty():
-			foe = _bug_drawn(board_at(at)).get("id", NOTHING)
-			if foe == NOTHING and sim.state != "draft":
-				foe = _structure_under(board_at(at))
 	else:
-		# A box takes every unit whose body it touches, not just those whose middle is inside.
-		for u: Dictionary in sim.units:
-			var c: Vector2 = px(_unit_drawn(u)) * zoom + pan
-			var rad: float = D.stats(u.kind).r * TILE * zoom
-			if not u.has("expires") and c.clamp(r.position, r.end).distance_to(c) <= rad:
-				picked.append(u.id)
-	# A bug or a structure is only looked at: it takes the place of our selection, but never joins it.
-	if not shift or selected.is_empty():
+		# A box takes everything whose body it touches, not just what has its middle inside. As in
+		# StarCraft II, structures come along only when it holds no units.
+		var built: Array = []
+		for id: int in _ours():
+			var u := sim.find(id)
+			var site := _is_site(id)
+			var c: Vector2 = px(_spot(id) if site else _unit_drawn(u)) * zoom + pan
+			var rad: float = (_site_reach(id) if site else float(D.stats(u.kind).r)) * TILE * zoom
+			if c.clamp(r.position, r.end).distance_to(c) <= rad:
+				(built if site else picked).append(id)
+		if picked.is_empty():
+			picked = built
+	# Something of theirs is only looked at: it takes the place of our selection, but never joins it.
+	if not shift or _chosen().is_empty():
 		watched = foe
 	if shift:
+		var now := _chosen()
 		for id: int in picked:
-			if id in selected and picked.size() == 1 and not ctrl:
-				selected.erase(id)
-			elif not id in selected:
-				selected.append(id)
+			if id in now and picked.size() == 1 and not ctrl:
+				now.erase(id)
+			elif not id in now:
+				now.append(id)
+		_choose(now)
 	else:
-		selected = picked
+		_choose(picked)
 		_page = 0
+
+
+## What a plain click at `p` (tiles) takes: a unit of ours, else a bug, else a structure, as an id.
+func _under(p: Vector2) -> int:
+	var u := _unit_under(p)
+	if not u.is_empty():
+		return u.id
+	var bug := _foe_at(p)
+	return bug.id if not bug.is_empty() else _structure_under(p)
+
+
+## What F and a click at `p` attacks: a bug, else a unit or turret of ours, but not the only one selected.
+func _victim_at(p: Vector2) -> Dictionary:
+	var bug := _foe_at(p)
+	if not bug.is_empty():
+		return bug
+	var u := _unit_under(p)
+	return u if not u.is_empty() and selected != [u.id] else _turret(_structure_under(p))
+
+
+## The bug a click at `p` takes: the one drawn there, else one whose footing is there.
+func _foe_at(p: Vector2) -> Dictionary:
+	var drawn := _bug_drawn(p)
+	return drawn if not drawn.is_empty() else _bug_under(p)
 
 
 ## The unit drawn under `p` (tiles): a flyer is hit where it hovers, not at its shadow.
@@ -1160,6 +1336,8 @@ func _bug_drawn(p: Vector2) -> Dictionary:
 	var best := {}
 	var bd := INF
 	for b: Dictionary in sim.bugs:
+		if absf(b.pos.x - p.x) > 4.0 or absf(b.pos.y - p.y) > 5.0:
+			continue # nothing is drawn that far from where it stands
 		var d: float = (_middle(b, _bug_air(b)) / TILE).distance_to(p)
 		if d < bd and d < maxf(D.BUGS[b.kind].r, _bug_dims(b).x * 0.4 / TILE):
 			bd = d
@@ -1167,13 +1345,13 @@ func _bug_drawn(p: Vector2) -> Dictionary:
 	return best
 
 
-## The structure drawn under `p` (tiles), as `watched` names it.
+## The structure drawn under `p` (tiles), as `sites` and `watched` name it.
 func _structure_under(p: Vector2) -> int:
 	var best := NOTHING
 	var bd := INF
 	for t: Dictionary in sim.turrets:
 		var d: float = t.pos.distance_to(p)
-		if d < bd and d < maxf(0.4 if t.kind == "stone" else 0.65, TOUCH_PX / zoom / TILE):
+		if d < bd and d < maxf(_site_reach(t.id), TOUCH_PX / zoom / TILE):
 			bd = d
 			best = t.id
 	if best != NOTHING:
@@ -1193,52 +1371,85 @@ func _turret(id: int) -> Dictionary:
 	return {}
 
 
+## How far from its middle a structure is hit, in tiles.
+func _site_reach(id: int) -> float:
+	if id == CRYSTAL:
+		return Squad.HIVE_R
+	return 0.4 if _turret(id).get("kind", "") == "stone" else 0.65
+
+
 ## Whether what is looked at is still there.
 func _watchable() -> bool:
-	if watched <= RELIC:
-		return RELIC - watched < sim.artifacts.size() and sim.artifacts[RELIC - watched] != ""
-	return watched in [CRYSTAL, SPAWNER] or sim.find(watched).has("slow") or not _turret(watched).is_empty()
+	return watched == SPAWNER or sim.find(watched).has("slow")
 
 
-## The ring round a structure that is looked at, and how far a turret reaches.
-func _draw_watched() -> void:
-	if watched == CRYSTAL:
-		Pix.ring(self, px(sim.hive) + Vector2(0, 10 * T), 34 * T, SELECT, 1, 0.5)
-	elif watched == SPAWNER:
-		Pix.ring(self, px(sim.nest), 26 * T, Ui.BAD, 1)
-	elif watched <= RELIC:
-		Pix.ring(self, px(sim.slot_pos(RELIC - watched)), 10 * T, SELECT)
-	elif watched >= 0:
-		var t := _turret(watched)
-		if t.is_empty():
+## The one ring round a unit's feet, a bug's or a structure, whatever it is there to say.
+func _draw_ring(id: int, col: Color) -> void:
+	if id == CRYSTAL:
+		Pix.ring(self, px(sim.hive) + Vector2(0, 10 * T), 30 * T, col, 1, 0.5)
+	elif id == SPAWNER:
+		Pix.ring(self, px(sim.nest), 23 * T, col, 1)
+	elif id <= RELIC:
+		Pix.ring(self, px(sim.slot_pos(RELIC - id)), 9 * T, col)
+	elif not _turret(id).is_empty():
+		var t := _turret(id)
+		Pix.ring(self, px(t.pos), (7 if t.kind == "stone" else 10) * T, col)
+	else:
+		var x := sim.find(id)
+		if x.is_empty():
 			return
-		Pix.ring(self, px(t.pos), (8 if t.kind == "stone" else 12) * T, SELECT)
-		if D.TURRETS.has(t.kind):
+		var d: Vector2 = _unit_dims(x) if x.has("rank") else _bug_dims(x)
+		Pix.ring(self, stands(x) + Vector2(0, d.y * 0.5 - 2 * T), _foot(d) + 2 * T, col, 1, 0.5)
+
+
+## The rings on the floor, under the bodies: structures selected (with a turret's reach), the enemy
+## looked at, what the pointer is on, and what was just given as a target.
+func _draw_rings() -> void:
+	var busy := _blinks.map(func(x: Dictionary) -> int: return x.id)
+	var on: int = _aim.get("id", NOTHING)
+	for id: int in sites:
+		if not id in busy and id != on:
+			_draw_ring(id, SELECT)
+		var t := _turret(id)
+		if D.TURRETS.has(t.get("kind", "")):
 			var s: Dictionary = D.TURRETS[t.kind]
 			Pix.ring(self, px(t.pos), s.range * TILE, Color(SELECT, 0.4))
 			if s.has("min"):
 				Pix.ring(self, px(t.pos), s.min * TILE, Color(Ui.BAD, 0.4))
+	if watched != NOTHING and not watched in busy and watched != on:
+		_draw_ring(watched, Ui.BAD)
+	if not _aim.is_empty() and not on in busy:
+		# Its own ring lights up when it has one already; there is never a second.
+		var own: Color = SELECT if on in _chosen() else (Ui.BAD if on == watched else HOVER)
+		_draw_ring(on, own.lightened(0.45) if _aim.col == HOVER and own != HOVER else _aim.col)
+	for x: Dictionary in _blinks:
+		if fmod(x.t / BLINK_TIME * BLINKS, 1.0) < 0.6:
+			_draw_ring(x.id, x.col)
 
 
 ## A right-click: attack the bug under the pointer, follow the troop under it, or move there. Shift
-## queues it.
+## queues it. A target blinks; only bare ground gets a marker.
 func _command(at: Vector2, shift: bool) -> void:
 	if selected.is_empty():
 		return
 	var p := board_at(at)
-	var bug := _bug_under(p)
+	var bug := _foe_at(p)
 	if not bug.is_empty():
 		sim.order(selected, "attack", bug.pos, bug.id, shift)
-		_marks.append({"pos": px(bug.pos), "col": Ui.BAD, "t": 0.0})
+		_blink(bug.id, Ui.BAD)
 		return
 	var mate := _unit_under(p)
 	if not mate.is_empty():
 		var rest := _carry_command(mate)
 		sim.order(rest.filter(func(id: int) -> bool: return id != mate.id), "move", mate.pos, mate.id, shift)
-		_marks.append({"pos": px(mate.pos), "col": SELECT, "t": 0.0})
+		_blink(mate.id, SELECT)
 	else:
 		sim.order(selected, "move", p, -1, shift)
-		_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
+		var site := _structure_under(p)
+		if _is_site(site):
+			_blink(site, SELECT)
+		else:
+			_marks.append({"pos": px(p), "col": SELECT, "t": 0.0})
 
 
 func _over_ui(at: Vector2) -> bool:
@@ -1283,8 +1494,8 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 		elif action == "shop":
 			_shop_open = not _shop_open
 		elif action.begins_with("unit:"):
-			_last_tile = {"t": _time, "id": int(action.substr(5)), "of": selected}
-			selected = [_last_tile.id]
+			_last_tile = {"t": _time, "id": int(action.substr(5)), "of": _chosen()}
+			_choose([_last_tile.id])
 		elif action.begins_with("page:"):
 			_page = int(action.substr(5))
 		elif action.begins_with("speed:"):
@@ -1525,7 +1736,6 @@ func _draw_board() -> void:
 			_draw_turret(q.body, base)
 	for t: Dictionary in sim.turrets:
 		_draw_turret(t, base)
-	_draw_watched()
 	# Whoever is dug in lies in the floor: everyone else's shadow and body goes over it.
 	for u: Dictionary in sim.units + doomed:
 		if sim.under(u):
@@ -1538,9 +1748,7 @@ func _draw_board() -> void:
 		if not _on_screen(b):
 			continue
 		_draw_shadow(stands(b), _bug_dims(b), 1.0 if _bug_up(b) else 0.0)
-		if b.id == watched:
-			var d := _bug_dims(b)
-			Pix.ring(self, stands(b) + Vector2(0, d.y * 0.5 - 2 * T), maxf(6 * T, d.x * 0.45) + 2 * T, Ui.BAD, 1, 0.5)
+	_draw_rings()
 	# The crystal is tall: whoever stands behind it goes first.
 	var rows: Array = [[], []]
 	for u: Dictionary in sim.units + doomed:
@@ -1585,17 +1793,8 @@ func _draw_board() -> void:
 		var k: float = f.t / 1.1
 		Ui.text_sharp(self, f.pos - Vector2(0, 20 + 30 * k), f.text, Ui.BODY, Color(f.col, 1.0 - k * k), zoom, base)
 	if mode != "":
-		var p := px(board_at(_mouse))
-		var col: Color = Ui.BAD if mode == "attack" else _col(_lead().get("kind", ""))
-		var held_ability: String = sim.ustats(_lead()).get("ability", {}).get("name", "") if mode == "cast" and not _lead().is_empty() else ""
-		if mode != "load" and held_ability != "build" and not held_ability in Squad.SINGLE:
-			Pix.ring(self, p, 14.0, col)
-			Pix.line(self, p - Vector2(20, 0), p - Vector2(8, 0), col)
-			Pix.line(self, p + Vector2(8, 0), p + Vector2(20, 0), col)
-		if mode == "load":
-			_draw_snap(_snap(board_at(_mouse)), col)
-		elif mode == "cast":
-			_draw_aim(col)
+		if mode == "cast":
+			_draw_aim(_col(_lead().get("kind", "")))
 		elif mode == "circle":
 			_draw_circle_aim()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -1639,7 +1838,6 @@ func _draw_aim(col: Color) -> void:
 	var goal: Vector2 = u.pos + (p - u.pos).limit_length(reach)
 	Pix.ring(self, px(u.pos), reach * TILE, Color(col, 0.4))
 	if name in Squad.SINGLE:
-		_draw_snap(_snap(p), col)
 		return
 	Pix.line(self, px(u.pos), px(goal), Color(col, 0.3))
 	var r: float = a.get("radius", 0.0)
@@ -1906,10 +2104,10 @@ func _draw_unit_floor(u: Dictionary) -> void:
 	var feet := c + Vector2(0, d.y * 0.5 - 2 * T)
 	if not u.air:
 		anim.draw_stance(self, u.id, feet, maxf(4 * T, d.x * 0.36))
-	var rx := maxf(6 * T, d.x * 0.45)
+	var rx := _foot(d)
 	if u.champion:
 		Pix.ring(self, feet, rx, Color(AMBER, 0.85), 1, 0.5)
-	if picked:
+	if picked and _aim.get("id", NOTHING) != u.id and not _blinks.any(func(x: Dictionary) -> bool: return x.id == u.id):
 		Pix.ring(self, feet, rx + 2 * T, SELECT, 1, 0.5)
 	if u.brace > 0.0:
 		Pix.ring(self, feet, rx + 4 * T, Color(Ui.ACCENT, 0.8), 1, 0.5)
@@ -2324,24 +2522,22 @@ func centred(w: float) -> float:
 	return maxf(screen.position.x + 20, minf(screen.get_center().x - w / 2.0, command_rect().position.x - 16 - w))
 
 
-## Bottom middle: the selected units as tiles, SEL_COLS by SEL_ROWS to a page with numbered tabs above
-## them, or a card about the one unit that is selected. A tile picks that unit alone.
+## Bottom middle: the selected units and structures as tiles, SEL_COLS by SEL_ROWS to a page with numbered tabs above
+## them, or a card about the one that is selected. A tile picks it alone.
 func _draw_selection() -> void:
-	if selected.is_empty():
+	var all := _chosen()
+	if all.is_empty():
 		var foe := sim.find(watched)
 		if foe.has("slow"):
 			card.bug(foe)
-		elif watched == CRYSTAL:
-			card.crystal()
 		elif watched == SPAWNER:
 			card.spawner()
-		elif watched <= RELIC and _watchable():
-			card.artifact(sim.artifacts[RELIC - watched])
-		elif watched >= 0 and not _turret(watched).is_empty():
-			card.turret(_turret(watched))
 		return
-	if selected.size() == 1:
-		var one := sim.find(selected[0])
+	if all.size() == 1:
+		if _is_site(all[0]):
+			card.site(all[0])
+			return
+		var one := sim.find(all[0])
 		if not one.is_empty():
 			card.unit(one)
 		return
@@ -2350,10 +2546,10 @@ func _draw_selection() -> void:
 	var right := command_rect().position.x - 16
 	var cols := clampi(int((minf(right - left, PANEL_W) - 20) / cell), 1, SEL_COLS)
 	var per := cols * SEL_ROWS
-	var pages := ceili(selected.size() / float(per))
+	var pages := ceili(all.size() / float(per))
 	_page = clampi(_page, 0, pages - 1)
 	# Every page is the size of a full one, so the tabs stay put.
-	var rows := SEL_ROWS if pages > 1 else ceili(selected.size() / float(cols))
+	var rows := SEL_ROWS if pages > 1 else ceili(all.size() / float(cols))
 	var w := maxf(cols * cell + 20, minf(right - left, PANEL_W))
 	var h := PANEL_H
 	var tabs := 28.0 if pages > 1 else (h - rows * cell + 4) / 2.0 - 8
@@ -2371,17 +2567,18 @@ func _draw_selection() -> void:
 			Ui.text(ui, r.get_center(), str(from + i + 1), Ui.TINY, Color.WHITE if on else Ui.MUTED)
 			_hits.append([r.grow_individual(2, 6, 2, 2), "page:%d" % (from + i)])
 	var tip := []
-	for i in mini(per, selected.size() - _page * per):
-		var u := sim.find(selected[_page * per + i])
-		if u.is_empty():
+	for i in mini(per, all.size() - _page * per):
+		var id: int = all[_page * per + i]
+		if not _there(id):
 			continue
 		var r := Rect2(box.position + Vector2((w - cols * cell + 4) / 2.0 + (i % cols) * cell, 8 + tabs + (i / cols) * cell), Vector2.ONE * (cell - 4))
-		_unit_tile(r, u)
-		_hits.append([r, "unit:%d" % u.id])
+		var about: Dictionary = card.site_tile(id) if _is_site(id) else sim.find(id)
+		_unit_tile(r, about)
+		_hits.append([r, "unit:%d" % id])
 		if r.has_point(_mouse):
-			tip = [r, u.kind]
+			tip = [r, about.name, about.desc] if _is_site(id) else [r, _name(about.kind), Words.desc(about.kind)]
 	if not tip.is_empty():
-		_draw_tip(Rect2(Vector2(tip[0].position.x, box.position.y), tip[0].size), _name(tip[1]), Words.desc(tip[1]))
+		_draw_tip(Rect2(Vector2(tip[0].position.x, box.position.y), tip[0].size), tip[1], tip[2])
 
 
 ## What a hit of this unit does right now, buffs and mode counted: "26 damage, +10 vs heavy".
@@ -2753,7 +2950,7 @@ func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 
 ## A single transport selected: its passengers as tiles just above the selection card.
 func _draw_cargo_panel() -> void:
-	if selected.size() != 1:
+	if selected.size() != 1 or not sites.is_empty():
 		return
 	var h := sim.find(selected[0])
 	if h.is_empty() or sim.carry(h) <= 0 or h.cargo.is_empty():

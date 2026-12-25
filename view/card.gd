@@ -11,6 +11,8 @@ const Squad := preload("res://sim/squad.gd")
 const HIGH := 144.0 # with one row of chips, which is always kept free so the card stays put
 const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
+const CRYSTAL_SAYS := "Lose it and the run is over. It fires at the zombie closest to reaching it."
+const WALL_SAYS := "Zombies have to break it or go round."
 
 var v: Node2D # the squad view
 var top := 0.0 # the upper edge of the card as last drawn
@@ -28,6 +30,42 @@ func bug(b: Dictionary) -> void:
 	_draw(b, s.name, bug_damage(b.kind), bug_stats(b), bug_tags(b.kind), on_bug(b), Words.fill(s.desc, s), Ui.BAD)
 
 
+## A structure of ours, named as in the view's `sites`.
+func site(id: int) -> void:
+	if id == v.CRYSTAL:
+		crystal()
+	elif id <= v.RELIC:
+		artifact(v.sim.artifacts[v.RELIC - id])
+	else:
+		turret(v._turret(id))
+
+
+## What its tile in the selection panel shows: {kind, hp, max_hp, name, desc}.
+func site_tile(id: int) -> Dictionary:
+	var sim: Squad = v.sim
+	if id == v.CRYSTAL:
+		return {"kind": "hive", "hp": sim.hive_hp, "max_hp": D.HIVE_HP, "name": "Crystal", "desc": CRYSTAL_SAYS}
+	if id <= v.RELIC:
+		var kind: String = sim.artifacts[v.RELIC - id]
+		var a: Dictionary = D.ARTIFACTS[kind]
+		return {"kind": "artifact_" + kind, "hp": 1.0, "max_hp": 1.0, "name": a.name, "desc": Words.fill(a.desc, a)}
+	var t: Dictionary = v._turret(id)
+	return {"kind": t.kind, "hp": t.hp, "max_hp": t.max_hp, "name": turret_name(t),
+		"desc": WALL_SAYS if t.kind == "stone" else Words.fill(Words.TURRET[t.kind], {"turret": t.kind})}
+
+
+static func turret_name(t: Dictionary) -> String:
+	match t.kind:
+		"stone":
+			var grown: bool = D.UNITS.has(t.get("maker", "")) and D.stats(t.maker).get("pack", "") == "plants"
+			return "Thorn Wall" if grown else "Wall"
+		"stew":
+			return "Soup Pot"
+		"autogun":
+			return "Auto-gun"
+	return t.kind.capitalize() + " Turret"
+
+
 func crystal() -> void:
 	var sim: Squad = v.sim
 	var g: Dictionary = D.HIVE_GUN
@@ -39,7 +77,7 @@ func crystal() -> void:
 		fx.append(_fx("Repairs", "An artifact mends %d of its health each round." % roundi(sim.perk("repair")), 1, -1.0, "+%d" % roundi(sim.perk("repair"))))
 	_draw({"kind": "hive", "hp": sim.hive_hp, "max_hp": D.HIVE_HP}, "Crystal", "%s damage" % Words.num(g.dmg * (1.0 + more)),
 		[["Hits", "Ground and air"], ["Rate", Words.num(g.rate) + "/s"], ["Range", "Whole map"], ["Splash", Words.num(g.splash)]],
-		["Structure", "Ranged", "Splash"], fx, "Lose it and the run is over. It fires at the zombie closest to reaching it.", Ui.INK)
+		["Structure", "Ranged", "Splash"], fx, CRYSTAL_SAYS, Ui.INK)
 
 
 ## A builder's turret, a dropped auto-gun, or a piece of wall.
@@ -54,13 +92,12 @@ func turret(t: Dictionary) -> void:
 	elif t.kind != "stone":
 		fx.append(_fx("Lasting", "Stands for the whole round.", 1))
 	if t.kind == "stone":
-		var grown: bool = D.stats(t.maker).get("pack", "") == "plants" if D.UNITS.has(t.get("maker", "")) else false
-		_draw(t, "Thorn Wall" if grown else "Wall", "No attack", [["Hits", "Nothing"]], ["Structure", "Wall"], fx, "Zombies have to break it or go round.", Ui.INK)
+		_draw(t, turret_name(t), "No attack", [["Hits", "Nothing"]], ["Structure", "Wall"], fx, WALL_SAYS, Ui.INK)
 		return
 	var s: Dictionary = D.TURRETS[t.kind]
 	if s.has("heal"):
 		var cook: Dictionary = sim.find(t.get("owner", -1))
-		_draw(t, "Soup Pot", "Heals %s/s" % Words.num(s.heal * t.get("power", 1.0)), [["Hits", "Allies"], ["Range", Words.num(s.range)]],
+		_draw(t, turret_name(t), "Heals %s/s" % Words.num(s.heal * t.get("power", 1.0)), [["Hits", "Allies"], ["Range", Words.num(s.range)]],
 			["Structure", "Healer"] + (["Built by " + v._name(cook.kind)] if cook.has("rank") else []), fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
 		return
 	var power: float = sim.turret_power(t)
@@ -87,7 +124,7 @@ func turret(t: Dictionary) -> void:
 	_boost(fx, "Damage", "damage", sim.buffs.dmg, 0.0)
 	_boost(fx, "Rate", "attack speed", sim.buffs.rate if s.has("rate") else 0.0, 0.0)
 	var hurts: String = "%s damage/s" % Words.num(s.dps * power * (1.0 + t.get("haste", 0.0))) if s.has("dps") else "%s damage" % Words.num(s.dmg * power)
-	_draw(t, "Auto-gun" if t.kind == "autogun" else t.kind.capitalize() + " Turret", hurts, stats, tags, fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
+	_draw(t, turret_name(t), hurts, stats, tags, fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
 
 
 ## Where the zombies come from: how many waves, and a chip for each kind this round sends.

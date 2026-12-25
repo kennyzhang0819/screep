@@ -113,7 +113,7 @@ static func _roll(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) 
 	u.roll_wait = u.get("roll_wait", 0.0) - DT
 	if u.roll_wait > 0.0:
 		return
-	if u.order.type == "move":
+	if u.order.type in ["move", "attack_own"]:
 		return
 	var going: bool = u.order.type == "attack"
 	if (sim.tick + u.id) % LOOK == 0:

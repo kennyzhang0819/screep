@@ -17,12 +17,16 @@ const TICK_HZ := D.TICK_HZ
 const DT := D.DT
 const SINGLE := ["lift", "abduct", "yamato", "dominate", "copy", "devour", "sew", "fuse_bomb", "duplicate", "hone"] # abilities that take one body
 const ALLIED := ["copy", "sew", "duplicate", "hone"] # those of them that take an ally
+const QUEUES := ["move", "attack", "attack_own", "attack_move", "load"] # orders that wait their turn with Shift
+const OWN_BURN := 0.5 # seconds of a flame or ray dealt to one of ours at a time: armor counts per blow
 const SQRT2 := 1.41421356
 const NEIGHBOURS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const TURRET_R := 0.45
 const TURRET_SNAP := 1.6 # tiles a turret goes from the click when that cell is taken
 const HIVE_R := 1.0
 const STONE_R := 0.32
+const TOUCH := 0.05 # tiles left between a follower and the unit it follows
+const ASTRAY := 0.3 # and how far one is moved out of its place before it looks for another
 const SLOP := 0.04 # how far two bodies may overlap before they push apart
 const STRIDE := 0.2 # tiles between two points of a way round solid allies
 const ROUND_STEPS := 120 # the longest such way, in strides
@@ -847,7 +851,7 @@ func fling(b: Dictionary, to: Vector2) -> void:
 
 # --- commands ---
 
-## type: move, attack (a bug id), attack_move, hold, stop, board (`target` a transport to ride in)
+## type: move, attack (the id of a bug, or of a unit or turret of ours), attack_move, hold, stop, board (`target` a transport to ride in)
 ## or load (a transport fetching unit `target`). With `queue` the order waits behind
 ## the unit's current orders (Shift). A compact group sent outside its own spread keeps its
 ## formation; otherwise every unit heads for the same point and they ball up there.
@@ -858,6 +862,10 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 		# A unit in its mode (sieged) or changing into it is rooted and takes no orders.
 		if not u.is_empty() and not rooted_by_mode(u) and u.shift <= 0.0:
 			group.append(u)
+	# An attack on one of ours is an order of its own, which the kits leave alone.
+	if type == "attack" and not find(target).is_empty() and not find(target).has("slow"):
+		type = "attack_own"
+		group = group.filter(func(u: Dictionary) -> bool: return u.id != target)
 	if group.is_empty():
 		return
 	var mid := Vector2.ZERO
@@ -884,7 +892,7 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 			o.flock = flocks[u.room]
 		if type == "move":
 			MORE[2].route(self, u, o, at) # through a Tunnel Worm, when aimed at one of its mouths
-		if queue and type in ["move", "attack", "attack_move", "load"] and u.order.type in ["move", "attack", "attack_move", "load"]:
+		if queue and type in QUEUES and u.order.type in QUEUES:
 			u.queue.append(o)
 			continue
 		u.queue.clear()
@@ -2220,6 +2228,97 @@ func _lay_mine(u: Dictionary, p: Dictionary) -> void:
 	zones.append({"kind": "mine", "owner": u.id, "pos": u.pos, "radius": p.radius, "dmg": p.dmg * pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.dmg), "t": 1e6, "arm": D.MINE_ARM, "stun": 0.0, "low": D.grounded(ustats(u))})
 
 
+## Walks `u` up to `mate` at full speed, stopping exactly where it touches it, or over it when one flies
+## and the other does not. Those following the same unit pack in round it: each goes round the ones
+## nearer to it until that brings it no closer. That is its place, and from then on it moves as its
+## leader does. All this is worked out from where each stood to the leader (`off`), so it does not
+## matter who has moved already this tick.
+func _follow(u: Dictionary, s: Dictionary, o: Dictionary, mate: Dictionary) -> void:
+	o.at = mate.pos if u.air else footing(u, mate.pos)
+	var saw: Vector2 = o.get("saw", mate.pos)
+	var moved: Vector2 = mate.pos - saw
+	var was: Vector2 = u.pos
+	var off: Vector2 = was - saw
+	o.saw = mate.pos
+	o.off = off
+	var near: float = s.r + ustats(mate).r + TOUCH if u.air == mate.air else 0.0
+	var full: float = s.speed * haste(u) * DT
+	var gap: float = off.length()
+	# Pushed or held up on the way, it has to find its place again.
+	if o.has("place") and absf(gap - o.place) > ASTRAY:
+		o.erase("place")
+	elif o.has("place") and not mate.walking:
+		u.push = 0.3
+		return # a leader the crowd only nudges is not followed, or they would rock each other for good
+	if not o.has("place"):
+		if gap <= near + 0.001 or near == 0.0 and gap < s.r and _takes_middle(u, mate, s.r):
+			o.place = gap
+		else:
+			var first := _in_front(u, off, mate, off * (1.0 - minf(1.0, full / gap)), s.r)
+			if first.is_empty():
+				var left: float = was.distance_to(mate.pos) - near
+				if left <= 0.0:
+					return
+				# The last step is only as long as what is left: a full one would overshoot, and it would stop and start.
+				_walk(u, o.at, s.speed * minf(1.0, left / full), false)
+				u.walking = true
+				u.push = 0.15
+				u.stuck = u.stuck + DT if was.distance_to(u.pos) < minf(left, full) * 0.3 else 0.0
+				if u.stuck > 0.35 and moved == Vector2.ZERO:
+					o.place = gap # something else is in the way
+				o.off = u.pos - mate.pos
+				return
+			var apart: float = s.r + D.stats(first.kind).r
+			var hub: Vector2 = first.order.off
+			var out: Vector2 = off - hub
+			var turn: float = angle_difference(out.angle(), (-hub).angle())
+			if absf(turn) > 3.0:
+				turn = PI if u.id % 2 == 0 else -PI
+			var spare := maxf(0.0, full - moved.length())
+			var to: Vector2 = off + (hub + Vector2.from_angle(out.angle() + clampf(turn, -spare / apart, spare / apart)) * maxf(apart, out.length() - spare) - off).limit_length(spare)
+			if gap - to.length() > 0.001 and _in_front(u, off, mate, to, s.r - SLOP).is_empty():
+				off = to
+			elif spare > 0.0:
+				o.place = gap
+	var goal: Vector2 = was + (mate.pos + off - was).limit_length(full)
+	if goal.distance_to(was) < 0.0001:
+		return
+	u.pos = goal if u.air or strides(u) else _slide(was, goal, D.stats(u.kind).r)
+	u.aim = (goal - was).angle()
+	u.walking = true
+	u.push = 0.15
+	u.stuck = 0.0
+	o.off = u.pos - mate.pos
+
+
+## Whether `u` is the one to hover over `mate` with others crowding it: the nearest, while nobody has a place.
+func _takes_middle(u: Dictionary, mate: Dictionary, r: float) -> bool:
+	var crowded := false
+	for v: Dictionary in units:
+		if v.id == u.id or v.air != u.air or v.order.type != "move" or v.order.target != mate.id:
+			continue
+		if v.order.has("place") or v.pos.distance_squared_to(mate.pos) < u.pos.distance_squared_to(mate.pos):
+			return false
+		crowded = crowded or v.pos.distance_to(u.pos) < r + D.stats(v.kind).r
+	return crowded
+
+
+## The follower of `mate` already in its place, nearer to it than `off`, that a body of radius `r` at `to` would run into, all
+## as seen from the leader.
+func _in_front(u: Dictionary, off: Vector2, mate: Dictionary, to: Vector2, r: float) -> Dictionary:
+	var best := {}
+	var bd := -0.001
+	var mine: float = off.length_squared()
+	for v: Dictionary in units:
+		if v.id == u.id or v.air != u.air or v.order.type != "move" or v.order.target != mate.id or not v.order.has("place") or v.order.off.length_squared() >= mine:
+			continue
+		var d: float = v.order.off.distance_to(to) - D.stats(v.kind).r - r
+		if d < bd:
+			bd = d
+			best = v
+	return best
+
+
 func _move_units() -> void:
 	for u: Dictionary in units:
 		var s: Dictionary = ustats(u)
@@ -2261,6 +2360,11 @@ func _move_units() -> void:
 				_next_order(u)
 				o = u.order
 				foe = {}
+		if o.type == "attack_own":
+			if _attack_own(u, s, find(o.target)):
+				continue
+			_next_order(u)
+			o = u.order
 		# A flying ambulance told to move goes first and heals when it is there.
 		if s.role == "heal" and not (o.type == "move" and s.has("carry")):
 			if _heal(u, s):
@@ -2304,16 +2408,7 @@ func _move_units() -> void:
 			if mate.is_empty() or mate.has("slow") or mate.id == u.id or not units.has(mate):
 				_next_order(u)
 				continue
-			o.at = mate.pos if u.air else footing(u, mate.pos)
-			var near: float = s.r + ustats(mate).r + 0.5 + 0.45 * sqrt(float(o.get("n", 1)))
-			var gap: float = u.pos.distance_to(mate.pos)
-			if gap <= near or (u.stuck > 0.35 and gap <= near + 1.5):
-				continue
-			var was: Vector2 = u.pos
-			u.push = 0.15
-			u.walking = true
-			_walk(u, o.at, s.speed, false)
-			u.stuck = u.stuck + DT if was.distance_to(u.pos) < s.speed * DT * 0.3 else 0.0
+			_follow(u, s, o, mate)
 			continue
 		# An idle unit nudged by its own army stays where it was nudged; only a chase sends it back.
 		if o.type == "stop":
@@ -2361,7 +2456,7 @@ func _move_units() -> void:
 		elif o.type in ["move", "attack_move"]:
 			_next_order(u)
 	for u: Dictionary in units:
-		if u.walking and u.order.type != "attack":
+		if u.walking and not u.order.type in ["attack", "attack_own"]:
 			_fire_walking(u)
 		u.face = rotate_toward(u.face, u.aim, D.TURN * DT)
 		if not u.cargo.is_empty():
@@ -2542,6 +2637,58 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 					for b: Dictionary in _others(u, s, foe, s.multi - 1):
 						_fire(u, s, b, dmg)
 				events.append({"type": "shoot", "id": u.id, "kind": u.kind, "pos": u.pos, "dir": u.aim})
+
+
+## An ordered attack on a unit or turret of ours: the plain weapon, and nobody but the target is hurt.
+## False once there is nothing to attack.
+func _attack_own(u: Dictionary, s: Dictionary, foe: Dictionary) -> bool:
+	if foe.is_empty() or foe.hp <= 0.0 or not D.can_hit(s, foe.get("air", false)):
+		return false
+	u.target = foe.id
+	u.aim = (foe.pos - u.pos).angle()
+	if u.pos.distance_to(foe.pos) - s.r - _radius(foe) > reach(u, s):
+		if s.speed <= 0.0:
+			return false
+		u.wind = 0.0
+		u.push = 0.15
+		u.walking = true
+		_walk(u, foe.pos, s.speed, true)
+		return true
+	u.push = 0.3
+	var weight: String = ustats(foe).get("weight", "light") if foe.has("rank") else "heavy"
+	var dmg: float = unit_stat(u, "dmg") * D.edge(s, weight)
+	if s.role in ["cone", "beam"]:
+		u.firing = true
+		if s.role == "beam":
+			u.beam = foe.id
+			u.heat = 0.0
+		u.own_t = u.get("own_t", 0.0) + DT
+		if u.own_t >= OWN_BURN:
+			u.own_t = 0.0
+			_hurt_squad(foe, dmg * OWN_BURN)
+		return true
+	if u.cd > 0.0:
+		return true
+	u.wind += DT
+	if u.wind < D.WINDUP.get(s.role, 0.1):
+		return true
+	u.wind = 0.0
+	u.cd = 1.0 / unit_stat(u, "rate")
+	if s.role == "melee":
+		var bursts: bool = s.get("passive", {}).get("burst", false)
+		if bursts:
+			# Its blast passes over friends, so the one it was sent at takes it here.
+			var d: Dictionary = s.passive.death
+			dmg += d.get("dmg", 0.0) * D.edge(d, weight) * pow(D.RANK_MULT, u.rank - 1) * (1.0 + buffs.dmg)
+		_hurt_squad(foe, dmg)
+		events.append({"type": "strike", "id": u.id, "target": foe.id, "kind": u.kind, "pos": foe.pos, "dir": u.aim})
+		if bursts:
+			_hurt_squad(u, INF)
+	else:
+		_fire(u, s, foe, dmg)
+		shots[-1].own = true
+		events.append({"type": "shoot", "id": u.id, "kind": u.kind, "pos": u.pos, "dir": u.aim})
+	return true
 
 
 func _fire(u: Dictionary, s: Dictionary, foe: Dictionary, dmg: float) -> void:
@@ -3378,6 +3525,14 @@ func _update_shots() -> void:
 		if k < 1.0:
 			continue
 		s.done = true
+		if s.has("own"):
+			if not target.is_empty():
+				_hurt_squad(target, s.dmg)
+			if s.splash > 0.0:
+				events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
+			else:
+				events.append({"type": "hit", "kind": s.kind, "pos": s.to, "dir": (s.to - s.from).angle()})
+			continue
 		for kit: GDScript in KITS:
 			kit.landed(self, s, target)
 		if s.splash > 0.0:

@@ -445,8 +445,8 @@ func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
 		v.atk.dust(c, "fire", 1, 40.0, {"life": 0.4, "wide": 16.0})
 	if s.role == "beam" and u.firing:
 		var foe: Dictionary = v.sim.find(u.beam)
-		if not foe.is_empty() and foe.has("kind") and D.BUGS.has(foe.kind) and randf() < (18.0 + 30.0 * _heat(u, s)) * dt * room:
-			var p: Vector2 = v._middle(foe, v._bug_air(foe))
+		if not foe.is_empty() and randf() < (18.0 + 30.0 * _heat(u, s)) * dt * room:
+			var p: Vector2 = v.middle(foe)
 			v.atk.dust(p, RAY_STARS.get(_ray_name(u), _ray_name(u)), 1, 150.0, {"dir": (p - c).angle(), "cone": 2.6, "life": 0.35, "g": 200.0, "lift": -40.0})
 	var p: Dictionary = s.get("passive", {})
 	if p.has("warp") and randf() < 9.0 * dt * room:
@@ -774,11 +774,11 @@ func draw_over(ci: CanvasItem) -> void:
 			_shade(ci, u, sh)
 		if u.firing and v.sim.ustats(u).role == "beam":
 			var foe: Dictionary = v.sim.find(u.beam)
-			if not foe.is_empty() and foe.has("stun"):
+			if not foe.is_empty():
 				var s: Dictionary = v.sim.ustats(u)
 				var hot := _heat(u, s)
 				var red: bool = u.get("aligned", 0.0) > 0.0
-				ray(ci, tip(u), v._middle(foe, v._bug_air(foe)), _ray_name(u), 2 + roundi(hot * 4.0) + (2 if red else 0), hot)
+				ray(ci, tip(u), v.middle(foe), _ray_name(u), 2 + roundi(hot * 4.0) + (2 if red else 0), hot)
 		if u.get("holding", -1) >= 0:
 			_hoist(ci, u)
 	for t: Dictionary in _tongues:

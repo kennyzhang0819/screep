@@ -228,14 +228,17 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 
 - **Selection:**
   - Left-drag box-selects every unit the box touches, not only those whose centre is inside.
-  - A click selects one unit. Ctrl+click or a double-click selects every unit of that kind on screen.
+  - A click selects one unit or structure. Ctrl+click or a double-click selects every one of that kind on screen.
+  - What the pointer is on has a grey ring (`_aimed`, `_draw_rings`), the same thing a click would take. A body has one ring only: on something already selected, that ring lights up instead.
+  - Structures (turrets, walls, the crystal, artifacts) are selected in every way units are: Shift, a box, groups, tiles. A box that holds any unit leaves structures out, as in StarCraft II. Their ids are in `sites`, apart from `selected`, so orders only ever see units.
   - Shift adds to or toggles the selection.
 - **Orders:**
   - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
-  - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; A then a click attack-moves (F in the WASD scheme), on the key only.
-  - Abilities that take one body (`Squad.SINGLE`: lift, abduct, sun cannon, take over, copy) and a transport's Load (L) catch the one nearest the pointer (`_snap`), drawn in brackets, green when it can be taken and red when it is out of reach. A click that does nothing leaves the order waiting.
+  - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; A then a click attack-moves (F in the WASD scheme), on the key only; on a zombie, or on a unit or turret of yours, it attacks that until it is dead (`_attack_own` in `sim/squad.gd`: the plain weapon, and only the target is hurt).
+  - Abilities that take one body (`Squad.SINGLE`: lift, abduct, sun cannon, take over, copy) and a transport's Load (L) catch the one nearest the pointer (`_snap`), which has a ring: red on a zombie, green on one of ours, grey when it cannot be taken. The pointer is a crosshair in the same colour (`_show_cursor`), as it is for every order that waits for a click. A click that does nothing leaves the order waiting.
   - The command card (bottom right) shows the lead kind's ability (Q), mode (E), its way across rooms (R: Unload or Tunnel, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
-  - Shift with any order queues it. A click leaves a marker that is gone within half a second; there are no path lines.
+  - Shift with any order queues it. A click on the ground leaves a marker that is gone within half a second; one on a unit or structure blinks its ring instead (`_blink`); there are no path lines.
+  - A follower walks at its full speed right up to its leader and stops exactly there: touching it, or over it when only one of them flies (`_follow` in `sim/squad.gd`). Followers of one unit pack in until they touch.
   - A compact group sent outside its own spread keeps its formation; a spread-out group converges and balls up at the target.
 - **Pushing:**
   - Units on Hold can't be pushed by allies or by bugs.
@@ -254,7 +257,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 - **Title page:** Play starts a run, Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
 - **Rooms:** Tab (Shift+Tab back) goes from room to room.
 - **HUD:** hit points show over every unit and bug. The shop is at the top left under the round, the selection in the middle of the bottom edge (`centred`). The selected units sit as tiles there, 20 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead (`view/card.gd`); the command card is separate, at the bottom right. The card has the unit's name, health, damage as it stands (buffs and mode counted, and any bonus against a weight), what its attack hits, rate, range, speed, armor, tags, and a chip for every effect on it (green helps, red hurts) with its strength and the seconds left; hovering a chip says what it does.
-- **Looking at a structure:** a click on the crystal, a turret, a piece of wall, a placed artifact or the spawner shows the same card (`_structure_under`; `view/card.gd`). Troops and zombies under the pointer go first. A turret also shows its range, the spawner the kinds of zombie its round sends. Structures take no orders and are never in a selection with troops.
+- **Looking at a structure:** a click on the crystal, a turret, a piece of wall, a placed artifact or the spawner shows the same card (`_structure_under`; `view/card.gd`). Troops and zombies under the pointer go first. A turret also shows its range, the spawner the kinds of zombie its round sends. Structures take no orders.
 - **Looking at a zombie:** a click on its drawn body shows the same card for it, with a red ring under it, in place of any selection of ours (as in StarCraft). It takes no orders. A unit of ours under the pointer wins, and Shift+click with units selected changes nothing. The card goes when the zombie dies, on Escape, or when something else is clicked. `watched` in `view/squad_view.gd` is its id; its name, line and trick are in `BUGS`.
 - **What an attack hits:** `D.can_hit` is the rule the targeting asks and `D.hits` the words for it (`Horde.hits_air` and `Horde.hits` for zombies). Blades on the ground cannot aim at flyers, but a cleave, a blast or thorns still hurts one that is near.
 - **Groups:** Ctrl+1–9 sets a group, Shift+N adds the selection to it, Alt+N steals the selection into it, N recalls it, and a double tap centres the camera on it.
