@@ -3,10 +3,10 @@ extends Node2D
 ## left of the base. The squad is commanded like in an RTS, in the build phase and in battle.
 ## Left-drag box-selects, a click picks one unit
 ## (double-click: every one of its kind), shows the enemy under it, or focuses the room under it, right-click moves or attacks
-## the enemy under it, F then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
+## the enemy under it, A (F in the WASD scheme) then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
 ## (siege; a mode with a circle waits for a click, and Shift+E moves the circle). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
-## 1-9 recalls it. Tab goes from room to room. WASD, arrow keys or
-## a middle-drag pan, the wheel, a two-finger scroll or a pinch zooms, Space looks at the busiest room. A finished run offers
+## 1-9 recalls it. Tab goes from room to room. The screen's edge or WASD
+## (by the scheme in view/settings.gd), the arrow keys or a middle-drag pan, the wheel, a two-finger scroll or a pinch zooms, Space looks at the busiest room. A finished run offers
 ## unlocks. The view only reads `sim`; input becomes sim commands.
 
 const Sprites := preload("res://view/sprites.gd")
@@ -24,10 +24,11 @@ const Words := preload("res://view/words.gd")
 const Rich := preload("res://view/rich.gd")
 const Card := preload("res://view/card.gd")
 const RichFloor := preload("res://view/rich_floor.gd")
+const Settings := preload("res://view/settings.gd")
+const SettingsMenu := preload("res://view/settings_menu.gd")
 
 signal leave
 signal unlock(kind: String) # a kind picked on the end screen, to keep for later runs
-signal zoom_picked(speed: int) # a zoom speed picked in the menu, to keep
 
 const TILE := 48.0
 const FEATURE_COL := {"plinth": Color("f59e0b"), "shrine": Color("22c55e"), "sandbag": Color("b08d57"), "tar": Color("292524")}
@@ -45,8 +46,8 @@ const TIP_W := 380.0 # where a tooltip's lines wrap
 const RUIN_WAIT := 0.4 # seconds from the last bug falling to everything blowing up
 const RUIN_REST := 1.4 # and to look at what is left before the artifact cards come up
 const SIM_BUDGET := 24000 # microseconds of a frame the sim may take before the game slows down instead
-const ZOOM_SPEEDS := 9 # settings in the Escape menu; each zooms half as fast again as the last
-const ZOOM_SPEED := 5 # the one that changes nothing
+const PLAIN_SPEED := 5 # the zoom and scroll speed settings that change nothing; a zoom step is half as fast again, two scroll steps are
+const EDGE := 6.0 # how near the edge of the screen the pointer scrolls the map
 const LIFT := 10 # art pixels a flyer hovers above its shadow
 const PAN_SPEED := 800.0
 const BAR_H := 46.0
@@ -89,10 +90,10 @@ var screen := Rect2()
 var zoom := 1.0
 var _zoom_to := 1.0 # the zoom it glides to
 var _zoom_pin := Vector2.ZERO # the pointer it glides around
-var zoom_speed := ZOOM_SPEED # 1 to ZOOM_SPEEDS, kept by view/app.gd
 var pan := Vector2.ZERO
 var paused := false
 var menu := false
+var settings := SettingsMenu.new() # over the Escape menu
 var selected: Array = []
 var watched := -1 # the bug or turret whose card shows while nothing of ours is selected, or one of:
 const NOTHING := -1
@@ -127,6 +128,9 @@ var _shake := 0.0
 var _box := {}
 var _pan_from := Vector2.INF
 var _mouse := Vector2.ZERO # in HUD coordinates
+var _pointed := false # the pointer has moved, so _mouse is where it is
+var _mouse_out := false # it has left the window
+var _away := false # another window has the focus
 var _hits: Array = []
 var _shop_open := false
 var _panel := Rect2() # the right-hand panel as last drawn
@@ -444,7 +448,8 @@ func _clamp() -> void:
 
 ## Zooms by `f` around `at`, times the player's zoom speed; the view glides there.
 func _zoom_at(at: Vector2, f: float) -> void:
-	_zoom_to = clampf(_zoom_to * pow(f, pow(1.5, zoom_speed - ZOOM_SPEED)), _zoom_out(), ZOOM_MAX)
+	var power := pow(1.5, Settings.get_value("zoom_speed") - PLAIN_SPEED) * (-1.0 if Settings.on("invert_zoom") else 1.0)
+	_zoom_to = clampf(_zoom_to * pow(f, power), _zoom_out(), ZOOM_MAX)
 	_zoom_pin = at
 
 
@@ -462,14 +467,51 @@ func _glide_zoom(delta: float) -> void:
 
 # --- the loop ---
 
+## Which way the player scrolls the map: the arrow keys, and the screen's edge or WASD by the scheme.
+func _scroll_dir() -> Vector2:
+	if menu or sim.over() or _away:
+		return Vector2.ZERO
+	var edge := Settings.edge_scroll()
+	var held := func(arrow: Key, letter: Key) -> float:
+		return float(Input.is_key_pressed(arrow) or not edge and Input.is_key_pressed(letter))
+	var dir := Vector2.ZERO
+	if not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_META):
+		dir = Vector2(held.call(KEY_LEFT, KEY_A) - held.call(KEY_RIGHT, KEY_D), held.call(KEY_UP, KEY_W) - held.call(KEY_DOWN, KEY_S))
+	if edge and _pointed and _pan_from == Vector2.INF and not _pointer_gone():
+		dir += Vector2(float(_mouse.x <= screen.position.x + EDGE) - float(_mouse.x >= screen.end.x - EDGE),
+			float(_mouse.y <= screen.position.y + EDGE) - float(_mouse.y >= screen.end.y - EDGE))
+	return dir.clamp(-Vector2.ONE, Vector2.ONE)
+
+
+## Whether the pointer is outside the window. A pointer pushed against the edge of a full screen can
+## be reported as gone, so its place is asked for as well.
+func _pointer_gone() -> bool:
+	var win := get_window()
+	return _mouse_out and not Rect2i(win.position, win.size).grow(2).has_point(DisplayServer.mouse_get_position())
+
+
+func _scroll(dir: Vector2, delta: float) -> void:
+	if dir == Vector2.ZERO:
+		return
+	var was := pan
+	pan += dir * PAN_SPEED * pow(1.5, (Settings.get_value("scroll_speed") - PLAIN_SPEED) / 2.0) * delta
+	_clamp()
+	# A selection box stays on the ground it was started on.
+	if not _box.is_empty():
+		_box.from += pan - was
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_MOUSE_EXIT: _mouse_out = true
+		NOTIFICATION_WM_MOUSE_ENTER: _mouse_out = false
+		NOTIFICATION_APPLICATION_FOCUS_OUT: _away = true
+		NOTIFICATION_APPLICATION_FOCUS_IN: _away = false
+
+
 func _process(delta: float) -> void:
-	var keys := Vector2(
-		float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)) - float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)),
-		float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)))
-	if keys != Vector2.ZERO and not menu and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_META):
-		pan += keys * PAN_SPEED * delta
-		_clamp()
-	if not paused and not menu:
+	_scroll(_scroll_dir(), delta)
+	if not paused and not menu and not (_away and Settings.on("pause_away")):
 		_acc += delta * speed
 		var steps := 0
 		var began := Time.get_ticks_usec()
@@ -680,6 +722,7 @@ func _hud_at(at: Vector2) -> Vector2:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_mouse = _hud_at(event.position)
+		_pointed = true
 	if event is InputEventPanGesture and not menu:
 		_zoom_at(_hud_at(event.position), pow(ZOOM_SCROLL, -event.delta.y))
 	elif event is InputEventMagnifyGesture and not menu:
@@ -705,7 +748,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var up := b.button_index == MOUSE_BUTTON_WHEEL_UP
 			_zoom_at(_mouse, ZOOM_NOTCH if up else 1.0 / ZOOM_NOTCH)
 	elif event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and _box.is_empty() and _tap_ui(_mouse, true).get_slice(":", 0) in ["zoom", "speed"]:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and _box.is_empty() and _tap_ui(_mouse, true).get_slice(":", 0) in ["dial", "speed"]:
 			_tap_ui(_mouse, false)
 		if _pan_from != Vector2.INF:
 			pan += _mouse - _pan_from
@@ -719,7 +762,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _key(k: InputEventKey) -> void:
 	if k.keycode == KEY_ESCAPE:
-		if held >= 0:
+		if settings.open:
+			settings.open = false
+		elif held >= 0:
 			held = -1
 		elif mode != "":
 			mode = ""
@@ -734,23 +779,20 @@ func _key(k: InputEventKey) -> void:
 	if k.keycode == KEY_F10:
 		set_rich(not Rich.on)
 		return
-	if k.keycode == KEY_F11:
-		var full := get_window().mode == Window.MODE_FULLSCREEN
-		get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN
-		return
 	if menu:
 		return
 	if k.keycode == KEY_A and (k.ctrl_pressed or k.meta_pressed):
 		_select_all()
+		return
+	if k.keycode == Settings.attack_key():
+		if not selected.is_empty():
+			mode = "attack"
 		return
 	match k.keycode:
 		KEY_Q:
 			_ability()
 		KEY_L:
 			_load()
-		KEY_F:
-			if not selected.is_empty():
-				mode = "attack"
 		KEY_H:
 			_hold()
 		KEY_E:
@@ -1247,9 +1289,8 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			_page = int(action.substr(5))
 		elif action.begins_with("speed:"):
 			speed = SPEEDS[int(action.substr(6))]
-		elif action.begins_with("zoom:"):
-			zoom_speed = int(action.substr(5))
-			zoom_picked.emit(zoom_speed)
+		elif settings.act(action):
+			return action
 		match action:
 			"roll": sim.roll()
 			"reroll": sim.reroll()
@@ -1464,7 +1505,7 @@ func _draw() -> void:
 
 func _draw_board() -> void:
 	# Shake moves the board by whole screen pixels.
-	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake))
+	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake * Settings.get_value("shake") / 10.0))
 	draw_set_transform_matrix(base)
 	fx.base = base
 	atk.view = Rect2(-pan / zoom, screen.size / zoom).grow(TILE * 4.0)
@@ -1629,6 +1670,7 @@ func _draw_circle_aim() -> void:
 ## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none
 ## hides one; flyers' bars go with the flyers, over everything on the ground.
 func _draw_bars(air: bool) -> void:
+	var hurt_only: bool = Settings.get_value("hp_bars") == "hurt"
 	if not air:
 		var hk: float = sim.hive_hp / float(D.HIVE_HP)
 		var hd := Sprites.dims("hive", TILE * 0.9)
@@ -1645,7 +1687,8 @@ func _draw_bars(air: bool) -> void:
 		var d := _unit_dims(u)
 		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + 2 * T + Rich.head(u.get("look", u.kind)))
 		var k: float = u.hp / u.max_hp
-		_hp_bar(top, maxf(10 * T, d.x * 0.7), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+		if k < 1.0 or not hurt_only:
+			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
@@ -1654,7 +1697,8 @@ func _draw_bars(air: bool) -> void:
 			continue
 		var d := _bug_dims(b)
 		var top := _middle(b, _bug_air(b)) - Vector2(0, d.y * 0.5 + 2 * T)
-		_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
+		if b.hp < b.max_hp or not hurt_only:
+			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
 			kits.mark_bug(self, b, top)
 
@@ -2391,20 +2435,18 @@ func _unit_tile(r: Rect2, u: Dictionary) -> void:
 
 
 func _draw_menu() -> void:
+	if settings.open:
+		settings.draw(ui, screen, _mouse, _hits)
+		return
 	var s := screen
 	ui.draw_rect(s, Color(Ui.BG, 0.82))
 	_hits.append([s, "modal"])
 	var c := s.get_center()
-	Ui.panel(ui, Rect2(c - Vector2(190, 180), Vector2(380, 408)))
-	Ui.text(ui, c + Vector2(0, -132), "Paused", Ui.HEAD, Ui.TEXT)
-	var rows := [["Resume", "resume"], ["Restart", "restart"], ["Leave", "leave"]]
+	Ui.panel(ui, Rect2(c - Vector2(190, 200), Vector2(380, 400)))
+	Ui.text(ui, c + Vector2(0, -156), "Paused", Ui.HEAD, Ui.TEXT)
+	var rows := [["Resume", "resume"], ["Settings", "settings"], ["Restart", "restart"], ["Leave", "leave"]]
 	for i in rows.size():
-		_button(Rect2(c + Vector2(-140, -86 + i * 76), Vector2(280, 60)), rows[i][0], rows[i][1], i == 0)
-	Ui.text(ui, c + Vector2(-140, 174), "Zoom speed", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	for i in range(1, ZOOM_SPEEDS + 1):
-		var step := Rect2(c + Vector2(-8 + (i - 1) * 16.5, 162), Vector2(14, 24))
-		Ui.slot(ui, step, Ui.INK, Ui.ACCENT if i <= zoom_speed else Ui.EMPTY)
-		_hits.append([step.grow_individual(2, 8, 2, 8), "zoom:%d" % i])
+		_button(Rect2(c + Vector2(-140, -112 + i * 74), Vector2(280, 60)), rows[i][0], rows[i][1], i == 0)
 
 
 ## A leaf over each room a Heartwood has rooted.

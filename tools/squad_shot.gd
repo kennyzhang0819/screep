@@ -7,7 +7,7 @@ extends SceneTree
 ## list of kinds), two of that kind join the front room and are selected (the paths panel shows for
 ## one kind); `siege` sieges them. `art=DIR` reads pixel art from DIR instead of art/pixel; `style=old` draws the old art; `zoom=Z` picks the nearest
 ## pixel-perfect zoom and centres the last room; `shop=1` opens the shop;
-## `menu=1` opens the Escape menu; `mouse=X,Y` rests the pointer there (HUD units, 1280 by 720), so
+## `menu=1` opens the Escape menu; `settings=TAB` the settings page (also over `title`); `mouse=X,Y` rests the pointer there (HUD units, 1280 by 720), so
 ## buttons light up and tooltips show; `win=WxH` sets the window's size.
 
 const View := preload("res://view/squad_view.gd")
@@ -49,6 +49,7 @@ func _initialize() -> void:
 		var title: Node2D = Title.new()
 		root.add_child(title)
 		title._hover = _mouse()
+		_open_settings(title)
 		for i in 30:
 			await process_frame
 		await RenderingServer.frame_post_draw
@@ -129,8 +130,14 @@ func _mouse() -> Vector2:
 	return Vector2(float(xy[0]), float(xy[1]))
 
 
+func _open_settings(v: Node2D) -> void:
+	v.settings.open = opts.has("settings")
+	v.settings.tab = String(opts.get("settings", "Video")).capitalize()
+
+
 func _save(v: Node2D, out: String) -> void:
-	v.menu = opts.has("menu")
+	v.menu = opts.has("menu") or opts.has("settings")
+	_open_settings(v)
 	v._mouse = _mouse()
 	for i in 30:
 		v._animate(Squad.DT)

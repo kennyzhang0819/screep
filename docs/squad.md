@@ -232,7 +232,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Shift adds to or toggles the selection.
 - **Orders:**
   - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
-  - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; F then a click attack-moves, on the key only.
+  - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; A then a click attack-moves (F in the WASD scheme), on the key only.
   - Abilities that take one body (`Squad.SINGLE`: lift, abduct, sun cannon, take over, copy) and a transport's Load (L) catch the one nearest the pointer (`_snap`), drawn in brackets, green when it can be taken and red when it is out of reach. A click that does nothing leaves the order waiting.
   - The command card (bottom right) shows the lead kind's ability (Q), mode (E), its way across rooms (R: Unload or Tunnel, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
   - Shift with any order queues it. A click leaves a marker that is gone within half a second; there are no path lines.
@@ -251,7 +251,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Each hit has a short wind-up; moving away during it cancels the hit. Moving after it costs nothing, so stutter-stepping works.
 - **Abilities:** Q uses the lead kind's ability. An aimed ability is cast by the one ready unit nearest the click. Shift keeps the cast cursor. E switches the lead kind's mode (siege) for every selected unit of that kind.
 - **Paths:** with one kind selected, its paths fill the command card's bottom row; a click buys that path for every selected unit you can afford. Hovering a selected unit's tile shows its description.
-- **Title page:** Play starts a run, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
+- **Title page:** Play starts a run, Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
 - **Rooms:** Tab (Shift+Tab back) goes from room to room.
 - **HUD:** hit points show over every unit and bug. The shop is at the top left under the round, the selection in the middle of the bottom edge (`centred`). The selected units sit as tiles there, 20 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead (`view/card.gd`); the command card is separate, at the bottom right. The card has the unit's name, health, damage as it stands (buffs and mode counted, and any bonus against a weight), what its attack hits, rate, range, speed, armor, tags, and a chip for every effect on it (green helps, red hurts) with its strength and the seconds left; hovering a chip says what it does.
 - **Looking at a structure:** a click on the crystal, a turret, a piece of wall, a placed artifact or the spawner shows the same card (`_structure_under`; `view/card.gd`). Troops and zombies under the pointer go first. A turret also shows its range, the spawner the kinds of zombie its round sends. Structures take no orders and are never in a selection with troops.
@@ -261,8 +261,21 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 - **Camera and other keys:**
   - Ctrl or Cmd with a click on a unit, or a double click, selects every unit of its kind in view; on a tile of the selection panel, those of its kind in the selection. Ctrl or Cmd + A selects all of ours (as F2 does).
   - F2 selects everything, Space jumps to the busiest room.
-  - WASD, the arrow keys or a middle-drag pan; the wheel, a two-finger scroll or a pinch zooms one pixel-perfect step at a time.
+  - The pointer at the screen's edge pans, or WASD in the other control scheme; the arrow keys and a middle-drag pan in both; the wheel, a two-finger scroll or a pinch zooms one pixel-perfect step at a time.
   - P pauses.
+
+## Settings
+
+One page, opened from the title page or the Escape menu, with four tabs. A change acts at once and is kept in `user://settings.cfg`; Defaults puts the open tab back.
+
+- **Video:** display (window, borderless, fullscreen), monitor, resolution, V-Sync, frame limit, FPS counter, brightness. Resolution is the window's size; fullscreen always runs at the monitor's own, so the pixel art stays sharp.
+- **Audio:** master, music, effects and interface volume, and mute in the background. The game has no sounds yet: the volumes are the audio buses `Master`, `Music`, `Effects` and `Interface`, so play each sound on the bus it belongs to.
+- **Game:** screen shake, health bars (always, or only when hurt), pause in the background.
+- **Controls:** the scheme, scroll and zoom speed, invert zoom, mouse lock (off, in fullscreen, always; never while a menu is open), and the scheme's keys.
+  - **Screen edge** (default): the pointer at the edge of the screen scrolls the map; A attacks.
+  - **WASD:** those keys scroll it, the edge does nothing; F attacks.
+
+A new setting is an entry in `ALL` in `view/settings.gd`; the page draws itself from that list. Read it with `Settings.get_value(key)`, or handle it in `apply` if the engine has to be told.
 
 ## Crossing rooms
 
@@ -287,13 +300,13 @@ The tunables are in `sim/squad_defs.gd` under "Crossing rooms". Units undergroun
 - **Art:** pixel art, see below. Kinds without a PNG fall back to Fluent Emoji flat (`art/fluent/`, loaded by `view/fluent.gd`): units name their emoji in their pack file; bugs, turrets and the hive are mapped in `view/sprites.gd`.
 - **Tests:** `tests/squad_check.gd` checks layouts, artifacts, features, unlocks, the rules, the gacha, packs, paths, modes, passives, a full scripted run (`-- full`), the job of each unit, the controls, artifact and unlock picks through the real view, pixel art sizing, fallback, zoom steps and flyer picking, and the title page and Escape menu through the real main scene.
 - **Balance:** `godot --headless --path . -s tools/squad_trace.gd -- [seed] [starter]` prints the bot's run round by round. `tools/squad_balance.gd` prints how many waves an idle, casual (`sim/squad_bot.gd`) or strong (`sim/squad_pro.gd`) scripted player holds in each round.
-- **Screenshots:** `godot --path . -s tools/squad_shot.gd -- out.png [title|draft|unlock|layout,layout,...] [bot_seconds] [kind,kind...] [siege]`; its header lists the rest (`shop=`, `menu=`, `mouse=`, `win=`).
+- **Screenshots:** `godot --path . -s tools/squad_shot.gd -- out.png [title|draft|unlock|layout,layout,...] [bot_seconds] [kind,kind...] [siege]`; its header lists the rest (`shop=`, `menu=`, `settings=`, `mouse=`, `win=`).
 
 ## Pixel art
 
 - **Files:** `art/pixel/<kind>.png`, named by the exact kind id (`guard`, `basic` for the zombie, `lightning` for the turret, `hive`, `shrine` for the feature), facing right, transparent background. An optional `<kind>_1.png` is the walk frame, swapped in while the unit walks; art without one hops one art pixel instead. Any kind without a file falls back to its emoji, so art can land a kind at a time. `art/pixel` has a `.gdignore`: the PNGs are read as bytes at runtime (`Sprites.pixel`), so an export must pack the folder explicitly.
 - **Size:** one art pixel is 3 board units (`Sprites.TEXEL`, TILE / 16) for every sprite, so all art shares one resolution on screen: a 16 px troop covers one tile, a 24 px hero 1.5, a 32 px giant 2, a 48 px ship 3. The canvas size sets drawn size, not the body radius (`Sprites.dims`, `Sprites.pixel_rect`). Sprites only mirror to face left or right; sprites, rings, bars and effects move by screen pixels, never by art pixels, and bodies are drawn between their last two ticks so they glide at any frame rate; a tilt becomes a lean of up to two art pixels. Melee art carries its own blade, so only the slash crescent is drawn over it (in art pixels).
-- **Camera:** the wheel, a two-finger scroll or a pinch glides the zoom between 0.3 and 2 around the pointer. The Escape menu's zoom speed (1 to 9, 5 by default, saved in `user://settings.cfg`) scales it, each step half as fast again. A view starts at a zoom where an art pixel is a whole number of screen pixels (`levels_for`). The board's position is rounded to screen pixels, so nothing shimmers while panning, and pixel textures carry nearest filtering themselves (a `CanvasTexture`).
+- **Camera:** the wheel, a two-finger scroll or a pinch glides the zoom between 0.3 and 2 around the pointer. The zoom speed setting (1 to 9, 5 by default, saved in `user://settings.cfg`) scales it, each step half as fast again. A view starts at a zoom where an art pixel is a whole number of screen pixels (`levels_for`). The board's position is rounded to screen pixels, so nothing shimmers while panning, and pixel textures carry nearest filtering themselves (a `CanvasTexture`).
 - **Board shapes:** `view/pix.gd` draws everything else in art pixels of the same size, counted from each shape's own place so it glides as it moves: room floors as a faint 16 px checker with specks, rooms with square corners and a hard drop shadow, rock with a darker face over floor, plinths, sandbags, tar, high ground and the shrine circle as pixel tiles, turret and siege plates (a 16 px plate, lighter than the floor), ground shadows, 1 art pixel HP bars in a dark frame, selection rings as flat pixel ellipses at the feet, click markers, and every effect (`view/fx.gd`: rings, bursts, sparks, shards, bolts, beams, cones in three flat bands, claws, smoke as flat discs).
 - **Flyers:** a unit (or bug) with `air` hovers 10 art pixels above its ground point, bobbing one art pixel slowly. Its shadow stays on the ground, smaller and darker than a walker's, with its selection ring around it, and a thin solid drop line joins the two, so the gap reads as height at a glance. Flyers and their bars draw after every ground body and bar. Clicks and boxes hit a flyer where it is drawn.
 - **HUD:** cards, buttons, slots, bars and tooltips are pixel art as well, drawn by `view/ui.gd` in UI pixels (`Ui.P`, two screen pixels at 1280×720): stepped corners, a one-pixel outline, a light top edge, a dark bottom one and a hard shadow. Text is a bitmap font drawn in `view/font.gd`; only tooltip sentences use the system font, which reads better that small. Unit icons in the HUD (selection tiles, path buttons, shop, unlock picks, artifact cards) use the pixel art at a whole number of screen pixels per art pixel.

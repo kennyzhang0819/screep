@@ -13,6 +13,7 @@ const Rich := preload("res://view/rich.gd")
 const Flair := preload("res://view/flair.gd")
 const Pix := preload("res://view/pix.gd")
 const Progress := preload("res://view/progress.gd")
+const Settings := preload("res://view/settings.gd")
 const App := preload("res://view/app.gd")
 const Horde := preload("res://sim/horde.gd")
 const Letters := preload("res://view/font.gd")
@@ -2446,10 +2447,10 @@ func check_controls() -> void:
 	sim.order([mover.id], "stop")
 	await tap_action(v, "hold")
 	expect(mover.order.type == "hold", "and so does the Hold button")
-	await key(KEY_F, false)
+	await key(KEY_A, false)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c0), true)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c0), false)
-	expect(mover.order.type == "attack_move" and v.mode == "", "F then a click attack-moves")
+	expect(mover.order.type == "attack_move" and v.mode == "", "A then a click attack-moves")
 	v.selected = ids.duplicate()
 	sim.state = "build"
 	sim._queue.clear()
@@ -2488,6 +2489,34 @@ func check_controls() -> void:
 	v.focus = 1
 	await key(KEY_TAB, false)
 	expect(v.focus_room() == 0, "Tab cycles the focused room")
+	# The two control schemes.
+	v.selected = [tank.id]
+	v.mode = ""
+	await key(KEY_F, false)
+	expect(v.mode == "", "F is no attack key when the screen's edge scrolls")
+	var mid: Vector2 = v.screen.get_center()
+	await motion(v, mid)
+	expect(v._scroll_dir() == Vector2.ZERO, "a pointer in the middle leaves the map alone")
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2.ONE]:
+		await motion(v, mid + side * (v.screen.size / 2.0 - Vector2.ONE * 2.0))
+		expect(v._scroll_dir() == -side, "the screen's edge scrolls that way %s" % side)
+	v._box = {"from": mid, "to": mid, "shift": false, "double": false}
+	var was_pan: Vector2 = v.pan
+	v._scroll(Vector2.RIGHT, 0.05)
+	expect(v.pan != was_pan and (v._box.from - mid).is_equal_approx(v.pan - was_pan), "a selection box stays on its ground as the map scrolls")
+	v._box = {}
+	v.menu = true
+	expect(v._scroll_dir() == Vector2.ZERO, "nothing scrolls behind the menu")
+	v.menu = false
+	Settings._values.scheme = "wasd"
+	expect(v._scroll_dir() == Vector2.ZERO, "in the WASD scheme the edge does nothing")
+	await key(KEY_A, false)
+	expect(v.mode == "", "nor does A attack")
+	await key(KEY_F, false)
+	expect(v.mode == "attack", "but F does")
+	v.mode = ""
+	Settings._values.clear()
+	await motion(v, mid)
 	# The admin panel and its speed dial.
 	await key(KEY_S, false)
 	expect(not v.admin, "S alone does nothing")
@@ -2671,7 +2700,7 @@ func check_enemy_card() -> void:
 	var was: Dictionary = g.order.duplicate()
 	await mouse(v, MOUSE_BUTTON_RIGHT, on.call(z) + Vector2(60, 60), true)
 	await key(KEY_H, false)
-	await key(KEY_F, false)
+	await key(KEY_A, false)
 	expect(g.order == was and v.mode == "" and v.watched == z.id, "orders do nothing while one is looked at")
 	z.slow = 0.4
 	z.slow_t = 2.0
@@ -2698,7 +2727,7 @@ func check_enemy_card() -> void:
 	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, z.pos), true)
 	expect(g.order.type == "attack" and g.order.target == z.id and v.selected == [g.id], "a right-click still attacks it")
 	sim.order([g.id], "stop")
-	await key(KEY_F, false)
+	await key(KEY_A, false)
 	await click.call(hud(v, z.pos))
 	expect(g.order.type == "attack" and g.order.target == z.id and v.watched == -1 and v.selected == [g.id], "and so does F and a click")
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, g.pos) - Vector2(60, 60), true)
@@ -3118,7 +3147,7 @@ func check_pixel_art() -> void:
 	var far: float = near / v.zoom
 	v.set_zoom(near)
 	near = v.zoom
-	v.zoom_speed = 2
+	Settings._values.zoom_speed = 2
 	for i in 12:
 		var scroll := InputEventPanGesture.new()
 		scroll.delta = Vector2(0, 0.5)
@@ -3127,6 +3156,7 @@ func check_pixel_art() -> void:
 	for i in 60:
 		v._process(1.0 / 60.0)
 	expect(v.zoom < near and near / v.zoom < 1.0 + (far - 1.0) * 0.5, "a lower zoom speed zooms less")
+	Settings._values.clear()
 	# At 120 frames a second a walking unit is drawn farther along every frame, never in jumps.
 	var walker: Dictionary = v.sim._add_unit("guard", v.sim.rooms[0].centre - Vector2(3, 0), 1, 0)
 	v.sim.order([walker.id], "move", walker.pos + Vector2(6, 0))
@@ -3159,16 +3189,20 @@ func check_pixel_art() -> void:
 func check_title() -> void:
 	var dir := "user://title_check/"
 	DirAccess.make_dir_recursive_absolute(dir)
-	var kept := [Progress.path, App.settings]
+	var kept := [Progress.path, Settings.path]
 	Progress.path = dir + "progress.cfg"
-	App.settings = dir + "settings.cfg"
+	Settings.path = dir + "settings.cfg"
 	DirAccess.remove_absolute(Progress.path)
-	DirAccess.remove_absolute(App.settings)
+	DirAccess.remove_absolute(Settings.path)
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
 	for i in 4:
 		await process_frame
 	expect(app.current == "title", "the game opens on the title page")
+	await tap_action(app.screen, "settings")
+	expect(app.screen.settings.open, "the title page opens the settings too")
+	await tap_action(app.screen, "close")
+	expect(not app.screen.settings.open, "and Back closes them")
 	await swap_by(app.screen, "squad")
 	await process_frame
 	expect(app.current == "squad" and app.screen.sim.state == "build", "Play starts a squad run")
@@ -3179,9 +3213,30 @@ func check_title() -> void:
 	await key(KEY_ESCAPE, false)
 	expect(run.menu, "Escape opens the menu")
 	var cfg := ConfigFile.new()
-	await tap_action(run, "zoom:3")
-	cfg.load(App.settings)
-	expect(run.zoom_speed == 3 and int(cfg.get_value("view", "zoom_speed", -1)) == 3, "a zoom speed picked in the menu is kept in the settings file")
+	await tap_action(run, "settings")
+	for tab: String in Settings.TABS:
+		await tap_action(run, "tab:" + tab)
+		await process_frame
+		var shown: Array = run._hits.map(func(h: Array) -> String: return String(h[1]).get_slice(":", 1))
+		expect(Settings.ALL.keys().all(func(k: String) -> bool: return Settings.ALL[k].tab != tab or k in shown or not Settings.usable(k)), "the %s tab has all its settings" % tab)
+	await tap_action(run, "dial:zoom_speed:3")
+	cfg.load(Settings.path)
+	expect(Settings.get_value("zoom_speed") == 3 and int(cfg.get_value("view", "zoom_speed", -1)) == 3, "a zoom speed picked in the menu is kept in the settings file")
+	await tap_action(run, "pick:scheme:1")
+	Settings.load_file()
+	expect(not Settings.edge_scroll() and Settings.attack_key() == KEY_F, "so is the control scheme, and WASD attacks with F")
+	await tap_action(run, "reset")
+	expect(Settings.edge_scroll() and Settings.get_value("zoom_speed") == 5, "Defaults puts the tab back")
+	await tap_action(run, "tab:Audio")
+	await tap_action(run, "dial:music:0")
+	expect(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) < -60.0, "a volume reaches its audio bus")
+	cfg.set_value("controls", "scheme", "nonsense")
+	cfg.set_value("game", "shake", 99)
+	cfg.save(Settings.path)
+	Settings.load_file()
+	expect(Settings.edge_scroll() and Settings.get_value("shake") == 10, "a broken settings file falls back to the defaults")
+	await key(KEY_ESCAPE, false)
+	expect(run.menu and not run.settings.open, "Escape goes back from the settings to the menu")
 	await tap_action(run, "resume")
 	expect(not run.menu, "Resume closes it")
 	run.menu = true
@@ -3191,7 +3246,8 @@ func check_title() -> void:
 	expect(app.current == "title", "Leave goes back to the title page")
 	app.queue_free()
 	Progress.path = kept[0]
-	App.settings = kept[1]
+	Settings.path = kept[1]
+	Settings._values.clear()
 	# Names are drawn with the HUD's own letters, so each needs one.
 	var names: Array = D.UNITS.values().map(func(u: Dictionary) -> String: return u.name)
 	names.append_array(D.ARTIFACTS.values().map(func(a: Dictionary) -> String: return a.name))

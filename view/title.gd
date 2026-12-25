@@ -8,6 +8,7 @@ const Pix := preload("res://view/pix.gd")
 const Fx := preload("res://view/fx.gd")
 const Sprites := preload("res://view/sprites.gd")
 const RichFloor := preload("res://view/rich_floor.gd")
+const SettingsMenu := preload("res://view/settings_menu.gd")
 const RichFight := preload("res://view/title_fight.gd")
 
 signal chose(action: String) # "squad" (a squad defense run) or "quit"
@@ -28,6 +29,7 @@ const BLAST := {"howitzer": 1.4, "dragon": 1.2} # how far each of these shots bu
 
 var screen := Rect2()
 var _hits: Array = []
+var settings := SettingsMenu.new()
 var _hover := Vector2.INF
 var _time := 0.0
 var _scene: Node2D
@@ -84,12 +86,12 @@ func _floor_y() -> float:
 
 func button_rect(i: int) -> Rect2:
 	var size := Vector2(280, 64) if i == 0 else Vector2(280, 48)
-	return Rect2(Vector2(screen.get_center().x - size.x / 2.0, _name_y() + 82 + i * 78), size)
+	return Rect2(Vector2(screen.get_center().x - size.x / 2.0, _name_y() + [80, 154, 212][i]), size)
 
 
 ## The middle of the name's capitals: name and buttons sit together above the room.
 func _name_y() -> float:
-	return maxf(70.0, (screen.position.y + _floor_y()) / 2.0 - 82.0)
+	return maxf(70.0, (screen.position.y + _floor_y()) / 2.0 - 109.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -97,10 +99,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
 		_hover = at
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			for h: Array in _hits:
-				if h[0].has_point(at):
-					chose.emit(h[1])
-					return
+			var action := _under(at)
+			if not settings.act(action) and action in ["squad", "quit"]:
+				chose.emit(action)
+		elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _under(at).begins_with("dial:"):
+			settings.act(_under(at))
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		settings.open = false
+
+
+## The action of the button at `at`, the last drawn first, or "".
+func _under(at: Vector2) -> String:
+	for i in range(_hits.size() - 1, -1, -1):
+		if _hits[i][0].has_point(at):
+			return _hits[i][1]
+	return ""
 
 
 func _draw() -> void:
@@ -114,11 +127,13 @@ func _draw() -> void:
 	for y in [2, 1]:
 		Ui.text(self, at + Vector2(0, y * p), "Screep", 6.0, Ui.ACCENT)
 	Ui.text(self, at, "Screep", 6.0, Color.WHITE)
-	for i in 2:
+	for i in 3:
 		var r := button_rect(i)
 		var main := i == 0
-		Ui.button(self, r, "Play" if main else "Quit", main, r.has_point(_hover), true, Ui.HEAD if main else Ui.BODY)
-		_hits.append([r, "squad" if main else "quit"])
+		Ui.button(self, r, ["Play", "Settings", "Quit"][i], main, r.has_point(_hover) and not settings.open, true, Ui.HEAD if main else Ui.BODY)
+		_hits.append([r, ["squad", "settings", "quit"][i]])
+	if settings.open:
+		settings.draw(self, screen, _hover, _hits)
 
 
 # --- the fight ---
