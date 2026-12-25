@@ -148,7 +148,7 @@ static func _discord(t: SceneTree) -> void:
 
 ## The odd ones: one that bursts, one that spits, one in the air, one that smashes.
 static func _discord_kinds(t: SceneTree) -> void:
-	for kind: String in D.BUGS:
+	for kind: String in D.run_bugs():
 		var sim := _wave(t)
 		var c: Vector2 = sim.rooms[2].centre
 		var u := _put(sim, "discord_lily", c + Vector2(-6, 0))

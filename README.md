@@ -1,8 +1,11 @@
 # Screep
 
-A squad defense roguelike in pixel art. Draft a room, fill it with a random army, and hold the chain against waves of zombies walking for your hive. Command the squad like an RTS, spend chips on heroes, troops and upgrades, and add another room after every round.
+A pixel art RTS against hordes of zombies, with two modes:
 
-The rules, controls and how to add units and rooms are in [docs/squad.md](docs/squad.md); how the art is drawn is in [docs/pixel-art.md](docs/pixel-art.md).
+- **Missions:** pick one of three commanders, mine, build, and take the Lantern down its rails to the Wound the dead climb out of. It rolls by day; by night they come for its light. About 20 minutes. See [docs/missions/design.md](docs/missions/design.md).
+- **Squad run:** a roguelike. Fill rooms with a random army and hold them against six rounds of waves, spending chips on rolls, heroes and upgrades. See [docs/squad.md](docs/squad.md).
+
+How the art is drawn is in [docs/rich-style.md](docs/rich-style.md).
 
 ## Run it yourself
 
@@ -11,7 +14,8 @@ Needs [Godot 4.8](https://godotengine.org/download).
 ```
 godot --path .                                            # play
 godot --path . -e                                         # open the Godot editor
-godot --headless --path . -s tests/squad_check.gd         # rules and controls check
+godot --headless --path . -s tests/squad_check.gd         # rules and controls check, squad run
+godot --headless --path . -s tests/mission_check.gd       # the same for missions
 godot --path . -s tools/squad_shot.gd -- out.png title    # save a screenshot
 python -I tools/pixel/roster.py                           # redraw the unit art (pip install pillow)
 ```

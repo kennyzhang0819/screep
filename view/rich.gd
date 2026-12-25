@@ -11,7 +11,8 @@ const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": 
 const DIRS := 9 # directions of a turned effect, from straight up to straight down
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
-	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more"] # manifests of kinds
+	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "missions",
+	"decor_land", "decor_ruins", "decor_works"] # manifests of kinds
 const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "structures"] # manifests of effect sheets
 
 const SAME := {"slinger": "basic_b"} # a kind drawn with another's sheets

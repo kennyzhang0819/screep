@@ -395,9 +395,14 @@ func set_zoom(z: float) -> void:
 	_clamp()
 
 
+func _new_sim(game_seed: int) -> Squad:
+	var s := Squad.new()
+	s.start(game_seed, unlocked)
+	return s
+
+
 func restart(game_seed := 0) -> void:
-	sim = Squad.new()
-	sim.start(game_seed if game_seed != 0 else randi(), unlocked)
+	sim = _new_sim(game_seed if game_seed != 0 else randi())
 	_reported = false
 	_offer = []
 	_picks_left = 0
@@ -451,17 +456,26 @@ func board_at(hud: Vector2) -> Vector2:
 	return (hud - position) / zoom / TILE # position, not pan: the board is drawn on whole pixels
 
 
+## The part of the screen no panel hides: its middle is the middle of the view.
+func _open_view() -> Rect2:
+	return screen
+
+
 func look_at_tile(at: Vector2) -> void:
 	_zoom_to = zoom
-	pan = screen.get_center() - at * TILE * zoom
+	pan = _open_view().get_center() - at * TILE * zoom
 	_clamp()
 
 
-func _clamp() -> void:
+## How far the board can be panned: any part of the map can come to the middle.
+func _pan_limits() -> Rect2:
 	var map := Vector2(sim.size) * TILE * zoom
-	var lo := screen.get_center() - map
-	var hi := screen.get_center()
-	pan = pan.clamp(Vector2(minf(lo.x, hi.x), minf(lo.y, hi.y)), Vector2(maxf(lo.x, hi.x), maxf(lo.y, hi.y)))
+	return Rect2(_open_view().get_center() - map, map)
+
+
+func _clamp() -> void:
+	var far := _pan_limits()
+	pan = pan.clamp(far.position, far.end)
 	# On whole screen pixels, so art pixels never shimmer as the map slides.
 	var s := _stretch()
 	position = (pan * s).round() / s if not _levels.is_empty() else pan
@@ -865,12 +879,17 @@ func _key(k: InputEventKey) -> void:
 					g.append(id)
 			groups[n] = g
 		elif groups.has(n):
-			var live: Array = groups[n].filter(_there)
-			_choose(live)
-			_page = 0
-			if _last_group.n == n and _time - _last_group.t < 0.4 and not live.is_empty():
-				look_at_tile(_spot(live[0]))
-			_last_group = {"t": _time, "n": n}
+			_recall(n)
+
+
+## Selects a control group; twice in a row also looks at it.
+func _recall(n: int) -> void:
+	var live: Array = groups[n].filter(_there)
+	_choose(live)
+	_page = 0
+	if _last_group.n == n and _time - _last_group.t < 0.4 and not live.is_empty():
+		look_at_tile(_spot(live[0]))
+	_last_group = {"t": _time, "n": n}
 
 
 ## L: a transport waits for the troop it should fetch.
@@ -1265,8 +1284,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			var rad: float = (_site_reach(id) if site else float(D.stats(u.kind).r)) * TILE * zoom
 			if c.clamp(r.position, r.end).distance_to(c) <= rad:
 				(built if site else picked).append(id)
-		if picked.is_empty():
-			picked = built
+		picked = _boxed(picked, built, ctrl)
 	# Something of theirs is only looked at: it takes the place of our selection, but never joins it.
 	if not shift or _chosen().is_empty():
 		watched = foe
@@ -1281,6 +1299,11 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	else:
 		_choose(picked)
 		_page = 0
+
+
+## What a box that touches these units and structures takes.
+func _boxed(units: Array, built: Array, _all: bool) -> Array:
+	return built if units.is_empty() else units
 
 
 ## What a plain click at `p` (tiles) takes: a unit of ours, else a bug, else a structure, as an id.
@@ -1561,7 +1584,7 @@ func _draw_deck() -> void:
 	_fixed = []
 	if sim.rooms.is_empty():
 		return
-	_floor = {"deck": RichFloor.texture(RichFloor.paint(RichFloor.plan(sim)))}
+	_floor = {"deck": RichFloor.texture(_paint_deck())}
 	_terrain.draw_texture_rect(_floor.deck, map.grow(RichFloor.PAD * TILE), false)
 	for i in sim.feature.size():
 		var c := Vector2i(i % sim.size.x, i / sim.size.x)
@@ -1575,6 +1598,10 @@ func _draw_deck() -> void:
 				var h := absi(hash(c))
 				if h % 4 == 0 and sim.feature_at(Vector2(c + Vector2i.UP)) == "tar":
 					_fixed.append({"kind": "deck_bubble", "at": at, "fps": 5.0, "from": float(h % 40), "every": 24 + h / 7 % 16})
+
+
+func _paint_deck() -> Image:
+	return RichFloor.paint(RichFloor.plan(sim))
 
 
 ## The nest, the landing pads and whatever moves in the floor: one sprite each.
@@ -1734,8 +1761,7 @@ func _draw_board() -> void:
 	for q: Dictionary in _ruin:
 		if q.turret:
 			_draw_turret(q.body, base)
-	for t: Dictionary in sim.turrets:
-		_draw_turret(t, base)
+	_draw_turrets(base)
 	# Whoever is dug in lies in the floor: everyone else's shadow and body goes over it.
 	for u: Dictionary in sim.units + doomed:
 		if sim.under(u):
@@ -1749,22 +1775,7 @@ func _draw_board() -> void:
 			continue
 		_draw_shadow(stands(b), _bug_dims(b), 1.0 if _bug_up(b) else 0.0)
 	_draw_rings()
-	# The crystal is tall: whoever stands behind it goes first.
-	var rows: Array = [[], []]
-	for u: Dictionary in sim.units + doomed:
-		if kits.high(u) <= 0.0 and not sim.under(u):
-			rows[int(_before(u.pos))].append(u)
-	for b: Dictionary in sim.bugs:
-		if not _bug_up(b):
-			rows[int(_before(b.pos))].append(b)
-	for front in 2:
-		for x: Dictionary in _by_feet(rows[front]):
-			if x.has("rank"):
-				_draw_unit(x, base)
-			else:
-				_draw_bug(x, base)
-		if front == 0:
-			_draw_hive(base)
+	_draw_bodies(doomed, base)
 	anim.draw_claws(self, TILE)
 	_draw_bars(false)
 	for s: Dictionary in sim.shots:
@@ -1798,6 +1809,30 @@ func _draw_board() -> void:
 		elif mode == "circle":
 			_draw_circle_aim()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _draw_turrets(base: Transform2D) -> void:
+	for t: Dictionary in sim.turrets:
+		_draw_turret(t, base)
+
+
+## Everybody on the ground, and the crystal: it is tall, so whoever stands behind it goes first.
+func _draw_bodies(doomed: Array, base: Transform2D) -> void:
+	var rows: Array = [[], []]
+	for u: Dictionary in sim.units + doomed:
+		if kits.high(u) <= 0.0 and not sim.under(u):
+			rows[int(_before(u.pos))].append(u)
+	for b: Dictionary in sim.bugs:
+		if not _bug_up(b):
+			rows[int(_before(b.pos))].append(b)
+	for front in 2:
+		for x: Dictionary in _by_feet(rows[front]):
+			if x.has("rank"):
+				_draw_unit(x, base)
+			else:
+				_draw_bug(x, base)
+		if front == 0:
+			_draw_hive(base)
 
 
 ## What a click would do with the ability waiting for one: how far its caster reaches, and the spot, the
@@ -1870,15 +1905,7 @@ func _draw_circle_aim() -> void:
 func _draw_bars(air: bool) -> void:
 	var hurt_only: bool = Settings.get_value("hp_bars") == "hurt"
 	if not air:
-		var hk: float = sim.hive_hp / float(D.HIVE_HP)
-		var hd := Sprites.dims("hive", TILE * 0.9)
-		_hp_bar(px(sim.hive) - Vector2(0, 41 * T if Rich.has("hive") else maxf(hd.y * 0.5, TILE * 0.6) + 3 * T), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
-		for t: Dictionary in sim.turrets:
-			if t.hp < t.max_hp:
-				_hp_bar(px(t.pos) - Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.hp / t.max_hp, SELECT)
-			if t.has("max_life"):
-				# How long a built turret has left, under its plate.
-				_hp_bar(px(t.pos) + Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.life / t.max_life, Ui.ACCENT)
+		_draw_fixed_bars()
 	for u: Dictionary in sim.units:
 		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
@@ -1891,7 +1918,7 @@ func _draw_bars(air: bool) -> void:
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
 	for b: Dictionary in sim.bugs:
-		if _bug_up(b) != air or not _on_screen(b):
+		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue
 		var d := _bug_dims(b)
 		var top := _middle(b, _bug_air(b)) - Vector2(0, d.y * 0.5 + 2 * T)
@@ -1899,6 +1926,24 @@ func _draw_bars(air: bool) -> void:
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
 			kits.mark_bug(self, b, top)
+
+
+## Whether a bug shows no bar.
+func _quiet(_b: Dictionary) -> bool:
+	return false
+
+
+## The bars of what cannot move: the hive and the turrets.
+func _draw_fixed_bars() -> void:
+	var hk: float = sim.hive_hp / float(D.HIVE_HP)
+	var hd := Sprites.dims("hive", TILE * 0.9)
+	_hp_bar(px(sim.hive) - Vector2(0, 41 * T if Rich.has("hive") else maxf(hd.y * 0.5, TILE * 0.6) + 3 * T), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
+	for t: Dictionary in sim.turrets:
+		if t.hp < t.max_hp:
+			_hp_bar(px(t.pos) - Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.hp / t.max_hp, SELECT)
+		if t.has("max_life"):
+			# How long a built turret has left, under its plate.
+			_hp_bar(px(t.pos) + Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.life / t.max_life, Ui.ACCENT)
 
 
 func _busiest_room() -> int:
@@ -2463,18 +2508,7 @@ static func ability_name(id: String, kind: String) -> String:
 
 ## A tooltip above `r`: a title line and up to a few lines of text, kept on screen.
 func _draw_tip(r: Rect2, title: String, body: String) -> void:
-	var lines: Array = []
-	for part: String in body.split("\n", false):
-		lines.append_array(_wrap(part, TIP_W))
-	var w := Ui.text_w(title) + 28.0
-	for l: String in lines:
-		w = maxf(w, Ui.prose_w(l) + 28.0)
-	var h := 36.0 + lines.size() * 19.0
-	var at := Vector2(clampf(r.get_center().x - w / 2.0, screen.position.x + 8, screen.end.x - w - 8), r.position.y - h - 10)
-	Ui.box(ui, Rect2(at, Vector2(w, h)), Ui.CARD, 2, Ui.INK, 1, 2)
-	Ui.text(ui, at + Vector2(14, 19), title, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	for i in lines.size():
-		Ui.prose(ui, at + Vector2(14, 41 + i * 19), lines[i], Ui.MUTED)
+	Ui.tip(ui, screen, r, title, body, TIP_W)
 
 
 ## What a path changes, in a few words: the two biggest stat changes and a new trait or ability.
@@ -2706,14 +2740,7 @@ func _artifact_tip() -> void:
 
 
 func _wrap(s: String, w: float) -> Array:
-	var out: Array = [""]
-	for word in s.split(" "):
-		var line: String = (out[-1] + " " + word).strip_edges()
-		if Ui.prose_w(line) > w and out[-1] != "":
-			out.append(word)
-		else:
-			out[-1] = line
-	return out
+	return Ui.lines_of(s, w)
 
 
 ## Base kinds the player has, for the unlock offer.
@@ -2897,6 +2924,8 @@ func _draw_crossing_ground() -> void:
 		if not den.is_empty():
 			Pix.ring(self, stands(u), den.radius * TILE, Color(_col(u.kind), 0.45))
 	for a: Dictionary in sim.away:
+		if a.get("smoke", false):
+			continue
 		var k := clampf(1.0 - (a.t + lag) / a.time, 0.0, 1.0)
 		var p := px(a.from.lerp(a.to, k))
 		var dir: Vector2 = (a.to - a.from).normalized()

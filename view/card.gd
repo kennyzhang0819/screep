@@ -16,6 +16,7 @@ const WALL_SAYS := "Zombies have to break it or go round."
 
 var v: Node2D # the squad view
 var top := 0.0 # the upper edge of the card as last drawn
+var seat := Rect2() # where it has an area, the card fills it and draws no panel of its own
 var chips: Array = [] # what is shown: {rect, name, tip}, for tooltips
 
 
@@ -156,6 +157,9 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 	for st: Array in stats:
 		stats_w += Ui.text_w(st[0], Ui.TINY) + 6 + Ui.text_w(st[1], Ui.TINY) + 14
 	var inner := maxf(maxf(v.PANEL_W - TEXT_X - 14, stats_w), maxf(tags_w, maxf(Ui.text_w(name), Ui.text_w(hurts) if b.has("hp") else Ui.prose_w(hurts))))
+	var seated := seat.has_area()
+	if seated:
+		inner = seat.size.x - TEXT_X - 14
 	var rows := 1
 	var x := 0.0
 	var places: Array = []
@@ -163,13 +167,17 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 		var w := Ui.text_w(c.text, Ui.TINY) + 12
 		if x > 0.0 and x + w > inner:
 			rows += 1
-			x = 0.0
-		places.append(Rect2(x, (rows - 1) * ROW, w, 18))
+			x = tags_w + 8 if seated else 0.0
+		# A seated card cannot grow: its second row goes on after the tags, over the first, and that is all.
+		if seated and rows > 2:
+			break
+		places.append(Rect2(x, (rows - 1) * ROW * (-1.0 if seated else 1.0), w, 18))
 		x += w + 4
 	var size := Vector2(TEXT_X + inner + 14, HIGH + (rows - 1) * ROW)
-	var box := Rect2(Vector2(v.centred(size.x), screen.end.y - 20 - size.y), size)
+	var box := seat if seated else Rect2(Vector2(v.centred(size.x), screen.end.y - 20 - size.y), size)
 	top = box.position.y
-	Ui.panel(ui, box)
+	if not seated:
+		Ui.panel(ui, box)
 	v._hits.append([box, "panel"])
 	var pic := Rect2(box.position + Vector2(10, 12), Vector2(76, 76))
 	Ui.slot(ui, pic, edge)
@@ -199,7 +207,7 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 		x += r.size.x + 4
 	chips.clear()
 	var over := {}
-	for i in fx.size():
+	for i in places.size():
 		var c: Dictionary = fx[i]
 		var r := Rect2(at + places[i].position + Vector2(0, 111), places[i].size)
 		var col: Color = [Ui.BAD, Ui.FAINT, Ui.GOOD][int(c.good) + 1]

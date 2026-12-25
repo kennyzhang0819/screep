@@ -11,6 +11,7 @@ const FIELD := 270.0 # the width of a setting's control
 
 var open := false
 var tab := "Video"
+var keys: Array = [] # [what, key] pairs to list under Controls in place of a run's own
 
 
 ## Runs a button of the page; false when `action` is not one of its own.
@@ -100,10 +101,10 @@ func _arrow(ci: CanvasItem, c: Vector2, dir: int, col: Color) -> void:
 
 ## The keys of the picked scheme, in two columns.
 func _keys(ci: CanvasItem, at: Rect2) -> void:
-	var keys := Settings.keys()
-	var half := ceili(keys.size() / 2.0)
+	var list: Array = Settings.keys() if keys.is_empty() else [["Attack", OS.get_keycode_string(Settings.attack_key())]] + keys
+	var half := ceili(list.size() / 2.0)
 	var cw := (at.size.x - 32) / 2.0
-	for i in keys.size():
+	for i in list.size():
 		var p := at.position + Vector2((i / half) * (cw + 32), (i % half) * 24 + 12)
-		Ui.text(ci, p, keys[i][0], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-		Ui.text(ci, p + Vector2(cw, 0), keys[i][1], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.text(ci, p, list[i][0], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(ci, p + Vector2(cw, 0), list[i][1], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)

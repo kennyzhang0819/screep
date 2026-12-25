@@ -1,0 +1,49 @@
+{
+  "name": "The Fence",
+  "title": "Five outlaws, no army",
+  "rule": "Hires at most five outlaws, each a hero to promote and to equip. Whoever falls is back at the tavern soon.",
+  "color": "c98a4a",
+  "show": ["iron_sergeant", "harpooner", "fence", "fuse_sister", "grease_monk"],
+  "gang": {"slots": [0, 0, 150, 330, 540], "back": 40},
+  "start": {"chips": 350, "oil": 0, "workers": 10, "pumping": 2, "units": {"harpooner": 1}},
+  "worker": {"kind": "porter", "chips": 50, "time": 9, "n": 1, "build": "drop"},
+  "core": {"kind": "vault", "name": "Vault", "hp": 4000, "r": 1.6},
+  "works": {"kind": "tavern", "name": "Tavern", "desc": "Where outlaws are hired, and come back to when they fall.", "chips": 0, "time": 22, "hp": 1200, "r": 1.15, "max": 1},
+  "lab": {"kind": "chop_shop", "name": "Chop Shop", "desc": "Promotes and equips outlaws, and fixes up the guns.", "chips": 125, "time": 8, "hp": 900, "r": 1.1, "max": 2},
+  "roster": [
+    {"kind": "harpooner", "chips": 350, "time": 12,
+      "gear": {"name": "Long Winch", "text": "His hook stuns for {set.ability.stun} s within {set.ability.radius} tiles, and is ready again in {set.ability.cd} s.", "set": {"ability": {"radius": 2.8, "stun": 2.5, "cd": 7.0}}}},
+    {"kind": "grease_monk", "chips": 350, "time": 12,
+      "gear": {"name": "Second Barrel", "text": "{set.ability.max} pools at a time, {set.ability.radius} tiles wide, that burn for {set.ability.dps} damage a second.", "set": {"ability": {"max": 4, "radius": 3.2, "dps": 80, "cd": 7.0}}}},
+    {"kind": "fuse_sister", "chips": 350, "time": 12,
+      "gear": {"name": "Black Powder", "text": "Her bombs gather up to {set.ability.most} more damage, burst wider, and are ready again in {set.ability.cd} s.", "set": {"ability": {"most": 1400, "radius": 2.2, "grow": 2.4, "cd": 7.0}}}},
+    {"kind": "sage", "chips": 350, "time": 12,
+      "gear": {"name": "Great Ward", "text": "Shields everyone within {set.ability.radius} tiles, and each shield soaks {set.ability.soak} damage.", "set": {"ability": {"radius": 6.0, "soak": 300}}}},
+    {"kind": "night_agent", "chips": 350, "time": 12,
+      "gear": {"name": "Double Strings", "text": "A puppet fights for {set.ability.time} s and costs {set.ability.energy} energy.", "set": {"ability": {"time": 60.0, "energy": 35}}}},
+    {"kind": "warden", "chips": 400, "oil": 50, "time": 14,
+      "gear": {"name": "Gatehouse", "text": "His wall is {set.ability.len} tiles long, has {set.ability.hp} health and stands {set.ability.time} s.", "set": {"ability": {"len": 5.0, "hp": 4000, "time": 10.0}}}},
+    {"kind": "iron_sergeant", "chips": 450, "oil": 75, "time": 16,
+      "gear": {"name": "Great Bore", "text": "Reaches {boon.range} tiles farther and deals {boon.dmg%} more damage.", "boon": {"range": 3.0, "dmg": 0.3}}}
+  ],
+  "guns": [
+    {"kind": "laser", "name": "Laser", "chips": 130, "time": 4, "hp": 450, "power": 1.3},
+    {"kind": "lightning", "name": "Coil", "chips": 170, "oil": 40, "time": 5, "hp": 500, "power": 1.3}
+  ],
+  "powers": [
+    {"id": "getaway", "name": "Getaway", "icon": "icon_cloak", "cd": 50, "first": 30, "aim": true, "radius": 1.8, "time": 1.0, "heal": 0.25,
+      "text": "Every outlaw vanishes in smoke and steps out of it anywhere on the map, {heal%} healthier."},
+    {"id": "bribe", "name": "Bribe", "icon": "icon_coin", "cd": 55, "first": 90, "aim": true, "radius": 4.0, "time": 7, "more": 1.0,
+      "text": "Zombies within {radius} tiles of a spot turn on each other for {time} s."},
+    {"id": "summon", "name": "Stolen Cruiser", "kind": "cruiser", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60,
+      "text": "A cruiser nobody will miss fights anywhere on the map for {stay} s."}
+  ],
+  "ranks": [{"chips": 350, "oil": 100, "time": 20}, {"chips": 650, "oil": 200, "time": 25}],
+  "gear": {"chips": 800, "oil": 200, "time": 25},
+  "upgrades": [
+    {"id": "patch", "name": "House Doctor", "icon": "icon_mend", "back": 15, "regen": 4, "text": "Fallen outlaws are back in {back} s, and all of them heal {regen} health a second.",
+      "levels": [{"chips": 200, "oil": 75, "time": 45}]},
+    {"id": "guns", "name": "Hired Guns", "icon": "icon_build", "guns": 0.6, "text": "Turrets deal {guns%} more damage.",
+      "levels": [{"chips": 200, "oil": 100, "time": 45}]}
+  ]
+}

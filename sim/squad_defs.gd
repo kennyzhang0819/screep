@@ -166,6 +166,12 @@ const BUGS := {
 		"hp": 170.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.3, "r": 0.5, "weight": "light", "thrall": "thrall", "keeps": 5.0, "raise": {"n": 2, "every": 7.0, "reach": 5.0, "hp": 0.6, "time": 0.8}},
 	"hulk": {"name": "Hulk", "trick": "Smashes", "desc": "Its fists hit every ground unit within {smash} tiles of the target.",
 		"hp": 2400.0, "dmg": 80.0, "rate": 0.45, "reach": 0.4, "speed": 0.95, "r": 1.35, "weight": "heavy", "armor": 8.0, "thrall": "thrall_brute", "smash": 1.5},
+	# Only missions send these two (docs/missions/design.md).
+	"gravemaw": {"name": "Gravemaw", "trick": "Smashes, raises", "desc": "Smashes every ground unit within {smash} tiles of its target, and raises {raise.n} fallen light zombies every {raise.every} s.",
+		"mission": true, "hp": 9000.0, "dmg": 110.0, "rate": 0.45, "reach": 0.7, "speed": 0.9, "r": 1.3, "weight": "heavy", "armor": 6.0, "thrall": "thrall_brute", "smash": 2.2,
+		"raise": {"n": 4, "every": 8.0, "reach": 7.0, "hp": 0.6, "time": 0.8}},
+	"bell": {"name": "The Bell", "trick": "Tolls", "desc": "Stands still. As long as it tolls, the dead keep getting up round it.",
+		"mission": true, "hp": 2600.0, "dmg": 0.0, "rate": 1.0, "reach": 0.1, "speed": 0.0, "r": 0.9, "weight": "heavy", "armor": 3.0, "thrall": "thrall_brute", "still": true},
 }
 
 
@@ -219,6 +225,11 @@ static func load_room(path: String) -> void:
 	var rows: Array = data.rows
 	var id := path.get_file().get_basename()
 	ROOMS[id] = {"name": data.get("name", id), "rows": rows, "size": Vector2i(String(rows[0]).length(), rows.size())}
+
+
+## The kinds of zombie a run can send: those only missions send are left out.
+static func run_bugs() -> Array:
+	return BUGS.keys().filter(func(k: String) -> bool: return not BUGS[k].has("mission"))
 
 
 ## Every base kind (not a variant, nor one only hatched by others) in load order: what unlocks are made of.

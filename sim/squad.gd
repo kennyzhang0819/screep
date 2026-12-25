@@ -286,7 +286,25 @@ func lay_out(plan: Dictionary) -> void:
 ## Works out all that follows from which cells are floor: again when one is walled off during a run.
 func _route() -> void:
 	var n := size.x * size.y
-	_tight.resize(n)
+	_find_walls()
+	_fields.clear()
+	flow = _dijkstra(Vector2i(hive.floor()), -1, true)
+	for near: int in 2:
+		var aims := PackedVector2Array()
+		aims.resize(n)
+		for i in n:
+			var c := Vector2i(i % size.x, i / size.x)
+			if walkable(c):
+				var a := _next_cell(flow, c, true)
+				aims[i] = Vector2(a if near == 1 else _next_cell(flow, a, true)) + Vector2(0.5, 0.5)
+		_flow_aim[near] = aims
+	for r in rooms.size():
+		_find_mouth(r)
+
+
+## Which cells are close to rock, in the forms the walkers ask for.
+func _find_walls() -> void:
+	_tight.resize(size.x * size.y)
 	for yy in size.y:
 		for xx in size.x:
 			var shut := 0
@@ -302,19 +320,6 @@ func _route() -> void:
 	for yy in size.y:
 		for xx in size.x:
 			_rough[xx + 1 + (yy + 1) * w] = _tight[xx + yy * size.x] + _rough[xx + (yy + 1) * w] + _rough[xx + 1 + yy * w] - _rough[xx + yy * w]
-	_fields.clear()
-	flow = _dijkstra(Vector2i(hive.floor()), -1, true)
-	for near: int in 2:
-		var aims := PackedVector2Array()
-		aims.resize(n)
-		for i in n:
-			var c := Vector2i(i % size.x, i / size.x)
-			if walkable(c):
-				var a := _next_cell(flow, c, true)
-				aims[i] = Vector2(a if near == 1 else _next_cell(flow, a, true)) + Vector2(0.5, 0.5)
-		_flow_aim[near] = aims
-	for r in rooms.size():
-		_find_mouth(r)
 
 
 ## The rooms allies land in: every one but the passages.
@@ -480,6 +485,20 @@ func _flow_dir(p: Vector2, near := false) -> Vector2:
 		return Vector2.ZERO
 	var aim: Vector2 = _flow_aim[1 if near else 0][c.x + c.y * size.x]
 	return Vector2.ZERO if Vector2i(aim.floor()) == c else (aim - p).normalized()
+
+
+## Which way bug `b` goes with nobody to fight, and how far it still has to go. A mission's go where they are sent.
+func _way_on(b: Dictionary, near := false) -> Vector2:
+	return _flow_dir(b.pos, near)
+
+
+func _way_left(b: Dictionary) -> float:
+	return flow_at(b.pos)
+
+
+## Whether a bug does nothing at all this tick: a mission's sleepers.
+func _rests(_b: Dictionary, _s: Dictionary) -> bool:
+	return false
 
 
 func _field(to: Vector2i, room: int) -> PackedFloat32Array:
@@ -680,6 +699,16 @@ func ember_reach(u: Dictionary, s: Dictionary, b: Dictionary) -> float:
 		return 0.0
 	var m: Array = embers.get(room_at(u.pos) if u.air else u.room, {}).get(b.id, [])
 	return m[0] if not m.is_empty() and m[1] >= tick - 1 else 0.0
+
+
+## How much farther than it reaches a body looks about, and whether a turret that looks so far can hit `b`:
+## high ground in a mission.
+func _spare(_x: Dictionary) -> float:
+	return 0.0
+
+
+func _in_range(_t: Dictionary, _b: Dictionary, _far: float) -> bool:
+	return true
 
 
 ## The nearest marked bug that `u` reaches from where it stands.
@@ -1762,6 +1791,8 @@ func _move_bugs() -> void:
 		if b.stun > 0.0:
 			b.stun -= DT
 			continue
+		if _rests(b, s):
+			continue
 		if b.has("spell") and MORE.any(func(kit: GDScript) -> bool: return kit.spelled(self, b, s)):
 			continue
 		if b.get("fear", 0.0) > 0.0:
@@ -1769,7 +1800,7 @@ func _move_bugs() -> void:
 			b.fear -= DT
 			b.biting = false
 			b.stuck = false
-			var away_dir := -_flow_dir(b.pos)
+			var away_dir := -_way_on(b)
 			if away_dir != Vector2.ZERO:
 				b.aim = away_dir.angle()
 				_bug_step(b, away_dir * s.speed * DT)
@@ -1816,7 +1847,7 @@ func _move_bugs() -> void:
 			b.aim = (_next_stop(b) - b.pos).angle()
 			_bug_step(b, Vector2.from_angle(b.aim) * speed * DT)
 		elif not _dozes(b):
-			var dir := _flow_dir(b.pos)
+			var dir := _way_on(b)
 			if b.get("sidle", 0.0) > 0.0:
 				b.sidle -= DT
 				dir = dir.rotated(1.3 if b.id % 2 == 0 else -1.3)
@@ -1824,7 +1855,7 @@ func _move_bugs() -> void:
 				b.aim = dir.angle()
 			# Cut off at a sandbag corner, it heads for the next cell instead.
 			if not _bug_step(b, dir * speed * DT):
-				_bug_step(b, _flow_dir(b.pos, true) * speed * DT)
+				_bug_step(b, _way_on(b, true) * speed * DT)
 
 
 ## How fast a bug walks now, slows, tar and artifacts counted, but not its charge.
@@ -1992,6 +2023,8 @@ func _squad_body(id: int) -> Dictionary:
 func _radius(x: Dictionary) -> float:
 	if x.has("rank"):
 		return D.stats(x.kind).r
+	if x.has("wide"):
+		return x.wide
 	if x.has("life"):
 		return STONE_R if x.kind == "stone" else TURRET_R
 	return D.BUGS[x.kind].r
@@ -2531,7 +2564,7 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	if s.get("passive", {}).has("dive"):
 		return {} # a Dart Wasp picks its own (kit_beasts_more.gd)
 	var span := reach(u, s)
-	var look: float = span + s.r + (0.6 if o.type == "hold" else 2.0)
+	var look: float = span + s.r + (0.6 if o.type == "hold" else 2.0) + _spare(u)
 	if u.dash > 0.0 or u.dash_cd <= 0.0:
 		look = maxf(look, s.get("passive", {}).get("charge", {}).get("range", 0.0) + s.r + 0.6)
 	var least: float = s.get("min", 0.0) # a sieged gun cannot hit bugs this close
@@ -3137,12 +3170,17 @@ func _collide() -> void:
 	var start := PackedInt32Array()
 	start.resize(cells + 1)
 	start.fill(0)
+	var top := size.y # the rows anybody is in: the others stay 0, which reads as empty
+	var bottom := 0
 	for i in n:
 		var c := Vector2i(pos[i].floor())
-		var k: int = clampi(c.x, 0, size.x - 1) + clampi(c.y, 0, size.y - 1) * size.x
+		var y := clampi(c.y, 0, size.y - 1)
+		var k: int = clampi(c.x, 0, size.x - 1) + y * size.x
+		top = mini(top, y)
+		bottom = maxi(bottom, y)
 		cell[i] = k
 		start[k + 1] += 1
-	for k in cells:
+	for k in range(top * size.x, (bottom + 1) * size.x):
 		start[k + 1] += start[k]
 	var fill := start.duplicate()
 	var move := PackedVector2Array()
@@ -3251,6 +3289,7 @@ func _solid() -> void:
 	_wide.clear()
 	_whose.clear()
 	_bug_body.clear()
+	_widest = 1.0
 	var stand := _grid(cells) # what stops a bug
 	var stop := _grid(cells) # what stops a walking unit
 	var foes := _grid(cells) # the bugs, all that stops a unit its own side pushes
@@ -3296,7 +3335,7 @@ func _solid() -> void:
 	for i in bugs.size():
 		if theirs[i] >= 0:
 			var b: Dictionary = bugs[i]
-			ranks.append([-1.0 if b.biting else flow_at(b.pos), b.id, i])
+			ranks.append([-1.0 if b.biting else _way_left(b), b.id, i])
 	ranks.sort()
 	for q: Array in ranks:
 		var b: Dictionary = bugs[q[2]]
@@ -3313,9 +3352,11 @@ var _at := PackedVector2Array()
 var _wide := PackedFloat64Array()
 var _whose: Array = []
 var _bug_body := PackedByteArray()
+var _widest := 1.0
 
 
 func _body(x: Dictionary, r: float, bug: bool) -> int:
+	_widest = maxf(_widest, r)
 	_at.append(x.pos)
 	_wide.append(r)
 	_whose.append(x)
@@ -3349,9 +3390,9 @@ func _put(grid: Array, i: int) -> void:
 func _clear_of(x: Dictionary, r: float, grid: Array, bug: bool) -> void:
 	var spots := PackedVector2Array() # what is close
 	var keeps := PackedFloat64Array() # and how far to stay from it
-	# Only the cells a body of r 1 or less can reach from.
+	# Only the cells the widest body can reach from.
 	var me: Vector2 = x.pos
-	var far := r + 1.0
+	var far := r + _widest
 	var most := (far + 0.3) * (far + 0.3)
 	var x0 := maxi(0, floori(me.x - far))
 	var x1 := mini(size.x - 1, floori(me.x + far))
@@ -3448,7 +3489,7 @@ func _update_turrets() -> void:
 		if t.life <= 0.0:
 			t.hp = 0.0
 			continue
-		if t.kind == "stone":
+		if not D.TURRETS.has(t.kind) or t.get("built", 1.0) < 1.0:
 			continue
 		var s: Dictionary = D.TURRETS[t.kind]
 		if s.has("heal"):
@@ -3457,15 +3498,16 @@ func _update_turrets() -> void:
 		t.cd -= DT * (1.0 + buffs.rate + t.get("haste", 0.0))
 		var foe := {}
 		var bd := INF
-		for b: Dictionary in near(t.pos, s.range):
+		var more := _spare(t)
+		for b: Dictionary in near(t.pos, s.range + more):
 			var d: float = b.pos.distance_to(t.pos)
-			if t.kind == "mortar" and d < s.min:
+			if t.kind == "mortar" and d < s.min or more > 0.0 and not _in_range(t, b, s.range):
 				continue
 			var score := d
 			if t.kind == "lightning":
 				score = -b.hp
 			elif t.kind == "mortar":
-				score = flow_at(b.pos)
+				score = _way_left(b)
 			if score < bd:
 				bd = score
 				foe = b

@@ -573,3 +573,6 @@ Karax,,General,,plants,root_smith,Root Smith,🔨,melee,active,"Every turret in 
 ,,Original,,specials,keystone,Keystone,🧱,ranged,active,"No attack. Q: becomes a wall block on a tile within some tiles. Nothing breaks it, and it stands for the rest of the run.",,1,implemented,
 ,,Original,,specials,whetstone,Whetstone,🗡️,ranged,active,"No attack. Q: gives a troop within some tiles one of its paths at random, for free. Then it is used up.",,1,implemented,
 ,,Original,,specials,scapegoat,Scapegoat,🐐,ranged,passive,"No attack. Every hit on an ally within some tiles lands on it instead, some weaker.",,1,implemented,
+,,Original,,humans,rigger,Rigger,👷,support,none,"the Marshal's worker: mines, pumps, builds and mends",,1,implemented,missions only; never drawn or bought
+,,Original,,humans,porter,Porter,🎒,support,none,"the Fence's worker: mines, pumps and mends",,1,implemented,missions only; never drawn or bought
+,,Original,,beasts,pack_grub,Grub,🐛,support,none,"the Shepherd's worker: mines, pumps and mends, and turns into what it builds",,1,implemented,missions only; never drawn or bought

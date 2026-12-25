@@ -224,7 +224,8 @@ static func paint(p: Dictionary) -> Image:
 		for x in range(p.vault.position.x, p.vault.end.x):
 			img.fill_rect(Rect2i(x * N, y * N, N, N), hall.darkened(0.25))
 			_lay(img, "deck_set", "socket", 0, Vector2i(x, y) * N)
-	_lane(img, p)
+	if p.get("lanes", true):
+		_lane(img, p)
 	if p.has("nest"):
 		_decal(img, p, "deck_big", "rot", p.nest, 128)
 	if p.has("hive"):

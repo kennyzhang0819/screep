@@ -37,7 +37,7 @@ static func _fed(t: SceneTree, kind: String) -> Array:
 
 static func _meal(t: SceneTree) -> void:
 	var a: Dictionary = D.stats("devourer").ability
-	t.expect(D.BUGS.keys().all(func(k: String) -> bool: return a.tricks.has(k)), "there is a trick in every kind of zombie")
+	t.expect(D.run_bugs().all(func(k: String) -> bool: return a.tricks.has(k)), "there is a trick in every kind of zombie")
 	var sim := B._wave(t)
 	var c: Vector2 = sim.rooms[2].centre
 	var u := B._put(sim, "devourer", c)
@@ -314,7 +314,7 @@ static func _ends(t: SceneTree) -> void:
 	for i in 12:
 		B._put(sim, ["devourer", "flesh_tailor", "husk_shepherd", "brood_matron"][i % 4], c + Vector2(-5 + i % 4, i / 4 * 2.0 - 2.0))
 	for i in 120:
-		B._bug(t, sim, c + Vector2(3.0 + (i % 12) * 0.35, i / 12 * 0.8 - 3.5), D.BUGS.keys()[i % D.BUGS.size()], 200.0)
+		B._bug(t, sim, c + Vector2(3.0 + (i % 12) * 0.35, i / 12 * 0.8 - 3.5), D.run_bugs()[i % D.run_bugs().size()], 200.0)
 	var pro := Pro.new()
 	for i in 12 * Squad.TICK_HZ:
 		pro.act(sim)

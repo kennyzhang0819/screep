@@ -1443,7 +1443,7 @@ func check_horde() -> void:
 		var last := sim._queue.slice(-D.WAVE_SIZE)
 		expect(sim._queue.size() == D.WAVE_SIZE * sim.waves_in(r) and mix.keys().all(func(k: String) -> bool: return first.count(k) == mix[k][0] and last.count(k) == mix[k][1]), "round %d: its waves hold what the table says" % r)
 		expect(mix.keys().all(func(k: String) -> bool: return D.BUGS.has(k)), "of kinds there are")
-	expect(met.size() == D.BUGS.size() - 1, "every kind turns up")
+	expect(met.size() == D.run_bugs().size() - 1, "every kind turns up")
 	var put := func(sim: Squad, kind: String, at: Vector2, hp := 0.0) -> Dictionary:
 		var b := a_bug(sim, at, hp if hp > 0.0 else D.BUGS[kind].hp)
 		b.kind = kind
@@ -1649,7 +1649,7 @@ func check_hits() -> void:
 						break
 				var can: bool = "air" in said.to_lower() if air else "ground" in said.to_lower()
 				expect(b.hp < 1e6 == can, "%s%s says it hits %s, and %s a zombie %s" % [kind, " in its mode" if moded else "", said, "hit" if b.hp < 1e6 else "never hit", "in the air" if air else "on the ground"])
-	for kind: String in D.BUGS:
+	for kind: String in D.run_bugs():
 		for air: bool in [false, true]:
 			sim.units.clear()
 			sim.bugs.clear()
@@ -3460,7 +3460,7 @@ func check_title() -> void:
 	expect(not app.screen.settings.open, "and Back closes them")
 	await swap_by(app.screen, "squad")
 	await process_frame
-	expect(app.current == "squad" and app.screen.sim.state == "build", "Play starts a squad run")
+	expect(app.current == "squad" and app.screen.sim.state == "build", "Squad run starts one")
 	var run: Node2D = app.screen
 	expect(run.sim.unlocked == (D.base_kinds() if App.UNLOCK_ALL else Progress.unlocks()), "the run gets every unit while UNLOCK_ALL is on, else the player's unlocks")
 	run.unlock.emit("howitzer")

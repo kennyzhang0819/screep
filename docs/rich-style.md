@@ -78,6 +78,9 @@ For all of them:
 | `structures.py` | turrets, stone, the hive (a living crystal) and its shot, the three zombie looks, the brute |
 | `beasts.py`, `plants.py` | their packs |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
+| `missions.py` | what only missions need: bases, works, workers, the Lantern, beacons, seams, pods, the Bell and the Gravemaw |
+| `land.py` | the colours of the mission maps (rock, earth, dead grass, paving, water, blight...), shared by the map painter and the decorations |
+| `decor_land.py`, `decor_ruins.py`, `decor_works.py` | what stands on a mission's land: trees, rocks and thorns; graves, statues, ruins and lamps; wrecks, foundry and camp. The last also has the three research buildings |
 | `fx.py` | the shared effect sheets, and `sheet(name, cell, rows, ...)` for a module's own |
 
 ASCII patches: each ramp passed to `g` owns a block of six letters in turn, `012345`, `Aabcde`, `Ffghij`, `Kklmno`, `Ppqrst`, `Uuvwxy` (line, deep, shade, mid, light, glint). `#` is ink, `W` white, space and `.` nothing.

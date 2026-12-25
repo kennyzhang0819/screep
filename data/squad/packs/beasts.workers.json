@@ -1,0 +1,19 @@
+{
+  "units": {
+    "pack_grub": {
+      "name": "Grub",
+      "desc": "Mines chips, pumps oil and mends what is broken. Turns into whatever it builds. Does not fight.",
+      "emoji": "🐛",
+      "color": "d6a35a",
+      "hatch": true,
+      "hp": 55,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 3.8,
+      "r": 0.34,
+      "role": "melee",
+      "weight": "light"
+    }
+  }
+}

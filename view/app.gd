@@ -1,12 +1,14 @@
 extends Node
-## The shell around the game: the title page and squad runs. Only one screen lives at a time; each
-## tells the shell where to go next by signal. The shell loads the settings (view/settings.gd), keeps the unlocks on disk,
-## and holds what lies over every screen.
+## The shell around the game: the title page, the page where a commander is picked, missions and squad runs.
+## Only one screen lives at a time; each tells the shell where to go next by signal. The shell loads the settings
+## (view/settings.gd), keeps the unlocks and the best missions on disk, and holds what lies over every screen.
 
 const Ui := preload("res://view/ui.gd")
 const Progress := preload("res://view/progress.gd")
 const Title := preload("res://view/title.gd")
 const SquadView := preload("res://view/squad_view.gd")
+const Briefing := preload("res://view/briefing.gd")
+const MissionView := preload("res://view/mission_view.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
@@ -14,7 +16,8 @@ const Settings := preload("res://view/settings.gd")
 const UNLOCK_ALL := true # every run gets every unit, unlocked or not, while the game is being built
 
 var screen: Node # the current screen's root
-var current := "" # title or squad
+var current := "" # title, brief, mission or squad
+var _picked := ["marshal", 1] # the last commander and difficulty, for the next mission
 var _fps := Node2D.new()
 var _light := ColorRect.new() # over everything, only while the brightness is not 100%
 var _away := false # another window has the focus
@@ -62,7 +65,7 @@ func _process(_delta: float) -> void:
 	_light.material.set_shader_parameter("gamma", bright / 10.0)
 	AudioServer.set_bus_mute(0, _away and Settings.on("mute_away") or Settings.get_value("master") == 0)
 	var lock: String = Settings.get_value("lock_mouse")
-	var held: bool = current == "squad" and not screen.menu and not _away and (lock == "on" or lock == "full" and Settings.is_full())
+	var held: bool = current in ["squad", "mission"] and not screen.menu and not _away and (lock == "on" or lock == "full" and Settings.is_full())
 	var want := Input.MOUSE_MODE_CONFINED if held else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != want:
 		Input.mouse_mode = want
@@ -90,12 +93,38 @@ func _swap(node: Node, name: String) -> void:
 
 func show_title() -> void:
 	var title := Title.new()
-	title.chose.connect(func(action: String) -> void:
-		if action == "quit":
-			get_tree().quit()
-		else:
-			play_run())
+	title.chose.connect(_chose)
 	_swap(title, "title")
+
+
+func _chose(action: String) -> void:
+	match action:
+		"quit":
+			get_tree().quit()
+		"squad":
+			play_run()
+		_:
+			show_brief()
+
+
+## The mission and its three commanders, to pick one.
+func show_brief() -> void:
+	var brief := Briefing.new()
+	brief.picked = _picked[0]
+	brief.level = _picked[1]
+	brief.back.connect(show_title)
+	brief.go.connect(play_mission)
+	_swap(brief, "brief")
+
+
+func play_mission(commander: String, level: int) -> void:
+	_picked = [commander, level]
+	var view := MissionView.new()
+	view.commander = commander
+	view.difficulty = level
+	view.leave.connect(show_brief)
+	view.won.connect(func(time: float, stars: int) -> void: Progress.keep_best(view.mission, commander, level, time, stars))
+	_swap(view, "mission")
 
 
 ## A squad defense run: it opens in its first build phase. Unit picks after the run are kept for the next.

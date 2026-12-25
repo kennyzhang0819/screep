@@ -4,7 +4,7 @@ Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense
 
 ## A run
 
-- **Play** on the title page starts a run. There is one mode.
+- **Squad run** on the title page starts a run. The other mode, Play, is missions ([missions/design.md](missions/design.md)).
 - **The map** is the same shape in every run (`GRID`, `Squad.grid_plan`), 3 by 3:
 
   | | | |
@@ -254,7 +254,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Each hit has a short wind-up; moving away during it cancels the hit. Moving after it costs nothing, so stutter-stepping works.
 - **Abilities:** Q uses the lead kind's ability. An aimed ability is cast by the one ready unit nearest the click. Shift keeps the cast cursor. E switches the lead kind's mode (siege) for every selected unit of that kind.
 - **Paths:** with one kind selected, its paths fill the command card's bottom row; a click buys that path for every selected unit you can afford. Hovering a selected unit's tile shows its description.
-- **Title page:** Play starts a run, Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
+- **Title page:** Play opens the missions, Squad run starts a run, Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
 - **Rooms:** Tab (Shift+Tab back) goes from room to room.
 - **HUD:** hit points show over every unit and bug. The shop is at the top left under the round, the selection in the middle of the bottom edge (`centred`). The selected units sit as tiles there, 20 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead (`view/card.gd`); the command card is separate, at the bottom right. The card has the unit's name, health, damage as it stands (buffs and mode counted, and any bonus against a weight), what its attack hits, rate, range, speed, armor, tags, and a chip for every effect on it (green helps, red hurts) with its strength and the seconds left; hovering a chip says what it does.
 - **Looking at a structure:** a click on the crystal, a turret, a piece of wall, a placed artifact or the spawner shows the same card (`_structure_under`; `view/card.gd`). Troops and zombies under the pointer go first. A turret also shows its range, the spawner the kinds of zombie its round sends. Structures take no orders.

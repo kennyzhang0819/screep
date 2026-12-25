@@ -14,6 +14,8 @@ Later rounds are harder because new kinds of zombie join, never because old ones
 | Gravecaller (`caller`) | 5 | light | Hangs back and raises two fallen light zombies every 7 s, once each | Reach, abduct, snipers |
 | Hulk (`hulk`) | 6 | heavy | A giant whose fists hit everyone round the target | Everything against heavy |
 
+Two more only turn up in missions (`"mission": true` in `BUGS`; `D.run_bugs()` leaves them out): the **Gravemaw**, a boss that smashes like a Hulk and raises like a Gravecaller, and **the Bell**, which stands still and tolls. In a mission a Ghoul never leaves for the hive, there being none.
+
 - `BUGS` in `sim/squad_defs.gd` has the names, the lines on their cards, the numbers and the trait keys; `sim/horde.gd` has what each trait does.
 - `HORDE` there says how many of each kind a round's first and last wave hold; the waves between go evenly from one to the other, and plain zombies fill the rest. Kinds are spread through the wave.
 - Hooks and bile are zones (`hook`, `bile`). Events for the view: `spat`, `smash`, `bile`, `risen`, `call`.

@@ -115,6 +115,72 @@ static func slot(ci: CanvasItem, r: Rect2, edge := INK, fill := EMPTY) -> void:
 	box(ci, r, fill, 1, edge, -1)
 
 
+## A small fitting on the console's steps: ink, the trim's colour, and that lighter.
+const FINIAL := ["...#...", "..#o#..", "..#+#..", ".#oo+#.", ".#oo+#.", "..#+#..", ".#ooo#.", "#ooooo#", "#######"]
+
+
+## One panel out of blocks that stand side by side on the bottom of the screen, left to right. A single outline goes
+## over them all, stepped where a taller one ends, with a thin line of `trim` inside it and a finial on every step.
+static func console(ci: CanvasItem, blocks: Array, trim: Color) -> void:
+	var rects: Array = blocks.map(func(b: Rect2) -> Rect2: return snapped_rect(b))
+	var last := rects.size() - 1
+	# Whether each block stands higher than its neighbour on the left and on the right.
+	var steps: Array = []
+	for i in rects.size():
+		steps.append([i > 0 and rects[i - 1].position.y > rects[i].position.y, i < last and rects[i + 1].position.y > rects[i].position.y])
+	for i in rects.size():
+		_shoulders(ci, rects[i], steps[i][0], steps[i][1], 3, INK)
+	for i in rects.size():
+		var r: Rect2 = rects[i]
+		# The fill of a lower block runs on into the taller one, through its outline.
+		var a: float = r.position.x + (P if steps[i][0] else -P if i > 0 else 0.0)
+		var b: float = r.end.x - (P if steps[i][1] else -P if i < last else 0.0)
+		var inner := Rect2(a, r.position.y + P, b - a, r.size.y - P)
+		_shoulders(ci, inner, steps[i][0], steps[i][1], 2, CARD)
+		var cut: float = STEPS[2][0] * P
+		a += cut if steps[i][0] else 0.0
+		b -= cut if steps[i][1] else 0.0
+		ci.draw_rect(Rect2(a, inner.position.y, b - a, P), CARD.lightened(0.14))
+		ci.draw_rect(Rect2(inner.position.x, r.end.y - P, inner.size.x, P), CARD.darkened(0.3))
+	var line := trim.darkened(0.35)
+	for i in rects.size():
+		var r: Rect2 = rects[i]
+		var y: float = r.position.y + 3 * P
+		var a: float = r.position.x + (3 * P if steps[i][0] else -4 * P if i > 0 else 0.0)
+		var b: float = r.end.x - (3 * P if steps[i][1] else -4 * P if i < last else 0.0)
+		ci.draw_rect(Rect2(a, y, b - a, P), line)
+	for i in rects.size():
+		var r: Rect2 = rects[i]
+		for side in 2:
+			if not steps[i][side]:
+				continue
+			var x: float = r.position.x + 3 * P if side == 0 else r.end.x - 4 * P
+			var foot: float = rects[i - 1 if side == 0 else i + 1].position.y + 3 * P
+			ci.draw_rect(Rect2(x, r.position.y + 3 * P, P, foot - r.position.y - 3 * P), line)
+			for y: float in [r.position.y + 3 * P, foot]:
+				ci.draw_rect(Rect2(x - P, y - P, 3 * P, 3 * P), INK)
+				ci.draw_rect(Rect2(x, y, P, P), trim.lightened(0.3))
+			_finial(ci, Vector2(x - 3 * P + (P if side == 0 else -P), r.position.y - (FINIAL.size() - 1) * P), trim)
+
+
+## A block with its upper corners cut in steps, each only where asked for.
+static func _shoulders(ci: CanvasItem, r: Rect2, left: bool, right: bool, c: int, col: Color) -> void:
+	var steps: Array = STEPS[c]
+	for i in steps.size():
+		var a: float = steps[i] * P if left else 0.0
+		var b: float = steps[i] * P if right else 0.0
+		ci.draw_rect(Rect2(r.position.x + a, r.position.y + i * P, r.size.x - a - b, P), col)
+	ci.draw_rect(Rect2(r.position + Vector2(0, steps.size() * P), r.size - Vector2(0, steps.size() * P)), col)
+
+
+static func _finial(ci: CanvasItem, at: Vector2, trim: Color) -> void:
+	for y in FINIAL.size():
+		for x in String(FINIAL[y]).length():
+			var ch: String = FINIAL[y][x]
+			if ch != ".":
+				ci.draw_rect(Rect2(at + Vector2(x, y) * P, Vector2(P, P)), {"#": INK, "o": trim.darkened(0.25), "+": trim.lightened(0.3)}[ch])
+
+
 ## A flat bar filled to `k`, with a light top edge.
 static func bar(ci: CanvasItem, r: Rect2, k: float, col: Color) -> void:
 	r = snapped_rect(r)
@@ -139,9 +205,10 @@ static func frame(ci: CanvasItem, r: Rect2, col: Color) -> void:
 const TINY := 0.0
 const BODY := 1.0
 const HEAD := 1.5
-## Write CHIP in a string where its icon should stand instead of a currency sign.
+## Write CHIP (or OIL) in a string where its icon should stand instead of a currency sign.
 const CHIP := "◆"
-const INLINE := {CHIP: "icon_chip"}
+const OIL := "◈"
+const INLINE := {CHIP: "icon_chip", OIL: "icon_fuel"}
 
 
 ## Screen pixels per font pixel for a text size.
@@ -190,6 +257,33 @@ static func text(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, a
 		pen.x += Letters.step(tiny, ch) * n
 
 
+## Text straight over the game, with no box behind it: an ink outline all round keeps it readable on anything.
+static func float_text(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	var tiny := k <= 0.0
+	if align != HORIZONTAL_ALIGNMENT_LEFT:
+		at.x -= text_w(s, k) / (2.0 if align == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
+	var n := _font_px(k) / _sc
+	var rims := Letters.rims(tiny)
+	var ink := Color(INK, col.a)
+	var pen := snap(at - Vector2(0, Letters.cap(tiny) * n / 2.0)) - Vector2(n, n)
+	for ch in (s.to_upper() if tiny else s):
+		if INLINE.has(ch):
+			var t := Sprites.pixel(INLINE[ch])
+			var m := _icon_px(k) / _sc
+			if t != null:
+				var size := Vector2(t.get_size()) * m
+				for off: Vector2 in [Vector2(-P, 0), Vector2(P, 0), Vector2(0, -P), Vector2(0, P)]:
+					ci.draw_texture_rect(t, Rect2(snap(Vector2(pen.x + n, at.y - size.y / 2.0)) + off, size), false, ink)
+				pen.x += size.x
+			pen.x += 2 * m
+			continue
+		if rims.at.has(ch):
+			var cell: Rect2 = rims.at[ch]
+			ci.draw_texture_rect_region(rims.tex, Rect2(pen, cell.size * n), cell, ink)
+		pen.x += Letters.step(tiny, ch) * n
+	text(ci, at, s, k, col, HORIZONTAL_ALIGNMENT_LEFT)
+
+
 ## Text drawn at the size it will appear on screen under a board `scale`, so zooming in keeps it sharp.
 static func text_sharp(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, scale: float, base: Transform2D) -> void:
 	ci.draw_set_transform_matrix(base * Transform2D(0.0, Vector2.ONE / scale, 0.0, at))
@@ -218,3 +312,34 @@ static func prose_w(s: String) -> float:
 ## A line of prose from its left end, centred vertically on `at`.
 static func prose(ci: CanvasItem, at: Vector2, s: String, col: Color) -> void:
 	ci.draw_string(prose_font(), snap(at + Vector2(0, PROSE * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, PROSE, col)
+
+
+## `s` in lines of prose at most `w` wide.
+static func lines_of(s: String, w: float) -> Array:
+	var out: Array = [""]
+	for word in s.split(" "):
+		var line: String = (out[-1] + " " + word).strip_edges()
+		if prose_w(line) > w and out[-1] != "":
+			out.append(word)
+		else:
+			out[-1] = line
+	return out
+
+
+## A tooltip about what is at `r`: a title and a few lines of prose, over it, or under it when there is no room.
+static func tip(ci: CanvasItem, screen: Rect2, r: Rect2, title: String, body: String, wide := 380.0) -> void:
+	var lines: Array = []
+	for part: String in body.split("\n", false):
+		lines.append_array(lines_of(part, wide))
+	var w := text_w(title) + 28.0
+	for l: String in lines:
+		w = maxf(w, prose_w(l) + 28.0)
+	var h := 36.0 + lines.size() * 19.0
+	var y := r.position.y - h - 10
+	if y < screen.position.y + 4:
+		y = r.end.y + 10
+	var at := Vector2(clampf(r.get_center().x - w / 2.0, screen.position.x + 8, screen.end.x - w - 8), y)
+	box(ci, Rect2(at, Vector2(w, h)), CARD, 2, INK, 1, 2)
+	text(ci, at + Vector2(14, 19), title, BODY, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	for i in lines.size():
+		prose(ci, at + Vector2(14, 41 + i * 19), lines[i], MUTED)
