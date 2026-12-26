@@ -11,7 +11,7 @@ const RichFloor := preload("res://view/rich_floor.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 const RichFight := preload("res://view/title_fight.gd")
 
-signal chose(action: String) # "mission", "squad" (a squad defense run) or "quit"
+signal chose(action: String) # "rounds", "mission", "squad" (a squad defense run) or "quit"
 
 const TILE := 48.0
 const ROWS := 5 # the room's height in tiles
@@ -84,11 +84,11 @@ func _floor_y() -> float:
 	return screen.end.y - (ROWS + 0.35) * TILE * _zoom
 
 
-## The first two buttons take the whole width, the last two share one row.
+## The first button takes the whole width, the others stand two to a row.
 func button_rect(i: int) -> Rect2:
-	if i > 1:
-		return Rect2(Vector2(screen.get_center().x - 140.0 + (i - 2) * 144.0, _name_y() + 212), Vector2(136, 48))
-	return Rect2(Vector2(screen.get_center().x - 140.0, _name_y() + [80, 154][i]), Vector2(280, [64, 48][i]))
+	if i > 0:
+		return Rect2(Vector2(screen.get_center().x - 140.0 + (i - 1) % 2 * 144.0, _name_y() + 154 + (i - 1) / 2 * 58), Vector2(136, 48))
+	return Rect2(Vector2(screen.get_center().x - 140.0, _name_y() + 80), Vector2(280, 64))
 
 
 ## The middle of the name's capitals: name and buttons sit together above the room.
@@ -102,7 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover = at
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var action := _under(at)
-			if not settings.act(action) and action in ["mission", "squad", "quit"]:
+			if not settings.act(action) and action in ["rounds", "mission", "squad", "quit"]:
 				chose.emit(action)
 		elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _under(at).begins_with("dial:"):
 			settings.act(_under(at))
@@ -129,7 +129,7 @@ func _draw() -> void:
 	for y in [2, 1]:
 		Ui.text(self, at + Vector2(0, y * p), "Screep", 6.0, Ui.ACCENT)
 	Ui.text(self, at, "Screep", 6.0, Color.WHITE)
-	var rows := [["Play", "mission"], ["Squad run", "squad"], ["Settings", "settings"], ["Quit", "quit"]]
+	var rows := [["Play", "rounds"], ["Match", "mission"], ["Squad run", "squad"], ["Settings", "settings"], ["Quit", "quit"]]
 	for i in rows.size():
 		var r := button_rect(i)
 		var main := i == 0

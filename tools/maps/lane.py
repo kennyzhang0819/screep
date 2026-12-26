@@ -1,20 +1,19 @@
-"""The land of a match: one straight deck from base to base. Run: python3 -I tools/maps/lane.py [PICTURE.png]
-(writes art/rich/maps/ and data/missions/maps/, and the whole picture where it is told to)
+"""The land of a match and the shorter one of a round: one straight deck from base to base each.
+Run: python3 -I tools/maps/lane.py (writes art/rich/maps/ and data/missions/maps/)
 
 Both halves are the same, seen in a mirror. A gold line across the deck shows how far each side builds, and is read with
-the size of the walk from data/missions/lane.json.
+the size of the walk from data/missions/<name>.json.
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from terrain import *
 
-SIZE = (168, 19)
-PLAN = json.load(open(os.path.join(ROOT, "data", "missions", "lane.json")))
+SIZES = {"lane": (168, 19), "arena": (52, 15)}
 
 
-def lay():
-    L = Land(SIZE)
-    L.deck(L.block(1, 1, SIZE[0] - 1, SIZE[1] - 1, 1), 0)
+def lay(size):
+    L = Land(size)
+    L.deck(L.block(1, 1, size[0] - 1, size[1] - 1, 1), 0)
     return L
 
 
@@ -29,19 +28,18 @@ def line(p, x):
 
 
 if __name__ == "__main__":
-    L = lay()
-    L.settle()
-    grid = L.cells()
-    p = Paint(L)
-    p.plates()
-    p.edges()
-    p.walls()
-    p.light()
-    for x in (PLAN["line"], SIZE[0] - PLAN["line"]):
-        line(p, x)
-    p.stop(SIZE[0] / 2, SIZE[1] / 2)
-    img = p.finish()
-    L.save("lane", img)
-    print("cells to walk on %d" % (grid >= 0).sum())
-    if len(sys.argv) > 1:
-        Image.fromarray(img).save(sys.argv[1])
+    for name, size in SIZES.items():
+        plan = json.load(open(os.path.join(ROOT, "data", "missions", name + ".json")))
+        L = lay(size)
+        L.settle()
+        grid = L.cells()
+        p = Paint(L)
+        p.plates()
+        p.edges()
+        p.walls()
+        p.light()
+        for x in (plan["line"], size[0] - plan["line"]):
+            line(p, x)
+        p.stop(size[0] / 2, size[1] / 2)
+        L.save(name, p.finish())
+        print("%s: cells to walk on %d" % (name, (grid >= 0).sum()))

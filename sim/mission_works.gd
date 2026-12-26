@@ -66,7 +66,7 @@ static func tick(sim: RefCounted) -> void:
 static func shoot(sim: RefCounted) -> void:
 	for t: Dictionary in sim.turrets:
 		if t.get("of", "") in ["core", "bunker"] and t.hp > 0.0:
-			_fire(sim, t, M.CORE_GUN if t.of == "core" else M.BUNKER)
+			_fire(sim, t, sim.who.get("gun", M.CORE_GUN) if t.of == "core" else M.BUNKER)
 
 
 static func _fire(sim: RefCounted, t: Dictionary, g: Dictionary) -> void:
@@ -139,6 +139,8 @@ static func wave_in(sim: RefCounted) -> float:
 
 ## Copper for one of theirs that has fallen. The young, the borrowed and those that got up again are worth nothing.
 static func bounty(sim: RefCounted, x: Dictionary) -> void:
+	if sim.payday == INF: # a round has no money of its own
+		return
 	var n := 0
 	if x.get("of", "") == "bunker":
 		n = M.FALLEN
@@ -216,7 +218,7 @@ static func _work(sim: RefCounted, t: Dictionary) -> void:
 		return
 	t.done = 0.0
 	for i in mini(room(sim), M.litter(sim.who, t.makes)):
-		_send(sim, t, t.makes, 1, i)
+		sim.sent_out(t, _send(sim, t, t.makes, t.get("level", 1), i))
 
 
 ## Somebody steps out of a building, on the side that faces the enemy.

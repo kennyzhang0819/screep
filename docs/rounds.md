@@ -1,0 +1,53 @@
+# Rounds: your town against everybody else's
+
+Play on the title page. An experiment: symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and the houses and the lane of a match ([missions/design.md](missions/design.md)). Pick one of four commanders, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; none has been balanced.
+
+## A run
+
+- **Ten wins** end it well, five losses end it.
+- **Build:** copper comes in as each round opens (7, rising to 12) and what is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
+- **Plots:** four by four behind the line. The column at the line sends its first troops at once, each one behind it a little later. Two neighbours of one faction run 12% faster each; a strip joins them.
+- **Merging:** three of the same house become one that sends stronger troops, and you pick one of the kind's two variants. Three of those merge once more.
+- **Fight:** 60 seconds, nobody commands. Every house sends its troop on its clock, as in a match, and the troops appear at the line. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw.
+- **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
+
+## Commanders
+
+A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. The four on offer always bend four different things. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
+
+A rule should fit in a sentence, change what one buys from the same shop, and not tie its commander to one faction.
+
+**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (clocks), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
+
+**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier and its clock. Buildings are shared between kinds, with the troop on a board at its foot.
+
+## The pool
+
+A town is plain data: commander, round, record, tier, and the plot, kind, variant and level of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
+
+- **Who is met** (`Rounds.pick_foe`): the same rules version, the same round, one of the three closest records, never of the same run and nobody twice. It is picked after Ready.
+- **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.
+- **A server** would be one call: send a town, get one back. It should remember the pair, so that leaving does not reroll the foe, and check that the town could have been bought. Leaderboards would want the fight played again on the server, which takes one to four seconds.
+- `VERSION` in `sim/rounds_defs.gd` goes up when old towns should no longer be met.
+
+The same two towns and seed always give the same fight on one machine. Different processors may round differently; it matters only once results are checked elsewhere.
+
+## Code
+
+| | |
+|---|---|
+| `sim/rounds.gd` | the run: shop, plots, merging, score, picking a foe |
+| `sim/clash.gd`, `clash_side.gd` | the fight: a `Duel` of two saved towns, without money or commands |
+| `sim/rounds_bot.gd` | a scripted player |
+| `view/rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens; the view is the match's (`mission_view.gd`) |
+| `view/towns.gd` | the pool on disk |
+| `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other |
+| `tools/rounds_shot.gd` | a picture of any screen |
+| `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute |
+
+## Not done
+
+- The server, names, and what your towns did while you were away.
+- Balance, of commanders above all: a hero is worth more than some rules.
+- Keeping a shop for the next round. A run is lost when the game is closed.
+- Portraits for eight commanders, who show their small sprites.

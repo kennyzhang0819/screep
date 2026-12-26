@@ -54,7 +54,7 @@ var claims := 0 # goes up whenever something takes ground or gives it back
 ## Sits a commander down on one side of a land: his base, his first miners and troops.
 func begin(commander: String, at := 0, mission := M.FIRST_MISSION, game_seed := 1) -> void:
 	M.enlist()
-	who = M.COMMANDERS[commander]
+	who = _who(commander)
 	plan = M.MISSIONS[mission]
 	seat = at
 	ahead = Vector2.RIGHT if seat == 0 else Vector2.LEFT
@@ -66,6 +66,16 @@ func begin(commander: String, at := 0, mission := M.FIRST_MISSION, game_seed := 
 	_lay()
 	state = "wave" # the squad's rules for battle hold from start to end
 	Knacks.open(self)
+
+
+## The data of a commander by his id.
+func _who(commander: String) -> Dictionary:
+	return M.COMMANDERS[commander]
+
+
+## Somebody has just come out of house `t`.
+func sent_out(_t: Dictionary, _u: Dictionary) -> void:
+	pass
 
 
 ## Once both sides are there.

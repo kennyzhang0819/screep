@@ -1,0 +1,7 @@
+{
+  "name": "The Yard",
+  "brief": "A short road between two towns, for one minute.",
+  "map": "arena",
+  "home": {"core": [3.5, 7.5], "front": [20.5, 7.5], "gather": [22.0, 7.5], "miners": [], "bunkers": []},
+  "line": 19
+}

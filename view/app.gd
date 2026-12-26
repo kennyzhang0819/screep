@@ -9,6 +9,8 @@ const Title := preload("res://view/title.gd")
 const SquadView := preload("res://view/squad_view.gd")
 const Briefing := preload("res://view/briefing.gd")
 const MissionView := preload("res://view/mission_view.gd")
+const RoundsBrief := preload("res://view/rounds_brief.gd")
+const RoundsView := preload("res://view/rounds_view.gd")
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Rich := preload("res://view/rich.gd")
@@ -17,7 +19,7 @@ const Settings := preload("res://view/settings.gd")
 const UNLOCK_ALL := true # every run gets every unit, unlocked or not, while the game is being built
 
 var screen: Node # the current screen's root
-var current := "" # title, brief, mission or squad
+var current := "" # title, rounds_brief, rounds, brief, mission or squad
 var _picked := ["", ""] # the last commander and whom he fought ("" for anybody), for the next match
 var _fps := Node2D.new()
 var _light := ColorRect.new() # over everything, only while the brightness is not 100%
@@ -66,7 +68,7 @@ func _process(_delta: float) -> void:
 	_light.material.set_shader_parameter("gamma", bright / 10.0)
 	AudioServer.set_bus_mute(0, _away and Settings.on("mute_away") or Settings.get_value("master") == 0)
 	var lock: String = Settings.get_value("lock_mouse")
-	var held: bool = current in ["squad", "mission"] and not screen.menu and not _away and (lock == "on" or lock == "full" and Settings.is_full())
+	var held: bool = current in ["squad", "mission", "rounds"] and not screen.menu and not _away and (lock == "on" or lock == "full" and Settings.is_full())
 	var want := Input.MOUSE_MODE_CONFINED if held else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != want:
 		Input.mouse_mode = want
@@ -104,8 +106,26 @@ func _chose(action: String) -> void:
 			get_tree().quit()
 		"squad":
 			play_run()
+		"rounds":
+			show_rounds()
 		_:
 			show_brief()
+
+
+## Four commanders to pick from for a run of rounds against other players' towns.
+func show_rounds() -> void:
+	var brief := RoundsBrief.new()
+	brief.back.connect(show_title)
+	brief.start.connect(play_rounds)
+	_swap(brief, "rounds_brief")
+
+
+func play_rounds(commander: String, game_seed: int) -> void:
+	var view := RoundsView.new()
+	view.picked = commander
+	view.run_seed = game_seed
+	view.leave.connect(show_rounds)
+	_swap(view, "rounds")
 
 
 ## The commanders, to pick one and one to fight.

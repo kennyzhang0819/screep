@@ -52,7 +52,7 @@ static func dug_in(sim: RefCounted, u: Dictionary) -> bool:
 ## What a machine leaves where it fell, once: {kind, pos, face, rank, t, time}.
 static func fell(sim: RefCounted, u: Dictionary) -> void:
 	var e: Dictionary = sim.knack.get("husks", {})
-	if e.is_empty() or M.roster(sim.who, u.kind).is_empty() or u.has("expires") or u.has("relit"):
+	if e.is_empty() or M.roster(sim.who, u.kind).is_empty() or u.has("expires") or u.has("relit") or D.stats(u.kind).weight != e.get("weight", D.stats(u.kind).weight):
 		return
 	sim.husks.append({"kind": u.kind, "pos": sim.room_point(0, u.pos), "face": u.face, "rank": u.rank, "t": float(e.time), "time": float(e.time)})
 

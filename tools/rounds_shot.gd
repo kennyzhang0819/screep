@@ -1,0 +1,84 @@
+extends SceneTree
+## Renders a run of rounds and saves a PNG.
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|choice|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [mouse=X,Y] [win=WxH] [hide=1]
+## The scripted player builds up to `round`; the fights before it are not played.
+
+const View := preload("res://view/rounds_view.gd")
+const Brief := preload("res://view/rounds_brief.gd")
+const Bot := preload("res://sim/rounds_bot.gd")
+const Rich := preload("res://view/rich.gd")
+const Towns := preload("res://view/towns.gd")
+
+
+func _initialize() -> void:
+	var opts := {}
+	var args: Array = []
+	for a: String in OS.get_cmdline_user_args():
+		if "=" in a:
+			opts[a.get_slice("=", 0)] = a.get_slice("=", 1)
+		else:
+			args.append(a)
+	Rich.enable(true)
+	Towns.path = "user://rounds_shot_towns.json"
+	root.mode = Window.MODE_WINDOWED
+	root.size = Vector2i(1280, 720)
+	if opts.has("win"):
+		await process_frame
+		root.size = Vector2i(int(opts.win.get_slice("x", 0)), int(opts.win.get_slice("x", 1)))
+		for i in 10:
+			await process_frame
+	var what: String = args[1] if args.size() > 1 else "build"
+	var game_seed := int(opts.get("seed", "7"))
+	var mouse := Vector2(-99, -99)
+	if opts.has("mouse"):
+		mouse = Vector2(float(opts.mouse.get_slice(",", 0)), float(opts.mouse.get_slice(",", 1)))
+	if what == "brief":
+		var b := Brief.new()
+		b.game_seed = game_seed
+		root.add_child(b)
+		for i in 20:
+			await process_frame
+		b._hover = mouse
+		await _keep(args[0])
+		return
+	var v := View.new()
+	v.picked = args[2] if args.size() > 2 else "shepherd"
+	v.run_seed = game_seed
+	root.add_child(v)
+	await process_frame
+	var bot := Bot.new(game_seed)
+	for i in (int(args[3]) if args.size() > 3 else 5) - 1:
+		bot.build(v.run)
+		v.run.settle(1 if i % 3 != 1 else -1, {})
+	if what == "choice":
+		for k in 3:
+			v.run.gifts.append({"kind": "rhino", "price": 0})
+		for k in 3:
+			v.run.buy(v.run.shop.size())
+	elif what != "build" or opts.has("built"):
+		bot.build(v.run)
+	v.restart()
+	if what in ["fight", "result", "end"]:
+		v._go()
+		for i in int(float(opts.get("t", "20")) * 30):
+			if v.duel.over():
+				break
+			v._advance()
+			v._animate(1.0 / 30.0)
+		if what != "fight":
+			v.outcome = 1
+			v.phase = what
+	v.paused = true
+	for i in 6:
+		await process_frame
+	v._mouse = mouse
+	await _keep(args[0])
+
+
+func _keep(out: String) -> void:
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out)
+	print("saved ", out)
+	quit()
