@@ -1,6 +1,6 @@
 # Missions: commanders and the Lantern Road
 
-Play on the title page. Pick a commander, open an economy, and take one long mission from start to end, modelled on StarCraft II's co-op ([research.md](research.md)). An experiment beside the squad run, played alone for now. All numbers are in `data/missions/`, `data/commanders/` and `sim/mission_defs.gd`; those here are to explain the design, not to be kept in step.
+Play on the title page. Pick a commander, open an economy, and take one long mission from start to end, modelled on StarCraft II's co-op ([research.md](research.md)). Ideas from its arcade games are in [arcade.md](arcade.md). An experiment beside the squad run, played alone for now. All numbers are in `data/missions/`, `data/commanders/` and `sim/mission_defs.gd`; those here are to explain the design, not to be kept in step.
 
 ## The shape of a mission
 
