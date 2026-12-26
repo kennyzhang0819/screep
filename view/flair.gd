@@ -36,9 +36,22 @@ func clear() -> void:
 
 
 ## Dresses everybody as `army`: their art, the colours of their shots, and how they strike. "" is as they come.
+## A match goes from one side to the other many times a frame, so what was worked out for an army is kept.
 static func dress(army: String) -> void:
 	Rich.army = army
 	Words.who = M.COMMANDERS.get(army, {})
+	if not _closet.has(army):
+		_sew(army)
+		_closet[army] = [LOOK, worn, lights]
+	LOOK = _closet[army][0]
+	worn = _closet[army][1]
+	lights = _closet[army][2]
+
+
+static var _closet := {} # army -> its [LOOK, worn, lights]
+
+
+static func _sew(army: String) -> void:
 	LOOK = _looks()
 	worn = {}
 	lights = {}
@@ -592,7 +605,7 @@ func tick(dt: float) -> void:
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "storm" and _seen(v.px(z.pos)):
 			_storm(v.px(z.pos), z.radius * TILE, "leaf" if z.slow > 0.0 else "cyan" if z.radius > 2.2 else "gold", dt * room)
-	for b: Dictionary in v.sim.bugs:
+	for b: Dictionary in v.walkers():
 		# One in four scuffs the floor, so a horde raises dust without filling the budget.
 		if b.biting:
 			continue

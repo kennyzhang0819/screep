@@ -1,7 +1,7 @@
 extends RefCounted
-## A mission's screen. Along the bottom one console: the small map, what is selected, and the command card
-## (mission_orders.gd), with the slots of the base over it. Everything at the top is text straight over the game: the
-## clock and the objective on the left, the powers in the middle, the money on the right. It only reads the mission (`v.m`).
+## A match's screen. Along the bottom one console: the land as a strip with both armies under it, what is selected, and the
+## command card (mission_orders.gd), with whom the houses send over it. Everything at the top is text straight over the
+## game: the clock between the two bases' health, and the money on the right. It only reads the match (`v.m`, `v.m.rival`).
 
 const Ui := preload("res://view/ui.gd")
 const Sprites := preload("res://view/sprites.gd")
@@ -10,37 +10,29 @@ const Words := preload("res://view/words.gd")
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Slots := preload("res://sim/mission_slots.gd")
-const Plot := preload("res://sim/mission_plot.gd")
-const Powers := preload("res://sim/mission_powers.gd")
 const Mission := preload("res://sim/mission.gd")
 const Orders := preload("res://view/mission_orders.gd")
 
 const PAD := 12.0 # from the console's edge to what is in it
-const MAP := 208.0
-const CELL := 50.0 # a button of the command card, and a power
+const MAP_W := 316.0
+const CELL := 50.0 # a button of the command card
 const GAP := 4.0
 const MID_H := 148.0
 const TILE := Vector2(50, 58) # one of several selected
 const DAY := Color("f2bf45")
-const DUSK := Color("6366d6")
-const LAST := Color("e8581c")
-const TEAL := Color("7fd6d6")
-const FIREWORK := Color("ffb347")
+const BUILDING := Color("ffb347")
 const SHOWN := 3.4 # seconds a banner stands
 const REFUSED := 1.5 # and why something could not be done
 const RISES := 1.3 # and what was paid out
-const PLACES := ["first", "second", "third", "fourth"]
-const SLOT := 50.0 # one of the formation
-const ACROSS := 6 # and how many to a row
+const ACROSS := 4 # kinds to a row over the command card
+const FACE := 32.0 # one kind of an army in the small rows
 
 var v: Node2D
 var orders := Orders.new()
 var _banners: Array = [] # {text, icon, tone, t}
 var _refused := {"text": "", "t": INF}
 var _rises: Array = [] # {pos (tiles), text, t}
-var _wave := INF # seconds since the last one came in
-var _pulse := 0.0
+var _paid := INF # seconds since the last payday
 var _tip := [] # [rect, title, text], drawn last
 var _cuts := {} # picture -> the part of it that is not empty
 
@@ -50,13 +42,11 @@ func open() -> void:
 	_banners.clear()
 	_rises.clear()
 	_refused.t = INF
-	_wave = INF
-	orders.slot = -1
-	say(v.m.plan.name, "icon_lantern", Ui.TEXT)
+	_paid = INF
+	say("%s against %s" % [v.m.who.name, v.m.rival.who.name], "", Ui.TEXT)
 
 
 func advance(dt: float) -> void:
-	_pulse += dt
 	if not _banners.is_empty():
 		_banners[0].t += dt
 		if _banners[0].t > SHOWN:
@@ -66,7 +56,7 @@ func advance(dt: float) -> void:
 ## What answers a press goes on while the game is paused.
 func answer(dt: float) -> void:
 	_refused.t += dt
-	_wave += dt
+	_paid += dt
 	for r: Dictionary in _rises:
 		r.t += dt
 	_rises = _rises.filter(func(r: Dictionary) -> bool: return r.t < RISES)
@@ -89,65 +79,33 @@ func refuse(why: String) -> void:
 
 
 ## Shows what was paid out over a spot of the map.
-func pay(at: Vector2, copper: int, oil: int) -> void:
-	var parts: Array = []
-	if copper > 0:
-		parts.append("+%d%s" % [copper, Ui.COPPER])
-	if oil > 0:
-		parts.append("+%d%s" % [oil, Ui.OIL])
-	if not parts.is_empty():
-		_rises.append({"pos": at, "text": " ".join(parts), "t": 0.0})
+func pay(at: Vector2, n: int) -> void:
+	if n > 0:
+		_rises.append({"pos": at, "text": "+%d%s" % [n, Ui.COPPER], "t": 0.0})
 
 
 func told(e: Dictionary) -> void:
-	var m: Mission = v.m
 	match e.type:
-		"night": say("Night %d" % e.n, "icon_moon", DUSK.lightened(0.4))
-		"dawn": say("Day %d" % e.n, "icon_sun", DAY)
-		"last": say("The last stand", "icon_blaze", LAST.lightened(0.2))
-		"leaves": say("The Lantern is leaving", "icon_lantern", DAY)
-		"lit": say("The %s beacon burns" % PLACES[e.i], "icon_blaze", DAY)
-		"raid": warn("A raid on the base")
-		"boss": warn("The Gravemaw climbs out")
-		"bonus": say(_bonus(e.id).text, "icon_prize", DAY)
-		"bonus_won":
-			var b := _bonus(e.id)
-			say(Words.fill(b.gift, b), "icon_prize", DAY)
-			pay(m._spot(b.at), 0, b.get("oil", 0))
-		"bonus_lost": say("Too late: " + _bonus(e.id).name, "icon_prize", Ui.FAINT)
 		"fallen": warn("%s is down" % v._name(e.kind))
 		"back": say("%s is back" % v._name(e.kind))
-		"rank": say("%s: %s" % [v._name(e.kind), e.get("gear", "Promoted")], "icon_prize", DAY)
-		"wave": _wave = 0.0
-		"job":
-			pay(e.pos, e.copper, e.oil)
-			if e.what == "ready":
-				say("All three powers are ready", "icon_stim", DAY)
-
-
-func _bonus(id: String) -> Dictionary:
-	for b: Dictionary in v.m.bonuses:
-		if b.id == id:
-			return b
-	return {}
+		"payday":
+			_paid = 0.0
+		"bounty":
+			pay(e.pos, e.n)
+		"late": warn("Hold the middle, or your base falls")
+		"tier": say("Tier %d" % e.n, "icon_rank", DAY)
 
 
 # --- what is pressed ---
 
 ## Runs one of this HUD's buttons; false when the action is not its own.
 func tap(action: String) -> bool:
-	var m: Mission = v.m
-	var what := action.get_slice(":", 0)
-	var rest := action.substr(what.length() + 1)
-	match what:
-		"power":
-			v.ready_power(int(rest))
-		"army":
-			v._select_all()
+	var rest := action.substr(action.find(":") + 1)
+	match action.get_slice(":", 0):
 		"group":
 			v._recall(int(rest))
-		"find":
-			v.look_at_tile(m.lantern.pos if rest == "lantern" else m._spot(_bonus(rest).at))
+		"makers":
+			v._take(makers(rest))
 		"unit":
 			if not v.shifted:
 				return false
@@ -157,15 +115,20 @@ func tap(action: String) -> bool:
 	return true
 
 
+## Our houses that send this kind.
+func makers(kind: String) -> Array:
+	return v.m.turrets.filter(func(t: Dictionary) -> bool: return t.get("makes", "") == kind).map(func(t: Dictionary) -> int: return t.id)
+
+
 # --- where everything is ---
 
 func map_block() -> Rect2:
-	var size := Vector2(PAD + MAP + 4 + PAD, PAD + MAP + 4 + PAD - 4)
+	var size := Vector2(PAD + MAP_W + PAD, MID_H)
 	return Rect2(Vector2(v.screen.position.x, v.screen.end.y - size.y), size)
 
 
 func card_block() -> Rect2:
-	var size := Vector2(2 * PAD + Orders.COLS * (CELL + GAP) - GAP, PAD + Orders.PLACES / Orders.COLS * (CELL + GAP) - GAP + PAD - 4)
+	var size := Vector2(2 * PAD + Orders.COLS * (CELL + GAP) - GAP, MID_H)
 	return Rect2(v.screen.end - size, size)
 
 
@@ -179,22 +142,21 @@ func mid_block() -> Rect2:
 func draw() -> void:
 	_tip = []
 	_draw_rises()
-	_draw_ghost()
 	_draw_banner()
 	_draw_groups()
-	_draw_finders()
 	var blocks: Array = [map_block(), mid_block(), card_block()]
 	Ui.console(v.ui, blocks, Color(v.m.who.color))
 	for b: Rect2 in blocks:
 		v._hits.append([b, "panel"])
-	var map := Rect2(blocks[0].position + Vector2(PAD, PAD), Vector2.ONE * (MAP + 4))
+	var map := Rect2(blocks[0].position + Vector2(PAD, PAD), Vector2(MAP_W, v.minimap.high(MAP_W)))
 	v.minimap.draw(v.ui, map)
 	v._hits.append([map, "map"])
+	_draw_army(v.m, map.end.y + 6)
+	v._as_rival(func() -> void: _draw_army(v.m, map.end.y + 6 + FACE + 2))
 	_draw_card()
-	_draw_slots()
+	_draw_lines()
 	_draw_picked()
-	_draw_objective()
-	_draw_powers()
+	_draw_match()
 	_draw_money()
 	_draw_refused()
 	if v.admin:
@@ -223,16 +185,16 @@ func _float_pic(name: String, at: Vector2, size: float) -> void:
 
 ## A kind's likeness in `r`: what there is of it, as big as nearly fits in whole screen pixels. What is too much goes
 ## off at its feet and its back, since they all face right; off both sides of a building.
-func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
+func face(ci: CanvasItem, kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var p := Sprites.pixel(kind)
 	if p == null:
-		v._icon(v.ui, kind, r.get_center(), minf(r.size.x, r.size.y) * 0.8)
+		v._icon(ci, kind, r.get_center(), minf(r.size.x, r.size.y) * 0.8)
 		return
 	if not _cuts.has(p):
 		var img: Image = (p as CanvasTexture).diffuse_texture.get_image()
 		_cuts[p] = Rect2(img.get_used_rect()) if img != null else Rect2(Vector2.ZERO, p.get_size())
 	var cut: Rect2 = _cuts[p]
-	var s := Sprites.screen_scale(v.ui)
+	var s := Sprites.screen_scale(ci)
 	var room := r.size * s
 	var n := maxf(1.0, floorf(minf(room.x / (cut.size.x * 0.75), room.y / (cut.size.y * 0.66))))
 	if room.x < cut.size.x * 0.6 and room.y < cut.size.y * 0.6:
@@ -240,186 +202,54 @@ func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var take := (room / n).floor().min(cut.size)
 	var size := take * n / s
 	var at := ((r.get_center() - size / 2.0) * s).round() / s
-	var from := cut.end.x - take.x if M.setup(v.m.who, kind).is_empty() else cut.position.x + floorf((cut.size.x - take.x) / 2.0)
-	v.ui.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, cut.position.y, take.x, take.y), tint)
+	var from := cut.end.x - take.x if D.UNITS.has(kind) else cut.position.x + floorf((cut.size.x - take.x) / 2.0)
+	ci.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, cut.position.y, take.x, take.y), tint)
+
+
+func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
+	face(v.ui, kind, r, tint)
 
 
 # --- the top of the screen ---
 
-## The menu, the day and what is left of it, where the mission has got to, and what to do now.
-func _draw_objective() -> void:
-	var m: Mission = v.m
+const BAR_W := 240.0
+
+
+## The menu, and in the middle how long it has gone on, between how both bases stand.
+func _draw_match() -> void:
 	var ui: Node2D = v.ui
-	var at: Vector2 = v.screen.position + Vector2(12, 10)
-	var menu := Rect2(at, Vector2(34, 30))
+	var menu := Rect2(v.screen.position + Vector2(12, 10), Vector2(34, 30))
 	Ui.box(ui, menu, Ui.button_fill(false, v._hot(menu)), 2, Ui.INK, 2)
 	for i in 3:
 		ui.draw_rect(Ui.snapped_rect(Rect2(menu.position + Vector2(9, 8 + i * 3 * Ui.P), Vector2(16, Ui.P))), Ui.TEXT)
 	v._hits.append([menu, "menu"])
-	var tone: Color = {"day": DAY, "night": DUSK.lightened(0.45), "last": LAST.lightened(0.2)}[m.phase]
-	var y := at.y + 15
-	_float_pic({"day": "icon_sun", "night": "icon_moon", "last": "icon_blaze"}[m.phase], Vector2(at.x + 54, y), 22)
-	var said := "The last stand" if m.phase == "last" else "%s %d" % ["Day" if m.phase == "day" else "Night", m.day]
-	Ui.float_text(ui, Vector2(at.x + 74, y), said, Ui.BODY, tone, HORIZONTAL_ALIGNMENT_LEFT)
-	var late: bool = m.phase == "day" and m.left < 30.0 and fmod(_pulse, 0.8) < 0.4
-	Ui.float_text(ui, Vector2(at.x + 74 + Ui.text_w(said) + 14, y), Mission.time_text(maxf(0.0, m.left)), Ui.BODY, Ui.BAD.lightened(0.3) if late else Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	_draw_strip(Rect2(at + Vector2(0, 38), Vector2(WIDE, 6)))
-	var task := objective()
-	y = at.y + 64
-	_float_pic("icon_lantern", Vector2(at.x + 9, y), 22)
-	Ui.float_text(ui, Vector2(at.x + 26, y), task[0], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	v._hits.append([Rect2(at.x, y - 14, 26 + Ui.text_w(task[0]), 34), "find:lantern"])
-	Ui.bar(ui, Rect2(at + Vector2(0, 80), Vector2(WIDE, 3 * Ui.P)), task[1], tone if m.phase == "last" else DAY)
-	y += 38
-	for b: Dictionary in m.bonuses:
-		if b.state != "open":
-			continue
-		_float_pic("icon_prize", Vector2(at.x + 9, y), 22)
-		Ui.float_text(ui, Vector2(at.x + 26, y), b.name, Ui.BODY, DAY, HORIZONTAL_ALIGNMENT_LEFT)
-		var k: float = b.t / b.time if b.kind == "take" else 1.0
-		if b.kind == "break":
-			var foe := m.find(b.body)
-			k = 1.0 - foe.hp / foe.max_hp if not foe.is_empty() else 1.0
-		Ui.bar(ui, Rect2(Vector2(at.x + WIDE - 92, y - Ui.P), Vector2(92, 3 * Ui.P)), k, FIREWORK)
-		var r := Rect2(at.x, y - 15, WIDE, 30)
-		v._hits.append([r, "find:" + b.id])
-		_note(r, b.name, "%s before dark.\n%s" % [b.text, Words.fill(b.gift, b)])
-		y += 30
+	var c := Vector2(roundf(v.screen.get_center().x), v.screen.position.y + 24)
+	Ui.float_text(ui, c, Mission.time_text(v.m.clock), Ui.BODY, Ui.TEXT)
+	for i in 2:
+		var s: Mission = v.m if i == 0 else v.m.rival
+		var way := -1.0 if i == 0 else 1.0
+		var r := Rect2(c.x + way * 44 - (BAR_W if i == 0 else 0.0), c.y + 6, BAR_W, 4 * Ui.P)
+		var k: float = maxf(0.0, s.core.hp / s.core.max_hp)
+		# Both empty towards the middle.
+		Ui.bar(ui, r, 1.0, Ui.TRACK)
+		ui.draw_rect(Ui.snapped_rect(Rect2(r.position + Vector2(r.size.x * (1.0 - k) if i == 1 else 0.0, 0), Vector2(r.size.x * k, r.size.y)).grow_individual(0, -Ui.P, 0, -Ui.P)), v.SELECT if i == 0 else v.THEIRS)
+		Ui.float_text(ui, Vector2(r.position.x if i == 0 else r.end.x, c.y - 7), s.who.name, Ui.BODY, Color(s.who.color).lightened(0.25), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y - 7), str(ceili(maxf(0.0, s.core.hp))), Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
 
 
-const WIDE := 244.0 # the strip of days and the objective's bar
-
-
-## The whole mission as a strip of days and nights, and where it has got to.
-func _draw_strip(r: Rect2) -> void:
-	var m: Mission = v.m
-	var ui: Node2D = v.ui
-	var parts: Array = [] # [seconds, colour]
-	var n: int = maxi(m.plan.nights.size(), m.day - (0 if m.phase == "night" else 1))
-	for i in n:
-		parts.append([float(m.plan.days[mini(i, m.plan.days.size() - 1)]), DAY])
-		parts.append([float(Plot.night_of(m, i + 1).time), DUSK])
-	parts.append([90.0, DAY])
-	parts.append([float(m.plan.lantern.burn), LAST])
-	var here := parts.size() - 1 if m.phase == "last" else mini((m.day - 1) * 2 + int(m.phase == "night"), parts.size() - 2)
-	var all := 0.0
-	for p: Array in parts:
-		all += p[0]
-	var x := r.position.x
-	for i in parts.size():
-		var w: float = parts[i][0] / all * r.size.x
-		var b := Rect2(x, r.position.y, w - Ui.P, r.size.y)
-		Ui.bar(ui, b, 1.0 if i < here else 0.0, (parts[i][1] as Color).darkened(0.45))
-		if i > here:
-			ui.draw_rect(Ui.snapped_rect(b.grow(-Ui.P)), Color(parts[i][1], 0.45))
-		elif i == here:
-			ui.draw_rect(Ui.snapped_rect(b), Color(parts[i][1], 0.45))
-			Ui.bar(ui, b, clampf(m.spent / parts[i][0], 0.0, 1.0), parts[i][1])
-		x += w
-
-
-## What the Lantern is to do now, in a few words, and how far along it is.
-func objective() -> Array:
-	var m: Mission = v.m
-	if m.phase == "last":
-		return ["Burn the Wound shut", m.burnt / float(m.plan.lantern.burn)]
-	if m.phase == "night":
-		return ["Defend the Lantern", 1.0 - m.left / float(Plot.night_of(m, m.day).time)]
-	var from := 0.0
-	var i := Plot.beacons_lit(m)
-	if i > 0:
-		from = m.beacons[i - 1].dock
-	var to := Plot.goal_way(m)
-	var k: float = (m.lantern.way - from) / maxf(1.0, to - from)
-	if m.lantern.rests:
-		return ["Prepare for the night", 1.0]
-	if not m.lantern.rolling:
-		return ["The Lantern leaves in %s" % Mission.time_text(Plot.leaves_in(m)), m.spent / maxf(1.0, m.spent + Plot.leaves_in(m))]
-	return ["Guard it to the %s beacon" % PLACES[i] if i < m.beacons.size() else "Guard it to the Wound", k]
-
-
-## The commander's three powers, and the souls that pay for them.
-func _draw_powers() -> void:
-	var m: Mission = v.m
-	var ui: Node2D = v.ui
-	var n: int = m.who.powers.size()
-	var souls: bool = m.who.has("souls")
-	var w := n * CELL + (n - 1) * 8
-	var at := Vector2(roundf(v.screen.get_center().x - w / 2.0), v.screen.position.y + 10)
-	for i in n:
-		var p: Dictionary = m.who.powers[i]
-		var r := Rect2(at + Vector2(i * (CELL + 8), 0), Vector2.ONE * CELL)
-		var why := Powers.bar(m, i)
-		var lit: bool = v.mode == "power" and v.picked_power == i
-		Ui.box(ui, r, Ui.CARD.lerp(Color(m.who.color), 0.45) if lit else Ui.button_fill(false, v._hot(r), why == ""), 2, Color(m.who.color) if why == "" else Ui.INK, 2 if why == "" else 1)
-		var pic := Rect2(r.position + Vector2(4, 4), Vector2(CELL - 8, CELL - (16 if souls else 8)))
-		if p.has("kind"):
-			_face(p.kind, pic)
-		else:
-			_pic(p.icon, pic.get_center(), 28 if souls else 32)
-		if why != "":
-			ui.draw_rect(Ui.snapped_rect(pic), Color(Ui.CARD, 0.5))
-		if m.waits[i] > 0.0 and p.get("cd", 0) > 2.0:
-			var k := clampf(m.waits[i] / maxf(p.cd, p.get("first", 0.0) if m.clock < p.get("first", 0.0) else p.cd), 0.0, 1.0)
-			_shade(r, k)
-			Ui.float_text(ui, r.get_center(), str(ceili(m.waits[i])) if m.waits[i] < 100 else Mission.time_text(m.waits[i]), Ui.BODY, Color.WHITE)
-		Ui.float_text(ui, r.position + Vector2(9, 11), "ZXC"[i], Ui.TINY, Ui.TEXT)
-		if p.id == "relight" and not m.husks.is_empty(): # how many lie there
-			Ui.float_text(ui, r.end - Vector2(9, 10), str(m.husks.size()), Ui.BODY, DAY)
-		if souls:
-			Ui.text(ui, r.position + Vector2(CELL / 2.0, CELL - 9), str(p.souls), Ui.TINY, TEAL if why != "souls" else Ui.BAD.lightened(0.2))
-		v._hits.append([r, "power:%d" % i])
-		_note(r, "%s  (%s)" % [p.name, "ZXC"[i]], Words.fill(p.text, p) + "\n" + ("%d souls." % p.souls if souls else "Every %d s." % p.cd))
-	if souls:
-		var bar := Rect2(at + Vector2(0, CELL + 8), Vector2(w, 3 * Ui.P))
-		Ui.bar(ui, bar, m.souls / float(m.who.souls.max), TEAL)
-		_float_pic("icon_spirit", Vector2(bar.get_center().x - 12, bar.end.y + 13), 14)
-		Ui.float_text(ui, Vector2(bar.get_center().x + 2, bar.end.y + 13), str(int(m.souls)), Ui.BODY, TEAL, HORIZONTAL_ALIGNMENT_LEFT)
-
-
-## A button's shade while it recharges, from the top.
-func _shade(r: Rect2, k: float) -> void:
-	var dim := Ui.snapped_rect(r).grow(-Ui.P)
-	v.ui.draw_rect(Rect2(dim.position, Vector2(dim.size.x, snappedf(dim.size.y * clampf(k, 0.0, 1.0), Ui.P))), Color(0, 0, 0, 0.55))
-
-
-## Copper and oil, and under each what comes in a second.
+## The copper there is, what the next payday brings and how soon it is.
 func _draw_money() -> void:
 	var m: Mission = v.m
 	var gain := Works.income(m)
 	var at := Vector2(v.screen.end.x - 16, v.screen.position.y + 24)
-	var x := at.x
-	for part: Array in [["%s%d" % [Ui.OIL, m.oil], TEAL, gain.oil], ["%s%d" % [Ui.COPPER, m.copper], Ui.TEXT, gain.copper]]:
-		Ui.float_text(v.ui, Vector2(x, at.y), part[0], Ui.BODY, part[1], HORIZONTAL_ALIGNMENT_RIGHT)
-		Ui.float_text(v.ui, Vector2(x, at.y + 19), "+%s/s" % Words.num(part[2]), Ui.TINY, part[1].darkened(0.2), HORIZONTAL_ALIGNMENT_RIGHT)
-		x -= maxf(Ui.text_w(part[0]), 66.0) + 18
-	_note(Rect2(x + 18, at.y - 14, at.x - x - 18, 42), "Copper and oil", "What there is, and what the Miners and Pumps\nbring in a second.")
+	var bright: bool = _paid < 0.5
+	Ui.float_text(v.ui, at, "%s%d" % [Ui.COPPER, m.copper], Ui.BODY, DAY if bright else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.float_text(v.ui, at + Vector2(0, 20), "+%d" % gain.all, Ui.BODY, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.bar(v.ui, Rect2(at + Vector2(-132, 17), Vector2(84, 3 * Ui.P)), clampf(1.0 - m.payday / M.PAYDAY, 0.0, 1.0), DAY)
+	_note(Rect2(at + Vector2(-140, -14), Vector2(140, 46)), "Payday", "Every %d s: %d for nothing, %d from miners and pumps,\n%d from houses, %d for holding the middle.\nWhoever has more fighters past it holds it." % [M.PAYDAY, gain.base, gain.mines, gain.houses, gain.middle])
 
 
 # --- over the game ---
-
-## By a building in the hand: what a miner would bring, whether a house counts twice, how many a hall would lift.
-func _draw_ghost() -> void:
-	if v.mode != "place" or v.ghost.is_empty():
-		return
-	var e: Dictionary = M.setup(v.m.who, v.picked_kind)
-	var said := ""
-	var tone: Color = Ui.TEXT
-	match e.of:
-		"node":
-			said = "+%s%s" % [String.num(e.load / e.every * (1.0 + v.ghost.more), 2), Ui.COPPER if e.digs == "copper" else Ui.OIL]
-			tone = DAY if v.ghost.more > 0.0 else Ui.TEXT
-		"house":
-			said = "×2" if v.ghost.more > 0.0 else ""
-			tone = DAY
-		"gun":
-			said = "+%d%%" % roundi(v.ghost.more * 100.0) if v.ghost.more > 0.0 else ""
-			tone = DAY
-		"hall":
-			said = "×%d" % v.ghost.lifts.size() if e.has("ring") and e.ring.on != "dead" else ""
-	if said != "" and v.ghost.ok:
-		Ui.float_text(v.ui, v.hud_at_tile(v.ghost.at - Vector2(0, e.wide * 0.5 + {"node": 0.7, "gun": 0.7, "house": 1.0, "hall": 1.3}[e.of])), said, Ui.BODY, tone)
-
 
 func _draw_rises() -> void:
 	for r: Dictionary in _rises:
@@ -469,28 +299,29 @@ func _draw_groups() -> void:
 		x += 70
 
 
-## Over the small map: the army.
-func _draw_finders() -> void:
-	var army: int = v.m.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).size()
-	if army > 0:
-		_finder(map_block().position + Vector2(8, -46), "army", "F2", "icon_army", army, Ui.INK, "Every troop")
-
-
-func _finder(at: Vector2, action: String, key: String, icon: String, n: int, edge: Color, title: String) -> void:
-	var r := Rect2(at, Vector2(66, 38))
-	Ui.box(v.ui, r, Ui.button_fill(false, v._hot(r)), 2, edge, 2)
-	_pic(icon, r.position + Vector2(30, 18), 28)
-	Ui.float_text(v.ui, r.position + Vector2(5, 9), key, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	Ui.text(v.ui, r.position + Vector2(61, 26), str(n), Ui.TINY, Ui.TEXT if edge == Ui.INK else edge, HORIZONTAL_ALIGNMENT_RIGHT)
-	v._hits.append([r, action])
-	_note(r, "%s  (%s)" % [title, key], "")
+## One army in a row: every kind in it and how many, under a line of its commander's colour.
+func _draw_army(s: Mission, y: float) -> void:
+	var at := Vector2(map_block().position.x + PAD, y)
+	var have := {}
+	for u: Dictionary in s.units:
+		have[u.kind] = have.get(u.kind, 0) + 1
+	var kinds := have.keys()
+	kinds.sort_custom(func(a: String, b: String) -> bool: return have[a] > have[b] if have[a] != have[b] else a < b)
+	v.ui.draw_rect(Ui.snapped_rect(Rect2(at, Vector2(Ui.P, FACE - 2))), Color(s.who.color))
+	var fit := int((MAP_W - 6) / (FACE + 2))
+	for i in mini(kinds.size(), fit):
+		var r := Rect2(at + Vector2(6 + i * (FACE + 2), 0), Vector2(FACE, FACE - 2))
+		Ui.slot(v.ui, r, Ui.INK, Ui.EMPTY)
+		_face(kinds[i], r.grow(-3))
+		Ui.float_text(v.ui, r.end - Vector2(3, 8), str(have[kinds[i]]), Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+		_note(r, "%d %s" % [have[kinds[i]], v._name(kinds[i])], Words.desc(kinds[i]))
 
 
 # --- the command card ---
 
 func _draw_card() -> void:
 	var box := card_block()
-	var from := box.position + Vector2(PAD, PAD)
+	var from := box.position + Vector2(PAD, PAD + 10)
 	for i in Orders.PLACES:
 		Ui.slot(v.ui, _place(from, i), Ui.INK, Ui.CARD.darkened(0.14))
 	for b: Dictionary in orders.buttons():
@@ -516,7 +347,7 @@ func _draw_button(r: Rect2, b: Dictionary) -> void:
 		var inner := Ui.snapped_rect(r).grow(-Ui.P)
 		var h := snappedf(inner.size.y * clampf(b.fill, 0.0, 1.0), Ui.P)
 		ui.draw_rect(Rect2(Vector2(inner.position.x, inner.end.y - h), Vector2(inner.size.x, h)), Color(Ui.ACCENT, 0.5))
-	var priced: bool = b.copper > 0 or b.oil > 0
+	var priced: bool = b.copper > 0
 	var pic := Rect2(r.position + Vector2(4, 3), Vector2(CELL - 8, CELL - (17 if priced else 8)))
 	if b.has("kind"):
 		_face(b.kind, pic)
@@ -526,7 +357,7 @@ func _draw_button(r: Rect2, b: Dictionary) -> void:
 		var t := Fluent.texture(b.glyph, 30 * Sprites.screen_scale(ui))
 		if t != null:
 			ui.draw_texture_rect(t, Rect2(pic.get_center() - Vector2(15, 15), Vector2(30, 30)), false)
-	if not on and (b.n == 0 or b.why == "most"):
+	if not on and b.n == 0:
 		ui.draw_rect(Ui.snapped_rect(pic), Color(Ui.CARD, 0.55))
 	if b.wait > 0.0:
 		_shade(r, b.wait)
@@ -536,8 +367,6 @@ func _draw_button(r: Rect2, b: Dictionary) -> void:
 		var cost: Array = []
 		if b.copper > 0:
 			cost.append([str(b.copper), Ui.TEXT if m.copper >= b.copper else Ui.BAD.lightened(0.25)])
-		if b.oil > 0:
-			cost.append([str(b.oil), TEAL if m.oil >= b.oil else Ui.BAD.lightened(0.25)])
 		var w := 0.0
 		for c: Array in cost:
 			w += Ui.text_w(c[0], Ui.TINY)
@@ -551,6 +380,12 @@ func _draw_button(r: Rect2, b: Dictionary) -> void:
 		_badge(Vector2(r.end.x - 3, r.position.y + 3), b.n)
 
 
+## A button's shade while it recharges, from the top.
+func _shade(r: Rect2, k: float) -> void:
+	var dim := Ui.snapped_rect(r).grow(-Ui.P)
+	v.ui.draw_rect(Rect2(dim.position, Vector2(dim.size.x, snappedf(dim.size.y * clampf(k, 0.0, 1.0), Ui.P))), Color(0, 0, 0, 0.55))
+
+
 ## A count in a small box, by its upper right corner.
 func _badge(at: Vector2, n: int) -> void:
 	var w := maxf(16.0, Ui.text_w(str(n), Ui.TINY) + 8)
@@ -559,68 +394,40 @@ func _badge(at: Vector2, n: int) -> void:
 	Ui.text(v.ui, r.get_center(), str(n), Ui.TINY, Color.WHITE)
 
 
-# --- the slots ---
+# --- whom the houses send ---
 
-## Over the command card, whatever is selected: everybody who comes with the next wave, slot by slot, and how soon.
-func _draw_slots() -> void:
+## Over the command card, whatever is selected: every kind that is being made, by how many houses, and how soon the next one is
+## out. A click takes those houses.
+func _draw_lines() -> void:
 	var m: Mission = v.m
 	var ui: Node2D = v.ui
-	var row := Slots.row(m)
-	var cols := mini(ACROSS, row.size())
-	var lines := ceili(row.size() / float(ACROSS))
-	var size := Vector2(maxi(cols, 4) * (SLOT + GAP) - GAP + 16, lines * (SLOT + GAP) - GAP + 34)
+	var lines := {} # kind -> [houses, the most of a clock that has gone by]
+	for t: Dictionary in Works.standing(m, "house"):
+		var l: Array = lines.get_or_add(t.makes, [0, 0.0])
+		l[0] += 1
+		l[1] = maxf(l[1], t.done / Works.every(m, t.makes))
+	var kinds: Array = m.who.roster.map(func(r: Dictionary) -> String: return r.kind).filter(func(k: String) -> bool: return lines.has(k))
+	var size := Vector2(ACROSS * (CELL + GAP) - GAP + 16, maxi(1, ceili(kinds.size() / float(ACROSS))) * (CELL + GAP) - GAP + 34)
 	var card := card_block()
 	var box := Rect2(Vector2(card.end.x - 8, card.position.y - 12) - size, size)
-	Ui.box(ui, box, Ui.CARD, 2, DAY if _wave < 0.35 else Ui.INK, 2)
+	Ui.box(ui, box, Ui.CARD, 2, Ui.INK, 2)
 	v._hits.append([box, "panel"])
-	var every := Slots.every(m)
-	var full: bool = not m.who.has("gang") and Slots.room(m) == 0
-	Ui.text(ui, box.position + Vector2(8, 13), "Wave", Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	Ui.text(ui, Vector2(box.end.x - 8, box.position.y + 13), "Full" if full else "%d s" % ceili(m.core.wave), Ui.TINY, DAY if full else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-	Ui.bar(ui, Rect2(box.position + Vector2(48, 10), Vector2(size.x - 48 - 46, 3 * Ui.P)), clampf(1.0 - m.core.wave / every, 0.0, 1.0), DAY)
-	_note(Rect2(box.position, Vector2(size.x, 24)), "The next wave", "Every %s s the whole row comes in, for nothing.\n%s" % [Words.num(every), m.who.slots.text] + ("\nThe army is full: %d troops." % M.ARMY if full else ""))
-	for i in row.size():
-		var r := Rect2(box.position + Vector2(8, 26) + Vector2(i % ACROSS, i / ACROSS) * (SLOT + GAP), Vector2.ONE * SLOT)
-		_draw_slot(r, i, row[i])
-		v._hits.append([r, "slot:%d" % i])
+	var army := M.ARMY - Works.room(m)
+	Ui.text(ui, box.position + Vector2(8, 13), "Army", Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, Vector2(box.end.x - 8, box.position.y + 13), "Wave %d s   %d/%d" % [ceili(Works.wave_in(m)), army, M.ARMY], Ui.TINY, DAY if army >= M.ARMY else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_note(Rect2(box.position, Vector2(size.x, 24)), "Army", "Houses send troops by themselves, for nothing, until there are %d.
+They gather before your line and set out together every %d s." % [M.ARMY, M.PAYDAY * M.WAVE])
+	for i in kinds.size():
+		var kind: String = kinds[i]
+		var r := Rect2(box.position + Vector2(8, 26) + Vector2(i % ACROSS, i / ACROSS) * (CELL + GAP), Vector2.ONE * CELL)
+		Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else Ui.INK, Ui.EMPTY)
+		_face(kind, Rect2(r.position + Vector2(4, 3), Vector2(CELL - 8, CELL - 14)))
+		Ui.bar(ui, Rect2(r.position + Vector2(4, CELL - 9), Vector2(CELL - 8, 2 * Ui.P)), lines[kind][1], DAY)
+		if lines[kind][0] > 1:
+			Ui.float_text(ui, Vector2(r.end.x - 4, r.position.y + 9), "×%d" % lines[kind][0], Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+		v._hits.append([r, "makers:" + kind])
 		if v._hot(r):
-			var t := orders.slot_tip(i, row[i])
-			_tip = [Rect2(r.position.x, box.position.y, r.size.x, 0), t[0], t[1]]
-
-
-func _draw_slot(r: Rect2, i: int, o: Dictionary) -> void:
-	var m: Mission = v.m
-	var ui: Node2D = v.ui
-	var strong: bool = o.power > 0.0 or o.more > 0.0 or o.up > 0
-	var on: bool = orders.picking() and orders.slot == i
-	Ui.slot(ui, r, Ui.ACCENT if on or v._hot(r) else DAY if strong else Ui.INK, Ui.EMPTY.lerp(DAY, 0.16) if strong else Ui.EMPTY)
-	var foot := r.end - Vector2(4, 8)
-	if o.kind != "":
-		var g := Works.outlaw(m, o.kind) if m.who.has("gang") else {}
-		var out: bool = o.shut or m.who.has("gang") and o.kind != Slots.JOB and (g.is_empty() or g.id == -1)
-		var tint := Color(1, 1, 1, 0.4 if out else 1.0)
-		if o.kind == Slots.JOB:
-			_pic(m.who.job.icon, r.get_center(), 28)
-		else:
-			_face(o.kind, r.grow(-4), tint)
-		if not g.is_empty():
-			var need := Slots.lesson(m, g)
-			if need > 0.0:
-				Ui.bar(ui, Rect2(r.position + Vector2(4, r.size.y - 7), Vector2(r.size.x - 8, 2 * Ui.P)), g.xp / need, DAY)
-			for k in g.rank - 1 + int(g.get("gear", false)):
-				Ui.box(ui, Rect2(r.end.x - 11 - k * 9, r.position.y + 4, 8, 8), DAY, 0, Ui.INK, 0)
-			if g.id == -1 and g.back > 0.0:
-				Ui.float_text(ui, r.get_center(), str(ceili(g.back)), Ui.BODY, Ui.TEXT)
-		elif not m.who.has("gang"):
-			if absf(o.n - 1.0) > 0.01:
-				Ui.float_text(ui, foot, "×" + Words.num(snappedf(o.n, 0.1)), Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-			if o.power > 0.0:
-				Ui.float_text(ui, Vector2(foot.x, r.position.y + 9), "+%d%%" % roundi(o.power * 100.0), Ui.TINY, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
-			for k in int(o.up):
-				Ui.box(ui, Rect2(r.position.x + 4 + k * 9, r.position.y + 4, 8, 8), DAY, 0, Ui.INK, 0)
-	elif m.who.slots.has("fuel") and i > 0:
-		_pic("icon_blaze", r.get_center(), 22, Color(1, 1, 1, 0.6))
-	Ui.float_text(ui, Vector2(r.position.x + 5, r.position.y + 9 if m.who.has("gang") else foot.y), str(i + 1), Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+			_tip = [Rect2(r.position.x, box.position.y, r.size.x, 0), v._name(kind), orders.says_who(kind)]
 
 
 # --- what is selected ---
@@ -634,19 +441,22 @@ func _draw_picked() -> void:
 	if all.size() > 1:
 		_draw_many()
 	elif all.size() == 1:
-		var x := m.find(all[0])
-		if x.has("of"):
-			_house_card(x)
-		elif x.has("rank"):
-			v.card.unit(x)
-		elif not x.is_empty():
-			v.card.turret(x) # a piece of a wall
-	elif v.watched <= v.CRYSTAL - 10:
-		_beacon_card(v.CRYSTAL - 10 - v.watched)
-	elif v.watched != v.NOTHING:
-		v._draw_selection() # a zombie
+		_draw_one(m.find(all[0]))
+	elif m.find(v.watched).has("body"):
+		# One of theirs, on a card its own side would see.
+		var body: Dictionary = m.find(v.watched).body
+		v._as_rival(func() -> void: _draw_one(body, Ui.BAD))
 	else:
 		_house_card(m.core) # whose card the buttons are
+
+
+func _draw_one(x: Dictionary, edge := Ui.INK) -> void:
+	if x.has("of"):
+		_house_card(x, edge)
+	elif x.has("rank"):
+		v.card.unit(x)
+	elif not x.is_empty():
+		v.card.turret(x) # a piece of a wall
 
 
 ## Several: a tile for each, those the command card is about with a bright rim, on pages when there are many.
@@ -685,106 +495,85 @@ func _draw_many() -> void:
 
 
 func _name(x: Dictionary) -> String:
-	return "The Lantern" if x.get("of", "") == "lantern" else M.setup(v.m.who, x.kind).name if x.has("of") else v._name(x.kind) if x.has("rank") else v.card.turret_name(x)
+	return M.setup(v.m.who, x.kind).name if x.has("of") else v._name(x.kind) if x.has("rank") else v.card.turret_name(x)
 
 
 func _draw_tile(r: Rect2, x: Dictionary, leads: bool) -> void:
 	var ui: Node2D = v.ui
 	Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else DAY if leads else Ui.INK, Ui.EMPTY.lightened(0.06) if leads else Ui.EMPTY)
-	var house: bool = x.has("of") and (x.of == "core" or x.built < 1.0)
-	_face(x.kind, Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - (24 if house else 15))), Color(1, 1, 1, 0.6) if x.get("built", 1.0) < 1.0 else Color.WHITE)
+	var busy: bool = x.get("built", 1.0) < 1.0 or x.has("makes")
+	_face(x.kind, Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - (24 if busy else 15))), Color(1, 1, 1, 0.6) if x.get("built", 1.0) < 1.0 else Color.WHITE)
+	if x.has("makes"):
+		_face(x.makes, Rect2(r.end.x - 22, r.position.y + 2, 20, 20))
 	var k: float = x.hp / x.max_hp
 	Ui.bar(ui, Rect2(r.position + Vector2(5, r.size.y - 10), Vector2(r.size.x - 10, 2 * Ui.P)), k, _health(k))
-	if house:
-		var done: float = x.built if x.built < 1.0 else clampf(1.0 - v.m.core.wave / Slots.every(v.m), 0.0, 1.0)
-		Ui.bar(ui, Rect2(r.position + Vector2(5, r.size.y - 18), Vector2(r.size.x - 10, 2 * Ui.P)), done, FIREWORK if x.built < 1.0 else Ui.ACCENT.lightened(0.25))
+	if busy:
+		Ui.bar(ui, Rect2(r.position + Vector2(5, r.size.y - 18), Vector2(r.size.x - 10, 2 * Ui.P)), x.built if x.built < 1.0 else x.done / Works.every(v.m, x.makes), BUILDING if x.built < 1.0 else DAY)
 
 
 func _health(k: float) -> Color:
 	return v.SELECT if k > 0.5 else v.AMBER if k > 0.25 else Ui.BAD
 
 
-## One building of ours: its card, and beside it what it has on order or how far it has been built.
-func _house_card(t: Dictionary) -> void:
+const ASIDE_W := 270.0
+
+
+## One building: its card, and beside it how far it has been built, or whom it sends next.
+func _house_card(t: Dictionary, edge := Ui.INK) -> void:
 	var m: Mission = v.m
-	var e := M.setup(v.m.who, t.kind)
-	var fx: Array = []
-	var stats: Array = []
+	var e := M.setup(m.who, t.kind)
 	var says := ""
-	var desc: String = e.get("desc", "")
+	var stats: Array = [["Armor", Words.num(t.armor)]]
+	var desc := ""
 	match t.of:
-		"lantern":
-			says = "Stays till morning" if t.rests else "Rolling" if t.rolling else "Leaves in %s" % Mission.time_text(Plot.leaves_in(m)) if m.phase == "day" else "Burning" if m.phase == "last" else "Stays till morning"
-			stats = [["Light", Words.num(m.plan.lantern.light) + " tiles"], ["Speed", Words.num(m.plan.lantern.speed)], ["Armor", Words.num(t.armor)]]
-			desc = "Lose it and the mission is lost. It mends at a beacon."
-			if t.has("fire"):
-				fx.append(v.card._fx("Burning oil", "Burns zombies within %s tiles for %s damage a second." % [Words.num(t.fire.radius), Words.num(t.fire.dps)], 1, -1.0, "%s/s" % Words.num(t.fire.dps)))
 		"core":
 			var gain := Works.income(m)
-			says = "%d Miners, %d Pumps" % [Works.count(m, m.who.nodes.copper), Works.count(m, m.who.nodes.oil)]
-			stats = [["Damage", Words.num(M.CORE_GUN.dmg)], ["Range", Words.num(M.CORE_GUN.range)], ["Copper", "+%s/s" % Words.num(gain.copper)]]
-			stats.append(["Slots", "%d/%d" % [Slots.count(m), t.slots.size()]])
-			desc = m.who.slots.text + "\nLose the base and the mission is lost. Right-click to say where new troops gather."
-			if m.known.has("weapons"):
-				fx.append(v.card._fx("Damage", "Every troop of yours deals this much more damage.", 1, -1.0, "+%d%%" % roundi(m.known.weapons * M.upgrade(m.who, "weapons").all.dmg * 100.0)))
+			says = "Miners %d, Pumps %d of %d" % [Works.count(m, m.who.nodes.miner), Works.count(m, m.who.nodes.pump), M.NODES.pump.max]
+			stats = [["Damage", Words.num(M.CORE_GUN.dmg)], ["Range", Words.num(M.CORE_GUN.range)], ["Tier", str(m.tier)], ["Payday", "+%d" % gain.all]]
+			desc = Words.fill(m.who.rule, m.who) + "\nLose the base and the match is lost."
 		"node":
-			says = "%s %s a second" % [String.num(Works.yields(m, t), 2), e.digs]
-			stats = [["Armor", Words.num(t.armor)]]
+			says = "+%d every payday" % Works.pays(m, t)
 			desc = "Every one there is makes the next dearer."
+		"bunker":
+			says = "%s damage" % Words.num(M.BUNKER.dmg)
+			stats += [["Rate", Words.num(M.BUNKER.rate) + "/s"], ["Range", Words.num(M.BUNKER.range)]]
+			desc = "The last defence before the base. It cannot be built again, and breaking it pays %d copper." % M.FALLEN
 		"house":
-			var n := Works.opens(m, t.kind, t.lift.more)
-			says = "%d slot%s%s" % [n, "" if n == 1 else "s", ": " + ", ".join(e.faces.map(orders.name_of)) if not e.faces.is_empty() else ""] if n > 0 else ", ".join(e.faces.map(orders.name_of))
-			if desc == "" and Slots.bonus(m, e.faces[0] if not e.faces.is_empty() else "") > 0.0:
-				desc = "%d%% more of them come, for all houses like this past the first." % roundi(Slots.bonus(m, e.faces[0]) * 100.0)
-			stats = [["Armor", Words.num(t.armor)]]
-		"hall":
-			says = "The only one"
-			stats = [["Armor", Words.num(t.armor)]]
-			if e.has("ring"):
-				stats.append(["Range", Words.num(e.ring.reach)])
-				if e.ring.on != "dead":
-					says = "Lifts %d %s in its range" % [v.lifted(e, t.pos).size(), {"node": "miners and pumps", "house": "houses", "gun": "guns"}[e.ring.on]]
-		"gun":
-			var s: Dictionary = D.TURRETS.get(t.kind, {})
-			if not s.is_empty():
-				says = "%s damage%s" % [Words.num((s.dps if s.has("dps") else s.dmg) * m.turret_power(t)), "/s" if s.has("dps") else ""]
-				stats = [["Rate", Words.num(s.rate) + "/s"]] if s.has("rate") else []
-				stats.append(["Range", Words.num(s.range)])
-				if s.has("splash"):
-					stats.append(["Splash", Words.num(s.splash)])
-				desc = Words.fill(Words.TURRET[t.kind], {"turret": t.kind})
-	if t.has("lift") and t.lift.more + t.lift.rank > 0.0:
-		var by: Array = Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.setup(v.m.who, h.kind).get("ring", {}).get("on", "") == t.of and Works.in_ring(m, h.kind, h.pos, t.pos))
-		for h: Dictionary in by:
-			var ring: Dictionary = M.setup(v.m.who, h.kind).ring
-			fx.append(v.card._fx(M.setup(v.m.who, h.kind).name, M.setup(v.m.who, h.kind).desc, 1, -1.0, "×2" if t.of == "house" else "+%d%%" % roundi(ring.more * 100.0)))
-	var beside: bool = t.built < 1.0
+			says = orders.pace(t.makes)
+			stats.append(["Payday", "+%d" % Works.pays(m, t)])
+			desc = orders.says(t.kind)
+	var beside: bool = t.built < 1.0 or t.has("makes")
 	if t.built < 1.0:
 		says = "%d%% built" % int(t.built * 100.0)
 	if beside:
 		var mid := mid_block()
 		var wide := minf(mid.size.x - 2 * PAD, 372.0 + ASIDE_W)
 		v.card.seat = Rect2(roundf(mid.get_center().x - wide / 2.0), v.card.seat.position.y, wide - ASIDE_W, v.card.seat.size.y)
-	v.card._draw(t, _name(t), says, stats, ["Structure"], fx, desc, Ui.INK)
-	if beside:
-		var at: Vector2 = Vector2(v.card.seat.end.x, v.card.seat.position.y)
+	v.card._draw(t, _name(t), says, stats, ["Structure"], [], desc, edge)
+	if not beside:
+		return
+	var at := Vector2(v.card.seat.end.x, v.card.seat.position.y)
+	if t.built < 1.0:
 		Ui.text(v.ui, at + Vector2(0, 20), "Being built", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-		_progress(at + Vector2(0, 36), t.built, (1.0 - t.built) * t.time, FIREWORK)
-
-
-const ASIDE_W := 270.0
+		_progress(at + Vector2(0, 36), t.built, (1.0 - t.built) * t.time, BUILDING)
+		return
+	var full: float = Works.every(m, t.makes)
+	var pic := Rect2(at + Vector2(0, 12), Vector2.ONE * CELL)
+	Ui.slot(v.ui, pic, Ui.INK, Ui.EMPTY)
+	_face(t.makes, pic.grow(-4))
+	Ui.text(v.ui, at + Vector2(CELL + 10, 26), v._name(t.makes), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var said := "Army is full" if Works.waits(m, t) else ""
+	if t.has("crew"):
+		var need := Works.lesson(m, t.crew)
+		said = "Rank %d" % t.crew.rank + (", has it all" if need == 0 else ", learns %d/%d" % [t.crew.xp, need])
+	Ui.text(v.ui, at + Vector2(CELL + 10, 46), said, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_progress(at + Vector2(0, CELL + 24), t.done / full, full - t.done, DAY)
 
 
 ## A bar with the seconds left at its end.
 func _progress(at: Vector2, k: float, left: float, col: Color) -> void:
 	Ui.bar(v.ui, Rect2(at, Vector2(ASIDE_W - 40, 4 * Ui.P)), k, col)
 	Ui.text(v.ui, at + Vector2(ASIDE_W - 4, 4), "%d s" % ceili(left), Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-
-
-func _beacon_card(i: int) -> void:
-	var b: Dictionary = v.m.beacons[i]
-	v.card._draw({"kind": "beacon"}, "The %s beacon" % PLACES[i], "It lights the ground: build here." if b.lit else "Dark, until the Lantern gets here.",
-		[["Light", Words.num(b.light) + " tiles"]], ["Structure"], [], "Troops and buildings nobody hurts mend in its light.", Ui.INK)
 
 
 # --- the end ---
@@ -798,15 +587,13 @@ func draw_end() -> void:
 	var c: Vector2 = v.screen.get_center()
 	var box := Rect2(c - Vector2(260, 160), Vector2(520, 320))
 	Ui.panel(ui, box)
-	Ui.text(ui, Vector2(c.x, box.position.y + 46), "The Wound is shut" if won else "The Lantern is out" if m.lantern.hp <= 0.0 else "The base has fallen", Ui.HEAD, DAY if won else Ui.TEXT)
-	Ui.text(ui, Vector2(c.x, box.position.y + 80), "%s, %s" % [m.who.name, M.LEVELS[m.level].name], Ui.BODY, Ui.MUTED)
-	var rows := [["Time", Mission.time_text(m.clock)], ["Zombies", str(m.kills)], ["Beacons", "%d/%d" % [Plot.beacons_lit(m), m.beacons.size()]]]
-	for i in rows.size():
-		var y := box.position.y + 118 + i * 28
-		Ui.text(ui, Vector2(c.x - 14, y), rows[i][0], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-		Ui.text(ui, Vector2(c.x + 14, y), rows[i][1], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	for i in m.bonuses.size():
-		var got: bool = m.bonuses[i].state == "won"
-		_pic("icon_prize", Vector2(c.x + (i - (m.bonuses.size() - 1) / 2.0) * 40, box.position.y + 212), 30, Color.WHITE if got else Color(0, 0, 0, 0.45))
+	Ui.text(ui, Vector2(c.x, box.position.y + 46), "Victory" if won else "Defeat", Ui.HEAD, DAY if won else Ui.TEXT)
+	Ui.text(ui, Vector2(c.x, box.position.y + 78), "%s against %s, %s" % [m.who.name, m.rival.who.name, Mission.time_text(m.clock)], Ui.BODY, Ui.MUTED)
+	for i in 3:
+		var row: Array = [["Sent", m.sent, m.rival.sent], ["Killed", m.kills, m.rival.kills], ["Earned", m.earned, m.rival.earned]][i]
+		var y := box.position.y + 122 + i * 30
+		Ui.text(ui, Vector2(c.x, y), row[0], Ui.BODY, Ui.MUTED)
+		Ui.text(ui, Vector2(c.x - 80, y), str(row[1]), Ui.BODY, v.SELECT, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.text(ui, Vector2(c.x + 80, y), str(row[2]), Ui.BODY, v.THEIRS, HORIZONTAL_ALIGNMENT_LEFT)
 	v._button(Rect2(Vector2(c.x - 208, box.end.y - 74), Vector2(200, 54)), "Again", "restart", true)
 	v._button(Rect2(Vector2(c.x + 8, box.end.y - 74), Vector2(200, 54)), "Leave", "leave")

@@ -1,87 +1,76 @@
 extends "res://sim/squad.gd"
-## A mission: one commander, one big map to build a town on, and a script of days and nights, on the squad's own
-## rules for bodies, orders, abilities and zombies. The map is a single room, so nobody is shut in.
-## Commands on top of the squad's: fill, place, scrap, power, set_rally. The rest lives in
-## mission_works.gd (the town), mission_slots.gd (the formation that comes in), mission_plot.gd (the script), mission_powers.gd and
-## mission_knacks.gd (what only one commander does).
+## One side of a match: a commander, his town and his troops, on the squad's own rules for bodies, abilities and shots. The
+## match (duel.gd) holds two of them on the same land and steps both. Each has the other's bodies as its `bugs`: stand-ins
+## with the other's ids, that follow the real ones (`body`) and carry what this side has done to them (stuns, slows, marks).
+## So every rule and every kit that fights zombies fights a commander.
+## Commands on top of the squad's: place, scrap, set_makes, advance. The town is in mission_works.gd, what troops do by themselves in
+## mission_auto.gd, and what only one commander does in mission_knacks.gd.
 
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Slots := preload("res://sim/mission_slots.gd")
-const Plot := preload("res://sim/mission_plot.gd")
-const Powers := preload("res://sim/mission_powers.gd")
 const Knacks := preload("res://sim/mission_knacks.gd")
+const Auto := preload("res://sim/mission_auto.gd")
 
 const LOOKS := 8 # ticks between two looks at whether a body can cut a corner
 const NEAR_ENOUGH := 0.36 # square of how close to a corner a body turns to the next one
+const IDS := 1000000 # ids of one side, so that no two bodies of a match share one
+const FIXED := ["lift", "abduct", "dominate", "devour"] # abilities that take one body and cannot take a building
 
 var who := {} # the commander
-var plan := {} # the mission
-var level := 1 # index into M.LEVELS
-var copper: int: # a mission's word for the money of a run
+var plan := {} # the land
+var seat := 0 # 0 builds on the left, 1 on the right
+var ahead := Vector2.RIGHT # the way to the other side
+var copper: int: # a match's word for the money of a run
 	get: return chips
 	set(n): chips = n
-var oil := 0
-var mined := {"copper": 0, "oil": 0} # in the whole mission
+var earned := 0 # in the whole match
+var payday := M.PAYDAY # seconds until the next one
+var paydays := 0 # that there have been
+var tier := 1 # whom the houses may send
+var holds := false # the middle of the land (duel.gd)
+var sent := 0 # troops that came out of houses
 
 var core := {} # the base's own building, one of `turrets`
-var lantern := {} # and the Lantern, with `way`, how far along the rails it is
-var beacons: Array = [] # {pos, dock (tiles along the rails), light, lit}
-var known := {} # upgrade id -> its level
-var gang: Array = [] # outlaws and heroes that come back, {kind, id, rank, back}
-var off_duty := {} # outlaws out of the row, kind -> what they were in the gang
-var souls := 0.0
-var gathered := 0.0 # souls in the whole mission
-var waits := PackedFloat64Array() # seconds until each power can be used again
-var pods: Array = [] # on their way down, {pos, t, time, units, stay}
-var shells: Array = [] # still to fall, {pos, t, power}
-var knack := {} # what this commander alone does, with what he knows laid over it (mission_knacks.gd)
-var husks: Array = [] # shells of fallen machines, {kind, pos, face, rank, t, time, copper}
+var gang: Array = [] # heroes that come back, {kind, id, rank, back}
+var gathered := 0 # enemies that fell, for a hero who grows by it
+var wants := {} # house kind -> what the last one of it was told to make
+var knack := {} # what this commander alone does (mission_knacks.gd)
+var husks: Array = [] # shells of fallen machines, {kind, pos, face, rank, t, time}
 var threads: Array = [] # lines that hold a web together, [id, id]
 var feeders := PackedVector2Array() # where Heartwoods stand
-var lances: Array = [] # pillars of light, {pos, t, time, radius, dps, speed}
-var leaving: Array = [] # ids of units that go again, with `leaves` seconds left
+var clock := 0.0 # seconds since the match began
 
-var phase := "day" # day, night or last
-var day := 1
-var left := 0.0 # seconds of the phase
-var spent := 0.0 # and how much of it is gone
-var clock := 0.0 # seconds since the mission began
-var gates := {} # name -> where zombies climb out
-var columns: Array = [] # zombies on their way up, {gate, kinds, goal, t}
-var raids: Array = [] # announced, {gate, goal, kinds, t}
-var bonuses: Array = [] # {id, state (shut, open, won, lost), t, ...the mission's entry}
-var burnt := 0.0 # seconds the Lantern has burned at the wound
-var hush := 0.0 # share of every later horde that stays down
-
-var heights := PackedFloat32Array() # how high every cell lies, in levels: a ramp has the quarters between
+var shades := {} # id -> the stand-in for that body of the other side, hidden ones too
+var _rival: WeakRef
+var rival: RefCounted: # the other side
+	get: return _rival.get_ref() if _rival != null else null
+var _striker := -1 # whose blade is falling
 var _maze := AStarGrid2D.new()
 var _built := PackedByteArray() # 1 where a building stands
 var _beside := PackedByteArray() # 1 there and next to it
-var _road := PackedFloat32Array() # tiles along the rails at each of their corners
-var by_rail := {} # cells too near the rails to build on
 var claims := 0 # goes up whenever something takes ground or gives it back
 
 
-## Opens a mission with a commander: the map, the base, the first miners and troops, and day one.
-func begin(commander: String, mission := M.FIRST_MISSION, difficulty := 1, game_seed := 1) -> void:
+## Sits a commander down on one side of a land: his base, his first miners and troops.
+func begin(commander: String, at := 0, mission := M.FIRST_MISSION, game_seed := 1) -> void:
+	M.enlist()
 	who = M.COMMANDERS[commander]
 	plan = M.MISSIONS[mission]
-	level = difficulty
-	rng.seed = game_seed
+	seat = at
+	ahead = Vector2.RIGHT if seat == 0 else Vector2.LEFT
+	_next_id = 1 + seat * IDS
+	rng.seed = game_seed * 2 + seat
 	kills = 0
 	copper = who.start.copper
-	oil = who.start.oil
 	unlocked = D.base_kinds()
 	_lay()
 	state = "wave" # the squad's rules for battle hold from start to end
-	Works.open(self)
-	Slots.open(self)
-	Powers.open(self)
 	Knacks.open(self)
-	Plot.open(self)
-	_index()
-	events.clear()
+
+
+## Once both sides are there.
+func meet(other: RefCounted) -> void:
+	_rival = weakref(other)
 
 
 # --- the ground ---
@@ -90,51 +79,27 @@ func _lay() -> void:
 	size = Vector2i(plan.size[0], plan.size[1])
 	var n := size.x * size.y
 	ground.resize(n)
-	ground.fill(0)
 	feature.resize(n)
 	feature.fill(0)
 	region.resize(n)
-	region.fill(-1)
-	heights.resize(n)
-	heights.fill(0.0)
 	_built.resize(n)
 	_built.fill(0)
 	_beside.resize(n)
 	_beside.fill(0)
-	# A row of the map has a character for every cell: # for what nobody can walk on, else how high it lies, in quarters.
+	# A row of the map has a character for every cell: # for what nobody can walk on.
 	for y in size.y:
 		var row: String = plan.ground[y]
 		for x in size.x:
-			if row[x] != "#":
-				_cut_out([x, y, 1, 1], 1)
-				heights[x + y * size.x] = row.unicode_at(x) * 0.25 - 12.0
-	_road = PackedFloat32Array([0.0])
-	for i in range(1, plan.road.size()):
-		_road.append(_road[-1] + _spot(plan.road[i]).distance_to(_spot(plan.road[i - 1])))
-	by_rail.clear()
-	for k in int(_road[-1] * 4.0) + 1:
-		for d: Vector2 in Works.around(2.0):
-			var at := (on_way(k / 4.0) + d).floor()
-			if (at + Vector2(0.5, 0.5)).distance_to(on_way(k / 4.0)) < M.NEAR_ROAD:
-				by_rail[Vector2i(at)] = true
-	# Beacons are part of the rock.
-	beacons.clear()
-	for b: Dictionary in plan.beacons:
-		var at := _spot(b.at)
-		_cut_out([int(at.x), int(at.y), 1, 1], 0)
-		beacons.append({"pos": at, "dock": way_of(_spot(b.dock)), "light": b.light, "lit": false})
-	gates.clear()
-	for g: String in plan.gates:
-		gates[g] = _spot(plan.gates[g])
-	hive = Vector2(-999, -999) # nobody's: the base is a building here
+			ground[x + y * size.x] = int(row[x] != "#")
+			region[x + y * size.x] = 0 if row[x] != "#" else -1
+	hive = Vector2(-999, -999) # nobody's: a base is a building here
+	nest = hive
 	crystal = Rect2i()
 	vault = Rect2i()
 	castle = Rect2i()
 	nest_yard = Rect2i()
-	nest = _spot(plan.wound)
 	halls = []
-	var home := _spot(plan.home.core)
-	rooms = [{"id": "field", "name": plan.name, "cells": [], "lo": Vector2.ZERO, "hi": Vector2(size), "shrines": [], "solid": true, "home": true, "centre": home, "mouth": home, "into": Vector2.RIGHT}]
+	rooms = [{"id": "field", "name": plan.name, "cells": [], "lo": Vector2.ZERO, "hi": Vector2(size), "shrines": [], "solid": true, "home": true, "centre": Vector2(size) / 2.0, "mouth": theirs(), "into": -ahead}]
 	_find_walls()
 	_shade()
 	_maze.region = Rect2i(Vector2i.ZERO, size)
@@ -147,41 +112,19 @@ func _lay() -> void:
 			_maze.set_point_solid(Vector2i(i % size.x, i / size.x))
 
 
-func height(p: Vector2) -> float:
-	var c := Vector2i(p.floor())
-	return heights[c.x + c.y * size.x] if inside(c) else 0.0
+## A place of the land's plan, which is written for the left side, as this side has it.
+func spot(a: Array) -> Vector2:
+	return Vector2(a[0] if seat == 0 else size.x - a[0], a[1])
 
 
-## Shooters reach farther at whoever stands lower.
-func ember_reach(u: Dictionary, s: Dictionary, b: Dictionary) -> float:
-	var more := super(u, s, b)
-	if not u.air and s.role in ["ranged", "lob", "beam"] and s.range > 1.0 and not s.has("circle") and _over(u.pos, b):
-		more += M.UPHILL
-	return more
+## Where the other side's base stands.
+func theirs() -> Vector2:
+	return Vector2(size.x - plan.home.core[0] if seat == 0 else plan.home.core[0], plan.home.core[1])
 
 
-func _over(p: Vector2, b: Dictionary) -> bool:
-	return height(p) - height(b.pos) > 0.6 and not D.BUGS[b.kind].get("air", false)
-
-
-## How much farther than it reaches a body on high ground looks about.
-func _spare(x: Dictionary) -> float:
-	return M.UPHILL if height(x.pos) > 0.6 else 0.0
-
-
-func _in_range(t: Dictionary, b: Dictionary, far: float) -> bool:
-	return b.pos.distance_to(t.pos) <= far + D.BUGS[b.kind].r or _over(t.pos, b)
-
-
-static func _spot(a: Array) -> Vector2:
-	return Vector2(a[0], a[1])
-
-
-func _cut_out(r: Array, floor_: int) -> void:
-	for y in range(int(r[1]), int(r[1] + r[3])):
-		for x in range(int(r[0]), int(r[0] + r[2])):
-			ground[x + y * size.x] = floor_
-			region[x + y * size.x] = 0 if floor_ == 1 else -1
+## Whether a cell lies behind this side's line.
+func own_ground(c: Vector2i) -> bool:
+	return (c.x if seat == 0 else size.x - 1 - c.x) < plan.line
 
 
 ## The squad's sums of tight cells again, with what stands on the floor now counted in.
@@ -206,52 +149,20 @@ static func footprint(at: Vector2, wide: int) -> Rect2i:
 	return Rect2i(Vector2i((at - Vector2.ONE * (wide - 1) * 0.5).floor()), Vector2i.ONE * wide)
 
 
-## A building goes up (or comes down): walkers plan their way round it.
+## A building goes up (or comes down): walkers of both sides plan their way round it.
 func _claim(cells: Rect2i, yes: bool) -> void:
+	_block(cells, yes)
+	if rival != null:
+		rival._block(cells, yes)
+
+
+func _block(cells: Rect2i, yes: bool) -> void:
 	claims += 1
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
 			_built[x + y * size.x] = 1 if yes else 0
 			_maze.set_point_solid(Vector2i(x, y), yes)
 	_shade()
-
-
-## How far along the rails the point nearest `p` is, and back.
-func way_of(p: Vector2) -> float:
-	var best := 0.0
-	var bd := INF
-	for i in plan.road.size() - 1:
-		var a := _spot(plan.road[i])
-		var b := _spot(plan.road[i + 1])
-		var q := Geometry2D.get_closest_point_to_segment(p, a, b)
-		if q.distance_to(p) < bd:
-			bd = q.distance_to(p)
-			best = _road[i] + a.distance_to(q)
-	return best
-
-
-func on_way(k: float) -> Vector2:
-	for i in range(1, _road.size()):
-		if k <= _road[i]:
-			return _spot(plan.road[i - 1]).lerp(_spot(plan.road[i]), (k - _road[i - 1]) / (_road[i] - _road[i - 1]))
-	return _spot(plan.road[-1])
-
-
-# --- light ---
-
-## Everything that shines: [where, how far].
-func lights() -> Array:
-	var out: Array = [[core.pos, float(plan.core_light)]] if not core.is_empty() else []
-	if not lantern.is_empty():
-		out.append([lantern.pos, float(plan.lantern.light)])
-	for b: Dictionary in beacons:
-		if b.lit:
-			out.append([b.pos, float(b.light)])
-	return out
-
-
-func lit(p: Vector2, margin := 0.0) -> bool:
-	return lights().any(func(l: Array) -> bool: return p.distance_to(l[0]) <= l[1] - margin)
 
 
 # --- finding the way ---
@@ -367,14 +278,14 @@ func _bug_way(b: Dictionary, s: Dictionary, foe: Dictionary) -> Vector2:
 	return (b.detour - b.pos).normalized()
 
 
-## Whether somebody on this open cell could walk to the Lantern: a town may shut a corner in.
+## Whether somebody on this open cell could walk out to the middle of the land: a town may shut a corner in.
 func leads_out(c: Vector2i) -> bool:
-	return not _maze.get_id_path(c, _free_cell(lantern.pos)).is_empty()
+	return not _maze.get_id_path(c, size / 2).is_empty()
 
 
-## The middle of the open cell nearest to `p` that leads out.
+## The middle of the open cell nearest to `p` that leads out: over the houses, when a town has shut itself in.
 func way_out(p: Vector2) -> Vector2:
-	for d: Vector2 in Works.around(9.0):
+	for d: Vector2 in Works.around(32.0):
 		var c := Vector2i((p + d).floor())
 		if inside(c) and _open_cell(c) and leads_out(c):
 			return Vector2(c) + Vector2(0.5, 0.5)
@@ -390,110 +301,246 @@ func nearest_room(_p: Vector2) -> int:
 
 
 func flow_at(p: Vector2) -> float:
-	return p.distance_to(lantern.pos) if not lantern.is_empty() else 0.0
+	return p.distance_to(core.pos) if not core.is_empty() else 0.0
 
 
-# --- the horde ---
-
-## Which way zombies are coming at `p` (a wall is raised across it).
+## Which way enemies are coming at `p` (a wall is raised across it).
 func _flow_dir(p: Vector2, _near := false) -> Vector2:
 	var sum := Vector2.ZERO
 	for b: Dictionary in near(p, 6.0):
 		sum += p - b.pos
-	return sum.normalized() if sum.length() > 0.5 else (lantern.pos - p).normalized()
+	return sum.normalized() if sum.length() > 0.5 else -ahead
 
 
-func _way_on(b: Dictionary, _near := false) -> Vector2:
-	var to := Plot.goal(self, b)
-	if b.pos.distance_squared_to(to) < 0.5:
-		return Vector2.ZERO
-	return (lead(b, to, minf(D.BUGS[b.kind].r, D.WALL_R) - 0.03) - b.pos).normalized()
+## What was called up fights whoever is near, else it goes where all go.
+func _send_out(y: Dictionary) -> void:
+	y.order = {"type": "attack_move", "at": theirs(), "target": -1}
+
+
+# --- the other side, as this one has it ---
+
+## Brings every stand-in to where its body is now.
+func watch() -> void:
+	bugs = []
+	for list: Array in [rival.units, rival.turrets]:
+		for x: Dictionary in list:
+			var b: Dictionary = shades.get(x.id, {})
+			if b.is_empty():
+				b = {"id": x.id, "kind": x.kind, "pos": x.pos, "was": x.pos, "seen_at": x.pos, "hp": x.hp, "max_hp": x.max_hp, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1,
+					"taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": true, "body": x}
+				shades[x.id] = b
+			var unit: bool = x.has("rank")
+			b.pos = x.pos
+			b.seen_at = x.pos
+			b.hp = x.hp
+			b.max_hp = x.max_hp
+			b.aim = x.aim
+			if unit:
+				b.was = x.was
+				b.target = x.target
+				b.biting = not x.walking # one that stands is a wall, one that walks gives way
+				if rival.hidden(x) and not _spots(x):
+					_ids.erase(x.id)
+					continue
+			bugs.append(b)
+			_ids[x.id] = b
+
+
+## Whether somebody of ours stands so near one that hides that it is seen.
+func _spots(x: Dictionary) -> bool:
+	for list: Array in [units, turrets]:
+		for u: Dictionary in list:
+			if u.pos.distance_squared_to(x.pos) < M.SPOTTED * M.SPOTTED:
+				return true
+	return false
+
+
+## What this side's kits have done to a stand-in's place or health directly goes on to its body.
+func pass_on() -> void:
+	for b: Dictionary in bugs:
+		var x: Dictionary = b.body
+		if b.pos != b.seen_at and x.has("rank"):
+			x.pos = b.pos
+			x.last = b.pos
+			x.erase("trail")
+			b.seen_at = b.pos
+		if b.hp <= 0.0 and x.hp > 0.0:
+			rival._hurt_squad(x, INF)
+			b.hp = x.hp
+
+
+## What this side has laid on the other's bodies runs out.
+func _wear_off() -> void:
+	for id: int in shades:
+		var b: Dictionary = shades[id]
+		b.slow_t -= DT
+		b.taunt_t -= DT
+		b.bound = false
+		for k: String in ["expose_t", "pin", "stasis", "lift"]:
+			if b.has(k):
+				b[k] -= DT
+		if b.stun > 0.0:
+			b.stun -= DT
+		elif b.has("spell"):
+			b.bound = MORE.any(func(kit: GDScript) -> bool: return kit.spelled(self, b, D.BUGS[b.kind]))
+		if b.get("fear", 0.0) > 0.0:
+			b.fear -= DT
+
+
+## The other side's hold on a body of ours.
+func _grip(id: int) -> Dictionary:
+	return rival.shades.get(id, {}) if rival != null else {}
+
+
+func _held(u: Dictionary) -> bool:
+	var b := _grip(u.id)
+	if b.is_empty():
+		return false
+	if b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("bound", false):
+		return true
+	if b.get("fear", 0.0) > 0.0 and not rooted_by_mode(u) and u.shift <= 0.0:
+		u.walking = true
+		_walk(u, core.pos, ustats(u).speed, false)
+		return true
+	return false
+
+
+func haste(u: Dictionary) -> float:
+	var b := _grip(u.id)
+	if b.is_empty():
+		return super(u)
+	return 0.0 if b.get("pin", 0.0) > 0.0 else super(u) * (1.0 - b.slow if b.slow_t > 0.0 else 1.0)
+
+
+func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
+	var b := _grip(u.id)
+	if not b.is_empty() and b.taunt_t > 0.0:
+		var t := find(b.taunt)
+		if t.has("slow") and t.hp > 0.0 and D.can_hit(s, D.BUGS[t.kind].get("air", false)):
+			u.target = t.id
+			return t
+	return super(u, s, o)
+
+
+func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
+	_striker = u.id if s.role == "melee" else -1
+	super(u, s, foe)
+	_striker = -1
+
+
+## A hit goes to the body itself, whose own side knows its armor, shields and bark. A steady burn is dealt in lumps, since
+## armor counts per blow.
+func _hurt_bug(b: Dictionary, dmg: float, over := 1.0) -> void:
+	var x: Dictionary = b.get("body", {})
+	if x.is_empty() or b.hp <= 0.0 or x.hp <= 0.0:
+		return
+	if b.get("expose_t", 0.0) > 0.0:
+		dmg *= 1.0 + b.expose
+	if over < 1.0:
+		b.sear = b.get("sear", 0.0) + dmg
+		b.sear_t = b.get("sear_t", 0.0) + over
+		if b.sear_t < OWN_BURN and b.sear < x.hp:
+			return
+		dmg = b.sear
+		b.sear = 0.0
+		b.sear_t = 0.0
+	rival._hurt_squad(x, dmg, rival.find(_striker) if _striker != -1 else {})
+	b.hp = x.hp
+
+
+## Nobody is drawn off his way by a hit: troops go for whoever is near.
+func _provoke(_b: Dictionary, _id: int) -> void:
+	pass
+
+
+func fling(b: Dictionary, to: Vector2) -> void:
+	if b.body.has("rank"):
+		super(b, to)
+
+
+func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
+	return not (a.name in FIXED and x.has("body") and not x.body.has("rank")) and super(u, a, x)
+
+
+func _bug_near(at: Vector2) -> Dictionary:
+	var b := super(at)
+	return b if b.is_empty() or b.body.has("rank") else {}
+
+
+## One of theirs changes sides, with the share of health it had left.
+func _dominate(u: Dictionary, b: Dictionary, a: Dictionary) -> void:
+	var x: Dictionary = b.body
+	rival.units.erase(x)
+	rival._ids.erase(x.id)
+	bugs.erase(b)
+	shades.erase(b.id)
+	_ids.erase(b.id)
+	var t := _add_unit(x.kind, x.pos, x.rank, 0)
+	t.pos = x.pos
+	t.hp = t.max_hp * x.hp / x.max_hp
+	t.expires = float(a.time)
+	t.by = u.id
+	_send_out(t)
+
+
+# Stand-ins never move by themselves, and nothing here pushes them: their own side does.
+func _dozes(_b: Dictionary) -> bool:
+	return true
 
 
 func _way_left(b: Dictionary) -> float:
-	return b.pos.distance_to(Plot.goal(self, b))
+	return b.pos.distance_to(core.pos)
 
 
-func _next_stop(b: Dictionary) -> Vector2:
-	return Plot.goal(self, b)
-
-
-func _rests(b: Dictionary, s: Dictionary) -> bool:
-	return s.get("still", false) or Plot.sleeps(self, b)
-
-
-func _dozes(b: Dictionary) -> bool:
-	return b.has("asleep") or super(b)
-
-
-## A ghoul that has had enough of one lot of troops looks for another: there is no hive to leave them for.
-func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
-	if b.get("hunted", 0.0) > Horde.BORED:
-		b.hunted = 0.0
-		b.target = -1
-	return super(b, s)
-
-
-## What was called up fights whoever is near, else it goes where the horde comes from.
-func _send_out(y: Dictionary) -> void:
-	var foe := {}
-	var bd := 14.0
+func _fill_buckets() -> void:
+	_bucket.resize(size.x * size.y)
+	_bucket.fill(null)
 	for b: Dictionary in bugs:
-		var d: float = b.pos.distance_to(y.pos)
-		if d < bd and b.hp > 0.0 and not b.has("asleep"):
-			bd = d
-			foe = b
-	y.order = {"type": "attack_move", "at": foe.pos if not foe.is_empty() else y.pos, "target": -1}
+		_file(b)
 
 
-func _push_off_hive() -> void:
-	pass
+# --- bodies ---
 
-
-func _update_hive() -> void:
-	pass
-
-
-## Notes who was hurt when, for the light to mend; armor for buildings, and what the commander knows about standing firm.
+## Notes who was hurt when; armor for buildings, and what the commander knows about standing firm.
 func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 	x.sore = tick
 	if dmg < INF:
-		if x.has("armor"):
-			dmg = maxf(1.0, dmg - x.armor)
-		elif x.get("firm", 0.0) > 0.0:
-			dmg *= 1.0 - Works.gift(self, "entrench", "cut")
-		else:
-			dmg *= 1.0 - Knacks.cut(self, x)
+		dmg = maxf(1.0, dmg - x.armor) if x.has("armor") else dmg * (1.0 - Knacks.cut(self, x))
 	super(x, dmg, from)
 
 
 func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	var u := super(kind, at, rank, 0 if room == -2 else room)
+	u.face = ahead.angle()
+	u.aim = u.face
 	Works.bless(self, u)
 	return u
 
 
 func _reap() -> void:
 	for b: Dictionary in bugs:
-		if b.hp <= 0.0 and who.has("souls"):
-			Powers.soul(self, b)
-	var fell := false
+		if b.hp <= 0.0:
+			gathered += 1
+			Works.grow_hero(self)
+			Works.bounty(self, b.body)
 	for t: Dictionary in turrets:
 		if t.hp <= 0.0 and t.has("cells"):
 			_claim(t.cells, false)
-			Works._teach(self, t, -1)
-			fell = true
 	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
 	super()
 	for u: Dictionary in down:
 		if u.hp <= 0.0: # nobody got it back on its feet
 			Knacks.fell(self, u)
-	if fell:
-		Works.relift(self)
 	Works.count_losses(self)
-	if core.hp <= 0.0 or lantern.hp <= 0.0:
-		state = "lost"
-		events.append({"type": "over", "won": false, "pos": core.pos if core.hp <= 0.0 else lantern.pos, "why": "core" if core.hp <= 0.0 else "lantern"})
+
+
+## Forgets the stand-ins of whoever is gone.
+func forget() -> void:
+	for id: int in shades.keys():
+		if not is_same(rival._ids.get(id), shades[id].body):
+			shades.erase(id)
+			if _ids.get(id, {}).has("slow"):
+				_ids.erase(id)
 
 
 func reach(u: Dictionary, s: Dictionary) -> float:
@@ -504,24 +551,12 @@ func fed(u: Dictionary) -> float:
 	return super(u) if Knacks.fed(self, u) else 0.0
 
 
-## How hard a gun of ours hits.
-func turret_power(t: Dictionary) -> float:
-	return super(t) * (1.0 + (t.lift.more if t.has("lift") else 0.0) + Knacks.lit(self, t))
-
-
 # --- commands ---
 
 func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := false) -> void:
 	for id: int in ids:
-		var u := _unit(id)
-		u.erase("bound")
-		u.erase("trail")
+		_unit(id).erase("trail")
 	super(ids, type, at, target, queue)
-
-
-## Puts a kind into a slot of the formation, or "" to leave it empty.
-func fill(i: int, kind: String) -> bool:
-	return Slots.fill(self, i, kind)
 
 
 ## Sets up a building at `at`, or close by when that spot is taken; with `exact` there or nowhere.
@@ -533,83 +568,54 @@ func scrap(body: int) -> bool:
 	return Works.scrap(self, body)
 
 
-func power(i: int, at := Vector2.ZERO) -> bool:
-	return Powers.use(self, i, at)
+## Tells a house whom to send from now on.
+func set_makes(body: int, kind: String) -> bool:
+	return Works.set_makes(self, body, kind)
 
 
-## Where troops go: a point, whoever of ours has the id `on`, wherever they go, or the Lantern with neither.
-func set_rally(at := Vector2.INF, on := -1) -> void:
-	Works.set_rally(self, at, on)
+## Opens the next tier for every house.
+func advance() -> bool:
+	return Works.advance(self)
 
 
-# --- the tick ---
+# --- the tick, in the parts the match runs for both sides in turn ---
 
-func step() -> void:
-	if over():
-		return
+func open_tick() -> void:
 	tick += 1
 	clock += DT
 	if events.size() > 4000:
 		events.clear()
-	Plot.tick(self)
-	Powers.tick(self)
+	for u: Dictionary in units:
+		u.was = u.pos
+	Works.tick(self)
+
+
+func act() -> void:
 	_fill_buckets()
-	for list: Array in [units, bugs]:
-		for x: Dictionary in list:
-			x.was = x.pos
-	_move_bugs()
+	_wear_off()
+	Auto.act(self)
 	_passives()
 	Knacks.tick(self)
 	_move_units()
-	Works.tick(self)
-	Slots.tick(self)
-	# Sleepers wake before anybody can touch them, so the pushing leaves them out.
-	var all := bugs
-	bugs = all.filter(func(b: Dictionary) -> bool: return not b.has("asleep"))
+	pass_on()
+
+
+## Pushes this side's bodies apart, and off the other's.
+func settle() -> void:
 	_collide()
 	_keep_in_rooms()
 	_solid()
-	bugs = all
+
+
+func shoot() -> void:
+	_fill_buckets()
 	Works.shoot(self)
 	_update_turrets()
 	_update_shots()
 	_update_zones()
-	_reap()
+	pass_on()
 
 
-# --- keeping a mission for later ---
-
-const LOOSE := ["_maze", "rng", "core", "lantern", "_ids", "heights", "ground", "region", "copper"] # worked out again, or kept in their own way
-
-
-## The whole mission as bytes, to go on from with `thaw`.
-func freeze() -> PackedByteArray:
-	var kept := {}
-	for p: Dictionary in get_property_list():
-		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not p.name in LOOSE:
-			kept[p.name] = get(p.name)
-	return var_to_bytes({"state": kept, "seed": rng.seed, "dice": rng.state}).compress(FileAccess.COMPRESSION_GZIP)
-
-
-func thaw(bytes: PackedByteArray) -> void:
-	var all: Dictionary = bytes_to_var(bytes.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP))
-	plan = all.state.plan
-	who = all.state.who
-	_lay()
-	for k: String in all.state:
-		set(k, all.state[k])
-	rng.seed = all.seed
-	rng.state = all.dice
-	for t: Dictionary in turrets:
-		if t.get("of", "") == "core":
-			core = t
-		elif t.get("of", "") == "lantern":
-			lantern = t
-		if t.has("cells"):
-			_claim(t.cells, true)
-	_index()
-
-
-## Seconds a mission has taken, as minutes and seconds.
+## Seconds a match has taken, as minutes and seconds.
 static func time_text(t: float) -> String:
 	return "%d:%02d" % [int(t) / 60, int(t) % 60]

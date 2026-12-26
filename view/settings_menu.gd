@@ -101,7 +101,7 @@ func _arrow(ci: CanvasItem, c: Vector2, dir: int, col: Color) -> void:
 
 ## The keys of the picked scheme, in two columns.
 func _keys(ci: CanvasItem, at: Rect2) -> void:
-	var list: Array = Settings.keys() if keys.is_empty() else [["Attack", OS.get_keycode_string(Settings.attack_key())]] + keys
+	var list: Array = Settings.keys() if keys.is_empty() else keys
 	var half := ceili(list.size() / 2.0)
 	var cw := (at.size.x - 32) / 2.0
 	for i in list.size():

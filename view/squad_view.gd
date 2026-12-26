@@ -558,13 +558,7 @@ func _process(delta: float) -> void:
 		var steps := 0
 		var began := Time.get_ticks_usec()
 		while _acc >= Squad.DT and steps < 40 and (steps == 0 or Time.get_ticks_usec() - began < SIM_BUDGET):
-			_was.clear()
-			for list: Array in [sim.units, sim.bugs]:
-				for b: Dictionary in list:
-					_was[b.id] = b.pos
-			kits.mark()
-			sim.step()
-			_take_events()
+			_advance()
 			_acc -= Squad.DT
 			steps += 1
 		_acc = minf(_acc, Squad.DT)
@@ -600,6 +594,22 @@ func _process(delta: float) -> void:
 	_show_cursor()
 	queue_redraw()
 	ui.queue_redraw()
+
+
+## One tick of the game, and what happened in it.
+func _advance() -> void:
+	_was.clear()
+	for list: Array in [sim.units, sim.bugs]:
+		for b: Dictionary in list:
+			_was[b.id] = b.pos
+	kits.mark()
+	sim.step()
+	_take_events()
+
+
+## The enemies whose steps scuff the floor.
+func walkers() -> Array:
+	return sim.bugs
 
 
 func _exit_tree() -> void:
@@ -1797,6 +1807,12 @@ func _draw_board() -> void:
 			_draw_bug(x, base)
 	_draw_bars(true)
 	kits.draw_air(self)
+	_draw_signs(base)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Over everybody: effects, the marks of orders, words that rise, and what a click would do.
+func _draw_signs(base: Transform2D) -> void:
 	fx.draw_over(self)
 	for m: Dictionary in _marks:
 		var k: float = m.t / MARK_TIME
@@ -1814,7 +1830,6 @@ func _draw_board() -> void:
 			_draw_aim(_col(_lead().get("kind", "")))
 		elif mode == "circle":
 			_draw_circle_aim()
-	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _draw_turrets(base: Transform2D) -> void:
@@ -1919,7 +1934,7 @@ func _draw_bars(air: bool) -> void:
 		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + 2 * T + Rich.head(u.get("look", u.kind)))
 		var k: float = u.hp / u.max_hp
 		if k < 1.0 or not hurt_only:
-			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
+			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
@@ -1932,6 +1947,11 @@ func _draw_bars(air: bool) -> void:
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
 			kits.mark_bug(self, b, top)
+
+
+## The colour of a bar of ours that is so full.
+func _health(k: float) -> Color:
+	return SELECT if k > 0.5 else AMBER if k > 0.25 else Ui.BAD
 
 
 ## Whether a bug shows no bar.

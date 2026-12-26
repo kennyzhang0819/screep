@@ -5,7 +5,7 @@ field at art-pixel size (16 to a tile) and everything else follows from it: a st
 as the drop, high ground throws a shadow to the right, and a cell can be walked on when all of it is deck or stairs. So
 the picture and the rules never disagree. Floors and walls are laid from the pieces of a squad run (art/rich/fx/deck_*,
 view/rich_floor.gd), so both modes are of a piece. See docs/missions/maps.md. Distances are in tiles, y runs down;
-`lantern_road.py` is an example.
+`lane.py` is an example.
 """
 import json, math, os
 import numpy as np
@@ -161,7 +161,7 @@ class Land:
         self.grid = grid
         return grid
 
-    def save(self, name, picture, road):
+    def save(self, name, picture, road=()):
         """The picture for the board, a small one for the minimap, and the cells, rails and lights for the game."""
         os.makedirs(OUT_ART, exist_ok=True)
         os.makedirs(OUT_DATA, exist_ok=True)

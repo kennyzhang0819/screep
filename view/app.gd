@@ -1,7 +1,7 @@
 extends Node
-## The shell around the game: the title page, the page where a commander is picked, missions and squad runs.
+## The shell around the game: the title page, the page where a commander is picked, matches and squad runs.
 ## Only one screen lives at a time; each tells the shell where to go next by signal. The shell loads the settings
-## (view/settings.gd), keeps the unlocks and the best missions on disk, and holds what lies over every screen.
+## (view/settings.gd), keeps the unlocks on disk, and holds what lies over every screen.
 
 const Ui := preload("res://view/ui.gd")
 const Progress := preload("res://view/progress.gd")
@@ -10,6 +10,7 @@ const SquadView := preload("res://view/squad_view.gd")
 const Briefing := preload("res://view/briefing.gd")
 const MissionView := preload("res://view/mission_view.gd")
 const D := preload("res://sim/squad_defs.gd")
+const M := preload("res://sim/mission_defs.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 
@@ -17,7 +18,7 @@ const UNLOCK_ALL := true # every run gets every unit, unlocked or not, while the
 
 var screen: Node # the current screen's root
 var current := "" # title, brief, mission or squad
-var _picked := ["", 1] # the last commander and difficulty, for the next mission
+var _picked := ["", ""] # the last commander and whom he fought ("" for anybody), for the next match
 var _fps := Node2D.new()
 var _light := ColorRect.new() # over everything, only while the brightness is not 100%
 var _away := false # another window has the focus
@@ -107,23 +108,22 @@ func _chose(action: String) -> void:
 			show_brief()
 
 
-## The mission and its three commanders, to pick one.
+## The commanders, to pick one and one to fight.
 func show_brief() -> void:
 	var brief := Briefing.new()
 	brief.picked = _picked[0]
-	brief.level = _picked[1]
+	brief.against = _picked[1]
 	brief.back.connect(show_title)
 	brief.go.connect(play_mission)
 	_swap(brief, "brief")
 
 
-func play_mission(commander: String, level: int) -> void:
-	_picked = [commander, level]
+func play_mission(commander: String, against: String) -> void:
+	_picked = [commander, against]
 	var view := MissionView.new()
 	view.commander = commander
-	view.difficulty = level
+	view.against = against if against != "" else M.COMMANDER_IDS.pick_random()
 	view.leave.connect(show_brief)
-	view.won.connect(func(time: float, stars: int) -> void: Progress.keep_best(view.mission, commander, level, time, stars))
 	_swap(view, "mission")
 
 

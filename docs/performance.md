@@ -23,14 +23,14 @@ Measured in the game's own loop on an M3 Pro, everyone fighting on one open fiel
 - **Kits** tick only for the units they are for (docs/units/kits.md). `_born` keeps the traits asked most.
 - **Drawing:** while a frame is drawn nothing moves, so places are worked out once (`_hold_still`). Shapes from `view/pix.gd` drawn often go on one sheet. Dust goes straight to the canvas. A zombie that only walks skips poses. Bodies out of sight are not drawn.
 
-## Missions
+## Matches
 
-A mission runs on a map of 96 by 96 cells, with about 230 sleepers standing on it. Measured in the game's loop on the same machine: 80 to 118 fps in the heaviest nights (118 units and 65 zombies; or 92 units and 209 zombies on the map). With the formation armies are twice as big: 56 fps with 182 troops and 134 zombies, a tick of 12 ms. That is why an army stops at 180 (`ARMY` in `sim/mission_defs.gd`). The fog is worked out five times a second, 1.1 ms each.
+A match runs two sims of the squad on a land of 168 by 19 cells, each with the other's bodies as stand-ins. With both armies full (80 against 80, all in view and fighting) a tick takes 10 ms, 25 at worst, and drawing a frame 12 ms. Ordinary matches take 2 to 5 ms a tick. That is why an army stops at 80 (`ARMY` in `sim/mission_defs.gd`).
 
-- The ground is one picture, painted beforehand. Only the lamps are drawn by the game, sorted among the troops.
-- Bodies find their way with the engine's own A* (`AStarGrid2D`, 0.05 ms a path) and keep it (`lead` in `sim/mission.gd`); a flow field in script would take 75 ms for this map.
-- Sleepers are left out of the pushing: they wake before anybody can touch them.
-- `_collide` adds up only the rows of the map somebody is in.
+- The ground is one picture, painted beforehand.
+- Bodies find their way with the engine's own A* (`AStarGrid2D`) and keep it (`lead` in `sim/mission.gd`).
+- Each side pushes only its own bodies apart; the other's count as resting (`_dozes`).
+- Drawing goes from one side to the other for every body where they mix, so all that depends on whose they are is kept for each side (`PART` in `view/mission_view.gd`).
 
 ## What is left
 

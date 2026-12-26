@@ -126,7 +126,11 @@ static func fill(text: String, s: Dictionary, moded := {}) -> String:
 					out += num(1.0 / x)
 				_:
 					out += num(x)
-	return _an.sub(_one.sub(out + text.substr(at), "1 $1", true), "an ", true)
+	out = _an.sub(_one.sub(out + text.substr(at), "1 $1", true), "an ", true)
+	if not who.is_empty(): # a commander fights another, not the dead
+		for pair: Array in [["a zombie", "an enemy"], ["A zombie", "An enemy"], ["zombies", "enemies"], ["Zombies", "Enemies"], ["zombie", "enemy"], ["Zombie", "Enemy"]]:
+			out = out.replace(pair[0], pair[1])
+	return out
 
 
 static func _root(from: String, s: Dictionary, moded: Dictionary) -> Dictionary:

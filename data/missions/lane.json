@@ -1,0 +1,7 @@
+{
+  "name": "The Causeway",
+  "brief": "One straight road between two bases. Bring down the other one.",
+  "map": "lane",
+  "home": {"core": [4.5, 9.5], "front": [23.5, 9.5], "gather": [33.0, 9.5], "miners": [[2.5, 4.5], [3.5, 4.5], [2.5, 14.5], [3.5, 14.5]], "bunkers": [[25.5, 5.5], [25.5, 13.5]]},
+  "line": 28
+}

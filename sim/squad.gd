@@ -487,18 +487,13 @@ func _flow_dir(p: Vector2, near := false) -> Vector2:
 	return Vector2.ZERO if Vector2i(aim.floor()) == c else (aim - p).normalized()
 
 
-## Which way bug `b` goes with nobody to fight, and how far it still has to go. A mission's go where they are sent.
+## Which way bug `b` goes with nobody to fight, and how far it still has to go.
 func _way_on(b: Dictionary, near := false) -> Vector2:
 	return _flow_dir(b.pos, near)
 
 
 func _way_left(b: Dictionary) -> float:
 	return flow_at(b.pos)
-
-
-## Whether a bug does nothing at all this tick: a mission's sleepers.
-func _rests(_b: Dictionary, _s: Dictionary) -> bool:
-	return false
 
 
 func _field(to: Vector2i, room: int) -> PackedFloat32Array:
@@ -699,16 +694,6 @@ func ember_reach(u: Dictionary, s: Dictionary, b: Dictionary) -> float:
 		return 0.0
 	var m: Array = embers.get(room_at(u.pos) if u.air else u.room, {}).get(b.id, [])
 	return m[0] if not m.is_empty() and m[1] >= tick - 1 else 0.0
-
-
-## How much farther than it reaches a body looks about, and whether a turret that looks so far can hit `b`:
-## high ground in a mission.
-func _spare(_x: Dictionary) -> float:
-	return 0.0
-
-
-func _in_range(_t: Dictionary, _b: Dictionary, _far: float) -> bool:
-	return true
 
 
 ## The nearest marked bug that `u` reaches from where it stands.
@@ -1799,8 +1784,6 @@ func _move_bugs() -> void:
 		if b.stun > 0.0:
 			b.stun -= DT
 			continue
-		if _rests(b, s):
-			continue
 		if b.has("spell") and MORE.any(func(kit: GDScript) -> bool: return kit.spelled(self, b, s)):
 			continue
 		if b.get("fear", 0.0) > 0.0:
@@ -2360,6 +2343,11 @@ func _in_front(u: Dictionary, off: Vector2, mate: Dictionary, to: Vector2, r: fl
 	return best
 
 
+## Whether a unit can do nothing of its own this tick: in a match, one the other side has stunned or lifted.
+func _held(_u: Dictionary) -> bool:
+	return false
+
+
 func _move_units() -> void:
 	for u: Dictionary in units:
 		var s: Dictionary = ustats(u)
@@ -2369,6 +2357,10 @@ func _move_units() -> void:
 		u.brace -= DT
 		u.firing = false
 		u.walking = false
+		if _held(u):
+			u.push = 0.0
+			u.wind = 0.0
+			continue
 		if u.shift > 0.0:
 			# Changing mode: rooted and silent until it is done.
 			u.shift -= DT
@@ -2572,7 +2564,7 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	if s.get("passive", {}).has("dive"):
 		return {} # a Dart Wasp picks its own (kit_beasts_more.gd)
 	var span := reach(u, s)
-	var look: float = span + s.r + (0.6 if o.type == "hold" else 2.0) + _spare(u)
+	var look: float = span + s.r + (0.6 if o.type == "hold" else 2.0)
 	if u.dash > 0.0 or u.dash_cd <= 0.0:
 		look = maxf(look, s.get("passive", {}).get("charge", {}).get("range", 0.0) + s.r + 0.6)
 	var least: float = s.get("min", 0.0) # a sieged gun cannot hit bugs this close
@@ -3506,10 +3498,9 @@ func _update_turrets() -> void:
 		t.cd -= DT * (1.0 + buffs.rate + t.get("haste", 0.0))
 		var foe := {}
 		var bd := INF
-		var more := _spare(t)
-		for b: Dictionary in near(t.pos, s.range + more):
+		for b: Dictionary in near(t.pos, s.range):
 			var d: float = b.pos.distance_to(t.pos)
-			if t.kind == "mortar" and d < s.min or more > 0.0 and not _in_range(t, b, s.range):
+			if t.kind == "mortar" and d < s.min:
 				continue
 			var score := d
 			if t.kind == "lightning":

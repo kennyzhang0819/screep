@@ -1,11 +1,11 @@
 {
   "name": "The Architect",
   "title": "Light passed from hand to hand",
-  "rule": "Light runs down his row: while each slot differs from the one before it, each comes 10% stronger than the last, up to 60%. On the field, machines and guns {web.radius} tiles apart or closer hang in one web and hit up to {web.cap%} harder.",
+  "rule": "Machines {web.radius} tiles apart or closer hang in one web and hit up to {web.cap%} harder.",
   "color": "76e9f0",
   "bark": "light",
   "show": ["storm_lotus", "sun_reed", "ironbark", "bramble", "thornblade"],
-  "names": {"thornblade": "Crescents", "bramble": "Prism Strider", "bulb": "Halo", "ironbark": "Bulwark", "howitzer": "Dial", "sun_reed": "Heron", "storm_lotus": "Moon Barque", "canopy_ark": "The Seraph"},
+  "names": {"thornblade": "Crescents", "bramble": "Prism Strider", "bulb": "Halo", "ironbark": "Bulwark", "howitzer": "Dial", "sun_reed": "Heron", "storm_lotus": "Moon Barque"},
   "says": {
     "thornblade": "Two blades chasing each other. Charges zombies up to {passive.charge.range} tiles away and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s.",
     "bramble": "Shoots splinters of light. Q: steps up to {ability.range} tiles through its own.",
@@ -13,50 +13,27 @@
     "ironbark": "Petals that open to shoot. When bitten it folds behind a barrier that soaks {passive.barrier.soak} damage for {passive.barrier.time} s, once every {passive.barrier.every} s.",
     "howitzer": "Rolls as rings. E: stands still and lines them up into a cannon of light that reaches {mode:range} tiles, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
     "sun_reed": "Walks over rock, ledges and bodies. Its ray burns every zombie up to {sweep.half} tiles to either side of its target.",
-    "storm_lotus": "A slow ship that reaches {range} tiles: one ball of light every {rate/} s.",
-    "canopy_ark": "Fires at {multi} zombies at once, and hides machines within {passive.canopy.radius} tiles from zombies. Q: slows zombies within {ability.radius} tiles by {ability.slow%} for {ability.time} s."
+    "storm_lotus": "A slow ship that reaches {range} tiles: one ball of light every {rate/} s."
   },
   "calls": {"hop": "Step Through", "siege": "Line Up", "rampart": "Wall of Light", "timewarp": "Heavy Light"},
   "web": {"radius": 3.2, "more": 0.03, "cap": 0.45, "glow": 0.0},
-  "start": {"copper": 400, "oil": 0, "units": {"thornblade": 2, "bramble": 2}},
-  "core": {"kind": "first_light", "name": "First Light", "hp": 4000},
-  "faces": ["thornblade", "bramble"],
-  "slots": {"start": 3, "max": 8, "every": 50, "first": ["thornblade", "bramble", "thornblade"], "chain": 0.1, "chain_cap": 0.6, "text": "While each slot differs from the one before it, each comes 10% stronger than the last, up to 60%."},
-  "nodes": {"copper": "sun_sieve", "oil": "dew_still"},
+  "start": {"copper": 300},
+  "core": {"kind": "first_light", "name": "First Light", "hp": 9000},
+  "nodes": {"miner": "sun_sieve", "pump": "dew_still"},
+  "bunker": {"kind": "lattice", "name": "Lattice"},
   "houses": [
-    {"kind": "mirror_court", "name": "Mirror Court", "copper": 120, "more": 30, "time": 8, "faces": ["thornblade"]},
-    {"kind": "prism_bed", "name": "Prism Bed", "copper": 130, "more": 30, "time": 8, "faces": ["bramble"]},
-    {"kind": "halo_shrine", "name": "Halo Shrine", "copper": 130, "oil": 20, "more": 35, "time": 10, "faces": ["bulb", "ironbark"]},
-    {"kind": "ring_dock", "name": "Ring Dock", "copper": 190, "oil": 60, "more": 45, "time": 10, "faces": ["howitzer", "sun_reed", "storm_lotus"]}
-  ],
-  "halls": [
-    {"kind": "sundial", "name": "Sundial", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work 50% faster."},
-    {"kind": "orrery", "name": "Orrery", "copper": 260, "oil": 80, "time": 14, "slots": {"chain": 0.15, "chain_cap": 0.9}, "desc": "Every slot comes 15% stronger than the last, not 10%, up to 90%."},
-    {"kind": "loom", "name": "Loom", "copper": 320, "oil": 80, "time": 14, "gives": ["mirrors"], "slots": {"mods": [{"slot": "last", "more": 1.0}]}, "desc": "The last slot sends twice as many. Whoever is in a web gets 4% of its light back a second."},
-    {"kind": "lattice", "name": "Lattice", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 4.5, "on": "gun", "more": 0.4}, "gives": ["weapons", "armor", "threads"], "desc": "All machines deal 15% more damage, every hit on them does 1 less, and their web holds over 4.8 tiles. Guns in its range deal 40% more."}
+    {"kind": "mirror_court", "name": "Mirror Court", "copper": 120, "more": 15, "time": 8, "makes": ["thornblade"]},
+    {"kind": "prism_bed", "name": "Prism Bed", "copper": 130, "more": 15, "time": 8, "makes": ["bramble"]},
+    {"kind": "halo_shrine", "name": "Halo Shrine", "copper": 170, "more": 15, "time": 10, "makes": ["bulb", "ironbark"]},
+    {"kind": "ring_dock", "name": "Ring Dock", "copper": 310, "more": 20, "time": 10, "makes": ["howitzer", "sun_reed", "storm_lotus"]}
   ],
   "roster": [
-    {"kind": "thornblade"},
-    {"kind": "bramble"},
-    {"kind": "bulb"},
-    {"kind": "ironbark", "rate": 0.7},
-    {"kind": "howitzer", "rate": 0.5},
-    {"kind": "sun_reed", "rate": 0.5},
-    {"kind": "storm_lotus", "rate": 0.34}
-  ],
-  "guns": [
-    {"kind": "laser", "name": "Lens", "copper": 110, "time": 8, "hp": 450, "power": 1.3},
-    {"kind": "lightning", "name": "Spire", "copper": 160, "oil": 40, "time": 11, "hp": 500, "power": 1.3}
-  ],
-  "powers": [
-    {"id": "lance", "name": "Lance of Light", "icon": "icon_defend", "cd": 50, "first": 60, "aim": true, "radius": 1.5, "dps": 150, "time": 6, "speed": 3.0, "text": "A pillar of light comes down anywhere on the map and walks after the zombies for {time} s: {dps} damage a second within {radius} tiles."},
-    {"id": "still", "name": "Stand Still", "icon": "icon_stasis", "cd": 80, "first": 120, "aim": true, "radius": 4.0, "time": 5, "text": "No zombie within {radius} tiles of a spot, anywhere on the map, moves for {time} s."},
-    {"id": "summon", "name": "The Seraph", "kind": "canopy_ark", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60, "text": "The Seraph opens anywhere on the map and fights for {stay} s."}
-  ],
-  "upgrades": [
-    {"id": "weapons", "all": {"dmg": 0.15}},
-    {"id": "armor", "all": {"armor": 1}},
-    {"id": "threads", "web": {"radius": 4.8}},
-    {"id": "mirrors", "web": {"glow": 0.04}}
+    {"kind": "thornblade", "tier": 1, "every": 14},
+    {"kind": "bramble", "tier": 1, "every": 13},
+    {"kind": "bulb", "tier": 2, "every": 16},
+    {"kind": "ironbark", "tier": 2, "every": 22},
+    {"kind": "howitzer", "tier": 2, "every": 28},
+    {"kind": "sun_reed", "tier": 3, "every": 28},
+    {"kind": "storm_lotus", "tier": 3, "every": 40}
   ]
 }

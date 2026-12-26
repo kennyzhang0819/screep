@@ -23,8 +23,11 @@ static var army := "":
 	set(who):
 		if who != army:
 			army = who
-			_worn.clear()
-static var _worn := {} # kind -> the name its art goes by
+			if not _worns.has(who):
+				_worns[who] = {}
+			_worn = _worns[who]
+static var _worns := {"": {}} # army -> its _worn: a match shows two armies at once
+static var _worn: Dictionary = _worns[""] # kind -> the name its art goes by
 static var on := false
 static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest

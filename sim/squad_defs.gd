@@ -145,9 +145,9 @@ const FEATURE_IDS := ["", "plinth", "shrine", "high", "sandbag", "tar"]
 ## Enemies: hp, dmg, rate, reach (how far past touching it hits), speed, r, weight (light or heavy),
 ## thrall (the unit it becomes when turned), armor (flat cut from every hit) and bonus, extra damage per
 ## bite against one weight. `name`, `desc` (numbers filled in by view/words.gd) and `trick`, its card's
-## last tag, are for the player. The other keys are the tricks in sim/horde.gd; `air` flies over
+## last tag, are for the player. A match adds both sides' troops and buildings (M.enlist). The other keys are the tricks in sim/horde.gd; `air` flies over
 ## ground and rock. On the ground only a kind with `hooks` (how fast they fly) can touch a flyer.
-const BUGS := {
+static var BUGS := {
 	"basic": {"name": "Zombie", "desc": "Walks up and bites. Light units take {bonus.light} more.",
 		"hp": 150.0, "dmg": 16.0, "rate": 1.17, "reach": 0.1, "speed": 1.575, "r": 0.5, "weight": "light", "bonus": {"light": 4.0}, "thrall": "thrall"},
 	"brute": {"name": "Brute", "trick": "Armored", "desc": "Slow and tough: its armor takes {armor} off every hit.",
@@ -166,7 +166,7 @@ const BUGS := {
 		"hp": 170.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.3, "r": 0.5, "weight": "light", "thrall": "thrall", "keeps": 5.0, "raise": {"n": 2, "every": 7.0, "reach": 5.0, "hp": 0.6, "time": 0.8}},
 	"hulk": {"name": "Hulk", "trick": "Smashes", "desc": "Its fists hit every ground unit within {smash} tiles of the target.",
 		"hp": 2400.0, "dmg": 80.0, "rate": 0.45, "reach": 0.4, "speed": 0.95, "r": 1.35, "weight": "heavy", "armor": 8.0, "thrall": "thrall_brute", "smash": 1.5},
-	# Only missions send these two (docs/missions/design.md).
+	# Nobody sends these two now: they were the Lantern Road's.
 	"gravemaw": {"name": "Gravemaw", "trick": "Smashes, raises", "desc": "Smashes every ground unit within {smash} tiles of its target, and raises {raise.n} fallen light zombies every {raise.every} s.",
 		"mission": true, "hp": 9000.0, "dmg": 110.0, "rate": 0.45, "reach": 0.7, "speed": 0.9, "r": 1.8, "weight": "heavy", "armor": 6.0, "thrall": "thrall_brute", "smash": 2.2,
 		"raise": {"n": 4, "every": 8.0, "reach": 7.0, "hp": 0.6, "time": 0.8}},

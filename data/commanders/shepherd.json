@@ -1,48 +1,27 @@
 {
   "name": "The Shepherd",
   "title": "The dead get up for him",
-  "rule": "His herd breeds: a slot next to one with the same beast sends 50% more, and his waves come faster than anyone's. Every zombie that falls is a soul, and souls pay for his powers.",
+  "rule": "Leads his herd himself. Enemies that fall near him get up on his side, and he grows with every one his herd brings down.",
   "color": "e0b25c",
   "show": ["rhino", "wolf", "husk_shepherd", "quillback", "nurse"],
-  "names": {"wolf": "Hound", "puffer": "Lamb", "quillback": "Thornback", "rhino": "Great Ram", "nurse": "Lamp Raven", "mammoth": "Old Mammoth", "whip_worm": "Spine Worm", "nest": "Cradle", "brood_matron": "The Old Ewe", "husk_shepherd": "The Shepherd"},
-  "souls": {"max": 150, "light": 1, "heavy": 4},
-  "hero": {"kind": "husk_shepherd", "at": 1.0, "back": 40, "levels": [120, 420], "hp": 2.2, "text": "Leads from the front. Zombies that fall near him get up on his side."},
-  "start": {"copper": 400, "oil": 0, "units": {"wolf": 4}},
-  "core": {"kind": "warren", "name": "Great Warren", "hp": 4000},
-  "faces": ["wolf", "quillback"],
-  "slots": {"start": 4, "max": 10, "every": 40, "first": ["wolf", "wolf", "quillback", "quillback"], "breed": 0.5, "text": "A slot sends 50% more for every neighbour with the same beast."},
-  "nodes": {"copper": "grub_hole", "oil": "bile_pump"},
+  "names": {"wolf": "Hound", "puffer": "Lamb", "quillback": "Thornback", "rhino": "Great Ram", "nurse": "Lamp Raven", "mammoth": "Old Mammoth", "husk_shepherd": "The Shepherd"},
+  "hero": {"kind": "husk_shepherd", "at": 1.0, "back": 40, "levels": [25, 80], "hp": 2.2, "text": "Leads from the front. Enemies that fall near him get up on his side."},
+  "start": {"copper": 300},
+  "core": {"kind": "warren", "name": "Great Warren", "hp": 9000},
+  "nodes": {"miner": "grub_hole", "pump": "bile_pump"},
+  "bunker": {"kind": "bone_altar", "name": "Bone Altar"},
   "houses": [
-    {"kind": "kennel", "name": "Kennel", "copper": 110, "more": 25, "time": 8, "faces": ["wolf"]},
-    {"kind": "puffer_pit", "name": "Puffer Pit", "copper": 110, "more": 25, "time": 8, "faces": ["puffer"]},
-    {"kind": "nurse_comb", "name": "Nurse Comb", "copper": 120, "more": 30, "time": 8, "faces": ["nurse"]},
-    {"kind": "great_den", "name": "Great Den", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": ["rhino", "mammoth"]}
+    {"kind": "kennel", "name": "Kennel", "copper": 110, "more": 10, "time": 8, "makes": ["wolf", "quillback"]},
+    {"kind": "puffer_pit", "name": "Puffer Pit", "copper": 110, "more": 10, "time": 8, "makes": ["puffer"]},
+    {"kind": "nurse_comb", "name": "Nurse Comb", "copper": 120, "more": 15, "time": 8, "makes": ["nurse"]},
+    {"kind": "great_den", "name": "Great Den", "copper": 280, "more": 20, "time": 10, "makes": ["rhino", "mammoth"]}
   ],
-  "halls": [
-    {"kind": "milk_den", "name": "Milk Den", "copper": 260, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5},
-      "desc": "Miners and Pumps in its range work 50% faster."},
-    {"kind": "scent_post", "name": "Scent Post", "copper": 250, "oil": 80, "time": 14, "slots": {"every": 32},
-      "desc": "Waves come every 32 s, not every 40."},
-    {"kind": "brood_pit", "name": "Brood Pit", "copper": 300, "oil": 80, "time": 14, "slots": {"breed": 0.75},
-      "desc": "A slot sends 75% more for every neighbour with the same beast, not 50%."},
-    {"kind": "bone_altar", "name": "Bone Altar", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 9.0, "on": "dead", "more": 1.0}, "gives": ["weapons", "armor"],
-      "desc": "All beasts and husks deal 15% more damage, and every hit on them does 1 less. Zombies that fall in its range are worth twice the souls."}
-  ],
-  "roster": [{"kind": "wolf"}, {"kind": "puffer", "rate": 1.5}, {"kind": "quillback", "rate": 0.7}, {"kind": "rhino", "rate": 0.4}, {"kind": "nurse", "rate": 0.6}, {"kind": "mammoth", "rate": 0.2}],
-  "guns": [
-    {"unit": "whip_worm", "name": "Spine Worm", "copper": 90, "time": 9},
-    {"unit": "nest", "name": "Cradle", "copper": 140, "oil": 30, "time": 12}
-  ],
-  "powers": [
-    {"id": "raise", "name": "Get Up", "icon": "icon_dominate", "souls": 20, "cd": 1.5, "aim": true, "radius": 3.6, "n": 14, "time": 18, "hp": 0.8,
-      "text": "Up to {n} light zombies that fell within {radius} tiles of a spot get up on your side for {time} s."},
-    {"id": "fog", "name": "Grave Fog", "icon": "icon_storm", "souls": 35, "cd": 1.5, "aim": true, "radius": 3.8, "dps": 30, "slow": 0.45, "time": 9,
-      "text": "A fog anywhere on the map: {dps} damage a second within {radius} tiles for {time} s, and {slow%} slower feet."},
-    {"id": "summon", "name": "The Old Ewe", "kind": "brood_matron", "souls": 90, "cd": 60, "aim": true, "radius": 1.6, "stay": 60,
-      "text": "The Old Ewe comes up anywhere on the map and fights for {stay} s."}
-  ],
-  "upgrades": [
-    {"id": "weapons", "all": {"dmg": 0.15}},
-    {"id": "armor", "all": {"armor": 1}}
+  "roster": [
+    {"kind": "wolf", "tier": 1, "every": 10},
+    {"kind": "puffer", "tier": 1, "every": 12},
+    {"kind": "quillback", "tier": 1, "every": 13},
+    {"kind": "rhino", "tier": 2, "every": 30},
+    {"kind": "nurse", "tier": 2, "every": 22},
+    {"kind": "mammoth", "tier": 3, "every": 50}
   ]
 }

@@ -1,19 +1,17 @@
 extends Node2D
-## The page before a mission, laid out like StarCraft II's co-op menu: the commanders' faces and nothing else. A click on
-## one moves the faces to the side and opens the rest about him: his army on parade, the rule he breaks, his powers, whom
-## he sends and what he builds, and under it how hard it should be and Start. Hovering a picture says what it is.
+## The page before a match, laid out like StarCraft II's co-op menu: the commanders' faces and nothing else. A click on
+## one moves the faces to the side and opens the rest about him: his army on parade, the rule he breaks, his houses and
+## whom they send, and under it whom to fight and Start. Hovering a picture says what it is.
 
 const Ui := preload("res://view/ui.gd")
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Words := preload("res://view/words.gd")
-const Progress := preload("res://view/progress.gd")
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
-const Mission := preload("res://sim/mission.gd")
 
-signal go(commander: String, level: int)
+signal go(commander: String, against: String)
 signal back
 
 const BIG := 200.0 # a face while nobody is picked
@@ -28,23 +26,19 @@ const TALL := 30 # art pixels from which a unit stands in the back row
 
 var mission := M.FIRST_MISSION
 var picked := "" # nobody yet
-var level := 1
+var against := "" # whom to fight, "" for anybody
 var screen := Rect2()
 var _hover := Vector2(-99, -99)
 var _hits: Array = []
 var _tip := []
 var _time := 0.0
 var _open := 0.0 # 0 only faces, 1 the details beside them
-var _best := {} # "id:level" -> the best win, {} for none
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_open = 1.0 if picked != "" else 0.0
 	screen = get_viewport().get_visible_rect()
-	for id: String in M.COMMANDER_IDS:
-		for i in M.LEVELS.size():
-			_best["%s:%d" % [id, i]] = Progress.best(mission, id, i)
 
 
 func _process(delta: float) -> void:
@@ -92,11 +86,11 @@ func tap(action: String) -> void:
 	match action.get_slice(":", 0):
 		"pick":
 			picked = action.get_slice(":", 1)
-		"level":
-			level = int(action.get_slice(":", 1))
+		"against":
+			against = action.get_slice(":", 1)
 		"start":
 			if picked != "":
-				go.emit(picked, level)
+				go.emit(picked, against)
 		"back":
 			back.emit()
 
@@ -166,18 +160,10 @@ func _draw_face(r: Rect2, id: String) -> void:
 				draw_rect(Rect2(c.x - half, c.y + j * k, half * 2.0, k), col.darkened(step[1]))
 	if Rich.has("face_" + id):
 		_actor("face_" + id, "idle", int(_time * 7.0) if on or hot else 0, foot - Vector2(0, 32.0 * k), k)
-	var stars: int = _stars(id)
-	for i in stars:
-		_icon("icon_prize", Vector2(r.position.x + 16 + i * 18, r.position.y + 16), 16)
 	if _open < 0.5:
 		Ui.text(self, Vector2(r.get_center().x, r.end.y + 20), who.name, Ui.BODY, col.lightened(0.3) if hot else Ui.TEXT)
 	elif hot and not on:
 		_tip = [r, who.name, who.title]
-
-
-## How many difficulties he has won this mission on.
-func _stars(id: String) -> int:
-	return range(M.LEVELS.size()).filter(func(i: int) -> bool: return not _best["%s:%d" % [id, i]].is_empty()).size()
 
 
 func _draw_about(r: Rect2, who: Dictionary) -> void:
@@ -193,37 +179,30 @@ func _draw_about(r: Rect2, who: Dictionary) -> void:
 	var lines := Ui.lines_of(Words.fill(who.rule, who), half - 40)
 	for i in lines.size():
 		Ui.prose(self, Vector2(x, y + 60 + i * 19), lines[i], Ui.MUTED)
-	# What he can do, whom he sends, what he sets up.
+	# His houses, and under each whom it can send.
 	var at := Vector2(r.position.x + half + 12, y - 8)
-	_label(at, "Powers")
-	for i in who.powers.size():
-		var p: Dictionary = who.powers[i]
-		_cell(Rect2(at + Vector2(i * 58, 12), Vector2(52, 52)), p.kind if p.has("kind") else p.icon, p.name, Words.fill(p.text, p))
-	_label(at + Vector2(226, 0), "Defences")
-	for i in who.guns.size():
-		var g: Dictionary = who.guns[i]
-		var kind: String = g.get("kind", g.get("unit"))
-		_cell(Rect2(at + Vector2(226 + i * 58, 12), Vector2(52, 52)), kind, g.name, Words.desc(kind) if g.has("unit") else Words.fill(Words.TURRET[kind], {"turret": kind}))
-	at.y += 88
-	var men: Array = who.roster.map(func(e: Dictionary) -> String: return e.kind)
-	if who.has("hero"):
-		men.push_front(who.hero.kind)
-	_label(at, "Army" if not who.has("gang") else "Outlaws")
-	var wide := minf(52.0, (r.end.x - 20 - at.x) / men.size() - 6.0)
-	for i in men.size():
-		_cell(Rect2(at + Vector2(i * (wide + 6), 12), Vector2.ONE * wide), men[i], M.name_of(who, men[i]), Words.desc(men[i]), who.has("hero") and i == 0)
-	# How hard, and off.
+	_label(at, "Houses")
+	var wide: float = (r.end.x - 20 - at.x) / who.houses.size()
+	for i in who.houses.size():
+		var h: Dictionary = who.houses[i]
+		var x0: float = at.x + i * wide
+		_cell(Rect2(x0, at.y + 12, 52, 52), h.kind, h.name, "Sends %s." % " or ".join(h.makes.map(func(k: String) -> String: return M.name_of(who, k))))
+		for k in h.makes.size():
+			_cell(Rect2(x0 + k * 36, at.y + 70, 34, 34), h.makes[k], M.name_of(who, h.makes[k]), Words.desc(h.makes[k]))
+	# Whom to fight, and off.
 	var foot := r.end.y - 66
-	for i in M.LEVELS.size():
-		var b := Rect2(x + i * 122, foot + 4, 116, 42)
-		var on := i == level
+	_label(Vector2(x, foot + 25), "Against")
+	var foes: Array = [""] + M.COMMANDER_IDS
+	for i in foes.size():
+		var b := Rect2(x + 70 + i * 52, foot + 1, 48, 48)
+		var on: bool = foes[i] == against
 		Ui.box(self, b, Ui.CARD.lerp(Ui.ACCENT, 0.4) if on else Ui.button_fill(false, b.has_point(_hover)), 2, Ui.ACCENT if on else Ui.INK, 2)
-		Ui.text(self, b.get_center() - Vector2(0, Ui.P), M.LEVELS[i].name, Ui.BODY, Ui.TEXT if on else Ui.MUTED)
-		_hits.append([b, "level:%d" % i])
-	var best: Dictionary = _best["%s:%d" % [who.id, level]]
-	if not best.is_empty():
-		_icon("icon_prize", Vector2(x + 392, foot + 24), 20)
-		Ui.text(self, Vector2(x + 408, foot + 24), Mission.time_text(best.time), Ui.BODY, AMBER, HORIZONTAL_ALIGNMENT_LEFT)
+		Rich.army = ""
+		_icon("icon_die" if foes[i] == "" else "face_" + foes[i], b.get_center(), 28 if foes[i] == "" else 40)
+		Rich.army = who.id
+		_hits.append([b, "against:" + foes[i]])
+		if b.has_point(_hover):
+			_tip = [b, "Anybody" if foes[i] == "" else M.COMMANDERS[foes[i]].name, "" if foes[i] == "" else M.COMMANDERS[foes[i]].title]
 	_button(Rect2(r.end.x - 244, foot, 220, 50), "Start", "start", true)
 
 

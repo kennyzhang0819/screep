@@ -1,6 +1,6 @@
 # Commanders: who they are and what their armies look like
 
-A commander is one people: one look, one rule he breaks, and a handful of units. The old split into Humans, Beasts and Plants does not bind him. He may lead infantry, only machines, or a gang of five. What StarCraft II does is in [research.md](research.md), how a mission plays in [design.md](design.md).
+A commander is one people: one look, one rule he breaks, and a handful of units. The old split into Humans, Beasts and Plants does not bind him. He may lead infantry, only machines, or a gang of five. What StarCraft II does is in [research.md](research.md), how a match plays in [design.md](design.md).
 
 ## What StarCraft II does
 
@@ -9,7 +9,7 @@ A commander is one people: one look, one rule he breaks, and a handful of units.
 - **One variant for the whole army.** Zeratul's troops are ordinary Protoss units in Xel'Naga armour with green light, Stetmann's are Zerg made of metal, Mengsk's are the Royal Guard. The outlines stay the units' own; the material, the trim and the light are the commander's.
 - **One rule broken.** Where units arrive, what a kill is worth, what an army is.
 
-**Ours:** 6 to 9 units for his slots, a town of his own (a miner, a pump, four houses, four halls), two defences, and one great unit that comes when called. A hero where the commander himself fights.
+**Ours:** 6 to 9 units, a town of his own (a miner, a pump, three or four houses that send them), and a hero where the commander himself fights. The great units, halls and guns named below are drawn but nobody sends or builds them now: powers, halls and defences are gone from the rules.
 
 ## The armies
 
@@ -28,13 +28,13 @@ Ideas without a drawing: **the Broodmother** (chitin blades and red flesh, every
 
 *Plays like* names the unit of ours whose rules it has or would have.
 
-**The Marshal**, a line that does not break. *Everything he trains lands by pod.* Shieldman (Guard), Line Rifle (Archer), Surgeon (Medic), Blue Burner (Flamer), Siege Gun (Howitzer), Strider (Walker). Called: the Great Organ (War Engine), whose pipes are mortars and which marches on twelve legs; Conscripts. Drawn and not on his list yet: Sapper.
+**The Marshal**, a line that does not break. *Whoever stands and fights digs in.* Shieldman (Guard), Line Rifle (Archer), Surgeon (Medic), Blue Burner (Flamer), Siege Gun (Howitzer), Strider (Walker). Called: the Great Organ (War Engine), whose pipes are mortars and which marches on twelve legs; Conscripts. Drawn and not on his list yet: Sapper.
 
-**The Shepherd**, the dead get up for him. *Souls, not time, pay for his powers.* Himself; Hound (Dire Wolf), Lamb (Puffer), Thornback (Quillback), Lamp Raven (Nurse Bee), Great Ram (Rhino), Old Mammoth. Living defences: Spine Worm, Cradle. Called: the Old Ewe (Brood Matron). The dead who follow him wear his mask.
+**The Shepherd**, the dead get up for him. *Enemies that fall near him get up on his side.* Himself; Hound (Dire Wolf), Lamb (Puffer), Thornback (Quillback), Lamp Raven (Nurse Bee), Great Ram (Rhino), Old Mammoth. Living defences: Spine Worm, Cradle. Called: the Old Ewe (Brood Matron). The dead who follow him wear his mask.
 
-**The Fence**, five outlaws and no army. *One to a slot, each a hero.* Harpooner, Grease Monk, Fuse Sister, Sage, Night Agent, Warden, Iron Sergeant. Called: a stolen Cruiser.
+**The Fence**, five outlaws and no army. *One to a house, each a hero.* Harpooner, Grease Monk, Fuse Sister, Sage, Night Agent, Warden, Iron Sergeant. Called: a stolen Cruiser.
 
-**The Stoker**, nothing he builds is lost. *A machine that falls leaves its shell for 45 s. Relight gets it up again for half its copper and no oil.*
+**The Stoker**, nothing he builds is lost. *A machine that falls leaves its shell, which gets up again once.*
 
 | | Plays like | What is new about it |
 |---|---|---|
@@ -49,7 +49,7 @@ Ideas without a drawing: **the Broodmother** (chitin blades and red flesh, every
 
 Guns: Vent (a flame turret), Slag Pot (a mortar). Powers: Relight, Slag Rain, the Crucible.
 
-**The Architect**, light passed from hand to hand. *Machines and guns close to one another hang together in a web, and everybody in it hits 3% harder for each of the others, up to 45%.* The web is drawn, and counts as a whole: a chain works, a gap cuts it. The base and the guns are in it too, so guns can carry it to the front.
+**The Architect**, light passed from hand to hand. *Machines close to one another hang together in a web, and everybody in it hits 3% harder for each of the others, up to 45%.* The web is drawn, and counts as a whole: a chain works, a gap cuts it. The base is in it too.
 
 | | Plays like | What is new about it |
 |---|---|---|
@@ -86,17 +86,11 @@ Guns: Lens (a laser), Spire (a lightning coil). Powers: Lance of Light (a pillar
 
 ## The page where one is picked
 
-`view/briefing.gd`, after StarCraft II's co-op menu: it opens with the six faces and nothing else. A click on one moves them aside and opens the rest: his army and base on parade, his rule, powers, defences and troops, the difficulty and Start. Arrows go from one to the next. The faces are `face_<id>`, 64 pixels, from `tools/pixel/rich/portraits.py`.
+`view/briefing.gd`, after StarCraft II's co-op menu: it opens with the six faces and nothing else. A click on one moves them aside and opens the rest: his army and base on parade, his rule, his houses and whom they send, whom to fight (the die is anybody) and Start. Arrows go from one to the next. The faces are `face_<id>`, 64 pixels, from `tools/pixel/rich/portraits.py`.
 
 ## Adding one
 
 1. `data/commanders/<id>.json` and its id in `COMMANDER_IDS`. `names` is what he calls a kind, `says` his own sentence about it, `calls` his names for abilities, `bark` his word for bark.
-2. A rule only he has goes into `sim/mission_knacks.gd` under a key of his file (`husks`, `web`, `roots`), where an upgrade with the same key changes its numbers; its powers go there too. `view/mission_knacks.gd` draws them.
-3. The army in `tools/pixel/rich/army_<id>.py`; base, houses and guns in `army_homes.py`; a face in `portraits.py`. A unit nobody else has (the Borer) is an entry in a `*.missions.json` pack with `hatch`, so that a squad run never sells it, and its art goes by its own name.
-4. His town: `faces`, `slots`, `nodes`, four `houses` and four `halls` in his file ([design.md](design.md#the-town)), drawn in `tools/pixel/rich/town_<id>.py`.
-5. The houses the scripted player builds in turn, `HOUSES` in `sim/mission_bot.gd`.
-
-## Not done
-
-- The Marshal's armory, the Shepherd's altar and the Fence's shops still have the colours they were drawn in.
-- Numbers of the three new ones are first guesses.
+2. A rule only he has goes into `sim/mission_knacks.gd` under a key of his file (`dig_in`, `husks`, `web`, `roots`). `view/mission_knacks.gd` draws them.
+3. The army in `tools/pixel/rich/army_<id>.py`; the base in `army_homes.py`; a face in `portraits.py`. A unit nobody else has (the Borer) is an entry in a `*.missions.json` pack with `hatch`, so that a squad run never sells it, and its art goes by its own name.
+4. His town: `nodes` and up to four `houses` with `makes`, each kind with its seconds in `roster` ([design.md](design.md)), drawn in `tools/pixel/rich/town_<id>.py`. The first house costs no oil.

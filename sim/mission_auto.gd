@@ -1,0 +1,210 @@
+extends RefCounted
+## What troops do by themselves: they gather before their line, set out together on the beat of M.WAVE, and march down the
+## land at whatever is there, healers, the unarmed and heroes behind them, guns
+## set up where the fight is, and everybody who can cast something does. Both sides are led by this same hand. A unit the
+## player has given an order (`led`, only with M.MICRO) is left alone. `sim` is one side of a match (mission.gd); it is untyped
+## because that preloads this file.
+
+const D := preload("res://sim/squad_defs.gd")
+const M := preload("res://sim/mission_defs.gd")
+
+const THINK := 10 # ticks between two looks of one unit at what it should do
+const BEHIND := 2.5 # tiles healers keep behind the first of the army
+const APART := 1.3 # tiles between two who wait for the wave
+const PACK_UP := 2.5 # seconds without a target before a gun that has set up moves on
+const LEAST := 3 # enemies together that are worth an ability
+
+
+static func act(sim: RefCounted) -> void:
+	var front := INF # how far those who fight still have to go: the least of it
+	var lead := {}
+	for u: Dictionary in sim.units:
+		if fights(u) and not _leads(sim, u) and out(sim, u):
+			var left: float = u.pos.distance_squared_to(sim.theirs())
+			if left < front:
+				front = left
+				lead = u
+	for u: Dictionary in sim.units.duplicate():
+		if (sim.tick + u.id) % THINK != 0 or u.hp <= 0.0 or u.has("led") or u.shift > 0.0 or u.has("reel"):
+			continue
+		_step_over(sim, u)
+		_cast(sim, u)
+		if _set_up(sim, u) or sim.rooted_by_mode(u):
+			continue
+		if _leads(sim, u):
+			_follow(sim, u, lead, "attack_move")
+		elif fights(u) and not out(sim, u):
+			_gather(sim, u)
+		elif fights(u):
+			if u.order.type == "stop" or u.has("waited"):
+				u.erase("waited")
+				sim.order([u.id], "attack_move", sim.theirs())
+		else:
+			_follow(sim, u, lead)
+
+
+## Buildings may stand anywhere, so a town can shut its own troops in. Whoever is caught inside steps over the houses.
+static func _step_over(sim: RefCounted, u: Dictionary) -> void:
+	var c := Vector2i(u.pos.floor())
+	if u.air or not sim.own_ground(c) or (sim.tick + u.id) % (THINK * 6) != 0 or sim._open_cell(c) and sim.leads_out(c):
+		return
+	u.pos = sim.way_out(u.pos)
+	u.was = u.pos
+	u.last = u.pos
+	u.erase("trail")
+
+
+## Whether a unit is on its way: it went with a wave, was made for the moment, or is far from home already.
+static func out(sim: RefCounted, u: Dictionary) -> bool:
+	return u.has("gone") or u.has("expires") or (u.pos.x - sim.spot(sim.plan.home.gather).x) * sim.ahead.x > 8.0
+
+
+## A place of its own among those who wait for the wave, seven abreast.
+static func _gather(sim: RefCounted, u: Dictionary) -> void:
+	if u.has("waited"):
+		return
+	u.waited = true
+	var i: int = sim.sent + u.id
+	var at: Vector2 = sim.spot(sim.plan.home.gather) + Vector2(-sim.ahead.x * (i / 7 % 4), i % 7 - 3) * APART
+	sim.order([u.id], "attack_move", sim.room_point(0, at))
+
+
+## Whether a kind goes in front: it has a weapon, now or once it has set up.
+static func fights(u: Dictionary) -> bool:
+	var s := D.stats(u.kind)
+	return D.armed(s) or s.role != "heal" and D.armed(D.stats(u.kind, true))
+
+
+## Whether this is the commander's hero, who never goes alone.
+static func _leads(sim: RefCounted, u: Dictionary) -> bool:
+	return sim.who.has("hero") and u.kind == sim.who.hero.kind
+
+
+## Behind the first of the army, or at home while there is none.
+static func _follow(sim: RefCounted, u: Dictionary, lead: Dictionary, how := "move") -> void:
+	var to: Vector2 = lead.pos - sim.ahead * BEHIND if not lead.is_empty() else sim.spot(sim.plan.home.gather) - sim.ahead * BEHIND
+	if u.pos.distance_to(to) > 1.5 and (u.order.type == "stop" or u.order.at.distance_to(to) > 1.5):
+		sim.order([u.id], how, sim.room_point(0, to))
+
+
+## Changes a unit's mode where that helps; true while it has nothing else to do.
+static func _set_up(sim: RefCounted, u: Dictionary) -> bool:
+	var plain := D.stats(u.kind)
+	if not plain.has("mode"):
+		return false
+	if D.rests(u.kind):
+		if u.hp > u.max_hp * 0.9 if u.moded else u.hp < u.max_hp * 0.35:
+			sim.set_mode(u.id, not u.moded)
+		return u.moded
+	var there := D.stats(u.kind, true)
+	var ring: Dictionary = plain.mode.get("circle", {})
+	if not D.armed(there):
+		return false
+	var foe := {}
+	if ring.is_empty():
+		foe = _nearest(sim, u, there, there.range + there.r - (0.0 if u.moded else 1.0), there.get("min", 0.0))
+	else:
+		var at := crowd(sim, u.pos, ring.reach, ring.radius, 1, true)
+		if at != Vector2.INF:
+			u.idle = 0.0
+			if not u.moded or sim.near(u.mark, ring.radius).is_empty():
+				sim.set_mode(u.id, true, at)
+			return true
+	if not foe.is_empty():
+		u.idle = 0.0
+		if not u.moded:
+			sim.set_mode(u.id, true)
+		return true
+	u.idle = u.get("idle", 0.0) + THINK * D.DT
+	if u.moded and u.idle >= PACK_UP:
+		sim.set_mode(u.id, false)
+	return u.moded
+
+
+static func _nearest(sim: RefCounted, u: Dictionary, s: Dictionary, far: float, least: float) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for b: Dictionary in sim.near(u.pos, far):
+		var d: float = b.pos.distance_to(u.pos)
+		if d < bd and d >= least and D.can_hit(s, D.BUGS[b.kind].get("air", false)):
+			bd = d
+			best = b
+	return best
+
+
+## The place within `reach` of `mid` with the most enemies round it, INF under `least`; with `low` only those on the ground.
+static func crowd(sim: RefCounted, mid: Vector2, reach: float, r: float, least: int, low := false) -> Vector2:
+	var foes: Array = sim.near(mid, reach)
+	if low:
+		foes = sim._low(foes)
+	var best := Vector2.INF
+	var most := least - 1
+	for i in range(0, foes.size(), maxi(1, foes.size() / 10)):
+		var n: int = sim.near(foes[i].pos, r).size()
+		if n > most and foes[i].pos.distance_to(mid) <= reach:
+			most = n
+			best = foes[i].pos
+	return best
+
+
+# --- abilities ---
+
+static func _cast(sim: RefCounted, u: Dictionary) -> void:
+	var a: Dictionary = sim.ustats(u).get("ability", {})
+	if a.is_empty() or a.get("auto", false) or not sim.can_use(u):
+		return
+	var at := _aim(sim, u, a)
+	if at != Vector2.INF:
+		sim.cast(u.id, at)
+
+
+## Where to use an ability now, INF for not yet.
+static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
+	match a.name:
+		"harpoon", "oil":
+			var at := crowd(sim, u.pos, a.reach, a.radius, LEAST, true)
+			if a.name == "harpoon" and at != Vector2.INF and at.distance_to(u.pos) < 1.5:
+				return Vector2.INF
+			for z: Dictionary in sim.zones:
+				if z.kind == "oil" and at != Vector2.INF and z.pos.distance_to(at) < z.radius + a.radius * 0.5:
+					return Vector2.INF
+			return at
+		"storm", "barrage", "meteor", "volley", "charge", "nuke", "fungus", "timewarp":
+			return crowd(sim, u.pos, a.reach, a.radius, LEAST)
+		"dominate", "yamato", "lift", "abduct":
+			return _strongest(sim, u, a, 150.0)
+		"fuse_bomb":
+			return _strongest(sim, u, a, 100.0)
+		"nova", "quake", "fear":
+			return u.pos if sim.near(u.pos, a.radius).size() >= LEAST else Vector2.INF
+		"shield":
+			# For those round him, once the enemy is close enough to shoot at them.
+			var friends: Array = sim.units.filter(func(v: Dictionary) -> bool: return v.pos.distance_to(u.pos) <= a.radius)
+			return u.pos if friends.size() >= 2 and not sim.near(u.pos, a.radius + 4.0).is_empty() else Vector2.INF
+		"align":
+			return u.pos if sim.near(u.pos, sim.ustats(u).range + 1.0).any(func(b: Dictionary) -> bool: return D.BUGS[b.kind].weight == "heavy") else Vector2.INF
+		"rampart":
+			var foes: Array = sim.near(u.pos, a.reach).filter(func(b: Dictionary) -> bool: return b.body.has("rank"))
+			return u.pos.lerp(foes[0].pos, 0.6) if foes.size() >= LEAST else Vector2.INF
+		"build":
+			var at: Vector2 = u.pos + sim.ahead * 1.5
+			var c: Vector2i = sim._build_spot(u, at)
+			return at if c.x >= 0 and sim._open_cell(c) and not sim.near(at, D.TURRETS[a.turret].range).is_empty() else Vector2.INF
+		"hop":
+			# The hurt leap back out of it, onto open floor.
+			var to: Vector2 = u.pos - sim.ahead * a.range
+			return to if u.hp < u.max_hp * 0.5 and sim._open_cell(Vector2i(to.floor())) and not sim.near(u.pos, 1.5).is_empty() else Vector2.INF
+	for kit: GDScript in sim.MORE:
+		var got: Dictionary = kit.advise(sim, u, a)
+		if not got.is_empty():
+			return got.at
+	return Vector2.INF
+
+
+## Whoever in reach has the most health left, over `least`, that the ability can take.
+static func _strongest(sim: RefCounted, u: Dictionary, a: Dictionary, least: float) -> Vector2:
+	var best := {}
+	for b: Dictionary in sim.near(u.pos, a.reach):
+		if b.body.has("rank") and b.hp > best.get("hp", least) and sim.can_take(u, a, b):
+			best = b
+	return best.get("pos", Vector2.INF)

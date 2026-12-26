@@ -1,156 +1,93 @@
-# Missions: commanders and the Lantern Road
+# Matches: one commander against another
 
-Play on the title page. Pick a commander, open an economy, and take one long mission from start to end, modelled on StarCraft II's co-op ([research.md](research.md)). An experiment beside the squad run, played alone for now. All numbers are in `data/missions/`, `data/commanders/` and `sim/mission_defs.gd`; those here are to explain the design, not to be kept in step.
+Play on the title page. Pick a commander and whom to fight, build behind your line, and bring down the other base. The houses send troops by themselves, and the troops march, fight and cast by themselves: a player builds, chooses, and watches it work. Meant for two players; for now a scripted commander sits on the other side. All numbers are in `data/commanders/`, `data/missions/lane.json` and `sim/mission_defs.gd`; those here explain the design and are not kept in step. None of them has been balanced.
 
-## The shape of a mission
+It began as StarCraft II co-op against zombies (escort a Lantern, a formation of slots that came in as waves, three powers a commander). All of that is gone; [research.md](research.md) is what it was modelled on, and git has the rest.
 
-- **Commander:** a roster of its own, drawn from any pack; one rule of the game it breaks; three powers on the top bar; its own row of slots, town and defences.
-- **The formation comes by itself.** Nothing is trained or rolled one by one: the base has a row of slots, the player says who stands in each, and every so many seconds the whole row comes in, for nothing. What is built opens slots, lets troops into them and makes slots stronger ([below](#the-formation)).
-- **No workers.** Copper and oil come from miners and pumps that are put down like any building and work by themselves. Nobody builds: a building comes up where it was put.
-- **Small is many, big is one.** Miners and guns take one cell, houses and pumps two by two, halls three by three. A player ends a mission with about thirty miners, ten houses and four halls. No supply and no tech tree.
-- **More micro than macro.** The slots stand over the command card whatever is selected, so changing one takes two clicks wherever the camera is. Troops gather at the Lantern unless a rally point is set.
-- **Fog:** what nobody of ours looks at is dim and hides its zombies, on the small map too; what was never seen is dimmer still. Troops see 8.5 tiles, flyers 10.5, buildings 7, the base 13, lights a tile past their light. Night is only a shade darker than day.
-- **Light:** the base, every burning beacon and the Lantern light the ground round them. That is where things can be built, and where troops and buildings nobody has hurt for 5 s mend.
+## The match
 
-## Lantern Road
+The rules follow StarCraft II's arcade games, Nexus Wars most of all, where buildings send the troops, with the middle and the tiers of Direct Strike ([arcade.md](arcade.md)).
 
-*The dead climb out of a wound in the earth. Take the Lantern to it and burn it shut. It rolls by day; by night they come for its light.*
+- **The land** is one long straight strip, 168 cells from end to end ([maps.md](maps.md)), the same from both sides. A gold line on each side marks how far its commander builds: anywhere behind it. Whoever a full town shuts in steps over the houses.
+- **A house** makes one kind at a time, chosen from its one to three: a Barracks sends Line Rifles or Shieldmen. Its clock goes round and somebody comes out of its door, for nothing. A better kind takes longer. Another choice starts the clock again; the next house like it begins with the last choice.
+- **An army** is 80 troops at most. Past that, whoever is ready waits in the house.
+- **Waves:** troops gather before their line and set out together on every second payday (30 s). One by one they would only feed the bunkers.
+- **Troops** go for the other base and fight whatever is on the way. Healers, the unarmed and heroes keep behind the first of the army, guns set up where the fight is, and whoever has an ability uses it. The same hand leads both sides (`sim/mission_auto.gd`).
+- **Bunkers:** two before each line. They cannot be built again, and breaking one pays 120.
+- **The base** has a gun that covers most of its own ground, so whoever is pushed back can build again.
+- **Won** when the other base falls. From 15 minutes on the base of whoever does not hold the middle loses health, faster and faster, so two even armies cannot stall a match past 25 minutes.
 
-The land is stone decks at two heights over a dark void ([maps.md](maps.md)): four high ones in a row along the north (home, the chapel, its far half across a bridge, the Wound), and before them two low ones with a gorge between and a road round the south. The rails go down, up, over the bridge, down and up again.
+## Money
 
-- **High ground.** Shooters there reach a tile farther at whoever stands lower. The first and the third beacon each have a lookout beside them, a small high deck for shooters and guns.
-- **Ways in.** Home has two stairs to guard; the chapel hill has one, and the bridge. Three ways lead across the gorge: the bridge the rails use, a footbridge a few troops can hold, and the road round its south end.
-- **Gaps.** Pits and the gorge stop feet, not shots or flyers.
+One money, copper, and it comes as one lump on a beat: **a payday every 15 s**, with a bar that fills towards it.
 
-Two verbs in turn, three times over, each time farther out and against more: **guard it on the road** by day, **hold** by night. Then the last stand.
-
-| | Until | What happens |
+| What pays | A payday | Pays for itself in |
 |---|---|---|
-| Day 1 | 4:00 | Lay the first miners, clear the rails, take the Lantern down to the vale. A small raid on the base |
-| Night 1 | 6:00 | Hold the first beacon, from two sides |
-| Day 2 | 9:15 | Up the stairs to the chapel. **Bonus: the oil cellar** in the south-west. Take it, and the Lantern burns whatever comes near |
-| Night 2 | 11:30 | Hold the hill: its stairs on one side, the bridge on the other |
-| Day 3 | 14:45 | The long haul over the bridge and down into the basin. **Bonus: the Bell** in the south-east. Break it, and a third of the horde stays down to the end |
-| Night 3 | 17:30 | The worst night, in the lowland, with ghouls, callers and hulks |
-| Day 4 | about 18:50 | Up the pass to the Wound |
-| Last stand | about 20:50 | Two minutes of fire while everything left comes for the Lantern, the Gravemaw first |
+| Nothing at all | 45 | |
+| A miner (50, each 3 dearer) | 3 | about 4 minutes, later as they get dearer |
+| A pump (150, each 75 dearer, 4 at most) | 11 | 3 to 9 minutes: Direct Strike's gas |
+| A house | 1 for every 25 it cost | about 6 minutes, and it sends troops all the while |
+| Holding the middle | 20 | |
+| A tier (300, then 700) | nothing | |
 
-- **The Lantern** keeps to a timetable (`leaves` in the mission) and waits for nobody: it leaves at its time every day, with or without troops, through whoever is in the way. It docks at a beacon before dusk, lights it, and rests there till morning. The objective counts down to its leaving. The player's job is to have the road clear and to keep up.
-- **A burning beacon** is more ground to build on: guns for its night, or houses whose beasts then come out close to the front.
-- **Sleepers** stand along the rails and round the bonuses. Somebody within 6.5 tiles wakes the whole camp; with nobody left to fight it goes back to its place and to sleep. At dusk those on the stretches already travelled get up and join the horde, so a spare minute by day is worth a camp by night.
-- **Raids** come for the base once a day, called out 12 s ahead, and a few zombies go there every night. That is what guns at home are for.
-- **Dawn** burns away what is left of the horde.
-- **Lost** when the base or the Lantern falls. **Won** when the Wound is shut.
-
-Which archetypes it uses: escort a moving objective, reach and defend, hold the line (the road and the nights); capture and hold, destroy a target (the bonuses); a timed last stand.
-
-## The formation
-
-Closest to StarCraft II's Direct Strike, with a town that changes the row. A wave costs nothing: copper and oil go into the town.
-
-Every commander has a gimmick in `slots` of his file, and two of his halls play on it:
-
-| | Slots | A wave every | His row | Halls that change it |
-|---|---|---|---|---|
-| Marshal | 3 to 8 | 50 s | **Slot 1 leads:** 50% stronger | Drill Yard: slot 2 a rank higher. War Room: slot 3 twice as many |
-| Shepherd | 4 to 10 | 40 s | **They breed:** 50% more for every neighbour with the same beast | Brood Pit: 75%. Scent Post: a wave every 32 s |
-| Stoker | 4 to 10 | 50 s | **Fuel:** an empty slot makes the one before it 75% stronger | Stamp Mill: 125%. Casting Pit: slot 1 twice as many |
-| Architect | 3 to 8 | 50 s | **Light runs down the row:** 10% stronger for every slot in a line that keeps changing, up to 60% | Orrery: 15%, up to 90%. Loom: the last slot twice as many |
-| Gardener | 3 to 8 | 50 s | **Slots grow:** 10% more for every wave with the same plant, up to twice as many | Seedbed: 20%, up to 150%. Graft Tree: slot 1 a rank higher |
-| Fence | 2 to 8 | 40 s | **A slot is a teacher:** one outlaw each, who learns with every wave, slot 1 twice as fast | Tavern: houses in its range open two slots |
-
-- **How many a slot sends** is the `rate` of its kind in the roster: one a wave, less for the heavy, more for the small. What is left over is saved for the next wave. "Stronger" is health and damage alike.
-- **A change counts from the next wave on.** A kind whose last house is gone stays in its slot, but nobody comes.
-- **180 troops** is the most an army grows to; a wave past that waits.
-- **The Fence:** whoever is taken out of the row goes home with the next wave and keeps rank and gear. After 5, 7 and 9 waves an outlaw goes up a rank, another, and gets his gear. A Dice Den lets him put an Odd Job in a slot: copper, oil, all powers ready, or nothing, every wave.
-
-## The town
-
-**Miners and pumps** (one cell, and two by two) bring in half a copper or half an oil a second each. Every one there is makes the next a little dearer (2 copper a miner, 20 a pump), so there is no cap, only a point where the next one pays back too late. A building stays in the hand after a click, and a stroke with the button held lays a row.
-
-**Houses** (two by two) open a slot each and let their troops into the row. Every one of a kind past the first has 15% more of its troops come, so they are worth building when all slots are open. A copy makes the next of its own kind dearer, not the others.
-
-**Halls** (three by three) are the only ones of their kind. Two or three have a range, shown as a ring, and lift what stands in it, so they compete with one another for the ground round them. The others change the row (above) or teach everybody something:
-
-| Lifts | The Marshal | The Shepherd | The Fence |
-|---|---|---|---|
-| Miners and pumps: half as fast again | Smelter | Milk Den | Counting House |
-| Houses | | | Tavern: each opens twice as many slots |
-| Guns: 40% more damage. And all troops deal 15% more and take 1 less from every hit | Armory | Bone Altar: no guns, but what falls in its (wide) range is worth twice the souls | Chop Shop |
-| The row | Drill Yard, War Room | Scent Post, Brood Pit | Clinic: the fallen are back in 15 s, and all heal |
-
-| | The Marshal | The Shepherd | The Fence |
-|---|---|---|---|
-| From the start | Guard, Archer | Dire Wolf, Quillback | Harpooner, Grease Monk, Sage |
-| Houses | Range (Archers), Infirmary (Medics), Fire Hall (Flamers), Motor Pool (Walkers, Howitzers) | Kennel (Dire Wolves), Puffer Pit, Nurse Comb (Nurse Bees), Great Den (Rhinos, Mammoths) | Safehouse (a slot, nobody new), Gun Locker (Warden, Iron Sergeant) and Still (Fuse Sister, Night Agent), which open no slot but make one half of the gang better, Dice Den (a slot, and the Odd Job) |
-
-| | The Stoker | The Architect | The Gardener |
-|---|---|---|---|
-| Lifts miners and pumps | Flue | Sundial | Rain Bowl |
-| The row | Stamp Mill, and machines that fall burst; Casting Pit, and shells lie longer | Orrery; Loom, and a web gives its light back | Graft Tree, and roots take 30% off every hit; Seedbed |
-| Stronger troops | Bellows, and guns in its range | Lattice, the same, and longer threads | Bower, and rooted shooters reach farther |
-| From the start | Pillbug, Borer, Ant Lion | Prism Strider, Crescents | Twinbud, Thornblade |
-| Houses | Roll Yard (Pillbugs), Drill Nest (Borers), Gun Brood (Mantis, Scorpion), Great Mould (Hammerclaw, Firefly) | Mirror Court (Crescents), Prism Bed (Prism Striders), Halo Shrine (Halo, Bulwark), Ring Dock (Dial, Heron, Moon Barque) | Twin Bed, Thorn Ring, Spore House (Sporecaller, Bulb Ward), Old Grove (Ironbark, Sun Reed, Dew Lens) |
-
-- **Where a house stands** decides where the Shepherd's beasts come out: at a house that lets their kind in. The Marshal's pods land at the rally point whatever the house.
-- **Zombies break buildings** like anything of ours, and what a building did is gone with it. Raids come for the base, so miners on the outside are the first to go.
-- **Nobody is born walled in:** troops come out at the nearest floor from which there is a way to the Lantern.
+- **The middle** belongs to whoever has more fighters past it, and stays theirs until the other side has more. The plate there takes their colour.
+- **Kills** pay at once, by how long the fallen one's house took to make him: 3 for a Shieldman, 10 for an Old Mammoth. So feeding weak troops into a strong army makes the enemy rich.
+- **Tiers** are bought once, from the base, and open the stronger kinds of every house: tier 2 the middling, tier 3 the heavy.
+- So every copper goes against every other: miners and pumps pay later and leave you weak now, houses do a little of both, a tier is strength without income, and the army itself earns by where it stands.
 
 ## The commanders
 
-The first three. The Stoker, the Architect and the Gardener, and what each army is made of and looks like, are in [commanders.md](commanders.md).
+Each has four houses (the Fence three), his own troops ([commanders.md](commanders.md)) and one rule of his own:
 
-The first three. The Stoker, the Architect and the Gardener, and what each army is made of and looks like, are in [commanders.md](commanders.md).
-
-| | The Marshal | The Shepherd | The Fence |
-|---|---|---|---|
-| Fantasy | A line that does not break | The dead get up for him | A gang, not an army |
-| **The rule he breaks** | **Where troops land.** Every wave comes down in a pod at the rally point, on any lit ground | **What the dead are worth.** Each one that falls is a soul, and souls, not time, pay for his powers | **What an army is.** Only outlaws, one to a slot, each a hero with ranks and gear |
-| Learned from | Raynor, Swann | Stukov, Dehaka, Zagara | Tychus |
-| Attention goes to | where the line stands | one hero in the thick of it | five abilities |
-| Troops | Guard, Archer, Medic, Flamer, Howitzer, Walker | himself; Dire Wolves, Puffers, Quillback, Rhino, Nurse Bee, Mammoth | Harpooner, Grease Monk, Fuse Sister, Sage, Night Agent, Warden, Iron Sergeant |
-| Z | **Shelling:** nine shells on a spot | **Get Up:** the fallen round a spot rise on his side | **Getaway:** the gang steps out of smoke anywhere |
-| X | **Steel Rain:** pods with guards and conscripts, for a minute | **Grave Fog:** hurts and slows | **Bribe:** zombies turn on each other |
-| C | **War Engine**, for a minute | **The Matron**, for a minute | **Stolen Cruiser**, for a minute |
-| Defences | Autogun, Mortar | Whip Worm and Brood Nest: alive, so they can get up and follow | Laser, Coil |
-| From the start | troops on Hold dig in, pods land with a blast | | |
-
-- **The Shepherd himself** is sturdier than the hero of a squad run, raises the zombies that fall near him, and grows twice as he gathers souls. When he falls he is back at the warren after 40 s.
-- **Outlaws** answer to 1 to 7 in the order they came. Whoever falls is back after 40 s with rank and gear.
+| | His rule |
+|---|---|
+| Marshal | whoever stands and fights for 1.5 s digs in, and takes 35% less |
+| Shepherd | leads his herd himself; enemies that fall near him get up on his side, and he goes up a rank after 25 and 80 of them |
+| Fence | a house keeps one outlaw: every round of its clock teaches him, up two ranks and then to gear of his own, or brings him back |
+| Stoker | a machine that falls gets up again after 9 s, once, at half health |
+| Architect | machines close to one another hang in a web and hit harder |
+| Gardener | plants that stand still take root, shoot farther and heal; the Root Smith fights with them |
 
 ## Controls
 
-Those of the squad run ([../sc2-controls.md](../sc2-controls.md)), and:
-
-| Key | |
+| | |
 |---|---|
-| The keys on the command card | what its button does. The card is four by four. With nothing selected it is the base's, and each of its rows is a row of the keyboard: Q changes a slot; Y U I O the houses; H J K L the halls; V a miner, B a pump, N M the guns. Troops have a card of their own: M move, Y stop, H hold, P patrol, A attack (F when WASD moves the camera), Q E R L their abilities |
-| A click on a slot, or Q | who is to come from it: a key or a click for everybody there is, Delete to leave it empty, B for the next slot, Escape to go back |
-| With a building in the hand | the ground it could stand on is lit up, with the rings that would lift it; a click puts it down, a stroke lays a row, a right-click or Escape puts it away |
-| Right-click with the base selected | the rally point: a spot, or a unit, a building or the Lantern. New troops follow a unit wherever it goes; when it falls the point stays there |
-| Delete | take a building down, for 60% of its price |
-| Z, X, C, then a click | the powers, anywhere on the map or on the small map |
-| Space | look at the Lantern; twice, at the base |
-| Tab | the next kind in the selection, for its abilities |
-| F2, F3 | every troop; the base, twice to go there |
-| Right-click on a slot | empties it |
+| Q E R T | with nothing selected, the houses; with a house selected, whom it sends |
+| V, B, G | a miner, a pump, the next tier |
+| With a building in the hand | the free ground is lit; a click puts it down, a stroke lays a row, a right-click or Escape puts it away |
+| A click or a box | selects houses (a box prefers them to miners), Shift, double click, control groups and Tab as in the squad run |
+| A click on a kind over the card | every house that sends it |
+| Delete | takes a building down for 60% of its price, all of it while it is going up |
+| Space | where the armies meet; twice, the base |
+| F3 | the base |
 
-Buildings and the Lantern are selected like units: a click, Shift, a double click for all of a kind, control groups, Tab. A box takes troops, else buildings. An attack order on the Lantern or the base only sends troops there, since losing either loses the mission.
+**Orders to troops** are switched off by `MICRO` in `sim/mission_defs.gd`. Set it to true and everything of the squad run is back: select, move, attack, Hold, patrol, abilities, F2. A unit given an order is `led` and no longer acts by itself.
 
 ## Code
 
-- **Sim:** `sim/mission.gd` extends `sim/squad.gd`, so orders, abilities, zombies and every unit work as in a run. The land comes as cells with a height each (`height`, [maps.md](maps.md)). Bodies find their way with the engine's A* (`trail`, `lead`) instead of the run's flow field, 0.05 ms a path on this map. `mission_works.gd` is the town (where things can stand, `plot`; what rings give, `relift`; what nodes bring), how troops come in, and outlaws coming back; `mission_slots.gd` the formation (`row` says what every slot sends and why, `fill` changes one); `mission_plot.gd` the clock, the Lantern, sleepers, hordes and bonuses; `mission_powers.gd` the powers, `mission_knacks.gd` what only one commander does.
-- **Buildings, guns and the Lantern** are bodies in `sim.turrets` with `of` (core, node, house, hall, gun, lantern), so zombies go for them by themselves. `sim.freeze()` and `thaw()` keep a whole mission as bytes.
-- **View:** `view/mission_view.gd` extends `view/squad_view.gd`; `mission_hud.gd` (the console and the text over the game), `mission_orders.gd` (the command card: its buttons, their keys and what they do), `minimap.gd`, `land.gd` (the ground and its lamps), `night.gd` (the dark) and `fog.gd` (what is seen; only the view knows of it), both shaders in whole art pixels, `briefing.gd` (the page where a commander is picked).
-- **Art:** `missions.py`, `missions_more.py`, `annexes.py` and `town_*.py` in `tools/pixel/rich/`, `commands.py` for the icons of orders, and `tools/maps/` for the land.
-- **A new house or hall** is an entry in a commander's `houses` or `halls`: `faces` (the troops it lets in), `beds` (slots it opens, 1 unless said), `gives` (ids of his `upgrades`), `slots` (what a hall lays over the rules of the row, listed at the top of `mission_slots.gd`), `ring` ({reach, on, more}). It needs a sprite as wide as it stands (32 or 48 pixels) that keeps to its ground, since they stand wall to wall. The numbers all commanders share (miners, pumps, sizes) are in `sim/mission_defs.gd`.
-- **A new commander** is a file in `data/commanders/` and its id in `COMMANDER_IDS`; a new kind of power needs a branch in `mission_powers.gd`. **A new mission** on the same verbs is a script in `tools/maps/` for its land and a file in `data/missions/` for its beacons, gates, camps, and the days and nights.
-- **Tests:** `tests/mission_check.gd` (`-- part=data`, `works`, `plot`, `powers`, `view` side by side; `-- full marshal` plays the whole mission with the scripted player, `sim/mission_bot.gd`, and fails when it does not win in 18 to 25 minutes). A script error anywhere counts as a failure.
-- **To see it:** `tools/mission_shot.gd` (its header lists the options) and `tools/mission_trace.gd`, which prints a mission minute by minute and saves states to take pictures of.
+- **`sim/duel.gd`** is the match. It holds two sides and steps them through the parts of a tick in turn, the other one first every other tick. Whatever a player does goes through `give(seat, command, args)`.
+- **`sim/mission.gd`** is one side, and extends `sim/squad.gd`. The trick that lets every unit and kit of the squad fight a commander: each side has the other's bodies as its `bugs`. They are stand-ins with the same ids that follow the real bodies (`watch`), so `near`, targeting, splash and abilities work as they do on zombies. What a kit does to a stand-in reaches the body: damage through `_hurt_bug` (its own side takes off armor, shields and bark), throws through `pass_on`, and stuns, slows, roots, fear and taunts stay on the stand-in, where the body's side looks them up (`_grip`). `M.enlist` puts every unit and building into `D.BUGS`, where the squad's rules look up whom they fight.
+- **`sim/mission_works.gd`** is the town, `mission_auto.gd` what troops do by themselves, `mission_knacks.gd` each commander's rule, `mission_rival.gd` the scripted commander.
+- **`view/mission_view.gd`** extends `view/squad_view.gd`. It draws the other army with the very code that draws ours: `_as_rival` exchanges the sim, the effects and the dress (`PART`) and puts them back. Bodies of both are sorted together. Art and looks are kept for each army (`Rich._worns`, `Flair._closet`), so changing sides costs next to nothing.
+- **HUD:** `mission_hud.gd`, `mission_orders.gd` (the card and its keys), `minimap.gd`, `briefing.gd` (the page where a commander and his enemy are picked).
+
+**A new house** is an entry in a commander's `houses` with `makes`; every kind in it needs a `roster` entry with `every`, the seconds it takes. It needs a sprite 32 pixels wide that keeps to its ground. A kind whose mode lets it fly or land would need more: the other side knows a body only by its kind.
+
+## Towards two players
+
+A match is deterministic: the same commanders, seed and commands on the same ticks are the same match, which `check_same` plays through. So two machines need to exchange only commands and the tick they are for (lockstep), and can compare `Duel.print_of()` to see that they agree. The view already takes a `seat`. Still to do: the connection itself, a delay of a few ticks before a command counts, a lobby, and what happens when somebody leaves. Different processors may round differently, which has to be tried.
+
+## The scripted commander
+
+It has the same money and commands as a player, picks one of three plans (`rush`, `steady`, `greedy`: so many miners, pumps, tiers and houses in this order, then more of the same), and gives the houses of a kind each of its troops in turn. It looks at nothing the player does.
+
+## Tests and tools
+
+- `tests/mission_check.gd` (`-- part=data`, `rules`, `kinds`, `view` side by side: ten seconds; `-- full part=0` to `part=5` play a whole match each, up to five minutes). A script error anywhere counts as a failure.
+- `tools/mission_trace.gd` prints a match between two scripted commanders, `tools/mission_shot.gd` takes a picture of one (their headers list the options).
 
 ## Not done
 
-- **A second player.** Nothing stands in for the ally of co-op, so there is one front at a time by day.
-- **Balance.** Only checked with the scripted player, which uses abilities and powers but no other micro, and builds by a fixed plan.
+- **Balance.** Only the length was looked at: matches between scripted commanders take 5 to 20 minutes. Some pairs are lopsided: the Fence loses most.
+- **Fog.** Both sides see everything but what hides.
 - **Sound**, as in the rest of the game.
-- **More missions:** collect against a flood, stop what moves.

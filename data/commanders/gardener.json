@@ -1,51 +1,29 @@
 {
   "name": "The Gardener",
   "title": "Whoever stands still takes root",
-  "rule": "His slots grow: each sends 10% more for every wave it keeps the same plant, up to twice as many. A plant that has stood still for {roots.after} s takes root, shoots farther and heals.",
+  "rule": "A plant that has stood still for {roots.after} s takes root: it shoots {roots.range} tiles farther and heals. He fights beside them himself.",
   "color": "f886aa",
   "show": ["ironbark", "sun_reed", "root_smith", "thornblade", "twinbud"],
-  "names": {"elder_bloom": "The Elder Bloom"},
+  "names": {},
   "roots": {"after": 2.0, "range": 1.5, "heal": 0.012, "cut": 0.0},
   "hero": {"kind": "root_smith", "at": 1.0, "back": 40, "levels": [], "hp": 1.6, "text": "Builds with his own hands: briars that shoot, wherever he stands."},
-  "start": {"copper": 400, "oil": 0, "units": {"twinbud": 4}},
-  "core": {"kind": "mother_tree", "name": "Mother Tree", "hp": 4000},
-  "faces": ["twinbud", "thornblade"],
-  "slots": {"start": 3, "max": 8, "every": 50, "first": ["twinbud", "twinbud", "thornblade"], "grow": 0.1, "grow_cap": 1.0, "text": "A slot sends 10% more for every wave it keeps the same plant, up to twice as many."},
-  "nodes": {"copper": "root_mole", "oil": "sap_tap"},
+  "start": {"copper": 300},
+  "core": {"kind": "mother_tree", "name": "Mother Tree", "hp": 9000},
+  "nodes": {"miner": "root_mole", "pump": "sap_tap"},
+  "bunker": {"kind": "bower", "name": "Bower"},
   "houses": [
-    {"kind": "twin_bed", "name": "Twin Bed", "copper": 130, "more": 30, "time": 8, "faces": ["twinbud"]},
-    {"kind": "thorn_ring", "name": "Thorn Ring", "copper": 120, "more": 30, "time": 8, "faces": ["thornblade"]},
-    {"kind": "spore_house", "name": "Spore House", "copper": 140, "oil": 20, "more": 35, "time": 10, "faces": ["sporecaller", "bulb"]},
-    {"kind": "old_grove", "name": "Old Grove", "copper": 190, "oil": 60, "more": 45, "time": 10, "faces": ["ironbark", "sun_reed", "dew_lens"]}
-  ],
-  "halls": [
-    {"kind": "rain_bowl", "name": "Rain Bowl", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work 50% faster."},
-    {"kind": "graft_tree", "name": "Graft Tree", "copper": 260, "oil": 80, "time": 14, "gives": ["deep"], "slots": {"mods": [{"slot": 1, "up": 1}]}, "desc": "Slot 1 starts a rank higher. Whoever has taken root takes 30% less damage."},
-    {"kind": "seedbed", "name": "Seedbed", "copper": 320, "oil": 80, "time": 14, "slots": {"grow": 0.2, "grow_cap": 1.5}, "desc": "Slots grow twice as fast, up to 150% more."},
-    {"kind": "bower", "name": "Bower", "copper": 280, "oil": 90, "time": 14, "gives": ["weapons", "armor", "tall"], "desc": "All plants deal 15% more damage, and every hit on them does 1 less. Once rooted, shooters reach 3 tiles farther."}
+    {"kind": "twin_bed", "name": "Twin Bed", "copper": 130, "more": 15, "time": 8, "makes": ["twinbud"]},
+    {"kind": "thorn_ring", "name": "Thorn Ring", "copper": 120, "more": 15, "time": 8, "makes": ["thornblade"]},
+    {"kind": "spore_house", "name": "Spore House", "copper": 180, "more": 15, "time": 10, "makes": ["sporecaller", "bulb"]},
+    {"kind": "old_grove", "name": "Old Grove", "copper": 310, "more": 20, "time": 10, "makes": ["ironbark", "sun_reed", "dew_lens"]}
   ],
   "roster": [
-    {"kind": "twinbud", "rate": 1.5},
-    {"kind": "thornblade"},
-    {"kind": "bulb"},
-    {"kind": "sporecaller", "rate": 0.7},
-    {"kind": "ironbark", "rate": 0.6},
-    {"kind": "dew_lens", "rate": 0.5},
-    {"kind": "sun_reed", "rate": 0.5}
-  ],
-  "guns": [
-    {"unit": "glass_bud", "name": "Glass Bud", "copper": 100, "time": 8},
-    {"unit": "heartwood", "name": "Heartwood", "copper": 170, "oil": 40, "time": 12}
-  ],
-  "powers": [
-    {"id": "hedge", "name": "Hedgerow", "kind": "stone", "cd": 55, "first": 60, "aim": true, "radius": 1.6, "len": 6.0, "hp": 3300, "time": 18, "text": "A hedge {len} tiles long with {hp} health shoots up across their way, anywhere on the map, and stands for {time} s."},
-    {"id": "spring", "name": "Second Spring", "icon": "icon_mend", "cd": 75, "first": 120, "aim": true, "radius": 4.5, "heal": 0.6, "text": "Every plant within {radius} tiles of a spot, anywhere on the map, gets {heal%} of its health and all of its bark back."},
-    {"id": "summon", "name": "The Elder Bloom", "kind": "elder_bloom", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60, "text": "The Elder Bloom comes up anywhere on the map and fights for {stay} s."}
-  ],
-  "upgrades": [
-    {"id": "weapons", "all": {"dmg": 0.15}},
-    {"id": "armor", "all": {"armor": 1}},
-    {"id": "tall", "roots": {"range": 3.0}},
-    {"id": "deep", "roots": {"cut": 0.3}}
+    {"kind": "twinbud", "tier": 1, "every": 34},
+    {"kind": "thornblade", "tier": 1, "every": 14},
+    {"kind": "bulb", "tier": 1, "every": 16},
+    {"kind": "sporecaller", "tier": 2, "every": 18},
+    {"kind": "ironbark", "tier": 2, "every": 22},
+    {"kind": "dew_lens", "tier": 3, "every": 28},
+    {"kind": "sun_reed", "tier": 3, "every": 28}
   ]
 }

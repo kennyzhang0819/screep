@@ -1,60 +1,37 @@
 {
   "name": "The Stoker",
   "title": "Nothing he builds is lost",
-  "rule": "An empty slot is fuel: the slot before it comes 75% stronger. And a machine that falls leaves its shell for {husks.time} s, which he can light again for half its price.",
+  "rule": "A machine that falls leaves its shell. After {husks.time} s it gets up again, once, with {husks.hp%} of its health.",
   "color": "e8772a",
   "show": ["mammoth", "walker", "howitzer", "borer", "buggy"],
-  "names": {"snapmine": "Ant Lion", "buggy": "Pillbug", "bomber": "Firefly", "howitzer": "Scorpion", "walker": "Mantis", "mammoth": "Hammerclaw", "war_engine": "The Crucible"},
+  "names": {"snapmine": "Ant Lion", "buggy": "Pillbug", "bomber": "Firefly", "howitzer": "Scorpion", "walker": "Mantis", "mammoth": "Hammerclaw"},
   "says": {
     "snapmine": "Harmless until it digs its pit (E). Then unseen until it fires: a homing coal deals {mode:dmg!} damage within {mode:splash} tiles, and zombies see the pit for the {mode:rate/} s it reloads.",
     "buggy": "Curls up and rolls {speed} tiles a second. Its jet of fire burns every zombie in a {range}-tile line.",
     "bomber": "In the air: spits coals that splash {splash} tiles. E: hangs over a circle of {mode:circle.radius} tiles and hits only there, one zombie at a time for {mode:dmg!} damage.",
     "howitzer": "Its tail is the gun. E: digs its claws in and lobs slag up to {mode:range} tiles away, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
     "walker": "Two guns for arms: fires at {multi} zombies at once.",
-    "mammoth": "Slams its claw down by itself once {game:auto.crowd} zombies are within {ability.radius} tiles: {ability.dmg} damage and a {ability.stun} s stun. Mends {passive.regen} health a second.",
-    "war_engine": "Mends itself by {passive.regen} health a second, up to {passive.regen_cap%} of its health. Machines within {passive.aura.radius} tiles attack {passive.aura.rate%} faster. Q: throws what is in it for {ability.dmg} damage and a {ability.stun} s stun."
+    "mammoth": "Slams its claw down by itself once {game:auto.crowd} zombies are within {ability.radius} tiles: {ability.dmg} damage and a {ability.stun} s stun. Mends {passive.regen} health a second."
   },
   "calls": {"burrow": "Dig a Pit", "siege": "Claws Down", "defend": "Hang Over", "quake": "Slam", "barrage": "Slop Over"},
-  "husks": {"time": 45, "share": 0.5, "hp": 0.5},
-  "start": {"copper": 400, "oil": 0, "units": {"borer": 1, "buggy": 3}},
-  "core": {"kind": "kiln", "name": "The Kiln", "hp": 4000},
-  "faces": ["buggy", "borer", "snapmine"],
-  "slots": {"start": 4, "max": 10, "every": 50, "first": ["buggy", "buggy", "borer", ""], "fuel": 0.75, "text": "An empty slot is fuel: the slot before it comes 75% stronger."},
-  "nodes": {"copper": "ore_beetle", "oil": "tar_tick"},
+  "husks": {"time": 9, "hp": 0.5},
+  "start": {"copper": 300},
+  "core": {"kind": "kiln", "name": "The Kiln", "hp": 9000},
+  "nodes": {"miner": "ore_beetle", "pump": "tar_tick"},
+  "bunker": {"kind": "bellows", "name": "Bellows"},
   "houses": [
-    {"kind": "roll_yard", "name": "Roll Yard", "copper": 120, "more": 30, "time": 8, "faces": ["buggy"]},
-    {"kind": "drill_nest", "name": "Drill Nest", "copper": 130, "more": 30, "time": 8, "faces": ["borer"]},
-    {"kind": "gun_brood", "name": "Gun Brood", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": ["walker", "howitzer"]},
-    {"kind": "great_mould", "name": "Great Mould", "copper": 200, "oil": 60, "more": 45, "time": 10, "faces": ["mammoth", "bomber"]}
-  ],
-  "halls": [
-    {"kind": "flue", "name": "Flue", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work 50% faster."},
-    {"kind": "stamp_mill", "name": "Stamp Mill", "copper": 260, "oil": 80, "time": 14, "gives": ["boilers"], "slots": {"fuel": 1.25}, "desc": "Fuel makes a slot 125% stronger, not 75%. Every machine that falls bursts for 110 damage."},
-    {"kind": "cast_pit", "name": "Casting Pit", "copper": 320, "oil": 80, "time": 14, "gives": ["coals"], "slots": {"mods": [{"slot": 1, "more": 1.0}]}, "desc": "Slot 1 sends twice as many. Shells last twice as long, and get up nearly at full health."},
-    {"kind": "bellows", "name": "Bellows", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 4.5, "on": "gun", "more": 0.4}, "gives": ["weapons", "armor"], "desc": "All machines deal 15% more damage, and every hit on them does 1 less. Guns in its range deal 40% more."}
+    {"kind": "roll_yard", "name": "Roll Yard", "copper": 120, "more": 15, "time": 8, "makes": ["buggy", "snapmine"]},
+    {"kind": "drill_nest", "name": "Drill Nest", "copper": 130, "more": 15, "time": 8, "makes": ["borer"]},
+    {"kind": "gun_brood", "name": "Gun Brood", "copper": 280, "more": 20, "time": 10, "makes": ["walker", "howitzer"]},
+    {"kind": "great_mould", "name": "Great Mould", "copper": 320, "more": 20, "time": 10, "makes": ["mammoth", "bomber"]}
   ],
   "roster": [
-    {"kind": "buggy", "copper": 95},
-    {"kind": "borer", "copper": 140},
-    {"kind": "snapmine", "copper": 100},
-    {"kind": "walker", "rate": 0.5, "copper": 220},
-    {"kind": "howitzer", "rate": 0.5, "copper": 210},
-    {"kind": "bomber", "rate": 0.5, "copper": 230},
-    {"kind": "mammoth", "rate": 0.34, "copper": 330}
-  ],
-  "guns": [
-    {"kind": "flame", "name": "Vent", "copper": 90, "time": 8, "hp": 550, "power": 1.3},
-    {"kind": "mortar", "name": "Slag Pot", "copper": 150, "oil": 40, "time": 11, "hp": 500, "power": 1.3}
-  ],
-  "powers": [
-    {"id": "relight", "name": "Relight", "icon": "icon_blaze", "cd": 4, "aim": true, "radius": 3.6, "text": "Shells within {radius} tiles of a spot get up again, wherever they lie, the nearest first. Each costs half of what the machine did, and no oil."},
-    {"id": "slag", "name": "Slag Rain", "icon": "icon_napalm", "cd": 50, "first": 60, "aim": true, "radius": 3.0, "n": 6, "dmg": 90, "splash": 1.4, "time": 2.0, "pool": {"radius": 1.5, "dps": 30, "time": 7}, "text": "{n} gobs of slag fall anywhere on the map within {radius} tiles of a spot: {dmg} damage each, and the ground there burns for {pool.dps} a second, {pool.time} s long."},
-    {"id": "summon", "name": "The Crucible", "kind": "war_engine", "cd": 280, "first": 420, "aim": true, "radius": 1.6, "stay": 60, "text": "The Crucible walks in anywhere on the map and fights for {stay} s."}
-  ],
-  "upgrades": [
-    {"id": "weapons", "all": {"dmg": 0.15}},
-    {"id": "armor", "all": {"armor": 1}},
-    {"id": "coals", "husks": {"time": 90, "hp": 0.9}},
-    {"id": "boilers", "husks": {"burst": 110, "wide": 2.0}}
+    {"kind": "buggy", "tier": 1, "every": 12},
+    {"kind": "borer", "tier": 1, "every": 18},
+    {"kind": "snapmine", "tier": 1, "every": 14},
+    {"kind": "walker", "tier": 2, "every": 26},
+    {"kind": "howitzer", "tier": 3, "every": 28},
+    {"kind": "bomber", "tier": 2, "every": 30},
+    {"kind": "mammoth", "tier": 3, "every": 50}
   ]
 }
