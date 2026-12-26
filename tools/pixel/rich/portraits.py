@@ -4,7 +4,7 @@ import math
 import core
 from core import Fig, INK, PACK, rnd
 from forge import panel, area, oval, run, seam, rivets, stripe, shade, pane
-from kit import stroke, spline, plate
+from kit import stroke, spline, plate, fang, socket, carve
 import army_marshal as AM
 import army_shepherd as AS
 import army_stoker as AT
@@ -200,11 +200,308 @@ def gardener(t):
     return cut(f)
 
 
-FACES = {"marshal": marshal, "shepherd": shepherd, "fence": fence, "stoker": stoker, "architect": architect, "gardener": gardener}
+def glow(f, ramp, cells, mid, r, t=0.0, top=5.4):
+    """Light brightest at `mid`, fading over `r`."""
+    f.paint({q: (ramp, max(1, min(5, round(top - 4.0 * math.hypot(q[0] - mid[0], q[1] - mid[1]) / r + 0.4 * wave(t))))) for q in cells}, False)
+
+
+def night_agent(t):
+    f = Fig()
+    COAT, SUIT, GOLD, VIO = "cloth_dark", "dusk", "gold", "purple"
+    # what he does to minds hangs in the air behind him
+    for k in range(5):
+        a = TAU * (k / 5.0 + 0.04 * wave(t, k * 0.2))
+        x, y = round(27 + 26 * math.cos(a)), round(24 + 20 * math.sin(a))
+        f.dot(VIO, 3, (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)); f.dot(VIO, 5, (x, y))
+    # shoulders, a coat with its collar up
+    px = panel(f, [(2, 64), (6, 56), (18, 50), (50, 50), (60, 56), (63, 64)], COAT, 3.0, 1.4, -0.6)
+    seam(f, (40, 52), (43, 64), only=px); f.dot(GOLD, 4, (47, 57), (48, 62)); f.dot(GOLD, 2, (47, 58), (48, 63))
+    panel(f, [(10, 35), (17, 33), (26, 46), (34, 60), (21, 63), (11, 52)], COAT, 3.3, 1.6, -0.9)
+    # the face, thin, half of it mask
+    face = panel(f, [(22, 19), (46, 19), (50, 26), (55, 32), (51, 35), (49, 44), (42, 49), (30, 48), (23, 38)], "skin", 3.1, 1.6, -0.3)
+    shade(f, [q for q in face if q[1] < 24], -1); shade(f, [q for q in face if q[0] < 29], -1)
+    panel(f, [(23, 36), (34, 37), (51, 35), (52, 41), (47, 49), (38, 53), (27, 50)], SUIT, 2.9, 1.6, -0.7)
+    for y in (41, 44, 47):
+        shade(f, run((40, y), (47, y)), -1)
+    panel(f, [(20, 24), (27, 24), (27, 37), (21, 37)], "hair", 2.2, 0.8, -0.5)
+    # a visor with one violet lamp in it
+    panel(f, [(23, 23), (52, 22), (56, 25), (55, 31), (49, 34), (25, 32)], COAT, 2.4, 1.0, -0.8)
+    slit = area([(33, 25), (52, 24), (54, 26), (53, 30), (48, 31), (34, 30)])
+    glow(f, VIO, slit, (47, 27), 12, t)
+    f.dot(VIO, 5, *[(x, 27) for x in range(43, 51)]); f.dot("white", 5, (47, 26), (48, 26), (47, 27), (48, 27))
+    # headset
+    f.ball(23, 29, 5.0, 6.0, GOLD, lo=1, hi=5); f.ball(23, 29, 2.5, 3.2, COAT, lo=1, hi=3); f.dot(VIO, 5 if wave(t) > 0 else 3, (23, 29), (24, 29))
+    stroke(f, [(23, 34), (28, 42), (38, 44)], (0.9, 0.8, 1.2), GOLD, 3.0, 0.8, 0)
+    # the hat: brim low, a gold band
+    px = panel(f, [(18, 17), (20, 5), (27, 1), (36, 4), (45, 2), (51, 8), (52, 17)], COAT, 3.2, 1.8, -1.0)
+    stroke(f, [(35, 4), (33, 10), (34, 14)], (0.6, 0.8, 0.5), COAT, 1.4, 0.3, 0, rim=False)
+    panel(f, [(17, 13), (52, 12), (53, 17), (17, 18)], GOLD, 3.0, 1.5, -0.7)
+    stroke(f, [(5, 23), (16, 20), (34, 20), (52, 19), (63, 22)], (0.8, 2.6, 3.0, 2.6, 0.9), COAT, 3.3, 1.7, 0.4)
+    return cut(f)
+
+
+def copyvine(t):
+    f = Fig()
+    LEAF, WOOD, GOLD, GLASS, ROSE = "plant_fern", "plant_bark", "plant_amber", "ice", "plant_wine"
+    # leaves for a mane
+    for k in range(9):
+        a = 118 + k * 21
+        plate(f, 27 + 8 * math.cos(math.radians(a)), 30 + 8 * math.sin(math.radians(a)), a + 2.5 * wave(t, k * 0.13), 25 - (k % 2) * 5, 10, LEAF, -3 if k < 5 else 3, 2.0 + 0.1 * k)
+    # shoulders of twisted vine
+    for k, pts in enumerate(([(3, 66), (14, 57), (30, 58), (44, 66)], [(12, 66), (30, 54), (48, 57), (61, 66)], [(22, 66), (30, 57), (36, 44)], [(42, 66), (36, 56), (30, 44)])):
+        stroke(f, pts, (4.6, 5.2, 4.6), LEAF if k % 2 else WOOD, 2.6 + 0.1 * k, 1.5, 0.2, tex=lambda x, y, u, v: -0.8 if (u * 30) % 6 < 1 else 0)
+    plate(f, 16, 58, 200, 14, 8, LEAF, 3, 2.9); plate(f, 50, 57, -18, 13, 7, LEAF, -3, 3.1)
+    # a flower whose heart is a mirror
+    for k in range(13):
+        a = k * 360 / 13.0 + 1.5 * wave(t)
+        plate(f, 34 + 12 * math.cos(math.radians(a)), 28 + 12 * math.sin(math.radians(a)), a, 12, 9, GOLD, 0, 2.7 - 0.7 * math.sin(math.radians(a)), True, 0, 0.5)
+    f.paint({q: (GOLD, 4 if q[1] < 28 else 2) for q in oval(35, 28, 14.4, 14.4)})
+    glass = oval(35, 28, 12.0, 12.0)
+    f.paint({(x, y): (GLASS, max(1, min(5, round(3.0 - (x - 35) * 0.05 - (y - 28) * 0.1)))) for x, y in glass})
+    # in it, whoever looks: a face of its own making
+    d = round(wave(t))
+    for q in glass:
+        if (q[0] + q[1] - 50 - 2 * d) in (0, 1, 2, 3, 8, 9):
+            f.px[q] = (GLASS, 5)
+    for x in (33, 42):
+        f.paint({q: ("ice", 0) for q in oval(x, 27, 2.0, 3.2)}, False); f.dot("white", 5, (x + 1, 25))
+    f.dot("ice", 1, *run((33, 34), (36, 36)), *run((36, 36), (42, 33)))
+    # a bud on its brow, a tendril feeling ahead
+    for a, b in ((-122, 2.3), (-62, 3.2), (-92, 2.8)):
+        plate(f, 32, 15, a, 15, 9, ROSE, 0, b, True, 0, 0.5)
+    stroke(f, [(47, 44), (57, 42), (60, 33), (55, 30), (53, 34)], (1.7, 1.5, 1.2, 1.0, 0.6), LEAF, 3.2, 1.2, 0)
+    return cut(f)
+
+
+def grease_monk(t):
+    f = Fig()
+    HOOD, SKIN, BEARD, BRASS, IRON = "cloth_drab", "skin", "ginger", "gold", "mech"
+    # the boiler on his back, and its stack
+    panel(f, [(7, 2), (13, 2), (13, 18), (7, 18)], IRON, 2.6, 1.6, 0); panel(f, [(5, 1), (15, 1), (15, 5), (5, 5)], BRASS, 3.0, 1.4, -0.6)
+    px = panel(f, [(1, 20), (5, 14), (18, 14), (24, 20), (24, 56), (1, 56)], IRON, 2.8, 1.8, -0.4)
+    for y in (22, 46):
+        panel(f, [(0, y), (24, y), (24, y + 4), (0, y + 4)], BRASS, 3.0, 1.5, -0.6); rivets(f, (4, y + 2), (10, y + 2), (16, y + 2))
+    fire = oval(9, 35, 5.4, 5.4)
+    f.paint({q: (BRASS, 3 if q[1] < 35 else 2) for q in oval(9, 35, 7.2, 7.2)}); glow(f, "fire", fire, (9, 37), 6, t)
+    for x in (7, 11):
+        f.dot(IRON, 1, *[(x, y) for y in range(30, 41)])
+    # habit and hood thrown back
+    px = panel(f, [(6, 64), (12, 53), (24, 47), (50, 49), (59, 55), (63, 64)], HOOD, 2.8, 1.4, -0.6)
+    for a, b in (((20, 52), (17, 64)), ((52, 54), (55, 64))):
+        seam(f, a, b, only=px)
+    stroke(f, [(15, 30), (15, 44), (24, 54), (40, 57)], (5.0, 7.0, 6.4, 4.0), HOOD, 3.0, 1.7, 0.2)
+    # a broad head, bald on top, oil on it
+    f.ball(36, 24, 16.5, 17.5, SKIN, lo=2, hi=5)
+    f.ball(20, 29, 3.6, 4.8, SKIN, lo=1, hi=4)
+    f.dot(SKIN, 1, (20, 28), (20, 29), (21, 30))
+    panel(f, [(47, 24), (55, 27), (58, 32), (54, 35), (46, 34)], SKIN, 3.2, 1.0, -1.0)
+    f.dot("hh_oil" if "hh_oil" in core.RAMPS else "smoke", 2, *run((28, 11), (33, 9)), (30, 12), (31, 12), *run((25, 22), (26, 25)))
+    # tonsure and a beard like a forge
+    stroke(f, [(20, 14), (17, 21), (22, 26)], (2.6, 3.6, 2.4), BEARD, 2.6, 1.3, 0)
+    for k in range(8):
+        a = 158 - k * 19
+        plate(f, 38 + 11 * math.cos(math.radians(a)), 36 + 5 * math.sin(math.radians(a)), a + 2 * wave(t, k * 0.1), 23 - abs(k - 4) * 1.4, 10, BEARD, -3 if a > 90 else 3, 2.2 + 0.18 * k)
+    stroke(f, [(29, 36), (40, 35), (54, 38)], (2.6, 3.6, 1.8), BEARD, 3.4, 1.3, 0.2)
+    # welding goggles, pushed down
+    stroke(f, [(20, 21), (34, 21), (52, 22)], (1.6, 1.8, 1.6), "leather", 2.2, 1.0, 0)
+    for x, r in ((37, 6.0), (50, 4.6)):
+        f.paint({q: (BRASS, 4 if q[1] < 23 else 2) for q in oval(x, 23, r, 6.0)}); glow(f, "fire", oval(x, 23, r - 1.8, 4.2), (x + 1, 24), 6, t); f.dot("white", 5, (x - 1, 21), (x, 21))
+    stroke(f, [(29, 15), (38, 13), (45, 16)], (0.8, 1.8, 1.2), BEARD, 3.4, 1.0, 0); stroke(f, [(47, 16), (54, 16)], (1.4, 0.9), BEARD, 3.6, 1.0, 0)
+    return cut(f)
+
+
+def dragon(t):
+    f = Fig()
+    HIDE, BELLY, HORN = "red", "orange", "bone"
+    # a wing behind
+    for k, (x, y) in enumerate(((0, 4), (3, 20), (6, 34))):
+        panel(f, [(26, 44), (x, y), (x + 7, y + 17)], "orange", 1.9 + 0.2 * k, 0.8, -0.5); stroke(f, [(26, 44), (12 + k, 26 + k * 6), (x, y)], (2.2, 1.5, 0.7), HIDE, 2.4, 1.0, 0)
+    # neck, plates down its throat
+    scales = lambda x, y, u, v: -0.9 if (x + (y // 3 % 2) * 2) % 5 == 0 and y % 3 else 0.4 if y % 3 == 0 else 0
+    stroke(f, [(14, 70), (18, 52), (25, 38), (32, 27)], (17, 14, 11.5, 10), HIDE, 2.6, 1.5, 0.1, tex=scales)
+    stroke(f, [(34, 68), (33, 54), (36, 43)], (7.5, 6.4, 4.0), BELLY, 3.2, 1.3, 0, tex=lambda x, y, u, v: -1.4 if y % 5 == 0 else 0)
+    for x, y, a, L in ((4, 56, 196, 13), (7, 45, 204, 14), (12, 34, 210, 14)):
+        plate(f, x + 3, y, a, L, 8, HORN, -2, 2.8)
+    # lower jaw and the fire behind the teeth
+    stroke(f, [(28, 36), (40, 43), (54, 42)], (6.0, 4.4, 1.8), HIDE, 2.2, 1.2, 0.2)
+    glow(f, "fire", area([(35, 33), (59, 33), (56, 40), (40, 40)]), (38, 37), 20, t)
+    for x in (42, 47, 52):
+        fang(f, x, 40, 0.5, -4.5, 1.2, 0.4)
+    # skull: brow, long snout, nostril
+    f.ball(31, 25, 13, 12, HIDE, tex=lambda x, y: -0.6 if (x * 2 + y * 3) % 11 == 0 else 0, lo=1, hi=4)
+    stroke(f, [(28, 25), (41, 25), (53, 28), (61, 31)], (9.5, 7.2, 5.4, 4.0), HIDE, 2.9, 1.7, 0.3)
+    stroke(f, [(34, 18), (44, 20), (55, 24)], (2.0, 1.8, 1.0), HIDE, 4.2, 0.8, 0, rim=False)
+    f.ink(INK, (59, 28), (60, 28), (60, 29)); shade(f, run((57, 26), (61, 26)), 1)
+    for x, L in ((41, 6), (47, 5), (53, 5), (58, 4)):
+        fang(f, x, 33, 0.6, L, 1.3)
+    stroke(f, [(32, 20), (38, 19), (45, 23)], (1.6, 2.6, 1.0), HIDE, 2.0, 1.4, 0)
+    socket(f, 39, 24, 4.0, 2.4, (1, 0)); f.dot("beast_amber", 4, (38, 24), (41, 24)); f.dot("beast_amber", 5, (39, 24), (40, 23)); f.ink(INK, (40, 24), (40, 25))
+    # horns, swept back, and the frill at the cheek
+    for k, (x, y, a) in enumerate(((20, 33, 172), (22, 38, 158), (26, 42, 140))):
+        plate(f, x, y, a + 2 * wave(t, k * 0.2), 14 - k, 7, HIDE, 2, 2.6 + 0.2 * k)
+    for pts, w, b in (([(27, 15), (17, 10), (6, 13), (1, 7)], (3.6, 3.2, 2.0, 0.5), 2.4), ([(33, 14), (27, 5), (17, 1), (10, -4)], (4.0, 3.4, 2.2, 0.5), 3.0)):
+        stroke(f, pts, w, HORN, b, 1.5, 0.5, tex=lambda x, y, u, v: -0.9 if (u * 32) % 4 < 1 else 0)
+    plate(f, 47, 21, -72, 8, 5, HORN, -1, 3.2)
+    return cut(f)
+
+
+def mole(t):
+    f = Fig()
+    FUR, HAT, NOSE, BRASS = "stone", "leather", "pink", "gold"
+    nap = lambda x, y, u=0, v=0: -0.8 if rnd(x // 2, y // 3, 5) < 0.2 else 0.6 if rnd(x // 2, y // 3, 5) > 0.82 else 0
+    # a body that is all shoulders, in a waistcoat
+    stroke(f, [(2, 60), (20, 50), (44, 56), (60, 70)], (14, 17, 15, 10), FUR, 2.3, 1.4, 0, tex=nap)
+    panel(f, [(14, 64), (22, 53), (36, 56), (52, 54), (60, 64)], "red", 2.6, 1.2, -0.6)
+    f.dot(BRASS, 5, (40, 59), (41, 63)); f.dot(BRASS, 3, (41, 59), (42, 63))
+    # head: a dome that runs out into the snout
+    f.ball(28, 31, 21, 18.5, FUR, tex=nap, lo=1, hi=4)
+    stroke(f, [(28, 34), (42, 36), (54, 37)], (15, 10.5, 6.2), FUR, 2.9, 1.7, 0.4, tex=nap)
+    # nose, pink and wet, and the teeth under it
+    stroke(f, [(38, 45), (46, 46), (54, 43)], (1.0, 1.6, 0.9), "flesh" if "flesh" in core.RAMPS else NOSE, 1.6, 0.6, 0)
+    panel(f, [(47, 43), (53, 43), (53, 50), (47, 50)], "bone", 4.0, 0.8, -0.8); f.dot("bone", 1, *[(50, y) for y in range(44, 50)])
+    f.ball(58, 36 + 0.5 * wave(t), 5.6, 5.2, NOSE, lo=1, hi=5); f.dot(NOSE, 1, (60, 37), (61, 37), (57, 39)); f.dot(NOSE, 5, (58, 33), (59, 33))
+    for y0, y1 in ((38, 35), (40, 41), (42, 46)):
+        f.dot("bone", 3, *run((48, y0), (39, y1 + round(wave(t)))))
+    # small round spectacles he does not see through
+    f.dot(BRASS, 3, *run((12, 27), (28, 29)))
+    for x, r in ((34, 7.0), (48, 5.2)):
+        f.paint({q: (BRASS, 4 if q[1] < 29 else 2) for q in oval(x, 29, r, 6.6)}); f.paint({(a, b): ("ice", max(1, min(5, round(2.6 - (a - x) * 0.2 - (b - 29) * 0.25)))) for a, b in oval(x, 29, r - 1.7, 5.0)})
+        f.dot("white", 5, (x - 2, 26), (x - 1, 26), (x - 2, 27)); f.ink(INK, (x + 1, 30), (x + 2, 30), (x + 1, 31), (x + 2, 31))
+    # a miner's hat, its lamp lit
+    px = panel(f, [(10, 19), (12, 8), (21, 1), (35, 1), (44, 8), (47, 18)], HAT, 3.0, 1.7, -1.0)
+    seam(f, (28, 1), (27, 17), only=px); rivets(f, (15, 14), (21, 15), (34, 15))
+    stroke(f, [(3, 22), (18, 19), (38, 19), (55, 22)], (1.2, 2.9, 3.2, 1.4), HAT, 3.1, 1.6, 0.3)
+    for q, c in (((49, 10), 3), ((58, 6), 2), ((59, 14), 2)):
+        f.dot("fire", c + (wave(t) > 0), q, (q[0] + 1, q[1]))
+    f.ball(45, 11, 6.0, 6.0, BRASS, lo=1, hi=5); glow(f, "fire", oval(46, 11, 4.2, 4.2), (47, 11), 6, t, 5.8)
+    # one paw, all claw
+    f.ball(9, 58, 9, 8, FUR, tex=nap, lo=1, hi=4)
+    for k in range(4):
+        plate(f, 6 + k * 4, 56 + k, -100 + k * 20, 14, 5, "bone", 1, 3.0)
+    return cut(f)
+
+
+def duplicator(t):
+    f = Fig()
+    STONE, GOLD, GLASS = "marble", "gold", "opal"
+    # its own likeness a step behind it
+    for dx, ramp, by in ((-9, "marble_dark", -0.2), (0, STONE, 0.0)):
+        o = lambda pts: [(x + dx, y + (4 if dx else 0)) for x, y in pts]
+        gold = GOLD if not dx else "leather"
+        panel(f, o([(4, 68), (11, 56), (24, 51), (46, 51), (58, 56), (64, 68)]), ramp, 3.0 + by, 1.6, -0.7)
+        panel(f, o([(17, 51), (52, 51), (55, 57), (15, 57)]), gold, 3.0, 1.6, -0.8)
+        # an arch for a head
+        px = panel(f, o([(15, 53), (14, 26), (19, 14), (28, 7), (35, 5), (42, 7), (51, 14), (56, 26), (55, 53)]), ramp, 3.4 + by, 1.8, -0.8)
+        for a, b in (((15, 34), (20, 34)), ((50, 34), (56, 34)), ((20, 13), (25, 18)), ((50, 13), (46, 18))):
+            seam(f, *o([a, b]), only=px)
+        for s in (-1, 1):  # volutes and a finial
+            stroke(f, o([(35 + s * 17, 24), (35 + s * 25, 22), (35 + s * 26, 14), (35 + s * 21, 13), (35 + s * 21, 17)]), (2.4, 2.4, 2.0, 1.6, 0.8), gold, 3.0, 1.4, 0.2)
+        plate(f, 35 + dx, 9 + (4 if dx else 0), -90, 13, 10, gold, 0, 3.0, True, 0, 0.45)
+        for s in (-1, 1):
+            plate(f, 35 + dx + s * 3, 9 + (4 if dx else 0), -90 + s * 52, 10, 6, gold, s * 2, 2.9)
+    # the mirror
+    rim = oval(35, 31, 16.0, 20.0)
+    f.paint({(x, y): (GOLD, max(1, min(5, round(3.2 - (y - 31) * 0.09 + (x - 35) * 0.03)))) for x, y in rim})
+    pool = oval(35, 31, 13.2, 17.2)
+    f.paint({(x, y): (GLASS, 1 if y > 43 else 2) for x, y in pool})
+    # one half of the face is rose, the other its reflection
+    half = lambda y: 35 + 1.6 * math.sin(y * 0.35 + TAU * t)
+    for x, y in pool:
+        if x < half(y):
+            f.px[x, y] = (GLASS, 3 if (x + y) % 17 > 2 else 4)
+    for x, y in pool:
+        if abs(x - half(y)) < 0.8:
+            f.px[x, y] = (GLASS, 5)
+    for s in (-1, 1):
+        lid = area([(35 + s * 3, 29), (35 + s * 10, 25), (35 + s * 10, 30), (35 + s * 5, 32)])
+        f.paint({q: (GLASS, 0) for q in lid}, False); f.dot(GLASS, 5, (35 + s * 6, 29), (35 + s * 7, 29), (35 + s * 7, 28), (35 + s * 6, 30))
+    f.dot(GLASS, 0, *run((30, 40), (35, 42)), *run((35, 42), (40, 40)))
+    f.dot("white", 5, *run((25, 25), (30, 17)), *run((26, 25), (31, 17)), (24, 28), (24, 29))
+    return cut(f)
+
+
+def iron_sergeant(t):
+    f = Fig()
+    IRON, DARK, GOLD, RED = "mech", "mech_dark", "gold", "red"
+    # colours on a pole, a gun over the shoulder
+    panel(f, [(9, 0), (12, 0), (12, 60), (9, 60)], IRON, 3.0, 1.6, 0)
+    w = [round(1.4 * wave(t, -k * 0.12)) for k in range(12)]
+    f.paint({(x, y + w[8 - x if x < 9 else 0]): (RED, max(1, min(5, round(3.0 + 0.9 * math.sin(x * 0.9 + TAU * t) - (y - 3) * 0.04)))) for x in range(-2, 9) for y in range(3, 25 - (3 if x < 1 else 0))})
+    f.dot(GOLD, 4, *[(4, y) for y in range(8, 19)], *[(x, 12) for x in range(1, 8)]); f.ball(10.5, 0, 2.6, 2.6, GOLD, lo=2, hi=5)
+    for y0, y1, x1, ramp in ((41, 53, 66, DARK),):
+        panel(f, [(38, y0 + 1), (x1, y0 - 1), (x1, y1 - 1), (38, y1 + 1)], ramp, 3.0, 0.8, -1.4)
+    panel(f, [(52, 38), (57, 38), (57, 54), (52, 54)], GOLD, 3.0, 1.2, -1.2)
+    f.dot("fire", 4 if wave(t) > 0 else 3, *[(x, 47) for x in range(44, 50)])
+    # breastplate and pauldrons
+    px = panel(f, [(8, 68), (13, 54), (24, 49), (46, 50), (54, 57), (57, 68)], IRON, 2.8, 1.5, -0.6)
+    seam(f, (36, 52), (37, 64), only=px); stripe(f, px, (18, 52), (34, 68), 4, GOLD)
+    f.paint({(x, y): (IRON, max(1, min(5, round(3.6 - (y - 48) * 0.16 + (x - 14) * 0.04)))) for x, y in oval(14, 57, 13, 11)}); f.paint({q: (GOLD, 4 if q[1] < 57 else 2) for q in oval(14, 57, 13, 11) - oval(14, 55, 12.6, 11)})
+    rivets(f, (8, 53), (14, 51), (20, 54))
+    for k, y in enumerate((55, 58, 61)):  # three stripes
+        f.dot(GOLD, 5 - k, *run((9, y), (14, y + 3)), *run((14, y + 3), (19, y)))
+    # a great helm, brow heavy, jaw like a dozer blade
+    px = panel(f, [(20, 26), (22, 13), (30, 6), (42, 6), (51, 12), (55, 25), (55, 36), (20, 38)], IRON, 3.1, 1.9, -1.1)
+    panel(f, [(34, 2), (40, 2), (42, 24), (33, 24)], DARK, 3.2, 1.2, -0.6); f.dot(GOLD, 4, *[(37, y) for y in range(4, 23, 3)])
+    rivets(f, (25, 16), (24, 22), (29, 11), (46, 12), (50, 18))
+    slot = area([(28, 27), (56, 26), (56, 33), (30, 34)])
+    f.paint({q: (DARK, 0) for q in slot}); glow(f, "fire", {q for q in slot if 28 < q[1] < 32}, (47, 30), 17, t)
+    f.dot("fire", 5, *[(x, 30) for x in range(43, 52)]); f.dot("white", 5, (46, 30), (47, 30))
+    panel(f, [(19, 22), (54, 20), (60, 25), (59, 28), (19, 28)], GOLD, 3.0, 1.5, -0.8); rivets(f, (24, 25), (32, 25), (40, 24), (48, 24))
+    jaw = panel(f, [(22, 34), (57, 33), (60, 42), (53, 51), (31, 51), (22, 44)], IRON, 3.0, 1.8, -1.0)
+    for x in (38, 42, 46, 50):
+        f.dot(DARK, 0, *[(x, y) for y in range(38, 47)]); f.dot(IRON, 5, *[(x + 1, y) for y in range(38, 47)])
+    f.ball(26, 38, 5.0, 5.0, DARK, lo=1, hi=4); f.ball(26, 38, 2.4, 2.4, GOLD, lo=2, hi=5)
+    return cut(f)
+
+
+def brood_matron(t):
+    f = Fig()
+    SHELL, FLESH, HORN, EGG, FACE = "stone", "red", "bone", "plant_amber", "plant_husk"
+    # her brood on her back, stirring
+    stroke(f, [(0, 50), (14, 48), (30, 56), (44, 68)], (15, 17, 15, 9), FLESH, 2.0, 1.2, 0)
+    for k, (x, y, r) in enumerate(((5, 41, 8), (3, 56, 8), (18, 55, 8.5))):
+        f.ball(x, y + 0.5 * wave(t, k * 0.3), r, r, EGG, lo=1, hi=5)
+        f.dot(FLESH, 2, *run((x - 2, y + 1), (x + 1, y - 1)), *run((x - 1, y + 2), (x + 3, y))); f.dot(FLESH, 1, (x + 2, y + 1))
+    # neck and gorget of shell
+    stroke(f, [(26, 66), (30, 52), (35, 40)], (12, 10, 8), FLESH, 2.5, 1.4, 0, tex=lambda x, y, u, v: -1.1 if (u * 22) % 4 < 1 else 0)
+    for x, y, a, L in ((24, 58, 168, 18), (30, 60, 100, 13), (40, 58, 20, 20), (42, 52, -4, 15)):
+        plate(f, x, y, a, L, 12, SHELL, -3 if a > 90 else 3, 2.9)
+    # the crest: skin between spines
+    for k in range(7):
+        a = 178 + k * 19 + 2 * wave(t, k * 0.08)
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        b = a + 19
+        q = lambda d, r: (33 + r * math.cos(math.radians(d)), 28 + r * math.sin(math.radians(d)))
+        if k < 6:
+            panel(f, [q(a, 8), q(a, 24), q(a + 9, 21), q(b, 24), q(b, 8)], FLESH, 2.6 + 0.2 * k, 0.6, -0.8)
+    for k in range(7):
+        a = 178 + k * 19 + 2 * wave(t, k * 0.08)
+        x, y = 33 + 12 * math.cos(math.radians(a)), 28 + 12 * math.sin(math.radians(a))
+        plate(f, x, y, a, 19, 5.4, HORN, 0, 2.5 + 0.15 * k)
+    # an old face, all brow and jaw
+    f.ball(37, 29, 14, 13.5, FACE, lo=2, hi=5)
+    stroke(f, [(31, 38), (42, 44), (54, 43)], (7.0, 6.6, 3.8), FACE, 2.8, 1.4, 0.2)
+    stroke(f, [(43, 28), (51, 32), (56, 36)], (6.0, 4.8, 2.6), FACE, 3.2, 1.5, 0.2)
+    f.ink(INK, (56, 36), (55, 37), *run((38, 40), (46, 41)), *run((46, 41), (56, 39)), *run((38, 41), (46, 42)))
+    for x, y, d in ((43, 42, -5), (48, 42, -7), (53, 41, -5)):
+        fang(f, x, y, 0.4, d, 1.5)
+    for x in (45, 51):
+        fang(f, x, 40, 0.2, 3.5, 1.1)
+    carve(f, [(29, 31), (32, 37), (37, 41)], (FACE,)); carve(f, [(40, 34), (43, 37), (49, 38)], (FACE,)); carve(f, [(33, 21), (38, 19), (43, 20)], (FACE,)); carve(f, [(31, 47), (38, 50), (47, 50)], (FACE,))
+    stroke(f, [(34, 23), (42, 24), (51, 29)], (1.4, 3.2, 1.6), FACE, 2.6, 1.8, 0)
+    socket(f, 43, 29, 4.2, 2.4, (1, 0)); f.dot("beast_amber", 5, (44, 29), (43, 29)); f.dot("beast_amber", 3, (42, 29), (43, 30), (44, 30)); f.ink(INK, (45, 29))
+    # horns on the brow, a ring in the ear
+    stroke(f, [(40, 19), (44, 11), (52, 7), (58, 1)], (3.0, 2.6, 1.7, 0.4), HORN, 3.0, 1.4, 0.4); stroke(f, [(48, 24), (53, 19), (60, 17)], (2.0, 1.6, 0.4), HORN, 3.2, 1.2, 0.4)
+    plate(f, 27, 32, 158, 16, 8, FACE, -2, 2.7); f.dot("gold", 4, (15, 40), (16, 41), (17, 40)); f.dot("gold", 2, (15, 41), (17, 41), (16, 42))
+    return cut(f)
+
+
+FACES = {"marshal": marshal, "shepherd": shepherd, "fence": fence, "stoker": stoker, "architect": architect, "gardener": gardener,
+         "night_agent": night_agent, "copyvine": copyvine, "grease_monk": grease_monk, "dragon": dragon, "mole": mole, "duplicator": duplicator, "iron_sergeant": iron_sergeant, "brood_matron": brood_matron}
 
 
 def build():
-    import plants  # its ramps
+    import plants, icons, humans_heroes  # their ramps
     for who, draw in FACES.items():
         frames = []
         for k in range(6):

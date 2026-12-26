@@ -256,8 +256,8 @@ func on_card(u: Dictionary) -> Array:
 	var p: Dictionary = D.stats(u.kind).get("passive", {})
 	var out: Array = []
 	if p.has("court") and u.has("court"):
-		out.append(Card._fx("Court", "%d allies near him: he hits %s harder. %d count at most." % [u.court, Card._pct(u.court * p.court.step), int(p.court.max)], 1 if u.court > 0 else 0, -1.0, "%d/%d" % [u.court, int(p.court.max)]))
+		out.append(Card._fx("Court", "%d allies nearby: +%s damage. Max %d." % [u.court, Card._pct(u.court * p.court.step), int(p.court.max)], 1 if u.court > 0 else 0, -1.0, "%d/%d" % [u.court, int(p.court.max)]))
 	if p.has("tend"):
 		var n: int = v.sim.turrets.filter(func(t: Dictionary) -> bool: return t.get("room", -1) == u.room and t.get("haste", 0.0) > 0.0).size()
-		out.append(Card._fx("Tending", "Turrets in his room that fire %s faster." % Card._pct(p.tend.more), 1 if n > 0 else 0, -1.0, str(n)))
+		out.append(Card._fx("Tending", "Turrets in his room: +%s attack speed." % Card._pct(p.tend.more), 1 if n > 0 else 0, -1.0, str(n)))
 	return out

@@ -11,8 +11,8 @@ const Squad := preload("res://sim/squad.gd")
 const HIGH := 144.0 # with one row of chips, which is always kept free so the card stays put
 const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
-const CRYSTAL_SAYS := "Lose it and the run is over. It fires at the zombie closest to reaching it."
-const WALL_SAYS := "Zombies have to break it or go round."
+const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
+const WALL_SAYS := "Blocks enemies."
 
 var v: Node2D # the squad view
 var top := 0.0 # the upper edge of the card as last drawn
@@ -71,11 +71,11 @@ func crystal() -> void:
 	var sim: Squad = v.sim
 	var g: Dictionary = D.HIVE_GUN
 	var more: float = sim.perk("cannon")
-	var fx: Array = [_fx("Amplifier", "Shooters within %s tiles of it reach %s tiles farther." % [Words.num(D.AMPLIFY.radius), Words.num(D.AMPLIFY.range)], 1, -1.0, "+%s range" % Words.num(D.AMPLIFY.range))]
+	var fx: Array = [_fx("Amplifier", "Ranged units within %s tiles: +%s range." % [Words.num(D.AMPLIFY.radius), Words.num(D.AMPLIFY.range)], 1, -1.0, "+%s range" % Words.num(D.AMPLIFY.range))]
 	if more > 0.0:
-		fx.append(_fx("Damage", "An artifact makes it hit %s harder." % _pct(more), 1, -1.0, "+" + _pct(more)))
+		fx.append(_fx("Damage", "+%s damage (artifact)." % _pct(more), 1, -1.0, "+" + _pct(more)))
 	if sim.perk("repair") > 0.0:
-		fx.append(_fx("Repairs", "An artifact mends %d of its health each round." % roundi(sim.perk("repair")), 1, -1.0, "+%d" % roundi(sim.perk("repair"))))
+		fx.append(_fx("Repairs", "+%d health each round (artifact)." % roundi(sim.perk("repair")), 1, -1.0, "+%d" % roundi(sim.perk("repair"))))
 	_draw({"kind": "hive", "hp": sim.hive_hp, "max_hp": D.HIVE_HP}, "Crystal", "%s damage" % Words.num(g.dmg * (1.0 + more)),
 		[["Hits", "Ground and air"], ["Rate", Words.num(g.rate) + "/s"], ["Range", "Whole map"], ["Splash", Words.num(g.splash)]],
 		["Structure", "Ranged", "Splash"], fx, CRYSTAL_SAYS, Ui.INK)
@@ -87,11 +87,11 @@ func turret(t: Dictionary) -> void:
 	var fx: Array = []
 	if t.life < 1e5:
 		var waits: bool = t.has("max_life") and sim.state != "wave"
-		fx.append(_fx("Stands", "Gone when its time is up." + (" The time runs only in battle." if t.has("max_life") else ""), 0, t.life))
+		fx.append(_fx("Stands", "Temporary." + (" Timer runs only in battle." if t.has("max_life") else ""), 0, t.life))
 		if waits:
 			fx[-1].tip += " Not counting yet."
 	elif t.kind != "stone":
-		fx.append(_fx("Lasting", "Stands for the whole round.", 1))
+		fx.append(_fx("Lasting", "Lasts all round.", 1))
 	if t.kind == "stone":
 		_draw(t, turret_name(t), "No attack", [["Hits", "Nothing"]], ["Structure", "Wall"], fx, WALL_SAYS, Ui.INK)
 		return
@@ -117,11 +117,11 @@ func turret(t: Dictionary) -> void:
 	if by.has("rank"):
 		tags.append("Built by " + v._name(by.kind))
 	if t.get("plinth", false):
-		fx.append(_fx("Plinth", "Deals %s times its damage here." % Words.num(D.FEATURES.plinth.power), 1))
+		fx.append(_fx("Plinth", "%sx damage." % Words.num(D.FEATURES.plinth.power), 1))
 	if sim.perk("turret") > 0.0:
-		fx.append(_fx("Workshop", "An artifact makes turrets hit %s harder." % _pct(sim.perk("turret")), 1, -1.0, "+" + _pct(sim.perk("turret"))))
+		fx.append(_fx("Workshop", "+%s damage (artifact)." % _pct(sim.perk("turret")), 1, -1.0, "+" + _pct(sim.perk("turret"))))
 	if t.get("haste", 0.0) > 0.0:
-		fx.append(_fx("Tended", "A Root Smith in this room makes it fire %s faster." % _pct(t.haste), 1, -1.0, "+" + _pct(t.haste)))
+		fx.append(_fx("Tended", "+%s attack speed (Root Smith)." % _pct(t.haste), 1, -1.0, "+" + _pct(t.haste)))
 	_boost(fx, "Damage", "damage", sim.buffs.dmg, 0.0)
 	_boost(fx, "Rate", "attack speed", sim.buffs.rate if s.has("rate") else 0.0, 0.0)
 	var hurts: String = "%s damage/s" % Words.num(s.dps * power * (1.0 + t.get("haste", 0.0))) if s.has("dps") else "%s damage" % Words.num(s.dmg * power)
@@ -137,8 +137,8 @@ func spawner() -> void:
 	for kind: String in kinds:
 		var n: Array = kinds[kind]
 		fx.append(_fx(D.BUGS[kind].name, "%d to %d in a wave.\n%s" % [n[0], n[1], Words.fill(D.BUGS[kind].desc, D.BUGS[kind])], 0))
-	_draw({"kind": "wound"}, "Zombie Spawner", "Cannot be harmed. This round it sends:", [["Waves", str(waves)], ["A wave", str(D.WAVE_SIZE)], ["Still inside", str(sim._queue.size())], ["On the map", str(sim.bugs.size())]],
-		["Structure"], fx, "Every zombie comes out here.", Ui.BAD)
+	_draw({"kind": "wound"}, "Zombie Spawner", "Invulnerable. This round:", [["Waves", str(waves)], ["A wave", str(D.WAVE_SIZE)], ["Still inside", str(sim._queue.size())], ["On the map", str(sim.bugs.size())]],
+		["Structure"], fx, "Enemies spawn here.", Ui.BAD)
 
 
 func artifact(id: String) -> void:
@@ -315,33 +315,33 @@ func on_bug(b: Dictionary) -> Array:
 			if u.get("holding", -1) == b.id:
 				var net: float = sim.ustats(u).get("ability", {}).get("drain", 0.0) - _gain(u)
 				left = minf(u.hold_t, u.energy / net) if net > 0.0 else float(u.hold_t)
-		out.append(_fx("Lifted", "Held in the air: helpless, and out of reach of melee.", -1, left))
+		out.append(_fx("Lifted", "Cannot move or attack. Immune to melee.", -1, left))
 	if b.get("pin", 0.0) > 0.0:
-		out.append(_fx("Rooted", "Cannot move, but still attacks.", -1, maxf(b.pin, _field(b, "fungus"))))
+		out.append(_fx("Rooted", "Cannot move.", -1, maxf(b.pin, _field(b, "fungus"))))
 	if b.slow_t > 0.0:
 		var left: float = maxf(b.slow_t, maxf(_field(b, "timewarp", b.slow), _field(b, "storm", b.slow)))
-		out.append(_fx("Slowed", "Walks %s slower." % _pct(b.slow), -1, left, _pct(b.slow)))
+		out.append(_fx("Slowed", "-%s move speed." % _pct(b.slow), -1, left, _pct(b.slow)))
 	if sim.feature_at(b.pos) == "tar" and not s.get("air", false):
-		out.append(_fx("Tar", "Walks %s slower while in tar." % _pct(D.FEATURES.tar.slow), -1, -1.0, _pct(D.FEATURES.tar.slow)))
+		out.append(_fx("Tar", "-%s move speed." % _pct(D.FEATURES.tar.slow), -1, -1.0, _pct(D.FEATURES.tar.slow)))
 	if sim.perk("slow") > 0.0:
-		out.append(_fx("Bogged", "An artifact slows every zombie by %s." % _pct(sim.perk("slow")), -1, -1.0, _pct(sim.perk("slow"))))
+		out.append(_fx("Bogged", "-%s move speed (artifact)." % _pct(sim.perk("slow")), -1, -1.0, _pct(sim.perk("slow"))))
 	if b.get("expose_t", 0.0) > 0.0:
 		# Sight renews its mark all the time, so it has no end to count down to.
-		out.append(_fx("Exposed", "Takes %s more damage." % _pct(b.expose), -1, b.expose_t if b.expose_t > 0.2 else -1.0, "+" + _pct(b.expose)))
+		out.append(_fx("Exposed", "+%s damage taken." % _pct(b.expose), -1, b.expose_t if b.expose_t > 0.2 else -1.0, "+" + _pct(b.expose)))
 	if b.taunt_t > 0.0:
 		var by: Dictionary = sim._unit(b.taunt)
 		if not by.is_empty() and (not by.air or Horde.hits_air(s)):
-			out.append(_fx("Taunted", "Attacks the %s that taunted it." % v._name(by.kind), -1, b.taunt_t))
+			out.append(_fx("Taunted", "Must attack the %s." % v._name(by.kind), -1, b.taunt_t))
 	if b.get("mad", 0) > sim.tick:
-		out.append(_fx("Maddened", "Bites other zombies %s times as hard, and leaves your troops alone." % Words.num(b.mad_more), -1, (b.mad - sim.tick) * Squad.DT))
+		out.append(_fx("Maddened", "Attacks other enemies at %sx damage." % Words.num(b.mad_more), -1, (b.mad - sim.tick) * Squad.DT))
 	if b.get("fear", 0.0) > 0.0:
-		out.append(_fx("Afraid", "Runs back the way it came.", -1, b.fear))
+		out.append(_fx("Afraid", "Runs away.", -1, b.fear))
 	if b.get("lunge", 0.0) > 0.0:
-		out.append(_fx("Charging", "Runs %s times as fast." % Words.num(D.LUNGE.speed), 1, b.lunge))
+		out.append(_fx("Charging", "%sx move speed." % Words.num(D.LUNGE.speed), 1, b.lunge))
 	if b.get("fused", false):
-		out.append(_fx("Bomb", "Goes off soon, or when it dies. All damage it takes makes the blast bigger.", -1))
+		out.append(_fx("Bomb", "Explodes soon or on death. Damage taken adds to the explosion.", -1))
 	if b.get("risen", false):
-		out.append(_fx("Risen", "Raised by a Gravecaller; it cannot be raised again.", 0))
+		out.append(_fx("Risen", "Cannot be revived again.", 0))
 	return out
 
 
@@ -353,65 +353,65 @@ func on_unit(u: Dictionary) -> Array:
 	var a: Dictionary = s.get("ability", {})
 	var out: Array = []
 	if u.has("expires"):
-		out.append(_fx("Temporary", "Gone when its time is up.", 0, u.expires))
+		out.append(_fx("Temporary", "Temporary.", 0, u.expires))
 	if u.max_bark > 0.0:
-		out.append(_fx(Words.who.get("bark", "bark").capitalize(), "Takes damage before its health does, and grows back out of a fight.", 1, -1.0, "%d/%d" % [ceili(u.bark), roundi(u.max_bark)]))
+		out.append(_fx(Words.who.get("bark", "bark").capitalize(), "Absorbs damage before health. Regrows out of combat.", 1, -1.0, "%d/%d" % [ceili(u.bark), roundi(u.max_bark)]))
 	var cost: float = maxf(a.get("energy", 0.0), p.get("revive", {}).get("energy", 0.0))
 	if cost > 0.0 or p.has("consume"):
-		out.append(_fx("Energy", "Its ability costs %d. It gains %s a second." % [roundi(cost), Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
+		out.append(_fx("Energy", "Ability cost: %d. +%s/s." % [roundi(cost), Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
 	var md: Dictionary = D.stats(u.kind).get("mode", {})
 	if u.shift > 0.0:
-		out.append(_fx("Changing", "Cannot move or attack until it is done.", 0, u.shift))
+		out.append(_fx("Changing", "Cannot move or attack.", 0, u.shift))
 	elif u.moded:
 		var said: String = v.ABILITY_KEYS.get(md.name, String(md.name).capitalize())
-		out.append(_fx(said, "In its other mode.", 0))
+		out.append(_fx(said, "Mode active.", 0))
 	if u.ward_t > 0.0 and u.ward > 0.0:
-		out.append(_fx("Shield", "Soaks the next %d damage." % ceili(u.ward), 1, u.ward_t, str(ceili(u.ward))))
+		out.append(_fx("Shield", "Absorbs %d damage." % ceili(u.ward), 1, u.ward_t, str(ceili(u.ward))))
 	if u.brace > 0.0:
-		out.append(_fx("Braced", "Takes %s less damage." % _pct(a.get("cut", 0.0)), 1, u.brace, _pct(a.get("cut", 0.0))))
+		out.append(_fx("Braced", "-%s damage taken." % _pct(a.get("cut", 0.0)), 1, u.brace, _pct(a.get("cut", 0.0))))
 	if u.veil > 0.0 or p.get("hidden", false):
 		if u.get("seen", 0.0) > 0.0:
-			out.append(_fx("Seen", "A Seer is near: zombies see it though it hides.", -1))
+			out.append(_fx("Seen", "Detected by a Seer.", -1))
 		elif sim.bared(u):
-			out.append(_fx("Revealed", "Its shot gave it away: zombies see it until it has reloaded.", -1, u.cd))
+			out.append(_fx("Revealed", "Visible until it reloads.", -1, u.cd))
 		elif u.get("cloaked", false):
 			var net: float = a.get("drain", 0.0) + D.ENERGY.regen - _gain(u)
-			out.append(_fx("Veiled", "Zombies do not see it while its energy lasts.", 1, u.energy / net if net > 0.0 else -1.0))
+			out.append(_fx("Veiled", "Invisible while energy lasts.", 1, u.energy / net if net > 0.0 else -1.0))
 		else:
-			out.append(_fx("Hidden", "Zombies do not see it.", 1))
+			out.append(_fx("Hidden", "Invisible.", 1))
 	if u.stim > 0.0 and a.get("name", "") == "stim":
-		out.append(_fx("Battle Brew", "Attacks %s faster and walks %s faster." % [_pct(a.rate), _pct(a.speed)], 1, u.stim, "+" + _pct(a.rate)))
+		out.append(_fx("Battle Brew", "+%s attack speed, +%s move speed." % [_pct(a.rate), _pct(a.speed)], 1, u.stim, "+" + _pct(a.rate)))
 	if u.dash > 0.0 and p.has("charge"):
-		out.append(_fx("Charging", "Runs %s times as fast." % Words.num(p.charge.speed), 1, u.dash))
+		out.append(_fx("Charging", "%sx move speed." % Words.num(p.charge.speed), 1, u.dash))
 	if u.get("aligned", 0.0) > 0.0:
-		out.append(_fx("Focused", "Burns heavy zombies %s harder." % _pct(a.get("more", 0.0)), 1, u.aligned, "+" + _pct(a.get("more", 0.0))))
+		out.append(_fx("Focused", "+%s damage vs heavy." % _pct(a.get("more", 0.0)), 1, u.aligned, "+" + _pct(a.get("more", 0.0))))
 	if u.firing and u.heat > 0.0:
-		out.append(_fx("Heat", "Its ray does %s more the longer it stays on one zombie, up to %s." % [_pct(u.heat), _pct(p.get("ramp", {}).get("max", 0.0))], 1, -1.0, "+" + _pct(u.heat)))
+		out.append(_fx("Heat", "+%s damage on the same target. Max +%s." % [_pct(u.heat), _pct(p.get("ramp", {}).get("max", 0.0))], 1, -1.0, "+" + _pct(u.heat)))
 	if u.lock > 0.0 and p.has("lock") and not sim.find(u.locked).is_empty():
-		out.append(_fx("Homed in", "Hits its target %s harder; lost when it changes target." % _pct(u.lock), 1, -1.0, "+" + _pct(u.lock)))
+		out.append(_fx("Homed in", "+%s damage to this target." % _pct(u.lock), 1, -1.0, "+" + _pct(u.lock)))
 	_boost(out, "Damage", "damage", sim.buffs.dmg, u.aura_dmg)
 	_boost(out, "Rate", "attack speed", sim.buffs.rate, u.aura_rate)
 	if sim.buffs.hp > 0.0:
 		_boost(out, "Health", "health", sim.buffs.hp, 0.0)
 	if u.aura_armor > 0.0:
-		out.append(_fx("Armor", "An ally near it takes %s off every hit." % Words.num(u.aura_armor), 1, -1.0, "+" + Words.num(u.aura_armor)))
+		out.append(_fx("Armor", "+%s armor from an ally." % Words.num(u.aura_armor), 1, -1.0, "+" + Words.num(u.aura_armor)))
 	if u.aura_charge > 0.0:
-		out.append(_fx("Recharge", "An ally near it recharges its abilities and energy %s faster." % _pct(u.aura_charge), 1, -1.0, "+" + _pct(u.aura_charge)))
+		out.append(_fx("Recharge", "+%s cooldown and energy recovery." % _pct(u.aura_charge), 1, -1.0, "+" + _pct(u.aura_charge)))
 	if s.role in ["ranged", "lob"] and D.armed(s) and sim.feature_at(u.pos) == "high":
-		out.append(_fx("High ground", "Reaches %s tiles farther." % Words.num(D.FEATURES.high.range), 1, -1.0, "+" + Words.num(D.FEATURES.high.range)))
+		out.append(_fx("High ground", "+%s range." % Words.num(D.FEATURES.high.range), 1, -1.0, "+" + Words.num(D.FEATURES.high.range)))
 	if u.aura_speed > 0.0:
-		out.append(_fx("Den", "A beast near it makes it walk %s faster%s." % [_pct(u.aura_speed), " and heals %s of its health a second" % _pct(u.aura_heal) if u.aura_heal > 0.0 else ""], 1, -1.0, "+" + _pct(u.aura_speed)))
+		out.append(_fx("Den", "+%s move speed%s." % [_pct(u.aura_speed), ", +%s health/s" % _pct(u.aura_heal) if u.aura_heal > 0.0 else ""], 1, -1.0, "+" + _pct(u.aura_speed)))
 	if sim.fed(u) > 0.0:
-		out.append(_fx("Fed", "A Heartwood gives it %s of its bark a second, even while it is bitten." % _pct(sim.fed(u)), 1, -1.0, "+" + _pct(sim.fed(u))))
+		out.append(_fx("Fed", "+%s bark/s, even in combat." % _pct(sim.fed(u)), 1, -1.0, "+" + _pct(sim.fed(u))))
 	if sim.amplified(u):
-		out.append(_fx("Amplified", "The crystal lengthens its reach by %s tiles." % Words.num(D.AMPLIFY.range), 1, -1.0, "+" + Words.num(D.AMPLIFY.range)))
+		out.append(_fx("Amplified", "+%s range." % Words.num(D.AMPLIFY.range), 1, -1.0, "+" + Words.num(D.AMPLIFY.range)))
 	if u.room >= 0 and u.room < sim.rooms.size() and sim.rooms[u.room].shrines.any(func(at: Vector2) -> bool: return u.pos.distance_to(at) <= D.FEATURES.shrine.radius):
-		out.append(_fx("Shrine", "Heals %s of its health a second." % _pct(D.FEATURES.shrine.heal), 1))
+		out.append(_fx("Shrine", "+%s health/s." % _pct(D.FEATURES.shrine.heal), 1))
 	for x: RefCounted in v.kits.extras:
 		out.append_array(x.on_card(u))
 	out.append_array(v.marks_of(u, _fx))
 	if u.heal_tick >= sim.tick - 1:
-		out.append(_fx("Healed", "A healer is at work on it.", 1))
+		out.append(_fx("Healed", "Being healed.", 1))
 	return out
 
 
@@ -421,7 +421,7 @@ static func _boost(out: Array, name: String, what: String, squad: float, aura: f
 		return
 	var parts: Array = []
 	if squad > 0.0:
-		parts.append("+%s %s from bundles and artifacts." % [_pct(squad), what])
+		parts.append("+%s %s (bundles, artifacts)." % [_pct(squad), what])
 	if aura > 0.0:
-		parts.append("+%s %s from an aura." % [_pct(aura), what])
+		parts.append("+%s %s (aura)." % [_pct(aura), what])
 	out.append(_fx(name, "\n".join(parts), 1, -1.0, "+" + _pct(squad + aura)))

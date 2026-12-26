@@ -3,7 +3,7 @@
     "borer": {
       "name": "Borer",
       "hits": "ground",
-      "desc": "Its drill goes deeper the longer it holds on: each further bite at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
+      "desc": "+{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}.",
       "emoji": "🪱",
       "color": "e8772a",
       "hatch": true,

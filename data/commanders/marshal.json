@@ -1,7 +1,7 @@
 {
   "name": "The Marshal",
   "title": "A line that does not break",
-  "rule": "His troops dig in: whoever stands and fights for {dig_in.after} s takes {dig_in.cut%} less damage.",
+  "rule": "Units take -{dig_in.cut%} damage after {dig_in.after} s without moving.",
   "color": "7f9bd1",
   "show": ["howitzer", "guard", "archer", "medic", "walker"],
   "names": {"archer": "Line Rifle", "guard": "Shieldman", "medic": "Field Surgeon", "flamer": "Blue Burner", "howitzer": "Siege Gun", "walker": "Strider"},

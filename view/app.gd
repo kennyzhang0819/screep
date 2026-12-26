@@ -12,7 +12,6 @@ const Settings := preload("res://view/settings.gd")
 
 var screen: Node # the current screen's root
 var current := "" # title, rounds_brief or rounds
-var _picked := "" # the last commander, for the next run
 var _fps := Node2D.new()
 var _light := ColorRect.new() # over everything, only while the brightness is not 100%
 var _away := false # another window has the focus
@@ -102,7 +101,6 @@ func _chose(action: String) -> void:
 ## The commanders, to pick one for a run of rounds against other players' towns.
 func show_rounds() -> void:
 	var brief := RoundsBrief.new()
-	brief.picked = _picked
 	brief.back.connect(show_title)
 	brief.start.connect(play_rounds)
 	_swap(brief, "rounds_brief")
@@ -111,7 +109,6 @@ func show_rounds() -> void:
 func play_rounds(commander: String, game_seed: int) -> void:
 	var view := RoundsView.new()
 	view.picked = commander
-	_picked = commander
 	view.run_seed = game_seed
 	view.leave.connect(show_rounds)
 	_swap(view, "rounds")

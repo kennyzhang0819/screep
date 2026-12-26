@@ -298,14 +298,14 @@ func on_card(u: Dictionary) -> Array:
 		for z: Dictionary in sim.zones:
 			if z.kind == "murk" and z.pos.distance_to(u.pos) <= z.radius:
 				left = maxf(left, z.t)
-		out.append(v.card._fx("Shrouded", "A dark cloud takes %d%% off every bite." % roundi(u.murk * 100.0), 1, left, "-%d%%" % roundi(u.murk * 100.0)))
+		out.append(v.card._fx("Shrouded", "-%d%% damage taken." % roundi(u.murk * 100.0), 1, left, "-%d%%" % roundi(u.murk * 100.0)))
 	if u.kind == "brood_egg":
 		var time: float = D.stats(u.kind).passive.egg.time
-		out.append(v.card._fx("Hatching", "Something is about to come out.", 1, time - u.warm) if u.get("warm", 0.0) > 0.0 else v.card._fx("Brooding", "Hatches %s s into the next wave." % v.card.Words.num(time), 0))
+		out.append(v.card._fx("Hatching", "Hatches soon.", 1, time - u.warm) if u.get("warm", 0.0) > 0.0 else v.card._fx("Brooding", "Hatches after %s s of battle." % v.card.Words.num(time), 0))
 	if u.kind == "tunnel_worm":
 		var z: Dictionary = u.get("far_mouth", {})
 		if z.is_empty():
-			out.append(v.card._fx("One mouth", "Its second mouth is not open yet: Q opens it.", 0))
+			out.append(v.card._fx("One mouth", "Q opens the second mouth.", 0))
 		else:
-			out.append(v.card._fx("Two mouths", "Right-click either to send ground troops to the other.", 1, z.open))
+			out.append(v.card._fx("Two mouths", "Right-click to send ground units through.", 1, z.open))
 	return out

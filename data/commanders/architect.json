@@ -1,7 +1,7 @@
 {
   "name": "The Architect",
   "title": "Light passed from hand to hand",
-  "rule": "Machines {web.radius} tiles apart or closer hang in one web and hit up to {web.cap%} harder.",
+  "rule": "Machines {web.radius} tiles apart or closer link up: up to +{web.cap%} damage.",
   "color": "76e9f0",
   "bark": "light",
   "show": ["storm_lotus", "sun_reed", "ironbark", "bramble", "thornblade"],

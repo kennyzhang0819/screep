@@ -367,4 +367,4 @@ func _bomb(ci: CanvasItem, b: Dictionary, z: Dictionary) -> void:
 ## More chips for a unit's card: Card._fx(name, tip, good, left, strong) dictionaries.
 func on_card(u: Dictionary) -> Array:
 	var owed: float = D.stats(u.kind).get("passive", {}).get("dues", {}).get("chips", 0)
-	return [Card._fx("Payday", "Pays %d chips if he is alive when the round ends." % int(owed), 1, -1.0, "%d%s" % [int(owed), Ui.CHIP])] if owed > 0.0 else []
+	return [Card._fx("Payday", "+%d chips if alive at round end." % int(owed), 1, -1.0, "%d%s" % [int(owed), Ui.CHIP])] if owed > 0.0 else []

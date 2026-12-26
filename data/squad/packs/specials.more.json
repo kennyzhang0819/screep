@@ -2,7 +2,7 @@
   "units": {
     "last_bell": {
       "name": "Last Bell",
-      "desc": "No attack. Once a round, for {ability.time} s, none of your troops in its room can die. It rings on Q, or by itself when one there would fall.",
+      "desc": "Units in its room cannot die for {ability.time} s. Once per round.",
       "emoji": "🔔",
       "color": "f2bf45",
       "shop": 320,
@@ -25,7 +25,7 @@
     },
     "lodestone": {
       "name": "Lodestone",
-      "desc": "Cannot move or attack. Drags zombies within {passive.lodestone.radius} tiles toward it, so they clump. It pulls heavy ones at {passive.lodestone.heavy%} strength, flyers not at all.",
+      "desc": "Immobile. Pulls enemies within {passive.lodestone.radius} tiles. Heavy at {passive.lodestone.heavy%} strength. Not flyers.",
       "emoji": "🧲",
       "color": "d76fb8",
       "shop": 260,
@@ -51,7 +51,7 @@
     },
     "fate_die": {
       "name": "Fate Die",
-      "desc": "No attack. Rolls itself as each wave starts, for its own room:\n1 Bad Luck: troops walk {passive.fate.slow%} slower for {passive.fate.slow_time} s\n2 Kind Hand: troops heal {passive.fate.heal%} of their health\n3 Cold Door: zombies there, and all that enter for {passive.fate.cold_time} s, freeze for {passive.fate.freeze} s\n4 Quick Hands: troops attack {passive.fate.rate%} faster for {passive.fate.rate_time} s\n5 New Friend: a random basic troop lands\n6 Thunderclap: {passive.fate.blast} damage to every zombie, once {passive.fate.crowd} are in or {passive.fate.wait} s pass",
+      "desc": "Rolls each wave, for its room:\n1 Bad Luck: units -{passive.fate.slow%} move speed for {passive.fate.slow_time} s\n2 Kind Hand: units +{passive.fate.heal%} health\n3 Cold Door: enemies frozen for {passive.fate.freeze} s\n4 Quick Hands: units +{passive.fate.rate%} attack speed for {passive.fate.rate_time} s\n5 New Friend: 1 random basic unit\n6 Thunderclap: {passive.fate.blast} damage to all enemies",
       "emoji": "🎲",
       "color": "e4dad6",
       "shop": 200,
@@ -106,11 +106,11 @@
     "abilities": {
       "last_toll": {
         "name": "Last Toll",
-        "text": "For {time} s none of your troops in its room can die: their health stops at 1. Works once a round, then the bell is cracked. If you have not rung it, it rings by itself when a troop there would fall."
+        "text": "Units in its room cannot die for {time} s. Once per round. Auto-casts when one would die."
       }
     },
     "traits": {
-      "lodestone": "Drags zombies {lodestone.radius} tiles",
+      "lodestone": "Drags enemies {lodestone.radius} tiles",
       "fate": "Rolls a fate each wave"
     }
   }

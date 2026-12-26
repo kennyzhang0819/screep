@@ -2,7 +2,7 @@
   "units": {
     "devourer": {
       "name": "Devourer",
-      "desc": "Hero. Q: swallows a zombie and has its trick for {ability.time} s: armor from a Brute, speed from a Runner, wings from a Ghoul, and one from every other kind.",
+      "desc": "Devours an enemy and copies its trait for {ability.time} s.",
       "emoji": "🐊",
       "color": "9f3a2a",
       "tier": 0,
@@ -39,7 +39,7 @@
     },
     "flesh_tailor": {
       "name": "Flesh Tailor",
-      "desc": "Hero. Gathers a scrap from every zombie that falls within {passive.scraps.radius} tiles, {passive.scraps.heavy} from a heavy one. Q: sews them all onto one ally: {ability.hp} health and {ability.dmg%} damage each, for good.",
+      "desc": "Collects 1 scrap per death within {passive.scraps.radius} tiles, {passive.scraps.heavy} from heavy. Sews them onto an ally: +{ability.hp} health and +{ability.dmg%} damage per scrap, permanent.",
       "emoji": "🧵",
       "color": "b4532a",
       "tier": 0,
@@ -56,7 +56,7 @@
     },
     "husk_shepherd": {
       "name": "Husk Shepherd",
-      "desc": "Hero. Zombies that fall within {passive.herd.radius} tiles get up on your side for {passive.herd.time} s, {passive.herd.max} at a time, then burst for {passive.herd.dmg} damage within {passive.herd.blast} tiles.",
+      "desc": "Enemies that die within {passive.herd.radius} tiles fight for you for {passive.herd.time} s. Max {passive.herd.max}. They explode for {passive.herd.dmg} damage within {passive.herd.blast} tiles.",
       "emoji": "🔔",
       "color": "a16207",
       "tier": 0,
@@ -72,7 +72,7 @@
     },
     "brood_matron": {
       "name": "Brood Matron",
-      "desc": "Great hero. Q: lobs {ability.n} live Puffers into a crowd, where they burst. In a big fight she whips every ally on the map into a frenzy every {passive.frenzy.every} s: {passive.frenzy.rate%} faster attacks and {passive.frenzy.speed%} faster feet for {passive.frenzy.time} s.",
+      "desc": "Throws {ability.n} Puffers. Frenzy every {passive.frenzy.every} s: all allies +{passive.frenzy.rate%} attack speed, +{passive.frenzy.speed%} move speed for {passive.frenzy.time} s.",
       "emoji": "👑",
       "color": "7f1d2d",
       "tier": 1,
@@ -95,15 +95,15 @@
   },
   "words": {
     "abilities": {
-      "devour": {"name": "Swallow Whole", "text": "Swallows one zombie within {reach} tiles, heals {heal} health and has its trick for {time} s. A new meal replaces the last. Heavy zombies must be below {giant%} health."},
-      "sew": {"name": "Sew On", "text": "Sews all scraps onto one ally within {reach} tiles, {max} at most on each. Every scrap gives it {hp} health, {dmg%} damage and a little size, for good."},
-      "toss_young": {"name": "Toss Young", "text": "Lobs {n} live Puffers up to {reach} tiles away. Each bursts on the crowd it lands in, for {puffer:passive.death.dmg} damage within {puffer:passive.death.radius} tiles, +{puffer:passive.death.bonus.light} to light. With nobody there it waits {life} s."}
+      "devour": {"name": "Swallow Whole", "text": "Devours an enemy within {reach} tiles. Heals {heal} and copies its trait for {time} s. Heavy: only below {giant%} health."},
+      "sew": {"name": "Sew On", "text": "Sews all scraps onto an ally within {reach} tiles: +{hp} health, +{dmg%} damage each, permanent. Max {max}."},
+      "toss_young": {"name": "Toss Young", "text": "Throws {n} Puffers {reach} tiles: {puffer:passive.death.dmg} damage within {puffer:passive.death.radius} tiles, +{puffer:passive.death.bonus.light} vs light."}
     },
     "traits": {
       "scraps": "Gathers scraps",
       "herd": "Raises husks",
       "frenzy": "Whips up a frenzy",
-      "bloat": "Next bite bursts",
+      "bloat": "Next attack explodes",
       "calls": "Raises the dead"
     }
   }

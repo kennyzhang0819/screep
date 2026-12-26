@@ -103,12 +103,12 @@ func on_card(u: Dictionary, chip: Callable) -> Array:
 	var out: Array = []
 	var web: int = u.get("web", 1)
 	if web > 1 and v.m.knack.has("web"):
-		out.append(chip.call("Web of %d" % web, "It hangs together with %d others, and hits %d%% harder for it." % [web - 1, roundi(Knacks.lit(v.m, u) * 100.0)], 1))
+		out.append(chip.call("Web of %d" % web, "+%d%% damage." % roundi(Knacks.lit(v.m, u) * 100.0), 1))
 	if v.m.knack.has("roots") and Knacks.rooted(v.m, u):
 		var r: Dictionary = v.m.knack.roots
 		var far := Knacks.reach(v.m, u, v.m.ustats(u))
-		out.append(chip.call("Rooted", "Heals %.1f%% of its health a second%s, as long as it stands still." % [r.heal * 100.0,
-			", reaches %s tiles farther" % str(far) if far > 0.0 else ""], 1))
+		out.append(chip.call("Rooted", "+%.1f%% health/s%s while not moving." % [r.heal * 100.0,
+			", +%s range" % str(far) if far > 0.0 else ""], 1))
 	if Knacks.dug_in(v.m, u):
-		out.append(chip.call("Dug in", "Takes %d%% less damage, as long as it stands and fights." % roundi(v.m.knack.dig_in.cut * 100.0), 1))
+		out.append(chip.call("Fortified", "-%d%% damage taken while not moving." % roundi(v.m.knack.dig_in.cut * 100.0), 1))
 	return out

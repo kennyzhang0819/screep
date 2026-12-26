@@ -11,7 +11,7 @@ const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_del
 
 ## What players see each ability called; the ids in the data are only for the code.
 static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
-	"rampart": "Thorn Wall", "rampart:warden": "Stone Wall", "nova": "Bloom Burst", "meteor": "Falling Star", "quake": "Earthshake", "build": "Set Turret", "barrage": "Rocket Rain", "siege": "Anchor", "burrow": "Go to Ground",
+	"rampart": "Thorn Wall", "rampart:warden": "Stone Wall", "nova": "Bloom Burst", "meteor": "Falling Star", "quake": "Earthshake", "build": "Set Turret", "barrage": "Rocket Rain", "siege": "Anchor", "burrow": "Underground",
 	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel",
 	"cloak": "Smoke Veil", "yamato": "Sun Cannon", "nuke": "Doomfall", "land": "Walker Form", "defend": "Kill Circle", "fungus": "Root Rot", "changeling": "Send Impostor",
 	"abduct": "Tongue Snare", "shade": "Afterimage", "nova_ball": "Rolling Sun", "lift": "Updraft", "align": "Burning Focus", "stasis": "Frost Trap", "phase": "Root Gate",
@@ -20,55 +20,55 @@ const NAMES_BY_PACK := {"hop:humans": "Jet Leap"} # where one ability has anothe
 
 ## What each ability and mode does. Plain paths read the ability itself, `mode:` the unit in its mode.
 static var ABILITY := _with("text", {
-	"mend": "Heals every ally within {radius} tiles for {heal} health.",
-	"quake": "Deals {dmg} damage to every zombie within {radius} tiles and stuns them for {stun} s.",
-	"build": "Sets down a {turret} turret on any floor, in any room. It stands {life} s.",
-	"rampart": "Raises a wall {len} tiles long with {hp} health, for {time} s.",
-	"nova": "Deals {dmg} damage to every zombie within {radius} tiles and stuns them for {stun} s.",
-	"meteor": "Calls down a meteor up to {reach} tiles away. After {fuse} s it deals {dmg} damage within {radius} tiles.",
-	"barrage": "Fires rockets up to {reach} tiles away: {dmg} damage within {radius} tiles, and a {stun} s stun.",
-	"siege": "Roots in place and lobs shells up to {mode:range} tiles away: {mode:dmg!} damage within {mode:splash} tiles. Cannot hit within {mode:min} tiles.",
-	"burrow": "Digs in, and zombies cannot see it. Everyone walks over it.",
-	"stim": "Trades {cost} health for {rate%} faster attacks and {speed%} faster feet, for {time} s.",
-	"dominate": "Takes over the zombie nearest the spot. It fights for you for {time} s.",
-	"copy": "Grows a second one of the troop you click, with {hp%} of its health, for {time} s. Not heroes.",
-	"dig": "Click any other room: digs there with up to {n} ground allies within {radius} tiles.",
-	"shield": "Shields every ally within {radius} tiles: each shield soaks {soak} damage and lasts {time} s.",
-	"fear": "Every zombie within {radius} tiles runs away for {time} s.",
-	"storm": "A storm of spores up to {reach} tiles away: {dmg} damage over {time} s to every zombie within {radius} tiles.",
-	"hop": "Leaps up to {range} tiles, over walls and gaps, into any room that near.",
-	"cloak": "Zombies cannot see it while its energy lasts. Drains {drain} energy a second. Use it again to end it.",
-	"yamato": "Charges for {charge} s, then deals {dmg} damage to the zombie nearest the spot.",
-	"nuke": "Marks a spot up to {reach} tiles away. After {fuse} s a bomb deals {dmg} damage within {radius} tiles.",
-	"land": "Lands as a walker: {mode:rate} shots a second of {mode:dmg!} damage, +{mode:bonus.light!} to light, up to {mode:range} tiles away. Again to take off.",
-	"defend": "Covers {circle.radius} tiles around a spot up to {circle.reach} tiles away: {mode:dmg!} damage to one zombie there every {mode:rate/} s. E stows it, Shift+E moves it.",
-	"fungus": "Roots every zombie within {radius} tiles for {time} s and deals {dmg} damage over that time.",
-	"changeling": "Sends out an impostor for {life} s. Zombies take it for their own, and those within {changeling:passive.sight.radius} tiles of it take {changeling:passive.sight.more%} more damage.",
-	"abduct": "Its tongue pulls one zombie to it from up to {reach} tiles away.",
-	"shade": "Sends her afterimage up to {reach} tiles away. After {time} s she is where it stands.",
-	"nova_ball": "Rolls a ball of light up to {reach} tiles away. There it deals {dmg} damage within {radius} tiles.",
-	"lift": "Lifts one zombie off the ground, helpless, for up to {time} s while energy lasts. It does nothing else meanwhile.",
-	"align": "Deals {more%} more damage to heavy zombies for {time} s.",
-	"stasis": "Sets a trap, ready after {arm} s, {max} at most. The first zombie to touch it freezes with all within {radius} tiles for {time} s.",
-	"phase": "Stands still and opens a field: troops for the room below arrive within {mode:passive.warp.radius} tiles of it, even in battle.",
-	"watch": "Stands still. Zombies within {mode:passive.sight.radius} tiles take {mode:passive.sight.more%} more damage.",
-	"timewarp": "Slows every zombie within {radius} tiles of a spot by {slow%} for {time} s.",
+	"mend": "Heals allies within {radius} tiles for {heal}.",
+	"quake": "{dmg} damage and {stun} s stun within {radius} tiles.",
+	"build": "Places a {turret} turret in any room for {life} s.",
+	"rampart": "Raises a {len}-tile wall with {hp} health for {time} s.",
+	"nova": "{dmg} damage and {stun} s stun within {radius} tiles.",
+	"meteor": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range.",
+	"barrage": "{dmg} damage and {stun} s stun within {radius} tiles. {reach} range.",
+	"siege": "Immobile. {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range.",
+	"burrow": "Goes underground. Invisible.",
+	"stim": "+{rate%} attack speed, +{speed%} move speed for {time} s. Costs {cost} health.",
+	"dominate": "Mind-controls an enemy for {time} s.",
+	"copy": "Copies a unit for {time} s at {hp%} health. Not heroes.",
+	"dig": "Tunnels to another room with up to {n} ground allies within {radius} tiles.",
+	"shield": "Shields allies within {radius} tiles: absorbs {soak} damage for {time} s.",
+	"fear": "Fears enemies within {radius} tiles for {time} s.",
+	"storm": "{dmg} damage over {time} s within {radius} tiles. {reach} range.",
+	"hop": "Leaps {range} tiles, over obstacles.",
+	"cloak": "Invisible. {drain} energy/s.",
+	"yamato": "{dmg} damage to one enemy. {charge} s charge.",
+	"nuke": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range.",
+	"land": "Walker: {mode:dmg!} damage, +{mode:bonus.light!} vs light, {mode:rate} attacks/s, {mode:range} range.",
+	"defend": "Zone of {circle.radius} tiles, {circle.reach} range: {mode:dmg!} damage to one enemy every {mode:rate/} s. E stows it, Shift+E moves it.",
+	"fungus": "Roots enemies within {radius} tiles for {time} s. {dmg} damage.",
+	"changeling": "Impostor for {life} s. Enemies within {changeling:passive.sight.radius} tiles take +{changeling:passive.sight.more%} damage.",
+	"abduct": "Pulls an enemy from {reach} tiles.",
+	"shade": "Teleports to its shade after {time} s. {reach} range.",
+	"nova_ball": "{dmg} damage within {radius} tiles. {reach} range.",
+	"lift": "Lifts an enemy for up to {time} s. Channeled.",
+	"align": "+{more%} damage vs heavy for {time} s.",
+	"stasis": "Trap: freezes enemies within {radius} tiles for {time} s. Arms in {arm} s. Max {max}.",
+	"phase": "Immobile. Units for its room arrive within {mode:passive.warp.radius} tiles.",
+	"watch": "Immobile. Enemies within {mode:passive.sight.radius} tiles take +{mode:passive.sight.more%} damage.",
+	"timewarp": "Slows enemies within {radius} tiles by {slow%} for {time} s.",
 })
 const TURRET := {
-	"glue": "Each shot deals {turret:dmg!} damage and slows by {turret:slow%} for {turret:slow_time} s.",
-	"flame": "It burns every zombie in a {turret:range}-tile cone for {turret:dps!} damage a second.",
-	"mortar": "Every {turret:rate/} s it deals {turret:dmg!} damage within {turret:splash} tiles, {turret:min} to {turret:range} tiles away.",
-	"lightning": "Every {turret:rate/} s it deals {turret:dmg!} damage to the healthiest zombie within {turret:range} tiles.",
-	"autogun": "It fires {turret:rate} shots a second of {turret:dmg!} damage, up to {turret:range} tiles away.",
-	"briar": "It spits {turret:rate} thorns a second of {turret:dmg!} damage, up to {turret:range} tiles away.",
-	"laser": "Every {turret:rate/} s it deals {turret:dmg!} damage to every zombie in a {turret:reach}-tile line.",
-	"stew": "It heals every ally within {turret:range} tiles by {turret:heal} health a second, but nobody a healer is at work on.",
+	"glue": "{turret:dmg!} damage. Slows by {turret:slow%} for {turret:slow_time} s.",
+	"flame": "{turret:dps!} damage/s in a {turret:range}-tile cone.",
+	"mortar": "{turret:dmg!} damage within {turret:splash} tiles every {turret:rate/} s. {turret:min}-{turret:range} range.",
+	"lightning": "{turret:dmg!} damage to the healthiest enemy every {turret:rate/} s. {turret:range} range.",
+	"autogun": "{turret:dmg!} damage, {turret:rate} attacks/s, {turret:range} range.",
+	"briar": "{turret:dmg!} damage, {turret:rate} attacks/s, {turret:range} range.",
+	"laser": "{turret:dmg!} damage in a {turret:reach}-tile line every {turret:rate/} s.",
+	"stew": "{turret:heal} health/s to allies within {turret:range} tiles.",
 }
 ## A path's new trait on its card, filled from the unit's passives.
-static var TRAITS: Dictionary = D.WORDS.traits.merged({"mobile": "Fires on the move", "hidden": "Unseen", "charge": "Charge {charge.range} tiles", "lock": "Homes in", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
-	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "den": "Den {den.radius} tiles", "thorns": "Thorns {thorns}", "regen": "Heals {regen}/s", "death": "Blast",
-	"toss": "Tosses charges", "rest_regen": "Heals at rest", "sight": "Sight {sight.radius} tiles", "sow": "Sows young", "corrupt": "Blights", "consume": "Drinks allies",
-	"stride": "Walks over all", "ramp": "Heats up", "warp": "Calls troops in", "canopy": "Hides allies", "drones": "{drones.n} drones", "mingle": "Goes among zombies", "salvo": "Salvo {salvo}", "sting": "Stings"})
+static var TRAITS: Dictionary = D.WORDS.traits.merged({"mobile": "Fires while moving", "hidden": "Invisible", "charge": "Charge {charge.range} tiles", "lock": "Lock-on", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
+	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "den": "Den {den.radius} tiles", "thorns": "Thorns {thorns}", "regen": "+{regen} health/s", "death": "Blast",
+	"toss": "Tosses charges", "rest_regen": "Rest regen", "sight": "Sight {sight.radius} tiles", "sow": "Sows young", "corrupt": "Blights", "consume": "Drinks allies",
+	"stride": "Ignores terrain", "ramp": "Heats up", "warp": "Calls units in", "canopy": "Invisible allies", "drones": "{drones.n} drones", "mingle": "Ignored by enemies", "salvo": "Salvo {salvo}", "sting": "Stings"})
 
 
 
@@ -101,7 +101,7 @@ static func num(x: float) -> String:
 static func fill(text: String, s: Dictionary, moded := {}) -> String:
 	if _hole == null:
 		_hole = RegEx.create_from_string("\\{(?:(\\w+):)?([\\w.]+)([%!/]?)\\}")
-		_one = RegEx.create_from_string("(?<![\\d.])1 (tile|zombie|shot|troop|charge|mine|hatchling)s\\b")
+		_one = RegEx.create_from_string("(?<![\\d.])1 (tile|zombie|attack|shot|unit|house|charge|mine|hatchling)s\\b")
 		_an = RegEx.create_from_string("\\ba (?=8|1[18]\\b)")
 	var out := ""
 	var at := 0
@@ -160,10 +160,10 @@ static func desc(kind: String) -> String:
 		s = D.stats(kind, true)
 	var out: String = s.get("weight", "").capitalize()
 	if s.has("bark"):
-		out += ", %s %s that comes back after %s s unhurt" % [num(s.bark), who.get("bark", "bark"), num(D.BARK_DELAY)]
+		out += ", %s %s (regrows after %s s)" % [num(s.bark), who.get("bark", "bark"), num(D.BARK_DELAY)]
 	for w: String in s.get("bonus", {}):
 		if s.bonus[w] > 0.0 and D.BUGS.values().any(func(b: Dictionary) -> bool: return b.weight == w):
-			out += ", +%s damage to %s" % [num(s.bonus[w] * D.ALLY_POWER), w]
+			out += ", +%s vs %s" % [num(s.bonus[w] * D.ALLY_POWER), w]
 	return "%s\n%s\nHits: %s" % [about(kind), out, hits(kind)]
 
 
@@ -181,33 +181,33 @@ static func ability(a: Dictionary, kind: String) -> String:
 	match a.name:
 		"build":
 			if a.turret == "autogun":
-				said = said.replace("a {turret} turret", "an auto-gun")
+				said = said.replace("a {turret} turret in any room", "an auto-gun")
 			if a.get("rebuild", false) and float(a.life) > 100.0:
-				said = "Sets down a {turret} turret on any floor, in any room, before the round. It stands all round and is not rebuilt."
+				said = "Places a {turret} turret in any room before the round. Lasts all round. Not rebuilt."
 			elif a.get("rebuild", false):
-				said += " In a wave the builder sets it up again by itself."
+				said += " Rebuilt automatically."
 			else:
-				said += " Up to {max} at a time."
+				said += " Max {max}."
 			said += "\n" + TURRET.get(a.turret, "")
 		"burrow":
 			var to: Dictionary = a.get("set", {})
 			if to.has("line"):
-				said += "\nIts spines deal {mode:dmg!} damage every {mode:rate/} s to every zombie in a {mode:range}-tile line."
+				said += "\n{mode:dmg!} damage every {mode:rate/} s in a {mode:range}-tile line."
 			elif float(to.get("dmg", 0.0)) > 0.0:
-				said += "\nEvery {mode:rate/} s it deals {mode:dmg!} damage" + (" within {mode:splash} tiles" if to.has("splash") else " to one zombie") + ", up to {mode:range} tiles away."
+				said += "\n{mode:dmg!} damage" + (" within {mode:splash} tiles" if to.has("splash") else " to one enemy") + " every {mode:rate/} s. {mode:range} range."
 			else:
-				said += "\nHeals {mode:passive.regen} health a second, but does not fight."
+				said += "\nRegenerates {mode:passive.regen} health/s. Cannot attack."
 		"storm":
 			if a.has("slow"):
-				said += " Slows them by {slow%}."
+				said += " Slows by {slow%}."
 	if a.has("set"):
-		said += "\nInstant in prep, {time} s in a wave."
+		said += "\nTakes {time} s. Instant before the round."
 	if auto:
-		said += "\nBy itself, once " + ("an ally in the room is below {game:auto.hurt%} health." if a.name == "mend" else "{game:auto.crowd} zombies are within {radius} tiles.")
+		said += "\nAuto-cast: " + ("ally below {game:auto.hurt%} health." if a.name == "mend" else "{game:auto.crowd}+ enemies within {radius} tiles.")
 	if a.has("energy"):
-		said += "\nCosts {energy} of {game:energy.max} energy."
+		said += "\nEnergy: {energy}/{game:energy.max}"
 	elif float(a.get("cd", 0.0)) > 0.0 and float(a.cd) < 100.0:
-		said += "\nCooldown {cd} s."
+		said += "\nCooldown: {cd} s"
 	return fill(said, a, D.stats(kind, true))
 
 

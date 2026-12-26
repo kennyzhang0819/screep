@@ -129,15 +129,15 @@ const AMPLIFY := {"radius": 6.0, "range": 7.0}
 ## of a run has any; only those in tests/fixtures do.
 const FEATURES := {
 	"plinth": {"char": "P", "power": 1.5, "name": "Plinth", "emoji": "🏛️",
-		"desc": "A builder's turret set here deals {power} times\nits damage and stands for the whole round."},
+		"desc": "Turrets here: {power}x damage, last all round."},
 	"shrine": {"char": "S", "radius": 2.5, "heal": 0.04, "name": "Shrine", "emoji": "⛩️",
-		"desc": "Heals units within {radius} tiles by {heal%} of\ntheir health every second."},
+		"desc": "Units within {radius} tiles: +{heal%} health/s."},
 	"high": {"char": "^", "range": 1.5, "name": "High ground", "emoji": "⛰️",
-		"desc": "Ranged units standing here reach {range} tiles farther."},
+		"desc": "Ranged units here: +{range} range."},
 	"sandbag": {"char": "=", "name": "Sandbags", "emoji": "🧱",
-		"desc": "Zombies cannot cross. Units can stand on them."},
+		"desc": "Enemies cannot cross."},
 	"tar": {"char": "~", "slow": 0.4, "name": "Tar", "emoji": "🛢️",
-		"desc": "Zombies wading through are {slow%} slower."},
+		"desc": "Enemies: -{slow%} move speed."},
 }
 ## Feature name by its index in a sim's feature grid; 0 is plain floor.
 const FEATURE_IDS := ["", "plinth", "shrine", "high", "sandbag", "tar"]

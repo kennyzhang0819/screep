@@ -2,7 +2,7 @@
   "units": {
     "conscript": {
       "name": "Conscript",
-      "desc": "One buy gives {brood}. Fires {rate} weak shots a second, up to {range} tiles away.",
+      "desc": "Cheap ranged. Squad of {brood}. {range} range.",
       "emoji": "🫡",
       "color": "94857a",
       "shop": 95,
@@ -18,7 +18,7 @@
     },
     "battle_bus": {
       "name": "Battle Bus",
-      "desc": "Slow open-topped bus with no gun. Up to {carry} light Human ground troops ride on it: they fight from the deck, and nothing can bite them. R lets them off; if it falls they climb out.",
+      "desc": "Unarmed. Carries {carry} light Humans. They attack from inside and cannot be hit.",
       "emoji": "🚌",
       "color": "878d99",
       "shop": 240,
@@ -38,7 +38,7 @@
     },
     "prowler": {
       "name": "Prowler",
-      "desc": "Fast cat of bare struts and cable. When it is bitten it shocks every ground zombie within {passive.jolt.radius} tiles for {passive.jolt.dmg!} damage, at most every {passive.jolt.every} s.",
+      "desc": "Fast melee. When hit: {passive.jolt.dmg!} damage to ground enemies within {passive.jolt.radius} tiles, every {passive.jolt.every} s.",
       "emoji": "🐈‍⬛",
       "color": "2aa2c0",
       "shop": 150,
@@ -60,7 +60,7 @@
     },
     "cook": {
       "name": "Cook",
-      "desc": "Builder. Q: puts a pot of soup on. It heals every ally within {turret:range} tiles by {turret:heal} health a second.",
+      "desc": "Builds a soup pot: {turret:heal} health/s to allies within {turret:range} tiles.",
       "emoji": "🧑‍🍳",
       "color": "c0b2a2",
       "shop": 180,
@@ -83,7 +83,7 @@
     },
     "herald": {
       "name": "Herald",
-      "desc": "Carries the flag: allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster. Its own pistol is weak.",
+      "desc": "Weak ranged. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
       "emoji": "🚩",
       "color": "bd2d39",
       "shop": 160,
@@ -104,7 +104,7 @@
     },
     "science_balloon": {
       "name": "Science Balloon",
-      "desc": "Unarmed flyer. Every {passive.mantle.every} s it shields the most hurt ally within {passive.mantle.radius} tiles. The shield soaks {passive.mantle.soak} damage and lasts {passive.mantle.time} s.",
+      "desc": "Flying support. Shields an ally within {passive.mantle.radius} tiles every {passive.mantle.every} s: {passive.mantle.soak} damage, {passive.mantle.time} s.",
       "emoji": "🎈",
       "color": "64dcea",
       "shop": 240,
@@ -161,7 +161,7 @@
     "abilities": {
       "build:cook": {
         "name": "Soup Pot",
-        "text": "Puts a pot of soup on any floor, in any room. It stands {life} s."
+        "text": "Places a soup pot in any room for {life} s."
       }
     },
     "traits": {

@@ -299,11 +299,11 @@ func on_card(u: Dictionary) -> Array:
 	var p: Dictionary = D.stats(u.kind).get("passive", {})
 	if p.has("link") and u.get("linked", 0.0) > 0.0:
 		var more := "+%d%%" % roundi(u.linked * 100.0)
-		out.append(Card._fx("Linked", "Fires faster for the %d other Glass Buds near it." % u.links.size() if u.links.size() != 1 else "Fires faster for the other Glass Bud near it.", 1, -1.0, more))
+		out.append(Card._fx("Linked", "+%s attack speed." % more.trim_prefix("+"), 1, -1.0, more))
 	if p.has("gulp") and u.get("maw", 0.0) > 0.0:
-		out.append(Card._fx("Swallowing", "Its mouth is full. It opens again in a moment.", 0, u.maw))
+		out.append(Card._fx("Swallowing", "Reloading.", 0, u.maw))
 	if u.has("grow"):
-		out.append(Card._fx("Growing", "Does not attack until it is grown.", 0, u.grow.t))
+		out.append(Card._fx("Growing", "Cannot attack.", 0, u.grow.t))
 	if p.has("ember") and not v.sim.find(u.get("ember", -1)).is_empty():
-		out.append(Card._fx("Marking", "Shooters in this room hit the marked zombie from %s tiles farther." % Words.num(p.ember.more), 1))
+		out.append(Card._fx("Marking", "Allies in this room: +%s range vs the marked enemy." % Words.num(p.ember.more), 1))
 	return out

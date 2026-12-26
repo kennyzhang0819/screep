@@ -235,7 +235,7 @@ func aim(ci: CanvasItem, u: Dictionary, a: Dictionary, p: Vector2) -> bool:
 func on_card(u: Dictionary) -> Array:
 	var out: Array = []
 	if u.kind == "hero_egg":
-		out.append(v.card._fx("Hatches", "It must live to the end of this round. A random hero then stands in its place as the next one opens.", 1, -1.0, "next round"))
+		out.append(v.card._fx("Hatches", "Becomes a random hero if it survives the round.", 1, -1.0, "next round"))
 	if u.get("goat_t", -1) >= v.sim.tick:
-		out.append(v.card._fx("Spared", "A Scapegoat near it takes every hit in its place.", 1))
+		out.append(v.card._fx("Spared", "A Scapegoat takes its damage.", 1))
 	return out

@@ -129,7 +129,7 @@ func _draw_score(x: float) -> void:
 		_pip(from + Vector2(i * 16, 0), DAY if i < run.wins else Ui.TRACK)
 	for i in R.LIVES:
 		_pip(from + Vector2(R.WINS * 16 + 14 + i * 16, 0), LIFE if i < R.LIVES - run.losses else Ui.TRACK)
-	_note(Rect2(from + Vector2(0, -34), Vector2(R.WINS * 16 + 14 + R.LIVES * 16, 52)), "%d wins, %d lives" % [run.wins, R.LIVES - run.losses], "%d wins end the run well, %d losses end it." % [R.WINS, R.LIVES])
+	_note(Rect2(from + Vector2(0, -34), Vector2(R.WINS * 16 + 14 + R.LIVES * 16, 52)), "%d wins, %d lives" % [run.wins, R.LIVES - run.losses], "%d wins: victory. %d losses: defeat." % [R.WINS, R.LIVES])
 
 
 func _pip(at: Vector2, col: Color) -> void:
@@ -175,7 +175,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 
 func _about(kind: String, makes: String, level: int) -> String:
 	var n := M.litter({}, makes)
-	return "%s\n\nTier %d. %s every %s s%s" % [Words.desc(makes), R.HOUSES[kind].tier, "One" if n == 1 else str(n), Words.num(R.HOUSES[kind].every), "." if level == 1 else ", at level %d." % level]
+	return "%s\n\nTier %d%s\nSpawns %d every %s s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else ", level %d" % level, n, Words.num(R.HOUSES[kind].every)]
 
 
 ## A whole sprite standing on the floor of `r`, at a whole number of screen pixels.
@@ -200,7 +200,7 @@ func _house_tip(plot: int) -> void:
 	var text := _about(h.kind, h.makes, h.level)
 	var kin := R.kin(run.houses, plot).size()
 	if kin > 0:
-		text += "\n%d%% faster for %d neighbour%s of its faction." % [roundi(kin * R.KIN * 100), kin, "" if kin == 1 else "s"]
+		text += "\n+%d%% spawn speed (%d adjacent %s)" % [roundi(kin * R.KIN * 100), kin, D.PACKS[R.pack(h.kind)].name]
 	var at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(plot)))
 	_tip = [Rect2(at - Vector2.ONE * 40, Vector2.ONE * 80), D.UNITS[h.makes].name, text]
 

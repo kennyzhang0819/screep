@@ -3,7 +3,7 @@
     "pitcher_pit": {
       "name": "Pitcher Pit",
       "hits": "ground",
-      "desc": "A mouth in the floor that zombies do not see. One that steps on it comes up {passive.gulp.back} tiles back along its way, up to {passive.gulp.most} times each. Hulks do not fit. Move it before the round.",
+      "desc": "Invisible. Sends enemies that step on it {passive.gulp.back} tiles back. Max {passive.gulp.most} times each.",
       "emoji": "🕳️",
       "color": "9e203e",
       "shop": 180,
@@ -33,7 +33,7 @@
     "gourd_roller": {
       "name": "Gourd Roller",
       "hits": "ground",
-      "desc": "Slow. Every {rate/} s it rolls a gourd at the thickest bunch of zombies it sees. The gourd bursts for {dmg!} damage within {passive.gourd.radius} tiles.",
+      "desc": "Slow artillery. {dmg!} damage within {passive.gourd.radius} tiles every {rate/} s.",
       "emoji": "🎃",
       "color": "c2541f",
       "shop": 320,
@@ -55,7 +55,7 @@
     },
     "glass_bud": {
       "name": "Glass Bud",
-      "desc": "Fires {passive.link.rate%} faster for every other Glass Bud within {passive.link.radius} tiles, up to {passive.link.max}. Move it before the round; in battle it stays put.",
+      "desc": "Immobile in battle. +{passive.link.rate%} attack speed per Glass Bud within {passive.link.radius} tiles. Max {passive.link.max}.",
       "emoji": "💎",
       "color": "1fa6bd",
       "shop": 150,
@@ -79,7 +79,7 @@
     },
     "hush_moss": {
       "name": "Hush Moss",
-      "desc": "Flyer with a weak sting. Q: hangs a web of moss for {ability.time} s. Zombies on the ground under it can walk, but not attack.",
+      "desc": "Flying support. Web disarms ground enemies for {ability.time} s.",
       "emoji": "🕸️",
       "color": "72923e",
       "shop": 200,
@@ -105,7 +105,7 @@
     },
     "twinbud": {
       "name": "Twinbud",
-      "desc": "One buy gives {brood}. Weak alone. Q: grows together with another Twinbud into one Bigbloom.",
+      "desc": "Weak ranged. Squad of {brood}. Two merge into a Bigbloom.",
       "emoji": "🌸",
       "color": "cf4583",
       "shop": 180,
@@ -130,7 +130,7 @@
     },
     "bigbloom": {
       "name": "Bigbloom",
-      "desc": "Two Twinbuds grown together. Its bolts hit all within {splash} tiles of the target.",
+      "desc": "Ranged. Splash {splash} tiles.",
       "emoji": "🌺",
       "color": "f886aa",
       "hatch": true,
@@ -147,7 +147,7 @@
     },
     "ember_poppy": {
       "name": "Ember Poppy",
-      "desc": "Marks the toughest zombie within {passive.ember.radius} tiles. Every shooter in its room hits the marked one from {passive.ember.more} tiles farther.",
+      "desc": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies in its room: +{passive.ember.more} range against it.",
       "emoji": "🏵️",
       "color": "e8581c",
       "shop": 160,
@@ -211,11 +211,11 @@
     "abilities": {
       "hush": {
         "name": "Hush Web",
-        "text": "Hangs a web of moss up to {reach} tiles away for {time} s. Zombies on the ground within {radius} tiles of its middle can walk, but not attack."
+        "text": "Ground enemies within {radius} tiles cannot attack for {time} s. {reach} range."
       },
       "twine": {
         "name": "Twine",
-        "text": "Grows together with the nearest other Twinbud within {reach} tiles into one Bigbloom, in {time} s. A Bigbloom deals {bigbloom:dmg!} damage within {bigbloom:splash} tiles, {bigbloom:rate} times a second."
+        "text": "Merges with a Twinbud within {reach} tiles into a Bigbloom in {time} s: {bigbloom:dmg!} damage within {bigbloom:splash} tiles, {bigbloom:rate} attacks/s."
       }
     },
     "traits": {

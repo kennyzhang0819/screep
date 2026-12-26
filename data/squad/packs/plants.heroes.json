@@ -2,7 +2,7 @@
   "units": {
     "recall_lotus": {
       "name": "Recall Lotus",
-      "desc": "Hero. Q: after {ability.time} s every ally within {ability.radius} tiles of a spot anywhere on the map stands at its side. Dug-in and rooted ones stay.",
+      "desc": "Teleports allies within {ability.radius} tiles of any spot to itself after {ability.time} s.",
       "emoji": "🪷",
       "color": "a99be0",
       "tier": 0,
@@ -27,7 +27,7 @@
     },
     "discord_lily": {
       "name": "Discord Lily",
-      "desc": "Hero. Q: a cloud of mad pollen for {ability.time} s. Zombies in it, within {ability.radius} tiles, bite each other instead of you, {ability.more} times as hard.",
+      "desc": "Pollen: enemies within {ability.radius} tiles attack each other for {ability.time} s at {ability.more}x damage.",
       "emoji": "🌺",
       "color": "ea580c",
       "tier": 0,
@@ -53,7 +53,7 @@
     },
     "root_smith": {
       "name": "Root Smith",
-      "desc": "Hero. Every turret in his room fires {passive.tend.more%} faster while he is there, whoever built it. Q: grows a briar turret, {ability.max} at most.",
+      "desc": "Turrets in his room: +{passive.tend.more%} attack speed. Builds briar turrets. Max {ability.max}.",
       "emoji": "🔨",
       "color": "ca8a04",
       "tier": 0,
@@ -84,7 +84,7 @@
     },
     "blight_lord": {
       "name": "Blight Lord",
-      "desc": "Great hero. +{passive.court.step%} damage for each ally within {passive.court.radius} tiles, {passive.court.max} at most. When he should die, the nearest ally in his room dies instead and he stands at {passive.usurp.hp%} health.",
+      "desc": "+{passive.court.step%} damage per ally within {passive.court.radius} tiles. Max {passive.court.max}. On death, sacrifices the nearest ally and revives at {passive.usurp.hp%} health.",
       "emoji": "🥀",
       "color": "9f1239",
       "tier": 1,
@@ -120,11 +120,11 @@
     "abilities": {
       "recall": {
         "name": "Lotus Call",
-        "text": "Calls every ally within {radius} tiles of a spot, in any room. After {time} s they stand beside the lotus and belong to its room. Dug-in and rooted ones stay."
+        "text": "Teleports allies within {radius} tiles of any spot to the lotus after {time} s. Not underground or rooted units."
       },
       "discord": {
         "name": "Mad Pollen",
-        "text": "A cloud up to {reach} tiles away, {radius} tiles wide on each side. For {time} s zombies caught in it bite each other for {more} times their damage and leave your troops alone."
+        "text": "Enemies within {radius} tiles attack each other for {time} s at {more}x damage. {reach} range."
       }
     },
     "traits": {

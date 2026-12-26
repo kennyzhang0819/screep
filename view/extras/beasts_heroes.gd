@@ -19,15 +19,15 @@ const BLOOD := Color("d63c30")
 const BONE := Color("faf0d4")
 ## A trick on the Devourer's card: its name, and what it does, filled from its stats while it lasts.
 const TRICKS := {
-	"basic": ["Fresh Meat", "Heals {passive.regen} health a second."],
-	"runner": ["Runner's Legs", "Walks {speed} tiles a second and bites {rate} times a second."],
-	"brute": ["Brute's Shell", "Armor {passive.armor}."],
-	"slinger": ["Slinger's Hooks", "Throws hooks up to {range} tiles, at flyers too: {dmg!} damage."],
-	"bloater": ["Bloater's Bile", "The next bite bursts for {passive.bloat.dmg} damage within {passive.bloat.radius} tiles."],
-	"seer": ["Seer's Eye", "Zombies within {passive.sight.radius} tiles take {passive.sight.more%} more damage."],
-	"ghoul": ["Ghoul's Wings", "Flies over walls, into any room, and bites flyers."],
-	"caller": ["Caller's Crown", "Raises {passive.calls.n} fallen zombies on your side every {passive.calls.every} s, for {passive.calls.time} s."],
-	"hulk": ["Hulk's Fists", "Huge. {dmg!} damage to all within {cleave} tiles of the target, armor {passive.armor}."],
+	"basic": ["Fresh Meat", "Regenerates {passive.regen} health/s."],
+	"runner": ["Runner's Legs", "{speed} move speed. {rate} attacks/s."],
+	"brute": ["Brute's Shell", "+{passive.armor} armor."],
+	"slinger": ["Slinger's Hooks", "{dmg!} damage. {range} range. Hits air."],
+	"bloater": ["Bloater's Bile", "Next attack: {passive.bloat.dmg} damage within {passive.bloat.radius} tiles."],
+	"seer": ["Seer's Eye", "Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage."],
+	"ghoul": ["Ghoul's Wings", "Flies. Hits air."],
+	"caller": ["Caller's Crown", "Revives {passive.calls.n} dead enemies as allies every {passive.calls.every} s, for {passive.calls.time} s."],
+	"hulk": ["Hulk's Fists", "{dmg!} damage. Splash {cleave} tiles. +{passive.armor} armor."],
 }
 const GLOW := {"basic": "red", "runner": "orange", "brute": "stone", "slinger": "steel", "bloater": "pink", "seer": "white", "ghoul": "red", "caller": "white", "hulk": "leather"}
 
@@ -302,14 +302,14 @@ func on_card(u: Dictionary) -> Array:
 	var p: Dictionary = v.sim.ustats(u).get("passive", {})
 	if p.has("scraps"):
 		var n: int = u.get("scraps", 0)
-		out.append(Card._fx("Scraps", "Zombies that fall near it leave scraps, %d at most. Q sews them all onto one ally." % int(p.scraps.max), 1 if n > 0 else 0, -1.0, str(n)))
+		out.append(Card._fx("Scraps", "Collected from nearby deaths. Max %d." % int(p.scraps.max), 1 if n > 0 else 0, -1.0, str(n)))
 	if u.get("sewn", 0) > 0:
-		out.append(Card._fx("Sewn Up", "+%s health and +%s damage from %d scraps." % [Words.num(u.boon.get("hp", 0.0)), Card._pct(u.boon.get("dmg", 0.0) - u.get("spur", {}).get("dmg", 0.0)), u.sewn], 1, -1.0, str(u.sewn)))
+		out.append(Card._fx("Sewn Up", "+%s health, +%s damage (%d scraps)." % [Words.num(u.boon.get("hp", 0.0)), Card._pct(u.boon.get("dmg", 0.0) - u.get("spur", {}).get("dmg", 0.0)), u.sewn], 1, -1.0, str(u.sewn)))
 	if u.has("husk"):
-		var said := "One of the dead, up again on your side."
+		var said := "A dead enemy, revived as an ally."
 		if u.has("blast"):
 			said += " Then it bursts for %s damage within %s tiles." % [Words.num(u.blast.dmg), Words.num(u.blast.radius)]
 		out.append(Card._fx("Husk", said, 1, u.expires))
 	if u.has("frenzy"):
-		out.append(Card._fx("Frenzy", "Attacks %s faster and walks %s faster." % [Card._pct(u.spur.get("rate", u.spur.get("dmg", 0.0))), Card._pct(u.spur.speed)], 1, u.frenzy))
+		out.append(Card._fx("Frenzy", "+%s attack speed, +%s move speed." % [Card._pct(u.spur.get("rate", u.spur.get("dmg", 0.0))), Card._pct(u.spur.speed)], 1, u.frenzy))
 	return out

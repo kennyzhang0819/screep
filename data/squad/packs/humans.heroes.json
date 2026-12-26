@@ -2,7 +2,7 @@
   "units": {
     "grease_monk": {
       "name": "Grease Monk",
-      "desc": "Hero. Q: pours oil within {ability.radius} tiles that slows zombies by {ability.slow%}. Any fire of yours sets it alight: {ability.dps} damage a second for {ability.burn} s.",
+      "desc": "Oil: slows by {ability.slow%} within {ability.radius} tiles. Fire ignites it: {ability.dps} damage/s for {ability.burn} s.",
       "emoji": "🪔",
       "color": "c2410c",
       "tier": 0,
@@ -18,7 +18,7 @@
     },
     "harpooner": {
       "name": "Harpooner",
-      "desc": "Hero. Q: fires a hook up to {ability.reach} tiles away, into any room, and flies after it. Zombies where he lands take {ability.dmg} damage and a {ability.stun} s stun.",
+      "desc": "Hooks {ability.reach} tiles and flies in: {ability.dmg} damage and {ability.stun} s stun.",
       "emoji": "🪝",
       "color": "64748b",
       "tier": 0,
@@ -36,7 +36,7 @@
     },
     "fuse_sister": {
       "name": "Fuse Sister",
-      "desc": "Hero. Q: sticks a bomb on one zombie. It goes off after {ability.time} s or when the zombie dies: {ability.dmg} damage, plus all the damage the zombie took by then, up to {ability.most} more.",
+      "desc": "Plants a bomb on an enemy: {ability.dmg} damage after {ability.time} s, plus damage it takes. Max +{ability.most}.",
       "emoji": "🧨",
       "color": "be123c",
       "tier": 0,
@@ -52,7 +52,7 @@
     },
     "fence": {
       "name": "The Fence",
-      "desc": "Hero. Never fights. If he is alive when the round ends, he pays {passive.dues.chips} chips.",
+      "desc": "Cannot attack. +{passive.dues.chips} chips if alive at round end.",
       "emoji": "🧥",
       "color": "a16207",
       "tier": 0,
@@ -75,15 +75,15 @@
     "abilities": {
       "oil": {
         "name": "Black Slick",
-        "text": "Pours oil up to {reach} tiles away, {max} pools at most. Zombies within {radius} tiles are {slow%} slower. Any fire of yours lights it, and the monk does himself {spark} s after the first zombie steps in: {dps} damage a second for {burn} s."
+        "text": "Slows by {slow%} within {radius} tiles. {reach} range. Fire ignites it: {dps} damage/s for {burn} s. Max {max}."
       },
       "harpoon": {
         "name": "Long Haul",
-        "text": "Fires a hook at any floor up to {reach} tiles away, in another room too, and flies along the cable. Zombies within {radius} tiles of where he lands take {dmg} damage and are stunned for {stun} s."
+        "text": "Hooks {reach} tiles and flies in: {dmg} damage and {stun} s stun within {radius} tiles."
       },
       "fuse_bomb": {
         "name": "Slow Fuse",
-        "text": "Sticks a bomb on one zombie. All damage the zombie takes makes the blast stronger, by {most} at most, and wider. After {time} s, or when the zombie dies, it deals at least {dmg} damage within {radius} tiles."
+        "text": "Explodes after {time} s or on death: {dmg} damage within {radius} tiles, plus damage taken. Max +{most}."
       }
     },
     "traits": {

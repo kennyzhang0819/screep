@@ -14,6 +14,7 @@ const Rich := preload("res://view/rich.gd")
 const Flair := preload("res://view/flair.gd")
 const Pix := preload("res://view/pix.gd")
 const Settings := preload("res://view/settings.gd")
+const Brief := preload("res://view/rounds_brief.gd")
 const Horde := preload("res://sim/horde.gd")
 const Letters := preload("res://view/font.gd")
 const Words := preload("res://view/words.gd")
@@ -1655,7 +1656,7 @@ func check_hits() -> void:
 			expect(u.hp < u.max_hp == can, "%s says it hits %s, and so it does (%s)" % [kind, Horde.hits(D.BUGS[kind]), "flyer" if air else "archer"])
 		var said := Words.fill(D.BUGS[kind].desc, D.BUGS[kind])
 		expect(D.BUGS[kind].name != "" and said != "" and not "{" in said, "%s has a name and a line about it: %s" % [kind, said])
-	expect("Hits: Nothing. Go to Ground: Ground" in Words.desc("croc") and "Hits: Ground" in Words.desc("guard"), "shop and path tooltips say what a kind hits")
+	expect("Hits: Nothing. Underground: Ground" in Words.desc("croc") and "Hits: Ground" in Words.desc("guard"), "shop and path tooltips say what a kind hits")
 
 
 func check_hive() -> void:
@@ -2045,13 +2046,13 @@ func check_words() -> void:
 		expect(not "{" in said and not "}" in said, "every number in the words of %s is there: %s" % [id, said])
 		expect(not "going back" in said.to_lower() and bugs.search(said) == null, "%s never says going back or bug" % id)
 	var hit := func(x: float) -> String: return Words.num(x * D.ALLY_POWER)
-	expect((" %s health a second" % hit.call(D.stats("medic").dmg)) in Words.about("medic"), "a medic's words give the healing its card shows")
+	expect(("%s health/s" % hit.call(D.stats("medic").dmg)) in Words.about("medic"), "a medic's words give the healing its card shows")
 	expect((hit.call(D.stats("bastion", true).dmg) + " damage within 2 tiles") in Words.about("bastion"), "a path's words read its own siege")
-	expect(("%s health for 80%% faster" % Words.num(D.stats("skirmisher").ability.cost)) in Words.about("skirmisher"), "and its own ability, with shares as percent")
-	expect(("over %s s" % Words.num(D.stats("archer").ability.time)) in Words.about("skirmisher"), "and what it keeps from its base")
-	expect((hit.call(D.TURRETS.lightning.dmg) + " damage to one zombie every 2 s") in Words.about("mechanic"), "a builder's words read its turret")
+	expect(("costs %s health" % Words.num(D.stats("skirmisher").ability.cost)) in Words.about("skirmisher"), "and its own ability, with shares as percent")
+	expect(("for %s s" % Words.num(D.stats("archer").ability.time)) in Words.about("skirmisher"), "and what it keeps from its base")
+	expect((hit.call(D.TURRETS.lightning.dmg) + " damage every 2 s") in Words.about("mechanic"), "a builder's words read its turret")
 	expect((Words.num(D.stats("cruiser").ability.dmg) + " damage") in Words.ability(D.stats("cruiser").ability, "cruiser"), "an ability's damage is what it deals")
-	expect("Hatches 2 burstlings" in Words.about("creeper_nest") and "for 80 damage" in Words.about("creeper_nest"), "a nest's words read its young")
+	expect("Hatches 2 burstlings" in Words.about("creeper_nest") and "80 damage" in Words.about("creeper_nest"), "a nest's words read its young")
 	expect(Words.fill("{a} tiles, {b} tiles, {gone}", {"a": 1.0, "b": 2.5}) == "1 tile, 2.5 tiles, {gone}", "one tile is one tile, and a missing number shows")
 	expect("a 6-tile line" in Words.about("croc") and Words.fill("a {a}-tile line", {"a": 8.0}) == "an 8-tile line", "six tiles take a, eight take an")
 	# What the words promise is what the rules do.
@@ -2063,7 +2064,7 @@ func check_words() -> void:
 	var hp: float = b.hp
 	sim._index()
 	u.energy = 100.0
-	expect(sim.cast(u.id) and ("Q: %s damage" % Words.num(hp - b.hp + D.BUGS.brute.armor)) in Words.about("elder_bloom"), "a cast deals the damage in its words")
+	expect(sim.cast(u.id) and ("%s damage" % Words.num(hp - b.hp + D.BUGS.brute.armor)) in Words.about("elder_bloom"), "a cast deals the damage in its words")
 
 
 
@@ -3436,6 +3437,7 @@ func check_title() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var kept := Settings.path
 	Settings.path = dir + "settings.cfg"
+	Brief.path = dir + "last.cfg"
 	DirAccess.remove_absolute(Settings.path)
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
@@ -3450,7 +3452,6 @@ func check_title() -> void:
 	await process_frame
 	expect(app.current == "rounds_brief", "Play opens the commanders")
 	await tap_action(app.screen, "pick:marshal")
-	app.screen._process(1.0)
 	await swap_by(app.screen, "start")
 	await process_frame
 	var run: Node2D = app.screen

@@ -5,7 +5,7 @@
   "units": {
     "guard": {
       "name": "Guard",
-      "desc": "Melee soldier. Armor takes {passive.armor} off every bite.",
+      "desc": "Melee. +{passive.armor} armor.",
       "emoji": "💂",
       "color": "64748b",
       "shop": 120,
@@ -27,7 +27,7 @@
     },
     "archer": {
       "name": "Archer",
-      "desc": "Cheap ranged soldier. Drinks a battle brew in a fight: {ability.cost} health for {ability.rate%} faster shots over {ability.time} s.",
+      "desc": "Ranged. Battle Brew: +{ability.rate%} attack speed for {ability.time} s, costs {ability.cost} health.",
       "emoji": "🧝",
       "color": "0d9488",
       "shop": 80,
@@ -58,7 +58,7 @@
     "flamer": {
       "name": "Flamer",
       "hits": "ground",
-      "desc": "Burns every zombie in a {range}-tile cone. Leaves a fire where it falls: {passive.death.dps} damage a second for {passive.death.time} s.",
+      "desc": "Burns a {range}-tile cone. Leaves fire on death: {passive.death.dps} damage/s for {passive.death.time} s.",
       "emoji": "🧑‍🚒",
       "color": "ea580c",
       "shop": 180,
@@ -89,7 +89,7 @@
     },
     "medic": {
       "name": "Medic",
-      "desc": "Heals the most hurt ally within {range} tiles by {dmg!} health a second. By itself, mends all within {ability.radius} tiles for {ability.heal}.",
+      "desc": "Healer. {dmg!} health/s to one ally, {ability.heal} to all within {ability.radius} tiles.",
       "emoji": "🧑‍⚕️",
       "color": "10b981",
       "shop": 180,
@@ -118,7 +118,7 @@
     "sapper": {
       "name": "Sapper",
       "hits": "ground",
-      "desc": "Fires armor-breaking shells that slow what they hit by {passive.chill.slow%} for {passive.chill.time} s.",
+      "desc": "Anti-armor ranged. Attacks slow by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "👷",
       "color": "dc2626",
       "shop": 180,
@@ -147,7 +147,7 @@
     },
     "chemist": {
       "name": "Chemist",
-      "desc": "Builder. Q: sets down a glue turret that slows zombies by {turret:slow%} for {turret:slow_time} s.",
+      "desc": "Builds a glue turret: slows by {turret:slow%} for {turret:slow_time} s.",
       "emoji": "🧑‍🔬",
       "color": "f59e0b",
       "shop": 200,
@@ -174,7 +174,7 @@
     },
     "welder": {
       "name": "Welder",
-      "desc": "Builder. Q: sets down a flame turret that burns every zombie in a {turret:range}-tile cone for {turret:dps!} damage a second.",
+      "desc": "Builds a flame turret: {turret:dps!} damage/s in a {turret:range}-tile cone.",
       "emoji": "🧑‍🏭",
       "color": "ea580c",
       "shop": 250,
@@ -201,7 +201,7 @@
     },
     "mechanic": {
       "name": "Mechanic",
-      "desc": "Builder. Q: sets down a lightning turret that deals {turret:dmg!} damage to one zombie every {turret:rate/} s.",
+      "desc": "Builds a lightning turret: {turret:dmg!} damage every {turret:rate/} s.",
       "emoji": "🧑‍🔧",
       "color": "2563eb",
       "shop": 300,
@@ -228,7 +228,7 @@
     },
     "astronaut": {
       "name": "Astronaut",
-      "desc": "Builder. Q: sets down a laser turret that deals {turret:dmg!} damage to every zombie in a {turret:reach}-tile line.",
+      "desc": "Builds a laser turret: {turret:dmg!} damage in a {turret:reach}-tile line.",
       "emoji": "🧑‍🚀",
       "color": "dc2626",
       "shop": 300,
@@ -255,7 +255,7 @@
     },
     "bombardier": {
       "name": "Bombardier",
-      "desc": "Builder. Q: sets down a mortar that deals {turret:dmg!} damage within {turret:splash} tiles, {turret:min} to {turret:range} tiles away.",
+      "desc": "Builds a mortar: {turret:dmg!} damage within {turret:splash} tiles. {turret:min}-{turret:range} range.",
       "emoji": "🧑‍✈️",
       "color": "d97706",
       "shop": 350,
@@ -282,7 +282,7 @@
     },
     "warden": {
       "name": "Warden",
-      "desc": "Hero. Charges zombies up to {passive.charge.range} tiles away. Swings hit all within {cleave} tiles of the target. Q: raises a stone wall {ability.len} tiles long with {ability.hp} health for {ability.time} s.",
+      "desc": "Charges {passive.charge.range} tiles. Splash {cleave} tiles. Raises a {ability.len}-tile wall with {ability.hp} health for {ability.time} s.",
       "emoji": "🗿",
       "color": "78716c",
       "tier": 0,
@@ -315,7 +315,7 @@
     },
     "sage": {
       "name": "Sage",
-      "desc": "Hero. Frail. Q: shields every ally within {ability.radius} tiles; each shield soaks {ability.soak} damage and lasts {ability.time} s.",
+      "desc": "Fragile. Shields allies within {ability.radius} tiles for {ability.soak} damage, {ability.time} s.",
       "emoji": "🧙",
       "color": "8b5cf6",
       "tier": 0,
@@ -340,7 +340,7 @@
     "howitzer": {
       "name": "Howitzer",
       "hits": "ground",
-      "desc": "Heavy gun. E: roots in place and lobs shells up to {mode:range} tiles away, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
+      "desc": "Artillery. Anchored: {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range.",
       "emoji": "🚜",
       "color": "4d7c0f",
       "faces": "left",
@@ -378,7 +378,7 @@
     },
     "walker": {
       "name": "Walker",
-      "desc": "Twin-gun walker: fires at {multi} zombies at once.",
+      "desc": "Attacks {multi} enemies at once.",
       "emoji": "🤖",
       "color": "64748b",
       "shop": 300,
@@ -402,7 +402,7 @@
     "buggy": {
       "name": "Buggy",
       "hits": "ground",
-      "desc": "Drives {speed} tiles a second. Its jet of fire burns every zombie in a {range}-tile line.",
+      "desc": "Fast. Burns a {range}-tile line.",
       "emoji": "🏎️",
       "color": "dc2626",
       "faces": "left",
@@ -426,7 +426,7 @@
     },
     "rover": {
       "name": "Rover",
-      "desc": "Hover gun that fires while moving and homes in: each further shot at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
+      "desc": "Fires while moving. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}.",
       "emoji": "🛻",
       "color": "0369a1",
       "faces": "left",
@@ -455,7 +455,7 @@
     "iron_sergeant": {
       "name": "Iron Sergeant",
       "hits": "ground",
-      "desc": "Hero. Heavy tank. E: roots in place and lobs shells up to {mode:range} tiles away, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",
+      "desc": "Heavy tank. Anchored: {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range.",
       "emoji": "🪖",
       "color": "365314",
       "tier": 0,
@@ -485,7 +485,7 @@
     },
     "war_engine": {
       "name": "War Engine",
-      "desc": "Great hero. Repairs itself by {passive.regen} health a second, up to {passive.regen_cap%} of its health. Allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster. Q: rockets for {ability.dmg} damage and a {ability.stun} s stun.",
+      "desc": "Regenerates {passive.regen} health/s up to {passive.regen_cap%}. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed. Rockets: {ability.dmg} damage, {ability.stun} s stun.",
       "emoji": "🚂",
       "color": "334155",
       "faces": "left",
@@ -521,7 +521,7 @@
     },
     "hauler": {
       "name": "Hauler",
-      "desc": "Unarmed flying transport. Carries {carry} light Human troops, no heroes, to any room; R unloads them.",
+      "desc": "Flying transport. Carries {carry} light Humans.",
       "emoji": "🚁",
       "color": "4d7c0f",
       "shop": 200,
@@ -546,7 +546,7 @@
     "raider": {
       "name": "Raider",
       "hits": "ground",
-      "desc": "Q: leaps {ability.range} tiles, over walls and ledges. Every {passive.toss.every} s it lobs a charge: {passive.toss.dmg!} damage, and zombies fly up to {passive.toss.push} tiles back. Heals {passive.rest_regen.hp} health a second after {passive.rest_regen.after} s unhurt.",
+      "desc": "Jumps {ability.range} tiles. Lobs a charge every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat.",
       "emoji": "🪂",
       "color": "b45309",
       "shop": 110,
@@ -579,7 +579,7 @@
     },
     "snapmine": {
       "name": "Snap Mine",
-      "desc": "Harmless until it goes to ground (E). Then unseen until it fires: a homing missile deals {mode:dmg!} damage within {mode:splash} tiles, and zombies see the mine for the {mode:rate/} s it reloads.",
+      "desc": "Attacks only underground: {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Invisible until it fires.",
       "emoji": "🪤",
       "color": "b91c1c",
       "shop": 150,
@@ -609,7 +609,7 @@
     },
     "hacker": {
       "name": "Hacker",
-      "desc": "Unarmed flyer. Q: drops an auto-gun that fires {turret:rate} shots a second of {turret:dmg!} damage, for {ability.life} s. Up to {ability.max} at a time.",
+      "desc": "Flying support. Drops an auto-gun for {ability.life} s: {turret:dmg!} damage, {turret:rate} attacks/s. Max {ability.max}.",
       "emoji": "🛸",
       "color": "0891b2",
       "shop": 240,
@@ -637,7 +637,7 @@
     },
     "ambulance": {
       "name": "Ambulance",
-      "desc": "Flying medic. Heals the most hurt ally within {range} tiles by {dmg!} health a second. Carries {carry} light Human troops, no heroes; R unloads them.",
+      "desc": "Flying healer. {dmg!} health/s to one ally. Carries {carry} light Humans.",
       "emoji": "🚑",
       "color": "16a34a",
       "shop": 260,
@@ -657,7 +657,7 @@
     },
     "skyhawk": {
       "name": "Skyhawk",
-      "desc": "In the air: {passive.salvo} missiles every {rate/} s, up to {range} tiles away. E: lands as a walker with {mode:rate} shots a second of {mode:dmg!} damage, +{mode:bonus.light!} to light.",
+      "desc": "Air: {passive.salvo} missiles every {rate/} s, {range} range. Walker: {mode:dmg!} damage, {mode:rate} attacks/s, +{mode:bonus.light!} vs light.",
       "emoji": "🛩️",
       "color": "1d4ed8",
       "shop": 260,
@@ -699,7 +699,7 @@
     },
     "bomber": {
       "name": "Bomber",
-      "desc": "In the air: a light gun that splashes {splash} tiles. E: covers {mode:circle.radius} tiles around a spot and hits only there, one zombie at a time for {mode:dmg!} damage.",
+      "desc": "Air: splash {splash} tiles. Anchored: {mode:dmg!} damage to one enemy within a {mode:circle.radius}-tile zone.",
       "emoji": "✈️",
       "color": "7c2d12",
       "shop": 320,
@@ -735,7 +735,7 @@
     "chopper": {
       "name": "Gunship",
       "hits": "ground",
-      "desc": "Fires {passive.salvo} rockets at a time. Q: throws up a smoke veil, so zombies cannot see it, for {ability.drain} energy a second.",
+      "desc": "Fires {passive.salvo} rockets. Invisible for {ability.drain} energy/s.",
       "emoji": "🛫",
       "color": "475569",
       "shop": 240,
@@ -762,7 +762,7 @@
     },
     "cruiser": {
       "name": "Cruiser",
-      "desc": "Slow flyer that fires {rate} small lasers a second, also while moving. Q: charges for {ability.charge} s, then deals {ability.dmg} damage to one zombie.",
+      "desc": "Slow flyer. Fires while moving, {rate} attacks/s. Sun Cannon: {ability.dmg} damage to one enemy, {ability.charge} s charge.",
       "emoji": "🚢",
       "color": "334155",
       "shop": 600,
@@ -791,7 +791,7 @@
     },
     "tinkerer": {
       "name": "Tinkerer",
-      "desc": "Hero. Allies within {passive.aura.radius} tiles get energy and abilities back {passive.aura.charge%} faster.",
+      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.charge%} cooldown and energy recovery.",
       "emoji": "👨‍🔬",
       "color": "0ea5e9",
       "tier": 0,
@@ -812,7 +812,7 @@
     },
     "night_agent": {
       "name": "Night Agent",
-      "desc": "Hero. Q: takes over the mind of one zombie, light or heavy. It fights for you for {ability.time} s.",
+      "desc": "Mind-controls an enemy for {ability.time} s.",
       "emoji": "🕵️‍♀️",
       "color": "a855f7",
       "tier": 0,
@@ -835,7 +835,7 @@
     },
     "thrall": {
       "name": "Thrall",
-      "desc": "A zombie with its mind taken over.",
+      "desc": "Mind-controlled.",
       "emoji": "🧟‍♀️",
       "color": "22d3ee",
       "hatch": true,
@@ -850,7 +850,7 @@
     },
     "thrall_brute": {
       "name": "Thrall Brute",
-      "desc": "A heavy zombie with its mind taken over.",
+      "desc": "Mind-controlled.",
       "emoji": "🧟‍♀️",
       "color": "22d3ee",
       "hatch": true,
@@ -872,7 +872,7 @@
     "bulwark": {
       "from": "guard",
       "name": "Bulwark",
-      "desc": "Heavy shield: armor takes {passive.armor} off every bite. Every {passive.taunt.every} s it pulls zombies within {passive.taunt.radius} tiles onto itself for {passive.taunt.time} s.",
+      "desc": "+{passive.armor} armor. Taunts within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s.",
       "emoji": "👮",
       "color": "475569",
       "cost": 120,
@@ -892,7 +892,7 @@
     "berserker": {
       "from": "guard",
       "name": "Berserker",
-      "desc": "No armor. Dashes at zombies up to {passive.charge.range} tiles away, every {passive.charge.cd} s. Swings hit all within {cleave} tiles of the target.",
+      "desc": "No armor. Dashes {passive.charge.range} tiles every {passive.charge.cd} s. Splash {cleave} tiles.",
       "emoji": "🧌",
       "color": "65a30d",
       "cost": 120,
@@ -913,7 +913,7 @@
     "marksman": {
       "from": "archer",
       "name": "Marksman",
-      "desc": "Sniper that zombies cannot see. Q: marks a spot up to {ability.reach} tiles away; {ability.fuse} s later a bomb deals {ability.dmg} damage within {ability.radius} tiles.",
+      "desc": "Sniper. Invisible. Doomfall: {ability.dmg} damage within {ability.radius} tiles after {ability.fuse} s. {ability.reach} range.",
       "emoji": "🕵️",
       "color": "0f766e",
       "cost": 120,
@@ -940,7 +940,7 @@
     "skirmisher": {
       "from": "archer",
       "name": "Skirmisher",
-      "desc": "Runs {speed} tiles a second. Its battle brew costs {ability.cost} health for {ability.rate%} faster shots over {ability.time} s.",
+      "desc": "{speed} move speed. Battle Brew: +{ability.rate%} attack speed for {ability.time} s, costs {ability.cost} health.",
       "emoji": "🥷",
       "color": "334155",
       "cost": 100,
@@ -958,7 +958,7 @@
     "incinerator": {
       "from": "flamer",
       "name": "Incinerator",
-      "desc": "Hotter flames that reach {range} tiles. Where it falls, fire burns {passive.death.dps} damage a second within {passive.death.radius} tiles for {passive.death.time} s.",
+      "desc": "{range} range. Leaves fire on death: {passive.death.dps} damage/s within {passive.death.radius} tiles for {passive.death.time} s.",
       "emoji": "🦹",
       "color": "b91c1c",
       "cost": 150,
@@ -978,7 +978,7 @@
     "frostcaller": {
       "from": "flamer",
       "name": "Frostcaller",
-      "desc": "Ice instead of fire: its cone slows zombies by {passive.chill.slow%} for {passive.chill.time} s.",
+      "desc": "Cone slows by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "🧞",
       "color": "0891b2",
       "cost": 150,
@@ -998,7 +998,7 @@
     "angel": {
       "from": "medic",
       "name": "Saint",
-      "desc": "Heals {dmg!} health a second. By itself, mends all within {ability.radius} tiles for {ability.heal}.",
+      "desc": "{dmg!} health/s to one ally, {ability.heal} to all within {ability.radius} tiles.",
       "emoji": "🧑‍⚕️",
       "color": "f472b6",
       "cost": 150,
@@ -1013,7 +1013,7 @@
     "combat_medic": {
       "from": "medic",
       "name": "Combat Medic",
-      "desc": "Shoots instead of beaming. Still mends all within {ability.radius} tiles for {ability.heal}, and heals itself by {passive.regen} health a second.",
+      "desc": "Ranged attack. Heals all within {ability.radius} tiles for {ability.heal}. Regenerates {passive.regen} health/s.",
       "emoji": "🦸",
       "color": "059669",
       "cost": 120,
@@ -1033,7 +1033,7 @@
     "grenadier": {
       "from": "sapper",
       "name": "Grenadier",
-      "desc": "Fires {rate} shells a second that slow zombies by {passive.chill.slow%} for {passive.chill.time} s.",
+      "desc": "{rate} attacks/s. Attacks slow by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "🤾",
       "color": "c2410c",
       "cost": 150,
@@ -1050,7 +1050,7 @@
     "demolisher": {
       "from": "sapper",
       "name": "Demolisher",
-      "desc": "Shells splash {splash} tiles. When it falls it blows up for {passive.death.dmg} damage within {passive.death.radius} tiles.",
+      "desc": "Splash {splash} tiles. Explodes on death: {passive.death.dmg} damage within {passive.death.radius} tiles.",
       "emoji": "🤹",
       "color": "7f1d1d",
       "cost": 180,
@@ -1070,7 +1070,7 @@
     "brewer": {
       "from": "chemist",
       "name": "Brewer",
-      "desc": "Fort: its glue turret stands for the whole round, but is not rebuilt.",
+      "desc": "Glue turret lasts all round.",
       "emoji": "🧑‍🍳",
       "color": "ca8a04",
       "cost": 150,
@@ -1082,7 +1082,7 @@
     "herbalist": {
       "from": "chemist",
       "name": "Herbalist",
-      "desc": "Cannot build. Its own shots slow zombies by {passive.chill.slow%} for {passive.chill.time} s.",
+      "desc": "Cannot build. Attacks slow by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "🧓",
       "color": "65a30d",
       "cost": 120,
@@ -1099,7 +1099,7 @@
     "forgemaster": {
       "from": "welder",
       "name": "Forgemaster",
-      "desc": "Fort: its flame turret stands for the whole round, but is not rebuilt.",
+      "desc": "Flame turret lasts all round.",
       "emoji": "🧔",
       "color": "9a3412",
       "cost": 150,
@@ -1112,7 +1112,7 @@
       "from": "welder",
       "name": "Strongarm",
       "hits": "ground",
-      "desc": "Cannot build. Armored brawler that burns every zombie in a {range}-tile cone.",
+      "desc": "Cannot build. Armored. Burns a {range}-tile cone.",
       "emoji": "🏋️",
       "color": "c2410c",
       "cost": 120,
@@ -1131,7 +1131,7 @@
     "technician": {
       "from": "mechanic",
       "name": "Technician",
-      "desc": "Fort: its lightning turret stands for the whole round, but is not rebuilt.",
+      "desc": "Lightning turret lasts all round.",
       "emoji": "🧑‍💻",
       "color": "1d4ed8",
       "cost": 150,
@@ -1143,7 +1143,7 @@
     "lineman": {
       "from": "mechanic",
       "name": "Lineman",
-      "desc": "Cannot build. Its shock gun stuns what it hits for {stun} s.",
+      "desc": "Cannot build. Attacks stun for {stun} s.",
       "emoji": "🧗",
       "color": "3b82f6",
       "cost": 120,
@@ -1156,7 +1156,7 @@
     "lightsmith": {
       "from": "astronaut",
       "name": "Lightsmith",
-      "desc": "Fort: its laser turret stands for the whole round, but is not rebuilt.",
+      "desc": "Laser turret lasts all round.",
       "emoji": "🧑‍🎨",
       "color": "e11d48",
       "cost": 150,
@@ -1168,7 +1168,7 @@
     "saucer": {
       "from": "astronaut",
       "name": "Raygunner",
-      "desc": "Cannot build. Its ray gun deals {dmg!} damage from {range} tiles away.",
+      "desc": "Cannot build. {dmg!} damage. {range} range.",
       "emoji": "🧑‍🚀",
       "color": "a855f7",
       "cost": 120,
@@ -1180,7 +1180,7 @@
     "cadet": {
       "from": "bombardier",
       "name": "Cadet",
-      "desc": "Fort: its mortar stands for the whole round, but is not rebuilt.",
+      "desc": "Mortar lasts all round.",
       "emoji": "🧑‍🎓",
       "color": "b45309",
       "cost": 150,
@@ -1192,7 +1192,7 @@
     "spotter": {
       "from": "bombardier",
       "name": "Spotter",
-      "desc": "Cannot build. Allies within {passive.aura.radius} tiles hit {passive.aura.dmg%} harder.",
+      "desc": "Cannot build. Allies within {passive.aura.radius} tiles: +{passive.aura.dmg%} damage.",
       "emoji": "🕴️",
       "color": "475569",
       "cost": 150,
@@ -1208,7 +1208,7 @@
       "from": "howitzer",
       "r": 0.85,
       "name": "Bastion",
-      "desc": "Heavier gun: shells fly {mode:range} tiles and deal {mode:dmg!} damage within {mode:splash} tiles.",
+      "desc": "Anchored: {mode:dmg!} damage within {mode:splash} tiles. {mode:range} range.",
       "emoji": "🚛",
       "color": "3f6212",
       "cost": 250,
@@ -1226,7 +1226,7 @@
       "from": "howitzer",
       "r": 0.8,
       "name": "Breaker",
-      "desc": "Anchored, its shells stun zombies within {mode:splash} tiles for {mode:stun} s.",
+      "desc": "Anchored: {mode:stun} s stun within {mode:splash} tiles.",
       "emoji": "🚚",
       "color": "b45309",
       "cost": 220,
@@ -1247,7 +1247,7 @@
       "from": "walker",
       "r": 0.9,
       "name": "Thunderer",
-      "desc": "Fires at {multi} zombies at once. Repairs itself by {passive.regen} health a second, up to {passive.regen_cap%} of its health. Q: rockets for {ability.dmg} damage and a {ability.stun} s stun.",
+      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%}. Rockets: {ability.dmg} damage, {ability.stun} s stun.",
       "emoji": "🚀",
       "color": "7c3aed",
       "cost": 300,
@@ -1276,7 +1276,7 @@
       "from": "walker",
       "r": 0.8,
       "name": "Aegis",
-      "desc": "Armored walker that fires at {multi} zombies at once.",
+      "desc": "Armored. Attacks {multi} enemies at once.",
       "emoji": "🛡️",
       "color": "0ea5e9",
       "cost": 250,
@@ -1293,7 +1293,7 @@
     "torcher": {
       "from": "buggy",
       "name": "Torcher",
-      "desc": "Armored and slower. Burns every zombie in a {range}-tile cone.",
+      "desc": "Armored. Slower. Burns a {range}-tile cone.",
       "emoji": "🚒",
       "color": "b91c1c",
       "faces": "left",
@@ -1317,7 +1317,7 @@
     "outrider": {
       "from": "buggy",
       "name": "Outrider",
-      "desc": "Drives {speed} tiles a second. Drops a mine every {passive.mine.every} s where it fights: {passive.mine.dmg} damage within {passive.mine.radius} tiles, up to {passive.mine.max} at a time.",
+      "desc": "{speed} move speed. Drops a mine every {passive.mine.every} s: {passive.mine.dmg} damage within {passive.mine.radius} tiles. Max {passive.mine.max}.",
       "emoji": "🏍️",
       "color": "f97316",
       "cost": 150,
@@ -1344,7 +1344,7 @@
       "r": 0.65,
       "name": "Lancer",
       "hits": "ground",
-      "desc": "Rail gun that reaches {range} tiles. Each further shot at the same zombie hits {passive.lock.step%} harder, up to {passive.lock.max%}.",
+      "desc": "{range} range. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}.",
       "emoji": "🚙",
       "color": "1e40af",
       "cost": 200,
@@ -1359,7 +1359,7 @@
       "from": "rover",
       "r": 0.7,
       "name": "Command Car",
-      "desc": "Does not home in. Allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster.",
+      "desc": "No lock-on. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
       "emoji": "🚓",
       "color": "1e3a8a",
       "cost": 220,
@@ -1375,7 +1375,7 @@
     },
     "skiff": {
       "name": "Sky Skiff",
-      "desc": "Flies {speed} tiles a second, but carries only {carry}.",
+      "desc": "{speed} move speed. Carries {carry}.",
       "emoji": "🚁",
       "color": "ca8a04",
       "from": "hauler",
@@ -1386,7 +1386,7 @@
     },
     "freighter": {
       "name": "Freighter",
-      "desc": "Carries {carry}, and repairs itself by {passive.regen} health a second.",
+      "desc": "Carries {carry}. Regenerates {passive.regen} health/s.",
       "emoji": "🚁",
       "color": "475569",
       "from": "hauler",

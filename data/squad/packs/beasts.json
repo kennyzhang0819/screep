@@ -5,7 +5,7 @@
   "units": {
     "wolf": {
       "name": "Dire Wolf",
-      "desc": "One buy gives {brood}. Runs {speed} tiles a second and bites {rate} times a second.",
+      "desc": "Fast melee. Squad of {brood}. {rate} attacks/s.",
       "emoji": "🐺",
       "color": "71717a",
       "shop": 60,
@@ -25,7 +25,7 @@
     },
     "bear": {
       "name": "Brute Bear",
-      "desc": "Slow, with huge hits. Heals itself by {passive.regen} health a second.",
+      "desc": "Heavy melee. Regenerates {passive.regen} health/s.",
       "emoji": "🐻",
       "color": "92400e",
       "shop": 200,
@@ -50,7 +50,7 @@
     },
     "rhino": {
       "name": "Rhino",
-      "desc": "Charges zombies up to {passive.charge.range} tiles away and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s. Swings hit all within {cleave} tiles of the target.",
+      "desc": "Charges {passive.charge.range} tiles: {passive.charge.stun} s stun within {passive.charge.radius} tiles. Splash {cleave} tiles.",
       "emoji": "🦏",
       "color": "78716c",
       "faces": "left",
@@ -82,7 +82,7 @@
     },
     "mammoth": {
       "name": "Mammoth",
-      "desc": "Stomps by itself once {game:auto.crowd} zombies are within {ability.radius} tiles: {ability.dmg} damage and a {ability.stun} s stun. Heals {passive.regen} health a second.",
+      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s.",
       "emoji": "🦣",
       "color": "7c2d12",
       "faces": "left",
@@ -117,7 +117,7 @@
     "toad": {
       "name": "Bile Toad",
       "hits": "ground",
-      "desc": "Lobs bile that splashes {splash} tiles. When it falls it bursts for {passive.death.dmg} damage within {passive.death.radius} tiles.",
+      "desc": "Ranged splash, {splash} tiles. Explodes on death: {passive.death.dmg} damage within {passive.death.radius} tiles.",
       "emoji": "🐸",
       "color": "16a34a",
       "shop": 180,
@@ -146,7 +146,7 @@
     },
     "quillback": {
       "name": "Quillback",
-      "desc": "Fires {rate} spines a second, on a thin body. Keep it behind the line.",
+      "desc": "Fragile ranged. {rate} attacks/s.",
       "emoji": "🦔",
       "color": "a16207",
       "shop": 150,
@@ -166,7 +166,7 @@
     "snapper": {
       "name": "Snapper",
       "hits": "ground",
-      "desc": "Armored spitter that heals {passive.regen} health a second. E: digs in unseen, stops fighting and heals {mode:passive.regen} a second.",
+      "desc": "Armored ranged. Regenerates {passive.regen} health/s, {mode:passive.regen} underground.",
       "emoji": "🐢",
       "color": "15803d",
       "faces": "left",
@@ -202,7 +202,7 @@
     },
     "croc": {
       "name": "Burrower",
-      "desc": "Harmless until it goes to ground (E). Then unseen: its spines deal {mode:dmg!} damage to every zombie in a {mode:range}-tile line.",
+      "desc": "Attacks only underground: {mode:dmg!} damage in a {mode:range}-tile line. Invisible.",
       "emoji": "🐊",
       "color": "4d7c0f",
       "shop": 280,
@@ -244,7 +244,7 @@
     },
     "bat": {
       "name": "Glaive Bat",
-      "desc": "Flies {speed} tiles a second. Its glaive bounces on to {bounce} more zombies, each for {game:bounce.keep%} of the last hit.",
+      "desc": "Fast flyer. Bounces to {bounce} more enemies at {game:bounce.keep%} damage each.",
       "emoji": "🦇",
       "color": "57534e",
       "shop": 160,
@@ -268,7 +268,7 @@
     },
     "nest": {
       "name": "Brood Nest",
-      "desc": "Never fights. Hatches {passive.spawn.n} hatchlings every {passive.spawn.every} s that live {passive.spawn.life} s. Beasts within {passive.den.radius} tiles walk {passive.den.speed%} faster and heal {passive.den.heal%} of their health a second.",
+      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s for {passive.spawn.life} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s.",
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
@@ -302,7 +302,7 @@
     },
     "nurse": {
       "name": "Nurse Bee",
-      "desc": "Flying healer: beams the most hurt ally for {dmg!} health a second, and mends all within {ability.radius} tiles for {ability.heal}. Beasts within {passive.den.radius} tiles walk {passive.den.speed%} faster. Stings for {passive.sting.dmg!} when nobody is hurt.",
+      "desc": "Flying healer. {dmg!} health/s to one ally, {ability.heal} to all within {ability.radius} tiles. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed.",
       "emoji": "🐝",
       "color": "eab308",
       "shop": 200,
@@ -343,7 +343,7 @@
     },
     "puffer": {
       "name": "Puffer",
-      "desc": "One buy gives {brood}. Rolls at zombies and bursts for {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} to light.",
+      "desc": "Suicide unit. Squad of {brood}. {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} vs light.",
       "emoji": "🐡",
       "color": "a3e635",
       "shop": 100,
@@ -376,7 +376,7 @@
     },
     "sporecap": {
       "name": "Sporecap",
-      "desc": "Never attacks. Q: root rot holds every zombie within {ability.radius} tiles for {ability.time} s and deals {ability.dmg} damage over that time.",
+      "desc": "Cannot attack. Roots enemies within {ability.radius} tiles for {ability.time} s: {ability.dmg} damage.",
       "emoji": "🍄",
       "color": "a855f7",
       "shop": 280,
@@ -405,7 +405,7 @@
     },
     "gazer": {
       "name": "Gazer",
-      "desc": "Unarmed flyer. Zombies within {passive.sight.radius} tiles take {passive.sight.more%} more damage. Q: sends an impostor among them for {ability.life} s. Carries {carry} light Beast troops, no heroes; R unloads them.",
+      "desc": "Flying support. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Sends an impostor for {ability.life} s. Carries {carry} light Beasts.",
       "emoji": "👁️",
       "color": "f472b6",
       "shop": 180,
@@ -439,7 +439,7 @@
     "moth": {
       "name": "Brood Moth",
       "hits": "ground",
-      "desc": "Slow, long-range flyer: one shot every {rate/} s, up to {range} tiles away. Each shot leaves a mothling that fights for {passive.sow.life} s, up to {passive.sow.max} at a time.",
+      "desc": "Slow flyer. {range} range. Each shot spawns a mothling for {passive.sow.life} s. Max {passive.sow.max}.",
       "emoji": "🦋",
       "color": "b45309",
       "shop": 450,
@@ -464,7 +464,7 @@
     },
     "blightwing": {
       "name": "Blightwing",
-      "desc": "Flyer that goes for heavy zombies first. What it hits takes {passive.corrupt.more%} more damage for {passive.corrupt.time} s.",
+      "desc": "Flyer. Targets heavy first. Its targets take +{passive.corrupt.more%} damage for {passive.corrupt.time} s.",
       "emoji": "🦑",
       "color": "65a30d",
       "shop": 240,
@@ -491,7 +491,7 @@
     },
     "mosquito": {
       "name": "Bloodsucker",
-      "desc": "Unarmed flyer. Q: its tongue pulls one zombie to it, however heavy, from up to {ability.reach} tiles away. Below {passive.consume.below} energy it drinks {passive.consume.hp} health from an ally for {passive.consume.energy} energy.",
+      "desc": "Flying support. Pulls an enemy from {ability.reach} tiles. Below {passive.consume.below} energy: drains {passive.consume.hp} health from an ally for {passive.consume.energy} energy.",
       "emoji": "🦟",
       "color": "be123c",
       "shop": 260,
@@ -525,7 +525,7 @@
     },
     "pack_alpha": {
       "name": "Pack Alpha",
-      "desc": "Hero. Leaps at zombies up to {passive.charge.range} tiles away and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s. Allies within {passive.aura.radius} tiles hit {passive.aura.dmg%} harder.",
+      "desc": "Leaps {passive.charge.range} tiles: {passive.charge.stun} s stun within {passive.charge.radius} tiles. Allies within {passive.aura.radius} tiles: +{passive.aura.dmg%} damage.",
       "emoji": "🦁",
       "color": "d97706",
       "tier": 0,
@@ -556,7 +556,7 @@
     "eagle": {
       "name": "Sky Eagle",
       "hits": "ground",
-      "desc": "Hero. Slow flyer that reaches {range} tiles. Its bolts splash {splash} tiles and stun for {stun} s.",
+      "desc": "Slow flyer. {range} range. Splash {splash} tiles, {stun} s stun.",
       "emoji": "🦅",
       "color": "854d0e",
       "faces": "left",
@@ -578,7 +578,7 @@
     },
     "dragon": {
       "name": "Dragon",
-      "desc": "Great hero. Flies over walls and burns every zombie in a {range}-tile cone. Q: a meteor for {ability.dmg} damage within {ability.radius} tiles.",
+      "desc": "Flyer. Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles.",
       "emoji": "🐉",
       "color": "16a34a",
       "tier": 1,
@@ -603,7 +603,7 @@
     },
     "titan": {
       "name": "Titan",
-      "desc": "Great hero. Tunnels to any room. Stomps by itself: {ability.dmg} damage and a {ability.stun} s stun within {ability.radius} tiles.",
+      "desc": "Tunnels to any room. Stomps: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
       "emoji": "🦍",
       "color": "57534e",
       "tier": 1,
@@ -631,7 +631,7 @@
     },
     "hatchling": {
       "name": "Hatchling",
-      "desc": "Young of a Brood Nest. Lives {nest:passive.spawn.life} s.",
+      "desc": "Lasts {nest:passive.spawn.life} s.",
       "emoji": "🐜",
       "color": "d97706",
       "hatch": true,
@@ -646,7 +646,7 @@
     },
     "creeperling": {
       "name": "Burstling",
-      "desc": "Young of a Burst Nest. Bursts on the first zombie it reaches: {passive.death.dmg} damage within {passive.death.radius} tiles.",
+      "desc": "Suicide unit. {passive.death.dmg} damage within {passive.death.radius} tiles.",
       "emoji": "🐛",
       "color": "14b8a8",
       "hatch": true,
@@ -670,7 +670,7 @@
     },
     "changeling": {
       "name": "Impostor",
-      "desc": "Sent by a Gazer for {gazer:ability.life} s. Zombies take it for their own, and those within {passive.sight.radius} tiles take {passive.sight.more%} more damage.",
+      "desc": "Ignored by enemies. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s.",
       "emoji": "🥸",
       "color": "84cc16",
       "hatch": true,
@@ -693,7 +693,7 @@
     },
     "mothling": {
       "name": "Mothling",
-      "desc": "Larva of a Brood Moth. Lives {moth:passive.sow.life} s.",
+      "desc": "Lasts {moth:passive.sow.life} s.",
       "emoji": "🐛",
       "color": "fbbf24",
       "hatch": true,
@@ -708,7 +708,7 @@
     },
     "gobbler": {
       "name": "Gobbler",
-      "desc": "Hero. A bird with a dreadful voice. Q: every zombie within {ability.radius} tiles runs away for {ability.time} s.",
+      "desc": "Fears enemies within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🦃",
       "color": "b45309",
       "tier": 0,
@@ -730,7 +730,7 @@
     },
     "mole": {
       "name": "Old Mole",
-      "desc": "Hero. Q: digs to any room and takes up to {ability.n} ground allies within {ability.radius} tiles along.",
+      "desc": "Tunnels to any room with up to {ability.n} ground allies within {ability.radius} tiles.",
       "emoji": "🦫",
       "color": "78716c",
       "tier": 0,
@@ -758,7 +758,7 @@
   "variants": {
     "hound": {
       "name": "Alpha Wolf",
-      "desc": "Pack leader: allies within {passive.aura.radius} tiles attack {passive.aura.rate%} faster.",
+      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
       "emoji": "🐺",
       "color": "a16207",
       "faces": "left",
@@ -776,7 +776,7 @@
     },
     "fox": {
       "name": "Swift Wolf",
-      "desc": "Bites {rate} times a second, and leaps at zombies up to {passive.charge.range} tiles away every {passive.charge.cd} s.",
+      "desc": "{rate} attacks/s. Leaps {passive.charge.range} tiles every {passive.charge.cd} s.",
       "emoji": "🐺",
       "color": "ea580c",
       "from": "wolf",
@@ -795,7 +795,7 @@
     },
     "polar_bear": {
       "name": "Armoured Bear",
-      "desc": "Armor takes {passive.armor} off every bite. Swipes hit all within {cleave} tiles of the target.",
+      "desc": "+{passive.armor} armor. Splash {cleave} tiles.",
       "emoji": "🐻",
       "color": "e2e8f0",
       "from": "bear",
@@ -811,7 +811,7 @@
     },
     "rot_panda": {
       "name": "Rot Bear",
-      "desc": "Heals itself by {passive.regen} health a second. Leaves a poison cloud where it falls: {passive.death.dps} damage a second within {passive.death.radius} tiles for {passive.death.time} s.",
+      "desc": "Regenerates {passive.regen} health/s. Leaves poison on death: {passive.death.dps} damage/s within {passive.death.radius} tiles for {passive.death.time} s.",
       "emoji": "🐻",
       "color": "52525b",
       "from": "bear",
@@ -830,7 +830,7 @@
     },
     "razorback": {
       "name": "Spiked Rhino",
-      "desc": "Runs {speed} tiles a second. Every zombie that bites it takes {passive.thorns} damage.",
+      "desc": "{speed} move speed. Returns {passive.thorns} damage to melee attackers.",
       "emoji": "🦏",
       "color": "9a3412",
       "from": "rhino",
@@ -846,7 +846,7 @@
     },
     "buffalo": {
       "name": "Iron Rhino",
-      "desc": "Armor takes {passive.armor} off every bite. Every {passive.taunt.every} s it pulls zombies within {passive.taunt.radius} tiles onto itself for {passive.taunt.time} s.",
+      "desc": "+{passive.armor} armor. Taunts within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s.",
       "emoji": "🦏",
       "color": "44403c",
       "from": "rhino",
@@ -865,7 +865,7 @@
     },
     "war_elephant": {
       "name": "War Mammoth",
-      "desc": "Armor takes {passive.armor} off every bite. Every {passive.taunt.every} s it pulls zombies within {passive.taunt.radius} tiles onto itself. Its stomp stuns for {ability.stun} s.",
+      "desc": "+{passive.armor} armor. Taunts within {passive.taunt.radius} tiles every {passive.taunt.every} s. Stomp stuns for {ability.stun} s.",
       "emoji": "🦣",
       "color": "64748b",
       "from": "mammoth",
@@ -886,7 +886,7 @@
     },
     "tyrant_bison": {
       "name": "Great Tusk",
-      "desc": "Swings hit all within {cleave} tiles of the target, and it can stomp every {ability.cd} s.",
+      "desc": "Splash {cleave} tiles. Stomps every {ability.cd} s.",
       "emoji": "🦣",
       "color": "78350f",
       "from": "mammoth",
@@ -900,7 +900,7 @@
     },
     "hippo": {
       "name": "Great Toad",
-      "desc": "Lobs a huge bile glob every {rate/} s that splashes {splash} tiles.",
+      "desc": "Splash {splash} tiles. 1 attack every {rate/} s.",
       "emoji": "🐸",
       "color": "a78bfa",
       "faces": "left",
@@ -919,7 +919,7 @@
     },
     "lobster": {
       "name": "Armoured Toad",
-      "desc": "Armor takes {passive.armor} off every bite. Lobs a smaller glob every {rate/} s that splashes {splash} tiles.",
+      "desc": "+{passive.armor} armor. Splash {splash} tiles. 1 attack every {rate/} s.",
       "emoji": "🐸",
       "color": "dc2626",
       "from": "toad",
@@ -936,7 +936,7 @@
     },
     "spinehunter": {
       "name": "Spinehunter",
-      "desc": "Tougher, with heavy spines that splash {splash} tiles.",
+      "desc": "More health. Splash {splash} tiles.",
       "emoji": "🦡",
       "color": "52525b",
       "faces": "left",
@@ -950,7 +950,7 @@
     },
     "wildquill": {
       "name": "Wildquill",
-      "desc": "Fires {rate} spines a second and runs {speed} tiles a second, but has thinner skin.",
+      "desc": "{rate} attacks/s. {speed} move speed. Less health.",
       "emoji": "🦝",
       "color": "737373",
       "from": "quillback",
@@ -962,7 +962,7 @@
     },
     "stinkback": {
       "name": "Stinkback",
-      "desc": "Its spit slows every zombie it hits by {passive.chill.slow%} for {passive.chill.time} s.",
+      "desc": "Attacks slow by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "🦨",
       "color": "18181b",
       "from": "snapper",
@@ -977,7 +977,7 @@
     },
     "igniter": {
       "name": "Igniter",
-      "desc": "Breathes fire on every zombie in a {range}-tile cone instead of spitting.",
+      "desc": "Burns a {range}-tile cone.",
       "emoji": "🦎",
       "color": "ea580c",
       "from": "snapper",
@@ -990,7 +990,7 @@
     },
     "spearjaw": {
       "name": "Spearjaw",
-      "desc": "Underground, it drives a spike into one zombie every {mode:rate/} s: {mode:dmg!} damage, up to {mode:range} tiles away.",
+      "desc": "Underground: {mode:dmg!} damage to one enemy every {mode:rate/} s. {mode:range} range.",
       "emoji": "🦈",
       "color": "0e7490",
       "faces": "left",
@@ -1013,7 +1013,7 @@
     },
     "sand_serpent": {
       "name": "Sand Ripper",
-      "desc": "Underground, it sprays a wider {mode:range}-tile line of sand that slows zombies by {passive.chill.slow%} for {passive.chill.time} s.",
+      "desc": "Underground: hits a {mode:range}-tile line and slows by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "🐊",
       "color": "ca8a04",
       "from": "croc",
@@ -1037,7 +1037,7 @@
     },
     "night_owl": {
       "name": "Night Bat",
-      "desc": "Reaches {range} tiles. Its strikes stun for {stun} s.",
+      "desc": "{range} range. Attacks stun for {stun} s.",
       "emoji": "🦇",
       "color": "a16207",
       "from": "bat",
@@ -1050,7 +1050,7 @@
     },
     "crow": {
       "name": "Swift Bat",
-      "desc": "Flies {speed} tiles a second and strikes {rate} times a second.",
+      "desc": "{speed} move speed. {rate} attacks/s.",
       "emoji": "🦇",
       "color": "312e81",
       "from": "bat",
@@ -1061,7 +1061,7 @@
     },
     "creeper_nest": {
       "name": "Burst Nest",
-      "desc": "Hatches {passive.spawn.n} burstlings every {passive.spawn.every} s that burst on zombies for {creeperling:passive.death.dmg} damage. Beasts within {passive.den.radius} tiles walk faster and heal.",
+      "desc": "Hatches {passive.spawn.n} burstlings every {passive.spawn.every} s: {creeperling:passive.death.dmg} damage each. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed.",
       "emoji": "🪺",
       "color": "7e22ce",
       "from": "nest",
@@ -1078,7 +1078,7 @@
     },
     "stone_nest": {
       "name": "Stone Nest",
-      "desc": "Hard shell: armor takes {passive.armor} off every bite, and it heals {passive.regen} health a second.",
+      "desc": "+{passive.armor} armor. Regenerates {passive.regen} health/s.",
       "emoji": "🪺",
       "color": "57534e",
       "from": "nest",
@@ -1092,7 +1092,7 @@
     },
     "bloom_nurse": {
       "name": "Royal Nurse",
-      "desc": "Mends all within {ability.radius} tiles for {ability.heal} health.",
+      "desc": "Heals all within {ability.radius} tiles for {ability.heal}.",
       "emoji": "🐝",
       "color": "c026d3",
       "from": "nurse",
@@ -1106,7 +1106,7 @@
     },
     "swift_nurse": {
       "name": "Swift Nurse",
-      "desc": "Flies {speed} tiles a second and beams {dmg!} health a second. Beasts within {passive.den.radius} tiles walk {passive.den.speed%} faster.",
+      "desc": "{speed} move speed. Heals {dmg!} health/s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed.",
       "emoji": "🐝",
       "color": "f97316",
       "from": "nurse",

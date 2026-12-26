@@ -99,9 +99,9 @@ func draw_air(_ci: CanvasItem) -> void:
 func on_card(u: Dictionary) -> Array:
 	var out: Array = []
 	if u.get("fed_tick", -99) >= v.sim.tick - Kit.SIP:
-		out.append(v.card._fx("Hot Soup", "A cook's pot heals it.", 1))
+		out.append(v.card._fx("Hot Soup", "Being healed.", 1))
 	if u.get("mantle_cd", 0.0) > 0.0:
-		out.append(v.card._fx("Recharging", "Until its next shield is ready.", 0, u.mantle_cd))
+		out.append(v.card._fx("Recharging", "Next shield.", 0, u.mantle_cd))
 	return out
 
 

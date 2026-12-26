@@ -2,7 +2,7 @@
   "units": {
     "longneck": {
       "name": "Longneck",
-      "desc": "Spits acid up to {range} tiles away, one gob every {rate/} s. Only {hp} health, so keep zombies off it.",
+      "desc": "Fragile artillery. {range} range. 1 attack every {rate/} s.",
       "emoji": "🦕",
       "color": "ad6f4b",
       "shop": 160,
@@ -17,7 +17,7 @@
     },
     "whip_worm": {
       "name": "Whip Worm",
-      "desc": "Harmless until it latches down (E). Then its lash sweeps {mode:range} tiles out: {mode:dmg!} damage to every zombie in a {mode:lash.arc}-degree arc.",
+      "desc": "Attacks only while latched: {mode:dmg!} damage to all within {mode:range} tiles, {mode:lash.arc}-degree arc.",
       "emoji": "🦂",
       "color": "877579",
       "shop": 230,
@@ -51,7 +51,7 @@
     },
     "dart_wasp": {
       "name": "Dart Wasp",
-      "desc": "One buy gives {brood}. Dives by itself at any flyer or heavy zombie within {passive.dive.range} tiles and bursts on it for {dmg!} damage. Leaves the rest alone unless told.",
+      "desc": "Suicide flyer. Squad of {brood}. Dives {passive.dive.range} tiles at flyers and heavy: {dmg!} damage.",
       "emoji": "🪰",
       "color": "e24f3f",
       "shop": 120,
@@ -81,7 +81,7 @@
     },
     "brood_egg": {
       "name": "Brood Egg",
-      "desc": "Cannot move. {passive.egg.time} s into the first wave it hatches into a random Beast troop, usually one worth more. Laid in battle, it takes as long.",
+      "desc": "Immobile. Hatches into a random Beast after {passive.egg.time} s of battle.",
       "emoji": "🥚",
       "color": "e07030",
       "shop": 160,
@@ -101,7 +101,7 @@
     },
     "plague_grub": {
       "name": "Plague Grub",
-      "desc": "Never attacks. Q: a dark cloud for {ability.time} s. Troops within {ability.radius} tiles of its middle take {ability.cut%} less damage.",
+      "desc": "Cannot attack. Cloud: allies within {ability.radius} tiles take -{ability.cut%} damage for {ability.time} s.",
       "emoji": "🐛",
       "color": "c08a72",
       "shop": 200,
@@ -129,7 +129,7 @@
     },
     "tunnel_worm": {
       "name": "Tunnel Worm",
-      "desc": "Cannot move or fight. Q: its second mouth opens in another room. Right-click either mouth and ground troops of any faction come out of the other in {passive.maw.trip} s.",
+      "desc": "Immobile. Links two rooms. Ground units cross in {passive.maw.trip} s.",
       "emoji": "🪱",
       "color": "972d3a",
       "shop": 300,
@@ -190,15 +190,15 @@
     "abilities": {
       "latch": {
         "name": "Latch Down",
-        "text": "Drives itself into the floor to fight. Every {mode:rate/} s its lash deals {mode:dmg!} damage to every zombie within {mode:range} tiles in a {mode:lash.arc}-degree arc. E again pulls it out to crawl."
+        "text": "Attacks only while latched: {mode:dmg!} damage every {mode:rate/} s to all within {mode:range} tiles, {mode:lash.arc}-degree arc."
       },
       "murk": {
         "name": "Dark Breath",
-        "text": "Breathes a dark cloud up to {reach} tiles away. For {time} s troops within {radius} tiles of its middle take {cut%} less damage. Two clouds are no better than one."
+        "text": "Allies within {radius} tiles take -{cut%} damage for {time} s. {reach} range. Does not stack."
       },
       "bore": {
         "name": "Second Mouth",
-        "text": "Click the floor of any other room troops land in: its second mouth opens there in {open} s, or moves there. Right-click either mouth to send ground troops through. Zombies cannot use it."
+        "text": "Opens a second mouth in another room in {open} s. Right-click a mouth to cross. Allies only."
       }
     },
     "traits": {

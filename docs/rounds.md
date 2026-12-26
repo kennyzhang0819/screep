@@ -13,9 +13,9 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 
 ## Commanders
 
-A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. All of them are on the page before a run (`view/rounds_brief.gd`), after StarCraft II's co-op menu: their faces, and a click on one opens his base, his rule, the shared houses and Start. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
+A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait and his hero, and Start at the bottom left. Every face is a bust of 64 art pixels from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
 
-A rule should fit in a sentence, change what one buys from the same shop, and not tie its commander to one faction.
+A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop, and not tie its commander to one faction.
 
 **A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (clocks), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
@@ -50,4 +50,3 @@ The same two towns and seed always give the same fight on one machine. Different
 - The server, names, and what your towns did while you were away.
 - Balance, of commanders above all: a hero is worth more than some rules.
 - Keeping a shop for the next round. A run is lost when the game is closed.
-- Portraits for eight commanders, who show their small sprites.

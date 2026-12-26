@@ -9,6 +9,7 @@ const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
 const Towns := preload("res://view/towns.gd")
+const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 
@@ -373,6 +374,8 @@ func tap_action(screen: Node, action: String) -> void:
 func check_view() -> void:
 	var kept := Settings.path
 	Settings.path = "user://rounds_check_settings.cfg"
+	Brief.path = "user://rounds_check_last.cfg"
+	DirAccess.remove_absolute(Brief.path)
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
 	await frames(4)
@@ -381,12 +384,12 @@ func check_view() -> void:
 	expect(app.current == "rounds_brief", "Play opens the commanders")
 	var page: Node = app.screen
 	var on := func() -> Array: return page._hits.map(func(h: Array) -> String: return h[1])
-	expect(R.COMMANDERS.keys().all(func(id: String) -> bool: return "pick:" + id in on.call()) and not "start" in on.call(), "all of them, and no Start before one is picked")
+	expect(R.COMMANDERS.keys().all(func(id: String) -> bool: return "pick:" + id in on.call()) and "start" in on.call(), "all of them, and Start")
+	expect(page.picked == R.COMMANDERS.keys()[0], "with one picked from the start")
+	expect(R.COMMANDERS.values().all(func(c: Dictionary) -> bool: return Rich._info[c.face].n == page.BUST), "their faces are all drawn at one scale")
 	for id: String in R.COMMANDERS:
 		await tap_action(page, "pick:" + id)
-		page._process(1.0)
-		await frames(2)
-		expect(page.picked == id and "start" in on.call(), "a click on %s opens the rest about him" % id)
+		expect(page.picked == id, "a click picks %s" % id)
 	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "and all of it is on the screen")
 	var first := "mole"
 	await tap_action(page, "pick:" + first)

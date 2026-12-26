@@ -346,23 +346,23 @@ func on_card(u: Dictionary) -> Array:
 	var out: Array = []
 	if u.kind == "last_bell":
 		if u.get("look", "") == Kit.RINGING:
-			out.append(Card._fx("Ringing", "None of your troops in this room can die.", 1))
+			out.append(Card._fx("Ringing", "Units in this room cannot die.", 1))
 		elif Kit.fresh(v.sim, u):
-			out.append(Card._fx("Whole", "It has not rung this round.", 1))
+			out.append(Card._fx("Whole", "Ready.", 1))
 		else:
-			out.append(Card._fx("Cracked", "It has rung this round, and is whole again in the next.", -1))
+			out.append(Card._fx("Cracked", "Used this round.", -1))
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "toll" and z.room == Kit.room_of(v.sim, u):
-			out.append(Card._fx("Cannot die", "A bell rings here: its health stops at 1.", 1, z.t))
+			out.append(Card._fx("Cannot die", "Health stops at 1.", 1, z.t))
 			break
 	for g: Dictionary in u.get("fated", []):
 		var pct := "%d%%" % roundi(absf(g.k) * 100.0)
 		if g.k < 0.0:
-			out.append(Card._fx(Kit.FATES[0], "A Fate Die makes it walk %s slower." % pct, -1, g.t, "-" + pct))
+			out.append(Card._fx(Kit.FATES[0], "-%s move speed." % pct, -1, g.t, "-" + pct))
 		else:
-			out.append(Card._fx(Kit.FATES[3], "A Fate Die makes it %s." % ("attack %s faster" % pct if g.key == "rate" else "do %s more" % pct), 1, g.t, "+" + pct))
+			out.append(Card._fx(Kit.FATES[3], "+%s %s." % [pct, "attack speed" if g.key == "rate" else "damage"], 1, g.t, "+" + pct))
 	if u.get("fate", {}).get("face", 0) > 0 and u.fate.t <= 0.0:
-		out.append(Card._fx("Rolled %d" % u.fate.face, Kit.FATES[u.fate.face - 1] + ". It rolls again when the next wave starts.", 0))
+		out.append(Card._fx("Rolled %d" % u.fate.face, Kit.FATES[u.fate.face - 1] + ". Rerolls next wave.", 0))
 	if u.has("hauls"):
-		out.append(Card._fx("Drags", "Zombies it is dragging toward it now.", 0, -1.0, str(u.hauls.size())))
+		out.append(Card._fx("Drags", "Enemies being pulled.", 0, -1.0, str(u.hauls.size())))
 	return out
