@@ -1,7 +1,7 @@
 {
   "name": "The Gardener",
   "title": "Whoever stands still takes root",
-  "rule": "A plant that has stood still for {roots.after} s takes root: shooters reach {roots.range} tiles farther, and all of them heal {roots.heal%} of their health a second. A step tears them out.",
+  "rule": "His slots grow: each sends 10% more for every wave it keeps the same plant, up to twice as many. A plant that has stood still for {roots.after} s takes root, shoots farther and heals.",
   "color": "f886aa",
   "show": ["ironbark", "sun_reed", "root_smith", "thornblade", "twinbud"],
   "names": {"elder_bloom": "The Elder Bloom"},
@@ -9,33 +9,29 @@
   "hero": {"kind": "root_smith", "at": 1.0, "back": 40, "levels": [], "hp": 1.6, "text": "Builds with his own hands: briars that shoot, wherever he stands."},
   "start": {"copper": 400, "oil": 0, "units": {"twinbud": 4}},
   "core": {"kind": "mother_tree", "name": "Mother Tree", "hp": 4000},
-  "faces": {"twinbud": 2, "thornblade": 1, "bulb": 0.5},
-  "rolls": [
-    {"id": "sowing", "name": "Sowing", "icon": "icon_muster", "copper": 250, "time": 9, "reels": 3, "main": true, "desc": "A lot for every reel: Twinbuds come in twos. Three of a kind come a rank higher."},
-    {"id": "great", "name": "Old Growth", "icon": "icon_heavy", "copper": 220, "oil": 70, "time": 11, "reels": 1, "faces": {"sun_reed": 1, "ironbark": 1, "dew_lens": 1}, "desc": "One reel with nothing small on it."},
-    {"id": "seed", "name": "Stray Seed", "icon": "icon_die", "copper": 80, "time": 5, "reels": 1, "desc": "One reel of the Sowing."}
-  ],
+  "faces": ["twinbud", "thornblade"],
+  "slots": {"start": 3, "max": 8, "every": 50, "first": ["twinbud", "twinbud", "thornblade"], "grow": 0.1, "grow_cap": 1.0, "text": "A slot sends 10% more for every wave it keeps the same plant, up to twice as many."},
   "nodes": {"copper": "root_mole", "oil": "sap_tap"},
   "houses": [
-    {"kind": "twin_bed", "name": "Twin Bed", "copper": 130, "more": 30, "time": 8, "faces": {"twinbud": 1}},
-    {"kind": "thorn_ring", "name": "Thorn Ring", "copper": 120, "more": 30, "time": 8, "faces": {"thornblade": 1}},
-    {"kind": "spore_house", "name": "Spore House", "copper": 140, "oil": 20, "more": 35, "time": 10, "faces": {"sporecaller": 0.5, "bulb": 0.5}},
-    {"kind": "old_grove", "name": "Old Grove", "copper": 190, "oil": 60, "more": 45, "time": 10, "faces": {"ironbark": 0.3, "sun_reed": 0.2, "dew_lens": 0.2}}
+    {"kind": "twin_bed", "name": "Twin Bed", "copper": 130, "more": 30, "time": 8, "faces": ["twinbud"]},
+    {"kind": "thorn_ring", "name": "Thorn Ring", "copper": 120, "more": 30, "time": 8, "faces": ["thornblade"]},
+    {"kind": "spore_house", "name": "Spore House", "copper": 140, "oil": 20, "more": 35, "time": 10, "faces": ["sporecaller", "bulb"]},
+    {"kind": "old_grove", "name": "Old Grove", "copper": 190, "oil": 60, "more": 45, "time": 10, "faces": ["ironbark", "sun_reed", "dew_lens"]}
   ],
   "halls": [
-    {"kind": "rain_bowl", "name": "Rain Bowl", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work half as fast again."},
-    {"kind": "graft_tree", "name": "Graft Tree", "copper": 260, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34}, "gives": ["deep"], "desc": "One in three plants from the houses in its range comes a rank higher. Whoever has taken root takes 30% less damage."},
-    {"kind": "seedbed", "name": "Seedbed", "copper": 320, "oil": 80, "time": 14, "reels": 1, "desc": "One more reel on every Sowing."},
+    {"kind": "rain_bowl", "name": "Rain Bowl", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work 50% faster."},
+    {"kind": "graft_tree", "name": "Graft Tree", "copper": 260, "oil": 80, "time": 14, "gives": ["deep"], "slots": {"mods": [{"slot": 1, "up": 1}]}, "desc": "Slot 1 starts a rank higher. Whoever has taken root takes 30% less damage."},
+    {"kind": "seedbed", "name": "Seedbed", "copper": 320, "oil": 80, "time": 14, "slots": {"grow": 0.2, "grow_cap": 1.5}, "desc": "Slots grow twice as fast, up to 150% more."},
     {"kind": "bower", "name": "Bower", "copper": 280, "oil": 90, "time": 14, "gives": ["weapons", "armor", "tall"], "desc": "All plants deal 15% more damage, and every hit on them does 1 less. Once rooted, shooters reach 3 tiles farther."}
   ],
   "roster": [
-    {"kind": "twinbud", "n": 2},
+    {"kind": "twinbud", "rate": 1.5},
     {"kind": "thornblade"},
     {"kind": "bulb"},
-    {"kind": "sporecaller"},
-    {"kind": "ironbark"},
-    {"kind": "dew_lens"},
-    {"kind": "sun_reed"}
+    {"kind": "sporecaller", "rate": 0.7},
+    {"kind": "ironbark", "rate": 0.6},
+    {"kind": "dew_lens", "rate": 0.5},
+    {"kind": "sun_reed", "rate": 0.5}
   ],
   "guns": [
     {"unit": "glass_bud", "name": "Glass Bud", "copper": 100, "time": 8},

@@ -1,20 +1,20 @@
 extends "res://view/squad_view.gd"
 ## A mission on screen: the squad's board and controls, with a town to build, laid out as in StarCraft II. Our buildings
 ## and the Lantern are the squad's `sites`, `selected` the troops, which take orders. What can be ordered is on the command
-## card (mission_orders.gd), its hotkeys too. Besides those: Z, X and C are the commander's powers, G sends the Lantern on
-## or holds it, Space looks at it, Tab goes through the kinds in the selection, F2 takes every troop and F3 the base.
+## card (mission_orders.gd), its hotkeys too. Besides those: Z, X and C are the commander's powers, Space looks at the
+## Lantern, Tab goes through the kinds in the selection, F2 takes every troop and F3 the base.
 ## A building picked on the card stays in the hand until a right-click; with the button held it is laid in rows.
 
 const Mission := preload("res://sim/mission.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Rolls := preload("res://sim/mission_rolls.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Knacks := preload("res://sim/mission_knacks.gd")
 const Hud := preload("res://view/mission_hud.gd")
 const Minimap := preload("res://view/minimap.gd")
 const Night := preload("res://view/night.gd")
+const Fog := preload("res://view/fog.gd")
 const Land := preload("res://view/land.gd")
 const KnackView := preload("res://view/mission_knacks.gd")
 
@@ -31,10 +31,10 @@ const COPPER := Color("ec8a4a")
 const OIL := Color("7fd6d6")
 const HOUSE_GLYPH := {"core": "🏰", "node": "⛏️", "house": "🏠", "hall": "🏛️", "lantern": "🏮", "beacon": "⛲"}
 const CAST_KEYS := {KEY_Z: 0, KEY_X: 1, KEY_C: 2}
-const OWN_MODES := ["power", "place", "rally", "move", "patrol"] # modes whose click this view takes itself
-const ON_MAP := ["power", "attack", "move", "patrol", "rally"] # and those a click on the small map works for
+const OWN_MODES := ["power", "place", "move", "patrol"] # modes whose click this view takes itself
+const ON_MAP := ["power", "attack", "move", "patrol"] # and those a click on the small map works for
 const CARD_ONLY := [KEY_Q, KEY_E, KEY_R, KEY_A, KEY_F, KEY_H, KEY_L, KEY_P] # the squad's hotkeys, which here only the card answers to
-const KEYS := [["Move", "M"], ["Stop", "Y"], ["Hold", "H"], ["Patrol", "P"], ["Powers", "Z X C"], ["Send Lantern", "G"], ["Find Lantern", "Space"],
+const KEYS := [["Move", "M"], ["Stop", "Y"], ["Hold", "H"], ["Patrol", "P"], ["Powers", "Z X C"], ["Find Lantern", "Space"],
 	["All troops", "F2"], ["Base", "F3"], ["Next kind", "Tab"]] # for the settings page; the rest are on the card
 
 var commander := "marshal"
@@ -45,6 +45,7 @@ var m: Mission # the same sim, by its own type
 var hud := Hud.new()
 var minimap := Minimap.new()
 var night := Night.new()
+var fog := Fog.new()
 var land := Land.new()
 var knacks := KnackView.new()
 var alarms: Array = [] # {pos (tiles), t}: what the small map points at
@@ -62,6 +63,7 @@ var _open_pods: Array = [] # {pos (tiles), t}
 var _wisps: Array = [] # souls, copper and oil on their way up, {p (board px), t, col}
 var _tolls := 9.0 # seconds since the Bell last tolled
 var _hurt_at := {} # body id -> when it last raised an alarm
+var _rallied := -9.0 # when the rally point was last set
 var _mapping := false # the pointer is dragging over the small map
 var shifted := false # Shift was down at the last click or key
 var _last_space := -9.0
@@ -74,6 +76,7 @@ func _ready() -> void:
 	minimap.v = self
 	settings.keys = KEYS
 	super()
+	add_child(fog)
 	add_child(night)
 
 
@@ -96,7 +99,10 @@ func unit_tags(u: Dictionary) -> Array:
 
 
 func marks_of(u: Dictionary, chip: Callable) -> Array:
-	return knacks.on_card(u, chip)
+	var out := knacks.on_card(u, chip)
+	if u.get("strong", 0.0) > 0.0:
+		out.append(card._fx("Strong slot", "Its slot sent it with this much more health and damage.", 1, -1.0, "+%d%%" % roundi(u.strong * 100.0)))
+	return out
 
 
 ## What this commander calls a kind.
@@ -107,6 +113,7 @@ func _name(kind: String) -> String:
 func restart(game_seed := 0) -> void:
 	super(game_seed)
 	minimap.paint(m, land.mini)
+	fog.open(m, TILE)
 	hud.open()
 	alarms.clear()
 	_open_pods.clear()
@@ -193,6 +200,7 @@ func _process(delta: float) -> void:
 		picked_kind = ""
 		_laying = false
 	_find_ghost()
+	fog.show_fog(m, Rect2(-position / zoom, screen.size / zoom).grow(TILE), delta)
 	night.show_dark(_dark, _lamps() if _dark > 0.0 else [], Rect2(-position / zoom, screen.size / zoom).grow(TILE), TILE, _time)
 
 
@@ -275,8 +283,7 @@ func _take_events() -> void:
 			"dug":
 				if atk.view.has_point(at) and _wisps.size() < 60:
 					_wisps.append({"p": at - Vector2(0, TILE * 0.4), "t": 0.0, "col": COPPER if e.what == "copper" else OIL})
-			"rolled":
-				fx.ring(at, AMBER, 6.0, TILE * 2.4, 0.5, 4.0)
+			"wave", "job":
 				hud.told(e)
 			"built", "rank", "back", "trained":
 				fx.ring(at, AMBER, 4.0, TILE * 1.5, 0.45, 3.0)
@@ -308,7 +315,7 @@ func _take_events() -> void:
 				if e.kind in ["shell", "pod"]:
 					atk.event(e.merged({"kind": "mine"}, true))
 					_shake = maxf(_shake, 3.0)
-			"night", "dawn", "last", "bonus", "bonus_won", "bonus_lost", "fallen", "over":
+			"leaves", "night", "dawn", "last", "bonus", "bonus_won", "bonus_lost", "fallen", "over":
 				hud.told(e)
 			"bite":
 				_alarm(e)
@@ -353,8 +360,6 @@ func _key(k: InputEventKey) -> void:
 		ready_power(CAST_KEYS[k.keycode])
 		return
 	match k.keycode:
-		KEY_G:
-			_go()
 		KEY_SPACE:
 			# Once for the Lantern, twice for the base.
 			look_at_tile(m.core.pos if _time - _last_space < 0.4 else m.lantern.pos)
@@ -369,15 +374,6 @@ func _key(k: InputEventKey) -> void:
 		_:
 			if not k.keycode in CARD_ONLY:
 				super(k)
-
-
-func _go() -> void:
-	if m.phase != "day" or m.lantern.rests:
-		hud.refuse("It rests till morning" if m.phase != "last" else "none")
-		return
-	m.hold_lantern(not m.lantern.held)
-	if not m.lantern.held:
-		fx.ring(_lantern_at(), FIRE, 10.0, TILE * 2.5, 0.5, 4.0)
 
 
 func ready_power(i: int) -> void:
@@ -467,7 +463,7 @@ func _lead() -> Dictionary:
 	var first := {}
 	for id: int in selected:
 		var u := sim.find(id)
-		if u.kind != kind:
+		if u.get("kind", "") != kind:
 			continue
 		if u.ab <= 0.0:
 			return u
@@ -535,9 +531,6 @@ func _own_click(p: Vector2, shift: bool) -> void:
 				_laid = p
 				mode = "place" if _laying else ""
 				return
-		"rally":
-			_set_rally(p)
-			return
 		"move", "patrol":
 			m.order(selected, mode, p, -1, shift)
 	_marks.append({"pos": px(p), "col": SELECT if why == "" else Ui.BAD, "t": 0.0})
@@ -587,14 +580,28 @@ func lifted(e: Dictionary, at: Vector2) -> Array:
 	return m.turrets.filter(func(t: Dictionary) -> bool: return t.get("of", "") == e.ring.on and Works.in_ring(m, e.kind, at, t.pos)) if e.has("ring") else []
 
 
-## Where the base sends whom it rolls: a point, or after the Lantern.
-func _set_rally(p: Vector2) -> void:
-	if p.distance_to(m.lantern.pos) < 2.0:
-		m.set_rally()
-	else:
+## Whoever of ours at `p` troops could be sent after: a unit, a building or the Lantern, else {}.
+func _rally_on(p: Vector2) -> Dictionary:
+	var u := _unit_under(p)
+	if not u.is_empty():
+		return u
+	var t := m.find(_structure_under(p))
+	return t if t.has("of") else {}
+
+
+## Where the base sends every wave: a point, or after somebody.
+func _set_rally(p: Vector2, coarse: bool) -> void:
+	var on := _rally_on(p) if not coarse else m.lantern if p.distance_to(m.lantern.pos) < 2.0 else {}
+	if on.is_empty():
 		m.set_rally(p)
-	_marks.append({"pos": px(p), "col": AMBER, "t": 0.0})
-	mode = ""
+		_marks.append({"pos": px(p), "col": AMBER, "t": 0.0})
+	else:
+		if on.id == m.lantern.id:
+			m.set_rally()
+		else:
+			m.set_rally(p, on.id)
+		_blink(on.id, AMBER)
+	_rallied = _time
 
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
@@ -627,7 +634,7 @@ func _command(at: Vector2, shift: bool) -> void:
 	var p := minimap.tile_at(at) if on_map else board_at(at)
 	if selected.is_empty():
 		if m.core.id in sites:
-			_set_rally(p)
+			_set_rally(p, on_map)
 		return
 	if on_map:
 		m.order(selected, "move", p, -1, shift)
@@ -654,7 +661,7 @@ func _structure_under(p: Vector2) -> int:
 
 ## Zombies and beacons; what is ours to command is selected instead.
 func _watchable() -> bool:
-	return watched <= CRYSTAL - 10 and CRYSTAL - 10 - watched < m.beacons.size() or m.find(watched).has("slow")
+	return watched <= CRYSTAL - 10 and CRYSTAL - 10 - watched < m.beacons.size() or m.find(watched).has("slow") and fog.sees(m.find(watched).pos)
 
 
 func _tap_ui(at: Vector2, only_check: bool) -> String:
@@ -718,6 +725,21 @@ func _draw_hive(_base: Transform2D) -> void:
 
 func _draw_turrets(_base: Transform2D) -> void:
 	pass # they stand among the troops here
+
+
+## A zombie in the fog is neither drawn nor to be pointed at.
+func _on_screen(x: Dictionary) -> bool:
+	return super(x) and (not x.has("slow") or fog.sees(x.pos))
+
+
+func _bug_under(p: Vector2) -> Dictionary:
+	var b := super(p)
+	return b if not b.is_empty() and fog.sees(b.pos) else {}
+
+
+func _bug_drawn(p: Vector2) -> Dictionary:
+	var b := super(p)
+	return b if not b.is_empty() and fog.sees(b.pos) else {}
 
 
 ## Everything that stands on the ground, from the back to the front.
@@ -975,19 +997,24 @@ func _draw_orders() -> void:
 					Pix.dot(self, px(g.pos), 3, Color("7fd6d8", 0.95 if g.pos.distance_to(p) <= e.radius else 0.35))
 		"place":
 			_draw_site()
-		"rally":
-			Pix.ring(self, at, TILE * 0.5, AMBER, 1, 0.5)
+	_draw_rally()
 	for id: int in sites:
 		var w := m.find(id)
 		var ring: Dictionary = M.setup(m.who, w.get("kind", "")).get("ring", {})
 		if not ring.is_empty() and sites.size() == 1:
 			Pix.ring(self, px(w.pos), ring.reach * TILE, AMBER, maxi(1, roundi(0.7 / zoom)))
 			_draw_lifted(lifted(M.setup(m.who, w.kind), w.pos))
-		if w.has("rally"):
-			var to: Vector2 = px(Works.rally_point(m))
-			Pix.line(self, px(w.pos), to, Color(AMBER, 0.35))
-			if Rich.has("icon_flag"):
-				Rich.draw(self, "icon_flag", "idle", 0, to - Vector2(-4 * T, 6 * T), false, fx.base)
+
+
+## The flag where new troops gather, whenever the card is the base's and for a while after it was set.
+func _draw_rally() -> void:
+	if m.over() or not (m.core.id in sites or led() == [m.core] or _time - _rallied < 3.0):
+		return
+	var on := m.find(m.core.rally_on)
+	var to: Vector2 = stands(on) if on.has("rank") else px(Works.rally_point(m))
+	Pix.line(self, px(m.core.pos), to, Color(AMBER, 0.35))
+	if Rich.has("icon_flag"):
+		Rich.draw(self, "icon_flag", "idle", 0, to - Vector2(-4 * T, 6 * T), false, fx.base)
 
 
 ## With a building in the hand: the free ground there is light on, cell by cell, the rings that would lift it or its own

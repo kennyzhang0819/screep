@@ -5,6 +5,7 @@ extends RefCounted
 
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
+const Works := preload("res://sim/mission_works.gd")
 const DT := D.DT
 const RULES := ["husks", "web", "roots"]
 const WEAVE := 8 # ticks between two looks at who hangs together
@@ -60,7 +61,7 @@ static func fell(sim: RefCounted, u: Dictionary) -> void:
 	var r := M.roster(sim.who, u.kind)
 	if e.is_empty() or r.is_empty() or u.has("leaves") or u.has("expires"):
 		return
-	sim.husks.append({"kind": u.kind, "pos": sim.room_point(0, u.pos), "face": u.face, "rank": u.rank, "t": float(e.time), "time": float(e.time), "copper": roundi(r.copper * e.share / r.get("n", 1))})
+	sim.husks.append({"kind": u.kind, "pos": sim.room_point(0, u.pos), "face": u.face, "rank": u.rank, "power": u.get("strong", 0.0), "t": float(e.time), "time": float(e.time), "copper": roundi(r.copper * e.share)})
 	if e.has("burst"):
 		for b: Dictionary in sim.near(u.pos, e.wide):
 			sim._hurt_bug(b, e.burst)
@@ -82,6 +83,7 @@ static func _relight(sim: RefCounted, p: Dictionary, at: Vector2) -> bool:
 		sim.copper -= h.copper
 		sim.husks.erase(h)
 		var u: Dictionary = sim._add_unit(h.kind, h.pos, h.rank)
+		Works.strengthen(u, h.power)
 		u.hp = u.max_hp * sim.knack.husks.hp
 		u.face = h.face
 		sim.events.append({"type": "relit", "id": u.id, "kind": u.kind, "pos": u.pos})

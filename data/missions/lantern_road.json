@@ -1,9 +1,9 @@
 {
   "name": "Lantern Road",
-  "brief": "The dead climb out of a wound in the earth. Take the Lantern to it and burn it shut. It rolls by day; by night they come for its light.",
+  "brief": "The dead climb out of a wound in the earth. Take the Lantern to it and burn it shut. It leaves on its own every day; by night they come for its light.",
   "map": "lantern_road",
   "home": {"core": [13.5, 17.5], "rally": [22.5, 25.5], "miners": [[8.5, 13.5], [8.5, 14.5], [8.5, 15.5], [8.5, 16.5], [8.5, 17.5], [8.5, 18.5], [9.5, 13.5], [9.5, 14.5], [9.5, 15.5], [9.5, 16.5], [9.5, 17.5], [9.5, 18.5]]},
-  "lantern": {"hp": 2600, "r": 1.1, "speed": 0.55, "near": 7.0, "clear": 4.5, "light": 8.0, "burn": 120.0},
+  "lantern": {"hp": 2600, "r": 1.1, "speed": 0.55, "light": 8.0, "burn": 120.0},
   "beacons": [
     {"at": [31.5, 52.5], "dock": [31.5, 47.5], "light": 12.0},
     {"at": [37.0, 18.5], "dock": [40.5, 23.5], "light": 11.0},
@@ -30,7 +30,8 @@
     {"leg": 9, "bonus": "cellar", "at": [14.5, 79.5], "mix": {"basic": 10, "slinger": 2, "brute": 1}},
     {"leg": 9, "bonus": "bell", "at": [78.0, 74.5], "mix": {"basic": 16, "slinger": 3, "brute": 1, "caller": 1}}
   ],
-  "days": [240, 195, 195, 180],
+  "days": [240, 195, 215, 180],
+  "leaves": [95, 75, 80, 40],
   "nights": [
     {"time": 120, "every": 17, "from": ["s", "wound"], "n": [10, 20], "home": 4,
       "mix": {"slinger": [0, 2], "runner": [0, 4]}},

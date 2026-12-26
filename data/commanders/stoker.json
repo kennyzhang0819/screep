@@ -1,7 +1,7 @@
 {
   "name": "The Stoker",
   "title": "Nothing he builds is lost",
-  "rule": "A machine that falls leaves its shell lying there for {husks.time} s. While it lies, he can light it again for half of what it cost.",
+  "rule": "An empty slot is fuel: the slot before it comes 75% stronger. And a machine that falls leaves its shell for {husks.time} s, which he can light again for half its price.",
   "color": "e8772a",
   "show": ["mammoth", "walker", "howitzer", "borer", "buggy"],
   "names": {"snapmine": "Ant Lion", "buggy": "Pillbug", "bomber": "Firefly", "howitzer": "Scorpion", "walker": "Mantis", "mammoth": "Hammerclaw", "war_engine": "The Crucible"},
@@ -18,33 +18,29 @@
   "husks": {"time": 45, "share": 0.5, "hp": 0.5},
   "start": {"copper": 400, "oil": 0, "units": {"borer": 1, "buggy": 3}},
   "core": {"kind": "kiln", "name": "The Kiln", "hp": 4000},
-  "faces": {"buggy": 2, "borer": 1, "snapmine": 1},
-  "rolls": [
-    {"id": "cast", "name": "Casting", "icon": "icon_muster", "copper": 270, "time": 9, "reels": 3, "main": true, "desc": "Everyone on the reels walks out. Three of a kind come a rank higher."},
-    {"id": "great", "name": "Great Casting", "icon": "icon_heavy", "copper": 230, "oil": 70, "time": 11, "reels": 1, "faces": {"mammoth": 1, "walker": 1, "howitzer": 1, "bomber": 1}, "desc": "One reel with nothing small on it."},
-    {"id": "scrap", "name": "Scrap", "icon": "icon_die", "copper": 90, "time": 5, "reels": 1, "desc": "One reel of the Casting."}
-  ],
+  "faces": ["buggy", "borer", "snapmine"],
+  "slots": {"start": 4, "max": 10, "every": 50, "first": ["buggy", "buggy", "borer", ""], "fuel": 0.75, "text": "An empty slot is fuel: the slot before it comes 75% stronger."},
   "nodes": {"copper": "ore_beetle", "oil": "tar_tick"},
   "houses": [
-    {"kind": "roll_yard", "name": "Roll Yard", "copper": 120, "more": 30, "time": 8, "faces": {"buggy": 1}},
-    {"kind": "drill_nest", "name": "Drill Nest", "copper": 130, "more": 30, "time": 8, "faces": {"borer": 1}},
-    {"kind": "gun_brood", "name": "Gun Brood", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": {"walker": 0.35, "howitzer": 0.25}},
-    {"kind": "great_mould", "name": "Great Mould", "copper": 200, "oil": 60, "more": 45, "time": 10, "faces": {"mammoth": 0.25, "bomber": 0.35}}
+    {"kind": "roll_yard", "name": "Roll Yard", "copper": 120, "more": 30, "time": 8, "faces": ["buggy"]},
+    {"kind": "drill_nest", "name": "Drill Nest", "copper": 130, "more": 30, "time": 8, "faces": ["borer"]},
+    {"kind": "gun_brood", "name": "Gun Brood", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": ["walker", "howitzer"]},
+    {"kind": "great_mould", "name": "Great Mould", "copper": 200, "oil": 60, "more": 45, "time": 10, "faces": ["mammoth", "bomber"]}
   ],
   "halls": [
-    {"kind": "flue", "name": "Flue", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work half as fast again."},
-    {"kind": "stamp_mill", "name": "Stamp Mill", "copper": 260, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34}, "gives": ["boilers"], "desc": "One in three machines from the houses in its range comes a rank higher. Every machine that falls bursts for 110 damage."},
-    {"kind": "cast_pit", "name": "Casting Pit", "copper": 320, "oil": 80, "time": 14, "reels": 1, "gives": ["coals"], "desc": "One more reel on every Casting. Shells lie there twice as long, and get up nearly whole."},
+    {"kind": "flue", "name": "Flue", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5}, "desc": "Miners and Pumps in its range work 50% faster."},
+    {"kind": "stamp_mill", "name": "Stamp Mill", "copper": 260, "oil": 80, "time": 14, "gives": ["boilers"], "slots": {"fuel": 1.25}, "desc": "Fuel makes a slot 125% stronger, not 75%. Every machine that falls bursts for 110 damage."},
+    {"kind": "cast_pit", "name": "Casting Pit", "copper": 320, "oil": 80, "time": 14, "gives": ["coals"], "slots": {"mods": [{"slot": 1, "more": 1.0}]}, "desc": "Slot 1 sends twice as many. Shells last twice as long, and get up nearly at full health."},
     {"kind": "bellows", "name": "Bellows", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 4.5, "on": "gun", "more": 0.4}, "gives": ["weapons", "armor"], "desc": "All machines deal 15% more damage, and every hit on them does 1 less. Guns in its range deal 40% more."}
   ],
   "roster": [
     {"kind": "buggy", "copper": 95},
     {"kind": "borer", "copper": 140},
     {"kind": "snapmine", "copper": 100},
-    {"kind": "walker", "copper": 220},
-    {"kind": "howitzer", "copper": 210},
-    {"kind": "bomber", "copper": 230},
-    {"kind": "mammoth", "copper": 330}
+    {"kind": "walker", "rate": 0.5, "copper": 220},
+    {"kind": "howitzer", "rate": 0.5, "copper": 210},
+    {"kind": "bomber", "rate": 0.5, "copper": 230},
+    {"kind": "mammoth", "rate": 0.34, "copper": 330}
   ],
   "guns": [
     {"kind": "flame", "name": "Vent", "copper": 90, "time": 8, "hp": 550, "power": 1.3},

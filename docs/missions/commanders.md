@@ -9,7 +9,7 @@ A commander is one people: one look, one rule he breaks, and a handful of units.
 - **One variant for the whole army.** Zeratul's troops are ordinary Protoss units in Xel'Naga armour with green light, Stetmann's are Zerg made of metal, Mengsk's are the Royal Guard. The outlines stay the units' own; the material, the trim and the light are the commander's.
 - **One rule broken.** Where units arrive, what a kill is worth, what an army is.
 
-**Ours:** 6 to 9 units on his reels, a town of his own (a miner, a pump, four houses, four halls), two defences, and one great unit that comes when called. A hero where the commander himself fights.
+**Ours:** 6 to 9 units for his slots, a town of his own (a miner, a pump, four houses, four halls), two defences, and one great unit that comes when called. A hero where the commander himself fights.
 
 ## The armies
 
@@ -32,7 +32,7 @@ Ideas without a drawing: **the Broodmother** (chitin blades and red flesh, every
 
 **The Shepherd**, the dead get up for him. *Souls, not time, pay for his powers.* Himself; Hound (Dire Wolf), Lamb (Puffer), Thornback (Quillback), Lamp Raven (Nurse Bee), Great Ram (Rhino), Old Mammoth. Living defences: Spine Worm, Cradle. Called: the Old Ewe (Brood Matron). The dead who follow him wear his mask.
 
-**The Fence**, five outlaws and no army. *Hires at most five, each a hero.* Harpooner, Grease Monk, Fuse Sister, Sage, Night Agent, Warden, Iron Sergeant. Called: a stolen Cruiser.
+**The Fence**, five outlaws and no army. *One to a slot, each a hero.* Harpooner, Grease Monk, Fuse Sister, Sage, Night Agent, Warden, Iron Sergeant. Called: a stolen Cruiser.
 
 **The Stoker**, nothing he builds is lost. *A machine that falls leaves its shell for 45 s. Relight gets it up again for half its copper and no oil.*
 
@@ -93,7 +93,7 @@ Guns: Lens (a laser), Spire (a lightning coil). Powers: Lance of Light (a pillar
 1. `data/commanders/<id>.json` and its id in `COMMANDER_IDS`. `names` is what he calls a kind, `says` his own sentence about it, `calls` his names for abilities, `bark` his word for bark.
 2. A rule only he has goes into `sim/mission_knacks.gd` under a key of his file (`husks`, `web`, `roots`), where an upgrade with the same key changes its numbers; its powers go there too. `view/mission_knacks.gd` draws them.
 3. The army in `tools/pixel/rich/army_<id>.py`; base, houses and guns in `army_homes.py`; a face in `portraits.py`. A unit nobody else has (the Borer) is an entry in a `*.missions.json` pack with `hatch`, so that a squad run never sells it, and its art goes by its own name.
-4. His town: `faces`, `rolls`, `nodes`, four `houses` and four `halls` in his file ([design.md](design.md#the-town)), drawn in `tools/pixel/rich/town_<id>.py`.
+4. His town: `faces`, `slots`, `nodes`, four `houses` and four `halls` in his file ([design.md](design.md#the-town)), drawn in `tools/pixel/rich/town_<id>.py`.
 5. The houses the scripted player builds in turn, `HOUSES` in `sim/mission_bot.gd`.
 
 ## Not done

@@ -923,9 +923,10 @@ func _ability() -> void:
 		if not _caster(board_at(_mouse)).is_empty():
 			mode = "cast"
 		return
+	var kind: String = lead.kind # a merge turns the lead into another
 	for id: int in selected:
-		var u := sim.find(id)
-		if u.kind == lead.kind and sim.can_use(u):
+		var u := sim.find(id) # gone when one before it merged with it
+		if not u.is_empty() and u.kind == kind and sim.can_use(u):
 			sim.cast(id)
 
 

@@ -20,8 +20,9 @@ const NODES := {
 }
 const WIDE := {"core": 3, "hall": 3, "house": 2, "gun": 1} # cells across; the bigger, the fewer of them
 const STURDY := {"hall": 1500, "house": 650} # their health
-const QUEUE := 5 # rolls waiting in the base at most
-const MATCH := 3 # so many of a kind on one roll come a rank higher
+const FIRST_WAVE := 10.0 # seconds until the formation comes in for the first time
+const CROWD := 0.15 # so many more of a kind come for every house of it past the first
+const ARMY := 180 # troops at most: a wave that would make it more waits outside
 const MAX_RANK := 3
 const SCRAP := 0.6 # share of its price a building gives back when it is taken down; all of it while it is unfinished
 const NEAR_ROAD := 1.7 # tiles round the Lantern's rails nothing may stand on
@@ -86,7 +87,7 @@ static func _own(who: Dictionary, of: String, e: Dictionary) -> void:
 ## JSON gives every number as a float. Those under these keys are counted with, so they become ints, all the way
 ## down; the rest stay as they are, or a whole number of seconds would divide like an int.
 static func _whole(v: Variant, key := "") -> Variant:
-	const COUNTED := ["copper", "oil", "more", "n", "max", "size", "levels", "day", "leg", "home", "units", "souls", "light", "heavy", "mix", "reels", "ranks", "beds"]
+	const COUNTED := ["copper", "oil", "more", "n", "max", "size", "levels", "day", "leg", "home", "units", "souls", "light", "heavy", "mix", "ranks", "beds", "up", "slot"]
 	if v is Dictionary:
 		for k: String in v:
 			v[k] = _whole(v[k], k if not (key in ["units", "mix"] and not v[k] is Dictionary) else key)

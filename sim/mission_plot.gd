@@ -249,22 +249,23 @@ static func goal(sim: RefCounted, b: Dictionary) -> Vector2:
 
 # --- the Lantern ---
 
-## Sent on its way, it rolls by day while a troop of ours is near and nobody else is. It docks at each beacon,
-## lights it and rests there till morning, then waits to be sent on; at the end of the rails it starts to burn.
+## It keeps to a timetable and waits for nobody: every day it leaves at the time the mission gives, rolls to the next
+## beacon, lights it and rests there till morning. At the end of the rails it starts to burn.
 static func _roll(sim: RefCounted) -> void:
 	var l: Dictionary = sim.lantern
 	l.was = l.pos
-	l.rolling = false
 	if l.has("fire"):
 		for b: Dictionary in sim.near(l.pos, l.fire.radius):
 			sim._hurt_bug(b, l.fire.dps * DT, DT)
-	if sim.phase != "day" or l.held:
+	if sim.phase == "last" or l.rests:
 		return
+	if not l.rolling:
+		if sim.phase != "day" or leaves_in(sim) > 0.0:
+			return
+		l.rolling = true
+		l.docked = -1
+		sim.events.append({"type": "leaves", "pos": l.pos})
 	var next := goal_way(sim)
-	if not escorted(sim) or blocked(sim):
-		return
-	l.rolling = true
-	l.docked = -1
 	l.way = minf(next, l.way + sim.plan.lantern.speed * DT)
 	l.pos = sim.on_way(l.way)
 	l.aim = (l.pos - l.was).angle() if l.pos != l.was else l.aim
@@ -275,11 +276,15 @@ static func _roll(sim: RefCounted) -> void:
 		if not sim.beacons[i].lit and is_equal_approx(sim.beacons[i].dock, next):
 			sim.beacons[i].lit = true
 			l.docked = i
-			l.held = true
 			l.rests = true
 			sim.events.append({"type": "lit", "i": i, "pos": sim.beacons[i].pos})
 			return
 	_burn(sim)
+
+
+## Seconds of the day until the Lantern leaves.
+static func leaves_in(sim: RefCounted) -> float:
+	return maxf(0.0, float(sim.plan.leaves[mini(sim.day, sim.plan.leaves.size()) - 1]) - sim.spent)
 
 
 ## Tiles along the rails to the next beacon that is dark, or to their end.
@@ -288,14 +293,6 @@ static func goal_way(sim: RefCounted) -> float:
 		if not b.lit:
 			return b.dock
 	return sim._road[-1]
-
-
-static func escorted(sim: RefCounted) -> bool:
-	return sim.units.any(func(u: Dictionary) -> bool: return u.pos.distance_to(sim.lantern.pos) <= sim.plan.lantern.near)
-
-
-static func blocked(sim: RefCounted) -> bool:
-	return sim.near(sim.lantern.pos, sim.plan.lantern.clear).any(func(b: Dictionary) -> bool: return not b.has("asleep"))
 
 
 static func beacons_lit(sim: RefCounted) -> int:

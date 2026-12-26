@@ -1,7 +1,7 @@
 {
   "name": "The Marshal",
   "title": "A line that does not break",
-  "rule": "Everyone he rolls lands by pod at the rally point, on any lit ground. Pods hit hard, and troops on Hold dig in.",
+  "rule": "The first slot leads the line: whoever is in it comes 50% stronger. Everyone lands by pod at the rally point. Pods hit hard, and troops on Hold dig in.",
   "color": "7f9bd1",
   "show": ["howitzer", "guard", "archer", "medic", "walker"],
   "names": {"archer": "Line Rifle", "guard": "Shieldman", "medic": "Field Surgeon", "flamer": "Blue Burner", "howitzer": "Siege Gun", "walker": "Strider", "war_engine": "The Great Organ"},
@@ -9,33 +9,26 @@
   "knows": ["entrench", "hot_pods"],
   "start": {"copper": 400, "oil": 0, "units": {"guard": 2, "archer": 4}},
   "core": {"kind": "citadel", "name": "Citadel", "hp": 4000},
-  "faces": {"guard": 2, "archer": 2},
-  "rolls": [
-    {"id": "muster", "name": "Muster", "icon": "icon_muster", "copper": 240, "time": 9, "reels": 3, "main": true,
-      "desc": "Everyone on the reels lands. Three of a kind come a rank higher."},
-    {"id": "heavy", "name": "Heavy Lift", "icon": "icon_heavy", "copper": 190, "oil": 60, "time": 11, "reels": 1, "faces": {"walker": 1, "howitzer": 1},
-      "desc": "One reel with nothing small on it."},
-    {"id": "straggler", "name": "Straggler", "icon": "icon_die", "copper": 75, "time": 5, "reels": 1,
-      "desc": "One reel of the Muster."}
-  ],
+  "faces": ["guard", "archer"],
+  "slots": {"start": 3, "max": 8, "every": 50, "first": ["guard", "archer", "archer"], "mods": [{"slot": 1, "power": 0.5}], "text": "Slot 1 comes 50% stronger."},
   "nodes": {"copper": "drill_rig", "oil": "oil_pump"},
   "houses": [
-    {"kind": "archer_range", "name": "Range", "copper": 120, "more": 30, "time": 8, "faces": {"archer": 1}},
-    {"kind": "infirmary", "name": "Infirmary", "copper": 120, "more": 30, "time": 8, "faces": {"medic": 1}},
-    {"kind": "fire_hall", "name": "Fire Hall", "copper": 130, "more": 30, "time": 8, "faces": {"flamer": 1}},
-    {"kind": "motor_pool", "name": "Motor Pool", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": {"walker": 0.3, "howitzer": 0.3}}
+    {"kind": "archer_range", "name": "Range", "copper": 120, "more": 30, "time": 8, "faces": ["archer"]},
+    {"kind": "infirmary", "name": "Infirmary", "copper": 120, "more": 30, "time": 8, "faces": ["medic"]},
+    {"kind": "fire_hall", "name": "Fire Hall", "copper": 130, "more": 30, "time": 8, "faces": ["flamer"]},
+    {"kind": "motor_pool", "name": "Motor Pool", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": ["walker", "howitzer"]}
   ],
   "halls": [
     {"kind": "smelter", "name": "Smelter", "copper": 280, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5},
-      "desc": "Miners and Pumps in its range work half as fast again."},
-    {"kind": "drill_yard", "name": "Drill Yard", "copper": 260, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34},
-      "desc": "One in three troops from the houses in its range comes a rank higher."},
-    {"kind": "war_room", "name": "War Room", "copper": 320, "oil": 80, "time": 14, "reels": 1,
-      "desc": "One more reel on every Muster."},
+      "desc": "Miners and Pumps in its range work 50% faster."},
+    {"kind": "drill_yard", "name": "Drill Yard", "copper": 260, "oil": 80, "time": 14, "slots": {"mods": [{"slot": 2, "up": 1}]},
+      "desc": "Slot 2 starts a rank higher."},
+    {"kind": "war_room", "name": "War Room", "copper": 320, "oil": 80, "time": 14, "slots": {"mods": [{"slot": 3, "more": 1.0}]},
+      "desc": "Slot 3 sends twice as many."},
     {"kind": "armory", "name": "Armory", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 4.5, "on": "gun", "more": 0.4}, "gives": ["weapons", "armor"],
       "desc": "All troops deal 15% more damage, and every hit on them does 1 less. Guns in its range deal 40% more."}
   ],
-  "roster": [{"kind": "guard"}, {"kind": "archer"}, {"kind": "medic"}, {"kind": "flamer"}, {"kind": "howitzer"}, {"kind": "walker"}],
+  "roster": [{"kind": "guard"}, {"kind": "archer"}, {"kind": "medic"}, {"kind": "flamer"}, {"kind": "howitzer", "rate": 0.5}, {"kind": "walker", "rate": 0.5}],
   "guns": [
     {"kind": "autogun", "name": "Autogun", "copper": 100, "time": 8, "hp": 450, "power": 1.3},
     {"kind": "mortar", "name": "Mortar", "copper": 150, "oil": 40, "time": 11, "hp": 500, "power": 1.3}

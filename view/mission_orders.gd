@@ -8,14 +8,14 @@ const Words := preload("res://view/words.gd")
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Rolls := preload("res://sim/mission_rolls.gd")
+const Slots := preload("res://sim/mission_slots.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Mission := preload("res://sim/mission.gd")
 const Settings := preload("res://view/settings.gd")
 
 const COLS := 4
 const PLACES := 16
-## The base's card: what it rolls, the houses that decide who comes, the great halls, and what there can be most of. Each row
+## The base's card: its slots, the houses that open more of them, the great halls, and what there can be most of. Each row
 ## of it is a row of the keyboard.
 const KEYS := [KEY_Q, KEY_E, KEY_R, KEY_T, KEY_Y, KEY_U, KEY_I, KEY_O, KEY_H, KEY_J, KEY_K, KEY_L, KEY_V, KEY_B, KEY_N, KEY_M]
 const HOUSES := 4 # the first place of each of those rows
@@ -23,14 +23,17 @@ const HALLS := 8
 const NODES := 12
 const GUNS := 14
 const FOOT := 12 # where a troop's abilities begin
-const LOT := 5 # what Shift orders at once
+const EMPTY := 12 # on the card of one slot: leave it empty
+const NEXT := 13
 const SHORT := {KEY_ESCAPE: "Esc", KEY_DELETE: "Del"}
-const WHY := {"copper": "Not enough copper", "oil": "Not enough oil", "room": "The queue is full", "beds": "No free bed: build a Safehouse",
-	"done": "Nobody left", "most": "There can be only one", "site": "Nothing can stand here", "time": "Not ready yet", "souls": "Not enough souls",
+const WHY := {"copper": "Not enough copper", "oil": "Not enough oil", "locked": "Build its house first",
+	"most": "There can be only one", "site": "Nothing can stand here", "time": "Not ready yet", "souls": "Not enough souls",
 	"energy": "Not enough energy", "none": "Not now"}
 const ASIDE := {"hold": 2, "ability": FOOT, "mode": FOOT + 1, "cross": FOOT + 2, "load": FOOT + 3} # where the squad's own buttons go
 
 var v: Node2D
+var slot := -1 # the slot of the formation the card is about
+var _of: Array = [] # what was selected when it was picked
 
 
 # --- what is on the card ---
@@ -38,6 +41,8 @@ var v: Node2D
 ## Everything on the card now: {place, action, key, title, text, icon or kind or glyph, copper, oil, time, why (it cannot
 ## be had now), said (more about that), n (on order, or standing), fill and wait (0 to 1), lit}.
 func buttons() -> Array:
+	if picking() and not v.m.over():
+		return _choices()
 	var led: Array = v.led()
 	if led.is_empty() or v.m.over():
 		return []
@@ -52,19 +57,14 @@ func buttons() -> Array:
 		"core":
 			return _base()
 		"lantern":
-			if v.m.phase != "day" or first.rests:
-				return []
-			var waits: bool = first.held
-			return [_button(0, "go", KEY_G, "Send it on" if waits else "Hold it here", "It rolls while a troop of yours is near and no zombie is.", {"icon": "icon_move" if waits else "icon_hold"})]
+			return []
 	return [_button(PLACES - 1, "scrap", KEY_DELETE, "Take down", "Gives back %s." % _sum(int(first.paid.copper * M.SCRAP), int(first.paid.oil * M.SCRAP)), {"icon": "icon_scrap", "glyph": "🏚️"})]
 
 
 func _base() -> Array:
 	var m: Mission = v.m
 	var out: Array = []
-	for r: Dictionary in m.who.rolls:
-		out.append(_roll(out.size(), r))
-	out.append(_button(3, "rally", KEYS[3], "Set the rally point", "Then click where troops should go.\nA right-click does the same.", {"icon": "icon_rally", "glyph": "🚩", "lit": v.mode == "rally"}))
+	out.append(_button(0, "slot:%d" % _open_first(), KEYS[0], "Change a slot", "Choose who comes in with every wave.", {"icon": "icon_army", "glyph": "🪖"}))
 	for row: Array in [["house", HOUSES], ["hall", HALLS], ["node", NODES], ["gun", GUNS]]:
 		var kinds := M.setups(m.who, row[0])
 		for i in kinds.size():
@@ -72,26 +72,97 @@ func _base() -> Array:
 	return out
 
 
-## A roll: what it costs, and in its tooltip how likely everything on its reels is.
-func _roll(i: int, r: Dictionary) -> Dictionary:
+# --- the slots ---
+
+## Whether the card is about one slot now. It lets go of it when something else is selected.
+func picking() -> bool:
+	if slot >= 0 and (slot >= Slots.count(v.m) or _of != v._chosen() or v.mode != ""):
+		slot = -1
+	return slot >= 0
+
+
+func pick(i: int) -> void:
+	slot = i if i != slot and i < Slots.count(v.m) else -1
+	v.mode = ""
+	_of = v._chosen().duplicate()
+
+
+## The slot to begin with: the first without anybody, but for a commander whom empty ones serve.
+func _open_first() -> int:
+	for i in Slots.count(v.m):
+		if v.m.core.slots[i].kind == "" and not v.m.who.slots.has("fuel"):
+			return i
+	return 0
+
+
+## Everybody who could be in the slot.
+func _choices() -> Array:
 	var m: Mission = v.m
-	var b := _button(i, "roll:" + r.id, KEYS[i], r.name, r.desc, {"icon": r.icon, "glyph": "🎲", "copper": r.copper, "oil": r.get("oil", 0), "time": r.time, "why": Rolls.bar(m, r.id)})
-	var n := Rolls.reels(m, r.id)
-	if n > 1 and n != r.reels:
-		b.title += " ×%d" % n
-	var all := Rolls.chances(m, r.id)
-	if not all.is_empty():
-		b.text += "\n" + ", ".join(all.map(func(c: Array) -> String: return "%s %d%%" % [face_name(c[0]), roundi(c[1] * 100.0)])) + "."
-	for q: Dictionary in m.core.queue:
-		if q.roll == r.id:
-			b.n += 1
-			b.fill = maxf(b.fill, q.t / q.time)
-	return b
+	var out: Array = []
+	var here: String = m.core.slots[slot].kind
+	for k: String in Slots.kinds(m):
+		var b := _button(out.size(), "fill:" + k, KEYS[out.size()], name_of(k), says_who(k), {"why": Slots.bar(m, slot, k), "lit": k == here})
+		if k == Slots.JOB:
+			b.icon = m.who.job.icon
+		else:
+			b.kind = k
+		if b.why == "locked":
+			b.said = "Build the %s first" % M.setup(m.who, Slots.house_of(m, k)).name
+		out.append(b)
+	out.append(_button(EMPTY, "fill:", KEY_DELETE, "Leave it empty", "Nobody comes from it.", {"icon": "icon_scrap", "glyph": "🗑️", "lit": here == ""}))
+	out.append(_button(NEXT, "slot:%d" % ((slot + 1) % Slots.count(m)), KEY_B, "Next slot", "", {"icon": "icon_move", "glyph": "➡️"}))
+	out.append(_button(PLACES - 1, "slot:%d" % slot, KEY_ESCAPE, "Back", "", {"icon": "icon_cancel", "glyph": "❌"}))
+	return out
 
 
-## What a reel can show, in a word.
-func face_name(what: String) -> String:
-	return v._name(what) if D.UNITS.has(what) else what.capitalize()
+func name_of(kind: String) -> String:
+	return v.m.who.job.name if kind == Slots.JOB else v._name(kind)
+
+
+func says_who(kind: String) -> String:
+	var m: Mission = v.m
+	if kind == Slots.JOB:
+		return Words.fill(m.who.job.text, m.who.job)
+	return Words.desc(kind) + ("" if m.who.has("gang") else "\n%s." % pace(M.roster(m.who, kind).get("rate", 1.0)))
+
+
+## How many come in, in words: "2 a wave", "1 every 3 waves".
+static func pace(n: float) -> String:
+	if n > 0.0 and n < 0.95:
+		var every := 1.0 / n
+		return "1 every %s waves" % Words.num(snappedf(every, 0.1))
+	return "%s a wave" % Words.num(snappedf(n, 0.1))
+
+
+const REASON := {"slot": "its place in the row", "breed": "neighbours of its kind", "fuel": "the empty slot after it", "chain": "the line before it",
+	"grow": "the waves it has kept its plant", "house": "more houses of its kind"}
+
+
+## The tooltip of slot `i`: [title, text].
+func slot_tip(i: int, o: Dictionary) -> Array:
+	var m: Mission = v.m
+	if o.kind == "":
+		return ["Slot %d" % (i + 1), "Empty. Click to choose who comes from it." ]
+	var out: Array = []
+	if o.shut:
+		out.append("Nobody comes: its %s is gone." % M.setup(m.who, Slots.house_of(m, o.kind)).name)
+	elif o.kind == Slots.JOB:
+		out.append(Words.fill(m.who.job.text, m.who.job))
+	elif m.who.has("gang"):
+		var g := Works.outlaw(m, o.kind)
+		var need := Slots.lesson(m, g) if not g.is_empty() else 0.0
+		if g.is_empty():
+			out.append("Comes with the next wave.")
+		elif need > 0.0:
+			out.append("%s in %d waves." % ["Gets the %s" % M.roster(m.who, o.kind).gear.name if g.rank > m.who.ranks else "Goes up a rank", maxi(1, ceili((need - g.xp) / (1.0 + o.more)))])
+		else:
+			out.append("Has learned everything.")
+	else:
+		out.append("Sends %s." % pace(o.n))
+	for w: Array in o.why:
+		if o.kind != Slots.JOB:
+			out.append({"more": "%d%% more" if not m.who.has("gang") else "Learns %d%% faster", "power": "%d%% stronger", "up": "%d rank higher"}[w[1]] % (w[2] if w[1] == "up" else roundi(w[2] * 100.0)) + ", for " + REASON[w[0]] + ".")
+	return ["Slot %d: %s" % [i + 1, name_of(o.kind)], "\n".join(out)]
 
 
 func _setup(place: int, kind: String) -> Dictionary:
@@ -111,35 +182,19 @@ func says(kind: String) -> String:
 		"gun":
 			return Words.desc(kind) if e.has("unit") else Words.fill(Words.TURRET[kind], {"turret": kind})
 		"house":
-			var out: Array = [e.desc] if e.has("desc") else []
-			if e.has("beds"):
-				out.append("A bed for one more outlaw. %d of %d are taken." % [m.gang.size(), Works.beds(m)])
-			for id: String in feeds(e):
-				out.append(change(id, e.faces))
+			var out: Array = []
+			var n := Works.opens(m, kind)
+			if n > 0:
+				out.append("Opens a slot. %d of %d are open." % [Slots.count(m), m.core.slots.size()] if Slots.count(m) < m.core.slots.size() else "All %d slots are open." % m.core.slots.size())
+			if not e.faces.is_empty():
+				var who := " and ".join(e.faces.map(name_of))
+				out.append("Lets you put %s in a slot." % who)
+				if n > 0 and not m.who.has("gang"):
+					out.append("Each one after the first: %d%% more of them." % roundi(M.CROWD * 100.0))
+			if e.has("desc"):
+				out.append(e.desc)
 			return "\n".join(out)
 	return e.get("desc", "")
-
-
-## The rolls whose reels a house has faces for, those that come to the same thing told once.
-func feeds(e: Dictionary) -> Array:
-	var out: Array = v.m.who.rolls.filter(func(r: Dictionary) -> bool: return e.has("faces") and Rolls.feeds(e, r) and (e.has("on") or r.get("main", false)))
-	return out.map(func(r: Dictionary) -> String: return r.id)
-
-
-## How likely these faces are on a roll now, and with one more house that has them: "Archers 50%, then 60%".
-func change(id: String, faces: Dictionary) -> String:
-	var m: Mission = v.m
-	var share := func(all: Array) -> int:
-		return roundi(all.reduce(func(sum: float, c: Array) -> float: return sum + (c[1] if faces.has(c[0]) else 0.0), 0.0) * 100.0)
-	var draws: bool = Rolls.entry(m, id).has("draws")
-	var there: Array = Rolls.chances(m, id).map(func(c: Array) -> String: return c[0])
-	var more := {}
-	for k: String in faces:
-		if not draws or k in there:
-			more[k] = faces[k]
-	if more.is_empty():
-		return "Nothing on a %s now." % Rolls.entry(m, id).name
-	return "%s on a %s: %d%%, then %d%%." % [" or ".join(more.keys().map(face_name)), Rolls.entry(m, id).name, share.call(Rolls.chances(m, id)), share.call(Rolls.chances(m, id, more))]
 
 
 func _button(place: int, action: String, key: int, title: String, text: String, more := {}) -> Dictionary:
@@ -196,7 +251,7 @@ func press(action: String) -> bool:
 	var what := action.get_slice(":", 0)
 	var rest := action.substr(what.length() + 1)
 	match what:
-		"move", "attack", "patrol", "rally":
+		"move", "attack", "patrol":
 			v.mode = what
 		"stop":
 			m.order(v.selected, "stop")
@@ -218,25 +273,20 @@ func press(action: String) -> bool:
 				v.picked_kind = rest
 			else:
 				v.hud.refuse(why)
-		"roll":
-			_order(func() -> bool: return m.roll_for(rest), Rolls.bar(m, rest))
+		"slot":
+			pick(int(rest))
+		"fill":
+			var why := Slots.bar(m, slot, rest)
+			if why == "":
+				m.fill(slot, rest)
+				slot = -1
+			else:
+				v.hud.refuse(why)
 		"scrap", "undo":
 			_take_down()
-		"go":
-			v._go()
 		_:
 			return false
 	return true
-
-
-## Gives an order, or as many as go with Shift; says why when not even the first does.
-func _order(give: Callable, why: String) -> void:
-	if why != "":
-		v.hud.refuse(why)
-		return
-	for i in LOT if v.shifted else 1:
-		if not give.call():
-			break
 
 
 func _ability() -> void:
@@ -257,19 +307,10 @@ func _take_down() -> void:
 		_paid_back(t.pos, func() -> bool: return v.m.scrap(t.id))
 
 
-## Takes back order `i` of the base.
-func drop(i: int) -> void:
-	_paid_back(v.m.core.pos, func() -> bool: return v.m.cancel(i))
-
-
-## A right-click on a button takes back the last such order.
+## A right-click on a slot empties it.
 func take_back(action: String) -> void:
-	var queue: Array = v.m.core.queue
-	for i in range(queue.size() - 1, -1, -1):
-		var q: Dictionary = queue[i]
-		if not q.has("got") and action == "roll:" + q.roll:
-			drop(i)
-			return
+	if action.begins_with("slot:") and not v.m.over():
+		v.m.fill(int(action.get_slice(":", 1)), "")
 
 
 ## Runs `give`, and shows over `at` what it gave back.

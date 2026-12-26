@@ -25,7 +25,7 @@ Measured in the game's own loop on an M3 Pro, everyone fighting on one open fiel
 
 ## Missions
 
-A mission runs on a map of 96 by 96 cells, with about 230 sleepers standing on it. Measured in the game's loop on the same machine: 80 to 118 fps in the heaviest nights (118 units and 65 zombies; or 92 units and 209 zombies on the map).
+A mission runs on a map of 96 by 96 cells, with about 230 sleepers standing on it. Measured in the game's loop on the same machine: 80 to 118 fps in the heaviest nights (118 units and 65 zombies; or 92 units and 209 zombies on the map). With the formation armies are twice as big: 56 fps with 182 troops and 134 zombies, a tick of 12 ms. That is why an army stops at 180 (`ARMY` in `sim/mission_defs.gd`). The fog is worked out five times a second, 1.1 ms each.
 
 - The ground is one picture, painted beforehand. Only the lamps are drawn by the game, sorted among the troops.
 - Bodies find their way with the engine's own A* (`AStarGrid2D`, 0.05 ms a path) and keep it (`lead` in `sim/mission.gd`); a flow field in script would take 75 ms for this map.

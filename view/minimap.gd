@@ -35,6 +35,8 @@ func draw(ui: Node2D, box: Rect2) -> void:
 	rect = Rect2(room.get_center() - Vector2(sim.size) * k / 2.0, Vector2(sim.size) * k)
 	if _ground != null:
 		ui.draw_texture_rect(_ground, rect, false)
+	if v.fog.picture != null:
+		ui.draw_texture_rect(v.fog.picture, rect, false)
 	var dot := func(p: Vector2, n: float, col: Color) -> void:
 		ui.draw_rect(Rect2(rect.position + p * k - Vector2.ONE * n / 2.0, Vector2.ONE * n), col)
 	for l: Array in sim.lights():
@@ -45,6 +47,8 @@ func draw(ui: Node2D, box: Rect2) -> void:
 		if t.get("of", "") != "lantern":
 			dot.call(t.pos, {"core": 8.0, "hall": 5.0, "house": 4.0, "node": 2.0}.get(t.get("of", ""), 3.0), COPPER if t.get("of", "") == "node" else HOUSE)
 	for b: Dictionary in sim.bugs:
+		if not v.fog.sees(b.pos):
+			continue
 		dot.call(b.pos, 2.0 if b.has("asleep") else 2.6, ASLEEP if b.has("asleep") else THEIRS)
 	for u: Dictionary in sim.units:
 		dot.call(u.pos, 3.0, OURS)

@@ -25,7 +25,7 @@ void fragment() {
 		lit = max(lit, 1.0 - length(d) / r);
 	}
 	float band = clamp(floor(lit * 13.0) + 1.0, 0.0, 5.0);
-	COLOR = band >= 5.0 ? vec4(warm.rgb, 0.05 * dark) : vec4(night.rgb, (0.80 - 0.155 * band) * dark);
+	COLOR = band >= 5.0 ? vec4(warm.rgb, 0.05 * dark) : vec4(night.rgb, (0.18 - 0.036 * band) * dark);
 }
 """
 

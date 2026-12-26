@@ -1,9 +1,9 @@
 extends SceneTree
 ## Renders a mission and saves a PNG.
 ## godot --path . -s tools/mission_shot.gd -- out.png [commander] [seconds] [from=FILE.sav] [zoom=Z] [at=X,Y] [mouse=X,Y]
-##   [select=army|core|node|house|hall|gun|lantern|KIND,...] [watch=beacon] [mode=power:0|place:KIND|rally|patrol|...] [order=ROLL,...] [build=KIND:N,...] [spin=0..1]
+##   [select=army|core|node|house|hall|gun|lantern|KIND,...] [watch=beacon] [mode=power:0|place:KIND|patrol|...] [form=KIND,...] [slot=N] [build=KIND:N,...]
 ##   [group=N:SELECT/...] [refuse=WHY] [rich=1] [win=WxH] [level=N] [say=0]
-## `order` puts rolls on order, `build` sets up so many of a kind where the scripted player would, `spin` turns the first roll that far, `group` sets control groups, `rich` hands out copper and oil.
+## `form` puts kinds into the slots, nothing between two commas for an empty one, `slot` opens the card of one (from 0), `build` sets up so many of a kind where the scripted player would, `group` sets control groups, `rich` hands out copper and oil.
 ## The scripted player plays `seconds` of it first, or on from a state tools/mission_trace.gd saved (`from`).
 ## `-- out.png brief [pick=COMMANDER]` is the page where one is picked.
 
@@ -92,14 +92,11 @@ func _initialize() -> void:
 	for g: String in opts.get("group", "").split("/", false):
 		v.groups[int(g.get_slice(":", 0))] = _picked(v, g.get_slice(":", 1))
 	v._choose(_picked(v, opts.get("select", "")))
-	for what: String in opts.get("order", "").split(",", false):
-		v.hud.orders.press("roll:" + what)
-	if opts.has("spin") and not m.core.queue.is_empty():
-		var q: Dictionary = m.core.queue[0]
-		m.step()
-		q.t = q.time * float(opts.spin) - m.DT
-		m.step()
-		v._take_events()
+	var form: PackedStringArray = opts.get("form", "").split(",")
+	for i in form.size() if opts.has("form") else 0:
+		m.fill(i, form[i])
+	if opts.has("slot"):
+		v.hud.orders.pick(int(opts.slot))
 	match opts.get("watch", ""):
 		"beacon": v.watched = v.CRYSTAL - 10
 	if opts.has("refuse"):

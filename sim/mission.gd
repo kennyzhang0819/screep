@@ -1,13 +1,13 @@
 extends "res://sim/squad.gd"
 ## A mission: one commander, one big map to build a town on, and a script of days and nights, on the squad's own
 ## rules for bodies, orders, abilities and zombies. The map is a single room, so nobody is shut in.
-## Commands on top of the squad's: roll_for, cancel, place, scrap, power, set_rally, hold_lantern. The rest lives in
-## mission_works.gd (the town), mission_rolls.gd (whom the base rolls), mission_plot.gd (the script), mission_powers.gd and
+## Commands on top of the squad's: fill, place, scrap, power, set_rally. The rest lives in
+## mission_works.gd (the town), mission_slots.gd (the formation that comes in), mission_plot.gd (the script), mission_powers.gd and
 ## mission_knacks.gd (what only one commander does).
 
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Rolls := preload("res://sim/mission_rolls.gd")
+const Slots := preload("res://sim/mission_slots.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Knacks := preload("res://sim/mission_knacks.gd")
@@ -29,6 +29,7 @@ var lantern := {} # and the Lantern, with `way`, how far along the rails it is
 var beacons: Array = [] # {pos, dock (tiles along the rails), light, lit}
 var known := {} # upgrade id -> its level
 var gang: Array = [] # outlaws and heroes that come back, {kind, id, rank, back}
+var off_duty := {} # outlaws out of the row, kind -> what they were in the gang
 var souls := 0.0
 var gathered := 0.0 # souls in the whole mission
 var waits := PackedFloat64Array() # seconds until each power can be used again
@@ -75,6 +76,7 @@ func begin(commander: String, mission := M.FIRST_MISSION, difficulty := 1, game_
 	_lay()
 	state = "wave" # the squad's rules for battle hold from start to end
 	Works.open(self)
+	Slots.open(self)
 	Powers.open(self)
 	Knacks.open(self)
 	Plot.open(self)
@@ -517,13 +519,9 @@ func order(ids: Array, type: String, at := Vector2.ZERO, target := -1, queue := 
 	super(ids, type, at, target, queue)
 
 
-## Rolls for troops in the base.
-func roll_for(id: String) -> bool:
-	return Rolls.roll(self, id)
-
-
-func cancel(i: int) -> bool:
-	return Rolls.cancel(self, i)
+## Puts a kind into a slot of the formation, or "" to leave it empty.
+func fill(i: int, kind: String) -> bool:
+	return Slots.fill(self, i, kind)
 
 
 ## Sets up a building at `at`, or close by when that spot is taken; with `exact` there or nowhere.
@@ -539,14 +537,9 @@ func power(i: int, at := Vector2.ZERO) -> bool:
 	return Powers.use(self, i, at)
 
 
-## Where troops go: a point, or the Lantern when `at` is INF.
-func set_rally(at := Vector2.INF) -> void:
-	Works.set_rally(self, at)
-
-
-## The Lantern waits where it is until told to go on. At a beacon it cannot be sent before the next morning.
-func hold_lantern(yes: bool) -> void:
-	lantern.held = yes or lantern.rests
+## Where troops go: a point, whoever of ours has the id `on`, wherever they go, or the Lantern with neither.
+func set_rally(at := Vector2.INF, on := -1) -> void:
+	Works.set_rally(self, at, on)
 
 
 # --- the tick ---
@@ -569,7 +562,7 @@ func step() -> void:
 	Knacks.tick(self)
 	_move_units()
 	Works.tick(self)
-	Rolls.tick(self)
+	Slots.tick(self)
 	# Sleepers wake before anybody can touch them, so the pushing leaves them out.
 	var all := bugs
 	bugs = all.filter(func(b: Dictionary) -> bool: return not b.has("asleep"))

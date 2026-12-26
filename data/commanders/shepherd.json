@@ -1,7 +1,7 @@
 {
   "name": "The Shepherd",
   "title": "The dead get up for him",
-  "rule": "Every zombie that falls is a soul, and souls, not time, pay for his powers. His beasts come in litters.",
+  "rule": "His herd breeds: a slot next to one with the same beast sends 50% more, and his waves come faster than anyone's. Every zombie that falls is a soul, and souls pay for his powers.",
   "color": "e0b25c",
   "show": ["rhino", "wolf", "husk_shepherd", "quillback", "nurse"],
   "names": {"wolf": "Hound", "puffer": "Lamb", "quillback": "Thornback", "rhino": "Great Ram", "nurse": "Lamp Raven", "mammoth": "Old Mammoth", "whip_worm": "Spine Worm", "nest": "Cradle", "brood_matron": "The Old Ewe", "husk_shepherd": "The Shepherd"},
@@ -9,33 +9,26 @@
   "hero": {"kind": "husk_shepherd", "at": 1.0, "back": 40, "levels": [120, 420], "hp": 2.2, "text": "Leads from the front. Zombies that fall near him get up on his side."},
   "start": {"copper": 400, "oil": 0, "units": {"wolf": 4}},
   "core": {"kind": "warren", "name": "Great Warren", "hp": 4000},
-  "faces": {"wolf": 2, "quillback": 2},
-  "rolls": [
-    {"id": "litter", "name": "Litter", "icon": "icon_muster", "copper": 210, "time": 9, "reels": 3, "main": true,
-      "desc": "A litter for every reel: hounds come in twos, lambs in threes. Three of a kind come a rank higher."},
-    {"id": "great", "name": "Great Beast", "icon": "icon_heavy", "copper": 200, "oil": 50, "time": 11, "reels": 1, "faces": {"rhino": 3, "mammoth": 1},
-      "desc": "One reel with nothing small on it."},
-    {"id": "runt", "name": "Runts", "icon": "icon_die", "copper": 65, "time": 5, "reels": 1,
-      "desc": "One reel of the Litter."}
-  ],
+  "faces": ["wolf", "quillback"],
+  "slots": {"start": 4, "max": 10, "every": 40, "first": ["wolf", "wolf", "quillback", "quillback"], "breed": 0.5, "text": "A slot sends 50% more for every neighbour with the same beast."},
   "nodes": {"copper": "grub_hole", "oil": "bile_pump"},
   "houses": [
-    {"kind": "kennel", "name": "Kennel", "copper": 110, "more": 25, "time": 8, "faces": {"wolf": 1}},
-    {"kind": "puffer_pit", "name": "Puffer Pit", "copper": 110, "more": 25, "time": 8, "faces": {"puffer": 1}},
-    {"kind": "nurse_comb", "name": "Nurse Comb", "copper": 120, "more": 30, "time": 8, "faces": {"nurse": 1}},
-    {"kind": "great_den", "name": "Great Den", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": {"rhino": 0.45, "mammoth": 0.15}}
+    {"kind": "kennel", "name": "Kennel", "copper": 110, "more": 25, "time": 8, "faces": ["wolf"]},
+    {"kind": "puffer_pit", "name": "Puffer Pit", "copper": 110, "more": 25, "time": 8, "faces": ["puffer"]},
+    {"kind": "nurse_comb", "name": "Nurse Comb", "copper": 120, "more": 30, "time": 8, "faces": ["nurse"]},
+    {"kind": "great_den", "name": "Great Den", "copper": 180, "oil": 50, "more": 40, "time": 10, "faces": ["rhino", "mammoth"]}
   ],
   "halls": [
     {"kind": "milk_den", "name": "Milk Den", "copper": 260, "oil": 40, "time": 14, "ring": {"reach": 4.5, "on": "node", "more": 0.5},
-      "desc": "Miners and Pumps in its range work half as fast again."},
-    {"kind": "scent_post", "name": "Scent Post", "copper": 250, "oil": 80, "time": 14, "ring": {"reach": 4.5, "on": "house", "rank": 0.34},
-      "desc": "One in three litters from the houses in its range comes a rank higher."},
-    {"kind": "brood_pit", "name": "Brood Pit", "copper": 300, "oil": 80, "time": 14, "reels": 1,
-      "desc": "One more reel on every Litter."},
+      "desc": "Miners and Pumps in its range work 50% faster."},
+    {"kind": "scent_post", "name": "Scent Post", "copper": 250, "oil": 80, "time": 14, "slots": {"every": 32},
+      "desc": "Waves come every 32 s, not every 40."},
+    {"kind": "brood_pit", "name": "Brood Pit", "copper": 300, "oil": 80, "time": 14, "slots": {"breed": 0.75},
+      "desc": "A slot sends 75% more for every neighbour with the same beast, not 50%."},
     {"kind": "bone_altar", "name": "Bone Altar", "copper": 280, "oil": 90, "time": 14, "ring": {"reach": 9.0, "on": "dead", "more": 1.0}, "gives": ["weapons", "armor"],
       "desc": "All beasts and husks deal 15% more damage, and every hit on them does 1 less. Zombies that fall in its range are worth twice the souls."}
   ],
-  "roster": [{"kind": "wolf", "n": 2}, {"kind": "puffer", "n": 3}, {"kind": "quillback"}, {"kind": "rhino"}, {"kind": "nurse"}, {"kind": "mammoth"}],
+  "roster": [{"kind": "wolf"}, {"kind": "puffer", "rate": 1.5}, {"kind": "quillback", "rate": 0.7}, {"kind": "rhino", "rate": 0.4}, {"kind": "nurse", "rate": 0.6}, {"kind": "mammoth", "rate": 0.2}],
   "guns": [
     {"unit": "whip_worm", "name": "Spine Worm", "copper": 90, "time": 9},
     {"unit": "nest", "name": "Cradle", "copper": 140, "oil": 30, "time": 12}

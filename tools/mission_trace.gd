@@ -36,7 +36,7 @@ func _initialize() -> void:
 		sim.step()
 		worst = maxi(worst, Time.get_ticks_usec() - t)
 		for e: Dictionary in sim.events:
-			if e.type in ["night", "dawn", "lit", "raid", "bonus", "bonus_won", "bonus_lost", "last", "boss", "fallen", "over", "rank"] or e.type == "rolled" and e.match != "":
+			if e.type in ["night", "dawn", "lit", "raid", "bonus", "bonus_won", "bonus_lost", "last", "boss", "fallen", "over", "rank"]:
 				said.append("%s%s" % [e.type, ":" + str(e.get("id", e.get("kind", e.get("i", "")))) if e.has("id") or e.has("kind") or e.has("i") else ""])
 		sim.events.clear()
 		if opts.has("save") and (sim.tick % (120 * Mission.TICK_HZ) == 0 or said.size() > 0 and said[-1].get_slice(":", 0) in ["night", "dawn", "last", "boss"] and sim.spent < 0.1):

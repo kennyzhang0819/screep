@@ -1,13 +1,13 @@
 extends SceneTree
 ## Missions: the map and the data, the works, the script, the powers, then the controls through the real view.
-## godot --headless --path . -s tests/mission_check.gd                 (`-- part=data`, `works`, `plot`, `powers`, `view`: shares to run side by side)
+## godot --headless --path . -s tests/mission_check.gd                 (`-- part=data`, `works`, `plot`, `powers`, `controls`, `hud`, `casts`: shares to run side by side)
 ## godot --headless --path . -s tests/mission_check.gd -- full [commander]   (the scripted player's whole mission, 1 to 3 minutes each)
 
 const Mission := preload("res://sim/mission.gd")
 const M := preload("res://sim/mission_defs.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Rolls := preload("res://sim/mission_rolls.gd")
+const Slots := preload("res://sim/mission_slots.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Knacks := preload("res://sim/mission_knacks.gd")
@@ -48,8 +48,8 @@ func _initialize() -> void:
 	if part in ["", "works"]:
 		check_nodes()
 		check_ground()
-		check_rolls()
-		check_houses()
+		check_slots()
+		check_rows()
 		check_halls()
 		check_guns()
 		check_gang()
@@ -67,11 +67,14 @@ func _initialize() -> void:
 		check_shells()
 		check_webs()
 		check_roots()
-	if part in ["", "view"]:
+	if part in ["", "view", "controls"]:
 		check_armies()
 		await check_app()
 		await check_controls()
+	if part in ["", "view", "hud"]:
 		await check_hud()
+	if part in ["", "view", "casts"]:
+		await check_casts()
 	if "full" in args:
 		var named: Array = M.COMMANDER_IDS.filter(func(id: String) -> bool: return id in args)
 		for id: String in named if not named.is_empty() else M.COMMANDER_IDS:
@@ -139,18 +142,10 @@ func build(sim: Mission, kind: String, at: Vector2) -> Dictionary:
 	return t
 
 
-## A roll that spins at once and is not paid for.
-func spin(sim: Mission, id: String) -> Dictionary:
-	var q := {"roll": id, "t": 0.0, "time": 1.0, "copper": 0, "oil": 0}
-	Rolls.spin(sim, q)
-	return q
-
-
-func share(sim: Mission, id: String, kind: String) -> float:
-	for c: Array in Rolls.chances(sim, id):
-		if c[0] == kind:
-			return c[1]
-	return 0.0
+## Has the next wave come in, and gives everybody who came with it time to land.
+func wave(sim: Mission, rest := 3.0) -> void:
+	sim.core.wave = 0.0
+	run(sim, rest)
 
 
 # --- the data and the map ---
@@ -223,20 +218,22 @@ func check_data() -> void:
 		for p: Dictionary in c.powers:
 			words.append(Words.fill(p.text, p))
 			expect(Rich.has(p.get("icon", "")) or Rich.has(p.get("kind", "")), "%s: %s has a picture" % [id, p.name])
-		expect(c.rolls.size() == 3, "%s: three rolls" % id)
-		for r: Dictionary in c.rolls:
-			expect(Rich.has(r.icon) and r.copper > 0 and r.time > 0 and r.reels > 0, "%s: %s has a picture and a price" % [id, r.name])
-			for k: String in r.get("faces", {}):
-				expect(not M.roster(c, k).is_empty() or r.has("pays"), "%s: %s on %s is on the roster" % [id, k, r.name])
+		var row: Dictionary = c.slots
+		expect(row.start >= 2 and row.max > row.start and row.every >= 20 and row.first.size() <= row.start and row.text != "", "%s: a row of slots" % id)
+		expect(["breed", "fuel", "chain", "grow", "lessons"].any(func(k: String) -> bool: return row.has(k)) or not row.get("mods", []).is_empty(), "%s: a rule of his own for it" % id)
+		for k: String in c.faces + row.first:
+			expect(k == "" or not M.roster(c, k).is_empty(), "%s: %s is on the roster" % [id, k])
+		for e: Dictionary in c.roster:
+			expect(e.kind in c.faces or c.houses.any(func(h: Dictionary) -> bool: return e.kind in h.get("faces", [])), "%s: something lets %s in" % [id, e.kind])
 		expect(M.setups(c, "node").size() == 2 and M.setups(c, "house").size() == 4 and M.setups(c, "hall").size() == 4 and M.setups(c, "gun").size() == 2, "%s: everything he builds has a place on the card" % id)
 		for of: String in ["node", "house", "hall", "gun"]:
 			for kind: String in M.setups(c, of):
 				var b: Dictionary = M.setup(c, kind)
 				expect(b.copper > 0 and b.time > 0 and b.hp > 0 if not b.has("unit") else b.copper > 0, "%s: %s has a price" % [id, b.name])
 				expect(b.wide == {"node": b.wide, "house": 2, "hall": 3, "gun": 1}[of] and (b.has("max") == (of == "hall")), "%s: %s is as big as it is rare" % [id, b.name])
-				expect(of in ["node", "gun"] or ["faces", "beds", "ring", "reels", "gives"].any(func(k: String) -> bool: return b.has(k)), "%s: %s does something" % [id, b.name])
-				for k: String in b.get("faces", {}):
-					expect(not M.roster(c, k).is_empty() or k in ["copper", "oil"], "%s: %s from %s is on the roster" % [id, k, b.name])
+				expect(of in ["node", "gun"] or ["faces", "beds", "ring", "slots", "gives"].any(func(k: String) -> bool: return b.has(k)), "%s: %s does something" % [id, b.name])
+				for k: String in b.get("faces", []):
+					expect(not M.roster(c, k).is_empty() or k == Slots.JOB and c.has("job"), "%s: %s from %s is on the roster" % [id, k, b.name])
 				for up: String in b.get("gives", []):
 					expect(not M.upgrade(c, up).is_empty(), "%s: %s is something to know" % [id, up])
 				expect(Rich.has(kind), "%s: %s is drawn" % [id, kind])
@@ -244,7 +241,7 @@ func check_data() -> void:
 					expect(Rich._info[kind].n <= b.wide * 16, "%s: %s stands on its own ground (%d)" % [id, b.name, Rich._info[kind].n])
 		for kind: String in [c.core.kind] + c.show:
 			expect(Rich.has(kind), "%s: %s is drawn" % [id, kind])
-		for name: String in [c.name, c.core.name] + (c.rolls + c.houses + c.halls + c.guns).map(func(g: Dictionary) -> String: return g.name):
+		for name: String in [c.name, c.core.name] + (c.houses + c.halls + c.guns).map(func(g: Dictionary) -> String: return g.name):
 			for ch in name:
 				expect(ch == " " or Letters.glyphs(false).at.has(ch), "%s can be written in the pixel font" % name)
 	for b: Dictionary in M.MISSIONS[M.FIRST_MISSION].bonuses:
@@ -419,6 +416,7 @@ func check_ground() -> void:
 	# The base walled in: whoever comes out of it comes out beyond the wall.
 	var b := fresh("shepherd")
 	b.copper = 90000
+	b.core.wave = 999.0
 	for y in range(-3, 4):
 		for x in range(-3, 4):
 			if maxi(absi(x), absi(y)) == 3:
@@ -429,86 +427,140 @@ func check_ground() -> void:
 	expect(maxf(absf(u.pos.x - b.core.pos.x), absf(u.pos.y - b.core.pos.y)) > 3.0 and b.leads_out(Vector2i(u.pos.floor())), "nobody is born walled in (%s)" % (u.pos - b.core.pos))
 
 
-## What the base rolls: the price, the odds, three of a kind, where they go, and the queue.
-func check_rolls() -> void:
+## The formation: it comes in by itself, over and over, and houses open it up.
+func check_slots() -> void:
 	var sim := fresh()
-	sim.copper = 3000
-	sim.oil = 1000
 	var had := troops(sim)
-	expect(sim.roll_for("muster") and sim.copper == 2760, "a muster costs its price")
-	expect(not sim.roll_for("litter") and not sim.roll_for("citadel"), "nobody rolls what is not his")
-	expect(wait(sim, 13.0, func() -> bool: return troops(sim) == had + 3), "and everyone on its three reels lands")
+	expect(Slots.count(sim) == 3 and Slots.row(sim).map(func(o: Dictionary) -> String: return o.kind) == ["guard", "archer", "archer"], "a mission opens with three slots, and somebody in each")
+	var paid := sim.copper
+	expect(wait(sim, M.FIRST_WAVE + 3.0, func() -> bool: return troops(sim) == had + 3), "the first wave comes by itself")
+	expect(sim.copper < paid + 150 and sim.copper >= paid, "and costs nothing")
+	expect(wait(sim, Slots.every(sim) + 3.0, func() -> bool: return troops(sim) == had + 6), "and so does the next")
+	expect(sim.fill(0, "archer") and not sim.fill(0, "medic") and Slots.bar(sim, 0, "medic") == "locked", "a slot takes whom one has the house for")
+	expect(not sim.fill(3, "archer") and not sim.fill(0, "wolf") and not sim.fill(-1, "archer"), "but no slot that is shut, and nobody else's")
+	var ward := build(sim, "infirmary", sim.core.pos + Vector2(4.0, -6.0))
+	expect(Slots.count(sim) == 4 and sim.fill(3, "medic"), "a house opens a slot and lets its own in")
+	wave(sim)
+	expect(kinds(sim, "medic").size() == 1, "who then come")
+	expect(sim.fill(1, "") and sim.core.slots[1].kind == "", "a slot can be left empty")
+	had = troops(sim)
+	wave(sim)
+	expect(troops(sim) == had + 3, "and sends nobody")
+	build(sim, "infirmary", sim.core.pos + Vector2(6.0, -6.0))
+	expect(is_equal_approx(Slots.row(sim)[3].n, 1.0 + M.CROWD), "a second house of a kind has more of them come")
+	for t: Dictionary in sim.turrets.filter(func(t: Dictionary) -> bool: return t.kind == "infirmary"):
+		sim.scrap(t.id)
+	expect(Slots.count(sim) == 3 and sim.find(ward.id).is_empty(), "without its house the slot is shut again")
+	sim.core.slots[2].kind = "medic"
+	expect(Slots.row(sim)[2].shut and Slots.row(sim)[2].n == 0.0, "and nobody comes whose house is gone")
+	sim.fill(2, "archer")
+	# Where they go.
 	var spot: Vector2 = sim.core.pos + Vector2(4.0, 9.0)
 	sim.set_rally(spot)
-	sim.roll_for("heavy")
-	run(sim, 14.0)
-	expect(sim.units[-1].kind in ["walker", "howitzer"] and sim.units[-1].pos.distance_to(spot) < 2.5, "a pod comes down at the rally point")
+	wave(sim)
+	expect(sim.units[-1].pos.distance_to(spot) < 3.0, "a pod comes down at the rally point")
 	sim.set_rally(sim.nest)
-	expect(sim.lit(Works.rally_point(sim)), "never in the dark")
-	sim.set_rally()
-	for i in 9:
-		sim.roll_for("straggler")
-	expect(sim.core.queue.size() == M.QUEUE, "the base takes %d rolls" % M.QUEUE)
+	expect(Works.rally_point(sim) == sim.nest and sim.lit(Works.pod_point(sim)), "never in the dark: they walk the rest")
+	var guide: Dictionary = sim._add_unit("archer", spot, 1)
+	sim.set_rally(spot, guide.id)
+	guide.pos = spot + Vector2(3, 0)
 	run(sim, 0.1)
-	var before := sim.copper
-	expect(not sim.cancel(0) and sim.cancel(4) and sim.copper == before + 75, "one taken back is paid back, but not the one that spins")
-	# The odds, and three of a kind.
-	var seen := {}
-	var matched := 0
-	for i in 3000:
-		var q := spin(sim, "muster")
-		for g: Dictionary in q.got:
-			seen[g.kind] = seen.get(g.kind, 0) + 1
-		if q.has("match"):
-			matched += 1
-			expect(q.got.all(func(g: Dictionary) -> bool: return g.kind == q.match and g.up == 1), "three of a kind come a rank higher")
-	expect(seen.size() == 2 and absf(seen.archer / 9000.0 - 0.5) < 0.03, "a base has guards and archers of its own, as many of each (%s)" % seen)
-	expect(absf(matched / 3000.0 - 0.25) < 0.04, "with only two kinds one muster in four is a match (%d)" % matched)
-	expect(Rolls.chances(sim, "muster") == [["archer", 0.5], ["guard", 0.5]], "and are told as they are (%s)" % [Rolls.chances(sim, "muster")])
-	var q := spin(sim, "muster")
-	for g: Dictionary in q.got:
-		g.merge({"kind": "guard", "up": 1}, true)
-	Rolls._land(sim, q)
-	run(sim, 3.0)
-	expect(sim.units.slice(-3).all(func(u: Dictionary) -> bool: return u.kind == "guard" and u.rank == 2), "they land with their rank")
-	var b := fresh("shepherd")
-	var n := kinds(b, "wolf").size()
-	var litter := spin(b, "litter")
-	litter.got = [{"kind": "wolf", "up": 0, "from": -1}, {"kind": "wolf", "up": 1, "from": -1}, {"kind": "puffer", "up": 0, "from": -1}]
-	Rolls._land(b, litter)
-	run(b, 0.1)
-	expect(kinds(b, "wolf").size() == n + 4 and kinds(b, "puffer").size() == 3, "wolves come in twos and puffers in threes, out of the warren")
-	expect(kinds(b, "wolf").filter(func(u: Dictionary) -> bool: return u.rank == 2).size() == 2 and kinds(b, "wolf")[-1].order.type == "attack_move", "a whole litter comes a rank higher, and all run to the front")
-
-
-## Houses: each puts its own on the reels, and beasts come out of the one whose face it was.
-func check_houses() -> void:
-	var sim := fresh()
-	var at: Vector2 = sim.core.pos + Vector2(4.0, -6.0)
-	expect(share(sim, "muster", "medic") == 0.0, "no medics without an infirmary")
-	var ward := build(sim, "infirmary", at)
-	expect(is_equal_approx(share(sim, "muster", "medic"), 0.2) and is_equal_approx(share(sim, "straggler", "medic"), 0.2), "one makes a fifth of the faces medics")
-	expect(share(sim, "heavy", "medic") == 0.0, "but not on a roll with faces of its own")
-	build(sim, "infirmary", at + Vector2(2, 0))
-	expect(is_equal_approx(share(sim, "muster", "medic"), 2.0 / 6.0), "two a third")
-	build(sim, "motor_pool", at + Vector2(4, 0))
-	expect(share(sim, "muster", "walker") > 0.0 and share(sim, "muster", "walker") < 0.1, "a motor pool now and then a heavy one")
-	expect(Works.cost(sim, "infirmary").copper == 180 and Works.cost(sim, "fire_hall").copper == 130, "every one of a kind makes only its own kind dearer")
-	var before := sim.copper
-	expect(sim.scrap(ward.id) and sim.copper == before + 72 and share(sim, "muster", "medic") < 0.2, "taken down it gives back part of its price, and its faces are gone")
+	expect(sim.core.rally.distance_to(guide.pos) < 0.5, "a rally point on a unit goes with it")
+	Works.send_in(sim, [{"kind": "archer", "rank": 1, "from": -1}])
+	run(sim, 1.6)
+	var new: Dictionary = sim.units[-1]
+	expect(new.id != guide.id and new.pos.distance_to(guide.pos) < 6.0, "and so do those who come")
+	sim._hurt_squad(guide, INF)
+	run(sim, 0.1)
+	expect(sim.core.rally_on == -1 and sim.core.rally != Vector2.INF, "when it falls the point stays")
+	# There is an end to an army.
+	while troops(sim) < M.ARMY - 1:
+		sim._add_unit("conscript", spot)
+	wave(sim)
+	expect(troops(sim) == M.ARMY and Slots.room(sim) == 0, "an army grows no bigger than %d (%d)" % [M.ARMY, troops(sim)])
+	# Beasts come out of the house that is theirs.
 	var b := fresh("shepherd")
 	var den := build(b, "kennel", b.core.pos + Vector2(5.0, 7.0))
-	var litter := spin(b, "litter")
-	litter.got = [{"kind": "wolf", "up": 0, "from": den.id}, {"kind": "wolf", "up": 0, "from": -1}]
-	Rolls._land(b, litter)
-	var pack: Array = b.units.slice(-4)
-	expect(pack[0].pos.distance_to(den.pos) < 2.5 and pack[3].pos.distance_to(den.pos) > 4.0, "wolves come out of the kennel whose face it was, the others out of the warren")
-	var from := {}
-	for i in 600:
-		for g: Dictionary in spin(b, "litter").got:
-			if g.kind == "wolf":
-				from[g.from] = from.get(g.from, 0) + 1
-	expect(from.size() == 2 and absf(float(from[den.id]) / from[-1] - 0.5) < 0.15, "each face is somebody's (%s)" % from)
+	b.units.clear()
+	wave(b, 0.1)
+	expect(kinds(b, "wolf").size() >= 2 and kinds(b, "wolf").all(func(u: Dictionary) -> bool: return u.pos.distance_to(den.pos) < 3.0 and u.order.type == "attack_move"), "wolves come out of the kennel and run to the front")
+
+
+func row_of(sim: Mission, form: Array) -> Array:
+	for i in form.size():
+		sim.core.slots[i].kind = form[i]
+		sim.core.slots[i].age = 0
+	return Slots.row(sim)
+
+
+## What each commander's row does with who stands where in it, and what his halls make of that.
+func check_rows() -> void:
+	var sim := fresh()
+	var row := row_of(sim, ["archer", "archer", "archer"])
+	expect(row.map(func(o: Dictionary) -> float: return o.power) == [0.5, 0.0, 0.0], "the Marshal's first slot comes half as strong again")
+	sim.units.clear()
+	sim._index()
+	wave(sim)
+	var hp: Array = kinds(sim, "archer").map(func(u: Dictionary) -> float: return u.max_hp)
+	hp.sort()
+	expect(hp.size() == 3 and is_equal_approx(hp[2], hp[0] * 1.5), "in health (%s)" % [hp])
+	var lead: Dictionary = kinds(sim, "archer").filter(func(u: Dictionary) -> bool: return u.has("strong"))[0]
+	expect(is_equal_approx(sim.unit_stat(lead, "dmg"), sim.unit_stat(kinds(sim, "archer").filter(func(u: Dictionary) -> bool: return not u.has("strong"))[0], "dmg") * 1.5), "and in what they hit for")
+	build(sim, "war_room", sim.core.pos + Vector2(-6.0, 7.0))
+	build(sim, "drill_yard", sim.core.pos + Vector2(0.0, -7.0))
+	row = Slots.row(sim)
+	expect(row[2].n == 2.0 and row[1].up == 1 and row[0].n == 1.0, "a war room doubles the third, a drill yard has the second a rank higher")
+	sim.units.clear()
+	sim._index()
+	wave(sim)
+	expect(kinds(sim, "archer").size() == 4 and kinds(sim, "archer").filter(func(u: Dictionary) -> bool: return u.rank == 2).size() == 1, "and so they come")
+	var half := row_of(sim, ["", "howitzer", ""])
+	expect(half[1].shut, "no siege gun without a motor pool")
+	build(sim, "motor_pool", sim.core.pos + Vector2(4.0, -7.0))
+	for i in 4:
+		wave(sim, 2.0)
+	expect(kinds(sim, "howitzer").size() == 2, "a heavy one comes every other wave (%d)" % kinds(sim, "howitzer").size())
+
+	var b := fresh("shepherd")
+	row = row_of(b, ["wolf", "wolf", "wolf", "quillback"])
+	expect(row.map(func(o: Dictionary) -> float: return o.more) == [0.5, 1.0, 0.5, 0.0], "beasts breed beside their own kind")
+	var slow := Slots.every(b)
+	build(b, "brood_pit", b.core.pos + Vector2(-6.0, 7.0))
+	build(b, "scent_post", b.core.pos + Vector2(0.0, -7.0))
+	expect(Slots.row(b)[1].more == 1.5 and Slots.every(b) < slow, "a brood pit has them breed more, a scent post come sooner")
+
+	var s := fresh("stoker")
+	row = row_of(s, ["buggy", "", "borer", "borer"])
+	expect(row.map(func(o: Dictionary) -> float: return o.power) == [0.75, 0.0, 0.0, 0.0], "an empty slot is fuel for the one before it, but a shut one is not")
+	build(s, "stamp_mill", s.core.pos + Vector2(0.0, -7.0))
+	expect(Slots.row(s)[0].power == 1.25, "and more in a stamp mill")
+	var hot := s._add_unit("buggy", s.core.pos + Vector2(5, 5))
+	Works.strengthen(hot, 0.75)
+	var full: float = hot.max_hp
+	s._hurt_squad(hot, INF)
+	s.step()
+	expect(s.husks.size() == 1 and s.power(0, s.husks[0].pos), "its shell is lit again")
+	expect(s.units.any(func(u: Dictionary) -> bool: return is_equal_approx(u.max_hp, full)), "as strong as it was")
+
+	var a := fresh("architect")
+	row = row_of(a, ["thornblade", "bramble", "thornblade"])
+	expect(is_equal_approx(row[1].power, 0.1) and is_equal_approx(row[2].power, 0.2) and row[0].power == 0.0, "light grows down a row that changes")
+	row = row_of(a, ["thornblade", "thornblade", "bramble"])
+	expect(row[1].power == 0.0 and is_equal_approx(row[2].power, 0.1), "and begins again at two of the same")
+	build(a, "loom", a.core.pos + Vector2(-6.0, 7.0))
+	expect(Slots.row(a)[2].n == 2.0 and Slots.row(a)[1].n == 1.0, "a loom doubles the last slot, whichever that is")
+
+	var g := fresh("gardener")
+	var first: float = Slots.row(g)[0].n
+	for i in 3:
+		wave(g, 0.1)
+	expect(is_equal_approx(Slots.row(g)[0].more, 0.3) and Slots.row(g)[0].n > first, "a slot of plants grows with every wave")
+	g.fill(0, "thornblade")
+	g.fill(1, "twinbud")
+	expect(Slots.row(g)[0].more == 0.0 and is_equal_approx(Slots.row(g)[1].more, 0.3), "and begins again with another plant in it")
+	for i in 20:
+		g.core.slots[1].age += 1
+	expect(Slots.row(g)[1].more == 1.0, "up to twice as many")
 
 
 ## Halls: one of each, and each lifts what stands in its ring.
@@ -523,19 +575,6 @@ func check_halls() -> void:
 	expect(lifted.size() >= 8 and lifted.all(func(t: Dictionary) -> bool: return t.pos.distance_to(hall.pos) <= 4.5), "a smelter lifts the miners in its ring (%d)" % lifted.size())
 	expect(is_equal_approx(Works.income(sim).copper, before + lifted.size() * 0.25), "by half")
 	expect(Works.bar_place(sim, "smelter") == "most" and not sim.place("smelter", mid + Vector2(0, 8)), "there can be only one")
-	var yard := build(sim, "drill_yard", sim.core.pos + Vector2(0.0, -7.0))
-	var near := build(sim, "infirmary", yard.pos + Vector2(3.0, 0.0))
-	var far := build(sim, "infirmary", sim.core.pos + Vector2(6.0, 6.0))
-	expect(near.lift.rank > 0.3 and far.lift.rank == 0.0, "a drill yard lifts only the houses in its ring")
-	var ups := {}
-	for i in 1500:
-		for g: Dictionary in spin(sim, "straggler").got:
-			var key: int = g.from
-			ups[key] = ups.get(key, Vector2i.ZERO) + Vector2i(g.up, 1)
-	expect(absf(float(ups[near.id].x) / ups[near.id].y - 0.34) < 0.08 and ups[far.id].x == 0 and ups[-1].x == 0, "one in three from there comes a rank higher (%s)" % ups)
-	expect(Rolls.reels(sim, "muster") == 3, "three reels")
-	build(sim, "war_room", sim.core.pos + Vector2(-6.0, 7.0))
-	expect(Rolls.reels(sim, "muster") == 4 and Rolls.reels(sim, "heavy") == 1 and spin(sim, "muster").got.size() == 4, "a war room makes it four, on a muster only")
 	var g: Dictionary = kinds(sim, "guard")[0]
 	var hit := sim.unit_stat(g, "dmg")
 	var gun := build(sim, "autogun", sim.core.pos + Vector2(5.0, 9.0))
@@ -632,68 +671,73 @@ func check_guns() -> void:
 	expect(kinds(b, "whip_worm")[0].moded and b._open_cell(Vector2i(kinds(b, "whip_worm")[0].pos.floor())), "it has latched down, but can crawl on: it holds no ground")
 
 
-## The Fence: who joins is a roll, as many as there are beds, and they come back.
+## The Fence: a slot holds one outlaw, who learns while in it, and they come back.
 func check_gang() -> void:
 	var sim := fresh("fence")
 	sim.copper = 9000
 	sim.oil = 9000
 	var at: Vector2 = sim.core.pos + Vector2(4.0, -7.0)
-	expect(sim.gang.size() == 1 and Works.beds(sim) == 2, "the Fence opens with one outlaw and a bed for another")
-	expect(sim.roll_for("hire") and Rolls.bar(sim, "hire") == "beds", "he hires no more than there are beds for")
-	expect(wait(sim, 10.0, func() -> bool: return sim.gang.size() == 2), "whoever stops on the reel joins, with nothing to pick")
-	var second: String = sim.gang[1].kind
-	expect(second != "harpooner" and wait(sim, 3.0, func() -> bool: return kinds(sim, second).size() == 1), "somebody he has not, who walks out of the vault (%s)" % second)
+	expect(sim.gang.size() == 1 and Slots.count(sim) == 2, "the Fence opens with one outlaw and a slot for another")
+	wave(sim)
+	expect(sim.gang.size() == 2 and kinds(sim, "grease_monk").size() == 1, "whoever is in it walks out of the vault with the wave")
+	wave(sim)
+	expect(kinds(sim, "grease_monk").size() == 1 and sim.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).size() == 2, "there is only one of each")
 	build(sim, "safehouse", at)
-	expect(Works.beds(sim) == 3 and Rolls.bar(sim, "hire") == "", "a safehouse is a bed more")
+	expect(Slots.count(sim) == 3, "a safehouse opens a slot")
 	build(sim, "tavern", at + Vector2(3.0, 0.0))
-	expect(Works.beds(sim) == 4, "in the ring of a tavern it is two")
-	# Lockers and stills: who is likelier, and what it does for them.
+	expect(Slots.count(sim) == 4, "in the ring of a tavern two")
+	expect(sim.fill(0, "grease_monk") and sim.core.slots[1].kind == "harpooner", "one who is in another slot changes places")
+	sim.fill(0, "harpooner")
+	expect(Slots.bar(sim, 2, "warden") == "locked", "the Warden needs a gun locker")
+	# Lockers and stills: whom they let in, and what they do for them.
 	var h: Dictionary = kinds(sim, "harpooner")[0]
 	var hit := sim.unit_stat(h, "dmg")
-	var odds := share(sim, "score", "harpooner")
-	expect(is_equal_approx(odds, 0.5), "a score is as likely for one as for the other")
 	var locker := build(sim, "gun_locker", sim.core.pos + Vector2(5.0, 7.0))
-	expect(is_equal_approx(sim.unit_stat(h, "dmg"), hit * 1.12) and (share(sim, "score", "harpooner") > odds or second in ["warden", "iron_sergeant"]), "a gun locker is for the heavy ones")
+	expect(is_equal_approx(sim.unit_stat(h, "dmg"), hit * 1.12) and sim.fill(2, "warden") and Slots.count(sim) == 4, "a gun locker is for the heavy ones, and opens no slot")
 	expect(sim.scrap(locker.id) and is_equal_approx(sim.unit_stat(h, "dmg"), hit), "and what it gave goes with it")
+	build(sim, "gun_locker", sim.core.pos + Vector2(5.0, 7.0))
+	wave(sim)
+	expect(kinds(sim, "warden").size() == 1, "he comes")
 	var sage := sim._add_unit("sage", h.pos)
-	sage.ab = 5.0
-	build(sim, "still", sim.core.pos + Vector2(5.0, 7.0))
-	var monk := sim._add_unit("grease_monk", h.pos)
+	build(sim, "still", sim.core.pos + Vector2(5.0, 4.0))
+	var monk: Dictionary = kinds(sim, "grease_monk")[0]
 	monk.ab = 8.0
 	sage.ab = 8.0
 	h.ab = 8.0
 	run(sim, 2.0)
 	expect(sage.ab < h.ab - 0.2 and monk.ab < h.ab - 0.2, "a still has the others ready sooner")
-	for i in 5:
-		build(sim, "safehouse", sim.core.pos + Vector2(-7.0 + 2 * i, 8.0))
-	for i in 5:
-		sim.roll_for("hire")
-		run(sim, 8.0)
-	expect(sim.gang.size() == 7 and Rolls.bar(sim, "hire") == "done", "seven are all there are")
-	var hp: float = h.max_hp
-	Works.promote(sim, Works.outlaw(sim, "harpooner"))
-	expect(h.rank == 2 and is_equal_approx(h.max_hp, hp * D.RANK_MULT), "a promotion makes one %s times as tough" % D.RANK_MULT)
-	Works.promote(sim, Works.outlaw(sim, "harpooner"))
-	Works.promote(sim, Works.outlaw(sim, "harpooner"))
-	expect(h.rank == 3 and sim.ustats(h).ability.stun == 2.5 and share(sim, "score", "harpooner") == 0.0, "after two there is gear of their own, and then nothing more")
-	var ranks: int = sim.gang.reduce(func(sum: int, g: Dictionary) -> int: return sum + g.rank, 0)
-	sim.roll_for("score")
-	run(sim, 10.0)
-	expect(sim.gang.reduce(func(sum: int, g: Dictionary) -> int: return sum + g.rank, 0) == ranks + 1, "a score is a prize for one of them")
-	# A bet.
+	# Learning: the first slot twice as fast.
+	var hp: float = D.stats("harpooner").hp
+	for g: Dictionary in sim.gang:
+		g.xp = 0.0
+		g.rank = 1
+	wave(sim, 0.2)
+	expect(Works.outlaw(sim, "harpooner").xp == 2.0 and Works.outlaw(sim, "grease_monk").xp == 1.0, "every wave teaches, twice as much in the first slot")
+	for i in 2:
+		wave(sim, 0.2)
+	expect(h.rank == 2 and is_equal_approx(h.max_hp, hp * D.RANK_MULT) and Works.outlaw(sim, "grease_monk").rank == 1, "enough of it is a rank")
+	for i in 9:
+		wave(sim, 0.2)
+	expect(h.rank == 3 and sim.ustats(h).ability.stun == 2.5 and Slots.lesson(sim, Works.outlaw(sim, "harpooner")) == 0.0, "after two there is gear of his own, and then nothing more")
+	var known: Dictionary = Works.outlaw(sim, "harpooner")
+	sim.fill(0, "sage")
+	wave(sim)
+	expect(kinds(sim, "harpooner").is_empty() and Works.outlaw(sim, "harpooner").is_empty(), "one who is taken out of the row goes home")
+	sim.fill(0, "harpooner")
+	wave(sim)
+	expect(Works.outlaw(sim, "harpooner") == known and kinds(sim, "harpooner")[0].rank == 3 and sim.ustats(kinds(sim, "harpooner")[0]).ability.stun == 2.5, "and comes back with all they had")
+	h = kinds(sim, "harpooner")[0]
+	# A job.
+	expect(Slots.bar(sim, 3, "job") == "locked", "a job needs a dice den")
+	build(sim, "fixer", sim.core.pos + Vector2(-5.0, 7.0))
+	expect(sim.fill(3, "job") and Slots.count(sim) == 5, "which opens a slot too")
 	var won := {}
 	for i in 400:
-		var what: String = spin(sim, "bet").got[0].kind
-		won[what] = won.get(what, 0) + 1
-	expect(won.size() == 4 and absf(won.copper / 400.0 - 0.3) < 0.08, "a bet can come out four ways (%s)" % won)
-	var lost := share(sim, "bet", "nothing")
-	build(sim, "fixer", sim.core.pos + Vector2(6.0, 4.0))
-	expect(share(sim, "bet", "nothing") < lost, "a dice den makes nothing less likely")
-	sim.waits.fill(30.0)
-	var had := [sim.copper, sim.oil]
-	for what: String in ["copper", "oil", "ready", "nothing"]:
-		Rolls._win(sim, Rolls.entry(sim, "bet"), what)
-	expect(sim.copper == had[0] + 250 and sim.oil == had[1] + 80 and sim.waits[0] == 0.0, "copper, oil, or every power ready")
+		sim.events.clear()
+		Slots._work(sim, 1.0)
+		won[sim.events[-1].what] = won.get(sim.events[-1].what, 0) + 1
+	expect(won.size() == 4 and absf(won.copper / 400.0 - 0.375) < 0.08, "it can come out four ways (%s)" % won)
+	sim.events.clear()
 	var w: Dictionary = kinds(sim, "warden")[0]
 	w.ab = 0.0
 	expect(sim.cast(w.id, w.pos + Vector2(2, 0)), "the Warden raises his wall")
@@ -732,49 +776,43 @@ func check_hero() -> void:
 
 func check_lantern() -> void:
 	var sim := fresh()
+	sim.units.clear()
+	sim._index()
+	var leaves: float = sim.plan.leaves[0]
 	run(sim, 3.0)
-	expect(sim.lantern.way == 0.0, "the Lantern waits to be sent")
-	sim.hold_lantern(false)
+	expect(sim.lantern.way == 0.0 and absf(Plot.leaves_in(sim) - leaves + 3.0) < 0.1, "the Lantern waits for its time")
+	sim.spent = leaves - 0.1
 	run(sim, 2.0)
-	expect(sim.lantern.way > 0.8, "sent, it rolls with troops beside it")
-	var troops := sim.units.duplicate()
-	for u: Dictionary in troops:
-		u.pos = sim.core.pos + Vector2(-2, 8)
-		u.last = u.pos
-		u.order = sim._rest(u.pos)
 	var way: float = sim.lantern.way
-	run(sim, 1.0)
-	expect(sim.lantern.way == way and not Plot.escorted(sim), "alone, it stands")
-	troops[0].pos = sim.lantern.pos + Vector2(2, 1.5)
-	troops[0].order = sim._rest(troops[0].pos)
-	var foe := a_bug(sim, "basic", sim.lantern.pos + Vector2(0, -3))
+	expect(sim.lantern.rolling and way > 0.8, "then it leaves by itself, with nobody beside it")
+	var foe := a_bug(sim, "basic", sim.lantern.pos + Vector2(0, 3))
 	foe.stun = 99.0
-	run(sim, 0.3)
-	expect(sim.lantern.way == way, "with a zombie near, it stands")
+	run(sim, 1.0)
+	expect(sim.lantern.way > way + 0.4, "and waits for no zombie")
 	sim.bugs.clear()
 	sim._index()
 	sim.lantern.way = sim.beacons[0].dock - 0.3
-	sim.lantern.pos = sim.on_way(sim.lantern.way)
-	troops[0].pos = sim.lantern.pos + Vector2(0, 2)
-	troops[0].order = sim._rest(troops[0].pos)
 	run(sim, 2.0)
-	expect(sim.beacons[0].lit and sim.lantern.docked == 0 and sim.lantern.held, "it docks, lights the beacon and waits there")
+	expect(sim.beacons[0].lit and sim.lantern.docked == 0 and sim.lantern.rests, "it docks, lights the beacon and rests")
 	expect(sim.lit(sim.beacons[0].pos), "the beacon gives light")
-	sim.hold_lantern(false)
-	expect(sim.lantern.held, "it cannot be sent on before the next morning")
-	Plot._dusk(sim)
-	sim.lantern.rests = false
-	sim.hold_lantern(false)
 	way = sim.lantern.way
+	Plot._dusk(sim)
 	run(sim, 1.0)
-	expect(sim.lantern.way == way, "by night it never rolls")
+	expect(sim.lantern.way == way, "all night")
 	Plot._dawn(sim)
 	sim.bugs.clear()
 	sim._index()
-	sim.hold_lantern(false)
-	troops[0].order = sim._rest(troops[0].pos)
-	run(sim, 2.0)
-	expect(sim.lantern.way > way, "in the morning it goes on")
+	run(sim, 1.0)
+	expect(sim.lantern.way == way and Plot.leaves_in(sim) > 10.0, "in the morning there is time")
+	sim.spent = sim.plan.leaves[1]
+	run(sim, 1.0)
+	expect(sim.lantern.way > way, "before it goes on")
+	# Every stretch is done before dark.
+	var from := 0.0
+	for i in sim.beacons.size():
+		var there: float = sim.plan.leaves[i] + (sim.beacons[i].dock - from) / sim.plan.lantern.speed
+		expect(there < sim.plan.days[i] - 10.0, "beacon %d burns before dusk (%d of %d s)" % [i, there, sim.plan.days[i]])
+		from = sim.beacons[i].dock
 
 
 func check_sleepers() -> void:
@@ -880,7 +918,7 @@ func check_last_stand() -> void:
 	sim.lantern.way = sim._road[-1] - 0.2
 	sim.lantern.pos = sim.on_way(sim.lantern.way)
 	sim._add_unit("war_engine", sim.lantern.pos + Vector2(-2, 2))
-	sim.hold_lantern(false)
+	sim.spent = sim.plan.leaves[0]
 	run(sim, 1.0)
 	expect(sim.phase == "last", "at the Wound the Lantern starts to burn")
 	sim.lantern.max_hp = 1e6
@@ -1219,30 +1257,48 @@ func check_camera(v: Node2D, m: Mission) -> void:
 	expect(v.board_at(v._open_view().get_center()).distance_to(m.core.pos) < 1.0, "and what is looked at stands in the middle of what the console leaves free")
 
 
-## A click on the base, what it rolls, and its queue.
+## A click on the base, and its slots: over the card whatever is selected, each with a card of its own.
 func check_production(v: Node2D, m: Mission) -> void:
 	var base: Dictionary = m.core
 	expect(v.hud.orders.PLACES == 16 and v.hud.orders.COLS == 4, "the card is four by four")
-	expect(places(v).slice(0, 4) == ["roll:muster", "roll:heavy", "roll:straggler", "rally"], "with nothing selected the card is the base's (%s)" % [places(v)])
+	expect(places(v)[0] == "slot:0" and count(v, "slot:") == 4, "with nothing selected the card is the base's (%s)" % [places(v)])
 	await look(v, base.pos)
 	await click(v, hud(v, base.pos))
 	expect(v._chosen() == [base.id] and v.watched == v.NOTHING, "a click on the base selects it")
 	var town: Array = M.setups(m.who, "house") + M.setups(m.who, "hall") + M.setups(m.who, "node") + M.setups(m.who, "gun")
-	expect(places(v).slice(4) == town.map(func(k: String) -> String: return "build:" + k), "then come houses, halls, and miners with the guns")
-	await tap_action(v, "roll:muster")
-	await key(KEY_E)
-	expect(base.queue.map(func(q: Dictionary) -> String: return q.roll) == ["muster", "heavy"], "a click and a key order from it")
-	await key(KEY_R, true)
-	expect(base.queue.size() == M.QUEUE and count(v, "drop:") == M.QUEUE, "with Shift as many as fit")
+	expect(places(v).slice(1) == town.map(func(k: String) -> String: return "build:" + k), "then come houses, halls, and miners with the guns")
+	var kept := m.copper
+	await tap_action(v, "slot:1")
+	expect(v.hud.orders.slot == 1 and places(v).slice(0, 2) == ["fill:guard", "fill:archer"], "a click on a slot asks who is to come from it (%s)" % [places(v)])
+	await tap_action(v, "fill:guard")
+	expect(base.slots[1].kind == "guard" and v.hud.orders.slot == -1 and m.copper == kept, "and a click on somebody puts them in, for nothing")
 	await key(KEY_Q)
-	expect(said(v) == "The queue is full", "and a full queue says so (%s)" % said(v))
-	var had := m.copper
-	await tap_action(v, "drop:1")
-	expect(base.queue.size() == M.QUEUE - 1 and m.copper == had + 190 and not v.hud._rises.is_empty(), "a click on a place in the queue takes it back")
-	await right(v, "roll:straggler")
-	expect(base.queue.size() == M.QUEUE - 2, "a right-click on a button takes back the last of those")
+	await key(KEY_E)
+	expect(base.slots[0].kind == "archer", "Q and a key do the same for the first")
+	await tap_action(v, "slot:2")
+	await tap_action(v, "fill:medic")
+	expect(base.slots[2].kind == "archer" and v.hud._refused.text != "" and said(v) != "", "whoever has no house yet is refused (%s)" % said(v))
+	expect(v.hud.orders.buttons()[2].said == "Build the Infirmary first", "which one is told")
+	await key(KEY_B)
+	expect(v.hud.orders.slot == 0, "B goes on to the next slot, and round")
+	await key(KEY_DELETE)
+	expect(base.slots[0].kind == "" and v.hud.orders.slot == -1, "Delete leaves it empty")
+	await right(v, "slot:1")
+	expect(base.slots[1].kind == "", "and so does a right-click on it")
+	await tap_action(v, "slot:0")
 	await key(KEY_ESCAPE)
-	expect(v._chosen().is_empty() and not v.menu and base.queue.size() == M.QUEUE - 2, "Escape lets go of the base, and leaves its orders be")
+	expect(v.hud.orders.slot == -1 and v._chosen() == [base.id], "Escape goes back to the base's card")
+	await tap_action(v, "slot:0")
+	await key(KEY_F2)
+	expect(places(v)[0] == "move" and count(v, "slot:") == 3, "and so does selecting somebody, with the slots still there")
+	await tap_action(v, "slot:0")
+	expect(places(v)[0] == "fill:guard", "a slot can be changed whoever is selected")
+	await key(KEY_Q)
+	expect(base.slots[0].kind == "guard" and places(v)[0] == "move", "and the card is the troops' again")
+	await key(KEY_F3)
+	m.fill(1, "archer")
+	await key(KEY_ESCAPE)
+	expect(v._chosen().is_empty() and not v.menu, "Escape lets go of the base")
 	await key(KEY_ESCAPE)
 	expect(v.menu, "and then opens the menu")
 	await tap_action(v, "settings")
@@ -1251,33 +1307,48 @@ func check_production(v: Node2D, m: Mission) -> void:
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
 	expect(not v.menu, "Escape goes back out of both")
-	# What spins is rolled.
-	m.step()
-	had = base.queue.size()
-	expect(count(v, "drop:0") == 0 or base.queue[0].has("got"), "the first one spins")
-	v.hud.orders.drop(0)
-	expect(base.queue.size() == had, "and cannot be taken back")
-	base.queue.clear()
-	m.copper = 60
-	await key(KEY_Q)
-	expect(said(v) == "Not enough copper" and base.queue.is_empty(), "too little copper is told")
+	m.copper = 10
+	await key(KEY_Y)
+	expect(said(v) == "Not enough copper" and v.mode == "", "too little copper is told")
 	m.copper = 3000
 	await key(KEY_F)
 	await key(KEY_A)
 	await key(KEY_P)
-	expect(v.mode == "" and base.queue.is_empty() and v.paused, "the keys of a troop's orders do nothing on this card")
-	# What comes up is shown, whatever is selected.
-	m.roll_for("muster")
-	m.step()
-	for g: Dictionary in m.core.queue[0].got:
-		g.merge({"kind": "guard", "up": 1}, true)
-	m.core.queue[0].match = "guard"
-	m.core.queue[0].t = m.core.queue[0].time
+	expect(v.mode == "" and v.paused, "the keys of a troop's orders do nothing on this card")
+	base.wave = 0.0
 	m.step()
 	v._take_events()
-	expect(v.hud._came.got.size() == 3 and v.hud._banners.any(func(b: Dictionary) -> bool: return "Three of a kind" in b.text), "three of a kind are told")
+	expect(v.hud._wave < 0.1, "a wave coming in is shown")
 	await key(KEY_F3)
 	expect(v._chosen() == [base.id], "F3 selects the base")
+	await check_fog(v, m)
+
+
+## What nobody of ours sees is hidden: on the board, from the pointer, and on the small map.
+func check_fog(v: Node2D, m: Mission) -> void:
+	var far: Vector2 = m.nest
+	var near: Vector2 = m.core.pos + Vector2(4, 3)
+	var there := a_bug(m, "basic", far)
+	var here := a_bug(m, "basic", near)
+	m._index()
+	v.fog._look(m)
+	expect(v.fog.sees(m.core.pos) and v.fog.sees(here.pos) and not v.fog.sees(far), "one sees round the base, not to the Wound")
+	await look(v, far)
+	expect(not v._on_screen(there) and v._foe_at(there.pos).is_empty(), "a zombie in the fog is neither drawn nor pointed at")
+	await look(v, m.core.pos)
+	expect(v._on_screen(here) and not v._foe_at(here.pos).is_empty(), "one in sight is")
+	var scout: Dictionary = m._add_unit("archer", far + Vector2(3, 0), 1)
+	v.fog._look(m)
+	expect(v.fog.sees(far), "a troop sees round itself")
+	m.units.erase(scout)
+	m._ids.erase(scout.id)
+	v.fog._look(m)
+	var i := int(far.x) + int(far.y) * m.size.x
+	expect(not v.fog.sees(far) and v.fog._known[i] == 1, "and where it has been stays known")
+	for b: Dictionary in [there, here]:
+		m.bugs.erase(b)
+		m._ids.erase(b.id)
+	m._index()
 
 
 ## A building in the hand: a click puts it down and it stays, a stroke lays a row, a right-click puts it away.
@@ -1395,11 +1466,10 @@ func check_picking(v: Node2D, m: Mission) -> void:
 	expect(v._chosen().size() == 4 and v._chosen().has(ids[0]), "a control group may hold buildings")
 	expect(v._lead_now() == "guard" and places(v)[0] == "move", "its troops lead")
 	await key(KEY_TAB)
-	expect(v._lead_now() == "citadel" and places(v)[0] == "roll:muster", "Tab goes on to the base")
-	m.core.queue.clear()
+	expect(v._lead_now() == "citadel" and places(v)[0] == "slot:0", "Tab goes on to the base")
 	await key(KEY_Q)
-	expect(m.core.queue.size() == 1, "whose card the keys then mean")
-	m.core.queue.clear()
+	expect(v.hud.orders.slot == 0, "whose card the keys then mean")
+	await key(KEY_ESCAPE)
 	await key(KEY_TAB)
 	await key(KEY_TAB)
 	expect(v._lead_now() == "guard", "and back round")
@@ -1422,16 +1492,21 @@ func check_rally(v: Node2D, m: Mission) -> void:
 	v._choose([m.core.id])
 	await mouse(MOUSE_BUTTON_RIGHT, hud(v, spot), true)
 	expect(m.core.rally.distance_to(spot) < 0.1, "a right-click sets the rally point of the base")
-	await key(KEY_T)
-	expect(v.mode == "rally", "T waits for a click")
-	await click(v, hud(v, spot + Vector2(1, 0)))
-	expect(m.core.rally.distance_to(spot + Vector2(1, 0)) < 0.1 and v.mode == "", "and that is where it goes")
 	await look(v, m.lantern.pos)
 	await mouse(MOUSE_BUTTON_RIGHT, hud(v, m.lantern.pos), true)
 	expect(m.core.rally == Vector2.INF, "one on the Lantern sends troops after it again")
 	var map: Rect2 = v.minimap.rect
 	await mouse(MOUSE_BUTTON_RIGHT, map.position + (m.core.pos + Vector2(4, 9)) / Vector2(m.size) * map.size, true)
 	expect(m.core.rally.distance_to(m.core.pos + Vector2(4, 9)) < 0.7, "and one on the small map works too")
+	await look(v, m.core.pos)
+	var one: Dictionary = m._add_unit("archer", spot + Vector2(3, 0), 1)
+	one.pos = spot + Vector2(3, 0)
+	one.was = one.pos
+	await process_frame
+	await mouse(MOUSE_BUTTON_RIGHT, hud(v, one.pos), true)
+	expect(m.core.rally_on == one.id, "one on a unit sends troops after it")
+	await mouse(MOUSE_BUTTON_RIGHT, hud(v, m.core.pos), true)
+	expect(m.core.rally_on == m.core.id, "and one on a building there")
 	m.set_rally()
 	v._choose([])
 	await mouse(MOUSE_BUTTON_RIGHT, hud(v, m.lantern.pos + Vector2(0, 4)), true)
@@ -1467,17 +1542,12 @@ func check_rest(v: Node2D, m: Mission) -> void:
 	expect(m.find(v._chosen()[0]).order.type == "hold", "H holds")
 	await key(KEY_Y)
 	expect(m.find(v._chosen()[0]).order.type == "stop", "Y stops")
-	expect(m.lantern.held, "the Lantern waits")
-	await key(KEY_G)
-	expect(not m.lantern.held, "G sends it")
 	await look(v, m.lantern.pos)
 	for x: Dictionary in m.units:
 		if x.pos.distance_to(m.lantern.pos) < 3.0:
 			x.pos = m.core.pos + Vector2(6.0, 4.0)
 	await click(v, hud(v, m.lantern.pos))
-	expect(v._chosen() == [m.lantern.id] and places(v) == ["go"], "a click selects it")
-	await tap_action(v, "go")
-	expect(m.lantern.held, "and its button holds it")
+	expect(v._chosen() == [m.lantern.id] and places(v).is_empty(), "a click selects it, and there is nothing to order")
 	# What the mission is lost with is never the target of an attack, however near the click.
 	await key(KEY_F2)
 	await key(KEY_A)
@@ -1501,6 +1571,40 @@ func check_rest(v: Node2D, m: Mission) -> void:
 	expect(v._chosen() == had, "a click on the console is not one on the map")
 
 
+## A crowd of every kind a commander can send presses its ability and mode buttons, all at once: some use one another up.
+func check_casts() -> void:
+	for id: String in M.COMMANDER_IDS:
+		var v := await a_view(id)
+		var m: Mission = v.m
+		var sent: Array = m.who.roster.map(func(r: Dictionary) -> String: return r.kind) + m.who.powers.filter(func(p: Dictionary) -> bool: return D.UNITS.has(p.get("kind", ""))).map(func(p: Dictionary) -> String: return p.kind)
+		for kind: String in sent:
+			for button: String in ["ability", "mode"]:
+				if not D.stats(kind).has(button):
+					continue
+				var ids: Array = []
+				for i in 6:
+					ids.append(m._add_unit(kind, m.room_point(0, m.core.pos + Vector2(4.0 + i % 3, 3.0 + i / 3)), 1).id)
+				m._index()
+				v._choose(ids)
+				await process_frame
+				await process_frame
+				if count(v, button) > 0:
+					await tap_action(v, button)
+				if kind == "twinbud" and button == "ability":
+					for i in 90:
+						m.step()
+					expect(ids.filter(func(one: int) -> bool: return m.find(one).get("kind", "") == "twinbud").is_empty(), "six Twinbuds merge at one press (%s)" % [ids.map(func(one: int) -> String: return m.find(one).get("kind", "-"))])
+				v.mode = ""
+				for one: int in ids:
+					var u := m.find(one)
+					m.units.erase(u)
+					m._ids.erase(one)
+				m._index()
+				await process_frame
+		v.queue_free()
+		await process_frame
+
+
 ## Everything on the HUD can be pointed at, in every phase, with everything that can be selected, for every commander.
 func check_hud() -> void:
 	for id: String in M.COMMANDER_IDS:
@@ -1519,8 +1623,9 @@ func check_hud() -> void:
 				t.hp = t.max_hp
 				Works._teach(m, t, 1)
 		Works.relift(m)
-		m.roll_for(m.who.rolls[0].id)
-		m.roll_for(m.who.rolls[1].id)
+		var can := Slots.allowed(m)
+		for i in Slots.count(m):
+			m.fill(i, can[i % can.size()] if i != 3 else "")
 		m.step()
 		var everyone: Array = m.units.map(func(u: Dictionary) -> int: return u.id)
 		var ids := func(of: String) -> Array:
@@ -1545,7 +1650,7 @@ func check_hud() -> void:
 				var seen := {}
 				for b: Dictionary in v.hud.orders.buttons():
 					expect(b.place < 16 and not seen.has(b.place) and (b.key == KEY_NONE or not seen.has("key%d" % b.key)), "%s: %s has a place and a key of its own" % [id, b.action])
-					expect(b.action in ["attack", "patrol"] or not b.key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F, KEY_Z, KEY_X, KEY_C, KEY_P, KEY_G], "%s: the key of %s is free" % [id, b.action])
+					expect(b.action in ["attack", "patrol"] or not b.key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F, KEY_Z, KEY_X, KEY_C, KEY_P], "%s: the key of %s is free" % [id, b.action])
 					expect(not "{" in b.text and b.title != "" and (b.text != "" or b.action == "scrap"), "%s: %s is explained" % [id, b.action])
 					seen[b.place] = true
 					seen["key%d" % b.key] = true
@@ -1560,7 +1665,19 @@ func check_hud() -> void:
 		m.phase = "day"
 		await process_frame
 		await process_frame
-		expect(count(v, "roll:") == 3 and count(v, "build:") == 12 and count(v, "rally") == 1, "%s: the base offers all it can" % id)
+		expect(count(v, "slot:") == Slots.count(m) + 1 and count(v, "build:") == 12, "%s: the base offers all it can" % id)
+		for i in Slots.count(m):
+			v.hud.orders.pick(i)
+			await process_frame
+			await process_frame
+			expect(v.hud.orders.slot == i and count(v, "fill:") == Slots.kinds(m).size() + 1, "%s: slot %d has a card" % [id, i + 1])
+			for b: Dictionary in v.hud.orders.buttons():
+				expect(b.title != "" and not "{" in b.text and not b.key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F], "%s: %s is explained" % [id, b.action])
+			for h: Array in v._hits.duplicate():
+				if h[1].begins_with("fill:") or h[1].begins_with("slot:"):
+					v._mouse = h[0].get_center()
+					await process_frame
+		v.hud.orders.slot = -1
 		# Everything he builds in the hand, over free ground, a taken spot and the void.
 		for of: String in spots:
 			for kind: String in M.setups(m.who, of):

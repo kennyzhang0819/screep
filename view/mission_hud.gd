@@ -1,6 +1,6 @@
 extends RefCounted
 ## A mission's screen. Along the bottom one console: the small map, what is selected, and the command card
-## (mission_orders.gd), with the reels of the base over it. Everything at the top is text straight over the game: the
+## (mission_orders.gd), with the slots of the base over it. Everything at the top is text straight over the game: the
 ## clock and the objective on the left, the powers in the middle, the money on the right. It only reads the mission (`v.m`).
 
 const Ui := preload("res://view/ui.gd")
@@ -10,7 +10,7 @@ const Words := preload("res://view/words.gd")
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Rolls := preload("res://sim/mission_rolls.gd")
+const Slots := preload("res://sim/mission_slots.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Mission := preload("res://sim/mission.gd")
@@ -31,16 +31,15 @@ const SHOWN := 3.4 # seconds a banner stands
 const REFUSED := 1.5 # and why something could not be done
 const RISES := 1.3 # and what was paid out
 const PLACES := ["first", "second", "third", "fourth"]
-const REEL := 56.0
-const LINGERS := 3.5 # seconds what came up on a roll stays in sight
-const SPINS := 13.0 # faces a second that go by on a reel
+const SLOT := 50.0 # one of the formation
+const ACROSS := 6 # and how many to a row
 
 var v: Node2D
 var orders := Orders.new()
 var _banners: Array = [] # {text, icon, tone, t}
 var _refused := {"text": "", "t": INF}
 var _rises: Array = [] # {pos (tiles), text, t}
-var _came := {"t": INF} # what the last roll gave, {got, match, id, t}
+var _wave := INF # seconds since the last one came in
 var _pulse := 0.0
 var _tip := [] # [rect, title, text], drawn last
 var _cuts := {} # picture -> the part of it that is not empty
@@ -51,7 +50,8 @@ func open() -> void:
 	_banners.clear()
 	_rises.clear()
 	_refused.t = INF
-	_came = {"t": INF}
+	_wave = INF
+	orders.slot = -1
 	say(v.m.plan.name, "icon_lantern", Ui.TEXT)
 
 
@@ -66,7 +66,7 @@ func advance(dt: float) -> void:
 ## What answers a press goes on while the game is paused.
 func answer(dt: float) -> void:
 	_refused.t += dt
-	_came.t += dt
+	_wave += dt
 	for r: Dictionary in _rises:
 		r.t += dt
 	_rises = _rises.filter(func(r: Dictionary) -> bool: return r.t < RISES)
@@ -105,6 +105,7 @@ func told(e: Dictionary) -> void:
 		"night": say("Night %d" % e.n, "icon_moon", DUSK.lightened(0.4))
 		"dawn": say("Day %d" % e.n, "icon_sun", DAY)
 		"last": say("The last stand", "icon_blaze", LAST.lightened(0.2))
+		"leaves": say("The Lantern is leaving", "icon_lantern", DAY)
 		"lit": say("The %s beacon burns" % PLACES[e.i], "icon_blaze", DAY)
 		"raid": warn("A raid on the base")
 		"boss": warn("The Gravemaw climbs out")
@@ -117,14 +118,11 @@ func told(e: Dictionary) -> void:
 		"fallen": warn("%s is down" % v._name(e.kind))
 		"back": say("%s is back" % v._name(e.kind))
 		"rank": say("%s: %s" % [v._name(e.kind), e.get("gear", "Promoted")], "icon_prize", DAY)
-		"rolled":
-			_came = {"got": e.got, "match": e.match, "id": e.id, "t": 0.0}
-			if e.match != "":
-				var n: int = e.got.filter(func(g: Dictionary) -> bool: return g.kind == e.match).size()
-				say("%s of a kind: %s" % [["Three", "Four", "Five"][clampi(n - 3, 0, 2)], v._name(e.match)], "icon_prize", DAY)
-			var r := Rolls.entry(m, e.id)
-			if r.has("pays"):
-				pay(e.pos, int(r.pays.copper) if e.got[0].kind == "copper" else 0, int(r.pays.oil) if e.got[0].kind == "oil" else 0)
+		"wave": _wave = 0.0
+		"job":
+			pay(e.pos, e.copper, e.oil)
+			if e.what == "ready":
+				say("All three powers are ready", "icon_stim", DAY)
 
 
 func _bonus(id: String) -> Dictionary:
@@ -144,8 +142,6 @@ func tap(action: String) -> bool:
 	match what:
 		"power":
 			v.ready_power(int(rest))
-		"drop":
-			orders.drop(int(rest))
 		"army":
 			v._select_all()
 		"group":
@@ -195,7 +191,7 @@ func draw() -> void:
 	v.minimap.draw(v.ui, map)
 	v._hits.append([map, "map"])
 	_draw_card()
-	_draw_reels()
+	_draw_slots()
 	_draw_picked()
 	_draw_objective()
 	_draw_powers()
@@ -272,18 +268,8 @@ func _draw_objective() -> void:
 	y = at.y + 64
 	_float_pic("icon_lantern", Vector2(at.x + 9, y), 22)
 	Ui.float_text(ui, Vector2(at.x + 26, y), task[0], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	var end := at.x + 26 + Ui.text_w(task[0])
-	v._hits.append([Rect2(at.x, y - 14, end - at.x, 34), "find:lantern"])
+	v._hits.append([Rect2(at.x, y - 14, 26 + Ui.text_w(task[0]), 34), "find:lantern"])
 	Ui.bar(ui, Rect2(at + Vector2(0, 80), Vector2(WIDE, 3 * Ui.P)), task[1], tone if m.phase == "last" else DAY)
-	if m.phase == "day" and not m.lantern.rests:
-		var go := Rect2(maxf(end + 12, at.x + WIDE + 10), y - 14, 64, 28)
-		var waits: bool = m.lantern.held
-		var fill := Ui.ACCENT.lightened(0.12 + 0.12 * sin(_pulse * 5.0)) if waits else Ui.CARD
-		Ui.box(ui, go, fill.lightened(0.1) if v._hot(go) else fill, 2, Ui.INK, 2)
-		Ui.text(ui, go.get_center() - Vector2(8, Ui.P), "Go" if waits else "Wait", Ui.BODY, Color.WHITE)
-		Ui.text(ui, Vector2(go.end.x - 11, go.position.y + 11), "G", Ui.TINY, Color(1, 1, 1, 0.6))
-		v._hits.append([go, "go"])
-		_note(go, "Send the Lantern on  (G)" if waits else "Hold the Lantern  (G)", "It rolls by day while a troop of yours is near\nand no zombie is, and stops where it is at dusk.")
 	y += 38
 	for b: Dictionary in m.bonuses:
 		if b.state != "open":
@@ -338,7 +324,7 @@ func objective() -> Array:
 	if m.phase == "last":
 		return ["Burn the Wound shut", m.burnt / float(m.plan.lantern.burn)]
 	if m.phase == "night":
-		return ["Hold the Lantern", 1.0 - m.left / float(Plot.night_of(m, m.day).time)]
+		return ["Defend the Lantern", 1.0 - m.left / float(Plot.night_of(m, m.day).time)]
 	var from := 0.0
 	var i := Plot.beacons_lit(m)
 	if i > 0:
@@ -346,10 +332,10 @@ func objective() -> Array:
 	var to := Plot.goal_way(m)
 	var k: float = (m.lantern.way - from) / maxf(1.0, to - from)
 	if m.lantern.rests:
-		return ["Make ready for the night", 1.0]
-	if not m.lantern.held and not m.lantern.rolling:
-		return ["Clear the rails" if Plot.blocked(m) else "It needs an escort" if not Plot.escorted(m) else "Rolling", k]
-	return ["To the %s beacon" % PLACES[i] if i < m.beacons.size() else "To the Wound", k]
+		return ["Prepare for the night", 1.0]
+	if not m.lantern.rolling:
+		return ["The Lantern leaves in %s" % Mission.time_text(Plot.leaves_in(m)), m.spent / maxf(1.0, m.spent + Plot.leaves_in(m))]
+	return ["Guard it to the %s beacon" % PLACES[i] if i < m.beacons.size() else "Guard it to the Wound", k]
 
 
 ## The commander's three powers, and the souls that pay for them.
@@ -412,8 +398,7 @@ func _draw_money() -> void:
 
 # --- over the game ---
 
-## By a building in the hand: what a miner would bring, how likely a house would make its troops, how many a hall
-## would lift.
+## By a building in the hand: what a miner would bring, whether a house counts twice, how many a hall would lift.
 func _draw_ghost() -> void:
 	if v.mode != "place" or v.ghost.is_empty():
 		return
@@ -425,7 +410,7 @@ func _draw_ghost() -> void:
 			said = "+%s%s" % [String.num(e.load / e.every * (1.0 + v.ghost.more), 2), Ui.COPPER if e.digs == "copper" else Ui.OIL]
 			tone = DAY if v.ghost.more > 0.0 else Ui.TEXT
 		"house":
-			said = "×2" if v.ghost.more > 0.0 else "Rank up" if v.ghost.rank > 0.0 else ""
+			said = "×2" if v.ghost.more > 0.0 else ""
 			tone = DAY
 		"gun":
 			said = "+%d%%" % roundi(v.ghost.more * 100.0) if v.ghost.more > 0.0 else ""
@@ -574,58 +559,68 @@ func _badge(at: Vector2, n: int) -> void:
 	Ui.text(v.ui, r.get_center(), str(n), Ui.TINY, Color.WHITE)
 
 
-# --- the reels ---
+# --- the slots ---
 
-## What a reel shows: a troop, an outlaw, with a star when it is a prize for them, or an icon.
-func _sign(what: String, r: Rect2, prize: bool, tint := Color.WHITE) -> void:
-	if D.UNITS.has(what):
-		_face(what, r, tint)
-		if prize:
-			_pic("icon_prize", r.end - Vector2(9, 9), 16, tint)
-	else:
-		_pic({"copper": "icon_copper", "oil": "icon_fuel", "ready": "icon_stim"}.get(what, "icon_cancel"), r.get_center(), 28, tint if what != "nothing" else Color(tint, tint.a * 0.4))
-
-
-## One reel. At rest it shows `up`, how many ranks higher whoever stands on it comes, as gold squares.
-func _reel(r: Rect2, what: String, prize: bool, up: int, still: bool, lucky := false, fade := 1.0) -> void:
-	Ui.slot(v.ui, r, Color(DAY if lucky else Ui.TEXT.darkened(0.35) if still else Ui.INK, fade), Color(Ui.EMPTY.lerp(DAY, 0.22) if lucky else Ui.EMPTY, fade))
-	_sign(what, r.grow(-3), prize, Color(1, 1, 1, fade if still else 0.75))
-	var n: int = M.roster(v.m.who, what).get("n", 1)
-	if still and n > 1:
-		Ui.float_text(v.ui, r.end - Vector2(6, 9), "×%d" % n, Ui.TINY, Color(Ui.TEXT, fade), HORIZONTAL_ALIGNMENT_RIGHT)
-	for i in up if still else 0:
-		Ui.box(v.ui, Rect2(r.position + Vector2(4 + i * 9, 4), Vector2(8, 8)), Color(DAY, fade), 0, Color(Ui.INK, fade), 0)
-
-
-## Over the command card, whatever is selected: the roll that spins, reel after reel coming to rest, and over it for a
-## while what the last one gave.
-func _draw_reels() -> void:
+## Over the command card, whatever is selected: everybody who comes with the next wave, slot by slot, and how soon.
+func _draw_slots() -> void:
 	var m: Mission = v.m
-	var q := Rolls.now(m)
+	var ui: Node2D = v.ui
+	var row := Slots.row(m)
+	var cols := mini(ACROSS, row.size())
+	var lines := ceili(row.size() / float(ACROSS))
+	var size := Vector2(maxi(cols, 4) * (SLOT + GAP) - GAP + 16, lines * (SLOT + GAP) - GAP + 34)
 	var card := card_block()
-	var y := card.position.y - REEL - 16
-	if q.has("got"):
-		var n: int = q.got.size()
-		var x := card.end.x - 10 - n * (REEL + GAP) + GAP
-		var prize: bool = Rolls.entry(m, q.roll).get("draws", "") == "prizes"
-		Ui.box(v.ui, Rect2(x - 7, y - 7, n * (REEL + GAP) - GAP + 14, REEL + 14), Ui.CARD, 2, Ui.INK, 1)
-		var all: Array = Rolls.chances(m, q.roll).map(func(c: Array) -> String: return c[0])
-		if all.is_empty():
-			all = q.got.map(func(g: Dictionary) -> String: return g.kind)
-		for i in n:
-			var stops: float = q.time * (0.4 + 0.58 * (i + 1.0) / n)
-			var still: bool = q.t >= stops
-			_reel(Rect2(x + i * (REEL + GAP), y, REEL, REEL), q.got[i].kind if still else all[int(_pulse * SPINS * (1.0 + 0.17 * i) + i * 2.3) % all.size()], prize, q.got[i].up, still, still and q.t - stops < 0.25)
-		v._hits.append([Rect2(x - 7, y - 7, n * (REEL + GAP) + 10, REEL + 14), "panel"])
-		y -= REEL + 18
-	if _came.t < LINGERS:
-		var n: int = _came.got.size()
-		var x := card.end.x - 10 - n * (REEL + GAP) + GAP
-		var prize: bool = Rolls.entry(m, _came.id).get("draws", "") == "prizes"
-		var fade := clampf((LINGERS - _came.t) * 2.0, 0.0, 1.0)
-		for i in n:
-			var g: Dictionary = _came.got[i]
-			_reel(Rect2(x + i * (REEL + GAP), y - 6.0 * minf(1.0, _came.t * 4.0), REEL, REEL), g.kind, prize, g.up, true, g.kind == _came.match, fade)
+	var box := Rect2(Vector2(card.end.x - 8, card.position.y - 12) - size, size)
+	Ui.box(ui, box, Ui.CARD, 2, DAY if _wave < 0.35 else Ui.INK, 2)
+	v._hits.append([box, "panel"])
+	var every := Slots.every(m)
+	var full: bool = not m.who.has("gang") and Slots.room(m) == 0
+	Ui.text(ui, box.position + Vector2(8, 13), "Wave", Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, Vector2(box.end.x - 8, box.position.y + 13), "Full" if full else "%d s" % ceili(m.core.wave), Ui.TINY, DAY if full else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.bar(ui, Rect2(box.position + Vector2(48, 10), Vector2(size.x - 48 - 46, 3 * Ui.P)), clampf(1.0 - m.core.wave / every, 0.0, 1.0), DAY)
+	_note(Rect2(box.position, Vector2(size.x, 24)), "The next wave", "Every %s s the whole row comes in, for nothing.\n%s" % [Words.num(every), m.who.slots.text] + ("\nThe army is full: %d troops." % M.ARMY if full else ""))
+	for i in row.size():
+		var r := Rect2(box.position + Vector2(8, 26) + Vector2(i % ACROSS, i / ACROSS) * (SLOT + GAP), Vector2.ONE * SLOT)
+		_draw_slot(r, i, row[i])
+		v._hits.append([r, "slot:%d" % i])
+		if v._hot(r):
+			var t := orders.slot_tip(i, row[i])
+			_tip = [Rect2(r.position.x, box.position.y, r.size.x, 0), t[0], t[1]]
+
+
+func _draw_slot(r: Rect2, i: int, o: Dictionary) -> void:
+	var m: Mission = v.m
+	var ui: Node2D = v.ui
+	var strong: bool = o.power > 0.0 or o.more > 0.0 or o.up > 0
+	var on: bool = orders.picking() and orders.slot == i
+	Ui.slot(ui, r, Ui.ACCENT if on or v._hot(r) else DAY if strong else Ui.INK, Ui.EMPTY.lerp(DAY, 0.16) if strong else Ui.EMPTY)
+	var foot := r.end - Vector2(4, 8)
+	if o.kind != "":
+		var g := Works.outlaw(m, o.kind) if m.who.has("gang") else {}
+		var out: bool = o.shut or m.who.has("gang") and o.kind != Slots.JOB and (g.is_empty() or g.id == -1)
+		var tint := Color(1, 1, 1, 0.4 if out else 1.0)
+		if o.kind == Slots.JOB:
+			_pic(m.who.job.icon, r.get_center(), 28)
+		else:
+			_face(o.kind, r.grow(-4), tint)
+		if not g.is_empty():
+			var need := Slots.lesson(m, g)
+			if need > 0.0:
+				Ui.bar(ui, Rect2(r.position + Vector2(4, r.size.y - 7), Vector2(r.size.x - 8, 2 * Ui.P)), g.xp / need, DAY)
+			for k in g.rank - 1 + int(g.get("gear", false)):
+				Ui.box(ui, Rect2(r.end.x - 11 - k * 9, r.position.y + 4, 8, 8), DAY, 0, Ui.INK, 0)
+			if g.id == -1 and g.back > 0.0:
+				Ui.float_text(ui, r.get_center(), str(ceili(g.back)), Ui.BODY, Ui.TEXT)
+		elif not m.who.has("gang"):
+			if absf(o.n - 1.0) > 0.01:
+				Ui.float_text(ui, foot, "×" + Words.num(snappedf(o.n, 0.1)), Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+			if o.power > 0.0:
+				Ui.float_text(ui, Vector2(foot.x, r.position.y + 9), "+%d%%" % roundi(o.power * 100.0), Ui.TINY, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
+			for k in int(o.up):
+				Ui.box(ui, Rect2(r.position.x + 4 + k * 9, r.position.y + 4, 8, 8), DAY, 0, Ui.INK, 0)
+	elif m.who.slots.has("fuel") and i > 0:
+		_pic("icon_blaze", r.get_center(), 22, Color(1, 1, 1, 0.6))
+	Ui.float_text(ui, Vector2(r.position.x + 5, r.position.y + 9 if m.who.has("gang") else foot.y), str(i + 1), Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 
 
 # --- what is selected ---
@@ -696,16 +691,13 @@ func _name(x: Dictionary) -> String:
 func _draw_tile(r: Rect2, x: Dictionary, leads: bool) -> void:
 	var ui: Node2D = v.ui
 	Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else DAY if leads else Ui.INK, Ui.EMPTY.lightened(0.06) if leads else Ui.EMPTY)
-	var queue: Array = x.queue if x.get("of", "") == "core" else [] # a unit's queue is of orders
 	var house: bool = x.has("of") and (x.of == "core" or x.built < 1.0)
 	_face(x.kind, Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - (24 if house else 15))), Color(1, 1, 1, 0.6) if x.get("built", 1.0) < 1.0 else Color.WHITE)
 	var k: float = x.hp / x.max_hp
 	Ui.bar(ui, Rect2(r.position + Vector2(5, r.size.y - 10), Vector2(r.size.x - 10, 2 * Ui.P)), k, _health(k))
 	if house:
-		var done: float = x.built if x.built < 1.0 else queue[0].t / queue[0].time if not queue.is_empty() else 0.0
+		var done: float = x.built if x.built < 1.0 else clampf(1.0 - v.m.core.wave / Slots.every(v.m), 0.0, 1.0)
 		Ui.bar(ui, Rect2(r.position + Vector2(5, r.size.y - 18), Vector2(r.size.x - 10, 2 * Ui.P)), done, FIREWORK if x.built < 1.0 else Ui.ACCENT.lightened(0.25))
-	if queue.size() > 0:
-		_badge(Vector2(r.end.x - 3, r.position.y + 3), queue.size())
 
 
 func _health(k: float) -> Color:
@@ -722,7 +714,7 @@ func _house_card(t: Dictionary) -> void:
 	var desc: String = e.get("desc", "")
 	match t.of:
 		"lantern":
-			says = "Rests till morning" if t.rests else "Docked" if t.docked >= 0 else "Rolling" if t.rolling else "Waiting"
+			says = "Stays till morning" if t.rests else "Rolling" if t.rolling else "Leaves in %s" % Mission.time_text(Plot.leaves_in(m)) if m.phase == "day" else "Burning" if m.phase == "last" else "Stays till morning"
 			stats = [["Light", Words.num(m.plan.lantern.light) + " tiles"], ["Speed", Words.num(m.plan.lantern.speed)], ["Armor", Words.num(t.armor)]]
 			desc = "Lose it and the mission is lost. It mends at a beacon."
 			if t.has("fire"):
@@ -731,15 +723,19 @@ func _house_card(t: Dictionary) -> void:
 			var gain := Works.income(m)
 			says = "%d Miners, %d Pumps" % [Works.count(m, m.who.nodes.copper), Works.count(m, m.who.nodes.oil)]
 			stats = [["Damage", Words.num(M.CORE_GUN.dmg)], ["Range", Words.num(M.CORE_GUN.range)], ["Copper", "+%s/s" % Words.num(gain.copper)]]
-			desc = "Lose it and the mission is lost. Rolls for whoever fights for you, and shoots at whoever comes near."
-			fx = _odds_changed()
+			stats.append(["Slots", "%d/%d" % [Slots.count(m), t.slots.size()]])
+			desc = m.who.slots.text + "\nLose the base and the mission is lost. Right-click to say where new troops gather."
+			if m.known.has("weapons"):
+				fx.append(v.card._fx("Damage", "Every troop of yours deals this much more damage.", 1, -1.0, "+%d%%" % roundi(m.known.weapons * M.upgrade(m.who, "weapons").all.dmg * 100.0)))
 		"node":
 			says = "%s %s a second" % [String.num(Works.yields(m, t), 2), e.digs]
 			stats = [["Armor", Words.num(t.armor)]]
 			desc = "Every one there is makes the next dearer."
 		"house":
-			var on := orders.feeds(e)
-			says = "A bed for %d more" % int(e.beds * (1.0 + t.lift.more)) if e.has("beds") else "On the %s: %s" % [Rolls.entry(m, on[0]).name, ", ".join(e.faces.keys().map(orders.face_name))] if not on.is_empty() else ""
+			var n := Works.opens(m, t.kind, t.lift.more)
+			says = "%d slot%s%s" % [n, "" if n == 1 else "s", ": " + ", ".join(e.faces.map(orders.name_of)) if not e.faces.is_empty() else ""] if n > 0 else ", ".join(e.faces.map(orders.name_of))
+			if desc == "" and Slots.bonus(m, e.faces[0] if not e.faces.is_empty() else "") > 0.0:
+				desc = "%d%% more of them come, for all houses like this past the first." % roundi(Slots.bonus(m, e.faces[0]) * 100.0)
 			stats = [["Armor", Words.num(t.armor)]]
 		"hall":
 			says = "The only one"
@@ -761,78 +757,28 @@ func _house_card(t: Dictionary) -> void:
 		var by: Array = Works.standing(m, "hall").filter(func(h: Dictionary) -> bool: return M.setup(v.m.who, h.kind).get("ring", {}).get("on", "") == t.of and Works.in_ring(m, h.kind, h.pos, t.pos))
 		for h: Dictionary in by:
 			var ring: Dictionary = M.setup(v.m.who, h.kind).ring
-			fx.append(v.card._fx(M.setup(v.m.who, h.kind).name, M.setup(v.m.who, h.kind).desc, 1, -1.0, "Rank up %d%%" % roundi(ring.rank * 100.0) if ring.has("rank") else "×2" if t.of == "house" else "+%d%%" % roundi(ring.more * 100.0)))
-	var beside: bool = t.built < 1.0 or t.of == "core"
+			fx.append(v.card._fx(M.setup(v.m.who, h.kind).name, M.setup(v.m.who, h.kind).desc, 1, -1.0, "×2" if t.of == "house" else "+%d%%" % roundi(ring.more * 100.0)))
+	var beside: bool = t.built < 1.0
 	if t.built < 1.0:
 		says = "%d%% built" % int(t.built * 100.0)
 	if beside:
 		var mid := mid_block()
-		var wide := minf(mid.size.x - 2 * PAD, 372.0 + QUEUE_W)
-		v.card.seat = Rect2(roundf(mid.get_center().x - wide / 2.0), v.card.seat.position.y, wide - QUEUE_W, v.card.seat.size.y)
+		var wide := minf(mid.size.x - 2 * PAD, 372.0 + ASIDE_W)
+		v.card.seat = Rect2(roundf(mid.get_center().x - wide / 2.0), v.card.seat.position.y, wide - ASIDE_W, v.card.seat.size.y)
 	v.card._draw(t, _name(t), says, stats, ["Structure"], fx, desc, Ui.INK)
 	if beside:
 		var at: Vector2 = Vector2(v.card.seat.end.x, v.card.seat.position.y)
-		if t.built < 1.0:
-			Ui.text(v.ui, at + Vector2(0, 20), "Being built", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-			_progress(at + Vector2(0, 36), t.built, (1.0 - t.built) * t.time, FIREWORK)
-		else:
-			_draw_queue(at, t)
+		Ui.text(v.ui, at + Vector2(0, 20), "Being built", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		_progress(at + Vector2(0, 36), t.built, (1.0 - t.built) * t.time, FIREWORK)
 
 
-## What the halls change for everybody, as chips on the base's card.
-func _odds_changed() -> Array:
-	var m: Mission = v.m
-	var out: Array = []
-	var main := Rolls.main_roll(m)
-	if not main.is_empty() and Rolls.reels(m, main.id) != main.reels:
-		out.append(v.card._fx("Reels", "Every %s has %d reels." % [main.name, Rolls.reels(m, main.id)], 1, -1.0, str(Rolls.reels(m, main.id))))
-	if m.known.has("weapons"):
-		out.append(v.card._fx("Damage", "Every troop of yours deals this much more damage.", 1, -1.0, "+%d%%" % roundi(m.known.weapons * M.upgrade(m.who, "weapons").all.dmg * 100.0)))
-	if m.who.has("gang"):
-		out.append(v.card._fx("Beds", "How many outlaws there is room for.", 0, -1.0, "%d/%d" % [m.gang.size(), Works.beds(m)]))
-	return out
-
-
-const QUEUE_W := 270.0
+const ASIDE_W := 270.0
 
 
 ## A bar with the seconds left at its end.
 func _progress(at: Vector2, k: float, left: float, col: Color) -> void:
-	Ui.bar(v.ui, Rect2(at, Vector2(QUEUE_W - 40, 4 * Ui.P)), k, col)
-	Ui.text(v.ui, at + Vector2(QUEUE_W - 4, 4), "%d s" % ceili(left), Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-
-
-## What is on order in the base, a click takes back what has not begun to spin; and under it the faces on its reels, with
-## the share each has of them.
-func _draw_queue(at: Vector2, t: Dictionary) -> void:
-	var m: Mission = v.m
-	var queue: Array = t.queue
-	if not queue.is_empty():
-		Ui.text(v.ui, at + Vector2(0, 20), Rolls.entry(m, queue[0].roll).name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-		_progress(at + Vector2(0, 36), queue[0].t / queue[0].time, queue[0].time - queue[0].t, Ui.ACCENT.lightened(0.25))
-	for i in M.QUEUE:
-		var r := Rect2(at + Vector2(i * (40 + GAP), 47), Vector2.ONE * 40)
-		if i >= queue.size():
-			Ui.slot(v.ui, r, Ui.INK, Ui.CARD.darkened(0.14))
-			continue
-		var held: bool = queue[i].has("got")
-		Ui.slot(v.ui, r, Ui.BAD if v._hot(r) and not held else Ui.INK)
-		_pic(Rolls.entry(m, queue[i].roll).icon, r.get_center(), 28)
-		if not held:
-			v._hits.append([r, "drop:%d" % i])
-			if v._hot(r):
-				_pic("icon_cancel", r.get_center(), 28)
-				_tip = [Rect2(r.position.x, mid_block().position.y, r.size.x, 0), Rolls.entry(m, queue[i].roll).name, "Click to take it back, for all it cost."]
-	var main := Rolls.main_roll(m)
-	var id: String = main.id if not main.is_empty() else "hire" if Rolls.bar(m, "hire") != "done" else "score"
-	var all := Rolls.chances(m, id)
-	for i in mini(all.size(), 7):
-		var r := Rect2(at + Vector2(i * 38, 93), Vector2(35, 32))
-		Ui.slot(v.ui, r, Ui.INK)
-		_face(all[i][0], r.grow(-3))
-		Ui.text(v.ui, Vector2(r.get_center().x, r.end.y + 9), "%d%%" % roundi(all[i][1] * 100.0), Ui.TINY, Ui.TEXT)
-		if v._hot(r):
-			_tip = [Rect2(r.position.x, mid_block().position.y, r.size.x, 0), v._name(all[i][0]), "%d%% of what stops on a reel of the %s.\nHouses add their own." % [roundi(all[i][1] * 100.0), Rolls.entry(m, id).name]]
+	Ui.bar(v.ui, Rect2(at, Vector2(ASIDE_W - 40, 4 * Ui.P)), k, col)
+	Ui.text(v.ui, at + Vector2(ASIDE_W - 4, 4), "%d s" % ceili(left), Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _beacon_card(i: int) -> void:

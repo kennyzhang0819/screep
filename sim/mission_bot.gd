@@ -1,12 +1,12 @@
 extends RefCounted
-## The scripted player of a mission, for tests and tools: lays out a town, rolls, escorts the Lantern by day, holds
+## The scripted player of a mission, for tests and tools: lays out a town, fills its slots, escorts the Lantern by day, holds
 ## round it by night, and takes the bonuses it has time for. It plays plainly, with no micro but abilities.
 
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Mission := preload("res://sim/mission.gd")
 const Works := preload("res://sim/mission_works.gd")
-const Rolls := preload("res://sim/mission_rolls.gd")
+const Slots := preload("res://sim/mission_slots.gd")
 const Plot := preload("res://sim/mission_plot.gd")
 const Powers := preload("res://sim/mission_powers.gd")
 const Knacks := preload("res://sim/mission_knacks.gd")
@@ -20,6 +20,15 @@ const HOUSES := {
 	"gardener": ["twin_bed", "spore_house", "old_grove", "twin_bed", "old_grove", "thorn_ring", "spore_house", "old_grove", "twin_bed", "old_grove"],
 	"fence": ["safehouse", "safehouse", "still", "safehouse", "gun_locker", "still", "gun_locker", "safehouse", "gun_locker", "still"],
 }
+## And what it wants in each slot.
+const FORMS := {
+	"marshal": ["howitzer", "walker", "archer", "archer", "medic", "flamer", "archer", "walker", "guard", "archer"],
+	"shepherd": ["wolf", "wolf", "wolf", "rhino", "rhino", "rhino", "nurse", "puffer", "quillback", "quillback", "quillback", "mammoth"],
+	"stoker": ["walker", "", "howitzer", "", "mammoth", "", "buggy", "borer", "bomber", ""],
+	"architect": ["thornblade", "bramble", "ironbark", "bramble", "sun_reed", "bulb", "howitzer", "storm_lotus", "sun_reed", "storm_lotus"],
+	"gardener": ["twinbud", "ironbark", "sun_reed", "sporecaller", "twinbud", "bulb", "dew_lens", "sun_reed", "thornblade", "ironbark"],
+	"fence": ["harpooner", "grease_monk", "sage", "warden", "fuse_sister", "iron_sergeant", "night_agent", "job"],
+}
 ## Where its halls stand, from the middle of the base: miners go round the first, houses round the second. And when it
 ## wants each of its halls, houses and pumps, in seconds.
 const HALL_AT := [Vector2(-8, -1), Vector2(0, -7), Vector2(-6, 7), Vector2(2, 8)]
@@ -31,7 +40,7 @@ const HOME_GUNS := [Vector2(10.5, 28.5), Vector2(26.5, 28.5), Vector2(6.5, 28.5)
 
 var bonus := true # whether it goes for the bonus objectives
 var _guns_at := {} # beacon -> guns asked for there
-var _paid := {"town": 0, "rolls": 0} # copper spent so far
+var _more := 0 # houses built past those of its plan
 var _plan: Array = [] # what it builds, [when, kind, where from the middle of the base]
 
 
@@ -60,31 +69,32 @@ static func army(sim: Mission) -> Array:
 
 
 func _spend(sim: Mission) -> void:
+	_line_up(sim)
 	if _set_guns(sim, Plot.beacons_lit(sim)):
 		return
-	# As much for troops as for the town at first, later more; and an outlaw for every free bed before all else.
-	var roll := _next_roll(sim)
 	var due := _due(sim)
-	var had := sim.copper
-	if not due.is_empty() and not (roll != "" and (roll == "hire" or _paid.rolls < _paid.town * (0.9 if sim.clock < 400.0 else 1.5))):
-		var at := _spot(sim, due[1], due[2])
-		if at.x >= 0.0 and sim.place(due[1], at, true):
-			_paid.town += had - sim.copper
-			return
-		if at.x >= 0.0 and Works.bar_place(sim, due[1]) == "copper" and sim.phase == "day":
-			return # saving for it
-	if roll != "" and sim.roll_for(roll):
-		_paid.rolls += had - sim.copper
+	if due.is_empty() and sim.copper > 350: # and then more of the same
+		var list: Array = HOUSES[sim.who.id]
+		due = [0, list[_more % list.size()], sim.core.pos + HALL_AT[1]]
+	if due.is_empty():
+		return
+	var at := _spot(sim, due[1], due[2])
+	if at.x >= 0.0 and sim.place(due[1], at, true) and due[0] == 0:
+		_more += 1
 
 
-## The roll it would have next, one ahead of the one that spins, or "" when there is none it could save for.
-func _next_roll(sim: Mission) -> String:
-	if sim.core.queue.size() > 1:
-		return ""
-	for id: String in ["hire", "score"] if sim.who.has("gang") else [sim.who.rolls[1].id if sim.oil >= 150 else "", sim.who.rolls[0].id]:
-		if Rolls.bar(sim, id) in ["", "copper"]:
-			return id
-	return ""
+## Puts what it wants into every open slot, or the first of its list that it can have.
+func _line_up(sim: Mission) -> void:
+	var can := Slots.allowed(sim)
+	var form: Array = FORMS[sim.who.id]
+	for i in Slots.count(sim):
+		var want: String = form[i % form.size()]
+		if want != "" and not want in can:
+			if sim.who.has("gang"):
+				continue
+			want = sim.who.faces[i % sim.who.faces.size()]
+		if sim.core.slots[i].kind != want:
+			sim.fill(i, want)
 
 
 ## What it should have by now and has not, the oldest first: [since when, kind, where about], or [].
@@ -160,12 +170,9 @@ func _command(sim: Mission) -> void:
 		var haul: float = (Plot.goal_way(sim) - l.way) / sim.plan.lantern.speed
 		if near_core.size() >= 7 and mid.distance_to(sim.core.pos) < 45.0:
 			goal = near_core[0].pos
-		elif bonus and l.held and l.docked >= 0 and not open.is_empty() and sim.left > trip * 2.0 + 25.0 and sim.spent > 15.0 and l.docked + 1 == sim.day:
+		elif bonus and not l.rolling and not l.rests and not open.is_empty() and Plot.leaves_in(sim) > trip + 12.0:
 			goal = there
-		elif l.held:
-			if sim.day > 1 and l.docked + 1 < sim.day or sim.day == 1 and l.docked < 0 and sim.clock > 85.0:
-				sim.hold_lantern(false)
-		elif haul > 0.0:
+		elif not l.rests and haul > 0.0 and Plot.leaves_in(sim) < 25.0:
 			goal = sim.on_way(minf(l.way + 6.5, Plot.goal_way(sim) + 3.0))
 			# Whoever is awake along the way first.
 			for b: Dictionary in sim.near(goal, 7.0):

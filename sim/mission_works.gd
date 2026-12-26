@@ -4,7 +4,8 @@ extends RefCounted
 ## Buildings are bodies in `sim.turrets` with `of` (core, node, house, hall, gun or lantern), `wide` (their radius), `cells`
 ## (what they stand on) and `built` (0 to 1). They come up by themselves, on lit ground. A hall with a `ring` lifts what
 ## stands within it; what all rings round a body give it is in its `lift`, {more, rank}. A node has a `load` it fills. The core has
-## a `queue` of rolls, see mission_rolls.gd, and a `rally`: where troops go, INF for the Lantern.
+## the formation, see mission_slots.gd, a `rally`: where troops
+## go, INF for the Lantern, and `rally_on`: the id of whom that follows, or -1.
 
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
@@ -25,7 +26,7 @@ static func open(sim: RefCounted) -> void:
 		sim.known[id] = 1
 	var l: Dictionary = sim.plan.lantern
 	sim.lantern = _body(sim, "lantern", sim._spot(sim.plan.road[0]), l.hp)
-	sim.lantern.merge({"of": "lantern", "wide": float(l.r), "way": 0.0, "held": true, "rests": false, "rolling": false, "docked": -1, "armor": 2.0, "was": sim.lantern.pos})
+	sim.lantern.merge({"of": "lantern", "wide": float(l.r), "way": 0.0, "rests": false, "rolling": false, "docked": -1, "armor": 2.0, "was": sim.lantern.pos})
 	for at: Array in home.miners:
 		var t := _raise(sim, sim.who.nodes.copper, sim._spot(at), 1.0)
 		t.paid = {"copper": M.NODES.copper.copper, "oil": 0}
@@ -38,7 +39,7 @@ static func open(sim: RefCounted) -> void:
 			var u: Dictionary = sim._add_unit(kind, sim.room_point(0, front + Vector2.from_angle(n * 2.4) * 0.6 * sqrt(n)), 1)
 			n += 1
 			if sim.who.has("gang"):
-				sim.gang.append({"kind": kind, "id": u.id, "rank": 1, "back": 0.0})
+				sim.gang.append({"kind": kind, "id": u.id, "rank": 1, "back": 0.0, "xp": 0.0})
 	if sim.who.has("hero"):
 		var u: Dictionary = sim._add_unit(sim.who.hero.kind, front, 1)
 		sim.gang.append({"kind": u.kind, "id": u.id, "rank": 1, "back": 0.0, "hero": true})
@@ -58,8 +59,8 @@ static func _raise(sim: RefCounted, kind: String, at: Vector2, built: float) -> 
 	var t := _body(sim, kind, Vector2(cells.position) + Vector2(cells.size) / 2.0, e.get("hp", 300.0))
 	t.merge({"of": e.of, "cells": cells, "wide": float(e.r), "built": built, "time": float(e.get("time", 1.0)), "armor": 4.0 if e.of == "core" else 1.0, "power": e.get("power", 1.0), "lift": {"more": 0.0, "rank": 0.0}}, true)
 	if e.of == "core":
-		t.queue = []
 		t.rally = Vector2.INF
+		t.rally_on = -1
 	if e.of == "node":
 		t.load = 0.0
 	if e.has("unit"):
@@ -71,6 +72,7 @@ static func _raise(sim: RefCounted, kind: String, at: Vector2, built: float) -> 
 
 
 static func tick(sim: RefCounted) -> void:
+	_follow(sim)
 	for t: Dictionary in sim.turrets.duplicate():
 		if t.has("cells") and t.built < 1.0:
 			_grow(sim, t)
@@ -271,12 +273,9 @@ static func equip(sim: RefCounted, g: Dictionary) -> void:
 	sim.events.append({"type": "rank", "id": u.id, "kind": u.kind, "pos": u.pos, "gear": e.name})
 
 
-## How many outlaws there is room for.
-static func beds(sim: RefCounted) -> int:
-	var n: int = sim.who.gang.beds
-	for t: Dictionary in standing(sim, "house"):
-		n += int(M.setup(sim.who, t.kind).get("beds", 0) * (1.0 + t.lift.more))
-	return n
+## How many slots a house opens, with the ring it stands in.
+static func opens(sim: RefCounted, kind: String, more := 0.0) -> int:
+	return int(M.setup(sim.who, kind).get("beds", 1) * (1.0 + more))
 
 
 ## Whoever of the gang fell this tick is on the way back.
@@ -311,11 +310,11 @@ static func pay(sim: RefCounted, e: Dictionary) -> void:
 	sim.oil -= e.get("oil", 0)
 
 
-## Rolled troops, [{kind, rank, from}]: down in pods at the rally point, or out of the door of the house whose face they
-## were and to the front.
+## A wave of troops, [{kind, rank, power, from}]: down in pods at the rally point, or out of the door of the house `from`
+## and to the front.
 static func send_in(sim: RefCounted, comers: Array) -> void:
 	if sim.who.get("pods", false):
-		drop(sim, comers.map(func(c: Dictionary) -> String: return c.kind), rally_point(sim), 0.0, comers.map(func(c: Dictionary) -> int: return c.rank))
+		drop(sim, comers.map(func(c: Dictionary) -> String: return c.kind), pod_point(sim), 0.0, comers.map(func(c: Dictionary) -> int: return c.rank), true, comers.map(func(c: Dictionary) -> float: return c.get("power", 0.0)))
 		return
 	var out := {} # house -> [where its door is, how many came out of it]
 	for c: Dictionary in comers:
@@ -323,15 +322,44 @@ static func send_in(sim: RefCounted, comers: Array) -> void:
 			var t: Dictionary = sim.find(c.from)
 			out[c.from] = [_door(sim, t if not t.is_empty() else sim.core), 0]
 		var door: Array = out[c.from]
-		_to_front(sim, sim._add_unit(c.kind, sim.room_point(0, door[0] + Vector2.from_angle(door[1] * 2.4) * 0.45 * sqrt(door[1])), c.rank))
+		_arrive(sim, sim._add_unit(c.kind, sim.room_point(0, door[0] + Vector2.from_angle(door[1] * 2.4) * 0.45 * sqrt(door[1])), c.rank), c.get("power", 0.0))
 		door[1] += 1
 	for from: int in out:
 		sim.events.append({"type": "trained", "kind": comers[0].kind, "pos": out[from][0]})
 
 
-## Where troops go: a point, or the Lantern when `at` is INF.
-static func set_rally(sim: RefCounted, at := Vector2.INF) -> void:
-	sim.core.rally = at
+static func _arrive(sim: RefCounted, u: Dictionary, power: float) -> void:
+	strengthen(u, power)
+	_to_front(sim, u)
+
+
+## Harder to kill and harder hitting by this share, for the slot it came from.
+static func strengthen(u: Dictionary, power: float) -> void:
+	if power > 0.0:
+		u.strong = power
+		_boost(u, {"hp": u.max_hp * power, "dmg": power})
+
+
+## Where troops go: a point, or after the body `on`, or after the Lantern with neither.
+static func set_rally(sim: RefCounted, at := Vector2.INF, on := -1) -> void:
+	sim.core.rally_on = on if on != sim.lantern.id and not sim.find(on).is_empty() else -1
+	sim.core.rally = at if sim.core.rally_on == -1 else _beside(sim, sim.find(on))
+
+
+## Where somebody bound for `x` goes: to a unit itself, before the door of a building.
+static func _beside(sim: RefCounted, x: Dictionary) -> Vector2:
+	return x.pos if x.has("rank") else _door(sim, x) if x.has("wide") else sim.way_out(x.pos + Vector2(0.2, 1.1))
+
+
+## The rally point goes with whom it is on. When they fall it stays where that was.
+static func _follow(sim: RefCounted) -> void:
+	if sim.core.rally_on == -1:
+		return
+	var x: Dictionary = sim.find(sim.core.rally_on)
+	if x.is_empty() or x.hp <= 0.0:
+		sim.core.rally_on = -1
+	elif x.has("rank"):
+		sim.core.rally = x.pos
 
 
 ## Before a building, where there is a way out.
@@ -346,42 +374,57 @@ static func beside_lantern(sim: RefCounted) -> Vector2:
 	return sim.room_point(0, l.pos + (back.limit_length(3.0) if l.way > 0.5 else (l.pos - sim.on_way(3.0)).limit_length(2.6)))
 
 
-## Where new troops gather: the rally point, or beside the Lantern. Pods land on lit ground only.
+## Where new troops gather: the rally point, or beside the Lantern.
 static func rally_point(sim: RefCounted) -> Vector2:
-	var at: Vector2 = sim.core.rally
-	return at if at != Vector2.INF and (not sim.who.get("pods", false) or sim.lit(at)) else beside_lantern(sim)
+	return sim.core.rally if sim.core.rally != Vector2.INF else beside_lantern(sim)
 
 
-## Sent to the rally point, fighting on the way; `bound` for the Lantern it follows where that goes.
+## Where pods come down for it: there, or in the dark beside whatever light is nearest, to walk the rest.
+static func pod_point(sim: RefCounted) -> Vector2:
+	var at := rally_point(sim)
+	if sim.lit(at, 1.5):
+		return at
+	var best := beside_lantern(sim)
+	for l: Array in sim.lights():
+		var edge: Vector2 = l[0] + (at - l[0]).limit_length(l[1] - 2.0)
+		if edge.distance_squared_to(at) < best.distance_squared_to(at):
+			best = edge
+	return sim.way_out(best)
+
+
+## Sent to the rally point, fighting on the way. `bound` for somebody (their id), it follows where they go.
 static func _to_front(sim: RefCounted, u: Dictionary) -> void:
 	sim.order([u.id], "attack_move", rally_point(sim))
-	if sim.core.rally == Vector2.INF:
-		u.bound = true
+	if sim.core.rally == Vector2.INF or sim.core.rally_on != -1:
+		u.bound = sim.lantern.id if sim.core.rally == Vector2.INF else sim.core.rally_on
 
 
 static func _keep_up(sim: RefCounted, u: Dictionary) -> void:
-	if u.pos.distance_to(sim.lantern.pos) < 5.0 or not u.order.type in ["attack_move", "stop"]:
+	var to: Dictionary = sim.find(u.bound)
+	var near: float = 5.0 if u.bound == sim.lantern.id else 2.5
+	if to.is_empty() or u.pos.distance_to(to.pos) < near or not u.order.type in ["attack_move", "stop"]:
 		u.erase("bound")
-	elif (sim.tick + u.id) % 30 == 0 and (u.order.type == "stop" or u.order.at.distance_to(sim.lantern.pos) > 5.0):
-		sim.order([u.id], "attack_move", beside_lantern(sim))
-		u.bound = true
+	elif (sim.tick + u.id) % 15 == 0 and (u.order.type == "stop" or u.order.at.distance_to(to.pos) > near):
+		var whom: int = u.bound
+		sim.order([u.id], "attack_move", beside_lantern(sim) if whom == sim.lantern.id else _beside(sim, to))
+		u.bound = whom
 
 
 # --- pods ---
 
 ## Pods come down round `at` with these troops in them, who go again after `stay` seconds (0: never). `ranks` has a
-## rank for each; none given, they are all of the first.
-static func drop(sim: RefCounted, kinds: Array, at: Vector2, stay: float, ranks: Array = []) -> void:
+## rank for each; none given, they are all of the first. Those `rolled` in a wave go on to the rally point, and `powers` is how much stronger each is.
+static func drop(sim: RefCounted, kinds: Array, at: Vector2, stay: float, ranks: Array = [], rolled := false, powers: Array = []) -> void:
 	var loads: Array = []
 	for i in kinds.size():
-		var one := [kinds[i], ranks[i] if i < ranks.size() else 1]
+		var one := [kinds[i], ranks[i] if i < ranks.size() else 1, powers[i] if i < powers.size() else 0.0]
 		if D.stats(kinds[i]).r <= 0.55 and not loads.is_empty() and loads[-1].size() < M.POD_HOLDS and D.stats(loads[-1][0][0]).r <= 0.55:
 			loads[-1].append(one)
 		else:
 			loads.append([one])
 	for i in loads.size():
 		var p: Vector2 = _landing(sim, at, i)
-		sim.pods.append({"pos": p, "t": M.POD + i * 0.16, "time": M.POD, "units": loads[i], "stay": stay})
+		sim.pods.append({"pos": p, "t": M.POD + i * 0.16, "time": M.POD, "units": loads[i], "stay": stay, "rolled": rolled})
 
 
 ## An open spot near `at` with a way out, that no other pod is coming down on.
@@ -397,10 +440,13 @@ static func land(sim: RefCounted, pod: Dictionary) -> void:
 	for i in pod.units.size():
 		var p: Vector2 = pod.pos + Vector2.from_angle(i * 2.4) * 0.35 * sqrt(i)
 		var u: Dictionary = sim._add_unit(pod.units[i][0], sim.room_point(0, p), pod.units[i][1])
+		strengthen(u, pod.units[i][2])
 		if pod.stay > 0.0:
 			u.leaves = float(pod.stay)
 			sim.leaving.append(u.id)
 		u.order = sim._rest(u.pos)
+		if pod.rolled and (sim.core.rally_on != -1 or u.pos.distance_to(rally_point(sim)) > 5.0):
+			_to_front(sim, u)
 	if sim.known.has("hot_pods"):
 		var e: Dictionary = M.upgrade(sim.who, "hot_pods")
 		for b: Dictionary in sim.near(pod.pos, e.radius):
