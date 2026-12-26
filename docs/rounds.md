@@ -8,7 +8,8 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 - **Build:** copper comes in as each round opens (7, rising to 12) and what is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
 - **Plots:** four by four behind the line. The column at the line sends its first troops at once, each one behind it a little later. Two neighbours of one faction run 12% faster each; a strip joins them.
 - **Merging:** three of the same house become one that sends stronger troops, and you pick one of the kind's two variants. Three of those merge once more.
-- **Fight:** 60 seconds, nobody commands. Every house sends its troop on its clock, and the troops appear at the line. **Houses cannot be attacked or destroyed** (`safe` in `sim/clash_side.gd`): a town that is overrun still sends troops while the enemy hits its base. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw.
+- **Fight:** 60 seconds, nobody commands. Every house sends its troop on its clock, and the troop steps out in the middle of its house, always at the same place. **Houses are ghosts**: units of both sides walk through them and are drawn over them. **Houses cannot be attacked or destroyed** (`safe` in `sim/clash_side.gd`): a town that is overrun still sends troops while the enemy hits its base. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw.
+- **Looking:** a click on any unit of either side shows its card at the bottom, a click on the floor or Escape puts it away. The speed is at the top, under the clock.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
 
 ## Commanders

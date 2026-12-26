@@ -73,8 +73,13 @@ func _who(commander: String) -> Dictionary:
 	return M.COMMANDERS[commander]
 
 
-## Somebody has just come out of house `t`.
-func sent_out(_t: Dictionary, _u: Dictionary) -> void:
+## Where whoever a building sends steps out: on the side that faces the enemy.
+func door(t: Dictionary) -> Vector2:
+	return way_out(t.pos + ahead * (t.wide + 0.6))
+
+
+## Somebody has just come out of house `t`, the `n`th of those who came together.
+func sent_out(_t: Dictionary, _u: Dictionary, _n: int) -> void:
 	pass
 
 

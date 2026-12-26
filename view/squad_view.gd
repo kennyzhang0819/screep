@@ -1346,14 +1346,19 @@ func _foe_at(p: Vector2) -> Dictionary:
 	return drawn if not drawn.is_empty() else _bug_under(p)
 
 
+## Whether a click can take this body: the young live on their own.
+func _takes(x: Dictionary) -> bool:
+	return not x.has("expires")
+
+
 ## The unit drawn under `p` (tiles): a flyer is hit where it hovers, not at its shadow.
 func _unit_under(p: Vector2) -> Dictionary:
 	var best := {}
 	var bd := INF
 	for u: Dictionary in sim.units:
+		if not _takes(u):
+			continue
 		var d: float = _unit_drawn(u).distance_to(p)
-		if u.has("expires"):
-			continue # young live on their own
 		var reach: float = maxf(maxf(D.stats(u.kind).r + 0.25, _unit_dims(u).x * 0.4 / TILE), TOUCH_PX / zoom / TILE)
 		if d < reach and d < bd:
 			bd = d
@@ -1365,7 +1370,7 @@ func _unit_under(p: Vector2) -> Dictionary:
 func _bug_under(p: Vector2) -> Dictionary:
 	var best := {}
 	for b: Dictionary in sim.near(p, maxf(0.3, TOUCH_PX / zoom / TILE)):
-		if best.is_empty() or b.pos.distance_squared_to(p) < best.pos.distance_squared_to(p):
+		if _takes(b) and (best.is_empty() or b.pos.distance_squared_to(p) < best.pos.distance_squared_to(p)):
 			best = b
 	return best
 
@@ -1375,7 +1380,7 @@ func _bug_drawn(p: Vector2) -> Dictionary:
 	var best := {}
 	var bd := INF
 	for b: Dictionary in sim.bugs:
-		if absf(b.pos.x - p.x) > 4.0 or absf(b.pos.y - p.y) > 5.0:
+		if absf(b.pos.x - p.x) > 4.0 or absf(b.pos.y - p.y) > 5.0 or not _takes(b):
 			continue # nothing is drawn that far from where it stands
 		var d: float = (_middle(b, _bug_air(b)) / TILE).distance_to(p)
 		if d < bd and d < maxf(D.BUGS[b.kind].r, _bug_dims(b).x * 0.4 / TILE):

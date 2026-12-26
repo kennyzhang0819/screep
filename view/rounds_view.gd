@@ -1,6 +1,6 @@
 extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to the plots, and the
-## fight, which is a match nobody commands. `run` holds the run; whatever changes the town puts it up anew.
+## fight, which is a match nobody commands, but whose units can be clicked to read about them. `run` holds the run; whatever changes the town puts it up anew.
 ## Keys: 1 to 9 buy, R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
 
 const R := preload("res://sim/rounds_defs.gd")
@@ -96,8 +96,9 @@ func _look() -> void:
 
 
 func _open_view() -> Rect2:
+	var head: float = RoundsHud.HEAD_H if phase == "build" else RoundsHud.FIGHT_H
 	var foot: float = RoundsHud.SHOP_H if phase == "build" else RoundsHud.FOOT_H
-	return Rect2(screen.position + Vector2(0, RoundsHud.HEAD_H), screen.size - Vector2(0, RoundsHud.HEAD_H + foot))
+	return Rect2(screen.position + Vector2(0, head), screen.size - Vector2(0, head + foot))
 
 
 func _zoom_out() -> float:
@@ -219,6 +220,8 @@ func _key(k: InputEventKey) -> void:
 			carry = {}
 		elif settings.open:
 			settings.open = false
+		elif not menu and (watched != NOTHING or not _chosen().is_empty()):
+			_take([])
 		else:
 			menu = not menu
 	elif k.keycode == KEY_F10 or k.keycode == KEY_S and k.shift_pressed and (k.ctrl_pressed or k.meta_pressed):
@@ -250,10 +253,27 @@ func plot_under(at: Vector2) -> int:
 	return -1
 
 
-func _left_down(at: Vector2, _shift: bool, _double: bool, _ctrl := false) -> void:
+## In a fight every unit can be looked at, the young too, but no house and no base.
+func _takes(x: Dictionary) -> bool:
+	return not x.get("body", x).has("of")
+
+
+func _ours() -> Array:
+	return (m.units + m.turrets).filter(_takes).map(func(x: Dictionary) -> int: return x.id)
+
+
+func _structure_under(p: Vector2) -> int:
+	var id := super(p)
+	return id if _takes(m.find(id)) else NOTHING
+
+
+func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	carry = {}
+	if phase != "build" and not menu:
+		super(at, shift, double, ctrl)
+		return
 	var hit := _tap_ui(at, true)
-	if menu or phase != "build" or not run.choice.is_empty():
+	if menu or not run.choice.is_empty():
 		_tap_ui(at, false)
 	elif hit.begins_with("slot:"):
 		carry = {"slot": int(hit.get_slice(":", 1)), "from": at}
@@ -263,9 +283,11 @@ func _left_down(at: Vector2, _shift: bool, _double: bool, _ctrl := false) -> voi
 		carry = {"plot": plot_under(at), "from": at}
 
 
-func _left_up(at: Vector2, _shift: bool, _ctrl := false) -> void:
+func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	var had := carry
 	carry = {}
+	if phase != "build":
+		super(at, shift, ctrl)
 	if had.is_empty() or phase != "build":
 		return
 	var to := plot_under(at)
@@ -389,5 +411,6 @@ func _draw_signs(base: Transform2D) -> void:
 func _draw_ui() -> void:
 	_hits.clear()
 	hud.draw()
+	_draw_box()
 	if menu:
 		_draw_menu()

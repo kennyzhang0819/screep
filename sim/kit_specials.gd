@@ -97,7 +97,7 @@ static func _free_spot(sim: RefCounted, at: Vector2, room: int, r: float, air: b
 		if not air and (sim.room_at(p) != room or not sim.walkable(Vector2i(p.floor()))):
 			continue
 		if sim.units.all(func(v: Dictionary) -> bool: return v.id == but or v.air != air or v.pos.distance_to(p) >= sim.ustats(v).r + r - 0.05) \
-			and (air or sim.turrets.all(func(t: Dictionary) -> bool: return t.pos.distance_to(p) >= r + 0.45)):
+			and (air or sim.solids().all(func(t: Dictionary) -> bool: return t.pos.distance_to(p) >= r + 0.45)):
 			return p
 	return at
 

@@ -2887,13 +2887,18 @@ func _way_round(u: Dictionary, to: Vector2, aim: Vector2, speed: float, plain: b
 	return pts[0]
 
 
+## The structures nobody can walk through.
+func solids() -> Array:
+	return turrets
+
+
 ## The shorter way round the solid bodies touching `u` on its way to `aim`, in steps of STRIDE, up to
 ## where the way on to `to` is clear of them. Empty when nothing solid is there or both sides are shut.
 func _outline(u: Dictionary, to: Vector2, aim: Vector2, plain: bool) -> Array:
 	var r: float = D.stats(u.kind).r
 	var posts: Array = [] # [place, distance to keep]
 	var first := -1
-	for list: Array in [units, turrets]:
+	for list: Array in [units, solids()]:
 		for x: Dictionary in list:
 			if x.id == u.id or x.has("rank") and (x.push > 0.0 or x.walking or x.air or untouched(x) or strides(x)):
 				continue
@@ -3152,7 +3157,7 @@ func _collide() -> void:
 		var idle: bool = u.order.type == "stop"
 		sent.append(0 if u.order.type == "hold" or u.shift > 0.0 or D.stats(u.kind).speed <= 0.0 or idle == u.walking else 2 if idle else 1)
 		cap.append(D.stats(u.kind).speed * DT * D.PUSH_SPEED)
-	for t: Dictionary in turrets:
+	for t: Dictionary in solids():
 		refs.append(t)
 		pos.append(t.pos)
 		rad.append(_radius(t))
@@ -3304,7 +3309,7 @@ func _solid() -> void:
 			_put(stand, mine[i])
 			if u.push == 0.0:
 				_put(stop, mine[i])
-	for t: Dictionary in turrets:
+	for t: Dictionary in solids():
 		var k := _body(t, _radius(t), false)
 		_put(stand, k)
 		_put(stop, k)

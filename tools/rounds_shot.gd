@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|choice|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [mouse=X,Y] [win=WxH] [hide=1]
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|choice|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [pick=ours|theirs: a unit clicked] [mouse=X,Y] [win=WxH] [hide=1]
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -68,6 +68,10 @@ func _initialize() -> void:
 		if what != "fight":
 			v.outcome = 1
 			v.phase = what
+	if opts.get("pick", "") == "ours":
+		v._take([v.m.units[0].id])
+	elif opts.has("pick"):
+		v.watched = v.m.bugs.filter(func(b: Dictionary) -> bool: return b.body.has("rank"))[0].id
 	v.paused = true
 	for i in 6:
 		await process_frame

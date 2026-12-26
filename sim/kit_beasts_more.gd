@@ -220,7 +220,7 @@ static func _sting(sim: RefCounted, u: Dictionary, b: Dictionary) -> float:
 static func _sit(sim: RefCounted, u: Dictionary, s: Dictionary) -> void:
 	if not u.has("laid"):
 		u.laid = true
-		var fixed: Array = sim.turrets + sim.units.filter(func(v: Dictionary) -> bool: return v.id != u.id and (v.moded or D.stats(v.kind).speed <= 0.0))
+		var fixed: Array = sim.solids() + sim.units.filter(func(v: Dictionary) -> bool: return v.id != u.id and (v.moded or D.stats(v.kind).speed <= 0.0))
 		var body := minf(s.r, D.WALL_R)
 		for i in 80:
 			var at: Vector2 = u.pos + Vector2.from_angle(i * 2.4) * 0.3 * sqrt(i)

@@ -1,13 +1,15 @@
 extends "res://view/mission_hud.gd"
 ## The screen of a run of rounds. While building: the commander and his rule, the score, the copper, and along the bottom
-## the shop. In a fight: both bases, who fights and the time that is left. Then how it went. It only reads the run (`v.run`).
+## the shop. In a fight: both bases, who fights, the time that is left and the speed at the top, and at the bottom the unit that was clicked. Then how it went. It only reads the run (`v.run`).
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
 
 const HEAD_H := 78.0
 const SHOP_H := 206.0
-const FOOT_H := 74.0
+const FIGHT_H := 116.0 # the top of a fight, with the speed under the clock
+const FOOT_H := MID_H + 8.0
+const CARD_W := 664.0
 const SIDE_W := 176.0 # the blocks to either side of the shop
 const CARD_GAP := 8.0
 const LIFE := Color("dc4a4a")
@@ -26,7 +28,7 @@ func told(_e: Dictionary) -> void:
 
 
 func tap(action: String) -> bool:
-	return v.act(action)
+	return v.act(action) or action.begins_with("unit:") and super(action)
 
 
 func draw() -> void:
@@ -50,7 +52,10 @@ func draw() -> void:
 
 
 func mid_block() -> Rect2:
-	return Rect2(v.screen.position.x, v.screen.end.y - (SHOP_H if v.phase == "build" else FOOT_H), v.screen.size.x, SHOP_H)
+	if v.phase == "build":
+		return shop_rect()
+	var wide := minf(CARD_W, v.screen.size.x)
+	return Rect2(roundf(v.screen.get_center().x - wide / 2.0), v.screen.end.y - FOOT_H, wide, MID_H)
 
 
 func _menu_button() -> void:
@@ -269,11 +274,21 @@ func _draw_fight() -> void:
 		_note(face, s.who.name, Words.fill(s.who.rule, s.who))
 	for i in 3:
 		var speed: int = [2, 3, 5][i]
-		var b := Rect2(c.x - 93 + i * 63, v.screen.end.y - 52, 60, 38)
+		var b := Rect2(c.x - 93 + i * 63, c.y + 50, 60, 30)
 		var on: bool = v.speed == v.SPEEDS[speed]
 		Ui.box(ui, b, Ui.CARD.lerp(Ui.ACCENT, 0.5) if on else Ui.button_fill(false, v._hot(b)), 2, Ui.INK, 2)
 		Ui.text(ui, b.get_center(), "x%d" % v.SPEEDS[speed], Ui.BODY, Ui.TEXT)
 		v._hits.append([b, "speed:%d" % speed])
+	_draw_picked()
+
+
+## Whoever was clicked, of either side; nothing while there is nobody.
+func _draw_picked() -> void:
+	if v._chosen().is_empty() and not v.m.find(v.watched).has("body"):
+		return
+	Ui.panel(v.ui, mid_block())
+	v._hits.append([mid_block(), "panel"])
+	super()
 
 
 func _draw_result() -> void:

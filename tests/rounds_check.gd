@@ -46,6 +46,7 @@ func _initialize() -> void:
 		check_shop_rules()
 		check_fight_rules()
 		check_houses_stand()
+		check_doors()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -316,6 +317,45 @@ func check_houses_stand() -> void:
 	expect(c.result == -1 and c.left() > 0.0, "a full town does not keep them from the base (%.0f s left)" % c.left())
 
 
+## Everybody steps out in the middle of his house, the same place every time, and walks through the houses before him.
+func check_doors() -> void:
+	var list: Array = range(16).map(func(i: int) -> Array: return [i, "guard"])
+	list[5] = [5, "conscript"]
+	var c := Clash.new()
+	c.open(a_town("marshal", list), a_town("marshal", list), 1)
+	var from := {} # house -> how often it sent somebody
+	for i in 30 * D.TICK_HZ:
+		c.step()
+		for s: RefCounted in c.sides:
+			for e: Dictionary in s.events:
+				if e.type != "trained":
+					continue
+				var home: Array = s.turrets.filter(func(t: Dictionary) -> bool: return t.has("makes") and t.pos.distance_to(e.pos) < (0.01 if e.kind == "guard" else 0.7))
+				expect(home.size() == 1 and s.find(e.id).pos.distance_to(e.pos) < 0.3, "a unit steps out in the middle of a house (%s)" % e.pos)
+				for t: Dictionary in home:
+					from[t.id] = from.get(t.id, 0) + 1
+			s.events.clear()
+	expect(from.size() == 32 and from.values().min() >= 2, "every house sends its units from its own place, again and again")
+	# Nothing but open floor and ghosts between the back column and the line.
+	var s: RefCounted = c.sides[0]
+	expect(s.turrets.all(func(t: Dictionary) -> bool: return s._open_cell(Vector2i(t.pos)) != (t.of == "core")), "houses take no ground, the base does")
+	var alone := a_clash(a_town("marshal", [[1, "guard"]]), a_town("marshal", []), 12.0)
+	var full := Clash.new()
+	full.open(a_town("marshal", list.slice(0, 2) + list.slice(4)), a_town("marshal", []), 3)
+	for t: Dictionary in full.sides[0].turrets:
+		if t.has("makes") and t.plot != 1:
+			t.done = -INF
+		elif t.has("makes"):
+			t.pace = 1.0 # as if it had no neighbours
+			t.done = 12.0 - 3 * R.LATER
+	for i in 12 * D.TICK_HZ:
+		full.step()
+	var a: Array = alone.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x)
+	var b: Array = full.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x)
+	# Units think every tenth tick, by their ids, so one may set out a third of a second after the other.
+	expect(not a.is_empty() and not b.is_empty() and absf(a[0] - b[0]) < 1.1, "a full town slows nobody down (%s, %s)" % [a, b])
+
+
 ## Everybody in the pool and every variant comes out of a house and takes part.
 func check_kinds() -> void:
 	var all: Array = []
@@ -432,6 +472,26 @@ func check_view() -> void:
 		v._animate(0.03)
 		await frames(1)
 	expect(v.m.units.size() > 0, "troops come out")
+	var body := func(x: Dictionary) -> Vector2: return v.hud_at_tile(v._unit_drawn(x))
+	var ours: Dictionary = v.m.units[-1]
+	var foe: Dictionary = v.m.rival.units[-1]
+	ours.pos = Vector2(22, 3)
+	foe.pos = Vector2(30, 12)
+	for u: Dictionary in v.m.units + v.m.rival.units:
+		if u.id != ours.id and u.id != foe.id:
+			u.pos = Vector2(26, 7)
+	v.paused = true
+	v._was.clear()
+	v.duel._watch()
+	await frames(2)
+	await click_at(body.call(ours))
+	expect(v.selected == [ours.id] and v.card.seat.has_area(), "a click on a unit of ours shows it")
+	await click_at(body.call(foe))
+	expect(v.selected.is_empty() and v.watched == foe.id, "and one on theirs shows that instead")
+	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("speed:")).all(func(h: Array) -> bool: return not h[0].intersects(v.hud.mid_block()) and h[0].end.y < v._open_view().position.y), "the speed is out of the way at the top")
+	await click_at(v.hud_at_tile(v.m.turrets[-1].pos))
+	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on a house or the floor shows nobody")
+	v.paused = false
 	v.m.rival.core.hp = 0.0
 	v._advance()
 	v._ending = v.ENDS

@@ -454,7 +454,7 @@ func _draw_one(x: Dictionary, edge := Ui.INK) -> void:
 	if x.has("of"):
 		_house_card(x, edge)
 	elif x.has("rank"):
-		v.card.unit(x)
+		v.card.unit(x, edge)
 	elif not x.is_empty():
 		v.card.turret(x) # a piece of a wall
 

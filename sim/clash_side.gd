@@ -1,6 +1,6 @@
 extends "res://sim/mission.gd"
 ## One town of a round's fight: a side of a match whose houses stand from the start, without money, and whose troops set out
-## as they come. What its commander's rule does in a fight is here, or in mission_knacks.gd where a match has it too.
+## as they come, each from the middle of its house. Houses are ghosts: everybody walks through them. What its commander's rule does in a fight is here, or in mission_knacks.gd where a match has it too.
 
 const R := preload("res://sim/rounds_defs.gd")
 
@@ -16,6 +16,16 @@ func _who(commander: String) -> Dictionary:
 	return c
 
 
+func solids() -> Array:
+	return turrets.filter(func(t: Dictionary) -> bool: return not t.has("safe"))
+
+
+## Only the base takes ground, and it is the first to be put up.
+func _claim(cells: Rect2i, yes: bool) -> void:
+	if core.is_empty() or cells == core.cells:
+		super(cells, yes)
+
+
 ## Puts up the town.
 func settle_in() -> void:
 	payday = INF
@@ -26,7 +36,7 @@ func settle_in() -> void:
 		var h: Dictionary = _plots[i]
 		var t := Works._raise(self, R.HOUSES[h.kind].house, spot(R.plot_at(i)), 1.0)
 		t.plot = i
-		t.safe = true # the other side never sees it, so nobody attacks it and it works to the end
+		t.safe = true # the other side never sees it, so nobody attacks it and it works to the end; nor does anybody bump into it
 		t.makes = h.makes
 		t.level = int(h.level)
 		t.pace = 1.0 + R.KIN * R.kin(_plots, i).size()
@@ -45,10 +55,17 @@ func open_tick() -> void:
 	super()
 
 
-func sent_out(t: Dictionary, u: Dictionary) -> void:
+func door(t: Dictionary) -> Vector2:
+	return t.pos if t.has("safe") else super(t)
+
+
+func sent_out(t: Dictionary, u: Dictionary, n: int) -> void:
 	u.gone = true # nobody waits for a wave
-	# He is there at the line at once: a full town would only shut him in.
-	_set_down(u, room_point(0, spot([plan.line + 1.0, t.pos.y + rng.randf_range(-0.8, 0.8)])))
+	# The same place every time, a litter side by side.
+	_set_down(u, t.pos + Vector2.from_angle(n * 2.4) * 0.45 * sqrt(n))
+	for e: Dictionary in events.slice(-2):
+		if e.get("id", -1) == u.id:
+			e.pos = u.pos
 	if who.has("brood") and D.stats(u.kind).weight == "light":
 		u.max_hp *= who.brood.hp
 		u.hp = u.max_hp

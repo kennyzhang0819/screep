@@ -20,9 +20,9 @@ var seat := Rect2() # where it has an area, the card fills it and draws no panel
 var chips: Array = [] # what is shown: {rect, name, tip}, for tooltips
 
 
-## One of ours.
-func unit(u: Dictionary) -> void:
-	_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), Words.desc(u.kind), Ui.INK)
+## A unit, with a red `edge` when it is the other side's.
+func unit(u: Dictionary, edge := Ui.INK) -> void:
+	_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), Words.desc(u.kind), edge)
 
 
 ## One of theirs.
