@@ -1,9 +1,6 @@
 # Screep
 
-A pixel art strategy game with two modes:
-
-- **A match (Play):** pick one of six commanders and fight another one over a straight strip of land. Build miners, pumps and houses behind your line, get paid on every payday, and hold the middle for more; every house sends the troops you chose for it on a clock, and they march, fight and cast by themselves. Bring down the other base. A simple scripted commander plays the other side for now. See [docs/missions/design.md](docs/missions/design.md).
-- **Squad run:** a roguelike against hordes of zombies. Fill rooms with a random army and hold them against six rounds of waves, spending chips on rolls, heroes and upgrades. See [docs/squad.md](docs/squad.md).
+A pixel art strategy game played against other people's towns, with nobody needing to be online. Pick a commander, roll houses from a shared shop, place and merge them, and lock your town in. It fights a town somebody saved at the same round for a minute: every house sends its troops on a clock, and they march, fight and cast by themselves. Ten wins end a run well, five losses end it. There is no server yet, so opponents are towns made by scripted players and your own earlier ones. See [docs/rounds.md](docs/rounds.md).
 
 How the art is drawn is in [docs/rich-style.md](docs/rich-style.md).
 
@@ -14,8 +11,9 @@ Needs [Godot 4.8](https://godotengine.org/download).
 ```
 godot --path .                                            # play
 godot --path . -e                                         # open the Godot editor
-godot --headless --path . -s tests/squad_check.gd         # rules and controls check, squad run
-godot --headless --path . -s tests/mission_check.gd       # the same for matches
-godot --path . -s tools/squad_shot.gd -- out.png title    # save a screenshot
+godot --headless --path . -s tests/rounds_check.gd        # rules and screens of a run
+godot --headless --path . -s tests/mission_check.gd       # the fight under it
+godot --headless --path . -s tests/squad_check.gd         # every unit, the board and the settings
+godot --path . -s tools/rounds_shot.gd -- out.png build   # save a screenshot
 python -I tools/pixel/roster.py                           # redraw the unit art (pip install pillow)
 ```

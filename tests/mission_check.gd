@@ -1,11 +1,9 @@
 extends SceneTree
-## Matches between commanders: the data, the rules, what one side can do to the other, the scripted commander, then the
-## controls through the real view.
-## godot --headless --path . -s tests/mission_check.gd                 (`-- part=data`, `rules`, `kinds`, `view`: shares to run side by side)
-## godot --headless --path . -s tests/mission_check.gd -- full part=N   (a whole match between scripted commanders, N from 0 to 5: up to five minutes each, side by side)
+## What a fight of rounds stands on (duel.gd, mission.gd and the view on them): the data, the rules, what one side can do to
+## the other, then the controls through the view.
+## godot --headless --path . -s tests/mission_check.gd     (`-- part=data`, `rules`, `kinds`, `view`: shares to run side by side)
 
 const Duel := preload("res://sim/duel.gd")
-const Rival := preload("res://sim/mission_rival.gd")
 const Mission := preload("res://sim/mission.gd")
 const M := preload("res://sim/mission_defs.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -40,32 +38,26 @@ func _initialize() -> void:
 		if a.begins_with("part="):
 			part = a.trim_prefix("part=")
 	Rich.enable(true)
-	if "full" in args:
-		check_whole(part)
-	else:
-		if part in ["", "data"]:
-			check_data()
-			check_armies()
-		if part in ["", "rules"]:
-			check_town()
-			check_money()
-			check_houses()
-			check_march()
-			check_strikes()
-			check_grips()
-			check_hiding()
-			check_knacks()
-			check_outlaws()
-			check_end()
-			check_same()
-			check_rival()
-		if part in ["", "kinds"]:
-			check_kinds()
-		if part in ["", "view"]:
-			await check_app()
-			await check_controls()
-			await check_orders()
-			await check_sights()
+	if part in ["", "data"]:
+		check_data()
+		check_armies()
+	if part in ["", "rules"]:
+		check_town()
+		check_money()
+		check_houses()
+		check_march()
+		check_strikes()
+		check_grips()
+		check_hiding()
+		check_knacks()
+		check_outlaws()
+		check_end()
+	if part in ["", "kinds"]:
+		check_kinds()
+	if part in ["", "view"]:
+		await check_controls()
+		await check_orders()
+		await check_sights()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("mission check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -575,46 +567,6 @@ func check_end() -> void:
 	expect(duel.tick == was and not duel.give(0, "place", ["drill_rig", Vector2(10, 5), false]), "and nothing goes on after it")
 
 
-## The same commands on the same ticks are the same match, which is all two machines would have to exchange.
-func check_same() -> void:
-	var prints: Array = []
-	var told: Array = [] # [tick, seat, what, args] of the first match
-	for turn in 2:
-		var duel := fresh("gardener", "stoker", 7)
-		var minds := [Rival.new(0, "rush"), Rival.new(1, "steady")]
-		for i in 60 * D.TICK_HZ:
-			if turn == 0:
-				for r: Rival in minds:
-					var had: Array = duel.sides[r.seat].turrets.map(func(t: Dictionary) -> int: return t.id)
-					r.act(duel)
-					for t: Dictionary in duel.sides[r.seat].turrets:
-						if not t.id in had:
-							told.append([duel.tick, r.seat, "place", [t.kind, t.pos, true]])
-							if t.has("makes"):
-								told.append([duel.tick, r.seat, "set_makes", [t.id, t.makes]])
-			else:
-				while not told.is_empty() and told[0][0] == duel.tick:
-					var one: Array = told.pop_front()
-					duel.give(one[1], one[2], one[3])
-			duel.step()
-		prints.append(duel.print_of())
-	expect(prints[0] == prints[1], "a match played again from its commands is the same match (%s)" % [prints])
-
-
-func check_rival() -> void:
-	for plan: String in Rival.PLANS:
-		var duel := fresh("marshal", "gardener", 3)
-		var r := Rival.new(1, plan)
-		for i in 90 * D.TICK_HZ:
-			var purse: int = duel.sides[1].copper
-			r.act(duel)
-			expect(duel.sides[1].copper >= 0 and duel.sides[1].copper <= purse, "%s pays for what it builds" % plan)
-			duel.step()
-		var s: Mission = duel.sides[1]
-		expect(Works.standing(s, "house").size() >= 1 and Works.standing(s, "node").size() > 4 and s.sent > 0, "%s: houses, miners and troops after a minute and a half" % plan)
-		expect(s.turrets.all(func(t: Dictionary) -> bool: return t.get("of", "") != "house" or t.pos.x > 140.0), "all behind its own line")
-
-
 # --- every kind against every other ---
 
 ## Each commander's whole roster fights another's, with all it can cast.
@@ -649,74 +601,7 @@ func check_kinds() -> void:
 			expect(able.all(func(k: String) -> bool: return cast.has(k)), "those of %s who can cast do: %s" % [s.who.name, able.filter(func(k: String) -> bool: return not cast.has(k))])
 
 
-## Whole matches between scripted commanders come to an end.
-func check_whole(one: String) -> void:
-	for i in M.COMMANDER_IDS.size():
-		if one != "" and int(one) != i:
-			continue
-		var duel := fresh(M.COMMANDER_IDS[i], M.COMMANDER_IDS[(i + 2) % M.COMMANDER_IDS.size()], i + 1)
-		var minds := [Rival.new(0), Rival.new(1)]
-		while not duel.over() and duel.sides[0].clock < 1500.0:
-			for r: Rival in minds:
-				r.act(duel)
-			duel.step()
-			for s: Mission in duel.sides:
-				s.events.clear()
-		print("%s %s, %s %s at %s" % [duel.sides[0].who.id, duel.sides[0].state, duel.sides[1].who.id, duel.sides[1].state, Mission.time_text(duel.sides[0].clock)])
-		expect(duel.over() and duel.sides[0].clock > 300.0, "%s against %s is decided, in 5 to 25 minutes" % [duel.sides[0].who.id, duel.sides[1].who.id])
-
-
 # --- through the view ---
-
-func check_app() -> void:
-	var dir := "user://mission_check/"
-	DirAccess.make_dir_recursive_absolute(dir)
-	var kept := Settings.path
-	Settings.path = dir + "settings.cfg"
-	var app: Node = load("res://scenes/app.tscn").instantiate()
-	root.add_child(app)
-	for i in 4:
-		await process_frame
-	await tap_action(app.screen, "mission")
-	for i in 3:
-		await process_frame
-	expect(app.current == "brief", "Play opens the page of commanders")
-	var page: Node2D = app.screen
-	var on := func() -> Array: return page._hits.map(func(h: Array) -> String: return h[1])
-	expect(sorted(on.call()) == sorted(M.COMMANDER_IDS.map(func(id: String) -> String: return "pick:" + id) + ["back"]), "with nothing on it but their faces, and a way back")
-	await key(KEY_ENTER)
-	expect(app.current == "brief", "nobody can start without a commander")
-	await tap_action(page, "pick:fence")
-	page._process(1.0)
-	await process_frame
-	expect("start" in on.call() and "against:" in on.call() and "against:gardener" in on.call(), "a click on one opens the rest about him, and whom to fight")
-	await key(KEY_RIGHT)
-	expect(page.picked == M.COMMANDER_IDS[3], "arrows go from one to the next")
-	await key(KEY_LEFT)
-	await tap_action(page, "against:gardener")
-	await tap_action(page, "start")
-	for i in 3:
-		await process_frame
-	var v: Node2D = app.screen
-	expect(app.current == "mission" and v.m.who.id == "fence" and v.m.rival.who.id == "gardener", "Start plays the one that was picked against the other")
-	v.m.rival._hurt_squad(v.m.rival.core, INF)
-	v.duel.step()
-	v._ending = v.ENDS
-	for i in 3:
-		await process_frame
-	await tap_action(v, "leave")
-	for i in 3:
-		await process_frame
-	expect(app.current == "brief" and app.screen.picked == "fence" and app.screen.against == "gardener", "Leave goes back to the commanders")
-	await tap_action(app.screen, "against:")
-	await tap_action(app.screen, "start")
-	for i in 3:
-		await process_frame
-	expect(app.screen.m.rival.who.id in M.COMMANDER_IDS, "the die picks anybody")
-	app.queue_free()
-	Settings.path = kept
-	await process_frame
-
 
 func a_view(commander := "marshal", against := "shepherd") -> Node2D:
 	var v: Node2D = View.new()

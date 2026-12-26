@@ -34,7 +34,7 @@ func _initialize() -> void:
 		mouse = Vector2(float(opts.mouse.get_slice(",", 0)), float(opts.mouse.get_slice(",", 1)))
 	if what == "brief":
 		var b := Brief.new()
-		b.game_seed = game_seed
+		b.picked = args[2] if args.size() > 2 else ""
 		root.add_child(b)
 		for i in 20:
 			await process_frame

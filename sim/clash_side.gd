@@ -26,6 +26,7 @@ func settle_in() -> void:
 		var h: Dictionary = _plots[i]
 		var t := Works._raise(self, R.HOUSES[h.kind].house, spot(R.plot_at(i)), 1.0)
 		t.plot = i
+		t.safe = true # the other side never sees it, so nobody attacks it and it works to the end
 		t.makes = h.makes
 		t.level = int(h.level)
 		t.pace = 1.0 + R.KIN * R.kin(_plots, i).size()

@@ -1,10 +1,11 @@
 # Squad defense
 
+**No longer in the game.** Rounds ([rounds.md](rounds.md)) replaced it. Its rules for bodies, abilities and shots (`sim/squad.gd` and the kits) and its board (`view/squad_view.gd`) are what rounds run on, and `tests/squad_check.gd` still tests them. What follows describes the mode as it was.
+
 Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense arcade map: bugs march through six rooms on a loop toward your hive, and every room is defended by troops you roll at random. It is played as a roguelike run: every round lets you place an artifact that lasts the run, every round starts with a fresh army, and each run unlocks more units for the next. Names, units and rules are Screep's own; the numbers follow the teardown in `docs/zealot-defense/numbers.md`. Controls follow `docs/sc2-controls.md`.
 
 ## A run
 
-- **Squad run** on the title page starts a run. The other mode, Play, is a match between two commanders ([missions/design.md](missions/design.md)).
 - **The map** is the same shape in every run (`GRID`, `Squad.grid_plan`), 3 by 3:
 
   | | | |
@@ -92,7 +93,6 @@ A new feature needs a character and numbers in `FEATURES`, its name appended to 
 
 - A new player has the starter roster: guard, archer, flamer, medic and the warden hero (`STARTER` in `sim/squad_defs.gd`). Rolls, the hero gachas and the unit menu only give unlocked base kinds; a unit's paths are open once its base is unlocked.
 - **After every run**, won or lost, the end screen offers 3 locked base kinds (`UNLOCK_OFFER`, drawn with the run's seed) as cards; clicking one unlocks it. A run earns 1 pick plus 1 for every 2 rounds held (`UNLOCK_EVERY`), and each pick draws a fresh offer.
-- Unlocks are kept in `user://progress.cfg`, section `unlocks`, key `kinds` (`Progress.unlocks()` and `Progress.unlock()` in `view/progress.gd`).
 - **Dev switch:** `UNLOCK_ALL` in `view/app.gd` is true for now, so every run has every unit and the end screen offers nothing. Set it false to play with unlocks.
 
 ## Packs
@@ -254,7 +254,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Each hit has a short wind-up; moving away during it cancels the hit. Moving after it costs nothing, so stutter-stepping works.
 - **Abilities:** Q uses the lead kind's ability. An aimed ability is cast by the one ready unit nearest the click. Shift keeps the cast cursor. E switches the lead kind's mode (siege) for every selected unit of that kind.
 - **Paths:** with one kind selected, its paths fill the command card's bottom row; a click buys that path for every selected unit you can afford. Hovering a selected unit's tile shows its description.
-- **Title page:** Play opens the commanders, Squad run starts a run, Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
+- **Title page:** Play opens the commanders, Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
 - **Rooms:** Tab (Shift+Tab back) goes from room to room.
 - **HUD:** hit points show over every unit and bug. The shop is at the top left under the round, the selection in the middle of the bottom edge (`centred`). The selected units sit as tiles there, 20 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead (`view/card.gd`); the command card is separate, at the bottom right. The card has the unit's name, health, damage as it stands (buffs and mode counted, and any bonus against a weight), what its attack hits, rate, range, speed, armor, tags, and a chip for every effect on it (green helps, red hurts) with its strength and the seconds left; hovering a chip says what it does.
 - **Looking at a structure:** a click on the crystal, a turret, a piece of wall, a placed artifact or the spawner shows the same card (`_structure_under`; `view/card.gd`). Troops and zombies under the pointer go first. A turret also shows its range, the spawner the kinds of zombie its round sends. Structures take no orders.
@@ -302,7 +302,6 @@ The tunables are in `sim/squad_defs.gd` under "Crossing rooms". Units undergroun
 - **View:** `view/squad_view.gd` (view and input).
 - **Art:** pixel art, see below. Kinds without a PNG fall back to Fluent Emoji flat (`art/fluent/`, loaded by `view/fluent.gd`): units name their emoji in their pack file; bugs, turrets and the hive are mapped in `view/sprites.gd`.
 - **Tests:** `tests/squad_check.gd` checks layouts, artifacts, features, unlocks, the rules, the gacha, packs, paths, modes, passives, a full scripted run (`-- full`), the job of each unit, the controls, artifact and unlock picks through the real view, pixel art sizing, fallback, zoom steps and flyer picking, and the title page and Escape menu through the real main scene.
-- **Balance:** `godot --headless --path . -s tools/squad_trace.gd -- [seed] [starter]` prints the bot's run round by round. `tools/squad_balance.gd` prints how many waves an idle, casual (`sim/squad_bot.gd`) or strong (`sim/squad_pro.gd`) scripted player holds in each round.
 - **Screenshots:** `godot --path . -s tools/squad_shot.gd -- out.png [title|draft|unlock|layout,layout,...] [bot_seconds] [kind,kind...] [siege]`; its header lists the rest (`shop=`, `menu=`, `settings=`, `mouse=`, `win=`).
 
 ## Pixel art

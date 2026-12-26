@@ -34,19 +34,6 @@ func start(commander: String, game_seed: int) -> void:
 	_open()
 
 
-## Four commanders to pick from, by the seed of the run, each bending another part of the game.
-static func offer(game_seed: int, n := 4) -> Array:
-	var r := RandomNumberGenerator.new()
-	r.seed = game_seed
-	var pool: Array = R.COMMANDERS.keys()
-	var out: Array = []
-	while out.size() < n and not pool.is_empty():
-		var id: String = pool[r.randi_range(0, pool.size() - 1)]
-		out.append(id)
-		pool = pool.filter(func(k: String) -> bool: return R.COMMANDERS[k].bends != R.COMMANDERS[id].bends)
-	return out
-
-
 func _open() -> void:
 	copper += R.income(round)
 	bought = false

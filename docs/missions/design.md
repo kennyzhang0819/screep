@@ -1,6 +1,8 @@
 # Matches: one commander against another
 
-Play on the title page. Pick a commander and whom to fight, build behind your line, and bring down the other base. The houses send troops by themselves, and the troops march, fight and cast by themselves: a player builds, chooses, and watches it work. Meant for two players; for now a scripted commander sits on the other side. All numbers are in `data/commanders/`, `data/missions/lane.json` and `sim/mission_defs.gd`; those here explain the design and are not kept in step. None of them has been balanced.
+**No longer in the game.** Rounds ([../rounds.md](../rounds.md)) replaced it on the title page and stands on its code: `duel.gd`, `mission*.gd` and `mission_view.gd` are the fight of a round. The page where a commander was picked and the scripted commander are gone from the code; git has them. What follows is the match as it was.
+
+Pick a commander and whom to fight, build behind your line, and bring down the other base. The houses send troops by themselves, and the troops march, fight and cast by themselves: a player builds, chooses, and watches it work. Meant for two players; for now a scripted commander sits on the other side. All numbers are in `data/commanders/`, `data/missions/lane.json` and `sim/mission_defs.gd`; those here explain the design and are not kept in step. None of them has been balanced.
 
 It began as StarCraft II co-op against zombies (escort a Lantern, a formation of slots that came in as waves, three powers a commander). All of that is gone; [research.md](research.md) is what it was modelled on, and git has the rest.
 
@@ -67,24 +69,19 @@ Each has four houses (the Fence three), his own troops ([commanders.md](commande
 
 - **`sim/duel.gd`** is the match. It holds two sides and steps them through the parts of a tick in turn, the other one first every other tick. Whatever a player does goes through `give(seat, command, args)`.
 - **`sim/mission.gd`** is one side, and extends `sim/squad.gd`. The trick that lets every unit and kit of the squad fight a commander: each side has the other's bodies as its `bugs`. They are stand-ins with the same ids that follow the real bodies (`watch`), so `near`, targeting, splash and abilities work as they do on zombies. What a kit does to a stand-in reaches the body: damage through `_hurt_bug` (its own side takes off armor, shields and bark), throws through `pass_on`, and stuns, slows, roots, fear and taunts stay on the stand-in, where the body's side looks them up (`_grip`). `M.enlist` puts every unit and building into `D.BUGS`, where the squad's rules look up whom they fight.
-- **`sim/mission_works.gd`** is the town, `mission_auto.gd` what troops do by themselves, `mission_knacks.gd` each commander's rule, `mission_rival.gd` the scripted commander.
+- **`sim/mission_works.gd`** is the town, `mission_auto.gd` what troops do by themselves, `mission_knacks.gd` each commander's rule.
 - **`view/mission_view.gd`** extends `view/squad_view.gd`. It draws the other army with the very code that draws ours: `_as_rival` exchanges the sim, the effects and the dress (`PART`) and puts them back. Bodies of both are sorted together. Art and looks are kept for each army (`Rich._worns`, `Flair._closet`), so changing sides costs next to nothing.
-- **HUD:** `mission_hud.gd`, `mission_orders.gd` (the card and its keys), `minimap.gd`, `briefing.gd` (the page where a commander and his enemy are picked).
+- **HUD:** `mission_hud.gd`, `mission_orders.gd` (the card and its keys), `minimap.gd`.
 
 **A new house** is an entry in a commander's `houses` with `makes`; every kind in it needs a `roster` entry with `every`, the seconds it takes. It needs a sprite 32 pixels wide that keeps to its ground. A kind whose mode lets it fly or land would need more: the other side knows a body only by its kind.
 
 ## Towards two players
 
-A match is deterministic: the same commanders, seed and commands on the same ticks are the same match, which `check_same` plays through. So two machines need to exchange only commands and the tick they are for (lockstep), and can compare `Duel.print_of()` to see that they agree. The view already takes a `seat`. Still to do: the connection itself, a delay of a few ticks before a command counts, a lobby, and what happens when somebody leaves. Different processors may round differently, which has to be tried.
-
-## The scripted commander
-
-It has the same money and commands as a player, picks one of three plans (`rush`, `steady`, `greedy`: so many miners, pumps, tiers and houses in this order, then more of the same), and gives the houses of a kind each of its troops in turn. It looks at nothing the player does.
+A match is deterministic: the same commanders, seed and commands on the same ticks are the same match (`check_same` in `tests/rounds_check.gd` does it with saved towns). So two machines need to exchange only commands and the tick they are for (lockstep), and can compare `Duel.print_of()` to see that they agree. The view already takes a `seat`. Still to do: the connection itself, a delay of a few ticks before a command counts, a lobby, and what happens when somebody leaves. Different processors may round differently, which has to be tried.
 
 ## Tests and tools
 
-- `tests/mission_check.gd` (`-- part=data`, `rules`, `kinds`, `view` side by side: ten seconds; `-- full part=0` to `part=5` play a whole match each, up to five minutes). A script error anywhere counts as a failure.
-- `tools/mission_trace.gd` prints a match between two scripted commanders, `tools/mission_shot.gd` takes a picture of one (their headers list the options).
+- `tests/mission_check.gd` (`-- part=data`, `rules`, `kinds`, `view` side by side: ten seconds). A script error anywhere counts as a failure.
 
 ## Not done
 

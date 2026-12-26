@@ -84,10 +84,6 @@ Guns: Lens (a laser), Spire (a lightning coil). Powers: Lance of Light (a pillar
 - `view/looks/armies.gd` gives his shots and his healers' light one colour. `names` in his JSON is what he calls his troops.
 - To see all six walk and strike: `godot --path . -s tools/army_parade.gd -- stoker` (left and right change army).
 
-## The page where one is picked
-
-`view/briefing.gd`, after StarCraft II's co-op menu: it opens with the six faces and nothing else. A click on one moves them aside and opens the rest: his army and base on parade, his rule, his houses and whom they send, whom to fight (the die is anybody) and Start. Arrows go from one to the next. The faces are `face_<id>`, 64 pixels, from `tools/pixel/rich/portraits.py`.
-
 ## Adding one
 
 1. `data/commanders/<id>.json` and its id in `COMMANDER_IDS`. `names` is what he calls a kind, `says` his own sentence about it, `calls` his names for abilities, `bark` his word for bark.

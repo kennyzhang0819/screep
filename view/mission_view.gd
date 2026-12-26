@@ -8,7 +8,6 @@ extends "res://view/squad_view.gd"
 ## Troops can be looked at but not ordered, unless M.MICRO is on.
 
 const Duel := preload("res://sim/duel.gd")
-const Rival := preload("res://sim/mission_rival.gd")
 const Mission := preload("res://sim/mission.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
@@ -35,11 +34,9 @@ const PART := ["sim", "m", "atk", "kits", "anim", "knacks", "_sizes", "_rises", 
 var commander := "marshal"
 var against := "shepherd"
 var mission := M.FIRST_MISSION
-var plan := "" # how the scripted commander plays, "" for any way
 var seat := 0 # the side that is ours
 
 var duel: Duel
-var mind: Rival # who plays the other side
 var m: Mission # our side, the same as `sim`, by its own type
 var hud := Hud.new()
 var minimap := Minimap.new()
@@ -92,7 +89,6 @@ func set_rich(yes: bool) -> void:
 func _new_sim(game_seed: int) -> Squad:
 	duel = Duel.new()
 	duel.begin(commander if seat == 0 else against, against if seat == 0 else commander, game_seed, mission)
-	mind = Rival.new(1 - seat, plan)
 	m = duel.sides[seat]
 	_other.sim = duel.sides[1 - seat]
 	_other.m = _other.sim
@@ -216,7 +212,6 @@ func _advance() -> void:
 		for u: Dictionary in s.units:
 			_was[u.id] = u.pos
 	_on_both(func() -> void: kits.mark())
-	mind.act(duel)
 	duel.step()
 	_take_events()
 

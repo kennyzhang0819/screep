@@ -1,6 +1,6 @@
 extends RefCounted
 ## A match: two commanders on one land, and the one clock both run on. All a player can do goes through `give`, for a
-## person and for the scripted commander (mission_rival.gd) alike, and the same commands on the same ticks play the same
+## person and for a script alike, and the same commands on the same ticks play the same
 ## match again: what two machines would need to play each other.
 
 const D := preload("res://sim/squad_defs.gd")

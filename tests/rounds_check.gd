@@ -44,6 +44,7 @@ func _initialize() -> void:
 		check_same()
 		check_shop_rules()
 		check_fight_rules()
+		check_houses_stand()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -98,12 +99,6 @@ func check_data() -> void:
 		bends[c.bends] = true
 		expect(Rich.has(c.face) and Rich.has(c.core.kind), "%s has a face and a base" % id)
 	expect(bends.size() == 7, "the commanders bend seven parts of the game")
-	for s in 40:
-		var four := Rounds.offer(s + 1)
-		var kinds := {}
-		for id: String in four:
-			kinds[R.COMMANDERS[id].bends] = true
-		expect(four.size() == 4 and kinds.size() == 4, "four commanders are offered, who bend four different things")
 
 
 func check_shop() -> void:
@@ -290,6 +285,36 @@ func check_fight_rules() -> void:
 	expect(c.sides[0].units[0].max_hp > plain.sides[0].units[0].max_hp * 1.5, "a merged house sends stronger troops")
 
 
+## With the enemy at the base the houses stand unharmed and go on sending, and only the base can fall.
+func check_houses_stand() -> void:
+	var list: Array = range(16).map(func(i: int) -> Array: return [i, "guard"])
+	var c := Clash.new()
+	c.open(a_town("marshal", list), a_town("marshal", []), 1)
+	var s: RefCounted = c.sides[0]
+	var foes: Array = ["howitzer", "rhino", "bear", "guard", "archer", "guard"]
+	for i in 30:
+		var at: Vector2 = s.core.pos + Vector2(3.0 + i % 6 * 1.5, i / 6 * 2.0 - 4.0)
+		var u: Dictionary = s.rival._add_unit(foes[i % 6], s.room_point(0, at), 3)
+		u.max_hp *= 20.0
+		u.hp = u.max_hp
+	s.core.hp = 1e6 # so that the siege lasts
+	s.rival.core.hp = 1e6
+	for i in 12 * D.TICK_HZ:
+		c.step()
+	var early: int = s.sent
+	expect(s.core.hp < 1e6, "the enemy at the gate hits the base")
+	for i in 25 * D.TICK_HZ:
+		c.step()
+	var late: int = s.sent
+	s.core.hp = 500.0
+	while not c.over():
+		c.step()
+	var houses: Array = s.turrets.filter(func(t: Dictionary) -> bool: return t.has("makes"))
+	expect(houses.size() == 16 and houses.all(func(t: Dictionary) -> bool: return t.hp == t.max_hp), "no house is scratched")
+	expect(early > 0 and late >= early + 16, "and they go on sending troops (%d, then %d)" % [early, late])
+	expect(c.result == -1 and c.left() > 0.0, "a full town does not keep them from the base (%.0f s left)" % c.left())
+
+
 ## Everybody in the pool and every variant comes out of a house and takes part.
 func check_kinds() -> void:
 	var all: Array = []
@@ -353,12 +378,22 @@ func check_view() -> void:
 	await frames(4)
 	await tap_action(app.screen, "rounds")
 	await frames(3)
-	expect(app.current == "rounds_brief", "Play opens the four commanders")
-	var first: String = app.screen.offered[0]
-	await tap_action(app.screen, "pick:" + first)
+	expect(app.current == "rounds_brief", "Play opens the commanders")
+	var page: Node = app.screen
+	var on := func() -> Array: return page._hits.map(func(h: Array) -> String: return h[1])
+	expect(R.COMMANDERS.keys().all(func(id: String) -> bool: return "pick:" + id in on.call()) and not "start" in on.call(), "all of them, and no Start before one is picked")
+	for id: String in R.COMMANDERS:
+		await tap_action(page, "pick:" + id)
+		page._process(1.0)
+		await frames(2)
+		expect(page.picked == id and "start" in on.call(), "a click on %s opens the rest about him" % id)
+	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "and all of it is on the screen")
+	var first := "mole"
+	await tap_action(page, "pick:" + first)
+	await tap_action(page, "start")
 	await frames(4)
 	var v: Node = app.screen
-	expect(app.current == "rounds" and v.run.who.key == first, "a click on one starts the run")
+	expect(app.current == "rounds" and v.run.who.key == first, "Start starts the run with him")
 	await tap_action(v, "r_ready")
 	expect(v.phase == "build", "nobody goes without a house")
 	await tap_action(v, "slot:0")
@@ -411,7 +446,7 @@ func check_view() -> void:
 	expect(v.phase == "end", "the tenth win ends the run")
 	await tap_action(v, "r_next")
 	await frames(3)
-	expect(app.current == "rounds_brief", "and Leave goes back to the commanders")
+	expect(app.current == "rounds_brief" and app.screen.picked == first, "and Leave goes back to the commanders, with him still picked")
 	app.queue_free()
 	Settings.path = kept
 	await frames(2)

@@ -1,6 +1,6 @@
 # Rounds: your town against everybody else's
 
-Play on the title page. An experiment: symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and the houses and the lane of a match ([missions/design.md](missions/design.md)). Pick one of four commanders, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; none has been balanced.
+Play on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send troops down a lane ([missions/design.md](missions/design.md)). Pick a commander, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; none has been balanced.
 
 ## A run
 
@@ -8,12 +8,12 @@ Play on the title page. An experiment: symmetric PvP that needs nobody online, i
 - **Build:** copper comes in as each round opens (7, rising to 12) and what is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
 - **Plots:** four by four behind the line. The column at the line sends its first troops at once, each one behind it a little later. Two neighbours of one faction run 12% faster each; a strip joins them.
 - **Merging:** three of the same house become one that sends stronger troops, and you pick one of the kind's two variants. Three of those merge once more.
-- **Fight:** 60 seconds, nobody commands. Every house sends its troop on its clock, as in a match, and the troops appear at the line. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw.
+- **Fight:** 60 seconds, nobody commands. Every house sends its troop on its clock, and the troops appear at the line. **Houses cannot be attacked or destroyed** (`safe` in `sim/clash_side.gd`): a town that is overrun still sends troops while the enemy hits its base. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
 
 ## Commanders
 
-A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. The four on offer always bend four different things. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
+A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. All of them are on the page before a run (`view/rounds_brief.gd`), after StarCraft II's co-op menu: their faces, and a click on one opens his base, his rule, the shared houses and Start. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
 
 A rule should fit in a sentence, change what one buys from the same shop, and not tie its commander to one faction.
 

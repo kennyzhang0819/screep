@@ -13,9 +13,7 @@ const Sprites := preload("res://view/sprites.gd")
 const Rich := preload("res://view/rich.gd")
 const Flair := preload("res://view/flair.gd")
 const Pix := preload("res://view/pix.gd")
-const Progress := preload("res://view/progress.gd")
 const Settings := preload("res://view/settings.gd")
-const App := preload("res://view/app.gd")
 const Horde := preload("res://sim/horde.gd")
 const Letters := preload("res://view/font.gd")
 const Words := preload("res://view/words.gd")
@@ -608,14 +606,6 @@ func check_unlocks() -> void:
 	expect(sim.unlock_picks() == 1 + 4 / D.UNLOCK_EVERY, "a run earns one pick and one more for every two rounds held")
 	for k: String in D.STARTER:
 		expect(D.UNITS.has(k) and not D.UNITS[k].has("from"), "starter kind %s is a base unit" % k)
-	var dir := "user://squad_check/"
-	DirAccess.make_dir_recursive_absolute(dir)
-	Progress.path = dir + "progress.cfg"
-	DirAccess.remove_absolute(Progress.path)
-	expect(Progress.unlocks() == D.STARTER.filter(func(k: String) -> bool: return D.UNITS.has(k)), "a new player has the starter roster")
-	Progress.unlock("howitzer")
-	Progress.unlock("howitzer")
-	expect("howitzer" in Progress.unlocks() and Progress.unlocks().size() == D.STARTER.size() + 1, "an unlock is kept for later runs")
 
 
 func check_orders() -> void:
@@ -3444,10 +3434,8 @@ func check_pixel_art() -> void:
 func check_title() -> void:
 	var dir := "user://title_check/"
 	DirAccess.make_dir_recursive_absolute(dir)
-	var kept := [Progress.path, Settings.path]
-	Progress.path = dir + "progress.cfg"
+	var kept := Settings.path
 	Settings.path = dir + "settings.cfg"
-	DirAccess.remove_absolute(Progress.path)
 	DirAccess.remove_absolute(Settings.path)
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
@@ -3458,13 +3446,14 @@ func check_title() -> void:
 	expect(app.screen.settings.open, "the title page opens the settings too")
 	await tap_action(app.screen, "close")
 	expect(not app.screen.settings.open, "and Back closes them")
-	await swap_by(app.screen, "squad")
+	await swap_by(app.screen, "rounds")
 	await process_frame
-	expect(app.current == "squad" and app.screen.sim.state == "build", "Squad run starts one")
+	expect(app.current == "rounds_brief", "Play opens the commanders")
+	await tap_action(app.screen, "pick:marshal")
+	app.screen._process(1.0)
+	await swap_by(app.screen, "start")
+	await process_frame
 	var run: Node2D = app.screen
-	expect(run.sim.unlocked == (D.base_kinds() if App.UNLOCK_ALL else Progress.unlocks()), "the run gets every unit while UNLOCK_ALL is on, else the player's unlocks")
-	run.unlock.emit("howitzer")
-	expect("howitzer" in Progress.unlocks(), "a unit picked at the end of a run is kept in the progress file")
 	await key(KEY_ESCAPE, false)
 	expect(run.menu, "Escape opens the menu")
 	var cfg := ConfigFile.new()
@@ -3498,10 +3487,9 @@ func check_title() -> void:
 	await swap_by(run, "leave")
 	for i in 3:
 		await process_frame
-	expect(app.current == "title", "Leave goes back to the title page")
+	expect(app.current == "rounds_brief", "Leave goes back to the commanders")
 	app.queue_free()
-	Progress.path = kept[0]
-	Settings.path = kept[1]
+	Settings.path = kept
 	Settings._values.clear()
 	# Names are drawn with the HUD's own letters, so each needs one.
 	var names: Array = D.UNITS.values().map(func(u: Dictionary) -> String: return u.name)
