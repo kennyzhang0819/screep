@@ -23,8 +23,8 @@ func _initialize() -> void:
 	var towns: Array = []
 	var began := Time.get_ticks_msec()
 	var draws := 0
-	var fell := 0
-	var middle := [0, 0] # fights the clock ended: between equal bases, and lost by whoever held the middle
+	var timed := 0
+	var long := 0.0
 	for n in rounds:
 		var now: Array = []
 		for i in runs.size():
@@ -42,10 +42,8 @@ func _initialize() -> void:
 			c.open(now[a], now[b], n + 1)
 			var got := c.finish()
 			draws += int(got == 0)
-			fell += int(c.left() > 0.0)
-			if c.left() <= 0.0:
-				middle[0] += int(c.sides[0].core.hp == c.sides[1].core.hp)
-				middle[1] += int(c.sides[0 if got < 0 else 1].holds and got != 0)
+			timed += int(c.left() <= 0.0)
+			long += R.FIGHT - c.left()
 			for who: Array in [[a, b, got], [b, a, -got]]:
 				# Nobody is out: the pool needs late towns with poor records too.
 				runs[who[0]].losses = mini(runs[who[0]].losses, R.LIVES - 2)
@@ -54,7 +52,7 @@ func _initialize() -> void:
 	for i in runs.size():
 		var r: Rounds = runs[i]
 		print("%s %d %d" % [r.who.key, r.history.count(1), r.history.count(-1)])
-	print("# %d draws, %d by the base falling, %d between equal bases, %d lost by whoever held the middle, of %d fights, %.0f s" % [draws, fell, middle[0], middle[1], rounds * runs.size() / 2, (Time.get_ticks_msec() - began) / 1000.0])
+	print("# %d draws, %d ended by the clock, of %d fights of %.1f s, %.0f s" % [draws, timed, rounds * runs.size() / 2, long / (rounds * runs.size() / 2), (Time.get_ticks_msec() - began) / 1000.0])
 	var f := FileAccess.open(args[0], FileAccess.WRITE)
 	f.store_string(JSON.stringify(towns))
 	quit()

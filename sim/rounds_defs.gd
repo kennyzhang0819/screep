@@ -5,13 +5,11 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 5 # of the rules: a saved town of another version is not fought
+const VERSION := 6 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
-const FIGHT := 90.0 # then whoever is ahead has won (sim/clash.gd)
+const FIGHT := 45.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
 const LAND := "arena"
-const WAVE := 15.0 # from one wave to the next, the first at once, for both sides
-const WAVES := 6
 
 const COLS := 4 # of plots, the last one is the front of the formation
 const ROWS := 4
@@ -23,16 +21,12 @@ const TIER_COST := {2: 6, 3: 9} # each a copper cheaper for every round the tier
 const MERGE := 3
 const LEVELS := 3
 const LEVEL_MULT := 2.5 # health and damage of the units of a merged house, once for every level
-const KIN := 0.25 # more units for every neighbour of the same faction
+const KIN := 0.25 # more health and damage for every neighbour of the same faction
 
 const HOUSE_HP := 700.0
-## Strong enough that one lost clash does not lose the fight.
-const CORE_HP := 9000.0
-const GUN := {"dmg": 70.0, "rate": 1.6, "range": 8.0, "splash": 1.2, "speed": 30.0}
-const HERO_BACK := 25.0 # and then with the next wave
-const DUG := 20.0 # tiles from the enemy's edge where those who dig come up, out of reach of the base's gun
+const DUG := 1.5 # tiles from the enemy's edge where those who dig come up, behind his formation
 
-static var HOUSES := {} # base kind -> {house, tier, wave: units it sends each wave}
+static var HOUSES := {} # base kind -> {house, tier, units: how many it sends}
 static var COMMANDERS := {}
 
 
@@ -41,6 +35,7 @@ static func _static_init() -> void:
 	COMMANDERS = _read("res://data/rounds/commanders.json")
 	for k: String in HOUSES:
 		HOUSES[k].tier = int(HOUSES[k].tier)
+		HOUSES[k].units = int(HOUSES[k].units)
 	for id: String in COMMANDERS:
 		var c: Dictionary = COMMANDERS[id]
 		c.key = id
@@ -62,16 +57,14 @@ static func _furnish(c: Dictionary) -> void:
 	c.houses = []
 	c.nodes = {}
 	c.start = {"copper": 0}
-	c.gun = GUN
 	c.roster = []
-	c.buildings = {c.core: {"kind": c.core, "name": "Base", "of": "core", "wide": M.WIDE.core, "hp": CORE_HP, "r": M.WIDE.core * 0.5 + 0.05}}
-	c.core = {"kind": c.core}
+	c.buildings = {}
 	for k: String in HOUSES:
 		var h: Dictionary = HOUSES[k]
 		c.buildings[h.house] = {"kind": h.house, "name": h.house.capitalize(), "of": "house", "wide": M.WIDE.house, "hp": HOUSE_HP, "r": M.WIDE.house * 0.5 + 0.05, "makes": []}
-		c.roster.append({"kind": k, "tier": 1, "every": WAVE})
+		c.roster.append({"kind": k, "tier": 1})
 	if c.has("hero"):
-		c.hero.merge({"back": HERO_BACK, "levels": []})
+		c.hero.merge({"back": INF, "levels": []})
 
 
 static func plots(who: Dictionary) -> int:
@@ -86,21 +79,15 @@ static func income(round: int) -> int:
 	return INCOME[mini(round, INCOME.size()) - 1]
 
 
-## The middle of plot `i` in the yard, which lies behind the base, off the land: down a column, then on to the next one
+## The middle of plot `i` in the yard, which lies behind the formation, off the land: down a column, then on to the next one
 ## towards the front. Only the view has a yard; to a fight a plot is a place in the formation.
 static func plot_at(i: int) -> Array:
 	return [-12.5 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
 
 
-## Where the units of plot `i` stand when a wave comes, in tiles as the left side has it.
+## Where the units of plot `i` stand when the fight begins, in tiles as the left side has it.
 static func stand(i: int) -> Array:
-	return [8.5 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
-
-
-## How many units a house has sent by wave `n` (from 1). `rate` is its units each wave: with one half it sends one with the
-## first and every other. `pace` is what it was multiplied by, so +25% is one more unit every fourth wave.
-static func sent_by(rate: float, pace: float, n: int) -> int:
-	return floori(n * rate * pace + maxf(0.0, 1.0 - rate) + 0.0001) if n > 0 else 0
+	return [4.5 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
 
 
 static func pack(kind: String) -> String:

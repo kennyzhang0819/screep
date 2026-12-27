@@ -1,6 +1,6 @@
 extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
-## the plots of a yard behind the base and the first wave stands on the land as they make it, and the
+## the plots of a yard and their units stand on the land in the formation they make, and the
 ## fight, which is a match nobody commands, but whose units can be clicked to read about them. `run` holds the run; whatever changes the town puts it up anew.
 ## Keys: 1 to 9 buy, R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
 
@@ -8,13 +8,13 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
-const ClashSide := preload("res://sim/clash_side.gd")
 const Towns := preload("res://view/towns.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
 const YARD := Rect2(-14.4, 0.9, 12.8, 13.2) # tiles: where the town stands while it is built, off the land
+const LOOK := 1.6 # seconds whoever is left is seen before the result
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -28,7 +28,6 @@ var carry := {} # {slot} or {plot}, and `from`: a house in the hand
 
 func _init() -> void:
 	hud = RoundsHud.new()
-	# One name for both, so that everybody has the ring of his side.
 	commander = "rounds"
 	against = "rounds"
 
@@ -48,17 +47,9 @@ func _new_sim(game_seed: int) -> Squad:
 	m = duel.sides[0]
 	_other.sim = duel.sides[1]
 	_other.m = _other.sim
-	if phase == "build":
-		_parade()
 	Flair.dress(m.who.id)
 	land.open(m.plan)
 	return m
-
-
-## While building, the first wave stands where it will: the formation the yard makes.
-func _parade() -> void:
-	(m as ClashSide).send_wave()
-	m.events.clear()
 
 
 ## The town as it is now, with the camera left where it is.
@@ -129,18 +120,14 @@ func _still() -> bool:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if phase == "fight" and _ending >= (ENDS if m.core.hp <= 0.0 or m.rival.core.hp <= 0.0 else 1.2):
+	if phase == "fight" and _ending >= LOOK:
 		outcome = duel.result
 		run.settle(outcome, foe)
 		phase = "result"
 
 
-## A base that fell goes up in blasts; one that stands when the time is up does not.
 func _end(delta: float) -> void:
-	if m.core.hp <= 0.0 or m.rival.core.hp <= 0.0:
-		super(delta)
-	else:
-		_ending += delta
+	_ending += delta
 
 
 func _alarm(_at: Vector2) -> void:
@@ -247,7 +234,7 @@ func plot_under(at: Vector2) -> int:
 	return -1
 
 
-## In a fight every unit can be looked at, the young too, but no house and no base.
+## In a fight every unit can be looked at, the young too, but nothing that was built.
 func _takes(x: Dictionary) -> bool:
 	return not x.get("body", x).has("of")
 
@@ -320,7 +307,7 @@ func _draw_foundation() -> void:
 		_draw_yard()
 
 
-## The town: a plate behind the base with a plot for every house, and the place in the formation of the one pointed at.
+## The town: a plate beside the land with a plot for every house, and the place in the formation of the one pointed at.
 func _draw_yard() -> void:
 	var yard := Rect2(YARD.position * TILE, YARD.size * TILE)
 	for step: Array in [[2, Ui.INK], [1, Color("6b6259")], [0, Color("3b3630")]]:
@@ -351,7 +338,7 @@ func _plot(i: int) -> Vector2:
 	return px(m.spot(R.plot_at(i)))
 
 
-## A strip between two neighbours of one faction, who hurry each other.
+## A strip between two neighbours of one faction, who strengthen each other.
 func _draw_kin(a: Vector2, b: Vector2, col: Color) -> void:
 	var way := (b - a).normalized()
 	var mid := (a + b) / 2.0
@@ -368,17 +355,6 @@ func _draw_board() -> void:
 		var from := Vector2(m.size.x / 2.0 + 3.0, -40) * TILE
 		for i in 5:
 			draw_rect(Rect2(from + Vector2(i * TILE, 0), Vector2(200 * TILE, 200 * TILE)), Color(Land.VOID, 0.45))
-
-
-func _draw_house(t: Dictionary, base: Transform2D) -> void:
-	if theirs and phase == "build":
-		return
-	super(t, base)
-
-
-func _draw_fixed_bars() -> void:
-	if not (theirs and phase == "build"):
-		super()
 
 
 ## On a board at the foot of a house, so that it hides nothing of the one behind: whom it sends and how good it is.

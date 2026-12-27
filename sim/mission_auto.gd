@@ -31,14 +31,14 @@ static func act(sim: RefCounted) -> void:
 		_cast(sim, u)
 		if _set_up(sim, u) or sim.rooted_by_mode(u):
 			continue
-		if _leads(sim, u):
+		if _leads(sim, u) and not (sim.alone and lead.is_empty()):
 			_follow(sim, u, lead, "attack_move")
 		elif fights(u) and not out(sim, u):
 			_gather(sim, u)
 		elif fights(u):
 			if u.order.type == "stop" or u.has("waited"):
 				u.erase("waited")
-				sim.order([u.id], "attack_move", sim.theirs())
+				sim.order([u.id], "attack_move", sim.goal(u))
 		else:
 			_follow(sim, u, lead)
 

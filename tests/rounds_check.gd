@@ -45,9 +45,8 @@ func _initialize() -> void:
 		check_same()
 		check_shop_rules()
 		check_fight_rules()
-		check_waves()
-		check_strongholds()
-		check_ahead()
+		check_formation()
+		check_ends()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -100,7 +99,7 @@ func check_data() -> void:
 	for id: String in R.COMMANDERS:
 		var c: Dictionary = R.COMMANDERS[id]
 		bends[c.bends] = true
-		expect(Rich.has(c.face) and Rich.has(c.core.kind), "%s has a face and a base" % id)
+		expect(Rich.has(c.face), "%s has a face" % id)
 	expect(bends.size() == 7, "the commanders bend seven parts of the game")
 
 
@@ -217,7 +216,7 @@ func check_same() -> void:
 	expect(alone.finish() == 1, "an empty town loses")
 	var nobody := Clash.new()
 	nobody.open(a_town("marshal", []), a_town("marshal", []), 1)
-	expect(nobody.finish() == 0 and nobody.left() == 0.0, "two empty ones draw when the time is up")
+	expect(nobody.finish() == 0 and nobody.left() > R.FIGHT - 1.0, "two empty ones draw at once")
 
 
 func check_shop_rules() -> void:
@@ -248,25 +247,31 @@ func check_shop_rules() -> void:
 
 
 func check_fight_rules() -> void:
-	var foe := a_town("marshal", [])
-	var row: Array = [[0, "archer"], [4, "archer"], [8, "archer"], [12, "archer"]]
-	var c := a_clash(a_town("architect", row), foe, 8.0)
-	expect(c.sides[0].units.size() >= 3 and c.sides[0].units.all(func(u: Dictionary) -> bool: return u.get("boon", {}).get("dmg", 0.0) > 0.3), "the Architect's unbroken row hits harder")
-	c = a_clash(a_town("architect", row.slice(1)), foe, 8.0)
-	expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return not u.has("boon")), "a broken one does not")
-	c = a_clash(a_town("mole", [[0, "guard"], [12, "guard"]]), foe, 0.1)
+	var foe := a_town("marshal", [[5, "guard"]])
+	var row: Array = [[0, "guard"], [4, "wolf"], [8, "bulb"], [12, "archer"]]
+	var boon := func(c: Clash) -> Array: return c.sides[0].units.map(func(u: Dictionary) -> float: return u.get("boon", {}).get("dmg", 0.0))
+	expect(boon.call(a_clash(a_town("architect", row), foe, 0.0)).all(func(x: float) -> bool: return is_equal_approx(x, 0.35)), "the Architect's unbroken row hits harder")
+	expect(boon.call(a_clash(a_town("architect", row.slice(1)), foe, 0.0)).max() == 0.0, "a broken one does not")
+	var c := a_clash(a_town("mole", [[0, "guard"], [12, "guard"]]), foe, 0.0)
 	var at: Array = c.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x)
-	expect(at.max() > c.sides[1].size.x / 2.0 and at.max() < c.sides[1].core.pos.x - R.GUN.range and at.min() < 25.0, "Old Mole's back column comes up near their base, out of its reach (%s)" % [at])
-	var few := a_clash(a_town("marshal", [[12, "archer"]]), foe, 3.0)
-	var many := a_clash(a_town("brood_matron", [[12, "archer"]]), foe, 3.0)
-	expect(many.sides[0].sent > few.sides[0].sent and many.sides[0].units[0].max_hp < few.sides[0].units[0].max_hp, "Brood Matron's light troops are more, and weaker")
-	expect(many.sides[0].sent == few.sides[0].sent * 2, "twice as many, in the same wave")
+	expect(at.max() > c.sides[1].units.map(func(u: Dictionary) -> float: return u.pos.x).max() and at.min() < 16.0, "Old Mole's back column comes up behind the enemy (%s)" % [at])
+	var few := a_clash(a_town("marshal", [[12, "archer"]]), foe, 0.0)
+	var many := a_clash(a_town("brood_matron", [[12, "archer"]]), foe, 0.0)
+	expect(many.sides[0].sent == few.sides[0].sent * 2 and is_equal_approx(many.sides[0].units[0].max_hp, few.sides[0].units[0].max_hp / 2.0), "Brood Matron's light units are twice as many, with half the health")
+	# Neighbours of a faction.
+	c = a_clash(a_town("marshal", [[12, "guard"], [13, "archer"], [9, "wolf"], [3, "guard"]]), foe, 0.0)
+	var guards: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.kind == "guard")
+	expect(is_equal_approx(guards[-1].max_hp, guards[0].max_hp * (1.0 + R.KIN)) and is_equal_approx(guards[-1].boon.dmg, R.KIN) and not guards[0].has("boon"), "a neighbour of the same faction means more health and damage, one of another nothing")
 	# Heavy ones get up for the Stoker, light ones do not.
-	c = a_clash(a_town("stoker", [[12, "rhino"], [13, "guard"]]), foe, 2.0)
+	c = a_clash(a_town("stoker", [[12, "rhino"], [2, "guard"]]), foe, 0.2)
 	for u: Dictionary in c.sides[0].units:
 		c.sides[0]._hurt_squad(u, INF)
 	c.step()
-	expect(c.sides[0].husks.size() == 1 and c.sides[0].husks[0].kind == "rhino", "the Stoker's heavy troops leave a shell, and only they")
+	expect(c.sides[0].husks.size() == R.HOUSES.rhino.units and c.sides[0].husks[0].kind == "rhino", "the Stoker's heavy troops leave a shell, and only they")
+	expect(not c.over(), "which is not the end of him")
+	for i in 5 * D.TICK_HZ:
+		c.step()
+	expect(c.sides[0].husks.is_empty() and c.sides[0].units.any(func(u: Dictionary) -> bool: return u.has("relit")), "and they get up again")
 	c = a_clash(a_town("shepherd", [[12, "guard"]], true), foe, 1.0)
 	expect(c.sides[0].units.any(func(u: Dictionary) -> bool: return u.kind == "husk_shepherd"), "the Shepherd walks along")
 	c = a_clash(a_town("dragon", [[12, "guard"]], false), foe, 1.0)
@@ -277,69 +282,50 @@ func check_fight_rules() -> void:
 		expect(is_equal_approx(c.sides[0].unit_stat(c.sides[0].units[0], key), plain.sides[0].unit_stat(plain.sides[0].units[0], key) * R.LEVEL_MULT), "a merged house's units have more %s" % key)
 
 
-## Everybody comes in waves, on the same ticks for both, where his house's plot puts him.
-func check_waves() -> void:
-	expect(range(1, 7).map(func(n: int) -> int: return R.sent_by(1.0, 1.0, n)) == [1, 2, 3, 4, 5, 6], "a house sends its units with every wave")
-	expect(range(1, 7).map(func(n: int) -> int: return R.sent_by(0.5, 1.0, n)) == [1, 1, 2, 2, 3, 3], "one of the dearest with every other, from the first on")
-	expect(range(1, 5).map(func(n: int) -> int: return R.sent_by(1.0, 1.0 + R.KIN, n)) == [1, 2, 3, 5], "a neighbour of the same faction means one more every fourth")
-	expect(R.sent_by(2.0, 2.0, 3) == 12, "and twice the units are twice the units")
+## Everybody is there from the start, where his house's plot puts him, and nobody comes later.
+func check_formation() -> void:
 	var list: Array = [[0, "guard"], [2, "archer"], [8, "conscript"], [13, "wolf"], [15, "cruiser"]]
-	var c := Clash.new()
-	c.open(a_town("marshal", list), a_town("marshal", list), 1)
-	var came: Array = [{}, {}] # by side: tick -> [kind, where] of everybody
-	while c.tick < int((R.WAVE + 1.0) * D.TICK_HZ):
-		c.step()
-		for i in 2:
-			for e: Dictionary in c.sides[i].events:
-				if e.type == "trained":
-					came[i].get_or_add(c.tick, []).append([e.kind, Vector2(e.pos.x if i == 0 else c.sides[i].size.x - e.pos.x, e.pos.y).snappedf(0.01)])
-			c.sides[i].events.clear()
-	var ticks: Array = came[0].keys()
-	expect(ticks == came[1].keys() and ticks == [1, int(R.WAVE * D.TICK_HZ) + 1], "both sides' waves come at the same moment (%s)" % [ticks])
-	expect(came[0].hash() == came[1].hash(), "and equal towns stand as mirror images")
+	var c := a_clash(a_town("shepherd", list, true), a_town("shepherd", list, true), 0.0)
+	var there := func(i: int) -> Array: return c.sides[i].units.map(func(u: Dictionary) -> Array: return [u.kind, Vector2(u.pos.x if i == 0 else c.sides[i].size.x - u.pos.x, u.pos.y).snappedf(0.01)])
+	expect(there.call(0).hash() == there.call(1).hash(), "equal towns stand as mirror images")
 	for e: Array in list:
 		var at: Array = R.stand(e[0])
-		var first: Array = came[0][ticks[0]].filter(func(x: Array) -> bool: return x[0] == e[1])
-		expect(first.size() == ceili(R.HOUSES[e[1]].wave) and first[0][1].distance_to(Vector2(at[0], at[1])) < 0.01, "%s stands where its plot is in the formation" % e[1])
-		var next: Array = came[0][ticks[1]].filter(func(x: Array) -> bool: return x[0] == e[1])
-		expect(next == (first if R.HOUSES[e[1]].wave >= 1.0 else []), "%s in the same place with the next wave" % e[1])
-	# A hero comes back with a wave, not between two.
-	c = a_clash(a_town("shepherd", [], true), a_town("marshal", []), 1.0)
-	c.sides[0]._hurt_squad(c.sides[0].units[0], INF)
-	while c.sides[0].units.is_empty() or c.sides[0].units[0].hp <= 0.0:
+		var mine: Array = there.call(0).filter(func(x: Array) -> bool: return x[0] == e[1])
+		expect(mine.size() == R.HOUSES[e[1]].units and mine[0][1].distance_to(Vector2(at[0], at[1])) < 0.01, "%s stands where its plot is in the formation" % e[1])
+	var all: int = c.sides[0].units.size()
+	expect(all == c.sides[0].sent + 1, "with the hero among them")
+	expect(c.sides.all(func(s: RefCounted) -> bool: return s.turrets.is_empty()), "and nothing is built on the land")
+	var hero: int = c.sides[0].gang[0].id
+	c.sides[0]._hurt_squad(c.sides[0]._unit(hero), INF)
+	var came := 0
+	while not c.over():
 		c.step()
-	expect(c.tick == int(2 * R.WAVE * D.TICK_HZ) + 1, "a hero comes back with a wave (%d)" % c.tick)
+		for e: Dictionary in c.sides[0].events:
+			came += int(e.type in ["trained", "back"])
+		c.sides[0].events.clear()
+	expect(came == 0, "nobody comes later, not even a hero")
 
 
-## A base is all that is built, and an enemy who has won a clash still has it to get through.
-func check_strongholds() -> void:
-	var c := a_clash(a_town("mole", [[0, "guard"], [5, "wolf"]]), a_town("dragon", [[1, "bear"]]), 0.1)
-	for s: RefCounted in c.sides:
-		expect(s.turrets.map(func(t: Dictionary) -> String: return t.of) == ["core"] and s.core.hp == R.CORE_HP, "nothing but a base stands on the land")
-	expect(c.sides[0].core.pos.x + c.sides[1].core.pos.x == c.sides[0].size.x, "the same from both sides")
-	# One small house cannot take a base, but the clock ends the fight and the middle decides it.
+## Whoever has nobody left loses, and the clock ends what would never end.
+func check_ends() -> void:
+	var c := Clash.new()
+	c.open(a_town("marshal", range(4).map(func(i: int) -> Array: return [i + 12, "bear", 2])), a_town("marshal", [[12, "guard"]]), 1)
+	expect(c.finish() == 1 and c.left() > 0.0 and not c.sides[1].stands() and c.sides[0].stands(), "an army without anybody left has lost (%.0f s left)" % c.left())
 	c = Clash.new()
-	c.open(a_town("marshal", [[12, "guard"]]), a_town("marshal", []), 1)
-	expect(c.finish() == 1 and c.left() == 0.0 and c.sides[1].core.hp > 0.0, "a trickle does not take a base, and wins by the middle")
-	c = Clash.new()
-	c.open(a_town("marshal", []), a_town("marshal", []), 1)
-	expect(c.finish() == 0 and c.left() == 0.0, "nobody against nobody ends too, in a draw")
-	c = Clash.new()
-	c.open(a_town("marshal", range(16).map(func(i: int) -> Array: return [i, "bear", 3])), a_town("marshal", []), 1)
-	expect(c.finish() == 1 and c.left() > 0.0, "a great army takes the base (%.0f s left)" % c.left())
-
-
-## When the time is up the bases decide, and the middle only between equals.
-func check_ahead() -> void:
-	var c := a_clash(a_town("marshal", []), a_town("marshal", []), 1.0)
-	expect(c.ahead() == 0, "nobody is ahead at first")
-	c.sides[1].holds = true
-	expect(c.ahead() == -1, "between equal bases the middle decides")
-	c.sides[1].core.hp -= 1.0
-	expect(c.ahead() == 1, "a base that was hit counts for more")
-	c.sides[0].core.hp -= 2.0
-	expect(c.ahead() == -1, "and whose lost more is behind")
-	expect(c.finish() == -1 and c.left() == 0.0, "which is how it ends")
+	c.open(a_town("marshal", [[12, "medic"]]), a_town("marshal", [[12, "medic"]]), 1)
+	expect(c.finish() == 0 and c.left() == 0.0, "two who cannot hurt each other draw when the time is up")
+	c = a_clash(a_town("marshal", [[12, "medic"]]), a_town("marshal", [[12, "medic"]]), R.FIGHT - 0.1)
+	c.sides[0]._hurt_squad(c.sides[0].units[0], INF)
+	expect(c.sides[0].share() < c.sides[1].share() and c.finish() == -1, "with less health left one loses then")
+	# Those who are only there for a while do not keep a side standing.
+	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "guard"]]), 0.5)
+	for u: Dictionary in c.sides[0].units:
+		u.expires = 9.0
+	c.step()
+	expect(c.over() and c.result == -1, "a side of nothing but the borrowed has lost")
+	# A hero alone goes for the enemy, wherever he is.
+	c = a_clash(a_town("shepherd", [], true), a_town("marshal", [[0, "medic"]]), 0.0)
+	expect(c.finish() == 1 and c.sides[0].units[0].pos.x > 20.0, "a hero with nobody left before him goes on by himself")
 
 
 ## Everybody in the pool comes out of a house and takes part.
@@ -354,6 +340,8 @@ func check_kinds() -> void:
 		var came := {}
 		var fought := 0.0
 		for i in 34 * D.TICK_HZ:
+			if c.over():
+				break
 			c.step()
 			for u: Dictionary in c.sides[0].units:
 				came[u.kind] = true
@@ -425,7 +413,7 @@ func check_view() -> void:
 	await tap_action(v, "slot:0")
 	expect(v.run.houses.size() == 1, "a click buys a house")
 	var stood: Dictionary = v.m.units[-1]
-	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.size() == 1, "and its units stand in the formation, the house itself off the land")
+	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
 	var from: int = v.run.houses.keys()[0]
 	var to: int = v.run.free_plots()[0]
 	var spot := func(i: int) -> Vector2: return v.hud_at_tile(v.m.spot(R.plot_at(i)))
@@ -454,7 +442,7 @@ func check_view() -> void:
 		v._advance()
 		v._animate(0.03)
 		await frames(1)
-	expect(v.m.units.size() > 0 and v.m.waves == 1, "the first wave comes")
+	expect(v.m.units.size() > 0 and v.m.rival.units.size() > 0, "both armies are there")
 	var body := func(x: Dictionary) -> Vector2: return v.hud_at_tile(v._unit_drawn(x))
 	var ours: Dictionary = v.m.units[-1]
 	var foe: Dictionary = v.m.rival.units[-1]
@@ -462,7 +450,7 @@ func check_view() -> void:
 	foe.pos = Vector2(30, 12)
 	for u: Dictionary in v.m.units + v.m.rival.units:
 		if u.id != ours.id and u.id != foe.id:
-			u.pos = Vector2(26, 7)
+			u.pos = Vector2(26, 9)
 	v.paused = true
 	v._was.clear()
 	v.duel._watch()
@@ -472,19 +460,23 @@ func check_view() -> void:
 	await click_at(body.call(foe))
 	expect(v.selected.is_empty() and v.watched == foe.id, "and one on theirs shows that instead")
 	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("speed:")).all(func(h: Array) -> bool: return not h[0].intersects(v.hud.mid_block()) and h[0].end.y < v._open_view().position.y), "the speed is out of the way at the top")
-	await click_at(v.hud_at_tile(v.m.turrets[-1].pos))
-	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on a base or the floor shows nobody")
+	await click_at(v.hud_at_tile(Vector2(8, 13.5)))
+	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on the floor shows nobody")
 	v.paused = false
-	v.m.rival.core.hp = 0.0
+	for u: Dictionary in v.m.rival.units:
+		u.hp = 0.0
+	v.m.rival.husks.clear()
 	v._advance()
 	v._ending = v.ENDS
 	await frames(2)
-	expect(v.phase == "result" and v.run.wins == 1, "a base that falls wins the round")
+	expect(v.phase == "result" and v.run.wins == 1, "an army that falls wins the round")
 	await tap_action(v, "r_next")
 	expect(v.phase == "build" and v.run.round == 2, "Next opens the next one")
 	v.run.wins = R.WINS - 1
 	v.act("r_ready")
-	v.m.rival.core.hp = 0.0
+	for u: Dictionary in v.m.rival.units:
+		u.hp = 0.0
+	v.m.rival.husks.clear()
 	v._advance()
 	v._ending = v.ENDS
 	await frames(2)

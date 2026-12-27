@@ -38,6 +38,7 @@ var knack := {} # what this commander alone does (mission_knacks.gd)
 var husks: Array = [] # shells of fallen machines, {kind, pos, face, rank, t, time}
 var threads: Array = [] # lines that hold a web together, [id, id]
 var feeders := PackedVector2Array() # where Heartwoods stand
+var alone := false # whether a hero with nobody left before him goes on by himself
 var clock := 0.0 # seconds since the match began
 
 var shades := {} # id -> the stand-in for that body of the other side, hidden ones too
@@ -130,6 +131,11 @@ func spot(a: Array) -> Vector2:
 ## Where the other side's base stands.
 func theirs() -> Vector2:
 	return Vector2(size.x - plan.home.core[0] if seat == 0 else plan.home.core[0], plan.home.core[1])
+
+
+## Where `u` marches to.
+func goal(_u: Dictionary) -> Vector2:
+	return theirs()
 
 
 ## Whether a cell lies behind this side's line.

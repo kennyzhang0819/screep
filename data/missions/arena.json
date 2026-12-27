@@ -1,7 +1,7 @@
 {
   "name": "The Yard",
-  "brief": "The road between two bases, for one fight.",
+  "brief": "Where two towns meet, for one fight.",
   "map": "arena",
-  "home": {"core": [3.5, 7.5], "front": [19.0, 7.5], "gather": [22.0, 7.5], "miners": [], "bunkers": []},
-  "line": 28
+  "home": {"core": [2, 7.5], "front": [9, 7.5], "gather": [16, 7.5], "miners": [], "bunkers": []},
+  "line": 16
 }

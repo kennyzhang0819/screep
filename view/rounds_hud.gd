@@ -1,6 +1,6 @@
 extends "res://view/mission_hud.gd"
 ## The screen of a run of rounds. While building: the commander and his rule, the score, the copper, and along the bottom
-## the shop. In a fight: both bases, who fights, the time that is left and the speed at the top, and at the bottom the unit that was clicked. Then how it went. It only reads the run (`v.run`).
+## the shop. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and at the bottom the unit that was clicked. Then how it went. It only reads the run (`v.run`).
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
@@ -188,8 +188,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 
 
 func _about(kind: String, makes: String, level: int) -> String:
-	var n: float = R.HOUSES[kind].wave
-	return "%s\n\nTier %d%s\n%s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else "\nLevel %d: +%d%% health and damage" % [level, roundi((pow(R.LEVEL_MULT, level - 1) - 1.0) * 100.0)], "Spawns %d each wave" % n if n >= 1.0 else "Spawns 1 every %d waves" % roundi(1.0 / n)]
+	return "%s\n\nTier %d%s\n%s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else "\nLevel %d: +%d%% health and damage" % [level, roundi((pow(R.LEVEL_MULT, level - 1) - 1.0) * 100.0)], "Spawns %d" % R.HOUSES[kind].units]
 
 
 ## A whole sprite standing on the floor of `r`, at a whole number of screen pixels.
@@ -214,7 +213,7 @@ func _house_tip(plot: int) -> void:
 	var text := _about(h.kind, h.makes, h.level)
 	var kin := R.kin(run.houses, plot).size()
 	if kin > 0:
-		text += "\n+%d%% units (%d adjacent %s)" % [roundi(kin * R.KIN * 100), kin, D.PACKS[R.pack(h.kind)].name]
+		text += "\n+%d%% health and damage (%d adjacent %s)" % [roundi(kin * R.KIN * 100), kin, D.PACKS[R.pack(h.kind)].name]
 	var at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(plot)))
 	_tip = [Rect2(at - Vector2.ONE * 40, Vector2.ONE * 80), D.UNITS[h.makes].name, text]
 
@@ -226,17 +225,12 @@ func _draw_fight() -> void:
 	var c := Vector2(roundf(v.screen.get_center().x), v.screen.position.y + 30)
 	var left: float = v.duel.left()
 	Ui.float_text(ui, c, str(ceili(left)), 2.0, Ui.TEXT if left > 10.0 else LIFE.lightened(0.2))
-	var ahead: int = v.duel.ahead() * (1 if v.m.seat == 0 else -1)
-	if ahead != 0:
-		var ours := ahead > 0
-		var col: Color = v.SELECT if ours else v.THEIRS
-		Ui.float_text(ui, c + Vector2(0, 32), "Ahead" if ours else "Behind", Ui.BODY, col.lightened(0.2))
 	for i in 2:
 		var s = v.m if i == 0 else v.m.rival
 		var way := -1.0 if i == 0 else 1.0
 		var align := HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		var r := Rect2(c.x + way * 50 - (300.0 if i == 0 else 0.0), c.y - 4, 300, 6 * Ui.P)
-		var k: float = clampf(s.core.hp / s.core.max_hp, 0.0, 1.0)
+		var k: float = clampf(s.share(), 0.0, 1.0)
 		Ui.bar(ui, r, 1.0, Ui.TRACK)
 		ui.draw_rect(Ui.snapped_rect(Rect2(r.position + Vector2(r.size.x * (1.0 - k) if i == 0 else 0.0, 0), Vector2(r.size.x * k, r.size.y)).grow_individual(0, -Ui.P, 0, -Ui.P)), v.SELECT if i == 0 else v.THEIRS)
 		var face := Rect2(r.position.x - 76 if i == 0 else r.end.x + 8, v.screen.position.y + 6, 68, 68)
@@ -252,10 +246,6 @@ func _draw_fight() -> void:
 		Ui.box(ui, b, Ui.CARD.lerp(Ui.ACCENT, 0.5) if on else Ui.button_fill(false, v._hot(b)), 2, Ui.INK, 2)
 		Ui.text(ui, b.get_center(), "x%d" % v.SPEEDS[speed], Ui.BODY, Ui.TEXT)
 		v._hits.append([b, "speed:%d" % speed])
-	var next: float = v.duel.wave_in()
-	Ui.float_text(ui, Vector2(c.x - 108, c.y + 65), "Wave %d/%d" % [v.m.waves, R.WAVES], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-	if next >= 0.0:
-		Ui.bar(ui, Rect2(c.x + 108, c.y + 59, 110, 6 * Ui.P), 1.0 - next / R.WAVE, DAY)
 	_draw_picked()
 
 

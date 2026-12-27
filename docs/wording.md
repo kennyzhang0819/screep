@@ -15,14 +15,13 @@ One word for each thing:
 | unit | troop, soldier, fighter, body |
 | enemy, ally | zombie, foe, friend |
 | house | building, barracks |
-| base | crystal, core |
 | attack speed, move speed, range | fire rate, feet, reach |
 | health, regenerates (itself), heals (others) | life, mends, repairs |
 | armor | takes N off every bite |
 | splash N tiles, N damage within N tiles | bursts, hits all around |
 | explodes, on death | bursts, when it falls |
 | slows by, stuns, roots, taunts, fears | drags its feet, holds, pulls onto itself |
-| units (`+25% units`), each wave | spawn speed, clock, comes more often |
+| spawns N, units (`+100% units`) | sends, comes with |
 
 Texts are in the pack JSON (`desc`, `text`), `view/words.gd`, `data/rounds/commanders.json` (`rule`) and the chips of `view/card.gd` and `view/extras/`. Numbers are always filled in from the stats.
 
