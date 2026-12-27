@@ -2,6 +2,6 @@
   "name": "The Yard",
   "brief": "The road between two bases, for one fight.",
   "map": "arena",
-  "home": {"core": [3.5, 7.5], "front": [19.0, 7.5], "gather": [22.0, 7.5], "miners": [], "bunkers": [[24.5, 7.5]]},
+  "home": {"core": [3.5, 7.5], "front": [19.0, 7.5], "gather": [22.0, 7.5], "miners": [], "bunkers": []},
   "line": 28
 }

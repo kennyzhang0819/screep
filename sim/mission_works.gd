@@ -66,7 +66,7 @@ static func tick(sim: RefCounted) -> void:
 static func shoot(sim: RefCounted) -> void:
 	for t: Dictionary in sim.turrets:
 		if t.get("of", "") in ["core", "bunker"] and t.hp > 0.0:
-			_fire(sim, t, sim.who.get("gun", M.CORE_GUN) if t.of == "core" else sim.who.get("tower_gun", M.BUNKER))
+			_fire(sim, t, sim.who.get("gun", M.CORE_GUN) if t.of == "core" else M.BUNKER)
 
 
 static func _fire(sim: RefCounted, t: Dictionary, g: Dictionary) -> void:

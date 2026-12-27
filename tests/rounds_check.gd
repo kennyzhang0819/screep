@@ -255,7 +255,7 @@ func check_fight_rules() -> void:
 	expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return not u.has("boon")), "a broken one does not")
 	c = a_clash(a_town("mole", [[0, "guard"], [12, "guard"]]), foe, 0.1)
 	var at: Array = c.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x)
-	expect(at.max() > c.sides[1].turrets[1].pos.x + 2.0 and at.max() < c.sides[1].core.pos.x and at.min() < 25.0, "Old Mole's back column comes up behind their tower (%s)" % [at])
+	expect(at.max() > c.sides[1].size.x / 2.0 and at.max() < c.sides[1].core.pos.x - R.GUN.range and at.min() < 25.0, "Old Mole's back column comes up near their base, out of its reach (%s)" % [at])
 	var few := a_clash(a_town("marshal", [[12, "archer"]]), foe, 3.0)
 	var many := a_clash(a_town("brood_matron", [[12, "archer"]]), foe, 3.0)
 	expect(many.sides[0].sent > few.sides[0].sent and many.sides[0].units[0].max_hp < few.sides[0].units[0].max_hp, "Brood Matron's light troops are more, and weaker")
@@ -310,19 +310,22 @@ func check_waves() -> void:
 	expect(c.tick == int(2 * R.WAVE * D.TICK_HZ) + 1, "a hero comes back with a wave (%d)" % c.tick)
 
 
-## A base and a tower are all that is built, and an enemy who has won a clash still has them to get through.
+## A base is all that is built, and an enemy who has won a clash still has it to get through.
 func check_strongholds() -> void:
 	var c := a_clash(a_town("mole", [[0, "guard"], [5, "wolf"]]), a_town("dragon", [[1, "bear"]]), 0.1)
 	for s: RefCounted in c.sides:
-		expect(s.turrets.map(func(t: Dictionary) -> String: return t.of) == ["core", "bunker"] and s.towers() == 1, "nothing but a base and a tower stands on the land")
-		expect(s.turrets[1].pos.distance_to(s.core.pos) > 15.0 and s.turrets[1].hp == R.TOWER_HP and s.core.hp == R.CORE_HP, "the tower well before the base")
-	expect(c.sides[0].core.pos.x + c.sides[1].core.pos.x == c.sides[0].size.x and c.sides[0].turrets[1].pos.x + c.sides[1].turrets[1].pos.x == c.sides[0].size.x, "the same from both sides")
-	# A tower alone stops a small party, and a big army takes it.
-	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", []), 40.0)
-	expect(c.sides[1].towers() == 1 and c.sides[0].units.size() < 3, "a tower holds off a trickle")
+		expect(s.turrets.map(func(t: Dictionary) -> String: return t.of) == ["core"] and s.core.hp == R.CORE_HP, "nothing but a base stands on the land")
+	expect(c.sides[0].core.pos.x + c.sides[1].core.pos.x == c.sides[0].size.x, "the same from both sides")
+	# One small house cannot take a base, but the clock ends the fight and the middle decides it.
+	c = Clash.new()
+	c.open(a_town("marshal", [[12, "guard"]]), a_town("marshal", []), 1)
+	expect(c.finish() == 1 and c.left() == 0.0 and c.sides[1].core.hp > 0.0, "a trickle does not take a base, and wins by the middle")
+	c = Clash.new()
+	c.open(a_town("marshal", []), a_town("marshal", []), 1)
+	expect(c.finish() == 0 and c.left() == 0.0, "nobody against nobody ends too, in a draw")
 	c = Clash.new()
 	c.open(a_town("marshal", range(16).map(func(i: int) -> Array: return [i, "bear", 3])), a_town("marshal", []), 1)
-	expect(c.finish() == 1 and c.left() > 0.0 and c.sides[1].towers() == 0, "a great army takes the tower and the base (%.0f s left)" % c.left())
+	expect(c.finish() == 1 and c.left() > 0.0, "a great army takes the base (%.0f s left)" % c.left())
 
 
 ## Everybody in the pool comes out of a house and takes part.
@@ -408,7 +411,7 @@ func check_view() -> void:
 	await tap_action(v, "slot:0")
 	expect(v.run.houses.size() == 1, "a click buys a house")
 	var stood: Dictionary = v.m.units[-1]
-	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.size() == 2, "and its units stand in the formation, the house itself off the land")
+	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.size() == 1, "and its units stand in the formation, the house itself off the land")
 	var from: int = v.run.houses.keys()[0]
 	var to: int = v.run.free_plots()[0]
 	var spot := func(i: int) -> Vector2: return v.hud_at_tile(v.m.spot(R.plot_at(i)))
@@ -456,7 +459,7 @@ func check_view() -> void:
 	expect(v.selected.is_empty() and v.watched == foe.id, "and one on theirs shows that instead")
 	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("speed:")).all(func(h: Array) -> bool: return not h[0].intersects(v.hud.mid_block()) and h[0].end.y < v._open_view().position.y), "the speed is out of the way at the top")
 	await click_at(v.hud_at_tile(v.m.turrets[-1].pos))
-	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on a tower or the floor shows nobody")
+	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on a base or the floor shows nobody")
 	v.paused = false
 	v.m.rival.core.hp = 0.0
 	v._advance()

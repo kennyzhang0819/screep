@@ -15,7 +15,7 @@
 		"trait": "Alignment", "rule": "+{line%} damage for units from a full row or column of houses.",
 		"line": 0.35},
 	"mole": {"name": "Old Mole", "bends": "Grid", "face": "face_mole", "color": "9a8f86", "core": "warren",
-		"trait": "Ambush", "rule": "Units from the back column spawn behind the enemy tower.",
+		"trait": "Ambush", "rule": "Units from the back column spawn near the enemy base.",
 		"digs": true, "says": {"mole": "Melee. Regenerates {passive.regen} health/s."}, "hero": {"kind": "mole", "hp": 1.8}},
 	"duplicator": {"name": "Duplicator", "bends": "Merging", "face": "face_duplicator", "color": "c77fd0", "core": "first_light",
 		"trait": "Twins", "rule": "2 houses merge, not 3. {plots} plots, not 16.",

@@ -24,7 +24,6 @@ func _initialize() -> void:
 	var began := Time.get_ticks_msec()
 	var draws := 0
 	var fell := 0
-	var towers := [0, 0] # fights in which one fell, and those its side won all the same
 	for n in rounds:
 		var now: Array = []
 		for i in runs.size():
@@ -43,10 +42,6 @@ func _initialize() -> void:
 			var got := c.finish()
 			draws += int(got == 0)
 			fell += int(c.left() > 0.0)
-			for i in 2:
-				if c.sides[i].towers() == 0 and c.sides[1 - i].towers() > 0:
-					towers[0] += 1
-					towers[1] += int(got == (1 if i == 0 else -1))
 			for who: Array in [[a, b, got], [b, a, -got]]:
 				# Nobody is out: the pool needs late towns with poor records too.
 				runs[who[0]].losses = mini(runs[who[0]].losses, R.LIVES - 2)
@@ -55,7 +50,7 @@ func _initialize() -> void:
 	for i in runs.size():
 		var r: Rounds = runs[i]
 		print("%s %d %d" % [r.who.key, r.history.count(1), r.history.count(-1)])
-	print("# %d draws, %d by the base falling, %d with one tower down (%d won by its side), of %d fights, %.0f s" % [draws, fell, towers[0], towers[1], rounds * runs.size() / 2, (Time.get_ticks_msec() - began) / 1000.0])
+	print("# %d draws, %d by the base falling, of %d fights, %.0f s" % [draws, fell, rounds * runs.size() / 2, (Time.get_ticks_msec() - began) / 1000.0])
 	var f := FileAccess.open(args[0], FileAccess.WRITE)
 	f.store_string(JSON.stringify(towns))
 	quit()

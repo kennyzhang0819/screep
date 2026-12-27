@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 3 # of the rules: a saved town of another version is not fought
+const VERSION := 4 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 90.0 # then whoever holds the middle has won
@@ -28,12 +28,9 @@ const KIN := 0.25 # more units for every neighbour of the same faction
 const HOUSE_HP := 700.0
 ## Strong enough that one lost clash does not lose the fight.
 const CORE_HP := 9000.0
-const TOWER_HP := 5000.0
 const GUN := {"dmg": 70.0, "rate": 1.6, "range": 8.0, "splash": 1.2, "speed": 30.0}
-const TOWER_GUN := {"dmg": 50.0, "rate": 1.5, "range": 8.0, "splash": 1.0, "speed": 30.0}
-const TOWERS := {"citadel": "armory", "warren": "bone_altar", "vault": "chop_shop", "kiln": "bellows", "first_light": "lattice", "mother_tree": "bower"} # what goes with which base
 const HERO_BACK := 25.0 # and then with the next wave
-const UPSET := 4.5 # tiles behind the enemy's tower where those who dig come up
+const DUG := 20.0 # tiles from the enemy's edge where those who dig come up, out of reach of the base's gun
 
 static var HOUSES := {} # base kind -> {house, tier, wave: units it sends each wave}
 static var COMMANDERS := {}
@@ -66,11 +63,8 @@ static func _furnish(c: Dictionary) -> void:
 	c.nodes = {}
 	c.start = {"copper": 0}
 	c.gun = GUN
-	c.tower_gun = TOWER_GUN
-	c.bunker = {"kind": TOWERS[c.core]}
 	c.roster = []
 	c.buildings = {c.core: {"kind": c.core, "name": "Base", "of": "core", "wide": M.WIDE.core, "hp": CORE_HP, "r": M.WIDE.core * 0.5 + 0.05}}
-	c.buildings[c.bunker.kind] = {"kind": c.bunker.kind, "name": "Tower", "of": "bunker", "wide": M.WIDE.bunker, "hp": TOWER_HP, "r": M.WIDE.bunker * 0.5 + 0.05}
 	c.core = {"kind": c.core}
 	for k: String in HOUSES:
 		var h: Dictionary = HOUSES[k]
