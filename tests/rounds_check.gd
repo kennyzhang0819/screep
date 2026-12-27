@@ -101,7 +101,7 @@ func check_data() -> void:
 		var c: Dictionary = R.COMMANDERS[id]
 		bends[c.bends] = true
 		expect(Rich.has(c.face), "%s has a face" % id)
-	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, 5).map(Arena.of_round) == Arena.ALL, "four arenas, another every round")
+	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, Arena.ALL.size() + 1).map(Arena.of_round) == Arena.ALL, "the arenas are painted, and come in turn")
 	expect(bends.size() == 7, "the commanders bend seven parts of the game")
 
 
