@@ -42,7 +42,7 @@ func _initialize() -> void:
 		await _keep(args[0])
 		return
 	var v := View.new()
-	v.picked = args[2] if args.size() > 2 else "shepherd"
+	v.picked = args[2] if args.size() > 2 else "marshal"
 	v.run_seed = game_seed
 	root.add_child(v)
 	await process_frame

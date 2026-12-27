@@ -5,12 +5,20 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 ## A run
 
 - **Ten wins** end it well, five losses end it.
-- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over (the Dragon lives on it). The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
+- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
 - **Buying** is letting go of a house over a free plot, or over one it merges with. A click, or letting go anywhere else, buys nothing.
 - **Freezing:** a right click on a slot of the shop covers it in ice and keeps its house through rerolls and into the next rounds, until it is bought or clicked so again.
-- **Plots:** four by four, in a yard that is not part of the battlefield. **The yard is the formation:** a house's units stand on the land as its plot stands in the yard, the right column in front, and are shown there while one builds. Each neighbour of the same faction means 25% more health and damage (`KIN`); a strip joins them.
-- **Merging** never happens by itself. Drop a house on another of its kind and level: if there are three, they become one there, and three of those merge once more. While one is in the hand, the plots it would merge on have a thick frame. A merged house sends twice the units (`LEVEL_UNITS`), each with 25% more health and damage (`LEVEL_MULT`). Nothing else changes: the variants of the packs are not in rounds, to keep the start simple.
-- **Fight:** one clash, nobody commands. All units of both towns are there from the first tick, and nobody comes later: a house sends `units` of them (`data/rounds/houses.json`), a hero fights once. On the land is nothing but the two armies. **Whoever has nobody left loses.** Units that are there only for a while (`expires`) do not count, shells of the Stoker that will get up do.
+- **Plots:** four by four. **The yard is the formation** (it is laid over the floor behind the army while one builds)**:** a house's units stand on the land as its plot stands in the yard, the right column in front, and are shown there while one builds. Each neighbour of the same faction means 25% more health and damage (`KIN`); a strip joins them.
+- **Order matters by itself:** walls in front, short guns behind them, healers and long guns at the back. No rule says so and no plot gives a bonus for it; it follows from what the units are, and `check_order` in the tests keeps it so. What makes it, each found by trying (an army in order against the same one back to front, even before):
+  - Those who fight up close are **walls**: much health, little damage, slow. When they hit as hard as guns do, losing the front cost as much as losing the archers behind it, and a quick one placed at the back was in front again in two seconds.
+  - Those who shoot are **frail and hit hard**, so whoever is met first had better not be them.
+  - **Reach** goes in two steps: 3 to 5 tiles for the middle, 7 and more for long guns, against 2.2 tiles from column to column (`DEEP`). From the back a long gun fires over everybody, a short one has to walk.
+  - The armies start **close** (`FRONT`), so there is no time to sort themselves out.
+  - A unit **goes on with whom it began** until he is dead or out of reach (`_unit_target` in `sim/clash_side.gd`). When all turned to the nearest four times a second, a wall that came late still drew all fire.
+- In order an army wins 32 of 36 against itself back to front, 28 of 36 against itself shuffled, 25 of 36 against guns alone for the same copper and 28 of 36 against walls alone. Whether healers or long guns are the very last hardly matters.
+- **In step:** an army walks at the pace of its slowest until the first of it has somebody to fight, and healers stay as far behind the first as they were put, so what one laid out is what meets the enemy.
+- **Merging** never happens by itself. Drop a house on another of its kind and level: if there are three, they become one there, and three of those merge once more. While one is in the hand, the plots it would merge on have a thick frame. A merged house sends twice the units (`LEVEL_UNITS`), each with 60% more health and damage (`LEVEL_MULT`). Nothing else changes: the variants of the packs are not in rounds, to keep the start simple.
+- **Fight:** one clash, nobody commands. All units of both towns are there from the first tick, and nobody comes later: a house sends `units` of them (`data/rounds/houses.json`). On the land is nothing but the two armies. **Whoever has nobody left loses.** Units that are there only for a while (`expires`) do not count, shells of the Stoker that will get up do.
 - **The clock:** after 45 seconds whoever has the larger part of his army's health left wins (`share` in `sim/clash_side.gd`, the bars at the top); it is a draw if they are equal. It is there for those who cannot hurt each other; nearly every fight is over well before.
 - **Comebacks** are to come between rounds, from a better formation, not within a fight. There were waves, bases, a tower and a middle to hold once; whoever won the first clash won the rest, so they went.
 - **Looking:** what is known of a unit is always in the box at the bottom, never in a tooltip. While building it is about whatever the pointer last came upon: in the shop, on a plot or in the formation. In a fight a click on any unit of either side fills it, a click on the floor or Escape puts it away. The speed is at the top, under the clock.
@@ -22,7 +30,7 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run, 140 at most. Two things make it so without making anybody stronger:
 
 - **More and smaller:** a house sends more units than it once did, each with only a part of the health and damage of its kind (`units` and `might` in `data/rounds/houses.json`). An army is worth about its health times its damage times the square of its number, so `n` times the units with `1/n` of both are as strong as before. The light ones became many; the giants stayed one or two, to stand out.
-- **Merging adds units.** It used to give the same units 2.5 times the health and damage, so armies shrank late in a run. Twice the units at 1.25 times is worth the same.
+- **Merging adds units.** It used to give the same units 2.5 times the health and damage, so armies shrank late in a run. Twice the units at 1.25 times is worth the same. It is 1.6 times now, which is worth 3.2: at 2.5 a merged house lost to the three it was made of ([balance/2026-12-27.md](balance/2026-12-27.md)).
 
 `might` goes through `rank_power` (`sim/squad.gd`), so it also counts for what a unit heals, shields and casts. Regeneration, armor, stuns and slows are not scaled: kinds that live on them need a lower `might` (Snapper). Changing `units` means setting `might` anew: let the kind fight a few others beside the same small army, before and after.
 
@@ -30,7 +38,7 @@ A fight of 75 to 100 a side takes about 10 ms a tick, as much as a full match ([
 
 ## Commanders
 
-A commander is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait and his hero, and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
+A commander is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait, and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 10 so far, in `data/rounds/commanders.json`. **Nobody has a hero for now:** they were worth from half a copper to 38, which decided more than the player did ([balance/2026-12-27.md](balance/2026-12-27.md)). The Dragon and the Shepherd, who are nothing without theirs, wait in `shelved.json`, which only the tests read; `hero` still works.
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop, and not tie its commander to one faction.
 
@@ -66,5 +74,5 @@ The same two towns and seed always give the same fight on one machine. Different
 ## Not done
 
 - The server, names, and what your towns did while you were away.
-- Balance, of commanders above all: a hero is worth more than some rules.
+- Balance, of commanders above all.
 - A run is lost when the game is closed.

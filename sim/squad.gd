@@ -3680,6 +3680,7 @@ func _bounce(s: Dictionary, hops: Array) -> void:
 
 
 func _update_zones() -> void:
+	var wet := _storms()
 	for z: Dictionary in zones:
 		z.t -= DT
 		var taken := Horde.zone(self, z)
@@ -3692,7 +3693,8 @@ func _update_zones() -> void:
 				_hurt_bug(b, z.dps * DT, DT)
 		elif z.kind == "storm":
 			for b: Dictionary in near(z.pos, z.radius):
-				_hurt_bug(b, z.dps * DT, DT)
+				if is_same(wet.get(b.id), z):
+					_hurt_bug(b, z.dps * DT, DT)
 				if z.slow > 0.0:
 					_afflict(b, {"slow": z.slow, "time": 0.5}, 0.0)
 		elif z.kind == "mine" and z.t > 0.0:
@@ -3704,6 +3706,17 @@ func _update_zones() -> void:
 		elif z.t <= 0.0:
 			_blow(z)
 	zones = zones.filter(func(z: Dictionary) -> bool: return z.t > 0.0)
+
+
+## Storms do not add up: which one hurts each body this tick, by its id. It is the worst of those over it.
+func _storms() -> Dictionary:
+	var out := {}
+	for z: Dictionary in zones:
+		if z.kind == "storm":
+			for b: Dictionary in near(z.pos, z.radius):
+				if not out.has(b.id) or out[b.id].dps < z.dps:
+					out[b.id] = z
+	return out
 
 
 ## `low` zones came from a unit that hits only the ground.

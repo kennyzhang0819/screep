@@ -178,11 +178,12 @@ def reaches(args, b, bench_of, expect):
     """A change of every sort gets through to the game, and to nothing else."""
     g = b.game
     unit, who = g.bases[-1], next(iter(g.who))
-    change = {"units": {unit: {"hp": "*2"}}, "houses": {unit: {"tier": g.tiers[0]}}, "commanders": {who: {"hero": None}}, "rules": {"KIN": g.kin * 2, "PRICE": {str(g.tiers[0]): g.rules["PRICE"][str(g.tiers[0])] + 1}}}
+    by_tier = isinstance(g.rules["PRICE"], dict)  # else every house costs the same
+    change = {"units": {unit: {"hp": "*2"}}, "houses": {unit: {"tier": g.tiers[0]}}, "commanders": {who: {"hero": None}}, "rules": {"KIN": g.kin * 2, "PRICE": {str(g.tiers[0]): g.rules["PRICE"][str(g.tiers[0])] + 1} if by_tier else g.rules["PRICE"] + 1}}
     n = bench_of(args, rules.freeze(b.rules.meta["engine"], args.rules, change, "check: changes"), "check")
     n.close()
     units, whos, numbers = versus.apart(g, n.game)
-    dearer = {k for k in g.kinds if g.kinds[k]["tier"] == g.tiers[0]}
+    dearer = {k for k in g.kinds if not by_tier or g.kinds[k]["tier"] == g.tiers[0]}
     expect(set(units) == dearer | {k for k in g.kinds if g.kinds[k]["base"] == unit} and whos == ([who] if g.who[who]["hero"] else []) and set(numbers) == {"KIN", "PRICE"} and n.game.kinds[unit]["stats"]["hp"] == g.kinds[unit]["stats"]["hp"] * 2,
         "a change of a unit, a house, a commander and two rules gets through to the game, and nothing else changes")
 

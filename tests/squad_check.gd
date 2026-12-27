@@ -481,7 +481,7 @@ func check_artifacts() -> void:
 	var hurt := spring._add_unit("guard", at, 1, 0)
 	hurt.hp = 100.0
 	run(spring, 2.0)
-	expect(hurt.hp > 105.0 and hurt.hp < 107.0, "the spring heals units")
+	expect(hurt.hp > 100.0 + hurt.max_hp * 0.016 and hurt.hp < 100.0 + hurt.max_hp * 0.022, "the spring heals units")
 	var glass: Squad = with.call("hourglass")
 	var caster := glass._add_unit("sporecaller", at, 1, 0)
 	glass.cast(caster.id, at + Vector2(1, 0))
@@ -664,7 +664,7 @@ func check_round_holders() -> void:
 	expect(late.is_empty(), "a unit in a corner walks out round one on Hold: " + str(late))
 	var past := func(posts: Array, stones := false) -> bool:
 		var t: float = walk.call(Vector2(-4, 0), Vector2(4, 0), posts, 8.0, "hall", stones)
-		return t > 0.0 and t < 4.5
+		return t > 0.0 and t < 6.0
 	expect(past.call([Vector2(-2, 0)]), "dead ahead of it too")
 	expect(past.call(range(-2, 3).map(func(k: int) -> Vector2: return Vector2(-1, k))), "round a whole row of them")
 	expect(past.call([Vector2(-1, -1), Vector2(-1, 0), Vector2(-1, 1), Vector2(-2, -1.6), Vector2(-2, 1.6)]), "and out of a pocket they make")
@@ -1784,7 +1784,7 @@ func check_roles() -> void:
 	expect(bare.is_empty() and D.BUGS.values().all(func(b: Dictionary) -> bool: return b.weight in ["light", "heavy"]), "every unit and bug is light or heavy: " + str(bare))
 	expect(is_equal_approx(D.edge({"dmg": 10.0, "bonus": {"light": 5.0}}, "light"), 1.5) and D.edge({"dmg": 10.0, "bonus": {"light": 5.0}}, "heavy") == 1.0, "a bonus only counts against its weight")
 	var w: Dictionary = D.stats("wolf")
-	expect(D.base_kinds().all(func(k: String) -> bool: return k == "wolf" or (D.stats(k).hp + D.stats(k).get("bark", 0.0) >= w.hp and D.stats(k).get("shop", 1e6) / D.stats(k).get("brood", 1.0) > w.shop / w.brood)), "the wolf is the cheapest body and the frailest")
+	expect(D.base_kinds().all(func(k: String) -> bool: return k == "wolf" or ((D.stats(k).role != "melee" or D.stats(k).get("air", false) or D.stats(k).hp + D.stats(k).get("bark", 0.0) >= w.hp) and D.stats(k).get("shop", 1e6) / D.stats(k).get("brood", 1.0) > w.shop / w.brood)), "the wolf is the cheapest body, and the frailest of those who fight up close on the ground")
 	expect(not D.base_kinds().has("hatchling"), "what a nest hatches is never unlocked")
 	var fresh_at := func() -> Array:
 		var s := empty()
@@ -3404,7 +3404,7 @@ func check_pixel_art() -> void:
 	expect(v.zoom < near and near / v.zoom < 1.0 + (far - 1.0) * 0.5, "a lower zoom speed zooms less")
 	Settings._values.clear()
 	# At 120 frames a second a walking unit is drawn farther along every frame, never in jumps.
-	var walker: Dictionary = v.sim._add_unit("guard", v.sim.rooms[0].centre - Vector2(3, 0), 1, 0)
+	var walker: Dictionary = v.sim._add_unit("archer", v.sim.rooms[0].centre - Vector2(3, 0), 1, 0)
 	v.sim.order([walker.id], "move", walker.pos + Vector2(6, 0))
 	v.paused = false
 	for i in 20:

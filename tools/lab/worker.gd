@@ -99,7 +99,7 @@ static func info() -> Dictionary:
 	var kinds := {}
 	for base: String in R.HOUSES:
 		for k: String in [base] + paths(base):
-			kinds[k] = {"base": base, "tier": R.HOUSES[base].tier, "price": R.PRICE[R.HOUSES[base].tier], "sends": _sends(base, k), "pack": R.pack(k), "column": Player.column(k), "stats": D.stats(k)}
+			kinds[k] = {"base": base, "tier": R.HOUSES[base].tier, "price": Player.price(base), "sends": _sends(base, k), "pack": R.pack(k), "column": Player.column(k), "stats": D.stats(k)}
 	var who := {}
 	var plain: Dictionary = R.COMMANDERS[PLAIN]
 	for id: String in R.COMMANDERS:

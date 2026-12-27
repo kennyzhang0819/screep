@@ -64,13 +64,13 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 			if w > most and (run.bar_buy(i) == "" or run.bar_buy(i) == "full" and _worst(run, plan, s.kind) >= 0):
 				most = w
 				best = i
-		var can_roll := rolled < int(plan.rolls) and run.reroll_cost() + int(R.PRICE.values().min()) <= purse or run.reroll_cost() == 0 and rolled < 15
+		var can_roll: bool = rolled < int(plan.rolls) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
 		if best >= 0 and (most >= float(plan.bar) or not can_roll and most > 0.0):
 			if run.bar_buy(best) == "full":
 				var plot := _worst(run, plan, run.slot(best).kind)
 				spent.sold += run.houses[plot].paid - run.worth(plot)
 				run.sell(plot)
-			run.buy(best)
+			_put(run, best)
 		elif can_roll:
 			spent.rolls += run.reroll_cost()
 			spent.rerolls += 1
@@ -78,6 +78,29 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 			run.reroll()
 		else:
 			return
+
+
+## What a house costs, in a version of the game where that goes by tier and in one where all cost the same.
+static func price(kind: String) -> int:
+	var all: Variant = (R as GDScript).get_script_constant_map().PRICE
+	return int(all[R.HOUSES[kind].tier]) if all is Dictionary else int(all)
+
+
+## Buys what is in slot `i`: onto one it merges with, else where it suits.
+static func _put(run: Rounds, i: int) -> void:
+	var kind: String = run.slot(i).kind
+	var same := run._same(kind, 1)
+	if run.buy(i, same[0] if not same.is_empty() and run.merges(kind, 1, same[0]) else run.suits(kind)):
+		_merge(run)
+
+
+## Merges whatever can be, as nothing does by itself.
+static func _merge(run: Rounds) -> void:
+	for level in range(1, R.LEVELS):
+		for kind: String in R.HOUSES:
+			var same := run._same(kind, level)
+			while same.size() >= R.merge(run.who) and run.move(same[1], same[0]):
+				same = run._same(kind, level)
 
 
 ## Tells a merged house which variant it becomes, in a version of the game that asks.
@@ -101,10 +124,10 @@ static func _wants(run: Rounds, plan: Dictionary, kind: String) -> float:
 ## The house a full yard does best without, if it is worth less than one of `kind`: its plot, or -1.
 static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 	var worst := -1
-	var least: float = float(plan.worth.get(kind, 1.0)) * R.PRICE[R.HOUSES[kind].tier]
+	var least: float = float(plan.worth.get(kind, 1.0)) * price(kind)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		var w: float = float(plan.worth.get(h.kind, 1.0)) * R.PRICE[R.HOUSES[h.kind].tier] * pow(R.merge(run.who), h.level - 1) * 1.15
+		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.merge(run.who), h.level - 1) * 1.15
 		if w < least:
 			least = w
 			worst = i
@@ -121,10 +144,10 @@ static func settle(town: Dictionary, plan: Dictionary) -> Dictionary:
 	return town.merged({"houses": run.town().houses}, true)
 
 
-## The column a kind stands best in: who fights up close in front, healers and long guns at the back.
+## The column a kind stands best in: who fights up close in front, long guns at the back, healers before them.
 static func column(kind: String) -> int:
 	var s := D.stats(kind)
-	return 0 if s.role == "heal" or s.range >= FAR else R.COLS - 1 if s.role in ["melee", "cone"] or s.range <= CLOSE else R.COLS - 2
+	return 1 if s.role == "heal" else 0 if s.range >= FAR else R.COLS - 1 if s.role in ["melee", "cone"] or s.range <= CLOSE else R.COLS - 2
 
 
 ## Moves the houses about, two at a time, as long as it gets better: neighbours of a faction together, everybody in his column, and
@@ -140,7 +163,7 @@ static func arrange(run: Rounds, plan: Dictionary) -> void:
 	pack.fill(-1)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		worth[i] = float(plan.worth.get(h.kind, 1.0)) * R.PRICE[R.HOUSES[h.kind].tier] * pow(R.MERGE, h.level - 1)
+		worth[i] = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.MERGE, h.level - 1)
 		want[i] = int(plan.column.get(h.kind, column(h.makes)))
 		pack[i] = D.PACK_IDS.find(R.pack(h.makes))
 	var by: Array = range(n).map(func(i: int) -> Array: return R.beside(i).filter(func(j: int) -> bool: return j < n))

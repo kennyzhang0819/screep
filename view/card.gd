@@ -173,7 +173,7 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 			rows += 1
 			x = tags_w + 8 if seated else 0.0
 		# A seated card cannot grow: its second row goes on after the tags, over the first, and that is all.
-		if seated and rows > 2:
+		if seated and (rows > 2 or rows == 2 and x + w > inner):
 			break
 		places.append(Rect2(x, (rows - 1) * ROW * (-1.0 if seated else 1.0), w, 18))
 		x += w + 4

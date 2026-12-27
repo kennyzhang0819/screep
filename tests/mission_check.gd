@@ -434,7 +434,7 @@ func check_grips() -> void:
 	# A taunt draws them.
 	duel = fresh("marshal", "marshal")
 	var near := a_man(duel.sides[0], "guard", MID + Vector2(2, 1))
-	var far := a_man(duel.sides[0], "guard", MID + Vector2(4, -2))
+	var far := a_man(duel.sides[0], "guard", MID + Vector2(2.5, -2))
 	var gun := a_man(duel.sides[1], "archer", MID + Vector2(-1, 0))
 	duel.step()
 	duel.sides[0].shades[gun.id].taunt = far.id
@@ -580,6 +580,8 @@ func check_kinds() -> void:
 				for k in 2:
 					var u := a_man(s, r.kind, MID - s.ahead * (6.0 + n / 6) + Vector2(0, n % 6 * 1.8 - 4.5), false)
 					u.energy = 100.0
+					u.max_hp *= 2.0 # to live until there is a crowd to cast at
+					u.hp = u.max_hp
 					n += 1
 		var cast := {}
 		var hurt := {}

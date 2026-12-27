@@ -9,12 +9,12 @@
       "emoji": "🌵",
       "color": "4d7c0f",
       "shop": 130,
-      "hp": 200,
-      "bark": 100,
-      "dmg": 22,
+      "hp": 340,
+      "bark": 150,
+      "dmg": 13,
       "rate": 1.1,
       "range": 0.3,
-      "speed": 3.4,
+      "speed": 2.6,
       "r": 0.5,
       "role": "melee",
       "paths": [
@@ -38,11 +38,11 @@
       "emoji": "🌿",
       "color": "65a30d",
       "shop": 150,
-      "hp": 110,
-      "bark": 90,
-      "dmg": 13,
+      "hp": 70,
+      "bark": 50,
+      "dmg": 19,
       "rate": 1.0,
-      "range": 5.5,
+      "range": 4.0,
       "speed": 3.4,
       "r": 0.6,
       "role": "ranged",
@@ -57,7 +57,7 @@
       ],
       "weight": "heavy",
       "bonus": {
-        "heavy": 6
+        "heavy": 9
       }
     },
     "bulb": {
@@ -66,8 +66,8 @@
       "emoji": "🌷",
       "color": "db2777",
       "shop": 150,
-      "hp": 90,
-      "bark": 100,
+      "hp": 60,
+      "bark": 60,
       "dmg": 6,
       "rate": 0.8,
       "range": 4.0,
@@ -103,11 +103,11 @@
       "emoji": "🌲",
       "color": "78350f",
       "shop": 300,
-      "hp": 380,
-      "bark": 220,
-      "dmg": 40,
+      "hp": 230,
+      "bark": 130,
+      "dmg": 58,
       "rate": 0.6,
-      "range": 6.0,
+      "range": 8.0,
       "speed": 2.4,
       "r": 0.95,
       "role": "ranged",
@@ -125,7 +125,7 @@
       ],
       "weight": "heavy",
       "bonus": {
-        "heavy": 50
+        "heavy": 75
       }
     },
     "sporecaller": {
@@ -134,8 +134,8 @@
       "emoji": "🍄",
       "color": "dc2626",
       "shop": 200,
-      "hp": 50,
-      "bark": 50,
+      "hp": 40,
+      "bark": 40,
       "dmg": 5,
       "rate": 0.7,
       "range": 5.0,
@@ -192,17 +192,17 @@
       "emoji": "🌱",
       "color": "16a34a",
       "shop": 140,
-      "hp": 110,
-      "bark": 90,
-      "dmg": 13,
+      "hp": 70,
+      "bark": 50,
+      "dmg": 20,
       "rate": 0.8,
-      "range": 4.5,
+      "range": 3.5,
       "speed": 3.4,
       "r": 0.45,
       "role": "ranged",
       "weight": "light",
       "bonus": {
-        "light": 13
+        "light": 20
       },
       "ability": {
         "name": "shade",
@@ -219,17 +219,17 @@
       "emoji": "🌾",
       "color": "f59e0b",
       "shop": 350,
-      "hp": 260,
-      "bark": 190,
-      "dmg": 13,
+      "hp": 150,
+      "bark": 110,
+      "dmg": 20,
       "rate": 0.65,
-      "range": 7.0,
+      "range": 10.0,
       "speed": 2.8,
       "r": 1.2,
       "role": "ranged",
       "weight": "heavy",
       "bonus": {
-        "light": 13
+        "light": 20
       },
       "sweep": {
         "half": 2.2,
@@ -364,17 +364,17 @@
       "color": "06b6d4",
       "shop": 260,
       "air": true,
-      "hp": 160,
-      "bark": 120,
-      "dmg": 20,
+      "hp": 100,
+      "bark": 70,
+      "dmg": 30,
       "rate": 0.0,
-      "range": 4.5,
+      "range": 3.5,
       "speed": 3.4,
       "r": 1.0,
       "role": "beam",
       "weight": "heavy",
       "bonus": {
-        "heavy": 10
+        "heavy": 15
       },
       "passive": {
         "ramp": {
@@ -458,9 +458,9 @@
       "color": "6366f1",
       "shop": 400,
       "air": true,
-      "hp": 300,
-      "bark": 220,
-      "dmg": 60,
+      "hp": 170,
+      "bark": 130,
+      "dmg": 85,
       "rate": 0.33,
       "range": 14.0,
       "speed": 1.9,
@@ -468,7 +468,7 @@
       "role": "ranged",
       "weight": "heavy",
       "bonus": {
-        "heavy": 80
+        "heavy": 115
       }
     },
     "nightshade": {

@@ -6,6 +6,8 @@ const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 
+const OFF := 0.3 # what a column off its own is worth to a house, as neighbours are R.KIN
+
 var rng := RandomNumberGenerator.new()
 var _tiers: Array = [] # the rounds from which it wants tier 2 and 3
 var _keeps := 0.0 # how much it is drawn to its faction
@@ -19,6 +21,38 @@ func _init(game_seed: int) -> void:
 
 ## Plays one build phase, all but the Ready.
 func build(run: Rounds) -> void:
+	_buy(run)
+	arrange(run)
+
+
+## Moves the houses about, two at a time, as long as more of them are in their column or next to their own.
+static func arrange(run: Rounds) -> void:
+	var n := R.plots(run.who)
+	var better := true
+	while better:
+		better = false
+		for i in n:
+			for j in range(i + 1, n):
+				var a := i if run.houses.has(i) else j
+				var b := j if a == i else i
+				var was := _order(run)
+				if run.houses.has(a) and run._mates(run.houses[a].kind, run.houses[a].level, b) or not run.move(a, b):
+					continue
+				if _order(run) > was + 0.001:
+					better = true
+				else:
+					run.move(b, a)
+
+
+static func _order(run: Rounds) -> float:
+	var sum := 0.0
+	for i: int in run.houses:
+		var h: Dictionary = run.houses[i]
+		sum += h.level * (R.KIN * R.kin(run.houses, i).size() - OFF * absi(i / R.ROWS - R.column_of(run.who, h.kind)))
+	return sum
+
+
+func _buy(run: Rounds) -> void:
 	for step in 60:
 		_merge(run)
 		var keep: int = run.who.get("hoard", 0) if run.round > 3 else 0

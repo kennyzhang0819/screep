@@ -7,6 +7,8 @@ const R := preload("res://sim/rounds_defs.gd")
 const APART := 1.3 # how far units of one house stand apart, in radii
 
 var town := {} # as sim/rounds.gd hands it out
+var marching := true # in step, so that the formation holds, until the first of them has somebody to fight
+var pace := INF # of the slowest, whom the others wait for
 var whole := 0.0 # the health the army began with
 
 
@@ -35,8 +37,12 @@ func settle_in() -> void:
 	order.sort()
 	for i: int in order:
 		_send(plots, i)
+	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
 		whole += u.max_hp
+		u.behind = front - u.pos.x * ahead.x
+		if ustats(u).speed > 0.0:
+			pace = minf(pace, ustats(u).speed)
 
 
 ## Everybody house `i` has, side by side.
@@ -70,6 +76,31 @@ func _send(plots: Dictionary, i: int) -> void:
 
 func rank_power(u: Dictionary) -> float:
 	return R.power(u.kind, u.rank)
+
+
+func _move_units() -> void:
+	if marching:
+		marching = not units.any(func(u: Dictionary) -> bool: return u.target != -1 or u.hp < u.max_hp)
+	super()
+
+
+func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
+	super(u, to, minf(speed, pace) if marching else speed, chase)
+
+
+## Whoever has begun on somebody goes on until he is dead or out of reach, however near another comes. So those who stand in
+## front are the ones who are fought.
+func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
+	var foe: Dictionary = _ids.get(u.target, {})
+	if foe.has("slow") and foe.hp > 0.0 and foe.get("taunt_t", 0.0) <= 0.0 and not (s.role == "melee" and foe.get("lift", 0.0) > 0.0):
+		var gap: float = foe.pos.distance_to(u.pos)
+		if gap >= s.get("min", 0.0) and gap <= reach(u, s) + s.r + keep_r(foe) + (R.HOLD_ON if s.role == "melee" else 0.0):
+			return foe
+	return super(u, s, o)
+
+
+func behind(u: Dictionary) -> float:
+	return u.get("behind", 0.0)
 
 
 ## Whether anybody is left: on the land, under it, or about to get up again. Who is only there for a while does not count.

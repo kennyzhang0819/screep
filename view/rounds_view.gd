@@ -14,7 +14,7 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
-const YARD := Rect2(-15.5, R.MIDDLE - 6.6, 13.2, 13.2) # tiles: where the town stands while it is built, off the land
+const YARD := Rect2(-1.2, R.MIDDLE - 6.6, 13.2, 13.2) # tiles: where the town stands while it is built, on the floor behind the formation
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "few": "{n} needed to merge"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -81,7 +81,7 @@ func restart(game_seed := 0) -> void:
 ## The camera on our half while we build, on all of the land for the fight.
 func _look() -> void:
 	var view := _open_view()
-	var wide := YARD.size.x + 21.5 if phase == "build" else m.size.x + 1.0
+	var wide := YARD.size.x + 13.6 if phase == "build" else m.size.x + 1.0
 	var fit := minf(view.size.x / (wide * TILE), view.size.y / ((m.size.y + 0.6) * TILE))
 	zoom = fit
 	for l: float in _levels:
@@ -158,7 +158,7 @@ func marks_of(u: Dictionary, chip: Callable) -> Array:
 	var out := super(u, chip)
 	if u.get("kin", 0.0) > 0.0:
 		var by := "+%d%% health and damage" % roundi(u.kin * 100.0)
-		out.append(chip.call("Neighbors", "%s from %d adjacent %s houses." % [by, roundi(u.kin / R.KIN), D.PACKS[R.pack(u.kind)].name], 1, -1.0, by))
+		out.append(chip.call("Neighbors", "%s from %d adjacent %s houses." % [by, roundi(u.kin / R.KIN), D.PACKS[R.pack(u.kind)].name], 1, -1.0, "+%d%%" % roundi(u.kin * 100.0)))
 	return out
 
 
@@ -372,7 +372,8 @@ func _draw_yard() -> void:
 		if not run.houses.has(i):
 			Pix.box_line(self, r, 0, col, 1)
 		if lit:
-			Pix.box_line(self, Rect2(px(m.spot(R.stand(i))) - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8), 0, col, 1)
+			var stand := Vector2(R.DEEP, 2.8) * TILE
+			Pix.box_line(self, Rect2(px(m.spot(R.stand(i))) - stand / 2.0, stand), 0, col, 1)
 	for i: int in run.houses:
 		for j: int in R.kin(run.houses, i):
 			if j > i:

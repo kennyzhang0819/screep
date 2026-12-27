@@ -153,10 +153,9 @@ func buy(i: int, plot: int) -> bool:
 	return true
 
 
-## The free plot for a kind: those who fight up close in front, healers and guns behind.
+## The free plot for a kind: in position if there is one, else as near to it as can be.
 func suits(kind: String) -> int:
-	var s := D.stats(kind)
-	var want := 0 if s.role == "heal" or s.range >= 7.0 else R.COLS - 1 if s.role in ["melee", "cone"] else R.COLS - 2
+	var want := R.column_of(who, kind)
 	var best := -1
 	var least := 99.0
 	for i: int in free_plots():

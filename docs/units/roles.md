@@ -10,6 +10,14 @@ Every unit does the job of the StarCraft II unit it comes from, so no two feel a
 - Brutes and hulks are heavy: big and slow, with armor that takes a flat share off every hit (never more than 80% of it). Many small hits do little to them; big hits and a bonus against heavy break them. All the zombies are in [../enemies.md](../enemies.md).
 - **It must show.** Light units are drawn small or medium in cloth, leather, bare skin, hide, leaf or petal, with no metal plate; what they carry may be metal. Heavy units are medium or big, in plate, shell, stone or thick bark. `tests/squad_check.gd` checks the drawn sizes.
 
+## Walls, guns and long guns
+
+So that a planned formation wins (docs/rounds.md), a unit is one of these, in its numbers:
+
+- **Walls** (Guard, Thornblade, Rhino, Brute Bear, Mammoth, Snapper) take much, deal little and are slow. The Flamer goes with them. Dire Wolf and Puffer fight up close too, but are swarms: quick and frail.
+- **Guns** reach 3 to 5 tiles, deal much and take little.
+- **Long guns** reach 7 tiles or more, so that they fire over a whole army, and are just as frail for their price, heavy or not.
+
 ## Energy
 
 Spellcasters pay for their ability with energy (`"energy": cost` in the ability) instead of a long cooldown: a bar of 100 that starts at 75 and fills by 4 a second, also between waves (`ENERGY`). A rested caster can cast twice in a row, then has to wait. Casters: Medic, Nurse Bee, Sporecaller, Bulb Ward and their paths; Sage, Night Agent, Copy Vine, Grave Bloom and Elder Bloom. Muscle and machines keep cooldowns, as in the source: stim, seed hop, the Thunderer's barrage, a hero's leap or meteor.

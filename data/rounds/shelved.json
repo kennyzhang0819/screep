@@ -1,0 +1,8 @@
+{
+	"dragon": {"name": "Dragon", "bends": "Money", "face": "face_dragon", "color": "d9603b",
+		"trait": "Hoard", "rule": "The Dragon fights if you press Ready with {hoard}+ copper.",
+		"hoard": 10, "hero": {"kind": "dragon", "hp": 1.0}},
+	"shepherd": {"name": "The Shepherd", "bends": "Death", "face": "face_shepherd", "color": "8f86c9",
+		"trait": "Reanimate", "rule": "Enemies that die near the Shepherd fight for you.",
+		"hero": {"kind": "husk_shepherd", "hp": 2.2}}
+}

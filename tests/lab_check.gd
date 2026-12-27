@@ -42,7 +42,7 @@ func check_info() -> void:
 	expect(R.HOUSES.keys().all(func(k: String) -> bool: return info.kinds.has(k)), "every house of the pool is known")
 	for k: String in info.kinds:
 		var e: Dictionary = info.kinds[k]
-		expect(R.PRICE.has(e.tier) and e.price > 0 and e.sends > 0 and e.column in range(R.COLS) and e.stats.has("role"), "%s has all the lab asks for" % k)
+		expect(R.HOUSES[e.base].tier == e.tier and e.price > 0 and e.sends > 0 and e.column in range(R.COLS) and e.stats.has("role"), "%s has all the lab asks for" % k)
 	expect(R.COMMANDERS.keys().all(func(w: String) -> bool: return w == info.plain or info.commanders.has(w)), "every commander too")
 	for k: String in ["COLS", "ROWS", "MERGE", "LEVELS", "KIN", "WINS", "LIVES", "INCOME", "PRICE", "TIER_COST"]:
 		expect(info.rules.has(k), "the rules have %s; without it tools/lab/ needs a change" % k)
@@ -54,7 +54,7 @@ func check_player() -> void:
 	for who: String in R.COMMANDERS:
 		var got: Dictionary = Worker.answer({"do": "run", "plan": PLAN.merged({"who": who}), "seed": 3, "rounds": [2.0, 7.0, 11.0], "foes": [town([["", 5]])]})
 		expect(got.has("towns") and got.towns.size() == 3, "%s plays a run (%s)" % [who, got.get("error", "")])
-		var income: int = range(1, 12).reduce(func(sum: int, n: int) -> int: return sum + R.income(n), 0)
+		var income: int = 11 * R.INCOME
 		var end: Dictionary = got.towns[-1]
 		expect(Rounds.fair(end.town) and end.town.houses.size() > 5, "%s ends with a town that can be fought" % who)
 		expect(end.left >= 0 and end.paid + end.left + end.spent.tiers + end.spent.rolls <= income, "%s spends no more than he gets (%s)" % [who, end.spent])

@@ -440,6 +440,11 @@ func _held(u: Dictionary) -> bool:
 	return false
 
 
+## How far behind the first of the army one who does not fight stays.
+func behind(_u: Dictionary) -> float:
+	return Auto.BEHIND
+
+
 func haste(u: Dictionary) -> float:
 	var b := _grip(u.id)
 	if b.is_empty():
