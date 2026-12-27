@@ -144,7 +144,7 @@ func _draw_shop(shop: Rect2) -> void:
 	v._hits.append([go, "r_ready"])
 
 
-## The house that was clicked, in the shop or in the yard, else the units selected.
+## The house that was clicked, in the shop or on its plot, else the units selected.
 func _draw_looked() -> void:
 	var at: Array = v.looked_at()
 	if at.is_empty():

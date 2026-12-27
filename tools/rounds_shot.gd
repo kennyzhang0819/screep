@@ -84,6 +84,8 @@ func _initialize() -> void:
 	if opts.has("drag"):
 		v.carry = {"from": Vector2(-999, -999)}
 		v.carry["plot" if "plot" in opts.drag else "slot"] = int(opts.drag.trim_prefix("plot"))
+		if v.carry.has("plot"):
+			v.carry.from = v.hud_at_tile(v.m.spot(v.R.plot_at(v.carry.plot)))
 	await _keep(args[0])
 
 

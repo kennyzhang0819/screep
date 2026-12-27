@@ -1,13 +1,13 @@
 extends "res://sim/mission.gd"
 ## One town of a round's fight: a side of a match without buildings or money. All it sends stands on the land from the
-## start, as the houses stand in the yard. What its commander's rule does in a fight is here, or in mission_knacks.gd
+## start, each on the plot of his house, and marches to the middle. What its commander's rule does in a fight is here, or in mission_knacks.gd
 ## where a match has it too.
 
 const R := preload("res://sim/rounds_defs.gd")
 const APART := 1.3 # how far units of one house stand apart, in radii
 
 var town := {} # as sim/rounds.gd hands it out
-var marching := true # in step, so that the formation holds, until the first of them has somebody to fight
+var marching := true # straight ahead and in step, so that the formation holds, until the first of them has somebody to fight or is at the middle
 var pace := INF # of the slowest, whom the others wait for
 var whole := 0.0 # the health the army began with
 
@@ -40,7 +40,7 @@ func settle_in() -> void:
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
 		whole += u.max_hp
-		u.behind = front - u.pos.x * ahead.x
+		u.behind = (front - u.pos.x * ahead.x) * R.DEEP / R.PLOT
 		if ustats(u).speed > 0.0:
 			pace = minf(pace, ustats(u).speed)
 
@@ -52,11 +52,12 @@ func _send(plots: Dictionary, i: int) -> void:
 	var light: bool = who.has("brood") and D.stats(h.makes).weight == "light"
 	if light:
 		n = roundi(n * who.brood.units)
-	var at: Vector2 = spot(R.stand(i))
+	var at: Vector2 = spot(R.plot_at(i))
 	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
 	if digs:
 		at = rival.spot([R.DUG, at.y])
-	var apart: float = D.stats(h.makes).r * APART
+	var r: float = D.stats(h.makes).r
+	var apart: float = minf(r * APART, maxf(0.0, R.PLOT / 2.0 - r) / sqrt(maxf(1.0, n - 1))) # nobody stands off his plot
 	var kin: float = R.KIN * R.kin(plots, i).size()
 	for k in n:
 		var off := Vector2.from_angle(k * 2.4) * apart * sqrt(k)
@@ -80,7 +81,7 @@ func rank_power(u: Dictionary) -> float:
 
 func _move_units() -> void:
 	if marching:
-		marching = not units.any(func(u: Dictionary) -> bool: return u.target != -1 or u.hp < u.max_hp)
+		marching = not units.any(func(u: Dictionary) -> bool: return u.target != -1 or u.hp < u.max_hp or (u.pos.x - size.x / 2.0) * ahead.x > -0.5)
 	super()
 
 
@@ -97,6 +98,11 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 		if gap >= s.get("min", 0.0) and gap <= reach(u, s) + s.r + keep_r(foe) + (R.HOLD_ON if s.role == "melee" else 0.0):
 			return foe
 	return super(u, s, o)
+
+
+func follow_at(u: Dictionary, lead: Dictionary) -> Vector2:
+	var to := super(u, lead)
+	return Vector2(to.x, u.pos.y) if marching else to
 
 
 func behind(u: Dictionary) -> float:
@@ -118,8 +124,10 @@ func _army() -> Array:
 	return all.filter(func(u: Dictionary) -> bool: return u.get("hp", 0.0) > 0.0 and not u.has("expires"))
 
 
-## Whoever is nearest of those it can hit, or else of all.
+## Straight ahead to the middle at first, then whoever is nearest of those it can hit, or else of all.
 func goal(u: Dictionary) -> Vector2:
+	if marching:
+		return Vector2(size.x / 2.0, u.pos.y)
 	var s := ustats(u)
 	var best := theirs()
 	var least := INF

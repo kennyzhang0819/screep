@@ -49,6 +49,7 @@ func _initialize() -> void:
 		check_fight_rules()
 		check_formation()
 		check_ends()
+		check_march()
 		check_step()
 		check_storms()
 		check_order()
@@ -336,7 +337,7 @@ func check_formation() -> void:
 	var there := func(i: int) -> Array: return c.sides[i].units.map(func(u: Dictionary) -> Array: return [u.kind, Vector2(u.pos.x if i == 0 else c.sides[i].size.x - u.pos.x, u.pos.y).snappedf(0.01)])
 	expect(there.call(0).hash() == there.call(1).hash(), "equal towns stand as mirror images")
 	for e: Array in list:
-		var at: Array = R.stand(e[0])
+		var at: Array = R.plot_at(e[0])
 		var mine: Array = there.call(0).filter(func(x: Array) -> bool: return x[0] == e[1])
 		expect(mine.size() == R.units(e[1], 1) and mine[0][1].distance_to(Vector2(at[0], at[1])) < 0.01, "%s stands where its plot is in the formation" % e[1])
 	var all: int = c.sides[0].units.size()
@@ -353,6 +354,31 @@ func check_formation() -> void:
 	expect(came == 0, "nobody comes later, not even a hero")
 
 
+## Two armies march straight ahead from their plots and meet about the middle.
+func check_march() -> void:
+	var list: Array = [[12, "guard"], [15, "bear"], [9, "archer"], [6, "medic"]]
+	var c := a_clash(a_town("marshal", list), a_town("marshal", list), 0.0)
+	var from := {}
+	for u: Dictionary in c.sides[0].units:
+		var at: Array = R.plot_at(u.plot)
+		expect(absf(u.pos.x - at[0]) <= R.PLOT / 2.0 and absf(u.pos.y - at[1]) <= R.PLOT / 2.0, "%s starts on its plot" % u.kind)
+		from[u.id] = u.pos
+	for i in D.TICK_HZ:
+		c.step()
+	expect(c.sides.all(func(s: RefCounted) -> bool: return s.marching), "nobody fights in the first second")
+	for u: Dictionary in c.sides[0].units:
+		var way: Vector2 = u.pos - from[u.id]
+		expect(way.x > 1.0 and absf(way.y) < 0.5, "%s marches straight ahead (%s)" % [u.kind, way])
+	while c.sides[0].marching and not c.over():
+		c.step()
+	var first: float = c.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x).max()
+	expect(absf(first - c.sides[0].size.x / 2.0) < 4.0, "they meet about the middle (%.1f)" % first)
+	# Towns whose rows do not meet still find each other.
+	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[15, "conscript"]]), 0.0)
+	c.finish()
+	expect(c.result != 0 and c.left() > 0.0, "those who miss each other on the way turn round")
+
+
 ## The army walks in step until it meets somebody, and healers stay as far behind as they were put.
 func check_step() -> void:
 	var c := a_clash(a_town("marshal", [[13, "wolf"], [8, "archer"], [5, "medic"], [2, "bear"]]), a_town("marshal", [[2, "guard"]]), 0.0)
@@ -365,7 +391,7 @@ func check_step() -> void:
 	expect(c.sides[0].marching and gone.min() > 1.0 and gone.max() - gone.min() < 1.0, "fast and slow ones walk in step (%s)" % [gone])
 	for i in 2 * D.TICK_HZ:
 		c.step()
-	expect(medic.pos.x > 16.0 and medic.pos.x < xs.call().max() - 2.0, "a healer comes along, but keeps his distance (%.1f, the first is at %.1f)" % [medic.pos.x, xs.call().max()])
+	expect(medic.pos.x > float(R.plot_at(5)[0]) + 2.0 and medic.pos.x < xs.call().max() - 2.0, "a healer comes along, but keeps his distance (%.1f, the first is at %.1f)" % [medic.pos.x, xs.call().max()])
 
 
 ## An army with its walls in front, its long guns at the back and the others between beats the same one back to front, by what its
@@ -532,7 +558,7 @@ func check_view() -> void:
 	var purse: int = v.run.copper
 	await tap_action(v, "slot:0")
 	expect(v.run.houses.is_empty() and v.run.copper == purse, "a click on the shop buys nothing")
-	for at: Vector2 in [v.hud.slot_rect(3, R.SHOP).get_center(), v.hud_at_tile(Vector2(-1.0, 9.5)), v.hud_at_tile(Vector2(18, 9.5)), v.hud.mid_block().get_center()]:
+	for at: Vector2 in [v.hud.slot_rect(3, R.SHOP).get_center(), v.hud_at_tile(Vector2(2.0, 9.5)), v.hud_at_tile(Vector2(23, 9.5)), v.hud.mid_block().get_center()]:
 		await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 		await click_at(at, false, true)
 	expect(v.run.houses.is_empty() and v.run.copper == purse and v.carry.is_empty(), "nor does letting go of it anywhere but over a plot")
@@ -574,8 +600,8 @@ func check_view() -> void:
 	await click_at(Vector2(v.screen.end.x - 4.0, v.hud_at_tile(Vector2(v.m.size)).y), false, true)
 	expect(v.selected.size() == v._ours().size(), "a box selects all it touches")
 	expect(v.unit_facts(stood) == [["Count", str(v._by_plot()[stood.plot].size())]] and v.unit_tags(stood).all(func(t: String) -> bool: return not t.begins_with("Spawns")), "how many a house sends is with its numbers, not a tag")
-	await click_at(house_at)
-	expect(v.selected.is_empty() and v.looked_at()[1].plot == v.run.houses.keys()[0], "a click on a plot shows who is in it")
+	await click_at(v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])) - Vector2(1.85, 1.85)))
+	expect(v.selected.is_empty() and v.looked_at()[1].plot == v.run.houses.keys()[0], "a click on a plot beside its units shows who is in it")
 	await frames(2)
 	expect(v.card.seat.has_area() and v.hud.mid_block().encloses(v.card.seat) and v.hud._tip.is_empty(), "with no tooltip")
 	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and range(9).all(func(i: int) -> bool: return v.hud.slot_rect(i, 9).end.y <= v.screen.end.y - v.hud.UNDER), "and nothing on top of another")
@@ -586,6 +612,16 @@ func check_view() -> void:
 	await click_at(spot.call(from), true, false)
 	await click_at(spot.call(to), false, true)
 	expect(v.run.houses.has(to) and not v.run.houses.has(from), "a drag moves it")
+	var one: Dictionary = v.m.units.filter(func(u: Dictionary) -> bool: return u.get("plot", -1) == to)[0]
+	var before: Vector2 = v.stands(one)
+	var bare: Vector2 = v.hud_at_tile(Vector2(23, 9.5))
+	await click_at(spot.call(to), true, false)
+	var move := InputEventMouseMotion.new()
+	move.position = root.get_final_transform() * bare
+	root.push_input(move)
+	expect(v.dragging() and (v.stands(one) - before).distance_to((v.board_at(bare) - v.board_at(spot.call(to))) * v.TILE) < v.T * 2, "its units go where the pointer takes them")
+	await click_at(bare, false, true)
+	expect(v.run.houses.has(to) and v.stands(one).is_equal_approx(before), "and back when it is let go elsewhere")
 	expect(v.selected.size() == 1 and v.m.find(v.selected[0]).get("plot", -1) == to, "and its selected unit stays selected")
 	v.run.copper = 50
 	var plot: int = v.run.free_plots()[3]

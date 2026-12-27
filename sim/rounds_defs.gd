@@ -25,13 +25,12 @@ const LEVEL_MULT := 1.6 # times their health and damage, once for every level
 const KIN := 0.25 # more health and damage for every neighbour of the same faction
 
 const HOUSE_HP := 700.0
-const PLOT := 3.2 # tiles from one plot of the yard to the next
-const APART := 4.0 # tiles from one row of the formation to the next
-const DEEP := 2.2 # tiles from one column to the next: less than guns reach, so those behind can fight over those before them
-const FRONT := 23.0 # tiles from our edge to the first column, close enough that what stands in front is what is met
+const PLOT := 4.0 # tiles a plot is wide and high
+const EDGE := 4.0 # tiles from our edge of the land to the first plots
+const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 9.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const HOLD_ON := 2.0 # tiles past its reach that a melee unit follows whom it has begun on, before it looks for another
-const DUG := 12.0 # tiles from the enemy's edge where those who dig come up, behind his formation
+const DUG := 2.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
 static var HOUSES := {} # base kind -> {house, tier, units: how many it sends, might: their share of the health and damage of their kind}
 static var COMMANDERS := {}
@@ -99,15 +98,10 @@ static func power(kind: String, level: int) -> float:
 	return (HOUSES[kind].might if HOUSES.has(kind) else 1.0) * pow(LEVEL_MULT, level - 1)
 
 
-## The middle of plot `i` in the yard, which is laid over the floor behind the formation while one builds: down a column, then on to the next one
-## towards the front. Only the view has a yard; to a fight a plot is a place in the formation.
+## The middle of plot `i` on the land, in tiles as the left side has it: down a column, then on to the next one towards the
+## front. Its units stand there when the fight begins.
 static func plot_at(i: int) -> Array:
-	return [0.6 + (i / ROWS) * PLOT, MIDDLE + (i % ROWS - 1.5) * PLOT]
-
-
-## Where the units of plot `i` stand when the fight begins, in tiles as the left side has it.
-static func stand(i: int) -> Array:
-	return [FRONT - (COLS - 1 - i / ROWS) * DEEP, MIDDLE + (i % ROWS - 1.5) * APART]
+	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - 1.5) * PLOT]
 
 
 static func pack(kind: String) -> String:

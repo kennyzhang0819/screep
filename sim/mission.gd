@@ -440,6 +440,11 @@ func _held(u: Dictionary) -> bool:
 	return false
 
 
+## Where one who does not fight goes, behind the first of the army.
+func follow_at(u: Dictionary, lead: Dictionary) -> Vector2:
+	return lead.pos - ahead * behind(u)
+
+
 ## How far behind the first of the army one who does not fight stays.
 func behind(_u: Dictionary) -> float:
 	return Auto.BEHIND

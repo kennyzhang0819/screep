@@ -1,6 +1,6 @@
 extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
-## the plots of a yard and their units stand on the land in the formation they make, and the
+## the plots on our side of the land and their units stand on them, and the
 ## fight, which is a match nobody commands. Units can be selected in both, to read about them. `run` holds the run; whatever changes the town puts it up anew.
 ## A house is bought by letting go of it over a plot, and by nothing else. Keys: R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
 
@@ -14,7 +14,6 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
-const YARD := Rect2(-1.2, R.MIDDLE - 6.6, 13.2, 13.2) # tiles: where the town stands while it is built, on the floor behind the formation
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "few": "{n} needed to merge"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -28,7 +27,7 @@ var outcome := 0
 var arena := "nave" # the look of the land
 var looked := {} # what was clicked while building, when it is no unit: {kind, level} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
-var carry := {} # {slot} or {plot}, and `from`: a house in the hand
+var carry := {} # {slot} or {plot}, `from` and `double`: a house in the hand
 
 
 func _init() -> void:
@@ -104,14 +103,14 @@ func restart(game_seed := 0) -> void:
 ## The camera on our half while we build, on all of the land for the fight.
 func _look() -> void:
 	var view := _open_view()
-	var wide := YARD.size.x + 13.6 if phase == "build" else m.size.x + 1.0
+	var wide := m.size.x / 2.0 + 3.0 if phase == "build" else m.size.x + 1.0
 	var fit := minf(view.size.x / (wide * TILE), view.size.y / ((m.size.y + 0.6) * TILE))
 	zoom = fit
 	for l: float in _levels:
 		if l <= fit and l > fit * 0.8:
 			zoom = l
 	_zoom_to = zoom
-	look_at_tile(Vector2(YARD.position.x - 0.5 + wide / 2.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
+	look_at_tile(Vector2(wide / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 
 
 func _open_view() -> Rect2:
@@ -316,9 +315,9 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	if menu:
 		_tap_ui(at, false)
 	elif hit.begins_with("slot:"):
-		carry = {"slot": int(hit.get_slice(":", 1)), "from": at}
+		carry = {"slot": int(hit.get_slice(":", 1)), "from": at, "double": double}
 	elif run.houses.has(plot_under(at)):
-		carry = {"plot": plot_under(at), "from": at}
+		carry = {"plot": plot_under(at), "from": at, "double": double}
 	else:
 		super(at, shift, double, ctrl)
 
@@ -326,12 +325,14 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	var had := carry
 	carry = {}
+	var far: bool = not had.is_empty() and had.from.distance_to(at) > DRAGGED
+	if had.has("plot") and not far:
+		_box = {"from": at, "to": at, "shift": shift, "double": had.double} # it was a click, on a unit or beside one
 	super(at, shift, ctrl)
 	if had.is_empty() or phase != "build":
 		return
 	var to := plot_under(at)
-	var far: bool = had.from.distance_to(at) > DRAGGED
-	if not far:
+	if not far and (had.has("slot") or _chosen().is_empty()):
 		look_at_house(at)
 	if had.has("slot"):
 		if to >= 0:
@@ -390,35 +391,23 @@ func fits(i: int) -> bool:
 func _draw_foundation() -> void:
 	super()
 	if phase == "build":
-		_draw_yard()
+		_draw_plots()
 
 
-## The town: a plate beside the land with a plot for every house, and the place in the formation of the one pointed at.
-func _draw_yard() -> void:
-	var yard := Rect2(YARD.position * TILE, YARD.size * TILE)
-	for step: Array in [[2, Ui.INK], [1, Color("6b6259")], [0, Color("3b3630")]]:
-		draw_rect(yard.grow(step[0] * T), step[1])
+## The plots, laid on our side of the land: those with a house in the colour of its faction, with a dot for every level it gained.
+func _draw_plots() -> void:
 	var over := plot_under(_mouse)
 	for i in R.plots(run.who):
 		var r := _plot_box(i)
-		draw_rect(r, Color(0, 0, 0, 0.25))
-		var lit: bool = i == over and (dragging() or run.houses.has(i))
-		var col: Color = SELECT if lit and dragging() else Ui.TEXT if lit else Color(Ui.FAINT, 0.7)
-		if not run.houses.has(i):
-			Pix.box_line(self, r, 0, col, 1)
-		if lit:
-			var stand := Vector2(R.DEEP, 2.8) * TILE
-			Pix.box_line(self, Rect2(px(m.spot(R.stand(i))) - stand / 2.0, stand), 0, col, 1)
+		var h: Dictionary = run.houses.get(i, {})
+		var col: Color = Ui.TEXT if h.is_empty() else FACTION[R.pack(h.kind)]
+		draw_rect(r, Color(0, 0, 0, 0.2) if h.is_empty() else Color(col, 0.13))
+		Pix.box_line(self, r, 0, Color(col, 0.22 if h.is_empty() else 0.6), 1)
+		_draw_level(int(h.get("level", 1)), r)
 	for i: int in run.houses:
 		for j: int in R.kin(run.houses, i):
 			if j > i:
 				_draw_kin(_plot(i), _plot(j), FACTION[R.pack(run.houses[i].kind)])
-	var rows := range(R.COLS * R.ROWS)
-	rows.sort_custom(func(a: int, b: int) -> bool: return [a % R.ROWS, a] < [b % R.ROWS, b])
-	for i: int in rows:
-		if run.houses.has(i) and not (dragging() and carry.get("plot", -1) == i):
-			var h: Dictionary = run.houses[i]
-			_draw_portrait(h.makes, int(h.level), _plot_box(i))
 	var hand := in_hand()
 	for i: int in run.houses:
 		if not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
@@ -446,22 +435,26 @@ func _draw_board() -> void:
 	super()
 	if phase == "build":
 		# Whoever is over there is not known yet.
-		var from := Vector2(m.size.x / 2.0 + 3.0, -40) * TILE
+		var from := Vector2(m.size.x / 2.0, -40) * TILE
 		for i in 5:
 			draw_rect(Rect2(from + Vector2(i * TILE, 0), Vector2(200 * TILE, 200 * TILE)), Color(land.void_col, 0.45))
 
 
 func _plot_box(i: int) -> Rect2:
-	return Rect2(_plot(i) - Vector2.ONE * TILE * 1.45, Vector2.ONE * TILE * 2.9)
+	return Rect2(_plot(i) - Vector2.ONE * (R.PLOT / 2.0 * TILE - 2 * T), Vector2.ONE * (R.PLOT * TILE - 4 * T))
 
 
-## A house on its plot: whom it sends, in the colour of the faction, and how good it is.
+## A house from the shop in the hand: whom it sends, in the colour of the faction, and how good it is.
 func _draw_portrait(kind: String, level: int, r: Rect2) -> void:
 	var col: Color = FACTION.get(R.pack(kind), Ui.MUTED)
 	Pix.box(self, r, 1, Ui.INK)
 	Pix.box(self, r.grow(-T), 1, col.darkened(0.25) if level == 1 else AMBER.darkened(0.1))
 	Pix.box(self, r.grow(-2 * T), 1, col.darkened(0.62))
 	hud.face(self, kind, r.grow(-3 * T))
+	_draw_level(level, r)
+
+
+func _draw_level(level: int, r: Rect2) -> void:
 	for i in level - 1:
 		var c := r.position + Vector2(6 + i * 7, 6) * T
 		Pix.disc(self, c, 3.0 * T, Ui.INK)
@@ -516,12 +509,21 @@ func with_side(s: Mission, does: Callable) -> void:
 	sim = was
 
 
-## The house in the hand, over the plot it would go to.
+## The units of a house in the hand go where the pointer takes them, and stand on the plot they would go to.
+func stands(b: Dictionary) -> Vector2:
+	var p := super(b)
+	if not carry.has("plot") or b.get("plot", -1) != carry.plot or not dragging():
+		return p
+	var over := plot_under(_mouse)
+	return Pix.snap(p + (_plot(over) - _plot(carry.plot) if fits(over) else (board_at(_mouse) - board_at(carry.from)) * TILE))
+
+
+## The house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
 	Arena.draw(self, arena, Vector2(m.size), TILE, _time)
 	var hand := in_hand()
-	if hand.get("kind", "") == "":
+	if hand.get("kind", "") == "" or carry.has("plot"):
 		return
 	var over := plot_under(_mouse)
 	var at := _plot(over) if fits(over) else board_at(_mouse) * TILE

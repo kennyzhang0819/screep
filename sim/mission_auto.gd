@@ -105,7 +105,7 @@ static func _leads(sim: RefCounted, u: Dictionary) -> bool:
 
 ## Behind the first of the army, or at home while there is none.
 static func _follow(sim: RefCounted, u: Dictionary, lead: Dictionary, how := "move") -> void:
-	var to: Vector2 = lead.pos - sim.ahead * sim.behind(u) if not lead.is_empty() else sim.spot(sim.plan.home.gather) - sim.ahead * BEHIND
+	var to: Vector2 = sim.follow_at(u, lead) if not lead.is_empty() else sim.spot(sim.plan.home.gather) - sim.ahead * BEHIND
 	if u.pos.distance_to(to) > 1.5 and (u.order.type == "stop" or u.order.at.distance_to(to) > 1.5):
 		sim.order([u.id], how, sim.room_point(0, to))
 
