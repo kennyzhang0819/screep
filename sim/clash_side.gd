@@ -58,6 +58,8 @@ func _send(plots: Dictionary, i: int) -> void:
 		var u := _add_unit(h.makes, to, int(h.level))
 		_set_down(u, to)
 		sent += 1
+		u.plot = i
+		u.kin = kin
 		u.gone = true # nobody waits
 		u.max_hp *= (1.0 + kin) * (who.brood.hp if light else 1.0)
 		u.hp = u.max_hp

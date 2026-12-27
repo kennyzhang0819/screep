@@ -24,6 +24,7 @@ const LEVEL_MULT := 2.5 # health and damage of the units of a merged house, once
 const KIN := 0.25 # more health and damage for every neighbour of the same faction
 
 const HOUSE_HP := 700.0
+const PLOT := 2.6 # tiles from one plot of the yard to the next
 const DUG := 1.5 # tiles from the enemy's edge where those who dig come up, behind his formation
 
 static var HOUSES := {} # base kind -> {house, tier, units: how many it sends}
@@ -82,7 +83,7 @@ static func income(round: int) -> int:
 ## The middle of plot `i` in the yard, which lies behind the formation, off the land: down a column, then on to the next one
 ## towards the front. Only the view has a yard; to a fight a plot is a place in the formation.
 static func plot_at(i: int) -> Array:
-	return [-12.5 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
+	return [-11.6 + (i / ROWS) * PLOT, 7.5 + (i % ROWS - 1.5) * PLOT]
 
 
 ## Where the units of plot `i` stand when the fight begins, in tiles as the left side has it.

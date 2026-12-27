@@ -11,7 +11,8 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 - **Fight:** one clash, nobody commands. All units of both towns are there from the first tick, and nobody comes later: a house sends `units` of them (`data/rounds/houses.json`), a hero fights once. On the land is nothing but the two armies. **Whoever has nobody left loses.** Units that are there only for a while (`expires`) do not count, shells of the Stoker that will get up do.
 - **The clock:** after 45 seconds whoever has the larger part of his army's health left wins (`share` in `sim/clash_side.gd`, the bars at the top); it is a draw if they are equal. It is there for those who cannot hurt each other; nearly every fight is over well before.
 - **Comebacks** are to come between rounds, from a better formation, not within a fight. There were waves, bases, a tower and a middle to hold once; whoever won the first clash won the rest, so they went.
-- **Looking:** a click on any unit of either side shows its card at the bottom, a click on the floor or Escape puts it away. The speed is at the top, under the clock.
+- **Looking:** what is known of a unit is always in the box at the bottom, never in a tooltip. While building it is about whatever the pointer last came upon: in the shop, on a plot or in the formation. In a fight a click on any unit of either side fills it, a click on the floor or Escape puts it away. The speed is at the top, under the clock.
+- **The shop** is a column down the left side, next to the yard one drags to. Houses are shown as the unit they send; the buildings are not drawn for now.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
 
 ## Commanders
@@ -22,7 +23,7 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 
 **A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
-**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier and how many units it sends. Buildings are shared between kinds, with the troop on a board at its foot.
+**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier and how many units it sends. Buildings are shared between kinds (they are not drawn for now).
 
 ## The pool
 

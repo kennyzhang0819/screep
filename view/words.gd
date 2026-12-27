@@ -167,6 +167,17 @@ static func desc(kind: String) -> String:
 	return "%s\n%s\nHits: %s" % [about(kind), out, hits(kind)]
 
 
+## The sentence, and only what a card does not say beside it: how bark works, and what a changed mode can hit.
+static func brief(kind: String) -> String:
+	var out := about(kind)
+	var s: Dictionary = D.stats(kind)
+	if s.has("bark"):
+		out += "\n%s %s, regrows after %s s." % [num(s.bark), who.get("bark", "bark"), num(D.BARK_DELAY)]
+	if D.hits(s) != D.hits(D.stats(kind, true)):
+		out += "\nHits: %s" % hits(kind)
+	return out
+
+
 ## What a kind's attack can hit; one whose mode changes that says both.
 static func hits(kind: String) -> String:
 	var said := D.hits(D.stats(kind))

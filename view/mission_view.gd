@@ -639,7 +639,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 
 func _draw_terrain() -> void:
 	var map := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
-	_terrain.draw_rect(map.grow(4000.0), Land.VOID)
+	_terrain.draw_rect(map.grow(4000.0), land.void_col)
 	if land.deck != null:
 		_terrain.draw_texture_rect(land.deck, map.grow(land.pad * TILE), false)
 

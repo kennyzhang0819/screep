@@ -1,0 +1,36 @@
+extends RefCounted
+## The looks of a round's land (tools/maps/arenas.py): one ground, four arenas, another every round. What moves in them
+## is drawn here; it is only for show.
+
+const Pix := preload("res://view/pix.gd")
+
+const T := Pix.T
+const ALL := ["nave", "cloister", "foundry", "observatory"]
+const VOID := {"nave": Color("100e0d"), "cloister": Color("0c150e"), "foundry": Color("120a08"), "observatory": Color("090c16")}
+## name -> [how many, their colours, tiles a second across, and down]
+const MOTES := {
+	"nave": [26, [Color("ffc98a"), Color("c98f58")], 0.12, -0.1],
+	"cloister": [34, [Color("d9f08a"), Color("8fc46a")], 0.25, 0.08],
+	"foundry": [44, [Color("ffb347"), Color("ff6a1c")], 0.3, -0.9],
+	"observatory": [60, [Color("e8f2ff"), Color("9db8d8")], -0.35, 0.5],
+}
+
+
+static func of_round(n: int) -> String:
+	return ALL[(n - 1) % ALL.size()]
+
+
+## Dust, fireflies, sparks or snow over a land of `size` tiles.
+static func draw(ci: CanvasItem, name: String, size: Vector2, tile: float, time: float) -> void:
+	var m: Array = MOTES[name]
+	var room := size + Vector2(8, 10)
+	for i in int(m[0]):
+		var h := absi(hash(i * 7919 + 13))
+		var from := Vector2(h % 1000 / 1000.0 * room.x, h / 1000 % 1000 / 1000.0 * room.y)
+		var fast := 0.6 + h / 7 % 100 / 120.0
+		var p := from + Vector2(m[2], m[3]) * time * fast + Vector2(sin(time * 0.9 * fast + i), cos(time * 0.7 * fast + i * 2.0)) * 0.35
+		p = Vector2(fposmod(p.x, room.x), fposmod(p.y, room.y)) - Vector2(4, 6)
+		var glow := 0.5 + 0.5 * sin(time * (1.3 + fast) + i * 1.7)
+		if name == "observatory":
+			glow = 0.6
+		Pix.dot(ci, p * tile, 1, Color(m[1][i % 2], 0.15 + 0.55 * glow))

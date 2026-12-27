@@ -17,12 +17,13 @@ const WALL_SAYS := "Blocks enemies."
 var v: Node2D # the squad view
 var top := 0.0 # the upper edge of the card as last drawn
 var seat := Rect2() # where it has an area, the card fills it and draws no panel of its own
+var aside := 0.0 # how much of the seat's right end is for the words about the unit, or about the chip pointed at; 0 for tooltips
 var chips: Array = [] # what is shown: {rect, name, tip}, for tooltips
 
 
 ## A unit, with a red `edge` when it is the other side's.
 func unit(u: Dictionary, edge := Ui.INK) -> void:
-	_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), Words.desc(u.kind), edge)
+	_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), Words.brief(u.kind) if aside > 0.0 else Words.desc(u.kind), edge)
 
 
 ## One of theirs.
@@ -159,7 +160,7 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 	var inner := maxf(maxf(v.PANEL_W - TEXT_X - 14, stats_w), maxf(tags_w, maxf(Ui.text_w(name), Ui.text_w(hurts) if b.has("hp") else Ui.prose_w(hurts))))
 	var seated := seat.has_area()
 	if seated:
-		inner = seat.size.x - TEXT_X - 14
+		inner = seat.size.x - TEXT_X - 14 - aside
 	var rows := 1
 	var x := 0.0
 	var places: Array = []
@@ -216,10 +217,27 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 		chips.append({"rect": r, "name": c.name, "tip": c.tip})
 		if v._hot(r):
 			over = chips[-1]
-	if not over.is_empty():
+	if aside > 0.0:
+		_say(Rect2(box.end.x - aside + 12, box.position.y + 12, aside - 26, box.size.y - 20), over.get("tip", desc), over.get("name", ""))
+	elif not over.is_empty():
 		v._draw_tip(Rect2(over.rect.position.x, top, over.rect.size.x, 0), over.name, over.tip)
 	elif v._hot(box):
 		v._draw_tip(box, name, desc)
+
+
+## The words, as many lines as there is room for.
+func _say(r: Rect2, text: String, title: String) -> void:
+	v.ui.draw_rect(Ui.snapped_rect(Rect2(r.position.x - 12, r.position.y, Ui.P, r.size.y)), Ui.LINE)
+	var y := r.position.y + 10
+	if title != "":
+		Ui.text(v.ui, Vector2(r.position.x, y), title, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		y += 20
+	for part: String in text.split("\n", false):
+		for l: String in Ui.lines_of(part, r.size.x):
+			if y > r.end.y:
+				return
+			Ui.prose(v.ui, Vector2(r.position.x, y + 4), l, Ui.TEXT)
+			y += 16
 
 
 # --- stats and tags ---

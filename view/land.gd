@@ -7,10 +7,13 @@ const VOID := Color("11100f") # as the void in tools/maps/terrain.py
 
 var deck: Texture2D
 var mini: Texture2D
-var pad := 0 # tiles of void painted round the map
+var pad := 0 # tiles of surroundings painted round the map
+var void_col := VOID # and what lies beyond them
 
 
-func open(plan: Dictionary) -> void:
-	deck = Rich._load("maps/%s.png" % plan.map)
+## `look` is another picture of the same ground.
+func open(plan: Dictionary, look := "", beyond := VOID) -> void:
+	deck = Rich._load("maps/%s.png" % (look if look != "" else plan.map))
 	mini = Rich._load("maps/%s_mini.png" % plan.map)
 	pad = int(plan.pad)
+	void_col = beyond

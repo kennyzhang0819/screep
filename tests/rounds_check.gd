@@ -9,6 +9,7 @@ const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
 const Towns := preload("res://view/towns.gd")
+const Arena := preload("res://view/arena.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
@@ -100,6 +101,7 @@ func check_data() -> void:
 		var c: Dictionary = R.COMMANDERS[id]
 		bends[c.bends] = true
 		expect(Rich.has(c.face), "%s has a face" % id)
+	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, 5).map(Arena.of_round) == Arena.ALL, "four arenas, another every round")
 	expect(bends.size() == 7, "the commanders bend seven parts of the game")
 
 
@@ -424,6 +426,21 @@ func check_view() -> void:
 	expect(v.run.houses.size() == 1, "a click buys a house")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
+	# Whatever is pointed at while building is told of in the box, and nowhere else.
+	var point := func(at: Vector2) -> Array:
+		v._mouse = at
+		v._look_at_pointer()
+		return v.looked_at()
+	for i in R.SHOP:
+		if not v.run.slot(i).is_empty():
+			expect(point.call(v.hud.slot_rect(i, R.SHOP).get_center())[1].kind == v.run.slot(i).kind, "the box shows what is on offer")
+	expect(point.call(v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0]))))[1].id == v.m.units.filter(func(u: Dictionary) -> bool: return u.has("plot"))[0].id, "and who is in a plot")
+	v.looked = {}
+	expect(point.call(v.hud_at_tile(v._unit_drawn(stood)))[1].kind == stood.kind, "and who stands in the formation")
+	await frames(2)
+	expect(v.card.seat.has_area() and v.hud.mid_block().encloses(v.card.seat) and v.hud._tip.is_empty(), "with no tooltip")
+	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and range(9).all(func(i: int) -> bool: return v.hud.slot_rect(i, 9).end.y <= v.screen.end.y - v.hud.UNDER), "and nothing on top of another")
+	v._mouse = Vector2(-99, -99)
 	var from: int = v.run.houses.keys()[0]
 	var to: int = v.run.free_plots()[0]
 	var spot := func(i: int) -> Vector2: return v.hud_at_tile(v.m.spot(R.plot_at(i)))

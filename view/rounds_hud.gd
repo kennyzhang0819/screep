@@ -1,17 +1,20 @@
 extends "res://view/mission_hud.gd"
-## The screen of a run of rounds. While building: the commander and his rule, the score, the copper, and along the bottom
-## the shop. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and at the bottom the unit that was clicked. Then how it went. It only reads the run (`v.run`).
+## The screen of a run of rounds. While building: the shop down the left side with
+## the copper and Ready, and beside it the commander and his rule and the score. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and the unit that was clicked. What is known of a unit stands
+## in one box at the bottom, in both. Then how it went. It only reads the run (`v.run`).
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
 
 const HEAD_H := 78.0
-const SHOP_H := 206.0
-const FIGHT_H := 116.0 # the top of a fight, with the speed under the clock
+const SHOP_W := 224.0
+const FIGHT_H := 122.0 # the top of a fight, with the speed under the clock
 const FOOT_H := MID_H + 8.0
-const CARD_W := 664.0
-const SIDE_W := 176.0 # the blocks to either side of the shop
-const CARD_GAP := 8.0
+const CARD_W := 940.0
+const ASIDE := 330.0 # of it for the words
+const SLOT_GAP := 6.0
+const SLOTS_Y := 56.0 # from the top of the shop
+const UNDER := 152.0 # what is under the slots: tier, reroll and Ready
 const LIFE := Color("dc4a4a")
 const SAID := {1: ["Won", "f2bf45"], 0: ["Draw", "b8afa4"], -1: ["Lost", "dc4a4a"]}
 
@@ -52,10 +55,11 @@ func draw() -> void:
 
 
 func mid_block() -> Rect2:
+	var room: Rect2 = v.screen
 	if v.phase == "build":
-		return shop_rect()
-	var wide := minf(CARD_W, v.screen.size.x)
-	return Rect2(roundf(v.screen.get_center().x - wide / 2.0), v.screen.end.y - FOOT_H, wide, MID_H)
+		room = room.grow_side(SIDE_LEFT, -SHOP_W)
+	var wide := minf(CARD_W, room.size.x - 16.0)
+	return Rect2(roundf(room.get_center().x - wide / 2.0), room.end.y - FOOT_H, wide, MID_H)
 
 
 func _menu_button() -> void:
@@ -85,42 +89,79 @@ func _portrait(r: Rect2, who: Dictionary) -> void:
 # --- building ---
 
 func shop_rect() -> Rect2:
-	return Rect2(v.screen.position.x, v.screen.end.y - SHOP_H, v.screen.size.x, SHOP_H)
+	return Rect2(v.screen.position, Vector2(SHOP_W, v.screen.size.y))
 
 
 func slot_rect(i: int, n: int) -> Rect2:
-	var room := shop_rect().grow_individual(-SIDE_W - 20, -16, -SIDE_W - 20, -14)
-	var wide := minf(150.0, (room.size.x + CARD_GAP) / n - CARD_GAP)
-	var from := room.get_center().x - (n * (wide + CARD_GAP) - CARD_GAP) / 2.0
-	return Rect2(from + i * (wide + CARD_GAP), room.position.y, wide, room.size.y)
+	var shop := shop_rect()
+	var high := minf(84.0, floorf((shop.size.y - SLOTS_Y - UNDER + SLOT_GAP) / n) - SLOT_GAP)
+	return Rect2(shop.position.x + 12, shop.position.y + SLOTS_Y + i * (high + SLOT_GAP), SHOP_W - 26, high)
+
+
+## The slot under a point, -1 for none.
+func slot_under(at: Vector2) -> int:
+	var n: int = v.run.shop.size() + v.run.gifts.size()
+	for i in n:
+		if slot_rect(i, n).has_point(at):
+			return i
+	return -1
 
 
 func _draw_build() -> void:
 	var run = v.run
 	var ui: Node2D = v.ui
-	_draw_who(run.who, v.screen.position + Vector2(58, 10))
-	_draw_score(v.screen.get_center().x)
-	Ui.float_text(ui, Vector2(v.screen.end.x - 18, v.screen.position.y + 32), "%s%d" % [Ui.COPPER, run.copper], 2.0, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
 	var shop := shop_rect()
-	Ui.box(ui, shop.grow_individual(6, 0, 6, 8), Ui.CARD, 0, Ui.INK, 1)
+	_plate(Rect2(shop.end.x - 8, v.screen.position.y - 8, v.screen.end.x - shop.end.x + 16, HEAD_H + 8))
+	_draw_who(run.who, v.screen.position + Vector2(SHOP_W + 14, 9))
+	_draw_score(v.screen.end.x - 150)
+	Ui.box(ui, shop.grow_individual(8, 8, 0, 8), Ui.CARD, 0, Ui.INK, 1)
 	v._hits.append([shop, "panel"])
 	if v.dragging() and v.carry.has("plot"):
 		var on: bool = v._hot(shop)
-		Ui.text(ui, shop.get_center(), "Sell  +%d%s" % [run.worth(v.carry.plot), Ui.COPPER], 2.0, DAY if on else Ui.MUTED)
-		return
-	var left := shop.position + Vector2(16, 16)
-	var up: int = run.tier_cost()
-	_buy_button(Rect2(left, Vector2(SIDE_W, 80)), "Tier %d" % (run.tier + 1) if up >= 0 else "Tier %d" % run.tier, up, "r_tier", "T")
-	_buy_button(Rect2(left + Vector2(0, 90), Vector2(SIDE_W, 80)), "Reroll", run.reroll_cost(), "r_reroll", "R")
+		Ui.text(ui, shop.get_center() - Vector2(0, 16), "Sell", 2.0, DAY if on else Ui.MUTED)
+		Ui.text(ui, shop.get_center() + Vector2(0, 20), "+%d%s" % [run.worth(v.carry.plot), Ui.COPPER], 2.0, DAY if on else Ui.MUTED)
+	else:
+		_draw_shop(shop)
+	_draw_looked()
+
+
+func _draw_shop(shop: Rect2) -> void:
+	var run = v.run
+	Ui.text(v.ui, Vector2(shop.end.x - 16, shop.position.y + 28), "%d%s" % [run.copper, Ui.COPPER], 2.0, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
 	var n: int = run.shop.size() + run.gifts.size()
 	for i in n:
 		_draw_slot(slot_rect(i, n), i)
-	var go := Rect2(shop.end.x - 16 - SIDE_W, shop.position.y + 16, SIDE_W, 170)
-	Ui.button(ui, go, "Ready", true, v._hot(go), true, 2.0)
+	var low := Vector2(shop.position.x + 12, shop.end.y - UNDER + 8)
+	var wide := (SHOP_W - 26 - SLOT_GAP) / 2.0
+	var up: int = run.tier_cost()
+	_buy_button(Rect2(low, Vector2(wide, 60)), "Tier %d" % (run.tier + 1) if up >= 0 else "Tier %d" % run.tier, up, "r_tier", "T")
+	_buy_button(Rect2(low + Vector2(wide + SLOT_GAP, 0), Vector2(wide, 60)), "Reroll", run.reroll_cost(), "r_reroll", "R")
+	var go := Rect2(low + Vector2(0, 68), Vector2(SHOP_W - 26, 62))
+	Ui.button(v.ui, go, "Ready", true, v._hot(go), true, 2.0)
 	v._hits.append([go, "r_ready"])
-	var over: int = v.plot_under(v._mouse)
-	if run.houses.has(over):
-		_house_tip(over)
+
+
+## The unit the pointer last came upon, in the shop, in the yard or on the land.
+func _draw_looked() -> void:
+	var at: Array = v.looked_at()
+	if at.is_empty():
+		return
+	_box()
+	v.with_side(at[0], func() -> void: v.card.unit(at[1]))
+
+
+## The box at the bottom, and the card's place in it.
+func _box() -> void:
+	var mid := mid_block()
+	Ui.panel(v.ui, mid)
+	v._hits.append([mid, "panel"])
+	v.card.seat = mid.grow_individual(-8, -4, -8, 0)
+	v.card.aside = minf(ASIDE, mid.size.x * 0.36)
+
+
+## What the words at the top stand on, so that they are read over any arena.
+func _plate(r: Rect2) -> void:
+	Ui.box(v.ui, r, Color(Ui.BG, 0.9), 2, Ui.INK, 0)
 
 
 func _draw_who(who: Dictionary, at: Vector2) -> void:
@@ -150,17 +191,16 @@ func _pip(at: Vector2, col: Color) -> void:
 	Ui.box(v.ui, Rect2(at, Vector2(14, 14)), col, 1, Ui.INK, 1)
 
 
-func _buy_button(r: Rect2, label: String, cost: int, action: String, key: String) -> void:
+func _buy_button(r: Rect2, label: String, cost: int, action: String, _key: String) -> void:
 	var on: bool = cost >= 0 and v.run.copper >= cost
 	Ui.box(v.ui, r, Ui.button_fill(false, v._hot(r) and on, on), 2, Ui.INK, 2 if on else 0, 2 if on else 0)
-	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 28), label, Ui.HEAD, Ui.TEXT if on else Ui.FAINT)
-	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 56), "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER] if cost > 0 else "Highest", Ui.BODY, DAY if on else Ui.FAINT)
+	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 22), label, Ui.BODY, Ui.TEXT if on else Ui.FAINT)
+	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 44), "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER] if cost > 0 else "Highest", Ui.BODY, DAY if on else Ui.FAINT)
 	if cost >= 0:
-		Ui.text(v.ui, r.position + Vector2(12, 12), key, Ui.TINY, Ui.FAINT)
 		v._hits.append([r, action])
 
 
-## A house on offer: whom it sends in the colour of the faction, what it costs, and how many there are to merge with.
+## A unit on offer in the colour of its faction, what it costs, and how many there are to merge with.
 func _draw_slot(r: Rect2, i: int) -> void:
 	var run = v.run
 	var s: Dictionary = run.slot(i)
@@ -172,50 +212,19 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var col: Color = v.FACTION[R.pack(s.kind)]
 	var gift: bool = i >= run.shop.size()
 	Ui.box(v.ui, r, Ui.CARD.lightened(0.1 if hot else 0.03), 2, DAY if gift else col if hot else Ui.INK, 1, 2)
-	var pic := Rect2(r.position + Vector2(8, 8), Vector2(r.size.x - 16, 104))
+	var pic := Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10))
 	Ui.slot(v.ui, pic, Ui.INK, col.darkened(0.62))
-	var dim := Color.WHITE if can else Color(1, 1, 1, 0.45)
-	_whole(R.HOUSES[s.kind].house, Rect2(pic.position + Vector2(2, 34), Vector2(pic.size.x * 0.42, pic.size.y - 38)), dim, 1)
-	_whole(s.kind, Rect2(pic.position + Vector2(pic.size.x * 0.4, 6), Vector2(pic.size.x * 0.58, pic.size.y - 12)), dim, 3)
+	face(v.ui, s.kind, pic.grow(-Ui.P), Color.WHITE if can else Color(1, 1, 1, 0.45))
+	var from := Vector2(pic.end.x + 10, r.position.y)
+	var name: String = D.UNITS[s.kind].name
+	var lines: Array = [name] if Ui.text_w(name) < r.end.x - from.x - 4 else Array(name.split(" "))
+	for k in lines.size():
+		Ui.text(v.ui, from + Vector2(0, r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, Ui.TEXT if can else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	var same: int = run._same(s.kind, 1).size()
 	for k in mini(same, R.merge(run.who) - 1):
-		Ui.box(v.ui, Rect2(pic.position + Vector2(6 + k * 14, 6), Vector2(12, 12)), DAY, 1, Ui.INK, 1)
-	var name: String = D.UNITS[s.kind].name
-	Ui.text(v.ui, Vector2(r.get_center().x, r.position.y + 128), name, Ui.BODY if Ui.text_w(name) < r.size.x - 8 else Ui.TINY, Ui.TEXT if can else Ui.FAINT)
-	Ui.text(v.ui, Vector2(r.get_center().x, r.position.y + 152), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT)
+		Ui.box(v.ui, Rect2(r.end.x - 20 - k * 14, r.position.y + r.size.y * 0.7 - 6, 12, 12), DAY, 1, Ui.INK, 1)
 	v._hits.append([r, "slot:%d" % i])
-	_note(r, name, _about(s.kind, s.kind, 1))
-
-
-func _about(kind: String, makes: String, level: int) -> String:
-	return "%s\n\nTier %d%s\n%s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else "\nLevel %d: +%d%% health and damage" % [level, roundi((pow(R.LEVEL_MULT, level - 1) - 1.0) * 100.0)], "Spawns %d" % R.HOUSES[kind].units]
-
-
-## A whole sprite standing on the floor of `r`, at a whole number of screen pixels.
-func _whole(kind: String, r: Rect2, tint := Color.WHITE, most := 4) -> void:
-	var p := Sprites.pixel(kind)
-	if p == null:
-		v._icon(v.ui, kind, r.get_center(), minf(r.size.x, r.size.y) * 0.8)
-		return
-	if not _cuts.has(p):
-		_cuts[p] = Rect2((p as CanvasTexture).diffuse_texture.get_image().get_used_rect())
-	var cut: Rect2 = _cuts[p]
-	var s := Sprites.screen_scale(v.ui)
-	var fit := minf(r.size.x * s / cut.size.x, r.size.y * s / cut.size.y)
-	var n := minf(floorf(fit), most * s) if fit >= 1.0 else fit
-	var size := cut.size * maxf(n, 0.5) / s
-	v.ui.draw_texture_rect_region(p, Rect2((Vector2(r.get_center().x - size.x / 2.0, r.end.y - size.y) * s).round() / s, size), cut, tint)
-
-
-func _house_tip(plot: int) -> void:
-	var run = v.run
-	var h: Dictionary = run.houses[plot]
-	var text := _about(h.kind, h.makes, h.level)
-	var kin := R.kin(run.houses, plot).size()
-	if kin > 0:
-		text += "\n+%d%% health and damage (%d adjacent %s)" % [roundi(kin * R.KIN * 100), kin, D.PACKS[R.pack(h.kind)].name]
-	var at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(plot)))
-	_tip = [Rect2(at - Vector2.ONE * 40, Vector2.ONE * 80), D.UNITS[h.makes].name, text]
 
 
 # --- fighting ---
@@ -223,6 +232,7 @@ func _house_tip(plot: int) -> void:
 func _draw_fight() -> void:
 	var ui: Node2D = v.ui
 	var c := Vector2(roundf(v.screen.get_center().x), v.screen.position.y + 30)
+	_plate(Rect2(c.x - 434, v.screen.position.y - 8, 868, 90))
 	var left: float = v.duel.left()
 	Ui.float_text(ui, c, str(ceili(left)), 2.0, Ui.TEXT if left > 10.0 else LIFE.lightened(0.2))
 	for i in 2:
@@ -241,7 +251,7 @@ func _draw_fight() -> void:
 		_note(face, s.who.name, Words.fill(s.who.rule, s.who))
 	for i in 3:
 		var speed: int = [2, 3, 5][i]
-		var b := Rect2(c.x - 93 + i * 63, c.y + 50, 60, 30)
+		var b := Rect2(c.x - 93 + i * 63, c.y + 58, 60, 30)
 		var on: bool = v.speed == v.SPEEDS[speed]
 		Ui.box(ui, b, Ui.CARD.lerp(Ui.ACCENT, 0.5) if on else Ui.button_fill(false, v._hot(b)), 2, Ui.INK, 2)
 		Ui.text(ui, b.get_center(), "x%d" % v.SPEEDS[speed], Ui.BODY, Ui.TEXT)
@@ -253,9 +263,15 @@ func _draw_fight() -> void:
 func _draw_picked() -> void:
 	if v._chosen().is_empty() and not v.m.find(v.watched).has("body"):
 		return
-	Ui.panel(v.ui, mid_block())
-	v._hits.append([mid_block(), "panel"])
-	super()
+	_box()
+	var x: Dictionary = v.m.find(v._chosen()[0] if v._chosen().size() == 1 else v.watched)
+	if v._chosen().size() > 1:
+		_draw_many()
+	elif x.has("body"):
+		# One of theirs, on a card its own side would see.
+		v._as_rival(func() -> void: _draw_one(x.body, Ui.BAD))
+	else:
+		_draw_one(x)
 
 
 func _draw_result() -> void:

@@ -1,4 +1,4 @@
-"""The land of a match and the shorter one of a round: one straight deck each.
+"""The land of a match: one straight deck from base to base. (The arenas of a round are in arenas.py.)
 Run: python3 -I tools/maps/lane.py (writes art/rich/maps/ and data/missions/maps/)
 
 Both halves are the same, seen in a mirror. A gold line across the deck shows how far each side builds, and is read with
@@ -8,7 +8,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from terrain import *
 
-SIZES = {"lane": (168, 19), "arena": (46, 15)}
+SIZES = {"lane": (168, 19)}
 
 
 def lay(size):
@@ -40,7 +40,6 @@ if __name__ == "__main__":
         p.light()
         for x in (plan["line"], size[0] - plan["line"]):
             line(p, x)
-        if name == "lane":
-            p.stop(size[0] / 2, size[1] / 2)
+        p.stop(size[0] / 2, size[1] / 2)
         L.save(name, p.finish())
         print("%s: cells to walk on %d" % (name, (grid >= 0).sum()))
