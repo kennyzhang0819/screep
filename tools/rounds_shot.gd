@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|choice|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [pick=ours|theirs: a unit clicked] [mouse=X,Y] [win=WxH] [hide=1]
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [pick=ours|theirs: a unit clicked] [mouse=X,Y] [win=WxH] [hide=1]
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -50,7 +50,7 @@ func _initialize() -> void:
 	for i in (int(args[3]) if args.size() > 3 else 5) - 1:
 		bot.build(v.run)
 		v.run.settle(1 if i % 3 != 1 else -1, {})
-	if what == "choice":
+	if what == "merged":
 		for k in 3:
 			v.run.gifts.append({"kind": "rhino", "price": 0})
 		for k in 3:

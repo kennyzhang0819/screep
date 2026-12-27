@@ -224,7 +224,7 @@ static func _fly_drones(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 				idle[i].target = free[i].id
 			elif not foes.is_empty():
 				idle[i].target = foes[i % foes.size()].id
-	var power: float = pow(D.RANK_MULT, u.rank - 1) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER
+	var power: float = pow(sim.rank_mult, u.rank - 1) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER
 	for i in u.drones.size():
 		var d: Dictionary = u.drones[i]
 		d.cd -= DT

@@ -2651,7 +2651,7 @@ func damage_text(u: Dictionary) -> String:
 	var s := sim.ustats(u)
 	var p: Dictionary = s.get("passive", {})
 	if p.has("drones"):
-		return "%s damage ×%d drones" % [_num(p.drones.dmg * pow(D.RANK_MULT, u.rank - 1) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER), int(p.drones.n)]
+		return "%s damage ×%d drones" % [_num(p.drones.dmg * pow(sim.rank_mult, u.rank - 1) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER), int(p.drones.n)]
 	if not D.armed(s) and s.role != "heal":
 		return "No attack"
 	var hit := sim.unit_stat(u, "dmg")

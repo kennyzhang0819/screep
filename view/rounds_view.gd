@@ -167,8 +167,6 @@ func act(action: String) -> bool:
 			ok = phase == "build" and run.advance()
 			if not ok:
 				hud.refuse("Not enough copper")
-		"choose":
-			ok = run.choose(int(rest))
 		"r_ready":
 			_go()
 			return true
@@ -187,7 +185,7 @@ func act(action: String) -> bool:
 
 ## Locks the town in, and only then learns whom it meets.
 func _go() -> void:
-	if phase != "build" or not run.choice.is_empty():
+	if phase != "build":
 		return
 	if run.houses.is_empty():
 		hud.refuse("Build a house first")
@@ -230,7 +228,7 @@ func _key(k: InputEventKey) -> void:
 		paused = not paused
 	elif phase == "build":
 		if k.keycode >= KEY_1 and k.keycode <= KEY_9:
-			act(("slot:%d" if run.choice.is_empty() else "choose:%d") % (k.keycode - KEY_1))
+			act("slot:%d" % (k.keycode - KEY_1))
 		elif k.keycode == KEY_R:
 			act("r_reroll")
 		elif k.keycode == KEY_T:
@@ -269,7 +267,7 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		super(at, shift, double, ctrl)
 		return
 	var hit := _tap_ui(at, true)
-	if menu or not run.choice.is_empty():
+	if menu:
 		_tap_ui(at, false)
 	elif hit.begins_with("slot:"):
 		carry = {"slot": int(hit.get_slice(":", 1)), "from": at}

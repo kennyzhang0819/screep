@@ -102,7 +102,7 @@ static func _mantle(sim: RefCounted, u: Dictionary, m: Dictionary) -> void:
 		return
 	u.mantle_cd = float(m.every)
 	u.aim = (best.pos - u.pos).angle()
-	best.ward = m.soak * pow(D.RANK_MULT, u.rank - 1)
+	best.ward = m.soak * pow(sim.rank_mult, u.rank - 1)
 	best.ward_t = float(m.time)
 	sim.events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": "mantle", "pos": best.pos, "from": u.pos, "target": best.id})
 

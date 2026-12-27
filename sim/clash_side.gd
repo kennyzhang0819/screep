@@ -22,6 +22,7 @@ func _who(commander: String) -> Dictionary:
 ## Puts up the base and the tower, and reads what the town sends.
 func settle_in() -> void:
 	payday = INF
+	rank_mult = R.LEVEL_MULT
 	Works.open(self)
 	for u: Dictionary in units:
 		_set_down(u, spot(plan.home.front))

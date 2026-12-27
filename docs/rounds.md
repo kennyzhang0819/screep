@@ -7,7 +7,7 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 - **Ten wins** end it well, five losses end it.
 - **Build:** copper comes in as each round opens (7, rising to 12) and what is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
 - **Plots:** four by four, in a yard behind the base that is not part of the battlefield. **The yard is the formation:** a house's units stand on the land as its plot stands in the yard, the right column in front. The first wave is shown there while one builds. Each neighbour of the same faction means 25% more units; a strip joins them.
-- **Merging:** three of the same house become one that sends stronger troops, and you pick one of the kind's two variants. Three of those merge once more.
+- **Merging:** three of the same house become one, whose units have 2.5 times the health and damage (`LEVEL_MULT`), and three of those merge once more. Nothing else changes: the variants of the packs are not in rounds, to keep the start simple.
 - **Fight:** 90 seconds, nobody commands. On the land are only the two armies, and on each side a base and, well before it, a tower. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw. Base and tower are strong and reinforcements appear near home, so that one lost clash does not lose the fight.
 - **Waves:** six, one every 15 seconds from the first tick, for both sides at the same moment. A house sends `wave` units each time (`data/rounds/houses.json`; a half is one every other wave, from the first on). **Nothing changes how often units come**: what would is so many times the units (`pace` in `sim/clash_side.gd`), counted up over the waves, so +25% is one more every fourth (`sent_by` in `sim/rounds_defs.gd`). Heroes come with the first wave, and a fallen one with a later wave. An army has at most 80; whoever has no room comes with the next wave.
 - **Looking:** a click on any unit of either side shows its card at the bottom, a click on the floor or Escape puts it away. The speed is at the top, under the clock.
@@ -25,7 +25,7 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 
 ## The pool
 
-A town is plain data: commander, round, record, tier, and the plot, kind, variant and level of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
+A town is plain data: commander, round, record, tier, and the plot, kind and level of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
 
 - **Who is met** (`Rounds.pick_foe`): the same rules version, the same round, one of the three closest records, never of the same run and nobody twice. It is picked after Ready.
 - **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.

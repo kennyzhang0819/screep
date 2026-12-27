@@ -2,7 +2,7 @@ extends RefCounted
 ## A run of rounds against other players' towns: the shop, the grid of plots, merging, and the score. One round is a build phase
 ## without a clock, `ready`, which hands out the town as plain data, and a fight of two towns (sim/clash.gd) whose end
 ## goes to `settle`. No fight pays anything, so a town can be checked from what was bought alone. Deterministic: only `rng`.
-## Commands: buy, move, sell, reroll, advance, choose, ready.
+## Commands: buy, move, sell, reroll, advance, ready.
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -17,7 +17,6 @@ var waited := 0 # rounds since the tier was bought
 var shop: Array = [] # {kind, price} by slot, {} once bought
 var gifts: Array = [] # the same, on offer until taken, whatever is rerolled
 var houses := {} # plot -> {kind, makes, level, paid}: what stands there
-var choice := {} # {plot, of}: a merged house waits to be told which variant it becomes
 var bought := false # something, this round
 var last := "" # the kind bought last
 var run := 0 # what tells this run from others
@@ -95,7 +94,7 @@ func advance() -> bool:
 
 ## Whether a command counts now.
 func _may() -> bool:
-	return choice.is_empty() and not over()
+	return not over()
 
 
 # --- houses ---
@@ -181,21 +180,7 @@ func _fuse(same: Array, paid: int) -> void:
 		var up := mini(R.TIER_COST.size() + 1, R.HOUSES[keep.kind].tier + 1)
 		var pool := R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].tier == up)
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], true))
-	if keep.level == 1 and not R.variants(keep.kind).is_empty():
-		choice = {"plot": same[0], "of": R.variants(keep.kind)}
-	else:
-		_merge_all(keep.kind, keep.level + 1)
-
-
-## Which variant the merged house sends from now on.
-func choose(i: int) -> bool:
-	if choice.is_empty() or i < 0 or i >= choice.of.size():
-		return false
-	var h: Dictionary = houses[choice.plot]
-	h.makes = choice.of[i]
-	choice = {}
-	_merge_all(h.kind, h.level)
-	return true
+	_merge_all(keep.kind, keep.level + 1)
 
 
 ## Puts the house on plot `from` on another, and what stands there in its place.
@@ -278,6 +263,6 @@ static func fair(t: Dictionary) -> bool:
 		if not h is Dictionary or not h.has_all(["plot", "kind", "makes", "level"]) or not R.HOUSES.has(h.kind) or used.has(int(h.plot)):
 			return false
 		used[int(h.plot)] = true
-		if int(h.plot) < 0 or int(h.plot) >= most or int(h.level) < 1 or int(h.level) > R.LEVELS or not h.makes in [h.kind] + R.variants(h.kind):
+		if int(h.plot) < 0 or int(h.plot) >= most or int(h.level) < 1 or int(h.level) > R.LEVELS or h.makes != h.kind:
 			return false
 	return true

@@ -116,13 +116,11 @@ func _draw_build() -> void:
 	for i in n:
 		_draw_slot(slot_rect(i, n), i)
 	var go := Rect2(shop.end.x - 16 - SIDE_W, shop.position.y + 16, SIDE_W, 170)
-	Ui.button(ui, go, "Ready", true, v._hot(go), run.choice.is_empty(), 2.0)
+	Ui.button(ui, go, "Ready", true, v._hot(go), true, 2.0)
 	v._hits.append([go, "r_ready"])
 	var over: int = v.plot_under(v._mouse)
-	if run.houses.has(over) and run.choice.is_empty():
+	if run.houses.has(over):
 		_house_tip(over)
-	if not run.choice.is_empty():
-		_draw_choice()
 
 
 func _draw_who(who: Dictionary, at: Vector2) -> void:
@@ -153,7 +151,7 @@ func _pip(at: Vector2, col: Color) -> void:
 
 
 func _buy_button(r: Rect2, label: String, cost: int, action: String, key: String) -> void:
-	var on: bool = cost >= 0 and v.run.copper >= cost and v.run.choice.is_empty()
+	var on: bool = cost >= 0 and v.run.copper >= cost
 	Ui.box(v.ui, r, Ui.button_fill(false, v._hot(r) and on, on), 2, Ui.INK, 2 if on else 0, 2 if on else 0)
 	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 28), label, Ui.HEAD, Ui.TEXT if on else Ui.FAINT)
 	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 56), "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER] if cost > 0 else "Highest", Ui.BODY, DAY if on else Ui.FAINT)
@@ -191,7 +189,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 
 func _about(kind: String, makes: String, level: int) -> String:
 	var n: float = R.HOUSES[kind].wave
-	return "%s\n\nTier %d%s\n%s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else ", level %d" % level, "Spawns %d each wave" % n if n >= 1.0 else "Spawns 1 every %d waves" % roundi(1.0 / n)]
+	return "%s\n\nTier %d%s\n%s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else "\nLevel %d: +%d%% health and damage" % [level, roundi((pow(R.LEVEL_MULT, level - 1) - 1.0) * 100.0)], "Spawns %d each wave" % n if n >= 1.0 else "Spawns 1 every %d waves" % roundi(1.0 / n)]
 
 
 ## A whole sprite standing on the floor of `r`, at a whole number of screen pixels.
@@ -219,31 +217,6 @@ func _house_tip(plot: int) -> void:
 		text += "\n+%d%% units (%d adjacent %s)" % [roundi(kin * R.KIN * 100), kin, D.PACKS[R.pack(h.kind)].name]
 	var at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(plot)))
 	_tip = [Rect2(at - Vector2.ONE * 40, Vector2.ONE * 80), D.UNITS[h.makes].name, text]
-
-
-## The two ways a merged house can go.
-func _draw_choice() -> void:
-	var ui: Node2D = v.ui
-	var run = v.run
-	ui.draw_rect(v.screen, Color(Ui.BG, 0.7))
-	v._hits.append([v.screen, "modal"])
-	_tip = [] # nothing under it is of use now
-	var c: Vector2 = v.screen.get_center()
-	Ui.text(ui, c - Vector2(0, 214), "Merged", 2.0, DAY)
-	for i in run.choice.of.size():
-		var kind: String = run.choice.of[i]
-		var r := Rect2(c + Vector2(-310 + i * 320, -176), Vector2(300, 350))
-		var hot: bool = v._hot(r)
-		var col: Color = v.FACTION[R.pack(kind)]
-		Ui.box(ui, r, Ui.CARD.lightened(0.08 if hot else 0.0), 3, col if hot else Ui.INK, 1, 4)
-		var pic := Rect2(r.position + Vector2(14, 14), Vector2(r.size.x - 28, 150))
-		Ui.slot(ui, pic, Ui.INK, col.darkened(0.62))
-		_whole(kind, pic.grow(-10), Color.WHITE, 5)
-		Ui.text(ui, Vector2(r.get_center().x, pic.end.y + 24), D.UNITS[kind].name, Ui.HEAD, Ui.TEXT)
-		var lines := Ui.lines_of(Words.about(kind), r.size.x - 32)
-		for k in mini(lines.size(), 7):
-			Ui.prose(ui, Vector2(r.position.x + 16, pic.end.y + 54 + k * 18), lines[k], Ui.MUTED)
-		v._hits.append([r, "choose:%d" % i])
 
 
 # --- fighting ---

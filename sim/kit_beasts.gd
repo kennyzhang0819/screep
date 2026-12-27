@@ -196,7 +196,7 @@ static func _sting(sim: RefCounted, u: Dictionary, s: Dictionary, sting: Diction
 	u.cd = 1.0 / (sting.rate * (1.0 + sim.buffs.rate + u.aura_rate))
 	u.aim = (foe.pos - u.pos).angle()
 	var hit := {"role": "ranged", "dmg": sting.dmg, "bonus": sting.get("bonus", {})}
-	sim._fire(u, hit, foe, sting.dmg * pow(D.RANK_MULT, u.rank - 1) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER)
+	sim._fire(u, hit, foe, sting.dmg * pow(sim.rank_mult, u.rank - 1) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER)
 	sim.events.append({"type": "shoot", "id": u.id, "kind": u.kind, "pos": u.pos, "dir": u.aim})
 
 

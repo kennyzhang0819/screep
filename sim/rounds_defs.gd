@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 2 # of the rules: a saved town of another version is not fought
+const VERSION := 3 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 90.0 # then whoever holds the middle has won
@@ -22,8 +22,8 @@ const PRICE := {1: 3, 2: 4, 3: 6} # by the tier of a house
 const TIER_COST := {2: 6, 3: 9} # each a copper cheaper for every round the tier before has stood
 const MERGE := 3
 const LEVELS := 3
+const LEVEL_MULT := 2.5 # health and damage of the units of a merged house, once for every level
 const KIN := 0.25 # more units for every neighbour of the same faction
-const VETERAN := "" # the only choice of a kind without variants: itself, a rank up
 
 const HOUSE_HP := 700.0
 ## Strong enough that one lost clash does not lose the fight.
@@ -75,15 +75,9 @@ static func _furnish(c: Dictionary) -> void:
 	for k: String in HOUSES:
 		var h: Dictionary = HOUSES[k]
 		c.buildings[h.house] = {"kind": h.house, "name": h.house.capitalize(), "of": "house", "wide": M.WIDE.house, "hp": HOUSE_HP, "r": M.WIDE.house * 0.5 + 0.05, "makes": []}
-		for made: String in [k] + variants(k):
-			c.roster.append({"kind": made, "tier": 1, "every": WAVE})
+		c.roster.append({"kind": k, "tier": 1, "every": WAVE})
 	if c.has("hero"):
 		c.hero.merge({"back": HERO_BACK, "levels": []})
-
-
-## The two ways a house of this kind can go when it merges.
-static func variants(kind: String) -> Array:
-	return D.UNITS[kind].get("paths", [])
 
 
 static func plots(who: Dictionary) -> int:

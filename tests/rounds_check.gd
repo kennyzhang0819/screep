@@ -145,18 +145,10 @@ func check_plots() -> void:
 	r = a_run()
 	for i in 3:
 		get_one(r, "guard")
-	expect(r.houses.size() == 1 and r.houses.values()[0].level == 2 and r.choice.of == R.variants("guard"), "three merge, and ask which variant")
-	expect(not r.reroll() and r.ready().is_empty(), "nothing else goes on until it is told")
-	expect(r.choose(1) and r.houses.values()[0].makes == R.variants("guard")[1], "it becomes the one picked")
-	for n in 2:
-		for i in 3:
-			get_one(r, "guard")
-		r.choose(0)
-	expect(r.houses.size() == 1 and r.houses.values()[0].level == 3 and r.choice.is_empty(), "three of those make the highest level")
-	r = a_run()
-	for i in 3:
-		get_one(r, "conscript")
-	expect(r.houses.values()[0].level == 2 and r.choice.is_empty(), "a kind without variants merges without asking")
+	expect(r.houses.size() == 1 and r.houses.values()[0].level == 2 and r.houses.values()[0].makes == "guard", "three merge into one of the next level, without asking anything")
+	for i in 6:
+		get_one(r, "guard")
+	expect(r.houses.size() == 1 and r.houses.values()[0].level == 3, "three of those make the highest level")
 	# A full town.
 	r = a_run()
 	var kinds := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
@@ -229,7 +221,7 @@ func check_same() -> void:
 
 func check_shop_rules() -> void:
 	var r := a_run("night_agent")
-	r.settle(1, a_town("marshal", [[3, "bulwark", 2]]))
+	r.settle(1, a_town("marshal", [[3, "guard", 2]]))
 	var had := r.copper
 	expect(r.gifts.size() == 1 and r.buy(R.SHOP) and r.copper == had and r.houses.values()[0].makes == "guard", "Night Agent steals a house")
 	r = a_run("copyvine")
@@ -246,8 +238,7 @@ func check_shop_rules() -> void:
 	r = a_run("duplicator")
 	get_one(r, "wolf")
 	get_one(r, "wolf")
-	expect(r.houses.size() == 1 and not r.choice.is_empty(), "Duplicator merges two")
-	r.choose(0)
+	expect(r.houses.size() == 1 and r.houses.values()[0].level == 2, "Duplicator merges two")
 	expect(not r.move(r.houses.keys()[0], 12) and r.free_plots().size() == 11, "and has twelve plots")
 	r = a_run("iron_sergeant")
 	for i in 3:
@@ -279,9 +270,10 @@ func check_fight_rules() -> void:
 	expect(c.sides[0].units.any(func(u: Dictionary) -> bool: return u.kind == "husk_shepherd"), "the Shepherd walks along")
 	c = a_clash(a_town("dragon", [[12, "guard"]], false), foe, 1.0)
 	expect(not c.sides[0].units.any(func(u: Dictionary) -> bool: return u.kind == "dragon"), "a Dragon who was not paid stays at home")
-	c = a_clash(a_town("marshal", [[12, "bulwark", 2]]), foe, 1.0)
-	var plain := a_clash(a_town("marshal", [[12, "bulwark", 1]]), foe, 1.0)
-	expect(c.sides[0].units[0].max_hp > plain.sides[0].units[0].max_hp * 1.5, "a merged house sends stronger troops")
+	c = a_clash(a_town("marshal", [[12, "guard", 2]]), foe, 0.1)
+	var plain := a_clash(a_town("marshal", [[12, "guard", 1]]), foe, 0.1)
+	for key: String in ["hp", "dmg"]:
+		expect(is_equal_approx(c.sides[0].unit_stat(c.sides[0].units[0], key), plain.sides[0].unit_stat(plain.sides[0].units[0], key) * R.LEVEL_MULT), "a merged house's units have more %s" % key)
 
 
 ## Everybody comes in waves, on the same ticks for both, where his house's plot puts him.
@@ -333,12 +325,9 @@ func check_strongholds() -> void:
 	expect(c.finish() == 1 and c.left() > 0.0 and c.sides[1].towers() == 0, "a great army takes the tower and the base (%.0f s left)" % c.left())
 
 
-## Everybody in the pool and every variant comes out of a house and takes part.
+## Everybody in the pool comes out of a house and takes part.
 func check_kinds() -> void:
-	var all: Array = []
-	for k: String in R.HOUSES:
-		all.append(k)
-		all.append_array(R.variants(k))
+	var all: Array = R.HOUSES.keys()
 	for n in range(0, all.size(), 12):
 		var list: Array = []
 		for i in mini(12, all.size() - n):
@@ -440,9 +429,7 @@ func check_view() -> void:
 	for i in 3:
 		v.act("slot:%d" % R.SHOP)
 	await frames(2)
-	if not v.run.choice.is_empty():
-		await tap_action(v, "choose:1")
-	expect(v.run.choice.is_empty() and v.run.houses.values().any(func(h: Dictionary) -> bool: return h.level == 2 and h.makes == "fox"), "the merged house is told what it becomes")
+	expect(v.run.houses.values().any(func(h: Dictionary) -> bool: return h.level == 2 and h.makes == "wolf"), "three gifts of a kind merge")
 	await tap_action(v, "r_ready")
 	expect(v.phase == "fight" and not v.foe.is_empty(), "Ready brings somebody to fight")
 	expect(Towns._read(Towns.path).size() == 1, "and keeps our town for others")

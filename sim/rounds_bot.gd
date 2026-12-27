@@ -20,9 +20,6 @@ func _init(game_seed: int) -> void:
 ## Plays one build phase, all but the Ready.
 func build(run: Rounds) -> void:
 	for step in 60:
-		if not run.choice.is_empty():
-			run.choose(rng.randi_range(0, run.choice.of.size() - 1))
-			continue
 		var keep: int = run.who.get("hoard", 0) if run.round > 3 else 0
 		if run.tier_cost() >= 0 and run.round >= _tiers[run.tier - 1] and run.advance():
 			continue
