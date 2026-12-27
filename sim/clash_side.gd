@@ -24,6 +24,7 @@ func _who(commander: String) -> Dictionary:
 func settle_in() -> void:
 	payday = INF
 	alone = true
+	plants = 0.0 # as in StarCraft II: whoever fires stands fast, and holds up those behind him
 	core = {"id": -1, "kind": "", "pos": spot(plan.home.core), "hp": 1.0, "max_hp": 1.0} # no building, only where home is
 	if who.has("hero"):
 		var u := _add_unit(who.hero.kind, spot(plan.home.front), 1)
@@ -109,9 +110,22 @@ func behind(u: Dictionary) -> float:
 	return u.get("behind", 0.0)
 
 
-## Whether anybody is left: on the land, under it, or about to get up again. Who is only there for a while does not count.
+## Whether anybody is left who can hurt somebody: on the land, under it, or about to get up again. Who is only there for a while
+## does not count, nor do healers and scouts, who would only wait for the clock.
 func stands() -> bool:
-	return not husks.is_empty() or not _army().is_empty()
+	return not husks.is_empty() or _army().any(func(u: Dictionary) -> bool: return hurts(u.kind))
+
+
+static var _hurts := {} # kind -> hurts
+
+
+static func hurts(kind: String) -> bool:
+	if not _hurts.has(kind):
+		var s := D.stats(kind)
+		var a: Dictionary = s.get("ability", {})
+		var p: Dictionary = s.get("passive", {})
+		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or a.has("dmg") or a.has("turret") or p.has("drones") or p.has("spawn") or p.has("sting")
+	return _hurts[kind]
 
 
 ## The part of the army's health that is left.

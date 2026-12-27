@@ -2450,7 +2450,7 @@ func _move_units() -> void:
 				if u.dash > 0.0:
 					_land(u, s)
 				if o.type != "hold":
-					u.push = 0.3
+					u.push = plants
 				_attack(u, s, foe)
 				continue
 			u.wind = 0.0
@@ -2840,7 +2840,7 @@ func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 	# a unit heads for the farthest cell of its way there that it can walk straight to.
 	var plain: bool = u.air or over or u.room < 0 or u.room >= rooms.size() or not rooms[u.room].solid
 	var aim := to if plain else _waypoint(u, to)
-	if not chase and not u.air and not over and u.room >= 0 and u.room < rooms.size():
+	if (not chase or plants == 0.0) and not u.air and not over and u.room >= 0 and u.room < rooms.size():
 		aim = _way_round(u, to, aim, speed, plain)
 	var step: Vector2 = u.pos + (aim - u.pos).limit_length(speed * DT)
 	var dir: Vector2 = aim - u.pos
@@ -3410,6 +3410,7 @@ func _solid() -> void:
 		_put(stand, k)
 
 
+var plants := 0.3 # how easily its own side shoves one that attacks: at 0 it stands like one on Hold, and those behind walk round it
 var bugs_walk := true # false where bugs are the other side's bodies, which it moves itself
 # The bodies of this tick's _solid, side by side: where each is, its radius, itself, and 1 for a bug.
 var _at := PackedVector2Array()

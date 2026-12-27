@@ -146,6 +146,9 @@ static func settle(town: Dictionary, plan: Dictionary) -> Dictionary:
 
 ## The column a kind stands best in: who fights up close in front, long guns at the back, healers before them.
 static func column(kind: String) -> int:
+	var defs: GDScript = R
+	if defs.has_method("column_of"):
+		return defs.call("column_of", {}, kind)
 	var s := D.stats(kind)
 	return 1 if s.role == "heal" else 0 if s.range >= FAR else R.COLS - 1 if s.role in ["melee", "cone"] or s.range <= CLOSE else R.COLS - 2
 

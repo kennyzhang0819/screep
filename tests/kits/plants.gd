@@ -458,8 +458,8 @@ static func _drones(t: SceneTree) -> void:
 		t.expect(b.hp < 1e6, "and shoot it")
 		sum += 1e6 - b.hp
 	var dps := sum / 9.3
-	var before: float = 4 * 12 * 1.4 * D.ALLY_POWER
-	t.expect(dps > before * 0.75 and dps < before * 1.25, "together about as strong as she was (%.0f a second, %.0f before)" % [dps, before])
+	var before: float = p.n * p.dmg * p.rate * D.ALLY_POWER
+	t.expect(dps > before * 0.75 and dps < before * 1.25, "and do together about what their numbers say (%.0f a second, %.0f on paper)" % [dps, before])
 	var least := 99
 	for i in 60:
 		t.run(sim, 1.0)

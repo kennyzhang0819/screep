@@ -53,6 +53,8 @@ func _initialize() -> void:
 		check_step()
 		check_storms()
 		check_order()
+		check_block()
+		check_eyes()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -84,7 +86,7 @@ func get_one(r: Rounds, kind: String, plot := -1) -> bool:
 func a_town(who: String, list: Array, hero := false) -> Dictionary:
 	var houses: Array = []
 	for h: Array in list:
-		houses.append({"plot": h[0], "kind": D.base_of(h[1]), "makes": h[1], "level": h[2] if h.size() > 2 else 1})
+		houses.append({"plot": h[0], "kind": h[1] if R.HOUSES.has(h[1]) else D.base_of(h[1]), "makes": h[1], "level": h[2] if h.size() > 2 else 1})
 	return {"v": R.VERSION, "id": who, "run": 1, "who": who, "round": 1, "wins": 0, "losses": 0, "tier": 1, "hero": hero, "houses": houses}
 
 
@@ -106,6 +108,11 @@ func unshelve() -> void:
 func check_data() -> void:
 	for k: String in R.HOUSES:
 		expect(D.UNITS.has(k) and R.HOUSES[k].tier in [1, 2, 3] and R.HOUSES[k].units > 0 and R.HOUSES[k].might > 0.0 and Rich.has(R.HOUSES[k].house), "%s has a tier, units and a house that is drawn" % k)
+	# Whoever fights in StarCraft II's ladder game has his like in the shop (docs/units/parity.md).
+	for k: String in ["archer", "sapper", "raider", "marksman", "buggy", "flamer", "snapmine", "howitzer", "rover", "thunderer", "skyhawk", "ambulance", "bomber", "hacker", "chopper", "cruiser",
+			"wolf", "puffer", "snapper", "toad", "quillback", "croc", "nurse", "sporecap", "nest", "rhino", "bat", "blightwing", "moth", "mosquito", "gazer",
+			"thornblade", "bramble", "bulb", "glaive_fern", "sporecaller", "nightthorn", "ironbark", "sun_reed", "burstpod", "elder_bloom", "watchpod", "seed_gate", "kite_bloom", "dew_lens", "snapvine", "storm_lotus", "pollen_mother", "canopy_ark"]:
+		expect(R.HOUSES.has(k), "%s can be bought" % k)
 	var bends := {}
 	for id: String in R.COMMANDERS:
 		var c: Dictionary = R.COMMANDERS[id]
@@ -415,6 +422,44 @@ func check_order() -> void:
 	expect(lead / 8.0 > 0.1, "a planned formation is worth something (%.2f of an army)" % (lead / 8.0))
 
 
+## Whoever fires stands fast, so that those behind have to walk round him.
+func check_block() -> void:
+	var c := a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, "mammoth"]]), 0.0)
+	var foe: Dictionary = c.sides[1].units[0]
+	var gun: Dictionary = c.sides[0].units[0]
+	for u: Dictionary in c.sides[0].units:
+		if u.id != gun.id:
+			u.hp = 0.0
+	foe.hp = 1e6
+	foe.max_hp = 1e6
+	gun.hp = 1e6
+	gun.max_hp = 1e6
+	while gun.target == -1 or gun.walking:
+		c.step()
+	var at: Vector2 = gun.pos
+	var late: Dictionary = c.sides[0]._add_unit("guard", at - Vector2(2.0, 0.0), 1)
+	late.gone = true
+	var least := INF
+	for i in 3 * D.TICK_HZ:
+		c.step()
+		least = minf(least, late.pos.distance_to(gun.pos))
+	expect(gun.pos.distance_to(at) < 0.05, "one who fires is not shoved (%.2f)" % gun.pos.distance_to(at))
+	expect(least > (D.UNITS.guard.r + D.UNITS.archer.r) * 0.8 and late.pos.x > at.x, "one from behind goes round him, not through (%.2f, %s past %s)" % [least, late.pos, at])
+
+
+## Who hides is seen by an enemy close by, or from afar by one with an eye for it.
+func check_eyes() -> void:
+	var seen: Array = []
+	for scout: String in ["bat", "gazer"]:
+		var c := a_clash(a_town("marshal", [[8, scout]]), a_town("marshal", [[12, "nightthorn"]]), 0.0)
+		for s: RefCounted in c.sides:
+			for u: Dictionary in s.units:
+				s._set_down(u, Vector2(20.0 if s.seat == 0 else 25.0, 9.5))
+		c._watch()
+		seen.append(not c.sides[0].bugs.is_empty())
+	expect(seen == [false, true], "a scout sees one who hides from five tiles, others do not (%s)" % [seen])
+
+
 ## Storms on the same spot do not add up.
 func check_storms() -> void:
 	var lost: Array = []
@@ -437,8 +482,8 @@ func check_ends() -> void:
 	expect(c.finish() == 1 and c.left() > 0.0 and not c.sides[1].stands() and c.sides[0].stands(), "an army without anybody left has lost (%.0f s left)" % c.left())
 	c = Clash.new()
 	c.open(a_town("marshal", [[12, "medic"]]), a_town("marshal", [[12, "medic"]]), 1)
-	expect(c.finish() == 0 and c.left() == 0.0, "two who cannot hurt each other draw when the time is up")
-	c = a_clash(a_town("marshal", [[12, "medic"]]), a_town("marshal", [[12, "medic"]]), R.FIGHT - 0.1)
+	expect(c.finish() == 0 and c.left() > R.FIGHT - 1.0, "two sides who cannot hurt anybody draw at once")
+	c = a_clash(a_town("marshal", [[12, "moth"]]), a_town("marshal", [[12, "moth"]]), R.FIGHT - 0.1) # flyers who hit only the ground
 	c.sides[0]._hurt_squad(c.sides[0].units[0], INF)
 	expect(c.sides[0].share() < c.sides[1].share() and c.finish() == -1, "with less health left one loses then")
 	# Those who are only there for a while do not keep a side standing.
@@ -448,7 +493,7 @@ func check_ends() -> void:
 	c.step()
 	expect(c.over() and c.result == -1, "a side of nothing but the borrowed has lost")
 	# A hero alone goes for the enemy, wherever he is.
-	c = a_clash(a_town("shepherd", [], true), a_town("marshal", [[0, "medic"]]), 0.0)
+	c = a_clash(a_town("shepherd", [], true), a_town("marshal", [[0, "sporecap"]]), 0.0)
 	expect(c.finish() == 1 and c.sides[0].units[0].pos.x > 20.0, "a hero with nobody left before him goes on by himself")
 
 

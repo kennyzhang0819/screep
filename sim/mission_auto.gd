@@ -192,7 +192,7 @@ static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 				if z.kind == "oil" and at != Vector2.INF and z.pos.distance_to(at) < z.radius + a.radius * 0.5:
 					return Vector2.INF
 			return at
-		"storm", "barrage", "meteor", "volley", "charge", "nuke", "fungus", "timewarp":
+		"storm", "barrage", "meteor", "volley", "charge", "nuke", "fungus", "timewarp", "nova_ball":
 			return crowd(sim, u.pos, a.reach, a.radius, LEAST)
 		"dominate", "yamato", "lift", "abduct":
 			return _strongest(sim, u, a, 150.0)
@@ -204,6 +204,13 @@ static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 			# For those round him, once the enemy is close enough to shoot at them.
 			var friends: Array = sim.units.filter(func(v: Dictionary) -> bool: return v.pos.distance_to(u.pos) <= a.radius)
 			return u.pos if friends.size() >= 2 and not sim.near(u.pos, a.radius + 4.0).is_empty() else Vector2.INF
+		"stasis":
+			var at := crowd(sim, u.pos, a.reach, a.radius, LEAST, true)
+			return Vector2.INF if sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "stasis" and z.pos.distance_to(at) < z.radius * 2.0) else at
+		"changeling":
+			return u.pos if not sim.near(u.pos, 10.0).is_empty() else Vector2.INF
+		"cloak":
+			return u.pos if not u.get("cloaked", false) and not sim.near(u.pos, sim.ustats(u).range + 1.5).is_empty() else Vector2.INF
 		"align":
 			return u.pos if sim.near(u.pos, sim.ustats(u).range + 1.0).any(func(b: Dictionary) -> bool: return D.BUGS[b.kind].weight == "heavy") else Vector2.INF
 		"rampart":

@@ -206,7 +206,7 @@
       "emoji": "🐊",
       "color": "4d7c0f",
       "shop": 280,
-      "hp": 260,
+      "hp": 200,
       "dmg": 0,
       "rate": 0.8,
       "range": 0.4,
@@ -223,10 +223,10 @@
         "set": {
           "hits": "ground",
           "role": "ranged",
-          "range": 6.0,
-          "dmg": 26,
+          "range": 8.0,
+          "dmg": 36,
           "bonus": {
-            "heavy": 14
+            "heavy": 18
           },
           "rate": 0.7,
           "line": 0.3,
@@ -272,7 +272,7 @@
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
-      "hp": 320,
+      "hp": 220,
       "dmg": 0,
       "rate": 0.8,
       "range": 4.5,
@@ -290,7 +290,7 @@
         "spawn": {
           "kind": "hatchling",
           "n": 2,
-          "every": 9.0,
+          "every": 6.0,
           "life": 14.0
         }
       },
@@ -380,7 +380,7 @@
       "emoji": "🍄",
       "color": "a855f7",
       "shop": 280,
-      "hp": 220,
+      "hp": 140,
       "dmg": 0,
       "rate": 1.0,
       "range": 8.0,
@@ -405,12 +405,12 @@
     },
     "gazer": {
       "name": "Gazer",
-      "desc": "Flying support. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Sends an impostor for {ability.life} s. Carries {carry} light Beasts.",
+      "desc": "Flying support. Reveals enemies within {passive.sight.radius} tiles. They take +{passive.sight.more%} damage. Sends a decoy for {ability.life} s.",
       "emoji": "👁️",
       "color": "f472b6",
       "shop": 180,
       "air": true,
-      "hp": 240,
+      "hp": 170,
       "dmg": 0,
       "rate": 1.0,
       "range": 5.5,
@@ -422,7 +422,7 @@
         "armor": 1,
         "regen": 2,
         "sight": {
-          "radius": 5.5,
+          "radius": 7.0,
           "more": 0.2
         }
       },
@@ -444,8 +444,8 @@
       "color": "b45309",
       "shop": 450,
       "air": true,
-      "hp": 420,
-      "dmg": 30,
+      "hp": 260,
+      "dmg": 42,
       "rate": 0.45,
       "range": 10.0,
       "speed": 1.6,
@@ -469,16 +469,16 @@
       "color": "65a30d",
       "shop": 240,
       "air": true,
-      "hp": 380,
-      "dmg": 14,
+      "hp": 300,
+      "dmg": 18,
       "rate": 0.7,
-      "range": 6.0,
+      "range": 5.0,
       "speed": 3.2,
       "r": 0.95,
       "role": "ranged",
       "weight": "heavy",
       "bonus": {
-        "heavy": 30
+        "heavy": 38
       },
       "passive": {
         "armor": 2,
@@ -496,7 +496,7 @@
       "color": "be123c",
       "shop": 260,
       "air": true,
-      "hp": 220,
+      "hp": 140,
       "dmg": 0,
       "rate": 1.0,
       "range": 6.0,
@@ -509,7 +509,7 @@
         "regen": 2,
         "consume": {
           "below": 50,
-          "hp": 40,
+          "hp": 12,
           "energy": 25,
           "every": 2.0,
           "reach": 4.0

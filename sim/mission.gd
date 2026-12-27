@@ -380,12 +380,15 @@ func watch() -> void:
 			_ids[id] = b
 
 
-## Whether somebody of ours stands so near one that hides that it is seen.
+## Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.
 func _spots(x: Dictionary) -> bool:
 	var at: Vector2 = x.pos
 	for list: Array in [units, turrets]:
 		for u: Dictionary in list:
 			if at.distance_squared_to(u.pos) < M.SPOTTED * M.SPOTTED:
+				return true
+			var eye: Dictionary = D.stats(u.kind).get("passive", {}).get("sight", {}) if u.has("rank") else {}
+			if not eye.is_empty() and at.distance_to(u.pos) < eye.radius:
 				return true
 	return false
 

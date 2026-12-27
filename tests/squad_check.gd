@@ -2054,7 +2054,7 @@ func check_words() -> void:
 	expect((Words.num(D.stats("cruiser").ability.dmg) + " damage") in Words.ability(D.stats("cruiser").ability, "cruiser"), "an ability's damage is what it deals")
 	expect("Hatches 2 burstlings" in Words.about("creeper_nest") and "80 damage" in Words.about("creeper_nest"), "a nest's words read its young")
 	expect(Words.fill("{a} tiles, {b} tiles, {gone}", {"a": 1.0, "b": 2.5}) == "1 tile, 2.5 tiles, {gone}", "one tile is one tile, and a missing number shows")
-	expect("a 6-tile line" in Words.about("croc") and Words.fill("a {a}-tile line", {"a": 8.0}) == "an 8-tile line", "six tiles take a, eight take an")
+	expect("an 8-tile line" in Words.about("croc") and Words.fill("a {a}-tile line", {"a": 6.0}) == "a 6-tile line", "six tiles take a, eight take an")
 	# What the words promise is what the rules do.
 	var sim := empty()
 	var u := sim._add_unit("elder_bloom", sim.rooms[1].centre, 1, 1)

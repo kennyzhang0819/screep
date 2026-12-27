@@ -246,8 +246,8 @@
       "emoji": "🔮",
       "color": "c026d3",
       "shop": 300,
-      "hp": 120,
-      "bark": 110,
+      "hp": 80,
+      "bark": 70,
       "dmg": 0,
       "rate": 1.0,
       "range": 5.0,
@@ -291,7 +291,7 @@
     },
     "watchpod": {
       "name": "Watchpod",
-      "desc": "Invisible flyer. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Stationary: {mode:passive.sight.radius} tiles.",
+      "desc": "Invisible flyer. Reveals enemies within {passive.sight.radius} tiles. They take +{passive.sight.more%} damage.",
       "emoji": "🧿",
       "color": "0891b2",
       "shop": 100,
@@ -308,7 +308,7 @@
       "passive": {
         "hidden": true,
         "sight": {
-          "radius": 4.0,
+          "radius": 6.0,
           "more": 0.2
         }
       },
@@ -334,17 +334,17 @@
       "color": "38bdf8",
       "shop": 180,
       "air": true,
-      "hp": 90,
-      "bark": 60,
-      "dmg": 7,
+      "hp": 60,
+      "bark": 45,
+      "dmg": 10,
       "rate": 1.1,
-      "range": 4.5,
+      "range": 4.0,
       "speed": 5.8,
       "r": 0.6,
       "role": "ranged",
       "weight": "light",
       "bonus": {
-        "light": 4
+        "light": 6
       },
       "double": true,
       "ability": {
@@ -398,9 +398,9 @@
       "color": "84cc16",
       "shop": 270,
       "air": true,
-      "hp": 170,
-      "bark": 110,
-      "dmg": 22,
+      "hp": 110,
+      "bark": 70,
+      "dmg": 30,
       "rate": 0.0,
       "range": 2.8,
       "speed": 5.0,
@@ -408,7 +408,7 @@
       "role": "beam",
       "weight": "heavy",
       "bonus": {
-        "light": 28
+        "light": 38
       },
       "ability": {
         "name": "stasis",
@@ -424,13 +424,13 @@
     },
     "seed_gate": {
       "name": "Seed Gate",
-      "desc": "Flying transport. Carries {carry} light Plants. Deployed: units for its room arrive within {mode:passive.warp.radius} tiles.",
+      "desc": "Flying support. Spawns {passive.spawn.n} Thornblade every {passive.spawn.every} s for {passive.spawn.life} s.",
       "emoji": "🚪",
       "color": "10b981",
       "shop": 220,
       "air": true,
-      "hp": 240,
-      "bark": 140,
+      "hp": 170,
+      "bark": 100,
       "dmg": 0,
       "rate": 1.0,
       "range": 0.5,
@@ -439,6 +439,14 @@
       "role": "ranged",
       "weight": "heavy",
       "carry": 4,
+      "passive": {
+        "spawn": {
+          "kind": "thornblade",
+          "n": 1,
+          "every": 6.0,
+          "life": 12.0
+        }
+      },
       "mode": {
         "name": "phase",
         "time": 1.5,
@@ -503,8 +511,8 @@
       "color": "eab308",
       "tier": 0,
       "air": true,
-      "hp": 520,
-      "bark": 260,
+      "hp": 320,
+      "bark": 170,
       "dmg": 0,
       "rate": 1.4,
       "range": 8.0,
@@ -515,7 +523,7 @@
       "passive": {
         "drones": {
           "n": 6,
-          "dmg": 10,
+          "dmg": 14,
           "rate": 1.25,
           "rebuild": 3.0,
           "reach": 9.0,
@@ -559,7 +567,7 @@
       "air": true,
       "hp": 900,
       "bark": 900,
-      "dmg": 20,
+      "dmg": 26,
       "rate": 1.2,
       "range": 7.0,
       "speed": 1.6,

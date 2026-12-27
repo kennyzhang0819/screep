@@ -195,6 +195,8 @@ static func _snapmine(t: SceneTree) -> void:
 	t.run(sim, 1.5)
 	t.expect(m.moded and sim.under(m) and b.hp < 1e6, "then it fires")
 	t.expect(sim.bared(m) and not sim.hidden(m), "and its shot gives it away")
+	m.max_hp = 1000.0
+	m.hp = 1000.0
 	var biter: Dictionary = t.a_bug(sim, c + Vector2(1.5, 0))
 	biter.cd = 0.0
 	t.run(sim, 3.0)

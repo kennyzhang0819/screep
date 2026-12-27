@@ -550,10 +550,10 @@
       "emoji": "🪂",
       "color": "b45309",
       "shop": 110,
-      "hp": 110,
-      "dmg": 9,
+      "hp": 75,
+      "dmg": 12,
       "rate": 1.8,
-      "range": 4.5,
+      "range": 3.5,
       "speed": 4.6,
       "r": 0.42,
       "role": "ranged",
@@ -583,7 +583,7 @@
       "emoji": "🪤",
       "color": "b91c1c",
       "shop": 150,
-      "hp": 130,
+      "hp": 80,
       "dmg": 0,
       "rate": 0.8,
       "range": 0.4,
@@ -614,7 +614,7 @@
       "color": "0891b2",
       "shop": 240,
       "air": true,
-      "hp": 220,
+      "hp": 130,
       "dmg": 0,
       "rate": 1.0,
       "range": 0.5,
@@ -637,15 +637,15 @@
     },
     "ambulance": {
       "name": "Ambulance",
-      "desc": "Flying healer. {dmg!} health/s to one ally. Carries {carry} light Humans.",
+      "desc": "Flying healer. {dmg!} health/s to one ally.",
       "emoji": "🚑",
       "color": "16a34a",
       "shop": 260,
       "air": true,
-      "hp": 260,
+      "hp": 160,
       "dmg": 14,
       "rate": 0.0,
-      "range": 4.0,
+      "range": 5.0,
       "speed": 4.2,
       "r": 0.75,
       "role": "heal",
@@ -662,15 +662,15 @@
       "color": "1d4ed8",
       "shop": 260,
       "air": true,
-      "hp": 280,
-      "dmg": 14,
+      "hp": 170,
+      "dmg": 20,
       "rate": 0.5,
       "range": 9.0,
       "speed": 3.8,
       "r": 0.7,
       "role": "ranged",
       "bonus": {
-        "heavy": 22
+        "heavy": 30
       },
       "passive": {
         "salvo": 2
@@ -682,12 +682,12 @@
         "set": {
           "hits": "ground",
           "air": false,
-          "range": 5.0,
-          "dmg": 12,
+          "range": 4.0,
+          "dmg": 17,
           "rate": 2.4,
           "bonus": {
             "heavy": null,
-            "light": 8
+            "light": 11
           },
           "passive": {
             "salvo": null,
@@ -704,8 +704,8 @@
       "color": "7c2d12",
       "shop": 320,
       "air": true,
-      "hp": 300,
-      "dmg": 10,
+      "hp": 180,
+      "dmg": 14,
       "rate": 1.1,
       "range": 5.0,
       "splash": 0.9,
@@ -740,10 +740,10 @@
       "color": "475569",
       "shop": 240,
       "air": true,
-      "hp": 170,
-      "dmg": 13,
+      "hp": 110,
+      "dmg": 17,
       "rate": 0.8,
-      "range": 6.0,
+      "range": 5.0,
       "splash": 0.6,
       "speed": 4.0,
       "r": 0.75,
@@ -917,7 +917,7 @@
       "emoji": "🕵️",
       "color": "0f766e",
       "cost": 120,
-      "dmg": 40,
+      "dmg": 60,
       "rate": 0.55,
       "range": 9.0,
       "ability": {
@@ -925,13 +925,13 @@
         "cd": 60.0,
         "aim": true,
         "reach": 11.0,
-        "radius": 3.5,
-        "dmg": 600,
+        "radius": 2.5,
+        "dmg": 300,
         "fuse": 5.0
       },
-      "hp": 100,
+      "hp": 60,
       "bonus": {
-        "light": 10
+        "light": 15
       },
       "passive": {
         "hidden": true
@@ -1257,14 +1257,14 @@
         "cd": 16.0,
         "aim": true,
         "radius": 2.2,
-        "dmg": 180,
+        "dmg": 120,
         "stun": 2.5,
         "fuse": 0.6,
         "reach": 8.0
       },
       "dmg": 30,
       "rate": 0.8,
-      "range": 7.0,
+      "range": 5.0,
       "speed": 2.0,
       "passive": {
         "armor": 3,

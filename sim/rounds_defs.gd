@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 8 # of the rules: a saved town of another version is not fought
+const VERSION := 9 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 45.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -131,7 +131,18 @@ static func kin(houses: Dictionary, i: int) -> Array:
 ## their reach and toughness makes it so (docs/rounds.md). Only a proposal, for a bought house and for scripted players.
 static func column_of(who: Dictionary, kind: String) -> int:
 	var s := D.stats(kind)
-	var col := 1 if s.role == "heal" else COLS - 1 if s.range <= 2.0 else 0 if s.range >= 7.0 else COLS - 2
+	if not D.armed(s) and s.role != "heal" and D.armed(D.stats(kind, true)):
+		s = D.stats(kind, true) # it fights only once it has set up
+	var p: Dictionary = s.get("passive", {})
+	var col := COLS - 2
+	if p.has("drones"):
+		col = 0
+	elif not p.has("sight") and not D.armed(s):
+		col = 1
+	elif not p.has("sight") and s.range <= (2.0 if s.get("air", false) else 3.0):
+		col = COLS - 1
+	elif D.armed(s) and s.range >= 7.0:
+		col = 0
 	col = maxi(0, col - (COLS - plots(who) / ROWS))
 	return maxi(1, col) if who.has("digs") else col # guns that come up behind the enemy are alone there
 
