@@ -2157,7 +2157,7 @@ func _draw_shadow(c: Vector2, d: Vector2, up: float) -> void:
 
 
 ## What lies under a unit on the ground: its siege plate, mode and range rings, shadow and the
-## selection, champion and brace rings round its feet (a flyer's round its shadow).
+## selection ring round its feet (a flyer's round its shadow).
 func _draw_unit_floor(u: Dictionary) -> void:
 	if not _on_screen(u) and not u.id in selected:
 		return
@@ -2181,12 +2181,8 @@ func _draw_unit_floor(u: Dictionary) -> void:
 	if not u.air:
 		anim.draw_stance(self, u.id, feet, maxf(4 * T, d.x * 0.36))
 	var rx := _foot(d)
-	if u.champion:
-		Pix.ring(self, feet, rx, Color(AMBER, 0.85), 1, 0.5)
 	if picked and _aim.get("id", NOTHING) != u.id and not _blinks.any(func(x: Dictionary) -> bool: return x.id == u.id):
 		Pix.ring(self, feet, rx + 2 * T, SELECT, 1, 0.5)
-	if u.brace > 0.0:
-		Pix.ring(self, feet, rx + 4 * T, Color(Ui.ACCENT, 0.8), 1, 0.5)
 
 
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:

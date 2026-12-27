@@ -818,14 +818,6 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	_draw_grip(u)
 
 
-## The rings of a side's own, in a match of one commander against himself: nothing else would tell them apart.
-func _draw_unit_floor(u: Dictionary) -> void:
-	super(u)
-	if commander == against and _on_screen(u):
-		var d := _unit_dims(u)
-		Pix.ring(self, stands(u) + Vector2(0, d.y * 0.5 - 2 * T), _foot(d), Color(THEIRS if theirs else SELECT, 0.6), 1, 0.5)
-
-
 ## What the enemy has laid on a body: held, rooted, frozen, stunned.
 func _draw_grip(u: Dictionary) -> void:
 	var b: Dictionary = m.rival.shades.get(u.id, {})
