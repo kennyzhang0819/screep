@@ -1,0 +1,119 @@
+# The balance lab
+
+`tools/lab/lab.py` plays rounds by the thousand and says who is too strong for his price, who too weak, how the game is best played, how fights and runs go, and what a change would do. It only looks: it never changes the game's numbers. It needs Python 3 and Godot, nothing else, and knows no unit, commander or price by name: all of that is read from the game each time.
+
+```
+python3 tools/lab/lab.py run --minutes 60                 # everything; the same command again goes on; ends with a report
+python3 tools/lab/lab.py whatif change.json               # what a change would do
+python3 tools/lab/lab.py sweep LEVEL_MULT 1.8,2.1,2.5,3   # one number of the rules at one value after another
+python3 tools/lab/lab.py compare OLD NEW                  # two versions that have both been run
+python3 tools/lab/lab.py same OLD NEW                     # whether two versions fight alike, to the bit
+python3 tools/lab/lab.py check                            # whether the lab itself is to be trusted (5 minutes; --quick: half of one)
+python3 tools/lab/lab.py rules                            # the rulesets there are
+```
+
+`run --only units --sure 1.2` stops when every unit is known to within a fifth. `--godot PATH` or `$GODOT` says where the console Godot is; else it is looked for on the path and where winget puts it. `--jobs` is how many fights run at a time (all cores), `--seed` another lot of fights. A version is `.` (the working copy), a git commit or branch, a folder with the game in it, or a ruleset's id or label.
+
+Results are in `build/lab/`, which git ignores. Reports worth keeping are in [balance/](balance/), the newest first: `report --out docs/balance/NAME` writes one there.
+
+## After a change to the game
+
+1. **Just run it again.** Any change to `sim/` or `data/` is a new ruleset with results of its own; old ones are never mixed in. Comments and spacing do not count. `--ideas OLD` lets the search start from the plans that did well there, which saves it half its way; it takes over ideas, not results.
+2. `compare OLD NEW` lists what moved for sure.
+3. **A change that should only be faster or tidier:** `same HEAD .` plays 45 fights with every unit and commander on both and compares the state all along. With `--adopt` what is known of the old version counts for the new.
+4. **New units, houses, commanders, prices, plots** need nothing: they are found in the data. A commander's new rule is measured as it is; see [limits](#limits) for what the search makes of it.
+5. **How a fight goes may change altogether.** Of that the lab knows only that a `Clash` has two sides with units, and says when it is decided and for whom.
+6. **When the rest of the rules changes shape** (another way to merge, a second yard) the lab stops and says what it missed: `Rounds.fair` turns down its towns, a constant is not there, or a script does not compile. What to change is then in `tools/lab/worker.gd` (what is read from the game), `fight.gd` (what is noted of a fight) and `player.gd` (how a run is played). `tests/lab_check.gd` tells on every change whether it still fits.
+
+## What-if
+
+A change is a file. Units are changed by kind, houses by the kind they send, the rest by the names in the game's files; dictionaries merge, `null` takes a key out, `"*1.2"` multiplies what is there. Constants are those of `sim/rounds_defs.gd`, or `file.NAME`; a string is GDScript as it stands.
+
+```json
+{"units": {"cruiser": {"hp": "*0.8", "ability": {"dmg": 600}}},
+ "houses": {"wolf": {"tier": 2}},
+ "commanders": {"brood_matron": {"brood": {"hp": 0.6}}},
+ "rules": {"LEVEL_MULT": 2.2, "KIN": 0.2, "squad_defs.ALLY_POWER": "*1.1"}}
+```
+
+`whatif` plays fights the old rules have already seen once more under the new ones, so that nothing differs but the change: those with the changed units, those with the changed commanders, and those of good players' towns. So `run` comes first. `sweep` does the same for one number of the rules at several values, with the fights of `merging` or `yard` (or of `health`, once there are towns of good players).
+
+Changed code can be tried as well: `whatif VERSION --units sporecaller` plays the fights under a commit, a branch or a folder with the game in it.
+
+`run --change change.json --minutes 60` puts a change through everything, the search for new ways to play included, and `compare` sets it against the old.
+
+## How it works
+
+**A fight is the same every time.** The same two towns end the same way, whatever the seed (80 of 80) and whoever stands left (30 of 30); only with both yards upside down, which should mean nothing, it is another one who wins one time in five. So nothing is ever played twice: every fight is another pair of towns, and an answer once known is kept for good (`build/lab/results/<ruleset>/answers.jsonl`). What there is to be unsure about is less luck than which towns happened to meet.
+
+**How a fight went says more than who won it.** The lead is what part of its army's health the winner had left, squared: an army a little stronger than the other has a good deal left, and by the square it goes along with how much stronger it was. Strengths fitted to it foretell the winners of other fights better than strengths fitted to who won, out of as many fights.
+
+**Strength.** A house is worth its copper times what a copper of its kind is worth (`tools/lab/model.py`), and that may grow or fade as the armies get bigger: rain on a crowd is worth more than on three units. A town is the sum of its houses; a hero adds copper of his own, a commander's rule multiplies the houses it is for. All of it is fitted together to all fights between whole towns, so a unit is not blamed for its price, how many a house sends, merging, neighbours, its column or its company. A unit nobody has seen much of is taken to be average until fights say otherwise, which is also why an interval may be read as it stands, however many units there are.
+
+**The trials** take turns by their share of the work, not by the clock, so that a seed always gives the same row of fights:
+
+| Trial | Asks | How |
+|---|---|---|
+| `units` | what is a copper of each worth? | towns of random houses from the first rounds to the last, no commander, matched to be about even; whoever is least known comes most |
+| `duels` | who counters whom? | one kind on each side, same copper, nobody next to his own |
+| `tiny` | do the smallest fights end? | one house of the first tier on each side |
+| `commanders` | what does he add in a fight? | the same houses on both sides, one side with him and the other with more copper; rule and hero apart |
+| `merging` | three houses, or the one they merge into? | the same town both ways, well laid out, with room in the yard and without |
+| `yard` | does it matter where houses stand? | the same town with everybody in his own column and with front and back changed over; laid out for neighbours and without any |
+| `meta` | how is it best played? | see below |
+| `table` | who beats whom, played well? | the best plan of every commander against every other, at one round after another |
+| `equals` | is it the commander or his plan? | everybody against everybody once more, all by the same plan |
+| `swaps` | is a unit worth as much in a real town? | good players' towns with all houses of one kind changed for another of its price, against themselves as they were |
+| `runs` | does one come back after a lost round? | whole runs of good players side by side, who meet others of about their record, until ten wins or five losses |
+| `rivals` | how fast do towns overtake each other? | the same two players against each other in every round |
+| `rematch` | how much is luck? | fights of rivals once more, sides changed over and yards upside down |
+| `health` | what does the yard matter, and is the game sound? | good players' towns against themselves: as they are, laid out anyhow, without neighbours, front and back changed over; and against the game's own scripted player |
+| `economy` | which choices matter? | the best plans with one habit changed, and every commander with another's plan, against themselves as they were out of the same shop |
+| `styles` | is there another way to play? | the best plans bent to one sort of unit: a faction, flyers, houses that send many |
+
+**The search.** A plan says what a player likes, when he wants the next tier, how much he rerolls, whether he goes for pairs or for one faction, and how he lays out the yard (`tools/lab/player.gd`). It is played through the real shop, so every town is one that could have been bought. Each generation breeds some six hundred plans for all commanders against a field of one good player for each, judged by what the model says their towns are worth. The best new plan of every commander then fights for real, the model learns from it, and those that do best stay. What hangs on how well players play (everything from `table` down but `swaps` and `rematch`) is reported from the last third of the search only.
+
+## Reading the report
+
+- **Round 3, 6, 10:** what a copper of a unit is worth in armies as big as they are then, over the average of its tier and level, the best and the worst of them left out. x1.50 is as good as half as much copper again. Brackets are 95% intervals.
+- **Overpowered, underpowered:** at least a quarter off, 95% sure. **Strong, weak:** at least a tenth. **Fair:** within a quarter for sure. **Unclear:** run it longer.
+- **Each doubling:** what that is multiplied by each time the armies double, where it grows or fades for sure.
+- **Swapped into good players' towns:** the same by those fights alone. Where it is far from the rest, look at the unit yourself.
+- **Hero, in copper:** as good as houses for so much. **Round 2, 5, 8, 11:** rule and hero together, as if the town had so many times its copper.
+- **Wins against the others:** the chance to win a round against the best plans of the other commanders, all rounds alike. **Wins in a run** follows from it.
+- **The same plan for everybody:** a commander who does much better by it than by his own has not been understood by the search yet; one who does much worse needs a plan of his own.
+- **Copper in the yard:** what a rule that saves or steals copper comes to, a merged house counted as what others pay for it.
+- **In the mix nothing beats:** how often each would be played if everybody knew all this and nobody could do better by changing over. One commander alone means he dominates; several mean they check each other.
+- **From round to round:** a comeback means that whoever lost a round has a fair chance in the next. After a loss one meets others who lost, so even odds there are the game's doing; the rivals, who never meet anybody else, show how much of it is the towns.
+- **Spikes:** how far a town moves against all others from one round to the next, by the model.
+- **To try** multiplies all a unit fights with by one over what it is worth. It is a first guess for `whatif`, not a verdict on how to change it.
+
+## How far to trust it
+
+`lab.py check` puts the lab to tests with known answers: strengths planted in made-up fights are found again; a town against itself comes out even; the copy fights as the game does; a trial that is cut off comes to the same end; two halves of a trial differ by no more than their error bars say; a unit made better or worse in secret is found out. Every trial, the report and the what-if are also gone through once with made-up fights, so that a change to the game that breaks one of them shows at once.
+
+An hour on three slow cores plays 9,000 fights. Then most units are known to 15% in the middle of a run, and a commander to 12 points. Intervals halve with four times the fights.
+
+### Limits
+
+- **Real people** may find what the search did not. It knows no more than its plans can say: it does not plan a merge rounds ahead or read the foe. The yardstick is the game's own scripted player, which it should beat clearly.
+- **Growth is a straight line** in the model: so many percent each time the armies double. A unit that turns good all at once, when there are enough of something, is blurred.
+- **Who counters whom** is not in the strengths. The report says how much of it is left in mixed towns; if that ever becomes a lot, the search will miss plans that live on it.
+- **A commander's rule** is known to the search by weight, column, range and full lines (`SIDES` in `model.py`). A rule that hangs on something else counts the same for every house until that is added.
+- **Every round counts alike** in the search, and the foe is one of the best players, not one with the same record.
+- Different processors may round differently, and a result is only kept for the engine it was made with.
+
+## Code
+
+| | |
+|---|---|
+| `tools/lab/lab.py` | the commands |
+| `rules.py` | versions of the game, changes laid over them, fingerprints |
+| `pool.py` | several Godots at work, and the answers on disk |
+| `bench.py` | the trials in turn, and the journal by which they go on |
+| `trials.py`, `meta.py` | what is tried |
+| `model.py`, `stats.py` | strengths and the arithmetic |
+| `analysis.py`, `report.py`, `versus.py` | what it all says, on paper, and against another version |
+| `check.py` | the lab's tests of itself |
+| `worker.gd`, `fight.gd`, `player.gd` | the part that runs in the game |
+| `tests/lab_check.gd` | whether all this still fits the game: under a minute |

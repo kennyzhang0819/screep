@@ -1,0 +1,205 @@
+extends RefCounted
+## A player of the lab (docs/balance-lab.md): plays the build phases of a run through the real shop (sim/rounds.gd) by a plan, which is
+## plain data, so that a search can change it. It knows no kind and no commander by name. A plan:
+##   who     the commander
+##   worth   base kind -> what a copper of it is worth to him, 1 where nothing is said
+##   path    base kind -> which of its variants he picks, by number
+##   tiers   the rounds from which he wants the next tiers, bought before anything else
+##   rolls   rerolls a round, at most
+##   bar     what a copper of an offer must be worth to be bought while he can still reroll
+##   pair    how much more an offer is worth for each of the same he has: below 0 he keeps clear of merging
+##   kin     how much more for a yard all of its faction
+##   saves   from this round on he keeps what his commander wants to see saved
+##   order   how much he minds a house out of its column
+##   column  base kind -> its column, else by how it fights
+
+const D := preload("res://sim/squad_defs.gd")
+const R := preload("res://sim/rounds_defs.gd")
+const Rounds := preload("res://sim/rounds.gd")
+
+const STEPS := 120 # commands in one build phase, at most
+const FAR := 7.0 # tiles of range from which a unit stands at the back
+const CLOSE := 2.5 # and up to which in front
+
+
+## Plays `job.rounds` (rising) build phases and gives the town at each, with where the copper went. `job.foes` are towns met on the
+## way, one for each round, for commanders who take something from them.
+static func play(job: Dictionary) -> Dictionary:
+	var plan: Dictionary = job.plan
+	var run := Rounds.new()
+	run.start(plan.who, int(job.seed))
+	var out: Array = []
+	var spent := {"tiers": 0, "rolls": 0, "rerolls": 0, "sold": 0}
+	var foes: Array = job.get("foes", [])
+	var rounds: Array = job.rounds.map(func(n: float) -> int: return int(n))
+	for n in range(1, rounds.max() + 1):
+		_build(run, plan, spent)
+		if n in rounds:
+			arrange(run, plan)
+			var t := run.ready()
+			if t.is_empty() or not Rounds.fair(t):
+				return {"error": "a player of the lab ended round %d with no town" % n}
+			out.append({"round": n, "town": t, "left": run.copper, "spent": spent.duplicate(), "paid": run.houses.values().reduce(func(sum: int, h: Dictionary) -> int: return sum + h.paid, 0)})
+		run.settle(0, foes[(n - 1) % foes.size()] if not foes.is_empty() else {})
+	return {"towns": out}
+
+
+static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
+	var rolled := 0
+	for step in STEPS:
+		if _picks(run, plan):
+			continue
+		var purse: int = run.copper - (int(run.who.get("hoard", 0)) if run.round >= int(plan.saves) else 0)
+		var cost := run.tier_cost()
+		if cost >= 0 and cost <= purse and run.tier - 1 < plan.tiers.size() and run.round >= int(plan.tiers[run.tier - 1]) and run.advance():
+			spent.tiers += cost
+			continue
+		var best := -1
+		var most := 0.0
+		for i in run.shop.size() + run.gifts.size():
+			var s := run.slot(i)
+			if s.is_empty() or s.price > maxi(0, purse):
+				continue
+			var w := _wants(run, plan, s.kind) * (1.0 if s.price > 0 else 3.0)
+			if w > most and (run.bar_buy(i) == "" or run.bar_buy(i) == "full" and _worst(run, plan, s.kind) >= 0):
+				most = w
+				best = i
+		var can_roll := rolled < int(plan.rolls) and run.reroll_cost() + int(R.PRICE.values().min()) <= purse or run.reroll_cost() == 0 and rolled < 15
+		if best >= 0 and (most >= float(plan.bar) or not can_roll and most > 0.0):
+			if run.bar_buy(best) == "full":
+				var plot := _worst(run, plan, run.slot(best).kind)
+				spent.sold += run.houses[plot].paid - run.worth(plot)
+				run.sell(plot)
+			run.buy(best)
+		elif can_roll:
+			spent.rolls += run.reroll_cost()
+			spent.rerolls += 1
+			rolled += 1
+			run.reroll()
+		else:
+			return
+
+
+## Tells a merged house which variant it becomes, in a version of the game that asks.
+static func _picks(run: Rounds, plan: Dictionary) -> bool:
+	var choice: Variant = run.get("choice")
+	if not choice is Dictionary or choice.is_empty():
+		return false
+	return run.call("choose", clampi(int(plan.path.get(run.houses[choice.plot].kind, 0)), 0, choice.of.size() - 1))
+
+
+## What a copper of a kind is worth to him now.
+static func _wants(run: Rounds, plan: Dictionary, kind: String) -> float:
+	var same := 0
+	var kin := 0
+	for h: Dictionary in run.houses.values():
+		same += int(h.kind == kind and h.level == 1)
+		kin += int(R.pack(h.kind) == R.pack(kind))
+	return float(plan.worth.get(kind, 1.0)) * maxf(0.05, 1.0 + float(plan.pair) * same) * (1.0 + float(plan.kin) * kin / maxf(1.0, run.houses.size()))
+
+
+## The house a full yard does best without, if it is worth less than one of `kind`: its plot, or -1.
+static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
+	var worst := -1
+	var least: float = float(plan.worth.get(kind, 1.0)) * R.PRICE[R.HOUSES[kind].tier]
+	for i: int in run.houses:
+		var h: Dictionary = run.houses[i]
+		var w: float = float(plan.worth.get(h.kind, 1.0)) * R.PRICE[R.HOUSES[h.kind].tier] * pow(R.merge(run.who), h.level - 1) * 1.15
+		if w < least:
+			least = w
+			worst = i
+	return worst
+
+
+## A town with its houses put where such a player would have them.
+static func settle(town: Dictionary, plan: Dictionary) -> Dictionary:
+	var run := Rounds.new()
+	run.start(town.who, 1)
+	for h: Dictionary in town.houses:
+		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "paid": 0}
+	arrange(run, plan)
+	return town.merged({"houses": run.town().houses}, true)
+
+
+## The column a kind stands best in: who fights up close in front, healers and long guns at the back.
+static func column(kind: String) -> int:
+	var s := D.stats(kind)
+	return 0 if s.role == "heal" or s.range >= FAR else R.COLS - 1 if s.role in ["melee", "cone"] or s.range <= CLOSE else R.COLS - 2
+
+
+## Moves the houses about, two at a time, as long as it gets better: neighbours of a faction together, everybody in his column, and
+## whole lines for a commander who asks for them.
+static func arrange(run: Rounds, plan: Dictionary) -> void:
+	var n := R.plots(run.who)
+	var worth := PackedFloat32Array()
+	var want := PackedInt32Array()
+	var pack := PackedInt32Array() # -1 where nothing stands
+	worth.resize(n)
+	want.resize(n)
+	pack.resize(n)
+	pack.fill(-1)
+	for i: int in run.houses:
+		var h: Dictionary = run.houses[i]
+		worth[i] = float(plan.worth.get(h.kind, 1.0)) * R.PRICE[R.HOUSES[h.kind].tier] * pow(R.MERGE, h.level - 1)
+		want[i] = int(plan.column.get(h.kind, column(h.makes)))
+		pack[i] = D.PACK_IDS.find(R.pack(h.makes))
+	var by: Array = range(n).map(func(i: int) -> Array: return R.beside(i).filter(func(j: int) -> bool: return j < n))
+	var line := float(run.who.line) if run.who.has("line") else 0.0
+	var minds := float(plan.order) * 0.1
+	for turn in 6:
+		var better := false
+		for i in n:
+			for j in range(i + 1, n):
+				if pack[i] < 0 and pack[j] < 0:
+					continue
+				var was := _around(i, j, worth, want, pack, by, minds) + _lines(n, worth, pack, line)
+				_swap(i, j, worth, want, pack)
+				if _around(i, j, worth, want, pack, by, minds) + _lines(n, worth, pack, line) > was + 0.0001:
+					run.move(i, j) if run.houses.has(i) else run.move(j, i)
+					better = true
+				else:
+					_swap(i, j, worth, want, pack)
+		if not better:
+			return
+
+
+static func _swap(i: int, j: int, worth: PackedFloat32Array, want: PackedInt32Array, pack: PackedInt32Array) -> void:
+	var w := worth[i]
+	worth[i] = worth[j]
+	worth[j] = w
+	var c := want[i]
+	want[i] = want[j]
+	want[j] = c
+	var p := pack[i]
+	pack[i] = pack[j]
+	pack[j] = p
+
+
+## What changes when plots `i` and `j` change places: how both and those beside them stand.
+static func _around(i: int, j: int, worth: PackedFloat32Array, want: PackedInt32Array, pack: PackedInt32Array, by: Array, minds: float) -> float:
+	var sum := 0.0
+	var seen: Array = [i, j]
+	for k: int in by[i] + by[j]:
+		if not k in seen:
+			seen.append(k)
+	for k: int in seen:
+		if pack[k] < 0:
+			continue
+		var kin := 0
+		for b: int in by[k]:
+			kin += int(pack[b] == pack[k])
+		sum += worth[k] * (R.KIN * kin - minds * absi(k / R.ROWS - want[k]))
+	return sum
+
+
+static func _lines(n: int, worth: PackedFloat32Array, pack: PackedInt32Array, line: float) -> float:
+	if line == 0.0:
+		return 0.0
+	var sum := 0.0
+	var cols := n / R.ROWS
+	var row_full: Array = range(R.ROWS).map(func(r: int) -> bool: return cols == R.COLS and range(cols).all(func(c: int) -> bool: return pack[c * R.ROWS + r] >= 0))
+	var col_full: Array = range(cols).map(func(c: int) -> bool: return range(R.ROWS).all(func(r: int) -> bool: return pack[c * R.ROWS + r] >= 0))
+	for k in n:
+		if pack[k] >= 0 and (row_full[k % R.ROWS] or col_full[k / R.ROWS]):
+			sum += worth[k] * line
+	return sum

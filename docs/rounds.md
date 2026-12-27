@@ -61,6 +61,7 @@ The same two towns and seed always give the same fight on one machine. Different
 | `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other |
 | `tools/rounds_shot.gd` | a picture of any screen |
 | `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute |
+| `tools/lab/` | the balance lab ([balance-lab.md](balance-lab.md)): who is too strong, how it is best played, how runs go, what a change would do; its reports are in [balance/](balance/) |
 
 ## Not done
 
