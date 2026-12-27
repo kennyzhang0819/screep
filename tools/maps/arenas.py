@@ -1,15 +1,13 @@
-"""The arenas of a round: four pictures of one and the same ground, laid from the pieces of a squad run's rooms
-(art/rich/fx/deck_*), each in its own colours, with a tall back wall and its own surroundings.
+"""The arenas of a round: four pictures of one and the same ground. The nave is laid from the pieces of a squad run's
+rooms (art/rich/fx/deck_*); the others share its brushes, but each is built of its own things.
 Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png and data/missions/maps/arena.json)
 
-Only the looks differ. Floors stay dark and pale of colour so that units stand out; what is bright is on the walls and
-outside. See docs/missions/maps.md. Distances are in tiles or in art pixels, 16 to a tile.
+Only the looks differ. Floors stay dark and pale of colour so that units stand out; what is bright is round them. See docs/missions/maps.md. Distances are in tiles or in art pixels, 16 to a tile.
 """
 import json, math, os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from scipy.spatial import cKDTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FX = os.path.join(ROOT, "art", "rich", "fx")
@@ -31,12 +29,12 @@ def ramp(s):
 THEMES = {
     "nave": dict(void="100e0d", floor="423c36", text="f2ede6", wall=ramp("1a1614 37302b 544b43 6f6459 93867a c0b3a3"),
                  gold=ramp("4e3018 87581f c08a32 ecc868"), glow=rgb("ff9a3c"), glass=ramp("7a1f1c b5381f e07a2a f5c35a 8c2a3a"), cloth=ramp("3d1013 701a1d 9c2a28 c9483a"), seal=0),
-    "cloister": dict(void="0b110d", floor="394039", text="e6f0dc", wall=ramp("141a16 2c352e 47534a 627064 869586 b6c4b0"),
-                     gold=ramp("3c3a1c 6d6a2c a5a04a dcd98a"), glow=rgb("c8f07a"), glass=ramp("173d2c 23603e 3a8a4e 7cc05e 1d4a4a"), cloth=ramp("12301f 1d5233 2f7a48 5fae62"), seal=0),
-    "foundry": dict(void="120a08", floor="3b3533", text="f4e4d8", wall=ramp("150f0f 2f2625 4a3e3b 655551 8a766e b7a093"),
+    "grove": dict(void="0a100b", floor="3d382b", text="e6f0dc", wall=ramp("15130e 2e2a20 4a4434 6b634c 8f876a b9b393"),
+                  gold=ramp("3c3a1c 6d6a2c a5a04a dcd98a"), glow=rgb("d8f08a"), glass=ramp("173d2c 23603e 3a8a4e 7cc05e 1d4a4a"), cloth=ramp("12301f 1d5233 2f7a48 5fae62"), seal=0),
+    "foundry": dict(void="0f0d0c", floor="3b3734", text="f4e4d8", wall=ramp("150f0f 2f2625 4a3e3b 655551 8a766e b7a093"),
                     gold=ramp("4a1d0e 8a3a14 cf6a1e ffb347"), glow=rgb("ff6a1c"), glass=ramp("8a1c08 d1420e ff8a1e ffd060 b52c0a"), cloth=ramp("2a1a18 4a2a22 6e3b2a 96573a"), seal=1),
-    "observatory": dict(void="090c16", floor="363d4c", text="e4eefc", wall=ramp("121624 28304a 414c6a 5b6a8c 8194b6 b9cae4"),
-                        gold=ramp("3a3422 6f6238 ab9a58 e8dca0"), glow=rgb("8fd8ff"), glass=ramp("16245c 24439a 3f7fd0 8fd0f5 3a2a7c"), cloth=ramp("161a44 26307a 3c50ac 6f8ade"), seal=2),
+    "orbit": dict(void="07080f", floor="323543", text="e4eefc", wall=ramp("0d0f1a 252838 3d4258 5a6180 8790b0 c3cbe4"),
+                  gold=ramp("123a4a 1f7088 46b4cc a8f0f8"), glow=rgb("7fe6f5"), glass=ramp("16245c 24439a 3f7fd0 8fd0f5 3a2a7c"), cloth=ramp("161a44 26307a 3c50ac 6f8ade"), seal=2),
 }
 
 
@@ -209,10 +207,6 @@ class Arena:
             what = abs(b - bays // 2)
             if what == 0:
                 self.rose(mid, foot)
-            elif self.name == "cloister":
-                self.opening(mid, foot, 20, 56)
-            elif self.name == "foundry":
-                (self.furnace if what % 2 == 1 else self.pipes)(mid, foot)
             elif what % 2 == 1:
                 self.window(mid, foot - 13, 13, 46)
             else:
@@ -293,70 +287,6 @@ class Arena:
         self.tint(gate & ((foot - self.yy) % 6 == 0), g[1], 1.0)
         self.beam(cx, 14)
 
-    def opening(self, cx, foot, half, high):
-        """An arch one sees the garden through, down to a low wall."""
-        w = self.t["wall"]
-        self.img[self.arch(cx, foot, half + 4, high + 6)] = w[0]
-        self.img[self.arch(cx, foot, half + 3, high + 4)] = w[5]
-        self.img[self.arch(cx, foot, half + 2, high + 3)] = w[3]
-        self.img[self.arch(cx, foot, half + 1, high + 1)] = w[0]
-        hole = self.arch(cx, foot, half, high)
-        kept = self.img.copy()
-        self.img[hole] = rgb("16301f")
-        self.disc(cx + 5, foot - 38, 7, rgb("5f8f4c"), 0.5)
-        self.disc(cx + 5, foot - 38, 5, rgb("a9cf78"), 0.6)
-        for i in range(7):
-            self.leaves(cx + self.rng.integers(-half, half + 1), foot - self.rng.integers(12, 30), self.rng.integers(6, 11), ramp("16341f 235230 33703a 549a48"), rgb("0b1a10"))
-        self.img[~hole] = kept[~hole]
-        self.rect(cx - half - 3, foot - 13, half * 2 + 7, 1, w[0])
-        for i, c in enumerate((5, 4, 3, 2, 2, 1, 1, 2, 1, 1, 1, 0)):
-            self.rect(cx - half - 3, foot - 12 + i, half * 2 + 7, 1, w[c])
-        for x in range(cx - half + 2, cx + half, 8):
-            self.rect(x, foot - 7, 4, 5, w[0])
-        self.beam(cx, half - 4)
-
-    def furnace(self, cx, foot):
-        """The mouth of a furnace, its door a grille."""
-        w, g, glow = self.t["wall"], self.t["gold"], self.t["glow"]
-        for r, a in ((34, 0.08), (27, 0.12)):
-            self.disc(cx, foot - 24, r, glow, a, (self.yy < foot) & (self.yy > self.y0 - TALL + 9))
-        for half, high, col in ((22, 48, w[0]), (21, 46, w[4]), (19, 43, w[2]), (17, 40, w[0])):
-            self.img[self.arch(cx, foot - 8, half, high)] = col
-        hole = self.arch(cx, foot - 9, 15, 36)
-        d = np.hypot((self.xx - cx) * 1.3, self.yy - foot + 9)
-        flick = d + 3 * np.sin(self.xx * 0.9) + 2 * np.sin(self.xx * 0.37 + self.yy * 0.4)
-        self.img[hole] = np.select([flick[..., None] < 9, flick[..., None] < 16, flick[..., None] < 24, flick[..., None] < 31], [rgb("fff0b0"), rgb("ffc04a"), rgb("f2771c"), rgb("a8330e")], rgb("4a140a"))[hole]
-        self.tint(hole & ((self.xx - cx) % 6 == 0), w[0], 1.0)
-        self.tint(hole & ((self.xx - cx) % 6 == 1), w[2], 0.8)
-        self.tint(hole & ((foot - self.yy) % 13 == 0), w[0], 1.0)
-        self.rect(cx - 24, foot - 9, 49, 1, w[0])
-        self.rect(cx - 24, foot - 8, 49, 2, w[5])
-        for d_ in range(0, 26):
-            wide = 15 + d_ // 3
-            self.tint(self.floor & (self.yy == foot + d_) & (np.abs(self.xx - cx) < wide), glow, 0.13 * (1 - d_ // 7 * 7 / 28))
-
-    def pipes(self, cx, foot):
-        """Pipes down the wall, a gauge, and a wheel."""
-        w, g = self.t["wall"], self.t["gold"]
-        top = self.y0 - TALL + 9
-        for x, wide in ((cx - 19, 7), (cx - 9, 5), (cx + 15, 9)):
-            for i in range(wide):
-                c = w[0] if i in (0, wide - 1) else w[5] if i == 1 else w[4] if i == 2 else w[3] if i < wide * 0.7 else w[1]
-                self.rect(x + i, top, 1, foot - 9 - top, c)
-            for y in (top + 7, top + 27, foot - 18):
-                self.rect(x - 1, y, wide + 2, 4, w[0])
-                self.rect(x, y + 1, wide, 1, g[2])
-                self.rect(x, y + 2, wide, 1, g[1])
-        y = foot - 38
-        self.rect(cx - 4, y - 1, 19, 3, w[0])
-        self.rect(cx - 4, y, 19, 1, w[4])
-        for r, c in ((9, w[0]), (8, g[1]), (7, g[2]), (5.5, w[0])):
-            self.disc(cx + 4, y, r, c)
-        self.disc(cx + 4, y, 4.5, rgb("e8d8b8"))
-        self.line(cx + 4, y, cx + 7, y - 3, rgb("a02010"))
-        for dx, dy in ((-3, 0), (3, 0), (0, -3), (0, 3)):
-            self.rect(cx + 4 + dx, y + dy, 1, 1, w[0])
-
     def niche(self, cx, foot):
         """A long banner between two slits."""
         w, c, g = self.t["wall"], self.t["cloth"], self.t["gold"]
@@ -378,10 +308,7 @@ class Arena:
 
     def emblem(self, x, y):
         g = self.t["gold"][3]
-        shape = {"nave": ["...#...", "...#...", ".#####.", "...#...", "...#...", "..###..", "...#..."],
-                 "cloister": ["...#...", "..###..", ".##.##.", ".#.#.#.", "..###..", "...#...", "..#.#.."],
-                 "foundry": [".#.#.#.", ".#####.", "##...##", ".#.#.#.", "##...##", ".#####.", ".#.#.#."],
-                 "observatory": ["...#...", "...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "...#..."]}[self.name]
+        shape = ["...#...", "...#...", ".#####.", "...#...", "...#...", "..###..", "...#..."]
         for r, row in enumerate(shape):
             for q, ch in enumerate(row):
                 if ch == "#":
@@ -511,183 +438,491 @@ class Arena:
             if on[y + dy, x]:
                 self.disc(x, y + dy, self.rng.integers(1, 4), rgb(self.t["floor"]) * 0.95, 0.55, on)
 
-    def cloister(self):
-        """Moss between the plates, ivy on the wall, and a garden all round."""
-        moss = ramp("22381f 2f4d27 416432")
-        w = self.t["wall"]
-        for left in (True, False):  # four lawns, let into the floor
-            for y in (self.y0 + 2 * N, self.y1 - 5 * N):
-                x = self.x0 + 3 * N if left else self.x1 - 14 * N
-                wide, high = 11 * N, 3 * N
-                self.rect(x, y, wide, high, w[0])
-                self.rect(x + 1, y + 1, wide - 2, high - 2, w[2])
-                self.rect(x + 1, y + 1, wide - 2, 1, w[3])
-                self.rect(x + 4, y + 4, wide - 8, high - 8, w[0])
-                bed = np.zeros_like(self.floor)
-                bed[y + 5:y + high - 5, x + 5:x + wide - 5] = True
-                self.img[bed] = rgb("26402a")
-                for i in range(420):
-                    px, py = int(self.rng.integers(x + 5, x + wide - 5)), int(self.rng.integers(y + 6, y + high - 5))
-                    self.rect(px, py - 1, 1, 2, ramp("1d3322 2f5030 386038 436f3e")[int(self.rng.integers(0, 4))])
-                for i in range(9):
-                    px, py = int(self.rng.integers(x + 8, x + wide - 8)), int(self.rng.integers(y + 9, y + high - 8))
-                    self.rect(px - 1, py, 3, 1, rgb("b9c7a0"), 0.6)
-                    self.rect(px, py - 1, 1, 3, rgb("b9c7a0"), 0.6)
-        near = np.minimum(np.minimum(self.xx - self.x0, self.x1 - self.xx), np.minimum(self.yy - self.y0, self.y1 - self.yy))
-        for i in range(95):
-            while True:
-                x, y = int(self.rng.integers(self.x0, self.x1)), int(self.rng.integers(self.y0, self.y1))
-                if self.rng.random() < 1.0 - min(1.0, near[y, x] / 60.0) * 0.86:
-                    break
-            for q in range(int(self.rng.integers(5, 15))):
-                self.disc(x + self.rng.normal(0, 7), y + self.rng.normal(0, 4), self.rng.random() * 2.6 + 0.6, moss[int(self.rng.integers(0, 3))], 0.5, self.floor)
-        for i in range(60):  # a few flowers along the edges
-            x, y = int(self.rng.integers(self.x0 + 3, self.x1 - 3)), int(self.rng.choice([self.y0 + self.rng.integers(6, 16), self.y1 - self.rng.integers(4, 14)]))
-            col = ramp("e8dca0 d98aa8 b9a0e0")[int(self.rng.integers(0, 3))]
-            self.rect(x - 1, y, 3, 1, col, 0.85)
-            self.rect(x, y - 1, 1, 3, col, 0.85)
-            self.rect(x, y, 1, 1, rgb("f5e08a"))
-
-    def ivy(self):
-        ivy, dark = ramp("1f4a28 2f6a34 4b8c40 79b356"), rgb("0c1a10")
-        for x in range(self.x0 - 8, self.x1 + 12, 10):
-            if self.rng.random() < 0.7:
-                long = int(self.rng.integers(6, 34))
-                px = float(x)
-                for d in range(0, long, 3):
-                    px += self.rng.normal(0, 1.1)
-                    s = 2.6 * (1 - d / (long + 6)) + 0.9
-                    self.disc(px + 1, self.y0 - TALL + 4 + d + 1, s, dark)
-                    self.disc(px, self.y0 - TALL + 4 + d, s, ivy[int(np.clip(self.rng.normal(1.6, 0.9), 0, 3))])
-
     def garden(self):
-        trees = ramp("12291a 1a3a22 27522c 3a6c36")
-        dark = rgb("070d09")
+        """Tree tops from above, darker with distance."""
+        trees, dark = ramp("12291a 1a3a22 27522c 3a6c36"), rgb("070d09")
+        self.img[:] = np.where((self.noise(9) < 0.2)[..., None], rgb("0c150e"), rgb("121e13"))
         spots = []
-        grass = self.noise(9) + self.noise(3) * 0.5
-        self.img[:] = np.select([(grass < -0.3)[..., None], (grass < 0.35)[..., None]], [rgb("0c150e"), rgb("101c12")], rgb("152417"))
         for i in range(1700):
             x, y = self.rng.integers(-10, self.w + 10), self.rng.integers(-10, self.h + 10)
-            dx, dy = max(self.x0 - N - x, x - self.x1 - N, 0), max(self.y0 - TALL - y, y - self.y1 - 24, 0)
-            if dx == 0 and dy == 0 or max(dx, dy) < 4:
-                continue
-            spots.append((y, x, max(dx, dy)))
+            f = max(self.x0 - N - x, x - self.x1 - N, self.y0 - TALL - y, y - self.y1 - 14)
+            if f > 0:
+                spots.append((y, x, f))
         for y, x, f in sorted(spots):
             k = max(0.35, 1.0 - f / 260.0)
             self.leaves(x, y, self.rng.integers(9, 19), [self.void + (c - self.void) * k for c in trees], dark)
 
+    # --- the grove ---
+
+    def grove(self):
+        """A clearing: trodden earth, grass creeping in from the edges, and an old ring of stones in the middle."""
+        near = np.minimum(np.minimum(self.xx - self.x0, self.x1 - self.xx), np.minimum(self.yy - self.y0, self.y1 - self.yy)).astype(float)
+        a, b = self.noise(20), self.noise(4)
+        earth = np.select([(b < -0.9)[..., None], (b > 1.0)[..., None]], [rgb("362f24"), rgb("443c2d")], rgb("3d3629"))
+        earth = np.where((a > 0.7)[..., None], earth * 0.93, earth)
+        green = 30 - near + a * 17 + b * 5
+        grass = np.select([(b < -0.7)[..., None], (b < 0.6)[..., None], (b < 1.5)[..., None]], [rgb("22301d"), rgb("293a22"), rgb("304528")], rgb("3a5230"))
+        col = np.where((green > 0)[..., None], grass, np.where((green > -4)[..., None], rgb("2f3020"), earth))
+        self.img[self.floor] = col[self.floor]
+        for i in range(900):  # blades, pebbles and fallen leaves
+            x, y = int(self.rng.integers(self.x0 + 2, self.x1 - 2)), int(self.rng.integers(self.y0 + 4, self.y1 - 2))
+            if green[y, x] > 0:
+                c = ramp("3f5c33 4a6b3a 38522e")[i % 3]
+                self.rect(x, y - 2, 1, 3, c)
+                self.rect(x + 1, y - 1, 1, 2, c * 0.8)
+            elif i % 4 == 0:
+                self.rect(x, y, 2, 1, rgb("5c5443"))
+                self.rect(x, y + 1, 2, 1, rgb("28231a"))
+            elif i % 9 == 0:
+                self.rect(x, y, 2, 1, ramp("6e5326 7a4426 566030")[i % 3])
+        for i in range(90):
+            x, y = int(self.rng.integers(self.x0 + 4, self.x1 - 4)), int(self.rng.integers(self.y0 + 8, self.y1 - 4))
+            if green[y, x] > 6:
+                self.flower(x, y)
+        # The ring of stones, sunk and worn, with a few plates of whatever stood here.
+        for i in range(26):
+            t = i * math.tau / 26
+            x, y = self.cx + math.cos(t) * 52, self.cy + math.sin(t) * 52
+            if i % 7 != 3:
+                self.stone(x, y, 5 + i % 3, flat=True)
+        for dx, dy, v in ((-32, -32, 7), (0, -32, 1), (0, 0, 4), (-32, 0, 0), (-16, 32, 2)):
+            self.rect(self.cx + dx, self.cy + dy, 32, 32 if dy < 32 else 14, rgb("45443a"), 0.7)
+            self.lay("deck_slab", "big", v, self.cx + dx, self.cy + dy, 32, 32 if dy < 32 else 14)
+        for i in range(60):
+            x, y = self.cx + self.rng.normal(0, 28), self.cy + self.rng.normal(0, 22)
+            self.disc(x, y, self.rng.random() * 3 + 1, ramp("293a22 304528 3a5230")[i % 3], 0.8)
+        # How far each side stands: toadstools in a row.
+        for x in self.both(self.x0 + 15 * N):
+            for y in range(self.y0 + 14, self.y1 - 6, 14):
+                px = x + int(self.rng.integers(-2, 3))
+                self.rect(px - 1, y, 2, 3, rgb("b9b08c"))
+                self.rect(px - 3, y - 2, 6, 2, rgb("8a3b2a"))
+                self.rect(px - 2, y - 3, 4, 1, rgb("b2553a"))
+                self.rect(px - 1, y - 2, 1, 1, rgb("e8dcc0"))
+
+    def flower(self, x, y):
+        col = ramp("e8dca0 d98aa8 b9a0e0 e07a5a")[int(self.rng.integers(0, 4))]
+        self.rect(x, y + 1, 1, 3, rgb("4a6b3a"))
+        self.rect(x - 1, y, 3, 1, col)
+        self.rect(x, y - 1, 1, 3, col)
+        self.rect(x, y, 1, 1, rgb("f5e08a"))
+
+    def stone(self, x, y, r, flat=False):
+        c = ramp("14130f 37382f 55574a 77796a 9a9c8a")
+        k = 0.82 if flat else 1.0
+        self.disc(x, y + 1, r + 1, c[0], 0.8)
+        self.disc(x, y, r, c[1] * k)
+        self.disc(x - 0.5, y - 1, r - 1, c[2] * k)
+        self.disc(x - r * 0.25, y - r * 0.35, r * 0.55, c[3] * k)
+        if not flat:
+            self.disc(x - r * 0.4, y - r * 0.5, r * 0.25, c[4])
+        for q in range(int(r)):
+            a = self.rng.random() * math.pi
+            self.disc(x + math.cos(a) * r * 0.8, y + math.sin(a) * r * 0.7, 1, rgb("3f5c33"))
+
+    def trunk(self, x, foot, top, half, k=1.0):
+        """A trunk with bark and roots, its upper end lost in leaves."""
+        c = [v * k for v in ramp("17110c 33261a 4b3826 654d34 83684a")]
+        for y in range(top, foot):
+            near = max(0, 10 - (foot - y))
+            wide = half + near * near // 14
+            for dx in range(-wide, wide + 1):
+                t = (dx + wide) / (2 * wide + 1)
+                i = 0 if abs(dx) == wide else 4 if 0.18 < t < 0.3 else 3 if t < 0.45 else 2 if t < 0.72 else 1
+                if (dx * 3 + int(2 * math.sin(y * 0.35 + dx))) % 7 == 0 and i > 1:
+                    i -= 1
+                self.rect(x + dx, y, 1, 1, c[i])
+        for side in (-1, 1):
+            for q in range(9):
+                self.rect(x + side * (half + 5 + q), foot - 4 + q // 2, 1, 4 - q // 3, c[2 if q < 5 else 1])
+        if half > 6 and self.rng.random() < 0.35:
+            y = foot - int(self.rng.integers(18, 46))
+            self.disc(x + 1, y, 3, c[0])
+            self.disc(x, y, 2, c[1])
+
+    def bush(self, x, y, r, k=1.0, berries=False):
+        dark = rgb("0a120b")
+        self.disc(x + 1, y + r * 0.35, r * 0.95, dark, 0.7)
+        self.leaves(x, y, r, [c * k for c in ramp("17321f 245030 367040 569250 86b866")], dark)
+        if berries:
+            for i in range(6):
+                a, d = self.rng.random() * math.tau, self.rng.random() * r * 0.8
+                self.rect(int(x + math.cos(a) * d), int(y + math.sin(a) * d * 0.7), 2, 2, rgb("c8503a"))
+
+    def forest(self):
+        """Trees behind the clearing in three rows, each lighter, and thickets on the other sides."""
+        self.garden()
+        lo, hi, foot = self.x0 - 5 * N, self.x1 + 5 * N, self.y0
+        self.rect(lo - 40, foot - 74, hi - lo + 80, 74, rgb("0b140d"))
+        for i in range(60):  # light between the trunks
+            x, y = self.rng.integers(lo, hi), foot - self.rng.integers(14, 60)
+            self.disc(x, y, self.rng.integers(2, 6), rgb("1f3a22"), 0.6)
+        for x in range(lo, hi, 21):
+            self.trunk(x + int(self.rng.integers(-6, 7)), foot - 12, foot - 80, int(self.rng.integers(2, 5)), 0.45)
+        for x in range(lo, hi, 13):
+            self.bush(x + self.rng.integers(-4, 5), foot - 15 + self.rng.integers(-4, 4), self.rng.integers(8, 13), 0.5)
+        for x in range(lo + 10, hi, 58):
+            self.trunk(x + int(self.rng.integers(-12, 13)), foot - 2, foot - 84, int(self.rng.integers(7, 11)))
+        for i in range(120):  # the leaves overhead
+            x, y = self.rng.integers(lo - 20, hi + 20), foot - 68 - abs(self.rng.normal(0, 14))
+            self.leaves(x, y, self.rng.integers(10, 20), ramp("13291a 1f4427 2f6036 4a8446 74ab58"), rgb("08100a"))
+
+    def thicket(self):
+        """What closes the clearing in: bushes, boulders and logs instead of walls."""
+        foot = self.y0
+        for x in range(self.x0 - 30, self.x1 + 40, 17):
+            if self.rng.random() < 0.8:
+                self.bush(x + self.rng.integers(-5, 6), foot - 3 + self.rng.integers(-3, 2), self.rng.integers(6, 12), 0.95, self.rng.random() < 0.25)
+        for x in (self.x0 + 100, self.x1 - 150, self.x0 + 410):
+            self.stone(x, foot - 4, 9)
+            self.stone(x + 12, foot - 1, 5)
+        for y in range(self.y0 - 6, self.y1 + 10, 11):
+            for x in (self.x0 - 9, self.x1 + 9):
+                what = self.rng.random()
+                if what < 0.75:
+                    self.bush(x + self.rng.integers(-4, 5), y, self.rng.integers(8, 13), 0.9, what < 0.2)
+                else:
+                    self.stone(x, y, self.rng.integers(6, 10))
+        for x in range(self.x0 - 20, self.x1 + 30, 12):
+            self.bush(x + self.rng.integers(-4, 5), self.y1 + 9 + self.rng.integers(-3, 4), self.rng.integers(8, 13), 0.85, self.rng.random() < 0.15)
+        for x, wide in ((self.x0 + 130, 46), (self.x1 - 210, 54)):  # fallen logs
+            y = self.y1 + 1
+            for d, c in enumerate(ramp("17110c 83684a 654d34 5a4430 4b3826 4b3826 33261a 17110c")):
+                self.rect(x, y + d, wide, 1, c)
+            self.disc(x + wide, y + 3.5, 4, rgb("17110c"))
+            self.disc(x + wide, y + 3.5, 3, rgb("a88a62"))
+            self.disc(x + wide, y + 3.5, 1, rgb("654d34"))
+        for i in range(40):
+            self.flower(int(self.rng.integers(self.x0 - 10, self.x1 + 10)), int(self.rng.choice([self.y0 + 2, self.y1 + 6])) + int(self.rng.integers(-3, 4)))
+        for k, a in ((5, 0.3), (12, 0.16), (22, 0.1)):
+            self.tint(self.floor & (self.yy - self.y0 < k + self.noise(8) * 3), rgb("000000"), a)
+        for x in (self.x0 + 8, self.x1 - 8):  # nobody walks on the corner cells
+            self.stone(x, self.y0 + 9, 9)
+            self.stone(x, self.y1 - 9, 9)
+
+    # --- the foundry ---
+
+    def works(self):
+        """The hall round about: a squad run's hull with great wheels and pipes standing still in the dark."""
+        self.hull()
+        dim = [self.void + (c - self.void) * 0.42 for c in self.t["wall"]]
+        for x, y, r in ((self.x0 - 120, self.y0 + 40, 58), (self.x0 - 60, self.y1 + 70, 40), (self.x1 + 110, self.y1 - 10, 62), (self.x1 + 40, self.y1 + 84, 34), (self.cx - 150, self.y1 + 100, 46), (self.cx + 90, self.y1 + 92, 38)):
+            self.wheel(x, y, r, dim)
+        for y in (self.y1 + 62, self.y1 + 78, self.y0 - 118):
+            for d, c in enumerate((0, 3, 4, 3, 2, 2, 1, 1, 0)):
+                self.rect(0, y + d, self.w, 1, dim[c])
+            for x in range(20, self.w, 96):
+                self.rect(x, y - 2, 7, 13, dim[0])
+                self.rect(x + 1, y - 1, 5, 11, dim[3])
+
+    def wheel(self, x, y, r, c):
+        yy, xx = self.yy - y, self.xx - x
+        d, a = np.hypot(yy, xx), np.arctan2(yy, xx)
+        teeth = np.cos(a * max(8, r // 3)) > 0
+        rim = d < np.where(teeth, r, r - 5)
+        m = rim & (d > r * 0.62) | (d < r * 0.24) | rim & (np.abs(np.sin(a * 2.5)) * d < 4)
+        self.img[ndi.binary_dilation(m, iterations=1)] = c[0]
+        self.img[m] = c[2]
+        self.img[m & ~np.roll(np.roll(m, 1, 0), 1, 1)] = c[4]
+        self.disc(x, y, r * 0.1, c[0])
+
     def foundry(self):
-        """Channels of glowing metal under grates along both long walls, and soot."""
+        """Grates over embers, chequered plate along the edges, soot."""
         w, glow = self.t["wall"], self.t["glow"]
         for y in (self.y0 + 2 * N, self.y1 - 3 * N):
             for x in [p for i in (1, 5, 9) for p in (self.x0 + i * N, self.x1 - (i + 3) * N)]:
                 self.rect(x, y, 3 * N, N, w[0])
                 self.rect(x + 1, y + 1, 3 * N - 2, N - 2, w[2])
-                self.rect(x + 3, y + 3, 3 * N - 6, N - 6, glow * 0.5)
+                self.rect(x + 3, y + 3, 3 * N - 6, N - 6, glow * 0.38)
                 hot = self.rng.random(3 * N - 6)
                 for i in range(3 * N - 6):
-                    if hot[i] > 0.45:
-                        self.rect(x + 3 + i, y + 5 + int(hot[i] * 7) % 3, 1, 3, glow * 0.85)
+                    if hot[i] > 0.55:
+                        self.rect(x + 3 + i, y + 5 + int(hot[i] * 7) % 3, 1, 3, glow * 0.7)
                 for i in range(3, 3 * N - 3, 4):
                     self.rect(x + i, y + 2, 2, N - 4, w[1])
                     self.rect(x + i, y + 2, 1, N - 4, w[3])
         for i in range(60):
             self.disc(self.rng.integers(self.x0, self.x1), self.rng.integers(self.y0, self.y1), self.rng.integers(2, 9), rgb("000000"), 0.07, self.floor)
 
-    def lava(self):
-        """A lake of slag round about: dark crust, bright where it has cracked."""
-        pts = self.rng.random((420, 2)) * (self.h + 160, self.w + 160) - 80
-        warp = self.noise(14) * 5
-        near = cKDTree(pts).query(np.stack([self.yy + warp, self.xx + warp.T[:1].mean() + self.noise(11) * 5], -1).reshape(-1, 2), k=2)[0].reshape(self.h, self.w, 2)
-        crack = near[..., 1] - near[..., 0]
-        dx = np.maximum(np.maximum(self.x0 - N - self.xx, self.xx - self.x1 - N), 0)
-        dy = np.maximum(np.maximum(self.y0 - TALL - self.yy, self.yy - self.y1 - 20), 0)
-        k = (1.0 - np.floor(np.maximum(dx, dy) / 12.0) * 12 / 280.0).clip(0.2, 1.0)[..., None]
-        rough = self.noise(5)
-        crust = np.select([(rough > 0.9)[..., None], (rough < -0.9)[..., None]], [rgb("30201c"), rgb("1a0f0d")], rgb("241613"))
-        crust = np.where(((crack > 6) & (crack < 10))[..., None], rgb("33201b"), crust)
-        heat = self.noise(60)  # some of it is nearly cold
-        for wide, col in ((5.0, "4a190d"), (3.0, "852c0e"), (1.5, "d0601a")):
-            crust = np.where((crack < wide * (0.75 + 0.35 * heat))[..., None], rgb(col), crust)
-        self.img[:] = self.void * (1 - k) + crust * k
+    def stripes(self, x, y, wide, high):
+        part = (slice(y, y + high), slice(x, x + wide))
+        on = ((self.xx[part] + self.yy[part]) // 5) % 2 == 0
+        self.img[part] = np.where(on[..., None], rgb("b0832c"), rgb("201c18"))
 
-    def observatory(self):
-        """A chart of the sky in brass round the seal, rime along the walls and ice in the corners."""
-        g = self.t["gold"]
-        for r, a in ((66, 0.5), (92, 0.4)):
-            self.ring(self.cx, self.cy, r, g[1], a)
-        for i in range(48):
-            a = i * math.tau / 48
-            r0, r1 = 66, 66 + (6 if i % 4 == 0 else 3)
-            self.line(self.cx + math.cos(a) * r0, self.cy + math.sin(a) * r0, self.cx + math.cos(a) * r1, self.cy + math.sin(a) * r1, g[1], 0.5)
-        for r, a, s in ((66, 0.6, 4), (66, 3.74, 4), (92, 2.6, 5), (92, 5.74, 5), (92, 0.35, 3), (92, 3.49, 3)):
-            x, y = self.cx + math.cos(a) * r, self.cy + math.sin(a) * r
-            self.disc(x, y, s + 1, self.t["wall"][0], 0.9)
-            self.disc(x, y, s, g[2], 0.8)
-            self.disc(x - 1, y - 1, s * 0.45, g[3])
-        half = [(3, 2), (5, 4), (7, 3), (8, 6), (10, 5), (4, 10), (6, 9), (8, 11), (12, 9), (11, 11)]
-        for a, b in ((0, 1), (1, 2), (2, 4), (1, 3), (5, 6), (6, 7), (7, 9), (9, 8)):
-            for flip in (False, True):
-                p = [((W - 2 - half[i][0]) if flip else half[i][0], half[i][1]) for i in (a, b)]
-                self.line(*(v * N + o for q in p for v, o in zip(q, (self.x0, self.y0))), g[1], 0.3)
-        for hx, hy in half:
-            for q in (hx, W - 2 - hx):
-                x, y = self.x0 + q * N, self.y0 + hy * N
-                self.rect(x - 2, y, 5, 1, g[2], 0.7)
-                self.rect(x, y - 2, 1, 5, g[2], 0.7)
-                self.rect(x, y, 1, 1, g[3])
-        near = np.minimum(np.minimum(self.xx - self.x0, self.x1 - 1 - self.xx), np.minimum(self.yy - self.y0, self.y1 - 1 - self.yy))
-        wave = 5 + 4 * np.sin(self.xx / 17.0) + 3 * np.sin(self.xx / 7.3 + 1) + 4 * np.sin(self.yy / 13.0) + 2 * np.sin(self.yy / 5.1)
-        for add, col, a in ((3, "9db8d8", 0.25), (0, "b8cfe8", 0.5), (-4, "dceaf8", 0.75)):
-            self.tint(self.floor & (near < wave + add), rgb(col), a)
-        ice = ramp("2c5a94 4f8cc8 8cc6ec e2f6ff")
-        for x, y, s in ((2.6, 1.6, 15), (3.4, 1.2, 10), (1.6, 12.4, 13), (20.3, 0.9, 9), (15.2, 12.8, 10)):
-            for left in (True, False):
-                px = int(self.x0 + x * N) if left else int(self.x1 - x * N)
-                py = int(self.y0 + y * N)
-                for lean, k in ((-0.45, 0.6), (0.4, 0.7), (0.0, 1.0)):
-                    for d in range(int(s * k)):
-                        wide = 3 if d < s * k * 0.6 else 2 if d < s * k * 0.85 else 1
-                        qx = px + int(lean * d) + int(lean * 9)
-                        for i in range(-wide, wide + 1):
-                            c = rgb("16264a") if abs(i) == wide and wide > 1 else ice[3 if i == -1 else 2 if i < 1 else 1]
-                            self.rect(qx + i, py - d, 1, 1, c)
+    def machines(self):
+        """Along the back no wall but machines of all heights: smelters, tanks, stacks and wheels, joined by pipes."""
+        w, g, glow = self.t["wall"], self.t["gold"], self.t["glow"]
+        foot, lo, hi = self.y0, self.x0 - N, self.x1 + N
+        back = [self.void + (c - self.void) * 0.6 for c in w]
+        self.rect(lo, foot - 50, hi - lo, 50, back[1])
+        for x in range(lo, hi, 24):
+            self.rect(x, foot - 50, 1, 50, back[0])
+            self.rect(x + 1, foot - 50, 1, 50, back[2])
+        self.rect(lo, foot - 51, hi - lo, 1, w[0])
+        self.rect(lo, foot - 50, hi - lo, 2, back[4])
+        for i, dx in enumerate((-318, -196, 176, 300)):
+            self.stack(self.cx + dx, foot, 84 + i % 2 * 16)
+        for x in (self.cx - 256, self.cx + 236):
+            self.wheel(x, foot - 34, 27, w)
+            self.wheel(x + 33, foot - 22, 15, [w[0], g[0], g[1], g[1], g[2], g[3]])
+        for y in (foot - 45, foot - 18):  # pipes behind the big things
+            for d, c in enumerate((0, 4, 5, 4, 3, 2, 1, 0)):
+                self.rect(lo, y + d, hi - lo, 1, w[c])
+            for x in range(lo + 30, hi, 58):
+                self.rect(x, y - 2, 6, 12, w[0])
+                self.rect(x + 1, y - 1, 4, 10, g[1])
+                self.rect(x + 1, y - 1, 1, 10, g[2])
+        for x in (self.cx - 130, self.cx + 130):
+            self.smelter(x, foot, 26, 62)
+        self.smelter(self.cx, foot, 38, 78)
+        for x, half, high in ((self.cx - 78, 17, 58), (self.cx + 78, 17, 58), (self.cx - 330, 20, 50), (self.cx + 336, 20, 50), (self.cx - 172, 11, 44), (self.cx + 206, 13, 66)):
+            self.tank(x, foot, half, high)
+        self.rect(lo, foot - 5, hi - lo, 1, w[0])
+        self.stripes(lo, foot - 4, hi - lo, 4)
+        self.rect(lo, foot, hi - lo, 1, w[0])
 
-    def sky(self):
-        """Stars, and long thin clouds of light."""
-        cloud = self.noise(46) + self.noise(17) * 0.5 + self.noise(6) * 0.22 + np.cos((self.yy - self.h * 0.5 - (self.xx - self.w / 2) * 0.25) / 130.0) * 0.6
-        bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[self.yy % 4, self.xx % 4] / 16.0
-        for low, col in ((0.3, "0d1226"), (0.9, "131b38"), (1.45, "1b274c"), (2.0, "263763")):
-            self.img[cloud + bayer * 0.42 > low + 0.2] = rgb(col)
-        for i in range(900):
+    def tank(self, x, foot, half, high):
+        w, g = self.t["wall"], self.t["gold"]
+        for dx in range(-half, half + 1):
+            t = (dx + half) / (2 * half)
+            dome = int((1 - math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2))) * 9)
+            c = w[0] if abs(dx) == half else w[2] if t < 0.12 else w[5] if t < 0.2 else w[4] if t < 0.36 else w[3] if t < 0.6 else w[2] if t < 0.85 else w[1]
+            self.rect(x + dx, foot - high + dome, 1, high - dome, c)
+            self.rect(x + dx, foot - high + dome - 1, 1, 1, w[0])
+        for y in (foot - high + 14, foot - high // 2, foot - 12):
+            self.rect(x - half - 1, y, 2 * half + 3, 5, w[0])
+            self.rect(x - half, y + 1, 2 * half + 1, 1, g[2])
+            self.rect(x - half, y + 2, 2 * half + 1, 2, g[1])
+            for q in range(x - half + 3, x + half, 6):
+                self.rect(q, y + 2, 1, 1, g[3])
+        y = foot - high + 26
+        for r_, c in ((7, w[0]), (6, g[1]), (5, g[2]), (4, w[0]), (3.4, rgb("e8d8b8"))):
+            self.disc(x, y, r_, c)
+        self.line(x, y, x + 2, y - 2, rgb("a02010"))
+
+    def stack(self, x, foot, high):
+        """A chimney, banded, with a little smoke."""
+        w = self.t["wall"]
+        for i in range(7):
+            self.disc(x + 4 + i * 5 + math.sin(i) * 3, foot - high - 6 - i * 6, 5 + i * 1.6, self.void + (rgb("5a5048") - self.void) * (0.6 - i * 0.07), 0.8)
+        for dx in range(-8, 9):
+            c = w[0] if abs(dx) == 8 else w[4] if -6 <= dx < -3 else w[3] if dx < 0 else w[2] if dx < 5 else w[1]
+            self.rect(x + dx, foot - high, 1, high, c)
+        for y in range(foot - high + 10, foot - 10, 18):
+            self.rect(x - 8, y, 17, 1, w[0])
+            self.rect(x - 7, y + 1, 15, 1, w[4])
+        self.rect(x - 10, foot - high - 1, 21, 6, w[0])
+        self.rect(x - 9, foot - high, 19, 2, w[5])
+        self.rect(x - 9, foot - high + 2, 19, 2, w[3])
+
+    def smelter(self, x, foot, half, high):
+        """A great kiln with sloping shoulders and a grille over the fire."""
+        w, g, glow = self.t["wall"], self.t["gold"], self.t["glow"]
+        for y in range(foot - high, foot):
+            d = y - (foot - high)
+            wide = min(half, half // 2 + d // 2)
+            for i, c in ((0, 0), (1, 5), (3, 4), (6, 3), (12, 2)):
+                if wide > i:
+                    self.rect(x - wide + i, y, 2 * (wide - i) + 1 - (i * 0), 1, w[c])
+            self.rect(x + wide - 8, y, 8, 1, w[1])
+            self.rect(x + wide, y, 1, 1, w[0])
+            if d % 11 == 10:
+                self.rect(x - wide + 1, y, 2 * wide - 1, 1, w[0])
+        self.rect(x - half // 2 - 2, foot - high - 3, half + 5, 5, w[0])
+        self.rect(x - half // 2 - 1, foot - high - 2, half + 3, 2, g[2])
+        r_ = half * 0.62
+        cy = foot - 14 - int(r_ * 0.6)
+        mouth = ((np.hypot(self.xx - x, self.yy - cy) < r_) | (np.abs(self.xx - x) < r_) & (self.yy >= cy)) & (self.yy < foot - 8) & (self.yy > foot - high)
+        for grow, c in ((4, w[0]), (3, g[2]), (2, g[1]), (1, w[0])):
+            self.img[ndi.binary_dilation(mouth, iterations=grow) & (self.yy < foot - 6)] = c
+        d = np.hypot((self.xx - x) * 1.2, self.yy - foot + 8) / r_ + 0.12 * np.sin(self.xx * 0.9) + 0.1 * np.sin(self.xx * 0.4 + self.yy * 0.5)
+        self.img[mouth] = np.select([d[..., None] < 0.45, d[..., None] < 0.85, d[..., None] < 1.25, d[..., None] < 1.6], [rgb("ffe9a0"), rgb("ffb63e"), rgb("dd6a1a"), rgb("8f2c0e")], rgb("42130a"))[mouth]
+        self.tint(mouth & (np.abs(self.xx - x) % 7 == 3), w[0], 1.0)
+        self.tint(mouth & ((foot - self.yy) % 12 == 2), w[0], 1.0)
+        for d_ in range(0, 28):
+            wide = r_ + d_ // 3
+            self.tint(self.floor & (self.yy == foot + d_) & (np.abs(self.xx - x) < wide), glow, 0.12 * (1 - d_ // 7 * 7 / 30))
+
+    def girders(self):
+        """Steel beams for sides, and toward us a walk with a rail over struts."""
+        w, g = self.t["wall"], self.t["gold"]
+        for x in (self.x0 - N, self.x1):
+            for i, c in enumerate((0, 4, 5, 3, 2, 1, 1, 1, 1, 1, 2, 3, 4, 3, 2, 0)):
+                self.rect(x + i, self.y0, 1, self.y1 - self.y0, w[c])
+            for y in range(self.y0, self.y1 - 10, 16):
+                self.line(x + 4, y, x + 11, y + 15, w[4])
+                self.line(x + 11, y, x + 4, y + 15, w[3])
+                self.rect(x + 1, y, 14, 1, w[0])
+        foot, lo, hi = self.y1, self.x0 - N, self.x1 + N
+        self.rect(lo, foot, hi - lo, 1, w[0])
+        self.stripes(lo, foot + 1, hi - lo, 4)
+        for d, c in enumerate((0, 5, 4, 3, 2, 2, 1, 0)):
+            self.rect(lo, foot + 5 + d, hi - lo, 1, w[c])
+        for x in range(lo + 6, hi, 12):
+            self.rect(x, foot + 9, 2, 1, w[5])
+        for x in range(lo + 16, hi - 8, 64):
+            for d in range(13, 46):
+                k = 1.0 - (d - 13) // 8 * 8 / 40.0
+                for i, c in enumerate((0, 4, 3, 3, 2, 1, 0)):
+                    self.rect(x + i, foot + d, 1, 1, w[c], k)
+            for q in range(24):
+                for side in (-1, 1):
+                    self.rect(x + 3 + side * (4 + q), foot + 37 - q, 1, 3, w[2], 0.8)
+        for x in (lo + 8, hi - 8):
+            for y in (self.y0 - 4, self.y1 + 4):
+                self.disc(x, y, 12, w[0])
+                self.disc(x, y, 11, w[3])
+                self.disc(x - 1, y - 1, 9, w[4])
+                self.disc(x, y, 8, w[2])
+                for i in range(6):
+                    self.disc(x + math.cos(i * math.tau / 6) * 5.5, y + math.sin(i * math.tau / 6) * 5.5, 1, g[2])
+
+    # --- the orbit ---
+
+    def planet(self):
+        """Stars, and the world the platform hangs over: its lit edge behind us, its clouds under us."""
+        for i in range(1300):
             x, y = int(self.rng.integers(3, self.w - 3)), int(self.rng.integers(3, self.h - 3))
-            col = ramp("3c4c7c 6f86c0 b4caf4 ffffff")[min(3, int(self.rng.exponential(0.9)))]
-            self.img[y, x] = col
-            if self.rng.random() < 0.05:
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    self.img[y + dy, x + dx] = col * 0.6
-        for x, y, r in ((self.x0 - 100, self.y0 - 60, 26), (self.x1 + 130, self.y1 + 40, 40)):
-            self.disc(x, y, r + 1, rgb("0c1024"))
-            self.disc(x, y, r, rgb("4c6298"))
-            self.disc(x - r * 0.15, y - r * 0.15, r * 0.82, rgb("6f8ac0"))
-            self.disc(x - r * 0.3, y - r * 0.3, r * 0.5, rgb("9db6e0"))
-            for q in range(7):
-                a, d = self.rng.random() * 6.3, self.rng.random() * r * 0.7
-                self.disc(x + math.cos(a) * d, y + math.sin(a) * d, self.rng.integers(2, max(3, r // 6)), rgb("536aa2"))
+            self.img[y, x] = ramp("33385a 6870a0 b4bcec ffffff")[min(3, int(self.rng.exponential(0.9)))]
+        px, py, r_ = self.cx + 60, self.y0 + 380, 490
+        dx, dy = self.xx - px, self.yy - py
+        d = np.hypot(dx, dy)
+        bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[self.yy % 4, self.xx % 4] / 16.0
+        for wide, col in ((26, "121a38"), (16, "1b2c58"), (8, "2c5288"), (3, "68a8d8")):
+            self.img[(d < r_ + wide) & (d + bayer * 6 < r_ + wide)] = rgb(col)
+        ball = d < r_
+        # Bands and storms, darker away from the light, which comes from above on the left.
+        warp = self.noise(26) * 16 + self.noise(9) * 5
+        band = np.sin((dy + dx * 0.22 + warp) / 23.0) + 0.55 * np.sin((dy + dx * 0.22 + warp * 0.6) / 9.5 + 2)
+        lit = 1.0 - ((dx * 0.35 + dy * 0.94) / r_ + 1) * 0.5
+        tone = np.floor((band * 0.55 + 1.6) + bayer * 0.45).clip(0, 3).astype(int)
+        cols = np.array(ramp("20213f 2c3058 3e4474 5a6092"))[tone]
+        k = (np.floor((lit * 1.15 + bayer * 0.1) * 8) / 8).clip(0.14, 1.0)[..., None]
+        self.img[ball] = (self.void * (1 - k) + cols * k)[ball]
+        edge = ball & (d > r_ - 5)
+        self.img[edge] = (self.img * 0.55 + rgb("8fc8ee") * 0.45 * k)[edge]
+        for x, y, q in ((self.x0 - 96, self.y0 - 40, 15), (self.x1 + 150, self.y0 + 30, 24)):  # its moons
+            self.disc(x, y, q, rgb("3c4262"))
+            self.disc(x - q * 0.18, y - q * 0.18, q * 0.8, rgb("646c94"))
+            self.disc(x - q * 0.34, y - q * 0.34, q * 0.45, rgb("949cc4"))
+            for i in range(4):
+                a, e = self.rng.random() * 6.3, self.rng.random() * q * 0.6
+                self.disc(x + math.cos(a) * e, y + math.sin(a) * e, max(1, q // 8), rgb("4a5074"))
+
+    def orbit(self):
+        """Six-sided plates of dark metal with light in some of the seams, and the chart of an orbit in the middle."""
+        w, g = self.t["wall"], self.t["gold"]
+        x, y = np.abs(self.xx + 0.5 - self.cx), self.yy - self.y0 + 0.0
+        s = 15.0  # half of a plate across
+        rows = s * 1.7321
+        q1x, q1y = np.round(x / (2 * s)), np.round(y / (2 * rows))
+        a = np.stack([q1x * 2 * s, q1y * 2 * rows])
+        b = np.stack([(np.floor(x / (2 * s)) + 0.5) * 2 * s, (np.floor(y / (2 * rows)) + 0.5) * 2 * rows])
+        first = np.hypot(x - a[0], y - a[1]) < np.hypot(x - b[0], y - b[1])
+        mid = np.where(first, a, b)
+        hx, hy = np.abs(x - mid[0]), np.abs(y - mid[1])
+        rim = s - np.maximum(hx, hx * 0.5 + hy * 0.866)
+        key = (mid[0] * 7.3 + mid[1] * 13.7).astype(int)
+        base = rgb(self.t["floor"])
+        col = base * np.array([1.0, 0.95, 1.05, 0.98, 0.91])[key % 5][..., None]
+        col = np.where((rim < 1.0)[..., None], base * 0.55, np.where(((rim < 2.0) & (y < mid[1]))[..., None], base * 1.22, col))
+        col = np.where(((key % 11 == 0) & (rim > 3.5) & (rim < 4.8))[..., None], base * 0.74, col)
+        col = np.where(((key % 13 == 0) & (np.hypot(hx, hy) < 4) & ((self.yy % 2) == 0))[..., None], base * 0.65, col)
+        col = np.where(((key % 17 == 0) & (rim < 1.0))[..., None], g[1] * 0.75, col)
+        self.img[self.floor] = col[self.floor]
+        for r_, c, al in ((94, g[0], 0.9), (72, g[1], 0.6), (54, w[0], 0.9), (52, g[1], 0.9), (50, w[0], 0.9)):
+            self.ring(self.cx, self.cy, r_, c, al)
+        self.disc(self.cx, self.cy, 49, base * 0.8)
+        self.lay("deck_seal", "seal", 2, self.cx - 48, self.cy - 48)
+        for i in range(60):
+            t = i * math.tau / 60
+            far = 78 if i % 5 == 0 else 75
+            self.line(self.cx + math.cos(t) * 72, self.cy + math.sin(t) * 72, self.cx + math.cos(t) * far, self.cy + math.sin(t) * far, g[1], 0.6)
+        for r_, t, q in ((72, 0.6, 4), (72, 3.74, 4), (94, 2.6, 5), (94, 5.74, 5)):
+            px, py = self.cx + math.cos(t) * r_, self.cy + math.sin(t) * r_
+            self.disc(px, py, q + 1, w[0])
+            self.disc(px, py, q, g[1])
+            self.disc(px - 1, py - 1, q * 0.5, g[2])
+        for px in self.both(self.x0 + 15 * N):
+            self.rect(px - 2, self.y0 + 4, 5, self.y1 - self.y0 - 8, w[0], 0.7)
+            self.rect(px - 1, self.y0 + 6, 3, self.y1 - self.y0 - 12, g[1], 0.35)
+            self.rect(px, self.y0 + 6, 1, self.y1 - self.y0 - 12, g[2], 0.75)
+
+    def rim(self):
+        """The platform's edge: a low rail of light between pylons behind, and engines burning under the front."""
+        w, g, glow = self.t["wall"], self.t["gold"], self.t["glow"]
+        lo, hi, top, foot = self.x0 - N, self.x1 + N, self.y0, self.y1
+        for d, c in enumerate((0, 5, 4, 3, 2, 2, 1, 0)):
+            self.rect(lo + 6, top - 8 + d, hi - lo - 12, 1, w[c])
+        for x in (lo, self.x1):
+            for i, c in enumerate((0, 5, 4, 3, 3, 2, 2, 2, 2, 2, 2, 3, 1, 0, 2, 0)):
+                self.rect(x + (i if x == lo else N - 1 - i), top - 4, 1, foot - top + 8, w[c])
+            for y in range(top + 10, foot - 6, 22):
+                self.rect(x + 6, y, 4, 10, w[0])
+                self.rect(x + 7, y + 1, 2, 8, g[2])
+        for y, a in ((top - 17, 0.9), (top - 13, 0.5)):  # the rail behind
+            self.rect(lo + 8, y - 1, hi - lo - 16, 3, g[1], a * 0.4)
+            self.rect(lo + 8, y, hi - lo - 16, 1, g[3], a)
+        for x in sorted({q for i in range(6) for q in self.both(self.x0 + i * 63 - 4)}):
+            high = 40 if round(abs(x - self.cx) / 63) % 2 else 28
+            for i, c in enumerate((0, 3, 5, 4, 2, 1, 0)):
+                self.rect(x - 3 + i, top - high, 1, high - 3, w[c])
+            self.rect(x - 6, top - 8, 13, 6, w[0])
+            self.rect(x - 5, top - 7, 11, 2, w[4])
+            self.rect(x - 5, top - 5, 11, 2, w[2])
+            for q, al in ((9, 0.1), (6, 0.16)):
+                self.disc(x, top - high - 2, q, glow, al)
+            self.disc(x, top - high - 2, 4, w[0])
+            self.disc(x, top - high - 2, 3, g[2])
+            self.disc(x - 1, top - high - 3, 1, rgb("ffffff"))
+        for side in (-1, 1):  # two dishes that listen
+            x, y = self.cx + side * 205, top - 34
+            self.rect(x - 2, y + 6, 5, 24, w[0])
+            self.rect(x - 1, y + 6, 2, 24, w[4])
+            self.disc(x, y, 17, w[0])
+            self.disc(x, y, 16, w[3])
+            self.disc(x + side * 2, y - 2, 13, w[1])
+            self.disc(x + side * 3, y - 3, 10, w[2])
+            self.line(x, y, x + side * 12, y - 12, w[5])
+            self.disc(x + side * 12, y - 12, 2, g[3])
+        for d, c in enumerate((0, 5, 4, 3, 1, 0, 3, 3, 2, 2, 2, 2, 1, 1, 0)):
+            self.rect(lo + max(0, d - 6), foot + d, hi - lo - 2 * max(0, d - 6), 1, w[c])
+        for x in range(lo + 12, hi - 8, 16):
+            self.rect(x, foot + 8, 8, 2, w[0])
+            if (x // 16) % 3 == 0:
+                self.rect(x + 1, foot + 8, 6, 1, g[2])
+        for x in sorted({q for i in range(5) for q in self.both(self.cx - i * 78)}):
+            for d in range(15, 30):
+                wide = 12 + (d - 15) // 3
+                for i in range(-wide, wide + 1):
+                    c = w[0] if abs(i) == wide else w[4] if i < -wide * 0.4 else w[2] if i < wide * 0.4 else w[1]
+                    self.rect(x + i, foot + d, 1, 1, c)
+            self.rect(x - 16, foot + 30, 33, 1, w[0])
+            for d in range(31, 58):
+                wide = int(13 * (1 - (d - 31) / 30.0))
+                self.rect(x - wide, foot + d, wide * 2 + 1, 1, g[1], 0.6)
+                if wide > 4:
+                    self.rect(x - wide // 2, foot + d, wide | 1, 1, g[3], 0.8)
+        for x in (self.x0 + 8, self.x1 - 8):  # crystals in their sockets on the corner cells
+            for y in (top + 10, foot - 6):
+                self.disc(x, y, 8, w[0])
+                self.disc(x, y, 7, w[3])
+                self.disc(x, y, 5, w[0])
+                for d in range(20):
+                    wide = 4 if d < 12 else 3 if d < 15 else 2 if d < 18 else 1
+                    for i in range(-wide, wide + 1):
+                        c = rgb("12324a") if abs(i) == wide else ramp("2f86a8 62c4dc c8f8ff")[2 if i == -1 else 1 if i < 1 else 0]
+                        self.rect(x + i, y - d, 1, 1, c)
 
     def paint(self):
-        {"nave": self.hull, "cloister": self.garden, "foundry": self.lava, "observatory": self.sky}[self.name]()
-        self.plates()
-        if self.name != "observatory":
-            getattr(self, self.name)()
-        self.inlay()
-        if self.name == "observatory":
-            self.observatory()
-        self.wall()
-        self.sides()
-        if self.name == "cloister":
-            self.ivy()
-        self.shades()
+        steps = {
+            "nave": ("hull", "plates", "nave", "inlay", "wall", "sides", "shades"),
+            "grove": ("forest", "grove", "thicket"),
+            "foundry": ("works", "plates", "foundry", "inlay", "machines", "girders", "shades"),
+            "orbit": ("planet", "orbit", "rim"),
+        }
+        for step in steps[self.name]:
+            getattr(self, step)()
         out = np.clip(np.round(self.img), 0, 255).astype(np.uint8)
         path = os.path.join(ROOT, "art", "rich", "maps", "arena_%s.png" % self.name)
         Image.fromarray(out).quantize(256, dither=Image.Dither.NONE).save(path, optimize=True)

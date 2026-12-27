@@ -32,11 +32,11 @@ It writes, and nothing here is edited by hand:
 python3 -I tools/maps/arenas.py [name...]     # four seconds each; needs numpy, scipy and Pillow
 ```
 
-| Arena | Back wall | Floor | Outside |
+| Arena | Behind | Floor | Outside |
 |---|---|---|---|
-| `nave` | stained glass and red banners | a worn red runner | the hull of a squad run |
-| `cloister` | open arches under ivy | lawns and moss | a garden at night |
-| `foundry` | furnaces, pipes and gauges | grates over embers | slag |
-| `observatory` | blue glass and star banners | a brass chart of the sky, rime, ice | stars |
+| `nave` | a gothic wall: stained glass, red banners, torches | a squad run's plates, a worn red runner | the hull of a squad run |
+| `grove` | a wood: trunks, bushes, boulders | trodden earth, grass, a ring of old stones | tree tops |
+| `foundry` | machines of all heights: smelters, tanks, stacks, wheels | plates, grates over embers | a dark hall of pipes and wheels |
+| `orbit` | a rail of light between pylons | six-sided plates, the chart of an orbit | a planet and stars |
 
-The floor is a squad run's plates, seals and marks, recoloured by the tones of each theme (`THEMES`). To keep to: units must stand out, so floors are dark and pale of colour; the same from both sides, so everything is laid with its mirror image; no prop where somebody can walk. **A new one** is an entry in `THEMES`, a method for its floor and one for its surroundings, and its name, colour and motes in `view/arena.gd`.
+Each is a list of steps in `paint`, and **each has a shape of its own, not only colours**: no two share a wall. To keep to: units must stand out, so floors are dark and pale of colour; the same room for both sides; no prop where somebody can walk (only the four corner cells are closed). **A new one** is an entry in `THEMES`, its steps, and its name, colour and motes in `view/arena.gd`.
