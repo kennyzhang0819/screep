@@ -47,6 +47,7 @@ func _initialize() -> void:
 		check_fight_rules()
 		check_waves()
 		check_strongholds()
+		check_ahead()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -326,6 +327,19 @@ func check_strongholds() -> void:
 	c = Clash.new()
 	c.open(a_town("marshal", range(16).map(func(i: int) -> Array: return [i, "bear", 3])), a_town("marshal", []), 1)
 	expect(c.finish() == 1 and c.left() > 0.0, "a great army takes the base (%.0f s left)" % c.left())
+
+
+## When the time is up the bases decide, and the middle only between equals.
+func check_ahead() -> void:
+	var c := a_clash(a_town("marshal", []), a_town("marshal", []), 1.0)
+	expect(c.ahead() == 0, "nobody is ahead at first")
+	c.sides[1].holds = true
+	expect(c.ahead() == -1, "between equal bases the middle decides")
+	c.sides[1].core.hp -= 1.0
+	expect(c.ahead() == 1, "a base that was hit counts for more")
+	c.sides[0].core.hp -= 2.0
+	expect(c.ahead() == -1, "and whose lost more is behind")
+	expect(c.finish() == -1 and c.left() == 0.0, "which is how it ends")
 
 
 ## Everybody in the pool comes out of a house and takes part.

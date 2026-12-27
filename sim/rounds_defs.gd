@@ -5,10 +5,10 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 4 # of the rules: a saved town of another version is not fought
+const VERSION := 5 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
-const FIGHT := 90.0 # then whoever holds the middle has won
+const FIGHT := 90.0 # then whoever is ahead has won (sim/clash.gd)
 const LAND := "arena"
 const WAVE := 15.0 # from one wave to the next, the first at once, for both sides
 const WAVES := 6

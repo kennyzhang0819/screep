@@ -226,9 +226,9 @@ func _draw_fight() -> void:
 	var c := Vector2(roundf(v.screen.get_center().x), v.screen.position.y + 30)
 	var left: float = v.duel.left()
 	Ui.float_text(ui, c, str(ceili(left)), 2.0, Ui.TEXT if left > 10.0 else LIFE.lightened(0.2))
-	# Whose the middle is: they win if it stays so.
-	var ours: bool = v.m.holds
-	if ours or v.m.rival.holds:
+	var ahead: int = v.duel.ahead() * (1 if v.m.seat == 0 else -1)
+	if ahead != 0:
+		var ours := ahead > 0
 		var col: Color = v.SELECT if ours else v.THEIRS
 		Ui.float_text(ui, c + Vector2(0, 32), "Ahead" if ours else "Behind", Ui.BODY, col.lightened(0.2))
 	for i in 2:

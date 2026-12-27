@@ -1,6 +1,6 @@
 extends "res://sim/duel.gd"
 ## The fight of a round: two saved towns for R.FIGHT seconds, with no commands from anybody. It is won by bringing down the
-## other base, or by holding the middle when the time is up. The same two towns and seed always end the same way.
+## other base, or by being ahead when the time is up. The same two towns and seed always end the same way.
 
 const ClashSide := preload("res://sim/clash_side.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -40,12 +40,21 @@ func wave_in() -> float:
 	return sides[0].waves * R.WAVE - float(tick) / D.TICK_HZ if sides[0].waves < R.WAVES else -1.0
 
 
+## Who would win if the time were up: 1 the left side, -1 the right one, 0 nobody. Whose base has lost less, and between
+## equals whoever holds the middle.
+func ahead() -> int:
+	var by: float = sides[0].core.hp - sides[1].core.hp
+	if by != 0.0:
+		return 1 if by > 0.0 else -1
+	return 1 if sides[0].holds else -1 if sides[1].holds else 0
+
+
 func _judge() -> void:
 	var down: Array = sides.map(func(s: Mission) -> bool: return s.core.hp <= 0.0)
 	if down[0] or down[1]:
 		result = 0 if down[0] and down[1] else 1 if down[1] else -1
 	elif left() <= 0.0:
-		result = 1 if sides[0].holds else -1 if sides[1].holds else 0
+		result = ahead()
 	else:
 		return
 	decided = true
