@@ -13,6 +13,9 @@ const Auto := preload("res://sim/mission_auto.gd")
 
 const LOOKS := 8 # ticks between two looks at whether a body can cut a corner
 const NEAR_ENOUGH := 0.36 # square of how close to a corner a body turns to the next one
+const STRETCH := 16 # steps of a line that are looked at together
+const NOBODY := {}
+const FADES := ["expose_t", "pin", "stasis", "lift"] # seconds a stand-in may carry, that run out
 const IDS := 1000000 # ids of one side, so that no two bodies of a match share one
 const FIXED := ["lift", "abduct", "dominate", "devour"] # abilities that take one body and cannot take a building
 
@@ -42,6 +45,7 @@ var alone := false # whether a hero with nobody left before him goes on by himse
 var clock := 0.0 # seconds since the match began
 
 var shades := {} # id -> the stand-in for that body of the other side, hidden ones too
+var _grips := {} # the other side's `shades`: ours, as it has them
 var _rival: WeakRef
 var rival: RefCounted: # the other side
 	get: return _rival.get_ref() if _rival != null else null
@@ -60,6 +64,7 @@ func begin(commander: String, at := 0, mission := M.FIRST_MISSION, game_seed := 
 	seat = at
 	ahead = Vector2.RIGHT if seat == 0 else Vector2.LEFT
 	_next_id = 1 + seat * IDS
+	bugs_walk = false
 	rng.seed = game_seed * 2 + seat
 	kills = 0
 	copper = who.start.copper
@@ -82,6 +87,7 @@ func sent_out(_t: Dictionary, _u: Dictionary) -> void:
 ## Once both sides are there.
 func meet(other: RefCounted) -> void:
 	_rival = weakref(other)
+	_grips = other.shades
 
 
 # --- the ground ---
@@ -213,14 +219,24 @@ func _clear_line(a: Vector2, b: Vector2, r := 0.0) -> bool:
 		return true
 	var n := int(a.distance_to(b) / 0.4) + 1
 	var side := (b - a).normalized().orthogonal() * r
-	for i in n + 1:
-		var p := a.lerp(b, float(i) / n)
-		var c := Vector2i(p.floor())
-		if not _open_cell(c):
-			return false
-		var k := c.x + c.y * size.x
-		if r > 0.0 and (_tight[k] == 1 or _beside[k] == 1) and not (_open_cell(Vector2i((p + side).floor())) and _open_cell(Vector2i((p - side).floor()))):
-			return false
+	var wide := size.x
+	var i := 0
+	while i <= n:
+		# Nothing can be in the way where no cell of the next stretch is tight.
+		var end := mini(i + STRETCH, n)
+		if i < end and _no_rock(a.lerp(b, float(i) / n), a.lerp(b, float(end) / n)):
+			i = end + 1
+			continue
+		for j in range(i, end + 1):
+			var p := a.lerp(b, float(j) / n)
+			var x := floori(p.x)
+			var y := floori(p.y)
+			var k := x + y * wide
+			if x < 0 or y < 0 or x >= wide or y >= size.y or ground[k] == 0 or _built[k] != 0:
+				return false
+			if r > 0.0 and (_tight[k] == 1 or _beside[k] == 1) and not (_open_cell(Vector2i((p + side).floor())) and _open_cell(Vector2i((p - side).floor()))):
+				return false
+		i = end + 1
 	return true
 
 
@@ -338,35 +354,38 @@ func _send_out(y: Dictionary) -> void:
 ## Brings every stand-in to where its body is now.
 func watch() -> void:
 	bugs = []
-	for list: Array in [rival.units, rival.turrets]:
+	var other := rival
+	for list: Array in [other.units, other.turrets]:
 		for x: Dictionary in list:
-			var b: Dictionary = shades.get(x.id, {})
+			var id: int = x.id
+			var b: Dictionary = shades.get(id, NOBODY)
 			if b.is_empty():
-				b = {"id": x.id, "kind": x.kind, "pos": x.pos, "was": x.pos, "seen_at": x.pos, "hp": x.hp, "max_hp": x.max_hp, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1,
+				b = {"id": id, "kind": x.kind, "pos": x.pos, "was": x.pos, "seen_at": x.pos, "hp": x.hp, "max_hp": x.max_hp, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1,
 					"taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": true, "body": x}
-				shades[x.id] = b
-			var unit: bool = x.has("rank")
-			b.pos = x.pos
-			b.seen_at = x.pos
+				shades[id] = b
+			var at: Vector2 = x.pos
+			b.pos = at
+			b.seen_at = at
 			b.hp = x.hp
 			b.max_hp = x.max_hp
 			b.aim = x.aim
-			if unit:
+			if x.has("rank"):
 				b.was = x.was
 				b.target = x.target
 				b.biting = not x.walking # one that stands is a wall, one that walks gives way
-				if rival.hidden(x) and not _spots(x):
-					_ids.erase(x.id)
+				if (x.veil > 0.0 or x.moded or x.has("form") or _born(x.kind)[3]) and other.hidden(x) and not _spots(x):
+					_ids.erase(id)
 					continue
 			bugs.append(b)
-			_ids[x.id] = b
+			_ids[id] = b
 
 
 ## Whether somebody of ours stands so near one that hides that it is seen.
 func _spots(x: Dictionary) -> bool:
+	var at: Vector2 = x.pos
 	for list: Array in [units, turrets]:
 		for u: Dictionary in list:
-			if u.pos.distance_squared_to(x.pos) < M.SPOTTED * M.SPOTTED:
+			if at.distance_squared_to(u.pos) < M.SPOTTED * M.SPOTTED:
 				return true
 	return false
 
@@ -392,7 +411,7 @@ func _wear_off() -> void:
 		b.slow_t -= DT
 		b.taunt_t -= DT
 		b.bound = false
-		for k: String in ["expose_t", "pin", "stasis", "lift"]:
+		for k: String in FADES:
 			if b.has(k):
 				b[k] -= DT
 		if b.stun > 0.0:
@@ -405,7 +424,7 @@ func _wear_off() -> void:
 
 ## The other side's hold on a body of ours.
 func _grip(id: int) -> Dictionary:
-	return rival.shades.get(id, {}) if rival != null else {}
+	return _grips.get(id, NOBODY)
 
 
 func _held(u: Dictionary) -> bool:
@@ -559,8 +578,10 @@ func forget() -> void:
 				_ids.erase(id)
 
 
+## The land of a match has no crystal and no high ground, which the squad would look for here.
 func reach(u: Dictionary, s: Dictionary) -> float:
-	return super(u, s) + Knacks.reach(self, u, s)
+	var far: float = s.range + boon(u, "range") if u.has("boon") else s.range
+	return far + Knacks.reach(self, u, s) if u.has("stand") else far
 
 
 func fed(u: Dictionary) -> float:

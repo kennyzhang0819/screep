@@ -30,6 +30,9 @@ A match runs two sims of the squad on a land of 168 by 19 cells, each with the o
 - The ground is one picture, painted beforehand.
 - Bodies find their way with the engine's own A* (`AStarGrid2D`) and keep it (`lead` in `sim/mission.gd`).
 - Each side pushes only its own bodies apart; the other's count as resting (`_dozes`).
+- The other side's bodies never move here (`bugs_walk` is false), so what stops them is not worked out, and those too far off to touch anybody of ours are left out of pushing (`_span`).
+- A long line is looked at in stretches, and one with no tight cell in its box is clear at once (`_clear_line`).
+- A change that should only be faster is proved with `tools/lab/lab.py same` (docs/balance-lab.md): it plays a varied set of fights on both versions and compares the state all along.
 - Drawing goes from one side to the other for every body where they mix, so all that depends on whose they are is kept for each side (`PART` in `view/mission_view.gd`).
 
 ## What is left

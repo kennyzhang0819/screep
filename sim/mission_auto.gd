@@ -16,14 +16,7 @@ const LEAST := 3 # enemies together that are worth an ability
 
 
 static func act(sim: RefCounted) -> void:
-	var front := INF # how far those who fight still have to go: the least of it
-	var lead := {}
-	for u: Dictionary in sim.units:
-		if fights(u) and not _leads(sim, u) and out(sim, u):
-			var left: float = u.pos.distance_squared_to(sim.theirs())
-			if left < front:
-				front = left
-				lead = u
+	var lead := _first(sim) if _somebody_follows(sim) else {}
 	for u: Dictionary in sim.units.duplicate():
 		if (sim.tick + u.id) % THINK != 0 or u.hp <= 0.0 or u.has("led") or u.shift > 0.0 or u.has("reel"):
 			continue
@@ -41,6 +34,29 @@ static func act(sim: RefCounted) -> void:
 				sim.order([u.id], "attack_move", sim.goal(u))
 		else:
 			_follow(sim, u, lead)
+
+
+## Whether anybody who thinks this tick goes behind the first of the army.
+static func _somebody_follows(sim: RefCounted) -> bool:
+	var tick: int = sim.tick
+	for u: Dictionary in sim.units:
+		if (tick + u.id) % THINK == 0 and (not fights(u) or _leads(sim, u)):
+			return true
+	return false
+
+
+## The first of the army: of those who fight and are on their way, the one with the least left to go.
+static func _first(sim: RefCounted) -> Dictionary:
+	var front := INF
+	var lead := {}
+	var goal: Vector2 = sim.theirs()
+	for u: Dictionary in sim.units:
+		if fights(u) and not _leads(sim, u) and out(sim, u):
+			var left: float = u.pos.distance_squared_to(goal)
+			if left < front:
+				front = left
+				lead = u
+	return lead
 
 
 ## Buildings may stand anywhere, so a town can shut its own troops in. Whoever is caught inside steps over the houses.
@@ -69,10 +85,17 @@ static func _gather(sim: RefCounted, u: Dictionary) -> void:
 	sim.order([u.id], "attack_move", sim.room_point(0, at))
 
 
+static var _fighters := {} # kind -> fights
+
+
 ## Whether a kind goes in front: it has a weapon, now or once it has set up.
 static func fights(u: Dictionary) -> bool:
-	var s := D.stats(u.kind)
-	return D.armed(s) or s.role != "heal" and D.armed(D.stats(u.kind, true))
+	var got: Variant = _fighters.get(u.kind)
+	if got == null:
+		var s := D.stats(u.kind)
+		got = D.armed(s) or s.role != "heal" and D.armed(D.stats(u.kind, true))
+		_fighters[u.kind] = got
+	return got
 
 
 ## Whether this is the commander's hero, who never goes alone.

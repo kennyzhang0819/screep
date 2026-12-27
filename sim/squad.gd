@@ -32,6 +32,7 @@ const STRIDE := 0.2 # tiles between two points of a way round solid allies
 const ROUND_STEPS := 120 # the longest such way, in strides
 const HUG := 0.03 # overlap at which a unit walks round a solid one: too little to be pushed off its way
 const SOLID_SLOP := 0.06 # and how far they ever may where one is solid to the other
+const ASIDE := 0.25 # tiles between two bodies that are no business of each other
 const CROWD := 0.85 # bugs in a pack squeeze this close to each other
 const SHOT_SPEED := 14.0
 const SIGHT_MOST := 12.0 # tiles, more than any bug looks for prey
@@ -527,8 +528,11 @@ func near(at: Vector2, r: float) -> Array:
 	hi = hi.min(size - Vector2i.ONE)
 	# A wide search is cheaper over the bug list than over the cells it covers.
 	if (hi.x - lo.x + 1) * (hi.y - lo.y + 1) > bugs.size():
+		var most := r + _broadest()
 		for b: Dictionary in bugs:
-			if b.hp > 0.0 and b.pos.distance_to(at) <= r + D.BUGS[b.kind].r:
+			var p: Vector2 = b.pos
+			var d := at.distance_to(p)
+			if d <= most and b.hp > 0.0 and d <= r + D.BUGS[b.kind].r:
 				out.append(b)
 		return out
 	if _bucket.is_empty():
@@ -541,6 +545,20 @@ func near(at: Vector2, r: float) -> Array:
 				if b.hp > 0.0 and b.pos.distance_to(at) <= r + D.BUGS[b.kind].r:
 					out.append(b)
 	return out
+
+
+static var _kinds := 0 # of bugs, when _breadth was last looked up
+static var _breadth := 0.0
+
+
+## The radius of the widest bug there is.
+static func _broadest() -> float:
+	if _kinds != D.BUGS.size():
+		_kinds = D.BUGS.size()
+		_breadth = 0.0
+		for k: String in D.BUGS:
+			_breadth = maxf(_breadth, D.BUGS[k].r)
+	return _breadth
 
 
 ## The bugs near `at` that a blow of a unit with stats `s` can harm: none in the air if it is grounded.
@@ -784,12 +802,12 @@ func rolling(u: Dictionary) -> bool:
 static var _borns := {} # kind -> _born
 
 
-## What a kind is outside its mode, asked many times a tick: [under, mingle, stride, hidden].
+## What a kind is outside its mode, asked many times a tick: [under, mingle, stride, hidden, root, mobile].
 static func _born(kind: String) -> Array:
 	var got: Variant = _borns.get(kind)
 	if got == null:
 		var p: Dictionary = D.stats(kind).get("passive", {})
-		got = [bool(p.get("under", false)), bool(p.get("mingle", false)), bool(p.get("stride", false)), bool(p.get("hidden", false))]
+		got = [bool(p.get("under", false)), bool(p.get("mingle", false)), bool(p.get("stride", false)), bool(p.get("hidden", false)), has_trait(D.stats(kind), "root"), bool(p.get("mobile", false))]
 		_borns[kind] = got
 	return got
 
@@ -2083,9 +2101,11 @@ func _keep_in_rooms() -> void:
 				u.room = room_at(u.pos)
 				u.last = u.pos
 			continue
-		if room_at(u.pos) != u.room:
+		var here := room_at(u.pos)
+		if here != u.room:
 			u.pos = clamp_to_room(u.room, u.pos, 0.02)
-		if room_at(u.pos) == u.room:
+			here = room_at(u.pos)
+		if here == u.room:
 			u.last = u.pos
 		else:
 			u.pos = u.last
@@ -2103,14 +2123,16 @@ func _passives() -> void:
 		u.aura_charge = 0.0
 		u.aura_speed = 0.0
 		u.aura_heal = 0.0
-		if u.room >= 0 and not roots.has(u.room) and has_trait(ustats(u), "root"):
+		if (has_trait(ustats(u), "root") if u.moded or u.has("form") else _born(u.kind)[4]) and u.room >= 0 and not roots.has(u.room):
 			roots[u.room] = u.id
 	var hatched: Array = []
+	var mends := perk("regen")
 	var places := PackedVector2Array() # where the units are, once someone with an aura asks
 	for u: Dictionary in units:
 		var s := ustats(u)
 		var p: Dictionary = s.get("passive", {})
-		_grow_bark(u)
+		if u.max_bark > 0.0:
+			_grow_bark(u)
 		u.stim -= DT
 		u.dash -= DT
 		u.dash_cd -= DT
@@ -2197,9 +2219,9 @@ func _passives() -> void:
 				go = near(u.pos, a.get("radius", 2.0)).size() >= D.AUTO.crowd and u.hp > a.get("cost", 0.0) * 3.0
 			if go:
 				_use(u, u.pos)
-		if u.hp < u.max_hp:
-			u.hp = minf(u.max_hp, u.hp + u.max_hp * perk("regen") * DT)
-		if u.room >= 0 and u.room < rooms.size() and u.hp < u.max_hp:
+		if mends != 0.0 and u.hp < u.max_hp:
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * mends * DT)
+		if u.hp < u.max_hp and u.room >= 0 and u.room < rooms.size():
 			for at: Vector2 in rooms[u.room].shrines:
 				if u.pos.distance_to(at) <= D.FEATURES.shrine.radius:
 					u.hp = minf(u.max_hp, u.hp + u.max_hp * D.FEATURES.shrine.heal * DT)
@@ -2355,11 +2377,12 @@ func _held(_u: Dictionary) -> bool:
 
 
 func _move_units() -> void:
+	var refill: float = D.ENERGY.regen / (1.0 - perk("cooldown"))
 	for u: Dictionary in units:
 		var s: Dictionary = ustats(u)
 		u.cd -= DT
 		u.ab -= DT * (1.0 + u.aura_charge)
-		u.energy = minf(D.ENERGY.max, u.energy + D.ENERGY.regen / (1.0 - perk("cooldown")) * (1.0 + u.aura_charge) * DT)
+		u.energy = minf(D.ENERGY.max, u.energy + refill * (1.0 + u.aura_charge) * DT)
 		u.brace -= DT
 		u.firing = false
 		u.walking = false
@@ -2495,7 +2518,7 @@ func _move_units() -> void:
 		elif o.type in ["move", "attack_move"]:
 			_next_order(u)
 	for u: Dictionary in units:
-		if u.walking and not u.order.type in ["attack", "attack_own"]:
+		if u.walking and (u.moded or u.has("form") or _born(u.kind)[5]) and not u.order.type in ["attack", "attack_own"]:
 			_fire_walking(u)
 		u.face = rotate_toward(u.face, u.aim, D.TURN * DT)
 		if not u.cargo.is_empty():
@@ -2576,16 +2599,19 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	var least: float = s.get("min", 0.0) # a sieged gun cannot hit bugs this close
 	# Keep the last target while it stays in sight; look again only now and then.
 	var keep: Dictionary = _ids.get(u.target, {})
-	if keep.has("slow") and keep.hp > 0.0 and not (s.role == "melee" and keep.get("lift", 0.0) > 0.0) and keep.pos.distance_to(u.pos) <= look + keep_r(keep) + ember_reach(u, s, keep) and keep.pos.distance_to(u.pos) >= least and (tick + u.id) % 8 != 0:
-		return keep
+	if (tick + u.id) % 8 != 0 and keep.has("slow") and keep.hp > 0.0 and not (s.role == "melee" and keep.get("lift", 0.0) > 0.0):
+		var gap: float = keep.pos.distance_to(u.pos)
+		if gap >= least and gap <= look + keep_r(keep) + (ember_reach(u, s, keep) if not embers.is_empty() else 0.0):
+			return keep
 	if keep.is_empty() and u.target != -1:
 		u.target = -1
 	elif u.target == -1 and (tick + u.id) % 2 != 0:
 		return {}
 	var best := {}
 	var bd := INF
-	var able := [D.can_hit(s, false), D.can_hit(s, true)]
-	for b: Dictionary in near(u.pos, look):
+	var about := near(u.pos, look)
+	var able := [D.can_hit(s, false), D.can_hit(s, true)] if not about.is_empty() else []
+	for b: Dictionary in about:
 		if not able[int(D.BUGS[b.kind].get("air", false))] or s.role == "melee" and b.get("lift", 0.0) > 0.0:
 			continue
 		var d: float = b.pos.distance_to(u.pos)
@@ -3137,27 +3163,39 @@ func _collide() -> void:
 	var cross := PackedFloat32Array() # how far a body gives way to the other side
 	var cap := PackedFloat32Array() # the most a body can be pushed in one tick
 	var sent := PackedByteArray() # 1 for a unit walking where it was told, 2 for an idle one, which lets it by
+	var front := _span() if not bugs_walk else Vector2(-INF, INF)
+	var left_out := PackedInt32Array() # how many bugs before each that is in
+	var gone := 0
 	for b: Dictionary in bugs:
+		var s: Dictionary = D.BUGS[b.kind]
+		if b.pos.x + s.r < front.x or b.pos.x - s.r > front.y:
+			gone += 1
+			continue
+		left_out.append(gone)
 		refs.append(b)
 		pos.append(b.pos)
-		rad.append(D.BUGS[b.kind].r)
+		rad.append(s.r)
 		wt.append(0.0 if b.get("stasis", 0.0) > 0.0 else 1.0)
-		side.append(4 if b.get("lift", 0.0) > 0.0 else 3 if D.BUGS[b.kind].get("air", false) else 0)
+		side.append(4 if b.get("lift", 0.0) > 0.0 else 3 if s.get("air", false) else 0)
 		doze.append(1 if _dozes(b) or b.get("pin", 0.0) > 0.0 else 0)
 		cross.append(0.0 if b.biting else 1.0)
 		sent.append(0)
-		cap.append(D.BUGS[b.kind].speed * DT * D.PUSH_SPEED)
+		cap.append(s.speed * DT * D.PUSH_SPEED)
+	var foes := refs.size()
 	for u: Dictionary in units:
+		var s: Dictionary = D.UNITS[u.kind]
+		var walks: bool = u.walking
+		var told: String = u.order.type
 		refs.append(u)
 		pos.append(u.pos)
-		rad.append(D.stats(u.kind).r)
+		rad.append(s.r)
 		wt.append(u.push * (0.4 if u.champion else 1.0))
 		side.append(3 if u.air else 4 if untouched(u) else 5 if strides(u) else 1)
 		doze.append(0)
-		cross.append(1.0 if u.walking and u.order.type != "hold" else 0.0)
-		var idle: bool = u.order.type == "stop"
-		sent.append(0 if u.order.type == "hold" or u.shift > 0.0 or D.stats(u.kind).speed <= 0.0 or idle == u.walking else 2 if idle else 1)
-		cap.append(D.stats(u.kind).speed * DT * D.PUSH_SPEED)
+		cross.append(1.0 if walks and told != "hold" else 0.0)
+		var idle := told == "stop"
+		sent.append(0 if told == "hold" or u.shift > 0.0 or s.speed <= 0.0 or idle == walks else 2 if idle else 1)
+		cap.append(s.speed * DT * D.PUSH_SPEED)
 	for t: Dictionary in turrets:
 		refs.append(t)
 		pos.append(t.pos)
@@ -3169,43 +3207,37 @@ func _collide() -> void:
 		sent.append(0)
 		cap.append(0.0)
 	var n := refs.size()
-	# Bodies sorted by map cell (a counting sort), so neighbours are a slice of `order`.
+	# The bodies in each map cell as a chain, the first in the lists first: all of them, and those that do not rest.
 	var cells := size.x * size.y
+	var wide := size.x
+	var last := size.x - 1
+	var low := size.y - 1
 	var cell := PackedInt32Array()
 	cell.resize(n)
-	var start := PackedInt32Array()
-	start.resize(cells + 1)
-	start.fill(0)
-	var top := size.y # the rows anybody is in: the others stay 0, which reads as empty
-	var bottom := 0
-	for i in n:
-		var c := Vector2i(pos[i].floor())
-		var y := clampi(c.y, 0, size.y - 1)
-		var k: int = clampi(c.x, 0, size.x - 1) + y * size.x
-		top = mini(top, y)
-		bottom = maxi(bottom, y)
+	var first := PackedInt32Array()
+	first.resize(cells)
+	first.fill(-1)
+	var next := PackedInt32Array()
+	next.resize(n)
+	var first_up := first.duplicate()
+	var next_up := next.duplicate()
+	for i in range(n - 1, -1, -1):
+		var k: int = clampi(floori(pos[i].x), 0, last) + clampi(floori(pos[i].y), 0, low) * wide
 		cell[i] = k
-		start[k + 1] += 1
-	for k in range(top * size.x, (bottom + 1) * size.x):
-		start[k + 1] += start[k]
-	var fill := start.duplicate()
+		next[i] = first[k]
+		first[k] = i
+		if doze[i] == 0:
+			next_up[i] = first_up[k]
+			first_up[k] = i
 	var move := PackedVector2Array()
 	move.resize(n)
 	move.fill(Vector2.ZERO)
-	var order := PackedInt32Array()
-	order.resize(n)
-	for i in n:
-		order[fill[cell[i]]] = i
-		fill[cell[i]] += 1
 
 	# How many cells round itself a body looks for others. The one that looks farther settles the pair.
 	var span := PackedByteArray()
 	span.resize(n)
 	for i in n:
 		span[i] = 1 if rad[i] <= 0.5 else ceili(rad[i] * 2.0)
-	var wide := size.x
-	var last := size.x - 1
-	var low := size.y - 1
 	for i in n:
 		var si: int = side[i]
 		if si == 4:
@@ -3215,12 +3247,17 @@ func _collide() -> void:
 		var cy: int = cell[i] / wide
 		var pi := pos[i]
 		var ri: float = rad[i]
-		var di: int = doze[i]
-		# The cells of a row lie side by side in `order`, so each row is one run of it.
+		# Two that rest have nothing to do with each other.
+		var heads := first_up if doze[i] == 1 else first
+		var links := next_up if doze[i] == 1 else next
+		var x0 := maxi(cx - by_far, 0)
+		var x1 := mini(cx + by_far, last)
 		for y in range(maxi(cy - by_far, 0), mini(cy + by_far, low) + 1):
-			var row := y * wide
-			for m in range(start[row + maxi(cx - by_far, 0)], start[row + mini(cx + by_far, last) + 1]):
-					var j: int = order[m]
+			for k in range(y * wide + x0, y * wide + x1 + 1):
+				var then := heads[k]
+				while then >= 0:
+					var j := then
+					then = links[j]
 					if span[j] > by_far or span[j] == by_far and j <= i:
 						continue
 					# Bodies may overlap by a hair, so a settled crowd stops nudging itself.
@@ -3230,12 +3267,12 @@ func _collide() -> void:
 					if len2 >= want * want:
 						continue
 					var sj: int = side[j]
-					if sj == 4 or (si != sj and (si >= 3 or sj >= 3)) or (di == 1 and doze[j] == 1):
+					if sj == 4 or (si != sj and (si >= 3 or sj >= 3)):
 						continue
 					if si == 1 and sj == 1 and rolling(refs[i]) != rolling(refs[j]):
 						continue
 					var len := sqrt(len2)
-					var push := (d / len if len > 0.0001 else Vector2(1, 0).rotated((i * 7 + j) * 0.7)) * (want - len) * D.SEPARATE
+					var push := (d / len if len > 0.0001 else Vector2(1, 0).rotated(((i + (left_out[i] if i < foes else gone)) * 7 + j + (left_out[j] if j < foes else gone)) * 0.7)) * (want - len) * D.SEPARATE
 					var wa: float = wt[i]
 					var wb: float = wt[j]
 					# Foes never shove each other: a standing unit is a wall to bugs, and a walking
@@ -3285,6 +3322,17 @@ func _collide() -> void:
 			_ease_off(refs[i], rad[i], cap[i] * 0.5, bug)
 
 
+## From where to where along the land our units reach with their bodies.
+func _span() -> Vector2:
+	var out := Vector2(INF, -INF)
+	for u: Dictionary in units:
+		var x: float = u.pos.x
+		var r: float = D.UNITS[u.kind].r
+		out.x = minf(out.x, x - r)
+		out.y = maxf(out.y, x + r)
+	return out
+
+
 ## Bodies are solid: whatever a crowd pushes, no bug ends a tick inside a unit or turret, and no unit
 ## that moved inside a bug, nor one that walked inside a turret or a unit told to hold. One that cannot be eased
 ## clear stays where it began the tick, so nothing squeezes through a gap it does not fit.
@@ -3296,7 +3344,7 @@ func _solid() -> void:
 	_whose.clear()
 	_bug_body.clear()
 	_widest = 1.0
-	var stand := _grid(cells) # what stops a bug
+	var stand := _grid(cells) if bugs_walk else [] # what stops a bug
 	var stop := _grid(cells) # what stops a walking unit
 	var foes := _grid(cells) # the bugs, all that stops a unit its own side pushes
 	var ahead: Array = [] # what stops a rolling one, filled when there is one
@@ -3306,21 +3354,28 @@ func _solid() -> void:
 	for i in units.size():
 		var u: Dictionary = units[i]
 		if not u.air and not untouched(u) and not strides(u):
-			mine[i] = _body(u, _radius(u), false)
-			_put(stand, mine[i])
+			mine[i] = _body(u, D.UNITS[u.kind].r, false)
+			if bugs_walk:
+				_put(stand, mine[i])
 			if u.push == 0.0:
 				_put(stop, mine[i])
 	for t: Dictionary in turrets:
 		var k := _body(t, _radius(t), false)
-		_put(stand, k)
+		if bugs_walk:
+			_put(stand, k)
 		_put(stop, k)
 	var theirs := PackedInt32Array()
 	theirs.resize(bugs.size())
 	theirs.fill(-1)
+	var front := (_span() if not bugs_walk else Vector2(-INF, INF)) + Vector2(-ASIDE, ASIDE)
 	for i in bugs.size():
 		var b: Dictionary = bugs[i]
-		if b.get("lift", 0.0) <= 0.0 and not D.BUGS[b.kind].get("air", false):
-			theirs[i] = _body(b, D.BUGS[b.kind].r, true)
+		var s: Dictionary = D.BUGS[b.kind]
+		if b.get("lift", 0.0) <= 0.0 and not s.get("air", false):
+			if b.pos.x + s.r < front.x or b.pos.x - s.r > front.y:
+				_widest = maxf(_widest, s.r)
+				continue
+			theirs[i] = _body(b, s.r, true)
 			_put(stop, theirs[i])
 			_put(foes, theirs[i])
 	for i in units.size():
@@ -3336,6 +3391,8 @@ func _solid() -> void:
 			if u.room >= 0 and room_at(u.pos) != u.room:
 				u.pos = u.was
 			_at[mine[i]] = u.pos
+	if not bugs_walk:
+		return
 	# Bugs settle front to back, each clear of the ones ahead, so a pack queues instead of piling up.
 	var ranks: Array = []
 	for i in bugs.size():
@@ -3353,6 +3410,7 @@ func _solid() -> void:
 		_put(stand, k)
 
 
+var bugs_walk := true # false where bugs are the other side's bodies, which it moves itself
 # The bodies of this tick's _solid, side by side: where each is, its radius, itself, and 1 for a bug.
 var _at := PackedVector2Array()
 var _wide := PackedFloat64Array()
