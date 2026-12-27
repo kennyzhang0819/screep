@@ -546,7 +546,7 @@ func check_ends() -> void:
 	c.step()
 	expect(c.over() and c.result == -1, "a side of nothing but the borrowed has lost")
 	# A hero alone goes for the enemy, wherever he is.
-	c = a_clash(a_town("shepherd", [], true), a_town("marshal", [[0, "sporecap"]]), 0.0)
+	c = a_clash(a_town("shepherd", [], true), a_town("marshal", [[0, "croc"]]), 0.0)
 	expect(c.finish() == 1 and c.sides[0].units[0].pos.x > 20.0, "a hero with nobody left before him goes on by himself")
 
 

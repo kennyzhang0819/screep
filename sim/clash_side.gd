@@ -173,15 +173,16 @@ func behind(u: Dictionary) -> float:
 	return u.get("behind", 0.0)
 
 
-## Whether anybody is left who can hurt somebody: on the land, under it, or about to get up again. Who is only there for a while
-## does not count, nor do healers and scouts, who would only wait for the clock.
+## Whether anybody is left who fights: on the land, under it, or about to get up again. Who is only there for a while does not
+## count, nor do healers, scouts and casters without a weapon, who would only wait for the clock.
 func stands() -> bool:
-	return not husks.is_empty() or _army().any(func(u: Dictionary) -> bool: return hurts(u.kind))
+	return not husks.is_empty() or _army().any(func(u: Dictionary) -> bool: return Auto.fights(u) or D.stats(u.kind).get("passive", {}).has("drones"))
 
 
 static var _hurts := {} # kind -> hurts
 
 
+## Whether a kind has a weapon, or casts or sends out what hurts.
 static func hurts(kind: String) -> bool:
 	if not _hurts.has(kind):
 		var s := D.stats(kind)
