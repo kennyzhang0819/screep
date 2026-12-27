@@ -2,6 +2,8 @@
 
 Every army unit of StarCraft II's ladder game and the unit here that does its job. Names, looks and numbers are our own; the gimmick is what must match. The jobs of all our units are in [roles.md](roles.md), the newest ones' rules in [kits.md](kits.md).
 
+All 49 can be bought in rounds (`data/rounds/houses.json`); `check_data` in `tests/rounds_check.gd` keeps it so.
+
 ## Terran (16)
 
 | Source | Ours | The gimmick |
@@ -58,7 +60,7 @@ Every army unit of StarCraft II's ladder game and the unit here that does its jo
 | Disruptor | Burstpod (`burstpod`) | A rolling ball that goes off |
 | Archon | Elder Bloom (`elder_bloom`) | Nearly all shield, area damage (hero) |
 | Observer | Watchpod (`watchpod`) | Unseen eye; stands still to see farther |
-| Warp Prism | Seed Gate (`seed_gate`) | Carries light Plants, and brings new troops in under it |
+| Warp Prism | Seed Gate (`seed_gate`) | Brings new units in: spawns Thornblades for a while |
 | Phoenix | Kite Bloom (`kite_bloom`) | Fast double shots, also while moving; lifts one body |
 | Void Ray | Dew Lens (`dew_lens`) | Beam that heats up; aligns against heavy |
 | Oracle | Snapvine (`snapvine`) | Close beam against light, stasis trap |

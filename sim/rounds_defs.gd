@@ -26,11 +26,11 @@ const KIN := 0.25 # more health and damage for every neighbour of the same facti
 
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
-const EDGE := 4.0 # tiles from our edge of the land to the first plots
+const EDGE := 8.0 # tiles from our edge of the land to the first plots: near enough to the middle that whoever stands in front is met first
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 9.5 # tiles down the land its middle is (tools/maps/arenas.py)
-const HOLD_ON := 2.0 # tiles past its reach that a melee unit follows whom it has begun on, before it looks for another
-const DUG := 2.0 # tiles from the enemy's edge where those who dig come up, behind his plots
+const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
+const DUG := 6.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
 static var HOUSES := {} # base kind -> {house, tier, units: how many it sends, might: their share of the health and damage of their kind}
 static var COMMANDERS := {}

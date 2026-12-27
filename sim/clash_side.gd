@@ -90,15 +90,78 @@ func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 	super(u, to, minf(speed, pace) if marching else speed, chase)
 
 
-## Whoever has begun on somebody goes on until he is dead or out of reach, however near another comes. So those who stand in
-## front are the ones who are fought.
+## Whom a unit fights, by the rules of StarCraft II (docs/rounds.md): it stays with whom it has in reach until he is dead or gone,
+## unless somebody more dangerous comes in reach. Else it takes, of all in sight, the most dangerous, and of those the nearest.
 func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
+	if s.has("circle") or s.get("passive", {}).has("dive") or _grip(u.id).get("taunt_t", 0.0) > 0.0 or not embers.is_empty():
+		return super(u, s, o)
 	var foe: Dictionary = _ids.get(u.target, {})
-	if foe.has("slow") and foe.hp > 0.0 and foe.get("taunt_t", 0.0) <= 0.0 and not (s.role == "melee" and foe.get("lift", 0.0) > 0.0):
+	var span: float = reach(u, s) + s.r
+	var least: float = s.get("min", 0.0)
+	var looks: bool = (tick + u.id) % 8 == 0
+	var rank := -1
+	if foe.has("slow") and foe.hp > 0.0 and not (s.role == "melee" and foe.get("lift", 0.0) > 0.0):
 		var gap: float = foe.pos.distance_to(u.pos)
-		if gap >= s.get("min", 0.0) and gap <= reach(u, s) + s.r + keep_r(foe) + (R.HOLD_ON if s.role == "melee" else 0.0):
-			return foe
-	return super(u, s, o)
+		if gap >= least and gap <= span + keep_r(foe):
+			if not looks:
+				return foe
+			rank = danger(u, foe)
+		elif not looks and gap <= maxf(R.SCAN + s.r, span) + keep_r(foe) and gap >= least:
+			return foe # on the way to him
+		else:
+			foe = {}
+	else:
+		foe = {}
+		if u.target == -1 and (tick + u.id) % 2 != 0:
+			return {}
+	var sight := span
+	if rank < 0 and not marching: # in step they go on until somebody is in reach
+		sight = maxf(R.SCAN + s.r, span)
+		if u.dash > 0.0 or u.dash_cd <= 0.0:
+			sight = maxf(sight, s.get("passive", {}).get("charge", {}).get("range", 0.0) + s.r + 0.6)
+	var best: Dictionary = foe
+	var near_by := INF
+	var able := [D.can_hit(s, false), D.can_hit(s, true)]
+	for b: Dictionary in near(u.pos, sight):
+		if not able[int(D.BUGS[b.kind].get("air", false))] or s.role == "melee" and b.get("lift", 0.0) > 0.0:
+			continue
+		var d: float = b.pos.distance_to(u.pos)
+		if d < least:
+			continue
+		var k: int = danger(u, b)
+		if k > rank or k == rank and foe.is_empty() and d < near_by:
+			rank = k
+			near_by = d
+			best = b
+			foe = {}
+	u.target = best.get("id", -1)
+	return best
+
+
+static var _dangers := {} # [kind, moded, whether we fly] -> danger
+
+
+## How much one of theirs is to be feared by `u`: 2 for who can hurt it, or casts what hurts, 1 for who is only there for a while, 0 for
+## everybody else, as healers, scouts, and who cannot reach it.
+func danger(u: Dictionary, b: Dictionary) -> int:
+	var x: Dictionary = b.body
+	if not x.has("rank"):
+		return 1
+	if x.has("expires"):
+		return 1
+	var key := [x.kind, x.moded, u.air]
+	if not _dangers.has(key):
+		var e := D.stats(x.kind, x.moded)
+		_dangers[key] = 2 if D.armed(e) and D.can_hit(e, u.air) or not D.armed(e) and hurts(x.kind) else 0
+	return _dangers[key]
+
+
+## Whoever heals stands as fast as one who fires.
+func _heal(u: Dictionary, s: Dictionary) -> bool:
+	var busy := super(u, s)
+	if u.firing:
+		u.push = plants
+	return busy
 
 
 func follow_at(u: Dictionary, lead: Dictionary) -> Vector2:

@@ -55,6 +55,8 @@ func _initialize() -> void:
 		check_order()
 		check_block()
 		check_eyes()
+		check_surround()
+		check_targets()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -447,6 +449,57 @@ func check_block() -> void:
 	expect(least > (D.UNITS.guard.r + D.UNITS.archer.r) * 0.8 and late.pos.x > at.x, "one from behind goes round him, not through (%.2f, %s past %s)" % [least, late.pos, at])
 
 
+## A crowd round somebody who fights back moves neither him nor one another.
+func check_surround() -> void:
+	var c := a_clash(a_town("marshal", [[13, "wolf"], [14, "wolf"]]), a_town("marshal", [[13, "bear"]]), 0.0)
+	for u: Dictionary in c.sides[1].units:
+		u.hp = 1e6
+		u.max_hp = 1e6
+	var slid := 0.0
+	var most := 0
+	var was := {}
+	for i in 10 * D.TICK_HZ:
+		c.step()
+		var biting := 0
+		for s: RefCounted in c.sides:
+			for u: Dictionary in s.units:
+				var stands: bool = u.target != -1 and not u.walking
+				biting += int(stands and u.kind == "wolf")
+				if stands and was.get(u.id, Vector2.INF) != Vector2.INF:
+					slid = maxf(slid, u.pos.distance_to(was[u.id]))
+				was[u.id] = u.pos if stands else Vector2.INF
+		most = maxi(most, biting)
+	expect(slid < 0.02, "whoever attacks is moved by nobody (%.3f)" % slid)
+	expect(most >= 12, "and wolves find their way all round (%d of 20 bite)" % most)
+
+
+## Whom a unit goes for: who can hurt it before who cannot, and of those the nearest; and it stays with him.
+func check_targets() -> void:
+	var pick := func(near_kind: String, far_kind: String) -> Array:
+		var c := a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, near_kind], [13, far_kind]]), 0.0)
+		var gun: Dictionary = c.sides[0].units[0]
+		for s: RefCounted in c.sides:
+			for u: Dictionary in s.units:
+				s._set_down(u, Vector2(2, 2) if s.seat == 0 and u.id != gun.id else Vector2(20.0, 9.5) if s.seat == 0 else Vector2(23.0 if u.kind == near_kind else 23.8, 9.5))
+				u.hp = 1e6
+				u.max_hp = 1e6
+		c._watch()
+		for i in 3:
+			c.step()
+		return [c, gun, func() -> String: return c.sides[0].find(gun.target).get("kind", "nobody")]
+	expect(pick.call("medic", "guard")[2].call() == "guard", "who fights comes before a healer who is nearer")
+	expect(pick.call("guard", "bear")[2].call() == "guard", "of two who fight it is the nearer")
+	var got: Array = pick.call("guard", "bear")
+	var c: Clash = got[0]
+	for u: Dictionary in c.sides[1].units:
+		if u.kind == "bear":
+			u.pos = c.sides[0]._unit(got[1].id).pos + Vector2(1.5, 0.0)
+	c._watch()
+	for i in 12:
+		c.step()
+	expect(got[2].call() == "guard", "and it stays with him when another comes nearer")
+
+
 ## Who hides is seen by an enemy close by, or from afar by one with an eye for it.
 func check_eyes() -> void:
 	var seen: Array = []
@@ -603,7 +656,7 @@ func check_view() -> void:
 	var purse: int = v.run.copper
 	await tap_action(v, "slot:0")
 	expect(v.run.houses.is_empty() and v.run.copper == purse, "a click on the shop buys nothing")
-	for at: Vector2 in [v.hud.slot_rect(3, R.SHOP).get_center(), v.hud_at_tile(Vector2(2.0, 9.5)), v.hud_at_tile(Vector2(23, 9.5)), v.hud.mid_block().get_center()]:
+	for at: Vector2 in [v.hud.slot_rect(3, R.SHOP).get_center(), v.hud_at_tile(Vector2(2.0, 9.5)), v.hud_at_tile(Vector2(25.5, 9.5)), v.hud.mid_block().get_center()]:
 		await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 		await click_at(at, false, true)
 	expect(v.run.houses.is_empty() and v.run.copper == purse and v.carry.is_empty(), "nor does letting go of it anywhere but over a plot")

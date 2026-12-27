@@ -5,7 +5,7 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 ## A run
 
 - **Ten wins** end it well, five losses end it.
-- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
+- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn from the 55 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
 - **Buying** is letting go of a house over a free plot, or over one it merges with. A click, or letting go anywhere else, buys nothing.
 - **Freezing:** a right click on a slot of the shop covers it in ice and keeps its house through rerolls and into the next rounds, until it is bought or clicked so again.
 - **Plots:** four by four, squares of four tiles laid on our side of the battlefield (`plot_at` in `sim/rounds_defs.gd`), the right column in front. A house's units stand on its plot while one builds, and that is where they start from. A plot has the colour of its house's faction, and a dot for every level above the first. Drag any unit to move its whole house. Each neighbour of the same faction means 25% more health and damage (`KIN`); a strip joins them.
@@ -13,11 +13,12 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
   - Those who fight up close are **walls**: much health, little damage, slow. When they hit as hard as guns do, losing the front cost as much as losing the archers behind it, and a quick one placed at the back was in front again in two seconds.
   - Those who shoot are **frail and hit hard**, so whoever is met first had better not be them.
   - **Reach** goes in two steps: 3 to 5 tiles for the middle, 7 and more for long guns, against four tiles from column to column (`PLOT`), which close up once the first have met somebody. From the back a long gun fires over everybody, a short one has to walk.
-  - A unit **goes on with whom it began** until he is dead or out of reach (`_unit_target` in `sim/clash_side.gd`). When all turned to the nearest four times a second, a wall that came late still drew all fire.
-- Measured when the armies still started close together, with 2.2 tiles between columns: in order an army wins 32 of 36 against itself back to front, 28 of 36 against itself shuffled, 25 of 36 against guns alone for the same copper and 28 of 36 against walls alone. Whether healers or long guns are the very last hardly matters.
-- **The march:** both armies start on their plots, 14 tiles apart, and walk straight ahead to the middle at the pace of their slowest, until the first has somebody to fight or is there (`marching` in `sim/clash_side.gd`). So what one laid out is what meets the enemy, about two and a half seconds in. Then everybody goes for the nearest, and healers stay behind the first by 2.2 tiles for every column they were put back (`DEEP`). Only Old Mole's back column does not march: it comes up behind the enemy's plots.
+  - **Whoever fires blocks the way** and a unit stays with whom it began on: see [Bodies and targets](#bodies-and-targets).
+  - The plots lie **near the middle** (`EDGE`). With 14 tiles between the armies instead of 6 the order is worth little (20 of 36): walls walk under fire while those behind trail out of reach.
+- Measured with everything of the pool, 3 walls, 3 guns, a support and 2 long guns: in order an army wins 64 of 90 against itself back to front. Tier for tier it beats walls alone (20 of 30) and is even with guns alone (15 of 30). Whether healers or long guns are the very last hardly matters.
+- **The march:** both armies start on their plots and walk straight ahead to the middle at the pace of their slowest, until the first has somebody in reach, is hurt or is there (`marching` in `sim/clash_side.gd`). So what one laid out is what meets the enemy, a second or two in. Healers stay behind the first by 2.2 tiles for every column they were put back (`DEEP`). Only Old Mole's back column does not march: it comes up behind the enemy's plots.
 - **Merging** never happens by itself. Drop a house on another of its kind and level: if there are three, they become one there, and three of those merge once more. While one is in the hand, the plots it would merge on have a thick frame. A merged house sends twice the units (`LEVEL_UNITS`), each with 60% more health and damage (`LEVEL_MULT`). Nothing else changes: the variants of the packs are not in rounds, to keep the start simple.
-- **Fight:** one clash, nobody commands. All units of both towns are there from the first tick, and nobody comes later: a house sends `units` of them (`data/rounds/houses.json`). On the land is nothing but the two armies. **Whoever has nobody left loses.** Units that are there only for a while (`expires`) do not count, shells of the Stoker that will get up do.
+- **Fight:** one clash, nobody commands. All units of both towns are there from the first tick, and nobody comes later: a house sends `units` of them (`data/rounds/houses.json`). On the land is nothing but the two armies. **Whoever has nobody left loses.** Units that are there only for a while (`expires`) do not count, shells of the Stoker that will get up do. Nor do healers and scouts: a side with nobody left who can hurt anybody has lost.
 - **The clock:** after 45 seconds whoever has the larger part of his army's health left wins (`share` in `sim/clash_side.gd`, the bars at the top); it is a draw if they are equal. It is there for those who cannot hurt each other; nearly every fight is over well before.
 - **Comebacks** are to come between rounds, from a better formation, not within a fight. There were waves, bases, a tower and a middle to hold once; whoever won the first clash won the rest, so they went.
 - **Looking:** what is known of a unit is always in the box at the bottom, never in a tooltip. Only a click fills it, never the pointer passing over. Units are selected the same way while building and in a fight: a click, a box, Shift to add, a double click for all of a kind. In a fight a click shows one of theirs too. While building, a click on a plot shows its unit, and a click in the shop shows what is on offer. A click on the floor or Escape puts the box away. The speed is at the top, under the clock.
@@ -34,6 +35,20 @@ The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run
 `might` goes through `rank_power` (`sim/squad.gd`), so it also counts for what a unit heals, shields and casts. Regeneration, armor, stuns and slows are not scaled: kinds that live on them need a lower `might` (Snapper). Changing `units` means setting `might` anew: let the kind fight a few others beside the same small army, before and after.
 
 A fight of 75 to 100 a side takes about 10 ms a tick, as much as a full match ([performance.md](performance.md)). Go no higher without making that faster.
+
+## Bodies and targets
+
+As in StarCraft II, from Liquipedia's page on automatic targeting and Blizzard's answers about pushing:
+
+- **Only the idle are pushed.** Whoever attacks or heals stands as if on Hold (`plants` in `sim/squad.gd`): neither his own side nor the enemy moves him. Those behind walk round, for as long as it takes, which is how a surround forms and why melee units behind guns come too late. Before, wolves round a guard shoved one another and the guard's friends shoved him, up to three tiles in twelve seconds.
+- **Whom a unit fights** (`_unit_target` in `sim/clash_side.gd`): with somebody in reach it stays with him until he is dead or gone, unless somebody more dangerous comes in reach. Without, it takes of all within 5 tiles, or its reach if that is more (`SCAN`), the most dangerous, and of those the nearest.
+- **Danger** (`danger`): first who can hurt this unit or casts what hurts, then those who are only there for a while, last healers, scouts and who cannot reach it. A guard does not fear a unit that shoots only at flyers.
+- **Who hides** is seen from 2.5 tiles, and by a scout (Gazer, Watchpod) from as far as its eye reaches.
+- **Not taken over:** the Colossus, the Immortal and the Siege Tank pick the next one near the last; which of two weapons fits; priorities of single units (all of ours are alike but for the above).
+
+## The pool of units
+
+Every fighting unit of StarCraft II's ladder has its like in the shop ([units/parity.md](units/parity.md)), 49 of the 55. What those did there by hand, they do by themselves here: the Gunship hides when it meets somebody, the Snapvine lays its trap under a crowd, the Gazer sends its decoy, and the Seed Gate, whom nobody loads, spawns Thornblades. `might` of the 25 newest was set so that two houses of one are even with two of the average of its tier in a small army.
 
 ## Commanders
 

@@ -2908,7 +2908,7 @@ func _way_round(u: Dictionary, to: Vector2, aim: Vector2, speed: float, plain: b
 			return w.pts[w.i]
 		o.erase("round")
 		return aim
-	if u.still < 0.1 or int(o.get("rounds", 0)) >= D.ROUNDABOUTS:
+	if u.still < 0.1 or plants > 0.0 and int(o.get("rounds", 0)) >= D.ROUNDABOUTS:
 		return aim
 	u.still = -0.5 # not looked for again at once
 	var pts := _outline(u, to, aim, plain)
