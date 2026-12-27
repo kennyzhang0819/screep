@@ -2667,6 +2667,11 @@ func marks_of(_u: Dictionary, _chip: Callable) -> Array:
 	return []
 
 
+## What stands before the numbers of a unit, as [name, value].
+func unit_facts(_u: Dictionary) -> Array:
+	return []
+
+
 ## What a unit is, in one word each: its weight, how it fights, its pack.
 func unit_tags(u: Dictionary) -> Array:
 	var s := sim.ustats(u)

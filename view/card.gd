@@ -26,7 +26,7 @@ func unit(u: Dictionary, edge := Ui.INK) -> void:
 	Words.power = v.sim.rank_power(u)
 	var said := Words.brief(u.kind) if aside > 0.0 else Words.desc(u.kind)
 	Words.power = 1.0
-	_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), said, edge)
+	_draw(u, v._name(u.kind), v.damage_text(u), v.unit_facts(u) + unit_stats(u), v.unit_tags(u), on_unit(u), said, edge)
 
 
 ## One of theirs.

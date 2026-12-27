@@ -551,26 +551,42 @@ func check_view() -> void:
 	expect(not v.run.frozen(1), "and another thaws it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
-	# Whatever is pointed at while building is told of in the box, and nowhere else.
-	var point := func(at: Vector2) -> Array:
-		v._mouse = at
-		v._look_at_pointer()
-		return v.looked_at()
+	# Only a click fills the box.
+	var house_at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])))
+	var floor_at: Vector2 = v.hud_at_tile(Vector2(1.0, v.m.size.y - 0.5))
+	await click_at(floor_at)
+	expect(v.looked_at().is_empty(), "a click on the floor puts it away")
+	for at: Vector2 in [v.hud.slot_rect(1, R.SHOP).get_center(), house_at, v.hud_at_tile(v._unit_drawn(stood))]:
+		var move := InputEventMouseMotion.new()
+		move.position = root.get_final_transform() * at
+		root.push_input(move)
+		await frames(2)
+		expect(v.looked_at().is_empty() and v._chosen().is_empty(), "the pointer alone shows nobody")
 	for i in R.SHOP:
 		if not v.run.slot(i).is_empty():
-			expect(point.call(v.hud.slot_rect(i, R.SHOP).get_center())[1].kind == v.run.slot(i).kind, "the box shows what is on offer")
-	expect(point.call(v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0]))))[1].id == v.m.units.filter(func(u: Dictionary) -> bool: return u.has("plot"))[0].id, "and who is in a plot")
-	v.looked = {}
-	expect(point.call(v.hud_at_tile(v._unit_drawn(stood)))[1].kind == stood.kind, "and who stands in the formation")
+			await click_at(v.hud.slot_rect(i, R.SHOP).get_center())
+			expect(v.looked_at()[1].kind == v.run.slot(i).kind and v.run.houses.size() == 1, "a click shows what is on offer and buys nothing")
+	await click_at(v.hud_at_tile(v._unit_drawn(stood)))
+	expect(v.selected == [stood.id] and v.looked.is_empty(), "a click selects a unit in the formation")
+	v.rebuild()
+	expect(v.selected.size() == 1 and v.m.find(v.selected[0]).get("plot", -1) == stood.plot, "which stays selected when the town changes")
+	await click_at(v.hud_at_tile(Vector2(0.1, 0.1)), true, false)
+	await click_at(Vector2(v.screen.end.x - 4.0, v.hud_at_tile(Vector2(v.m.size)).y), false, true)
+	expect(v.selected.size() == v._ours().size(), "a box selects all it touches")
+	expect(v.unit_facts(stood) == [["Count", str(v._by_plot()[stood.plot].size())]] and v.unit_tags(stood).all(func(t: String) -> bool: return not t.begins_with("Spawns")), "how many a house sends is with its numbers, not a tag")
+	await click_at(house_at)
+	expect(v.selected.is_empty() and v.looked_at()[1].plot == v.run.houses.keys()[0], "a click on a plot shows who is in it")
 	await frames(2)
 	expect(v.card.seat.has_area() and v.hud.mid_block().encloses(v.card.seat) and v.hud._tip.is_empty(), "with no tooltip")
 	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and range(9).all(func(i: int) -> bool: return v.hud.slot_rect(i, 9).end.y <= v.screen.end.y - v.hud.UNDER), "and nothing on top of another")
 	v._mouse = Vector2(-99, -99)
 	var from: int = v.run.houses.keys()[0]
 	var to: int = v.run.free_plots()[0]
+	v._take([v.m.units.filter(func(u: Dictionary) -> bool: return u.get("plot", -1) == from)[0].id])
 	await click_at(spot.call(from), true, false)
 	await click_at(spot.call(to), false, true)
 	expect(v.run.houses.has(to) and not v.run.houses.has(from), "a drag moves it")
+	expect(v.selected.size() == 1 and v.m.find(v.selected[0]).get("plot", -1) == to, "and its selected unit stays selected")
 	v.run.copper = 50
 	var plot: int = v.run.free_plots()[3]
 	await click_at(v.hud.slot_rect(1, R.SHOP).get_center(), true, false)

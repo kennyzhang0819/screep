@@ -1,7 +1,7 @@
 extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
 ## the plots of a yard and their units stand on the land in the formation they make, and the
-## fight, which is a match nobody commands, but whose units can be clicked to read about them. `run` holds the run; whatever changes the town puts it up anew.
+## fight, which is a match nobody commands. Units can be selected in both, to read about them. `run` holds the run; whatever changes the town puts it up anew.
 ## A house is bought by letting go of it over a plot, and by nothing else. Keys: R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
 
 const R := preload("res://sim/rounds_defs.gd")
@@ -26,7 +26,7 @@ var phase := "build" # build, fight, result or end
 var foe := {} # the town that is fought
 var outcome := 0
 var arena := "nave" # the look of the land
-var looked := {} # what the box is about while building: {kind, level} in the shop, {plot} or {id} on the land
+var looked := {} # what was clicked while building, when it is no unit: {kind, level} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
 var carry := {} # {slot} or {plot}, and `from`: a house in the hand
 
@@ -58,17 +58,40 @@ func _new_sim(game_seed: int) -> Squad:
 	return m
 
 
-## The town as it is now, with the camera left where it is.
-func rebuild() -> void:
-	if looked.has("id"):
-		looked = {}
+## The town as it is now, with the camera left where it is. `moved` says where houses went, old plot to new.
+func rebuild(moved := {}) -> void:
+	# Bodies get new ids, so the selection is kept by plot and place in its house.
+	var kept := {}
+	var at_plot := _by_plot()
+	for plot: int in at_plot:
+		for i in at_plot[plot].size():
+			if at_plot[plot][i] in selected:
+				kept[[moved.get(plot, plot), i]] = true
+	if looked.has("plot"):
+		looked.plot = moved.get(looked.plot, looked.plot)
+		if not run.houses.has(looked.plot):
+			looked = {}
 	sim = _new_sim(1)
+	selected = []
+	at_plot = _by_plot()
+	for plot: int in at_plot:
+		for i in at_plot[plot].size():
+			if kept.has([plot, i]):
+				selected.append(at_plot[plot][i])
 	_was.clear()
 	_core_hp = m.core.hp
 	for e: Dictionary in run.events:
 		var at := _plot(e.plot)
 		fx.ring(at, AMBER if e.type == "merge" else _livery(), 6.0, TILE * (2.4 if e.type == "merge" else 1.6), 0.45, 4.0)
 	run.events.clear()
+
+
+## The ids of our units by the plot of their house, -1 for those without one.
+func _by_plot() -> Dictionary:
+	var out := {}
+	for u: Dictionary in m.units:
+		out.get_or_add(int(u.get("plot", -1)), []).append(u.id)
+	return out
 
 
 func restart(game_seed := 0) -> void:
@@ -130,8 +153,6 @@ func _still() -> bool:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if phase == "build" and not menu and not dragging():
-		_look_at_pointer()
 	if phase == "fight" and _ending >= LOOK:
 		outcome = duel.result
 		run.settle(outcome, foe)
@@ -142,16 +163,22 @@ func _end(delta: float) -> void:
 	_ending += delta
 
 
-## What a house adds to what is known of a unit: how many there are, its tier and its level.
+## What a house adds to what is known of a unit: its tier and its level.
 func unit_tags(u: Dictionary) -> Array:
 	var out := super(u)
 	if u.has("plot"):
 		if phase == "build":
-			out.append("Spawns %d" % m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot).size())
 			out.append("Tier %d" % R.HOUSES[u.kind].tier)
 		if u.rank > 1:
 			out.append("Level %d" % u.rank)
 	return out
+
+
+## How many of them the house sends, before the other numbers.
+func unit_facts(u: Dictionary) -> Array:
+	if phase != "build" or not u.has("plot"):
+		return []
+	return [["Count", str(m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot).size())]]
 
 
 func marks_of(u: Dictionary, chip: Callable) -> Array:
@@ -231,7 +258,7 @@ func _key(k: InputEventKey) -> void:
 			carry = {}
 		elif settings.open:
 			settings.open = false
-		elif not menu and (watched != NOTHING or not _chosen().is_empty()):
+		elif not menu and (watched != NOTHING or not _chosen().is_empty() or not looked.is_empty()):
 			_take([])
 		else:
 			menu = not menu
@@ -262,9 +289,13 @@ func plot_under(at: Vector2) -> int:
 	return -1
 
 
-## In a fight every unit can be looked at, the young too, but nothing that was built.
+## Every unit can be looked at, the young too, but nothing that was built.
 func _takes(x: Dictionary) -> bool:
 	return not x.get("body", x).has("of")
+
+
+func _boxed(units: Array, _built: Array, _all: bool) -> Array:
+	return units
 
 
 func _ours() -> Array:
@@ -286,21 +317,22 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		_tap_ui(at, false)
 	elif hit.begins_with("slot:"):
 		carry = {"slot": int(hit.get_slice(":", 1)), "from": at}
-	elif hit != "":
-		_tap_ui(at, false)
 	elif run.houses.has(plot_under(at)):
 		carry = {"plot": plot_under(at), "from": at}
+	else:
+		super(at, shift, double, ctrl)
 
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	var had := carry
 	carry = {}
-	if phase != "build":
-		super(at, shift, ctrl)
+	super(at, shift, ctrl)
 	if had.is_empty() or phase != "build":
 		return
 	var to := plot_under(at)
 	var far: bool = had.from.distance_to(at) > DRAGGED
+	if not far:
+		look_at_house(at)
 	if had.has("slot"):
 		if to >= 0:
 			var why := run.bar_buy(had.slot, to)
@@ -313,7 +345,10 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			if run.sell(had.plot):
 				rebuild()
 		elif run.move(had.plot, to):
-			rebuild()
+			var moved := {had.plot: to}
+			if run.houses.has(had.plot): # they changed places, and did not merge
+				moved[to] = had.plot
+			rebuild(moved)
 		elif to >= 0 and to != had.plot:
 			hud.refuse(WHY.few.replace("{n}", str(R.merge(run.who))))
 
@@ -435,18 +470,21 @@ func _draw_portrait(kind: String, level: int, r: Rect2) -> void:
 
 # --- what the box is about ---
 
-## Whatever the pointer comes upon while building stays in the box until it comes upon something else.
-func _look_at_pointer() -> void:
-	var slot: int = hud.slot_under(_mouse)
-	var plot := plot_under(_mouse)
+## The box is about the house at this point of the HUD, in the shop or on a plot, in place of the selection.
+func look_at_house(at: Vector2) -> void:
+	var slot: int = hud.slot_under(at)
+	var plot := plot_under(at)
 	if slot >= 0 and not run.slot(slot).is_empty():
+		_take([])
 		looked = {"kind": run.slot(slot).kind, "level": 1}
 	elif run.houses.has(plot):
+		_take([])
 		looked = {"plot": plot}
-	elif not _over_ui(_mouse):
-		var u := _unit_under(board_at(_mouse))
-		if not u.is_empty():
-			looked = {"plot": u.plot} if u.has("plot") else {"id": u.id}
+
+
+func _choose(ids: Array) -> void:
+	looked = {}
+	super(ids)
 
 
 ## The side and the unit of it that `looked` means, empty for none.
@@ -463,7 +501,7 @@ func looked_at() -> Array:
 		var s: Mission = samples[key].sides[0]
 		return [s, s.units[0]]
 	for u: Dictionary in m.units:
-		if u.id == looked.get("id", NOTHING) or u.has("plot") and u.plot == looked.get("plot", -1):
+		if u.has("plot") and u.plot == looked.get("plot", -1):
 			return [m, u]
 	return []
 

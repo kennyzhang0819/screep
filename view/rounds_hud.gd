@@ -1,7 +1,7 @@
 extends "res://view/mission_hud.gd"
 ## The screen of a run of rounds. While building: the shop down the left side with
 ## the copper and Ready, and beside it the commander and his rule and the score. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and the unit that was clicked. What is known of a unit stands
-## in one box at the bottom, in both. Then how it went. It only reads the run (`v.run`).
+## in one box at the bottom, in both, once it is clicked. Then how it went. It only reads the run (`v.run`).
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
@@ -144,10 +144,11 @@ func _draw_shop(shop: Rect2) -> void:
 	v._hits.append([go, "r_ready"])
 
 
-## The unit the pointer last came upon, in the shop, in the yard or on the land.
+## The house that was clicked, in the shop or in the yard, else the units selected.
 func _draw_looked() -> void:
 	var at: Array = v.looked_at()
 	if at.is_empty():
+		_draw_picked()
 		return
 	_box()
 	v.with_side(at[0], func() -> void: v.card.unit(at[1]))
