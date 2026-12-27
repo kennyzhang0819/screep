@@ -382,6 +382,16 @@ func tap_action(screen: Node, action: String) -> void:
 	expect(false, "there is a button for %s" % action)
 
 
+## Fells the other side, and whoever of it gets up again.
+func wipe_out(v: Node) -> void:
+	for i in 10 * D.TICK_HZ:
+		if v.duel.over():
+			return
+		for u: Dictionary in v.m.rival.units:
+			u.hp = 0.0
+		v._advance()
+
+
 func check_view() -> void:
 	var kept := Settings.path
 	Settings.path = "user://rounds_check_settings.cfg"
@@ -463,10 +473,7 @@ func check_view() -> void:
 	await click_at(v.hud_at_tile(Vector2(8, 13.5)))
 	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on the floor shows nobody")
 	v.paused = false
-	for u: Dictionary in v.m.rival.units:
-		u.hp = 0.0
-	v.m.rival.husks.clear()
-	v._advance()
+	wipe_out(v)
 	v._ending = v.ENDS
 	await frames(2)
 	expect(v.phase == "result" and v.run.wins == 1, "an army that falls wins the round")
@@ -474,10 +481,7 @@ func check_view() -> void:
 	expect(v.phase == "build" and v.run.round == 2, "Next opens the next one")
 	v.run.wins = R.WINS - 1
 	v.act("r_ready")
-	for u: Dictionary in v.m.rival.units:
-		u.hp = 0.0
-	v.m.rival.husks.clear()
-	v._advance()
+	wipe_out(v)
 	v._ending = v.ENDS
 	await frames(2)
 	await tap_action(v, "r_next")
