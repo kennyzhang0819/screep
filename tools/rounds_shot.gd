@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [pick=ours|theirs: a unit clicked] [mouse=X,Y] [win=WxH] [hide=1]
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [pick=ours|theirs: a unit clicked] [freeze=SLOT] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1]
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -53,8 +53,9 @@ func _initialize() -> void:
 	if what == "merged":
 		for k in 3:
 			v.run.gifts.append({"kind": "rhino", "price": 0})
+		var free: Array = v.run.free_plots()
 		for k in 3:
-			v.run.buy(v.run.shop.size())
+			v.run.buy(v.run.shop.size(), free[mini(k, 1)])
 	elif what != "build" or opts.has("built"):
 		bot.build(v.run)
 	v.restart()
@@ -76,6 +77,11 @@ func _initialize() -> void:
 	for i in 6:
 		await process_frame
 	v._mouse = mouse
+	if opts.has("freeze"):
+		v.act("freeze:" + opts.freeze)
+	if opts.has("drag"):
+		v.carry = {"from": Vector2(-999, -999)}
+		v.carry["plot" if "plot" in opts.drag else "slot"] = int(opts.drag.trim_prefix("plot"))
 	await _keep(args[0])
 
 

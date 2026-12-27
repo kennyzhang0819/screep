@@ -26,7 +26,7 @@ It writes, and nothing here is edited by hand:
 
 # The arenas of a round
 
-`tools/maps/arenas.py` paints the pictures of one ground of 46 by 15 cells, and writes that ground (`data/missions/maps/arena.json`). A round takes the next one (`view/arena.gd`), which also draws what drifts through it. They are only looks: nothing in the sim knows which it is.
+`tools/maps/arenas.py` paints the pictures of one ground of 54 by 19 cells, and writes that ground (`data/missions/maps/arena.json`). A round takes the next one (`view/arena.gd`), which also draws what drifts through it. They are only looks: nothing in the sim knows which it is.
 
 ```
 python3 -I tools/maps/arenas.py [name...]     # four seconds each; needs numpy, scipy and Pillow

@@ -7,6 +7,7 @@ from beasts import poly
 from icons import icon
 
 core.RAMPS["order"] = ["#1a1714", "#4b443c", "#776d61", "#a2978a", "#c6bcac", "#dfd6c6"]
+core.RAMPS["frost"] = ["#14202b", "#2f6f8c", "#4fa3bf", "#8ad8ea", "#c8f1fa", "#f2fdff"]
 
 
 def shape(f, pts, split=None):
@@ -84,6 +85,21 @@ def load(f):  # a crate and an arrow into it
     shape(f, [(6, 0.6), (10, 0.6), (10, 5), (13, 5), (8, 10.4), (3, 5), (6, 5)], lambda x, y: 8 - x)
 
 
+def frost(f):  # a snowflake, the one with a colour: a slot of the rounds' shop that stays
+    arm = [(d, 0) for d in range(1, 7)] + [(4, -1), (5, -2), (4, 1), (5, 2)]
+    slant = [(d, d) for d in range(1, 5)] + [(3, 1), (1, 3)]
+    for flip in (lambda x, y: (x, y), lambda x, y: (y, x)):
+        for x, y in arm:
+            x, y = flip(x, y)
+            for sx, sy in ((1, 1), (-1, -1)):
+                f.put(7 + x * sx, 7 + y * sy, "frost", 4 if x * sx + y * sy < 0 else 3)
+    for x, y in slant:
+        for sx in (1, -1):
+            for sy in (1, -1):
+                f.put(7 + x * sx, 7 + y * sy, "frost", 3 if sy < 0 else 2)
+    f.put(7, 7, "frost", 5)
+
+
 def build():
-    for name, fn in (("move", move), ("stop", stop), ("hold", hold), ("patrol", patrol), ("attack", attack), ("rally", rally), ("cancel", cancel), ("scrap", scrap), ("load", load)):
+    for name, fn in (("move", move), ("stop", stop), ("hold", hold), ("patrol", patrol), ("attack", attack), ("rally", rally), ("cancel", cancel), ("scrap", scrap), ("load", load), ("frost", frost)):
         icon("icon_" + name, fn)

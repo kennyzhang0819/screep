@@ -80,7 +80,7 @@ static func attack(sim: RefCounted, u: Dictionary, s: Dictionary, foe: Dictionar
 	if s.passive.has("bloat"):
 		# The one big bite: the trick goes with it.
 		var b: Dictionary = s.passive.bloat
-		sim.zones.append({"kind": "bloat", "pos": foe.pos, "radius": b.radius, "dmg": b.dmg * pow(sim.rank_mult, u.rank - 1) * (1.0 + sim.buffs.dmg), "t": 0.02, "stun": 0.0, "low": true})
+		sim.zones.append({"kind": "bloat", "pos": foe.pos, "radius": b.radius, "dmg": b.dmg * sim.rank_power(u) * (1.0 + sim.buffs.dmg), "t": 0.02, "stun": 0.0, "low": true})
 		_forget(sim, u)
 		return false
 	if s.role != "ranged":
@@ -145,7 +145,7 @@ static func felled(sim: RefCounted, b: Dictionary) -> void:
 	if not herder.is_empty():
 		var h: Dictionary = sim.ustats(herder).passive.herd
 		var husk := _get_up(sim, herder, D.BUGS[b.kind].thrall, b.pos, h)
-		husk.blast = {"radius": h.blast, "dmg": h.dmg * pow(sim.rank_mult, herder.rank - 1) * (1.0 + sim.buffs.dmg)}
+		husk.blast = {"radius": h.blast, "dmg": h.dmg * sim.rank_power(herder) * (1.0 + sim.buffs.dmg)}
 
 
 ## A unit out of health. True when it lives on (its `hp` must then be above 0).
@@ -218,7 +218,7 @@ static func _swallow(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionar
 	b.hp = 0.0
 	sim.kills += 1
 	sim.events.append({"type": "swallow", "id": u.id, "kind": u.kind, "pos": b.pos, "to": u.pos, "bug": b.kind, "look": b.look})
-	u.hp = minf(u.max_hp, u.hp + a.heal * pow(sim.rank_mult, u.rank - 1))
+	u.hp = minf(u.max_hp, u.hp + a.heal * sim.rank_power(u))
 	if u.has("trick"):
 		_forget(sim, u, false)
 	if not a.tricks.has(b.kind):

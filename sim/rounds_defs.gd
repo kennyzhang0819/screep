@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 6 # of the rules: a saved town of another version is not fought
+const VERSION := 7 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 45.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -15,19 +15,22 @@ const COLS := 4 # of plots, the last one is the front of the formation
 const ROWS := 4
 const SHOP := 5 # houses on offer
 const REROLL := 1
-const INCOME := [7, 8, 9, 10, 11, 12] # by round, the last one from there on
-const PRICE := {1: 3, 2: 4, 3: 6} # by the tier of a house
+const INCOME := 10 # every round
+const PRICE := 3 # of any house
 const TIER_COST := {2: 6, 3: 9} # each a copper cheaper for every round the tier before has stood
 const MERGE := 3
 const LEVELS := 3
-const LEVEL_MULT := 2.5 # health and damage of the units of a merged house, once for every level
+const LEVEL_UNITS := 2 # times the units a merged house sends, once for every level
+const LEVEL_MULT := 1.25 # times their health and damage, once for every level
 const KIN := 0.25 # more health and damage for every neighbour of the same faction
 
 const HOUSE_HP := 700.0
-const PLOT := 2.6 # tiles from one plot of the yard to the next
+const PLOT := 3.2 # tiles from one plot of the yard to the next
+const APART := 4.0 # tiles from one place in the formation to the next
+const MIDDLE := 9.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const DUG := 1.5 # tiles from the enemy's edge where those who dig come up, behind his formation
 
-static var HOUSES := {} # base kind -> {house, tier, units: how many it sends}
+static var HOUSES := {} # base kind -> {house, tier, units: how many it sends, might: their share of the health and damage of their kind}
 static var COMMANDERS := {}
 
 
@@ -37,6 +40,7 @@ static func _static_init() -> void:
 	for k: String in HOUSES:
 		HOUSES[k].tier = int(HOUSES[k].tier)
 		HOUSES[k].units = int(HOUSES[k].units)
+		HOUSES[k].might = float(HOUSES[k].get("might", 1.0))
 	for id: String in COMMANDERS:
 		var c: Dictionary = COMMANDERS[id]
 		c.key = id
@@ -76,19 +80,25 @@ static func merge(who: Dictionary) -> int:
 	return who.get("merge", MERGE)
 
 
-static func income(round: int) -> int:
-	return INCOME[mini(round, INCOME.size()) - 1]
+## How many units a house of this level sends.
+static func units(kind: String, level: int) -> int:
+	return HOUSES[kind].units * LEVEL_UNITS ** (level - 1)
+
+
+## What the health and damage of one of them are multiplied by. Whoever comes from no house is as strong as ever.
+static func power(kind: String, level: int) -> float:
+	return (HOUSES[kind].might if HOUSES.has(kind) else 1.0) * pow(LEVEL_MULT, level - 1)
 
 
 ## The middle of plot `i` in the yard, which lies behind the formation, off the land: down a column, then on to the next one
 ## towards the front. Only the view has a yard; to a fight a plot is a place in the formation.
 static func plot_at(i: int) -> Array:
-	return [-11.6 + (i / ROWS) * PLOT, 7.5 + (i % ROWS - 1.5) * PLOT]
+	return [-13.7 + (i / ROWS) * PLOT, MIDDLE + (i % ROWS - 1.5) * PLOT]
 
 
 ## Where the units of plot `i` stand when the fight begins, in tiles as the left side has it.
 static func stand(i: int) -> Array:
-	return [4.5 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
+	return [4.5 + (i / ROWS) * APART, MIDDLE + (i % ROWS - 1.5) * APART]
 
 
 static func pack(kind: String) -> String:

@@ -727,13 +727,18 @@ func allows(kind: String) -> bool:
 	return D.UNITS.has(kind) and D.base_of(kind) in unlocked
 
 
+## What a unit's health, damage, heals and shields are multiplied by for its rank.
+func rank_power(u: Dictionary) -> float:
+	return pow(rank_mult, u.rank - 1)
+
+
 func unit_stat(u: Dictionary, key: String) -> float:
 	var s: Dictionary = ustats(u)
 	var v: float = s[key]
 	if key == "dmg":
-		v *= pow(rank_mult, u.rank - 1) * (1.0 + buffs.dmg + u.aura_dmg + boon(u, "dmg")) * D.ALLY_POWER
+		v *= rank_power(u) * (1.0 + buffs.dmg + u.aura_dmg + boon(u, "dmg")) * D.ALLY_POWER
 	elif key == "hp":
-		v = v * pow(rank_mult, u.rank - 1) * (1.0 + buffs.hp) + boon(u, "hp")
+		v = v * rank_power(u) * (1.0 + buffs.hp) + boon(u, "hp")
 	elif key == "rate":
 		v *= 1.0 + buffs.rate + u.aura_rate + boon(u, "rate")
 		if u.stim > 0.0:
@@ -1034,7 +1039,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 		u.post = at
 	u.ab = a.cd * (1.0 - perk("cooldown"))
 	u.energy -= a.get("energy", 0.0)
-	var power: float = pow(rank_mult, u.rank - 1) * (1.0 + buffs.dmg)
+	var power: float = rank_power(u) * (1.0 + buffs.dmg)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": a.name, "pos": at, "from": u.pos})
 	match a.name:
 		"brace":
@@ -1054,7 +1059,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 		"mend":
 			for v: Dictionary in units:
 				if v.hp < v.max_hp and _can_mend(u, v, a):
-					v.hp = minf(v.max_hp, v.hp + a.heal * pow(rank_mult, u.rank - 1))
+					v.hp = minf(v.max_hp, v.hp + a.heal * rank_power(u))
 					v.mend_by = u.id
 					v.mend_until = tick + int(maxf(a.get("cd", 0.0), a.get("energy", 0.0) / D.ENERGY.regen) * TICK_HZ)
 		"dominate":
@@ -1066,7 +1071,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 		"shield":
 			for v: Dictionary in units:
 				if v.room == u.room and v.pos.distance_to(u.pos) <= a.radius:
-					v.ward = maxf(v.ward if v.ward_t > 0.0 else 0.0, a.soak * pow(rank_mult, u.rank - 1))
+					v.ward = maxf(v.ward if v.ward_t > 0.0 else 0.0, a.soak * rank_power(u))
 					v.ward_t = a.time
 		"fear":
 			for b: Dictionary in near(u.pos, a.radius):
@@ -1080,13 +1085,13 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 		"build":
 			if state == "build" and a.get("rebuild", false):
 				turrets = turrets.filter(func(o: Dictionary) -> bool: return o.id != u.get("built", -1))
-			var hp: float = D.TURRETS[a.turret].hp * pow(rank_mult, u.rank - 1)
+			var hp: float = D.TURRETS[a.turret].hp * rank_power(u)
 			# On a plinth it hits harder and stands for the whole round.
 			var plinth := feature_at(at) == "plinth"
 			var life: float = 1e6 if plinth else a.life
 			var t := {"id": _id(), "kind": a.turret, "pos": at, "hp": hp, "max_hp": hp, "cd": 0.0, "life": life, "max_life": life,
 				"aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": room_at(at), "plinth": plinth, "owner": u.id,
-				"power": pow(rank_mult, u.rank - 1) * (D.FEATURES.plinth.power if plinth else 1.0)}
+				"power": rank_power(u) * (D.FEATURES.plinth.power if plinth else 1.0)}
 			turrets.append(t)
 			_ids[t.id] = t
 			u.built = t.id
@@ -1404,7 +1409,7 @@ func set_mode(id: int, on: bool, at := Vector2.INF) -> bool:
 
 
 func _max_bark(u: Dictionary) -> float:
-	return float(ustats(u).get("bark", 0.0)) * pow(rank_mult, u.rank - 1)
+	return float(ustats(u).get("bark", 0.0)) * rank_power(u)
 
 
 ## A transport drops everyone it carries around itself, onto the floor of the room under it.
@@ -2250,7 +2255,7 @@ func _lay_mine(u: Dictionary, p: Dictionary) -> void:
 	if own >= int(p.max):
 		return
 	u.lay_cd = p.every
-	zones.append({"kind": "mine", "owner": u.id, "pos": u.pos, "radius": p.radius, "dmg": p.dmg * pow(rank_mult, u.rank - 1) * (1.0 + buffs.dmg), "t": 1e6, "arm": D.MINE_ARM, "stun": 0.0, "low": D.grounded(ustats(u))})
+	zones.append({"kind": "mine", "owner": u.id, "pos": u.pos, "radius": p.radius, "dmg": p.dmg * rank_power(u) * (1.0 + buffs.dmg), "t": 1e6, "arm": D.MINE_ARM, "stun": 0.0, "low": D.grounded(ustats(u))})
 
 
 ## Walks `u` up to `mate` at full speed, stopping exactly where it touches it, or over it when one flies
@@ -2713,7 +2718,7 @@ func _attack_own(u: Dictionary, s: Dictionary, foe: Dictionary) -> bool:
 		if bursts:
 			# Its blast passes over friends, so the one it was sent at takes it here.
 			var d: Dictionary = s.passive.death
-			dmg += d.get("dmg", 0.0) * D.edge(d, weight) * pow(rank_mult, u.rank - 1) * (1.0 + buffs.dmg)
+			dmg += d.get("dmg", 0.0) * D.edge(d, weight) * rank_power(u) * (1.0 + buffs.dmg)
 		_hurt_squad(foe, dmg)
 		events.append({"type": "strike", "id": u.id, "target": foe.id, "kind": u.kind, "pos": foe.pos, "dir": u.aim})
 		if bursts:
@@ -3056,7 +3061,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 		# The first bite raises the barrier, which soaks what follows for a moment.
 		if p.has("barrier") and dmg < INF:
 			if x.ward_cd <= 0.0:
-				x.ward = p.barrier.soak * pow(rank_mult, x.rank - 1)
+				x.ward = p.barrier.soak * rank_power(x)
 				x.ward_t = p.barrier.time
 				x.ward_cd = p.barrier.every
 				events.append({"type": "barrier", "id": x.id, "kind": x.kind, "pos": x.pos})
@@ -3082,7 +3087,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 		if p.has("death"):
 			# On death: burning ground or a blast where the unit fell.
 			var d: Dictionary = p.death
-			var power: float = pow(rank_mult, x.rank - 1) * (1.0 + buffs.dmg)
+			var power: float = rank_power(x) * (1.0 + buffs.dmg)
 			zones.append({"kind": d.kind, "pos": x.pos, "radius": d.radius, "dps": d.get("dps", 0.0) * power, "dmg": d.get("dmg", 0.0) * power, "edge": d, "t": d.time, "stun": 0.0, "low": D.grounded(ustats(x))})
 			if p.get("burst", false):
 				x.raised = true # what burst never stands up to burst again

@@ -23,7 +23,10 @@ var chips: Array = [] # what is shown: {rect, name, tip}, for tooltips
 
 ## A unit, with a red `edge` when it is the other side's.
 func unit(u: Dictionary, edge := Ui.INK) -> void:
-	_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), Words.brief(u.kind) if aside > 0.0 else Words.desc(u.kind), edge)
+	Words.power = v.sim.rank_power(u)
+	var said := Words.brief(u.kind) if aside > 0.0 else Words.desc(u.kind)
+	Words.power = 1.0
+	_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), said, edge)
 
 
 ## One of theirs.
@@ -187,7 +190,7 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 	Ui.text(ui, at + Vector2(0, 20), name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	if b.has("hp"):
 		var k: float = clampf(b.hp / b.max_hp, 0.0, 1.0)
-		var life := "%d/%d" % [ceili(b.hp), roundi(b.max_hp)]
+		var life := "%d/%d" % [ceili(b.hp - 0.01), ceili(b.max_hp - 0.01)]
 		Ui.text(ui, at + Vector2(inner, 40), life, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 		var hue: Color = Ui.BAD if edge == Ui.BAD or k <= 0.25 else v.AMBER if k <= 0.5 else v.SELECT
 		Ui.bar(ui, Rect2(at + Vector2(0, 36), Vector2(inner - Ui.text_w(life, Ui.TINY) - 10, 4 * Ui.P)), k, hue)

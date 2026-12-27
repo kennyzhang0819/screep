@@ -2,7 +2,7 @@ extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
 ## the plots of a yard and their units stand on the land in the formation they make, and the
 ## fight, which is a match nobody commands, but whose units can be clicked to read about them. `run` holds the run; whatever changes the town puts it up anew.
-## Keys: 1 to 9 buy, R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
+## A house is bought by letting go of it over a plot, and by nothing else. Keys: R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -14,8 +14,9 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
-const YARD := Rect2(-13.1, 2.1, 10.8, 10.8) # tiles: where the town stands while it is built, off the land
+const YARD := Rect2(-15.5, R.MIDDLE - 6.6, 13.2, 13.2) # tiles: where the town stands while it is built, off the land
 const LOOK := 1.6 # seconds whoever is left is seen before the result
+const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "few": "{n} needed to merge"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -40,7 +41,7 @@ func _ready() -> void:
 	run = Rounds.new()
 	run.start(picked, run_seed)
 	super()
-	settings.keys = [["Buy", "1-9"], ["Reroll", "R"], ["Raise tier", "T"], ["Ready", "Enter"]]
+	settings.keys = [["Freeze", "Right click"], ["Reroll", "R"], ["Raise tier", "T"], ["Ready", "Enter"]]
 
 
 func _new_sim(game_seed: int) -> Squad:
@@ -93,7 +94,8 @@ func _look() -> void:
 func _open_view() -> Rect2:
 	var head: float = RoundsHud.HEAD_H if phase == "build" else RoundsHud.FIGHT_H
 	var side: float = RoundsHud.SHOP_W if phase == "build" else 0.0
-	return Rect2(screen.position + Vector2(side, head), screen.size - Vector2(side, head + RoundsHud.FOOT_H))
+	var foot: float = RoundsHud.FOOT_H if phase == "build" else 0.0 # in a fight the box is only there when asked for
+	return Rect2(screen.position + Vector2(side, head), screen.size - Vector2(side, head + foot))
 
 
 func _zoom_out() -> float:
@@ -170,12 +172,10 @@ func act(action: String) -> bool:
 	var rest := action.get_slice(":", 1)
 	var ok := false
 	match action.get_slice(":", 0):
-		"slot":
-			var why := run.bar_buy(int(rest))
-			if phase == "build" and why == "":
-				ok = run.buy(int(rest))
-			elif why in ["copper", "full"]:
-				hud.refuse("Not enough copper" if why == "copper" else "No free plot")
+		"freeze":
+			if phase == "build":
+				run.freeze(int(rest))
+			return true
 		"r_reroll":
 			ok = phase == "build" and run.reroll()
 			if not ok:
@@ -244,9 +244,7 @@ func _key(k: InputEventKey) -> void:
 	elif k.keycode == KEY_P:
 		paused = not paused
 	elif phase == "build":
-		if k.keycode >= KEY_1 and k.keycode <= KEY_9:
-			act("slot:%d" % (k.keycode - KEY_1))
-		elif k.keycode == KEY_R:
+		if k.keycode == KEY_R:
 			act("r_reroll")
 		elif k.keycode == KEY_T:
 			act("r_tier")
@@ -304,20 +302,26 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	var to := plot_under(at)
 	var far: bool = had.from.distance_to(at) > DRAGGED
 	if had.has("slot"):
-		if not far or to >= 0 and run.houses.has(to):
-			act("slot:%d" % had.slot)
-		elif to >= 0:
-			var why := run.bar_buy(had.slot)
-			if why == "" and run.buy(had.slot, to):
+		if to >= 0:
+			var why := run.bar_buy(had.slot, to)
+			if run.buy(had.slot, to):
 				rebuild()
 			else:
-				hud.refuse("Not enough copper")
+				hud.refuse(WHY.get(why, "").replace("{n}", str(R.merge(run.who))))
 	elif far:
 		if hud.shop_rect().has_point(at):
 			if run.sell(had.plot):
 				rebuild()
 		elif run.move(had.plot, to):
 			rebuild()
+		elif to >= 0 and to != had.plot:
+			hud.refuse(WHY.few.replace("{n}", str(R.merge(run.who))))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	super(event)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and phase == "build" and not menu and carry.is_empty():
+		act("freeze:%d" % hud.slot_under(_mouse))
 
 
 func _command(_at: Vector2, _shift: bool) -> void:
@@ -327,6 +331,23 @@ func _command(_at: Vector2, _shift: bool) -> void:
 ## Whether what is in the hand has been taken anywhere.
 func dragging() -> bool:
 	return not carry.is_empty() and carry.from.distance_to(_mouse) > DRAGGED
+
+
+## The kind and level of the house in the hand, empty for none.
+func in_hand() -> Dictionary:
+	if not dragging():
+		return {}
+	return run.houses[carry.plot] if carry.has("plot") else {"kind": run.slot(carry.slot).get("kind", ""), "level": 1}
+
+
+## Whether the house in the hand may be let go over plot `i`.
+func fits(i: int) -> bool:
+	if i < 0:
+		return false
+	if carry.has("slot"):
+		return run.bar_buy(carry.slot, i) == ""
+	var h := in_hand()
+	return i == carry.plot or not run._mates(h.kind, h.level, i) or run.merges(h.kind, h.level, i, carry.plot)
 
 
 # --- the board ---
@@ -362,8 +383,13 @@ func _draw_yard() -> void:
 		if run.houses.has(i) and not (dragging() and carry.get("plot", -1) == i):
 			var h: Dictionary = run.houses[i]
 			_draw_portrait(h.makes, int(h.level), _plot_box(i))
+	var hand := in_hand()
+	for i: int in run.houses:
+		if not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
+			for k in 2:
+				Pix.box_line(self, _plot_box(i).grow(k * T), 0, AMBER, 1)
 	if run.houses.has(over) or over >= 0 and dragging():
-		Pix.box_line(self, _plot_box(over), 0, SELECT if dragging() else Ui.TEXT, 1)
+		Pix.box_line(self, _plot_box(over), 0, Ui.TEXT if not dragging() else SELECT if fits(over) else Ui.BAD, 1)
 
 
 func _plot(i: int) -> Vector2:
@@ -390,7 +416,7 @@ func _draw_board() -> void:
 
 
 func _plot_box(i: int) -> Rect2:
-	return Rect2(_plot(i) - Vector2.ONE * TILE * 1.15, Vector2.ONE * TILE * 2.3)
+	return Rect2(_plot(i) - Vector2.ONE * TILE * 1.45, Vector2.ONE * TILE * 2.9)
 
 
 ## A house on its plot: whom it sends, in the colour of the faction, and how good it is.
@@ -455,14 +481,12 @@ func with_side(s: Mission, does: Callable) -> void:
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
 	Arena.draw(self, arena, Vector2(m.size), TILE, _time)
-	if not dragging():
-		return
-	var kind: String = run.slot(carry.slot).get("kind", "") if carry.has("slot") else run.houses[carry.plot].kind
-	if kind == "":
+	var hand := in_hand()
+	if hand.get("kind", "") == "":
 		return
 	var over := plot_under(_mouse)
-	var at := _plot(over) if over >= 0 else board_at(_mouse) * TILE
-	_draw_portrait(kind, run.houses[carry.plot].level if carry.has("plot") else 1, Rect2(at - Vector2.ONE * TILE * 1.1, Vector2.ONE * TILE * 2.2))
+	var at := _plot(over) if fits(over) else board_at(_mouse) * TILE
+	_draw_portrait(hand.kind, int(hand.level), Rect2(at - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8))
 
 
 func _draw_ui() -> void:

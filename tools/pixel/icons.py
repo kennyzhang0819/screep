@@ -309,6 +309,28 @@ def mend():  # a red heart with a white plus
     ])
 
 
+@icon("icon_frost")
+def frost():  # a snowflake
+    return ascii16([
+        "................",
+        ".......cc.......",
+        ".....c.cc.c.....",
+        "..cc..cuuc..cc..",
+        "..cuc..uu..cuc..",
+        "...cuc.uu.cuc...",
+        "..c..cuuuuc..c..",
+        ".ccuuuuwwuuuucc.",
+        ".ccuuuuwwuuuucc.",
+        "..c..cuuuuc..c..",
+        "...cuc.uu.cuc...",
+        "..cuc..uu..cuc..",
+        "..cc..cuuc..cc..",
+        ".....c.cc.c.....",
+        ".......cc.......",
+        "................",
+    ])
+
+
 @icon("icon_quake")
 def quake():  # cracked earth with rocks thrown up
     return ascii16([

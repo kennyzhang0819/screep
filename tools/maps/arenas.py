@@ -12,7 +12,7 @@ from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FX = os.path.join(ROOT, "art", "rich", "fx")
 N = 16
-W, H = 46, 15  # tiles of the land
+W, H = 54, 19  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
 PAD = 16  # and of surroundings on every side
 TALL = 72  # art pixels the back wall is high
 BAY = 4 * N  # from one pillar of it to the next
@@ -151,7 +151,7 @@ class Arena:
     def inlay(self):
         """Brass let into the floor: how far each side stands, and the seal in the middle."""
         g = self.t["gold"]
-        for x in self.both(self.x0 + 15 * N):
+        for x in self.both(self.x0 + 19 * N):
             for dx, col, a in ((-3, g[0], 0.5), (-2, g[1], 0.7), (2, g[1], 0.7), (3, g[0], 0.5)):
                 self.rect(x + dx, self.y0 + 5, 1, self.y1 - self.y0 - 10, col, a)
             for y in range(self.y0 + 12, self.y1 - 8, 16):
@@ -483,7 +483,7 @@ class Arena:
             x, y = self.cx + self.rng.normal(0, 28), self.cy + self.rng.normal(0, 22)
             self.disc(x, y, self.rng.random() * 3 + 1, ramp("293a22 304528 3a5230")[i % 3], 0.8)
         # How far each side stands: toadstools in a row.
-        for x in self.both(self.x0 + 15 * N):
+        for x in self.both(self.x0 + 19 * N):
             for y in range(self.y0 + 14, self.y1 - 6, 14):
                 px = x + int(self.rng.integers(-2, 3))
                 self.rect(px - 1, y, 2, 3, rgb("b9b08c"))

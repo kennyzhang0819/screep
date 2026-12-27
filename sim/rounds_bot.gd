@@ -20,6 +20,7 @@ func _init(game_seed: int) -> void:
 ## Plays one build phase, all but the Ready.
 func build(run: Rounds) -> void:
 	for step in 60:
+		_merge(run)
 		var keep: int = run.who.get("hoard", 0) if run.round > 3 else 0
 		if run.tier_cost() >= 0 and run.round >= _tiers[run.tier - 1] and run.advance():
 			continue
@@ -35,12 +36,28 @@ func build(run: Rounds) -> void:
 				most = w
 				best = i
 		if best >= 0 and most > 1.5:
-			run.buy(best)
+			_place(run, best)
 		elif run.copper - keep > run.reroll_cost() + 2 or run.reroll_cost() == 0 and step < 12:
 			if not run.reroll():
 				return
 		else:
 			return
+
+
+## Buys what is in slot `i`, onto one of its kind if they merge, else where it suits.
+func _place(run: Rounds, i: int) -> void:
+	var kind: String = run.slot(i).kind
+	var same := run._same(kind, 1)
+	run.buy(i, same[0] if not same.is_empty() and run.merges(kind, 1, same[0]) else run.suits(kind))
+
+
+## Merges whatever can be.
+func _merge(run: Rounds) -> void:
+	for level in range(1, R.LEVELS):
+		for kind: String in R.HOUSES:
+			var same := run._same(kind, level)
+			while same.size() >= R.merge(run.who) and run.move(same[1], same[0]):
+				same = run._same(kind, level)
 
 
 func _wants(run: Rounds, kind: String) -> float:

@@ -178,7 +178,7 @@ static func _kills(sim: RefCounted, u: Dictionary, dmg: float) -> bool:
 	var p: Dictionary = sim.ustats(u).get("passive", {})
 	var left := maxf(1.0, dmg - _armor(sim, u))
 	if p.has("barrier") and u.ward_cd <= 0.0:
-		left -= p.barrier.soak * pow(sim.rank_mult, u.rank - 1)
+		left -= p.barrier.soak * sim.rank_power(u)
 	elif u.ward_t > 0.0:
 		left -= u.ward
 	return left - (u.bark if u.max_bark > 0.0 else 0.0) >= u.hp
@@ -262,7 +262,7 @@ static func _roll(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 static func _befall(sim: RefCounted, u: Dictionary, p: Dictionary, face: int) -> void:
 	var r := room_of(sim, u)
 	var ours: Array = sim.units.filter(func(v: Dictionary) -> bool: return v.hp > 0.0 and room_of(sim, v) == r)
-	var power: float = pow(sim.rank_mult, u.rank - 1) * (1.0 + sim.buffs.dmg)
+	var power: float = sim.rank_power(u) * (1.0 + sim.buffs.dmg)
 	var e := {"type": "fate", "id": u.id, "kind": u.kind, "pos": u.pos, "room": r, "face": face, "name": FATES[face - 1]}
 	match face:
 		1:

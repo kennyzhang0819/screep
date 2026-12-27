@@ -4,7 +4,7 @@ extends "res://sim/mission.gd"
 ## where a match has it too.
 
 const R := preload("res://sim/rounds_defs.gd")
-const APART := 0.75 # tiles between units of one house
+const APART := 1.3 # how far units of one house stand apart, in radii
 
 var town := {} # as sim/rounds.gd hands it out
 var whole := 0.0 # the health the army began with
@@ -21,7 +21,6 @@ func _who(commander: String) -> Dictionary:
 ## Puts everybody the town sends in his place.
 func settle_in() -> void:
 	payday = INF
-	rank_mult = R.LEVEL_MULT
 	alone = true
 	core = {"id": -1, "kind": "", "pos": spot(plan.home.core), "hp": 1.0, "max_hp": 1.0} # no building, only where home is
 	if who.has("hero"):
@@ -43,7 +42,7 @@ func settle_in() -> void:
 ## Everybody house `i` has, side by side.
 func _send(plots: Dictionary, i: int) -> void:
 	var h: Dictionary = plots[i]
-	var n: int = R.HOUSES[h.kind].units
+	var n := R.units(h.kind, int(h.level))
 	var light: bool = who.has("brood") and D.stats(h.makes).weight == "light"
 	if light:
 		n = roundi(n * who.brood.units)
@@ -51,9 +50,10 @@ func _send(plots: Dictionary, i: int) -> void:
 	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
 	if digs:
 		at = rival.spot([R.DUG, at.y])
+	var apart: float = D.stats(h.makes).r * APART
 	var kin: float = R.KIN * R.kin(plots, i).size()
 	for k in n:
-		var off := Vector2.from_angle(k * 2.4) * APART * sqrt(k)
+		var off := Vector2.from_angle(k * 2.4) * apart * sqrt(k)
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
 		var u := _add_unit(h.makes, to, int(h.level))
 		_set_down(u, to)
@@ -66,6 +66,10 @@ func _send(plots: Dictionary, i: int) -> void:
 		var more: float = kin + (who.line if who.has("line") and R.in_line(plots, i) else 0.0)
 		if more > 0.0:
 			Works._boost(u, {"dmg": more})
+
+
+func rank_power(u: Dictionary) -> float:
+	return R.power(u.kind, u.rank)
 
 
 ## Whether anybody is left: on the land, under it, or about to get up again. Who is only there for a while does not count.

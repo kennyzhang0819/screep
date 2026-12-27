@@ -5,15 +5,28 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 ## A run
 
 - **Ten wins** end it well, five losses end it.
-- **Build:** copper comes in as each round opens (7, rising to 12) and what is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
+- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over (the Dragon lives on it). The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
+- **Buying** is letting go of a house over a free plot, or over one it merges with. A click, or letting go anywhere else, buys nothing.
+- **Freezing:** the snowflake on a slot, or a right click, keeps its house through rerolls and into the next rounds, until it is bought or thawed.
 - **Plots:** four by four, in a yard that is not part of the battlefield. **The yard is the formation:** a house's units stand on the land as its plot stands in the yard, the right column in front, and are shown there while one builds. Each neighbour of the same faction means 25% more health and damage (`KIN`); a strip joins them.
-- **Merging:** three of the same house become one, whose units have 2.5 times the health and damage (`LEVEL_MULT`), and three of those merge once more. Nothing else changes: the variants of the packs are not in rounds, to keep the start simple.
+- **Merging** never happens by itself. Drop a house on another of its kind and level: if there are three, they become one there, and three of those merge once more. While one is in the hand, the plots it would merge on have a thick frame. A merged house sends twice the units (`LEVEL_UNITS`), each with 25% more health and damage (`LEVEL_MULT`). Nothing else changes: the variants of the packs are not in rounds, to keep the start simple.
 - **Fight:** one clash, nobody commands. All units of both towns are there from the first tick, and nobody comes later: a house sends `units` of them (`data/rounds/houses.json`), a hero fights once. On the land is nothing but the two armies. **Whoever has nobody left loses.** Units that are there only for a while (`expires`) do not count, shells of the Stoker that will get up do.
 - **The clock:** after 45 seconds whoever has the larger part of his army's health left wins (`share` in `sim/clash_side.gd`, the bars at the top); it is a draw if they are equal. It is there for those who cannot hurt each other; nearly every fight is over well before.
 - **Comebacks** are to come between rounds, from a better formation, not within a fight. There were waves, bases, a tower and a middle to hold once; whoever won the first clash won the rest, so they went.
 - **Looking:** what is known of a unit is always in the box at the bottom, never in a tooltip. While building it is about whatever the pointer last came upon: in the shop, on a plot or in the formation. In a fight a click on any unit of either side fills it, a click on the floor or Escape puts it away. The speed is at the top, under the clock.
 - **The shop** is a column down the left side, next to the yard one drags to. Houses are shown as the unit they send; the buildings are not drawn for now.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
+
+## Big armies
+
+The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run, 140 at most. Two things make it so without making anybody stronger:
+
+- **More and smaller:** a house sends more units than it once did, each with only a part of the health and damage of its kind (`units` and `might` in `data/rounds/houses.json`). An army is worth about its health times its damage times the square of its number, so `n` times the units with `1/n` of both are as strong as before. The light ones became many; the giants stayed one or two, to stand out.
+- **Merging adds units.** It used to give the same units 2.5 times the health and damage, so armies shrank late in a run. Twice the units at 1.25 times is worth the same.
+
+`might` goes through `rank_power` (`sim/squad.gd`), so it also counts for what a unit heals, shields and casts. Regeneration, armor, stuns and slows are not scaled: kinds that live on them need a lower `might` (Snapper). Changing `units` means setting `might` anew: let the kind fight a few others beside the same small army, before and after.
+
+A fight of 75 to 100 a side takes about 10 ms a tick, as much as a full match ([performance.md](performance.md)). Go no higher without making that faster.
 
 ## Commanders
 
@@ -23,7 +36,7 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 
 **A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
-**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier and how many units it sends. Buildings are shared between kinds (they are not drawn for now).
+**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier, how many units it sends and their `might`. Buildings are shared between kinds (they are not drawn for now).
 
 ## The pool
 
@@ -53,4 +66,4 @@ The same two towns and seed always give the same fight on one machine. Different
 
 - The server, names, and what your towns did while you were away.
 - Balance, of commanders above all: a hero is worth more than some rules.
-- Keeping a shop for the next round. A run is lost when the game is closed.
+- A run is lost when the game is closed.
