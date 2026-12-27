@@ -15,7 +15,8 @@ const ASIDE := 330.0 # of it for the words
 const SLOT_GAP := 6.0
 const SLOTS_Y := 56.0 # from the top of the shop
 const FROST := Color("7fe0f0")
-const FROST_W := 26.0 # of the button that freezes a slot
+const ICE := Color("d6f6ff")
+const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixels each hangs down
 const UNDER := 152.0 # what is under the slots: tier, reroll and Ready
 const LIFE := Color("dc4a4a")
 const SAID := {1: ["Won", "f2bf45"], 0: ["Draw", "b8afa4"], -1: ["Lost", "dc4a4a"]}
@@ -98,11 +99,6 @@ func slot_rect(i: int, n: int) -> Rect2:
 	var shop := shop_rect()
 	var high := minf(84.0, floorf((shop.size.y - SLOTS_Y - UNDER + SLOT_GAP) / n) - SLOT_GAP)
 	return Rect2(shop.position.x + 12, shop.position.y + SLOTS_Y + i * (high + SLOT_GAP), SHOP_W - 26, high)
-
-
-## The button that freezes what is in slot `r`.
-func freeze_rect(r: Rect2) -> Rect2:
-	return Rect2(r.end.x - FROST_W - 5, r.position.y + 5, FROST_W, FROST_W)
 
 
 ## The slot under a point, -1 for none.
@@ -219,26 +215,44 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var col: Color = v.FACTION[R.pack(s.kind)]
 	var gift: bool = i >= run.shop.size()
 	var cold: bool = run.frozen(i)
-	Ui.box(v.ui, r, Ui.CARD.lerp(FROST, 0.22) if cold else Ui.CARD.lightened(0.1 if hot else 0.03), 2, FROST if cold else DAY if gift else col if hot else Ui.INK, 1, 2)
+	Ui.box(v.ui, r, Ui.CARD.lerp(FROST, 0.4) if cold else Ui.CARD.lightened(0.1 if hot else 0.03), 2, FROST if cold else DAY if gift else col if hot else Ui.INK, 1, 2)
 	var pic := Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10))
 	Ui.slot(v.ui, pic, Ui.INK, col.darkened(0.62))
 	face(v.ui, s.kind, pic.grow(-Ui.P), Color.WHITE if can else Color(1, 1, 1, 0.45))
 	var from := Vector2(pic.end.x + 10, r.position.y)
 	var name: String = D.UNITS[s.kind].name
-	var lines: Array = [name] if Ui.text_w(name) < r.end.x - from.x - (4.0 if gift else FROST_W + 8.0) else Array(name.split(" "))
+	var lines: Array = [name] if Ui.text_w(name) < r.end.x - from.x - 4 else Array(name.split(" "))
 	for k in lines.size():
 		Ui.text(v.ui, from + Vector2(0, r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, Ui.TEXT if can else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	var same: int = run._same(s.kind, 1).size()
 	for k in mini(same, R.merge(run.who) - 1):
-		Ui.box(v.ui, Rect2(r.end.x - 20 - k * 14, r.position.y + r.size.y * 0.7 - 6, 12, 12), DAY, 1, Ui.INK, 1)
+		Ui.box(v.ui, Rect2(r.end.x - (58 if cold else 20) - k * 14, r.position.y + r.size.y * 0.7 - 6, 12, 12), DAY, 1, Ui.INK, 1)
 	v._hits.append([r, "slot:%d" % i])
-	if not gift:
-		var ice := freeze_rect(r)
-		Ui.box(v.ui, ice, FROST.darkened(0.45) if cold else Ui.button_fill(false, v._hot(ice)), 1, Ui.INK, 1)
-		v._pixel_icon(v.ui, Sprites.pixel("icon_frost"), ice.get_center(), 16.0, Color.WHITE if cold or v._hot(ice) else Color(1, 1, 1, 0.55))
-		v._hits.append([ice, "freeze:%d" % i])
-		_note(ice, "Unfreeze" if cold else "Freeze", "Frozen houses stay in the shop through rerolls and rounds.")
+	if cold:
+		_draw_ice(r, pic)
+
+
+## A slot that is frozen: a rim of ice with icicles, ice over the picture, and a big snowflake.
+func _draw_ice(r: Rect2, pic: Rect2) -> void:
+	var ui: Node2D = v.ui
+	var p := Ui.P
+	ui.draw_rect(Ui.snapped_rect(pic), Color(FROST, 0.3))
+	for i in 3: # light on the ice
+		for k in 7:
+			ui.draw_rect(Ui.snapped_rect(Rect2(pic.position + Vector2(12 + i * 5 + k * 2, 26 - k * 2 + i * 14) * p / 2.0, Vector2(p, p))), Color(ICE, 0.55))
+	for e: Rect2 in [Rect2(r.position, Vector2(r.size.x, 2 * p)), Rect2(r.position.x, r.end.y - 2 * p, r.size.x, 2 * p), Rect2(r.position, Vector2(2 * p, r.size.y)), Rect2(r.end.x - 2 * p, r.position.y, 2 * p, r.size.y)]:
+		ui.draw_rect(Ui.snapped_rect(e), FROST)
+	ui.draw_rect(Ui.snapped_rect(Rect2(r.position, Vector2(r.size.x, p))), ICE)
+	var n := int(r.size.x / (3 * p))
+	for i in n:
+		var long: float = ICICLES[i % ICICLES.size()] * p / 2.0
+		var at := r.position + Vector2(i * 3 * p, 2 * p)
+		if at.x > pic.end.x:
+			long = minf(long, 2 * p) # clear of the name
+		ui.draw_rect(Ui.snapped_rect(Rect2(at, Vector2(3 * p, long * 0.4))), FROST)
+		ui.draw_rect(Ui.snapped_rect(Rect2(at + Vector2(p, 0), Vector2(p, long))), ICE)
+	v._pixel_icon(ui, Sprites.pixel("icon_frost"), r.end - Vector2(26, 26), 32.0)
 
 
 # --- fighting ---

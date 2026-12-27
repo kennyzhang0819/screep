@@ -408,6 +408,16 @@ func click_at(at: Vector2, down := true, up := true) -> void:
 	await frames(2)
 
 
+func right_click(at: Vector2) -> void:
+	for press in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_RIGHT
+		e.pressed = press
+		e.position = root.get_final_transform() * at
+		root.push_input(e)
+	await frames(2)
+
+
 func tap_action(screen: Node, action: String) -> void:
 	for h: Array in screen._hits:
 		if h[1] == action:
@@ -468,13 +478,13 @@ func check_view() -> void:
 	await click_at(v.hud.slot_rect(1, R.SHOP).get_center(), true, false)
 	await click_at(spot.call(5), false, true)
 	expect(v.run.houses.size() == 1 and v.run.copper == purse - R.PRICE, "over a taken one it is not")
-	await tap_action(v, "freeze:1")
-	expect(v.run.frozen(1) and v.run.houses.size() == 1, "the snowflake freezes a slot")
+	await right_click(v.hud.slot_rect(1, R.SHOP).get_center())
+	expect(v.run.frozen(1) and v.run.houses.size() == 1, "a right click freezes a slot")
 	var kept_kind: String = v.run.shop[1].kind
 	await tap_action(v, "r_reroll")
 	expect(v.run.shop[1].kind == kept_kind, "which a reroll leaves alone")
-	await tap_action(v, "freeze:1")
-	expect(not v.run.frozen(1), "and thaws it")
+	await right_click(v.hud.slot_rect(1, R.SHOP).get_center())
+	expect(not v.run.frozen(1), "and another thaws it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
 	# Whatever is pointed at while building is told of in the box, and nowhere else.
