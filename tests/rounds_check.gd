@@ -712,7 +712,7 @@ func check_view() -> void:
 	expect(v.run.houses.has(to) and not v.run.houses.has(from), "a drag moves it")
 	var one: Dictionary = v.m.units.filter(func(u: Dictionary) -> bool: return u.get("plot", -1) == to)[0]
 	var before: Vector2 = v.stands(one)
-	var bare: Vector2 = v.hud_at_tile(Vector2(23, 9.5))
+	var bare: Vector2 = v.hud_at_tile(Vector2(25.5, 9.5))
 	await click_at(spot.call(to), true, false)
 	var move := InputEventMouseMotion.new()
 	move.position = root.get_final_transform() * bare
