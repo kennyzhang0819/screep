@@ -3,6 +3,7 @@ extends "res://view/mission_hud.gd"
 ## the shop. In a fight: both bases, who fights and the time that is left. Then how it went. It only reads the run (`v.run`).
 
 const R := preload("res://sim/rounds_defs.gd")
+const Rich := preload("res://view/rich.gd")
 
 const HEAD_H := 78.0
 const SHOP_H := 206.0
@@ -63,7 +64,17 @@ func _menu_button() -> void:
 ## A commander's likeness in a frame of his colour.
 func _portrait(r: Rect2, who: Dictionary) -> void:
 	Ui.box(v.ui, r, Color(who.color).darkened(0.7), 2, Color(who.color).darkened(0.1), 0)
-	_face(who.face, r.grow(-3))
+	if not Rich.has(who.face):
+		_face(who.face, r.grow(-3))
+		return
+	# The bust alone, without the room round it that its sheet has: twice its size, like everything of the HUD.
+	var info: Dictionary = Rich._info[Rich.art(who.face)]
+	var n := float(info.n)
+	var s := Sprites.screen_scale(v.ui)
+	var size := maxf(1.0, floorf(r.size.x * s / n)) * n / s
+	var at := Vector2(r.get_center().x - size / 2.0, r.end.y - Ui.P - size)
+	var into := Rect2((at * s).round() / s, Vector2.ONE * size)
+	v.ui.draw_texture_rect_region(Rich._load(Rich.art(who.face) + "_sheet.png"), into, Rect2(Vector2.ONE * (float(info.cell) - n) / 2.0, Vector2.ONE * n))
 
 
 # --- building ---
@@ -110,13 +121,13 @@ func _draw_build() -> void:
 
 
 func _draw_who(who: Dictionary, at: Vector2) -> void:
-	_portrait(Rect2(at, Vector2(58, 58)), who)
-	Ui.float_text(v.ui, at + Vector2(70, 12), who.name, Ui.BODY, Color(who.color).lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT)
+	_portrait(Rect2(at - Vector2(0, 4), Vector2(68, 68)), who)
+	Ui.float_text(v.ui, at + Vector2(80, 12), who.name, Ui.BODY, Color(who.color).lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT)
 	var lines := Ui.lines_of(Words.fill(who.rule, who), 300.0)
 	for i in lines.size():
 		for off: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			Ui.prose(v.ui, at + Vector2(70, 34 + i * 16) + off, lines[i], Ui.INK)
-		Ui.prose(v.ui, at + Vector2(70, 34 + i * 16), lines[i], Ui.TEXT)
+			Ui.prose(v.ui, at + Vector2(80, 34 + i * 16) + off, lines[i], Ui.INK)
+		Ui.prose(v.ui, at + Vector2(80, 34 + i * 16), lines[i], Ui.TEXT)
 
 
 ## The round, the wins there are to get and the lives left.
@@ -250,7 +261,7 @@ func _draw_fight() -> void:
 		var k: float = clampf(s.core.hp / s.core.max_hp, 0.0, 1.0)
 		Ui.bar(ui, r, 1.0, Ui.TRACK)
 		ui.draw_rect(Ui.snapped_rect(Rect2(r.position + Vector2(r.size.x * (1.0 - k) if i == 0 else 0.0, 0), Vector2(r.size.x * k, r.size.y)).grow_individual(0, -Ui.P, 0, -Ui.P)), v.SELECT if i == 0 else v.THEIRS)
-		var face := Rect2(r.position.x - 62 if i == 0 else r.end.x + 8, v.screen.position.y + 10, 54, 54)
+		var face := Rect2(r.position.x - 76 if i == 0 else r.end.x + 8, v.screen.position.y + 6, 68, 68)
 		_portrait(face, s.who)
 		var town: Dictionary = s.town
 		Ui.float_text(ui, Vector2(r.position.x if i == 0 else r.end.x, c.y + 20), s.who.name, Ui.BODY, Color(s.who.color).lightened(0.35), align)
@@ -298,7 +309,7 @@ func _draw_run_end() -> void:
 	Ui.panel(ui, box)
 	var won: bool = run.wins >= R.WINS
 	Ui.text(ui, Vector2(c.x, box.position.y + 50), "Ten wins" if won else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)
-	_portrait(Rect2(c.x - 40, box.position.y + 88, 80, 80), run.who)
+	_portrait(Rect2(c.x - 34, box.position.y + 94, 68, 68), run.who)
 	Ui.text(ui, Vector2(c.x, box.position.y + 190), "%s, %d rounds" % [run.who.name, run.history.size()], Ui.BODY, Ui.MUTED)
 	var plots: Array = run.houses.keys()
 	plots.sort()

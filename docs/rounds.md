@@ -13,7 +13,7 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 
 ## Commanders
 
-A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait and his hero, and Start at the bottom left. Every face is a bust of 64 art pixels from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
+A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait and his hero, and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop, and not tie its commander to one faction.
 

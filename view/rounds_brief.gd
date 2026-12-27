@@ -17,7 +17,7 @@ const ACROSS := 3 # faces in a row
 const FACE := 134.0
 const GAP := 6.0
 const TOP := 74.0 # where the faces begin
-const BUST := 64.0 # art pixels: every face is drawn this big, so all have the same scale
+const BUST := 32.0 # art pixels: every face is drawn this big, so all have the same scale
 const TRAITS := 236.0 # how high the part under the big one is
 
 static var path := "user://last.cfg" # who was played last
