@@ -1,5 +1,6 @@
 extends "res://view/mission_view.gd"
-## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to the plots, and the
+## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
+## the plots of a yard behind the base and the first wave stands on the land as they make it, and the
 ## fight, which is a match nobody commands, but whose units can be clicked to read about them. `run` holds the run; whatever changes the town puts it up anew.
 ## Keys: 1 to 9 buy, R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
 
@@ -7,11 +8,13 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
+const ClashSide := preload("res://sim/clash_side.gd")
 const Towns := preload("res://view/towns.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
+const YARD := Rect2(-14.4, 0.9, 12.8, 13.2) # tiles: where the town stands while it is built, off the land
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -52,16 +55,9 @@ func _new_sim(game_seed: int) -> Squad:
 	return m
 
 
-## One of everybody the town sends stands before the line while it is built.
+## While building, the first wave stands where it will: the formation the yard makes.
 func _parade() -> void:
-	var n := 0
-	for t: Dictionary in m.turrets:
-		if t.has("makes"):
-			var u := m._add_unit(t.makes, m.spot([21.0 + n / 5 * 2.4, 2.5 + n % 5 * 2.5]), t.level)
-			u.pos = m.spot([21.0 + n / 5 * 2.4 + n % 2 * 0.6, 2.5 + n % 5 * 2.5])
-			u.was = u.pos
-			u.last = u.pos
-			n += 1
+	(m as ClashSide).send_wave()
 	m.events.clear()
 
 
@@ -71,7 +67,7 @@ func rebuild() -> void:
 	_was.clear()
 	_core_hp = m.core.hp
 	for e: Dictionary in run.events:
-		var at := px(m.spot(R.plot_at(e.plot)))
+		var at := _plot(e.plot)
 		fx.ring(at, AMBER if e.type == "merge" else _livery(), 6.0, TILE * (2.4 if e.type == "merge" else 1.6), 0.45, 4.0)
 	run.events.clear()
 
@@ -85,14 +81,14 @@ func restart(game_seed := 0) -> void:
 ## The camera on our half while we build, on all of the land for the fight.
 func _look() -> void:
 	var view := _open_view()
-	var wide := 29.0 if phase == "build" else m.size.x + 1.0
+	var wide := YARD.size.x + 22.0 if phase == "build" else m.size.x + 1.0
 	var fit := minf(view.size.x / (wide * TILE), view.size.y / ((m.size.y + 0.6) * TILE))
 	zoom = fit
 	for l: float in _levels:
 		if l <= fit and l > fit * 0.8:
 			zoom = l
 	_zoom_to = zoom
-	look_at_tile(Vector2(wide / 2.0 - 0.5 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
+	look_at_tile(Vector2(YARD.position.x - 0.5 + wide / 2.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 
 
 func _open_view() -> Rect2:
@@ -321,24 +317,40 @@ func dragging() -> bool:
 # --- the board ---
 
 func _draw_foundation() -> void:
-	if phase == "build":
-		var over := plot_under(_mouse)
-		for i in R.plots(run.who):
-			var c := px(m.spot(R.plot_at(i)))
-			var r := Rect2(c - Vector2.ONE * TILE * 1.18, Vector2.ONE * TILE * 2.36)
-			draw_rect(r, Color(0, 0, 0, 0.2))
-			var lit: bool = i == over and (dragging() or run.houses.has(i))
-			Pix.box_line(self, r, 0, SELECT if lit and dragging() else Ui.TEXT if lit else Color(Ui.FAINT, 0.7), 1)
 	super()
-	for s: Mission in duel.sides:
-		var plots := {}
-		for t: Dictionary in s.turrets:
-			if t.has("plot"):
-				plots[t.plot] = s._plots[t.plot]
-		for i: int in plots:
-			for j: int in R.kin(plots, i):
-				if j > i:
-					_draw_kin(px(s.spot(R.plot_at(i))), px(s.spot(R.plot_at(j))), FACTION[R.pack(plots[i].kind)])
+	if phase == "build":
+		_draw_yard()
+
+
+## The town: a plate behind the base with a plot for every house, and the place in the formation of the one pointed at.
+func _draw_yard() -> void:
+	var yard := Rect2(YARD.position * TILE, YARD.size * TILE)
+	for step: Array in [[2, Ui.INK], [1, Color("6b6259")], [0, Color("3b3630")]]:
+		draw_rect(yard.grow(step[0] * T), step[1])
+	var over := plot_under(_mouse)
+	for i in R.plots(run.who):
+		var r := Rect2(_plot(i) - Vector2.ONE * TILE * 1.18, Vector2.ONE * TILE * 2.36)
+		draw_rect(r, Color(0, 0, 0, 0.2))
+		var lit: bool = i == over and (dragging() or run.houses.has(i))
+		var col: Color = SELECT if lit and dragging() else Ui.TEXT if lit else Color(Ui.FAINT, 0.7)
+		Pix.box_line(self, r, 0, col, 1)
+		if lit:
+			Pix.box_line(self, Rect2(px(m.spot(R.stand(i))) - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8), 0, col, 1)
+	for i: int in run.houses:
+		for j: int in R.kin(run.houses, i):
+			if j > i:
+				_draw_kin(_plot(i), _plot(j), FACTION[R.pack(run.houses[i].kind)])
+	var rows := range(R.COLS * R.ROWS)
+	rows.sort_custom(func(a: int, b: int) -> bool: return [a % R.ROWS, a] < [b % R.ROWS, b])
+	for i: int in rows:
+		if run.houses.has(i) and not (dragging() and carry.get("plot", -1) == i):
+			var h: Dictionary = run.houses[i]
+			_rich(R.HOUSES[h.kind].house, "idle", _time * 7.0 + i * 3, _plot(i), fx.base, "🏠")
+			_draw_sends(h, _plot(i))
+
+
+func _plot(i: int) -> Vector2:
+	return px(m.spot(R.plot_at(i)))
 
 
 ## A strip between two neighbours of one faction, who hurry each other.
@@ -363,8 +375,6 @@ func _draw_board() -> void:
 func _draw_house(t: Dictionary, base: Transform2D) -> void:
 	if theirs and phase == "build":
 		return
-	if phase == "build" and dragging() and t.get("plot", -1) == carry.get("plot", -2):
-		return
 	super(t, base)
 
 
@@ -373,25 +383,17 @@ func _draw_fixed_bars() -> void:
 		super()
 
 
-## Over a house: whom it sends, how good it is, and in a fight how soon the next one comes.
-func _draw_work(t: Dictionary, at: Vector2) -> void:
-	if phase == "build" and dragging() and t.get("plot", -1) == carry.get("plot", -2):
-		return
-	# On a board at its foot, so that it hides nothing of the house behind.
-	at = px(t.pos) + Vector2(9, 8) * T
+## On a board at the foot of a house, so that it hides nothing of the one behind: whom it sends and how good it is.
+func _draw_sends(h: Dictionary, at: Vector2) -> void:
+	at += Vector2(9, 8) * T
 	var box := Rect2(at - Vector2(8, 7) * T, Vector2(16, 14) * T)
-	var col: Color = FACTION.get(R.pack(t.makes), Ui.MUTED)
 	Pix.box(self, box.grow(T), 1, Ui.INK)
-	Pix.box(self, box, 1, col.darkened(0.55))
-	hud.face(self, t.makes, box.grow(-T))
-	for i in int(t.level) - 1:
+	Pix.box(self, box, 1, FACTION.get(R.pack(h.makes), Ui.MUTED).darkened(0.55))
+	hud.face(self, h.makes, box.grow(-T))
+	for i in int(h.level) - 1:
 		var c := Vector2(box.position.x + (4 + i * 6) * T, box.position.y - 1 * T)
 		Pix.disc(self, c, 3.0 * T, Ui.INK)
 		Pix.disc(self, c, 2.0 * T, AMBER)
-	if phase != "build":
-		var k: float = clampf(t.done / Works.every(m, t.makes), 0.0, 1.0)
-		draw_rect(Rect2(Vector2(box.position.x, box.end.y), Vector2(box.size.x, 2 * T)), Ui.INK)
-		draw_rect(Rect2(Vector2(box.position.x, box.end.y), Vector2(roundf(box.size.x * k / T) * T, 2 * T)), AMBER)
 
 
 ## The house in the hand, over the plot it would go to.
@@ -403,7 +405,7 @@ func _draw_signs(base: Transform2D) -> void:
 	if kind == "":
 		return
 	var over := plot_under(_mouse)
-	var at := px(m.spot(R.plot_at(over))) if over >= 0 else board_at(_mouse) * TILE
+	var at := _plot(over) if over >= 0 else board_at(_mouse) * TILE
 	_rich(R.HOUSES[kind].house, "idle", _time * 7.0, at, base, "", Color(1, 1, 1, 0.75))
 	hud.face(self, kind, Rect2(at + Vector2(-9, -34) * T, Vector2(18, 16) * T))
 

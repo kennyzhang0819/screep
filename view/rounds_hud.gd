@@ -190,8 +190,8 @@ func _draw_slot(r: Rect2, i: int) -> void:
 
 
 func _about(kind: String, makes: String, level: int) -> String:
-	var n := M.litter({}, makes)
-	return "%s\n\nTier %d%s\nSpawns %d every %s s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else ", level %d" % level, n, Words.num(R.HOUSES[kind].every)]
+	var n: float = R.HOUSES[kind].wave
+	return "%s\n\nTier %d%s\n%s" % [Words.desc(makes), R.HOUSES[kind].tier, "" if level == 1 else ", level %d" % level, "Spawns %d each wave" % n if n >= 1.0 else "Spawns 1 every %d waves" % roundi(1.0 / n)]
 
 
 ## A whole sprite standing on the floor of `r`, at a whole number of screen pixels.
@@ -216,7 +216,7 @@ func _house_tip(plot: int) -> void:
 	var text := _about(h.kind, h.makes, h.level)
 	var kin := R.kin(run.houses, plot).size()
 	if kin > 0:
-		text += "\n+%d%% spawn speed (%d adjacent %s)" % [roundi(kin * R.KIN * 100), kin, D.PACKS[R.pack(h.kind)].name]
+		text += "\n+%d%% units (%d adjacent %s)" % [roundi(kin * R.KIN * 100), kin, D.PACKS[R.pack(h.kind)].name]
 	var at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(plot)))
 	_tip = [Rect2(at - Vector2.ONE * 40, Vector2.ONE * 80), D.UNITS[h.makes].name, text]
 
@@ -279,6 +279,10 @@ func _draw_fight() -> void:
 		Ui.box(ui, b, Ui.CARD.lerp(Ui.ACCENT, 0.5) if on else Ui.button_fill(false, v._hot(b)), 2, Ui.INK, 2)
 		Ui.text(ui, b.get_center(), "x%d" % v.SPEEDS[speed], Ui.BODY, Ui.TEXT)
 		v._hits.append([b, "speed:%d" % speed])
+	var next: float = v.duel.wave_in()
+	Ui.float_text(ui, Vector2(c.x - 108, c.y + 65), "Wave %d/%d" % [v.m.waves, R.WAVES], Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	if next >= 0.0:
+		Ui.bar(ui, Rect2(c.x + 108, c.y + 59, 110, 6 * Ui.P), 1.0 - next / R.WAVE, DAY)
 	_draw_picked()
 
 

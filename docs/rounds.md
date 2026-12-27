@@ -1,26 +1,27 @@
 # Rounds: your town against everybody else's
 
-Play on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send troops down a lane ([missions/design.md](missions/design.md)). Pick a commander, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; none has been balanced.
+Play on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a commander, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; none has been balanced.
 
 ## A run
 
 - **Ten wins** end it well, five losses end it.
 - **Build:** copper comes in as each round opens (7, rising to 12) and what is left carries over. The shop has five houses, drawn from the 30 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
-- **Plots:** four by four behind the line. The column at the line sends its first troops at once, each one behind it a little later. Two neighbours of one faction run 12% faster each; a strip joins them.
+- **Plots:** four by four, in a yard behind the base that is not part of the battlefield. **The yard is the formation:** a house's units stand on the land as its plot stands in the yard, the right column in front. The first wave is shown there while one builds. Each neighbour of the same faction means 25% more units; a strip joins them.
 - **Merging:** three of the same house become one that sends stronger troops, and you pick one of the kind's two variants. Three of those merge once more.
-- **Fight:** 60 seconds, nobody commands. Every house sends its troop on its clock, and the troop steps out in the middle of its house, always at the same place. **Houses are ghosts**: units of both sides walk through them and are drawn over them. **Houses cannot be attacked or destroyed** (`safe` in `sim/clash_side.gd`): a town that is overrun still sends troops while the enemy hits its base. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw.
+- **Fight:** 90 seconds, nobody commands. On the land are only the two armies, and on each side a base and, well before it, a tower. A base that falls loses. If both stand, whoever holds the middle wins, and with nobody there it is a draw. Base and tower are strong and reinforcements appear near home, so that one lost clash does not lose the fight.
+- **Waves:** six, one every 15 seconds from the first tick, for both sides at the same moment. A house sends `wave` units each time (`data/rounds/houses.json`; a half is one every other wave, from the first on). **Nothing changes how often units come**: what would is so many times the units (`pace` in `sim/clash_side.gd`), counted up over the waves, so +25% is one more every fourth (`sent_by` in `sim/rounds_defs.gd`). Heroes come with the first wave, and a fallen one with a later wave. An army has at most 80; whoever has no room comes with the next wave.
 - **Looking:** a click on any unit of either side shows its card at the bottom, a click on the floor or Escape puts it away. The speed is at the top, under the clock.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
 
 ## Commanders
 
-A commander is one rule that bends one part of the game: shop, money, grid, merging, clocks, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait and his hero, and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
+A commander is one rule that bends one part of the game: shop, money, grid, merging, waves, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait and his hero, and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 12 so far, in `data/rounds/commanders.json`. Most have a hero who walks with the army and comes back when he falls.
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop, and not tie its commander to one faction.
 
-**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (clocks), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
+**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (waves), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
-**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier and its clock. Buildings are shared between kinds, with the troop on a board at its foot.
+**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier and how many units it sends each wave. Buildings are shared between kinds, with the troop on a board at its foot.
 
 ## The pool
 
@@ -38,7 +39,7 @@ The same two towns and seed always give the same fight on one machine. Different
 | | |
 |---|---|
 | `sim/rounds.gd` | the run: shop, plots, merging, score, picking a foe |
-| `sim/clash.gd`, `clash_side.gd` | the fight: a `Duel` of two saved towns, without money or commands |
+| `sim/clash.gd`, `clash_side.gd` | the fight: a `Duel` of two saved towns, in waves, without houses, money or commands |
 | `sim/rounds_bot.gd` | a scripted player |
 | `view/rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens; the view is the match's (`mission_view.gd`) |
 | `view/towns.gd` | the pool on disk |

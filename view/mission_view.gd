@@ -739,7 +739,7 @@ func _draw_bodies(_doomed: Array, base: Transform2D) -> void:
 				rows.append([u.pos.y, rows.size(), false, theirs, u])
 		for t: Dictionary in m.turrets:
 			if atk.view.grow(TILE * 2.0).has_point(px(t.pos)) and t.hp > 0.0:
-				rows.append([t.pos.y - (1000.0 if t.has("safe") else 0.0), rows.size(), true, theirs, t])) # who walks through a house is seen
+				rows.append([t.pos.y, rows.size(), true, theirs, t]))
 	rows.sort()
 	for r: Array in rows:
 		if r[3] != theirs:

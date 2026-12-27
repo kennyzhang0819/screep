@@ -169,7 +169,7 @@ static func _replant(sim: RefCounted, u: Dictionary) -> void:
 static func _bed(sim: RefCounted, u: Dictionary, at: Vector2) -> Vector2:
 	var r: float = D.stats(u.kind).r
 	var posts: Array = sim.units.filter(func(v: Dictionary) -> bool: return v.id != u.id and v.room == u.room and D.stats(v.kind).speed <= 0.0 \
-		and (v.has("planted") or not D.stats(v.kind).get("passive", {}).has("replant"))) + sim.solids()
+		and (v.has("planted") or not D.stats(v.kind).get("passive", {}).has("replant"))) + sim.turrets
 	at = sim.room_point(u.room, at)
 	for i in 160:
 		var p: Vector2 = at + Vector2.from_angle(i * 2.4) * (0.22 * sqrt(i))

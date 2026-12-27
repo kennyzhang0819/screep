@@ -22,7 +22,7 @@ One word for each thing:
 | splash N tiles, N damage within N tiles | bursts, hits all around |
 | explodes, on death | bursts, when it falls |
 | slows by, stuns, roots, taunts, fears | drags its feet, holds, pulls onto itself |
-| spawn speed | clock, comes more often |
+| units (`+25% units`), each wave | spawn speed, clock, comes more often |
 
 Texts are in the pack JSON (`desc`, `text`), `view/words.gd`, `data/rounds/commanders.json` (`rule`) and the chips of `view/card.gd` and `view/extras/`. Numbers are always filled in from the stats.
 

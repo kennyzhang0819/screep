@@ -73,13 +73,8 @@ func _who(commander: String) -> Dictionary:
 	return M.COMMANDERS[commander]
 
 
-## Where whoever a building sends steps out: on the side that faces the enemy.
-func door(t: Dictionary) -> Vector2:
-	return way_out(t.pos + ahead * (t.wide + 0.6))
-
-
-## Somebody has just come out of house `t`, the `n`th of those who came together.
-func sent_out(_t: Dictionary, _u: Dictionary, _n: int) -> void:
+## Somebody has just come out of house `t`.
+func sent_out(_t: Dictionary, _u: Dictionary) -> void:
 	pass
 
 
@@ -339,8 +334,6 @@ func watch() -> void:
 	bugs = []
 	for list: Array in [rival.units, rival.turrets]:
 		for x: Dictionary in list:
-			if x.get("safe", false):
-				continue
 			var b: Dictionary = shades.get(x.id, {})
 			if b.is_empty():
 				b = {"id": x.id, "kind": x.kind, "pos": x.pos, "was": x.pos, "seen_at": x.pos, "hp": x.hp, "max_hp": x.max_hp, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1,

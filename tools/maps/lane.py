@@ -8,7 +8,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from terrain import *
 
-SIZES = {"lane": (168, 19), "arena": (52, 15)}
+SIZES = {"lane": (168, 19), "arena": (78, 15)}
 
 
 def lay(size):

@@ -35,6 +35,11 @@ func left() -> float:
 	return maxf(0.0, R.FIGHT - float(tick) / D.TICK_HZ)
 
 
+## Seconds until the next wave, -1 when the last one has come.
+func wave_in() -> float:
+	return sides[0].waves * R.WAVE - float(tick) / D.TICK_HZ if sides[0].waves < R.WAVES else -1.0
+
+
 func _judge() -> void:
 	var down: Array = sides.map(func(s: Mission) -> bool: return s.core.hp <= 0.0)
 	if down[0] or down[1]:

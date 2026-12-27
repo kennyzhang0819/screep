@@ -66,7 +66,7 @@ static func tick(sim: RefCounted) -> void:
 static func shoot(sim: RefCounted) -> void:
 	for t: Dictionary in sim.turrets:
 		if t.get("of", "") in ["core", "bunker"] and t.hp > 0.0:
-			_fire(sim, t, sim.who.get("gun", M.CORE_GUN) if t.of == "core" else M.BUNKER)
+			_fire(sim, t, sim.who.get("gun", M.CORE_GUN) if t.of == "core" else sim.who.get("tower_gun", M.BUNKER))
 
 
 static func _fire(sim: RefCounted, t: Dictionary, g: Dictionary) -> void:
@@ -218,12 +218,12 @@ static func _work(sim: RefCounted, t: Dictionary) -> void:
 		return
 	t.done = 0.0
 	for i in mini(room(sim), M.litter(sim.who, t.makes)):
-		sim.sent_out(t, _send(sim, t, t.makes, t.get("level", 1), i), i)
+		sim.sent_out(t, _send(sim, t, t.makes, t.get("level", 1), i))
 
 
-## Somebody steps out of a building.
+## Somebody steps out of a building, on the side that faces the enemy.
 static func _send(sim: RefCounted, t: Dictionary, kind: String, rank: int, n := 0) -> Dictionary:
-	var door: Vector2 = sim.door(t)
+	var door: Vector2 = sim.way_out(t.pos + sim.ahead * (t.wide + 0.6))
 	var u: Dictionary = sim._add_unit(kind, sim.room_point(0, door + Vector2.from_angle(n * 2.4) * 0.45 * sqrt(n)), rank)
 	sim.sent += 1
 	sim.events.append({"type": "trained", "id": u.id, "kind": kind, "pos": door})

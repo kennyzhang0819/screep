@@ -167,7 +167,7 @@ static func _recall(sim: RefCounted, z: Dictionary) -> void:
 	for v: Dictionary in sim.units:
 		if v.room == u.room and not v in crew and not sim.untouched(v):
 			taken.append([v.pos, D.stats(v.kind).r])
-	for t: Dictionary in sim.solids():
+	for t: Dictionary in sim.turrets:
 		taken.append([t.pos, 0.5])
 	var tried := {}
 	var from: Array = []

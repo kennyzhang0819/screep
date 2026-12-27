@@ -5,7 +5,7 @@
   "units": {
     "wolf": {
       "name": "Dire Wolf",
-      "desc": "Fast melee. Squad of {brood}. {rate} attacks/s.",
+      "desc": "Fast melee. {rate} attacks/s.",
       "emoji": "🐺",
       "color": "71717a",
       "shop": 60,
@@ -343,7 +343,7 @@
     },
     "puffer": {
       "name": "Puffer",
-      "desc": "Suicide unit. Squad of {brood}. {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} vs light.",
+      "desc": "Suicide unit. {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} vs light.",
       "emoji": "🐡",
       "color": "a3e635",
       "shop": 100,

@@ -5,13 +5,15 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 1 # of the rules: a saved town of another version is not fought
+const VERSION := 2 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
-const FIGHT := 60.0 # then whoever holds the middle has won
+const FIGHT := 90.0 # then whoever holds the middle has won
 const LAND := "arena"
+const WAVE := 15.0 # from one wave to the next, the first at once, for both sides
+const WAVES := 6
 
-const COLS := 4 # of plots, the last one next to the line
+const COLS := 4 # of plots, the last one is the front of the formation
 const ROWS := 4
 const SHOP := 5 # houses on offer
 const REROLL := 1
@@ -20,17 +22,20 @@ const PRICE := {1: 3, 2: 4, 3: 6} # by the tier of a house
 const TIER_COST := {2: 6, 3: 9} # each a copper cheaper for every round the tier before has stood
 const MERGE := 3
 const LEVELS := 3
-const KIN := 0.12 # how much faster a clock goes for every neighbour of the same faction
-const LATER := 1.6 # seconds the first troops of a column come after those of the one before it
+const KIN := 0.25 # more units for every neighbour of the same faction
 const VETERAN := "" # the only choice of a kind without variants: itself, a rank up
 
 const HOUSE_HP := 700.0
-const CORE_HP := 3500.0
-const GUN := {"dmg": 45.0, "rate": 1.4, "range": 7.0, "splash": 0.8, "speed": 30.0}
-const HERO_BACK := 25.0
-const UPSET := 2.0 # tiles behind the enemy's line where those who dig come up
+## Strong enough that one lost clash does not lose the fight.
+const CORE_HP := 9000.0
+const TOWER_HP := 5000.0
+const GUN := {"dmg": 70.0, "rate": 1.6, "range": 8.0, "splash": 1.2, "speed": 30.0}
+const TOWER_GUN := {"dmg": 50.0, "rate": 1.5, "range": 8.0, "splash": 1.0, "speed": 30.0}
+const TOWERS := {"citadel": "armory", "warren": "bone_altar", "vault": "chop_shop", "kiln": "bellows", "first_light": "lattice", "mother_tree": "bower"} # what goes with which base
+const HERO_BACK := 25.0 # and then with the next wave
+const UPSET := 4.5 # tiles behind the enemy's tower where those who dig come up
 
-static var HOUSES := {} # base kind -> {house, tier, every}
+static var HOUSES := {} # base kind -> {house, tier, wave: units it sends each wave}
 static var COMMANDERS := {}
 
 
@@ -61,14 +66,17 @@ static func _furnish(c: Dictionary) -> void:
 	c.nodes = {}
 	c.start = {"copper": 0}
 	c.gun = GUN
+	c.tower_gun = TOWER_GUN
+	c.bunker = {"kind": TOWERS[c.core]}
 	c.roster = []
 	c.buildings = {c.core: {"kind": c.core, "name": "Base", "of": "core", "wide": M.WIDE.core, "hp": CORE_HP, "r": M.WIDE.core * 0.5 + 0.05}}
+	c.buildings[c.bunker.kind] = {"kind": c.bunker.kind, "name": "Tower", "of": "bunker", "wide": M.WIDE.bunker, "hp": TOWER_HP, "r": M.WIDE.bunker * 0.5 + 0.05}
 	c.core = {"kind": c.core}
 	for k: String in HOUSES:
 		var h: Dictionary = HOUSES[k]
 		c.buildings[h.house] = {"kind": h.house, "name": h.house.capitalize(), "of": "house", "wide": M.WIDE.house, "hp": HOUSE_HP, "r": M.WIDE.house * 0.5 + 0.05, "makes": []}
 		for made: String in [k] + variants(k):
-			c.roster.append({"kind": made, "tier": 1, "every": float(h.every)})
+			c.roster.append({"kind": made, "tier": 1, "every": WAVE})
 	if c.has("hero"):
 		c.hero.merge({"back": HERO_BACK, "levels": []})
 
@@ -90,9 +98,21 @@ static func income(round: int) -> int:
 	return INCOME[mini(round, INCOME.size()) - 1]
 
 
-## The middle of plot `i` in tiles as the left side has it: down a column, then on to the next one towards the line.
+## The middle of plot `i` in the yard, which lies behind the base, off the land: down a column, then on to the next one
+## towards the front. Only the view has a yard; to a fight a plot is a place in the formation.
 static func plot_at(i: int) -> Array:
-	return [7.0 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
+	return [-12.5 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
+
+
+## Where the units of plot `i` stand when a wave comes, in tiles as the left side has it.
+static func stand(i: int) -> Array:
+	return [8.5 + (i / ROWS) * 3.0, 3.0 + (i % ROWS) * 3.0]
+
+
+## How many units a house has sent by wave `n` (from 1). `rate` is its units each wave: with one half it sends one with the
+## first and every other. `pace` is what it was multiplied by, so +25% is one more unit every fourth wave.
+static func sent_by(rate: float, pace: float, n: int) -> int:
+	return floori(n * rate * pace + maxf(0.0, 1.0 - rate) + 0.0001) if n > 0 else 0
 
 
 static func pack(kind: String) -> String:

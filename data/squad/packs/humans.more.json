@@ -2,7 +2,7 @@
   "units": {
     "conscript": {
       "name": "Conscript",
-      "desc": "Cheap ranged. Squad of {brood}. {range} range.",
+      "desc": "Cheap ranged. {range} range.",
       "emoji": "🫡",
       "color": "94857a",
       "shop": 95,
