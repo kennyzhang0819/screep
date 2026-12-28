@@ -760,14 +760,14 @@ func check_view() -> void:
 	await click_at(v.hud.shop_rect().get_center(), false, true)
 	expect(not v.run.houses.has(plot) and v.run.copper > had, "a drag to the shop sells it")
 	for i in 3:
-		v.run.gifts.append({"kind": "wolf", "price": 0})
+		v.run.gifts.append({"kind": "bear", "price": 0}) # nothing of tier 2 can stand there yet
 	v.run.shop.fill({})
 	await frames(2)
 	var den: Array = v.run.free_plots().slice(0, 2)
 	for i in 3:
 		await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 3 - i).get_center(), true, false)
 		await click_at(spot.call(den[mini(i, 1)]), false, true)
-	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "wolf" and not v.run.houses.has(den[0]), "the third gift of a kind, dropped on the second, merges them")
+	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]), "the third gift of a kind, dropped on the second, merges them")
 	# On a full board the shop can still be dragged from; nothing takes it.
 	var town_was: Dictionary = v.run.houses.duplicate(true)
 	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
