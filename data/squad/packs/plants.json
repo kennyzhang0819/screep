@@ -143,7 +143,7 @@
       "weight": "light",
       "abilities": [
         {"name": "storm", "aim": true, "reach": 8.0, "radius": 1.8, "dmg": 180, "time": 3.0, "energy": 60, "cd": 1.0},
-        {"name": "backfire", "aim": true, "reach": 9.0, "dmg": 2.5, "energy": 50, "cd": 1.0}
+        {"name": "backfire", "aim": true, "reach": 9.0, "dmg": 2.2, "energy": 50, "cd": 1.0}
       ]
     },
     "heartwood": {
@@ -401,7 +401,7 @@
       },
       "abilities": [
         {"name": "stasis", "aim": true, "reach": 6.0, "radius": 2.2, "time": 5.0, "arm": 1.5, "max": 2, "energy": 50, "cd": 1.0},
-        {"name": "reveal", "aim": true, "reach": 8.0, "radius": 3.0, "more": 0.2, "time": 10.0, "energy": 50, "cd": 1.0}
+        {"name": "reveal", "aim": true, "reach": 8.0, "radius": 2.5, "more": 0.2, "time": 10.0, "energy": 50, "cd": 1.0}
       ]
     },
     "seed_gate": {
@@ -557,7 +557,7 @@
       "air": true,
       "hp": 765,
       "bark": 765,
-      "dmg": 26,
+      "dmg": 18,
       "rate": 1.2,
       "range": 7.0,
       "speed": 1.6,

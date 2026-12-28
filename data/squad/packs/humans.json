@@ -94,7 +94,7 @@
       "color": "10b981",
       "shop": 180,
       "hp": 45,
-      "dmg": 20,
+      "dmg": 15,
       "rate": 0.0,
       "range": 5.0,
       "speed": 3.15,
@@ -763,8 +763,8 @@
       "color": "334155",
       "shop": 600,
       "air": true,
-      "hp": 530,
-      "dmg": 15,
+      "hp": 500,
+      "dmg": 13,
       "rate": 5.0,
       "range": 8.0,
       "speed": 1.8,
@@ -918,7 +918,7 @@
       "range": 9.0,
       "abilities": [
         {"name": "nuke", "aim": true, "reach": 11.0, "radius": 2.5, "dmg": 300, "fuse": 5.0, "cd": 60.0},
-        {"name": "deadeye", "aim": true, "reach": 10.0, "dmg": 400, "charge": 1.4, "nerve": 0.3, "energy": 60, "cd": 1.0},
+        {"name": "deadeye", "aim": true, "reach": 10.0, "dmg": 350, "charge": 1.4, "nerve": 0.3, "energy": 60, "cd": 1.0},
         {"name": "blackout", "aim": true, "reach": 9.0, "radius": 2.2, "soak": 600, "drain": 100, "fuse": 0.4, "energy": 75, "cd": 1.0}
       ],
       "hp": 60,

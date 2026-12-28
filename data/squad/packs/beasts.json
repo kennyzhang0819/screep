@@ -18,8 +18,8 @@
       "role": "melee",
       "passive": {
         "gang": {
-          "rate": 0.1,
-          "most": 0.5
+          "rate": 0.2,
+          "most": 1.0
         }
       },
       "paths": [
@@ -107,7 +107,7 @@
         "aura": {
           "army": true,
           "for": "melee",
-          "cut": 0.4
+          "cut": 0.5
         }
       },
       "ability": {
@@ -302,13 +302,13 @@
         "aura": {
           "army": true,
           "for": "light",
-          "rate": 0.6
+          "rate": 0.9
         },
         "spawn": {
           "kind": "hatchling",
           "n": 2,
           "every": 6.0,
-          "life": 20.0
+          "life": 25.0
         }
       },
       "paths": [
@@ -397,7 +397,7 @@
       "emoji": "🍄",
       "color": "a855f7",
       "shop": 280,
-      "hp": 140,
+      "hp": 110,
       "dmg": 0,
       "rate": 1.0,
       "range": 8.0,
@@ -410,8 +410,8 @@
         "regen": 3
       },
       "abilities": [
-        {"name": "fungus", "aim": true, "reach": 8.0, "radius": 2.0, "dmg": 100, "time": 4.0, "energy": 60, "cd": 1.0},
-        {"name": "leash", "aim": true, "reach": 8.0, "time": 7.0, "energy": 75, "cd": 1.0},
+        {"name": "fungus", "aim": true, "reach": 8.0, "radius": 2.0, "dmg": 80, "time": 4.0, "energy": 60, "cd": 1.0},
+        {"name": "leash", "aim": true, "reach": 8.0, "time": 5.0, "energy": 85, "cd": 1.0},
         {"name": "sprout", "aim": true, "reach": 8.0, "sows": "sporeling", "n": 3, "life": 10.0, "energy": 50, "cd": 1.0}
       ]
     },
