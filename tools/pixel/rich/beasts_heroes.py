@@ -429,7 +429,7 @@ class Tailor:
         spike(f, back, tip, 2.0, BONE, hi=5 - dark)
         f.dot("bh_shell", 0, (round(back[0] + ca), round(back[1] + sa)))
 
-    def draw(self, d=(0, 0), feet=((7, 0), (11, 0)), near=((5, -3), (13, -4), 0.5), far=((9, -5), (17, -3), 0.7), work=0.0, head=(0, 0), t=0.0, hold=True, over=False):
+    def draw(self, d=(0, 0), feet=((7, 0), (11, 0)), near=((5, -3), (13, -4), 0.5), far=((9, -5), (17, -3), 0.7), work=0.0, head=(0, 0), t=0.0, over=False):
         """near, far: elbow and hand of the needle arms, and the way the needle points."""
         f = Fig()
         dx, dy = d
@@ -456,9 +456,8 @@ class Tailor:
         # two hands that never stop
         hx, hy = 15.5 + dx + 0.6 * work, 12.6 + dy - 0.8 * work
         f.limb([(9.5 + dx, 10 + dy), (12.5 + dx, 13.6 + dy), (hx - 1, hy + 0.6)], "bh_pale", 2, 1)
-        if hold:
-            f.g(round(hx) - 1, round(hy) - 2, [" 233", "2344", "1233", " 11 "], "bh_scrap", rim=True)
-            f.dot(BONE, 5, (round(hx), round(hy) - 1), (round(hx) + 1, round(hy) + 1))
+        f.g(round(hx) - 1, round(hy) - 2, [" 233", "2344", "1233", " 11 "], "bh_scrap", rim=True)
+        f.dot(BONE, 5, (round(hx), round(hy) - 1), (round(hx) + 1, round(hy) + 1))
         f.dot("bh_pale", 4, (round(hx) - 2, round(hy)), (round(hx) - 2, round(hy) + 1))
         f.g(3 + X + head[0], -4 + Y + head[1], TAILOR_HEAD, "bh_sack", BONE, "beast_amber", "bone", "bh_scrap", rim=True)
         if over:
@@ -482,11 +481,11 @@ class Tailor:
             # one needle in, the other out
             "idle": [D(d=(0, (0, 0, 1, 1)[i]), near=((-3, -1 + J[i]), (0, -9 + 2 * J[i]), -0.3 + 0.25 * J[i]), far=((12, -8 + J[3 - i]), (16.5, -10 + 2 * J[3 - i]), 0.75), work=(0, 1, 0, 1)[i], head=(0, (0, 0, 0, 1)[i]), t=i / 4.0) for i in range(4)],
             "walk": out,
-            "wind": [D(d=(-1, 0), near=((-4, 0), (-3, -8), -0.2), far=((9, -9), (11, -13), 0.3), t=0.1, hold=False), D(d=(-2, 1), feet=((6, 0), (12, 0)), near=((-6, 4), (-10, -3), -0.35), far=((4, -10), (2, -13), 0.1), t=0.2, hold=False, head=(-1, 0))],
-            "hit": [D(d=(1, 0), feet=((6, 0), (13, 0)), near=((9, 14), (13, 12), -0.1), far=((13, -5), (18, -5), 0.35), t=0.4, hold=False, head=(1, 0), over=True),
-                    D(d=(3, 1), feet=((6, 0), (14, 0)), near=((11, 14), (17, 12), 0.02), far=((15, -4), (21, -3), 0.5), t=0.6, hold=False, head=(1, 1), over=True),
-                    D(d=(2, 1), feet=((6, 0), (14, 0)), near=((10, 14), (15, 13), 0.15), far=((14, -5), (19, -5), 0.7), t=0.8, hold=False, head=(1, 1), over=True)],
-            "rest": [D(d=(1, 0), near=((-1, 0), (2, -6), 0.0), far=((13, -7), (18, -7), 0.8), t=0.9, hold=False), D(near=((-3, 0), (0, -8), -0.2), far=((12, -8), (17, -9), 0.8), t=1.0)],
+            "wind": [D(d=(-1, 0), near=((-4, 0), (-3, -8), -0.2), far=((9, -9), (11, -13), 0.3), t=0.1), D(d=(-2, 1), feet=((6, 0), (12, 0)), near=((-6, 4), (-10, -3), -0.35), far=((4, -10), (2, -13), 0.1), t=0.2, head=(-1, 0))],
+            "hit": [D(d=(1, 0), feet=((6, 0), (13, 0)), near=((9, 14), (13, 12), -0.1), far=((13, -5), (18, -5), 0.35), t=0.4, head=(1, 0), over=True),
+                    D(d=(3, 1), feet=((6, 0), (14, 0)), near=((11, 14), (17, 12), 0.02), far=((15, -4), (21, -3), 0.5), t=0.6, head=(1, 1), over=True),
+                    D(d=(2, 1), feet=((6, 0), (14, 0)), near=((10, 14), (15, 13), 0.15), far=((14, -5), (19, -5), 0.7), t=0.8, head=(1, 1), over=True)],
+            "rest": [D(d=(1, 0), near=((-1, 0), (2, -6), 0.0), far=((13, -7), (18, -7), 0.8), t=0.9), D(near=((-3, 0), (0, -8), -0.2), far=((12, -8), (17, -9), 0.8), t=1.0)],
         }
 
 

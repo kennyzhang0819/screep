@@ -7,7 +7,7 @@ and ovals melted into one lit form; heads and gear are ASCII pieces.
 """
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd, brush, Stamp, sunk
+from core import Fig, Tool, PACK, INK, rnd, brush, Stamp, sunk, moved
 from kit import carve, fang, plate, socket, stroke, tuft
 
 core.RAMPS.update({
@@ -1176,24 +1176,23 @@ class Quillback(Quad):
     def body(self, f, t): pass
 
     def under(self, f, J, p):
-        """The body and its quills: `q` 0 at ease, 1 bristling, -1 just loosed."""
+        """The body and its quills: `q` 0 at ease, 1 bristling, below 0 thrown back along its spine by the shot."""
         q = p.kw.get("q", 0.0)
         ox, oy = J(self.hip)
         ox, oy = round(ox) - self.hip[0], round(oy) - self.hip[1]
         g = Fig()
         a0, a1 = self.fan
-        L = self.long * (1.12 if q > 0 else 0.62 if q < 0 else 1.0)
         for layer in (1, 0):
             n = self.count - layer
             for i in range(n):
                 k = (i + 0.5 * layer) / (self.count - 1.0)
-                a = math.radians(a0 + (a1 - a0) * k + 12 * max(0.0, q) + 2.0 * math.sin(2 * math.pi * p.t + i))
+                a = a0 + (a1 - a0) * k
+                a = math.radians(a + ((12 + 14 * k) * q if q > 0 else (k * 34 - 186 - a) * -q) + 2.0 * math.sin(2 * math.pi * p.t + i))
                 bx, by = 9.5 + 6.5 * math.cos(math.radians(-175 + 165 * k)), 13 + 4.5 * math.sin(math.radians(-175 + 165 * k))
-                l = L * (0.8 + 0.35 * math.sin(math.pi * k)) * (0.9 + 0.2 * rnd(i, layer, 4))
+                l = self.long * (0.8 + 0.35 * math.sin(math.pi * k)) * (0.9 + 0.2 * rnd(i, layer, 4))
                 tx, ty = bx + l * math.cos(a), by + l * math.sin(a)
                 spike(g, (bx, by), (tx, ty), self.thick, self.quill, hi=2 if layer else 5)
-                if q >= 0:
-                    g.dot(self.quill_tip, 2 if layer else 3, (round(tx), round(ty)), (round(tx - math.cos(a)), round(ty - math.sin(a))))
+                g.dot(self.quill_tip, 2 if layer else 3, (round(tx), round(ty)), (round(tx - math.cos(a)), round(ty - math.sin(a))))
         mass(g, [(4, 13.5, 5.2, 5.0), (9.5, 13, 6, 5), (14, 13, 4.6, 4.8)], self.hide_, furry(3))
         self.extra(g, p)
         f.paint(Piece(g.px, self.hip).at((self.hip[0] + ox, self.hip[1] + oy), p.pitch))
@@ -1242,8 +1241,8 @@ def volley(b):
     """Hunch, bristle, and the back empties itself."""
     out = {
         "wind": [b.draw(P(d=(-1, 1), pitch=6, head=(0, 1, 6), t=0.1, q=0.6)), b.draw(P(d=(-1, 2), pitch=12, head=(-1, 1, 10), mouth="open", t=0.2, q=1.0))],
-        "hit": [b.draw(P(d=(-2, 0), pitch=8, head=(0, 0, 0), mouth="open", t=0.4, q=-1.0)), b.draw(P(d=(-1, 0), pitch=4, head=(0, 0, 0), mouth="open", t=0.6, q=-1.0)),
-                b.draw(P(d=(0, 0), t=0.8, q=-1.0))],
+        "hit": [b.draw(P(d=(-2, 0), pitch=8, head=(0, 0, 0), mouth="open", t=0.4, q=-0.65)), b.draw(P(d=(-1, 0), pitch=4, head=(0, 0, 0), mouth="open", t=0.6, q=-0.5)),
+                b.draw(P(d=(0, 0), t=0.8, q=-0.25))],
         "hold": [b.draw(P(d=(0, 1), pitch=6, head=(0, 1, 4), t=0.0, q=0.3)), b.draw(P(d=(0, 1), pitch=6, head=(0, 1, 4), t=0.5, q=0.5))],
     }
     return out
@@ -1362,38 +1361,29 @@ class Snapper(Quad):
 
 
     # --- burrowed ---
-    SCUTES = ((-9.6, 0), (-3.8, 0.4), (3.8, 0.4), (9.6, 0), (-6.6, -3.2), (0, -3.4), (6.6, -3.2), (-7.0, 3.4), (0, 3.8), (7.0, 3.4))
-
-    def scute(self, a, b):
-        return self.shell
+    SUNK = 11   # how far down it lies
 
     def dug(self, t):
-        """Only the crown of the shell above broken floor, low enough to stand on; light wells up in the seams as it heals."""
-        f = Fig()
+        """The same shell sunk to its top plates, low enough to stand on; light wells up in the seams as it heals."""
+        f, g = Fig(), Fig()
         glow = 0.5 - 0.5 * math.cos(2 * math.pi * t)
         cx, cy = 12.5, 21.0
+        slabs = []
         for i in range(13):   # slabs of floor heaved up round it
             a = 2 * math.pi * i / 13 + 0.2
             r = 1.0 + 0.12 * rnd(i, 7)
-            x, y = cx + 14.0 * r * math.cos(a), cy + 4.4 * r * math.sin(a)
-            mass(f, [(x, y, 2.4 + rnd(i, 3), 1.5 + 0.5 * rnd(i, 4))], "leather", lambda u, v: 0.8 if rnd(u, v, 9) > 0.86 else 0.0, lo=1, hi=4, bias=-0.06)
+            slabs.append((math.sin(a) > 0.3, [(cx + 14.0 * r * math.cos(a), cy + 4.4 * r * math.sin(a), 2.4 + rnd(i, 3), 1.5 + 0.5 * rnd(i, 4))]))
+        stone = lambda at: mass(f, at, "leather", lambda u, v: 0.8 if rnd(u, v, 9) > 0.86 else 0.0, lo=1, hi=4, bias=-0.06)
+        for near, at in slabs:
+            if not near:
+                stone(at)
         mass(f, [(cx, cy, 13.4, 4.8)], "leather", None, lo=0, hi=1)
-        lit = min(5, 2 + round(3 * glow))
-        cells = {}
-        for y in range(14, 26):
-            for x in range(0, 26):
-                u, v = (x - cx) / 11.8, (y - cy + 0.6) / 4.9
-                if u * u + v * v > 1.0:
-                    continue
-                q = sorted((math.hypot(x - cx - a, (y - cy + 0.6 - b) * 1.7), a, b) for a, b in self.SCUTES)
-                (d, a, b), e = q[0], q[1][0]
-                if e - d < 1.1 and u * u + v * v < 0.86:
-                    cells[x, y] = (self.seam, max(2, lit - (abs(u) > 0.55))) if (self.cracks or abs(x - cx) < 5 and y > 17) else (self.shell, 0)
-                    continue
-                w = 2.9 - 1.5 * v - (y - cy + 0.6 - b) * 0.5 + (0.5 if x > cx + a else 0)
-                cells[x, y] = (self.scute(a, b), max(1, min(5 if self.shine > 3 else 4, round(w))))
-        f.paint(cells)
-        self.crown(f, t)
+        self.dome(g, P(t=t, heat=round(2 * glow)))
+        f.paint(moved(g, 1, self.SUNK))
+        f.ground(23)
+        for near, at in slabs:
+            if near:
+                stone(at)
         for i, (x, ph) in enumerate(((5, 0.0), (12, 0.35), (19, 0.7))):   # what it heals with, rising out of the seams
             q = (t + ph) % 1.0
             if q < 0.7:
@@ -1402,10 +1392,6 @@ class Snapper(Quad):
                 if q < 0.35:
                     f.dot(self.seam, 4, (x + 1, y), (x, y + 1)); f.dot(self.seam, 3, (x + 1, y + 1))
         return f
-
-    def crown(self, f, t):
-        for x, y, tx, ty in ((5.5, 18.4, 3.6, 14.8), (12.5, 17.4, 12, 13), (19.5, 18.4, 21.4, 14.8)):
-            spike(f, (x, y), (tx, ty), 3.0)
 
 
 class Stinkback(Snapper):
@@ -1427,14 +1413,6 @@ class Stinkback(Snapper):
             f.dot("gold", 4 - (k + i) % 3, (x + 1 + (k + i) % 2, y - 2 - (k + i) % 4)); f.dot("gold", 3, (x + 2 - (k + i) % 2, y - 1 - (k + i + 2) % 4))
 
 
-    def scute(self, a, b):
-        return "beast_cream" if abs(b) < 1 else self.shell
-
-    def crown(self, f, t):
-        for x, y in ((4, 15), (11, 14), (18, 15)):
-            f.g(x, y, ["3445", "gihh", "1233"], "iron", "steel", "gold", rim=True)
-
-
 class Igniter(Snapper):
     """A furnace with legs: iron-red shell, fire in every seam."""
     hide_ = leg = neck_ramp = "beast_wine"
@@ -1449,13 +1427,6 @@ class Igniter(Snapper):
                 f.dot("fire", 5 - (j * 3) // h, (x + 2 + (1 if (j + k) % 3 == 0 else 0), y - 1 - j))
                 if j < h - 1:
                     f.dot("fire", 3, (x + 1 + (j + k) % 3, y - 1 - j)) if j < 2 else None
-
-
-    def crown(self, f, t):
-        k = int(t * 8)
-        for i, (x, y) in enumerate(((4, 15), (11, 14), (18, 15))):
-            f.g(x, y, ["34 45", "2bcd4", "11233"], "iron", "fire", rim=True)
-            f.dot("fire", 5 - (k + i) % 2, (x + 2, y)); f.dot("fire", 4 - (k + i) % 2, (x + 2 + (k + i) % 2, y - 1))
 
 
 def spit(b):
@@ -1681,17 +1652,24 @@ class Burrower:
     look = "ember"
     # base x, base y, height, lean back
     quills = ((3, 14, 7, 5), (7, 10.5, 10, 5.5), (11.5, 8.5, 12, 5), (16, 9, 9, 3.6))
+    root, wide, lit = 3, 3.8, 5   # of a spine: how deep it is set, how thick it is, how bright
     plates = ((3.6, 19, 5.6, 6.0), (8.2, 16.4, 6.6, 7.6), (13.4, 15.2, 7.0, 8.2), (18.6, 16.6, 6.0, 7.0))
 
     def __init__(self):
         self.tex = scaly(2, 3, 2)
 
-    def rack(self, f, dx, dy, k=1.0, fan=0.0, hot=False):
-        for i, (x, y, h, lean) in enumerate(self.quills):
-            tip = (x + dx - lean * k + fan * (i - 1.5), y + dy - h * k)
-            spike(f, (x + dx, y + dy + 3), tip, 3.8, self.ridge)
+    def rack(self, f, dx, dy, turn=0.0, hot=False):
+        """The spines, all turned `turn` degrees forward on their roots. Returns the point of the highest."""
+        a, tips = math.radians(turn), []
+        for x, y, h, lean in self.quills:
+            u, v = -lean, -h - self.root
+            at = (x + dx, y + dy + self.root)
+            tip = (at[0] + u * math.cos(a) - v * math.sin(a), at[1] + u * math.sin(a) + v * math.cos(a))
+            spike(f, at, tip, self.wide, self.ridge, hi=self.lit)
             if hot:
                 f.dot(self.eye, 5, (round(tip[0]), round(tip[1])), (round(tip[0]), round(tip[1]) + 1))
+            tips.append(tip)
+        return min(tips, key=lambda q: q[1])
 
     def dome(self, f, dx, dy, low=22):
         for i, (x, y, rx, ry) in enumerate(self.plates):
@@ -1703,8 +1681,9 @@ class Burrower:
                 f.dot(self.shell, 5 if (v - round(dy)) % 3 else 3, (u, v))
 
     def scythe(self, f, sho, el, tip, dark):
-        """Upper arm, elbow, and a long hooked blade down to `tip`."""
-        tube(f, [sho, el], (2.6, 1.9), self.hide_, None if dark else self.tex, dark)
+        """Upper arm, elbow, and a long hooked blade down to `tip`. With no shoulder, the blade alone."""
+        if sho:
+            tube(f, [sho, el], (2.6, 1.9), self.hide_, None if dark else self.tex, dark)
         mid = (max(el[0], tip[0]) + 3.2, (el[1] + tip[1]) / 2 - 2.5)
         curve(f, [el, mid, tip], 4.2, self.fang if not dark else "beast_cream")
         f.ball(el[0], el[1], 2.0, 1.9, self.shell, lo=1, hi=5 - dark)
@@ -1716,7 +1695,7 @@ class Burrower:
         f.eye(round(x) + 5, round(y) + 4, self.look)
         self.horn(f, round(x), round(y))
 
-    def draw(self, d=(0, 0), t=0.0, feet=((0, 0),) * 2, arms=((0, 0), (0, 0)), lift=0.0, head=(0, 0), open_=False, k=1.0):
+    def draw(self, d=(0, 0), t=0.0, feet=((0, 0),) * 2, arms=((0, 0), (0, 0)), lift=0.0, head=(0, 0), open_=False):
         """`arms`: how far each blade's point is from its rest (near, far); `lift` raises both elbows."""
         f = Fig()
         dx, dy = d
@@ -1730,7 +1709,7 @@ class Burrower:
         tube(f, [(3 + dx, 21 + dy), (-1.6 + dx, 22.6 + dy + s * 0.6), (-5.4 + dx, 21.4 + dy + s * 1.3)], (3.4, 2.2, 0.9), self.hide_, banded(3, 0.3))
         mass(f, [(6 + dx, 21.4 + dy, 6.6, 4.4), (14 + dx, 21 + dy, 7.6, 4.8)], self.hide_, self.tex, org=(round(dx), round(dy)))
         f.dot("beast_sand", 3, *[(x, y) for x in range(5, 20) for y in (23 + round(dy), 24 + round(dy)) if (x, y) in f.px and (x + y) % 4])
-        self.rack(f, dx, dy, k)
+        self.rack(f, dx, dy)
         self.dome(f, dx, dy)
         q = feet[0]
         tube(f, [(4.6 + dx, 21 + dy), (2.6 + q[0] * 0.5, 24.4 - q[1] * 0.5), (4.4 + q[0], 27 - q[1])], (3.6, 2.4, 1.9), self.hide_, self.tex)
@@ -1756,42 +1735,34 @@ class Burrower:
             x, y = round(14 + r * 1.2 * math.cos(a)), round(20 + r * math.sin(a) + k * k * 3)
             f.dot(DIRT, 4 - i % 3, (x, y), (x + 1, y)); f.dot(DIRT, 2, (x, y + 1))
 
-    def dug(self, rise=0.0, spines=1.0, clod=None, dig=0.0, hot=False):
+    UP = 14   # how far the spines stand up once it lies in wait, in degrees
+
+    def dug(self, rise=0.0, turn=0.0, drop=0.0, clod=None, dig=0.0, hot=False):
+        """The same body, seven pixels down in the floor. `drop`: the spines driven on down, under the shell."""
         f = Fig()
         y = 7 - rise
-        self.under_(f, rise, spines, hot)
-        for i, (x, py, rx, ry) in enumerate(self.plates[:3]):
-            c = mass(f, [(x + 2.6, py + y, rx, ry)], self.shell, hide(3 + i), hi=4, bias=0.02, clip=lambda u, v: v <= 25)
-            edge = {}
-            for u, v in c:
-                edge[v] = max(edge.get(v, -99), u)
-            for v, u in edge.items():
-                f.dot(self.shell, 5 if v % 3 else 3, (u, v))
-        # the brow just clear of the ground, eyes burning under it
-        X, Y = 18, 17 - round(rise)
-        f.g(X, Y, ["  qrrrss   ", " qrrssstt  ", "qrrrrrrrrs ", "2333444444s", " 2233344444", " 1222333334"], self.hide_, self.fang, self.eye, "red", self.shell, rim=True)
-        f.eye(X + 5, Y + 3, self.look)
-        self.horn(f, X, Y - 1)
+        self.scythe(f, (18, 18 + y), (24.5, 14 - dig), (32.5, 29), 1)
+        mass(f, [(6, 21.4 + y, 6.6, 4.4), (14, 21 + y, 7.6, 4.8)], self.hide_, self.tex)
+        self.top = self.rack(f, 0, y + drop, self.UP + turn, hot)
+        self.dome(f, 0, y)
+        self.skull(f, 19, 16.4 - rise, False)
+        hook = ((10, 20 + y), (12.5, 18.5 - dig), (17.5, 29), 0)
+        self.scythe(f, *hook)
+        f.ground(26)
         self.earth(f, rise)
-        # both blades hooked over the lip of the hole
-        for x in (28, 9.5):
-            curve(f, [(x, 23 - dig), (x + 5, 18.5 - dig * 1.6), (x + 6, 28)], 3.8, self.fang)
+        self.scythe(f, None, *hook[1:])   # its blade lies over the lip of the hole
         if clod is not None:
             self.clods(f, clod)
         return f
 
-    def under_(self, f, rise, spines, hot):
-        """The spines, stood up in a fan."""
-        for i, (x, h, lean) in enumerate(((4, 9, 6), (7.5, 14, 4.6), (11.5, 17, 1.6), (15.5, 13, -1.4))):
-            tip = (x - lean, 21 - rise - h * spines)
-            spike(f, (x, 23 - rise), tip, 4.2, self.ridge)
-            if hot:
-                f.dot(self.eye, 5, (round(tip[0]), round(tip[1])), (round(tip[0]), round(tip[1]) + 1)); f.dot(self.eye, 4, (round(tip[0]) + 1, round(tip[1]) + 2))
-
     def burrow(self):
         D = self.dug
-        return {"s_idle": [D(), D(rise=0.5), D(rise=1), D(rise=0.5)], "s_wind": [D(rise=1.5, spines=1.1, dig=1), D(rise=3, spines=1.28, dig=3, hot=True)],
-                "s_hit": [D(rise=-1, spines=0.2, clod=0.25), D(rise=-0.5, spines=0.3, clod=0.65), D(spines=0.65, clod=1.0)]}, (10, 5)
+        lying = [D(rise=0.5), D(rise=1), D(rise=0.5)]
+        lying.insert(0, D())
+        top = self.top
+        A = {"s_wind": [D(rise=1.5, turn=4, drop=-1, dig=1), D(rise=3, turn=10, drop=-3, dig=3, hot=True)],
+             "s_hit": [D(rise=-1, drop=10, clod=0.25), D(rise=-0.5, drop=8, clod=0.65), D(drop=4, clod=1.0)]}
+        return dict(s_idle=lying, **A), top
 
     def anims(self):
         D = self.draw
@@ -1818,9 +1789,12 @@ class Spearjaw(Burrower):
     def horn(self, f, x, y):
         spike(f, (x + 7, y + 3), (x + 12, y - 6), 3.4, "bone")
 
-    def rack(self, f, dx, dy, k=1.0, fan=0.0, hot=False):
-        super().rack(f, dx, dy, k)
-        self.lance(f, (11 + dx, 11 + dy), 22 * k, 208, hot)
+    UP = 76
+
+    def rack(self, f, dx, dy, turn=0.0, hot=False):
+        """At ease the lance lies back; turned up for a shot it stands."""
+        super().rack(f, dx, dy, turn * 0.5)
+        return self.lance(f, (11 + dx, 11 + dy), 22, 208 + turn, hot)
 
     def lance(self, f, root, L, deg, hot):
         a = math.radians(deg)
@@ -1834,17 +1808,14 @@ class Spearjaw(Burrower):
         spike(f, root, tip, 6.0)
         if hot:
             f.dot(self.eye, 5, (round(tip[0]), round(tip[1])), (round(tip[0]), round(tip[1]) + 1)); f.dot(self.eye, 4, (round(tip[0]) + 1, round(tip[1]) + 1), (round(tip[0]) - 1, round(tip[1]) + 1))
-
-    def under_(self, f, rise, spines, hot):
-        for x, h in ((2, 5), (6, 7), (17, 5)):
-            spike(f, (x, 23 - rise), (x - 2.5, 21 - rise - h), 3.6, self.ridge)
-        L = 25 * spines if spines > 0.5 else 0
-        if L:
-            self.lance(f, (11, 22 - rise + (spines - 1) * 18), L, -72, hot)
+        return tip
 
     def burrow(self):
-        A, _ = super().burrow()
-        return A, (19, -2)
+        """The lance is drawn down before it flies, and comes up again after."""
+        D, (A, top) = self.dug, super().burrow()
+        A["s_wind"] = [D(rise=1.5, drop=2, dig=1), D(rise=3, drop=6, dig=3, hot=True)]
+        A["s_hit"] = [D(rise=-1, drop=24, clod=0.25), D(rise=-0.5, drop=20, clod=0.65), D(drop=11, clod=1.0)]
+        return A, top
 
 
 class SandCroc(Burrower):
@@ -1853,17 +1824,7 @@ class SandCroc(Burrower):
     look = "ember/red"
     quills = ((3, 14, 6, 6), (6, 11.5, 8, 7), (9, 9.6, 9, 6.4), (12.5, 8.6, 9, 5), (16.5, 9, 7, 3.4))
 
-    def rack(self, f, dx, dy, k=1.0, fan=0.0, hot=False):
-        for x, y, h, lean in self.quills:
-            spike(f, (x + dx, y + dy + 4), (x + dx - lean * k, y + dy - h * k), 6.4, self.ridge, hi=4)
-
-    def under_(self, f, rise, spines, hot):
-        for x, h, lean in ((3, 7, 8), (6, 10, 6.6), (9.5, 12, 4), (13, 12, 0.6), (16.5, 9, -2.4)):
-            spike(f, (x, 23.5 - rise), (x - lean * (1.5 - 0.5 * spines), 21 - rise - h * spines), 6.6, self.ridge, hi=5 if hot else 4)
-
-    def burrow(self):
-        A, _ = super().burrow()
-        return A, (17, 7)
+    root, wide, lit = 4, 6.4, 4
 
 
 # =================================================================================================
@@ -2126,7 +2087,8 @@ class Nurse:
     n, cell = 24, 64
     hide_, band, eye, light = "beast_coal", "beast_amber", "beast_fury", "beast_amber"
     ruff, glass = "beast_cream", "ice"
-    pairs, size = 2, 1.0
+    pairs, size, tail_ = 2, 1.0, None
+    HANG = math.radians(146)   # the way its abdomen points at rest
     HEAD = [
         "    1    1  ",
         "   1    1   ",
@@ -2140,25 +2102,29 @@ class Nurse:
         "    112 3   ",
     ]
 
+    def abdomen(self, f):
+        """Banded in dark, a sting at the end."""
+        S, ux, uy = self.size, math.cos(self.HANG), math.sin(self.HANG)
+        pts = [(9 + l * S * ux, 11.5 + l * S * uy) for l in (0, 5, 11)]
+        cells = tube(f, pts, (3.2 * S, 5.2 * S, 2.2 * S), self.band, None, hi=5)
+        for (x, y), c in cells.items():
+            u = (x - 9) * ux + (y - 11.5) * uy
+            if 1.0 < u % 3.6 < 2.6:
+                f.px[x, y] = (self.hide_, max(1, c[1] - 1))
+        spike(f, pts[-1], (pts[-1][0] + 4.5 * ux, pts[-1][1] + 4.5 * uy), 2.4, "steel")
+
     def draw(self, k, d=(0, 0), curl=0.0, glow=0.0, lean=0.0, up=None):
         """curl: the tail swung under toward the patient, 0..1."""
         f, S = Fig(), self.size
         dx, dy = d
         up = int(k * 4) % 2 if up is None else up
         self.wings(f, 11 + dx, 8 + dy, up, 1)
-        # abdomen, banded, its tip alight
-        a = math.radians(146 - 70 * curl - lean)
-        x0, y0 = 9 + dx, 11.5 + dy
-        pts = [(x0, y0), (x0 + 5 * S * math.cos(a), y0 + 5 * S * math.sin(a)), (x0 + 11 * S * math.cos(a - 0.3 * curl), y0 + 11 * S * math.sin(a - 0.3 * curl))]
-        e = pts[-1]
-        cells = tube(f, pts, (3.2 * S, 5.2 * S, 2.2 * S), self.band, None, hi=5)
-        ux, uy = math.cos(a - 0.2 * curl), math.sin(a - 0.2 * curl)
-        for (x, y), c in cells.items():
-            u = (x - x0) * ux + (y - y0) * uy
-            if 1.0 < u % 3.6 < 2.6:
-                f.px[x, y] = (self.hide_, max(1, c[1] - 1))
-        st = (e[0] + 4.5 * math.cos(a - 0.6 * curl), e[1] + 4.5 * math.sin(a - 0.6 * curl))
-        spike(f, e, st, 2.4, "steel")
+        # abdomen, its tip alight: one thing, hung on a joint
+        if self.tail_ is None:
+            self.tail_ = piece(self.abdomen, (9, 11.5))
+        joint, turn = (9 + dx, 11.5 + dy), -52 * curl - lean
+        f.paint(self.tail_.at(joint, turn))
+        st = self.tail_.turn((9 + 15.5 * S * math.cos(self.HANG), 11.5 + 15.5 * S * math.sin(self.HANG)), joint, turn)
         if glow > 0:
             f.dot(self.light, 5, (round(st[0]), round(st[1])), (round(st[0]) + 1, round(st[1])))
             if glow > 0.6:
@@ -3150,15 +3116,15 @@ def quills(add_):
     add_("wildquill", Wildquill(), A, (12, 4))
 
 
-def digging(A, there):
-    """The frames in which it digs itself in: the walker lower and lower, then what shows of it once it is under."""
+def digging(A, there, deep):
+    """The frames in which it digs itself in: the walker lower and lower, till it is as `deep` as it will lie."""
     out = []
-    for d in (2, 6, 10, 14):
+    at = A["idle"][0]
+    xs, low = [x for x, _ in at.px], max(y for _, y in at.px)
+    for k in (1, 3, 5, 7):
         f = Fig()
-        at = A["idle"][0]
-        xs, low = [x for x, _ in at.px], max(y for _, y in at.px)
-        f.paint({(x, y + d): c for (x, y), c in at.px.items() if y + d <= low}, False)
-        out.append(sunk(f, low, (min(xs) + max(xs)) // 2, (max(xs) - min(xs)) * (0.25 + d * 0.018), (DIRT, "beast_shell")))
+        f.paint(moved(at, 0, round(deep * k / 7.0)), False)
+        out.append(sunk(f, low, (min(xs) + max(xs)) // 2, (max(xs) - min(xs)) * (0.25 + k * 0.036), (DIRT, "beast_shell")))
     return out + [there]
 
 
@@ -3167,7 +3133,7 @@ def snappers(add_):
         def fn(b):
             A, tips = make(b)
             A["s_idle"] = [b.dug(i / 8.0) for i in range(8)]
-            A["set"] = digging(A, b.dug(0.0))
+            A["set"] = digging(A, b.dug(0.0), b.SUNK)
             return A, tips
         return fn
     add_("snapper", Snapper(), low(spit))
@@ -3185,7 +3151,7 @@ def crocs(add_):
     def make(b):
         S, tip = b.burrow()
         A = dict(b.anims(), **S)
-        A["set"] = digging(A, S["s_idle"][0])
+        A["set"] = digging(A, S["s_idle"][0], 7)
         return A, (31, 20), {"s_tip": tip}
     add_("croc", Burrower(), make)
     add_("spearjaw", Spearjaw(), make)

@@ -175,6 +175,8 @@ def borer(t=0.0, i=None, d=(0, 0), out=0.0, spin=0, rear=0.0):
             leg(f, (x + side, y + 2), (x - 4.6 + side * 2 + dx, G - lift), 0.4, 1.0, dark, False, 0.85)
         if side:
             hx, hy = P[-1]
+            if out > 1:   # the shaft it is driven out on
+                stroke(f, [(hx + 5, hy + 1), (hx + 7 + out, hy + 1)], (1.6, 1.6), STEEL, 2.4, 1.2, 0)
             f.paint(AUGERS[spin % 4].at((hx + 6 + out, hy + 1), 0))
             for n, (x, y) in enumerate(P):   # bellies, and fire between them
                 f.ball(x, y + 1.4, 4.6, 3.6, IRON, lo=1, hi=3)
@@ -535,8 +537,8 @@ OWN = {"borer": "borer"}  # those nobody else has go by their own names
 
 def build():
     from machines import aimed
-    for kind, n, cell, made, cx in (("snapmine", 20, 52, antlions(), 10), ("buggy", 27, 85, aimed(pillbug, (14, 13), SNOUT, kick=1), 14), ("borer", 34, 126, borers(), 26),
-                                    ("howitzer", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege"), 20), ("walker", 52, 146, mantises(), 24), ("bomber", 44, 132, fireflies(), 25), ("mammoth", 64, 216, crabs(), 29),
+    for kind, n, cell, made, cx in (("snapmine", 20, 52, antlions(), 10), ("buggy", 27, 85, aimed(pillbug, (14, 13), SNOUT, kick=1, front=False), 14), ("borer", 34, 126, borers(), 26),
+                                    ("howitzer", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege", front=False), 20), ("walker", 52, 146, mantises(), 24), ("bomber", 44, 132, fireflies(), 25), ("mammoth", 64, 216, crabs(), 29),
                                     ("war_engine", 88, 232, crucibles(), 50)):
         add(OWN.get(kind, "stoker_" + kind), n, cell, centred(made, n, cx))
 

@@ -400,7 +400,7 @@ def twinbud():
         hx, hy = 5 + x + head[0], 1 + y + head[1]
         # Petals on the one side only: the other is a clean, glowing cut.
         for i, (dg, L) in enumerate(((158, 8.5), (188, 9.0), (218, 9.0), (248, 8.5), (278, 7.5))):
-            petal(f, hx + 3, hy + 4, dg + sw(t, i * 0.15, 4) - fan * 8, L + fan, 5.0, ROSE, rib=True, dark=0.5 - 0.15 * i)
+            petal(f, hx + 3, hy + 4, dg + sw(t, i * 0.15, 4) - fan * 11, L + 0.3, 5.0, ROSE, rib=True, dark=0.5 - 0.15 * i)
         vine(f, [(9 + x, 9.5 + y), ((9 + far[0]) / 2 + x, 11.5 + y), (far[0] + x, far[1] + y)], 1.9, 1.3, FERN, 1.0)
         # A bud for a body, a leaf wrapped round it.
         f.ball(8.5 + x, 11 + y, 3.4, 3.4, FERN)
@@ -453,9 +453,9 @@ def bigbloom():
         # Two rings of petals, one from each twin.
         for ring, (n, L, W, ramp, dk) in enumerate(((9, 14.5, 7.4, WINE, 0.5), (8, 11.5, 7.0, ROSE, -0.1))):
             for i in range(n):
-                dg = i * 360.0 / n + ring * 22 + sw(t, i * 0.17 + ring * 0.4, 4) + 6 * math.sin(2 * math.pi * t) * ring
+                dg = i * 360.0 / n + ring * 22 + sw(t, i * 0.17 + ring * 0.4, 4) + 6 * math.sin(2 * math.pi * t) * ring + 9 * fan
                 sq = 0.86 + 0.14 * abs(math.cos(math.radians(dg)))
-                petal(f, cx, cy, dg, (L + fan * 1.4) * sq, W, ramp, rib=True, dark=dk)
+                petal(f, cx, cy, dg, L * sq, W, ramp, rib=True, dark=dk)
 
         def body(q):
             # Two stalks wound round each other, sap light where they cross.
@@ -520,9 +520,9 @@ def ember_poppy():
         a = math.radians(aim)
         cx, cy = 9.5 + x + look[0], 2.0 + y + look[1]
         for i, dk in ((2, 0.9), (3, 0.6), (1, 0.4), (4, 0.0), (0, -0.4)):
-            petal(f, cx, cy, i * 72 - 90 + sw(t, i * 0.23, 5), 9.4 + flare * 1.6, 10, POPPY, dark=dk, fat=1.25)
+            petal(f, cx, cy, i * 72 - 90 + 10 * flare + sw(t, i * 0.23, 5), 9.4, 10, POPPY, dark=dk, fat=1.25)
         for i in range(5):
-            petal(f, cx, cy, i * 72 - 90, 4.8, 3.8, SOOT, dark=0.6, rim=False)
+            petal(f, cx, cy, i * 72 - 90 + 10 * flare, 4.8, 3.8, SOOT, dark=0.6, rim=False)
         f.ball(cx, cy, 2.1, 2.1, AMBER, lambda X, Y: -1.0 if (X + Y) % 2 else 0.0, lo=2, hi=lit(t))
         # The wick: a long stamen with a live coal on its end.
         hx, hy = hand[0] + x, hand[1] + y

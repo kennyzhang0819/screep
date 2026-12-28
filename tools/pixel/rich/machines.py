@@ -96,9 +96,9 @@ def cannon(ramp="steel", band="gold", length=0, coils=None):
     return Tool(rows, [ramp, coils or "blue", band], (0, 2), tip=(16 + length, 2))
 
 
-def aimed(draw, pivot, gun, kick=3, extra=None):
+def aimed(draw, pivot, gun, kick=3, extra=None, front=True):
     """Idle, walk and per-angle fire frames of a vehicle. draw(f, t, rock, layer) paints the hull below
-    and then above the gun."""
+    and then above the gun. `front`: a gun that points down hangs before the hull, or it would vanish behind it."""
     A = {"idle": [], "walk": []}
 
     def frame(aim, back=0.0, t=0.0, rock=(0, 0), up=0.0, siege=False):
@@ -106,8 +106,12 @@ def aimed(draw, pivot, gun, kick=3, extra=None):
         draw(f, t, rock, 0, siege)
         a = math.radians(aim)
         hand = (pivot[0] + rock[0] - back * math.cos(a), pivot[1] + rock[1] - back * math.sin(a))
-        f.paint(gun.at(hand, aim - up))
+        before = front and aim > 0
+        if not before:
+            f.paint(gun.at(hand, aim - up))
         draw(f, t, rock, 1, siege)
+        if before:
+            f.paint(gun.at(hand, aim - up))
         return f, gun.turn(gun.tip, hand, aim - up)
     A["idle"] = [frame(-8)[0], frame(-8, rock=(0, 1), t=0.0)[0]]
     A["walk"] = [frame(-8, t=i / 4.0, rock=(0, bounce(i / 4.0)))[0] for i in range(4)]

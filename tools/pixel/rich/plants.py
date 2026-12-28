@@ -468,9 +468,6 @@ SPINE = Tool([
 ], ["bone", FERN, AMBER], (3, 2.5), tip=(25, 2.5))
 
 
-STUMP = made(dict((q, c) for q, c in SPINE.px.items() if q[0] < 13), SPINE.grip, SPINE.tip)
-
-
 def brambles():
     SEAM = [
         "   12   ",
@@ -481,7 +478,7 @@ def brambles():
         "    1h1 ",
     ]
 
-    def make(kind, wood, leaf, glow, gun, thorns, leaves, r=(6.4, 5.8), cell=64, hi=0, step=3.6, legs=4, kick=3, shell=(), spent=None, plates=False):
+    def make(kind, wood, leaf, glow, gun, thorns, leaves, r=(6.4, 5.8), cell=64, hi=0, step=3.6, legs=4, kick=3, shell=(), plates=False):
         def leg(f, hip, base, ph, side, k, x, y, dark):
             fx, lift = stride(k, base, ph, step, 4.5)
             hx, hy = hip[0] + x, hip[1] + y
@@ -528,14 +525,14 @@ def brambles():
                 leg(f, (9, 12), 7.0, 0.0, 1, k, x, y, 0)
             a = math.radians(aim)
             hand = (12.5 + x - back * math.cos(a), 12 + y - back * math.sin(a))
-            f.paint((spent if spent and mood == "fire" else gun).at(hand, aim - up))
+            f.paint(gun.at(hand, aim - up))
             petal(f, 13 + x, 13 + y, 190, 5.5, 4, leaf, rib=True)
             return f, gun.turn(gun.tip, hand, aim - up)
         A, tips = gunner(draw, kick=kick)
         add(kind, 24, cell, A, tips)
     make("bramble", BARK, FERN, AMBER, HORN, ((-150, 4), (-112, 5), (-80, 4), (-48, 3), (165, 3)), ((212, 9, 4.5), (238, 9, 4.5)), shell=(), r=(7.8, 6.8), plates=True)
     make("swift_bramble", HUSK, MOSS, RUNE, TWIN, ((-100, 3), (-65, 3)), ((172, 13, 4.5), (192, 15, 5), (212, 13, 4.5)), r=(5.4, 5.0), step=5.5, kick=2, legs=2)
-    make("longthorn", OAK, WINE, AMBER, SPINE, ((-160, 5), (-130, 6), (-100, 6), (-70, 5), (-42, 3)), ((190, 9, 4.5),), shell=(), r=(7.8, 6.8), plates=True, cell=84, kick=4, spent=STUMP)
+    make("longthorn", OAK, WINE, AMBER, SPINE, ((-160, 5), (-130, 6), (-100, 6), (-70, 5), (-42, 3)), ((190, 9, 4.5),), shell=(), r=(7.8, 6.8), plates=True, cell=84, kick=6)
 
 
 # =================================================================================================
@@ -984,11 +981,8 @@ def nightshade():
 # FLOWERS THAT FIGHT: rings of petals round a heart
 # =================================================================================================
 def flower(f, x, y, rings, t=0.0, open_=1.0, squash=0.82, aim=0.0):
-    """rings: (count, length, width, ramp, dark, turn, edge) each, far ones first. Shutting folds every petal toward `aim`."""
+    """rings: (count, length, width, ramp, dark, turn, edge) each, far ones first. Shutting folds every petal toward `aim`; none grows or shrinks."""
     x -= 5 * max(0.0, 0.8 - open_)
-    if open_ <= 0.6:
-        # Shut, the outer petals wrap the rest: fewer and broader, drawn last.
-        rings = [(max(5, n // 2), L, W * 1.35, ramp, dark - 0.3 * i, turn, edge) for i, (n, L, W, ramp, dark, turn, edge) in enumerate(rings)][::-1]
     for ri, (n, L, W, ramp, dark, turn, edge) in enumerate(rings):
         order = sorted(range(n), key=lambda i: -abs(((i * 360.0 / n + turn + 180) % 360) - 180))
         for i in order:
@@ -996,7 +990,7 @@ def flower(f, x, y, rings, t=0.0, open_=1.0, squash=0.82, aim=0.0):
             a = aim + (a - aim) * (0.42 + 0.58 * min(1.0, open_)) + sw(t, i * 0.21 + ri * 0.3, 3)
             ra = math.radians(a)
             dx, dy = math.cos(ra) * squash, math.sin(ra)
-            k = math.hypot(dx, dy) * (0.72 + 0.28 * open_)
+            k = math.hypot(dx, dy) * 0.98
             petal(f, x, y, math.degrees(math.atan2(dy, dx)), L * k, W, ramp, dark=dark, edge=edge, rib=(ramp, 2) if W > 5 else None, fat=0.85)
 
 
@@ -1107,15 +1101,15 @@ def elder_bloom():
         # The great bloom: three rings of petals and a heart that flares to fire.
         cx, cy = 23 + x + lean, 8 + y
         flower(f, cx, cy, ((11, 20, 10, WINE, 0.7, 6, None), (10, 17.5, 9, ROSE, 0.1, 24, None), (9, 12, 6.5, ROSE, -0.9, 2, None), (11, 8.5, 3.6, AMBER, -0.3, 10, None)), t, open_, 0.86, aim=-8)
-        if open_ > 0.55:
-            # stamens round a well of light
-            for i in range(9):
-                a = 2 * math.pi * (i / 9.0 + t / 9.0)
-                q = (round(cx + 6.4 * math.cos(a) * 0.86), round(cy + 6.4 * math.sin(a)))
-                f.dot(AMBER, 5, q); f.dot(AMBER, 3, (q[0], q[1] + 1))
-            for i in range(7):
-                petal(f, cx, cy, i * 360.0 / 7 + 12 + sw(t, i * 0.2, 4), 5.4, 3.6, ROSE, dark=-0.8)
-            f.ball(cx, cy, 2.2 + flare, 2.3 + flare, RUNE if flare > 0 else AMBER, lo=3, hi=5)
+        cx -= 5 * max(0.0, 0.8 - open_)
+        # stamens round a well of light
+        for i in range(9):
+            a = 2 * math.pi * (i / 9.0 + t / 9.0)
+            q = (round(cx + 6.4 * math.cos(a) * 0.86), round(cy + 6.4 * math.sin(a)))
+            f.dot(AMBER, 5, q); f.dot(AMBER, 3, (q[0], q[1] + 1))
+        for i in range(7):
+            petal(f, cx, cy, i * 360.0 / 7 + 12 + sw(t, i * 0.2, 4), 5.4, 3.6, ROSE, dark=-0.8)
+        f.ball(cx, cy, 2.2 + flare, 2.3 + flare, RUNE if flare > 0 else AMBER, lo=3, hi=5)
         # Lesser blooms, thorns and charms on the shoulders.
         for sx, sy, dg in ((9, 19, -160), (11, 17, -140), (34, 18, -30)):
             thorn(f, sx + x, sy + y, dg, 8, 3.2, "bone", bend=1.5)
@@ -1130,7 +1124,7 @@ def elder_bloom():
     A = {
         "idle": [draw(t=i / 6, d=(0, (0, 0, 1, 1, 1, 0)[i]), open_=0.92 + 0.08 * sw(i / 6)) for i in range(6)],
         "walk": [draw(k=i / 8, t=i / 8, d=(0, (1, 0, -1, 0)[i % 4]), open_=0.9, arm=0.12 * (1 + sw(i / 8)), lean=1) for i in range(8)],
-        "wind": [draw(t=0.1, open_=0.65, arm=0.2, lean=-1), draw(t=0.2, d=(-1, 1), open_=0.1, arm=0.4, lean=-2)],
+        "wind": [draw(t=0.1, open_=0.65, arm=0.2, lean=-1), draw(t=0.2, d=(-1, 1), open_=0.45, arm=0.4, lean=-2)],
         "hit": [draw(t=0.4, d=(1, -1), open_=1.12, flare=3.5, arm=1.0, lean=2), draw(t=0.55, open_=1.1, flare=2, arm=0.9, lean=0), draw(t=0.7, d=(-1, 0), open_=1.0, flare=0.6, arm=0.6, lean=-1)],
         "rest": [draw(t=0.8, open_=0.95, arm=0.3), draw(t=0.95, open_=0.9, arm=0.1)],
         "hold": [draw(t=0.0, open_=0.85, arm=0.2), draw(t=0.5, open_=0.9, arm=0.25, d=(0, 1))],

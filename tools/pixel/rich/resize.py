@@ -196,6 +196,8 @@ class Sizer:
             elif op[0] == "cut":
                 for q in self.lay({q: 0 for q in op[1]}):
                     g._px.pop(q, None)
+            elif op[0] == "ground":
+                g.ground(round((op[1] + 1) * k) - 1)
             elif op[0] == "eye":
                 X, Y = self.settle(op[1], op[2], 2, 2, seen)
                 g.eye(X, Y, op[3])

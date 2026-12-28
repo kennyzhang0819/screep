@@ -166,7 +166,7 @@ def halo(t=0.0, d=(0, 0), open_=0.5, on=0):
     f = Fig()
     x, y = 16 + d[0], 15 + d[1] + round(0.9 * wave(t))
     n = 11
-    for row, (L, W, r, base) in enumerate(((13 + 3 * open_, 5.4, 6.0, 2.3), (8.5 + 2 * open_, 4.8, 5.0, 3.0))):
+    for row, (L, W, r, base) in enumerate(((14.2, 5.4, 5.4 + 2 * open_, 2.3), (9.3, 4.8, 4.6 + 1.4 * open_, 3.0))):
         for k in range(n):
             a = 360.0 * (k + 0.5 * row) / n + 18 * t * (1 - 2 * row)
             q = (x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a)))
@@ -216,7 +216,7 @@ def bulwark(t=0.0, i=None, d=(0, 0), open_=0.0, lunge=0.0):
             a = shut * (1 - 0.0 * open_)
             r = 3 + 6 * open_
             q = (c[0] + r * math.cos(math.radians(a)) + u * 6 * (1 - open_), c[1] - 1 + r * math.sin(math.radians(a)) * 0.8)
-            leaf(f, q[0], q[1], a + (0 if open_ else -u * 14), L * (0.78 + 0.3 * open_), W * (1 - 0.35 * open_), -u * 4 * (1 - open_), base + 0.5 * u, GOLD if (k + row) % 2 == 0 or row else NIGHT)
+            leaf(f, q[0], q[1], a + (0 if open_ else -u * 14), L * 0.84, W * (1 - 0.15 * open_), -u * 4 * (1 - open_), base + 0.5 * u, GOLD if (k + row) % 2 == 0 or row else NIGHT)
     if open_ > 0.5:
         gem(f, c[0], c[1] - 9, 13, 7, -90, t)
     # the brow it pushes with

@@ -3,7 +3,7 @@ a stove on his back and the pot he puts on, a cat of struts and cable, an open-t
 riveted bands. See docs/rich-style.md."""
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd
+from core import Fig, Tool, PACK, INK, rnd, moved
 from rig import Human, Pose, SMALL, gun, swing, register, face, look
 from machines import wheel
 from humans_air import plate, line
@@ -356,33 +356,39 @@ DECK = 17  # the row its parapet starts at; view/extras/humans_more.gd stands th
 
 
 def bus():
-    def frame(t=0.0, rock=0, lamp=5):
+    def body(lamp):
         f = Fig()
-        y = rock
         # the far rail of the open deck, a bench along it, and the stack at the back
         for x in range(5, 33, 9):
-            f.dot("iron", 4, (x, 12 + y)); f.dot("iron", 2, *[(x, j + y) for j in range(13, 17)])
-        line(f, (2, 13 + y), (32, 13 + y), "iron", 3)
-        line(f, (2, 16 + y), (32, 16 + y), "leather", 2)
-        f.g(-2, 8 + y, ["344", "2#3", "233", "ghi", "233", "233", "233", "233", "233", "233"], "iron", "steel", "gold", rim=True)
+            f.dot("iron", 4, (x, 12)); f.dot("iron", 2, *[(x, j) for j in range(13, 17)])
+        line(f, (2, 13), (32, 13), "iron", 3)
+        line(f, (2, 16), (32, 16), "leather", 2)
+        f.g(-2, 8, ["344", "2#3", "233", "ghi", "233", "233", "233", "233", "233", "233"], "iron", "steel", "gold", rim=True)
         # the hull: a sloped prow, slab sides hung with shields
         hull = [(-1, DECK), (32, DECK), (37, 22), (40, 26), (40, 31), (36, 33), (1, 33), (-1, 31)]
-        plate(f, hull, "steel", 4, 1, seams=(8, 17, 26), edge=5, d=(0, y))
-        line(f, (0, 18 + y), (32, 18 + y), "gold", 4)
-        line(f, (0, 19 + y), (33, 19 + y), "gold", 2)
+        plate(f, hull, "steel", 4, 1, seams=(8, 17, 26), edge=5)
+        line(f, (0, 18), (32, 18), "gold", 4)
+        line(f, (0, 19), (33, 19), "gold", 2)
         # gun slits with a light behind them, between buttresses
         for x in (1, 10, 19):
-            f.g(x, 21 + y, ["2344444", "2#####4", "2#bdb#4", "2222223"], "iron", "fire", rim=True)
-            f.dot("fire", lamp - 1, (x + 3, 23 + y))
+            f.g(x, 21, ["2344444", "2#####4", "2#bdb#4", "2222223"], "iron", "fire", rim=True)
+            f.dot("fire", lamp - 1, (x + 3, 23))
         for x in (8, 17, 26):
-            f.g(x, 18 + y, ["45", "45", "34", "34", "34", "34", "34", "34", "23", "gh", "fg"], "steel", "steel", "gold", rim=True)
+            f.g(x, 18, ["45", "45", "34", "34", "34", "34", "34", "34", "23", "gh", "fg"], "steel", "steel", "gold", rim=True)
         # the driver's slit under a brow, and a lamp in the prow
-        f.g(28, 20 + y, ["344445   ", "3bcdeeb5 ", " 2bcdddb5", "  2222233"], "iron", "cyan", rim=True)
-        f.g(36, 26 + y, [" ghi", "gdeW", "gddj", " fgh"], "iron", "fire", "gold", rim=True)
+        f.g(28, 20, ["344445   ", "3bcdeeb5 ", " 2bcdddb5", "  2222233"], "iron", "cyan", rim=True)
+        f.g(36, 26, [" ghi", "gdeW", "gddj", " fgh"], "iron", "fire", "gold", rim=True)
         # the badge: a gilded wheel with wings
-        f.g(28, 25 + y, ["h   h", "ihghi", " hih ", "ihghi"], "iron", "red", "gold")
+        f.g(28, 25, ["h   h", "ihghi", " hih ", "ihghi"], "iron", "red", "gold")
         # a skirt of plates over the wheels
-        f.g(-1, 29 + y, ["3444h44444h44444h4444h4445h4444h44445", "2333g33333g33333g3333g3334g3333g33334", "122  1222  12222  1222   122   122222"], "steel", "red", "gold", rim=True)
+        f.g(-1, 29, ["3444h44444h44444h4444h4445h4444h44445", "2333g33333g33333g3333g3334g3333g33334", "122  1222  12222  1222   122   122222"], "steel", "red", "gold", rim=True)
+        return f
+    lit = {q: body(q) for q in (4, 5)}
+
+    def frame(t=0.0, rock=0, lamp=5):
+        """The body rocks as one thing on its wheels."""
+        f = Fig()
+        f.paint(moved(lit[lamp], 0, rock), False)
         for i, x in enumerate((6, 19, 32)):
             wheel(f, x, 34.5, 4.5, t * 0.5 + i * 0.07, "steel")
         return f
