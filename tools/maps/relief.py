@@ -4,6 +4,7 @@ Used by tools/maps/arena_<name>.py; an arena `a` is an Arena of tools/maps/arena
 """
 import math
 import numpy as np
+from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
@@ -48,7 +49,7 @@ class Field:
 
     def light(self, least=0.3, near=0.95, steps=20):
         k = np.clip(near - self.out / 190.0 * (near - least) / 0.65, least, 1)
-        return np.where(self.within > 0, 1.0, np.round(k * steps) / steps)
+        return np.where(self.within >= 0, 1.0, np.round(k * steps) / steps)
 
     def shadow(self, z, long=48, fall=1.0):
         """Where something to the north-west keeps the light off."""
@@ -122,6 +123,11 @@ class Card:
         self.there = np.zeros((h, w), bool)
         self.yy, self.xx = np.mgrid[0:h, 0:w]
 
+    def line(self, pts, col, wide=1):
+        im = Image.new("1", (self.w, self.h))
+        ImageDraw.Draw(im).line([(round(x), round(y)) for x, y in pts], fill=1, width=wide)
+        return self.fill(np.array(im), col)
+
     def fill(self, m, col, a=1.0):
         col = np.asarray(col, float)
         self.img[m] = self.img[m] * (1 - a) + (col[m] if col.ndim == 3 else col) * a
@@ -189,3 +195,81 @@ def stand(f, img, card, x, foot, k=1.0, z=0, void=None, shade=True):
     cut = (slice(a, a + part.shape[0]), slice(b, b + part.shape[1]))
     m = there[cut] & (f.row[max(0, y):max(0, y) + part.shape[0], max(0, x):max(0, x) + part.shape[1]] - M <= foot + 2)
     part[m] = void + (cols[cut][m] - void) * k
+
+
+def slopes(z, soft=1.2):
+    """How much light the ground gets from the north-west: 0 where it is level, more where it is turned to it."""
+    s = ndi.gaussian_filter(z.astype(float), soft)
+    return (s - np.roll(s, 3, 1)) / 3.0 + (s - np.roll(s, 3, 0)) / 3.0
+
+
+def off(a, x, y):
+    return math.hypot(max(0, a.x0 - x, x - a.x1), max(0, a.y0 - y, y - a.y1))
+
+
+def put(a, fields, imgs, lights, things, near):
+    """Things (x, foot, card) of the tile into both pictures, wherever they are seen, and `near` into that of the land. Farther south is in front."""
+    for f, img, light in zip(fields, imgs, lights):
+        lot = [(int(x) % PW + i * PW, int(y) % PH + j * PH, card) for x, y, card in things for i in (-1, 0, 1, 2) for j in (-1, 0, 1, 2)]
+        if not f.far:
+            lot = [t for t in lot if off(a, t[0], t[1]) > 40] + near
+        for x, foot, card in sorted(lot, key=lambda t: (t[1], t[0])):
+            if -60 < x < f.w + 60 and -10 < foot < f.h + 90:
+                at = int(foot + M), int(x + M)
+                stand(f, img, card, x, foot, light[at], f.z[at], a.void)
+
+
+def border(a, lump):
+    """What closes the field in, in one straight row as wide as the hedges of the woods. `lump(r)` gives a card of that size."""
+    rng, lot = a.rng, []
+    for x in range(a.x0 - 14, a.x1 + 20, 13):
+        for y in (a.y0 - 1, a.y1 + 13):
+            lot.append((x + int(rng.integers(-3, 4)), y + int(rng.integers(-2, 2)), lump(int(rng.integers(6, 10)))))
+    for y in range(a.y0 + 8, a.y1 + 8, 11):
+        for x in (a.x0 - 9, a.x1 + 9):
+            lot.append((x + int(rng.integers(-2, 3)), y, lump(int(rng.integers(6, 10)))))
+    return lot
+
+
+def creep(a, f, img, floor, over, seam):
+    """The floor, with what is round it creeping in from the edges as grass does in the grove."""
+    near = f.within[M:-M, M:-M]
+    rim = 30 - near + f.of(f.noise("rim", 20)) * 17 + f.of(f.noise("rim fine", 4)) * 5
+    col = np.where((rim > 0)[..., None], over, np.where((rim > -4)[..., None], seam, floor))
+    img[a.floor] = col[a.floor]
+    return rim
+
+
+def lines(a, draw):
+    """The line nobody sets up beyond, for each side; not where the thing in the middle is."""
+    for x in a.both(a.front):
+        for y in range(a.y0 + 14, a.y1 - 6, 14):
+            px = x + int(a.rng.integers(-2, 3))
+            if math.hypot(px - a.cx, y - a.cy) >= 62:
+                draw(px, y)
+
+
+def boulder(rng, wide, cols, low=None):
+    """A worn rock; `low` is the colour of what grows at its foot."""
+    c = Card(wide * 2 + 10, wide * 2 + 10)
+    x, y, lump = c.w // 2, c.h // 2, fuzz(rng, wide * 2 + 10, wide * 2 + 10, 2.0)
+    d = np.hypot((c.xx - x) / 1.12, c.yy - y) + lump * 0.8
+    c.fill(d < wide, step(2.9 - (c.xx - x) / wide * 0.9 - (c.yy - y) / wide * 1.7 + lump * 0.35, cols))
+    if low is not None:
+        c.fill((d < wide) & (c.yy > y + wide * 0.55 + lump), low, 0.6)
+    c.rim(cols[0] * 0.6)
+    return c.cut(x, y + wide - 2)
+
+
+def tussock(rng, wide, cols):
+    """Something round and low that is all twigs or blades."""
+    c = Card(wide * 2 + 12, wide * 2 + 12)
+    x, y = c.w // 2, c.h // 2
+    c.fill(np.hypot((c.xx - x) / 1.1, c.yy - y - 1) < wide * 0.85, cols[0])
+    for i in range(wide * 6):
+        t, d = rng.random() * math.tau, math.sqrt(rng.random()) * wide * 0.8
+        px, py, turn, long = x + math.cos(t) * d, y + math.sin(t) * d * 0.9, t + rng.normal(0, 0.8), rng.uniform(2, 5)
+        lit = 2.0 - math.cos(t) * d / wide * 0.8 - math.sin(t) * d / wide * 1.5 + rng.normal(0, 0.5)
+        c.line([(px, py), (px + math.cos(turn) * long, py + math.sin(turn) * long * 0.9)], step(lit, cols))
+    c.rim(cols[0] * 0.7)
+    return c.cut(x, y + wide - 1)

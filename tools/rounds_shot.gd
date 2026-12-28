@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -58,6 +58,14 @@ func _initialize() -> void:
 			v.run.buy(v.run.shop.size(), free[mini(k, 1)])
 	elif what != "build" or opts.has("built"):
 		bot.build(v.run)
+	if opts.has("houses"):
+		v.run.houses.clear()
+		for h: String in opts.houses.split(","):
+			var x := h.split(":")
+			v.run.houses[int(x[0])] = {"kind": x[1], "makes": x[1], "level": int(x[2]) if x.size() > 2 else 1, "parts": int(x[3]) if x.size() > 3 else 1, "paid": 3, "grown": 0}
+	if opts.has("shop"):
+		for i in opts.shop.get_slice_count(","):
+			v.run.shop[i] = {"kind": opts.shop.get_slice(",", i), "price": v.R.PRICE}
 	v.restart()
 	if what in ["fight", "result", "end"]:
 		v._go()

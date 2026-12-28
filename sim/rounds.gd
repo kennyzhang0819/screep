@@ -21,7 +21,7 @@ var grown := 0 # towards the next tier, of R.TIER_STEP
 var scouts := 0 # bought so far
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer for a round, whatever is rerolled, or for as long as they are frozen
-var houses := {} # plot -> {kind, makes, level, parts, paid, grown}: what stands there, how many of its level are merged in it, and the steps it has grown (R.GROW)
+var houses := {} # plot -> {kind, makes, level, parts, paid, grown}: what stands there, how far it is to its next level (R.copies), and the steps it has grown (R.GROW)
 var rolled := 0 # rerolls, this round
 var copied := false # the last one bought, for less, this round
 var last := "" # the kind bought last
@@ -145,7 +145,7 @@ func bar_buy(i: int, plot := -1) -> String:
 	if copper < s.price:
 		return "copper"
 	if plot < 0:
-		return "full" if free_plots().is_empty() and _same(s.kind, 1).is_empty() else ""
+		return "full" if free_plots().is_empty() and takers(s.kind).is_empty() else ""
 	return "" if not houses.has(plot) or merges(s.kind, 1, plot) else "taken"
 
 
@@ -186,56 +186,66 @@ func suits(kind: String) -> int:
 	return best
 
 
-func _same(kind: String, level: int) -> Array:
-	var out := houses.keys().filter(func(i: int) -> bool: return houses[i].kind == kind and houses[i].level == level)
-	out.sort()
+func _copies(plot: int) -> int:
+	return R.copies(who, houses[plot].level, houses[plot].parts)
+
+
+## The plots of a kind with a house that takes one more, the furthest merged first.
+func takers(kind: String) -> Array:
+	var out := houses.keys().filter(func(i: int) -> bool: return houses[i].kind == kind and houses[i].level < R.LEVELS)
+	out.sort_custom(func(a: int, b: int) -> bool: return _copies(a) > _copies(b) if _copies(a) != _copies(b) else a < b)
 	return out
 
 
-## How many of a kind and level there are, counting those merged part of the way.
-func count(kind: String, level: int) -> int:
-	return _same(kind, level).reduce(func(sum: int, i: int) -> int: return sum + houses[i].parts, 0)
+## The parts of the house of a kind that is the furthest merged and takes one more, 0 for none.
+func begun(kind: String) -> int:
+	var to := takers(kind)
+	return 0 if to.is_empty() else houses[to[0]].parts
 
 
-## Whether a house dropped on `plot` merges with the one there: the house on plot `from`, or one from the shop.
+## Whether a house dropped on `plot` merges with the one there: the house on plot `from`, or one from the shop. Their levels need
+## not be the same, only the highest takes nothing and goes into nothing.
 func merges(kind: String, level: int, plot: int, from := -1) -> bool:
-	return plot != from and houses.has(plot) and houses[plot].kind == kind and houses[plot].level == level and level < R.LEVELS
+	return plot != from and houses.has(plot) and houses[plot].kind == kind and maxi(level, houses[plot].level) < R.LEVELS
 
 
-## Adds `parts` more to the house on `plot`, which cost `paid`. With all it takes it is one of the next level. It is as far grown as
-## the one of the two that was further.
-func _fuse(plot: int, parts: int, paid: int, grown := 0) -> void:
+## Adds `copies` more to the house on `plot`, which cost `paid` and were merged up to level `had`. It is as far grown as the one of
+## the two that was further.
+func _fuse(plot: int, copies: int, paid: int, grown := 0, had := 1) -> void:
 	var h: Dictionary = houses[plot]
 	if grown > h.get("grown", 0):
 		h["grown"] = grown
 		h.makes = R.makes(h.kind, grown)
-	h.parts += parts
+	var most := maxi(had, h.level)
+	var now := R.stage(who, _copies(plot) + copies)
+	h.level = now[0]
+	h.parts = now[1]
 	h.paid += paid
-	if who.has("rewards"):
+	if who.has("rewards") and h.level > most:
 		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == R.tier_of(who, h.kind))
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
-	if h.parts < R.merge(who):
-		events.append({"type": "part", "plot": plot})
-		return
-	h.level += 1
-	h.parts = 1
-	events.append({"type": "merge", "plot": plot})
+	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level})
 
 
-## Puts the house on plot `from` on another. It merges with one of its kind and level there, and what
-## is more than that one takes stays on `from`; any other changes places with it.
+## Puts the house on plot `from` on another. It merges with one of its kind there, and what is more than the highest level takes
+## stays on `from`, as a house of so many copies; any other changes places with it.
 func move(from: int, to: int) -> bool:
 	if not _may() or not houses.has(from) or to < 0 or to >= R.plots(who) or from == to:
 		return false
 	var h: Dictionary = houses[from]
 	if merges(h.kind, h.level, to, from):
-		var parts := mini(h.parts, R.merge(who) - houses[to].parts)
-		var paid: int = h.paid * parts / h.parts
-		h.parts -= parts
-		h.paid -= paid
-		if h.parts == 0:
+		var has := _copies(from)
+		var n := mini(has, R.most(who) - _copies(to))
+		var paid: int = h.paid * n / has
+		var had: int = h.level
+		if n == has:
 			houses.erase(from)
-		_fuse(to, parts, paid, h.get("grown", 0))
+		else:
+			var left := R.stage(who, has - n)
+			h.level = left[0]
+			h.parts = left[1]
+			h.paid -= paid
+		_fuse(to, n, paid, h.get("grown", 0), had)
 		return true
 	houses.erase(from)
 	if houses.has(to):
@@ -324,13 +334,13 @@ func _growing(h: Dictionary) -> bool:
 	return R.grows(who, h.kind) and h.get("grown", 0) < R.ripe()
 
 
-## The plots whose plants grow a step more as this round ends, one for every unit bought that `nurtures`: the highest level first, then
+## The plots whose plants grow a step more as this round ends, one for every copy of a unit that `nurtures`: the highest level first, then
 ## whoever is furthest. Nobody is tended who will be full grown by himself.
 func tended() -> Array:
 	var hands := 0
 	for h: Dictionary in houses.values():
 		if D.stats(h.makes).get("passive", {}).get("nurtures", false):
-			hands += int(pow(R.merge(who), h.level - 1)) * h.parts
+			hands += R.copies(who, h.level, h.parts)
 	if hands == 0:
 		return []
 	var at := houses.keys().filter(func(i: int) -> bool: return _growing(houses[i]) and houses[i].get("grown", 0) + 1 < R.ripe())
@@ -368,6 +378,6 @@ static func fair(t: Dictionary) -> bool:
 		if grown < 0 or grown > (R.ripe() if R.GROWERS.has(h.kind) else 0) or h.makes != R.makes(h.kind, grown):
 			return false
 		var parts := int(h.get("parts", 1))
-		if parts < 1 or parts >= (R.merge(R.COMMANDERS[t.who]) if int(h.level) < R.LEVELS else 2):
+		if parts < 1 or parts > R.most_parts(R.COMMANDERS[t.who], int(h.level)):
 			return false
 	return true

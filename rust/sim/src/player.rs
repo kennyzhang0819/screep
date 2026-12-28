@@ -60,7 +60,7 @@ impl Plan {
         if d.pool[house].scout && run.rises() && run.scouts < self.scouts {
             return 99.0;
         }
-        let same: i64 = run.houses.iter().filter(|h| h.house == house && h.level == 1).map(|h| h.parts).sum();
+        let same = run.begun(house);
         let kin = run.houses.iter().filter(|h| d.pool[h.house].pack == d.pool[house].pack).count();
         self.worth[house] * (1.0 + self.pair * same as f64).max(0.05) * (1.0 + self.kin * kin as f64 / (run.houses.len() as f64).max(1.0))
     }
@@ -70,7 +70,7 @@ impl Plan {
         let price = run.d.shop.price as f64;
         let (mut worst, mut least) = (None, self.worth[house] * price);
         for h in &run.houses {
-            let w = self.worth[h.house] * price * (run.who.merge as f64).powf((h.level - 1) as f64) * h.parts as f64 * (1.0 + run.d.grow.lush(h.grown)).powf(2.0) * 1.15;
+            let w = self.worth[h.house] * price * run.copies(h) as f64 * (1.0 + run.d.grow.lush(h.grown)).powf(2.0) * 1.15;
             if w < least {
                 least = w;
                 worst = Some(h.plot);
@@ -119,7 +119,7 @@ impl Plan {
         let mut yard = Yard { worth: vec![0.0; n], want: vec![0; n], pack: vec![-1; n] };
         for h in &run.houses {
             let house = &d.pool[h.house];
-            yard.worth[h.plot] = (self.worth[h.house] * d.shop.price as f64 * d.rules.MERGE.powf((h.level - 1) as f64) * h.parts as f64) as f32;
+            yard.worth[h.plot] = (self.worth[h.house] * d.shop.price as f64 * run.copies(h) as f64) as f32;
             yard.want[h.plot] = self.column[h.house].unwrap_or_else(|| column_of(d, None, d.kind(d.grow.makes(&house.name, h.grown)).unwrap_or(house.kind)));
             yard.pack[h.plot] = house.pack as i32;
         }
@@ -160,17 +160,14 @@ impl Plan {
     }
 }
 
-/// Buys what is in slot `i`: onto one it merges with, else where it suits.
+/// Buys what is in slot `i`: onto the furthest merged of its kind, else where it suits.
 fn put(run: &mut Run, i: usize, house: usize) {
-    let same = run.same(house, 1);
-    let plot = same.first().copied().filter(|&p| run.merges(house, 1, p)).or_else(|| run.suits(house));
+    let plot = run.takers(house).first().copied().or_else(|| run.suits(house));
     if plot.is_some_and(|p| run.buy(i, p)) {
-        for level in 1..run.d.rules.LEVELS as i64 {
-            for house in 0..run.d.pool.len() {
-                let mut same = run.same(house, level);
-                while same.len() > 1 && run.shift(same[1], same[0]) {
-                    same = run.same(house, level);
-                }
+        for house in 0..run.d.pool.len() {
+            let mut same = run.takers(house);
+            while same.len() > 1 && run.shift(same[1], same[0]) {
+                same = run.takers(house);
             }
         }
     }
