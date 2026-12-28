@@ -165,6 +165,9 @@ func check_strangers() -> void:
 ## What Rounds.fair turns down is turned down, and nothing else.
 func check_fair() -> void:
 	var bent := [["plot", -1], ["plot", 16], ["plot", 12], ["plot", 2.7], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["", 0]]
+	for level in [1, 2, 3]: # as [level, parts]
+		for parts in 5:
+			bent.append(["level", level, parts])
 	for b: Array in bent:
 		var t := town([])
 		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 12, "kind": "bat", "makes": "bat", "level": 1}]
@@ -173,6 +176,8 @@ func check_fair() -> void:
 			at.erase(b[0])
 		elif b[0] != "":
 			at[b[0]] = b[1]
+		if b.size() > 2:
+			t.houses[0].parts = b[2]
 		var core: RefCounted = ClassDB.instantiate("RustClash")
 		var why: String = core.open(JSON.stringify(t), JSON.stringify(town(["wolf"])), 1)
 		expect((why == "") == Rounds.fair(t), "%s: fair is %s, Rust says '%s'" % [b, Rounds.fair(t), why])

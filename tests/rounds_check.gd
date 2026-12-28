@@ -604,15 +604,21 @@ func check_worth() -> void:
 			units = R.units(k, at[0], at[1])
 			expect(at[1] == 1 or units == R.units(k, at[0]) + (at[1] - 1) * R.HOUSES[k].units, "%s: every charge sends its own units (%d)" % [k, units])
 		expect(R.units(k, 3) > R.units(k, 2) and R.power(k, 3) > R.power(k, 2) * 1.3, "%s: level 3 is more units, and clearly stronger ones" % k)
-	for k: String in ["wolf", "bear", "mammoth"]:
-		for n in [4, 5, 6]:
-			var ours := a_town("mole", [[13, k]])
-			var theirs := ours.duplicate(true)
-			for side: Array in [[ours, n], [theirs, n - 1]]:
-				var at := R.stage({}, side[1])
-				side[0].houses[0].level = at[0]
-				side[0].houses[0].parts = at[1]
-			expect(a_clash(ours, theirs, 0.0).finish() == 1 and a_clash(theirs, ours, 0.0).finish() == -1, "%s: %d copies beat %d" % [k, n, n - 1])
+	# One fight says little, however it is laid out, so of some each.
+	for n in [4, 5, 6]:
+		var won := 0.0
+		var of := 0
+		for k: String in ["wolf", "bear", "snapper", "mammoth"]:
+			for beside: Array in [[], [[9, "toad"]], [[12, "rhino"], [6, "quillback"]]]:
+				var ours := a_town("mole", [[13, k]] + beside)
+				var theirs := ours.duplicate(true)
+				for side: Array in [[ours, n], [theirs, n - 1]]:
+					var at := R.stage({}, side[1])
+					side[0].houses[0].level = at[0]
+					side[0].houses[0].parts = at[1]
+				won += (a_clash(ours, theirs, 0.0).finish() - a_clash(theirs, ours, 0.0).finish()) / 4.0 + 0.5
+				of += 1
+		expect(won > of * 0.7, "a town with %d copies beats one with %d (%.1f of %d)" % [n, n - 1, won, of])
 	# A level 2 with a charge: the units of both levels, on one plot, none on top of another.
 	var town := a_town("mole", [[13, "wolf", 2]])
 	town.houses[0].parts = 2

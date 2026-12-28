@@ -51,7 +51,7 @@ The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run
 
 - **More and smaller:** a house sends more units than it once did, each with only a part of the health and damage of its kind (`units` and `might` in `data/rounds/houses.json`). An army is worth about its health times its damage times the square of its number, so `n` times the units with `1/n` of both are as strong as before. The light ones became many; the giants stayed one or two, to stand out.
 - **Merging adds units.** It used to give the same units 2.5 times the health and damage, so armies shrank late in a run. Level 2 is twice the units at 1.6 times, worth 3.2 for its three copies: at 2.5 a merged house lost to the three it was made of ([balance/2026-12-27.md](balance/2026-12-27.md)).
-- **Level 3** is LEVEL3TEXT
+- **Level 3** is three times the units at 2.2 times (`TOP_UNITS`, `TOP_MULT`), worth 6.6 for its six copies, so a copy in it does as much as one in a level 2 and a little more. Put in small towns that are the same otherwise, a level 3 of Dire Wolves, Archers, Brute Bears or Mammoths beats its six copies side by side in 78 to 91% of fights and two level 2 in 60 to 95%, and is even with seven or eight copies. The same numbers for a level 2 against its three copies are 54 to 84%. A level 2 with two charges is even with five copies side by side. What counts by the head does not like the last step, from four units to three: Dart Wasps and Marksmen are worth more with two charges than at level 3.
 
 Health and shields are rounded to multiples of 5 after that (`R.even`), and costs of energy are written so.
 
