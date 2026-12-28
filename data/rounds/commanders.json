@@ -18,15 +18,15 @@
 		"trait": "Twins", "rule": "Merging only requires {merge} units of the same kind, but you have {plots} plots instead of 16.",
 		"merge": 2, "plots": 12},
 	"iron_sergeant": {"name": "Iron Sergeant", "bends": "Merging", "face": "face_iron_sergeant", "color": "a9b2bd",
-		"trait": "Promotion", "rule": "Merging a unit to a new level gives you a free random unit from the next tier.",
+		"trait": "Promotion", "rule": "Upgrading a unit gives you a free random unit from the next tier.",
 		"rewards": true},
 	"brood_matron": {"name": "Brood Matron", "bends": "Army", "face": "face_brood_matron", "color": "c9584f",
-		"trait": "Swarm", "rule": "You get twice as many light units, but they have half the health.",
+		"trait": "Swarm", "rule": "Light units spawn 2 times, but they have half the health.",
 		"brood": {"units": 2.0, "hp": 0.5}},
 	"marshal": {"name": "The Marshal", "bends": "Fighting", "face": "face_marshal", "color": "7f9bd1",
 		"trait": "Fortify", "rule": "Units that stand still for {dig_in.after} s take {dig_in.cut%} less damage.",
 		"dig_in": {"after": 1.0, "cut": 0.4}},
 	"stoker": {"name": "The Stoker", "bends": "Death", "face": "face_stoker", "color": "e08a3c",
-		"trait": "Rekindle", "rule": "Armored units come back to life once, {husks.time} s after they die, with {husks.hp%} health.",
+		"trait": "Rekindle", "rule": "Armored units revive once with {husks.hp%} health {husks.time} s after they die.",
 		"husks": {"time": 4, "hp": 0.5, "weight": "heavy"}}
 }
