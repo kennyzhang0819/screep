@@ -17,6 +17,7 @@ const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
 const Words := preload("res://view/words.gd")
 const Ui := preload("res://view/ui.gd")
+const Hud := preload("res://view/mission_hud.gd")
 
 var failures := 0
 
@@ -67,7 +68,9 @@ func _initialize() -> void:
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
+		check_faces()
 		await check_view()
+		await check_land()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rounds check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -744,6 +747,19 @@ func check_kinds() -> void:
 
 # --- through the screens ---
 
+## Portraits show all of everybody, with the same padding, at any size of the window.
+func check_faces() -> void:
+	var was := Rich.on
+	Rich.enable(true)
+	for kind: String in D.UNITS:
+		var size := Vector2((Rich.still(kind) as CanvasTexture).diffuse_texture.get_image().get_used_rect().size)
+		for side: float in [36.0, 70.0, 105.0, 140.0]: # a tile, and a slot of the shop at 720, 1080 and 1440 lines
+			var r := Hud.face_rect(Rect2(0, 0, side, side), size)
+			var pad := roundf(side * Hud.EDGE)
+			expect(absf(maxf(r.size.x, r.size.y) - (side - pad * 2.0)) <= 1.0 and Rect2(0, 0, side, side).grow(1.0 - pad).encloses(r), "the portrait of %s has the padding of all in %d pixels" % [kind, side])
+	Rich.enable(was)
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await process_frame
@@ -789,6 +805,35 @@ func wipe_out(v: Node) -> void:
 		for u: Dictionary in v.m.rival.units:
 			u.hp = 0.0
 		v._advance()
+
+
+## The land goes on past every window, and the camera does not.
+func check_land() -> void:
+	for n: String in Arena.ALL:
+		var near := Image.load_from_file(Rich.DIR + "maps/arena_%s.png" % n)
+		var far := Image.load_from_file(Rich.DIR + "maps/arena_%s_far.png" % n)
+		var s := near.get_size()
+		var same := func(x: int, y: int) -> bool: return near.get_pixel(x, y) == far.get_pixel(x % far.get_width(), y % far.get_height())
+		expect(range(s.x).all(func(x: int) -> bool: return same.call(x, 0) and same.call(x, s.y - 1)) and range(s.y).all(func(y: int) -> bool: return same.call(0, y) and same.call(s.x - 1, y)), "the edge of %s is a piece of what goes on round it" % n)
+	var v := View.new()
+	root.add_child(v)
+	await frames(2)
+	v.set_process(false)
+	for phase: String in ["build", "fight"]:
+		v.phase = phase
+		for size: Vector2 in [Vector2(1280, 720), Vector2(1280, 960), Vector2(1720, 720), Vector2(2560, 720), Vector2(1280, 2560)]:
+			v.screen = Rect2(Vector2.ZERO, size)
+			v.zoom = v._zoom_out()
+			expect(v.zoom >= 0.26 and v.zoom <= 0.3, "it zooms out as far as ever on %s" % size)
+			var all: Rect2 = v.land.around(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE).grow(v.land.pad * v.TILE))
+			for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				v.pan = way * 1e6
+				v._clamp()
+				var seen := Rect2(-v.pan / v.zoom, size / v.zoom)
+				expect(all.encloses(seen), "the wood fills a window of %s (%s)" % [size, phase])
+				expect(seen.intersects(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE)) and Rect2(Vector2.ZERO, Vector2(v.m.size)).grow(0.01).has_point(v.board_at(v._open_view().get_center())), "and the land stays in the middle of it")
+	v.queue_free()
+	await frames(2)
 
 
 func check_view() -> void:
@@ -843,6 +888,14 @@ func check_view() -> void:
 	expect(not v.run.frozen(1), "and another thaws it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
+	var mid: Rect2 = v.hud.mid_block()
+	expect(absf(mid.get_center().x - v.screen.get_center().x) <= 1.0 and mid.size.x <= v.hud.CARD_W, "the box is in the middle of the screen, beside the shop too")
+	var fresh := {"hp": 10.0, "max_hp": 10.0, "bark": 5.0, "max_bark": 5.0}
+	var worn := fresh.merged({"bark": 1.0}, true)
+	for e: Array in [["all", true, true], ["hurt", false, true], ["off", false, false]]:
+		Settings._values.hp_bars = e[0]
+		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
+	Settings._values.erase("hp_bars")
 	# The pointer fills the box in the shop, elsewhere only a click does.
 	var house_at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])))
 	var floor_at: Vector2 = v.hud_at_tile(Vector2(1.0, v.m.size.y - 0.5))
@@ -956,6 +1009,13 @@ func check_view() -> void:
 	v.speed = 1.0
 	expect(v.phase == "fight" and not v.foe.is_empty(), "Ready brings somebody to fight")
 	expect(Towns._read(Towns.path).size() == 1, "and keeps our town for others")
+	v.opening = 0.0
+	expect(v._still() and v.OPENED < 1.0, "nobody moves while it says Ready, which is short")
+	for i in 200:
+		v._process(0.02)
+		if v.opening >= v.OPENED:
+			break
+	expect(v.opening >= v.OPENED and not v._still() and v.duel.sides[0].tick > 0, "then they fight")
 	for i in 3:
 		v._advance()
 		v._animate(0.03)
@@ -968,7 +1028,7 @@ func check_view() -> void:
 	foe.pos = Vector2(30, 12)
 	for u: Dictionary in v.m.units + v.m.rival.units:
 		if u.id != ours.id and u.id != foe.id:
-			u.pos = Vector2(26, 11)
+			u.pos = Vector2(4 if D.stats(u.kind).get("passive", {}).has("sight") else 26, 11) # a scout would see who hides
 	v.paused = true
 	v._was.clear()
 	v.duel._watch()
@@ -978,6 +1038,13 @@ func check_view() -> void:
 	await click_at(body.call(foe))
 	expect(v.selected.is_empty() and v.watched == foe.id, "and one on theirs shows that instead")
 	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("speed:")).all(func(h: Array) -> bool: return not h[0].intersects(v.hud.mid_block()) and h[0].end.y < v._open_view().position.y), "the speed is out of the way at the top")
+	foe.veil = 1e6
+	v.duel._watch()
+	await frames(2)
+	expect(v.m.find(foe.id).is_empty() and v.m.rival.hidden(foe), "one of theirs that is invisible cannot be aimed at")
+	v._as_rival(func() -> void: expect(v._on_screen(foe) and v._fades(foe), "but it is drawn, half transparent"))
+	await click_at(body.call(foe))
+	expect(v.watched == foe.id, "and can be looked at")
 	await click_at(v.hud_at_tile(Vector2(8, 15.5)))
 	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on the floor shows nobody")
 	v.paused = false

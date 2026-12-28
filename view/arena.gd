@@ -20,8 +20,8 @@ static func of_round(n: int) -> String:
 	return ALL[(n - 1) % ALL.size()]
 
 
-## Dust, fireflies, snow or leaves over a land of `size` tiles.
-static func draw(ci: CanvasItem, name: String, size: Vector2, tile: float, time: float) -> void:
+## Dust, fireflies, snow or leaves over a land of `size` tiles, and the same again on every side of it as far as `view` (board units) shows.
+static func draw(ci: CanvasItem, name: String, size: Vector2, tile: float, time: float, view: Rect2) -> void:
 	var m: Array = MOTES[name]
 	var room := size + Vector2(8, 10)
 	for i in int(m[0]):
@@ -31,4 +31,9 @@ static func draw(ci: CanvasItem, name: String, size: Vector2, tile: float, time:
 		var p := from + Vector2(m[2], m[3]) * time * fast + Vector2(sin(time * 0.9 * fast + i), cos(time * 0.7 * fast + i * 2.0)) * 0.35
 		p = Vector2(fposmod(p.x, room.x), fposmod(p.y, room.y)) - Vector2(4, 6)
 		var glow := 0.5 + 0.5 * sin(time * (1.3 + fast) + i * 1.7)
-		Pix.dot(ci, p * tile, 1, Color(m[1][i % 2], 0.15 + 0.55 * glow))
+		var col := Color(m[1][i % 2], 0.15 + 0.55 * glow)
+		var lo := ((view.position / tile - p) / room).ceil()
+		var hi := ((view.end / tile - p) / room).floor()
+		for y in range(int(lo.y), int(hi.y) + 1):
+			for x in range(int(lo.x), int(hi.x) + 1):
+				Pix.dot(ci, (p + Vector2(x, y) * room) * tile, 1, col)
