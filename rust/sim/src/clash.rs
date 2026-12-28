@@ -1,0 +1,121 @@
+//! sim/clash.gd: two towns fight it out.
+use crate::data::{Data, Town};
+use crate::godot::Hash;
+use crate::land::Land;
+use crate::rules as R;
+use crate::side::Side;
+use crate::v2::signf;
+
+pub struct Clash {
+    pub sides: [Side; 2],
+    pub land: Land,
+    pub tick: i64,
+    pub decided: bool,
+    pub result: i32, // for the left side: 1 won, -1 lost, 0 a draw
+}
+
+impl Clash {
+    pub fn open(d: &Data, left: &Town, right: &Town, game_seed: u64) -> Clash {
+        let mut c = Clash { sides: [Side::new(0, game_seed), Side::new(1, game_seed)], land: Land::new(d), tick: 0, decided: false, result: 0 };
+        c.sides[0].settle_in(d, &c.land, left, right);
+        c.sides[1].settle_in(d, &c.land, right, left);
+        c.watch();
+        c
+    }
+
+    fn watch(&mut self) {
+        let [a, b] = &mut self.sides;
+        a.watch(b);
+        b.watch(a);
+    }
+
+    /// Does something for each side with the other at hand, the one whose turn it is first.
+    fn each(&mut self, mut does: impl FnMut(&mut Side, &mut Side, &mut Land)) {
+        let [a, b] = &mut self.sides;
+        if self.tick % 2 == 0 {
+            does(a, b, &mut self.land);
+            does(b, a, &mut self.land);
+        } else {
+            does(b, a, &mut self.land);
+            does(a, b, &mut self.land);
+        }
+    }
+
+    pub fn left(&self) -> f64 {
+        (R::FIGHT - self.tick as f64 / R::TICK_HZ as f64).max(0.0)
+    }
+
+    pub fn step(&mut self, d: &Data) {
+        if self.decided {
+            return;
+        }
+        self.tick += 1;
+        self.each(|s, _, _| {
+            s.tick += 1;
+            for &i in &s.units {
+                s.all[i].was = s.all[i].pos;
+            }
+        });
+        self.watch();
+        self.each(|s, other, land| {
+            s.fill_buckets(land);
+            s.wear_off();
+            s.act_by_themselves(d, land);
+            s.passives(d);
+            s.move_units(d, land, other);
+        });
+        self.watch();
+        self.each(|s, _, land| {
+            s.collide(d, land);
+            s.keep_in_rooms(d, land);
+            s.solid(d, land);
+        });
+        self.watch();
+        self.each(|s, other, land| {
+            s.fill_buckets(land);
+            s.update_shots(d, land, other);
+        });
+        self.each(|s, _, _| s.reap());
+        self.each(|s, other, _| s.forget(other));
+        self.judge();
+    }
+
+    fn judge(&mut self) {
+        let [a, b] = &self.sides;
+        let by_health = signf(a.share() - b.share());
+        let (x, y) = (a.stands(), b.stands());
+        self.result = if x && y {
+            if self.left() > 0.0 {
+                return;
+            }
+            by_health
+        } else if x != y {
+            x as i32 - y as i32
+        } else {
+            by_health
+        };
+        self.decided = true;
+    }
+
+    /// print_of of sim/duel.gd: all that decides how the fight goes on, as one number.
+    pub fn print_of(&self) -> i64 {
+        let mut h = Hash::new();
+        h.int(self.tick);
+        for s in &self.sides {
+            h.int(0); // copper
+            h.int(1); // tier
+            h.int(s.rng.state as i64);
+            for &i in &s.units {
+                let u = &s.all[i];
+                h.int(u.id);
+                h.vector(u.pos);
+                h.float(u.hp);
+            }
+        }
+        h.done()
+    }
+
+    pub fn astray(&self) -> Option<&str> {
+        self.sides.iter().find_map(|s| s.astray.as_deref())
+    }
+}

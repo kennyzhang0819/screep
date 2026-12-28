@@ -1,0 +1,96 @@
+//! Plays fights without Godot.
+//!   screep-fight GAME fights JOBS OUT [threads]    answers the fights in JOBS, a JSON to a line, as tools/lab/worker.gd does
+//!   screep-fight GAME compare JOBS FOLDER          holds them against the traces FOLDER/<line>.bin (tools/rust/trace.gd)
+//!   screep-fight GAME ported                       the houses whose units are ported
+use screep_sim::{fight, trace, Data};
+use serde_json::{json, Value};
+use std::io::Write;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
+
+fn jobs(path: &str) -> Result<Vec<Value>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    text.lines().filter(|l| !l.is_empty()).map(|l| serde_json::from_str(l).map_err(|e| format!("{path}: {e}"))).collect()
+}
+
+/// Does `work` for every job on so many threads, and gives the answers in order.
+fn spread<T: Send>(n: usize, threads: usize, work: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let next = AtomicUsize::new(0);
+    let mut out: Vec<(usize, T)> = std::thread::scope(|s| {
+        let crew: Vec<_> = (0..threads)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut got = vec![];
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        if i >= n {
+                            return got;
+                        }
+                        got.push((i, work(i)));
+                    }
+                })
+            })
+            .collect();
+        crew.into_iter().flat_map(|w| w.join().unwrap()).collect()
+    });
+    out.sort_by_key(|x| x.0);
+    out.into_iter().map(|x| x.1).collect()
+}
+
+fn run(args: &[String]) -> Result<bool, String> {
+    let usage = "screep-fight GAME fights JOBS OUT [threads] | compare JOBS FOLDER | ported";
+    let arg = |i: usize| args.get(i).map(String::as_str).ok_or(usage);
+    let data = Data::open(arg(0)?)?;
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    match arg(1)? {
+        "ported" => println!("{}", data.ported().join("\n")),
+        "fights" => {
+            let jobs = jobs(arg(2)?)?;
+            let threads = args.get(4).map_or(Ok(cores), |n| n.parse().map_err(|_| usage))?.max(1);
+            let began = Instant::now();
+            let rows = spread(jobs.len(), threads, |i| {
+                let began = Instant::now();
+                let mut row = fight::answer(&data, &jobs[i]).unwrap_or_else(|why| json!({"error": why}));
+                row["key"] = jobs[i]["key"].clone();
+                row["ms"] = json!(began.elapsed().as_secs_f64() * 1000.0);
+                row
+            });
+            let took = began.elapsed().as_secs_f64();
+            let mut f = std::io::BufWriter::new(std::fs::File::create(arg(3)?).map_err(|e| e.to_string())?);
+            for r in &rows {
+                writeln!(f, "{r}").map_err(|e| e.to_string())?;
+            }
+            f.flush().map_err(|e| e.to_string())?;
+            let bad = rows.iter().filter(|r| r.get("error").is_some()).count();
+            println!("{} fights in {took:.3} s on {threads} threads, {bad} refused", rows.len() - bad);
+        }
+        "compare" => {
+            let jobs = jobs(arg(2)?)?;
+            let folder = arg(3)?;
+            let got = spread(jobs.len(), cores, |i| {
+                let bytes = std::fs::read(format!("{folder}/{i}.bin")).map_err(|e| e.to_string())?;
+                trace::compare(&data, &jobs[i], &bytes)
+            });
+            let bad: Vec<_> = got.iter().enumerate().filter_map(|(i, r)| r.as_ref().err().map(|e| (i, e))).collect();
+            for (i, why) in &bad {
+                println!("fight {i}: {why}");
+            }
+            println!("{} of {} fights the same, {} numbers", got.len() - bad.len(), got.len(), got.iter().flatten().sum::<usize>());
+            return Ok(bad.is_empty() && !got.is_empty());
+        }
+        _ => return Err(usage.into()),
+    }
+    Ok(true)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(true) => {}
+        Ok(false) => std::process::exit(1),
+        Err(why) => {
+            eprintln!("{why}");
+            std::process::exit(2);
+        }
+    }
+}

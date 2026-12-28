@@ -1,0 +1,8 @@
+[package]
+name = "screep-sim"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# float_roundtrip: numbers must come out as Godot reads them, to the last bit
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }

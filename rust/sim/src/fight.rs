@@ -1,0 +1,65 @@
+//! tools/lab/fight.gd: one fight of the balance lab, and what there is to know about how it went, in the same words.
+use crate::clash::Clash;
+use crate::data::{Data, Town};
+use crate::godot::Hash;
+use crate::rules as R;
+use crate::side::Side;
+use crate::v2::snapped;
+use serde_json::{json, Map, Value};
+
+const LOOK: i64 = 2 * R::TICK_HZ; // ticks from one look to the next
+
+/// The answer to a job of the lab: {do: "fight", a, b, seed, key}. An error says why it cannot be played here.
+pub fn answer(d: &Data, job: &Value) -> Result<Value, String> {
+    if job["do"] != "fight" {
+        return Err(format!("only fights are ported, not {}", job["do"]));
+    }
+    let seed = job["seed"].as_f64().unwrap_or(1.0) as i64 as u64;
+    play(d, &Town::read(d, &job["a"])?, &Town::read(d, &job["b"])?, seed)
+}
+
+pub fn play(d: &Data, left: &Town, right: &Town, seed: u64) -> Result<Value, String> {
+    let mut c = Clash::open(d, left, right, seed);
+    let came = c.sides.each_ref().map(|s| s.all.len());
+    let mut looks = vec![];
+    let mut prints = 0;
+    let hash = |prints: i64, print: i64| {
+        let mut h = Hash::new();
+        h.int(prints);
+        h.int(print);
+        h.done()
+    };
+    while !c.decided {
+        c.step(d);
+        if c.tick % LOOK == 0 && !c.decided {
+            looks.push(look(&c));
+            prints = hash(prints, c.print_of());
+        }
+    }
+    if let Some(why) = c.astray() {
+        return Err(why.into());
+    }
+    looks.push(look(&c));
+    Ok(json!({"r": c.result, "t": tidy(c.tick as f64 / R::TICK_HZ as f64, 0.1, 1), "looks": looks, "came": came,
+        "left": c.sides.each_ref().map(|s| kinds(d, s)), "print": hash(prints, c.print_of())}))
+}
+
+/// Rounded, without the last bits that JSON.stringify leaves out.
+fn tidy(v: f64, step: f64, digits: usize) -> f64 {
+    format!("{:.digits$}", snapped(v, step)).parse().unwrap()
+}
+
+fn kinds(d: &Data, s: &Side) -> Value {
+    let mut out = Map::new();
+    for &i in &s.units {
+        let n = out.entry(d.kinds[s.all[i].kind].name.clone()).or_insert(json!(0));
+        *n = json!(n.as_i64().unwrap() + 1);
+    }
+    Value::Object(out)
+}
+
+fn look(c: &Clash) -> Value {
+    let part = |s: &Side| tidy(s.share(), 0.0001, 4);
+    let n = |s: &Side| if s.stands() { s.units.len().max(1) } else { 0 };
+    json!([part(&c.sides[0]), n(&c.sides[0]), part(&c.sides[1]), n(&c.sides[1])])
+}

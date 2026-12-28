@@ -22,6 +22,7 @@ Two older modes are gone from the game, but rounds stand on their code: **the ma
 - Ready starts a round; its waves then come on a clock, with no countdown or next-wave preview.
 - Ctrl or Cmd + Shift + S opens the admin panel, whose dial runs the game from x0.25 to x8 (the sim gets at most `SIM_BUDGET` of a frame, so big crowds may run slower than asked).
 - Keep `.tscn` files minimal and build node trees in code so scenes stay diffable. Use static typing in GDScript.
+- `rust/` has the fight of a round once more in Rust, for units without abilities, the same to the bit (docs/rust.md). The game does not use it yet. After a change to how plain units move or fight in `sim/`, `tests/rust_check.gd` (needs `cargo build --release --workspace` in `rust/`) says whether the two have come apart.
 - Every unit does the job of its StarCraft II source and is light or heavy, in its rules and its look: read docs/units/roles.md before changing one. docs/units/parity.md pairs all 49 source units with ours. Abilities only one pack has are in `sim/kit_<pack>.gd`, tested in `tests/kits/` (docs/units/kits.md).
 - Feel/balance tunables live in `sim/squad_defs.gd` and the pack and room JSON in `data/squad/`. The user judges feel by playing; don't change the numbers unasked.
 - `web/index.html` is the browser prototype of the removed classic tower defense mode; nothing uses it.
