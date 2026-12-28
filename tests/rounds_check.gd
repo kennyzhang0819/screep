@@ -59,6 +59,7 @@ func _initialize() -> void:
 	if part in ["", "rules"]:
 		Home.deal()
 		check_same()
+		check_worth()
 		check_shop_rules()
 		check_limit()
 		Plants.rules(self)
@@ -288,8 +289,9 @@ func check_limit() -> void:
 		var there: Array = s.units.filter(func(u: Dictionary) -> bool: return u.plot == h.plot)
 		var one: float = R.even(D.stats(h.kind).hp * R.power(h.kind, h.level))
 		var all: float = there.reduce(func(sum: float, u: Dictionary) -> float: return sum + u.max_hp, 0.0)
-		expect(absf(all / (one * s._wants(h)) - 1.0) < 0.06 and there.all(func(u: Dictionary) -> bool: return fmod(u.max_hp, R.EVEN) == 0.0), "%s have the health of all of them, in fives (%s of %s)" % [h.kind, all, one * s._wants(h)])
-		expect(is_equal_approx(there[0].get("bulk", 1.0) * there.size(), s._wants(h)), "and their damage")
+		var want: int = s._wants(h)[0][1]
+		expect(absf(all / (one * want) - 1.0) < 0.06 and there.all(func(u: Dictionary) -> bool: return fmod(u.max_hp, R.EVEN) == 0.0), "%s have the health of all of them, in fives (%s of %s)" % [h.kind, all, one * want])
+		expect(is_equal_approx(there[0].get("bulk", 1.0) * there.size(), want), "and their damage")
 	expect(s.began == R.LIMIT and s.lost == 0, "who was never sent is not missed")
 
 
@@ -530,6 +532,103 @@ func check_wasps() -> void:
 	expect(c.left() > R.FIGHT / 2.0, "wasps against wolves do not wait for the clock (%.0f s left)" % c.left())
 
 
+## Any level goes onto any other: copies add up, three to a level, until the highest.
+func check_charges() -> void:
+	var r := a_run()
+	var state := func(i: int) -> Array: return [r.houses[i].level, r.houses[i].parts, r.houses[i].paid / R.PRICE] if r.houses.has(i) else []
+	var put := func(i: int, copies: int) -> void:
+		var s := R.stage(r.who, copies)
+		r.houses[i] = {"kind": "guard", "makes": "guard", "level": s[0], "parts": s[1], "paid": copies * R.PRICE, "grown": 0}
+	for n in range(1, 7):
+		get_one(r, "guard", 5)
+		expect(state.call(5) == [[], [1, 1, 1], [1, 2, 2], [2, 1, 3], [2, 2, 4], [2, 3, 5], [3, 1, 6]][n], "single ones make level 2 and then level 3 (%d: %s)" % [n, state.call(5)])
+		expect(R.copies(r.who, r.houses[5].level, r.houses[5].parts) == n and R.stage(r.who, n) == [r.houses[5].level, r.houses[5].parts] and Rounds.fair(r.town()), "and are counted")
+	expect(r.events.map(func(e: Dictionary) -> String: return e.type) == ["place", "part", "merge", "part", "part", "merge"], "what makes a level is told apart")
+	r.events.clear()
+	var had := r.copper
+	r.shop[0] = {"kind": "guard", "price": R.PRICE}
+	expect(r.takers("guard").is_empty() and r.bar_buy(0, 5) == "taken" and not r.buy(0, 5) and r.copper == had, "the highest takes nothing from the shop, and nothing is paid")
+	put.call(6, 1)
+	expect(r.move(6, 5) and state.call(6) == [3, 1, 6] and state.call(5) == [1, 1, 1] and r.move(6, 5) and state.call(5) == [3, 1, 6], "nor from a plot, either way: the two change places")
+	# from, to -> what is left on the first plot, and what is on the other.
+	for t: Array in [[1, 3, 0, 4], [3, 1, 0, 4], [3, 3, 0, 6], [2, 2, 0, 4], [2, 5, 1, 6], [5, 2, 1, 6], [4, 4, 2, 6], [5, 4, 3, 6], [5, 5, 4, 6], [3, 2, 0, 5]]:
+		r.houses.clear()
+		put.call(0, t[0])
+		put.call(9, t[1])
+		expect(r.merges("guard", r.houses[0].level, 9, 0) and r.move(0, 9), "%d go onto %d" % [t[0], t[1]])
+		expect(state.call(9) == R.stage(r.who, t[3]) + [t[3]] and state.call(0) == ([] if t[2] == 0 else R.stage(r.who, t[2]) + [t[2]]) and Rounds.fair(r.town()), "%d onto %d: %d stay, %d are there" % t)
+	r.events.clear()
+	r.houses.clear()
+	put.call(0, 3)
+	put.call(9, 1)
+	r.move(0, 9)
+	expect(r.events[0].type == "part", "a level 2 on a level 1 is no new level")
+	# A full board still takes one of a kind on any level but the highest.
+	for i in 16:
+		r.houses[i] = {"kind": "archer", "makes": "archer", "level": 3, "parts": 1, "paid": 18, "grown": 0}
+	put.call(3, 4)
+	r.shop[0] = {"kind": "guard", "price": R.PRICE}
+	r.shop[1] = {"kind": "archer", "price": R.PRICE}
+	expect(r.bar_buy(0) == "" and r.bar_buy(1) == "full" and r.buy(0, 3) and state.call(3) == [2, 3, 5], "on a full board one more goes on a level 2")
+	# A scripted player puts what he buys on the furthest of its kind.
+	var tall := 0
+	for i in 20:
+		var one := a_run(["marshal", "mole", "copyvine", "duplicator"][i % 4], 0)
+		one.start(one.who.key, 300 + i)
+		var bot := Bot.new(300 + i)
+		for n in 8:
+			bot.build(one)
+			one.settle(0, {})
+		for k: String in one.who.pool:
+			expect(one.takers(k).size() <= 1, "a scripted player leaves no two of a kind apart")
+		tall += one.houses.values().filter(func(h: Dictionary) -> bool: return h.level == 2 and h.parts > 1 or h.level == 3).size()
+	expect(tall > 10, "and puts single ones on a level 2 (%d)" % tall)
+
+
+## No charge makes a town weaker, nor does the level it ends in: health times damage of what a house sends only grows, and the
+## town with one more never does worse against the one without.
+func check_worth() -> void:
+	unshelve()
+	for k: String in ["wolf", "archer", "bear", "mammoth", "conscript", "titan"]:
+		var was := 0.0
+		var units := 0
+		for n in range(1, 7):
+			var at := R.stage({}, n)
+			var worth := 0.0
+			for g: Array in R.sends(k, at[0], at[1]):
+				worth += g[1] * R.power(k, g[0])
+			expect(worth > was, "%s: %d copies are worth more than %d (%.2f, %.2f)" % [k, n, n - 1, worth, was])
+			expect(R.sends(k, at[0], at[1]).reduce(func(sum: int, g: Array) -> int: return sum + g[1], 0) == R.units(k, at[0], at[1]), "and all are counted")
+			was = worth
+			units = R.units(k, at[0], at[1])
+			expect(at[1] == 1 or units == R.units(k, at[0]) + (at[1] - 1) * R.HOUSES[k].units, "%s: every charge sends its own units (%d)" % [k, units])
+		expect(R.units(k, 3) > R.units(k, 2) and R.power(k, 3) > R.power(k, 2) * 1.3, "%s: level 3 is more units, and clearly stronger ones" % k)
+	for k: String in ["wolf", "bear", "mammoth"]:
+		for n in [4, 5, 6]:
+			var ours := a_town("mole", [[13, k]])
+			var theirs := ours.duplicate(true)
+			for side: Array in [[ours, n], [theirs, n - 1]]:
+				var at := R.stage({}, side[1])
+				side[0].houses[0].level = at[0]
+				side[0].houses[0].parts = at[1]
+			expect(a_clash(ours, theirs, 0.0).finish() == 1 and a_clash(theirs, ours, 0.0).finish() == -1, "%s: %d copies beat %d" % [k, n, n - 1])
+	# A level 2 with a charge: the units of both levels, on one plot, none on top of another.
+	var town := a_town("mole", [[13, "wolf", 2]])
+	town.houses[0].parts = 2
+	var s: RefCounted = a_clash(town, a_town("marshal", []), 0.0).sides[0]
+	var ranks: Array = s.units.map(func(u: Dictionary) -> int: return u.rank)
+	expect(ranks.count(2) == 2 * R.HOUSES.wolf.units and ranks.count(1) == R.HOUSES.wolf.units and s.units[0].rank == 2, "a charge stands beside the level 2 with units of its own")
+	var mid := Vector2(R.plot_at(13)[0], R.plot_at(13)[1])
+	expect(s.units.all(func(u: Dictionary) -> bool: return maxf(absf(u.pos.x - mid.x), absf(u.pos.y - mid.y)) <= R.PLOT / 2.0) and range(s.units.size()).all(func(i: int) -> bool: return range(i).all(func(j: int) -> bool: return s.units[i].pos.distance_to(s.units[j].pos) > 0.1)), "all on the plot, each in a place of his own")
+	# Past the limit both groups shrink, and nothing is lost.
+	town = a_town("brood_matron", range(8).map(func(i: int) -> Array: return [i, "wolf", 2]))
+	for h: Dictionary in town.houses:
+		h.parts = 3
+	s = a_clash(town, a_town("marshal", []), 0.0).sides[0]
+	var bulk: float = s.units.reduce(func(sum: float, u: Dictionary) -> float: return sum + u.get("bulk", 1.0) * R.power("wolf", u.rank), 0.0)
+	expect(s.units.size() == R.LIMIT and is_equal_approx(bulk, 8 * 2 * R.HOUSES.wolf.units * (R.LEVEL_UNITS * R.power("wolf", 2) + 2.0 * R.power("wolf", 1))), "past the limit the units of both levels are worth what they were")
+
+
 func check_plots() -> void:
 	var r := a_run()
 	get_one(r, "guard", 5)
@@ -548,20 +647,9 @@ func check_plots() -> void:
 		get_one(r, "guard", i)
 	expect(r.houses.size() == 3 and r.houses.values().all(func(h: Dictionary) -> bool: return h.level == 1), "three of a kind side by side stay three")
 	expect(r.move(0, 2) and r.houses.size() == 2 and r.houses[2].level == 1 and r.houses[2].parts == 2 and r.houses.has(1), "one dropped on another merges with it alone, and leaves the third where it is")
-	expect(r.count("guard", 1) == 3 and r.houses[2].paid == 2 * R.PRICE, "two of three are counted and paid for as two")
+	expect(r.takers("guard") == [2, 1] and r.begun("guard") == 2 and r.houses[2].paid == 2 * R.PRICE, "two of three are paid for as two, and the next one goes to them")
 	expect(r.move(1, 2) and r.houses.keys() == [2] and r.houses[2].level == 2 and r.houses[2].parts == 1 and r.houses[2].makes == "guard", "the third, dropped there too, makes one of the next level")
-	had = r.copper
-	r.shop[0] = {"kind": "guard", "price": R.PRICE}
-	expect(r.bar_buy(0, 2) == "taken" and not r.buy(0, 2) and r.copper == had, "two of different levels do not merge, and nothing is paid")
-	for i in 2:
-		get_one(r, "guard", 5)
-		get_one(r, "guard", 6)
-	expect(r.houses.size() == 3 and r.houses[5].parts == 2 and r.houses[6].parts == 2, "a house merges straight from the shop, part of the way")
-	expect(r.move(5, 6) and r.houses[6].level == 2 and r.houses[6].parts == 1 and r.houses[5].level == 1 and r.houses[5].parts == 1 and r.houses[5].paid == R.PRICE and r.houses[6].paid == 3 * R.PRICE, "of two halves one is filled, and what is left stays where it was")
-	get_one(r, "guard", 5)
-	expect(get_one(r, "guard", 5) and r.houses.size() == 3 and r.houses.values().all(func(h: Dictionary) -> bool: return h.level == 2), "nor do three of the next level merge by themselves")
-	expect(r.move(2, 6) and r.houses[6].level == 2 and r.houses[6].parts == 2 and Rounds.fair(r.town()), "they do so one by one, too")
-	expect(r.move(5, 6) and r.houses.keys() == [6] and r.houses[6].level == 3 and r.houses[6].paid == 9 * R.PRICE, "up to the highest level, and no copper is lost count of")
+	check_charges()
 	# A full town.
 	r = a_run()
 	var kinds := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
@@ -581,12 +669,12 @@ func could_be(t: Dictionary) -> bool:
 	var scouts := maxi(0, (int(t.tier) - 1) * R.TIER_STEP - (int(t.round) - 1) * R.TIER_ROUND) / R.TIER_SCOUT
 	for h: Dictionary in t.houses:
 		if R.HOUSES[h.kind].get("scout", false):
-			scouts -= int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1)) # who still stands there is paid for below
+			scouts -= R.copies(who, int(h.level), int(h.get("parts", 1))) # who still stands there is paid for below
 	var spent := maxi(0, scouts) * (R.PRICE - R.PRICE / 2)
 	for h: Dictionary in t.houses:
 		if R.tier_of(who, h.kind) > t.tier and not free:
 			return false
-		spent += mini(R.PRICE, who.get("repeats", R.PRICE)) * int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1))
+		spent += mini(R.PRICE, who.get("repeats", R.PRICE)) * R.copies(who, int(h.level), int(h.get("parts", 1)))
 	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= R.INCOME * int(t.round))
 
 
@@ -645,6 +733,12 @@ func check_pool() -> void:
 	for n in [0, 3]:
 		bad.append(a_town("marshal", [[1, "guard"]]))
 		bad[-1].houses[0].parts = n
+	for odd_one: Array in [["marshal", 2, 0], ["marshal", 2, 4], ["marshal", 3, 2], ["duplicator", 1, 2], ["duplicator", 2, 3]]:
+		bad.append(a_town(odd_one[0], [[1, "thornblade" if odd_one[0] == "duplicator" else "conscript", odd_one[1]]]))
+		bad[-1].houses[0].parts = odd_one[2]
+		var good: Dictionary = bad[-1].duplicate(true)
+		good.houses[0].parts = clampi(odd_one[2], 1, R.most_parts(R.COMMANDERS[odd_one[0]], odd_one[1]))
+		expect(Rounds.fair(good), "%s can have a house of level %d with %d parts" % [odd_one[0], odd_one[1], good.houses[0].parts])
 	bad.append(a_town("marshal", [[1, "guard"]]))
 	bad[-1].houses[0].makes = "dragon"
 	expect(bad.all(func(t: Dictionary) -> bool: return not Rounds.fair(t)), "a town that cannot be is not fought")
@@ -652,7 +746,7 @@ func check_pool() -> void:
 	r = a_run()
 	r.round = 25
 	expect(r.pick_foe(all).is_empty(), "nobody of round 12 is met in round 25")
-	var worth := func(n: int) -> int: return Bot.town_of(n, 7).houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + int(pow(3, h.level)), 0)
+	var worth := func(n: int) -> int: return Bot.town_of(n, 7).houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + R.copies({}, h.level, h.parts), 0)
 	expect(worth.call(14) < worth.call(20) and worth.call(20) < worth.call(30) and worth.call(30) < worth.call(45), "later ones are stronger (%s)" % [[14, 20, 30, 45].map(worth)])
 	for n in [15, 22, 40, 90]:
 		expect(could_be(Bot.town_of(n, 11)) and Bot.town_of(n, 11).round == n, "a stand-in of round %d can have been bought" % n)
@@ -716,6 +810,13 @@ func check_shop_rules() -> void:
 	get_one(r, "wolf", 0)
 	get_one(r, "wolf", 0)
 	expect(r.houses.size() == 1 and r.houses[0].level == 2, "Duplicator merges two")
+	get_one(r, "wolf", 0)
+	expect(r.houses[0].level == 2 and r.houses[0].parts == 2 and get_one(r, "wolf", 0) and r.houses[0].level == 3 and r.houses[0].paid == 4 * R.PRICE, "and two more make the highest level")
+	r.houses[1] = {"kind": "wolf", "makes": "wolf", "level": 2, "parts": 2, "paid": 9}
+	r.houses[2] = r.houses[1].duplicate()
+	expect(r.move(1, 2) and r.houses[2].level == 3 and r.houses[1].level == 2 and r.houses[1].parts == 1 and r.houses[1].paid == 6 and r.houses[2].paid == 12, "what is over is a pair again")
+	r.houses.erase(1)
+	r.houses.erase(2)
 	expect(not r.move(0, 12) and r.free_plots().size() == 11, "and has twelve plots")
 	r = a_run("iron_sergeant")
 	get_one(r, "conscript", 1)
@@ -727,6 +828,13 @@ func check_shop_rules() -> void:
 	get_one(r, "sapper", 2)
 	get_one(r, "sapper", 2)
 	expect(R.tier_of(r.who, r.gifts[-1].kind) == R.tier_of(r.who, "sapper"), "of the tier that was merged")
+	var gifts := r.gifts.size()
+	get_one(r, "conscript", 1)
+	expect(r.gifts.size() == gifts + 1 and r.houses[1].parts == 2, "one put on a level 2 is a merge as well")
+	get_one(r, "conscript", 1)
+	expect(get_one(r, "conscript", 1) and r.houses[1].level == 3 and r.gifts.size() == gifts + 3, "each of them, up to the highest level")
+	get_one(r, "conscript", 3)
+	expect(r.move(3, 1) and r.gifts.size() == gifts + 3, "which merges no more, and brings nothing")
 
 
 func check_fight_rules() -> void:
@@ -771,6 +879,8 @@ func check_fight_rules() -> void:
 	expect(not c.sides[0].units.any(func(u: Dictionary) -> bool: return u.kind == "dragon"), "a Dragon who was not paid stays at home")
 	c = a_clash(a_town("marshal", [[12, "guard", 2]]), foe, 0.1)
 	var plain := a_clash(a_town("marshal", [[12, "guard", 1]]), foe, 0.1)
+	var top := a_clash(a_town("marshal", [[12, "guard", 3]]), foe, 0.1)
+	expect(top.sides[0].units.size() == plain.sides[0].units.size() * R.TOP_UNITS and is_equal_approx(top.sides[0].unit_stat(top.sides[0].units[0], "dmg"), plain.sides[0].unit_stat(plain.sides[0].units[0], "dmg") * R.TOP_MULT), "one of the highest level sends still more, and stronger ones")
 	expect(c.sides[0].units.size() == plain.sides[0].units.size() * R.LEVEL_UNITS and plain.sides[0].units.size() == R.HOUSES.guard.units, "a merged house sends more units")
 	var half := a_town("marshal", [[12, "guard"]])
 	half.houses[0].parts = 2
@@ -1938,6 +2048,37 @@ func check_view() -> void:
 	await click_at(spot.call(den[0]), true, false)
 	await click_at(spot.call(den[1]), false, true)
 	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]) and bears.call() == 2 * R.HOUSES.bear.units, "the first dragged there too makes the next level")
+	# Single ones go on a level 2, from the shop and from a plot, and the marks say beforehand what comes of it.
+	for i in 3:
+		v.run.gifts.append({"kind": "bear", "price": 0})
+	await frames(2)
+	await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 3).get_center(), true, false)
+	var over := InputEventMouseMotion.new()
+	over.position = root.get_final_transform() * spot.call(den[1])
+	root.push_input(over)
+	await frames(1)
+	expect(v.dragging() and v.fits(den[1]) and v.would_be(den[1]) == [2, 2], "over a level 2 the marks show the charge it would get")
+	await click_at(spot.call(den[1]), false, true)
+	var those: Array = v._by_plot()[den[1]].map(v.m.find)
+	expect(v.run.houses[den[1]].parts == 2 and v.would_be(den[1]) == [2, 2] and those.size() == 3 * R.HOUSES.bear.units, "it is dropped there, and its units stand beside those of level 2")
+	expect("Level 2" in v.unit_tags(those[0]) and "Merged 1/3" in v.unit_tags(those[0]) and v.unit_facts(those[0])[0] == ["Count", str(2 * R.HOUSES.bear.units)] and v.unit_facts(those[-1])[0] == ["Count", str(R.HOUSES.bear.units)], "the card tells the two apart")
+	for i in 2:
+		await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 2 - i).get_center(), true, false)
+		await click_at(spot.call(den[0]), false, true)
+	await click_at(spot.call(den[0]), true, false)
+	root.push_input(over)
+	await frames(1)
+	expect(v.in_hand().parts == 2 and v.would_be(den[1]) == [3, 1], "over it with two more, the highest level")
+	await click_at(spot.call(den[1]), false, true)
+	expect(v.run.houses[den[1]].level == 3 and not v.run.houses.has(den[0]) and v._by_plot()[den[1]].size() == R.TOP_UNITS * R.HOUSES.bear.units, "and so it is")
+	v.run.gifts.append({"kind": "bear", "price": 0})
+	await frames(2)
+	await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 1).get_center(), true, false)
+	root.push_input(over)
+	expect(v.dragging() and not v.fits(den[1]), "which takes nothing")
+	await click_at(spot.call(den[1]), false, true)
+	expect(v.run.gifts.size() == 1 and v.hud._refused.text == "Plot taken", "and says so")
+	v.run.gifts.clear()
 	# On a full board the shop can still be dragged from; nothing takes it.
 	var town_was: Dictionary = v.run.houses.duplicate(true)
 	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]

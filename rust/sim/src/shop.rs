@@ -191,17 +191,26 @@ impl<'a> Run<'a> {
         self.houses.len() >= self.plots
     }
 
-    /// The plots of a kind and level, in order.
-    pub fn same(&self, house: usize, level: i64) -> Vec<usize> {
-        let mut out: Vec<usize> = self.houses.iter().filter(|h| h.house == house && h.level == level).map(|h| h.plot).collect();
-        out.sort();
-        out
+    pub fn copies(&self, h: &Built) -> i64 {
+        self.who.copies(h.level, h.parts)
+    }
+
+    /// The plots of a kind with a house that takes one more, the furthest merged first.
+    pub fn takers(&self, house: usize) -> Vec<usize> {
+        let mut out: Vec<&Built> = self.houses.iter().filter(|h| h.house == house && h.level < self.d.rules.LEVELS as i64).collect();
+        out.sort_by_key(|h| (-self.copies(h), h.plot));
+        out.iter().map(|h| h.plot).collect()
+    }
+
+    /// The parts of the first of them, 0 for none.
+    pub fn begun(&self, house: usize) -> i64 {
+        self.takers(house).first().map_or(0, |&p| self.at(p).unwrap().parts)
     }
 
     /// bar_buy without a plot: whether what is in a slot can go nowhere for want of room. None if it cannot be bought at all.
     pub fn no_room(&self, i: usize) -> Option<bool> {
         let s = self.slot(i).filter(|s| self.copper >= s.price)?;
-        Some(self.full() && self.same(s.house, 1).is_empty())
+        Some(self.full() && self.takers(s.house).is_empty())
     }
 
     pub fn buy(&mut self, i: usize, plot: usize) -> bool {
@@ -246,20 +255,17 @@ impl<'a> Run<'a> {
     }
 
     pub fn merges(&self, house: usize, level: i64, plot: usize) -> bool {
-        level < self.d.rules.LEVELS as i64 && self.at(plot).is_some_and(|h| h.house == house && h.level == level)
+        self.at(plot).is_some_and(|h| h.house == house && h.level.max(level) < self.d.rules.LEVELS as i64)
     }
 
-    fn fuse(&mut self, plot: usize, parts: i64, paid: i64, grown: i64) {
+    fn fuse(&mut self, plot: usize, copies: i64, paid: i64, grown: i64) {
         let i = self.place(plot).unwrap();
+        let now = self.who.stage(self.copies(&self.houses[i]) + copies, self.d.rules.LEVELS as i64);
         let h = &mut self.houses[i];
         h.grown = h.grown.max(grown);
-        h.parts += parts;
+        (h.level, h.parts) = now;
         h.paid += paid;
         let tier = self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]);
-        if h.parts >= self.who.merge {
-            h.level += 1;
-            h.parts = 1;
-        }
         if self.who.rewards {
             let gift = self.draw(|t| t == tier, 0);
             self.gifts.push(gift);
@@ -273,14 +279,18 @@ impl<'a> Run<'a> {
         }
         let h = self.houses[i];
         if self.merges(h.house, h.level, to) {
-            let parts = h.parts.min(self.who.merge - self.at(to).unwrap().parts);
-            let paid = h.paid * parts / h.parts;
-            self.houses[i].parts -= parts;
-            self.houses[i].paid -= paid;
-            if h.parts == parts {
+            let levels = self.d.rules.LEVELS as i64;
+            let has = self.copies(&h);
+            let n = has.min(self.who.copies(levels, 1) - self.copies(self.at(to).unwrap()));
+            let paid = h.paid * n / has;
+            if n == has {
                 self.houses.remove(i);
+            } else {
+                let left = &mut self.houses[i];
+                (left.level, left.parts) = self.who.stage(has - n, levels);
+                left.paid -= paid;
             }
-            self.fuse(to, parts, paid, h.grown);
+            self.fuse(to, n, paid, h.grown);
             return true;
         }
         self.houses.remove(i);
@@ -363,7 +373,7 @@ impl<'a> Run<'a> {
     /// The plots whose plants grow a step more as this round ends.
     fn tended(&self) -> Vec<usize> {
         let nurtures = |h: &&Built| self.d.kind(self.d.grow.makes(&self.d.pool[h.house].name, h.grown)).is_ok_and(|k| self.d.kinds[k].nurtures);
-        let hands: i64 = self.houses.iter().filter(nurtures).map(|h| (self.who.merge as f64).powf((h.level - 1) as f64) as i64 * h.parts).sum();
+        let hands: i64 = self.houses.iter().filter(nurtures).map(|h| self.copies(h)).sum();
         let mut at: Vec<&Built> = self.houses.iter().filter(|h| self.growing(h) && h.grown + 1 < self.d.grow.ripe()).collect();
         at.sort_by_key(|h| (-h.level, -h.parts, -h.grown, h.plot));
         at.iter().take(hands as usize).map(|h| h.plot).collect()

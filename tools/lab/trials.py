@@ -181,7 +181,7 @@ def settled(bench, towns):
 
 class Merging(Trial):
     """Three houses of a kind, or the one they merge into, the rest of the town the same and all of it laid out well: in a yard with
-    room, in one with room and merged once already, and in a full one, where merging makes room for two houses more."""
+    room, in one with room and merged once already, where two make one of the highest level, and in a full one, where merging makes room for two houses more."""
     name, share = "merging", 0.05
     CASES = ("room", "again", "full")
     FIGHTS = 120
@@ -206,7 +206,7 @@ class Merging(Trial):
                     others.append((o, 1))
                     left -= g.copper(o, 1)
             more = [(rng.choice(g.bases), 1) for _ in range(g.merge - 1)] if case == "full" else []
-            for houses in ([after] + others + more, [before] * g.merge + others):
+            for houses in ([after] + others + more, [before] * (g.merge if case != "again" else 2) + others):
                 towns.append(bench.town(g.plain, [(a, l, p) for (a, l), p in zip(houses, rng.sample(range(plots), len(houses)))]))
             of.append([case, base, rng.random() < 0.5])
         towns = settled(bench, towns)

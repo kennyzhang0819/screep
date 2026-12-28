@@ -204,7 +204,7 @@ impl Side {
             c.other.all[j].pos = z.pos;
             c.other.all[j].hp = 0.0;
             if !c.other.all[j].cargo.is_empty() {
-                c.other.unload(c.land, j);
+                c.other.unload(c.d, c.land, j);
             }
             c.other.fell(c.d, c.land, j);
             z.t = 0.0;
@@ -308,7 +308,7 @@ impl Side {
     /// What a unit of ours is at stake for (ClashSide.stake).
     pub fn stake(&self, d: &Data, i: usize) -> f64 {
         let x = &self.all[i];
-        let part = d.house(&d.kinds[x.kind].name).map_or(self.r.BIT, |h| 1.0 / h.units as f64) * self.r.STEP_UP.powf((x.rank - 1) as f64) * x.bulk;
+        let part = d.house(&d.kinds[x.kind].name).map_or(self.r.BIT, |h| 1.0 / h.units as f64) * self.r.dear(x.rank) * x.bulk;
         if x.expires.is_some() && x.sham.is_none() {
             part * 0.5
         } else {
@@ -460,7 +460,7 @@ impl Side {
         });
         let at = best?;
         let k = &c.d.kinds[a.young.as_ref().unwrap().kind];
-        let power = c.d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((u.rank - 1) as f64) * u.bulk;
+        let power = c.d.house(&k.name).map_or(1.0, |h| h.might) * self.r.level_mult(u.rank) * u.bulk;
         let one = k.dmg * k.rate * self.r.ALLY_POWER * power;
         Some(Got { at: at.move_toward(u.pos, self.r.NEAR), whom: None, worth: one * a.n as f64 * a.life * self.r.PART_YOUNG / mean.1 * mean.0 })
     }

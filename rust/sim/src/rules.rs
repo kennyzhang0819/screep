@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Those that much else hangs on: not to be changed without a look at the port.
 pub const TICK_HZ: i64 = 30;
 pub const DT: f64 = 1.0 / TICK_HZ as f64;
-pub const VERSION: f64 = 13.0;
+pub const VERSION: f64 = 14.0;
 pub const IDS: f64 = 1000000.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -46,6 +46,8 @@ numbers! {
     LEVELS: Int "rounds_defs" "LEVELS",
     LEVEL_UNITS: Int "rounds_defs" "LEVEL_UNITS",
     LEVEL_MULT: Num "rounds_defs" "LEVEL_MULT",
+    TOP_UNITS: Int "rounds_defs" "TOP_UNITS",
+    TOP_MULT: Num "rounds_defs" "TOP_MULT",
     EVEN: Num "rounds_defs" "EVEN",
     LIMIT: Int "rounds_defs" "LIMIT",
     RISE: Num "rounds_defs" "RISE",
@@ -95,7 +97,6 @@ numbers! {
     HEALTHY: Num "kit_beasts" "HEALTHY",
     SPARE: Num "kit_beasts" "SPARE",
     BIT: Num "clash_side" "BIT",
-    STEP_UP: Num "clash_side" "STEP_UP",
     FETCHED: Num "kit_beasts" "FETCHED",
     BAR: Num "mission_auto" "BAR",
     EASE: Num "mission_auto" "EASE",
@@ -347,6 +348,31 @@ impl Rules {
             }
         }
         Ok(out)
+    }
+
+    pub fn level_units(&self, level: i64) -> i64 {
+        match level {
+            ..=1 => 1,
+            2 => self.LEVEL_UNITS as i64,
+            _ => self.TOP_UNITS as i64,
+        }
+    }
+
+    pub fn level_mult(&self, level: i64) -> f64 {
+        match level {
+            ..=1 => 1.0,
+            2 => self.LEVEL_MULT,
+            _ => self.TOP_MULT,
+        }
+    }
+
+    /// What a unit of this level cost, in units of level 1.
+    pub fn dear(&self, level: i64) -> f64 {
+        if level > 1 {
+            self.MERGE * (level - 1) as f64 / self.level_units(level) as f64
+        } else {
+            1.0
+        }
     }
 
     /// How far a gun reaches.

@@ -42,7 +42,7 @@ class Game:
         return math.log(max(copper, 3.0) / (30.0 * self.dear))
 
     def copper(self, kind, level, parts=1):
-        return self.kinds[kind]["price"] * self.merge ** (level - 1) * parts
+        return self.kinds[kind]["price"] * (self.merge * (level - 1) + parts - min(level - 1, 1))
 
     def beside(self, plot):
         c, r = divmod(plot, self.rows)

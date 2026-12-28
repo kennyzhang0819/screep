@@ -75,7 +75,10 @@ static func run(t: SceneTree) -> void:
 	t.expect(r.move(9, 4) and r.houses[4].level == 2 and r.houses[4].grown == ripe, "whichever is put on the other")
 	_put(r, [6, "thornblade", 3, 1, 2])
 	_put(r, [7, "thornblade", 1, 1, 2])
-	t.expect(r.move(6, 7) and r.houses[7].level == 2 and r.houses[7].grown == 3 and r.houses[6].parts == 1 and r.houses[6].grown == 3, "and what is left over keeps its own")
+	t.expect(r.move(6, 7) and r.houses[7].level == 2 and r.houses[7].parts == 2 and r.houses[7].grown == 3 and not r.houses.has(6), "or of another level")
+	_put(r, [6, "thornblade", 2, 2, 3])
+	t.expect(r.move(6, 7) and r.houses[7].level == 3 and r.houses[7].grown == 3 and r.houses[6].level == 2 and r.houses[6].parts == 1 and r.houses[6].grown == 2, "and what is left over keeps its own")
+	t.expect(r.move(6, 7) and r.houses[6].level == 3 and r.houses[7].grown == 2, "past the highest level nothing merges, and nobody grows by it")
 	_put(r, [8, "thornblade", 5])
 	t.expect(r.worth(8) == R.PRICE / 2, "it sells for what it cost, grown or not")
 
@@ -99,6 +102,8 @@ static func run(t: SceneTree) -> void:
 		r.settle(0, {})
 	t.get_one(r, "twinbud", 0)
 	t.expect(r.houses[0].parts == 2 and r.houses[0].makes == "bigbloom" and r.houses[0].grown == 4, "one more put on it is another half of that")
+	_put(r, [1, "twinbud", 0, 2])
+	t.expect(r.move(0, 1) and r.houses[1].level == 2 and r.houses[1].parts == 3 and r.houses[1].makes == "bigbloom", "and a grown one put on a young level 2 turns that")
 
 	_smiths(t)
 	_saved(t)
@@ -119,6 +124,11 @@ static func _smiths(t: SceneTree) -> void:
 	_put(r, [8, "root_smith", 0, 2])
 	_put(r, [5, "twinbud", 1])
 	t.expect(r.tended() == [4, 0, 5], "one of level 2 has as many hands as the three in it")
+	r.houses[8].parts = 2
+	_put(r, [6, "gourd_roller", 0])
+	t.expect(r.tended().size() == 4, "and one more for a charge")
+	r.houses[8].parts = 1
+	r.houses.erase(6)
 	var were: Dictionary = r.houses.duplicate(true)
 	r.settle(0, {})
 	t.expect(range(3).all(func(i: int) -> bool: return r.houses[[4, 0, 5][i]].grown == were[[4, 0, 5][i]].grown + 2), "never one plant twice")

@@ -5,7 +5,6 @@ extends "res://sim/mission.gd"
 
 const R := preload("res://sim/rounds_defs.gd")
 const BIT := 0.05 # of a house that somebody without one is at stake for
-const STEP_UP := 1.5 # times as much for every level: three houses send twice the units of one
 const APART := 1.3 # how far units of one house stand apart, in radii
 
 var town := {} # as sim/rounds.gd hands it out
@@ -46,9 +45,19 @@ func settle_in() -> void:
 		plots[int(h.plot)] = h
 	var order := plots.keys()
 	order.sort()
-	var many := R.muster(order.map(func(i: int) -> int: return _wants(plots[i])))
-	for k in order.size():
-		_send(plots, order[k], many[k])
+	var groups: Array = [] # [plot, level, how many]
+	for i: int in order:
+		for g: Array in _wants(plots[i]):
+			groups.append([i] + g)
+	var many := R.muster(groups.map(func(g: Array) -> int: return g[2]))
+	var all := {} # plot -> how many stand there in the end, and
+	var there := {} # so far
+	for k in groups.size():
+		all[groups[k][0]] = all.get(groups[k][0], 0) + many[k]
+	for k in groups.size():
+		var i: int = groups[k][0]
+		_send(plots, i, groups[k][1], groups[k][2], many[k], there.get(i, 0), all[i])
+		there[i] = there.get(i, 0) + many[k]
 	began = units.size() + _aboard(units).size()
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
@@ -62,18 +71,19 @@ func _doubled(kind: String) -> bool:
 	return who.has("brood") and D.stats(kind).weight == "light"
 
 
-## How many units house `h` would send if there were no limit.
-func _wants(h: Dictionary) -> int:
-	var n := R.units(h.makes, int(h.level), int(h.get("parts", 1)))
-	return roundi(n * who.brood.units) if _doubled(h.makes) else n
+## Whom house `h` would send if there were no limit: [level, how many].
+func _wants(h: Dictionary) -> Array:
+	var times: float = who.brood.units if _doubled(h.makes) else 1.0
+	return R.sends(h.makes, int(h.level), int(h.get("parts", 1))).map(func(g: Array) -> Array: return [g[0], roundi(g[1] * times)])
 
 
-## The `n` units house `i` sends, side by side. If it would send more, they have the health and damage of all of them together.
-func _send(plots: Dictionary, i: int, n: int) -> void:
+## The `n` units of a level house `i` sends, side by side, with `before` of its others in the middle and `all` of them on the plot.
+## If it would send more (`want`), they have the health and damage of all of them together.
+func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int, all: int) -> void:
 	var h: Dictionary = plots[i]
 	var light := _doubled(h.makes)
 	var share: Dictionary = R.entry(who, h.makes)
-	_bulk = float(_wants(h)) / n * (share.might / R.HOUSES[h.makes].might if share.has("might") else 1.0)
+	_bulk = float(want) / n * (share.might / R.HOUSES[h.makes].might if share.has("might") else 1.0)
 	_grown = int(h.get("grown", 0)) if R.grows(who, h.kind) or h.has("grown") else -1
 	var at: Vector2 = spot(R.plot_at(i))
 	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
@@ -85,11 +95,11 @@ func _send(plots: Dictionary, i: int, n: int) -> void:
 	if light:
 		more += who.brood.dmg
 	var r: float = D.stats(h.makes).r
-	var apart: float = minf(r * APART, maxf(0.0, R.PLOT / 2.0 - r) / sqrt(maxf(1.0, n - 1))) # nobody stands off his plot
-	for k in n:
+	var apart: float = minf(r * APART, maxf(0.0, R.PLOT / 2.0 - r) / sqrt(maxf(1.0, all - 1))) # nobody stands off his plot
+	for k in range(before, before + n):
 		var off := Vector2.from_angle(k * 2.4) * apart * sqrt(k)
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
-		var u := _add_unit(h.makes, to, int(h.level))
+		var u := _add_unit(h.makes, to, level)
 		_set_down(u, to)
 		sent += 1
 		u.plot = i
@@ -554,7 +564,7 @@ static func _shoots(t: Dictionary, low: bool) -> bool:
 
 ## By what a house cost and how many it sends. Whoever comes from none is worth BIT of one.
 func stake(x: Dictionary) -> float:
-	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * pow(STEP_UP, x.rank - 1) * x.get("bulk", 1.0)
+	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * R.dear(x.rank) * x.get("bulk", 1.0)
 	return part * 0.5 if x.has("expires") and not x.has("sham") else part
 
 

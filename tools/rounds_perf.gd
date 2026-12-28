@@ -69,7 +69,7 @@ func _town(side: String) -> Dictionary:
 
 
 func _army(t: Dictionary) -> int:
-	return t.houses.reduce(func(n: int, h: Dictionary) -> int: return n + R.units(h.kind, int(h.level)) * int(h.get("parts", 1)), 0)
+	return t.houses.reduce(func(n: int, h: Dictionary) -> int: return n + R.units(h.kind, int(h.level), int(h.get("parts", 1))), 0)
 
 
 func _alive(c: Clash) -> int:

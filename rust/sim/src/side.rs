@@ -356,7 +356,7 @@ impl Side {
         let mut u = self.new_body(d, kind, true, spot);
         u.rank = rank;
         // Whoever comes from no house of his own is as strong as ever.
-        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64) * bulk;
+        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.level_mult(rank) * bulk;
         u.bulk = bulk;
         let lush = d.grow.lush(self.like);
         u.grown = self.like;
@@ -389,9 +389,11 @@ impl Side {
     }
 
     pub fn settle_in(&mut self, d: &Data, land: &Land, town: &Town, against: &Town) {
-        let wants: Vec<i64> = town.houses.iter().map(|h| self.wants(d, h)).collect();
-        for ((h, &want), n) in town.houses.iter().zip(&wants).zip(self.muster(&wants)) {
-            self.send(d, land, town, against, h.plot, want, n);
+        let groups: Vec<(usize, i64, i64)> = town.houses.iter().flat_map(|h| self.wants(d, h).into_iter().map(|(level, want)| (h.plot, level, want))).collect();
+        let many = self.muster(&groups.iter().map(|g| g.2).collect::<Vec<_>>());
+        for (k, &(plot, level, want)) in groups.iter().enumerate() {
+            let on = |some: std::ops::Range<usize>| some.filter(|&o| groups[o].0 == plot).map(|o| many[o]).sum::<i64>();
+            self.send(d, land, town, against, plot, (level, want, many[k]), (on(0..k), on(0..groups.len())));
         }
         self.began = self.units.iter().map(|&i| 1 + self.all[i].cargo.len() as i64).sum();
         self.tier = town.tier;
@@ -407,13 +409,12 @@ impl Side {
         }
     }
 
-    /// How many units a house would send if there were no limit.
-    fn wants(&self, d: &Data, h: &Post) -> i64 {
-        let n = d.house(&d.kinds[h.makes].name).unwrap().units * (self.r.LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
-        match self.who.brood.filter(|_| d.kinds[h.makes].light) {
-            Some((units, _)) => (n as f64 * units).round() as i64,
-            None => n,
-        }
+    /// Whom a house would send if there were no limit: level, how many. R.sends is in it.
+    fn wants(&self, d: &Data, h: &Post) -> Vec<(i64, i64)> {
+        let n = d.house(&d.kinds[h.makes].name).unwrap().units;
+        let brood = self.who.brood.filter(|_| d.kinds[h.makes].light);
+        let some = if h.level == 1 { [(1, h.parts), (1, 0)] } else { [(h.level, self.r.level_units(h.level)), (1, h.parts - 1)] };
+        some.into_iter().filter(|g| g.1 > 0).map(|(level, times)| (level, brood.map_or(n * times, |(units, _)| ((n * times) as f64 * units).round() as i64))).collect()
     }
 
     /// R.muster: how many each house really sends.
@@ -437,7 +438,7 @@ impl Side {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn send(&mut self, d: &Data, land: &Land, town: &Town, against: &Town, i: usize, want: i64, n: i64) {
+    fn send(&mut self, d: &Data, land: &Land, town: &Town, against: &Town, i: usize, (level, want, n): (i64, i64, i64), (before, all): (i64, i64)) {
         let (rows, cols) = (self.r.ROWS as usize, self.r.COLS as usize);
         let h = town.at(i).unwrap();
         let k = &d.kinds[h.makes];
@@ -449,13 +450,13 @@ impl Side {
         if digs.is_some() {
             at = v2(if self.seat == 1 { self.r.DUG } else { land.w as f64 - self.r.DUG }, at.y as f64);
         }
-        let apart = minf(k.r * self.r.APART, maxf(0.0, self.r.PLOT / 2.0 - k.r) / maxf(1.0, (n - 1) as f64).sqrt());
+        let apart = minf(k.r * self.r.APART, maxf(0.0, self.r.PLOT / 2.0 - k.r) / maxf(1.0, (all - 1) as f64).sqrt());
         let lines = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) as i64 + (0..cols).all(|c| town.at(c * rows + i % rows).is_some()) as i64;
         let more = town.who.line.map_or(0.0, |line| line * lines as f64) + digs.unwrap_or(0.0) + brood.map_or(0.0, |(_, dmg)| dmg);
-        for j in 0..n {
+        for j in before..before + n {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
-            let i_body = self.add_like(d, land, (bulk, h.grown), h.makes, to, h.level);
+            let i_body = self.add_like(d, land, (bulk, h.grown), h.makes, to, level);
             let u = &mut self.all[i_body];
             (u.pos, u.was, u.last, u.trod) = (to, to, to, to);
             u.plot = i as i64;
@@ -480,7 +481,7 @@ impl Side {
         let u = &self.all[i];
         let Some(crew) = &d.kinds[u.kind].crew else { return };
         let (at, rank, plot, id, grown) = (u.pos, u.rank, u.plot, u.id, u.grown);
-        let bulk = u.power / (d.house(&crew.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64));
+        let bulk = u.power / (d.house(&crew.name).map_or(1.0, |h| h.might) * self.r.level_mult(rank));
         for _ in 0..crew.n {
             let j = self.add_like(d, land, (bulk, grown), crew.kind, at, rank);
             self.units.pop();
@@ -494,12 +495,13 @@ impl Side {
     }
 
     /// _drop: those inside get out where it stands.
-    pub fn unload(&mut self, land: &Land, i: usize) {
+    pub fn unload(&mut self, d: &Data, land: &Land, i: usize) {
+        let wide = if self.all[i].hp <= 0.0 || d.kinds[self.all[i].kind].air { 0.0 } else { self.stats(d, i).r };
         let h = &mut self.all[i];
         let out = std::mem::take(&mut h.cargo);
         let (id, kind, at) = (h.id, h.kind, land.room_point(h.pos));
         for (n, &j) in out.iter().enumerate() {
-            let to = land.room_point(at + V2::from_angle(n as f64 * 2.4).mul(0.3 + 0.3 * (n as f64).sqrt() + 0.0));
+            let to = land.room_point(at + V2::from_angle(n as f64 * 2.4).mul(0.3 + 0.3 * (n as f64).sqrt() + wide));
             let p = &mut self.all[j];
             (p.pos, p.last) = (to, to);
             p.rides = NONE;
@@ -1285,7 +1287,7 @@ impl Side {
         for n in 0..self.units.len() {
             let i = self.units[n];
             if self.all[i].hp <= 0.0 && !self.all[i].cargo.is_empty() {
-                self.unload(land, i);
+                self.unload(d, land, i);
             }
         }
         for n in 0..self.units.len() {

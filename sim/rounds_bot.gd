@@ -76,20 +76,19 @@ func _buy(run: Rounds) -> void:
 			return
 
 
-## Buys what is in slot `i`, onto one of its kind if there is one, else where it suits.
+## Buys what is in slot `i`, onto the furthest merged of its kind if there is one, else where it suits.
 func _place(run: Rounds, i: int) -> void:
 	var kind: String = run.slot(i).kind
-	var same := run._same(kind, 1)
+	var same := run.takers(kind)
 	run.buy(i, same[0] if not same.is_empty() else run.suits(kind))
 
 
 ## Merges whatever can be.
 func _merge(run: Rounds) -> void:
-	for level in range(1, R.LEVELS):
-		for kind: String in run.who.pool:
-			var same := run._same(kind, level)
-			while same.size() > 1 and run.move(same[1], same[0]):
-				same = run._same(kind, level)
+	for kind: String in run.who.pool:
+		var same := run.takers(kind)
+		while same.size() > 1 and run.move(same[1], same[0]):
+			same = run.takers(kind)
 
 
 func _wants(run: Rounds, kind: String) -> float:
@@ -98,7 +97,7 @@ func _wants(run: Rounds, kind: String) -> float:
 		return 0.4 # a town of nobody but scouts and healers is a free win
 	if _speeds(run, kind):
 		return 9.0 if run.scouts < _scouts else 0.5
-	var same := run.count(kind, 1)
+	var same := run.begun(kind)
 	var heals := mine.filter(func(h: Dictionary) -> bool: return D.stats(h.kind).role == "heal").size()
 	if D.stats(kind).role == "heal" and (heals > 0 and same == 0 or mine.size() < 3):
 		return 0.5
@@ -117,7 +116,7 @@ func _make_room(run: Rounds, kind: String) -> bool:
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
 		var worth: float = R.tier_of(run.who, h.kind) * pow(1.0 + R.lush(h.get("grown", 0)), 2.0) # a grown one is hard to come by again
-		if h.level == 1 and h.kind != kind and run.count(h.kind, 1) < 2 and worth < least:
+		if h.level == 1 and h.kind != kind and h.parts < 2 and worth < least:
 			least = worth
 			worst = i
 	return worst >= 0 and run.sell(worst)
@@ -139,24 +138,24 @@ static func town_of(round: int, game_seed: int) -> Dictionary:
 	if round > GROWN:
 		t.round = round
 		t.id = "%d-%d" % [t.run, round]
-		_grow(t, int(round * PACE), R.merge(run.who), bot.rng)
+		_grow(t, int(round * PACE), run.who, bot.rng)
 	return t
 
 
 ## Raises houses, the lowest first, until the town has cost `copper` or all are of the highest level.
-static func _grow(t: Dictionary, copper: int, merge: int, rng: RandomNumberGenerator) -> void:
-	var spent: int = t.houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + _cost(h, merge), 0)
+static func _grow(t: Dictionary, copper: int, who: Dictionary, rng: RandomNumberGenerator) -> void:
+	var spent: int = t.houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + _cost(h, who), 0)
 	while spent < copper:
 		var least: int = t.houses.map(func(h: Dictionary) -> int: return h.level).min()
 		if least >= R.LEVELS:
 			return
 		var low: Array = t.houses.filter(func(h: Dictionary) -> bool: return h.level == least)
 		var h: Dictionary = low[rng.randi_range(0, low.size() - 1)]
-		spent -= _cost(h, merge)
+		spent -= _cost(h, who)
 		h.level += 1
 		h.parts = 1
-		spent += _cost(h, merge)
+		spent += _cost(h, who)
 
 
-static func _cost(h: Dictionary, merge: int) -> int:
-	return R.PRICE * int(pow(merge, h.level - 1)) * h.parts
+static func _cost(h: Dictionary, who: Dictionary) -> int:
+	return R.PRICE * R.copies(who, h.level, h.parts)
