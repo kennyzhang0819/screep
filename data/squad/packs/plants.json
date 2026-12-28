@@ -142,8 +142,8 @@
       ],
       "weight": "light",
       "abilities": [
-        {"name": "storm", "aim": true, "reach": 8.0, "radius": 1.8, "dmg": 150, "time": 3.0, "energy": 50, "cd": 1.0},
-        {"name": "backfire", "aim": true, "reach": 9.0, "dmg": 2.2, "energy": 50, "cd": 1.0}
+        {"name": "storm", "aim": true, "reach": 8.0, "radius": 1.8, "dmg": 135, "time": 3.0, "energy": 50, "cd": 1.0},
+        {"name": "backfire", "aim": true, "reach": 9.0, "dmg": 2.0, "energy": 50, "cd": 1.0}
       ]
     },
     "heartwood": {
@@ -557,7 +557,7 @@
       "air": true,
       "hp": 765,
       "bark": 765,
-      "dmg": 15,
+      "dmg": 12,
       "rate": 1.2,
       "range": 7.0,
       "speed": 1.6,
@@ -573,7 +573,7 @@
         "aura": {
           "army": true,
           "for": "air",
-          "rate": 0.6
+          "rate": 0.5
         }
       },
       "ability": {

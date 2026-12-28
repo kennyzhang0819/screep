@@ -1032,7 +1032,7 @@ func check_drinks() -> void:
 	for u: Dictionary in by.call("archer"):
 		s._set_down(u, by.call("bear")[0].pos)
 	s._passives()
-	expect(by.call("mosquito").any(func(u: Dictionary) -> bool: return u.energy > 40.0) and by.call("bear")[0].hp < by.call("bear")[0].max_hp, "it drinks from a healthy ally")
+	expect(by.call("mosquito").any(func(u: Dictionary) -> bool: return u.energy > 35.0) and by.call("bear")[0].hp < by.call("bear")[0].max_hp, "it drinks from a healthy ally")
 	expect(by.call("bear").slice(1).all(func(u: Dictionary) -> bool: return u.hp >= u.max_hp * 0.4) and by.call("archer").all(func(u: Dictionary) -> bool: return u.hp == u.max_hp), "and leaves the hurt and the frail alone")
 
 

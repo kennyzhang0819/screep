@@ -764,7 +764,7 @@
       "shop": 600,
       "air": true,
       "hp": 500,
-      "dmg": 13,
+      "dmg": 12,
       "rate": 5.0,
       "range": 8.0,
       "speed": 1.8,
