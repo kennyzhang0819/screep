@@ -1626,6 +1626,10 @@ func check_hits() -> void:
 				sim._refit(u)
 				u.ab = 1e6 # its weapon alone: no abilities, turrets or young
 				u.lay_cd = 1e6
+				for i in int(s.get("passive", {}).get("crew", {}).get("n", 0)): # its weapon are those who come in it
+					var p := sim._add_unit(s.passive.crew.kind, c, 1, 1)
+					sim.units.erase(p)
+					u.cargo.append(p)
 				var b := a_bug(sim, c + Vector2(maxf(s.r + 0.65, s.get("min", 0.0) + 0.5), 0))
 				b.kind = "ghoul" if air else "basic"
 				b.stun = 1e6
