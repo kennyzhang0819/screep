@@ -4,7 +4,7 @@ A fight of a round (`sim/clash.gd`) once more in Rust, in `rust/`, the same to t
 
 So is the shop (`sim/rounds.gd`), together with the lab's player who buys there by a plan (`tools/lab/player.gd`): the search for good players is nearly all shopping. The game's own scripted player (`sim/rounds_bot.gd`) is not.
 
-It knows everybody in the pool: all 55 houses, the young they send out, and every commander. No heroes, and no merging into variants, which rounds do not have.
+It knows everybody in the pool: every house of `data/rounds/houses.json`, those that are only in a pack too, the young they send out, and every commander. No heroes, and no merging into variants, which rounds do not have.
 
 ## After a change to the game
 
@@ -24,7 +24,7 @@ What changes need it:
 |---|---|
 | Numbers of units, houses and commanders in the JSON | nothing: they are read each time |
 | Numbers of the rules, as `LEVEL_MULT` or `SCAN`: `screep-fight . numbers` lists the 75 there are | nothing: they are read from the scripts each time, so a `whatif` or `sweep` over them is as fast |
-| A new key in the JSON of a unit, a house or a commander | whoever has it is refused by name, and the lab plays his fights in Godot, until it is ported |
+| A new key in the JSON of a unit, a house or a commander | whoever has it is refused by name, and the lab plays his fights in Godot, until it is ported. The same goes for a key of a pack in `packs.json` (`pack_of` in `data.rs`), and all its commanders |
 | Anything else in the scripts of a fight: the code, a constant that is not on that list, a number written as a sum | the lab plays everything in Godot until `check.py` has passed |
 | `PRICE`, `INCOME`, `REROLL`, `SHOP`, `TIERS`, `TIER_STEP`, `TIER_ROUND`, `TIER_SCOUT`, `WINS`, `LIVES` | nothing: read each time |
 | The code of the shop (`rounds.gd`) or of the lab's player | the lab goes shopping in Godot until `check.py` has passed; the fights stay in Rust |
