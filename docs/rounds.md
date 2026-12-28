@@ -9,7 +9,7 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 - **Tiers:** there are five, eleven units in each, by what a copper of them is worth in a fight. The tier rises by itself, in rounds 3, 5, 7 and 9, and costs nothing. Every **scout** one buys (Watchpod, Gazer: `scout` in `data/rounds/houses.json`) brings the next one nearer by a quarter of a round (`TIER_STEP`, `TIER_ROUND`, `TIER_SCOUT`), and what it opens is on offer from the next reroll. Scouts cannot attack and sell for less than they cost, so whoever hurries is weaker for it now. They counted as long as they stood in the town at first: two of them for the whole run were worth so much more than their price that nobody did well without (54% of runs won against 8% with one and none with none). The box beside Reroll shows how far it is to the next tier, bright for what has come in and dark for what comes with the next round.
 - **Who ends a build:** four units of the last tier lift others of their kind near them (`aura` with `for` in the pack JSON): Canopy Ark the flyers, Brood Nest the light units, Elder Bloom the plants, Mammoth those who fight up close. They are a finish for a town that leans one way, not a set to collect. So that they decide nothing alone: two of one add nothing, neither does it lift itself, its aura reaches 5 tiles (a plot is 4), so what it lifts stands close together, where splash hits it, and it ends when the unit dies.
 - **Buying** is letting go of a house over a free plot, or over one it merges with. A click, or letting go anywhere else, buys nothing.
-- **Freezing:** a right click on a slot of the shop covers it in ice and keeps its house through rerolls and into the next rounds, until it is bought or clicked so again. Free ones can be frozen too: without it the next house Night Agent steals takes the place of the last.
+- **Freezing:** a right click on a slot of the shop covers it in ice and keeps its house through rerolls and into the next rounds, until it is bought or clicked so again. Free ones can be frozen too: without it they are gone with the round.
 - **Plots:** four by four, squares of four tiles laid on our side of the battlefield (`plot_at` in `sim/rounds_defs.gd`), the right column in front. A house's units stand on its plot while one builds, and that is where they start from. A plot has the colour of its house's tier (grey, green, blue, violet, orange), as in the shop, and a dot for every level above the first. Drag any unit to move its whole house. Who stands next to whom means nothing.
 - **Order matters by itself:** walls in front, short guns behind them, healers and long guns at the back. No rule says so and no plot gives a bonus for it; it follows from what the units are, and `check_order` in the tests keeps it so. What makes it, each found by trying (an army in order against the same one back to front, even before):
   - Those who fight up close are **walls**: much health, little damage, slow. When they hit as hard as guns do, losing the front cost as much as losing the archers behind it, and a quick one placed at the back was in front again in two seconds.
@@ -61,7 +61,17 @@ A commander is one rule that bends one part of the game: shop, money, grid, merg
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop, and not tie its commander to one faction.
 
-**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
+**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Some are numbers:
+
+| Word | Value |
+|---|---|
+| `repeats` | what the first copy costs in a round; more of them cost `PRICE` |
+| `free_rolls` | how many units may be bought in a round before rerolls cost |
+| `line` | the damage a full row or column adds; whoever is in both has it twice |
+| `digs` | how much more health and damage those behind the enemy have |
+| `brood` | how many times light units spawn (`units`), and how much more damage they deal (`dmg`) |
+
+`rewards` gives a unit for every merge, so two for the three that make a level. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
 **A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier, how many units it sends and their `might`. Buildings are shared between kinds (they are not drawn for now).
 
