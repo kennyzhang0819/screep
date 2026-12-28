@@ -228,7 +228,7 @@ static func _oil(t: SceneTree) -> void:
 					for b: Dictionary in s.near(z.pos, z.radius):
 						slowed[0] = slowed[0] or b.slow_t > 0.0 and b.slow == a.slow
 					burnt[0] = burnt[0] or z.lit
-			return burnt[0])
+			return burnt[0] and slowed[0])
 		t.expect(slowed[0], "oil slows (%s)" % with[0])
 		t.expect(burnt[0] == with[1], "a %s %s" % [with[0], "sets it alight" if with[1] else "does not set it alight"])
 	# What it does once lit, and that nobody's own are hurt.
