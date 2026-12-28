@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [pick=ours|theirs|all: a unit clicked, or all of ours] [freeze=SLOT] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1]
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [pick=ours|theirs|all: a unit clicked, or all of ours] [freeze=SLOT] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -76,6 +76,11 @@ func _initialize() -> void:
 	elif opts.has("pick"):
 		v.watched = v.m.bugs.filter(func(b: Dictionary) -> bool: return b.body.has("rank"))[0].id
 	v.paused = true
+	if opts.has("zoom"):
+		v.zoom = clampf(float(opts.zoom), v._zoom_out(), v.ZOOM_MAX) if opts.zoom != "out" else v._zoom_out()
+		v.look_at_tile(Vector2(v.m.size) / 2.0)
+	if opts.has("at"):
+		v.look_at_tile(Vector2(float(opts.at.get_slice(",", 0)), float(opts.at.get_slice(",", 1))))
 	for i in 6:
 		await process_frame
 	v._mouse = mouse

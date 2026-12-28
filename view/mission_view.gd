@@ -638,10 +638,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 # --- the board ---
 
 func _draw_terrain() -> void:
-	var map := Rect2(Vector2.ZERO, Vector2(sim.size) * TILE)
-	_terrain.draw_rect(map.grow(4000.0), land.void_col)
-	if land.deck != null:
-		_terrain.draw_texture_rect(land.deck, map.grow(land.pad * TILE), false)
+	land.draw(_terrain, Rect2(Vector2.ZERO, Vector2(sim.size) * TILE).grow(land.pad * TILE))
 
 
 ## Both armies, one on top of the other in the order of the ground: what is on the floor of both sides, then bodies from the back

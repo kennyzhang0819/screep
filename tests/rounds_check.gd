@@ -68,6 +68,7 @@ func _initialize() -> void:
 		check_kinds()
 	if part in ["", "view"]:
 		await check_view()
+		await check_land()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rounds check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -767,6 +768,35 @@ func wipe_out(v: Node) -> void:
 		for u: Dictionary in v.m.rival.units:
 			u.hp = 0.0
 		v._advance()
+
+
+## The land goes on past every window, and the camera does not.
+func check_land() -> void:
+	for n: String in Arena.ALL:
+		var near := Image.load_from_file(Rich.DIR + "maps/arena_%s.png" % n)
+		var far := Image.load_from_file(Rich.DIR + "maps/arena_%s_far.png" % n)
+		var s := near.get_size()
+		var same := func(x: int, y: int) -> bool: return near.get_pixel(x, y) == far.get_pixel(x % far.get_width(), y % far.get_height())
+		expect(range(s.x).all(func(x: int) -> bool: return same.call(x, 0) and same.call(x, s.y - 1)) and range(s.y).all(func(y: int) -> bool: return same.call(0, y) and same.call(s.x - 1, y)), "the edge of %s is a piece of what goes on round it" % n)
+	var v := View.new()
+	root.add_child(v)
+	await frames(2)
+	v.set_process(false)
+	for phase: String in ["build", "fight"]:
+		v.phase = phase
+		for size: Vector2 in [Vector2(1280, 720), Vector2(1280, 960), Vector2(1720, 720), Vector2(2560, 720), Vector2(1280, 2560)]:
+			v.screen = Rect2(Vector2.ZERO, size)
+			v.zoom = v._zoom_out()
+			expect(v.zoom >= 0.26 and v.zoom <= 0.3, "it zooms out as far as ever on %s" % size)
+			var all: Rect2 = v.land.around(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE).grow(v.land.pad * v.TILE))
+			for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				v.pan = way * 1e6
+				v._clamp()
+				var seen := Rect2(-v.pan / v.zoom, size / v.zoom)
+				expect(all.encloses(seen), "the wood fills a window of %s (%s)" % [size, phase])
+				expect(seen.intersects(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE)) and Rect2(Vector2.ZERO, Vector2(v.m.size)).grow(0.01).has_point(v.board_at(v._open_view().get_center())), "and the land stays in the middle of it")
+	v.queue_free()
+	await frames(2)
 
 
 func check_view() -> void:

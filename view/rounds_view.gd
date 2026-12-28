@@ -442,10 +442,9 @@ func _plot(i: int) -> Vector2:
 func _draw_board() -> void:
 	super()
 	if phase == "build":
-		# Whoever is over there is not known yet.
-		var from := Vector2(m.size.x / 2.0, -40) * TILE
+		# Whoever is over there is not known yet; the land goes on, though, so it is never quite dark.
 		for i in 5:
-			draw_rect(Rect2(from + Vector2(i * TILE, 0), Vector2(200 * TILE, 200 * TILE)), Color(land.void_col, 0.45))
+			draw_rect(Rect2((m.size.x / 2.0 + i) * TILE, -land.REACH, land.REACH, land.REACH * 2.0), Color(land.void_col, 0.35))
 
 
 func _plot_box(i: int) -> Rect2:
@@ -546,7 +545,7 @@ func stands(b: Dictionary) -> Vector2:
 ## How far houses are merged, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
-	Arena.draw(self, arena, Vector2(m.size), TILE, _time)
+	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, screen.size / zoom))
 	if phase == "build":
 		for i: int in run.houses:
 			_draw_parts(run.houses[i].parts, _plot_box(i))
