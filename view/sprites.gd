@@ -81,6 +81,22 @@ static func dims(kind: String, fallback: float) -> Vector2:
 
 ## Where pixel art centred on `at` lands: its canvas times TEXEL, its corner on a whole screen
 ## pixel, so it glides. Tilt becomes a lean of up to two art pixels.
+## A small picture at `size` screen pixels. At a whole multiple of its own size it is the picture itself; in between, where whole
+## pixels cannot do it, one that is scaled smoothly once.
+static func sized(name: String, size: int) -> Texture2D:
+	var t := pixel(name)
+	if t == null or size % t.get_width() == 0:
+		return t
+	var key := "%s@%d" % [name, size]
+	if not _px.has(key):
+		var img: Image = (t as CanvasTexture).diffuse_texture.get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		img.resize(size * 8, size * 8, Image.INTERPOLATE_NEAREST)
+		img.resize(size, size, Image.INTERPOLATE_TRILINEAR)
+		_px[key] = ImageTexture.create_from_image(img)
+	return _px[key]
+
+
 static func pixel_rect(kind: String, at: Vector2, frame := 0, tilt := 0.0) -> Rect2:
 	var t := frame_tex(kind, frame)
 	if t == null:

@@ -23,7 +23,11 @@ const ALL := {
 	"mute_away": {"tab": "Audio", "name": "Mute in background", "section": "audio", "default": 1, "pick": OFF_ON},
 	"shake": {"tab": "Game", "name": "Screen shake", "section": "game", "default": 10, "dial": [0, 10, 10]},
 	"hp_bars": {"tab": "Game", "name": "Unit stat bars", "section": "game", "default": "all", "pick": [["all", "Always"], ["hurt", "When hurt"], ["off", "Off"]]},
+	"bar_size": {"tab": "Game", "name": "Bar size", "section": "game", "default": 20, "dial": [10, 30, 5]},
+	"bar_opacity": {"tab": "Game", "name": "Bar opacity", "section": "game", "default": 20, "dial": [2, 20, 5]},
 	"statuses": {"tab": "Game", "name": "Unit statuses", "section": "game", "default": 1, "pick": OFF_ON},
+	"status_size": {"tab": "Game", "name": "Status size", "section": "game", "default": 20, "dial": [10, 40, 5]},
+	"status_opacity": {"tab": "Game", "name": "Status opacity", "section": "game", "default": 20, "dial": [2, 20, 5]},
 	"pause_away": {"tab": "Game", "name": "Pause in background", "section": "game", "default": 0, "pick": OFF_ON},
 	"scheme": {"tab": "Controls", "name": "Camera", "section": "controls", "default": "edge", "pick": [["edge", "Screen edge"], ["wasd", "WASD"]]},
 	"scroll_speed": {"tab": "Controls", "name": "Scroll speed", "section": "controls", "default": 5, "dial": [1, 9]},
@@ -42,6 +46,11 @@ static var _values := {} # only what differs from the defaults or was set
 
 static func get_value(key: String) -> Variant:
 	return _values.get(key, ALL[key].default)
+
+
+## A dial of percents, as a share: 100% is 1.
+static func share(key: String) -> float:
+	return get_value(key) * ALL[key].dial[2] / 100.0
 
 
 static func on(key: String) -> bool:

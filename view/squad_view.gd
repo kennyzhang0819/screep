@@ -131,6 +131,8 @@ var _shown := {} # body id -> _on_screen()
 var _sizes := {} # bug kind -> _bug_dims()
 var _spans := {} # unit kind -> _unit_dims(), of those whose art alone says it
 var _rises := {} # kind -> rise()
+var _bar := T # how thick a line of the bars over units is, by the setting
+var _bar_seen := 1.0 # and how much of them is seen
 var _time := 0.0
 var _shake := 0.0
 var _box := {}
@@ -1960,21 +1962,22 @@ func _draw_circle_aim() -> void:
 ## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none
 ## hides one; flyers' bars go with the flyers, over everything on the ground.
 func _draw_bars(air: bool) -> void:
+	_measure_bars()
 	if not air:
 		_draw_fixed_bars()
 	for u: Dictionary in sim.units:
 		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
 		var d := _unit_dims(u)
-		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + 2 * T + Rich.head(u.get("look", u.kind)))
+		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + 2 * _bar + Rich.head(u.get("look", u.kind)))
 		var k: float = u.hp / u.max_hp
 		if _barred(u):
 			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
-			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
+			draw_rect(Rect2(Pix.snap(top + Vector2((i - (u.rank - 2) / 2.0) * 3 - 1, -4) * _bar), Vector2(2, 2) * _bar), Color(Color("fbbf24"), _bar_seen))
 		if _tells():
-			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 else 3) * T))
+			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 else 3) * _bar))
 	for b: Dictionary in _bugs_shown():
 		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue
@@ -1984,6 +1987,12 @@ func _draw_bars(air: bool) -> void:
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
 			kits.mark_bug(self, b, top)
+
+
+## The settings of the bars, asked once for all of them. A line is never thinner than a pixel of the screen.
+func _measure_bars() -> void:
+	_bar = maxf(T * Settings.share("bar_size"), 1.0 / (zoom * _stretch()))
+	_bar_seen = Settings.share("bar_opacity")
 
 
 ## Whether the statuses of units are told by icons over their heads.
@@ -2163,10 +2172,10 @@ func _draw_zone(z: Dictionary) -> void:
 ## A bar one art pixel tall inside a one-pixel dark frame, centred on `c`.
 func _hp_bar(c: Vector2, w: float, k: float, col: Color) -> void:
 	var n := maxi(4, roundi(w / T))
-	var at := Pix.snap(c - Vector2((n + 2) * T / 2.0, 1.5 * T))
-	draw_rect(Rect2(at, Vector2(n + 2, 3) * T), Color(0, 0, 0, 0.6))
+	var at := Pix.snap(c - Vector2((n + 2) / 2.0, 1.5) * _bar)
+	draw_rect(Rect2(at, Vector2(n + 2, 3) * _bar), Color(0, 0, 0, 0.6 * _bar_seen))
 	if k > 0.0:
-		draw_rect(Rect2(at + Vector2(T, T), Vector2(clampf(n * k, 1.0, n), 1) * T), col)
+		draw_rect(Rect2(at + Vector2(_bar, _bar), Vector2(clampf(n * k, 1.0, n), 1) * _bar), Color(col, col.a * _bar_seen))
 
 
 ## The plate turrets and sieged units sit on: a touch lighter than the floor.
@@ -3091,12 +3100,12 @@ func _cost(u: Dictionary) -> float:
 func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 	var bars := _barred(u)
 	if bars and u.max_bark > 0.0:
-		top -= Vector2(0, 2 * T)
+		top -= Vector2(0, 2 * _bar)
 		_hp_bar(top, w, u.bark / u.max_bark, BARK)
 	var cost := _cost(u)
 	if bars and cost > 0.0:
 		# Brighter once there is enough for a cast.
-		top -= Vector2(0, 2 * T)
+		top -= Vector2(0, 2 * _bar)
 		_hp_bar(top, w, u.energy / D.ENERGY.max, ENERGY if u.energy >= cost else ENERGY.darkened(0.4))
 	var slots := sim.carry(u)
 	if bars and slots > 0 and _carries():
