@@ -36,7 +36,7 @@ def ground(a, far, spots):
         near = np.where(up > 0, np.maximum(np.maximum(north, 6), np.where(side > 0, beside, 0)), np.where(side > 0, np.maximum(beside, 5) * (1 - t) + south * t, np.minimum(south, -5)))
         w = f.wild[pick]
         z = near * (1 - w) + z * w
-        z = np.where((f.out <= 0) | (f.out[pick] < 5), 0, z)
+        z = np.where((f.out <= 0) | (f.out[pick] < np.where(down > 0, 14, 5)), 0, z)  # none that the south edge would cut
         spring = (group * apart / 2 > apart / 2 - 14) & (up > 8) & (side <= -30) & (up < 90)
     z = np.round(z / 5) * 5
     molten = z <= -20
@@ -75,7 +75,7 @@ def lava(a, f, img, on, b):
     plate = 0.6 + (pid * 7 % 5) * 0.2 + np.maximum(0, heat) * 0.9 + (crack > 4) * -0.45
     seam = np.clip(1.0 + heat * 1.3, 0.35, 3.2)
     hot = np.where(crack < seam, 3.7 + np.clip(heat, -1.2, 1.5) * 1.2, np.where(crack < seam + 1.3, 2.4 + np.clip(heat, -1, 1) * 0.8, plate))
-    hot = np.where(heat > 1.35, 4.6 + b * 0.5, hot)
+    hot = np.where(heat > 1.6, 4.2 + b * 0.5, hot)
     strand = f.of(f.noise("strand", 1.4)) * 0.2 + np.sin(f.xx[R.M:-R.M, R.M:-R.M] * 0.9 + b * 0.6) * 0.8 + 5.1
     hot = np.where(f.face, strand, hot)
     img = np.where(on[..., None], R.step(hot, FIRE), img)
