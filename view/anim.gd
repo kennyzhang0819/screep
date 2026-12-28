@@ -193,6 +193,8 @@ func calm(id: int) -> bool:
 
 ## Offset (pixels), tilt (radians) and tint for a body this frame; `tile` is one tile in pixels.
 func pose(id: int, aim: float, ready: float, tile: float) -> Dictionary:
+	if ready <= 0.0 and calm(id):
+		return {"off": Vector2.ZERO, "tilt": 0.0, "tint": Color.WHITE}
 	var off := Vector2.ZERO
 	var tilt := 0.0
 	var dir := Vector2.from_angle(aim)

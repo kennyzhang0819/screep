@@ -652,8 +652,9 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 	var c: Vector2 = v.px(v._unit_drawn(u))
 	if not _seen(c):
 		return
-	var gives: float = v.sim.ustats(u).get("passive", {}).get("aura", {}).get("charge", 0.0)
-	if gives > 0.0 and randf() < 3.0 * dt * room:
+	var s: Dictionary = v.sim.ustats(u)
+	var traits: Variant = s.get("passive")
+	if traits != null and traits.has("aura") and traits.aura.get("charge", 0.0) > 0.0 and randf() < 3.0 * dt * room:
 		# A spark jumps from the tinkerer to someone he is charging.
 		for w: Dictionary in v.sim.units:
 			if w.aura_charge > 0.0 and w.id != u.id and randf() < 0.3 and w.pos.distance_to(u.pos) < 5.0:
@@ -666,14 +667,15 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 		puffs(v.px(u.pos) + Vector2(0, 22), 1, 30.0, {"col": "leather", "small": true, "wide": 6.0, "life": 0.4})
 	var back := -_mirror(u.face)
 	if u.air:
+		var fuel := _jet(u.kind)
 		if Rich.has_point(u.kind, "jet_tip"):
 			# Jets push, so their flame trails behind; a cruiser has three nozzles.
 			if randf() < (40.0 if u.kind == "cruiser" else 20.0) * dt * room:
 				var jet := c + Rich.point(u.kind, "jet_tip", u.face) + Vector2(0, (randi() % 3 - 1) * 5 * T if u.kind == "cruiser" else 0.0)
 				dust(jet, _jet(u.kind, "fire"), 1, 90.0, {"dir": PI if back < 0 else 0.0, "cone": 0.5, "life": 0.35, "wide": 2.0})
-		elif _jet(u.kind) != "" and randf() < 16.0 * dt * room:
-			dust(c + Vector2(randf_range(-26, 26), 24), _jet(u.kind), 1, 20.0, {"life": 0.35, "lift": 70.0})
-		if randf() < (7.0 if _jet(u.kind) != "" or u.champion else 2.0) * dt * room:
+		elif fuel != "" and randf() < 16.0 * dt * room:
+			dust(c + Vector2(randf_range(-26, 26), 24), fuel, 1, 20.0, {"life": 0.35, "lift": 70.0})
+		if randf() < (7.0 if fuel != "" or u.champion else 2.0) * dt * room:
 			puffs(v.px(u.pos) + Vector2(randf_range(-18, 18), 34), 1, 60.0, {"col": "leather", "small": true, "life": 0.45})
 		return
 	if Rich.has_point(u.kind, "stack_tip") and randf() < (12.0 if u.walking else 4.0) * dt * room:
@@ -689,9 +691,8 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 			puffs(feet + Vector2(back * 26.0, 2), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 5.0, "life": 0.5})
 			dust(feet + Vector2(back * 20.0, 0), "leather", 2, 110.0, {"dir": PI if back < 0 else 0.0, "cone": 1.2, "life": 0.35, "g": 300.0, "lift": -60.0, "s": 1})
 		if u.kind in ["walker", "thunderer", "aegis"]:
-			_heavy_step(u, v.sim.ustats(u), u.face)
+			_heavy_step(u, s, u.face)
 	else:
-		var s: Dictionary = v.sim.ustats(u)
 		if s.r < 0.65:
 			_step(u.kind, u.id, feet, s.speed, u.face, 3)
 		else:

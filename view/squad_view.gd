@@ -3031,12 +3031,28 @@ func _draw_crossing_ground() -> void:
 		Pix.ring(self, px(lead.pos), float(a.get("reach", a.get("range", 6.0))) * TILE, Color(_col(lead.kind), 0.4))
 
 
+static var _costs := {} # kind and whether it is in its mode -> _cost()
+
+
+## The energy a unit has to have for what it casts, 0 for none.
+func _cost(u: Dictionary) -> float:
+	var key: String = u.kind + "+" if u.moded else u.kind
+	var known: Variant = _costs.get(key) if not u.has("form") else null
+	if known != null:
+		return known
+	var s := sim.ustats(u)
+	var cost: float = maxf(s.get("ability", {}).get("energy", 0.0), Squad.trait_of(s, "revive").get("energy", 0.0))
+	if not u.has("form"):
+		_costs[key] = cost
+	return cost
+
+
 ## Bark as a lime bar over the HP bar, and a transport's slots as pips above; returns the new top.
 func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 	if u.max_bark > 0.0:
 		top -= Vector2(0, 2 * T)
 		_hp_bar(top, w, u.bark / u.max_bark, BARK)
-	var cost: float = maxf(sim.ustats(u).get("ability", {}).get("energy", 0.0), Squad.trait_of(sim.ustats(u), "revive").get("energy", 0.0))
+	var cost := _cost(u)
 	if cost > 0.0:
 		# Brighter once there is enough for a cast.
 		top -= Vector2(0, 2 * T)
