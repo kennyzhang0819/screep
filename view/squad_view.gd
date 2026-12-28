@@ -2313,7 +2313,8 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if Rich.has(u.kind):
 		var art: String = u.get("look", u.kind) # another set of sprites it wears for now
 		var k := anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
-			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed})
+			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed,
+			"rush": s.get("passive", {}).get("charge", {}).get("speed", 0.0) if u.dash > 0.0 else 0.0})
 		if u.veil > 0.0:
 			Rich.draw(self, art, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))
 		Rich.draw(self, art, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)
