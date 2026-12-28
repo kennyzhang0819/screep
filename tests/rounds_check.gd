@@ -1798,6 +1798,10 @@ func check_view() -> void:
 		await tap_action(page, "pick:" + id)
 		expect(page.picked == id, "a click picks %s" % id)
 	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "and all of it is on the screen")
+	for c: Dictionary in R.COMMANDERS.values():
+		expect(Ui.lines_of(Words.fill(c.rule, c), page.screen.end.x - page.face_rect(page.ACROSS - 1).end.x - 30.0 - 24.0 - page.EDGE, page.SAID).size() <= 2, "what %s does fits under the name" % c.name)
+		var says: String = page.pack_says(c)
+		expect(says.begins_with(R.PACKS[c.pack].name + ": ") and not "{" in says and Ui.lines_of(says, page.screen.end.x - page.face_rect(page.ACROSS - 1).end.x - 30.0 - 52.0 - page.EDGE, page.SAID).size() <= 2, "and what is special about his pack: %s" % says)
 	var first := "mole"
 	await tap_action(page, "pick:" + first)
 	await tap_action(page, "start")
@@ -2026,6 +2030,7 @@ func check_view() -> void:
 	ours.veil = 0.0
 	laid.erase("hush")
 	laid.merge({"slow_t": 0.0, "stun": 0.0, "pin": 0.0}, true)
+	expect(Ui.board_px(Ui.HEAD, 2.0) > Ui.board_px(Ui.HEAD, 1.0) and Ui.board_px(Ui.HEAD, 1.0) > Ui.board_px(Ui.HEAD, 0.3) and Ui.board_px(Ui.BODY, 0.1) == 1, "numbers over units shrink with them as one zooms out")
 	foe.veil = 1e6
 	v.duel._watch()
 	await frames(2)

@@ -285,10 +285,16 @@ static func float_text(ci: CanvasItem, at: Vector2, s: String, k: float, col: Co
 	text(ci, at, s, k, col, HORIZONTAL_ALIGNMENT_LEFT)
 
 
-## Text drawn at the size it will appear on screen under a board `scale`, so zooming in keeps it sharp.
+## Screen pixels to a font pixel for text of size `k` on a board at zoom `scale`: that of the art there, so that words over
+## a unit shrink and grow with it, but always a whole number, so that they stay sharp.
+static func board_px(k: float, scale: float) -> int:
+	return maxi(1, roundi(k * 3.0 * scale * _sc)) # 3 board units are an art pixel (Pix.T)
+
+
+## Text on the board, as big as the art there.
 static func text_sharp(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, scale: float, base: Transform2D) -> void:
 	ci.draw_set_transform_matrix(base * Transform2D(0.0, Vector2.ONE / scale, 0.0, at))
-	text(ci, Vector2.ZERO, s, k, col)
+	text(ci, Vector2.ZERO, s, board_px(k, scale) / float(N), col)
 	ci.draw_set_transform_matrix(base)
 
 

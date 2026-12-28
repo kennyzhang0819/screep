@@ -209,8 +209,7 @@ func draw_air(ci: CanvasItem) -> void:
 ## What units wear over their sprites: patches, bells, a count of scraps, a trick's time.
 func _bodies(ci: CanvasItem, air: bool) -> void:
 	for u: Dictionary in v.sim.units:
-		var bag: bool = u.get("scraps", 0) > 0
-		if not (bag or u.has("sewn") or u.has("husk") or u.has("frenzy") or u.has("trick")) or (v.kits.high(u) > 0.0) != air:
+		if not (u.has("sewn") or u.has("husk") or u.has("frenzy") or u.has("trick")) or (v.kits.high(u) > 0.0) != air:
 			continue
 		var c := _mid(u)
 		if not v.atk.view.has_point(c):
@@ -243,11 +242,6 @@ func _bodies(ci: CanvasItem, air: bool) -> void:
 				var col := Color(FURY, 0.95 if k < 0.7 else 0.4)
 				Pix.line(ci, p + Vector2(-2 * T, 2 * T), p, col)
 				Pix.line(ci, p, p + Vector2(2 * T, 2 * T), col)
-		if bag:
-			var said := str(int(u.scraps))
-			if Rich.has_fx("bh_bits"):
-				Rich.fx(ci, "bh_bits", 0, 1, top - Vector2(4 * T, 4 * T), v.fx.base)
-			Ui.text_sharp(ci, top + Vector2(4 * T, -4 * T), said, Ui.HEAD, FURY if u.scraps >= D.stats(u.kind).get("passive", {}).get("scraps", {}).get("max", 99) else BONE, v.zoom, v.fx.base)
 
 
 ## A bar of time left, `n` art pixels long.
@@ -300,9 +294,8 @@ func on_card(u: Dictionary) -> Array:
 		var said: Array = TRICKS[u.trick.kind]
 		out.append(Card._fx(said[0], Words.fill(said[1], u.form), 1, u.trick.t))
 	var p: Dictionary = v.sim.ustats(u).get("passive", {})
-	if p.has("scraps"):
-		var n: int = u.get("scraps", 0)
-		out.append(Card._fx("Scraps", "Collected from nearby deaths. Max %d." % int(p.scraps.max), 1 if n > 0 else 0, -1.0, str(n)))
+	if p.has("scraps") and u.get("scraps", 0) > 0:
+		out.append(Card._fx("Scraps", "%d of %d, collected from nearby deaths. Sews them onto an ally." % [u.scraps, int(p.scraps.max)], 1, -1.0, str(int(u.scraps))))
 	if u.get("sewn", 0) > 0:
 		out.append(Card._fx("Sewn Up", "+%s health, +%s damage (%d scraps)." % [Words.num(u.boon.get("hp", 0.0)), Card._pct(u.boon.get("dmg", 0.0) - u.get("spur", {}).get("dmg", 0.0)), u.sewn], 1, -1.0, str(u.sewn)))
 	if u.has("husk"):
