@@ -34,6 +34,8 @@ The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run
 - **More and smaller:** a house sends more units than it once did, each with only a part of the health and damage of its kind (`units` and `might` in `data/rounds/houses.json`). An army is worth about its health times its damage times the square of its number, so `n` times the units with `1/n` of both are as strong as before. The light ones became many; the giants stayed one or two, to stand out.
 - **Merging adds units.** It used to give the same units 2.5 times the health and damage, so armies shrank late in a run. Twice the units at 1.25 times is worth the same. It is 1.6 times now, which is worth 3.2: at 2.5 a merged house lost to the three it was made of ([balance/2026-12-27.md](balance/2026-12-27.md)).
 
+Health and shields are rounded to multiples of 5 after that (`R.even`), and costs of energy are written so.
+
 `might` goes through `rank_power` (`sim/squad.gd`), so it also counts for what a unit heals, shields and casts. Regeneration, armor, stuns and slows are not scaled: kinds that live on them need a lower `might` (Snapper). Changing `units` means setting `might` anew: let the kind fight a few others beside the same small army, before and after.
 
 A fight of 75 to 100 a side takes about 10 ms a tick, as much as a full match ([performance.md](performance.md)). Go no higher without making that faster.

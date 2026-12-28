@@ -113,6 +113,15 @@ pub fn first_id(seat: usize) -> i64 {
     2 + seat as i64 * R::IDS as i64
 }
 
+/// R.even: a whole multiple of `step`.
+fn even(x: f64, step: f64) -> f64 {
+    if x > 0.0 {
+        maxf(step, (x / step + 0.5).floor() * step)
+    } else {
+        0.0
+    }
+}
+
 impl Side {
     pub fn new(d: &Data, seat: usize, game_seed: u64, who: Who) -> Side {
         Side {
@@ -293,9 +302,9 @@ impl Side {
         u.rank = rank;
         // Whoever comes from no house of his own is as strong as ever.
         u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64);
-        u.max_hp = k.hp * (u.power * (1.0 + 0.0)) + 0.0;
+        u.max_hp = even(k.hp * (u.power * (1.0 + 0.0)) + 0.0, self.r.EVEN);
         u.hp = u.max_hp;
-        u.max_bark = k.bark * u.power;
+        u.max_bark = even(k.bark * u.power, self.r.EVEN);
         u.bark = u.max_bark;
         tell!(self, "join", "id" => Val::Id(u.id), "kind" => Val::Kind(kind), "pos" => Val::At(spot), "rank" => Val::Id(rank));
         self.all.push(u);
@@ -353,7 +362,7 @@ impl Side {
             u.plot = i as i64;
             u.gone = true;
             if let Some(more) = digs {
-                u.max_hp *= 1.0 + more;
+                u.max_hp = even(u.max_hp * (1.0 + more), self.r.EVEN);
             }
             u.hp = u.max_hp;
             u.more = Some(more).filter(|&m| m > 0.0);

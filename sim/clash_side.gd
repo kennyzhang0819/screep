@@ -73,7 +73,7 @@ func _send(plots: Dictionary, i: int) -> void:
 		u.plot = i
 		u.gone = true # nobody waits
 		if digs:
-			u.max_hp *= 1.0 + who.digs
+			u.max_hp = R.even(u.max_hp * (1.0 + who.digs))
 		u.hp = u.max_hp
 		if more > 0.0:
 			Works._boost(u, {"dmg": more})
@@ -81,6 +81,14 @@ func _send(plots: Dictionary, i: int) -> void:
 
 func rank_power(u: Dictionary) -> float:
 	return R.power(u.kind, u.rank)
+
+
+func unit_stat(u: Dictionary, key: String) -> float:
+	return R.even(super(u, key)) if key == "hp" else super(u, key)
+
+
+func _max_bark(u: Dictionary) -> float:
+	return R.even(super(u))
 
 
 func _move_units() -> void:

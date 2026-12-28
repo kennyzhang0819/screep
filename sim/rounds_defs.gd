@@ -26,6 +26,7 @@ const MERGE := 3 # houses of a level that make one of the next
 const LEVELS := 3
 const LEVEL_UNITS := 2 # times the units a merged house sends, once for every level
 const LEVEL_MULT := 1.6 # times their health and damage, once for every level
+const EVEN := 5.0 # what health and shields are whole multiples of
 
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
@@ -99,6 +100,11 @@ static func units(kind: String, level: int, parts := 1) -> int:
 ## What the health and damage of one of them are multiplied by. Whoever comes from no house is as strong as ever.
 static func power(kind: String, level: int) -> float:
 	return (HOUSES[kind].might if HOUSES.has(kind) else 1.0) * pow(LEVEL_MULT, level - 1)
+
+
+## Health or a shield, as even as players read it. Nobody who has any has none.
+static func even(x: float) -> float:
+	return maxf(EVEN, snappedf(x, EVEN)) if x > 0.0 else 0.0
 
 
 ## The middle of plot `i` on the land, in tiles as the left side has it: down a column, then on to the next one towards the

@@ -45,6 +45,7 @@ numbers! {
     LEVELS: Int "rounds_defs" "LEVELS",
     LEVEL_UNITS: Int "rounds_defs" "LEVEL_UNITS",
     LEVEL_MULT: Num "rounds_defs" "LEVEL_MULT",
+    EVEN: Num "rounds_defs" "EVEN",
     PLOT: Num "rounds_defs" "PLOT",
     EDGE: Num "rounds_defs" "EDGE",
     MIDDLE: Num "rounds_defs" "MIDDLE",
