@@ -462,7 +462,8 @@ class Pack:
         self.kinds[kind] = {"still": still, "sheet": sheet, "frames": frames, "info": info, "n": n}
 
     def save(self, name, out=OUT):
-        """Writes every kind added since the last save, and their manifest `<name>.json`."""
+        """Writes every kind added since the last save, and their manifest `<name>.json`. A kind of OWN is written by its own module."""
+        self.kinds = {k: d for k, d in self.kinds.items() if OWN.get(k, name) == name and (name not in OWN.values() or k in OWN)}
         os.makedirs(out, exist_ok=True)
         open(os.path.join(out, ".gdignore"), "w").close()
         for k, d in self.kinds.items():
@@ -478,6 +479,7 @@ class Pack:
 
 HUMAN_DRESS = {"steel": "mech", "iron": "mech_dark", "stone": "mech_dark", "white": "mech_pale", "navy": "cloth_dark", "dusk": "cloth_dark"}
 BEAST_DRESS = {"steel": "beast_shell", "iron": "beast_shell", "stone": "beast_shell"}
+OWN = {"ambulance": "unit_ambulance", "bomber": "unit_bomber", "rover": "unit_rover", "battle_bus": "unit_battle_bus", "thunderer": "unit_thunderer", "seed_gate": "unit_seed_gate", "bear": "unit_bear"}  # kind -> the module that draws it alone
 PACK = Pack()
 
 import sizes
