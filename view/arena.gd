@@ -1,18 +1,19 @@
 extends RefCounted
-## The looks of a round's land (tools/maps/arenas.py): one ground, four arenas, in turn. What moves in them
+## The looks of a round's land (tools/maps/arenas.py): one ground, five arenas, in turn. What moves in them
 ## is drawn here; it is only for show.
 
 const Pix := preload("res://view/pix.gd")
 
 const T := Pix.T
-const ALL := ["grove", "snow", "autumn", "strand"]
-const VOID := {"grove": Color("0a100b"), "snow": Color("0b1018"), "autumn": Color("120c0a"), "strand": Color("07141a")}
+const ALL := ["grove", "snow", "autumn", "strand", "desert"]
+const VOID := {"grove": Color("0a100b"), "snow": Color("0b1018"), "autumn": Color("120c0a"), "strand": Color("07141a"), "desert": Color("14100c")}
 ## name -> [how many, their colours, tiles a second across, and down]
 const MOTES := {
 	"grove": [34, [Color("d9f08a"), Color("8fc46a")], 0.25, 0.08],
 	"snow": [70, [Color("eef7ff"), Color("a9c0d2")], 0.22, 0.75],
 	"autumn": [30, [Color("e08a34"), Color("b8481f")], 0.45, 0.4],
 	"strand": [22, [Color("cfe8e0"), Color("7fb8b0")], 0.6, 0.12],
+	"desert": [24, [Color("cdb48c"), Color("8f7a5a")], 0.85, 0.05],
 }
 
 
@@ -20,7 +21,7 @@ static func of_round(n: int) -> String:
 	return ALL[(n - 1) % ALL.size()]
 
 
-## Fireflies, snow, leaves or spray over a land of `size` tiles, and the same again on every side of it as far as `view` (board units) shows.
+## Fireflies, snow, leaves, spray or sand over a land of `size` tiles, and the same again on every side of it as far as `view` (board units) shows.
 static func draw(ci: CanvasItem, name: String, size: Vector2, tile: float, time: float, view: Rect2) -> void:
 	var m: Array = MOTES[name]
 	var room := size + Vector2(8, 10)
