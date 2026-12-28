@@ -237,6 +237,7 @@ pub struct Kind {
     pub toss: Option<Toss>,
     pub rest_regen: Option<(f64, f64)>,
     pub salvo: usize,
+    pub gang: Option<(f64, f64)>, // rate, most
     pub corrupt: Option<(f64, f64)>,
     pub spawn: Option<Brood>,
     pub sow: Option<Brood>, // n is the most there may be
@@ -604,6 +605,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         toss: None,
         rest_regen: None,
         salvo: 0,
+        gang: None,
         corrupt: None,
         spawn: None,
         sow: None,
@@ -672,6 +674,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.ramp = pair("ramp", "step", "max")?;
         k.rest_regen = pair("rest_regen", "hp", "after")?;
         k.corrupt = pair("corrupt", "more", "time")?;
+        k.gang = pair("gang", "rate", "most")?;
         if let Some(mut x) = p.part("death", "death.")? {
             let kind = x.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
             if !["napalm", "puffer", "charge"].contains(&kind.as_str()) {
@@ -701,7 +704,9 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
                     _ => return Err("an aura for somebody new".into()),
                 }),
             };
-            k.aura = Some(Aura { radius: x.must("radius")?, dmg: x.num("dmg", 0.0)?, rate: x.num("rate", 0.0)?, armor: x.num("armor", 0.0)?, cut: x.num("cut", 0.0)?, charge: x.num("charge", 0.0)?, whom });
+            // One for the whole army reaches everywhere.
+            let radius = if x.flag("army")? { f64::INFINITY } else { x.must("radius")? };
+            k.aura = Some(Aura { radius, dmg: x.num("dmg", 0.0)?, rate: x.num("rate", 0.0)?, armor: x.num("armor", 0.0)?, cut: x.num("cut", 0.0)?, charge: x.num("charge", 0.0)?, whom });
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("sting", "sting.")? {

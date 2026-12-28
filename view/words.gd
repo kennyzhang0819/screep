@@ -91,7 +91,7 @@ const TURRET := {
 }
 ## A path's new trait on its card, filled from the unit's passives.
 static var TRAITS: Dictionary = D.WORDS.traits.merged({"mobile": "Fires while moving", "hidden": "Invisible", "charge": "Charge {charge.range} tiles", "lock": "Lock-on", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
-	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "den": "Den {den.radius} tiles", "thorns": "Thorns {thorns}", "regen": "+{regen} health/s", "death": "Blast",
+	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "gang": "Hunts in packs", "den": "Den {den.radius} tiles", "thorns": "Thorns {thorns}", "regen": "+{regen} health/s", "death": "Blast",
 	"toss": "Tosses charges", "rest_regen": "Rest regen", "sight": "Sight {sight.radius} tiles", "sow": "Sows young", "corrupt": "Blights", "consume": "Drinks allies",
 	"stride": "Ignores terrain", "ramp": "Heats up", "warp": "Calls units in", "canopy": "Invisible allies", "drones": "{drones.n} drones", "mingle": "Ignored by enemies", "salvo": "Salvo {salvo}", "sting": "Stings"})
 

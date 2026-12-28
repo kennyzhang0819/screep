@@ -5,7 +5,7 @@
   "units": {
     "wolf": {
       "name": "Dire Wolf",
-      "desc": "Fast melee. {rate} attacks/s.",
+      "desc": "Fast melee. {rate} attacks/s. +{passive.gang.rate%} attack speed for each ally attacking the same enemy, max +{passive.gang.most%}.",
       "emoji": "🐺",
       "color": "71717a",
       "shop": 60,
@@ -16,6 +16,12 @@
       "speed": 4.4,
       "r": 0.3,
       "role": "melee",
+      "passive": {
+        "gang": {
+          "rate": 0.1,
+          "most": 0.5
+        }
+      },
       "paths": [
         "hound",
         "fox"
@@ -82,7 +88,7 @@
     },
     "mammoth": {
       "name": "Mammoth",
-      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s. Other melee units within {passive.aura.radius} tiles: -{passive.aura.cut%} damage taken.",
+      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s. All other melee units: -{passive.aura.cut%} damage taken until it dies.",
       "emoji": "🦣",
       "color": "7c2d12",
       "faces": "left",
@@ -99,9 +105,9 @@
         "armor": 2,
         "regen": 6,
         "aura": {
-          "radius": 5,
+          "army": true,
           "for": "melee",
-          "cut": 0.3
+          "cut": 0.4
         }
       },
       "ability": {
@@ -274,7 +280,7 @@
     },
     "nest": {
       "name": "Brood Nest",
-      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s. Light units within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
+      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s. All other light units: +{passive.aura.rate%} attack speed until it dies.",
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
@@ -294,15 +300,15 @@
           "heal": 0.01
         },
         "aura": {
-          "radius": 5,
+          "army": true,
           "for": "light",
-          "rate": 0.3
+          "rate": 0.6
         },
         "spawn": {
           "kind": "hatchling",
           "n": 2,
           "every": 6.0,
-          "life": 14.0
+          "life": 20.0
         }
       },
       "paths": [

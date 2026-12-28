@@ -758,10 +758,22 @@ func unit_stat(u: Dictionary, key: String) -> float:
 	elif key == "hp":
 		v = v * rank_power(u) * (1.0 + buffs.hp) + boon(u, "hp")
 	elif key == "rate":
-		v *= 1.0 + buffs.rate + u.aura_rate + boon(u, "rate")
+		v *= 1.0 + buffs.rate + u.aura_rate + boon(u, "rate") + gang(u, s)
 		if u.stim > 0.0:
 			v *= 1.0 + D.spell(s, "stim").rate
 	return v
+
+
+## How much faster a unit with `gang` {rate, most} attacks for every ally who has just hit the same enemy.
+func gang(u: Dictionary, s: Dictionary) -> float:
+	var g: Dictionary = s.get("passive", {}).get("gang", {})
+	if g.is_empty() or u.target == -1:
+		return 0.0
+	var n := 0
+	for v: Dictionary in units:
+		if v.target == u.target and v.cd > 0.0 and v.id != u.id:
+			n += 1
+	return minf(g.most, g.rate * n)
 
 
 ## What a kit has given one unit for good: `u.boon` {dmg, rate, speed} as shares, {armor, range, hp} flat.
@@ -2204,14 +2216,15 @@ func _passives() -> void:
 				places.append(v.pos)
 		if p.has("aura"):
 			var a: Dictionary = p.aura
-			# A margin for whoever moved since: the true distance is what counts.
-			var span := pow(a.radius + 0.5, 2.0)
+			# A margin for whoever moved since: the true distance is what counts. One for the whole `army` has none.
+			var far: float = INF if a.get("army", false) else a.radius
+			var span := pow(far + 0.5, 2.0)
 			var from: Vector2 = u.pos
 			for i in mini(places.size(), units.size()):
 				if places[i].distance_squared_to(from) > span:
 					continue
 				var v: Dictionary = units[i]
-				if v.room == u.room and v.pos.distance_to(u.pos) <= a.radius and (not a.has("for") or v.id != u.id and D.is_for(a["for"], v.kind)):
+				if v.room == u.room and v.pos.distance_to(u.pos) <= far and (not a.has("for") or v.id != u.id and D.is_for(a["for"], v.kind)):
 					v.aura_dmg = maxf(v.aura_dmg, a.get("dmg", 0.0))
 					v.aura_rate = maxf(v.aura_rate, a.get("rate", 0.0))
 					v.aura_armor = maxf(v.aura_armor, a.get("armor", 0.0))
@@ -2737,7 +2750,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 	match s.role:
 		"cone":
 			u.firing = true
-			var dps := unit_stat(u, "dmg")
+			var dps := unit_stat(u, "dmg") * (1.0 + u.aura_rate) # who burns steadily burns hotter instead of faster
 			var chill: Dictionary = s.get("passive", {}).get("chill", {})
 			for b: Dictionary in within(s, u.pos, s.range + s.r):
 				if absf(angle_difference(u.aim, (b.pos - u.pos).angle())) < 0.55:
@@ -2753,7 +2766,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			elif not ramp.is_empty():
 				u.heat = minf(ramp.max, u.heat + ramp.step * DT)
 			u.firing = true
-			_hurt_bug(foe, unit_stat(u, "dmg") * (1.0 + u.heat) * (1.0 + focus(u, s, foe)) * D.edge(s, D.BUGS[foe.kind].weight) * DT, DT)
+			_hurt_bug(foe, unit_stat(u, "dmg") * (1.0 + u.aura_rate) * (1.0 + u.heat) * (1.0 + focus(u, s, foe)) * D.edge(s, D.BUGS[foe.kind].weight) * DT, DT)
 			_provoke(foe, u.id)
 		_:
 			if u.cd > 0.0:

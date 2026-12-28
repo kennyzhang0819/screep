@@ -25,12 +25,20 @@ impl Side {
 
     fn rate_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
-        let v = k.rate * (1.0 + 0.0 + u.aura_rate + 0.0);
+        let v = k.rate * (1.0 + 0.0 + u.aura_rate + 0.0 + self.gang(i, k));
         if u.stim > 0.0 {
             v * (1.0 + k.spell(Spell::Stim).map_or(0.0, |a| a.rate))
         } else {
             v
         }
+    }
+
+    /// How much faster it attacks for every ally who has just hit the same enemy.
+    fn gang(&self, i: usize, k: &Kind) -> f64 {
+        let target = self.all[i].target;
+        let Some((rate, most)) = k.gang.filter(|_| target != NONE) else { return 0.0 };
+        let n = self.units.iter().filter(|&&v| v != i && self.all[v].target == target && self.all[v].cd > 0.0).count();
+        minf(most, rate * n as f64)
     }
 
     /// Whether a unit's mode pins it to its spot.
@@ -426,7 +434,7 @@ impl Side {
         match k.role {
             Role::Cone => {
                 self.all[i].firing = true;
-                let dps = self.dmg_of(i, k);
+                let dps = self.dmg_of(i, k) * (1.0 + self.all[i].aura_rate);
                 let (pos, aim) = (self.all[i].pos, self.all[i].aim);
                 for j in self.within(c, Some(k), pos, k.range + k.r) {
                     let b = &self.shades[j];
@@ -450,7 +458,7 @@ impl Side {
                 }
                 u.firing = true;
                 let heat = u.heat;
-                let dmg = self.dmg_of(i, k) * (1.0 + heat) * (1.0 + self.focus(i, k, light)) * k.edge(light) * DT;
+                let dmg = self.dmg_of(i, k) * (1.0 + self.all[i].aura_rate) * (1.0 + heat) * (1.0 + self.focus(i, k, light)) * k.edge(light) * DT;
                 self.hurt(c, f, dmg, DT);
                 return;
             }

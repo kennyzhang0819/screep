@@ -517,7 +517,7 @@
     },
     "elder_bloom": {
       "name": "Elder Bloom",
-      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. Other plants within {passive.aura.radius} tiles: +{passive.aura.dmg%} damage.",
+      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. All other plants: +{passive.aura.dmg%} damage until it dies.",
       "emoji": "💐",
       "color": "ec4899",
       "tier": 1,
@@ -532,9 +532,9 @@
       "splash": 1.4,
       "passive": {
         "aura": {
-          "radius": 5,
+          "army": true,
           "for": "plants",
-          "dmg": 0.3
+          "dmg": 0.6
         }
       },
       "ability": {
@@ -550,13 +550,13 @@
     },
     "canopy_ark": {
       "name": "Canopy Ark",
-      "desc": "Attacks {multi} enemies at once. Allies within {passive.canopy.radius} tiles: invisible. Other flyers within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s.",
+      "desc": "Attacks {multi} enemies at once. Allies within {passive.canopy.radius} tiles: invisible. All other flyers: +{passive.aura.rate%} attack speed until it dies. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🛸",
       "color": "0d9488",
       "tier": 1,
       "air": true,
-      "hp": 900,
-      "bark": 900,
+      "hp": 765,
+      "bark": 765,
       "dmg": 26,
       "rate": 1.2,
       "range": 7.0,
@@ -571,9 +571,9 @@
           "radius": 4.5
         },
         "aura": {
-          "radius": 5,
+          "army": true,
           "for": "air",
-          "rate": 0.3
+          "rate": 0.6
         }
       },
       "ability": {
