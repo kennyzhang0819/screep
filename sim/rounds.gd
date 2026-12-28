@@ -20,7 +20,8 @@ var waited := 0 # rounds since the tier was bought
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer until taken, whatever is rerolled
 var houses := {} # plot -> {kind, makes, level, parts, paid}: what stands there, and how many of its level are merged in it
-var bought := false # something, this round
+var bought := 0 # units, this round
+var copied := false # the last one bought, for less, this round
 var last := "" # the kind bought last
 var run := 0 # what tells this run from others
 var met: Array = [] # ids of the towns fought
@@ -38,7 +39,8 @@ func start(commander: String, game_seed: int) -> void:
 
 func _open() -> void:
 	copper += R.INCOME
-	bought = false
+	bought = 0
+	copied = false
 	_stock()
 
 
@@ -73,13 +75,13 @@ func _stock() -> void:
 	_repeat()
 
 
-func _on_offer(kind: String, free := false) -> Dictionary:
-	return {"kind": kind, "price": 0 if free else R.PRICE}
+func _on_offer(kind: String, price := R.PRICE) -> Dictionary:
+	return {"kind": kind, "price": price}
 
 
 func _repeat() -> void:
 	if who.has("repeats") and last != "" and not frozen(shop.size() - 1):
-		shop[-1] = _on_offer(last)
+		shop[-1] = _on_offer(last, R.PRICE if copied else mini(who.repeats, R.PRICE))
 
 
 func frozen(i: int) -> bool:
@@ -100,7 +102,7 @@ func slot(i: int) -> Dictionary:
 
 
 func reroll_cost() -> int:
-	return 0 if who.has("free_rolls") and not bought else R.REROLL
+	return 0 if bought < who.get("free_rolls", 0) else R.REROLL
 
 
 func reroll() -> bool:
@@ -158,7 +160,8 @@ func buy(i: int, plot: int) -> bool:
 	else:
 		gifts.remove_at(i - shop.size())
 	last = s.kind
-	bought = true
+	bought += 1
+	copied = copied or i == shop.size() - 1 and s.price < R.PRICE
 	_repeat()
 	if houses.has(plot):
 		_fuse(plot, 1, s.price)
@@ -202,16 +205,15 @@ func _fuse(plot: int, parts: int, paid: int) -> void:
 	var h: Dictionary = houses[plot]
 	h.parts += parts
 	h.paid += paid
+	if who.has("rewards"):
+		var pool := R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].tier == R.HOUSES[h.kind].tier)
+		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
 	if h.parts < R.merge(who):
 		events.append({"type": "part", "plot": plot})
 		return
 	h.level += 1
 	h.parts = 1
 	events.append({"type": "merge", "plot": plot})
-	if who.has("rewards"):
-		var up := mini(R.TIER_COST.size() + 1, R.HOUSES[h.kind].tier + 1)
-		var pool := R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].tier == up)
-		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], true))
 
 
 ## Puts the house on plot `from` on another. It merges with one of its kind and level there, and what
@@ -275,7 +277,7 @@ func settle(result: int, against: Dictionary) -> void:
 	elif result < 0:
 		losses += 1
 	if who.has("steals") and not against.get("houses", []).is_empty():
-		gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false)) + [_on_offer(against.houses[rng.randi_range(0, against.houses.size() - 1)].kind, true)]
+		gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false)) + [_on_offer(against.houses[rng.randi_range(0, against.houses.size() - 1)].kind, 0)]
 	if not over():
 		_next_round()
 

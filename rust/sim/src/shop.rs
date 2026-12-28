@@ -32,7 +32,8 @@ pub struct Run<'a> {
     gifts: Vec<Offer>,
     /// In the order they were put there, as a dictionary keeps them.
     pub houses: Vec<Built>,
-    bought: bool,
+    bought: i64,
+    copied: bool,
     last: Option<usize>,
     seed: i64,
     rng: Rng,
@@ -56,7 +57,7 @@ pub fn column_of(d: &Data, who: Option<&Who>, kind: usize) -> i64 {
         col = 0;
     }
     col = (col - (cols - who.map_or(cols * rows, |w| w.plots as i64) / rows)).max(0);
-    if who.is_some_and(|w| w.digs) {
+    if who.is_some_and(|w| w.digs.is_some()) {
         col.max(1)
     } else {
         col
@@ -78,7 +79,8 @@ impl<'a> Run<'a> {
             shop: vec![],
             gifts: vec![],
             houses: vec![],
-            bought: false,
+            bought: 0,
+            copied: false,
             last: None,
             seed,
             rng: Rng::new(seed as u64),
@@ -89,7 +91,8 @@ impl<'a> Run<'a> {
 
     fn open(&mut self) {
         self.copper += self.d.shop.income;
-        self.bought = false;
+        self.bought = 0;
+        self.copied = false;
         self.stock();
     }
 
@@ -110,8 +113,8 @@ impl<'a> Run<'a> {
     }
 
     fn repeat(&mut self) {
-        if let (true, Some(house)) = (self.who.repeats, self.last) {
-            *self.shop.last_mut().unwrap() = Some(Offer { house, price: self.d.shop.price });
+        if let (Some(price), Some(house)) = (self.who.repeats, self.last) {
+            *self.shop.last_mut().unwrap() = Some(Offer { house, price: if self.copied { self.d.shop.price } else { price.min(self.d.shop.price) } });
         }
     }
 
@@ -128,7 +131,7 @@ impl<'a> Run<'a> {
     }
 
     pub fn reroll_cost(&self) -> i64 {
-        if self.who.free_rolls && !self.bought {
+        if self.bought < self.who.free_rolls {
             0
         } else {
             self.d.shop.reroll
@@ -207,7 +210,8 @@ impl<'a> Run<'a> {
             self.gifts.remove(i - self.shop.len());
         }
         self.last = Some(s.house);
-        self.bought = true;
+        self.bought += 1;
+        self.copied |= i + 1 == self.shop.len() && s.price < self.d.shop.price;
         self.repeat();
         if self.at(plot).is_some() {
             self.fuse(plot, 1, s.price);
@@ -241,15 +245,13 @@ impl<'a> Run<'a> {
         let h = &mut self.houses[i];
         h.parts += parts;
         h.paid += paid;
-        if h.parts < self.who.merge {
-            return;
-        }
-        h.level += 1;
-        h.parts = 1;
         let tier = self.d.pool[h.house].tier;
+        if h.parts >= self.who.merge {
+            h.level += 1;
+            h.parts = 1;
+        }
         if self.who.rewards {
-            let up = (self.d.shop.tier_cost.len() as i64 + 1).min(tier + 1);
-            let gift = self.draw(|t| t == up, 0);
+            let gift = self.draw(|t| t == tier, 0);
             self.gifts.push(gift);
         }
     }

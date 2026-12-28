@@ -59,7 +59,17 @@ A commander is one rule that bends one part of the game: shop, money, grid, merg
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop, and not tie its commander to one faction.
 
-**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
+**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Some are numbers:
+
+| Word | Value |
+|---|---|
+| `repeats` | what the first copy costs in a round; more of them cost `PRICE` |
+| `free_rolls` | how many units may be bought in a round before rerolls cost |
+| `line` | the damage a full row or column adds; whoever is in both has it twice |
+| `digs` | how much more health and damage those behind the enemy have |
+| `brood` | how many times light units spawn (`units`), and how much more damage they deal (`dmg`) |
+
+`rewards` gives a unit for every merge, so two for the three that make a level. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
 **A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier, how many units it sends and their `might`. Buildings are shared between kinds (they are not drawn for now).
 

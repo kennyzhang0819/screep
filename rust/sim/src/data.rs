@@ -257,13 +257,13 @@ pub struct Who {
     pub plots: usize,
     pub merge: i64, // houses of a level that make one of the next
     pub steals: bool,
-    pub repeats: bool,
-    pub free_rolls: bool,
+    pub repeats: Option<i64>, // what the last one bought costs again, once a round
+    pub free_rolls: i64, // units bought in a round until rerolls cost
     pub rewards: bool,
     pub hoard: i64,
-    pub line: Option<f64>,
-    pub digs: bool,
-    pub brood: Option<(f64, f64)>, // units, hp
+    pub line: Option<f64>, // for every full line
+    pub digs: Option<f64>, // how much more health and damage they have there
+    pub brood: Option<(f64, f64)>, // units, how much more damage
     pub dig_in: Option<(f64, f64)>, // after, cut
     pub husks: Option<Husks>,
 }
@@ -654,9 +654,9 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
 
 fn who_of(c: &Dict, r: &Rules) -> Result<Who, String> {
     let mut d = Reader::new(c, "");
-    let mut w = Who { steals: d.get("steals").is_some(), repeats: d.get("repeats").is_some(), free_rolls: d.get("free_rolls").is_some(), rewards: d.get("rewards").is_some(), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.get("digs").is_some(), brood: None, dig_in: None, husks: None };
+    let mut w = Who { steals: d.get("steals").is_some(), repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, rewards: d.get("rewards").is_some(), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
-        w.brood = Some((b.must("units")?, b.must("hp")?));
+        w.brood = Some((b.must("units")?, b.must("dmg")?));
         b.done(&[])?;
     }
     if let Some(mut b) = d.part("dig_in", "dig_in.")? {

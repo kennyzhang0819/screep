@@ -68,7 +68,7 @@ def reshop(at, rng):
     p = os.path.join(at, "data", "rounds", "commanders.json")
     who = json.load(open(p, encoding="utf-8"))
     for c in who.values():
-        for k, v in (("steals", True), ("repeats", True), ("free_rolls", True), ("rewards", True), ("hoard", rng.randint(2, 9)), ("line", 0.35)):
+        for k, v in (("steals", True), ("repeats", rng.randint(1, 3)), ("free_rolls", rng.randint(1, 3)), ("rewards", True), ("hoard", rng.randint(2, 9)), ("line", 0.35)):
             if rng.random() < 0.3:
                 c.setdefault(k, v)
     json.dump(who, open(p, "w", encoding="utf-8"))

@@ -82,7 +82,7 @@ impl Plan {
             let (mut best, mut most) = (None, 0.0);
             for i in 0..run.slots() {
                 let Some(s) = run.slot(i).filter(|s| s.price <= purse.max(0)) else { continue };
-                let w = self.wants(run, s.house) * if s.price > 0 { 1.0 } else { 3.0 };
+                let w = self.wants(run, s.house) * if s.price > 0 { run.d.shop.price as f64 / s.price as f64 } else { 3.0 };
                 if w > most && run.no_room(i).is_some_and(|full| !full || self.worst(run, s.house).is_some()) {
                     most = w;
                     best = Some((i, s.house));
@@ -206,7 +206,7 @@ impl Yard {
         let wide = self.pack.len() / rows;
         let row: Vec<bool> = (0..rows).map(|r| wide == cols && (0..wide).all(|c| self.pack[c * rows + r] >= 0)).collect();
         let col: Vec<bool> = (0..wide).map(|c| (0..rows).all(|r| self.pack[c * rows + r] >= 0)).collect();
-        (0..self.pack.len()).filter(|&k| self.pack[k] >= 0 && (row[k % rows] || col[k / rows])).fold(0.0, |sum, k| sum + self.worth[k] as f64 * line)
+        (0..self.pack.len()).filter(|&k| self.pack[k] >= 0).fold(0.0, |sum, k| sum + self.worth[k] as f64 * line * (row[k % rows] as i64 + col[k / rows] as i64) as f64)
     }
 }
 

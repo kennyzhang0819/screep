@@ -54,11 +54,11 @@ class Game:
         return [(h["makes"], int(h["level"]), self.copper(h["makes"], int(h["level"]), int(h.get("parts", 1))), sum(packs.get(q) == packs[int(h["plot"])] for q in self.beside(int(h["plot"]))), int(h["plot"])) for h in town["houses"]]
 
     def lined(self, plots):
-        """The plots that are in a row or a column without a gap."""
-        plots, out = set(plots), set()
+        """In how many rows and columns without a gap each plot is, for those that are in any."""
+        plots, out = set(plots), {}
         for line in [[c * self.rows + r for r in range(self.rows)] for c in range(self.cols)] + [[c * self.rows + r for c in range(self.cols)] for r in range(self.rows)]:
             if plots.issuperset(line):
-                out.update(line)
+                out.update((p, out.get(p, 0) + 1) for p in line)
         return out
 
     def worth_of(self, town):
@@ -111,7 +111,7 @@ class Model:
         who, houses = town["who"], g.houses(town)
         size = g.size(copper or g.worth_of(town))
         rule = at.get(("rule", who), -1)
-        lined = g.lined(int(h["plot"]) for h in town["houses"]) if rule >= 0 else ()
+        lined = g.lined(int(h["plot"]) for h in town["houses"]) if rule >= 0 else {}
         for k, l, c, n, p in houses:
             kind, col = g.kinds[k], p // g.rows
             terms = [(at[("item", kind["base"])], 1.0), (at[("grow", kind["base"])], size)]
@@ -127,9 +127,9 @@ class Model:
                 terms.append((at["off"], float(abs(col - kind["column"]))))
             if rule >= 0:
                 terms.append((rule, 1.0))
-                for side, there in (("light", kind["stats"].get("weight") == "light"), ("far", kind["column"] < g.cols - 1), ("back", col == 0), ("front", col == g.cols - 1), ("line", p in lined)):
+                for side, there in (("light", kind["stats"].get("weight") == "light"), ("far", kind["column"] < g.cols - 1), ("back", col == 0), ("front", col == g.cols - 1), ("line", lined.get(p, 0))):
                     if there:
-                        terms.append((at[("when", who, side)], 1.0))
+                        terms.append((at[("when", who, side)], float(there)))
             out.append((float(c), terms))
         hero = at.get(("hero", who), -1) if town.get("hero") else -1
         return out, [(hero, 1.0), (at["grows"], size)] if hero >= 0 else None
