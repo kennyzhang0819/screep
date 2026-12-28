@@ -118,7 +118,8 @@ static func gait(kind: String, id: int, time: float, speed: float) -> float:
 ## Which animation of a rich sheet a body shows, and its frame. `o`: face, ready (the sim's wind-up
 ## share), walking, busy (holding aim between shots), loop (streaming or healing), sieged, time, speed, turn (how far
 ## it is from its plain form to its other one while it changes over), load (how far a slow gun has reloaded),
-## rush (how many times its speed it charges with, 0 when it does not).
+## rush (how many times its speed it charges with, 0 when it does not), call (how far it is through letting somebody out,
+## below 0 when it is not).
 func clip(kind: String, id: int, o: Dictionary) -> Array:
 	var pre: bool = o.get("sieged", false) and Rich.count(kind, "s_idle") > 0
 	var aim := Rich.aim(o.face)
@@ -133,6 +134,9 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 		if turning > 0:
 			return ["set", mini(turning - 1, int(turn * turning))]
 		pre = turn > 0.5 and Rich.count(kind, "s_idle") > 0
+	var call: float = o.get("call", -1.0)
+	if call >= 0.0 and not pre and Rich.count(kind, "call") > 0:
+		return ["call", int(call * Rich.count(kind, "call"))]
 	if _act.has(id):
 		var t: float = _act[id].t
 		var draw := _clip(kind, "wind", aim, pre) if t < 0.0 else []

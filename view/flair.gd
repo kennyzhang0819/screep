@@ -251,7 +251,7 @@ func event(e: Dictionary) -> bool:
 				dust((v.px(e.from) as Vector2).lerp(at, i / 12.0), "ice", 1, 30.0, {"life": 0.6, "delay": i * 0.015})
 			return true
 		"hatch":
-			var col := "cyan" if e.kind == "creeper_nest" else "gold"
+			var col := "cyan" if e.kind in ["creeper_nest", "seed_gate"] else "gold"
 			_fxs("pop", v.px(e.pos), 0.28, {"name": col})
 			dust(v.px(e.pos), col, 16, 170.0, {"life": 0.6, "g": 380.0, "lift": -120.0})
 			return true
@@ -669,8 +669,8 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 	if u.air:
 		var fuel := _jet(u.kind)
 		if Rich.has_point(u.kind, "jet_tip"):
-			# Jets push, so their flame trails behind; a cruiser has three nozzles.
-			if randf() < (40.0 if u.kind == "cruiser" else 20.0) * dt * room:
+			# Jets push, so their flame trails behind, but not of one that hangs in its place; a cruiser has three nozzles.
+			if not u.moded and randf() < (40.0 if u.kind == "cruiser" else 20.0) * dt * room:
 				var jet := c + Rich.point(u.kind, "jet_tip", u.face) + Vector2(0, (randi() % 3 - 1) * 5 * T if u.kind == "cruiser" else 0.0)
 				dust(jet, _jet(u.kind, "fire"), 1, 90.0, {"dir": PI if back < 0 else 0.0, "cone": 0.5, "life": 0.35, "wide": 2.0})
 		elif fuel != "" and randf() < 16.0 * dt * room:

@@ -72,6 +72,8 @@ const SNAP := 2.5 # tiles from the pointer a single target is caught at
 const SNAP_PX := 48.0 # and HUD units, for when the map is small
 const TOUCH_PX := 11.0 # HUD units round a body a click still hits
 const SLOW_GUN := 0.5 # shots a second up to which a gun shows how it reloads
+const CALL_OPEN := 0.6 # seconds a gate takes to open before somebody steps out
+const CALL := 1.1 # and until it is shut again
 const NO_PLATE := ["burrow", "latch", "land", "defend", "phase", "watch"] # modes that need no footing under the unit
 const DIRT := Color("8a6a4a")
 const BARK := Color("38bdf8")
@@ -1975,7 +1977,7 @@ func _draw_bars(air: bool) -> void:
 		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
 		var d := _unit_dims(u)
-		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (_size(u) - 0.5) + 2 * _bar + Rich.head(u.get("look", u.kind)))
+		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (_size(u) - 0.5) + 2 * _bar + Rich.head(u.get("look", u.kind), _turned(u) > 0.5))
 		var k: float = u.hp / u.max_hp
 		if _barred(u):
 			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
@@ -2271,6 +2273,15 @@ func _reloaded(u: Dictionary, s: Dictionary) -> float:
 	return clampf(1.0 - u.cd * sim.unit_stat(u, "rate"), 0.01, 1.0)
 
 
+## How far a gate is through letting somebody out, below 0 while it is shut: it opens before they are there.
+func _calling(u: Dictionary, s: Dictionary) -> float:
+	var every: float = s.get("passive", {}).get("spawn", {}).get("every", 0.0)
+	if every <= 0.0 or u.lay_cd <= 0.0:
+		return -1.0
+	var t: float = CALL_OPEN + (every - u.lay_cd if u.lay_cd > every * 0.5 else -u.lay_cd)
+	return t / CALL if t >= 0.0 and t < CALL else -1.0
+
+
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if not _on_screen(u):
 		return
@@ -2313,7 +2324,7 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if Rich.has(u.kind):
 		var art: String = u.get("look", u.kind) # another set of sprites it wears for now
 		var k := anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
-			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed,
+			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed, "call": _calling(u, s),
 			"rush": s.get("passive", {}).get("charge", {}).get("speed", 0.0) if u.dash > 0.0 else 0.0})
 		if u.veil > 0.0:
 			Rich.draw(self, art, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))

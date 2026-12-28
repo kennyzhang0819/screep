@@ -83,6 +83,8 @@ For all of them:
 | `beast_dragon.py`, `beast_dragon_forms.py` | the Dragon, drawn at its final size: the wings spread and fold at their joints, trunk and plates are drawn once and moved |
 | `beast_rhino.py`, `beast_rhino_relief.py` | the Rhino, drawn at its final size: back, skull, club and locks are drawn once and only moved, the legs are one relief with the trunk |
 | `beast_titan.py` | the Titan, drawn at the size he has in the game: parts drawn once and stamped, so that only the pose changes. Its brushes for angular pieces (slabs, tufts, cracks) are in `beast_titan_brush.py` |
+| `unit_ambulance.py`, `unit_bomber.py`, `unit_flyer_plates.py` | two flyers drawn at their final size, and their plates, jets and muzzle fire. What turns (wings, jets, the great gun) is drawn from its corners at a few fixed tilts |
+| `unit_seed_gate.py` | the Seed Gate, drawn at its final size: husks, door and wings are the same parts shut and open |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
 | `missions.py` | what only missions need: bases, the Lantern, beacons, pods, the Bell and the Gravemaw |
 | `missions_more.py` | three of the great halls, the icons of rolls, and the lamps by the stairs |
@@ -98,8 +100,8 @@ ASCII patches: each ramp passed to `g` owns a block of six letters in turn, `012
 ## Files
 
 - `<kind>.png`: a square cut of the first frame, for icons. `<kind>_sheet.png`: every frame in a row.
-- `<module>.json`: per kind the canvas, the cell, where each animation starts and how long it is, and where shots leave (`tip`; `aims`, one per gun angle; `s_tip` in its second mode), from the canvas centre.
-- Animations: `idle`, `walk`, `run` (a charge, for who has one: the Rhino), `wind` (the wind-up), `hit` (blow or shot, 3 frames), `rest`, `hold` (aiming between shots), `loop` (streaming, healing). `set` is the change from the plain form to the other one (sieging, digging in, unfolding), played backwards on the way back; nothing round a unit counts it down. A slow gun (two seconds a shot or more) shows its reload with `wind`, if that has four frames. A name ending `@0`..`@4` is aimed at -60, -30, 0, 30 or 60 degrees. `s_idle`, `s_wind`, `s_hit` are its second mode (sieged, burrowed). A missing one falls back to `idle`.
+- `<module>.json`: per kind the canvas, the cell, where each animation starts and how long it is, and where shots leave (`tip`; `aims`, one per gun angle; `s_tip` in its second mode), from the canvas centre. `up` is how far a kind stands out over its canvas, `s_up` in its second mode: bars go above that.
+- Animations: `idle`, `walk`, `run` (a charge, for who has one: the Rhino), `wind` (the wind-up), `hit` (blow or shot, 3 frames), `rest`, `hold` (aiming between shots), `loop` (streaming, healing). `set` is the change from the plain form to the other one (sieging, digging in, unfolding), played backwards on the way back; nothing round a unit counts it down. `call` is a gate that opens, lets somebody out and shuts (`_calling` in `view/squad_view.gd` starts it before they are there). A slow gun (two seconds a shot or more) shows its reload with `wind`, if that has four frames. A name ending `@0`..`@4` is aimed at -60, -30, 0, 30 or 60 degrees. `s_idle`, `s_wind`, `s_hit` are its second mode (sieged, burrowed). A missing one falls back to `idle`.
 - `fx/*.png` with `fx/<module>.json`: rows are materials or nine directions (straight up to straight down), columns are frames. A module's sheet names must be its own (`shot_beasts`, not `shot`).
 
 ## In the game

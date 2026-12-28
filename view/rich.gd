@@ -95,9 +95,12 @@ static func dims(kind: String) -> Vector2:
 	return Vector2.ONE * float(_info[art(kind)].n) * T
 
 
-## How far a kind stands out over its canvas, in board units: its bars and marks go above that.
-static func head(kind: String) -> float:
-	return float(_info[art(kind)].get("up", 0.0)) * T if has(kind) else 0.0
+## How far a kind stands out over its canvas, in board units, `sieged` in its other form: its bars and marks go above that.
+static func head(kind: String, sieged := false) -> float:
+	if not has(kind):
+		return 0.0
+	var i: Dictionary = _info[art(kind)]
+	return float(i.s_up if sieged and i.has("s_up") else i.get("up", 0.0)) * T
 
 
 ## How many times its first drawing a kind is made (tools/pixel/rich/sizes.py): big ones move slower.
