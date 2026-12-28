@@ -63,7 +63,7 @@
 	"eagle": {"house": "nurse_comb", "units": 2, "might": 0.75, "says": "Slow flyer. Hits groups from very far away and stuns them briefly."},
 	"gobbler": {"house": "kennel", "units": 6, "might": 1.1, "says": "Fast melee fighter. Scares away enemies around it."},
 	"dragon": {"house": "great_den", "units": 1, "might": 0.45, "says": "Huge flyer that burns all enemies in front of it. Calls meteors on groups."},
-	"titan": {"house": "great_den", "units": 1, "might": 1.7, "says": "Sleeps until half of your units are gone, then comes up behind the enemy. Stuns groups."},
+	"titan": {"house": "great_den", "units": 1, "might": 1.7, "says": "Sleeps until half your units are gone, then attacks from behind. Stuns groups."},
 	"brood_egg": {"house": "great_den", "units": 1, "might": 1.0, "says": "Hatches into random beasts of any tier you have reached, soon after the fight begins."},
 	"flesh_tailor": {"house": "nurse_comb", "units": 2, "might": 0.75, "says": "Ranged support. Sews your dead onto your toughest unit: more health and damage."},
 	"devourer": {"house": "puffer_pit", "units": 2, "might": 0.42, "says": "Eats light enemies whole, and armored ones that are badly hurt. Heals itself with each."}
