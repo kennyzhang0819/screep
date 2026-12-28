@@ -8,7 +8,7 @@ WHO = {"lab_plain": 16, "night_agent": 16, "copyvine": 16, "grease_monk": 16, "a
 
 def town(rng, who, kinds, n, levels, i):
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 9, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
+    return {"v": 10, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
             "houses": [{"plot": p, "kind": k, "makes": k, "level": rng.choice(levels)} for p in plots for k in [rng.choice(kinds)]]}
 
 
@@ -18,9 +18,12 @@ def main():
         n = rng.choice([1, 2, 3, 4, 5, 6, 8, 16] if i % 4 else [1, 2, 3])
         levels = rng.choice([[1], [1], [1, 1, 2], [1, 2, 3]] if n < 8 else [[1], [1], [1, 1, 1, 2]])
         few = rng.sample(kinds, rng.randint(1, 3)) if rng.random() < 0.5 else kinds
+        theirs = kinds
+        if i % 8 == 5:  # some who cannot be hit: these fights go to the clock, or to a clearing away
+            few, theirs = [[k for k in kinds if k in some] or kinds for some in (("guard", "wolf", "bear", "buggy", "sapper"), ("bat", "storm_lotus", "guard"))]
         whos = [rng.choice(list(WHO)) for _ in "ab"]
         print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": town(rng, whos[0], few, n, levels, i),
-                          "b": town(rng, whos[1], kinds, max(1, n + rng.randint(-1, 1)), levels, i)}))
+                          "b": town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i)}))
 
 
 main()

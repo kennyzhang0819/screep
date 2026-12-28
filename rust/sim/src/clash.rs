@@ -11,12 +11,13 @@ pub struct Clash {
     pub land: Land,
     pub tick: i64,
     pub decided: bool,
+    stopped: i64, // ticks the clock stood still
     pub result: i32, // for the left side: 1 won, -1 lost, 0 a draw
 }
 
 impl Clash {
     pub fn open(d: &Data, left: &Town, right: &Town, game_seed: u64) -> Clash {
-        let mut c = Clash { sides: [Side::new(0, game_seed), Side::new(1, game_seed)], land: Land::new(d), tick: 0, decided: false, result: 0 };
+        let mut c = Clash { sides: [Side::new(0, game_seed), Side::new(1, game_seed)], land: Land::new(d), tick: 0, stopped: 0, decided: false, result: 0 };
         c.sides[0].settle_in(d, &c.land, left, right);
         c.sides[1].settle_in(d, &c.land, right, left);
         c.watch();
@@ -42,7 +43,7 @@ impl Clash {
     }
 
     pub fn left(&self) -> f64 {
-        (R::FIGHT - self.tick as f64 / R::TICK_HZ as f64).max(0.0)
+        (R::FIGHT - (self.tick - self.stopped) as f64 / R::TICK_HZ as f64).max(0.0)
     }
 
     pub fn step(&mut self, d: &Data) {
@@ -60,7 +61,7 @@ impl Clash {
         self.each(|s, other, land| {
             s.fill_buckets(land);
             s.wear_off();
-            s.act_by_themselves(d, land);
+            s.act_by_themselves(d, land, other);
             s.passives(d);
             s.move_units(d, land, other);
         });
@@ -77,22 +78,23 @@ impl Clash {
         });
         self.each(|s, _, _| s.reap());
         self.each(|s, other, _| s.forget(other));
-        self.judge();
+        self.judge(d);
     }
 
-    fn judge(&mut self) {
-        let [a, b] = &self.sides;
-        let by_health = signf(a.share() - b.share());
+    fn judge(&mut self, d: &Data) {
+        let [a, b] = &mut self.sides;
+        if a.routed() != b.routed() && (self.stopped as f64) < R::CLEARING * R::TICK_HZ as f64 {
+            self.stopped += 1;
+        }
+        let out = self.left() <= 0.0;
+        let [a, b] = &mut self.sides;
         let (x, y) = (a.stands(), b.stands());
-        self.result = if x && y {
-            if self.left() > 0.0 {
-                return;
-            }
-            by_health
-        } else if x != y {
+        self.result = if !x || !y {
             x as i32 - y as i32
+        } else if out || self.tick % R::TICK_HZ == 0 && !a.can_harm(d, b) && !b.can_harm(d, a) {
+            signf(a.share() - b.share())
         } else {
-            by_health
+            return;
         };
         self.decided = true;
     }

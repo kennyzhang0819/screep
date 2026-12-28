@@ -38,7 +38,6 @@ pub struct Unit {
     pub kind: usize,
     pub rank: i64,
     pub plot: usize,
-    pub kin: f64,
     pub pos: V2,
     pub was: V2,
     pub last: V2,
@@ -177,6 +176,7 @@ pub struct Side {
     /// Something the port has no rule for came up: the fight is no result.
     pub astray: Option<String>,
     pace: f64,
+    routed: (i64, bool), // the tick it was last looked at, and what was seen
     bucket: Chains,
     s: Scratch,
 }
@@ -203,6 +203,7 @@ impl Side {
             whole: 0.0,
             astray: None,
             pace: INF,
+            routed: (-1, false),
             bucket: Chains::default(),
             s: Scratch::default(),
         }
@@ -249,23 +250,8 @@ impl Side {
             at = v2(if self.seat == 1 { R::DUG } else { land.w as f64 - R::DUG }, at.y as f64);
         }
         let apart = minf(k.r * R::APART, maxf(0.0, R::PLOT / 2.0 - k.r) / maxf(1.0, (n - 1) as f64).sqrt());
-        let mut beside = vec![];
-        if i % rows > 0 {
-            beside.push(i - 1);
-        }
-        if i % rows < rows - 1 {
-            beside.push(i + 1);
-        }
-        if i >= rows {
-            beside.push(i - rows);
-        }
-        if i < rows * (cols - 1) {
-            beside.push(i + rows);
-        }
-        let near = beside.iter().filter(|&&j| town.at(j).is_some_and(|o| d.houses[&o.kind].pack == house.pack)).count();
-        let kin = R::KIN * near as f64;
         let full = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) || (0..cols).all(|c| town.at(c * rows + i % rows).is_some());
-        let more = kin + town.who.line.filter(|_| full).unwrap_or(0.0);
+        let more = town.who.line.filter(|_| full).unwrap_or(0.0);
         // Whoever comes from no house of his own is as strong as ever.
         let power = d.houses.get(&k.name).map_or(1.0, |h| h.might) * R::LEVEL_MULT.powf((h.level - 1) as f64);
         for j in 0..n {
@@ -273,7 +259,7 @@ impl Side {
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
             // Where it would have been dropped does not matter, but that it was thrown for does.
             let spot = to + V2 { x: self.rng.randf_range(-0.6, 0.6), y: self.rng.randf_range(-0.6, 0.6) };
-            let hp = k.hp * (power * (1.0 + 0.0)) * ((1.0 + kin) * brood.map_or(1.0, |b| b.1));
+            let hp = k.hp * (power * (1.0 + 0.0)) * brood.map_or(1.0, |b| b.1);
             let bark = k.bark * power;
             self.units.push(self.all.len());
             self.all.push(Unit {
@@ -281,7 +267,6 @@ impl Side {
                 kind: h.makes,
                 rank: h.level,
                 plot: i,
-                kin,
                 pos: to,
                 was: to,
                 last: to,
@@ -385,7 +370,7 @@ impl Side {
     // --- what units do by themselves ---
 
     /// Auto.act: whoever stands idle sets out again.
-    pub fn act_by_themselves(&mut self, d: &Data, land: &Land) {
+    pub fn act_by_themselves(&mut self, d: &Data, land: &Land, other: &mut Side) {
         for n in 0..self.units.len() {
             let u = &self.all[self.units[n]];
             if (self.tick + u.id) % R::THINK as i64 != 0 || u.hp <= 0.0 {
@@ -398,7 +383,7 @@ impl Side {
                 self.astray = Some(format!("{} stands in the rock at {:?}", u.id, u.pos));
             }
             if u.order == Order::Stop {
-                let at = self.goal(d, land, u);
+                let at = self.goal(d, land, u, other);
                 let at = if air { at } else { land.room_point(at) };
                 let u = &mut self.all[self.units[n]];
                 u.trail = None;
@@ -412,7 +397,7 @@ impl Side {
         }
     }
 
-    fn goal(&self, d: &Data, land: &Land, u: &Unit) -> V2 {
+    fn goal(&self, d: &Data, land: &Land, u: &Unit, other: &mut Side) -> V2 {
         if self.marching {
             return v2(land.w as f64 / 2.0, u.pos.y as f64);
         }
@@ -421,10 +406,21 @@ impl Side {
         let mut least = INF;
         for &i in &self.bugs {
             let b = &self.shades[i];
-            let far = b.pos.distance_squared_to(u.pos) + if k.can_hit(d.kinds[b.kind].air) { 0.0 } else { 1e6 };
+            let far = b.pos.distance_squared_to(u.pos) + if k.can_hit(d.kinds[b.kind].air) || other.routed() { 0.0 } else { 1e6 };
             if far < least {
                 least = far;
                 best = b.pos;
+            }
+        }
+        if least >= 1e6 {
+            // Nobody in sight whom it can hit: it goes and looks for those who hide.
+            for &i in &other.units {
+                let x = &other.all[i];
+                let far = x.pos.distance_squared_to(u.pos);
+                if far < least && k.can_hit(d.kinds[x.kind].air) {
+                    least = far;
+                    best = x.pos;
+                }
             }
         }
         best
@@ -481,7 +477,7 @@ impl Side {
         u.cd -= DT;
         u.walking = false;
         u.push = 1.0;
-        let foe = self.unit_target(d, land, i, k);
+        let foe = self.unit_target(d, land, other, i, k);
         if let Some(f) = foe {
             let b = &self.shades[f];
             let (at, wide) = (b.pos, d.kinds[b.kind].r);
@@ -547,7 +543,7 @@ impl Side {
 
     fn fire_walking(&mut self, d: &Data, land: &Land, other: &mut Side, i: usize) {
         let k = &d.kinds[self.all[i].kind];
-        let Some(f) = self.unit_target(d, land, i, k) else { return };
+        let Some(f) = self.unit_target(d, land, other, i, k) else { return };
         let b = &self.shades[f];
         let u = &mut self.all[i];
         if u.pos.distance_to(b.pos) - k.r - d.kinds[b.kind].r > k.range + 0.0 {
@@ -562,7 +558,7 @@ impl Side {
     }
 
     /// Whom a unit fights, by the rules of StarCraft II (sim/clash_side.gd).
-    fn unit_target(&mut self, d: &Data, land: &Land, i: usize, k: &Kind) -> Option<usize> {
+    fn unit_target(&mut self, d: &Data, land: &Land, other: &mut Side, i: usize, k: &Kind) -> Option<usize> {
         let u = &self.all[i];
         let span = k.range + k.r;
         let least = 0.0;
@@ -590,7 +586,7 @@ impl Side {
         let at = u.pos;
         let mut best = foe;
         let mut near_by = INF;
-        let able = [k.can_hit(false), k.can_hit(true)];
+        let able = [k.can_hit(false), k.can_hit(true) || other.routed()];
         self.near(d, land, at, sight, |j, b| {
             let e = &d.kinds[b.kind];
             if !able[e.air as usize] {
@@ -630,10 +626,11 @@ impl Side {
         if let Some(width) = k.line {
             let span = k.range + k.r;
             let end = pos + V2::from_angle(aim).mul(span);
+            let low = k.ground_only && !other.routed(); // _low
             let mut hit = vec![];
             self.near(d, land, (pos + end).div(2.0), span / 2.0 + 0.5, |j, b| {
                 let e = &d.kinds[b.kind];
-                if !(k.ground_only && e.air) && closest_on(b.pos, pos, end).distance_to(b.pos) <= width + e.r {
+                if !(low && e.air) && closest_on(b.pos, pos, end).distance_to(b.pos) <= width + e.r {
                     hit.push((j, e.light));
                 }
             });
@@ -750,10 +747,11 @@ impl Side {
                 self.tell(|| Event::Hit { kind, pos, dir });
             }
             if s.bounce > 0 {
+                let low = k.ground_only && !other.routed();
                 let (mut next, mut bd) = (NONE, INF);
                 self.near(d, land, s.to, R::BOUNCE_RANGE, |j, b| {
                     let far = b.pos.distance_to(s.to);
-                    if !(k.ground_only && d.kinds[b.kind].air) && far < bd && !s.been.contains(&(j as i32)) {
+                    if !(low && d.kinds[b.kind].air) && far < bd && !s.been.contains(&(j as i32)) {
                         bd = far;
                         next = j as i32;
                     }
@@ -1212,7 +1210,24 @@ impl Side {
         }
     }
 
-    /// Whether anybody is left who fights.
+    /// Whether nobody with a weapon is left. It is looked at once a tick, when somebody first asks.
+    pub fn routed(&mut self) -> bool {
+        if self.routed.0 != self.tick {
+            self.routed = (self.tick, !self.stands());
+        }
+        self.routed.1
+    }
+
+    /// Whether anybody here can hurt anything the other side has left.
+    pub fn can_harm(&self, d: &Data, other: &mut Side) -> bool {
+        let there: Vec<bool> = other.units.iter().map(|&i| &other.all[i]).filter(|x| x.hp > 0.0).map(|x| d.kinds[x.kind].air).collect();
+        self.units.iter().any(|&i| {
+            let k = &d.kinds[self.all[i].kind];
+            other.routed() && !there.is_empty() || there.iter().any(|&air| k.can_hit(air))
+        })
+    }
+
+    /// Whether anybody is left. All who are ported have a weapon.
     pub fn stands(&self) -> bool {
         self.units.iter().any(|&i| self.all[i].hp > 0.0)
     }

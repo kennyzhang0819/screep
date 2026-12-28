@@ -12,18 +12,18 @@ macro_rules! numbers {
 }
 
 numbers! {
-    "rounds_defs" FIGHT = 45.0;
+    "rounds_defs" FIGHT = 60.0;
+    "rounds_defs" CLEARING = 45.0;
     "rounds_defs" COLS = 4.0;
     "rounds_defs" ROWS = 4.0;
     "rounds_defs" LEVEL_UNITS = 2.0;
     "rounds_defs" LEVEL_MULT = 1.6;
-    "rounds_defs" KIN = 0.25;
     "rounds_defs" PLOT = 4.0;
     "rounds_defs" EDGE = 8.0;
     "rounds_defs" MIDDLE = 9.5;
     "rounds_defs" SCAN = 5.0;
     "rounds_defs" DUG = 6.0;
-    "rounds_defs" VERSION = 9.0;
+    "rounds_defs" VERSION = 10.0;
     "clash_side" APART = 1.3;
     "squad_defs" ALLY_POWER = 1.3;
     "squad_defs" TURN = 17.4;
