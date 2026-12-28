@@ -102,8 +102,6 @@ class Devourer:
         top = Tool(DEV_SKULL, [self.hide_, BONE, self.eye, "red", self.shell], (3, 8), eye=(9, 4, "beast_big"))
         f.paint(jaw.at((round(h[0]), round(h[1]) + 1), dn))
         f.paint(top.at((round(h[0]), round(h[1])), up))
-        # tusks from the lower jaw, up past the snout
-        spike(f, on_head((h[0], h[1] + 1), dn, 14.5, 3), on_head((h[0], h[1] + 1), dn, 19.5, -7), 2.8)
         self.crown(f, h, 0, up)
         f.part(None)
 
