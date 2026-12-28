@@ -21,7 +21,7 @@ var scouts := 0 # bought so far
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer for a round, whatever is rerolled, or for as long as they are frozen
 var houses := {} # plot -> {kind, makes, level, parts, paid}: what stands there, and how many of its level are merged in it
-var bought := 0 # units, this round
+var rolled := 0 # rerolls, this round
 var copied := false # the last one bought, for less, this round
 var last := "" # the kind bought last
 var run := 0 # what tells this run from others
@@ -40,7 +40,7 @@ func start(commander: String, game_seed: int) -> void:
 
 func _open() -> void:
 	copper += R.INCOME
-	bought = 0
+	rolled = 0
 	copied = false
 	_stock()
 
@@ -103,13 +103,14 @@ func slot(i: int) -> Dictionary:
 
 
 func reroll_cost() -> int:
-	return 0 if bought < who.get("free_rolls", 0) else R.REROLL
+	return 0 if rolled < who.get("free_rolls", 0) else R.REROLL
 
 
 func reroll() -> bool:
 	if not _may() or copper < reroll_cost():
 		return false
 	copper -= reroll_cost()
+	rolled += 1
 	_stock()
 	return true
 
@@ -161,7 +162,6 @@ func buy(i: int, plot: int) -> bool:
 	if R.HOUSES[s.kind].get("scout", false):
 		scouts += 1
 		_grow(R.TIER_SCOUT)
-	bought += 1
 	copied = copied or i == shop.size() - 1 and s.price < R.PRICE
 	_repeat()
 	if houses.has(plot):

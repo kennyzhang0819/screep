@@ -373,13 +373,14 @@ func check_shop_rules() -> void:
 	expect(r.shop[-1].kind == "wolf" and r.shop[-1].price == R.COMMANDERS.copyvine.repeats, "and the next round again")
 	r.shop[-1] = {"kind": "bear", "price": R.PRICE}
 	expect(r.freeze(R.SHOP - 1) and get_one(r, "bulb") and r.shop[-1].kind == "bear", "unless he froze that slot")
-	r = a_run("grease_monk", 3)
-	expect(r.reroll() and r.reroll() and r.copper == 3, "Grease Monk rerolls for nothing")
-	r.copper = 50
+	r = a_run("grease_monk", 50)
 	for i in R.COMMANDERS.grease_monk.free_rolls:
-		expect(r.reroll_cost() == 0, "until he has bought enough")
 		get_one(r, "wolf")
-	expect(r.reroll_cost() == R.REROLL, "and pays from then on")
+		had = r.copper
+		expect(r.reroll_cost() == 0 and r.reroll() and r.copper == had, "Grease Monk's first rerolls of a round cost nothing, whatever he buys")
+	expect(r.reroll_cost() == R.REROLL and r.reroll() and r.copper == had - R.REROLL, "and those after them do")
+	r.settle(0, {})
+	expect(r.reroll_cost() == 0, "until the next round")
 	r = a_run("dragon", 10)
 	expect(r.town().hero, "the Dragon wakes for ten copper")
 	r.copper = 9

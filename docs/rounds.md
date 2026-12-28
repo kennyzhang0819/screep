@@ -66,7 +66,7 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 | Word | Value |
 |---|---|
 | `repeats` | what the first copy costs in a round; more of them cost `PRICE` |
-| `free_rolls` | how many units may be bought in a round before rerolls cost |
+| `free_rolls` | how many rerolls of a round cost nothing. They were free for as long as nothing was bought once: whoever can roll for ever finds whatever he wants, and there is nothing left to decide |
 | `line` | the damage a full row or column adds; whoever is in both has it twice |
 | `digs` | how much more health and damage those behind the enemy have |
 | `brood` | how many times light units spawn (`units`), and how much more damage they deal (`dmg`) |

@@ -280,7 +280,7 @@ pub struct Who {
     pub merge: i64, // houses of a level that make one of the next
     pub steals: bool,
     pub repeats: Option<i64>, // what the last one bought costs again, once a round
-    pub free_rolls: i64, // units bought in a round until rerolls cost
+    pub free_rolls: i64, // a round
     pub rewards: bool,
     pub hoard: i64,
     pub line: Option<f64>, // for every full line

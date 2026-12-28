@@ -33,7 +33,7 @@ pub struct Run<'a> {
     gifts: Vec<Offer>,
     /// In the order they were put there, as a dictionary keeps them.
     pub houses: Vec<Built>,
-    bought: i64,
+    rolled: i64,
     copied: bool,
     last: Option<usize>,
     seed: i64,
@@ -81,7 +81,7 @@ impl<'a> Run<'a> {
             shop: vec![],
             gifts: vec![],
             houses: vec![],
-            bought: 0,
+            rolled: 0,
             copied: false,
             last: None,
             seed,
@@ -93,7 +93,7 @@ impl<'a> Run<'a> {
 
     fn open(&mut self) {
         self.copper += self.d.shop.income;
-        self.bought = 0;
+        self.rolled = 0;
         self.copied = false;
         self.stock();
     }
@@ -133,7 +133,7 @@ impl<'a> Run<'a> {
     }
 
     pub fn reroll_cost(&self) -> i64 {
-        if self.bought < self.who.free_rolls {
+        if self.rolled < self.who.free_rolls {
             0
         } else {
             self.d.shop.reroll
@@ -143,6 +143,7 @@ impl<'a> Run<'a> {
     pub fn reroll(&mut self) {
         if self.copper >= self.reroll_cost() {
             self.copper -= self.reroll_cost();
+            self.rolled += 1;
             self.stock();
         }
     }
@@ -215,7 +216,6 @@ impl<'a> Run<'a> {
             self.scouts += 1;
             self.grow(self.d.shop.scout);
         }
-        self.bought += 1;
         self.copied |= i + 1 == self.shop.len() && s.price < self.d.shop.price;
         self.repeat();
         if self.at(plot).is_some() {
