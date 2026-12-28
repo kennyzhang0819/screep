@@ -26,7 +26,7 @@ What changes need it:
 | Numbers of the rules, as `LEVEL_MULT` or `SCAN`: `screep-fight . numbers` lists the 75 there are | nothing: they are read from the scripts each time, so a `whatif` or `sweep` over them is as fast |
 | A new key in the JSON of a unit, a house or a commander | whoever has it is refused by name, and the lab plays his fights in Godot, until it is ported |
 | Anything else in the scripts of a fight: the code, a constant that is not on that list, a number written as a sum | the lab plays everything in Godot until `check.py` has passed |
-| `PRICE`, `INCOME`, `REROLL`, `SHOP`, `TIER_COST`, `WINS`, `LIVES` | nothing: read each time |
+| `PRICE`, `INCOME`, `REROLL`, `SHOP`, `TIERS`, `TIER_STEP`, `TIER_ROUND`, `TIER_SCOUT`, `WINS`, `LIVES` | nothing: read each time |
 | The code of the shop (`rounds.gd`) or of the lab's player | the lab goes shopping in Godot until `check.py` has passed; the fights stay in Rust |
 | The scripted player (`rounds_bot.gd`) | nothing |
 

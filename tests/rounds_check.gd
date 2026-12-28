@@ -250,7 +250,10 @@ func could_be(t: Dictionary) -> bool:
 	var free: bool = who.has("steals") or who.has("rewards")
 	# Tiers that did not come by themselves took scouts, who sell for less than they cost.
 	var scouts := maxi(0, (int(t.tier) - 1) * R.TIER_STEP - (int(t.round) - 1) * R.TIER_ROUND) / R.TIER_SCOUT
-	var spent := scouts * (R.PRICE - R.PRICE / 2)
+	for h: Dictionary in t.houses:
+		if R.HOUSES[h.kind].get("scout", false):
+			scouts -= int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1)) # who still stands there is paid for below
+	var spent := maxi(0, scouts) * (R.PRICE - R.PRICE / 2)
 	for h: Dictionary in t.houses:
 		if R.HOUSES[h.kind].tier > t.tier and not free:
 			return false
