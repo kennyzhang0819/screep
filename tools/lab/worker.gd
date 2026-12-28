@@ -83,6 +83,7 @@ static func enlist_plain() -> void:
 	var defs: GDScript = R
 	if c.has("pool"): # he shops where nobody's pack is asked for
 		c.pool = defs.get("SHARED")
+	c.erase("pack") # all may have one
 	c.id = "rounds_" + PLAIN
 	R.COMMANDERS[PLAIN] = c
 

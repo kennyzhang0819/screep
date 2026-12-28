@@ -72,7 +72,7 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 			if sim.tick % 3 == 0:
 				for b: Dictionary in sim._low(sim.near(z.pos, z.radius)):
 					b.hush = sim.tick + 4
-					if not b.has("spell"):
+					if not b.has("spell") and not b.has("body"): # in a match its own side holds its fire (mission.gd)
 						b.spell = "hush"
 		"gourd":
 			var b: Dictionary = sim.find(z.target)
@@ -312,6 +312,8 @@ static func _ember(sim: RefCounted, u: Dictionary, e: Dictionary) -> void:
 				lit.erase(id)
 		var best := {}
 		for c: Dictionary in sim.near(u.pos, e.radius):
+			if c.has("body") and not c.body.has("rank"):
+				continue # in a match guns and walls are among them
 			if (c.id == u.get("ember", -1) or not lit.has(c.id)) and (best.is_empty() or c.hp > best.hp):
 				best = c
 		# It leaves one for another only if that is far tougher.

@@ -95,6 +95,7 @@ godot --path . -s tools/rounds_perf.gd -- view [rust]           # how long a tic
 | | |
 |---|---|
 | `rust/sim/src/clash.rs`, `side.rs`, `walk.rs`, `auto.rs`, `kits.rs`, `casters.rs` | the tick, function by function under the names of the scripts: bodies and the other side; moving and fighting; what units do by themselves; traits, abilities, shots, zones, guns; the abilities of the casters and which is worth casting |
+| `plants.rs` | what the later plants do, and who raises the dead or takes a life |
 | `body.rs` | what a body, a stand-in, a shot and a zone have |
 | `land.rs` | the ground: walls, straight lines, ways round |
 | `v2.rs`, `godot.rs` | what Godot does to numbers: 32-bit vectors, its random numbers, `hash()`, sorting, `AStarGrid2D` |

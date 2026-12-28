@@ -90,6 +90,10 @@ pub struct Side {
     pub woken: i64,
     pub tier: i64,
     pub scent: i64, // steps of Blood Scent
+    pub embers: Option<Vec<(i64, f64, i64)>>, // whom Ember Poppies have marked: his id, how much farther he is reached, and the tick
+    pub root: Option<usize>, // the first Heartwood
+    pub feeders: Vec<V2>, // where they all stand
+    pub like: i64, // how far whoever is added next has grown
     pub events: Vec<Event>,
     pub record: bool, // whether events are kept
     pub rng: Rng,
@@ -152,6 +156,10 @@ impl Side {
             lost: 0,
             woken: 0,
             scent: 0,
+            embers: None,
+            root: None,
+            feeders: vec![],
+            like: -1,
             tier: 1,
             events: vec![],
             record: false,
@@ -245,6 +253,15 @@ impl Side {
             power: 1.0,
             bulk: 1.0,
             more: None,
+            quick: None,
+            grown: -1,
+            links: vec![],
+            linked: 0.0,
+            ember: -2,
+            court: 0,
+            fed: -1,
+            lives: 0,
+            taunt_cd: 0.0,
             moded: false,
             mode_to: false,
             shift: 0.0,
@@ -341,13 +358,24 @@ impl Side {
         // Whoever comes from no house of his own is as strong as ever.
         u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64) * bulk;
         u.bulk = bulk;
-        u.max_hp = even(k.hp * (u.power * (1.0 + 0.0)) + 0.0, self.r.EVEN);
+        let lush = d.grow.lush(self.like);
+        u.grown = self.like;
+        u.more = Some(lush).filter(|&m| m > 0.0);
+        u.max_hp = even((k.hp * (u.power * (1.0 + 0.0)) + 0.0) * (1.0 + lush), self.r.EVEN);
         u.hp = u.max_hp;
-        u.max_bark = even(k.bark * u.power, self.r.EVEN);
+        u.max_bark = even(k.bark * u.power * (1.0 + lush), self.r.EVEN);
         u.bark = u.max_bark;
         tell!(self, "join", "id" => Val::Id(u.id), "kind" => Val::Kind(kind), "pos" => Val::At(spot), "rank" => Val::Id(rank));
         self.all.push(u);
         self.units.push(i);
+        i
+    }
+
+    /// _add_like: one that `of` brings, or that stands in for it, as strong for its kind as he is for his.
+    pub fn add_like(&mut self, d: &Data, land: &Land, of: (f64, i64), kind: usize, at: V2, rank: i64) -> usize {
+        self.like = of.1;
+        let i = self.add_unit(d, land, kind, at, rank, of.0);
+        self.like = -1;
         i
     }
 
@@ -381,7 +409,7 @@ impl Side {
 
     /// How many units a house would send if there were no limit.
     fn wants(&self, d: &Data, h: &Post) -> i64 {
-        let n = d.house(&h.kind).unwrap().units * (self.r.LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
+        let n = d.house(&d.kinds[h.makes].name).unwrap().units * (self.r.LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
         match self.who.brood.filter(|_| d.kinds[h.makes].light) {
             Some((units, _)) => (n as f64 * units).round() as i64,
             None => n,
@@ -414,7 +442,7 @@ impl Side {
         let h = town.at(i).unwrap();
         let k = &d.kinds[h.makes];
         let brood = town.who.brood.filter(|_| k.light);
-        let bulk = want as f64 / n as f64 * town.who.pack.might.get(&h.kind).map_or(1.0, |m| m / d.house(&h.kind).unwrap().might);
+        let bulk = want as f64 / n as f64 * town.who.pack.might.get(&k.name).map_or(1.0, |m| m / d.house(&k.name).unwrap().might);
         let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
         let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
         let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty());
@@ -427,7 +455,7 @@ impl Side {
         for j in 0..n {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
-            let i_body = self.add_unit(d, land, h.makes, to, h.level, bulk);
+            let i_body = self.add_like(d, land, (bulk, h.grown), h.makes, to, h.level);
             let u = &mut self.all[i_body];
             (u.pos, u.was, u.last, u.trod) = (to, to, to, to);
             u.plot = i as i64;
@@ -437,10 +465,12 @@ impl Side {
             for n in std::iter::once(i_body).chain(self.all[i_body].cargo.clone()) {
                 let u = &mut self.all[n];
                 if let Some(more) = digs {
-                    u.max_hp = even(u.max_hp * (1.0 + more), self.r.EVEN);
+                    u.max_hp = even(u.max_hp * (1.0 + more / (1.0 + d.grow.lush(h.grown))), self.r.EVEN);
                 }
                 u.hp = u.max_hp;
-                u.more = Some(more).filter(|&m| m > 0.0);
+                if more > 0.0 {
+                    u.more = Some(u.more.unwrap_or(0.0) + more);
+                }
             }
         }
     }
@@ -449,10 +479,10 @@ impl Side {
     fn man(&mut self, d: &Data, land: &Land, i: usize) {
         let u = &self.all[i];
         let Some(crew) = &d.kinds[u.kind].crew else { return };
-        let (at, rank, plot, id) = (u.pos, u.rank, u.plot, u.id);
+        let (at, rank, plot, id, grown) = (u.pos, u.rank, u.plot, u.id, u.grown);
         let bulk = u.power / (d.house(&crew.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64));
         for _ in 0..crew.n {
-            let j = self.add_unit(d, land, crew.kind, at, rank, bulk);
+            let j = self.add_like(d, land, (bulk, grown), crew.kind, at, rank);
             self.units.pop();
             let p = &mut self.all[j];
             p.there = false;
@@ -709,6 +739,7 @@ impl Side {
     pub fn wear_off(&mut self) {
         for b in self.shades.iter_mut().filter(|b| b.exists) {
             b.slow_t -= DT;
+            b.taunt_t -= DT;
             for t in [&mut b.expose_t, &mut b.pin, &mut b.stasis, &mut b.lift, &mut b.jam, &mut b.blind, &mut b.rend_t, &mut b.spotted, &mut b.fetched].into_iter().flatten() {
                 *t -= DT;
             }
@@ -1248,11 +1279,27 @@ impl Side {
 
     pub fn reap(&mut self, d: &Data, land: &Land) {
         let down: Vec<usize> = self.units.iter().copied().filter(|&i| self.all[i].hp <= 0.0).collect();
-        for &i in &down {
-            self.scrap(d, i);
-        }
         for b in &mut self.shades {
             b.known = false;
+        }
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            if self.all[i].hp <= 0.0 && !self.all[i].cargo.is_empty() {
+                self.unload(land, i);
+            }
+        }
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            if self.all[i].hp <= 0.0 && self.all[i].expires.is_none() && !self.all[i].raised {
+                self.raise(d, i);
+            }
+        }
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            if self.all[i].hp <= 0.0 {
+                self.scrap(d, i);
+                self.usurp(d, land, i);
+            }
         }
         let shades = &mut self.shades;
         let seen = self.bugs.len();
@@ -1261,12 +1308,6 @@ impl Side {
             shades[i].known
         });
         self.kills += (seen - self.bugs.len()) as i64;
-        for n in 0..self.units.len() {
-            let i = self.units[n];
-            if self.all[i].hp <= 0.0 && !self.all[i].cargo.is_empty() {
-                self.unload(land, i);
-            }
-        }
         self.units.retain(|&i| self.all[i].hp > 0.0);
         let before = self.turrets.len();
         for n in 0..before {
@@ -1287,7 +1328,9 @@ impl Side {
             tell!(self, "broke");
         }
         for i in down {
-            self.fell(d, land, i);
+            if self.all[i].hp <= 0.0 {
+                self.fell(d, land, i);
+            }
         }
     }
 
@@ -1299,7 +1342,7 @@ impl Side {
         if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || u.eaten || e.light.is_some_and(|l| l != k.light) {
             return;
         }
-        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, t: e.time });
+        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time });
     }
 
     /// What is left of one of ours is taken up by those near who sew.

@@ -89,6 +89,7 @@ A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.jso
 | Pack | Commanders | What only it has |
 |---|---|---|
 | Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it |
+| Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
 | Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders and at most 12 guns, the War Engine that ends them, the Battle Bus, oil |
 
 All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is never on offer to him. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.55 instead of the 0.88 it has in tier 2 of the shared shop, so with 235 health instead of 380, and as much less damage. Everything a card says goes by it.
@@ -163,9 +164,26 @@ It comes with four Archers (`crew` {kind, n}, a trait beside `ports`), as strong
 
 The Chemist throws it under three enemies or more (`oil`, once the Grease Monk's, with no spark of its own here). It slows by half whoever wades in it, for 12 s, and burns for 5 s once something of ours that burns touches it: a unit or a gun with `"fire": true` (Welder, Flamer, Buggy, Gunship, Howitzer, War Engine, flame gun, mortar), a Raider's bomb, burning ground, a blast of rockets, or another pool that burns. The attack of such a unit says "Ignites oil" on its card. Without any of them he is a poor buy; with two he is a good one.
 
+## The Plants pack
+
+Copy Vine, The Architect and Duplicator shop from it (`plants` in `data/rounds/packs.json`): 30 plants, six in each tier. Its trait is **Grows**, and the rest of its units are good without it.
+
+- **Six cheap plants grow** (`"grows": true`): Thornblade, Twinbud, Glass Bud, Longthorn, Heartwood and Gourd Roller. Each round they are kept adds a step, five at most (`"grow": {"step": 0.1, "most": 0.5}`): +10% health, shield and damage each. It hangs on rounds, not on wins. What it adds is added to what a full line gives, never times it, and health and shields stay multiples of 5.
+- **What a house keeps:** `grown`, its steps, in the run and in a saved town, where it is missing for 0, so older towns still load. Moving is free. Merged, the growth of the older one stays, and what is left over of the other keeps its own. Whatever is new is young: from the shop, frozen or not, free, or offered again by the Copy Vine. It sells for half of what was paid, as ever. Outside its pack a plant keeps what it has grown and grows no further.
+- **Twinbud** (`"turns": {"into": "bigbloom", "at": 3}`) sends out one Bigbloom from its third step on. The house is still a Twinbud: a new one can be put on it, and it goes on growing.
+- **Root Smith** (`nurtures`): every one that was bought tends one plant a round, which grows a step more: the highest level first, then the most merged, then whoever is furthest. A plant that will be full grown by itself is left out. A drop by its flower shows who it will be.
+- **Who looks at growth in a fight:** Elder Bloom lifts only those who grow (`"lifts": "grows"`), young or old, a Bigbloom too. Grave Bloom raises only those full grown, each once, for energy (`revive` with `ripe`). Doubles, mirages and whoever is led astray are as far grown as the one they stand for; what a Seed Gate brings is not.
+- **Beside other packs:** a stolen plant comes with the growth it had, looks and fights as far grown, and grows no further with Night Agent (`grown` of the offer). Whoever a Devourer has eaten is neither raised nor lives on by a Blight Lord's trick. Nobody shoots out of a bus that is under a Hush Moss's web. A gun that both a War Engine and somebody with `tend` drive on gets the larger of the two.
+- **How it shows:** a flower with five petals on the plot, one for every step, that opens a petal as the round begins; the same, small, beside the bars in a fight and on the shop's picture of whoever grows, violet for one a Grave Bloom has raised; and the plant itself is a twentieth bigger with every step (`view/extras/grows.gd`).
+- **A unit of the shared shop that is another in this pack** has that in `packs.json`: its `tier` and `might`, and for the Elder Bloom `says` and `desc`.
+
+- **How strong it is**, by one rough look with players searched for (28 December 2026, against good mixed towns, give or take 7 points): growth is worth 10 to 20 points of victories from round 6 on. A plant is about average for its tier when it is bought, or a little below, and full grown about that of tier 3. A board of nothing but growers does no better than half of one, but for the Duplicator, who merges six cheap kinds twice as fast: that wins nine in ten from round 2 on, and is the strongest abuse known. The Architect is strong with this pack too, mostly without the growth.
+
+The plan behind it, with what is still open: [packs-plan.md](packs-plan.md).
+
 ## The pool
 
-A town is plain data: commander, round, record, tier (up to which its eggs hatch), and the plot, kind and level of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
+A town is plain data: commander, round, record, tier (up to which its eggs hatch), and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
 
 - **Who is met** (`Rounds.pick_foe`): the same rules version, the same round, one of the three closest records, never of the same run and nobody twice. It is picked after Ready.
 - **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another, and none of them without a weapon; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.

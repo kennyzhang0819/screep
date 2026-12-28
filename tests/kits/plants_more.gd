@@ -12,9 +12,22 @@ static func check(t: SceneTree) -> void:
 	_pit(t)
 	_gourd(t)
 	_glass(t)
+	_walks(t)
 	_hush(t)
+	var back := lend("twinbud", {"ability": {"name": "twine", "aim": false, "reach": 4.0, "into": "bigbloom", "time": 1.4, "cd": 1.0}})
 	_twins(t)
+	back.call()
 	_ember(t)
+
+
+## Gives a kind something that no unit has now but any may have; what comes back undoes it.
+static func lend(kind: String, more: Dictionary) -> Callable:
+	var own: Dictionary = D.UNITS[kind]
+	D.UNITS[kind] = own.merged({"passive": own.get("passive", {}).merged(more.get("passive", {}))}).merged(more.merged({"passive": own.get("passive", {}).merged(more.get("passive", {}))}, true), true)
+	Squad._ticks.clear()
+	return func() -> void:
+		D.UNITS[kind] = own
+		Squad._ticks.clear()
 
 
 ## A wave on that never ends by itself.
@@ -71,7 +84,7 @@ static func _menu(t: SceneTree) -> void:
 
 ## Rooted troops: moved at will before the round, never in it, and never on top of each other.
 static func _beds(t: SceneTree) -> void:
-	for kind: String in ["glass_bud", "pitcher_pit"]:
+	for kind: String in ["pitcher_pit"]:
 		var sim: Squad = t.empty()
 		var c: Vector2 = sim.rooms[2].centre
 		var all: Array = []
@@ -233,7 +246,18 @@ static func _glass(t: SceneTree) -> void:
 	t.expect(u.links.is_empty(), "one too far off, or another kind, does not count")
 	var foe := _still(t, sim, c + Vector2(4, 0))
 	t.run(sim, 2.0)
-	t.expect(foe.hp < 1e6 and u.pos.distance_to(c) < 0.1, "it shoots from where it is rooted")
+	t.expect(foe.hp < 1e6 and u.pos.distance_to(c) < 0.1, "it shoots from where it stands")
+
+
+## Those that stood where they were planted go along with the others.
+static func _walks(t: SceneTree) -> void:
+	for kind: String in ["glass_bud", "heartwood", "gourd_roller"]:
+		var sim: Squad = t.empty()
+		var c: Vector2 = sim.rooms[2].centre
+		var u := _put(sim, kind, c + Vector2(-3, 0))
+		sim.order([u.id], "move", c + Vector2(3, 0))
+		t.run(sim, 6.0 / D.stats(kind).speed + 0.5)
+		t.expect(u.pos.distance_to(c + Vector2(3, 0)) < 0.5, "a %s walks" % kind)
 
 
 static func _hush(t: SceneTree) -> void:

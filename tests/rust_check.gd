@@ -29,16 +29,17 @@ const INNER := {
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"holding": -1, "rides": -1, "firm": 0.0}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
-const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "town", "events", "_bulk"]
+const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
 const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
 static var ID := func(b: Dictionary) -> int: return b.id
 const NEAR := 1.0 # around whom near() is asked
-const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron", "night_agent"]
+const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron", "night_agent", "copyvine"]
 const HUMANS := ["battle_bus", "battle_bus", "chemist", "chemist", "flamer", "welder", "mechanic", "bombardier", "war_engine", "hacker", "guard", "guard"] # guns, riders and oil in one fight
+const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
 const ALL := ["night_agent"] # who can have anybody, as he steals
-const WANTED := ["strike", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone"] # what has to come up in the fights
+const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone"] # what has to come up in the fights
 const MORE := 8 # fights at most on top, until all of it has
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
 
@@ -123,6 +124,7 @@ func check_word() -> void:
 	expect(not Native.fits(more), "a new script may come unseen")
 
 
+## A town of these, or of somebody else of his shop for whom its commander cannot have. Whoever grows has grown somehow.
 func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 	var houses: Array = []
 	var plots := range(R.plots(R.COMMANDERS[who]))
@@ -130,7 +132,10 @@ func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 	for k: String in kinds:
 		if not R.may_have(R.COMMANDERS[who], k): # not in his shop: somebody else
 			k = pool[rng.randi() % pool.size()]
-		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": k, "level": level})
+		if plots.is_empty():
+			break
+		var grown: int = rng.randi() % (R.ripe() + 1) if R.GROWERS.has(k) else 0
+		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": R.makes(k, grown), "level": level, "grown": grown})
 	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
 
 
@@ -147,10 +152,12 @@ func casters() -> Array:
 ## Everybody in the pool is ported.
 func check_strangers() -> void:
 	for k: String in R.HOUSES:
-		var c := Native.clash(town([k], R.COMMANDERS.keys().filter(func(w: String) -> bool: return R.COMMANDERS[w].pool.has(k))[0]), town(["guard"]), 1)
+		if not R.COMMANDERS.values().any(func(c: Dictionary) -> bool: return c.pool.has(k)):
+			continue # nobody can buy it: it comes out of another's house
+		var c := Native.clash(town([k]), town(["guard"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [k, Native.why_so(c)])
 	for who: String in R.COMMANDERS:
-		var c := Native.clash(town(["guard"], who), town(["wolf"]), 1)
+		var c := Native.clash(town(R.COMMANDERS[who].pool.keys().slice(0, 3), who), town(["wolf"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [who, Native.why_so(c)])
 	expect(Native.clash({"who": "marshal", "houses": [], "hero": false}, town(["wolf"]), 1).why != "", "half a town is fought in Rust")
 
@@ -197,6 +204,12 @@ func check_fights(n: int) -> void:
 		if f % 3 == 1 or f >= n: # casters, and somebody for each of their abilities
 			a = town(casters() + [Home.who("blackout"), "bear", "guard", "rhino"], ALL[f % ALL.size()])
 			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], ALL[rng.randi() % ALL.size()], 1 + f % 2)
+		if f % 6 == 4: # plants that raise the dead, take lives, mark and hush
+			a = town(PLANTS, "copyvine")
+			for h: Dictionary in a.houses:
+				h.grown = R.ripe() if R.GROWERS.has(h.kind) else 0
+				h.makes = R.makes(h.kind, h.grown)
+			b = town(["mammoth", "rhino", "bear", "devourer", "titan", "toad", "bear", "rhino"], "mole", 2)
 		if f % 6 == 2:
 			a = town(HUMANS, "marshal")
 			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "iron_sergeant", 2)
@@ -243,8 +256,11 @@ func check_breaks() -> void:
 	print("the library is made to break five times:")
 	for f in 4:
 		var c := NativeClash.new()
-		var kinds: Array = R.HOUSES.keys()
-		c.open(town(kinds.slice(f * 12, f * 12 + 12), WHO[f]), town(kinds.slice(-12 - f), WHO[f + 1]), f)
+		var some := func(who: String) -> Dictionary:
+			var kinds: Array = R.COMMANDERS[who].pool.keys()
+			var from: int = f * 12 % (kinds.size() - 12)
+			return town(kinds.slice(from, from + 12), who)
+		c.open(some.call(WHO[f]), some.call(WHO[f + 1]), f)
 		var at := 30 + f * 90
 		while not c.over():
 			if c.tick == at and c.core != null:

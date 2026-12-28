@@ -661,7 +661,8 @@ func tunnel_spot(u: Dictionary, at: Vector2) -> Vector2:
 func fed(u: Dictionary) -> float:
 	if u.max_bark <= 0.0 or not rooted(u.room) or pack_of(u) != "plants":
 		return 0.0
-	return float(trait_of(ustats(find(roots[u.room])), "root").get("feed", 0.0))
+	var tree := find(roots[u.room])
+	return float(trait_of(ustats(tree), "root").get("feed", 0.0)) if tree.has("rank") else 0.0 # it may have fallen this very tick
 
 
 ## A passive trait by name, written either as {"name": n, ...} or as {n: {...}}; {} when absent.
@@ -2235,7 +2236,7 @@ func _passives() -> void:
 				if places[i].distance_squared_to(from) > span:
 					continue
 				var v: Dictionary = units[i]
-				if v.room == u.room and v.pos.distance_to(u.pos) <= far and (not a.has("for") or v.id != u.id and D.is_for(a["for"], v.kind)):
+				if v.room == u.room and v.pos.distance_to(u.pos) <= far and (not a.has("for") or v.id != u.id and lifts(u, a["for"], v)):
 					v.aura_dmg = maxf(v.aura_dmg, a.get("dmg", 0.0))
 					v.aura_rate = maxf(v.aura_rate, a.get("rate", 0.0))
 					v.aura_armor = maxf(v.aura_armor, a.get("armor", 0.0))
@@ -2286,6 +2287,11 @@ func _passives() -> void:
 	# Hatching waits for the end, so the list is not changed while it is walked.
 	for u: Dictionary in hatched:
 		_hatch(u, ustats(u).passive.spawn)
+
+
+## Whether the aura of `u`, which is for `whom`, is for `v`.
+func lifts(_u: Dictionary, whom: String, v: Dictionary) -> bool:
+	return D.is_for(whom, v.kind)
 
 
 static var _ticks := {} # kind -> the kits whose tick does something for it
@@ -3676,7 +3682,7 @@ func _update_turrets() -> void:
 			MORE[0].simmer(self, t, s)
 			continue
 		if t.get("hasty", tick) < tick: # nobody drives it on any more
-			t.haste = 0.0
+			t.haste = t.get("tended", 0.0)
 		t.cd -= DT * (1.0 + buffs.rate + t.get("haste", 0.0))
 		var foe := {}
 		var bd := INF
@@ -3859,14 +3865,19 @@ func _blow(z: Dictionary) -> void:
 func _raise(u: Dictionary) -> void:
 	for v: Dictionary in units:
 		var p: Dictionary = ustats(v).get("passive", {}).get("revive", {})
-		if p.is_empty() or v.hp <= 0.0 or v.room != u.room or v.energy < p.energy:
+		if p.is_empty() or v.hp <= 0.0 or v.room != u.room or v.energy < p.energy or not may_raise(u, p):
 			continue
 		v.energy -= p.energy
 		u.raised = true
-		u.hp = u.max_hp * p.hp
+		u.hp = evened(u.max_hp * p.hp)
 		u.cd = 0.0
 		events.append({"type": "raise", "id": u.id, "kind": u.kind, "pos": u.pos, "from": v.pos})
 		return
+
+
+## Whether a trait `p` that revives is for a fallen unit `u`.
+func may_raise(_u: Dictionary, _p: Dictionary) -> bool:
+	return true
 
 
 func _reap() -> void:

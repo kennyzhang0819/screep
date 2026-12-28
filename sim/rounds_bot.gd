@@ -116,8 +116,9 @@ func _make_room(run: Rounds, kind: String) -> bool:
 	var least := float(R.tier_of(run.who, kind))
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		if h.level == 1 and h.kind != kind and run.count(h.kind, 1) < 2 and R.tier_of(run.who, h.kind) < least:
-			least = R.tier_of(run.who, h.kind)
+		var worth: float = R.tier_of(run.who, h.kind) * pow(1.0 + R.lush(h.get("grown", 0)), 2.0) # a grown one is hard to come by again
+		if h.level == 1 and h.kind != kind and run.count(h.kind, 1) < 2 and worth < least:
+			least = worth
 			worst = i
 	return worst >= 0 and run.sell(worst)
 

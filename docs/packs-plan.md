@@ -4,6 +4,8 @@ A plan to read and change around. No number in it is balanced.
 
 **Built so far:** Beasts, all 30, for Brood Matron, Old Mole and the Stoker, with Blood Scent, the Titan, the limit of 120 units and the fast copy in Rust ([rounds.md](rounds.md#packs)). Humans, all 30, for Night Agent, Grease Monk, Iron Sergeant and The Marshal, with the builders and their 12 guns, the War Engine, the Battle Bus, oil, theft across packs and the fast copy ([rounds.md](rounds.md#builders)). Names in *italics* are my suggestions.
 
+**Built since, Plants:** all 30 units, Grows and those that look at it, for Copy Vine, The Architect and Duplicator. How it came out is in [rounds.md](rounds.md#the-plants-pack).
+
 ## 1. In short
 
 A commander plays one pack, and his shop has only that pack's 30 units, six in each tier.

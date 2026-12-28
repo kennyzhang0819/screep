@@ -513,6 +513,25 @@ def reveal(f):  # a lamp, and what it finds
     ], "steel", "gold", "leaf")
 
 
+def grows(f):  # a bud, and what becomes of it
+    f.g(1, 1, [
+        "......344.....",
+        ".....34455....",
+        ".344.3445.344.",
+        "34453344334455",
+        "344443cd334444",
+        ".3333ceed3333.",
+        "...22bddc22...",
+        ".34432cb23443.",
+        "34443222234444",
+        ".3332.hh.2333.",
+        "..22..hi..22..",
+        ".hij..gh.hij..",
+        "..hiighghii...",
+        "....ghhhg.....",
+    ], "pink", "gold", "leaf")
+
+
 def scent(f):  # three claws drawn through, and what runs from them
     f.g(1, 1, [
         "..2...2....2..",
@@ -536,7 +555,7 @@ ICONS = {"cloak": cloak, "yamato": yamato, "nuke": nuke, "land": land, "defend":
          "abduct": abduct, "shade": shade, "nova_ball": nova_ball, "lift": lift, "align": align, "stasis": stasis, "phase": phase,
          "watch": watch, "timewarp": timewarp,
          "leash": leash, "sprout": sprout, "deadeye": deadeye, "blackout": blackout, "backfire": backfire, "haze": haze,
-         "cling": cling, "jam": jam, "corrode": corrode, "mirage": mirage, "reveal": reveal, "scent": scent}
+         "cling": cling, "jam": jam, "corrode": corrode, "mirage": mirage, "reveal": reveal, "scent": scent, "grows": grows}
 
 
 def build():

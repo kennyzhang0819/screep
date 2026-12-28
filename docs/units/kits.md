@@ -192,14 +192,14 @@ Parts of the engine they brought:
 | `brood_matron` | Brood Matron | beasts | heavy, 40 | Q `toss_young`, `frenzy` |
 | `pitcher_pit` | Pitcher Pit | plants | heavy, 30 | `hidden`, `under`, `replant`, `gulp` |
 | `gourd_roller` | Gourd Roller | plants | heavy, 30 | `gourd` |
-| `glass_bud` | Glass Bud | plants | heavy, 24 | `replant`, `link` |
+| `glass_bud` | Glass Bud | plants | heavy, 24 | `link` |
 | `hush_moss` | Hush Moss | plants | light, 22 | Q `hush` |
-| `twinbud` | Twinbud | plants | light, 18 | Q `twine` |
+| `twinbud` | Twinbud | plants | light, 18 | plain stats; turns into the next in rounds |
 | `bigbloom` | Bigbloom | plants | heavy, 28 | plain stats |
 | `ember_poppy` | Ember Poppy | plants | light, 18 | `ember` |
 | `recall_lotus` | Recall Lotus | plants | heavy, 28 | Q `recall` |
 | `discord_lily` | Discord Lily | plants | light, 22 | Q `discord` |
-| `root_smith` | Root Smith | plants | heavy, 26 | Q `build`, `tend` |
+| `root_smith` | Root Smith | plants | heavy, 26 | `nurtures` |
 | `blight_lord` | Blight Lord | plants | heavy, 34 | `court`, `usurp` |
 | `hero_egg` | Hero Egg | specials | heavy, 24 | `incubate` |
 | `duplicator` | Duplicator | specials | light, 20 | Q `duplicate` |
@@ -209,6 +209,17 @@ Parts of the engine they brought:
 | `last_bell` | Last Bell | specials | heavy, 26 | Q `last_toll` |
 | `lodestone` | Lodestone | specials | heavy, 26 | `lodestone` |
 | `fate_die` | Fate Die | specials | light, 18 | `fate` |
+
+Since the Plants pack ([rounds.md](../rounds.md#the-plants-pack)) some of them are not as they were in the squad run:
+
+- **Glass Bud and Heartwood walk** along with the army. `replant` is still there, for the Pitcher Pit.
+- **Twinbud** turns into a Bigbloom between fights. Its ability `twine`, and the Root Smith's `build` of a `briar` and his `tend`, work as ever, but nobody has them now; the tests lend them.
+- **Root Smith** has `nurtures`, which does nothing in a fight.
+- **Hush Moss** (`hush`): nobody on the ground under the web attacks (`_attack` in `sim/mission.gd`). They can still move and cast.
+- **Ember Poppy** (`ember`): whoever has nobody in his own reach shoots at the marked enemy from up to `more` tiles farther, instead of walking. All others aim as if there were no mark (`_unit_target` in `sim/clash_side.gd`). Guns and walls are not marked.
+- **Ironthorn** (`taunt`): whoever it pulls goes for it, if it can hit it, and else aims as ever.
+- **Blight Lord** (`usurp`): `most` lives, then he dies.
+- **Grave Bloom** (`revive`): with `ripe` only for those full grown.
 
 **In rounds** ([rounds.md](../rounds.md#packs)) some of them do it otherwise, told by `"rival" in sim`: an egg hatches by the pack of its commander (`hatch_out` in `sim/clash_side.gd`), a Flesh Tailor gathers from her own dead (`gather`), a Devourer eats the other side's body and copies nothing, and Dart Wasps take anybody once there is nobody left to dive at. `wakes` {at, later} (Titan) is a trait only rounds know: he sleeps under the land until so much of the army is gone.
 

@@ -30,7 +30,7 @@ static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) 
 		# Every gun of the army is quicker for as long as he is there, and for two of him no more than for one.
 		for t: Dictionary in sim.turrets:
 			if t.has("owner"):
-				t.haste = maxf(p.battery.more, t.haste) if t.get("hasty", -1) == sim.tick else float(p.battery.more)
+				t.haste = maxf(p.battery.more, t.haste if t.get("hasty", -1) == sim.tick else t.get("tended", 0.0))
 				t.hasty = sim.tick
 
 
@@ -151,7 +151,7 @@ static func ride(sim: RefCounted, u: Dictionary) -> void:
 		p.walking = false
 		p.order = {"type": "hold", "at": u.pos, "target": -1}
 		if not lifts.has(p.kind):
-			lifts[p.kind] = _lift(sim, p.kind)
+			lifts[p.kind] = _lift(sim, p)
 		p.aura_dmg = maxf(u.aura_dmg, lifts[p.kind][0])
 		p.aura_rate = maxf(u.aura_rate, lifts[p.kind][1])
 		for k: String in ["cd", "ab", "stim"]:
@@ -178,11 +178,11 @@ static func ride(sim: RefCounted, u: Dictionary) -> void:
 
 
 ## An aura for the whole army reaches those inside as well.
-static func _lift(sim: RefCounted, kind: String) -> Array:
+static func _lift(sim: RefCounted, p: Dictionary) -> Array:
 	var out := [0.0, 0.0]
 	for v: Dictionary in sim.units:
 		var a: Dictionary = D.stats(v.kind).get("passive", {}).get("aura", {})
-		if a.get("army", false) and (not a.has("for") or D.is_for(a["for"], kind)):
+		if a.get("army", false) and (not a.has("for") or sim.lifts(v, a["for"], p)):
 			out = [maxf(out[0], a.get("dmg", 0.0)), maxf(out[1], a.get("rate", 0.0))]
 	return out
 

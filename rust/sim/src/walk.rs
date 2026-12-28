@@ -28,7 +28,7 @@ impl Side {
 
     fn rate_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
-        let v = k.rate * (1.0 + 0.0 + u.aura_rate + 0.0 + self.gang(i, k));
+        let v = k.rate * (1.0 + 0.0 + u.aura_rate + u.quick.unwrap_or(0.0) + self.gang(i, k));
         if u.stim > 0.0 {
             v * (1.0 + k.spell(Spell::Stim).map_or(0.0, |a| a.rate))
         } else {
@@ -76,10 +76,13 @@ impl Side {
     }
 
     /// How far a unit reaches from where it stands: in a cloud that blinds, hardly at all.
+    /// The bus of whoever rides: he sees no more than it does, and is under the web with it.
+    fn within_whom(&self, i: usize) -> usize {
+        if self.all[i].rides != NONE { (self.all[i].rides - first_id(self.seat)) as usize } else { i }
+    }
+
     pub fn reach(&self, c: &Ctx, i: usize, k: &Kind) -> f64 {
-        // Who rides sees no more than his bus does.
-        let from = if self.all[i].rides != NONE { (self.all[i].rides - first_id(self.seat)) as usize } else { i };
-        match c.other.shades.get(from) {
+        match c.other.shades.get(self.within_whom(i)) {
             Some(b) if !self.all[i].air && b.exists && b.blind.unwrap_or(0.0) > 0.0 => minf(k.range, b.blind_to),
             _ => k.range + 0.0,
         }
@@ -131,8 +134,8 @@ impl Side {
         for (n, p) in u.cargo.clone().into_iter().enumerate() {
             let seat = pos + v2(SEATS[n % SEATS.len()] * side, self.r.DECK);
             let (mut dmg, mut rate) = (dmg, rate);
-            for a in self.units.iter().filter_map(|&v| d.kinds[self.all[v].kind].aura.as_ref()) {
-                if a.army && a.whom.as_ref().is_none_or(|w| k.is_one(w)) {
+            for (v, a) in self.units.iter().filter_map(|&v| Some((v, d.kinds[self.all[v].kind].aura.as_ref()?))) {
+                if a.army && a.whom.as_ref().is_none_or(|w| self.lifts(d, v, w, p)) {
                     dmg = maxf(dmg, a.dmg);
                     rate = maxf(rate, a.rate);
                 }
@@ -149,7 +152,7 @@ impl Side {
             x.energy = minf(self.r.ENERGY_MAX, x.energy + self.r.ENERGY_REGEN * DT);
             let foe = if idle || !k.armed() { None } else { self.unit_target(c, p, k) };
             let gap = |f: usize| pos.distance_to(self.shades[f].pos) - k.r - d.kinds[self.shades[f].kind].r;
-            match foe.filter(|&f| gap(f) <= self.reach(c, p, k) + 0.0) {
+            match foe.filter(|&f| gap(f) <= self.reach(c, p, k) + self.ember_reach(c, p, k, f)) {
                 None => {
                     let x = &mut self.all[p];
                     x.wind = 0.0;
@@ -233,10 +236,11 @@ impl Side {
             let b = &self.shades[f];
             let (at, wide) = (b.pos, d.kinds[b.kind].r);
             let reach = self.reach(c, i, k);
+            let farther = self.ember_reach(c, i, k, f);
             let u = &mut self.all[i];
             let gap = u.pos.distance_to(at) - k.r - wide;
             u.aim = (at - u.pos).angle();
-            if gap <= reach {
+            if gap <= reach + farther {
                 if u.dash > 0.0 {
                     self.land(c, i, k);
                 }
@@ -353,6 +357,10 @@ impl Side {
     /// Whom a unit fights, by the rules of StarCraft II (sim/clash_side.gd).
     pub fn unit_target(&mut self, c: &mut Ctx, i: usize, k: &Kind) -> Option<usize> {
         let d = c.d;
+        if let Some(j) = self.puller(c, i, k) {
+            self.all[i].target = self.foe_id(j);
+            return Some(j);
+        }
         if k.dive.is_some() {
             return None; // it picks its own (tick_wasps)
         }
@@ -367,6 +375,17 @@ impl Side {
             self.all[i].target = best.map_or(NONE, |j| self.foe_id(j));
             return best;
         }
+        let held = self.all[i].target;
+        let best = self.pick(c, i, k);
+        let idle = held == NONE && (self.tick + self.all[i].id) % 2 != 0;
+        if self.embers.is_none() || idle || best.is_some_and(|j| self.shades[j].pos.distance_to(self.all[i].pos) <= self.reach(c, i, k) + k.r + d.kinds[self.shades[j].kind].r) {
+            return best;
+        }
+        self.lit(c, i, k, held).inspect(|&j| self.all[i].target = self.foe_id(j)).or(best)
+    }
+
+    fn pick(&mut self, c: &mut Ctx, i: usize, k: &Kind) -> Option<usize> {
+        let d = c.d;
         let u = &self.all[i];
         let melee = k.role == Role::Melee;
         let span = self.reach(c, i, k) + k.r;
@@ -501,6 +520,10 @@ impl Side {
 
     fn attack(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize) {
         let d = c.d;
+        if c.other.shades.get(self.within_whom(i)).is_some_and(|b| b.exists && b.hush >= self.tick) {
+            self.all[i].wind = 0.0;
+            return;
+        }
         if self.all[i].sham.is_some() {
             self.pretend(d, i, k, f);
             return;

@@ -93,6 +93,15 @@ pub struct Body {
     pub power: f64, // rank_power
     pub bulk: f64,  // of it: how many of its house it stands for
     pub more: Option<f64>, // boon.dmg
+    pub quick: Option<f64>, // boon.rate
+    pub grown: i64, // steps, below 0 for one that does not grow
+    pub links: Vec<i64>, // others of its kind that quicken it
+    pub linked: f64,
+    pub ember: i64, // whom it has marked: -1 nobody, -2 it never looked
+    pub court: i64,
+    pub fed: i64, // the tick it last took a life at, -1 for never
+    pub lives: i64,
+    pub taunt_cd: f64,
     pub moded: bool,
     pub mode_to: bool,
     pub shift: f64,
@@ -230,6 +239,9 @@ pub struct Shade {
     pub spotted: Option<f64>,
     pub fetched: Option<f64>,
     pub fear: Option<f64>,
+    pub taunt: i64,
+    pub taunt_t: f64,
+    pub hush: i64, // the tick until which it cannot attack
 }
 
 impl Shade {
@@ -293,6 +305,8 @@ pub enum Does {
     Haze,
     Cling,
     Murk,
+    Hush,
+    Gourd,
     Oil,
     Shell, // an egg opens
     Blast, // goes off when its time is up
@@ -325,6 +339,8 @@ pub struct Zone {
     pub lasts: f64,
     pub least: f64,
     pub far: f64,
+    pub way: f64,
+    pub gone: f64,
     pub fly: f64, // seconds a jug of oil is still in the air
     pub span: f64, // and was in all
     pub burn: f64,
@@ -361,6 +377,8 @@ impl Zone {
             lasts: 0.0,
             least: 0.0,
             far: 0.0,
+            way: 0.0,
+            gone: 0.0,
             fly: 0.0,
             span: 0.0,
             burn: 0.0,
@@ -379,6 +397,7 @@ pub struct Husk {
     pub face: f64,
     pub rank: i64,
     pub bulk: f64,
+    pub grown: i64,
     pub t: f64,
 }
 

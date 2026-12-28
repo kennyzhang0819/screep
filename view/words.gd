@@ -10,7 +10,7 @@ const Sprites := preload("res://view/sprites.gd")
 static var who := {}
 
 ## Rule numbers a text can name as `{game:...}`.
-static var GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "guns": R.PACKS.humans.guns}
+static var GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "guns": R.PACKS.humans.guns, "feed": preload("res://sim/mission_knacks.gd").FEED}
 
 ## What players see each ability called; the ids in the data are only for the code.
 static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
@@ -76,6 +76,7 @@ const ROLE := {
 	"build": "Drops auto-guns.", "jam": "Shuts down an armored enemy.", "corrode": "Removes armor.", "rampart": "Grows walls.", "mirage": "Makes mirages of an ally.", "stasis": "Freezes groups with traps.", "reveal": "Exposes enemies.",
 	"yamato": "Destroys a single strong enemy.", "cloak": "Turns invisible.", "timewarp": "Slows groups.", "nova": "Stuns enemies around it.", "quake": "Stuns enemies around it.", "changeling": "Sends out a spy.",
 	"nova_ball": "Explodes in groups.", "lift": "Lifts an enemy.", "align": "Focuses on armored enemies.", "barrage": "Fires rockets at groups.", "hop": "Leaps back when hurt.", "shade": "Teleports.",
+	"hush": "Keeps enemies on the ground from attacking.",
 	"stim": "Speeds up its attacks.", "mend": "Heals groups of allies.",
 }
 ## What players read for a unit's `weight`.

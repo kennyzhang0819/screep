@@ -24,6 +24,7 @@ const Words := preload("res://view/words.gd")
 const Rich := preload("res://view/rich.gd")
 const Card := preload("res://view/card.gd")
 const RichFloor := preload("res://view/rich_floor.gd")
+const Grows := preload("res://view/extras/grows.gd")
 const Settings := preload("res://view/settings.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 
@@ -292,6 +293,11 @@ func _hold_still(yes: bool) -> void:
 ## Whether a bug is drawn over the ones on the floor.
 func _bug_up(b: Dictionary) -> bool:
 	return _bug_air(b) or kits.raised(b.id)
+
+
+## How many times its size a unit is drawn, for what a kit has made of it or for the rounds a plant was kept.
+func _size(u: Dictionary) -> float:
+	return u.get("size", 1.0) * pow(Grows.SIZE, maxi(0, u.get("grown", 0)))
 
 
 func _unit_dims(u: Dictionary) -> Vector2:
@@ -1969,7 +1975,7 @@ func _draw_bars(air: bool) -> void:
 		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
 		var d := _unit_dims(u)
-		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + 2 * _bar + Rich.head(u.get("look", u.kind)))
+		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (_size(u) - 0.5) + 2 * _bar + Rich.head(u.get("look", u.kind)))
 		var k: float = u.hp / u.max_hp
 		if _barred(u):
 			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
@@ -2297,10 +2303,11 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		Pix.ring(self, c, bubble, Color(BARK, 0.9))
 	pose.off += _hop(u.kind, u.id, u.walking)
 	var board := base
-	if u.get("size", 1.0) != 1.0:
+	var size := _size(u)
+	if size != 1.0:
 		# Drawn bigger or smaller about its feet.
 		var feet := c + Vector2(0, _unit_dims(u).y * 0.5)
-		base = base * Transform2D(Vector2(u.size, 0), Vector2(0, u.size), feet * (1.0 - u.size))
+		base = base * Transform2D(Vector2(size, 0), Vector2(0, size), feet * (1.0 - size))
 		draw_set_transform_matrix(base)
 	var busy: bool = u.firing or (s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0)
 	if Rich.has(u.kind):

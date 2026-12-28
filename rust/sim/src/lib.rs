@@ -8,6 +8,7 @@ pub mod godot;
 pub mod casters;
 pub mod kits;
 pub mod land;
+pub mod plants;
 pub mod player;
 pub mod rules;
 pub mod shop;

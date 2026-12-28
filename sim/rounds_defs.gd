@@ -46,6 +46,9 @@ const BESIDE := 3.0 # tiles between two who come up together
 static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
 static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
+static var GROW := {"step": 0.0, "most": 0.0} # what a round does for a plant that is kept (`grow` of its pack): more health and damage, at most so much. Whoever has one, stolen too, has this
+static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`)
+static var TURNS := {} # kind -> {into, at}: who sends out another kind once it has grown so many steps
 static var SHARED := {} # kind -> tier of the shared shop, in the order it is drawn from
 
 
@@ -62,6 +65,12 @@ static func _static_init() -> void:
 		PACKS[id].pool = {}
 		for k: String in PACKS[id].houses:
 			PACKS[id].pool[k] = int(PACKS[id].houses[k].tier)
+			if PACKS[id].houses[k].get("grows", false):
+				GROWERS[k] = true
+			if PACKS[id].houses[k].has("turns"):
+				TURNS[k] = PACKS[id].houses[k].turns
+		if PACKS[id].has("grow"):
+			GROW = PACKS[id].grow
 	COMMANDERS = commanders("res://data/rounds/commanders.json")
 
 
@@ -88,6 +97,10 @@ static func _furnish(c: Dictionary) -> void:
 	c.title = c.bends
 	c.names = {}
 	c.pool = PACKS[c.pack].pool if c.has("pack") else SHARED
+	c.says = {} # sentences his pack has of its own
+	for k: String in PACKS[c.pack].houses if c.has("pack") else {}:
+		if PACKS[c.pack].houses[k].has("desc"):
+			c.says[k] = PACKS[c.pack].houses[k].desc
 	c.houses = []
 	c.nodes = {}
 	c.start = {"copper": 0}
@@ -122,6 +135,26 @@ static func may_have(who: Dictionary, kind: String) -> bool:
 ## What the pack of a commander says about a kind, {} without a pack or in none.
 static func entry(who: Dictionary, kind: String) -> Dictionary:
 	return PACKS[who.pack].houses.get(kind, {}) if who.has("pack") else {}
+
+
+## Whether a kind grows from round to round with this commander.
+static func grows(who: Dictionary, kind: String) -> bool:
+	return entry(who, kind).get("grows", false)
+
+
+## How many steps a plant can grow.
+static func ripe() -> int:
+	return roundi(GROW.most / GROW.step) if GROW.step > 0.0 else 0
+
+
+## How much more health and damage one has who has grown so far.
+static func lush(grown: int) -> float:
+	return GROW.step * grown if grown > 0 else 0.0
+
+
+## Whom a house of `kind` sends that has grown so far.
+static func makes(kind: String, grown: int) -> String:
+	return TURNS[kind].into if TURNS.has(kind) and grown >= int(TURNS[kind].at) else kind
 
 
 static func plots(who: Dictionary) -> int:

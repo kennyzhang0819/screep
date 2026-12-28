@@ -348,6 +348,7 @@ impl Side {
                 best
             }
             Spell::Murk => self.shelter(c, i, reach, a.radius),
+            Spell::Hush => self.quiet(c, i, reach, a.radius),
             Spell::Stasis => {
                 let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;
                 (!self.zones.iter().any(|z| z.does == Does::Trap && z.pos.distance_to(at) < z.radius * 2.0)).then_some(at)

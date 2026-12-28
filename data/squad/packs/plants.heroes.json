@@ -53,7 +53,7 @@
     },
     "root_smith": {
       "name": "Root Smith",
-      "desc": "Turrets in his room: +{passive.tend.more%} attack speed. Builds briar turrets. Max {ability.max}.",
+      "desc": "Each round, one of your growing plants gains 1 more step: the one of the highest level, then the one that is furthest.",
       "emoji": "🔨",
       "color": "ca8a04",
       "tier": 0,
@@ -68,23 +68,12 @@
       "weight": "heavy",
       "passive": {
         "armor": 1,
-        "tend": {
-          "more": 1.0
-        }
-      },
-      "ability": {
-        "name": "build",
-        "turret": "briar",
-        "aim": true,
-        "cd": 1.0,
-        "life": 45.0,
-        "max": 3,
-        "energy": 40
+        "nurtures": true
       }
     },
     "blight_lord": {
       "name": "Blight Lord",
-      "desc": "+{passive.court.step%} damage per ally within {passive.court.radius} tiles. Max {passive.court.max}. On death, sacrifices the nearest ally and revives at {passive.usurp.hp%} health.",
+      "desc": "+{passive.court.step%} damage per ally within {passive.court.radius} tiles. Max {passive.court.max}. On death, sacrifices the nearest ally and revives at {passive.usurp.hp%} health. Max {passive.usurp.most} times.",
       "emoji": "🥀",
       "color": "9f1239",
       "tier": 1,
@@ -107,7 +96,8 @@
         },
         "usurp": {
           "hp": 0.5,
-          "every": 1.0
+          "every": 1.0,
+          "most": 5
         }
       }
     }

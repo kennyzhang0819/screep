@@ -158,6 +158,13 @@ const UNIT: Table<Body> = &[
     ("bulk", |u| if u.bulk != 1.0 { F(u.bulk) } else { Not }),
     ("murk", |u| if u.murk_until >= 0 { F(u.murk) } else { Not }),
     ("murk_until", |u| from_0(u.murk_until)),
+    ("grown", |u| from_0(u.grown)),
+    ("ember", |u| if u.ember >= -1 { I(u.ember) } else { Not }),
+    ("fed", |u| from_0(u.fed)),
+    ("linked", |u| if u.quick.is_some() { F(u.linked) } else { Not }),
+    ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
+    ("court", |u| if u.court > 0 { I(u.court) } else { BackTo(0) }),
+    ("taunt_cd", |u| F(u.taunt_cd)),
     ("drain", |u| if u.drain != 0.0 { F(u.drain) } else { Not }),
 ];
 
@@ -187,6 +194,9 @@ const SHADE: Table<Shade> = &[
     ("spotted", |x| some(x.spotted)),
     ("fetched", |x| some(x.fetched)),
     ("fear", |x| some(x.fear)),
+    ("taunt_t", |x| F(x.taunt_t)),
+    ("taunt", |x| if x.taunt > 0 { I(x.taunt) } else { Not }),
+    ("hush", |x| if x.hush > 0 { I(x.hush) } else { Not }),
 ];
 
 /// What changes about a gun or a stone. The rest it has from the start (`fn gun`).
@@ -471,6 +481,18 @@ impl RustClash {
             if !u.waits.is_empty() {
                 l.out.set("waits", &u.waits.iter().map(|t| t.to_variant()).collect::<VarArray>());
             }
+            if d.kinds[u.kind].link.is_some() && u.sham.is_none() {
+                l.out.set("links", &u.links.iter().map(|id| id.to_variant()).collect::<VarArray>());
+            }
+            if u.more.is_some() || u.quick.is_some() {
+                let mut boon = VarDictionary::new();
+                for (k, v) in [("dmg", u.more), ("rate", u.quick)] {
+                    if let Some(v) = v {
+                        boon.set(k, v);
+                    }
+                }
+                l.out.set("boon", &boon);
+            }
             if d.kinds[u.kind].dive.is_some() {
                 l.out.set("queue", &u.queue.iter().map(|&at| vdict! {"type" => "attack_move", "at" => vec(at), "target" => -1, "n" => 1}.to_variant()).collect::<VarArray>());
             }
@@ -655,6 +677,17 @@ impl RustClash {
                         put("time", z.time.to_variant());
                         put("cut", z.armor.to_variant());
                     }
+                    Does::Hush => put("time", z.time.to_variant()),
+                    Does::Gourd => {
+                        put("to", vec(z.to).to_variant());
+                        put("target", z.target.to_variant());
+                        put("speed", z.speed.to_variant());
+                        put("dmg", z.dmg.to_variant());
+                        put("stun", 0.0.to_variant());
+                        put("low", z.low.to_variant());
+                        put("way", z.way.to_variant());
+                        put("gone", z.gone.to_variant());
+                    }
                     Does::Cling => {
                         put("target", z.target.to_variant());
                         put("time", z.time.to_variant());
@@ -690,7 +723,24 @@ impl RustClash {
     fn husks(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
         let time = s.who.husks.as_ref().map_or(0.0, |e| e.time);
-        s.husks.iter().map(|h| vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "bulk" => h.bulk, "t" => h.t, "time" => time}.to_variant()).collect()
+        s.husks
+            .iter()
+            .map(|h| {
+                let mut out = vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "bulk" => h.bulk, "t" => h.t, "time" => time};
+                if h.grown >= 0 {
+                    out.set("grown", h.grown);
+                }
+                out.to_variant()
+            })
+            .collect()
+    }
+
+    /// Where the Heartwoods of a side stand, and the id of the first, -1 for none.
+    #[func]
+    fn feeders(&self, seat: i64) -> VarArray {
+        let Some(s) = self.side(seat) else { return VarArray::new() };
+        let at: PackedVector2Array = s.feeders.iter().map(|&at| vec(at)).collect();
+        varray![&at, s.root.map_or(-1, |i| s.all[i].id)]
     }
 
     #[func]

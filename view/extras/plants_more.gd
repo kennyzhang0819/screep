@@ -314,5 +314,5 @@ func on_card(u: Dictionary) -> Array:
 	if u.has("grow"):
 		out.append(Card._fx("Growing", "Cannot attack.", 0, u.grow.t))
 	if p.has("ember") and not v.sim.find(u.get("ember", -1)).is_empty():
-		out.append(Card._fx("Marking", "Allies in this room: +%s range vs the marked enemy." % Words.num(p.ember.more), 1))
+		out.append(Card._fx("Marking", "Allies: +%s range vs the marked enemy." % Words.num(p.ember.more), 1))
 	return out

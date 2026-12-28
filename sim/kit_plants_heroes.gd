@@ -65,7 +65,9 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 			# Kept alive by the smith; when it runs out his turrets slow down again.
 			for t: Dictionary in sim.turrets:
 				if t.get("room", -1) == z.room and D.TURRETS.has(t.kind):
-					t.haste = z.more if z.t > 0.0 else 0.0
+					# Beside a War Engine's (`battery`, renewed each tick) the larger of the two counts.
+					t.tended = z.more if z.t > 0.0 else 0.0
+					t.haste = maxf(t.tended, t.haste if t.get("hasty", -1) == sim.tick else 0.0)
 		_:
 			return false
 	return true
@@ -105,7 +107,7 @@ static func felled(_sim: RefCounted, _b: Dictionary) -> void:
 ## A unit out of health. True when it lives on (its `hp` must then be above 0).
 static func fallen(sim: RefCounted, u: Dictionary) -> bool:
 	var p: Dictionary = sim.ustats(u).get("passive", {}).get("usurp", {})
-	if p.is_empty() or u.has("fed") and sim.tick - u.fed < p.every / DT:
+	if p.is_empty() or u.has("eaten") or u.has("fed") and sim.tick - u.fed < p.every / DT or u.get("lives", 0) >= int(p.get("most", 1 << 30)):
 		return false
 	var best := {}
 	var bd := INF
@@ -123,7 +125,8 @@ static func fallen(sim: RefCounted, u: Dictionary) -> bool:
 		sim._drop(best, sim.nearest_room(best.pos))
 	sim._hurt_squad(best, INF)
 	u.fed = sim.tick
-	u.hp = u.max_hp * p.hp
+	u.lives = u.get("lives", 0) + 1
+	u.hp = sim.evened(u.max_hp * p.hp)
 	sim.events.append({"type": "usurp", "id": u.id, "kind": u.kind, "pos": u.pos, "from": best.pos, "prey": best.kind})
 	return true
 

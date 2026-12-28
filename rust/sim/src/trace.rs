@@ -10,7 +10,7 @@ use serde_json::Value;
 /// zones and shells, each by its own fields.
 const HEAD: &str = "taken units turrets shots zones husks marching rng rng.low asleep rising lost woken scent";
 const BODY: &str = "id kind x y last.x last.y hp max_hp bark cd ab energy wind aim face firing target walking air push still stuck order at.x at.y order.target lock beam heat shift moded stim dash veil ward ward_t \
-    lay_cd aura_dmg aura_rate aura_armor aura_cut aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore bulk murk murk_until fear queue warm scraps sewn size max_bark bark_t locked was.x was.y waits.1 waits.2 busy urge sham seen copied jam blind rend rend_t spotted fetched";
+    lay_cd aura_dmg aura_rate aura_armor aura_cut aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore bulk murk murk_until fear queue warm scraps sewn size max_bark bark_t locked was.x was.y waits.1 waits.2 busy urge sham seen copied jam blind rend rend_t spotted fetched grown boon.dmg boon.rate taunt_cd ember lives court taunt_t hush";
 const RIDER: &str = "id kind x y hp max_hp cd energy wind aim face target aura_dmg aura_rate";
 const TURRET: &str = "id kind x y hp aim cd life firing haste";
 const SHOT: &str = "kind x y from.x from.y to.x to.y target dmg t flight splash bounce";
@@ -49,6 +49,7 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
                 b.stasis.unwrap_or(0.0), b.expose, b.expose_t.unwrap_or(0.0), b.sear, u.sore as f64, u.bulk, u.murk, u.murk_until as f64, b.fear.unwrap_or(0.0), u.queue.len() as f64, u.warm, u.scraps as f64, u.sewn as f64, u.size, u.max_bark, u.bark_t, u.locked as f64, u.was.x as f64, u.was.y as f64,
                 u.waits.first().copied().unwrap_or(0.0), u.waits.get(1).copied().unwrap_or(0.0), u.busy_to as f64, u.urge as f64, u.sham.unwrap_or(0.0), maxf(0.0, u.seen.unwrap_or(0.0)), u.copied_to as f64,
                 b.jam.unwrap_or(0.0), b.blind.unwrap_or(0.0), b.rend, b.rend_t.unwrap_or(0.0), b.spotted.unwrap_or(0.0), b.fetched.unwrap_or(0.0),
+                u.grown as f64, u.more.unwrap_or(0.0), u.quick.unwrap_or(0.0), u.taunt_cd, u.ember.max(-1) as f64, u.lives as f64, u.court as f64, maxf(0.0, b.taunt_t), b.hush as f64,
             ],
         );
     }
