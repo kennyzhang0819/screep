@@ -10,7 +10,7 @@ const T := Pix.T
 const PULSE := 2.4 # seconds from one pulse to the next
 const COLOURS := {"air": Color("76c4ff"), "light": Color("ffd45e"), "plants": Color("f58bb4"), "melee": Color("ff9d5c")}
 const OTHER := Color("fff0c8")
-const INK := Color("20161b")
+const INK := Color(0.16, 0.12, 0.14)
 
 var v: Node2D
 var _time := 0.0
@@ -86,12 +86,22 @@ func draw_air(ci: CanvasItem) -> void:
 				break
 
 
+static var _drawn := {} # n -> the stroke in white with its outline, tinted as it is drawn: one picture for each body
+
+
 ## An upward stroke, `n` art pixels to each side of its point.
 func _chevron(ci: CanvasItem, at: Vector2, n: int, col: Color) -> void:
-	for x in range(-n, n + 1):
-		ci.draw_rect(Rect2(Pix.snap(at + Vector2(x - 1, absi(x) - 1) * T), Vector2(3, 4) * T), INK)
-	for x in range(-n, n + 1):
-		ci.draw_rect(Rect2(Pix.snap(at + Vector2(x, absi(x)) * T), Vector2(1, 2) * T), col)
+	if not _drawn.has(n):
+		var img := Image.create_empty(n * 2 + 3, n + 4, false, Image.FORMAT_RGBA8)
+		for pass_by in 2:
+			for x in range(-n, n + 1):
+				if pass_by == 0:
+					img.fill_rect(Rect2i(x + n, absi(x), 3, 4), INK)
+				else:
+					img.fill_rect(Rect2i(x + n + 1, absi(x) + 1, 1, 2), Color.WHITE)
+		_drawn[n] = ImageTexture.create_from_image(img)
+	var size: Vector2 = _drawn[n].get_size() * T
+	ci.draw_texture_rect(_drawn[n], Rect2(Pix.snap(at - Vector2(n + 1, 1) * T), size), false, col)
 
 
 func on_card(_u: Dictionary) -> Array:
