@@ -89,6 +89,7 @@ class Devourer:
         """h is the hinge of the jaws; `gape` in degrees."""
         up, dn = -gape * 0.55 + deg, gape * 0.6 + deg
         L = 18.0
+        f.part("head", (round(h[0]), round(h[1])))
         if gape > 6:
             a, b = math.radians(up), math.radians(dn)
             pts = [(h[0], h[1] - 1), (h[0] + L * math.cos(a), h[1] + L * math.sin(a)), (h[0] + (L - 1.5) * math.cos(b), h[1] + 1 + (L - 1.5) * math.sin(b)), (h[0], h[1] + 2)]
@@ -104,6 +105,7 @@ class Devourer:
         # tusks from the lower jaw, up past the snout
         spike(f, on_head((h[0], h[1] + 1), dn, 14.5, 3), on_head((h[0], h[1] + 1), dn, 19.5, -7), 2.8)
         self.crown(f, h, 0, up)
+        f.part(None)
 
     def ribs(self, f, x, y, r, t):
         """The gullet: a lit bag behind bone."""

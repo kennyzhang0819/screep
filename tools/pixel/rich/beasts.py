@@ -6,7 +6,7 @@ hung between beating wings) and hand-posed ones (toad, croc, nest, titan). Volum
 and ovals melted into one lit form; heads and gear are ASCII pieces.
 """
 import math
-import core, fx
+import core, fx, kit
 from core import Fig, Tool, PACK, INK, rnd, brush, Stamp, sunk, moved
 from kit import carve, fang, plate, socket, stroke, tuft
 
@@ -697,10 +697,14 @@ class Bear(Brute):
         self.plates(f, t)
 
     def plates(self, f, t):
-        """Bone grown through the hump, blisters of light between."""
-        sac(f, 7, 9.5, 1.8, EYE, t); sac(f, 3, 11.5, 1.3, EYE, t + 0.3)
-        for x, y, tx, ty, w in ((9, 9, 5, 3, 4.4), (14, 6, 10, -1, 5), (19, 5.5, 16, -0.5, 4.6)):
-            spike(f, (x, y), (tx, ty), w)
+        """A saddle of darker fur from the hump to the rump, its edge in tufts."""
+        c = {}
+        for (x, y), q in f.px.items():
+            if isinstance(q, tuple) and q[0] == self.hide_ and q[1] > 0:
+                top = 5.2 if x > 11 else 5.2 + (11 - x) * 0.55
+                if y < top + 4.4 + (x * 2 % 5) * 0.55 and x < 21:
+                    c[x, y] = (q[0], max(1, q[1] - 1 - (x + y) % 2 * (q[1] > 3)))
+        f.paint(c, False)
 
     def head(self, mouth, t):
         if mouth not in self._body:
@@ -2378,6 +2382,7 @@ class PackAlpha(Quad):
     phases = (0.0, 0.45, 0.5, 0.95)
     hide_ = leg = "beast_ochre"
     eye = "beast_fury"
+    small = 0.84
 
     def body(self, f, t):
         flag("red", 9, 9, 24, 11)(f, t)
@@ -2416,8 +2421,15 @@ class PackAlpha(Quad):
         return self._body[key]
 
     def face(self, f, gape, t):
-        """A long furrowed snout under a heavy brow, out of three rings of mane; the crown sits on the brow."""
-        R, dark, fire, g = "beast_lion", "beast_mane2", "beast_mane", gape
+        """A long furrowed snout under a heavy brow, out of three rings of mane; the crown sits on the brow. Drawn `small`
+        times the size its numbers say, about the neck."""
+        R, dark, fire, g, k = "beast_lion", "beast_mane2", "beast_mane", gape, self.small
+        at = lambda x, y: (42.8 + (x - 42.8) * k, 31.7 + (y - 31.7) * k)
+        spot = lambda *qs: [tuple(map(round, at(*q))) for q in qs]
+        tuft = lambda f, x, y, d0, d1, n, L, w, *a: kit.tuft(f, *at(x, y), d0, d1, n, L * k, w * k, *a)
+        stroke = lambda f, pts, w, *a, **kw: kit.stroke(f, [at(*q) for q in pts], [r * k for r in w], *a, **kw)
+        plate = lambda f, x, y, deg, L, W, *a, **kw: kit.plate(f, *at(x, y), deg, L * k, W * k, *a, **kw)
+        fang = lambda f, x, y, dx, dy, w, *a: kit.fang(f, *at(x, y), dx * k, dy * k, w * k, *a)
         tuft(f, 39, 28, 62, 298, 15, 16, 6.4, dark, 2.0, 3, -2, t)
         tuft(f, 39, 28, 70, 290, 13, 13, 6, fire, 2.4, 4, -2, t + 0.2)
         tuft(f, 41, 28, 84, 280, 10, 9, 5, fire, 3.2, 5, -1, t + 0.4)
@@ -2425,25 +2437,25 @@ class PackAlpha(Quad):
         tuft(f, 47 - g * 0.4, 38 + g, 50, 128, 6, 9, 3.8, dark, 2.6, 6, 0, t)
         stroke(f, [(42, 34.4 + g * 0.5), (47 - g * 0.2, 38.4 + g), (52 - g * 0.5, 37.4 + g)], (2.8, 2.5, 1.0), R, 2.1, 1.4, 0.4)
         tuft(f, 47 - g * 0.4, 39 + g, 58, 120, 5, 7, 3.2, fire, 2.8, 8, 0, t + 0.3)
-        f.paint({(X, Y): ("beast_maw", 1 if Y < 36 + g else 2) for X in range(45, 55 - g // 2) for Y in range(32, 38 + g) if Y < 38 + g - (X - 45) * 0.14}, False)
+        f.paint({(X, Y): ("beast_maw", 1 if Y < 36 + g else 2) for X in range(math.ceil(at(45, 0)[0]), round(at(55 - g // 2, 0)[0])) for Y in range(math.ceil(at(0, 32)[1]), round(at(0, 38 + g)[1])) if Y < at(0, 38 + g)[1] - (X - at(45, 0)[0]) * 0.14}, False)
         stroke(f, [(47, 36 + g * 0.8), (50.4, 35.6 + g * 0.8)], (0.8, 0.6), "beast_maw", 3.0, 0.8, 0.3, rim=False)
         # skull, cheek, snout, lip
         stroke(f, [(38, 27), (44, 24.6), (50, 27.4), (55, 30)], (6.4, 7.0, 4.7, 2.7), R, 2.6, 1.7, 0.3)
         stroke(f, [(41, 32), (45, 33), (49, 31.8)], (2.5, 2.7, 1.3), R, 3.0, 1.3, 0.2)
         stroke(f, [(49.4, 31.4), (52.6, 32.2), (55.4, 31.6)], (1.4, 1.7, 1.1), R, 4.0, 0.9, 0.1, rim=False)
         for q in ([(49.2, 24.6), (50.8, 27), (50, 29.8)], [(52, 26.4), (53.2, 28.2), (52.4, 30.4)], [(42.6, 26), (44, 29), (43, 32)]):
-            carve(f, q, (R,))
-        f.dot(dark, 2, (55, 27), (56, 27), (57, 28), (56, 28), (57, 29), (55, 28)); f.dot(dark, 4, (56, 27)); f.dot(R, 0, (54, 27), (54, 28), (55, 29), (56, 30))
+            carve(f, [at(*z) for z in q], (R,))
+        f.dot(dark, 2, *spot((55, 27), (56, 27), (57, 28), (56, 28), (57, 29), (55, 28))); f.dot(dark, 4, *spot((56, 27))); f.dot(R, 0, *spot((54, 27), (54, 28), (55, 29), (56, 30)))
         for x, y, h, w in ((53.8, 32.8, 5.4, 1.25), (50.8, 33.2, 2.4, 0.8), (48.2, 33.2, 2.2, 0.7)):
             fang(f, x, y, 0.4, h, w)
         fang(f, 51.8 - g * 0.4, 36.8 + g, 0.3, -4.2, 1.0, 0.3)
-        socket(f, 47.4, 23.8, 2.5, 1.5, (0.7, 0.1))
+        socket(f, *at(47.4, 23.8), 2.5 * k, 1.5 * k, (0.7, 0.1))
         stroke(f, [(41.6, 21.6), (46, 19.6), (50.6, 22), (52.4, 24.4)], (1.8, 2.2, 1.7, 0.6), R, 3.4, 1.6, 0.2)
-        f.ball(38.4, 19.4, 2.6, 2.8, R, lo=1, hi=4); f.ball(38.8, 20, 1.2, 1.5, dark, lo=1, hi=2, rim=False)
+        f.ball(*at(38.4, 19.4), 2.6 * k, 2.8 * k, R, lo=1, hi=4); f.ball(*at(38.8, 20), 1.2 * k, 1.5 * k, dark, lo=1, hi=2, rim=False)
         for x, y, deg, L in ((38, 17.8, -122, 7), (41, 16.6, -108, 9), (44.4, 16.2, -95, 11), (48, 17.2, -80, 9), (51, 19, -66, 7)):
             plate(f, x, y + 1.5, deg, L, 3.6, "gold", base=2.9)
         stroke(f, [(36.6, 18.8), (44, 17.2), (52, 20.8)], (1.1, 1.2, 0.9), "gold", 3.4, 1.3, 0)
-        f.dot("red", 4, (40, 18), (44, 17), (48, 18))
+        f.dot("red", 4, *spot((40, 18), (44, 17), (48, 18)))
 
 
 # =================================================================================================

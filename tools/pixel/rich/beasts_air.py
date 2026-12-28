@@ -413,13 +413,13 @@ class Blightwing:
         blur(f, X(18, 8), far + 16, near + 16, 25, 8, "smoke_glass", 1)
         self.casing(f, X(18, 8), op + 26, 20, 1)
         # tentacles
-        for i, (x, y, L, b, r, dk) in enumerate(((7, 13, 20, 188, 2.6, 1), (8, 22, 19, 158, 2.6, 1), (5, 15, 25, 180, 3.2, 0), (6, 20, 22, 164, 3.0, 0), (10, 24, 17, 140, 2.6, 0))):
+        for i, (x, y, L, b, r, dk) in enumerate(((7, 13, 20, 188, 2.0, 1), (8, 19, 19, 164, 2.0, 1), (5, 15, 25, 180, 2.5, 0), (6, 18, 22, 168, 2.3, 0), (10, 20, 16, 150, 1.9, 0))):
             self.arm(f, X(x, y), L, b, k, i, r, dk, pull)
         o = (round(dx), round(dy))
         # soft underside, gill slits lit from within
-        mass(f, [X(12, 20) + (8, 6), X(20, 21) + (8, 6)], "gristle", hide(4), org=o)
+        mass(f, [X(12, 18.5) + (8, 3.9), X(20, 19.5) + (8, 4.1)], "gristle", hide(4), org=o)
         for i in range(4):
-            x, y = X(10 + i * 4, 23)
+            x, y = X(10 + i * 4, 21)
             f.dot("corrode", 4 if (i + int(k * 4)) % 4 else 5, (round(x), round(y)), (round(x) - 1, round(y) + 1)); f.dot("corrode", 2, (round(x) - 1, round(y) + 2), (round(x), round(y) - 1))
         # the shell, plate over plate toward the head
         for i, (x, y, rx, ry) in enumerate(((5.5, 15.5, 6.0, 6.0), (11.5, 14, 7.6, 8.6), (19.0, 13.5, 8.4, 10.0))):

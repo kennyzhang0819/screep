@@ -31,7 +31,7 @@ BEASTS = {
     "gazer": 1.3, "blightwing": 1.1, "mosquito": 1.05, "moth": 1.1, "eagle": 1.3,
     "bear": 1.3, "rot_panda": 1.3, "polar_bear": 1.35, "rhino": 1.5, "razorback": 1.45, "buffalo": 1.5,
     "mammoth": 1.5, "war_elephant": 1.5, "tyrant_bison": 1.5, "tunnel_worm": 1.45,
-    "pack_alpha": 1.15, "devourer": 1.4, "brood_matron": 1.25, "titan": 1.7, "dragon": 1.4,
+    "pack_alpha": 1.3, "devourer": 1.4, "brood_matron": 1.25, "titan": 1.7, "dragon": 1.4,
 }
 PLANTS = {
     "twinbud": 0.92, "watchpod": 0.9, "sporecaller": 0.8, "blightcap": 0.8, "puffcap": 0.8, "ember_poppy": 0.88, "copyvine": 0.88,
@@ -59,7 +59,7 @@ SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **ARMIES, **TOWN}
 
 # The head's share of that: giants have small heads for their bodies, and plate makes a helmet look small.
 PART = {
-    "titan": 0.7, "dragon": 0.9, "mammoth": 0.92, "war_elephant": 0.92, "tyrant_bison": 0.92, "bear": 0.9, "polar_bear": 0.9, "rot_panda": 0.9, "rhino": 0.94, "buffalo": 0.94, "razorback": 0.94,
+    "devourer": 0.8, "titan": 0.7, "dragon": 0.9, "mammoth": 0.92, "war_elephant": 0.92, "tyrant_bison": 0.92, "bear": 0.9, "polar_bear": 0.9, "rot_panda": 0.9, "rhino": 0.94, "buffalo": 0.94, "razorback": 0.94,
     "hulk": 0.74, "brute": 0.9, "thrall_brute": 0.9, "sapper": 0.86, "grenadier": 0.86, "demolisher": 0.86, "bulwark": 0.88, "warden": 0.84, "harpooner": 0.86,
 }
 
