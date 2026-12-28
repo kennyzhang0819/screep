@@ -3281,10 +3281,13 @@ def champions(add_):
     add_("titan", Titan(), quake, (44, 30))
 
 
-def build(only=None):
+GIANTS = ("titan", "dragon", "rhino")  # each has a module of its own, beast_<kind>.py
+
+
+def build(only=GIANTS, but=True):
     PACK.dress = core.BEAST_DRESS
     def add_(kind, b, make, tip=None, **m):
-        if only is None or kind in only:
+        if (kind in only) != but:
             A = made = make(b)
             if isinstance(A, tuple):
                 A, tips = A[:2]
