@@ -72,6 +72,7 @@ func _initialize() -> void:
 		check_shut_off()
 		check_mirages()
 		check_drinks()
+		check_pack()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -664,8 +665,16 @@ func check_auras() -> void:
 			s._passives()
 			got.append([x[1], x[2], x[0]].map(func(k: String) -> Array: return s.units.filter(func(u: Dictionary) -> bool: return u.kind == k).map(func(u: Dictionary) -> float: return u[x[3]])))
 		var much: float = D.stats(x[0]).passive.aura[x[3].trim_prefix("aura_")]
-		expect(got[0][0].count(much) == R.units(x[1], 1) and got[0][0].count(0.0) == R.units(x[1], 1) and got[0][1].max() == 0.0, "%s lifts a %s near it, and no %s (%s)" % [x[0], x[1], x[2], got[0]])
+		expect(got[0][0].count(much) == R.units(x[1], 1) * 2 and got[0][1].max() == 0.0 and got[0][2].max() == 0.0, "%s lifts every %s, wherever it stands, no %s and not itself (%s)" % [x[0], x[1], x[2], got[0]])
 		expect(got[1][0] == got[0][0], "two of %s no more than one" % x[0])
+		var c := a_clash(a_town("marshal", [[0, x[1]], [8, x[0]]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		for u: Dictionary in s.units.duplicate():
+			if u.kind == x[0]:
+				s._hurt_squad(u, INF)
+		s._reap()
+		s._passives()
+		expect(s.units.all(func(u: Dictionary) -> bool: return u[x[3]] == 0.0), "it ends with %s" % x[0])
 	var hurt: Array = []
 	for cut in [0.0, 0.5]:
 		var c := a_clash(a_town("marshal", [[12, "wolf"]]), a_town("marshal", [[12, "guard"]]), 0.0)
@@ -674,6 +683,28 @@ func check_auras() -> void:
 		c.sides[0]._hurt_squad(u, 20.0)
 		hurt.append(u.max_hp - u.hp)
 	expect(is_equal_approx(hurt[1], hurt[0] * 0.5), "who is guarded takes less damage (%s)" % [hurt])
+
+
+## Whoever hunts in a pack bites the faster the more bite the same one, whatever kind he is.
+func check_pack() -> void:
+	var g: Dictionary = D.stats("wolf").passive.gang
+	for who: String in ["wolf", "bat"]:
+		var was: Variant = D.UNITS[who].get("passive")
+		D.UNITS[who].passive = {"gang": g}
+		var c := a_clash(a_town("marshal", [[12, who], [13, who]]), a_town("marshal", [[12, "mammoth"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		var u: Dictionary = s.units[0]
+		var got: Array = []
+		for n in [0, 1, 3, 7]:
+			for i in s.units.size():
+				s.units[i].target = 1000002
+				s.units[i].cd = 0.5 if i <= n else 0.0
+			got.append(s.unit_stat(u, "rate") / D.stats(who).rate - 1.0)
+		expect(is_zero_approx(got[0]) and is_equal_approx(got[1], g.rate) and is_equal_approx(got[2], g.rate * 3) and is_equal_approx(got[3], g.most), "a %s bites faster in a pack (%s)" % [who, got])
+		if was == null:
+			D.UNITS[who].erase("passive")
+		else:
+			D.UNITS[who].passive = was
 
 
 ## Storms on the same spot do not add up.
