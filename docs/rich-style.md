@@ -61,6 +61,7 @@ For all of them:
 
 ## How it should move
 
+- **A part keeps its size, number and colours in every frame; only the pose changes.** Draw each part once, for the plain form and the other one (`s_`), and move, turn or bend it. What goes underground is hidden by the ground (`Fig.ground`), not made smaller.
 - Walk: 6 to 8 frames. Legs carry the motion; the trunk keeps one pose and rises a pixel as the legs pass. Tails, capes, leaves and feelers lag behind.
 - Attack: a wind-up that pulls back, a blow that overshoots, a recovery. Big shapes move many pixels between frames.
 - Things fade by shrinking or breaking up (`dither` in `fx.py`), not by turning see-through.
@@ -68,6 +69,8 @@ For all of them:
 ## Drawing it
 
 `python -I tools/pixel/rich/build.py [module ...]` writes a module's PNGs and its own manifest, so modules can be built apart. `python -I tools/pixel/rich/preview.py MODULE out.png [kind,kind]` makes contact sheets without building; `fx:MODULE` shows its effect sheets.
+
+`python -I tools/pixel/rich/steady.py [kind,...]` lists the built kinds whose frames differ most from their idle ones in colours and area. It only says where to look: flashes, explosions and thrown-up earth count as well.
 
 | File in `tools/pixel/rich/` | Holds |
 | --- | --- |
