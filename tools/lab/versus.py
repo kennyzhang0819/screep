@@ -62,7 +62,7 @@ def replay(rows, new, until=None, lot=40):
 def has(game, town, unit):
     """The share of a town's copper that is in one kind of house."""
     all_ = game.worth_of(town)
-    return sum(game.copper(h["makes"], int(h["level"])) for h in town["houses"] if h["makes"] == unit) / all_ if all_ else 0.0
+    return sum(game.copper(h["makes"], int(h["level"]), int(h.get("parts", 1))) for h in town["houses"] if h["makes"] == unit) / all_ if all_ else 0.0
 
 
 def whatif(old, new, minutes, say, now, named=()):

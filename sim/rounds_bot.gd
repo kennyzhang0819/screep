@@ -32,7 +32,7 @@ static func arrange(run: Rounds) -> void:
 				var a := i if run.houses.has(i) else j
 				var b := j if a == i else i
 				var was := _order(run)
-				if run.houses.has(a) and run._mates(run.houses[a].kind, run.houses[a].level, b) or not run.move(a, b):
+				if run.houses.has(a) and run.merges(run.houses[a].kind, run.houses[a].level, b, a) or not run.move(a, b):
 					continue
 				if _order(run) > was + 0.001:
 					better = true
@@ -74,11 +74,11 @@ func _buy(run: Rounds) -> void:
 			return
 
 
-## Buys what is in slot `i`, onto one of its kind if they merge, else where it suits.
+## Buys what is in slot `i`, onto one of its kind if there is one, else where it suits.
 func _place(run: Rounds, i: int) -> void:
 	var kind: String = run.slot(i).kind
 	var same := run._same(kind, 1)
-	run.buy(i, same[0] if not same.is_empty() and run.merges(kind, 1, same[0]) else run.suits(kind))
+	run.buy(i, same[0] if not same.is_empty() else run.suits(kind))
 
 
 ## Merges whatever can be.
@@ -86,13 +86,13 @@ func _merge(run: Rounds) -> void:
 	for level in range(1, R.LEVELS):
 		for kind: String in R.HOUSES:
 			var same := run._same(kind, level)
-			while same.size() >= R.merge(run.who) and run.move(same[1], same[0]):
+			while same.size() > 1 and run.move(same[1], same[0]):
 				same = run._same(kind, level)
 
 
 func _wants(run: Rounds, kind: String) -> float:
 	var mine: Array = run.houses.values()
-	var same := mine.filter(func(h: Dictionary) -> bool: return h.kind == kind and h.level == 1).size()
+	var same := run.count(kind, 1)
 	var heals := mine.filter(func(h: Dictionary) -> bool: return D.stats(h.kind).role == "heal").size()
 	if D.stats(kind).role == "heal" and (heals > 0 and same == 0 or mine.size() < 3):
 		return 0.5
@@ -105,7 +105,7 @@ func _make_room(run: Rounds, kind: String) -> bool:
 	var least := float(R.HOUSES[kind].tier)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		if h.level == 1 and h.kind != kind and run._same(h.kind, 1).size() < 2 and R.HOUSES[h.kind].tier < least:
+		if h.level == 1 and h.kind != kind and run.count(h.kind, 1) < 2 and R.HOUSES[h.kind].tier < least:
 			least = R.HOUSES[h.kind].tier
 			worst = i
 	return worst >= 0 and run.sell(worst)

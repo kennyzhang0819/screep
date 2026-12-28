@@ -15,7 +15,7 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
 const LOOK := 1.6 # seconds whoever is left is seen before the result
-const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full", "few": "{n} needed to merge"}
+const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -81,7 +81,7 @@ func rebuild(moved := {}) -> void:
 	_core_hp = m.core.hp
 	for e: Dictionary in run.events:
 		var at := _plot(e.plot)
-		fx.ring(at, AMBER if e.type == "merge" else _livery(), 6.0, TILE * (2.4 if e.type == "merge" else 1.6), 0.45, 4.0)
+		fx.ring(at, _livery() if e.type == "place" else AMBER, 6.0, TILE * (2.4 if e.type == "merge" else 1.6), 0.45, 4.0)
 	run.events.clear()
 
 
@@ -146,6 +146,11 @@ func _advance() -> void:
 	_take_events()
 
 
+## The speed of the fight is not that of the town.
+func _rate() -> float:
+	return speed if phase == "fight" else 1.0
+
+
 func _still() -> bool:
 	return super() or phase == "result" or phase == "end"
 
@@ -162,7 +167,7 @@ func _end(delta: float) -> void:
 	_ending += delta
 
 
-## What a house adds to what is known of a unit: its tier and its level.
+## What a house adds to what is known of a unit: its tier, its level and how far it is merged.
 func unit_tags(u: Dictionary) -> Array:
 	var out := super(u)
 	if u.has("plot"):
@@ -170,6 +175,9 @@ func unit_tags(u: Dictionary) -> Array:
 			out.append("Tier %d" % R.HOUSES[u.kind].tier)
 		if u.rank > 1:
 			out.append("Level %d" % u.rank)
+		var parts := int(run.houses.get(u.plot, {}).get("parts", 1)) if phase == "build" and sim == duel.sides[0] else 1
+		if parts > 1:
+			out.append("Merged %d/%d" % [parts, R.merge(run.who)])
 	return out
 
 
@@ -334,18 +342,21 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			if run.buy(had.slot, to):
 				rebuild()
 			else:
-				hud.refuse(WHY.get(why, "").replace("{n}", str(R.merge(run.who))))
+				hud.refuse(WHY.get(why, ""))
 	elif far:
 		if hud.shop_rect().has_point(at):
 			if run.sell(had.plot):
 				rebuild()
-		elif run.move(had.plot, to):
-			var moved := {had.plot: to}
-			if run.houses.has(had.plot): # they changed places, and did not merge
-				moved[to] = had.plot
-			rebuild(moved)
-		elif to >= 0 and to != had.plot:
-			hud.refuse(WHY.few.replace("{n}", str(R.merge(run.who))))
+		else:
+			var h: Dictionary = run.houses[had.plot]
+			var merged := run.merges(h.kind, h.level, to, had.plot)
+			if run.move(had.plot, to):
+				var moved := {}
+				if not run.houses.has(had.plot):
+					moved = {had.plot: to}
+				elif not merged:
+					moved = {had.plot: to, to: had.plot}
+				rebuild(moved)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -374,10 +385,7 @@ func in_hand() -> Dictionary:
 func fits(i: int) -> bool:
 	if i < 0:
 		return false
-	if carry.has("slot"):
-		return run.bar_buy(carry.slot, i) == ""
-	var h := in_hand()
-	return i == carry.plot or not run._mates(h.kind, h.level, i) or run.merges(h.kind, h.level, i, carry.plot)
+	return not carry.has("slot") or run.bar_buy(carry.slot, i) == ""
 
 
 # --- the board ---
@@ -441,6 +449,15 @@ func _draw_level(level: int, r: Rect2) -> void:
 		Pix.disc(self, c, 2.0 * T, AMBER)
 
 
+## A house that is partly merged has a pip for every house the next level takes.
+func _draw_parts(parts: int, r: Rect2) -> void:
+	var n := R.merge(run.who) if parts > 1 else 0
+	for i in n:
+		var b := Rect2(Vector2(r.end.x, r.position.y) + Vector2(-3 - (n - i) * 7, 3) * T, Vector2.ONE * 6 * T)
+		Pix.box(self, b, 0, Ui.INK)
+		Pix.box(self, b.grow(-T), 0, AMBER if i < parts else Ui.TRACK)
+
+
 # --- what the box is about ---
 
 ## The box is about the house at this point of the HUD, in the shop or on a plot, in place of the selection.
@@ -498,10 +515,13 @@ func stands(b: Dictionary) -> Vector2:
 	return Pix.snap(p + (_plot(over) - _plot(carry.plot) if fits(over) else (board_at(_mouse) - board_at(carry.from)) * TILE))
 
 
-## The house from the shop in the hand, over the plot it would go to.
+## How far houses are merged, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
 	Arena.draw(self, arena, Vector2(m.size), TILE, _time)
+	if phase == "build":
+		for i: int in run.houses:
+			_draw_parts(run.houses[i].parts, _plot_box(i))
 	var hand := in_hand()
 	if hand.get("kind", "") == "" or carry.has("plot"):
 		return

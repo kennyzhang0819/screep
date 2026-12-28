@@ -19,7 +19,7 @@ const REROLL := 1
 const INCOME := 10 # every round
 const PRICE := 3 # of any house
 const TIER_COST := {2: 6, 3: 9} # each a copper cheaper for every round the tier before has stood
-const MERGE := 3
+const MERGE := 3 # houses of a level that make one of the next
 const LEVELS := 3
 const LEVEL_UNITS := 2 # times the units a merged house sends, once for every level
 const LEVEL_MULT := 1.6 # times their health and damage, once for every level
@@ -88,9 +88,9 @@ static func merge(who: Dictionary) -> int:
 	return who.get("merge", MERGE)
 
 
-## How many units a house of this level sends.
-static func units(kind: String, level: int) -> int:
-	return HOUSES[kind].units * LEVEL_UNITS ** (level - 1)
+## How many units a house of this level sends, with so many of them merged in it: each sends its own.
+static func units(kind: String, level: int, parts := 1) -> int:
+	return HOUSES[kind].units * LEVEL_UNITS ** (level - 1) * parts
 
 
 ## What the health and damage of one of them are multiplied by. Whoever comes from no house is as strong as ever.

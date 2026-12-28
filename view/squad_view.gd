@@ -546,6 +546,11 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_IN: _away = false
 
 
+## How fast time runs now.
+func _rate() -> float:
+	return speed
+
+
 ## Whether the game stands still.
 func _still() -> bool:
 	return paused or menu or _away and Settings.on("pause_away")
@@ -554,7 +559,7 @@ func _still() -> bool:
 func _process(delta: float) -> void:
 	_scroll(_scroll_dir(), delta)
 	if not _still():
-		_acc += delta * speed
+		_acc += delta * _rate()
 		var steps := 0
 		var began := Time.get_ticks_usec()
 		while _acc >= Squad.DT and steps < 40 and (steps == 0 or Time.get_ticks_usec() - began < SIM_BUDGET):
@@ -565,7 +570,7 @@ func _process(delta: float) -> void:
 		lag = Squad.DT - _acc
 		if delta > 0.0:
 			_pace = lerpf(_pace, steps * Squad.DT / delta, 0.05)
-		_animate(delta * speed)
+		_animate(delta * _rate())
 	if sim.over() and not _reported:
 		_reported = true
 		_picks_left = sim.unlock_picks()
@@ -2334,7 +2339,7 @@ func _draw_admin(at: Vector2) -> void:
 	Ui.panel(ui, r)
 	_hits.append([r, "panel"])
 	Ui.text(ui, at + Vector2(16, 20), "Speed", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	var slow := not paused and not menu and _pace < speed * 0.8
+	var slow := not paused and not menu and _pace < _rate() * 0.8
 	var said := "x%s" % _num2(speed) + (" (%.1f)" % _pace if slow else "")
 	Ui.text(ui, at + Vector2(216, 20), said, Ui.BODY, Ui.BAD if slow else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in SPEEDS.size():

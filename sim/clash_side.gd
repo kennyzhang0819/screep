@@ -49,7 +49,7 @@ func settle_in() -> void:
 ## Everybody house `i` has, side by side.
 func _send(plots: Dictionary, i: int) -> void:
 	var h: Dictionary = plots[i]
-	var n := R.units(h.kind, int(h.level))
+	var n := R.units(h.kind, int(h.level), int(h.get("parts", 1)))
 	var light: bool = who.has("brood") and D.stats(h.makes).weight == "light"
 	if light:
 		n = roundi(n * who.brood.units)

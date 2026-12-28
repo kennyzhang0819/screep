@@ -219,7 +219,7 @@ func _advance() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	if not _still():
-		var dt := delta * speed
+		var dt := delta * _rate()
 		if m.over():
 			_end(delta)
 		for list: Array in [alarms, _wisps]:

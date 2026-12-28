@@ -183,19 +183,21 @@ func check_plots() -> void:
 	for i in 3:
 		get_one(r, "guard", i)
 	expect(r.houses.size() == 3 and r.houses.values().all(func(h: Dictionary) -> bool: return h.level == 1), "three of a kind side by side stay three")
-	expect(r.move(0, 2) and r.houses.keys() == [2] and r.houses[2].level == 2 and r.houses[2].makes == "guard", "one dropped on another takes the third along, and they are one of the next level there")
-	get_one(r, "guard", 5)
+	expect(r.move(0, 2) and r.houses.size() == 2 and r.houses[2].level == 1 and r.houses[2].parts == 2 and r.houses.has(1), "one dropped on another merges with it alone, and leaves the third where it is")
+	expect(r.count("guard", 1) == 3 and r.houses[2].paid == 2 * R.PRICE, "two of three are counted and paid for as two")
+	expect(r.move(1, 2) and r.houses.keys() == [2] and r.houses[2].level == 2 and r.houses[2].parts == 1 and r.houses[2].makes == "guard", "the third, dropped there too, makes one of the next level")
 	had = r.copper
 	r.shop[0] = {"kind": "guard", "price": R.PRICE}
-	expect(r.bar_buy(0, 5) == "few" and not r.buy(0, 5) and r.bar_buy(0, 2) == "taken" and not r.buy(0, 2) and r.copper == had, "two do not merge, nor two of different levels, and nothing is paid")
-	get_one(r, "guard", 6)
-	expect(not r.move(5, 6) and r.houses.size() == 3, "not on the board either")
-	expect(get_one(r, "guard", 6) and r.houses[6].level == 2 and not r.houses.has(5), "the third merges straight from the shop")
-	for i in 3:
-		get_one(r, "guard", 12 + i)
-	r.move(12, 13)
-	expect(r.houses.size() == 3 and r.houses.values().all(func(h: Dictionary) -> bool: return h.level == 2), "nor do three of the next level by themselves")
-	expect(r.move(2, 6) and r.houses.keys() == [6] and r.houses[6].level == 3 and r.houses[6].paid == 9 * R.PRICE, "dropped on one another they make the highest level, and no copper is lost count of")
+	expect(r.bar_buy(0, 2) == "taken" and not r.buy(0, 2) and r.copper == had, "two of different levels do not merge, and nothing is paid")
+	for i in 2:
+		get_one(r, "guard", 5)
+		get_one(r, "guard", 6)
+	expect(r.houses.size() == 3 and r.houses[5].parts == 2 and r.houses[6].parts == 2, "a house merges straight from the shop, part of the way")
+	expect(r.move(5, 6) and r.houses[6].level == 2 and r.houses[6].parts == 1 and r.houses[5].level == 1 and r.houses[5].parts == 1 and r.houses[5].paid == R.PRICE and r.houses[6].paid == 3 * R.PRICE, "of two halves one is filled, and what is left stays where it was")
+	get_one(r, "guard", 5)
+	expect(get_one(r, "guard", 5) and r.houses.size() == 3 and r.houses.values().all(func(h: Dictionary) -> bool: return h.level == 2), "nor do three of the next level merge by themselves")
+	expect(r.move(2, 6) and r.houses[6].level == 2 and r.houses[6].parts == 2 and Rounds.fair(r.town()), "they do so one by one, too")
+	expect(r.move(5, 6) and r.houses.keys() == [6] and r.houses[6].level == 3 and r.houses[6].paid == 9 * R.PRICE, "up to the highest level, and no copper is lost count of")
 	# A full town.
 	r = a_run()
 	var kinds := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
@@ -203,7 +205,7 @@ func check_plots() -> void:
 		get_one(r, kinds[i / 2], i)
 	r.shop[0] = {"kind": "bulb", "price": R.PRICE}
 	expect(r.houses.size() == 16 and r.bar_buy(0) == "full" and not r.buy(0, 3), "a full town takes nothing new")
-	expect(get_one(r, "guard", 1) and r.houses.size() == 15 and r.houses[1].level == 2, "but the third of a kind still merges")
+	expect(get_one(r, "guard", 1) and r.houses.size() == 16 and r.houses[1].parts == 2 and r.houses[0].parts == 1, "but one of a kind still merges")
 
 
 ## Whether a town can have been bought by its round: what stands there costs no more than all the copper there was, and nothing
@@ -217,7 +219,7 @@ func could_be(t: Dictionary) -> bool:
 	for h: Dictionary in t.houses:
 		if R.HOUSES[h.kind].tier > t.tier and not free:
 			return false
-		spent += R.PRICE * int(pow(R.merge(who), int(h.level) - 1))
+		spent += R.PRICE * int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1))
 	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= R.INCOME * int(t.round))
 
 
@@ -260,6 +262,9 @@ func check_pool() -> void:
 	other.run = 99
 	expect(other.pick_foe(Towns._read(Towns.path)).get("id", "") == mine.id, "another run does")
 	var bad: Array = [a_town("nobody", []), a_town("duplicator", [[13, "guard"]]), a_town("marshal", [[1, "guard"], [1, "wolf"]]), a_town("marshal", [[1, "guard", 9]]), {}]
+	for n in [0, 3]:
+		bad.append(a_town("marshal", [[1, "guard"]]))
+		bad[-1].houses[0].parts = n
 	bad.append(a_town("marshal", [[1, "guard"]]))
 	bad[-1].houses[0].makes = "dragon"
 	expect(bad.all(func(t: Dictionary) -> bool: return not Rounds.fair(t)), "a town that cannot be is not fought")
@@ -309,7 +314,8 @@ func check_shop_rules() -> void:
 	expect(not r.move(0, 12) and r.free_plots().size() == 11, "and has twelve plots")
 	r = a_run("iron_sergeant")
 	for i in 3:
-		get_one(r, "conscript", mini(i, 1))
+		expect(r.gifts.is_empty(), "half a merge brings nothing")
+		get_one(r, "conscript", 1)
 	expect(r.gifts.size() == 1 and R.HOUSES[r.gifts[0].kind].tier == 2 and r.gifts[0].price == 0, "Iron Sergeant's merge brings a better house")
 
 
@@ -347,6 +353,10 @@ func check_fight_rules() -> void:
 	c = a_clash(a_town("marshal", [[12, "guard", 2]]), foe, 0.1)
 	var plain := a_clash(a_town("marshal", [[12, "guard", 1]]), foe, 0.1)
 	expect(c.sides[0].units.size() == plain.sides[0].units.size() * R.LEVEL_UNITS and plain.sides[0].units.size() == R.HOUSES.guard.units, "a merged house sends more units")
+	var half := a_town("marshal", [[12, "guard"]])
+	half.houses[0].parts = 2
+	var part := a_clash(half, a_town("marshal", []), 0.0)
+	expect(part.sides[0].units.size() == plain.sides[0].units.size() * 2 and part.sides[0].units[0].max_hp == plain.sides[0].units[0].max_hp, "one merged of two of three sends what both did")
 	expect(is_equal_approx(plain.sides[0].units[0].max_hp, D.UNITS.guard.hp * R.HOUSES.guard.might), "each as strong as the house says")
 	for key: String in ["hp", "dmg"]:
 		expect(is_equal_approx(c.sides[0].unit_stat(c.sides[0].units[0], key), plain.sides[0].unit_stat(plain.sides[0].units[0], key) * R.LEVEL_MULT), "and they have more %s" % key)
@@ -767,12 +777,17 @@ func check_view() -> void:
 	for i in 3:
 		await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 3 - i).get_center(), true, false)
 		await click_at(spot.call(den[mini(i, 1)]), false, true)
-	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]), "the third gift of a kind, dropped on the second, merges them")
+	var bears := func() -> int: return v._by_plot()[den[1]].size()
+	expect(v.run.houses[den[1]].level == 1 and v.run.houses[den[1]].parts == 2 and v.run.houses.has(den[0]), "the third gift of a kind, dropped on the second, merges with that one alone")
+	expect(bears.call() == 2 * R.HOUSES.bear.units and "Merged 2/3" in v.unit_tags(v.m.find(v._by_plot()[den[1]][0])), "both send their units from there, and the card says so")
+	await click_at(spot.call(den[0]), true, false)
+	await click_at(spot.call(den[1]), false, true)
+	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]) and bears.call() == 2 * R.HOUSES.bear.units, "the first dragged there too makes the next level")
 	# On a full board the shop can still be dragged from; nothing takes it.
 	var town_was: Dictionary = v.run.houses.duplicate(true)
 	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
 	for i in 16:
-		v.run.houses[i] = {"kind": full[i % 8], "makes": full[i % 8], "level": 1, "paid": 3}
+		v.run.houses[i] = {"kind": full[i % 8], "makes": full[i % 8], "level": 1, "parts": 1, "paid": 3}
 	v.run.shop[0] = {"kind": "bulb", "price": R.PRICE}
 	v.run.copper = 50
 	v.rebuild()
@@ -790,7 +805,11 @@ func check_view() -> void:
 	v.run.houses = town_was
 	v.rebuild()
 	await frames(2)
+	v.speed = 5.0
+	expect(v._rate() == 1.0, "the speed of the fight leaves the town alone")
 	await tap_action(v, "r_ready")
+	expect(v._rate() == 5.0, "and counts in the fight")
+	v.speed = 1.0
 	expect(v.phase == "fight" and not v.foe.is_empty(), "Ready brings somebody to fight")
 	expect(Towns._read(Towns.path).size() == 1, "and keeps our town for others")
 	for i in 3:

@@ -16,7 +16,7 @@ var tier := 1 # houses of up to this tier are on offer
 var waited := 0 # rounds since the tier was bought
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer until taken, whatever is rerolled
-var houses := {} # plot -> {kind, makes, level, paid}: what stands there
+var houses := {} # plot -> {kind, makes, level, parts, paid}: what stands there, and how many of its level are merged in it
 var bought := false # something, this round
 var last := "" # the kind bought last
 var run := 0 # what tells this run from others
@@ -117,8 +117,7 @@ func free_plots() -> Array:
 	return range(R.plots(who)).filter(func(i: int) -> bool: return not houses.has(i))
 
 
-## Why slot `i` cannot be bought onto `plot`: "" when it can, else none, copper, taken, or few for a house it would merge
-## with if there were more of them. Without a plot, whether it can go anywhere at all: "", none, copper or full.
+## Why slot `i` cannot be bought onto `plot`: "" when it can, else none, copper or taken. Without a plot, whether it can go anywhere at all: "", none, copper or full.
 func bar_buy(i: int, plot := -1) -> String:
 	var s := slot(i)
 	if not _may() or s.is_empty() or plot >= R.plots(who):
@@ -126,10 +125,8 @@ func bar_buy(i: int, plot := -1) -> String:
 	if copper < s.price:
 		return "copper"
 	if plot < 0:
-		return "full" if free_plots().is_empty() and not _enough(s.kind, 1, 1) else ""
-	if not houses.has(plot) or merges(s.kind, 1, plot):
-		return ""
-	return "few" if _mates(s.kind, 1, plot) else "taken"
+		return "full" if free_plots().is_empty() and _same(s.kind, 1).is_empty() else ""
+	return "" if not houses.has(plot) or merges(s.kind, 1, plot) else "taken"
 
 
 ## Buys the house in slot `i` and puts it on `plot`: a free one, or one with a house it merges with.
@@ -146,9 +143,9 @@ func buy(i: int, plot: int) -> bool:
 	bought = true
 	_repeat()
 	if houses.has(plot):
-		_fuse(plot, -1, s.price)
+		_fuse(plot, 1, s.price)
 	else:
-		houses[plot] = {"kind": s.kind, "makes": s.kind, "level": 1, "paid": s.price}
+		houses[plot] = {"kind": s.kind, "makes": s.kind, "level": 1, "parts": 1, "paid": s.price}
 		events.append({"type": "place", "plot": plot})
 	return true
 
@@ -172,33 +169,26 @@ func _same(kind: String, level: int) -> Array:
 	return out
 
 
-## Whether the house on `plot` is of this kind and level, and there is a next one.
-func _mates(kind: String, level: int, plot: int) -> bool:
-	return houses.has(plot) and houses[plot].kind == kind and houses[plot].level == level and level < R.LEVELS
-
-
-## Whether there are enough of a kind and level to merge, with `more` that do not stand yet.
-func _enough(kind: String, level: int, more := 0) -> bool:
-	return _same(kind, level).size() + more >= R.merge(who)
+## How many of a kind and level there are, counting those merged part of the way.
+func count(kind: String, level: int) -> int:
+	return _same(kind, level).reduce(func(sum: int, i: int) -> int: return sum + houses[i].parts, 0)
 
 
 ## Whether a house dropped on `plot` merges with the one there: the house on plot `from`, or one from the shop.
 func merges(kind: String, level: int, plot: int, from := -1) -> bool:
-	return plot != from and _mates(kind, level, plot) and _enough(kind, level, 1 if from < 0 else 0)
+	return plot != from and houses.has(plot) and houses[plot].kind == kind and houses[plot].level == level and level < R.LEVELS
 
 
-## The house on `from`, or one just bought for `paid`, goes into the one on `plot`, with as many more of them as it takes.
-func _fuse(plot: int, from: int, paid := 0) -> void:
+## Adds `parts` more to the house on `plot`, which cost `paid`. With all it takes it is one of the next level.
+func _fuse(plot: int, parts: int, paid: int) -> void:
 	var h: Dictionary = houses[plot]
-	var gone: Array = [plot] + ([from] if from >= 0 else [])
-	var need := R.merge(who) - (1 if from < 0 else 0)
-	for i: int in _same(h.kind, h.level):
-		if gone.size() < need and not i in gone:
-			gone.append(i)
-	for i: int in gone:
-		paid += houses[i].paid
-		houses.erase(i)
-	houses[plot] = {"kind": h.kind, "makes": h.makes, "level": h.level + 1, "paid": paid}
+	h.parts += parts
+	h.paid += paid
+	if h.parts < R.merge(who):
+		events.append({"type": "part", "plot": plot})
+		return
+	h.level += 1
+	h.parts = 1
 	events.append({"type": "merge", "plot": plot})
 	if who.has("rewards"):
 		var up := mini(R.TIER_COST.size() + 1, R.HOUSES[h.kind].tier + 1)
@@ -206,16 +196,20 @@ func _fuse(plot: int, from: int, paid := 0) -> void:
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], true))
 
 
-## Puts the house on plot `from` on another. It merges with one of its kind and level there if there are enough of them;
-## any other changes places with it.
+## Puts the house on plot `from` on another. It merges with one of its kind and level there, and what
+## is more than that one takes stays on `from`; any other changes places with it.
 func move(from: int, to: int) -> bool:
 	if not _may() or not houses.has(from) or to < 0 or to >= R.plots(who) or from == to:
 		return false
 	var h: Dictionary = houses[from]
-	if _mates(h.kind, h.level, to):
-		if not merges(h.kind, h.level, to, from):
-			return false
-		_fuse(to, from)
+	if merges(h.kind, h.level, to, from):
+		var parts := mini(h.parts, R.merge(who) - houses[to].parts)
+		var paid: int = h.paid * parts / h.parts
+		h.parts -= parts
+		h.paid -= paid
+		if h.parts == 0:
+			houses.erase(from)
+		_fuse(to, parts, paid)
 		return true
 	houses.erase(from)
 	if houses.has(to):
@@ -249,7 +243,7 @@ func town() -> Dictionary:
 	at.sort()
 	for i: int in at:
 		var h: Dictionary = houses[i]
-		list.append({"plot": i, "kind": h.kind, "makes": h.makes, "level": h.level})
+		list.append({"plot": i, "kind": h.kind, "makes": h.makes, "level": h.level, "parts": h.parts})
 	return {"v": R.VERSION, "id": "%d-%d" % [run, round], "run": run, "who": who.key, "round": round, "wins": wins, "losses": losses, "tier": tier,
 		"hero": who.has("hero") and copper >= who.get("hoard", 0), "houses": list}
 
@@ -282,7 +276,7 @@ func pick_foe(pool: Array) -> Dictionary:
 	return fit[rng.randi_range(0, mini(3, fit.size()) - 1)]
 
 
-## Whether a saved town can be fought: of these rules, with kinds, plots and levels that exist.
+## Whether a saved town can be fought: of these rules, with kinds, plots, levels and parts that exist.
 static func fair(t: Dictionary) -> bool:
 	if int(t.get("v", 0)) != R.VERSION or not R.COMMANDERS.has(t.get("who", "")) or not t.has_all(["id", "run", "round", "wins", "houses", "hero"]) or not t.houses is Array:
 		return false
@@ -293,5 +287,8 @@ static func fair(t: Dictionary) -> bool:
 			return false
 		used[int(h.plot)] = true
 		if int(h.plot) < 0 or int(h.plot) >= most or int(h.level) < 1 or int(h.level) > R.LEVELS or h.makes != h.kind:
+			return false
+		var parts := int(h.get("parts", 1))
+		if parts < 1 or parts >= (R.merge(R.COMMANDERS[t.who]) if int(h.level) < R.LEVELS else 2):
 			return false
 	return true

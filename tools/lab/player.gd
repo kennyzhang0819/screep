@@ -99,7 +99,7 @@ static func _merge(run: Rounds) -> void:
 	for level in range(1, R.LEVELS):
 		for kind: String in R.HOUSES:
 			var same := run._same(kind, level)
-			while same.size() >= R.merge(run.who) and run.move(same[1], same[0]):
+			while same.size() > 1 and run.move(same[1], same[0]):
 				same = run._same(kind, level)
 
 
@@ -116,7 +116,7 @@ static func _wants(run: Rounds, plan: Dictionary, kind: String) -> float:
 	var same := 0
 	var kin := 0
 	for h: Dictionary in run.houses.values():
-		same += int(h.kind == kind and h.level == 1)
+		same += int(h.kind == kind and h.level == 1) * int(h.get("parts", 1))
 		kin += int(R.pack(h.kind) == R.pack(kind))
 	return float(plan.worth.get(kind, 1.0)) * maxf(0.05, 1.0 + float(plan.pair) * same) * (1.0 + float(plan.kin) * kin / maxf(1.0, run.houses.size()))
 
@@ -127,7 +127,7 @@ static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 	var least: float = float(plan.worth.get(kind, 1.0)) * price(kind)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.merge(run.who), h.level - 1) * 1.15
+		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.merge(run.who), h.level - 1) * int(h.get("parts", 1)) * 1.15
 		if w < least:
 			least = w
 			worst = i
@@ -139,7 +139,7 @@ static func settle(town: Dictionary, plan: Dictionary) -> Dictionary:
 	var run := Rounds.new()
 	run.start(town.who, 1)
 	for h: Dictionary in town.houses:
-		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "paid": 0}
+		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "paid": 0}
 	arrange(run, plan)
 	return town.merged({"houses": run.town().houses}, true)
 
@@ -166,7 +166,7 @@ static func arrange(run: Rounds, plan: Dictionary) -> void:
 	pack.fill(-1)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		worth[i] = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.MERGE, h.level - 1)
+		worth[i] = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.MERGE, h.level - 1) * int(h.get("parts", 1))
 		want[i] = int(plan.column.get(h.kind, column(h.makes)))
 		pack[i] = D.PACK_IDS.find(R.pack(h.makes))
 	var by: Array = range(n).map(func(i: int) -> Array: return _beside(i).filter(func(j: int) -> bool: return j < n))
@@ -176,7 +176,7 @@ static func arrange(run: Rounds, plan: Dictionary) -> void:
 		var better := false
 		for i in n:
 			for j in range(i + 1, n):
-				if pack[i] < 0 and pack[j] < 0:
+				if pack[i] < 0 and pack[j] < 0 or _alike(run, i, j):
 					continue
 				var was := _around(i, j, worth, want, pack, by, minds) + _lines(n, worth, pack, line)
 				_swap(i, j, worth, want, pack)
@@ -187,6 +187,11 @@ static func arrange(run: Rounds, plan: Dictionary) -> void:
 					_swap(i, j, worth, want, pack)
 		if not better:
 			return
+
+
+## Whether one put on the other would merge with it.
+static func _alike(run: Rounds, i: int, j: int) -> bool:
+	return run.houses.has(i) and run.houses.has(j) and run.merges(run.houses[i].kind, run.houses[i].level, j, i)
 
 
 static func _swap(i: int, j: int, worth: PackedFloat32Array, want: PackedInt32Array, pack: PackedInt32Array) -> void:

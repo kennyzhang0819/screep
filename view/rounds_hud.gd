@@ -231,7 +231,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	for k in lines.size():
 		Ui.text(v.ui, from + Vector2(0, r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, Ui.TEXT if can else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-	var same: int = run._same(s.kind, 1).size()
+	var same: int = run.count(s.kind, 1)
 	for k in mini(same, R.merge(run.who) - 1):
 		Ui.box(v.ui, Rect2(r.end.x - (58 if cold else 20) - k * 14, r.position.y + r.size.y * 0.7 - 6, 12, 12), DAY, 1, Ui.INK, 1)
 	v._hits.append([r, "slot:%d" % i])

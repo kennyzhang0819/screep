@@ -41,8 +41,8 @@ class Game:
         """How big a town is, as the logarithm of its copper: nothing for a small one."""
         return math.log(max(copper, 3.0) / (30.0 * self.dear))
 
-    def copper(self, kind, level):
-        return self.kinds[kind]["price"] * self.merge ** (level - 1)
+    def copper(self, kind, level, parts=1):
+        return self.kinds[kind]["price"] * self.merge ** (level - 1) * parts
 
     def beside(self, plot):
         c, r = divmod(plot, self.rows)
@@ -51,7 +51,7 @@ class Game:
     def houses(self, town):
         """(kind, level, copper, neighbours of its faction, plot) of every house."""
         packs = {int(h["plot"]): self.kinds[h["makes"]]["pack"] for h in town["houses"]}
-        return [(h["makes"], int(h["level"]), self.copper(h["makes"], int(h["level"])), sum(packs.get(q) == packs[int(h["plot"])] for q in self.beside(int(h["plot"]))), int(h["plot"])) for h in town["houses"]]
+        return [(h["makes"], int(h["level"]), self.copper(h["makes"], int(h["level"]), int(h.get("parts", 1))), sum(packs.get(q) == packs[int(h["plot"])] for q in self.beside(int(h["plot"]))), int(h["plot"])) for h in town["houses"]]
 
     def lined(self, plots):
         """The plots that are in a row or a column without a gap."""
@@ -62,7 +62,7 @@ class Game:
         return out
 
     def worth_of(self, town):
-        return sum(self.copper(h["makes"], int(h["level"])) for h in town["houses"])
+        return sum(self.copper(h["makes"], int(h["level"]), int(h.get("parts", 1))) for h in town["houses"])
 
     def sent(self, town):
         """How many units a town sends, about."""

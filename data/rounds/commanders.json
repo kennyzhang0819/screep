@@ -18,7 +18,7 @@
 		"trait": "Twins", "rule": "2 houses merge, not 3. {plots} plots, not 16.",
 		"merge": 2, "plots": 12},
 	"iron_sergeant": {"name": "Iron Sergeant", "bends": "Merging", "face": "face_iron_sergeant", "color": "a9b2bd",
-		"trait": "Promotion", "rule": "Each merge gives 1 free house from the next tier.",
+		"trait": "Promotion", "rule": "Each new level gives 1 free house from the next tier.",
 		"rewards": true},
 	"brood_matron": {"name": "Brood Matron", "bends": "Army", "face": "face_brood_matron", "color": "c9584f",
 		"trait": "Swarm", "rule": "Light units: +100% units, -50% health.",
