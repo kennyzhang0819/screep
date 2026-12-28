@@ -17,6 +17,8 @@ const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
 const Words := preload("res://view/words.gd")
 const Ui := preload("res://view/ui.gd")
+const Hud := preload("res://view/mission_hud.gd")
+const Faces := preload("res://view/looks/faces.gd")
 
 var failures := 0
 
@@ -66,6 +68,7 @@ func _initialize() -> void:
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
+		check_faces()
 		await check_view()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rounds check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
@@ -674,6 +677,19 @@ func check_kinds() -> void:
 
 
 # --- through the screens ---
+
+## Portraits all fill their frame, at any size of the window: small units blown up, big ones a close-up.
+func check_faces() -> void:
+	var was := Rich.on
+	Rich.enable(true)
+	for kind: String in D.UNITS:
+		var size := Vector2((Rich.still(kind) as CanvasTexture).diffuse_texture.get_image().get_used_rect().size)
+		expect(maxf(size.x, size.y) <= Hud.CLOSE + 1.0 or Faces.has(kind), "%s is big and has a face in view/looks/faces.gd" % kind)
+		for room: float in [70.0, 105.0, 140.0] if R.HOUSES.has(kind) else []: # a slot of the shop at 720, 1080 and 1440 lines
+			var n := Hud.face_scale(Vector2.ONE * room, size, Faces.has(kind))
+			expect(n >= 2.0 and n * maxf(size.x, size.y) >= room * 0.75, "the portrait of %s fills %d pixels" % [kind, room])
+	Rich.enable(was)
+
 
 func frames(n: int) -> void:
 	for i in n:

@@ -12,6 +12,7 @@ const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
 const Mission := preload("res://sim/mission.gd")
 const Orders := preload("res://view/mission_orders.gd")
+const Faces := preload("res://view/looks/faces.gd")
 
 const PAD := 12.0 # from the console's edge to what is in it
 const MAP_W := 316.0
@@ -26,6 +27,7 @@ const REFUSED := 1.5 # and why something could not be done
 const RISES := 1.3 # and what was paid out
 const ACROSS := 4 # kinds to a row over the command card
 const FACE := 32.0 # one kind of an army in the small rows
+const CLOSE := 35.0 # art pixels across a close-up
 
 var v: Node2D
 var orders := Orders.new()
@@ -183,8 +185,8 @@ func _float_pic(name: String, at: Vector2, size: float) -> void:
 	_pic(name, at, size)
 
 
-## A kind's likeness in the middle of `r`, all of it, as big as fits in whole screen pixels, or at half or a third of
-## its size when even that is too big.
+## A kind's likeness, filling `r` whatever its size, in whole screen pixels: a small unit is all there, blown up, and a
+## big one (view/looks/faces.gd) is a close-up of its face. A building too big for `r` is shrunk to a half or a third.
 func face(ci: CanvasItem, kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var p := Sprites.pixel(kind)
 	if p == null:
@@ -195,13 +197,24 @@ func face(ci: CanvasItem, kind: String, r: Rect2, tint := Color.WHITE) -> void:
 		_cuts[p] = Rect2(img.get_used_rect()) if img != null else Rect2(Vector2.ZERO, p.get_size())
 	var cut: Rect2 = _cuts[p]
 	var s := Sprites.screen_scale(ci)
-	var fit := minf(r.size.x * s / cut.size.x, r.size.y * s / cut.size.y) * 1.06 # a hair too much is let go off the edges
-	var n := floorf(fit) if fit >= 1.0 else 1.0 / ceilf(1.0 / fit)
-	var take := (r.size * s / n).floor().min(cut.size)
+	var room := r.size * s
+	var n := face_scale(room, cut.size, Faces.has(kind))
+	var take := (room / n).floor().min(cut.size)
 	var size := take * n / s
 	var at := ((r.get_center() - size / 2.0) * s).round() / s
-	var from := cut.position + ((cut.size - take) / 2.0).floor()
+	var from := cut.position + (cut.size * Faces.at(kind) - take / 2.0).clamp(Vector2.ZERO, cut.size - take).floor()
 	ci.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, take), tint)
+
+
+## Screen pixels to an art pixel of a portrait of `size` art pixels in `room` screen pixels. `close`: it may lose all but its face.
+static func face_scale(room: Vector2, size: Vector2, close: bool) -> float:
+	var fit := minf(room.x / size.x, room.y / size.y)
+	var loose := fit * 1.06 # a hair too much is let go off the edges
+	var n := floorf(loose) if loose >= 1.0 else 1.0 / ceilf(1.0 / loose)
+	if close:
+		return maxf(n, maxf(1.0, roundf(minf(room.x, room.y) / CLOSE)))
+	# One that would leave much of the frame empty goes a size up, if that costs it no more than its feet.
+	return n + 1.0 if n >= 1.0 and n < fit * 0.8 and fit >= (n + 1.0) * 0.75 else n
 
 
 func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
