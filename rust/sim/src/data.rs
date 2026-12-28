@@ -274,7 +274,7 @@ pub struct Husks {
 pub struct Data {
     pub kinds: Vec<Kind>,
     by_name: HashMap<String, Result<usize, String>>,
-    pub houses: HashMap<String, House>,
+    houses: HashMap<String, Result<House, String>>,
     whos: HashMap<String, Result<Who, String>>,
     pub size: (i32, i32),
     pub ground: Vec<bool>,
@@ -285,6 +285,8 @@ pub struct Data {
 
 /// Of no matter to a fight.
 const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb", "hatch"];
+const HOUSE_LOOKS: &[&str] = &["house", "tier", "says"];
+const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
 /// Rules of the shop, over before a fight begins.
 const WHO_SHOP: &[&str] = &["steals", "repeats", "free_rolls", "rewards", "hoard"];
@@ -787,8 +789,13 @@ impl Data {
         let mut houses = HashMap::new();
         for (k, h) in dict(&json("data/rounds/houses.json")?, "houses")? {
             let pack = all.get(k).and_then(|s| s["pack"].as_str()).ok_or_else(|| format!("house of nobody: {k}"))?.to_string();
-            let units = h["units"].as_f64().ok_or_else(|| format!("{k} sends nobody"))? as i64;
-            houses.insert(k.clone(), House { units, might: h.get("might").and_then(Value::as_f64).unwrap_or(1.0), pack });
+            let mut h = Reader::new(dict(h, k)?, "house.");
+            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, pack };
+            // A house with something about it that is not known here is as good as none.
+            match h.done(HOUSE_LOOKS) {
+                Ok(()) => houses.insert(k.clone(), Ok(house)),
+                Err(why) => houses.insert(k.clone(), Err(why)),
+            };
         }
         let mut whos = HashMap::new();
         for (k, c) in dict(&json("data/rounds/commanders.json")?, "commanders")? {
@@ -803,6 +810,9 @@ impl Data {
             return Err("the arena's ground is not as big as its size".into());
         }
         let plan = json("data/missions/arena.json")?;
+        if let Some(k) = dict(&plan, "the arena")?.keys().find(|k| !PLAN.contains(&k.as_str())) {
+            return Err(format!("the arena has something new: {k}"));
+        }
         if plan["map"] != "arena" {
             return Err("the arena has another map".into());
         }
@@ -828,9 +838,19 @@ impl Data {
         }
     }
 
+    /// The house that sends a kind, if any does.
+    pub fn house(&self, name: &str) -> Option<&House> {
+        self.houses.get(name)?.as_ref().ok()
+    }
+
+    /// Why the house of a kind is not known, for young who are as strong as those it sends.
+    pub fn house_unknown(&self, name: &str) -> Option<&String> {
+        self.houses.get(name)?.as_ref().err()
+    }
+
     /// The houses whose units are ported.
     pub fn ported(&self) -> Vec<&str> {
-        let mut out: Vec<&str> = self.houses.keys().filter(|k| self.kind(k).is_ok()).map(String::as_str).collect();
+        let mut out: Vec<&str> = self.houses.keys().filter(|k| self.kind(k).is_ok() && self.house(k).is_some()).map(String::as_str).collect();
         out.sort();
         out
     }
@@ -865,8 +885,10 @@ impl Town {
             let word = |k: &str| h[k].as_str().ok_or_else(|| format!("a house without {k}"));
             let num = |k: &str| h[k].as_f64().map(f64::trunc).ok_or_else(|| format!("a house without {k}"));
             let (kind, plot, level) = (word("kind")?, num("plot")?, num("level")?);
-            if !data.houses.contains_key(kind) {
-                return Err(format!("no house of {kind}"));
+            match data.houses.get(kind) {
+                None => return Err(format!("no house of {kind}")),
+                Some(Err(why)) => return Err(format!("the house of {kind} is not ported yet: {why}")),
+                Some(Ok(_)) => {}
             }
             if word("makes")? != kind {
                 return Err(format!("a house of {kind} that sends others"));

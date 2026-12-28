@@ -21,7 +21,7 @@ What changes need it:
 | Change | Then |
 |---|---|
 | Numbers of units, houses and commanders in the JSON | nothing: they are read each time |
-| A new key in the JSON | whoever has it is refused by name, and the lab plays his fights in Godot, until it is ported |
+| A new key in the JSON of a unit, a house or a commander | whoever has it is refused by name, and the lab plays his fights in Godot, until it is ported |
 | Anything in the scripts of a fight, constants too | the lab plays everything in Godot until `check.py` has passed. A `whatif` or `sweep` over a number of the rules is such a change |
 | The shop and the scripted players (`rounds.gd`, `rounds_bot.gd`) | nothing |
 

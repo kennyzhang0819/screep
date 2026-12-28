@@ -282,11 +282,14 @@ impl Side {
             spot = at;
         }
         let k = &d.kinds[kind];
+        if let Some(why) = d.house_unknown(&k.name) {
+            self.astray = Some(format!("{} came up, whose house is not ported yet: {why}", k.name));
+        }
         let i = self.all.len();
         let mut u = self.new_body(d, kind, true, spot);
         u.rank = rank;
         // Whoever comes from no house of his own is as strong as ever.
-        u.power = d.houses.get(&k.name).map_or(1.0, |h| h.might) * R::LEVEL_MULT.powf((rank - 1) as f64);
+        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * R::LEVEL_MULT.powf((rank - 1) as f64);
         u.max_hp = k.hp * (u.power * (1.0 + 0.0)) + 0.0;
         u.hp = u.max_hp;
         u.max_bark = k.bark * u.power;
@@ -324,7 +327,7 @@ impl Side {
         let (rows, cols) = (R::ROWS as usize, R::COLS as usize);
         let h = town.at(i).unwrap();
         let k = &d.kinds[h.makes];
-        let mut n = d.houses[&h.kind].units * (R::LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
+        let mut n = d.house(&h.kind).unwrap().units * (R::LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
         let brood = town.who.brood.filter(|_| k.light);
         if let Some((units, _)) = brood {
             n = (n as f64 * units).round() as i64;
@@ -1013,7 +1016,7 @@ impl Side {
         let Some(e) = &self.who.husks else { return };
         let u = &self.all[i];
         let k = &d.kinds[u.kind];
-        if !d.houses.contains_key(&k.name) || u.expires.is_some() || u.relit || e.light.is_some_and(|l| l != k.light) {
+        if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || e.light.is_some_and(|l| l != k.light) {
             return;
         }
         self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, t: e.time });
