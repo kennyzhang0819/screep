@@ -3071,14 +3071,17 @@ func _draw_crossing_ground() -> void:
 static var _costs := {} # kind and whether it is in its mode -> _cost()
 
 
-## The energy a unit has to have for what it casts, 0 for none.
+## The energy a unit has to have for the cheapest it can cast, 0 for none.
 func _cost(u: Dictionary) -> float:
 	var key: String = u.kind + "+" if u.moded else u.kind
 	var known: Variant = _costs.get(key) if not u.has("form") else null
 	if known != null:
 		return known
 	var s := sim.ustats(u)
-	var cost: float = maxf(s.get("ability", {}).get("energy", 0.0), Squad.trait_of(s, "revive").get("energy", 0.0))
+	var cost: float = Squad.trait_of(s, "revive").get("energy", 0.0)
+	for a: Dictionary in D.spells(s):
+		if a.get("energy", 0.0) > 0.0:
+			cost = minf(cost, a.energy) if cost > 0.0 else float(a.energy)
 	if not u.has("form"):
 		_costs[key] = cost
 	return cost
