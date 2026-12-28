@@ -49,7 +49,7 @@ func tick(dt: float) -> void:
 			var a := randf() * TAU
 			v.atk._part("dust", c + Vector2.from_angle(a) * r, -Vector2.from_angle(a) * 110.0, 0.5, {"drag": 0.4, "rot": Rich.fx_row("dust", "white" if randf() < 0.6 else "purple"), "s": 0})
 	for t: Dictionary in v.sim.turrets:
-		if t.get("haste", 0.0) > 0.0 and randf() < 5.0 * dt * room and v.atk._seen(v.px(t.pos)):
+		if t.get("haste", 0.0) > 0.0 and not t.has("hasty") and randf() < 5.0 * dt * room and v.atk._seen(v.px(t.pos)):
 			v.atk.dust(v.px(t.pos) + Vector2(0, 12), "gold", 1, 12.0, {"life": 0.7, "lift": -60.0, "wide": 16.0})
 	for u: Dictionary in v.sim.units:
 		if u.has("court"):
@@ -148,7 +148,7 @@ func draw_floor(ci: CanvasItem) -> void:
 
 func draw_over(ci: CanvasItem) -> void:
 	for t: Dictionary in v.sim.turrets:
-		if t.get("haste", 0.0) > 0.0:
+		if t.get("haste", 0.0) > 0.0 and not t.has("hasty"): # one that a War Engine drives on has a look of its own (guns.gd)
 			var c: Vector2 = v.px(t.pos)
 			if Rich.has_fx("tended"):
 				Rich.fx(ci, "tended", 0, posmod(int(_time * 12.0) + int(t.id), 8), c - Vector2(0, 3 * T), v.fx.base)

@@ -80,6 +80,8 @@ const ROLE := {
 }
 ## What players read for a unit's `weight`.
 const WEIGHTS := {"light": "light", "heavy": "armored"}
+## What each gun is called; any other is a turret by its kind.
+const GUNS := {"flame": "Flame Gun", "lightning": "Lightning Gun", "mortar": "Mortar", "autogun": "Auto-gun", "stew": "Soup Pot"}
 const TURRET := {
 	"glue": "{turret:dmg!} damage. Slows by {turret:slow%} for {turret:slow_time} s.",
 	"flame": "{turret:dps!} damage/s in a {turret:range}-tile cone.",
@@ -234,13 +236,15 @@ static func ability(a: Dictionary, kind: String) -> String:
 	var auto: bool = a.get("auto", false)
 	match a.name:
 		"build":
-			if a.turret == "autogun":
+			if a.has("near"):
+				said = "Builds a %s near an enemy for {life} s." % GUNS[a.turret].to_lower()
+			elif a.turret == "autogun":
 				said = said.replace("a {turret} turret in any room", "an auto-gun")
 			if a.get("rebuild", false) and float(a.life) > 100.0:
 				said = "Places a {turret} turret in any room before the round. Lasts all round. Not rebuilt."
 			elif a.get("rebuild", false):
 				said += " Rebuilt automatically."
-			else:
+			elif a.has("max"):
 				said += " Max {max}."
 			said += "\n" + TURRET.get(a.turret, "")
 		"burrow":

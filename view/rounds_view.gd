@@ -252,7 +252,7 @@ func unit_tags(u: Dictionary) -> Array:
 	var kind := D.stats(u.kind)
 	for i in out.size():
 		if out[i] in ["Unarmed", "Transport", "Builder"]: # nobody carries or builds here
-			out[i] = "Healer" if kind.role == "heal" else "Ranged" if kind.get("passive", {}).has("drones") else "Support"
+			out[i] = "Healer" if kind.role == "heal" else "Ranged" if ["drones", "crew"].any(func(t: String) -> bool: return kind.get("passive", {}).has(t)) else "Support"
 	if u.has("plot"):
 		if u.rank > 1:
 			out.append("Level %d" % u.rank)

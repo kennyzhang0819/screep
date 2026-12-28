@@ -431,6 +431,8 @@ static func grounded(s: Dictionary) -> bool:
 ## What a unit's attack can hit, in words; drones and a healer's sting reach everything.
 static func hits(s: Dictionary) -> String:
 	var p: Dictionary = s.get("passive", {})
+	if p.has("crew"):
+		return hits(stats(p.crew.kind))
 	if s.role == "heal":
 		return "Allies, ground and air" if p.has("sting") else "Allies"
 	return "Ground and air" if p.has("drones") else reach_name(can_hit(s, false), can_hit(s, true))

@@ -105,8 +105,8 @@
       "role": "ranged",
       "passive": {
         "aura": {
-          "radius": 4.0,
-          "rate": 0.25
+          "radius": 6.0,
+          "rate": 0.4
         }
       },
       "weight": "light"

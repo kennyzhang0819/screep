@@ -41,8 +41,8 @@
 			"welder": {"tier": 1},
 			"archer": {"tier": 2},
 			"buggy": {"tier": 2},
-			"flamer": {"tier": 2},
-			"sapper": {"tier": 2},
+			"flamer": {"tier": 2, "might": 0.65},
+			"sapper": {"tier": 2, "might": 0.42},
 			"mechanic": {"tier": 2},
 			"chemist": {"tier": 2},
 			"ambulance": {"tier": 3, "might": 2.2},
@@ -60,7 +60,7 @@
 			"war_engine": {"tier": 5},
 			"battle_bus": {"tier": 5},
 			"cruiser": {"tier": 5},
-			"thunderer": {"tier": 5, "might": 1.0},
+			"thunderer": {"tier": 5, "might": 1.1},
 			"walker": {"tier": 5},
 			"skyhawk": {"tier": 5}
 		}}
