@@ -354,6 +354,7 @@ func _send_out(y: Dictionary) -> void:
 ## Brings every stand-in to where its body is now.
 func watch() -> void:
 	bugs = []
+	_looked = false
 	var other := rival
 	for list: Array in [other.units, other.turrets]:
 		for x: Dictionary in list:
@@ -380,16 +381,38 @@ func watch() -> void:
 			_ids[id] = b
 
 
-## Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.
-func _spots(x: Dictionary) -> bool:
-	var at: Vector2 = x.pos
+var _looked := false # whether the two below are of this watch(), during which nobody moves
+var _eyes := PackedVector2Array() # where everybody of ours stands, from left to right
+var _scouts: Array = [] # [place, how far it sees those who hide]
+
+
+func _look_about() -> void:
+	_looked = true
+	_eyes.clear()
+	_scouts.clear()
 	for list: Array in [units, turrets]:
 		for u: Dictionary in list:
-			if at.distance_squared_to(u.pos) < M.SPOTTED * M.SPOTTED:
-				return true
+			_eyes.append(u.pos)
 			var eye: Dictionary = D.stats(u.kind).get("passive", {}).get("sight", {}) if u.has("rank") else {}
-			if not eye.is_empty() and at.distance_to(u.pos) < eye.radius:
-				return true
+			if not eye.is_empty():
+				_scouts.append([u.pos, eye.radius])
+	_eyes.sort()
+
+
+## Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.
+func _spots(x: Dictionary) -> bool:
+	if not _looked:
+		_look_about()
+	var at: Vector2 = x.pos
+	for i in range(_eyes.bsearch(Vector2(at.x - M.SPOTTED - 0.1, 0.0)), _eyes.size()):
+		var eye := _eyes[i]
+		if eye.x > at.x + M.SPOTTED + 0.1:
+			break
+		if at.distance_squared_to(eye) < M.SPOTTED * M.SPOTTED:
+			return true
+	for s: Array in _scouts:
+		if at.distance_to(s[0]) < s[1]:
+			return true
 	return false
 
 

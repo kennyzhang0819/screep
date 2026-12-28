@@ -32,6 +32,8 @@ static var on := false
 static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest
 static var _tex := {} # file -> Texture2D
+static var _sheets := {} # name of a kind's art -> [its entry, its sheet, its still], looked up for every body in every frame
+static var _fx_sheets := {} # effect sheet -> [its cell, its picture]
 
 
 static func enable(yes: bool) -> void:
@@ -75,9 +77,17 @@ static func has(kind: String) -> bool:
 	return on and _info.has(art(kind))
 
 
+static func _sheet(name: String) -> Array:
+	var got: Variant = _sheets.get(name)
+	if got == null:
+		got = [_info.get(name, {}), _load(name + "_sheet.png"), _load(name + ".png")]
+		_sheets[name] = got
+	return got
+
+
 ## The kind cut to a square, for icons.
 static func still(kind: String) -> Texture2D:
-	return _load(art(kind) + ".png")
+	return _sheet(art(kind))[2]
 
 
 ## How big a kind stands on the board, in board units (its frames are larger, to leave room for swings).
@@ -137,12 +147,13 @@ static func has_point(kind: String, what: String) -> bool:
 
 
 static func draw(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool, base := Transform2D.IDENTITY, tint := Color.WHITE) -> void:
-	var i: Dictionary = _info[art(kind)]
-	var t := _load(art(kind) + "_sheet.png")
-	if t == null or not i.anims.has(anim):
+	var its := _sheet(art(kind))
+	var t: Texture2D = its[1]
+	var clip: Variant = its[0].anims.get(anim)
+	if t == null or clip == null:
 		return
-	var cell := int(i.cell)
-	var n := int(i.anims[anim][0]) + posmod(frame, int(i.anims[anim][1]))
+	var cell := int(its[0].cell)
+	var n := int(clip[0]) + posmod(frame, int(clip[1]))
 	_blit(ci, t, Rect2(n * cell, 0, cell, cell), at, flip, base, tint)
 
 
@@ -177,8 +188,12 @@ static func fx_frames(sheet: String) -> int:
 
 ## A cell of an effect sheet centred on `at`.
 static func fx(ci: CanvasItem, sheet: String, row: int, frame: int, at: Vector2, base := Transform2D.IDENTITY, flip := false, tint := Color.WHITE) -> void:
-	var c := float(_fx[sheet].cell)
-	_blit(ci, _load("fx/" + sheet + ".png"), Rect2(frame * c, row * c, c, c), at, flip, base, tint)
+	var its: Variant = _fx_sheets.get(sheet)
+	if its == null:
+		its = [fx_cell(sheet), fx_tex(sheet)]
+		_fx_sheets[sheet] = its
+	var c: float = its[0]
+	_blit(ci, its[1], Rect2(frame * c, row * c, c, c), at, flip, base, tint)
 
 
 ## The same for a sheet with nine directions per name, turned to `angle`.
