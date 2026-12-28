@@ -2,6 +2,7 @@
 //!   screep-fight GAME fights JOBS OUT [threads]    answers the fights in JOBS, a JSON to a line, as tools/lab/worker.gd does
 //!   screep-fight GAME compare JOBS FOLDER          holds them against the traces FOLDER/<line>.bin (tools/rust/trace.gd)
 //!   screep-fight GAME ported                       the houses whose units are ported
+//!   screep-fight port                              which port this was built from
 use screep_sim::{fight, trace, Data};
 use serde_json::{json, Value};
 use std::io::Write;
@@ -40,6 +41,10 @@ fn spread<T: Send>(n: usize, threads: usize, work: impl Fn(usize) -> T + Sync) -
 fn run(args: &[String]) -> Result<bool, String> {
     let usage = "screep-fight GAME fights JOBS OUT [threads] | compare JOBS FOLDER | ported";
     let arg = |i: usize| args.get(i).map(String::as_str).ok_or(usage);
+    if arg(0)? == "port" {
+        println!("{}", screep_sim::port());
+        return Ok(true);
+    }
     let data = Data::open(arg(0)?)?;
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
     match arg(1)? {

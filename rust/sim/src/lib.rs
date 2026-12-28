@@ -13,5 +13,26 @@ pub mod trace;
 pub mod v2;
 pub mod walk;
 
+/// The sources of the port, for a word that says which one a program was built from.
+const SOURCES: &[&str] = &[
+    include_str!("auto.rs"),
+    include_str!("body.rs"),
+    include_str!("clash.rs"),
+    include_str!("data.rs"),
+    include_str!("fight.rs"),
+    include_str!("godot.rs"),
+    include_str!("kits.rs"),
+    include_str!("land.rs"),
+    include_str!("rules.rs"),
+    include_str!("side.rs"),
+    include_str!("v2.rs"),
+    include_str!("walk.rs"),
+];
+
+pub fn port() -> String {
+    let all = SOURCES.iter().flat_map(|s| s.bytes()).filter(|b| *b != b'\r');
+    format!("{:016x}", all.fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)))
+}
+
 pub use clash::Clash;
 pub use data::Data;

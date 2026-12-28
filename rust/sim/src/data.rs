@@ -58,6 +58,7 @@ pub struct Drones {
     pub rate: f64,
     pub rebuild: f64,
     pub reach: f64,
+    pub leash: f64,
     pub speed: f64,
     pub life: f64,
 }
@@ -607,7 +608,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("drones", "drones.")? {
-            k.drones = Some(Drones { n: x.must("n")? as usize, dmg: x.must("dmg")?, rate: x.must("rate")?, rebuild: x.must("rebuild")?, reach: x.must("reach")?, speed: x.must("speed")?, life: x.must("life")? });
+            k.drones = Some(Drones { n: x.must("n")? as usize, dmg: x.must("dmg")?, rate: x.must("rate")?, rebuild: x.must("rebuild")?, reach: x.must("reach")?, leash: x.must("leash")?, speed: x.must("speed")?, life: x.must("life")? });
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("canopy", "canopy.")? {
@@ -694,8 +695,8 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
         let at = got.remove(n.as_str()).unwrap().map(|(mut k, there)| {
             let i = kinds.len();
             k.plain = i;
-            k.fights = k.armed() || k.role != Role::Heal && there.as_ref().is_some_and(Kind::armed);
-            k.hurts = k.fights || k.ability.as_ref().is_some_and(|a| a.spell == Spell::Build || all[n.as_str()]["ability"].get("dmg").is_some()) || k.drones.is_some() || k.spawn.is_some() || k.sting.is_some();
+            k.fights = k.armed() || k.role != Role::Heal && there.as_ref().is_some_and(Kind::armed) || k.drones.is_some();
+            k.hurts = k.fights || k.ability.as_ref().is_some_and(|a| a.spell == Spell::Build || all[n.as_str()]["ability"].get("dmg").is_some()) || k.spawn.is_some() || k.sting.is_some();
             if let Some(mut t) = there {
                 (t.plain, t.fights, t.hurts) = (i, k.fights, k.hurts);
                 k.mode.as_mut().unwrap().kind = i + 1;

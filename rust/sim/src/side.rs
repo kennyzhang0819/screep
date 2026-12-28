@@ -359,8 +359,8 @@ impl Side {
     pub fn routed(&mut self, d: &Data) -> bool {
         if self.routed.0 != self.tick {
             let armed = self.units.iter().any(|&i| {
-                let (u, k) = (&self.all[i], &d.kinds[self.all[i].kind]);
-                u.hp > 0.0 && u.expires.is_none() && (k.fights || k.drones.is_some())
+                let u = &self.all[i];
+                u.hp > 0.0 && u.expires.is_none() && d.kinds[u.kind].fights
             });
             self.routed = (self.tick, !armed);
         }

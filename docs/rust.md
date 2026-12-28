@@ -1,53 +1,64 @@
 # The fight in Rust
 
-A fight of a round (`sim/clash.gd`) once more in Rust, in `rust/`, the same to the last bit and over a hundred times as fast (120 random fights: 156 s in the game, 1.15 s here, one thread each). **It is a first slice:** the game and the balance lab still run on the scripts, and nothing in `sim/`, `view/` or `data/` knows of it. It is there to show that a port can be exact, how fast it is, and that the game can draw it.
+A fight of a round (`sim/clash.gd`) once more in Rust, in `rust/`, the same to the last bit and over a hundred times as fast: 36 fights of shipped towns took the game 150 s and this 1.3 s, on one core each. **The balance lab plays its fights with it; the game itself still runs on the scripts**, and nothing in `sim/`, `view/` or `data/` knows of it.
 
-## What it can fight
+It knows everybody in the pool: all 55 houses, the young they send out, and every commander. No heroes, and no variants, which are not in rounds.
 
-- **Units:** Guard, Conscript, Quillback, Buggy, Dire Wolf, Bear, Walker, Rover, Sapper, Bat, Storm Lotus: 11 of the 55 houses. That is everybody with nothing but a weapon, armor, bark, regeneration, and shots that pierce, bounce, slow or lock on. `screep-fight . ported` lists them.
-- **Commanders:** all but The Marshal and The Stoker. No heroes.
-- **Everybody else is refused by name**, never played without what is missing: `rust/sim/src/data.rs` reads a unit key by key, and a key it does not know is a reason. So a unit that gets an ability in the JSON drops out by itself, and one whose numbers change needs nothing.
+## After a change to the game
 
-## Using it
+```
+python3 tools/rust/check.py        # builds it, plays new random fights by both, and compares everything after every tick
+```
 
-Rust from rustup.rs, then in `rust/`: `cargo build --release --workspace`.
+A minute or two. It needs Rust (rustup.rs), Python 3 and Godot (`--godot PATH` or `$GODOT`, else as the lab finds it).
+
+- **It says all is the same:** it has written so in `rust/checked.json`, and the lab goes on with Rust. Commit that file.
+- **It says at which tick, whose and which number differs:** the rules have changed in a way that has to be ported. The function has the same name in Rust.
+- **It says that somebody is not ported:** the JSON has a key the port does not know.
+
+What changes need it:
+
+| Change | Then |
+|---|---|
+| Numbers of units, houses and commanders in the JSON | nothing: they are read each time |
+| A new key in the JSON | whoever has it is refused by name, and the lab plays his fights in Godot, until it is ported |
+| Anything in the scripts of a fight, constants too | the lab plays everything in Godot until `check.py` has passed. A `whatif` or `sweep` over a number of the rules is such a change |
+| The shop and the scripted players (`rounds.gd`, `rounds_bot.gd`) | nothing |
+
+So an old port can be slow, but not wrong: the lab only uses a build that was held against these very scripts on this kind of machine (`tools/lab/fast.py`). `lab.py --scripts` plays everything in Godot all the same.
+
+## Other uses
 
 ```
 rust/target/release/screep-fight . fights JOBS OUT [threads]    # answers fights as tools/lab/worker.gd does, without Godot
-godot --headless --path . -s tests/rust_check.gd                # whether it is still the game's own fight; needs the build
+godot --headless --path . -s tests/rust_check.gd                # whether the extension hands the game what the scripts would
 godot --path . -s tools/rust/shot.gd -- out.png [t=8] [scripts] # the fight screen on a fight run by Rust, or by the scripts
 ```
 
 ## How it is held against the game
 
-1. **Every number of every body after every tick**, over many fights and without the game knowing:
-   ```
-   screep-fight . ported | python3 tools/rust/jobs.py 90 SEED > DIR/jobs
-   godot --headless --path . -s tools/rust/trace.gd -- DIR/jobs DIR [part] [of]     # some 5 MB a fight
-   screep-fight . compare DIR/jobs DIR                                              # says at which tick, whose and what
-   ```
-2. **The lab's answers** to the same fights, its fingerprint of the whole fight included: `tools/rust/same.py`.
-3. **`tests/rust_check.gd`:** the numbers of the rules against the constants in the scripts, who is refused, a few fights tick by tick with bodies, shots and events as the view gets them, and that it is still fast.
-4. **The picture:** `tools/rust/shot.gd` with and without `scripts` gives the same PNG.
+1. **`tools/rust/check.py`:** every number of every body, gun, shot, zone and shell after every tick, over towns of random houses and commanders, a third of them on lands with rock: strewn about, dense, closed rings, walls with one gap. The arena of the game is open floor, so only these try the ways round. A single map with pillars once passed where others did not.
+2. **`tests/rust_check.gd`:** the constants against those in the scripts, which towns are turned down (`Rounds.fair`), and six fights tick by tick through the extension: what the view reads, every event included.
+3. **The picture:** `tools/rust/shot.gd` with and without `scripts` gives the same PNG.
+4. **Another session's check** of the first version, with tools of its own: 643 fights on open floor the same. It found what came apart among rocks, and changes of the data that were read otherwise.
 
-The arena is open floor, so nobody ever walks round a rock. The way-finding was held against the game on a copy of it with pillars in `data/missions/maps/arena.json`; do that again after changing `land.rs` or `Maze`.
-
-**Not covered by any of it:** what happens to a body that ends up inside a rock (it never does), and other machines. Sines and angles come from the system, as they do in Godot, so Windows, macOS and Linux may differ in the last bit from each other, today with the scripts as well. Before results are shared between machines these must come from one library of our own.
+**Not covered:** some ways out that random fights do not reach, as a body caught inside a rock; and machines that round otherwise. Sines and angles come from the system, as they do in Godot, so each kind of machine needs a `check.py` of its own, and has its own entry in `checked.json`.
 
 ## Code
 
 | | |
 |---|---|
-| `rust/sim/src/clash.rs`, `side.rs` | the tick, function by function under the names of the scripts |
+| `rust/sim/src/clash.rs`, `side.rs`, `walk.rs`, `auto.rs`, `kits.rs` | the tick, function by function under the names of the scripts: bodies and the other side; moving and fighting; what units do by themselves; traits, abilities, shots, zones, guns |
+| `body.rs` | what a body, a stand-in, a shot and a zone have |
 | `land.rs` | the ground: walls, straight lines, ways round |
-| `v2.rs`, `godot.rs` | what Godot does to numbers: 32-bit vectors, its random numbers, `hash()`, `AStarGrid2D` |
+| `v2.rs`, `godot.rs` | what Godot does to numbers: 32-bit vectors, its random numbers, `hash()`, sorting, `AStarGrid2D` |
 | `rules.rs`, `data.rs` | constants, and the game's JSON |
 | `fight.rs`, `trace.rs`, `bin/screep-fight.rs` | the lab's answer, the comparison, the program |
 | `rust/gd/` | the Godot extension |
 | `tools/rust/clash_rust.gd` | a `Clash` run by it, whose state is written into the dictionaries that the view reads. It is not in `sim/`, where any new file makes the lab start its results anew |
 
-Vectors in GDScript have 32 bits and all other numbers 64, so a line is ported with the narrowing where Godot has it (`V2::mul` and the like), and sums in the same order.
+Vectors in GDScript have 32 bits and all other numbers 64, so a line is ported with the narrowing where Godot has it (`V2::mul` and the like), and sums in the same order. Which side is `routed` is looked at once a tick, when somebody first asks: who asks, and when, is part of the rules.
 
 ## What is next
 
-Abilities, auras, modes, zones and turrets, then heroes and the two commanders; each with a comparison as above. Until the game itself runs on this, a change to the rules has to be made in both.
+The constants of the rules could be read from the scripts, so that a `sweep` over them is fast as well. Then the game itself, which needs a build for each platform.

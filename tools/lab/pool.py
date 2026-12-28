@@ -2,9 +2,11 @@
 plain data and its answer always the same, so nothing is played twice and a trial that was cut off goes on where it was."""
 import glob, json, os, shutil, subprocess, time
 
+import fast
 from rules import LabError, bare, digest, scripts
 
 STARTS = 0.8  # seconds a Godot takes to start
+LOT = 4.0  # seconds of fights that rust/ is given at a time
 CHUNK, LEAST = 24.0, 2.0  # seconds of work one is given at a time, about: at most, and near the end of a lot
 
 
@@ -108,7 +110,13 @@ class Store:
 class Crew:
     """Several Godots at work on one ruleset."""
 
-    def __init__(self, godot, rules, store, size, say=print):
+    def __init__(self, godot, rules, store, size, say=print, by_scripts=False):
+        """With `by_scripts` the game plays every fight itself, even where rust/ could."""
+        self.fast = "" if by_scripts else fast.why_not(rules.dir)
+        if self.fast:
+            say("fights are played by Godot: %s (docs/rust.md)" % self.fast)
+        self.fast = not self.fast and not by_scripts
+        self.quick = 0.02  # seconds in rust/ for one of a guess, on one core
         self.godot, self.rules, self.store, self.size, self.say = godot, rules, store, size, say
         self.worker = rules.install()
         texts = {p: bare(p, t) for p, t in scripts().items()}
@@ -130,6 +138,8 @@ class Crew:
         self.passing = {} if not keep else None
         todo = {k: j for k, j in zip(keys, jobs) if not keep or k not in self.store.rows}
         costs = {k: guess(j) for k, j in todo.items()}
+        if self.fast and not self._quickly(todo, costs, until):
+            return None
         order = sorted(todo, key=lambda k: -costs[k])
         crew = []
         try:
@@ -160,13 +170,47 @@ class Crew:
         self.passing = None
         return rows
 
-    def _start(self, jobs, guess):
+    def _quickly(self, todo, costs, until):
+        """Has rust/ play what fights there are, and takes them off the list. Those it refuses are left for the game. False when
+        `until` came first."""
+        fights = [k for k, j in todo.items() if j["do"] == "fight"]
+        while fights:
+            if until is not None and time.time() >= until:
+                return False
+            part, sum_of = [], 0.0
+            while fights and (not part or sum_of < LOT * self.size):
+                part.append(fights.pop())
+                sum_of += costs[part[-1]] * self.quick
+            jobs = {k: todo[k] for k in part}
+            name = self._ask(jobs)
+            began = time.time()
+            fast.play(self.rules.dir, name + ".in", name + ".out", self.size)
+            spent = time.time() - began
+            got = self.store.take(name + ".out", jobs, self.passing) if os.path.exists(name + ".out") else 0
+            for end in (".out", ".in", ".jobs.json"):
+                drop(name + end)
+            self.busy += spent * self.size
+            self.quick += 0.5 * (max(1e-4, spent * self.size / sum(costs[k] for k in part)) - self.quick)
+            there = self.store.rows if self.passing is None else self.passing
+            for k in part:
+                if k in there:
+                    del todo[k]
+            if got < len(part):
+                self.say("rust/ left %d of %d fights to Godot" % (len(part) - got, len(part)))
+        return True
+
+    def _ask(self, jobs):
+        """Writes jobs down for whoever is to play them; gives the name their files begin with."""
         self.count += 1
         name = os.path.join(self.store.tmp, "%d-%d" % (os.getpid(), self.count))
         with open(name + ".jobs.json", "w", encoding="utf-8") as f:
             json.dump(jobs, f)
         with open(name + ".in", "w", encoding="utf-8", newline="\n") as f:
             f.write("".join(json.dumps(dict(j, key=k)) + "\n" for k, j in jobs.items()))
+        return name
+
+    def _start(self, jobs, guess):
+        name = self._ask(jobs)
         log = open(name + ".log", "w")
         proc = subprocess.Popen([self.godot, "--headless", "--path", self.rules.dir, "-s", self.worker, "--", name + ".in", name + ".out"], stdout=log, stderr=log, stdin=subprocess.DEVNULL)
         return {"proc": proc, "name": name, "jobs": jobs, "began": time.time(), "guess": guess, "log": log}

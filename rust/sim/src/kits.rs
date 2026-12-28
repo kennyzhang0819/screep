@@ -5,6 +5,7 @@ use crate::data::{edge, Data, Kind, Spell};
 use crate::rules::{self as R, DT};
 use crate::side::*;
 use crate::v2::*;
+use crate::walk::danger;
 
 impl Side {
     // --- once a tick for everybody ---
@@ -391,7 +392,39 @@ impl Side {
         }
     }
 
-    /// Drones fly out at enemies in reach of their mother, one each while there are enough, and home when there are none.
+    /// Whom a carrier's drones go for: whom they are at already, unless he is gone, or out of reach while another is in it, or
+    /// somebody more dangerous has come in reach.
+    fn drone_prey(&self, c: &Ctx, i: usize, k: &Kind) -> Option<usize> {
+        let p = k.drones.as_ref().unwrap();
+        let u = &self.all[i];
+        let own = c.d.kinds[u.kind].r;
+        let mut now = self.find(u.target);
+        let mut gap = INF;
+        if let Some(j) = now.filter(|&j| self.shades[j].hp > 0.0) {
+            gap = self.shades[j].pos.distance_to(u.pos) - own - c.d.kinds[self.shades[j].kind].r;
+        }
+        if gap > p.leash {
+            now = None;
+        }
+        if (self.tick + u.id) % if now.is_none() { 3 } else { 8 } != 0 {
+            return now;
+        }
+        let mut best = now.filter(|_| gap <= p.reach);
+        let mut rank = best.map_or(-1, |j| danger(c, j, u.air));
+        let mut least = INF;
+        self.each_near(c.d, c.land, u.pos, p.reach + own, |j, b| {
+            let x = danger(c, j, u.air);
+            let far = b.pos.distance_squared_to(u.pos);
+            if x > rank || x == rank && least < INF && (far < least || far == least && best.is_some_and(|b| j < b)) {
+                rank = x;
+                least = far;
+                best = Some(j);
+            }
+        });
+        best.or(now)
+    }
+
+    /// The drones of a carrier: it launches them all at one enemy, and they stay with him until he is dead or too far.
     fn fly_drones(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
         let p = k.drones.as_ref().unwrap();
         let u = &mut self.all[i];
@@ -411,29 +444,15 @@ impl Side {
         let mut drones = self.all[i].drones.take().unwrap();
         let u = &self.all[i];
         let (id, kind, pos) = (u.id, u.kind, u.pos);
-        let mut taken = vec![];
-        let mut idle = vec![];
-        for (n, e) in drones.iter_mut().enumerate() {
-            match self.find(e.target) {
-                Some(j) if self.shades[j].hp > 0.0 && self.shades[j].pos.distance_to(pos) <= p.reach + 1.5 => taken.push(j),
-                _ => {
-                    e.target = NONE;
-                    idle.push(n);
-                }
-            }
+        let prey = self.drone_prey(c, i, k);
+        let target = prey.map_or(NONE, |j| self.foe_id(j));
+        drones.iter_mut().for_each(|e| e.target = target);
+        let u = &mut self.all[i];
+        u.target = target;
+        if let Some(j) = prey {
+            u.aim = (self.shades[j].pos - pos).angle();
         }
-        if !idle.is_empty() && (self.tick + id) % 3 == 0 {
-            let mut foes: Vec<(f64, usize)> = self.near(c, pos, p.reach).into_iter().map(|j| (self.shades[j].pos.distance_squared_to(pos), j)).collect();
-            foes.sort_by(|a, b| a.partial_cmp(b).unwrap());
-            let free: Vec<usize> = foes.iter().map(|f| f.1).filter(|j| !taken.contains(j)).collect();
-            for (n, &e) in idle.iter().enumerate() {
-                if n < free.len() {
-                    drones[e].target = self.foe_id(free[n]);
-                } else if !foes.is_empty() {
-                    drones[e].target = self.foe_id(foes[n % foes.len()].1);
-                }
-            }
-        }
+        let u = &self.all[i];
         let power = u.power * (1.0 + 0.0 + u.aura_dmg) * R::ALLY_POWER;
         let rate = p.rate * (1.0 + 0.0 + u.aura_rate);
         for (n, e) in drones.iter_mut().enumerate() {

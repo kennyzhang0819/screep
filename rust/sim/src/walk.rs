@@ -7,7 +7,7 @@ use crate::side::*;
 use crate::v2::*;
 
 /// How much `b` of the other side is to be feared by one who flies or does not.
-fn danger(c: &Ctx, j: usize, air: bool) -> i32 {
+pub fn danger(c: &Ctx, j: usize, air: bool) -> i32 {
     let x = &c.other.all[j];
     if !x.unit || x.expires.is_some() {
         return 1;

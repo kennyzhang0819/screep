@@ -55,6 +55,7 @@ numbers! {
     "mission_defs" SPOTTED = 2.5;
     "mission_auto" BEHIND = 2.5;
     "mission_auto" PACK_UP = 2.5;
+    "mission_auto" HOP_AT = 0.5;
     "mission_auto" LEAST = 3.0;
     "kit_humans" VOLLEY_GAP = 0.09;
     "kit_humans" TOSS_SPEED = 8.0;
@@ -77,6 +78,8 @@ pub const WINDUP_MELEE: f64 = 0.12;
 pub const WINDUP_RANGED: f64 = 0.1;
 pub const GATHER_APART: f64 = 1.3;
 pub const ROLL_JAM: f64 = 0.5;
+pub const REST_LOW: f64 = 0.35;
+pub const REST_HIGH: f64 = 0.9;
 pub const WINDUP_LOB: f64 = 0.2;
 pub const ENERGY_MAX: f64 = 100.0;
 pub const ENERGY_START: f64 = 75.0;
@@ -97,6 +100,8 @@ pub const MORE: &[(&str, &str, f64)] = &[
     ("mission_auto", "APART", GATHER_APART),
     ("kit_beasts", "JAM", ROLL_JAM),
     ("squad_defs", "WINDUP.lob", WINDUP_LOB),
+    ("mission_auto", "REST.low", REST_LOW),
+    ("mission_auto", "REST.high", REST_HIGH),
     ("squad_defs", "ENERGY.max", ENERGY_MAX),
     ("squad_defs", "ENERGY.start", ENERGY_START),
     ("squad_defs", "ENERGY.regen", ENERGY_REGEN),

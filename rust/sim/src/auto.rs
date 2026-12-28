@@ -36,6 +36,12 @@ impl Side {
                 self.follow(c, i, lead);
             } else if !self.out(c, i) {
                 self.gather(c, i);
+            } else if d.kinds[u.kind].drones.is_some() && u.target != NONE {
+                // _carry_on: a carrier stands while its drones have somebody.
+                if u.order != Order::Stop {
+                    let at = u.pos;
+                    self.order(c, i, Order::Stop, at);
+                }
             } else if u.order == Order::Stop || u.waited {
                 self.all[i].waited = false;
                 let at = self.goal(c, i);
@@ -73,7 +79,7 @@ impl Side {
         if rooted || u.shift > 0.0 {
             return;
         }
-        let at = if u.air { at } else { c.land.room_point(at) };
+        let at = if u.air || what == Order::Stop { at } else { c.land.room_point(at) };
         u.command(what, at, NONE);
         u.stuck = 0.0;
         u.best = INF;
@@ -94,8 +100,10 @@ impl Side {
         self.order(c, i, Order::March, c.land.room_point(at));
     }
 
-    /// Behind the first of the army, or at home while there is none.
-    fn follow(&mut self, c: &Ctx, i: usize, lead: Option<usize>) {
+    /// Behind the first of the army, if there is one.
+    fn follow(&mut self, c: &mut Ctx, i: usize, lead: Option<usize>) {
+        // Who is left alone goes on toward the enemy, up to where he can still cast.
+        let alone = if lead.is_none() { self.goal(c, i) } else { ZERO };
         let u = &self.all[i];
         let to = match lead {
             Some(l) => {
@@ -106,7 +114,8 @@ impl Side {
                     to
                 }
             }
-            None => self.spot(c.land, c.d.gather.0, c.d.gather.1) - self.ahead.mul(R::BEHIND),
+            None if alone.distance_to(u.pos) < 6.0 => u.pos,
+            None => alone,
         };
         if u.pos.distance_to(to) > 1.5 && (u.order == Order::Stop || u.order_at.distance_to(to) > 1.5) {
             self.order(c, i, Order::Move, c.land.room_point(to));
@@ -160,7 +169,7 @@ impl Side {
         let there = &d.kinds[mode.kind];
         let u = &self.all[i];
         if plain.dmg > 0.0 && there.dmg <= 0.0 {
-            if if u.moded { u.hp > u.max_hp * 0.9 } else { u.hp < u.max_hp * 0.35 } {
+            if if u.moded { u.hp > u.max_hp * R::REST_HIGH } else { u.hp < u.max_hp * R::REST_LOW } {
                 self.set_mode(c, i, !u.moded, None);
             }
             return self.all[i].moded;
@@ -291,7 +300,7 @@ impl Side {
             Spell::Hop => {
                 // The hurt leap back out of it, onto open floor.
                 let to = u.pos - self.ahead.mul(a.range.unwrap_or(0.0));
-                (u.hp < u.max_hp * 0.5 && c.land.open(to.floor()) && !self.near(c, u.pos, 1.5).is_empty()).then_some(to)
+                (u.hp < u.max_hp * R::HOP_AT && c.land.open(to.floor()) && !self.near(c, u.pos, 1.5).is_empty()).then_some(to)
             }
             // Nobody has told them when.
             Spell::Shade | Spell::Stim | Spell::Mend | Spell::Quake => None,

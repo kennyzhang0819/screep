@@ -8,7 +8,7 @@
     python3 tools/lab/lab.py same OLD NEW              whether two versions fight alike, to the bit
     python3 tools/lab/lab.py check                     whether the lab itself is to be trusted
 """
-import argparse, json, os, shutil, sys, time
+import argparse, functools, json, os, shutil, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analysis, check, pool, report, rules, trials, meta, versus
@@ -46,7 +46,9 @@ def load(path):
 
 
 def bench_of(args, r, name="main", look=False):
-    return Bench(args.godot, r, args.jobs, args.seed, say, name, look)
+    # Whether two versions of the scripts fight alike only the scripts can tell.
+    by_scripts = args.scripts or name == "same"
+    return Bench(args.godot, r, args.jobs, args.seed, say, name, look, functools.partial(pool.Crew, by_scripts=by_scripts))
 
 
 def run(args):
@@ -208,6 +210,7 @@ def main():
     p = argparse.ArgumentParser(prog="lab.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--godot", help="the console Godot; else $GODOT, the path, or where winget puts it")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="how many fights at a time")
+    p.add_argument("--scripts", action="store_true", help="play every fight in Godot, even where rust/ could (docs/rust.md)")
     p.add_argument("--seed", type=int, default=1, help="another seed is another lot of fights")
     sub = p.add_subparsers(dest="do", required=True)
     s = sub.add_parser("run", help="play the trials, and write a report")
