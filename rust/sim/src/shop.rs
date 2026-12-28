@@ -232,7 +232,7 @@ impl<'a> Run<'a> {
         self.copied |= i + 1 == self.shop.len() && s.price < self.d.shop.price;
         self.repeat();
         if self.at(plot).is_some() {
-            self.fuse(plot, 1, s.price, s.grown);
+            self.fuse(plot, 1, s.price, s.grown, 1);
         } else {
             self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price, grown: s.grown });
         }
@@ -258,15 +258,16 @@ impl<'a> Run<'a> {
         self.at(plot).is_some_and(|h| h.house == house && h.level.max(level) < self.d.rules.LEVELS as i64)
     }
 
-    fn fuse(&mut self, plot: usize, copies: i64, paid: i64, grown: i64) {
+    fn fuse(&mut self, plot: usize, copies: i64, paid: i64, grown: i64, had: i64) {
         let i = self.place(plot).unwrap();
         let now = self.who.stage(self.copies(&self.houses[i]) + copies, self.d.rules.LEVELS as i64);
         let h = &mut self.houses[i];
+        let most = had.max(h.level);
         h.grown = h.grown.max(grown);
         (h.level, h.parts) = now;
         h.paid += paid;
-        let tier = self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]);
-        if self.who.rewards {
+        if self.who.rewards && h.level > most {
+            let tier = self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]);
             let gift = self.draw(|t| t == tier, 0);
             self.gifts.push(gift);
         }
@@ -290,7 +291,7 @@ impl<'a> Run<'a> {
                 (left.level, left.parts) = self.who.stage(has - n, levels);
                 left.paid -= paid;
             }
-            self.fuse(to, n, paid, h.grown);
+            self.fuse(to, n, paid, h.grown, h.level);
             return true;
         }
         self.houses.remove(i);

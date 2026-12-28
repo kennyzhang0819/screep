@@ -221,7 +221,7 @@ func _fuse(plot: int, copies: int, paid: int, grown := 0, had := 1) -> void:
 	h.level = now[0]
 	h.parts = now[1]
 	h.paid += paid
-	if who.has("rewards"):
+	if who.has("rewards") and h.level > most:
 		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == R.tier_of(who, h.kind))
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
 	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level})

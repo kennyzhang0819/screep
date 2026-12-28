@@ -350,7 +350,13 @@ impl Kind {
 pub struct House {
     pub units: i64,
     pub might: f64,
+    pub many: bool,
     pub pack: String,
+}
+
+/// R.power: what the health and damage of one of a house are multiplied by. Whoever comes from none is as strong as ever.
+pub fn power(r: &Rules, house: Option<&House>, level: i64) -> f64 {
+    house.map_or(1.0, |h| h.might) * r.level_mult(house.is_some_and(|h| h.many), level)
 }
 
 /// Where a commander shops: the shared shop, or a pack.
@@ -1252,7 +1258,7 @@ impl Data {
             });
             let mut h = Reader::new(dict(h, k)?, "house.");
             let scout = h.get("scout").is_some_and(|s| s.as_bool() != Some(false));
-            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, pack };
+            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, many: h.get("many").is_some_and(|s| s.as_bool() != Some(false)), pack };
             // A house with something about it that is not known here is as good as none.
             match h.done(HOUSE_LOOKS) {
                 Ok(()) => houses.insert(k.clone(), Ok(house)),

@@ -28,7 +28,7 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
   |---|---|---|
   | level 1 | 1, 2 | the units of each copy |
   | level 2 | 3, and 4 or 5 with one or two **charges** | twice the units, each with 60% more health and damage, and beside them the level 1 units of each charge |
-  | level 3 | 6 | three times the units, each with 120% more |
+  | level 3 | 6 | three times the units, each with 120% more (four times and 65% for [some](#big-armies)) |
 
   - **A house keeps** its `level` and its `parts`: 1 as it reaches the level, and one more for each copy put on it since (`R.copies`, `R.stage` turns it back). So a charge is worth all it cost at once, and goes into the next level when that is full. No copy ever makes a town weaker (`check_worth` in the tests).
   - **Level 3 is full:** what is dropped on it, or it on another, changes places as any two do, and the shop does not sell onto it.
@@ -51,7 +51,8 @@ The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run
 
 - **More and smaller:** a house sends more units than it once did, each with only a part of the health and damage of its kind (`units` and `might` in `data/rounds/houses.json`). An army is worth about its health times its damage times the square of its number, so `n` times the units with `1/n` of both are as strong as before. The light ones became many; the giants stayed one or two, to stand out.
 - **Merging adds units.** It used to give the same units 2.5 times the health and damage, so armies shrank late in a run. Level 2 is twice the units at 1.6 times, worth 3.2 for its three copies: at 2.5 a merged house lost to the three it was made of ([balance/2026-12-27.md](balance/2026-12-27.md)).
-- **Level 3** is three times the units at 2.2 times (`TOP_UNITS`, `TOP_MULT`), worth 6.6 for its six copies, so a copy in it does as much as one in a level 2 and a little more. Put in small towns that are the same otherwise, a level 3 of Dire Wolves, Archers, Brute Bears or Mammoths beats its six copies side by side in 78 to 91% of fights and two level 2 in 60 to 95%, and is even with seven or eight copies. The same numbers for a level 2 against its three copies are 54 to 84%. A level 2 with two charges is even with five copies side by side. What counts by the head does not like the last step, from four units to three: Dart Wasps and Marksmen are worth more with two charges than at level 3.
+- **Level 3** is three times the units at 2.2 times (`TOP_UNITS`, `TOP_MULT`), worth 6.6 for its six copies, so a copy in it does as much as one in a level 2 and a little more. Put in small towns that are the same otherwise, a level 3 of Dire Wolves, Archers, Brute Bears or Mammoths beats its six copies side by side in 78 to 91% of fights and two level 2 in 60 to 95%, and is even with seven or eight copies. The same numbers for a level 2 against its three copies are 54 to 84%. A level 2 with two charges is even with five copies side by side.
+- **Who counts by the head** (`"many": true` in `data/rounds/houses.json`): Dart Wasps are one blow each, and Marksmen, Sporecallers and Puffers have an ability each. From two units and two charges to three they got worse at level 3, whatever their strength (17 to 47% against their own five copies). They are four units at 1.65 times there (`MANY_UNITS`, `MANY_MULT`), worth the same 6.6, and win 56 to 78%. Of the 90 units of the packs nobody else does worse for the last copy, and nobody at the step to level 2. Whoever changes a unit into one of that sort marks it.
 
 Health and shields are rounded to multiples of 5 after that (`R.even`), and costs of energy are written so.
 
@@ -92,9 +93,9 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 | `digs` | how much more health and damage those behind the enemy have |
 | `brood` | how many times light units spawn (`units`), and how much more damage they deal (`dmg`) |
 
-`rewards` gives a unit for every drop that merges, so two for the three that make a level 2 and three for the three charges after it. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
+`rewards` gives a unit for every new level, so two on the way to level 3, and none for a charge or for a level 2 put on a level 1. When every drop that merged gave one, Iron Sergeant had 81 copies in round 12, others 38. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
-**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier in the shared shop, how many units it sends and their `might`. One without a tier is in no shop but those of the packs that name it. Buildings are shared between kinds (they are not drawn for now).
+**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier in the shared shop, how many units it sends and their `might`, and `many` if they count by the head. One without a tier is in no shop but those of the packs that name it. Buildings are shared between kinds (they are not drawn for now).
 
 ## Packs
 

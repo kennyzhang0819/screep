@@ -618,7 +618,7 @@ static func _shoots(t: Dictionary, low: bool) -> bool:
 
 ## By what a house cost and how many it sends. Whoever comes from none is worth BIT of one.
 func stake(x: Dictionary) -> float:
-	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * R.dear(x.rank) * x.get("bulk", 1.0)
+	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * R.dear(x.kind, x.rank) * x.get("bulk", 1.0)
 	return part * 0.5 if x.has("expires") and not x.has("sham") else part
 
 

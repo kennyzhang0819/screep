@@ -48,6 +48,8 @@ numbers! {
     LEVEL_MULT: Num "rounds_defs" "LEVEL_MULT",
     TOP_UNITS: Int "rounds_defs" "TOP_UNITS",
     TOP_MULT: Num "rounds_defs" "TOP_MULT",
+    MANY_UNITS: Int "rounds_defs" "MANY_UNITS",
+    MANY_MULT: Num "rounds_defs" "MANY_MULT",
     EVEN: Num "rounds_defs" "EVEN",
     LIMIT: Int "rounds_defs" "LIMIT",
     RISE: Num "rounds_defs" "RISE",
@@ -354,26 +356,29 @@ impl Rules {
         Ok(out)
     }
 
-    pub fn level_units(&self, level: i64) -> i64 {
+    /// `many` of the house: whether they count by the head.
+    pub fn level_units(&self, many: bool, level: i64) -> i64 {
         match level {
             ..=1 => 1,
             2 => self.LEVEL_UNITS as i64,
+            _ if many => self.MANY_UNITS as i64,
             _ => self.TOP_UNITS as i64,
         }
     }
 
-    pub fn level_mult(&self, level: i64) -> f64 {
+    pub fn level_mult(&self, many: bool, level: i64) -> f64 {
         match level {
             ..=1 => 1.0,
             2 => self.LEVEL_MULT,
+            _ if many => self.MANY_MULT,
             _ => self.TOP_MULT,
         }
     }
 
     /// What a unit of this level cost, in units of level 1.
-    pub fn dear(&self, level: i64) -> f64 {
+    pub fn dear(&self, many: bool, level: i64) -> f64 {
         if level > 1 {
-            self.MERGE * (level - 1) as f64 / self.level_units(level) as f64
+            self.MERGE * (level - 1) as f64 / self.level_units(many, level) as f64
         } else {
             1.0
         }

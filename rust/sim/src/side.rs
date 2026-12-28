@@ -357,7 +357,7 @@ impl Side {
         let mut u = self.new_body(d, kind, true, spot);
         u.rank = rank;
         // Whoever comes from no house of his own is as strong as ever.
-        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.level_mult(rank) * bulk;
+        u.power = crate::data::power(&self.r, d.house(&k.name), rank) * bulk;
         u.bulk = bulk;
         let lush = d.grow.lush(self.like);
         u.grown = self.like;
@@ -412,9 +412,10 @@ impl Side {
 
     /// Whom a house would send if there were no limit: level, how many. R.sends is in it.
     fn wants(&self, d: &Data, h: &Post) -> Vec<(i64, i64)> {
-        let n = d.house(&d.kinds[h.makes].name).unwrap().units;
+        let house = d.house(&d.kinds[h.makes].name).unwrap();
+        let n = house.units;
         let brood = self.who.brood.filter(|_| d.kinds[h.makes].light);
-        let some = if h.level == 1 { [(1, h.parts), (1, 0)] } else { [(h.level, self.r.level_units(h.level)), (1, h.parts - 1)] };
+        let some = if h.level == 1 { [(1, h.parts), (1, 0)] } else { [(h.level, self.r.level_units(house.many, h.level)), (1, h.parts - 1)] };
         some.into_iter().filter(|g| g.1 > 0).map(|(level, times)| (level, brood.map_or(n * times, |(units, _)| ((n * times) as f64 * units).round() as i64))).collect()
     }
 
@@ -482,7 +483,7 @@ impl Side {
         let u = &self.all[i];
         let Some(crew) = &d.kinds[u.kind].crew else { return };
         let (at, rank, plot, id, grown) = (u.pos, u.rank, u.plot, u.id, u.grown);
-        let bulk = u.power / (d.house(&crew.name).map_or(1.0, |h| h.might) * self.r.level_mult(rank));
+        let bulk = u.power / crate::data::power(&self.r, d.house(&crew.name), rank);
         for _ in 0..crew.n {
             let j = self.add_like(d, land, (bulk, grown), crew.kind, at, rank);
             self.units.pop();

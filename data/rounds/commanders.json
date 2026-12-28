@@ -18,7 +18,7 @@
 		"trait": "Twins", "rule": "Merging only requires {merge} units of the same kind, but you have {plots} plots instead of 16.",
 		"merge": 2, "plots": 12},
 	"iron_sergeant": {"pack": "humans", "name": "Iron Sergeant", "bends": "Merging", "face": "face_iron_sergeant", "color": "a9b2bd",
-		"trait": "Promotion", "rule": "Every merge gives you a free random unit of the same tier.",
+		"trait": "Promotion", "rule": "Every time a unit reaches a new level, you get a free random unit of the same tier.",
 		"rewards": true},
 	"brood_matron": {"pack": "beasts", "name": "Brood Matron", "bends": "Army", "face": "face_brood_matron", "color": "c9584f",
 		"trait": "Swarm", "rule": "Light units spawn {brood.units} times.",

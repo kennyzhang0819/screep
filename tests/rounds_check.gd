@@ -265,8 +265,8 @@ func check_packs() -> void:
 	var given := a_run("iron_sergeant")
 	given.who = given.who.merged({"pool": R.PACKS.beasts.pool, "pack": "beasts"}, true)
 	for i in 12:
-		get_one(given, "snapper", i)
-		get_one(given, "snapper", i)
+		for n in 3:
+			get_one(given, "snapper", i)
 	expect(given.gifts.size() == 12 and given.gifts.all(func(g: Dictionary) -> bool: return R.PACKS.beasts.pool.get(g.kind, 0) == R.PACKS.beasts.pool.snapper), "a free unit is of the tier the merged one has in that pack")
 	expect(not Rounds.fair(a_town("marshal", [[1, strangers[0]]])) and not Rounds.fair(a_town("mole", [[1, "guard"]])) and Rounds.fair(a_town("mole", [[1, strangers[0]]])), "a town has only units of its commander's shop")
 	for i in 30:
@@ -590,7 +590,9 @@ func check_charges() -> void:
 ## town with one more never does worse against the one without.
 func check_worth() -> void:
 	unshelve()
-	for k: String in ["wolf", "archer", "bear", "mammoth", "conscript", "titan"]:
+	var by_head: Array = R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].get("many", false))
+	expect(not by_head.is_empty() and by_head.all(func(k: String) -> bool: return R.units(k, 3) == R.MANY_UNITS * R.HOUSES[k].units and R.units(k, 3) == R.units(k, 2, R.MERGE) and R.units(k, 2) == R.LEVEL_UNITS * R.HOUSES[k].units), "who counts by the head is no fewer at level 3 than with all charges before it, and at level 2 like anybody (%s)" % [by_head])
+	for k: String in ["wolf", "archer", "bear", "mammoth", "conscript", "titan"] + by_head:
 		var was := 0.0
 		var units := 0
 		for n in range(1, 7):
@@ -603,7 +605,7 @@ func check_worth() -> void:
 			was = worth
 			units = R.units(k, at[0], at[1])
 			expect(at[1] == 1 or units == R.units(k, at[0]) + (at[1] - 1) * R.HOUSES[k].units, "%s: every charge sends its own units (%d)" % [k, units])
-		expect(R.units(k, 3) > R.units(k, 2) and R.power(k, 3) > R.power(k, 2) * 1.3, "%s: level 3 is more units, and clearly stronger ones" % k)
+		expect(R.units(k, 3) > R.units(k, 2) and R.power(k, 3) > R.power(k, 2) * (1.0 if k in by_head else 1.3), "%s: level 3 is more units, and stronger ones" % k)
 	# One fight says little, however it is laid out, so of some each.
 	for n in [4, 5, 6]:
 		var won := 0.0
@@ -619,6 +621,18 @@ func check_worth() -> void:
 				won += (a_clash(ours, theirs, 0.0).finish() - a_clash(theirs, ours, 0.0).finish()) / 4.0 + 0.5
 				of += 1
 		expect(won > of * 0.7, "a town with %d copies beats one with %d (%.1f of %d)" % [n, n - 1, won, of])
+	# Those who count by the head, with what a fight against themselves needs beside them.
+	var last := 0.0
+	var played := 0
+	for k: String in by_head:
+		for beside: Array in [[[9, "archer"], [12, "bear"], [6, "bat"]], [[12, "rhino"], [6, "quillback"], [14, "rover"]], [[14, "guard"], [15, "wolf"], [5, "mammoth"]]]:
+			var ours := a_town("marshal", [[13 if k == "puffer" else 9 if k == "dart_wasp" else 4, k, 3]] + beside.filter(func(b: Array) -> bool: return b[0] != 9 or k != "dart_wasp"))
+			var theirs := ours.duplicate(true)
+			theirs.houses[0].level = 2
+			theirs.houses[0]["parts"] = R.MERGE
+			last += (a_clash(ours, theirs, 0.0).finish() - a_clash(theirs, ours, 0.0).finish()) / 4.0 + 0.5
+			played += 1
+	expect(last > played * 0.5, "and are better off for the last copy (%.1f of %d)" % [last, played])
 	# A level 2 with a charge: the units of both levels, on one plot, none on top of another.
 	var town := a_town("mole", [[13, "wolf", 2]])
 	town.houses[0].parts = 2
@@ -829,19 +843,23 @@ func check_shop_rules() -> void:
 	get_one(r, "conscript", 1)
 	expect(r.gifts.is_empty(), "a house alone brings nothing")
 	get_one(r, "conscript", 1)
-	expect(r.gifts.size() == 1 and R.tier_of(r.who, r.gifts[0].kind) == R.tier_of(r.who, "conscript") and r.gifts[0].price == 0, "Iron Sergeant's merge brings a house, two of three as well")
+	expect(r.gifts.is_empty() and r.houses[1].parts == 2, "nor do two of three")
 	get_one(r, "conscript", 1)
-	expect(r.gifts.size() == 2 and r.houses[1].level == 2, "and every one after it")
-	get_one(r, "sapper", 2)
-	get_one(r, "sapper", 2)
-	expect(R.tier_of(r.who, r.gifts[-1].kind) == R.tier_of(r.who, "sapper"), "of the tier that was merged")
-	var gifts := r.gifts.size()
+	expect(r.houses[1].level == 2 and r.gifts.size() == 1 and R.tier_of(r.who, r.gifts[0].kind) == R.tier_of(r.who, "conscript") and r.gifts[0].price == 0, "Iron Sergeant's new level 2 brings one for nothing, of the tier that was merged")
+	for i in 2:
+		get_one(r, "conscript", 1)
+	expect(r.houses[1].parts == 3 and r.gifts.size() == 1, "a charge brings none")
 	get_one(r, "conscript", 1)
-	expect(r.gifts.size() == gifts + 1 and r.houses[1].parts == 2, "one put on a level 2 is a merge as well")
-	get_one(r, "conscript", 1)
-	expect(get_one(r, "conscript", 1) and r.houses[1].level == 3 and r.gifts.size() == gifts + 3, "each of them, up to the highest level")
-	get_one(r, "conscript", 3)
-	expect(r.move(3, 1) and r.gifts.size() == gifts + 3, "which merges no more, and brings nothing")
+	expect(r.houses[1].level == 3 and r.gifts.size() == 2, "a new level 3 does")
+	for i in 3:
+		get_one(r, "sapper", 2)
+	expect(r.gifts.size() == 3 and R.tier_of(r.who, r.gifts[-1].kind) == R.tier_of(r.who, "sapper"), "of the tier of that one")
+	get_one(r, "sapper", 3)
+	expect(r.move(2, 3) and r.houses[3].level == 2 and r.houses[3].parts == 2 and r.gifts.size() == 3, "a level 2 put on a level 1 is no new level, and brings none")
+	get_one(r, "conscript", 4)
+	expect(r.move(4, 1) and r.move(4, 1) and r.gifts.size() == 3, "nor does changing places with a level 3")
+	r.houses[5] = {"kind": "sapper", "makes": "sapper", "level": 2, "parts": 3, "paid": 15}
+	expect(r.move(5, 3) and r.houses[3].level == 3 and r.houses[5].level == 2 and r.gifts.size() == 4, "one that fills a level 3 and leaves a level 2 behind brings one")
 
 
 func check_fight_rules() -> void:
