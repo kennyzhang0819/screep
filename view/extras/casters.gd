@@ -336,16 +336,14 @@ func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
 				Pix.line(ci, q, q - Vector2(0, long * sy), LOCK, 2)
 		var y := c.y - box.y + fmod(_time * 0.8 + b.id * 0.1, 1.0) * box.y * 2.0
 		Pix.line(ci, Vector2(c.x - box.x, y), Vector2(c.x + box.x, y), Color(LOCK, 0.7), 1)
-	var top := c - Vector2(0, half.y + 5 * T)
 	if b.get("rend_t", 0.0) > 0.0:
-		# A shield with a crack down its middle.
-		Pix.box(ci, Rect2(top - Vector2(3, 3) * T, Vector2(6, 4) * T), 0, Color("5f4b39"))
-		Pix.tri(ci, top + Vector2(0, 3 * T), PI / 2.0, 6 * T, 3 * T, Color("5f4b39"))
-		Pix.line(ci, top + Vector2(-T, -3 * T), top + Vector2(T, 0), RUST, 1)
-		Pix.line(ci, top + Vector2(T, 0), top + Vector2(-T, 3 * T), RUST, 1)
+		# Rust runs down it.
+		for i in 3:
+			var x := fmod(i * 0.37 + b.id * 0.13, 1.0) * 2.0 - 1.0
+			var y := fmod(_time * 0.5 + i * 0.4, 1.0)
+			Pix.dot(ci, c + Vector2(x * half.x * 0.6, lerpf(-half.y, half.y, y) * 0.7), 2, Color(RUST, 1.0 - y))
 	if b.get("spotted", 0.0) > 0.0:
 		Pix.ring(ci, c + Vector2(0, half.y - 2 * T), half.x + T, Color(LAMP, 0.8), 1, 0.45)
-		v.kits.mark_bug(ci, b, top + Vector2(0, 4 * T))
 
 
 ## More chips for a unit's card: Card._fx(name, tip, good, left, strong) dictionaries.
@@ -357,13 +355,4 @@ func on_card(u: Dictionary) -> Array:
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "leash" and z.target == u.id:
 			out.append(fx.call("Controlled", "Fights for this side until the time is up or its captor is stunned or dies.", 0, z.t))
-	var b: Dictionary = v.sim._grip(u.id) if v.sim.has_method("_grip") else {}
-	if b.get("jam", 0.0) > 0.0:
-		out.append(fx.call("Shut down", "Cannot move, attack or cast.", -1, b.jam))
-	if b.get("blind", 0.0) > 0.0 and not u.air:
-		out.append(fx.call("Blinded", "%s range." % Words.num(b.blind_to), -1))
-	if b.get("rend_t", 0.0) > 0.0:
-		out.append(fx.call("Corroded", "-%s armor." % Words.num(b.rend), -1, b.rend_t, "-" + Words.num(b.rend)))
-	if b.get("spotted", 0.0) > 0.0:
-		out.append(fx.call("Exposed", "+%d%% damage taken. Cannot be invisible." % roundi(b.expose * 100.0), -1, b.spotted, "+%d%%" % roundi(b.expose * 100.0)))
 	return out

@@ -292,7 +292,7 @@ func _silenced(ci: CanvasItem, at: Vector2) -> void:
 
 ## Marks on one bug whose body is drawn at `c` (board px).
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
-	if b.get("hush", -1) >= v.sim.tick: # not 0: that is the tick a town stands at
+	if b.get("hush", -1) >= v.sim.tick and not v._tells(): # not 0: that is the tick a town stands at
 		_silenced(ci, c - Vector2(0, v._bug_dims(b).y * 0.5 + (16.0 + 1.5 * sin(_time * 4.0 + b.id)) * T))
 	if _lit.has(b.id):
 		var p: Vector2 = c - Vector2(0, v._bug_dims(b).y * 0.5) - Vector2(0, (7.0 + 14.0 * maxf(0.0, 1.0 - _lit[b.id] * 3.5)) * T)
@@ -313,8 +313,6 @@ func on_card(u: Dictionary) -> Array:
 		out.append(Card._fx("Swallowing", "Reloading.", 0, u.maw))
 	if u.has("grow"):
 		out.append(Card._fx("Growing", "Cannot attack.", 0, u.grow.t))
-	if "m" in v and v.m != null and v.m.rival.shades.get(u.id, {}).get("hush", -1) >= v.sim.tick:
-		out.append(Card._fx("Silenced", "Cannot attack.", -1))
 	if p.has("ember") and not v.sim.find(u.get("ember", -1)).is_empty():
 		out.append(Card._fx("Marking", "Allies in this room: +%s range vs the marked enemy." % Words.num(p.ember.more), 1))
 	return out

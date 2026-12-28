@@ -17,6 +17,7 @@ const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
 const Words := preload("res://view/words.gd")
 const Ui := preload("res://view/ui.gd")
+const Sprites := preload("res://view/sprites.gd")
 const Hud := preload("res://view/mission_hud.gd")
 
 var failures := 0
@@ -1409,6 +1410,21 @@ func check_view() -> void:
 	await click_at(body.call(foe))
 	expect(v.selected.is_empty() and v.watched == foe.id, "and one on theirs shows that instead")
 	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("speed:")).all(func(h: Array) -> bool: return not h[0].intersects(v.hud.mid_block()) and h[0].end.y < v._open_view().position.y), "the speed is out of the way at the top")
+	var drawn := {}
+	for id: String in v.card.STATUS.values() + ["steady", "other"]:
+		var pic: Texture2D = Sprites.pixel("status_" + id)
+		expect(pic != null, "there is an icon for %s" % id)
+		if pic != null:
+			drawn[id] = (pic as CanvasTexture).diffuse_texture.get_image().get_data()
+	expect(drawn.keys().all(func(a: String) -> bool: return drawn.keys().all(func(b: String) -> bool: return a == b or drawn[a] != drawn[b])), "and no two are the same")
+	var laid: Dictionary = v.m.rival.shades[ours.id]
+	laid.hush = v.m.rival.tick + 99
+	laid.merge({"slow": 0.4, "slow_t": 5.0, "stun": 2.0, "pin": 3.0}, true)
+	ours.veil = 5.0
+	expect(v.card.statuses(ours).map(v.card.icon_of) == ["stunned", "rooted", "silenced", "slowed", "invisible"], "what the enemy lays on a unit is among its statuses, the bad ones first: %s" % [v.card.statuses(ours).map(v.card.icon_of)])
+	ours.veil = 0.0
+	laid.erase("hush")
+	laid.merge({"slow_t": 0.0, "stun": 0.0, "pin": 0.0}, true)
 	foe.veil = 1e6
 	v.duel._watch()
 	await frames(2)

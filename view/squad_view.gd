@@ -127,7 +127,9 @@ var _drawing := false
 var _stood := {} # body id -> stands()
 var _mids := {} # bug id -> _middle()
 var _tops := {} # unit id -> _unit_drawn()
+var _shown := {} # body id -> _on_screen()
 var _sizes := {} # bug kind -> _bug_dims()
+var _spans := {} # unit kind -> _unit_dims(), of those whose art alone says it
 var _rises := {} # kind -> rise()
 var _time := 0.0
 var _shake := 0.0
@@ -281,6 +283,7 @@ func _hold_still(yes: bool) -> void:
 	_stood.clear()
 	_mids.clear()
 	_tops.clear()
+	_shown.clear()
 	_drawing = yes
 
 
@@ -290,7 +293,13 @@ func _bug_up(b: Dictionary) -> bool:
 
 
 func _unit_dims(u: Dictionary) -> Vector2:
-	return Sprites.dims(u.kind, sim.ustats(u).r * TILE * 2.6)
+	var got: Variant = _spans.get(u.kind)
+	if got != null:
+		return got
+	if not Rich.has(u.kind):
+		return Sprites.dims(u.kind, sim.ustats(u).r * TILE * 2.6)
+	_spans[u.kind] = Rich.dims(u.kind)
+	return _spans[u.kind]
 
 
 func _bug_dims(b: Dictionary) -> Vector2:
@@ -335,6 +344,7 @@ func _ready() -> void:
 func set_rich(yes: bool) -> void:
 	Rich.enable(yes)
 	_sizes.clear()
+	_spans.clear()
 	_rises.clear()
 	atk = Flair.new() if Rich.on else Attacks.new()
 	atk.v = self
@@ -1963,7 +1973,9 @@ func _draw_bars(air: bool) -> void:
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
-	for b: Dictionary in sim.bugs:
+		if _tells():
+			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 else 3) * T))
+	for b: Dictionary in _bugs_shown():
 		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue
 		var d := _bug_dims(b)
@@ -1972,6 +1984,15 @@ func _draw_bars(air: bool) -> void:
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
 			kits.mark_bug(self, b, top)
+
+
+## Whether the statuses of units are told by icons over their heads.
+func _tells() -> bool:
+	return false
+
+
+func _draw_statuses(_u: Dictionary, _foot: Vector2) -> void:
+	pass
 
 
 ## The colour of a bar of ours that is so full.
@@ -1987,6 +2008,11 @@ static func _barred(x: Dictionary) -> bool:
 		"hurt":
 			return x.hp < x.max_hp or x.get("bark", 0.0) < x.get("max_bark", 0.0)
 	return true
+
+
+## The bugs that are drawn at all.
+func _bugs_shown() -> Array:
+	return sim.bugs
 
 
 ## Whether a bug shows no bar.
@@ -3042,13 +3068,29 @@ func _draw_crossing_ground() -> void:
 		Pix.ring(self, px(lead.pos), float(a.get("reach", a.get("range", 6.0))) * TILE, Color(_col(lead.kind), 0.4))
 
 
+static var _costs := {} # kind and whether it is in its mode -> _cost()
+
+
+## The energy a unit has to have for what it casts, 0 for none.
+func _cost(u: Dictionary) -> float:
+	var key: String = u.kind + "+" if u.moded else u.kind
+	var known: Variant = _costs.get(key) if not u.has("form") else null
+	if known != null:
+		return known
+	var s := sim.ustats(u)
+	var cost: float = maxf(s.get("ability", {}).get("energy", 0.0), Squad.trait_of(s, "revive").get("energy", 0.0))
+	if not u.has("form"):
+		_costs[key] = cost
+	return cost
+
+
 ## Bark as a lime bar over the HP bar, and a transport's slots as pips above; returns the new top.
 func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 	var bars := _barred(u)
 	if bars and u.max_bark > 0.0:
 		top -= Vector2(0, 2 * T)
 		_hp_bar(top, w, u.bark / u.max_bark, BARK)
-	var cost: float = maxf(sim.ustats(u).get("ability", {}).get("energy", 0.0), Squad.trait_of(sim.ustats(u), "revive").get("energy", 0.0))
+	var cost := _cost(u)
 	if bars and cost > 0.0:
 		# Brighter once there is enough for a cast.
 		top -= Vector2(0, 2 * T)

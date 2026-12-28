@@ -23,6 +23,7 @@ const ALL := {
 	"mute_away": {"tab": "Audio", "name": "Mute in background", "section": "audio", "default": 1, "pick": OFF_ON},
 	"shake": {"tab": "Game", "name": "Screen shake", "section": "game", "default": 10, "dial": [0, 10, 10]},
 	"hp_bars": {"tab": "Game", "name": "Unit stat bars", "section": "game", "default": "all", "pick": [["all", "Always"], ["hurt", "When hurt"], ["off", "Off"]]},
+	"statuses": {"tab": "Game", "name": "Unit statuses", "section": "game", "default": 1, "pick": OFF_ON},
 	"pause_away": {"tab": "Game", "name": "Pause in background", "section": "game", "default": 0, "pick": OFF_ON},
 	"scheme": {"tab": "Controls", "name": "Camera", "section": "controls", "default": "edge", "pick": [["edge", "Screen edge"], ["wasd", "WASD"]]},
 	"scroll_speed": {"tab": "Controls", "name": "Scroll speed", "section": "controls", "default": 5, "dial": [1, 9]},

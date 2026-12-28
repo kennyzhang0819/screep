@@ -29,7 +29,7 @@ const OWN_MODES := ["place", "move", "patrol"] # modes whose click this view tak
 const ON_MAP := ["attack", "move", "patrol"] # and those a click on the small map works for
 const CARD_ONLY := [KEY_Q, KEY_E, KEY_R, KEY_A, KEY_F, KEY_H, KEY_L, KEY_P] # the squad's hotkeys, which here only the card answers to
 const KEYS := [["The front", "Space"], ["Base", "F3"], ["Next kind", "Tab"]] # for the settings page; the rest are on the card
-const PART := ["sim", "m", "atk", "kits", "anim", "knacks", "_sizes", "_rises", "_stood", "_mids", "_tops", "selected", "sites"] # what _as_rival exchanges
+const PART: Array[StringName] = [&"sim", &"m", &"atk", &"kits", &"anim", &"knacks", &"_sizes", &"_spans", &"_rises", &"_stood", &"_mids", &"_tops", &"_shown", &"selected", &"sites"] # what _as_rival exchanges
 
 var commander := "marshal"
 var against := "shepherd"
@@ -73,7 +73,7 @@ func _ready() -> void:
 ## The effects, poses and looks of the other side: a second set of all that keeps something about bodies.
 func _furnish() -> void:
 	knacks.v = self
-	_other = {"atk": Flair.new() if Rich.on else Attacks.new(), "kits": Kits.new(), "anim": Anim.new(), "knacks": KnackView.new(), "_sizes": {}, "_rises": {}, "_stood": {}, "_mids": {}, "_tops": {}, "selected": [], "sites": []}
+	_other = {"atk": Flair.new() if Rich.on else Attacks.new(), "kits": Kits.new(), "anim": Anim.new(), "knacks": KnackView.new(), "_sizes": {}, "_spans": {}, "_rises": {}, "_stood": {}, "_mids": {}, "_tops": {}, "_shown": {}, "selected": [], "sites": []}
 	for part: String in ["atk", "kits", "knacks"]:
 		_other[part].v = self
 
@@ -83,6 +83,7 @@ func set_rich(yes: bool) -> void:
 	_other.atk = Flair.new() if Rich.on else Attacks.new()
 	_other.atk.v = self
 	_other._sizes = {}
+	_other._spans = {}
 	_other._rises = {}
 
 
@@ -106,7 +107,7 @@ func _exit_tree() -> void:
 
 ## Stands on the other side, or comes back.
 func _cross_over() -> void:
-	for part: String in PART:
+	for part: StringName in PART:
 		var mine: Variant = get(part)
 		set(part, _other[part])
 		_other[part] = mine
@@ -653,6 +654,7 @@ func _draw_board() -> void:
 	_other._stood.clear()
 	_other._mids.clear()
 	_other._tops.clear()
+	_other._shown.clear()
 	_draw_foundation()
 	_draw_middle()
 	_on_both(func() -> void:
@@ -702,12 +704,24 @@ func _draw_board() -> void:
 
 ## Stand-ins are never drawn, their bodies are. One of theirs that hides is not either, until somebody of ours is close.
 func _on_screen(x: Dictionary) -> bool:
-	return not x.has("slow") and super(x) and (_all_told() or not (theirs and x.has("rank") and m.hidden(x) and m.rival.find(x.id).is_empty()))
+	if x.has("slow"):
+		return false
+	var known: Variant = _shown.get(x.id) if _drawing else null
+	if known != null:
+		return known
+	var yes: bool = super(x) and (_all_told() or not (theirs and x.has("rank") and m.hidden(x) and m.rival.find(x.id).is_empty()))
+	if _drawing:
+		_shown[x.id] = yes
+	return yes
 
 
 ## Whether even those of theirs that hide are drawn.
 func _all_told() -> bool:
 	return false
+
+
+func _bugs_shown() -> Array:
+	return []
 
 
 ## The plate in the middle of the land, in the colour of whoever holds it.
@@ -734,22 +748,26 @@ func _draw_foundation() -> void:
 
 ## Everything that stands on the ground, from the back to the front.
 func _draw_bodies(_doomed: Array, base: Transform2D) -> void:
-	var rows: Array = [] # [how far down, number, whether it is a building, whether it is theirs, body]
+	var rows: Array = [] # [whether it is a building, whether it is theirs, body]
+	var order := PackedVector2Array() # how far down each is, and its number
 	_on_both(func() -> void:
 		for u: Dictionary in sim.units:
 			if kits.high(u) <= 0.0 and not sim.under(u) and _on_screen(u):
-				rows.append([u.pos.y, rows.size(), false, theirs, u])
+				order.append(Vector2(u.pos.y, rows.size()))
+				rows.append([false, theirs, u])
 		for t: Dictionary in m.turrets:
 			if atk.view.grow(TILE * 2.0).has_point(px(t.pos)) and t.hp > 0.0:
-				rows.append([t.pos.y, rows.size(), true, theirs, t]))
-	rows.sort()
-	for r: Array in rows:
-		if r[3] != theirs:
+				order.append(Vector2(t.pos.y, rows.size()))
+				rows.append([true, theirs, t]))
+	order.sort()
+	for at in order:
+		var r: Array = rows[int(at.y)]
+		if r[1] != theirs:
 			_cross_over()
-		if r[2]:
-			_draw_house(r[4], base)
+		if r[0]:
+			_draw_house(r[2], base)
 		else:
-			_draw_unit(r[4], base)
+			_draw_unit(r[2], base)
 	if theirs:
 		_cross_over()
 

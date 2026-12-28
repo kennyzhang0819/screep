@@ -35,6 +35,11 @@ func _gives(u: Dictionary) -> Dictionary:
 	return a if a.get("army", false) and a.has("for") and u.hp > 0.0 else {}
 
 
+## Whether somebody lifts this one: his chevron tells it, so no icon over his head has to.
+func lifts(u: Dictionary) -> bool:
+	return _givers.keys().any(func(id: int) -> bool: return id != u.id and D.is_for(_givers[id], u.kind))
+
+
 ## When one falls, all it lifted lose their mark at once: a ring falls in on it, and a few sparks go out at each of them.
 func event(e: Dictionary) -> bool:
 	if e.type == "down" and _givers.has(e.id):

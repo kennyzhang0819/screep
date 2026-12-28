@@ -130,6 +130,11 @@ func _throw(id: int, from: Vector2, to: Vector2, wait := 0.0) -> void:
 
 # --- events ---
 
+## Whether an aura for the whole army lifts a unit, which is told by a mark of its own.
+func lifted(u: Dictionary) -> bool:
+	return extras.any(func(x: RefCounted) -> bool: return x.has_method("lifts") and x.lifts(u))
+
+
 ## An ability being aimed at `p` (tiles); true when an extra draws what it would do itself.
 func aim(ci: CanvasItem, u: Dictionary, a: Dictionary, p: Vector2) -> bool:
 	return extras.any(func(x: RefCounted) -> bool: return x.has_method("aim") and x.aim(ci, u, a, p))

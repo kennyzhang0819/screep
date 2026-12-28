@@ -14,6 +14,7 @@ const Fx := preload("res://view/fx.gd")
 const TILE := 48.0
 const T := Pix.T
 const LIFT := 10 # art pixels a flyer hovers, as in squad_view
+const DRIFTS := {"fire": true, "mist": true, "spore": true} # particles that waver as they go
 const CAP := 1200 # particles alive at most; emitters thin out well before it
 const INK := Color("1b1626")
 
@@ -687,18 +688,29 @@ func _rocket_at(c: Vector2, r: float, k: float, i: int) -> Vector2:
 
 
 func _advance(dt: float) -> void:
+	# There are up to 1200 of these a side, so each is looked up as little as can be.
+	var left: Array = []
 	for q: Dictionary in parts:
 		if q.delay > 0.0:
 			q.delay -= dt
+			left.append(q)
 			continue
-		q.t += dt
-		q.v.y += q.g * dt
-		q.v *= exp(-q.drag * dt)
-		q.p += q.v * dt
-		q.rot += q.spin * dt
-		if q.k == "fire" or q.k == "mist" or q.k == "spore":
-			q.p += Vector2(sin(q.t * 31.0 + q.seed), cos(q.t * 27.0 + q.seed * 1.7)) * 55.0 * dt
-	parts = parts.filter(func(q: Dictionary) -> bool: return q.t < q.life)
+		var t: float = q.t + dt
+		if t >= q.life:
+			continue
+		q.t = t
+		var vel: Vector2 = q.v
+		vel.y += q.g * dt
+		vel *= exp(-q.drag * dt)
+		q.v = vel
+		q.p += vel * dt
+		var spin: float = q.spin
+		if spin != 0.0:
+			q.rot += spin * dt
+		if q.k in DRIFTS:
+			q.p += Vector2(sin(t * 31.0 + q.seed), cos(t * 27.0 + q.seed * 1.7)) * 55.0 * dt
+		left.append(q)
+	parts = left
 	for e: Dictionary in fxs:
 		e.t += dt
 	fxs = fxs.filter(func(e: Dictionary) -> bool: return e.t < e.life)
