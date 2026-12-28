@@ -142,7 +142,7 @@ var _away := false # another window has the focus
 var _hits: Array = []
 var _shop_open := false
 var _panel := Rect2() # the right-hand panel as last drawn
-var _last_click := {"t": -9.0, "id": -1}
+var _last_click := {"t": -999, "id": -1}
 var _last_group := {"t": -9.0, "n": -1}
 var _beams: Array = [] # {a, b, t}
 var _texts: Array = [] # {pos, text, col, t}
@@ -1296,9 +1296,9 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 		var u := sim.find(id)
 		if _there(id):
 			picked = [id]
-			if ctrl or box.double or (_last_click.id == id and _time - _last_click.t < 0.35):
+			if ctrl or box.double or (_last_click.id == id and Time.get_ticks_msec() - _last_click.t < 350):
 				picked = _in_view(_kind_of(id))
-			_last_click = {"t": _time, "id": id}
+			_last_click = {"t": Time.get_ticks_msec(), "id": id} # not in the time of the game, which can be paused
 		else:
 			foe = id
 		if u.has("rank") and u.room >= 0:

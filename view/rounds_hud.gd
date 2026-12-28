@@ -238,6 +238,15 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	v._hits.append([r, "slot:%d" % i])
 	if cold:
 		_draw_ice(r, pic)
+	if v.marked(i):
+		_frame(r)
+
+
+## Round the slot that is selected.
+func _frame(r: Rect2) -> void:
+	var p := Ui.P
+	for e: Rect2 in [Rect2(r.position.x, r.position.y - p, r.size.x, 2 * p), Rect2(r.position.x, r.end.y - p, r.size.x, 2 * p), Rect2(r.position.x - p, r.position.y, 2 * p, r.size.y), Rect2(r.end.x - p, r.position.y, 2 * p, r.size.y)]:
+		v.ui.draw_rect(Ui.snapped_rect(e), Ui.TEXT)
 
 
 ## A slot that is frozen: a rim of ice with icicles, ice over the picture, and a big snowflake.
@@ -269,6 +278,8 @@ func _draw_fight() -> void:
 	var c := Vector2(roundf(v.screen.get_center().x), v.screen.position.y + 30)
 	var left: float = v.duel.left()
 	Ui.float_text(ui, c, str(ceili(left)), 2.0, Ui.TEXT if left > 10.0 else LIFE.lightened(0.2))
+	if v.paused:
+		Ui.float_text(ui, c + Vector2(0, 39), "Paused", Ui.BODY, DAY)
 	for i in 2:
 		var s = v.m if i == 0 else v.m.rival
 		var way := -1.0 if i == 0 else 1.0
@@ -301,7 +312,7 @@ func _draw_fight() -> void:
 func _draw_opening(x: float) -> void:
 	var t: float = v.opening
 	var at := Vector2(x, v._open_view().get_center().y - 40.0)
-	if t < 0.0:
+	if t < 0.0 or v.paused: # it would hide units
 		return
 	if t < v.READY:
 		Ui.float_text(v.ui, at, "Ready...", 2.0, Ui.TEXT)
