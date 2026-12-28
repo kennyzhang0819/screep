@@ -60,6 +60,7 @@ ICONS = {
     "steady": "....GG.... ..GGGGGG.. .GGEGGEGG. .GGGEEGGG. ...GEEG... ....nn.... ....nn.... ..nnnnnn.. .nn.nn.nn. nn..nn..nn",
     "fortified": "ss..ss..ss ss..ss..ss ssssssssss nsssnsssns nnnnnnnnnn ssnsssnsss ssnsssnsss nnnnnnnnnn nsssnsssns nnnnnnnnnn",
     "growing": ".GG....GG. GGGG..GGGG GGGGGGGGGG .GGGEEGGG. ...GEE.... ....EE.... ....EE.... ..nnEEnn.. .nnnnnnnn. ..NNNNNN..",
+    "scraps": ".......ww. ......wwww ..rrr.wwg. .rrrrrwg.. rroorrr... rrooorrr.. rrrrrrrR.. .rrrrrRR.. ..rrRRR... ...RRR....",
     "other": "....yy.... ....yy.... ...yyyy... yyyywwyyyy .yyywwyyy. ..yyyyyy.. ..yyyyyy.. .yyy..yyy. .yy....yy. ..........",
 }
 

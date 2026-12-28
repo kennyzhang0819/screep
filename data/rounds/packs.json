@@ -1,6 +1,6 @@
 {
 	"beasts": {"name": "Beasts", "icon": "icon_scent",
-		"trait": "Blood Scent", "rule": "Bears, Rhinos, Glaive Bats, Pack Alphas and Titans gain {scent.rate%} attack speed for every 10% of your units that are gone, up to {scent.most%}.", "scent": {"rate": 0.08, "most": 0.4},
+		"trait": "Blood Scent", "rule": "Some beasts attack faster the more of your army dies, up to {scent.most%}.", "scent": {"rate": 0.08, "most": 0.4},
 		"houses": {
 			"wolf": {"tier": 1},
 			"quillback": {"tier": 1},
@@ -34,7 +34,7 @@
 			"sporecap": {"tier": 5}
 		}},
 	"plants": {"name": "Plants", "icon": "icon_grows",
-		"trait": "Grows", "rule": "Thornblades, Twinbuds, Glass Buds, Longthorns, Heartwoods and Gourd Rollers gain {grow.step%} more health and damage for each round you keep them, up to {grow.most%}.", "grow": {"step": 0.1, "most": 0.5},
+		"trait": "Grows", "rule": "Some plants gain {grow.step%} health and damage each round you keep them, up to {grow.most%}.", "grow": {"step": 0.1, "most": 0.5},
 		"houses": {
 			"thornblade": {"tier": 1, "might": 0.55, "grows": true},
 			"twinbud": {"tier": 1, "grows": true, "turns": {"into": "bigbloom", "at": 3}},
@@ -70,7 +70,7 @@
 			"blight_lord": {"tier": 5}
 		}},
 	"humans": {"name": "Humans", "icon": "icon_build",
-		"trait": "Builders", "rule": "Welders, Mechanics, Bombardiers and Hackers build guns in the middle of the fight. At most {guns} of them stand at once: past that the oldest one goes.", "guns": 12,
+		"trait": "Builders", "rule": "Builders set up guns during the fight, up to {guns} at once.", "guns": 12,
 		"houses": {
 			"guard": {"tier": 1},
 			"conscript": {"tier": 1},
