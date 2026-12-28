@@ -1717,21 +1717,21 @@ func check_slider() -> void:
 		e.global_position = e.position
 		Input.parse_input_event(e)
 		Input.flush_buffered_events()
-	var knob: Vector2 = zone.call("dial:bar_size:20")
-	var low: Vector2 = zone.call("dial:bar_size:12")
+	var knob: Vector2 = zone.call("dial:bar_opacity:20")
+	var low: Vector2 = zone.call("dial:bar_opacity:12")
 	send.call(knob, true, true)
 	await frames(2)
 	send.call(Vector2(low.x, zone.call("dial:shake:5").y if zone.call("dial:shake:5") != Vector2.INF else low.y - 84.0), true, false)
 	await frames(2)
-	expect(Settings.get_value("bar_size") == 12 and Settings.get_value("shake") == 10, "a held knob follows the pointer over another row (%s, %s)" % [Settings.get_value("bar_size"), Settings.get_value("shake")])
+	expect(Settings.get_value("bar_opacity") == 12 and Settings.get_value("shake") == 10, "a held knob follows the pointer over another row (%s, %s)" % [Settings.get_value("bar_opacity"), Settings.get_value("shake")])
 	send.call(Vector2(3, 3), true, false)
 	await frames(2)
-	expect(Settings.get_value("bar_size") == 10, "and stops at its end")
+	expect(Settings.get_value("bar_opacity") == 2, "and stops at its end")
 	send.call(Vector2(3, 3), false, true)
 	await frames(2)
-	send.call(zone.call("dial:bar_size:25"), false, false)
+	send.call(zone.call("dial:bar_opacity:15"), false, false)
 	await frames(2)
-	expect(Settings.get_value("bar_size") == 10 and v.settings._held == "", "let go, it stays")
+	expect(Settings.get_value("bar_opacity") == 2 and v.settings._held == "", "let go, it stays")
 	Settings._values.clear()
 	DirAccess.remove_absolute(Settings.path)
 	Settings.path = kept
@@ -2023,11 +2023,11 @@ func check_view() -> void:
 		Settings._values.hp_bars = e[0]
 		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
 	Settings._values.erase("hp_bars")
-	for e: Array in [[10, 2], [20, 20], [30, 8]]:
-		Settings._values.merge({"bar_size": e[0], "bar_opacity": e[1]}, true)
+	expect(not v._barred(fresh) and v._barred(worn) and not Settings.on("energy_bars") and not Settings.on("statuses"), "only the damaged have bars at first, and no energy or statuses show")
+	for e: int in [2, 20, 8]:
+		Settings._values.bar_opacity = e
 		v._measure_bars()
-		expect(is_equal_approx(v._bar, maxf(v.T * e[0] / 20.0, 1.0 / (v.zoom * v._stretch()))) and is_equal_approx(v._bar_seen, e[1] / 20.0), "their size and opacity too (%s)" % [e])
-	Settings._values.erase("bar_size")
+		expect(is_equal_approx(v._bar_seen, e / 20.0), "their opacity too (%d)" % e)
 	Settings._values.erase("bar_opacity")
 	for size in [5, 9, 12, 17, 24]:
 		var icon: Texture2D = Sprites.sized("status_slowed", size)

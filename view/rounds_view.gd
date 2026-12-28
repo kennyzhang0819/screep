@@ -213,7 +213,7 @@ func _tells() -> bool:
 
 
 ## Small icons in a row over a unit's head, with its middle at the bottom at `foot`. They are looked up now and then,
-## not in every frame, and are STATUS wide times the setting, in whole screen pixels.
+## not in every frame, and are STATUS wide, in whole screen pixels.
 func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	if not Settings.on("statuses") or u.hp <= 0.0:
 		return
@@ -226,12 +226,12 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	if names.is_empty():
 		return
 	var s := zoom * _stretch()
-	var size := maxi(5, roundi(s * STATUS * Settings.share("status_size")))
+	var size := maxi(5, roundi(s * STATUS))
 	var wide := size / s
 	var step := (size + maxi(1, size / 12)) / s
 	var many := mini(names.size(), MOST)
 	var at := Pix.snap(foot - Vector2((many * step - (step - wide)) / 2.0, wide))
-	var tint := Color(1, 1, 1, Settings.share("status_opacity"))
+	var tint := Color(1, 1, 1, _bar_seen)
 	for i in many:
 		draw_texture_rect(Sprites.sized(names[i], size), Rect2(at + Vector2(i * step, 0), Vector2(wide, wide)), false, tint)
 

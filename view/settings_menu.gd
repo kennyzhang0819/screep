@@ -70,21 +70,23 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 func _sample(ci: CanvasItem, c: Vector2) -> void:
 	Ui.slot(ci, Rect2(c - Vector2(110, 28), Vector2(220, 56)), Ui.INK, Color("3a3431"))
 	var s := Sprites.screen_scale(ci)
-	var p := maxf(1.0, roundf(2.0 * Settings.share("bar_size") * s)) / s # a line of a bar
+	var p := maxf(1.0, roundf(2.0 * s)) / s # a line of a bar
 	var seen := Settings.share("bar_opacity")
 	var foot := c + Vector2(0, 18)
-	if Settings.get_value("hp_bars") != "off":
-		for bar: Array in [[0.7, Color("22c55e")], [1.0, Color("60a5fa")]]:
-			var wide := 40.0 * p
-			var at := ((foot - Vector2(wide / 2.0, 3 * p)) * s).round() / s
-			ci.draw_rect(Rect2(at, Vector2(wide, 3 * p)), Color(0, 0, 0, 0.6 * seen))
-			ci.draw_rect(Rect2(at + Vector2(p, p), Vector2((wide - 2 * p) * bar[0], p)), Color(bar[1], seen))
-			foot.y -= 2 * p
+	var bars: Array = [] if Settings.get_value("hp_bars") == "off" else [[0.7, Color("22c55e")], [1.0, Color("60a5fa")]]
+	if Settings.on("energy_bars"):
+		bars.append([0.5, Color("d46bf5")])
+	for bar: Array in bars:
+		var wide := 40.0 * p
+		var at := ((foot - Vector2(wide / 2.0, 3 * p)) * s).round() / s
+		ci.draw_rect(Rect2(at, Vector2(wide, 3 * p)), Color(0, 0, 0, 0.6 * seen))
+		ci.draw_rect(Rect2(at + Vector2(p, p), Vector2((wide - 2 * p) * bar[0], p)), Color(bar[1], seen))
+		foot.y -= 2 * p
 	if Settings.on("statuses"):
-		var size := maxi(5, roundi(13.0 * Settings.share("status_size") * s))
+		var size := maxi(5, roundi(13.0 * s))
 		for i in 3:
 			var at := ((foot + Vector2((i - 1.5) * (size + 1) / s, -3 * p - size / s)) * s).round() / s
-			ci.draw_texture_rect(Sprites.sized(["status_slowed", "status_armor", "status_taunted"][i], size), Rect2(at, Vector2.ONE * size / s), false, Color(1, 1, 1, Settings.share("status_opacity")))
+			ci.draw_texture_rect(Sprites.sized(["status_slowed", "status_armor", "status_taunted"][i], size), Rect2(at, Vector2.ONE * size / s), false, Color(1, 1, 1, seen))
 
 
 func _button(ci: CanvasItem, r: Rect2, name: String, action: String, mouse: Vector2, hits: Array, main := false) -> void:

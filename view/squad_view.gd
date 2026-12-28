@@ -1999,7 +1999,7 @@ func _draw_bars(air: bool) -> void:
 
 ## The settings of the bars, asked once for all of them. A line is never thinner than a pixel of the screen.
 func _measure_bars() -> void:
-	_bar = maxf(T * Settings.share("bar_size"), 1.0 / (zoom * _stretch()))
+	_bar = maxf(T, 1.0 / (zoom * _stretch()))
 	_bar_seen = Settings.share("bar_opacity")
 
 
@@ -2017,7 +2017,7 @@ func _health(k: float) -> Color:
 	return SELECT if k > 0.5 else AMBER if k > 0.25 else Ui.BAD
 
 
-## Whether the bars over a body show, by the setting: health, shield and energy go together.
+## Whether the health and shield of a body show, by the setting. Energy has one of its own.
 static func _barred(x: Dictionary) -> bool:
 	match Settings.get_value("hp_bars"):
 		"off":
@@ -3136,9 +3136,9 @@ func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 		top -= Vector2(0, 2 * _bar)
 		_hp_bar(top, w, u.bark / u.max_bark, BARK)
 	var cost := _cost(u)
-	if bars and cost > 0.0:
-		# Brighter once there is enough for a cast.
-		top -= Vector2(0, 2 * _bar)
+	if cost > 0.0 and Settings.on("energy_bars"):
+		# Brighter once there is enough for a cast. In place of the health bar if that is not there.
+		top -= Vector2(0, 2 * _bar if bars else 0.0)
 		_hp_bar(top, w, u.energy / D.ENERGY.max, ENERGY if u.energy >= cost else ENERGY.darkened(0.4))
 	var slots := sim.carry(u)
 	if bars and slots > 0 and _carries():
