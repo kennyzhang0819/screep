@@ -62,6 +62,7 @@ func _initialize() -> void:
 		check_block()
 		check_eyes()
 		check_auras()
+		check_even()
 		check_surround()
 		check_targets()
 		check_carrier()
@@ -457,9 +458,9 @@ func check_fight_rules() -> void:
 	half.houses[0].parts = 2
 	var part := a_clash(half, a_town("marshal", []), 0.0)
 	expect(part.sides[0].units.size() == plain.sides[0].units.size() * 2 and part.sides[0].units[0].max_hp == plain.sides[0].units[0].max_hp, "one merged of two of three sends what both did")
-	expect(is_equal_approx(plain.sides[0].units[0].max_hp, D.UNITS.guard.hp * R.HOUSES.guard.might), "each as strong as the house says")
+	expect(plain.sides[0].units[0].max_hp == R.even(D.UNITS.guard.hp * R.HOUSES.guard.might), "each as strong as the house says")
 	for key: String in ["hp", "dmg"]:
-		expect(is_equal_approx(c.sides[0].unit_stat(c.sides[0].units[0], key), plain.sides[0].unit_stat(plain.sides[0].units[0], key) * R.LEVEL_MULT), "and they have more %s" % key)
+		expect(absf(c.sides[0].unit_stat(c.sides[0].units[0], key) - plain.sides[0].unit_stat(plain.sides[0].units[0], key) * R.LEVEL_MULT) <= (R.EVEN if key == "hp" else 0.001), "and they have more %s" % key)
 
 
 ## Everybody is there from the start, where his house's plot puts him, and nobody comes later.
@@ -705,6 +706,48 @@ func check_pack() -> void:
 			D.UNITS[who].erase("passive")
 		else:
 			D.UNITS[who].passive = was
+
+
+## Players read health, shields and energy in fives: of every house at every level, wherever it comes up, and of whoever is spawned in
+## a fight, whatever it costs.
+func check_even() -> void:
+	var odd := {}
+	var note := func(what: String, all: Array) -> void:
+		if all.any(func(x: float) -> bool: return fmod(x, 5.0) != 0.0):
+			odd[what] = all
+	note.call("energy", [D.ENERGY.start, D.ENERGY.max])
+	var young := {}
+	for k: String in R.HOUSES:
+		for moded in [false, true]:
+			var s := D.stats(k, moded)
+			var p: Dictionary = s.get("passive", {})
+			note.call(k + " costs", [p.get("consume", {}).get("energy", 0.0), p.get("consume", {}).get("hp", 0.0), p.get("consume", {}).get("below", 0.0)])
+			for a: Dictionary in D.spells(s):
+				note.call("%s's %s" % [k, a.name], [a.get("energy", 0.0), a.get("drain", 0.0) if a.has("soak") else 0.0, a.get("soak", 0.0)])
+			for of: Dictionary in [p.get("spawn", {}), p.get("sow", {})] + D.spells(s):
+				var who: String = of.get("sows", of.get("kind", ""))
+				if D.UNITS.has(who):
+					young[who] = true
+		for level in range(1, R.LEVELS + 1):
+			var c := a_clash(a_town("mole", [[0, k, level], [12, k, level]]), a_town("marshal", [[12, "guard"]]), 0.0)
+			for u: Dictionary in c.sides[0].units:
+				note.call("%s %d" % [k, level], [u.hp, u.max_hp, u.max_bark, u.energy])
+				expect(u.max_hp >= 5.0, "%s has health" % k)
+	expect(young.size() >= 3, "some units spawn others (%s)" % [young.keys()])
+	for k: String in young:
+		for level in range(1, R.LEVELS + 1):
+			var s: RefCounted = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "guard"]]), 0.0).sides[0]
+			var u: Dictionary = s._add_unit(k, s.units[0].pos, level)
+			note.call("%s %d" % [k, level], [u.hp, u.max_hp, u.max_bark, u.energy])
+	for level in range(1, R.LEVELS + 1):
+		var c := a_clash(a_town("marshal", [[8, "bulb"], [12, "thornblade", level]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		var x: Dictionary = s.units[-1]
+		s.units[0].energy = 100.0
+		s._set_down(x, s.units[0].pos)
+		expect(s.cast(s.units[0].id, Vector2.ZERO, x.id, 1), "a mirage to count")
+		note.call("a mirage of level %d" % level, [s.units[-1].hp, s.units[-1].max_bark])
+	expect(odd.is_empty(), "health, shields and energy are multiples of 5 (%s)" % odd)
 
 
 ## Storms on the same spot do not add up.

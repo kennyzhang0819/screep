@@ -758,14 +758,19 @@ func unit_stat(u: Dictionary, key: String) -> float:
 	elif key == "hp":
 		v = v * rank_power(u) * (1.0 + buffs.hp) + boon(u, "hp")
 	elif key == "rate":
-		v *= 1.0 + buffs.rate + u.aura_rate + boon(u, "rate") + gang(u, s)
+		v *= 1.0 + buffs.rate + u.aura_rate + boon(u, "rate") + gang_up(u, s)
 		if u.stim > 0.0:
 			v *= 1.0 + D.spell(s, "stim").rate
 	return v
 
 
+## Health as this game counts it: rounds count in fives.
+func evened(x: float) -> float:
+	return x
+
+
 ## How much faster a unit with `gang` {rate, most} attacks for every ally who has just hit the same enemy.
-func gang(u: Dictionary, s: Dictionary) -> float:
+func gang_up(u: Dictionary, s: Dictionary) -> float:
 	var g: Dictionary = s.get("passive", {}).get("gang", {})
 	if g.is_empty() or u.target == -1:
 		return 0.0
@@ -2750,7 +2755,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 	match s.role:
 		"cone":
 			u.firing = true
-			var dps := unit_stat(u, "dmg") * (1.0 + u.aura_rate) # who burns steadily burns hotter instead of faster
+			var dps: float = unit_stat(u, "dmg") * (1.0 + u.aura_rate) # who burns steadily burns hotter instead of faster
 			var chill: Dictionary = s.get("passive", {}).get("chill", {})
 			for b: Dictionary in within(s, u.pos, s.range + s.r):
 				if absf(angle_difference(u.aim, (b.pos - u.pos).angle())) < 0.55:

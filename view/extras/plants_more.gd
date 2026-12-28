@@ -277,14 +277,23 @@ func draw_air(_ci: CanvasItem) -> void:
 	pass
 
 
+## Over the head of whoever cannot attack for a hush: a speech bubble struck out in red, clear of its bars.
+func _silenced(ci: CanvasItem, at: Vector2) -> void:
+	var ink := Color("1e1218")
+	Pix.box(ci, Rect2(at - Vector2(9, 7) * T, Vector2(18, 14) * T), 2, ink)
+	Pix.box(ci, Rect2(at + Vector2(-3, 6) * T, Vector2(5, 4) * T), 1, ink)
+	Pix.box(ci, Rect2(at - Vector2(8, 6) * T, Vector2(16, 12) * T), 2, Color("f2ede6"))
+	Pix.box(ci, Rect2(at + Vector2(-2, 5) * T, Vector2(3, 4) * T), 0, Color("f2ede6"))
+	for i in 3:
+		Pix.dot(ci, at + Vector2((i - 1) * 4, 0) * T, 2, ink)
+	Pix.line(ci, at + Vector2(-9, 7) * T, at + Vector2(9, -7) * T, ink, 5)
+	Pix.line(ci, at + Vector2(-9, 7) * T, at + Vector2(9, -7) * T, Color("e5342f"), 3)
+
+
 ## Marks on one bug whose body is drawn at `c` (board px).
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
-	if b.get("hush", 0) >= v.sim.tick:
-		# Its mouth is sewn shut.
-		var m := c + Vector2(cos(b.aim) * 3 * T, -v._bug_dims(b).y * 0.12)
-		Pix.line(ci, m - Vector2(3 * T, 0), m + Vector2(3 * T, 0), Color("1a2a26"))
-		for i in 3:
-			Pix.line(ci, m + Vector2((i - 1) * 2 * T, -T), m + Vector2((i - 1) * 2 * T, T), PALE)
+	if b.get("hush", -1) >= v.sim.tick: # not 0: that is the tick a town stands at
+		_silenced(ci, c - Vector2(0, v._bug_dims(b).y * 0.5 + (16.0 + 1.5 * sin(_time * 4.0 + b.id)) * T))
 	if _lit.has(b.id):
 		var p: Vector2 = c - Vector2(0, v._bug_dims(b).y * 0.5) - Vector2(0, (7.0 + 14.0 * maxf(0.0, 1.0 - _lit[b.id] * 3.5)) * T)
 		if Rich.has_fx("ember_mark"):
@@ -304,6 +313,8 @@ func on_card(u: Dictionary) -> Array:
 		out.append(Card._fx("Swallowing", "Reloading.", 0, u.maw))
 	if u.has("grow"):
 		out.append(Card._fx("Growing", "Cannot attack.", 0, u.grow.t))
+	if "m" in v and v.m != null and v.m.rival.shades.get(u.id, {}).get("hush", -1) >= v.sim.tick:
+		out.append(Card._fx("Silenced", "Cannot attack.", -1))
 	if p.has("ember") and not v.sim.find(u.get("ember", -1)).is_empty():
 		out.append(Card._fx("Marking", "Allies in this room: +%s range vs the marked enemy." % Words.num(p.ember.more), 1))
 	return out

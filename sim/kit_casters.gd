@@ -63,9 +63,9 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 				y.form = D.sham(v.kind)
 				y.sham = float(a.more)
 				y.expires = float(a.time)
-				y.max_hp *= a.hp
+				y.max_hp = sim.evened(y.max_hp * a.hp)
 				y.hp = y.max_hp
-				y.max_bark *= a.hp
+				y.max_bark = sim.evened(y.max_bark * a.hp)
 				y.bark = y.max_bark
 				sim._send_out(y)
 			v.copied_to = sim.tick + int(a.time * D.TICK_HZ)

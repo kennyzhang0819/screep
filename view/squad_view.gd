@@ -3054,7 +3054,7 @@ func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 		top -= Vector2(0, 2 * T)
 		_hp_bar(top, w, u.energy / D.ENERGY.max, ENERGY if u.energy >= cost else ENERGY.darkened(0.4))
 	var slots := sim.carry(u)
-	if bars and slots > 0:
+	if bars and slots > 0 and _carries():
 		top -= Vector2(0, 3 * T)
 		var used := sim.cargo_slots(u)
 		var at := Pix.snap(top - Vector2((slots * 3 + 1) * T / 2.0, T))
@@ -3062,6 +3062,11 @@ func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
 		for i in slots:
 			draw_rect(Rect2(at + Vector2(1 + i * 3, 1) * T, Vector2(2, 2) * T), Color("fbbf24") if i < used else Color(1, 1, 1, 0.18))
 	return top
+
+
+## Whether anybody can be carried, so that the free places are worth showing.
+func _carries() -> bool:
+	return true
 
 
 ## A single transport selected: its passengers as tiles just above the selection card.

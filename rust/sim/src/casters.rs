@@ -107,6 +107,7 @@ impl Side {
             Spell::Jam => self.shades[mark.unwrap()].jam = Some(a.time),
             Spell::Mirage => {
                 let v = mark.unwrap();
+                let step = self.r.EVEN;
                 let (whose, at, rank) = (self.all[v].kind, self.all[v].pos, self.all[v].rank);
                 for _ in 0..a.n {
                     let j = self.add_unit(d, c.land, whose, at, rank);
@@ -114,9 +115,9 @@ impl Side {
                     let y = &mut self.all[j];
                     y.sham = Some(a.more);
                     y.expires = Some(a.time);
-                    y.max_hp *= a.hp;
+                    y.max_hp = even(y.max_hp * a.hp, step);
                     y.hp = y.max_hp;
-                    y.max_bark *= a.hp;
+                    y.max_bark = even(y.max_bark * a.hp, step);
                     y.bark = y.max_bark;
                     y.command(Order::March, to, NONE);
                 }
