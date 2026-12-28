@@ -665,7 +665,6 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 	if u.dash > 0.0 and randf() < 50.0 * dt * room:
 		puffs(v.px(u.pos) + Vector2(0, 22), 1, 30.0, {"col": "leather", "small": true, "wide": 6.0, "life": 0.4})
 	var back := -_mirror(u.face)
-	var feet := _feet(u)
 	if u.air:
 		if Rich.has_point(u.kind, "jet_tip"):
 			# Jets push, so their flame trails behind; a cruiser has three nozzles.
@@ -681,6 +680,7 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 		puffs(c + Rich.point(u.kind, "stack_tip", u.face), 1, 14.0, {"wide": 2.0, "life": 1.1})
 	if not u.walking:
 		return
+	var feet := _feet(u)
 	if u.kind in HOVER:
 		if randf() < 26.0 * dt * room:
 			dust(feet + Vector2(randf_range(-26, 26), 0), LOOK[u.kind].dust, 1, 50.0, {"dir": PI if back < 0 else 0.0, "cone": 1.0, "life": 0.35, "s": 1})
@@ -871,14 +871,16 @@ func draw(ci: CanvasItem) -> void:
 	var specks := Rich.fx_tex("dust")
 	var cell := Rich.fx_cell("dust")
 	var side := Vector2.ONE * cell * T
+	var half := side / 2.0
 	var step := Pix.step
+	var quarter := Vector2(0.25, 0.25)
 	for pass_no in 3:
 		for q: Dictionary in layers[pass_no]:
 			if q.k == "dust":
-				var fin: float = minf(0.999, q.t / q.life)
-				var shape: int = (q.seed % 3) * 3 + mini(2, q.s + int(fin * (3 - q.s)))
-				var at: Vector2 = q.p - side / 2.0
-				ci.draw_texture_rect_region(specks, Rect2((at / step + Vector2(0.25, 0.25)).floor() * step, side), Rect2(shape * cell, int(q.rot) * cell, cell, cell))
+				var s: int = q.s
+				var shape: int = (q.seed % 3) * 3 + mini(2, s + int(minf(0.999, q.t / q.life) * (3 - s)))
+				var at: Vector2 = q.p - half
+				ci.draw_texture_rect_region(specks, Rect2((at / step + quarter).floor() * step, side), Rect2(shape * cell, int(q.rot) * cell, cell, cell))
 			else:
 				_draw_part(ci, q)
 		if pass_no == 1:
