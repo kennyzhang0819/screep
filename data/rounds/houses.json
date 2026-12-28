@@ -19,7 +19,7 @@
 	"nurse": {"house": "nurse_comb", "tier": 2, "units": 2, "says": "Flying healer. Nearby beasts move faster."},
 	"rhino": {"house": "great_den", "tier": 3, "units": 2, "says": "Charges at enemies and stuns them briefly. Hits several at once."},
 	"bear": {"house": "great_den", "tier": 2, "units": 3, "might": 0.67, "says": "Tough melee fighter that regenerates health. Extra damage vs armored."},
-	"mammoth": {"house": "great_den", "tier": 5, "units": 1, "says": "Huge front line fighter. Stomps to stun groups of enemies. Nearby melee units take less damage."},
+	"mammoth": {"house": "great_den", "tier": 5, "units": 1, "says": "Huge front line fighter. Stomps to stun groups of enemies. All other melee units take less damage while it lives."},
 	"thornblade": {"house": "thorn_ring", "tier": 1, "units": 4, "might": 0.57, "says": "Sturdy melee fighter. Charges at enemies and stuns them briefly."},
 	"bramble": {"house": "thorn_ring", "tier": 2, "units": 3, "might": 0.67, "says": "Ranged attacker that leaps away when badly hurt. Extra damage vs armored."},
 	"bulb": {"house": "twin_bed", "tier": 3, "units": 4, "might": 0.5, "says": "Support. Gives nearby allies armor."},
@@ -48,10 +48,10 @@
 	"seed_gate": {"house": "thorn_ring", "tier": 3, "units": 2, "might": 0.5, "says": "Flying support that keeps spawning Thornblades. Cannot attack."},
 	"thunderer": {"house": "motor_pool", "tier": 3, "units": 1, "might": 0.42, "says": "Huge and tough. Hits two enemies at once and stuns groups with rockets."},
 	"bomber": {"house": "gun_locker", "tier": 3, "units": 2, "might": 1.05, "says": "Flyer with splash damage. Anchors itself to guard an area against ground units."},
-	"nest": {"house": "great_den", "tier": 5, "units": 3, "might": 0.5, "says": "Keeps spawning hatchlings. Nearby light units attack faster. Cannot attack."},
+	"nest": {"house": "great_den", "tier": 5, "units": 3, "might": 0.5, "says": "Keeps spawning hatchlings. All other light units attack faster while it lives. Cannot attack."},
 	"moth": {"house": "nurse_comb", "tier": 5, "units": 2, "might": 0.86, "says": "Slow flyer with very long range. Each shot spawns a mothling."},
 	"mosquito": {"house": "nurse_comb", "tier": 3, "units": 3, "might": 1.0, "says": "Flying caster. Drains allies for energy. Cannot attack."},
-	"elder_bloom": {"house": "old_grove", "tier": 5, "units": 1, "might": 0.6, "says": "Hits groups up close and stuns enemies around it. Nearby plants deal more damage."},
+	"elder_bloom": {"house": "old_grove", "tier": 5, "units": 1, "might": 0.6, "says": "Hits groups up close and stuns enemies around it. All other plants deal more damage while it lives."},
 	"pollen_mother": {"house": "old_grove", "tier": 4, "units": 1, "might": 0.6, "says": "Slow flyer that sends out drones to fight."},
-	"canopy_ark": {"house": "old_grove", "tier": 5, "units": 1, "might": 0.48, "says": "Hits several enemies at once and slows them. Nearby allies are invisible and nearby flyers attack faster."}
+	"canopy_ark": {"house": "old_grove", "tier": 5, "units": 1, "might": 0.48, "says": "Hits several enemies at once and slows them. Nearby allies are invisible. All other flyers attack faster while it lives."}
 }
