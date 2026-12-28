@@ -2,7 +2,7 @@
 ambulance, and the gun the drone-ship drops."""
 import math
 import core
-from core import Fig, Tool, PACK, rnd, brush, sunk
+from core import Fig, Tool, PACK, rnd, brush, sunk, moved
 from rig import face, look,  Human, Pose, SMALL, AIMS, register
 from machines import add
 import fx
@@ -139,7 +139,8 @@ MISSILE = [" bd ", " bd ", "bcde", "bcde", "3445", "ghhi", "2344", "2344", "bcde
 def snapmine():
     N = 8
 
-    def stand(t=0.0, step=False, d=(0, 0), eye=5):
+    def stand(t=0.0, step=False, d=(0, 0), eye=5, fold=0, look=0):
+        """`fold`: how far its knees are drawn down beside it."""
         f = Fig()
         x, y = d
         legs = []
@@ -155,7 +156,7 @@ def snapmine():
                     s = (k - 0.5) * 2
                     q, lift = -2.5 + 5.0 * s, 4.0 * math.sin(math.pi * s)
             foot = (12 + fx + q, (20 if far else 23) - lift)
-            legs.append((far, (12 + hx + x, hy + y), (12 + kx + q * 0.4 + x, ky + y - lift * 0.5), foot))
+            legs.append((far, (12 + hx + x, hy + y), (12 + kx + q * 0.4 + x, ky + y + fold - lift * 0.5), foot))
         for far, a, b, c in legs:
             if far:
                 leg(f, a, b, c, 1)
@@ -165,54 +166,44 @@ def snapmine():
             for j in range(4):
                 r = abs(i - 2) + abs(j - 1.5)
                 if r < 3:
-                    f.dot("red", max(1, eye - (0 if r < 1 else 1 if r < 2 else 3)), (11 + i + x, 12 + j + y))
+                    f.dot("red", max(1, eye - (0 if r < 1 else 1 if r < 2 else 3)), (11 + i + x + look, 12 + j + y))
         for far, a, b, c in legs:
             if not far:
                 leg(f, a, b, c, 0)
         return f
 
     def buried(eye=5, look=0, open_=0, rise=None, burn=0, smoke=0, lamps=0):
-        """Under the deck: broken plates round a flat lid. open_ 0..3 parts the lid; rise lifts the missile."""
+        """The same drum let into the deck up to its eye. open_ 0..3 parts its lid; rise lifts the missile."""
         f = Fig()
         cx, cy = 11.5, 18.5
+        rim = {}
         for y in range(13, 24):
             for x in range(-1, 25):
                 a = math.atan2((y - cy) / 4.6, (x - cx) / 11.6)
                 r = math.hypot((x - cx) / 11.6, (y - cy) / 4.6)
-                edge = 1.0 - 0.13 * rnd(int((a + 4) * 3.2), 3, 5)
-                if r > edge:
+                k = int((a + 4) * 3.2)
+                if r > 1.0 - 0.13 * rnd(k, 3, 5):
                     continue
                 if r > 0.74:
-                    s = 3 if y < cy - 1 else 2
-                    s += 1 if rnd(int((a + 4) * 3.2), 8, 1) > 0.6 else 0
-                    f.put(x, y, "stone" if rnd(int((a + 4) * 3.2), 1, 2) > 0.35 else "leather", s)
+                    rim[x, y] = ("stone" if rnd(k, 1, 2) > 0.35 else "leather", (3 if y < cy - 1 else 2) + (rnd(k, 8, 1) > 0.6))
                 else:
                     f.put(x, y, "iron", 1 if r > 0.62 else 0)
-        # the lid, in two leaves
-        for y in range(15, 22):
-            for x in range(3, 21):
-                r = math.hypot((x - cx) / 7.6, (y - cy + 0.5) / 2.9)
-                if r > 1.0:
-                    continue
-                side = -1 if x < cx else 1
-                if abs(x - cx) < open_ * 1.6:
-                    hot = 2 + burn - math.hypot((x - cx) / 1.8, (y - cy) / 1.4)
-                    f.put(x, y, "fire" if burn and hot > 0.6 else "iron", round(min(5, hot + 1)) if burn and hot > 0.6 else 1)
-                    continue
-                if y == 15 or y == 21 or abs(x - 11.5) > 6.6:
-                    f.put(x, y, "red", 3 if y < 18 else 2)
-                elif (x + 1) % 4 == 0:
-                    f.put(x, y, "wood", 1)
-                else:
-                    f.put(x, y, "wood", 4 if y < 17 else 3 if y < 20 else 2)
-        # teeth along the rim
-        if open_ < 2:
-            for i in range(5):
-                f.dot("bone", 4, (4 + i * 4 - (i > 2), (16, 14, 14, 14, 16)[i])); f.dot("bone", 3, (4 + i * 4 - (i > 2), (17, 15, 15, 15, 17)[i]))
-        # leaves standing up on their hinges, toothed
-        if open_ >= 2:
-            f.g(1, 10, [" i ", "4hc", "34c", "14c", "33c", "13b"], "wood", "leather", "bone", rim=True)
-            f.g(20, 10, [" i ", "ch4", "d45", "d41", "c34", "c31"], "wood", "leather", "bone", rim=True)
+        f.paint({q: c for q, c in rim.items() if q[1] < cy}, False)
+        g = stand(d=(0, DEEP), eye=eye, fold=5, look=look)
+        f.paint(moved(g, 0, 0))
+        f.ground(22)
+        f.paint({q: c for q, c in rim.items() if q[1] >= cy + 2.5})
+        if open_:
+            # the lid parts over the shaft
+            for y in range(8 + DEEP, 13 + DEEP):
+                for x in range(4, 20):
+                    r = math.hypot((x - cx) / (2.4 + 1.2 * open_), (y - 10 - DEEP) / 2.4)
+                    if r <= 1.0:
+                        hot = 2 + burn - math.hypot((x - cx) / 1.8, (y - 10 - DEEP) / 1.4)
+                        f.put(x, y, "fire" if burn and hot > 0.6 else "iron", round(min(5, hot + 1)) if burn and hot > 0.6 else 1)
+        if open_ >= 2:   # its two halves up on their hinges
+            f.g(2, 5 + DEEP, [" i ", "dhc", "ddc", "bdc", "dcc", "bcb"], "wood", "leather", "bone", rim=True)
+            f.g(19, 5 + DEEP, [" i ", "che", "cee", "ceb", "cde", "bcb"], "wood", "leather", "bone", rim=True)
         if rise is not None:
             m = [r for j, r in enumerate(MISSILE) if rise + j < 18]
             f.g(10, rise, m, "steel", "red", "gold", rim=True)
@@ -222,22 +213,17 @@ def snapmine():
                 w = 2 if j < 4 else 1
                 for i in range(w * 2):
                     f.dot("fire", 5 if j < 3 else 4 if j < 6 else 3, (12 - w + i, y))
-        if open_ < 2:
-            # the slit and the eye that looks along it
-            f.g(8, 17, ["00000000", "00000000"], "iron")
-            f.dot("red", eye, (11 + look, 17), (12 + look, 17), (11 + look, 18), (12 + look, 18))
-            if eye > 2:
-                f.dot("red", eye - 2, (10 + look, 17), (13 + look, 17), (10 + look, 18), (13 + look, 18))
         for i in range(lamps):
             f.dot("orange", 5, ((6, 9, 14, 17)[i], 21))
         for i in range(smoke):
             a = i * 2 * math.pi / smoke + smoke
             f.ball(11.5 + (2 + smoke) * math.cos(a), 13 + 3.0 * math.sin(a) - smoke * 0.7, 2.6 - smoke * 0.05 + (i % 2) * 0.8, 2.2 + (i % 2) * 0.6, "smoke", lo=2, hi=5)
         return f
+    DEEP = 6
     A = {
         "idle": [stand(), stand(d=(0, 1), eye=4)],
         "walk": [stand(i / N, True, (0, (0, -1, -1, 0)[i % 4])) for i in range(N)],
-        "set": [stand(d=(0, 1), eye=4)] + [sunk(stand(d=(0, d), eye=3), 22, 12, d * 1.1) for d in (4, 8, 12)] + [buried(1), buried(3)],
+        "set": [stand(d=(0, 1), eye=4)] + [sunk(stand(d=(0, d), eye=4, fold=d * 0.8), 22, 12, d * 2) for d in (2, 4, 6)] + [buried(3), buried(5)],
         "s_idle": [buried(5, 0), buried(5, 1), buried(4, 1), buried(5, 0), buried(5, -1), buried(4, -1)],
         "s_wind": [buried(5, open_=1), buried(5, open_=2, rise=11, burn=1), buried(5, open_=3, rise=8, burn=2)],
         "s_hit": [buried(0, open_=3, rise=-6, burn=3), buried(0, open_=3, burn=2, smoke=6), buried(0, open_=3, burn=1, smoke=8)],

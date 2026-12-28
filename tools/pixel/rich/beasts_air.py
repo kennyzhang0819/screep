@@ -543,8 +543,8 @@ class Mosquito:
         self.leg(f, [X(16, 16), X(4 - S, 8 + w(0.2)), X(-7 - S * 2, 19 + w(0.3)), X(-10 - S * 3, 20 + w(0.35))], 1)
         self.leg(f, [X(21, 18), X(28 - S, 27 + w(0.4)), X(23 - S * 2, 38 + w(0.5)), X(25 - S * 2, 40 + w(0.5))], 1)
         # belly, hung back and down
-        sw = w(0.25, 1.2) - S * 0.7
-        pts = [X(13, 15), X(6 + sw * 0.4, 21), X(3 + sw, 30 - S * 0.5), X(8 + sw * 1.6, 40 - S)]
+        sw = w(0.25, 1.2) - S * 0.9
+        pts = [X(13, 15), X(6 + sw * 0.4, 21), X(3 + sw, 30), X(8 + sw * 1.6, 40)]
         rad = (4.0, 5.4 + 1.8 * fill, 5.0 + 1.6 * fill, 1.0)
         cells = tube(f, pts, rad, "blood", None, hi=4)
         self.bands(f, cells, pts, rad, k, fill)

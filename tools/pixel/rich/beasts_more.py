@@ -65,13 +65,11 @@ class Longneck:
         f.dot(self.hide_, 3 - dark, (x, y), (x + 1, y)); f.dot(BONE, 4 - dark, (x + 2, y), (x - 1, y))
 
     def fan(self, f, x, y, open_, dark=0):
-        """The hood: skin stretched over six ribs behind the skull."""
-        if open_ <= 0.05:
-            return
+        """The hood: skin stretched over six ribs behind the skull. It opens and lies back; its ribs stay as long."""
         tips = []
-        L = 4.0 + 6.4 * open_
+        L = 8.2
         for i in range(6):
-            a = math.radians(-84 - i * (16 + 12 * open_))
+            a = math.radians(-84 - 40 * max(0.0, 0.6 - open_) - i * (13 + 17 * open_))
             l = L * (1.0 - 0.05 * abs(i - 2) ** 1.5)
             tips.append((x + l * math.cos(a), y + l * math.sin(a)))
         c = {}
@@ -133,7 +131,7 @@ class Longneck:
             k = i / 8.0
             st = lambda o: ((5.4 * (1 - 4 * ((k + o) % 1.0)), 0) if (k + o) % 1.0 < 0.5 else (5.4 * (4 * ((k + o) % 1.0) - 3), 3.6 * math.sin(math.pi * ((k + o) % 1.0 - 0.5) * 2)))
             s = math.sin(2 * TAU * k)
-            walk.append(D(d=(0, (0, -1, -1, 0)[i % 4]), t=k, feet=(st(0.0), st(0.5)), head=(2 + 1.4 * s, 1), hood=0.16, sway=-1.0 * s))
+            walk.append(D(d=(0, (0, -1, -1, 0)[i % 4]), t=k, feet=(st(0.0), st(0.5)), head=(2 + 1.4 * s, 1), hood=0.4 + 0.04 * s, sway=-1.0 * s))
         return {
             "idle": [D(t=i / 6.0, d=(0, (0, 0, 0, 1, 1, 1)[i]), head=((0, 0, 1, 1, 1, 0)[i], (0, 0, 0, -1, -1, 0)[i]), hood=(0.6, 0.6, 0.68, 0.76, 0.68, 0.6)[i]) for i in range(6)],
             "walk": walk,
@@ -167,15 +165,30 @@ class WhipWorm:
     n, foot, cell = 28, 26, 112
     flesh, shell, eye = "beast_wine", "bm_slate", "beast_amber"
 
-    def lash(self, f, pts, r0, r1, barbs=5, hook=0.0, glow=0, cut=False):
-        """Plated along its length, with a barb every so often on the outer side, and a sickle at the end."""
-        N = 26
-        p = [bez(pts, i / N) for i in range(N + 1)]
-        rad = [r0 + (r1 - r0) * (i / N) ** 0.8 for i in range(N + 1)]
+    LASH, BARBS, N = 38.0, 5, 26      # as long, and barbed as often, in every pose
+
+    def lash(self, f, pts, hook=0.0, glow=0, upto=1.0):
+        """Plated along its length, with a barb every so often on the outer side, and a sickle at the end. `pts` give its
+        bend alone: it is scaled to its one length. `upto`: how much of it is here, when the game draws the rest."""
+        N = self.N
+        long = lambda q: [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(q, q[1:])]
+        k = self.LASH / sum(long([bez(pts, i / 60) for i in range(61)]))
+        o = pts[0]
+        fine = [bez([(o[0] + (x - o[0]) * k, o[1] + (y - o[1]) * k) for x, y in pts], i / 200) for i in range(201)]
+        p, went, step = [fine[0]], 0.0, self.LASH / N
+        for q, l in zip(fine[1:], long(fine)):
+            went += l
+            if went >= step * len(p) - 0.01:
+                p.append(q)
+        p = p[:N] + [fine[-1]]
+        rad = [3.2 - 1.7 * (i / N) ** 0.8 for i in range(N + 1)]
+        end = round(N * upto)
         # barbs first, so the plates sit over their roots
-        for j in range(barbs):
-            i = round((0.16 + 0.68 * j / max(1, barbs - 1)) * N)
-            a, b = p[max(0, i - 1)], p[min(N, i + 1)]
+        for j in range(self.BARBS):
+            i = round((0.16 + 0.68 * j / (self.BARBS - 1)) * N)
+            if i > end:
+                break
+            a, b = p[i - 1], p[i + 1]
             l = max(0.1, math.hypot(b[0] - a[0], b[1] - a[1]))
             ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
             nx, ny = uy, -ux
@@ -185,62 +198,64 @@ class WhipWorm:
         a = math.atan2(e[1] - q[1], e[0] - q[0]) + hook
         t1 = (e[0] + 6 * math.cos(a - 0.35), e[1] + 6 * math.sin(a - 0.35))
         t2 = (e[0] + 10 * math.cos(a + 0.55), e[1] + 10 * math.sin(a + 0.55))
-        if not cut:
+        if end == N:
             curve(f, [e, t1, t2], 4.6)
-        step = 4
-        for k in range(N - 1, -1, -1):
-            i = k
+        for i in range(end - (end == N), -1, -1):
             x, y = p[i]
-            ring = (i // 2) % 2 == 0 if r0 > 3.4 else i % 3 != 0
+            ring = i % 3 != 0
             f.ball(x, y, rad[i] * (1.0 if ring else 0.82), rad[i] * (1.0 if ring else 0.82), self.shell if ring else self.flesh, lo=1, hi=5 if ring else 3, rim=ring and i % 2 == 0)
         if glow:
             f.dot(self.eye, 5, (round(e[0]), round(e[1])), (round(e[0]) + 1, round(e[1])))
+        return p[end]
+
+    def trunk(self, f, ys, sq=0.0, d=0, low=99):
+        """Four humps, a spine on each. `ys`: how high each is off its rest; `low`: the ground it is sunk in, if it is."""
+        xs = (0.5, 6, 11.5, 17)
+        for i in (0, 1, 2, 3):
+            x = xs[i] + (sq if i > 1 else -sq) * (0.8 if i in (0, 3) else 0.3)
+            y = 20.5 - ys[i] + d
+            r = (3.8, 5.0, 5.6, 5.0)[i]
+            f.ball(x, y + 1.6, r * 0.95, r * 0.8, self.flesh, lo=1, hi=3, clip=lambda u, v: v <= low)
+            for q in (-1, 1) if low > self.n else ():   # pegs it rows along on
+                f.dot(BONE, 3 + (q > 0), (round(x + q * r * 0.45), round(min(26, y + r * 0.8 + 1.4))), (round(x + q * r * 0.45), round(min(26, y + r * 0.8 + 0.6))))
+            mass(f, [(x, y - 0.6, r + 0.4, r * 0.86)], self.shell, hide(i + 2), hi=5, bias=0.05, clip=lambda u, v, y=y: v <= min(low, y + 1.6))
+            spike(f, (x + 0.4, y - r * 0.7), (x - 2.0, y - r * 0.7 - 4.0), 2.8)
+
+    def skull(self, f, x, y):
+        x, y = round(17.5 + x), round(15.5 + y)
+        f.g(x, y, WHIP_FACE, self.flesh, BONE, self.eye, "red", self.shell, rim=True)
+        f.eye(x + 6, y + 3, "beast_big")
 
     def crawl(self, k=None, t=0.0, head=(0, 0), d=0):
         """Afloat on its belly: a hump runs from tail to skull as it goes."""
         f = Fig()
         s = math.sin(TAU * t)
-        xs = (0.5, 6, 11.5, 17)
-        ys = []
-        for i, x in enumerate(xs):
-            up = 0.0 if k is None else max(0.0, math.sin(TAU * (k + i * 0.2))) * 3.6
-            ys.append(up)
+        ys = [0.0 if k is None else max(0.0, math.sin(TAU * (k + i * 0.2))) * 3.6 for i in range(4)]
         sq = 0.0 if k is None else math.sin(TAU * k) * 1.4
         # the lash folded over its back like a scorpion's
-        self.lash(f, [(1 - sq, 18 - ys[0]), (-13 - s, 9), (-7, -10 + s), (9 + s * 1.2 + sq, -5 + s * 0.6)], 3.2, 1.5, 5, 0.25)
-        for i in (0, 1, 2, 3):
-            x = xs[i] + (sq if i > 1 else -sq) * (0.8 if i in (0, 3) else 0.3)
-            y = 20.5 - ys[i] + d
-            r = (3.8, 5.0, 5.6, 5.0)[i]
-            f.ball(x, y + 1.6, r * 0.95, r * 0.8, self.flesh, lo=1, hi=3)
-            for q in (-1, 1):   # pegs it rows along on
-                f.dot(BONE, 3 + (q > 0), (round(x + q * r * 0.45), round(min(26, y + r * 0.8 + 1.4))), (round(x + q * r * 0.45), round(min(26, y + r * 0.8 + 0.6))))
-            mass(f, [(x, y - 0.6, r + 0.4, r * 0.86)], self.shell, hide(i + 2), hi=5, bias=0.05, clip=lambda u, v, y=y: v <= y + 1.6)
-            spike(f, (x + 0.4, y - r * 0.7), (x - 2.0, y - r * 0.7 - 4.0), 2.8)
-        f.g(round(17.5 + sq + head[0]), round(15.5 - ys[3] + d + head[1]), WHIP_FACE, self.flesh, BONE, self.eye, "red", self.shell, rim=True)
-        f.eye(round(17.5 + sq + head[0]) + 6, round(15.5 - ys[3] + d + head[1]) + 3, "beast_big")
+        self.lash(f, [(1 - sq, 18 - ys[0]), (-13 - s, 9), (-7, -10 + s), (9 + s * 1.2 + sq, -5 + s * 0.6)], 0.25)
+        self.trunk(f, ys, sq, d)
+        self.skull(f, sq + head[0], d - ys[3] + head[1])
         return f
 
     def earth(self, f, k=0.0, seed=0):
         for i in range(12):
             a = math.pi * (0.01 + 0.089 * i)
-            x, y = 12.5 + 15 * math.cos(a), 22.6 + 4.2 * math.sin(a)
-            r = 1.7 + 1.4 * rnd(i, 5, seed)
+            x, y = 11.5 + 16 * math.cos(a), 23.4 + 3.6 * math.sin(a)
+            r = 1.5 + 1.2 * rnd(i, 5, seed)
             mass(f, [(x, y + 0.4 - k * 0.6 * (i % 2), r + 0.8, r)], "leather" if i % 3 else "beast_shell", hide(i), hi=4)
 
-    def rooted(self, pts, r=(5.6, 2.0), hook=0.0, barbs=6, head=(0, 0), k=0.0, clod=None, glow=0, cut=False):
+    SUNK = (-2.4, -4.4, -4.4, -1.6)   # its middle is driven in deepest
+
+    def rooted(self, pts, hook=0.0, head=(0, 0), k=0.0, clod=None, glow=0, upto=1.0):
+        """The same worm with its belly in the floor and its lash up."""
         f = Fig()
-        self.lash(f, pts, r[0], r[1], barbs, hook, glow, cut)
-        # a loop of the body round the foot of the lash
-        for x, y, rx, ry in ((3, 21, 5.4, 4.6), (9.5, 22.2, 6.6, 4.4)):
-            f.ball(x, y + 1.4, rx * 0.95, ry * 0.8, self.flesh, lo=1, hi=3)
-            mass(f, [(x, y - 0.4, rx, ry)], self.shell, hide(int(x)), hi=5, bias=0.05, clip=lambda u, v, y=y: v <= y + 1.8)
-        spike(f, (2, 18.4), (-1.6, 13.6), 3.0)
+        self.out = self.lash(f, pts, hook, glow, upto)
+        self.trunk(f, self.SUNK, low=24)
         self.earth(f, k)
-        f.g(round(14 + head[0]), round(15 + head[1]), WHIP_FACE, self.flesh, BONE, self.eye, "red", self.shell, rim=True)
-        f.eye(round(14 + head[0]) + 6, round(15 + head[1]) + 3, "beast_big")
-        for i in range(4):   # and the clods its jaw rests on
-            mass(f, [(14 + i * 3.4, 25.6 + (i % 2) * 0.6, 2.2, 1.6)], "leather", hide(i + 20), hi=4)
+        self.skull(f, head[0], head[1])
+        for i in range(4):   # the clods its jaw rests on
+            mass(f, [(17 + i * 3.4, 25.6 + (i % 2) * 0.6, 2.2, 1.6)], "leather", hide(i + 20), hi=4)
         if clod is not None:
             for i in range(9):
                 a = math.radians(-160 + i * 17)
@@ -249,10 +264,11 @@ class WhipWorm:
                 f.dot("leather", 4 - i % 3, (x, y), (x + 1, y)); f.dot("leather", 2, (x, y + 1))
         return f
 
-    REST = [(9, 21), (-9, 6), (3, -22), (22, -11)]
-    BACK = [(8, 21), (-13, 14), (-22, -14), (-8, -24)]
-    THROW = [(10, 21), (6, 11), (13, 5), (22, 7)]
-    SLACK = [(9, 21), (2, 6), (16, -8), (29, 6)]
+    # bends of the lash, from its root in the tail
+    REST = [(1, 21), (-10, 7), (-2, -16), (15, -8)]
+    BACK = [(1, 21), (-13, 16), (-19, -8), (-9, -18)]
+    THROW = [(1, 21), (-9, 4), (12, 2), (32, 4)]
+    SLACK = [(1, 21), (-8, 4), (8, -10), (24, 4)]
 
     def pose(self, a, b, k):
         return [mix(p, q, k) for p, q in zip(a, b)]
@@ -263,14 +279,16 @@ class WhipWorm:
             s, c = math.sin(TAU * i / 8.0), math.cos(TAU * i / 8.0)
             p = self.REST
             return [p[0], (p[1][0] + s * 1.2, p[1][1]), (p[2][0] + c * 2.2, p[2][1] + s), (p[3][0] + s * 2.6, p[3][1] + c * 1.4)]
-        return {
+        out = {
             "idle": [C(t=i / 6.0, head=(0, (0, 0, 0, 1, 1, 0)[i])) for i in range(6)],
             "walk": [C(k=i / 8.0, t=i / 8.0) for i in range(8)],
-            "s_idle": [R(sway(i), hook=0.3, head=(0, (0, 0, 0, 1, 1, 1, 0, 0)[i]), k=0.5 * (i % 4 > 1)) for i in range(8)],
-            "s_wind": [R(self.pose(self.REST, self.BACK, 0.6), hook=-0.2, head=(-1, 0), k=1), R(self.BACK, hook=-0.4, head=(-1, 1), k=2, glow=1)],
-            "s_hit": [R(self.THROW, (5.6, 3.0), 0.0, 3, (1, c), 0, (0.3, 0.7, 1.0)[c], cut=True) for c in range(3)],
-            "s_rest": [R(self.SLACK, hook=0.5, barbs=6, head=(0, 1)), R(self.pose(self.SLACK, self.REST, 0.6), hook=0.4)],
+            "s_idle": [R(sway(i), 0.3, (0, (0, 0, 0, 1, 1, 1, 0, 0)[i]), 0.5 * (i % 4 > 1)) for i in range(8)],
+            "s_wind": [R(self.pose(self.REST, self.BACK, 0.6), -0.2, (-1, 0), 1), R(self.BACK, -0.4, (-1, 1), 2, glow=1)],
+            "s_rest": [R(self.SLACK, 0.5, (0, 1)), R(self.pose(self.SLACK, self.REST, 0.6), 0.4)],
+            "s_hit": [R(self.THROW, 0.0, (1, c % 2), 0, (0.3, 0.7, 1.0)[c], upto=0.62) for c in range(3)],
         }
+        self.s_tip = self.out   # where the lash leaves the picture: view/extras draws the rest
+        return out
 
 
 # =================================================================================================
@@ -297,7 +315,7 @@ class DartWasp:
         g = Fig()
         s = math.sin(TAU * t)
         a = [(-2.15, -1.2), (-2.5, -1.6), (2.95, -2.5)][flap] if not tuck else [(-2.8, -2.35), (-2.95, -2.6), (-2.85, -2.45)][flap]
-        self.wing(g, 8.0, 4.6, a[1], 10.0 if not tuck else 11.0, 1)
+        self.wing(g, 8.0, 4.6, a[1], 10.0, 1)
         # the sac, ribbed in hide
         r = 4.3 + swell + 0.2 * s
         cx, cy = 1.8 - swell * 0.4, 7.6
@@ -317,7 +335,7 @@ class DartWasp:
         for x in (6, 8, 10):   # legs trailing
             k = -2.6 if tuck else -0.8
             g.limb([(x, 9), (x + k, 11.4 if not tuck else 10.4)], self.hide_, 1, 1, rim=False)
-        self.wing(g, 7.0, 4.8, a[0], 11.4 if not tuck else 12.0, 0)
+        self.wing(g, 7.0, 4.8, a[0], 11.4, 0)
         f = Fig()
         if tilt:
             f.paint(TurnedFig(g.px, (7, 7)).at((7 + d[0], 7 + d[1]), tilt), False)
@@ -805,7 +823,10 @@ def build_fx():
 
 def build():
     PACK.dress = core.BEAST_DRESS
-    for kind, b, tip, more in (("longneck", Longneck(), (26, -3), {}), ("whip_worm", WhipWorm(), (26, 19), {"s_tip": (22, 7)}), ("dart_wasp", DartWasp(), (20, 8), {}),
+    whip = WhipWorm()
+    lashes = whip.anims()
+    PACK.add("whip_worm", whip.n, whip.cell, lashes, (26, 19), s_tip=whip.s_tip)
+    for kind, b, tip, more in (("longneck", Longneck(), (26, -3), {}), ("dart_wasp", DartWasp(), (20, 8), {}),
                                ("brood_egg", BroodEgg(), (8, 2), {}), ("plague_grub", PlagueGrub(), (6, 0), {}), ("tunnel_worm", TunnelWorm(), (16, 8), {})):
         PACK.add(kind, b.n, b.cell, b.anims(), tip, **more)
     icon("icon_latch", latch)

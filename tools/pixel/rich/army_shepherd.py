@@ -268,7 +268,7 @@ def thornback(t=0.0, feet=None, d=(0, 0), head=(0, 0), up=0.0, spent=0.0):
             if q < spent:
                 continue
             a = math.radians(-172 + 98 * u + 5 * wave(t, q) * (0.3 + up) - 10 * up * (0.5 - u))
-            r = L * (0.82 + 0.3 * q) * (0.8 + 0.3 * up)
+            r = L * (0.82 + 0.3 * q) * 0.85
             bx, by = 5 + 14 * u + x, 13 - 6 * math.sin(math.pi * (0.15 + 0.6 * u)) + y
             ex, ey = bx + r * math.cos(a), by + r * math.sin(a)
             stroke(f, [(bx, by), ((bx + ex) / 2, (by + ey) / 2 - 0.4), (ex, ey)], (0.9, 0.75, 0.35), BONE, 2.9 - dark, 1.0, 1.0, tip=(0.72, CORD) if (i + row) % 2 == 0 else None, rim=True)
@@ -292,7 +292,7 @@ def thornbacks():
     A = {"idle": [thornback(i / 4.0, d=(0, (0, 0, 1, 1)[i]), head=(0, (0, 0, 0, 1)[i])) for i in range(4)],
          "walk": [thornback(i / 8.0, gait(i, B, 2.6, G, 2), (0, (0, -1, -1, 0, 0, -1, -1, 0)[i])) for i in range(8)],
          "wind": [thornback(0.1, d=(-1, 0), head=(0, 1), up=0.6), thornback(0.2, d=(-1, 1), head=(0, 2), up=1.0)],
-         "hit": [thornback(0.4, d=(1, -1), up=1.2, spent=0.35), thornback(0.6, d=(1, 0), up=0.9, spent=0.5), thornback(0.8, up=0.4, spent=0.25)],
+         "hit": [thornback(0.4, d=(1, -1), up=1.2, spent=0.3), thornback(0.6, d=(1, 0), up=0.9, spent=0.3), thornback(0.8, up=0.4, spent=0.15)],
          "hold": [thornback(i / 2.0, up=0.7) for i in range(2)]}
     return A, (12, 3), {}
 
@@ -674,7 +674,8 @@ def spine():
         b = beasts_more.WhipWorm()
         b.flesh, b.shell, b.eye = BONE, WOOL, COAL
         PACK.dress = {"bone": BONE, "beast_bone": BONE, "leather": "soilb", "beast_shell": "soilb", "beast_amber": COAL, "red": CORD}
-        PACK.add("shepherd_whip_worm", b.n, b.cell, b.anims(), (26, 19), s_tip=(22, 7))
+        A = b.anims()
+        PACK.add("shepherd_whip_worm", b.n, b.cell, A, (26, 19), s_tip=b.s_tip)
     finally:
         beasts_more.WHIP_FACE = face
         PACK.dress = {}

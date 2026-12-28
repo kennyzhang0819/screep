@@ -253,7 +253,7 @@ def brush(**how):
 
 def sunk(f, ground, cx, wide, earth=("leather", "stone")):
     """What of a figure still stands over the floor while it digs itself in, with the earth it throws up before it."""
-    f.cut(*[q for q in list(f.px) if q[1] > ground])
+    f.ground(ground)
     for i in range(-int(wide), int(wide) + 1):
         for j in range(1 + int(3.2 * rnd(i + 40, 7, 3) * (1.0 - abs(i) / (wide + 2.0)) + 0.5)):
             f.put(cx + i, ground + 1 - j, earth[0] if rnd(i, j, 4) > 0.35 else earth[1], 2 + min(2, j) - (i + j) % 2)
@@ -318,6 +318,13 @@ class Fig:
     def cut(self, *pts):
         for p in pts:
             self.px.pop(p, None)
+
+    def ground(self, y):
+        """Hides all that is below row `y`: what is dug in is hidden, not made smaller."""
+        if not self.quiet:
+            self.ops.append(("ground", y))
+        for q in [q for q in self._px if q[1] > y]:
+            dict.pop(self._px, q)
 
     def paint(self, cells, rim=True):
         """Lays cells over the figure. With `rim`, what they cover darkens to a line around them, so one

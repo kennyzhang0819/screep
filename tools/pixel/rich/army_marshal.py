@@ -489,7 +489,7 @@ def build():
     core.PACK.dress = core.HUMAN_DRESS
     infantry()
     add("marshal_walker", 49, 128, centred(strider(), 49, 21.5))
-    add("marshal_howitzer", 48, 148, centred(aimed(field_gun, (20, 9), LONG_GUN, kick=5, extra="siege"), 48, 22))
+    add("marshal_howitzer", 48, 148, centred(aimed(field_gun, (20, 9), LONG_GUN, kick=5, extra="siege", front=False), 48, 22))
     add("marshal_war_engine", 74, 176, centred(organ_frames(), 74, 37))
     # what stands: his guns and his base, in the same blue
     import humans_new, missions, structures
