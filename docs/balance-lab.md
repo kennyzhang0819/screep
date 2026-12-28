@@ -33,7 +33,7 @@ A change is a file. Units are changed by kind, houses by the kind they send, the
 {"units": {"cruiser": {"hp": "*0.8", "ability": {"dmg": 600}}},
  "houses": {"wolf": {"tier": 2}},
  "commanders": {"brood_matron": {"brood": {"hp": 0.6}}},
- "rules": {"LEVEL_MULT": 2.2, "KIN": 0.2, "squad_defs.ALLY_POWER": "*1.1"}}
+ "rules": {"LEVEL_MULT": 2.2, "squad_defs.ALLY_POWER": "*1.1"}}
 ```
 
 `whatif` plays fights the old rules have already seen once more under the new ones, so that nothing differs but the change: those with the changed units, those with the changed commanders, and those of good players' towns. So `run` comes first. `sweep` does the same for one number of the rules at several values, with the fights of `merging` or `yard` (or of `health`, once there are towns of good players).

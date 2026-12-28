@@ -169,7 +169,7 @@ static func arrange(run: Rounds, plan: Dictionary) -> void:
 		worth[i] = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.MERGE, h.level - 1)
 		want[i] = int(plan.column.get(h.kind, column(h.makes)))
 		pack[i] = D.PACK_IDS.find(R.pack(h.makes))
-	var by: Array = range(n).map(func(i: int) -> Array: return R.beside(i).filter(func(j: int) -> bool: return j < n))
+	var by: Array = range(n).map(func(i: int) -> Array: return _beside(i).filter(func(j: int) -> bool: return j < n))
 	var line := float(run.who.line) if run.who.has("line") else 0.0
 	var minds := float(plan.order) * 0.1
 	for turn in 6:
@@ -214,8 +214,17 @@ static func _around(i: int, j: int, worth: PackedFloat32Array, want: PackedInt32
 		var kin := 0
 		for b: int in by[k]:
 			kin += int(pack[b] == pack[k])
-		sum += worth[k] * (R.KIN * kin - minds * absi(k / R.ROWS - want[k]))
+		sum += worth[k] * (_kin_worth() * kin - minds * absi(k / R.ROWS - want[k]))
 	return sum
+
+
+## What a neighbour of its faction adds, in a version of the game where it adds anything.
+static func _kin_worth() -> float:
+	return float((R as GDScript).get_script_constant_map().get("KIN", 0.0))
+
+
+static func _beside(i: int) -> Array:
+	return [i - 1, i + 1, i - R.ROWS, i + R.ROWS].filter(func(j: int) -> bool: return j >= 0 and j < R.ROWS * R.COLS and (j / R.ROWS == i / R.ROWS or j % R.ROWS == i % R.ROWS))
 
 
 static func _lines(n: int, worth: PackedFloat32Array, pack: PackedInt32Array, line: float) -> float:

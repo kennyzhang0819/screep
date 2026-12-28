@@ -20,7 +20,7 @@ class Game:
         self.info = info
         self.kinds, self.who, self.rules, self.plain = info["kinds"], info["commanders"], info["rules"], info["plain"]
         r = self.rules
-        self.cols, self.rows, self.merge, self.levels, self.kin = r["COLS"], r["ROWS"], r["MERGE"], r["LEVELS"], r["KIN"]
+        self.cols, self.rows, self.merge, self.levels, self.kin = r["COLS"], r["ROWS"], r["MERGE"], r["LEVELS"], r.get("KIN", 0.0)  # neighbours meant something until December 2026
         self.bases = [k for k in self.kinds if self.kinds[k]["base"] == k]
         # The variants a merged house may become, if the game has any; else it goes on as it was, only stronger.
         self.paths = {b: [k for k in self.kinds if self.kinds[k]["base"] == b and k != b] for b in self.bases}

@@ -162,7 +162,7 @@ def rehearsal(args, b, expect, all_, real):
         text = report.write(a)
         missing = [s for s in ("## Units", "## Commanders", "## Ways to play", "## From round to round", "### How fights end", "### Habits", "### Other styles") if s not in text]
         expect(set(made) == set(real) and len(made["looks"][0]) == len(real["looks"][0]) and not missing, "all %d trials go through with made-up fights, and the report says something of each%s" % (len(all_), ": but " + ", ".join(missing) if missing else ""))
-        change = {"units": {k: {"hp": "*0.5"} for k in x.game.bases[:4]}, "commanders": {w: {"hero": None} for w in x.game.who if x.game.who[w]["hero"]}, "rules": {"KIN": 0.0}}
+        change = {"units": {k: {"hp": "*0.5"} for k in x.game.bases[:4]}, "commanders": {w: {"hero": None} for w in x.game.who if x.game.who[w]["hero"]}, "rules": {"LEVEL_MULT": 2.0}}
         y = stage(rules.freeze(b.rules.meta["engine"], args.rules, change, "check: changes"))
         lines, _ = versus.whatif(x, y, 0.01, lambda text: None, time.time)
         swept = versus.sweep(x, [x, y], ["1", "2"], "merging", 1, lambda text: None)
@@ -179,12 +179,12 @@ def reaches(args, b, bench_of, expect):
     g = b.game
     unit, who = g.bases[-1], next(iter(g.who))
     by_tier = isinstance(g.rules["PRICE"], dict)  # else every house costs the same
-    change = {"units": {unit: {"hp": "*2"}}, "houses": {unit: {"tier": g.tiers[0]}}, "commanders": {who: {"hero": None}}, "rules": {"KIN": g.kin * 2, "PRICE": {str(g.tiers[0]): g.rules["PRICE"][str(g.tiers[0])] + 1} if by_tier else g.rules["PRICE"] + 1}}
+    change = {"units": {unit: {"hp": "*2"}}, "houses": {unit: {"tier": g.tiers[0]}}, "commanders": {who: {"hero": None}}, "rules": {"LEVEL_MULT": g.rules["LEVEL_MULT"] * 2, "PRICE": {str(g.tiers[0]): g.rules["PRICE"][str(g.tiers[0])] + 1} if by_tier else g.rules["PRICE"] + 1}}
     n = bench_of(args, rules.freeze(b.rules.meta["engine"], args.rules, change, "check: changes"), "check")
     n.close()
     units, whos, numbers = versus.apart(g, n.game)
     dearer = {k for k in g.kinds if not by_tier or g.kinds[k]["tier"] == g.tiers[0]}
-    expect(set(units) == dearer | {k for k in g.kinds if g.kinds[k]["base"] == unit} and whos == ([who] if g.who[who]["hero"] else []) and set(numbers) == {"KIN", "PRICE"} and n.game.kinds[unit]["stats"]["hp"] == g.kinds[unit]["stats"]["hp"] * 2,
+    expect(set(units) == dearer | {k for k in g.kinds if g.kinds[k]["base"] == unit} and whos == ([who] if g.who[who]["hero"] else []) and set(numbers) == {"LEVEL_MULT", "PRICE"} and n.game.kinds[unit]["stats"]["hp"] == g.kinds[unit]["stats"]["hp"] * 2,
         "a change of a unit, a house, a commander and two rules gets through to the game, and nothing else changes")
 
 

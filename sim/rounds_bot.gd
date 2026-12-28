@@ -1,22 +1,18 @@
 extends RefCounted
 ## A scripted player of a run: it fills the pool of towns while there are few of people, and plays the tests. It buys what
-## it has already, then what goes with its faction, and raises its tier on a schedule of its own.
+## it has already, then what is best, and raises its tier on a schedule of its own.
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 
-const OFF := 0.3 # what a column off its own is worth to a house, as neighbours are R.KIN
-
 var rng := RandomNumberGenerator.new()
 var _tiers: Array = [] # the rounds from which it wants tier 2 and 3
-var _keeps := 0.0 # how much it is drawn to its faction
 
 
 func _init(game_seed: int) -> void:
 	rng.seed = game_seed
 	_tiers = [rng.randi_range(2, 4), rng.randi_range(5, 8)]
-	_keeps = rng.randf_range(0.0, 3.0)
 
 
 ## Plays one build phase, all but the Ready.
@@ -25,7 +21,7 @@ func build(run: Rounds) -> void:
 	arrange(run)
 
 
-## Moves the houses about, two at a time, as long as more of them are in their column or next to their own.
+## Moves the houses about, two at a time, as long as more of them come nearer to their columns.
 static func arrange(run: Rounds) -> void:
 	var n := R.plots(run.who)
 	var better := true
@@ -48,7 +44,7 @@ static func _order(run: Rounds) -> float:
 	var sum := 0.0
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		sum += h.level * (R.KIN * R.kin(run.houses, i).size() - OFF * absi(i / R.ROWS - R.column_of(run.who, h.kind)))
+		sum += -h.level * absi(i / R.ROWS - R.column_of(run.who, h.kind))
 	return sum
 
 
@@ -97,11 +93,10 @@ func _merge(run: Rounds) -> void:
 func _wants(run: Rounds, kind: String) -> float:
 	var mine: Array = run.houses.values()
 	var same := mine.filter(func(h: Dictionary) -> bool: return h.kind == kind and h.level == 1).size()
-	var kin := mine.filter(func(h: Dictionary) -> bool: return R.pack(h.kind) == R.pack(kind)).size()
 	var heals := mine.filter(func(h: Dictionary) -> bool: return D.stats(h.kind).role == "heal").size()
 	if D.stats(kind).role == "heal" and (heals > 0 and same == 0 or mine.size() < 3):
 		return 0.5
-	return R.HOUSES[kind].tier * 1.2 + same * 2.5 + _keeps * kin / maxf(1.0, mine.size()) + rng.randf()
+	return R.HOUSES[kind].tier * 1.2 + same * 2.5 + rng.randf()
 
 
 ## Sells the least of what stands there, if it is less than `kind`.

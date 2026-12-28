@@ -59,7 +59,6 @@ func _send(plots: Dictionary, i: int) -> void:
 		at = rival.spot([R.DUG, at.y])
 	var r: float = D.stats(h.makes).r
 	var apart: float = minf(r * APART, maxf(0.0, R.PLOT / 2.0 - r) / sqrt(maxf(1.0, n - 1))) # nobody stands off his plot
-	var kin: float = R.KIN * R.kin(plots, i).size()
 	for k in n:
 		var off := Vector2.from_angle(k * 2.4) * apart * sqrt(k)
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
@@ -67,13 +66,12 @@ func _send(plots: Dictionary, i: int) -> void:
 		_set_down(u, to)
 		sent += 1
 		u.plot = i
-		u.kin = kin
 		u.gone = true # nobody waits
-		u.max_hp *= (1.0 + kin) * (who.brood.hp if light else 1.0)
+		if light:
+			u.max_hp *= who.brood.hp
 		u.hp = u.max_hp
-		var more: float = kin + (who.line if who.has("line") and R.in_line(plots, i) else 0.0)
-		if more > 0.0:
-			Works._boost(u, {"dmg": more})
+		if who.has("line") and R.in_line(plots, i):
+			Works._boost(u, {"dmg": who.line})
 
 
 func rank_power(u: Dictionary) -> float:
@@ -173,10 +171,26 @@ func behind(u: Dictionary) -> float:
 	return u.get("behind", 0.0)
 
 
-## Whether anybody is left who fights: on the land, under it, or about to get up again. Who is only there for a while does not
-## count, nor do healers, scouts and casters without a weapon, who would only wait for the clock.
+## Whether anything is left: every unit, supports and those who are only there for a while too, every gun and wall they set down,
+## and shells about to get up again.
 func stands() -> bool:
-	return not husks.is_empty() or _army().any(func(u: Dictionary) -> bool: return Auto.fights(u) or D.stats(u.kind).get("passive", {}).has("drones"))
+	return not husks.is_empty() or not _all().is_empty()
+
+
+## Whether nobody with a weapon is left. Then those who hide are seen from everywhere, so that a fight comes to its end.
+func routed() -> bool:
+	if _routed_at != tick:
+		_routed_at = tick
+		_routed = not units.any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and (Auto.fights(u) or D.stats(u.kind).get("passive", {}).has("drones")))
+	return _routed
+
+
+var _routed_at := -1
+var _routed := false
+
+
+func _spots(x: Dictionary) -> bool:
+	return rival.routed() or super(x)
 
 
 static var _hurts := {} # kind -> hurts
@@ -192,14 +206,24 @@ static func hurts(kind: String) -> bool:
 	return _hurts[kind]
 
 
-## The part of the army's health that is left.
+## How much health all that is left has, as a part of what the army began with. It is nothing only when nothing is left.
 func share() -> float:
-	return _army().reduce(func(sum: float, u: Dictionary) -> float: return sum + u.hp, 0.0) / whole if whole > 0.0 else 0.0
+	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + x.hp, 0.0) / whole if whole > 0.0 else 0.0
 
 
-func _army() -> Array:
-	var all := units + away.map(func(a: Dictionary) -> Dictionary: return a.get("unit", {}))
-	return all.filter(func(u: Dictionary) -> bool: return u.get("hp", 0.0) > 0.0 and not u.has("expires"))
+func _all() -> Array:
+	var all := units + turrets + away.map(func(a: Dictionary) -> Dictionary: return a.get("unit", {}))
+	return all.filter(func(x: Dictionary) -> bool: return x.get("hp", 0.0) > 0.0)
+
+
+## Whether anybody here can hurt anything the other side has left.
+func can_harm(other: RefCounted) -> bool:
+	var there: Array = other._all().map(func(x: Dictionary) -> bool: return x.get("air", false))
+	return not husks.is_empty() or units.any(func(u: Dictionary) -> bool:
+		if not hurts(u.kind):
+			return false
+		var s := ustats(u)
+		return not D.armed(s) or there.any(func(air: bool) -> bool: return D.can_hit(s, air))) or turrets.any(func(t: Dictionary) -> bool: return D.TURRETS.get(t.kind, {}).get("dmg", 0.0) > 0.0)
 
 
 ## Straight ahead to the middle at first, then whoever is nearest of those it can hit, or else of all.
@@ -214,6 +238,12 @@ func goal(u: Dictionary) -> Vector2:
 		if d < least:
 			least = d
 			best = b.pos
+	if least >= 1e6: # nobody in sight whom it can hit: it goes and looks for those who hide
+		for x: Dictionary in rival.units:
+			var d: float = x.pos.distance_squared_to(u.pos)
+			if d < least and D.can_hit(s, x.air):
+				least = d
+				best = x.pos
 	return best
 
 

@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 9 # of the rules: a saved town of another version is not fought
+const VERSION := 10 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 45.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -22,7 +22,6 @@ const MERGE := 3
 const LEVELS := 3
 const LEVEL_UNITS := 2 # times the units a merged house sends, once for every level
 const LEVEL_MULT := 1.6 # times their health and damage, once for every level
-const KIN := 0.25 # more health and damage for every neighbour of the same faction
 
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
@@ -106,25 +105,6 @@ static func plot_at(i: int) -> Array:
 
 static func pack(kind: String) -> String:
 	return D.UNITS[kind].pack
-
-
-## The plots next to plot `i`, not across corners.
-static func beside(i: int) -> Array:
-	var out: Array = []
-	if i % ROWS > 0:
-		out.append(i - 1)
-	if i % ROWS < ROWS - 1:
-		out.append(i + 1)
-	if i >= ROWS:
-		out.append(i - ROWS)
-	if i < ROWS * (COLS - 1):
-		out.append(i + ROWS)
-	return out
-
-
-## The neighbours of the house on plot `i` that are of its faction. `houses` is plot -> house.
-static func kin(houses: Dictionary, i: int) -> Array:
-	return beside(i).filter(func(j: int) -> bool: return houses.has(j) and pack(houses[j].kind) == pack(houses[i].kind))
 
 
 ## The column where units of `kind` do most: walls in front, long guns at the very back, healers before them. Nothing but

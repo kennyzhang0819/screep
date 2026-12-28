@@ -44,8 +44,8 @@ func _hold() -> void:
 func _judge() -> void:
 	var stands: Array = sides.map(func(s: ClashSide) -> bool: return s.stands())
 	if not stands[0] or not stands[1]:
-		result = int(stands[0]) - int(stands[1]) if stands[0] != stands[1] else int(signf(sides[0].share() - sides[1].share()))
-	elif left() <= 0.0:
+		result = int(stands[0]) - int(stands[1])
+	elif left() <= 0.0 or tick % D.TICK_HZ == 0 and not sides[0].can_harm(sides[1]) and not sides[1].can_harm(sides[0]):
 		result = int(signf(sides[0].share() - sides[1].share()))
 	else:
 		return

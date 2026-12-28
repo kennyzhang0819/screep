@@ -174,11 +174,8 @@ func check_plots() -> void:
 	expect(r.move(5, 6) and r.houses[6].kind == "guard" and r.houses[5].kind == "archer", "two houses change places")
 	expect(r.move(5, 0) and r.houses.has(0) and not r.houses.has(5), "one moves to a free plot")
 	expect(not r.move(0, 16) and not r.move(9, 1), "not off the grid, and nothing from an empty plot")
-	expect(R.kin(r.houses, 6).is_empty(), "far apart they do not help each other")
 	r.move(0, 2)
-	expect(R.kin(r.houses, 6) == [2], "side by side two of a faction do")
 	get_one(r, "wolf", 7)
-	expect(R.kin(r.houses, 7).is_empty(), "two of different factions do not")
 	var had := r.copper
 	expect(r.sell(6) and r.copper == had + R.PRICE / 2, "a house sells for half")
 	# Merging.
@@ -209,6 +206,21 @@ func check_plots() -> void:
 	expect(get_one(r, "guard", 1) and r.houses.size() == 15 and r.houses[1].level == 2, "but the third of a kind still merges")
 
 
+## Whether a town can have been bought by its round: what stands there costs no more than all the copper there was, and nothing
+## is of a tier that was not open. Two commanders get houses for nothing.
+func could_be(t: Dictionary) -> bool:
+	var who: Dictionary = R.COMMANDERS[t.who]
+	var free: bool = who.has("steals") or who.has("rewards")
+	var spent := 0
+	for n in range(2, int(t.tier) + 1):
+		spent += maxi(0, R.TIER_COST[n] - (int(t.round) - 1))
+	for h: Dictionary in t.houses:
+		if R.HOUSES[h.kind].tier > t.tier and not free:
+			return false
+		spent += R.PRICE * int(pow(R.merge(who), int(h.level) - 1))
+	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= R.INCOME * int(t.round))
+
+
 func check_score() -> void:
 	var r := a_run()
 	for i in R.WINS:
@@ -224,6 +236,8 @@ func check_score() -> void:
 func check_pool() -> void:
 	var all := Towns.all()
 	expect(all.size() > 100, "towns ship with the game (%d)" % all.size())
+	var odd := all.filter(func(t: Dictionary) -> bool: return not could_be(t))
+	expect(odd.is_empty(), "every one of them can have been bought: %s" % [odd.slice(0, 2)])
 	for n in range(1, 13):
 		expect(all.filter(func(t: Dictionary) -> bool: return int(t.round) == n).size() >= 12, "enough of them for round %d" % n)
 	var r := a_run("marshal", 0)
@@ -312,10 +326,10 @@ func check_fight_rules() -> void:
 	var few := a_clash(a_town("marshal", [[12, "archer"]]), foe, 0.0)
 	var many := a_clash(a_town("brood_matron", [[12, "archer"]]), foe, 0.0)
 	expect(many.sides[0].sent == few.sides[0].sent * 2 and is_equal_approx(many.sides[0].units[0].max_hp, few.sides[0].units[0].max_hp / 2.0), "Brood Matron's light units are twice as many, with half the health")
-	# Neighbours of a faction.
-	c = a_clash(a_town("marshal", [[12, "guard"], [13, "archer"], [9, "wolf"], [3, "guard"]]), foe, 0.0)
+	# Who stands next to whom means nothing.
+	c = a_clash(a_town("marshal", [[12, "guard"], [13, "archer"], [3, "guard"]]), foe, 0.0)
 	var guards: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.kind == "guard")
-	expect(is_equal_approx(guards[-1].max_hp, guards[0].max_hp * (1.0 + R.KIN)) and is_equal_approx(guards[-1].boon.dmg, R.KIN) and not guards[0].has("boon"), "a neighbour of the same faction means more health and damage, one of another nothing")
+	expect(guards[0].max_hp == guards[-1].max_hp and not guards.any(func(u: Dictionary) -> bool: return u.has("boon")), "a neighbour of the same faction gives nothing")
 	# Heavy ones get up for the Stoker, light ones do not.
 	c = a_clash(a_town("stoker", [[12, "rhino"], [2, "guard"]]), foe, 0.2)
 	for u: Dictionary in c.sides[0].units:
@@ -535,16 +549,31 @@ func check_ends() -> void:
 	expect(c.finish() == 1 and c.left() > 0.0 and not c.sides[1].stands() and c.sides[0].stands(), "an army without anybody left has lost (%.0f s left)" % c.left())
 	c = Clash.new()
 	c.open(a_town("marshal", [[12, "medic"]]), a_town("marshal", [[12, "medic"]]), 1)
-	expect(c.finish() == 0 and c.left() > R.FIGHT - 1.0, "two sides who cannot hurt anybody draw at once")
-	c = a_clash(a_town("marshal", [[12, "moth"]]), a_town("marshal", [[12, "moth"]]), R.FIGHT - 0.1) # flyers who hit only the ground
-	c.sides[0]._hurt_squad(c.sides[0].units[0], INF)
-	expect(c.sides[0].share() < c.sides[1].share() and c.finish() == -1, "with less health left one loses then")
-	# Those who are only there for a while do not keep a side standing.
-	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "guard"]]), 0.5)
-	for u: Dictionary in c.sides[0].units:
-		u.expires = 9.0
-	c.step()
-	expect(c.over() and c.result == -1, "a side of nothing but the borrowed has lost")
+	expect(c.finish() == 0 and c.left() > R.FIGHT - 1.5, "two sides who cannot hurt anybody draw at once")
+	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "moth"]]), 0.0) # it flies, and they cannot reach it
+	for x: RefCounted in c.sides:
+		for u: Dictionary in x.units:
+			u.max_hp = 1e6
+			u.hp = 1e6 if x.seat == 1 else 1e4
+	c.finish()
+	expect(c.left() == 0.0, "the clock ends what would never end")
+	expect(c.sides[0].share() < c.sides[1].share() and c.result == -1, "with less health left one loses then")
+	# Everything has to go: supports, those who are only there for a while, and what they set down.
+	for last: String in ["medic", "gazer", "borrowed", "gun"]:
+		c = a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, last if D.UNITS.has(last) else "guard"]]), 0.5)
+		var s: RefCounted = c.sides[1]
+		if last == "borrowed":
+			for u: Dictionary in s.units:
+				u.expires = 9.0
+		elif last == "gun":
+			s.units.clear()
+			s.turrets.append({"id": s._id(), "kind": "autogun", "pos": Vector2(30, 9.5), "hp": 200.0, "max_hp": 200.0, "cd": 0.0, "life": 14.0, "max_life": 14.0, "aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": 0, "plinth": false, "owner": -1, "power": 1.0})
+		c.step()
+		expect(not c.over() and s.share() > 0.0, "%s left: it is not over, and the bar is not empty" % last)
+		c.finish()
+		expect(c.result == 1 and not s.stands() and s.share() == 0.0 and c.left() > 0.0, "it is once that is gone too (%s, %.2f left, %.0f s)" % [last, s.share(), c.left()])
+	c = a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, "watchpod"]]), 0.0)
+	expect(c.finish() == 1 and c.left() > 0.0, "nor does hiding save the last ones")
 	# A hero alone goes for the enemy, wherever he is.
 	c = a_clash(a_town("shepherd", [], true), a_town("marshal", [[0, "croc"]]), 0.0)
 	expect(c.finish() == 1 and c.sides[0].units[0].pos.x > 20.0, "a hero with nobody left before him goes on by himself")

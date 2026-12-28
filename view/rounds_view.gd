@@ -180,14 +180,6 @@ func unit_facts(u: Dictionary) -> Array:
 	return [["Count", str(m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot).size())]]
 
 
-func marks_of(u: Dictionary, chip: Callable) -> Array:
-	var out := super(u, chip)
-	if u.get("kin", 0.0) > 0.0:
-		var by := "+%d%% health and damage" % roundi(u.kin * 100.0)
-		out.append(chip.call("Neighbors", "%s from %d adjacent %s houses." % [by, roundi(u.kin / R.KIN), D.PACKS[R.pack(u.kind)].name], 1, -1.0, "+%d%%" % roundi(u.kin * 100.0)))
-	return out
-
-
 func _alarm(_at: Vector2) -> void:
 	pass
 
@@ -404,10 +396,6 @@ func _draw_plots() -> void:
 		draw_rect(r, Color(0, 0, 0, 0.2) if h.is_empty() else Color(col, 0.13))
 		Pix.box_line(self, r, 0, Color(col, 0.22 if h.is_empty() else 0.6), 1)
 		_draw_level(int(h.get("level", 1)), r)
-	for i: int in run.houses:
-		for j: int in R.kin(run.houses, i):
-			if j > i:
-				_draw_kin(_plot(i), _plot(j), FACTION[R.pack(run.houses[i].kind)])
 	var hand := in_hand()
 	for i: int in run.houses:
 		if not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
@@ -419,16 +407,6 @@ func _draw_plots() -> void:
 
 func _plot(i: int) -> Vector2:
 	return px(m.spot(R.plot_at(i)))
-
-
-## A strip between two neighbours of one faction, who strengthen each other.
-func _draw_kin(a: Vector2, b: Vector2, col: Color) -> void:
-	var way := (b - a).normalized()
-	var mid := (a + b) / 2.0
-	var side := Vector2(absf(way.y), absf(way.x))
-	for k in [-1, 0, 1]:
-		var c: Vector2 = mid + side * k * 5 * T
-		draw_rect(Rect2(c - (way.abs() * 11 + side) * T, (way.abs() * 22 + side * 2) * T), Color(col, 0.85 if k == 0 else 0.45))
 
 
 func _draw_board() -> void:
