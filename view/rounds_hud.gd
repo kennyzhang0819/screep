@@ -158,7 +158,7 @@ func _draw_tier(r: Rect2) -> void:
 		for i in R.TIER_STEP:
 			var at := r.position + Vector2(r.size.x / 2.0 + (i - R.TIER_STEP / 2.0) * 10 + 1, 37)
 			Ui.box(v.ui, Rect2(at, Vector2(8, 14)), next if i < run.grown else next.darkened(0.45) if i < run.grown + R.TIER_ROUND else Ui.TRACK, 1, Ui.INK, 1)
-	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds, sooner for each scout you buy." % (R.TIER_STEP / R.TIER_ROUND))
+	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds, sooner for each Watchpod or Gazer you buy." % (R.TIER_STEP / R.TIER_ROUND))
 
 
 ## What the pointer is on in the shop, else what was clicked there or on a plot, else the units selected.

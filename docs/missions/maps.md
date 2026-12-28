@@ -32,6 +32,8 @@ It writes, and nothing here is edited by hand:
 python3 -I tools/maps/arenas.py [name...]     # four seconds each; needs numpy, scipy and Pillow
 ```
 
+What is round an arena goes on for ever, for windows of any shape: besides the picture the script writes `arena_<name>_far.png`, which repeats (`TREES`, `HULL`), and lays the outer trees or plates of the picture from that very pattern, so its edge cannot be seen (`tests/rounds_check.gd` compares them). `view/land.gd` draws it as one repeating quad under the picture. The camera does not go on: the middle of the free part of the screen stays on the land (`_pan_limits` in `view/rounds_view.gd`), and it zooms out to x0.3.
+
 The two lines on the floor (`FRONT`) are at the front of either side's plots: nobody sets up beyond them. If the plots move (`EDGE`, `COLS`, `PLOT` in `sim/rounds_defs.gd`), change `FRONT` and run the script; `tests/rounds_check.gd` compares them.
 
 | Arena | Behind | Floor | Outside |
