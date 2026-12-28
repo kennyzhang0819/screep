@@ -1,7 +1,7 @@
 //! Traits and abilities, shots, zones and guns: what sim/squad.gd does with them, and sim/kit_humans.gd, kit_beasts.gd and
 //! kit_plants.gd for those of one pack. The kits are asked in that order.
 use crate::body::*;
-use crate::data::{edge, Data, Kind, Spell};
+use crate::data::{edge, Ability, Data, Kind, Spell};
 use crate::rules::{self as R, DT};
 use crate::side::*;
 use crate::v2::*;
@@ -40,6 +40,9 @@ impl Side {
             self.tick_plants(c, i, k);
             if let Some(range) = k.dive {
                 self.dive(c, i, range);
+            }
+            if let Some(time) = k.egg.filter(|_| self.all[i].hp > 0.0) {
+                self.brood(i, time);
             }
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
@@ -285,6 +288,57 @@ impl Side {
         u.dash = 0.1;
         let (id, kind, pos) = (u.id, u.kind, u.pos);
         tell!(self, "dive", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
+    }
+
+    /// An egg lies still until it is time.
+    fn brood(&mut self, i: usize, time: f64) {
+        let u = &mut self.all[i];
+        if u.order != Order::Hold {
+            u.command(Order::Hold, u.pos, NONE);
+            u.queue.clear();
+        }
+        if u.warm < time {
+            u.warm += DT;
+            if u.warm >= time {
+                let mut z = Zone::new(Does::Shell, "eggshell", u.pos, 0.5, 1.4);
+                z.owner = u.id;
+                self.add_zone(z);
+            }
+        }
+    }
+
+    /// hatch_out: as many beasts as a house of them sends come out of an egg, any that this commander can have by now.
+    fn hatch_out(&mut self, c: &Ctx, i: usize) {
+        let d = c.d;
+        self.units.retain(|&v| v != i);
+        self.all[i].there = false;
+        let pack = self.who.pack.clone();
+        let fits = |h: &&(usize, i64)| {
+            let house = &d.pool[h.0];
+            h.1 <= self.tier && !house.scout && d.kinds[house.kind].egg.is_none() && d.kinds[house.kind].wakes.is_none()
+        };
+        let pool: Vec<usize> = pack.houses.iter().filter(fits).map(|h| h.0).collect();
+        if pool.is_empty() {
+            return;
+        }
+        let house = &d.pool[pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize]];
+        let u = self.all[i].clone();
+        let of = d.house(&house.name).unwrap();
+        let tough = u.max_hp / even(d.kinds[u.kind].hp * (u.power * (1.0 + 0.0)) + u.tough, self.r.EVEN);
+        let bulk = u.bulk * pack.might.get(&house.name).copied().unwrap_or(of.might) / of.might;
+        for _ in 0..of.units {
+            let j = self.add_unit(d, c.land, house.kind, u.pos, u.rank, bulk);
+            let step = self.r.EVEN;
+            let y = &mut self.all[j];
+            y.max_hp = even(y.max_hp * tough, step);
+            y.hp = y.max_hp;
+            y.gone = true;
+            (y.plot, y.behind, y.expires, y.more, y.tough) = (u.plot, u.behind, u.expires, u.more, u.tough);
+        }
+        if u.expires.is_none() {
+            self.began += of.units - 1;
+        }
+        tell!(self, "hatch", "id" => Val::Id(u.id), "kind" => Val::Kind(u.kind), "pos" => Val::At(u.pos), "born" => Val::Kind(house.kind));
     }
 
     /// The nearest one in reach that suits it and that those already on their way will not finish.
@@ -681,6 +735,42 @@ impl Side {
         false
     }
 
+    /// Whom of theirs a swallow aimed at `at` takes: the nearest that will go down.
+    fn morsel(&self, c: &Ctx, i: usize, a: &Ability, at: V2) -> Option<usize> {
+        let (mut best, mut bd) = (None, INF);
+        for j in self.near(c, at, self.r.PICK) {
+            let far = self.shades[j].pos.distance_to(at);
+            if far < bd && self.edible(c, i, a, j) {
+                bd = far;
+                best = Some(j);
+            }
+        }
+        best
+    }
+
+    pub fn edible(&self, c: &Ctx, i: usize, a: &Ability, j: usize) -> bool {
+        let (b, k) = (&self.shades[j], &c.d.kinds[self.shades[j].kind]);
+        c.other.all[j].unit && b.hp > 0.0 && (k.light || b.hp <= c.other.all[j].max_hp * a.giant) && b.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0) + k.r
+    }
+
+    /// The ally a needle aimed at `at` goes for.
+    fn patient(&self, c: &Ctx, i: usize, a: &Ability, at: V2) -> Option<usize> {
+        let (mut best, mut bd) = (None, self.r.PICK);
+        for &v in &self.units {
+            let far = self.all[v].pos.distance_to(at) - self.stats(c.d, v).r;
+            if far < bd && self.sewable(i, a, v) {
+                bd = far;
+                best = Some(v);
+            }
+        }
+        best
+    }
+
+    pub fn sewable(&self, i: usize, a: &Ability, v: usize) -> bool {
+        let x = &self.all[v];
+        v != i && x.hp > 0.0 && x.expires.is_none() && x.sewn < a.max && x.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0)
+    }
+
     fn charging(&self, i: usize) -> bool {
         self.zones.iter().any(|z| z.does == Does::Yamato && z.owner == self.all[i].id)
     }
@@ -798,6 +888,18 @@ impl Side {
                 });
                 mark = best;
                 if self.all[i].holding != NONE || mark.is_none() {
+                    return false;
+                }
+            }
+            Spell::Devour => {
+                mark = self.morsel(c, i, a, at);
+                if mark.is_none() {
+                    return false;
+                }
+            }
+            Spell::Sew => {
+                mark = self.patient(c, i, a, at);
+                if self.all[i].scraps <= 0 || mark.is_none() {
                     return false;
                 }
             }
@@ -968,6 +1070,32 @@ impl Side {
                     b.fear = Some(a.time);
                     b.target = NONE;
                 }
+            }
+            Spell::Devour => {
+                // Gone, body and all: it neither bursts nor gets up again.
+                let j = mark.unwrap();
+                self.shades[j].hp = 0.0;
+                c.other.all[j].hp = -INF;
+                c.other.all[j].eaten = true;
+                let (at, bug) = (self.shades[j].pos, self.shades[j].kind);
+                let u = &mut self.all[i];
+                tell!(self, "swallow", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "to" => Val::At(pos), "bug" => Val::Kind(bug), "look" => Val::Id(0));
+                u.hp = minf(u.max_hp, u.hp + a.heal * u.power);
+            }
+            Spell::Sew => {
+                let v = mark.unwrap();
+                let n = self.all[i].scraps.min(a.max - self.all[v].sewn);
+                self.all[i].scraps -= n;
+                let x = &mut self.all[v];
+                let had = x.sewn;
+                x.sewn = had + n;
+                x.tough += a.hp * n as f64;
+                x.more = Some(x.more.unwrap_or(0.0) + a.dmg * n as f64);
+                x.max_hp += a.hp * n as f64;
+                x.hp += a.hp * n as f64;
+                x.size = x.size * (1.0 + a.size * x.sewn as f64) / (1.0 + a.size * had as f64);
+                let (to, target) = (x.pos, x.id);
+                tell!(self, "sew", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to), "target" => Val::Id(target), "n" => Val::Id(n));
             }
             Spell::Murk => {
                 z.does = Does::Murk;
@@ -1237,6 +1365,15 @@ impl Side {
                         if c.d.kinds[self.shades[j].kind].air && clung.iter().find(|w| w.0 == j).is_none_or(|w| w.1 == n) {
                             self.hurt(c, j, z.dps * DT, DT);
                         }
+                    }
+                }
+                Does::Shell => {
+                    if z.owner != NONE {
+                        match self.unit(z.owner).filter(|&i| self.all[i].hp > 0.0) {
+                            Some(i) => self.hatch_out(c, i),
+                            None => z.t = 0.0,
+                        }
+                        z.owner = NONE;
                     }
                 }
                 Does::Murk => {

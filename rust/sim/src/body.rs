@@ -144,6 +144,12 @@ pub struct Body {
     pub sham: Option<f64>, // a mirage, and how much harder it is hit
     pub seen: Option<f64>, // seconds in which it cannot hide
     pub copied_to: i64,
+    pub warm: f64, // seconds an egg has lain in the fight
+    pub scraps: i64,
+    pub sewn: i64,
+    pub size: f64,
+    pub tough: f64, // boon.hp
+    pub eaten: bool,
     pub murk: f64, // the share of a hit that a dark cloud keeps from it
     pub murk_until: i64,
     pub drain: f64, // energy a second that what it holds takes
@@ -282,6 +288,7 @@ pub enum Does {
     Haze,
     Cling,
     Murk,
+    Shell, // an egg opens
     Blast, // goes off when its time is up
 }
 

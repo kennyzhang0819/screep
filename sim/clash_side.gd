@@ -119,6 +119,33 @@ func _add_like(u: Dictionary, kind: String, at: Vector2, rank := 1, room := -2) 
 	return y
 
 
+## What comes out of an egg: as many beasts as a house of them sends, any that this commander can have by now but another egg, a sleeper
+## or a scout. They take its place in the army, so they are missed when they fall, and what the egg was given is theirs.
+func hatch_out(u: Dictionary) -> void:
+	units = units.filter(func(v: Dictionary) -> bool: return v.id != u.id)
+	_ids.erase(u.id)
+	var reached := int(town.get("tier", R.TIERS))
+	var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] <= reached and not R.HOUSES[k].get("scout", false) and not D.stats(k).get("passive", {}).has("egg") and not D.stats(k).get("passive", {}).has("wakes"))
+	if pool.is_empty():
+		return
+	var kind: String = pool[rng.randi_range(0, pool.size() - 1)]
+	var more: float = u.max_hp / unit_stat(u, "hp") # those who dig have more health than their kind
+	var n: int = R.HOUSES[kind].units
+	for i in n:
+		_bulk = u.get("bulk", 1.0) * R.entry(who, kind).get("might", R.HOUSES[kind].might) / R.HOUSES[kind].might
+		var y := _add_unit(kind, u.pos, u.rank, u.room)
+		_bulk = 1.0
+		y.max_hp = R.even(y.max_hp * more)
+		y.hp = y.max_hp
+		y.gone = true
+		for k: String in ["plot", "behind", "expires", "boon"]:
+			if u.has(k):
+				y[k] = u[k].duplicate() if u[k] is Dictionary else u[k]
+	if not u.has("expires"):
+		began += n - 1
+	events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos, "born": kind})
+
+
 # --- those who sleep below the land (`wakes`), and Blood Scent ---
 
 func open_tick() -> void:
@@ -127,6 +154,11 @@ func open_tick() -> void:
 		_lie_down()
 	_count_lost()
 	_rouse()
+
+
+## Whether a unit has a weapon, or will: an egg has.
+func _will_fight(u: Dictionary) -> bool:
+	return Auto.fights(u) or D.stats(u.kind).get("passive", {}).has("egg")
 
 
 func _sleeps(u: Dictionary) -> bool:
@@ -187,7 +219,7 @@ func _rouse() -> void:
 			_come_up(r.unit, r.pos)
 	if asleep.is_empty():
 		return
-	if not units.any(func(u: Dictionary) -> bool: return not u.has("expires") and Auto.fights(u)):
+	if not units.any(func(u: Dictionary) -> bool: return not u.has("expires") and _will_fight(u)):
 		rouse_all()
 	while not asleep.is_empty():
 		var w: Dictionary = D.stats(asleep[0].kind).passive.wakes
@@ -361,7 +393,7 @@ func stands() -> bool:
 func routed() -> bool:
 	if _routed_at != tick:
 		_routed_at = tick
-		_routed = not (units + taken + _below()).any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and Auto.fights(u))
+		_routed = not (units + taken + _below()).any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and _will_fight(u))
 	return _routed
 
 
@@ -386,7 +418,7 @@ static func hurts(kind: String) -> bool:
 	if not _hurts.has(kind):
 		var s := D.stats(kind)
 		var p: Dictionary = s.get("passive", {})
-		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or D.spells(s).any(func(a: Dictionary) -> bool: return HURTS.any(func(k: String) -> bool: return a.has(k))) or p.has("drones") or p.has("spawn") or p.has("sting")
+		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or D.spells(s).any(func(a: Dictionary) -> bool: return HURTS.any(func(k: String) -> bool: return a.has(k))) or p.has("drones") or p.has("spawn") or p.has("sting") or p.has("egg")
 	return _hurts[kind]
 
 

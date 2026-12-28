@@ -42,7 +42,7 @@ func check_info() -> void:
 	expect(R.HOUSES.keys().all(func(k: String) -> bool: return info.kinds.has(k)), "every house of the pool is known")
 	for k: String in info.kinds:
 		var e: Dictionary = info.kinds[k]
-		expect(R.HOUSES[e.base].tier == e.tier and e.price > 0 and e.sends > 0 and e.column in range(R.COLS) and e.stats.has("role"), "%s has all the lab asks for" % k)
+		expect(R.tier_of({}, e.base) == e.tier and e.price > 0 and e.sends > 0 and e.column in range(R.COLS) and e.stats.has("role"), "%s has all the lab asks for" % k)
 	expect(R.COMMANDERS.keys().all(func(w: String) -> bool: return w == info.plain or info.commanders.has(w)), "every commander too")
 	for k: String in ["COLS", "ROWS", "MERGE", "LEVELS", "WINS", "LIVES", "INCOME", "PRICE", "TIERS", "TIER_STEP", "TIER_ROUND", "TIER_SCOUT"]:
 		expect(info.rules.has(k), "the rules have %s; without it tools/lab/ needs a change" % k)
@@ -77,7 +77,7 @@ func check_fight() -> void:
 
 ## A town of nobody's: [kind, plot], where no kind is any of the pool.
 func town(list: Array) -> Dictionary:
-	var pool: Array = R.HOUSES.keys()
+	var pool: Array = R.SHARED.keys()
 	var houses: Array = []
 	for h: Array in list:
 		var kind: String = h[0] if h[0] != "" else pool[(h[1] * 7) % pool.size()]

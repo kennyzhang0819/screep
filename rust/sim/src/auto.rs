@@ -326,6 +326,27 @@ impl Side {
                 best
             }
             Spell::Nova | Spell::Fear => (self.near(c, u.pos, a.radius).len() as i64 >= some).then_some(u.pos),
+            Spell::Devour => {
+                let (mut best, mut most) = (None, 0.0);
+                for j in self.near(c, u.pos, reach) {
+                    if self.edible(c, i, a, j) && self.shades[j].hp > most {
+                        most = self.shades[j].hp;
+                        best = Some(self.shades[j].pos);
+                    }
+                }
+                best
+            }
+            Spell::Sew => {
+                // The toughest fighter gains the most from getting tougher.
+                let (mut best, mut most) = (None, 0.0);
+                for &v in self.units.iter().filter(|_| u.scraps >= a.max / 3) {
+                    if self.sewable(i, a, v) && self.stats(c.d, v).armed() && self.all[v].max_hp > most {
+                        most = self.all[v].max_hp;
+                        best = Some(self.all[v].pos);
+                    }
+                }
+                best
+            }
             Spell::Murk => self.shelter(c, i, reach, a.radius),
             Spell::Stasis => {
                 let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;

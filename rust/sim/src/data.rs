@@ -150,6 +150,8 @@ pub enum Spell {
     Meteor,
     Fear,
     Murk,
+    Devour,
+    Sew,
 }
 
 /// An ability. Which numbers mean anything depends on the spell; the others are 0.
@@ -186,6 +188,8 @@ pub struct Ability {
     pub soak: f64,
     pub armor: f64,
     pub cut: f64,
+    pub giant: f64,
+    pub size: f64,
     pub low: bool,   // what it does passes over those who fly
     pub hurts: bool, // it has a damage, or sets down who has
     pub young: Option<Brood>,
@@ -252,6 +256,8 @@ pub struct Kind {
     pub stun: f64,         // its blows daze for so long
     pub lash: Option<f64>, // degrees before it that a blow reaches
     pub dive: Option<f64>, // from how far off it dives at somebody
+    pub egg: Option<f64>,  // seconds until it hatches
+    pub scraps: Option<(f64, i64, i64)>, // radius, how many an armored one leaves, most
     pub wakes: Option<(f64, f64)>, // it sleeps until so much of the army is gone, and every further one so much later
     pub abilities: Vec<Ability>,
     pub mode: Option<Mode>,
@@ -488,6 +494,8 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "barrage" => (Spell::Barrage, &["cd", "reach", "radius", "dmg"]),
         "meteor" => (Spell::Meteor, &["cd", "reach", "radius", "dmg"]),
         "fear" => (Spell::Fear, &["cd", "radius", "time"]),
+        "devour" => (Spell::Devour, &["cd", "reach", "giant", "heal"]),
+        "sew" => (Spell::Sew, &["cd", "reach", "hp", "dmg", "max"]),
         "murk" => (Spell::Murk, &["cd", "reach", "radius", "cut", "time"]),
         "abduct" => (Spell::Abduct, &["cd", "reach"]),
         "timewarp" => (Spell::Timewarp, &["cd", "reach", "radius", "slow", "time"]),
@@ -553,6 +561,8 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         soak: a.num("soak", 0.0)?,
         armor: a.num("armor", 0.0)?,
         cut: a.num("cut", 0.0)?,
+        giant: a.num("giant", 0.0)?,
+        size: a.num("size", 0.0)?,
         young: match spell {
             Spell::Changeling => Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?),
             Spell::Sprout => Some(young(a.get("sows"), a.num("n", 0.0)?, 0.0, a.num("life", 0.0)?)?),
@@ -560,7 +570,8 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         },
         name,
     };
-    a.done(&[])?;
+    // What a Devourer learns from the dead of the squad run.
+    a.done(&["tricks"])?;
     Ok(out)
 }
 
@@ -644,6 +655,8 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         stun: d.num("stun", 0.0)?,
         lash: None,
         dive: None,
+        egg: None,
+        scraps: None,
         wakes: None,
         abilities: vec![],
         mode: None,
@@ -779,6 +792,14 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             k.sow = Some(young(x.get("kind"), x.must("max")?, 0.0, x.must("life")?)?);
             x.done(&[])?;
         }
+        if let Some(mut x) = p.part("egg", "egg.")? {
+            k.egg = Some(x.must("time")?);
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("scraps", "scraps.")? {
+            k.scraps = Some((x.must("radius")?, x.must("heavy")? as i64, x.must("max")? as i64));
+            x.done(&[])?;
+        }
         if let Some(mut x) = p.part("dive", "dive.")? {
             k.dive = Some(x.must("range")?);
             x.done(&[])?;
@@ -788,7 +809,8 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         p.done(&[])?;
     }
     d.done(LOOKS)?;
-    if k.speed <= 0.0 {
+    // A mirage of an egg has no name and no egg in it; nobody makes one.
+    if k.speed <= 0.0 && k.egg.is_none() && s.contains_key("name") {
         return Err("no legs".into());
     }
     Ok(k)
@@ -886,7 +908,7 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
             k.plain = i;
             k.fights = k.armed() || k.role != Role::Heal && there.as_ref().is_some_and(Kind::armed) || k.drones.is_some();
             k.casts = k.abilities.iter().any(|a| a.energy > 0.0);
-            k.hurts = k.fights || k.abilities.iter().any(|a| a.hurts) || k.spawn.is_some() || k.sting.is_some();
+            k.hurts = k.fights || k.abilities.iter().any(|a| a.hurts) || k.spawn.is_some() || k.sting.is_some() || k.egg.is_some();
             if let Some(mut t) = there {
                 (t.plain, t.fights, t.hurts, t.casts) = (i, k.fights, k.hurts, k.casts);
                 k.mode.as_mut().unwrap().kind = i + 1;
@@ -1127,6 +1149,7 @@ pub struct Post {
 
 pub struct Town {
     pub who: Who,
+    pub tier: i64, // that its shop has reached
     pub houses: Vec<Post>, // by plot
 }
 
@@ -1170,7 +1193,8 @@ impl Town {
             houses.push(Post { plot: plot as usize, makes: data.kind(kind)?, kind: kind.into(), level: level as i64, parts: parts as i64 });
         }
         houses.sort_by_key(|h| h.plot);
-        Ok(Town { who, houses })
+        let tier = t.get("tier").map_or(Some(data.shop.tiers as f64), Value::as_f64).ok_or("the tier of a town is no number")?.trunc() as i64;
+        Ok(Town { who, tier, houses })
     }
 
     pub fn at(&self, plot: usize) -> Option<&Post> {

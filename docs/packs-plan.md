@@ -1,6 +1,8 @@
 # Three packs: the plan
 
-A plan to read and change around. Nothing in it is built, and no number in it is balanced. Names in *italics* are my suggestions.
+A plan to read and change around. No number in it is balanced.
+
+**Built so far:** Beasts, all 30, for Brood Matron, Old Mole and the Stoker, with Blood Scent, the Titan, the limit of 120 units and the fast copy in Rust ([rounds.md](rounds.md#packs)). Names in *italics* are my suggestions.
 
 ## 1. In short
 

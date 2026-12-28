@@ -29,7 +29,7 @@ const INNER := {
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"holding": -1, "firm": 0.0}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
-const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "town", "events"]
+const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "town", "events", "_bulk"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
 const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
@@ -124,7 +124,10 @@ func check_word() -> void:
 func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 	var houses: Array = []
 	var plots := range(R.plots(R.COMMANDERS[who]))
+	var pool: Array = R.COMMANDERS[who].pool.keys()
 	for k: String in kinds:
+		if not k in pool: # not in his shop: somebody else
+			k = pool[rng.randi() % pool.size()]
 		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": k, "level": level})
 	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
 
@@ -142,7 +145,7 @@ func casters() -> Array:
 ## Everybody in the pool is ported.
 func check_strangers() -> void:
 	for k: String in R.HOUSES:
-		var c := Native.clash(town([k]), town(["guard"]), 1)
+		var c := Native.clash(town([k], R.COMMANDERS.keys().filter(func(w: String) -> bool: return R.COMMANDERS[w].pool.has(k))[0]), town(["guard"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [k, Native.why_so(c)])
 	for who: String in R.COMMANDERS:
 		var c := Native.clash(town(["guard"], who), town(["wolf"]), 1)
@@ -176,15 +179,19 @@ func check_fights(n: int) -> void:
 		if f >= n and missing.is_empty():
 			break
 		# Every house comes once before any comes twice.
-		var kinds := func() -> Array:
+		var kinds := func(who: String) -> Array:
 			var out: Array = []
 			for i in 5:
-				if pile.is_empty():
-					pile = R.HOUSES.keys()
-				out.append(pile.pop_at(rng.randi() % pile.size()))
+				var his: Array = pile.filter(func(k: String) -> bool: return R.COMMANDERS[who].pool.has(k))
+				if his.is_empty():
+					his = R.COMMANDERS[who].pool.keys()
+					pile.append_array(his)
+				out.append(his[rng.randi() % his.size()])
+				pile.erase(out[-1])
 			return out
-		var a := town(kinds.call(), WHO[f % WHO.size()])
-		var b := town(kinds.call(), WHO[rng.randi() % WHO.size()], 1 + f % 2)
+		var whos: Array = [WHO[f % WHO.size()], WHO[rng.randi() % WHO.size()]]
+		var a := town(kinds.call(whos[0]), whos[0])
+		var b := town(kinds.call(whos[1]), whos[1], 1 + f % 2)
 		if f % 3 == 1 or f >= n: # casters, and somebody for each of their abilities
 			a = town(casters() + [Home.who("blackout"), "bear", "guard", "rhino"], WHO[f % WHO.size()])
 			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], WHO[rng.randi() % WHO.size()], 1 + f % 2)
@@ -358,7 +365,7 @@ func _apart(game: Clash, ours: Clash, seen: Dictionary) -> String:
 			seen[e.type] = true
 		if g.shades.size() != o.shades.size():
 			return "side %d has %d stand-ins, %d in Rust" % [i, g.shades.size(), o.shades.size()]
-		for list: Array in [["unit", g.units, o.units], ["unit", g.taken, o.taken], ["stand-in", g.shades.values(), g.shades.keys().map(func(id: int) -> Dictionary: return o.shades.get(id, {}))], ["shot", g.shots, o.shots], ["stand-in", g.bugs, o.bugs], ["gun", g.turrets, o.turrets], ["shell", g.husks, o.husks], ["zone", g.zones, o.zones]]:
+		for list: Array in [["unit", g.units, o.units], ["unit", g.taken, o.taken], ["unit", g.asleep, o.asleep], ["riser", g.rising, o.rising], ["stand-in", g.shades.values(), g.shades.keys().map(func(id: int) -> Dictionary: return o.shades.get(id, {}))], ["shot", g.shots, o.shots], ["stand-in", g.bugs, o.bugs], ["gun", g.turrets, o.turrets], ["shell", g.husks, o.husks], ["zone", g.zones, o.zones]]:
 			if list[1].size() != list[2].size():
 				return "side %d has %d %ss, %d in Rust: %s, %s" % [i, list[1].size(), list[0], list[2].size(), list[1].map(_brief), list[2].map(_brief)]
 			for k in list[1].size():
@@ -366,7 +373,7 @@ func _apart(game: Clash, ours: Clash, seen: Dictionary) -> String:
 				if bad != "":
 					return "%s %d (%s) of side %d: %s" % [list[0], k, list[1][k].get("kind"), i, bad]
 		for p: Dictionary in g.get_property_list():
-			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0 or p.name in INNER_SIDE or p.name in ["units", "taken", "shades", "shots", "bugs", "turrets", "husks", "zones"]:
+			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0 or p.name in INNER_SIDE or p.name in ["units", "taken", "shades", "shots", "bugs", "turrets", "husks", "zones", "asleep", "rising"]:
 				continue
 			var theirs: Variant = g.get(p.name)
 			var mine: Variant = o.get(p.name)

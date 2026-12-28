@@ -58,6 +58,12 @@ func _initialize() -> void:
 		check_same()
 		check_shop_rules()
 		check_limit()
+		check_scent()
+		check_sleepers()
+		check_eggs()
+		check_scraps()
+		check_meals()
+		check_wasps()
 		check_fight_rules()
 		check_formation()
 		check_ends()
@@ -287,6 +293,243 @@ func check_limit() -> void:
 		expect(absf(all / (one * s._wants(h)) - 1.0) < 0.06 and there.all(func(u: Dictionary) -> bool: return fmod(u.max_hp, R.EVEN) == 0.0), "%s have the health of all of them, in fives (%s of %s)" % [h.kind, all, one * s._wants(h)])
 		expect(is_equal_approx(there[0].get("bulk", 1.0) * there.size(), s._wants(h)), "and their damage")
 	expect(s.began == R.LIMIT and s.lost == 0, "who was never sent is not missed")
+
+
+## Kills so many of a side's units, those of `kind` if one is named, and lets a tick or two pass.
+func fell(c: Clash, s: RefCounted, n: int, kind := "") -> void:
+	for u: Dictionary in s.units.filter(func(x: Dictionary) -> bool: return not x.has("expires") and (kind == "" or x.kind == kind)).slice(0, n):
+		s._hurt_squad(u, INF)
+	for i in 2:
+		c.step()
+
+
+## Nobody can hurt anybody for a while, so that a test says who dies.
+func calm(c: Clash) -> void:
+	for s: RefCounted in c.sides:
+		for u: Dictionary in s.units + s.asleep:
+			u.hp = 1e6
+			u.max_hp = 1e6
+
+
+func of_kind(s: RefCounted, kind: String) -> Dictionary:
+	return s.units.filter(func(u: Dictionary) -> bool: return u.kind == kind).front()
+
+
+## Blood Scent: a step for every tenth of the army that is gone, for those it is for and only in a pack that has it.
+func check_scent() -> void:
+	var rule: Dictionary = R.PACKS.beasts.scent
+	var foe := a_town("marshal", [[12, "watchpod"]])
+	var list := [[12, "wolf"], [13, "wolf"], [8, "bear"], [9, "bat"], [5, "quillback"], [6, "nurse"]]
+	var c := a_clash(a_town("mole", list), foe, 0.1)
+	var s: RefCounted = c.sides[0]
+	calm(c)
+	var n: int = s.began
+	expect(n == s.units.size() and s.scent == 0 and of_kind(s, "bear").aura_rate == 0.0, "nothing to smell while all are there")
+	for i in 6:
+		fell(c, s, ceili(n * (i + 1) / 10.0) - s.lost, "wolf")
+		var want := mini(s.lost * 10 / n, roundi(rule.most / rule.rate))
+		expect(s.scent == want and is_equal_approx(of_kind(s, "bear").aura_rate, want * rule.rate) and is_equal_approx(of_kind(s, "bat").aura_rate, want * rule.rate), "step %d for %d of %d gone (%s)" % [want, s.lost, n, of_kind(s, "bear").aura_rate])
+		expect(of_kind(s, "quillback").aura_rate == 0.0 and of_kind(s, "nurse").aura_rate == 0.0, "only for some")
+	expect(is_equal_approx(s.scented(), rule.most), "and no more than the most (%s)" % s.scented())
+	# With an aura it adds up, it does not multiply.
+	c = a_clash(a_town("mole", [[12, "wolf"], [13, "wolf"], [8, "bat"], [5, "nest"]]), foe, 0.1)
+	s = c.sides[0]
+	calm(c)
+	fell(c, s, ceili(s.began * 0.3), "wolf")
+	expect(is_equal_approx(of_kind(s, "bat").aura_rate, D.stats("nest").passive.aura.rate + s.scented()) and s.scented() > 0.2, "it adds to a Brood Nest's")
+	# The same bear for a commander with no pack.
+	c = a_clash(a_town("marshal", [[12, "wolf"], [13, "wolf"], [8, "bear"]]), foe, 0.1)
+	calm(c)
+	fell(c, c.sides[0], 12, "wolf")
+	expect(c.sides[0].scent == 0 and of_kind(c.sides[0], "bear").aura_rate == 0.0, "out of the shared shop nobody has it")
+	# Young, mirages and whoever is led astray.
+	c = a_clash(a_town("mole", [[12, "wolf"], [8, "bear"]]), foe, 0.1)
+	s = c.sides[0]
+	calm(c)
+	n = s.began
+	for i in 30:
+		var y: Dictionary = s._add_unit("wolf", Vector2(6, 6))
+		y.expires = 0.2
+		if i % 2 == 0:
+			y.form = D.sham("wolf")
+			y.sham = 2.0
+	c.step()
+	expect(s.began == n and s.lost == 0, "whoever comes only for a while is not one of the army")
+	for i in 12:
+		c.step()
+	expect(s.units.size() == n and s.lost == 0 and s.scent == 0, "and is not missed when it goes")
+	var gone: Array = s.units.filter(func(u: Dictionary) -> bool: return u.kind == "wolf").slice(0, 5)
+	for u: Dictionary in gone:
+		s.units = s.units.filter(func(x: Dictionary) -> bool: return x.id != u.id)
+		s._ids.erase(u.id)
+		s.taken.append(u)
+	c.step()
+	expect(s.lost == 0 and s.scent == 0, "who is led astray is not gone")
+	# Whoever gets up again is not either.
+	c = a_clash(a_town("stoker", [[12, "bear"], [13, "bear"], [8, "bat"]]), foe, 0.1)
+	s = c.sides[0]
+	calm(c)
+	fell(c, s, 4, "bear")
+	var most: int = s.scent
+	for i in int(R.COMMANDERS.stoker.husks.time * D.TICK_HZ) + 3:
+		c.step()
+	expect(most >= 3 and s.lost == 0 and s.scent == 0, "the Stoker's dead take it back when they get up (%d, %d)" % [most, s.scent])
+
+
+## A Titan lies under the land until half of the army is gone, then comes up behind the enemy.
+func check_sleepers() -> void:
+	var w: Dictionary = D.stats("titan").passive.wakes
+	var foe := a_town("marshal", [[12, "guard"], [13, "guard"], [8, "archer"], [4, "medic"]])
+	var c := a_clash(a_town("mole", [[12, "wolf"], [13, "wolf"], [6, "titan"], [5, "titan"]]), foe, 0.0)
+	var s: RefCounted = c.sides[0]
+	expect(s.units.size() == s.began and s.asleep.is_empty(), "while one builds he stands on his plot")
+	c.step()
+	calm(c)
+	var him: Dictionary = s.asleep[0]
+	expect(s.asleep.size() == 2 and not s.units.any(func(u: Dictionary) -> bool: return u.kind == "titan") and s.find(him.id).is_empty() and not c.sides[1].shades.has(him.id), "then he sleeps, and nobody finds him")
+	expect(c.sides[1].near(him.pos, 3.0).is_empty() and s.stands() and s._all().has(him), "but he is one of those who are left")
+	var hp: float = him.hp
+	for i in 60:
+		c.step()
+	expect(him.hp == hp and s.asleep.size() == 2, "nothing happens to him")
+	var half := ceili(s.began * w.at)
+	fell(c, s, half - 1 - s.lost, "wolf")
+	expect(s.rising.is_empty() and s.lost == half - 1, "one short of half he sleeps on")
+	fell(c, s, 1, "wolf")
+	expect(s.rising.size() == 1 and s.asleep.size() == 1 and s.woken == 1, "at half of the army he stirs, and the second does not")
+	var at: Vector2 = s.rising[0].pos
+	var last: float = c.sides[1].units.map(func(u: Dictionary) -> float: return u.pos.x).max()
+	expect(at.x > last and s._open_cell(Vector2i(at.floor())), "behind the last of the enemy (%s, %.1f)" % [at, last])
+	for i in int(R.RISE * D.TICK_HZ) + 2:
+		c.step()
+	expect(s.rising.is_empty() and s.units.has(him) and c.sides[1].shades.has(him.id) and him.pos.distance_to(at) < 1.5, "after a moment he is there, and can be fought")
+	fell(c, s, ceili(s.began * (w.at + w.later)) - s.lost, "wolf")
+	expect(s.woken == 2, "the next one comes a tenth of the army later")
+	# Everybody else falls at once.
+	c = a_clash(a_town("mole", [[12, "wolf"], [6, "titan"], [5, "titan"], [1, "nurse"]]), foe, 0.1)
+	s = c.sides[0]
+	for u: Dictionary in s.units:
+		s._hurt_squad(u, INF)
+	c.step()
+	c.step()
+	expect(not c.over() and not s.routed() and s.rising.size() == 2, "with nobody left he does not lose the fight, he comes, and all of them")
+	c.finish()
+	expect(s.woken == 2, "they were there")
+	# Nobody left who can fight.
+	c = a_clash(a_town("mole", [[12, "wolf"], [6, "titan"], [1, "nurse", 3]]), foe, 0.1)
+	s = c.sides[0]
+	fell(c, s, 10, "wolf")
+	expect(s.woken == 1, "healers alone do not let him sleep")
+	# Alone from the start, and against one of his own.
+	c = a_clash(a_town("mole", [[6, "titan"]]), a_town("mole", [[6, "titan"]]), 0.1)
+	expect(c.sides.all(func(x: RefCounted) -> bool: return x.woken == 1), "a town of nobody else has him at once")
+	c.finish()
+	expect(c.left() > 1.0, "and two of them do find each other")
+	# If neither side can hurt the other, he comes up before anybody counts.
+	c = a_clash(a_town("mole", [[12, "titan"], [6, "eagle"]]), a_town("mole", [[12, "moth"]]), 0.9)
+	expect(c.sides[0].woken == 0 and not c.sides[0].can_harm(c.sides[1]) and not c.sides[1].can_harm(c.sides[0]), "flyers that only hit the ground cannot hurt each other")
+	for i in 10:
+		c.step()
+	expect(c.sides[0].woken == 1 and not c.over(), "a stalemate wakes him")
+	# When the time is up he counts with the health he has.
+	c = a_clash(a_town("mole", [[12, "wolf"], [6, "titan"]]), foe, 0.1)
+	s = c.sides[0]
+	var share: float = s.army_share()
+	expect(is_equal_approx(share, 1.0) and s.asleep.size() == 1, "asleep he counts for the clock (%s)" % share)
+	expect(s.pace > D.stats("titan").speed or s.pace == s.ustats(s.units[0]).speed, "nobody marches at a sleeper's pace")
+
+
+## Eggs open into beasts of the tiers the town has reached.
+func check_eggs() -> void:
+	var foe := a_town("marshal", [[12, "watchpod"]])
+	var time: float = D.stats("brood_egg").passive.egg.time
+	var seen := {}
+	for tier in [1, 3, 5]:
+		for i in 12:
+			var t := a_town("mole", [[12, "brood_egg", 1 + i % 2], [13, "wolf"]])
+			t.tier = tier
+			var c := Clash.new()
+			c.open(t, foe, 100 * tier + i)
+			var s: RefCounted = c.sides[0]
+			var eggs: int = s.units.size() - R.units("wolf", 1)
+			for k in int(time * D.TICK_HZ) - 5:
+				c.step()
+			expect(s.units.filter(func(u: Dictionary) -> bool: return u.kind == "brood_egg").size() == eggs, "an egg lies still at first")
+			for k in 10:
+				c.step()
+			var born: Array = s.units.filter(func(u: Dictionary) -> bool: return u.get("plot", -1) == 12 and not u.has("expires"))
+			expect(not born.is_empty() and born.all(func(u: Dictionary) -> bool: return R.COMMANDERS.mole.pool[u.kind] <= tier and u.rank == 1 + i % 2 and not u.kind in ["brood_egg", "titan", "gazer"]), "then beasts of no more than tier %d come out (%s)" % [tier, born.map(func(u: Dictionary) -> String: return u.kind)])
+			expect(s.lost == 0 and s.began == s.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).size(), "who are of the army as anybody")
+			for u: Dictionary in born:
+				seen[u.kind] = R.COMMANDERS.mole.pool[u.kind]
+	expect(seen.size() > 10 and 5 in seen.values(), "all sorts of them (%s)" % [seen.keys()])
+	var dug: Array = a_clash(a_town("mole", [[1, "brood_egg"], [13, "wolf"]]), a_town("marshal", [[1, "medic"]]), time + 0.5).sides[0].units.filter(func(u: Dictionary) -> bool: return u.get("plot", -1) == 1)
+	expect(not dug.is_empty() and dug.all(func(u: Dictionary) -> bool: return is_equal_approx(u.boon.dmg, R.COMMANDERS.mole.digs)), "what the egg was given they have too")
+
+
+## A Flesh Tailor sews her own dead onto the toughest unit there is, and not those of the enemy or the young.
+func check_scraps() -> void:
+	var a: Dictionary = D.spell(D.stats("flesh_tailor"), "sew")
+	var p: Dictionary = D.stats("flesh_tailor").passive.scraps
+	var c := a_clash(a_town("mole", [[12, "wolf"], [13, "bear"], [8, "flesh_tailor"]]), a_town("marshal", [[4, "watchpod"], [5, "conscript"]]), 0.1)
+	var s: RefCounted = c.sides[0]
+	calm(c)
+	for u: Dictionary in s.units:
+		u.pos = Vector2(14, 9) + Vector2.from_angle(u.id) * 1.5
+	var her := of_kind(s, "flesh_tailor")
+	for u: Dictionary in c.sides[1].units.filter(func(x: Dictionary) -> bool: return x.kind == "conscript"):
+		u.pos = her.pos
+		c.sides[1]._hurt_squad(u, INF)
+	var y: Dictionary = s._add_unit("bear", her.pos)
+	y.expires = 0.01
+	c.step()
+	expect(her.get("scraps", 0) == 0, "she takes nothing from the enemy, nor from who was there for a while")
+	var bears: Array = s.units.filter(func(u: Dictionary) -> bool: return u.kind == "bear")
+	s._hurt_squad(bears[0], INF)
+	s._hurt_squad(of_kind(s, "wolf"), INF)
+	s._reap()
+	expect(her.scraps == 1 + int(p.heavy), "but from her own side, more from an armored one (%s)" % her.scraps)
+	her.scraps = int(a.max)
+	bears[1].max_hp = 2e6
+	var was: float = bears[1].max_hp
+	var hit: float = s.unit_stat(bears[1], "dmg")
+	for i in 40:
+		c.step()
+	expect(bears[1].get("sewn", 0) >= int(a.max) and is_equal_approx(bears[1].max_hp, was + a.hp * a.max) and is_equal_approx(s.unit_stat(bears[1], "dmg"), hit * (1.0 + a.dmg * a.max)), "the toughest gets more health and damage for it")
+	expect(bears[2].get("sewn", 0) == 0 or s.units.filter(func(u: Dictionary) -> bool: return u.kind == "flesh_tailor").size() > 1, "and nobody else does")
+
+
+## A Devourer eats who is light, and who is armored once he is badly hurt: whole, so nothing of him is left.
+func check_meals() -> void:
+	var a: Dictionary = D.spell(D.stats("devourer"), "devour")
+	var c := a_clash(a_town("mole", [[12, "devourer"]]), a_town("stoker", [[12, "bear"]]), 0.1)
+	var s: RefCounted = c.sides[0]
+	var t: RefCounted = c.sides[1]
+	calm(c)
+	var him: Dictionary = s.units[0]
+	s.units = [him]
+	var bear: Dictionary = t.units[0]
+	for i in 3:
+		t.units[i].pos = him.pos + Vector2(1.6 + i, 0)
+	him.hp = him.max_hp / 2.0
+	for i in 20:
+		c.step()
+	expect(t.units.size() == 3, "a healthy bear is too much")
+	bear.hp = bear.max_hp * a.giant * 0.9
+	var had: float = him.hp
+	c.sides[0].events.clear()
+	for i in 12:
+		c.step()
+	expect(t.units.size() == 2 and not bear in t.units and s.events.any(func(e: Dictionary) -> bool: return e.type == "swallow"), "a badly hurt one goes down")
+	expect(t.husks.is_empty() and him.hp > had, "body and all: the Stoker gets no shell, and he heals")
+	expect(t.lost == 1, "and is missed")
+
+
+## Dart Wasps with nobody left to dive at take whoever there is, or a fight would never end.
+func check_wasps() -> void:
+	var c := a_clash(a_town("mole", [[12, "dart_wasp"], [13, "dart_wasp"]]), a_town("mole", [[12, "wolf"]]), 0.1)
+	c.finish()
+	expect(c.left() > R.FIGHT / 2.0, "wasps against wolves do not wait for the clock (%.0f s left)" % c.left())
 
 
 func check_plots() -> void:

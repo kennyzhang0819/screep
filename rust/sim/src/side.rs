@@ -88,6 +88,7 @@ pub struct Side {
     pub began: i64, // units the army began with
     pub lost: i64,  // how many of them are gone
     pub woken: i64,
+    pub tier: i64,
     pub scent: i64, // steps of Blood Scent
     pub events: Vec<Event>,
     pub record: bool, // whether events are kept
@@ -151,6 +152,7 @@ impl Side {
             lost: 0,
             woken: 0,
             scent: 0,
+            tier: 1,
             events: vec![],
             record: false,
             rng: Rng::new(game_seed.wrapping_mul(2).wrapping_add(seat as u64)),
@@ -294,6 +296,12 @@ impl Side {
             sham: None,
             seen: None,
             copied_to: -1,
+            warm: 0.0,
+            scraps: 0,
+            sewn: 0,
+            size: 1.0,
+            tough: 0.0,
+            eaten: false,
             murk: 0.0,
             murk_until: -1,
             drain: 0.0,
@@ -354,13 +362,14 @@ impl Side {
             self.send(d, land, town, against, h.plot, want, n);
         }
         self.began = self.units.len() as i64;
+        self.tier = town.tier;
         let ahead = self.ahead.x as f64;
         let front = self.units.iter().fold(-INF, |x, &i| maxf(x, self.all[i].pos.x as f64 * ahead));
         for &i in &self.units {
             let u = &mut self.all[i];
             self.whole += u.max_hp;
             u.behind = (front - u.pos.x as f64 * ahead) * self.r.DEEP / self.r.PLOT;
-            if d.kinds[u.kind].wakes.is_none() {
+            if d.kinds[u.kind].speed > 0.0 && d.kinds[u.kind].wakes.is_none() {
                 self.pace = minf(self.pace, d.kinds[u.kind].speed);
             }
         }
@@ -492,7 +501,7 @@ impl Side {
         if self.asleep.is_empty() {
             return;
         }
-        if !self.units.iter().any(|&i| self.all[i].expires.is_none() && d.kinds[self.all[i].kind].fights) {
+        if !self.units.iter().any(|&i| self.all[i].expires.is_none() && will_fight(&d.kinds[self.all[i].kind])) {
             self.rouse_all(d, land, other);
         }
         while let Some(&i) = self.asleep.first() {
@@ -557,7 +566,7 @@ impl Side {
         if self.routed.0 != self.tick {
             let armed = self.units.iter().chain(&self.taken).chain(&self.asleep).copied().chain(self.rising.iter().map(|r| r.body)).any(|i| {
                 let u = &self.all[i];
-                u.hp > 0.0 && u.expires.is_none() && d.kinds[u.kind].fights
+                u.hp > 0.0 && u.expires.is_none() && will_fight(&d.kinds[u.kind])
             });
             self.routed = (self.tick, !armed);
         }
@@ -1180,6 +1189,9 @@ impl Side {
 
     pub fn reap(&mut self, d: &Data, land: &Land) {
         let down: Vec<usize> = self.units.iter().copied().filter(|&i| self.all[i].hp <= 0.0).collect();
+        for &i in &down {
+            self.scrap(d, i);
+        }
         for b in &mut self.shades {
             b.known = false;
         }
@@ -1219,10 +1231,31 @@ impl Side {
         let Some(e) = &self.who.husks else { return };
         let u = &self.all[i];
         let k = &d.kinds[u.kind];
-        if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || e.light.is_some_and(|l| l != k.light) {
+        if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || u.eaten || e.light.is_some_and(|l| l != k.light) {
             return;
         }
         self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, t: e.time });
+    }
+
+    /// What is left of one of ours is taken up by those near who sew.
+    fn scrap(&mut self, d: &Data, i: usize) {
+        let x = &self.all[i];
+        if x.expires.is_some() || x.eaten {
+            return;
+        }
+        let (at, light) = (x.pos, d.kinds[x.kind].light);
+        for n in 0..self.units.len() {
+            let v = self.units[n];
+            let Some((radius, heavy, max)) = self.stats(d, v).scraps else { continue };
+            let u = &mut self.all[v];
+            if u.hp <= 0.0 || u.scraps >= max || u.pos.distance_to(at) > radius {
+                continue;
+            }
+            let more = if light { 1 } else { heavy };
+            u.scraps = (u.scraps + more).min(max);
+            let (id, kind) = (u.id, u.kind);
+            tell!(self, "scrap", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "n" => Val::Id(more));
+        }
     }
 
     pub fn forget(&mut self, other: &Side) {
@@ -1281,6 +1314,11 @@ impl Side {
             })
             || self.turrets.iter().any(|&i| d.kinds[self.all[i].kind].name == "autogun")
     }
+}
+
+/// Whether a unit has a weapon, or will: an egg has.
+fn will_fight(k: &Kind) -> bool {
+    k.fights || k.egg.is_some()
 }
 
 /// D.WINDUP

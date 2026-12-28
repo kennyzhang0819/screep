@@ -183,7 +183,7 @@ Parts of the engine they brought:
 | `longneck` | Longneck | beasts | light, 24 | plain stats |
 | `whip_worm` | Whip Worm | beasts | heavy, 28 | E `latch` |
 | `dart_wasp` | Dart Wasp | beasts | light, 14 | `dive`, `charge` |
-| `brood_egg` | Brood Egg | beasts | light, 16 | `egg` |
+| `brood_egg` | Brood Egg | beasts | heavy, 16 | `egg` |
 | `plague_grub` | Plague Grub | beasts | light, 20 | Q `murk` |
 | `tunnel_worm` | Tunnel Worm | beasts | heavy, 34 | Q `bore`, `maw` |
 | `devourer` | Devourer | beasts | heavy, 28 | Q `devour` |
@@ -209,6 +209,8 @@ Parts of the engine they brought:
 | `last_bell` | Last Bell | specials | heavy, 26 | Q `last_toll` |
 | `lodestone` | Lodestone | specials | heavy, 26 | `lodestone` |
 | `fate_die` | Fate Die | specials | light, 18 | `fate` |
+
+**In rounds** ([rounds.md](../rounds.md#packs)) some of them do it otherwise, told by `"rival" in sim`: an egg hatches by the pack of its commander (`hatch_out` in `sim/clash_side.gd`), a Flesh Tailor gathers from her own dead (`gather`), a Devourer eats the other side's body and copies nothing, and Dart Wasps take anybody once there is nobody left to dive at. `wakes` {at, later} (Titan) is a trait only rounds know: he sleeps under the land until so much of the army is gone.
 
 ## What a kit's tick is for
 

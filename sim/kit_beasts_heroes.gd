@@ -129,7 +129,7 @@ static func felled(sim: RefCounted, b: Dictionary) -> void:
 	var bd := INF
 	for u: Dictionary in sim.units:
 		var kind: String = u.kind
-		if u.hp <= 0.0 or kind != "flesh_tailor" and kind != "husk_shepherd":
+		if u.hp <= 0.0 or kind != "flesh_tailor" and kind != "husk_shepherd" or "rival" in sim and kind == "flesh_tailor": # there it gathers its own (`gather`)
 			continue
 		var p: Dictionary = sim.ustats(u).passive
 		var d: float = u.pos.distance_to(b.pos)
@@ -148,8 +148,23 @@ static func felled(sim: RefCounted, b: Dictionary) -> void:
 		husk.blast = {"radius": h.blast, "dmg": h.dmg * sim.rank_power(herder) * (1.0 + sim.buffs.dmg)}
 
 
+## A match's Flesh Tailors take up what is left of one of their own side, but nothing of who was there only for a while, or was eaten.
+static func gather(sim: RefCounted, x: Dictionary) -> void:
+	if x.has("expires") or x.has("eaten"):
+		return
+	for u: Dictionary in sim.units:
+		var p: Dictionary = sim.ustats(u).get("passive", {}).get("scraps", {})
+		if p.is_empty() or u.hp <= 0.0 or u.get("scraps", 0) >= int(p.max) or u.pos.distance_to(x.pos) > p.radius:
+			continue
+		var n: int = int(p.heavy) if D.stats(x.kind).weight == "heavy" else 1
+		u.scraps = mini(u.get("scraps", 0) + n, int(p.max))
+		sim.events.append({"type": "scrap", "id": u.id, "kind": u.kind, "pos": x.pos, "n": n})
+
+
 ## A unit out of health. True when it lives on (its `hp` must then be above 0).
 static func fallen(sim: RefCounted, u: Dictionary) -> bool:
+	if "rival" in sim:
+		gather(sim, u)
 	if u.has("blast"):
 		sim.zones.append({"kind": "husk", "pos": u.pos, "radius": u.blast.radius, "dmg": u.blast.dmg, "t": 0.02, "stun": 0.0})
 	return false
@@ -169,7 +184,7 @@ static func advise(sim: RefCounted, u: Dictionary, a: Dictionary) -> Dictionary:
 			var best := {}
 			for b: Dictionary in sim.near(u.pos, a.reach):
 				if sim.can_take(u, a, b):
-					var worth: float = TASTE.get(b.kind, 1.0) * 60.0 + minf(b.hp, 400.0)
+					var worth: float = b.hp if "rival" in sim else TASTE.get(b.kind, 1.0) * 60.0 + minf(b.hp, 400.0)
 					if worth > best.get("worth", 0.0):
 						best = {"at": b.pos, "worth": worth}
 			return best
@@ -213,10 +228,14 @@ static func _morsel(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) 
 
 ## The zombie is gone, body and all: it neither bursts nor can be raised.
 static func _swallow(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary) -> void:
-	sim.bugs.erase(b)
-	sim._ids.erase(b.id)
 	b.hp = 0.0
-	sim.kills += 1
+	if b.has("body"): # one of the other side's: his own side takes him off the land
+		b.body.hp = -INF # nothing that heals in this tick brings him back
+		b.body.eaten = true
+	else:
+		sim.bugs.erase(b)
+		sim._ids.erase(b.id)
+		sim.kills += 1
 	sim.events.append({"type": "swallow", "id": u.id, "kind": u.kind, "pos": b.pos, "to": u.pos, "bug": b.kind, "look": b.look})
 	u.hp = minf(u.max_hp, u.hp + a.heal * sim.rank_power(u))
 	if u.has("trick"):

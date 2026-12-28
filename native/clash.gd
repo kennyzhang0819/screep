@@ -133,6 +133,7 @@ func _bodies(i: int) -> bool:
 	s.lost = stands[5]
 	s.woken = stands[6]
 	s.scent = stands[7]
+	s.began = stands[8]
 	s.events.append_array(core.events(i))
 	return moved
 
