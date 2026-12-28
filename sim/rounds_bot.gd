@@ -136,13 +136,18 @@ static func town_of(round: int, game_seed: int) -> Dictionary:
 
 ## Raises houses, the lowest first, until the town has cost `copper` or all are of the highest level.
 static func _grow(t: Dictionary, copper: int, merge: int, rng: RandomNumberGenerator) -> void:
-	var cost := func(level: int) -> int: return R.PRICE * int(pow(merge, level - 1))
-	var spent: int = t.houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + cost.call(h.level), 0)
+	var spent: int = t.houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + _cost(h, merge), 0)
 	while spent < copper:
 		var least: int = t.houses.map(func(h: Dictionary) -> int: return h.level).min()
 		if least >= R.LEVELS:
 			return
 		var low: Array = t.houses.filter(func(h: Dictionary) -> bool: return h.level == least)
 		var h: Dictionary = low[rng.randi_range(0, low.size() - 1)]
+		spent -= _cost(h, merge)
 		h.level += 1
-		spent += cost.call(h.level) - cost.call(h.level - 1)
+		h.parts = 1
+		spent += _cost(h, merge)
+
+
+static func _cost(h: Dictionary, merge: int) -> int:
+	return R.PRICE * int(pow(merge, h.level - 1)) * h.parts
