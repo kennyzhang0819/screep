@@ -450,7 +450,7 @@ func _boom(e: Dictionary) -> bool:
 func _cast(e: Dictionary) -> void:
 	match e.ability:
 		"mend":
-			var a: Dictionary = D.stats(e.kind).get("ability", {})
+			var a: Dictionary = D.spell(D.stats(e.kind), e.ability)
 			var r: float = a.get("radius", 3.0)
 			var col := heal_tone(e.kind)
 			for u: Dictionary in v.sim.units:
@@ -459,7 +459,7 @@ func _cast(e: Dictionary) -> void:
 						_cross(v.px(v._unit_drawn(u)) + Vector2(randf_range(-10, 10), randf_range(-12, 4)), col, randf() * 0.2)
 			v.fx.add("dots", v.px(e.pos), 0.6, {"col": col, "n": 14, "reach": r * TILE, "r": 2.0})
 		"quake":
-			var r: float = D.stats(e.kind).get("ability", {}).get("radius", 2.5) * TILE
+			var r: float = D.spell(D.stats(e.kind), e.ability).get("radius", 2.5) * TILE
 			stomp(v.px(e.pos) + Vector2(0, TILE * 0.3), r, 0.55)
 
 

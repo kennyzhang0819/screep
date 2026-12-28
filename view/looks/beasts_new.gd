@@ -3,4 +3,5 @@ extends RefCounted
 const LOOK := {
 	"puffer": {"dust": "gold", "star": "gold", "pop": "gold", "splash": "gold", "burst": "gold"},
 	"sporecap": {"dust": "pink", "star": "pink", "pop": "pink", "burst": "pink"},
+	"sporeling": {"sheet": "shot_beasts", "shot": "bile", "dust": "pink", "star": "pink", "pop": "pink"},
 }

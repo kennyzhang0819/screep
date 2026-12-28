@@ -3,6 +3,7 @@ extends RefCounted
 
 const D := preload("res://sim/squad_defs.gd")
 const Auto := preload("res://sim/mission_auto.gd")
+const Sprites := preload("res://view/sprites.gd")
 
 ## The commander on screen, for his own words: `says` (kind -> sentence), `calls` (ability -> name).
 static var who := {}
@@ -16,7 +17,8 @@ static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm
 	"hop": "Seed Hop", "stim": "Battle Brew", "storm": "Rot Rain", "dominate": "Puppet Strings", "copy": "Grow Double", "dig": "Deep Dig", "shield": "Ward Circle", "fear": "Gobble", "unload": "Unload", "tunnel": "Tunnel",
 	"cloak": "Smoke Veil", "yamato": "Sun Cannon", "nuke": "Doomfall", "land": "Walker Form", "defend": "Kill Circle", "fungus": "Root Rot", "changeling": "Send Impostor",
 	"abduct": "Tongue Snare", "shade": "Afterimage", "nova_ball": "Rolling Sun", "lift": "Updraft", "align": "Burning Focus", "stasis": "Frost Trap", "phase": "Root Gate",
-	"watch": "Wide Eye", "timewarp": "Heavy Air"})
+	"watch": "Wide Eye", "timewarp": "Heavy Air", "leash": "Mind Leash", "sprout": "Spore Brood", "deadeye": "Deadeye", "blackout": "Blackout", "backfire": "Backfire", "haze": "Choking Haze",
+	"cling": "Clinging Swarm", "jam": "Shutdown", "corrode": "Rust Rocket", "mirage": "Mirage", "reveal": "Spotlight"})
 const NAMES_BY_PACK := {"hop:humans": "Jet Leap"} # where one ability has another name in one pack
 
 ## What each ability and mode does. Plain paths read the ability itself, `mode:` the unit in its mode.
@@ -54,7 +56,27 @@ static var ABILITY := _with("text", {
 	"phase": "Immobile. Units for its room arrive within {mode:passive.warp.radius} tiles.",
 	"watch": "Immobile. Enemies within {mode:passive.sight.radius} tiles take +{mode:passive.sight.more%} damage.",
 	"timewarp": "Slows enemies within {radius} tiles by {slow%} for {time} s.",
+	"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies.",
+	"sprout": "Spawns {n} shooters next to an enemy for {life} s: {sows:dmg!} damage, {sows:rate} attacks/s, {sows:range} range. {reach} range.",
+	"deadeye": "{dmg} damage to one enemy after {charge} s. Lost if the caster is stunned or loses {nerve%} health. {reach} range.",
+	"blackout": "Enemies within {radius} tiles: -{soak} shield, -{drain} energy. {reach} range.",
+	"backfire": "Removes all energy of an enemy: {dmg} damage per energy. {reach} range.",
+	"haze": "Ground units within {radius} tiles: {range} range for {time} s. {reach} range.",
+	"cling": "Sticks to a flyer: {dmg} damage over {time} s to flyers within {radius} tiles. Does not stack. {reach} range.",
+	"jam": "Shuts down an armored enemy for {time} s: cannot move, attack or cast. {reach} range.",
+	"corrode": "Enemies within {radius} tiles: -{armor} armor for {time} s. {reach} range.",
+	"mirage": "Makes {n} mirages of an ally for {time} s: {hp%} health, no damage, {more}x damage taken. {reach} range.",
+	"reveal": "Enemies within {radius} tiles: +{more%} damage taken for {time} s, cannot be invisible. {reach} range.",
 })
+## What an ability is for, in a few words without numbers: how the shop tells a unit that has a list of them.
+const ROLE := {
+	"fungus": "Roots groups.", "leash": "Takes control of a strong enemy.", "sprout": "Spawns shooters.", "nuke": "Calls strikes on groups.", "deadeye": "Snipes strong enemies.", "blackout": "Removes shields and energy.",
+	"storm": "Rains poison on groups.", "backfire": "Turns the energy of enemy casters against them.", "abduct": "Pulls enemies out of their line.", "haze": "Blinds ground units.", "cling": "Poisons flyers.",
+	"build": "Drops auto-guns.", "jam": "Shuts down an armored enemy.", "corrode": "Removes armor.", "rampart": "Grows walls.", "mirage": "Makes mirages of an ally.", "stasis": "Freezes groups with traps.", "reveal": "Exposes enemies.",
+	"yamato": "Destroys a single strong enemy.", "cloak": "Turns invisible.", "timewarp": "Slows groups.", "nova": "Stuns enemies around it.", "quake": "Stuns enemies around it.", "changeling": "Sends out a spy.",
+	"nova_ball": "Explodes in groups.", "lift": "Lifts an enemy.", "align": "Focuses on armored enemies.", "barrage": "Fires rockets at groups.", "hop": "Leaps back when hurt.", "shade": "Teleports.",
+	"stim": "Speeds up its attacks.", "mend": "Heals groups of allies.",
+}
 ## What players read for a unit's `weight`.
 const WEIGHTS := {"light": "light", "heavy": "armored"}
 const TURRET := {
@@ -85,6 +107,18 @@ static func _with(what: String, known: Dictionary) -> Dictionary:
 static var _hole: RegEx
 static var _one: RegEx
 static var _an: RegEx
+
+
+## What a unit is for: `base`, and what each ability of its list does.
+static func says(kind: String, base: String) -> String:
+	var s := D.stats(kind)
+	return " ".join([base] + s.get("abilities", []).map(func(a: Dictionary) -> String: return ROLE.get(a.name, "")))
+
+
+## The picture of an ability; the gun of a builder has its own.
+static func ability_icon(a: Dictionary) -> String:
+	var icon := "icon_" + ("stew" if a.get("turret", "") == "stew" else a.name as String)
+	return icon if Sprites.pixel(icon) != null else "icon_nova"
 
 
 static func ability_name(id: String, kind: String) -> String:
@@ -154,6 +188,8 @@ static func _root(from: String, s: Dictionary, moded: Dictionary) -> Dictionary:
 			return GAME
 		"turret":
 			return D.TURRETS.get(s.get("turret", s.get("ability", {}).get("turret", "")), {})
+		"sows":
+			return D.UNITS.get(s.get("sows", ""), {})
 	return D.UNITS.get(from, {})
 
 

@@ -38,7 +38,7 @@ const RAYS := {
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
 
-const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd")]
+const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd")]
 
 var v: Node2D:
 	set(to):
@@ -240,7 +240,7 @@ func _cast(e: Dictionary, at: Vector2) -> bool:
 				return true
 	if not Rich.on:
 		return false
-	var a: Dictionary = D.stats(e.kind).get("ability", {})
+	var a: Dictionary = D.spell(D.stats(e.kind), e.ability)
 	match e.ability:
 		"cloak":
 			v.atk._fxs("pop", at - Vector2(0, 10 * T * high(v.sim.find(e.id))) if not v.sim.find(e.id).is_empty() else at, 0.26, {"name": "cyan"})

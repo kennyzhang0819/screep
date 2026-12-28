@@ -70,7 +70,7 @@ func event(e: Dictionary) -> bool:
 					if Rich.on:
 						v.atk.star(v.px(e.from) - Vector2(0, 8 * T), "leaf", true)
 						v.atk.dust(at, "leaf", 26, 260.0, {"life": 0.7, "drag": 4.0})
-					v.fx.ring(at, PALE, 8.0, D.stats(e.kind).ability.radius * TILE, 0.35, 3.0)
+					v.fx.ring(at, PALE, 8.0, D.spell(D.stats(e.kind), e.ability).radius * TILE, 0.35, 3.0)
 					return true
 				"twine":
 					return true # the event of that name shows it

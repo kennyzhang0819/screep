@@ -304,9 +304,220 @@ def timewarp(f):  # a clock face melting out of its rim
     ], "steel", "cyan", "gold", "purple")
 
 
+def leash(f):  # a crossbar, and somebody hanging in its strings
+    f.g(1, 1, [
+        ".dddddddddddd.",
+        ".c.c......c.c.",
+        "...c......c...",
+        "...d......d...",
+        "...c.2332.c...",
+        "...d233443d...",
+        "...c334443c...",
+        "..22eW33We22..",
+        "..23e#33#e32..",
+        "..2.333333.2..",
+        "....2#W#W2....",
+        "...c.2222.c...",
+        "...d......d...",
+        "..ee......ee..",
+    ], "rot", "coral", "gold")
+
+
+def sprout(f):  # three caps come up at once
+    f.g(1, 1, [
+        ".....bccb.....",
+        "...bcdhddcb...",
+        "..bccddddhcb..",
+        "..bbcccccbbb..",
+        "....#nnm#.....",
+        ".bb..nom..bb..",
+        "bcdcbnnmbcdcb.",
+        "cdhdcb.bcdhdcb",
+        "bccccb.bccccbb",
+        ".#nm#...#nm#..",
+        "..nm.....nm...",
+        ".lnm.l..lnm.l.",
+        "..l..l...l..l.",
+        "..............",
+    ], "rot", "coral", "gold", "bone")
+
+
+def deadeye(f):  # a sight closed on one red eye
+    f.g(1, 1, [
+        "......jj......",
+        "......ii......",
+        "...hiiiiiih...",
+        "..hi......ih..",
+        "..i...cc...i..",
+        "..i..cddc..i..",
+        "jii.cdeWdc.iij",
+        "jii.cdeedc.iij",
+        "..i..cddc..i..",
+        "..i...cc...i..",
+        "..hi......ih..",
+        "...hiiiiiih...",
+        "......ii......",
+        "......jj......",
+    ], "steel", "red", "gold")
+
+
+def blackout(f):  # a ring of light with the current gone out of it
+    f.g(1, 1, [
+        ".....jiii.....",
+        "...jihhhhii...",
+        "..ih......hi..",
+        ".ih...de...hi.",
+        ".h...de.....h.",
+        "ih..de......hi",
+        "h..deeee.....h",
+        "h....de..b...h",
+        "ih..de..b.b.hi",
+        ".h.de..b...bh.",
+        ".ih......b.hi.",
+        "..ih......hi..",
+        "...ghhhhhhg...",
+        ".....gggg.....",
+    ], "steel", "cyan", "purple")
+
+
+def backfire(f):  # a head with its own spark going off inside
+    f.g(1, 1, [
+        "..e...d....e..",
+        "...d..e..d....",
+        "....233332..d.",
+        ".d.23344432...",
+        "..2334deW432.e",
+        "..23.deW4443..",
+        "e.23deWWe443.d",
+        "..233.eWd443..",
+        "..2W#3eW#W3...",
+        "..2##3d3##3.e.",
+        "...233d332....",
+        "....2#W#2..d..",
+        ".d...222......",
+        "...e.....e....",
+    ], "purple", "ember", "gold")
+
+
+def haze(f):  # a cloud with its eyes shut
+    f.g(1, 1, [
+        "....kllllk....",
+        "..klmmmmmmlk..",
+        ".klmnnnnnnmlk.",
+        "klmnnnnnnnnmlk",
+        "lmnnnnnnnnnnml",
+        "lm#nn#nn#nn#ml",
+        "lmn##nnnn##nml",
+        "klmnnnnnnnnmlk",
+        ".klmn####nmlk.",
+        "k.klmmmmmmlk.k",
+        ".l..kllllk..l.",
+        "..mm......mm..",
+        "l....mmmm....l",
+        "..ll......ll..",
+    ], "steel", "cyan", "gold", "smoke")
+
+
+def cling(f):  # wings with burning pods hung on them
+    f.g(1, 1, [
+        "2............2",
+        "32...2332...23",
+        "432.234432.234",
+        "44322344322344",
+        ".4443dd4434dd.",
+        "..43deed3deed.",
+        "...3deWd3dWed.",
+        "....dccd.dccd.",
+        "..dd..2332.b..",
+        ".deed..22.b...",
+        ".dWed.b...dd..",
+        ".dccd..b.deed.",
+        "..b...b..dWed.",
+        ".b.......dccd.",
+    ], "steel", "leaf", "gold")
+
+
+def jam(f):  # an iron eye, bound crosswise
+    f.g(1, 1, [
+        "..dd......dd..",
+        ".d..d....d..d.",
+        ".d...dddd...d.",
+        "..d.233332.d..",
+        "...23444432...",
+        "..2344##4432..",
+        "dd234#ih#432dd",
+        "dd234#hh#432dd",
+        "..2344##4432..",
+        "...23444432...",
+        "..d.233332.d..",
+        ".d...dddd...d.",
+        ".d..d....d..d.",
+        "..dd......dd..",
+    ], "steel", "cyan", "red")
+
+
+def corrode(f):  # a plate with a hole eaten through it
+    f.g(1, 1, [
+        "hiiiijjjjiiiih",
+        "h233344443332h",
+        "h23334cc43332h",
+        "h2334cddc4332h",
+        "h233cdeedc332h",
+        "h23cdeWWedc32h",
+        "h23cdeWWed432h",
+        ".h23cdeedc32h.",
+        ".h234cddc432h.",
+        "..h23ccb432h..",
+        "..h2b3c332bh..",
+        "...hb.d32ch...",
+        "....c..2.d....",
+        ".......c......",
+    ], "steel", "leaf", "gold")
+
+
+def mirage(f):  # somebody, and what he only seems to have beside him
+    f.g(1, 1, [
+        "....233.......",
+        "...23443..hi..",
+        "...2W4W.hihi..",
+        "...23443hihi..",
+        "....233.hihi..",
+        "..2344432.hi..",
+        ".234444432hih.",
+        ".23444443.hihi",
+        "..2344432hihih",
+        "..2344432hihi.",
+        "...23443.hih..",
+        "...23.32.h.h..",
+        "..233.332h.hh.",
+        "..............",
+    ], "pink", "gold", "cyan")
+
+
+def reveal(f):  # a lamp, and what it finds
+    f.g(1, 1, [
+        ".2332.........",
+        "23443ee.......",
+        "2344deeee.....",
+        "2333deeeeee...",
+        ".22cddeeeeeee.",
+        "...cdddeeeeeee",
+        "..ccdddhhheeee",
+        "..cdddhWWWheee",
+        ".ccddhWW##Whee",
+        ".cdddhWW##Whee",
+        ".cddddhWWWheee",
+        "ccdddddhhheee.",
+        "cdddddddeeee..",
+        "ddddddddee....",
+    ], "steel", "gold", "leaf")
+
+
 ICONS = {"cloak": cloak, "yamato": yamato, "nuke": nuke, "land": land, "defend": defend, "fungus": fungus, "changeling": changeling,
          "abduct": abduct, "shade": shade, "nova_ball": nova_ball, "lift": lift, "align": align, "stasis": stasis, "phase": phase,
-         "watch": watch, "timewarp": timewarp}
+         "watch": watch, "timewarp": timewarp,
+         "leash": leash, "sprout": sprout, "deadeye": deadeye, "blackout": blackout, "backfire": backfire, "haze": haze,
+         "cling": cling, "jam": jam, "corrode": corrode, "mirage": mirage, "reveal": reveal}
 
 
 def build():

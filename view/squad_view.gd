@@ -769,7 +769,7 @@ func _cast_fx(e: Dictionary, at: Vector2) -> void:
 			fx.ring(at, Ui.GOOD, TILE * 0.4, TILE * 3.0, 0.5, 3.0)
 			fx.add("dots", at, 0.5, {"col": Ui.GOOD, "n": 10, "reach": TILE * 1.5, "r": 2.5})
 		"nova", "quake":
-			fx.ring(at, col, TILE * 0.5, TILE * D.stats(e.kind).ability.radius, 0.6, 6.0)
+			fx.ring(at, col, TILE * 0.5, TILE * D.spell(D.stats(e.kind), e.ability).radius, 0.6, 6.0)
 			fx.discharge(at, col)
 			_shake = maxf(_shake, 7.0)
 		"rampart":
@@ -2143,7 +2143,7 @@ func _plate(c: Vector2, n: int) -> void:
 func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 	var c := px(t.pos)
 	if t.kind == "stone":
-		var grown: bool = D.UNITS.has(t.get("maker", "")) and D.UNITS[t.maker].pack == "plants"
+		var grown: bool = t.get("maker", "warden") != "warden" # the wall of the ability `rampart`, whoever raised it
 		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base, Color(0.7, 1.0, 0.55) if grown else Color.WHITE)
 		return
 	_plate(c, 16)
@@ -2226,6 +2226,8 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		pose.tint = Color(0.62, 0.95, 1.0, 0.5 + 0.12 * sin(_time * 5.0 + u.id))
 	if u.has("ghost"):
 		pose.tint *= Color(0.75, 1.0, 1.0, 0.7)
+	if u.has("sham"):
+		pose.tint *= Color(0.55, 0.9, 1.0, 0.5 + 0.2 * sin(_time * 9.0 + u.id * 2.0))
 	if u.ward_t > 0.0:
 		var bubble := maxf(_unit_dims(u).x, _unit_dims(u).y) * 0.62
 		Pix.disc(self, c, bubble, Color(BARK, 0.2))

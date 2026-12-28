@@ -191,7 +191,7 @@ func name_color(kind: String) -> Color:
 
 ## What a kind is for, in a few words and no numbers: those are under the squares of the card.
 func says(kind: String) -> String:
-	return R.HOUSES[kind].says if R.HOUSES.has(kind) else Words.brief(kind)
+	return Words.says(kind, R.HOUSES[kind].says) if R.HOUSES.has(kind) else Words.brief(kind)
 
 
 ## How many of them the house sends, before the other numbers.
