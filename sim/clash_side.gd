@@ -7,6 +7,10 @@ const R := preload("res://sim/rounds_defs.gd")
 const BIT := 0.05 # of a house that somebody without one is at stake for
 const STEP_UP := 1.5 # times as much for every level: three houses send twice the units of one
 const APART := 1.3 # how far units of one house stand apart, in radii
+const VEER_SEES := 5.0 # tiles ahead a walker looks for allies who stand in its way
+const VEER_STEP := 0.5 # radians between two ways it tries
+const VEER_STEPS := 4 # of them to either side
+const VEER_LOOKS := 16 # ticks between two looks
 
 var town := {} # as sim/rounds.gd hands it out
 var marching := true # straight ahead and in step, so that the formation holds, until the first of them has somebody to fight or is at the middle
@@ -364,6 +368,56 @@ func _move_units() -> void:
 
 func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 	super(u, to, minf(speed, pace) if marching else speed, chase)
+
+
+## Behind allies who stand and fight nobody queues: he bears off until his way is clear, and so comes round the enemy's flank.
+func _way_round(u: Dictionary, to: Vector2, aim: Vector2, speed: float, plain: bool) -> Vector2:
+	return super(u, to, aim if marching else _bear_off(u, aim), speed, plain)
+
+
+func _bear_off(u: Dictionary, aim: Vector2) -> Vector2:
+	var way: Vector2 = aim - u.pos
+	var far := way.length()
+	if far < 0.5:
+		return aim
+	if (tick + u.id) % VEER_LOOKS == 0:
+		u.veer = _veer(u, way, minf(far, VEER_SEES))
+	if u.get("veer", 0.0) == 0.0:
+		return aim
+	return u.pos + Vector2.from_angle(way.angle() + u.veer) * minf(far, VEER_SEES)
+
+
+## The least angle off its way at which `u` can go `span` tiles past the allies who stand: to the side it already goes, or else away from
+## the middle of the land. 0 if there is none.
+func _veer(u: Dictionary, way: Vector2, span: float) -> float:
+	var r: float = D.stats(u.kind).r
+	var posts: Array = [] # [where from here, distance to keep]
+	for list: Array in [units, turrets]:
+		for x: Dictionary in list:
+			if x.id == u.id or x.has("rank") and (x.push > 0.0 or x.air or untouched(x) or strides(x)):
+				continue
+			var keep: float = r + _radius(x) - HUG
+			if x.pos.distance_to(u.pos) < span + keep:
+				posts.append([x.pos - u.pos, keep])
+	if posts.is_empty():
+		return 0.0
+	var side: float = signf(u.veer) if u.get("veer", 0.0) != 0.0 else (-1.0 if u.pos.y < R.MIDDLE else 1.0) * (1.0 if way.x > 0.0 else -1.0)
+	var ahead_at := way.angle()
+	for n in VEER_STEPS + 1:
+		for turn: float in [side] if n == 0 else [side, -side]:
+			var off := turn * n * VEER_STEP
+			var to := Vector2.from_angle(ahead_at + off)
+			if n > 0 and not _open_cell(Vector2i((u.pos + to * span).floor())):
+				continue
+			var free := true
+			for p: Array in posts:
+				var along: float = p[0].dot(to)
+				if along > 0.0 and along <= span and (p[0] - to * along).length() < p[1]:
+					free = false
+					break
+			if free:
+				return off
+	return 0.0
 
 
 ## Whom a unit fights, by the rules of StarCraft II (docs/rounds.md): it stays with whom it has in reach until he is dead or gone,

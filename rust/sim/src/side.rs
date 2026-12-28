@@ -338,6 +338,7 @@ impl Side {
             returning: false,
             round: None,
             trail: None,
+            veer: 0.0,
         }
     }
 

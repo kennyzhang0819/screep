@@ -697,6 +697,7 @@ impl Side {
         let r = c.d.kinds[self.all[i].kind].r;
         let to = c.land.clamp_to_room(to, 0.35);
         let aim = self.waypoint(c.land, i, to, minf(r, self.r.WALL_R) - 0.03);
+        let aim = if self.marching { aim } else { self.bear_off(c.d, c.land, i, r, aim) };
         let aim = self.way_round(c.d, c.land, i, r, aim, speed);
         let u = &mut self.all[i];
         let dir = aim - u.pos;
@@ -749,6 +750,66 @@ impl Side {
         }
         u.left = far;
         p
+    }
+
+    /// Behind allies who stand and fight nobody queues: he bears off until his way is clear (sim/clash_side.gd).
+    fn bear_off(&mut self, d: &Data, land: &Land, i: usize, r: f64, aim: V2) -> V2 {
+        let (me, id) = (self.all[i].pos, self.all[i].id);
+        let way = aim - me;
+        let far = way.length();
+        if far < 0.5 {
+            return aim;
+        }
+        let span = minf(far, self.r.VEER_SEES);
+        if (self.tick + id) % self.r.VEER_LOOKS as i64 == 0 {
+            self.all[i].veer = self.veer(d, land, i, r, way, span);
+        }
+        let veer = self.all[i].veer;
+        if veer == 0.0 {
+            return aim;
+        }
+        me + V2::from_angle(way.angle() + veer).mul(span)
+    }
+
+    fn veer(&self, d: &Data, land: &Land, i: usize, r: f64, way: V2, span: f64) -> f64 {
+        let u = &self.all[i];
+        let mut posts: Vec<(V2, f64)> = vec![];
+        for &j in self.units.iter().chain(&self.turrets) {
+            let x = &self.all[j];
+            if j == i || x.unit && (x.push > 0.0 || x.air || self.untouched(d, j) || self.stats(d, j).stride) {
+                continue;
+            }
+            let keep = r + d.kinds[x.kind].r - self.r.HUG;
+            if x.pos.distance_to(u.pos) < span + keep {
+                posts.push((x.pos - u.pos, keep));
+            }
+        }
+        if posts.is_empty() {
+            return 0.0;
+        }
+        let side = if u.veer != 0.0 {
+            signf(u.veer) as f64
+        } else {
+            (if (u.pos.y as f64) < self.r.MIDDLE { -1.0 } else { 1.0 }) * if way.x > 0.0 { 1.0 } else { -1.0 }
+        };
+        let ahead = way.angle();
+        for n in 0..=self.r.VEER_STEPS as i64 {
+            for turn in [side, -side].into_iter().take(if n == 0 { 1 } else { 2 }) {
+                let off = turn * n as f64 * self.r.VEER_STEP;
+                let to = V2::from_angle(ahead + off);
+                if n > 0 && !land.open((u.pos + to.mul(span)).floor()) {
+                    continue;
+                }
+                let clear = posts.iter().all(|&(p, keep)| {
+                    let along = p.dot(to);
+                    !(along > 0.0 && along <= span && (p - to.mul(along)).length() < keep)
+                });
+                if clear {
+                    return off;
+                }
+            }
+        }
+        0.0
     }
 
     /// Where a walker heads: `aim`, or the next step round those who stand in its way.

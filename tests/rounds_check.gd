@@ -165,6 +165,7 @@ func check_data() -> void:
 		expect(Rich.has(c.face), "%s has a face" % id)
 	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, Arena.ALL.size() + 1).map(Arena.of_round) == Arena.ALL, "the arenas are painted, and come in turn")
 	var ground: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/maps/arena.json"))
+	expect(ground.size[0] - 2 * ground.front == 2 * R.PLOT and is_equal_approx(R.MIDDLE * 2.0, ground.size[1]) and R.MIDDLE - (R.ROWS / 2.0 + 1.0) * R.PLOT >= 1.0, "two plots of ground are between the armies, and one above and below them")
 	expect(is_equal_approx(R.EDGE + R.COLS * R.PLOT, ground.front) and ground.front < ground.size[0] / 2.0, "the line on the floor is at the front of the plots, on our half")
 	expect(R.HOUSES.keys().all(func(k: String) -> bool: return View.TIERS.has(R.tier_of({}, k))), "every tier has a colour")
 	for k: String in R.HOUSES:
@@ -914,6 +915,23 @@ func check_surround() -> void:
 		most = maxi(most, biting)
 	expect(slid < 0.02, "whoever attacks is moved by nobody (%.3f)" % slid)
 	expect(most >= 12, "and wolves find their way all round (%d of 20 bite)" % most)
+	# A front of guards on both sides, and wolves behind ours: there is room to come round it, and they do, soon.
+	c = a_clash(a_town("marshal", [[8, "wolf"], [9, "wolf"], [10, "wolf"], [11, "wolf"], [12, "guard"], [13, "guard"], [14, "guard"], [15, "guard"]]), a_town("marshal", [[12, "guard"], [13, "guard"], [14, "guard"], [15, "guard"]]), 0.0)
+	var wide := 0.0
+	most = 0
+	for i in 8 * D.TICK_HZ:
+		for s: RefCounted in c.sides:
+			for u: Dictionary in s.units:
+				u.hp = u.max_hp * 0.99
+		c.step()
+		var biting := 0
+		for u: Dictionary in c.sides[0].units:
+			var foe: Dictionary = c.sides[0].find(u.target) if u.kind == "wolf" else {}
+			biting += int(not foe.is_empty() and foe.pos.distance_to(u.pos) < 1.3)
+			wide = maxf(wide, absf(u.pos.y - R.MIDDLE))
+		if i < 6 * D.TICK_HZ:
+			most = maxi(most, biting)
+	expect(most >= 15 and wide > R.ROWS * R.PLOT / 2.0 + 1.0, "those behind a front go round it (%d of 40 bite after 6 s, %.1f tiles from the middle)" % [most, wide])
 
 
 ## Whom a unit goes for: who can hurt it before who cannot, and of those the nearest; and it stays with him.
