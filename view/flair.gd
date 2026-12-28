@@ -16,8 +16,8 @@ const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks
 	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd")]
 static var LOOK := _looks() # kind -> its look, from view/looks/
 const HEAVY := ["howitzer", "bastion", "breaker", "iron_sergeant", "war_engine", "walker", "thunderer", "aegis"] # shakes dust loose as it moves
-const WHEELS := ["buggy", "outrider", "torcher"]
-const HOVER := ["rover", "lancer", "command_car"]
+const WHEELS := ["buggy", "outrider", "torcher", "rover"]
+const HOVER := ["lancer", "command_car"]
 const JETS := {"hauler": "ice", "skiff": "fire", "freighter": "ice", "pollen_mother": "gold", "hacker": "ice", "ambulance": "ice", "skyhawk": "fire", "bomber": "ice", "cruiser": "fire",
 	"kite_bloom": "ice", "dew_lens": "cyan", "snapvine": "red", "seed_gate": "cyan", "storm_lotus": "ice", "canopy_ark": "gold"}
 const LAYER := {"puff": 0, "puff_s": 0, "smoke": 0, "curl": 1, "fire": 1, "mist": 1} # which particles go under which; the rest on top
@@ -29,10 +29,14 @@ var _steps := {} # body id -> the half stride it last put down
 var _cam := Transform2D.IDENTITY
 
 
+var seats := {} # rider on a deck -> how far from its place on the ground it is drawn (extras/humans_more.gd)
+
+
 func clear() -> void:
 	super()
 	bits.clear()
 	_steps.clear()
+	seats.clear()
 
 
 ## Dresses everybody as `army`: their art, the colours of their shots, and how they strike. "" is as they come.
@@ -381,7 +385,7 @@ func _shoot(e: Dictionary) -> void:
 	var turret: bool = D.TURRETS.has(e.kind) or e.kind == "hive"
 	var u: Dictionary = {} if turret else v.sim.find(e.get("id", -1))
 	var L := _look(e.kind, u.get("moded", false))
-	var at: Vector2 = unit_tip(u) if u.has("face") else _turret_tip(e.kind, e.pos, e.dir)
+	var at: Vector2 = unit_tip(u) if u.has("face") else _turret_tip(e.kind, e.pos, e.dir) + seats.get(e.get("id", -1), Vector2.ZERO)
 	if not _seen(at):
 		return
 	var dir: float = e.dir
@@ -811,6 +815,8 @@ func shot_pos(s: Dictionary) -> Array:
 		start = from - Vector2(0, v.kits.DRONE * T) # a drone's own shot
 	elif u.has("face") and not s.get("hop", false):
 		start = from + unit_tip(u) - v.px(u.pos)
+	elif seats.has(s.get("by", -1)):
+		start += seats[s.by]
 	elif D.UNITS.get(s.kind, {}).get("air", false) and not s.get("hop", false):
 		start.y -= LIFT * T
 	var k := clampf((s.t - v.lag) / s.flight, 0.0, 1.0)
