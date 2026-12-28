@@ -16,6 +16,7 @@ const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
 const Words := preload("res://view/words.gd")
+const Ui := preload("res://view/ui.gd")
 
 var failures := 0
 
@@ -127,6 +128,12 @@ func check_data() -> void:
 		expect(Rich.has(c.face), "%s has a face" % id)
 	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, Arena.ALL.size() + 1).map(Arena.of_round) == Arena.ALL, "the arenas are painted, and come in turn")
 	expect(R.HOUSES.values().all(func(h: Dictionary) -> bool: return View.TIERS.has(h.tier)), "every tier has a colour")
+	for k: String in R.HOUSES:
+		var said: String = R.HOUSES[k].says
+		var more: Dictionary = D.stats(k).get("bonus", D.stats(k).get("passive", {}).get("death", {}).get("bonus", {}))
+		expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and not "house" in said, "%s is told without numbers: %s" % [k, said])
+		for w: String in Words.WEIGHTS:
+			expect(("Extra damage vs %s." % Words.WEIGHTS[w] in said) == (float(more.get(w, 0.0)) > 0.0), "%s says right what it is good against: %s" % [k, said])
 	Words.power = 0.5
 	expect("20 damage within 1.6 tiles" in Words.about("puffer"), "a card tells the damage of a weaker unit (%s)" % Words.about("puffer"))
 	Words.power = 1.0
@@ -764,17 +771,20 @@ func check_view() -> void:
 	expect(not v.run.frozen(1), "and another thaws it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
-	# Only a click fills the box.
+	# The pointer fills the box in the shop, elsewhere only a click does.
 	var house_at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])))
 	var floor_at: Vector2 = v.hud_at_tile(Vector2(1.0, v.m.size.y - 0.5))
 	await click_at(floor_at)
 	expect(v.looked_at().is_empty(), "a click on the floor puts it away")
-	for at: Vector2 in [v.hud.slot_rect(1, R.SHOP).get_center(), house_at, v.hud_at_tile(v._unit_drawn(stood))]:
+	for at: Vector2 in [v.hud.slot_rect(1, R.SHOP).get_center(), floor_at, house_at, v.hud_at_tile(v._unit_drawn(stood))]:
 		var move := InputEventMouseMotion.new()
 		move.position = root.get_final_transform() * at
 		root.push_input(move)
 		await frames(2)
-		expect(v.looked_at().is_empty() and v._chosen().is_empty(), "the pointer alone shows nobody")
+		if v.hud.slot_under(at) == 1:
+			expect(v.looked_at()[1].kind == v.run.slot(1).kind and v.looked.is_empty() and v.card.seat.has_area(), "pointing at the shop shows what is on offer")
+		else:
+			expect(v.looked_at().is_empty() and v._chosen().is_empty(), "elsewhere the pointer alone shows nobody")
 	for i in R.SHOP:
 		if not v.run.slot(i).is_empty():
 			await click_at(v.hud.slot_rect(i, R.SHOP).get_center())
@@ -791,6 +801,18 @@ func check_view() -> void:
 	expect(v.selected.is_empty() and v.looked_at()[1].plot == v.run.houses.keys()[0], "a click on a plot beside its units shows who is in it")
 	await frames(2)
 	expect(v.card.seat.has_area() and v.hud.mid_block().encloses(v.card.seat) and v.hud._tip.is_empty(), "with no tooltip")
+	for k: String in R.HOUSES:
+		v.looked = {"kind": k, "level": 1}
+		var got: Array = v.looked_at()
+		v.with_side(got[0], func() -> void:
+			var names: Array = v.card.squares_of(got[1]).map(func(q: Dictionary) -> String: return q.name)
+			var wide := 0.0
+			for t: String in v.unit_tags(got[1]) + ["Level 3", "Merged 2/3"]:
+				wide += Ui.text_w(t, Ui.TINY) + 16.0
+			expect(wide <= v.card.seat.size.x - v.card.TEXT_X - 14.0 - v.card.aside, "%s has room for its tags" % k)
+			expect(Ui.lines_of(R.HOUSES[k].says, v.card.aside - 26.0, v.card.SAID).size() <= 5, "and for its words")
+			expect(v.card.left_of(got[1]).size() == 1 + int(got[1].max_bark > 0.0) + int(v.card._cost(got[1]) > 0.0), "%s has its health, shield and energy under its picture" % k)
+			expect("Defense" in names and ("Attack" in names or "Healing" in names or "Ability" in names), "%s has its numbers under squares: %s" % [k, names]))
 	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and range(9).all(func(i: int) -> bool: return v.hud.slot_rect(i, 9).end.y <= v.screen.end.y - v.hud.UNDER), "and nothing on top of another")
 	v._mouse = Vector2(-99, -99)
 	var from: int = v.run.houses.keys()[0]

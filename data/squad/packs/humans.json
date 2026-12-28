@@ -5,7 +5,7 @@
   "units": {
     "guard": {
       "name": "Guard",
-      "desc": "Melee. +{passive.armor} armor.",
+      "desc": "Melee.",
       "emoji": "💂",
       "color": "64748b",
       "shop": 120,
@@ -27,7 +27,7 @@
     },
     "archer": {
       "name": "Archer",
-      "desc": "Ranged. Battle Brew: +{ability.rate%} attack speed for {ability.time} s, costs {ability.cost} health.",
+      "desc": "Ranged. Near {game:auto.crowd} or more enemies, spends {ability.cost} health to gain +{ability.rate%} attack speed and +{ability.speed%} move speed for {ability.time} s.",
       "emoji": "🧝",
       "color": "0d9488",
       "shop": 80,
@@ -89,7 +89,7 @@
     },
     "medic": {
       "name": "Medic",
-      "desc": "Healer. {dmg!} health/s to one ally, {ability.heal} to all within {ability.radius} tiles.",
+      "desc": "Healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}.",
       "emoji": "🧑‍⚕️",
       "color": "10b981",
       "shop": 180,
@@ -762,7 +762,7 @@
     },
     "cruiser": {
       "name": "Cruiser",
-      "desc": "Slow flyer. Fires while moving, {rate} attacks/s. Sun Cannon: {ability.dmg} damage to one enemy, {ability.charge} s charge.",
+      "desc": "Slow flyer. Fires while moving, {rate} attacks/s. Charges for {ability.charge} s, then deals {ability.dmg} damage to one enemy.",
       "emoji": "🚢",
       "color": "334155",
       "shop": 600,
@@ -913,7 +913,7 @@
     "marksman": {
       "from": "archer",
       "name": "Marksman",
-      "desc": "Sniper. Invisible. Calls a strike from {ability.reach} tiles away: {ability.dmg} damage within {ability.radius} tiles after {ability.fuse} s.",
+      "desc": "Sniper. Invisible. Calls a strike on groups of {game:crowd} or more enemies: {ability.dmg} damage within {ability.radius} tiles after {ability.fuse} s.",
       "emoji": "🕵️",
       "color": "0f766e",
       "cost": 120,
@@ -1247,7 +1247,7 @@
       "from": "walker",
       "r": 0.9,
       "name": "Thunderer",
-      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Rockets: {ability.dmg} damage, {ability.stun} s stun.",
+      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Fires rockets at groups of enemies: {ability.dmg} damage and {ability.stun} s stun.",
       "emoji": "🚀",
       "color": "7c3aed",
       "cost": 300,

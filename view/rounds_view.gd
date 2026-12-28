@@ -170,7 +170,11 @@ func _end(delta: float) -> void:
 
 ## What a house adds to what is known of a unit: its tier, its level and how far it is merged.
 func unit_tags(u: Dictionary) -> Array:
-	var out := super(u)
+	var out := super(u).filter(func(t: String) -> bool: return not t in ["Splash", "Hero"]) # under its squares, and nobody is one here
+	var kind := D.stats(u.kind)
+	for i in out.size():
+		if out[i] in ["Unarmed", "Transport", "Builder"]: # nobody carries or builds here
+			out[i] = "Healer" if kind.role == "heal" else "Ranged" if kind.get("passive", {}).has("drones") else "Support"
 	if u.has("plot"):
 		if phase == "build":
 			out.append("Tier %d" % R.HOUSES[u.kind].tier)
@@ -180,6 +184,11 @@ func unit_tags(u: Dictionary) -> Array:
 		if parts > 1:
 			out.append("Merged %d/%d" % [parts, R.merge(run.who)])
 	return out
+
+
+## What a kind is for, in a few words and no numbers: those are under the squares of the card.
+func says(kind: String) -> String:
+	return R.HOUSES[kind].says if R.HOUSES.has(kind) else Words.brief(kind)
 
 
 ## How many of them the house sends, before the other numbers.
@@ -491,23 +500,31 @@ func _choose(ids: Array) -> void:
 	super(ids)
 
 
-## The side and the unit of it that `looked` means, empty for none.
+## The side and the unit of it to tell about: what the pointer is on in the shop, else what `looked` means. Empty for none.
 func looked_at() -> Array:
+	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() else -1
+	if slot >= 0 and not run.slot(slot).is_empty():
+		return _sample(run.slot(slot).kind, 1)
 	if looked.has("kind"):
-		var key := "%s %d" % [looked.kind, looked.level]
-		if not samples.has(key):
-			var t := run.town()
-			t.houses = [{"plot": 0, "kind": looked.kind, "makes": looked.kind, "level": looked.level}]
-			t.hero = false
-			var c := Clash.new()
-			c.open(t, NOBODY, 1)
-			samples[key] = c
-		var s: Mission = samples[key].sides[0]
-		return [s, s.units[0]]
+		return _sample(looked.kind, looked.level)
 	for u: Dictionary in m.units:
 		if u.has("plot") and u.plot == looked.get("plot", -1):
 			return [m, u]
 	return []
+
+
+## A unit of a kind and level that is not on the land, and the side it is on.
+func _sample(kind: String, level: int) -> Array:
+	var key := "%s %d" % [kind, level]
+	if not samples.has(key):
+		var t := run.town()
+		t.houses = [{"plot": 0, "kind": kind, "makes": kind, "level": level}]
+		t.hero = false
+		var c := Clash.new()
+		c.open(t, NOBODY, 1)
+		samples[key] = c
+	var s: Mission = samples[key].sides[0]
+	return [s, s.units[0]]
 
 
 ## Calls `does` with another side as ours.

@@ -183,8 +183,8 @@ func _float_pic(name: String, at: Vector2, size: float) -> void:
 	_pic(name, at, size)
 
 
-## A kind's likeness in `r`: what there is of it, as big as nearly fits in whole screen pixels. What is too much goes
-## off at its feet and its back, since they all face right; off both sides of a building.
+## A kind's likeness in the middle of `r`, all of it, as big as fits in whole screen pixels, or at half or a third of
+## its size when even that is too big.
 func face(ci: CanvasItem, kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var p := Sprites.pixel(kind)
 	if p == null:
@@ -195,15 +195,13 @@ func face(ci: CanvasItem, kind: String, r: Rect2, tint := Color.WHITE) -> void:
 		_cuts[p] = Rect2(img.get_used_rect()) if img != null else Rect2(Vector2.ZERO, p.get_size())
 	var cut: Rect2 = _cuts[p]
 	var s := Sprites.screen_scale(ci)
-	var room := r.size * s
-	var n := maxf(1.0, floorf(minf(room.x / (cut.size.x * 0.75), room.y / (cut.size.y * 0.66))))
-	if room.x < cut.size.x * 0.6 and room.y < cut.size.y * 0.6:
-		n = 0.5 # so little of a giant would not be known for one
-	var take := (room / n).floor().min(cut.size)
+	var fit := minf(r.size.x * s / cut.size.x, r.size.y * s / cut.size.y) * 1.06 # a hair too much is let go off the edges
+	var n := floorf(fit) if fit >= 1.0 else 1.0 / ceilf(1.0 / fit)
+	var take := (r.size * s / n).floor().min(cut.size)
 	var size := take * n / s
 	var at := ((r.get_center() - size / 2.0) * s).round() / s
-	var from := cut.end.x - take.x if D.UNITS.has(kind) else cut.position.x + floorf((cut.size.x - take.x) / 2.0)
-	ci.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, cut.position.y, take.x, take.y), tint)
+	var from := cut.position + ((cut.size - take) / 2.0).floor()
+	ci.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, take), tint)
 
 
 func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:
@@ -314,7 +312,7 @@ func _draw_army(s: Mission, y: float) -> void:
 		Ui.slot(v.ui, r, Ui.INK, Ui.EMPTY)
 		_face(kinds[i], r.grow(-3))
 		Ui.float_text(v.ui, r.end - Vector2(3, 8), str(have[kinds[i]]), Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-		_note(r, "%d %s" % [have[kinds[i]], v._name(kinds[i])], Words.desc(kinds[i]))
+		_note(r, "%d %s" % [have[kinds[i]], v._name(kinds[i])], v.says(kinds[i]))
 
 
 # --- the command card ---
@@ -491,7 +489,7 @@ func _draw_many() -> void:
 		_draw_tile(r, x, kinds.size() > 1 and v.sort_of(x) == lead)
 		v._hits.append([r, "unit:%d" % x.id])
 		if v._hot(r):
-			_tip = [Rect2(r.position.x, mid.position.y, r.size.x, 0), _name(x), Words.desc(x.kind) if x.has("rank") else orders.says(x.kind) if M.setup(m.who, x.kind).has("of") else ""]
+			_tip = [Rect2(r.position.x, mid.position.y, r.size.x, 0), _name(x), v.says(x.kind) if x.has("rank") else orders.says(x.kind) if M.setup(m.who, x.kind).has("of") else ""]
 
 
 func _name(x: Dictionary) -> String:

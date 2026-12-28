@@ -2685,6 +2685,11 @@ func marks_of(_u: Dictionary, _chip: Callable) -> Array:
 	return []
 
 
+## What a unit does, as its card and its tile tell it.
+func says(kind: String) -> String:
+	return Words.desc(kind)
+
+
 ## What stands before the numbers of a unit, as [name, value].
 func unit_facts(_u: Dictionary) -> Array:
 	return []

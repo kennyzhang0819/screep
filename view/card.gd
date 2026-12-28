@@ -5,12 +5,16 @@ extends RefCounted
 const Ui := preload("res://view/ui.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Words := preload("res://view/words.gd")
+const Sprites := preload("res://view/sprites.gd")
 const Horde := preload("res://sim/horde.gd")
 const Squad := preload("res://sim/squad.gd")
 
 const HIGH := 144.0 # with one row of chips, which is always kept free so the card stays put
 const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
+const SAID := 18 # the size of the words about a unit in its seat
+const SQUARE := 42.0 # what the numbers are under, as in StarCraft II: attack, defense, ability
+const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
 const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
 const WALL_SAYS := "Blocks enemies."
 
@@ -24,9 +28,12 @@ var chips: Array = [] # what is shown: {rect, name, tip}, for tooltips
 ## A unit, with a red `edge` when it is the other side's.
 func unit(u: Dictionary, edge := Ui.INK) -> void:
 	Words.power = v.sim.rank_power(u)
-	var said := Words.brief(u.kind) if aside > 0.0 else Words.desc(u.kind)
+	var said: String = v.says(u.kind) if aside > 0.0 else Words.desc(u.kind)
+	if aside > 0.0:
+		_draw_short(u, squares_of(u), said, edge)
 	Words.power = 1.0
-	_draw(u, v._name(u.kind), v.damage_text(u), v.unit_facts(u) + unit_stats(u), v.unit_tags(u), on_unit(u), said, edge)
+	if aside <= 0.0:
+		_draw(u, v._name(u.kind), v.damage_text(u), v.unit_facts(u) + unit_stats(u), v.unit_tags(u), on_unit(u), said, edge)
 
 
 ## One of theirs.
@@ -233,19 +240,92 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 		v._draw_tip(box, name, desc)
 
 
+## A unit in its seat as StarCraft II shows one: what it has left under its picture, squares that tell the rest
+## when pointed at, and what it is for.
+func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> void:
+	var ui: Node2D = v.ui
+	top = seat.position.y
+	v._hits.append([seat, "panel"])
+	var pic := Rect2(seat.position + Vector2(10, 8), Vector2(76, 72))
+	v.hud.face(ui, u.kind, pic)
+	var left := left_of(u, edge)
+	var said := left.map(func(l: Array) -> String: return "%d/%d" % [l[0], l[1]])
+	var big: float = Ui.TINY if said.any(func(t: String) -> bool: return Ui.text_w(t) > TEXT_X - 14.0) else Ui.BODY
+	for i in left.size():
+		Ui.text(ui, Vector2(pic.get_center().x, pic.end.y + 13 + i * 17), said[i], big, left[i][2])
+	var at := seat.position + Vector2(TEXT_X, 0)
+	var room := seat.size.x - TEXT_X - 14 - aside
+	Ui.text(ui, at + Vector2(0, 20), v._name(u.kind), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var asked: Array = []
+	for i in squares.size():
+		var r := Rect2(at + Vector2(i * (SQUARE + 6.0), 36), Vector2(SQUARE, SQUARE))
+		Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else Ui.INK)
+		v._pixel_icon(ui, Sprites.pixel(squares[i].icon), r.get_center(), 28.0)
+		if v._hot(r):
+			asked = [r, squares[i].name, squares[i].tip]
+	var x := squares.size() * (SQUARE + 6.0) + 6.0
+	for st: Array in v.unit_facts(u) + unit_stats(u).slice(0, 1):
+		Ui.text(ui, at + Vector2(x, 57), st[0], Ui.TINY, Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+		x += Ui.text_w(st[0], Ui.TINY) + 6
+		Ui.text(ui, at + Vector2(x, 57), st[1], Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		x += Ui.text_w(st[1], Ui.TINY) + 14
+	x = 0.0
+	for t: String in v.unit_tags(u):
+		var r := Rect2(at + Vector2(x, 87), Vector2(Ui.text_w(t, Ui.TINY) + 12, 18))
+		Ui.slot(ui, r)
+		Ui.text(ui, r.get_center(), t, Ui.TINY, Ui.MUTED)
+		x += r.size.x + 4
+	chips.clear()
+	var over := {}
+	x = 0.0
+	for c: Dictionary in on_unit(u):
+		var r := Rect2(at + Vector2(x, 111), Vector2(Ui.text_w(c.text, Ui.TINY) + 12, 18))
+		if c.name == "Energy": # under the picture
+			continue
+		if x + r.size.x > room:
+			break
+		var col: Color = [Ui.BAD, Ui.FAINT, Ui.GOOD][int(c.good) + 1]
+		Ui.slot(ui, r, col, Ui.EMPTY.lerp(col, 0.25))
+		Ui.text(ui, r.get_center(), c.text, Ui.TINY, Ui.TEXT)
+		chips.append({"rect": r, "name": c.name, "tip": c.tip})
+		if v._hot(r):
+			over = chips[-1]
+		x += r.size.x + 4
+	_say(Rect2(seat.end.x - aside + 12, seat.position.y + 12, aside - 26, seat.size.y - 20), over.get("tip", desc), over.get("name", ""), SAID)
+	if not asked.is_empty():
+		v._draw_tip(Rect2(asked[0].position.x, top, SQUARE, 0), asked[1], asked[2])
+
+
+## What a unit has left of its health, its shield and its energy: [now, at most, colour], without what it has none of.
+func left_of(u: Dictionary, edge := Ui.INK) -> Array:
+	var k: float = clampf(u.hp / u.max_hp, 0.0, 1.0)
+	var out: Array = [[ceili(u.hp - 0.01), ceili(u.max_hp - 0.01), Ui.BAD if edge == Ui.BAD or k <= 0.25 else v.AMBER if k <= 0.5 else v.SELECT]]
+	if u.max_bark > 0.0:
+		out.append([ceili(u.bark - 0.01), ceili(u.max_bark - 0.01), v.BARK])
+	if _cost(u) > 0.0 or v.sim.ustats(u).get("passive", {}).has("consume"):
+		out.append([floori(u.energy), roundi(D.ENERGY.max), v.ENERGY])
+	return out
+
+
+## The energy its ability takes, 0 for none.
+func _cost(u: Dictionary) -> float:
+	var s: Dictionary = v.sim.ustats(u)
+	return maxf(s.get("ability", {}).get("energy", 0.0), s.get("passive", {}).get("revive", {}).get("energy", 0.0))
+
+
 ## The words, as many lines as there is room for.
-func _say(r: Rect2, text: String, title: String) -> void:
+func _say(r: Rect2, text: String, title: String, size := Ui.PROSE) -> void:
 	v.ui.draw_rect(Ui.snapped_rect(Rect2(r.position.x - 12, r.position.y, Ui.P, r.size.y)), Ui.LINE)
 	var y := r.position.y + 10
 	if title != "":
 		Ui.text(v.ui, Vector2(r.position.x, y), title, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		y += 20
 	for part: String in text.split("\n", false):
-		for l: String in Ui.lines_of(part, r.size.x):
+		for l: String in Ui.lines_of(part, r.size.x, size):
 			if y > r.end.y:
 				return
-			Ui.prose(v.ui, Vector2(r.position.x, y + 4), l, Ui.TEXT)
-			y += 16
+			Ui.prose(v.ui, Vector2(r.position.x, y + 4), l, Ui.TEXT, size)
+			y += size + 3
 
 
 ## A bar with its numbers at the end, on the row under the name.
@@ -256,6 +336,45 @@ func _gauge(at: Vector2, wide: float, has: float, most: float, hue: Color) -> vo
 
 
 # --- stats and tags ---
+
+## The squares of a unit's card, each with its numbers as they stand now.
+func squares_of(u: Dictionary) -> Array:
+	var sim: Squad = v.sim
+	var s: Dictionary = sim.ustats(u)
+	var p: Dictionary = s.get("passive", {})
+	var known := {}
+	for st: Array in unit_stats(u):
+		known[st[0]] = st[1]
+	var out: Array = []
+	if D.armed(s) or s.role == "heal" or p.has("drones"):
+		var hit: Array = [v.damage_text(u)]
+		if known.has("Rate"):
+			hit.append("Attack speed: " + known.Rate)
+		hit.append("Range: " + known.Range)
+		if s.role != "heal":
+			hit.append("Hits: " + known.Hits)
+		var wide: float = maxf(s.get("splash", 0.0), s.get("cleave", 0.0))
+		if wide > 0.0:
+			hit.append("Splash: %s tiles" % Words.num(wide))
+		if s.has("bounce"):
+			hit.append("Bounces to %s more enemies at %s damage each" % [Words.num(s.bounce), _pct(D.BOUNCE.keep)])
+		out.append({"icon": "icon_mend" if s.role == "heal" else "icon_attack", "name": "Healing" if s.role == "heal" else "Attack", "tip": "\n".join(hit)})
+	var holds: Array = ["Health: %d" % ceili(u.max_hp - 0.01)]
+	if u.max_bark > 0.0:
+		holds.append("Shield: %d" % ceili(u.max_bark - 0.01))
+	holds.append("Armor: " + known.get("Armor", "0"))
+	if p.get("regen", 0.0) > 0.0:
+		holds.append("Regenerates: %s health/s" % Words.num(p.regen))
+	holds.append("Move speed: " + known.Speed)
+	out.append({"icon": "icon_shield", "name": "Defense", "tip": "\n".join(holds)})
+	var words := Words.brief(u.kind)
+	var full := D.stats(u.kind)
+	var able: bool = full.has("ability") or full.has("mode") or full.get("passive", {}).keys().any(func(t: String) -> bool: return not t in PLAIN)
+	if able and range(10).any(func(n: int) -> bool: return str(n) in words):
+		var icon: String = "icon_" + full.get("ability", full.get("mode", {})).get("name", "")
+		out.append({"icon": icon if Sprites.pixel(icon) != null else "icon_nova", "name": "Ability", "tip": words + ("\nCosts %d energy, regenerates %s/s" % [roundi(_cost(u)), Words.num(_gain(u))] if _cost(u) > 0.0 else "")})
+	return out
+
 
 ## [label, value] pairs as they stand now, buffs, ground and mode counted.
 func unit_stats(u: Dictionary) -> Array:
@@ -387,7 +506,7 @@ func on_unit(u: Dictionary) -> Array:
 	var out: Array = []
 	if u.has("expires"):
 		out.append(_fx("Temporary", "Temporary.", 0, u.expires))
-	var cost: float = maxf(a.get("energy", 0.0), p.get("revive", {}).get("energy", 0.0))
+	var cost := _cost(u)
 	if cost > 0.0 or p.has("consume"):
 		out.append(_fx("Energy", "Ability cost: %d. +%s/s." % [roundi(cost), Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
 	var md: Dictionary = D.stats(u.kind).get("mode", {})

@@ -306,21 +306,21 @@ static func prose_font() -> Font:
 	return _prose
 
 
-static func prose_w(s: String) -> float:
-	return prose_font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, PROSE).x
+static func prose_w(s: String, size := PROSE) -> float:
+	return prose_font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 ## A line of prose from its left end, centred vertically on `at`.
-static func prose(ci: CanvasItem, at: Vector2, s: String, col: Color) -> void:
-	ci.draw_string(prose_font(), snap(at + Vector2(0, PROSE * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, PROSE, col)
+static func prose(ci: CanvasItem, at: Vector2, s: String, col: Color, size := PROSE) -> void:
+	ci.draw_string(prose_font(), snap(at + Vector2(0, size * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
 ## `s` in lines of prose at most `w` wide.
-static func lines_of(s: String, w: float) -> Array:
+static func lines_of(s: String, w: float, size := PROSE) -> Array:
 	var out: Array = [""]
 	for word in s.split(" "):
 		var line: String = (out[-1] + " " + word).strip_edges()
-		if prose_w(line) > w and out[-1] != "":
+		if prose_w(line, size) > w and out[-1] != "":
 			out.append(word)
 		else:
 			out[-1] = line

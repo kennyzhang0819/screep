@@ -5,7 +5,7 @@
   "units": {
     "thornblade": {
       "name": "Thornblade",
-      "desc": "Melee. Charges {passive.charge.range} tiles: {passive.charge.stun} s stun within {passive.charge.radius} tiles.",
+      "desc": "Melee. Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s.",
       "emoji": "🌵",
       "color": "4d7c0f",
       "shop": 130,
@@ -62,7 +62,7 @@
     },
     "bulb": {
       "name": "Bulb Ward",
-      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.armor} armor. Grows a {ability.len}-tile wall with {ability.hp} health for {ability.time} s.",
+      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.armor} armor. When {game:crowd} or more enemies come close, grows a wall with {ability.hp} health for {ability.time} s.",
       "emoji": "🌷",
       "color": "db2777",
       "shop": 150,
@@ -130,7 +130,7 @@
     },
     "sporecaller": {
       "name": "Sporecaller",
-      "desc": "Fragile caster. Rot Rain: {ability.dmg} damage over {ability.time} s within {ability.radius} tiles.",
+      "desc": "Fragile caster. Rains poison on groups of enemies: {ability.dmg} damage over {ability.time} s within {ability.radius} tiles.",
       "emoji": "🍄",
       "color": "dc2626",
       "shop": 200,
@@ -215,7 +215,7 @@
     "sun_reed": {
       "name": "Sun Reed",
       "hits": "ground",
-      "desc": "Walks over obstacles. Beam hits {sweep.half} tiles to each side of the target.",
+      "desc": "Walks over obstacles. Beam sweeps across enemies, {sweep.half} tiles to each side of the target.",
       "emoji": "🌾",
       "color": "f59e0b",
       "shop": 350,
@@ -535,7 +535,7 @@
     },
     "elder_bloom": {
       "name": "Elder Bloom",
-      "desc": "Splash {splash} tiles. Bloom Burst: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
+      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage.",
       "emoji": "💐",
       "color": "ec4899",
       "tier": 1,

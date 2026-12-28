@@ -1,19 +1,20 @@
 extends "res://view/mission_hud.gd"
 ## The screen of a run of rounds. While building: the shop down the left side with
-## the copper and Ready, and beside it the commander and his rule and the score. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and the unit that was clicked. What is known of a unit stands
+## the commander, the copper and Ready, and the round and the score over the land. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and the unit that was clicked. What is known of a unit stands
 ## in one box at the bottom, in both, once it is clicked. Then how it went. It only reads the run (`v.run`).
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
 
-const HEAD_H := 78.0
+const HEAD_H := 58.0 # the round and the score, over the land
 const SHOP_W := 224.0
 const FIGHT_H := 122.0 # the top of a fight, with the speed under the clock
 const FOOT_H := MID_H + 8.0
 const CARD_W := 940.0
-const ASIDE := 330.0 # of it for the words
+const ASIDE := 380.0 # of it for the words
 const SLOT_GAP := 6.0
-const SLOTS_Y := 56.0 # from the top of the shop
+const BUST_W := 68.0 # a commander's picture
+const SLOTS_Y := 86.0 # from the top of the shop
 const FROST := Color("7fe0f0")
 const ICE := Color("d6f6ff")
 const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixels each hangs down
@@ -66,7 +67,7 @@ func mid_block() -> Rect2:
 
 
 func _menu_button() -> void:
-	var r := Rect2(v.screen.position + Vector2(12, 12), Vector2(34, 30))
+	var r := Rect2(v.screen.end.x - 46, v.screen.position.y + 12, 34, 30)
 	Ui.box(v.ui, r, Ui.button_fill(false, v._hot(r)), 2, Ui.INK, 2)
 	for i in 3:
 		v.ui.draw_rect(Ui.snapped_rect(Rect2(r.position + Vector2(9, 8 + i * 3 * Ui.P), Vector2(16, Ui.P))), Ui.TEXT)
@@ -114,9 +115,7 @@ func _draw_build() -> void:
 	var run = v.run
 	var ui: Node2D = v.ui
 	var shop := shop_rect()
-	_plate(Rect2(shop.end.x - 8, v.screen.position.y - 8, v.screen.end.x - shop.end.x + 16, HEAD_H + 8))
-	_draw_who(run.who, v.screen.position + Vector2(SHOP_W + 14, 9))
-	_draw_score(v.screen.end.x - 150)
+	_draw_score(mid_block().get_center().x)
 	Ui.box(ui, shop.grow_individual(8, 8, 0, 8), Ui.CARD, 0, Ui.INK, 1)
 	v._hits.append([shop, "panel"])
 	if v.dragging() and v.carry.has("plot"):
@@ -130,7 +129,10 @@ func _draw_build() -> void:
 
 func _draw_shop(shop: Rect2) -> void:
 	var run = v.run
-	Ui.text(v.ui, Vector2(shop.end.x - 16, shop.position.y + 28), "%d%s" % [run.copper, Ui.COPPER], 2.0, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
+	var who := Rect2(shop.position + Vector2(12, 9), Vector2(BUST_W, BUST_W))
+	_portrait(who, run.who)
+	_note(who, run.who.name, Words.fill(run.who.rule, run.who))
+	Ui.text(v.ui, Vector2(shop.end.x - 16, who.get_center().y), "%d%s" % [run.copper, Ui.COPPER], 2.0, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
 	var n: int = run.shop.size() + run.gifts.size()
 	for i in n:
 		_draw_slot(slot_rect(i, n), i)
@@ -144,7 +146,7 @@ func _draw_shop(shop: Rect2) -> void:
 	v._hits.append([go, "r_ready"])
 
 
-## The house that was clicked, in the shop or on its plot, else the units selected.
+## What the pointer is on in the shop, else what was clicked there or on a plot, else the units selected.
 func _draw_looked() -> void:
 	var at: Array = v.looked_at()
 	if at.is_empty():
@@ -160,22 +162,7 @@ func _box() -> void:
 	Ui.panel(v.ui, mid)
 	v._hits.append([mid, "panel"])
 	v.card.seat = mid.grow_individual(-8, -4, -8, 0)
-	v.card.aside = minf(ASIDE, mid.size.x * 0.36)
-
-
-## What the words at the top stand on, so that they are read over any arena.
-func _plate(r: Rect2) -> void:
-	Ui.box(v.ui, r, Color(Ui.BG, 0.9), 2, Ui.INK, 0)
-
-
-func _draw_who(who: Dictionary, at: Vector2) -> void:
-	_portrait(Rect2(at - Vector2(0, 4), Vector2(68, 68)), who)
-	Ui.float_text(v.ui, at + Vector2(80, 12), who.name, Ui.BODY, Color(who.color).lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT)
-	var lines := Ui.lines_of(Words.fill(who.rule, who), 300.0)
-	for i in lines.size():
-		for off: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			Ui.prose(v.ui, at + Vector2(80, 34 + i * 16) + off, lines[i], Ui.INK)
-		Ui.prose(v.ui, at + Vector2(80, 34 + i * 16), lines[i], Ui.TEXT)
+	v.card.aside = minf(ASIDE, mid.size.x * 0.41)
 
 
 ## The round, the wins there are to get and the lives left.
@@ -261,7 +248,6 @@ func _draw_ice(r: Rect2, pic: Rect2) -> void:
 func _draw_fight() -> void:
 	var ui: Node2D = v.ui
 	var c := Vector2(roundf(v.screen.get_center().x), v.screen.position.y + 30)
-	_plate(Rect2(c.x - 434, v.screen.position.y - 8, 868, 90))
 	var left: float = v.duel.left()
 	Ui.float_text(ui, c, str(ceili(left)), 2.0, Ui.TEXT if left > 10.0 else LIFE.lightened(0.2))
 	for i in 2:
