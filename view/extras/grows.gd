@@ -14,6 +14,7 @@ const ROSE := [Color("a63a6e"), Color("e0659c"), Color("ffabcb")]
 const RIPE := [Color("c9603a"), Color("ff8fb8"), Color("fff0c8")] # all five
 const HEART := [Color("b8741c"), Color("ffce4a"), Color("fff6cf")]
 const LEAF := [Color("2f6b34"), Color("5fae48")]
+const GHOST := Color("c9b2ff") # who has stood up once and will not again
 const DROP := Color("76d6ff")
 const OPEN := 0.9 # seconds a new petal takes
 const SIZE := 1.05 # how much bigger each step makes a unit
@@ -35,7 +36,14 @@ func tick(dt: float) -> void:
 			v.atk.dust(v.px(v._unit_drawn(u)), "gold", 1, 24.0, {"life": 0.9, "lift": -50.0, "wide": v._unit_dims(u).x * 0.4})
 
 
-func event(_e: Dictionary) -> bool:
+## Somebody full grown stands up again: petals fly up round it, on top of what view/flair.gd shows of any raising.
+func event(e: Dictionary) -> bool:
+	if e.type == "raise" and "town" in v.sim:
+		var at: Vector2 = v.px(e.pos)
+		v.fx.ring(at, GHOST, 6.0, TILE * 1.5, 0.5, 4.0)
+		if Rich.on:
+			v.atk.dust(at + Vector2(0, TILE * 0.3), "purple", 14, 130.0, {"life": 0.8, "lift": -120.0, "g": 120.0, "wide": TILE * 0.4})
+			v.atk.dust(at + Vector2(0, TILE * 0.3), "pink", 10, 110.0, {"life": 0.9, "lift": -140.0, "g": 120.0, "wide": TILE * 0.4})
 	return false
 
 
@@ -60,7 +68,7 @@ func draw_air(ci: CanvasItem) -> void:
 			continue
 		var d: Vector2 = v._unit_dims(u)
 		var top: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, d.y * (v._size(u) - 0.5) + 2 * T + Rich.head(u.kind))
-		flower(ci, top + Vector2(maxf(10 * T, d.x * 0.7) * 0.5 + 6 * T, -T), u.grown, false)
+		flower(ci, top + Vector2(maxf(10 * T, d.x * 0.7) * 0.5 + 6 * T, -T), u.grown, false, 1.0, Color(0.72, 0.66, 1.0) if u.has("raised") else Color.WHITE)
 
 
 func on_card(u: Dictionary) -> Array:
