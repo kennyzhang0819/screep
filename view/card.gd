@@ -14,6 +14,11 @@ const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
 const SAID := 18 # the size of the words about a unit in its seat
 const SQUARE := 42.0 # what the numbers are under, as in StarCraft II: attack, defense, ability
+## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
+const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
+	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
+	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Health": "health", "Armor": "armor",
+	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing"}
 const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
 const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
 const WALL_SAYS := "Blocks enemies."
@@ -277,24 +282,39 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 		Ui.text(ui, r.get_center(), t, Ui.TINY, Ui.MUTED)
 		x += r.size.x + 4
 	chips.clear()
-	var over := {}
 	x = 0.0
-	for c: Dictionary in on_unit(u):
-		var r := Rect2(at + Vector2(x, 111), Vector2(Ui.text_w(c.text, Ui.TINY) + 12, 18))
-		if c.name == "Energy": # under the picture
-			continue
+	for c: Dictionary in statuses(u):
+		var r := Rect2(at + Vector2(x, 109), Vector2(28, 28))
 		if x + r.size.x > room:
 			break
 		var col: Color = [Ui.BAD, Ui.FAINT, Ui.GOOD][int(c.good) + 1]
-		Ui.slot(ui, r, col, Ui.EMPTY.lerp(col, 0.25))
-		Ui.text(ui, r.get_center(), c.text, Ui.TINY, Ui.TEXT)
+		Ui.slot(ui, r, col, Ui.EMPTY.lerp(col, 0.18))
+		v._pixel_icon(ui, Sprites.pixel("status_" + icon_of(c)), r.get_center(), 20.0)
 		chips.append({"rect": r, "name": c.name, "tip": c.tip})
 		if v._hot(r):
-			over = chips[-1]
+			asked = [r, c.name, c.tip + (("\n%.1f s left" % c.left) if c.left > 0.0 else "")]
 		x += r.size.x + 4
-	_say(Rect2(seat.end.x - aside + 12, seat.position.y + 12, aside - 26, seat.size.y - 20), over.get("tip", desc), over.get("name", ""), SAID)
+	_say(Rect2(seat.end.x - aside + 12, seat.position.y + 12, aside - 26, seat.size.y - 20), desc, "", SAID)
 	if not asked.is_empty():
-		v._draw_tip(Rect2(asked[0].position.x, top, SQUARE, 0), asked[1], asked[2])
+		v._draw_tip(Rect2(asked[0].position.x, top, asked[0].size.x, 0), asked[1], asked[2])
+
+
+## Every status of a unit, what is bad for it first: what the enemy has laid on it, and its own. Its energy is none.
+func statuses(u: Dictionary) -> Array:
+	var out: Array = []
+	if "m" in v and v.m != null:
+		var b: Dictionary = v.m.rival.shades.get(u.id, {})
+		if not b.is_empty():
+			out = on_bug(b, v.m.rival)
+	out.append_array(on_unit(u).filter(func(c: Dictionary) -> bool: return c.name != "Energy"))
+	var bad := out.filter(func(c: Dictionary) -> bool: return c.good < 0)
+	return bad + out.filter(func(c: Dictionary) -> bool: return c.good >= 0)
+
+
+static func icon_of(c: Dictionary) -> String:
+	if c.name == "Rooted" and c.good > 0: # a Gardener's, who holds his ground
+		return "steady"
+	return STATUS.get("Web" if c.name.begins_with("Web of") else c.name, "other")
 
 
 ## What a unit has left of its health, its shield and its energy: [now, at most, colour], without what it has none of.
@@ -439,9 +459,9 @@ static func _pct(k: float) -> String:
 
 
 ## The longest a zone of `kind` that covers `b` has left; `at_least` leaves out weaker slows.
-func _field(b: Dictionary, kind: String, at_least := 0.0) -> float:
+func _field(sim: Squad, b: Dictionary, kind: String, at_least := 0.0) -> float:
 	var most := 0.0
-	for z: Dictionary in v.sim.zones:
+	for z: Dictionary in sim.zones:
 		if z.kind == kind and z.get("slow", 0.0) >= at_least and z.pos.distance_to(b.pos) <= z.radius + D.BUGS[b.kind].r:
 			most = maxf(most, z.t)
 	return most
@@ -452,9 +472,8 @@ func _gain(u: Dictionary) -> float:
 	return D.ENERGY.regen / (1.0 - v.sim.perk("cooldown")) * (1.0 + u.aura_charge)
 
 
-## Everything working on a zombie.
-func on_bug(b: Dictionary) -> Array:
-	var sim: Squad = v.sim
+## Everything working on a zombie, or on the stand-in that `sim` has for a unit of the other side.
+func on_bug(b: Dictionary, sim: Squad = v.sim) -> Array:
 	var s: Dictionary = D.BUGS[b.kind]
 	var out: Array = []
 	var cold: float = b.get("stasis", 0.0)
@@ -470,9 +489,11 @@ func on_bug(b: Dictionary) -> Array:
 				left = minf(u.hold_t, u.energy / net) if net > 0.0 else float(u.hold_t)
 		out.append(_fx("Lifted", "Cannot move or attack. Immune to melee.", -1, left))
 	if b.get("pin", 0.0) > 0.0:
-		out.append(_fx("Rooted", "Cannot move.", -1, maxf(b.pin, _field(b, "fungus"))))
+		out.append(_fx("Rooted", "Cannot move.", -1, maxf(b.pin, _field(sim, b, "fungus"))))
+	if b.get("hush", -1) >= sim.tick:
+		out.append(_fx("Silenced", "Cannot attack.", -1))
 	if b.slow_t > 0.0:
-		var left: float = maxf(b.slow_t, maxf(_field(b, "timewarp", b.slow), _field(b, "storm", b.slow)))
+		var left: float = maxf(b.slow_t, maxf(_field(sim, b, "timewarp", b.slow), _field(sim, b, "storm", b.slow)))
 		out.append(_fx("Slowed", "-%s move speed." % _pct(b.slow), -1, left, _pct(b.slow)))
 	if sim.feature_at(b.pos) == "tar" and not s.get("air", false):
 		out.append(_fx("Tar", "-%s move speed." % _pct(D.FEATURES.tar.slow), -1, -1.0, _pct(D.FEATURES.tar.slow)))

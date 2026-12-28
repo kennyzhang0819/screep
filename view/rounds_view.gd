@@ -18,6 +18,8 @@ const TIERS := {1: Color("a39b90"), 2: Color("6fb85a"), 3: Color("5b9bf0"), 4: C
 const GLIDE := 0.45 # seconds the camera takes from the town to the whole land, before that
 const READY := 0.45 # seconds it says Ready before a fight; nobody moves until then
 const OPENED := 0.95 # and until FIGHT! is gone
+const LOOKED := 10 # frames between two looks at a unit's statuses
+const MOST := 5 # icons over one head
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -27,6 +29,7 @@ var run_seed := 1
 var run: Rounds
 var opening := OPENED # seconds since it says Ready; below 0 the camera is on its way
 var _way := [] # the camera's: [zoom, pan] from and to
+var _told := {} # unit id -> [the frame they were looked up at, the icons of its statuses]
 var phase := "build" # build, fight, result or end
 var foe := {} # the town that is fought
 var outcome := 0
@@ -84,6 +87,7 @@ func rebuild(moved := {}) -> void:
 			if kept.has([plot, i]):
 				selected.append(at_plot[plot][i])
 	_was.clear()
+	_told.clear()
 	# What these keep of a body goes by its id, which is somebody else's now.
 	kits.clear()
 	anim.clear()
@@ -105,6 +109,7 @@ func _by_plot() -> Dictionary:
 func restart(game_seed := 0) -> void:
 	carry = {}
 	looked = {}
+	_told.clear()
 	super(game_seed if game_seed != 0 else 1)
 	_look()
 
@@ -171,6 +176,31 @@ func _fades(u: Dictionary) -> bool:
 
 func _all_told() -> bool:
 	return true
+
+
+func _tells() -> bool:
+	return true
+
+
+## Small icons in a row over a unit's head, with its middle at the bottom at `foot`. They are looked up now and then,
+## not in every frame, and have a size of their own, in whole screen pixels.
+func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
+	if not Settings.on("statuses") or u.hp <= 0.0:
+		return
+	var now := Engine.get_process_frames()
+	var got: Array = _told.get(u.id, [])
+	if got.is_empty() or now - got[0] >= LOOKED:
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		_told[u.id] = got
+	var names: Array = got[1]
+	if names.is_empty():
+		return
+	var s := zoom * _stretch()
+	var n := maxf(1.0, roundf(s * T * 0.6)) / s # one of its pixels, in board units
+	var many := mini(names.size(), MOST)
+	var at := Pix.snap(foot - Vector2((many * 13 - 1) * n / 2.0, 12 * n))
+	for i in many:
+		draw_texture_rect(Sprites.pixel(names[i]), Rect2(at + Vector2(i * 13 * n, 0), Vector2(12, 12) * n), false)
 
 
 func _carries() -> bool:
