@@ -31,10 +31,12 @@ const SOURCES: &[&str] = &[
     include_str!("godot.rs"),
     include_str!("kits.rs"),
     include_str!("land.rs"),
+    include_str!("plants.rs"),
     include_str!("player.rs"),
     include_str!("rules.rs"),
     include_str!("shop.rs"),
     include_str!("side.rs"),
+    include_str!("trace.rs"),
     include_str!("v2.rs"),
     include_str!("walk.rs"),
 ];
