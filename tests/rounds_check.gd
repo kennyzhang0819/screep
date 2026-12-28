@@ -89,6 +89,7 @@ func _initialize() -> void:
 	if part in ["", "view"]:
 		check_faces()
 		await check_view()
+		await Plants.view(self)
 		await check_quick()
 		await check_pause()
 		await check_land()

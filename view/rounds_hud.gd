@@ -231,7 +231,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var pic := Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10))
 	Ui.slot(v.ui, pic, Ui.INK, col.darkened(0.62))
 	face(v.ui, s.kind, pic.grow(-Ui.P), Color.WHITE if can else Color(1, 1, 1, 0.45))
-	if R.grows(run.who, s.kind):
+	if R.grows(run.who, s.kind) or s.get("grown", 0) > 0:
 		var bloom: Texture2D = Grows.picture(s.get("grown", 0), false)
 		var size := bloom.get_size() * Ui.P
 		v.ui.draw_texture_rect(bloom, Ui.snapped_rect(Rect2(pic.end - size + Vector2(Ui.P, Ui.P), size)), false)

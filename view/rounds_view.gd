@@ -272,8 +272,6 @@ func unit_tags(u: Dictionary) -> Array:
 		var parts := int(run.houses.get(u.plot, {}).get("parts", 1)) if phase == "build" and sim == duel.sides[0] else 1
 		if parts > 1:
 			out.append("Merged %d/%d" % [parts, R.merge(run.who)])
-	if u.has("grown"):
-		out.append("Grown %d/%d" % [u.grown, R.ripe()])
 	return out
 
 
@@ -302,11 +300,14 @@ func scented(u: Dictionary) -> float:
 	return sim.scented() if sim.keen(u) else 0.0
 
 
-## How many of them the house sends, before the other numbers.
+## How many of them the house sends, and how far they have grown, before the other numbers.
 func unit_facts(u: Dictionary) -> Array:
 	if phase != "build" or not u.has("plot"):
 		return []
-	return [["Count", str(m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot).size())]]
+	var out := [["Count", str(m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot).size())]]
+	if u.has("grown"):
+		out.append(["Grown", "%d/%d" % [u.grown, R.ripe()]])
+	return out
 
 
 func _alarm(_at: Vector2) -> void:

@@ -6,6 +6,9 @@ const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Clash := preload("res://sim/clash.gd")
+const View := preload("res://view/rounds_view.gd")
+const Ui := preload("res://view/ui.gd")
+const Words := preload("res://view/words.gd")
 
 
 ## A run of a commander of the pack with houses [plot, kind, grown, level, parts].
@@ -301,3 +304,42 @@ static func _together(t: SceneTree) -> void:
 	c = _fight(t, "copyvine", [[4, "gourd_roller"], [12, "thornblade"], [13, "thornblade"]], [[12, "guard"], [13, "guard"], [14, "guard"]])
 	var seen := _until(c, 25.0)
 	t.expect(seen.any(func(e: Dictionary) -> bool: return e.type == "boom" and e.kind == "gourd"), "a Gourd Roller's gourds go off in a round")
+
+
+# --- on screen ---
+
+static func view(t: SceneTree) -> void:
+	var app: Node = load("res://scenes/app.tscn").instantiate()
+	t.root.add_child(app)
+	await t.frames(4)
+	for tap: String in ["rounds", "pick:copyvine", "start"]:
+		await t.tap_action(app.screen, tap)
+		await t.frames(3)
+	var v: View = app.screen
+	v.looked = {"kind": "twinbud", "level": 1}
+	await t.frames(3) # the card has its place once it is drawn
+	for k: String in R.PACKS.plants.pool.keys() + ["bigbloom"]:
+		v.looked = {"kind": k, "level": 1}
+		var got: Array = v.looked_at()
+		v.with_side(got[0], func() -> void:
+			var names: Array = v.card.squares_of(got[1]).map(func(q: Dictionary) -> String: return q.name)
+			t.expect(Ui.lines_of(v.says(k), v.card.aside - 26.0, v.card.SAID).size() <= 5, "%s has room for its words in its pack" % k)
+			t.expect(not "{" in Words.about(k), "%s has all its numbers: %s" % [k, Words.about(k)])
+			t.expect(("Grows" in names) == R.GROWERS.has(k) and ("each round you keep it" in v.says(k)) == (R.GROWERS.has(k) or k == "bigbloom"), "%s says whether it grows" % k)
+			var wide := 0.0
+			for tag: String in v.unit_tags(got[1]) + ["Level 3", "Merged 2/3"]:
+				wide += Ui.text_w(tag, Ui.TINY) + 16.0
+			t.expect(wide <= v.card.seat.size.x - v.card.TEXT_X - 14.0 - v.card.aside, "%s has room for its tags" % k))
+	t.expect("grow" in v.says("elder_bloom") and "grow" in v.R.COMMANDERS.copyvine.says.elder_bloom, "an Elder Bloom tells whom it lifts in this pack")
+	v.looked = {}
+	_put(v.run, [12, "thornblade", 1])
+	_put(v.run, [8, "twinbud", 2])
+	_put(v.run, [4, "root_smith"])
+	v.run.settle(0, {})
+	v.restart()
+	t.expect(v._grew.keys() == [8, 12] and v._grew[8][1] == 2 and v._grew[12][1] == 1 and v.run.events.is_empty(), "a new round opens a petal on every plant that has grown, two where the smith was (%s)" % [v._grew])
+	await t.frames(3)
+	var big: Array = v.m.units.filter(func(u: Dictionary) -> bool: return u.kind == "bigbloom")
+	t.expect(big.size() == R.HOUSES.bigbloom.units and v._size(big[0]) > v._size(v.m.units.filter(func(u: Dictionary) -> bool: return u.plot == 12)[0]) and ["Grown", "4/5"] in v.unit_facts(big[0]), "the Twinbud's plot has its Bigbloom, bigger for every step")
+	app.queue_free()
+	await t.frames(2)
