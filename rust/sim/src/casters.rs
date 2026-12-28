@@ -203,6 +203,9 @@ impl Side {
             c.other.taken.retain(|&v| v != j);
             c.other.all[j].pos = z.pos;
             c.other.all[j].hp = 0.0;
+            if !c.other.all[j].cargo.is_empty() {
+                c.other.unload(c.land, j);
+            }
             c.other.fell(c.d, c.land, j);
             z.t = 0.0;
             return;
@@ -320,7 +323,7 @@ impl Side {
             let x = &c.other.all[j];
             if x.unit {
                 worth += c.other.stake(c.d, j);
-                tough += x.max_hp + x.max_bark;
+                tough += self.shades[j].max_hp + x.max_bark;
                 n += 1;
             }
         }
@@ -487,7 +490,7 @@ impl Side {
         let near = self.near(c, at, if a.spell == Spell::Yamato { 0.1 } else { a.radius });
         let near = near.into_iter().filter(|&j| c.other.all[j].unit);
         let sum = match a.spell {
-            Spell::Build => self.r.GUN_DMG * self.r.GUN_RATE * self.r.ALLY_POWER * power * a.life * self.r.PART_YOUNG / mean.1 * mean.0,
+            Spell::Build => self.r.shoots(a.gun.unwrap()) * self.r.ALLY_POWER * power * a.life * self.r.PART_YOUNG / mean.1 * mean.0,
             Spell::Rampart => a.hp * self.r.PART_SHAM / mean.1 * mean.0,
             Spell::Stasis | Spell::Timewarp => {
                 let part = if a.spell == Spell::Stasis { self.r.PART_TRAP } else { self.r.PART_WARP };

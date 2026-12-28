@@ -29,6 +29,8 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 
 ## Humans
 
+In rounds they are a pack of 30 with a gimmick of its own, Builders ([rounds.md](../rounds.md#builders)).
+
 | Unit | Source | Weight | Its job, and what makes it different |
 |---|---|---|---|
 | Guard | Zealot | light | Sturdy melee line; the one that never leaves its post |
@@ -36,7 +38,10 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 | Flamer | Firebat | light | Short fire cone, strong against light |
 | Medic | Medic | light | Heals, cannot fight; its big mend costs energy |
 | Sapper | Marauder | heavy | Tough shooter whose shells slow; made to kill heavy things |
-| Builders | SCV, Scientist and other workers | light | Set down turrets |
+| Builders (Welder, Mechanic, Bombardier) | SCV, Scientist and other workers | light | Set down guns in the fight, near the enemy, for a while |
+| Chemist | Scientist | light | Throws oil that slows, and burns once something of ours that burns touches it |
+| Spotter | - | light | Eyes: makes those near it take more damage and seen. Cannot attack |
+| Herald | - | light | Allies near him attack faster |
 | Howitzer | Siege Tank | heavy | Roots for huge range and splash, blind up close |
 | Walker | Goliath | heavy | Twin guns that fire at two bugs at once |
 | Buggy | Hellion | light | Very fast and fragile; burns a whole line at once, strong against light |
@@ -46,6 +51,8 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 Paths keep the job and push it: Marksman (Ghost) snipes unseen and takes shields and energy away, Outrider (Vulture) leaves mines, Thunderer (Thor) adds a barrage, Lineman (EMP) stuns.
 
 ## Beasts
+
+In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.md](../rounds.md#packs)).
 
 | Unit | Source | Weight | Its job, and what makes it different |
 |---|---|---|---|
@@ -90,7 +97,7 @@ A hero earns its price with something no troop can do, not with size. Most are s
 | Copy Vine | Imitator | light | Grows a second one of any troop for 20 s, but not of a hero |
 | Nightshade | Zeratul | light | Unseen, and blinks |
 | Pollen Mother | Carrier | heavy | No gun of its own: six drones fly out, each at its own bug |
-| War Engine (great) | Xanthos | heavy | Speeds up every gun around it |
+| War Engine (great) | Xanthos | heavy | Speeds up every gun of the army |
 | Dragon (great) | Yagdra | heavy | Flies, and calls a meteor |
 | Titan (great) | Brutalisk (Deep Tunnel) | heavy | The one giant that can go to any room: it tunnels |
 | Grave Bloom (great) | Void Reanimator | light | Stands the fallen up again, once each, while its energy lasts; in rounds only those full grown |

@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 pub struct Offer {
     pub house: usize, // in Data::pool
     pub price: i64,
+    pub grown: i64, // of a plant that was stolen
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -51,6 +52,8 @@ pub fn column_of(d: &Data, who: Option<&Who>, kind: usize) -> i64 {
     let mut col = cols - 2;
     if s.drones.is_some() {
         col = 0;
+    } else if s.crew.is_some() {
+        // with the guns, as those who ride in it are
     } else if s.sight.is_none() && !s.armed() {
         col = 1;
     } else if s.sight.is_none() && s.range <= if s.air { 2.0 } else { 3.0 } {
@@ -103,7 +106,7 @@ impl<'a> Run<'a> {
 
     fn draw(&mut self, fits: impl Fn(i64) -> bool, price: i64) -> Offer {
         let pool: Vec<usize> = self.who.pack.houses.iter().filter(|h| fits(h.1)).map(|h| h.0).collect();
-        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price }
+        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price, grown: 0 }
     }
 
     fn stock(&mut self) {
@@ -117,7 +120,7 @@ impl<'a> Run<'a> {
 
     fn repeat(&mut self) {
         if let (Some(price), Some(house)) = (self.who.repeats, self.last) {
-            *self.shop.last_mut().unwrap() = Some(Offer { house, price: if self.copied { self.d.shop.price } else { price.min(self.d.shop.price) } });
+            *self.shop.last_mut().unwrap() = Some(Offer { house, price: if self.copied { self.d.shop.price } else { price.min(self.d.shop.price) }, grown: 0 });
         }
     }
 
@@ -220,9 +223,9 @@ impl<'a> Run<'a> {
         self.copied |= i + 1 == self.shop.len() && s.price < self.d.shop.price;
         self.repeat();
         if self.at(plot).is_some() {
-            self.fuse(plot, 1, s.price, 0);
+            self.fuse(plot, 1, s.price, s.grown);
         } else {
-            self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price, grown: 0 });
+            self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price, grown: s.grown });
         }
         true
     }
@@ -252,7 +255,7 @@ impl<'a> Run<'a> {
         h.grown = h.grown.max(grown);
         h.parts += parts;
         h.paid += paid;
-        let tier = self.who.pack.tier(h.house).unwrap_or(0);
+        let tier = self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]);
         if h.parts >= self.who.merge {
             h.level += 1;
             h.parts = 1;
@@ -325,12 +328,12 @@ impl<'a> Run<'a> {
     pub fn next(&mut self, against: &Value) -> Result<(), String> {
         self.gifts.clear();
         if self.who.steals {
-            // Nothing that his own shop has not.
-            let known = |h: &Value| self.d.house_index(h["kind"].as_str().unwrap_or("")).ok().filter(|&h| self.who.pack.tier(h).is_some());
-            let loot: Vec<usize> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
+            // Out of any shop: the one way to a unit of another pack.
+            let known = |h: &Value| Some((self.d.house_index(h["kind"].as_str().unwrap_or("")).ok()?, h["grown"].as_f64().unwrap_or(0.0) as i64));
+            let loot: Vec<(usize, i64)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
             if !loot.is_empty() {
-                let house = loot[self.rng.randi_range(0, loot.len() as i64 - 1) as usize];
-                self.gifts.push(Offer { house, price: 0 });
+                let (house, grown) = loot[self.rng.randi_range(0, loot.len() as i64 - 1) as usize];
+                self.gifts.push(Offer { house, price: 0, grown });
             }
         }
         self.round += 1;

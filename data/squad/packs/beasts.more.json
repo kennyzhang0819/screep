@@ -81,7 +81,7 @@
     },
     "brood_egg": {
       "name": "Brood Egg",
-      "desc": "Immobile. Hatches into a random Beast after {passive.egg.time} s of battle.",
+      "desc": "Immobile. After {passive.egg.time} s of battle it hatches into as many random beasts as you would buy at once, of any tier you have reached.",
       "emoji": "🥚",
       "color": "e07030",
       "shop": 160,
@@ -90,9 +90,9 @@
       "rate": 1.0,
       "range": 0.3,
       "speed": 0.0,
-      "r": 0.4,
+      "r": 0.6,
       "role": "melee",
-      "weight": "light",
+      "weight": "heavy",
       "passive": {
         "egg": {
           "time": 4.0

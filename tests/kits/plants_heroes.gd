@@ -185,9 +185,9 @@ static func _smith(t: SceneTree) -> void:
 		u.ab = 0.0
 		sim.cast(u.id, c + Vector2(i * 1.5 - 3, 2))
 	t.expect(sim.turrets.size() == int(a.max) and sim.turrets.all(func(g: Dictionary) -> bool: return g.kind == "briar"), "a root smith grows briar turrets, so many at a time")
-	var chem := _put(sim, "chemist", c + Vector2(-3, 0))
+	var chem := _put(sim, "astronaut", c + Vector2(-3, 0))
 	sim.cast(chem.id, c + Vector2(-3, -2))
-	var other := _put(sim, "chemist", sim.rooms[3].centre, 3)
+	var other := _put(sim, "astronaut", sim.rooms[3].centre, 3)
 	sim.cast(other.id, sim.rooms[3].centre + Vector2(0, 2))
 	t.run(sim, 0.1)
 	var here: Array = sim.turrets.filter(func(g: Dictionary) -> bool: return g.room == 2)

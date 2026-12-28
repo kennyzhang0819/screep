@@ -6,6 +6,9 @@ use crate::rules::{self as R, DT};
 use crate::side::*;
 use crate::v2::*;
 
+/// Where riders stand on their bus, the first in front (kit_humans_more.gd).
+const SEATS: [f64; 4] = [0.9, 0.2, -0.5, -1.2];
+
 /// How much `b` of the other side is to be feared by one who flies or does not.
 pub fn danger(c: &Ctx, j: usize, air: bool) -> i32 {
     let x = &c.other.all[j];
@@ -73,8 +76,13 @@ impl Side {
     }
 
     /// How far a unit reaches from where it stands: in a cloud that blinds, hardly at all.
+    /// The bus of whoever rides: he sees no more than it does, and is under the web with it.
+    fn within_whom(&self, i: usize) -> usize {
+        if self.all[i].rides != NONE { (self.all[i].rides - first_id(self.seat)) as usize } else { i }
+    }
+
     pub fn reach(&self, c: &Ctx, i: usize, k: &Kind) -> f64 {
-        match c.other.shades.get(i) {
+        match c.other.shades.get(self.within_whom(i)) {
             Some(b) if !self.all[i].air && b.exists && b.blind.unwrap_or(0.0) > 0.0 => minf(k.range, b.blind_to),
             _ => k.range + 0.0,
         }
@@ -108,6 +116,59 @@ impl Side {
             }
             let u = &mut self.all[i];
             u.face = rotate_toward(u.face, u.aim, self.r.TURN * DT);
+            if !u.cargo.is_empty() {
+                self.ride(c, i);
+            }
+        }
+    }
+
+    /// The riders of a bus fight from its deck, each with its own weapon.
+    fn ride(&mut self, c: &mut Ctx, i: usize) {
+        let d = c.d;
+        let k = &d.kinds[d.kinds[self.all[i].kind].crew.as_ref().unwrap().aboard];
+        let idle = self.held(c, i);
+        let u = &mut self.all[i];
+        u.target = NONE;
+        let side = if u.face.cos() < -0.05 { -1.0 } else { 1.0 };
+        let (pos, face, dmg, rate) = (u.pos, u.face, u.aura_dmg, u.aura_rate);
+        for (n, p) in u.cargo.clone().into_iter().enumerate() {
+            let seat = pos + v2(SEATS[n % SEATS.len()] * side, self.r.DECK);
+            let (mut dmg, mut rate) = (dmg, rate);
+            for (v, a) in self.units.iter().filter_map(|&v| Some((v, d.kinds[self.all[v].kind].aura.as_ref()?))) {
+                if a.army && a.whom.as_ref().is_none_or(|w| self.lifts(d, v, w, p)) {
+                    dmg = maxf(dmg, a.dmg);
+                    rate = maxf(rate, a.rate);
+                }
+            }
+            let x = &mut self.all[p];
+            (x.pos, x.was) = (pos, pos);
+            x.firing = false;
+            x.walking = false;
+            x.command(Order::Hold, pos, NONE);
+            (x.aura_dmg, x.aura_rate) = (dmg, rate);
+            x.cd -= DT;
+            x.ab -= DT;
+            x.stim -= DT;
+            x.energy = minf(self.r.ENERGY_MAX, x.energy + self.r.ENERGY_REGEN * DT);
+            let foe = if idle || !k.armed() { None } else { self.unit_target(c, p, k) };
+            let gap = |f: usize| pos.distance_to(self.shades[f].pos) - k.r - d.kinds[self.shades[f].kind].r;
+            match foe.filter(|&f| gap(f) <= self.reach(c, p, k) + self.ember_reach(c, p, k, f)) {
+                None => {
+                    let x = &mut self.all[p];
+                    x.wind = 0.0;
+                    x.aim = face;
+                }
+                Some(f) => {
+                    let x = &mut self.all[p];
+                    x.pos = seat;
+                    x.aim = (self.shades[f].pos - seat).angle();
+                    self.all[i].target = self.foe_id(f);
+                    self.attack(c, p, k, f);
+                }
+            }
+            let x = &mut self.all[p];
+            x.pos = seat;
+            x.face = rotate_toward(x.face, x.aim, self.r.TURN * DT);
         }
     }
 
@@ -459,7 +520,7 @@ impl Side {
 
     fn attack(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize) {
         let d = c.d;
-        if c.other.shades.get(i).is_some_and(|b| b.exists && b.hush >= self.tick) {
+        if c.other.shades.get(self.within_whom(i)).is_some_and(|b| b.exists && b.hush >= self.tick) {
             self.all[i].wind = 0.0;
             return;
         }

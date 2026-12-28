@@ -531,7 +531,7 @@ func _puller(u: Dictionary, s: Dictionary) -> Dictionary:
 
 
 func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
-	if _grip(u.id).get("hush", -1) >= tick: # nobody attacks under a Hush Moss's web
+	if _grip(u.rides if u.get("rides", -1) != -1 else u.id).get("hush", -1) >= tick: # nobody attacks under a Hush Moss's web, out of a bus neither
 		u.wind = 0.0
 		return
 	_striker = u.id if s.role == "melee" else -1
@@ -657,8 +657,9 @@ func forget() -> void:
 ## The land of a match has no crystal and no high ground, which the squad would look for here.
 func reach(u: Dictionary, s: Dictionary) -> float:
 	var far: float = s.range + boon(u, "range") if u.has("boon") else s.range
-	if not u.air and _grip(u.id).get("blind", 0.0) > 0.0:
-		return minf(far, _grip(u.id).blind_to)
+	var b := _grip(u.rides if u.get("rides", -1) != -1 else u.id) # who rides sees no more than his bus does
+	if not u.air and b.get("blind", 0.0) > 0.0:
+		return minf(far, b.blind_to)
 	return far + Knacks.reach(self, u, s) if u.has("stand") else far
 
 

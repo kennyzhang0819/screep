@@ -8,8 +8,7 @@ const D := preload("res://sim/squad_defs.gd")
 const TILE := 48.0
 const T := Pix.T
 const PULSE := 2.4 # seconds from one pulse to the next
-const R := preload("res://sim/rounds_defs.gd")
-const COLOURS := {"air": Color("76c4ff"), "light": Color("ffd45e"), "plants": Color("f58bb4"), "melee": Color("ff9d5c")}
+const COLOURS := {"air": Color("76c4ff"), "light": Color("ffd45e"), "plants": Color("f58bb4"), "melee": Color("ff9d5c"), "guns": Color("ff5f38")}
 const OTHER := Color("fff0c8")
 const INK := Color(0.16, 0.12, 0.14)
 
@@ -35,7 +34,10 @@ func tick(dt: float) -> void:
 
 
 func _gives(u: Dictionary) -> Dictionary:
-	var a: Dictionary = v.sim.ustats(u).get("passive", {}).get("aura", {})
+	var p: Dictionary = v.sim.ustats(u).get("passive", {})
+	if p.has("battery") and u.hp > 0.0: # it is for guns, not for units
+		return {"for": "guns"}
+	var a: Dictionary = p.get("aura", {})
 	return a if a.get("army", false) and a.has("for") and u.hp > 0.0 else {}
 
 
@@ -93,6 +95,10 @@ func draw_air(ci: CanvasItem) -> void:
 			if v.sim.lifts(_who[id], _givers[id], u):
 				_chevron(ci, top - Vector2(side, 2 * T), 2, COLOURS.get(_givers[id], OTHER))
 				break
+	if "guns" in _givers.values():
+		for t: Dictionary in v.sim.turrets:
+			if t.get("haste", 0.0) > 0.0 and v.atk._seen(v.px(t.pos)) and v.kits.gun_height(t) <= 0.0:
+				_chevron(ci, v.px(t.pos) - Vector2(13, 6) * T, 3, COLOURS.guns)
 
 
 static var _drawn := {} # n -> the stroke in white with its outline, tinted as it is drawn: one picture for each body

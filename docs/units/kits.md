@@ -165,25 +165,25 @@ Parts of the engine they brought:
 - `Squad.ALLIED`: abilities of `SINGLE` that take one of ours.
 - `under` as a plain trait: lies in the floor without a mode (Pitcher Pit). `replant`: a rooted troop that a move order sets down elsewhere before the round.
 - A ground transport (`carry` without `air`, the Battle Bus) stays in its room; with `ports` its riders fight from it.
-- `"fire": true` on a unit's stats makes its attack light oil; the kinds that already do are listed in `kit_humans_heroes.gd`.
+- `"fire": true` on the stats of a unit or a gun makes its attack light oil.
 - `view/extras` files may also have `aim(ci, u, a, p)`, to draw an ability being aimed themselves.
 
 | Kind | Name | Pack | Weight, size | Abilities and traits |
 |---|---|---|---|---|
 | `conscript` | Conscript | humans | light, 18 | plain stats |
-| `battle_bus` | Battle Bus | humans | heavy, 40 | `ports` |
+| `battle_bus` | Battle Bus | humans | heavy, 40 | `ports`, `crew`, `aura` |
 | `prowler` | Prowler | humans | light, 22 | `jolt` |
 | `cook` | Cook | humans | light, 20 | Q `build` |
 | `herald` | Herald | humans | light, 22 | `aura` |
 | `science_balloon` | Science Balloon | humans | heavy, 30 | `mantle` |
-| `grease_monk` | Grease Monk | humans | light, 20 | Q `oil` |
+| `grease_monk` | Grease Monk | humans | light, 20 | Q `oil` with a `spark` |
 | `harpooner` | Harpooner | humans | heavy, 26 | Q `harpoon` |
 | `fuse_sister` | Fuse Sister | humans | light, 20 | Q `fuse_bomb` |
 | `fence` | The Fence | humans | light, 20 | `dues` |
 | `longneck` | Longneck | beasts | light, 24 | plain stats |
 | `whip_worm` | Whip Worm | beasts | heavy, 28 | E `latch` |
 | `dart_wasp` | Dart Wasp | beasts | light, 14 | `dive`, `charge` |
-| `brood_egg` | Brood Egg | beasts | light, 16 | `egg` |
+| `brood_egg` | Brood Egg | beasts | heavy, 24 | `egg` |
 | `plague_grub` | Plague Grub | beasts | light, 20 | Q `murk` |
 | `tunnel_worm` | Tunnel Worm | beasts | heavy, 34 | Q `bore`, `maw` |
 | `devourer` | Devourer | beasts | heavy, 28 | Q `devour` |
@@ -220,6 +220,15 @@ Since the Plants pack ([rounds.md](../rounds.md#the-plants-pack)) some of them a
 - **Ironthorn** (`taunt`): whoever it pulls goes for it, if it can hit it, and else aims as ever.
 - **Blight Lord** (`usurp`): `most` lives, then he dies.
 - **Grave Bloom** (`revive`): with `ripe` only for those full grown.
+
+**In rounds** ([rounds.md](../rounds.md#packs)) some of them do it otherwise, told by `"rival" in sim`: an egg hatches by the pack of its commander (`hatch_out` in `sim/clash_side.gd`), a Flesh Tailor gathers from her own dead (`gather`), a Devourer eats the other side's body and copies nothing, and Dart Wasps take anybody once there is nobody left to dive at. `wakes` {at, later} (Titan) is a trait only rounds know: he sleeps under the land until so much of the army is gone.
+
+**Humans in rounds** ([rounds.md](../rounds.md#builders)):
+
+- `build` with `near` (Welder, Mechanic, Bombardier) is thrown at the nearest enemy within `reach` that the gun can hit, to land `near` tiles short of him; without it (Hacker) the gun stands a step ahead of its builder. `rebuild` is only for runs: of the builders the Astronaut and the paths whose guns last still have it. A gun with `"hits": "ground"` in `D.TURRETS` passes over flyers.
+- `battery` {more} (War Engine): `t.haste` on every gun of the army, renewed each tick (`t.hasty` is the last one).
+- `crew` {kind, n} (Battle Bus): who rides in it from the start (`_man` in `sim/clash_side.gd`). Riders are in `u.cargo`, each with the id of the bus in `rides`; `ride` lets them fight.
+- `oil` without a `spark` (Chemist) waits for something with `"fire": true`: a key of a unit's stats, or of a gun in `D.TURRETS`.
 
 ## What a kit's tick is for
 

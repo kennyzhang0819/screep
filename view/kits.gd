@@ -38,7 +38,9 @@ const RAYS := {
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
 
-const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/grows.gd")]
+const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd")]
+
+const GUNS_AT := 11 # guns.gd in EXTRAS
 
 var v: Node2D:
 	set(to):
@@ -48,6 +50,8 @@ var v: Node2D:
 		_markers = extras.filter(func(x: RefCounted) -> bool: return x.has_method("on_bug"))
 		_tinters = extras.filter(func(x: RefCounted) -> bool: return x.has_method("tint"))
 var _markers: Array = [] # the extras that draw something on bugs
+var _guns: RefCounted:
+	get: return extras[GUNS_AT]
 var _tinters: Array = [] # and those that colour units
 var extras: Array = EXTRAS.map(func(x: GDScript) -> RefCounted: return x.new()) # the later units' own looks
 var _time := 0.0
@@ -143,6 +147,15 @@ func tint(u: Dictionary) -> Color:
 	for x: RefCounted in _tinters:
 		out *= x.tint(u)
 	return out
+
+
+## How far above its place a gun that is on its way down is drawn, and how it is coloured.
+func gun_height(t: Dictionary) -> float:
+	return _guns.height(t)
+
+
+func gun_tint(t: Dictionary) -> Color:
+	return _guns.heat(t)
 
 
 ## An ability being aimed at `p` (tiles); true when an extra draws what it would do itself.

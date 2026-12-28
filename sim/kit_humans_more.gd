@@ -3,7 +3,7 @@ extends RefCounted
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const TICKS := ["mantle"] # the pack, passives and abilities `tick` is for
+const TICKS := ["mantle", "battery"] # the pack, passives and abilities `tick` is for
 const DT := D.DT
 const SEATS := [0.9, 0.2, -0.5, -1.2] # tiles ahead of a bus's middle its riders stand, the first to board in front
 const DECK := -0.32 # and how far up they are drawn, which is where their shots start
@@ -26,6 +26,12 @@ static func use(_sim: RefCounted, _u: Dictionary, _a: Dictionary, _at: Vector2, 
 static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) -> void:
 	if p.has("mantle"):
 		_mantle(sim, u, p.mantle)
+	if p.has("battery"):
+		# Every gun of the army is quicker for as long as he is there, and for two of him no more than for one.
+		for t: Dictionary in sim.turrets:
+			if t.has("owner"):
+				t.haste = maxf(p.battery.more, t.haste if t.get("hasty", -1) == sim.tick else t.get("tended", 0.0))
+				t.hasty = sim.tick
 
 
 ## Once per blow, after the wind-up. True when it was handled here.
@@ -125,13 +131,17 @@ static func simmer(sim: RefCounted, t: Dictionary, s: Dictionary) -> void:
 
 
 ## The riders of a bus with `ports` fight from its deck, after everyone has moved: each with its own
-## weapon, its reach measured from the side of the bus.
+## weapon, its reach measured from the side of the bus. Whom they shoot at is the bus's target, which stands meanwhile (mission_auto.gd).
 static func ride(sim: RefCounted, u: Dictionary) -> void:
 	if not sim.ustats(u).get("passive", {}).get("ports", false):
 		return
 	var side := -1.0 if cos(u.face) < -0.05 else 1.0
+	var idle: bool = sim.silenced(u)
+	var lifts := {} # rider's kind -> [damage, attack speed] of auras for the whole army
+	u.target = -1
 	for i in u.cargo.size():
 		var p: Dictionary = u.cargo[i]
+		p.rides = u.id
 		var s := _from_deck(p.kind, D.stats(u.kind).r)
 		var seat: Vector2 = u.pos + Vector2(SEATS[i % SEATS.size()] * side, DECK)
 		p.pos = u.pos
@@ -140,12 +150,17 @@ static func ride(sim: RefCounted, u: Dictionary) -> void:
 		p.firing = false
 		p.walking = false
 		p.order = {"type": "hold", "at": u.pos, "target": -1}
-		for k: String in ["aura_dmg", "aura_rate"]:
-			p[k] = u[k]
+		if not lifts.has(p.kind):
+			lifts[p.kind] = _lift(sim, p)
+		p.aura_dmg = maxf(u.aura_dmg, lifts[p.kind][0])
+		p.aura_rate = maxf(u.aura_rate, lifts[p.kind][1])
 		for k: String in ["cd", "ab", "stim"]:
 			p[k] -= DT
 		p.energy = minf(D.ENERGY.max, p.energy + D.ENERGY.regen * DT)
-		if s.role == "heal":
+		if idle:
+			p.wind = 0.0
+			p.aim = u.face
+		elif s.role == "heal":
 			if not sim._heal(p, s):
 				p.aim = u.face
 		else:
@@ -156,9 +171,20 @@ static func ride(sim: RefCounted, u: Dictionary) -> void:
 			else:
 				p.pos = seat
 				p.aim = (foe.pos - seat).angle()
+				u.target = foe.id
 				sim._attack(p, s, foe)
 		p.pos = seat
 		p.face = rotate_toward(p.face, p.aim, D.TURN * DT)
+
+
+## An aura for the whole army reaches those inside as well.
+static func _lift(sim: RefCounted, p: Dictionary) -> Array:
+	var out := [0.0, 0.0]
+	for v: Dictionary in sim.units:
+		var a: Dictionary = D.stats(v.kind).get("passive", {}).get("aura", {})
+		if a.get("army", false) and (not a.has("for") or sim.lifts(v, a["for"], p)):
+			out = [maxf(out[0], a.get("dmg", 0.0)), maxf(out[1], a.get("rate", 0.0))]
+	return out
 
 
 ## A rider's stats, its body as wide as the bus.

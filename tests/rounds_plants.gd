@@ -153,6 +153,8 @@ static func rules(t: SceneTree) -> void:
 	_taunt(t)
 	_feeds(t)
 	_together(t)
+	_stolen(t)
+	_strangers(t)
 
 
 static func _strength(t: SceneTree) -> void:
@@ -304,6 +306,71 @@ static func _together(t: SceneTree) -> void:
 	c = _fight(t, "copyvine", [[4, "gourd_roller"], [12, "thornblade"], [13, "thornblade"]], [[12, "guard"], [13, "guard"], [14, "guard"]])
 	var seen := _until(c, 25.0)
 	t.expect(seen.any(func(e: Dictionary) -> bool: return e.type == "boom" and e.kind == "gourd"), "a Gourd Roller's gourds go off in a round")
+
+
+## A stolen plant is as far grown as it was, in the shop, on the plot and in a fight, and grows no further.
+static func _stolen(t: SceneTree) -> void:
+	var r: Rounds = t.a_run("night_agent")
+	var theirs := _yard(t, "copyvine", [[3, "twinbud", 4]]).town()
+	r.settle(1, theirs)
+	t.expect(r.gifts.size() == 1 and r.gifts[0].kind == "twinbud" and r.gifts[0].get("grown", 0) == 4, "whoever steals a plant takes its growth with it (%s)" % [r.gifts])
+	r.buy(R.SHOP, 6)
+	t.expect(r.houses[6].grown == 4 and r.houses[6].makes == "bigbloom", "it stands there as it was")
+	r.settle(1, t.a_town("mole", []))
+	t.expect(r.houses[6].grown == 4, "and grows no further with him")
+	var town: Dictionary = JSON.parse_string(JSON.stringify(r.town()))
+	t.expect(Rounds.fair(town), "his town can be met")
+	var c := Clash.new()
+	c.open(town, t.a_town("mole", [[12, "wolf"]]), 1)
+	var own := _fight(t, "copyvine", [[6, "twinbud", 4]], [])
+	t.expect(c.sides[0].units.size() == 1 and c.sides[0].units[0].kind == "bigbloom" and c.sides[0].units[0].grown == 4, "and it fights as far grown")
+	var share: float = R.PACKS.plants.houses.twinbud.get("might", 1.0)
+	t.expect(share != 1.0 or c.sides[0].units[0].max_hp == own.sides[0].units[0].max_hp, "as strong as at home")
+	r.settle(1, _yard(t, "copyvine", [[3, "nightthorn"]]).town())
+	t.expect(not r.gifts[0].has("grown"), "whoever does not grow has none")
+
+
+## Plants beside units of the other packs, as only he has them together who steals.
+static func _strangers(t: SceneTree) -> void:
+	# Whoever rides in a bus that is under a web does not shoot.
+	var c := Clash.new()
+	c.open(t.a_town("night_agent", [[12, "battle_bus"]]), t.a_town("marshal", [[12, "guard"]]), 1)
+	var s: RefCounted = c.sides[0]
+	for u: Dictionary in s.units + c.sides[1].units:
+		u.max_hp = 1e6
+		u.hp = 1e6
+	var bus: Dictionary = s.units[0]
+	var riders: Array = bus.cargo.map(func(u: Dictionary) -> int: return u.id)
+	var fires := func(e: Dictionary) -> bool: return e.type == "shoot" and e.id in riders
+	t.expect(_until(c, 15.0, func() -> bool: return bus.target != -1).any(fires) or _until(c, 2.0).any(fires), "those in a bus shoot")
+	var shots := 0
+	for i in 2 * D.TICK_HZ:
+		c.sides[1].shades[bus.id].hush = c.tick + 4
+		c.step()
+		shots += s.events.filter(fires).size()
+		s.events.clear()
+	t.expect(shots == 0, "but not under a web (%d)" % shots)
+	# Whoever was eaten does not get up again.
+	c = _fight(t, "copyvine", [[0, "grave_bloom"], [12, "thornblade", 5]], [[0, "guard"]])
+	var thorn: Dictionary = _of(c.sides[0], "thornblade")[0]
+	thorn.hp = -INF
+	thorn.eaten = true
+	t.expect(not _until(c, 0.1).any(func(e: Dictionary) -> bool: return e.type == "raise"), "whoever was eaten is not raised")
+	# On one gun a War Engine and a smith who tends do not add up.
+	for tended: float in [0.2, 5.0]:
+		c = Clash.new()
+		c.open(t.a_town("marshal", [[12, "war_engine"], [13, "hacker"]]), t.a_town("copyvine", [[0, "ironbark"]]), 1)
+		s = c.sides[0]
+		var more: float = D.stats("war_engine").passive.battery.more
+		var hacker: Dictionary = _of(s, "hacker")[0]
+		hacker.energy = 100.0
+		var which: int = D.spells(D.stats("hacker")).find_custom(func(a: Dictionary) -> bool: return a.has("turret"))
+		s.cast(hacker.id, hacker.pos + s.ahead, -1, which)
+		var g: Dictionary = s.turrets[-1]
+		s.zones.append({"kind": "tend", "room": g.room, "pos": g.pos, "more": tended, "t": 9.0})
+		_until(c, 0.2)
+		t.expect(g.haste == maxf(more, tended), "of a War Engine and a smith the larger counts (%s)" % g.haste)
+
 
 
 # --- on screen ---

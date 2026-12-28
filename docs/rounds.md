@@ -5,8 +5,8 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 ## A run
 
 - **Ten wins** end it well, five losses end it. After the tenth one may go on (**endless**) with the same town and the lives that are left, to see how far it goes; the most wins with each commander are kept (`view/best.gd`). Past the rounds the pool has, scripted towns stand in, whose houses gain levels at the pace at which copper comes in (`Bot.town_of`), so it gets harder until everybody has nothing but the highest level.
-- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn from the 55 of the shared pool up to your tier. Buy or reroll.
-- **Tiers:** there are five, eleven units in each, by what a copper of them is worth in a fight. The tier rises by itself, in rounds 3, 5, 7 and 9, and costs nothing. Every **scout** one buys (Watchpod, Gazer: `scout` in `data/rounds/houses.json`) brings the next one nearer by a quarter of a round (`TIER_STEP`, `TIER_ROUND`, `TIER_SCOUT`), and what it opens is on offer from the next reroll. Scouts cannot attack and sell for less than they cost, so whoever hurries is weaker for it now. They counted as long as they stood in the town at first: two of them for the whole run were worth so much more than their price that nobody did well without (54% of runs won against 8% with one and none with none). The box beside Reroll shows how far it is to the next tier, bright for what has come in and dark for what comes with the next round.
+- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn up to your tier from the 55 of the shared shop, or from the commander's [pack](#packs) if he has one. Buy or reroll.
+- **Tiers:** there are five, eleven units in each in the shared shop and six in a pack, by what a copper of them is worth in a fight. The tier rises by itself, in rounds 3, 5, 7 and 9, and costs nothing. Every **scout** one buys (Watchpod, Gazer: `scout` in `data/rounds/houses.json`) brings the next one nearer by a quarter of a round (`TIER_STEP`, `TIER_ROUND`, `TIER_SCOUT`), and what it opens is on offer from the next reroll. Scouts cannot attack and sell for less than they cost, so whoever hurries is weaker for it now. They counted as long as they stood in the town at first: two of them for the whole run were worth so much more than their price that nobody did well without (54% of runs won against 8% with one and none with none). The box beside Reroll shows how far it is to the next tier, bright for what has come in and dark for what comes with the next round.
 - **Who ends a build:** four units of the last tier lift everybody of their sort in the whole army (`aura` with `army` and `for` in the pack JSON): Canopy Ark the flyers (attack speed), Brood Nest the light units (attack speed), Elder Bloom the plants (damage), Mammoth those who fight up close (damage taken). They are a finish for a town that leans one way, not a set to collect. So that they decide nothing alone: two of one add nothing, neither does it lift itself, and it ends the moment the unit dies. Whom one lifts wears a chevron in its colour beside his bars, and the unit itself three of them and a ring (`view/extras/finishers.gd`). The bonus reached 5 tiles and was half as big at first, which was worth two points of victories; now a town with half of its copper in flyers or plants is worth finishing. One of light units or melee is stronger with it by 4 to 14 points and still wins less than half. How much each does was set by such towns against good mixed ones in rounds 10 to 14 ([balance/2026-12-28.md](balance/2026-12-28.md)).
 - **Counters:** a good mixed town that gives six plots to the right answers still beats each of them.
 - **Buying** is letting go of a house over a free plot, or over one it merges with. A click, or letting go anywhere else, buys nothing.
@@ -32,7 +32,9 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 
 ## Big armies
 
-The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run, 140 at most. Two things make it so without making anybody stronger:
+**A town sends 120 units at most** (`LIMIT` in `sim/rounds_defs.gd`), whoever its commander is. Past it houses send fewer and stronger ones: nobody sends more than so many, so the biggest crowds shrink first and who comes in ones and twos stays (`muster`). Never less than one. A unit that stands for several has the health and damage of all of them together (`bulk` on the unit, part of `rank_power`), and heals, shields and casts so too, but it is one body: one stun holds it, one blow that is too big is wasted on it, and armor counts once against its harder blows. Its young are as much stronger (`_add_like`). A caster weighs it for what it stands for (`stake`). Whatever comes up in the fight is not under the limit: the young, guns, mirages and what comes out of an egg; each has a limit of its own.
+
+The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run, 140 at most without the limit. Two things make it so without making anybody stronger:
 
 - **More and smaller:** a house sends more units than it once did, each with only a part of the health and damage of its kind (`units` and `might` in `data/rounds/houses.json`). An army is worth about its health times its damage times the square of its number, so `n` times the units with `1/n` of both are as strong as before. The light ones became many; the giants stayed one or two, to stand out.
 - **Merging adds units.** It used to give the same units 2.5 times the health and damage, so armies shrank late in a run. Twice the units at 1.25 times is worth the same. It is 1.6 times now, which is worth 3.2: at 2.5 a merged house lost to the three it was made of ([balance/2026-12-27.md](balance/2026-12-27.md)).
@@ -58,13 +60,13 @@ As in StarCraft II, from Liquipedia's page on automatic targeting and Blizzard's
 
 ## The pool of units
 
-Every fighting unit of StarCraft II's ladder has its like in the shop ([units/parity.md](units/parity.md)), 49 of the 55. What those did there by hand, they do by themselves here: the Gunship hides when it meets somebody, the Snapvine lays its trap under a crowd, the Gazer sends its decoy, and the Seed Gate, whom nobody loads, spawns Thornblades. The casters have up to three abilities on one energy bar and cast what is worth most ([units/kits.md](units/kits.md#abilities-and-moving-them-between-units)): Sporecap, Marksman, Sporecaller, Bloodsucker, Hacker, Bulb Ward and Snapvine. `might` of the 25 newest was set so that two houses of one are even with two of the average of its tier in a small army.
+Every fighting unit of StarCraft II's ladder has its like in the shared shop ([units/parity.md](units/parity.md)), 49 of the 55. What those did there by hand, they do by themselves here: the Gunship hides when it meets somebody, the Snapvine lays its trap under a crowd, the Gazer sends its decoy, and the Seed Gate, whom nobody loads, spawns Thornblades. The casters have up to three abilities on one energy bar and cast what is worth most ([units/kits.md](units/kits.md#abilities-and-moving-them-between-units)): Sporecap, Marksman, Sporecaller, Bloodsucker, Hacker, Bulb Ward and Snapvine. `might` of the 25 newest was set so that two houses of one are even with two of the average of its tier in a small army.
 
 ## Commanders
 
-A commander is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the same pool. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait, and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 10 so far, in `data/rounds/commanders.json`. **Nobody has a hero for now:** they were worth from half a copper to 38, which decided more than the player did ([balance/2026-12-27.md](balance/2026-12-27.md)). The Dragon and the Shepherd, who are nothing without theirs, wait in `shelved.json`, which only the tests read; `hero` still works.
+A commander is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the shared shop, or from the pack he plays. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his trait, and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 10 so far, in `data/rounds/commanders.json`. **Nobody has a hero for now:** they were worth from half a copper to 38, which decided more than the player did ([balance/2026-12-27.md](balance/2026-12-27.md)). The Dragon and the Shepherd, who are nothing without theirs, wait in `shelved.json`, which only the tests read; `hero` still works.
 
-A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop, and not tie its commander to one faction.
+A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop.
 
 **A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Some are numbers:
 
@@ -78,7 +80,89 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 
 `rewards` gives a unit for every merge, so two for the three that make a level. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
-**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier, how many units it sends and their `might`. Buildings are shared between kinds (they are not drawn for now).
+**A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier in the shared shop, how many units it sends and their `might`. One without a tier is in no shop but those of the packs that name it. Buildings are shared between kinds (they are not drawn for now).
+
+## Packs
+
+A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.json`, each with its tier in this pack. A commander names his with `pack`; whoever names none has the shared shop of 55 and sees nobody who is only in a pack. The plan is one for everybody ([packs-plan.md](packs-plan.md)). So far:
+
+| Pack | Commanders | What only it has |
+|---|---|---|
+| Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it |
+| Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
+| Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders and at most 12 guns, the War Engine that ends them, the Battle Bus, oil |
+
+All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is never on offer to him. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.55 instead of the 0.88 it has in tier 2 of the shared shop, so with 235 health instead of 380, and as much less damage. Everything a card says goes by it.
+
+What belongs to a pack is a key of its entry (`scent`), and which units it is for is said at their houses (`"scent": true`), so any unit can have it. `trait` and `rule` are the words on the page before a run, `icon` the sign beside the name.
+
+### Blood Scent
+
+`+8% attack speed for every tenth of your units that is gone, max +40%`: Brute Bear, Rhino, Glaive Bat, Pack Alpha and Titan, and only for a commander with the pack. The same bear out of the shared shop has none. It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
+
+Who counts (`_count_lost`), so that nobody can make it out of nothing:
+
+| | |
+|---|---|
+| Units the town sent | yes, each as one, a sleeping Titan and one past the limit too |
+| Those that burst or sting themselves to death | gone, as anybody: a swarm in front is what it is for |
+| Young, mirages, whoever is there for a while | never, neither as part of the army nor when they go |
+| Led astray by the enemy | still there; gone if he falls over there |
+| The Stoker's dead | gone while they are shells, back when they get up: the scent falls again |
+| What comes out of an egg | takes the egg's place in the army: ten wolves are ten units of it |
+
+**On the screen:** each of them turns redder with every step, a ring of blood lies under him and a drop beside his bars grows; at a new step all flare up at once. Under the army's bar are five drops that fill as units die, with what they give in numbers (`view/extras/scent.gd`, `_draw_losses` in `view/rounds_hud.gd`).
+
+### Sleepers
+
+The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot while one builds, goes under as the fight begins, and comes up behind the enemy when half of the army is gone; every further one a tenth later. His face stands behind the five drops until he comes, broken earth lies over him, and before he comes the ground shakes and cracks for `RISE` seconds.
+
+- **Asleep** he is in no list anybody looks for a unit in: he cannot be hit, aimed at, healed, led astray or seen, no aura reaches him, and nobody marches at his pace.
+- **He counts** as somebody who is left, with all his health, so a side with only sleepers has not lost, and by the clock he counts as any unit that is not hurt.
+- **He does not wait for ever:** if nobody else is left who can fight, all of them come up at once; if neither side can hurt the other, they come up before anybody counts (`_judge` in `sim/clash.gd`).
+- **Where:** two tiles behind the last of the enemy, as they stand just then, but at most `STRAY` tiles from their middle, so one straggler does not lead him astray. It is settled when the ground begins to shake. Several come up side by side.
+- **Old Mole's** back column gives him the health and damage as anybody, and he sleeps there too.
+
+### The three that needed mending
+
+- **Brood Egg:** in a match it hatches 4 s into the fight, into as many beasts as a house of them sends, of the egg's level, any of the commander's pack up to the tier his town has reached, but no egg, Titan or Gazer. What the egg was given (Old Mole's bonus) they have too. It is armored, or Brood Matron would have two houses of giants for one egg.
+- **Flesh Tailor:** she gathers from her own dead within 7 tiles, 1 for a light and 4 for an armored one, never from who was there for a while.
+- **Devourer:** who is eaten is gone from his own side at once, without a blast, a shell for the Stoker or a scrap for a Flesh Tailor. It copies nothing: only the zombies of the squad run have tricks to copy.
+
+**Dart Wasps** dive at flyers and armored units; once the enemy has none left they take anybody, or a fight with wolves would last until the clock.
+
+### Builders
+
+Welder, Mechanic and Bombardier set down guns in the middle of the fight, for 75 energy each: one as soon as somebody is in reach, the next some 19 s later. A gun stands for 15 s and lands so far short of the nearest enemy (`near` {tiles} of the ability, within `reach`) that it can shoot. The Hacker's auto-guns count with them.
+
+| Gun | Built by | What it does |
+|---|---|---|
+| Flame gun | Welder | burns all in a short cone; ground only |
+| Lightning gun | Mechanic | one great bolt at the enemy with the most health in reach, flyers too |
+| Mortar | Bombardier | lobs shells at groups from far away, nobody within 2.5 tiles; ground only |
+| Auto-gun | Hacker | steady shots at the nearest, flyers too |
+
+- **At most 12 of an army** stand at once (`guns` of the pack); with one more the oldest goes (`_use` in `sim/clash_side.gd`). In the shared shop only the Hacker has guns, and there is no limit.
+- **A better builder makes a better gun, not more:** a gun has the `might` and level of whoever built it, in health and damage.
+- **Whoever stays out of reach is safe:** guns cannot follow, and flyers are safe from two of the four. A builder with nobody his gun could hit keeps his energy.
+- **What stops the abuses:** two Tinkerers do not add up, and past the limit builders are weak shooters.
+- **The War Engine** (`battery` {more}, a trait anybody may have): all guns of the army shoot 60% faster while it lives, and two of it no more than one. It lost its aura of 4 tiles for that, which was weaker than a Herald's beside him anyway.
+
+**On the screen** (`view/extras/guns.gd`): a gun comes down from above on a streak and lands with a ring and dust; it stands in a ring in the colour of its side's health bars, whose pips go out as its time does and blink for the last 3 s; then it folds up in smoke. One that a War Engine drives on glows and wears a red chevron, as those do whom another finisher lifts, and the War Engine wears three.
+
+### The Battle Bus
+
+It comes with four Archers (`crew` {kind, n}, a trait beside `ports`), as strong for their kind as the bus is for its own, whose level they have too. They are in no list anybody looks for a unit in, so they cannot be hit, healed or taken; they count for the army's health, and not under the limit of 120.
+
+- They shoot from the side of the bus with their own weapon and reach. The bus drives to the front and stands as long as one of them has a target. It counts as a fighter while somebody is inside (`fights` in `sim/mission_auto.gd`).
+- Stunned, lifted or shut down, nobody fires from it; in a cloud that blinds they see no farther than it does.
+- **When it dies they get out** where it stood, as healthy as they were, and fight on.
+- **Led astray** it goes without them. They sit in the one that waits, and get out if its double falls. A shell of the Stoker's gets up empty, and an empty bus is no fighter.
+- All light units of the army deal 25% more damage while it lives, those inside too.
+
+### Oil
+
+The Chemist throws it under three enemies or more (`oil`, once the Grease Monk's, with no spark of its own here). It slows by half whoever wades in it, for 12 s, and burns for 5 s once something of ours that burns touches it: a unit or a gun with `"fire": true` (Welder, Flamer, Buggy, Gunship, Howitzer, War Engine, flame gun, mortar), a Raider's bomb, burning ground, a blast of rockets, or another pool that burns. The attack of such a unit says "Ignites oil" on its card. Without any of them he is a poor buy; with two he is a good one.
 
 ## The Plants pack
 
@@ -89,6 +173,7 @@ Copy Vine, The Architect and Duplicator shop from it (`plants` in `data/rounds/p
 - **Twinbud** (`"turns": {"into": "bigbloom", "at": 3}`) sends out one Bigbloom from its third step on. The house is still a Twinbud: a new one can be put on it, and it goes on growing.
 - **Root Smith** (`nurtures`): every one that was bought tends one plant a round, which grows a step more: the highest level first, then the most merged, then whoever is furthest. A plant that will be full grown by itself is left out. A drop by its flower shows who it will be.
 - **Who looks at growth in a fight:** Elder Bloom lifts only those who grow (`"lifts": "grows"`), young or old, a Bigbloom too. Grave Bloom raises only those full grown, each once, for energy (`revive` with `ripe`). Doubles, mirages and whoever is led astray are as far grown as the one they stand for; what a Seed Gate brings is not.
+- **Beside other packs:** a stolen plant comes with the growth it had, looks and fights as far grown, and grows no further with Night Agent (`grown` of the offer). Whoever a Devourer has eaten is neither raised nor lives on by a Blight Lord's trick. Nobody shoots out of a bus that is under a Hush Moss's web. A gun that both a War Engine and somebody with `tend` drive on gets the larger of the two.
 - **How it shows:** a flower with five petals on the plot, one for every step, that opens a petal as the round begins; the same, small, beside the bars in a fight and on the shop's picture of whoever grows, violet for one a Grave Bloom has raised; and the plant itself is a twentieth bigger with every step (`view/extras/grows.gd`).
 - **A unit of the shared shop that is another in this pack** has that in `packs.json`: its `tier` and `might`, and for the Elder Bloom `says` and `desc`.
 
@@ -98,10 +183,10 @@ The plan behind it, with what is still open: [packs-plan.md](packs-plan.md).
 
 ## The pool
 
-A town is plain data: commander, round, record, tier, and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
+A town is plain data: commander, round, record, tier (up to which its eggs hatch), and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
 
 - **Who is met** (`Rounds.pick_foe`): the same rules version, the same round, one of the three closest records, never of the same run and nobody twice. It is picked after Ready.
-- **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.
+- **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another, and none of them without a weapon; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.
 - **A server** would be one call: send a town, get one back. It should remember the pair, so that leaving does not reroll the foe, and check that the town could have been bought. Leaderboards would want the fight played again on the server, which takes about a second.
 - `VERSION` in `sim/rounds_defs.gd` goes up when old towns should no longer be met.
 

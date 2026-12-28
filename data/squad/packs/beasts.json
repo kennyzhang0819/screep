@@ -609,7 +609,8 @@
         "fuse": 1.0,
         "reach": 8.0
       },
-      "weight": "heavy"
+      "weight": "heavy",
+      "fire": true
     },
     "titan": {
       "name": "Titan",
@@ -1017,7 +1018,8 @@
       "role": "cone",
       "dmg": 22,
       "rate": 0.0,
-      "range": 2.2
+      "range": 2.2,
+      "fire": true
     },
     "spearjaw": {
       "name": "Spearjaw",

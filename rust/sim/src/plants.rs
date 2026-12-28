@@ -1,7 +1,8 @@
 //! sim/kit_plants_more.gd and sim/kit_plants_heroes.gd: Heartwoods, Glass Buds, Ember Poppies, Gourd Rollers, Hush Mosses, Grave Blooms and
 //! Blight Lords, whoever has what they can do.
 use crate::body::*;
-use crate::data::{Data, Kind, Role};
+use crate::data::{Data, Kind, Role, Whom};
+use crate::land::Land;
 use crate::rules::DT;
 use crate::side::*;
 use crate::v2::*;
@@ -89,6 +90,11 @@ impl Side {
             Some(e) => *e = now,
             None => lit.push(now),
         }
+    }
+
+    /// Whether the aura of `i` for some is for `v`: a finisher of a pack may lift only those who grow.
+    pub fn lifts(&self, d: &Data, i: usize, whom: &Whom, v: usize) -> bool {
+        if self.who.pack.lifts.contains(&self.all[i].kind) { self.all[v].grown >= 0 } else { d.kinds[self.all[v].kind].is_one(whom) }
     }
 
     /// How much farther one reaches somebody whom an Ember Poppy has marked.
@@ -216,6 +222,9 @@ impl Side {
 
     /// _raise: one of the fallen stands up again, once, if somebody who revives has the energy.
     pub fn raise(&mut self, d: &Data, i: usize) {
+        if self.all[i].eaten {
+            return;
+        }
         for n in 0..self.units.len() {
             let v = self.units[n];
             let Some((hp, energy, ripe)) = self.stats(d, v).revive else { continue };
@@ -236,10 +245,10 @@ impl Side {
     }
 
     /// A Blight Lord takes the life of the ally nearest to him instead of dying.
-    pub fn usurp(&mut self, d: &Data, i: usize) {
+    pub fn usurp(&mut self, d: &Data, land: &Land, i: usize) {
         let Some((hp, every, most)) = self.stats(d, i).usurp else { return };
         let u = &self.all[i];
-        if u.fed >= 0 && ((self.tick - u.fed) as f64) < every / DT || u.lives >= most {
+        if u.eaten || u.fed >= 0 && ((self.tick - u.fed) as f64) < every / DT || u.lives >= most {
             return;
         }
         let pos = u.pos;
@@ -256,6 +265,9 @@ impl Side {
             }
         }
         let Some(v) = best else { return };
+        if !self.all[v].cargo.is_empty() {
+            self.unload(land, v);
+        }
         self.hurt_own(d, v, INF, 0.0);
         let (from, prey) = (self.all[v].pos, self.all[v].kind);
         let (tick, step) = (self.tick, self.r.EVEN);

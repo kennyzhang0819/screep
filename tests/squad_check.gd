@@ -328,7 +328,7 @@ func check_map() -> void:
 		sim.order([g.id], "move", to)
 		run(sim, 12.0)
 		expect(sim.room_at(g.pos) == 0 and (g.pos.distance_to(to) < 0.6 or to == sim.hive and g.pos.distance_to(sim.hive) > 1.3), "a guard walks to %s in the base's room, round the crystal and the artifacts (%s)" % [to - base.lo, g.pos - base.lo])
-	var smith := sim._add_unit("mechanic", sim.rooms[7].centre, 1, 7)
+	var smith := sim._add_unit("astronaut", sim.rooms[7].centre, 1, 7)
 	var spot: Vector2 = Vector2(sim.hive.floor()) + Vector2(-2.5, 3.5)
 	expect(sim.cast(smith.id, spot) and sim.turrets[-1].pos == spot, "a turret goes up in the base's room, from any other")
 	expect(not sim.can_place(Vector2i(sim.hive.floor()) + Vector2i(1, 1)) and not sim.can_place(sim.vault.position), "but not on the crystal or the artifacts")
@@ -535,12 +535,12 @@ func check_features() -> void:
 		if pl.feature_at(Vector2(c)) == "plinth":
 			spot = c
 			break
-	var maker := pl._add_unit("chemist", Vector2(spot) + Vector2(1.5, 0.5), 1, 0)
+	var maker := pl._add_unit("astronaut", Vector2(spot) + Vector2(1.5, 0.5), 1, 0)
 	expect(pl.cast(maker.id, Vector2(spot) + Vector2(0.5, 0.5)) and pl.turrets[0].plinth and pl.turrets[0].power == D.FEATURES.plinth.power, "a turret set on a plinth hits harder")
 	pl.state = "wave"
 	pl._queue = ["basic"]
 	pl._spawn_t = 999.0
-	run(pl, D.stats("chemist").ability.life + 5.0)
+	run(pl, D.stats("astronaut").ability.life + 5.0)
 	expect(pl.turrets.size() == 1, "and outlasts its usual life")
 	pl._end_round()
 	expect(pl.turrets.is_empty() and pl.units.is_empty(), "a cleared round clears turrets and their builders")
@@ -1626,6 +1626,10 @@ func check_hits() -> void:
 				sim._refit(u)
 				u.ab = 1e6 # its weapon alone: no abilities, turrets or young
 				u.lay_cd = 1e6
+				for i in int(s.get("passive", {}).get("crew", {}).get("n", 0)): # its weapon are those who come in it
+					var p := sim._add_unit(s.passive.crew.kind, c, 1, 1)
+					sim.units.erase(p)
+					u.cargo.append(p)
 				var b := a_bug(sim, c + Vector2(maxf(s.r + 0.65, s.get("min", 0.0) + 0.5), 0))
 				b.kind = "ghoul" if air else "basic"
 				b.stun = 1e6
@@ -1935,6 +1939,8 @@ func check_roles() -> void:
 
 
 func check_turrets() -> void:
+	var gun: Dictionary = D.UNITS.bombardier.ability # his own is for rounds: here one that is set down before the round, and again after it fell
+	D.UNITS.bombardier.ability = {"name": "build", "rebuild": true, "turret": "mortar", "cd": 22.0, "life": 15.0, "aim": true}
 	var sim := empty()
 	var room: Dictionary = sim.rooms[1]
 	var maker := sim._add_unit("bombardier", room.centre, 1, 1)
@@ -1951,21 +1957,21 @@ func check_turrets() -> void:
 	run(sim, 10.0)
 	expect(t.life == t.max_life, "a turret set in the build phase does not age before the wave")
 	var hall := Vector2(room.hi.x + 1.5, room.centre.y)
-	var other := sim._add_unit("mechanic", room.centre, 1, 1)
+	var other := sim._add_unit("astronaut", room.centre, 1, 1)
 	for spot: Vector2 in [hall, sim.rooms[4].centre, sim.rooms[0].centre + Vector2(1, 2)]:
 		expect(sim.cast(other.id, spot) and Vector2i(sim.turrets[-1].pos.floor()) == Vector2i(spot.floor()), "a turret goes on the very cell clicked, in any room or hall")
 	var had := sim.turrets.size()
 	expect(not sim.cast(other.id, sim.nest) and not sim.cast(other.id, Vector2(sim.rooms[1].lo.x + 3, 0.5)) and sim.turrets.size() == had, "but not at the nest, nor in the rock")
 	var rebuild := empty()
-	var b := rebuild._add_unit("chemist", rebuild.rooms[2].centre, 1, 2)
+	var b := rebuild._add_unit("astronaut", rebuild.rooms[2].centre, 1, 2)
 	var spot: Vector2 = rebuild.rooms[2].centre + Vector2(1, 2)
 	rebuild.cast(b.id, spot)
 	rebuild.state = "wave"
 	rebuild._queue = ["basic"]
 	rebuild._spawn_t = 999.0
-	run(rebuild, D.stats("chemist").ability.life + 0.5)
+	run(rebuild, D.stats("astronaut").ability.life + 0.5)
 	expect(rebuild.turrets.is_empty(), "in the wave it falls when its time is up")
-	run(rebuild, D.stats("chemist").ability.cd - D.stats("chemist").ability.life + 0.5)
+	run(rebuild, D.stats("astronaut").ability.cd - D.stats("astronaut").ability.life + 0.5)
 	expect(rebuild.turrets.size() == 1 and rebuild.turrets[0].pos.distance_to(spot) < 1.0, "and the builder rebuilds it on the same spot by itself")
 	var fort := empty()
 	var cadet := fort._add_unit("cadet", fort.rooms[3].centre, 1, 3)
@@ -1986,6 +1992,7 @@ func check_turrets() -> void:
 	sim._spawn_t = 999.0
 	run(sim, D.UNITS.bombardier.ability.life + 0.1)
 	expect(sim.turrets.filter(func(x: Dictionary) -> bool: return x.kind == "mortar").is_empty(), "a built turret falls when its time is up")
+	D.UNITS.bombardier.ability = gun
 
 
 func a_bug(sim: Squad, at: Vector2, hp := 1e6) -> Dictionary:
@@ -2166,9 +2173,9 @@ func check_passives() -> void:
 	expect(alone[0] > 60.0 and trio[0] < alone[0] + 8.0, "three medics heal one unit no faster than one does (%.0f and %.0f)" % [trio[0], alone[0]])
 	var two: Array = healed.call(2, 2)
 	expect(two.min() > 50.0, "two medics see to two units at once (%s)" % [two])
-	var spot := sim._add_unit("spotter", c + Vector2(-1, 0), 1, 1)
+	var spot := sim._add_unit("pack_alpha", c + Vector2(-1, 0), 1, 1)
 	run(sim, 0.1)
-	expect(g.aura_dmg > 0.0 and sim.unit_stat(g, "dmg") > D.stats("guard").dmg * D.ALLY_POWER, "a spotter's aura lifts nearby allies' damage")
+	expect(g.aura_dmg > 0.0 and sim.unit_stat(g, "dmg") > D.stats("guard").dmg * D.ALLY_POWER, "a pack alpha's aura lifts nearby allies' damage")
 	sim.units.erase(spot)
 	var b := sim._add_unit("bulwark", sim.rooms[3].centre, 1, 3)
 	var bug := a_bug(sim, b.pos + Vector2(2.0, 0))
@@ -2728,8 +2735,8 @@ func check_structure_cards() -> void:
 	sim.units.clear()
 	sim.bugs.clear()
 	sim._index()
-	var chem := sim._add_unit("chemist", c + Vector2(-3, 2), 1, room)
-	expect(sim.cast(chem.id, c), "a chemist sets its turret down")
+	var chem := sim._add_unit("astronaut", c + Vector2(-3, 2), 1, room)
+	expect(sim.cast(chem.id, c), "a builder sets its turret down")
 	var t: Dictionary = sim.turrets[0]
 	sim.turrets.append({"id": sim._id(), "kind": "stone", "maker": "bulb", "pos": c + Vector2(3, 0), "hp": 40.0, "max_hp": 50.0, "cd": 0.0, "life": 9.0, "aim": 0.0, "firing": false})
 	var wall: Dictionary = sim.turrets[1]
@@ -3121,7 +3128,7 @@ func check_aiming() -> void:
 	v._take_events()
 	sim.units.clear()
 	var c0: Vector2 = sim.rooms[0].centre
-	var maker := sim._add_unit("mechanic", c0, 1, 0)
+	var maker := sim._add_unit("astronaut", c0, 1, 0)
 	v.selected = [maker.id]
 	for z: float in [v._zoom_out(), 0.4, 1.0, 2.0]:
 		for spot: Vector2 in [c0 + Vector2(2.8, -2.2), sim.rooms[4].centre + Vector2(-1.3, 2.2), Vector2(sim.rooms[2].hi.x + 1.4, Chain.ROW + 0.6)]:

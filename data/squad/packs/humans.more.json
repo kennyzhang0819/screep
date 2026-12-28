@@ -18,7 +18,7 @@
     },
     "battle_bus": {
       "name": "Battle Bus",
-      "desc": "Unarmed. Carries {carry} light Humans. They attack from inside and cannot be hit.",
+      "desc": "Unarmed. Carries {passive.crew.n} Archers: they attack from inside, cannot be hit there and get out when it dies. All other light units: +{passive.aura.dmg%} damage.",
       "emoji": "🚌",
       "color": "878d99",
       "shop": 240,
@@ -32,7 +32,16 @@
       "carry": 4,
       "passive": {
         "armor": 3,
-        "ports": true
+        "ports": true,
+        "crew": {
+          "kind": "archer",
+          "n": 4
+        },
+        "aura": {
+          "army": true,
+          "for": "light",
+          "dmg": 0.25
+        }
       },
       "weight": "heavy"
     },
@@ -96,8 +105,8 @@
       "role": "ranged",
       "passive": {
         "aura": {
-          "radius": 4.0,
-          "rate": 0.25
+          "radius": 6.0,
+          "rate": 0.4
         }
       },
       "weight": "light"

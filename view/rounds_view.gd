@@ -265,7 +265,7 @@ func unit_tags(u: Dictionary) -> Array:
 	var kind := D.stats(u.kind)
 	for i in out.size():
 		if out[i] in ["Unarmed", "Transport", "Builder"]: # nobody carries or builds here
-			out[i] = "Healer" if kind.role == "heal" else "Ranged" if kind.get("passive", {}).has("drones") else "Support"
+			out[i] = "Healer" if kind.role == "heal" else "Ranged" if ["drones", "crew"].any(func(t: String) -> bool: return kind.get("passive", {}).has(t)) else "Support"
 	if u.has("plot"):
 		if u.rank > 1:
 			out.append("Level %d" % u.rank)
@@ -723,9 +723,9 @@ func _choose(ids: Array) -> void:
 func looked_at() -> Array:
 	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() and _mouse != _keyed else -1
 	if slot >= 0 and not run.slot(slot).is_empty():
-		return _sample(run.slot(slot).kind, 1)
+		return _sample(run.slot(slot).kind, 1, run.slot(slot).get("grown", 0))
 	if looked.has("kind"):
-		return _sample(looked.kind, looked.level)
+		return _sample(looked.kind, looked.level, looked.get("of", {}).get("grown", 0))
 	for u: Dictionary in m.units:
 		if u.has("plot") and u.plot == looked.get("plot", -1):
 			return [m, u]
@@ -733,11 +733,13 @@ func looked_at() -> Array:
 
 
 ## A unit of a kind and level that is not on the land, and the side it is on.
-func _sample(kind: String, level: int) -> Array:
-	var key := "%s %d" % [kind, level]
+func _sample(kind: String, level: int, grown := 0) -> Array:
+	var key := "%s %d %d" % [kind, level, grown]
 	if not samples.has(key):
 		var t := run.town()
-		t.houses = [{"plot": 0, "kind": kind, "makes": kind, "level": level}]
+		t.houses = [{"plot": 0, "kind": kind, "makes": R.makes(kind, grown), "level": level}]
+		if grown > 0:
+			t.houses[0]["grown"] = grown
 		t.hero = false
 		var c := Clash.new()
 		c.open(t, NOBODY, 1)

@@ -1,6 +1,7 @@
 //! Numbers of the rules that are constants in GDScript. They are read from the scripts each time, so that others can be tried without
 //! building anything. Everything else in the scripts has its twin in this port: `scripts` gives one word for all of it, and a port is
 //! only good for the scripts it has been held against (tools/rust/check.py).
+use crate::data::Gun;
 use std::collections::{BTreeMap, HashMap};
 
 /// Those that much else hangs on: not to be changed without a look at the port.
@@ -139,6 +140,24 @@ numbers! {
     ENERGY_REGEN: Num "squad_defs" "ENERGY.regen",
     AUTO_CROWD: Int "squad_defs" "AUTO.crowd",
     AUTO_HURT: Num "squad_defs" "AUTO.hurt",
+    FLAME_HP: Num "squad_defs" "TURRETS.flame.hp",
+    FLAME_DPS: Num "squad_defs" "TURRETS.flame.dps",
+    FLAME_RANGE: Num "squad_defs" "TURRETS.flame.range",
+    FLAME_CONE: Num "squad_defs" "TURRETS.flame.cone",
+    MORTAR_HP: Num "squad_defs" "TURRETS.mortar.hp",
+    MORTAR_DMG: Num "squad_defs" "TURRETS.mortar.dmg",
+    MORTAR_RATE: Num "squad_defs" "TURRETS.mortar.rate",
+    MORTAR_RANGE: Num "squad_defs" "TURRETS.mortar.range",
+    MORTAR_MIN: Num "squad_defs" "TURRETS.mortar.min",
+    MORTAR_SPLASH: Num "squad_defs" "TURRETS.mortar.splash",
+    MORTAR_FLIGHT: Num "squad_defs" "TURRETS.mortar.flight",
+    LIGHTNING_HP: Num "squad_defs" "TURRETS.lightning.hp",
+    LIGHTNING_DMG: Num "squad_defs" "TURRETS.lightning.dmg",
+    LIGHTNING_RATE: Num "squad_defs" "TURRETS.lightning.rate",
+    LIGHTNING_RANGE: Num "squad_defs" "TURRETS.lightning.range",
+    THROW: Num "kit_humans_heroes" "THROW",
+    OIL_LOOK: Int "kit_humans_heroes" "LOOK",
+    DECK: Num "kit_humans_more" "DECK",
     GUN_HP: Num "squad_defs" "TURRETS.autogun.hp",
     GUN_DMG: Num "squad_defs" "TURRETS.autogun.dmg",
     GUN_RATE: Num "squad_defs" "TURRETS.autogun.rate",
@@ -328,6 +347,35 @@ impl Rules {
             }
         }
         Ok(out)
+    }
+
+    /// How far a gun reaches.
+    pub fn range(&self, gun: Gun) -> f64 {
+        match gun {
+            Gun::Auto => self.GUN_RANGE,
+            Gun::Flame => self.FLAME_RANGE,
+            Gun::Mortar => self.MORTAR_RANGE,
+            Gun::Lightning => self.LIGHTNING_RANGE,
+        }
+    }
+
+    /// Its damage in a second.
+    pub fn shoots(&self, gun: Gun) -> f64 {
+        match gun {
+            Gun::Auto => self.GUN_DMG * self.GUN_RATE,
+            Gun::Flame => self.FLAME_DPS,
+            Gun::Mortar => self.MORTAR_DMG * self.MORTAR_RATE,
+            Gun::Lightning => self.LIGHTNING_DMG * self.LIGHTNING_RATE,
+        }
+    }
+
+    pub fn toughness(&self, gun: Gun) -> f64 {
+        match gun {
+            Gun::Auto => self.GUN_HP,
+            Gun::Flame => self.FLAME_HP,
+            Gun::Mortar => self.MORTAR_HP,
+            Gun::Lightning => self.LIGHTNING_HP,
+        }
     }
 
     /// What was read: script, constant, value.

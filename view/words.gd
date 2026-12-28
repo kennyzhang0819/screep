@@ -3,13 +3,14 @@ extends RefCounted
 
 const D := preload("res://sim/squad_defs.gd")
 const Auto := preload("res://sim/mission_auto.gd")
+const R := preload("res://sim/rounds_defs.gd")
 const Sprites := preload("res://view/sprites.gd")
 
 ## The commander on screen, for his own words: `says` (kind -> sentence), `calls` (ability -> name).
 static var who := {}
 
 ## Rule numbers a text can name as `{game:...}`.
-const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "feed": preload("res://sim/mission_knacks.gd").FEED}
+static var GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "guns": R.PACKS.humans.guns, "feed": preload("res://sim/mission_knacks.gd").FEED}
 
 ## What players see each ability called; the ids in the data are only for the code.
 static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
@@ -80,6 +81,8 @@ const ROLE := {
 }
 ## What players read for a unit's `weight`.
 const WEIGHTS := {"light": "light", "heavy": "armored"}
+## What each gun is called; any other is a turret by its kind.
+const GUNS := {"flame": "Flame Gun", "lightning": "Lightning Gun", "mortar": "Mortar", "autogun": "Auto-gun", "stew": "Soup Pot"}
 const TURRET := {
 	"glue": "{turret:dmg!} damage. Slows by {turret:slow%} for {turret:slow_time} s.",
 	"flame": "{turret:dps!} damage/s in a {turret:range}-tile cone.",
@@ -160,7 +163,7 @@ static func fill(text: String, s: Dictionary, moded := {}) -> String:
 			out += m.get_string()
 		else:
 			var x := float(v)
-			if power != 1.0 and m.get_string(1) in ["", "mode"] and m.get_string(3) in ["", "!"] and m.get_string(2).get_slice(".", m.get_string(2).get_slice_count(".") - 1) in POWERED:
+			if power != 1.0 and m.get_string(1) in ["", "mode", "turret"] and m.get_string(3) in ["", "!"] and not "scraps" in m.get_string(2) and m.get_string(2).get_slice(".", m.get_string(2).get_slice_count(".") - 1) in POWERED:
 				x *= power
 				x = roundf(x) if x >= 10.0 and m.get_string(3) == "" else x
 			match m.get_string(3):
@@ -234,13 +237,15 @@ static func ability(a: Dictionary, kind: String) -> String:
 	var auto: bool = a.get("auto", false)
 	match a.name:
 		"build":
-			if a.turret == "autogun":
+			if a.has("near"):
+				said = "Builds a %s near an enemy for {life} s." % GUNS[a.turret].to_lower()
+			elif a.turret == "autogun":
 				said = said.replace("a {turret} turret in any room", "an auto-gun")
 			if a.get("rebuild", false) and float(a.life) > 100.0:
 				said = "Places a {turret} turret in any room before the round. Lasts all round. Not rebuilt."
 			elif a.get("rebuild", false):
 				said += " Rebuilt automatically."
-			else:
+			elif a.has("max"):
 				said += " Max {max}."
 			said += "\n" + TURRET.get(a.turret, "")
 		"burrow":

@@ -212,7 +212,7 @@ func _fuse(plot: int, parts: int, paid: int, grown := 0) -> void:
 	h.parts += parts
 	h.paid += paid
 	if who.has("rewards"):
-		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == who.pool[h.kind])
+		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == R.tier_of(who, h.kind))
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
 	if h.parts < R.merge(who):
 		events.append({"type": "part", "plot": plot})
@@ -285,9 +285,12 @@ func settle(result: int, against: Dictionary) -> void:
 	elif result < 0:
 		losses += 1
 	gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false))
-	var loot: Array = against.get("houses", []).filter(func(h: Dictionary) -> bool: return who.pool.has(h.kind)) if who.has("steals") else [] # nothing that his own shop has not
+	var loot: Array = against.get("houses", []).filter(func(h: Dictionary) -> bool: return R.HOUSES.has(h.kind)) if who.has("steals") else [] # out of any shop: the one way to a unit of another pack
 	if not loot.is_empty():
-		gifts.append(_on_offer(loot[rng.randi_range(0, loot.size() - 1)].kind, 0))
+		var one: Dictionary = loot[rng.randi_range(0, loot.size() - 1)]
+		gifts.append(_on_offer(one.kind, 0))
+		if int(one.get("grown", 0)) > 0:
+			gifts[-1]["grown"] = int(one.grown) # a plant stays as it was taken: with him it grows no further
 	if not over():
 		_next_round()
 
@@ -349,14 +352,14 @@ func pick_foe(pool: Array) -> Dictionary:
 	return fit[rng.randi_range(0, mini(3, fit.size()) - 1)]
 
 
-## Whether a saved town can be fought: of these rules, with kinds of its commander's shop, and plots, levels, parts and growth that exist.
+## Whether a saved town can be fought: of these rules, with kinds its commander can have, and plots, levels, parts and growth that exist.
 static func fair(t: Dictionary) -> bool:
 	if int(t.get("v", 0)) != R.VERSION or not R.COMMANDERS.has(t.get("who", "")) or not t.has_all(["id", "run", "round", "wins", "houses", "hero"]) or not t.houses is Array:
 		return false
 	var most := R.plots(R.COMMANDERS[t.who])
 	var used := {}
 	for h: Variant in t.houses:
-		if not h is Dictionary or not h.has_all(["plot", "kind", "makes", "level"]) or not R.COMMANDERS[t.who].pool.has(h.kind) or used.has(int(h.plot)):
+		if not h is Dictionary or not h.has_all(["plot", "kind", "makes", "level"]) or not R.may_have(R.COMMANDERS[t.who], h.kind) or used.has(int(h.plot)):
 			return false
 		used[int(h.plot)] = true
 		if int(h.plot) < 0 or int(h.plot) >= most or int(h.level) < 1 or int(h.level) > R.LEVELS:

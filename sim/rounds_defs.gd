@@ -44,7 +44,7 @@ const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler doe
 const BESIDE := 3.0 # tiles between two who come up together
 
 static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
-static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it}, scent: {rate, most}}
+static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
 static var GROW := {"step": 0.0, "most": 0.0} # what a round does for a plant that is kept (`grow` of its pack): more health and damage, at most so much. Whoever has one, stolen too, has this
 static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`)
@@ -125,6 +125,11 @@ static func tier_of(who: Dictionary, kind: String) -> int:
 		if PACKS[id].pool.has(kind):
 			return PACKS[id].pool[kind]
 	return 1
+
+
+## Whether a kind can be in a town of this commander: it is in his shop, or he may have stolen it.
+static func may_have(who: Dictionary, kind: String) -> bool:
+	return who.pool.has(kind) or who.has("steals") and HOUSES.has(kind)
 
 
 ## What the pack of a commander says about a kind, {} without a pack or in none.
@@ -213,6 +218,8 @@ static func column_of(who: Dictionary, kind: String) -> int:
 	var col := COLS - 2
 	if p.has("drones"):
 		col = 0
+	elif p.has("crew"):
+		pass # with the guns, as those who ride in it are
 	elif not p.has("sight") and not D.armed(s):
 		col = 1
 	elif not p.has("sight") and s.range <= (2.0 if s.get("air", false) else 3.0):

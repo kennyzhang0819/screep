@@ -88,6 +88,7 @@ pub struct Side {
     pub began: i64, // units the army began with
     pub lost: i64,  // how many of them are gone
     pub woken: i64,
+    pub tier: i64,
     pub scent: i64, // steps of Blood Scent
     pub embers: Option<Vec<(i64, f64, i64)>>, // whom Ember Poppies have marked: his id, how much farther he is reached, and the tick
     pub root: Option<usize>, // the first Heartwood
@@ -159,6 +160,7 @@ impl Side {
             root: None,
             feeders: vec![],
             like: -1,
+            tier: 1,
             events: vec![],
             record: false,
             rng: Rng::new(game_seed.wrapping_mul(2).wrapping_add(seat as u64)),
@@ -311,6 +313,12 @@ impl Side {
             sham: None,
             seen: None,
             copied_to: -1,
+            warm: 0.0,
+            scraps: 0,
+            sewn: 0,
+            size: 1.0,
+            tough: 0.0,
+            eaten: false,
             murk: 0.0,
             murk_until: -1,
             drain: 0.0,
@@ -320,6 +328,10 @@ impl Side {
             max_life: 0.0,
             owner: NONE,
             maker: kind,
+            haste: 0.0,
+            hasty: -1,
+            cargo: vec![],
+            rides: NONE,
             best: INF,
             since: 0.0,
             left: INF,
@@ -381,14 +393,15 @@ impl Side {
         for ((h, &want), n) in town.houses.iter().zip(&wants).zip(self.muster(&wants)) {
             self.send(d, land, town, against, h.plot, want, n);
         }
-        self.began = self.units.len() as i64;
+        self.began = self.units.iter().map(|&i| 1 + self.all[i].cargo.len() as i64).sum();
+        self.tier = town.tier;
         let ahead = self.ahead.x as f64;
         let front = self.units.iter().fold(-INF, |x, &i| maxf(x, self.all[i].pos.x as f64 * ahead));
         for &i in &self.units {
+            self.whole += self.all[i].cargo.iter().fold(self.all[i].max_hp, |sum, &p| sum + self.all[p].max_hp);
             let u = &mut self.all[i];
-            self.whole += u.max_hp;
             u.behind = (front - u.pos.x as f64 * ahead) * self.r.DEEP / self.r.PLOT;
-            if d.kinds[u.kind].wakes.is_none() {
+            if d.kinds[u.kind].speed > 0.0 && d.kinds[u.kind].wakes.is_none() {
                 self.pace = minf(self.pace, d.kinds[u.kind].speed);
             }
         }
@@ -447,15 +460,68 @@ impl Side {
             (u.pos, u.was, u.last, u.trod) = (to, to, to, to);
             u.plot = i as i64;
             u.gone = true;
-            if let Some(more) = digs {
-                u.max_hp = even(u.max_hp * (1.0 + more / (1.0 + d.grow.lush(h.grown))), self.r.EVEN);
-            }
-            u.hp = u.max_hp;
-            if more > 0.0 {
-                u.more = Some(u.more.unwrap_or(0.0) + more);
-            }
             self.sent += 1;
+            self.man(d, land, i_body);
+            for n in std::iter::once(i_body).chain(self.all[i_body].cargo.clone()) {
+                let u = &mut self.all[n];
+                if let Some(more) = digs {
+                    u.max_hp = even(u.max_hp * (1.0 + more / (1.0 + d.grow.lush(h.grown))), self.r.EVEN);
+                }
+                u.hp = u.max_hp;
+                if more > 0.0 {
+                    u.more = Some(u.more.unwrap_or(0.0) + more);
+                }
+            }
         }
+    }
+
+    /// Puts those it comes with into a bus.
+    fn man(&mut self, d: &Data, land: &Land, i: usize) {
+        let u = &self.all[i];
+        let Some(crew) = &d.kinds[u.kind].crew else { return };
+        let (at, rank, plot, id, grown) = (u.pos, u.rank, u.plot, u.id, u.grown);
+        let bulk = u.power / (d.house(&crew.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64));
+        for _ in 0..crew.n {
+            let j = self.add_like(d, land, (bulk, grown), crew.kind, at, rank);
+            self.units.pop();
+            let p = &mut self.all[j];
+            p.there = false;
+            p.plot = plot;
+            p.gone = true;
+            p.rides = id;
+            self.all[i].cargo.push(j);
+        }
+    }
+
+    /// _drop: those inside get out where it stands.
+    pub fn unload(&mut self, land: &Land, i: usize) {
+        let h = &mut self.all[i];
+        let out = std::mem::take(&mut h.cargo);
+        let (id, kind, at) = (h.id, h.kind, land.room_point(h.pos));
+        for (n, &j) in out.iter().enumerate() {
+            let to = land.room_point(at + V2::from_angle(n as f64 * 2.4).mul(0.3 + 0.3 * (n as f64).sqrt() + 0.0));
+            let p = &mut self.all[j];
+            (p.pos, p.last) = (to, to);
+            p.rides = NONE;
+            p.queue.clear();
+            p.stand(to);
+            p.target = NONE;
+            p.walking = false;
+            p.wind = 0.0;
+            p.there = true;
+            self.units.push(j);
+        }
+        tell!(self, "unload", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "n" => Val::Id(out.len() as i64));
+    }
+
+    /// Auto.fights
+    pub fn fights(&self, d: &Data, i: usize) -> bool {
+        d.kinds[self.all[i].kind].fights || !self.all[i].cargo.is_empty()
+    }
+
+    /// Whether a unit has a weapon, or will: an egg has.
+    fn will_fight(&self, d: &Data, i: usize) -> bool {
+        self.fights(d, i) || d.kinds[self.all[i].kind].egg.is_some()
     }
 
     // --- those who sleep below the land, and Blood Scent ---
@@ -488,7 +554,8 @@ impl Side {
 
     /// Who is there only for a while never counts; whoever is led astray or sleeps is not gone.
     fn count_lost(&mut self) {
-        let here = self.units.iter().chain(&self.taken).chain(&self.asleep).filter(|&&i| self.all[i].hp > 0.0 && self.all[i].expires.is_none()).count() + self.rising.len();
+        let there = |&i: &usize| (self.all[i].hp > 0.0 && self.all[i].expires.is_none()) as usize + self.all[i].cargo.len();
+        let here = self.units.iter().chain(&self.taken).chain(&self.asleep).map(there).sum::<usize>() + self.rising.len();
         self.lost = (self.began - here as i64).max(0);
         let Some((rate, most)) = self.who.pack.scent.filter(|_| self.began > 0) else { return };
         let step = (self.lost * 10 / self.began).min((most / rate).round() as i64);
@@ -522,7 +589,7 @@ impl Side {
         if self.asleep.is_empty() {
             return;
         }
-        if !self.units.iter().any(|&i| self.all[i].expires.is_none() && d.kinds[self.all[i].kind].fights) {
+        if !self.units.iter().any(|&i| self.all[i].expires.is_none() && self.will_fight(d, i)) {
             self.rouse_all(d, land, other);
         }
         while let Some(&i) = self.asleep.first() {
@@ -587,7 +654,7 @@ impl Side {
         if self.routed.0 != self.tick {
             let armed = self.units.iter().chain(&self.taken).chain(&self.asleep).copied().chain(self.rising.iter().map(|r| r.body)).any(|i| {
                 let u = &self.all[i];
-                u.hp > 0.0 && u.expires.is_none() && d.kinds[u.kind].fights
+                u.hp > 0.0 && u.expires.is_none() && self.will_fight(d, i)
             });
             self.routed = (self.tick, !armed);
         }
@@ -624,6 +691,7 @@ impl Side {
             b.pos = x.pos;
             b.seen_at = x.pos;
             b.hp = x.hp;
+            b.max_hp = x.max_hp;
             b.aim = x.aim;
             if x.unit {
                 b.was = x.was;
@@ -1216,13 +1284,21 @@ impl Side {
         }
         for n in 0..self.units.len() {
             let i = self.units[n];
+            if self.all[i].hp <= 0.0 && !self.all[i].cargo.is_empty() {
+                self.unload(land, i);
+            }
+        }
+        for n in 0..self.units.len() {
+            let i = self.units[n];
             if self.all[i].hp <= 0.0 && self.all[i].expires.is_none() && !self.all[i].raised {
                 self.raise(d, i);
             }
         }
         for n in 0..self.units.len() {
-            if self.all[self.units[n]].hp <= 0.0 {
-                self.usurp(d, self.units[n]);
+            let i = self.units[n];
+            if self.all[i].hp <= 0.0 {
+                self.scrap(d, i);
+                self.usurp(d, land, i);
             }
         }
         let shades = &mut self.shades;
@@ -1263,10 +1339,31 @@ impl Side {
         let Some(e) = &self.who.husks else { return };
         let u = &self.all[i];
         let k = &d.kinds[u.kind];
-        if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || e.light.is_some_and(|l| l != k.light) {
+        if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || u.eaten || e.light.is_some_and(|l| l != k.light) {
             return;
         }
         self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time });
+    }
+
+    /// What is left of one of ours is taken up by those near who sew.
+    fn scrap(&mut self, d: &Data, i: usize) {
+        let x = &self.all[i];
+        if x.expires.is_some() || x.eaten {
+            return;
+        }
+        let (at, light) = (x.pos, d.kinds[x.kind].light);
+        for n in 0..self.units.len() {
+            let v = self.units[n];
+            let Some((radius, heavy, max)) = self.stats(d, v).scraps else { continue };
+            let u = &mut self.all[v];
+            if u.hp <= 0.0 || u.scraps >= max || u.pos.distance_to(at) > radius {
+                continue;
+            }
+            let more = if light { 1 } else { heavy };
+            u.scraps = (u.scraps + more).min(max);
+            let (id, kind) = (u.id, u.kind);
+            tell!(self, "scrap", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "n" => Val::Id(more));
+        }
     }
 
     pub fn forget(&mut self, other: &Side) {
@@ -1280,7 +1377,7 @@ impl Side {
 
     /// _all: everything that is left, supports, guns and stones too, and who sleeps or is on his way up.
     fn left<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
-        self.present().chain(self.asleep.iter().copied().chain(self.rising.iter().map(|r| r.body)).map(|i| &self.all[i]).filter(|x| x.hp > 0.0))
+        self.present().chain(self.asleep.iter().copied().chain(self.rising.iter().map(|r| r.body)).chain(self.units.iter().chain(&self.taken).flat_map(|&i| self.all[i].cargo.iter().copied())).map(|i| &self.all[i]).filter(|x| x.hp > 0.0))
     }
 
     fn present<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
@@ -1317,13 +1414,16 @@ impl Side {
             || !self.taken.is_empty()
             || !self.rising.is_empty()
             || self.units.iter().any(|&i| {
-                if !d.kinds[self.all[i].kind].hurts || self.all[i].sham.is_some() {
+                if !d.kinds[self.all[i].kind].hurts || self.all[i].sham.is_some() || self.all[i].cargo.is_empty() && d.kinds[self.all[i].kind].crew.is_some() {
                     return false;
                 }
                 let k = self.stats(d, i);
                 !k.armed() || other.routed(d) && !there.is_empty() || there.iter().any(|&air| k.can_hit(air))
             })
-            || self.turrets.iter().any(|&i| d.kinds[self.all[i].kind].name == "autogun")
+            || self.turrets.iter().any(|&i| {
+                let k = &d.kinds[self.all[i].kind];
+                k.gun.is_some() && (!k.ground_only || there.contains(&false) || other.routed(d) && !there.is_empty())
+            })
     }
 }
 

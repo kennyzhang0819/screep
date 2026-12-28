@@ -2211,10 +2211,13 @@ func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 		var grown: bool = t.get("maker", "warden") != "warden" # the wall of the ability `rampart`, whoever raised it
 		Sprites.draw(self, "stone", 0, c, TILE * 1.05, float(t.id % 7), base, Color(0.7, 1.0, 0.55) if grown else Color.WHITE)
 		return
-	_plate(c, 16)
+	var up := kits.gun_height(t)
+	if up <= 0.0:
+		_plate(c, 16)
+	c.y -= up
 	if Rich.has(t.kind):
 		var k := anim.clip(t.kind, t.id, {"face": t.aim, "busy": true, "time": _time})
-		Rich.draw(self, t.kind, k[0], k[1], c - Vector2(0, 2 * T), Rich.left(t.aim), base)
+		Rich.draw(self, t.kind, k[0], k[1], c - Vector2(0, 2 * T), Rich.left(t.aim), base, kits.gun_tint(t))
 		return
 	Sprites.draw(self, t.kind, 0, c, TILE * 0.78, t.aim, base)
 

@@ -18,7 +18,7 @@ const TRAIT_ICONS := {"aura": "icon_rally", "consume": "icon_stim"} # what the s
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
-	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Grown": "grown", "Health": "health", "Armor": "armor",
+	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Grown": "grown", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "sewn", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing",
 	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
 const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
@@ -78,11 +78,7 @@ static func turret_name(t: Dictionary) -> String:
 		"stone":
 			var grown: bool = t.get("maker", "warden") != "warden"
 			return "Thorn Wall" if grown else "Wall"
-		"stew":
-			return "Soup Pot"
-		"autogun":
-			return "Auto-gun"
-	return t.kind.capitalize() + " Turret"
+	return Words.GUNS.get(t.kind, t.kind.capitalize() + " Turret")
 
 
 func crystal() -> void:
@@ -120,7 +116,7 @@ func turret(t: Dictionary) -> void:
 			["Structure", "Healer"] + (["Built by " + v._name(cook.kind)] if cook.has("rank") else []), fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
 		return
 	var power: float = sim.turret_power(t)
-	var stats: Array = [["Hits", "Ground and air"]]
+	var stats: Array = [["Hits", D.reach_name(true, s.get("hits", "") != "ground")]]
 	if s.has("rate"):
 		stats.append(["Rate", Words.num(s.rate * (1.0 + sim.buffs.rate + t.get("haste", 0.0))) + "/s"])
 	stats.append(["Range", "%s-%s" % [Words.num(s.min), Words.num(s.range)] if s.has("min") else Words.num(s.range)])
@@ -139,7 +135,7 @@ func turret(t: Dictionary) -> void:
 	if sim.perk("turret") > 0.0:
 		fx.append(_fx("Workshop", "+%s damage (artifact)." % _pct(sim.perk("turret")), 1, -1.0, "+" + _pct(sim.perk("turret"))))
 	if t.get("haste", 0.0) > 0.0:
-		fx.append(_fx("Tended", "+%s attack speed (Root Smith)." % _pct(t.haste), 1, -1.0, "+" + _pct(t.haste)))
+		fx.append(_fx("Rate", "+%s attack speed." % _pct(t.haste), 1, -1.0, "+" + _pct(t.haste)))
 	_boost(fx, "Damage", "damage", sim.buffs.dmg, 0.0)
 	_boost(fx, "Rate", "attack speed", sim.buffs.rate if s.has("rate") else 0.0, 0.0)
 	var hurts: String = "%s damage/s" % Words.num(s.dps * power * (1.0 + t.get("haste", 0.0))) if s.has("dps") else "%s damage" % Words.num(s.dmg * power)
@@ -374,6 +370,7 @@ func squares_of(u: Dictionary) -> Array:
 	var known := {}
 	for st: Array in unit_stats(u):
 		known[st[0]] = st[1]
+	var full := D.stats(u.kind)
 	var out: Array = []
 	if D.armed(s) or s.role == "heal" or p.has("drones"):
 		var hit: Array = [v.damage_text(u)]
@@ -382,6 +379,8 @@ func squares_of(u: Dictionary) -> Array:
 		hit.append("Range: " + known.Range)
 		if s.role != "heal":
 			hit.append("Hits: " + known.Hits)
+		if full.get("fire", false):
+			hit.append("Ignites oil")
 		var wide: float = maxf(s.get("splash", 0.0), s.get("cleave", 0.0))
 		if wide > 0.0:
 			hit.append("Splash: %s tiles" % Words.num(wide))
@@ -398,7 +397,6 @@ func squares_of(u: Dictionary) -> Array:
 	out.append({"icon": "icon_shield", "name": "Defense", "tip": "\n".join(holds)})
 	out.append_array(v.more_squares(u))
 	var words := Words.brief(u.kind)
-	var full := D.stats(u.kind)
 	if full.has("abilities"):
 		if range(10).any(func(n: int) -> bool: return str(n) in words):
 			var marks: Array = full.get("passive", {}).keys().filter(func(t: String) -> bool: return TRAIT_ICONS.has(t))
@@ -409,7 +407,9 @@ func squares_of(u: Dictionary) -> Array:
 	var able: bool = full.has("ability") or full.has("mode") or full.get("passive", {}).keys().any(func(t: String) -> bool: return not t in PLAIN)
 	if able and range(10).any(func(n: int) -> bool: return str(n) in words):
 		var icon: String = "icon_" + full.get("ability", full.get("mode", {})).get("name", "")
-		out.append({"icon": icon if Sprites.pixel(icon) != null else "icon_nova", "name": "Ability", "tip": words + ("\nCosts %d energy, regenerates %s/s" % [roundi(_cost(u)), Words.num(_gain(u))] if _cost(u) > 0.0 else "")})
+		if Sprites.pixel(icon) == null:
+			icon = TRAIT_ICONS.aura if full.get("passive", {}).has("aura") else "icon_nova"
+		out.append({"icon": icon, "name": "Ability", "tip": words + ("\nCosts %d energy, regenerates %s/s" % [roundi(_cost(u)), Words.num(_gain(u))] if _cost(u) > 0.0 else "")})
 	return out
 
 

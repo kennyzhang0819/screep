@@ -482,7 +482,7 @@ static func worth(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) ->
 	match a.name:
 		"build":
 			var g: Dictionary = D.TURRETS[a.turret]
-			sum = g.dmg * g.rate * D.ALLY_POWER * sim.rank_power(u) * a.life * PART.young / mean[1] * mean[0]
+			sum = g.get("dps", g.get("dmg", 0.0) * g.get("rate", 0.0)) * D.ALLY_POWER * sim.rank_power(u) * a.life * PART.young / mean[1] * mean[0]
 		"rampart":
 			sum = a.hp * PART.sham / mean[1] * mean[0]
 		"stasis", "timewarp":

@@ -1515,6 +1515,7 @@ func _put_back(u: Dictionary, at: Vector2, r: int) -> void:
 	u.last = at
 	u.room = r
 	u.erase("shade")
+	u.erase("rides")
 	u.queue.clear()
 	u.order = _rest(at)
 	u.target = -1
@@ -3680,10 +3681,15 @@ func _update_turrets() -> void:
 		if s.has("heal"):
 			MORE[0].simmer(self, t, s)
 			continue
+		if t.get("hasty", tick) < tick: # nobody drives it on any more
+			t.haste = t.get("tended", 0.0)
 		t.cd -= DT * (1.0 + buffs.rate + t.get("haste", 0.0))
 		var foe := {}
 		var bd := INF
-		for b: Dictionary in near(t.pos, s.range):
+		var foes := near(t.pos, s.range)
+		if s.get("hits", "") == "ground":
+			foes = _low(foes)
+		for b: Dictionary in foes:
 			var d: float = b.pos.distance_to(t.pos)
 			if t.kind == "mortar" and d < s.min:
 				continue
@@ -3702,7 +3708,7 @@ func _update_turrets() -> void:
 		match t.kind:
 			"flame":
 				t.firing = true
-				for b: Dictionary in near(t.pos, s.range):
+				for b: Dictionary in foes:
 					if absf(angle_difference(t.aim, (b.pos - t.pos).angle())) < s.cone:
 						_hurt_bug(b, s.dps * power * (1.0 + t.get("haste", 0.0)) * DT, DT)
 			"glue":
@@ -3715,7 +3721,7 @@ func _update_turrets() -> void:
 				if t.cd <= 0.0:
 					t.cd = 1.0 / s.rate
 					shots.append({"kind": "mortar", "pos": t.pos, "from": t.pos, "to": foe.pos, "target": -1, "dmg": s.dmg * power,
-						"splash": s.splash, "t": 0.0, "flight": s.flight, "lob": true})
+						"splash": s.splash, "t": 0.0, "flight": s.flight, "lob": true, "edge": s})
 					events.append({"type": "shoot", "id": t.id, "kind": "mortar", "pos": t.pos, "dir": t.aim})
 			"autogun", "briar":
 				if t.cd <= 0.0:

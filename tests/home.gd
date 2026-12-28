@@ -16,13 +16,13 @@ static func deal() -> void:
 	var all := {}
 	for kind: String in _pool():
 		for a: Dictionary in D.spells(D.UNITS[kind]):
-			if not all.has(a.name):
+			if not all.has(a.name) and not _own(kind, a):
 				all[a.name] = a
 	var moved: Array = HOME.values().reduce(func(out: Array, names: Array) -> Array: return out + names, [])
 	var lent: Array = [] # to somebody of the pool, and so to his paths too
 	for kind: String in _pool():
 		if not HOME.has(kind):
-			lent.append_array(D.spells(D.UNITS[kind]).filter(func(a: Dictionary) -> bool: return a.name in moved))
+			lent.append_array(D.spells(D.UNITS[kind]).filter(func(a: Dictionary) -> bool: return a.name in moved and not _own(kind, a)))
 	for kind: String in D.UNITS:
 		var has: Array = D.spells(D.UNITS[kind])
 		if not HOME.has(kind) and not has.any(func(a: Dictionary) -> bool: return a in lent):
@@ -34,6 +34,11 @@ static func deal() -> void:
 			list = has.filter(func(a: Dictionary) -> bool: return not a in lent)
 		_give(s, null if list.is_empty() else list, null if list.is_empty() else list[0])
 	_forget()
+
+
+## The Warden's wall and the guns of the builders have the names of a caster's abilities, but are their own.
+static func _own(kind: String, a: Dictionary) -> bool:
+	return kind == "warden" and a.name == "rampart" or a.get("turret", "autogun") != "autogun"
 
 
 static func back() -> void:
