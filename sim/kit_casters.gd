@@ -169,7 +169,7 @@ static func _take(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary) 
 	sim._send_out(t)
 	other.taken.append(x)
 	u.busy_to = sim.tick + HELD
-	sim.zones.append({"kind": "leash", "owner": u.id, "target": t.id, "body": x, "from": u.pos, "pos": t.pos, "radius": 0.5, "t": float(a.time), "time": float(a.time)})
+	sim.zones.append({"kind": "leash", "owner": u.id, "target": t.id, "whose": x.id, "from": u.pos, "pos": t.pos, "radius": 0.5, "t": float(a.time), "time": float(a.time)})
 
 
 ## Everything about how a body stands goes from one side's to the other's.
@@ -199,7 +199,10 @@ static func _pass_on(from: Dictionary, to: Dictionary) -> void:
 ## not lost while one of its own is only led astray.
 static func _hold(sim: RefCounted, z: Dictionary) -> void:
 	var other: RefCounted = sim.rival
-	var x: Dictionary = z.body
+	var x: Dictionary = {}
+	for v: Dictionary in other.taken:
+		if v.id == z.whose:
+			x = v
 	var t: Dictionary = sim._unit(z.target)
 	if t.is_empty() or t.hp <= 0.0:
 		other.taken = other.taken.filter(func(v: Dictionary) -> bool: return v.id != x.id)
@@ -217,6 +220,13 @@ static func _hold(sim: RefCounted, z: Dictionary) -> void:
 		u.busy_to = sim.tick + HELD
 		u.aim = (t.pos - u.pos).angle()
 		return
+	let_go(sim, x, t)
+	z.t = 0.0
+
+
+## `x`, who fought for `sim`'s side as `t`, is himself again and stands where `t` stood.
+static func let_go(sim: RefCounted, x: Dictionary, t: Dictionary) -> void:
+	var other: RefCounted = sim.rival
 	sim.units = sim.units.filter(func(v: Dictionary) -> bool: return v.id != t.id)
 	sim._ids.erase(t.id)
 	other.taken = other.taken.filter(func(v: Dictionary) -> bool: return v.id != x.id)
@@ -225,7 +235,6 @@ static func _hold(sim: RefCounted, z: Dictionary) -> void:
 	other.units.append(x)
 	other._ids[x.id] = x
 	other.events.append({"type": "freed", "id": x.id, "kind": x.kind, "pos": x.pos})
-	z.t = 0.0
 
 
 # --- the others that last ---

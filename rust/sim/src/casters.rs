@@ -129,7 +129,7 @@ impl Side {
                     self.shades[j].spotted = Some(a.time);
                 }
                 for j in self.unseen(c, at, a.radius) {
-                    c.other.all[j].seen = a.time;
+                    c.other.all[j].seen = Some(a.time);
                 }
             }
             _ => {}

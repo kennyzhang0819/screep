@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -90,6 +90,7 @@ func _initialize() -> void:
 		await process_frame
 	v.set_process(false)
 	v.paused = opts.has("paused")
+	v.admin = opts.has("admin")
 	v._mouse = mouse
 	if opts.has("freeze"):
 		v.act("freeze:" + opts.freeze)

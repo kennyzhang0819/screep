@@ -140,7 +140,7 @@ pub struct Body {
     pub busy_to: i64,    // the tick until which a cast keeps it
     pub urge: i64,       // looks at which it had something to cast at, but nothing worth it
     pub sham: Option<f64>, // a mirage, and how much harder it is hit
-    pub seen: f64,
+    pub seen: Option<f64>, // seconds in which it cannot hide
     pub copied_to: i64,
     pub drain: f64, // energy a second that what it holds takes
     pub drones: Option<Vec<Drone>>,

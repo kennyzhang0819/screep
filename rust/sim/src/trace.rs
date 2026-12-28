@@ -45,7 +45,7 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
                 on(u.walking), on(u.air), u.push, u.still, u.stuck, order, u.order_at.x as f64, u.order_at.y as f64, u.order_target as f64, u.lock, u.beam as f64, u.heat, u.shift, on(u.moded), u.stim, u.dash, u.veil, u.ward, u.ward_t,
                 u.lay_cd, u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_cut, u.aura_speed, u.aura_heal, u.expires.unwrap_or(-1.0), u.holding as f64, u.left.min(1e9), b.stun, b.slow, b.slow_t, b.lift.unwrap_or(0.0), b.pin.unwrap_or(0.0),
                 b.stasis.unwrap_or(0.0), b.expose, b.expose_t.unwrap_or(0.0), b.sear, u.sore as f64, u.max_bark, u.bark_t, u.locked as f64, u.was.x as f64, u.was.y as f64,
-                u.waits.first().copied().unwrap_or(0.0), u.waits.get(1).copied().unwrap_or(0.0), u.busy_to as f64, u.urge as f64, u.sham.unwrap_or(0.0), maxf(0.0, u.seen), u.copied_to as f64,
+                u.waits.first().copied().unwrap_or(0.0), u.waits.get(1).copied().unwrap_or(0.0), u.busy_to as f64, u.urge as f64, u.sham.unwrap_or(0.0), maxf(0.0, u.seen.unwrap_or(0.0)), u.copied_to as f64,
                 b.jam.unwrap_or(0.0), b.blind.unwrap_or(0.0), b.rend, b.rend_t.unwrap_or(0.0), b.spotted.unwrap_or(0.0), b.fetched.unwrap_or(0.0),
             ],
         );

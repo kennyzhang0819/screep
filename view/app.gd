@@ -9,6 +9,7 @@ const RoundsBrief := preload("res://view/rounds_brief.gd")
 const RoundsView := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
+const Native := preload("res://native/native.gd")
 
 var screen: Node # the current screen's root
 var current := "" # title, rounds_brief or rounds
@@ -23,6 +24,7 @@ func _ready() -> void:
 	Rich.enable(not "style=old" in OS.get_cmdline_user_args())
 	Settings.load_file()
 	Settings.apply_all()
+	Native.why_not() # now, while the files are those the scripts came from
 	_add_overlays()
 	show_title()
 

@@ -29,7 +29,9 @@ impl Side {
                     u.bark = minf(u.max_bark, u.bark + u.max_bark * rate * DT);
                 }
             }
-            u.seen -= DT;
+            if let Some(t) = &mut u.seen {
+                *t -= DT;
+            }
             for t in [&mut u.stim, &mut u.dash, &mut u.dash_cd, &mut u.out, &mut u.ward_t, &mut u.ward_cd, &mut u.veil] {
                 *t -= DT;
             }

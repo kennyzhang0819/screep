@@ -162,17 +162,15 @@ impl V2 {
     }
     #[inline]
     pub fn angle(self) -> f64 {
-        self.y.atan2(self.x) as f64
+        (trig().angle)(self) as f64
     }
     #[inline]
     pub fn from_angle(a: f64) -> V2 {
-        let a = a as f32;
-        V2 { x: a.cos(), y: a.sin() }
+        (trig().from_angle)(a as f32)
     }
     #[inline]
     pub fn rotated(self, by: f64) -> V2 {
-        let by = by as f32;
-        let (s, c) = (by.sin(), by.cos());
+        let V2 { x: c, y: s } = V2::from_angle(by);
         V2 { x: self.x * c - self.y * s, y: self.x * s + self.y * c }
     }
     /// Vector2i(v.floor())
@@ -180,6 +178,24 @@ impl V2 {
     pub fn floor(self) -> Cell {
         Cell { x: self.x.floor() as i32, y: self.y.floor() as i32 }
     }
+}
+
+/// Where sines and angles come from: this system's own library, or whoever has loaded the port and wants the very same as he has.
+pub struct Trig {
+    pub angle: fn(V2) -> f32,
+    pub from_angle: fn(f32) -> V2,
+}
+
+static LENT: std::sync::OnceLock<Trig> = std::sync::OnceLock::new();
+static OWN: Trig = Trig { angle: |v| v.y.atan2(v.x), from_angle: |a| V2 { x: a.cos(), y: a.sin() } };
+
+#[inline]
+fn trig() -> &'static Trig {
+    LENT.get().unwrap_or(&OWN)
+}
+
+pub fn lend(t: Trig) {
+    let _ = LENT.set(t);
 }
 
 /// Geometry2D.get_closest_point_to_segment

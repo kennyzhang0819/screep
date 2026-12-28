@@ -278,7 +278,7 @@ impl Side {
             busy_to: -1,
             urge: 0,
             sham: None,
-            seen: 0.0,
+            seen: None,
             copied_to: -1,
             drain: 0.0,
             drones: None,
@@ -398,7 +398,7 @@ impl Side {
     fn hidden(&self, d: &Data, i: usize) -> bool {
         let u = &self.all[i];
         let s = self.stats(d, i);
-        u.seen <= 0.0 && !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)
+        u.seen.unwrap_or(0.0) <= 0.0 && !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)
     }
 
     /// Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.

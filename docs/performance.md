@@ -45,9 +45,9 @@ Asked on 2026-12-28, with a full board of round 10 (111 units, a Canopy Ark, man
 | Before the five tiers (b096a83) | 25.3 | 37.1 | 25.6 | 10.0 |
 | With them (a739df0) | 25.9 | 37.6 | 25.9 | 10.1 |
 | Now | 18.8 | 34.3 | 23.3 | 9.3 |
-| Now, the fight run by `rust/` | 4.1 | 34.3 | | |
+| Now, the fight run by `rust/`, as in the game (docs/rust.md) | 1.7 | 34.3 | | |
 
-- **It is the number of units, and drawing them more than the fight.** A frame without its ticks takes 34 ms with 200 alive, 23 with 95, 14 with 60. A frame that is late by a little waits for the next refresh, so on a 60 Hz screen it is 30 fps, and then 60 all at once. By the estimate of 2.2 that is once some 75 units are left as it was, 90 now, and 130 with the library.
+- **It is the number of units, and drawing them more than the fight.** A frame without its ticks takes 34 ms with 200 alive, 23 with 95, 14 with 60. A frame that is late by a little waits for the next refresh, so on a 60 Hz screen it is 30 fps, and then 60 all at once. By the estimate of 2.2 that is once some 75 units are left as it was, 90 with the scripts, and some 130 with the library.
 - **The five tiers made nothing slower**: the same towns take the same time before and after. Auras `for` some kinds cost 0.2 ms, hiding the neighbours of an Ark 0.1. A shipped town of round 10 has 83 units (median), 82 before; the board above is one third over that.
 - **The Canopy Ark did**, since it came into the pool on 2026-12-27: for each unit it hides, everybody of the other side was asked three times a tick whether he sees it. That was 7 ms of the 26, and more the better the Ark was used. Whom a hidden unit is near is now looked up in a list sorted along the land (`_spots` in `sim/mission.gd`).
 - **At x2 and more** the sim may take 24 ms of a frame (`SIM_BUDGET`), so frames are late by design there and the game slower than asked.
@@ -61,7 +61,6 @@ Past about 400 bodies drawing costs most: every body is some ten calls from scri
 
 For rounds, in the order of what they give (measured on the same board and machine):
 
-- **The fight by `rust/`**: 18.8 to 4.1 ms a tick, most of which is writing the state back into the dictionaries. `tools/rust/clash_rust.gd` does it already and falls back to the scripts.
 - **Dust as a mesh drawn by the engine**, or drawn from the library: particles are 7 ms of a frame, up to 1200 a side, each a dictionary.
 - **Bodies, shadows and bars drawn from the library**: they are 15 ms.
 - `CAP` in `view/attacks.gd` at 500 instead of 1200: 2 ms, and thinner clouds.
