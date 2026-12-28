@@ -43,22 +43,23 @@ What counts as balanced, for a game in which one may play any commander with any
 
 What a round is worth in a run, by the arithmetic: at 35, 42, 45, 50, 55, 58 and 65% of rounds one in 160, 40, 23, 11, 6, 4 and 2 runs comes to ten wins. So a band of 45 to 55% is already four to one in finished runs, and 35 to 65% seventy to one. In the game it is less, since one meets towns with a record like one's own.
 
-**Read it with its margins.** A look at normal effort knows a pack to 2 points, a commander to 4, a pair to 7, a unit to about a fifth, and another crowd of players moves all of it by about as much again. So only what is off by more than that is worth an edit, and nothing is ever tuned to the point.
+**Read it with its margins.** A look at normal effort knows a pack to 5 points, a commander to 7, a pair to 11, a stage to 9 or 12, a unit to a quarter in tiers 1 and 3 and to two fifths in the others, and another crowd of players moves things by about as much again. So only what is off by more than that is worth an edit, and nothing is ever tuned to the point: four times the fights only halve this.
 
 ```
 python3 tools/lab/lab.py --jobs 4 balance                             # --effort 0.5 for half as many fights, --seed 2 for other players
 python3 tools/lab/lab.py balance --change change.json --ideas build/lab/balance/ID-1.belief.json
 ```
 
-It takes TIMETEXT. It needs numpy, and a port that is up to date. The table is kept in `build/lab/balance/`, and beside it what the players have learned (`.belief.json`), from which the next look can start.
+It plays some 24,000 fights, about 13 minutes on three cores that others use too. From known players (`--ideas`) with `--effort 0.7` it is 5. It needs numpy, and a port that is up to date. The table is kept in `build/lab/balance/`, and beside it what the players have learned (`.belief.json`), from which the next look can start.
 
-**Who plays:** nobody is told how a commander or a pack is played. Every pair begins with random plans, their towns fight those of all others, and a fit says which units, sorts of unit (light, armored, flying, close, far, many) and habits (scouts, rerolls, how picky, how keen on merging) won; the next crowd is drawn from that, as unsure as it is. What is learned of a unit counts for all commanders, what is learned of a commander for all packs, and a little is special to the pair. Six lessons, then ten good players of every pair meet, and they still differ as people would.
+**Who plays:** nobody is told how a commander or a pack is played. Every pair begins with random plans, their towns fight those of all others, and a fit says which units, sorts of unit (light, armored, flying, close, far, many) and habits (scouts, rerolls, how picky, how keen on merging) won; the next crowd is drawn from that, as unsure as it is. What is learned of a unit counts for all commanders, what is learned of a commander for all packs, and a little is special to the pair. They may think otherwise from round 5 and from round 9 on, or they would still buy for the first rounds in the last. Six lessons, then ten good players of every pair meet, and they still differ as people would.
 
 - **Where a poor pair may be a poor player:** each pair is also played by the plans of a commander without a rule (`nobody`). Whoever does better by those is named.
 - **How much of a pair is special to it:** what is left of the pairs' spread once each commander's and each pack's average is taken out, without what is chance.
-- **Units** are weighed in good players' towns with half of their kinds changed at random for others of their tier. What is not known well is taken to be average, so a unit is rather further off than it says.
+- **Units** are weighed in good players' towns with most of their kinds changed at random for others of their tier, and more of the late tiers than they had. What is not known well is taken to be average, so a unit is rather further off than it says.
+- **To try a rule beside another** without a run for each, a change may add a commander: `{"commanders": {"mole2": {"like": "mole", "digs": 0.5}}}` lets both play in one look.
 - **Builds and their answers** are named by hand in `tools/lab/builds.json`.
-- **Checked:** CHECKTEXT
+- **Checked:** a town against itself wins 51% of 198 fights on the left, and with the sides changed over the same town wins 107 of 120. Two looks with other players and other fights gave the packs within 2 points of each other and the commanders within 7. A Longneck with half as much health and damage again went from x1.25 to x1.37 and a Bomber with 0.6 of both from x1.11 to x0.93; played side by side in the very same fights the change was worth +0.37 and -0.30, so the look sees such a change, but too small and hardly beyond its margin. **So a unit is judged by more than one look,** and a change to one by the same fights before and after.
 
 ## What-if
 

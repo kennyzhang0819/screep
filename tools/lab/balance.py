@@ -379,7 +379,7 @@ def weigh(b, homes, plans, rng, each):
             for i in range(each // 2 if r < 5 else each if r < 9 else each * 2):
                 w = rng.choice(some)
                 m = rng.randrange(len(homes[w]))
-                base = raised(b, homes[w][m][r], r, rng)
+                base = homes[w][m][r] if i % 2 else raised(b, homes[w][m][r], r, rng)
                 for less in (False, i % 4 == 0):
                     t = swapped(b, base, r, rng)
                     if less and len(t["houses"]) > 3:  # what a copper is worth: a fifth or so less of it
