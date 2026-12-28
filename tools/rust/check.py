@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Holds the fight in rust/ against the game's scripts (docs/rust.md): the same random fights by both, everything about every body, shot
 and zone after every tick, on the arena and on copies of it with rock in the way. If all of it is the same it says so in
-rust/checked.json, and the balance lab plays its fights with that build until the scripts or the port change.
+rust/checked.json, and the balance lab plays its fights with that build until the scripts or the port change. Some of the copies have
+every number of the rules changed at once, since the lab tries others with nobody looking.
 
     python3 tools/rust/check.py [--fights 72] [--seed N] [--godot PATH] [--jobs N] [--no-build]
 
-About two minutes on four cores. Needs Rust (rustup.rs), Python 3 and Godot."""
-import argparse, json, os, random, shutil, subprocess, sys, tempfile, time
+About two minutes on four cores. Rules that seldom matter may slip through one run: every run plays other fights, and rust/checked.json
+counts them all. Needs Rust (rustup.rs), Python 3 and Godot."""
+import argparse, json, os, random, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "lab"))
 import fast, pool  # noqa: E402
 
 ROCKS = ("scattered", "dense", "shut in", "gaps")
+OTHERS = 4  # copies with other numbers
+LEAST = {"COLS": 4, "ROWS": 4, "MERGE": 3, "LEVELS": 3}  # or the towns of jobs.py would not be fair
 
 
 def rocks(kind, rows, rng):
@@ -32,12 +36,33 @@ def rocks(kind, rows, rng):
     return ["".join(r) for r in g]
 
 
+def renumber(at, numbers, rng):
+    """Gives every number of the rules another value, in the scripts of a copy."""
+    for file, path, v in numbers:
+        p = os.path.join(at, "sim", file + ".gd")
+        text = open(p, encoding="utf-8").read()
+        name, *way = path.split(".")
+        i = re.search(r"^const %s\b[^=]*=" % name, text, re.M).end()
+        for k in way:
+            i = text.index('"%s":' % k, i) + len(k) + 3
+        old = re.compile(r"\s*([-+0-9.eE]+)").match(text, i)
+        if "." in old[1]:
+            new = repr(round(v * rng.uniform(0.75, 1.3), 4))
+        else:
+            least = LEAST.get(name, 1)
+            new = str(max(least, int(v) + rng.choice((-1, 0, 1)) if v < 20 else round(v * rng.uniform(0.8, 1.2))))
+        open(p, "w", encoding="utf-8", newline="\n").write(text[:old.start(1)] + new + text[old.end(1):])
+    return at
+
+
 def copy_with(kind, at, rng):
-    """A copy of all that a fight needs, on other ground."""
+    """A copy of all that a fight needs, on other ground if `kind` is one of ROCKS."""
     for part in ("sim", "data", os.path.join("tools", "lab"), os.path.join("tools", "rust")):
         shutil.copytree(os.path.join(ROOT, part), os.path.join(at, part), ignore=shutil.ignore_patterns("__pycache__"))
     with open(os.path.join(at, "project.godot"), "w") as f:
         f.write("config_version=5\n\n[application]\n\nconfig/name=\"rocks\"\n")
+    if kind not in ROCKS:
+        return at
     path = os.path.join(at, "data", "missions", "maps", "arena.json")
     land = json.load(open(path, encoding="utf-8"))
     land["ground"] = rocks(kind, land["ground"], rng)
@@ -47,7 +72,7 @@ def copy_with(kind, at, rng):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--fights", type=int, default=72, help="a third of them among rock")
+    p.add_argument("--fights", type=int, default=120, help="a quarter of them among rock, a quarter with other numbers")
     p.add_argument("--seed", type=int, default=None, help="other fights every time, unless this is given")
     p.add_argument("--godot")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
@@ -68,8 +93,14 @@ def main():
     home = tempfile.mkdtemp(prefix="screep-rust-")
     try:
         # A land, its fights, and how many: whole towns of the pool are made by jobs.py.
-        lands = [("the arena", ROOT, args.fights - args.fights // 3)]
-        lands += [(k, copy_with(k, os.path.join(home, "land%d" % i), rng), max(1, args.fights // 3 // len(ROCKS))) for i, k in enumerate(ROCKS)]
+        lands = [("the arena", ROOT, args.fights - args.fights // 4 * 2)]
+        lands += [(k, copy_with(k, os.path.join(home, "land%d" % i), rng), max(1, args.fights // 4 // len(ROCKS))) for i, k in enumerate(ROCKS)]
+        numbers = json.loads(ask(ROOT, "numbers").stdout)
+        for i in range(OTHERS):
+            at = renumber(copy_with("", os.path.join(home, "other%d" % i), rng), numbers, rng)
+            if fast.scripts_of(at) != scripts:
+                sys.exit("a copy with other numbers is taken for other scripts")
+            lands.append(("numbers %d" % (i + 1), at, max(1, args.fights // 4 // OTHERS)))
         waiting, crew, began = [], [], time.time()
         for i, (name, land, n) in enumerate(lands):
             at = os.path.join(home, "traces%d" % i)
@@ -96,13 +127,27 @@ def main():
             got = ask(land, "compare", os.path.join(at, "jobs"), at)
             print("%-10s %s" % (name, (got.stdout + got.stderr).strip().replace("\n", "\n           ")))
             fine = fine and got.returncode == 0
+        # And what the lab is told about a fight, by its own worker and by the program.
+        at = os.path.join(home, "answers")
+        os.makedirs(at)
+        n = max(4, args.fights // 10)
+        open(os.path.join(at, "jobs"), "w").write(subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(n), str(seed + 99)], input=kinds, capture_output=True, text=True, check=True).stdout)
+        subprocess.run([godot, "--headless", "--path", ROOT, "-s", "res://tools/lab/worker.gd", "--", os.path.join(at, "jobs"), os.path.join(at, "game")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ask(ROOT, "fights", os.path.join(at, "jobs"), os.path.join(at, "rust"))
+        got = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "same.py"), os.path.join(at, "game"), os.path.join(at, "rust")], capture_output=True, text=True)
+        print("%-10s %s" % ("answers", (got.stdout + got.stderr).strip()))
+        fine = fine and got.returncode == 0
         print("%.0f s, --seed %d" % (time.time() - began, seed))
     finally:
         shutil.rmtree(home, ignore_errors=True)
     if not fine:
         sys.exit("rust/ and the scripts do not fight alike: the balance lab goes on with Godot")
     seen = fast.checked()
-    seen[fast.MACHINE] = {"port": built, "scripts": scripts, "fights": sum(n for _, _, n in lands), "seed": seed}
+    now = {"port": built, "scripts": scripts, "lab": fast.lab()}
+    before = seen.get(fast.MACHINE, {})
+    # The more fights the same two have been held against each other in, the better: every run brings others.
+    known = before.get("fights", 0) if all(before.get(k) == v for k, v in now.items()) else 0
+    seen[fast.MACHINE] = dict(now, fights=known + sum(n for _, _, n in lands))
     with open(fast.CHECKED, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(seen, indent="\t", sort_keys=True) + "\n")
     print("all the same: the balance lab plays its fights with rust/ from now on, on a %s" % fast.MACHINE)

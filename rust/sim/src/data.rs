@@ -1,6 +1,6 @@
 //! The game's own JSON, read as sim/squad_defs.gd and sim/rounds_defs.gd read it. A unit or commander with anything the rules
 //! here do not know is kept with the reason, and a fight with him is refused: never played without it.
-use crate::rules as R;
+use crate::rules::{self as R, Rules};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 
@@ -272,6 +272,7 @@ pub struct Husks {
 }
 
 pub struct Data {
+    pub rules: Rules,
     pub kinds: Vec<Kind>,
     by_name: HashMap<String, Result<usize, String>>,
     houses: HashMap<String, Result<House, String>>,
@@ -635,9 +636,9 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
     Ok(k)
 }
 
-fn who_of(c: &Dict) -> Result<Who, String> {
+fn who_of(c: &Dict, r: &Rules) -> Result<Who, String> {
     let mut d = Reader::new(c, "");
-    let mut w = Who { merge: d.num("merge", R::MERGE)? as i64, plots: d.num("plots", R::COLS * R::ROWS)? as usize, line: d.maybe("line")?, digs: d.get("digs").is_some(), brood: None, dig_in: None, husks: None };
+    let mut w = Who { merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.get("digs").is_some(), brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("units")?, b.must("hp")?));
         b.done(&[])?;
@@ -744,8 +745,8 @@ impl Data {
                 files.insert(format!("{PACKS}{n}"), String::new());
             }
         }
-        for p in Self::FILES {
-            files.insert(p.to_string(), String::new());
+        for p in Data::files() {
+            files.insert(p, String::new());
         }
         for (p, text) in files.iter_mut() {
             *text = std::fs::read_to_string(at.join(p)).map_err(|e| format!("{p}: {e}"))?;
@@ -754,11 +755,16 @@ impl Data {
     }
 
     /// What is read besides the packs.
-    pub const FILES: &'static [&'static str] = &["data/rounds/houses.json", "data/rounds/commanders.json", "data/missions/arena.json", "data/missions/maps/arena.json"];
+    pub fn files() -> Vec<String> {
+        Self::FILES.iter().map(|f| f.to_string()).chain(Rules::files()).collect()
+    }
+
+    const FILES: &'static [&'static str] = &["data/rounds/houses.json", "data/rounds/commanders.json", "data/missions/arena.json", "data/missions/maps/arena.json"];
 
     /// From the texts of the files by path.
     pub fn read(files: &HashMap<String, String>) -> Result<Data, String> {
-        let json = |p: &str| -> Result<Value, String> { serde_json::from_str(files.get(p).ok_or_else(|| format!("{p} is missing"))?).map_err(|e| format!("{p}: {e}")) };
+        let json = |p: &str| -> Result<Value, String> { crate::godot::json(files.get(p).ok_or_else(|| format!("{p} is missing"))?).map_err(|e| format!("{p}: {e}")) };
+        let rules = Rules::read(files)?;
         let mut packs: Vec<&String> = files.keys().filter(|p| p.starts_with(PACKS)).collect();
         packs.sort();
         let mut all: HashMap<String, Dict> = HashMap::new();
@@ -799,10 +805,10 @@ impl Data {
         }
         let mut whos = HashMap::new();
         for (k, c) in dict(&json("data/rounds/commanders.json")?, "commanders")? {
-            whos.insert(k.clone(), who_of(dict(c, k)?));
+            whos.insert(k.clone(), who_of(dict(c, k)?, &rules));
         }
         // Whom the balance lab measures the others by: no rule and no hero.
-        whos.insert("lab_plain".into(), who_of(&Dict::new()));
+        whos.insert("lab_plain".into(), who_of(&Dict::new(), &rules));
         let map = json("data/missions/maps/arena.json")?;
         let size = (map["size"][0].as_f64().unwrap_or(0.0) as i32, map["size"][1].as_f64().unwrap_or(0.0) as i32);
         let ground: Vec<bool> = map["ground"].as_array().map(|rows| rows.iter().flat_map(|r| r.as_str().unwrap_or("").chars().map(|c| c != '#')).collect()).unwrap_or_default();
@@ -819,7 +825,7 @@ impl Data {
         let line = plan["line"].as_f64().ok_or("the arena has no line")? as i64;
         let place = |k: &str| Some((plan["home"][k][0].as_f64()?, plan["home"][k][1].as_f64()?));
         let (core, gather) = place("core").zip(place("gather")).ok_or("the arena has no home")?;
-        Ok(Data { kinds, by_name, houses, whos, size, ground, line, core, gather })
+        Ok(Data { rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
     }
 
     pub fn kind(&self, name: &str) -> Result<usize, String> {
@@ -896,11 +902,11 @@ impl Town {
             if !(0.0..who.plots as f64).contains(&plot) || houses.iter().any(|o| o.plot == plot as usize) {
                 return Err(format!("plot {plot} is taken, or is none"));
             }
-            if !(1.0..=R::LEVELS).contains(&level) {
+            if !(1.0..=data.rules.LEVELS).contains(&level) {
                 return Err(format!("a house of level {level}"));
             }
             let parts = h.get("parts").map_or(Some(1.0), Value::as_f64).ok_or("the parts of a house are no number")?.trunc();
-            if parts < 1.0 || parts >= if level < R::LEVELS { who.merge as f64 } else { 2.0 } {
+            if parts < 1.0 || parts >= if level < data.rules.LEVELS { who.merge as f64 } else { 2.0 } {
                 return Err(format!("{parts} houses in one of level {level}"));
             }
             houses.push(Post { plot: plot as usize, makes: data.kind(kind)?, kind: kind.into(), level: level as i64, parts: parts as i64 });

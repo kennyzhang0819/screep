@@ -2,6 +2,57 @@
 //! Copyright (c) 2014-present Godot Engine contributors; the random numbers are PCG32 by M.E. O'Neill, Apache 2.0).
 use crate::v2::{cell, Cell, V2};
 
+/// String.to_float: the engine reads decimals in its own way, which is a bit off for long ones.
+pub fn to_float(t: &str) -> f64 {
+    let t = t.trim_start();
+    let (sign, t) = match t.as_bytes().first() {
+        Some(b'-') => (-1.0, &t[1..]),
+        Some(b'+') => (1.0, &t[1..]),
+        _ => (1.0, t),
+    };
+    let end = t.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(t.len());
+    let (body, rest) = t.split_at(end);
+    let digits: Vec<u8> = body.bytes().filter(u8::is_ascii_digit).map(|b| b - b'0').collect();
+    let point = body.find('.').unwrap_or(digits.len()) as i32;
+    let kept = digits.len().min(18);
+    if kept == 0 {
+        return 0.0;
+    }
+    let whole = |d: &[u8]| d.iter().fold(0i32, |n, &d| 10 * n + d as i32) as f64;
+    let first = kept.saturating_sub(9);
+    let fraction = 1.0e9 * whole(&digits[..first]) + whole(&digits[first..kept]);
+    let exp = rest.strip_prefix(['e', 'E']).and_then(|e| e.parse::<i32>().ok()).unwrap_or(0) + point - kept as i32;
+    let (mut by, mut left, mut ten) = (1.0, exp.unsigned_abs().min(511), 10.0f64);
+    while left != 0 {
+        if left & 1 == 1 {
+            by *= ten;
+        }
+        ten *= ten;
+        left >>= 1;
+    }
+    sign * if exp < 0 { fraction / by } else { fraction * by }
+}
+
+/// JSON.parse_string
+pub fn json(text: &str) -> Result<serde_json::Value, String> {
+    use serde_json::{Number, Value};
+    fn read(v: &mut Value) {
+        match v {
+            Value::Number(n) => {
+                if let Some(now) = Number::from_f64(to_float(&n.to_string())) {
+                    *n = now;
+                }
+            }
+            Value::Array(l) => l.iter_mut().for_each(read),
+            Value::Object(d) => d.values_mut().for_each(read),
+            _ => {}
+        }
+    }
+    let mut v = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    read(&mut v);
+    Ok(v)
+}
+
 pub struct Rng {
     pub state: u64,
     inc: u64,
@@ -304,5 +355,20 @@ impl Maze {
         }
         out.reverse();
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::to_float;
+
+    #[test]
+    fn decimals() {
+        for t in ["0", "1.5", "-0.25", "560", "0.67", "1e3", "2.5e-3", "17.4", "1000000"] {
+            assert_eq!(to_float(t), t.parse::<f64>().unwrap(), "{t}");
+        }
+        assert_eq!(to_float("0.9799999999999999"), 0.98);
+        assert_eq!(to_float("118.99999999999999"), 119.0);
+        assert_eq!(to_float("1.9500000000000002"), 1.95);
     }
 }

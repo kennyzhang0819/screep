@@ -1,117 +1,366 @@
-//! Numbers of the rules that are constants in GDScript. tests/rust_check.gd compares every one with its original.
+//! Numbers of the rules that are constants in GDScript. They are read from the scripts each time, so that others can be tried without
+//! building anything. Everything else in the scripts has its twin in this port: `scripts` gives one word for all of it, and a port is
+//! only good for the scripts it has been held against (tools/rust/check.py).
+use std::collections::{BTreeMap, HashMap};
 
+/// Those that much else hangs on: not to be changed without a look at the port.
 pub const TICK_HZ: i64 = 30;
 pub const DT: f64 = 1.0 / TICK_HZ as f64;
+pub const VERSION: f64 = 10.0;
+pub const IDS: f64 = 1000000.0;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Is {
+    Num, // written with a point: a whole one would divide otherwise
+    Int,
+}
 
 macro_rules! numbers {
-    ($($file:literal $name:ident = $value:expr;)*) => {
-        $(pub const $name: f64 = $value;)*
-        /// Every number with the script it comes from.
-        pub const ALL: &[(&str, &str, f64)] = &[$(($file, stringify!($name), $value)),*];
+    ($($name:ident: $is:ident $file:literal $path:literal,)*) => {
+        #[derive(Clone, Copy, Debug, Default)]
+        #[allow(non_snake_case)]
+        pub struct Rules { $(pub $name: f64),* }
+
+        /// Every number that is read: its script, its constant (and the way into it, if that is a dictionary), and what it must be.
+        const READ: &[(&str, &str, Is)] = &[$(($file, $path, Is::$is)),*];
+
+        impl Rules {
+            fn put(&mut self, n: usize, v: f64) {
+                *[$(&mut self.$name),*][n] = v;
+            }
+            fn list(&self) -> Vec<f64> {
+                vec![$(self.$name),*]
+            }
+        }
     };
 }
 
 numbers! {
-    "rounds_defs" FIGHT = 60.0;
-    "rounds_defs" CLEARING = 45.0;
-    "rounds_defs" COLS = 4.0;
-    "rounds_defs" ROWS = 4.0;
-    "rounds_defs" MERGE = 3.0;
-    "rounds_defs" DEEP = 2.2;
-    "rounds_defs" LEVELS = 3.0;
-    "rounds_defs" LEVEL_UNITS = 2.0;
-    "rounds_defs" LEVEL_MULT = 1.6;
-    "rounds_defs" PLOT = 4.0;
-    "rounds_defs" EDGE = 8.0;
-    "rounds_defs" MIDDLE = 9.5;
-    "rounds_defs" SCAN = 5.0;
-    "rounds_defs" DUG = 6.0;
-    "rounds_defs" VERSION = 10.0;
-    "clash_side" APART = 1.3;
-    "squad_defs" ALLY_POWER = 1.3;
-    "squad_defs" TURN = 17.4;
-    "squad_defs" SETTLE = 1.0;
-    "squad_defs" CHARGE_TIME = 0.7;
-    "squad_defs" CHARGE_STAY = 1.2;
-    "squad_defs" PICK = 1.5;
-    "squad_defs" SEPARATE = 0.5;
-    "squad_defs" PUSH_SPEED = 1.0;
-    "squad_defs" WALL_R = 0.48;
-    "squad_defs" GIVE_UP = 0.6;
-    "squad_defs" JAM = 4.0;
-    "squad_defs" BARK_RATE = 0.1;
-    "squad_defs" BARK_DELAY = 3.0;
-    "squad" SLOP = 0.04;
-    "squad" STRIDE = 0.2;
-    "squad" ROUND_STEPS = 120.0;
-    "squad" HUG = 0.03;
-    "squad" SOLID_SLOP = 0.06;
-    "squad" ASIDE = 0.25;
-    "squad" SHOT_SPEED = 14.0;
-    "squad" OWN_BURN = 0.5;
-    "squad" TURRET_SNAP = 1.6;
-    "squad" TURRET_R = 0.45;
-    "squad" STONE_R = 0.32;
-    "mission_defs" SPOTTED = 2.5;
-    "mission_auto" BEHIND = 2.5;
-    "mission_auto" PACK_UP = 2.5;
-    "mission_auto" HOP_AT = 0.5;
-    "mission_auto" LEAST = 3.0;
-    "kit_humans" VOLLEY_GAP = 0.09;
-    "kit_humans" TOSS_SPEED = 8.0;
-    "kit_humans" YAMATO_SPEED = 24.0;
-    "kit_humans" YAMATO_SEEK = 3.0;
-    "kit_beasts" LOOK = 3.0;
-    "kit_beasts" WAIT = 1.0;
-    "kit_beasts" WANDER = 10.0;
-    "kit_beasts" HEALTHY = 0.6;
-    "kit_plants" TRIP = 0.2;
-    "kit_plants" PERCH = 1.0;
-    "mission" LOOKS = 8.0;
-    "mission" NEAR_ENOUGH = 0.36;
-    "mission" STRETCH = 16.0;
-    "mission" IDS = 1000000.0;
-    "mission_auto" THINK = 10.0;
+    FIGHT: Num "rounds_defs" "FIGHT",
+    CLEARING: Num "rounds_defs" "CLEARING",
+    COLS: Int "rounds_defs" "COLS",
+    ROWS: Int "rounds_defs" "ROWS",
+    MERGE: Int "rounds_defs" "MERGE",
+    DEEP: Num "rounds_defs" "DEEP",
+    LEVELS: Int "rounds_defs" "LEVELS",
+    LEVEL_UNITS: Int "rounds_defs" "LEVEL_UNITS",
+    LEVEL_MULT: Num "rounds_defs" "LEVEL_MULT",
+    PLOT: Num "rounds_defs" "PLOT",
+    EDGE: Num "rounds_defs" "EDGE",
+    MIDDLE: Num "rounds_defs" "MIDDLE",
+    SCAN: Num "rounds_defs" "SCAN",
+    DUG: Num "rounds_defs" "DUG",
+    APART: Num "clash_side" "APART",
+    ALLY_POWER: Num "squad_defs" "ALLY_POWER",
+    TURN: Num "squad_defs" "TURN",
+    SETTLE: Num "squad_defs" "SETTLE",
+    CHARGE_TIME: Num "squad_defs" "CHARGE_TIME",
+    CHARGE_STAY: Num "squad_defs" "CHARGE_STAY",
+    PICK: Num "squad_defs" "PICK",
+    SEPARATE: Num "squad_defs" "SEPARATE",
+    PUSH_SPEED: Num "squad_defs" "PUSH_SPEED",
+    WALL_R: Num "squad_defs" "WALL_R",
+    GIVE_UP: Num "squad_defs" "GIVE_UP",
+    JAM: Num "squad_defs" "JAM",
+    BARK_RATE: Num "squad_defs" "BARK_RATE",
+    BARK_DELAY: Num "squad_defs" "BARK_DELAY",
+    SLOP: Num "squad" "SLOP",
+    STRIDE: Num "squad" "STRIDE",
+    ROUND_STEPS: Int "squad" "ROUND_STEPS",
+    HUG: Num "squad" "HUG",
+    SOLID_SLOP: Num "squad" "SOLID_SLOP",
+    ASIDE: Num "squad" "ASIDE",
+    SHOT_SPEED: Num "squad" "SHOT_SPEED",
+    OWN_BURN: Num "squad" "OWN_BURN",
+    TURRET_SNAP: Num "squad" "TURRET_SNAP",
+    SPOTTED: Num "mission_defs" "SPOTTED",
+    BEHIND: Num "mission_auto" "BEHIND",
+    PACK_UP: Num "mission_auto" "PACK_UP",
+    HOP_AT: Num "mission_auto" "HOP_AT",
+    LEAST: Int "mission_auto" "LEAST",
+    VOLLEY_GAP: Num "kit_humans" "VOLLEY_GAP",
+    TOSS_SPEED: Num "kit_humans" "TOSS_SPEED",
+    YAMATO_SPEED: Num "kit_humans" "YAMATO_SPEED",
+    YAMATO_SEEK: Num "kit_humans" "YAMATO_SEEK",
+    LOOK: Int "kit_beasts" "LOOK",
+    WAIT: Num "kit_beasts" "WAIT",
+    WANDER: Int "kit_beasts" "WANDER",
+    HEALTHY: Num "kit_beasts" "HEALTHY",
+    TRIP: Num "kit_plants" "TRIP",
+    PERCH: Num "kit_plants" "PERCH",
+    LOOKS: Int "mission" "LOOKS",
+    NEAR_ENOUGH: Num "mission" "NEAR_ENOUGH",
+    STRETCH: Int "mission" "STRETCH",
+    THINK: Int "mission_auto" "THINK",
+    DRONE_SPEED: Num "kit_plants" "SHOT_SPEED",
+    GATHER_APART: Num "mission_auto" "APART",
+    ROLL_JAM: Num "kit_beasts" "JAM",
+    WINDUP_MELEE: Num "squad_defs" "WINDUP.melee",
+    WINDUP_RANGED: Num "squad_defs" "WINDUP.ranged",
+    WINDUP_LOB: Num "squad_defs" "WINDUP.lob",
+    REST_LOW: Num "mission_auto" "REST.low",
+    REST_HIGH: Num "mission_auto" "REST.high",
+    ENERGY_MAX: Num "squad_defs" "ENERGY.max",
+    ENERGY_START: Num "squad_defs" "ENERGY.start",
+    ENERGY_REGEN: Num "squad_defs" "ENERGY.regen",
+    AUTO_CROWD: Int "squad_defs" "AUTO.crowd",
+    AUTO_HURT: Num "squad_defs" "AUTO.hurt",
+    GUN_HP: Num "squad_defs" "TURRETS.autogun.hp",
+    GUN_DMG: Num "squad_defs" "TURRETS.autogun.dmg",
+    GUN_RATE: Num "squad_defs" "TURRETS.autogun.rate",
+    GUN_RANGE: Num "squad_defs" "TURRETS.autogun.range",
+    BOUNCE_RANGE: Num "squad_defs" "BOUNCE.range",
+    BOUNCE_KEEP: Num "squad_defs" "BOUNCE.keep",
 }
 
-pub const WINDUP_MELEE: f64 = 0.12;
-pub const WINDUP_RANGED: f64 = 0.1;
-pub const GATHER_APART: f64 = 1.3;
-pub const ROLL_JAM: f64 = 0.5;
-pub const REST_LOW: f64 = 0.35;
-pub const REST_HIGH: f64 = 0.9;
-pub const WINDUP_LOB: f64 = 0.2;
-pub const ENERGY_MAX: f64 = 100.0;
-pub const ENERGY_START: f64 = 75.0;
-pub const ENERGY_REGEN: f64 = 4.0;
-pub const AUTO_CROWD: usize = 3;
-pub const AUTO_HURT: f64 = 0.7;
-pub const GUN_HP: f64 = 200.0;
-pub const GUN_DMG: f64 = 13.0;
-pub const GUN_RATE: f64 = 2.5;
-pub const GUN_RANGE: f64 = 6.0;
-pub const BOUNCE_RANGE: f64 = 3.0;
-pub const BOUNCE_KEEP: f64 = 0.6;
+/// Numbers that only the shop goes by: another one is no other fight.
+const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIER_COST"];
 
-/// Those that are entries of a dictionary there.
-pub const MORE: &[(&str, &str, f64)] = &[
-    ("squad_defs", "WINDUP.melee", WINDUP_MELEE),
-    ("squad_defs", "WINDUP.ranged", WINDUP_RANGED),
-    ("mission_auto", "APART", GATHER_APART),
-    ("kit_beasts", "JAM", ROLL_JAM),
-    ("squad_defs", "WINDUP.lob", WINDUP_LOB),
-    ("mission_auto", "REST.low", REST_LOW),
-    ("mission_auto", "REST.high", REST_HIGH),
-    ("squad_defs", "ENERGY.max", ENERGY_MAX),
-    ("squad_defs", "ENERGY.start", ENERGY_START),
-    ("squad_defs", "ENERGY.regen", ENERGY_REGEN),
-    ("squad_defs", "AUTO.crowd", AUTO_CROWD as f64),
-    ("squad_defs", "AUTO.hurt", AUTO_HURT),
-    ("squad_defs", "TURRETS.autogun.hp", GUN_HP),
-    ("squad_defs", "TURRETS.autogun.dmg", GUN_DMG),
-    ("squad_defs", "TURRETS.autogun.rate", GUN_RATE),
-    ("squad_defs", "TURRETS.autogun.range", GUN_RANGE),
-    ("squad_defs", "BOUNCE.range", BOUNCE_RANGE),
-    ("squad_defs", "BOUNCE.keep", BOUNCE_KEEP),
-    ("squad_defs", "TICK_HZ", TICK_HZ as f64),
-];
+/// Scripts in sim/ that have no part in a fight: scripted players, and the shop but for what says whether a town is fair.
+const APART: &[&str] = &["rounds_bot.gd", "squad_bot.gd", "squad_pro.gd"];
+const SHOP_SCRIPT: &str = "rounds.gd";
+const FAIR: &str = "static func fair(";
+
+/// A script without its comments and empty lines.
+fn bare(text: &str) -> String {
+    let mut out = String::new();
+    for line in text.lines() {
+        let (mut quote, mut skip, mut end) = (None, false, line.len());
+        for (i, ch) in line.char_indices() {
+            if skip {
+                skip = false;
+            } else if let Some(q) = quote {
+                if ch == '\\' {
+                    skip = true;
+                } else if ch == q {
+                    quote = None;
+                }
+            } else if ch == '"' || ch == '\'' {
+                quote = Some(ch);
+            } else if ch == '#' {
+                end = i;
+                break;
+            }
+        }
+        let line = line[..end].trim_end();
+        if !line.is_empty() {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// What can stand behind a constant that is written out: numbers, words, lists and dictionaries.
+#[derive(Debug, Clone)]
+enum Lit {
+    Num(f64, Is, String),
+    Word(String),
+    List(Vec<Lit>),
+    Dict(Vec<(String, Lit)>),
+}
+
+impl Lit {
+    /// Reads one from the start of `t`; gives how long it was as well.
+    fn read(t: &str) -> Option<(Lit, usize)> {
+        let gap = |t: &str| t.len() - t.trim_start().len();
+        let mut at = gap(t);
+        let ch = t[at..].chars().next()?;
+        if ch == '[' || ch == '{' {
+            let close = if ch == '[' { ']' } else { '}' };
+            at += 1;
+            let (mut list, mut dict) = (vec![], vec![]);
+            loop {
+                at += gap(&t[at..]);
+                if t[at..].starts_with(close) {
+                    return Some((if ch == '[' { Lit::List(list) } else { Lit::Dict(dict) }, at + 1));
+                }
+                let (first, n) = Lit::read(&t[at..])?;
+                at += n;
+                if ch == '[' {
+                    list.push(first);
+                } else {
+                    at += gap(&t[at..]);
+                    t[at..].starts_with(':').then_some(())?;
+                    let (v, n) = Lit::read(&t[at + 1..])?;
+                    at += 1 + n;
+                    let key = match first {
+                        Lit::Word(w) => w,
+                        Lit::Num(_, _, w) => w,
+                        _ => return None,
+                    };
+                    dict.push((key, v));
+                }
+                at += gap(&t[at..]);
+                if t[at..].starts_with(',') {
+                    at += 1;
+                } else if !t[at..].starts_with(close) {
+                    return None;
+                }
+            }
+        }
+        if ch == '"' {
+            let n = t[at + 1..].find('"')?;
+            let word = &t[at + 1..at + 1 + n];
+            return (!word.contains('\\')).then(|| (Lit::Word(word.into()), at + n + 2));
+        }
+        let n = t[at..].find(|c: char| !(c.is_ascii_alphanumeric() || "+-._".contains(c))).unwrap_or(t.len() - at);
+        let word = &t[at..at + n];
+        if word == "true" || word == "false" || word == "null" {
+            return Some((Lit::Word(format!("={word}")), at + n));
+        }
+        if !word.chars().all(|c| c.is_ascii_digit() || "+-.eE".contains(c)) {
+            return None; // a sum, or the name of another
+        }
+        word.parse::<f64>().ok()?;
+        let v = crate::godot::to_float(word);
+        Some((Lit::Num(v, if word.contains(['.', 'e', 'E']) { Is::Num } else { Is::Int }, word.into()), at + n))
+    }
+
+    fn at(&mut self, path: &str) -> Option<&mut Lit> {
+        path.split('.').filter(|k| !k.is_empty()).try_fold(self, |v, k| match v {
+            Lit::Dict(d) => d.iter_mut().find(|e| e.0 == k).map(|e| &mut e.1),
+            _ => None,
+        })
+    }
+
+    fn write(&self, out: &mut String) {
+        match self {
+            Lit::Num(_, _, w) => out.push_str(w),
+            Lit::Word(w) => out.push_str(&format!("\"{w}\"")),
+            Lit::List(l) => {
+                out.push('[');
+                l.iter().for_each(|v| {
+                    v.write(out);
+                    out.push(',');
+                });
+                out.push(']');
+            }
+            Lit::Dict(d) => {
+                out.push('{');
+                d.iter().for_each(|(k, v)| {
+                    out.push_str(&format!("\"{k}\":"));
+                    v.write(out);
+                    out.push(',');
+                });
+                out.push('}');
+            }
+        }
+    }
+}
+
+/// Where the value of a constant is in a bare script.
+fn place(text: &str, name: &str) -> Option<usize> {
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        if let Some(rest) = line.strip_prefix("const ").and_then(|l| l.trim_start().strip_prefix(name)) {
+            if rest.starts_with([' ', ':', '=']) {
+                return line.find('=').map(|n| at + n + 1);
+            }
+        }
+        at += line.len();
+    }
+    None
+}
+
+/// What a constant of a bare script is, if that is written out in full, and where.
+fn value(text: &str, name: &str) -> Option<(Lit, std::ops::Range<usize>)> {
+    let start = place(text, name)?;
+    let (v, len) = Lit::read(&text[start..])?;
+    let rest = &text[start + len..];
+    (rest.is_empty() || rest.starts_with('\n')).then_some((v, start..start + len))
+}
+
+impl Rules {
+    /// The scripts it reads.
+    pub fn files() -> Vec<String> {
+        let mut out: Vec<String> = READ.iter().map(|r| format!("sim/{}.gd", r.0)).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// From the texts of the scripts by path.
+    pub fn read(files: &HashMap<String, String>) -> Result<Rules, String> {
+        let mut out = Rules::default();
+        let bares: HashMap<String, String> = Rules::files().into_iter().map(|f| files.get(&f).map(|t| (f.clone(), bare(t))).ok_or(format!("{f} is missing"))).collect::<Result<_, _>>()?;
+        for (n, (file, path, is)) in READ.iter().enumerate() {
+            let text = &bares[&format!("sim/{file}.gd")];
+            let (name, way) = path.split_once('.').unwrap_or((path, ""));
+            let mut v = value(text, name).ok_or(format!("{file}.{name} is not written out"))?.0;
+            match v.at(way) {
+                Some(Lit::Num(v, now, _)) if now == is && v.is_finite() && (*is == Is::Num || *v >= 1.0) => out.put(n, *v),
+                _ => return Err(format!("{file}.{path} is no number like the one it was")),
+            }
+        }
+        Ok(out)
+    }
+
+    /// What was read: script, constant, value.
+    pub fn numbers(&self) -> Vec<(&'static str, &'static str, f64)> {
+        READ.iter().zip(self.list()).map(|(r, v)| (r.0, r.1, v)).collect()
+    }
+}
+
+/// One word for all in the scripts of a version that a fight hangs on, but for the numbers that are read from them anyway.
+pub fn scripts(root: &str) -> Result<String, String> {
+    let at = std::path::Path::new(root).join("sim");
+    let mut all = BTreeMap::new();
+    for e in std::fs::read_dir(&at).map_err(|e| format!("{}: {e}", at.display()))? {
+        let e = e.map_err(|e| e.to_string())?;
+        let n = e.file_name().to_string_lossy().into_owned();
+        if n.ends_with(".gd") && !APART.contains(&n.as_str()) {
+            all.insert(n, bare(&std::fs::read_to_string(e.path()).map_err(|e| e.to_string())?));
+        }
+    }
+    // The last line of a function is the last that is indented.
+    let shop = all.get_mut(SHOP_SCRIPT).ok_or("rounds.gd is missing")?;
+    let from = shop.find(FAIR).ok_or("rounds.gd does not say what is fair")?;
+    let mut lines = shop[from..].split_inclusive('\n');
+    *shop = lines.next().into_iter().chain(lines.take_while(|l| l.starts_with(['\t', ' ']))).collect();
+    // By script and constant: the ways to the numbers that are read out of it.
+    let mut ways: BTreeMap<(&str, &str), Vec<&str>> = BTreeMap::new();
+    for (file, path, _) in READ {
+        let (name, way) = path.split_once('.').unwrap_or((path, ""));
+        ways.entry((file, name)).or_default().push(way);
+    }
+    SHOP.iter().for_each(|n| ways.entry(("rounds_defs", n)).or_default().push(""));
+    for ((file, name), ways) in ways {
+        let text = all.get_mut(&format!("{file}.gd")).ok_or(format!("{file}.gd is missing"))?;
+        let (mut v, place) = value(text, name).ok_or(format!("{file}.{name} is not written out"))?;
+        for way in ways {
+            *v.at(way).ok_or(format!("{file}.{name} has no {way}"))? = Lit::Word("#".into());
+        }
+        let mut now = String::new();
+        v.write(&mut now);
+        text.replace_range(place, &now);
+    }
+    let mut h = 0x6c62272e07bb014262b821756295c58du128;
+    for b in all.iter().flat_map(|(n, t)| n.bytes().chain([0]).chain(t.bytes()).chain([0])) {
+        h = (h ^ b as u128).wrapping_mul(0x0000000001000000000000000000013b);
+    }
+    Ok(format!("{h:032x}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn literals() {
+        let got = |t: &str| {
+            let (v, n) = Lit::read(t).unwrap();
+            let mut s = String::new();
+            v.write(&mut s);
+            (s, n)
+        };
+        assert_eq!(got(" 1.5\n"), ("1.5".into(), 4));
+        assert_eq!(got("{2: 6, 3: 9}"), ("{\"2\":6,\"3\":9,}".into(), 12));
+        assert_eq!(got("{\n\t\"a\": {\"b\": -1, \"c\": true},\n}\nx").0, "{\"a\":{\"b\":-1,\"c\":\"=true\",},}");
+        for t in ["1.0 / TICK_HZ", "D.DT", "[1, X]"] {
+            assert!(value(&format!("const A := {t}\n"), "A").is_none(), "{t}");
+        }
+        assert_eq!(bare("a = \"#\" # b\n\n# c\n"), "a = \"#\"\n");
+        assert_eq!(place("const LOOKS := 8\nconst LOOK := 3\n", "LOOK"), Some(30));
+    }
+}

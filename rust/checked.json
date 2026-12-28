@@ -1,8 +1,8 @@
 {
 	"Linux x86_64": {
-		"fights": 72,
-		"port": "227c8df3effc4698",
-		"scripts": "7942285979d35cbf0f4cf85aa48f229c775d5fb068d995051a9f03fe71e04a1d",
-		"seed": 972785
+		"fights": 64,
+		"port": "85db202fa0c253ae",
+		"scripts": "22f9a28cd4b7b1a8718e23d276c159c0",
+		"seed": 880759
 	}
 }

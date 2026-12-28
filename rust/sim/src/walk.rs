@@ -20,7 +20,7 @@ impl Side {
     /// unit_stat(u, "dmg")
     pub fn dmg_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
-        k.dmg * (u.power * (1.0 + 0.0 + u.aura_dmg + u.more.unwrap_or(0.0)) * R::ALLY_POWER)
+        k.dmg * (u.power * (1.0 + 0.0 + u.aura_dmg + u.more.unwrap_or(0.0)) * self.r.ALLY_POWER)
     }
 
     fn rate_of(&self, i: usize, k: &Kind) -> f64 {
@@ -62,17 +62,17 @@ impl Side {
                 self.fire_walking(c, i);
             }
             let u = &mut self.all[i];
-            u.face = rotate_toward(u.face, u.aim, R::TURN * DT);
+            u.face = rotate_toward(u.face, u.aim, self.r.TURN * DT);
         }
     }
 
     fn move_unit(&mut self, c: &mut Ctx, i: usize) {
         let d = c.d;
-        let refill = R::ENERGY_REGEN / (1.0 - 0.0);
+        let refill = self.r.ENERGY_REGEN / (1.0 - 0.0);
         let u = &mut self.all[i];
         u.cd -= DT;
         u.ab -= DT * (1.0 + u.aura_charge);
-        u.energy = minf(R::ENERGY_MAX, u.energy + refill * (1.0 + u.aura_charge) * DT);
+        u.energy = minf(self.r.ENERGY_MAX, u.energy + refill * (1.0 + u.aura_charge) * DT);
         u.firing = false;
         u.walking = false;
         if self.held(c, i) {
@@ -138,7 +138,7 @@ impl Side {
             u.wind = 0.0;
             if let Some(ch) = &k.charge {
                 if u.dash_cd <= 0.0 && gap > 1.0 && gap <= ch.range {
-                    u.dash = R::CHARGE_TIME;
+                    u.dash = self.r.CHARGE_TIME;
                     u.dash_cd = ch.cd;
                     let (id, kind, pos) = (u.id, u.kind, u.pos);
                     tell!(self, "charge", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(at));
@@ -157,10 +157,10 @@ impl Side {
         u.wind = 0.0;
         if u.order == Order::Stop {
             let off = u.pos.distance_to(u.order_at);
-            if !u.returning && off <= R::SETTLE {
+            if !u.returning && off <= self.r.SETTLE {
                 u.order_at = u.pos;
             }
-            u.returning = off > 0.25 && (u.returning || off > R::SETTLE);
+            u.returning = off > 0.25 && (u.returning || off > self.r.SETTLE);
         }
         if matches!(u.order, Order::Move | Order::March | Order::Stop) && u.pos.distance_to(u.order_at) > 0.25 {
             let before = u.pos;
@@ -177,7 +177,7 @@ impl Side {
             } else {
                 u.since += DT;
             }
-            if u.since > if left < R::JAM { R::GIVE_UP } else { R::JAM * maxf(1.0, k.r / 0.5) } {
+            if u.since > if left < self.r.JAM { self.r.GIVE_UP } else { self.r.JAM * maxf(1.0, k.r / 0.5) } {
                 if u.order == Order::Stop {
                     u.order_at = u.pos;
                     u.returning = false;
@@ -220,7 +220,7 @@ impl Side {
         }
         let way = u.aim;
         u.aim = (b.pos - u.pos).angle();
-        u.wind = windup(k.role);
+        u.wind = windup(&self.r, k.role);
         self.attack(c, i, k, f);
         self.all[i].wind = 0.0;
         self.all[i].aim = way;
@@ -230,7 +230,7 @@ impl Side {
     fn land(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
         let u = &mut self.all[i];
         u.dash = 0.0;
-        u.out = R::CHARGE_STAY;
+        u.out = self.r.CHARGE_STAY;
         let Some((stun, radius)) = k.charge.as_ref().and_then(|ch| ch.stun) else { return };
         let (id, kind) = (u.id, u.kind);
         let at = u.pos + V2::from_angle(u.aim).mul(k.r);
@@ -271,7 +271,7 @@ impl Side {
                 }
                 rank = danger(c, f, u.air);
                 foe = Some(f);
-            } else if !looks && gap <= maxf(R::SCAN + k.r, span) + wide && gap >= least {
+            } else if !looks && gap <= maxf(self.r.SCAN + k.r, span) + wide && gap >= least {
                 return Some(f);
             }
         } else if u.target == NONE && (self.tick + u.id) % 2 != 0 {
@@ -279,7 +279,7 @@ impl Side {
         }
         let mut sight = span;
         if rank < 0 && !self.marching {
-            sight = maxf(R::SCAN + k.r, span);
+            sight = maxf(self.r.SCAN + k.r, span);
             if u.dash > 0.0 || u.dash_cd <= 0.0 {
                 sight = maxf(sight, k.charge.as_ref().map_or(0.0, |ch| ch.range) + k.r + 0.6);
             }
@@ -398,7 +398,7 @@ impl Side {
             return;
         }
         u.wind += DT;
-        if u.wind < windup(k.role) {
+        if u.wind < windup(&self.r, k.role) {
             return;
         }
         u.wind = 0.0;
@@ -483,7 +483,7 @@ impl Side {
             by: u.id,
             dmg,
             t: 0.0,
-            flight: maxf(0.2, u.pos.distance_to(to) / if lob { 6.0 } else { R::SHOT_SPEED }),
+            flight: maxf(0.2, u.pos.distance_to(to) / if lob { 6.0 } else { self.r.SHOT_SPEED }),
             bounce: k.bounce,
             hop: false,
             been: if k.bounce > 0 { vec![target] } else { vec![] },
@@ -526,7 +526,7 @@ impl Side {
         }
         let r = c.d.kinds[self.all[i].kind].r;
         let to = c.land.clamp_to_room(to, 0.35);
-        let aim = self.waypoint(c.land, i, to, minf(r, R::WALL_R) - 0.03);
+        let aim = self.waypoint(c.land, i, to, minf(r, self.r.WALL_R) - 0.03);
         let aim = self.way_round(c.d, c.land, i, r, aim, speed);
         let u = &mut self.all[i];
         let dir = aim - u.pos;
@@ -546,10 +546,10 @@ impl Side {
             _ => Trail { to, pts: land.trail(u.pos, to, r), i: 0, seen: tick },
         };
         w.seen = tick;
-        while w.i < w.pts.len() - 1 && u.pos.distance_squared_to(w.pts[w.i]) < R::NEAR_ENOUGH {
+        while w.i < w.pts.len() - 1 && u.pos.distance_squared_to(w.pts[w.i]) < self.r.NEAR_ENOUGH {
             w.i += 1;
         }
-        if (tick + u.id) % R::LOOKS as i64 == 0 {
+        if (tick + u.id) % self.r.LOOKS as i64 == 0 {
             if w.i < w.pts.len() - 1 && land.clear_line(u.pos, w.pts[w.i + 1], r) {
                 w.i += 1;
             } else if !land.clear_line(u.pos, w.pts[w.i], r) {
@@ -607,7 +607,7 @@ impl Side {
         if pts.is_empty() {
             return aim;
         }
-        let until = tick + (pts.len() as f64 * R::STRIDE / speed * R::TICK_HZ as f64 * 2.0) as i64 + R::TICK_HZ;
+        let until = tick + (pts.len() as f64 * self.r.STRIDE / speed * R::TICK_HZ as f64 * 2.0) as i64 + R::TICK_HZ;
         let first = pts[0];
         self.all[i].round = Some(Round { pts, i: 0, until });
         first
@@ -623,7 +623,7 @@ impl Side {
             if j == i || x.unit && (x.push > 0.0 || x.walking || x.air || self.untouched(d, j) || self.stats(d, j).stride) {
                 continue;
             }
-            let keep = r + d.kinds[x.kind].r - R::HUG;
+            let keep = r + d.kinds[x.kind].r - self.r.HUG;
             let gap = me.distance_to(x.pos) - keep;
             if gap < 0.15 && (aim - me).dot(x.pos - me) > 0.0 && first.is_none_or(|f| gap < me.distance_to(posts[f].0) - posts[f].1) {
                 first = Some(posts.len());
@@ -631,7 +631,7 @@ impl Side {
             posts.push((x.pos, keep));
         }
         let Some(first) = first else { return vec![] };
-        let body = minf(r, R::WALL_R) - 0.03;
+        let body = minf(r, self.r.WALL_R) - 0.03;
         let mut best = vec![];
         let mut least = INF;
         for turn in [1.0, -1.0] {
@@ -639,8 +639,8 @@ impl Side {
             let mut angle = (me - posts[at].0).angle();
             let mut seen = vec![first];
             let mut pts = vec![];
-            for _ in 0..R::ROUND_STEPS as usize {
-                angle += turn * R::STRIDE / posts[at].1;
+            for _ in 0..self.r.ROUND_STEPS as usize {
+                angle += turn * self.r.STRIDE / posts[at].1;
                 let mut p = posts[at].0 + V2::from_angle(angle).mul(posts[at].1);
                 for j in 0..posts.len() {
                     if j != at && p.distance_to(posts[j].0) < posts[j].1 - 0.001 {
@@ -658,7 +658,7 @@ impl Side {
                 }
                 pts.push(p);
                 if seen.iter().all(|&s| closest_on(posts[s].0, p, aim).distance_to(posts[s].0) > posts[s].1 - 0.02) {
-                    let far = pts.len() as f64 * R::STRIDE + p.distance_to(aim);
+                    let far = pts.len() as f64 * self.r.STRIDE + p.distance_to(aim);
                     if far < least {
                         least = far;
                         best = pts;

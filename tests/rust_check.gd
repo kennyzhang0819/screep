@@ -51,7 +51,10 @@ func expect(ok: bool, what: String) -> void:
 
 func check_numbers() -> void:
 	var known := {}
-	var all: Array = ClassDB.class_call_static("RustClash", "numbers")
+	var c := RustClash.new()
+	c.open(town(["guard"]), town(["wolf"]))
+	expect(c.why == "", c.why)
+	var all: Array = c.core.numbers() if c.core != null else []
 	for n: Array in all:
 		if not known.has(n[0]):
 			known[n[0]] = (load("res://sim/%s.gd" % n[0]) as GDScript).get_script_constant_map()
@@ -59,7 +62,7 @@ func check_numbers() -> void:
 		for k: String in n[1].split("."):
 			v = v.get(k)
 		expect(v != null and float(v) == n[2], "%s.%s is %s in the game and %s in Rust" % [n[0], n[1], v, n[2]])
-	expect(all.size() > 30, "hardly any numbers")
+	expect(all.size() > 60, "hardly any numbers")
 
 
 func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:

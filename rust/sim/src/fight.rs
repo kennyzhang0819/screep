@@ -14,9 +14,12 @@ pub fn answer(d: &Data, job: &Value) -> Result<Value, String> {
     if job["do"] != "fight" {
         return Err(format!("only fights are ported, not {}", job["do"]));
     }
+    play(d, &Town::read(d, &job["a"])?, &Town::read(d, &job["b"])?, seed_of(job)?)
+}
+
+pub fn seed_of(job: &Value) -> Result<u64, String> {
     // Beyond these a number in JSON is no longer the one that was meant.
-    let seed = job["seed"].as_f64().filter(|s| s.abs() <= 9007199254740992.0).ok_or("a fight without a seed")? as i64 as u64;
-    play(d, &Town::read(d, &job["a"])?, &Town::read(d, &job["b"])?, seed)
+    Ok(job["seed"].as_f64().filter(|s| s.abs() <= 9007199254740992.0).ok_or("a fight without a seed")? as i64 as u64)
 }
 
 pub fn play(d: &Data, left: &Town, right: &Town, seed: u64) -> Result<Value, String> {

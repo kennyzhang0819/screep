@@ -64,7 +64,7 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
 
 /// How many numbers were the same, or where the first is that is not.
 pub fn compare(d: &Data, job: &Value, bytes: &[u8]) -> Result<usize, String> {
-    let seed = job["seed"].as_f64().unwrap_or(1.0) as i64 as u64;
+    let seed = crate::fight::seed_of(job)?;
     let mut c = Clash::open(d, &Town::read(d, &job["a"])?, &Town::read(d, &job["b"])?, seed);
     let mut file = bytes.chunks_exact(8).map(|b| f64::from_le_bytes(b.try_into().unwrap()));
     let (mut same, mut ours) = (0, vec![]);

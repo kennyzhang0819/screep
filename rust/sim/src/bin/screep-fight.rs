@@ -2,8 +2,10 @@
 //!   screep-fight GAME fights JOBS OUT [threads]    answers the fights in JOBS, a JSON to a line, as tools/lab/worker.gd does
 //!   screep-fight GAME compare JOBS FOLDER          holds them against the traces FOLDER/<line>.bin (tools/rust/trace.gd)
 //!   screep-fight GAME ported                       the houses whose units are ported
+//!   screep-fight GAME scripts                      one word for the scripts of a fight, but for the numbers read from them
+//!   screep-fight GAME numbers                      the numbers of the rules that are read from the scripts
 //!   screep-fight port                              which port this was built from
-use screep_sim::{fight, trace, Data};
+use screep_sim::{fight, godot, trace, Data};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,7 +13,7 @@ use std::time::Instant;
 
 fn jobs(path: &str) -> Result<Vec<Value>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
-    text.lines().filter(|l| !l.is_empty()).map(|l| serde_json::from_str(l).map_err(|e| format!("{path}: {e}"))).collect()
+    text.lines().filter(|l| !l.is_empty()).map(|l| godot::json(l).map_err(|e| format!("{path}: {e}"))).collect()
 }
 
 /// Does `work` for every job on so many threads, and gives the answers in order.
@@ -45,9 +47,14 @@ fn run(args: &[String]) -> Result<bool, String> {
         println!("{}", screep_sim::port());
         return Ok(true);
     }
+    if arg(1)? == "scripts" {
+        println!("{}", screep_sim::rules::scripts(arg(0)?)?);
+        return Ok(true);
+    }
     let data = Data::open(arg(0)?)?;
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
     match arg(1)? {
+        "numbers" => println!("{}", json!(data.rules.numbers())),
         "ported" => println!("{}", data.ported().join("\n")),
         "fights" => {
             let jobs = jobs(arg(2)?)?;

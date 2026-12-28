@@ -15,6 +15,9 @@ pub mod walk;
 
 /// The sources of the port, for a word that says which one a program was built from.
 const SOURCES: &[&str] = &[
+    include_str!("../Cargo.toml"),
+    include_str!("../../Cargo.toml"),
+    include_str!("../../Cargo.lock"),
     include_str!("auto.rs"),
     include_str!("body.rs"),
     include_str!("clash.rs"),

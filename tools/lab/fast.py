@@ -2,31 +2,39 @@
 whose scripts it has been held against, by tools/rust/check.py on this kind of machine; else the game plays them itself."""
 import json, os, platform, subprocess
 
-from rules import ROOT, bare, digest
+from rules import ROOT, bare, digest, scripts
 
 HOME = os.path.join(ROOT, "rust")
 PROGRAM = os.path.join(HOME, "target", "release", "screep-fight" + (".exe" if os.name == "nt" else ""))
 CHECKED = os.path.join(HOME, "checked.json")
-APART = {"rounds.gd", "rounds_bot.gd", "squad_bot.gd", "squad_pro.gd"}  # the shop and scripted players: no part of a fight
-MACHINE = "%s %s" % (platform.system(), platform.machine())
+# Sines and angles come from the system's own library, so another one of those is another machine.
+MACHINE = " ".join(x for x in (platform.system(), platform.machine(), *(platform.libc_ver() if platform.system() == "Linux" else (platform.release(),))) if x)
+PORTED = ("fight.gd", "worker.gd")  # of the lab's own scripts: what an answer says
+
+
+def _says(*what):
+    try:
+        got = subprocess.run([PROGRAM, *what], capture_output=True, text=True)
+        return got.stdout.strip() if got.returncode == 0 else ""
+    except OSError:
+        return ""
+
+
+def lab():
+    """One word for the scripts of the lab that say what the answer to a fight is."""
+    texts = scripts()
+    return digest(*[bare(n, texts[n]) for n in PORTED])
 
 
 def scripts_of(folder):
-    """One word for everything in the scripts of a version that a fight hangs on, its constants included."""
-    at = os.path.join(folder, "sim")
-    texts = []
-    for n in sorted(os.listdir(at)):
-        if n.endswith(".gd") and n not in APART:
-            texts.append(n + "\n" + bare(n, open(os.path.join(at, n), encoding="utf-8").read().replace("\r\n", "\n")))
-    return digest(*texts)
+    """One word for everything in the scripts of a version that a fight hangs on, but for the numbers of the rules that the program
+    reads from them each time, and those only the shop goes by. Nothing if it cannot make them out."""
+    return _says(folder, "scripts")
 
 
 def port():
     """Which port the program was built from, or nothing when there is none."""
-    try:
-        return subprocess.run([PROGRAM, "port"], capture_output=True, text=True).stdout.strip()
-    except OSError:
-        return ""
+    return _says("port")
 
 
 def checked():
@@ -41,8 +49,12 @@ def why_not(folder):
     seen = checked().get(MACHINE, {})
     if seen.get("port") != built:
         return "this build of rust/ has not been held against the game on a machine like this"
-    if seen.get("scripts") != scripts_of(folder):
+    if seen.get("scripts") != (scripts_of(folder) or "?"):
         return "rust/ has not been held against these scripts"
+    if seen.get("lab") != lab():
+        return "rust/ has not been held against the lab's own scripts as they are now"
+    if not _says(folder, "numbers"):
+        return "rust/ cannot make out the numbers of these rules"
     return ""
 
 

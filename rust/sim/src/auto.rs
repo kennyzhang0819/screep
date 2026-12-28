@@ -5,22 +5,20 @@ use crate::rules as R;
 use crate::side::*;
 use crate::v2::*;
 
-const THINK: i64 = R::THINK as i64;
-const LEAST: i64 = R::LEAST as i64;
-
 impl Side {
     /// Auto.act
     pub fn act_by_themselves(&mut self, c: &mut Ctx) {
         let d = c.d;
-        let lead = self.units.iter().any(|&i| (self.tick + self.all[i].id) % THINK == 0 && !d.kinds[self.all[i].kind].fights).then(|| self.first(c)).flatten();
+        let think = self.r.THINK as i64;
+        let lead = self.units.iter().any(|&i| (self.tick + self.all[i].id) % think == 0 && !d.kinds[self.all[i].kind].fights).then(|| self.first(c)).flatten();
         for i in self.units.clone() {
             let u = &self.all[i];
-            if (self.tick + u.id) % THINK != 0 || u.hp <= 0.0 || u.shift > 0.0 {
+            if (self.tick + u.id) % think != 0 || u.hp <= 0.0 || u.shift > 0.0 {
                 continue;
             }
             let at = u.pos.floor();
             let own = (if self.seat == 0 { at.x } else { c.land.w - 1 - at.x }) < d.line as i32;
-            if !u.air && own && (self.tick + u.id) % (THINK * 6) == 0 && !c.land.leads_out(at) {
+            if !u.air && own && (self.tick + u.id) % (think * 6) == 0 && !c.land.leads_out(at) {
                 // _step_over: whoever is shut in gets out.
                 let to = c.land.way_out(u.pos);
                 let u = &mut self.all[i];
@@ -96,7 +94,7 @@ impl Side {
         }
         self.all[i].waited = true;
         let n = self.sent + self.all[i].id;
-        let at = self.spot(c.land, c.d.gather.0, c.d.gather.1) + v2(-self.ahead.x as f64 * (n / 7 % 4) as f64, (n % 7 - 3) as f64).mul(R::GATHER_APART);
+        let at = self.spot(c.land, c.d.gather.0, c.d.gather.1) + v2(-self.ahead.x as f64 * (n / 7 % 4) as f64, (n % 7 - 3) as f64).mul(self.r.GATHER_APART);
         self.order(c, i, Order::March, c.land.room_point(at));
     }
 
@@ -169,7 +167,7 @@ impl Side {
         let there = &d.kinds[mode.kind];
         let u = &self.all[i];
         if plain.dmg > 0.0 && there.dmg <= 0.0 {
-            if if u.moded { u.hp > u.max_hp * R::REST_HIGH } else { u.hp < u.max_hp * R::REST_LOW } {
+            if if u.moded { u.hp > u.max_hp * self.r.REST_HIGH } else { u.hp < u.max_hp * self.r.REST_LOW } {
                 self.set_mode(c, i, !u.moded, None);
             }
             return self.all[i].moded;
@@ -200,8 +198,8 @@ impl Side {
             return true;
         }
         let u = &mut self.all[i];
-        u.idle += R::THINK * R::DT;
-        if u.moded && u.idle >= R::PACK_UP {
+        u.idle += self.r.THINK * R::DT;
+        if u.moded && u.idle >= self.r.PACK_UP {
             self.set_mode(c, i, false, None);
         }
         self.all[i].moded
@@ -263,12 +261,13 @@ impl Side {
 
     /// Where to use an ability now, or nowhere yet.
     fn aim_for(&self, c: &mut Ctx, i: usize) -> Option<V2> {
+        let some = self.r.LEAST as i64;
         let k = self.stats(c.d, i);
         let a = k.ability.as_ref().unwrap();
         let u = &self.all[i];
         let reach = a.reach.unwrap_or(0.0);
         match a.spell {
-            Spell::Storm | Spell::Barrage | Spell::Nuke | Spell::Fungus | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, LEAST, false),
+            Spell::Storm | Spell::Barrage | Spell::Nuke | Spell::Fungus | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false),
             Spell::Yamato | Spell::Lift | Spell::Abduct => {
                 // Whoever in reach has the most health left that the ability can take.
                 let (mut best, mut most) = (None, 150.0);
@@ -281,9 +280,9 @@ impl Side {
                 });
                 best
             }
-            Spell::Nova => (self.near(c, u.pos, a.radius).len() as i64 >= LEAST).then_some(u.pos),
+            Spell::Nova => (self.near(c, u.pos, a.radius).len() as i64 >= some).then_some(u.pos),
             Spell::Stasis => {
-                let at = self.crowd(c, u.pos, reach, a.radius, LEAST, true)?;
+                let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;
                 (!self.zones.iter().any(|z| z.does == Does::Trap && z.pos.distance_to(at) < z.radius * 2.0)).then_some(at)
             }
             Spell::Changeling => (!self.near(c, u.pos, 10.0).is_empty()).then_some(u.pos),
@@ -291,16 +290,16 @@ impl Side {
             Spell::Align => self.near(c, u.pos, k.range + 1.0).iter().any(|&j| !c.d.kinds[self.shades[j].kind].light).then_some(u.pos),
             Spell::Rampart => {
                 let foes: Vec<usize> = self.near(c, u.pos, reach).into_iter().filter(|&j| c.other.all[j].unit).collect();
-                (foes.len() as i64 >= LEAST).then(|| u.pos.lerp(self.shades[foes[0]].pos, 0.6))
+                (foes.len() as i64 >= some).then(|| u.pos.lerp(self.shades[foes[0]].pos, 0.6))
             }
             Spell::Build => {
                 let at = u.pos + self.ahead.mul(1.5);
-                (self.build_spot(c, at).is_some() && !self.near(c, at, R::GUN_RANGE).is_empty()).then_some(at)
+                (self.build_spot(c, at).is_some() && !self.near(c, at, self.r.GUN_RANGE).is_empty()).then_some(at)
             }
             Spell::Hop => {
                 // The hurt leap back out of it, onto open floor.
                 let to = u.pos - self.ahead.mul(a.range.unwrap_or(0.0));
-                (u.hp < u.max_hp * R::HOP_AT && c.land.open(to.floor()) && !self.near(c, u.pos, 1.5).is_empty()).then_some(to)
+                (u.hp < u.max_hp * self.r.HOP_AT && c.land.open(to.floor()) && !self.near(c, u.pos, 1.5).is_empty()).then_some(to)
             }
             // Nobody has told them when.
             Spell::Shade | Spell::Stim | Spell::Mend | Spell::Quake => None,

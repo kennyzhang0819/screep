@@ -17,7 +17,7 @@ pub struct Clash {
 
 impl Clash {
     pub fn open(d: &Data, left: &Town, right: &Town, game_seed: u64) -> Clash {
-        let mut c = Clash { sides: [Side::new(0, game_seed, left.who.clone()), Side::new(1, game_seed, right.who.clone())], land: Land::new(d), tick: 0, stopped: 0, decided: false, result: 0 };
+        let mut c = Clash { sides: [Side::new(d, 0, game_seed, left.who.clone()), Side::new(d, 1, game_seed, right.who.clone())], land: Land::new(d), tick: 0, stopped: 0, decided: false, result: 0 };
         c.sides[0].settle_in(d, &c.land, left, right);
         c.sides[1].settle_in(d, &c.land, right, left);
         c.watch(d);
@@ -43,7 +43,7 @@ impl Clash {
     }
 
     pub fn left(&self) -> f64 {
-        (R::FIGHT - (self.tick - self.stopped) as f64 / R::TICK_HZ as f64).max(0.0)
+        (self.land.r.FIGHT - (self.tick - self.stopped) as f64 / R::TICK_HZ as f64).max(0.0)
     }
 
     pub fn step(&mut self, d: &Data) {
@@ -90,7 +90,7 @@ impl Clash {
 
     fn judge(&mut self, d: &Data) {
         let [a, b] = &mut self.sides;
-        if a.routed(d) != b.routed(d) && (self.stopped as f64) < R::CLEARING * R::TICK_HZ as f64 {
+        if a.routed(d) != b.routed(d) && (self.stopped as f64) < self.land.r.CLEARING * R::TICK_HZ as f64 {
             self.stopped += 1;
         }
         let out = self.left() <= 0.0;

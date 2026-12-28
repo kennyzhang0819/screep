@@ -25,7 +25,7 @@ impl Side {
             if u.max_bark > 0.0 {
                 u.bark_t += DT;
                 if u.bark < u.max_bark {
-                    let rate = if u.bark_t >= R::BARK_DELAY { R::BARK_RATE } else { 0.0 };
+                    let rate = if u.bark_t >= self.r.BARK_DELAY { self.r.BARK_RATE } else { 0.0 };
                     u.bark = minf(u.max_bark, u.bark + u.max_bark * rate * DT);
                 }
             }
@@ -100,9 +100,9 @@ impl Side {
             if let Some(a) = k.ability.as_ref().filter(|a| a.auto) {
                 if self.can_use(d, i) && (self.tick + id) % 5 == 0 {
                     let go = if a.spell == Spell::Mend {
-                        self.units.iter().any(|&v| self.all[v].hp < self.all[v].max_hp * R::AUTO_HURT && self.can_mend(i, v, a.radius))
+                        self.units.iter().any(|&v| self.all[v].hp < self.all[v].max_hp * self.r.AUTO_HURT && self.can_mend(i, v, a.radius))
                     } else {
-                        self.near(c, pos, a.radius).len() >= R::AUTO_CROWD && self.all[i].hp > a.cost * 3.0
+                        self.near(c, pos, a.radius).len() >= self.r.AUTO_CROWD as usize && self.all[i].hp > a.cost * 3.0
                     };
                     if go {
                         self.use_ability(c, i, pos);
@@ -137,7 +137,7 @@ impl Side {
             return;
         }
         if u.cloaked {
-            u.energy -= (k.ability.as_ref().map_or(0.0, |a| a.drain) + R::ENERGY_REGEN) * DT;
+            u.energy -= (k.ability.as_ref().map_or(0.0, |a| a.drain) + self.r.ENERGY_REGEN) * DT;
             if u.energy <= 0.0 {
                 u.energy = 0.0;
                 self.uncloak(i);
@@ -173,7 +173,7 @@ impl Side {
                 self.all[i].toss_cd = p.every;
                 let to = self.shades[j].pos;
                 let dmg = p.dmg * self.dmg_of(i, k) / k.dmg;
-                self.shots.push(Shot { flies: Flies::Toss(p.push), lob: true, splash: p.radius, ..loose(kind, pos, to, NONE, NONE, dmg, maxf(0.3, bd / R::TOSS_SPEED)) });
+                self.shots.push(Shot { flies: Flies::Toss(p.push), lob: true, splash: p.radius, ..loose(kind, pos, to, NONE, NONE, dmg, maxf(0.3, bd / self.r.TOSS_SPEED)) });
                 tell!(self, "toss", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
             }
         }
@@ -193,7 +193,7 @@ impl Side {
         if k.burst && k.charge.is_some() {
             self.roll(c, i, k);
         }
-        if k.mingle && (self.tick + self.all[i].id) % R::WANDER as i64 == 0 {
+        if k.mingle && (self.tick + self.all[i].id) % self.r.WANDER as i64 == 0 {
             self.wander(c, i);
         }
         if let Some((dmg, rate, range)) = k.sting {
@@ -215,9 +215,9 @@ impl Side {
                     let u = &mut self.all[i];
                     u.cd = 1.0 / (rate * (1.0 + 0.0 + u.aura_rate));
                     u.aim = (to - pos).angle();
-                    let hit = dmg * u.power * (1.0 + 0.0 + u.aura_dmg) * R::ALLY_POWER;
+                    let hit = dmg * u.power * (1.0 + 0.0 + u.aura_dmg) * self.r.ALLY_POWER;
                     let (id, kind, aim) = (u.id, u.kind, u.aim);
-                    self.shots.push(loose(kind, pos, to, target, id, hit, maxf(0.2, pos.distance_to(to) / R::SHOT_SPEED)));
+                    self.shots.push(loose(kind, pos, to, target, id, hit, maxf(0.2, pos.distance_to(to) / self.r.SHOT_SPEED)));
                     tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
                 }
             }
@@ -233,7 +233,7 @@ impl Side {
             let mut best: Option<usize> = None;
             for &v in &self.units {
                 let x = &self.all[v];
-                if v == i || x.expires.is_some() || x.hp < x.max_hp * R::HEALTHY || x.hp <= e.hp * 1.5 || x.pos.distance_to(pos) > e.reach {
+                if v == i || x.expires.is_some() || x.hp < x.max_hp * self.r.HEALTHY || x.hp <= e.hp * 1.5 || x.pos.distance_to(pos) > e.reach {
                     continue;
                 }
                 if best.is_none_or(|b| x.hp > self.all[b].hp) {
@@ -245,7 +245,7 @@ impl Side {
             let to = self.all[v].pos;
             let u = &mut self.all[i];
             u.sip = e.every;
-            u.energy = minf(R::ENERGY_MAX, u.energy + e.energy);
+            u.energy = minf(self.r.ENERGY_MAX, u.energy + e.energy);
             let (id, kind) = (u.id, u.kind);
             tell!(self, "consume", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
         }
@@ -261,7 +261,7 @@ impl Side {
             return;
         }
         let mut going = u.order == Order::Attack;
-        if (tick + u.id) % R::LOOK as i64 == 0 {
+        if (tick + u.id) % self.r.LOOK as i64 == 0 {
             let Some(j) = self.in_way(c, i, k, k.charge.as_ref().unwrap().range) else {
                 if going {
                     let u = &mut self.all[i];
@@ -287,7 +287,7 @@ impl Side {
         let at = u.rolled.unwrap_or(u.pos);
         u.jam = if at.distance_to(u.pos) < k.speed * DT * 0.3 { u.jam + DT } else { 0.0 };
         u.rolled = Some(u.pos);
-        if u.jam > R::ROLL_JAM {
+        if u.jam > self.r.ROLL_JAM {
             u.jam = 0.0;
             let pos = u.pos;
             if !self.near(c, pos, k.death.as_ref().map_or(0.0, |e| e.radius) * 0.8).is_empty() {
@@ -297,7 +297,7 @@ impl Side {
             let u = &mut self.all[i];
             u.stand(pos);
             u.dash = 0.0;
-            u.roll_wait = R::WAIT;
+            u.roll_wait = self.r.WAIT;
         }
     }
 
@@ -453,7 +453,7 @@ impl Side {
             u.aim = (self.shades[j].pos - pos).angle();
         }
         let u = &self.all[i];
-        let power = u.power * (1.0 + 0.0 + u.aura_dmg) * R::ALLY_POWER;
+        let power = u.power * (1.0 + 0.0 + u.aura_dmg) * self.r.ALLY_POWER;
         let rate = p.rate * (1.0 + 0.0 + u.aura_rate);
         for (n, e) in drones.iter_mut().enumerate() {
             e.cd -= DT;
@@ -461,7 +461,7 @@ impl Side {
             let b = self.find(e.target);
             let goal = match b {
                 None => pos + out.mul(c.d.kinds[kind].r + 0.4),
-                Some(j) => self.shades[j].pos + out.mul(R::PERCH),
+                Some(j) => self.shades[j].pos + out.mul(self.r.PERCH),
             };
             if e.pos.distance_to(goal) > 0.05 {
                 e.aim = (goal - e.pos).angle();
@@ -472,9 +472,9 @@ impl Side {
             e.life -= DT;
             e.aim = (to - e.pos).angle();
             let gap = e.pos.distance_to(to);
-            if e.cd <= 0.0 && gap <= R::PERCH + 1.0 {
+            if e.cd <= 0.0 && gap <= self.r.PERCH + 1.0 {
                 e.cd = 1.0 / rate;
-                self.shots.push(loose(kind, e.pos, to, e.target, NONE, p.dmg * power, maxf(0.1, gap / R::SHOT_SPEED)));
+                self.shots.push(loose(kind, e.pos, to, e.target, NONE, p.dmg * power, maxf(0.1, gap / self.r.DRONE_SPEED)));
                 tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(e.pos), "dir" => Val::Num(e.aim), "drone" => Val::Flag(true));
             }
         }
@@ -527,7 +527,7 @@ impl Side {
                 let s = self.shots.last_mut().unwrap();
                 s.from += side.mul(n as f64 - (k.salvo - 1) as f64 / 2.0);
                 s.pos = s.from;
-                s.flight += n as f64 * R::VOLLEY_GAP;
+                s.flight += n as f64 * self.r.VOLLEY_GAP;
             }
             tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
             return true;
@@ -613,7 +613,7 @@ impl Side {
         if free(q) {
             return Some(q);
         }
-        let (mut best, mut bd) = (None, R::TURRET_SNAP);
+        let (mut best, mut bd) = (None, self.r.TURRET_SNAP);
         for dy in -2..3 {
             for dx in -2..3 {
                 let n = cell(q.x + dx, q.y + dy);
@@ -667,7 +667,7 @@ impl Side {
         match a.spell {
             Spell::Build if self.turrets.iter().filter(|&&t| self.all[t].owner == id).count() as i64 >= a.max => return false,
             Spell::Yamato => {
-                mark = self.toughest(c, at, R::PICK, true);
+                mark = self.toughest(c, at, self.r.PICK, true);
                 if self.charging(i) || mark.is_none() {
                     return false;
                 }
@@ -680,7 +680,7 @@ impl Side {
             }
             Spell::Lift => {
                 let (mut best, mut bd) = (None, INF);
-                self.each_near(d, c.land, at, R::PICK, |j, b| {
+                self.each_near(d, c.land, at, self.r.PICK, |j, b| {
                     let far = b.pos.distance_to(at) - d.kinds[b.kind].r;
                     if far < bd && !b.lifted() {
                         bd = far;
@@ -727,7 +727,7 @@ impl Side {
                 u.hp = maxf(1.0, u.hp - a.cost);
             }
             Spell::Mend => {
-                let until = self.tick + (maxf(a.cd, a.energy / R::ENERGY_REGEN) * R::TICK_HZ as f64) as i64;
+                let until = self.tick + (maxf(a.cd, a.energy / self.r.ENERGY_REGEN) * R::TICK_HZ as f64) as i64;
                 for n in 0..self.units.len() {
                     let v = self.units[n];
                     if self.all[v].hp < self.all[v].max_hp && self.can_mend(i, v, a.radius) {
@@ -747,7 +747,7 @@ impl Side {
             }
             Spell::Build => {
                 let gun = d.kind("autogun").unwrap();
-                let t = self.add_turret(d, gun, at, R::GUN_HP * power, a.life);
+                let t = self.add_turret(d, gun, at, self.r.GUN_HP * power, a.life);
                 let t = &mut self.all[t];
                 t.there = true;
                 t.owner = id;
@@ -854,7 +854,7 @@ impl Side {
     fn prey(&self, c: &Ctx, i: usize, at: V2, reach: f64) -> Option<usize> {
         let pos = self.all[i].pos;
         let (mut best, mut bd) = (None, INF);
-        self.each_near(c.d, c.land, at, R::PICK, |j, b| {
+        self.each_near(c.d, c.land, at, self.r.PICK, |j, b| {
             let e = &c.d.kinds[b.kind];
             let far = b.pos.distance_to(at) + if e.light { 100.0 } else { 0.0 };
             if far < bd && b.pos.distance_to(pos) <= reach + e.r {
@@ -883,7 +883,7 @@ impl Side {
             let t = &self.all[i];
             let pos = t.pos;
             let (mut foe, mut bd) = (None, INF);
-            self.each_near(c.d, c.land, pos, R::GUN_RANGE, |j, b| {
+            self.each_near(c.d, c.land, pos, self.r.GUN_RANGE, |j, b| {
                 let far = b.pos.distance_to(pos);
                 if far < bd {
                     bd = far;
@@ -896,10 +896,10 @@ impl Side {
             let t = &mut self.all[i];
             t.aim = (to - pos).angle();
             if t.cd <= 0.0 {
-                t.cd = 1.0 / R::GUN_RATE;
+                t.cd = 1.0 / self.r.GUN_RATE;
                 let (id, kind, aim) = (t.id, t.kind, t.aim);
-                let power = (1.0 + 0.0) * R::ALLY_POWER * t.power * (1.0 + 0.0);
-                self.shots.push(loose(kind, pos, to, target, NONE, R::GUN_DMG * power, maxf(0.05, pos.distance_to(to) / R::SHOT_SPEED)));
+                let power = (1.0 + 0.0) * self.r.ALLY_POWER * t.power * (1.0 + 0.0);
+                self.shots.push(loose(kind, pos, to, target, NONE, self.r.GUN_DMG * power, maxf(0.05, pos.distance_to(to) / self.r.SHOT_SPEED)));
                 tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
             }
         }
@@ -939,7 +939,7 @@ impl Side {
                 }
                 Flies::Yamato => {
                     if target.is_none() {
-                        if let Some(j) = self.toughest(c, to, R::YAMATO_SEEK, false) {
+                        if let Some(j) = self.toughest(c, to, self.r.YAMATO_SEEK, false) {
                             self.hurt(c, j, s.dmg, 1.0);
                         }
                     }
@@ -970,7 +970,7 @@ impl Side {
             }
             if s.bounce > 0 {
                 let (mut next, mut bd) = (None, INF);
-                for j in self.within(c, k, to, R::BOUNCE_RANGE) {
+                for j in self.within(c, k, to, self.r.BOUNCE_RANGE) {
                     let far = self.shades[j].pos.distance_to(to);
                     if far < bd && self.shades[j].hp > 0.0 && !s.been.contains(&self.foe_id(j)) {
                         bd = far;
@@ -983,9 +983,9 @@ impl Side {
                     h.pos = to;
                     h.to = self.shades[j].pos;
                     h.target = self.foe_id(j);
-                    h.dmg = s.dmg * R::BOUNCE_KEEP;
+                    h.dmg = s.dmg * self.r.BOUNCE_KEEP;
                     h.t = 0.0;
-                    h.flight = maxf(0.1, bd / R::SHOT_SPEED);
+                    h.flight = maxf(0.1, bd / self.r.SHOT_SPEED);
                     h.bounce -= 1;
                     h.been.push(h.target);
                     h.hop = true;
@@ -1065,7 +1065,7 @@ impl Side {
                 Does::Trap => {
                     z.arm -= DT;
                     z.armed = z.arm <= 0.0;
-                    if z.armed && self.near(c, z.pos, R::TRIP).iter().any(|&j| !self.shades[j].lifted()) {
+                    if z.armed && self.near(c, z.pos, self.r.TRIP).iter().any(|&j| !self.shades[j].lifted()) {
                         for j in self.near(c, z.pos, z.radius) {
                             let b = &mut self.shades[j];
                             b.stasis = Some(maxf(b.stasis.unwrap_or(0.0), z.time));
@@ -1134,9 +1134,9 @@ impl Side {
         let j = match self.find(z.target).filter(|&j| self.shades[j].hp > 0.0) {
             Some(j) => j,
             None => {
-                let Some(j) = self.toughest(c, z.pos, R::YAMATO_SEEK, false) else {
+                let Some(j) = self.toughest(c, z.pos, self.r.YAMATO_SEEK, false) else {
                     let u = &mut self.all[i];
-                    u.energy = minf(R::ENERGY_MAX, u.energy + z.energy);
+                    u.energy = minf(self.r.ENERGY_MAX, u.energy + z.energy);
                     z.t = 0.0;
                     return;
                 };
@@ -1152,7 +1152,7 @@ impl Side {
         u.face = u.aim;
         if z.t <= 0.0 {
             let (id, kind, pos) = (u.id, u.kind, u.pos);
-            self.shots.push(Shot { flies: Flies::Yamato, ..loose(kind, pos, to, z.target, NONE, z.dmg, maxf(0.12, pos.distance_to(to) / R::YAMATO_SPEED)) });
+            self.shots.push(Shot { flies: Flies::Yamato, ..loose(kind, pos, to, z.target, NONE, z.dmg, maxf(0.12, pos.distance_to(to) / self.r.YAMATO_SPEED)) });
             tell!(self, "yamato", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
         }
     }

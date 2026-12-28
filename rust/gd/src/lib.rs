@@ -2,7 +2,6 @@
 //! (tools/rust/clash_rust.gd).
 use godot::prelude::*;
 use screep_sim::data::Town;
-use screep_sim::rules;
 use screep_sim::body::{Does, Flies, Val};
 use screep_sim::side::{first_id, Side};
 use screep_sim::v2::V2;
@@ -30,13 +29,13 @@ impl RustClash {
     /// The paths of the files it reads besides the packs.
     #[func]
     fn files() -> PackedStringArray {
-        Data::FILES.iter().map(|p| GString::from(*p)).collect()
+        Data::files().iter().map(GString::from).collect()
     }
 
-    /// Every number of the rules it has of its own: [script, constant, value].
+    /// Every number of the rules it has read, once it is open: [script, constant, value].
     #[func]
-    fn numbers() -> VarArray {
-        rules::ALL.iter().chain(rules::MORE).map(|(file, name, v)| varray![*file, *name, *v].to_variant()).collect()
+    fn numbers(&self) -> VarArray {
+        self.data.as_ref().map_or(VarArray::new(), |d| d.rules.numbers().into_iter().map(|(file, name, v)| varray![file, name, v].to_variant()).collect())
     }
 
     /// `texts` is path -> text, a town is JSON. Gives why it cannot be fought here, or nothing.
@@ -45,7 +44,7 @@ impl RustClash {
         let texts: HashMap<String, String> = texts.iter_shared().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         let mut begin = || -> Result<(), String> {
             let data = Data::read(&texts)?;
-            let town = |t: &GString| Town::read(&data, &serde_json::from_str(&t.to_string()).map_err(|e| e.to_string())?);
+            let town = |t: &GString| Town::read(&data, &screep_sim::godot::json(&t.to_string())?);
             let mut clash = Clash::open(&data, &town(&left)?, &town(&right)?, game_seed as u64);
             clash.sides.iter_mut().for_each(|s| s.record = true);
             self.clash = Some(clash);

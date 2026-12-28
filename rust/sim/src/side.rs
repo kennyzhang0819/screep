@@ -4,7 +4,7 @@ use crate::body::*;
 use crate::data::{Data, Kind, Role, Town, Who};
 use crate::godot::Rng;
 use crate::land::Land;
-use crate::rules::{self as R, DT};
+use crate::rules::{self as R, Rules, DT};
 use crate::v2::*;
 
 pub const INF: f64 = f64::INFINITY;
@@ -70,6 +70,7 @@ struct Scratch {
 }
 
 pub struct Side {
+    pub r: Rules,
     pub seat: usize,
     pub ahead: V2,
     pub who: Who,
@@ -113,8 +114,9 @@ pub fn first_id(seat: usize) -> i64 {
 }
 
 impl Side {
-    pub fn new(seat: usize, game_seed: u64, who: Who) -> Side {
+    pub fn new(d: &Data, seat: usize, game_seed: u64, who: Who) -> Side {
         Side {
+            r: d.rules,
             seat,
             ahead: V2 { x: if seat == 0 { 1.0 } else { -1.0 }, y: 0.0 },
             who,
@@ -194,7 +196,7 @@ impl Side {
             max_hp: 0.0,
             cd: 0.0,
             ab: 0.0,
-            energy: R::ENERGY_START,
+            energy: self.r.ENERGY_START,
             aim: if unit { face } else { 0.0 },
             face: if unit { face } else { 0.0 },
             firing: false,
@@ -289,7 +291,7 @@ impl Side {
         let mut u = self.new_body(d, kind, true, spot);
         u.rank = rank;
         // Whoever comes from no house of his own is as strong as ever.
-        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * R::LEVEL_MULT.powf((rank - 1) as f64);
+        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64);
         u.max_hp = k.hp * (u.power * (1.0 + 0.0)) + 0.0;
         u.hp = u.max_hp;
         u.max_bark = k.bark * u.power;
@@ -318,26 +320,26 @@ impl Side {
         for &i in &self.units {
             let u = &mut self.all[i];
             self.whole += u.max_hp;
-            u.behind = (front - u.pos.x as f64 * ahead) * R::DEEP / R::PLOT;
+            u.behind = (front - u.pos.x as f64 * ahead) * self.r.DEEP / self.r.PLOT;
             self.pace = minf(self.pace, d.kinds[u.kind].speed);
         }
     }
 
     fn send(&mut self, d: &Data, land: &Land, town: &Town, against: &Town, i: usize) {
-        let (rows, cols) = (R::ROWS as usize, R::COLS as usize);
+        let (rows, cols) = (self.r.ROWS as usize, self.r.COLS as usize);
         let h = town.at(i).unwrap();
         let k = &d.kinds[h.makes];
-        let mut n = d.house(&h.kind).unwrap().units * (R::LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
+        let mut n = d.house(&h.kind).unwrap().units * (self.r.LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
         let brood = town.who.brood.filter(|_| k.light);
         if let Some((units, _)) = brood {
             n = (n as f64 * units).round() as i64;
         }
-        let y = R::MIDDLE + ((i % rows) as f64 - 1.5) * R::PLOT;
-        let mut at = self.spot(land, R::EDGE + ((i / rows) as f64 + 0.5) * R::PLOT, y);
+        let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
+        let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
         if town.who.digs && i / rows == 0 && !against.houses.is_empty() {
-            at = v2(if self.seat == 1 { R::DUG } else { land.w as f64 - R::DUG }, at.y as f64);
+            at = v2(if self.seat == 1 { self.r.DUG } else { land.w as f64 - self.r.DUG }, at.y as f64);
         }
-        let apart = minf(k.r * R::APART, maxf(0.0, R::PLOT / 2.0 - k.r) / maxf(1.0, (n - 1) as f64).sqrt());
+        let apart = minf(k.r * self.r.APART, maxf(0.0, self.r.PLOT / 2.0 - k.r) / maxf(1.0, (n - 1) as f64).sqrt());
         let full = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) || (0..cols).all(|c| town.at(c * rows + i % rows).is_some());
         for j in 0..n {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
@@ -381,7 +383,7 @@ impl Side {
     fn spots(&self, d: &Data, at: V2) -> bool {
         self.units.iter().chain(&self.turrets).any(|&i| {
             let u = &self.all[i];
-            at.distance_squared_to(u.pos) < R::SPOTTED * R::SPOTTED || u.unit && d.kinds[u.kind].sight.is_some_and(|(radius, _)| at.distance_to(u.pos) < radius)
+            at.distance_squared_to(u.pos) < self.r.SPOTTED * self.r.SPOTTED || u.unit && d.kinds[u.kind].sight.is_some_and(|(radius, _)| at.distance_to(u.pos) < radius)
         })
     }
 
@@ -521,7 +523,7 @@ impl Side {
         if over < 1.0 {
             b.sear += dmg;
             b.sear_t += over;
-            if b.sear_t < R::OWN_BURN && b.sear < x.hp {
+            if b.sear_t < self.r.OWN_BURN && b.sear < x.hp {
                 return;
             }
             dmg = b.sear;
@@ -704,7 +706,7 @@ impl Side {
             s.cross.push(if b.biting { 0.0 } else { 1.0 });
             s.sent.push(0);
             s.rolls.push(false);
-            s.cap.push((k.speed * DT * R::PUSH_SPEED) as f32);
+            s.cap.push((k.speed * DT * self.r.PUSH_SPEED) as f32);
         }
         let foes = s.pos.len();
         for &i in self.units.iter().chain(&self.turrets) {
@@ -744,7 +746,7 @@ impl Side {
                 1
             });
             s.rolls.push(self.rolling(d, i));
-            s.cap.push((k.speed * DT * R::PUSH_SPEED) as f32);
+            s.cap.push((k.speed * DT * self.r.PUSH_SPEED) as f32);
         }
         let n = s.pos.len();
         let cells = (land.w * land.h) as usize;
@@ -785,7 +787,7 @@ impl Side {
                         if s.span[j] > by_far || s.span[j] == by_far && j <= i {
                             continue;
                         }
-                        let want = ri + s.rad[j] as f64 - R::SLOP;
+                        let want = ri + s.rad[j] as f64 - self.r.SLOP;
                         let gap = s.pos[j] - pi;
                         let len2 = gap.length_squared();
                         if len2 >= want * want {
@@ -802,7 +804,7 @@ impl Side {
                             let place = |i: usize| i as i64 + if i < foes { s.left_out[i] } else { gone } as i64;
                             V2 { x: 1.0, y: 0.0 }.rotated((place(i) * 7 + place(j)) as f64 * 0.7)
                         };
-                        let push = way.mul(want - len).mul(R::SEPARATE);
+                        let push = way.mul(want - len).mul(self.r.SEPARATE);
                         let (mut wa, mut wb) = (s.push[i] as f64, s.push[j] as f64);
                         if si + sj == 1 {
                             wa = s.cross[i] as f64;
@@ -923,7 +925,7 @@ impl Side {
             s.wide.push(r);
             s.stop.put(place(self.all[i].pos), s.at.len() - 1);
         }
-        let front = self.span(d) + v2(-R::ASIDE, R::ASIDE);
+        let front = self.span(d) + v2(-self.r.ASIDE, self.r.ASIDE);
         for &i in &self.bugs {
             let b = &self.shades[i];
             let k = &d.kinds[b.kind];
@@ -1075,11 +1077,11 @@ impl Side {
 }
 
 /// D.WINDUP
-pub fn windup(role: Role) -> f64 {
+pub fn windup(r: &Rules, role: Role) -> f64 {
     match role {
-        Role::Melee => R::WINDUP_MELEE,
-        Role::Lob => R::WINDUP_LOB,
-        _ => R::WINDUP_RANGED,
+        Role::Melee => r.WINDUP_MELEE,
+        Role::Lob => r.WINDUP_LOB,
+        _ => r.WINDUP_RANGED,
     }
 }
 
@@ -1116,7 +1118,7 @@ fn clear_of(land: &Land, x: &mut Body, k: &Kind, grid: &Chains, at: &[V2], wide:
                 let n = i as usize;
                 let gap = at[n].distance_squared_to(me);
                 if gap < most {
-                    let keep = r + wide[n] - R::SOLID_SLOP;
+                    let keep = r + wide[n] - land.r.SOLID_SLOP;
                     if gap < (keep + 0.2) * (keep + 0.2) && n != own {
                         spots.push((at[n], keep));
                     }

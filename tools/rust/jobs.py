@@ -6,6 +6,13 @@ import json, random, sys
 WHO = {"lab_plain": 16, "night_agent": 16, "copyvine": 16, "grease_monk": 16, "architect": 16, "mole": 16, "duplicator": 12, "iron_sergeant": 16, "brood_matron": 16,
        "marshal": 16, "stoker": 16}
 
+# Rules that only show where two of a kind meet: two slows, two stuns, two auras on one body. Random towns seldom have them.
+TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "rhino", "thornblade", "snapvine"), ("nest", "nurse", "bear", "wolf"), ("bulb", "bramble", "ironbark"),
+            ("watchpod", "gazer", "blightwing"), ("sporecaller", "flamer", "sporecap", "dew_lens"), ("mosquito", "medic", "ambulance", "nurse"), ("kite_bloom", "snapvine", "mosquito", "raider"),
+            ("marksman", "nightthorn", "chopper", "croc", "snapmine", "canopy_ark"), ("hacker", "bulb", "seed_gate", "nest", "moth"), ("pollen_mother", "medic", "watchpod", "gazer"),
+            ("howitzer", "bomber", "skyhawk", "snapper"),
+            ("thunderer", "thornblade"), ("elder_bloom", "thornblade", "rhino"), ("snapvine", "thornblade", "elder_bloom")]
+
 
 def town(rng, who, kinds, n, levels, i):
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
@@ -26,6 +33,12 @@ def main():
         theirs = kinds
         if i % 8 == 5:  # some who cannot be hit: these fights go to the clock, or to a clearing away
             few, theirs = [[k for k in kinds if k in some] or kinds for some in (("guard", "wolf", "bear", "buggy", "sapper"), ("bat", "storm_lotus", "guard"))]
+        elif i % 8 in (1, 3, 6):
+            few = [k for k in rng.choice(TOGETHER) if k in kinds] or kinds
+            theirs = [k for k in rng.choice(TOGETHER) if k in kinds] or kinds
+            n = rng.choice((4, 6, 9))
+            if rng.random() < 0.4:  # tough ones, who live to feel the second of two
+                n, levels = rng.choice((3, 4)), [3]
         whos = [rng.choice(list(WHO)) for _ in "ab"]
         print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": town(rng, whos[0], few, n, levels, i),
                           "b": town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i)}))

@@ -2,12 +2,13 @@
 //! sim/squad.gd and sim/mission.gd. Nothing is built in a fight, so what they know of buildings is left out.
 use crate::data::Data;
 use crate::godot::Maze;
-use crate::rules as R;
+use crate::rules::Rules;
 use crate::v2::*;
 
 pub const NEIGHBOURS: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
 pub struct Land {
+    pub r: Rules,
     pub w: i32,
     pub h: i32,
     pub ground: Vec<bool>,
@@ -54,7 +55,7 @@ impl Land {
                 }
             }
         }
-        Land { w, h, ground, tight, rough, shut, maze, leads_out }
+        Land { r: data.rules, w, h, ground, tight, rough, shut, maze, leads_out }
     }
 
     #[inline]
@@ -147,7 +148,7 @@ impl Land {
         let at = |i: i64| a.lerp(b, i as f64 / n as f64);
         let mut i = 0;
         while i <= n {
-            let end = (i + R::STRETCH as i64).min(n);
+            let end = (i + self.r.STRETCH as i64).min(n);
             if i < end && self.no_rock(at(i), at(end)) {
                 i = end + 1;
                 continue;
@@ -216,7 +217,7 @@ impl Land {
             return to;
         }
         let shut = self.shut_by(a);
-        let mut keep = minf(r, R::WALL_R);
+        let mut keep = minf(r, self.r.WALL_R);
         for &lo in shut {
             keep = minf(keep, from.distance_to(from.clamp(lo, lo + ONE)));
         }
@@ -264,13 +265,13 @@ impl Land {
         for &lo in self.shut_by(c) {
             let away = at - at.clamp(lo, lo + ONE);
             let len = away.length();
-            if len < r - R::SLOP && len > 0.0001 {
-                let push = away.div(len).mul(r - R::SLOP - len);
+            if len < r - self.r.SLOP && len > 0.0001 {
+                let push = away.div(len).mul(r - self.r.SLOP - len);
                 lo_push = lo_push.min(push);
                 hi_push = hi_push.max(push);
             }
         }
-        let step = (lo_push + hi_push).mul(R::SEPARATE);
+        let step = (lo_push + hi_push).mul(self.r.SEPARATE);
         if step.length_squared() > 1e-8 {
             self.slide(at, at + step.limit_length(most), r)
         } else {
