@@ -814,7 +814,7 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         }
         h.done(&[])?;
     }
-    d.done(&["name", "icon", "trait"])?;
+    d.done(&["name", "icon", "trait", "rule"])?;
     Ok(out)
 }
 

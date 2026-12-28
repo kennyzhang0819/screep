@@ -49,6 +49,7 @@ func _initialize() -> void:
 	if part in ["", "run"]:
 		check_data()
 		check_shop()
+		check_packs()
 		check_plots()
 		check_score()
 		check_pool()
@@ -56,6 +57,7 @@ func _initialize() -> void:
 		Home.deal()
 		check_same()
 		check_shop_rules()
+		check_limit()
 		check_fight_rules()
 		check_formation()
 		check_ends()
@@ -138,7 +140,7 @@ func unshelve() -> void:
 
 func check_data() -> void:
 	for k: String in R.HOUSES:
-		expect(D.UNITS.has(k) and R.HOUSES[k].tier in range(1, R.TIERS + 1) and R.HOUSES[k].units > 0 and R.HOUSES[k].might > 0.0 and Rich.has(R.HOUSES[k].house), "%s has a tier, units and a house that is drawn" % k)
+		expect(D.UNITS.has(k) and R.tier_of({}, k) in range(1, R.TIERS + 1) and R.HOUSES[k].units > 0 and R.HOUSES[k].might > 0.0 and Rich.has(R.HOUSES[k].house), "%s has a tier, units and a house that is drawn" % k)
 	# Whoever fights in StarCraft II's ladder game has his like in the shop (docs/units/parity.md).
 	for k: String in ["archer", "sapper", "raider", "marksman", "buggy", "flamer", "snapmine", "howitzer", "rover", "thunderer", "skyhawk", "ambulance", "bomber", "hacker", "chopper", "cruiser",
 			"wolf", "puffer", "snapper", "toad", "quillback", "croc", "nurse", "sporecap", "nest", "rhino", "bat", "blightwing", "moth", "mosquito", "gazer",
@@ -152,7 +154,7 @@ func check_data() -> void:
 	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, Arena.ALL.size() + 1).map(Arena.of_round) == Arena.ALL, "the arenas are painted, and come in turn")
 	var ground: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/maps/arena.json"))
 	expect(is_equal_approx(R.EDGE + R.COLS * R.PLOT, ground.front) and ground.front < ground.size[0] / 2.0, "the line on the floor is at the front of the plots, on our half")
-	expect(R.HOUSES.values().all(func(h: Dictionary) -> bool: return View.TIERS.has(h.tier)), "every tier has a colour")
+	expect(R.HOUSES.keys().all(func(k: String) -> bool: return View.TIERS.has(R.tier_of({}, k))), "every tier has a colour")
 	for k: String in R.HOUSES:
 		var said: String = R.HOUSES[k].says
 		var more: Dictionary = D.stats(k).get("bonus", D.stats(k).get("passive", {}).get("death", {}).get("bonus", {}))
@@ -223,6 +225,70 @@ func check_shop() -> void:
 	expect(r.buy(1, 0) and not r.frozen(1) and not r.freeze(1) and r.reroll() and not r.shop[1].is_empty(), "or bought, and an empty slot cannot be frozen")
 
 
+## A commander with a pack shops, wins and steals out of it, and nobody else sees what is only in there.
+func check_packs() -> void:
+	expect(R.SHARED.size() == 55 and range(1, R.TIERS + 1).all(func(t: int) -> bool: return R.SHARED.values().count(t) == 11), "the shared shop is the one it was")
+	for id: String in R.PACKS:
+		var p: Dictionary = R.PACKS[id]
+		expect(p.pool.keys().all(func(k: String) -> bool: return R.HOUSES.has(k)) and range(1, R.TIERS + 1).all(func(t: int) -> bool: return p.pool.values().count(t) >= 4), "%s has units in every tier" % id)
+		expect(p.has_all(["name", "icon"]) and Sprites.pixel(p.icon) != null, "%s has a name and a picture" % id)
+		expect(p.pool.keys().any(func(k: String) -> bool: return p.pool[k] == 1 and R.HOUSES[k].get("scout", false)), "%s has a scout in the first tier" % id)
+	for who: String in R.COMMANDERS:
+		var c: Dictionary = R.COMMANDERS[who]
+		var r := a_run(who, 0)
+		var seen := {}
+		for n in 12:
+			for i in 6:
+				r.copper = 50
+				r.reroll()
+				for s: Dictionary in r.shop:
+					seen[s.kind] = true
+					expect(c.pool.get(s.kind, 99) <= r.tier, "%s is offered nobody of another shop or a tier to come (%s)" % [who, s.kind])
+			r.settle(0, {})
+		expect(seen.keys().all(func(k: String) -> bool: return c.pool.has(k)) and seen.size() > c.pool.size() / 2 and (c.pool == R.SHARED) != c.has("pack"), "%s shops in his pack, or else in the shared shop" % who)
+	# Free ones and stolen ones come out of the same shop.
+	var strangers: Array = R.HOUSES.keys().filter(func(k: String) -> bool: return not R.SHARED.has(k))
+	var thief := a_run("night_agent")
+	thief.settle(1, a_town("mole", [[3, strangers[0]], [4, strangers[1]]]))
+	expect(thief.gifts.is_empty(), "nobody steals a unit that his shop does not have")
+	for i in 8:
+		thief.gifts.clear()
+		thief.settle(1, a_town("mole", [[3, strangers[0]], [4, "wolf"]]))
+		expect(thief.gifts.size() == 1 and thief.gifts[0].kind == "wolf", "he takes another")
+		thief.wins = 0
+	var given := a_run("iron_sergeant")
+	given.who = given.who.merged({"pool": R.PACKS.beasts.pool, "pack": "beasts"}, true)
+	for i in 12:
+		get_one(given, "snapper", i)
+		get_one(given, "snapper", i)
+	expect(given.gifts.size() == 12 and given.gifts.all(func(g: Dictionary) -> bool: return R.PACKS.beasts.pool.get(g.kind, 0) == R.PACKS.beasts.pool.snapper), "a free unit is of the tier the merged one has in that pack")
+	expect(not Rounds.fair(a_town("marshal", [[1, strangers[0]]])) and not Rounds.fair(a_town("mole", [[1, "guard"]])) and Rounds.fair(a_town("mole", [[1, strangers[0]]])), "a town has only units of its commander's shop")
+	for i in 30:
+		var t := Bot.town_of(1 + i % 3, i)
+		expect(Rounds.fair(t) and could_be(t), "a scripted player of %s builds from his own shop" % t.who)
+		expect(t.houses.any(func(h: Dictionary) -> bool: return Clash.ClashSide.hurts(h.kind)), "no scripted town is without a weapon (%s)" % [t.houses])
+
+
+## Past the limit a town sends fewer and stronger ones, worth the same, whatever they are.
+func check_limit() -> void:
+	expect(R.muster([4, 50, 10]) == [4, 50, 10], "nothing changes up to the limit")
+	expect(R.muster([4, 300, 10]) == [4, R.LIMIT - 14, 10], "past it the biggest house shrinks first")
+	for wants: Array in [[300, 300, 7], [1, 1, 400], range(1, 17).map(func(i: int) -> int: return i * 9), range(16).map(func(_i: int) -> int: return 80)]:
+		var got := R.muster(wants)
+		expect(got.reduce(func(a: int, b: int) -> int: return a + b, 0) == R.LIMIT and range(wants.size()).all(func(i: int) -> bool: return got[i] >= 1 and got[i] <= wants[i]), "it is used up, and everybody sends somebody (%s)" % [got])
+	var list: Array = range(12).map(func(i: int) -> Array: return [i, ["wolf", "puffer", "rhino", "nurse"][i % 4], 1 + i % 3])
+	var c := a_clash(a_town("brood_matron", list), a_town("marshal", [[5, "guard"]]), 0.0)
+	var s: RefCounted = c.sides[0]
+	expect(s.units.size() == R.LIMIT, "a town of too many sends just as many as may be (%d)" % s.units.size())
+	for h: Dictionary in s.town.houses:
+		var there: Array = s.units.filter(func(u: Dictionary) -> bool: return u.plot == h.plot)
+		var one: float = R.even(D.stats(h.kind).hp * R.power(h.kind, h.level))
+		var all: float = there.reduce(func(sum: float, u: Dictionary) -> float: return sum + u.max_hp, 0.0)
+		expect(absf(all / (one * s._wants(h)) - 1.0) < 0.06 and there.all(func(u: Dictionary) -> bool: return fmod(u.max_hp, R.EVEN) == 0.0), "%s have the health of all of them, in fives (%s of %s)" % [h.kind, all, one * s._wants(h)])
+		expect(is_equal_approx(there[0].get("bulk", 1.0) * there.size(), s._wants(h)), "and their damage")
+	expect(s.began == R.LIMIT and s.lost == 0, "who was never sent is not missed")
+
+
 func check_plots() -> void:
 	var r := a_run()
 	get_one(r, "guard", 5)
@@ -277,7 +343,7 @@ func could_be(t: Dictionary) -> bool:
 			scouts -= int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1)) # who still stands there is paid for below
 	var spent := maxi(0, scouts) * (R.PRICE - R.PRICE / 2)
 	for h: Dictionary in t.houses:
-		if R.HOUSES[h.kind].tier > t.tier and not free:
+		if who.pool[h.kind] > t.tier and not free:
 			return false
 		spent += mini(R.PRICE, who.get("repeats", R.PRICE)) * int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1))
 	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= R.INCOME * int(t.round))
@@ -311,6 +377,7 @@ func check_pool() -> void:
 	expect(all.size() > 100, "towns ship with the game (%d)" % all.size())
 	var odd := all.filter(func(t: Dictionary) -> bool: return not could_be(t))
 	expect(odd.is_empty(), "every one of them can have been bought: %s" % [odd.slice(0, 2)])
+	expect(all.all(func(t: Dictionary) -> bool: return t.houses.any(func(h: Dictionary) -> bool: return Clash.ClashSide.hurts(h.kind))), "none of them is without a weapon")
 	for n in range(1, 13):
 		expect(all.filter(func(t: Dictionary) -> bool: return int(t.round) == n).size() >= 12, "enough of them for round %d" % n)
 	var r := a_run("marshal", 0)

@@ -2278,6 +2278,7 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if charge >= 0.0:
 		ready = minf(charge, 1.0)
 	var pose := anim.pose(u.id, u.face, ready, TILE)
+	pose.tint *= kits.tint(u)
 	if _fades(u):
 		pose.tint.a = 0.55
 	if u.veil > 0.0:
@@ -2739,6 +2740,16 @@ func damage_text(u: Dictionary) -> String:
 	for weight: String in s.get("bonus", {}):
 		said += ", +%s vs %s" % [_num(hit * (D.edge(s, weight) - 1.0)), Words.WEIGHTS[weight]]
 	return said
+
+
+## More squares for a unit's card, {icon, name, tip}.
+func more_squares(_u: Dictionary) -> Array:
+	return []
+
+
+## How much of a unit's attack speed is told by a mark of its own.
+func scented(_u: Dictionary) -> float:
+	return 0.0
 
 
 ## More chips for a unit's card; `chip` makes one from a name, a tooltip and whether it is good.

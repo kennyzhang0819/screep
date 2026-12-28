@@ -126,6 +126,10 @@ func _draw_face(r: Rect2, id: String) -> void:
 		r = r.grow(2)
 	Ui.box(self, r, col.darkened(0.6 if on else 0.74), 3, col.lightened(0.35) if on else col.darkened(0.1) if hot else Ui.INK, 0, 2)
 	_bust(who.face, Vector2(r.get_center().x, r.end.y - Ui.P), _fit(r.size.x - 6.0), on or hot, r.grow(-Ui.P))
+	if who.has("pack"):
+		var mark := Rect2(r.end - Vector2(30, 30), Vector2(26, 26))
+		Ui.slot(self, mark, Ui.INK, Ui.CARD)
+		_icon(R.PACKS[who.pack].icon, mark.get_center())
 	if hot and not on:
 		_tip = [r, who.name, Words.fill(who.rule, who)]
 
@@ -136,7 +140,7 @@ func _fit(room: float) -> float:
 	return maxf(1.0, floorf(room * s / BUST)) / s
 
 
-## Himself, as big as there is room, over his trait and his hero.
+## Himself, as big as there is room, over his trait, and what his pack has of its own or his hero.
 func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var col := Color(who.color)
 	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - TRAITS))
@@ -152,13 +156,22 @@ func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var wide := (r.size.x - 24.0 - EDGE - 16.0) / 2.0
 	var box := Rect2(at + Vector2(0, 28), Vector2(wide, 142))
 	_trait(box, who.trait, Words.fill(who.rule, who), col)
+	var pack: Dictionary = R.PACKS[who.pack] if who.has("pack") else {"name": "Mixed"} # whose units he has
+	var from := 32.0 if pack.has("icon") else 12.0
+	var chip := Rect2(at + Vector2(Ui.text_w(who.name, 2.0) + 16, -13), Vector2(Ui.text_w(pack.name) + from + 12, 26))
+	Ui.box(self, chip, Ui.CARD, 2, Ui.INK, 1, 1)
+	if pack.has("icon"):
+		_icon(pack.icon, chip.position + Vector2(17, 13))
+	Ui.text(self, chip.position + Vector2(from, 13), pack.name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	if pack.has("trait") and not who.has("hero"):
+		_trait(Rect2(box.position + Vector2(wide + 16.0, 0), box.size), pack.trait, Words.fill(pack.rule, pack), col, "", "Pack")
 	if who.has("hero"):
 		box.position.x += wide + 16.0
 		_trait(box, D.UNITS[who.hero.kind].name, "%s Respawns after %s s." % [Words.about(who.hero.kind), Words.num(who.hero.back)], col, who.hero.kind)
 
 
 ## One thing about him: its name and what it does. A hero has his picture and the word for it.
-func _trait(r: Rect2, title: String, text: String, col: Color, hero := "") -> void:
+func _trait(r: Rect2, title: String, text: String, col: Color, hero := "", what := "Trait") -> void:
 	Ui.box(self, r, Ui.CARD, 2, Ui.INK, 1, 2)
 	var x := r.position.x + 16
 	if hero != "":
@@ -174,10 +187,20 @@ func _trait(r: Rect2, title: String, text: String, col: Color, hero := "") -> vo
 			draw_texture_rect(p, Rect2(((pic.get_center() - d / 2.0) * s).round() / s, d), false)
 		x = pic.end.x + 12
 	Ui.text(self, Vector2(x, r.position.y + 22), title, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	Ui.text(self, Vector2(x, r.position.y + 42), "Trait" if hero == "" else "Hero", Ui.TINY, col.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(self, Vector2(x, r.position.y + 42), what if hero == "" else "Hero", Ui.TINY, col.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT)
 	var lines := Ui.lines_of(text, r.size.x - 32)
 	for i in lines.size():
 		Ui.prose(self, Vector2(r.position.x + 16, r.position.y + 72 + i * 19), lines[i], Ui.TEXT)
+
+
+## A small picture with its middle at `at`, whole screen pixels to an art pixel.
+func _icon(id: String, at: Vector2) -> void:
+	var pic := Sprites.pixel(id)
+	if pic == null:
+		return
+	var s := Sprites.screen_scale(self)
+	var size := Vector2(pic.get_size()) * maxf(1.0, floorf(20.0 * s / pic.get_width())) / s
+	draw_texture_rect(pic, Rect2(((at - size / 2.0) * s).round() / s, size), false)
 
 
 ## A bust with its foot at `foot`, `k` HUD units to an art pixel, cut off where `frame` ends.

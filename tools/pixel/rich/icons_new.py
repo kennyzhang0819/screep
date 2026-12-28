@@ -513,11 +513,30 @@ def reveal(f):  # a lamp, and what it finds
     ], "steel", "gold", "leaf")
 
 
+def scent(f):  # three claws drawn through, and what runs from them
+    f.g(1, 1, [
+        "..2...2....2..",
+        "..32..32...32.",
+        "..43..43...43.",
+        ".243.243..243.",
+        ".343.343..343.",
+        ".33..33...33..",
+        "233.233..233..",
+        "333.333..333..",
+        "33..33...33...",
+        "32..32..233...",
+        "2..233..332...",
+        "...22...32....",
+        ".2.......2..2.",
+        ".32..2.....32.",
+    ], "red", "red", "red")
+
+
 ICONS = {"cloak": cloak, "yamato": yamato, "nuke": nuke, "land": land, "defend": defend, "fungus": fungus, "changeling": changeling,
          "abduct": abduct, "shade": shade, "nova_ball": nova_ball, "lift": lift, "align": align, "stasis": stasis, "phase": phase,
          "watch": watch, "timewarp": timewarp,
          "leash": leash, "sprout": sprout, "deadeye": deadeye, "blackout": blackout, "backfire": backfire, "haze": haze,
-         "cling": cling, "jam": jam, "corrode": corrode, "mirage": mirage, "reveal": reveal}
+         "cling": cling, "jam": jam, "corrode": corrode, "mirage": mirage, "reveal": reveal, "scent": scent}
 
 
 def build():

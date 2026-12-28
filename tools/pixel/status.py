@@ -46,6 +46,7 @@ ICONS = {
     "homed": "rrr....rrr r........r r...rr...r ....rr.... ..rrwwrr.. ..rrwwrr.. ....rr.... r...rr...r r........r rrr....rrr",
     "damage": "........ww .......wgw ......wgw. .....wgw.. ....wgw... y..wgw.... yywgw..... .yyw...... nyyy...... nn..yy....",
     "rate": "......yyy. .....yyy.. ....yyy... ...yyy.... ..yyyyyyy. ....yyyy.. ....yyy... ...yyy.... ..yy...... .y........",
+    "scent": "..r...r..r .rr..rr.rr .rr..rr.rr .r..rr.rr. rr..rr.rr. rr..r..r.. rr.rr.rr.. r..rr.rr.. ..rr..r... ..r..r....",
     "health": ".rr...rr.. rrrr.rrrr. rwrrrrrrr. rwrrrrrrr. rrrrrrrrr. .rrrrrrr.. ..rrrrr.GG ...rrr.GGG ....r..GGG .......GG.",
     "armor": "gggggggggg gwwwggwwdg gwwwggwwdg gwwwggwwdg gggggggggg gwwwggwwdg .gwwggwdg. .gwwggwdg. ..ggggdg.. ....gg....",
     "guarded": "bbbbbbbbbb bcccccccBb bcccccccBb bccwwwwcBb bccwwwwcBb bcccccccBb .bccccBBb. .bcccBBBb. ..bbbbbb.. ....bb....",

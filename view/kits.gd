@@ -38,7 +38,7 @@ const RAYS := {
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
 
-const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd")]
+const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd")]
 
 var v: Node2D:
 	set(to):
@@ -46,7 +46,9 @@ var v: Node2D:
 		for x: RefCounted in extras:
 			x.v = to
 		_markers = extras.filter(func(x: RefCounted) -> bool: return x.has_method("on_bug"))
+		_tinters = extras.filter(func(x: RefCounted) -> bool: return x.has_method("tint"))
 var _markers: Array = [] # the extras that draw something on bugs
+var _tinters: Array = [] # and those that colour units
 var extras: Array = EXTRAS.map(func(x: GDScript) -> RefCounted: return x.new()) # the later units' own looks
 var _time := 0.0
 var _high := {} # unit id -> 0 on the floor to 1 in the air, while it differs from where it belongs
@@ -133,6 +135,14 @@ func _throw(id: int, from: Vector2, to: Vector2, wait := 0.0) -> void:
 ## Whether an aura for the whole army lifts a unit, which is told by a mark of its own.
 func lifted(u: Dictionary) -> bool:
 	return extras.any(func(x: RefCounted) -> bool: return x.has_method("lifts") and x.lifts(u))
+
+
+## What a unit's picture is tinted with by a rule of his side.
+func tint(u: Dictionary) -> Color:
+	var out := Color.WHITE
+	for x: RefCounted in _tinters:
+		out *= x.tint(u)
+	return out
 
 
 ## An ability being aimed at `p` (tiles); true when an extra draws what it would do itself.

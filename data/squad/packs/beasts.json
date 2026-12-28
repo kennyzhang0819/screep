@@ -594,7 +594,7 @@
       "tier": 1,
       "air": true,
       "hp": 1500,
-      "dmg": 60,
+      "dmg": 20,
       "rate": 0.0,
       "range": 6.0,
       "speed": 1.75,
@@ -605,7 +605,7 @@
         "cd": 16.0,
         "aim": true,
         "radius": 2.8,
-        "dmg": 600,
+        "dmg": 240,
         "fuse": 1.0,
         "reach": 8.0
       },

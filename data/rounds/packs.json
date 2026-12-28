@@ -1,10 +1,10 @@
 {
 	"beasts": {"name": "Beasts", "icon": "icon_scent",
-		"trait": "Blood Scent", "scent": {"rate": 0.08, "most": 0.4},
+		"trait": "Blood Scent", "rule": "Bears, Rhinos, Glaive Bats, Pack Alphas and Titans gain {scent.rate%} attack speed for every 10% of your units that are gone, up to {scent.most%}.", "scent": {"rate": 0.08, "most": 0.4},
 		"houses": {
 			"wolf": {"tier": 1},
 			"quillback": {"tier": 1},
-			"snapper": {"tier": 1, "might": 0.6},
+			"snapper": {"tier": 1, "might": 0.55},
 			"gazer": {"tier": 1},
 			"dart_wasp": {"tier": 1},
 			"puffer": {"tier": 2},

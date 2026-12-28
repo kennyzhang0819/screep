@@ -25,6 +25,8 @@ const MOST := 5 # icons over one head
 const STATUS := 18.0 # board units an icon over a unit is wide
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
+const SCENTED := "Attacks faster as your units die."
+const SCENT := "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -197,7 +199,7 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	var now := Engine.get_process_frames()
 	var got: Array = _told.get(u.id, [])
 	if got.is_empty() or now - got[0] >= LOOKED:
-		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return c.name != "Blood Scent" and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
 		_told[u.id] = got
 	var names: Array = got[1]
 	if names.is_empty():
@@ -262,12 +264,23 @@ func unit_tags(u: Dictionary) -> Array:
 
 ## The colour a unit's name has on its card: its tier's, lightened to be read.
 func name_color(kind: String) -> Color:
-	return TIERS[R.HOUSES[kind].tier].lightened(0.25) if R.HOUSES.has(kind) else Ui.TEXT
+	return TIERS[R.tier_of(sim.who, kind)].lightened(0.25) if R.HOUSES.has(kind) else Ui.TEXT
 
 
 ## What a kind is for, in a few words and no numbers: those are under the squares of the card.
 func says(kind: String) -> String:
-	return Words.says(kind, R.HOUSES[kind].says) if R.HOUSES.has(kind) else Words.brief(kind)
+	if not R.HOUSES.has(kind):
+		return Words.brief(kind)
+	return Words.says(kind, R.HOUSES[kind].says) + (" " + SCENTED if R.entry(sim.who, kind).get("scent", false) else "")
+
+
+## Blood Scent on the card of whoever has it, in the shop too.
+func more_squares(u: Dictionary) -> Array:
+	return [{"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)}] if sim.keen(u) else []
+
+
+func scented(u: Dictionary) -> float:
+	return sim.scented() if sim.keen(u) else 0.0
 
 
 ## How many of them the house sends, before the other numbers.
@@ -608,7 +621,7 @@ func _draw_plots() -> void:
 	for i in R.plots(run.who):
 		var r := _plot_box(i)
 		var h: Dictionary = run.houses.get(i, {})
-		var col: Color = Ui.TEXT if h.is_empty() else TIERS[R.HOUSES[h.kind].tier]
+		var col: Color = Ui.TEXT if h.is_empty() else TIERS[R.tier_of(run.who, h.kind)]
 		draw_rect(r, Color(0, 0, 0, 0.2 * here) if h.is_empty() else Color(col, 0.13 * here))
 		Pix.box_line(self, r, 0, Color(col, (0.22 if h.is_empty() else 0.6) * here), 1)
 		_draw_level(int(h.get("level", 1)), r)
@@ -639,7 +652,7 @@ func _plot_box(i: int) -> Rect2:
 
 ## A house from the shop in the hand: whom it sends, in the colour of its tier, and how good it is.
 func _draw_portrait(kind: String, level: int, r: Rect2) -> void:
-	var col: Color = TIERS[R.HOUSES[kind].tier]
+	var col: Color = TIERS[R.tier_of(run.who, kind)]
 	Pix.box(self, r, 1, Ui.INK)
 	Pix.box(self, r.grow(-T), 1, col.darkened(0.25) if level == 1 else AMBER.darkened(0.1))
 	Pix.box(self, r.grow(-2 * T), 1, col.darkened(0.62))
