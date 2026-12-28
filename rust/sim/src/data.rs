@@ -59,8 +59,9 @@ pub struct House {
     pub pack: String,
 }
 
-#[derive(Clone, Default, Debug)]
+#[derive(Clone, Debug)]
 pub struct Who {
+    pub plots: usize,
     pub line: Option<f64>,
     pub digs: bool,
     pub brood: Option<(f64, f64)>, // units, hp
@@ -80,7 +81,7 @@ pub struct Data {
 const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
 /// Rules of the shop, over before a fight begins.
-const WHO_SHOP: &[&str] = &["steals", "repeats", "free_rolls", "merge", "plots", "rewards", "hoard"];
+const WHO_SHOP: &[&str] = &["steals", "repeats", "free_rolls", "merge", "rewards", "hoard"];
 
 const PACKS: &str = "data/squad/packs/";
 
@@ -218,7 +219,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
 
 fn who_of(c: &Dict) -> Result<Who, String> {
     let mut d = Reader::new(c, "");
-    let mut w = Who { line: d.maybe("line")?, digs: d.flag("digs")?, brood: None };
+    let mut w = Who { plots: d.num("plots", R::COLS * R::ROWS)? as usize, line: d.maybe("line")?, digs: d.flag("digs")?, brood: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("units")?, b.must("hp")?));
         b.done(&[])?;
@@ -301,7 +302,7 @@ impl Data {
             whos.insert(k.clone(), who_of(dict(c, k)?));
         }
         // Whom the balance lab measures the others by: no rule and no hero.
-        whos.insert("lab_plain".into(), Ok(Who::default()));
+        whos.insert("lab_plain".into(), who_of(&Dict::new()));
         let map = json("data/missions/maps/arena.json")?;
         let size = (map["size"][0].as_f64().unwrap_or(0.0) as i32, map["size"][1].as_f64().unwrap_or(0.0) as i32);
         let ground: Vec<bool> = map["ground"].as_array().map(|rows| rows.iter().flat_map(|r| r.as_str().unwrap_or("").chars().map(|c| c != '#')).collect()).unwrap_or_default();
@@ -349,22 +350,34 @@ pub struct Town {
 }
 
 impl Town {
-    /// A town as sim/rounds.gd hands it out.
+    /// A town as sim/rounds.gd hands it out. What `Rounds.fair` there turns down is turned down here.
     pub fn read(data: &Data, v: &Value) -> Result<Town, String> {
-        if v.get("v").is_some_and(|n| n.as_f64() != Some(R::VERSION)) {
+        let t = v.as_object().ok_or("no town")?;
+        if t.get("v").and_then(Value::as_f64).map(f64::trunc) != Some(R::VERSION) {
             return Err("a town of other rules".into());
+        }
+        if let Some(k) = ["id", "run", "round", "wins", "houses", "hero"].iter().find(|k| !t.contains_key(**k)) {
+            return Err(format!("a town without {k}"));
         }
         let who = data.who(v["who"].as_str().unwrap_or(""))?.clone();
         let mut houses: Vec<Post> = vec![];
-        for h in v["houses"].as_array().ok_or("a town without houses")? {
-            let kind = h["kind"].as_str().unwrap_or("").to_string();
-            if !data.houses.contains_key(&kind) {
+        for h in v["houses"].as_array().ok_or("the houses of a town are no list")? {
+            let word = |k: &str| h[k].as_str().ok_or_else(|| format!("a house without {k}"));
+            let num = |k: &str| h[k].as_f64().map(f64::trunc).ok_or_else(|| format!("a house without {k}"));
+            let (kind, plot, level) = (word("kind")?, num("plot")?, num("level")?);
+            if !data.houses.contains_key(kind) {
                 return Err(format!("no house of {kind}"));
             }
-            let num = |k: &str| h[k].as_f64().ok_or_else(|| format!("a house without {k}"));
-            let p = Post { plot: num("plot")? as usize, makes: data.kind(h["makes"].as_str().unwrap_or(""))?, kind, level: num("level")? as i64 };
-            houses.retain(|o| o.plot != p.plot);
-            houses.push(p);
+            if word("makes")? != kind {
+                return Err(format!("a house of {kind} that sends others"));
+            }
+            if !(0.0..who.plots as f64).contains(&plot) || houses.iter().any(|o| o.plot == plot as usize) {
+                return Err(format!("plot {plot} is taken, or is none"));
+            }
+            if !(1.0..=R::LEVELS).contains(&level) {
+                return Err(format!("a house of level {level}"));
+            }
+            houses.push(Post { plot: plot as usize, makes: data.kind(kind)?, kind: kind.into(), level: level as i64 });
         }
         houses.sort_by_key(|h| h.plot);
         Ok(Town { who, houses })

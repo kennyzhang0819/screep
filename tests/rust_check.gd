@@ -5,6 +5,7 @@ extends SceneTree
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
+const Rounds := preload("res://sim/rounds.gd")
 const Clash := preload("res://sim/clash.gd")
 const RustClash := preload("res://tools/rust/clash_rust.gd")
 const Worker := preload("res://tools/lab/worker.gd")
@@ -29,6 +30,7 @@ func _initialize() -> void:
 	if RustClash.there():
 		check_numbers()
 		check_strangers()
+		check_fair()
 		check_fights(int(opts.fights))
 	else:
 		expect(false, "%s is not built: cargo build --release -p screep-gd in rust/" % RustClash.library())
@@ -58,7 +60,7 @@ func check_numbers() -> void:
 
 func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 	var houses: Array = []
-	var plots := range(16)
+	var plots := range(R.plots(R.COMMANDERS[who]))
 	for k: String in kinds:
 		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": k, "level": level})
 	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
@@ -75,6 +77,22 @@ func check_strangers() -> void:
 		var c := RustClash.new()
 		c.open(town(["guard"], who), town(["wolf"]))
 		expect((c.why == "") == (who not in ["marshal", "stoker"]), "%s: %s" % [who, c.why])
+
+
+## What Rounds.fair turns down is turned down, and nothing else.
+func check_fair() -> void:
+	var bent := [["plot", -1], ["plot", 16], ["plot", 12], ["plot", 2.7], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["", 0]]
+	for b: Array in bent:
+		var t := town([])
+		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 12, "kind": "bat", "makes": "bat", "level": 1}]
+		var at: Dictionary = t.houses[0] if b[0] in ["plot", "level", "kind", "makes"] else t
+		if b[1] == null:
+			at.erase(b[0])
+		elif b[0] != "":
+			at[b[0]] = b[1]
+		var core: RefCounted = ClassDB.instantiate("RustClash")
+		var why: String = core.open(RustClash._read(), JSON.stringify(t), JSON.stringify(town(["wolf"])), 1)
+		expect((why == "") == Rounds.fair(t), "%s: fair is %s, Rust says '%s'" % [b, Rounds.fair(t), why])
 
 
 func check_fights(n: int) -> void:

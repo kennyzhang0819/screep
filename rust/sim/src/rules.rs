@@ -16,6 +16,7 @@ numbers! {
     "rounds_defs" CLEARING = 45.0;
     "rounds_defs" COLS = 4.0;
     "rounds_defs" ROWS = 4.0;
+    "rounds_defs" LEVELS = 3.0;
     "rounds_defs" LEVEL_UNITS = 2.0;
     "rounds_defs" LEVEL_MULT = 1.6;
     "rounds_defs" PLOT = 4.0;
