@@ -77,7 +77,7 @@ func check_fight() -> void:
 
 ## A town of nobody's: [kind, plot], where no kind is any of the pool.
 func town(list: Array) -> Dictionary:
-	var pool: Array = R.HOUSES.keys()
+	var pool: Array = R.SHARED.keys()
 	var houses: Array = []
 	for h: Array in list:
 		var kind: String = h[0] if h[0] != "" else pool[(h[1] * 7) % pool.size()]

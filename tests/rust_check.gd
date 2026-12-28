@@ -29,14 +29,14 @@ const INNER := {
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"holding": -1, "firm": 0.0}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
-const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "town", "events"]
+const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
 const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
 static var ID := func(b: Dictionary) -> int: return b.id
 const NEAR := 1.0 # around whom near() is asked
 const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron"]
-const WANTED := ["strike", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal"] # what has to come up in the fights
+const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal"] # what has to come up in the fights
 const MORE := 8 # fights at most on top, until all of it has
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
 
@@ -121,11 +121,26 @@ func check_word() -> void:
 	expect(not Native.fits(more), "a new script may come unseen")
 
 
-func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
+## Whoever has most of these in his shop; the `i`th of them, if several do.
+func fits(kinds: Array, i := 0) -> String:
+	var all: Array = R.COMMANDERS.keys().filter(func(who: String) -> bool: return who in WHO)
+	all += R.COMMANDERS.keys().filter(func(who: String) -> bool: return not who in WHO)
+	var has := func(who: String) -> int: return kinds.filter(func(k: String) -> bool: return R.COMMANDERS[who].pool.has(k)).size()
+	var most: int = all.map(has).max()
+	all = all.filter(func(who: String) -> bool: return has.call(who) == most)
+	return all[i % all.size()]
+
+
+## A town of those of them that its commander has, by default one who has most. Whoever grows has grown somehow.
+func town(kinds: Array, who := "", level := 1) -> Dictionary:
 	var houses: Array = []
+	who = who if who != "" else fits(kinds)
 	var plots := range(R.plots(R.COMMANDERS[who]))
 	for k: String in kinds:
-		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": k, "level": level})
+		if not R.COMMANDERS[who].pool.has(k) or plots.is_empty():
+			continue
+		var grown: int = rng.randi() % (R.ripe() + 1) if R.grows(R.COMMANDERS[who], k) else 0
+		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": R.makes(k, grown), "level": level, "grown": grown})
 	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
 
 
@@ -142,10 +157,12 @@ func casters() -> Array:
 ## Everybody in the pool is ported.
 func check_strangers() -> void:
 	for k: String in R.HOUSES:
+		if not R.COMMANDERS.values().any(func(c: Dictionary) -> bool: return c.pool.has(k)):
+			continue # nobody can buy it: it comes out of another's house
 		var c := Native.clash(town([k]), town(["guard"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [k, Native.why_so(c)])
 	for who: String in R.COMMANDERS:
-		var c := Native.clash(town(["guard"], who), town(["wolf"]), 1)
+		var c := Native.clash(town(R.COMMANDERS[who].pool.keys().slice(0, 3), who), town(["wolf"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [who, Native.why_so(c)])
 	expect(Native.clash({"who": "marshal", "houses": [], "hero": false}, town(["wolf"]), 1).why != "", "half a town is fought in Rust")
 
@@ -175,24 +192,35 @@ func check_fights(n: int) -> void:
 		var missing := WANTED.filter(func(what: String) -> bool: return not seen.has(what)) if n >= 6 else []
 		if f >= n and missing.is_empty():
 			break
-		# Every house comes once before any comes twice.
-		var kinds := func() -> Array:
-			var out: Array = []
-			for i in 5:
-				if pile.is_empty():
-					pile = R.HOUSES.keys()
-				out.append(pile.pop_at(rng.randi() % pile.size()))
-			return out
-		var a := town(kinds.call(), WHO[f % WHO.size()])
-		var b := town(kinds.call(), WHO[rng.randi() % WHO.size()], 1 + f % 2)
+		# Every house comes once before any comes twice, with others that its commander has too.
+		var some := func(level: int) -> Dictionary:
+			if pile.is_empty():
+				pile = R.HOUSES.keys().filter(func(k: String) -> bool: return R.COMMANDERS.values().any(func(c: Dictionary) -> bool: return c.pool.has(k)))
+			var out: Array = [pile.pop_at(rng.randi() % pile.size())]
+			var who := fits(out, rng.randi() % 8)
+			for i in 4:
+				var able := pile.filter(func(k: String) -> bool: return R.COMMANDERS[who].pool.has(k))
+				if able.is_empty():
+					able = R.COMMANDERS[who].pool.keys()
+				out.append(able[rng.randi() % able.size()])
+				pile.erase(out[-1])
+			return town(out, who, level)
+		var a: Dictionary = some.call(1)
+		var b: Dictionary = some.call(1 + f % 2)
 		if f % 3 == 1 or f >= n: # casters, and somebody for each of their abilities
-			a = town(casters() + [Home.who("blackout"), "bear", "guard", "rhino"], WHO[f % WHO.size()])
-			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], WHO[rng.randi() % WHO.size()], 1 + f % 2)
+			var cast: Array = casters() + [Home.who("blackout"), "bear", "guard", "rhino"]
+			a = town(cast, fits(cast, f))
+			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], "", 1 + f % 2)
+		elif f == 2: # plants that raise the dead, take lives, mark and hush
+			a = town(["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"])
+			for h: Dictionary in a.houses:
+				h.grown = R.ripe() if R.GROWERS.has(h.kind) else 0
+			b = town(["mammoth", "rhino", "bear", "ironbark", "walker", "archer", "howitzer", "guard"], "", 2)
 		if f >= n: # one more for what nobody has done yet
 			var who := missing.map(func(what: String) -> String: return Home.who(what)).filter(func(k: String) -> bool: return k != "")
 			for i in 9:
 				who.append(who[i % who.size()] if not who.is_empty() else "guard")
-			a = town(who.slice(0, 9) + ["bear", "ironbark", "guard"], WHO[0])
+			a = town(who.slice(0, 9) + ["bear", "ironbark", "guard"])
 		if opts.has("only") and f != int(opts.only):
 			continue
 		var game := Clash.new()
@@ -231,8 +259,11 @@ func check_breaks() -> void:
 	print("the library is made to break five times:")
 	for f in 4:
 		var c := NativeClash.new()
-		var kinds: Array = R.HOUSES.keys()
-		c.open(town(kinds.slice(f * 12, f * 12 + 12), WHO[f]), town(kinds.slice(-12 - f), WHO[f + 1]), f)
+		var some := func(who: String) -> Dictionary:
+			var kinds: Array = R.COMMANDERS[who].pool.keys()
+			var from: int = f * 12 % (kinds.size() - 12)
+			return town(kinds.slice(from, from + 12), who)
+		c.open(some.call(WHO[f]), some.call(WHO[f + 1]), f)
 		var at := 30 + f * 90
 		while not c.over():
 			if c.tick == at and c.core != null:
