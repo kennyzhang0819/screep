@@ -977,23 +977,40 @@ func check_view() -> void:
 	expect(v.run.copper == 50 and v.run.houses.size() == 16 and v.run.shop[0].kind == "bulb", "so nothing is bought")
 	v.run.copper = 0
 	expect(not v.hud.takes(0), "without the copper it does not")
+	# Bodies get new numbers when the town changes: nobody may take over the height of whoever had his before.
+	var plain := {"level": 1, "parts": 1, "paid": 0}
+	v.run.houses = {0: plain.merged({"kind": "watchpod", "makes": "watchpod"}), 5: plain.merged({"kind": "buggy", "makes": "buggy"})}
+	v.rebuild()
+	v._animate(0.1)
+	v.run.houses = {0: v.run.houses[5], 5: v.run.houses[0]}
+	v.rebuild({0: 5, 5: 0})
+	v._animate(0.1)
+	expect(v.m.units.all(func(u: Dictionary) -> bool: return v.kits.high(u) == (1.0 if u.air else 0.0)), "flyers fly and the others stand, whoever was moved")
 	v.run.houses = town_was
 	v.rebuild()
 	await frames(2)
 	v.speed = 5.0
 	expect(v._rate() == 1.0, "the speed of the fight leaves the town alone")
-	await tap_action(v, "r_ready")
+	var camera := [v.zoom, v.pan, v.position, v.scale]
+	v.act("r_ready")
+	expect(v.zoom == camera[0] and v.pan.distance_to(camera[1]) < 1.0 and v.position.distance_to(camera[2]) < 1.0 and v.scale.is_equal_approx(camera[3]) and v.leaving() == 1.0, "the camera starts from where it was")
 	expect(v._rate() == 5.0, "and counts in the fight")
 	v.speed = 1.0
 	expect(v.phase == "fight" and not v.foe.is_empty(), "Ready brings somebody to fight")
 	expect(Towns._read(Towns.path).size() == 1, "and keeps our town for others")
-	v.opening = 0.0
-	expect(v._still() and v.OPENED < 1.0, "nobody moves while it says Ready, which is short")
+	expect(v.OPENED < 1.0 and v.GLIDE < 0.6, "all of it is short")
+	var far := []
 	for i in 200:
+		var at_pan: Vector2 = v.position
 		v._process(0.02)
+		if v.opening < v.READY:
+			expect(v.duel.sides[0].tick == 0, "nobody moves until it has said Ready")
+		if v.opening < 0.0:
+			far.append(v.position.distance_to(at_pan))
 		if v.opening >= v.OPENED:
 			break
 	expect(v.opening >= v.OPENED and not v._still() and v.duel.sides[0].tick > 0, "then they fight")
+	expect(far.size() > 15 and far.max() < camera[2].distance_to(v.position) * 0.15 and v._way.is_empty(), "and it glides there, with no jump")
 	for i in 3:
 		v._advance()
 		v._animate(0.03)
