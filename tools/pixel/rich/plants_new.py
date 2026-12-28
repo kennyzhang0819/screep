@@ -177,14 +177,14 @@ def reed(f, a, b, w, dark=0.0, joints=3, bow=0.0):
 
 def sun_reeds():
     def sun(f, x, y, aim, t, flare, glow):
-        """The head: a disc seen half from the side, facing `aim`. flare: petals spread and burn."""
+        """The head: a disc seen half from the side, facing `aim`. flare: petals wheel and spread, and it burns."""
         a = math.radians(aim)
         ax, ay = math.cos(a), math.sin(a)
         put = lambda u, v, s=0.8: (x + u * s * ax - v * ay, y + u * s * ay + v * ax)
         for ring, (n, L, W, ramp, dk, turn) in enumerate(((10, 13.5, 6.4, "fire", 0.9, 4), (9, 11.0, 6.8, "gold", -0.1, 20))):
             for i in sorted(range(n), key=lambda i: math.cos(math.radians(i * 360.0 / n + turn))):
-                q = math.radians(i * 360.0 / n + turn + sw(t, i * 0.21 + ring * 0.3, 4))
-                l = L * (0.8 + 0.28 * flare) * (1.0 + 0.1 * math.sin(2 * math.pi * (t * 2 + i * 0.37)))
+                q = math.radians(i * 360.0 / n + turn + 16 * (flare - 0.55) + sw(t, i * 0.21 + ring * 0.3, 4))
+                l = L * 0.96 * (1.0 + 0.04 * math.sin(2 * math.pi * (t * 2 + i * 0.37)))
                 px, py = put(math.cos(q) * l, math.sin(q) * l)
                 px, py = px - ax * (1.6 - 3.0 * (1 - flare)), py - ay * (1.6 - 3.0 * (1 - flare))
                 petal(f, x, y, math.degrees(math.atan2(py - y, px - x)), max(3.0, math.hypot(px - x, py - y)), W, ramp, dark=dk, fat=0.8)
