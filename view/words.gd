@@ -266,4 +266,4 @@ static func ability(a: Dictionary, kind: String) -> String:
 
 ## The trait `t` of a path, for its card.
 static func trait_of(t: String, passive: Dictionary) -> String:
-	return fill(TRAITS[t], passive)
+	return "Aura, whole army" if t == "aura" and passive[t].get("army", false) else fill(TRAITS[t], passive)

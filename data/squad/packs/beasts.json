@@ -10,7 +10,7 @@
       "color": "71717a",
       "shop": 60,
       "hp": 80,
-      "dmg": 5,
+      "dmg": 10,
       "rate": 2.0,
       "range": 0.3,
       "speed": 4.4,
@@ -412,7 +412,7 @@
       "abilities": [
         {"name": "fungus", "aim": true, "reach": 8.0, "radius": 2.0, "dmg": 80, "time": 4.0, "energy": 60, "cd": 1.0},
         {"name": "leash", "aim": true, "reach": 8.0, "time": 5.0, "energy": 85, "cd": 1.0},
-        {"name": "sprout", "aim": true, "reach": 8.0, "sows": "sporeling", "n": 3, "life": 10.0, "energy": 50, "cd": 1.0}
+        {"name": "sprout", "aim": true, "reach": 8.0, "sows": "sporeling", "n": 3, "life": 8.0, "energy": 50, "cd": 1.0}
       ]
     },
     "gazer": {
@@ -522,15 +522,15 @@
         "consume": {
           "below": 60,
           "hp": 20,
-          "energy": 15,
+          "energy": 10,
           "every": 2.0,
           "reach": 4.0
         }
       },
       "abilities": [
-        {"name": "abduct", "aim": true, "reach": 9.0, "stun": 1.0, "energy": 60, "cd": 1.0},
-        {"name": "haze", "aim": true, "reach": 9.0, "radius": 1.8, "range": 0.5, "time": 5.0, "energy": 75, "cd": 1.0},
-        {"name": "cling", "aim": true, "reach": 8.0, "radius": 2.2, "dmg": 120, "time": 7.0, "energy": 60, "cd": 1.0}
+        {"name": "abduct", "aim": true, "reach": 9.0, "stun": 0.5, "energy": 70, "cd": 1.0},
+        {"name": "haze", "aim": true, "reach": 9.0, "radius": 1.7, "range": 0.5, "time": 4.0, "energy": 75, "cd": 1.0},
+        {"name": "cling", "aim": true, "reach": 8.0, "radius": 2.2, "dmg": 90, "time": 7.0, "energy": 70, "cd": 1.0}
       ]
     },
     "pack_alpha": {
