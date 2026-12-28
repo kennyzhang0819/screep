@@ -150,6 +150,7 @@ pub enum Spell {
     Meteor,
     Fear,
     Murk,
+    Hush,
 }
 
 /// An ability. Which numbers mean anything depends on the spell; the others are 0.
@@ -249,6 +250,15 @@ pub struct Kind {
     pub consume: Option<Consume>,
     pub drones: Option<Drones>,
     pub canopy: Option<f64>,
+    pub taunt: Option<(f64, f64, f64)>, // radius, time, every
+    pub feed: Option<f64>,              // what a Heartwood gives plants near it of their shield
+    pub revive: Option<(f64, f64, bool)>, // hp, energy, and whether only for those full grown
+    pub gourd: Option<(f64, f64)>,      // radius, speed
+    pub link: Option<(f64, f64, f64)>,  // radius, rate, max
+    pub ember: Option<(f64, f64)>,      // radius, more
+    pub court: Option<(f64, f64, f64)>, // radius, step, max
+    pub usurp: Option<(f64, f64, i64)>, // hp, every, most
+    pub nurtures: bool,                 // it tends one of the plants that grow, between fights
     pub stun: f64,         // its blows daze for so long
     pub lash: Option<f64>, // degrees before it that a blow reaches
     pub dive: Option<f64>, // from how far off it dives at somebody
@@ -315,6 +325,8 @@ pub struct Pack {
     pub might: HashMap<String, f64>, // of a house that has another here
     pub scent: Option<(f64, f64)>,   // Blood Scent: rate, most
     pub keen: Vec<usize>,            // the kinds it is for
+    pub growers: Vec<usize>,         // houses that grow from round to round
+    pub lifts: Vec<usize>,           // kinds whose aura is for those who grow
 }
 
 impl Pack {
@@ -356,7 +368,40 @@ pub struct Pooled {
     pub scout: bool,
 }
 
+/// What a round does for a plant that is kept, whoever has it.
+#[derive(Clone, Debug, Default)]
+pub struct Grow {
+    pub step: f64,
+    pub most: f64,
+    pub growers: Vec<String>,
+    pub turns: Vec<(String, String, i64)>, // whom a house sends once it has grown so many steps
+}
+
+impl Grow {
+    /// R.ripe
+    pub fn ripe(&self) -> i64 {
+        if self.step > 0.0 {
+            (self.most / self.step).round() as i64
+        } else {
+            0
+        }
+    }
+    /// R.lush
+    pub fn lush(&self, grown: i64) -> f64 {
+        if grown > 0 {
+            self.step * grown as f64
+        } else {
+            0.0
+        }
+    }
+    /// R.makes
+    pub fn makes<'a>(&'a self, kind: &'a str, grown: i64) -> &'a str {
+        self.turns.iter().find(|t| t.0 == kind && grown >= t.2).map_or(kind, |t| &t.1)
+    }
+}
+
 pub struct Data {
+    pub grow: Grow,
     pub rules: Rules,
     pub shop: Shop,
     /// In the order of the file, which the shop draws by.
@@ -488,6 +533,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "barrage" => (Spell::Barrage, &["cd", "reach", "radius", "dmg"]),
         "meteor" => (Spell::Meteor, &["cd", "reach", "radius", "dmg"]),
         "fear" => (Spell::Fear, &["cd", "radius", "time"]),
+        "hush" => (Spell::Hush, &["cd", "reach", "radius", "time"]),
         "murk" => (Spell::Murk, &["cd", "reach", "radius", "cut", "time"]),
         "abduct" => (Spell::Abduct, &["cd", "reach"]),
         "timewarp" => (Spell::Timewarp, &["cd", "reach", "radius", "slow", "time"]),
@@ -641,6 +687,15 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         consume: None,
         drones: None,
         canopy: None,
+        taunt: None,
+        feed: None,
+        revive: None,
+        gourd: None,
+        link: None,
+        ember: None,
+        court: None,
+        usurp: None,
+        nurtures: false,
         stun: d.num("stun", 0.0)?,
         lash: None,
         dive: None,
@@ -783,6 +838,39 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             k.dive = Some(x.must("range")?);
             x.done(&[])?;
         }
+        k.nurtures = p.flag("nurtures")?;
+        if let Some(mut x) = p.part("taunt", "taunt.")? {
+            k.taunt = Some((x.must("radius")?, x.must("time")?, x.must("every")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("root", "root.")? {
+            k.feed = Some(x.must("feed")?);
+            x.done(&["name"])?;
+        }
+        if let Some(mut x) = p.part("revive", "revive.")? {
+            k.revive = Some((x.must("hp")?, x.must("energy")?, x.flag("ripe")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("gourd", "gourd.")? {
+            k.gourd = Some((x.must("radius")?, x.must("speed")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("link", "link.")? {
+            k.link = Some((x.must("radius")?, x.must("rate")?, x.must("max")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("ember", "ember.")? {
+            k.ember = Some((x.must("radius")?, x.must("more")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("court", "court.")? {
+            k.court = Some((x.must("radius")?, x.must("step")?, x.must("max")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("usurp", "usurp.")? {
+            k.usurp = Some((x.must("hp")?, x.must("every")?, x.num("most", 1e9)? as i64));
+            x.done(&[])?;
+        }
         p.get("warp"); // where a roll of the squad run lands: of no matter here
         p.get("deep"); // whether it tunnels to another room
         p.done(&[])?;
@@ -812,9 +900,42 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         if h.flag("scent")? {
             out.keen.push(pool[at].kind);
         }
-        h.done(&[])?;
+        if h.flag("grows")? {
+            out.growers.push(at);
+        }
+        match h.get("lifts").map(Value::as_str) {
+            None => {}
+            Some(Some("grows")) => out.lifts.push(pool[at].kind),
+            _ => return Err("house.lifts".into()),
+        }
+        h.get("turns"); // read with `grow`, for whoever has one
+        h.done(&["says", "desc"])?;
     }
-    d.done(&["name", "icon", "trait", "rule"])?;
+    d.done(&["name", "icon", "trait", "rule", "grow"])?;
+    Ok(out)
+}
+
+/// R.GROW, R.GROWERS and R.TURNS: what the packs say about those who grow.
+fn grow_of(packs: &Dict) -> Result<Grow, String> {
+    let mut out = Grow::default();
+    for (k, p) in packs {
+        if let Some(g) = p.get("grow") {
+            let mut g = Reader::new(dict(g, k)?, "grow.");
+            (out.step, out.most) = (g.must("step")?, g.must("most")?);
+            g.done(&[])?;
+        }
+        for (house, h) in p.get("houses").and_then(Value::as_object).into_iter().flatten() {
+            if h.get("grows") == Some(&Value::Bool(true)) {
+                out.growers.push(house.clone());
+            }
+            if let Some(t) = h.get("turns") {
+                let mut t = Reader::new(dict(t, house)?, "turns.");
+                let into = t.get("into").and_then(Value::as_str).ok_or("it turns into nobody")?.to_string();
+                out.turns.push((house.clone(), into, t.must("at")? as i64));
+                t.done(&[])?;
+            }
+        }
+    }
     Ok(out)
 }
 
@@ -1029,7 +1150,9 @@ impl Data {
             }
         }
         let mut shops: HashMap<String, Result<Arc<Pack>, String>> = HashMap::from([(String::new(), Ok(Arc::new(shared)))]);
-        for (k, p) in dict(&json("data/rounds/packs.json")?, "packs")? {
+        let packs = json("data/rounds/packs.json")?;
+        let grow = grow_of(dict(&packs, "packs")?)?;
+        for (k, p) in dict(&packs, "packs")? {
             let got = pack_of(dict(p, k)?, &pool);
             if let Err(why) = &got {
                 unready = Some(format!("the pack of {k}: {why}"));
@@ -1071,7 +1194,7 @@ impl Data {
                 unready = Some(format!("nobody is of tier {t}"));
             }
         }
-        Ok(Data { shop, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
+        Ok(Data { grow, shop, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
     }
 
     pub fn kind(&self, name: &str) -> Result<usize, String> {
@@ -1123,6 +1246,7 @@ pub struct Post {
     pub makes: usize,
     pub level: i64,
     pub parts: i64, // houses of a level merged in it
+    pub grown: i64, // steps it has grown, below 0 for one that does not
 }
 
 pub struct Town {
@@ -1154,7 +1278,12 @@ impl Town {
             if !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
                 return Err(format!("{kind} is not in his shop"));
             }
-            if word("makes")? != kind {
+            let grown = h.get("grown").map_or(Some(0.0), Value::as_f64).ok_or("the growth of a house is no number")?.trunc() as i64;
+            if grown < 0 || grown > if data.grow.growers.iter().any(|k| k == kind) { data.grow.ripe() } else { 0 } {
+                return Err(format!("a house of {kind} that has grown {grown} steps"));
+            }
+            let makes = word("makes")?;
+            if makes != data.grow.makes(kind, grown) {
                 return Err(format!("a house of {kind} that sends others"));
             }
             if !(0.0..who.plots as f64).contains(&plot) || houses.iter().any(|o| o.plot == plot as usize) {
@@ -1167,7 +1296,8 @@ impl Town {
             if parts < 1.0 || parts >= if level < data.rules.LEVELS { who.merge as f64 } else { 2.0 } {
                 return Err(format!("{parts} houses in one of level {level}"));
             }
-            houses.push(Post { plot: plot as usize, makes: data.kind(kind)?, kind: kind.into(), level: level as i64, parts: parts as i64 });
+            let grows = who.pack.growers.iter().any(|&g| data.pool[g].name == kind);
+            houses.push(Post { plot: plot as usize, makes: data.kind(makes)?, kind: kind.into(), level: level as i64, parts: parts as i64, grown: if grows || h.get("grown").is_some() { grown } else { -1 } });
         }
         houses.sort_by_key(|h| h.plot);
         Ok(Town { who, houses })

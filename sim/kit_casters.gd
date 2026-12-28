@@ -489,6 +489,10 @@ static func worth(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) ->
 			sum = 0.0
 			for b: Dictionary in near:
 				sum += sim.rival.stake(b.body) * PART["trap" if a.name == "stasis" else "warp"]
+		"hush":
+			sum = 0.0
+			for b: Dictionary in near:
+				sum += sim.rival.stake(b.body) * PART.haze
 		"nova", "nova_ball", "barrage", "yamato":
 			sum = 0.0
 			for b: Dictionary in near:

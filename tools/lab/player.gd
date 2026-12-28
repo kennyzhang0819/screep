@@ -130,11 +130,17 @@ static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 	var least: float = float(plan.worth.get(kind, 1.0)) * price(kind)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.merge(run.who), h.level - 1) * int(h.get("parts", 1)) * 1.15
+		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.merge(run.who), h.level - 1) * int(h.get("parts", 1)) * _grown(h) * 1.15
 		if w < least:
 			least = w
 			worst = i
 	return worst
+
+
+## How much more a house is worth for the rounds a plant in it was kept: that much more health, and that much more damage.
+static func _grown(h: Dictionary) -> float:
+	var defs: GDScript = R
+	return pow(1.0 + float(defs.call("lush", int(h.get("grown", 0)))), 2.0) if defs.has_method("lush") else 1.0
 
 
 ## A town with its houses put where such a player would have them.
@@ -142,7 +148,7 @@ static func settle(town: Dictionary, plan: Dictionary) -> Dictionary:
 	var run := Rounds.new()
 	run.start(town.who, 1)
 	for h: Dictionary in town.houses:
-		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "paid": 0}
+		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "paid": 0, "grown": int(h.get("grown", 0))}
 	arrange(run, plan)
 	return town.merged({"houses": run.town().houses}, true)
 

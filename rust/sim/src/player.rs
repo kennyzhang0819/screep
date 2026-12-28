@@ -62,7 +62,7 @@ impl Plan {
         let price = run.d.shop.price as f64;
         let (mut worst, mut least) = (None, self.worth[house] * price);
         for h in &run.houses {
-            let w = self.worth[h.house] * price * (run.who.merge as f64).powf((h.level - 1) as f64) * h.parts as f64 * 1.15;
+            let w = self.worth[h.house] * price * (run.who.merge as f64).powf((h.level - 1) as f64) * h.parts as f64 * (1.0 + run.d.grow.lush(h.grown)).powf(2.0) * 1.15;
             if w < least {
                 least = w;
                 worst = Some(h.plot);
@@ -112,7 +112,7 @@ impl Plan {
         for h in &run.houses {
             let house = &d.pool[h.house];
             yard.worth[h.plot] = (self.worth[h.house] * d.shop.price as f64 * d.rules.MERGE.powf((h.level - 1) as f64) * h.parts as f64) as f32;
-            yard.want[h.plot] = self.column[h.house].unwrap_or_else(|| column_of(d, None, house.kind));
+            yard.want[h.plot] = self.column[h.house].unwrap_or_else(|| column_of(d, None, d.kind(d.grow.makes(&house.name, h.grown)).unwrap_or(house.kind)));
             yard.pack[h.plot] = house.pack as i32;
         }
         let beside = |i: usize| -> Vec<usize> {
@@ -238,7 +238,7 @@ pub fn settle(d: &Data, job: &Value) -> Result<Value, String> {
     for h in job["town"]["houses"].as_array().unwrap() {
         let num = |k: &str, other: f64| h.get(k).and_then(Value::as_f64).unwrap_or(other) as i64;
         let house = d.house_index(h["kind"].as_str().unwrap_or(""))?;
-        run.houses.push(crate::shop::Built { plot: num("plot", 0.0) as usize, house, level: num("level", 1.0), parts: num("parts", 1.0), paid: 0 });
+        run.houses.push(crate::shop::Built { plot: num("plot", 0.0) as usize, house, level: num("level", 1.0), parts: num("parts", 1.0), paid: 0, grown: num("grown", 0.0) });
     }
     plan.arrange(&mut run);
     // Whatever Godot reads from JSON has a point when it is written again, and the lab goes by how an answer is written.

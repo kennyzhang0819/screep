@@ -148,7 +148,7 @@
     },
     "heartwood": {
       "name": "Heartwood",
-      "desc": "Immobile. Plants in its room: +{passive.root.feed%} shield/s, even in combat.",
+      "desc": "Slow. Plants within {game:feed} tiles: +{passive.root.feed%} shield/s, even in combat.",
       "emoji": "🌳",
       "color": "15803d",
       "shop": 300,
@@ -157,7 +157,7 @@
       "dmg": 8,
       "rate": 0.8,
       "range": 4.0,
-      "speed": 0.0,
+      "speed": 2.0,
       "r": 1.0,
       "role": "ranged",
       "passive": {
@@ -589,7 +589,7 @@
     },
     "grave_bloom": {
       "name": "Grave Bloom",
-      "desc": "Revives fallen allies in its room at {passive.revive.hp%} health, once each. {passive.revive.energy} energy.",
+      "desc": "Allies that are full grown are revived at {passive.revive.hp%} health when they die, once each. {passive.revive.energy} energy each.",
       "emoji": "💀",
       "color": "a78bfa",
       "tier": 1,
@@ -605,7 +605,8 @@
       "passive": {
         "revive": {
           "hp": 0.5,
-          "energy": 20
+          "energy": 20,
+          "ripe": true
         }
       }
     },

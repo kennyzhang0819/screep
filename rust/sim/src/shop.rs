@@ -17,6 +17,7 @@ pub struct Built {
     pub level: i64,
     pub parts: i64,
     pub paid: i64,
+    pub grown: i64, // steps
 }
 
 pub struct Run<'a> {
@@ -219,9 +220,9 @@ impl<'a> Run<'a> {
         self.copied |= i + 1 == self.shop.len() && s.price < self.d.shop.price;
         self.repeat();
         if self.at(plot).is_some() {
-            self.fuse(plot, 1, s.price);
+            self.fuse(plot, 1, s.price, 0);
         } else {
-            self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price });
+            self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price, grown: 0 });
         }
         true
     }
@@ -245,9 +246,10 @@ impl<'a> Run<'a> {
         level < self.d.rules.LEVELS as i64 && self.at(plot).is_some_and(|h| h.house == house && h.level == level)
     }
 
-    fn fuse(&mut self, plot: usize, parts: i64, paid: i64) {
+    fn fuse(&mut self, plot: usize, parts: i64, paid: i64, grown: i64) {
         let i = self.place(plot).unwrap();
         let h = &mut self.houses[i];
+        h.grown = h.grown.max(grown);
         h.parts += parts;
         h.paid += paid;
         let tier = self.who.pack.tier(h.house).unwrap_or(0);
@@ -275,7 +277,7 @@ impl<'a> Run<'a> {
             if h.parts == parts {
                 self.houses.remove(i);
             }
-            self.fuse(to, parts, paid);
+            self.fuse(to, parts, paid, h.grown);
             return true;
         }
         self.houses.remove(i);
@@ -305,7 +307,11 @@ impl<'a> Run<'a> {
         at.iter()
             .map(|h| {
                 let kind = &self.d.pool[h.house].name;
-                json!({"plot": h.plot, "kind": kind, "makes": kind, "level": h.level, "parts": h.parts})
+                let mut out = json!({"plot": h.plot, "kind": kind, "makes": self.d.grow.makes(kind, h.grown), "level": h.level, "parts": h.parts});
+                if h.grown > 0 {
+                    out["grown"] = h.grown.into();
+                }
+                out
             })
             .collect()
     }
@@ -329,7 +335,34 @@ impl<'a> Run<'a> {
         }
         self.round += 1;
         self.grow(self.d.shop.each);
+        self.ripen();
         self.open();
         Ok(())
+    }
+
+    // --- plants that grow ---
+
+    fn ripen(&mut self) {
+        let care = self.tended();
+        let ripe = self.d.grow.ripe();
+        for i in 0..self.houses.len() {
+            if self.growing(&self.houses[i]) {
+                let h = &mut self.houses[i];
+                h.grown = ripe.min(h.grown + 1 + care.contains(&h.plot) as i64);
+            }
+        }
+    }
+
+    fn growing(&self, h: &Built) -> bool {
+        self.who.pack.growers.contains(&h.house) && h.grown < self.d.grow.ripe()
+    }
+
+    /// The plots whose plants grow a step more as this round ends.
+    fn tended(&self) -> Vec<usize> {
+        let nurtures = |h: &&Built| self.d.kind(self.d.grow.makes(&self.d.pool[h.house].name, h.grown)).is_ok_and(|k| self.d.kinds[k].nurtures);
+        let hands: i64 = self.houses.iter().filter(nurtures).map(|h| (self.who.merge as f64).powf((h.level - 1) as f64) as i64 * h.parts).sum();
+        let mut at: Vec<&Built> = self.houses.iter().filter(|h| self.growing(h) && h.grown + 1 < self.d.grow.ripe()).collect();
+        at.sort_by_key(|h| (-h.level, -h.parts, -h.grown, h.plot));
+        at.iter().take(hands as usize).map(|h| h.plot).collect()
     }
 }

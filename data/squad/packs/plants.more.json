@@ -33,7 +33,7 @@
     "gourd_roller": {
       "name": "Gourd Roller",
       "hits": "ground",
-      "desc": "Slow artillery. {dmg!} damage within {passive.gourd.radius} tiles every {rate/} s.",
+      "desc": "Slow artillery. Splash {passive.gourd.radius} tiles. 1 attack every {rate/} s.",
       "emoji": "🎃",
       "color": "c2541f",
       "shop": 320,
@@ -42,7 +42,7 @@
       "dmg": 110,
       "rate": 0.18,
       "range": 8.5,
-      "speed": 1.5,
+      "speed": 2.0,
       "r": 0.95,
       "role": "ranged",
       "weight": "heavy",
@@ -55,7 +55,7 @@
     },
     "glass_bud": {
       "name": "Glass Bud",
-      "desc": "Immobile in battle. +{passive.link.rate%} attack speed per Glass Bud within {passive.link.radius} tiles. Max {passive.link.max}.",
+      "desc": "+{passive.link.rate%} attack speed per Glass Bud within {passive.link.radius} tiles. Max {passive.link.max}.",
       "emoji": "💎",
       "color": "1fa6bd",
       "shop": 150,
@@ -64,12 +64,11 @@
       "dmg": 14,
       "rate": 0.9,
       "range": 6.5,
-      "speed": 0.0,
+      "speed": 2.8,
       "r": 0.65,
       "role": "ranged",
       "weight": "heavy",
       "passive": {
-        "replant": true,
         "link": {
           "radius": 2.5,
           "rate": 0.25,
@@ -79,7 +78,7 @@
     },
     "hush_moss": {
       "name": "Hush Moss",
-      "desc": "Flying support. Web disarms ground enemies for {ability.time} s.",
+      "desc": "Flying support. Enemies on the ground under its web cannot attack for {ability.time} s.",
       "emoji": "🕸️",
       "color": "72923e",
       "shop": 200,
@@ -105,7 +104,7 @@
     },
     "twinbud": {
       "name": "Twinbud",
-      "desc": "Weak ranged. Squad of {brood}. Two merge into a Bigbloom.",
+      "desc": "Weak ranged. Squad of {brood}.",
       "emoji": "🌸",
       "color": "cf4583",
       "shop": 180,
@@ -118,15 +117,7 @@
       "speed": 3.2,
       "r": 0.38,
       "role": "ranged",
-      "weight": "light",
-      "ability": {
-        "name": "twine",
-        "aim": false,
-        "reach": 4.0,
-        "into": "bigbloom",
-        "time": 1.4,
-        "cd": 1.0
-      }
+      "weight": "light"
     },
     "bigbloom": {
       "name": "Bigbloom",
@@ -147,7 +138,7 @@
     },
     "ember_poppy": {
       "name": "Ember Poppy",
-      "desc": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies in its room: +{passive.ember.more} range against it.",
+      "desc": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies: +{passive.ember.more} range against it.",
       "emoji": "🏵️",
       "color": "e8581c",
       "shop": 160,

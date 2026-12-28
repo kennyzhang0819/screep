@@ -19,6 +19,7 @@ var rising: Array = [] # those on their way up, {unit, pos, t, time}
 var woken := 0 # sleepers that have come up, or are about to
 var scent := 0 # steps of Blood Scent, a tenth of the army each (`scent` of the commander's pack)
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
+var _grown := -1 # and how many steps he has grown, -1 for whoever does not grow
 
 
 func _who(commander: String) -> Dictionary:
@@ -63,7 +64,7 @@ func _doubled(kind: String) -> bool:
 
 ## How many units house `h` would send if there were no limit.
 func _wants(h: Dictionary) -> int:
-	var n := R.units(h.kind, int(h.level), int(h.get("parts", 1)))
+	var n := R.units(h.makes, int(h.level), int(h.get("parts", 1)))
 	return roundi(n * who.brood.units) if _doubled(h.makes) else n
 
 
@@ -71,8 +72,9 @@ func _wants(h: Dictionary) -> int:
 func _send(plots: Dictionary, i: int, n: int) -> void:
 	var h: Dictionary = plots[i]
 	var light := _doubled(h.makes)
-	var share: Dictionary = R.entry(who, h.kind)
-	_bulk = float(_wants(h)) / n * (share.might / R.HOUSES[h.kind].might if share.has("might") else 1.0)
+	var share: Dictionary = R.entry(who, h.makes)
+	_bulk = float(_wants(h)) / n * (share.might / R.HOUSES[h.makes].might if share.has("might") else 1.0)
+	_grown = int(h.get("grown", 0)) if R.grows(who, h.kind) or h.has("grown") else -1
 	var at: Vector2 = spot(R.plot_at(i))
 	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
 	if digs:
@@ -93,11 +95,12 @@ func _send(plots: Dictionary, i: int, n: int) -> void:
 		u.plot = i
 		u.gone = true # nobody waits
 		if digs:
-			u.max_hp = R.even(u.max_hp * (1.0 + who.digs))
+			u.max_hp = R.even(u.max_hp * (1.0 + who.digs / (1.0 + R.lush(_grown)))) # the two add up
 		u.hp = u.max_hp
 		if more > 0.0:
 			Works._boost(u, {"dmg": more})
 	_bulk = 1.0
+	_grown = -1
 
 
 ## `bulk` is what a unit is worth more than one of its house: it stands for several (R.muster), or is another in this pack.
@@ -105,6 +108,10 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	var u := super(kind, at, rank, room)
 	if _bulk != 1.0:
 		u.bulk = _bulk
+	if _grown >= 0:
+		u.grown = _grown
+		if _grown > 0:
+			Works._boost(u, {"dmg": R.lush(_grown)}) # beside whatever else he is given, not times it
 	return u
 
 
@@ -114,9 +121,26 @@ func rank_power(u: Dictionary) -> float:
 
 func _add_like(u: Dictionary, kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	_bulk = u.get("bulk", 1.0)
+	_grown = u.get("grown", -1)
 	var y := _add_unit(kind, at, rank, room)
 	_bulk = 1.0
+	_grown = -1
 	return y
+
+
+## How much more health and damage a plant has for the rounds it was kept.
+func lush(u: Dictionary) -> float:
+	return R.lush(u.get("grown", _grown))
+
+
+## A finisher of a pack may lift only those who grow.
+func lifts(u: Dictionary, whom: String, v: Dictionary) -> bool:
+	return v.has("grown") if R.entry(who, u.kind).get("lifts", "") == "grows" else super(u, whom, v)
+
+
+## In the rounds only those who are full grown may be worth getting up again.
+func may_raise(u: Dictionary, p: Dictionary) -> bool:
+	return not p.get("ripe", false) or u.get("grown", 0) >= R.ripe()
 
 
 # --- those who sleep below the land (`wakes`), and Blood Scent ---
@@ -242,7 +266,7 @@ func _come_up(u: Dictionary, at: Vector2) -> void:
 
 
 func unit_stat(u: Dictionary, key: String) -> float:
-	return R.even(super(u, key)) if key == "hp" else super(u, key)
+	return R.even(super(u, key) * (1.0 + lush(u))) if key == "hp" else super(u, key)
 
 
 func evened(x: float) -> float:
@@ -250,7 +274,7 @@ func evened(x: float) -> float:
 
 
 func _max_bark(u: Dictionary) -> float:
-	return R.even(super(u))
+	return R.even(super(u) * (1.0 + lush(u)))
 
 
 func _move_units() -> void:
@@ -266,8 +290,27 @@ func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
 ## Whom a unit fights, by the rules of StarCraft II (docs/rounds.md): it stays with whom it has in reach until he is dead or gone,
 ## unless somebody more dangerous comes in reach. Else it takes, of all in sight, the most dangerous, and of those the nearest.
 func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
-	if s.has("circle") or s.get("passive", {}).has("dive") or _grip(u.id).get("taunt_t", 0.0) > 0.0 or not embers.is_empty():
+	if s.has("circle") or s.get("passive", {}).has("dive"):
 		return super(u, s, o)
+	var pull := _puller(u, s)
+	if not pull.is_empty():
+		u.target = pull.id
+		return pull
+	var held: int = u.target
+	var best := _pick(u, s)
+	if embers.is_empty() or held == -1 and (tick + u.id) % 2 != 0 or not best.is_empty() and best.pos.distance_to(u.pos) <= reach(u, s) + s.r + keep_r(best):
+		return best
+	# With nobody in its own reach it takes one that an Ember Poppy has marked, rather than walk.
+	var lit := find(held)
+	if lit.is_empty() or lit.hp <= 0.0 or ember_reach(u, s, lit) <= 0.0 or not D.can_hit(s, D.BUGS[lit.kind].get("air", false)) or lit.pos.distance_to(u.pos) - s.r - keep_r(lit) > reach(u, s) + ember_reach(u, s, lit):
+		lit = _ember_target(u, s)
+	if lit.is_empty():
+		return best
+	u.target = lit.id
+	return lit
+
+
+func _pick(u: Dictionary, s: Dictionary) -> Dictionary:
 	var foe: Dictionary = _ids.get(u.target, {})
 	var span: float = reach(u, s) + s.r
 	var least: float = s.get("min", 0.0)

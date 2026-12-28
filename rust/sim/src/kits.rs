@@ -16,16 +16,18 @@ impl Side {
             let u = &mut self.all[i];
             (u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_cut, u.aura_charge, u.aura_speed, u.aura_heal) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         }
+        self.root = self.units.iter().copied().find(|&i| self.stats(d, i).feed.is_some());
         let mut hatched = vec![];
         let mut places: Vec<V2> = vec![]; // where the units are, once someone with an aura asks
         for n in 0..self.units.len() {
             let i = self.units[n];
             let k = self.stats(d, i);
+            let fed = if self.root.is_some() { self.fed(d, i) } else { 0.0 };
             let u = &mut self.all[i];
             if u.max_bark > 0.0 {
                 u.bark_t += DT;
                 if u.bark < u.max_bark {
-                    let rate = if u.bark_t >= self.r.BARK_DELAY { self.r.BARK_RATE } else { 0.0 };
+                    let rate = if u.bark_t >= self.r.BARK_DELAY { self.r.BARK_RATE } else { fed };
                     u.bark = minf(u.max_bark, u.bark + u.max_bark * rate * DT);
                 }
             }
@@ -41,6 +43,7 @@ impl Side {
             if let Some(range) = k.dive {
                 self.dive(c, i, range);
             }
+            self.tick_plants_more(c, i, k);
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;
@@ -71,13 +74,14 @@ impl Side {
                 places = self.units.iter().map(|&v| self.all[v].pos).collect();
             }
             if let Some(a) = &k.aura {
+                let grows = self.who.pack.lifts.contains(&self.all[i].kind);
                 let span = (a.radius + 0.5).powf(2.0);
                 for m in 0..places.len() {
                     let v = &mut self.all[self.units[m]];
                     if places[m].distance_squared_to(pos) > span || v.pos.distance_to(pos) > a.radius {
                         continue;
                     }
-                    if a.whom.as_ref().is_some_and(|w| v.id == id || !d.kinds[v.kind].is_one(w)) {
+                    if a.whom.as_ref().is_some_and(|w| v.id == id || !if grows { v.grown >= 0 } else { d.kinds[v.kind].is_one(w) }) {
                         continue;
                     }
                     v.aura_dmg = maxf(v.aura_dmg, a.dmg);
@@ -108,6 +112,17 @@ impl Side {
                     u.hp = minf(cap, u.hp + regen * DT);
                 }
             }
+            if let Some((radius, time, every)) = k.taunt {
+                let u = &mut self.all[i];
+                u.taunt_cd -= DT;
+                if u.taunt_cd <= 0.0 {
+                    let hit = self.near(c, pos, radius);
+                    self.all[i].taunt_cd = if hit.is_empty() { 0.25 } else { every };
+                    for j in hit {
+                        (self.shades[j].taunt, self.shades[j].taunt_t) = (id, time);
+                    }
+                }
+            }
             for (which, a) in k.abilities.iter().enumerate() {
                 if a.auto && (self.tick + id) % 5 == 0 && self.can_use(d, i, which) && !self.held(c, i) {
                     let go = if a.spell == Spell::Mend {
@@ -132,7 +147,7 @@ impl Side {
             let y = self.stats(d, i).spawn.as_ref().unwrap();
             for _ in 0..y.n {
                 let (at, rank) = (self.all[i].pos, self.all[i].rank);
-                let j = self.add_unit(d, c.land, y.kind, at, rank, self.all[i].bulk);
+                let j = self.add_like(d, c.land, (self.all[i].bulk, self.all[i].grown), y.kind, at, rank);
                 let to = self.theirs(c);
                 self.all[j].expires = Some(y.life);
                 self.all[j].command(Order::March, to, NONE);
@@ -565,6 +580,14 @@ impl Side {
                 u.firm = if u.walking { 0.0 } else { u.firm + DT };
             }
         }
+        self.feeders.clear();
+        if self.root.is_some() {
+            for n in 0..self.units.len() {
+                if self.stats(c.d, self.units[n]).feed.is_some() {
+                    self.feeders.push(self.all[self.units[n]].pos);
+                }
+            }
+        }
         let mut up = vec![];
         self.husks.retain_mut(|h| {
             h.t -= DT;
@@ -574,7 +597,7 @@ impl Side {
             h.t > 0.0
         });
         for h in up {
-            let i = self.add_unit(c.d, c.land, h.kind, h.pos, h.rank, h.bulk);
+            let i = self.add_like(c.d, c.land, (h.bulk, h.grown), h.kind, h.pos, h.rank);
             let part = self.who.husks.as_ref().unwrap().hp;
             let u = &mut self.all[i];
             u.relit = true;
@@ -676,6 +699,10 @@ impl Side {
             tell!(self, "spent", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "from" => Val::At(pos), "dir" => Val::Num(aim));
             self.all[i].raised = true;
             self.hurt_own(d, i, INF, 0.0);
+            return true;
+        }
+        if let Some((radius, speed)) = k.gourd {
+            self.roll_gourd(c, i, k, f, dmg, radius, speed);
             return true;
         }
         false
@@ -975,6 +1002,10 @@ impl Side {
                 z.armor = a.cut;
                 self.add_zone(z);
             }
+            Spell::Hush => {
+                z.does = Does::Hush;
+                self.add_zone(z);
+            }
             Spell::Hop | Spell::Shade => {}
             _ => self.cast_of_casters(c, i, a, at, z, mark),
         }
@@ -1137,8 +1168,8 @@ impl Side {
         if !c.land.open(at.floor()) {
             return;
         }
-        let bulk = self.unit(s.by).map_or(1.0, |i| self.all[i].bulk);
-        let i = self.add_unit(d, c.land, y.kind, at, 1, bulk);
+        let like = self.unit(s.by).map_or((1.0, -1), |i| (self.all[i].bulk, self.all[i].grown));
+        let i = self.add_like(d, c.land, like, y.kind, at, 1);
         let u = &mut self.all[i];
         (u.pos, u.last, u.was) = (at, at, at);
         u.sown = s.by;
@@ -1250,6 +1281,15 @@ impl Side {
                         }
                     }
                 }
+                Does::Hush => {
+                    if self.tick % 3 == 0 {
+                        let list = self.near(c, z.pos, z.radius);
+                        for j in self.low(c, list) {
+                            self.shades[j].hush = self.tick + 4;
+                        }
+                    }
+                }
+                Does::Gourd => self.gourd_goes(c, z),
                 Does::Leash | Does::Deadeye | Does::Blackout | Does::Corrode | Does::Haze => self.zone_of_casters(c, z),
                 Does::Blast => {
                     if z.t <= 0.0 {
@@ -1263,7 +1303,7 @@ impl Side {
         self.zones = zones;
     }
 
-    fn blow(&mut self, c: &mut Ctx, z: &Zone) {
+    pub fn blow(&mut self, c: &mut Ctx, z: &Zone) {
         let mut list = self.near(c, z.pos, z.radius);
         if z.low {
             list = self.low(c, list);

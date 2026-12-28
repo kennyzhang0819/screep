@@ -46,7 +46,7 @@ impl Side {
                 let y = a.young.as_ref().unwrap();
                 for n in 0..a.n {
                     let to = c.land.room_point(at + V2::from_angle(n as f64 * 2.4).mul(self.r.ASIDE_BY).mul((n as f64).sqrt()));
-                    let j = self.add_unit(d, c.land, y.kind, to, rank, self.all[i].bulk);
+                    let j = self.add_like(d, c.land, (self.all[i].bulk, self.all[i].grown), y.kind, to, rank);
                     let to = self.theirs(c);
                     self.all[j].expires = Some(y.life);
                     self.all[j].command(Order::March, to, NONE);
@@ -108,9 +108,9 @@ impl Side {
             Spell::Mirage => {
                 let v = mark.unwrap();
                 let step = self.r.EVEN;
-                let (whose, at, rank, bulk) = (self.all[v].kind, self.all[v].pos, self.all[v].rank, self.all[v].bulk);
+                let (whose, at, rank, like) = (self.all[v].kind, self.all[v].pos, self.all[v].rank, (self.all[v].bulk, self.all[v].grown));
                 for _ in 0..a.n {
-                    let j = self.add_unit(d, c.land, whose, at, rank, bulk);
+                    let j = self.add_like(d, c.land, like, whose, at, rank);
                     let to = self.theirs(c);
                     let y = &mut self.all[j];
                     y.sham = Some(a.more);
@@ -181,8 +181,8 @@ impl Side {
         self.bugs.retain(|&v| v != j);
         self.shades[j] = Shade::default();
         let x = &other.all[j];
-        let (kind, at, rank, bulk) = (x.kind, x.pos, x.rank, x.bulk);
-        let t = self.add_unit(c.d, c.land, kind, at, rank, bulk);
+        let (kind, at, rank, like) = (x.kind, x.pos, x.rank, (x.bulk, x.grown));
+        let t = self.add_like(c.d, c.land, like, kind, at, rank);
         pass_on(&mut c.other.all[j], &mut self.all[t]);
         let to = self.theirs(c);
         self.all[t].expires = Some(a.time + 0.2);
@@ -493,6 +493,7 @@ impl Side {
                 let part = if a.spell == Spell::Stasis { self.r.PART_TRAP } else { self.r.PART_WARP };
                 near.fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * part)
             }
+            Spell::Hush => near.fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * self.r.PART_HAZE),
             Spell::Nova | Spell::NovaBall | Spell::Barrage | Spell::Yamato => near.fold(0.0, |sum, j| sum + c.other.stake(c.d, j) * minf(1.0, a.dmg * power / (self.shades[j].hp + c.other.all[j].bark))),
             Spell::Hop => return INF,
             _ => mean.0,

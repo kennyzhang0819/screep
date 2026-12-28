@@ -20,7 +20,17 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("sporecap", "marksman", "sporecaller", "bulb"), ("mosquito", "hacker", "snapvine", "bat"), ("sporecap", "bear", "pollen_mother", "bomber"), ("mosquito", "marksman", "cruiser", "dew_lens"),
             ("sporecaller", "hacker", "ironbark", "howitzer"), ("bulb", "sporecap", "rhino", "rover"), ("snapvine", "nightthorn", "marksman", "sporecap"), ("sporecap", "mosquito", "seed_gate", "elder_bloom"),
             ("titan", "wolf", "puffer", "bear", "bat"), ("titan", "rhino", "nurse"), ("titan", "gazer", "mosquito"), ("pack_alpha", "rhino", "bat", "nest", "hound"), ("dart_wasp", "eagle", "gobbler", "plague_grub", "bear"),
-            ("dragon", "whip_worm", "longneck", "plague_grub"), ("gobbler", "snapper", "whip_worm", "croc"), ("dart_wasp", "wolf"), ("eagle", "gobbler", "hound", "wolf")]
+            ("dragon", "whip_worm", "longneck", "plague_grub"), ("gobbler", "snapper", "whip_worm", "croc"), ("dart_wasp", "wolf"), ("eagle", "gobbler", "hound", "wolf"),
+            ("grave_bloom", "thornblade", "twinbud", "glass_bud"), ("elder_bloom", "glass_bud", "thornblade", "gourd_roller"), ("blight_lord", "thornblade", "seed_gate"), ("blight_lord", "nightshade", "grave_bloom", "heartwood"),
+            ("ember_poppy", "longthorn", "ironthorn", "sun_reed"), ("ember_poppy", "glass_bud", "kite_bloom", "bulb"), ("hush_moss", "ironthorn", "ember_poppy"), ("heartwood", "glass_bud", "gourd_roller", "longthorn"), ("gourd_roller", "hush_moss", "root_smith", "twinbud")]
+GROWERS = {k: h.get("turns") for p in PACKS.values() for k, h in p["houses"].items() if h.get("grows")}  # who grows, and into whom
+
+
+def grown(rng, house):
+    """The same house, kept for some rounds if it is one that grows."""
+    n = rng.choice((0, 0, 1, 2, 3, 4, 5, 5)) if house["kind"] in GROWERS else 0
+    turns = GROWERS.get(house["kind"])
+    return dict(house, grown=n, **({"makes": turns["into"]} if turns and n >= turns["at"] else {})) if n else house
 
 
 def shop(who):
@@ -48,7 +58,7 @@ def town(rng, who, kinds, n, levels, i):
     kinds = shop_of(who, kinds)
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
     return {"v": 13, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
-            "houses": [{"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice([1, 1, 2]) if l < 3 and who != "duplicator" else 1}
+            "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice([1, 1, 2]) if l < 3 and who != "duplicator" else 1})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
 
