@@ -7,11 +7,16 @@ from relief import rgb, ramp, mix
 
 FLOOR = ramp("2a2d2c 323533 3a3c38 43443e")
 SAND = ramp("43433a 524f42 615b48 73694f")
+SEAM = rgb("33342f")
 SEA = ramp("0a2530 0d313c 124350 1a5b66 27777c 3f9a94 6cbfae")
 STAR = ramp("a07a55 e2bd88")
 IRON = ramp("20272a 2f3638 414a4a 525c5a 646e69 5a4638")
 FOAM = ramp("7fb8b0 b9ded2 eef9f0")
+EDGE = 14  # art pixels from the floor to the water
 SKERRIES = ((0.09, -58, 15), (0.14, -80, 9), (0.71, -62, 12), (0.9, -66, 16))  # rocks near by: how far along, how far out, how wide
+PALE = ramp("1a2224 333d3e 4c5653 687069 858a7e")
+WEED = rgb("2c4a2e")
+REED = ramp("131c18 24332a 38493a 52624b 6f7c5f")
 ROCK = ramp("0e1417 1a2327 283438 3a484a 52625f 74857a")
 
 
@@ -39,7 +44,7 @@ def ground(a, far, spots):
     wet = R.spread(z > 0)
     depth = 1.9 - n * 1.1 + m * 0.35
     if not far:
-        shore = (f.out - np.maximum(0, f.within) + np.clip(m * 9 + n * 7, -14, 8) - 14) / 26.0
+        shore = (f.out - np.maximum(0, f.within) - EDGE) / 26.0  # a straight line: the stones hold the sand
         depth = np.minimum(shore, 3.0) * (1 - f.wild) + depth * f.wild
     else:
         shore = np.full(z.shape, 9.0)
@@ -62,12 +67,12 @@ def ground(a, far, spots):
     s = f.of(shore) + b * 0.03
     img = np.where((s < 0)[..., None], sand, sea)
     if not far:
-        mix(img, (s > -0.28) & (s < 0), SAND[0] * 0.75, 0.6)
+        mix(img, (s > -0.5) & (s < 0), SAND[0] * 0.75, 0.6)
         lace = f.of(f.noise("lace", 3))
         mix(img, (s >= 0) & (s < 0.13), FOAM[1], 0.9)
         mix(img, (s >= 0.13) & (s < 0.5) & (lace > 0.9), FOAM[0], 0.7)
         for at, a_ in ((0.95, 0.6), (1.75, 0.35)):
-            mix(img, (np.abs(s + f.of(m) * 0.1 - at) < 0.05 + 0.03 * lace) & (lace > -0.5), FOAM[0], a_)
+            mix(img, (np.abs(s + f.of(m) * 0.05 - at) < 0.05 + 0.03 * lace) & (lace > -0.5), FOAM[0], a_)
     top = R.step(2.0 + b * 0.6 + f.of(z) / 40.0 + (f.of(tall[crag]) - 0.5), ROCK)
     top = np.where((f.of(own) < 0.9)[..., None], ROCK[1], top)
     side = R.step(1.9 - f.turn * 1.4 + b * 0.5, ROCK)
@@ -88,19 +93,11 @@ def paint(a):
         shown = R.lit(img, f.of(f.light(0.36)), a.void)
         if not far:
             floor(a, f, shown)
+            lump = lambda r: R.tussock(a.rng, r, REED) if a.rng.random() < 0.45 else R.boulder(a.rng, r, ROCK if a.rng.random() < 0.75 else PALE, WEED)
+            near = R.border(a, lump) + [(x, y + 8, R.boulder(a.rng, 9, PALE)) for x, y in R.corners(a)]
+            R.put(a, [f], [shown], [f.light(0.36)], [], near)
         out.append(shown)
     a.far, a.img = out
-
-
-def boulder(rng, wide):
-    """A rock worn round by the sea."""
-    c = R.Card(wide * 2 + 8, wide * 2 + 8)
-    x, y, lump = c.w // 2, c.h // 2, R.fuzz(rng, wide * 2 + 8, wide * 2 + 8, 2.0)
-    d = np.hypot((c.xx - x) / 1.15, c.yy - y) + lump * 0.8
-    c.fill(d < wide, R.step(2.9 - (c.xx - x) / wide * 0.9 - (c.yy - y) / wide * 1.7 + lump * 0.35, ROCK))
-    c.fill((d < wide) & (c.yy > y + wide * 0.6), rgb("2c4a2e"), 0.6)
-    c.rim(rgb("0a1012"))
-    return c.cut(x, y + wide - 2)
 
 
 def floor(a, f, img):
@@ -108,26 +105,15 @@ def floor(a, f, img):
     near = f.within[R.M:-R.M, R.M:-R.M]
     wave = (a.yy + n * 7 + m * 12 + np.sin(a.xx / 11.0 + n) * 1.5) % 7
     col = R.step(1.4 + n * 0.45 + np.where(wave < 1, 0.8, np.where(wave > 5.4, -0.7, 0)) * (b > -0.6), FLOOR)
-    rim = np.maximum(26 - near + n * 15 + b * 2.5, 10 - near + b)  # the edge is dry all round
-    col = np.where((rim > 0)[..., None], img, np.where((rim > -5)[..., None], SAND[0] * 0.72, col))
-    # Pools the tide has left, never far into the floor.
-    pool = f.of(f.noise("pools", 15, 1.7)) + b * 0.1 - 1.3 - np.maximum(0, near - 30) * 0.06 - np.maximum(0, 28 - near) * 0.03 - np.maximum(0, 14 - near) * 0.2
-    pool -= np.clip(1.3 - np.abs(np.abs(a.xx - a.cx) - (a.cx - a.front)) / 30, 0, 1)  # and not where the lines are
+    R.creep(a, f, img, col, img, SEAM)
+    # A few pools the tide has left.
+    pool = f.of(f.noise("pools", 13, 1.6)) + b * 0.1 - 2.0 - np.maximum(0, np.abs(near - 34) - 14) * 0.08
+    pool -= np.clip(1.6 - np.abs(np.abs(a.xx - a.cx) - (a.cx - a.front)) / 24, 0, 1) + (np.hypot(a.xx - a.cx, a.yy - a.cy) < 90)
     deep = R.step(0.6 + pool * 3.4 + b * 0.2, ramp("2a555a 21464d 1b3a42 172f36"))
-    col = np.where((pool > -0.12)[..., None], SAND[0] * 0.6, col)
-    col = np.where((pool > 0)[..., None], deep, col)
-    col = np.where(((pool > 0) & (np.roll(pool, 1, 0) <= 0))[..., None], rgb("12262b"), col)
-    col = np.where(((pool > 0) & (np.roll(pool, -1, 0) <= 0))[..., None], rgb("5f8d88"), col)
-    col = np.where(((pool > 0.08) & (wave < 0.8) & (b > 0.5))[..., None], rgb("5b9a96"), col)
-    img[a.floor] = col[a.floor]
+    for on, c in ((pool > -0.12, SEAM), (pool > 0, deep), ((pool > 0) & (np.roll(pool, 1, 0) <= 0), rgb("12262b")), ((pool > 0) & (np.roll(pool, -1, 0) <= 0), rgb("5f8d88"))):
+        img[:] = np.where((on & a.floor)[..., None], c, img)
     heart(a, img, b)
-    for x, y in R.corners(a):
-        R.stand(f, img, boulder(a.rng, 8), x, y + 7, 0.95, 0, a.void)
-    for x in a.both(a.front):
-        for y in range(a.y0 + 14, a.y1 - 6, 14):
-            px = x + int(a.rng.integers(-2, 3))
-            if math.hypot(px - a.cx, y - a.cy) >= 62:
-                star(img, px, y)
+    R.lines(a, lambda x, y: star(img, x, y))
 
 
 def star(img, x, y):

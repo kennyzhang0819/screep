@@ -1,5 +1,5 @@
 """The arenas of a round: pictures of one and the same ground. The three clearings in a wood (WOODS) are painted here;
-arena_strand.py paints the fourth on ground with heights (relief.py).
+arena_strand.py and arena_desert.py paint the others on ground with heights (relief.py).
 Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png, what goes on beyond it for ever, arena_<name>_far.png,
 and data/missions/maps/arena.json)
 
@@ -9,6 +9,7 @@ import importlib, json, math, os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -37,6 +38,7 @@ THEMES = {
     "snow": dict(void="0b1018"),
     "autumn": dict(void="120c0a"),
     "strand": dict(void="07141a"),
+    "desert": dict(void="14100c"),
 }
 
 # The clearings in a wood. `rim` creeps in over the earth from the edges; `heart` is what lies in the middle and `mark`
@@ -507,7 +509,11 @@ class Arena:
             some = np.concatenate((flat[::3], np.repeat(strong, max(1, len(flat) // 8 // max(1, len(strong))), axis=0)))
             pal = Image.new("P", (1, 1))
             pal.putpalette(Image.fromarray(some[:len(some) // 256 * 256].reshape(-1, 256, 3)).quantize(256 - len(keep)).getpalette()[:3 * (256 - len(keep))] + keep.ravel().tolist())
-            out = out.quantize(palette=pal, dither=Image.Dither.NONE)
+            # The nearest colour is reckoned here: Pillow is content with one that is near.
+            seen, back = np.unique(flat, axis=0, return_inverse=True)
+            nearest = cKDTree(np.array(pal.getpalette(), float).reshape(-1, 3)).query(seen)[1]
+            out = Image.fromarray(nearest[back.ravel()].reshape(out.size[::-1]).astype(np.uint8))
+            out.putpalette(pal.getpalette())
         else:
             out = out.quantize(256, dither=Image.Dither.NONE)
         path = os.path.join(ROOT, "art", "rich", "maps", "arena_%s%s.png")
