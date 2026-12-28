@@ -33,7 +33,7 @@
 	"plants": {"name": "Plants", "icon": "icon_grows",
 		"trait": "Grows", "rule": "Thornblades, Twinbuds, Glass Buds, Longthorns, Heartwoods and Gourd Rollers gain {grow.step%} health and damage for each round you keep them, up to {grow.most%}.", "grow": {"step": 0.1, "most": 0.5},
 		"houses": {
-			"thornblade": {"tier": 1, "might": 0.5, "grows": true},
+			"thornblade": {"tier": 1, "might": 0.55, "grows": true},
 			"twinbud": {"tier": 1, "grows": true, "turns": {"into": "bigbloom", "at": 3}},
 			"watchpod": {"tier": 1},
 			"glaive_fern": {"tier": 1},

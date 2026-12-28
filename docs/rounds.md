@@ -80,9 +80,23 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 
 **A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier, how many units it sends and their `might`. Buildings are shared between kinds (they are not drawn for now).
 
+## The Plants pack
+
+Copy Vine, The Architect and Duplicator shop from it (`plants` in `data/rounds/packs.json`): 30 plants, six in each tier. Its trait is **Grows**, and the rest of its units are good without it.
+
+- **Six cheap plants grow** (`"grows": true`): Thornblade, Twinbud, Glass Bud, Longthorn, Heartwood and Gourd Roller. Each round they are kept adds a step, five at most (`"grow": {"step": 0.1, "most": 0.5}`): +10% health, shield and damage each. It hangs on rounds, not on wins. What it adds is added to what a full line gives, never times it, and health and shields stay multiples of 5.
+- **What a house keeps:** `grown`, its steps, in the run and in a saved town, where it is missing for 0, so older towns still load. Moving is free. Merged, the growth of the older one stays, and what is left over of the other keeps its own. Whatever is new is young: from the shop, frozen or not, free, or offered again by the Copy Vine. It sells for half of what was paid, as ever. Outside its pack a plant keeps what it has grown and grows no further.
+- **Twinbud** (`"turns": {"into": "bigbloom", "at": 3}`) sends out one Bigbloom from its third step on. The house is still a Twinbud: a new one can be put on it, and it goes on growing.
+- **Root Smith** (`nurtures`): every one that was bought tends one plant a round, which grows a step more: the highest level first, then the most merged, then whoever is furthest. A plant that will be full grown by itself is left out. A drop by its flower shows who it will be.
+- **Who looks at growth in a fight:** Elder Bloom lifts only those who grow (`"lifts": "grows"`), young or old, a Bigbloom too. Grave Bloom raises only those full grown, each once, for energy (`revive` with `ripe`). Doubles, mirages and whoever is led astray are as far grown as the one they stand for; what a Seed Gate brings is not.
+- **How it shows:** a flower with five petals on the plot, one for every step, that opens a petal as the round begins; the same, small, beside the bars in a fight and on the shop's picture of whoever grows; and the plant itself is a twentieth bigger with every step (`view/extras/grows.gd`).
+- **A unit of the shared shop that is another in this pack** has that in `packs.json`: its `tier` and `might`, and for the Elder Bloom `says` and `desc`.
+
+The plan behind it, with what is still open: [packs-plan.md](packs-plan.md).
+
 ## The pool
 
-A town is plain data: commander, round, record, tier, and the plot, kind and level of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
+A town is plain data: commander, round, record, tier, and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
 
 - **Who is met** (`Rounds.pick_foe`): the same rules version, the same round, one of the three closest records, never of the same run and nobody twice. It is picked after Ready.
 - **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.

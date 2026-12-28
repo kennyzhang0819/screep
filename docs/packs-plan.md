@@ -2,6 +2,8 @@
 
 A plan to read and change around. Nothing in it is built, and no number in it is balanced. Names in *italics* are my suggestions.
 
+**Built since, Plants:** all 30 units, Grows and those that look at it, for Copy Vine, The Architect and Duplicator. How it came out is in [rounds.md](rounds.md#the-plants-pack).
+
 ## 1. In short
 
 A commander plays one pack, and his shop has only that pack's 30 units, six in each tier.

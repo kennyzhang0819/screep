@@ -72,7 +72,7 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 			if sim.tick % 3 == 0:
 				for b: Dictionary in sim._low(sim.near(z.pos, z.radius)):
 					b.hush = sim.tick + 4
-					if not b.has("spell"):
+					if not b.has("spell") and not b.has("body"): # in a match its own side holds its fire (mission.gd)
 						b.spell = "hush"
 		"gourd":
 			var b: Dictionary = sim.find(z.target)

@@ -661,7 +661,8 @@ func tunnel_spot(u: Dictionary, at: Vector2) -> Vector2:
 func fed(u: Dictionary) -> float:
 	if u.max_bark <= 0.0 or not rooted(u.room) or pack_of(u) != "plants":
 		return 0.0
-	return float(trait_of(ustats(find(roots[u.room])), "root").get("feed", 0.0))
+	var tree := find(roots[u.room])
+	return float(trait_of(ustats(tree), "root").get("feed", 0.0)) if tree.has("rank") else 0.0 # it may have fallen this very tick
 
 
 ## A passive trait by name, written either as {"name": n, ...} or as {n: {...}}; {} when absent.

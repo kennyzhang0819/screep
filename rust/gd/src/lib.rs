@@ -154,6 +154,8 @@ const UNIT: Table<Body> = &[
     ("murk_until", |u| from_0(u.murk_until)),
     ("grown", |u| from_0(u.grown)),
     ("ember", |u| if u.ember >= -1 { I(u.ember) } else { Not }),
+    ("fed", |u| from_0(u.fed)),
+    ("linked", |u| if u.quick.is_some() { F(u.linked) } else { Not }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
     ("court", |u| if u.court > 0 { I(u.court) } else { BackTo(0) }),
     ("taunt_cd", |u| F(u.taunt_cd)),
@@ -670,7 +672,24 @@ impl RustClash {
     fn husks(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
         let time = s.who.husks.as_ref().map_or(0.0, |e| e.time);
-        s.husks.iter().map(|h| vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "bulk" => h.bulk, "t" => h.t, "time" => time}.to_variant()).collect()
+        s.husks
+            .iter()
+            .map(|h| {
+                let mut out = vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "bulk" => h.bulk, "t" => h.t, "time" => time};
+                if h.grown >= 0 {
+                    out.set("grown", h.grown);
+                }
+                out.to_variant()
+            })
+            .collect()
+    }
+
+    /// Where the Heartwoods of a side stand, and the id of the first, -1 for none.
+    #[func]
+    fn feeders(&self, seat: i64) -> VarArray {
+        let Some(s) = self.side(seat) else { return VarArray::new() };
+        let at: PackedVector2Array = s.feeders.iter().map(|&at| vec(at)).collect();
+        varray![&at, s.root.map_or(-1, |i| s.all[i].id)]
     }
 
     #[func]

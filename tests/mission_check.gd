@@ -601,7 +601,7 @@ func check_kinds() -> void:
 		expect(hurt.size() == 2, "%s and %s fight" % [ids[i], ids[(i + 1) % ids.size()]])
 		expect(duel.sides.any(func(s: Mission) -> bool: return s.kills > 3), "and somebody falls")
 		for s: Mission in duel.sides:
-			var able: Array = s.who.roster.map(func(r: Dictionary) -> String: return r.kind).filter(func(k: String) -> bool: return k in ["archer", "sage", "sporecaller", "harpooner", "grease_monk", "twinbud"])
+			var able: Array = s.who.roster.map(func(r: Dictionary) -> String: return r.kind).filter(func(k: String) -> bool: return k in ["archer", "sage", "sporecaller", "harpooner", "grease_monk"])
 			expect(able.all(func(k: String) -> bool: return cast.has(k)), "those of %s who can cast do: %s" % [s.who.name, able.filter(func(k: String) -> bool: return not cast.has(k))])
 
 

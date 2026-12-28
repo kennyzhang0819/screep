@@ -70,7 +70,7 @@ Paths keep the job and push it: Marksman (Ghost) snipes unseen and takes shields
 | Bulb Ward | Sentry | light | Hardly fights: armours allies near it, grows a wall on demand and makes mirages of the strongest ally |
 | Ironbark | Immortal | heavy | Slow anti-heavy cannon; the first bite raises a barrier that soaks a burst |
 | Sporecaller | High Templar | light | Very fragile, almost no attack; its spore storm melts a crowd, and Backfire turns the energy of a caster against him |
-| Heartwood | Pylon | heavy | Roots the room |
+| Heartwood | Pylon | heavy | A slow walking tree: the shields of plants near it come back even in a fight |
 
 ## Heroes
 
@@ -93,7 +93,7 @@ A hero earns its price with something no troop can do, not with size. Most are s
 | War Engine (great) | Xanthos | heavy | Speeds up every gun around it |
 | Dragon (great) | Yagdra | heavy | Flies, and calls a meteor |
 | Titan (great) | Brutalisk (Deep Tunnel) | heavy | The one giant that can go to any room: it tunnels |
-| Grave Bloom (great) | Void Reanimator | light | Stands the fallen of its room up again, once each, while its energy lasts |
+| Grave Bloom (great) | Void Reanimator | light | Stands the fallen up again, once each, while its energy lasts; in rounds only those full grown |
 | Elder Bloom (great) | Archon | heavy | Nearly all bark; a stunning nova |
 
 ## Standing and charging

@@ -71,7 +71,7 @@
       "passive": {
         "link": {
           "radius": 2.5,
-          "rate": 0.25,
+          "rate": 0.2,
           "max": 4
         }
       }
@@ -97,7 +97,7 @@
         "aim": true,
         "reach": 7.0,
         "radius": 2.4,
-        "time": 5.0,
+        "time": 4.0,
         "energy": 60,
         "cd": 1.0
       }
@@ -127,12 +127,12 @@
       "hatch": true,
       "hp": 340,
       "bark": 340,
-      "dmg": 32,
+      "dmg": 16,
       "rate": 1.1,
       "range": 4.0,
       "speed": 2.8,
       "r": 0.85,
-      "splash": 1.2,
+      "splash": 1.0,
       "role": "ranged",
       "weight": "heavy"
     },
@@ -154,7 +154,7 @@
       "passive": {
         "ember": {
           "radius": 11.0,
-          "more": 4.0
+          "more": 3.0
         }
       }
     }

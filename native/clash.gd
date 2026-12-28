@@ -122,6 +122,9 @@ func _bodies(i: int) -> bool:
 	s.asleep = core.asleep(i)
 	s.rising = core.rising(i)
 	s.husks = core.husks(i)
+	var trees: Array = core.feeders(i)
+	s.feeders = trees[0]
+	s.roots = {0: trees[1]} if trees[1] != -1 else {}
 	var stands: Array = core.standing(i)
 	s.marching = stands[0]
 	s._routed = stands[1]
