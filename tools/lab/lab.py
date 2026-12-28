@@ -2,6 +2,7 @@
 (docs/balance-lab.md). Python 3 and Godot, nothing else.
 
     python3 tools/lab/lab.py run --minutes 60          every trial on the game as it is now; again to go on; writes a report
+    python3 tools/lab/lab.py balance                   packs, commanders, units and builds against the yardstick, in a few minutes
     python3 tools/lab/lab.py whatif change.json        what a change would do, on the same fights before and after
     python3 tools/lab/lab.py sweep LEVEL_MULT 1.8,2.1,2.5,3     one number of the rules at one value after another
     python3 tools/lab/lab.py compare OLD NEW           two versions that have both been run
@@ -11,7 +12,7 @@
 import argparse, functools, json, os, shutil, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import analysis, check, pool, report, rules, trials, meta, versus
+import analysis, balance, check, pool, report, rules, trials, meta, versus
 from bench import Bench
 from rules import LabError
 
@@ -247,6 +248,16 @@ def main():
     s.add_argument("old")
     s.add_argument("new")
     s.set_defaults(go=compare)
+    s = sub.add_parser("balance", help="packs, commanders, units and builds against the yardstick, in a few minutes")
+    s.add_argument("--rules", default=".")
+    s.add_argument("--change", help="a file with a change to lay over it")
+    s.add_argument("--ideas", help="the .belief.json of a look at other rules, for the players to start from")
+    s.add_argument("--effort", type=float, default=1.0, help="times as many fights")
+    s.add_argument("--parts", default="lent,units,builds", help="some of lent,units,builds; packs, commanders and their pairs always come")
+    s.add_argument("--unchecked", action="store_true", help="also where the port has not been held against these scripts")
+    s.add_argument("--label", default="")
+    s.add_argument("--out", help="where to write it, without an ending")
+    s.set_defaults(go=lambda args: balance.run(args, say, load(args.change) if args.change else None, pool.version_of(args.godot)))
     s = sub.add_parser("rules", help="list the rulesets there are")
     s.set_defaults(go=list_)
     s = sub.add_parser("check", help="is the lab itself to be trusted?")

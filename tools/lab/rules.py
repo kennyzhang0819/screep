@@ -8,7 +8,7 @@ PARTS = ("sim/", "data/")
 POOL = "data/rounds/towns.json"  # towns to meet, not a rule
 SCRIPTS = os.path.join("tools", "lab")
 PACKS = "data/squad/packs/"
-FILES = {"houses": "data/rounds/houses.json", "commanders": "data/rounds/commanders.json"}
+FILES = {"houses": "data/rounds/houses.json", "packs": "data/rounds/packs.json", "commanders": "data/rounds/commanders.json"}
 CONSTANTS = "rounds_defs"  # where a constant named without its file is
 UNSAVED = " (with changes)"
 
@@ -102,8 +102,8 @@ def patch(files, change):
     "rules": {"KIN": 0.3, "squad_defs.RANK_MULT": 1.7}}; a string for a constant is GDScript as it stands."""
     files = dict(files)
     for what in change:
-        if what not in ("units", "houses", "commanders", "rules", "note"):
-            raise LabError("a change has units, houses, commanders and rules, not %s" % what)
+        if what not in ("units", "houses", "packs", "commanders", "rules", "note"):
+            raise LabError("a change has units, houses, packs, commanders and rules, not %s" % what)
     packs = {p: json.loads(t) for p, t in files.items() if p.startswith(PACKS)}
     for kind, new in change.get("units", {}).items():
         spots = [(p, w) for p, d in packs.items() for w in ("units", "variants") if kind in d.get(w, {})]
@@ -120,6 +120,8 @@ def patch(files, change):
         if what in change:
             data = json.loads(files[path])
             for key, new in change[what].items():
+                if what == "commanders" and "like" in new:  # one more, to be tried beside the others
+                    data[key] = dict(data[new["like"]], name=key)
                 if key not in data:
                     raise LabError("%s has no %s" % (path, key))
                 data[key] = lay(data[key], new)

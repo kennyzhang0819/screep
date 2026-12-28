@@ -12,6 +12,7 @@ extends RefCounted
 ##   saves   from this round on he keeps what his commander wants to see saved
 ##   order   how much he minds a house out of its column
 ##   column  base kind -> its column, else by how it fights
+##   later   [{from, worth}], if he thinks otherwise from some rounds on
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -33,6 +34,9 @@ static func play(job: Dictionary) -> Dictionary:
 	var foes: Array = job.get("foes", [])
 	var rounds: Array = job.rounds.map(func(n: float) -> int: return int(n))
 	for n in range(1, rounds.max() + 1):
+		for change: Dictionary in job.plan.get("later", []):
+			if int(change.from) == n:
+				plan = plan.merged({"worth": change.worth}, true)
 		_build(run, plan, spent)
 		if n in rounds:
 			arrange(run, plan)

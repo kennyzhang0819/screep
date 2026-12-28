@@ -17,6 +17,7 @@ struct Plan {
     kin: f64,
     saves: i64,
     order: f64,
+    later: Vec<(i64, Vec<f64>)>,
 }
 
 #[derive(Default)]
@@ -32,9 +33,15 @@ impl Plan {
         let num = |k: &str| v[k].as_f64().or((!builds && k != "order").then_some(0.0)).ok_or_else(|| format!("a plan without {k}"));
         let by = |k: &str| v[k].as_object().ok_or_else(|| format!("a plan without {k}"));
         let (worth, column) = (by("worth")?, by("column")?);
+        let worths = |of: &Map<String, Value>| d.pool.iter().map(|h| of.get(&h.name).map_or(Some(1.0), Value::as_f64).ok_or("a worth that is no number")).collect::<Result<Vec<f64>, _>>();
+        let mut later = vec![];
+        for change in v.get("later").and_then(Value::as_array).unwrap_or(&vec![]) {
+            let from = change["from"].as_f64().ok_or("a later worth without a round")? as i64;
+            later.push((from, worths(change["worth"].as_object().ok_or("a change of mind without a worth")?)?));
+        }
         Ok(Plan {
             who: v["who"].as_str().unwrap_or("").into(),
-            worth: d.pool.iter().map(|h| worth.get(&h.name).map_or(Some(1.0), Value::as_f64).ok_or("a worth that is no number")).collect::<Result<_, _>>()?,
+            worth: worths(worth)?,
             column: d.pool.iter().map(|h| column.get(&h.name).and_then(Value::as_f64).map(|c| c as i64)).collect(),
             scouts: num("scouts")? as i64,
             rolls: num("rolls")? as i64,
@@ -43,6 +50,7 @@ impl Plan {
             kin: num("kin")?,
             saves: num("saves")? as i64,
             order: num("order")?,
+            later,
         })
     }
 
@@ -209,7 +217,7 @@ impl Yard {
 /// {do: "run", plan, seed, rounds, foes}: the town at each of some rounds, with where the copper went.
 pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
     d.shop_ready()?;
-    let plan = Plan::read(d, &job["plan"], true)?;
+    let mut plan = Plan::read(d, &job["plan"], true)?;
     let mut run = Run::start(d, &plan.who, crate::fight::seed_of(job)? as i64)?;
     let none = vec![];
     let foes = if job.get("foes").is_some() { job["foes"].as_array().ok_or("foes that are no list")? } else { &none };
@@ -217,6 +225,9 @@ pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
     let mut spent = Spent::default();
     let mut out = vec![];
     for n in 1..=*rounds.iter().max().ok_or("a run without rounds")? {
+        for (_, worth) in plan.later.iter().filter(|(from, _)| *from == n) {
+            plan.worth = worth.clone();
+        }
         plan.build(&mut run, &mut spent);
         if rounds.contains(&n) {
             plan.arrange(&mut run);

@@ -1,0 +1,21 @@
+{
+	"builds": {
+		"Swarm": {"pack": "beasts", "sort": "light", "of": ["wolf", "dart_wasp", "puffer", "hound", "gobbler", "nest", "quillback"]},
+		"Up close": {"pack": "beasts", "sort": "melee", "of": ["snapper", "bear", "rhino", "devourer", "pack_alpha", "gobbler", "mammoth", "titan"]},
+		"Blood Scent": {"pack": "beasts", "sort": "melee", "of": ["wolf", "dart_wasp", "puffer", "flesh_tailor", "titan"], "key": "scent"},
+		"Builders": {"pack": "humans", "sort": "guns", "of": ["welder", "mechanic", "bombardier", "hacker", "tinkerer", "war_engine"]},
+		"Infantry": {"pack": "humans", "sort": "light", "of": ["guard", "conscript", "medic", "raider", "archer", "flamer", "herald", "ambulance", "battle_bus"]},
+		"Oil and fire": {"pack": "humans", "sort": "ground", "of": ["chemist", "welder", "flamer", "buggy", "chopper", "bombardier", "howitzer", "war_engine"]},
+		"Growers": {"pack": "plants", "sort": "ground", "of": ["thornblade", "twinbud", "glass_bud", "longthorn", "heartwood", "gourd_roller", "root_smith", "grave_bloom", "elder_bloom"]},
+		"Sky": {"pack": "plants", "sort": "air", "of": ["hush_moss", "snapvine", "seed_gate", "dew_lens", "pollen_mother", "kite_bloom", "canopy_ark", "storm_lotus"]},
+		"Hold": {"pack": "plants", "sort": "far", "of": ["ironthorn", "thornblade", "longthorn", "bulb", "heartwood", "gourd_roller", "sun_reed", "ironbark", "storm_lotus"]}
+	},
+	"answers": {
+		"light": {"beasts": ["puffer", "croc", "whip_worm", "toad", "eagle", "dragon"], "humans": ["welder", "flamer", "buggy", "bombardier", "chopper", "war_engine"], "plants": ["glaive_fern", "burstpod", "gourd_roller", "sun_reed", "sporecaller", "canopy_ark"]},
+		"melee": {"beasts": ["longneck", "bat", "blightwing", "eagle", "moth", "dragon"], "humans": ["sapper", "bomber", "howitzer", "rover", "cruiser", "skyhawk"], "plants": ["longthorn", "hush_moss", "snapvine", "dew_lens", "ironbark", "storm_lotus"]},
+		"guns": {"beasts": ["longneck", "bat", "toad", "blightwing", "moth", "titan"], "humans": ["raider", "chopper", "howitzer", "rover", "skyhawk", "walker"], "plants": ["nightthorn", "longthorn", "gourd_roller", "sun_reed", "storm_lotus", "nightshade"]},
+		"ground": {"beasts": ["bat", "eagle", "toad", "blightwing", "moth", "dragon"], "humans": ["bomber", "chopper", "sapper", "howitzer", "skyhawk", "cruiser"], "plants": ["longthorn", "snapvine", "sporecaller", "sun_reed", "dew_lens", "storm_lotus"]},
+		"air": {"beasts": ["quillback", "dart_wasp", "longneck", "bat", "blightwing", "dragon"], "humans": ["conscript", "archer", "mechanic", "bomber", "rover", "walker", "skyhawk"], "plants": ["bramble", "twinbud", "glass_bud", "longthorn", "kite_bloom", "canopy_ark"]},
+		"far": {"beasts": ["wolf", "dart_wasp", "bat", "mosquito", "pack_alpha", "titan"], "humans": ["raider", "buggy", "chopper", "marksman", "warden", "skyhawk"], "plants": ["nightthorn", "burstpod", "kite_bloom", "hush_moss", "nightshade", "blight_lord"]}
+	}
+}

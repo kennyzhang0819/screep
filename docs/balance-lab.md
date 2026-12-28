@@ -4,6 +4,7 @@
 
 ```
 python3 tools/lab/lab.py run --minutes 60                 # everything; the same command again goes on; ends with a report
+python3 tools/lab/lab.py balance                          # packs, commanders, units and builds against the yardstick
 python3 tools/lab/lab.py whatif change.json               # what a change would do
 python3 tools/lab/lab.py sweep LEVEL_MULT 1.8,2.1,2.5,3   # one number of the rules at one value after another
 python3 tools/lab/lab.py compare OLD NEW                  # two versions that have both been run
@@ -27,9 +28,41 @@ Results are in `build/lab/`, which git ignores. Reports worth keeping are in [ba
 5. **How a fight goes may change altogether.** Of that the lab knows only that a `Clash` has two sides with units, and says when it is decided and for whom.
 6. **When the rest of the rules changes shape** (another way to merge, a second yard) the lab stops and says what it missed: `Rounds.fair` turns down its towns, a constant is not there, or a script does not compile. What to change is then in `tools/lab/worker.gd` (what is read from the game), `fight.gd` (what is noted of a fight) and `player.gd` (how a run is played). `tests/lab_check.gd` tells on every change whether it still fits.
 
+## The yardstick
+
+What counts as balanced, for a game in which one may play any commander with any pack. The game still ties each to one; the ten as they are tied are shown beside it, since that is what is played until then.
+
+| | Fair | Why so much |
+|---|---|---|
+| A pack, over all commanders | 45 to 55% of rounds, 40 to 60% early (1 to 4), in the middle (5 to 8) and late (9 to 12) | One meets it all the time, and it is a third of the game. Blizzard saw no sign of imbalance in StarCraft II between 45 and 55%, and began to worry past 60 to 40 ([David Kim](https://news.blizzard.com/en-us/article/5202424/talking-balance-with-david-kim), [Balance Snapshot](https://news.blizzard.com/en-us/starcraft2/3551858/starcraft-ii-balance-snapshot)) |
+| A commander, over all packs | 42 to 58%, and no stage below 35% | There are ten, so one meets each less often, and a rule should be felt. At 42% he still wins 3.6 rounds of a run, at 58% 6.3 |
+| A pair of the two | 35 to 65%, none for sure below 30% or above 70% | A few good and a few poor ones are the fun of picking. At 35% a run still wins 2.7 rounds; past 70% everybody would play it |
+| A unit, by the copper, within its tier of its pack | x0.80 to x1.25 of the average, up to x1.4 for one that ends a build | The shop offers by chance: a gap of a quarter is what a better plan can make up for |
+| Units in winning towns | none of tiers 2 to 5 in more than 80%, none in fewer than 5% | A must is no choice, and neither is one nobody makes |
+| A build against its answers | loses at least 60% of rounds | Else there is no answer |
+
+What a round is worth in a run, by the arithmetic: at 35, 42, 45, 50, 55, 58 and 65% of rounds one in 160, 40, 23, 11, 6, 4 and 2 runs comes to ten wins. So a band of 45 to 55% is already four to one in finished runs, and 35 to 65% seventy to one. In the game it is less, since one meets towns with a record like one's own.
+
+**Read it with its margins.** A look at normal effort knows a pack to 2 points, a commander to 4, a pair to 7, a unit to about a fifth, and another crowd of players moves all of it by about as much again. So only what is off by more than that is worth an edit, and nothing is ever tuned to the point.
+
+```
+python3 tools/lab/lab.py --jobs 4 balance                             # --effort 0.5 for half as many fights, --seed 2 for other players
+python3 tools/lab/lab.py balance --change change.json --ideas build/lab/balance/ID-1.belief.json
+```
+
+It takes TIMETEXT. It needs numpy, and a port that is up to date. The table is kept in `build/lab/balance/`, and beside it what the players have learned (`.belief.json`), from which the next look can start.
+
+**Who plays:** nobody is told how a commander or a pack is played. Every pair begins with random plans, their towns fight those of all others, and a fit says which units, sorts of unit (light, armored, flying, close, far, many) and habits (scouts, rerolls, how picky, how keen on merging) won; the next crowd is drawn from that, as unsure as it is. What is learned of a unit counts for all commanders, what is learned of a commander for all packs, and a little is special to the pair. Six lessons, then ten good players of every pair meet, and they still differ as people would.
+
+- **Where a poor pair may be a poor player:** each pair is also played by the plans of a commander without a rule (`nobody`). Whoever does better by those is named.
+- **How much of a pair is special to it:** what is left of the pairs' spread once each commander's and each pack's average is taken out, without what is chance.
+- **Units** are weighed in good players' towns with half of their kinds changed at random for others of their tier. What is not known well is taken to be average, so a unit is rather further off than it says.
+- **Builds and their answers** are named by hand in `tools/lab/builds.json`.
+- **Checked:** CHECKTEXT
+
 ## What-if
 
-A change is a file. Units are changed by kind, houses by the kind they send, the rest by the names in the game's files; dictionaries merge, `null` takes a key out, `"*1.2"` multiplies what is there. A list of `abilities` is changed by their names: `{"units": {"sporecap": {"abilities": {"leash": {"time": 6}}}}}`. Constants are those of `sim/rounds_defs.gd`, or `file.NAME`; a string is GDScript as it stands.
+A change is a file. Units are changed by kind, houses by the kind they send, packs, commanders and the rest by the names in the game's files; dictionaries merge, `null` takes a key out, `"*1.2"` multiplies what is there. A list of `abilities` is changed by their names: `{"units": {"sporecap": {"abilities": {"leash": {"time": 6}}}}}`. Constants are those of `sim/rounds_defs.gd`, or `file.NAME`; a string is GDScript as it stands.
 
 ```json
 {"units": {"cruiser": {"hp": "*0.8", "ability": {"dmg": 600}}},
@@ -117,6 +150,7 @@ An hour on three slow cores plays 9,000 fights. Then most units are known to 15%
 | `trials.py`, `meta.py` | what is tried |
 | `model.py`, `stats.py` | strengths and the arithmetic |
 | `analysis.py`, `report.py`, `versus.py` | what it all says, on paper, and against another version |
+| `balance.py`, `builds.json` | the look at packs, commanders and pairs, with players of its own |
 | `check.py` | the lab's tests of itself |
 | `worker.gd`, `fight.gd`, `player.gd` | the part that runs in the game |
 | `tests/lab_check.gd` | whether all this still fits the game: under a minute |

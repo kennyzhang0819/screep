@@ -70,7 +70,8 @@ def town(rng, who, kinds, n, levels, i):
 
 def plan(rng, who, kinds):
     some = lambda part: rng.sample(kinds, rng.randint(0, int(len(kinds) * part)))
-    return {"who": who, "worth": {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}, "path": {}, "scouts": rng.randint(0, 8),
+    worth = lambda: {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}
+    return {"who": who, "worth": worth(), "later": [{"from": rng.randint(1, 12), "worth": worth()} for _ in range(rng.randint(0, 2))], "path": {}, "scouts": rng.randint(0, 8),
             "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
             "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 3) for k in some(0.3)}}
 
