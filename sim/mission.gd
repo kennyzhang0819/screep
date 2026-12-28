@@ -514,16 +514,26 @@ func haste(u: Dictionary) -> float:
 
 
 func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
+	var t := _puller(u, s)
+	if t.is_empty():
+		return super(u, s, o)
+	u.target = t.id
+	return t
+
+
+## Who taunts a unit of ours, if it can hit him.
+func _puller(u: Dictionary, s: Dictionary) -> Dictionary:
 	var b := _grip(u.id)
-	if not b.is_empty() and b.taunt_t > 0.0:
-		var t := find(b.taunt)
-		if t.has("slow") and t.hp > 0.0 and D.can_hit(s, D.BUGS[t.kind].get("air", false)):
-			u.target = t.id
-			return t
-	return super(u, s, o)
+	if b.is_empty() or b.taunt_t <= 0.0:
+		return NOBODY
+	var t := find(b.taunt)
+	return t if t.has("slow") and t.hp > 0.0 and D.can_hit(s, D.BUGS[t.kind].get("air", false)) else NOBODY
 
 
 func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
+	if _grip(u.id).get("hush", -1) >= tick: # nobody attacks under a Hush Moss's web
+		u.wind = 0.0
+		return
 	_striker = u.id if s.role == "melee" else -1
 	super(u, s, foe)
 	_striker = -1
