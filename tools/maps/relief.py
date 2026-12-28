@@ -4,7 +4,6 @@ Used by tools/maps/arena_<name>.py; an arena `a` is an Arena of tools/maps/arena
 """
 import math
 import numpy as np
-from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
@@ -58,12 +57,12 @@ class Field:
             dark |= np.roll(z, (k // 2, k), (0, 1)) > z + k * fall + 1
         return dark
 
-    def clear(self, z, from_, pick=slice(None)):
-        """Keeps what stands south of the floor from hiding it: there the ground is at most as high as it is far off. `pick` is `middle` of cells that shall stay whole."""
+    def clear(self, z, from_):
+        """Keeps what stands south of the floor from hiding it: there the ground is at most as high as it is far off."""
         if self.far:
             return z
-        beside = np.clip((np.maximum(self.left, self.right)[pick] - 26) / 24, 0, 1) * 200
-        return np.where(self.down[pick] > 0, np.minimum(z, np.maximum(0, self.down[pick] - from_) + beside), z)
+        beside = np.clip((np.maximum(self.left, self.right) - 26) / 24, 0, 1) * 200
+        return np.where(self.down > 0, np.minimum(z, np.maximum(0, self.down - from_) + beside), z)
 
     def look(self, z):
         """Which row of ground every art pixel of the picture shows. `rise` is how high above 0 that point is, `face` says it is on a steep side."""
@@ -123,16 +122,6 @@ class Card:
         self.there = np.zeros((h, w), bool)
         self.yy, self.xx = np.mgrid[0:h, 0:w]
 
-    def poly(self, pts, col, a=1.0):
-        im = Image.new("1", (self.w, self.h))
-        ImageDraw.Draw(im).polygon([(round(x), round(y)) for x, y in pts], fill=1, outline=1)
-        return self.fill(np.array(im), col, a)
-
-    def line(self, pts, col, wide=1, a=1.0):
-        im = Image.new("1", (self.w, self.h))
-        ImageDraw.Draw(im).line([(round(x), round(y)) for x, y in pts], fill=1, width=wide)
-        return self.fill(np.array(im), col, a)
-
     def fill(self, m, col, a=1.0):
         col = np.asarray(col, float)
         self.img[m] = self.img[m] * (1 - a) + (col[m] if col.ndim == 3 else col) * a
@@ -147,20 +136,6 @@ class Card:
         return self.img, self.there, fx, fy
 
 
-def beyond(a, things):
-    """Things of the tile, (x, foot, card), at every place where they are seen in the tile and in the picture of the land: two lists."""
-    tile, near = [], []
-    for x, foot, card in things:
-        x, foot = int(x) % PW, int(foot) % PH
-        for i in (-1, 0, 1, 2):
-            for j in (-1, 0, 1, 2):
-                px, py = x + i * PW, foot + j * PH
-                if i < 2 and j < 2:
-                    tile.append((px, py, card))
-                near.append((px, py, card))
-    return tile, near
-
-
 def spread(m):
     """How far every art pixel is from the nearest of `m`."""
     return ndi.distance_transform_edt(~m)
@@ -171,17 +146,9 @@ def fuzz(rng, h, w, size=2.2):
     return n / n.std()
 
 
-def grown(m, by=1):
-    return ndi.binary_dilation(m, np.ones((3, 3)), by)
-
-
 def corners(a):
     """The four cells of the floor nobody walks on: the middle of each."""
     return [(x, y) for y in (a.y0 + 8, a.y1 - 8) for x in (a.x0 + 8, a.x1 - 8)]
-
-
-def off(a, x, y):
-    return math.hypot(max(0, a.x0 - x, x - a.x1), max(0, a.y0 - y, y - a.y1))
 
 
 def cells(a, name, spots):
