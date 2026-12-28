@@ -96,42 +96,43 @@ def cannon(ramp="steel", band="gold", length=0, coils=None):
     return Tool(rows, [ramp, coils or "blue", band], (0, 2), tip=(16 + length, 2))
 
 
-def aimed(draw, pivot, gun, kick=3, extra=None, front=True):
-    """Idle, walk and per-angle fire frames of a vehicle. draw(f, t, rock, layer) paints the hull below
-    and then above the gun. `front`: a gun that points down hangs before the hull, or it would vanish behind it."""
-    A = {"idle": [], "walk": []}
+SIEGED = -28  # degrees the barrel of a tank comes up once it has dug in
 
-    def frame(aim, back=0.0, t=0.0, rock=(0, 0), up=0.0, siege=False):
+
+def aimed(draw, pivot, gun, kick=3, extra=None, high=SIEGED):
+    """Idle, walk and fire frames of a vehicle. draw(f, t, rock, layer) paints the hull below and then above the gun.
+    No gun points below the horizon. That of a siege tank does not aim at all: it lies level, and `high` when sieged."""
+    A = {"idle": [], "walk": []}
+    siege = extra == "siege"
+    rest = 0 if siege else -8
+
+    def frame(aim, back=0.0, t=0.0, rock=(0, 0), siege=False):
         f = Fig()
         draw(f, t, rock, 0, siege)
         a = math.radians(aim)
         hand = (pivot[0] + rock[0] - back * math.cos(a), pivot[1] + rock[1] - back * math.sin(a))
-        before = front and aim > 0
-        if not before:
-            f.paint(gun.at(hand, aim - up))
+        f.paint(gun.at(hand, aim))
         draw(f, t, rock, 1, siege)
-        if before:
-            f.paint(gun.at(hand, aim - up))
-        return f, gun.turn(gun.tip, hand, aim - up)
-    A["idle"] = [frame(-8)[0], frame(-8, rock=(0, 1), t=0.0)[0]]
-    A["walk"] = [frame(-8, t=i / 4.0, rock=(0, bounce(i / 4.0)))[0] for i in range(4)]
-    tips = []
-    for i, aim in enumerate(AIMS):
-        f, tip = frame(aim)
-        tips.append(tip)
-        A["hold@%d" % i] = [f]
-        A["hit@%d" % i] = [frame(aim, kick, rock=(-1, 0))[0], frame(aim, kick * 0.6, rock=(-1, 1))[0], frame(aim, kick * 0.25)[0]]
-    m = {"tips": tips}
-    if extra == "siege":
-        f, tip = frame(-62, siege=True)
-        A["s_idle"] = [f]
-        # Changing over: down on its springs, the struts out, then the guns up.
-        A["set"] = [frame(-8, rock=(0, 1))[0], frame(-8, rock=(0, 1), siege=0.35)[0], frame(-8, rock=(0, 1), siege=0.75)[0], frame(-14, siege=True)[0],
-                    frame(-28, 0.5, siege=True)[0], frame(-44, 0.5, siege=True)[0], frame(-56, siege=True)[0]]
-        A["s_wind"] = [frame(-62, 1.0, siege=True)[0]]
-        A["s_hit"] = [frame(-62, kick * 1.6, rock=(0, 1), siege=True)[0], frame(-62, kick, rock=(0, 1), siege=True)[0], frame(-62, kick * 0.5, siege=True)[0]]
-        m["s_tip"] = tip
-    return A, tips[2], m
+        return f, gun.turn(gun.tip, hand, aim)
+    fire = lambda aim: [frame(aim, kick, rock=(-1, 0))[0], frame(aim, kick * 0.6, rock=(-1, 1))[0], frame(aim, kick * 0.25)[0]]
+    A["idle"] = [frame(rest)[0], frame(rest, rock=(0, 1), t=0.0)[0]]
+    A["walk"] = [frame(rest, t=i / 4.0, rock=(0, bounce(i / 4.0)))[0] for i in range(4)]
+    if not siege:
+        tips = []
+        for i, aim in enumerate(AIMS):
+            f, tip = frame(min(aim, 0))
+            tips.append(tip)
+            A["hold@%d" % i] = [f]
+            A["hit@%d" % i] = fire(min(aim, 0))
+        return A, tips[2], {"tips": tips}
+    A["hit"] = fire(0)
+    f, tip = frame(high, siege=True)
+    A["s_idle"] = [f]
+    # Changing over: down on its springs, the struts out, then the gun up.
+    A["set"] = [frame(0, rock=(0, 1))[0], frame(0, rock=(0, 1), siege=0.35)[0], frame(0, rock=(0, 1), siege=0.75)[0]] + [frame(high * q, b, siege=True)[0] for q, b in ((0.1, 0), (0.35, 0.5), (0.7, 0.5), (0.95, 0))]
+    A["s_wind"] = [frame(high, 1.0, siege=True)[0]]
+    A["s_hit"] = [frame(high, kick * 1.6, rock=(0, 1), siege=True)[0], frame(high, kick, rock=(0, 1), siege=True)[0], frame(high, kick * 0.5, siege=True)[0]]
+    return A, frame(0)[1], {"s_tip": tip}
 
 
 def add(kind, n, cell, made):
@@ -548,7 +549,7 @@ def engine():
         for q in (3, 10, 17, 24):
             f.g(q + x, 21 + y, ["3445", "2h45", "2h34", " 23 "], "navy", "steel", "gold", rim=True)
         w = round(math.sin(t * 2 * math.pi))
-        f.g(-3 + x + (w > 0), -1 + y, ["bcdd", "bccd", "abcd", " a b"], "steel", "red")
+        f.g(-1 + x + (w > 0), -1 + y, ["bcdd", "bccd", "abcd", " a b"], "steel", "red")
     A = {"idle": [], "walk": []}
     pivot = (14, 7)
 
@@ -564,7 +565,7 @@ def engine():
     A["walk"] = [frame(-10, t=i / 4.0, rock=(0, (0, 0, -1, 0)[i % 4]))[0] for i in range(4)]
     tips = []
     for i, aim in enumerate(AIMS):
-        aim = min(aim, 20)
+        aim = min(aim, 0)
         f, tip = frame(aim)
         tips.append(tip)
         A["hold@%d" % i] = [f]

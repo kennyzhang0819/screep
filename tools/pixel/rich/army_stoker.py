@@ -537,8 +537,8 @@ OWN = {"borer": "borer"}  # those nobody else has go by their own names
 
 def build():
     from machines import aimed
-    for kind, n, cell, made, cx in (("snapmine", 20, 52, antlions(), 10), ("buggy", 27, 85, aimed(pillbug, (14, 13), SNOUT, kick=1, front=False), 14), ("borer", 34, 126, borers(), 26),
-                                    ("howitzer", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege", front=False), 20), ("walker", 52, 146, mantises(), 24), ("bomber", 44, 132, fireflies(), 25), ("mammoth", 64, 216, crabs(), 29),
+    for kind, n, cell, made, cx in (("snapmine", 20, 52, antlions(), 10), ("buggy", 27, 85, aimed(pillbug, (14, 13), SNOUT, kick=1), 14), ("borer", 34, 126, borers(), 26),
+                                    ("howitzer", 44, 140, aimed(scorpion, (22, 6), STING, kick=4, extra="siege", high=-62), 20), ("walker", 52, 146, mantises(), 24), ("bomber", 44, 132, fireflies(), 25), ("mammoth", 64, 216, crabs(), 29),
                                     ("war_engine", 88, 232, crucibles(), 50)):
         add(OWN.get(kind, "stoker_" + kind), n, cell, centred(made, n, cx))
 
