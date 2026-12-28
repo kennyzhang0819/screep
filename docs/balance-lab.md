@@ -14,7 +14,7 @@ python3 tools/lab/lab.py rules                            # the rulesets there a
 
 `run --only units --sure 1.2` stops when every unit is known to within a fifth. `--godot PATH` or `$GODOT` says where the console Godot is; else it is looked for on the path and where winget puts it. `--jobs` is how many fights run at a time (all cores), `--seed` another lot of fights. A version is `.` (the working copy), a git commit or branch, a folder with the game in it, or a ruleset's id or label.
 
-Fights are played by the port in `rust/` where it is built and has been held against these rules, over a hundred times as fast, and else by Godot; the answers are the same ([rust.md](rust.md)). `--scripts` has Godot play them all.
+Fights and build phases are played by the port in `rust/` where it is built and has been held against these rules, over a hundred times as fast, and else by Godot; the answers are the same ([rust.md](rust.md)). `--scripts` has Godot play them all.
 
 Results are in `build/lab/`, which git ignores. Reports worth keeping are in [balance/](balance/), the newest first: `report --out docs/balance/NAME` writes one there.
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Holds the fight in rust/ against the game's scripts (docs/rust.md): the same random fights by both, everything about every body, shot
+"""Holds the fight and the shop in rust/ against the game's scripts (docs/rust.md): the same random fights by both, everything about every body, shot
 and zone after every tick, on the arena and on copies of it with rock in the way. If all of it is the same it says so in
 rust/checked.json, and the balance lab plays its fights with that build until the scripts or the port change. Some of the copies have
-every number of the rules changed at once, since the lab tries others with nobody looking.
+every number of the rules changed at once, since the lab tries others with nobody looking. The lab's player goes shopping by random plans
+in both as well, there too, and every town and copper he ends up with is compared.
 
     python3 tools/rust/check.py [--fights 72] [--seed N] [--godot PATH] [--jobs N] [--no-build]
 
@@ -55,6 +56,30 @@ def renumber(at, numbers, rng):
     return at
 
 
+def reshop(at, rng):
+    """Other prices, and commanders who have the rules of others as well."""
+    p = os.path.join(at, "sim", "rounds_defs.gd")
+    text = open(p, encoding="utf-8").read()
+    for name, new in (("INCOME", rng.randint(6, 16)), ("PRICE", rng.randint(1, 5)), ("REROLL", rng.randint(0, 3)), ("SHOP", rng.randint(2, 8)), ("TIER_COST", "{2: %d, 3: %d}" % (rng.randint(2, 9), rng.randint(3, 14)))):
+        text, n = re.subn(r"^(const %s := )(\{[^}]*\}|\d+)" % name, lambda m: m[1] + str(new), text, flags=re.M)
+        if n != 1:
+            sys.exit("%s is not where it was" % name)
+    open(p, "w", encoding="utf-8", newline="\n").write(text)
+    p = os.path.join(at, "data", "rounds", "commanders.json")
+    who = json.load(open(p, encoding="utf-8"))
+    for c in who.values():
+        for k, v in (("steals", True), ("repeats", True), ("free_rolls", True), ("rewards", True), ("hoard", rng.randint(2, 9)), ("line", 0.35)):
+            if rng.random() < 0.3:
+                c.setdefault(k, v)
+    json.dump(who, open(p, "w", encoding="utf-8"))
+    p = os.path.join(at, "data", "rounds", "houses.json")
+    houses = json.load(open(p, encoding="utf-8"))
+    for h in houses.values():
+        h["tier"] = rng.choice((h["tier"], h["tier"], 1, 2, 3))
+    json.dump(houses, open(p, "w", encoding="utf-8"))
+    return at
+
+
 def copy_with(kind, at, rng):
     """A copy of all that a fight needs, on other ground if `kind` is one of ROCKS."""
     for part in ("sim", "data", os.path.join("tools", "lab"), os.path.join("tools", "rust")):
@@ -101,19 +126,26 @@ def main():
             if fast.scripts_of(at) != scripts:
                 sys.exit("a copy with other numbers is taken for other scripts")
             lands.append(("numbers %d" % (i + 1), at, max(1, args.fights // 4 // OTHERS)))
+        # Shopping, on the same lands but those with rock, and on more with other prices.
+        stalls = [land[:2] for land in lands if land[0] not in ROCKS] + [("prices %d" % (i + 1), reshop(copy_with("", os.path.join(home, "shop%d" % i), rng), rng)) for i in range(OTHERS)]
         waiting, crew, began = [], [], time.time()
+        for i, (name, land) in enumerate(stalls):
+            at = os.path.join(home, "stall%d" % i)
+            os.makedirs(at)
+            open(os.path.join(at, "jobs"), "w").write(subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(args.fights), str(seed + 50 + i), "shop"], input=kinds, capture_output=True, text=True, check=True).stdout)
+            waiting.append(["res://tools/lab/worker.gd", land, os.path.join(at, "jobs"), os.path.join(at, "game")])
         for i, (name, land, n) in enumerate(lands):
             at = os.path.join(home, "traces%d" % i)
             os.makedirs(at)
             jobs = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(n), str(seed + i)], input=kinds, capture_output=True, text=True, check=True).stdout
             open(os.path.join(at, "jobs"), "w").write(jobs)
             of = min(n, args.jobs * 2)
-            waiting += [(land, at, part, of) for part in range(of)]
+            waiting += [["res://tools/rust/trace.gd", land, os.path.join(at, "jobs"), at, str(part), str(of)] for part in range(of)]
         while waiting or crew:
             while waiting and len(crew) < args.jobs:
-                land, at, part, of = waiting.pop(0)
-                log = open(os.path.join(at, "log%d" % part), "w")
-                crew.append((subprocess.Popen([godot, "--headless", "--path", land, "-s", "res://tools/rust/trace.gd", "--", os.path.join(at, "jobs"), at, str(part), str(of)], stdout=log, stderr=log), log))
+                script, land, *rest = waiting.pop(0)
+                log = open(os.path.join(home, "log%d" % len(waiting)), "w")
+                crew.append((subprocess.Popen([godot, "--headless", "--path", land, "-s", script, "--", *rest], stdout=log, stderr=log), log))
             for c in crew[:]:
                 if c[0].poll() is not None:
                     crew.remove(c)
@@ -137,13 +169,19 @@ def main():
         got = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "same.py"), os.path.join(at, "game"), os.path.join(at, "rust")], capture_output=True, text=True)
         print("%-10s %s" % ("answers", (got.stdout + got.stderr).strip()))
         fine = fine and got.returncode == 0
+        for i, (name, land) in enumerate(stalls):
+            at = os.path.join(home, "stall%d" % i)
+            ask(land, "fights", os.path.join(at, "jobs"), os.path.join(at, "rust"))
+            got = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "same.py"), os.path.join(at, "game"), os.path.join(at, "rust")], capture_output=True, text=True)
+            print("shopping, %-10s %s" % (name, (got.stdout + got.stderr).strip()))
+            fine = fine and got.returncode == 0
         print("%.0f s, --seed %d" % (time.time() - began, seed))
     finally:
         shutil.rmtree(home, ignore_errors=True)
     if not fine:
-        sys.exit("rust/ and the scripts do not fight alike: the balance lab goes on with Godot")
+        sys.exit("rust/ and the scripts do not play alike: the balance lab goes on with Godot")
     seen = fast.checked()
-    now = {"port": built, "scripts": scripts, "lab": fast.lab()}
+    now = {"port": built, "scripts": scripts, "lab": fast.lab(), "shop": fast.shop_of(ROOT), "player": fast.player()}
     before = seen.get(fast.MACHINE, {})
     # The more fights the same two have been held against each other in, the better: every run brings others.
     known = before.get("fights", 0) if all(before.get(k) == v for k, v in now.items()) else 0

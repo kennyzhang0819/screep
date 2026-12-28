@@ -302,6 +302,50 @@ impl Rules {
     }
 }
 
+/// The numbers of the shop, from sim/rounds_defs.gd.
+#[derive(Clone, Debug, Default)]
+pub struct Shop {
+    pub slots: usize,
+    pub reroll: i64,
+    pub income: i64,
+    pub price: i64,
+    pub tier_cost: BTreeMap<i64, i64>,
+}
+
+impl Shop {
+    pub fn read(files: &HashMap<String, String>) -> Result<Shop, String> {
+        let text = bare(files.get("sim/rounds_defs.gd").ok_or("sim/rounds_defs.gd is missing")?);
+        let int = |v: &Lit| match v {
+            Lit::Num(v, Is::Int, _) if *v >= 0.0 => Some(*v as i64),
+            _ => None,
+        };
+        let get = |name: &str| value(&text, name).and_then(|v| int(&v.0)).ok_or(format!("rounds_defs.{name} is no number like the one it was"));
+        for n in ["WINS", "LIVES"] {
+            (get(n)? > 0).then_some(()).ok_or("a run that is over before it begins")?;
+        }
+        let tiers = match value(&text, "TIER_COST") {
+            Some((Lit::Dict(d), _)) => d.iter().map(|(k, v)| Some((k.parse().ok()?, int(v)?))).collect::<Option<_>>(),
+            _ => None,
+        };
+        let tier_cost: BTreeMap<i64, i64> = tiers.ok_or("rounds_defs.TIER_COST is not like it was")?;
+        if get("SHOP")? < 1 || !tier_cost.keys().copied().eq(2..2 + tier_cost.len() as i64) {
+            return Err("a shop with no slots, or a tier left out".into());
+        }
+        Ok(Shop { slots: get("SHOP")? as usize, reroll: get("REROLL")?, income: get("INCOME")?, price: get("PRICE")?, tier_cost })
+    }
+}
+
+/// One word for the script of the shop.
+pub fn shop_script(root: &str) -> Result<String, String> {
+    let at = std::path::Path::new(root).join("sim").join(SHOP_SCRIPT);
+    Ok(word(bare(&std::fs::read_to_string(&at).map_err(|e| format!("{}: {e}", at.display()))?).bytes()))
+}
+
+fn word(bytes: impl Iterator<Item = u8>) -> String {
+    let h = bytes.fold(0x6c62272e07bb014262b821756295c58du128, |h, b| (h ^ b as u128).wrapping_mul(0x0000000001000000000000000000013b));
+    format!("{h:032x}")
+}
+
 /// One word for all in the scripts of a version that a fight hangs on, but for the numbers that are read from them anyway.
 pub fn scripts(root: &str) -> Result<String, String> {
     let at = std::path::Path::new(root).join("sim");
@@ -335,11 +379,7 @@ pub fn scripts(root: &str) -> Result<String, String> {
         v.write(&mut now);
         text.replace_range(place, &now);
     }
-    let mut h = 0x6c62272e07bb014262b821756295c58du128;
-    for b in all.iter().flat_map(|(n, t)| n.bytes().chain([0]).chain(t.bytes()).chain([0])) {
-        h = (h ^ b as u128).wrapping_mul(0x0000000001000000000000000000013b);
-    }
-    Ok(format!("{h:032x}"))
+    Ok(word(all.iter().flat_map(|(n, t)| n.bytes().chain([0]).chain(t.bytes()).chain([0]))))
 }
 
 #[cfg(test)]

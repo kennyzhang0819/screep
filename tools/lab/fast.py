@@ -1,4 +1,4 @@
-"""Fights without Godot: rust/ plays them the same to the bit, over a hundred times as fast (docs/rust.md). It is only used for rules
+"""Fights and shopping without Godot: rust/ plays them the same to the bit, over a hundred times as fast (docs/rust.md). It is only used for rules
 whose scripts it has been held against, by tools/rust/check.py on this kind of machine; else the game plays them itself."""
 import json, os, platform, subprocess
 
@@ -20,10 +20,20 @@ def _says(*what):
         return ""
 
 
-def lab():
+def lab(names=PORTED):
     """One word for the scripts of the lab that say what the answer to a fight is."""
     texts = scripts()
-    return digest(*[bare(n, texts[n]) for n in PORTED])
+    return digest(*[bare(n, texts[n]) for n in names])
+
+
+def player():
+    """The same for its player, who goes shopping."""
+    return lab(("player.gd",))
+
+
+def shop_of(folder):
+    """One word for the script of the shop of a version. Nothing if the program cannot play it."""
+    return _says(folder, "shop")
 
 
 def scripts_of(folder):
@@ -55,6 +65,16 @@ def why_not(folder):
         return "rust/ has not been held against the lab's own scripts as they are now"
     if not _says(folder, "numbers"):
         return "rust/ cannot make out the numbers of these rules"
+    return ""
+
+
+def why_no_shop(folder):
+    """The same for build phases, where the fights can be."""
+    seen = checked().get(MACHINE, {})
+    if seen.get("shop") != (shop_of(folder) or "?"):
+        return "rust/ has not been held against this shop"
+    if seen.get("player") != player():
+        return "rust/ has not been held against the lab's player as he is now"
     return ""
 
 

@@ -116,7 +116,11 @@ class Crew:
         if self.fast:
             say("fights are played by Godot: %s (docs/rust.md)" % self.fast)
         self.fast = not self.fast and not by_scripts
-        self.quick = 0.02  # seconds in rust/ for one of a guess, on one core
+        no_shop = fast.why_no_shop(rules.dir) if self.fast else ""
+        if no_shop:
+            say("build phases are played by Godot: %s (docs/rust.md)" % no_shop)
+        self.lots = [("fight",)] * self.fast + [("run", "settle")] * (self.fast and not no_shop)  # what rust/ does
+        self.quick = {lot: 0.02 for lot in self.lots}  # seconds in rust/ for one of a guess, on one core
         self.godot, self.rules, self.store, self.size, self.say = godot, rules, store, size, say
         self.worker = rules.install()
         texts = {p: bare(p, t) for p, t in scripts().items()}
@@ -171,16 +175,19 @@ class Crew:
         return rows
 
     def _quickly(self, todo, costs, until):
-        """Has rust/ play what fights there are, and takes them off the list. Those it refuses are left for the game. False when
-        `until` came first."""
-        fights = [k for k, j in todo.items() if j["do"] == "fight"]
+        """Has rust/ play what it can, and takes that off the list. What it refuses is left for the game. False when `until` came
+        first."""
+        return all(self._lot(lot, todo, costs, until) for lot in self.lots)
+
+    def _lot(self, lot, todo, costs, until):
+        fights = [k for k, j in todo.items() if j["do"] in lot]
         while fights:
             if until is not None and time.time() >= until:
                 return False
             part, sum_of = [], 0.0
             while fights and (not part or sum_of < LOT * self.size):
                 part.append(fights.pop())
-                sum_of += costs[part[-1]] * self.quick
+                sum_of += costs[part[-1]] * self.quick[lot]
             jobs = {k: todo[k] for k in part}
             name = self._ask(jobs)
             began = time.time()
@@ -190,13 +197,13 @@ class Crew:
             for end in (".out", ".in", ".jobs.json"):
                 drop(name + end)
             self.busy += spent * self.size
-            self.quick += 0.5 * (max(1e-4, spent * self.size / sum(costs[k] for k in part)) - self.quick)
+            self.quick[lot] += 0.5 * (max(1e-4, spent * self.size / max(1e-6, sum(costs[k] for k in part))) - self.quick[lot])
             there = self.store.rows if self.passing is None else self.passing
             for k in part:
                 if k in there:
                     del todo[k]
             if got < len(part):
-                self.say("rust/ left %d of %d fights to Godot" % (len(part) - got, len(part)))
+                self.say("rust/ left %d of %d jobs to Godot" % (len(part) - got, len(part)))
         return True
 
     def _ask(self, jobs):

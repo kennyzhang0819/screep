@@ -1,0 +1,325 @@
+//! sim/rounds.gd: the build phase of a run. The order of the houses, and of every draw, is as it is there: both decide ties.
+use crate::data::{Data, Kind, Role, Who};
+use crate::godot::Rng;
+use serde_json::{json, Value};
+
+/// What is on offer in a slot.
+#[derive(Clone, Copy, Debug)]
+pub struct Offer {
+    pub house: usize, // in Data::pool
+    pub price: i64,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Built {
+    pub plot: usize,
+    pub house: usize,
+    pub level: i64,
+    pub parts: i64,
+    pub paid: i64,
+}
+
+pub struct Run<'a> {
+    pub d: &'a Data,
+    pub who: &'a Who,
+    name: String,
+    pub plots: usize,
+    pub round: i64,
+    pub copper: i64,
+    pub tier: i64,
+    waited: i64,
+    shop: Vec<Option<Offer>>,
+    gifts: Vec<Offer>,
+    /// In the order they were put there, as a dictionary keeps them.
+    pub houses: Vec<Built>,
+    bought: bool,
+    last: Option<usize>,
+    seed: i64,
+    rng: Rng,
+}
+
+/// R.column_of: where units of a kind do most.
+pub fn column_of(d: &Data, who: Option<&Who>, kind: usize) -> i64 {
+    let (cols, rows) = (d.rules.COLS as i64, d.rules.ROWS as i64);
+    let mut s: &Kind = &d.kinds[kind];
+    if let Some(m) = s.mode.as_ref().filter(|m| !s.armed() && s.role != Role::Heal && d.kinds[m.kind].armed()) {
+        s = &d.kinds[m.kind];
+    }
+    let mut col = cols - 2;
+    if s.drones.is_some() {
+        col = 0;
+    } else if s.sight.is_none() && !s.armed() {
+        col = 1;
+    } else if s.sight.is_none() && s.range <= if s.air { 2.0 } else { 3.0 } {
+        col = cols - 1;
+    } else if s.armed() && s.range >= 7.0 {
+        col = 0;
+    }
+    col = (col - (cols - who.map_or(cols * rows, |w| w.plots as i64) / rows)).max(0);
+    if who.is_some_and(|w| w.digs) {
+        col.max(1)
+    } else {
+        col
+    }
+}
+
+impl<'a> Run<'a> {
+    pub fn start(d: &'a Data, name: &str, seed: i64) -> Result<Run<'a>, String> {
+        let who = d.who(name)?;
+        let mut run = Run {
+            d,
+            who,
+            name: name.into(),
+            plots: who.plots,
+            round: 1,
+            copper: 0,
+            tier: 1,
+            waited: 0,
+            shop: vec![],
+            gifts: vec![],
+            houses: vec![],
+            bought: false,
+            last: None,
+            seed,
+            rng: Rng::new(seed as u64),
+        };
+        run.open();
+        Ok(run)
+    }
+
+    fn open(&mut self) {
+        self.copper += self.d.shop.income;
+        self.bought = false;
+        self.stock();
+    }
+
+    // --- the shop ---
+
+    fn draw(&mut self, fits: impl Fn(i64) -> bool, price: i64) -> Offer {
+        let pool: Vec<usize> = (0..self.d.pool.len()).filter(|&h| fits(self.d.pool[h].tier)).collect();
+        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price }
+    }
+
+    fn stock(&mut self) {
+        let (slots, tier, price) = (self.d.shop.slots, self.tier, self.d.shop.price);
+        self.shop.resize(slots.max(self.shop.len()), None);
+        for i in 0..slots {
+            self.shop[i] = Some(self.draw(|t| t <= tier, price));
+        }
+        self.repeat();
+    }
+
+    fn repeat(&mut self) {
+        if let (true, Some(house)) = (self.who.repeats, self.last) {
+            *self.shop.last_mut().unwrap() = Some(Offer { house, price: self.d.shop.price });
+        }
+    }
+
+    pub fn slots(&self) -> usize {
+        self.shop.len() + self.gifts.len()
+    }
+
+    pub fn slot(&self, i: usize) -> Option<Offer> {
+        if i < self.shop.len() {
+            self.shop[i]
+        } else {
+            self.gifts.get(i - self.shop.len()).copied()
+        }
+    }
+
+    pub fn reroll_cost(&self) -> i64 {
+        if self.who.free_rolls && !self.bought {
+            0
+        } else {
+            self.d.shop.reroll
+        }
+    }
+
+    pub fn reroll(&mut self) {
+        if self.copper >= self.reroll_cost() {
+            self.copper -= self.reroll_cost();
+            self.stock();
+        }
+    }
+
+    /// What the next tier costs, if there is one.
+    pub fn tier_cost(&self) -> Option<i64> {
+        self.d.shop.tier_cost.get(&(self.tier + 1)).map(|c| (c - self.waited).max(0))
+    }
+
+    pub fn advance(&mut self) -> bool {
+        match self.tier_cost() {
+            Some(c) if self.copper >= c => {
+                self.copper -= c;
+                self.tier += 1;
+                self.waited = 0;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    // --- houses ---
+
+    pub fn at(&self, plot: usize) -> Option<&Built> {
+        self.houses.iter().find(|h| h.plot == plot)
+    }
+
+    fn place(&self, plot: usize) -> Option<usize> {
+        self.houses.iter().position(|h| h.plot == plot)
+    }
+
+    /// houses[plot] = h: in its place if that plot had one, else as the last.
+    fn put(&mut self, plot: usize, h: Built) {
+        let h = Built { plot, ..h };
+        match self.place(plot) {
+            Some(i) => self.houses[i] = h,
+            None => self.houses.push(h),
+        }
+    }
+
+    fn full(&self) -> bool {
+        self.houses.len() >= self.plots
+    }
+
+    /// The plots of a kind and level, in order.
+    pub fn same(&self, house: usize, level: i64) -> Vec<usize> {
+        let mut out: Vec<usize> = self.houses.iter().filter(|h| h.house == house && h.level == level).map(|h| h.plot).collect();
+        out.sort();
+        out
+    }
+
+    /// bar_buy without a plot: whether what is in a slot can go nowhere for want of room. None if it cannot be bought at all.
+    pub fn no_room(&self, i: usize) -> Option<bool> {
+        let s = self.slot(i).filter(|s| self.copper >= s.price)?;
+        Some(self.full() && self.same(s.house, 1).is_empty())
+    }
+
+    pub fn buy(&mut self, i: usize, plot: usize) -> bool {
+        let Some(s) = self.slot(i).filter(|s| self.copper >= s.price) else { return false };
+        if plot >= self.plots || self.at(plot).is_some() && !self.merges(s.house, 1, plot) {
+            return false;
+        }
+        self.copper -= s.price;
+        if i < self.shop.len() {
+            self.shop[i] = None;
+        } else {
+            self.gifts.remove(i - self.shop.len());
+        }
+        self.last = Some(s.house);
+        self.bought = true;
+        self.repeat();
+        if self.at(plot).is_some() {
+            self.fuse(plot, 1, s.price);
+        } else {
+            self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price });
+        }
+        true
+    }
+
+    /// The free plot for a kind: in position if there is one, else as near to it as can be.
+    pub fn suits(&self, house: usize) -> Option<usize> {
+        let rows = self.d.rules.ROWS as usize;
+        let want = column_of(self.d, Some(self.who), self.d.pool[house].kind);
+        let (mut best, mut least) = (None, 99.0);
+        for i in (0..self.plots).filter(|&i| self.at(i).is_none()) {
+            let far = ((i / rows) as i64 - want).abs() as f64 + ((i % rows) as f64 - 1.5).abs() * 0.1;
+            if far < least {
+                least = far;
+                best = Some(i);
+            }
+        }
+        best
+    }
+
+    pub fn merges(&self, house: usize, level: i64, plot: usize) -> bool {
+        level < self.d.rules.LEVELS as i64 && self.at(plot).is_some_and(|h| h.house == house && h.level == level)
+    }
+
+    fn fuse(&mut self, plot: usize, parts: i64, paid: i64) {
+        let i = self.place(plot).unwrap();
+        let h = &mut self.houses[i];
+        h.parts += parts;
+        h.paid += paid;
+        if h.parts < self.who.merge {
+            return;
+        }
+        h.level += 1;
+        h.parts = 1;
+        let tier = self.d.pool[h.house].tier;
+        if self.who.rewards {
+            let up = (self.d.shop.tier_cost.len() as i64 + 1).min(tier + 1);
+            let gift = self.draw(|t| t == up, 0);
+            self.gifts.push(gift);
+        }
+    }
+
+    pub fn shift(&mut self, from: usize, to: usize) -> bool {
+        let Some(i) = self.place(from) else { return false };
+        if to >= self.plots || from == to {
+            return false;
+        }
+        let h = self.houses[i];
+        if self.merges(h.house, h.level, to) {
+            let parts = h.parts.min(self.who.merge - self.at(to).unwrap().parts);
+            let paid = h.paid * parts / h.parts;
+            self.houses[i].parts -= parts;
+            self.houses[i].paid -= paid;
+            if h.parts == parts {
+                self.houses.remove(i);
+            }
+            self.fuse(to, parts, paid);
+            return true;
+        }
+        self.houses.remove(i);
+        if let Some(o) = self.at(to).copied() {
+            self.put(from, o);
+        }
+        self.put(to, h);
+        true
+    }
+
+    pub fn worth(&self, plot: usize) -> i64 {
+        self.at(plot).map_or(0, |h| h.paid / 2)
+    }
+
+    pub fn sell(&mut self, plot: usize) {
+        if let Some(i) = self.place(plot) {
+            self.copper += self.worth(plot);
+            self.houses.remove(i);
+        }
+    }
+
+    // --- a round ---
+
+    pub fn yard(&self) -> Value {
+        let mut at: Vec<&Built> = self.houses.iter().collect();
+        at.sort_by_key(|h| h.plot);
+        at.iter()
+            .map(|h| {
+                let kind = &self.d.pool[h.house].name;
+                json!({"plot": h.plot, "kind": kind, "makes": kind, "level": h.level, "parts": h.parts})
+            })
+            .collect()
+    }
+
+    pub fn town(&self) -> Value {
+        json!({"v": crate::rules::VERSION as i64, "id": format!("{}-{}", self.seed, self.round), "run": self.seed, "who": self.name, "round": self.round, "wins": 0, "losses": 0, "tier": self.tier,
+            "hero": false, "houses": self.yard()})
+    }
+
+    /// settle(0, against): the fight is over, a draw, and the next round opens.
+    pub fn next(&mut self, against: &Value) -> Result<(), String> {
+        if self.who.steals {
+            if let Some(houses) = against["houses"].as_array().filter(|h| !h.is_empty()) {
+                let h = &houses[self.rng.randi_range(0, houses.len() as i64 - 1) as usize];
+                let house = self.d.house_index(h["kind"].as_str().unwrap_or(""))?;
+                self.gifts = vec![Offer { house, price: 0 }];
+            }
+        }
+        self.round += 1;
+        self.waited += 1;
+        self.open();
+        Ok(())
+    }
+}

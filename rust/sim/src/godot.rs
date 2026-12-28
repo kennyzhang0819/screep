@@ -78,6 +78,21 @@ impl Rng {
         }
         (self.next() | 0x80000001) as f32 * 2f32.powi(-32 - zeros.leading_zeros() as i32)
     }
+    /// Both ends included. Nothing is drawn where there is nothing to choose.
+    pub fn randi_range(&mut self, from: i64, to: i64) -> i64 {
+        if from == to {
+            return from;
+        }
+        let (lo, hi) = (from.min(to), from.max(to));
+        let bound = (hi - lo + 1) as u32;
+        let least = bound.wrapping_neg() % bound;
+        loop {
+            let r = self.next();
+            if r >= least {
+                return lo + (r % bound) as i64;
+            }
+        }
+    }
     pub fn randf_range(&mut self, from: f32, to: f32) -> f32 {
         self.randf() * (to - from) + from
     }

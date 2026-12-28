@@ -9,10 +9,13 @@ use serde_json::{json, Map, Value};
 
 const LOOK: i64 = 2 * R::TICK_HZ; // ticks from one look to the next
 
-/// The answer to a job of the lab: {do: "fight", a, b, seed, key}. An error says why it cannot be played here.
+/// The answer to a job of the lab: {do: "fight", a, b, seed, key}, or one of player.rs. An error says why it cannot be played here.
 pub fn answer(d: &Data, job: &Value) -> Result<Value, String> {
-    if job["do"] != "fight" {
-        return Err(format!("only fights are ported, not {}", job["do"]));
+    match job["do"].as_str() {
+        Some("fight") => {}
+        Some("run") => return crate::player::run(d, job),
+        Some("settle") => return crate::player::settle(d, job),
+        _ => return Err(format!("nobody here knows how to {}", job["do"])),
     }
     play(d, &Town::read(d, &job["a"])?, &Town::read(d, &job["b"])?, seed_of(job)?)
 }

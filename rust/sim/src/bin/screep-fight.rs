@@ -3,6 +3,7 @@
 //!   screep-fight GAME compare JOBS FOLDER          holds them against the traces FOLDER/<line>.bin (tools/rust/trace.gd)
 //!   screep-fight GAME ported                       the houses whose units are ported
 //!   screep-fight GAME scripts                      one word for the scripts of a fight, but for the numbers read from them
+//!   screep-fight GAME shop                         one word for the script of the shop, if it can be played
 //!   screep-fight GAME numbers                      the numbers of the rules that are read from the scripts
 //!   screep-fight port                              which port this was built from
 use screep_sim::{fight, godot, trace, Data};
@@ -54,6 +55,10 @@ fn run(args: &[String]) -> Result<bool, String> {
     let data = Data::open(arg(0)?)?;
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
     match arg(1)? {
+        "shop" => {
+            data.shop_ready()?;
+            println!("{}", screep_sim::rules::shop_script(arg(0)?)?);
+        }
         "numbers" => println!("{}", json!(data.rules.numbers())),
         "ported" => println!("{}", data.ported().join("\n")),
         "fights" => {

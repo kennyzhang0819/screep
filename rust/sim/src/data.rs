@@ -1,6 +1,6 @@
 //! The game's own JSON, read as sim/squad_defs.gd and sim/rounds_defs.gd read it. A unit or commander with anything the rules
 //! here do not know is kept with the reason, and a fight with him is refused: never played without it.
-use crate::rules::{self as R, Rules};
+use crate::rules::{self as R, Rules, Shop};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 
@@ -256,6 +256,11 @@ pub struct House {
 pub struct Who {
     pub plots: usize,
     pub merge: i64, // houses of a level that make one of the next
+    pub steals: bool,
+    pub repeats: bool,
+    pub free_rolls: bool,
+    pub rewards: bool,
+    pub hoard: i64,
     pub line: Option<f64>,
     pub digs: bool,
     pub brood: Option<(f64, f64)>, // units, hp
@@ -271,8 +276,20 @@ pub struct Husks {
     pub light: Option<bool>,
 }
 
+/// A house of the shared pool, for the shop.
+pub struct Pooled {
+    pub name: String,
+    pub tier: i64,
+    pub kind: usize,
+    pub pack: usize, // the number of its faction
+}
+
 pub struct Data {
     pub rules: Rules,
+    pub shop: Shop,
+    /// In the order of the file, which the shop draws by.
+    pub pool: Vec<Pooled>,
+    unready: Option<String>, // why nobody can go shopping here
     pub kinds: Vec<Kind>,
     by_name: HashMap<String, Result<usize, String>>,
     houses: HashMap<String, Result<House, String>>,
@@ -290,8 +307,6 @@ const HOUSE_LOOKS: &[&str] = &["house", "tier", "says"];
 const MAP: &[&str] = &["note", "size", "ground", "pad", "front"]; // the last two are where it is drawn
 const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
-/// Rules of the shop, over before a fight begins.
-const WHO_SHOP: &[&str] = &["steals", "repeats", "free_rolls", "rewards", "hoard"];
 
 const PACKS: &str = "data/squad/packs/";
 
@@ -639,7 +654,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
 
 fn who_of(c: &Dict, r: &Rules) -> Result<Who, String> {
     let mut d = Reader::new(c, "");
-    let mut w = Who { merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.get("digs").is_some(), brood: None, dig_in: None, husks: None };
+    let mut w = Who { steals: d.get("steals").is_some(), repeats: d.get("repeats").is_some(), free_rolls: d.get("free_rolls").is_some(), rewards: d.get("rewards").is_some(), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.get("digs").is_some(), brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("units")?, b.must("hp")?));
         b.done(&[])?;
@@ -658,7 +673,7 @@ fn who_of(c: &Dict, r: &Rules) -> Result<Who, String> {
         w.husks = Some(Husks { time: b.must("time")?, hp: b.must("hp")?, light });
         b.done(&[])?;
     }
-    d.done(&[WHO_LOOKS, WHO_SHOP].concat())?;
+    d.done(WHO_LOOKS)?;
     Ok(w)
 }
 
@@ -794,15 +809,28 @@ impl Data {
         }
         let (kinds, by_name) = kinds_of(&all);
         let mut houses = HashMap::new();
+        let (mut pool, mut packs_of, mut unready) = (vec![], vec![], None);
         for (k, h) in dict(&json("data/rounds/houses.json")?, "houses")? {
             let pack = all.get(k).and_then(|s| s["pack"].as_str()).ok_or_else(|| format!("house of nobody: {k}"))?.to_string();
+            let tier = h["tier"].as_f64().ok_or_else(|| format!("{k} has no tier"))? as i64;
+            let faction = packs_of.iter().position(|p| *p == pack).unwrap_or_else(|| {
+                packs_of.push(pack.clone());
+                packs_of.len() - 1
+            });
             let mut h = Reader::new(dict(h, k)?, "house.");
             let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, pack };
             // A house with something about it that is not known here is as good as none.
             match h.done(HOUSE_LOOKS) {
                 Ok(()) => houses.insert(k.clone(), Ok(house)),
-                Err(why) => houses.insert(k.clone(), Err(why)),
+                Err(why) => {
+                    unready = Some(format!("the house of {k}: {why}"));
+                    houses.insert(k.clone(), Err(why))
+                }
             };
+            match &by_name[k] {
+                Ok(kind) => pool.push(Pooled { name: k.clone(), tier, kind: *kind, pack: faction }),
+                Err(why) => unready = Some(format!("{k}: {why}")),
+            }
         }
         let mut whos = HashMap::new();
         for (k, c) in dict(&json("data/rounds/commanders.json")?, "commanders")? {
@@ -829,7 +857,15 @@ impl Data {
         let line = plan["line"].as_f64().ok_or("the arena has no line")? as i64;
         let place = |k: &str| Some((plan["home"][k][0].as_f64()?, plan["home"][k][1].as_f64()?));
         let (core, gather) = place("core").zip(place("gather")).ok_or("the arena has no home")?;
-        Ok(Data { rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
+        // A fight does without the shop, so one that cannot be read stops only the shopping.
+        let shop = Shop::read(files).unwrap_or_else(|why| {
+            unready = Some(why);
+            Shop::default()
+        });
+        if let Some(t) = (1..2 + shop.tier_cost.len() as i64).find(|t| !pool.iter().any(|h| h.tier == *t)) {
+            unready = Some(format!("nobody is of tier {t}"));
+        }
+        Ok(Data { shop, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
     }
 
     pub fn kind(&self, name: &str) -> Result<usize, String> {
@@ -846,6 +882,15 @@ impl Data {
             Some(Err(why)) => Err(format!("commander {name} is not ported yet: {why}")),
             Some(Ok(w)) => Ok(w),
         }
+    }
+
+    /// Whether the shop can be played: everybody who may be on offer has to be known.
+    pub fn shop_ready(&self) -> Result<(), String> {
+        self.unready.as_ref().map_or(Ok(()), |why| Err(format!("not ported yet, {why}")))
+    }
+
+    pub fn house_index(&self, name: &str) -> Result<usize, String> {
+        self.pool.iter().position(|h| h.name == name).ok_or_else(|| format!("no house of {name}"))
     }
 
     /// The house that sends a kind, if any does.

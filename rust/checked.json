@@ -2,7 +2,9 @@
 	"Linux x86_64 glibc 2.39": {
 		"fights": 116,
 		"lab": "5761e94e92716afd5c0020bda3e1ddc7873a645e6f7c6320679df4865846ceb9",
-		"port": "7ad294296c7efaf0",
-		"scripts": "4284ba3c2001f88897d025cc1142bc48"
+		"player": "4a6c28c42fb6b729769c469bf9f0ae8ad5ab98503c4e278a347503a55c457fc4",
+		"port": "438f58b154105163",
+		"scripts": "4284ba3c2001f88897d025cc1142bc48",
+		"shop": "e3391e8979e38b9580c2f268e85ad6fa"
 	}
 }

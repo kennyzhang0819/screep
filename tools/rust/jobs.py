@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fights for holding rust/ against the game (docs/rust.md): random towns of the units and commanders that are ported, from one house
-to a full yard. jobs.py HOW_MANY SEED > jobs.jsonl; the ported houses are read from standard input, one to a line."""
+to a full yard. jobs.py HOW_MANY SEED > jobs.jsonl; the ported houses are read from standard input, one to a line. With `shop` behind
+the seed: players of the lab with random plans, who go shopping, and towns they lay out."""
 import json, random, sys
 
 WHO = {"lab_plain": 16, "night_agent": 16, "copyvine": 16, "grease_monk": 16, "architect": 16, "mole": 16, "duplicator": 12, "iron_sergeant": 16, "brood_matron": 16,
@@ -21,8 +22,28 @@ def town(rng, who, kinds, n, levels, i):
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
 
+def plan(rng, who, kinds):
+    some = lambda part: rng.sample(kinds, rng.randint(0, int(len(kinds) * part)))
+    return {"who": who, "worth": {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}, "path": {}, "tiers": [rng.randint(1, 9), rng.randint(1, 14)] if rng.random() < 0.9 else [99, 99],
+            "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
+            "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 3) for k in some(0.3)}}
+
+
+def shopping(rng, kinds, i):
+    who = list(WHO)[i % len(WHO)]
+    if i % 5 == 4:
+        # As few of a kind as a player who merges all he can would leave: one that is about to merge is put on the other.
+        return {"do": "settle", "key": str(i), "town": town(rng, who, kinds, rng.randint(1, 12), [1, 1, 2, 3], i), "plan": plan(rng, rng.choice(list(WHO)), kinds) if i % 2 else {"worth": {}, "order": 1.0, "column": {}}}
+    foes = [town(rng, "lab_plain", kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
+    return dict({"do": "run", "key": str(i), "plan": plan(rng, who, kinds), "seed": rng.randint(0, 2 ** 40), "rounds": sorted(rng.sample(range(1, 16), rng.randint(1, 6)))}, **({"foes": foes} if rng.random() < 0.7 else {}))
+
+
 def main():
     kinds, rng = sys.stdin.read().split(), random.Random(int(sys.argv[2]))
+    if "shop" in sys.argv:
+        for i in range(int(sys.argv[1])):
+            print(json.dumps(shopping(rng, kinds, i)))
+        return
     pile = []
     for i in range(int(sys.argv[1])):
         n = rng.choice([1, 2, 3, 4, 5, 6, 8, 16] if i % 4 else [1, 2, 3])
