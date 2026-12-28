@@ -1,27 +1,25 @@
-"""The arenas of a round: pictures of one and the same ground. The nave is laid from the pieces of a squad run's
-rooms (art/rich/fx/deck_*); the clearings in a wood (WOODS) share its brushes, but are built of their own things.
+"""The arenas of a round: pictures of one and the same ground. The three clearings in a wood (WOODS) are painted here;
+arena_basalt.py, arena_geode.py and arena_strand.py paint the other three on ground with heights (relief.py).
 Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png, what goes on beyond it for ever, arena_<name>_far.png,
 and data/missions/maps/arena.json)
 
 Only the looks differ. Floors stay dark and pale of colour so that units stand out; what is bright is round them. See docs/missions/maps.md. Distances are in tiles or in art pixels, 16 to a tile.
 """
-import json, math, os, sys
+import importlib, json, math, os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FX = os.path.join(ROOT, "art", "rich", "fx")
 N = 16
 W, H = 54, 19  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
 FRONT = 24  # tiles from either end to the front of that side's plots, where its line is: EDGE + COLS * PLOT in sim/rounds_defs.gd
 PAD = 16  # and of surroundings on every side
-TALL = 72  # art pixels the back wall is high
-BAY = 4 * N  # from one pillar of it to the next
 # What is far from the land repeats, picture and all beyond it alike, so that one goes over into the other.
 GAP = (47, 25)  # art pixels from one tree of a wood to the next
-TREES = (24, 32)  # trees after which a wood repeats; an even number of rows
-HULL = (64, 48)  # tiles after which the hull repeats
+TREES = (24, 32)  # trees after which a wood repeats, an even number of rows; GAP times TREES is the size of every tile, as in relief.py
 SHADE = 0.3  # how much light the trees get there
 
 
@@ -34,12 +32,13 @@ def ramp(s):
 
 
 THEMES = {
-    "nave": dict(void="100e0d", floor="423c36", text="f2ede6", wall=ramp("1a1614 37302b 544b43 6f6459 93867a c0b3a3"),
-                 gold=ramp("4e3018 87581f c08a32 ecc868"), glow=rgb("ff9a3c"), glass=ramp("7a1f1c b5381f e07a2a f5c35a 8c2a3a"), cloth=ramp("3d1013 701a1d 9c2a28 c9483a"), seal=0),
     "grove": dict(void="0a100b", floor="3d382b", text="e6f0dc", wall=ramp("15130e 2e2a20 4a4434 6b634c 8f876a b9b393"),
-                  gold=ramp("3c3a1c 6d6a2c a5a04a dcd98a"), glow=rgb("d8f08a"), glass=ramp("173d2c 23603e 3a8a4e 7cc05e 1d4a4a"), cloth=ramp("12301f 1d5233 2f7a48 5fae62"), seal=0),
+                  gold=ramp("3c3a1c 6d6a2c a5a04a dcd98a"), glow=rgb("d8f08a"), glass=ramp("173d2c 23603e 3a8a4e 7cc05e 1d4a4a")),
     "snow": dict(void="0b1018"),
     "autumn": dict(void="120c0a"),
+    "geode": dict(void="0d0914"),
+    "basalt": dict(void="0e0b0c"),
+    "strand": dict(void="07141a"),
 }
 
 # The clearings in a wood. `rim` creeps in over the earth from the edges; `heart` is what lies in the middle and `mark`
@@ -66,12 +65,14 @@ class Arena:
         self.yy, self.xx = np.mgrid[0:self.h, 0:self.w]
         self.x0, self.x1 = (PAD + 1) * N, (PAD + W - 1) * N  # the floor
         self.y0, self.y1 = (PAD + 1) * N, (PAD + H - 1) * N
+        self.front = (PAD + FRONT) * N  # where the line of the left side is
         self.cx, self.cy = self.w // 2, (self.y0 + self.y1) // 2
         self.floor = (self.xx >= self.x0) & (self.xx < self.x1) & (self.yy >= self.y0) & (self.yy < self.y1)
         self.void = rgb(t["void"])
         self.wood = WOODS.get(name)
         self.img = np.zeros((self.h, self.w, 3)) + self.void
         self.wild = np.random.default_rng(self.rng.bit_generator.seed_seq.entropy + 1000)  # for what repeats
+        self.keep = np.zeros((0, 3))  # colours of small things, which the picture's 256 must have
         self.sheets = {}
         self.info = json.load(open(os.path.join(FX, "icons.json")))
 
@@ -133,288 +134,6 @@ class Arena:
             m &= on[part]
         self.img[part][m] = self.img[part][m] * (1 - a) + np.asarray(col) * a
 
-    def ring(self, x, y, r, col, a=1.0, wide=1.0):
-        d = np.hypot(self.xx + 0.5 - x, self.yy + 0.5 - y)
-        self.tint((np.abs(d - r) < wide / 2 + 0.2) & self.floor, col, a)
-
-    # --- what all have ---
-
-    def plates(self):
-        """The floor of a squad run, the same from both sides."""
-        t = self.t
-        base = rgb(t["floor"])
-        laid = [0, 0, 0, 10, 10, 10, 11, 11, 11, 1, 3, 3, 4, 7]
-        few = [0, 0, 7, 7, 0, 7, 1, 6, 2, 3, 4, 5]
-        cols = (W - 2) // 2
-        for by in range((H - 2 + 1) // 2):
-            for half in range((cols + 1) // 2):
-                how = int(self.rng.integers(0, 20))
-                parts = [(0, 0, 2, 2)]
-                if by * 2 + 2 > H - 2:
-                    parts = [(0, 0, 2, 1)]
-                elif how >= 17:
-                    parts = [(0, 0, 1, 1), (1, 0, 1, 1), (0, 1, 1, 1), (1, 1, 1, 1)]
-                elif how >= 14:
-                    parts = [(0, 0, 1, 2), (1, 0, 1, 2)]
-                elif how >= 10:
-                    parts = [(0, 0, 2, 1), (0, 1, 2, 1)]
-                for x, y, w, h in parts:
-                    kind = {(2, 2): "big", (2, 1): "wide", (1, 2): "tall", (1, 1): "small"}[(w, h)]
-                    pick = laid if kind == "big" else few
-                    v = pick[self.rng.integers(0, len(pick))]
-                    mark = kind == "big" and self.rng.random() < 0.08
-                    m = int(self.rng.integers(0, 6))
-                    tone = 1.0 + self.rng.choice([-0.05, -0.025, 0.0, 0.0, 0.03])
-                    for bx in {half, cols - 1 - half}:
-                        px, py = self.x0 + (bx * 2 + (x if bx == half else 2 - w - x)) * N, self.y0 + (by * 2 + y) * N
-                        self.rect(px, py, w * N, h * N, base * tone)
-                        if mark:
-                            self.lay("deck_seal", "mark", m, px, py, 32, 32)
-                        else:
-                            self.lay("deck_slab", kind, v, px, py, w * N, h * N)
-
-    def inlay(self):
-        """Brass let into the floor: the line nobody sets up beyond, for each side, and the seal in the middle."""
-        g = self.t["gold"]
-        line = (PAD + FRONT) * N
-        for x in (line, self.w - 1 - line):
-            for dx, col, a in ((-3, g[0], 0.5), (-2, g[1], 0.7), (2, g[1], 0.7), (3, g[0], 0.5)):
-                self.rect(x + dx, self.y0 + 5, 1, self.y1 - self.y0 - 10, col, a)
-            for y in range(self.y0 + 12, self.y1 - 8, 16):
-                for q in range(3):
-                    self.rect(x - q, y - 2 + q, 1 + 2 * q if q else 1, 1, g[2], 0.55)
-                    self.rect(x - q, y + 2 - q, 1 + 2 * q if q else 1, 1, g[2], 0.55)
-        self.disc(self.cx, self.cy, 50, rgb(self.t["floor"]) * 0.9)
-        for r, col in ((51, self.t["wall"][0]), (49, g[1]), (47, self.t["wall"][0])):
-            self.ring(self.cx, self.cy, r, col, 0.8)
-        self.lay("deck_seal", "seal", self.t["seal"], self.cx - 48, self.cy - 48, k=1.0)
-
-    def arch(self, cx, foot, half, high):
-        """A pointed arch: its mask, `foot` the row under it."""
-        dx = np.abs(self.xx + 0.5 - cx)
-        spring = foot - high + half * math.sqrt(3)
-        round_ = np.hypot(dx + half, self.yy + 0.5 - spring) <= 2 * half
-        return (dx <= half) & (self.yy < foot) & ((self.yy + 0.5 >= spring) | round_)
-
-    def wall(self):
-        """The back wall: courses, pillars with torches, and a window, a banner or a niche in every bay."""
-        w, g = self.t["wall"], self.t["gold"]
-        top, foot = self.y0 - TALL, self.y0
-        lo, hi = self.x0 - N, self.x1 + N
-        for y in range(top, foot):
-            d = y - top
-            row = (d - 9) // 7
-            x = np.arange(lo, hi)
-            if d in (0, 8):
-                line = np.tile(w[0], (hi - lo, 1))
-            elif d < 5:
-                line = np.tile(w[[0, 4, 5, 4, 3][d]], (hi - lo, 1))
-            elif d < 8:
-                line = np.where(((x // 2) % 2 == 0)[:, None], g[2], g[1]) if d == 6 else np.tile(w[1], (hi - lo, 1))
-            elif d >= TALL - 9:
-                line = np.tile([w[0], w[4], w[3], w[2], w[2], w[2], w[1], w[1], w[0]][d - TALL + 9], (hi - lo, 1))
-            else:
-                seam = ((d - 9) % 7 == 6) | ((x + row * 9) % 18 == 0)
-                shade = np.array([1.0, 0.94, 1.05, 0.97])[((x + row * 9) // 18 * 7 + row * 5) % 4]
-                line = np.where(seam[:, None], w[0] * 1.25, w[1] * shade[:, None] * (1.12 - 0.25 * d / TALL))
-            self.img[y, lo:hi] = line
-        bays = (self.x1 - self.x0) // BAY
-        for b in range(bays):
-            mid = self.x0 + b * BAY + BAY // 2
-            what = abs(b - bays // 2)
-            if what == 0:
-                self.rose(mid, foot)
-            elif what % 2 == 1:
-                self.window(mid, foot - 13, 13, 46)
-            else:
-                self.niche(mid, foot)
-        for b in range(bays + 1):
-            self.pillar(self.x0 + b * BAY, top, foot)
-
-    def pillar(self, x, top, foot):
-        w, g = self.t["wall"], self.t["gold"]
-        for i, c in enumerate((0, 3, 4, 5, 4, 3, 3, 2, 2, 1, 0)):
-            self.rect(x - 5 + i, top + 6, 1, foot - top - 6, w[c])
-        for y, wide, c in ((top + 4, 8, 0), (top + 5, 8, 5), (top + 6, 8, 4), (top + 7, 7, 2), (top + 8, 6, 0), (foot - 12, 7, 0), (foot - 11, 8, 5), (foot - 10, 8, 4), (foot - 9, 8, 3), (foot - 4, 8, 2), (foot - 1, 8, 0)):
-            self.rect(x - wide, y, wide * 2 + 1, 1, w[c])
-        self.rect(x - 8, foot - 8, 17, 4, w[3])
-        self.rect(x - 8, foot - 3, 17, 2, w[1])
-        self.torch(x, top + 31)
-
-    def torch(self, x, y):
-        g, glow = self.t["gold"], self.t["glow"]
-        for r, a in ((15, 0.07), (10, 0.1), (6, 0.16)):
-            self.disc(x, y - 3, r, glow, a)
-        self.rect(x - 3, y + 1, 7, 1, g[3])
-        self.rect(x - 2, y + 2, 5, 2, g[1])
-        self.rect(x - 1, y + 4, 3, 4, g[0])
-        for dy, half in ((0, 2), (-1, 2), (-2, 2), (-3, 1), (-4, 1), (-5, 0), (-6, 0)):
-            self.rect(x - half, y + dy, half * 2 + 1, 1, glow)
-        for dy, half in ((0, 1), (-1, 1), (-2, 0), (-3, 0)):
-            self.rect(x - half, y + dy, half * 2 + 1, 1, glow * 0.35 + 255 * 0.65)
-
-    def panes(self, mask, cx, foot, size=6):
-        """Stained glass in `mask`: small panes in the theme's colours between lead lines, brighter up high."""
-        glass = self.t["glass"]
-        u, v = np.floor((np.abs(self.xx - cx)) / size).astype(int), np.floor((foot - self.yy) / size).astype(int)
-        pick = (u * 5 + v * 3 + (u * v) % 4) % len(glass)
-        lead = ((np.abs(self.xx - cx) % size) < 1) | (((foot - self.yy) % size) < 1)
-        col = np.array(glass)[pick]
-        self.img[mask] = np.where(lead[..., None], self.t["wall"][0], col * (0.8 + 0.35 * ((foot - self.yy) / 60.0).clip(0, 1))[..., None])[mask]
-
-    def window(self, cx, foot, half, high):
-        w = self.t["wall"]
-        self.img[self.arch(cx, foot + 1, half + 4, high + 7)] = w[0]
-        self.img[self.arch(cx, foot, half + 3, high + 5)] = w[4]
-        self.img[self.arch(cx, foot, half + 2, high + 3)] = w[2]
-        self.img[self.arch(cx, foot, half + 1, high + 1)] = w[0]
-        self.panes(self.arch(cx, foot, half, high), cx, foot)
-        self.rect(cx - half - 5, foot, half * 2 + 10, 2, w[5])
-        self.rect(cx - half - 5, foot + 2, half * 2 + 10, 1, w[2])
-        self.rect(cx - half - 4, foot + 3, half * 2 + 8, 1, w[0])
-        self.beam(cx, half)
-
-    def beam(self, cx, half):
-        """What falls through a window onto the floor, in two flat steps."""
-        for wide, long, a in ((half + 5, 58, 0.05), (half, 44, 0.07)):
-            d = self.yy - self.y0
-            m = (d >= 0) & (d < long) & (np.abs(self.xx - cx + 0 * d) < wide - 0 * d + d * 0.12)
-            self.tint(m & self.floor, self.t["glass"][3], a)
-
-    def rose(self, cx, foot):
-        """The bay in the middle: a round window over a closed gate."""
-        w, g = self.t["wall"], self.t["gold"]
-        cy = foot - 46
-        for r, c in ((21, w[0]), (20, w[5]), (19, w[3]), (17, w[0])):
-            self.disc(cx, cy, r, c)
-        d, a = np.hypot(self.xx - cx, self.yy - cy), np.arctan2(self.yy - cy, self.xx - cx)
-        petal = np.floor((a / math.pi + 1) * 8).astype(int) % 16
-        glass = np.array(self.t["glass"])[(petal % 2 * 2 + (d > 9) * 1) % 5]
-        lead = (np.abs(((a / math.pi + 1) * 8) % 1.0 - 0.5) > 0.42) | (np.abs(d - 9.5) < 0.8)
-        m = d < 16
-        self.img[m] = np.where(lead[..., None], w[0], glass)[m]
-        self.disc(cx, cy, 4, w[0])
-        self.disc(cx, cy, 3, g[2])
-        self.disc(cx - 1, cy - 1, 1, g[3])
-        self.img[self.arch(cx, foot, 12, 22)] = w[0]
-        self.img[self.arch(cx, foot, 11, 20)] = w[4]
-        gate = self.arch(cx, foot, 9, 17)
-        self.img[gate] = w[0] * 0.7
-        self.tint(gate & ((self.xx - cx) % 4 == 0), w[3], 1.0)
-        self.tint(gate & ((foot - self.yy) % 6 == 0), g[1], 1.0)
-        self.beam(cx, 14)
-
-    def niche(self, cx, foot):
-        """A long banner between two slits."""
-        w, c, g = self.t["wall"], self.t["cloth"], self.t["gold"]
-        top = foot - 58
-        for x in (cx - 20, cx + 20):
-            self.img[self.arch(x, foot - 16, 4, 26)] = w[3]
-            self.img[self.arch(x, foot - 16, 3, 24)] = w[0] * 0.8
-        self.rect(cx - 13, top - 1, 27, 1, w[0])
-        self.rect(cx - 13, top, 27, 2, g[2])
-        self.rect(cx - 13, top + 2, 27, 1, g[0])
-        for dx in range(-10, 11):
-            end = 40 + (4 if abs(dx) > 6 else 0) - (0 if abs(dx) > 3 else 4 - abs(dx))
-            fold = [2, 2, 3, 2, 1, 1, 2][(dx + 10) % 7]
-            self.rect(cx + dx, top + 3, 1, end, c[fold] if abs(dx) < 10 else c[0])
-            if 7 <= abs(dx) <= 8:
-                self.rect(cx + dx, top + 3, 1, end - 1, g[1])
-            self.rect(cx + dx, top + 3 + end, 1, 1, g[2] if abs(dx) < 10 else w[0])
-        self.emblem(cx, top + 21)
-
-    def emblem(self, x, y):
-        g = self.t["gold"][3]
-        shape = ["...#...", "...#...", ".#####.", "...#...", "...#...", "..###..", "...#..."]
-        for r, row in enumerate(shape):
-            for q, ch in enumerate(row):
-                if ch == "#":
-                    self.rect(x - 7 + q * 2, y - 7 + r * 2, 2, 2, g)
-
-    def sides(self):
-        """The walls to the left and right seen from above, a gate in the middle of each, and the parapet toward us."""
-        w, g = self.t["wall"], self.t["gold"]
-        across = [w[0], w[3], w[4], w[4], w[3], w[2], w[2], w[2], w[2], w[2], w[1], w[0], g[1], g[2], g[1], w[0]]
-        for i, c in enumerate(across):
-            for x in (self.x0 - N + i, self.x1 + N - 1 - i):
-                self.rect(x, self.y0, 1, self.y1 - self.y0 + 8, c)
-        for y in range(self.y0 + 8, self.y1, 24):
-            for x in (self.x0 - N + 1, self.x1 + 5):
-                self.rect(x, y, 10, 1, w[0])
-                self.rect(x, y + 1, 10, 1, w[4])
-        for left in (True, False):
-            x = self.x0 - N if left else self.x1
-            self.rect(x, self.cy - 26, N, 52, w[0])
-            self.rect(x + 1, self.cy - 25, N - 2, 50, w[3])
-            self.rect(x + 1, self.cy - 25, N - 2, 1, w[5])
-            self.rect(x, self.cy - 20, N, 40, w[0] * 0.75)
-            for y in range(self.cy - 18, self.cy + 18, 6):
-                self.rect(x + 1, y, N - 2, 1, g[1])
-        # The parapet, and the side of the deck under it.
-        foot = self.y1
-        lo, hi = self.x0 - N, self.x1 + N
-        xs = np.arange(lo, hi)
-        dash = np.where(((xs // 2) % 2 == 0)[:, None], g[2], g[1])
-        for d, c in enumerate((w[0], w[5], w[4], w[3], None, w[0], w[2], w[2], w[1], w[1], w[0])):
-            self.img[foot + d, lo:hi] = dash if c is None else c
-        for d in range(11, 58):
-            k = max(0.0, 1.0 - max(0, d // 4 * 4 - 16) / 40.0)
-            seam = (d % 8 == 2) | ((xs + d // 8 * 11) % 22 == 0)
-            col = np.where(seam[:, None], w[0] * 0.8, w[1] * 0.72)
-            self.img[foot + d, lo:hi] = self.img[foot + d, lo:hi] * (1 - k) + col * k
-        for x in range(lo + 8, hi, 32):
-            for i, c in enumerate((0, 3, 4, 3, 2, 2, 1, 0)):
-                for d in range(11, 34):
-                    self.rect(x - 4 + i, foot + d, 1, 1, w[c] * 0.8)
-            self.rect(x + 13, foot + 16, 6, 9, w[0])
-            self.rect(x + 14, foot + 18, 4, 7, self.t["glow"] * 0.55)
-            self.rect(x + 15, foot + 20, 2, 5, self.t["glow"])
-        for x in (self.x0 - N // 2, self.x1 + N // 2):
-            for y in (self.y0 - 4, self.y1 + 2):
-                self.post(x, y, 11)
-
-    def post(self, x, y, r):
-        w, g = self.t["wall"], self.t["gold"]
-        self.rect(x - r, y - r, r * 2, r * 2, w[0])
-        self.rect(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, w[3])
-        self.rect(x - r + 1, y - r + 1, r * 2 - 2, 1, w[5])
-        self.rect(x - r + 1, y - r + 1, 1, r * 2 - 2, w[5])
-        self.rect(x - r + 4, y - r + 4, r * 2 - 8, r * 2 - 8, w[1])
-        self.disc(x - 0.5, y - 0.5, r - 6, g[1])
-        self.disc(x - 0.5, y - 0.5, r - 7, g[2])
-        self.disc(x - 1.5, y - 1.5, 1, g[3])
-
-    def shades(self):
-        """Dark along the foot of the walls, and a little toward the corners."""
-        d = self.yy - self.y0
-        for k, a in ((3, 0.4), (6, 0.2), (10, 0.12)):
-            self.tint(self.floor & (d < k), rgb("000000"), a)
-        for k, a in ((3, 0.3), (6, 0.14)):
-            self.tint(self.floor & (self.xx - self.x0 < k), rgb("000000"), a)
-            self.tint(self.floor & (self.x1 - self.xx <= k - 1), rgb("000000"), a)
-        far = np.hypot((self.xx - self.cx) / (self.x1 - self.cx), (self.yy - self.cy) / (self.y1 - self.cy))
-        dither = (self.xx + self.yy) % 2 == 0
-        self.tint(self.floor & (far > 1.12), rgb("000000"), 0.08)
-        self.tint(self.floor & (far > 1.02) & dither, rgb("000000"), 0.06)
-        # Nobody walks on the four corner cells: a brazier stands there.
-        for x in (self.x0 + 8, self.x1 - 8):
-            for y in (self.y0 + 8, self.y1 - 8):
-                self.brazier(x, y)
-
-    def brazier(self, x, y):
-        w, g, glow = self.t["wall"], self.t["gold"], self.t["glow"]
-        for r, a in ((26, 0.06), (18, 0.08), (12, 0.1)):
-            self.disc(x, y - 3, r, glow, a, self.floor)
-        self.disc(x, y + 1, 8, w[0])
-        self.disc(x, y, 7, w[4])
-        self.disc(x, y, 6, g[1])
-        self.disc(x, y, 5, w[0])
-        self.disc(x, y, 4, glow * 0.75)
-        self.disc(x, y - 1, 3, glow)
-        self.disc(x, y - 1, 1.5, glow * 0.35 + 255 * 0.65)
-
-    # --- what each has ---
-
     def leaves(self, x, y, r, cols, dark):
         """A clump of leaves: many small discs, lit from above on the left."""
         for q in range(int(r * 2.2)):
@@ -425,48 +144,6 @@ class Arena:
             s = 2 + self.rng.random() * 1.6
             self.disc(px + 1, py + 1, s, dark)
             self.disc(px, py, s, cols[i])
-
-    def hull(self):
-        """A squad run's hull round about, darker with distance, and then the same for ever."""
-        plan = self.wild.integers(0, 6, HULL[::-1])
-        bright = ndi.gaussian_filter(self.wild.standard_normal(HULL[::-1]), 2.5, mode="wrap")
-        bright = np.digitize(bright / bright.std(), (-0.6, 0.6)) * 0.14 + 0.26  # broad patches, some darker than others
-        lights = self.wild.random(HULL[::-1]) < 0.012
-        near = self.void + (self.t["wall"][3] - self.void) * 0.2
-        self.far = np.zeros_like(self.img) + self.void
-        for land in (False, True):
-            kept = self.img
-            if not land:
-                self.img = self.far
-            for ty in range(self.h // N):
-                for tx in range(self.w // N):
-                    f = max(PAD - tx, tx - PAD - W + 1, PAD - ty, ty - PAD - H + 1, 0) if land else 99
-                    r = int(self.rng.integers(0, 6)) if f <= 9 else 0
-                    cell = (ty % HULL[1], tx % HULL[0])
-                    if f > 5:
-                        r = int(plan[cell])
-                    k = max(bright[cell], (1.0 - min(f, 10) / 10.0) ** 2)
-                    x, y = tx * N, ty * N
-                    self.rect(x, y, N, N, self.void + (near - self.void) * k * (0.8 + 0.2 * (r % 3)))
-                    self.lay("deck_wall", "sky", [0, 0, 0, 1, 2, 3][r], x, y, k=0.8 if f < 6 else 0.65)
-                    if f > 5 and lights[cell]:
-                        self.rect(x + 6, y + 6, 4, 4, self.void * 0.6)
-                        self.rect(x + 7, y + 7, 2, 2, self.void + (self.t["glow"] - self.void) * 0.45)
-            self.img = kept
-
-    def nave(self):
-        """A runner of worn red cloth from gate to gate."""
-        c, g = self.t["cloth"], self.t["gold"]
-        y = self.cy
-        on = self.floor & (np.abs(self.yy + 0.5 - y) < 15) & (np.hypot(self.xx - self.cx, self.yy - y) > 53)
-        self.tint(on, c[1], 0.42)
-        self.tint(on & ((self.xx + self.yy) % 8 == 0) & ((self.xx - self.yy) % 8 == 0), c[3], 0.35)
-        for d, col, a in ((14.5, c[0], 0.6), (12.5, g[1], 0.5), (11.5, g[0], 0.4)):
-            self.tint(on & (np.abs(np.abs(self.yy + 0.5 - y) - d) < 0.6), col, a)
-        for i in range(70):  # worn through
-            x, dy = self.rng.integers(self.x0, self.x1), self.rng.integers(-14, 14)
-            if on[y + dy, x]:
-                self.disc(x, y + dy, self.rng.integers(1, 4), rgb(self.t["floor"]) * 0.95, 0.55, on)
 
     # --- the clearings ---
 
@@ -492,7 +169,7 @@ class Arena:
         getattr(self, k["litter"])(green)
         getattr(self, k["heart"])()
         # The line nobody sets up beyond, for each side.
-        for x in self.both((PAD + FRONT) * N):
+        for x in self.both(self.front):
             for y in range(self.y0 + 14, self.y1 - 6, 14):
                 px = x + int(self.rng.integers(-2, 3))
                 if math.hypot(px - self.cx, y - self.cy) >= 62:  # what is in the middle is there
@@ -817,15 +494,24 @@ class Arena:
             self.stone(x, self.y1 - 9, 9)
 
     def paint(self):
-        steps = {
-            "nave": ("hull", "plates", "nave", "inlay", "wall", "sides", "shades"),
-        }
-        for step in ("clearing", "around") if self.wood else steps[self.name]:
-            getattr(self, step)()
+        if self.wood:
+            self.clearing()
+            self.around()
+        else:
+            importlib.import_module("arena_" + self.name).paint(self)
         # Both in one, so that they get the same colours.
-        w, h = (TREES[0] * GAP[0], TREES[1] * GAP[1]) if self.wood else (HULL[0] * N, HULL[1] * N)
-        out = np.clip(np.round(np.concatenate((self.img, self.far))), 0, 255).astype(np.uint8)
-        out = Image.fromarray(out).quantize(256, dither=Image.Dither.NONE)
+        w, h = TREES[0] * GAP[0], TREES[1] * GAP[1]
+        out = np.clip(np.round(np.concatenate((self.img, np.pad(self.far, ((0, 0), (0, self.w - self.far.shape[1]), (0, 0)))))), 0, 255).astype(np.uint8)
+        out, keep = Image.fromarray(out), np.round(self.keep).astype(np.uint8)
+        if len(keep):
+            flat = np.asarray(out).reshape(-1, 3)
+            strong = flat[np.ptp(flat, axis=1) > 80]  # few, but the eye goes to them: they count for more
+            some = np.concatenate((flat[::3], np.repeat(strong, max(1, len(flat) // 8 // max(1, len(strong))), axis=0)))
+            pal = Image.new("P", (1, 1))
+            pal.putpalette(Image.fromarray(some[:len(some) // 256 * 256].reshape(-1, 256, 3)).quantize(256 - len(keep)).getpalette()[:3 * (256 - len(keep))] + keep.ravel().tolist())
+            out = out.quantize(palette=pal, dither=Image.Dither.NONE)
+        else:
+            out = out.quantize(256, dither=Image.Dither.NONE)
         path = os.path.join(ROOT, "art", "rich", "maps", "arena_%s%s.png")
         out.crop((0, 0, self.w, self.h)).save(path % (self.name, ""), optimize=True)
         out.crop((0, self.h, w, self.h + h)).save(path % (self.name, "_far"), optimize=True)
