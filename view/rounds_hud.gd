@@ -336,7 +336,7 @@ func _draw_losses(s, at: Vector2, way: float) -> void:
 		var box := Rect2(at.x if way > 0.0 else at.x - SLEEPER, at.y - SLEEPER / 2.0, SLEEPER, SLEEPER)
 		var up: bool = i >= s.asleep.size()
 		Ui.slot(ui, box, DAY if up and fmod(v._time, 0.3) < 0.15 else Ui.INK, Ui.CARD)
-		face(ui, sleepers[i].kind, box.grow(-Ui.P), Color.WHITE if up else Color(0.42, 0.4, 0.5))
+		face(ui, sleepers[i].kind, box.grow(-Ui.P), Color.WHITE if up else Color(0.66, 0.62, 0.72))
 		_note(box, D.UNITS[sleepers[i].kind].name, Words.about(sleepers[i].kind))
 		at.x += way * (SLEEPER + 4.0)
 

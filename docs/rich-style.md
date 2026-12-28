@@ -45,8 +45,8 @@ A face that is slightly wrong is the first thing anyone sees. The rules are lear
   - one eye with a pupil under a brow: wolves, bears, rhinos, mammoths, quillbacks, snappers (a hooked beak), bats (tall ears, a snub nose, needles), the lion (its mane right round to the chin), eagle, dragon, Devourer
   - a bank of eyes over tusks: toads
   - a round lamp of an eye and no pupil: bees, wasps, moths, the Flesh Tailor's lens
-  - embers with no pupil, under a shell or a brow: burrowers, nests (three over a long snout), the Sporecap, the Brood Matron
-  - a coal in a bare skull: the Titan, the Plague Grub
+  - embers with no pupil, under a shell or a brow: burrowers, nests (three over a long snout), the Sporecap, the Brood Matron, the Titan (a boar-ape under a lintel of stone)
+  - a coal in a bare skull: the Plague Grub
 - **Plants have no face.** Each has one light instead: a seam of sap, the heart of a flower, a lantern.
 - **Zombies** share the white eye with a red pupil, so a crowd reads as one enemy. The Hulk keeps its grin (from the side), the Seer its great eye, the Ghoul its bare skull.
 - **Specials and machines** have a gem, a lens, a slit or a lamp. The scapegoat is an animal and keeps its eye.
@@ -80,6 +80,7 @@ For all of them:
 | `machines.py` | tanks, dreadnoughts, trikes, hover guns, the war engine, dropships |
 | `structures.py` | turrets, stone, the hive (a living crystal) and its shot, the three zombie looks, the brute |
 | `beasts.py`, `plants.py` | their packs |
+| `beast_titan.py` | the Titan, drawn at the size he has in the game: parts drawn once and stamped, so that only the pose changes. Its brushes for angular pieces (slabs, tufts, cracks) are in `beast_titan_brush.py` |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
 | `missions.py` | what only missions need: bases, the Lantern, beacons, pods, the Bell and the Gravemaw |
 | `missions_more.py` | three of the great halls, the icons of rolls, and the lamps by the stairs |
