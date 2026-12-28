@@ -2,12 +2,13 @@ extends RefCounted
 ## The words a player reads about units, with their numbers filled in from the stats (docs/squad.md, Words).
 
 const D := preload("res://sim/squad_defs.gd")
+const Auto := preload("res://sim/mission_auto.gd")
 
-## The commander on screen, for his own words: `says` (kind -> sentence), `calls` (ability -> name) and `bark`.
+## The commander on screen, for his own words: `says` (kind -> sentence), `calls` (ability -> name).
 static var who := {}
 
 ## Rule numbers a text can name as `{game:...}`.
-const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY}
+const GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "hop": Auto.HOP_AT}
 
 ## What players see each ability called; the ids in the data are only for the code.
 static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
@@ -48,12 +49,14 @@ static var ABILITY := _with("text", {
 	"shade": "Teleports to its shade after {time} s. {reach} range.",
 	"nova_ball": "{dmg} damage within {radius} tiles. {reach} range.",
 	"lift": "Lifts an enemy for up to {time} s. Channeled.",
-	"align": "+{more%} damage vs heavy for {time} s.",
+	"align": "+{more%} damage vs armored for {time} s.",
 	"stasis": "Trap: freezes enemies within {radius} tiles for {time} s. Arms in {arm} s. Max {max}.",
 	"phase": "Immobile. Units for its room arrive within {mode:passive.warp.radius} tiles.",
 	"watch": "Immobile. Enemies within {mode:passive.sight.radius} tiles take +{mode:passive.sight.more%} damage.",
 	"timewarp": "Slows enemies within {radius} tiles by {slow%} for {time} s.",
 })
+## What players read for a unit's `weight`.
+const WEIGHTS := {"light": "light", "heavy": "armored"}
 const TURRET := {
 	"glue": "{turret:dmg!} damage. Slows by {turret:slow%} for {turret:slow_time} s.",
 	"flame": "{turret:dps!} damage/s in a {turret:range}-tile cone.",
@@ -159,29 +162,24 @@ static func about(kind: String) -> String:
 	return fill(who.get("says", {}).get(kind, D.stats(kind).get("desc", "")), D.stats(kind), D.stats(kind, true)) if D.UNITS.has(kind) else ""
 
 
-## The same, over a line with its weight, bark and any bonus some zombie can suffer.
+## The same, over a line with its weight and any bonus some zombie can suffer.
 static func desc(kind: String) -> String:
 	if not D.UNITS.has(kind):
 		return ""
 	var s: Dictionary = D.stats(kind)
 	if float(s.dmg) <= 0.0:
 		s = D.stats(kind, true)
-	var out: String = s.get("weight", "").capitalize()
-	if s.has("bark"):
-		out += ", %s %s (regrows after %s s)" % [num(s.bark), who.get("bark", "bark"), num(D.BARK_DELAY)]
+	var out: String = WEIGHTS.get(s.get("weight", ""), "").capitalize()
 	for w: String in s.get("bonus", {}):
 		if s.bonus[w] > 0.0 and D.BUGS.values().any(func(b: Dictionary) -> bool: return b.weight == w):
-			out += ", +%s vs %s" % [num(s.bonus[w] * D.ALLY_POWER), w]
+			out += ", +%s vs %s" % [num(s.bonus[w] * D.ALLY_POWER), WEIGHTS[w]]
 	return "%s\n%s\nHits: %s" % [about(kind), out, hits(kind)]
 
 
-## The sentence, and only what a card does not say beside it: how bark works, and what a changed mode can hit.
+## The sentence, and only what a card does not say beside it: what a changed mode can hit.
 static func brief(kind: String) -> String:
 	var out := about(kind)
-	var s: Dictionary = D.stats(kind)
-	if s.has("bark"):
-		out += "\n%s %s, regrows after %s s." % [num(s.bark), who.get("bark", "bark"), num(D.BARK_DELAY)]
-	if D.hits(s) != D.hits(D.stats(kind, true)):
+	if D.hits(D.stats(kind)) != D.hits(D.stats(kind, true)):
 		out += "\nHits: %s" % hits(kind)
 	return out
 
@@ -190,7 +188,7 @@ static func brief(kind: String) -> String:
 static func hits(kind: String) -> String:
 	var said := D.hits(D.stats(kind))
 	var other := D.hits(D.stats(kind, true))
-	return said if said == other else "%s. %s: %s" % [said, ability_name(D.stats(kind).mode.name, kind), other]
+	return said if said == other else "%s. %s: %s" % [said, {"defend": "Anchored", "land": "Landed"}.get(D.stats(kind).mode.name, ability_name(D.stats(kind).mode.name, kind)), other]
 
 
 ## What the ability or mode `a` of a `kind` does, when it goes off by itself and what it costs.

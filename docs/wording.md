@@ -4,8 +4,10 @@ What players read follows StarCraft II's tooltips: say what it does and by how m
 
 - **Numbers with a sign:** `+15% attack speed`, `-40% damage`. Never faster, harder, farther or slower.
 - **Who, then what:** `Allies within 4 tiles: +20% damage.`
-- **Fragments, one fact each:** `Heavy melee. Regenerates 8 health/s.`
+- **Fragments, one fact each:** `Armored melee. Regenerates 8 health/s.`
 - **The condition as it is in the rules:** `after 1 s without moving`, not "dug in".
+- **Say what a state does** the first time it is named: `digs underground: cannot move or attack`. Only "invisible" and "anchored" go without.
+- **When it happens:** `Below 50% health: leaps 6 tiles back.`
 - **No keys** in a unit's text (`Q:`, `E:`): units in rounds act by themselves.
 
 One word for each thing:
@@ -16,6 +18,8 @@ One word for each thing:
 | enemy, ally | zombie, foe, friend |
 | house | building, barracks |
 | attack speed, move speed, range | fire rate, feet, reach |
+| armored (a unit's `weight` is still `heavy` in the data) | heavy |
+| shield (its numbers are by the health, never in the text) | bark |
 | health, regenerates (itself), heals (others) | life, mends, repairs |
 | armor | takes N off every bite |
 | splash N tiles, N damage within N tiles | bursts, hits all around |

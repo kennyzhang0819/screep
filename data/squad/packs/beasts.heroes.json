@@ -39,7 +39,7 @@
     },
     "flesh_tailor": {
       "name": "Flesh Tailor",
-      "desc": "Collects 1 scrap per death within {passive.scraps.radius} tiles, {passive.scraps.heavy} from heavy. Sews them onto an ally: +{ability.hp} health and +{ability.dmg%} damage per scrap, permanent.",
+      "desc": "Collects 1 scrap per death within {passive.scraps.radius} tiles, {passive.scraps.heavy} from armored units. Sews them onto an ally: +{ability.hp} health and +{ability.dmg%} damage per scrap, permanent.",
       "emoji": "🧵",
       "color": "b4532a",
       "tier": 0,
@@ -95,7 +95,7 @@
   },
   "words": {
     "abilities": {
-      "devour": {"name": "Swallow Whole", "text": "Devours an enemy within {reach} tiles. Heals {heal} and copies its trait for {time} s. Heavy: only below {giant%} health."},
+      "devour": {"name": "Swallow Whole", "text": "Devours an enemy within {reach} tiles. Heals {heal} and copies its trait for {time} s. Armored: only below {giant%} health."},
       "sew": {"name": "Sew On", "text": "Sews all scraps onto an ally within {reach} tiles: +{hp} health, +{dmg%} damage each, permanent. Max {max}."},
       "toss_young": {"name": "Toss Young", "text": "Throws {n} Puffers {reach} tiles: {puffer:passive.death.dmg} damage within {puffer:passive.death.radius} tiles, +{puffer:passive.death.bonus.light} vs light."}
     },

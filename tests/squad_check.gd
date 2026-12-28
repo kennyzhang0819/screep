@@ -2698,7 +2698,7 @@ func check_selection() -> void:
 	for kind: String in D.UNITS:
 		var u: Dictionary = v.sim._add_unit(kind, v.sim.rooms[0].centre, 1, 0)
 		var tags: Array = v.unit_tags(u)
-		expect(v.damage_text(u) != "" and tags.size() >= 3 and tags[0] in ["Light", "Heavy"], "%s has a card" % kind)
+		expect(v.damage_text(u) != "" and tags.size() >= 3 and tags[0] in ["Light", "Armored"], "%s has a card" % kind)
 	v.queue_free()
 	await process_frame
 
@@ -2992,7 +2992,7 @@ func check_enemy_card() -> void:
 	expect(names == ["Frozen", "Lifted", "Rooted", "Slowed", "Exposed", "Taunted", "Afraid", "Charging", "Risen"], "every state of a zombie: %s" % [names])
 	g.merge({"stim": 1.0, "ward": 50.0, "ward_t": 2.0, "veil": 1.0, "aura_dmg": 0.2, "aura_rate": 0.1, "aura_armor": 3.0, "aura_charge": 1.0, "expires": 5.0}, true)
 	names = v.card.on_unit(g).map(func(q: Dictionary) -> String: return q.name)
-	expect(names == ["Temporary", "Shield", "Hidden", "Battle Brew", "Damage", "Rate", "Armor", "Recharge"], "and of one of ours: %s" % [names])
+	expect(names == ["Temporary", "Barrier", "Hidden", "Battle Brew", "Damage", "Rate", "Armor", "Recharge"], "and of one of ours: %s" % [names])
 	g.seen = 0.3
 	expect(v.card.on_unit(g).any(func(q: Dictionary) -> bool: return q.name == "Seen"), "a Seer's look shows on whom it falls")
 	g.erase("expires")

@@ -3,7 +3,6 @@
   "title": "Light passed from hand to hand",
   "rule": "Machines {web.radius} tiles apart or closer link up: up to +{web.cap%} damage.",
   "color": "76e9f0",
-  "bark": "light",
   "show": ["storm_lotus", "sun_reed", "ironbark", "bramble", "thornblade"],
   "names": {"thornblade": "Crescents", "bramble": "Prism Strider", "bulb": "Halo", "ironbark": "Bulwark", "howitzer": "Dial", "sun_reed": "Heron", "storm_lotus": "Moon Barque"},
   "says": {

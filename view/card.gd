@@ -190,10 +190,15 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 	Ui.text(ui, at + Vector2(0, 20), name, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	if b.has("hp"):
 		var k: float = clampf(b.hp / b.max_hp, 0.0, 1.0)
-		var life := "%d/%d" % [ceili(b.hp - 0.01), ceili(b.max_hp - 0.01)]
-		Ui.text(ui, at + Vector2(inner, 40), life, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+		var wide := inner
+		var shield: float = b.get("max_bark", 0.0)
+		if shield > 0.0:
+			# The shield has the right end of the row, as long as its share of the two, within reason.
+			var part := roundf(inner * clampf(shield / (shield + b.max_hp), 0.3, 0.5))
+			wide = inner - part - 12.0
+			_gauge(at + Vector2(wide + 12.0, 0), part, b.bark, shield, v.BARK)
 		var hue: Color = Ui.BAD if edge == Ui.BAD or k <= 0.25 else v.AMBER if k <= 0.5 else v.SELECT
-		Ui.bar(ui, Rect2(at + Vector2(0, 36), Vector2(inner - Ui.text_w(life, Ui.TINY) - 10, 4 * Ui.P)), k, hue)
+		_gauge(at, wide, b.hp, b.max_hp, hue)
 		Ui.text(ui, at + Vector2(0, 59), hurts, Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	else:
 		Ui.prose(ui, at + Vector2(0, 48), hurts, Ui.TEXT)
@@ -243,6 +248,13 @@ func _say(r: Rect2, text: String, title: String) -> void:
 			y += 16
 
 
+## A bar with its numbers at the end, on the row under the name.
+func _gauge(at: Vector2, wide: float, has: float, most: float, hue: Color) -> void:
+	var said := "%d/%d" % [ceili(has - 0.01), ceili(most - 0.01)]
+	Ui.text(v.ui, at + Vector2(wide, 40), said, Ui.TINY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.bar(v.ui, Rect2(at + Vector2(0, 36), Vector2(wide - Ui.text_w(said, Ui.TINY) - 10, 4 * Ui.P)), clampf(has / most, 0.0, 1.0), hue)
+
+
 # --- stats and tags ---
 
 ## [label, value] pairs as they stand now, buffs, ground and mode counted.
@@ -281,13 +293,13 @@ static func bug_damage(kind: String) -> String:
 		return "%s damage, once" % Words.num(s.burst.dmg)
 	var said := "%s damage" % Words.num(s.dmg)
 	for weight: String in s.get("bonus", {}):
-		said += ", +%s vs %s" % [Words.num(s.bonus[weight]), weight]
+		said += ", +%s vs %s" % [Words.num(s.bonus[weight]), Words.WEIGHTS[weight]]
 	return said
 
 
 static func bug_tags(kind: String) -> Array:
 	var s: Dictionary = D.BUGS[kind]
-	var out: Array = [String(s.weight).capitalize(), "Flying" if s.get("air", false) else "Ground", "Ranged" if s.reach > 1.0 else "Melee"]
+	var out: Array = [Words.WEIGHTS[s.weight].capitalize(), "Flying" if s.get("air", false) else "Ground", "Ranged" if s.reach > 1.0 else "Melee"]
 	if s.has("trick"):
 		out.append(s.trick)
 	return out
@@ -375,8 +387,6 @@ func on_unit(u: Dictionary) -> Array:
 	var out: Array = []
 	if u.has("expires"):
 		out.append(_fx("Temporary", "Temporary.", 0, u.expires))
-	if u.max_bark > 0.0:
-		out.append(_fx(Words.who.get("bark", "bark").capitalize(), "Absorbs damage before health. Regrows out of combat.", 1, -1.0, "%d/%d" % [ceili(u.bark), roundi(u.max_bark)]))
 	var cost: float = maxf(a.get("energy", 0.0), p.get("revive", {}).get("energy", 0.0))
 	if cost > 0.0 or p.has("consume"):
 		out.append(_fx("Energy", "Ability cost: %d. +%s/s." % [roundi(cost), Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
@@ -385,9 +395,9 @@ func on_unit(u: Dictionary) -> Array:
 		out.append(_fx("Changing", "Cannot move or attack.", 0, u.shift))
 	elif u.moded:
 		var said: String = v.ABILITY_KEYS.get(md.name, String(md.name).capitalize())
-		out.append(_fx(said, "Mode active.", 0))
+		out.append(_fx(said, "Cannot move." if sim.rooted_by_mode(u) else "Mode active.", 0))
 	if u.ward_t > 0.0 and u.ward > 0.0:
-		out.append(_fx("Shield", "Absorbs %d damage." % ceili(u.ward), 1, u.ward_t, str(ceili(u.ward))))
+		out.append(_fx("Barrier", "Absorbs %d damage." % ceili(u.ward), 1, u.ward_t, str(ceili(u.ward))))
 	if u.brace > 0.0:
 		out.append(_fx("Braced", "-%s damage taken." % _pct(a.get("cut", 0.0)), 1, u.brace, _pct(a.get("cut", 0.0))))
 	if u.veil > 0.0 or p.get("hidden", false):
@@ -405,7 +415,7 @@ func on_unit(u: Dictionary) -> Array:
 	if u.dash > 0.0 and p.has("charge"):
 		out.append(_fx("Charging", "%sx move speed." % Words.num(p.charge.speed), 1, u.dash))
 	if u.get("aligned", 0.0) > 0.0:
-		out.append(_fx("Focused", "+%s damage vs heavy." % _pct(a.get("more", 0.0)), 1, u.aligned, "+" + _pct(a.get("more", 0.0))))
+		out.append(_fx("Focused", "+%s damage vs armored." % _pct(a.get("more", 0.0)), 1, u.aligned, "+" + _pct(a.get("more", 0.0))))
 	if u.firing and u.heat > 0.0:
 		out.append(_fx("Heat", "+%s damage on the same target. Max +%s." % [_pct(u.heat), _pct(p.get("ramp", {}).get("max", 0.0))], 1, -1.0, "+" + _pct(u.heat)))
 	if u.lock > 0.0 and p.has("lock") and not sim.find(u.locked).is_empty():
@@ -423,7 +433,7 @@ func on_unit(u: Dictionary) -> Array:
 	if u.aura_speed > 0.0:
 		out.append(_fx("Den", "+%s move speed%s." % [_pct(u.aura_speed), ", +%s health/s" % _pct(u.aura_heal) if u.aura_heal > 0.0 else ""], 1, -1.0, "+" + _pct(u.aura_speed)))
 	if sim.fed(u) > 0.0:
-		out.append(_fx("Fed", "+%s bark/s, even in combat." % _pct(sim.fed(u)), 1, -1.0, "+" + _pct(sim.fed(u))))
+		out.append(_fx("Fed", "+%s shield/s, even in combat." % _pct(sim.fed(u)), 1, -1.0, "+" + _pct(sim.fed(u))))
 	if sim.amplified(u):
 		out.append(_fx("Amplified", "+%s range." % Words.num(D.AMPLIFY.range), 1, -1.0, "+" + Words.num(D.AMPLIFY.range)))
 	if u.room >= 0 and u.room < sim.rooms.size() and sim.rooms[u.room].shrines.any(func(at: Vector2) -> bool: return u.pos.distance_to(at) <= D.FEATURES.shrine.radius):

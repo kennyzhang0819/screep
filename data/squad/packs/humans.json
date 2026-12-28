@@ -118,7 +118,7 @@
     "sapper": {
       "name": "Sapper",
       "hits": "ground",
-      "desc": "Anti-armor ranged. Attacks slow by {passive.chill.slow%} for {passive.chill.time} s.",
+      "desc": "Ranged. Deals extra damage to armored units. Attacks slow by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "👷",
       "color": "dc2626",
       "shop": 180,
@@ -455,7 +455,7 @@
     "iron_sergeant": {
       "name": "Iron Sergeant",
       "hits": "ground",
-      "desc": "Heavy tank. Anchored: {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range.",
+      "desc": "Armored tank. Anchored: {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range.",
       "emoji": "🪖",
       "color": "365314",
       "tier": 0,
@@ -546,7 +546,7 @@
     "raider": {
       "name": "Raider",
       "hits": "ground",
-      "desc": "Jumps {ability.range} tiles. Lobs a charge every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat.",
+      "desc": "Below {game:hop%} health: leaps {ability.range} tiles back. Throws a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat.",
       "emoji": "🪂",
       "color": "b45309",
       "shop": 110,
@@ -579,7 +579,7 @@
     },
     "snapmine": {
       "name": "Snap Mine",
-      "desc": "Attacks only underground: {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Invisible until it fires.",
+      "desc": "Digs underground to attack: cannot move, {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Invisible until it fires.",
       "emoji": "🪤",
       "color": "b91c1c",
       "shop": 150,
@@ -657,7 +657,7 @@
     },
     "skyhawk": {
       "name": "Skyhawk",
-      "desc": "Air: {passive.salvo} missiles every {rate/} s, {range} range. Walker: {mode:dmg!} damage, {mode:rate} attacks/s, +{mode:bonus.light!} vs light.",
+      "desc": "In the air: {passive.salvo} missiles every {rate/} s, {range} range. Lands near ground enemies: {mode:dmg!} damage, {mode:rate} attacks/s, +{mode:bonus.light!} vs light.",
       "emoji": "🛩️",
       "color": "1d4ed8",
       "shop": 260,
@@ -699,7 +699,7 @@
     },
     "bomber": {
       "name": "Bomber",
-      "desc": "Air: splash {splash} tiles. Anchored: {mode:dmg!} damage to one enemy within a {mode:circle.radius}-tile zone.",
+      "desc": "Flyer. Splash {splash} tiles. Anchored: {mode:dmg!} damage to one enemy within a {mode:circle.radius}-tile zone every {mode:rate/} s.",
       "emoji": "✈️",
       "color": "7c2d12",
       "shop": 320,
@@ -735,7 +735,7 @@
     "chopper": {
       "name": "Gunship",
       "hits": "ground",
-      "desc": "Fires {passive.salvo} rockets. Invisible for {ability.drain} energy/s.",
+      "desc": "Fires {passive.salvo} rockets. Turns invisible near enemies until its energy runs out.",
       "emoji": "🛫",
       "color": "475569",
       "shop": 240,
@@ -913,7 +913,7 @@
     "marksman": {
       "from": "archer",
       "name": "Marksman",
-      "desc": "Sniper. Invisible. Doomfall: {ability.dmg} damage within {ability.radius} tiles after {ability.fuse} s. {ability.reach} range.",
+      "desc": "Sniper. Invisible. Calls a strike from {ability.reach} tiles away: {ability.dmg} damage within {ability.radius} tiles after {ability.fuse} s.",
       "emoji": "🕵️",
       "color": "0f766e",
       "cost": 120,
@@ -1247,7 +1247,7 @@
       "from": "walker",
       "r": 0.9,
       "name": "Thunderer",
-      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%}. Rockets: {ability.dmg} damage, {ability.stun} s stun.",
+      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Rockets: {ability.dmg} damage, {ability.stun} s stun.",
       "emoji": "🚀",
       "color": "7c3aed",
       "cost": 300,

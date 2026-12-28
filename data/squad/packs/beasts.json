@@ -25,7 +25,7 @@
     },
     "bear": {
       "name": "Brute Bear",
-      "desc": "Heavy melee. Regenerates {passive.regen} health/s.",
+      "desc": "Armored melee. Regenerates {passive.regen} health/s.",
       "emoji": "🐻",
       "color": "92400e",
       "shop": 200,
@@ -166,7 +166,7 @@
     "snapper": {
       "name": "Snapper",
       "hits": "ground",
-      "desc": "Armored ranged. Regenerates {passive.regen} health/s, {mode:passive.regen} underground.",
+      "desc": "Armored ranged. Regenerates {passive.regen} health/s. Below {game:rest.low%} health it digs underground: cannot move or attack, but regenerates {mode:passive.regen} health/s. Comes back up at {game:rest.high%}.",
       "emoji": "🐢",
       "color": "15803d",
       "faces": "left",
@@ -202,7 +202,7 @@
     },
     "croc": {
       "name": "Burrower",
-      "desc": "Attacks only underground: {mode:dmg!} damage in a {mode:range}-tile line. Invisible.",
+      "desc": "Digs underground to attack: cannot move, {mode:dmg!} damage to all enemies in a {mode:range}-tile line. Invisible.",
       "emoji": "🐊",
       "color": "4d7c0f",
       "shop": 280,
@@ -268,7 +268,7 @@
     },
     "nest": {
       "name": "Brood Nest",
-      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s for {passive.spawn.life} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s.",
+      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s.",
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
@@ -343,7 +343,7 @@
     },
     "puffer": {
       "name": "Puffer",
-      "desc": "Suicide unit. {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} vs light.",
+      "desc": "Runs at enemies and explodes: {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} vs light.",
       "emoji": "🐡",
       "color": "a3e635",
       "shop": 100,
@@ -376,7 +376,7 @@
     },
     "sporecap": {
       "name": "Sporecap",
-      "desc": "Cannot attack. Roots enemies within {ability.radius} tiles for {ability.time} s: {ability.dmg} damage.",
+      "desc": "Cannot attack. Enemies within {ability.radius} tiles of its target cannot move for {ability.time} s and take {ability.dmg} damage.",
       "emoji": "🍄",
       "color": "a855f7",
       "shop": 280,
@@ -405,7 +405,7 @@
     },
     "gazer": {
       "name": "Gazer",
-      "desc": "Flying support. Reveals enemies within {passive.sight.radius} tiles. They take +{passive.sight.more%} damage. Sends a decoy for {ability.life} s.",
+      "desc": "Flying support. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage and cannot be invisible. Sends out a spy for {ability.life} s that does the same within {changeling:passive.sight.radius} tiles.",
       "emoji": "👁️",
       "color": "f472b6",
       "shop": 180,
@@ -439,7 +439,7 @@
     "moth": {
       "name": "Brood Moth",
       "hits": "ground",
-      "desc": "Slow flyer. {range} range. Each shot spawns a mothling for {passive.sow.life} s. Max {passive.sow.max}.",
+      "desc": "Slow flyer. {range} range. Each shot spawns a mothling. Max {passive.sow.max}.",
       "emoji": "🦋",
       "color": "b45309",
       "shop": 450,
@@ -464,7 +464,7 @@
     },
     "blightwing": {
       "name": "Blightwing",
-      "desc": "Flyer. Targets heavy first. Its targets take +{passive.corrupt.more%} damage for {passive.corrupt.time} s.",
+      "desc": "Flyer. Targets armored units first. Its targets take +{passive.corrupt.more%} damage for {passive.corrupt.time} s.",
       "emoji": "🦑",
       "color": "65a30d",
       "shop": 240,
@@ -491,7 +491,7 @@
     },
     "mosquito": {
       "name": "Bloodsucker",
-      "desc": "Flying support. Pulls an enemy from {ability.reach} tiles. Below {passive.consume.below} energy: drains {passive.consume.hp} health from an ally for {passive.consume.energy} energy.",
+      "desc": "Flying support. Pulls an enemy to it from {ability.reach} tiles. When low on energy, takes {passive.consume.hp} health from an ally to refill it.",
       "emoji": "🦟",
       "color": "be123c",
       "shop": 260,

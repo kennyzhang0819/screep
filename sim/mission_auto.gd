@@ -12,6 +12,8 @@ const THINK := 10 # ticks between two looks of one unit at what it should do
 const BEHIND := 2.5 # tiles healers keep behind the first of the army
 const APART := 1.3 # tiles between two who wait for the wave
 const PACK_UP := 2.5 # seconds without a target before a gun that has set up moves on
+const REST := {"low": 0.35, "high": 0.9} # shares of health at which a kind that only rests underground digs in and comes out
+const HOP_AT := 0.5 # share of health under which one that can leaps back
 const LEAST := 3 # enemies together that are worth an ability
 
 
@@ -116,7 +118,7 @@ static func _set_up(sim: RefCounted, u: Dictionary) -> bool:
 	if not plain.has("mode"):
 		return false
 	if D.rests(u.kind):
-		if u.hp > u.max_hp * 0.9 if u.moded else u.hp < u.max_hp * 0.35:
+		if u.hp > u.max_hp * REST.high if u.moded else u.hp < u.max_hp * REST.low:
 			sim.set_mode(u.id, not u.moded)
 		return u.moded
 	var there := D.stats(u.kind, true)
@@ -223,7 +225,7 @@ static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 		"hop":
 			# The hurt leap back out of it, onto open floor.
 			var to: Vector2 = u.pos - sim.ahead * a.range
-			return to if u.hp < u.max_hp * 0.5 and sim._open_cell(Vector2i(to.floor())) and not sim.near(u.pos, 1.5).is_empty() else Vector2.INF
+			return to if u.hp < u.max_hp * HOP_AT and sim._open_cell(Vector2i(to.floor())) and not sim.near(u.pos, 1.5).is_empty() else Vector2.INF
 	for kit: GDScript in sim.MORE:
 		var got: Dictionary = kit.advise(sim, u, a)
 		if not got.is_empty():

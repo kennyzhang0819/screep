@@ -25,7 +25,7 @@
     },
     "lodestone": {
       "name": "Lodestone",
-      "desc": "Immobile. Pulls enemies within {passive.lodestone.radius} tiles. Heavy at {passive.lodestone.heavy%} strength. Not flyers.",
+      "desc": "Immobile. Pulls enemies within {passive.lodestone.radius} tiles. Armored units at {passive.lodestone.heavy%} strength. Not flyers.",
       "emoji": "🧲",
       "color": "d76fb8",
       "shop": 260,

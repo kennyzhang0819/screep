@@ -27,6 +27,6 @@
 		"trait": "Fortify", "rule": "Units take -{dig_in.cut%} damage after {dig_in.after} s without moving.",
 		"dig_in": {"after": 1.0, "cut": 0.4}},
 	"stoker": {"name": "The Stoker", "bends": "Death", "face": "face_stoker", "color": "e08a3c",
-		"trait": "Rekindle", "rule": "Heavy units revive once after {husks.time} s at {husks.hp%} health.",
+		"trait": "Rekindle", "rule": "Armored units revive once after {husks.time} s at {husks.hp%} health.",
 		"husks": {"time": 4, "hp": 0.5, "weight": "heavy"}}
 }

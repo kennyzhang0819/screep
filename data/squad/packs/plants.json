@@ -1,6 +1,6 @@
 {
   "name": "Plants",
-  "blurb": "Patient and thick-skinned: briars, bulbs, mushrooms and walking trees. Bark takes the hits first and grows back between them, and a Heartwood keeps it growing for a whole room.",
+  "blurb": "Patient and thick-skinned: briars, bulbs, mushrooms and walking trees. Shields take the hits first and grow back between them, and a Heartwood keeps them growing for a whole room.",
   "icon": "thornblade",
   "units": {
     "thornblade": {
@@ -34,7 +34,7 @@
     },
     "bramble": {
       "name": "Bramble Strider",
-      "desc": "Ranged. Leaps {ability.range} tiles.",
+      "desc": "Ranged. Below {game:hop%} health: leaps {ability.range} tiles back.",
       "emoji": "🌿",
       "color": "65a30d",
       "shop": 150,
@@ -99,7 +99,7 @@
     "ironbark": {
       "name": "Ironbark",
       "hits": "ground",
-      "desc": "Anti-armor ranged. Barrier when hit: absorbs {passive.barrier.soak} damage for {passive.barrier.time} s, every {passive.barrier.every} s.",
+      "desc": "Ranged. Deals extra damage to armored units. When hit, a barrier absorbs {passive.barrier.soak} damage for {passive.barrier.time} s, every {passive.barrier.every} s.",
       "emoji": "🌲",
       "color": "78350f",
       "shop": 300,
@@ -160,7 +160,7 @@
     },
     "heartwood": {
       "name": "Heartwood",
-      "desc": "Immobile. Plants in its room: +{passive.root.feed%} bark/s, even in combat.",
+      "desc": "Immobile. Plants in its room: +{passive.root.feed%} shield/s, even in combat.",
       "emoji": "🌳",
       "color": "15803d",
       "shop": 300,
@@ -188,7 +188,7 @@
     "glaive_fern": {
       "name": "Glaive Fern",
       "hits": "ground",
-      "desc": "Ranged. Teleports to its shade after {ability.time} s. {ability.reach} range.",
+      "desc": "Ranged. Deals extra damage to light units.",
       "emoji": "🌱",
       "color": "16a34a",
       "shop": 140,
@@ -267,7 +267,7 @@
     },
     "nightthorn": {
       "name": "Nightthorn",
-      "desc": "Invisible melee. 1 attack every {rate/} s. Leaps {ability.range} tiles.",
+      "desc": "Invisible melee. 1 attack every {rate/} s. Below {game:hop%} health: leaps {ability.range} tiles back.",
       "emoji": "🌙",
       "color": "4c1d95",
       "shop": 260,
@@ -291,7 +291,7 @@
     },
     "watchpod": {
       "name": "Watchpod",
-      "desc": "Invisible flyer. Reveals enemies within {passive.sight.radius} tiles. They take +{passive.sight.more%} damage.",
+      "desc": "Invisible flyer. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage and cannot be invisible.",
       "emoji": "🧿",
       "color": "0891b2",
       "shop": 100,
@@ -329,7 +329,7 @@
         "mobile": true
       },
       "name": "Kite Bloom",
-      "desc": "Fast flyer. Fires while moving. Lifts an enemy for {ability.time} s.",
+      "desc": "Fast flyer. Fires while moving. Lifts an enemy for up to {ability.time} s: it cannot move or attack.",
       "emoji": "🪁",
       "color": "38bdf8",
       "shop": 180,
@@ -359,7 +359,7 @@
     },
     "dew_lens": {
       "name": "Dew Lens",
-      "desc": "Flyer. Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. Focus: +{ability.more%} vs heavy for {ability.time} s.",
+      "desc": "Flyer. Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. Near armored enemies: +{ability.more%} damage vs armored for {ability.time} s, every {ability.cd} s.",
       "emoji": "💧",
       "color": "06b6d4",
       "shop": 260,
@@ -393,7 +393,7 @@
     "snapvine": {
       "name": "Snapvine",
       "hits": "ground",
-      "desc": "Fast flyer. {range} range. Trap freezes enemies within {ability.radius} tiles for {ability.time} s.",
+      "desc": "Fast flyer. {range} range. Lays traps that freeze enemies within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🪤",
       "color": "84cc16",
       "shop": 270,
@@ -424,7 +424,7 @@
     },
     "seed_gate": {
       "name": "Seed Gate",
-      "desc": "Flying support. Spawns {passive.spawn.n} Thornblade every {passive.spawn.every} s for {passive.spawn.life} s.",
+      "desc": "Flying support. Spawns {passive.spawn.n} Thornblade every {passive.spawn.every} s.",
       "emoji": "🚪",
       "color": "10b981",
       "shop": 220,
@@ -506,7 +506,7 @@
     },
     "pollen_mother": {
       "name": "Pollen Mother",
-      "desc": "Slow flyer. {passive.drones.n} drones: {passive.drones.dmg!} damage every {passive.drones.rate/} s each. Drones rebuild in {passive.drones.rebuild} s.",
+      "desc": "Slow flyer. {passive.drones.n} drones: {passive.drones.dmg!} damage every {passive.drones.rate/} s each. A lost drone is replaced in {passive.drones.rebuild} s.",
       "emoji": "🌻",
       "color": "eab308",
       "tier": 0,
@@ -560,7 +560,7 @@
     },
     "canopy_ark": {
       "name": "Canopy Ark",
-      "desc": "Attacks {multi} enemies at once. Makes allies invisible within {passive.canopy.radius} tiles. Slows by {ability.slow%} within {ability.radius} tiles for {ability.time} s.",
+      "desc": "Attacks {multi} enemies at once. Makes allies within {passive.canopy.radius} tiles invisible. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🛸",
       "color": "0d9488",
       "tier": 1,
@@ -664,7 +664,7 @@
     },
     "bloodthorn": {
       "name": "Bloodthorn",
-      "desc": "{rate} attacks/s. Splash {cleave} tiles. Less bark.",
+      "desc": "{rate} attacks/s. Splash {cleave} tiles. Less shield.",
       "emoji": "🌵",
       "color": "be123c",
       "from": "thornblade",

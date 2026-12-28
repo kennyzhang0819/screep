@@ -51,7 +51,7 @@
     },
     "dart_wasp": {
       "name": "Dart Wasp",
-      "desc": "Suicide flyer. Squad of {brood}. Dives {passive.dive.range} tiles at flyers and heavy: {dmg!} damage.",
+      "desc": "Suicide flyer. Squad of {brood}. Dives {passive.dive.range} tiles at flyers and armored units: {dmg!} damage.",
       "emoji": "🪰",
       "color": "e24f3f",
       "shop": 120,

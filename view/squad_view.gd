@@ -2516,7 +2516,7 @@ func _commands(lead: Dictionary) -> Array:
 			"wait": clampf(lead.shift / md.time, 0.0, 1.0) if lead.shift > 0.0 else 0.0})
 	if sim.carry(lead) > 0:
 		out.append({"slot": out.size(), "action": "load", "key": "L", "glyph": "📦", "px": "icon_load", "title": "Load",
-			"text": "Then click a light ground troop of the %s: it is picked up.\nNo heavy units, no heroes. Shift-click picks up several." % D.PACKS[sim.pack_of(lead)].name, "hot": mode == "load", "wait": 1.0 if sim.cargo_slots(lead) >= sim.carry(lead) else 0.0})
+			"text": "Then click a light ground troop of the %s: it is picked up.\nNo armored units, no heroes. Shift-click picks up several." % D.PACKS[sim.pack_of(lead)].name, "hot": mode == "load", "wait": 1.0 if sim.cargo_slots(lead) >= sim.carry(lead) else 0.0})
 	var cross := _cross_button(lead)
 	if not cross.is_empty():
 		cross.slot = out.size()
@@ -2647,7 +2647,7 @@ func _draw_selection() -> void:
 		_draw_tip(Rect2(Vector2(tip[0].position.x, box.position.y), tip[0].size), tip[1], tip[2])
 
 
-## What a hit of this unit does right now, buffs and mode counted: "26 damage, +10 vs heavy".
+## What a hit of this unit does right now, buffs and mode counted: "26 damage, +10 vs armored".
 func damage_text(u: Dictionary) -> String:
 	var s := sim.ustats(u)
 	var p: Dictionary = s.get("passive", {})
@@ -2663,7 +2663,7 @@ func damage_text(u: Dictionary) -> String:
 	if shots > 1:
 		said += " ×%d" % shots
 	for weight: String in s.get("bonus", {}):
-		said += ", +%s vs %s" % [_num(hit * (D.edge(s, weight) - 1.0)), weight]
+		said += ", +%s vs %s" % [_num(hit * (D.edge(s, weight) - 1.0)), Words.WEIGHTS[weight]]
 	return said
 
 
@@ -2680,7 +2680,7 @@ func unit_facts(_u: Dictionary) -> Array:
 ## What a unit is, in one word each: its weight, how it fights, its pack.
 func unit_tags(u: Dictionary) -> Array:
 	var s := sim.ustats(u)
-	var out: Array = [String(s.get("weight", "light")).capitalize()]
+	var out: Array = [Words.WEIGHTS[s.get("weight", "light")].capitalize()]
 	if s.has("carry"):
 		out.append("Transport")
 	elif s.get("ability", {}).get("name", "") == "build":
