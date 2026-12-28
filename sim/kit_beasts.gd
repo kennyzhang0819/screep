@@ -9,7 +9,9 @@ const LOOK := 3 # ticks between two looks round for a rolling one
 const JAM := 0.5 # seconds one rolls against something before it bursts there or gives up
 const WAIT := 1.0 # and that it then waits before it tries again
 const WANDER := 10 # ticks between a changeling's changes of heart
-const HEALTHY := 0.6 # share of health an ally needs before it is drunk from
+const FETCHED := 4.0 # seconds in which nobody else pulls the same one
+const HEALTHY := 0.7 # share of health an ally needs before it is drunk from
+const SPARE := 4.0 # and times what is drunk
 
 
 ## False refuses a cast before anything is paid for it.
@@ -34,6 +36,8 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			var b := _prey(sim, u, a, at)
 			var dir: Vector2 = (b.pos - u.pos).normalized()
 			b.pin = 0.0
+			b.fetched = FETCHED
+			b.stun = maxf(b.stun, a.get("stun", 0.0))
 			sim.fling(b, u.pos + dir * (sim.ustats(u).r + D.BUGS[b.kind].r))
 
 
@@ -207,7 +211,7 @@ static func _consume(sim: RefCounted, u: Dictionary, c: Dictionary) -> void:
 		return
 	var best := {}
 	for v: Dictionary in sim.units:
-		if v.id == u.id or v.room != u.room or v.has("expires") or v.hp < v.max_hp * HEALTHY or v.hp <= c.hp * 1.5 or v.pos.distance_to(u.pos) > c.reach:
+		if v.id == u.id or v.room != u.room or v.has("expires") or v.hp < v.max_hp * HEALTHY or v.hp < c.hp * SPARE or v.pos.distance_to(u.pos) > c.reach:
 			continue
 		if best.is_empty() or v.hp > best.hp:
 			best = v

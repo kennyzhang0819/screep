@@ -11,9 +11,9 @@ const RustClash := preload("res://tools/rust/clash_rust.gd")
 const Worker := preload("res://tools/lab/worker.gd")
 
 const UNIT := ["id", "kind", "rank", "pos", "was", "last", "hp", "max_hp", "bark", "max_bark", "cd", "ab", "energy", "wind", "aim", "face", "target", "walking", "firing", "push", "still", "stuck", "lock", "sore", "air", "moded", "mode_to", "shift",
-	"stim", "dash", "veil", "ward", "ward_t", "heat", "beam", "expires", "holding", "aligned", "cloaked", "relit", "raised", "sown", "drones", "firm", "mark"]
-const SHADE := ["id", "kind", "pos", "was", "hp", "aim", "target", "biting", "stun", "slow", "slow_t", "lift", "pin", "stasis", "expose_t"]
-const SHOT := ["kind", "pos", "from", "to", "target", "by", "dmg", "t", "flight", "splash", "lob", "hop", "yamato"]
+	"stim", "dash", "veil", "ward", "ward_t", "heat", "beam", "expires", "holding", "aligned", "cloaked", "relit", "raised", "sown", "drones", "firm", "mark", "busy_to", "copied_to", "waits", "sham", "form"]
+const SHADE := ["id", "kind", "pos", "was", "hp", "aim", "target", "biting", "stun", "slow", "slow_t", "lift", "pin", "stasis", "expose_t", "jam", "blind", "rend_t", "spotted", "fetched"]
+const SHOT := ["kind", "pos", "from", "to", "target", "by", "dmg", "t", "flight", "splash", "lob", "hop", "yamato", "sham"]
 const GUN := ["id", "kind", "pos", "hp", "max_hp", "cd", "life", "max_life", "aim", "firing", "owner", "power", "maker", "sore"]
 const HUSK := ["kind", "pos", "face", "rank", "t", "time"]
 const ZONE := ["kind", "pos", "radius", "t", "owner", "target", "from", "to", "speed", "time", "arm", "armed", "charge", "energy"] # of those a zone has in the scripts
@@ -145,7 +145,7 @@ func _apart(game: Clash, ours: Clash, seen: Dictionary) -> String:
 	for i in 2:
 		var g: RefCounted = game.sides[i]
 		var o: RefCounted = ours.sides[i]
-		for list: Array in [["unit", g.units, o.units, UNIT], ["shot", g.shots, o.shots, SHOT], ["stand-in", g.bugs, o.bugs, SHADE], ["gun", g.turrets, o.turrets, GUN], ["shell", g.husks, o.husks, HUSK], ["zone", g.zones, o.zones, ZONE]]:
+		for list: Array in [["unit", g.units, o.units, UNIT], ["unit that is led astray", g.taken, o.taken, ["id", "hp", "pos"]], ["shot", g.shots, o.shots, SHOT], ["stand-in", g.bugs, o.bugs, SHADE], ["gun", g.turrets, o.turrets, GUN], ["shell", g.husks, o.husks, HUSK], ["zone", g.zones, o.zones, ZONE]]:
 			if list[1].size() != list[2].size():
 				return "%d %ss, %d in Rust" % [list[1].size(), list[0], list[2].size()]
 			for k in list[1].size():

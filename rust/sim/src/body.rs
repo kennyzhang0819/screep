@@ -136,9 +136,17 @@ pub struct Body {
     pub sip: f64,
     pub firm: f64,
     pub behind: f64,
+    pub waits: Vec<f64>, // cooldowns of its abilities but the first
+    pub busy_to: i64,    // the tick until which a cast keeps it
+    pub urge: i64,       // looks at which it had something to cast at, but nothing worth it
+    pub sham: Option<f64>, // a mirage, and how much harder it is hit
+    pub seen: f64,
+    pub copied_to: i64,
+    pub drain: f64, // energy a second that what it holds takes
     pub drones: Option<Vec<Drone>>,
     pub drone_t: f64,
     pub life: f64,  // of a gun or a stone
+    pub max_life: f64,
     pub owner: i64, // whose gun it is
     pub maker: usize, // the kind that set it down
     pub best: f64,
@@ -194,11 +202,25 @@ pub struct Shade {
     pub expose_t: Option<f64>,
     pub sear: f64,
     pub sear_t: f64,
+    pub jam: Option<f64>,
+    pub blind: Option<f64>,
+    pub blind_to: f64,
+    pub rend: f64,
+    pub rend_t: Option<f64>,
+    pub spotted: Option<f64>,
+    pub fetched: Option<f64>,
 }
 
 impl Shade {
     pub fn lifted(&self) -> bool {
         self.lift.unwrap_or(0.0) > 0.0
+    }
+    pub fn jammed(&self) -> bool {
+        self.jam.unwrap_or(0.0) > 0.0
+    }
+    /// Whether whoever is under it can neither act nor cast.
+    pub fn helpless(&self) -> bool {
+        self.exists && (self.stun > 0.0 || self.lifted() || self.jammed())
     }
     pub fn pinned(&self) -> bool {
         self.pin.unwrap_or(0.0) > 0.0
@@ -230,6 +252,7 @@ pub struct Shot {
     pub flight: f64,
     pub bounce: i64,
     pub hop: bool,
+    pub sham: bool,
     pub been: Vec<i64>,
 }
 
@@ -242,6 +265,12 @@ pub enum Does {
     Trap, // stasis
     Warp, // timewarp
     Yamato,
+    Leash,
+    Deadeye,
+    Blackout,
+    Corrode,
+    Haze,
+    Cling,
     Blast, // goes off when its time is up
 }
 
@@ -268,6 +297,11 @@ pub struct Zone {
     pub owner: i64,
     pub target: i64,
     pub energy: f64,
+    pub armor: f64,
+    pub lasts: f64,
+    pub least: f64,
+    pub far: f64,
+    pub body: usize, // whose own body waits over there
 }
 
 impl Zone {
@@ -294,6 +328,11 @@ impl Zone {
             owner: NONE,
             target: NONE,
             energy: 0.0,
+            armor: 0.0,
+            lasts: 0.0,
+            least: 0.0,
+            far: 0.0,
+            body: 0,
         }
     }
 }
@@ -327,7 +366,9 @@ pub struct Event {
 
 /// D.stats(u.kind, u.moded) as a place in the kinds.
 pub fn stats_of(kinds: &[Kind], u: &Body) -> usize {
-    if u.moded {
+    if u.sham.is_some() {
+        kinds[u.kind].sham
+    } else if u.moded {
         kinds[u.kind].mode.as_ref().map_or(u.kind, |m| m.kind)
     } else {
         u.kind

@@ -111,6 +111,7 @@
         "aim": false,
         "radius": 2.8,
         "stun": 1.5,
+        "hits": "ground",
         "dmg": 90
       },
       "paths": [
@@ -386,7 +387,7 @@
     },
     "sporecap": {
       "name": "Sporecap",
-      "desc": "Cannot attack. Enemies within {ability.radius} tiles of its target cannot move for {ability.time} s and take {ability.dmg} damage.",
+      "desc": "Cannot attack.",
       "emoji": "🍄",
       "color": "a855f7",
       "shop": 280,
@@ -402,16 +403,11 @@
         "armor": 1,
         "regen": 3
       },
-      "ability": {
-        "name": "fungus",
-        "aim": true,
-        "radius": 2.0,
-        "reach": 8.0,
-        "dmg": 100,
-        "time": 4.0,
-        "energy": 60,
-        "cd": 1.0
-      }
+      "abilities": [
+        {"name": "fungus", "aim": true, "reach": 8.0, "radius": 2.0, "dmg": 100, "time": 4.0, "energy": 60, "cd": 1.0},
+        {"name": "leash", "aim": true, "reach": 8.0, "time": 8.0, "energy": 75, "cd": 1.0},
+        {"name": "sprout", "aim": true, "reach": 8.0, "sows": "sporeling", "n": 3, "life": 10.0, "energy": 50, "cd": 1.0}
+      ]
     },
     "gazer": {
       "name": "Gazer",
@@ -501,7 +497,7 @@
     },
     "mosquito": {
       "name": "Bloodsucker",
-      "desc": "Flying support. Pulls an enemy to it from {ability.reach} tiles. Drains health from allies to recharge its pull.",
+      "desc": "Flying caster. Cannot attack. Below {passive.consume.below} energy: drains {passive.consume.hp} health from an ally within {passive.consume.reach} tiles for {passive.consume.energy} energy.",
       "emoji": "🦟",
       "color": "be123c",
       "shop": 260,
@@ -518,20 +514,18 @@
         "armor": 1,
         "regen": 2,
         "consume": {
-          "below": 50,
-          "hp": 12,
-          "energy": 25,
+          "below": 60,
+          "hp": 20,
+          "energy": 20,
           "every": 2.0,
           "reach": 4.0
         }
       },
-      "ability": {
-        "name": "abduct",
-        "aim": true,
-        "reach": 9.0,
-        "energy": 50,
-        "cd": 1.0
-      }
+      "abilities": [
+        {"name": "abduct", "aim": true, "reach": 9.0, "stun": 1.0, "energy": 50, "cd": 1.0},
+        {"name": "haze", "aim": true, "reach": 9.0, "radius": 2.2, "range": 0.5, "time": 7.0, "energy": 60, "cd": 1.0},
+        {"name": "cling", "aim": true, "reach": 8.0, "radius": 2.2, "dmg": 160, "time": 7.0, "energy": 60, "cd": 1.0}
+      ]
     },
     "pack_alpha": {
       "name": "Pack Alpha",
@@ -632,6 +626,7 @@
         "aim": false,
         "radius": 3.6,
         "stun": 2.5,
+        "hits": "ground",
         "dmg": 150
       },
       "weight": "heavy",
@@ -715,6 +710,21 @@
       "speed": 4.4,
       "r": 0.25,
       "role": "melee"
+    },
+    "sporeling": {
+      "name": "Sporeling",
+      "desc": "{range} range. Temporary.",
+      "emoji": "🍄",
+      "color": "c084fc",
+      "hatch": true,
+      "weight": "light",
+      "hp": 60,
+      "dmg": 9,
+      "rate": 1.4,
+      "range": 4.0,
+      "speed": 2.8,
+      "r": 0.3,
+      "role": "ranged"
     },
     "gobbler": {
       "name": "Gobbler",

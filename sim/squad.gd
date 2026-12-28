@@ -9,14 +9,14 @@ const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
 const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd"),
-	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd")]
-const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
+	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd")]
+const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
 
 const MARKS := ["cloaked", "shade", "holding", "aligned", "reel", "trick", "frenzy", "grow", "fated", "boon", "tolled"] # what a kit's tick looks for on a unit, whatever its kind
 const TICK_HZ := D.TICK_HZ
 const DT := D.DT
-const SINGLE := ["lift", "abduct", "yamato", "dominate", "copy", "devour", "sew", "fuse_bomb", "duplicate", "hone"] # abilities that take one body
-const ALLIED := ["copy", "sew", "duplicate", "hone"] # those of them that take an ally
+const SINGLE := ["lift", "abduct", "yamato", "dominate", "copy", "devour", "sew", "fuse_bomb", "duplicate", "hone", "leash", "deadeye", "backfire", "cling", "jam", "mirage"] # abilities that take one body
+const ALLIED := ["copy", "sew", "duplicate", "hone", "mirage"] # those of them that take an ally
 const QUEUES := ["move", "attack", "attack_own", "attack_move", "load"] # orders that wait their turn with Shift
 const OWN_BURN := 0.5 # seconds of a flame or ray dealt to one of ours at a time: armor counts per blow
 const SQRT2 := 1.41421356
@@ -760,7 +760,7 @@ func unit_stat(u: Dictionary, key: String) -> float:
 	elif key == "rate":
 		v *= 1.0 + buffs.rate + u.aura_rate + boon(u, "rate")
 		if u.stim > 0.0:
-			v *= 1.0 + s.ability.rate
+			v *= 1.0 + D.spell(s, "stim").rate
 	return v
 
 
@@ -966,16 +966,53 @@ func _next_order(u: Dictionary) -> void:
 		u.order = _rest(u.pos)
 
 
-## Whether a unit has its ability off cooldown and the energy for it.
-func can_use(u: Dictionary) -> bool:
-	var s := ustats(u)
+## Whether a unit has its ability number `which` off cooldown and the energy for it, and its hands free.
+func can_use(u: Dictionary, which := 0) -> bool:
+	var list := D.spells(ustats(u))
+	if which >= list.size():
+		return false
+	var a: Dictionary = list[which]
 	# Casting a cloak again ends it, whatever energy is left.
-	return s.has("ability") and (u.get("cloaked", false) or ((u.ab <= 0.0 or _resets(u, s)) and u.shift <= 0.0 and u.energy >= s.ability.get("energy", 0.0)))
+	return a.name == "cloak" and u.get("cloaked", false) or ((wait_of(u, which) <= 0.0 or _resets(u, a)) and u.shift <= 0.0 and u.energy >= a.get("energy", 0.0) and not busy(u))
+
+
+## Seconds until ability `which` can be used again: `ab` for the first, `waits` for the others.
+func wait_of(u: Dictionary, which: int) -> float:
+	return u.ab if which == 0 else u.waits[which - 1] if u.has("waits") else 0.0
+
+
+## Takes what a cast costs.
+func _pay(u: Dictionary, which: int, a: Dictionary) -> void:
+	var cd: float = a.cd * (1.0 - perk("cooldown"))
+	if which == 0:
+		u.ab = cd
+	else:
+		if not u.has("waits"):
+			u.waits = []
+			u.waits.resize(D.spells(ustats(u)).size() - 1)
+			u.waits.fill(0.0)
+		u.waits[which - 1] = cd
+	u.energy -= a.get("energy", 0.0)
+
+
+## Whether a unit is taken up with a cast that lasts: it stands and does nothing else.
+func busy(u: Dictionary) -> bool:
+	return u.get("busy_to", -1) >= tick
+
+
+## Whether the other side keeps a unit from casting.
+func silenced(_u: Dictionary) -> bool:
+	return false
+
+
+## How much armor the other side has taken off a body.
+func frail(_x: Dictionary) -> float:
+	return 0.0
 
 
 ## In the build phase a builder may set its turret down again elsewhere, as often as it likes.
-func _resets(u: Dictionary, s: Dictionary) -> bool:
-	return state == "build" and s.ability.get("rebuild", false) and not find(u.get("built", -1)).is_empty()
+func _resets(u: Dictionary, a: Dictionary) -> bool:
+	return state == "build" and a.get("rebuild", false) and not find(u.get("built", -1)).is_empty()
 
 
 ## Whether the ability `a` (one of SINGLE) of `u` can take the body `x` where they stand.
@@ -984,6 +1021,8 @@ func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
 		return false
 	if a.name in ["duplicate", "hone"]:
 		return MORE[6].can_take(self, u, a, x)
+	if a.name in MORE[8].TAKES:
+		return MORE[8].can_take(self, u, a, x)
 	if a.name == "sew":
 		return x.has("rank") and not x.has("expires") and x.get("sewn", 0) < a.max and x.pos.distance_to(u.pos) <= a.reach
 	if a.name == "devour" and D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant:
@@ -995,28 +1034,28 @@ func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
 	return x.pos.distance_to(u.pos) <= a.reach + D.BUGS[x.kind].r and (a.name != "lift" or x.get("lift", 0.0) <= 0.0) and (a.name != "dominate" or room_at(x.pos) >= 0)
 
 
-## Uses the unit's ability on the spot `at`. With `target` an ability that takes one body (SINGLE)
+## Uses the unit's ability number `which` on the spot `at`. With `target` an ability that takes one body (SINGLE)
 ## takes that very one, or is refused; without it, the one that suits it best near `at`.
-func cast(id: int, at := Vector2.ZERO, target := -1) -> bool:
+func cast(id: int, at := Vector2.ZERO, target := -1, which := 0) -> bool:
 	var u := _unit(id)
-	if u.is_empty() or not can_use(u) or over():
+	if u.is_empty() or not can_use(u, which) or over():
 		return false
-	var s := ustats(u)
-	# Units without an active ability, and those whose ability goes off by itself, ignore Q.
-	if not s.has("ability") or s.ability.get("auto", false):
+	var a: Dictionary = D.spells(ustats(u))[which]
+	# Those whose ability goes off by itself ignore Q.
+	if a.get("auto", false):
 		return false
 	if target != -1:
-		if not s.ability.name in SINGLE or not can_take(u, s.ability, find(target)):
+		if not a.name in SINGLE or not can_take(u, a, find(target)):
 			return false
 		at = find(target).pos
 	aimed_at = target
-	var done := _use(u, at)
+	var done := _use(u, at, which)
 	aimed_at = -1
 	return done
 
 
-func _use(u: Dictionary, at: Vector2) -> bool:
-	var a: Dictionary = ustats(u).ability
+func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
+	var a: Dictionary = D.spells(ustats(u))[which]
 	if state == "draft":
 		return false
 	var goal := at # where the click was, before it is cut to reach
@@ -1027,8 +1066,8 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 	else:
 		at = u.pos
 	if a.name == "hop":
-		return _hop(u, at, a)
-	if u.get("cloaked", false):
+		return _hop(u, at, a, which)
+	if a.name == "cloak" and u.get("cloaked", false):
 		KITS[0].uncloak(self, u)
 		return true
 	# These need a body or a room to work on; without one the cast is not spent.
@@ -1055,8 +1094,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 			return false
 		at = Vector2(spot) + Vector2(0.5, 0.5)
 		u.post = at
-	u.ab = a.cd * (1.0 - perk("cooldown"))
-	u.energy -= a.get("energy", 0.0)
+	_pay(u, which, a)
 	var power: float = rank_power(u) * (1.0 + buffs.dmg)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": a.name, "pos": at, "from": u.pos})
 	match a.name:
@@ -1097,7 +1135,7 @@ func _use(u: Dictionary, at: Vector2) -> bool:
 				b.target = -1
 				b.taunt_t = 0.0
 		"nova", "quake":
-			for b: Dictionary in within(ustats(u), u.pos, a.radius):
+			for b: Dictionary in _low(near(u.pos, a.radius)) if a.get("hits", "") == "ground" else near(u.pos, a.radius):
 				b.stun = maxf(b.stun, a.stun)
 				_hurt_bug(b, a.dmg * power)
 		"build":
@@ -1202,14 +1240,14 @@ static func aimed(a: Dictionary) -> bool:
 
 
 ## A leap to `at`, over walls and gaps, into any room it reaches.
-func _hop(u: Dictionary, at: Vector2, a: Dictionary) -> bool:
+func _hop(u: Dictionary, at: Vector2, a: Dictionary, which: int) -> bool:
 	var r := room_at(at)
 	if not u.air and (r < 0 or not walkable(Vector2i(at.floor()))):
 		r = u.room
 		at = room_point(r, at)
 	if u.pos.distance_to(at) < 0.3:
 		return false
-	u.ab = a.cd * (1.0 - perk("cooldown"))
+	_pay(u, which, a)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": "hop", "pos": at, "from": u.pos})
 	_blink(u, at, r)
 	return true
@@ -2152,7 +2190,7 @@ func _passives() -> void:
 				continue
 		if u.lay_cd > 0.0:
 			u.lay_cd -= DT
-		elif state == "wave" and not bugs.is_empty():
+		elif state == "wave" and not bugs.is_empty() and not shut_off(u):
 			if p.has("spawn"):
 				u.lay_cd = p.spawn.every
 				hatched.append(u)
@@ -2209,18 +2247,8 @@ func _passives() -> void:
 		if s.has("ability") and s.ability.get("rebuild", false) and u.ab <= 0.0 and state == "wave" and (tick + u.id) % 5 == 0 and find(u.get("built", -1)).is_empty():
 			if not _use(u, u.get("post", u.pos)):
 				_use(u, u.pos)
-		if s.has("ability") and s.ability.get("auto", false) and can_use(u) and (tick + u.id) % 5 == 0:
-			var a: Dictionary = s.ability
-			var go := false
-			if a.name == "mend":
-				for v: Dictionary in units:
-					if v.room == u.room and v.hp < v.max_hp * D.AUTO.hurt and _can_mend(u, v, a):
-						go = true
-						break
-			else:
-				go = near(u.pos, a.get("radius", 2.0)).size() >= D.AUTO.crowd and u.hp > a.get("cost", 0.0) * 3.0
-			if go:
-				_use(u, u.pos)
+		if s.has("ability") and (tick + u.id) % 5 == 0:
+			_cast_auto(u, s)
 		if mends != 0.0 and u.hp < u.max_hp:
 			u.hp = minf(u.max_hp, u.hp + u.max_hp * mends * DT)
 		if u.hp < u.max_hp and u.room >= 0 and u.room < rooms.size():
@@ -2250,8 +2278,27 @@ func _tickers(u: Dictionary, s: Dictionary, p: Dictionary) -> Array:
 	var key: String = u.kind + "+" if u.moded else u.kind
 	if not _ticks.has(key):
 		_ticks[key] = KITS.filter(func(kit: GDScript) -> bool:
-			return s.get("pack", "") in kit.TICKS or s.get("ability", {}).get("name", "") in kit.TICKS or kit.TICKS.any(func(t: String) -> bool: return p.has(t)))
+			return s.get("pack", "") in kit.TICKS or D.spells(s).any(func(a: Dictionary) -> bool: return a.name in kit.TICKS) or kit.TICKS.any(func(t: String) -> bool: return p.has(t)))
 	return _ticks[key]
+
+
+## Abilities that go off by themselves (`auto`), each as soon as it is worth it.
+func _cast_auto(u: Dictionary, s: Dictionary) -> void:
+	var list := D.spells(s)
+	for i in list.size():
+		var a: Dictionary = list[i]
+		if not a.get("auto", false) or not can_use(u, i) or silenced(u):
+			continue
+		var go := false
+		if a.name == "mend":
+			for v: Dictionary in units:
+				if v.room == u.room and v.hp < v.max_hp * D.AUTO.hurt and _can_mend(u, v, a):
+					go = true
+					break
+		else:
+			go = near(u.pos, a.get("radius", 2.0)).size() >= D.AUTO.crowd and u.hp > a.get("cost", 0.0) * 3.0
+		if go:
+			_use(u, u.pos, i)
 
 
 ## Short-lived young, sent at the way the bugs come in.
@@ -2373,8 +2420,13 @@ func _in_front(u: Dictionary, off: Vector2, mate: Dictionary, to: Vector2, r: fl
 	return best
 
 
-## Whether a unit can do nothing of its own this tick: in a match, one the other side has stunned or lifted.
+## Whether a unit can do nothing of its own this tick: in a match, one the other side has stunned, lifted or shut off.
 func _held(_u: Dictionary) -> bool:
+	return false
+
+
+## Whether the other side has shut a unit off: what it carries or sends out rests as well.
+func shut_off(_u: Dictionary) -> bool:
 	return false
 
 
@@ -2384,6 +2436,9 @@ func _move_units() -> void:
 		var s: Dictionary = ustats(u)
 		u.cd -= DT
 		u.ab -= DT * (1.0 + u.aura_charge)
+		if u.has("waits"):
+			for i in u.waits.size():
+				u.waits[i] -= DT * (1.0 + u.aura_charge)
 		u.energy = minf(D.ENERGY.max, u.energy + refill * (1.0 + u.aura_charge) * DT)
 		u.brace -= DT
 		u.firing = false
@@ -2403,8 +2458,8 @@ func _move_units() -> void:
 				_refit(u)
 			else:
 				continue
-		if u.get("holding", -1) != -1:
-			# Holding a bug in the air: it does nothing else.
+		if u.get("holding", -1) != -1 or busy(u):
+			# Holding a bug in the air, or taken up with a cast: it does nothing else.
 			u.push = 0.0
 			u.wind = 0.0
 			continue
@@ -2649,7 +2704,36 @@ func keep_r(b: Dictionary) -> float:
 	return D.BUGS[b.kind].r
 
 
+## How much more a focused unit does to a heavy one, as a share.
+func focus(u: Dictionary, s: Dictionary, foe: Dictionary) -> float:
+	return float(D.spell(s, "align").get("more", 0.0)) if u.get("aligned", 0.0) > 0.0 and D.BUGS[foe.kind].weight == "heavy" else 0.0
+
+
+## A mirage goes through the motions, and nothing comes of it.
+func _pretend(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
+	if s.role in ["cone", "beam"]:
+		u.firing = true
+		u.beam = foe.id
+		return
+	if u.cd > 0.0:
+		return
+	u.wind += DT
+	if u.wind < D.WINDUP.get(s.role, 0.1):
+		return
+	u.wind = 0.0
+	u.cd = 1.0 / unit_stat(u, "rate")
+	if s.role == "melee":
+		events.append({"type": "strike", "id": u.id, "target": foe.id, "kind": u.kind, "pos": foe.pos, "dir": u.aim})
+		return
+	_fire(u, s, foe, 0.0)
+	shots[-1].sham = true
+	events.append({"type": "shoot", "id": u.id, "kind": u.kind, "pos": u.pos, "dir": u.aim})
+
+
 func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
+	if u.has("sham"):
+		_pretend(u, s, foe)
+		return
 	match s.role:
 		"cone":
 			u.firing = true
@@ -2657,7 +2741,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			var chill: Dictionary = s.get("passive", {}).get("chill", {})
 			for b: Dictionary in within(s, u.pos, s.range + s.r):
 				if absf(angle_difference(u.aim, (b.pos - u.pos).angle())) < 0.55:
-					_hurt_bug(b, dps * DT * D.edge(s, D.BUGS[b.kind].weight), DT)
+					_hurt_bug(b, dps * DT * (1.0 + focus(u, s, b)) * D.edge(s, D.BUGS[b.kind].weight), DT)
 					_provoke(b, u.id)
 					_afflict(b, chill, 0.0)
 		"beam":
@@ -2669,8 +2753,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 			elif not ramp.is_empty():
 				u.heat = minf(ramp.max, u.heat + ramp.step * DT)
 			u.firing = true
-			var focus: float = s.ability.more if u.get("aligned", 0.0) > 0.0 and D.BUGS[foe.kind].weight == "heavy" else 0.0
-			_hurt_bug(foe, unit_stat(u, "dmg") * (1.0 + u.heat) * (1.0 + focus) * D.edge(s, D.BUGS[foe.kind].weight) * DT, DT)
+			_hurt_bug(foe, unit_stat(u, "dmg") * (1.0 + u.heat) * (1.0 + focus(u, s, foe)) * D.edge(s, D.BUGS[foe.kind].weight) * DT, DT)
 			_provoke(foe, u.id)
 		_:
 			if u.cd > 0.0:
@@ -2681,7 +2764,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 				return
 			u.wind = 0.0
 			u.cd = 1.0 / unit_stat(u, "rate")
-			var dmg := unit_stat(u, "dmg")
+			var dmg := unit_stat(u, "dmg") * (1.0 + focus(u, s, foe))
 			for kit: GDScript in KITS:
 				if kit.attack(self, u, s, foe, dmg):
 					return
@@ -2810,7 +2893,7 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 	var best := {}
 	var low := 0.999
 	for v: Dictionary in units:
-		if v.room != u.room or v.hp >= v.max_hp or _tended(v, u) or (v.id == u.id and s.has("carry")):
+		if v.room != u.room or v.hp >= v.max_hp or v.has("sham") or _tended(v, u) or (v.id == u.id and s.has("carry")):
 			continue
 		var k: float = v.hp / v.max_hp
 		if k < low and v.pos.distance_to(u.pos) <= s.range + 3.0:
@@ -2834,7 +2917,7 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 func haste(u: Dictionary) -> float:
 	var k: float = 1.0 + u.aura_speed
 	if u.stim > 0.0:
-		k *= 1.0 + D.stats(u.kind).ability.speed
+		k *= 1.0 + D.spell(D.stats(u.kind), "stim").speed
 	return k * (1.0 + boon(u, "speed"))
 
 
@@ -3082,14 +3165,14 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 		var s := ustats(x)
 		p = s.get("passive", {})
 		if x.brace > 0.0:
-			dmg *= 1.0 - s.get("ability", {}).get("cut", 0.0)
-		dmg *= 1.0 - x.aura_cut
+			dmg *= 1.0 - D.spell(s, "brace").get("cut", 0.0)
+		dmg *= (1.0 - x.aura_cut) * x.get("sham", 1.0)
 		if dmg < INF:
 			for kit: GDScript in MORE:
 				dmg = kit.soften(self, x, dmg, from)
 			if dmg <= 0.0:
 				return
-		dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor"))
+		dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor") + frail(x))
 		if p.has("thorns") and not from.is_empty():
 			_hurt_bug(from, p.thorns)
 		# The first bite raises the barrier, which soaks what follows for a moment.
@@ -3647,6 +3730,9 @@ func _update_shots() -> void:
 			else:
 				events.append({"type": "hit", "kind": s.kind, "pos": s.to, "dir": (s.to - s.from).angle()})
 			continue
+		if s.has("sham"):
+			events.append({"type": "hit", "kind": s.kind, "pos": s.to, "dir": (s.to - s.from).angle()})
+			continue
 		for kit: GDScript in KITS:
 			kit.landed(self, s, target)
 		if s.splash > 0.0:
@@ -3689,7 +3775,8 @@ func _bounce(s: Dictionary, hops: Array) -> void:
 
 
 func _update_zones() -> void:
-	var wet := _storms()
+	var wet := _storms("storm")
+	clung = _storms("cling")
 	for z: Dictionary in zones:
 		z.t -= DT
 		var taken := Horde.zone(self, z)
@@ -3717,11 +3804,14 @@ func _update_zones() -> void:
 	zones = zones.filter(func(z: Dictionary) -> bool: return z.t > 0.0)
 
 
-## Storms do not add up: which one hurts each body this tick, by its id. It is the worst of those over it.
-func _storms() -> Dictionary:
+var clung := {} # id of a flyer -> which of the swarms round it (`cling`) hurts it this tick
+
+
+## Zones of `kind` do not add up: which one hurts each body this tick, by its id. It is the worst of those over it.
+func _storms(kind: String) -> Dictionary:
 	var out := {}
 	for z: Dictionary in zones:
-		if z.kind == "storm":
+		if z.kind == kind:
 			for b: Dictionary in near(z.pos, z.radius):
 				if not out.has(b.id) or out[b.id].dps < z.dps:
 					out[b.id] = z

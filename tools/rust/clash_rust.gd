@@ -73,9 +73,9 @@ func _bodies(i: int) -> void:
 	var s: ClashSide = sides[i]
 	s.tick += 1
 	s.clock += D.DT
-	core.write(i, s.units)
+	core.write(i, s.units + s.taken)
 	var there := {}
-	for u: Dictionary in s.units:
+	for u: Dictionary in s.units + s.taken:
 		there[u.id] = u
 	var units: Array = []
 	var new: Array = []
@@ -86,7 +86,12 @@ func _bodies(i: int) -> void:
 			new.append(there[u[0]])
 		units.append(there[u[0]])
 	core.write(i, new)
+	for u: Dictionary in new:
+		if u.has("sham"):
+			u.form = D.sham(u.kind)
 	s.units = units
+	s.taken = Array(core.taken(i)).map(func(id: int) -> Dictionary: return there[id])
+	core.write(i, s.taken)
 	var guns := {}
 	for t: Dictionary in s.turrets:
 		guns[t.id] = t

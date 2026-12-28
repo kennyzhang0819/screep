@@ -62,7 +62,7 @@
     },
     "bulb": {
       "name": "Bulb Ward",
-      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.armor} armor. When {game:crowd} or more enemies come close, grows a wall with {ability.hp} health for {ability.time} s.",
+      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.armor} armor.",
       "emoji": "🌷",
       "color": "db2777",
       "shop": 150,
@@ -85,16 +85,10 @@
         "stone_bulb"
       ],
       "weight": "light",
-      "ability": {
-        "name": "rampart",
-        "aim": true,
-        "time": 8.0,
-        "hp": 900,
-        "len": 1.8,
-        "reach": 6.0,
-        "energy": 60,
-        "cd": 1.0
-      }
+      "abilities": [
+        {"name": "rampart", "aim": true, "reach": 6.0, "len": 1.8, "hp": 900, "time": 8.0, "energy": 60, "cd": 1.0},
+        {"name": "mirage", "aim": true, "reach": 6.0, "n": 2, "hp": 0.6, "more": 2.0, "time": 12.0, "energy": 75, "cd": 1.0}
+      ]
     },
     "ironbark": {
       "name": "Ironbark",
@@ -130,7 +124,7 @@
     },
     "sporecaller": {
       "name": "Sporecaller",
-      "desc": "Fragile caster. Rains poison on groups of enemies: {ability.dmg} damage over {ability.time} s within {ability.radius} tiles.",
+      "desc": "Fragile caster.",
       "emoji": "🍄",
       "color": "dc2626",
       "shop": 200,
@@ -147,16 +141,10 @@
         "blightcap"
       ],
       "weight": "light",
-      "ability": {
-        "name": "storm",
-        "aim": true,
-        "radius": 1.8,
-        "dmg": 220,
-        "time": 3.0,
-        "reach": 8.0,
-        "energy": 50,
-        "cd": 1.0
-      }
+      "abilities": [
+        {"name": "storm", "aim": true, "reach": 8.0, "radius": 1.8, "dmg": 220, "time": 3.0, "energy": 50, "cd": 1.0},
+        {"name": "backfire", "aim": true, "reach": 9.0, "dmg": 3.0, "energy": 50, "cd": 1.0}
+      ]
     },
     "heartwood": {
       "name": "Heartwood",
@@ -261,6 +249,7 @@
         "reach": 9.0,
         "radius": 2.6,
         "dmg": 320,
+        "hits": "ground",
         "speed": 3.6,
         "cd": 15.0
       }
@@ -393,7 +382,7 @@
     "snapvine": {
       "name": "Snapvine",
       "hits": "ground",
-      "desc": "Fast flyer. {range} range. Lays traps that freeze enemies within {ability.radius} tiles for {ability.time} s.",
+      "desc": "Fast flyer.",
       "emoji": "🪤",
       "color": "84cc16",
       "shop": 270,
@@ -410,17 +399,10 @@
       "bonus": {
         "light": 38
       },
-      "ability": {
-        "name": "stasis",
-        "aim": true,
-        "reach": 6.0,
-        "radius": 2.2,
-        "time": 5.0,
-        "arm": 1.5,
-        "max": 2,
-        "energy": 50,
-        "cd": 1.0
-      }
+      "abilities": [
+        {"name": "stasis", "aim": true, "reach": 6.0, "radius": 2.2, "time": 5.0, "arm": 1.5, "max": 2, "energy": 50, "cd": 1.0},
+        {"name": "reveal", "aim": true, "reach": 8.0, "radius": 3.0, "more": 0.2, "time": 10.0, "energy": 50, "cd": 1.0}
+      ]
     },
     "seed_gate": {
       "name": "Seed Gate",

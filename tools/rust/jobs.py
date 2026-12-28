@@ -13,12 +13,14 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("marksman", "nightthorn", "chopper", "croc", "snapmine", "canopy_ark"), ("hacker", "bulb", "seed_gate", "nest", "moth"), ("pollen_mother", "medic", "watchpod", "gazer"),
             ("howitzer", "bomber", "skyhawk", "snapper"),
             ("thunderer", "thornblade"), ("elder_bloom", "thornblade", "rhino"), ("snapvine", "thornblade", "elder_bloom"),
-            ("canopy_ark", "chopper", "bat", "kite_bloom", "skyhawk"), ("nest", "conscript", "wolf", "archer", "sporecaller"), ("elder_bloom", "ironbark", "bramble", "storm_lotus"), ("mammoth", "wolf", "guard", "rhino")]
+            ("canopy_ark", "chopper", "bat", "kite_bloom", "skyhawk"), ("nest", "conscript", "wolf", "archer", "sporecaller"), ("elder_bloom", "ironbark", "bramble", "storm_lotus"), ("mammoth", "wolf", "guard", "rhino"),
+            ("sporecap", "marksman", "sporecaller", "bulb"), ("mosquito", "hacker", "snapvine", "bat"), ("sporecap", "bear", "pollen_mother", "bomber"), ("mosquito", "marksman", "cruiser", "dew_lens"),
+            ("sporecaller", "hacker", "ironbark", "howitzer"), ("bulb", "sporecap", "rhino", "rover"), ("snapvine", "nightthorn", "marksman", "sporecap"), ("sporecap", "mosquito", "seed_gate", "elder_bloom")]
 
 
 def town(rng, who, kinds, n, levels, i):
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 11, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
+    return {"v": 12, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
             "houses": [{"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice([1, 1, 2]) if l < 3 and who != "duplicator" else 1}
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 

@@ -5,6 +5,7 @@ pub mod clash;
 pub mod data;
 pub mod fight;
 pub mod godot;
+pub mod casters;
 pub mod kits;
 pub mod land;
 pub mod player;
@@ -22,6 +23,7 @@ const SOURCES: &[&str] = &[
     include_str!("../../Cargo.lock"),
     include_str!("auto.rs"),
     include_str!("body.rs"),
+    include_str!("casters.rs"),
     include_str!("clash.rs"),
     include_str!("data.rs"),
     include_str!("fight.rs"),

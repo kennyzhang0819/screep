@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Those that much else hangs on: not to be changed without a look at the port.
 pub const TICK_HZ: i64 = 30;
 pub const DT: f64 = 1.0 / TICK_HZ as f64;
-pub const VERSION: f64 = 11.0;
+pub const VERSION: f64 = 12.0;
 pub const IDS: f64 = 1000000.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -86,6 +86,33 @@ numbers! {
     WAIT: Num "kit_beasts" "WAIT",
     WANDER: Int "kit_beasts" "WANDER",
     HEALTHY: Num "kit_beasts" "HEALTHY",
+    SPARE: Num "kit_beasts" "SPARE",
+    BIT: Num "clash_side" "BIT",
+    STEP_UP: Num "clash_side" "STEP_UP",
+    FETCHED: Num "kit_beasts" "FETCHED",
+    BAR: Num "mission_auto" "BAR",
+    EASE: Num "mission_auto" "EASE",
+    FLOOR: Num "mission_auto" "FLOOR",
+    HELD: Int "kit_casters" "HELD",
+    NEAR: Num "kit_casters" "NEAR",
+    ASIDE_BY: Num "kit_casters" "ASIDE",
+    FAR: Num "kit_casters" "FAR",
+    MINOR: Num "kit_casters" "MINOR",
+    PAR: Num "kit_casters" "PAR",
+    PART_STORM: Num "kit_casters" "PART.storm",
+    PART_FUNGUS: Num "kit_casters" "PART.fungus",
+    PART_NUKE: Num "kit_casters" "PART.nuke",
+    PART_LEASH: Num "kit_casters" "PART.leash",
+    PART_HAZE: Num "kit_casters" "PART.haze",
+    PART_JAM: Num "kit_casters" "PART.jam",
+    PART_CORRODE: Num "kit_casters" "PART.corrode",
+    PART_REVEAL: Num "kit_casters" "PART.reveal",
+    PART_ABDUCT: Num "kit_casters" "PART.abduct",
+    PART_ENERGY: Num "kit_casters" "PART.energy",
+    PART_YOUNG: Num "kit_casters" "PART.young",
+    PART_SHAM: Num "kit_casters" "PART.sham",
+    PART_WARP: Num "kit_casters" "PART.warp",
+    PART_TRAP: Num "kit_casters" "PART.trap",
     TRIP: Num "kit_plants" "TRIP",
     PERCH: Num "kit_plants" "PERCH",
     LOOKS: Int "mission" "LOOKS",

@@ -135,6 +135,17 @@ pub enum Spell {
     Abduct,
     Nova,
     Timewarp,
+    Leash,
+    Sprout,
+    Deadeye,
+    Blackout,
+    Backfire,
+    Haze,
+    Cling,
+    Jam,
+    Corrode,
+    Mirage,
+    Reveal,
 }
 
 /// An ability. Which numbers mean anything depends on the spell; the others are 0.
@@ -166,6 +177,12 @@ pub struct Ability {
     pub drain: f64,
     pub arm: f64,
     pub slow: f64,
+    pub n: i64,
+    pub nerve: f64,
+    pub soak: f64,
+    pub armor: f64,
+    pub low: bool,   // what it does passes over those who fly
+    pub hurts: bool, // it has a damage, or sets down who has
     pub young: Option<Brood>,
 }
 
@@ -226,12 +243,14 @@ pub struct Kind {
     pub consume: Option<Consume>,
     pub drones: Option<Drones>,
     pub canopy: Option<f64>,
-    pub ability: Option<Ability>,
+    pub abilities: Vec<Ability>,
     pub mode: Option<Mode>,
     /// D.UNITS of the kind it is a mode of, or itself.
     pub plain: usize,
     pub fights: bool, // Auto.fights
     pub hurts: bool,  // ClashSide.hurts
+    pub casts: bool,  // D.casts
+    pub sham: usize,  // what a mirage of it is: D.sham
 }
 
 /// D.edge, for whatever has a damage and a bonus.
@@ -245,6 +264,10 @@ pub fn edge(dmg: f64, bonus: (f64, f64), light: bool) -> f64 {
 }
 
 impl Kind {
+    /// D.spell
+    pub fn spell(&self, spell: Spell) -> Option<&Ability> {
+        self.abilities.iter().find(|a| a.spell == spell)
+    }
     pub fn is_one(&self, w: &Whom) -> bool {
         match w {
             Whom::Air => self.air,
@@ -330,6 +353,9 @@ const HOUSE_LOOKS: &[&str] = &["house", "tier", "says"];
 const MAP: &[&str] = &["note", "size", "ground", "pad", "front"]; // the last two are where it is drawn
 const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
+
+/// What is left of a unit in a mirage of it.
+const SHAM: &[&str] = &["weight", "role", "air", "hits", "hp", "dmg", "rate", "range", "min", "speed", "r", "bark", "pack"];
 
 const PACKS: &str = "data/squad/packs/";
 
@@ -436,6 +462,17 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "barrage" => (Spell::Barrage, &["cd", "reach", "radius", "dmg"]),
         "abduct" => (Spell::Abduct, &["cd", "reach"]),
         "timewarp" => (Spell::Timewarp, &["cd", "reach", "radius", "slow", "time"]),
+        "leash" => (Spell::Leash, &["cd", "reach", "time"]),
+        "sprout" => (Spell::Sprout, &["cd", "reach", "n", "life"]),
+        "deadeye" => (Spell::Deadeye, &["cd", "reach", "dmg", "charge", "nerve"]),
+        "blackout" => (Spell::Blackout, &["cd", "reach", "radius", "soak", "drain", "fuse"]),
+        "backfire" => (Spell::Backfire, &["cd", "reach", "dmg"]),
+        "haze" => (Spell::Haze, &["cd", "reach", "radius", "range", "time"]),
+        "cling" => (Spell::Cling, &["cd", "reach", "radius", "dmg", "time"]),
+        "jam" => (Spell::Jam, &["cd", "reach", "time"]),
+        "corrode" => (Spell::Corrode, &["cd", "reach", "radius", "armor", "time", "fuse"]),
+        "mirage" => (Spell::Mirage, &["cd", "reach", "n", "hp", "more", "time"]),
+        "reveal" => (Spell::Reveal, &["cd", "reach", "radius", "more", "time"]),
         x => return Err(format!("ability {x}")),
     };
     if let Some(k) = must.iter().find(|k| !a.d.contains_key(**k)) {
@@ -449,7 +486,14 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
     if spell == Spell::Build && a.get("turret").and_then(Value::as_str) != Some("autogun") {
         return Err("a turret that is no autogun".into());
     }
+    let low = match a.get("hits").map(Value::as_str) {
+        None => false,
+        Some(Some("ground")) => true,
+        _ => return Err(format!("{name}.hits")),
+    };
     let out = Ability {
+        hurts: ["dmg", "turret", "sows"].iter().any(|k| a.d.contains_key(*k)),
+        low,
         spell,
         auto,
         aim: a.flag("aim")? || spell == Spell::Hop,
@@ -475,7 +519,15 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         drain: a.num("drain", 0.0)?,
         arm: a.num("arm", 0.0)?,
         slow: a.num("slow", 0.0)?,
-        young: if spell == Spell::Changeling { Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?) } else { None },
+        n: a.num("n", 0.0)? as i64,
+        nerve: a.num("nerve", 0.0)?,
+        soak: a.num("soak", 0.0)?,
+        armor: a.num("armor", 0.0)?,
+        young: match spell {
+            Spell::Changeling => Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?),
+            Spell::Sprout => Some(young(a.get("sows"), a.num("n", 0.0)?, 0.0, a.num("life", 0.0)?)?),
+            _ => None,
+        },
         name,
     };
     a.done(&[])?;
@@ -558,11 +610,13 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         consume: None,
         drones: None,
         canopy: None,
-        ability: None,
+        abilities: vec![],
         mode: None,
         plain: 0,
         fights: false,
         hurts: false,
+        casts: false,
+        sham: 0,
     };
     if let Some(mut x) = d.part("sweep", "sweep.")? {
         k.sweep = Some((x.must("half")?, x.must("width")?));
@@ -572,8 +626,14 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.circle = Some(x.must("radius")?);
         x.done(&[])?;
     }
-    if let Some(a) = d.part("ability", "ability.")? {
-        k.ability = Some(ability_of(a)?);
+    // A list, or the one it has.
+    let one = d.part("ability", "ability.")?;
+    if let Some(list) = d.get("abilities") {
+        for a in list.as_array().ok_or("abilities are no list")? {
+            k.abilities.push(ability_of(Reader::new(dict(a, "an ability")?, "ability."))?);
+        }
+    } else if let Some(a) = one {
+        k.abilities.push(ability_of(a)?);
     }
     if let Some(mut m) = d.part("mode", "mode.")? {
         let circle = match m.part("circle", "mode.circle.")? {
@@ -734,8 +794,8 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
     loop {
         let bad = names.iter().find_map(|n| {
             let (k, there) = got[n.as_str()].as_ref().ok()?;
-            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow, &k.ability.as_ref().and_then(|a| a.young.clone())].map(|y| y.as_ref().map(|y| y.name.clone())));
-            let y = young.flatten().find(|y| !matches!(got.get(y.as_str()), Some(Ok(_))))?;
+            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()));
+            let y = young.into_iter().find(|y| !matches!(got.get(y.as_str()), Some(Ok(_))))?;
             Some((n.as_str(), format!("its young, {y}")))
         });
         match bad {
@@ -749,9 +809,10 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
             let i = kinds.len();
             k.plain = i;
             k.fights = k.armed() || k.role != Role::Heal && there.as_ref().is_some_and(Kind::armed) || k.drones.is_some();
-            k.hurts = k.fights || k.ability.as_ref().is_some_and(|a| a.spell == Spell::Build || all[n.as_str()]["ability"].get("dmg").is_some()) || k.spawn.is_some() || k.sting.is_some();
+            k.casts = k.abilities.iter().any(|a| a.energy > 0.0);
+            k.hurts = k.fights || k.abilities.iter().any(|a| a.hurts) || k.spawn.is_some() || k.sting.is_some();
             if let Some(mut t) = there {
-                (t.plain, t.fights, t.hurts) = (i, k.fights, k.hurts);
+                (t.plain, t.fights, t.hurts, t.casts) = (i, k.fights, k.hurts, k.casts);
                 k.mode.as_mut().unwrap().kind = i + 1;
                 t.mode = k.mode.clone();
                 kinds.push(k);
@@ -762,6 +823,17 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
             i
         });
         by_name.insert(n.to_string(), at);
+    }
+    // What a mirage of each is, behind all of them.
+    for i in 0..kinds.len() {
+        let k: &Kind = &kinds[i];
+        let s = &all[&k.name];
+        let bare: Dict = SHAM.iter().filter_map(|f| s.get(*f).map(|v| (f.to_string(), v.clone()))).collect();
+        let mut t = kind_of(&k.name, &bare).unwrap();
+        (t.champion, t.plain, t.fights, t.hurts, t.casts) = (k.champion, k.plain, k.fights, k.hurts, k.casts);
+        t.sham = kinds.len();
+        kinds[i].sham = kinds.len();
+        kinds.push(t);
     }
     // What a side sets down, as the other has it in D.BUGS (M.enlist).
     for (n, r) in [("autogun", 0.45), ("stone", 0.32)] {
@@ -778,7 +850,7 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
         let place = |y: &mut Brood| y.kind = *by_name[&y.name].as_ref().unwrap();
         let k = &mut kinds[i];
         k.spawn.iter_mut().chain(k.sow.iter_mut()).for_each(place);
-        k.ability.iter_mut().filter_map(|a| a.young.as_mut()).for_each(place);
+        k.abilities.iter_mut().filter_map(|a| a.young.as_mut()).for_each(place);
     }
     (kinds, by_name)
 }
@@ -828,6 +900,10 @@ impl Data {
                     let mut s = dict(s, kind)?.clone();
                     if own {
                         s.insert("pack".into(), pack.clone().into());
+                        // The first of a list is its `ability` too.
+                        if let Some(a) = s.get("abilities").and_then(|l| l.get(0)).cloned() {
+                            s.insert("ability".into(), a);
+                        }
                         all.insert(kind.clone(), s);
                     } else {
                         variants.push((kind.clone(), pack.clone(), s));
@@ -839,6 +915,9 @@ impl Data {
             let from = v.get("from").and_then(Value::as_str).unwrap_or("");
             let mut s = merge(all.get(from).ok_or_else(|| format!("{kind} is a path of nobody"))?, &v);
             s.insert("pack".into(), pack.into());
+            if v.contains_key("ability") != v.contains_key("abilities") {
+                s.shift_remove(if v.contains_key("ability") { "abilities" } else { "ability" });
+            }
             all.insert(kind, s);
         }
         let (kinds, by_name) = kinds_of(&all);

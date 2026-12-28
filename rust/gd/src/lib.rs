@@ -98,6 +98,12 @@ impl RustClash {
         s.units.iter().map(|&i| varray![s.all[i].id, d.kinds[s.all[i].kind].name.as_str(), s.all[i].rank].to_variant()).collect()
     }
 
+    /// The ids of those who fight for the other side for now.
+    #[func]
+    fn taken(&self, seat: i64) -> PackedInt64Array {
+        self.side(seat).map_or(PackedInt64Array::new(), |s| s.taken.iter().map(|&i| s.all[i].id).collect())
+    }
+
     /// The ids of those of the other side that this one sees, in order.
     #[func]
     fn bugs(&self, seat: i64) -> PackedInt64Array {
@@ -174,6 +180,20 @@ impl RustClash {
                     out.set(k, v);
                 }
             }
+            for (k, yes, v) in [("busy_to", u.busy_to >= 0, u.busy_to), ("copied_to", u.copied_to >= 0, u.copied_to)] {
+                if yes {
+                    out.set(k, v);
+                }
+            }
+            if u.seen > 0.0 || out.contains_key("seen") {
+                out.set("seen", u.seen);
+            }
+            if let Some(more) = u.sham {
+                out.set("sham", more);
+            }
+            if !u.waits.is_empty() {
+                out.set("waits", &u.waits.iter().map(|t| t.to_variant()).collect::<VarArray>());
+            }
             for (k, v) in [("cloaked", u.cloaked), ("relit", u.relit), ("raised", u.raised), ("gone", u.gone)] {
                 if v || out.contains_key(k) {
                     out.set(k, v);
@@ -209,13 +229,19 @@ impl RustClash {
             }
             b.set("target", x.target);
             b.set("biting", x.biting);
-            for (k, v) in [("lift", x.lift), ("pin", x.pin), ("stasis", x.stasis), ("expose_t", x.expose_t)] {
+            for (k, v) in [("lift", x.lift), ("pin", x.pin), ("stasis", x.stasis), ("expose_t", x.expose_t), ("jam", x.jam), ("blind", x.blind), ("rend_t", x.rend_t), ("spotted", x.spotted), ("fetched", x.fetched)] {
                 if let Some(v) = v {
                     b.set(k, v);
                 }
             }
             if x.expose_t.is_some() {
                 b.set("expose", x.expose);
+            }
+            if x.rend_t.is_some() {
+                b.set("rend", x.rend);
+            }
+            if x.blind.is_some() {
+                b.set("blind_to", x.blind_to);
             }
         }
     }
@@ -232,8 +258,7 @@ impl RustClash {
                     "id" => t.id, "kind" => d.kinds[t.kind].name.as_str(), "pos" => vec(t.pos), "hp" => t.hp, "max_hp" => t.max_hp, "cd" => t.cd, "life" => t.life, "aim" => t.aim, "firing" => false,
                 };
                 if t.owner >= 0 {
-                    let life = d.kinds[s.all[(t.owner - first_id(s.seat)) as usize].kind].ability.as_ref().map_or(0.0, |a| a.life);
-                    for (k, v) in [("max_life", life.to_variant()), ("owner", t.owner.to_variant()), ("power", t.power.to_variant()), ("beam", Vector2::ZERO.to_variant()), ("room", 0.to_variant()), ("plinth", false.to_variant())] {
+                    for (k, v) in [("max_life", t.max_life.to_variant()), ("owner", t.owner.to_variant()), ("power", t.power.to_variant()), ("beam", Vector2::ZERO.to_variant()), ("room", 0.to_variant()), ("plinth", false.to_variant())] {
                         out.set(k, &v);
                     }
                 } else {
@@ -293,6 +318,18 @@ impl RustClash {
                         put("charge", z.time.to_variant());
                         put("energy", z.energy.to_variant());
                     }
+                    Does::Leash | Does::Deadeye | Does::Blackout | Does::Corrode | Does::Haze | Does::Cling => {
+                        put("time", z.time.to_variant());
+                        if !matches!(z.does, Does::Haze | Does::Cling) {
+                            put("from", vec(z.from).to_variant());
+                        }
+                        if z.target >= 0 {
+                            put("target", z.target.to_variant());
+                        }
+                        if z.does == Does::Deadeye {
+                            put("energy", z.energy.to_variant());
+                        }
+                    }
                 }
                 out.to_variant()
             })
@@ -321,6 +358,9 @@ impl RustClash {
                 }
                 if x.hop {
                     out.set("hop", true);
+                }
+                if x.sham {
+                    out.set("sham", true);
                 }
                 match x.flies {
                     Flies::Toss(push) => out.set("toss", &vdict! {"push" => push}),

@@ -40,20 +40,20 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 
 ## Once a tick for every unit; `p` is its passive traits.
 static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -> void:
+	if u.get("cloaked", false):
+		# Energy also refills each tick; what is left over is the drain.
+		u.energy -= (float(D.spell(s, "cloak").get("drain", 0.0)) + D.ENERGY.regen) * DT
+		if u.energy <= 0.0:
+			u.energy = 0.0
+			uncloak(sim, u)
+		else:
+			u.veil = maxf(u.veil, 0.1)
 	if s.get("pack", "") != "humans":
 		return
 	if u.air:
 		var r: int = sim.room_at(u.pos)
 		if r >= 0:
 			u.room = r
-	if u.get("cloaked", false):
-		# Energy also refills each tick; what is left over is the drain.
-		u.energy -= (float(s.ability.drain) + D.ENERGY.regen) * DT
-		if u.energy <= 0.0:
-			u.energy = 0.0
-			uncloak(sim, u)
-		else:
-			u.veil = maxf(u.veil, 0.1)
 	if p.has("rest_regen"):
 		if u.hp < u.get("rest_hp", u.hp):
 			u.rest = 0.0
@@ -69,7 +69,7 @@ static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -
 
 ## Once per blow, after the wind-up. True when it was handled here.
 static func attack(sim: RefCounted, u: Dictionary, s: Dictionary, foe: Dictionary, dmg: float) -> bool:
-	if s.get("ability", {}).get("name", "") == "yamato" and _charging(sim, u):
+	if not D.spell(s, "yamato").is_empty() and _charging(sim, u):
 		return true
 	var n := int(s.get("passive", {}).get("salvo", 0))
 	if n <= 0:

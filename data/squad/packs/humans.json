@@ -609,7 +609,7 @@
     },
     "hacker": {
       "name": "Hacker",
-      "desc": "Flying support. Drops an auto-gun for {ability.life} s: {turret:dmg!} damage, {turret:rate} attacks/s. Max {ability.max}.",
+      "desc": "Flying caster. Cannot attack.",
       "emoji": "🛸",
       "color": "0891b2",
       "shop": 240,
@@ -624,15 +624,11 @@
       "passive": {
         "armor": 1
       },
-      "ability": {
-        "name": "build",
-        "turret": "autogun",
-        "cd": 1.0,
-        "life": 14.0,
-        "aim": true,
-        "energy": 50,
-        "max": 2
-      },
+      "abilities": [
+        {"name": "build", "turret": "autogun", "aim": true, "life": 14.0, "max": 2, "energy": 50, "cd": 1.0},
+        {"name": "jam", "aim": true, "reach": 8.0, "time": 7.0, "energy": 75, "cd": 1.0},
+        {"name": "corrode", "aim": true, "reach": 9.0, "radius": 2.4, "armor": 4, "time": 10.0, "fuse": 0.5, "energy": 60, "cd": 1.0}
+      ],
       "weight": "light"
     },
     "ambulance": {
@@ -913,22 +909,18 @@
     "marksman": {
       "from": "archer",
       "name": "Marksman",
-      "desc": "Sniper. Invisible. Calls a strike on groups of {game:crowd} or more enemies: {ability.dmg} damage within {ability.radius} tiles after {ability.fuse} s.",
+      "desc": "Sniper. Invisible.",
       "emoji": "🕵️",
       "color": "0f766e",
       "cost": 120,
       "dmg": 60,
       "rate": 0.55,
       "range": 9.0,
-      "ability": {
-        "name": "nuke",
-        "cd": 60.0,
-        "aim": true,
-        "reach": 11.0,
-        "radius": 2.5,
-        "dmg": 300,
-        "fuse": 5.0
-      },
+      "abilities": [
+        {"name": "nuke", "aim": true, "reach": 11.0, "radius": 2.5, "dmg": 300, "fuse": 5.0, "cd": 60.0},
+        {"name": "deadeye", "aim": true, "reach": 10.0, "dmg": 400, "charge": 1.4, "nerve": 0.3, "energy": 50, "cd": 1.0},
+        {"name": "blackout", "aim": true, "reach": 9.0, "radius": 2.2, "soak": 600, "drain": 100, "fuse": 0.4, "energy": 75, "cd": 1.0}
+      ],
       "hp": 60,
       "bonus": {
         "light": 15

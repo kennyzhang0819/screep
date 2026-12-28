@@ -29,11 +29,12 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			u.shade = {"pos": u.pos, "from": u.pos, "to": _ground_near(sim, u, at), "t": float(a.time), "time": float(a.time)}
 		"nova_ball":
 			var far: float = u.pos.distance_to(at)
-			sim.zones.append({"kind": "nova_ball", "owner": u.id, "pos": u.pos, "to": at, "speed": a.speed, "radius": a.radius, "dmg": a.dmg * power, "t": far / a.speed + 1.0, "stun": 0.0, "low": D.grounded(sim.ustats(u))})
+			sim.zones.append({"kind": "nova_ball", "owner": u.id, "pos": u.pos, "to": at, "speed": a.speed, "radius": a.radius, "dmg": a.dmg * power, "t": far / a.speed + 1.0, "stun": 0.0, "low": a.get("hits", "") == "ground"})
 		"lift":
 			var b := _bug_at(sim, at)
 			u.holding = b.id
 			u.hold_t = float(a.time)
+			u.drain = float(a.drain)
 			u.queue.clear()
 			u.order = sim._rest(u.pos)
 			b.lift = 0.1
@@ -55,7 +56,7 @@ static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -
 	if u.has("shade"):
 		_walk_shade(sim, u)
 	if u.get("holding", -1) != -1:
-		_hold_up(sim, u, s)
+		_hold_up(sim, u)
 	if u.get("aligned", 0.0) > 0.0:
 		u.aligned = maxf(0.0, u.aligned - DT)
 	if p.has("stride") and not u.walking and sim.room_at(u.pos) < 0:
@@ -149,10 +150,10 @@ static func _walk_shade(sim: RefCounted, u: Dictionary) -> void:
 
 
 ## The lift is topped up a moment at a time, so the bug drops by itself if the kite dies.
-static func _hold_up(sim: RefCounted, u: Dictionary, s: Dictionary) -> void:
+static func _hold_up(sim: RefCounted, u: Dictionary) -> void:
 	var b: Dictionary = sim.find(u.holding)
 	u.hold_t -= DT
-	u.energy = maxf(0.0, u.energy - s.ability.drain * DT)
+	u.energy = maxf(0.0, u.energy - u.drain * DT)
 	if b.is_empty() or b.hp <= 0.0 or u.hold_t <= 0.0 or u.energy <= 0.0 or not u.order.type in ["stop", "hold"]:
 		u.holding = -1
 		if not b.is_empty():
@@ -187,6 +188,8 @@ static func _sweep(sim: RefCounted, u: Dictionary, s: Dictionary, foe: Dictionar
 ## Whom a carrier's drones go for: whom they are at already, unless he is gone, or out of `reach` while another is in it, or
 ## somebody more dangerous has come in reach.
 static func _drone_prey(sim: RefCounted, u: Dictionary, p: Dictionary) -> Dictionary:
+	if sim.shut_off(u):
+		return {}
 	var own: float = D.stats(u.kind).r
 	var now: Dictionary = sim.find(u.target) if u.target != -1 else {}
 	var gap := INF

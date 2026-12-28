@@ -29,6 +29,7 @@ impl Side {
                     u.bark = minf(u.max_bark, u.bark + u.max_bark * rate * DT);
                 }
             }
+            u.seen -= DT;
             for t in [&mut u.stim, &mut u.dash, &mut u.dash_cd, &mut u.out, &mut u.ward_t, &mut u.ward_cd, &mut u.veil] {
                 *t -= DT;
             }
@@ -39,14 +40,15 @@ impl Side {
             if let Some(t) = &mut u.expires {
                 *t -= DT;
                 if *t <= 0.0 {
-                    self.hurt_own(d, i, INF);
+                    self.hurt_own(d, i, INF, 0.0);
                     continue;
                 }
             }
+            let off = self.shut_off(c, i);
             let u = &mut self.all[i];
             if u.lay_cd > 0.0 {
                 u.lay_cd -= DT;
-            } else if !self.bugs.is_empty() {
+            } else if !self.bugs.is_empty() && !off {
                 if let Some(y) = &k.spawn {
                     u.lay_cd = y.every;
                     hatched.push(i);
@@ -101,15 +103,15 @@ impl Side {
                     u.hp = minf(cap, u.hp + regen * DT);
                 }
             }
-            if let Some(a) = k.ability.as_ref().filter(|a| a.auto) {
-                if self.can_use(d, i) && (self.tick + id) % 5 == 0 {
+            for (which, a) in k.abilities.iter().enumerate() {
+                if a.auto && (self.tick + id) % 5 == 0 && self.can_use(d, i, which) && !self.held(c, i) {
                     let go = if a.spell == Spell::Mend {
                         self.units.iter().any(|&v| self.all[v].hp < self.all[v].max_hp * self.r.AUTO_HURT && self.can_mend(i, v, a.radius))
                     } else {
                         self.near(c, pos, a.radius).len() >= self.r.AUTO_CROWD as usize && self.all[i].hp > a.cost * 3.0
                     };
                     if go {
-                        self.use_ability(c, i, pos);
+                        self.use_ability(c, i, pos, which, None);
                     }
                 }
             }
@@ -137,11 +139,8 @@ impl Side {
 
     fn tick_humans(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
         let u = &mut self.all[i];
-        if k.pack != "humans" {
-            return;
-        }
         if u.cloaked {
-            u.energy -= (k.ability.as_ref().map_or(0.0, |a| a.drain) + self.r.ENERGY_REGEN) * DT;
+            u.energy -= (k.spell(Spell::Cloak).map_or(0.0, |a| a.drain) + self.r.ENERGY_REGEN) * DT;
             if u.energy <= 0.0 {
                 u.energy = 0.0;
                 self.uncloak(i);
@@ -150,6 +149,9 @@ impl Side {
             }
         }
         let u = &mut self.all[i];
+        if k.pack != "humans" {
+            return;
+        }
         if let Some((hp, after)) = k.rest_regen {
             if u.hp < u.rest_hp.unwrap_or(u.hp) {
                 u.rest = 0.0;
@@ -237,7 +239,7 @@ impl Side {
             let mut best: Option<usize> = None;
             for &v in &self.units {
                 let x = &self.all[v];
-                if v == i || x.expires.is_some() || x.hp < x.max_hp * self.r.HEALTHY || x.hp <= e.hp * 1.5 || x.pos.distance_to(pos) > e.reach {
+                if v == i || x.expires.is_some() || x.hp < x.max_hp * self.r.HEALTHY || x.hp < e.hp * self.r.SPARE || x.pos.distance_to(pos) > e.reach {
                     continue;
                 }
                 if best.is_none_or(|b| x.hp > self.all[b].hp) {
@@ -295,7 +297,7 @@ impl Side {
             u.jam = 0.0;
             let pos = u.pos;
             if !self.near(c, pos, k.death.as_ref().map_or(0.0, |e| e.radius) * 0.8).is_empty() {
-                self.hurt_own(c.d, i, INF);
+                self.hurt_own(c.d, i, INF, 0.0);
                 return;
             }
             let u = &mut self.all[i];
@@ -352,7 +354,7 @@ impl Side {
         if u.holding != NONE {
             // The lift is topped up a moment at a time, so the one it holds drops by itself if the kite dies.
             u.hold_t -= DT;
-            u.energy = maxf(0.0, u.energy - k.ability.as_ref().map_or(0.0, |a| a.drain) * DT);
+            u.energy = maxf(0.0, u.energy - u.drain * DT);
             let u = &self.all[i];
             let b = self.find(u.holding);
             let over = b.is_none_or(|j| self.shades[j].hp <= 0.0) || u.hold_t <= 0.0 || u.energy <= 0.0 || !matches!(u.order, Order::Stop | Order::Hold);
@@ -399,6 +401,9 @@ impl Side {
     /// Whom a carrier's drones go for: whom they are at already, unless he is gone, or out of reach while another is in it, or
     /// somebody more dangerous has come in reach.
     fn drone_prey(&self, c: &Ctx, i: usize, k: &Kind) -> Option<usize> {
+        if self.shut_off(c, i) {
+            return None;
+        }
         let p = k.drones.as_ref().unwrap();
         let u = &self.all[i];
         let own = c.d.kinds[u.kind].r;
@@ -519,7 +524,7 @@ impl Side {
     /// What the kits do with a blow before anybody else; true when that was all.
     pub fn kit_attack(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize, dmg: f64) -> bool {
         let d = c.d;
-        if k.ability.as_ref().is_some_and(|a| a.spell == Spell::Yamato) && self.charging(i) {
+        if k.spell(Spell::Yamato).is_some() && self.charging(i) {
             return true;
         }
         let u = &self.all[i];
@@ -539,7 +544,7 @@ impl Side {
         if k.corrupt.is_some() && d.kinds[self.shades[f].kind].light {
             // A corrupter goes for the heavy ones in its reach before the nearest.
             let (mut best, mut bd) = (None, INF);
-            self.each_near(d, c.land, pos, k.range + 0.0 + k.r, |j, b| {
+            self.each_near(d, c.land, pos, self.reach(c, i, k) + k.r, |j, b| {
                 let far = b.pos.distance_to(pos);
                 if !d.kinds[b.kind].light && far < bd {
                     bd = far;
@@ -605,9 +610,24 @@ impl Side {
 
     // --- abilities ---
 
-    pub fn can_use(&self, d: &Data, i: usize) -> bool {
+    pub fn can_use(&self, d: &Data, i: usize, which: usize) -> bool {
         let u = &self.all[i];
-        self.stats(d, i).ability.as_ref().is_some_and(|a| u.cloaked || u.ab <= 0.0 && u.shift <= 0.0 && u.energy >= a.energy)
+        let wait = if which == 0 { u.ab } else { u.waits.get(which - 1).copied().unwrap_or(0.0) };
+        self.stats(d, i).abilities.get(which).is_some_and(|a| a.spell == Spell::Cloak && u.cloaked || wait <= 0.0 && u.shift <= 0.0 && u.energy >= a.energy && !self.busy(i))
+    }
+
+    /// Takes what a cast costs.
+    fn pay(&mut self, i: usize, k: &Kind, which: usize) {
+        let a = &k.abilities[which];
+        let u = &mut self.all[i];
+        let cd = a.cd * (1.0 - 0.0);
+        if which == 0 {
+            u.ab = cd;
+        } else {
+            u.waits.resize(k.abilities.len() - 1, 0.0);
+            u.waits[which - 1] = cd;
+        }
+        u.energy -= a.energy;
     }
 
     /// The cell a gun aimed at `at` goes on: that very one, or the nearest free one within TURRET_SNAP.
@@ -631,11 +651,11 @@ impl Side {
         best
     }
 
-    /// _use: false when it is refused, and then nothing is paid.
-    pub fn use_ability(&mut self, c: &mut Ctx, i: usize, at: V2) -> bool {
+    /// _use: false when it is refused, and then nothing is paid. `aimed` is the one body it is for, theirs, or ours for a mirage.
+    pub fn use_ability(&mut self, c: &mut Ctx, i: usize, at: V2, which: usize, aimed: Option<usize>) -> bool {
         let d = c.d;
         let k = self.stats(d, i);
-        let a = k.ability.as_ref().unwrap();
+        let a = &k.abilities[which];
         let (id, kind, pos) = (self.all[i].id, self.all[i].kind, self.all[i].pos);
         let mut at = at;
         if a.aim {
@@ -653,7 +673,7 @@ impl Side {
             if pos.distance_to(at) < 0.3 {
                 return false;
             }
-            self.all[i].ab = a.cd * (1.0 - 0.0);
+            self.pay(i, k, which);
             tell!(self, "cast", "id" => Val::Id(id), "kind" => Val::Kind(kind), "ability" => Val::Word(a.name.clone()), "pos" => Val::At(at), "from" => Val::At(pos));
             let u = &mut self.all[i];
             u.pos = at;
@@ -662,23 +682,17 @@ impl Side {
             u.wind = 0.0;
             return true;
         }
-        if self.all[i].cloaked {
+        if a.spell == Spell::Cloak && self.all[i].cloaked {
             self.uncloak(i);
             return true;
         }
         // Whom it takes, where it takes one.
-        let mut mark = None;
+        let mut mark = aimed;
         match a.spell {
             Spell::Build if self.turrets.iter().filter(|&&t| self.all[t].owner == id).count() as i64 >= a.max => return false,
             Spell::Yamato => {
                 mark = self.toughest(c, at, self.r.PICK, true);
                 if self.charging(i) || mark.is_none() {
-                    return false;
-                }
-            }
-            Spell::Abduct => {
-                mark = self.prey(c, i, at, a.reach.unwrap_or(0.0));
-                if mark.is_none() {
                     return false;
                 }
             }
@@ -703,9 +717,8 @@ impl Side {
             let Some(q) = self.build_spot(c, at) else { return false };
             at = q.middle();
         }
-        let u = &mut self.all[i];
-        u.ab = a.cd * (1.0 - 0.0);
-        u.energy -= a.energy;
+        self.pay(i, k, which);
+        let u = &self.all[i];
         let power = u.power * (1.0 + 0.0);
         let rank = u.rank;
         tell!(self, "cast", "id" => Val::Id(id), "kind" => Val::Kind(kind), "ability" => Val::Word(a.name.clone()), "pos" => Val::At(at), "from" => Val::At(pos));
@@ -744,7 +757,11 @@ impl Side {
                 }
             }
             Spell::Nova | Spell::Quake => {
-                for j in self.within(c, Some(k), pos, a.radius) {
+                let mut list = self.near(c, pos, a.radius);
+                if a.low {
+                    list = self.low(c, list);
+                }
+                for j in list {
                     self.shades[j].stun = maxf(self.shades[j].stun, a.stun);
                     self.hurt(c, j, a.dmg * power, 1.0);
                 }
@@ -809,6 +826,8 @@ impl Side {
                 let j = mark.unwrap();
                 let dir = (self.shades[j].pos - pos).normalized();
                 self.shades[j].pin = Some(0.0);
+                self.shades[j].fetched = Some(self.r.FETCHED);
+                self.shades[j].stun = maxf(self.shades[j].stun, a.stun);
                 let wide = d.kinds[self.shades[j].kind].r;
                 self.fling(c, j, pos + dir.mul(k.r + wide));
             }
@@ -820,7 +839,7 @@ impl Side {
                 z.speed = a.speed;
                 z.dmg = a.dmg * power;
                 z.t = pos.distance_to(at) / a.speed + 1.0;
-                z.low = k.grounded();
+                z.low = a.low;
                 self.add_zone(z);
             }
             Spell::Lift => {
@@ -829,6 +848,7 @@ impl Side {
                 let u = &mut self.all[i];
                 u.holding = held;
                 u.hold_t = a.time;
+                u.drain = a.drain;
                 u.stand(pos);
                 self.shades[j].lift = Some(0.1);
                 self.shades[j].biting = false;
@@ -850,23 +870,9 @@ impl Side {
                 self.add_zone(z);
             }
             Spell::Hop | Spell::Shade => {}
+            _ => self.cast_of_casters(c, i, a, at, z, mark),
         }
         true
-    }
-
-    /// Whom a tongue aimed at `at` takes: the heavy one nearest it, else the nearest.
-    fn prey(&self, c: &Ctx, i: usize, at: V2, reach: f64) -> Option<usize> {
-        let pos = self.all[i].pos;
-        let (mut best, mut bd) = (None, INF);
-        self.each_near(c.d, c.land, at, self.r.PICK, |j, b| {
-            let e = &c.d.kinds[b.kind];
-            let far = b.pos.distance_to(at) + if e.light { 100.0 } else { 0.0 };
-            if far < bd && b.pos.distance_to(pos) <= reach + e.r {
-                bd = far;
-                best = Some(j);
-            }
-        });
-        best
     }
 
     // --- guns, shots, zones ---
@@ -926,6 +932,10 @@ impl Side {
             }
             let k = s.edge.map(|e| &d.kinds[e]);
             let (kind, to) = (s.kind, s.to);
+            if s.sham {
+                tell!(self, "hit", "kind" => Val::Kind(kind), "pos" => Val::At(to), "dir" => Val::Num((to - s.from).angle()));
+                return false;
+            }
             match s.flies {
                 Flies::Toss(push) => {
                     let out = (to - s.from).normalized().mul(s.splash);
@@ -1029,11 +1039,11 @@ impl Side {
         tell!(self, "hatch", "id" => Val::Id(s.by), "kind" => Val::Kind(s.kind), "pos" => Val::At(at));
     }
 
-    pub fn update_zones(&mut self, c: &mut Ctx) {
-        // Storms do not add up: which one hurts each body this tick is the worst of those over it.
-        let mut wet: Vec<(usize, usize)> = vec![]; // whom, and which zone
+    /// _storms: whom zones of one sort lie over, and which of them hurts him.
+    fn storms(&self, c: &Ctx, what: Does) -> Vec<(usize, usize)> {
+        let mut wet: Vec<(usize, usize)> = vec![];
         for (n, z) in self.zones.iter().enumerate() {
-            if z.does == Does::Storm {
+            if z.does == what {
                 for j in self.near(c, z.pos, z.radius) {
                     match wet.iter_mut().find(|w| w.0 == j) {
                         None => wet.push((j, n)),
@@ -1043,6 +1053,13 @@ impl Side {
                 }
             }
         }
+        wet
+    }
+
+    pub fn update_zones(&mut self, c: &mut Ctx) {
+        // Storms do not add up: which one hurts each body this tick is the worst of those over it.
+        let wet = self.storms(c, Does::Storm);
+        let clung = self.storms(c, Does::Cling);
         let mut zones = std::mem::take(&mut self.zones);
         for (n, z) in zones.iter_mut().enumerate() {
             z.t -= DT;
@@ -1104,6 +1121,17 @@ impl Side {
                         }
                     }
                 }
+                Does::Cling => {
+                    if let Some(j) = self.find(z.target) {
+                        z.pos = self.shades[j].pos;
+                    }
+                    for j in self.near(c, z.pos, z.radius) {
+                        if c.d.kinds[self.shades[j].kind].air && clung.iter().find(|w| w.0 == j).is_none_or(|w| w.1 == n) {
+                            self.hurt(c, j, z.dps * DT, DT);
+                        }
+                    }
+                }
+                Does::Leash | Does::Deadeye | Does::Blackout | Does::Corrode | Does::Haze => self.zone_of_casters(c, z),
                 Does::Blast => {
                     if z.t <= 0.0 {
                         self.blow(c, z);
@@ -1164,5 +1192,5 @@ impl Side {
 
 /// A shot whose damage is all that matters where it lands.
 fn loose(kind: usize, pos: V2, to: V2, target: i64, by: i64, dmg: f64, flight: f64) -> Shot {
-    Shot { kind, edge: None, flies: Flies::Plain, lob: false, splash: 0.0, pos, from: pos, to, target, by, dmg, t: 0.0, flight, bounce: 0, hop: false, been: vec![] }
+    Shot { kind, edge: None, flies: Flies::Plain, lob: false, splash: 0.0, pos, from: pos, to, target, by, dmg, t: 0.0, flight, bounce: 0, hop: false, sham: false, been: vec![] }
 }

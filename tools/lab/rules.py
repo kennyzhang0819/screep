@@ -73,7 +73,7 @@ def read(source):
 
 def lay(old, new, more=None):
     """`new` over `old` as a file would have it: dictionaries merge, null takes a key out of a base (and stays null in a
-    variant, where it takes out the base's), "*1.5" multiplies what is there. `more` is what a variant has from its base."""
+    variant, where it takes out the base's), "*1.5" multiplies what is there. A dictionary over a list of abilities goes by their names. `more` is what a variant has from its base."""
     if isinstance(new, dict) and (old is None or isinstance(old, dict)):
         out = dict(old or {})
         for k, v in new.items():
@@ -83,6 +83,11 @@ def lay(old, new, more=None):
             else:
                 out[k] = lay(out.get(k), v, under if more is not None else None)
         return out
+    if isinstance(new, dict) and isinstance(old, list) and all(isinstance(x, dict) and x.get("name") for x in old):
+        # A list of abilities, by their names.
+        if set(new) - {x["name"] for x in old}:
+            raise LabError("nobody has %s there" % ", ".join(sorted(set(new) - {x["name"] for x in old})))
+        return [lay(x, new[x["name"]]) if x["name"] in new else x for x in old]
     if isinstance(new, str) and re.fullmatch(r"\*[0-9.]+", new):
         was = old if old is not None else more
         if not isinstance(was, (int, float)):
@@ -168,8 +173,14 @@ def scaled(stats_, by):
     or damage alone does far less than one would think, for what is left as it was."""
     out = {}
     for k, v in stats_.items():
+        if k == "ability" and "abilities" in stats_:
+            continue # it is the first of them
         if isinstance(v, dict):
             inner = {x: "*%.2f" % by for x, y in v.items() if isinstance(y, (int, float))} if k == "bonus" else scaled(v, by)
+            if inner:
+                out[k] = inner
+        elif k == "abilities":
+            inner = {a["name"]: scaled(a, by) for a in v if scaled(a, by)}
             if inner:
                 out[k] = inner
         elif k in POWER and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
