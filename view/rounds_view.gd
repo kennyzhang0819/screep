@@ -2,7 +2,8 @@ extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
 ## the plots on our side of the land and their units stand on them, and the
 ## fight, which is a match nobody commands. Units can be selected in both, to read about them. `run` holds the run; whatever changes the town puts it up anew.
-## A house is bought by letting go of it over a plot, and by nothing else. Keys: R rerolls, Enter or Space is Ready and Next, P pauses.
+## A house is bought by letting go of it over a plot, or with a Shift, Ctrl or Cmd click, which puts it on the frontmost free one.
+## Keys: 1 to 9 select a slot of the shop, R rerolls, Enter is Ready and Next, Space or P pauses a fight.
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -34,9 +35,10 @@ var phase := "build" # build, fight, result or end
 var foe := {} # the town that is fought
 var outcome := 0
 var arena := "nave" # the look of the land
-var looked := {} # what was clicked while building, when it is no unit: {kind, level} in the shop or {plot}
+var looked := {} # what was clicked while building, when it is no unit: {kind, level, of: what the slot held} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
 var carry := {} # {slot} or {plot}, `from` and `double`: a house in the hand
+var _keyed := Vector2.INF # where the pointer was when a key selected a slot: until it moves, what it is on is not looked at
 
 
 func _init() -> void:
@@ -49,7 +51,7 @@ func _ready() -> void:
 	run = Rounds.new()
 	run.start(picked, run_seed)
 	super()
-	settings.keys = [["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"]]
+	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
 
 
 func _new_sim(game_seed: int) -> Squad:
@@ -222,7 +224,8 @@ func _process(delta: float) -> void:
 			_animate(delta)
 		opening += minf(delta, 0.034) # the frame that makes the armies is a long one
 	super(delta)
-	_glide()
+	if not paused: # while it is, the camera is the player's
+		_glide()
 	if phase == "fight" and _ending >= LOOK:
 		outcome = duel.result
 		run.settle(outcome, foe)
@@ -281,7 +284,9 @@ func act(action: String) -> bool:
 				run.freeze(int(rest))
 			return true
 		"r_reroll":
-			ok = phase == "build" and run.reroll()
+			if phase != "build":
+				return true
+			ok = run.reroll()
 			if not ok:
 				hud.refuse("Not enough copper")
 		"r_ready":
@@ -374,13 +379,55 @@ func _key(k: InputEventKey) -> void:
 		super(k)
 	elif menu:
 		return
-	elif k.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	elif k.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		act("r_ready" if phase == "build" else "r_on" if phase == "end" and may_go_on() else "r_next")
-	elif k.keycode == KEY_P:
-		paused = not paused
+	elif k.keycode in [KEY_SPACE, KEY_P]:
+		if phase == "fight":
+			_pause()
 	elif phase == "build":
 		if k.keycode == KEY_R:
 			act("r_reroll")
+		for first: int in [KEY_1, KEY_KP_1]:
+			if k.keycode >= first and k.keycode < first + 9:
+				_key_slot(k.keycode - first)
+
+
+func _pause() -> void:
+	paused = not paused
+	if not paused and not _way.is_empty():
+		# The camera was on its way: from where the player has taken it, that goes on without a jump.
+		var k := 1.0 - leaving()
+		_way[0] = [(zoom - _way[1][0] * k) / (1.0 - k), (pan - _way[1][1] * k) / (1.0 - k)]
+
+
+## Selects slot `i` of the shop as a click does, or puts it away if it is selected.
+func _key_slot(i: int) -> void:
+	if run.slot(i).is_empty():
+		return
+	_keyed = _mouse
+	if marked(i):
+		looked = {}
+	else:
+		_look_at_slot(i)
+
+
+## Whether slot `i` of the shop is the one selected.
+func marked(i: int) -> bool:
+	return is_same(looked.get("of"), run.slot(i))
+
+
+## Buys what is in slot `i` for the free plot nearest the front, the top one first. It never merges.
+func _buy_in_front(i: int) -> void:
+	if i < 0 or run.slot(i).is_empty():
+		return
+	var to := -1
+	for p: int in run.free_plots():
+		if to < 0 or R.plot_at(p)[0] > R.plot_at(to)[0]:
+			to = p
+	if run.buy(i, to):
+		rebuild()
+	else:
+		hud.refuse(WHY["copper" if run.bar_buy(i, to) == "copper" else "full"])
 
 
 ## The plot under a point of the HUD, -1 for none.
@@ -421,6 +468,8 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	var hit := _tap_ui(at, true)
 	if menu:
 		_tap_ui(at, false)
+	elif hit.begins_with("slot:") and (shift or ctrl):
+		_buy_in_front(int(hit.get_slice(":", 1)))
 	elif hit.begins_with("slot:"):
 		carry = {"slot": int(hit.get_slice(":", 1)), "from": at, "double": double}
 	elif run.houses.has(plot_under(at)):
@@ -431,11 +480,14 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	var had := carry
+	var box := _box
 	carry = {}
 	var far: bool = not had.is_empty() and had.from.distance_to(at) > DRAGGED
 	if had.has("plot") and not far:
 		_box = {"from": at, "to": at, "shift": shift, "double": had.double} # it was a click, on a unit or beside one
 	super(at, shift, ctrl)
+	if phase == "fight" and not box.is_empty() and _chosen().is_empty() and watched == NOTHING:
+		watched = _boxed_foe(Rect2(board_at(box.from), Vector2.ZERO).expand(board_at(at)))
 	if had.is_empty() or phase != "build":
 		return
 	var to := plot_under(at)
@@ -466,10 +518,26 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 				rebuild(moved)
 
 
+## A box with nobody of ours takes one of theirs, the nearest to its middle.
+func _boxed_foe(r: Rect2) -> int:
+	var best := NOTHING
+	var bd := INF
+	for b: Dictionary in foes():
+		var p := _middle(b, _bug_air(b)) / TILE
+		var d := p.distance_to(r.get_center())
+		if d < bd and _takes(b) and r.has_point(p):
+			bd = d
+			best = b.id
+	return best
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	super(event)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and phase == "build" and not menu and carry.is_empty():
-		act("freeze:%d" % hud.slot_under(_mouse))
+		if event.ctrl_pressed: # macOS turns a Ctrl+click into a right click
+			_buy_in_front(hud.slot_under(_mouse))
+		else:
+			act("freeze:%d" % hud.slot_under(_mouse))
 
 
 func _command(_at: Vector2, _shift: bool) -> void:
@@ -572,11 +640,15 @@ func look_at_house(at: Vector2) -> void:
 	var slot: int = hud.slot_under(at)
 	var plot := plot_under(at)
 	if slot >= 0 and not run.slot(slot).is_empty():
-		_take([])
-		looked = {"kind": run.slot(slot).kind, "level": 1}
+		_look_at_slot(slot)
 	elif run.houses.has(plot):
 		_take([])
 		looked = {"plot": plot}
+
+
+func _look_at_slot(i: int) -> void:
+	_take([])
+	looked = {"kind": run.slot(i).kind, "level": 1, "of": run.slot(i)}
 
 
 func _choose(ids: Array) -> void:
@@ -586,7 +658,7 @@ func _choose(ids: Array) -> void:
 
 ## The side and the unit of it to tell about: what the pointer is on in the shop, else what `looked` means. Empty for none.
 func looked_at() -> Array:
-	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() else -1
+	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() and _mouse != _keyed else -1
 	if slot >= 0 and not run.slot(slot).is_empty():
 		return _sample(run.slot(slot).kind, 1)
 	if looked.has("kind"):

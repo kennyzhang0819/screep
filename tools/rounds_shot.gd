@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [freeze=SLOT] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -62,6 +62,7 @@ func _initialize() -> void:
 	if what in ["fight", "result", "end"]:
 		v._go()
 		v.opening = float(opts.get("open", "9"))
+		v._glide()
 		for i in int(float(opts.get("t", "20")) * 30):
 			if v.duel.over():
 				break
@@ -84,14 +85,20 @@ func _initialize() -> void:
 		v.look_at_tile(Vector2(float(opts.at.get_slice(",", 0)), float(opts.at.get_slice(",", 1))))
 	for i in 6:
 		await process_frame
+	v.set_process(false)
+	v.paused = opts.has("paused")
 	v._mouse = mouse
 	if opts.has("freeze"):
 		v.act("freeze:" + opts.freeze)
+	if opts.has("key"):
+		v._key_slot(int(opts.key) - 1)
 	if opts.has("drag"):
 		v.carry = {"from": Vector2(-999, -999)}
 		v.carry["plot" if "plot" in opts.drag else "slot"] = int(opts.drag.trim_prefix("plot"))
 		if v.carry.has("plot"):
 			v.carry.from = v.hud_at_tile(v.m.spot(v.R.plot_at(v.carry.plot)))
+	v.queue_redraw()
+	v.ui.queue_redraw()
 	await _keep(args[0])
 
 

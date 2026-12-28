@@ -80,6 +80,8 @@ func _initialize() -> void:
 	if part in ["", "view"]:
 		check_faces()
 		await check_view()
+		await check_quick()
+		await check_pause()
 		await check_land()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rounds check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
@@ -1141,6 +1143,34 @@ func right_click(at: Vector2) -> void:
 	await frames(2)
 
 
+## A press of a key, or a click of a button with a modifier held, as Godot sends them.
+func key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.pressed = down
+		root.push_input(e)
+	await frames(2)
+
+
+func click_with(at: Vector2, held: String, button := MOUSE_BUTTON_LEFT) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = button
+		e.set(held + "_pressed", true)
+		e.pressed = down
+		e.position = root.get_final_transform() * at
+		root.push_input(e)
+	await frames(2)
+
+
+func point_at(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = root.get_final_transform() * at
+	root.push_input(e)
+	await frames(2)
+
+
 func tap_action(screen: Node, action: String) -> void:
 	for h: Array in screen._hits:
 		if h[1] == action:
@@ -1184,6 +1214,197 @@ func check_land() -> void:
 				var seen := Rect2(-v.pan / v.zoom, size / v.zoom)
 				expect(all.encloses(seen), "the wood fills a window of %s (%s)" % [size, phase])
 				expect(seen.intersects(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE)) and Rect2(Vector2.ZERO, Vector2(v.m.size)).grow(0.01).has_point(v.board_at(v._open_view().get_center())), "and the land stays in the middle of it")
+	v.queue_free()
+	await frames(2)
+
+
+## The keys that select a slot of the shop, and the clicks that buy and place at once.
+func check_quick() -> void:
+	for who: String in ["marshal", "duplicator"]:
+		var v := View.new()
+		v.picked = who
+		root.add_child(v)
+		await frames(3)
+		var n := R.plots(v.run.who)
+		var slot := func(i: int) -> Vector2: return v.hud.slot_rect(i, v.run.shop.size() + v.run.gifts.size()).get_center()
+		var offer := func(kinds: Array) -> void:
+			for i in kinds.size():
+				v.run.shop[i] = {"kind": kinds[i], "price": R.PRICE}
+		offer.call(["guard", "guard", "archer", "wolf", "medic"])
+		v.run.copper = 200
+		await frames(2)
+		if who == "marshal":
+			await key(KEY_SPACE)
+			await key(KEY_P)
+			expect(v.phase == "build" and not v.paused, "Space does nothing while building")
+			await point_at(slot.call(4))
+			await key(KEY_3)
+			expect(v.marked(2) and v.looked_at()[1].kind == "archer" and v.run.houses.is_empty(), "3 selects the third slot, whatever the pointer rests on")
+			await key(KEY_KP_1)
+			expect(v.marked(0) and not v.marked(1) and not v.marked(2) and v.looked_at()[1].kind == "guard", "the number pad too, and only one is selected, of two alike as well")
+			await key(KEY_1)
+			expect(v.looked.is_empty() and v.looked_at().is_empty(), "the same key puts it away")
+			await point_at(slot.call(3))
+			expect(v.looked_at()[1].kind == "wolf", "after which pointing at the shop works as ever")
+			v.run.gifts.append({"kind": "puffer", "price": 0})
+			v.run.shop[1] = {}
+			await point_at(v.screen.get_center())
+			await key(KEY_6)
+			expect(v.marked(5) and v.looked_at()[1].kind == "puffer", "a gift has a number after the shop's")
+			await key(KEY_2)
+			await key(KEY_7)
+			await key(KEY_0)
+			expect(v.marked(5), "an empty slot and a number without one do nothing")
+			await click_at(slot.call(0))
+			expect(v.marked(0) and not v.marked(5), "a click marks its slot like a key")
+			await key(KEY_R)
+			expect(not v.marked(0) and v.run.houses.is_empty(), "and what is rerolled is selected no more")
+			v.run.gifts.clear()
+			offer.call(["guard", "guard", "archer", "wolf", "medic"])
+			await frames(2)
+		var purse: int = v.run.copper
+		v._take([])
+		await click_with(slot.call(0), "shift")
+		await click_with(slot.call(1), "ctrl")
+		await click_with(slot.call(2), "meta")
+		await click_with(slot.call(3), "ctrl", MOUSE_BUTTON_RIGHT)
+		expect(range(4).map(func(i: int) -> String: return v.run.houses.get(n - R.ROWS + i, {}).get("kind", "")) == ["guard", "guard", "archer", "wolf"], "%s: a Shift, Ctrl or Cmd click, and a right click with Ctrl, buys to the front, top to bottom, and two alike stay apart: %s" % [who, v.run.houses])
+		expect(v.run.copper == purse - 4 * R.PRICE and v.carry.is_empty() and v.looked.is_empty() and v._chosen().is_empty() and v._box.is_empty(), "%s: with nothing in the hand and nothing selected" % who)
+		v.run.gifts.append({"kind": "guard", "price": 0})
+		v.run.freeze(4)
+		await frames(2)
+		purse = v.run.copper
+		await click_with(slot.call(5), "shift")
+		expect(v.run.houses.get(n - 2 * R.ROWS, {}).get("kind", "") == "guard" and v.run.gifts.is_empty() and v.run.copper == purse, "%s: a gift goes to the next column, for nothing" % who)
+		await click_with(slot.call(4), "shift")
+		expect(v.run.houses.get(n - 2 * R.ROWS + 1, {}).get("kind", "") == "medic", "%s: and a frozen one after it" % who)
+		v.run.houses.erase(n - 2)
+		offer.call(["buggy", "guard", "guard"])
+		v.run.copper = R.PRICE - 1
+		v.rebuild()
+		await frames(2)
+		var was: Dictionary = v.run.houses.duplicate(true)
+		await click_with(slot.call(0), "shift")
+		expect(v.run.houses == was and v.run.copper == R.PRICE - 1 and v.hud._refused.text == "Not enough copper", "%s: without the copper nothing is bought" % who)
+		v.run.copper = 50
+		await click_with(slot.call(0), "shift")
+		expect(v.run.houses.get(n - 2, {}).get("kind", "") == "buggy", "%s: a gap at the front is filled first" % who)
+		for i in n:
+			if not v.run.houses.has(i):
+				v.run.houses[i] = {"kind": "archer", "makes": "archer", "level": 1, "parts": 1, "paid": 3}
+		offer.call(["buggy", "guard", "guard"])
+		v.rebuild()
+		await frames(2)
+		was = v.run.houses.duplicate(true)
+		purse = v.run.copper
+		await click_with(slot.call(1), "shift")
+		await click_with(slot.call(1), "ctrl", MOUSE_BUTTON_RIGHT)
+		expect(v.run.houses == was and v.run.copper == purse and v.run.shop[1].kind == "guard" and not v.run.frozen(1) and v.hud._refused.text == "Board full", "%s: on a full board nothing happens, though it could merge" % who)
+		await right_click(slot.call(1))
+		expect(v.run.frozen(1), "%s: a plain right click still freezes" % who)
+		v.queue_free()
+		await frames(2)
+
+
+## Space stops a fight, and one can look round in it meanwhile.
+func check_pause() -> void:
+	var v := View.new()
+	root.add_child(v)
+	await frames(3)
+	v.run.houses = {12: {"kind": "guard", "makes": "guard", "level": 1, "parts": 1, "paid": 3}, 4: {"kind": "archer", "makes": "archer", "level": 1, "parts": 1, "paid": 3}}
+	v.rebuild()
+	await key(KEY_ENTER)
+	expect(v.phase == "fight" and not v.paused, "Enter is Ready")
+	v.opening = -v.GLIDE * 0.5
+	await key(KEY_SPACE)
+	var opening: float = v.opening
+	var at: Array = [v.zoom, v.pan]
+	expect(v.paused and opening < 0.0, "Space pauses while the camera is on its way")
+	await frames(5)
+	expect(v.opening == opening and [v.zoom, v.pan] == at, "which it then is no more")
+	v.zoom *= 1.2
+	v._zoom_to = v.zoom
+	v.pan += Vector2(-30, 10)
+	v._clamp()
+	at = [v.zoom, v.pan]
+	await frames(3)
+	expect(v.opening == opening and v.zoom == at[0] and v.pan.distance_to(at[1]) < 1.0 and not v._way.is_empty(), "the player moves it")
+	v._pause()
+	v._glide()
+	expect(absf(v.zoom - at[0]) < 0.001 and v.pan.distance_to(at[1]) < 1.0, "and it goes on from there")
+	for i in 60:
+		v._process(0.03)
+		if v.duel.sides[0].tick > 20:
+			break
+	expect(v._way.is_empty() and v.opening >= v.OPENED, "to where it was going")
+	await key(KEY_SPACE)
+	var tick: int = v.duel.sides[0].tick
+	var stood: Array = (v.m.units + v.m.rival.units).map(func(u: Dictionary) -> Vector2: return u.pos)
+	var time: float = v._time
+	var still := func() -> bool: return v.paused and v.duel.sides[0].tick == tick and v._time == time and (v.m.units + v.m.rival.units).map(func(u: Dictionary) -> Vector2: return u.pos) == stood
+	expect(tick > 0, "they fight")
+	for i in 10:
+		v._process(0.05)
+	expect(still.call(), "paused, nothing moves")
+	await tap_action(v, "speed:3")
+	expect(v.speed == v.SPEEDS[3] and still.call(), "another speed does not start it again")
+	await key(KEY_ESCAPE)
+	expect(v.menu, "Escape opens the menu")
+	await key(KEY_SPACE)
+	await key(KEY_ESCAPE)
+	expect(not v.menu and still.call(), "and it is paused when one comes back")
+	await key(KEY_1)
+	await key(KEY_ENTER)
+	expect(still.call() and v.looked.is_empty(), "digits and Enter do nothing in a fight")
+	var ours: Dictionary = v.m.units[0]
+	var ones: Array = v.m.units.filter(func(u: Dictionary) -> bool: return u.kind == ours.kind)
+	expect(ones.size() > 1, "there are some alike")
+	for i in ones.size():
+		ones[i].pos = Vector2(8 + i * 2, 4)
+	var foe: Dictionary = v.m.rival.units[0]
+	for u: Dictionary in v.m.rival.units:
+		u.pos = Vector2(30, 12) if u.id == foe.id else Vector2(24, 4)
+	v._was.clear()
+	v.duel._watch()
+	await frames(2)
+	var body := func(x: Dictionary) -> Vector2: return v.hud_at_tile(v._unit_drawn(x))
+	await click_at(body.call(ours))
+	expect(v.selected == [ours.id] and v.card.seat.has_area(), "a click selects a unit meanwhile")
+	await create_timer(0.4).timeout
+	await click_at(body.call(ours))
+	expect(v.selected == [ours.id], "and a second one, later, is no double click")
+	await click_at(body.call(ours))
+	expect(v.selected.size() == ones.size(), "but one right after it is")
+	await click_at(v.hud_at_tile(Vector2(5, 2)), true, false)
+	await click_at(v.hud_at_tile(Vector2(9, 6)), false, true)
+	expect(ours.id in v.selected and v.selected.size() < v.m.units.size(), "a box selects those in it")
+	await click_at(v.hud_at_tile(Vector2(28, 9)), true, false)
+	await click_at(v.hud_at_tile(Vector2(32, 14)), false, true)
+	expect(v.selected.is_empty() and v.watched == foe.id, "one round theirs shows one of them")
+	var pan: Vector2 = v.pan
+	v._zoom_at(v.screen.get_center(), 1.5)
+	await frames(3)
+	expect(v.pan != pan, "one can zoom")
+	expect(v.paused and v.duel.sides[0].tick == tick, "and all the while it stands still")
+	v.speed = 1.0
+	await key(KEY_P)
+	v._process(0.1)
+	expect(not v.paused and v.duel.sides[0].tick > tick, "P goes on as well")
+	await key(KEY_SPACE)
+	await key(KEY_SPACE)
+	expect(not v.paused, "and so does Space")
+	wipe_out(v)
+	v._ending = v.ENDS
+	await frames(2)
+	await key(KEY_SPACE)
+	expect(v.phase == "result" and not v.paused, "Space does not skip the result")
+	await key(KEY_ENTER)
+	expect(v.phase == "build" and v.run.round == 2, "Enter does")
+	await key(KEY_ENTER)
+	await key(KEY_SPACE)
+	expect(v.phase == "fight" and v.paused, "the next fight can be paused")
+	v.restart()
+	expect(not v.paused, "and none begins so")
 	v.queue_free()
 	await frames(2)
 
