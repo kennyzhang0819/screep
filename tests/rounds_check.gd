@@ -3,6 +3,7 @@ extends SceneTree
 ## the real screens.
 ## godot --headless --path . -s tests/rounds_check.gd     (`-- part=run`, `rules`, `kinds`, `view`: shares to run side by side)
 
+const Home := preload("res://tests/home.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -52,6 +53,7 @@ func _initialize() -> void:
 		check_score()
 		check_pool()
 	if part in ["", "rules"]:
+		Home.deal()
 		check_same()
 		check_shop_rules()
 		check_fight_rules()
@@ -68,6 +70,15 @@ func _initialize() -> void:
 		check_surround()
 		check_targets()
 		check_carrier()
+		check_dealt()
+		check_three()
+		check_same_target()
+		check_leash()
+		check_shut_off()
+		check_mirages()
+		check_drinks()
+		check_pack()
+		Home.back()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -665,8 +676,16 @@ func check_auras() -> void:
 			s._passives()
 			got.append([x[1], x[2], x[0]].map(func(k: String) -> Array: return s.units.filter(func(u: Dictionary) -> bool: return u.kind == k).map(func(u: Dictionary) -> float: return u[x[3]])))
 		var much: float = D.stats(x[0]).passive.aura[x[3].trim_prefix("aura_")]
-		expect(got[0][0].count(much) == R.units(x[1], 1) and got[0][0].count(0.0) == R.units(x[1], 1) and got[0][1].max() == 0.0, "%s lifts a %s near it, and no %s (%s)" % [x[0], x[1], x[2], got[0]])
+		expect(got[0][0].count(much) == R.units(x[1], 1) * 2 and got[0][1].max() == 0.0 and got[0][2].max() == 0.0, "%s lifts every %s, wherever it stands, no %s and not itself (%s)" % [x[0], x[1], x[2], got[0]])
 		expect(got[1][0] == got[0][0], "two of %s no more than one" % x[0])
+		var c := a_clash(a_town("marshal", [[0, x[1]], [8, x[0]]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		for u: Dictionary in s.units.duplicate():
+			if u.kind == x[0]:
+				s._hurt_squad(u, INF)
+		s._reap()
+		s._passives()
+		expect(s.units.all(func(u: Dictionary) -> bool: return u[x[3]] == 0.0), "it ends with %s" % x[0])
 	var hurt: Array = []
 	for cut in [0.0, 0.5]:
 		var c := a_clash(a_town("marshal", [[12, "wolf"]]), a_town("marshal", [[12, "guard"]]), 0.0)
@@ -675,6 +694,28 @@ func check_auras() -> void:
 		c.sides[0]._hurt_squad(u, 20.0)
 		hurt.append(u.max_hp - u.hp)
 	expect(is_equal_approx(hurt[1], hurt[0] * 0.5), "who is guarded takes less damage (%s)" % [hurt])
+
+
+## Whoever hunts in a pack bites the faster the more bite the same one, whatever kind he is.
+func check_pack() -> void:
+	var g: Dictionary = D.stats("wolf").passive.gang
+	for who: String in ["wolf", "bat"]:
+		var was: Variant = D.UNITS[who].get("passive")
+		D.UNITS[who].passive = {"gang": g}
+		var c := a_clash(a_town("marshal", [[12, who], [13, who]]), a_town("marshal", [[12, "mammoth"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		var u: Dictionary = s.units[0]
+		var got: Array = []
+		for n in [0, 1, 3, 7]:
+			for i in s.units.size():
+				s.units[i].target = 1000002
+				s.units[i].cd = 0.5 if i <= n else 0.0
+			got.append(s.unit_stat(u, "rate") / D.stats(who).rate - 1.0)
+		expect(is_zero_approx(got[0]) and is_equal_approx(got[1], g.rate) and is_equal_approx(got[2], g.rate * 3) and is_equal_approx(got[3], g.most), "a %s bites faster in a pack (%s)" % [who, got])
+		if was == null:
+			D.UNITS[who].erase("passive")
+		else:
+			D.UNITS[who].passive = was
 
 
 ## Players read health, shields and energy in fives: of every house at every level, wherever it comes up, and of whoever is spawned in
@@ -690,11 +731,13 @@ func check_even() -> void:
 		for moded in [false, true]:
 			var s := D.stats(k, moded)
 			var p: Dictionary = s.get("passive", {})
-			var a: Dictionary = s.get("ability", {})
-			note.call(k + " costs", [a.get("energy", 0.0), p.get("consume", {}).get("energy", 0.0)])
-			for of: Dictionary in [p.get("spawn", {}), p.get("sow", {}), a]:
-				if of.has("kind") and D.UNITS.has(of.kind):
-					young[of.kind] = true
+			note.call(k + " costs", [p.get("consume", {}).get("energy", 0.0), p.get("consume", {}).get("hp", 0.0), p.get("consume", {}).get("below", 0.0)])
+			for a: Dictionary in D.spells(s):
+				note.call("%s's %s" % [k, a.name], [a.get("energy", 0.0), a.get("drain", 0.0) if a.has("soak") else 0.0, a.get("soak", 0.0)])
+			for of: Dictionary in [p.get("spawn", {}), p.get("sow", {})] + D.spells(s):
+				var who: String = of.get("sows", of.get("kind", ""))
+				if D.UNITS.has(who):
+					young[who] = true
 		for level in range(1, R.LEVELS + 1):
 			var c := a_clash(a_town("mole", [[0, k, level], [12, k, level]]), a_town("marshal", [[12, "guard"]]), 0.0)
 			for u: Dictionary in c.sides[0].units:
@@ -706,6 +749,14 @@ func check_even() -> void:
 			var s: RefCounted = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "guard"]]), 0.0).sides[0]
 			var u: Dictionary = s._add_unit(k, s.units[0].pos, level)
 			note.call("%s %d" % [k, level], [u.hp, u.max_hp, u.max_bark, u.energy])
+	for level in range(1, R.LEVELS + 1):
+		var c := a_clash(a_town("marshal", [[8, "bulb"], [12, "thornblade", level]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		var x: Dictionary = s.units[-1]
+		s.units[0].energy = 100.0
+		s._set_down(x, s.units[0].pos)
+		expect(s.cast(s.units[0].id, Vector2.ZERO, x.id, 1), "a mirage to count")
+		note.call("a mirage of level %d" % level, [s.units[-1].hp, s.units[-1].max_bark])
 	expect(odd.is_empty(), "health, shields and energy are multiples of 5 (%s)" % odd)
 
 
@@ -721,6 +772,275 @@ func check_storms() -> void:
 			c.step()
 		lost.append(b.max_hp - b.hp)
 	expect(lost[0] > 0.0 and is_equal_approx(lost[0], lost[1]), "three storms on one spot hurt as much as one (%s)" % [lost])
+
+
+## Gives a kind these abilities, or its own back with none: as if they stood in its pack.
+func deal(kind: String, list: Array) -> void:
+	var s: Dictionary = D.UNITS[kind]
+	if not s.has("own"):
+		s.own = [s.get("abilities"), s.get("ability")]
+	for i in 2:
+		var key: String = ["abilities", "ability"][i]
+		var now: Variant = s.own[i] if list.is_empty() else list if i == 0 else list[0]
+		if now == null:
+			s.erase(key)
+		else:
+			s[key] = now
+	for known: Dictionary in [D._casters, D._shams, D._moded, Clash.ClashSide._hurts, Clash.ClashSide._dangers, Clash.Mission._ticks]:
+		known.clear()
+
+
+func spell(kind: String, name: String) -> Dictionary:
+	return D.spell(D.stats(kind), name)
+
+
+## Two armies that live for ever, `who` among ours with a full bar. `look` is asked after every tick, until it says true or `seconds` are over.
+func a_brawl(who: String, theirs: Array, seconds: float, look: Callable) -> bool:
+	var c := a_clash(a_town("marshal", [[8, who], [12, "bear"], [13, "ironbark"]]), a_town("marshal", theirs), 0.0)
+	for s: RefCounted in c.sides:
+		for u: Dictionary in s.units:
+			u.energy = 100.0
+			if u.kind == who and s == c.sides[0]:
+				u.max_hp = 1e4
+	for i in int(seconds * D.TICK_HZ):
+		for s: RefCounted in c.sides:
+			s.events.clear()
+			for u: Dictionary in s.units:
+				u.hp = u.max_hp
+				u.bark = u.max_bark
+		c.step()
+		if look.call(c):
+			return true
+	return false
+
+
+## Every ability of a caster does what it does whoever has it: a wall of another pack, and a flyer (docs/units/kits.md).
+func check_dealt() -> void:
+	var here := func(c: Clash) -> RefCounted: return c.sides[0]
+	var marked := func(c: Clash, mark: String) -> bool: return c.sides[0].shades.values().any(func(b: Dictionary) -> bool: return b.get(mark, 0.0) > 0.0)
+	var lies := func(c: Clash, kind: String) -> bool: return c.sides[0].zones.any(func(z: Dictionary) -> bool: return z.kind == kind)
+	var told := func(c: Clash, type: String, kind := "") -> bool: return c.sides[0].events.any(func(e: Dictionary) -> bool: return e.type == type and (kind == "" or e.kind == kind))
+	var works := {
+		"fungus": func(c: Clash) -> bool: return marked.call(c, "pin"),
+		"leash": func(c: Clash) -> bool: return c.sides[1].taken.size() == 1,
+		"sprout": func(c: Clash) -> bool: return here.call(c).units.filter(func(u: Dictionary) -> bool: return u.kind == "sporeling").size() >= int(spell("sporecap", "sprout").n),
+		"nuke": func(c: Clash) -> bool: return told.call(c, "boom", "nuke"),
+		"deadeye": func(c: Clash) -> bool: return told.call(c, "deadeye"),
+		"blackout": func(c: Clash) -> bool: return told.call(c, "boom", "blackout") and c.sides[1].units.any(func(u: Dictionary) -> bool: return u.max_bark > 0.0 and u.bark == 0.0 or u.energy < 1.0),
+		"storm": func(c: Clash) -> bool: return lies.call(c, "storm"),
+		"backfire": func(c: Clash) -> bool: return told.call(c, "cast") and c.sides[1].units.any(func(u: Dictionary) -> bool: return u.energy < 1.0 and u.hp < u.max_hp) or c.sides[1].events.any(func(e: Dictionary) -> bool: return e.type == "down" and e.kind == "medic"),
+		"abduct": func(c: Clash) -> bool: return told.call(c, "fling") and marked.call(c, "fetched"),
+		"haze": func(c: Clash) -> bool: return c.sides[1].units.any(func(u: Dictionary) -> bool: return not u.air and D.stats(u.kind).range > 1.0 and c.sides[1].reach(u, D.stats(u.kind)) == spell("mosquito", "haze").range),
+		"cling": func(c: Clash) -> bool: return lies.call(c, "cling") and c.sides[1].units.any(func(u: Dictionary) -> bool: return u.kind == "bat" and u.hp < u.max_hp),
+		"build": func(c: Clash) -> bool: return here.call(c).turrets.any(func(t: Dictionary) -> bool: return t.kind == "autogun"),
+		"jam": func(c: Clash) -> bool: return c.sides[1].units.any(func(u: Dictionary) -> bool: return D.stats(u.kind).weight == "heavy" and c.sides[1].silenced(u) and c.sides[1].shut_off(u)),
+		"corrode": func(c: Clash) -> bool: return c.sides[1].units.any(func(u: Dictionary) -> bool: return c.sides[1].frail(u) == spell("hacker", "corrode").armor),
+		"rampart": func(c: Clash) -> bool: return here.call(c).turrets.any(func(t: Dictionary) -> bool: return t.kind == "stone"),
+		"mirage": func(c: Clash) -> bool: return here.call(c).units.filter(func(u: Dictionary) -> bool: return u.has("sham")).size() >= int(spell("bulb", "mirage").n),
+		"stasis": func(c: Clash) -> bool: return lies.call(c, "stasis"),
+		"reveal": func(c: Clash) -> bool: return marked.call(c, "spotted") and marked.call(c, "expose_t"),
+	}
+	var seen := {}
+	for from: String in ["sporecap", "marksman", "sporecaller", "mosquito", "hacker", "bulb", "snapvine"]:
+		for a: Dictionary in D.spells(D.stats(from)):
+			seen[a.name] = true
+			for who: String in ["guard", "bat"]:
+				deal(who, [a])
+				expect(a_brawl(who, [[8, "medic"], [9, "sapper"], [10, "archer"], [12, "thornblade"], [13, "rhino"], [14, "bat"]], 14.0, works[a.name]), "a %s with %s uses it, and it works" % [who, a.name])
+				expect(Words.ability(a, who) != "" and not "{" in Words.ability(a, who) and Words.ROLE.has(a.name) and Words.ability_icon(a) != "icon_nova", "%s has its words and its picture on a %s" % [a.name, who])
+				deal(who, [])
+	expect(seen.size() == works.size() and seen.keys().all(func(k: String) -> bool: return works.has(k)), "all of them are tried (%s)" % [seen.keys()])
+	expect(D.spells(D.stats("guard")).is_empty(), "and nobody keeps what was lent")
+
+
+## Three abilities on one unit: one bar for all, a cooldown of its own for each, and all of them come to be used.
+func check_three() -> void:
+	deal("bear", [spell("sporecap", "fungus"), spell("hacker", "jam"), spell("snapvine", "reveal")])
+	var used := {}
+	var fine := [true]
+	a_brawl("bear", [[8, "archer"], [9, "sapper"], [12, "mammoth"], [13, "rhino"], [14, "conscript"]], 50.0, func(c: Clash) -> bool:
+		for e: Dictionary in c.sides[0].events:
+			if e.type == "cast" and e.kind == "bear":
+				used[e.ability] = true
+				var u: Dictionary = c.sides[0].find(e.id)
+				var i := ["fungus", "jam", "reveal"].find(e.ability)
+				fine[0] = fine[0] and u.energy <= 100.0 - float(D.spells(D.stats("bear"))[i].energy) + 0.2 and c.sides[0].wait_of(u, i) > 0.9 and c.sides[0].wait_of(u, (i + 1) % 3) <= 0.9
+		fine[0] = fine[0] and c.sides[0].units.all(func(u: Dictionary) -> bool: return u.energy >= 0.0)
+		return used.size() == 3)
+	expect(used.size() == 3 and fine[0], "one unit uses three abilities out of one bar (%s)" % [used.keys()])
+	deal("bear", [])
+
+
+## Many casters at once do not spend the same ability on the same body, nor on the same spot.
+func check_same_target() -> void:
+	for x: Array in [["hacker", "jam", "mammoth"], ["mosquito", "cling", "storm_lotus"], ["sporecap", "fungus", "guard"], ["mosquito", "haze", "archer"], ["sporecaller", "storm", "guard"]]:
+		deal("conscript", [spell(x[0], x[1])])
+		var most := [0]
+		a_brawl("conscript", [[12, x[2]]], 9.0, func(c: Clash) -> bool:
+			most[0] = maxi(most[0], c.sides[0].events.filter(func(e: Dictionary) -> bool: return e.type == "cast" and e.ability == x[1]).size())
+			for z: Dictionary in c.sides[0].zones:
+				var near: Array = c.sides[0].zones.filter(func(o: Dictionary) -> bool: return o.kind == z.kind and o.pos.distance_to(z.pos) < z.radius * 0.5)
+				most[0] = maxi(most[0], near.size())
+			return false)
+		expect(most[0] == 1, "twelve with %s waste none on one %s (%d at once)" % [x[1], x[2], most[0]])
+		deal("conscript", [])
+
+
+## Whoever is led astray fights for the other side, and is given back as he is when the time is up or his captor is gone. If he falls there, he
+## has fallen, with all that his commander makes of it; and nobody has lost while one of his is only led astray.
+func check_leash() -> void:
+	var a := spell("sporecap", "leash")
+	for how: String in ["time", "captor", "stun", "falls", "last", "alone"]:
+		var c := a_clash(a_town("marshal", [[0, "sporecap"], [12, "guard"]]), a_town("stoker", [[0, "archer"], [12, "bear"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		var t: RefCounted = c.sides[1]
+		var u: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "sporecap")[0]
+		var x: Dictionary = t.units.filter(func(v: Dictionary) -> bool: return v.kind == "bear")[0]
+		for v: Dictionary in s.units:
+			v.energy = 0.0 # nobody casts by himself
+		u.energy = 100.0
+		s._set_down(u, x.pos + Vector2(-5.0, 0.0))
+		x.hp = x.max_hp * 0.5
+		var share: float = t.army_share()
+		c.step()
+		expect(s.cast(u.id, Vector2.ZERO, x.id, 1) and t.taken == [x] and not x in t.units, "a bear is led astray")
+		var p: Dictionary = s.units[-1]
+		expect(p.kind == "bear" and p.has("expires") and absf(p.hp / p.max_hp - 0.5) < 0.05 and not s.cast(u.id, Vector2.ZERO, t.units[0].id, 1), "it stands on our side as it was, and its captor has his hands full")
+		expect(absf(t.army_share() - share) < 0.05 and t.stands() and not t.routed(), "it still counts for its own side")
+		match how:
+			"captor":
+				s._hurt_squad(u, INF)
+			"stun":
+				t.shades[u.id].stun = 0.5
+			"falls":
+				s._hurt_squad(p, INF)
+			"last":
+				for v: Dictionary in t.units:
+					t._hurt_squad(v, INF)
+			"alone":
+				for v: Dictionary in s.units:
+					if v.id != p.id:
+						s._hurt_squad(v, INF)
+		var ticks := 0
+		while not t.taken.is_empty() and ticks < 400 and not c.decided:
+			c.step()
+			ticks += 1
+		if how == "falls":
+			expect(t.taken.is_empty() and not x in t.units and t.husks.any(func(h: Dictionary) -> bool: return h.kind == "bear"), "a bear that falls on the wrong side leaves the Stoker his shell")
+			continue
+		expect(x in t.units and t._ids.has(x.id) and not s.units.any(func(v: Dictionary) -> bool: return v.id == p.id) and x.hp > 0.0 and x.hp <= x.max_hp * 0.6, "it comes back as it is (%s)" % how)
+		if how == "time":
+			expect(absf(ticks - a.time * D.TICK_HZ) <= 3, "after %s s (%d ticks)" % [a.time, ticks])
+		elif how != "last":
+			expect(ticks <= 3, "at once (%s, %d ticks)" % [how, ticks])
+		if how == "last":
+			expect(not c.decided or c.result != 1, "nobody has lost whose last one is only led astray")
+		if how == "alone":
+			expect(c.decided and c.result == -1 or not s.stands(), "whoever has only somebody else's left has lost")
+	# The last one of a side is not taken at all.
+	var c := a_clash(a_town("marshal", [[0, "sporecap"]]), a_town("marshal", [[12, "mammoth"]]), 0.1)
+	expect(not c.sides[0].can_take(c.sides[0].units[0], a, c.sides[0].bugs[0]), "the last one is not led astray")
+
+
+## Who is shut off neither moves, attacks nor casts, and sends nobody out; it ends. A fog takes the reach of who stands in it, not of who flies.
+func check_shut_off() -> void:
+	var c := a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[8, "nest"], [12, "ironbark"]]), 0.5)
+	var s: RefCounted = c.sides[0]
+	var t: RefCounted = c.sides[1]
+	for u: Dictionary in t.units:
+		s.shades[u.id].jam = 2.0
+	var was: Array = t.units.map(func(u: Dictionary) -> Vector2: return u.pos)
+	var n: int = t.units.size()
+	for i in 50:
+		c.step()
+	expect(t.units.size() == n and range(n).all(func(i: int) -> bool: return t.units[i].pos.distance_to(was[i]) < 0.5) and t.shots.is_empty(), "whoever is shut off stands still and sends nobody out")
+	for i in 200:
+		c.step()
+	expect(t.units.size() > n, "and is himself again after it")
+	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[8, "sapper"], [12, "bat"]]), 0.1)
+	t = c.sides[1]
+	c.sides[0].zones.append({"kind": "haze", "pos": Vector2(t.size) / 2.0, "radius": 60.0, "far": 0.5, "t": 1.0, "time": 1.0})
+	c.step()
+	c.step()
+	var far := func(kind: String) -> float: return t.reach(t.units.filter(func(u: Dictionary) -> bool: return u.kind == kind)[0], D.stats(kind))
+	expect(far.call("sapper") == 0.5 and far.call("bat") == D.stats("bat").range, "a fog blinds who stands in it, not who flies")
+	for i in 45:
+		c.step()
+	expect(far.call("sapper") == D.stats("sapper").range, "and lifts again")
+	# A sniper hit hard loses his aim.
+	for hurt: bool in [false, true]:
+		c = a_clash(a_town("marshal", [[0, "marksman"], [12, "guard"]]), a_town("marshal", [[12, "bear"]]), 0.1)
+		s = c.sides[0]
+		var u: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "marksman")[0]
+		var x: Dictionary = c.sides[1].units[0]
+		s._set_down(u, x.pos + Vector2(-8.0, 0.0))
+		c.step()
+		expect(s.cast(u.id, Vector2.ZERO, x.id, 1) and s.busy(u), "a sniper takes aim, and does nothing else meanwhile")
+		if hurt:
+			s._hurt_squad(u, u.max_hp * 0.5)
+		var hit := false
+		for i in 60:
+			s.events.clear()
+			c.step()
+			hit = hit or s.events.any(func(e: Dictionary) -> bool: return e.type == "deadeye")
+		expect(hit != hurt, "he fires unless he is hit hard")
+
+
+## A mirage does no harm, takes more, is feared like the real one, and is nobody once the real ones are gone.
+func check_mirages() -> void:
+	var a := spell("bulb", "mirage")
+	var c := a_clash(a_town("marshal", [[8, "bulb"], [12, "rhino"]]), a_town("marshal", [[12, "archer"]]), 0.1)
+	var s: RefCounted = c.sides[0]
+	var u: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "bulb")[0]
+	var x: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "rhino")[0]
+	u.energy = 100.0
+	s._set_down(u, x.pos + Vector2(-2.0, 0.0))
+	expect(s.cast(u.id, Vector2.ZERO, x.id, 1), "a bulb makes mirages")
+	var twins: Array = s.units.filter(func(v: Dictionary) -> bool: return v.has("sham"))
+	expect(twins.size() == int(a.n) and is_equal_approx(twins[0].max_hp, x.max_hp * a.hp), "two rhinos who are none")
+	c.step()
+	var t: RefCounted = c.sides[1]
+	var foe: Dictionary = t.units[0]
+	expect(t.danger(foe, t.shades[twins[0].id]) == t.danger(foe, t.shades[x.id]), "nobody sees which is which")
+	var lost: Array = [x, twins[0]].map(func(v: Dictionary) -> float:
+		v.max_hp = 1e5
+		v.hp = 1e5
+		s._hurt_squad(v, 103.0)
+		return 1e5 - v.hp)
+	expect(lost[1] > lost[0] * a.more, "a mirage is hit harder (%s)" % [lost])
+	for v: Dictionary in s.units.duplicate():
+		if not v.has("sham"):
+			s._hurt_squad(v, INF)
+	for v: Dictionary in t.units:
+		v.dmg_seen = v.hp
+	c.step()
+	expect(not s.stands() and c.decided and c.result == -1, "mirages alone hold nothing")
+	c = a_clash(a_town("marshal", [[12, "rhino"], [8, "archer"]]), a_town("marshal", [[12, "bear"]]), 0.0)
+	s = c.sides[0]
+	for v: Dictionary in s.units:
+		v.form = D.sham(v.kind)
+		v.sham = 2.0
+		v.hp = 1e5
+	for i in 300:
+		c.step()
+	expect(c.sides[1].units.all(func(v: Dictionary) -> bool: return v.hp == v.max_hp), "a mirage does no harm")
+
+
+## A Bloodsucker drinks early, and only from who can spare it.
+func check_drinks() -> void:
+	var c := a_clash(a_town("marshal", [[8, "mosquito"], [12, "bear"], [13, "archer"]]), a_town("marshal", [[12, "guard"]]), 0.0)
+	var s: RefCounted = c.sides[0]
+	var by := func(kind: String) -> Array: return s.units.filter(func(u: Dictionary) -> bool: return u.kind == kind)
+	for u: Dictionary in by.call("mosquito"):
+		s._set_down(u, by.call("bear")[0].pos)
+		u.energy = 30.0
+	for u: Dictionary in by.call("bear").slice(1):
+		u.hp = u.max_hp * 0.4
+	for u: Dictionary in by.call("archer"):
+		s._set_down(u, by.call("bear")[0].pos)
+	s._passives()
+	expect(by.call("mosquito").any(func(u: Dictionary) -> bool: return u.energy > 35.0) and by.call("bear")[0].hp < by.call("bear")[0].max_hp, "it drinks from a healthy ally")
+	expect(by.call("bear").slice(1).all(func(u: Dictionary) -> bool: return u.hp >= u.max_hp * 0.4) and by.call("archer").all(func(u: Dictionary) -> bool: return u.hp == u.max_hp), "and leaves the hurt and the frail alone")
 
 
 ## Whoever has nobody left loses, and the clock ends what would never end.
@@ -1258,9 +1578,12 @@ func check_view() -> void:
 			for t: String in v.unit_tags(got[1]) + ["Level 3", "Merged 2/3"]:
 				wide += Ui.text_w(t, Ui.TINY) + 16.0
 			expect(wide <= v.card.seat.size.x - v.card.TEXT_X - 14.0 - v.card.aside, "%s has room for its tags" % k)
-			expect(Ui.lines_of(R.HOUSES[k].says, v.card.aside - 26.0, v.card.SAID).size() <= 5, "and for its words")
+			expect(Ui.lines_of(v.says(k), v.card.aside - 26.0, v.card.SAID).size() <= 5, "%s has room for its words: shorten its `says` in houses.json" % k)
 			expect(v.card.left_of(got[1]).size() == 1 + int(got[1].max_bark > 0.0) + int(v.card._cost(got[1]) > 0.0), "%s has its health, shield and energy under its picture" % k)
-			expect("Defense" in names and ("Attack" in names or "Healing" in names or "Ability" in names), "%s has its numbers under squares: %s" % [k, names]))
+			expect("Defense" in names and ("Attack" in names or "Healing" in names or "Ability" in names or D.stats(k).has("abilities")), "%s has its numbers under squares: %s" % [k, names])
+			expect(not D.stats(k).has("abilities") or D.spells(D.stats(k)).all(func(a: Dictionary) -> bool: return Words.ability_name(a.name, k) in names), "%s has a square for each ability: %s" % [k, names])
+			var last: float = v.card.TEXT_X + names.size() * (v.card.SQUARE + 6.0)
+			expect(last <= v.card.seat.size.x - v.card.aside, "and room for them"))
 	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and range(9).all(func(i: int) -> bool: return v.hud.slot_rect(i, 9).end.y <= v.screen.end.y - v.hud.UNDER), "and nothing on top of another")
 	v._mouse = Vector2(-99, -99)
 	var from: int = v.run.houses.keys()[0]
@@ -1364,7 +1687,8 @@ func check_view() -> void:
 	var body := func(x: Dictionary) -> Vector2: return v.hud_at_tile(v._unit_drawn(x))
 	by_hand(v)
 	var ours: Dictionary = v.m.units[-1]
-	var foe: Dictionary = v.m.rival.units[-1]
+	var foe: Dictionary = v.m.rival._add_unit("guard", Vector2(30, 12), 0, 0) # the town that comes may have nobody who can be seen, or fights
+	v.m.rival._routed_at = -1
 	ours.pos = Vector2(22, 3)
 	foe.pos = Vector2(30, 12)
 	for u: Dictionary in v.m.units + v.m.rival.units:

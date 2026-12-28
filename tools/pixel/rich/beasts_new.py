@@ -407,7 +407,46 @@ class Changeling:
         return {"idle": [D(t=i / 4.0, d=(0, (0, 0, 1, 1)[i]), arms=(0, 0.5, 0, -0.5)[i], head=((0, 0), (0, 0), (0, 0), (0, -1))[i]) for i in range(4)], "walk": walk}
 
 
+class Sporeling:
+    """What a sporecap coughs up: a spotted cap on two stubby legs, one amber eye under the brim, and a spout on top."""
+    n, foot, cell = 14, 13, 40
+
+    def draw(self, d=(0, 0), sq=0.0, feet=((3, 0), (8, 0)), tilt=0, puff=None):
+        """sq: the cap pressed down. feet: x and how far up each is. puff: how far a cough has got, 0 to 2."""
+        f = Fig()
+        dx, dy = d
+        for i in (1, 0):
+            x, up = feet[i]
+            y = round(self.foot - up)
+            f.dot("beast_cream", 2 - i, (round(x) + 1, y - 2), (round(x) + 1, y - 1)); f.dot("bn_shell", 3 - i, (round(x), y), (round(x) + 1, y), (round(x) + 2, y))
+        mass(f, [(6.2 + dx, 9.4 + dy, 3.4, 2.9)], "beast_cream", None, lo=2, hi=5)
+        cx, cy = 6 + dx + tilt, 4.6 + dy + sq
+        if puff is not None:
+            for i in range((4, 7, 6)[puff]):
+                a = -math.pi / 2 + (rnd(i, 31) - 0.5) * (0.9, 1.6, 2.4)[puff]
+                r = (3, 5, 7)[puff] * (0.7 + 0.5 * rnd(i, 32))
+                f.dot("bn_coral" if i % 2 else "beast_amber", 5 - puff, (round(cx + 1 + r * math.cos(a)), round(cy - 2 + r * math.sin(a))))
+        mass(f, [(cx, cy, 6.4 + sq * 0.4, 3.9 - sq * 0.5)], "bn_coral", None, lo=1, hi=5, clip=lambda x, y: y <= cy + 2.4)
+        for u, v in ((-3.4, 0.4), (-0.6, -1.4), (2.6, 0.2)):
+            x, y = round(cx + u), round(cy + v)
+            f.dot("beast_cream", 5, (x, y)); f.dot("beast_cream", 4, (x + 1, y))
+        f.dot("beast_cream", 3, *[(round(cx) + i, round(cy + 2.6)) for i in range(-4, 6, 2)])
+        f.eye(round(8 + dx), round(8.6 + dy), "ember")
+        return f
+
+    def anims(self):
+        D = self.draw
+        st = (((5, 0), (6, 0)), ((3, 0), (8, 1)), ((2, 0), (10, 0)), ((5, 1), (6, 0)), ((8, 0), (3, 1)), ((9, 0), (3, 0)))
+        return {
+            "idle": [D(sq=(0, 0.5, 1.0, 0.5)[i]) for i in range(4)],
+            "walk": [D(d=(0, (0, -1, 0)[i % 3]), feet=st[i], sq=(0.6, -0.3, 0.2)[i % 3], tilt=(0, 1, 0)[i % 3]) for i in range(6)],
+            "wind": [D(sq=1.4, tilt=-1), D(sq=2.2, tilt=-1)],
+            "hit": [D(sq=-1.0, tilt=1, puff=0), D(d=(0, -1), sq=-0.4, tilt=1, puff=1), D(sq=0.6, puff=2)],
+            "rest": [D(sq=1.0), D(sq=0.4)],
+        }
+
+
 def build():
     PACK.dress = core.BEAST_DRESS
-    for kind, b, tip in (("puffer", Puffer(), (12, 8)), ("sporecap", Sporecap(), (12, -2)), ("gazer", Gazer(), (9, 22)), ("changeling", Changeling(), (14, 8))):
+    for kind, b, tip in (("puffer", Puffer(), (12, 8)), ("sporecap", Sporecap(), (12, -2)), ("gazer", Gazer(), (9, 22)), ("changeling", Changeling(), (14, 8)), ("sporeling", Sporeling(), (7, 0))):
         PACK.add(kind, b.n, b.cell, b.anims(), tip)

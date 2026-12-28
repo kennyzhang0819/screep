@@ -517,13 +517,13 @@ func _cast(e: Dictionary) -> void:
 	match e.ability:
 		"mend":
 			var col: String = HEAL_ROW.get(heal_tone(e.kind), "leaf")
-			var r: float = D.stats(e.kind).get("ability", {}).get("radius", 3.0) * TILE
+			var r: float = D.spell(D.stats(e.kind), e.ability).get("radius", 3.0) * TILE
 			v.fx.ring(at, Color("ffe88a") if col == "gold" else Color("afe070"), 8.0, r, 0.5, 2.0)
 			star(at, col)
 			for i in 26:
 				dust(at + Vector2.from_angle(i * TAU / 26.0) * r * randf_range(0.5, 1.0), col, 1, 20.0, {"life": 0.8, "lift": -55.0, "drag": 1.0, "delay": randf() * 0.2})
 		"nova":
-			var r: float = D.stats(e.kind).get("ability", {}).get("radius", 3.0) * TILE
+			var r: float = D.spell(D.stats(e.kind), e.ability).get("radius", 3.0) * TILE
 			var bloom: bool = D.stats(e.kind).get("pack", "") == "plants"
 			_fxs("boom_l", at, 0.6, {"name": "pink" if bloom else "purple"})
 			v.fx.ring(at, Color("ffc4d6") if bloom else Color("cba2f8"), 10.0, r, 0.4, 3.0)
@@ -531,7 +531,7 @@ func _cast(e: Dictionary) -> void:
 				_part("dust", at, Vector2.from_angle(i * TAU / 40.0) * r * 3.4, 0.55, {"drag": 3.4, "rot": Rich.fx_row("dust", ("pink" if i % 2 == 0 else "gold") if bloom else "purple"), "s": 0})
 			v._shake = maxf(v._shake, 5.0)
 		"quake":
-			_quake(at + Vector2(0, TILE * 0.4), D.stats(e.kind).get("ability", {}).get("radius", 2.5) * TILE)
+			_quake(at + Vector2(0, TILE * 0.4), D.spell(D.stats(e.kind), e.ability).get("radius", 2.5) * TILE)
 			v._shake = maxf(v._shake, 7.0)
 		"dominate":
 			# A rope of thought from her to it.
@@ -550,14 +550,14 @@ func _cast(e: Dictionary) -> void:
 				_dig(p)
 			_quake(v.px(e.from), TILE * 1.6)
 		"shield":
-			var r: float = float(D.stats(e.kind).ability.radius) * TILE
+			var r: float = float(D.spell(D.stats(e.kind), e.ability).radius) * TILE
 			v.fx.ring(at, Color("8fe9ff"), 8.0, r, 0.45, 3.0)
 			star(at, "cyan", true)
 			for i in 24:
 				dust(at + Vector2.from_angle(i * TAU / 24.0) * r * 0.9, "cyan", 1, 20.0, {"life": 0.7, "lift": -40.0})
 		"fear":
 			# A shriek: ring after ring, and feathers.
-			var r: float = float(D.stats(e.kind).ability.radius) * TILE
+			var r: float = float(D.spell(D.stats(e.kind), e.ability).radius) * TILE
 			for i in 4:
 				v.fx.ring(at, Color("ffb067") if i % 2 == 0 else Color("fff0c8"), 10.0 + i * 14.0, r * (0.7 + i * 0.1), 0.3 + i * 0.09, 3.0)
 			dust(at, "orange", 22, 240.0, {"life": 0.8, "drag": 2.4, "lift": -30.0})
@@ -566,7 +566,7 @@ func _cast(e: Dictionary) -> void:
 			_fxs("pop", at, 0.24, {"name": "red"})
 			dust(at, "red", 8, 90.0, {"life": 0.5, "lift": -60.0})
 		"storm":
-			v.fx.ring(at, Color("ffe88a"), 6.0, float(D.stats(e.kind).ability.radius) * TILE, 0.35, 2.0)
+			v.fx.ring(at, Color("ffe88a"), 6.0, float(D.spell(D.stats(e.kind), e.ability).radius) * TILE, 0.35, 2.0)
 			for i in 10:
 				dust((v.px(e.from) as Vector2).lerp(at, i / 10.0) - Vector2(0, sin(i / 10.0 * PI) * TILE), _storm_col(e.kind), 1, 30.0, {"life": 0.6, "delay": i * 0.015})
 		"hop":

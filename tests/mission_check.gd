@@ -3,6 +3,7 @@ extends SceneTree
 ## the other, then the controls through the view.
 ## godot --headless --path . -s tests/mission_check.gd     (`-- part=data`, `rules`, `kinds`, `view`: shares to run side by side)
 
+const Home := preload("res://tests/home.gd")
 const Duel := preload("res://sim/duel.gd")
 const Mission := preload("res://sim/mission.gd")
 const M := preload("res://sim/mission_defs.gd")
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	for a in args:
 		if a.begins_with("part="):
 			part = a.trim_prefix("part=")
+	Home.deal()
 	Rich.enable(true)
 	if part in ["", "data"]:
 		check_data()

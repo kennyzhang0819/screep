@@ -29,7 +29,7 @@ Results are in `build/lab/`, which git ignores. Reports worth keeping are in [ba
 
 ## What-if
 
-A change is a file. Units are changed by kind, houses by the kind they send, the rest by the names in the game's files; dictionaries merge, `null` takes a key out, `"*1.2"` multiplies what is there. Constants are those of `sim/rounds_defs.gd`, or `file.NAME`; a string is GDScript as it stands.
+A change is a file. Units are changed by kind, houses by the kind they send, the rest by the names in the game's files; dictionaries merge, `null` takes a key out, `"*1.2"` multiplies what is there. A list of `abilities` is changed by their names: `{"units": {"sporecap": {"abilities": {"leash": {"time": 6}}}}}`. Constants are those of `sim/rounds_defs.gd`, or `file.NAME`; a string is GDScript as it stands.
 
 ```json
 {"units": {"cruiser": {"hp": "*0.8", "ability": {"dmg": 600}}},

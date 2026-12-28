@@ -145,6 +145,11 @@ const UNIT: Table<Body> = &[
     ("relit", |u| once(u.relit)),
     ("raised", |u| once(u.raised)),
     ("gone", |u| once(u.gone)),
+    ("busy_to", |u| from_0(u.busy_to)),
+    ("copied_to", |u| from_0(u.copied_to)),
+    ("seen", |u| some(u.seen)),
+    ("sham", |u| some(u.sham)),
+    ("drain", |u| if u.drain != 0.0 { F(u.drain) } else { Not }),
 ];
 
 /// How a side has a body of the other's, and what it has laid on it.
@@ -164,6 +169,13 @@ const SHADE: Table<Shade> = &[
     ("stasis", |x| some(x.stasis)),
     ("expose_t", |x| some(x.expose_t)),
     ("expose", |x| if x.expose_t.is_some() { F(x.expose) } else { Not }),
+    ("jam", |x| some(x.jam)),
+    ("blind", |x| some(x.blind)),
+    ("blind_to", |x| if x.blind.is_some() { F(x.blind_to) } else { Not }),
+    ("rend_t", |x| some(x.rend_t)),
+    ("rend", |x| if x.rend_t.is_some() { F(x.rend) } else { Not }),
+    ("spotted", |x| some(x.spotted)),
+    ("fetched", |x| some(x.fetched)),
 ];
 
 /// What changes about a gun or a stone. The rest it has from the start (`fn gun`).
@@ -216,7 +228,8 @@ struct Mirror {
     orders: Vec<Option<VarDictionary>>,
     shades: Vec<Option<Linked>>, // by their places in Side::shades
     leaving: Vec<usize>,         // of them, who is gone: near() finds them for one tick more, as in the scripts
-    shown: Vec<usize>,           // units and guns that were there last
+    shown: Vec<usize>,           // units, guns and whoever is led astray, as they were there last
+    led: usize,                  // how many of the last
     fresh: bool,                 // somebody has come since
     seen: Vec<usize>,            // whom of the others it saw last
 }
@@ -379,7 +392,9 @@ impl RustClash {
     #[func]
     fn link_shade(&mut self, seat: i64, shade: VarDictionary) {
         let j = (shade.at("id").to::<i64>() - first_id(1 - seat as usize)) as usize;
-        *slot(&mut self.mirrors[seat as usize].shades, j) = Some(Linked::new(shade));
+        let m = &mut self.mirrors[seat as usize];
+        m.leaving.retain(|&k| k != j);
+        *slot(&mut m.shades, j) = Some(Linked::new(shade));
     }
 
     /// Writes how the bodies of a side are now, those who fell in this tick included. Says whether others are there than before.
@@ -409,14 +424,18 @@ impl RustClash {
                 let list: VarArray = drones.iter().map(|e| vdict! {"pos" => vec(e.pos), "target" => e.target, "cd" => e.cd, "aim" => e.aim, "life" => e.life}.to_variant()).collect();
                 l.out.set("drones", &list);
             }
+            if !u.waits.is_empty() {
+                l.out.set("waits", &u.waits.iter().map(|t| t.to_variant()).collect::<VarArray>());
+            }
             if let Some(order) = &mut m.orders[i] {
                 order.set("type", u.order.name());
                 order.set("at", vec(u.order_at));
                 order.set("target", u.order_target);
             }
         }
-        let now: Vec<usize> = s.units.iter().chain(&s.turrets).copied().collect();
-        let other = std::mem::take(&mut m.fresh) || now != m.shown;
+        let now: Vec<usize> = s.units.iter().chain(&s.turrets).chain(&s.taken).copied().collect();
+        let other = std::mem::take(&mut m.fresh) || now != m.shown || m.led != s.taken.len();
+        m.led = s.taken.len();
         m.shown = now;
         other
     }
@@ -429,12 +448,21 @@ impl RustClash {
         if guns { &s.turrets } else { &s.units }.iter().filter_map(|&i| here.get(i)?.as_ref().map(|l| l.out.to_variant())).collect()
     }
 
+    /// The dictionaries of those who fight for the other side for now.
+    #[func]
+    fn taken(&self, seat: i64) -> VarArray {
+        let Some(s) = self.side(seat) else { return VarArray::new() };
+        let here = &self.mirrors[s.seat].bodies;
+        s.taken.iter().filter_map(|&i| here.get(i)?.as_ref().map(|l| l.out.to_variant())).collect()
+    }
+
     /// The ids of those of the other's whom this side has seen for the first time: each wants a dictionary (`link_shade`).
     #[func]
     fn strangers(&self, seat: i64) -> PackedInt64Array {
         let Some(s) = self.side(seat) else { return PackedInt64Array::new() };
-        let here = &self.mirrors[s.seat].shades;
-        (0..s.shades.len()).filter(|&j| s.shades[j].exists && here.get(j).is_none_or(|l| l.is_none())).map(|j| s.foe_id(j)).collect()
+        let m = &self.mirrors[s.seat];
+        // Who comes back from the other side in the very tick he was gone is new as well.
+        (0..s.shades.len()).filter(|&j| s.shades[j].exists && (m.shades.get(j).is_none_or(|l| l.is_none()) || m.leaving.contains(&j))).map(|j| s.foe_id(j)).collect()
     }
 
     /// Writes how this side has the other's bodies, and what it has laid on them. Gives the ids of those that are gone.
@@ -517,6 +545,41 @@ impl RustClash {
                         put("charge", z.time.to_variant());
                         put("energy", z.energy.to_variant());
                     }
+                    Does::Leash => {
+                        put("target", z.target.to_variant());
+                        put("from", vec(z.from).to_variant());
+                        put("time", z.time.to_variant());
+                        put("whose", (first_id(1 - s.seat) + z.body as i64).to_variant());
+                    }
+                    Does::Deadeye => {
+                        put("target", z.target.to_variant());
+                        put("from", vec(z.from).to_variant());
+                        put("time", z.time.to_variant());
+                        put("dmg", z.dmg.to_variant());
+                        put("energy", z.energy.to_variant());
+                        put("least", z.least.to_variant());
+                    }
+                    Does::Blackout => {
+                        put("from", vec(z.from).to_variant());
+                        put("time", z.time.to_variant());
+                        put("dmg", z.dmg.to_variant());
+                        put("energy", z.energy.to_variant());
+                    }
+                    Does::Corrode => {
+                        put("from", vec(z.from).to_variant());
+                        put("time", z.time.to_variant());
+                        put("armor", z.armor.to_variant());
+                        put("lasts", z.lasts.to_variant());
+                    }
+                    Does::Haze => {
+                        put("time", z.time.to_variant());
+                        put("far", z.far.to_variant());
+                    }
+                    Does::Cling => {
+                        put("target", z.target.to_variant());
+                        put("time", z.time.to_variant());
+                        put("dps", z.dps.to_variant());
+                    }
                 }
                 out.to_variant()
             })
@@ -569,6 +632,9 @@ impl RustClash {
                 if x.hop {
                     out.set("hop", true);
                 }
+                if x.sham {
+                    out.set("sham", true);
+                }
                 match x.flies {
                     Flies::Toss(push) => out.set("toss", &vdict! {"push" => push}),
                     Flies::Yamato => out.set("yamato", true),
@@ -617,8 +683,7 @@ fn gun(s: &Side, d: &Data, i: usize) -> VarDictionary {
         "id" => t.id, "kind" => d.kinds[t.kind].name.as_str(), "pos" => vec(t.pos), "firing" => false,
     };
     if t.owner >= 0 {
-        let life = d.kinds[s.all[(t.owner - first_id(s.seat)) as usize].kind].ability.as_ref().map_or(0.0, |a| a.life);
-        for (k, v) in [("max_life", life.to_variant()), ("owner", t.owner.to_variant()), ("power", t.power.to_variant()), ("beam", Vector2::ZERO.to_variant()), ("room", 0.to_variant()), ("plinth", false.to_variant())] {
+        for (k, v) in [("max_life", t.max_life.to_variant()), ("owner", t.owner.to_variant()), ("power", t.power.to_variant()), ("beam", Vector2::ZERO.to_variant()), ("room", 0.to_variant()), ("plinth", false.to_variant())] {
             out.set(k, &v);
         }
     } else {

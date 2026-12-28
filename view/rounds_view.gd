@@ -197,7 +197,7 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	var now := Engine.get_process_frames()
 	var got: Array = _told.get(u.id, [])
 	if got.is_empty() or now - got[0] >= LOOKED:
-		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
 		_told[u.id] = got
 	var names: Array = got[1]
 	if names.is_empty():
@@ -267,7 +267,7 @@ func name_color(kind: String) -> Color:
 
 ## What a kind is for, in a few words and no numbers: those are under the squares of the card.
 func says(kind: String) -> String:
-	return R.HOUSES[kind].says if R.HOUSES.has(kind) else Words.brief(kind)
+	return Words.says(kind, R.HOUSES[kind].says) if R.HOUSES.has(kind) else Words.brief(kind)
 
 
 ## How many of them the house sends, before the other numbers.

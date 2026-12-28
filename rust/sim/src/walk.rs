@@ -1,6 +1,6 @@
 //! How units go and fight: `_move_units` and all it calls, in sim/clash_side.gd, sim/mission.gd and sim/squad.gd.
 use crate::body::*;
-use crate::data::{Data, Kind, Role};
+use crate::data::{Data, Kind, Role, Spell};
 use crate::land::Land;
 use crate::rules::{self as R, DT};
 use crate::side::*;
@@ -9,7 +9,7 @@ use crate::v2::*;
 /// How much `b` of the other side is to be feared by one who flies or does not.
 pub fn danger(c: &Ctx, j: usize, air: bool) -> i32 {
     let x = &c.other.all[j];
-    if !x.unit || x.expires.is_some() {
+    if !x.unit || x.expires.is_some() && x.sham.is_none() {
         return 1;
     }
     let e = c.other.stats(c.d, j);
@@ -25,12 +25,20 @@ impl Side {
 
     fn rate_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
-        let v = k.rate * (1.0 + 0.0 + u.aura_rate + 0.0);
+        let v = k.rate * (1.0 + 0.0 + u.aura_rate + 0.0 + self.gang(i, k));
         if u.stim > 0.0 {
-            v * (1.0 + k.ability.as_ref().map_or(0.0, |a| a.rate))
+            v * (1.0 + k.spell(Spell::Stim).map_or(0.0, |a| a.rate))
         } else {
             v
         }
+    }
+
+    /// How much faster it attacks for every ally who has just hit the same enemy.
+    fn gang(&self, i: usize, k: &Kind) -> f64 {
+        let target = self.all[i].target;
+        let Some((rate, most)) = k.gang.filter(|_| target != NONE) else { return 0.0 };
+        let n = self.units.iter().filter(|&&v| v != i && self.all[v].target == target && self.all[v].cd > 0.0).count();
+        minf(most, rate * n as f64)
     }
 
     /// Whether a unit's mode pins it to its spot.
@@ -39,9 +47,34 @@ impl Side {
         u.moded && !d.kinds[u.kind].mode.as_ref().is_some_and(|m| m.walks)
     }
 
-    /// Whether the other side holds this one: stunned, or in the air.
-    fn held(&self, c: &Ctx, i: usize) -> bool {
-        c.other.shades.get(i).is_some_and(|b| b.exists && (b.stun > 0.0 || b.lifted()))
+    /// Whether the other side holds this one: stunned, in the air or shut off. Then it cannot cast either (silenced).
+    pub fn held(&self, c: &Ctx, i: usize) -> bool {
+        c.other.shades.get(i).is_some_and(Shade::helpless)
+    }
+
+    pub fn shut_off(&self, c: &Ctx, i: usize) -> bool {
+        c.other.shades.get(i).is_some_and(|b| b.exists && b.jammed())
+    }
+
+    pub fn busy(&self, i: usize) -> bool {
+        self.all[i].busy_to >= self.tick
+    }
+
+    /// How far a unit reaches from where it stands: in a cloud that blinds, hardly at all.
+    pub fn reach(&self, c: &Ctx, i: usize, k: &Kind) -> f64 {
+        match c.other.shades.get(i) {
+            Some(b) if !self.all[i].air && b.exists && b.blind.unwrap_or(0.0) > 0.0 => minf(k.range, b.blind_to),
+            _ => k.range + 0.0,
+        }
+    }
+
+    /// How much more a focused unit does to a heavy one.
+    fn focus(&self, i: usize, k: &Kind, light: bool) -> f64 {
+        if self.all[i].aligned.unwrap_or(0.0) > 0.0 && !light {
+            k.spell(Spell::Align).map_or(0.0, |a| a.more)
+        } else {
+            0.0
+        }
     }
 
     pub fn move_units(&mut self, c: &mut Ctx) {
@@ -72,6 +105,9 @@ impl Side {
         let u = &mut self.all[i];
         u.cd -= DT;
         u.ab -= DT * (1.0 + u.aura_charge);
+        for t in &mut u.waits {
+            *t -= DT * (1.0 + u.aura_charge);
+        }
         u.energy = minf(self.r.ENERGY_MAX, u.energy + refill * (1.0 + u.aura_charge) * DT);
         u.firing = false;
         u.walking = false;
@@ -93,8 +129,9 @@ impl Side {
             u.moded = u.mode_to;
             self.refit(d, c.land, i);
         }
+        let busy = self.busy(i);
         let u = &mut self.all[i];
-        if u.holding != NONE {
+        if u.holding != NONE || busy {
             u.push = 0.0;
             u.wind = 0.0;
             return;
@@ -124,10 +161,11 @@ impl Side {
         if let Some(f) = foe {
             let b = &self.shades[f];
             let (at, wide) = (b.pos, d.kinds[b.kind].r);
+            let reach = self.reach(c, i, k);
             let u = &mut self.all[i];
             let gap = u.pos.distance_to(at) - k.r - wide;
             u.aim = (at - u.pos).angle();
-            if gap <= k.range + 0.0 {
+            if gap <= reach {
                 if u.dash > 0.0 {
                     self.land(c, i, k);
                 }
@@ -213,9 +251,10 @@ impl Side {
         let k = self.stats(c.d, i);
         let foe = self.unit_target(c, i, k);
         let Some(f) = foe else { return };
+        let reach = self.reach(c, i, k);
         let b = &self.shades[f];
         let u = &mut self.all[i];
-        if u.pos.distance_to(b.pos) - k.r - c.d.kinds[b.kind].r > k.range + 0.0 {
+        if u.pos.distance_to(b.pos) - k.r - c.d.kinds[b.kind].r > reach {
             return;
         }
         let way = u.aim;
@@ -256,7 +295,7 @@ impl Side {
         }
         let u = &self.all[i];
         let melee = k.role == Role::Melee;
-        let span = k.range + 0.0 + k.r;
+        let span = self.reach(c, i, k) + k.r;
         let least = k.min;
         let looks = (self.tick + u.id) % 8 == 0;
         let mut rank = -1;
@@ -325,7 +364,7 @@ impl Side {
         let mut low = 0.999;
         for &v in &self.units {
             let x = &self.all[v];
-            if x.hp >= x.max_hp || self.tended(v, id) || v == i && k.carry {
+            if x.hp >= x.max_hp || x.sham.is_some() || self.tended(v, id) || v == i && k.carry {
                 continue;
             }
             let part = x.hp / x.max_hp;
@@ -357,18 +396,51 @@ impl Side {
 
     // --- blows ---
 
+    /// A mirage goes through the motions, and nothing comes of it.
+    fn pretend(&mut self, d: &Data, i: usize, k: &Kind, f: usize) {
+        let (foe, at) = (self.foe_id(f), self.shades[f].pos);
+        let u = &mut self.all[i];
+        if matches!(k.role, Role::Cone | Role::Beam) {
+            u.firing = true;
+            u.beam = foe;
+            return;
+        }
+        if u.cd > 0.0 {
+            return;
+        }
+        u.wind += DT;
+        if u.wind < windup(&self.r, k.role) {
+            return;
+        }
+        u.wind = 0.0;
+        self.all[i].cd = 1.0 / self.rate_of(i, k);
+        let u = &self.all[i];
+        let (id, kind, pos, aim) = (u.id, u.kind, u.pos, u.aim);
+        if k.role == Role::Melee {
+            tell!(self, "strike", "id" => Val::Id(id), "target" => Val::Id(foe), "kind" => Val::Kind(kind), "pos" => Val::At(at), "dir" => Val::Num(aim));
+            return;
+        }
+        self.fire(d, i, f, 0.0);
+        self.shots.last_mut().unwrap().sham = true;
+        tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+    }
+
     fn attack(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize) {
         let d = c.d;
+        if self.all[i].sham.is_some() {
+            self.pretend(d, i, k, f);
+            return;
+        }
         match k.role {
             Role::Cone => {
                 self.all[i].firing = true;
-                let dps = self.dmg_of(i, k);
+                let dps = self.dmg_of(i, k) * (1.0 + self.all[i].aura_rate);
                 let (pos, aim) = (self.all[i].pos, self.all[i].aim);
                 for j in self.within(c, Some(k), pos, k.range + k.r) {
                     let b = &self.shades[j];
                     if angle_difference(aim, (b.pos - pos).angle()).abs() < 0.55 {
                         let light = d.kinds[b.kind].light;
-                        self.hurt(c, j, dps * DT * k.edge(light), DT);
+                        self.hurt(c, j, dps * DT * (1.0 + self.focus(i, k, light)) * k.edge(light), DT);
                         self.afflict(j, k.chill, 0.0);
                     }
                 }
@@ -385,9 +457,8 @@ impl Side {
                     u.heat = minf(max, u.heat + step * DT);
                 }
                 u.firing = true;
-                let focus = if u.aligned.unwrap_or(0.0) > 0.0 && !light { k.ability.as_ref().map_or(0.0, |a| a.more) } else { 0.0 };
                 let heat = u.heat;
-                let dmg = self.dmg_of(i, k) * (1.0 + heat) * (1.0 + focus) * k.edge(light) * DT;
+                let dmg = self.dmg_of(i, k) * (1.0 + self.all[i].aura_rate) * (1.0 + heat) * (1.0 + self.focus(i, k, light)) * k.edge(light) * DT;
                 self.hurt(c, f, dmg, DT);
                 return;
             }
@@ -403,7 +474,7 @@ impl Side {
         }
         u.wind = 0.0;
         self.all[i].cd = 1.0 / self.rate_of(i, k);
-        let mut dmg = self.dmg_of(i, k);
+        let mut dmg = self.dmg_of(i, k) * (1.0 + self.focus(i, k, d.kinds[self.shades[f].kind].light));
         if self.kit_attack(c, i, k, f, dmg) {
             return;
         }
@@ -416,7 +487,7 @@ impl Side {
         }
         let (id, kind, pos, aim) = (u.id, u.kind, u.pos, u.aim);
         if let Some(width) = k.line {
-            let span = k.range + 0.0 + k.r;
+            let span = self.reach(c, i, k) + k.r;
             let end = pos + V2::from_angle(aim).mul(span);
             for j in self.within(c, Some(k), (pos + end).div(2.0), span / 2.0 + 0.5) {
                 let b = &self.shades[j];
@@ -441,12 +512,12 @@ impl Side {
             let at = self.shades[f].pos;
             tell!(self, "strike", "id" => Val::Id(id), "target" => Val::Id(foe), "kind" => Val::Kind(kind), "pos" => Val::At(at), "dir" => Val::Num(aim));
             if k.burst {
-                self.hurt_own(d, i, INF);
+                self.hurt_own(d, i, INF, 0.0);
             }
         } else {
             self.fire(d, i, f, dmg);
             if k.multi > 1 {
-                let span = k.range + 0.0 + k.r;
+                let span = self.reach(c, i, k) + k.r;
                 let mut rest: Vec<(f64, usize)> = vec![];
                 self.each_near(d, c.land, pos, span + 0.5, |j, b| {
                     let e = &d.kinds[b.kind];
@@ -486,6 +557,7 @@ impl Side {
             flight: maxf(0.2, u.pos.distance_to(to) / if lob { 6.0 } else { self.r.SHOT_SPEED }),
             bounce: k.bounce,
             hop: false,
+            sham: false,
             been: if k.bounce > 0 { vec![target] } else { vec![] },
         });
     }
@@ -497,7 +569,7 @@ impl Side {
         let u = &self.all[i];
         let mut k = 1.0 + u.aura_speed;
         if u.stim > 0.0 {
-            k *= 1.0 + c.d.kinds[u.kind].ability.as_ref().map_or(0.0, |a| a.speed);
+            k *= 1.0 + c.d.kinds[u.kind].spell(Spell::Stim).map_or(0.0, |a| a.speed);
         }
         let k = k * (1.0 + 0.0);
         match c.other.shades.get(i) {

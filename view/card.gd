@@ -14,11 +14,13 @@ const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
 const SAID := 18 # the size of the words about a unit in its seat
 const SQUARE := 42.0 # what the numbers are under, as in StarCraft II: attack, defense, ability
+const TRAIT_ICONS := {"aura": "icon_rally", "consume": "icon_stim"} # what the square for a trait shows
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
 	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Health": "health", "Armor": "armor",
-	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing"}
+	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing",
+	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
 const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
 const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
 const WALL_SAYS := "Blocks enemies."
@@ -74,7 +76,7 @@ func site_tile(id: int) -> Dictionary:
 static func turret_name(t: Dictionary) -> String:
 	match t.kind:
 		"stone":
-			var grown: bool = D.UNITS.has(t.get("maker", "")) and D.stats(t.maker).get("pack", "") == "plants"
+			var grown: bool = t.get("maker", "warden") != "warden"
 			return "Thorn Wall" if grown else "Wall"
 		"stew":
 			return "Soup Pot"
@@ -328,10 +330,14 @@ func left_of(u: Dictionary, edge := Ui.INK) -> Array:
 	return out
 
 
-## The energy its ability takes, 0 for none.
+## The least energy one of its abilities takes, 0 for none.
 func _cost(u: Dictionary) -> float:
 	var s: Dictionary = v.sim.ustats(u)
-	return maxf(s.get("ability", {}).get("energy", 0.0), s.get("passive", {}).get("revive", {}).get("energy", 0.0))
+	var least := INF
+	for a: Dictionary in D.spells(s):
+		if a.get("energy", 0.0) > 0.0:
+			least = minf(least, a.energy)
+	return maxf(least if least < INF else 0.0, s.get("passive", {}).get("revive", {}).get("energy", 0.0))
 
 
 ## The words, as many lines as there is room for.
@@ -390,6 +396,13 @@ func squares_of(u: Dictionary) -> Array:
 	out.append({"icon": "icon_shield", "name": "Defense", "tip": "\n".join(holds)})
 	var words := Words.brief(u.kind)
 	var full := D.stats(u.kind)
+	if full.has("abilities"):
+		if range(10).any(func(n: int) -> bool: return str(n) in words):
+			var marks: Array = full.get("passive", {}).keys().filter(func(t: String) -> bool: return TRAIT_ICONS.has(t))
+			out.append({"icon": TRAIT_ICONS[marks[0]] if not marks.is_empty() else "icon_nova", "name": "Trait", "tip": words})
+		for a: Dictionary in D.spells(full):
+			out.append({"icon": Words.ability_icon(a), "name": Words.ability_name(a.name, u.kind), "tip": Words.ability(a, u.kind) + ("\nRegenerates %s energy/s" % Words.num(_gain(u)) if a.has("energy") else "")})
+		return out
 	var able: bool = full.has("ability") or full.has("mode") or full.get("passive", {}).keys().any(func(t: String) -> bool: return not t in PLAIN)
 	if able and range(10).any(func(n: int) -> bool: return str(n) in words):
 		var icon: String = "icon_" + full.get("ability", full.get("mode", {})).get("name", "")
@@ -485,9 +498,15 @@ func on_bug(b: Dictionary, sim: Squad = v.sim) -> Array:
 		var left := -1.0
 		for u: Dictionary in sim.units:
 			if u.get("holding", -1) == b.id:
-				var net: float = sim.ustats(u).get("ability", {}).get("drain", 0.0) - _gain(u)
+				var net: float = u.get("drain", 0.0) - _gain(u)
 				left = minf(u.hold_t, u.energy / net) if net > 0.0 else float(u.hold_t)
 		out.append(_fx("Lifted", "Cannot move or attack. Immune to melee.", -1, left))
+	if b.get("jam", 0.0) > 0.0:
+		out.append(_fx("Shut down", "Cannot move, attack or cast.", -1, b.jam))
+	if b.get("blind", 0.0) > 0.0 and not s.get("air", false):
+		out.append(_fx("Blinded", "%s range." % Words.num(b.blind_to), -1))
+	if b.get("rend_t", 0.0) > 0.0:
+		out.append(_fx("Corroded", "-%s armor." % Words.num(b.rend), -1, b.rend_t, "-" + Words.num(b.rend)))
 	if b.get("pin", 0.0) > 0.0:
 		out.append(_fx("Rooted", "Cannot move.", -1, maxf(b.pin, _field(sim, b, "fungus"))))
 	if b.get("hush", -1) >= sim.tick:
@@ -526,11 +545,11 @@ func on_unit(u: Dictionary) -> Array:
 	var p: Dictionary = s.get("passive", {})
 	var a: Dictionary = s.get("ability", {})
 	var out: Array = []
-	if u.has("expires"):
+	if u.has("expires") and not u.has("sham"):
 		out.append(_fx("Temporary", "Temporary.", 0, u.expires))
 	var cost := _cost(u)
 	if cost > 0.0 or p.has("consume"):
-		out.append(_fx("Energy", "Ability cost: %d. +%s/s." % [roundi(cost), Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
+		out.append(_fx("Energy", "Ability cost: %d%s. +%s/s." % [roundi(cost), " or more" if D.spells(s).size() > 1 else "", Words.num(_gain(u))], 0, -1.0, "%d/%d" % [floori(u.energy), roundi(D.ENERGY.max)]))
 	var md: Dictionary = D.stats(u.kind).get("mode", {})
 	if u.shift > 0.0:
 		out.append(_fx("Changing", "Cannot move or attack.", 0, u.shift))
@@ -547,16 +566,17 @@ func on_unit(u: Dictionary) -> Array:
 		elif sim.bared(u):
 			out.append(_fx("Revealed", "Visible until it reloads.", -1, u.cd))
 		elif u.get("cloaked", false):
-			var net: float = a.get("drain", 0.0) + D.ENERGY.regen - _gain(u)
+			var net: float = D.spell(s, "cloak").get("drain", 0.0) + D.ENERGY.regen - _gain(u)
 			out.append(_fx("Invisible", "Lasts while it has energy.", 1, u.energy / net if net > 0.0 else -1.0))
 		else:
 			out.append(_fx("Invisible", "Enemies cannot attack it until they are close.", 1))
-	if u.stim > 0.0 and a.get("name", "") == "stim":
-		out.append(_fx("Battle Brew", "+%s attack speed, +%s move speed." % [_pct(a.rate), _pct(a.speed)], 1, u.stim, "+" + _pct(a.rate)))
+	var brew := D.spell(s, "stim")
+	if u.stim > 0.0 and not brew.is_empty():
+		out.append(_fx("Battle Brew", "+%s attack speed, +%s move speed." % [_pct(brew.rate), _pct(brew.speed)], 1, u.stim, "+" + _pct(brew.rate)))
 	if u.dash > 0.0 and p.has("charge"):
 		out.append(_fx("Charging", "%sx move speed." % Words.num(p.charge.speed), 1, u.dash))
 	if u.get("aligned", 0.0) > 0.0:
-		out.append(_fx("Focused", "+%s damage vs armored." % _pct(a.get("more", 0.0)), 1, u.aligned, "+" + _pct(a.get("more", 0.0))))
+		out.append(_fx("Focused", "+%s damage vs armored." % _pct(D.spell(s, "align").get("more", 0.0)), 1, u.aligned, "+" + _pct(D.spell(s, "align").get("more", 0.0))))
 	if u.firing and u.heat > 0.0:
 		out.append(_fx("Heat", "+%s damage on the same target. Max +%s." % [_pct(u.heat), _pct(p.get("ramp", {}).get("max", 0.0))], 1, -1.0, "+" + _pct(u.heat)))
 	if u.lock > 0.0 and p.has("lock") and not sim.find(u.locked).is_empty():

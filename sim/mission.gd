@@ -15,9 +15,9 @@ const LOOKS := 8 # ticks between two looks at whether a body can cut a corner
 const NEAR_ENOUGH := 0.36 # square of how close to a corner a body turns to the next one
 const STRETCH := 16 # steps of a line that are looked at together
 const NOBODY := {}
-const FADES := ["expose_t", "pin", "stasis", "lift"] # seconds a stand-in may carry, that run out
+const FADES := ["expose_t", "pin", "stasis", "lift", "jam", "blind", "rend_t", "spotted", "fetched"] # seconds a stand-in may carry, that run out
 const IDS := 1000000 # ids of one side, so that no two bodies of a match share one
-const FIXED := ["lift", "abduct", "dominate", "devour"] # abilities that take one body and cannot take a building
+const FIXED := ["lift", "abduct", "dominate", "devour", "leash", "deadeye", "backfire", "cling", "jam"] # abilities that take one body and cannot take a building
 
 var who := {} # the commander
 var plan := {} # the land
@@ -41,6 +41,7 @@ var knack := {} # what this commander alone does (mission_knacks.gd)
 var husks: Array = [] # shells of fallen machines, {kind, pos, face, rank, t, time}
 var threads: Array = [] # lines that hold a web together, [id, id]
 var feeders := PackedVector2Array() # where Heartwoods stand
+var taken: Array = [] # units of ours that fight for the other side for now (sim/kit_casters.gd)
 var alone := false # whether a hero with nobody left before him goes on by himself
 var clock := 0.0 # seconds since the match began
 
@@ -457,13 +458,37 @@ func _held(u: Dictionary) -> bool:
 	var b := _grip(u.id)
 	if b.is_empty():
 		return false
-	if b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("bound", false):
+	if b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("jam", 0.0) > 0.0 or b.get("bound", false):
 		return true
 	if b.get("fear", 0.0) > 0.0 and not rooted_by_mode(u) and u.shift <= 0.0:
 		u.walking = true
 		_walk(u, core.pos, ustats(u).speed, false)
 		return true
 	return false
+
+
+func silenced(u: Dictionary) -> bool:
+	var b := _grip(u.id)
+	return not b.is_empty() and (b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("jam", 0.0) > 0.0)
+
+
+func shut_off(u: Dictionary) -> bool:
+	return _grip(u.id).get("jam", 0.0) > 0.0
+
+
+func frail(x: Dictionary) -> float:
+	var b := _grip(x.id)
+	return b.rend if b.get("rend_t", 0.0) > 0.0 else 0.0
+
+
+## What a unit is at stake for, by what it cost: whom an ability is worth spending on (sim/kit_casters.gd).
+func stake(x: Dictionary) -> float:
+	return D.UNITS[x.kind].get("shop", 100) / 100.0 * (0.5 if x.has("expires") and not x.has("sham") else 1.0)
+
+
+## One of ours that fell while it fought for the other side.
+func mourn(x: Dictionary) -> void:
+	Knacks.fell(self, x)
 
 
 ## Where one who does not fight goes when there is nobody to follow.
@@ -622,6 +647,8 @@ func forget() -> void:
 ## The land of a match has no crystal and no high ground, which the squad would look for here.
 func reach(u: Dictionary, s: Dictionary) -> float:
 	var far: float = s.range + boon(u, "range") if u.has("boon") else s.range
+	if not u.air and _grip(u.id).get("blind", 0.0) > 0.0:
+		return minf(far, _grip(u.id).blind_to)
 	return far + Knacks.reach(self, u, s) if u.has("stand") else far
 
 

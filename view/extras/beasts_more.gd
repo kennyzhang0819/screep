@@ -105,7 +105,7 @@ func _cast(e: Dictionary, at: Vector2) -> bool:
 	var from: Vector2 = v.px(e.from)
 	match e.ability:
 		"murk":
-			v.fx.ring(at, Color("775c5a"), TILE * 0.4, float(D.stats(e.kind).ability.radius) * TILE, 0.5, 3.0)
+			v.fx.ring(at, Color("775c5a"), TILE * 0.4, float(D.spell(D.stats(e.kind), e.ability).radius) * TILE, 0.5, 3.0)
 			if Rich.on:
 				for i in 12:
 					var k := i / 12.0

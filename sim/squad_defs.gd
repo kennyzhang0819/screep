@@ -300,19 +300,30 @@ static func load_packs() -> void:
 				counts[k] = int(b.units[k])
 			b.units = counts
 			BUNDLES[name] = b
+	_first()
 	for kind: String in variants:
 		var v: Dictionary = variants[kind][1]
 		var s := _merge(UNITS[v.from], v)
+		if v.has("ability") != v.has("abilities"): # one form replaces the other
+			s.erase("abilities" if v.has("ability") else "ability")
 		s.erase("paths")
 		s.erase("shop")
 		s.pack = variants[kind][0]
 		UNITS[kind] = _ints(s)
+	_first()
 	for name: String in BUNDLES:
 		var need: Array = []
 		for k: String in BUNDLES[name].units:
 			if not UNITS[k].pack in need:
 				need.append(UNITS[k].pack)
 		BUNDLES[name].packs = need
+
+
+## A unit with a list of abilities has the first of them as its `ability` too, for whoever knows only one.
+static func _first() -> void:
+	for kind: String in UNITS:
+		if not UNITS[kind].get("abilities", []).is_empty():
+			UNITS[kind].ability = UNITS[kind].abilities[0]
 
 
 static func _ints(s: Dictionary) -> Dictionary:
@@ -341,6 +352,43 @@ static func _merge(base: Dictionary, over: Dictionary) -> Dictionary:
 static func is_for(whom: String, kind: String) -> bool:
 	var s := stats(kind)
 	return s.get("air", false) if whom == "air" else s.role == "melee" if whom == "melee" else whom in [s.get("weight", ""), s.get("pack", "")]
+
+
+## The abilities of a unit with stats `s`: its list, or the one it has, or none.
+static func spells(s: Dictionary) -> Array:
+	return s.abilities if s.has("abilities") else [s.ability] if s.has("ability") else []
+
+
+## Its ability of that name, {} without one.
+static func spell(s: Dictionary, name: String) -> Dictionary:
+	for a: Dictionary in spells(s):
+		if a.name == name:
+			return a
+	return {}
+
+
+static var _casters := {} # kind -> casts
+
+
+## Whether a kind pays for an ability with energy.
+static func casts(kind: String) -> bool:
+	if not _casters.has(kind):
+		_casters[kind] = spells(UNITS[kind]).any(func(a: Dictionary) -> bool: return float(a.get("energy", 0.0)) > 0.0)
+	return _casters[kind]
+
+
+static var _shams := {} # kind -> sham
+
+
+## What a mirage of a kind is: its body and its weapon, without anything that would do something.
+static func sham(kind: String) -> Dictionary:
+	if not _shams.has(kind):
+		var out := {}
+		for k: String in ["name", "pack", "weight", "role", "air", "hits", "hp", "dmg", "rate", "range", "min", "speed", "r", "bark"]:
+			if UNITS[kind].has(k):
+				out[k] = UNITS[kind][k]
+		_shams[kind] = out
+	return _shams[kind]
 
 
 ## A kind's stats; `moded` gives them with its mode (siege) switched on.

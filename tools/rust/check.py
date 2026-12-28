@@ -2,7 +2,8 @@
 """Holds the fight and the shop in rust/ against the game's scripts (docs/rust.md): the same random fights by both, everything about every body, shot
 and zone after every tick, on the arena and on copies of it with rock in the way. If all of it is the same it says so in
 rust/checked.json, and the balance lab plays its fights with that build until the scripts or the port change. Some of the copies have
-every number of the rules changed at once, since the lab tries others with nobody looking. The lab's player goes shopping by random plans
+every number of the rules changed at once, since the lab tries others with nobody looking, and some have the abilities of the units dealt out anew, since
+any unit may have any of them. The lab's player goes shopping by random plans
 in both as well, there too, and every town and copper he ends up with is compared.
 
     python3 tools/rust/check.py [--fights 72] [--seed N] [--godot PATH] [--jobs N] [--no-build]
@@ -17,6 +18,7 @@ import fast, pool  # noqa: E402
 
 ROCKS = ("scattered", "dense", "shut in", "gaps")
 OTHERS = 4  # copies with other numbers
+MOVED = 4  # copies in which the abilities are dealt out anew
 LEAST = {"COLS": 4, "ROWS": 4, "MERGE": 3, "LEVELS": 3}  # or the towns of jobs.py would not be fair
 
 
@@ -53,6 +55,26 @@ def renumber(at, numbers, rng):
             least = LEAST.get(name, 1)
             new = str(max(least, int(v) + rng.choice((-1, 0, 1)) if v < 20 else round(v * rng.uniform(0.8, 1.2))))
         open(p, "w", encoding="utf-8", newline="\n").write(text[:old.start(1)] + new + text[old.end(1):])
+    return at
+
+
+def deal(at, rng):
+    """Gives units of the pool abilities of others, up to three each: an entry has to do the same whoever has it (docs/units/kits.md)."""
+    folder = os.path.join(at, "data", "squad", "packs")
+    files = {f: json.load(open(os.path.join(folder, f), encoding="utf-8")) for f in sorted(os.listdir(folder))}
+    pooled = json.load(open(os.path.join(at, "data", "rounds", "houses.json"), encoding="utf-8"))
+    units = [(k, s, part == "variants") for d in files.values() for part in ("units", "variants") for k, s in d.get(part, {}).items() if k in pooled]
+    all_there_are = [a for _, s, _ in units for a in s.get("abilities") or ([s["ability"]] if s.get("ability") else [])]
+    for _, s, path in units:
+        some = {a["name"]: a for a in rng.sample(all_there_are, rng.randint(0, 3))}
+        s.pop("ability", None)
+        s.pop("abilities", None)
+        if some:
+            s.update({"abilities": list(some.values())} if len(some) > 1 or rng.random() < 0.5 else {"ability": list(some.values())[0]})
+        elif path:
+            s["ability"] = None
+    for f, d in files.items():
+        json.dump(d, open(os.path.join(folder, f), "w", encoding="utf-8"))
     return at
 
 
@@ -98,7 +120,7 @@ def copy_with(kind, at, rng):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--fights", type=int, default=120, help="a quarter of them among rock, a quarter with other numbers")
+    p.add_argument("--fights", type=int, default=120, help="a quarter of them among rock, a quarter with other numbers, a quarter with abilities dealt out anew")
     p.add_argument("--seed", type=int, default=None, help="other fights every time, unless this is given")
     p.add_argument("--godot")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
@@ -119,7 +141,7 @@ def main():
     home = tempfile.mkdtemp(prefix="screep-rust-")
     try:
         # A land, its fights, and how many: whole towns of the pool are made by jobs.py.
-        lands = [("the arena", ROOT, args.fights - args.fights // 4 * 2)]
+        lands = [("the arena", ROOT, args.fights - args.fights // 4 * 3)]
         lands += [(k, copy_with(k, os.path.join(home, "land%d" % i), rng), max(1, args.fights // 4 // len(ROCKS))) for i, k in enumerate(ROCKS)]
         numbers = json.loads(ask(ROOT, "numbers").stdout)
         for i in range(OTHERS):
@@ -127,8 +149,10 @@ def main():
             if fast.scripts_of(at) != scripts:
                 sys.exit("a copy with other numbers is taken for other scripts")
             lands.append(("numbers %d" % (i + 1), at, max(1, args.fights // 4 // OTHERS)))
+        for i in range(MOVED):
+            lands.append(("moved %d" % (i + 1), deal(copy_with("", os.path.join(home, "moved%d" % i), rng), rng), max(1, args.fights // 4 // MOVED)))
         # Shopping, on the same lands but those with rock, and on more with other prices.
-        stalls = [land[:2] for land in lands if land[0] not in ROCKS] + [("prices %d" % (i + 1), reshop(copy_with("", os.path.join(home, "shop%d" % i), rng), rng)) for i in range(OTHERS)]
+        stalls = [land[:2] for land in lands if land[0] not in ROCKS and not land[0].startswith("moved")] + [("prices %d" % (i + 1), reshop(copy_with("", os.path.join(home, "shop%d" % i), rng), rng)) for i in range(OTHERS)]
         waiting, crew, began = [], [], time.time()
         for i, (name, land) in enumerate(stalls):
             at = os.path.join(home, "stall%d" % i)

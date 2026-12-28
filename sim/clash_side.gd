@@ -4,6 +4,8 @@ extends "res://sim/mission.gd"
 ## where a match has it too.
 
 const R := preload("res://sim/rounds_defs.gd")
+const BIT := 0.05 # of a house that somebody without one is at stake for
+const STEP_UP := 1.5 # times as much for every level: three houses send twice the units of one
 const APART := 1.3 # how far units of one house stand apart, in radii
 
 var town := {} # as sim/rounds.gd hands it out
@@ -87,6 +89,10 @@ func unit_stat(u: Dictionary, key: String) -> float:
 	return R.even(super(u, key)) if key == "hp" else super(u, key)
 
 
+func evened(x: float) -> float:
+	return R.even(x)
+
+
 func _max_bark(u: Dictionary) -> float:
 	return R.even(super(u))
 
@@ -156,9 +162,7 @@ static var _dangers := {} # [kind, moded, whether we fly] -> danger
 ## everybody else, as healers, scouts, and who cannot reach it.
 func danger(u: Dictionary, b: Dictionary) -> int:
 	var x: Dictionary = b.body
-	if not x.has("rank"):
-		return 1
-	if x.has("expires"):
+	if not x.has("rank") or x.has("expires") and not x.has("sham"): # nobody sees through a mirage
 		return 1
 	var key := [x.kind, x.moded, u.air]
 	if not _dangers.has(key):
@@ -201,7 +205,7 @@ func stands() -> bool:
 func routed() -> bool:
 	if _routed_at != tick:
 		_routed_at = tick
-		_routed = not units.any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and Auto.fights(u))
+		_routed = not (units + taken).any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and Auto.fights(u))
 	return _routed
 
 
@@ -217,6 +221,7 @@ func _low(list: Array) -> Array:
 	return list if rival.routed() else super(list)
 
 
+const HURTS := ["dmg", "turret", "sows"] # what an ability that hurts has: its damage, or whom it sets down
 static var _hurts := {} # kind -> hurts
 
 
@@ -224,9 +229,8 @@ static var _hurts := {} # kind -> hurts
 static func hurts(kind: String) -> bool:
 	if not _hurts.has(kind):
 		var s := D.stats(kind)
-		var a: Dictionary = s.get("ability", {})
 		var p: Dictionary = s.get("passive", {})
-		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or a.has("dmg") or a.has("turret") or p.has("drones") or p.has("spawn") or p.has("sting")
+		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or D.spells(s).any(func(a: Dictionary) -> bool: return HURTS.any(func(k: String) -> bool: return a.has(k))) or p.has("drones") or p.has("spawn") or p.has("sting")
 	return _hurts[kind]
 
 
@@ -241,18 +245,24 @@ func army_share() -> float:
 
 
 func _all() -> Array:
-	var all := units + turrets + away.map(func(a: Dictionary) -> Dictionary: return a.get("unit", {}))
-	return all.filter(func(x: Dictionary) -> bool: return x.get("hp", 0.0) > 0.0)
+	var all := units + taken + turrets + away.map(func(a: Dictionary) -> Dictionary: return a.get("unit", {}))
+	return all.filter(func(x: Dictionary) -> bool: return x.get("hp", 0.0) > 0.0 and not x.has("sham"))
 
 
 ## Whether anybody here can hurt anything the other side has left.
 func can_harm(other: RefCounted) -> bool:
 	var there: Array = other._all().map(func(x: Dictionary) -> bool: return x.get("air", false))
-	return not husks.is_empty() or units.any(func(u: Dictionary) -> bool:
-		if not hurts(u.kind):
+	return not husks.is_empty() or not taken.is_empty() or units.any(func(u: Dictionary) -> bool:
+		if not hurts(u.kind) or u.has("sham"):
 			return false
 		var s := ustats(u)
 		return not D.armed(s) or other.routed() and not there.is_empty() or there.any(func(air: bool) -> bool: return D.can_hit(s, air))) or turrets.any(func(t: Dictionary) -> bool: return D.TURRETS.get(t.kind, {}).get("dmg", 0.0) > 0.0)
+
+
+## By what a house cost and how many it sends. Whoever comes from none is worth BIT of one.
+func stake(x: Dictionary) -> float:
+	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * pow(STEP_UP, x.rank - 1)
+	return part * 0.5 if x.has("expires") and not x.has("sham") else part
 
 
 ## Straight ahead to the middle at first, then whoever is nearest of those it can hit, or else of all.

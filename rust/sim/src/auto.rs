@@ -1,6 +1,7 @@
 //! What units do by themselves: sim/mission_auto.gd.
 use crate::body::*;
-use crate::data::Spell;
+use crate::casters::{planned, Got};
+use crate::data::{Ability, Spell};
 use crate::rules as R;
 use crate::side::*;
 use crate::v2::*;
@@ -26,7 +27,7 @@ impl Side {
                 u.trail = None;
             }
             self.cast_something(c, i);
-            if self.set_up(c, i) || self.rooted(d, i) {
+            if self.busy(i) || self.all[i].sham.is_none() && self.set_up(c, i) || self.rooted(d, i) {
                 continue;
             }
             let u = &self.all[i];
@@ -248,27 +249,44 @@ impl Side {
     // --- abilities ---
 
     fn cast_something(&mut self, c: &mut Ctx, i: usize) {
-        let Some(a) = &self.stats(c.d, i).ability else { return };
-        if a.auto || !self.can_use(c.d, i) {
+        let k = self.stats(c.d, i);
+        if k.abilities.is_empty() || self.all[i].holding != NONE || self.held(c, i) {
             return;
         }
-        if let Some(at) = self.aim_for(c, i) {
-            if self.can_use(c.d, i) {
-                self.use_ability(c, i, at);
+        let (mut best, mut most) = (None, -INF);
+        for (which, a) in k.abilities.iter().enumerate() {
+            if a.auto || !self.can_use(c.d, i, which) {
+                continue;
+            }
+            let got = if planned(a.spell) {
+                self.advise(c, i, a)
+            } else {
+                self.aim_for(c, i, a).map(|at| Got { at, whom: None, worth: if k.abilities.len() > 1 { self.worth(c, i, a, at) } else { INF } })
+            };
+            if let Some(g) = got.filter(|g| g.worth > most) {
+                most = g.worth;
+                best = Some((which, g));
             }
         }
+        let Some((which, g)) = best else { return };
+        let u = &mut self.all[i];
+        if most < maxf(self.r.FLOOR, self.r.BAR - self.r.EASE * u.urge as f64) {
+            u.urge += 1;
+            return;
+        }
+        u.urge = 0;
+        self.use_ability(c, i, g.at, which, g.whom);
     }
 
     /// Where to use an ability now, or nowhere yet.
-    fn aim_for(&self, c: &mut Ctx, i: usize) -> Option<V2> {
+    fn aim_for(&self, c: &mut Ctx, i: usize, a: &Ability) -> Option<V2> {
         let some = self.r.LEAST as i64;
         let k = self.stats(c.d, i);
-        let a = k.ability.as_ref().unwrap();
         let u = &self.all[i];
         let reach = a.reach.unwrap_or(0.0);
         match a.spell {
-            Spell::Storm | Spell::Barrage | Spell::Nuke | Spell::Fungus | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false),
-            Spell::Yamato | Spell::Lift | Spell::Abduct => {
+            Spell::Barrage | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false),
+            Spell::Yamato | Spell::Lift => {
                 // Whoever in reach has the most health left that the ability can take.
                 let (mut best, mut most) = (None, 150.0);
                 self.each_near(c.d, c.land, u.pos, reach, |j, b| {
@@ -301,8 +319,8 @@ impl Side {
                 let to = u.pos - self.ahead.mul(a.range.unwrap_or(0.0));
                 (u.hp < u.max_hp * self.r.HOP_AT && c.land.open(to.floor()) && !self.near(c, u.pos, 1.5).is_empty()).then_some(to)
             }
-            // Nobody has told them when.
-            Spell::Shade | Spell::Stim | Spell::Mend | Spell::Quake => None,
+            // Nobody has told them when, or casters.rs has.
+            _ => None,
         }
     }
 }

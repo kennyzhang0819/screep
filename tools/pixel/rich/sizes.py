@@ -22,7 +22,7 @@ HUMANS = {
     "skiff": 1.3, "hauler": 1.6, "freighter": 1.9, "cruiser": 1.5,
 }
 BEASTS = {
-    "hatchling": 0.85, "creeperling": 0.85, "mothling": 0.85, "puffer": 0.86, "brood_egg": 0.86, "dart_wasp": 0.82, "changeling": 0.86,
+    "hatchling": 0.85, "creeperling": 0.85, "mothling": 0.85, "puffer": 0.86, "brood_egg": 0.86, "dart_wasp": 0.82, "changeling": 0.86, "sporeling": 0.85,
     "wolf": 0.8, "fox": 0.78, "hound": 0.9, "mole": 0.95, "gobbler": 0.95, "flesh_tailor": 0.95,
     "quillback": 0.95, "wildquill": 0.86, "spinehunter": 1.0, "longneck": 0.95, "plague_grub": 1.0, "husk_shepherd": 1.0,
     "snapper": 0.9, "stinkback": 0.9, "igniter": 0.92, "toad": 1.05, "lobster": 1.15, "hippo": 1.35, "sporecap": 1.05,

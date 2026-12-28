@@ -3,6 +3,7 @@ extends "res://sim/clash.gd"
 ## says is written into the same dictionaries, so whoever reads a fight cannot tell. If it cannot, `why` says so and the scripts play the
 ## fight, or the rest of it. Whether the library may be asked at all is for native/native.gd to say.
 
+const Casters := preload("res://sim/kit_casters.gd")
 const ALIKE := 0.01 # how far off a unit may stand at the start: not every processor rounds the last digit alike
 
 var why := "" # it is played by the scripts after all
@@ -74,6 +75,11 @@ func _hand_over(lost: String) -> void:
 	why = lost
 	core = null
 	for s: ClashSide in sides:
+		for z: Dictionary in s.zones:
+			if z.kind == "leash": # nobody would let them go
+				for x: Dictionary in s.rival.taken.duplicate():
+					if x.id == z.whose and not s._unit(z.target).is_empty():
+						Casters.let_go(s, x, s._unit(z.target))
 		s.shots = []
 		s.zones = []
 		for u: Dictionary in s.units:
@@ -89,12 +95,18 @@ func _bodies(i: int) -> bool:
 	if s.events.size() > 4000:
 		s.events.clear()
 	var told := s.events.size()
+	var new: Array = []
 	for u: Array in core.newcomers(i):
 		s._next_id = u[0] - 1
-		core.link(i, s._add_unit(u[1], s.core.pos, u[2], 0))
+		new.append(s._add_unit(u[1], s.core.pos, u[2], 0))
+		core.link(i, new[-1])
 	s.events.resize(told) # that they came is among those of the library
 	var moved: bool = core.write(i)
+	for u: Dictionary in new:
+		if u.has("sham"):
+			u.form = D.sham(u.kind)
 	if moved:
+		s.taken = core.taken(i)
 		s.units = core.bodies(i, false)
 		s.turrets = core.bodies(i, true)
 	var before := {}

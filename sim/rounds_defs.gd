@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 11 # of the rules: a saved town of another version is not fought
+const VERSION := 12 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)

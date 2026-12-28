@@ -7,6 +7,7 @@ extends RefCounted
 
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
+const Casters := preload("res://sim/kit_casters.gd")
 
 const THINK := 10 # ticks between two looks of one unit at what it should do
 const BEHIND := 2.5 # tiles healers keep behind the first of the army
@@ -15,6 +16,9 @@ const PACK_UP := 2.5 # seconds without a target before a gun that has set up mov
 const REST := {"low": 0.35, "high": 0.9} # shares of health at which a kind that only rests underground digs in and comes out
 const HOP_AT := 0.5 # share of health under which one that can leaps back
 const LEAST := 3 # enemies together that are worth an ability
+const BAR := 1.5 # what a cast has to be worth at first, in enemies it takes out of the fight for 50 energy
+const EASE := 0.15 # by how much less it does with every look at which it had something, but nothing worth it
+const FLOOR := 0.1 # and what it always has to
 
 
 static func act(sim: RefCounted) -> void:
@@ -24,7 +28,7 @@ static func act(sim: RefCounted) -> void:
 			continue
 		_step_over(sim, u)
 		_cast(sim, u)
-		if _set_up(sim, u) or sim.rooted_by_mode(u):
+		if sim.busy(u) or not u.has("sham") and _set_up(sim, u) or sim.rooted_by_mode(u):
 			continue
 		if _leads(sim, u) and not (sim.alone and lead.is_empty()):
 			_follow(sim, u, lead, "attack_move")
@@ -186,13 +190,44 @@ static func crowd(sim: RefCounted, mid: Vector2, reach: float, r: float, least: 
 
 # --- abilities ---
 
+## Uses the ability that is worth most for its energy, if it is worth enough. The longer a unit has had something to cast at, the
+## less that takes, so nobody waits for ever.
 static func _cast(sim: RefCounted, u: Dictionary) -> void:
-	var a: Dictionary = sim.ustats(u).get("ability", {})
-	if a.is_empty() or a.get("auto", false) or not sim.can_use(u):
+	var list := D.spells(sim.ustats(u))
+	if list.is_empty() or u.get("holding", -1) != -1 or sim.silenced(u):
 		return
-	var at := _aim(sim, u, a)
-	if at != Vector2.INF:
-		sim.cast(u.id, at)
+	var best := -1
+	var most := -INF
+	var to := Vector2.INF
+	var whom := -1
+	for i in list.size():
+		var a: Dictionary = list[i]
+		if a.get("auto", false) or not sim.can_use(u, i):
+			continue
+		var id := -1
+		var at := Vector2.INF
+		var worth := INF # an ability without a choice goes off as soon as there is somebody for it
+		if a.name in Casters.PLANNED:
+			var got := Casters.advise(sim, u, a)
+			at = got.get("at", Vector2.INF)
+			worth = got.get("worth", 0.0)
+			id = got.get("id", -1)
+		else:
+			at = _aim(sim, u, a)
+			if list.size() > 1 and at != Vector2.INF:
+				worth = Casters.worth(sim, u, a, at)
+		if at != Vector2.INF and worth > most:
+			best = i
+			most = worth
+			to = at
+			whom = id
+	if best == -1:
+		return
+	if most < maxf(FLOOR, BAR - EASE * u.get("urge", 0)):
+		u.urge = u.get("urge", 0) + 1
+		return
+	u.urge = 0
+	sim.cast(u.id, to, whom, best)
 
 
 ## Where to use an ability now, INF for not yet.
@@ -206,9 +241,9 @@ static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 				if z.kind == "oil" and at != Vector2.INF and z.pos.distance_to(at) < z.radius + a.radius * 0.5:
 					return Vector2.INF
 			return at
-		"storm", "barrage", "meteor", "volley", "charge", "nuke", "fungus", "timewarp", "nova_ball":
+		"barrage", "meteor", "volley", "charge", "timewarp", "nova_ball":
 			return crowd(sim, u.pos, a.reach, a.radius, LEAST)
-		"dominate", "yamato", "lift", "abduct":
+		"dominate", "yamato", "lift":
 			return _strongest(sim, u, a, 150.0)
 		"fuse_bomb":
 			return _strongest(sim, u, a, 100.0)

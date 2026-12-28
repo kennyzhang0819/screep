@@ -82,6 +82,7 @@ pub struct Side {
     pub shots: Vec<Shot>,
     pub zones: Vec<Zone>,
     pub husks: Vec<Husk>,
+    pub taken: Vec<usize>, // units of ours that fight for the other side for now
     pub events: Vec<Event>,
     pub record: bool, // whether events are kept
     pub rng: Rng,
@@ -114,7 +115,7 @@ pub fn first_id(seat: usize) -> i64 {
 }
 
 /// R.even: a whole multiple of `step`.
-fn even(x: f64, step: f64) -> f64 {
+pub fn even(x: f64, step: f64) -> f64 {
     if x > 0.0 {
         maxf(step, (x / step + 0.5).floor() * step)
     } else {
@@ -137,6 +138,7 @@ impl Side {
             shots: vec![],
             zones: vec![],
             husks: vec![],
+            taken: vec![],
             events: vec![],
             record: false,
             rng: Rng::new(game_seed.wrapping_mul(2).wrapping_add(seat as u64)),
@@ -272,9 +274,17 @@ impl Side {
             sip: 0.0,
             firm: 0.0,
             behind: 0.0,
+            waits: vec![],
+            busy_to: -1,
+            urge: 0,
+            sham: None,
+            seen: None,
+            copied_to: -1,
+            drain: 0.0,
             drones: None,
             drone_t: 0.0,
             life: 0.0,
+            max_life: 0.0,
             owner: NONE,
             maker: kind,
             best: INF,
@@ -315,7 +325,7 @@ impl Side {
     /// A gun or a stone.
     pub fn add_turret(&mut self, d: &Data, kind: usize, at: V2, hp: f64, life: f64) -> usize {
         let mut t = self.new_body(d, kind, false, at);
-        (t.hp, t.max_hp, t.life) = (hp, hp, life);
+        (t.hp, t.max_hp, t.life, t.max_life) = (hp, hp, life, life);
         self.all.push(t);
         self.turrets.push(self.all.len() - 1);
         self.all.len() - 1
@@ -375,7 +385,7 @@ impl Side {
     /// Whether nobody with a weapon is left. It is looked at once a tick, when somebody first asks.
     pub fn routed(&mut self, d: &Data) -> bool {
         if self.routed.0 != self.tick {
-            let armed = self.units.iter().any(|&i| {
+            let armed = self.units.iter().chain(&self.taken).any(|&i| {
                 let u = &self.all[i];
                 u.hp > 0.0 && u.expires.is_none() && d.kinds[u.kind].fights
             });
@@ -388,7 +398,7 @@ impl Side {
     fn hidden(&self, d: &Data, i: usize) -> bool {
         let u = &self.all[i];
         let s = self.stats(d, i);
-        !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)
+        u.seen.unwrap_or(0.0) <= 0.0 && !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)
     }
 
     /// Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.
@@ -442,7 +452,7 @@ impl Side {
                 b.seen_at = b.pos;
             }
             if b.hp <= 0.0 && x.hp > 0.0 {
-                c.other.hurt_own(c.d, j, INF);
+                c.other.hurt_own(c.d, j, INF, 0.0);
                 self.shades[j].hp = c.other.all[j].hp;
             }
         }
@@ -461,7 +471,7 @@ impl Side {
     pub fn wear_off(&mut self) {
         for b in self.shades.iter_mut().filter(|b| b.exists) {
             b.slow_t -= DT;
-            for t in [&mut b.expose_t, &mut b.pin, &mut b.stasis, &mut b.lift].into_iter().flatten() {
+            for t in [&mut b.expose_t, &mut b.pin, &mut b.stasis, &mut b.lift, &mut b.jam, &mut b.blind, &mut b.rend_t, &mut b.spotted, &mut b.fetched].into_iter().flatten() {
                 *t -= DT;
             }
             if b.stun > 0.0 {
@@ -542,12 +552,14 @@ impl Side {
             b.sear = 0.0;
             b.sear_t = 0.0;
         }
-        c.other.hurt_own(c.d, j, dmg);
+        let b = &self.shades[j];
+        let frail = if b.exists && b.rend_t.unwrap_or(0.0) > 0.0 { b.rend } else { 0.0 };
+        c.other.hurt_own(c.d, j, dmg, frail);
         self.shades[j].hp = c.other.all[j].hp;
     }
 
-    /// _hurt_squad: one of ours is hit.
-    pub fn hurt_own(&mut self, d: &Data, i: usize, mut dmg: f64) {
+    /// _hurt_squad: one of ours is hit; `frail` is how much armor the other side has taken off him.
+    pub fn hurt_own(&mut self, d: &Data, i: usize, mut dmg: f64, frail: f64) {
         let k = self.stats(d, i);
         let x = &mut self.all[i];
         x.sore = self.tick;
@@ -559,11 +571,11 @@ impl Side {
         }
         let (id, kind, pos) = (x.id, x.kind, x.pos);
         if x.unit {
-            dmg *= 1.0 - x.aura_cut;
+            dmg *= (1.0 - x.aura_cut) * x.sham.unwrap_or(1.0);
             if dmg <= 0.0 {
                 return;
             }
-            dmg = maxf(1.0, dmg - k.armor - x.aura_armor - 0.0);
+            dmg = maxf(1.0, dmg - k.armor - x.aura_armor - 0.0 + frail);
             if dmg < INF {
                 if let Some((soak, time, every)) = k.barrier {
                     if x.ward_cd <= 0.0 {
@@ -1027,7 +1039,7 @@ impl Side {
     }
 
     /// Knacks.fell: what a machine of the Stoker's leaves where it fell, once.
-    fn fell(&mut self, d: &Data, land: &Land, i: usize) {
+    pub fn fell(&mut self, d: &Data, land: &Land, i: usize) {
         let Some(e) = &self.who.husks else { return };
         let u = &self.all[i];
         let k = &d.kinds[u.kind];
@@ -1048,7 +1060,7 @@ impl Side {
 
     /// _all: everything that is left, supports, guns and stones too.
     fn left<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
-        self.units.iter().chain(&self.turrets).map(|&i| &self.all[i]).filter(|x| x.hp > 0.0)
+        self.units.iter().chain(&self.taken).chain(&self.turrets).map(|&i| &self.all[i]).filter(|x| x.hp > 0.0 && x.sham.is_none())
     }
 
     /// Whether anything is left.
@@ -1078,8 +1090,9 @@ impl Side {
     pub fn can_harm(&self, d: &Data, other: &mut Side) -> bool {
         let there: Vec<bool> = other.left().map(|x| x.unit && x.air).collect();
         !self.husks.is_empty()
+            || !self.taken.is_empty()
             || self.units.iter().any(|&i| {
-                if !d.kinds[self.all[i].kind].hurts {
+                if !d.kinds[self.all[i].kind].hurts || self.all[i].sham.is_some() {
                     return false;
                 }
                 let k = self.stats(d, i);

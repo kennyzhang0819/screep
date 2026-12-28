@@ -1,12 +1,71 @@
 # One unit for every StarCraft II unit
 
-Every army unit of StarCraft II has one of ours with the same gimmick. Names, looks and numbers are our own and a gimmick may be tuned (a faster cooldown, say), but what makes the unit itself stays. `roles.md` has the older units; this page has the ones added to complete the set, and the parts of the engine they use.
+Every army unit of StarCraft II has one of ours with the same gimmick. Names, looks and numbers are our own and a gimmick may be tuned (a faster cooldown, say), but what makes the unit itself stays. `roles.md` has the older units; this page has the ones added to complete the set, and the parts of the engine they use. What the casters can do has grown since: see [their abilities](#the-casters-abilities).
 
 ## Where things live
 
 - `data/squad/packs/<pack>.json`: stats. `sim/squad.gd`: what several packs share. `sim/kit_<pack>.gd`: abilities and traits only one pack has, called through hooks: `can_use`, `use`, `tick`, `attack`, `landed`, `zone`.
 - `tests/kits/<pack>.gd`: a test of every gimmick, run by `squad_check.gd -- part=kits`.
 - Art modules in `tools/pixel/rich/`: `humans_new`, `humans_air`, `beasts_new`, `beasts_air`, `plants_new`, `plants_air`, and `icons_new` for ability icons. Attack looks in `view/looks/<module>.gd`.
+
+## Abilities, and moving them between units
+
+A unit has one ability (`ability`, a dictionary) or up to three or so (`abilities`, a list of the same dictionaries, in the order of their squares on the card; the first is its `ability` too, for the squad run and for Q). Each entry is whole in itself: its `name` says what it does, the rest are its numbers. When to cast it and at whom, its words, its icon and its effects all go by the entry, never by the kind, pack or weight of who has it or by whether he flies. So any unit may have any of them.
+
+**To move one,** cut its line out of one unit in `data/squad/packs/*.json` and paste it into the list of another. To give the Bile Toad the Sporecap's Mind Leash:
+
+```json
+"sporecap": {..., "abilities": [
+  {"name": "fungus", ...},
+  {"name": "sprout", ...}
+]},
+"toad": {..., "abilities": [
+  {"name": "leash", "aim": true, "reach": 8.0, "time": 7.0, "energy": 75, "cd": 1.0}
+]}
+```
+
+- A unit that already has an `ability` gets a list with both: `"abilities": [{the old one}, {the new one}]`, and loses the `ability` key. A path (`variants`) with a list has only that; one with `ability` replaces the list of its base.
+- Damage, healing and shields of an ability go up with its caster's level and with the `might` of his house, so an ability that moves to a unit of another `might` hits as much harder or softer. Times, areas and energy stay.
+- The shop's text needs nothing: `says` in `data/rounds/houses.json` is what the unit is, and what each ability of a list is for is put behind it (`ROLE` in `view/words.gd`). Only for a unit that had a single `ability` does `says` tell of it; take that out when it goes into a list.
+- The tests need nothing: those about one caster first put every ability back where it was (`tests/home.gd`), with the numbers of the packs. Only a card with too much text fails, and says whose `says` to shorten.
+- `tests/rounds_check.gd` (`check_dealt`) lends every ability of a caster to a Guard and to a Glaive Bat, and `tools/rust/check.py` deals all of them out anew at random in some of its copies, for both the scripts and the port.
+- In a lab's change file a list goes by names: `{"units": {"sporecap": {"abilities": {"leash": {"time": 6}}}}}`.
+
+**What they share.** All abilities of a unit are paid out of its one energy bar (`D.ENERGY`: 75 at first, 100 at most, 4 a second), each with an `energy` cost; those without one have only their cooldown `cd`, and each has its own (`u.ab` for the first, `u.waits` for the others).
+
+**Which one it casts** (`_cast` in `sim/mission_auto.gd`): every ability that could go off now is worth something, by what the enemies in it cost their owner and how much of them it takes out of the fight, over its energy (`advise` and `worth` in `sim/kit_casters.gd`; 1 is an average enemy gone for 50 energy). The best one goes off if it is worth BAR. With every look at which there was something, but nothing good enough, that falls by EASE down to FLOOR, so a caster waits about three seconds for a crowd and then takes what there is. An ability that is alone on its unit and is not one of the casters' (`PLANNED`) goes off as soon as there is somebody for it. An ability is worth nothing against whom one of the same already covers, so several casters spread theirs. Whoever is stunned, lifted or shut off cannot cast.
+
+**A new ability** needs: `use` in a kit (and `zone` if it lasts), its place in `PLANNED` with its worth, or a line in `_aim`; the same in `rust/sim/src/casters.rs`; its name, text and role in `view/words.gd`, an icon in `tools/pixel/rich/icons_new.py` and its look in `view/extras/casters.gd`; a line in `check_dealt`.
+
+### The casters' abilities
+
+| `name` | Players read | What it does | Fields |
+|---|---|---|---|
+| `fungus` | Root Rot | roots and hurts all in a circle | `radius`, `dmg` over `time` |
+| `leash` | Mind Leash | takes an enemy over for a while; the caster stands and does nothing else | `time` |
+| `sprout` | Spore Brood | young come up just short of the nearest enemy | `sows` (whom), `n`, `life` |
+| `nuke` | Doomfall | a great blast after a wait | `radius`, `dmg`, `fuse` |
+| `deadeye` | Deadeye | one great hit after an aim; lost if the caster is stopped or loses `nerve` of his health meanwhile | `dmg`, `charge`, `nerve` |
+| `blackout` | Blackout | takes shields, barriers and energy in a circle | `radius`, `soak`, `drain`, `fuse` |
+| `storm` | Rot Rain | hurts all in a circle; does not add up | `radius`, `dmg` over `time` |
+| `backfire` | Backfire | burns all energy of one caster, `dmg` for each point | `dmg` |
+| `abduct` | Tongue Snare | pulls one enemy to the caster and dazes him; goes for long guns and support | `stun` |
+| `haze` | Choking Haze | whoever stands in it reaches no farther than `range`; flyers are above it | `radius`, `range`, `time` |
+| `cling` | Clinging Swarm | sticks to a flyer and hurts all flyers round him, and stays where he falls; does not add up | `radius`, `dmg` over `time` |
+| `build` | Set Turret | sets down a gun | `turret`, `life`, `max` |
+| `jam` | Shutdown | one armored unit neither moves, attacks nor casts, nor sends anybody out | `time` |
+| `corrode` | Rust Rocket | less armor for all in a circle; below 0 every hit does more | `radius`, `armor`, `time`, `fuse` |
+| `rampart` | Thorn Wall | a wall in the enemy's way | `len`, `hp`, `time` |
+| `mirage` | Mirage | copies of an ally that do no damage | `n`, `hp` (share), `more` (times the damage they take), `time` |
+| `stasis` | Frost Trap | a trap that freezes who walks into it | `radius`, `time`, `arm`, `max` |
+| `reveal` | Spotlight | enemies in a circle take more damage and cannot hide | `radius`, `more`, `time` |
+
+All have `reach`, `energy` and `cd`. How they end:
+
+- **Mind Leash:** the body that is taken waits in the other side's `taken`; a unit of ours with its health, shield, energy and mode stands in for it (`_take`, `_hold`). When the time is up, or the captor dies or is stunned, or nobody else is left over there, the body stands where its double stood, as hurt as that is. If the double falls, the body has fallen, and leaves the Stoker his shell. While it is away it counts for its own side: in the clock's reckoning, and as somebody who is left. Young, mirages and the last unit of a side cannot be taken.
+- **Mirages** have the stats of `D.sham`: a body and a weapon, nothing else. Enemies fear them like the real ones. They count for nobody: a side with nothing but mirages has lost.
+- What is laid on an enemy is seconds on its stand-in (`FADES` in `sim/mission.gd`: `jam`, `blind`, `rend_t`, `spotted`, `fetched`), and is gone with whoever has it.
+- A cast that lasts keeps its caster still (`busy_to`), renewed tick by tick by its zone.
 
 ## Shared engine parts
 
@@ -23,6 +82,7 @@ Every army unit of StarCraft II has one of ours with the same gimmick. Names, lo
 - `stride` trait: a ground unit that walks over rock, ledges and bodies, into any area (`footing`); its area is the floor it last stood over, it comes to rest only on an area's floor, and others pass under it.
 - `sight` {radius, more} trait: bugs within the radius are `expose`d.
 - `double`: two shots at one bug each time it fires.
+- `hits`: `"ground"` on an ability (Earthshake, Rolling Sun) keeps it off flyers, as on a unit.
 - An unseen body on the ground is still solid. A bug pressed against one feels its way round it (`SIDLE`) and, if there is no way, gnaws at it (`_blocker`); without this a gate plugged with unseen troops would hold for ever.
 - On bugs: `expose(b, more, time)` (every hit on it does `more` extra; `b.expose`, `b.expose_t`), `b.pin` seconds rooted but still biting, `b.lift` seconds held in the air (helpless, melee cannot reach it), `fling(b, to)` throws it (event `fling` {pos, to, id, kind}).
 - Events for the view: `cast` {ability, pos, from, id, kind} for every ability, `mode`, `boom` {pos, radius, kind}, `line` {pos, to, width, kind}, `hatch`.

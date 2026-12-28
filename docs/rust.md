@@ -56,7 +56,7 @@ The scripts play by themselves as well when there is no library for the system, 
 
 ### Something new for the view
 
-A field of a unit, a gun, or a body as the other side has it is a line in a table at the top of `rust/gd/src/lib.rs` (`UNIT`, `GUN`, `SHADE`): its name in the scripts and where it is in Rust. `F`, `I`, `B`, `P` are a number, a whole one, a flag, a place; `once` and `Not` are for what the scripts have only once there is something to say. What a zone or a shot has is in `zones` and `shots`. An event needs nothing: `tell!` in the port gives it its names. A status over a unit's head is made of these fields, so it needs nothing either. A list of its own, as `husks`, is a function there and a line in `native/clash.gd`.
+A field of a unit, a gun, or a body as the other side has it is a line in a table at the top of `rust/gd/src/lib.rs` (`UNIT`, `GUN`, `SHADE`): its name in the scripts and where it is in Rust. `F`, `I`, `B`, `P` are a number, a whole one, a flag, a place; `once` and `Not` are for what the scripts have only once there is something to say. What a zone or a shot has is in `zones` and `shots`. An event needs nothing: `tell!` in the port gives it its names. A status over a unit's head is made of these fields, so it needs nothing either. A list of its own, as `husks`, is a function there and a line in `native/clash.gd`. Whoever is led astray by the other side is in its `taken` and keeps his dictionary there; if the library breaks meanwhile he is let go at once.
 
 `tests/rust_check.gd` compares every field, event and variable of a side after every tick, whether the view reads it or not. What only the rules read is listed there (`INNER`), and that list fails as soon as something in `view/` reads one of them. So a field that is forgotten is a failure with its name.
 
@@ -82,7 +82,7 @@ godot --path . -s tools/rounds_perf.gd -- view [rust]           # how long a tic
 
 ## How it is held against the game
 
-1. **`tools/rust/check.py`:** every number of every body, gun, shot, zone and shell after every tick, over towns of random houses and commanders, a quarter of them on lands with rock: strewn about, dense, closed rings, walls with one gap. The arena of the game is open floor, so only these try the ways round; a single map with pillars once passed where others did not. Another quarter on copies with every number of the rules changed at once, so that none is read and then forgotten, or taken for another that happens to be the same.
+1. **`tools/rust/check.py`:** every number of every body, gun, shot, zone and shell after every tick, over towns of random houses and commanders, a quarter of them on lands with rock: strewn about, dense, closed rings, walls with one gap. The arena of the game is open floor, so only these try the ways round; a single map with pillars once passed where others did not. Another quarter on copies with every number of the rules changed at once, so that none is read and then forgotten, or taken for another that happens to be the same. The last quarter on copies in which the units of the pool have been dealt abilities of others, up to three each, since any unit may have any of them (docs/units/kits.md).
    The lab's player goes shopping too, by random plans for every commander, in the game as it is, on the copies with other numbers, and on four with other prices and tiers and with commanders who have the rules of others as well. Every town is compared, with every copper.
 2. **`tests/rust_check.gd`:** the constants against those in the scripts, which towns are turned down (`Rounds.fair`), that other rules are noticed, that the scripts take over when it breaks, and six fights tick by tick through the library: every field, every event.
 3. **The picture:** `tools/rust/shot.gd` with and without `scripts` gives the same PNG.
@@ -94,7 +94,7 @@ godot --path . -s tools/rounds_perf.gd -- view [rust]           # how long a tic
 
 | | |
 |---|---|
-| `rust/sim/src/clash.rs`, `side.rs`, `walk.rs`, `auto.rs`, `kits.rs` | the tick, function by function under the names of the scripts: bodies and the other side; moving and fighting; what units do by themselves; traits, abilities, shots, zones, guns |
+| `rust/sim/src/clash.rs`, `side.rs`, `walk.rs`, `auto.rs`, `kits.rs`, `casters.rs` | the tick, function by function under the names of the scripts: bodies and the other side; moving and fighting; what units do by themselves; traits, abilities, shots, zones, guns; the abilities of the casters and which is worth casting |
 | `body.rs` | what a body, a stand-in, a shot and a zone have |
 | `land.rs` | the ground: walls, straight lines, ways round |
 | `v2.rs`, `godot.rs` | what Godot does to numbers: 32-bit vectors, its random numbers, `hash()`, sorting, `AStarGrid2D` |

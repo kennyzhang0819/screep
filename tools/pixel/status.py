@@ -22,7 +22,12 @@ ICONS = {
     "taunted": "..r....r.. ..rr..rr.. rrr....rrr .rr....rr. .......... .......... .rr....rr. rrr....rrr ..rr..rr.. ..r....r..",
     "afraid": "...pppp... ..pppppp.. .pwwppwwp. .pwkppkwp. .pwwppwwp. .pppppppp. .ppkkkkpp. .pkkkkkkp. .pppppppp. .pp.pp.pp.",
     "silenced": ".wwwwwwwrr wwwwwwwrrw wwwwwwrrww wkkwkrrkkw wkkwrrwkkw wwwrrwwwww wwrrwwwwww .rrwwwwww. rrww...... r.w.......",
+    "shut": "...cccc... ..c....c.. .c......c. c.gggggg.c c.gkggkg.c c.gggggg.c c.g.gg.g.c .c.gggg.c. ..c....c.. ...cccc...",
+    "blinded": ".r......r. ..r....r.. ..wrwwrw.. .wwwrrwww. wwbbrrbbww wwbrbbrbww .wrwwwwrw. ..rwwwwr.. .r......r. r........r",
+    "corroded": "gggg.ggggg gwwg.gwwdg gwwwg.gwdg gwwwg.gwdg ggggg.gggg gwwwg.gwdg .gwwgG.gg. .gwwg.Gdg. ..ggG.Gg.. ...G..G...",
     # how it stands
+    "mirage": "..cc...... .cwwc.bb.. .cwwcb..b. ..cc.b..b. .cwwc.bb.. cwwwwcb.b. cwwwwb...b .cwwcb...b .c..c.b.b. .c..c.b.b.",
+    "controlled": "oooooooooo ..o....o.. ..o....o.. ..onnnno.. ..nsssn... ..nsssn... ...nnn.o.. ..nnnnno.. .n.nnn.n.. ..n...n...",
     "temporary": ".nnnnnnnn. ..wwwwww.. ..wssssw.. ...wssw... ....ww.... ....ww.... ...wssw... ..wwsww... ..wssssw.. .nnnnnnnn.",
     "changing": "...gggg.g. ..gg..ggg. .gg...ggg. .g........ .......... .......... ........g. .ggg...gg. .ggg..gg.. .g.gggg...",
     "underground": "....yy.... ....yy.... ..yyyyyy.. ...yyyy... ....yy.... nnn....nnn nNnn..nnNn NnNnNNnNnN nNnnNnnNnn NNnNnNnNNN",

@@ -613,7 +613,7 @@ def economy(bench):
 
 def tricks(s):
     """The special rules a player has to learn about a unit; armor, health and the like are only numbers."""
-    out = [s["ability"]["name"]] if s.get("ability") else []
+    out = [a["name"] for a in s.get("abilities") or [s.get("ability")] if a]
     out += ["mode " + s["mode"]["name"]] if s.get("mode") else []
     out += [k for k, v in s.get("passive", {}).items() if isinstance(v, (dict, bool))]
     out += ["bonus against " + " and ".join(s["bonus"])] if s.get("bonus") else []

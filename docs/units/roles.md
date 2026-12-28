@@ -43,13 +43,13 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 | Rover | Cyclone | heavy | Locks on: each shot at the same bug hits harder |
 | Hauler | Hercules | heavy | Unarmed air transport |
 
-Paths keep the job and push it: Marksman (Ghost) snipes unseen, Outrider (Vulture) leaves mines, Thunderer (Thor) adds a barrage, Lineman (EMP) stuns.
+Paths keep the job and push it: Marksman (Ghost) snipes unseen and takes shields and energy away, Outrider (Vulture) leaves mines, Thunderer (Thor) adds a barrage, Lineman (EMP) stuns.
 
 ## Beasts
 
 | Unit | Source | Weight | Its job, and what makes it different |
 |---|---|---|---|
-| Dire Wolf | Zergling | light | Small, fastest on foot, dies in a few bites, and one buy gives two |
+| Dire Wolf | Zergling | light | Small, fastest on foot, dies in a few bites, one buy gives two, and bites the faster the more of ours bite the same one |
 | Quillback | Hydralisk | light | High damage at range on a thin body |
 | Snapper | Roach | heavy | Cheap, tough, short range, heals fast |
 | Bile Toad | Ravager | light | Lobs over the line |
@@ -67,9 +67,9 @@ Paths keep the job and push it: Marksman (Ghost) snipes unseen, Outrider (Vultur
 |---|---|---|---|
 | Thornblade | Centurion | light | Charges, and the landing dazes every bug around it |
 | Bramble Strider | Stalker | heavy | Blinks (its Swift path is light) |
-| Bulb Ward | Sentry | light | Hardly fights: armours allies near it and grows a wall on demand |
+| Bulb Ward | Sentry | light | Hardly fights: armours allies near it, grows a wall on demand and makes mirages of the strongest ally |
 | Ironbark | Immortal | heavy | Slow anti-heavy cannon; the first bite raises a barrier that soaks a burst |
-| Sporecaller | High Templar | light | Very fragile, almost no attack; its spore storm melts a crowd, for energy |
+| Sporecaller | High Templar | light | Very fragile, almost no attack; its spore storm melts a crowd, and Backfire turns the energy of a caster against him |
 | Heartwood | Pylon | heavy | Roots the room |
 
 ## Heroes
@@ -102,6 +102,6 @@ Idle units chase a little way and come back; units on Hold stay put. Two kinds o
 
 ## Traits these jobs use
 
-In a unit's JSON. `passive` traits: `charge` {range, speed, cd, stun, radius}, `hidden` (bugs never pick it; in a mode's `set` it holds only there), `barrier` {soak, time, every}, `lock` {step, max} (more damage for each shot at the same bug), `spawn` {kind, n, every, life}, `mine` {dmg, radius, every, max}, `deep` (tunnels to any room), `den` {radius, speed, heal} (its own pack on the ground near it), `root` {feed} (bark for the plants in its room), `revive` {hp, energy}, and `aura.armor`, `aura.cut` (share of damage not taken), `aura.charge` (how much faster others recharge) and `aura.for` (only for others who are `air`, `melee`, `light`, `heavy` or of a pack: `D.is_for`). Top level: `multi` (targets shot at once), `bounce` (extra bugs a shot jumps to), `line` (half width of a hit on everything out to the range), `stun`, `brood` (bodies per buy). Abilities: `stim` {time, cost, rate, speed}, `storm` {radius, dmg, time, slow}, `dominate` {reach, time}, `copy` {reach, time, hp}, `dig` {radius, n, speed}, `shield` {radius, soak, time}, `fear` {radius, time}; any ability may have an `energy` cost.
+In a unit's JSON. `passive` traits: `charge` {range, speed, cd, stun, radius}, `hidden` (bugs never pick it; in a mode's `set` it holds only there), `barrier` {soak, time, every}, `lock` {step, max} (more damage for each shot at the same bug), `spawn` {kind, n, every, life}, `mine` {dmg, radius, every, max}, `deep` (tunnels to any room), `den` {radius, speed, heal} (its own pack on the ground near it), `root` {feed} (bark for the plants in its room), `revive` {hp, energy}, and `aura.armor`, `aura.cut` (share of damage not taken), `aura.charge` (how much faster others recharge) `aura.for` (only for others who are `air`, `melee`, `light`, `heavy` or of a pack: `D.is_for`), and `aura.army` in place of its `radius` (everybody of ours, wherever he stands), `gang` {rate, most} (attacks faster by `rate` for every ally who has just hit the same enemy). Attack speed from an aura makes steady flames and rays burn as much hotter. Top level: `multi` (targets shot at once), `bounce` (extra bugs a shot jumps to), `line` (half width of a hit on everything out to the range), `stun`, `brood` (bodies per buy). Abilities: `stim` {time, cost, rate, speed}, `storm` {radius, dmg, time, slow}, `dominate` {reach, time}, `copy` {reach, time, hp}, `dig` {radius, n, speed}, `shield` {radius, soak, time}, `fear` {radius, time}; any ability may have an `energy` cost.
 
 A path that must drop a trait of its base sets it to null.

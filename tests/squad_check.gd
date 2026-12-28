@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path . -s tests/squad_check.gd            (about four minutes; `part=` and `kit=` run shares side by side, under one)
 ## godot --headless --path . -s tests/squad_check.gd -- full    (adds a whole scripted run, ~20 min)
 
+const Home := preload("res://tests/home.gd")
 const Squad := preload("res://sim/squad.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Ui := preload("res://view/ui.gd")
@@ -34,6 +35,7 @@ func _initialize() -> void:
 			part = a.trim_prefix("part=")
 		if a.begins_with("kit="):
 			only = a.trim_prefix("kit=")
+	Home.deal()
 	if part in ["", "field"]:
 		check_layouts()
 		check_map()
