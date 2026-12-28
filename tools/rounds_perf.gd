@@ -1,10 +1,11 @@
 extends SceneTree
 ## How long the fight of two late towns takes: a tick of it, phase by phase, and with `view` a frame of it on screen, by how many are alive.
 ## godot --headless --path . -s tools/rounds_perf.gd -- [round=10] [left=N] [right=N] [towns=FILE] [t=SECONDS] [plain: without the phases]
-## godot --path . -s tools/rounds_perf.gd -- view [scripts: without the renderer] [rust: the library of rust/ runs the fight] [win=WxH] [shot=out.png] [...]
+## godot --path . -s tools/rounds_perf.gd -- view [scripts: without the renderer] [rust: the library runs the fight, as in the game] [win=WxH] [shot=out.png] [...]
 ## `left` and `right` count the shipped towns of that round, the biggest armies first; without `left` it is BOARD.
 
 const Clash := preload("res://sim/clash.gd")
+const Native := preload("res://native/native.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const D := preload("res://sim/squad_defs.gd")
 const View := preload("res://view/rounds_view.gd")
@@ -21,22 +22,6 @@ var opts := {}
 
 class Timed extends View:
 	var spent := {"bodies": 0, "bars": 0, "board": 0, "hud": 0}
-	var by_rust := false
-
-	func _new_sim(game_seed: int) -> Squad:
-		var made := super(game_seed)
-		if phase != "fight" or not by_rust:
-			return made
-		var clash: Clash = load("res://tools/rust/clash_rust.gd").new()
-		clash.open(run.town(), foe, game_seed)
-		if clash.why != "":
-			push_error(clash.why)
-			return made
-		duel = clash
-		m = duel.sides[0]
-		_other.sim = duel.sides[1]
-		_other.m = _other.sim
-		return m
 
 	func _draw() -> void:
 		var t := Time.get_ticks_usec()
@@ -162,7 +147,7 @@ func _frames(left: Dictionary, right: Dictionary) -> void:
 	for i in 10:
 		await process_frame
 	var v := Timed.new()
-	v.by_rust = opts.has("rust")
+	Native.by_scripts = not opts.has("rust")
 	root.add_child(v)
 	v.set_process(false) # or its clocks would start with the time this took
 	await process_frame

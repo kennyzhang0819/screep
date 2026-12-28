@@ -8,6 +8,7 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
+const Native := preload("res://native/native.gd")
 const Towns := preload("res://view/towns.gd")
 const Best := preload("res://view/best.gd")
 const Arena := preload("res://view/arena.gd")
@@ -53,9 +54,12 @@ func _ready() -> void:
 
 
 func _new_sim(game_seed: int) -> Squad:
-	var clash := Clash.new()
-	var ours := run.town()
-	clash.open(ours, NOBODY if phase == "build" else foe, game_seed)
+	var clash: Clash
+	if phase == "build":
+		clash = Clash.new()
+		clash.open(run.town(), NOBODY, game_seed)
+	else:
+		clash = Native.clash(run.town(), foe, game_seed)
 	duel = clash
 	m = duel.sides[0]
 	_other.sim = duel.sides[1]
@@ -270,6 +274,24 @@ func _alarm(_at: Vector2) -> void:
 	pass
 
 
+## In the admin panel: who plays the fights, the library or the scripts, and why the scripts. A click has them play the next one.
+func _draw_admin(at: Vector2) -> void:
+	super(at)
+	var why := Native.why_not()
+	if phase != "build":
+		why = Native.why_so(duel)
+	elif why == "" and Native.by_scripts:
+		why = Native.ASKED
+	var lines := Ui.lines_of(why, 200) if why != "" else []
+	var r := Rect2(at + Vector2(0, 86), Vector2(232, 40 + lines.size() * 18 + (6 if lines else 0)))
+	Ui.panel(ui, r)
+	_hits.append([r, "fights"])
+	Ui.text(ui, r.position + Vector2(16, 20), "Fights", Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, r.position + Vector2(216, 20), "Rust" if why == "" else "Scripts", Ui.BODY, Ui.GOOD if why == "" else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in lines.size():
+		Ui.prose(ui, r.position + Vector2(16, 44 + i * 18), lines[i], Ui.MUTED)
+
+
 # --- what is pressed ---
 
 func act(action: String) -> bool:
@@ -294,6 +316,9 @@ func act(action: String) -> bool:
 			return true
 		"r_next":
 			_next()
+			return true
+		"fights":
+			Native.by_scripts = not Native.by_scripts
 			return true
 		"restart":
 			leave.emit()

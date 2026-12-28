@@ -8,4 +8,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 screep-sim = { path = "../sim" }
-godot = "0.5"
+godot = { version = "0.5", default-features = false }

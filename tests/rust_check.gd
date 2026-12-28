@@ -1,43 +1,64 @@
 extends SceneTree
 ## Whether the fight in Rust (docs/rust.md) is the game's own: the same numbers in its rules, the same bodies, shots and events after
-## every tick, nobody played whom it does not know, and still fast. Needs the library: cargo build --release -p screep-gd in rust/.
-## godot --headless --path . -s tests/rust_check.gd     (`-- fights=N` for more than a few, `seed=N` for others)
+## every tick, nobody played whom it does not know, never by other rules, and still fast. Needs the library in native/bin/: tools/rust/build.py.
+## godot --headless --path . -s tests/rust_check.gd     (`-- fights=N` for more than a few, `seed=N` for others, `only=N` for one of them)
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Clash := preload("res://sim/clash.gd")
-const RustClash := preload("res://tools/rust/clash_rust.gd")
+const Native := preload("res://native/native.gd")
+const NativeClash := preload("res://native/clash.gd")
+const Knacks := preload("res://sim/mission_knacks.gd")
 const Worker := preload("res://tools/lab/worker.gd")
+const View := preload("res://view/rounds_view.gd")
+const Rich := preload("res://view/rich.gd")
+const Towns := preload("res://view/towns.gd")
+const Best := preload("res://view/best.gd")
 
-const UNIT := ["id", "kind", "rank", "pos", "was", "last", "hp", "max_hp", "bark", "max_bark", "cd", "ab", "energy", "wind", "aim", "face", "target", "walking", "firing", "push", "still", "stuck", "lock", "sore", "air", "moded", "mode_to", "shift",
-	"stim", "dash", "veil", "ward", "ward_t", "heat", "beam", "expires", "holding", "aligned", "cloaked", "relit", "raised", "sown", "drones", "firm", "mark"]
-const SHADE := ["id", "kind", "pos", "was", "hp", "aim", "target", "biting", "stun", "slow", "slow_t", "lift", "pin", "stasis", "expose_t"]
-const SHOT := ["kind", "pos", "from", "to", "target", "by", "dmg", "t", "flight", "splash", "lob", "hop", "yamato"]
-const GUN := ["id", "kind", "pos", "hp", "max_hp", "cd", "life", "max_life", "aim", "firing", "owner", "power", "maker", "sore"]
-const HUSK := ["kind", "pos", "face", "rank", "t", "time"]
-const ZONE := ["kind", "pos", "radius", "t", "owner", "target", "from", "to", "speed", "time", "arm", "armed", "charge", "energy"] # of those a zone has in the scripts
+## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
+## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
+const INNER := {
+	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "idle": "a picture", "jam": "", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "post": "", "built": "a building"},
+	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
+	"stand-in": {"bound": "", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
+	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
+	"zone": {"edge": ""},
+}
+## Not said is as good as this, and so the view asks for it.
+const UNSAID := {"holding": -1, "firm": 0.0}
+## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
+const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "town", "events"]
+## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
+const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
+const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
+static var ID := func(b: Dictionary) -> int: return b.id
+const NEAR := 1.0 # around whom near() is asked
 const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron"]
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
 
 var failures := 0
+var opts := {"fights": "6", "seed": "1"}
 var rng := RandomNumberGenerator.new()
 
 
 func _initialize() -> void:
 	var ears := Worker.Ears.new()
 	OS.add_logger(ears)
-	var opts := {"fights": "6", "seed": "1"}
 	for a in OS.get_cmdline_user_args():
 		opts[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	rng.seed = int(opts.seed)
-	if RustClash.there():
+	check_inner()
+	expect(Native.why_not() == "", Native.why_not())
+	if Native.why_not() == "":
 		check_numbers()
+		check_word()
 		check_strangers()
 		check_fair()
 		check_fights(int(opts.fights))
-	else:
-		expect(false, "%s is not built: cargo build --release -p screep-gd in rust/" % RustClash.library())
+		check_breaks()
+		check_leaks()
+		await check_view()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rust check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -49,12 +70,27 @@ func expect(ok: bool, what: String) -> void:
 		printerr("FAIL: ", what)
 
 
+## Nothing in view/ reads a field that it does not get.
+func check_inner() -> void:
+	var texts := ""
+	var folders := ["res://view/"]
+	while not folders.is_empty():
+		var at: String = folders.pop_back()
+		folders.append_array(Array(DirAccess.get_directories_at(at)).map(func(d: String) -> String: return at + d + "/"))
+		for f in DirAccess.get_files_at(at):
+			if f.ends_with(".gd"):
+				texts += FileAccess.get_file_as_string(at + f)
+	for of: String in INNER:
+		for k: String in INNER[of]:
+			var got := RegEx.create_from_string("\\.%s\\b(?!\\()|\\.(get|has)\\(\"%s\"" % [k, k]).search(texts)
+			expect(got == null or INNER[of][k] != "", "the view reads %s of a %s, which the library does not pass on" % [k, of])
+	for k: String in INNER_SIDE:
+		expect(not k.begins_with("_") or RegEx.create_from_string("\\b(sim|m|rival|s)\\.%s\\b" % k).search(texts) == null, "the view reads %s of a side, which the library does not pass on" % k)
+
+
 func check_numbers() -> void:
 	var known := {}
-	var c := RustClash.new()
-	c.open(town(["guard"]), town(["wolf"]))
-	expect(c.why == "", c.why)
-	var all: Array = c.core.numbers() if c.core != null else []
+	var all: Array = ClassDB.class_call_static("RustClash", "numbers")
 	for n: Array in all:
 		if not known.has(n[0]):
 			known[n[0]] = (load("res://sim/%s.gd" % n[0]) as GDScript).get_script_constant_map()
@@ -63,6 +99,23 @@ func check_numbers() -> void:
 			v = v.get(k)
 		expect(v != null and float(v) == n[2], "%s.%s is %s in the game and %s in Rust" % [n[0], n[1], v, n[2]])
 	expect(all.size() > 60, "hardly any numbers")
+
+
+## Other rules are noticed, and what is no rule, or read each time, is not taken for one.
+func check_word() -> void:
+	var bend := func(file: String, was: String, now: String) -> bool:
+		var texts := Native.texts()
+		expect(texts[file].contains(was), "%s has no %s any more" % [file, was])
+		texts[file] = texts[file].replace(was, now)
+		return Native.fits(texts)
+	expect(Native.fits(Native.texts()), "the library does not fit")
+	expect(not bend.call("sim/squad.gd", "b.stun -= DT", "b.stun -= DT * 2.0"), "a line of the rules may change unseen")
+	expect(not bend.call("sim/mission.gd", "const FADES := [\"expose_t\", ", "const FADES := ["), "a constant that is not read may change unseen")
+	expect(bend.call("sim/squad.gd", "extends", "# a word\n\nextends"), "a comment is taken for a rule")
+	expect(bend.call("sim/rounds_defs.gd", "const CLEARING :=", "const CLEARING := 7.5 #"), "a number that is read each time is taken for another rule")
+	var more := Native.texts()
+	more["sim/new_rule.gd"] = "extends RefCounted\n"
+	expect(not Native.fits(more), "a new script may come unseen")
 
 
 func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
@@ -76,13 +129,12 @@ func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 ## Everybody in the pool is ported.
 func check_strangers() -> void:
 	for k: String in R.HOUSES:
-		var c := RustClash.new()
-		c.open(town([k]), town(["guard"]))
-		expect(c.why == "", "%s: %s" % [k, c.why])
+		var c := Native.clash(town([k]), town(["guard"]), 1)
+		expect(Native.why_so(c) == "", "%s: %s" % [k, Native.why_so(c)])
 	for who: String in R.COMMANDERS:
-		var c := RustClash.new()
-		c.open(town(["guard"], who), town(["wolf"]))
-		expect(c.why == "", "%s: %s" % [who, c.why])
+		var c := Native.clash(town(["guard"], who), town(["wolf"]), 1)
+		expect(Native.why_so(c) == "", "%s: %s" % [who, Native.why_so(c)])
+	expect(Native.clash({"who": "marshal", "houses": [], "hero": false}, town(["wolf"]), 1).why != "", "half a town is fought in Rust")
 
 
 ## What Rounds.fair turns down is turned down, and nothing else.
@@ -97,7 +149,7 @@ func check_fair() -> void:
 		elif b[0] != "":
 			at[b[0]] = b[1]
 		var core: RefCounted = ClassDB.instantiate("RustClash")
-		var why: String = core.open(RustClash._read(), JSON.stringify(t), JSON.stringify(town(["wolf"])), 1)
+		var why: String = core.open(JSON.stringify(t), JSON.stringify(town(["wolf"])), 1)
 		expect((why == "") == Rounds.fair(t), "%s: fair is %s, Rust says '%s'" % [b, Rounds.fair(t), why])
 
 
@@ -117,10 +169,12 @@ func check_fights(n: int) -> void:
 			return out
 		var a := town(kinds.call(), WHO[f % WHO.size()])
 		var b := town(kinds.call(), WHO[rng.randi() % WHO.size()], 1 + f % 2)
-		var ours := RustClash.new()
+		if opts.has("only") and f != int(opts.only):
+			continue
 		var game := Clash.new()
-		ours.open(a, b, f + 1)
 		game.open(a, b, f + 1)
+		var ours := NativeClash.new()
+		ours.open(a, b, f + 1)
 		expect(ours.why == "", "fight %d is not in Rust: %s" % [f, ours.why])
 		var fine := true
 		while fine and not game.decided:
@@ -140,34 +194,189 @@ func check_fights(n: int) -> void:
 	expect(spent / 1000.0 / ticks < MOST, "slow: %.2f ms a tick" % (spent / 1000.0 / ticks))
 
 
+## The library may break in the middle of a fight: then the scripts play the rest of it, without a word to the player.
+func check_breaks() -> void:
+	print("the library is made to break four times:")
+	for f in 4:
+		var c := NativeClash.new()
+		var kinds: Array = R.HOUSES.keys()
+		c.open(town(kinds.slice(f * 12, f * 12 + 12), WHO[f]), town(kinds.slice(-12 - f), WHO[f + 1]), f)
+		var at := 30 + f * 90
+		while not c.over():
+			if c.tick == at and c.core != null:
+				c.core.spoil()
+			c.step()
+			c.sides[0].events.clear()
+			c.sides[1].events.clear()
+			if c.tick > at + 150: # that it goes on is what is looked at, not who wins
+				break
+		expect(c.core == null and c.why != "" and (c.tick > at + 150 or c.over()), "a broken fight ends at tick %d: %s" % [c.tick, c.why])
+
+
+## What a fight takes it gives back, also one that is left in the middle.
+func check_leaks() -> void:
+	var had := 0
+	for f in 12:
+		var c := NativeClash.new()
+		c.open(town(R.HOUSES.keys().slice(0, 12)), town(R.HOUSES.keys().slice(12, 24)), f)
+		for i in 60:
+			c.step()
+		c = null
+		if f == 3:
+			had = OS.get_static_memory_usage()
+	var more := OS.get_static_memory_usage() - had
+	expect(more < 400000, "eight fights leave %d KB behind" % (more / 1024))
+
+
+## The screen of a run with the library: at every speed, paused, left in the middle, round after round, endless too, and every fight ends as
+## the scripts would have it.
+func check_view() -> void:
+	Rich.enable(true)
+	Towns.path = "user://rust_check_towns.json"
+	Best.path = "user://rust_check_best.cfg"
+	for p: String in [Towns.path, Best.path]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	var screen := func() -> View:
+		var v := View.new()
+		v.picked = "marshal"
+		root.add_child(v)
+		return v
+	var v: View = screen.call()
+	await process_frame
+	var gone: Array = [] # what a fight stands on, which nobody may keep
+	for round in 5:
+		for k: String in ["guard", "nurse", ["bat", "howitzer"][round % 2]]:
+			var free: Array = v.run.free_plots()
+			v.run.houses[free[rng.randi() % free.size()]] = {"kind": k, "makes": k, "level": 1 + round % 2, "parts": 1, "paid": 3}
+		v.run.endless = round > 2
+		v.rebuild()
+		v.admin = round % 2 == 0
+		expect(v.duel.get("core") == null, "the town stands by the library")
+		var stood: Array = v.m.units.map(func(u: Dictionary) -> Array: return [u.kind, u.pos, u.hp])
+		v.act("r_ready")
+		expect(v.duel.get("core") != null and Native.why_so(v.duel) == "", "round %d is fought by the scripts: %s" % [round, Native.why_so(v.duel)])
+		expect(v.m.units.map(func(u: Dictionary) -> Array: return [u.kind, u.pos, u.hp]) == stood, "somebody jumps when the fight begins")
+		gone.append_array([weakref(v.duel), weakref(v.duel.core), weakref(v.duel.sides[0])])
+		var game := Clash.new()
+		game.open(v.run.town(), v.foe, hash([v.run.town().id, v.foe.id]) % 1000000 + 1)
+		v.speed = [1.0, 2.0, 4.0, 8.0, 4.0][round]
+		for i in 4000:
+			v._process(0.033)
+			if i == 60:
+				var at: int = v.duel.tick
+				v.paused = true
+				for k in 5:
+					v._process(0.033)
+				expect(v.duel.tick == at, "it goes on while it is paused")
+				v.paused = false
+			if i % 40 == 0:
+				await process_frame
+			if v.phase != "fight":
+				break
+		while not game.over():
+			game.step()
+			for s: RefCounted in game.sides:
+				s.events.clear()
+		expect(v.phase == "result" and v.outcome == game.result and v.duel.tick == game.tick and is_equal_approx(v.duel.left(), game.left()), "round %d ends otherwise: %d at tick %d, %d at %d by the scripts" % [round, v.outcome, v.duel.tick, game.result, game.tick])
+		await process_frame
+		v.act("r_next")
+		if v.phase == "end":
+			break
+	expect(v.phase == "build" and gone.size() == 15 and gone.all(func(w: WeakRef) -> bool: return w.get_ref() == null), "fights are kept: %s" % [gone.map(func(w: WeakRef) -> Variant: return w.get_ref())])
+	# Left in the middle, and once more by the scripts.
+	v.act("r_ready")
+	for i in 60:
+		v._process(0.033)
+	v.queue_free()
+	await process_frame
+	Native.by_scripts = true
+	v = screen.call()
+	for i in 5: # it paints a few pictures first
+		await process_frame
+	v.run.houses = {5: {"kind": "guard", "makes": "guard", "level": 1, "parts": 1, "paid": 3}}
+	v.act("r_ready")
+	expect(v.duel.get("core") == null and Native.why_so(v.duel) == Native.ASKED, "the scripts cannot be asked for")
+	v.act("fights")
+	expect(not Native.by_scripts, "or not left again")
+	v.queue_free()
+	await process_frame
+
+
 ## The first thing that is not the same, or nothing.
 func _apart(game: Clash, ours: Clash, seen: Dictionary) -> String:
 	for i in 2:
 		var g: RefCounted = game.sides[i]
 		var o: RefCounted = ours.sides[i]
-		for list: Array in [["unit", g.units, o.units, UNIT], ["shot", g.shots, o.shots, SHOT], ["stand-in", g.bugs, o.bugs, SHADE], ["gun", g.turrets, o.turrets, GUN], ["shell", g.husks, o.husks, HUSK], ["zone", g.zones, o.zones, ZONE]]:
-			if list[1].size() != list[2].size():
-				return "%d %ss, %d in Rust" % [list[1].size(), list[0], list[2].size()]
-			for k in list[1].size():
-				for key: String in list[3]:
-					var theirs: Variant = list[1][k].get(key)
-					var mine: Variant = list[2][k].get(key)
-					if theirs != mine and not (list[0] == "zone" and theirs == null) and not (theirs == null and (mine is bool and not mine or key == "firm" and mine == 0.0)) and not (key == "holding" and list[1][k].get(key, -1) == list[2][k].get(key, -1)):
-						return "%s %d (%s) of side %d: %s is %s, %s in Rust" % [list[0], k, list[1][k].get("kind"), i, key, theirs, mine]
-				if list[0] == "unit" and [list[1][k].order.type, list[1][k].order.at, list[1][k].order.target] != [list[2][k].order.type, list[2][k].order.at, list[2][k].order.target]:
-					return "unit %d of side %d is told otherwise" % [k, i]
-		if g.marching != o.marching or g._ids.size() != o._ids.size() or g.shades.size() != o.shades.size():
-			return "side %d stands otherwise: %s, %s in Rust" % [i, [g.marching, g._ids.size(), g.shades.size()], [o.marching, o._ids.size(), o.shades.size()]]
-		var ids := func(b: Dictionary) -> int: return b.id
-		# Whoever was thrown in this very tick is still looked for where he was.
-		var thrown: bool = g.events.any(func(e: Dictionary) -> bool: return e.type == "fling")
-		for u: Dictionary in [] if thrown else g.rival.units:
-			if g.near(u.pos, 0.1).map(ids) != o.near(u.pos, 0.1).map(ids):
-				return "side %d finds others near %s" % [i, u.pos]
 		if g.events != o.events:
 			return "events of side %d: %s, %s in Rust" % [i, g.events, o.events]
 		for e: Dictionary in g.events:
 			seen[e.type] = true
+		if g.shades.size() != o.shades.size():
+			return "side %d has %d stand-ins, %d in Rust" % [i, g.shades.size(), o.shades.size()]
+		for list: Array in [["unit", g.units, o.units], ["stand-in", g.shades.values(), g.shades.keys().map(func(id: int) -> Dictionary: return o.shades.get(id, {}))], ["shot", g.shots, o.shots], ["stand-in", g.bugs, o.bugs], ["gun", g.turrets, o.turrets], ["shell", g.husks, o.husks], ["zone", g.zones, o.zones]]:
+			if list[1].size() != list[2].size():
+				return "side %d has %d %ss, %d in Rust: %s, %s" % [i, list[1].size(), list[0], list[2].size(), list[1].map(_brief), list[2].map(_brief)]
+			for k in list[1].size():
+				var bad := _other(list[0], list[1][k], list[2][k])
+				if bad != "":
+					return "%s %d (%s) of side %d: %s" % [list[0], k, list[1][k].get("kind"), i, bad]
+		for p: Dictionary in g.get_property_list():
+			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0 or p.name in INNER_SIDE or p.name in ["units", "shades", "shots", "bugs", "turrets", "husks", "zones"]:
+				continue
+			var theirs: Variant = g.get(p.name)
+			var mine: Variant = o.get(p.name)
+			if theirs is Object:
+				if theirs is RandomNumberGenerator and theirs.state != mine.state:
+					return "side %d has other random numbers" % i
+			elif theirs != mine:
+				return "side %d: %s is %s, %s in Rust" % [i, p.name, theirs, mine]
+		if g._ids.keys().any(func(id: int) -> bool: return not o.find(id).has("id")) or g._ids.size() != o._ids.size():
+			return "side %d finds others: %d, %d in Rust" % [i, g._ids.size(), o._ids.size()]
+		var found: Array = g.units.map(func(u: Dictionary) -> Array: return o.near(u.pos, NEAR))
+		o._fill_buckets()
+		for k in found.size():
+			if found[k].map(ID) != o.near(g.units[k].pos, NEAR).map(ID):
+				return "side %d finds others near %s" % [i, g.units[k].pos]
+		# What the view asks a side about a body, which hangs on more than the body.
+		for k in g.units.size():
+			for ask: String in ["hidden", "ustats", "bared", "haste", "fed", "amplified", "can_use", "rooted_by_mode"]:
+				if g.call(ask, g.units[k]) != o.call(ask, o.units[k]):
+					return "%s of unit %d of side %d is %s, %s in Rust" % [ask, k, i, g.call(ask, g.units[k]), o.call(ask, o.units[k])]
+			for ask: Callable in [Knacks.rooted, Knacks.lit, Knacks.dug_in, func(s: RefCounted, u: Dictionary) -> float: return s.reach(u, s.ustats(u))]:
+				if ask.call(g, g.units[k]) != ask.call(o, o.units[k]):
+					return "the knacks of unit %d of side %d are otherwise" % [k, i]
 		g.events.clear()
 		o.events.clear()
+	return ""
+
+
+func _brief(x: Dictionary) -> String:
+	return "%s %s" % [x.get("kind"), x.get("id", "")]
+
+
+## What differs between two of a sort, or nothing. Every field counts, but for those above.
+func _other(of: String, theirs: Dictionary, mine: Dictionary) -> String:
+	var inner: Dictionary = INNER.get(of, {})
+	for k: String in theirs:
+		if inner.has(k):
+			continue
+		if not mine.has(k):
+			if UNSAID.has(k) and theirs[k] == UNSAID[k]:
+				continue
+			return "%s is %s, and not there in Rust" % [k, theirs[k]]
+		var a: Variant = theirs[k]
+		var b: Variant = mine[k]
+		if k == "body":
+			if a.id != b.id:
+				return "it is another's"
+		elif a is Dictionary and b is Dictionary:
+			var bad := _other(k, a, b)
+			if bad != "":
+				return "%s: %s" % [k, bad]
+		elif (typeof(a) != typeof(b) or a != b) and not (k in RUNS_OUT and a <= 0.0 and b <= 0.0):
+			return "%s is %s, %s in Rust" % [k, a, b]
+	for k: String in mine:
+		if not theirs.has(k) and not (of == "zone" and k in ZONE_MORE) and not (UNSAID.has(k) and mine[k] == UNSAID[k]):
+			return "%s is %s in Rust, and not there in the game" % [k, mine[k]]
 	return ""

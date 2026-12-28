@@ -348,14 +348,21 @@ fn word(bytes: impl Iterator<Item = u8>) -> String {
 /// One word for all in the scripts of a version that a fight hangs on, but for the numbers that are read from them anyway.
 pub fn scripts(root: &str) -> Result<String, String> {
     let at = std::path::Path::new(root).join("sim");
-    let mut all = BTreeMap::new();
+    let mut all = HashMap::new();
     for e in std::fs::read_dir(&at).map_err(|e| format!("{}: {e}", at.display()))? {
         let e = e.map_err(|e| e.to_string())?;
         let n = e.file_name().to_string_lossy().into_owned();
-        if n.ends_with(".gd") && !APART.contains(&n.as_str()) {
-            all.insert(n, bare(&std::fs::read_to_string(e.path()).map_err(|e| e.to_string())?));
+        if n.ends_with(".gd") {
+            all.insert(format!("sim/{n}"), std::fs::read_to_string(e.path()).map_err(|e| e.to_string())?);
         }
     }
+    word_of(&all)
+}
+
+/// The same from the texts by path, of all that is in sim/ and maybe other files, which do not count.
+pub fn word_of(texts: &HashMap<String, String>) -> Result<String, String> {
+    let named = texts.iter().filter_map(|(p, t)| p.strip_prefix("sim/").filter(|n| n.ends_with(".gd") && !APART.contains(n)).map(|n| (n.to_string(), bare(t))));
+    let mut all: BTreeMap<String, String> = named.collect();
     // The last line of a function is the last that is indented.
     let shop = all.get_mut(SHOP_SCRIPT).ok_or("rounds.gd is missing")?;
     let from = shop.find(FAIR).ok_or("rounds.gd does not say what is fair")?;

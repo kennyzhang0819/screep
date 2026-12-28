@@ -1,12 +1,16 @@
 //! The fight in Rust as a Godot extension: a RustClash steps it and writes what changed into the dictionaries that the view reads
-//! (tools/rust/clash_rust.gd).
+//! (native/clash.gd). What a body has for the view is a line in one of the tables here, UNIT, SHADE and GUN.
+use godot::builtin::inner::InnerVector2;
 use godot::prelude::*;
+use screep_sim::body::{Body, Does, Flies, Shade, Val};
 use screep_sim::data::Town;
-use screep_sim::body::{Does, Flies, Val};
 use screep_sim::side::{first_id, Side};
-use screep_sim::v2::V2;
-use screep_sim::{Clash, Data};
+use screep_sim::v2::{lend, Trig, V2};
+use screep_sim::{rules, Clash, Data};
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::rc::Rc;
 
 struct Screep;
 
@@ -17,11 +21,236 @@ fn vec(v: V2) -> Vector2 {
     Vector2::new(v.x, v.y)
 }
 
+/// A number a body has for the view.
+#[derive(Clone, Copy)]
+enum Is {
+    F(f64),
+    I(i64),
+    B(bool),
+    P(V2),
+    /// The scripts have it only once there is something to say: nothing is written before that.
+    Not,
+    /// The same, for what goes back to what it was: this is written if something else was before.
+    Back(bool),
+    BackTo(i64),
+}
+use Is::*;
+
+impl Is {
+    fn same(self, o: Is) -> bool {
+        match (self, o) {
+            (F(a), F(b)) => a.to_bits() == b.to_bits(),
+            (I(a) | BackTo(a), I(b) | BackTo(b)) => a == b,
+            (B(a) | Back(a), B(b) | Back(b)) => a == b,
+            (P(a), P(b)) => a.x.to_bits() == b.x.to_bits() && a.y.to_bits() == b.y.to_bits(),
+            (Not, Not) => true,
+            _ => false,
+        }
+    }
+    fn var(self) -> Variant {
+        match self {
+            F(v) => v.to_variant(),
+            I(v) | BackTo(v) => v.to_variant(),
+            B(v) | Back(v) => v.to_variant(),
+            P(v) => vec(v).to_variant(),
+            Not => Variant::nil(),
+        }
+    }
+}
+
+/// A flag the scripts set only when it is so for the first time.
+fn once(v: bool) -> Is {
+    if v {
+        B(true)
+    } else {
+        Back(false)
+    }
+}
+
+/// A tick or an id, which is below 0 as long as there is none.
+fn from_0(v: i64) -> Is {
+    if v >= 0 {
+        I(v)
+    } else {
+        Not
+    }
+}
+
+fn some(v: Option<f64>) -> Is {
+    v.map_or(Not, F)
+}
+
+type Table<T> = &'static [(&'static str, fn(&T) -> Is)];
+
+/// What a unit has, by its name in the scripts. `order` and `drones` are written by themselves.
+const UNIT: Table<Body> = &[
+    ("pos", |u| P(u.pos)),
+    ("was", |u| P(u.was)),
+    ("last", |u| P(u.last)),
+    ("trod", |u| P(u.trod)),
+    ("mark", |u| P(u.mark)),
+    ("hp", |u| F(u.hp)),
+    ("max_hp", |u| F(u.max_hp)),
+    ("bark", |u| F(u.bark)),
+    ("max_bark", |u| F(u.max_bark)),
+    ("bark_t", |u| F(u.bark_t)),
+    ("cd", |u| F(u.cd)),
+    ("ab", |u| F(u.ab)),
+    ("energy", |u| F(u.energy)),
+    ("wind", |u| F(u.wind)),
+    ("aim", |u| F(u.aim)),
+    ("face", |u| F(u.face)),
+    ("push", |u| F(u.push)),
+    ("still", |u| F(u.still)),
+    ("stuck", |u| F(u.stuck)),
+    ("lock", |u| F(u.lock)),
+    ("heat", |u| F(u.heat)),
+    ("shift", |u| F(u.shift)),
+    ("stim", |u| F(u.stim)),
+    ("dash", |u| F(u.dash)),
+    ("dash_cd", |u| F(u.dash_cd)),
+    ("out", |u| F(u.out)),
+    ("ward", |u| F(u.ward)),
+    ("ward_t", |u| F(u.ward_t)),
+    ("ward_cd", |u| F(u.ward_cd)),
+    ("lay_cd", |u| F(u.lay_cd)),
+    ("veil", |u| F(u.veil)),
+    ("aura_dmg", |u| F(u.aura_dmg)),
+    ("aura_rate", |u| F(u.aura_rate)),
+    ("aura_armor", |u| F(u.aura_armor)),
+    ("aura_cut", |u| F(u.aura_cut)),
+    ("aura_charge", |u| F(u.aura_charge)),
+    ("aura_speed", |u| F(u.aura_speed)),
+    ("aura_heal", |u| F(u.aura_heal)),
+    ("walking", |u| B(u.walking)),
+    ("firing", |u| B(u.firing)),
+    ("air", |u| B(u.air)),
+    ("moded", |u| B(u.moded)),
+    ("mode_to", |u| B(u.mode_to)),
+    ("returning", |u| B(u.returning)),
+    ("target", |u| I(u.target)),
+    ("locked", |u| I(u.locked)),
+    ("beam", |u| I(u.beam)),
+    ("heal_by", |u| I(u.heal_by)),
+    ("heal_tick", |u| I(u.heal_tick)),
+    ("mend_by", |u| I(u.mend_by)),
+    ("mend_until", |u| I(u.mend_until)),
+    ("expires", |u| some(u.expires)),
+    ("aligned", |u| some(u.aligned)),
+    ("sore", |u| from_0(u.sore)),
+    ("sown", |u| from_0(u.sown)),
+    ("holding", |u| if u.holding >= 0 { I(u.holding) } else { BackTo(-1) }),
+    ("hold_t", |u| if u.holding >= 0 || u.hold_t != 0.0 { F(u.hold_t) } else { Not }),
+    ("cloaked", |u| once(u.cloaked)),
+    ("relit", |u| once(u.relit)),
+    ("raised", |u| once(u.raised)),
+    ("gone", |u| once(u.gone)),
+];
+
+/// How a side has a body of the other's, and what it has laid on it.
+const SHADE: Table<Shade> = &[
+    ("pos", |x| P(x.pos)),
+    ("was", |x| P(x.was)),
+    ("seen_at", |x| P(x.seen_at)),
+    ("hp", |x| F(x.hp)),
+    ("aim", |x| F(x.aim)),
+    ("stun", |x| F(x.stun)),
+    ("slow", |x| F(x.slow)),
+    ("slow_t", |x| F(x.slow_t)),
+    ("target", |x| I(x.target)),
+    ("biting", |x| B(x.biting)),
+    ("lift", |x| some(x.lift)),
+    ("pin", |x| some(x.pin)),
+    ("stasis", |x| some(x.stasis)),
+    ("expose_t", |x| some(x.expose_t)),
+    ("expose", |x| if x.expose_t.is_some() { F(x.expose) } else { Not }),
+];
+
+/// What changes about a gun or a stone. The rest it has from the start (`fn gun`).
+const GUN: Table<Body> = &[
+    ("hp", |u| F(u.hp)),
+    ("max_hp", |u| F(u.max_hp)),
+    ("cd", |u| F(u.cd)),
+    ("life", |u| F(u.life)),
+    ("aim", |u| F(u.aim)),
+    ("sore", |u| from_0(u.sore)),
+];
+
+/// Names as Godot has them, so that they need not be made again for every number.
+fn names<T>(of: Table<T>) -> Vec<Variant> {
+    of.iter().map(|f| f.0.to_variant()).collect()
+}
+
+/// A dictionary of the game's, and what was last written into it.
+struct Linked {
+    out: VarDictionary,
+    last: Vec<Is>,
+}
+
+impl Linked {
+    fn new(out: VarDictionary) -> Linked {
+        Linked { out, last: vec![] }
+    }
+
+    fn write<T>(&mut self, of: Table<T>, names: &[Variant], x: &T) {
+        let fresh = self.last.is_empty();
+        if fresh {
+            self.last = vec![Not; of.len()];
+        }
+        for (i, f) in of.iter().enumerate() {
+            let now = f.1(x);
+            let was = self.last[i];
+            if now.same(was) || matches!(now, Not) || matches!((now, was), (Back(_) | BackTo(_), Not)) {
+                continue;
+            }
+            self.out.set(&names[i], &now.var());
+            self.last[i] = now;
+        }
+    }
+}
+
+/// What a side of the fight has in the game.
+#[derive(Default)]
+struct Mirror {
+    bodies: Vec<Option<Linked>>, // by their places in Side::all
+    orders: Vec<Option<VarDictionary>>,
+    shades: Vec<Option<Linked>>, // by their places in Side::shades
+    leaving: Vec<usize>,         // of them, who is gone: near() finds them for one tick more, as in the scripts
+    shown: Vec<usize>,           // units and guns that were there last
+    fresh: bool,                 // somebody has come since
+    seen: Vec<usize>,            // whom of the others it saw last
+}
+
+fn slot<T>(list: &mut Vec<Option<T>>, i: usize) -> &mut Option<T> {
+    if list.len() <= i {
+        list.resize_with(i + 1, || None);
+    }
+    &mut list[i]
+}
+
+thread_local! {
+    /// The rules and the units, read once.
+    static RULES: RefCell<Option<Rc<Data>>> = const { RefCell::new(None) };
+}
+
+fn texts_of(texts: &VarDictionary) -> HashMap<String, String> {
+    texts.iter_shared().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+}
+
+/// What went wrong in the library must not take the game with it.
+fn safely<T>(does: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(does)).unwrap_or_else(|_| Err("it broke".into()))
+}
+
 #[derive(GodotClass)]
 #[class(init, base=RefCounted)]
 struct RustClash {
-    data: Option<Data>,
+    data: Option<Rc<Data>>,
     clash: Option<Clash>,
+    mirrors: [Mirror; 2],
+    #[init(val = [names(UNIT), names(SHADE), names(GUN)])]
+    names: [Vec<Variant>; 3],
+    broken: bool,
 }
 
 #[godot_api]
@@ -32,37 +261,73 @@ impl RustClash {
         Data::files().iter().map(GString::from).collect()
     }
 
-    /// Every number of the rules it has read, once it is open: [script, constant, value].
+    /// One word for the scripts of a fight in `texts`, path -> text, which has all of sim/: to be the one it was built for (native/native.gd).
     #[func]
-    fn numbers(&self) -> VarArray {
-        self.data.as_ref().map_or(VarArray::new(), |d| d.rules.numbers().into_iter().map(|(file, name, v)| varray![file, name, v].to_variant()).collect())
+    fn word(texts: VarDictionary) -> GString {
+        GString::from(&safely(|| rules::word_of(&texts_of(&texts))).unwrap_or_default())
     }
 
-    /// `texts` is path -> text, a town is JSON. Gives why it cannot be fought here, or nothing.
+    /// Reads the rules and the units from `texts`, path -> text. Gives why it cannot, or nothing.
     #[func]
-    fn open(&mut self, texts: VarDictionary, left: GString, right: GString, game_seed: i64) -> GString {
-        let texts: HashMap<String, String> = texts.iter_shared().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        let mut begin = || -> Result<(), String> {
-            let data = Data::read(&texts)?;
+    fn learn(texts: VarDictionary) -> GString {
+        lend(Trig {
+            angle: |v| InnerVector2::from_outer(&vec(v)).angle() as f32,
+            from_angle: |a| {
+                let v = InnerVector2::from_angle(a as f64);
+                V2 { x: v.x, y: v.y }
+            },
+        });
+        let got = safely(|| Data::read(&texts_of(&texts)));
+        let why = got.as_ref().err().cloned().unwrap_or_default();
+        RULES.with(|r| *r.borrow_mut() = got.ok().map(Rc::new));
+        GString::from(&why)
+    }
+
+    /// Every number of the rules it has read: [script, constant, value].
+    #[func]
+    fn numbers() -> VarArray {
+        RULES.with(|r| r.borrow().as_ref().map_or(VarArray::new(), |d| d.rules.numbers().into_iter().map(|(file, name, v)| varray![file, name, v].to_variant()).collect()))
+    }
+
+    /// A town is JSON. Gives why it cannot be fought here, or nothing.
+    #[func]
+    fn open(&mut self, left: GString, right: GString, game_seed: i64) -> GString {
+        let begin = || -> Result<(Rc<Data>, Clash), String> {
+            let data = RULES.with(|r| r.borrow().clone()).ok_or("no rules")?;
             let town = |t: &GString| Town::read(&data, &screep_sim::godot::json(&t.to_string())?);
             let mut clash = Clash::open(&data, &town(&left)?, &town(&right)?, game_seed as u64);
             clash.sides.iter_mut().for_each(|s| s.record = true);
-            self.clash = Some(clash);
-            self.data = Some(data);
-            Ok(())
+            Ok((data, clash))
         };
-        GString::from(&begin().err().unwrap_or_default())
+        match safely(begin) {
+            Ok((data, clash)) => {
+                (self.data, self.clash) = (Some(data), Some(clash));
+                GString::new()
+            }
+            Err(why) => GString::from(&why),
+        }
     }
 
-    /// One tick. Gives why the fight is no result, or nothing.
+    /// One tick. Gives why the fight cannot go on here, or nothing.
     #[func]
     fn step(&mut self) -> GString {
         let (Some(c), Some(d)) = (&mut self.clash, &self.data) else { return "not open".into() };
         for s in &mut c.sides {
             s.events.clear();
         }
-        c.step(d);
-        c.astray().unwrap_or("").into()
+        let broken = self.broken;
+        let went = safely(|| {
+            assert!(!broken, "as asked");
+            c.step(d);
+            c.astray().map_or(Ok(()), |why| Err(why.into()))
+        });
+        GString::from(&went.err().unwrap_or_default())
+    }
+
+    /// For the tests: the next tick breaks.
+    #[func]
+    fn spoil(&mut self) {
+        self.broken = true;
     }
 
     #[func]
@@ -85,166 +350,125 @@ impl RustClash {
         self.clash.as_ref().map_or(0, |c| c.stopped)
     }
 
-    /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall].
+    /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1])
     }
 
-    /// Who is there, as [id, kind, rank], in order.
+    /// Units that have come since they were last asked for, as [id, kind, rank]: each wants a dictionary (`link`).
     #[func]
-    fn units(&self, seat: i64) -> VarArray {
+    fn newcomers(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
-        s.units.iter().map(|&i| varray![s.all[i].id, d.kinds[s.all[i].kind].name.as_str(), s.all[i].rank].to_variant()).collect()
+        let here = &self.mirrors[s.seat].bodies;
+        s.units.iter().filter(|&&i| here.get(i).is_none_or(|l| l.is_none())).map(|&i| varray![s.all[i].id, d.kinds[s.all[i].kind].name.as_str(), s.all[i].rank].to_variant()).collect()
     }
 
-    /// The ids of those of the other side that this one sees, in order.
+    /// The dictionary of a unit, which is kept up to date from now on.
     #[func]
-    fn bugs(&self, seat: i64) -> PackedInt64Array {
-        self.side(seat).map_or(PackedInt64Array::new(), |s| s.bugs.iter().map(|&j| s.foe_id(j)).collect())
+    fn link(&mut self, seat: i64, unit: VarDictionary) {
+        let i = (unit.at("id").to::<i64>() - first_id(seat as usize)) as usize;
+        let m = &mut self.mirrors[seat as usize];
+        *slot(&mut m.orders, i) = Some(unit.at("order").to());
+        *slot(&mut m.bodies, i) = Some(Linked::new(unit));
+        m.shown.push(i);
+        m.fresh = true;
     }
 
-    /// The ids of those of the other side that this one has ever seen and who are not gone.
+    /// The same for a body of the other's as this side has it.
     #[func]
-    fn known(&self, seat: i64) -> PackedInt64Array {
-        self.side(seat).map_or(PackedInt64Array::new(), |s| (0..s.shades.len()).filter(|&j| s.shades[j].exists).map(|j| s.foe_id(j)).collect())
+    fn link_shade(&mut self, seat: i64, shade: VarDictionary) {
+        let j = (shade.at("id").to::<i64>() - first_id(1 - seat as usize)) as usize;
+        *slot(&mut self.mirrors[seat as usize].shades, j) = Some(Linked::new(shade));
     }
 
-    /// Writes how the units of a side are now into their dictionaries, those who fell in this tick included.
+    /// Writes how the bodies of a side are now, those who fell in this tick included. Says whether others are there than before.
     #[func]
-    fn write(&self, seat: i64, units: VarArray) {
-        let Some(s) = self.side(seat) else { return };
-        for u in units.iter_shared() {
-            let mut out: VarDictionary = u.to();
-            let id: i64 = out.at("id").to();
-            let Some(u) = s.all.get((id - first_id(s.seat)) as usize) else { continue };
-            for (k, v) in [("pos", u.pos), ("was", u.was), ("last", u.last), ("trod", u.trod), ("mark", u.mark)] {
-                out.set(k, vec(v));
+    fn write(&mut self, seat: i64) -> bool {
+        let (Some(c), Some(d)) = (&self.clash, &self.data) else { return false };
+        let s = &c.sides[seat as usize];
+        let m = &mut self.mirrors[seat as usize];
+        for &i in &s.turrets {
+            if slot(&mut m.bodies, i).is_none() {
+                m.bodies[i] = Some(Linked::new(gun(s, d, i)));
+                m.shown.push(i);
+                m.fresh = true;
             }
-            for (k, v) in [
-                ("hp", u.hp),
-                ("max_hp", u.max_hp),
-                ("bark", u.bark),
-                ("max_bark", u.max_bark),
-                ("bark_t", u.bark_t),
-                ("cd", u.cd),
-                ("ab", u.ab),
-                ("energy", u.energy),
-                ("wind", u.wind),
-                ("aim", u.aim),
-                ("face", u.face),
-                ("push", u.push),
-                ("still", u.still),
-                ("stuck", u.stuck),
-                ("lock", u.lock),
-                ("heat", u.heat),
-                ("shift", u.shift),
-                ("stim", u.stim),
-                ("dash", u.dash),
-                ("dash_cd", u.dash_cd),
-                ("out", u.out),
-                ("ward", u.ward),
-                ("ward_t", u.ward_t),
-                ("ward_cd", u.ward_cd),
-                ("lay_cd", u.lay_cd),
-                ("veil", u.veil),
-                ("aura_dmg", u.aura_dmg),
-                ("aura_rate", u.aura_rate),
-                ("aura_armor", u.aura_armor),
-                ("aura_charge", u.aura_charge),
-                ("aura_speed", u.aura_speed),
-                ("aura_heal", u.aura_heal),
-            ] {
-                out.set(k, v);
+        }
+        for &i in &m.shown {
+            let (Some(l), u) = (&mut m.bodies[i], &s.all[i]) else { continue };
+            if !u.unit {
+                l.write(GUN, &self.names[2], u);
+                continue;
             }
-            for (k, v) in [("walking", u.walking), ("firing", u.firing), ("air", u.air), ("moded", u.moded), ("mode_to", u.mode_to)] {
-                out.set(k, v);
-            }
-            for (k, v) in [("target", u.target), ("locked", u.locked), ("beam", u.beam), ("heal_by", u.heal_by), ("heal_tick", u.heal_tick), ("mend_by", u.mend_by), ("mend_until", u.mend_until)] {
-                out.set(k, v);
-            }
-            // The scripts have these only once there is something to say.
-            for (k, v) in [("expires", u.expires), ("aligned", u.aligned)] {
-                if let Some(v) = v {
-                    out.set(k, v);
-                }
-            }
-            for (k, yes, v) in [("sore", u.sore >= 0, u.sore), ("sown", u.sown >= 0, u.sown), ("holding", u.holding >= 0 || out.contains_key("holding"), u.holding)] {
-                if yes {
-                    out.set(k, v);
-                }
-            }
-            for (k, v) in [("cloaked", u.cloaked), ("relit", u.relit), ("raised", u.raised), ("gone", u.gone)] {
-                if v || out.contains_key(k) {
-                    out.set(k, v);
-                }
-            }
+            l.write(UNIT, &self.names[0], u);
             if s.who.dig_in.is_some() {
-                out.set("firm", u.firm);
+                l.out.set("firm", u.firm);
             }
             if let Some(drones) = &u.drones {
                 let list: VarArray = drones.iter().map(|e| vdict! {"pos" => vec(e.pos), "target" => e.target, "cd" => e.cd, "aim" => e.aim, "life" => e.life}.to_variant()).collect();
-                out.set("drones", &list);
+                l.out.set("drones", &list);
             }
-            let mut order: VarDictionary = out.at("order").to();
-            order.set("type", u.order.name());
-            order.set("at", vec(u.order_at));
-            order.set("target", u.order_target);
-        }
-    }
-
-    /// Writes how this side has the other's bodies, and what it has laid on them, into their stand-ins.
-    #[func]
-    fn write_shades(&self, seat: i64, shades: VarDictionary) {
-        let Some(s) = self.side(seat) else { return };
-        for (id, b) in shades.iter_shared() {
-            let id: i64 = id.to();
-            let mut b: VarDictionary = b.to();
-            let Some(x) = s.shades.get((id - first_id(1 - s.seat)) as usize) else { continue };
-            for (k, v) in [("pos", x.pos), ("was", x.was), ("seen_at", x.seen_at)] {
-                b.set(k, vec(v));
-            }
-            for (k, v) in [("hp", x.hp), ("aim", x.aim), ("stun", x.stun), ("slow", x.slow), ("slow_t", x.slow_t)] {
-                b.set(k, v);
-            }
-            b.set("target", x.target);
-            b.set("biting", x.biting);
-            for (k, v) in [("lift", x.lift), ("pin", x.pin), ("stasis", x.stasis), ("expose_t", x.expose_t)] {
-                if let Some(v) = v {
-                    b.set(k, v);
-                }
-            }
-            if x.expose_t.is_some() {
-                b.set("expose", x.expose);
+            if let Some(order) = &mut m.orders[i] {
+                order.set("type", u.order.name());
+                order.set("at", vec(u.order_at));
+                order.set("target", u.order_target);
             }
         }
+        let now: Vec<usize> = s.units.iter().chain(&s.turrets).copied().collect();
+        let other = std::mem::take(&mut m.fresh) || now != m.shown;
+        m.shown = now;
+        other
     }
 
-    /// The guns and stones of a side, worded as the scripts do.
+    /// The dictionaries of the units that are there, in order, or of the guns and stones.
     #[func]
-    fn turrets(&self, seat: i64) -> VarArray {
-        let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
-        s.turrets
-            .iter()
-            .map(|&i| {
-                let t = &s.all[i];
-                let mut out = vdict! {
-                    "id" => t.id, "kind" => d.kinds[t.kind].name.as_str(), "pos" => vec(t.pos), "hp" => t.hp, "max_hp" => t.max_hp, "cd" => t.cd, "life" => t.life, "aim" => t.aim, "firing" => false,
-                };
-                if t.owner >= 0 {
-                    let life = d.kinds[s.all[(t.owner - first_id(s.seat)) as usize].kind].ability.as_ref().map_or(0.0, |a| a.life);
-                    for (k, v) in [("max_life", life.to_variant()), ("owner", t.owner.to_variant()), ("power", t.power.to_variant()), ("beam", Vector2::ZERO.to_variant()), ("room", 0.to_variant()), ("plinth", false.to_variant())] {
-                        out.set(k, &v);
-                    }
-                } else {
-                    out.set("maker", d.kinds[t.maker].name.as_str());
-                }
-                if t.sore >= 0 {
-                    out.set("sore", t.sore);
-                }
-                out.to_variant()
-            })
-            .collect()
+    fn bodies(&self, seat: i64, guns: bool) -> VarArray {
+        let Some(s) = self.side(seat) else { return VarArray::new() };
+        let here = &self.mirrors[s.seat].bodies;
+        if guns { &s.turrets } else { &s.units }.iter().filter_map(|&i| here.get(i)?.as_ref().map(|l| l.out.to_variant())).collect()
+    }
+
+    /// The ids of those of the other's whom this side has seen for the first time: each wants a dictionary (`link_shade`).
+    #[func]
+    fn strangers(&self, seat: i64) -> PackedInt64Array {
+        let Some(s) = self.side(seat) else { return PackedInt64Array::new() };
+        let here = &self.mirrors[s.seat].shades;
+        (0..s.shades.len()).filter(|&j| s.shades[j].exists && here.get(j).is_none_or(|l| l.is_none())).map(|j| s.foe_id(j)).collect()
+    }
+
+    /// Writes how this side has the other's bodies, and what it has laid on them. Gives the ids of those that are gone.
+    #[func]
+    fn write_shades(&mut self, seat: i64) -> PackedInt64Array {
+        let Some(c) = &self.clash else { return PackedInt64Array::new() };
+        let s = &c.sides[seat as usize];
+        let mut gone = PackedInt64Array::new();
+        let m = &mut self.mirrors[seat as usize];
+        for j in std::mem::take(&mut m.leaving) {
+            m.shades[j] = None;
+        }
+        for (j, l) in m.shades.iter_mut().enumerate() {
+            let Some(link) = l else { continue };
+            link.write(SHADE, &self.names[1], &s.shades[j]);
+            if !s.shades[j].exists {
+                gone.push(s.foe_id(j));
+                m.leaving.push(j);
+            }
+        }
+        gone
+    }
+
+    /// Whom of the other's this side sees, in order. Nothing if they are the same as when it was last asked.
+    #[func]
+    fn bugs(&mut self, seat: i64) -> Variant {
+        let Some(c) = &self.clash else { return Variant::nil() };
+        let s = &c.sides[seat as usize];
+        let m = &mut self.mirrors[seat as usize];
+        if m.seen == s.bugs {
+            return Variant::nil();
+        }
+        m.seen = s.bugs.clone();
+        s.bugs.iter().filter_map(|&j| m.shades.get(j)?.as_ref().map(|l| l.out.to_variant())).collect::<VarArray>().to_variant()
     }
 
     /// The zones of a side, each with a `serial` of its own.
@@ -299,6 +523,26 @@ impl RustClash {
             .collect()
     }
 
+    /// Whom of the other's this side sees, by the cell they are in: `_bucket`, for near().
+    #[func]
+    fn bucket(&self, seat: i64) -> VarArray {
+        let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
+        let (m, size) = (&self.mirrors[s.seat], d.size);
+        let mut out = VarArray::new();
+        out.resize((size.0 * size.1) as usize, &Variant::nil());
+        for &j in &s.bugs {
+            let (Some(Some(l)), at) = (m.shades.get(j), s.shades[j].pos) else { continue };
+            if at.x < 0.0 || at.y < 0.0 || at.x >= size.0 as f32 || at.y >= size.1 as f32 {
+                continue;
+            }
+            let k = (at.x as i32 + at.y as i32 * size.0) as usize;
+            let mut here: VarArray = out.at(k).try_to().unwrap_or_default();
+            here.push(&l.out.to_variant());
+            out.set(k, &here.to_variant());
+        }
+        out
+    }
+
     #[func]
     fn husks(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
@@ -314,10 +558,13 @@ impl RustClash {
             .map(|x| {
                 let mut out = vdict! {
                     "kind" => d.kinds[x.kind].name.as_str(), "pos" => vec(x.pos), "from" => vec(x.from), "to" => vec(x.to), "target" => x.target,
-                    "dmg" => x.dmg, "t" => x.t, "flight" => x.flight, "bounce" => x.bounce, "splash" => x.splash, "lob" => x.lob,
+                    "dmg" => x.dmg, "t" => x.t, "flight" => x.flight, "splash" => x.splash, "lob" => x.lob,
                 };
                 if x.by >= 0 {
                     out.set("by", x.by);
+                }
+                if x.by >= 0 && matches!(x.flies, Flies::Plain) {
+                    out.set("bounce", x.bounce);
                 }
                 if x.hop {
                     out.set("hop", true);
@@ -361,4 +608,21 @@ impl RustClash {
     fn side(&self, seat: i64) -> Option<&Side> {
         self.clash.as_ref()?.sides.get(seat as usize)
     }
+}
+
+/// A gun or a stone as the scripts set it down.
+fn gun(s: &Side, d: &Data, i: usize) -> VarDictionary {
+    let t = &s.all[i];
+    let mut out = vdict! {
+        "id" => t.id, "kind" => d.kinds[t.kind].name.as_str(), "pos" => vec(t.pos), "firing" => false,
+    };
+    if t.owner >= 0 {
+        let life = d.kinds[s.all[(t.owner - first_id(s.seat)) as usize].kind].ability.as_ref().map_or(0.0, |a| a.life);
+        for (k, v) in [("max_life", life.to_variant()), ("owner", t.owner.to_variant()), ("power", t.power.to_variant()), ("beam", Vector2::ZERO.to_variant()), ("room", 0.to_variant()), ("plinth", false.to_variant())] {
+            out.set(k, &v);
+        }
+    } else {
+        out.set("maker", d.kinds[t.maker].name.as_str());
+    }
+    out
 }

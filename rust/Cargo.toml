@@ -7,3 +7,13 @@ resolver = "2"
 lto = "fat"
 codegen-units = 1
 panic = "abort"
+
+# For the game (tools/rust/build.py): a mistake in here is caught and the scripts take over, so it must unwind.
+[profile.game]
+inherits = "release"
+panic = "unwind"
+strip = true
+
+# What only ties it to the engine need not be fast, and is kept small, since the libraries are in the repository.
+[profile.game.package."*"]
+opt-level = "s"

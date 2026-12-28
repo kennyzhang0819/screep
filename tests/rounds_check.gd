@@ -8,6 +8,7 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
+const Native := preload("res://native/native.gd")
 const Towns := preload("res://view/towns.gd")
 const Arena := preload("res://view/arena.gd")
 const Brief := preload("res://view/rounds_brief.gd")
@@ -74,6 +75,8 @@ func _initialize() -> void:
 		await check_view()
 		await check_land()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
+	if part in ["", "view"] and Native.why_not() != "":
+		print("note: the scripts play the fights: ", Native.why_not()) # slower, but no failure: not everybody has Rust
 	print("rounds check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
 
@@ -832,8 +835,15 @@ func tap_action(screen: Node, action: String) -> void:
 	expect(false, "there is a button for %s" % action)
 
 
+## The library plays on by its own numbers, so before a test changes any the scripts take over (docs/rust.md).
+func by_hand(v: Node) -> void:
+	if v.duel.get("core") != null:
+		v.duel._hand_over("a test")
+
+
 ## Fells the other side, and whoever of it gets up again.
 func wipe_out(v: Node) -> void:
+	by_hand(v)
 	for i in 10 * D.TICK_HZ:
 		if v.duel.over():
 			return
@@ -1074,6 +1084,7 @@ func check_view() -> void:
 		await frames(1)
 	expect(v.m.units.size() > 0 and v.m.rival.units.size() > 0, "both armies are there")
 	var body := func(x: Dictionary) -> Vector2: return v.hud_at_tile(v._unit_drawn(x))
+	by_hand(v)
 	var ours: Dictionary = v.m.units[-1]
 	var foe: Dictionary = v.m.rival.units[-1]
 	ours.pos = Vector2(22, 3)
@@ -1134,6 +1145,7 @@ func check_view() -> void:
 	v.run.losses = R.LIVES - 1
 	v.act("r_ready")
 	expect(v.phase == "fight" and not v.foe.is_empty(), "and meets the next")
+	by_hand(v)
 	v.duel.sides[0].units.clear()
 	v.duel.sides[0].turrets.clear()
 	v.duel.step()
