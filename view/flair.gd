@@ -431,7 +431,7 @@ func _strike(e: Dictionary) -> void:
 	if L.has("cut"):
 		_fxs("cut_sheet", at, 0.24, {"sheet": L.cut[0], "name": L.cut[1], "rot": e.dir})
 	if L.has("stomp"):
-		_quake(from.lerp(at, 0.55) + Vector2(0, TILE * 0.3), TILE * float(L.stomp))
+		_quake(from + Rich.tip(e.kind, e.dir) if L.get("fists", false) else from.lerp(at, 0.55) + Vector2(0, TILE * 0.3), TILE * float(L.stomp))
 		v._shake = maxf(v._shake, 2.5)
 	star(at, L.get("star", "white"), big)
 	dust(at, "rot", 4, 150.0, {"dir": e.dir, "cone": 1.4, "life": 0.45, "g": 320.0, "lift": -50.0})
