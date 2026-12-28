@@ -141,7 +141,7 @@ func check_armies() -> void:
 			var only: bool = D.UNITS.has(kind) and D.UNITS[kind].get("hatch", false) and others.is_empty()
 			expect(Rich.art(kind) == id + "_" + kind or only, "%s has a %s of his own" % [who.name, kind])
 			var clips: Dictionary = Rich._info[Rich.art(kind)].anims
-			var lost: Array = plain[kind].filter(func(clip: String) -> bool: return not clips.has(clip) and not clips.has(clip.get_slice("@", 0)) and not clip.begins_with("rest") and clip != "set") # without "set" it changes over in one step
+			var lost: Array = plain[kind].filter(func(clip: String) -> bool: return not clips.has(clip) and not clips.has(clip.get_slice("@", 0)) and not clip.begins_with("rest") and not clip in ["set", "run"]) # without "run" it charges at a walk, without "set" it changes over in one step
 			expect(lost.is_empty(), "%s of %s moves as it should, but lacks %s" % [kind, who.name, lost])
 			var img := Image.new()
 			img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/rich/%s.png" % Rich.art(kind)))
