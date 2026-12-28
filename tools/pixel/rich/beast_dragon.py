@@ -377,7 +377,7 @@ def draw(k, bend="idle", gape=0, heat=0, much=1.0, d=(0, 0), nod=None, legs=0, s
     put(fore_shin(swing))
     put(pauldron(), line=lambda x, y: "hard" if y > 70 * K else "one")
     put(wing(*near))
-    deg = 3 if bend == "idle" else 7 if bend == "fly" else round(bend * .85) + 12  # it hovers: whatever it burns is lower than it
+    deg = 3 if bend == "idle" else 7 if bend == "fly" else round(bend * .65) + 12  # it hovers: whatever it burns is lower than it
     x, y = at(BENDS[bend][-1])
     nx, ny = nod or (0, max(-1, min(1, lift(.12) - lift(0))))
     put(head(deg, gape), x + nx, y + ny)
