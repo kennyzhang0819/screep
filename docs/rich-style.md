@@ -80,6 +80,7 @@ For all of them:
 | `machines.py` | tanks, dreadnoughts, trikes, hover guns, the war engine, dropships |
 | `structures.py` | turrets, stone, the hive (a living crystal) and its shot, the three zombie looks, the brute |
 | `beasts.py`, `plants.py` | their packs |
+| `beast_dragon.py`, `beast_dragon_forms.py` | the Dragon, drawn at its final size: the wings spread and fold at their joints, trunk and plates are drawn once and moved |
 | `beast_rhino.py`, `beast_rhino_relief.py` | the Rhino, drawn at its final size: back, skull, club and locks are drawn once and only moved, the legs are one relief with the trunk |
 | `beast_titan.py` | the Titan, drawn at the size he has in the game: parts drawn once and stamped, so that only the pose changes. Its brushes for angular pieces (slabs, tufts, cracks) are in `beast_titan_brush.py` |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
