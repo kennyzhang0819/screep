@@ -115,6 +115,7 @@ func _man(u: Dictionary) -> void:
 		_ids.erase(p.id)
 		p.plot = u.plot
 		p.gone = true
+		p.behind = 0.0
 		p.rides = u.id
 		u.cargo.append(p)
 	_bulk = its

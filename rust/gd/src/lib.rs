@@ -140,6 +140,7 @@ const UNIT: Table<Body> = &[
     ("sore", |u| from_0(u.sore)),
     ("sown", |u| from_0(u.sown)),
     ("holding", |u| if u.holding >= 0 { I(u.holding) } else { BackTo(-1) }),
+    ("rides", |u| if u.rides >= 0 { I(u.rides) } else { BackTo(-1) }),
     ("hold_t", |u| if u.holding >= 0 || u.hold_t != 0.0 { F(u.hold_t) } else { Not }),
     ("cloaked", |u| once(u.cloaked)),
     ("relit", |u| once(u.relit)),

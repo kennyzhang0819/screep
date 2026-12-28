@@ -647,7 +647,7 @@ func forget() -> void:
 ## The land of a match has no crystal and no high ground, which the squad would look for here.
 func reach(u: Dictionary, s: Dictionary) -> float:
 	var far: float = s.range + boon(u, "range") if u.has("boon") else s.range
-	var b := _grip(u.get("rides", u.id)) # who rides sees no more than his bus does
+	var b := _grip(u.rides if u.get("rides", -1) != -1 else u.id) # who rides sees no more than his bus does
 	if not u.air and b.get("blind", 0.0) > 0.0:
 		return minf(far, b.blind_to)
 	return far + Knacks.reach(self, u, s) if u.has("stand") else far

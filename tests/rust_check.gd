@@ -20,14 +20,14 @@ const Best := preload("res://view/best.gd")
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
 const INNER := {
-	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rides": ""},
+	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building"},
 	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
 	"stand-in": {"bound": "", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
 	"zone": {"edge": ""},
 }
 ## Not said is as good as this, and so the view asks for it.
-const UNSAID := {"holding": -1, "firm": 0.0}
+const UNSAID := {"holding": -1, "rides": -1, "firm": 0.0}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
 const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "town", "events", "_bulk"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
@@ -35,9 +35,10 @@ const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fus
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
 static var ID := func(b: Dictionary) -> int: return b.id
 const NEAR := 1.0 # around whom near() is asked
-const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron"]
-const ALL := ["marshal", "architect"] # those of them with the shared shop, where all casters are
-const WANTED := ["strike", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal"] # what has to come up in the fights
+const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron", "night_agent"]
+const HUMANS := ["battle_bus", "battle_bus", "chemist", "chemist", "flamer", "welder", "mechanic", "bombardier", "war_engine", "hacker", "guard", "guard"] # guns, riders and oil in one fight
+const ALL := ["night_agent"] # who can have anybody, as he steals
+const WANTED := ["strike", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone"] # what has to come up in the fights
 const MORE := 8 # fights at most on top, until all of it has
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
 
@@ -127,7 +128,7 @@ func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 	var plots := range(R.plots(R.COMMANDERS[who]))
 	var pool: Array = R.COMMANDERS[who].pool.keys()
 	for k: String in kinds:
-		if not k in pool: # not in his shop: somebody else
+		if not R.may_have(R.COMMANDERS[who], k): # not in his shop: somebody else
 			k = pool[rng.randi() % pool.size()]
 		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": k, "level": level})
 	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
@@ -196,6 +197,9 @@ func check_fights(n: int) -> void:
 		if f % 3 == 1 or f >= n: # casters, and somebody for each of their abilities
 			a = town(casters() + [Home.who("blackout"), "bear", "guard", "rhino"], ALL[f % ALL.size()])
 			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], ALL[rng.randi() % ALL.size()], 1 + f % 2)
+		if f % 6 == 2:
+			a = town(HUMANS, "marshal")
+			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "iron_sergeant", 2)
 		if f >= n: # one more for what nobody has done yet
 			var who := missing.map(func(what: String) -> String: return Home.who(what)).filter(func(k: String) -> bool: return k != "")
 			for i in 9:
@@ -291,7 +295,7 @@ func check_view() -> void:
 			DirAccess.remove_absolute(p)
 	var screen := func() -> View:
 		var v := View.new()
-		v.picked = "marshal"
+		v.picked = "night_agent"
 		root.add_child(v)
 		return v
 	var v: View = screen.call()
