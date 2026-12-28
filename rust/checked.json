@@ -1,8 +1,8 @@
 {
-	"Linux x86_64": {
-		"fights": 64,
-		"port": "85db202fa0c253ae",
-		"scripts": "22f9a28cd4b7b1a8718e23d276c159c0",
-		"seed": 880759
+	"Linux x86_64 glibc 2.39": {
+		"fights": 116,
+		"lab": "5761e94e92716afd5c0020bda3e1ddc7873a645e6f7c6320679df4865846ceb9",
+		"port": "7ad294296c7efaf0",
+		"scripts": "4284ba3c2001f88897d025cc1142bc48"
 	}
 }

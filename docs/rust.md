@@ -2,7 +2,7 @@
 
 A fight of a round (`sim/clash.gd`) once more in Rust, in `rust/`, the same to the last bit and over a hundred times as fast: 36 fights of shipped towns took the game 150 s and this 1.3 s, on one core each. **The balance lab plays its fights with it; the game itself still runs on the scripts**, and nothing in `sim/`, `view/` or `data/` knows of it.
 
-It knows everybody in the pool: all 55 houses, the young they send out, and every commander. No heroes, and no variants, which are not in rounds.
+It knows everybody in the pool: all 55 houses, the young they send out, and every commander. No heroes, and no merging into variants, which rounds do not have.
 
 ## After a change to the game
 
@@ -10,9 +10,9 @@ It knows everybody in the pool: all 55 houses, the young they send out, and ever
 python3 tools/rust/check.py        # builds it, plays new random fights by both, and compares everything after every tick
 ```
 
-A minute or two. It needs Rust (rustup.rs), Python 3 and Godot (`--godot PATH` or `$GODOT`, else as the lab finds it).
+Two to four minutes on four cores. It needs Rust (rustup.rs), Python 3 and Godot (`--godot PATH` or `$GODOT`, else as the lab finds it).
 
-- **It says all is the same:** it has written so in `rust/checked.json`, and the lab goes on with Rust. Commit that file.
+- **It says all is the same:** it has written so in `rust/checked.json`, and the lab goes on with Rust. Commit that file. It counts the fights of all runs with the same port and scripts: a run plays others each time, and of twenty mistakes planted in rare rules two runs of a hundred fights found eighteen, one run fifteen.
 - **It says at which tick, whose and which number differs:** the rules have changed in a way that has to be ported. The function has the same name in Rust.
 - **It says that somebody is not ported:** the JSON has a key the port does not know.
 
@@ -41,9 +41,9 @@ godot --path . -s tools/rust/shot.gd -- out.png [t=8] [scripts] # the fight scre
 1. **`tools/rust/check.py`:** every number of every body, gun, shot, zone and shell after every tick, over towns of random houses and commanders, a quarter of them on lands with rock: strewn about, dense, closed rings, walls with one gap. The arena of the game is open floor, so only these try the ways round; a single map with pillars once passed where others did not. Another quarter on copies with every number of the rules changed at once, so that none is read and then forgotten, or taken for another that happens to be the same.
 2. **`tests/rust_check.gd`:** the constants against those in the scripts, which towns are turned down (`Rounds.fair`), and six fights tick by tick through the extension: what the view reads, every event included.
 3. **The picture:** `tools/rust/shot.gd` with and without `scripts` gives the same PNG.
-4. **Another session's check** of the first version, with tools of its own: 643 fights on open floor the same. It found what came apart among rocks, and changes of the data that were read otherwise.
+4. **Another session's checks**, the first two with tools of its own (643 fights on open floor the same), then 112 fights about who is `routed`, 240 on its own lands with rock and 80 with other unit numbers. They found what came apart among rocks, data that was read otherwise, and gaps in the lock and in `check.py`, all closed since.
 
-**Not covered:** some ways out that random fights do not reach, as a body caught inside a rock; and machines that round otherwise. Sines and angles come from the system, as they do in Godot, so each kind of machine needs a `check.py` of its own, and has its own entry in `checked.json`.
+**Not covered:** some ways out that random fights do not reach, as a body caught inside a rock; and machines that round otherwise. Sines and angles come from the system, as they do in Godot, so each kind of machine, and each version of its C library, needs a `check.py` of its own and has its own entry in `checked.json`.
 
 ## Code
 

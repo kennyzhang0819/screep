@@ -6,7 +6,7 @@ every number of the rules changed at once, since the lab tries others with nobod
 
     python3 tools/rust/check.py [--fights 72] [--seed N] [--godot PATH] [--jobs N] [--no-build]
 
-About two minutes on four cores. Rules that seldom matter may slip through one run: every run plays other fights, and rust/checked.json
+Two to four minutes on four cores. Rules that seldom matter may slip through one run: every run plays other fights, and rust/checked.json
 counts them all. Needs Rust (rustup.rs), Python 3 and Godot."""
 import argparse, json, os, random, re, shutil, subprocess, sys, tempfile, time
 

@@ -287,6 +287,7 @@ pub struct Data {
 /// Of no matter to a fight.
 const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb", "hatch"];
 const HOUSE_LOOKS: &[&str] = &["house", "tier", "says"];
+const MAP: &[&str] = &["note", "size", "ground", "pad", "front"]; // the last two are where it is drawn
 const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
 /// Rules of the shop, over before a fight begins.
@@ -810,6 +811,9 @@ impl Data {
         // Whom the balance lab measures the others by: no rule and no hero.
         whos.insert("lab_plain".into(), who_of(&Dict::new(), &rules));
         let map = json("data/missions/maps/arena.json")?;
+        if let Some(k) = dict(&map, "the map")?.keys().find(|k| !MAP.contains(&k.as_str())) {
+            return Err(format!("the map has something new: {k}"));
+        }
         let size = (map["size"][0].as_f64().unwrap_or(0.0) as i32, map["size"][1].as_f64().unwrap_or(0.0) as i32);
         let ground: Vec<bool> = map["ground"].as_array().map(|rows| rows.iter().flat_map(|r| r.as_str().unwrap_or("").chars().map(|c| c != '#')).collect()).unwrap_or_default();
         if ground.is_empty() || ground.len() != (size.0 * size.1) as usize {
