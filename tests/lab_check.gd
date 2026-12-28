@@ -54,7 +54,7 @@ func check_player() -> void:
 	for who: String in R.COMMANDERS:
 		var got: Dictionary = Worker.answer({"do": "run", "plan": PLAN.merged({"who": who}), "seed": 3, "rounds": [2.0, 7.0, 11.0], "foes": [town([["", 5]])]})
 		expect(got.has("towns") and got.towns.size() == 3, "%s plays a run (%s)" % [who, got.get("error", "")])
-		var income: int = 11 * R.INCOME
+		var income: int = 11 * (R.INCOME + int(R.COMMANDERS[who].get("income", 0)))
 		var end: Dictionary = got.towns[-1]
 		expect(Rounds.fair(end.town) and end.town.houses.size() > 5, "%s ends with a town that can be fought" % who)
 		expect(end.left >= 0 and end.paid + end.left + end.spent.rolls <= income, "%s spends no more than he gets (%s)" % [who, end.spent])

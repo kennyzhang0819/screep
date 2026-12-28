@@ -414,9 +414,9 @@ impl Side {
     fn wants(&self, d: &Data, h: &Post) -> Vec<(i64, i64)> {
         let house = d.house(&d.kinds[h.makes].name).unwrap();
         let n = house.units;
-        let brood = self.who.brood.filter(|_| d.kinds[h.makes].light);
+        let twice = 1 + (self.who.brood.is_some() && d.kinds[h.makes].light) as i64;
         let some = if h.level == 1 { [(1, h.parts), (1, 0)] } else { [(h.level, self.r.level_units(house.many, h.level)), (1, h.parts - 1)] };
-        some.into_iter().filter(|g| g.1 > 0).map(|(level, times)| (level, brood.map_or(n * times, |(units, _)| ((n * times) as f64 * units).round() as i64))).collect()
+        some.into_iter().filter(|g| g.1 > 0).map(|(level, times)| (level, n * times * twice)).collect()
     }
 
     /// R.muster: how many each house really sends.
@@ -444,20 +444,26 @@ impl Side {
         let (rows, cols) = (self.r.ROWS as usize, self.r.COLS as usize);
         let h = town.at(i).unwrap();
         let k = &d.kinds[h.makes];
-        let brood = town.who.brood.filter(|_| k.light);
+        let wave = town.who.brood.filter(|_| k.light);
+        let now = if wave.is_some() { (n + 1) / 2 } else { n };
         let bulk = want as f64 / n as f64 * town.who.pack.might.get(&k.name).map_or(1.0, |m| m / d.house(&k.name).unwrap().might);
         let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
         let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
-        let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty());
+        let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty()).map(|more| more * town.round);
         if digs.is_some() {
             at = v2(if self.seat == 1 { self.r.DUG } else { land.w as f64 - self.r.DUG }, at.y as f64);
         }
         let apart = minf(k.r * self.r.APART, maxf(0.0, self.r.PLOT / 2.0 - k.r) / maxf(1.0, (all - 1) as f64).sqrt());
         let lines = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) as i64 + (0..cols).all(|c| town.at(c * rows + i % rows).is_some()) as i64;
-        let more = town.who.line.map_or(0.0, |line| line * lines as f64) + digs.unwrap_or(0.0) + brood.map_or(0.0, |(_, dmg)| dmg);
+        let more = town.who.line.map_or(0.0, |line| line * lines as f64) + digs.unwrap_or(0.0);
         for j in before..before + n {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
+            if let Some((t, _)) = wave.filter(|_| j >= before + now) {
+                self.husks.push(Husk { kind: h.makes, pos: to, face: self.ahead.x as f64, rank: level, bulk, grown: h.grown, t, time: t, wave: true });
+                self.sent += 1;
+                continue;
+            }
             let i_body = self.add_like(d, land, (bulk, h.grown), h.makes, to, level);
             let u = &mut self.all[i_body];
             (u.pos, u.was, u.last, u.trod) = (to, to, to, to);
@@ -1346,7 +1352,7 @@ impl Side {
         if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || u.eaten || e.light.is_some_and(|l| l != k.light) {
             return;
         }
-        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time });
+        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time, time: e.time, wave: false });
     }
 
     /// What is left of one of ours is taken up by those near who sew.

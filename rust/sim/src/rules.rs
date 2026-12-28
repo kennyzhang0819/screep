@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Those that much else hangs on: not to be changed without a look at the port.
 pub const TICK_HZ: i64 = 30;
 pub const DT: f64 = 1.0 / TICK_HZ as f64;
-pub const VERSION: f64 = 15.0;
+pub const VERSION: f64 = 16.0;
 pub const IDS: f64 = 1000000.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]

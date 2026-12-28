@@ -7,6 +7,7 @@ extends RefCounted
 ##   scouts  how many scouts he buys, before anything else, while the tiers still rise
 ##   rolls   rerolls a round, at most
 ##   bar     what a copper of an offer must be worth to be bought while he can still reroll
+##   wait    the same while rerolls cost nothing, if he is pickier then
 ##   pair    how much more an offer is worth for each part of the same that is on its way to the next level: below 0 he keeps clear of merging
 ##   kin     how much more for a yard all of its faction
 ##   saves   from this round on he keeps what his commander wants to see saved
@@ -65,7 +66,7 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 				most = w
 				best = i
 		var can_roll: bool = rolled < int(plan.rolls) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
-		if best >= 0 and (most >= float(plan.bar) or not can_roll and most > 0.0):
+		if best >= 0 and (most >= float(plan.get("wait", plan.bar) if run.reroll_cost() == 0 else plan.bar) or not can_roll and most > 0.0):
 			if run.bar_buy(best) == "full":
 				var plot := _worst(run, plan, run.slot(best).kind)
 				spent.sold += run.houses[plot].paid - run.worth(plot)

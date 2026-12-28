@@ -19,7 +19,7 @@ except ImportError:
 ROUNDS = list(range(1, 13))  # a run that ends well takes about so many
 STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 12)}
 OPENS = {1: 1, 2: 3, 3: 5, 4: 7, 5: 9}  # the round a tier is open from
-HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6)}
+HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6)}
 NOISE = 0.5  # what a lead is off by when all is known
 BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
 NOBODY = "nobody"  # a commander without a rule, to see what the others' are worth
@@ -57,8 +57,6 @@ class Bench:
         self.houses, self.packs, self.who = (read("data/rounds/%s.json" % n) for n in ("houses", "packs", "commanders"))
         self.pool = {p: {k: int(e["tier"]) for k, e in d["houses"].items()} for p, d in self.packs.items()}
         self.home_of = {k: p for p, d in self.pool.items() for k in d}
-        defs = open(os.path.join(folder, "sim", "rounds_defs.gd"), encoding="utf-8").read()
-        self.adds_up = "TOP_UNITS" in defs  # copies add up whatever the levels
         self.sorts, self.likes = sorts(folder, self.houses), read("likes.json")
         self.fights = self.seconds = 0
 
@@ -72,8 +70,9 @@ class Bench:
         return self.houses[kind].get("scout", False)
 
     def copies(self, who, h):
+        """R.copies of sim/rounds_defs.gd."""
         m, l, p = self.who[who].get("merge", 3), int(h["level"]), int(h.get("parts", 1))
-        return m * (l - 1) + p - min(l - 1, 1) if self.adds_up else m ** (l - 1) * p
+        return m * (l - 1) + p - min(l - 1, 1)
 
     def makes(self, kind, grown):
         turns = self.packs[self.home_of[kind]]["houses"][kind].get("turns") if kind in self.home_of else None
@@ -189,6 +188,8 @@ def ways(b, f, plan, r):
     """And its player's habits, as the fit of those sees them."""
     out = himself(f, b, plan["who"], r)
     for h in HABITS:
+        if h == "wait" and "free_rolls" not in b.who[plan["who"]]:  # there is nothing to wait for
+            continue
         out += [(f.name((h, plan[h]), 0.15), 1.0), (f.name((h, plan[h], lord(plan["who"])), 0.12), 1.0), (f.name((h, plan[h], b.pack(plan["who"])), 0.08), 1.0)]
     return out
 

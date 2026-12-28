@@ -722,11 +722,13 @@ impl RustClash {
     #[func]
     fn husks(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
-        let time = s.who.husks.as_ref().map_or(0.0, |e| e.time);
         s.husks
             .iter()
             .map(|h| {
-                let mut out = vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "bulk" => h.bulk, "t" => h.t, "time" => time};
+                let mut out = vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "bulk" => h.bulk, "t" => h.t, "time" => h.time};
+                if h.wave {
+                    out.set("wave", true);
+                }
                 if h.grown >= 0 {
                     out.set("grown", h.grown);
                 }

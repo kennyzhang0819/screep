@@ -63,7 +63,7 @@ KNOWN = []
 def town(rng, who, kinds, n, levels, i):
     kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(who, kinds)
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 15, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
+    return {"v": 16, "id": "rust-%d" % i, "run": 0, "who": who, "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
@@ -72,7 +72,7 @@ def plan(rng, who, kinds):
     some = lambda part: rng.sample(kinds, rng.randint(0, int(len(kinds) * part)))
     worth = lambda: {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}
     return {"who": who, "worth": worth(), "later": [{"from": rng.randint(1, 12), "worth": worth()} for _ in range(rng.randint(0, 2))], "path": {}, "scouts": rng.randint(0, 8),
-            "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
+            "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), **({"wait": round(rng.uniform(0, 3), 2)} if rng.random() < 0.5 else {}), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
             "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 3) for k in some(0.3)}}
 
 

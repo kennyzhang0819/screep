@@ -40,7 +40,7 @@
         "aura": {
           "army": true,
           "for": "light",
-          "dmg": 0.25
+          "dmg": 0.4
         }
       },
       "weight": "heavy"
@@ -106,7 +106,7 @@
       "passive": {
         "aura": {
           "radius": 6.0,
-          "rate": 0.4
+          "rate": 0.6
         }
       },
       "weight": "light"

@@ -96,7 +96,7 @@ impl<'a> Run<'a> {
     }
 
     fn open(&mut self) {
-        self.copper += self.d.shop.income;
+        self.copper += self.d.shop.income + self.who.income;
         self.rolled = 0;
         self.copied = false;
         self.stock();
@@ -266,8 +266,8 @@ impl<'a> Run<'a> {
         h.grown = h.grown.max(grown);
         (h.level, h.parts) = now;
         h.paid += paid;
-        if self.who.rewards && h.level > most {
-            let tier = self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]);
+        if let Some(above) = self.who.rewards.filter(|_| h.level > most) {
+            let tier = (self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]) + above).min(self.d.shop.tiers);
             let gift = self.draw(|t| t == tier, 0);
             self.gifts.push(gift);
         }
@@ -338,13 +338,19 @@ impl<'a> Run<'a> {
     /// settle(0, against): the fight is over, a draw, and the next round opens.
     pub fn next(&mut self, against: &Value) -> Result<(), String> {
         self.gifts.clear();
-        if self.who.steals {
+        if self.who.steals > 0 {
             // Out of any shop: the one way to a unit of another pack.
-            let known = |h: &Value| Some((self.d.house_index(h["kind"].as_str().unwrap_or("")).ok()?, h["grown"].as_f64().unwrap_or(0.0) as i64));
-            let loot: Vec<(usize, i64)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
-            if !loot.is_empty() {
-                let (house, grown) = loot[self.rng.randi_range(0, loot.len() as i64 - 1) as usize];
-                self.gifts.push(Offer { house, price: 0, grown });
+            let owner = against["who"].as_str().and_then(|w| self.d.who(w).ok()).unwrap_or(&self.who).pack.clone();
+            let known = |h: &Value| {
+                let house = self.d.house_index(h["kind"].as_str().unwrap_or("")).ok()?;
+                let num = |k: &str, other: i64| h[k].as_f64().map_or(other, |n| n as i64);
+                let tier = owner.tier(house).unwrap_or(self.d.tiers[house]);
+                Some((-(tier * 100000 + self.who.copies(num("level", 1), num("parts", 1)) * 100 - num("plot", 0)), house, num("grown", 0)))
+            };
+            let mut loot: Vec<(i64, usize, i64)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
+            loot.sort_by_key(|x| x.0);
+            for (_, house, grown) in loot.into_iter().take(self.who.steals as usize) {
+                self.gifts.push(Offer { house, price: self.who.fee, grown });
             }
         }
         self.round += 1;

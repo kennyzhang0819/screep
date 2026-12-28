@@ -1,10 +1,10 @@
 {
 	"Linux x86_64 glibc 2.39": {
-		"fights": 48,
+		"fights": 96,
 		"lab": "750ea74185547f5ae8971d0e59da10578dc1fa07c43b4e13eb313c0f62cdf38f",
-		"player": "89faaac643f597053878a42bda134b90dd6ae3c10ab237d4b90a67de0262cfb4",
-		"port": "315b0b57b5bd5548",
-		"scripts": "6c2bcd39e765fd27cdaa3161eba4e341",
-		"shop": "d0978b99b930fb11a64b7c9b9fcc33af"
+		"player": "442928379bde920061fdb9ae71327f51da6dd21651ee437b90a14d30a27944f1",
+		"port": "7b5787e5f3504188",
+		"scripts": "046217f6cff3fb0f876bff40ff9cc9fb",
+		"shop": "ab4e045f726438600fe0ef8ab6d5fa5f"
 	}
 }

@@ -13,6 +13,7 @@ struct Plan {
     scouts: i64,
     rolls: i64,
     bar: f64,
+    wait: f64,
     pair: f64,
     kin: f64,
     saves: i64,
@@ -46,6 +47,7 @@ impl Plan {
             scouts: num("scouts")? as i64,
             rolls: num("rolls")? as i64,
             bar: num("bar")?,
+            wait: v["wait"].as_f64().map_or_else(|| num("bar"), Ok)?,
             pair: num("pair")?,
             kin: num("kin")?,
             saves: num("saves")? as i64,
@@ -94,7 +96,7 @@ impl Plan {
             }
             let cost = run.reroll_cost();
             let can_roll = rolled < self.rolls && cost + run.d.shop.price <= purse || cost == 0 && rolled < 15;
-            if let Some((i, house)) = best.filter(|_| most >= self.bar || !can_roll && most > 0.0) {
+            if let Some((i, house)) = best.filter(|_| most >= if cost == 0 { self.wait } else { self.bar } || !can_roll && most > 0.0) {
                 if run.no_room(i) == Some(true) {
                     let plot = self.worst(run, house).unwrap();
                     spent.sold += run.at(plot).unwrap().paid - run.worth(plot);

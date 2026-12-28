@@ -1315,7 +1315,7 @@ func check_heroes() -> void:
 	var had: float = grave.energy
 	sim._hurt_squad(g, 1e6)
 	sim._reap()
-	expect(sim.units.has(g) and is_equal_approx(g.hp, g.max_hp * 0.5) and is_equal_approx(grave.energy, had - cost), "a grave bloom stands the fallen up at half health")
+	expect(sim.units.has(g) and is_equal_approx(g.hp, g.max_hp * D.stats("grave_bloom").passive.revive.hp) and is_equal_approx(grave.energy, had - cost), "a grave bloom stands the fallen up with a part of their health")
 	sim._hurt_squad(g, 1e6)
 	sim._reap()
 	expect(not sim.units.has(g), "only once each")

@@ -1,6 +1,6 @@
 # Rounds: your town against everybody else's
 
-Play on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a commander, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; none has been balanced.
+Play on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a commander, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md).
 
 ## A run
 
@@ -83,15 +83,18 @@ A commander is one rule that bends one part of the game: shop, money, grid, merg
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop.
 
-**A new one** is an entry in the file. The words the code knows: `steals`, `repeats` (shop), `free_rolls`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Some are numbers:
+**A new one** is an entry in the file. The words the code knows: `steals` with `fee`, `repeats` (shop), `free_rolls`, `income`, `hoard` (money), `line`, `digs`, `plots` (grid), `merge`, `rewards` (merging), `brood` (army), `dig_in`, `web`, `roots`, `husks` (fighting and death, from `sim/mission_knacks.gd`), and `hero`. Some are numbers:
 
 | Word | Value |
 |---|---|
 | `repeats` | what the first copy costs in a round; more of them cost `PRICE` |
 | `free_rolls` | how many rerolls of a round cost nothing. They were free for as long as nothing was bought once: whoever can roll for ever finds whatever he wants, and there is nothing left to decide |
 | `line` | the damage a full row or column adds; whoever is in both has it twice |
-| `digs` | how much more health and damage those behind the enemy have |
-| `brood` | how many times light units spawn (`units`), and how much more damage they deal (`dmg`) |
+| `income` | copper a round brings him beyond `INCOME` |
+| `steals` | how many of the enemy's units he is offered after a fight, the best first: of the highest tier where they come from, of those the most merged, then as they stand. Each costs `fee` |
+| `digs` | how much more health and damage those behind the enemy have for every round of the run |
+| `rewards` | how many tiers above the unit that levels up the free one is; the last tier brings one of its own |
+| `brood` | when light units spawn a second time (`after`, seconds) and with what part of their health (`hp`). They count under the limit of 120, half of each house now and half later, and lie on their plots meanwhile, as the Stoker's shells do (`wave` in `husks`): nobody can hit them, and she has not lost while they are to come |
 
 `rewards` gives a unit for every new level, so two on the way to level 3, and none for a charge or for a level 2 put on a level 1. When every drop that merged gave one, Iron Sergeant had 81 copies in round 12, others 38. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
@@ -107,13 +110,13 @@ A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.jso
 | Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
 | Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders and at most 12 guns, the War Engine that ends them, the Battle Bus, oil |
 
-All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is never on offer to him. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.55 instead of the 0.88 it has in tier 2 of the shared shop, so with 235 health instead of 380, and as much less damage. Everything a card says goes by it.
+All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
 
 What belongs to a pack is a key of its entry (`scent`), and which units it is for is said at their houses (`"scent": true`), so any unit can have it. `trait` is what the screen of a fight calls it; `rule` is the line about it on the page before a run, short and without a list of units, and `icon` its sign there.
 
 ### Blood Scent
 
-`+8% attack speed for every tenth of your units that is gone, max +40%`: Brute Bear, Rhino, Glaive Bat, Pack Alpha and Titan, and only for a commander with the pack. The same bear out of the shared shop has none. It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
+`+20% attack speed for every tenth of your units that is gone, max +100%`: Dire Wolf, Quillback, Longneck, Rhino, Devourer, Pack Alpha and Titan, who all hit hard, and only for a commander with the pack. The same wolf out of the shared shop has none. At first it was 8% up to 40, for Brute Bear and Glaive Bat among others, and worth one point of victories; now it is worth nine ([balance/2026-12-29.md](balance/2026-12-29.md)). It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
 
 Who counts (`_count_lost`), so that nobody can make it out of nothing:
 
@@ -140,7 +143,7 @@ The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot whi
 
 ### The three that needed mending
 
-- **Brood Egg:** in a match it hatches 4 s into the fight, into as many beasts as a house of them sends, of the egg's level, any of the commander's pack up to the tier his town has reached, but no egg, Titan or Gazer. What the egg was given (Old Mole's bonus) they have too. It is armored, or Brood Matron would have two houses of giants for one egg.
+- **Brood Egg:** in a match it hatches 15 s into the fight, into as many beasts as a house of them sends, of the egg's level, any of the commander's pack up to the tier his town has reached, but no egg, Titan or Gazer. What the egg was given (Old Mole's bonus) they have too. It is armored, or Brood Matron would have two houses of giants for one egg. At 4 s it was the best buy in the game: a tier 1 unit whose young are of any tier.
 - **Flesh Tailor:** she gathers from her own dead within 7 tiles, 1 for a light and 4 for an armored one, never from who was there for a while.
 - **Devourer:** who is eaten is gone from his own side at once, without a blast, a shell for the Stoker or a scrap for a Flesh Tailor. It copies nothing: only the zombies of the squad run have tricks to copy.
 
@@ -173,7 +176,7 @@ It comes with four Archers (`crew` {kind, n}, a trait beside `ports`), as strong
 - Stunned, lifted or shut down, nobody fires from it; in a cloud that blinds they see no farther than it does.
 - **When it dies they get out** where it stood, as healthy as they were, and fight on.
 - **Led astray** it goes without them. They sit in the one that waits, and get out if its double falls. A shell of the Stoker's gets up empty, and an empty bus is no fighter.
-- All light units of the army deal 25% more damage while it lives, those inside too.
+- All light units of the army deal 40% more damage while it lives, those inside too.
 
 ### Oil
 
@@ -225,5 +228,5 @@ The same two towns and seed always give the same fight on one machine. Different
 ## Not done
 
 - The server, names, and what your towns did while you were away.
-- Balance, of commanders above all.
+- The choice of a pack: a commander is tied to one, though the balance is made for any with any ([balance/2026-12-29.md](balance/2026-12-29.md)).
 - A run is lost when the game is closed.

@@ -661,12 +661,20 @@ impl Side {
         });
         for h in up {
             let i = self.add_like(c.d, c.land, (h.bulk, h.grown), h.kind, h.pos, h.rank);
-            let part = self.who.husks.as_ref().unwrap().hp;
+            let part = self.who.husks.as_ref().map_or(1.0, |e| e.hp);
             let u = &mut self.all[i];
-            u.relit = true;
-            u.hp = u.max_hp * part;
             u.face = h.face;
             let (id, pos) = (u.id, u.pos);
+            if h.wave {
+                u.hp = even(u.max_hp * self.who.brood.unwrap().1, self.r.EVEN);
+                u.gone = true;
+                self.began += 1;
+                self.whole += u.hp;
+                tell!(self, "hatch", "id" => Val::Id(id), "kind" => Val::Kind(h.kind), "pos" => Val::At(pos));
+                continue;
+            }
+            u.relit = true;
+            u.hp = u.max_hp * part;
             tell!(self, "relit", "id" => Val::Id(id), "kind" => Val::Kind(h.kind), "pos" => Val::At(pos));
         }
     }
@@ -1131,6 +1139,7 @@ impl Side {
                     let b = &mut self.shades[j];
                     b.fear = Some(a.time);
                     b.target = NONE;
+                    b.taunt_t = 0.0;
                 }
             }
             Spell::Devour => {

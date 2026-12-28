@@ -40,7 +40,7 @@ func start(commander: String, game_seed: int) -> void:
 
 
 func _open() -> void:
-	copper += R.INCOME
+	copper += R.INCOME + who.get("income", 0)
 	rolled = 0
 	copied = false
 	_stock()
@@ -222,7 +222,7 @@ func _fuse(plot: int, copies: int, paid: int, grown := 0, had := 1) -> void:
 	h.parts = now[1]
 	h.paid += paid
 	if who.has("rewards") and h.level > most:
-		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == R.tier_of(who, h.kind))
+		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == mini(R.tier_of(who, h.kind) + who.rewards, R.TIERS))
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
 	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level})
 
@@ -296,9 +296,12 @@ func settle(result: int, against: Dictionary) -> void:
 		losses += 1
 	gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false))
 	var loot: Array = against.get("houses", []).filter(func(h: Dictionary) -> bool: return R.HOUSES.has(h.kind)) if who.has("steals") else [] # out of any shop: the one way to a unit of another pack
-	if not loot.is_empty():
-		var one: Dictionary = loot[rng.randi_range(0, loot.size() - 1)]
-		gifts.append(_on_offer(one.kind, 0))
+	# The best of them: of the highest tier where they come from, of those the most merged, then as they stand.
+	var owner: Dictionary = R.COMMANDERS.get(against.get("who", ""), who)
+	var rate := func(h: Dictionary) -> int: return R.tier_of(owner, h.kind) * 100000 + R.copies(who, int(h.level), int(h.get("parts", 1))) * 100 - int(h.plot)
+	loot.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rate.call(a) > rate.call(b))
+	for one: Dictionary in loot.slice(0, who.get("steals", 0)):
+		gifts.append(_on_offer(one.kind, who.get("fee", 0)))
 		if int(one.get("grown", 0)) > 0:
 			gifts[-1]["grown"] = int(one.grown) # a plant stays as it was taken: with him it grows no further
 	if not over():

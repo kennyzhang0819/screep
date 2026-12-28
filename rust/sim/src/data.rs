@@ -383,14 +383,16 @@ pub struct Who {
     pub pack: Arc<Pack>,
     pub plots: usize,
     pub merge: i64, // copies that make one of level 2, and how many more one of the next
-    pub steals: bool,
+    pub steals: i64, // units, after a fight
+    pub fee: i64, // what each of them costs
     pub repeats: Option<i64>, // what the last one bought costs again, once a round
     pub free_rolls: i64, // a round
-    pub rewards: bool,
+    pub income: i64, // more copper every round
+    pub rewards: Option<i64>, // how many tiers above the unit that levels up the free one is
     pub hoard: i64,
     pub line: Option<f64>, // for every full line
-    pub digs: Option<f64>, // how much more health and damage they have there
-    pub brood: Option<(f64, f64)>, // units, how much more damage
+    pub digs: Option<f64>, // how much more health and damage they have there, for every round
+    pub brood: Option<(f64, f64)>, // when light units spawn once more, and with what part of their health
     pub dig_in: Option<(f64, f64)>, // after, cut
     pub husks: Option<Husks>,
 }
@@ -1061,9 +1063,9 @@ fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>
         None => packs[""].clone()?,
         Some(p) => packs.get(p).ok_or_else(|| format!("pack {p}"))?.clone()?,
     };
-    let mut w = Who { pack, steals: d.get("steals").is_some(), repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, rewards: d.get("rewards").is_some(), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
+    let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, fee: d.num("fee", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, rewards: d.maybe("rewards")?.map(|n| n as i64), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
-        w.brood = Some((b.must("units")?, b.must("dmg")?));
+        w.brood = Some((b.must("after")?, b.must("hp")?));
         b.done(&[])?;
     }
     if let Some(mut b) = d.part("dig_in", "dig_in.")? {
@@ -1385,6 +1387,7 @@ pub struct Post {
 pub struct Town {
     pub who: Who,
     pub tier: i64, // that its shop has reached
+    pub round: f64,
     pub houses: Vec<Post>, // by plot
 }
 
@@ -1409,7 +1412,7 @@ impl Town {
                 Some(Err(why)) => return Err(format!("the house of {kind} is not ported yet: {why}")),
                 Some(Ok(_)) => {}
             }
-            if !who.steals && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
+            if who.steals == 0 && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
                 return Err(format!("{kind} is not in his shop"));
             }
             let grown = h.get("grown").map_or(Some(0.0), Value::as_f64).ok_or("the growth of a house is no number")?.trunc() as i64;
@@ -1435,7 +1438,8 @@ impl Town {
         }
         houses.sort_by_key(|h| h.plot);
         let tier = t.get("tier").map_or(Some(data.shop.tiers as f64), Value::as_f64).ok_or("the tier of a town is no number")?.trunc() as i64;
-        Ok(Town { who, tier, houses })
+        let round = v["round"].as_f64().ok_or("a town with no number for its round")?;
+        Ok(Town { who, tier, round, houses })
     }
 
     pub fn at(&self, plot: usize) -> Option<&Post> {

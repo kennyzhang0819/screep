@@ -61,9 +61,13 @@ static func fell(sim: RefCounted, u: Dictionary) -> void:
 
 static func _relight(sim: RefCounted, h: Dictionary) -> void:
 	var u: Dictionary = sim._add_like(h, h.kind, h.pos, h.rank)
+	u.face = h.face
+	if h.has("wave"):
+		sim.join(u)
+		sim.events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos})
+		return
 	u.relit = true
 	u.hp = u.max_hp * sim.knack.husks.hp
-	u.face = h.face
 	sim.events.append({"type": "relit", "id": u.id, "kind": u.kind, "pos": u.pos})
 
 

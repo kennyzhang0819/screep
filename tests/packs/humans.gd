@@ -105,11 +105,11 @@ static func _limit(t: SceneTree) -> void:
 			kinds[g.kind] = true
 			g.hp = g.max_hp
 		var ids: Array = now.map(func(g: Dictionary) -> int: return g.id)
-		var gone: Array = stood[0].filter(func(id: int) -> bool: return not id in ids)
-		var left: Array = stood[0].filter(func(id: int) -> bool: return id in ids)
+		var gone: Array = stood[0].filter(func(g: Array) -> bool: return not g[0] in ids and g[1] > 0.1).map(func(g: Array) -> int: return g[0]) # those whose time was up aside
+		var left: Array = stood[0].map(func(g: Array) -> int: return g[0]).filter(func(id: int) -> bool: return id in ids)
 		if not gone.is_empty() and not left.is_empty():
 			order[0] = order[0] and gone.max() < left.min()
-		stood[0] = ids
+		stood[0] = now.map(func(g: Dictionary) -> Array: return [g.id, g.life])
 		return false)
 	t.expect(top[0] == most, "never more than %d guns of an army stand (%d)" % [most, top[0]])
 	t.expect(kinds.size() == 4, "those of a Hacker among them (%s)" % [kinds.keys()])
@@ -250,16 +250,11 @@ static func _oil(t: SceneTree) -> void:
 	t.expect(hurt == [true, false], "burning oil hurts them and none of ours (%s)" % [hurt])
 
 
-## The only way to a unit of another pack: it comes free, can be placed, merged, saved and fought with, and is never on offer.
+## The only way to a unit of another pack: the best of theirs come cheap, can be placed, merged, saved and fought with, and are never on offer.
 static func _theft(t: SceneTree) -> void:
 	var r: Rounds = t.a_run("night_agent")
-	var got := {}
-	for i in 40:
-		r.gifts.clear()
-		r.wins = 0
-		r.settle(1, t.a_town("mole", [[3, "titan"], [4, "wolf"], [5, "snapper"]]))
-		got[r.gifts[0].kind] = r.gifts[0].price
-	t.expect(got == {"titan": 0, "wolf": 0, "snapper": 0} or got.size() == 3 and got.values().max() == 0, "he takes any of the enemy's units home, free (%s)" % got)
+	r.settle(1, t.a_town("mole", [[3, "wolf"], [4, "titan"], [5, "snapper", 2]]))
+	t.expect(r.gifts.map(func(g: Dictionary) -> Array: return [g.kind, g.price]) == [["titan", r.who.fee], ["snapper", r.who.fee]], "he takes the best of the enemy's units home, for little (%s)" % [r.gifts])
 	r = t.a_run("night_agent")
 	for i in 3:
 		r.gifts = [{"kind": "titan", "price": 0}]

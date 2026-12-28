@@ -71,21 +71,22 @@ func settle_in() -> void:
 			pace = minf(pace, ustats(u).speed)
 
 
-func _doubled(kind: String) -> bool:
+## Whether a kind spawns once more later in the fight.
+func _twice(kind: String) -> bool:
 	return who.has("brood") and D.stats(kind).weight == "light"
 
 
 ## Whom house `h` would send if there were no limit: [level, how many].
 func _wants(h: Dictionary) -> Array:
-	var times: float = who.brood.units if _doubled(h.makes) else 1.0
-	return R.sends(h.makes, int(h.level), int(h.get("parts", 1))).map(func(g: Array) -> Array: return [g[0], roundi(g[1] * times)])
+	var times := 2 if _twice(h.makes) else 1
+	return R.sends(h.makes, int(h.level), int(h.get("parts", 1))).map(func(g: Array) -> Array: return [g[0], g[1] * times])
 
 
 ## The `n` units of a level house `i` sends, side by side, with `before` of its others in the middle and `all` of them on the plot.
 ## If it would send more (`want`), they have the health and damage of all of them together.
 func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int, all: int) -> void:
 	var h: Dictionary = plots[i]
-	var light := _doubled(h.makes)
+	var now := (n + 1) / 2 if _twice(h.makes) else n
 	var share: Dictionary = R.entry(who, h.makes)
 	_bulk = float(want) / n * (share.might / R.HOUSES[h.makes].might if share.has("might") else 1.0)
 	_grown = int(h.get("grown", 0)) if R.grows(who, h.kind) or h.has("grown") else -1
@@ -95,14 +96,18 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 		at = rival.spot([R.DUG, at.y])
 	var more: float = who.line * R.lines(plots, i) if who.has("line") else 0.0
 	if digs:
-		more += who.digs
-	if light:
-		more += who.brood.dmg
+		more += who.digs * town.round
 	var r: float = D.stats(h.makes).r
 	var apart: float = minf(r * APART, maxf(0.0, R.PLOT / 2.0 - r) / sqrt(maxf(1.0, all - 1))) # nobody stands off his plot
 	for k in range(before, before + n):
 		var off := Vector2.from_angle(k * 2.4) * apart * sqrt(k)
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
+		if k >= before + now:
+			husks.append({"kind": h.makes, "pos": to, "face": ahead.x, "rank": level, "bulk": _bulk, "t": float(who.brood.after), "time": float(who.brood.after), "wave": true})
+			if _grown >= 0:
+				husks[-1]["grown"] = _grown
+			sent += 1
+			continue
 		var u := _add_unit(h.makes, to, level)
 		_set_down(u, to)
 		sent += 1
@@ -111,12 +116,20 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 		_man(u)
 		for x: Dictionary in [u] + u.cargo:
 			if digs:
-				x.max_hp = R.even(x.max_hp * (1.0 + who.digs / (1.0 + R.lush(_grown)))) # the two add up
+				x.max_hp = R.even(x.max_hp * (1.0 + who.digs * town.round / (1.0 + R.lush(_grown)))) # the two add up
 			x.hp = x.max_hp
 			if more > 0.0:
 				Works._boost(x, {"dmg": more})
 	_bulk = 1.0
 	_grown = -1
+
+
+## One of the second wave is there: from now on he is of the army as anybody.
+func join(u: Dictionary) -> void:
+	u.hp = R.even(u.max_hp * who.brood.hp)
+	u.gone = true
+	began += 1
+	whole += u.hp
 
 
 ## Puts those it comes with (`crew`) into a bus. They are as strong for their kind as the bus is for its own.

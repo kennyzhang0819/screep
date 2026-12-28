@@ -95,7 +95,7 @@
       "weight": "heavy",
       "passive": {
         "egg": {
-          "time": 4.0
+          "time": 15.0
         }
       }
     },

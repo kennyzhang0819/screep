@@ -400,6 +400,8 @@ pub struct Husk {
     pub bulk: f64,
     pub grown: i64,
     pub t: f64,
+    pub time: f64,
+    pub wave: bool,
 }
 
 /// One who slept, on his way up.

@@ -6,7 +6,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 15 # of the rules: a saved town of another version is not fought
+const VERSION := 16 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -85,7 +85,7 @@ static func commanders(path: String) -> Dictionary:
 		var c: Dictionary = out[id]
 		c.key = id
 		c.id = "rounds_" + id # not a match's commander, whose army would be dressed as his
-		for k: String in ["merge", "plots", "hoard", "repeats", "free_rolls"]:
+		for k: String in ["merge", "plots", "hoard", "repeats", "free_rolls", "income", "steals", "fee", "rewards"]:
 			if c.has(k):
 				c[k] = int(c[k])
 		_furnish(c)

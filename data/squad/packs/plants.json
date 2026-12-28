@@ -606,8 +606,8 @@
       "weight": "light",
       "passive": {
         "revive": {
-          "hp": 0.5,
-          "energy": 20,
+          "hp": 0.75,
+          "energy": 15,
           "ripe": true
         }
       }
