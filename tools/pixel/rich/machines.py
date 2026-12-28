@@ -101,7 +101,7 @@ SIEGED = -28  # degrees the barrel of a tank comes up once it has dug in
 
 def aimed(draw, pivot, gun, kick=3, extra=None, high=SIEGED):
     """Idle, walk and fire frames of a vehicle. draw(f, t, rock, layer) paints the hull below and then above the gun.
-    No gun points below the horizon. That of a siege tank does not aim at all: it lies level, and `high` when sieged."""
+    The gun does not aim: it stays as it lies, and that of a siege tank comes up to `high` when it digs in."""
     A = {"idle": [], "walk": []}
     siege = extra == "siege"
     rest = 0 if siege else -8
@@ -117,15 +117,9 @@ def aimed(draw, pivot, gun, kick=3, extra=None, high=SIEGED):
     fire = lambda aim: [frame(aim, kick, rock=(-1, 0))[0], frame(aim, kick * 0.6, rock=(-1, 1))[0], frame(aim, kick * 0.25)[0]]
     A["idle"] = [frame(rest)[0], frame(rest, rock=(0, 1), t=0.0)[0]]
     A["walk"] = [frame(rest, t=i / 4.0, rock=(0, bounce(i / 4.0)))[0] for i in range(4)]
+    A["hit"] = fire(rest)
     if not siege:
-        tips = []
-        for i, aim in enumerate(AIMS):
-            f, tip = frame(min(aim, 0))
-            tips.append(tip)
-            A["hold@%d" % i] = [f]
-            A["hit@%d" % i] = fire(min(aim, 0))
-        return A, tips[2], {"tips": tips}
-    A["hit"] = fire(0)
+        return A, frame(rest)[1], {}
     f, tip = frame(high, siege=True)
     A["s_idle"] = [f]
     # Changing over: down on its springs, the struts out, then the gun up.
@@ -483,9 +477,8 @@ def riders():
 
 def stream_loop(made):
     A, tip, m = made
-    for i in range(len(AIMS)):
-        A["loop@%d" % i] = [A["hold@%d" % i][0], A["hit@%d" % i][0], A["hit@%d" % i][2]]
-        del A["hit@%d" % i], A["hold@%d" % i]
+    hit = A.pop("hit")
+    A["loop"] = [A["idle"][0], hit[0], hit[2]]
     return A, tip, m
 
 
@@ -563,14 +556,8 @@ def engine():
         return f, GUN.turn(GUN.tip, hand, aim)
     A["idle"] = [frame(-10)[0], frame(-10, rock=(0, 0), t=0.25)[0]]
     A["walk"] = [frame(-10, t=i / 4.0, rock=(0, (0, 0, -1, 0)[i % 4]))[0] for i in range(4)]
-    tips = []
-    for i, aim in enumerate(AIMS):
-        aim = min(aim, 0)
-        f, tip = frame(aim)
-        tips.append(tip)
-        A["hold@%d" % i] = [f]
-        A["hit@%d" % i] = [frame(aim, 4, rock=(-1, 0))[0], frame(aim, 2.5, rock=(-1, 0))[0], frame(aim, 1)[0]]
-    add("war_engine", 36, 84, (A, tips[2], {"tips": tips, "stack_tip": (3, -2)}))
+    A["hit"] = [frame(-10, 4, rock=(-1, 0))[0], frame(-10, 2.5, rock=(-1, 0))[0], frame(-10, 1)[0]]
+    add("war_engine", 36, 84, (A, frame(-10)[1], {"stack_tip": (3, -2)}))
 
 
 def ships():
