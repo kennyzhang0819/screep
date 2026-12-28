@@ -8,6 +8,7 @@ What players read follows StarCraft II's tooltips: say what it does and by how m
 - **The condition as it is in the rules:** `after 1 s without moving`, not "dug in".
 - **Say what a state does** the first time it is named: `digs underground: cannot move or attack`. Only "invisible" and "anchored" go without.
 - **When it happens:** `Below 50% health: leaps 6 tiles back.`
+- **Commander rules are whole sentences**, as one would tell a friend, with "but" before the price: `Merging only requires 2 units of the same kind, but you have 12 plots instead of 16.` Never clipped ones like "2 merge, not 3".
 - **No keys** in a unit's text (`Q:`, `E:`): units in rounds act by themselves.
 
 One word for each thing:
@@ -16,7 +17,7 @@ One word for each thing:
 |---|---|
 | unit | troop, soldier, fighter, body |
 | enemy, ally | zombie, foe, friend |
-| house | building, barracks |
+| unit, also for what is bought, placed and merged | house, building, barracks |
 | attack speed, move speed, range | fire rate, feet, reach |
 | armored (a unit's `weight` is still `heavy` in the data) | heavy |
 | shield (its numbers are by the health, never in the text) | bark |

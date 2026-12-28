@@ -231,7 +231,7 @@ func _go() -> void:
 	if phase != "build":
 		return
 	if run.houses.is_empty():
-		hud.refuse("Build a house first")
+		hud.refuse("Place a unit first")
 		return
 	var ours := run.ready()
 	foe = run.pick_foe(Towns.all())
