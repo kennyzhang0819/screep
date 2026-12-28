@@ -76,6 +76,7 @@ func _initialize() -> void:
 		await check_quick()
 		await check_pause()
 		await check_land()
+		await check_slider()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	if part in ["", "view"] and Native.why_not() != "":
 		print("note: the scripts play the fights: ", Native.why_not()) # slower, but no failure: not everybody has Rust
@@ -882,6 +883,53 @@ func wipe_out(v: Node) -> void:
 		v._advance()
 
 
+## The knob of a slider follows the pointer for as long as it is held, off its row too, and no other one does.
+func check_slider() -> void:
+	var kept := Settings.path
+	Settings.path = "user://rounds_check_slider.cfg"
+	var v := View.new()
+	root.add_child(v)
+	v.menu = true
+	v.settings.open = true
+	v.settings.tab = "Game"
+	await frames(3)
+	var zone := func(action: String) -> Vector2:
+		for h: Array in v._hits:
+			if h[1] == action:
+				return h[0].get_center()
+		return Vector2.INF
+	var send := func(at: Vector2, down: bool, press: bool) -> void:
+		var e: InputEventMouse = InputEventMouseButton.new() if press else InputEventMouseMotion.new()
+		if press:
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		e.position = root.get_final_transform() * at
+		e.global_position = e.position
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+	var knob: Vector2 = zone.call("dial:bar_size:20")
+	var low: Vector2 = zone.call("dial:bar_size:12")
+	send.call(knob, true, true)
+	await frames(2)
+	send.call(Vector2(low.x, zone.call("dial:shake:5").y if zone.call("dial:shake:5") != Vector2.INF else low.y - 84.0), true, false)
+	await frames(2)
+	expect(Settings.get_value("bar_size") == 12 and Settings.get_value("shake") == 10, "a held knob follows the pointer over another row (%s, %s)" % [Settings.get_value("bar_size"), Settings.get_value("shake")])
+	send.call(Vector2(3, 3), true, false)
+	await frames(2)
+	expect(Settings.get_value("bar_size") == 10, "and stops at its end")
+	send.call(Vector2(3, 3), false, true)
+	await frames(2)
+	send.call(zone.call("dial:bar_size:25"), false, false)
+	await frames(2)
+	expect(Settings.get_value("bar_size") == 10 and v.settings._held == "", "let go, it stays")
+	Settings._values.clear()
+	DirAccess.remove_absolute(Settings.path)
+	Settings.path = kept
+	v.queue_free()
+	await frames(2)
+
+
 ## The land goes on past every window, and the camera does not.
 func check_land() -> void:
 	for n: String in Arena.ALL:
@@ -1162,6 +1210,15 @@ func check_view() -> void:
 		Settings._values.hp_bars = e[0]
 		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
 	Settings._values.erase("hp_bars")
+	for e: Array in [[10, 2], [20, 20], [30, 8]]:
+		Settings._values.merge({"bar_size": e[0], "bar_opacity": e[1]}, true)
+		v._measure_bars()
+		expect(is_equal_approx(v._bar, maxf(v.T * e[0] / 20.0, 1.0 / (v.zoom * v._stretch()))) and is_equal_approx(v._bar_seen, e[1] / 20.0), "their size and opacity too (%s)" % [e])
+	Settings._values.erase("bar_size")
+	Settings._values.erase("bar_opacity")
+	for size in [5, 9, 12, 17, 24]:
+		var icon: Texture2D = Sprites.sized("status_slowed", size)
+		expect(icon != null and (icon.get_width() == size or size % 12 == 0 and icon.get_width() == 12), "a status is drawn at %d pixels" % size)
 	# The pointer fills the box in the shop, elsewhere only a click does.
 	var house_at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])))
 	var floor_at: Vector2 = v.hud_at_tile(Vector2(1.0, v.m.size.y - 0.5))

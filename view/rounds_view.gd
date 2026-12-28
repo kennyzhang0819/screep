@@ -22,6 +22,7 @@ const READY := 0.45 # seconds it says Ready before a fight; nobody moves until t
 const OPENED := 0.95 # and until FIGHT! is gone
 const LOOKED := 10 # frames between two looks at a unit's statuses
 const MOST := 5 # icons over one head
+const STATUS := 18.0 # board units an icon over a unit is wide
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -189,7 +190,7 @@ func _tells() -> bool:
 
 
 ## Small icons in a row over a unit's head, with its middle at the bottom at `foot`. They are looked up now and then,
-## not in every frame, and have a size of their own, in whole screen pixels.
+## not in every frame, and are STATUS wide times the setting, in whole screen pixels.
 func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	if not Settings.on("statuses") or u.hp <= 0.0:
 		return
@@ -202,11 +203,14 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	if names.is_empty():
 		return
 	var s := zoom * _stretch()
-	var n := maxf(1.0, roundf(s * T * 0.6)) / s # one of its pixels, in board units
+	var size := maxi(5, roundi(s * STATUS * Settings.share("status_size")))
+	var wide := size / s
+	var step := (size + maxi(1, size / 12)) / s
 	var many := mini(names.size(), MOST)
-	var at := Pix.snap(foot - Vector2((many * 13 - 1) * n / 2.0, 12 * n))
+	var at := Pix.snap(foot - Vector2((many * step - (step - wide)) / 2.0, wide))
+	var tint := Color(1, 1, 1, Settings.share("status_opacity"))
 	for i in many:
-		draw_texture_rect(Sprites.pixel(names[i]), Rect2(at + Vector2(i * 13 * n, 0), Vector2(12, 12) * n), false)
+		draw_texture_rect(Sprites.sized(names[i], size), Rect2(at + Vector2(i * step, 0), Vector2(wide, wide)), false, tint)
 
 
 func _carries() -> bool:
