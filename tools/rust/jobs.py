@@ -20,7 +20,9 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("sporecap", "marksman", "sporecaller", "bulb"), ("mosquito", "hacker", "snapvine", "bat"), ("sporecap", "bear", "pollen_mother", "bomber"), ("mosquito", "marksman", "cruiser", "dew_lens"),
             ("sporecaller", "hacker", "ironbark", "howitzer"), ("bulb", "sporecap", "rhino", "rover"), ("snapvine", "nightthorn", "marksman", "sporecap"), ("sporecap", "mosquito", "seed_gate", "elder_bloom"),
             ("titan", "wolf", "puffer", "bear", "bat"), ("titan", "rhino", "nurse"), ("titan", "gazer", "mosquito"), ("pack_alpha", "rhino", "bat", "nest", "hound"), ("dart_wasp", "eagle", "gobbler", "plague_grub", "bear"),
-            ("dragon", "whip_worm", "longneck", "plague_grub"), ("gobbler", "snapper", "whip_worm", "croc"), ("dart_wasp", "wolf"), ("eagle", "gobbler", "hound", "wolf")]
+            ("dragon", "whip_worm", "longneck", "plague_grub"), ("gobbler", "snapper", "whip_worm", "croc"), ("dart_wasp", "wolf"), ("eagle", "gobbler", "hound", "wolf"),
+            ("welder", "chemist", "flamer", "war_engine"), ("mechanic", "bombardier", "tinkerer", "hacker"), ("battle_bus", "herald", "conscript", "guard"), ("chemist", "buggy", "howitzer", "chopper"),
+            ("welder", "mechanic", "bombardier", "war_engine", "tinkerer"), ("battle_bus", "hacker", "warden"), ("chemist", "bombardier", "battle_bus", "spotter"), ("war_engine", "thunderer", "chemist")]
 
 
 def shop(who):

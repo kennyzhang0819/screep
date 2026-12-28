@@ -45,12 +45,14 @@ static func write(s: RefCounted, out: PackedFloat64Array) -> void:
 			b.get("stasis", 0.0), b.get("expose", 0.0), b.get("expose_t", 0.0), b.get("sear", 0.0), u.get("sore", -1), u.get("bulk", 1.0), u.get("murk", 0.0), u.get("murk_until", -1), b.get("fear", 0.0), u.queue.size(), u.max_bark, u.bark_t, u.locked, u.was.x, u.was.y,
 			_wait(u, 0), _wait(u, 1), u.get("busy_to", -1), u.get("urge", 0), u.get("sham", 0.0), maxf(0.0, u.get("seen", 0.0)), u.get("copied_to", -1),
 			b.get("jam", 0.0), b.get("blind", 0.0), b.get("rend", 0.0), b.get("rend_t", 0.0), b.get("spotted", 0.0), b.get("fetched", 0.0)])
+	for p: Dictionary in s._aboard(s.units):
+		out.append_array([p.id, kind(p.kind), p.pos.x, p.pos.y, p.hp, p.max_hp, p.cd, p.energy, p.wind, p.aim, p.face, p.target, p.aura_dmg, p.aura_rate])
 	for t: Dictionary in s.turrets:
-		out.append_array([t.id, kind(t.kind), t.pos.x, t.pos.y, t.hp, t.aim, t.cd, t.life])
+		out.append_array([t.id, kind(t.kind), t.pos.x, t.pos.y, t.hp, t.aim, t.cd, t.life, int(t.firing), t.get("haste", 0.0)])
 	for x: Dictionary in s.shots:
 		out.append_array([kind(x.kind), x.pos.x, x.pos.y, x.from.x, x.from.y, x.to.x, x.to.y, x.target, x.dmg, x.t, x.flight, x.splash, x.get("bounce", 0)])
 	for z: Dictionary in s.zones:
-		out.append_array([z.pos.x, z.pos.y, z.radius, z.t])
+		out.append_array([z.pos.x, z.pos.y, z.radius, z.t, z.get("fly", 0.0), int(z.get("lit", false)), z.get("wade", 0.0)])
 	for h: Dictionary in s.husks:
 		out.append_array([h.pos.x, h.pos.y, h.face, h.t, h.bulk])
 	for r: Dictionary in s.rising:

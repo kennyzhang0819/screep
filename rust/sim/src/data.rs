@@ -39,6 +39,7 @@ pub struct Death {
 #[derive(Clone, Debug)]
 pub struct Aura {
     pub radius: f64,
+    pub army: bool,
     pub dmg: f64,
     pub rate: f64,
     pub armor: f64,
@@ -150,6 +151,27 @@ pub enum Spell {
     Meteor,
     Fear,
     Murk,
+    Oil,
+}
+
+/// The guns a side of rounds can set down.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Gun {
+    Auto,
+    Flame,
+    Mortar,
+    Lightning,
+}
+
+pub const GUNS: &[(&str, Gun)] = &[("autogun", Gun::Auto), ("flame", Gun::Flame), ("mortar", Gun::Mortar), ("lightning", Gun::Lightning)];
+
+/// Who comes riding in a bus.
+#[derive(Clone, Debug)]
+pub struct Crew {
+    pub name: String,
+    pub n: i64,
+    pub kind: usize,  // set once all are read
+    pub aboard: usize, // the same with its body as wide as the bus
 }
 
 /// An ability. Which numbers mean anything depends on the spell; the others are 0.
@@ -186,6 +208,10 @@ pub struct Ability {
     pub soak: f64,
     pub armor: f64,
     pub cut: f64,
+    pub dps: f64,
+    pub burn: f64,
+    pub gun: Option<Gun>,
+    pub near: Option<f64>, // how far short of an enemy it sets its gun down
     pub low: bool,   // what it does passes over those who fly
     pub hurts: bool, // it has a damage, or sets down who has
     pub young: Option<Brood>,
@@ -252,6 +278,10 @@ pub struct Kind {
     pub stun: f64,         // its blows daze for so long
     pub lash: Option<f64>, // degrees before it that a blow reaches
     pub dive: Option<f64>, // from how far off it dives at somebody
+    pub fire: bool, // it sets oil alight
+    pub battery: Option<f64>, // how much faster all guns of its army shoot
+    pub crew: Option<Crew>,
+    pub gun: Option<Gun>, // which one it is
     pub wakes: Option<(f64, f64)>, // it sleeps until so much of the army is gone, and every further one so much later
     pub abilities: Vec<Ability>,
     pub mode: Option<Mode>,
@@ -315,6 +345,7 @@ pub struct Pack {
     pub might: HashMap<String, f64>, // of a house that has another here
     pub scent: Option<(f64, f64)>,   // Blood Scent: rate, most
     pub keen: Vec<usize>,            // the kinds it is for
+    pub guns: i64,                   // that stand at once, 0 for any number
 }
 
 impl Pack {
@@ -361,6 +392,8 @@ pub struct Data {
     pub shop: Shop,
     /// In the order of the file, which the shop draws by.
     pub pool: Vec<Pooled>,
+    /// Of each of those, for a commander who has it not in his shop (R.tier_of).
+    pub tiers: Vec<i64>,
     unready: Option<String>, // why nobody can go shopping here
     pub kinds: Vec<Kind>,
     by_name: HashMap<String, Result<usize, String>>,
@@ -489,6 +522,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "meteor" => (Spell::Meteor, &["cd", "reach", "radius", "dmg"]),
         "fear" => (Spell::Fear, &["cd", "radius", "time"]),
         "murk" => (Spell::Murk, &["cd", "reach", "radius", "cut", "time"]),
+        "oil" => (Spell::Oil, &["cd", "reach", "radius", "slow", "time", "dps", "burn", "max"]),
         "abduct" => (Spell::Abduct, &["cd", "reach"]),
         "timewarp" => (Spell::Timewarp, &["cd", "reach", "radius", "slow", "time"]),
         "leash" => (Spell::Leash, &["cd", "reach", "time"]),
@@ -512,8 +546,13 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
     if auto != matches!(spell, Spell::Stim | Spell::Mend | Spell::Quake) {
         return Err(format!("{name} that goes off otherwise"));
     }
-    if spell == Spell::Build && a.get("turret").and_then(Value::as_str) != Some("autogun") {
-        return Err("a turret that is no autogun".into());
+    let gun = match (spell, a.get("turret").and_then(Value::as_str)) {
+        (Spell::Build, Some(t)) => Some(GUNS.iter().find(|g| g.0 == t).ok_or(format!("a turret that is a {t}"))?.1),
+        (Spell::Build, None) => return Err("a turret that is none".into()),
+        _ => None,
+    };
+    if a.d.contains_key("near") && !a.d.contains_key("reach") {
+        return Err("a gun thrown who knows how far".into());
     }
     let low = match a.get("hits").map(Value::as_str) {
         None => false,
@@ -553,6 +592,10 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         soak: a.num("soak", 0.0)?,
         armor: a.num("armor", 0.0)?,
         cut: a.num("cut", 0.0)?,
+        dps: a.num("dps", 0.0)?,
+        burn: a.num("burn", 0.0)?,
+        gun,
+        near: a.maybe("near")?,
         young: match spell {
             Spell::Changeling => Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?),
             Spell::Sprout => Some(young(a.get("sows"), a.num("n", 0.0)?, 0.0, a.num("life", 0.0)?)?),
@@ -644,6 +687,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         stun: d.num("stun", 0.0)?,
         lash: None,
         dive: None,
+        fire: d.flag("fire")?,
+        battery: None,
+        crew: None,
+        gun: None,
         wakes: None,
         abilities: vec![],
         mode: None,
@@ -743,8 +790,9 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
                 }),
             };
             // One for the whole army reaches everywhere.
-            let radius = if x.flag("army")? { f64::INFINITY } else { x.must("radius")? };
-            k.aura = Some(Aura { radius, dmg: x.num("dmg", 0.0)?, rate: x.num("rate", 0.0)?, armor: x.num("armor", 0.0)?, cut: x.num("cut", 0.0)?, charge: x.num("charge", 0.0)?, whom });
+            let army = x.flag("army")?;
+            let radius = if army { f64::INFINITY } else { x.must("radius")? };
+            k.aura = Some(Aura { radius, army, dmg: x.num("dmg", 0.0)?, rate: x.num("rate", 0.0)?, armor: x.num("armor", 0.0)?, cut: x.num("cut", 0.0)?, charge: x.num("charge", 0.0)?, whom });
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("sting", "sting.")? {
@@ -783,6 +831,18 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             k.dive = Some(x.must("range")?);
             x.done(&[])?;
         }
+        if let Some(mut x) = p.part("battery", "battery.")? {
+            k.battery = Some(x.must("more")?);
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("crew", "crew.")? {
+            let name = x.get("kind").and_then(Value::as_str).ok_or("a crew of nobody")?.to_string();
+            k.crew = Some(Crew { name, n: x.must("n")? as i64, kind: 0, aboard: 0 });
+            x.done(&[])?;
+        }
+        if p.flag("ports")? != k.crew.is_some() {
+            return Err("ports without a crew, or a crew without ports".into());
+        }
         p.get("warp"); // where a roll of the squad run lands: of no matter here
         p.get("deep"); // whether it tunnels to another room
         p.done(&[])?;
@@ -802,6 +862,7 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         out.scent = Some((s.must("rate")?, s.must("most")?));
         s.done(&[])?;
     }
+    out.guns = d.num("guns", 0.0)? as i64;
     for (k, h) in dict(d.get("houses").ok_or("no houses")?, "houses")? {
         let at = pool.iter().position(|o| o.name == *k).ok_or_else(|| format!("no house of {k}"))?;
         let mut h = Reader::new(dict(h, k)?, "house.");
@@ -816,6 +877,13 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
     }
     d.done(&["name", "icon", "trait", "rule"])?;
     Ok(out)
+}
+
+/// The tier of a house in the shared shop, or in the first pack that has it.
+fn tiers_of(houses: &Value, packs: &Value, pool: &[Pooled]) -> Vec<i64> {
+    let tier = |h: &Value| h.get("tier").and_then(Value::as_f64).map_or(0, |t| t as i64);
+    let packed = |k: &str| packs.as_object().into_iter().flat_map(|p| p.values()).find_map(|p| p["houses"].get(k)).map_or(1, tier);
+    pool.iter().map(|h| Some(tier(&houses[&h.name])).filter(|&t| t > 0).unwrap_or_else(|| packed(&h.name))).collect()
 }
 
 fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>>) -> Result<Who, String> {
@@ -870,7 +938,7 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
     loop {
         let bad = names.iter().find_map(|n| {
             let (k, there) = got[n.as_str()].as_ref().ok()?;
-            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()));
+            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()).chain(k.crew.iter().map(|c| c.name.clone())));
             let y = young.into_iter().find(|y| !matches!(got.get(y.as_str()), Some(Ok(_))))?;
             Some((n.as_str(), format!("its young, {y}")))
         });
@@ -886,7 +954,7 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
             k.plain = i;
             k.fights = k.armed() || k.role != Role::Heal && there.as_ref().is_some_and(Kind::armed) || k.drones.is_some();
             k.casts = k.abilities.iter().any(|a| a.energy > 0.0);
-            k.hurts = k.fights || k.abilities.iter().any(|a| a.hurts) || k.spawn.is_some() || k.sting.is_some();
+            k.hurts = k.fights || k.abilities.iter().any(|a| a.hurts) || k.spawn.is_some() || k.sting.is_some() || k.crew.is_some();
             if let Some(mut t) = there {
                 (t.plain, t.fights, t.hurts, t.casts) = (i, k.fights, k.hurts, k.casts);
                 k.mode.as_mut().unwrap().kind = i + 1;
@@ -912,13 +980,16 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
         kinds.push(t);
     }
     // What a side sets down, as the other has it in D.BUGS (M.enlist).
-    for (n, r) in [("autogun", 0.45), ("stone", 0.32)] {
+    for (n, r) in GUNS.iter().map(|g| (g.0, 0.45)).chain([("stone", 0.32)]) {
         let bare: Dict = serde_json::from_str(r#"{"role": "ranged", "weight": "heavy", "hp": 1, "dmg": 0, "rate": 1, "range": 0, "speed": 1}"#).unwrap();
         let mut s = bare.clone();
         s.insert("r".into(), r.into());
         let mut k = kind_of(n, &s).unwrap();
         k.speed = 0.0;
         k.plain = kinds.len();
+        k.gun = GUNS.iter().find(|g| g.0 == n).map(|g| g.1);
+        k.fire = matches!(k.gun, Some(Gun::Flame | Gun::Mortar));
+        k.ground_only = k.fire;
         by_name.insert(n.into(), Ok(k.plain));
         kinds.push(k);
     }
@@ -927,6 +998,15 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
         let k = &mut kinds[i];
         k.spawn.iter_mut().chain(k.sow.iter_mut()).for_each(place);
         k.abilities.iter_mut().filter_map(|a| a.young.as_mut()).for_each(place);
+    }
+    // Riders reach from the side of their bus.
+    for i in 0..kinds.len() {
+        let Some(crew) = kinds[i].crew.clone() else { continue };
+        let kind = *by_name[&crew.name].as_ref().unwrap();
+        let mut rider = kinds[kind].clone();
+        rider.r = kinds[kinds[i].plain].r;
+        kinds.push(rider);
+        kinds[i].crew = Some(Crew { kind, aboard: kinds.len() - 1, ..crew });
     }
     (kinds, by_name)
 }
@@ -1071,7 +1151,8 @@ impl Data {
                 unready = Some(format!("nobody is of tier {t}"));
             }
         }
-        Ok(Data { shop, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
+        let tiers = tiers_of(&json("data/rounds/houses.json")?, &json("data/rounds/packs.json")?, &pool);
+        Ok(Data { shop, tiers, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
     }
 
     pub fn kind(&self, name: &str) -> Result<usize, String> {
@@ -1080,6 +1161,10 @@ impl Data {
             Some(Err(why)) => Err(format!("{name} is not ported yet: {why}")),
             Some(Ok(i)) => Ok(*i),
         }
+    }
+
+    pub fn gun(&self, gun: Gun) -> usize {
+        *self.by_name[GUNS.iter().find(|g| g.1 == gun).unwrap().0].as_ref().unwrap()
     }
 
     pub fn who(&self, name: &str) -> Result<&Who, String> {
@@ -1151,7 +1236,7 @@ impl Town {
                 Some(Err(why)) => return Err(format!("the house of {kind} is not ported yet: {why}")),
                 Some(Ok(_)) => {}
             }
-            if !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
+            if !who.steals && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
                 return Err(format!("{kind} is not in his shop"));
             }
             if word("makes")? != kind {

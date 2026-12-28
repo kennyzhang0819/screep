@@ -34,7 +34,7 @@ static func act(sim: RefCounted) -> void:
 			_follow(sim, u, lead, "attack_move")
 		elif fights(u) and not out(sim, u):
 			_gather(sim, u)
-		elif D.stats(u.kind).get("passive", {}).has("drones"):
+		elif not u.cargo.is_empty() or D.stats(u.kind).get("passive", {}).has("drones"):
 			_carry_on(sim, u)
 		elif fights(u):
 			if u.order.type == "stop" or u.has("waited"):
@@ -93,20 +93,21 @@ static func _gather(sim: RefCounted, u: Dictionary) -> void:
 	sim.order([u.id], "attack_move", sim.room_point(0, at))
 
 
+const NOBODY := []
 static var _fighters := {} # kind -> fights
 
 
-## Whether a kind goes in front: it has a weapon, now or once it has set up, or drones that are one.
+## Whether a unit goes in front: it has a weapon, now or once it has set up, or drones that are one, or it carries somebody who has.
 static func fights(u: Dictionary) -> bool:
 	var got: Variant = _fighters.get(u.kind)
 	if got == null:
 		var s := D.stats(u.kind)
 		got = D.armed(s) or s.role != "heal" and D.armed(D.stats(u.kind, true)) or s.get("passive", {}).has("drones")
 		_fighters[u.kind] = got
-	return got
+	return got or not u.get("cargo", NOBODY).is_empty()
 
 
-## A carrier has no weapon that would stop it: it stands while its drones have somebody, and goes for the enemy else.
+## A carrier has no weapon that would stop it: it stands while its drones or riders have somebody, and goes for the enemy else.
 static func _carry_on(sim: RefCounted, u: Dictionary) -> void:
 	if u.target != -1:
 		if u.order.type != "stop":
@@ -267,6 +268,11 @@ static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 			return u.pos.lerp(foes[0].pos, 0.6) if foes.size() >= LEAST else Vector2.INF
 		"build":
 			var at: Vector2 = u.pos + sim.ahead * 1.5
+			if a.has("near"): # thrown at the nearest it can hit, to land so far short of him
+				var foe := _nearest_for(sim, u, a)
+				if foe.is_empty():
+					return Vector2.INF
+				at = foe.pos.move_toward(u.pos, a.near)
 			var c: Vector2i = sim._build_spot(u, at)
 			return at if c.x >= 0 and sim._open_cell(c) and not sim.near(at, D.TURRETS[a.turret].range).is_empty() else Vector2.INF
 		"hop":
@@ -278,6 +284,21 @@ static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 		if not got.is_empty():
 			return got.at
 	return Vector2.INF
+
+
+## The nearest enemy in reach of a builder that its gun can hit.
+static func _nearest_for(sim: RefCounted, u: Dictionary, a: Dictionary) -> Dictionary:
+	var foes: Array = sim.near(u.pos, a.reach)
+	if D.TURRETS[a.turret].get("hits", "") == "ground":
+		foes = sim._low(foes)
+	var best := {}
+	var bd := INF
+	for b: Dictionary in foes:
+		var d: float = b.pos.distance_to(u.pos)
+		if d < bd:
+			bd = d
+			best = b
+	return best
 
 
 ## Whoever in reach has the most health left, over `least`, that the ability can take.

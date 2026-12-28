@@ -11,7 +11,7 @@ impl Side {
     pub fn act_by_themselves(&mut self, c: &mut Ctx) {
         let d = c.d;
         let think = self.r.THINK as i64;
-        let lead = self.units.iter().any(|&i| (self.tick + self.all[i].id) % think == 0 && !d.kinds[self.all[i].kind].fights).then(|| self.first(c)).flatten();
+        let lead = self.units.iter().any(|&i| (self.tick + self.all[i].id) % think == 0 && !self.fights(d, i)).then(|| self.first(c)).flatten();
         for i in self.units.clone() {
             let u = &self.all[i];
             if (self.tick + u.id) % think != 0 || u.hp <= 0.0 || u.shift > 0.0 {
@@ -31,12 +31,12 @@ impl Side {
                 continue;
             }
             let u = &self.all[i];
-            if !d.kinds[u.kind].fights {
+            if !self.fights(d, i) {
                 self.follow(c, i, lead);
             } else if !self.out(c, i) {
                 self.gather(c, i);
-            } else if d.kinds[u.kind].drones.is_some() && u.target != NONE {
-                // _carry_on: a carrier stands while its drones have somebody.
+            } else if (d.kinds[u.kind].drones.is_some() || !u.cargo.is_empty()) && u.target != NONE {
+                // _carry_on: a carrier stands while its drones or riders have somebody.
                 if u.order != Order::Stop {
                     let at = u.pos;
                     self.order(c, i, Order::Stop, at);
@@ -54,7 +54,7 @@ impl Side {
         let goal = self.theirs(c);
         let (mut front, mut lead) = (INF, None);
         for &i in &self.units {
-            if c.d.kinds[self.all[i].kind].fights && self.out(c, i) {
+            if self.fights(c.d, i) && self.out(c, i) {
                 let left = self.all[i].pos.distance_squared_to(goal);
                 if left < front {
                     front = left;
@@ -331,6 +331,10 @@ impl Side {
                 let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;
                 (!self.zones.iter().any(|z| z.does == Does::Trap && z.pos.distance_to(at) < z.radius * 2.0)).then_some(at)
             }
+            Spell::Oil => {
+                let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;
+                (!self.zones.iter().any(|z| z.does == Does::Oil && z.pos.distance_to(at) < z.radius + a.radius * 0.5)).then_some(at)
+            }
             Spell::Changeling => (!self.near(c, u.pos, 10.0).is_empty()).then_some(u.pos),
             Spell::Cloak => (!u.cloaked && !self.near(c, u.pos, k.range + 1.5).is_empty()).then_some(u.pos),
             Spell::Align => self.near(c, u.pos, k.range + 1.0).iter().any(|&j| !c.d.kinds[self.shades[j].kind].light).then_some(u.pos),
@@ -339,8 +343,25 @@ impl Side {
                 (foes.len() as i64 >= some).then(|| u.pos.lerp(self.shades[foes[0]].pos, 0.6))
             }
             Spell::Build => {
-                let at = u.pos + self.ahead.mul(1.5);
-                (self.build_spot(c, at).is_some() && !self.near(c, at, self.r.GUN_RANGE).is_empty()).then_some(at)
+                let gun = a.gun.unwrap();
+                let mut at = u.pos + self.ahead.mul(1.5);
+                if let Some(short) = a.near {
+                    // Thrown at the nearest it can hit, to land so far short of him.
+                    let mut foes = self.near(c, u.pos, reach);
+                    if c.d.kinds[c.d.gun(gun)].ground_only {
+                        foes = self.low(c, foes);
+                    }
+                    let (mut best, mut bd) = (None, INF);
+                    for j in foes {
+                        let far = self.shades[j].pos.distance_to(u.pos);
+                        if far < bd {
+                            bd = far;
+                            best = Some(self.shades[j].pos);
+                        }
+                    }
+                    at = best?.move_toward(u.pos, short);
+                }
+                (self.build_spot(c, at).is_some() && !self.near(c, at, self.r.range(gun)).is_empty()).then_some(at)
             }
             Spell::Hop => {
                 // The hurt leap back out of it, onto open floor.

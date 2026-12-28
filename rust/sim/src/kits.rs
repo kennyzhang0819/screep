@@ -1,7 +1,7 @@
 //! Traits and abilities, shots, zones and guns: what sim/squad.gd does with them, and sim/kit_humans.gd, kit_beasts.gd and
 //! kit_plants.gd for those of one pack. The kits are asked in that order.
 use crate::body::*;
-use crate::data::{edge, Data, Kind, Spell};
+use crate::data::{edge, Data, Gun, Kind, Role, Spell};
 use crate::rules::{self as R, DT};
 use crate::side::*;
 use crate::v2::*;
@@ -38,6 +38,15 @@ impl Side {
             self.tick_humans(c, i, k);
             self.tick_beasts(c, i, k);
             self.tick_plants(c, i, k);
+            if let Some(more) = k.battery {
+                for &t in &self.turrets {
+                    let t = &mut self.all[t];
+                    if t.owner != NONE {
+                        t.haste = if t.hasty == self.tick { maxf(more, t.haste) } else { more };
+                        t.hasty = self.tick;
+                    }
+                }
+            }
             if let Some(range) = k.dive {
                 self.dive(c, i, range);
             }
@@ -654,6 +663,10 @@ impl Side {
             tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
             return true;
         }
+        if k.line.is_some() && k.fire && k.dmg > 0.0 {
+            let end = pos + V2::from_angle(aim).mul(self.reach(c, i, k) + k.r);
+            self.light(|z| closest_on(z.pos, pos, end).distance_to(z.pos) <= z.radius);
+        }
         let (foe, at) = (self.foe_id(f), self.shades[f].pos);
         if let Some(arc) = k.lash {
             // Everything on the ground before it, out to the end of its lash.
@@ -801,7 +814,7 @@ impl Side {
                     return false;
                 }
             }
-            Spell::Stasis if !c.land.open(at.floor()) => return false,
+            Spell::Stasis | Spell::Oil if !c.land.open(at.floor()) => return false,
             _ => {}
         }
         if a.spell == Spell::Build {
@@ -858,14 +871,22 @@ impl Side {
                 }
             }
             Spell::Build => {
-                let gun = d.kind("autogun").unwrap();
-                let t = self.add_turret(d, gun, at, self.r.GUN_HP * power, a.life);
+                let gun = d.gun(a.gun.unwrap());
+                let t = self.add_turret(d, gun, at, self.r.toughness(a.gun.unwrap()) * power, a.life);
                 let t = &mut self.all[t];
                 t.there = true;
                 t.owner = id;
                 t.power = power;
                 let t = t.id;
                 tell!(self, "place", "id" => Val::Id(t), "kind" => Val::Kind(gun), "pos" => Val::At(at));
+                let most = self.who.pack.guns;
+                if most > 0 {
+                    // Past so many the oldest go.
+                    let guns: Vec<usize> = self.turrets.iter().copied().filter(|&t| self.all[t].owner != NONE && self.all[t].life > 0.0).collect();
+                    for &t in guns.iter().take(guns.len().saturating_sub(most as usize)) {
+                        self.all[t].life = 0.0;
+                    }
+                }
             }
             Spell::Rampart => {
                 // Across the way they come.
@@ -957,6 +978,20 @@ impl Side {
                 z.arm = a.arm;
                 self.add_zone(z);
             }
+            Spell::Oil => {
+                let own: Vec<usize> = (0..self.zones.len()).filter(|&n| self.zones[n].does == Does::Oil && self.zones[n].owner == id).collect();
+                if own.len() as i64 >= a.max {
+                    self.zones.remove(own[0]);
+                }
+                z.does = Does::Oil;
+                z.from = pos;
+                z.fly = self.r.THROW + maxf(0.1, pos.distance_to(at) / 14.0);
+                z.span = z.fly;
+                z.slow = a.slow;
+                z.dps = a.dps * power;
+                z.burn = a.burn;
+                self.add_zone(z);
+            }
             Spell::Timewarp => {
                 z.does = Does::Warp;
                 z.slow = a.slow;
@@ -992,29 +1027,61 @@ impl Side {
                 t.hp = 0.0;
                 continue;
             }
-            if c.d.kinds[t.kind].name != "autogun" {
-                continue;
+            t.firing = false;
+            let Some(gun) = c.d.kinds[t.kind].gun else { continue };
+            if t.hasty >= 0 && t.hasty < self.tick {
+                t.haste = 0.0;
             }
-            t.cd -= DT * (1.0 + 0.0 + 0.0);
-            let t = &self.all[i];
+            t.cd -= DT * (1.0 + 0.0 + t.haste);
             let pos = t.pos;
             let (mut foe, mut bd) = (None, INF);
-            self.each_near(c.d, c.land, pos, self.r.GUN_RANGE, |j, b| {
+            let mut foes = self.near(c, pos, self.r.range(gun));
+            if c.d.kinds[self.all[i].kind].ground_only {
+                foes = self.low(c, foes);
+            }
+            let core = self.spot(c.land, c.d.core.0, c.d.core.1);
+            for &j in &foes {
+                let b = &self.shades[j];
                 let far = b.pos.distance_to(pos);
-                if far < bd {
-                    bd = far;
+                if gun == Gun::Mortar && far < self.r.MORTAR_MIN {
+                    continue;
+                }
+                let score = match gun {
+                    Gun::Lightning => -b.hp,
+                    Gun::Mortar => b.pos.distance_to(core),
+                    _ => far,
+                };
+                if score < bd {
+                    bd = score;
                     foe = Some(j);
                 }
-            });
+            }
             let Some(j) = foe else { continue };
             let to = self.shades[j].pos;
             let target = self.foe_id(j);
             let t = &mut self.all[i];
             t.aim = (to - pos).angle();
-            if t.cd <= 0.0 {
+            let (id, kind, aim, haste) = (t.id, t.kind, t.aim, t.haste);
+            let power = (1.0 + 0.0) * self.r.ALLY_POWER * t.power * (1.0 + 0.0);
+            if gun == Gun::Flame {
+                t.firing = true;
+                for j in foes {
+                    if angle_difference(aim, (self.shades[j].pos - pos).angle()).abs() < self.r.FLAME_CONE {
+                        self.hurt(c, j, self.r.FLAME_DPS * power * (1.0 + haste) * DT, DT);
+                    }
+                }
+            } else if t.cd > 0.0 {
+                continue;
+            } else if gun == Gun::Mortar {
+                t.cd = 1.0 / self.r.MORTAR_RATE;
+                self.shots.push(Shot { edge: Some(kind), splash: self.r.MORTAR_SPLASH, lob: true, ..loose(kind, pos, to, NONE, NONE, self.r.MORTAR_DMG * power, self.r.MORTAR_FLIGHT) });
+                tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+            } else if gun == Gun::Lightning {
+                t.cd = 1.0 / self.r.LIGHTNING_RATE;
+                self.hurt(c, j, self.r.LIGHTNING_DMG * power, 1.0);
+                tell!(self, "zap", "id" => Val::Id(id), "pos" => Val::At(pos), "to" => Val::At(to));
+            } else {
                 t.cd = 1.0 / self.r.GUN_RATE;
-                let (id, kind, aim) = (t.id, t.kind, t.aim);
-                let power = (1.0 + 0.0) * self.r.ALLY_POWER * t.power * (1.0 + 0.0);
                 self.shots.push(loose(kind, pos, to, target, NONE, self.r.GUN_DMG * power, maxf(0.05, pos.distance_to(to) / self.r.SHOT_SPEED)));
                 tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
             }
@@ -1072,6 +1139,10 @@ impl Side {
             }
             if k.is_some_and(|k| k.sow.is_some()) {
                 self.sow(c, s, target);
+            }
+            if matches!(s.flies, Flies::Toss(_)) || d.kinds[kind].fire {
+                let r = s.splash;
+                self.light(|z| z.pos.distance_to(to) <= z.radius + r);
             }
             let hit = |j: usize, side: &Side| s.dmg * k.map_or(1.0, |k| k.edge(d.kinds[side.shades[j].kind].light));
             let chill = k.and_then(|k| k.chill);
@@ -1169,8 +1240,15 @@ impl Side {
         let wet = self.storms(c, Does::Storm);
         let clung = self.storms(c, Does::Cling);
         let mut zones = std::mem::take(&mut self.zones);
-        for (n, z) in zones.iter_mut().enumerate() {
-            z.t -= DT;
+        for n in 0..zones.len() {
+            zones[n].t -= DT;
+            if zones[n].does == Does::Oil {
+                let mut z = zones[n].clone();
+                self.pool(c, &mut z, &zones);
+                zones[n] = z;
+                continue;
+            }
+            let z = &mut zones[n];
             match z.does {
                 Does::Yamato => self.charge_up(c, z),
                 Does::Fungus => {
@@ -1250,6 +1328,7 @@ impl Side {
                         }
                     }
                 }
+                Does::Oil => {}
                 Does::Leash | Does::Deadeye | Does::Blackout | Does::Corrode | Does::Haze => self.zone_of_casters(c, z),
                 Does::Blast => {
                     if z.t <= 0.0 {
@@ -1261,6 +1340,78 @@ impl Side {
         zones.retain(|z| z.t > 0.0);
         zones.append(&mut self.zones);
         self.zones = zones;
+    }
+
+    // --- oil (kit_humans_heroes.gd) ---
+
+    /// A pool slows whoever wades in it, and once lit burns them as well.
+    fn pool(&mut self, c: &mut Ctx, z: &mut Zone, all: &[Zone]) {
+        if z.fly > 0.0 {
+            z.fly -= DT;
+            z.t += DT;
+            return;
+        }
+        let wading = self.low(c, self.near(c, z.pos, z.radius));
+        if z.lit {
+            for &j in &wading {
+                self.hurt(c, j, z.dps * DT, DT);
+            }
+        }
+        if (self.tick + z.pos.x as i64) % self.r.OIL_LOOK as i64 != 0 {
+            if !z.lit && blasted(z, all) {
+                self.ignite(z);
+            }
+            return;
+        }
+        for &j in &wading {
+            self.afflict(j, Some((z.slow, 0.2)), 0.0);
+        }
+        if z.lit {
+            return;
+        }
+        if blasted(z, all) || self.flamed(c, z) {
+            self.ignite(z);
+            return;
+        }
+        if !wading.is_empty() || z.wade > 0.0 {
+            z.wade += self.r.OIL_LOOK * DT;
+        }
+    }
+
+    fn ignite(&mut self, z: &mut Zone) {
+        z.lit = true;
+        z.t = z.burn;
+        tell!(self, "ignite", "pos" => Val::At(z.pos), "radius" => Val::Num(z.radius));
+    }
+
+    /// Lights the pools that something hot touches.
+    fn light(&mut self, hot: impl Fn(&Zone) -> bool) {
+        for n in 0..self.zones.len() {
+            if self.zones[n].does == Does::Oil && !self.zones[n].lit && self.zones[n].fly <= 0.0 && hot(&self.zones[n]) {
+                let mut z = self.zones[n].clone();
+                self.ignite(&mut z);
+                self.zones[n] = z;
+            }
+        }
+    }
+
+    /// Whether a flame, a fire gun or a burning ray is on the pool.
+    fn flamed(&self, c: &Ctx, z: &Zone) -> bool {
+        let on = |at: V2, aim: f64, reach: f64| closest_on(z.pos, at, at + V2::from_angle(aim).mul(reach)).distance_to(z.pos) <= z.radius;
+        let under = |id: i64| self.find(id).is_some_and(|j| self.shades[j].pos.distance_to(z.pos) <= z.radius);
+        self.units.iter().any(|&i| {
+            let u = &self.all[i];
+            let k = self.stats(c.d, i);
+            c.d.kinds[u.kind].fire
+                && if u.firing {
+                    k.role == Role::Cone && on(u.pos, u.aim, k.range + k.r) || k.role == Role::Beam && under(u.beam)
+                } else {
+                    k.sweep.is_some() && u.cd > 0.0 && under(u.target)
+                }
+        }) || self.turrets.iter().any(|&i| {
+            let t = &self.all[i];
+            c.d.kinds[t.kind].gun == Some(Gun::Flame) && t.firing && on(t.pos, t.aim, self.r.FLAME_RANGE)
+        })
     }
 
     fn blow(&mut self, c: &mut Ctx, z: &Zone) {
@@ -1307,6 +1458,15 @@ impl Side {
             tell!(self, "yamato", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
         }
     }
+}
+
+/// Whether burning ground, burning oil or a blast about to go off touches the pool.
+fn blasted(z: &Zone, all: &[Zone]) -> bool {
+    let soon = DT * 1.5;
+    all.iter().any(|o| {
+        let hot = o.does == Does::Burn || o.does == Does::Blast && ["meteor", "barrage", "nuke", "charge"].contains(&o.name.as_str()) && o.t <= soon || o.does == Does::Oil && o.lit;
+        hot && o.t > -soon && o.pos.distance_to(z.pos) <= o.radius + z.radius
+    })
 }
 
 /// A shot whose damage is all that matters where it lands.

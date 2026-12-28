@@ -225,7 +225,8 @@
       },
       "passive": {
         "stride": true
-      }
+      },
+      "fire": true
     },
     "burstpod": {
       "name": "Burstpod",
@@ -377,7 +378,8 @@
         "time": 8.0,
         "more": 0.8,
         "cd": 20.0
-      }
+      },
+      "fire": true
     },
     "snapvine": {
       "name": "Snapvine",

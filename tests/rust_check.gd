@@ -20,7 +20,8 @@ const Best := preload("res://view/best.gd")
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
 const INNER := {
-	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building"},
+	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rides": ""},
+	"gun": {"hasty": ""},
 	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
 	"stand-in": {"bound": "", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
@@ -414,6 +415,13 @@ func _other(of: String, theirs: Dictionary, mine: Dictionary) -> String:
 		if k == "body":
 			if a.id != b.id:
 				return "it is another's"
+		elif k == "cargo":
+			if a.size() != b.size():
+				return "%d ride in it, %d in Rust" % [a.size(), b.size()]
+			for i in a.size():
+				var bad := _other("unit", a[i], b[i])
+				if bad != "":
+					return "rider %d: %s" % [i, bad]
 		elif a is Dictionary and b is Dictionary:
 			var bad := _other(k, a, b)
 			if bad != "":

@@ -8,12 +8,7 @@ const DT := D.DT
 const LOOK := 3 # ticks between two looks at who stands in a pool and what burns near it
 const THROW := 0.22 # seconds an arm takes to let go of a jug or a bomb
 const SOON := DT * 1.5 # a blast with this long to go goes off this tick
-## What sets oil alight; a unit can also say so itself with "fire": true.
-const CONES := {"flamer": true, "incinerator": true, "strongarm": true, "torcher": true, "igniter": true, "dragon": true}
-const SHOTS := {"welder": true, "forgemaster": true, "sapper": true, "demolisher": true, "howitzer": true, "bastion": true, "iron_sergeant": true,
-	"war_engine": true, "snapmine": true, "skyhawk": true, "chopper": true, "mortar": true}
-const LINES := {"buggy": true}
-const RAYS := {"sun_reed": true, "dew_lens": true}
+## What sets oil alight besides units and guns with "fire": true.
 const BLASTS := {"meteor": true, "barrage": true, "nuke": true, "charge": true}
 
 
@@ -39,7 +34,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 				sim.zones.erase(own[0])
 			var fly: float = THROW + maxf(0.1, far / 14.0)
 			sim.zones.append({"kind": "oil", "owner": u.id, "pos": at, "from": u.pos, "fly": fly, "span": fly, "radius": a.radius, "slow": a.slow, "dps": a.dps * power,
-				"burn": a.burn, "spark": a.spark, "wade": 0.0, "lit": false, "t": float(a.time)})
+				"burn": a.burn, "spark": a.get("spark", INF), "wade": 0.0, "lit": false, "t": float(a.time)})
 		"harpoon":
 			var to := _floor_near(sim, at)
 			far = u.pos.distance_to(to)
@@ -61,14 +56,14 @@ static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, _p: Dictionary) 
 
 ## Once per blow, after the wind-up. True when it was handled here.
 static func attack(sim: RefCounted, u: Dictionary, s: Dictionary, _foe: Dictionary, _dmg: float) -> bool:
-	if s.dmg > 0.0 and s.has("line") and _burns(LINES, u.kind, s):
+	if s.dmg > 0.0 and s.has("line") and s.get("fire", false):
 		_light_along(sim, u.pos, u.aim, sim.reach(u, s) + s.r)
 	return false
 
 
 ## A shot arriving; `target` is empty if its bug is gone.
 static func landed(sim: RefCounted, shot: Dictionary, _target: Dictionary) -> void:
-	if shot.get("spark", false) or shot.has("toss") or SHOTS.has(shot.kind) or D.UNITS.get(shot.kind, {}).get("fire", false):
+	if shot.get("spark", false) or shot.has("toss") or D.UNITS.get(shot.kind, D.TURRETS.get(shot.kind, {})).get("fire", false):
 		_light_near(sim, shot.to, shot.splash)
 
 
@@ -204,22 +199,20 @@ static func _blasted(sim: RefCounted, z: Dictionary) -> bool:
 ## Whether a flame, a fire turret or a burning ray is on the pool.
 static func _flamed(sim: RefCounted, z: Dictionary) -> bool:
 	for u: Dictionary in sim.units:
+		if not D.UNITS[u.kind].get("fire", false):
+			continue
+		var s: Dictionary = sim.ustats(u)
 		if u.firing:
-			var s: Dictionary = sim.ustats(u)
-			if s.role == "cone" and _burns(CONES, u.kind, s) and _on(z, u.pos, u.aim, s.range + s.r):
+			if s.role == "cone" and _on(z, u.pos, u.aim, s.range + s.r):
 				return true
-			if s.role == "beam" and RAYS.has(u.kind) and _under(sim, z, u.beam):
+			if s.role == "beam" and _under(sim, z, u.beam):
 				return true
-		elif RAYS.has(u.kind) and u.cd > 0.0 and _under(sim, z, u.target):
+		elif s.has("sweep") and u.cd > 0.0 and _under(sim, z, u.target): # a ray that has just swept over
 			return true
 	for t: Dictionary in sim.turrets:
 		if t.kind == "flame" and t.firing and _on(z, t.pos, t.aim, D.TURRETS.flame.range):
 			return true
 	return false
-
-
-static func _burns(list: Dictionary, kind: String, s: Dictionary) -> bool:
-	return list.has(kind) or s.get("fire", false)
 
 
 static func _under(sim: RefCounted, z: Dictionary, id: int) -> bool:

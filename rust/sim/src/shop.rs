@@ -50,6 +50,8 @@ pub fn column_of(d: &Data, who: Option<&Who>, kind: usize) -> i64 {
     let mut col = cols - 2;
     if s.drones.is_some() {
         col = 0;
+    } else if s.crew.is_some() {
+        // with the guns, as those who ride in it are
     } else if s.sight.is_none() && !s.armed() {
         col = 1;
     } else if s.sight.is_none() && s.range <= if s.air { 2.0 } else { 3.0 } {
@@ -250,7 +252,7 @@ impl<'a> Run<'a> {
         let h = &mut self.houses[i];
         h.parts += parts;
         h.paid += paid;
-        let tier = self.who.pack.tier(h.house).unwrap_or(0);
+        let tier = self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]);
         if h.parts >= self.who.merge {
             h.level += 1;
             h.parts = 1;
@@ -319,8 +321,8 @@ impl<'a> Run<'a> {
     pub fn next(&mut self, against: &Value) -> Result<(), String> {
         self.gifts.clear();
         if self.who.steals {
-            // Nothing that his own shop has not.
-            let known = |h: &Value| self.d.house_index(h["kind"].as_str().unwrap_or("")).ok().filter(|&h| self.who.pack.tier(h).is_some());
+            // Out of any shop: the one way to a unit of another pack.
+            let known = |h: &Value| self.d.house_index(h["kind"].as_str().unwrap_or("")).ok();
             let loot: Vec<usize> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
             if !loot.is_empty() {
                 let house = loot[self.rng.randi_range(0, loot.len() as i64 - 1) as usize];

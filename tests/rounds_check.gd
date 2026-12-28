@@ -4,6 +4,7 @@ extends SceneTree
 ## godot --headless --path . -s tests/rounds_check.gd     (`-- part=run`, `rules`, `kinds`, `view`: shares to run side by side)
 
 const Home := preload("res://tests/home.gd")
+const Humans := preload("res://tests/packs/humans.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -80,6 +81,7 @@ func _initialize() -> void:
 		check_mirages()
 		check_drinks()
 		check_pack()
+		Humans.run(self)
 		Home.back()
 	if part in ["", "kinds"]:
 		check_kinds()
@@ -172,7 +174,7 @@ func check_data() -> void:
 func check_shop() -> void:
 	var r := a_run("marshal", 0)
 	r.copper = R.INCOME
-	expect(r.shop.size() == R.SHOP and r.shop.all(func(s: Dictionary) -> bool: return R.HOUSES[s.kind].tier == 1), "the first shop has houses of the first tier only")
+	expect(r.shop.size() == R.SHOP and r.shop.all(func(s: Dictionary) -> bool: return R.tier_of(r.who, s.kind) == 1), "the first shop has houses of the first tier only")
 	var price: int = r.shop[0].price
 	expect(price == R.PRICE and not r.buy(0, -1) and r.copper == R.INCOME, "nothing is bought without a plot to put it on")
 	expect(r.buy(0, 5) and r.copper == R.INCOME - price and r.houses.size() == 1 and r.shop[0].is_empty(), "a house costs its price and leaves its slot")
@@ -188,7 +190,7 @@ func check_shop() -> void:
 		r.copper = 10
 		r.reroll()
 		for s: Dictionary in r.shop:
-			seen[R.HOUSES[s.kind].tier] = true
+			seen[R.tier_of(r.who, s.kind)] = true
 	expect(seen.has(2) and not seen.has(3), "then its houses turn up, and no higher ones")
 	expect(r.shop.all(func(s: Dictionary) -> bool: return s.price == R.PRICE), "at the same price")
 	# Scouts.
@@ -246,16 +248,8 @@ func check_packs() -> void:
 					expect(c.pool.get(s.kind, 99) <= r.tier, "%s is offered nobody of another shop or a tier to come (%s)" % [who, s.kind])
 			r.settle(0, {})
 		expect(seen.keys().all(func(k: String) -> bool: return c.pool.has(k)) and seen.size() > c.pool.size() / 2 and (c.pool == R.SHARED) != c.has("pack"), "%s shops in his pack, or else in the shared shop" % who)
-	# Free ones and stolen ones come out of the same shop.
-	var strangers: Array = R.HOUSES.keys().filter(func(k: String) -> bool: return not R.SHARED.has(k))
-	var thief := a_run("night_agent")
-	thief.settle(1, a_town("mole", [[3, strangers[0]], [4, strangers[1]]]))
-	expect(thief.gifts.is_empty(), "nobody steals a unit that his shop does not have")
-	for i in 8:
-		thief.gifts.clear()
-		thief.settle(1, a_town("mole", [[3, strangers[0]], [4, "wolf"]]))
-		expect(thief.gifts.size() == 1 and thief.gifts[0].kind == "wolf", "he takes another")
-		thief.wins = 0
+	# Free ones come out of the same shop. What is stolen does not (tests/packs/humans.gd).
+	var strangers: Array = R.PACKS.beasts.pool.keys().filter(func(k: String) -> bool: return not R.SHARED.has(k))
 	var given := a_run("iron_sergeant")
 	given.who = given.who.merged({"pool": R.PACKS.beasts.pool, "pack": "beasts"}, true)
 	for i in 12:
@@ -343,7 +337,7 @@ func could_be(t: Dictionary) -> bool:
 			scouts -= int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1)) # who still stands there is paid for below
 	var spent := maxi(0, scouts) * (R.PRICE - R.PRICE / 2)
 	for h: Dictionary in t.houses:
-		if who.pool[h.kind] > t.tier and not free:
+		if R.tier_of(who, h.kind) > t.tier and not free:
 			return false
 		spent += mini(R.PRICE, who.get("repeats", R.PRICE)) * int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1))
 	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= R.INCOME * int(t.round))
@@ -480,12 +474,12 @@ func check_shop_rules() -> void:
 	get_one(r, "conscript", 1)
 	expect(r.gifts.is_empty(), "a house alone brings nothing")
 	get_one(r, "conscript", 1)
-	expect(r.gifts.size() == 1 and R.HOUSES[r.gifts[0].kind].tier == R.HOUSES.conscript.tier and r.gifts[0].price == 0, "Iron Sergeant's merge brings a house, two of three as well")
+	expect(r.gifts.size() == 1 and R.tier_of(r.who, r.gifts[0].kind) == R.tier_of(r.who, "conscript") and r.gifts[0].price == 0, "Iron Sergeant's merge brings a house, two of three as well")
 	get_one(r, "conscript", 1)
 	expect(r.gifts.size() == 2 and r.houses[1].level == 2, "and every one after it")
 	get_one(r, "sapper", 2)
 	get_one(r, "sapper", 2)
-	expect(R.HOUSES[r.gifts[-1].kind].tier == R.HOUSES.sapper.tier, "of the tier that was merged")
+	expect(R.tier_of(r.who, r.gifts[-1].kind) == R.tier_of(r.who, "sapper"), "of the tier that was merged")
 
 
 func check_fight_rules() -> void:

@@ -190,6 +190,9 @@ const GUN: Table<Body> = &[
     ("life", |u| F(u.life)),
     ("aim", |u| F(u.aim)),
     ("sore", |u| from_0(u.sore)),
+    ("firing", |u| B(u.firing)),
+    ("haste", |u| if u.hasty >= 0 { F(u.haste) } else { Not }),
+    ("hasty", |u| from_0(u.hasty)),
 ];
 
 /// Names as Godot has them, so that they need not be made again for every number.
@@ -375,12 +378,13 @@ impl RustClash {
         self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent])
     }
 
-    /// Units that have come since they were last asked for, as [id, kind, rank]: each wants a dictionary (`link`).
+    /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).
     #[func]
     fn newcomers(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
         let here = &self.mirrors[s.seat].bodies;
-        s.units.iter().filter(|&&i| here.get(i).is_none_or(|l| l.is_none())).map(|&i| varray![s.all[i].id, d.kinds[s.all[i].kind].name.as_str(), s.all[i].rank].to_variant()).collect()
+        let all = s.units.iter().chain(s.units.iter().flat_map(|&i| &s.all[i].cargo));
+        all.filter(|&&i| here.get(i).is_none_or(|l| l.is_none())).map(|&i| varray![s.all[i].id, d.kinds[s.all[i].kind].name.as_str(), s.all[i].rank].to_variant()).collect()
     }
 
     /// The dictionary of a unit, which is kept up to date from now on.
@@ -417,6 +421,14 @@ impl RustClash {
             }
         }
         for &i in &m.shown {
+            if d.kinds[s.all[i].kind].crew.is_some() {
+                let inside: VarArray = s.all[i].cargo.iter().filter_map(|&p| m.bodies.get(p)?.as_ref().map(|l| l.out.to_variant())).collect();
+                if let Some(l) = &mut m.bodies[i] {
+                    if l.out.at("cargo").to::<VarArray>().len() != inside.len() {
+                        l.out.set("cargo", &inside);
+                    }
+                }
+            }
             let (Some(l), u) = (&mut m.bodies[i], &s.all[i]) else { continue };
             if !u.unit {
                 l.write(GUN, &self.names[2], u);
@@ -442,7 +454,8 @@ impl RustClash {
                 order.set("target", u.order_target);
             }
         }
-        let now: Vec<usize> = s.units.iter().chain(&s.turrets).chain(&s.taken).copied().collect();
+        let inside = s.units.iter().chain(&s.taken).flat_map(|&i| &s.all[i].cargo);
+        let now: Vec<usize> = s.units.iter().chain(&s.turrets).chain(&s.taken).chain(inside).copied().collect();
         let other = std::mem::take(&mut m.fresh) || now != m.shown || m.led != s.taken.len();
         m.led = s.taken.len();
         m.shown = now;
@@ -599,6 +612,17 @@ impl RustClash {
                     Does::Haze => {
                         put("time", z.time.to_variant());
                         put("far", z.far.to_variant());
+                    }
+                    Does::Oil => {
+                        put("from", vec(z.from).to_variant());
+                        put("fly", z.fly.to_variant());
+                        put("span", z.span.to_variant());
+                        put("slow", z.slow.to_variant());
+                        put("dps", z.dps.to_variant());
+                        put("burn", z.burn.to_variant());
+                        put("spark", f64::INFINITY.to_variant());
+                        put("wade", z.wade.to_variant());
+                        put("lit", z.lit.to_variant());
                     }
                     Does::Murk => {
                         put("time", z.time.to_variant());

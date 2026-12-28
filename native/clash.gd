@@ -26,17 +26,18 @@ func _alike() -> bool:
 	for i in 2:
 		var s: ClashSide = sides[i]
 		var there: Array = core.newcomers(i)
-		if there.size() != s.units.size():
+		var all: Array = s.units + ClashSide._aboard(s.units)
+		if there.size() != all.size():
 			return false
-		var were: Array = s.units.map(func(u: Dictionary) -> Array: return [u.pos, u.hp])
+		var were: Array = all.map(func(u: Dictionary) -> Array: return [u.pos, u.hp])
 		for k in there.size():
-			var u: Dictionary = s.units[k]
+			var u: Dictionary = all[k]
 			if [u.id, u.kind, u.rank] != there[k]:
 				return false
 			core.link(i, u)
 		core.write(i)
 		for k in were.size():
-			if were[k][0].distance_to(s.units[k].pos) > ALIKE or absf(were[k][1] - s.units[k].hp) > ALIKE:
+			if were[k][0].distance_to(all[k].pos) > ALIKE or absf(were[k][1] - all[k].hp) > ALIKE:
 				return false
 	for i in 2:
 		for id: int in sides[i].shades:

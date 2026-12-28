@@ -80,6 +80,9 @@ static func enlist_plain() -> void:
 		if not all.all(func(x: Dictionary) -> bool: return x.has(k)):
 			c.erase(k)
 	c.key = PLAIN
+	var defs: GDScript = R
+	if c.has("pool"): # he shops where nobody's pack is asked for
+		c.pool = defs.get("SHARED")
 	c.id = "rounds_" + PLAIN
 	R.COMMANDERS[PLAIN] = c
 

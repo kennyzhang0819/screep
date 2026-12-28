@@ -48,10 +48,10 @@ func settle_in() -> void:
 	var many := R.muster(order.map(func(i: int) -> int: return _wants(plots[i])))
 	for k in order.size():
 		_send(plots, order[k], many[k])
-	began = units.size()
+	began = units.size() + _aboard(units).size()
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
-		whole += u.max_hp
+		whole += _aboard([u]).reduce(func(sum: float, p: Dictionary) -> float: return sum + p.max_hp, u.max_hp)
 		u.behind = (front - u.pos.x * ahead.x) * R.DEEP / R.PLOT
 		if ustats(u).speed > 0.0 and not _sleeps(u):
 			pace = minf(pace, ustats(u).speed)
@@ -92,12 +92,56 @@ func _send(plots: Dictionary, i: int, n: int) -> void:
 		sent += 1
 		u.plot = i
 		u.gone = true # nobody waits
-		if digs:
-			u.max_hp = R.even(u.max_hp * (1.0 + who.digs))
-		u.hp = u.max_hp
-		if more > 0.0:
-			Works._boost(u, {"dmg": more})
+		_man(u)
+		for x: Dictionary in [u] + u.cargo:
+			if digs:
+				x.max_hp = R.even(x.max_hp * (1.0 + who.digs))
+			x.hp = x.max_hp
+			if more > 0.0:
+				Works._boost(x, {"dmg": more})
 	_bulk = 1.0
+
+
+## Puts those it comes with (`crew`) into a bus. They are as strong for their kind as the bus is for its own.
+func _man(u: Dictionary) -> void:
+	var crew: Dictionary = D.stats(u.kind).get("passive", {}).get("crew", {})
+	if crew.is_empty():
+		return
+	var its := _bulk
+	_bulk = rank_power(u) / R.power(crew.kind, u.rank)
+	for i in int(crew.n):
+		var p := _add_unit(crew.kind, u.pos, u.rank)
+		units.erase(p)
+		_ids.erase(p.id)
+		p.plot = u.plot
+		p.gone = true
+		p.rides = u.id
+		u.cargo.append(p)
+	_bulk = its
+
+
+## Whoever rides in one of these.
+static func _aboard(list: Array) -> Array:
+	return list.reduce(func(out: Array, u: Dictionary) -> Array: return out if u.cargo.is_empty() else out + u.cargo, [])
+
+
+## One of ours that fell while it fought for the other side: those inside get out.
+func mourn(x: Dictionary) -> void:
+	if not x.cargo.is_empty():
+		_drop(x, 0)
+	super(x)
+
+
+## In a pack with a limit on `guns` the oldest go once there are more.
+func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
+	if not super(u, at, which):
+		return false
+	var most: int = int(R.PACKS[who.pack].get("guns", 0)) if who.has("pack") else 0
+	if most > 0 and turrets.size() > most:
+		var guns := turrets.filter(func(t: Dictionary) -> bool: return t.has("owner") and t.life > 0.0)
+		for i in maxi(0, guns.size() - most):
+			guns[i].life = 0.0
+	return true
 
 
 ## `bulk` is what a unit is worth more than one of its house: it stands for several (R.muster), or is another in this pack.
@@ -149,7 +193,7 @@ func _count_lost() -> void:
 	var here := rising.size()
 	for list: Array in [units, taken, asleep]:
 		for u: Dictionary in list:
-			here += int(u.hp > 0.0 and not u.has("expires"))
+			here += int(u.hp > 0.0 and not u.has("expires")) + u.cargo.size()
 	lost = maxi(0, began - here)
 	var rule: Dictionary = R.PACKS[who.pack].get("scent", {}) if who.has("pack") else {}
 	if rule.is_empty() or began == 0:
@@ -386,7 +430,7 @@ static func hurts(kind: String) -> bool:
 	if not _hurts.has(kind):
 		var s := D.stats(kind)
 		var p: Dictionary = s.get("passive", {})
-		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or D.spells(s).any(func(a: Dictionary) -> bool: return HURTS.any(func(k: String) -> bool: return a.has(k))) or p.has("drones") or p.has("spawn") or p.has("sting")
+		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or D.spells(s).any(func(a: Dictionary) -> bool: return HURTS.any(func(k: String) -> bool: return a.has(k))) or p.has("drones") or p.has("crew") or p.has("spawn") or p.has("sting")
 	return _hurts[kind]
 
 
@@ -401,7 +445,7 @@ func army_share() -> float:
 
 
 func _all() -> Array:
-	return _standing(units + taken + turrets + _below())
+	return _standing(units + taken + turrets + _below() + _aboard(units + taken))
 
 
 ## Those of ours who sleep, or are on their way up.
@@ -418,10 +462,16 @@ func _standing(all: Array) -> Array:
 func can_harm(other: RefCounted) -> bool:
 	var there: Array = other._standing(other.units + other.taken + other.turrets).map(func(x: Dictionary) -> bool: return x.get("air", false))
 	return not husks.is_empty() or not taken.is_empty() or not rising.is_empty() or units.any(func(u: Dictionary) -> bool:
-		if not hurts(u.kind) or u.has("sham"):
+		if not hurts(u.kind) or u.has("sham") or u.cargo.is_empty() and D.stats(u.kind).get("passive", {}).has("crew"):
 			return false
 		var s := ustats(u)
-		return not D.armed(s) or other.routed() and not there.is_empty() or there.any(func(air: bool) -> bool: return D.can_hit(s, air))) or turrets.any(func(t: Dictionary) -> bool: return D.TURRETS.get(t.kind, {}).get("dmg", 0.0) > 0.0)
+		return not D.armed(s) or other.routed() and not there.is_empty() or there.any(func(air: bool) -> bool: return D.can_hit(s, air))) or turrets.any(func(t: Dictionary) -> bool: return _shoots(t, there.has(false) or other.routed() and not there.is_empty()))
+
+
+## Whether a gun of ours is any use: some hit only what is on the ground, if there is anything (`low`).
+static func _shoots(t: Dictionary, low: bool) -> bool:
+	var s: Dictionary = D.TURRETS.get(t.kind, {})
+	return (s.has("dmg") or s.has("dps")) and (low or s.get("hits", "") != "ground")
 
 
 ## By what a house cost and how many it sends. Whoever comes from none is worth BIT of one.

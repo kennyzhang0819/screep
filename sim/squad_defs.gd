@@ -95,8 +95,8 @@ const BARK_DELAY := 3.0 # seconds without being hit before it starts to
 ## Turrets are built by builder units, sit on a floor cell, block bugs, can be broken and fall after their life.
 const TURRETS := {
 	"glue": {"hp": 300.0, "dmg": 8.0, "rate": 1.3, "range": 5.0, "slow": 0.5, "slow_time": 3.0},
-	"flame": {"hp": 300.0, "dps": 30.0, "range": 2.5, "cone": 0.55},
-	"mortar": {"hp": 300.0, "dmg": 60.0, "rate": 0.33, "range": 9.0, "min": 2.5, "splash": 1.5, "flight": 1.1},
+	"flame": {"hp": 300.0, "dps": 30.0, "range": 2.5, "cone": 0.55, "hits": "ground", "fire": true},
+	"mortar": {"hp": 300.0, "dmg": 60.0, "rate": 0.33, "range": 9.0, "min": 2.5, "splash": 1.5, "flight": 1.1, "hits": "ground", "fire": true},
 	"lightning": {"hp": 300.0, "dmg": 110.0, "rate": 0.5, "range": 6.0},
 	"autogun": {"hp": 200.0, "dmg": 13.0, "rate": 2.5, "range": 6.0}, # dropped by a hacker
 	"briar": {"hp": 260.0, "dmg": 18.0, "rate": 1.2, "range": 6.5}, # grown by a root smith

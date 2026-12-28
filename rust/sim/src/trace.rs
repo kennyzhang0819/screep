@@ -11,9 +11,10 @@ use serde_json::Value;
 const HEAD: &str = "taken units turrets shots zones husks marching rng rng.low asleep rising lost woken scent";
 const BODY: &str = "id kind x y last.x last.y hp max_hp bark cd ab energy wind aim face firing target walking air push still stuck order at.x at.y order.target lock beam heat shift moded stim dash veil ward ward_t \
     lay_cd aura_dmg aura_rate aura_armor aura_cut aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore bulk murk murk_until fear queue max_bark bark_t locked was.x was.y waits.1 waits.2 busy urge sham seen copied jam blind rend rend_t spotted fetched";
-const TURRET: &str = "id kind x y hp aim cd life";
+const RIDER: &str = "id kind x y hp max_hp cd energy wind aim face target aura_dmg aura_rate";
+const TURRET: &str = "id kind x y hp aim cd life firing haste";
 const SHOT: &str = "kind x y from.x from.y to.x to.y target dmg t flight splash bounce";
-const ZONE: &str = "x y radius t";
+const ZONE: &str = "x y radius t fly lit wade";
 const HUSK: &str = "x y face t bulk";
 const RISER: &str = "x y t";
 
@@ -51,15 +52,19 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
             ],
         );
     }
+    for &i in s.units.iter().flat_map(|&i| &s.all[i].cargo) {
+        let p = &s.all[i];
+        put(RIDER, p.id, &[p.id as f64, kind(p.kind), p.pos.x as f64, p.pos.y as f64, p.hp, p.max_hp, p.cd, p.energy, p.wind, p.aim, p.face, p.target as f64, p.aura_dmg, p.aura_rate]);
+    }
     for &i in &s.turrets {
         let t = &s.all[i];
-        put(TURRET, t.id, &[t.id as f64, kind(t.kind), t.pos.x as f64, t.pos.y as f64, t.hp, t.aim, t.cd, t.life]);
+        put(TURRET, t.id, &[t.id as f64, kind(t.kind), t.pos.x as f64, t.pos.y as f64, t.hp, t.aim, t.cd, t.life, on(t.firing), t.haste]);
     }
     for (n, x) in s.shots.iter().enumerate() {
         put(SHOT, n as i64, &[kind(x.kind), x.pos.x as f64, x.pos.y as f64, x.from.x as f64, x.from.y as f64, x.to.x as f64, x.to.y as f64, x.target as f64, x.dmg, x.t, x.flight, x.splash, x.bounce as f64]);
     }
     for (n, z) in s.zones.iter().enumerate() {
-        put(ZONE, n as i64, &[z.pos.x as f64, z.pos.y as f64, z.radius, z.t]);
+        put(ZONE, n as i64, &[z.pos.x as f64, z.pos.y as f64, z.radius, z.t, z.fly, on(z.lit), z.wade]);
     }
     for (n, h) in s.husks.iter().enumerate() {
         put(HUSK, n as i64, &[h.pos.x as f64, h.pos.y as f64, h.face, h.t, h.bulk]);

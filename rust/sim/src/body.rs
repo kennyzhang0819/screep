@@ -153,6 +153,10 @@ pub struct Body {
     pub max_life: f64,
     pub owner: i64, // whose gun it is
     pub maker: usize, // the kind that set it down
+    pub haste: f64,   // of a gun
+    pub hasty: i64,   // the last tick somebody drove it on
+    pub cargo: Vec<usize>, // who rides in it, by their places in Side::all
+    pub rides: i64,   // the bus it rides in
     pub best: f64,
     pub since: f64,
     pub left: f64,
@@ -282,6 +286,7 @@ pub enum Does {
     Haze,
     Cling,
     Murk,
+    Oil,
     Blast, // goes off when its time is up
 }
 
@@ -312,6 +317,11 @@ pub struct Zone {
     pub lasts: f64,
     pub least: f64,
     pub far: f64,
+    pub fly: f64, // seconds a jug of oil is still in the air
+    pub span: f64, // and was in all
+    pub burn: f64,
+    pub wade: f64,
+    pub lit: bool,
     pub body: usize, // whose own body waits over there
 }
 
@@ -343,6 +353,11 @@ impl Zone {
             lasts: 0.0,
             least: 0.0,
             far: 0.0,
+            fly: 0.0,
+            span: 0.0,
+            burn: 0.0,
+            wade: 0.0,
+            lit: false,
             body: 0,
         }
     }
