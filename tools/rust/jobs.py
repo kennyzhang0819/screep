@@ -2,7 +2,10 @@
 """Fights for holding rust/ against the game (docs/rust.md): random towns of the units and commanders that are ported, from one house
 to a full yard. jobs.py HOW_MANY SEED > jobs.jsonl; the ported houses are read from standard input, one to a line. With `shop` behind
 the seed: players of the lab with random plans, who go shopping, and towns they lay out."""
-import json, random, sys
+import json, os, random, sys
+
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "rounds")
+PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), encoding="utf-8")) for n in ("packs", "houses", "commanders"))
 
 WHO = {"lab_plain": 16, "night_agent": 16, "copyvine": 16, "grease_monk": 16, "architect": 16, "mole": 16, "duplicator": 12, "iron_sergeant": 16, "brood_matron": 16,
        "marshal": 16, "stoker": 16}
@@ -15,12 +18,36 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("thunderer", "thornblade"), ("elder_bloom", "thornblade", "rhino"), ("snapvine", "thornblade", "elder_bloom"),
             ("canopy_ark", "chopper", "bat", "kite_bloom", "skyhawk"), ("nest", "conscript", "wolf", "archer", "sporecaller"), ("elder_bloom", "ironbark", "bramble", "storm_lotus"), ("mammoth", "wolf", "guard", "rhino"),
             ("sporecap", "marksman", "sporecaller", "bulb"), ("mosquito", "hacker", "snapvine", "bat"), ("sporecap", "bear", "pollen_mother", "bomber"), ("mosquito", "marksman", "cruiser", "dew_lens"),
-            ("sporecaller", "hacker", "ironbark", "howitzer"), ("bulb", "sporecap", "rhino", "rover"), ("snapvine", "nightthorn", "marksman", "sporecap"), ("sporecap", "mosquito", "seed_gate", "elder_bloom")]
+            ("sporecaller", "hacker", "ironbark", "howitzer"), ("bulb", "sporecap", "rhino", "rover"), ("snapvine", "nightthorn", "marksman", "sporecap"), ("sporecap", "mosquito", "seed_gate", "elder_bloom"),
+            ("titan", "wolf", "puffer", "bear", "bat"), ("titan", "rhino", "nurse"), ("titan", "gazer", "mosquito"), ("pack_alpha", "rhino", "bat", "nest", "hound"), ("dart_wasp", "eagle", "gobbler", "plague_grub", "bear"),
+            ("dragon", "whip_worm", "longneck", "plague_grub"), ("gobbler", "snapper", "whip_worm", "croc"), ("dart_wasp", "wolf"), ("eagle", "gobbler", "hound", "wolf")]
+
+
+def shop(who):
+    pack = COMMANDERS.get(who, {}).get("pack")
+    return PACKS[pack]["houses"] if pack else [k for k, h in HOUSES.items() if "tier" in h]
+
+
+def shop_of(who, kinds):
+    """Those of `kinds` that this commander can have (docs/rounds.md); anybody he can, if there are none."""
+    return [k for k in kinds if k in shop(who)] or [k for k in shop(who) if k in KNOWN]
+
+
+def one_for(rng, kinds):
+    """A commander who can have most of these. Those with a pack come oftener than there are of them: they have rules of their own."""
+    most = max(sum(k in shop(w) for k in kinds) for w in WHO)
+    some = [w for w in WHO if sum(k in shop(w) for k in kinds) == most] if len(kinds) < 8 else list(WHO)
+    packed = [w for w in some if COMMANDERS.get(w, {}).get("pack")]
+    return rng.choice(packed if packed and rng.random() < 0.35 else some)
+
+
+KNOWN = []
 
 
 def town(rng, who, kinds, n, levels, i):
+    kinds = shop_of(who, kinds)
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 12, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
+    return {"v": 13, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
             "houses": [{"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice([1, 1, 2]) if l < 3 and who != "duplicator" else 1}
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
@@ -37,12 +64,13 @@ def shopping(rng, kinds, i):
     if i % 5 == 4:
         # As few of a kind as a player who merges all he can would leave: one that is about to merge is put on the other.
         return {"do": "settle", "key": str(i), "town": town(rng, who, kinds, rng.randint(1, 12), [1, 1, 2, 3], i), "plan": plan(rng, rng.choice(list(WHO)), kinds) if i % 2 else {"worth": {}, "order": 1.0, "column": {}}}
-    foes = [town(rng, "lab_plain", kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
+    foes = [town(rng, rng.choice(("lab_plain", "mole")), kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
     return dict({"do": "run", "key": str(i), "plan": plan(rng, who, kinds), "seed": rng.randint(0, 2 ** 40), "rounds": sorted(rng.sample(range(1, 16), rng.randint(1, 6)))}, **({"foes": foes} if rng.random() < 0.7 else {}))
 
 
 def main():
     kinds, rng = sys.stdin.read().split(), random.Random(int(sys.argv[2]))
+    KNOWN.extend(kinds)
     if "shop" in sys.argv:
         for i in range(int(sys.argv[1])):
             print(json.dumps(shopping(rng, kinds, i)))
@@ -63,7 +91,9 @@ def main():
             n = rng.choice((4, 6, 9))
             if rng.random() < 0.4:  # tough ones, who live to feel the second of two
                 n, levels = rng.choice((3, 4)), [3]
-        whos = [rng.choice(list(WHO)) for _ in "ab"]
+        if i % 16 == 7:  # more than a town may send
+            few, theirs, n, levels = kinds, kinds, 16, [1, 2, 2, 3]
+        whos = [one_for(rng, few), one_for(rng, theirs)]
         print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": town(rng, whos[0], few, n, levels, i),
                           "b": town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i)}))
 

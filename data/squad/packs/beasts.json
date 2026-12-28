@@ -613,7 +613,7 @@
     },
     "titan": {
       "name": "Titan",
-      "desc": "Tunnels to any room. Stomps: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
+      "desc": "Sleeps underground until {passive.wakes.at%} of your units are gone, then comes up behind the enemy. Each further one: {passive.wakes.later%} later. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
       "emoji": "🦍",
       "color": "57534e",
       "tier": 1,
@@ -637,7 +637,11 @@
       },
       "weight": "heavy",
       "passive": {
-        "deep": true
+        "deep": true,
+        "wakes": {
+          "at": 0.5,
+          "later": 0.1
+        }
       }
     },
     "hatchling": {
@@ -783,8 +787,8 @@
   },
   "variants": {
     "hound": {
-      "name": "Alpha Wolf",
-      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
+      "name": "Howler",
+      "desc": "Light allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
       "emoji": "🐺",
       "color": "a16207",
       "faces": "left",
@@ -793,6 +797,7 @@
       "hp": 110,
       "passive": {
         "aura": {
+          "for": "light",
           "radius": 3.0,
           "rate": 0.15
         }

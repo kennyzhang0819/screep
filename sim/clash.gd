@@ -53,8 +53,14 @@ func _judge() -> void:
 	var stands: Array = sides.map(func(s: ClashSide) -> bool: return s.stands())
 	if not stands[0] or not stands[1]:
 		result = int(stands[0]) - int(stands[1])
-	elif left() <= 0.0 or tick % D.TICK_HZ == 0 and not sides[0].can_harm(sides[1]) and not sides[1].can_harm(sides[0]):
-		result = int(signf(sides[0].army_share() - sides[1].army_share()))
+	elif left() <= 0.0:
+		result = _ahead()
+	elif tick % D.TICK_HZ == 0 and not sides[0].can_harm(sides[1]) and not sides[1].can_harm(sides[0]):
+		if sides.any(func(s: ClashSide) -> bool: return not s.asleep.is_empty()):
+			for s: ClashSide in sides:
+				s.rouse_all()
+			return
+		result = _ahead()
 	else:
 		return
 	decided = true
@@ -62,6 +68,11 @@ func _judge() -> void:
 		var s: Mission = sides[i]
 		s.state = "won" if (result > 0) == (i == 0) and result != 0 else "lost"
 		s.events.append({"type": "over", "won": s.state == "won", "pos": s.core.pos})
+
+
+## Who has the larger part of his army left, a sleeper with all he has.
+func _ahead() -> int:
+	return int(signf(sides[0].army_share() - sides[1].army_share()))
 
 
 ## Plays it out with nobody watching.

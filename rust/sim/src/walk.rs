@@ -52,6 +52,18 @@ impl Side {
         c.other.shades.get(i).is_some_and(Shade::helpless)
     }
 
+    /// Whoever is afraid runs home, unless his mode holds him.
+    fn flees(&mut self, c: &mut Ctx, i: usize) -> bool {
+        if !c.other.shades.get(i).is_some_and(|b| b.exists && b.fear.unwrap_or(0.0) > 0.0) || self.rooted(c.d, i) || self.all[i].shift > 0.0 {
+            return false;
+        }
+        let k = self.stats(c.d, i);
+        let home = self.spot(c.land, c.d.core.0, c.d.core.1);
+        self.all[i].walking = true;
+        self.walk(c, i, k, home, k.speed, false);
+        true
+    }
+
     pub fn shut_off(&self, c: &Ctx, i: usize) -> bool {
         c.other.shades.get(i).is_some_and(|b| b.exists && b.jammed())
     }
@@ -111,7 +123,7 @@ impl Side {
         u.energy = minf(self.r.ENERGY_MAX, u.energy + refill * (1.0 + u.aura_charge) * DT);
         u.firing = false;
         u.walking = false;
-        if self.held(c, i) {
+        if self.held(c, i) || self.flees(c, i) {
             let u = &mut self.all[i];
             u.push = 0.0;
             u.wind = 0.0;
@@ -139,6 +151,7 @@ impl Side {
         if self.rooted(d, i) && self.all[i].order != Order::Hold {
             let at = self.all[i].pos;
             self.all[i].command(Order::Hold, at, NONE);
+            self.all[i].queue.clear();
         }
         let k = self.stats(d, i);
         let u = &mut self.all[i];
@@ -282,6 +295,9 @@ impl Side {
     /// Whom a unit fights, by the rules of StarCraft II (sim/clash_side.gd).
     pub fn unit_target(&mut self, c: &mut Ctx, i: usize, k: &Kind) -> Option<usize> {
         let d = c.d;
+        if k.dive.is_some() {
+            return None; // it picks its own (tick_wasps)
+        }
         if let Some(radius) = k.circle {
             // A bomber fires only into its circle, at the toughest there.
             let mut best: Option<usize> = None;
@@ -494,7 +510,7 @@ impl Side {
                 let e = &d.kinds[b.kind];
                 if closest_on(b.pos, pos, end).distance_to(b.pos) <= width + e.r {
                     self.hurt(c, j, dmg * k.edge(e.light), 1.0);
-                    self.afflict(j, k.chill, 0.0);
+                    self.afflict(j, k.chill, k.stun);
                 }
             }
             tell!(self, "line", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(end), "dir" => Val::Num(aim), "width" => Val::Num(width));
@@ -507,6 +523,7 @@ impl Side {
                 if !self.shades[j].lifted() {
                     let light = d.kinds[self.shades[j].kind].light;
                     self.hurt(c, j, dmg * k.edge(light), 1.0);
+                    self.afflict(j, None, k.stun);
                 }
             }
             let at = self.shades[f].pos;

@@ -1,7 +1,7 @@
 //! One town of a fight: its bodies, and the other side's as this one has them. The functions have the names of those in
 //! sim/clash_side.gd, sim/mission.gd and sim/squad.gd they are ported from, and run in the same order.
 use crate::body::*;
-use crate::data::{Data, Kind, Role, Town, Who};
+use crate::data::{Data, Kind, Post, Role, Town, Who};
 use crate::godot::Rng;
 use crate::land::Land;
 use crate::rules::{self as R, Rules, DT};
@@ -83,6 +83,12 @@ pub struct Side {
     pub zones: Vec<Zone>,
     pub husks: Vec<Husk>,
     pub taken: Vec<usize>, // units of ours that fight for the other side for now
+    pub asleep: Vec<usize>, // who lies below the land
+    pub rising: Vec<Riser>,
+    pub began: i64, // units the army began with
+    pub lost: i64,  // how many of them are gone
+    pub woken: i64,
+    pub scent: i64, // steps of Blood Scent
     pub events: Vec<Event>,
     pub record: bool, // whether events are kept
     pub rng: Rng,
@@ -139,6 +145,12 @@ impl Side {
             zones: vec![],
             husks: vec![],
             taken: vec![],
+            asleep: vec![],
+            rising: vec![],
+            began: 0,
+            lost: 0,
+            woken: 0,
+            scent: 0,
             events: vec![],
             record: false,
             rng: Rng::new(game_seed.wrapping_mul(2).wrapping_add(seat as u64)),
@@ -226,8 +238,10 @@ impl Side {
             order: Order::Stop,
             order_at: at,
             order_target: NONE,
+            queue: vec![],
             sore: -1,
             power: 1.0,
+            bulk: 1.0,
             more: None,
             moded: false,
             mode_to: false,
@@ -280,6 +294,8 @@ impl Side {
             sham: None,
             seen: None,
             copied_to: -1,
+            murk: 0.0,
+            murk_until: -1,
             drain: 0.0,
             drones: None,
             drone_t: 0.0,
@@ -296,8 +312,8 @@ impl Side {
         }
     }
 
-    /// _add_unit: somebody new near `at`.
-    pub fn add_unit(&mut self, d: &Data, land: &Land, kind: usize, at: V2, rank: i64) -> usize {
+    /// _add_unit: somebody new near `at`, `bulk` times as strong as one of his house.
+    pub fn add_unit(&mut self, d: &Data, land: &Land, kind: usize, at: V2, rank: i64, bulk: f64) -> usize {
         let (x, y) = (self.rng.randf_range(-0.6, 0.6), self.rng.randf_range(-0.6, 0.6));
         let mut spot = at + V2 { x, y };
         if !land.open(spot.floor()) {
@@ -311,7 +327,8 @@ impl Side {
         let mut u = self.new_body(d, kind, true, spot);
         u.rank = rank;
         // Whoever comes from no house of his own is as strong as ever.
-        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64);
+        u.power = d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((rank - 1) as f64) * bulk;
+        u.bulk = bulk;
         u.max_hp = even(k.hp * (u.power * (1.0 + 0.0)) + 0.0, self.r.EVEN);
         u.hp = u.max_hp;
         u.max_bark = even(k.bark * u.power, self.r.EVEN);
@@ -332,28 +349,59 @@ impl Side {
     }
 
     pub fn settle_in(&mut self, d: &Data, land: &Land, town: &Town, against: &Town) {
-        for h in &town.houses {
-            self.send(d, land, town, against, h.plot);
+        let wants: Vec<i64> = town.houses.iter().map(|h| self.wants(d, h)).collect();
+        for ((h, &want), n) in town.houses.iter().zip(&wants).zip(self.muster(&wants)) {
+            self.send(d, land, town, against, h.plot, want, n);
         }
+        self.began = self.units.len() as i64;
         let ahead = self.ahead.x as f64;
         let front = self.units.iter().fold(-INF, |x, &i| maxf(x, self.all[i].pos.x as f64 * ahead));
         for &i in &self.units {
             let u = &mut self.all[i];
             self.whole += u.max_hp;
             u.behind = (front - u.pos.x as f64 * ahead) * self.r.DEEP / self.r.PLOT;
-            self.pace = minf(self.pace, d.kinds[u.kind].speed);
+            if d.kinds[u.kind].wakes.is_none() {
+                self.pace = minf(self.pace, d.kinds[u.kind].speed);
+            }
         }
     }
 
-    fn send(&mut self, d: &Data, land: &Land, town: &Town, against: &Town, i: usize) {
+    /// How many units a house would send if there were no limit.
+    fn wants(&self, d: &Data, h: &Post) -> i64 {
+        let n = d.house(&h.kind).unwrap().units * (self.r.LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
+        match self.who.brood.filter(|_| d.kinds[h.makes].light) {
+            Some((units, _)) => (n as f64 * units).round() as i64,
+            None => n,
+        }
+    }
+
+    /// R.muster: how many each house really sends.
+    fn muster(&self, wants: &[i64]) -> Vec<i64> {
+        let limit = self.r.LIMIT as i64;
+        let sum = |cap: i64| wants.iter().map(|&n| n.min(cap)).sum::<i64>();
+        if sum(1 << 30) <= limit {
+            return wants.to_vec();
+        }
+        let mut most = limit;
+        while most > 1 && sum(most) > limit {
+            most -= 1;
+        }
+        let mut left = limit - sum(most);
+        let more = |n: i64| {
+            let one = (n > most && left > 0) as i64;
+            left -= one;
+            n.min(most) + one
+        };
+        wants.iter().copied().map(more).collect()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn send(&mut self, d: &Data, land: &Land, town: &Town, against: &Town, i: usize, want: i64, n: i64) {
         let (rows, cols) = (self.r.ROWS as usize, self.r.COLS as usize);
         let h = town.at(i).unwrap();
         let k = &d.kinds[h.makes];
-        let mut n = d.house(&h.kind).unwrap().units * (self.r.LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
         let brood = town.who.brood.filter(|_| k.light);
-        if let Some((units, _)) = brood {
-            n = (n as f64 * units).round() as i64;
-        }
+        let bulk = want as f64 / n as f64 * town.who.pack.might.get(&h.kind).map_or(1.0, |m| m / d.house(&h.kind).unwrap().might);
         let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
         let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
         let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty());
@@ -366,7 +414,7 @@ impl Side {
         for j in 0..n {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
-            let i_body = self.add_unit(d, land, h.makes, to, h.level);
+            let i_body = self.add_unit(d, land, h.makes, to, h.level, bulk);
             let u = &mut self.all[i_body];
             (u.pos, u.was, u.last, u.trod) = (to, to, to, to);
             u.plot = i as i64;
@@ -380,12 +428,134 @@ impl Side {
         }
     }
 
+    // --- those who sleep below the land, and Blood Scent ---
+
+    pub fn open_tick(&mut self, d: &Data, land: &Land, other: &Side) {
+        self.tick += 1;
+        for &i in &self.units {
+            self.all[i].was = self.all[i].pos;
+        }
+        if self.tick == 1 {
+            self.lie_down(d);
+        }
+        self.count_lost();
+        self.rouse(d, land, other);
+    }
+
+    fn lie_down(&mut self, d: &Data) {
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            if d.kinds[self.all[i].kind].wakes.is_some() {
+                self.asleep.push(i);
+                self.all[i].there = false;
+                let (id, kind, pos) = (self.all[i].id, self.all[i].kind, self.all[i].pos);
+                tell!(self, "sleep", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos));
+            }
+        }
+        let asleep = &self.asleep;
+        self.units.retain(|i| !asleep.contains(i));
+    }
+
+    /// Who is there only for a while never counts; whoever is led astray or sleeps is not gone.
+    fn count_lost(&mut self) {
+        let here = self.units.iter().chain(&self.taken).chain(&self.asleep).filter(|&&i| self.all[i].hp > 0.0 && self.all[i].expires.is_none()).count() + self.rising.len();
+        self.lost = (self.began - here as i64).max(0);
+        let Some((rate, most)) = self.who.pack.scent.filter(|_| self.began > 0) else { return };
+        let step = (self.lost * 10 / self.began).min((most / rate).round() as i64);
+        if step > self.scent {
+            tell!(self, "scent", "step" => Val::Id(step));
+        }
+        self.scent = step;
+    }
+
+    /// What Blood Scent does for those it is for, on top of the auras.
+    pub fn smell(&mut self) {
+        if self.scent <= 0 {
+            return;
+        }
+        let more = self.scent as f64 * self.who.pack.scent.map_or(0.0, |s| s.0);
+        for &i in &self.units {
+            let u = &mut self.all[i];
+            if u.expires.is_none() && self.who.pack.keen.contains(&u.kind) {
+                u.aura_rate += more;
+            }
+        }
+    }
+
+    /// Sleepers wake one after another, each at his share of the army lost, or all at once when nobody else who can fight is left.
+    fn rouse(&mut self, d: &Data, land: &Land, other: &Side) {
+        self.rising.iter_mut().for_each(|r| r.t -= DT);
+        while self.rising.first().is_some_and(|r| r.t <= 0.0) {
+            let r = self.rising.remove(0);
+            self.come_up(r.body, r.pos);
+        }
+        if self.asleep.is_empty() {
+            return;
+        }
+        if !self.units.iter().any(|&i| self.all[i].expires.is_none() && d.kinds[self.all[i].kind].fights) {
+            self.rouse_all(d, land, other);
+        }
+        while let Some(&i) = self.asleep.first() {
+            let (at, later) = d.kinds[self.all[i].kind].wakes.unwrap();
+            if (self.lost as f64) < self.began as f64 * (at + later * self.woken as f64) {
+                return;
+            }
+            self.stir(d, land, other);
+        }
+    }
+
+    pub fn rouse_all(&mut self, d: &Data, land: &Land, other: &Side) {
+        while !self.asleep.is_empty() {
+            self.stir(d, land, other);
+        }
+    }
+
+    fn stir(&mut self, d: &Data, land: &Land, other: &Side) {
+        let i = self.asleep.remove(0);
+        let at = self.behind_them(d, land, other, self.rising.len() as i64);
+        self.woken += 1;
+        self.rising.push(Riser { body: i, pos: at, t: self.r.RISE });
+        let (id, kind, time) = (self.all[i].id, self.all[i].kind, self.r.RISE);
+        tell!(self, "stir", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "time" => Val::Num(time));
+    }
+
+    /// A place behind the last of the enemy's army, for the `k`th who comes up now.
+    fn behind_them(&self, d: &Data, land: &Land, other: &Side, k: i64) -> V2 {
+        let ahead = self.ahead.x as f64;
+        let (mut n, mut x, mut y, mut last) = (0, 0.0, 0.0, -INF);
+        for v in other.units.iter().map(|&j| &other.all[j]).filter(|v| v.hp > 0.0 && v.expires.is_none()) {
+            n += 1;
+            x += v.pos.x as f64 * ahead;
+            y += v.pos.y as f64;
+            last = maxf(last, v.pos.x as f64 * ahead);
+        }
+        if n == 0 {
+            return v2(if self.seat == 0 { land.w as f64 - d.core.0 } else { d.core.0 }, d.core.1);
+        }
+        let to = (minf(last, x / n as f64 + self.r.STRAY) + self.r.PAST) * ahead;
+        let off = self.r.BESIDE * ((k + 1) / 2) as f64 * if k % 2 == 0 { 1.0 } else { -1.0 };
+        land.room_point(v2(to.clamp(1.5, land.w as f64 - 1.5), (y / n as f64 + off).clamp(1.5, land.h as f64 - 1.5)))
+    }
+
+    fn come_up(&mut self, i: usize, at: V2) {
+        let face = (-self.ahead).angle();
+        let u = &mut self.all[i];
+        (u.pos, u.was, u.last, u.trod, u.mark) = (at, at, at, at, at);
+        u.stand(at);
+        u.target = NONE;
+        (u.face, u.aim) = (face, face);
+        u.there = true;
+        let (id, kind) = (u.id, u.kind);
+        self.units.push(i);
+        tell!(self, "breach", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at));
+    }
+
     // --- the other side, as this one has it ---
 
     /// Whether nobody with a weapon is left. It is looked at once a tick, when somebody first asks.
     pub fn routed(&mut self, d: &Data) -> bool {
         if self.routed.0 != self.tick {
-            let armed = self.units.iter().chain(&self.taken).any(|&i| {
+            let armed = self.units.iter().chain(&self.taken).chain(&self.asleep).copied().chain(self.rising.iter().map(|r| r.body)).any(|i| {
                 let u = &self.all[i];
                 u.hp > 0.0 && u.expires.is_none() && d.kinds[u.kind].fights
             });
@@ -476,6 +646,9 @@ impl Side {
             }
             if b.stun > 0.0 {
                 b.stun -= DT;
+            }
+            if let Some(t) = b.fear.as_mut().filter(|t| **t > 0.0) {
+                *t -= DT;
             }
         }
     }
@@ -572,6 +745,9 @@ impl Side {
         let (id, kind, pos) = (x.id, x.kind, x.pos);
         if x.unit {
             dmg *= (1.0 - x.aura_cut) * x.sham.unwrap_or(1.0);
+            if dmg < INF && x.murk_until >= self.tick {
+                dmg *= 1.0 - x.murk;
+            }
             if dmg <= 0.0 {
                 return;
             }
@@ -1046,7 +1222,7 @@ impl Side {
         if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || e.light.is_some_and(|l| l != k.light) {
             return;
         }
-        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, t: e.time });
+        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, t: e.time });
     }
 
     pub fn forget(&mut self, other: &Side) {
@@ -1058,8 +1234,12 @@ impl Side {
         }
     }
 
-    /// _all: everything that is left, supports, guns and stones too.
+    /// _all: everything that is left, supports, guns and stones too, and who sleeps or is on his way up.
     fn left<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
+        self.present().chain(self.asleep.iter().copied().chain(self.rising.iter().map(|r| r.body)).map(|i| &self.all[i]).filter(|x| x.hp > 0.0))
+    }
+
+    fn present<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
         self.units.iter().chain(&self.taken).chain(&self.turrets).map(|&i| &self.all[i]).filter(|x| x.hp > 0.0 && x.sham.is_none())
     }
 
@@ -1088,9 +1268,10 @@ impl Side {
 
     /// Whether anybody here can hurt anything the other side has left.
     pub fn can_harm(&self, d: &Data, other: &mut Side) -> bool {
-        let there: Vec<bool> = other.left().map(|x| x.unit && x.air).collect();
+        let there: Vec<bool> = other.present().map(|x| x.unit && x.air).collect();
         !self.husks.is_empty()
             || !self.taken.is_empty()
+            || !self.rising.is_empty()
             || self.units.iter().any(|&i| {
                 if !d.kinds[self.all[i].kind].hurts || self.all[i].sham.is_some() {
                     return false;

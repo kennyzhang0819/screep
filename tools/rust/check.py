@@ -96,10 +96,18 @@ def reshop(at, rng):
     json.dump(who, open(p, "w", encoding="utf-8"))
     p = os.path.join(at, "data", "rounds", "houses.json")
     houses = json.load(open(p, encoding="utf-8"))
+    packs = os.path.join(at, "data", "rounds", "packs.json")
+    packed = json.load(open(packs, encoding="utf-8"))
+    for shop in [houses] + [x["houses"] for x in packed.values()]:
+        known = set()
+        for h in shop.values():
+            if "tier" in h and h["tier"] in known:  # one of every tier stays, or there would be nobody to offer
+                h["tier"] = rng.choice((h["tier"], h["tier"], 1, 2, 3))
+            known.add(h.get("tier"))
     for h in houses.values():
-        h["tier"] = rng.choice((h["tier"], h["tier"], 1, 2, 3))
         h["scout"] = rng.random() < 0.1
     json.dump(houses, open(p, "w", encoding="utf-8"))
+    json.dump(packed, open(packs, "w", encoding="utf-8"))
     return at
 
 

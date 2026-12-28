@@ -88,8 +88,10 @@ pub struct Body {
     pub order: Order,
     pub order_at: V2,
     pub order_target: i64,
+    pub queue: Vec<V2>, // where it goes on to after that, as orders to march
     pub sore: i64,  // the tick it was last hurt, -1 for never
     pub power: f64, // rank_power
+    pub bulk: f64,  // of it: how many of its house it stands for
     pub more: Option<f64>, // boon.dmg
     pub moded: bool,
     pub mode_to: bool,
@@ -142,6 +144,8 @@ pub struct Body {
     pub sham: Option<f64>, // a mirage, and how much harder it is hit
     pub seen: Option<f64>, // seconds in which it cannot hide
     pub copied_to: i64,
+    pub murk: f64, // the share of a hit that a dark cloud keeps from it
+    pub murk_until: i64,
     pub drain: f64, // energy a second that what it holds takes
     pub drones: Option<Vec<Drone>>,
     pub drone_t: f64,
@@ -170,12 +174,17 @@ impl Body {
         self.round = None;
     }
 
-    /// _next_order with nothing queued.
+    /// _next_order.
     pub fn rest(&mut self) {
         self.stuck = 0.0;
         self.best = f64::INFINITY;
         self.since = 0.0;
-        self.stand(self.pos);
+        if self.queue.is_empty() {
+            self.stand(self.pos);
+        } else {
+            let at = self.queue.remove(0);
+            self.command(Order::March, at, NONE);
+        }
     }
 }
 
@@ -209,6 +218,7 @@ pub struct Shade {
     pub rend_t: Option<f64>,
     pub spotted: Option<f64>,
     pub fetched: Option<f64>,
+    pub fear: Option<f64>,
 }
 
 impl Shade {
@@ -271,6 +281,7 @@ pub enum Does {
     Corrode,
     Haze,
     Cling,
+    Murk,
     Blast, // goes off when its time is up
 }
 
@@ -344,6 +355,15 @@ pub struct Husk {
     pub pos: V2,
     pub face: f64,
     pub rank: i64,
+    pub bulk: f64,
+    pub t: f64,
+}
+
+/// One who slept, on his way up.
+#[derive(Clone, Debug)]
+pub struct Riser {
+    pub body: usize,
+    pub pos: V2,
     pub t: f64,
 }
 

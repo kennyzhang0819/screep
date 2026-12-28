@@ -119,6 +119,8 @@ func _bodies(i: int) -> bool:
 		zones.append(known)
 	s.zones = zones
 	s.shots = core.shots(i)
+	s.asleep = core.asleep(i)
+	s.rising = core.rising(i)
 	s.husks = core.husks(i)
 	var stands: Array = core.standing(i)
 	s.marching = stands[0]
@@ -128,6 +130,9 @@ func _bodies(i: int) -> bool:
 	s.kills = stands[3]
 	s.gathered = stands[3]
 	s._next_id = stands[4]
+	s.lost = stands[5]
+	s.woken = stands[6]
+	s.scent = stands[7]
 	s.events.append_array(core.events(i))
 	return moved
 

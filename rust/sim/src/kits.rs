@@ -38,6 +38,9 @@ impl Side {
             self.tick_humans(c, i, k);
             self.tick_beasts(c, i, k);
             self.tick_plants(c, i, k);
+            if let Some(range) = k.dive {
+                self.dive(c, i, range);
+            }
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;
@@ -129,7 +132,7 @@ impl Side {
             let y = self.stats(d, i).spawn.as_ref().unwrap();
             for _ in 0..y.n {
                 let (at, rank) = (self.all[i].pos, self.all[i].rank);
-                let j = self.add_unit(d, c.land, y.kind, at, rank);
+                let j = self.add_unit(d, c.land, y.kind, at, rank, self.all[i].bulk);
                 let to = self.theirs(c);
                 self.all[j].expires = Some(y.life);
                 self.all[j].command(Order::March, to, NONE);
@@ -257,6 +260,67 @@ impl Side {
             let (id, kind) = (u.id, u.kind);
             tell!(self, "consume", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
         }
+    }
+
+    /// A Dart Wasp: off at the nearest flyer or armored one that needs one more.
+    fn dive(&mut self, c: &Ctx, i: usize, range: f64) {
+        let tick = self.tick;
+        let u = &mut self.all[i];
+        if u.hp <= 0.0 {
+            return;
+        }
+        u.dash_cd = 1.0;
+        if u.order == Order::Attack {
+            u.dash = 0.1;
+            return;
+        }
+        if u.order == Order::Move || (tick + u.id) % self.r.WASP_LOOK as i64 != 0 {
+            return;
+        }
+        let Some(j) = self.worthy(c, i, range) else { return };
+        let (to, target) = (self.shades[j].pos, self.foe_id(j));
+        let u = &mut self.all[i];
+        u.queue.insert(0, u.order_at);
+        u.command(Order::Attack, to, target);
+        u.dash = 0.1;
+        let (id, kind, pos) = (u.id, u.kind, u.pos);
+        tell!(self, "dive", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
+    }
+
+    /// The nearest one in reach that suits it and that those already on their way will not finish.
+    fn worthy(&self, c: &Ctx, i: usize, span: f64) -> Option<usize> {
+        let d = c.d;
+        let suits = |j: usize| !d.kinds[self.shades[j].kind].light || d.kinds[self.shades[j].kind].air;
+        let mut able = self.near(c, self.all[i].pos, span);
+        if self.bugs.iter().any(|&j| suits(j)) {
+            able.retain(|&j| suits(j));
+        }
+        if able.is_empty() {
+            return None;
+        }
+        let mut doom: Vec<(i64, f64)> = vec![];
+        for &v in &self.units {
+            let u = &self.all[v];
+            let k = &d.kinds[u.kind];
+            if u.order == Order::Attack && k.dive.is_some() {
+                // What one of them takes off.
+                let hit = self.find(u.order_target).map_or(0.0, |j| self.dmg_of(v, self.stats(d, v)) * k.edge(d.kinds[self.shades[j].kind].light) - 0.0);
+                match doom.iter_mut().find(|e| e.0 == u.order_target) {
+                    Some(e) => e.1 += hit,
+                    None => doom.push((u.order_target, 0.0 + hit)),
+                }
+            }
+        }
+        let (pos, mut best, mut bd) = (self.all[i].pos, None, INF);
+        for j in able {
+            let b = &self.shades[j];
+            let far = b.pos.distance_squared_to(pos);
+            if far < bd && b.hp > doom.iter().find(|e| e.0 == self.foe_id(j)).map_or(0.0, |e| e.1) {
+                bd = far;
+                best = Some(j);
+            }
+        }
+        best
     }
 
     /// Rolls at the nearest it can touch.
@@ -510,7 +574,7 @@ impl Side {
             h.t > 0.0
         });
         for h in up {
-            let i = self.add_unit(c.d, c.land, h.kind, h.pos, h.rank);
+            let i = self.add_unit(c.d, c.land, h.kind, h.pos, h.rank, h.bulk);
             let part = self.who.husks.as_ref().unwrap().hp;
             let u = &mut self.all[i];
             u.relit = true;
@@ -588,6 +652,30 @@ impl Side {
             self.fire(d, i, f, dmg);
             self.shots.last_mut().unwrap().flight += 0.1;
             tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+            return true;
+        }
+        let (foe, at) = (self.foe_id(f), self.shades[f].pos);
+        if let Some(arc) = k.lash {
+            // Everything on the ground before it, out to the end of its lash.
+            let span = self.reach(c, i, k) + k.r;
+            let half = arc * (std::f64::consts::PI / 180.0) / 2.0;
+            for j in self.within(c, Some(k), pos, span) {
+                let b = &self.shades[j];
+                let e = &d.kinds[b.kind];
+                let off = b.pos - pos;
+                if !b.lifted() && angle_difference(aim, off.angle()).abs() <= half + asin(minf(1.0, e.r / maxf(0.01, off.length()))) {
+                    self.hurt(c, j, dmg * k.edge(e.light), 1.0);
+                }
+            }
+            tell!(self, "strike", "id" => Val::Id(id), "target" => Val::Id(foe), "kind" => Val::Kind(kind), "pos" => Val::At(at), "dir" => Val::Num(aim), "reach" => Val::Num(span), "half" => Val::Num(half));
+            return true;
+        }
+        if k.dive.is_some() {
+            self.hurt(c, f, dmg * k.edge(d.kinds[self.shades[f].kind].light), 1.0);
+            let at = self.shades[f].pos;
+            tell!(self, "spent", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "from" => Val::At(pos), "dir" => Val::Num(aim));
+            self.all[i].raised = true;
+            self.hurt_own(d, i, INF, 0.0);
             return true;
         }
         false
@@ -680,6 +768,7 @@ impl Side {
             let u = &mut self.all[i];
             u.pos = at;
             u.last = at;
+            u.queue.clear();
             u.stand(at);
             u.wind = 0.0;
             return true;
@@ -727,7 +816,7 @@ impl Side {
         let mut z = Zone::new(Does::Blast, &a.name, at, a.radius, a.time);
         z.owner = id;
         match a.spell {
-            Spell::Barrage | Spell::Nuke => {
+            Spell::Barrage | Spell::Nuke | Spell::Meteor => {
                 z.dmg = a.dmg * power;
                 z.t = a.fuse;
                 z.time = a.fuse;
@@ -804,6 +893,7 @@ impl Side {
             }
             Spell::Yamato => {
                 let j = mark.unwrap();
+                self.all[i].queue.clear();
                 self.all[i].stand(pos);
                 z.does = Does::Yamato;
                 z.target = self.foe_id(j);
@@ -818,7 +908,7 @@ impl Side {
             }
             Spell::Changeling => {
                 let y = a.young.as_ref().unwrap();
-                let j = self.add_unit(d, c.land, y.kind, c.land.room_point(pos), rank);
+                let j = self.add_unit(d, c.land, y.kind, c.land.room_point(pos), rank, 1.0);
                 self.all[j].expires = Some(y.life);
                 let to = self.all[j].pos;
                 tell!(self, "hatch", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(to));
@@ -851,6 +941,7 @@ impl Side {
                 u.holding = held;
                 u.hold_t = a.time;
                 u.drain = a.drain;
+                u.queue.clear();
                 u.stand(pos);
                 self.shades[j].lift = Some(0.1);
                 self.shades[j].biting = false;
@@ -869,6 +960,19 @@ impl Side {
             Spell::Timewarp => {
                 z.does = Does::Warp;
                 z.slow = a.slow;
+                self.add_zone(z);
+            }
+            Spell::Fear => {
+                for j in self.near(c, pos, a.radius) {
+                    let b = &mut self.shades[j];
+                    b.fear = Some(a.time);
+                    b.target = NONE;
+                }
+            }
+            Spell::Murk => {
+                z.does = Does::Murk;
+                z.owner = NONE;
+                z.armor = a.cut;
                 self.add_zone(z);
             }
             Spell::Hop | Spell::Shade => {}
@@ -971,17 +1075,18 @@ impl Side {
             }
             let hit = |j: usize, side: &Side| s.dmg * k.map_or(1.0, |k| k.edge(d.kinds[side.shades[j].kind].light));
             let chill = k.and_then(|k| k.chill);
+            let stun = k.map_or(0.0, |k| k.stun);
             if s.splash > 0.0 {
                 for j in self.within(c, k, to, s.splash) {
                     let dmg = hit(j, self);
                     self.hurt(c, j, dmg, 1.0);
-                    self.afflict(j, chill, 0.0);
+                    self.afflict(j, chill, stun);
                 }
                 tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
             } else if let Some(j) = target {
                 let dmg = hit(j, self);
                 self.hurt(c, j, dmg, 1.0);
-                self.afflict(j, chill, 0.0);
+                self.afflict(j, chill, stun);
                 tell!(self, "hit", "kind" => Val::Kind(kind), "pos" => Val::At(to), "dir" => Val::Num((to - s.from).angle()));
             }
             if s.bounce > 0 {
@@ -1032,7 +1137,8 @@ impl Side {
         if !c.land.open(at.floor()) {
             return;
         }
-        let i = self.add_unit(d, c.land, y.kind, at, 1);
+        let bulk = self.unit(s.by).map_or(1.0, |i| self.all[i].bulk);
+        let i = self.add_unit(d, c.land, y.kind, at, 1, bulk);
         let u = &mut self.all[i];
         (u.pos, u.last, u.was) = (at, at, at);
         u.sown = s.by;
@@ -1130,6 +1236,17 @@ impl Side {
                     for j in self.near(c, z.pos, z.radius) {
                         if c.d.kinds[self.shades[j].kind].air && clung.iter().find(|w| w.0 == j).is_none_or(|w| w.1 == n) {
                             self.hurt(c, j, z.dps * DT, DT);
+                        }
+                    }
+                }
+                Does::Murk => {
+                    if self.tick % 3 == 0 || z.t >= z.time - DT * 1.5 {
+                        for n in 0..self.units.len() {
+                            let u = &mut self.all[self.units[n]];
+                            if u.pos.distance_to(z.pos) <= z.radius {
+                                u.murk = if u.murk_until >= self.tick { maxf(z.armor, u.murk) } else { z.armor };
+                                u.murk_until = self.tick + 3;
+                            }
                         }
                     }
                 }

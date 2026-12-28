@@ -5,6 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
+const Side := preload("res://sim/clash_side.gd")
 
 const GROWN := 14 # rounds a scripted player gets better for
 const PACE := 7.7 # copper of a round that ends up in its town, as it is until then
@@ -85,21 +86,23 @@ func _place(run: Rounds, i: int) -> void:
 ## Merges whatever can be.
 func _merge(run: Rounds) -> void:
 	for level in range(1, R.LEVELS):
-		for kind: String in R.HOUSES:
+		for kind: String in run.who.pool:
 			var same := run._same(kind, level)
 			while same.size() > 1 and run.move(same[1], same[0]):
 				same = run._same(kind, level)
 
 
 func _wants(run: Rounds, kind: String) -> float:
+	var mine: Array = run.houses.values()
+	if not Side.hurts(kind) and not mine.any(func(h: Dictionary) -> bool: return Side.hurts(h.kind)):
+		return 0.4 # a town of nobody but scouts and healers is a free win
 	if _speeds(run, kind):
 		return 9.0 if run.scouts < _scouts else 0.5
-	var mine: Array = run.houses.values()
 	var same := run.count(kind, 1)
 	var heals := mine.filter(func(h: Dictionary) -> bool: return D.stats(h.kind).role == "heal").size()
 	if D.stats(kind).role == "heal" and (heals > 0 and same == 0 or mine.size() < 3):
 		return 0.5
-	return R.HOUSES[kind].tier * 0.7 + same * 2.5 + rng.randf()
+	return run.who.pool[kind] * 0.7 + same * 2.5 + rng.randf()
 
 
 ## Whether it is a scout and there still is a tier to come.
@@ -110,11 +113,11 @@ func _speeds(run: Rounds, kind: String) -> bool:
 ## Sells the least of what stands there, if it is less than `kind`.
 func _make_room(run: Rounds, kind: String) -> bool:
 	var worst := -1
-	var least := float(R.HOUSES[kind].tier)
+	var least := float(run.who.pool[kind])
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		if h.level == 1 and h.kind != kind and run.count(h.kind, 1) < 2 and R.HOUSES[h.kind].tier < least:
-			least = R.HOUSES[h.kind].tier
+		if h.level == 1 and h.kind != kind and run.count(h.kind, 1) < 2 and run.who.pool[h.kind] < least:
+			least = run.who.pool[h.kind]
 			worst = i
 	return worst >= 0 and run.sell(worst)
 

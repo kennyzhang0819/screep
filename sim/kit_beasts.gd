@@ -237,7 +237,7 @@ static func _sow(sim: RefCounted, shot: Dictionary, target: Dictionary, sow: Dic
 	if not sim.walkable(Vector2i(at.floor())):
 		return
 	# Between two areas it belongs to none and goes where it likes; it does not live long.
-	var y: Dictionary = sim._add_unit(sow.kind, at, 1, sim.room_at(at))
+	var y: Dictionary = sim._add_like(sim._unit(by), sow.kind, at, 1, sim.room_at(at))
 	y.pos = at
 	y.last = at
 	y.was = at

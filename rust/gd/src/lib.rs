@@ -149,6 +149,9 @@ const UNIT: Table<Body> = &[
     ("copied_to", |u| from_0(u.copied_to)),
     ("seen", |u| some(u.seen)),
     ("sham", |u| some(u.sham)),
+    ("bulk", |u| if u.bulk != 1.0 { F(u.bulk) } else { Not }),
+    ("murk", |u| if u.murk_until >= 0 { F(u.murk) } else { Not }),
+    ("murk_until", |u| from_0(u.murk_until)),
     ("drain", |u| if u.drain != 0.0 { F(u.drain) } else { Not }),
 ];
 
@@ -176,6 +179,7 @@ const SHADE: Table<Shade> = &[
     ("rend", |x| if x.rend_t.is_some() { F(x.rend) } else { Not }),
     ("spotted", |x| some(x.spotted)),
     ("fetched", |x| some(x.fetched)),
+    ("fear", |x| some(x.fear)),
 ];
 
 /// What changes about a gun or a stone. The rest it has from the start (`fn gun`).
@@ -289,6 +293,7 @@ impl RustClash {
                 let v = InnerVector2::from_angle(a as f64);
                 V2 { x: v.x, y: v.y }
             },
+            asin: godot::global::asin,
         });
         let got = safely(|| Data::read(&texts_of(&texts)));
         let why = got.as_ref().err().cloned().unwrap_or_default();
@@ -363,10 +368,11 @@ impl RustClash {
         self.clash.as_ref().map_or(0, |c| c.stopped)
     }
 
-    /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave].
+    /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
+    /// of its army are gone, sleepers woken, steps of Blood Scent].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank]: each wants a dictionary (`link`).
@@ -427,6 +433,9 @@ impl RustClash {
             if !u.waits.is_empty() {
                 l.out.set("waits", &u.waits.iter().map(|t| t.to_variant()).collect::<VarArray>());
             }
+            if d.kinds[u.kind].dive.is_some() {
+                l.out.set("queue", &u.queue.iter().map(|&at| vdict! {"type" => "attack_move", "at" => vec(at), "target" => -1, "n" => 1}.to_variant()).collect::<VarArray>());
+            }
             if let Some(order) = &mut m.orders[i] {
                 order.set("type", u.order.name());
                 order.set("at", vec(u.order_at));
@@ -454,6 +463,22 @@ impl RustClash {
         let Some(s) = self.side(seat) else { return VarArray::new() };
         let here = &self.mirrors[s.seat].bodies;
         s.taken.iter().filter_map(|&i| here.get(i)?.as_ref().map(|l| l.out.to_variant())).collect()
+    }
+
+    /// The dictionaries of those who sleep below the land.
+    #[func]
+    fn asleep(&self, seat: i64) -> VarArray {
+        let Some(s) = self.side(seat) else { return VarArray::new() };
+        let here = &self.mirrors[s.seat].bodies;
+        s.asleep.iter().filter_map(|&i| here.get(i)?.as_ref().map(|l| l.out.to_variant())).collect()
+    }
+
+    /// And of those on their way up.
+    #[func]
+    fn rising(&self, seat: i64) -> VarArray {
+        let Some(s) = self.side(seat) else { return VarArray::new() };
+        let here = &self.mirrors[s.seat].bodies;
+        s.rising.iter().filter_map(|r| here.get(r.body)?.as_ref().map(|l| vdict! {"unit" => &l.out, "pos" => vec(r.pos), "t" => r.t, "time" => s.r.RISE}.to_variant())).collect()
     }
 
     /// The ids of those of the other's whom this side has seen for the first time: each wants a dictionary (`link_shade`).
@@ -575,6 +600,10 @@ impl RustClash {
                         put("time", z.time.to_variant());
                         put("far", z.far.to_variant());
                     }
+                    Does::Murk => {
+                        put("time", z.time.to_variant());
+                        put("cut", z.armor.to_variant());
+                    }
                     Does::Cling => {
                         put("target", z.target.to_variant());
                         put("time", z.time.to_variant());
@@ -610,7 +639,7 @@ impl RustClash {
     fn husks(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
         let time = s.who.husks.as_ref().map_or(0.0, |e| e.time);
-        s.husks.iter().map(|h| vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "t" => h.t, "time" => time}.to_variant()).collect()
+        s.husks.iter().map(|h| vdict! {"kind" => d.kinds[h.kind].name.as_str(), "pos" => vec(h.pos), "face" => h.face, "rank" => h.rank, "bulk" => h.bulk, "t" => h.t, "time" => time}.to_variant()).collect()
     }
 
     #[func]

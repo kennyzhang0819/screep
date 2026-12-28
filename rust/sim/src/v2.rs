@@ -184,14 +184,19 @@ impl V2 {
 pub struct Trig {
     pub angle: fn(V2) -> f32,
     pub from_angle: fn(f32) -> V2,
+    pub asin: fn(f64) -> f64,
 }
 
 static LENT: std::sync::OnceLock<Trig> = std::sync::OnceLock::new();
-static OWN: Trig = Trig { angle: |v| v.y.atan2(v.x), from_angle: |a| V2 { x: a.cos(), y: a.sin() } };
+static OWN: Trig = Trig { angle: |v| v.y.atan2(v.x), from_angle: |a| V2 { x: a.cos(), y: a.sin() }, asin: f64::asin };
 
 #[inline]
 fn trig() -> &'static Trig {
     LENT.get().unwrap_or(&OWN)
+}
+
+pub fn asin(x: f64) -> f64 {
+    (trig().asin)(x)
 }
 
 pub fn lend(t: Trig) {

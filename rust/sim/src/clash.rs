@@ -51,12 +51,7 @@ impl Clash {
             return;
         }
         self.tick += 1;
-        self.each(|s, _, _| {
-            s.tick += 1;
-            for &i in &s.units {
-                s.all[i].was = s.all[i].pos;
-            }
-        });
+        self.each(|s, other, land| s.open_tick(d, land, other));
         self.watch(d);
         self.each(|s, other, land| {
             let c = &mut Ctx { d, land, other };
@@ -64,6 +59,7 @@ impl Clash {
             s.wear_off();
             s.act_by_themselves(c);
             s.passives(c);
+            s.smell();
             s.knacks(c);
             s.move_units(c);
             s.pass_on(c);
@@ -98,7 +94,14 @@ impl Clash {
         let (x, y) = (a.stands(), b.stands());
         self.result = if !x || !y {
             x as i32 - y as i32
-        } else if out || self.tick % R::TICK_HZ == 0 && !a.can_harm(d, b) && !b.can_harm(d, a) {
+        } else if out {
+            signf(a.army_share() - b.army_share())
+        } else if self.tick % R::TICK_HZ == 0 && !a.can_harm(d, b) && !b.can_harm(d, a) {
+            if !a.asleep.is_empty() || !b.asleep.is_empty() {
+                a.rouse_all(d, &self.land, b);
+                b.rouse_all(d, &self.land, a);
+                return;
+            }
             signf(a.army_share() - b.army_share())
         } else {
             return;

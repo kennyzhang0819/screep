@@ -1,0 +1,33 @@
+{
+	"beasts": {"name": "Beasts", "icon": "icon_scent",
+		"trait": "Blood Scent", "scent": {"rate": 0.08, "most": 0.4},
+		"houses": {
+			"wolf": {"tier": 1},
+			"quillback": {"tier": 1},
+			"snapper": {"tier": 1, "might": 0.6},
+			"gazer": {"tier": 1},
+			"dart_wasp": {"tier": 1},
+			"puffer": {"tier": 2},
+			"bear": {"tier": 2, "scent": true},
+			"nurse": {"tier": 2},
+			"croc": {"tier": 2},
+			"longneck": {"tier": 2},
+			"hound": {"tier": 2},
+			"rhino": {"tier": 3, "scent": true},
+			"bat": {"tier": 3, "scent": true},
+			"mosquito": {"tier": 3},
+			"plague_grub": {"tier": 3},
+			"whip_worm": {"tier": 3},
+			"toad": {"tier": 4},
+			"blightwing": {"tier": 4},
+			"pack_alpha": {"tier": 4, "scent": true},
+			"eagle": {"tier": 4},
+			"gobbler": {"tier": 4},
+			"mammoth": {"tier": 5},
+			"nest": {"tier": 5},
+			"titan": {"tier": 5, "scent": true},
+			"dragon": {"tier": 5},
+			"moth": {"tier": 5},
+			"sporecap": {"tier": 5}
+		}}
+}

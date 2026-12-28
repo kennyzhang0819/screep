@@ -12,6 +12,13 @@ var town := {} # as sim/rounds.gd hands it out
 var marching := true # straight ahead and in step, so that the formation holds, until the first of them has somebody to fight or is at the middle
 var pace := INF # of the slowest, whom the others wait for
 var whole := 0.0 # the health the army began with
+var began := 0 # units it began with
+var lost := 0 # how many of them are gone now; whoever gets up again is not
+var asleep: Array = [] # units of ours that lie below the land (`wakes`), who are nobody's to hurt, heal or count on yet
+var rising: Array = [] # those on their way up, {unit, pos, t, time}
+var woken := 0 # sleepers that have come up, or are about to
+var scent := 0 # steps of Blood Scent, a tenth of the army each (`scent` of the commander's pack)
+var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 
 
 func _who(commander: String) -> Dictionary:
@@ -38,23 +45,34 @@ func settle_in() -> void:
 		plots[int(h.plot)] = h
 	var order := plots.keys()
 	order.sort()
-	for i: int in order:
-		_send(plots, i)
+	var many := R.muster(order.map(func(i: int) -> int: return _wants(plots[i])))
+	for k in order.size():
+		_send(plots, order[k], many[k])
+	began = units.size()
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
 		whole += u.max_hp
 		u.behind = (front - u.pos.x * ahead.x) * R.DEEP / R.PLOT
-		if ustats(u).speed > 0.0:
+		if ustats(u).speed > 0.0 and not _sleeps(u):
 			pace = minf(pace, ustats(u).speed)
 
 
-## Everybody house `i` has, side by side.
-func _send(plots: Dictionary, i: int) -> void:
-	var h: Dictionary = plots[i]
+func _doubled(kind: String) -> bool:
+	return who.has("brood") and D.stats(kind).weight == "light"
+
+
+## How many units house `h` would send if there were no limit.
+func _wants(h: Dictionary) -> int:
 	var n := R.units(h.kind, int(h.level), int(h.get("parts", 1)))
-	var light: bool = who.has("brood") and D.stats(h.makes).weight == "light"
-	if light:
-		n = roundi(n * who.brood.units)
+	return roundi(n * who.brood.units) if _doubled(h.makes) else n
+
+
+## The `n` units house `i` sends, side by side. If it would send more, they have the health and damage of all of them together.
+func _send(plots: Dictionary, i: int, n: int) -> void:
+	var h: Dictionary = plots[i]
+	var light := _doubled(h.makes)
+	var share: Dictionary = R.entry(who, h.kind)
+	_bulk = float(_wants(h)) / n * (share.might / R.HOUSES[h.kind].might if share.has("might") else 1.0)
 	var at: Vector2 = spot(R.plot_at(i))
 	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
 	if digs:
@@ -79,10 +97,148 @@ func _send(plots: Dictionary, i: int) -> void:
 		u.hp = u.max_hp
 		if more > 0.0:
 			Works._boost(u, {"dmg": more})
+	_bulk = 1.0
+
+
+## `bulk` is what a unit is worth more than one of its house: it stands for several (R.muster), or is another in this pack.
+func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
+	var u := super(kind, at, rank, room)
+	if _bulk != 1.0:
+		u.bulk = _bulk
+	return u
 
 
 func rank_power(u: Dictionary) -> float:
-	return R.power(u.kind, u.rank)
+	return R.power(u.kind, u.rank) * u.get("bulk", _bulk)
+
+
+func _add_like(u: Dictionary, kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
+	_bulk = u.get("bulk", 1.0)
+	var y := _add_unit(kind, at, rank, room)
+	_bulk = 1.0
+	return y
+
+
+# --- those who sleep below the land (`wakes`), and Blood Scent ---
+
+func open_tick() -> void:
+	super()
+	if tick == 1:
+		_lie_down()
+	_count_lost()
+	_rouse()
+
+
+func _sleeps(u: Dictionary) -> bool:
+	return D.stats(u.kind).get("passive", {}).has("wakes")
+
+
+## Whoever sleeps goes under as the fight begins. He is in none of the lists that others look for somebody in.
+func _lie_down() -> void:
+	for u: Dictionary in units:
+		if _sleeps(u):
+			asleep.append(u)
+			_ids.erase(u.id)
+			events.append({"type": "sleep", "id": u.id, "kind": u.kind, "pos": u.pos})
+	if not asleep.is_empty():
+		units = units.filter(func(u: Dictionary) -> bool: return not _sleeps(u))
+
+
+## Who is there only for a while never counts, neither as one of the army nor for one of it. Whoever is led astray or sleeps is not gone.
+func _count_lost() -> void:
+	var here := rising.size()
+	for list: Array in [units, taken, asleep]:
+		for u: Dictionary in list:
+			here += int(u.hp > 0.0 and not u.has("expires"))
+	lost = maxi(0, began - here)
+	var rule: Dictionary = R.PACKS[who.pack].get("scent", {}) if who.has("pack") else {}
+	if rule.is_empty() or began == 0:
+		return
+	var step := mini(lost * 10 / began, roundi(rule.most / rule.rate))
+	if step > scent:
+		events.append({"type": "scent", "step": step})
+	scent = step
+
+
+## Whether Blood Scent is for this one.
+func keen(u: Dictionary) -> bool:
+	return not u.has("expires") and R.entry(who, u.kind).get("scent", false)
+
+
+## How much faster those attack now.
+func scented() -> float:
+	return scent * R.PACKS[who.pack].scent.rate if scent > 0 else 0.0
+
+
+func _passives() -> void:
+	super()
+	if scent > 0:
+		for u: Dictionary in units:
+			if keen(u):
+				u.aura_rate += scented()
+
+
+## Sleepers wake one after another, each at his share of the army lost, or all at once when nobody else who can fight is left.
+func _rouse() -> void:
+	for r: Dictionary in rising.duplicate():
+		r.t -= DT
+		if r.t <= 0.0:
+			rising.pop_front()
+			_come_up(r.unit, r.pos)
+	if asleep.is_empty():
+		return
+	if not units.any(func(u: Dictionary) -> bool: return not u.has("expires") and Auto.fights(u)):
+		rouse_all()
+	while not asleep.is_empty():
+		var w: Dictionary = D.stats(asleep[0].kind).passive.wakes
+		if lost < began * (w.at + w.later * woken):
+			return
+		_stir()
+
+
+func rouse_all() -> void:
+	while not asleep.is_empty():
+		_stir()
+
+
+## The first of the sleepers is on his way. Where he comes up is settled now, and the ground there shakes.
+func _stir() -> void:
+	var u: Dictionary = asleep.pop_front()
+	var at := _behind_them(rising.size())
+	woken += 1
+	rising.append({"unit": u, "pos": at, "t": R.RISE, "time": R.RISE})
+	events.append({"type": "stir", "id": u.id, "kind": u.kind, "pos": at, "time": R.RISE})
+
+
+## A place behind the last of the enemy's army, for the `k`th who comes up now. A straggler is left behind him.
+func _behind_them(k: int) -> Vector2:
+	var n := 0
+	var x := 0.0
+	var y := 0.0
+	var last := -INF
+	for v: Dictionary in rival.units:
+		if v.hp > 0.0 and not v.has("expires"):
+			n += 1
+			x += v.pos.x * ahead.x
+			y += v.pos.y
+			last = maxf(last, v.pos.x * ahead.x)
+	if n == 0:
+		return theirs()
+	var to := (minf(last, x / n + R.STRAY) + R.PAST) * ahead.x
+	var off := R.BESIDE * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+	return room_point(0, Vector2(clampf(to, 1.5, size.x - 1.5), clampf(y / n + off, 1.5, size.y - 1.5)))
+
+
+func _come_up(u: Dictionary, at: Vector2) -> void:
+	_set_down(u, at)
+	u.mark = at
+	u.order = _rest(at)
+	u.target = -1
+	u.face = (-ahead).angle()
+	u.aim = u.face
+	units.append(u)
+	_ids[u.id] = u
+	events.append({"type": "breach", "id": u.id, "kind": u.kind, "pos": at})
 
 
 func unit_stat(u: Dictionary, key: String) -> float:
@@ -205,7 +361,7 @@ func stands() -> bool:
 func routed() -> bool:
 	if _routed_at != tick:
 		_routed_at = tick
-		_routed = not (units + taken).any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and Auto.fights(u))
+		_routed = not (units + taken + _below()).any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and Auto.fights(u))
 	return _routed
 
 
@@ -245,14 +401,23 @@ func army_share() -> float:
 
 
 func _all() -> Array:
-	var all := units + taken + turrets + away.map(func(a: Dictionary) -> Dictionary: return a.get("unit", {}))
+	return _standing(units + taken + turrets + _below())
+
+
+## Those of ours who sleep, or are on their way up.
+func _below() -> Array:
+	return asleep + rising.map(func(r: Dictionary) -> Dictionary: return r.unit)
+
+
+func _standing(all: Array) -> Array:
 	return all.filter(func(x: Dictionary) -> bool: return x.get("hp", 0.0) > 0.0 and not x.has("sham"))
 
 
-## Whether anybody here can hurt anything the other side has left.
+## Whether anybody here can hurt anything the other side has left. Whoever sleeps does not count on either side: if nobody can, he is
+## woken (clash.gd).
 func can_harm(other: RefCounted) -> bool:
-	var there: Array = other._all().map(func(x: Dictionary) -> bool: return x.get("air", false))
-	return not husks.is_empty() or not taken.is_empty() or units.any(func(u: Dictionary) -> bool:
+	var there: Array = other._standing(other.units + other.taken + other.turrets).map(func(x: Dictionary) -> bool: return x.get("air", false))
+	return not husks.is_empty() or not taken.is_empty() or not rising.is_empty() or units.any(func(u: Dictionary) -> bool:
 		if not hurts(u.kind) or u.has("sham"):
 			return false
 		var s := ustats(u)
@@ -261,7 +426,7 @@ func can_harm(other: RefCounted) -> bool:
 
 ## By what a house cost and how many it sends. Whoever comes from none is worth BIT of one.
 func stake(x: Dictionary) -> float:
-	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * pow(STEP_UP, x.rank - 1)
+	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * pow(STEP_UP, x.rank - 1) * x.get("bulk", 1.0)
 	return part * 0.5 if x.has("expires") and not x.has("sham") else part
 
 

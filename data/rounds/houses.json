@@ -53,5 +53,15 @@
 	"mosquito": {"house": "nurse_comb", "tier": 3, "units": 3, "might": 1.0, "says": "Flying caster. Drains allies for energy. Cannot attack."},
 	"elder_bloom": {"house": "old_grove", "tier": 5, "units": 1, "might": 0.6, "says": "Hits groups up close and stuns enemies around it. All other plants deal more damage while it lives."},
 	"pollen_mother": {"house": "old_grove", "tier": 4, "units": 1, "might": 0.6, "says": "Slow flyer that sends out drones to fight."},
-	"canopy_ark": {"house": "old_grove", "tier": 5, "units": 1, "might": 0.48, "says": "Hits several enemies at once and slows them. Nearby allies are invisible. All other flyers attack faster while it lives."}
+	"canopy_ark": {"house": "old_grove", "tier": 5, "units": 1, "might": 0.48, "says": "Hits several enemies at once and slows them. Nearby allies are invisible. All other flyers attack faster while it lives."},
+	"dart_wasp": {"house": "nurse_comb", "units": 6, "might": 0.5, "says": "Suicide flyer. Dives at flyers and armored units. Extra damage vs armored."},
+	"longneck": {"house": "kennel", "units": 4, "might": 0.6, "says": "Very fragile. Attacks from very far away."},
+	"hound": {"house": "kennel", "units": 4, "might": 0.8, "says": "Fast melee attacker. Light units near it attack faster."},
+	"whip_worm": {"house": "puffer_pit", "units": 2, "might": 1.0, "says": "Latches onto the ground and lashes all enemies in front of it."},
+	"plague_grub": {"house": "puffer_pit", "units": 2, "might": 1.0, "says": "Support. Covers allies with a cloud: they take less damage. Cannot attack."},
+	"pack_alpha": {"house": "great_den", "units": 2, "might": 1.0, "says": "Leaps at enemies and stuns them briefly. Allies near it deal more damage."},
+	"eagle": {"house": "nurse_comb", "units": 2, "might": 1.0, "says": "Slow flyer. Hits groups from very far away and stuns them briefly."},
+	"gobbler": {"house": "kennel", "units": 3, "might": 1.0, "says": "Fast melee fighter. Scares away enemies around it."},
+	"dragon": {"house": "great_den", "units": 1, "might": 1.0, "says": "Huge flyer that burns all enemies in front of it. Calls meteors on groups."},
+	"titan": {"house": "great_den", "units": 1, "might": 1.0, "says": "Huge fighter. Sleeps underground until half of your units are gone, then comes up behind the enemy. Stomps to stun groups."}
 }

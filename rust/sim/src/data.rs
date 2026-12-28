@@ -3,6 +3,7 @@
 use crate::rules::{self as R, Rules, Shop};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 pub type Dict = Map<String, Value>;
 
@@ -146,6 +147,9 @@ pub enum Spell {
     Corrode,
     Mirage,
     Reveal,
+    Meteor,
+    Fear,
+    Murk,
 }
 
 /// An ability. Which numbers mean anything depends on the spell; the others are 0.
@@ -181,6 +185,7 @@ pub struct Ability {
     pub nerve: f64,
     pub soak: f64,
     pub armor: f64,
+    pub cut: f64,
     pub low: bool,   // what it does passes over those who fly
     pub hurts: bool, // it has a damage, or sets down who has
     pub young: Option<Brood>,
@@ -244,6 +249,10 @@ pub struct Kind {
     pub consume: Option<Consume>,
     pub drones: Option<Drones>,
     pub canopy: Option<f64>,
+    pub stun: f64,         // its blows daze for so long
+    pub lash: Option<f64>, // degrees before it that a blow reaches
+    pub dive: Option<f64>, // from how far off it dives at somebody
+    pub wakes: Option<(f64, f64)>, // it sleeps until so much of the army is gone, and every further one so much later
     pub abilities: Vec<Ability>,
     pub mode: Option<Mode>,
     /// D.UNITS of the kind it is a mode of, or itself.
@@ -298,8 +307,25 @@ pub struct House {
     pub pack: String,
 }
 
+/// Where a commander shops: the shared shop, or a pack.
+#[derive(Clone, Debug, Default)]
+pub struct Pack {
+    /// Houses by their place in Data::pool, and their tier here, in the order the shop draws by.
+    pub houses: Vec<(usize, i64)>,
+    pub might: HashMap<String, f64>, // of a house that has another here
+    pub scent: Option<(f64, f64)>,   // Blood Scent: rate, most
+    pub keen: Vec<usize>,            // the kinds it is for
+}
+
+impl Pack {
+    pub fn tier(&self, house: usize) -> Option<i64> {
+        self.houses.iter().find(|h| h.0 == house).map(|h| h.1)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Who {
+    pub pack: Arc<Pack>,
     pub plots: usize,
     pub merge: i64, // houses of a level that make one of the next
     pub steals: bool,
@@ -325,7 +351,6 @@ pub struct Husks {
 /// A house of the shared pool, for the shop.
 pub struct Pooled {
     pub name: String,
-    pub tier: i64,
     pub kind: usize,
     pub pack: usize, // the number of its faction
     pub scout: bool,
@@ -461,6 +486,9 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "lift" => (Spell::Lift, &["cd", "reach", "time", "drain"]),
         "stasis" => (Spell::Stasis, &["cd", "reach", "radius", "time", "arm", "max"]),
         "barrage" => (Spell::Barrage, &["cd", "reach", "radius", "dmg"]),
+        "meteor" => (Spell::Meteor, &["cd", "reach", "radius", "dmg"]),
+        "fear" => (Spell::Fear, &["cd", "radius", "time"]),
+        "murk" => (Spell::Murk, &["cd", "reach", "radius", "cut", "time"]),
         "abduct" => (Spell::Abduct, &["cd", "reach"]),
         "timewarp" => (Spell::Timewarp, &["cd", "reach", "radius", "slow", "time"]),
         "leash" => (Spell::Leash, &["cd", "reach", "time"]),
@@ -524,6 +552,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         nerve: a.num("nerve", 0.0)?,
         soak: a.num("soak", 0.0)?,
         armor: a.num("armor", 0.0)?,
+        cut: a.num("cut", 0.0)?,
         young: match spell {
             Spell::Changeling => Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?),
             Spell::Sprout => Some(young(a.get("sows"), a.num("n", 0.0)?, 0.0, a.num("life", 0.0)?)?),
@@ -612,6 +641,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         consume: None,
         drones: None,
         canopy: None,
+        stun: d.num("stun", 0.0)?,
+        lash: None,
+        dive: None,
+        wakes: None,
         abilities: vec![],
         mode: None,
         plain: 0,
@@ -626,6 +659,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
     }
     if let Some(mut x) = d.part("circle", "circle.")? {
         k.circle = Some(x.must("radius")?);
+        x.done(&[])?;
+    }
+    if let Some(mut x) = d.part("lash", "lash.")? {
+        k.lash = Some(x.must("arc")?);
         x.done(&[])?;
     }
     // A list, or the one it has.
@@ -675,6 +712,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.rest_regen = pair("rest_regen", "hp", "after")?;
         k.corrupt = pair("corrupt", "more", "time")?;
         k.gang = pair("gang", "rate", "most")?;
+        k.wakes = pair("wakes", "at", "later")?;
         if let Some(mut x) = p.part("death", "death.")? {
             let kind = x.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
             if !["napalm", "puffer", "charge"].contains(&kind.as_str()) {
@@ -741,7 +779,12 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             k.sow = Some(young(x.get("kind"), x.must("max")?, 0.0, x.must("life")?)?);
             x.done(&[])?;
         }
+        if let Some(mut x) = p.part("dive", "dive.")? {
+            k.dive = Some(x.must("range")?);
+            x.done(&[])?;
+        }
         p.get("warp"); // where a roll of the squad run lands: of no matter here
+        p.get("deep"); // whether it tunnels to another room
         p.done(&[])?;
     }
     d.done(LOOKS)?;
@@ -751,9 +794,37 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
     Ok(k)
 }
 
-fn who_of(c: &Dict, r: &Rules) -> Result<Who, String> {
+/// An entry of data/rounds/packs.json.
+fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
+    let mut d = Reader::new(p, "");
+    let mut out = Pack::default();
+    if let Some(mut s) = d.part("scent", "scent.")? {
+        out.scent = Some((s.must("rate")?, s.must("most")?));
+        s.done(&[])?;
+    }
+    for (k, h) in dict(d.get("houses").ok_or("no houses")?, "houses")? {
+        let at = pool.iter().position(|o| o.name == *k).ok_or_else(|| format!("no house of {k}"))?;
+        let mut h = Reader::new(dict(h, k)?, "house.");
+        out.houses.push((at, h.must("tier")? as i64));
+        if let Some(m) = h.maybe("might")? {
+            out.might.insert(k.clone(), m);
+        }
+        if h.flag("scent")? {
+            out.keen.push(pool[at].kind);
+        }
+        h.done(&[])?;
+    }
+    d.done(&["name", "icon", "trait"])?;
+    Ok(out)
+}
+
+fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>>) -> Result<Who, String> {
     let mut d = Reader::new(c, "");
-    let mut w = Who { steals: d.get("steals").is_some(), repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, rewards: d.get("rewards").is_some(), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
+    let pack = match d.get("pack").map(|p| p.as_str().unwrap_or("?")) {
+        None => packs[""].clone()?,
+        Some(p) => packs.get(p).ok_or_else(|| format!("pack {p}"))?.clone()?,
+    };
+    let mut w = Who { pack, steals: d.get("steals").is_some(), repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, rewards: d.get("rewards").is_some(), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("units")?, b.must("dmg")?));
         b.done(&[])?;
@@ -886,7 +957,7 @@ impl Data {
         Self::FILES.iter().map(|f| f.to_string()).chain(Rules::files()).collect()
     }
 
-    const FILES: &'static [&'static str] = &["data/rounds/houses.json", "data/rounds/commanders.json", "data/missions/arena.json", "data/missions/maps/arena.json"];
+    const FILES: &'static [&'static str] = &["data/rounds/houses.json", "data/rounds/packs.json", "data/rounds/commanders.json", "data/missions/arena.json", "data/missions/maps/arena.json"];
 
     /// From the texts of the files by path.
     pub fn read(files: &HashMap<String, String>) -> Result<Data, String> {
@@ -928,9 +999,10 @@ impl Data {
         let (kinds, by_name) = kinds_of(&all);
         let mut houses = HashMap::new();
         let (mut pool, mut packs_of, mut unready) = (vec![], vec![], None);
+        let mut shared = Pack::default();
         for (k, h) in dict(&json("data/rounds/houses.json")?, "houses")? {
             let pack = all.get(k).and_then(|s| s["pack"].as_str()).ok_or_else(|| format!("house of nobody: {k}"))?.to_string();
-            let tier = h["tier"].as_f64().ok_or_else(|| format!("{k} has no tier"))? as i64;
+            let tier = h.get("tier").map_or(Some(0.0), Value::as_f64).ok_or_else(|| format!("the tier of {k} is no number"))? as i64;
             let faction = packs_of.iter().position(|p| *p == pack).unwrap_or_else(|| {
                 packs_of.push(pack.clone());
                 packs_of.len() - 1
@@ -947,16 +1019,29 @@ impl Data {
                 }
             };
             match &by_name[k] {
-                Ok(kind) => pool.push(Pooled { name: k.clone(), tier, kind: *kind, pack: faction, scout }),
+                Ok(kind) => {
+                    if tier > 0 {
+                        shared.houses.push((pool.len(), tier));
+                    }
+                    pool.push(Pooled { name: k.clone(), kind: *kind, pack: faction, scout })
+                }
                 Err(why) => unready = Some(format!("{k}: {why}")),
             }
         }
+        let mut shops: HashMap<String, Result<Arc<Pack>, String>> = HashMap::from([(String::new(), Ok(Arc::new(shared)))]);
+        for (k, p) in dict(&json("data/rounds/packs.json")?, "packs")? {
+            let got = pack_of(dict(p, k)?, &pool);
+            if let Err(why) = &got {
+                unready = Some(format!("the pack of {k}: {why}"));
+            }
+            shops.insert(k.clone(), got.map(Arc::new));
+        }
         let mut whos = HashMap::new();
         for (k, c) in dict(&json("data/rounds/commanders.json")?, "commanders")? {
-            whos.insert(k.clone(), who_of(dict(c, k)?, &rules));
+            whos.insert(k.clone(), who_of(dict(c, k)?, &rules, &shops));
         }
         // Whom the balance lab measures the others by: no rule and no hero.
-        whos.insert("lab_plain".into(), who_of(&Dict::new(), &rules));
+        whos.insert("lab_plain".into(), who_of(&Dict::new(), &rules, &shops));
         let map = json("data/missions/maps/arena.json")?;
         if let Some(k) = dict(&map, "the map")?.keys().find(|k| !MAP.contains(&k.as_str())) {
             return Err(format!("the map has something new: {k}"));
@@ -981,8 +1066,10 @@ impl Data {
             unready = Some(why);
             Shop::default()
         });
-        if let Some(t) = (1..=shop.tiers).find(|t| !pool.iter().any(|h| h.tier == *t)) {
-            unready = Some(format!("nobody is of tier {t}"));
+        for p in shops.values().flatten() {
+            if let Some(t) = (1..=shop.tiers).find(|t| !p.houses.iter().any(|h| h.1 == *t)) {
+                unready = Some(format!("nobody is of tier {t}"));
+            }
         }
         Ok(Data { shop, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
     }
@@ -1063,6 +1150,9 @@ impl Town {
                 None => return Err(format!("no house of {kind}")),
                 Some(Err(why)) => return Err(format!("the house of {kind} is not ported yet: {why}")),
                 Some(Ok(_)) => {}
+            }
+            if !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
+                return Err(format!("{kind} is not in his shop"));
             }
             if word("makes")? != kind {
                 return Err(format!("a house of {kind} that sends others"));

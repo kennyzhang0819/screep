@@ -8,13 +8,14 @@ use serde_json::Value;
 
 /// What is written down of a side, in order, a 64-bit float each: first of all this, then its bodies, its guns and stones, its shots,
 /// zones and shells, each by its own fields.
-const HEAD: &str = "taken units turrets shots zones husks marching rng rng.low";
+const HEAD: &str = "taken units turrets shots zones husks marching rng rng.low asleep rising lost woken scent";
 const BODY: &str = "id kind x y last.x last.y hp max_hp bark cd ab energy wind aim face firing target walking air push still stuck order at.x at.y order.target lock beam heat shift moded stim dash veil ward ward_t \
-    lay_cd aura_dmg aura_rate aura_armor aura_cut aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore max_bark bark_t locked was.x was.y waits.1 waits.2 busy urge sham seen copied jam blind rend rend_t spotted fetched";
+    lay_cd aura_dmg aura_rate aura_armor aura_cut aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore bulk murk murk_until fear queue max_bark bark_t locked was.x was.y waits.1 waits.2 busy urge sham seen copied jam blind rend rend_t spotted fetched";
 const TURRET: &str = "id kind x y hp aim cd life";
 const SHOT: &str = "kind x y from.x from.y to.x to.y target dmg t flight splash bounce";
 const ZONE: &str = "x y radius t";
-const HUSK: &str = "x y face t";
+const HUSK: &str = "x y face t bulk";
+const RISER: &str = "x y t";
 
 fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f64)>) {
     let mut put = |names: &'static str, who: i64, of: &[f64]| {
@@ -25,7 +26,7 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
     let on = |b: bool| b as u8 as f64;
     // A kind goes by the sum of its letters, which is the same on both sides.
     let kind = |k: usize| d.kinds[k].name.bytes().fold(0, |sum: i64, b| (sum * 31 + b as i64) % 1_000_003) as f64;
-    put(HEAD, -1, &[s.taken.len() as f64, s.units.len() as f64, s.turrets.len() as f64, s.shots.len() as f64, s.zones.len() as f64, s.husks.len() as f64, on(s.marching), (s.rng.state >> 32) as f64, (s.rng.state & 0xffffffff) as f64]);
+    put(HEAD, -1, &[s.taken.len() as f64, s.units.len() as f64, s.turrets.len() as f64, s.shots.len() as f64, s.zones.len() as f64, s.husks.len() as f64, on(s.marching), (s.rng.state >> 32) as f64, (s.rng.state & 0xffffffff) as f64, s.asleep.len() as f64, s.rising.len() as f64, s.lost as f64, s.woken as f64, s.scent as f64]);
     for &i in &s.units {
         let u = &s.all[i];
         let none = Default::default();
@@ -44,7 +45,7 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
                 u.id as f64, kind(u.kind), u.pos.x as f64, u.pos.y as f64, u.last.x as f64, u.last.y as f64, u.hp, u.max_hp, u.bark, u.cd, u.ab, u.energy, u.wind, u.aim, u.face, on(u.firing), u.target as f64,
                 on(u.walking), on(u.air), u.push, u.still, u.stuck, order, u.order_at.x as f64, u.order_at.y as f64, u.order_target as f64, u.lock, u.beam as f64, u.heat, u.shift, on(u.moded), u.stim, u.dash, u.veil, u.ward, u.ward_t,
                 u.lay_cd, u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_cut, u.aura_speed, u.aura_heal, u.expires.unwrap_or(-1.0), u.holding as f64, u.left.min(1e9), b.stun, b.slow, b.slow_t, b.lift.unwrap_or(0.0), b.pin.unwrap_or(0.0),
-                b.stasis.unwrap_or(0.0), b.expose, b.expose_t.unwrap_or(0.0), b.sear, u.sore as f64, u.max_bark, u.bark_t, u.locked as f64, u.was.x as f64, u.was.y as f64,
+                b.stasis.unwrap_or(0.0), b.expose, b.expose_t.unwrap_or(0.0), b.sear, u.sore as f64, u.bulk, u.murk, u.murk_until as f64, b.fear.unwrap_or(0.0), u.queue.len() as f64, u.max_bark, u.bark_t, u.locked as f64, u.was.x as f64, u.was.y as f64,
                 u.waits.first().copied().unwrap_or(0.0), u.waits.get(1).copied().unwrap_or(0.0), u.busy_to as f64, u.urge as f64, u.sham.unwrap_or(0.0), maxf(0.0, u.seen.unwrap_or(0.0)), u.copied_to as f64,
                 b.jam.unwrap_or(0.0), b.blind.unwrap_or(0.0), b.rend, b.rend_t.unwrap_or(0.0), b.spotted.unwrap_or(0.0), b.fetched.unwrap_or(0.0),
             ],
@@ -61,7 +62,10 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
         put(ZONE, n as i64, &[z.pos.x as f64, z.pos.y as f64, z.radius, z.t]);
     }
     for (n, h) in s.husks.iter().enumerate() {
-        put(HUSK, n as i64, &[h.pos.x as f64, h.pos.y as f64, h.face, h.t]);
+        put(HUSK, n as i64, &[h.pos.x as f64, h.pos.y as f64, h.face, h.t, h.bulk]);
+    }
+    for (n, r) in s.rising.iter().enumerate() {
+        put(RISER, n as i64, &[r.pos.x as f64, r.pos.y as f64, r.t]);
     }
 }
 

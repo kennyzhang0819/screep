@@ -79,6 +79,7 @@ impl Side {
             return;
         }
         let at = if u.air || what == Order::Stop { at } else { c.land.room_point(at) };
+        u.queue.clear();
         u.command(what, at, NONE);
         u.stuck = 0.0;
         u.best = INF;
@@ -220,6 +221,7 @@ impl Side {
             return;
         }
         u.mode_to = on;
+        u.queue.clear();
         u.command(if on && !mode.walks { Order::Hold } else { Order::Stop }, u.pos, NONE);
         u.wind = 0.0;
         u.walking = false;
@@ -278,6 +280,31 @@ impl Side {
         self.use_ability(c, i, g.at, which, g.whom);
     }
 
+    /// The spot where a dark cloud covers the most who are being hit.
+    fn shelter(&self, c: &Ctx, i: usize, reach: f64, radius: f64) -> Option<V2> {
+        let me = self.all[i].pos;
+        let mut held: Vec<V2> = vec![];
+        for &v in &self.units {
+            let x = &self.all[v];
+            if held.len() < 24 && x.pos.distance_to(me) <= reach + radius && !x.air && x.murk_until < self.tick && !self.near(c, x.pos, 1.2).is_empty() {
+                held.push(x.pos);
+            }
+        }
+        let (mut best, mut most) = (None, 0);
+        for n in (0..held.len()).step_by(1 + held.len() / 10) {
+            let at = held[n];
+            if at.distance_to(me) > reach {
+                continue;
+            }
+            let all = held.iter().filter(|p| p.distance_to(at) <= radius).count();
+            if all >= 2 && all > most {
+                most = all;
+                best = Some(at);
+            }
+        }
+        best
+    }
+
     /// Where to use an ability now, or nowhere yet.
     fn aim_for(&self, c: &mut Ctx, i: usize, a: &Ability) -> Option<V2> {
         let some = self.r.LEAST as i64;
@@ -285,7 +312,7 @@ impl Side {
         let u = &self.all[i];
         let reach = a.reach.unwrap_or(0.0);
         match a.spell {
-            Spell::Barrage | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false),
+            Spell::Barrage | Spell::Meteor | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false),
             Spell::Yamato | Spell::Lift => {
                 // Whoever in reach has the most health left that the ability can take.
                 let (mut best, mut most) = (None, 150.0);
@@ -298,7 +325,8 @@ impl Side {
                 });
                 best
             }
-            Spell::Nova => (self.near(c, u.pos, a.radius).len() as i64 >= some).then_some(u.pos),
+            Spell::Nova | Spell::Fear => (self.near(c, u.pos, a.radius).len() as i64 >= some).then_some(u.pos),
+            Spell::Murk => self.shelter(c, i, reach, a.radius),
             Spell::Stasis => {
                 let at = self.crowd(c, u.pos, reach, a.radius, some, true)?;
                 (!self.zones.iter().any(|z| z.does == Does::Trap && z.pos.distance_to(at) < z.radius * 2.0)).then_some(at)

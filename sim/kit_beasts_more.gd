@@ -187,9 +187,12 @@ static func _dive(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 	sim.events.append({"type": "dive", "id": u.id, "kind": u.kind, "pos": u.pos, "to": foe.pos})
 
 
-## The nearest flyer or heavy bug in reach that the wasps already on their way will not finish.
+## The nearest flyer or heavy bug in reach that the wasps already on their way will not finish. In a match, others too once there are none.
 static func _worthy(sim: RefCounted, u: Dictionary, span: float) -> Dictionary:
-	var able: Array = sim.near(u.pos, span).filter(func(b: Dictionary) -> bool: return D.BUGS[b.kind].weight == "heavy" or D.BUGS[b.kind].get("air", false))
+	var suits := func(b: Dictionary) -> bool: return D.BUGS[b.kind].weight == "heavy" or D.BUGS[b.kind].get("air", false)
+	var able: Array = sim.near(u.pos, span)
+	if not "rival" in sim or sim.bugs.any(suits): # with none left of them anywhere it takes whom it finds, or a fight would never end
+		able = able.filter(suits)
 	if able.is_empty():
 		return {}
 	var doom := {}

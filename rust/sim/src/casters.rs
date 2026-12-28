@@ -46,7 +46,7 @@ impl Side {
                 let y = a.young.as_ref().unwrap();
                 for n in 0..a.n {
                     let to = c.land.room_point(at + V2::from_angle(n as f64 * 2.4).mul(self.r.ASIDE_BY).mul((n as f64).sqrt()));
-                    let j = self.add_unit(d, c.land, y.kind, to, rank);
+                    let j = self.add_unit(d, c.land, y.kind, to, rank, self.all[i].bulk);
                     let to = self.theirs(c);
                     self.all[j].expires = Some(y.life);
                     self.all[j].command(Order::March, to, NONE);
@@ -108,9 +108,9 @@ impl Side {
             Spell::Mirage => {
                 let v = mark.unwrap();
                 let step = self.r.EVEN;
-                let (whose, at, rank) = (self.all[v].kind, self.all[v].pos, self.all[v].rank);
+                let (whose, at, rank, bulk) = (self.all[v].kind, self.all[v].pos, self.all[v].rank, self.all[v].bulk);
                 for _ in 0..a.n {
-                    let j = self.add_unit(d, c.land, whose, at, rank);
+                    let j = self.add_unit(d, c.land, whose, at, rank, bulk);
                     let to = self.theirs(c);
                     let y = &mut self.all[j];
                     y.sham = Some(a.more);
@@ -181,8 +181,8 @@ impl Side {
         self.bugs.retain(|&v| v != j);
         self.shades[j] = Shade::default();
         let x = &other.all[j];
-        let (kind, at, rank) = (x.kind, x.pos, x.rank);
-        let t = self.add_unit(c.d, c.land, kind, at, rank);
+        let (kind, at, rank, bulk) = (x.kind, x.pos, x.rank, x.bulk);
+        let t = self.add_unit(c.d, c.land, kind, at, rank, bulk);
         pass_on(&mut c.other.all[j], &mut self.all[t]);
         let to = self.theirs(c);
         self.all[t].expires = Some(a.time + 0.2);
@@ -305,7 +305,7 @@ impl Side {
     /// What a unit of ours is at stake for (ClashSide.stake).
     pub fn stake(&self, d: &Data, i: usize) -> f64 {
         let x = &self.all[i];
-        let part = d.house(&d.kinds[x.kind].name).map_or(self.r.BIT, |h| 1.0 / h.units as f64) * self.r.STEP_UP.powf((x.rank - 1) as f64);
+        let part = d.house(&d.kinds[x.kind].name).map_or(self.r.BIT, |h| 1.0 / h.units as f64) * self.r.STEP_UP.powf((x.rank - 1) as f64) * x.bulk;
         if x.expires.is_some() && x.sham.is_none() {
             part * 0.5
         } else {
@@ -457,7 +457,7 @@ impl Side {
         });
         let at = best?;
         let k = &c.d.kinds[a.young.as_ref().unwrap().kind];
-        let power = c.d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((u.rank - 1) as f64);
+        let power = c.d.house(&k.name).map_or(1.0, |h| h.might) * self.r.LEVEL_MULT.powf((u.rank - 1) as f64) * u.bulk;
         let one = k.dmg * k.rate * self.r.ALLY_POWER * power;
         Some(Got { at: at.move_toward(u.pos, self.r.NEAR), whom: None, worth: one * a.n as f64 * a.life * self.r.PART_YOUNG / mean.1 * mean.0 })
     }
@@ -517,5 +517,6 @@ fn pass_on(from: &mut Body, to: &mut Body) {
     }
     to.trail = None;
     (to.holding, to.target, to.wind, to.dash) = (NONE, NONE, 0.0, 0.0);
+    to.queue.clear();
     to.stand(to.pos);
 }

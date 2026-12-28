@@ -31,7 +31,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 		"sprout":
 			var room: int = sim.nearest_room(at)
 			for i in int(a.n):
-				var y: Dictionary = sim._add_unit(a.sows, sim.room_point(room, at + Vector2.from_angle(i * 2.4) * ASIDE * sqrt(i)), u.rank, room)
+				var y: Dictionary = sim._add_like(u, a.sows, sim.room_point(room, at + Vector2.from_angle(i * 2.4) * ASIDE * sqrt(i)), u.rank, room)
 				y.expires = float(a.life)
 				sim._send_out(y)
 			sim.events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": at})
@@ -59,7 +59,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 		"mirage":
 			var v := _mark(sim, u, a, at)
 			for i in int(a.n):
-				var y: Dictionary = sim._add_unit(v.kind, v.pos, v.rank, v.room)
+				var y: Dictionary = sim._add_like(v, v.kind, v.pos, v.rank, v.room)
 				y.form = D.sham(v.kind)
 				y.sham = float(a.more)
 				y.expires = float(a.time)
@@ -163,7 +163,7 @@ static func _take(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary) 
 	sim.shades.erase(x.id)
 	sim._ids.erase(x.id)
 	b.hp = 0.0
-	var t: Dictionary = sim._add_unit(x.kind, x.pos, x.rank, 0)
+	var t: Dictionary = sim._add_like(x, x.kind, x.pos, x.rank, 0)
 	_pass_on(x, t)
 	t.expires = a.time + 0.2 # it is given back before
 	sim._send_out(t)
@@ -458,7 +458,7 @@ static func _beside(sim: RefCounted, u: Dictionary, a: Dictionary, mean: Array) 
 	if best.is_empty():
 		return {}
 	var s := D.stats(a.sows)
-	var one: float = s.dmg * s.rate * D.ALLY_POWER * sim.rank_power({"kind": a.sows, "rank": u.rank})
+	var one: float = s.dmg * s.rate * D.ALLY_POWER * sim.rank_power({"kind": a.sows, "rank": u.rank, "bulk": u.get("bulk", 1.0)})
 	return {"at": best.pos.move_toward(u.pos, NEAR), "worth": one * a.n * a.life * PART.young / mean[1] * mean[0]}
 
 

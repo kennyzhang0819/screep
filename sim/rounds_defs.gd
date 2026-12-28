@@ -1,11 +1,12 @@
 extends RefCounted
-## Numbers of a rounds run (docs/rounds.md): the shared pool of houses (data/rounds/houses.json), the commanders, who are
-## one rule each (data/rounds/commanders.json), and the money. Times in seconds.
+## Numbers of a rounds run (docs/rounds.md): the houses (data/rounds/houses.json), the packs that some commanders shop from in place
+## of the shared shop (data/rounds/packs.json), the commanders, who are one rule each (data/rounds/commanders.json), and the money.
+## Times in seconds.
 
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 12 # of the rules: a saved town of another version is not fought
+const VERSION := 13 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -27,6 +28,7 @@ const LEVELS := 3
 const LEVEL_UNITS := 2 # times the units a merged house sends, once for every level
 const LEVEL_MULT := 1.6 # times their health and damage, once for every level
 const EVEN := 5.0 # what health and shields are whole multiples of
+const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
@@ -36,16 +38,30 @@ const MIDDLE := 9.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
 const DUG := 6.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
-static var HOUSES := {} # base kind -> {house, tier, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
+const RISE := 1.4 # seconds the ground shakes before a sleeper comes up
+const PAST := 2.0 # tiles behind the last of the enemy where he does
+const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler does not count as the last
+const BESIDE := 3.0 # tiles between two who come up together
+
+static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
+static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it}, scent: {rate, most}}
 static var COMMANDERS := {}
+static var SHARED := {} # kind -> tier of the shared shop, in the order it is drawn from
 
 
 static func _static_init() -> void:
 	HOUSES = _read("res://data/rounds/houses.json")
 	for k: String in HOUSES:
-		HOUSES[k].tier = int(HOUSES[k].tier)
+		HOUSES[k].tier = int(HOUSES[k].get("tier", 0))
 		HOUSES[k].units = int(HOUSES[k].units)
 		HOUSES[k].might = float(HOUSES[k].get("might", 1.0))
+		if HOUSES[k].tier > 0:
+			SHARED[k] = HOUSES[k].tier
+	PACKS = _read("res://data/rounds/packs.json")
+	for id: String in PACKS:
+		PACKS[id].pool = {}
+		for k: String in PACKS[id].houses:
+			PACKS[id].pool[k] = int(PACKS[id].houses[k].tier)
 	COMMANDERS = commanders("res://data/rounds/commanders.json")
 
 
@@ -71,6 +87,7 @@ static func _read(path: String) -> Dictionary:
 static func _furnish(c: Dictionary) -> void:
 	c.title = c.bends
 	c.names = {}
+	c.pool = PACKS[c.pack].pool if c.has("pack") else SHARED
 	c.houses = []
 	c.nodes = {}
 	c.start = {"copper": 0}
@@ -84,6 +101,24 @@ static func _furnish(c: Dictionary) -> void:
 		c.hero.merge({"back": INF, "levels": []})
 
 
+## The tier a kind has for this commander. Whoever is not in his shop has that of a pack that has him.
+static func tier_of(who: Dictionary, kind: String) -> int:
+	var pool: Dictionary = who.get("pool", SHARED)
+	if pool.has(kind):
+		return pool[kind]
+	if HOUSES[kind].tier > 0:
+		return HOUSES[kind].tier
+	for id: String in PACKS:
+		if PACKS[id].pool.has(kind):
+			return PACKS[id].pool[kind]
+	return 1
+
+
+## What the pack of a commander says about a kind, {} without a pack or in none.
+static func entry(who: Dictionary, kind: String) -> Dictionary:
+	return PACKS[who.pack].houses.get(kind, {}) if who.has("pack") else {}
+
+
 static func plots(who: Dictionary) -> int:
 	return who.get("plots", COLS * ROWS)
 
@@ -95,6 +130,24 @@ static func merge(who: Dictionary) -> int:
 ## How many units a house of this level sends, with so many of them merged in it: each sends its own.
 static func units(kind: String, level: int, parts := 1) -> int:
 	return HOUSES[kind].units * LEVEL_UNITS ** (level - 1) * parts
+
+
+## How many each house really sends, by how many it would: all of them as long as they are no more than LIMIT together. Past it
+## nobody sends more than so many, so the big crowds shrink first, and who comes in ones and twos stays. Never less than one.
+static func muster(wants: Array) -> Array:
+	var most := LIMIT
+	var sum := func(cap: int) -> int: return wants.reduce(func(all: int, n: int) -> int: return all + mini(n, cap), 0)
+	if sum.call(1 << 30) <= LIMIT:
+		return wants
+	while most > 1 and sum.call(most) > LIMIT:
+		most -= 1
+	var left: int = LIMIT - sum.call(most)
+	var out: Array = []
+	for n: int in wants: # what is left over goes to the first who gave some up
+		var more := int(n > most and left > 0)
+		left -= more
+		out.append(mini(n, most) + more)
+	return out
 
 
 ## What the health and damage of one of them are multiplied by. Whoever comes from no house is as strong as ever.

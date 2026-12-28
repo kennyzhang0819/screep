@@ -1690,6 +1690,11 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	return u
 
 
+## One that `u` brings, or that stands in for it: as strong for its kind as `u` is for its own. Here everybody of a rank is.
+func _add_like(_u: Dictionary, kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
+	return _add_unit(kind, at, rank, room)
+
+
 ## Three of a kind at one rank fold into one of the next rank, where the first of them stood.
 func _merge(kind: String, rank: int) -> void:
 	var same: Array = units.filter(func(u: Dictionary) -> bool: return u.kind == kind and u.rank == rank)
@@ -2322,7 +2327,7 @@ func _cast_auto(u: Dictionary, s: Dictionary) -> void:
 ## Short-lived young, sent at the way the bugs come in.
 func _hatch(u: Dictionary, p: Dictionary) -> void:
 	for i in int(p.n):
-		var y := _add_unit(p.kind, u.pos, u.rank, u.room)
+		var y := _add_like(u, p.kind, u.pos, u.rank, u.room)
 		y.expires = float(p.life)
 		_send_out(y)
 	events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos})

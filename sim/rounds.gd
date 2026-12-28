@@ -2,6 +2,7 @@ extends RefCounted
 ## A run of rounds against other players' towns: the shop, the grid of plots, merging, and the score. One round is a build phase
 ## without a clock, `ready`, which hands out the town as plain data, and a fight of two towns (sim/clash.gd) whose end
 ## goes to `settle`. No fight pays anything, so a town can be checked from what was bought alone. Deterministic: only `rng`.
+## Which houses there are, and of which tier, is for the commander's pack to say (`pool`).
 ## Commands: buy, freeze, move, sell, reroll, ready.
 
 const D := preload("res://sim/squad_defs.gd")
@@ -69,7 +70,7 @@ func go_on() -> bool:
 func _stock() -> void:
 	while shop.size() < R.SHOP:
 		shop.append({})
-	var pool := R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].tier <= tier)
+	var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] <= tier)
 	for i in R.SHOP:
 		if not frozen(i):
 			shop[i] = _on_offer(pool[rng.randi_range(0, pool.size() - 1)])
@@ -207,7 +208,7 @@ func _fuse(plot: int, parts: int, paid: int) -> void:
 	h.parts += parts
 	h.paid += paid
 	if who.has("rewards"):
-		var pool := R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].tier == R.HOUSES[h.kind].tier)
+		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == who.pool[h.kind])
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
 	if h.parts < R.merge(who):
 		events.append({"type": "part", "plot": plot})
@@ -278,8 +279,9 @@ func settle(result: int, against: Dictionary) -> void:
 	elif result < 0:
 		losses += 1
 	gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false))
-	if who.has("steals") and not against.get("houses", []).is_empty():
-		gifts.append(_on_offer(against.houses[rng.randi_range(0, against.houses.size() - 1)].kind, 0))
+	var loot: Array = against.get("houses", []).filter(func(h: Dictionary) -> bool: return who.pool.has(h.kind)) if who.has("steals") else [] # nothing that his own shop has not
+	if not loot.is_empty():
+		gifts.append(_on_offer(loot[rng.randi_range(0, loot.size() - 1)].kind, 0))
 	if not over():
 		_next_round()
 
@@ -301,14 +303,14 @@ func pick_foe(pool: Array) -> Dictionary:
 	return fit[rng.randi_range(0, mini(3, fit.size()) - 1)]
 
 
-## Whether a saved town can be fought: of these rules, with kinds, plots, levels and parts that exist.
+## Whether a saved town can be fought: of these rules, with kinds of its commander's shop, and plots, levels and parts that exist.
 static func fair(t: Dictionary) -> bool:
 	if int(t.get("v", 0)) != R.VERSION or not R.COMMANDERS.has(t.get("who", "")) or not t.has_all(["id", "run", "round", "wins", "houses", "hero"]) or not t.houses is Array:
 		return false
 	var most := R.plots(R.COMMANDERS[t.who])
 	var used := {}
 	for h: Variant in t.houses:
-		if not h is Dictionary or not h.has_all(["plot", "kind", "makes", "level"]) or not R.HOUSES.has(h.kind) or used.has(int(h.plot)):
+		if not h is Dictionary or not h.has_all(["plot", "kind", "makes", "level"]) or not R.COMMANDERS[t.who].pool.has(h.kind) or used.has(int(h.plot)):
 			return false
 		used[int(h.plot)] = true
 		if int(h.plot) < 0 or int(h.plot) >= most or int(h.level) < 1 or int(h.level) > R.LEVELS or h.makes != h.kind:

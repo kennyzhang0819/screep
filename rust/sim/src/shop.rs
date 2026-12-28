@@ -101,7 +101,7 @@ impl<'a> Run<'a> {
     // --- the shop ---
 
     fn draw(&mut self, fits: impl Fn(i64) -> bool, price: i64) -> Offer {
-        let pool: Vec<usize> = (0..self.d.pool.len()).filter(|&h| fits(self.d.pool[h].tier)).collect();
+        let pool: Vec<usize> = self.who.pack.houses.iter().filter(|h| fits(h.1)).map(|h| h.0).collect();
         Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price }
     }
 
@@ -250,7 +250,7 @@ impl<'a> Run<'a> {
         let h = &mut self.houses[i];
         h.parts += parts;
         h.paid += paid;
-        let tier = self.d.pool[h.house].tier;
+        let tier = self.who.pack.tier(h.house).unwrap_or(0);
         if h.parts >= self.who.merge {
             h.level += 1;
             h.parts = 1;
@@ -319,9 +319,11 @@ impl<'a> Run<'a> {
     pub fn next(&mut self, against: &Value) -> Result<(), String> {
         self.gifts.clear();
         if self.who.steals {
-            if let Some(houses) = against["houses"].as_array().filter(|h| !h.is_empty()) {
-                let h = &houses[self.rng.randi_range(0, houses.len() as i64 - 1) as usize];
-                let house = self.d.house_index(h["kind"].as_str().unwrap_or(""))?;
+            // Nothing that his own shop has not.
+            let known = |h: &Value| self.d.house_index(h["kind"].as_str().unwrap_or("")).ok().filter(|&h| self.who.pack.tier(h).is_some());
+            let loot: Vec<usize> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
+            if !loot.is_empty() {
+                let house = loot[self.rng.randi_range(0, loot.len() as i64 - 1) as usize];
                 self.gifts.push(Offer { house, price: 0 });
             }
         }
