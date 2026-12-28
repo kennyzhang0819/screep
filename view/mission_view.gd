@@ -622,7 +622,7 @@ func _structure_under(p: Vector2) -> int:
 
 
 func _watchable() -> bool:
-	return m.find(watched).has("slow")
+	return body_of(watched).has("slow")
 
 
 func _tap_ui(at: Vector2, only_check: bool) -> String:
@@ -705,7 +705,12 @@ func _draw_board() -> void:
 
 ## Stand-ins are never drawn, their bodies are. One of theirs that hides is not either, until somebody of ours is close.
 func _on_screen(x: Dictionary) -> bool:
-	return not x.has("slow") and super(x) and not (theirs and x.has("rank") and m.hidden(x) and m.rival.find(x.id).is_empty())
+	return not x.has("slow") and super(x) and (_all_told() or not (theirs and x.has("rank") and m.hidden(x) and m.rival.find(x.id).is_empty()))
+
+
+## Whether even those of theirs that hide are drawn.
+func _all_told() -> bool:
+	return false
 
 
 ## The plate in the middle of the land, in the colour of whoever holds it.
@@ -861,7 +866,7 @@ func _health(k: float) -> Color:
 func _draw_fixed_bars() -> void:
 	for t: Dictionary in m.turrets:
 		if not t.has("of"):
-			if t.hp < t.max_hp:
+			if t.hp < t.max_hp and _barred(t):
 				_hp_bar(px(t.pos) - Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.hp / t.max_hp, _health(1.0))
 			continue
 		var wide: float = maxf(0.75, t.wide * 1.7) * TILE

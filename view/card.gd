@@ -527,9 +527,9 @@ func on_unit(u: Dictionary) -> Array:
 			out.append(_fx("Revealed", "Visible until it reloads.", -1, u.cd))
 		elif u.get("cloaked", false):
 			var net: float = a.get("drain", 0.0) + D.ENERGY.regen - _gain(u)
-			out.append(_fx("Veiled", "Invisible while energy lasts.", 1, u.energy / net if net > 0.0 else -1.0))
+			out.append(_fx("Invisible", "Lasts while it has energy.", 1, u.energy / net if net > 0.0 else -1.0))
 		else:
-			out.append(_fx("Hidden", "Invisible.", 1))
+			out.append(_fx("Invisible", "Enemies cannot attack it until they are close.", 1))
 	if u.stim > 0.0 and a.get("name", "") == "stim":
 		out.append(_fx("Battle Brew", "+%s attack speed, +%s move speed." % [_pct(a.rate), _pct(a.speed)], 1, u.stim, "+" + _pct(a.rate)))
 	if u.dash > 0.0 and p.has("charge"):

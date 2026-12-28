@@ -836,6 +836,14 @@ func check_view() -> void:
 	expect(not v.run.frozen(1), "and another thaws it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
+	var mid: Rect2 = v.hud.mid_block()
+	expect(absf(mid.get_center().x - v.screen.get_center().x) <= 1.0 and mid.size.x <= v.hud.CARD_W, "the box is in the middle of the screen, beside the shop too")
+	var fresh := {"hp": 10.0, "max_hp": 10.0, "bark": 5.0, "max_bark": 5.0}
+	var worn := fresh.merged({"bark": 1.0}, true)
+	for e: Array in [["all", true, true], ["hurt", false, true], ["off", false, false]]:
+		Settings._values.hp_bars = e[0]
+		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
+	Settings._values.erase("hp_bars")
 	# The pointer fills the box in the shop, elsewhere only a click does.
 	var house_at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])))
 	var floor_at: Vector2 = v.hud_at_tile(Vector2(1.0, v.m.size.y - 0.5))
@@ -949,6 +957,13 @@ func check_view() -> void:
 	v.speed = 1.0
 	expect(v.phase == "fight" and not v.foe.is_empty(), "Ready brings somebody to fight")
 	expect(Towns._read(Towns.path).size() == 1, "and keeps our town for others")
+	v.opening = 0.0
+	expect(v._still() and v.OPENED < 1.0, "nobody moves while it says Ready, which is short")
+	for i in 200:
+		v._process(0.02)
+		if v.opening >= v.OPENED:
+			break
+	expect(v.opening >= v.OPENED and not v._still() and v.duel.sides[0].tick > 0, "then they fight")
 	for i in 3:
 		v._advance()
 		v._animate(0.03)
@@ -971,6 +986,13 @@ func check_view() -> void:
 	await click_at(body.call(foe))
 	expect(v.selected.is_empty() and v.watched == foe.id, "and one on theirs shows that instead")
 	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("speed:")).all(func(h: Array) -> bool: return not h[0].intersects(v.hud.mid_block()) and h[0].end.y < v._open_view().position.y), "the speed is out of the way at the top")
+	foe.veil = 1e6
+	v.duel._watch()
+	await frames(2)
+	expect(v.m.find(foe.id).is_empty() and v.m.rival.hidden(foe), "one of theirs that is invisible cannot be aimed at")
+	v._as_rival(func() -> void: expect(v._on_screen(foe) and v._fades(foe), "but it is drawn, half transparent"))
+	await click_at(body.call(foe))
+	expect(v.watched == foe.id, "and can be looked at")
 	await click_at(v.hud_at_tile(Vector2(8, 15.5)))
 	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on the floor shows nobody")
 	v.paused = false

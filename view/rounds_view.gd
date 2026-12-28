@@ -15,6 +15,8 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const TIERS := {1: Color("a39b90"), 2: Color("6fb85a"), 3: Color("5b9bf0"), 4: Color("b678f0"), 5: Color("f08a3c")} # the colour of a house, by its tier
+const READY := 0.45 # seconds it says Ready before a fight; nobody moves until then
+const OPENED := 0.95 # and until FIGHT! is gone
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -22,6 +24,7 @@ const DRAGGED := 8.0 # HUD units a press has to go to be no click
 var picked := "marshal" # the commander of the run
 var run_seed := 1
 var run: Rounds
+var opening := OPENED # seconds since Ready was pressed
 var phase := "build" # build, fight, result or end
 var foe := {} # the town that is fought
 var outcome := 0
@@ -147,16 +150,38 @@ func _advance() -> void:
 	_take_events()
 
 
+## One can point at everybody, those that hide as well: they are drawn half transparent on both sides.
+func foes() -> Array:
+	return m.shades.values()
+
+
+func body_of(id: int) -> Dictionary:
+	var x := m.find(id)
+	return x if not x.is_empty() else m.shades.get(id, {})
+
+
+func _fades(u: Dictionary) -> bool:
+	return sim.hidden(u)
+
+
+func _all_told() -> bool:
+	return true
+
+
 ## The speed of the fight is not that of the town.
 func _rate() -> float:
 	return speed if phase == "fight" else 1.0
 
 
 func _still() -> bool:
-	return super() or phase == "result" or phase == "end"
+	return super() or phase == "result" or phase == "end" or phase == "fight" and opening < READY
 
 
 func _process(delta: float) -> void:
+	if phase == "fight" and opening < OPENED and not super._still():
+		if opening < READY:
+			_animate(delta)
+		opening += delta
 	super(delta)
 	if phase == "fight" and _ending >= LOOK:
 		outcome = duel.result
@@ -254,6 +279,7 @@ func _go() -> void:
 		foe.merge({"wins": run.wins, "losses": run.losses}, true)
 	Towns.keep(ours)
 	phase = "fight"
+	opening = 0.0
 	restart(hash([ours.id, foe.id]) % 1000000 + 1)
 
 
