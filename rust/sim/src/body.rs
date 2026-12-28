@@ -178,6 +178,7 @@ pub struct Body {
     pub returning: bool,
     pub round: Option<Round>,
     pub trail: Option<Trail>,
+    pub veer: f64, // how far it bears off its way, in radians
 }
 
 impl Body {

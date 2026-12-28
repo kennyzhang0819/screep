@@ -6,7 +6,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 14 # of the rules: a saved town of another version is not fought
+const VERSION := 15 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -36,7 +36,7 @@ const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
 const EDGE := 8.0 # tiles from our edge of the land to the first plots: near enough to the middle that whoever stands in front is met first
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
-const MIDDLE := 9.5 # tiles down the land its middle is (tools/maps/arenas.py)
+const MIDDLE := 13.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
 const DUG := 6.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 

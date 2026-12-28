@@ -1,5 +1,5 @@
 """The arenas of a round: pictures of one and the same ground. The three clearings in a wood (WOODS) are painted here;
-arena_basalt.py, arena_geode.py and arena_strand.py paint the other three on ground with heights (relief.py).
+arena_strand.py paints the fourth on ground with heights (relief.py).
 Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png, what goes on beyond it for ever, arena_<name>_far.png,
 and data/missions/maps/arena.json)
 
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FX = os.path.join(ROOT, "art", "rich", "fx")
 N = 16
-W, H = 54, 19  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
+W, H = 56, 27  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
 FRONT = 24  # tiles from either end to the front of that side's plots, where its line is: EDGE + COLS * PLOT in sim/rounds_defs.gd
 PAD = 16  # and of surroundings on every side
 # What is far from the land repeats, picture and all beyond it alike, so that one goes over into the other.
@@ -36,8 +36,6 @@ THEMES = {
                   gold=ramp("3c3a1c 6d6a2c a5a04a dcd98a"), glow=rgb("d8f08a"), glass=ramp("173d2c 23603e 3a8a4e 7cc05e 1d4a4a")),
     "snow": dict(void="0b1018"),
     "autumn": dict(void="120c0a"),
-    "geode": dict(void="0d0914"),
-    "basalt": dict(void="0e0b0c"),
     "strand": dict(void="07141a"),
 }
 

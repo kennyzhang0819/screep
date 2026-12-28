@@ -142,17 +142,19 @@ func restart(game_seed := 0) -> void:
 	_look()
 
 
-## The camera on our half while we build, on all of the land for the fight.
+## The camera on our plots while we build, and on where the armies are for the fight: the strips at the land's rims are only for those who
+## walk round, so they may lie under the clock, and nobody is drawn smaller for them.
 func _look() -> void:
 	var view := _open_view()
-	var wide := m.size.x / 2.0 + 3.0 if phase == "build" else m.size.x + 1.0
-	var fit := minf(view.size.x / (wide * TILE), view.size.y / ((m.size.y + 0.6) * TILE))
+	var town := Vector2(R.EDGE + R.COLS * R.PLOT, R.ROWS * R.PLOT)
+	var shown := town + Vector2(6.0, 3.6) if phase == "build" else Vector2(m.size.x - 4.0, town.y + 6.0) # tiles, at least
+	var fit := minf(view.size.x / (shown.x * TILE), view.size.y / (shown.y * TILE))
 	zoom = fit
 	for l: float in _levels:
 		if l <= fit and l > fit * 0.8:
 			zoom = l
 	_zoom_to = zoom
-	look_at_tile(Vector2(wide / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
+	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 
 
 func _open_view() -> Rect2:
