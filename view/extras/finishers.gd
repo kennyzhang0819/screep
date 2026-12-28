@@ -8,6 +8,7 @@ const D := preload("res://sim/squad_defs.gd")
 const TILE := 48.0
 const T := Pix.T
 const PULSE := 2.4 # seconds from one pulse to the next
+const R := preload("res://sim/rounds_defs.gd")
 const COLOURS := {"air": Color("76c4ff"), "light": Color("ffd45e"), "plants": Color("f58bb4"), "melee": Color("ff9d5c")}
 const OTHER := Color("fff0c8")
 const INK := Color(0.16, 0.12, 0.14)
@@ -15,6 +16,7 @@ const INK := Color(0.16, 0.12, 0.14)
 var v: Node2D
 var _time := 0.0
 var _givers := {} # id -> whom it lifts, as they were in the last frame
+var _who := {} # id -> itself
 
 
 func clear() -> void:
@@ -24,10 +26,12 @@ func clear() -> void:
 func tick(dt: float) -> void:
 	_time += dt
 	_givers.clear()
+	_who.clear()
 	for u: Dictionary in v.sim.units:
 		var a := _gives(u)
 		if not a.is_empty():
 			_givers[u.id] = a["for"]
+			_who[u.id] = u
 
 
 func _gives(u: Dictionary) -> Dictionary:
@@ -37,7 +41,7 @@ func _gives(u: Dictionary) -> Dictionary:
 
 ## Whether somebody lifts this one: his chevron tells it, so no icon over his head has to.
 func lifts(u: Dictionary) -> bool:
-	return _givers.keys().any(func(id: int) -> bool: return id != u.id and D.is_for(_givers[id], u.kind))
+	return _givers.keys().any(func(id: int) -> bool: return id != u.id and v.sim.lifts(_who[id], _givers[id], u))
 
 
 ## When one falls, all it lifted lose their mark at once: a ring falls in on it, and a few sparks go out at each of them.
@@ -47,7 +51,7 @@ func event(e: Dictionary) -> bool:
 		v.fx.ring(v.px(e.pos), col, TILE * 4.0, 8.0, 0.5, 4.0)
 		if Rich.on and not _givers.keys().any(func(id: int) -> bool: return id != e.id and _givers[id] == _givers[e.id]):
 			for u: Dictionary in v.sim.units:
-				if u.id != e.id and D.is_for(_givers[e.id], u.kind) and v.atk._seen(v.px(u.pos)):
+				if u.id != e.id and v.sim.lifts(_who[e.id], _givers[e.id], u) and v.atk._seen(v.px(u.pos)):
 					v.atk.dust(v.px(v._unit_drawn(u)), "smoke", 2, 50.0, {"life": 0.4})
 	return false
 
@@ -86,7 +90,7 @@ func draw_air(ci: CanvasItem) -> void:
 				_chevron(ci, top - Vector2(0, (13 + i * 4) * T), 5, col)
 			continue
 		for id: int in _givers:
-			if D.is_for(_givers[id], u.kind):
+			if v.sim.lifts(_who[id], _givers[id], u):
 				_chevron(ci, top - Vector2(side, 2 * T), 2, COLOURS.get(_givers[id], OTHER))
 				break
 

@@ -97,7 +97,7 @@
         "aim": true,
         "reach": 7.0,
         "radius": 2.4,
-        "time": 7.0,
+        "time": 5.0,
         "energy": 60,
         "cd": 1.0
       }

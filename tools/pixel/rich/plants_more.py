@@ -261,12 +261,16 @@ def glass_bud():
                 cells[X, Y] = (GLASS, max(1, min(5, round(s))))
         f.paint(cells)
 
-    def draw(t=0.0, rise=0.0, open_=0.0, glow=0.0, rays=0):
+    def draw(t=0.0, rise=0.0, open_=0.0, glow=0.0, rays=0, k=None):
         f = Fig()
         s = sw(t, 0, 0.8)
-        # Roots that clutch the floor.
+        # Roots that clutch the floor, and carry it when it walks.
         for i, (x0, x1, h) in enumerate(((17, 26, 19.5), (7, -2.5, 19.5), (15, 20, 21), (9, 3.5, 21), (12, 12, 21))):
-            vine(f, [(x0, 16.5), ((x0 + x1) / 2, h - 1), (x1, 22.5)], 3.6, 1.6, BARK, 1.0 - i * 0.22, tex=bark, tip="bone" if i < 4 else None)
+            up = 0.0
+            if k is not None:
+                a = (k + (0.0, 0.5, 0.35, 0.85, 0.6)[i]) * math.tau
+                x1, up = x1 + 2.8 * math.cos(a), max(0.0, math.sin(a)) * 3.0
+            vine(f, [(x0, 16.5), ((x0 + x1) / 2, h - 1 - up * 1.2), (x1, 22.5 - up)], 3.6, 1.6, BARK, 1.0 - i * 0.22, tex=bark, tip="bone" if i < 4 else None)
         # Small shards behind, one each side.
         shard(f, 7.5 - open_, 15, -128 - open_ * 10, 11, 5.4, 0.8)
         shard(f, 16.5 + open_, 15, -50 + open_ * 10, 10, 5.0, 0.8)
@@ -301,6 +305,7 @@ def glass_bud():
         return f
     A = {
         "idle": [draw(t=i / 6) for i in range(6)],
+        "walk": [draw(t=i / 8, rise=0.35 if i % 4 in (1, 2) else 0.0, k=i / 8) for i in range(8)],
         "wind": [draw(t=0.1, rise=0.3, open_=0.3, glow=0.4), draw(t=0.2, rise=0.8, open_=0.7, glow=0.8)],
         "hit": [draw(t=0.3, rise=1.4, open_=1.0, glow=1.2, rays=5), draw(t=0.45, rise=1.0, open_=0.9, glow=0.9, rays=2), draw(t=0.6, rise=0.5, open_=0.6, glow=0.5)],
         "rest": [draw(t=0.8, rise=0.2, open_=0.3, glow=0.2), draw(t=0.95, open_=0.1)],

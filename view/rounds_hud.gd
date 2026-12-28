@@ -5,6 +5,7 @@ extends "res://view/mission_hud.gd"
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
+const Grows := preload("res://view/extras/grows.gd")
 
 const HEAD_H := 58.0 # the round and the score, over the land
 const SHOP_W := 224.0
@@ -230,6 +231,10 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var pic := Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10))
 	Ui.slot(v.ui, pic, Ui.INK, col.darkened(0.62))
 	face(v.ui, s.kind, pic.grow(-Ui.P), Color.WHITE if can else Color(1, 1, 1, 0.45))
+	if R.grows(run.who, s.kind):
+		var bloom: Texture2D = Grows.picture(s.get("grown", 0), false)
+		var size := bloom.get_size() * Ui.P
+		v.ui.draw_texture_rect(bloom, Ui.snapped_rect(Rect2(pic.end - size + Vector2(Ui.P, Ui.P), size)), false)
 	var from := Vector2(pic.end.x + 10, r.position.y)
 	var name: String = D.UNITS[s.kind].name
 	var lines: Array = [name] if Ui.text_w(name) < r.end.x - from.x - 4 else Array(name.split(" "))

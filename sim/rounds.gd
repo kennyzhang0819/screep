@@ -206,8 +206,8 @@ func merges(kind: String, level: int, plot: int, from := -1) -> bool:
 ## the one of the two that was further.
 func _fuse(plot: int, parts: int, paid: int, grown := 0) -> void:
 	var h: Dictionary = houses[plot]
-	if grown > h.grown:
-		h.grown = grown
+	if grown > h.get("grown", 0):
+		h["grown"] = grown
 		h.makes = R.makes(h.kind, grown)
 	h.parts += parts
 	h.paid += paid
@@ -235,7 +235,7 @@ func move(from: int, to: int) -> bool:
 		h.paid -= paid
 		if h.parts == 0:
 			houses.erase(from)
-		_fuse(to, parts, paid, h.grown)
+		_fuse(to, parts, paid, h.get("grown", 0))
 		return true
 	houses.erase(from)
 	if houses.has(to):
@@ -270,7 +270,7 @@ func town() -> Dictionary:
 	for i: int in at:
 		var h: Dictionary = houses[i]
 		list.append({"plot": i, "kind": h.kind, "makes": h.makes, "level": h.level, "parts": h.parts})
-		if h.grown > 0:
+		if h.get("grown", 0) > 0:
 			list[-1]["grown"] = h.grown
 	return {"v": R.VERSION, "id": "%d-%d" % [run, round], "run": run, "who": who.key, "round": round, "wins": wins, "losses": losses, "tier": tier,
 		"hero": who.has("hero") and copper >= who.get("hoard", 0), "houses": list}
@@ -310,7 +310,7 @@ func _ripen() -> void:
 		var h: Dictionary = houses[i]
 		if not _growing(h):
 			continue
-		h.grown = mini(R.ripe(), h.grown + (2 if i in care else 1))
+		h["grown"] = mini(R.ripe(), h.get("grown", 0) + (2 if i in care else 1))
 		events.append({"type": "grow", "plot": i, "grown": h.grown, "tended": i in care})
 		if h.makes != R.makes(h.kind, h.grown):
 			h.makes = R.makes(h.kind, h.grown)
@@ -318,7 +318,7 @@ func _ripen() -> void:
 
 
 func _growing(h: Dictionary) -> bool:
-	return R.grows(who, h.kind) and h.grown < R.ripe()
+	return R.grows(who, h.kind) and h.get("grown", 0) < R.ripe()
 
 
 ## The plots whose plants grow a step more as this round ends, one for every unit bought that `nurtures`: the highest level first, then
@@ -330,11 +330,11 @@ func tended() -> Array:
 			hands += int(pow(R.merge(who), h.level - 1)) * h.parts
 	if hands == 0:
 		return []
-	var at := houses.keys().filter(func(i: int) -> bool: return _growing(houses[i]) and houses[i].grown + 1 < R.ripe())
+	var at := houses.keys().filter(func(i: int) -> bool: return _growing(houses[i]) and houses[i].get("grown", 0) + 1 < R.ripe())
 	at.sort_custom(func(a: int, b: int) -> bool:
 		var x: Dictionary = houses[a]
 		var y: Dictionary = houses[b]
-		return x.level > y.level if x.level != y.level else x.parts > y.parts if x.parts != y.parts else x.grown > y.grown if x.grown != y.grown else a < b)
+		return x.level > y.level if x.level != y.level else x.parts > y.parts if x.parts != y.parts else x.get("grown", 0) > y.get("grown", 0) if x.get("grown", 0) != y.get("grown", 0) else a < b)
 	return at.slice(0, hands)
 
 

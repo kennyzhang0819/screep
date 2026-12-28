@@ -18,7 +18,7 @@ const TRAIT_ICONS := {"aura": "icon_rally", "consume": "icon_stim"} # what the s
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
-	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Health": "health", "Armor": "armor",
+	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Grown": "grown", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing",
 	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
 const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
@@ -273,6 +273,8 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 			asked = [r, squares[i].name, squares[i].tip]
 	var x := squares.size() * (SQUARE + 6.0) + 6.0
 	for st: Array in v.unit_facts(u) + unit_stats(u).slice(0, 1):
+		if x + Ui.text_w(st[0], Ui.TINY) + 6 + Ui.text_w(st[1], Ui.TINY) > room:
+			break # its square tells it too
 		Ui.text(ui, at + Vector2(x, 57), st[0], Ui.TINY, Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 		x += Ui.text_w(st[0], Ui.TINY) + 6
 		Ui.text(ui, at + Vector2(x, 57), st[1], Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)

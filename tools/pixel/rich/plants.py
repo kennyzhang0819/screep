@@ -830,7 +830,7 @@ def heartwoods():
     ]
 
     def make(kind, wood, leaf, glow, crowns, boughs, front, moss=MOSS, charms=(), petals=None, cell=88):
-        def draw(t=0.0, arm=0.0, bend=0.0, beat=0.0, shed=0.0):
+        def draw(t=0.0, arm=0.0, bend=0.0, beat=0.0, shed=0.0, k=None):
             f = Fig()
             lag = sw(t, 0, 0.8) - bend * 0.6
             for pts, w in boughs:
@@ -839,7 +839,11 @@ def heartwoods():
             tops(False)
             # Roots that grip the floor.
             for i, (x0, x1, h, w) in enumerate(((21, 35, 28, 4), (12, -1.5, 28, 4), (19, 28, 30, 4.2), (14, 5, 30, 4.4), (17, 17, 30, 4))):
-                vine(f, [(x0, 23), ((x0 * 0.45 + x1 * 0.55), h), (x1, 32)], w + 1.5, 1.6, wood, 0.9 - i * 0.22, tex=bark, tip="bone" if i < 4 else None)
+                up = 0.0
+                if k is not None: # it drags itself along on them, each in its turn
+                    a = (k + (0.0, 0.5, 0.35, 0.85, 0.6)[i]) * math.tau
+                    x1, up = x1 + 4.0 * math.cos(a), max(0.0, math.sin(a)) * 4.0
+                vine(f, [(x0, 23), ((x0 * 0.45 + x1 * 0.55), h - up * 1.3), (x1, 32 - up)], w + 1.5, 1.6, wood, 0.9 - i * 0.22, tex=bark, tip="bone" if i < 4 else None)
 
             def body(q):
                 trunk(q, 5, 29, lambda v: 9.5 + 1.8 * math.sin((v - 5) / 24.0 * math.pi) - max(0, v - 23) * 0.55, lambda v: 24.5 - 1.6 * math.sin((v - 5) / 24.0 * math.pi) + max(0, v - 23) * 0.55, wood)
@@ -881,6 +885,7 @@ def heartwoods():
             return f, (hx + 2, hy)
         A = {
             "idle": [draw(t=i / 6, arm=0.12 * sw(i / 6))[0] for i in range(6)],
+            "walk": [draw(t=i / 8, arm=0.2 * sw(i / 8), bend=0.8 * sw(i / 8, 0.25), k=i / 8)[0] for i in range(8)],
             "wind": [draw(t=0.1, arm=-0.35, bend=1, beat=1)[0], draw(t=0.2, arm=-0.7, bend=2, beat=1)[0]],
             "hit": [draw(t=0.4, arm=0.8, bend=-2, beat=1)[0], draw(t=0.5, arm=1.25, bend=-3, beat=1)[0], draw(t=0.6, arm=1.05, bend=-2)[0]],
             "rest": [draw(t=0.8, arm=0.6, bend=-1)[0], draw(t=0.9, arm=0.25)[0]],

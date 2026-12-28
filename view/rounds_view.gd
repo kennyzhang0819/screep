@@ -27,6 +27,8 @@ const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const SCENTED := "Attacks faster as your units die."
 const SCENT := "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
+const GROWING := "Grows stronger each round you keep it."
+const GROWS := "+{step%} health and damage for each round you keep it. Max +{most%}."
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -42,6 +44,7 @@ var arena := "nave" # the look of the land
 var looked := {} # what was clicked while building, when it is no unit: {kind, level, of: what the slot held} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
 var carry := {} # {slot} or {plot}, `from` and `double`: a house in the hand
+var _grew := {} # plot -> [when it last grew, by how many steps]
 var _keyed := Vector2.INF # where the pointer was when a key selected a slot: until it moves, what it is on is not looked at
 
 
@@ -101,7 +104,14 @@ func rebuild(moved := {}) -> void:
 	kits.clear()
 	anim.clear()
 	_core_hp = m.core.hp
+	_tell_of_run()
+
+
+func _tell_of_run() -> void:
 	for e: Dictionary in run.events:
+		if e.type == "grow":
+			_grew[e.plot] = [_time + 0.25 + 0.05 * _grew.size(), 2 if e.tended else 1]
+			continue
 		var at := _plot(e.plot)
 		fx.ring(at, _livery() if e.type == "place" else AMBER, 6.0, TILE * (2.4 if e.type == "merge" else 1.6), 0.45, 4.0)
 	run.events.clear()
@@ -120,6 +130,9 @@ func restart(game_seed := 0) -> void:
 	looked = {}
 	_told.clear()
 	super(game_seed if game_seed != 0 else 1)
+	_grew.clear()
+	if phase == "build":
+		_tell_of_run()
 	_look()
 
 
@@ -199,7 +212,7 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	var now := Engine.get_process_frames()
 	var got: Array = _told.get(u.id, [])
 	if got.is_empty() or now - got[0] >= LOOKED:
-		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return c.name != "Blood Scent" and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not c.name in ["Blood Scent", "Grown"] and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
 		_told[u.id] = got
 	var names: Array = got[1]
 	if names.is_empty():
@@ -259,6 +272,8 @@ func unit_tags(u: Dictionary) -> Array:
 		var parts := int(run.houses.get(u.plot, {}).get("parts", 1)) if phase == "build" and sim == duel.sides[0] else 1
 		if parts > 1:
 			out.append("Merged %d/%d" % [parts, R.merge(run.who)])
+	if u.has("grown"):
+		out.append("Grown %d/%d" % [u.grown, R.ripe()])
 	return out
 
 
@@ -271,11 +286,15 @@ func name_color(kind: String) -> Color:
 func says(kind: String) -> String:
 	if not R.HOUSES.has(kind):
 		return Words.brief(kind)
-	return Words.says(kind, R.HOUSES[kind].says) + (" " + SCENTED if R.entry(sim.who, kind).get("scent", false) else "")
+	var mine: Dictionary = R.entry(sim.who, kind)
+	return Words.says(kind, mine.get("says", R.HOUSES[kind].says)) + (" " + SCENTED if mine.get("scent", false) else " " + GROWING if mine.get("grows", false) else "")
 
 
-## Blood Scent on the card of whoever has it, in the shop too.
+## What his pack has of its own on the card of whoever has it, in the shop too.
 func more_squares(u: Dictionary) -> Array:
+	if u.has("grown"):
+		var turns: Dictionary = R.entry(sim.who, u.kind).get("turns", {})
+		return [{"icon": "icon_grows", "name": "Grows", "tip": Words.fill(GROWS, R.GROW) + (" Becomes a %s after %d." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")}]
 	return [{"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)}] if sim.keen(u) else []
 
 
@@ -752,12 +771,30 @@ func _draw_signs(base: Transform2D) -> void:
 	if phase == "build":
 		for i: int in run.houses:
 			_draw_parts(run.houses[i].parts, _plot_box(i))
+		_draw_growth()
 	var hand := in_hand()
 	if hand.get("kind", "") == "" or carry.has("plot"):
 		return
 	var over := plot_under(_mouse)
 	var at := _plot(over) if fits(over) else board_at(_mouse) * TILE
 	_draw_portrait(hand.kind, int(hand.level), Rect2(at - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8))
+
+
+## The flower of every plant that grows, low on its plot, and a drop by those a Root Smith tends.
+func _draw_growth() -> void:
+	var care: Array = run.tended()
+	for i: int in run.houses:
+		var h: Dictionary = run.houses[i]
+		var grown: int = h.get("grown", 0)
+		if not R.grows(run.who, h.kind) and grown == 0:
+			continue
+		var r := _plot_box(i)
+		var last: Array = _grew.get(i, [-INF, 1])
+		var since: float = _time - last[0]
+		if since < 0.0: # its turn is still to come
+			Grows.flower(self, r.position + Vector2(12 * T, r.size.y - 12 * T), grown - last[1])
+			continue
+		Grows.plot(self, r.position + Vector2(12 * T, r.size.y - 12 * T), grown, since, last[1], i in care, _time)
 
 
 func _draw_ui() -> void:

@@ -4,6 +4,7 @@ extends SceneTree
 ## godot --headless --path . -s tests/rounds_check.gd     (`-- part=run`, `rules`, `kinds`, `view`: shares to run side by side)
 
 const Home := preload("res://tests/home.gd")
+const Plants := preload("res://tests/rounds_plants.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -50,6 +51,7 @@ func _initialize() -> void:
 		check_data()
 		check_shop()
 		check_packs()
+		Plants.run(self)
 		check_plots()
 		check_score()
 		check_pool()
@@ -58,6 +60,7 @@ func _initialize() -> void:
 		check_same()
 		check_shop_rules()
 		check_limit()
+		Plants.rules(self)
 		check_fight_rules()
 		check_formation()
 		check_ends()

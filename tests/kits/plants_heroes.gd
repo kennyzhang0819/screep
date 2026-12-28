@@ -5,16 +5,21 @@ const D := preload("res://sim/squad_defs.gd")
 const Squad := preload("res://sim/squad.gd")
 const Pro := preload("res://sim/squad_pro.gd")
 const Words := preload("res://view/words.gd")
+const More := preload("res://tests/kits/plants_more.gd")
 
 
 static func check(t: SceneTree) -> void:
 	_recall(t)
 	_discord(t)
 	_discord_kinds(t)
+	# Nobody has these two now, but anybody may.
+	var back := More.lend("root_smith", {"passive": {"tend": {"more": 1.0}}, "ability": {"name": "build", "turret": "briar", "aim": true, "cd": 1.0, "life": 45.0, "max": 3, "energy": 40}})
 	_smith(t)
+	_pro(t)
+	back.call()
 	_court(t)
 	_usurp(t)
-	_pro(t)
+	_lives(t)
 
 
 ## A wave on that never ends by itself.
@@ -53,7 +58,7 @@ static func _recall(t: SceneTree) -> void:
 	var sieged := _put(sim, "howitzer", far + Vector2(1, 1), 4)
 	sim.set_mode(sieged.id, true)
 	t.run(sim, 3.0)
-	var tree := _put(sim, "heartwood", far + Vector2(-1, 1), 4)
+	var tree := _put(sim, "pitcher_pit", far + Vector2(-1, 1), 4)
 	var out := _put(sim, "guard", far + Vector2(a.radius + 1.6, 0), 4)
 	for v: Dictionary in crew:
 		v.pos = far + (v.pos - far).limit_length(a.radius)
@@ -287,6 +292,24 @@ static func _usurp(t: SceneTree) -> void:
 	sim._hurt_squad(u, 1e6)
 	sim.step()
 	t.expect(sim.units.has(u) and sim.units.has(rider) and not sim.units.has(gate), "a transport he takes drops its riders")
+
+
+## He lives on so many lives and no more, however many allies are left.
+static func _lives(t: SceneTree) -> void:
+	var sim := _wave(t)
+	var c: Vector2 = sim.rooms[2].centre
+	var p: Dictionary = D.stats("blight_lord").passive.usurp
+	var u := _put(sim, "blight_lord", c)
+	for i in int(p.most) + 3:
+		_put(sim, "guard", c + Vector2.from_angle(i) * 2.0)
+	var taken := 0
+	for i in int(p.most) + 3:
+		t.run(sim, p.every + 0.1)
+		if sim.units.has(u):
+			sim._hurt_squad(u, 1e6)
+			sim.step()
+			taken += int(sim.units.has(u))
+	t.expect(taken == int(p.most) and not sim.units.has(u) and sim.units.size() == 3, "a blight lord takes %d lives and dies the next time (%d)" % [p.most, taken])
 
 
 ## The scripted player puts these to use.

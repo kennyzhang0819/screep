@@ -75,6 +75,7 @@ const ROLE := {
 	"build": "Drops auto-guns.", "jam": "Shuts down an armored enemy.", "corrode": "Removes armor.", "rampart": "Grows walls.", "mirage": "Makes mirages of an ally.", "stasis": "Freezes groups with traps.", "reveal": "Exposes enemies.",
 	"yamato": "Destroys a single strong enemy.", "cloak": "Turns invisible.", "timewarp": "Slows groups.", "nova": "Stuns enemies around it.", "quake": "Stuns enemies around it.", "changeling": "Sends out a spy.",
 	"nova_ball": "Explodes in groups.", "lift": "Lifts an enemy.", "align": "Focuses on armored enemies.", "barrage": "Fires rockets at groups.", "hop": "Leaps back when hurt.", "shade": "Teleports.",
+	"hush": "Keeps enemies on the ground from attacking.",
 	"stim": "Speeds up its attacks.", "mend": "Heals groups of allies.",
 }
 ## What players read for a unit's `weight`.
