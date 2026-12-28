@@ -89,8 +89,10 @@ Copy Vine, The Architect and Duplicator shop from it (`plants` in `data/rounds/p
 - **Twinbud** (`"turns": {"into": "bigbloom", "at": 3}`) sends out one Bigbloom from its third step on. The house is still a Twinbud: a new one can be put on it, and it goes on growing.
 - **Root Smith** (`nurtures`): every one that was bought tends one plant a round, which grows a step more: the highest level first, then the most merged, then whoever is furthest. A plant that will be full grown by itself is left out. A drop by its flower shows who it will be.
 - **Who looks at growth in a fight:** Elder Bloom lifts only those who grow (`"lifts": "grows"`), young or old, a Bigbloom too. Grave Bloom raises only those full grown, each once, for energy (`revive` with `ripe`). Doubles, mirages and whoever is led astray are as far grown as the one they stand for; what a Seed Gate brings is not.
-- **How it shows:** a flower with five petals on the plot, one for every step, that opens a petal as the round begins; the same, small, beside the bars in a fight and on the shop's picture of whoever grows; and the plant itself is a twentieth bigger with every step (`view/extras/grows.gd`).
+- **How it shows:** a flower with five petals on the plot, one for every step, that opens a petal as the round begins; the same, small, beside the bars in a fight and on the shop's picture of whoever grows, violet for one a Grave Bloom has raised; and the plant itself is a twentieth bigger with every step (`view/extras/grows.gd`).
 - **A unit of the shared shop that is another in this pack** has that in `packs.json`: its `tier` and `might`, and for the Elder Bloom `says` and `desc`.
+
+- **How strong it is**, by one rough look with players searched for (28 December 2026, against good mixed towns, give or take 7 points): growth is worth 10 to 20 points of victories from round 6 on. A plant is about average for its tier when it is bought, or a little below, and full grown about that of tier 3. A board of nothing but growers does no better than half of one, but for the Duplicator, who merges six cheap kinds twice as fast: that wins nine in ten from round 2 on, and is the strongest abuse known. The Architect is strong with this pack too, mostly without the growth.
 
 The plan behind it, with what is still open: [packs-plan.md](packs-plan.md).
 
