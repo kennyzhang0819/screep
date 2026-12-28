@@ -1,6 +1,6 @@
 extends RefCounted
 ## A scripted player of a run: it fills the pool of towns while there are few of people, and plays the tests. It buys what
-## it has already, then what is best, and some of them scouts for as long as the tiers rise.
+## it has already, then what is best, and some scouts for as long as the tiers rise.
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -15,7 +15,7 @@ var _scouts := 0 # it wants while the tiers rise
 
 func _init(game_seed: int) -> void:
 	rng.seed = game_seed
-	_scouts = rng.randi_range(0, R.SCOUTS)
+	_scouts = rng.randi_range(0, 6)
 
 
 ## Plays one build phase, all but the Ready.
@@ -92,8 +92,8 @@ func _merge(run: Rounds) -> void:
 
 
 func _wants(run: Rounds, kind: String) -> float:
-	if _keeps(run, kind):
-		return 9.0 if run.scouts() < _scouts else 0.5
+	if _speeds(run, kind):
+		return 9.0 if run.scouts < _scouts else 0.5
 	var mine: Array = run.houses.values()
 	var same := run.count(kind, 1)
 	var heals := mine.filter(func(h: Dictionary) -> bool: return D.stats(h.kind).role == "heal").size()
@@ -103,7 +103,7 @@ func _wants(run: Rounds, kind: String) -> float:
 
 
 ## Whether it is a scout and there still is a tier to come.
-func _keeps(run: Rounds, kind: String) -> bool:
+func _speeds(run: Rounds, kind: String) -> bool:
 	return R.HOUSES[kind].get("scout", false) and run.tier < R.TIERS
 
 
@@ -113,7 +113,7 @@ func _make_room(run: Rounds, kind: String) -> bool:
 	var least := float(R.HOUSES[kind].tier)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		if h.level == 1 and h.kind != kind and not _keeps(run, h.kind) and run.count(h.kind, 1) < 2 and R.HOUSES[h.kind].tier < least:
+		if h.level == 1 and h.kind != kind and run.count(h.kind, 1) < 2 and R.HOUSES[h.kind].tier < least:
 			least = R.HOUSES[h.kind].tier
 			worst = i
 	return worst >= 0 and run.sell(worst)

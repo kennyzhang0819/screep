@@ -4,7 +4,7 @@ extends RefCounted
 ##   who     the commander
 ##   worth   base kind -> what a copper of it is worth to him, 1 where nothing is said
 ##   path    base kind -> which of its variants he picks, by number
-##   scouts  how many scouts he buys and keeps, before anything else, while the tiers still rise
+##   scouts  how many scouts he buys, before anything else, while the tiers still rise
 ##   rolls   rerolls a round, at most
 ##   bar     what a copper of an offer must be worth to be bought while he can still reroll
 ##   pair    how much more an offer is worth for each of the same he has: below 0 he keeps clear of merging
@@ -109,7 +109,7 @@ static func _picks(run: Rounds, plan: Dictionary) -> bool:
 
 ## What a copper of a kind is worth to him now.
 static func _wants(run: Rounds, plan: Dictionary, kind: String) -> float:
-	if _scouts(run, kind) and run.scouts() < int(plan.scouts):
+	if _scouts(run, kind) and run.scouts < int(plan.scouts):
 		return 99.0
 	var same := 0
 	var kin := 0
@@ -119,7 +119,7 @@ static func _wants(run: Rounds, plan: Dictionary, kind: String) -> float:
 	return float(plan.worth.get(kind, 1.0)) * maxf(0.05, 1.0 + float(plan.pair) * same) * (1.0 + float(plan.kin) * kin / maxf(1.0, run.houses.size()))
 
 
-## Whether a kind makes the tiers rise faster, as long as they do.
+## Whether buying a kind brings the next tier nearer.
 static func _scouts(run: Rounds, kind: String) -> bool:
 	return R.HOUSES[kind].get("scout", false) and run.tier < R.TIERS
 
@@ -130,8 +130,6 @@ static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 	var least: float = float(plan.worth.get(kind, 1.0)) * price(kind)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		if _scouts(run, h.kind) and run.scouts() <= int(plan.scouts):
-			continue
 		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.merge(run.who), h.level - 1) * int(h.get("parts", 1)) * 1.15
 		if w < least:
 			least = w

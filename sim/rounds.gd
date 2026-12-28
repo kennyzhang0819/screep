@@ -17,6 +17,7 @@ var endless := false # on after the victory
 var copper := 0
 var tier := 1 # houses of up to this tier are on offer
 var grown := 0 # towards the next tier, of R.TIER_STEP
+var scouts := 0 # bought so far
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer until taken, whatever is rerolled
 var houses := {} # plot -> {kind, makes, level, parts, paid}: what stands there, and how many of its level are merged in it
@@ -111,22 +112,9 @@ func reroll() -> bool:
 	return true
 
 
-## How many scouts there are that make the tiers rise faster: as many as were bought, merged or not.
-func scouts() -> int:
-	var n := 0
-	for h: Dictionary in houses.values():
-		if R.HOUSES[h.kind].get("scout", false):
-			n += h.parts * int(pow(R.merge(who), h.level - 1))
-	return mini(R.SCOUTS, n)
-
-
-## What a round brings towards the next tier.
-func growth() -> int:
-	return 2 + scouts() if tier < R.TIERS else 0
-
-
-func _grow() -> void:
-	grown += growth()
+## Brings the next tier nearer, and opens it.
+func _grow(by: int) -> void:
+	grown += by
 	while grown >= R.TIER_STEP and tier < R.TIERS:
 		grown -= R.TIER_STEP
 		tier += 1
@@ -168,6 +156,9 @@ func buy(i: int, plot: int) -> bool:
 	else:
 		gifts.remove_at(i - shop.size())
 	last = s.kind
+	if R.HOUSES[s.kind].get("scout", false):
+		scouts += 1
+		_grow(R.TIER_SCOUT)
 	bought = true
 	_repeat()
 	if houses.has(plot):
@@ -292,7 +283,7 @@ func settle(result: int, against: Dictionary) -> void:
 
 func _next_round() -> void:
 	round += 1
-	_grow()
+	_grow(R.TIER_ROUND)
 	_open()
 
 

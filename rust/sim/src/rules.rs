@@ -114,7 +114,7 @@ numbers! {
 }
 
 /// Numbers that only the shop goes by: another one is no other fight.
-const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIERS", "TIER_STEP", "SCOUTS"];
+const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIERS", "TIER_STEP", "TIER_ROUND", "TIER_SCOUT"];
 
 /// Scripts in sim/ that have no part in a fight: scripted players, and the shop but for what says whether a town is fair.
 const APART: &[&str] = &["rounds_bot.gd", "squad_bot.gd", "squad_pro.gd"];
@@ -311,7 +311,8 @@ pub struct Shop {
     pub price: i64,
     pub tiers: i64,
     pub step: i64,
-    pub scouts: i64,
+    pub each: i64, // round
+    pub scout: i64,
 }
 
 impl Shop {
@@ -328,7 +329,7 @@ impl Shop {
         if get("SHOP")? < 1 || get("TIERS")? < 1 || get("TIER_STEP")? < 1 {
             return Err("a shop with no slots, or tiers that cannot rise".into());
         }
-        Ok(Shop { slots: get("SHOP")? as usize, reroll: get("REROLL")?, income: get("INCOME")?, price: get("PRICE")?, tiers: get("TIERS")?, step: get("TIER_STEP")?, scouts: get("SCOUTS")? })
+        Ok(Shop { slots: get("SHOP")? as usize, reroll: get("REROLL")?, income: get("INCOME")?, price: get("PRICE")?, tiers: get("TIERS")?, step: get("TIER_STEP")?, each: get("TIER_ROUND")?, scout: get("TIER_SCOUT")? })
     }
 }
 

@@ -60,7 +60,7 @@ def reshop(at, rng):
     """Other prices, and commanders who have the rules of others as well."""
     p = os.path.join(at, "sim", "rounds_defs.gd")
     text = open(p, encoding="utf-8").read()
-    for name, new in (("INCOME", rng.randint(6, 16)), ("PRICE", rng.randint(1, 5)), ("REROLL", rng.randint(0, 3)), ("SHOP", rng.randint(2, 8)), ("TIERS", rng.randint(2, 5)), ("TIER_STEP", rng.randint(1, 6)), ("SCOUTS", rng.randint(0, 4))):
+    for name, new in (("INCOME", rng.randint(6, 16)), ("PRICE", rng.randint(1, 5)), ("REROLL", rng.randint(0, 3)), ("SHOP", rng.randint(2, 8)), ("TIERS", rng.randint(2, 5)), ("TIER_STEP", rng.randint(1, 12)), ("TIER_ROUND", rng.randint(0, 6)), ("TIER_SCOUT", rng.randint(0, 4))):
         text, n = re.subn(r"^(const %s := )(\{[^}]*\}|\d+)" % name, lambda m: m[1] + str(new), text, flags=re.M)
         if n != 1:
             sys.exit("%s is not where it was" % name)

@@ -156,7 +156,7 @@ func check_shop() -> void:
 	r.copper = 0
 	expect(not r.buy(1, 6) and not r.reroll(), "nothing without copper")
 	r.settle(0, {})
-	expect(r.tier == 1 and r.grown == 2, "a round brings the next tier nearer")
+	expect(r.tier == 1 and r.grown == R.TIER_ROUND, "a round brings the next tier nearer")
 	r.settle(0, {})
 	expect(r.tier == 2 and r.grown == 0, "and two bring it")
 	var seen := {}
@@ -168,20 +168,25 @@ func check_shop() -> void:
 	expect(seen.has(2) and not seen.has(3), "then its houses turn up, and no higher ones")
 	expect(r.shop.all(func(s: Dictionary) -> bool: return s.price == R.PRICE), "at the same price")
 	# Scouts.
-	for n: Array in [[0, 9], [1, 7], [2, 5], [3, 5]]:
+	for n: Array in [[0, 9], [4, 8], [8, 7]]:
 		r = a_run()
-		for i in n[0]:
-			get_one(r, "watchpod" if i < 2 else "gazer", i)
 		var rounds := 1
 		while r.tier < R.TIERS:
+			for i in 2:
+				if r.scouts < n[0]:
+					get_one(r, ["watchpod", "gazer"][i], i)
+					r.sell(i)
 			r.settle(0, {})
 			rounds += 1
 		expect(rounds == n[1], "with %d scouts the last tier comes in round %d (%d)" % [n[0], n[1], rounds])
 	r = a_run()
-	get_one(r, "watchpod", 0)
-	get_one(r, "watchpod", 0)
-	expect(r.scouts() == 2 and r.growth() == 4, "two merged count as two")
-	expect(r.sell(0) and r.scouts() == 0, "and none once sold")
+	for i in R.TIER_STEP:
+		get_one(r, "watchpod", i)
+	expect(r.tier == 2 and r.grown == 0 and r.reroll(), "enough of them open the next tier at once")
+	for i in 40:
+		get_one(r, "watchpod", 0 if r.houses.has(0) and r.merges("watchpod", 1, 0) else r.suits("watchpod"))
+		r.houses.clear()
+	expect(r.tier == R.TIERS and r.grown == 0, "but none past the last")
 	# Freezing.
 	r = a_run()
 	r.shop[2] = {"kind": "cruiser", "price": R.PRICE} # of a tier that cannot turn up by itself
@@ -243,9 +248,9 @@ func check_plots() -> void:
 func could_be(t: Dictionary) -> bool:
 	var who: Dictionary = R.COMMANDERS[t.who]
 	var free: bool = who.has("steals") or who.has("rewards")
-	var spent := 0
-	if int(t.tier) > mini(R.TIERS, 1 + (int(t.round) - 1) * (2 + R.SCOUTS) / R.TIER_STEP):
-		return false
+	# Tiers that did not come by themselves took scouts, who sell for less than they cost.
+	var scouts := maxi(0, (int(t.tier) - 1) * R.TIER_STEP - (int(t.round) - 1) * R.TIER_ROUND) / R.TIER_SCOUT
+	var spent := scouts * (R.PRICE - R.PRICE / 2)
 	for h: Dictionary in t.houses:
 		if R.HOUSES[h.kind].tier > t.tier and not free:
 			return false

@@ -145,7 +145,7 @@ func _draw_shop(shop: Rect2) -> void:
 	v._hits.append([go, "r_ready"])
 
 
-## The shop's tier in its colour, and how far it is to the next: what has come in, bright, and what this round brings.
+## The shop's tier in its colour, and how far it is to the next: what has come in, bright, and what comes with the next round.
 func _draw_tier(r: Rect2) -> void:
 	var run = v.run
 	var last: bool = run.tier >= R.TIERS
@@ -157,9 +157,9 @@ func _draw_tier(r: Rect2) -> void:
 	else:
 		var next: Color = v.TIERS[run.tier + 1]
 		for i in R.TIER_STEP:
-			var at := r.position + Vector2(r.size.x / 2.0 + (i - R.TIER_STEP / 2.0) * 18 + 2, 37)
-			Ui.box(v.ui, Rect2(at, Vector2(14, 14)), next if i < run.grown else next.darkened(0.45) if i < run.grown + run.growth() else Ui.TRACK, 1, Ui.INK, 1)
-	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds. Each scout in your army makes it rise faster (up to %d)." % [R.TIER_STEP / 2, R.SCOUTS])
+			var at := r.position + Vector2(r.size.x / 2.0 + (i - R.TIER_STEP / 2.0) * 10 + 1, 37)
+			Ui.box(v.ui, Rect2(at, Vector2(8, 14)), next if i < run.grown else next.darkened(0.45) if i < run.grown + R.TIER_ROUND else Ui.TRACK, 1, Ui.INK, 1)
+	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds, sooner for each scout you buy." % (R.TIER_STEP / R.TIER_ROUND))
 
 
 ## What the pointer is on in the shop, else what was clicked there or on a plot, else the units selected.

@@ -19,8 +19,9 @@ const REROLL := 1
 const INCOME := 10 # every round
 const PRICE := 3 # of any house
 const TIERS := 5 # of the shop, which rise by themselves
-const TIER_STEP := 4 # what the next one takes: a round brings 2, and every scout that fought in it 1
-const SCOUTS := 2 # that count, at most
+const TIER_STEP := 8 # what the next one takes
+const TIER_ROUND := 4 # of it a round brings
+const TIER_SCOUT := 1 # and a scout that is bought
 const MERGE := 3 # houses of a level that make one of the next
 const LEVELS := 3
 const LEVEL_UNITS := 2 # times the units a merged house sends, once for every level
@@ -34,7 +35,7 @@ const MIDDLE := 9.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
 const DUG := 6.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
-static var HOUSES := {} # base kind -> {house, tier, scout: whether it makes the tiers rise faster, units: how many it sends, might: their share of the health and damage of their kind}
+static var HOUSES := {} # base kind -> {house, tier, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
 static var COMMANDERS := {}
 
 

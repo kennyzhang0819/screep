@@ -28,6 +28,7 @@ pub struct Run<'a> {
     pub copper: i64,
     pub tier: i64,
     grown: i64,
+    pub scouts: i64, // bought so far
     shop: Vec<Option<Offer>>,
     gifts: Vec<Offer>,
     /// In the order they were put there, as a dictionary keeps them.
@@ -75,6 +76,7 @@ impl<'a> Run<'a> {
             copper: 0,
             tier: 1,
             grown: 0,
+            scouts: 0,
             shop: vec![],
             gifts: vec![],
             houses: vec![],
@@ -142,19 +144,13 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// How many scouts there are that make the tiers rise faster.
-    pub fn scouts(&self) -> i64 {
-        let n: i64 = self.houses.iter().filter(|h| self.d.pool[h.house].scout).map(|h| h.parts * self.who.merge.pow(h.level as u32 - 1)).sum();
-        n.min(self.d.shop.scouts)
-    }
-
     /// Whether the tiers still rise.
     pub fn rises(&self) -> bool {
         self.tier < self.d.shop.tiers
     }
 
-    fn grow(&mut self) {
-        self.grown += if self.rises() { 2 + self.scouts() } else { 0 };
+    fn grow(&mut self, by: i64) {
+        self.grown += by;
         while self.grown >= self.d.shop.step && self.rises() {
             self.grown -= self.d.shop.step;
             self.tier += 1;
@@ -212,6 +208,10 @@ impl<'a> Run<'a> {
             self.gifts.remove(i - self.shop.len());
         }
         self.last = Some(s.house);
+        if self.d.pool[s.house].scout {
+            self.scouts += 1;
+            self.grow(self.d.shop.scout);
+        }
         self.bought = true;
         self.repeat();
         if self.at(plot).is_some() {
@@ -323,7 +323,7 @@ impl<'a> Run<'a> {
             }
         }
         self.round += 1;
-        self.grow();
+        self.grow(self.d.shop.each);
         self.open();
         Ok(())
     }

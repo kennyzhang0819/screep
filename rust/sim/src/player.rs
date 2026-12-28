@@ -49,7 +49,7 @@ impl Plan {
     /// _wants: what a copper of a house is worth to him now.
     fn wants(&self, run: &Run, house: usize) -> f64 {
         let d = run.d;
-        if d.pool[house].scout && run.rises() && run.scouts() < self.scouts {
+        if d.pool[house].scout && run.rises() && run.scouts < self.scouts {
             return 99.0;
         }
         let same: i64 = run.houses.iter().filter(|h| h.house == house && h.level == 1).map(|h| h.parts).sum();
@@ -62,9 +62,6 @@ impl Plan {
         let price = run.d.shop.price as f64;
         let (mut worst, mut least) = (None, self.worth[house] * price);
         for h in &run.houses {
-            if run.d.pool[h.house].scout && run.rises() && run.scouts() <= self.scouts {
-                continue;
-            }
             let w = self.worth[h.house] * price * (run.who.merge as f64).powf((h.level - 1) as f64) * h.parts as f64 * 1.15;
             if w < least {
                 least = w;

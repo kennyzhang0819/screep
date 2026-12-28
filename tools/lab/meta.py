@@ -9,6 +9,7 @@ from rules import LabError, digest
 from trials import EVEN, apart, placed, settled, turned
 
 NEVER = 99  # a round nobody gets to
+MOST_SCOUTS = 8  # with none they rise by themselves, so many bring all of them in a few rounds
 
 
 def name_of(plan):
@@ -25,7 +26,7 @@ def fresh(bench, m, who, rng):
     g = bench.game
     path = {b: max(range(len(g.paths[b])), key=lambda i: m.worth(g.paths[b][i], 2)) for b in g.bases if g.paths[b]}
     return {"who": who, "worth": {b: round(math.exp(m.worth(b)), 2) for b in g.bases}, "path": path,
-            "scouts": rng.randint(0, g.rules["SCOUTS"]), "rolls": rng.choice((1, 2, 3)), "bar": 1.0,
+            "scouts": rng.randint(0, MOST_SCOUTS), "rolls": rng.choice((1, 2, 3)), "bar": 1.0,
             "pair": rng.choice((0.0, 0.3, 0.6)), "kin": 0.3, "saves": rng.choice((2, 4, 6)), "order": 1.0, "column": {}}
 
 
@@ -44,7 +45,7 @@ def suited(bench, m, plan):
     """A plan from other rules for these: who is new is worth what the model says, who is gone is forgotten."""
     g = bench.game
     return dict(plan, worth={b: plan["worth"].get(b, round(math.exp(m.worth(b)), 2)) for b in g.bases}, path={b: min(plan["path"].get(b, 0), len(g.paths[b]) - 1) for b in g.bases if g.paths[b]},
-                column={b: min(c, g.cols - 1) for b, c in plan["column"].items() if b in g.bases}, scouts=min(plan.get("scouts", 0), g.rules["SCOUTS"]))
+                column={b: min(c, g.cols - 1) for b, c in plan["column"].items() if b in g.bases}, scouts=min(plan.get("scouts", 0), MOST_SCOUTS))
 
 
 def change(bench, plan, rng, mate=None):
@@ -75,7 +76,7 @@ def change(bench, plan, rng, mate=None):
             b = rng.choice(sorted(p["path"]))
             p["path"][b] = rng.randrange(len(g.paths[b]))
         elif what == "scouts":
-            p["scouts"] = rng.randint(0, g.rules["SCOUTS"])
+            p["scouts"] = rng.randint(0, MOST_SCOUTS)
         elif what == "rolls":
             p["rolls"] = max(0, min(8, p["rolls"] + rng.choice((-2, -1, 1, 2))))
         elif what == "bar":
@@ -506,7 +507,7 @@ class Economy(Changed):
     """What the choices of a run are worth: the best plans with one habit changed, and every commander played by the plan of
     another."""
     name, share = "economy", 0.07
-    HABITS = (("no scouts", "scouts", lambda v: 0), ("one scout", "scouts", lambda v: 1), ("two scouts", "scouts", lambda v: 2),
+    HABITS = (("no scouts", "scouts", lambda v: 0), ("2 scouts", "scouts", lambda v: 2), ("4 scouts", "scouts", lambda v: 4), ("8 scouts", "scouts", lambda v: 8),
         ("no rerolls", "rolls", lambda v: 0), ("3 more rerolls a round", "rolls", lambda v: v + 3), ("keeps clear of merging", "pair", lambda v: -0.45), ("merges at any price", "pair", lambda v: 2.0),
         ("any faction", "kin", lambda v: 0.0), ("one faction", "kin", lambda v: 2.0), ("columns before neighbours", "order", lambda v: 5.0), ("neighbours before columns", "order", lambda v: 0.0))
     extra = 15.0
