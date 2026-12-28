@@ -204,6 +204,7 @@ pub struct Shade {
     pub seen_at: V2,
     pub was: V2,
     pub hp: f64,
+    pub max_hp: f64,
     pub aim: f64,
     pub target: i64,
     pub biting: bool,

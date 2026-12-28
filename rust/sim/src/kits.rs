@@ -750,7 +750,7 @@ impl Side {
 
     pub fn edible(&self, c: &Ctx, i: usize, a: &Ability, j: usize) -> bool {
         let (b, k) = (&self.shades[j], &c.d.kinds[self.shades[j].kind]);
-        c.other.all[j].unit && b.hp > 0.0 && (k.light || b.hp <= c.other.all[j].max_hp * a.giant) && b.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0) + k.r
+        c.other.all[j].unit && b.hp > 0.0 && (k.light || b.hp <= b.max_hp * a.giant) && b.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0) + k.r
     }
 
     /// The ally a needle aimed at `at` goes for.

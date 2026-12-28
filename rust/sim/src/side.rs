@@ -603,6 +603,7 @@ impl Side {
             b.pos = x.pos;
             b.seen_at = x.pos;
             b.hp = x.hp;
+            b.max_hp = x.max_hp;
             b.aim = x.aim;
             if x.unit {
                 b.was = x.was;

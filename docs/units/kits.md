@@ -183,7 +183,7 @@ Parts of the engine they brought:
 | `longneck` | Longneck | beasts | light, 24 | plain stats |
 | `whip_worm` | Whip Worm | beasts | heavy, 28 | E `latch` |
 | `dart_wasp` | Dart Wasp | beasts | light, 14 | `dive`, `charge` |
-| `brood_egg` | Brood Egg | beasts | heavy, 16 | `egg` |
+| `brood_egg` | Brood Egg | beasts | heavy, 24 | `egg` |
 | `plague_grub` | Plague Grub | beasts | light, 20 | Q `murk` |
 | `tunnel_worm` | Tunnel Worm | beasts | heavy, 34 | Q `bore`, `maw` |
 | `devourer` | Devourer | beasts | heavy, 28 | Q `devour` |

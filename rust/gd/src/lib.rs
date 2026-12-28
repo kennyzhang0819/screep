@@ -166,6 +166,7 @@ const SHADE: Table<Shade> = &[
     ("was", |x| P(x.was)),
     ("seen_at", |x| P(x.seen_at)),
     ("hp", |x| F(x.hp)),
+    ("max_hp", |x| F(x.max_hp)),
     ("aim", |x| F(x.aim)),
     ("stun", |x| F(x.stun)),
     ("slow", |x| F(x.slow)),
@@ -421,6 +422,12 @@ impl RustClash {
                 m.fresh = true;
             }
         }
+        // Whoever comes up from below the land was not there before, and is known all the same.
+        let mut known = vec![false; s.all.len()];
+        m.shown.iter().for_each(|&i| known[i] = true);
+        let back: Vec<usize> = s.units.iter().copied().filter(|&i| !known[i] && m.bodies.get(i).is_some_and(|l| l.is_some())).collect();
+        m.fresh |= !back.is_empty();
+        m.shown.extend(back);
         for &i in &m.shown {
             let (Some(l), u) = (&mut m.bodies[i], &s.all[i]) else { continue };
             if !u.unit {

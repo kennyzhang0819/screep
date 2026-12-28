@@ -36,6 +36,7 @@ const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is 
 static var ID := func(b: Dictionary) -> int: return b.id
 const NEAR := 1.0 # around whom near() is asked
 const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron"]
+const ALL := ["marshal", "architect"] # those of them with the shared shop, where all casters are
 const WANTED := ["strike", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal"] # what has to come up in the fights
 const MORE := 8 # fights at most on top, until all of it has
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
@@ -193,13 +194,13 @@ func check_fights(n: int) -> void:
 		var a := town(kinds.call(whos[0]), whos[0])
 		var b := town(kinds.call(whos[1]), whos[1], 1 + f % 2)
 		if f % 3 == 1 or f >= n: # casters, and somebody for each of their abilities
-			a = town(casters() + [Home.who("blackout"), "bear", "guard", "rhino"], WHO[f % WHO.size()])
-			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], WHO[rng.randi() % WHO.size()], 1 + f % 2)
+			a = town(casters() + [Home.who("blackout"), "bear", "guard", "rhino"], ALL[f % ALL.size()])
+			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], ALL[rng.randi() % ALL.size()], 1 + f % 2)
 		if f >= n: # one more for what nobody has done yet
 			var who := missing.map(func(what: String) -> String: return Home.who(what)).filter(func(k: String) -> bool: return k != "")
 			for i in 9:
 				who.append(who[i % who.size()] if not who.is_empty() else "guard")
-			a = town(who.slice(0, 9) + ["bear", "ironbark", "guard"], WHO[0])
+			a = town(who.slice(0, 9) + ["bear", "ironbark", "guard"], ALL[0])
 		if opts.has("only") and f != int(opts.only):
 			continue
 		var game := Clash.new()
