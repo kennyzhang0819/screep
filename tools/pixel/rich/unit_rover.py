@@ -1,14 +1,11 @@
 """The Rover: a hunter on six wheels, built round one long gun. Two rails with the charge between them run out over a low wedge
-of a hull; the hooded lens over the breech is what holds its prey, and the longer it holds the hotter the rails.
+of a hull; the hooded lens over the breech is what holds its prey.
 Every wheel rides on an arm of its own. All parts are drawn once and only moved."""
 import math
 from unit_ground_brush import Iron, add, once, wheel
 
 N, GROWN = 38, 1.35  # the canvas, and what the view paces its gait by
-
-
-WHEELS = (-2, 14, 35)
-R = 6
+WHEELS, R = (-2, 14, 35), 6
 
 
 @once

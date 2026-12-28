@@ -3,7 +3,7 @@ cloth and wheels, all at their final size. A part is a Sheet that is drawn once 
 import functools, math
 import sizes
 from beast_titan_brush import Place, Sheet, fill, line
-from core import Fig, PACK, INK
+from core import Fig, PACK
 
 HERE = Place()
 

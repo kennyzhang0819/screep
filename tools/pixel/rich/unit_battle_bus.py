@@ -2,7 +2,6 @@
 tower, the army's great standard over their heads and a plough for a prow. Hull, tower and wheels are drawn once and only moved.
 view/extras/humans_more.gd stands the riders at `deck`, and lays `rail`, the battlement they stand behind, over them."""
 import math
-from core import RAMPS
 from unit_ground_brush import Iron, add, cloth, once, wheel
 
 N, GROWN = 60, 1.4  # the canvas, and what the view paces its rolling by

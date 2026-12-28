@@ -83,6 +83,7 @@ For all of them:
 | `beast_dragon.py`, `beast_dragon_forms.py` | the Dragon, drawn at its final size: the wings spread and fold at their joints, trunk and plates are drawn once and moved |
 | `beast_rhino.py`, `beast_rhino_relief.py` | the Rhino, drawn at its final size: back, skull, club and locks are drawn once and only moved, the legs are one relief with the trunk |
 | `beast_titan.py` | the Titan, drawn at the size he has in the game: parts drawn once and stamped, so that only the pose changes. Its brushes for angular pieces (slabs, tufts, cracks) are in `beast_titan_brush.py` |
+| `unit_rover.py`, `unit_battle_bus.py`, `unit_thunderer.py` | machines drawn at their final size out of cut plates, with the brushes of `unit_ground_brush.py`: every part is drawn once and stamped, only arms, legs and wheels turn. The Battle Bus has a `rail` (the battlement), which is laid over its riders |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
 | `missions.py` | what only missions need: bases, the Lantern, beacons, pods, the Bell and the Gravemaw |
 | `missions_more.py` | three of the great halls, the icons of rolls, and the lamps by the stairs |
