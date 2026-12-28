@@ -173,6 +173,10 @@ func _all_told() -> bool:
 	return true
 
 
+func _carries() -> bool:
+	return false
+
+
 ## The speed of the fight is not that of the town.
 func _rate() -> float:
 	return speed if phase == "fight" else 1.0
