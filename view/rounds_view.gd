@@ -168,7 +168,7 @@ func _end(delta: float) -> void:
 	_ending += delta
 
 
-## What a house adds to what is known of a unit: its tier, its level and how far it is merged.
+## What a house adds to what is known of a unit: its level and how far it is merged.
 func unit_tags(u: Dictionary) -> Array:
 	var out := super(u).filter(func(t: String) -> bool: return not t in ["Splash", "Hero"]) # under its squares, and nobody is one here
 	var kind := D.stats(u.kind)
@@ -176,14 +176,17 @@ func unit_tags(u: Dictionary) -> Array:
 		if out[i] in ["Unarmed", "Transport", "Builder"]: # nobody carries or builds here
 			out[i] = "Healer" if kind.role == "heal" else "Ranged" if kind.get("passive", {}).has("drones") else "Support"
 	if u.has("plot"):
-		if phase == "build":
-			out.append("Tier %d" % R.HOUSES[u.kind].tier)
 		if u.rank > 1:
 			out.append("Level %d" % u.rank)
 		var parts := int(run.houses.get(u.plot, {}).get("parts", 1)) if phase == "build" and sim == duel.sides[0] else 1
 		if parts > 1:
 			out.append("Merged %d/%d" % [parts, R.merge(run.who)])
 	return out
+
+
+## The colour a unit's name has on its card: its tier's, lightened to be read.
+func name_color(kind: String) -> Color:
+	return TIERS[R.HOUSES[kind].tier].lightened(0.25) if R.HOUSES.has(kind) else Ui.TEXT
 
 
 ## What a kind is for, in a few words and no numbers: those are under the squares of the card.

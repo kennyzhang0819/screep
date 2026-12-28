@@ -127,6 +127,8 @@ func check_data() -> void:
 		bends[c.bends] = true
 		expect(Rich.has(c.face), "%s has a face" % id)
 	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, Arena.ALL.size() + 1).map(Arena.of_round) == Arena.ALL, "the arenas are painted, and come in turn")
+	var ground: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/maps/arena.json"))
+	expect(is_equal_approx(R.EDGE + R.COLS * R.PLOT, ground.front) and ground.front < ground.size[0] / 2.0, "the line on the floor is at the front of the plots, on our half")
 	expect(R.HOUSES.values().all(func(h: Dictionary) -> bool: return View.TIERS.has(h.tier)), "every tier has a colour")
 	for k: String in R.HOUSES:
 		var said: String = R.HOUSES[k].says

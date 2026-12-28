@@ -255,7 +255,7 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 		Ui.text(ui, Vector2(pic.get_center().x, pic.end.y + 13 + i * 17), said[i], big, left[i][2])
 	var at := seat.position + Vector2(TEXT_X, 0)
 	var room := seat.size.x - TEXT_X - 14 - aside
-	Ui.text(ui, at + Vector2(0, 20), v._name(u.kind), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(ui, at + Vector2(0, 20), v._name(u.kind), Ui.BODY, v.name_color(u.kind), HORIZONTAL_ALIGNMENT_LEFT)
 	var asked: Array = []
 	for i in squares.size():
 		var r := Rect2(at + Vector2(i * (SQUARE + 6.0), 36), Vector2(SQUARE, SQUARE))
