@@ -29,7 +29,7 @@ const OWN_MODES := ["place", "move", "patrol"] # modes whose click this view tak
 const ON_MAP := ["attack", "move", "patrol"] # and those a click on the small map works for
 const CARD_ONLY := [KEY_Q, KEY_E, KEY_R, KEY_A, KEY_F, KEY_H, KEY_L, KEY_P] # the squad's hotkeys, which here only the card answers to
 const KEYS := [["The front", "Space"], ["Base", "F3"], ["Next kind", "Tab"]] # for the settings page; the rest are on the card
-const PART := ["sim", "m", "atk", "kits", "anim", "knacks", "_sizes", "_spans", "_rises", "_stood", "_mids", "_tops", "_shown", "selected", "sites"] # what _as_rival exchanges
+const PART: Array[StringName] = [&"sim", &"m", &"atk", &"kits", &"anim", &"knacks", &"_sizes", &"_spans", &"_rises", &"_stood", &"_mids", &"_tops", &"_shown", &"selected", &"sites"] # what _as_rival exchanges
 
 var commander := "marshal"
 var against := "shepherd"
@@ -107,7 +107,7 @@ func _exit_tree() -> void:
 
 ## Stands on the other side, or comes back.
 func _cross_over() -> void:
-	for part: String in PART:
+	for part: StringName in PART:
 		var mine: Variant = get(part)
 		set(part, _other[part])
 		_other[part] = mine
@@ -746,22 +746,26 @@ func _draw_foundation() -> void:
 
 ## Everything that stands on the ground, from the back to the front.
 func _draw_bodies(_doomed: Array, base: Transform2D) -> void:
-	var rows: Array = [] # [how far down, number, whether it is a building, whether it is theirs, body]
+	var rows: Array = [] # [whether it is a building, whether it is theirs, body]
+	var order := PackedVector2Array() # how far down each is, and its number
 	_on_both(func() -> void:
 		for u: Dictionary in sim.units:
 			if kits.high(u) <= 0.0 and not sim.under(u) and _on_screen(u):
-				rows.append([u.pos.y, rows.size(), false, theirs, u])
+				order.append(Vector2(u.pos.y, rows.size()))
+				rows.append([false, theirs, u])
 		for t: Dictionary in m.turrets:
 			if atk.view.grow(TILE * 2.0).has_point(px(t.pos)) and t.hp > 0.0:
-				rows.append([t.pos.y, rows.size(), true, theirs, t]))
-	rows.sort()
-	for r: Array in rows:
-		if r[3] != theirs:
+				order.append(Vector2(t.pos.y, rows.size()))
+				rows.append([true, theirs, t]))
+	order.sort()
+	for at in order:
+		var r: Array = rows[int(at.y)]
+		if r[1] != theirs:
 			_cross_over()
-		if r[2]:
-			_draw_house(r[4], base)
+		if r[0]:
+			_draw_house(r[2], base)
 		else:
-			_draw_unit(r[4], base)
+			_draw_unit(r[2], base)
 	if theirs:
 		_cross_over()
 
