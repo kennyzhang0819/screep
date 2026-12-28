@@ -70,6 +70,7 @@ const ABILITY_GLYPH := {"volley": "🏹", "charge": "💥", "mend": "❤️‍�
 const SNAP := 2.5 # tiles from the pointer a single target is caught at
 const SNAP_PX := 48.0 # and HUD units, for when the map is small
 const TOUCH_PX := 11.0 # HUD units round a body a click still hits
+const SLOW_GUN := 0.5 # shots a second up to which a gun shows how it reloads
 const NO_PLATE := ["burrow", "latch", "land", "defend", "phase", "watch"] # modes that need no footing under the unit
 const DIRT := Color("8a6a4a")
 const BARK := Color("38bdf8")
@@ -2171,12 +2172,9 @@ func _draw_unit_floor(u: Dictionary) -> void:
 	var d := _unit_dims(u)
 	var picked: bool = u.id in selected
 	if u.moded or u.shift > 0.0:
-		# Sieged: the unit sits on a turret's plate; changing over, a ring fills toward the new mode.
-		var k: float = 1.0 if u.shift <= 0.0 else 1.0 - u.shift / D.stats(u.kind).mode.time
-		if (u.moded or u.mode_to) and not D.stats(u.kind).mode.name in NO_PLATE:
-			_plate(c, roundi(maxf(d.x, d.y) / T) + 4)
-		if u.shift > 0.0:
-			Pix.arc(self, c, maxf(d.x, d.y) * 0.7, -PI / 2.0, TAU * maxf(k, 0.02), AMBER, 2)
+		# Sieged: the unit sits on a turret's plate, which spreads and folds up as it changes over.
+		if not D.stats(u.kind).mode.name in NO_PLATE:
+			_plate(c, roundi((maxf(d.x, d.y) / T + 4) * (0.3 + 0.7 * _turned(u))))
 		if picked and u.moded and s.dmg > 0.0 and not s.has("circle"):
 			Pix.ring(self, px(u.pos), sim.reach(u, s) * TILE, Color(_col(u.kind), 0.45))
 			Pix.ring(self, px(u.pos), s.get("min", 0.0) * TILE, Color(Ui.BAD, 0.35))
@@ -2188,6 +2186,21 @@ func _draw_unit_floor(u: Dictionary) -> void:
 	var rx := _foot(d)
 	if picked and _aim.get("id", NOTHING) != u.id and not _blinks.any(func(x: Dictionary) -> bool: return x.id == u.id):
 		Pix.ring(self, feet, rx + 2 * T, SELECT, 1, 0.5)
+
+
+## How far a unit is from its plain form (0) to its other one (1).
+func _turned(u: Dictionary) -> float:
+	if u.shift <= 0.0:
+		return float(u.moded)
+	var k := clampf(1.0 - u.shift / D.stats(u.kind).mode.time, 0.0, 1.0)
+	return k if u.mode_to else 1.0 - k
+
+
+## How far a gun that takes long to reload has done so, 0 for any other.
+func _reloaded(u: Dictionary, s: Dictionary) -> float:
+	if s.role != "ranged" or s.rate <= 0.0 or s.rate > SLOW_GUN or u.walking or u.target < 0 or u.cd <= 0.0:
+		return 0.0
+	return clampf(1.0 - u.cd * sim.unit_stat(u, "rate"), 0.01, 1.0)
 
 
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
@@ -2228,7 +2241,7 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if Rich.has(u.kind):
 		var art: String = u.get("look", u.kind) # another set of sprites it wears for now
 		var k := anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
-			"sieged": u.moded or charge >= 0.0, "flying": u.air, "time": _time, "speed": s.speed})
+			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed})
 		if u.veil > 0.0:
 			Rich.draw(self, art, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))
 		Rich.draw(self, art, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)

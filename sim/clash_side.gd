@@ -167,6 +167,12 @@ func follow_at(u: Dictionary, lead: Dictionary) -> Vector2:
 	return Vector2(to.x, u.pos.y) if marching else to
 
 
+## Nobody runs home here: who is left alone goes on toward the enemy, up to where he can still cast.
+func left_alone(u: Dictionary) -> Vector2:
+	var to := goal(u)
+	return u.pos if to.distance_to(u.pos) < 6.0 else to
+
+
 func behind(u: Dictionary) -> float:
 	return u.get("behind", 0.0)
 
@@ -182,7 +188,7 @@ func stands() -> bool:
 func routed() -> bool:
 	if _routed_at != tick:
 		_routed_at = tick
-		_routed = not units.any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and (Auto.fights(u) or D.stats(u.kind).get("passive", {}).has("drones")))
+		_routed = not units.any(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and Auto.fights(u))
 	return _routed
 
 

@@ -4,10 +4,10 @@ Play on the title page: the game. Symmetric PvP that needs nobody online, in the
 
 ## A run
 
-- **Ten wins** end it well, five losses end it.
+- **Ten wins** end it well, five losses end it. After the tenth one may go on (**endless**) with the same town and the lives that are left, to see how far it goes; the most wins with each commander are kept (`view/best.gd`). Past the rounds the pool has, scripted towns stand in, whose houses gain levels at the pace at which copper comes in (`Bot.town_of`), so it gets harder until everybody has nothing but the highest level.
 - **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn from the 55 of the shared pool up to your tier. Buy, reroll, or raise the tier, which gets a copper cheaper every round.
 - **Buying** is letting go of a house over a free plot, or over one it merges with. A click, or letting go anywhere else, buys nothing.
-- **Freezing:** a right click on a slot of the shop covers it in ice and keeps its house through rerolls and into the next rounds, until it is bought or clicked so again.
+- **Freezing:** a right click on a slot of the shop covers it in ice and keeps its house through rerolls and into the next rounds, until it is bought or clicked so again. Free ones can be frozen too: without it the next house Night Agent steals takes the place of the last.
 - **Plots:** four by four, squares of four tiles laid on our side of the battlefield (`plot_at` in `sim/rounds_defs.gd`), the right column in front. A house's units stand on its plot while one builds, and that is where they start from. A plot has the colour of its house's tier (grey, blue, violet), as in the shop, and a dot for every level above the first. Drag any unit to move its whole house. Who stands next to whom means nothing.
 - **Order matters by itself:** walls in front, short guns behind them, healers and long guns at the back. No rule says so and no plot gives a bonus for it; it follows from what the units are, and `check_order` in the tests keeps it so. What makes it, each found by trying (an army in order against the same one back to front, even before):
   - Those who fight up close are **walls**: much health, little damage, slow. When they hit as hard as guns do, losing the front cost as much as losing the archers behind it, and a quick one placed at the back was in front again in two seconds.
@@ -45,6 +45,9 @@ As in StarCraft II, from Liquipedia's page on automatic targeting and Blizzard's
 - **Danger** (`danger`): first who can hurt this unit or casts what hurts, then those who are only there for a while, last healers, scouts and who cannot reach it. A guard does not fear a unit that shoots only at flyers.
 - **Who hides** is seen from 2.5 tiles, and by a scout (Gazer, Watchpod) from as far as its eye reaches.
 - **Not taken over:** the Colossus, the Immortal and the Siege Tank pick the next one near the last; which of two weapons fits; priorities of single units (all of ours are alike but for the above).
+
+- **The Pollen Mother** is the Carrier: she goes on until an enemy is within 8 tiles, launches all drones at him, and stands. They stay with him until he is dead or 12 tiles off, whatever comes, then turn to the next within 8 (`_drone_prey` in `sim/kit_plants.gd`). She counts as a fighter, not as a support that follows the others.
+- **Nobody runs home:** a support with nobody left to follow goes on toward the enemy.
 
 ## The pool of units
 

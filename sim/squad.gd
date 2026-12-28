@@ -2638,6 +2638,11 @@ func _circle_target(u: Dictionary, s: Dictionary) -> Dictionary:
 	return best
 
 
+## How much one of theirs is to be feared by `u`; the most feared are fought first. Here all alike.
+func danger(_u: Dictionary, _b: Dictionary) -> int:
+	return 0
+
+
 func keep_r(b: Dictionary) -> float:
 	return D.BUGS[b.kind].r
 

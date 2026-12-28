@@ -7,7 +7,7 @@ and ovals melted into one lit form; heads and gear are ASCII pieces.
 """
 import math
 import core, fx
-from core import Fig, Tool, PACK, INK, rnd, brush, Stamp
+from core import Fig, Tool, PACK, INK, rnd, brush, Stamp, sunk
 from kit import carve, fang, plate, socket, stroke, tuft
 
 core.RAMPS.update({
@@ -3150,11 +3150,24 @@ def quills(add_):
     add_("wildquill", Wildquill(), A, (12, 4))
 
 
+def digging(A, there):
+    """The frames in which it digs itself in: the walker lower and lower, then what shows of it once it is under."""
+    out = []
+    for d in (2, 6, 10, 14):
+        f = Fig()
+        at = A["idle"][0]
+        xs, low = [x for x, _ in at.px], max(y for _, y in at.px)
+        f.paint({(x, y + d): c for (x, y), c in at.px.items() if y + d <= low}, False)
+        out.append(sunk(f, low, (min(xs) + max(xs)) // 2, (max(xs) - min(xs)) * (0.25 + d * 0.018), (DIRT, "beast_shell")))
+    return out + [there]
+
+
 def snappers(add_):
     def low(make):
         def fn(b):
             A, tips = make(b)
             A["s_idle"] = [b.dug(i / 8.0) for i in range(8)]
+            A["set"] = digging(A, b.dug(0.0))
             return A, tips
         return fn
     add_("snapper", Snapper(), low(spit))
@@ -3171,7 +3184,9 @@ def toads(add_):
 def crocs(add_):
     def make(b):
         S, tip = b.burrow()
-        return dict(b.anims(), **S), (31, 20), {"s_tip": tip}
+        A = dict(b.anims(), **S)
+        A["set"] = digging(A, S["s_idle"][0])
+        return A, (31, 20), {"s_tip": tip}
     add_("croc", Burrower(), make)
     add_("spearjaw", Spearjaw(), make)
     add_("sand_serpent", SandCroc(), make)

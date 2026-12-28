@@ -2,7 +2,7 @@
 ambulance, and the gun the drone-ship drops."""
 import math
 import core
-from core import Fig, Tool, PACK, rnd, brush
+from core import Fig, Tool, PACK, rnd, brush, sunk
 from rig import face, look,  Human, Pose, SMALL, AIMS, register
 from machines import add
 import fx
@@ -237,6 +237,7 @@ def snapmine():
     A = {
         "idle": [stand(), stand(d=(0, 1), eye=4)],
         "walk": [stand(i / N, True, (0, (0, -1, -1, 0)[i % 4])) for i in range(N)],
+        "set": [stand(d=(0, 1), eye=4)] + [sunk(stand(d=(0, d), eye=3), 22, 12, d * 1.1) for d in (4, 8, 12)] + [buried(1), buried(3)],
         "s_idle": [buried(5, 0), buried(5, 1), buried(4, 1), buried(5, 0), buried(5, -1), buried(4, -1)],
         "s_wind": [buried(5, open_=1), buried(5, open_=2, rise=11, burn=1), buried(5, open_=3, rise=8, burn=2)],
         "s_hit": [buried(0, open_=3, rise=-6, burn=3), buried(0, open_=3, burn=2, smoke=6), buried(0, open_=3, burn=1, smoke=8)],

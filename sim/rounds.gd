@@ -7,10 +7,13 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
+const NEAR := 1 # rounds a town may be off; past what the pool has, a scripted player stands in
+
 var who := {} # the commander
 var round := 1
 var wins := 0
 var losses := 0
+var endless := false # on after the victory
 var copper := 0
 var tier := 1 # houses of up to this tier are on offer
 var waited := 0 # rounds since the tier was bought
@@ -40,14 +43,29 @@ func _open() -> void:
 
 
 func over() -> bool:
-	return wins >= R.WINS or losses >= R.LIVES
+	return losses >= R.LIVES or won() and not endless
+
+
+## Whether the run is a victory, however it goes on.
+func won() -> bool:
+	return wins >= R.WINS
+
+
+## After the victory: on with the same town and lives, for as many wins as it takes to lose them.
+func go_on() -> bool:
+	if endless or not won() or losses >= R.LIVES:
+		return false
+	endless = true
+	_next_round()
+	return true
 
 
 # --- the shop ---
 
 ## Fills the shop anew, all but what is frozen.
 func _stock() -> void:
-	shop.resize(R.SHOP)
+	while shop.size() < R.SHOP:
+		shop.append({})
 	var pool := R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].tier <= tier)
 	for i in R.SHOP:
 		if not frozen(i):
@@ -65,14 +83,14 @@ func _repeat() -> void:
 
 
 func frozen(i: int) -> bool:
-	return i < shop.size() and shop[i] is Dictionary and shop[i].get("frozen", false)
+	return i >= 0 and slot(i).get("frozen", false)
 
 
-## Keeps what is in slot `i` through rerolls and into the next rounds, until it is bought or thawed the same way. Gifts stay anyway.
+## Keeps what is in slot `i`, a gift too, through rerolls and into the next rounds, until it is bought or thawed the same way.
 func freeze(i: int) -> bool:
-	if not _may() or i < 0 or i >= shop.size() or shop[i].is_empty():
+	if not _may() or i < 0 or slot(i).is_empty():
 		return false
-	shop[i].frozen = not frozen(i)
+	slot(i).frozen = not frozen(i)
 	return true
 
 
@@ -257,18 +275,21 @@ func settle(result: int, against: Dictionary) -> void:
 	elif result < 0:
 		losses += 1
 	if who.has("steals") and not against.get("houses", []).is_empty():
-		gifts = [_on_offer(against.houses[rng.randi_range(0, against.houses.size() - 1)].kind, true)]
-	if over():
-		return
+		gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false)) + [_on_offer(against.houses[rng.randi_range(0, against.houses.size() - 1)].kind, true)]
+	if not over():
+		_next_round()
+
+
+func _next_round() -> void:
 	round += 1
 	waited += 1
 	_open()
 
 
-## Whom to fight out of `pool`: a town of these rules and this round, or the nearest round there is, never of this run
+## Whom to fight out of `pool`: a town of these rules and this round, or of one at most NEAR rounds off, never of this run
 ## or met before, and of those one of the three whose record is closest to ours.
 func pick_foe(pool: Array) -> Dictionary:
-	var fit := pool.filter(func(t: Dictionary) -> bool: return fair(t) and int(t.run) != run and not t.id in met)
+	var fit := pool.filter(func(t: Dictionary) -> bool: return fair(t) and int(t.run) != run and not t.id in met and absi(int(t.round) - round) <= NEAR)
 	if fit.is_empty():
 		return {}
 	var off := func(t: Dictionary) -> int: return absi(int(t.round) - round) * 100 + absi(int(t.wins) - wins)

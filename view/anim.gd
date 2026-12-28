@@ -106,6 +106,7 @@ func attack_pose(id: int, ready: float, busy: bool) -> int:
 	return 0
 
 
+const LOADS := 4 # frames a wind-up needs to show a whole reload
 const HIT_AT := [0.045, 0.1, 0.19] # seconds into a blow at which each of its frames gives way to the next
 
 
@@ -115,7 +116,8 @@ static func gait(kind: String, id: int, time: float, speed: float) -> float:
 
 
 ## Which animation of a rich sheet a body shows, and its frame. `o`: face, ready (the sim's wind-up
-## share), walking, busy (holding aim between shots), loop (streaming or healing), sieged, time, speed.
+## share), walking, busy (holding aim between shots), loop (streaming or healing), sieged, time, speed, turn (how far
+## it is from its plain form to its other one while it changes over), load (how far a slow gun has reloaded).
 func clip(kind: String, id: int, o: Dictionary) -> Array:
 	var pre: bool = o.get("sieged", false) and Rich.count(kind, "s_idle") > 0
 	var aim := Rich.aim(o.face)
@@ -124,6 +126,12 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 		var c := _clip(kind, "loop", aim, pre)
 		if c[1] > 0:
 			return [c[0], int(time * 14.0)]
+	var turn: float = o.get("turn", -1.0)
+	if turn >= 0.0:
+		var turning := Rich.count(kind, "set")
+		if turning > 0:
+			return ["set", mini(turning - 1, int(turn * turning))]
+		pre = turn > 0.5 and Rich.count(kind, "s_idle") > 0
 	if _act.has(id):
 		var t: float = _act[id].t
 		var draw := _clip(kind, "wind", aim, pre) if t < 0.0 else []
@@ -146,6 +154,11 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 		var n := Rich.count(kind, walk)
 		if n > 0:
 			return [walk, int(gait(kind, id, time, o.get("speed", 3.0)) * n)]
+	var load: float = o.get("load", 0.0)
+	if load > 0.0:
+		var full := _clip(kind, "wind", aim, pre)
+		if full[1] >= LOADS:
+			return [full[0], mini(full[1] - 1, int(load * full[1]))]
 	if o.get("busy", false):
 		var hold := _clip(kind, "hold", aim, pre)
 		if hold[1] > 0:

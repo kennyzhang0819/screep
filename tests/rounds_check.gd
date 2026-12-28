@@ -14,6 +14,7 @@ const Brief := preload("res://view/rounds_brief.gd")
 const View := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
+const Best := preload("res://view/best.gd")
 const Words := preload("res://view/words.gd")
 
 var failures := 0
@@ -36,8 +37,10 @@ func _initialize() -> void:
 			part = a.trim_prefix("part=")
 	Rich.enable(true)
 	Towns.path = "user://rounds_check_%s.json" % part
-	if FileAccess.file_exists(Towns.path):
-		DirAccess.remove_absolute(Towns.path)
+	Best.path = "user://rounds_check_best_%s.cfg" % part
+	for p: String in [Towns.path, Best.path]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
 	if part in ["", "run"]:
 		check_data()
 		check_shop()
@@ -58,6 +61,7 @@ func _initialize() -> void:
 		check_eyes()
 		check_surround()
 		check_targets()
+		check_carrier()
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -230,7 +234,18 @@ func check_score() -> void:
 	for i in R.WINS:
 		expect(not r.over(), "the run goes on")
 		r.settle(1, {})
-	expect(r.over() and r.round == R.WINS, "ten wins end it")
+	expect(r.over() and r.won() and r.round == R.WINS, "ten wins end it")
+	# Endless.
+	var had := r.copper
+	expect(r.go_on() and not r.over() and r.round == R.WINS + 1 and r.copper == had + R.INCOME and not r.go_on(), "or go on, once, with the next round")
+	for i in 20:
+		r.settle(1, {})
+	expect(not r.over() and r.wins == R.WINS + 20, "for as many wins as it takes")
+	for i in R.LIVES:
+		r.settle(-1, {})
+	expect(r.over() and not r.go_on(), "until the lives are gone")
+	r = a_run()
+	expect(not r.go_on(), "nobody goes on before he has won")
 	r = a_run()
 	for i in R.LIVES:
 		r.settle(-1, {})
@@ -262,6 +277,7 @@ func check_pool() -> void:
 	expect(r.pick_foe([mine]).is_empty(), "nobody meets himself")
 	var other := a_run()
 	other.run = 99
+	other.round = r.round
 	expect(other.pick_foe(Towns._read(Towns.path)).get("id", "") == mine.id, "another run does")
 	var bad: Array = [a_town("nobody", []), a_town("duplicator", [[13, "guard"]]), a_town("marshal", [[1, "guard"], [1, "wolf"]]), a_town("marshal", [[1, "guard", 9]]), {}]
 	for n in [0, 3]:
@@ -270,6 +286,14 @@ func check_pool() -> void:
 	bad.append(a_town("marshal", [[1, "guard"]]))
 	bad[-1].houses[0].makes = "dragon"
 	expect(bad.all(func(t: Dictionary) -> bool: return not Rounds.fair(t)), "a town that cannot be is not fought")
+	# Past what the pool has, scripted players stand in, and they get better for as long as one goes on.
+	r = a_run()
+	r.round = 25
+	expect(r.pick_foe(all).is_empty(), "nobody of round 12 is met in round 25")
+	var worth := func(n: int) -> int: return Bot.town_of(n, 7).houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + int(pow(3, h.level)), 0)
+	expect(worth.call(14) < worth.call(20) and worth.call(20) < worth.call(30) and worth.call(30) < worth.call(45), "later ones are stronger (%s)" % [[14, 20, 30, 45].map(worth)])
+	for n in [15, 22, 40, 90]:
+		expect(could_be(Bot.town_of(n, 11)) and Bot.town_of(n, 11).round == n, "a stand-in of round %d can have been bought" % n)
 	expect(Rounds.fair(Bot.town_of(7, 3)) and not Bot.town_of(7, 3).houses.is_empty(), "a scripted player can stand in")
 
 
@@ -295,6 +319,14 @@ func check_shop_rules() -> void:
 	var r := a_run("night_agent")
 	r.settle(1, a_town("marshal", [[3, "guard", 2]]))
 	var had := r.copper
+	r.freeze(R.SHOP)
+	r.reroll()
+	var first: Dictionary = r.gifts[0]
+	r.settle(1, a_town("marshal", [[3, "wolf"]]))
+	had = r.copper
+	expect(r.frozen(R.SHOP) and is_same(r.gifts[0], first) and r.gifts.size() == 2 and r.gifts[1].kind == "wolf", "a gift can be frozen too, and stays when the next one comes")
+	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and thawed")
+	r.gifts.pop_back()
 	expect(r.gifts.size() == 1 and r.buy(R.SHOP, 0) and r.copper == had and r.houses.values()[0].makes == "guard", "Night Agent steals a house")
 	r = a_run("copyvine")
 	get_one(r, "wolf")
@@ -524,6 +556,22 @@ func check_targets() -> void:
 	for i in 12:
 		c.step()
 	expect(got[2].call() == "guard", "and it stays with him when another comes nearer")
+
+
+## A carrier goes forward until its drones have somebody, and stands there: never back, whoever falls before it.
+func check_carrier() -> void:
+	var c := a_clash(a_town("marshal", [[1, "pollen_mother"], [13, "guard"]]), a_town("marshal", [[13, "bear"], [14, "bear"], [9, "archer"]]), 0.0)
+	var u: Dictionary = c.sides[0].units.filter(func(x: Dictionary) -> bool: return x.kind == "pollen_mother")[0]
+	var far: float = u.pos.x
+	var back := 0.0
+	var idle := 0
+	while not c.over() and u.hp > 0.0:
+		c.step()
+		back = maxf(back, far - u.pos.x)
+		far = maxf(far, u.pos.x)
+		idle += int(u.target == -1 and not c.sides[0].near(u.pos, 8.0).is_empty())
+	expect(back < 0.3 and far > 14.0, "a carrier does not go back (%.1f)" % back)
+	expect(idle < D.TICK_HZ, "nor idle with somebody in reach (%d ticks)" % idle)
 
 
 ## Who hides is seen by an enemy close by, or from afar by one with an eye for it.
@@ -851,7 +899,20 @@ func check_view() -> void:
 	v._ending = v.ENDS
 	await frames(2)
 	await tap_action(v, "r_next")
-	expect(v.phase == "end", "the tenth win ends the run")
+	expect(v.phase == "end" and v.may_go_on() and Best.of(first) == R.WINS, "the tenth win ends the run, and is written down")
+	await tap_action(v, "r_on")
+	expect(v.phase == "build" and v.run.endless and v.run.round == 3, "or one goes on")
+	await frames(3)
+	v.run.losses = R.LIVES - 1
+	v.act("r_ready")
+	expect(v.phase == "fight" and not v.foe.is_empty(), "and meets the next")
+	v.duel.sides[0].units.clear()
+	v.duel.sides[0].turrets.clear()
+	v.duel.step()
+	v._ending = v.ENDS
+	await frames(2)
+	await tap_action(v, "r_next")
+	expect(v.phase == "end" and not v.may_go_on(), "until the last life")
 	await tap_action(v, "r_next")
 	await frames(3)
 	expect(app.current == "rounds_brief" and app.screen.picked == first, "and Leave goes back to the commanders, with him still picked")

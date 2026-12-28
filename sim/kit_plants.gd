@@ -184,12 +184,38 @@ static func _sweep(sim: RefCounted, u: Dictionary, s: Dictionary, foe: Dictionar
 	sim.events.append({"type": "sweep", "id": u.id, "kind": u.kind, "pos": u.pos, "a": foe.pos - side * s.sweep.half, "b": foe.pos + side * s.sweep.half})
 
 
+## Whom a carrier's drones go for: whom they are at already, unless he is gone, or out of `reach` while another is in it, or
+## somebody more dangerous has come in reach.
+static func _drone_prey(sim: RefCounted, u: Dictionary, p: Dictionary) -> Dictionary:
+	var own: float = D.stats(u.kind).r
+	var now: Dictionary = sim.find(u.target) if u.target != -1 else {}
+	var gap := INF
+	if now.has("slow") and now.hp > 0.0:
+		gap = now.pos.distance_to(u.pos) - own - sim.keep_r(now)
+	if gap > p.leash:
+		now = {}
+	if (sim.tick + u.id) % (3 if now.is_empty() else 8) != 0:
+		return now
+	var best := now if gap <= p.reach else {}
+	var rank: int = sim.danger(u, best) if not best.is_empty() else -1
+	var least := INF
+	for b: Dictionary in sim.near(u.pos, p.reach + own):
+		var k: int = sim.danger(u, b)
+		var d: float = b.pos.distance_squared_to(u.pos)
+		if k > rank or k == rank and least < INF and (d < least or d == least and b.id < best.id):
+			rank = k
+			least = d
+			best = b
+	return best if not best.is_empty() else now
+
+
 static func _drone(u: Dictionary, life: float) -> Dictionary:
 	return {"pos": u.pos, "target": -1, "cd": 0.0, "aim": 0.0, "life": life}
 
 
-## Drones fly out at bugs in reach of their mother, one each while there are enough, and home when there
-## are none. Each lasts `life` seconds in the field; a new one grows every `rebuild` seconds.
+## The drones of a carrier, as in StarCraft II: it launches them all at one enemy within `reach`, and they stay with him until he
+## is dead or farther than `leash`, whatever their mother does meanwhile. Then the next in reach, or home. Each lasts `life`
+## seconds in the field; a new one grows every `rebuild` seconds.
 static func _fly_drones(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 	var n := int(p.n)
 	if not u.has("drones"):
@@ -203,27 +229,12 @@ static func _fly_drones(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 		if u.drone_t <= 0.0:
 			u.drone_t = float(p.rebuild)
 			u.drones.append(_drone(u, p.life))
-	var taken := {}
-	var idle: Array = []
+	var prey := _drone_prey(sim, u, p)
+	u.target = prey.get("id", -1)
 	for d: Dictionary in u.drones:
-		var b: Dictionary = sim.find(d.target) if d.target != -1 else {}
-		if b.is_empty() or b.hp <= 0.0 or b.pos.distance_to(u.pos) > p.reach + 1.5:
-			d.target = -1
-			idle.append(d)
-		else:
-			taken[d.target] = true
-	if not idle.is_empty() and (sim.tick + u.id) % 3 == 0:
-		var foes: Array = sim.near(u.pos, p.reach)
-		foes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var da: float = a.pos.distance_squared_to(u.pos)
-			var db: float = b.pos.distance_squared_to(u.pos)
-			return da < db if da != db else a.id < b.id)
-		var free: Array = foes.filter(func(b: Dictionary) -> bool: return not taken.has(b.id))
-		for i in idle.size():
-			if i < free.size():
-				idle[i].target = free[i].id
-			elif not foes.is_empty():
-				idle[i].target = foes[i % foes.size()].id
+		d.target = u.target
+	if not prey.is_empty():
+		u.aim = (prey.pos - u.pos).angle()
 	var power: float = sim.rank_power(u) * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER
 	for i in u.drones.size():
 		var d: Dictionary = u.drones[i]

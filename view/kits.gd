@@ -427,6 +427,8 @@ func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
 		if _moded.has(u.id) and _moded[u.id] != u.moded and Rich.on:
 			_changed(u, md.name)
 		_moded[u.id] = u.moded
+		if u.shift > 0.0 and md.name == "siege" and randf() < 9.0 * dt * room:
+			v.atk.puffs(v.px(u.pos) + Vector2(randf_range(-34, 34), 26), 1, 40.0, {"small": true, "life": 0.5})
 		if u.shift > 0.0 and md.name == "burrow" and randf() < 26.0 * dt * room:
 			v.atk.dust(v.px(u.pos) + Vector2(randf_range(-14, 14), 18), "leather", 2, 130.0, {"dir": -PI / 2.0, "cone": 1.8, "life": 0.5, "g": 420.0, "lift": -50.0})
 	var sh: Dictionary = u.get("shade", {})
@@ -714,19 +716,14 @@ func _patch(ci: CanvasItem, z: Dictionary, c: Vector2, r: float) -> void:
 		Rich.fx(ci, "fungus", kind, clampi(int(z.t * 12.0), 0, 3), q, v.fx.base, rng.randf() < 0.5)
 
 
-## A clock laid on the floor, its hands dragging.
+## Slowed time: a still field with motes that hang in it, hardly rising.
 func _dial(ci: CanvasItem, c: Vector2, r: float, k: float) -> void:
 	Pix.disc(ci, c, r, Color(0.36, 0.28, 0.72, 0.2 * k))
-	Pix.ring(ci, c, r, Color(CHRONO, 0.8 * k), 2)
-	Pix.ring(ci, c, r * 0.62, Color(CHRONO, 0.35 * k))
-	for i in 12:
-		var d := Vector2.from_angle(i * TAU / 12.0)
-		Pix.line(ci, c + d * r * (0.84 if i % 3 == 0 else 0.9), c + d * r * 0.95, Color("cba2f8", 0.75 * k), 2 if i % 3 == 0 else 1)
-	Pix.line(ci, c, c + Vector2.from_angle(_time * 0.8) * r * 0.78, Color("f4e0ff", 0.7 * k))
-	Pix.line(ci, c, c + Vector2.from_angle(_time * 0.13) * r * 0.5, Color("f4e0ff", 0.7 * k), 2)
-	Pix.dot(ci, c, 3, Color("f4e0ff", 0.9 * k))
-	var back := 1.0 - fmod(_time * 0.35, 1.0)
-	Pix.ring(ci, c, r * back, Color(CHRONO, 0.45 * k * (1.0 - back)), 1, 1.0, true)
+	Pix.ring(ci, c, r, Color(CHRONO, 0.55 * k))
+	for i in 14:
+		var rise := fmod(_time * 0.12 + i * 0.37, 1.0)
+		var at := Vector2.from_angle(i * 2.4) * r * sqrt((i + 0.5) / 14.0) * 0.9
+		Pix.dot(ci, c + at - Vector2(0, (rise - 0.5) * 9.0 * T), 2 if i % 3 == 0 else 1, Color("cba2f8", 0.8 * k * sin(rise * PI)))
 
 
 ## Where the bomb comes down: a ring of twelve lights that go out one by one, and arrows closing in.
@@ -977,17 +974,13 @@ func _drone(ci: CanvasItem, u: Dictionary, d: Dictionary, i: int) -> void:
 		Pix.dot(ci, p, 3, Color("f2bf45"))
 
 
-## The great gun filling: a growing sun at the muzzle, and the mark on whoever it is for.
+## The great gun filling: a growing sun at the muzzle, and a line to whoever it is for.
 func _charge(ci: CanvasItem, z: Dictionary) -> void:
 	var a := _muzzle(z)
 	var foe: Dictionary = v.sim.find(z.get("target", -1))
 	var b: Vector2 = v._middle(foe, v._bug_air(foe)) if foe.has("stun") else v.px(z.pos)
 	var k: float = maxf(0.0, charge(z.owner))
 	Pix.line(ci, a, b, Color(DOOM, 0.35 + 0.45 * k))
-	var d: float = (v._bug_dims(foe).x * 0.5 if foe.has("stun") else 8 * T) + (3 + 12 * (1.0 - k)) * T
-	for i in 4:
-		var q := Vector2.from_angle(i * PI / 2.0 + PI / 4.0 + _time * 1.5)
-		Pix.tri(ci, b + q * d, q.angle() + PI, 5 * T, 4 * T, DOOM)
 	var r := (2.0 + 9.0 * k + float(int(_time * 24.0) % 2)) * T
 	Pix.disc(ci, a, r + 3 * T, Color("a82a14", 0.55), true)
 	Pix.disc(ci, a, r + T, Color("ff9d2e"), true)

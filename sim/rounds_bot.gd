@@ -6,6 +6,9 @@ const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 
+const GROWN := 14 # rounds a scripted player gets better for
+const PACE := 7.7 # copper of a round that ends up in its town, as it is until then
+
 var rng := RandomNumberGenerator.new()
 var _tiers: Array = [] # the rounds from which it wants tier 2 and 3
 
@@ -111,15 +114,35 @@ func _make_room(run: Rounds, kind: String) -> bool:
 	return worst >= 0 and run.sell(worst)
 
 
-## A town of a scripted player who has come to this round, for when the pool has none.
+## A town of a scripted player who has come to this round, for when the pool has none. By itself it stops getting better after
+## some GROWN rounds; from there on its houses gain levels, as many as the copper of the later rounds pays for.
 static func town_of(round: int, game_seed: int) -> Dictionary:
 	var run := Rounds.new()
 	run.start(R.COMMANDERS.keys()[absi(game_seed) % R.COMMANDERS.size()], game_seed)
 	var bot = new(game_seed)
-	for i in round:
+	var played := mini(round, GROWN)
+	for i in played:
 		bot.build(run)
-		if i < round - 1:
+		if i < played - 1:
 			run.settle(0, {})
 	var t := run.town()
 	t.bot = true
+	if round > GROWN:
+		t.round = round
+		t.id = "%d-%d" % [t.run, round]
+		_grow(t, int(round * PACE), R.merge(run.who), bot.rng)
 	return t
+
+
+## Raises houses, the lowest first, until the town has cost `copper` or all are of the highest level.
+static func _grow(t: Dictionary, copper: int, merge: int, rng: RandomNumberGenerator) -> void:
+	var cost := func(level: int) -> int: return R.PRICE * int(pow(merge, level - 1))
+	var spent: int = t.houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + cost.call(h.level), 0)
+	while spent < copper:
+		var least: int = t.houses.map(func(h: Dictionary) -> int: return h.level).min()
+		if least >= R.LEVELS:
+			return
+		var low: Array = t.houses.filter(func(h: Dictionary) -> bool: return h.level == least)
+		var h: Dictionary = low[rng.randi_range(0, low.size() - 1)]
+		h.level += 1
+		spent += cost.call(h.level) - cost.call(h.level - 1)

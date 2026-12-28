@@ -9,6 +9,7 @@ const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
 const Towns := preload("res://view/towns.gd")
+const Best := preload("res://view/best.gd")
 const Arena := preload("res://view/arena.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 
@@ -213,6 +214,11 @@ func act(action: String) -> bool:
 		"r_ready":
 			_go()
 			return true
+		"r_on":
+			if phase == "end" and run.go_on():
+				phase = "build"
+				restart()
+			return true
 		"r_next":
 			_next()
 			return true
@@ -237,9 +243,15 @@ func _go() -> void:
 	foe = run.pick_foe(Towns.all())
 	if foe.is_empty():
 		foe = Bot.town_of(run.round, run.run + run.round)
+		foe.merge({"wins": run.wins, "losses": run.losses}, true)
 	Towns.keep(ours)
 	phase = "fight"
 	restart(hash([ours.id, foe.id]) % 1000000 + 1)
+
+
+## Whether the run is won and can go on for as long as it lasts.
+func may_go_on() -> bool:
+	return run.won() and not run.endless and run.losses < R.LIVES
 
 
 func _next() -> void:
@@ -247,6 +259,8 @@ func _next() -> void:
 		leave.emit()
 	elif phase == "result":
 		phase = "end" if run.over() else "build"
+		if phase == "end":
+			Best.note(run.who.key, run.wins)
 		if phase == "build":
 			restart()
 
@@ -266,7 +280,7 @@ func _key(k: InputEventKey) -> void:
 	elif menu:
 		return
 	elif k.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-		act("r_ready" if phase == "build" else "r_next")
+		act("r_ready" if phase == "build" else "r_on" if phase == "end" and may_go_on() else "r_next")
 	elif k.keycode == KEY_P:
 		paused = not paused
 	elif phase == "build":

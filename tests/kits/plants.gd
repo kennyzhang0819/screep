@@ -448,14 +448,12 @@ static func _drones(t: SceneTree) -> void:
 	for i in int(p.n):
 		foes.append(_still(t, sim, c + Vector2(6, 0) + Vector2.from_angle(i * TAU / p.n) * 1.8))
 	t.run(sim, 1.0)
-	var aims := {}
-	for d: Dictionary in u.drones:
-		aims[d.target] = true
-	t.expect(aims.size() == int(p.n) and u.drones.all(func(d: Dictionary) -> bool: return d.pos.distance_to(c) > 3.0), "they fly out, each at its own bug")
+	var prey: int = u.target
+	t.expect(prey != -1 and u.drones.all(func(d: Dictionary) -> bool: return d.target == prey and d.pos.distance_to(c) > 3.0), "they fly out, all at one bug")
 	t.run(sim, 9.0)
+	t.expect(foes.filter(func(b: Dictionary) -> bool: return b.hp < 1e6).map(func(b: Dictionary) -> int: return b.id) == [prey], "and shoot him and nobody else")
 	var sum := 0.0
 	for b: Dictionary in foes:
-		t.expect(b.hp < 1e6, "and shoot it")
 		sum += 1e6 - b.hp
 	var dps := sum / 9.3
 	var before: float = p.n * p.dmg * p.rate * D.ALLY_POWER
@@ -465,6 +463,17 @@ static func _drones(t: SceneTree) -> void:
 		t.run(sim, 1.0)
 		least = mini(least, u.drones.size())
 	t.expect(least < int(p.n) and least >= int(p.n) / 2, "drones wear out and are grown again (never fewer than %d)" % least)
+	# Out of reach of a launch they stay with him as far as the leash, unless somebody else is in reach.
+	var him: Dictionary = sim.find(prey)
+	for b: Dictionary in foes:
+		if b.id != prey:
+			b.hp = 0.0
+	him.pos = u.pos + Vector2(float(p.leash) - 0.5, 0.0)
+	t.run(sim, 1.0)
+	t.expect(u.target == prey and u.drones.all(func(d: Dictionary) -> bool: return d.target == prey), "they stay with him as far as the leash")
+	him.pos = u.pos + Vector2(float(p.leash) + 4.0, 0.0)
+	t.run(sim, 0.5)
+	t.expect(u.target == -1, "and no farther")
 	for b: Dictionary in foes:
 		b.hp = 0.0
 	t.run(sim, 5.0)

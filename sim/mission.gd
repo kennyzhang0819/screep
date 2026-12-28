@@ -443,6 +443,11 @@ func _held(u: Dictionary) -> bool:
 	return false
 
 
+## Where one who does not fight goes when there is nobody to follow.
+func left_alone(_u: Dictionary) -> Vector2:
+	return spot(plan.home.gather) - ahead * Auto.BEHIND
+
+
 ## Where one who does not fight goes, behind the first of the army.
 func follow_at(u: Dictionary, lead: Dictionary) -> Vector2:
 	return lead.pos - ahead * behind(u)

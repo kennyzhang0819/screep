@@ -121,6 +121,9 @@ def aimed(draw, pivot, gun, kick=3, extra=None):
     if extra == "siege":
         f, tip = frame(-62, siege=True)
         A["s_idle"] = [f]
+        # Changing over: down on its springs, the struts out, then the guns up.
+        A["set"] = [frame(-8, rock=(0, 1))[0], frame(-8, rock=(0, 1), siege=0.35)[0], frame(-8, rock=(0, 1), siege=0.75)[0], frame(-14, siege=True)[0],
+                    frame(-28, 0.5, siege=True)[0], frame(-44, 0.5, siege=True)[0], frame(-56, siege=True)[0]]
         A["s_wind"] = [frame(-62, 1.0, siege=True)[0]]
         A["s_hit"] = [frame(-62, kick * 1.6, rock=(0, 1), siege=True)[0], frame(-62, kick, rock=(0, 1), siege=True)[0], frame(-62, kick * 0.5, siege=True)[0]]
         m["s_tip"] = tip
@@ -146,10 +149,12 @@ def tank_body(paint, light, trim, extra=None, spikes=None):
         x, y = rock
         if layer == 0:
             if siege:
-                # Struts swung out and dug in either side.
+                # Struts swung out and dug in either side; a share of it while they still move.
                 for s, x0 in ((-1, 3), (1, 25)):
-                    f.limb([(x0, 18), (x0 + s * 4, 24)], "iron", 3, 0)
-                    f.g(x0 + s * 4 - 2, 25, ["34445", "23334"], "iron", rim=True)
+                    k = float(siege)
+                    fx, fy = x0 + s * 4 * min(1.0, k * 1.4), 18 + 6 * k
+                    f.limb([(x0, 18), (fx, fy)], "iron", 3, 0)
+                    f.g(round(fx) - 2, round(fy) + 1, ["34445", "23334"], "iron", rim=True)
             return
         tracks(f, 1, 27, 18, 27, t, (5, 9.5, 14, 18.5, 23), hub="steel")
         # reactor at the stern: two stacks and a lit grille

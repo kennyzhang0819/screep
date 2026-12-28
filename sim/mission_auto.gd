@@ -30,6 +30,8 @@ static func act(sim: RefCounted) -> void:
 			_follow(sim, u, lead, "attack_move")
 		elif fights(u) and not out(sim, u):
 			_gather(sim, u)
+		elif D.stats(u.kind).get("passive", {}).has("drones"):
+			_carry_on(sim, u)
 		elif fights(u):
 			if u.order.type == "stop" or u.has("waited"):
 				u.erase("waited")
@@ -90,14 +92,24 @@ static func _gather(sim: RefCounted, u: Dictionary) -> void:
 static var _fighters := {} # kind -> fights
 
 
-## Whether a kind goes in front: it has a weapon, now or once it has set up.
+## Whether a kind goes in front: it has a weapon, now or once it has set up, or drones that are one.
 static func fights(u: Dictionary) -> bool:
 	var got: Variant = _fighters.get(u.kind)
 	if got == null:
 		var s := D.stats(u.kind)
-		got = D.armed(s) or s.role != "heal" and D.armed(D.stats(u.kind, true))
+		got = D.armed(s) or s.role != "heal" and D.armed(D.stats(u.kind, true)) or s.get("passive", {}).has("drones")
 		_fighters[u.kind] = got
 	return got
+
+
+## A carrier has no weapon that would stop it: it stands while its drones have somebody, and goes for the enemy else.
+static func _carry_on(sim: RefCounted, u: Dictionary) -> void:
+	if u.target != -1:
+		if u.order.type != "stop":
+			sim.order([u.id], "stop")
+	elif u.order.type == "stop" or u.has("waited"):
+		u.erase("waited")
+		sim.order([u.id], "attack_move", sim.goal(u))
 
 
 ## Whether this is the commander's hero, who never goes alone.
@@ -107,7 +119,7 @@ static func _leads(sim: RefCounted, u: Dictionary) -> bool:
 
 ## Behind the first of the army, or at home while there is none.
 static func _follow(sim: RefCounted, u: Dictionary, lead: Dictionary, how := "move") -> void:
-	var to: Vector2 = sim.follow_at(u, lead) if not lead.is_empty() else sim.spot(sim.plan.home.gather) - sim.ahead * BEHIND
+	var to: Vector2 = sim.follow_at(u, lead) if not lead.is_empty() else sim.left_alone(u)
 	if u.pos.distance_to(to) > 1.5 and (u.order.type == "stop" or u.order.at.distance_to(to) > 1.5):
 		sim.order([u.id], how, sim.room_point(0, to))
 

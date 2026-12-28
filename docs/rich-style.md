@@ -93,7 +93,7 @@ ASCII patches: each ramp passed to `g` owns a block of six letters in turn, `012
 
 - `<kind>.png`: a square cut of the first frame, for icons. `<kind>_sheet.png`: every frame in a row.
 - `<module>.json`: per kind the canvas, the cell, where each animation starts and how long it is, and where shots leave (`tip`; `aims`, one per gun angle; `s_tip` in its second mode), from the canvas centre.
-- Animations: `idle`, `walk`, `wind` (the wind-up), `hit` (blow or shot, 3 frames), `rest`, `hold` (aiming between shots), `loop` (streaming, healing). A name ending `@0`..`@4` is aimed at -60, -30, 0, 30 or 60 degrees. `s_idle`, `s_wind`, `s_hit` are its second mode (sieged, burrowed). A missing one falls back to `idle`.
+- Animations: `idle`, `walk`, `wind` (the wind-up), `hit` (blow or shot, 3 frames), `rest`, `hold` (aiming between shots), `loop` (streaming, healing). `set` is the change from the plain form to the other one (sieging, digging in, unfolding), played backwards on the way back; nothing round a unit counts it down. A slow gun (two seconds a shot or more) shows its reload with `wind`, if that has four frames. A name ending `@0`..`@4` is aimed at -60, -30, 0, 30 or 60 degrees. `s_idle`, `s_wind`, `s_hit` are its second mode (sieged, burrowed). A missing one falls back to `idle`.
 - `fx/*.png` with `fx/<module>.json`: rows are materials or nine directions (straight up to straight down), columns are frames. A module's sheet names must be its own (`shot_beasts`, not `shot`).
 
 ## In the game

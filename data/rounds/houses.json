@@ -52,6 +52,6 @@
 	"moth": {"house": "nurse_comb", "tier": 3, "units": 2, "might": 0.86},
 	"mosquito": {"house": "nurse_comb", "tier": 2, "units": 3, "might": 1.0},
 	"elder_bloom": {"house": "old_grove", "tier": 3, "units": 1, "might": 0.6},
-	"pollen_mother": {"house": "old_grove", "tier": 3, "units": 1, "might": 1.2},
+	"pollen_mother": {"house": "old_grove", "tier": 3, "units": 1, "might": 0.6},
 	"canopy_ark": {"house": "old_grove", "tier": 3, "units": 1, "might": 0.48}
 }

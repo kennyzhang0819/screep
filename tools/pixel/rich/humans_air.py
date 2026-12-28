@@ -224,6 +224,7 @@ def skyhawk():
         "wind": [fly(0, 4, (2, 1), (True, False), back=1), fly(1, 3, (3, 3), (True, True), back=2)],
         "hit": [fly(1, 8, (None, 3), (False, True), (3, 0), 1), fly(2, 8, (None, None), blast=(1, 3), back=3), fly(3, 7, (None, None), blast=(0, 1), back=2)],
         "rest": [fly(0, 6, (None, None), back=1), fly(1, 6, (0, 0))],
+        "set": [fly(0, 9, flex=2), fly(1, 10, flex=4), stand(0, ((6, 6), (19, 7)), (0, 2)), stand(0, ((7, 3), (20, 3)), (0, 3)), stand(0, ((7, 0), (20, 0)), (0, 4)), stand(0, ((7, 0), (20, 0)), (0, 2))],
         "s_idle": [stand(0), stand(0, d=(0, 1))],
         "s_walk": [stand(i, steps(i), (0, bob[i])) for i in range(8)],
         "s_wind": [stand(0, ((7, 0), (20, 0)), (0, 1), spin=1, hot=1), stand(0, ((7, 0), (20, 0)), (-1, 1), spin=2, hot=2)],
@@ -311,23 +312,27 @@ def bomber():
             flash(f, 33 + x, 13 + y, shot, "cyan")
         return f
 
-    def deploy(k, back=0.0, hot=0, shot=0, drop=0):
+    def deploy(k, back=0.0, hot=0, shot=0, drop=0, out=1.0):
+        """out: how far it is through unfolding: the wings grow from their roots, the gun swings down."""
         f = Fig()
         x, y = 0, 1 + drop
+        far = lambda *p: [(14 + (a - 14) * out, 6 + (b - 6) * out) if b < 8 else (a, b) for a, b in p]
+        near = lambda *p: [(6 + (a - 6) * out, 9 + (b - 9) * out) if b < 9 else (a, b) for a, b in p]
         # both wings thrown up and locked, their edges burning
-        wing(f, [(10, 9), (17, 8), (26, -7), (23, -8), (12, -1)], False, x, y, (18,), [((17, 6), (25, -6))])
-        wing(f, [(3, 12), (12, 10), (5, -2), (-5, -8), (-7, -6), (-2, 4)], True, x, y, (0, 5), [((10, 9), (4, -2)), ((4, -2), (-5, -8))])
-        for i in range(4):
+        wing(f, far((10, 9), (17, 8), (26, -7), (23, -8), (12, -1)), False, x, y, (18,), [far((17, 6), (25, -6))])
+        wing(f, near((3, 12), (12, 10), (5, -2), (-5, -8), (-7, -6), (-2, 4)), True, x, y, (0, 5), [near((10, 9), (4, -2)), near((4, -2), (-5, -8))])
+        for i in range(4 if out == 1 else 0):
             on = 5 if (i + k) % 4 == 0 or hot > 1 else 3
             f.dot(L, on, (-3 + i * 2 + x, -4 + i * 4 + y), (-2 + i * 2 + x, -3 + i * 4 + y))
             f.dot(L, on, (22 - i * 2 + x, -4 + i * 3 + y))
         # the long gun, out of its cradle and aimed at the ground
-        a = math.radians(40)
+        tilt = 40 * out
+        a = math.radians(tilt)
         hand = (12 + x - back * math.cos(a), 20 + y - back * math.sin(a))
         f.limb([(8 + x, 16 + y), (hand[0] - 1, hand[1])], "iron", 4)
         body(f, x, y, k, 3)
         nacelle(f, 17 + x, 3 + y, k, 0)
-        t = bar(f, hand, 40, LEN, barrel(hot))
+        t = bar(f, hand, tilt, LEN, barrel(hot))
         f.g(round(hand[0]) - 5, round(hand[1]) - 5, ["  34445  ", " 34hhh45 ", " 3h434h45", "3h4ded4h4", "3h3eee3h4", "2h3ded3h3", " 2h333h3 ", " 122hh22 ", "   122   "], "steel", L, "gold", rim=True)
         # clamps at the wing roots
         for q in ((4, 8), (13, 6)):
@@ -347,6 +352,7 @@ def bomber():
         "wind": [fly(0, 4, 1, 1, 1), fly(1, 4, 2, 1, 2)],
         "hit": [fly(1, 6, 2, 2, 3, 3), fly(2, 6, 2, 1, 4, 2), fly(3, 6, 1, 1, 5, 1)],
         "rest": [fly(0, 5, 1, 0, 6), fly(1, 5, 0)],
+        "set": [fly(1, 4, dip=2), fly(2, 3, dip=4)] + [deploy(k, back=9 - 9 * q, out=q)[0] for k, q in enumerate((0.25, 0.5, 0.75, 0.92))],
         "s_idle": [deploy(k)[0] for k in range(4)],
         "s_wind": [deploy(0, 1, 1)[0], deploy(1, 2, 2)[0], deploy(2, 3, 3)[0]],
         "s_hit": [deploy(0, 6, 0, 3, -1)[0], deploy(1, 4, 0, 1, -1)[0], deploy(2, 2)[0]],

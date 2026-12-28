@@ -183,12 +183,7 @@ func _draw_score(x: float) -> void:
 	var run = v.run
 	var y: float = v.screen.position.y + 22
 	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.round, Ui.HEAD, Ui.TEXT)
-	var from := Ui.snap(Vector2(x - (R.WINS * 16.0 + 14.0 + R.LIVES * 16.0) / 2.0, y + 22))
-	for i in R.WINS:
-		_pip(from + Vector2(i * 16, 0), DAY if i < run.wins else Ui.TRACK)
-	for i in R.LIVES:
-		_pip(from + Vector2(R.WINS * 16 + 14 + i * 16, 0), LIFE if i < R.LIVES - run.losses else Ui.TRACK)
-	_note(Rect2(from + Vector2(0, -34), Vector2(R.WINS * 16 + 14 + R.LIVES * 16, 52)), "%d wins, %d lives" % [run.wins, R.LIVES - run.losses], "%d wins: victory. %d losses: defeat." % [R.WINS, R.LIVES])
+	_note(_pips_row(Vector2(x, y + 22)), "%d wins, %d lives" % [run.wins, R.LIVES - run.losses], "%d losses: defeat." % R.LIVES if run.endless else "%d wins: victory. %d losses: defeat." % [R.WINS, R.LIVES])
 
 
 func _pip(at: Vector2, col: Color) -> void:
@@ -321,13 +316,20 @@ func _draw_result() -> void:
 	v._button(Rect2(c + Vector2(-110, 46), Vector2(220, 58)), "Next", "r_next", true)
 
 
-func _pips_row(c: Vector2) -> void:
+## The wins and the lives left, their middle at the top at `c`; past the victory the wins are a number. Returns where they are.
+func _pips_row(c: Vector2) -> Rect2:
 	var run = v.run
-	var from := Ui.snap(Vector2(c.x - (R.WINS * 16.0 + 14.0 + R.LIVES * 16.0) / 2.0, c.y))
-	for i in R.WINS:
-		_pip(from + Vector2(i * 16, 0), DAY if i < run.wins else Ui.TRACK)
+	var count := "%d wins" % run.wins
+	var wide: float = Ui.text_w(count) + 14.0 if run.endless else R.WINS * 16.0 + 14.0
+	var from := Ui.snap(Vector2(c.x - (wide + R.LIVES * 16.0) / 2.0, c.y))
+	if run.endless:
+		Ui.float_text(v.ui, from + Vector2(0, 7), count, Ui.BODY, DAY, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		for i in R.WINS:
+			_pip(from + Vector2(i * 16, 0), DAY if i < run.wins else Ui.TRACK)
 	for i in R.LIVES:
-		_pip(from + Vector2(R.WINS * 16 + 14 + i * 16, 0), LIFE if i < R.LIVES - run.losses else Ui.TRACK)
+		_pip(from + Vector2(wide + i * 16, 0), LIFE if i < R.LIVES - run.losses else Ui.TRACK)
+	return Rect2(from + Vector2(0, -34), Vector2(wide + R.LIVES * 16, 52))
 
 
 ## The run is over: how far it came, and the town it ended with.
@@ -340,9 +342,9 @@ func _draw_run_end() -> void:
 	var box := Rect2(c - Vector2(300, 190), Vector2(600, 380))
 	Ui.panel(ui, box)
 	var won: bool = run.wins >= R.WINS
-	Ui.text(ui, Vector2(c.x, box.position.y + 50), "Ten wins" if won else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)
+	Ui.text(ui, Vector2(c.x, box.position.y + 50), "Ten wins" if won and not run.endless else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)
 	_portrait(Rect2(c.x - 34, box.position.y + 94, 68, 68), run.who)
-	Ui.text(ui, Vector2(c.x, box.position.y + 190), "%s, %d rounds" % [run.who.name, run.history.size()], Ui.BODY, Ui.MUTED)
+	Ui.text(ui, Vector2(c.x, box.position.y + 190), "%s, %d rounds, best %d wins" % [run.who.name, run.history.size(), maxi(run.wins, v.Best.of(run.who.key))], Ui.BODY, Ui.MUTED)
 	var plots: Array = run.houses.keys()
 	plots.sort()
 	for i in plots.size():
@@ -350,4 +352,8 @@ func _draw_run_end() -> void:
 		var r := Rect2(c.x + (i % 8 - minf(8, plots.size()) / 2.0) * 60, box.position.y + 212 + i / 8 * 46, 56, 42)
 		Ui.slot(ui, r, Ui.INK, v.TIERS[R.HOUSES[h.kind].tier].darkened(0.5))
 		_face(h.makes, r.grow(-3))
-	v._button(Rect2(c.x - 110, box.end.y - 70, 220, 54), "Leave", "r_next", true)
+	if v.may_go_on():
+		v._button(Rect2(c.x - 230, box.end.y - 70, 220, 54), "Endless", "r_on", true)
+		v._button(Rect2(c.x + 10, box.end.y - 70, 220, 54), "Leave", "r_next")
+	else:
+		v._button(Rect2(c.x - 110, box.end.y - 70, 220, 54), "Leave", "r_next", true)

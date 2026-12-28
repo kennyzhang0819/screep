@@ -564,17 +564,18 @@ def watchpods():
     def dx_tilt(cs, tilt):
         return cs * tilt * 0.16
 
-    def wide(t, d=(0, 0)):
+    def wide(t, d=(0, 0), k=1.0):
+        """k: how far its petals are open."""
         f = Fig()
         x, y = d
         cx, cy = 6.5 + x, 6.5 + y
         for i in range(8):
-            petal(f, cx, cy, i * 45 + 22 + sw(t, i * 0.25, 4), 12.5, 4.6, FROND, dark=0.6)
+            petal(f, cx, cy, i * 45 + 22 + sw(t, i * 0.25, 4), 12.5 * k, 4.6, FROND, dark=0.6)
         for i in range(8):
-            petal(f, cx, cy, i * 45 + sw(t, i * 0.25 + 0.3, 4), 10.0 + sw(t, i * 0.5, 0.6), 5.2, WINE if i % 2 else "pink", dark=-0.2)
+            petal(f, cx, cy, i * 45 + sw(t, i * 0.25 + 0.3, 4), 10.0 * k + sw(t, i * 0.5, 0.6), 5.2, WINE if i % 2 else "pink", dark=-0.2)
         f.ball(cx, cy, 4.4, 4.4, BARK, lambda X, Y: -1.0 if (X + Y) % 2 else 0.0)
         f.ball(cx, cy, 2.8, 2.8, AMBER, lo=3, hi=lit(t))
-        for i in range(4):
+        for i in range(4 if k == 1 else 0):
             a = 2 * math.pi * (t / 4 + i / 4.0)
             f.dot(AMBER, 5 if (i + int(t * 8)) % 2 else 4, (round(cx + 14 * math.cos(a)), round(cy + 14 * math.sin(a))))
         return f
@@ -582,6 +583,7 @@ def watchpods():
     A = {
         "idle": [draw(i / 8, i / 12, (0, bob[i])) for i in range(8)],
         "walk": [draw(i / 8, i / 12, (0, bob[i]), tilt=16) for i in range(8)],
+        "set": [draw(0.2, 0.1), wide(0.1, k=0.45), wide(0.3, k=0.65), wide(0.5, k=0.85)],
         "s_idle": [wide(i / 8, (0, bob[i])) for i in range(8)],
     }
     add("watchpod", 14, 48, A, (8, 6))
