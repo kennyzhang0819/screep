@@ -11,6 +11,7 @@ const Clash := preload("res://sim/clash.gd")
 const Towns := preload("res://view/towns.gd")
 const Arena := preload("res://view/arena.gd")
 const Brief := preload("res://view/rounds_brief.gd")
+const View := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 const Words := preload("res://view/words.gd")
@@ -121,6 +122,7 @@ func check_data() -> void:
 		bends[c.bends] = true
 		expect(Rich.has(c.face), "%s has a face" % id)
 	expect(Arena.ALL.all(func(n: String) -> bool: return Rich._load("maps/arena_%s.png" % n) != null) and range(1, Arena.ALL.size() + 1).map(Arena.of_round) == Arena.ALL, "the arenas are painted, and come in turn")
+	expect(R.HOUSES.values().all(func(h: Dictionary) -> bool: return View.TIERS.has(h.tier)), "every tier has a colour")
 	Words.power = 0.5
 	expect("20 damage within 1.6 tiles" in Words.about("puffer"), "a card tells the damage of a weaker unit (%s)" % Words.about("puffer"))
 	Words.power = 1.0

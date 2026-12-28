@@ -209,7 +209,7 @@ func takes(i: int) -> bool:
 	return v.run.bar_buy(i) in ["", "full"]
 
 
-## A unit on offer in the colour of its faction, what it costs, and how many there are to merge with.
+## A unit on offer in the colour of its tier, what it costs, and how many there are to merge with.
 func _draw_slot(r: Rect2, i: int) -> void:
 	var run = v.run
 	var s: Dictionary = run.slot(i)
@@ -218,7 +218,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 		return
 	var can: bool = takes(i)
 	var hot: bool = v._hot(r) and can
-	var col: Color = v.FACTION[R.pack(s.kind)]
+	var col: Color = v.TIERS[R.HOUSES[s.kind].tier]
 	var gift: bool = i >= run.shop.size()
 	var cold: bool = run.frozen(i)
 	Ui.box(v.ui, r, Ui.CARD.lerp(FROST, 0.4) if cold else Ui.CARD.lightened(0.1 if hot else 0.03), 2, FROST if cold else DAY if gift else col if hot else Ui.INK, 1, 2)
@@ -348,6 +348,6 @@ func _draw_run_end() -> void:
 	for i in plots.size():
 		var h: Dictionary = run.houses[plots[i]]
 		var r := Rect2(c.x + (i % 8 - minf(8, plots.size()) / 2.0) * 60, box.position.y + 212 + i / 8 * 46, 56, 42)
-		Ui.slot(ui, r, Ui.INK, v.FACTION[R.pack(h.kind)].darkened(0.5))
+		Ui.slot(ui, r, Ui.INK, v.TIERS[R.HOUSES[h.kind].tier].darkened(0.5))
 		_face(h.makes, r.grow(-3))
 	v._button(Rect2(c.x - 110, box.end.y - 70, 220, 54), "Leave", "r_next", true)

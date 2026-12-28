@@ -13,7 +13,7 @@ const Arena := preload("res://view/arena.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
-const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
+const TIERS := {1: Color("a39b90"), 2: Color("5b9bf0"), 3: Color("b678f0")} # the colour of a house, by its tier
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -396,13 +396,13 @@ func _draw_foundation() -> void:
 		_draw_plots()
 
 
-## The plots, laid on our side of the land: those with a house in the colour of its faction, with a dot for every level it gained.
+## The plots, laid on our side of the land: those with a house in the colour of its tier, with a dot for every level it gained.
 func _draw_plots() -> void:
 	var over := plot_under(_mouse)
 	for i in R.plots(run.who):
 		var r := _plot_box(i)
 		var h: Dictionary = run.houses.get(i, {})
-		var col: Color = Ui.TEXT if h.is_empty() else FACTION[R.pack(h.kind)]
+		var col: Color = Ui.TEXT if h.is_empty() else TIERS[R.HOUSES[h.kind].tier]
 		draw_rect(r, Color(0, 0, 0, 0.2) if h.is_empty() else Color(col, 0.13))
 		Pix.box_line(self, r, 0, Color(col, 0.22 if h.is_empty() else 0.6), 1)
 		_draw_level(int(h.get("level", 1)), r)
@@ -432,9 +432,9 @@ func _plot_box(i: int) -> Rect2:
 	return Rect2(_plot(i) - Vector2.ONE * (R.PLOT / 2.0 * TILE - 2 * T), Vector2.ONE * (R.PLOT * TILE - 4 * T))
 
 
-## A house from the shop in the hand: whom it sends, in the colour of the faction, and how good it is.
+## A house from the shop in the hand: whom it sends, in the colour of its tier, and how good it is.
 func _draw_portrait(kind: String, level: int, r: Rect2) -> void:
-	var col: Color = FACTION.get(R.pack(kind), Ui.MUTED)
+	var col: Color = TIERS[R.HOUSES[kind].tier]
 	Pix.box(self, r, 1, Ui.INK)
 	Pix.box(self, r.grow(-T), 1, col.darkened(0.25) if level == 1 else AMBER.darkened(0.1))
 	Pix.box(self, r.grow(-2 * T), 1, col.darkened(0.62))
