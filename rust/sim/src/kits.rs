@@ -1,0 +1,1145 @@
+//! Traits and abilities, shots, zones and guns: what sim/squad.gd does with them, and sim/kit_humans.gd, kit_beasts.gd and
+//! kit_plants.gd for those of one pack. The kits are asked in that order.
+use crate::body::*;
+use crate::data::{edge, Data, Kind, Spell};
+use crate::rules::{self as R, DT};
+use crate::side::*;
+use crate::v2::*;
+
+impl Side {
+    // --- once a tick for everybody ---
+
+    pub fn passives(&mut self, c: &mut Ctx) {
+        let d = c.d;
+        for &i in &self.units {
+            let u = &mut self.all[i];
+            (u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_charge, u.aura_speed, u.aura_heal) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        }
+        let mut hatched = vec![];
+        let mut places: Vec<V2> = vec![]; // where the units are, once someone with an aura asks
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            let k = self.stats(d, i);
+            let u = &mut self.all[i];
+            if u.max_bark > 0.0 {
+                u.bark_t += DT;
+                if u.bark < u.max_bark {
+                    let rate = if u.bark_t >= R::BARK_DELAY { R::BARK_RATE } else { 0.0 };
+                    u.bark = minf(u.max_bark, u.bark + u.max_bark * rate * DT);
+                }
+            }
+            for t in [&mut u.stim, &mut u.dash, &mut u.dash_cd, &mut u.out, &mut u.ward_t, &mut u.ward_cd, &mut u.veil] {
+                *t -= DT;
+            }
+            self.tick_humans(c, i, k);
+            self.tick_beasts(c, i, k);
+            self.tick_plants(c, i, k);
+            let u = &mut self.all[i];
+            if let Some(t) = &mut u.expires {
+                *t -= DT;
+                if *t <= 0.0 {
+                    self.hurt_own(d, i, INF);
+                    continue;
+                }
+            }
+            let u = &mut self.all[i];
+            if u.lay_cd > 0.0 {
+                u.lay_cd -= DT;
+            } else if !self.bugs.is_empty() {
+                if let Some(y) = &k.spawn {
+                    u.lay_cd = y.every;
+                    hatched.push(i);
+                }
+            }
+            let (id, pos) = (u.id, u.pos);
+            if let Some((radius, more)) = k.sight {
+                if (self.tick + id) % 3 == 0 {
+                    for j in self.near(c, pos, radius) {
+                        self.expose(j, more, 0.2);
+                    }
+                }
+            }
+            if places.is_empty() && (k.aura.is_some() || k.den.is_some()) {
+                places = self.units.iter().map(|&v| self.all[v].pos).collect();
+            }
+            if let Some(a) = &k.aura {
+                let span = (a.radius + 0.5).powf(2.0);
+                for m in 0..places.len() {
+                    let v = &mut self.all[self.units[m]];
+                    if places[m].distance_squared_to(pos) > span || v.pos.distance_to(pos) > a.radius {
+                        continue;
+                    }
+                    v.aura_dmg = maxf(v.aura_dmg, a.dmg);
+                    v.aura_rate = maxf(v.aura_rate, a.rate);
+                    v.aura_armor = maxf(v.aura_armor, a.armor);
+                    if v.id != id {
+                        v.aura_charge = maxf(v.aura_charge, a.charge);
+                    }
+                }
+            }
+            if let Some(den) = &k.den {
+                let here = !self.all[i].air || c.land.open(pos.floor());
+                let span = (den.radius + 0.5).powf(2.0);
+                for m in 0..places.len() {
+                    let v = &mut self.all[self.units[m]];
+                    if places[m].distance_squared_to(pos) > span || !here || v.air || d.kinds[v.kind].pack != k.pack || v.pos.distance_to(pos) > den.radius {
+                        continue;
+                    }
+                    v.aura_speed = maxf(v.aura_speed, den.speed);
+                    v.aura_heal = maxf(v.aura_heal, den.heal);
+                }
+            }
+            let u = &mut self.all[i];
+            if let Some(regen) = k.regen {
+                let cap = u.max_hp * k.regen_cap;
+                if u.hp < cap {
+                    u.hp = minf(cap, u.hp + regen * DT);
+                }
+            }
+            if let Some(a) = k.ability.as_ref().filter(|a| a.auto) {
+                if self.can_use(d, i) && (self.tick + id) % 5 == 0 {
+                    let go = if a.spell == Spell::Mend {
+                        self.units.iter().any(|&v| self.all[v].hp < self.all[v].max_hp * R::AUTO_HURT && self.can_mend(i, v, a.radius))
+                    } else {
+                        self.near(c, pos, a.radius).len() >= R::AUTO_CROWD && self.all[i].hp > a.cost * 3.0
+                    };
+                    if go {
+                        self.use_ability(c, i, pos);
+                    }
+                }
+            }
+        }
+        for &i in &self.units {
+            let u = &mut self.all[i];
+            if u.aura_heal > 0.0 && u.hp < u.max_hp {
+                u.hp = minf(u.max_hp, u.hp + u.max_hp * u.aura_heal * DT);
+            }
+        }
+        // Hatching waits for the end, so the list is not changed while it is walked.
+        for i in hatched {
+            let y = self.stats(d, i).spawn.as_ref().unwrap();
+            for _ in 0..y.n {
+                let (at, rank) = (self.all[i].pos, self.all[i].rank);
+                let j = self.add_unit(d, c.land, y.kind, at, rank);
+                let to = self.theirs(c);
+                self.all[j].expires = Some(y.life);
+                self.all[j].command(Order::March, to, NONE);
+            }
+            let u = &self.all[i];
+            tell!(self, "hatch", "id" => Val::Id(u.id), "kind" => Val::Kind(u.kind), "pos" => Val::At(u.pos));
+        }
+    }
+
+    fn tick_humans(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
+        let u = &mut self.all[i];
+        if k.pack != "humans" {
+            return;
+        }
+        if u.cloaked {
+            u.energy -= (k.ability.as_ref().map_or(0.0, |a| a.drain) + R::ENERGY_REGEN) * DT;
+            if u.energy <= 0.0 {
+                u.energy = 0.0;
+                self.uncloak(i);
+            } else {
+                u.veil = maxf(u.veil, 0.1);
+            }
+        }
+        let u = &mut self.all[i];
+        if let Some((hp, after)) = k.rest_regen {
+            if u.hp < u.rest_hp.unwrap_or(u.hp) {
+                u.rest = 0.0;
+            }
+            u.rest += DT;
+            if u.rest >= after && u.hp < u.max_hp {
+                u.hp = minf(u.max_hp, u.hp + hp * DT);
+            }
+            u.rest_hp = Some(u.hp);
+        }
+        if let Some(p) = &k.toss {
+            u.toss_cd -= DT;
+            if u.toss_cd <= 0.0 && !self.bugs.is_empty() && u.order != Order::Move && (self.tick + u.id) % 3 == 0 {
+                // Lobs a charge at the nearest.
+                let (id, kind, pos) = (u.id, u.kind, u.pos);
+                let (mut foe, mut bd) = (None, INF);
+                for j in self.within(c, Some(k), pos, p.range + k.r) {
+                    let far = self.shades[j].pos.distance_to(pos);
+                    if far < bd && !self.shades[j].lifted() {
+                        bd = far;
+                        foe = Some(j);
+                    }
+                }
+                let Some(j) = foe else { return };
+                self.all[i].toss_cd = p.every;
+                let to = self.shades[j].pos;
+                let dmg = p.dmg * self.dmg_of(i, k) / k.dmg;
+                self.shots.push(Shot { flies: Flies::Toss(p.push), lob: true, splash: p.radius, ..loose(kind, pos, to, NONE, NONE, dmg, maxf(0.3, bd / R::TOSS_SPEED)) });
+                tell!(self, "toss", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
+            }
+        }
+    }
+
+    fn uncloak(&mut self, i: usize) {
+        let u = &mut self.all[i];
+        u.cloaked = false;
+        let (id, kind, pos) = (u.id, u.kind, u.pos);
+        tell!(self, "uncloak", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos));
+    }
+
+    fn tick_beasts(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
+        if self.all[i].hp <= 0.0 {
+            return;
+        }
+        if k.burst && k.charge.is_some() {
+            self.roll(c, i, k);
+        }
+        if k.mingle && (self.tick + self.all[i].id) % R::WANDER as i64 == 0 {
+            self.wander(c, i);
+        }
+        if let Some((dmg, rate, range)) = k.sting {
+            // A healer with nobody hurt in reach stings the nearest.
+            let u = &self.all[i];
+            if u.cd <= 0.0 && u.order != Order::Move {
+                let (pos, (mut foe, mut bd)) = (u.pos, (None, INF));
+                self.each_near(c.d, c.land, pos, range + k.r, |j, b| {
+                    let far = b.pos.distance_to(pos);
+                    if far < bd {
+                        bd = far;
+                        foe = Some(j);
+                    }
+                });
+                let hurt = self.units.iter().any(|&v| self.all[v].hp < self.all[v].max_hp * 0.999 && self.all[v].pos.distance_to(pos) <= k.range);
+                if let (Some(j), false) = (foe, hurt) {
+                    let to = self.shades[j].pos;
+                    let target = self.foe_id(j);
+                    let u = &mut self.all[i];
+                    u.cd = 1.0 / (rate * (1.0 + 0.0 + u.aura_rate));
+                    u.aim = (to - pos).angle();
+                    let hit = dmg * u.power * (1.0 + 0.0 + u.aura_dmg) * R::ALLY_POWER;
+                    let (id, kind, aim) = (u.id, u.kind, u.aim);
+                    self.shots.push(loose(kind, pos, to, target, id, hit, maxf(0.2, pos.distance_to(to) / R::SHOT_SPEED)));
+                    tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+                }
+            }
+        }
+        if let Some(e) = &k.consume {
+            // Low on energy in a fight, it drinks from the healthiest ally in reach, which always lives.
+            let u = &mut self.all[i];
+            u.sip -= DT;
+            if u.sip > 0.0 || u.energy >= e.below {
+                return;
+            }
+            let pos = u.pos;
+            let mut best: Option<usize> = None;
+            for &v in &self.units {
+                let x = &self.all[v];
+                if v == i || x.expires.is_some() || x.hp < x.max_hp * R::HEALTHY || x.hp <= e.hp * 1.5 || x.pos.distance_to(pos) > e.reach {
+                    continue;
+                }
+                if best.is_none_or(|b| x.hp > self.all[b].hp) {
+                    best = Some(v);
+                }
+            }
+            let Some(v) = best else { return };
+            self.all[v].hp -= e.hp;
+            let to = self.all[v].pos;
+            let u = &mut self.all[i];
+            u.sip = e.every;
+            u.energy = minf(R::ENERGY_MAX, u.energy + e.energy);
+            let (id, kind) = (u.id, u.kind);
+            tell!(self, "consume", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
+        }
+    }
+
+    /// Rolls at the nearest it can touch.
+    fn roll(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
+        let tick = self.tick;
+        let u = &mut self.all[i];
+        u.dash_cd = 1.0;
+        u.roll_wait -= DT;
+        if u.roll_wait > 0.0 || u.order == Order::Move {
+            return;
+        }
+        let mut going = u.order == Order::Attack;
+        if (tick + u.id) % R::LOOK as i64 == 0 {
+            let Some(j) = self.in_way(c, i, k, k.charge.as_ref().unwrap().range) else {
+                if going {
+                    let u = &mut self.all[i];
+                    u.stand(u.pos);
+                }
+                return;
+            };
+            let (to, target) = (self.shades[j].pos, self.foe_id(j));
+            let u = &mut self.all[i];
+            if !going {
+                u.jam = 0.0;
+                let (id, kind, pos) = (u.id, u.kind, u.pos);
+                tell!(self, "charge", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
+                going = true;
+            }
+            self.all[i].command(Order::Attack, to, target);
+        }
+        if !going {
+            return;
+        }
+        let u = &mut self.all[i];
+        u.dash = 0.1;
+        let at = u.rolled.unwrap_or(u.pos);
+        u.jam = if at.distance_to(u.pos) < k.speed * DT * 0.3 { u.jam + DT } else { 0.0 };
+        u.rolled = Some(u.pos);
+        if u.jam > R::ROLL_JAM {
+            u.jam = 0.0;
+            let pos = u.pos;
+            if !self.near(c, pos, k.death.as_ref().map_or(0.0, |e| e.radius) * 0.8).is_empty() {
+                self.hurt_own(c.d, i, INF);
+                return;
+            }
+            let u = &mut self.all[i];
+            u.stand(pos);
+            u.dash = 0.0;
+            u.roll_wait = R::WAIT;
+        }
+    }
+
+    /// The one nearest to touching `u`, of those it can touch from inside its area.
+    fn in_way(&self, c: &Ctx, i: usize, k: &Kind, span: f64) -> Option<usize> {
+        let pos = self.all[i].pos;
+        let (mut best, mut bd) = (None, INF);
+        self.each_near(c.d, c.land, pos, span + k.r, |j, b| {
+            let e = &c.d.kinds[b.kind];
+            let gap = b.pos.distance_to(pos) - e.r;
+            if gap >= bd || b.lifted() || !k.can_hit(e.air) {
+                return;
+            }
+            if !c.land.open(b.pos.floor()) && c.land.room_point(b.pos).distance_to(b.pos) > (k.r + e.r + k.range) * 0.9 {
+                return;
+            }
+            bd = gap;
+            best = Some(j);
+        });
+        best
+    }
+
+    /// A changeling keeps to the middle of the enemies, or waits where they come in.
+    fn wander(&mut self, c: &Ctx, i: usize) {
+        let here: Vec<V2> = self.bugs.iter().map(|&j| &self.shades[j]).filter(|b| b.hp > 0.0 && c.land.open(b.pos.floor())).map(|b| b.pos).collect();
+        let mut mid = ZERO;
+        for &p in &here {
+            mid += p.div(here.len() as f64);
+        }
+        let mut goal = self.theirs(c) + (-self.ahead).mul(0.5);
+        let mut bd = INF;
+        for &p in &here {
+            let far = p.distance_squared_to(mid);
+            if far < bd {
+                bd = far;
+                goal = p;
+            }
+        }
+        let u = &mut self.all[i];
+        u.command(Order::Move, goal, NONE);
+        u.best = INF;
+        u.since = 0.0;
+        u.stuck = 0.0;
+    }
+
+    fn tick_plants(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
+        let u = &mut self.all[i];
+        if u.holding != NONE {
+            // The lift is topped up a moment at a time, so the one it holds drops by itself if the kite dies.
+            u.hold_t -= DT;
+            u.energy = maxf(0.0, u.energy - k.ability.as_ref().map_or(0.0, |a| a.drain) * DT);
+            let u = &self.all[i];
+            let b = self.find(u.holding);
+            let over = b.is_none_or(|j| self.shades[j].hp <= 0.0) || u.hold_t <= 0.0 || u.energy <= 0.0 || !matches!(u.order, Order::Stop | Order::Hold);
+            let u = &mut self.all[i];
+            if over {
+                u.holding = NONE;
+            }
+            if let Some(j) = b {
+                self.shades[j].lift = Some(if over { 0.0 } else { 0.1 });
+                if !over {
+                    u.aim = (self.shades[j].pos - u.pos).angle();
+                }
+            }
+        }
+        let u = &mut self.all[i];
+        if let Some(t) = &mut u.aligned {
+            if *t > 0.0 {
+                *t = maxf(0.0, *t - DT);
+            }
+        }
+        if k.stride && !u.walking && !c.land.open(u.pos.floor()) {
+            // Long legs stopped over rock walk on to the nearest floor.
+            if !(matches!(u.order, Order::Move | Order::March) && u.order_target < 0 && c.land.open(u.order_at.floor())) {
+                let to = c.land.room_point(u.pos);
+                u.command(Order::Move, to, NONE);
+                u.best = INF;
+                u.since = 0.0;
+            }
+        }
+        if let Some(radius) = k.canopy {
+            let (id, pos) = (self.all[i].id, self.all[i].pos);
+            for &v in &self.units {
+                let v = &mut self.all[v];
+                if v.id != id && v.pos.distance_to(pos) <= radius && c.d.kinds[v.kind].canopy.is_none() {
+                    v.veil = maxf(v.veil, 0.2);
+                }
+            }
+        }
+        if k.drones.is_some() {
+            self.fly_drones(c, i, k);
+        }
+    }
+
+    /// Drones fly out at enemies in reach of their mother, one each while there are enough, and home when there are none.
+    fn fly_drones(&mut self, c: &mut Ctx, i: usize, k: &Kind) {
+        let p = k.drones.as_ref().unwrap();
+        let u = &mut self.all[i];
+        let new = |life: f64| Drone { pos: u.pos, target: NONE, cd: 0.0, aim: 0.0, life };
+        if u.drones.is_none() {
+            u.drones = Some((0..p.n).map(|j| new(p.life * (0.5 + 0.5 * (j + 1) as f64 / p.n as f64))).collect());
+            u.drone_t = p.rebuild;
+        }
+        if u.drones.as_ref().unwrap().len() < p.n {
+            u.drone_t -= DT;
+            if u.drone_t <= 0.0 {
+                u.drone_t = p.rebuild;
+                let one = Drone { pos: u.pos, target: NONE, cd: 0.0, aim: 0.0, life: p.life };
+                u.drones.as_mut().unwrap().push(one);
+            }
+        }
+        let mut drones = self.all[i].drones.take().unwrap();
+        let u = &self.all[i];
+        let (id, kind, pos) = (u.id, u.kind, u.pos);
+        let mut taken = vec![];
+        let mut idle = vec![];
+        for (n, e) in drones.iter_mut().enumerate() {
+            match self.find(e.target) {
+                Some(j) if self.shades[j].hp > 0.0 && self.shades[j].pos.distance_to(pos) <= p.reach + 1.5 => taken.push(j),
+                _ => {
+                    e.target = NONE;
+                    idle.push(n);
+                }
+            }
+        }
+        if !idle.is_empty() && (self.tick + id) % 3 == 0 {
+            let mut foes: Vec<(f64, usize)> = self.near(c, pos, p.reach).into_iter().map(|j| (self.shades[j].pos.distance_squared_to(pos), j)).collect();
+            foes.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let free: Vec<usize> = foes.iter().map(|f| f.1).filter(|j| !taken.contains(j)).collect();
+            for (n, &e) in idle.iter().enumerate() {
+                if n < free.len() {
+                    drones[e].target = self.foe_id(free[n]);
+                } else if !foes.is_empty() {
+                    drones[e].target = self.foe_id(foes[n % foes.len()].1);
+                }
+            }
+        }
+        let power = u.power * (1.0 + 0.0 + u.aura_dmg) * R::ALLY_POWER;
+        let rate = p.rate * (1.0 + 0.0 + u.aura_rate);
+        for (n, e) in drones.iter_mut().enumerate() {
+            e.cd -= DT;
+            let out = V2::from_angle(n as f64 * std::f64::consts::TAU / p.n as f64 + self.tick as f64 * 0.01);
+            let b = self.find(e.target);
+            let goal = match b {
+                None => pos + out.mul(c.d.kinds[kind].r + 0.4),
+                Some(j) => self.shades[j].pos + out.mul(R::PERCH),
+            };
+            if e.pos.distance_to(goal) > 0.05 {
+                e.aim = (goal - e.pos).angle();
+            }
+            e.pos = e.pos.move_toward(goal, p.speed * DT);
+            let Some(j) = b else { continue };
+            let to = self.shades[j].pos;
+            e.life -= DT;
+            e.aim = (to - e.pos).angle();
+            let gap = e.pos.distance_to(to);
+            if e.cd <= 0.0 && gap <= R::PERCH + 1.0 {
+                e.cd = 1.0 / rate;
+                self.shots.push(loose(kind, e.pos, to, e.target, NONE, p.dmg * power, maxf(0.1, gap / R::SHOT_SPEED)));
+                tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(e.pos), "dir" => Val::Num(e.aim), "drone" => Val::Flag(true));
+            }
+        }
+        drones.retain(|e| e.life > 0.0);
+        self.all[i].drones = Some(drones);
+    }
+
+    /// Knacks.tick: the Marshal's dig in, the Stoker's shells get up.
+    pub fn knacks(&mut self, c: &Ctx) {
+        if self.who.dig_in.is_some() {
+            for &i in &self.units {
+                let u = &mut self.all[i];
+                u.firm = if u.walking { 0.0 } else { u.firm + DT };
+            }
+        }
+        let mut up = vec![];
+        self.husks.retain_mut(|h| {
+            h.t -= DT;
+            if h.t <= 0.0 {
+                up.push(h.clone());
+            }
+            h.t > 0.0
+        });
+        for h in up {
+            let i = self.add_unit(c.d, c.land, h.kind, h.pos, h.rank);
+            let part = self.who.husks.as_ref().unwrap().hp;
+            let u = &mut self.all[i];
+            u.relit = true;
+            u.hp = u.max_hp * part;
+            u.face = h.face;
+            let (id, pos) = (u.id, u.pos);
+            tell!(self, "relit", "id" => Val::Id(id), "kind" => Val::Kind(h.kind), "pos" => Val::At(pos));
+        }
+    }
+
+    // --- blows ---
+
+    /// What the kits do with a blow before anybody else; true when that was all.
+    pub fn kit_attack(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize, dmg: f64) -> bool {
+        let d = c.d;
+        if k.ability.as_ref().is_some_and(|a| a.spell == Spell::Yamato) && self.charging(i) {
+            return true;
+        }
+        let u = &self.all[i];
+        let (id, kind, pos, aim) = (u.id, u.kind, u.pos, u.aim);
+        if k.salvo > 0 {
+            let side = V2::from_angle(aim).orthogonal().mul(0.18);
+            for n in 0..k.salvo {
+                self.fire(d, i, f, dmg);
+                let s = self.shots.last_mut().unwrap();
+                s.from += side.mul(n as f64 - (k.salvo - 1) as f64 / 2.0);
+                s.pos = s.from;
+                s.flight += n as f64 * R::VOLLEY_GAP;
+            }
+            tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+            return true;
+        }
+        if k.corrupt.is_some() && d.kinds[self.shades[f].kind].light {
+            // A corrupter goes for the heavy ones in its reach before the nearest.
+            let (mut best, mut bd) = (None, INF);
+            self.each_near(d, c.land, pos, k.range + 0.0 + k.r, |j, b| {
+                let far = b.pos.distance_to(pos);
+                if !d.kinds[b.kind].light && far < bd {
+                    bd = far;
+                    best = Some(j);
+                }
+            });
+            if let Some(j) = best {
+                let target = self.foe_id(j);
+                let u = &mut self.all[i];
+                u.target = target;
+                u.aim = (self.shades[j].pos - pos).angle();
+                let aim = u.aim;
+                self.fire(d, i, j, dmg);
+                tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+                return true;
+            }
+        }
+        if k.dmg <= 0.0 {
+            return true;
+        }
+        if let Some((half, width)) = k.sweep {
+            // Burns a row across the line of fire.
+            let way = V2::from_angle(aim);
+            let side = way.orthogonal();
+            let at = self.shades[f].pos;
+            for j in self.within(c, Some(k), at, half + width) {
+                let b = &self.shades[j];
+                let e = &d.kinds[b.kind];
+                let off = b.pos - at;
+                if off.dot(side).abs() <= half + e.r && off.dot(way).abs() <= width / 2.0 + e.r {
+                    self.hurt(c, j, dmg * k.edge(e.light), 1.0);
+                }
+            }
+            tell!(self, "sweep", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "a" => Val::At(at - side.mul(half)), "b" => Val::At(at + side.mul(half)));
+            return true;
+        }
+        if k.double {
+            self.fire(d, i, f, dmg);
+            self.fire(d, i, f, dmg);
+            self.shots.last_mut().unwrap().flight += 0.1;
+            tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+            return true;
+        }
+        false
+    }
+
+    fn charging(&self, i: usize) -> bool {
+        self.zones.iter().any(|z| z.does == Does::Yamato && z.owner == self.all[i].id)
+    }
+
+    /// The one with the most health left within `r` of `at`, or with `closest` the one nearest it.
+    fn toughest(&self, c: &Ctx, at: V2, r: f64, closest: bool) -> Option<usize> {
+        let (mut best, mut top) = (None, -INF);
+        self.each_near(c.d, c.land, at, r, |j, b| {
+            let score = if closest { c.d.kinds[b.kind].r - b.pos.distance_to(at) } else { b.hp };
+            if score > top {
+                top = score;
+                best = Some(j);
+            }
+        });
+        best
+    }
+
+    // --- abilities ---
+
+    pub fn can_use(&self, d: &Data, i: usize) -> bool {
+        let u = &self.all[i];
+        self.stats(d, i).ability.as_ref().is_some_and(|a| u.cloaked || u.ab <= 0.0 && u.shift <= 0.0 && u.energy >= a.energy)
+    }
+
+    /// The cell a gun aimed at `at` goes on: that very one, or the nearest free one within TURRET_SNAP.
+    pub fn build_spot(&self, c: &Ctx, at: V2) -> Option<Cell> {
+        let free = |q: Cell| c.land.open(q) && self.bugs.iter().map(|&j| self.shades[j].pos).chain(self.turrets.iter().map(|&t| self.all[t].pos)).all(|p| p.distance_to(q.middle()) >= 0.7);
+        let q = at.floor();
+        if free(q) {
+            return Some(q);
+        }
+        let (mut best, mut bd) = (None, R::TURRET_SNAP);
+        for dy in -2..3 {
+            for dx in -2..3 {
+                let n = cell(q.x + dx, q.y + dy);
+                let far = n.middle().distance_to(at);
+                if far < bd && free(n) {
+                    bd = far;
+                    best = Some(n);
+                }
+            }
+        }
+        best
+    }
+
+    /// _use: false when it is refused, and then nothing is paid.
+    pub fn use_ability(&mut self, c: &mut Ctx, i: usize, at: V2) -> bool {
+        let d = c.d;
+        let k = self.stats(d, i);
+        let a = k.ability.as_ref().unwrap();
+        let (id, kind, pos) = (self.all[i].id, self.all[i].kind, self.all[i].pos);
+        let mut at = at;
+        if a.aim {
+            let span = if a.spell == Spell::Build { INF } else { a.reach.or(a.range).unwrap_or(6.0) };
+            if pos.distance_to(at) > span {
+                at = pos + (at - pos).normalized().mul(span);
+            }
+        } else {
+            at = pos;
+        }
+        if a.spell == Spell::Hop {
+            if !self.all[i].air && !c.land.open(at.floor()) {
+                at = c.land.room_point(at);
+            }
+            if pos.distance_to(at) < 0.3 {
+                return false;
+            }
+            self.all[i].ab = a.cd * (1.0 - 0.0);
+            tell!(self, "cast", "id" => Val::Id(id), "kind" => Val::Kind(kind), "ability" => Val::Word(a.name.clone()), "pos" => Val::At(at), "from" => Val::At(pos));
+            let u = &mut self.all[i];
+            u.pos = at;
+            u.last = at;
+            u.stand(at);
+            u.wind = 0.0;
+            return true;
+        }
+        if self.all[i].cloaked {
+            self.uncloak(i);
+            return true;
+        }
+        // Whom it takes, where it takes one.
+        let mut mark = None;
+        match a.spell {
+            Spell::Build if self.turrets.iter().filter(|&&t| self.all[t].owner == id).count() as i64 >= a.max => return false,
+            Spell::Yamato => {
+                mark = self.toughest(c, at, R::PICK, true);
+                if self.charging(i) || mark.is_none() {
+                    return false;
+                }
+            }
+            Spell::Abduct => {
+                mark = self.prey(c, i, at, a.reach.unwrap_or(0.0));
+                if mark.is_none() {
+                    return false;
+                }
+            }
+            Spell::Lift => {
+                let (mut best, mut bd) = (None, INF);
+                self.each_near(d, c.land, at, R::PICK, |j, b| {
+                    let far = b.pos.distance_to(at) - d.kinds[b.kind].r;
+                    if far < bd && !b.lifted() {
+                        bd = far;
+                        best = Some(j);
+                    }
+                });
+                mark = best;
+                if self.all[i].holding != NONE || mark.is_none() {
+                    return false;
+                }
+            }
+            Spell::Stasis if !c.land.open(at.floor()) => return false,
+            _ => {}
+        }
+        if a.spell == Spell::Build {
+            let Some(q) = self.build_spot(c, at) else { return false };
+            at = q.middle();
+        }
+        let u = &mut self.all[i];
+        u.ab = a.cd * (1.0 - 0.0);
+        u.energy -= a.energy;
+        let power = u.power * (1.0 + 0.0);
+        let rank = u.rank;
+        tell!(self, "cast", "id" => Val::Id(id), "kind" => Val::Kind(kind), "ability" => Val::Word(a.name.clone()), "pos" => Val::At(at), "from" => Val::At(pos));
+        let mut z = Zone::new(Does::Blast, &a.name, at, a.radius, a.time);
+        z.owner = id;
+        match a.spell {
+            Spell::Barrage | Spell::Nuke => {
+                z.dmg = a.dmg * power;
+                z.t = a.fuse;
+                z.time = a.fuse;
+                z.stun = a.stun;
+                self.add_zone(z);
+            }
+            Spell::Storm | Spell::Fungus => {
+                z.does = if a.spell == Spell::Storm { Does::Storm } else { Does::Fungus };
+                z.dps = a.dmg * power / a.time;
+                z.slow = a.slow;
+                self.add_zone(z);
+            }
+            Spell::Stim => {
+                let u = &mut self.all[i];
+                u.stim = a.time;
+                u.hp = maxf(1.0, u.hp - a.cost);
+            }
+            Spell::Mend => {
+                let until = self.tick + (maxf(a.cd, a.energy / R::ENERGY_REGEN) * R::TICK_HZ as f64) as i64;
+                for n in 0..self.units.len() {
+                    let v = self.units[n];
+                    if self.all[v].hp < self.all[v].max_hp && self.can_mend(i, v, a.radius) {
+                        let more = a.heal * self.all[i].power;
+                        let x = &mut self.all[v];
+                        x.hp = minf(x.max_hp, x.hp + more);
+                        x.mend_by = id;
+                        x.mend_until = until;
+                    }
+                }
+            }
+            Spell::Nova | Spell::Quake => {
+                for j in self.within(c, Some(k), pos, a.radius) {
+                    self.shades[j].stun = maxf(self.shades[j].stun, a.stun);
+                    self.hurt(c, j, a.dmg * power, 1.0);
+                }
+            }
+            Spell::Build => {
+                let gun = d.kind("autogun").unwrap();
+                let t = self.add_turret(d, gun, at, R::GUN_HP * power, a.life);
+                let t = &mut self.all[t];
+                t.there = true;
+                t.owner = id;
+                t.power = power;
+                let t = t.id;
+                tell!(self, "place", "id" => Val::Id(t), "kind" => Val::Kind(gun), "pos" => Val::At(at));
+            }
+            Spell::Rampart => {
+                // Across the way they come.
+                let mut sum = ZERO;
+                self.each_near(d, c.land, at, 6.0, |_, b| sum += at - b.pos);
+                let mut along = if sum.length() > 0.5 { sum.normalized() } else { -self.ahead };
+                if along == ZERO {
+                    along = V2 { x: 1.0, y: 0.0 };
+                }
+                let across = along.orthogonal();
+                let n = (a.len / 0.6) as i64;
+                let stone = d.kind("stone").unwrap();
+                for m in 0..=n {
+                    let p = at + across.mul(m as f64 - n as f64 / 2.0).mul(0.6);
+                    if c.land.open(p.floor()) {
+                        let t = self.add_turret(d, stone, p, a.hp / (n + 1) as f64, a.time);
+                        self.all[t].maker = kind;
+                    }
+                }
+            }
+            Spell::Cloak => {
+                let u = &mut self.all[i];
+                u.cloaked = true;
+                u.veil = maxf(u.veil, 0.1);
+            }
+            Spell::Yamato => {
+                let j = mark.unwrap();
+                self.all[i].stand(pos);
+                z.does = Does::Yamato;
+                z.target = self.foe_id(j);
+                z.from = pos;
+                z.pos = self.shades[j].pos;
+                z.radius = 0.5;
+                z.dmg = a.dmg * power;
+                z.t = a.charge;
+                z.time = a.charge;
+                z.energy = a.energy;
+                self.add_zone(z);
+            }
+            Spell::Changeling => {
+                let y = a.young.as_ref().unwrap();
+                let j = self.add_unit(d, c.land, y.kind, c.land.room_point(pos), rank);
+                self.all[j].expires = Some(y.life);
+                let to = self.all[j].pos;
+                tell!(self, "hatch", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(to));
+                self.wander(c, j);
+            }
+            Spell::Abduct => {
+                let j = mark.unwrap();
+                let dir = (self.shades[j].pos - pos).normalized();
+                self.shades[j].pin = Some(0.0);
+                let wide = d.kinds[self.shades[j].kind].r;
+                self.fling(c, j, pos + dir.mul(k.r + wide));
+            }
+            Spell::NovaBall => {
+                z.does = Does::Ball;
+                z.pos = pos;
+                z.from = pos;
+                z.to = at;
+                z.speed = a.speed;
+                z.dmg = a.dmg * power;
+                z.t = pos.distance_to(at) / a.speed + 1.0;
+                z.low = k.grounded();
+                self.add_zone(z);
+            }
+            Spell::Lift => {
+                let j = mark.unwrap();
+                let held = self.foe_id(j);
+                let u = &mut self.all[i];
+                u.holding = held;
+                u.hold_t = a.time;
+                u.stand(pos);
+                self.shades[j].lift = Some(0.1);
+                self.shades[j].biting = false;
+            }
+            Spell::Align => self.all[i].aligned = Some(a.time),
+            Spell::Stasis => {
+                let own: Vec<usize> = (0..self.zones.len()).filter(|&n| self.zones[n].does == Does::Trap && self.zones[n].owner == id).collect();
+                if own.len() as i64 >= a.max {
+                    self.zones.remove(own[0]);
+                }
+                z.does = Does::Trap;
+                z.t = 1e6;
+                z.arm = a.arm;
+                self.add_zone(z);
+            }
+            Spell::Timewarp => {
+                z.does = Does::Warp;
+                z.slow = a.slow;
+                self.add_zone(z);
+            }
+            Spell::Hop | Spell::Shade => {}
+        }
+        true
+    }
+
+    /// Whom a tongue aimed at `at` takes: the heavy one nearest it, else the nearest.
+    fn prey(&self, c: &Ctx, i: usize, at: V2, reach: f64) -> Option<usize> {
+        let pos = self.all[i].pos;
+        let (mut best, mut bd) = (None, INF);
+        self.each_near(c.d, c.land, at, R::PICK, |j, b| {
+            let e = &c.d.kinds[b.kind];
+            let far = b.pos.distance_to(at) + if e.light { 100.0 } else { 0.0 };
+            if far < bd && b.pos.distance_to(pos) <= reach + e.r {
+                bd = far;
+                best = Some(j);
+            }
+        });
+        best
+    }
+
+    // --- guns, shots, zones ---
+
+    pub fn update_turrets(&mut self, c: &mut Ctx) {
+        for n in 0..self.turrets.len() {
+            let i = self.turrets[n];
+            let t = &mut self.all[i];
+            t.life -= DT;
+            if t.life <= 0.0 {
+                t.hp = 0.0;
+                continue;
+            }
+            if c.d.kinds[t.kind].name != "autogun" {
+                continue;
+            }
+            t.cd -= DT * (1.0 + 0.0 + 0.0);
+            let t = &self.all[i];
+            let pos = t.pos;
+            let (mut foe, mut bd) = (None, INF);
+            self.each_near(c.d, c.land, pos, R::GUN_RANGE, |j, b| {
+                let far = b.pos.distance_to(pos);
+                if far < bd {
+                    bd = far;
+                    foe = Some(j);
+                }
+            });
+            let Some(j) = foe else { continue };
+            let to = self.shades[j].pos;
+            let target = self.foe_id(j);
+            let t = &mut self.all[i];
+            t.aim = (to - pos).angle();
+            if t.cd <= 0.0 {
+                t.cd = 1.0 / R::GUN_RATE;
+                let (id, kind, aim) = (t.id, t.kind, t.aim);
+                let power = (1.0 + 0.0) * R::ALLY_POWER * t.power * (1.0 + 0.0);
+                self.shots.push(loose(kind, pos, to, target, NONE, R::GUN_DMG * power, maxf(0.05, pos.distance_to(to) / R::SHOT_SPEED)));
+                tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+            }
+        }
+    }
+
+    pub fn update_shots(&mut self, c: &mut Ctx) {
+        let d = c.d;
+        let mut hops = vec![];
+        let mut shots = std::mem::take(&mut self.shots);
+        shots.retain_mut(|s| {
+            s.t += DT;
+            let target = self.find(s.target);
+            if let Some(j) = target {
+                s.to = self.shades[j].pos;
+            }
+            let part = minf(1.0, s.t / s.flight);
+            s.pos = s.from.lerp(s.to, part);
+            if part < 1.0 {
+                return true;
+            }
+            let k = s.edge.map(|e| &d.kinds[e]);
+            let (kind, to) = (s.kind, s.to);
+            match s.flies {
+                Flies::Toss(push) => {
+                    let out = (to - s.from).normalized().mul(s.splash);
+                    for j in self.within(c, Some(&d.kinds[kind]), to, s.splash) {
+                        self.hurt(c, j, s.dmg, 1.0);
+                        let b = &self.shades[j];
+                        if b.hp > 0.0 && !b.lifted() {
+                            let far = push * if d.kinds[b.kind].light { 1.0 } else { 0.5 };
+                            let there = b.pos + (b.pos - to + out).normalized().mul(far);
+                            self.fling(c, j, there);
+                        }
+                    }
+                    tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
+                    s.splash = 0.0;
+                }
+                Flies::Yamato => {
+                    if target.is_none() {
+                        if let Some(j) = self.toughest(c, to, R::YAMATO_SEEK, false) {
+                            self.hurt(c, j, s.dmg, 1.0);
+                        }
+                    }
+                    tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(1.2), "kind" => Val::Word("yamato".into()));
+                }
+                Flies::Plain => {}
+            }
+            if let (Some((more, time)), Some(j)) = (k.and_then(|k| k.corrupt), target) {
+                self.expose(j, more, time);
+            }
+            if k.is_some_and(|k| k.sow.is_some()) {
+                self.sow(c, s, target);
+            }
+            let hit = |j: usize, side: &Side| s.dmg * k.map_or(1.0, |k| k.edge(d.kinds[side.shades[j].kind].light));
+            let chill = k.and_then(|k| k.chill);
+            if s.splash > 0.0 {
+                for j in self.within(c, k, to, s.splash) {
+                    let dmg = hit(j, self);
+                    self.hurt(c, j, dmg, 1.0);
+                    self.afflict(j, chill, 0.0);
+                }
+                tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
+            } else if let Some(j) = target {
+                let dmg = hit(j, self);
+                self.hurt(c, j, dmg, 1.0);
+                self.afflict(j, chill, 0.0);
+                tell!(self, "hit", "kind" => Val::Kind(kind), "pos" => Val::At(to), "dir" => Val::Num((to - s.from).angle()));
+            }
+            if s.bounce > 0 {
+                let (mut next, mut bd) = (None, INF);
+                for j in self.within(c, k, to, R::BOUNCE_RANGE) {
+                    let far = self.shades[j].pos.distance_to(to);
+                    if far < bd && self.shades[j].hp > 0.0 && !s.been.contains(&self.foe_id(j)) {
+                        bd = far;
+                        next = Some(j);
+                    }
+                }
+                if let Some(j) = next {
+                    let mut h = s.clone();
+                    h.from = to;
+                    h.pos = to;
+                    h.to = self.shades[j].pos;
+                    h.target = self.foe_id(j);
+                    h.dmg = s.dmg * R::BOUNCE_KEEP;
+                    h.t = 0.0;
+                    h.flight = maxf(0.1, bd / R::SHOT_SPEED);
+                    h.bounce -= 1;
+                    h.been.push(h.target);
+                    h.hop = true;
+                    hops.push(h);
+                }
+            }
+            false
+        });
+        shots.append(&mut hops);
+        self.shots = shots;
+    }
+
+    /// The shot is a live larva: it lands just short of its target and fights on, up to so many for each parent.
+    fn sow(&mut self, c: &Ctx, s: &Shot, target: Option<usize>) {
+        let d = c.d;
+        let y = d.kinds[s.edge.unwrap()].sow.as_ref().unwrap();
+        if self.units.iter().filter(|&&v| self.all[v].sown == s.by && self.all[v].hp > 0.0).count() as i64 >= y.n {
+            return;
+        }
+        let back = (s.from - s.to).normalized();
+        let mut at = s.to;
+        if let Some(j) = target {
+            at += back.mul(d.kinds[self.shades[j].kind].r + d.kinds[y.kind].r);
+        }
+        if !c.land.open(at.floor()) {
+            at = s.to;
+        }
+        if !c.land.open(at.floor()) {
+            return;
+        }
+        let i = self.add_unit(d, c.land, y.kind, at, 1);
+        let u = &mut self.all[i];
+        (u.pos, u.last, u.was) = (at, at, at);
+        u.sown = s.by;
+        u.expires = Some(y.life);
+        u.stand(at);
+        tell!(self, "hatch", "id" => Val::Id(s.by), "kind" => Val::Kind(s.kind), "pos" => Val::At(at));
+    }
+
+    pub fn update_zones(&mut self, c: &mut Ctx) {
+        // Storms do not add up: which one hurts each body this tick is the worst of those over it.
+        let mut wet: Vec<(usize, usize)> = vec![]; // whom, and which zone
+        for (n, z) in self.zones.iter().enumerate() {
+            if z.does == Does::Storm {
+                for j in self.near(c, z.pos, z.radius) {
+                    match wet.iter_mut().find(|w| w.0 == j) {
+                        None => wet.push((j, n)),
+                        Some(w) if self.zones[w.1].dps < z.dps => w.1 = n,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        let mut zones = std::mem::take(&mut self.zones);
+        for (n, z) in zones.iter_mut().enumerate() {
+            z.t -= DT;
+            match z.does {
+                Does::Yamato => self.charge_up(c, z),
+                Does::Fungus => {
+                    for j in self.near(c, z.pos, z.radius) {
+                        let b = &mut self.shades[j];
+                        b.pin = Some(maxf(b.pin.unwrap_or(0.0), 0.1));
+                        self.hurt(c, j, z.dps * DT, DT);
+                    }
+                }
+                Does::Ball => {
+                    let next = z.pos.move_toward(z.to, z.speed * DT);
+                    let open = c.land.open(next.floor());
+                    if open {
+                        z.pos = next;
+                    }
+                    if !open || z.pos == z.to || z.t <= 0.0 {
+                        self.blow(c, z);
+                        z.t = 0.0;
+                    }
+                }
+                Does::Trap => {
+                    z.arm -= DT;
+                    z.armed = z.arm <= 0.0;
+                    if z.armed && self.near(c, z.pos, R::TRIP).iter().any(|&j| !self.shades[j].lifted()) {
+                        for j in self.near(c, z.pos, z.radius) {
+                            let b = &mut self.shades[j];
+                            b.stasis = Some(maxf(b.stasis.unwrap_or(0.0), z.time));
+                            b.stun = maxf(b.stun, z.time);
+                            b.biting = false;
+                        }
+                        tell!(self, "boom", "pos" => Val::At(z.pos), "radius" => Val::Num(z.radius), "kind" => Val::Word("stasis".into()));
+                        z.t = 0.0;
+                    }
+                }
+                Does::Warp => {
+                    for j in self.near(c, z.pos, z.radius) {
+                        self.afflict(j, Some((z.slow, 0.2)), 0.0);
+                    }
+                }
+                Does::Burn => {
+                    let mut list = self.near(c, z.pos, z.radius);
+                    if z.low {
+                        list = self.low(c, list);
+                    }
+                    for j in list {
+                        self.hurt(c, j, z.dps * DT, DT);
+                    }
+                }
+                Does::Storm => {
+                    for j in self.near(c, z.pos, z.radius) {
+                        if wet.contains(&(j, n)) {
+                            self.hurt(c, j, z.dps * DT, DT);
+                        }
+                        if z.slow > 0.0 {
+                            self.afflict(j, Some((z.slow, 0.5)), 0.0);
+                        }
+                    }
+                }
+                Does::Blast => {
+                    if z.t <= 0.0 {
+                        self.blow(c, z);
+                    }
+                }
+            }
+        }
+        zones.retain(|z| z.t > 0.0);
+        zones.append(&mut self.zones);
+        self.zones = zones;
+    }
+
+    fn blow(&mut self, c: &mut Ctx, z: &Zone) {
+        let mut list = self.near(c, z.pos, z.radius);
+        if z.low {
+            list = self.low(c, list);
+        }
+        for j in list {
+            let light = c.d.kinds[self.shades[j].kind].light;
+            self.hurt(c, j, z.dmg * edge(z.edge.0, z.edge.1, light), 1.0);
+            self.afflict(j, None, z.stun);
+        }
+        tell!(self, "boom", "pos" => Val::At(z.pos), "radius" => Val::Num(z.radius), "kind" => Val::Word(z.name.clone()));
+    }
+
+    /// The cruiser's great shot, as it gathers.
+    fn charge_up(&mut self, c: &mut Ctx, z: &mut Zone) {
+        let Some(i) = self.unit(z.owner).filter(|&i| self.all[i].hp > 0.0) else {
+            z.t = 0.0;
+            return;
+        };
+        let j = match self.find(z.target).filter(|&j| self.shades[j].hp > 0.0) {
+            Some(j) => j,
+            None => {
+                let Some(j) = self.toughest(c, z.pos, R::YAMATO_SEEK, false) else {
+                    let u = &mut self.all[i];
+                    u.energy = minf(R::ENERGY_MAX, u.energy + z.energy);
+                    z.t = 0.0;
+                    return;
+                };
+                z.target = self.foe_id(j);
+                j
+            }
+        };
+        let to = self.shades[j].pos;
+        let u = &mut self.all[i];
+        z.from = u.pos;
+        z.pos = to;
+        u.aim = (to - u.pos).angle();
+        u.face = u.aim;
+        if z.t <= 0.0 {
+            let (id, kind, pos) = (u.id, u.kind, u.pos);
+            self.shots.push(Shot { flies: Flies::Yamato, ..loose(kind, pos, to, z.target, NONE, z.dmg, maxf(0.12, pos.distance_to(to) / R::YAMATO_SPEED)) });
+            tell!(self, "yamato", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
+        }
+    }
+}
+
+/// A shot whose damage is all that matters where it lands.
+fn loose(kind: usize, pos: V2, to: V2, target: i64, by: i64, dmg: f64, flight: f64) -> Shot {
+    Shot { kind, edge: None, flies: Flies::Plain, lob: false, splash: 0.0, pos, from: pos, to, target, by, dmg, t: 0.0, flight, bounce: 0, hop: false, been: vec![] }
+}

@@ -1,0 +1,334 @@
+//! What there is on the land: bodies, the other side's as one has them, shots and zones.
+use crate::data::Kind;
+use crate::v2::V2;
+
+/// Nobody, as an id.
+pub const NONE: i64 = -1;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Order {
+    Stop,
+    March, // attack_move
+    Move,
+    Hold,
+    Attack,
+}
+
+impl Order {
+    /// Its name in the scripts.
+    pub fn name(self) -> &'static str {
+        match self {
+            Order::Stop => "stop",
+            Order::March => "attack_move",
+            Order::Move => "move",
+            Order::Hold => "hold",
+            Order::Attack => "attack",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Round {
+    pub pts: Vec<V2>,
+    pub i: usize,
+    pub until: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Trail {
+    pub to: V2,
+    pub pts: Vec<V2>,
+    pub i: usize,
+    pub seen: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Drone {
+    pub pos: V2,
+    pub target: i64,
+    pub cd: f64,
+    pub aim: f64,
+    pub life: f64,
+}
+
+/// A unit of ours, or a gun or a stone one of them has set down. Its place in `Side::all` never changes, and gives its id.
+#[derive(Clone, Debug)]
+pub struct Body {
+    pub id: i64,
+    pub kind: usize,
+    pub unit: bool,  // has a rank, as the scripts say
+    pub there: bool, // in _ids
+    pub rank: i64,
+    pub plot: i64,
+    pub pos: V2,
+    pub was: V2,
+    pub last: V2,
+    pub trod: V2,
+    pub mark: V2,
+    pub hp: f64,
+    pub max_hp: f64,
+    pub cd: f64,
+    pub ab: f64,
+    pub energy: f64,
+    pub aim: f64,
+    pub face: f64,
+    pub firing: bool,
+    pub walking: bool,
+    pub air: bool,
+    pub target: i64,
+    pub stuck: f64,
+    pub still: f64,
+    pub push: f64,
+    pub wind: f64,
+    pub bark: f64,
+    pub max_bark: f64,
+    pub bark_t: f64,
+    pub lock: f64,
+    pub locked: i64,
+    pub order: Order,
+    pub order_at: V2,
+    pub order_target: i64,
+    pub sore: i64,  // the tick it was last hurt, -1 for never
+    pub power: f64, // rank_power
+    pub more: Option<f64>, // boon.dmg
+    pub moded: bool,
+    pub mode_to: bool,
+    pub shift: f64,
+    pub aura_dmg: f64,
+    pub aura_rate: f64,
+    pub aura_armor: f64,
+    pub aura_charge: f64,
+    pub aura_speed: f64,
+    pub aura_heal: f64,
+    pub stim: f64,
+    pub dash: f64,
+    pub dash_cd: f64,
+    pub out: f64,
+    pub ward: f64,
+    pub ward_t: f64,
+    pub ward_cd: f64,
+    pub lay_cd: f64,
+    pub veil: f64,
+    pub heat: f64,
+    pub beam: i64,
+    pub heal_by: i64,
+    pub heal_tick: i64,
+    pub mend_by: i64,
+    pub mend_until: i64,
+    pub expires: Option<f64>,
+    pub sown: i64,
+    pub raised: bool,
+    pub relit: bool,
+    pub gone: bool,
+    pub waited: bool,
+    pub idle: f64,
+    pub holding: i64,
+    pub hold_t: f64,
+    pub aligned: Option<f64>,
+    pub cloaked: bool,
+    pub rest: f64,
+    pub rest_hp: Option<f64>,
+    pub toss_cd: f64,
+    pub roll_wait: f64,
+    pub jam: f64,
+    pub rolled: Option<V2>,
+    pub sip: f64,
+    pub firm: f64,
+    pub behind: f64,
+    pub drones: Option<Vec<Drone>>,
+    pub drone_t: f64,
+    pub life: f64,  // of a gun or a stone
+    pub owner: i64, // whose gun it is
+    pub maker: usize, // the kind that set it down
+    pub best: f64,
+    pub since: f64,
+    pub left: f64,
+    pub returning: bool,
+    pub round: Option<Round>,
+    pub trail: Option<Trail>,
+}
+
+impl Body {
+    /// Standing idle at `at`: _rest, as a new order.
+    pub fn stand(&mut self, at: V2) {
+        self.command(Order::Stop, at, NONE);
+    }
+
+    pub fn command(&mut self, order: Order, at: V2, target: i64) {
+        self.order = order;
+        self.order_at = at;
+        self.order_target = target;
+        self.round = None;
+    }
+
+    /// _next_order with nothing queued.
+    pub fn rest(&mut self) {
+        self.stuck = 0.0;
+        self.best = f64::INFINITY;
+        self.since = 0.0;
+        self.stand(self.pos);
+    }
+}
+
+/// One of the other side's bodies as this side has it, and what this side has done to it.
+#[derive(Clone, Debug, Default)]
+pub struct Shade {
+    pub exists: bool,
+    pub known: bool, // in _ids: neither gone nor hidden
+    pub kind: usize,
+    pub pos: V2,
+    pub seen_at: V2,
+    pub was: V2,
+    pub hp: f64,
+    pub aim: f64,
+    pub target: i64,
+    pub biting: bool,
+    pub stun: f64,
+    pub slow: f64,
+    pub slow_t: f64,
+    pub lift: Option<f64>,
+    pub pin: Option<f64>,
+    pub stasis: Option<f64>,
+    pub expose: f64,
+    pub expose_t: Option<f64>,
+    pub sear: f64,
+    pub sear_t: f64,
+}
+
+impl Shade {
+    pub fn lifted(&self) -> bool {
+        self.lift.unwrap_or(0.0) > 0.0
+    }
+    pub fn pinned(&self) -> bool {
+        self.pin.unwrap_or(0.0) > 0.0
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Flies {
+    Plain,
+    Toss(f64), // how far it throws
+    Yamato,
+}
+
+#[derive(Clone, Debug)]
+pub struct Shot {
+    pub kind: usize,
+    /// The stats it was fired with, if they matter where it lands.
+    pub edge: Option<usize>,
+    pub flies: Flies,
+    pub lob: bool,
+    pub splash: f64,
+    pub pos: V2,
+    pub from: V2,
+    pub to: V2,
+    pub target: i64,
+    pub by: i64,
+    pub dmg: f64,
+    pub t: f64,
+    pub flight: f64,
+    pub bounce: i64,
+    pub hop: bool,
+    pub been: Vec<i64>,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Does {
+    Burn, // napalm
+    Storm,
+    Fungus,
+    Ball, // nova_ball
+    Trap, // stasis
+    Warp, // timewarp
+    Yamato,
+    Blast, // goes off when its time is up
+}
+
+#[derive(Clone, Debug)]
+pub struct Zone {
+    pub does: Does,
+    pub name: String,
+    pub serial: i64, // no two of a side have the same
+    pub pos: V2,
+    pub from: V2,
+    pub to: V2,
+    pub radius: f64,
+    pub dmg: f64,
+    pub dps: f64,
+    pub edge: (f64, (f64, f64)), // damage and bonus, for D.edge
+    pub t: f64,
+    pub time: f64,
+    pub stun: f64,
+    pub slow: f64,
+    pub speed: f64,
+    pub arm: f64,
+    pub armed: bool,
+    pub low: bool,
+    pub owner: i64,
+    pub target: i64,
+    pub energy: f64,
+}
+
+impl Zone {
+    pub fn new(does: Does, name: &str, pos: V2, radius: f64, t: f64) -> Zone {
+        Zone {
+            does,
+            name: name.into(),
+            serial: 0,
+            pos,
+            from: pos,
+            to: pos,
+            radius,
+            dmg: 0.0,
+            dps: 0.0,
+            edge: (0.0, (0.0, 0.0)),
+            t,
+            time: t,
+            stun: 0.0,
+            slow: 0.0,
+            speed: 0.0,
+            arm: 0.0,
+            armed: false,
+            low: false,
+            owner: NONE,
+            target: NONE,
+            energy: 0.0,
+        }
+    }
+}
+
+/// A shell of the Stoker's, about to get up again.
+#[derive(Clone, Debug)]
+pub struct Husk {
+    pub kind: usize,
+    pub pos: V2,
+    pub face: f64,
+    pub rank: i64,
+    pub t: f64,
+}
+
+#[derive(Clone, Debug)]
+pub enum Val {
+    Id(i64),
+    Num(f64),
+    At(V2),
+    Kind(usize),
+    Word(String),
+    Flag(bool),
+}
+
+/// What happened, for whoever draws it, worded as the scripts do.
+#[derive(Clone, Debug)]
+pub struct Event {
+    pub what: &'static str,
+    pub with: Vec<(&'static str, Val)>,
+}
+
+/// D.stats(u.kind, u.moded) as a place in the kinds.
+pub fn stats_of(kinds: &[Kind], u: &Body) -> usize {
+    if u.moded {
+        kinds[u.kind].mode.as_ref().map_or(u.kind, |m| m.kind)
+    } else {
+        u.kind
+    }
+}

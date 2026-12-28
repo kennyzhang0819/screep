@@ -15,6 +15,7 @@ pub struct Land {
     rough: Vec<i32>,
     shut: Vec<Vec<V2>>, // cell -> the corners of the closed cells round it
     pub maze: Maze,
+    leads_out: Vec<bool>, // whether one can walk from a cell to the middle one
 }
 
 impl Land {
@@ -37,7 +38,23 @@ impl Land {
             }
         }
         let maze = Maze::new(w, h, ground.iter().map(|g| !g).collect());
-        Land { w, h, ground, tight, rough, shut, maze }
+        // Ways round corners need both cells beside them open, so what is joined at all is joined along the sides.
+        let mut leads_out = vec![false; ground.len()];
+        let mut todo = vec![];
+        if open(w / 2, h / 2) {
+            leads_out[(w / 2 + h / 2 * w) as usize] = true;
+            todo.push((w / 2, h / 2));
+        }
+        while let Some((x, y)) = todo.pop() {
+            for (dx, dy) in &NEIGHBOURS[..4] {
+                let (x, y) = (x + dx, y + dy);
+                if open(x, y) && !leads_out[(x + y * w) as usize] {
+                    leads_out[(x + y * w) as usize] = true;
+                    todo.push((x, y));
+                }
+            }
+        }
+        Land { w, h, ground, tight, rough, shut, maze, leads_out }
     }
 
     #[inline]
@@ -52,6 +69,15 @@ impl Land {
     #[inline]
     pub fn open(&self, c: Cell) -> bool {
         self.inside(c) && self.ground[self.index(c)]
+    }
+
+    pub fn leads_out(&self, c: Cell) -> bool {
+        self.inside(c) && self.leads_out[self.index(c)]
+    }
+
+    /// The middle of the open cell nearest to `p` that leads out.
+    pub fn way_out(&self, p: V2) -> V2 {
+        around().iter().map(|&d| (p + d).floor()).find(|&c| self.leads_out(c)).map_or_else(|| self.room_point(p), Cell::middle)
     }
 
     /// The open cell nearest `p`, within 12 of it.
@@ -251,4 +277,14 @@ impl Land {
             at
         }
     }
+}
+
+/// Works.around(32.0): every whole step within it, the shortest first.
+pub fn around() -> &'static [V2] {
+    static ALL: std::sync::OnceLock<Vec<V2>> = std::sync::OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut out: Vec<V2> = (-32..=32).flat_map(|y| (-32..=32).map(move |x| cell(x, y).corner())).filter(|d| d.length() <= 32.0).collect();
+        crate::godot::sort_custom(&mut out, &|a, b| a.length_squared() < b.length_squared());
+        out
+    })
 }

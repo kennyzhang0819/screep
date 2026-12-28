@@ -16,6 +16,8 @@ numbers! {
     "rounds_defs" CLEARING = 45.0;
     "rounds_defs" COLS = 4.0;
     "rounds_defs" ROWS = 4.0;
+    "rounds_defs" MERGE = 3.0;
+    "rounds_defs" DEEP = 2.2;
     "rounds_defs" LEVELS = 3.0;
     "rounds_defs" LEVEL_UNITS = 2.0;
     "rounds_defs" LEVEL_MULT = 1.6;
@@ -29,6 +31,9 @@ numbers! {
     "squad_defs" ALLY_POWER = 1.3;
     "squad_defs" TURN = 17.4;
     "squad_defs" SETTLE = 1.0;
+    "squad_defs" CHARGE_TIME = 0.7;
+    "squad_defs" CHARGE_STAY = 1.2;
+    "squad_defs" PICK = 1.5;
     "squad_defs" SEPARATE = 0.5;
     "squad_defs" PUSH_SPEED = 1.0;
     "squad_defs" WALL_R = 0.48;
@@ -43,6 +48,24 @@ numbers! {
     "squad" SOLID_SLOP = 0.06;
     "squad" ASIDE = 0.25;
     "squad" SHOT_SPEED = 14.0;
+    "squad" OWN_BURN = 0.5;
+    "squad" TURRET_SNAP = 1.6;
+    "squad" TURRET_R = 0.45;
+    "squad" STONE_R = 0.32;
+    "mission_defs" SPOTTED = 2.5;
+    "mission_auto" BEHIND = 2.5;
+    "mission_auto" PACK_UP = 2.5;
+    "mission_auto" LEAST = 3.0;
+    "kit_humans" VOLLEY_GAP = 0.09;
+    "kit_humans" TOSS_SPEED = 8.0;
+    "kit_humans" YAMATO_SPEED = 24.0;
+    "kit_humans" YAMATO_SEEK = 3.0;
+    "kit_beasts" LOOK = 3.0;
+    "kit_beasts" WAIT = 1.0;
+    "kit_beasts" WANDER = 10.0;
+    "kit_beasts" HEALTHY = 0.6;
+    "kit_plants" TRIP = 0.2;
+    "kit_plants" PERCH = 1.0;
     "mission" LOOKS = 8.0;
     "mission" NEAR_ENOUGH = 0.36;
     "mission" STRETCH = 16.0;
@@ -52,6 +75,18 @@ numbers! {
 
 pub const WINDUP_MELEE: f64 = 0.12;
 pub const WINDUP_RANGED: f64 = 0.1;
+pub const GATHER_APART: f64 = 1.3;
+pub const ROLL_JAM: f64 = 0.5;
+pub const WINDUP_LOB: f64 = 0.2;
+pub const ENERGY_MAX: f64 = 100.0;
+pub const ENERGY_START: f64 = 75.0;
+pub const ENERGY_REGEN: f64 = 4.0;
+pub const AUTO_CROWD: usize = 3;
+pub const AUTO_HURT: f64 = 0.7;
+pub const GUN_HP: f64 = 200.0;
+pub const GUN_DMG: f64 = 13.0;
+pub const GUN_RATE: f64 = 2.5;
+pub const GUN_RANGE: f64 = 6.0;
 pub const BOUNCE_RANGE: f64 = 3.0;
 pub const BOUNCE_KEEP: f64 = 0.6;
 
@@ -59,6 +94,18 @@ pub const BOUNCE_KEEP: f64 = 0.6;
 pub const MORE: &[(&str, &str, f64)] = &[
     ("squad_defs", "WINDUP.melee", WINDUP_MELEE),
     ("squad_defs", "WINDUP.ranged", WINDUP_RANGED),
+    ("mission_auto", "APART", GATHER_APART),
+    ("kit_beasts", "JAM", ROLL_JAM),
+    ("squad_defs", "WINDUP.lob", WINDUP_LOB),
+    ("squad_defs", "ENERGY.max", ENERGY_MAX),
+    ("squad_defs", "ENERGY.start", ENERGY_START),
+    ("squad_defs", "ENERGY.regen", ENERGY_REGEN),
+    ("squad_defs", "AUTO.crowd", AUTO_CROWD as f64),
+    ("squad_defs", "AUTO.hurt", AUTO_HURT),
+    ("squad_defs", "TURRETS.autogun.hp", GUN_HP),
+    ("squad_defs", "TURRETS.autogun.dmg", GUN_DMG),
+    ("squad_defs", "TURRETS.autogun.rate", GUN_RATE),
+    ("squad_defs", "TURRETS.autogun.range", GUN_RANGE),
     ("squad_defs", "BOUNCE.range", BOUNCE_RANGE),
     ("squad_defs", "BOUNCE.keep", BOUNCE_KEEP),
     ("squad_defs", "TICK_HZ", TICK_HZ as f64),

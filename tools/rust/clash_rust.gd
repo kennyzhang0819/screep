@@ -55,24 +55,83 @@ func step() -> void:
 	if lost != "":
 		push_error("the fight in Rust went astray: " + lost)
 	for i in 2:
-		var s: ClashSide = sides[i]
-		s.tick += 1
-		s.clock += D.DT
-		core.write(i, s.units)
-		s.marching = core.marching(i)
-		s.shots = core.shots(i)
-		s.events.append_array(core.events(i))
-		var fell: int = s.units.reduce(func(n: int, u: Dictionary) -> int: return n + int(u.hp <= 0.0), 0)
-		sides[1 - i].kills += fell
-		sides[1 - i].gathered += fell
-		s.units = s.units.filter(func(u: Dictionary) -> bool: return u.hp > 0.0)
-	_watch()
+		_bodies(i)
 	for i in 2:
-		sides[i]._index()
-	for i in 2:
-		sides[i].forget()
-		sides[i]._fill_buckets() # near(), which the view asks as well
-		core.write_shades(i, sides[i].shades)
+		_stand_ins(i)
+	_stopped = core.stopped()
 	if core.decided():
-		_judge()
+		decided = true
+		result = core.result()
+		for i in 2:
+			var s: Mission = sides[i]
+			s.state = "won" if (result > 0) == (i == 0) and result != 0 else "lost"
+			s.events.append({"type": "over", "won": s.state == "won", "pos": s.core.pos})
 
+
+## What side `i` has, as the library says. Everything keeps its dictionary for as long as it is there, as the view expects.
+func _bodies(i: int) -> void:
+	var s: ClashSide = sides[i]
+	s.tick += 1
+	s.clock += D.DT
+	core.write(i, s.units)
+	var there := {}
+	for u: Dictionary in s.units:
+		there[u.id] = u
+	var units: Array = []
+	var new: Array = []
+	for u: Array in core.units(i):
+		if not there.has(u[0]):
+			s._next_id = u[0] - 1
+			there[u[0]] = s._add_unit(u[1], s.core.pos, u[2], 0)
+			new.append(there[u[0]])
+		units.append(there[u[0]])
+	core.write(i, new)
+	s.units = units
+	var guns := {}
+	for t: Dictionary in s.turrets:
+		guns[t.id] = t
+	var turrets: Array = []
+	for t: Dictionary in core.turrets(i):
+		var known: Dictionary = guns.get(t.id, {})
+		known.merge(t, true)
+		turrets.append(known)
+	s.turrets = turrets
+	var before := {}
+	for z: Dictionary in s.zones:
+		before[z.serial] = z
+	var zones: Array = []
+	for z: Dictionary in core.zones(i):
+		var known: Dictionary = before.get(z.serial, {})
+		known.merge(z, true)
+		zones.append(known)
+	s.zones = zones
+	s.shots = core.shots(i)
+	s.husks = core.husks(i)
+	var stands: Array = core.standing(i)
+	s.marching = stands[0]
+	s._routed = stands[1]
+	s._routed_at = s.tick
+	s.rng.state = stands[2]
+	s.events = core.events(i)
+	s.kills = stands[3]
+	s.gathered = stands[3]
+
+
+## How side `i` has the bodies of the other.
+func _stand_ins(i: int) -> void:
+	var s: ClashSide = sides[i]
+	var there := {}
+	for id: int in core.known(i):
+		there[id] = true
+	for x: Dictionary in s.rival.units + s.rival.turrets:
+		if there.has(x.id) and not s.shades.has(x.id):
+			s.shades[x.id] = {"id": x.id, "kind": x.kind, "pos": x.pos, "was": x.pos, "seen_at": x.pos, "hp": x.hp, "max_hp": x.max_hp, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1,
+				"taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": true, "body": x}
+	core.write_shades(i, s.shades)
+	s.bugs = Array(core.bugs(i)).filter(func(id: int) -> bool: return s.shades.has(id)).map(func(id: int) -> Dictionary: return s.shades[id])
+	s._index()
+	for id: int in s.shades.keys(): # forget(): whoever is gone stays among the bugs until the next tick, as ever
+		if not there.has(id):
+			s.shades.erase(id)
+			s._ids.erase(id)
+	s._fill_buckets() # near(), which the view asks as well

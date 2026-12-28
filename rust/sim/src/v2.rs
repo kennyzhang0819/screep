@@ -146,6 +146,16 @@ impl V2 {
     pub fn max(self, o: V2) -> V2 {
         V2 { x: if self.x > o.x { self.x } else { o.x }, y: if self.y > o.y { self.y } else { o.y } }
     }
+    pub fn move_toward(self, to: V2, by: f64) -> V2 {
+        let by = by as f32;
+        let d = to - self;
+        let len = (d.x * d.x + d.y * d.y).sqrt();
+        if len <= by || len < 0.00001 {
+            to
+        } else {
+            V2 { x: self.x + d.x / len * by, y: self.y + d.y / len * by }
+        }
+    }
     #[inline]
     pub fn orthogonal(self) -> V2 {
         V2 { x: self.y, y: -self.x }
@@ -207,9 +217,8 @@ pub fn maxf(a: f64, b: f64) -> f64 {
 }
 
 pub fn rotate_toward(from: f64, to: f64, by: f64) -> f64 {
-    use std::f64::consts::{PI, TAU};
-    let d = (to - from) % TAU;
-    let d = (2.0 * d) % TAU - d;
+    use std::f64::consts::PI;
+    let d = angle_difference(from, to);
     let most = d.abs();
     let step = if by < most - PI {
         most - PI
@@ -219,6 +228,13 @@ pub fn rotate_toward(from: f64, to: f64, by: f64) -> f64 {
         by
     };
     from + step * if d >= 0.0 { 1.0 } else { -1.0 }
+}
+
+/// Math.angle_difference
+pub fn angle_difference(from: f64, to: f64) -> f64 {
+    use std::f64::consts::TAU;
+    let d = (to - from) % TAU;
+    (2.0 * d) % TAU - d
 }
 
 pub fn snapped(v: f64, step: f64) -> f64 {

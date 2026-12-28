@@ -1,65 +1,92 @@
-//! Holds a fight against what tools/rust/trace.gd wrote down of it in the game: everything about every body after every tick.
+//! Holds a fight against what tools/rust/trace.gd wrote down of it in the game: everything about everything after every tick.
+use crate::body::Order;
 use crate::clash::Clash;
 use crate::data::{Data, Town};
-use crate::side::Order;
+use crate::side::Side;
 use serde_json::Value;
 
-/// What is written down of a body, in this order, a 64-bit float each.
-pub const FIELDS: [&str; 20] = ["id", "x", "y", "hp", "bark", "cd", "wind", "aim", "face", "target", "walking", "push", "still", "stuck", "order", "at.x", "at.y", "lock", "slow", "slow_t"];
-/// And of a side before its bodies.
-pub const HEAD: [&str; 4] = ["bodies", "shots", "marching", "rng"];
+/// What is written down of a side, in order, a 64-bit float each: first of all this, then its bodies, its guns and stones, its shots,
+/// zones and shells, each by its own fields.
+const HEAD: &str = "units turrets shots zones husks marching rng rng.low";
+const BODY: &str = "id kind x y last.x last.y hp max_hp bark cd ab energy wind aim face firing target walking air push still stuck order at.x at.y order.target lock beam heat shift moded stim dash veil ward ward_t \
+    lay_cd aura_dmg aura_armor aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore max_bark bark_t locked was.x was.y energy";
+const TURRET: &str = "id kind x y hp aim cd life";
+const SHOT: &str = "kind x y from.x from.y to.x to.y target dmg t flight splash bounce";
+const ZONE: &str = "x y radius t";
+const HUSK: &str = "x y face t";
+
+fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f64)>) {
+    let mut put = |names: &'static str, who: i64, of: &[f64]| {
+        let names: Vec<&str> = names.split_whitespace().collect();
+        assert_eq!(names.len(), of.len());
+        out.extend(names.into_iter().zip(of).map(|(n, v)| (n, who, *v)));
+    };
+    let on = |b: bool| b as u8 as f64;
+    // A kind goes by the sum of its letters, which is the same on both sides.
+    let kind = |k: usize| d.kinds[k].name.bytes().fold(0, |sum: i64, b| (sum * 31 + b as i64) % 1_000_003) as f64;
+    put(HEAD, -1, &[s.units.len() as f64, s.turrets.len() as f64, s.shots.len() as f64, s.zones.len() as f64, s.husks.len() as f64, on(s.marching), (s.rng.state >> 32) as f64, (s.rng.state & 0xffffffff) as f64]);
+    for &i in &s.units {
+        let u = &s.all[i];
+        let none = Default::default();
+        let b = other.shades.get(i).unwrap_or(&none);
+        let order = match u.order {
+            Order::Stop => 0.0,
+            Order::March => 1.0,
+            Order::Move => 2.0,
+            Order::Hold => 3.0,
+            Order::Attack => 4.0,
+        };
+        put(
+            BODY,
+            u.id,
+            &[
+                u.id as f64, kind(u.kind), u.pos.x as f64, u.pos.y as f64, u.last.x as f64, u.last.y as f64, u.hp, u.max_hp, u.bark, u.cd, u.ab, u.energy, u.wind, u.aim, u.face, on(u.firing), u.target as f64,
+                on(u.walking), on(u.air), u.push, u.still, u.stuck, order, u.order_at.x as f64, u.order_at.y as f64, u.order_target as f64, u.lock, u.beam as f64, u.heat, u.shift, on(u.moded), u.stim, u.dash, u.veil, u.ward, u.ward_t,
+                u.lay_cd, u.aura_dmg, u.aura_armor, u.aura_speed, u.aura_heal, u.expires.unwrap_or(-1.0), u.holding as f64, u.left.min(1e9), b.stun, b.slow, b.slow_t, b.lift.unwrap_or(0.0), b.pin.unwrap_or(0.0),
+                b.stasis.unwrap_or(0.0), b.expose, b.expose_t.unwrap_or(0.0), b.sear, u.sore as f64, u.max_bark, u.bark_t, u.locked as f64, u.was.x as f64, u.was.y as f64, u.energy,
+            ],
+        );
+    }
+    for &i in &s.turrets {
+        let t = &s.all[i];
+        put(TURRET, t.id, &[t.id as f64, kind(t.kind), t.pos.x as f64, t.pos.y as f64, t.hp, t.aim, t.cd, t.life]);
+    }
+    for (n, x) in s.shots.iter().enumerate() {
+        put(SHOT, n as i64, &[kind(x.kind), x.pos.x as f64, x.pos.y as f64, x.from.x as f64, x.from.y as f64, x.to.x as f64, x.to.y as f64, x.target as f64, x.dmg, x.t, x.flight, x.splash, x.bounce as f64]);
+    }
+    for (n, z) in s.zones.iter().enumerate() {
+        put(ZONE, n as i64, &[z.pos.x as f64, z.pos.y as f64, z.radius, z.t]);
+    }
+    for (n, h) in s.husks.iter().enumerate() {
+        put(HUSK, n as i64, &[h.pos.x as f64, h.pos.y as f64, h.face, h.t]);
+    }
+}
 
 /// How many numbers were the same, or where the first is that is not.
 pub fn compare(d: &Data, job: &Value, bytes: &[u8]) -> Result<usize, String> {
     let seed = job["seed"].as_f64().unwrap_or(1.0) as i64 as u64;
     let mut c = Clash::open(d, &Town::read(d, &job["a"])?, &Town::read(d, &job["b"])?, seed);
     let mut file = bytes.chunks_exact(8).map(|b| f64::from_le_bytes(b.try_into().unwrap()));
-    let mut same = 0;
+    let (mut same, mut ours) = (0, vec![]);
     while !c.decided {
         c.step(d);
         for (seat, s) in c.sides.iter().enumerate() {
-            let other = &c.sides[1 - seat];
-            let mut check = |what: &str, who: i64, ours: f64| match file.next() {
-                None => Err(format!("tick {}: the game's fight was over", c.tick)),
-                Some(v) if v.to_bits() == ours.to_bits() || v == ours => {
-                    same += 1;
-                    Ok(())
-                }
-                Some(v) => Err(format!("tick {} side {seat} body {who}: {what} is {v:?} in the game and {ours:?} here", c.tick)),
-            };
-            for (what, v) in HEAD.iter().zip([s.units.len() as f64, s.shots.len() as f64, s.marching as u8 as f64, (s.rng.state >> 32) as f64]) {
-                check(what, -1, v)?;
-            }
-            for &i in &s.units {
-                let u = &s.all[i];
-                let b = &other.shades[i];
-                let of = [
-                    u.id as f64,
-                    u.pos.x as f64,
-                    u.pos.y as f64,
-                    u.hp,
-                    u.bark,
-                    u.cd,
-                    u.wind,
-                    u.aim,
-                    u.face,
-                    crate::side::Side::id_of(1 - seat, u.target) as f64,
-                    u.walking as u8 as f64,
-                    u.push,
-                    u.still,
-                    u.stuck,
-                    (u.order == Order::March) as u8 as f64,
-                    u.order_at.x as f64,
-                    u.order_at.y as f64,
-                    u.lock,
-                    b.slow,
-                    b.slow_t,
-                ];
-                for (what, v) in FIELDS.iter().zip(of) {
-                    check(what, u.id, v)?;
+            ours.clear();
+            numbers(d, s, &c.sides[1 - seat], &mut ours);
+            for &(what, who, v) in &ours {
+                match file.next() {
+                    None => return Err(format!("tick {}: the game's fight was over", c.tick)),
+                    Some(g) if g.to_bits() == v.to_bits() || g == v => same += 1,
+                    Some(g) => {
+                        let u = s.all.iter().find(|u| u.id == who).map_or("", |u| &d.kinds[u.kind].name);
+                        return Err(format!("tick {} side {seat} {who} {u}: {what} is {g:?} in the game and {v:?} here", c.tick));
+                    }
                 }
             }
         }
+    }
+    if let Some(why) = c.astray() {
+        return Err(why.into());
     }
     let decided = file.next().ok_or("the game's fight went on")?;
     if decided != 1e9 + c.result as f64 || file.next().is_some() {

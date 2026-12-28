@@ -7,8 +7,8 @@ const Rich := preload("res://view/rich.gd")
 const Towns := preload("res://view/towns.gd")
 const RustClash := preload("res://tools/rust/clash_rust.gd")
 
-const OURS := {0: ["storm_lotus", 2], 1: ["walker", 1], 4: ["rover", 1], 6: ["quillback", 1], 9: ["bat", 2], 12: ["guard", 1], 13: ["bear", 1], 14: ["wolf", 1]}
-const THEIRS := {1: ["sapper", 1], 2: ["walker", 1], 5: ["conscript", 1], 6: ["quillback", 2], 10: ["buggy", 1], 13: ["guard", 2], 14: ["wolf", 1], 15: ["bear", 1]}
+const OURS := {0: ["storm_lotus", 1], 1: ["howitzer", 1], 2: ["pollen_mother", 1], 4: ["sporecaller", 2], 5: ["nurse", 1], 6: ["archer", 1], 8: ["hacker", 1], 9: ["cruiser", 1], 12: ["guard", 1], 13: ["puffer", 1], 14: ["flamer", 1], 15: ["rhino", 1]}
+const THEIRS := {0: ["moth", 1], 1: ["canopy_ark", 1], 2: ["burstpod", 1], 4: ["kite_bloom", 1], 5: ["medic", 1], 6: ["nest", 1], 8: ["bulb", 1], 9: ["mosquito", 1], 10: ["raider", 1], 12: ["thunderer", 1], 13: ["mammoth", 1], 14: ["conscript", 1]}
 
 
 class RustView extends View:
@@ -55,6 +55,10 @@ func _initialize() -> void:
 	for i in 10:
 		await process_frame
 	await RenderingServer.frame_post_draw
+	if (v.duel.get("core") != null) == ("scripts" in args):
+		printerr("not fought by whom it should be: %s" % v.duel.get("why"))
+		quit(1)
+		return
 	root.get_texture().get_image().save_png(args[0])
 	print("saved %s, tick %d, %s" % [args[0], v.duel.tick, "by Rust" if v.duel.get("core") != null else "by the scripts"])
 	quit()
@@ -63,5 +67,5 @@ func _initialize() -> void:
 func _yard(of: Dictionary) -> Dictionary:
 	var out := {}
 	for p: int in of:
-		out[p] = {"kind": of[p][0], "makes": of[p][0], "level": of[p][1]}
+		out[p] = {"kind": of[p][0], "makes": of[p][0], "level": of[p][1], "parts": 1}
 	return out

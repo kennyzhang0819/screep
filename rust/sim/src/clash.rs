@@ -3,7 +3,7 @@ use crate::data::{Data, Town};
 use crate::godot::Hash;
 use crate::land::Land;
 use crate::rules as R;
-use crate::side::Side;
+use crate::side::{Ctx, Side};
 use crate::v2::signf;
 
 pub struct Clash {
@@ -11,23 +11,23 @@ pub struct Clash {
     pub land: Land,
     pub tick: i64,
     pub decided: bool,
-    stopped: i64, // ticks the clock stood still
+    pub stopped: i64, // ticks the clock stood still
     pub result: i32, // for the left side: 1 won, -1 lost, 0 a draw
 }
 
 impl Clash {
     pub fn open(d: &Data, left: &Town, right: &Town, game_seed: u64) -> Clash {
-        let mut c = Clash { sides: [Side::new(0, game_seed), Side::new(1, game_seed)], land: Land::new(d), tick: 0, stopped: 0, decided: false, result: 0 };
+        let mut c = Clash { sides: [Side::new(0, game_seed, left.who.clone()), Side::new(1, game_seed, right.who.clone())], land: Land::new(d), tick: 0, stopped: 0, decided: false, result: 0 };
         c.sides[0].settle_in(d, &c.land, left, right);
         c.sides[1].settle_in(d, &c.land, right, left);
-        c.watch();
+        c.watch(d);
         c
     }
 
-    fn watch(&mut self) {
+    fn watch(&mut self, d: &Data) {
         let [a, b] = &mut self.sides;
-        a.watch(b);
-        b.watch(a);
+        a.watch(d, b);
+        b.watch(d, a);
     }
 
     /// Does something for each side with the other at hand, the one whose turn it is first.
@@ -57,33 +57,40 @@ impl Clash {
                 s.all[i].was = s.all[i].pos;
             }
         });
-        self.watch();
+        self.watch(d);
         self.each(|s, other, land| {
-            s.fill_buckets(land);
+            let c = &mut Ctx { d, land, other };
+            s.fill_buckets(c.land);
             s.wear_off();
-            s.act_by_themselves(d, land, other);
-            s.passives(d);
-            s.move_units(d, land, other);
+            s.act_by_themselves(c);
+            s.passives(c);
+            s.knacks(c);
+            s.move_units(c);
+            s.pass_on(c);
         });
-        self.watch();
+        self.watch(d);
         self.each(|s, _, land| {
             s.collide(d, land);
             s.keep_in_rooms(d, land);
             s.solid(d, land);
         });
-        self.watch();
+        self.watch(d);
         self.each(|s, other, land| {
-            s.fill_buckets(land);
-            s.update_shots(d, land, other);
+            let c = &mut Ctx { d, land, other };
+            s.fill_buckets(c.land);
+            s.update_turrets(c);
+            s.update_shots(c);
+            s.update_zones(c);
+            s.pass_on(c);
         });
-        self.each(|s, _, _| s.reap());
+        self.each(|s, _, land| s.reap(d, land));
         self.each(|s, other, _| s.forget(other));
         self.judge(d);
     }
 
     fn judge(&mut self, d: &Data) {
         let [a, b] = &mut self.sides;
-        if a.routed() != b.routed() && (self.stopped as f64) < R::CLEARING * R::TICK_HZ as f64 {
+        if a.routed(d) != b.routed(d) && (self.stopped as f64) < R::CLEARING * R::TICK_HZ as f64 {
             self.stopped += 1;
         }
         let out = self.left() <= 0.0;
@@ -92,7 +99,7 @@ impl Clash {
         self.result = if !x || !y {
             x as i32 - y as i32
         } else if out || self.tick % R::TICK_HZ == 0 && !a.can_harm(d, b) && !b.can_harm(d, a) {
-            signf(a.share() - b.share())
+            signf(a.army_share() - b.army_share())
         } else {
             return;
         };
@@ -107,7 +114,7 @@ impl Clash {
             h.int(0); // copper
             h.int(1); // tier
             h.int(s.rng.state as i64);
-            for &i in &s.units {
+            for &i in s.units.iter().chain(&s.turrets) {
                 let u = &s.all[i];
                 h.int(u.id);
                 h.vector(u.pos);

@@ -1,112 +1,19 @@
 //! One town of a fight: its bodies, and the other side's as this one has them. The functions have the names of those in
 //! sim/clash_side.gd, sim/mission.gd and sim/squad.gd they are ported from, and run in the same order.
-use crate::data::{Data, Kind, Role, Town};
+use crate::body::*;
+use crate::data::{Data, Kind, Role, Town, Who};
 use crate::godot::Rng;
 use crate::land::Land;
 use crate::rules::{self as R, DT};
 use crate::v2::*;
 
-const INF: f64 = f64::INFINITY;
-/// Nobody, as a target.
-pub const NONE: i32 = -1;
+pub const INF: f64 = f64::INFINITY;
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Order {
-    Stop,
-    March, // attack_move
-}
-
-#[derive(Clone, Debug)]
-struct Round {
-    pts: Vec<V2>,
-    i: usize,
-    until: i64,
-}
-
-#[derive(Clone, Debug)]
-struct Trail {
-    to: V2,
-    pts: Vec<V2>,
-    i: usize,
-    seen: i64,
-}
-
-/// A body of ours. Its place in `Side::all` never changes; `target` and `locked` are places in the other side's.
-#[derive(Clone, Debug)]
-pub struct Unit {
-    pub id: i64,
-    pub kind: usize,
-    pub rank: i64,
-    pub plot: usize,
-    pub pos: V2,
-    pub was: V2,
-    pub last: V2,
-    pub hp: f64,
-    pub max_hp: f64,
-    pub cd: f64,
-    pub aim: f64,
-    pub face: f64,
-    pub walking: bool,
-    pub target: i32,
-    pub stuck: f64,
-    pub still: f64,
-    pub push: f64,
-    pub wind: f64,
-    pub bark: f64,
-    pub max_bark: f64,
-    pub bark_t: f64,
-    pub lock: f64,
-    pub locked: i32,
-    pub order: Order,
-    pub order_at: V2,
-    pub sore: i64, // the tick it was last hurt, -1 for never
-    power: f64,    // rank_power
-    more: f64,     // boon.dmg
-    trod: V2,
-    best: f64,
-    since: f64,
-    left: f64,
-    returning: bool,
-    round: Option<Round>,
-    trail: Option<Trail>,
-}
-
-/// One of the other side's bodies as this side has it.
-#[derive(Clone, Debug)]
-pub struct Shade {
-    pub pos: V2,
-    pub hp: f64,
-    pub slow: f64,
-    pub slow_t: f64,
-    pub biting: bool,
-    pub kind: usize,
-    known: bool, // in _ids
-}
-
-#[derive(Clone, Debug)]
-pub struct Shot {
-    pub kind: usize,
-    pub pos: V2,
-    pub from: V2,
-    pub to: V2,
-    pub target: i32,
-    pub by: i64,
-    pub dmg: f64,
-    pub t: f64,
-    pub flight: f64,
-    pub bounce: i64,
-    pub hop: bool,
-    been: Vec<i32>,
-}
-
-/// What happened, for whoever draws it. Places in the other side's bodies are already ids.
-#[derive(Clone, Debug)]
-pub enum Event {
-    Strike { id: i64, target: i64, kind: usize, pos: V2, dir: f64 },
-    Shoot { id: i64, kind: usize, pos: V2, dir: f64 },
-    Line { id: i64, kind: usize, pos: V2, to: V2, dir: f64, width: f64 },
-    Hit { kind: usize, pos: V2, dir: f64 },
-    Down { id: i64, kind: usize, pos: V2 },
+/// What a side acts on: the data, the land, and the other side.
+pub struct Ctx<'a> {
+    pub d: &'a Data,
+    pub land: &'a mut Land,
+    pub other: &'a mut Side,
 }
 
 /// The bodies near each other, by cell of the land, in lists that keep the order they were filled in.
@@ -137,14 +44,16 @@ impl Chains {
 /// Kept from tick to tick only so that nothing is allocated anew.
 #[derive(Default)]
 struct Scratch {
+    refs: Vec<usize>,
     pos: Vec<V2>,
     rad: Vec<f32>,
     push: Vec<f32>,
-    side: Vec<u8>,
+    side: Vec<u8>, // 0 theirs, 1 ours, 2 a gun or stone, 3 flies, 4 touches nothing, 5 strides
     doze: Vec<bool>,
     cross: Vec<f32>,
     cap: Vec<f32>,
     sent: Vec<u8>,
+    rolls: Vec<bool>,
     span: Vec<i32>,
     cell: Vec<i32>,
     moved: Vec<V2>,
@@ -156,17 +65,22 @@ struct Scratch {
     mine: Vec<i32>,
     stop: Chains,
     foes: Chains,
+    ahead: Chains,
     spots: Vec<(V2, f64)>,
 }
 
 pub struct Side {
     pub seat: usize,
     pub ahead: V2,
-    pub all: Vec<Unit>,
+    pub who: Who,
+    pub all: Vec<Body>,
     pub units: Vec<usize>, // who is there, in order
+    pub turrets: Vec<usize>,
     pub shades: Vec<Shade>,
     pub bugs: Vec<usize>, // whom of the others we see, in order
     pub shots: Vec<Shot>,
+    pub zones: Vec<Zone>,
+    pub husks: Vec<Husk>,
     pub events: Vec<Event>,
     pub record: bool, // whether events are kept
     pub rng: Rng,
@@ -175,26 +89,43 @@ pub struct Side {
     pub whole: f64,
     /// Something the port has no rule for came up: the fight is no result.
     pub astray: Option<String>,
-    pace: f64,
-    routed: (i64, bool), // the tick it was last looked at, and what was seen
+    pub pace: f64,
+    pub sent: i64,
+    pub kills: i64, // of theirs that we saw fall
+    serial: i64,
+    pub routed: (i64, bool), // the tick it was last looked at, and what was seen
     bucket: Chains,
     s: Scratch,
 }
 
-fn stat_dmg(u: &Unit, k: &Kind) -> f64 {
-    k.dmg * (u.power * (1.0 + 0.0 + 0.0 + u.more) * R::ALLY_POWER)
+macro_rules! tell {
+    ($side:expr, $what:literal $(, $key:literal => $val:expr)* $(,)?) => {
+        if $side.record {
+            $side.events.push(Event { what: $what, with: vec![$(($key, $val)),*] });
+        }
+    };
+}
+pub(crate) use tell;
+
+/// The first id of a side: _next_id is counted up before it is given.
+pub fn first_id(seat: usize) -> i64 {
+    2 + seat as i64 * R::IDS as i64
 }
 
 impl Side {
-    pub fn new(seat: usize, game_seed: u64) -> Side {
+    pub fn new(seat: usize, game_seed: u64, who: Who) -> Side {
         Side {
             seat,
             ahead: V2 { x: if seat == 0 { 1.0 } else { -1.0 }, y: 0.0 },
+            who,
             all: vec![],
             units: vec![],
+            turrets: vec![],
             shades: vec![],
             bugs: vec![],
             shots: vec![],
+            zones: vec![],
+            husks: vec![],
             events: vec![],
             record: false,
             rng: Rng::new(game_seed.wrapping_mul(2).wrapping_add(seat as u64)),
@@ -203,33 +134,188 @@ impl Side {
             whole: 0.0,
             astray: None,
             pace: INF,
+            sent: 0,
+            kills: 0,
+            serial: 0,
             routed: (-1, false),
             bucket: Chains::default(),
             s: Scratch::default(),
         }
     }
 
-    pub fn id_of(seat: usize, i: i32) -> i64 {
-        if i < 0 {
-            -1
-        } else {
-            2 + seat as i64 * R::IDS as i64 + i as i64
-        }
-    }
-
-    fn spot(&self, land: &Land, x: f64, y: f64) -> V2 {
+    pub fn spot(&self, land: &Land, x: f64, y: f64) -> V2 {
         v2(if self.seat == 0 { x } else { land.w as f64 - x }, y)
     }
 
+    /// A body's stats as it stands, in its mode or out of it.
+    pub fn stats<'a>(&self, d: &'a Data, i: usize) -> &'a Kind {
+        &d.kinds[stats_of(&d.kinds, &self.all[i])]
+    }
+
+    /// The place of one of the other side's bodies by its id: find(), for those who are neither gone nor hidden.
+    pub fn find(&self, id: i64) -> Option<usize> {
+        let i = id - first_id(1 - self.seat);
+        (i >= 0 && (i as usize) < self.shades.len() && self.shades[i as usize].known).then_some(i as usize)
+    }
+
+    /// One of our own units by its id: _unit().
+    pub fn unit(&self, id: i64) -> Option<usize> {
+        let i = id - first_id(self.seat);
+        (i >= 0 && (i as usize) < self.all.len() && self.all[i as usize].unit && self.all[i as usize].there).then_some(i as usize)
+    }
+
+    pub fn foe_id(&self, j: usize) -> i64 {
+        first_id(1 - self.seat) + j as i64
+    }
+
+    pub fn add_zone(&mut self, mut z: Zone) {
+        self.serial += 1;
+        z.serial = self.serial;
+        self.zones.push(z);
+    }
+
     // --- setting down ---
+
+    fn new_body(&self, d: &Data, kind: usize, unit: bool, at: V2) -> Body {
+        let face = self.ahead.angle();
+        Body {
+            id: first_id(self.seat) + self.all.len() as i64,
+            kind,
+            unit,
+            there: unit,
+            rank: 1,
+            plot: -1,
+            pos: at,
+            was: at,
+            last: at,
+            trod: at,
+            mark: at,
+            hp: 0.0,
+            max_hp: 0.0,
+            cd: 0.0,
+            ab: 0.0,
+            energy: R::ENERGY_START,
+            aim: if unit { face } else { 0.0 },
+            face: if unit { face } else { 0.0 },
+            firing: false,
+            walking: false,
+            air: d.kinds[kind].air,
+            target: NONE,
+            stuck: 0.0,
+            still: 0.0,
+            push: 1.0,
+            wind: 0.0,
+            bark: 0.0,
+            max_bark: 0.0,
+            bark_t: 0.0,
+            lock: 0.0,
+            locked: NONE,
+            order: Order::Stop,
+            order_at: at,
+            order_target: NONE,
+            sore: -1,
+            power: 1.0,
+            more: None,
+            moded: false,
+            mode_to: false,
+            shift: 0.0,
+            aura_dmg: 0.0,
+            aura_rate: 0.0,
+            aura_armor: 0.0,
+            aura_charge: 0.0,
+            aura_speed: 0.0,
+            aura_heal: 0.0,
+            stim: 0.0,
+            dash: 0.0,
+            dash_cd: 0.0,
+            out: 0.0,
+            ward: 0.0,
+            ward_t: 0.0,
+            ward_cd: 0.0,
+            lay_cd: 0.0,
+            veil: 0.0,
+            heat: 0.0,
+            beam: NONE,
+            heal_by: NONE,
+            heal_tick: -9,
+            mend_by: NONE,
+            mend_until: 0,
+            expires: None,
+            sown: NONE,
+            raised: false,
+            relit: false,
+            gone: false,
+            waited: false,
+            idle: 0.0,
+            holding: NONE,
+            hold_t: 0.0,
+            aligned: None,
+            cloaked: false,
+            rest: 0.0,
+            rest_hp: None,
+            toss_cd: 0.0,
+            roll_wait: 0.0,
+            jam: 0.0,
+            rolled: None,
+            sip: 0.0,
+            firm: 0.0,
+            behind: 0.0,
+            drones: None,
+            drone_t: 0.0,
+            life: 0.0,
+            owner: NONE,
+            maker: kind,
+            best: INF,
+            since: 0.0,
+            left: INF,
+            returning: false,
+            round: None,
+            trail: None,
+        }
+    }
+
+    /// _add_unit: somebody new near `at`.
+    pub fn add_unit(&mut self, d: &Data, land: &Land, kind: usize, at: V2, rank: i64) -> usize {
+        let (x, y) = (self.rng.randf_range(-0.6, 0.6), self.rng.randf_range(-0.6, 0.6));
+        let mut spot = at + V2 { x, y };
+        if !land.open(spot.floor()) {
+            spot = at;
+        }
+        let k = &d.kinds[kind];
+        let i = self.all.len();
+        let mut u = self.new_body(d, kind, true, spot);
+        u.rank = rank;
+        // Whoever comes from no house of his own is as strong as ever.
+        u.power = d.houses.get(&k.name).map_or(1.0, |h| h.might) * R::LEVEL_MULT.powf((rank - 1) as f64);
+        u.max_hp = k.hp * (u.power * (1.0 + 0.0)) + 0.0;
+        u.hp = u.max_hp;
+        u.max_bark = k.bark * u.power;
+        u.bark = u.max_bark;
+        tell!(self, "join", "id" => Val::Id(u.id), "kind" => Val::Kind(kind), "pos" => Val::At(spot), "rank" => Val::Id(rank));
+        self.all.push(u);
+        self.units.push(i);
+        i
+    }
+
+    /// A gun or a stone.
+    pub fn add_turret(&mut self, d: &Data, kind: usize, at: V2, hp: f64, life: f64) -> usize {
+        let mut t = self.new_body(d, kind, false, at);
+        (t.hp, t.max_hp, t.life) = (hp, hp, life);
+        self.all.push(t);
+        self.turrets.push(self.all.len() - 1);
+        self.all.len() - 1
+    }
 
     pub fn settle_in(&mut self, d: &Data, land: &Land, town: &Town, against: &Town) {
         for h in &town.houses {
             self.send(d, land, town, against, h.plot);
         }
+        let ahead = self.ahead.x as f64;
+        let front = self.units.iter().fold(-INF, |x, &i| maxf(x, self.all[i].pos.x as f64 * ahead));
         for &i in &self.units {
-            let u = &self.all[i];
+            let u = &mut self.all[i];
             self.whole += u.max_hp;
+            u.behind = (front - u.pos.x as f64 * ahead) * R::DEEP / R::PLOT;
             self.pace = minf(self.pace, d.kinds[u.kind].speed);
         }
     }
@@ -237,9 +323,8 @@ impl Side {
     fn send(&mut self, d: &Data, land: &Land, town: &Town, against: &Town, i: usize) {
         let (rows, cols) = (R::ROWS as usize, R::COLS as usize);
         let h = town.at(i).unwrap();
-        let house = &d.houses[&h.kind];
         let k = &d.kinds[h.makes];
-        let mut n = house.units * (R::LEVEL_UNITS as i64).pow((h.level - 1) as u32);
+        let mut n = d.houses[&h.kind].units * (R::LEVEL_UNITS as i64).pow((h.level - 1) as u32) * h.parts;
         let brood = town.who.brood.filter(|_| k.light);
         if let Some((units, _)) = brood {
             n = (n as f64 * units).round() as i64;
@@ -251,78 +336,99 @@ impl Side {
         }
         let apart = minf(k.r * R::APART, maxf(0.0, R::PLOT / 2.0 - k.r) / maxf(1.0, (n - 1) as f64).sqrt());
         let full = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) || (0..cols).all(|c| town.at(c * rows + i % rows).is_some());
-        let more = town.who.line.filter(|_| full).unwrap_or(0.0);
-        // Whoever comes from no house of his own is as strong as ever.
-        let power = d.houses.get(&k.name).map_or(1.0, |h| h.might) * R::LEVEL_MULT.powf((h.level - 1) as f64);
         for j in 0..n {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
-            // Where it would have been dropped does not matter, but that it was thrown for does.
-            let spot = to + V2 { x: self.rng.randf_range(-0.6, 0.6), y: self.rng.randf_range(-0.6, 0.6) };
-            let hp = k.hp * (power * (1.0 + 0.0)) * brood.map_or(1.0, |b| b.1);
-            let bark = k.bark * power;
-            self.units.push(self.all.len());
-            self.all.push(Unit {
-                id: Side::id_of(self.seat, self.all.len() as i32),
-                kind: h.makes,
-                rank: h.level,
-                plot: i,
-                pos: to,
-                was: to,
-                last: to,
-                trod: to,
-                hp,
-                max_hp: hp,
-                cd: 0.0,
-                aim: self.ahead.angle(),
-                face: self.ahead.angle(),
-                walking: false,
-                target: NONE,
-                stuck: 0.0,
-                still: 0.0,
-                push: 1.0,
-                wind: 0.0,
-                bark,
-                max_bark: bark,
-                bark_t: 0.0,
-                lock: 0.0,
-                locked: NONE,
-                order: Order::Stop,
-                order_at: spot,
-                sore: -1,
-                power,
-                more,
-                best: INF,
-                since: 0.0,
-                left: INF,
-                returning: false,
-                round: None,
-                trail: None,
-            });
+            let i_body = self.add_unit(d, land, h.makes, to, h.level);
+            let u = &mut self.all[i_body];
+            (u.pos, u.was, u.last, u.trod) = (to, to, to, to);
+            u.plot = i as i64;
+            u.gone = true;
+            if let Some((_, hp)) = brood {
+                u.max_hp *= hp;
+            }
+            u.hp = u.max_hp;
+            u.more = town.who.line.filter(|_| full);
+            self.sent += 1;
         }
     }
 
     // --- the other side, as this one has it ---
 
-    pub fn watch(&mut self, other: &Side) {
+    /// Whether nobody with a weapon is left. It is looked at once a tick, when somebody first asks.
+    pub fn routed(&mut self, d: &Data) -> bool {
+        if self.routed.0 != self.tick {
+            let armed = self.units.iter().any(|&i| {
+                let (u, k) = (&self.all[i], &d.kinds[self.all[i].kind]);
+                u.hp > 0.0 && u.expires.is_none() && (k.fights || k.drones.is_some())
+            });
+            self.routed = (self.tick, !armed);
+        }
+        self.routed.1
+    }
+
+    /// Whether nobody picks this one as a target.
+    fn hidden(&self, d: &Data, i: usize) -> bool {
+        let u = &self.all[i];
+        let s = self.stats(d, i);
+        !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)
+    }
+
+    /// Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.
+    fn spots(&self, d: &Data, at: V2) -> bool {
+        self.units.iter().chain(&self.turrets).any(|&i| {
+            let u = &self.all[i];
+            at.distance_squared_to(u.pos) < R::SPOTTED * R::SPOTTED || u.unit && d.kinds[u.kind].sight.is_some_and(|(radius, _)| at.distance_to(u.pos) < radius)
+        })
+    }
+
+    pub fn watch(&mut self, d: &Data, other: &mut Side) {
         self.bugs.clear();
-        for &i in &other.units {
+        if self.shades.len() < other.all.len() {
+            self.shades.resize_with(other.all.len(), Shade::default);
+        }
+        for n in 0..other.units.len() + other.turrets.len() {
+            let i = if n < other.units.len() { other.units[n] } else { other.turrets[n - other.units.len()] };
             let x = &other.all[i];
-            if self.shades.len() <= i {
-                self.shades.push(Shade { pos: x.pos, hp: x.hp, slow: 0.0, slow_t: 0.0, biting: true, kind: x.kind, known: true });
-            }
             let b = &mut self.shades[i];
+            if !b.exists {
+                *b = Shade { exists: true, kind: x.kind, biting: true, was: x.pos, target: NONE, ..Shade::default() };
+            }
             b.pos = x.pos;
+            b.seen_at = x.pos;
             b.hp = x.hp;
-            b.biting = !x.walking;
-            b.known = true;
+            b.aim = x.aim;
+            if x.unit {
+                b.was = x.was;
+                b.target = x.target;
+                b.biting = !x.walking;
+                if (x.veil > 0.0 || x.moded || d.kinds[x.kind].hidden) && other.hidden(d, i) && !(other.routed(d) || self.spots(d, other.all[i].pos)) {
+                    self.shades[i].known = false;
+                    continue;
+                }
+            }
+            self.shades[i].known = true;
             self.bugs.push(i);
         }
     }
 
-    /// Whether `i` can still be looked up: `find()` gives nothing for whoever is gone.
-    fn known(&self, i: i32) -> bool {
-        i >= 0 && self.shades[i as usize].known
+    /// What was done to a stand-in's place or health directly goes on to its body.
+    pub fn pass_on(&mut self, c: &mut Ctx) {
+        for n in 0..self.bugs.len() {
+            let j = self.bugs[n];
+            let b = &mut self.shades[j];
+            let x = &mut c.other.all[j];
+            if b.pos != b.seen_at && x.unit {
+                x.pos = b.pos;
+                x.last = b.pos;
+                x.trail = None;
+                b.seen_at = b.pos;
+            }
+            if b.hp <= 0.0 && x.hp > 0.0 {
+                c.other.hurt_own(c.d, j, INF);
+                self.shades[j].hp = c.other.all[j].hp;
+            }
+        }
     }
 
     pub fn fill_buckets(&mut self, land: &Land) {
@@ -336,13 +442,19 @@ impl Side {
     }
 
     pub fn wear_off(&mut self) {
-        for b in &mut self.shades {
+        for b in self.shades.iter_mut().filter(|b| b.exists) {
             b.slow_t -= DT;
+            for t in [&mut b.expose_t, &mut b.pin, &mut b.stasis, &mut b.lift].into_iter().flatten() {
+                *t -= DT;
+            }
+            if b.stun > 0.0 {
+                b.stun -= DT;
+            }
         }
     }
 
     /// The other side's bodies whose edge is within `r` of `at`. In which order depends on how wide the search is, and matters.
-    fn near(&self, d: &Data, land: &Land, at: V2, r: f64, mut each: impl FnMut(usize, &Shade)) {
+    pub fn each_near(&self, d: &Data, land: &Land, at: V2, r: f64, mut each: impl FnMut(usize, &Shade)) {
         let m = ONE.mul(r + 1.0);
         let (lo, hi) = ((at - m).floor(), (at + m).floor());
         let (x0, y0, x1, y1) = (lo.x.max(0), lo.y.max(0), hi.x.min(land.w - 1), hi.y.min(land.h - 1));
@@ -367,579 +479,165 @@ impl Side {
         }
     }
 
-    // --- what units do by themselves ---
-
-    /// Auto.act: whoever stands idle sets out again.
-    pub fn act_by_themselves(&mut self, d: &Data, land: &Land, other: &mut Side) {
-        for n in 0..self.units.len() {
-            let u = &self.all[self.units[n]];
-            if (self.tick + u.id) % R::THINK as i64 != 0 || u.hp <= 0.0 {
-                continue;
-            }
-            let air = d.kinds[u.kind].air;
-            let c = u.pos.floor();
-            let own = (if self.seat == 0 { c.x } else { land.w - 1 - c.x }) < d.line as i32;
-            if !air && own && (self.tick + u.id) % (R::THINK as i64 * 6) == 0 && !land.open(c) {
-                self.astray = Some(format!("{} stands in the rock at {:?}", u.id, u.pos));
-            }
-            if u.order == Order::Stop {
-                let at = self.goal(d, land, u, other);
-                let at = if air { at } else { land.room_point(at) };
-                let u = &mut self.all[self.units[n]];
-                u.trail = None;
-                u.round = None;
-                u.order = Order::March;
-                u.order_at = at;
-                u.stuck = 0.0;
-                u.best = INF;
-                u.since = 0.0;
-            }
-        }
-    }
-
-    fn goal(&self, d: &Data, land: &Land, u: &Unit, other: &mut Side) -> V2 {
-        if self.marching {
-            return v2(land.w as f64 / 2.0, u.pos.y as f64);
-        }
-        let k = &d.kinds[u.kind];
-        let mut best = self.spot_of_theirs(land);
-        let mut least = INF;
-        for &i in &self.bugs {
-            let b = &self.shades[i];
-            let far = b.pos.distance_squared_to(u.pos) + if k.can_hit(d.kinds[b.kind].air) || other.routed() { 0.0 } else { 1e6 };
-            if far < least {
-                least = far;
-                best = b.pos;
-            }
-        }
-        if least >= 1e6 {
-            // Nobody in sight whom it can hit: it goes and looks for those who hide.
-            for &i in &other.units {
-                let x = &other.all[i];
-                let far = x.pos.distance_squared_to(u.pos);
-                if far < least && k.can_hit(d.kinds[x.kind].air) {
-                    least = far;
-                    best = x.pos;
-                }
-            }
-        }
-        best
-    }
-
-    /// Where the other side's base would stand.
-    fn spot_of_theirs(&self, land: &Land) -> V2 {
-        v2(if self.seat == 0 { land.w as f64 - 2.0 } else { 2.0 }, 9.5)
-    }
-
-    pub fn passives(&mut self, d: &Data) {
-        for &i in &self.units {
-            let u = &mut self.all[i];
-            if u.max_bark > 0.0 {
-                u.bark_t += DT;
-                if u.bark < u.max_bark {
-                    let rate = if u.bark_t >= R::BARK_DELAY { R::BARK_RATE } else { 0.0 };
-                    u.bark = minf(u.max_bark, u.bark + u.max_bark * rate * DT);
-                }
-            }
-            if let Some(regen) = d.kinds[u.kind].regen {
-                if u.hp < u.max_hp {
-                    u.hp = minf(u.max_hp, u.hp + regen * DT);
-                }
-            }
-        }
-    }
-
-    // --- moving and fighting ---
-
-    pub fn move_units(&mut self, d: &Data, land: &mut Land, other: &mut Side) {
-        if self.marching {
-            self.marching = !self.units.iter().any(|&i| {
-                let u = &self.all[i];
-                u.target != NONE || u.hp < u.max_hp || (u.pos.x as f64 - land.w as f64 / 2.0) * self.ahead.x as f64 > -0.5
-            });
-        }
-        for n in 0..self.units.len() {
-            self.move_unit(d, land, other, self.units[n]);
-        }
-        for n in 0..self.units.len() {
-            let i = self.units[n];
-            if self.all[i].walking && d.kinds[self.all[i].kind].mobile {
-                self.fire_walking(d, land, other, i);
-            }
-            let u = &mut self.all[i];
-            u.face = rotate_toward(u.face, u.aim, R::TURN * DT);
-        }
-    }
-
-    fn move_unit(&mut self, d: &Data, land: &mut Land, other: &mut Side, i: usize) {
-        let k = &d.kinds[self.all[i].kind];
-        let u = &mut self.all[i];
-        u.cd -= DT;
-        u.walking = false;
-        u.push = 1.0;
-        let foe = self.unit_target(d, land, other, i, k);
-        if let Some(f) = foe {
-            let b = &self.shades[f];
-            let (at, wide) = (b.pos, d.kinds[b.kind].r);
-            let u = &mut self.all[i];
-            let gap = u.pos.distance_to(at) - k.r - wide;
-            u.aim = (at - u.pos).angle();
-            if gap <= k.range + 0.0 {
-                u.push = 0.0;
-                self.attack(d, land, other, i, k, f);
-                return;
-            }
-            u.wind = 0.0;
-            u.push = 0.15;
-            u.walking = true;
-            self.walk(d, land, other, i, k, at, true);
-            return;
-        }
-        let u = &mut self.all[i];
-        u.wind = 0.0;
-        if u.order == Order::Stop {
-            let off = u.pos.distance_to(u.order_at);
-            if !u.returning && off <= R::SETTLE {
-                u.order_at = u.pos;
-            }
-            u.returning = off > 0.25 && (u.returning || off > R::SETTLE);
-        }
-        if u.pos.distance_to(u.order_at) > 0.25 {
-            let before = u.pos;
-            let to = u.order_at;
-            u.push = if u.order != Order::Stop { 0.15 } else { 0.5 };
-            u.walking = true;
-            self.walk(d, land, other, i, k, to, false);
-            let u = &mut self.all[i];
-            u.stuck = if before.distance_to(u.pos) < k.speed * DT * 0.3 { u.stuck + DT } else { 0.0 };
-            let left = if u.left == INF { u.pos.distance_to(u.order_at) } else { u.left };
-            if left < u.best - 0.05 {
-                u.best = left;
-                u.since = 0.0;
-            } else {
-                u.since += DT;
-            }
-            if u.since > if left < R::JAM { R::GIVE_UP } else { R::JAM * maxf(1.0, k.r / 0.5) } {
-                if u.order == Order::Stop {
-                    u.order_at = u.pos;
-                    u.returning = false;
-                    u.since = 0.0;
-                } else {
-                    u.rest();
-                }
-                return;
-            }
-            if u.stuck > 0.35 && u.pos.distance_to(u.order_at) < 0.6 + 0.35 * 1f64.sqrt() {
-                if u.order == Order::Stop {
-                    u.order_at = u.pos;
-                } else {
-                    u.rest();
-                }
-            }
-        } else if u.order == Order::March {
-            u.rest();
-        }
-    }
-
-    fn fire_walking(&mut self, d: &Data, land: &Land, other: &mut Side, i: usize) {
-        let k = &d.kinds[self.all[i].kind];
-        let Some(f) = self.unit_target(d, land, other, i, k) else { return };
-        let b = &self.shades[f];
-        let u = &mut self.all[i];
-        if u.pos.distance_to(b.pos) - k.r - d.kinds[b.kind].r > k.range + 0.0 {
-            return;
-        }
-        let way = u.aim;
-        u.aim = (b.pos - u.pos).angle();
-        u.wind = windup(k);
-        self.attack(d, land, other, i, k, f);
-        self.all[i].wind = 0.0;
-        self.all[i].aim = way;
-    }
-
-    /// Whom a unit fights, by the rules of StarCraft II (sim/clash_side.gd).
-    fn unit_target(&mut self, d: &Data, land: &Land, other: &mut Side, i: usize, k: &Kind) -> Option<usize> {
-        let u = &self.all[i];
-        let span = k.range + k.r;
-        let least = 0.0;
-        let looks = (self.tick + u.id) % 8 == 0;
-        let mut rank = -1;
-        let mut foe = None;
-        if self.known(u.target) && self.shades[u.target as usize].hp > 0.0 {
-            let f = u.target as usize;
-            let b = &self.shades[f];
-            let wide = d.kinds[b.kind].r;
-            let gap = b.pos.distance_to(u.pos);
-            if gap >= least && gap <= span + wide {
-                if !looks {
-                    return Some(f);
-                }
-                rank = danger(k, &d.kinds[b.kind]);
-                foe = Some(f);
-            } else if !looks && gap <= maxf(R::SCAN + k.r, span) + wide && gap >= least {
-                return Some(f);
-            }
-        } else if u.target == NONE && (self.tick + u.id) % 2 != 0 {
-            return None;
-        }
-        let sight = if rank < 0 && !self.marching { maxf(R::SCAN + k.r, span) } else { span };
-        let at = u.pos;
-        let mut best = foe;
-        let mut near_by = INF;
-        let able = [k.can_hit(false), k.can_hit(true) || other.routed()];
-        self.near(d, land, at, sight, |j, b| {
-            let e = &d.kinds[b.kind];
-            if !able[e.air as usize] {
-                return;
-            }
-            let far = b.pos.distance_to(at);
-            let x = danger(k, e);
-            if x > rank || x == rank && foe.is_none() && far < near_by {
-                rank = x;
-                near_by = far;
-                best = Some(j);
-                foe = None;
-            }
-        });
-        self.all[i].target = best.map_or(NONE, |j| j as i32);
-        best
-    }
-
-    fn attack(&mut self, d: &Data, land: &Land, other: &mut Side, i: usize, k: &Kind, f: usize) {
-        let u = &mut self.all[i];
-        if u.cd > 0.0 {
-            return;
-        }
-        u.wind += DT;
-        if u.wind < windup(k) {
-            return;
-        }
-        u.wind = 0.0;
-        u.cd = 1.0 / k.rate;
-        let mut dmg = stat_dmg(u, k);
-        if let Some((step, max)) = k.lock {
-            u.lock = if u.locked == f as i32 { minf(max, u.lock + step) } else { 0.0 };
-            u.locked = f as i32;
-            dmg *= 1.0 + u.lock;
-        }
-        let (id, kind, pos, aim) = (u.id, u.kind, u.pos, u.aim);
-        if let Some(width) = k.line {
-            let span = k.range + k.r;
-            let end = pos + V2::from_angle(aim).mul(span);
-            let low = k.ground_only && !other.routed(); // _low
-            let mut hit = vec![];
-            self.near(d, land, (pos + end).div(2.0), span / 2.0 + 0.5, |j, b| {
-                let e = &d.kinds[b.kind];
-                if !(low && e.air) && closest_on(b.pos, pos, end).distance_to(b.pos) <= width + e.r {
-                    hit.push((j, e.light));
-                }
-            });
-            for (j, light) in hit {
-                self.hurt(d, other, j, dmg * k.edge(light));
-                self.afflict(j, k.chill);
-            }
-            self.tell(|| Event::Line { id, kind, pos, to: end, dir: aim, width });
-        } else if k.role == Role::Melee {
-            let light = d.kinds[self.shades[f].kind].light;
-            self.hurt(d, other, f, dmg * k.edge(light));
-            let (seat, at) = (1 - self.seat, self.shades[f].pos);
-            self.tell(|| Event::Strike { id, target: Side::id_of(seat, f as i32), kind, pos: at, dir: aim });
-        } else {
-            self.fire(i, k, f, dmg);
-            if k.multi > 1 {
-                let span = k.range + k.r;
-                let mut rest = vec![];
-                self.near(d, land, pos, span + 0.5, |j, b| {
-                    let e = &d.kinds[b.kind];
-                    if j != f && k.can_hit(e.air) && b.pos.distance_to(pos) - e.r <= span {
-                        rest.push((b.pos.distance_squared_to(pos), j));
-                    }
-                });
-                rest.sort_by(|a, b| a.partial_cmp(b).unwrap());
-                for &(_, j) in rest.iter().take(k.multi - 1) {
-                    self.fire(i, k, j, dmg);
-                }
-            }
-            self.tell(|| Event::Shoot { id, kind, pos, dir: aim });
-        }
-    }
-
-    fn tell(&mut self, what: impl FnOnce() -> Event) {
-        if self.record {
-            self.events.push(what());
-        }
-    }
-
-    fn fire(&mut self, i: usize, k: &Kind, f: usize, dmg: f64) {
-        let u = &self.all[i];
-        let to = self.shades[f].pos;
-        self.shots.push(Shot {
-            kind: u.kind,
-            pos: u.pos,
-            from: u.pos,
-            to,
-            target: f as i32,
-            by: u.id,
-            dmg,
-            t: 0.0,
-            flight: maxf(0.2, u.pos.distance_to(to) / R::SHOT_SPEED),
-            bounce: k.bounce,
-            hop: false,
-            been: if k.bounce > 0 { vec![f as i32] } else { vec![] },
-        });
-    }
-
-    fn afflict(&mut self, j: usize, chill: Option<(f64, f64)>) {
-        if let Some((slow, time)) = chill {
-            let b = &mut self.shades[j];
-            b.slow = maxf(if b.slow_t > 0.0 { b.slow } else { 0.0 }, slow);
-            b.slow_t = maxf(b.slow_t, time);
-        }
-    }
-
-    /// _hurt_bug and, on the other side, _hurt_squad.
-    fn hurt(&mut self, d: &Data, other: &mut Side, j: usize, dmg: f64) {
-        let x = &mut other.all[j];
-        if self.shades[j].hp <= 0.0 || x.hp <= 0.0 {
-            return;
-        }
-        x.sore = other.tick;
-        let mut dmg = maxf(1.0, dmg - d.kinds[x.kind].armor - 0.0 - 0.0);
-        if x.max_bark > 0.0 {
-            x.bark_t = 0.0;
-            let soak = minf(x.bark, dmg);
-            x.bark -= soak;
-            dmg -= soak;
-            if dmg <= 0.0 {
-                self.shades[j].hp = x.hp;
-                return;
-            }
-        }
-        x.hp -= dmg;
-        self.shades[j].hp = x.hp;
-        if x.hp <= 0.0 {
-            let (id, kind, pos) = (x.id, x.kind, x.pos);
-            other.tell(|| Event::Down { id, kind, pos });
-        }
-    }
-
-    pub fn update_shots(&mut self, d: &Data, land: &Land, other: &mut Side) {
-        let mut hops = vec![];
-        let mut shots = std::mem::take(&mut self.shots);
-        shots.retain_mut(|s| {
-            s.t += DT;
-            let there = self.known(s.target);
-            if there {
-                s.to = self.shades[s.target as usize].pos;
-            }
-            let part = minf(1.0, s.t / s.flight);
-            s.pos = s.from.lerp(s.to, part);
-            if part < 1.0 {
-                return true;
-            }
-            let k = &d.kinds[s.kind];
-            if there {
-                let f = s.target as usize;
-                let light = d.kinds[self.shades[f].kind].light;
-                self.hurt(d, other, f, s.dmg * k.edge(light));
-                self.afflict(f, k.chill);
-                let (kind, pos, dir) = (s.kind, s.to, (s.to - s.from).angle());
-                self.tell(|| Event::Hit { kind, pos, dir });
-            }
-            if s.bounce > 0 {
-                let low = k.ground_only && !other.routed();
-                let (mut next, mut bd) = (NONE, INF);
-                self.near(d, land, s.to, R::BOUNCE_RANGE, |j, b| {
-                    let far = b.pos.distance_to(s.to);
-                    if !(low && d.kinds[b.kind].air) && far < bd && !s.been.contains(&(j as i32)) {
-                        bd = far;
-                        next = j as i32;
-                    }
-                });
-                if next != NONE {
-                    let mut been = s.been.clone();
-                    been.push(next);
-                    hops.push(Shot {
-                        from: s.to,
-                        pos: s.to,
-                        to: self.shades[next as usize].pos,
-                        target: next,
-                        dmg: s.dmg * R::BOUNCE_KEEP,
-                        t: 0.0,
-                        flight: maxf(0.1, bd / R::SHOT_SPEED),
-                        bounce: s.bounce - 1,
-                        been,
-                        hop: true,
-                        kind: s.kind,
-                        by: s.by,
-                    });
-                }
-            }
-            false
-        });
-        shots.append(&mut hops);
-        self.shots = shots;
-    }
-
-    // --- walking ---
-
-    fn walk(&mut self, d: &Data, land: &mut Land, other: &Side, i: usize, k: &Kind, to: V2, chase: bool) {
-        let mut speed = if self.marching { minf(k.speed, self.pace) } else { k.speed };
-        let b = &other.shades[i];
-        speed *= 1.0 * (1.0 - if b.slow_t > 0.0 { b.slow } else { 0.0 });
-        if k.air {
-            let u = &mut self.all[i];
-            let dir = to - u.pos;
-            u.pos = u.pos + dir.limit_length(speed * DT);
-            if !chase && dir != ZERO {
-                u.aim = dir.angle();
-            }
-            return;
-        }
-        let to = land.clamp_to_room(to, 0.35);
-        let aim = self.waypoint(land, i, to, minf(k.r, R::WALL_R) - 0.03);
-        let aim = self.way_round(d, land, i, k, aim, speed);
-        let u = &mut self.all[i];
-        let dir = aim - u.pos;
-        let step = u.pos + dir.limit_length(speed * DT);
-        u.pos = land.slide(u.pos, step, k.r);
-        if !chase && dir != ZERO {
-            u.aim = dir.angle();
-        }
-    }
-
-    /// lead(): the point itself once it is in sight, else the next corner.
-    fn lead(&mut self, land: &mut Land, i: usize, to: V2, r: f64) -> V2 {
-        let tick = self.tick;
-        let u = &mut self.all[i];
-        let mut w = match u.trail.take() {
-            Some(w) if !(w.to.distance_squared_to(to) > 1.0 || tick - w.seen > R::TICK_HZ) => w,
-            _ => Trail { to, pts: land.trail(u.pos, to, r), i: 0, seen: tick },
-        };
-        w.seen = tick;
-        while w.i < w.pts.len() - 1 && u.pos.distance_squared_to(w.pts[w.i]) < R::NEAR_ENOUGH {
-            w.i += 1;
-        }
-        if (tick + u.id) % R::LOOKS as i64 == 0 {
-            if w.i < w.pts.len() - 1 && land.clear_line(u.pos, w.pts[w.i + 1], r) {
-                w.i += 1;
-            } else if !land.clear_line(u.pos, w.pts[w.i], r) {
-                w.pts = land.trail(u.pos, to, r);
-                w.i = 0;
-            }
-        }
-        let out = if w.i == w.pts.len() - 1 && w.pts[w.i].distance_squared_to(w.to) < 0.01 { to } else { w.pts[w.i] };
-        u.trail = Some(w);
+    pub fn near(&self, c: &Ctx, at: V2, r: f64) -> Vec<usize> {
+        let mut out = vec![];
+        self.each_near(c.d, c.land, at, r, |i, _| out.push(i));
         out
     }
 
-    fn waypoint(&mut self, land: &mut Land, i: usize, to: V2, r: f64) -> V2 {
-        let p = self.lead(land, i, to, r);
-        let u = &mut self.all[i];
-        if p == to {
-            u.left = INF;
-            return to;
+    /// _low: none in the air, unless those over there have nobody armed left.
+    pub fn low(&self, c: &mut Ctx, mut list: Vec<usize>) -> Vec<usize> {
+        if !c.other.routed(c.d) {
+            list.retain(|&j| !c.d.kinds[self.shades[j].kind].air);
         }
-        if u.left == INF {
-            u.best = INF;
-        }
-        let w = u.trail.as_ref().unwrap();
-        let mut far = u.pos.distance_to(p);
-        for j in w.i + 1..w.pts.len() {
-            far += w.pts[j - 1].distance_to(w.pts[j]);
-        }
-        u.left = far;
-        p
+        list
     }
 
-    /// Where a walker heads: `aim`, or the next step round those who stand in its way.
-    fn way_round(&mut self, d: &Data, land: &Land, i: usize, k: &Kind, aim: V2, speed: f64) -> V2 {
-        let tick = self.tick;
-        let u = &mut self.all[i];
-        u.still = if u.pos.distance_to(u.trod) < speed * DT * 0.3 { u.still + DT } else { minf(u.still, 0.0) };
-        u.trod = u.pos;
-        if let Some(w) = &mut u.round {
-            while w.i < w.pts.len() && u.pos.distance_to(w.pts[w.i]) < if w.i < w.pts.len() - 1 { 0.3 } else { 0.1 } {
-                w.i += 1;
-            }
-            u.best = INF;
-            u.since = 0.0;
-            if w.i < w.pts.len() && tick < w.until && u.still < 0.4 {
-                return w.pts[w.i];
-            }
-            u.round = None;
-            return aim;
+    /// within: those near `at` that a blow of `k` can harm.
+    pub fn within(&self, c: &mut Ctx, k: Option<&Kind>, at: V2, r: f64) -> Vec<usize> {
+        let list = self.near(c, at, r);
+        if k.is_some_and(Kind::grounded) {
+            self.low(c, list)
+        } else {
+            list
         }
-        if u.still < 0.1 {
-            return aim;
-        }
-        u.still = -0.5;
-        let pts = self.outline(d, land, i, k, aim);
-        if pts.is_empty() {
-            return aim;
-        }
-        let until = tick + (pts.len() as f64 * R::STRIDE / speed * R::TICK_HZ as f64 * 2.0) as i64 + R::TICK_HZ;
-        let first = pts[0];
-        self.all[i].round = Some(Round { pts, i: 0, until });
-        first
     }
 
-    /// The shorter way round the solid bodies touching `u` on its way to `aim`, in steps of STRIDE.
-    fn outline(&self, d: &Data, land: &Land, i: usize, k: &Kind, aim: V2) -> Vec<V2> {
-        let me = self.all[i].pos;
-        let mut posts: Vec<(V2, f64)> = vec![];
-        let mut first: Option<usize> = None;
-        for &j in &self.units {
-            let x = &self.all[j];
-            let o = &d.kinds[x.kind];
-            if j == i || x.push > 0.0 || x.walking || o.air {
-                continue;
-            }
-            let keep = k.r + o.r - R::HUG;
-            let gap = me.distance_to(x.pos) - keep;
-            if gap < 0.15 && (aim - me).dot(x.pos - me) > 0.0 && first.is_none_or(|f| gap < me.distance_to(posts[f].0) - posts[f].1) {
-                first = Some(posts.len());
-            }
-            posts.push((x.pos, keep));
+    // --- who hurts whom ---
+
+    /// _hurt_bug: `over` is the part of a second that a steady burn covers.
+    pub fn hurt(&mut self, c: &mut Ctx, j: usize, mut dmg: f64, over: f64) {
+        let b = &mut self.shades[j];
+        let x = &c.other.all[j];
+        if b.hp <= 0.0 || x.hp <= 0.0 {
+            return;
         }
-        let Some(first) = first else { return vec![] };
-        let body = minf(k.r, R::WALL_R) - 0.03;
-        let mut best = vec![];
-        let mut least = INF;
-        for turn in [1.0, -1.0] {
-            let mut at = first;
-            let mut angle = (me - posts[at].0).angle();
-            let mut seen = vec![first];
-            let mut pts = vec![];
-            for _ in 0..R::ROUND_STEPS as usize {
-                angle += turn * R::STRIDE / posts[at].1;
-                let mut p = posts[at].0 + V2::from_angle(angle).mul(posts[at].1);
-                for j in 0..posts.len() {
-                    if j != at && p.distance_to(posts[j].0) < posts[j].1 - 0.001 {
-                        p = crossing_point(posts[at], posts[j], p);
-                        at = j;
-                        angle = (p - posts[j].0).angle();
-                        if !seen.contains(&j) {
-                            seen.push(j);
-                        }
-                        break;
+        if b.expose_t.unwrap_or(0.0) > 0.0 {
+            dmg *= 1.0 + b.expose;
+        }
+        if over < 1.0 {
+            b.sear += dmg;
+            b.sear_t += over;
+            if b.sear_t < R::OWN_BURN && b.sear < x.hp {
+                return;
+            }
+            dmg = b.sear;
+            b.sear = 0.0;
+            b.sear_t = 0.0;
+        }
+        c.other.hurt_own(c.d, j, dmg);
+        self.shades[j].hp = c.other.all[j].hp;
+    }
+
+    /// _hurt_squad: one of ours is hit.
+    pub fn hurt_own(&mut self, d: &Data, i: usize, mut dmg: f64) {
+        let k = self.stats(d, i);
+        let x = &mut self.all[i];
+        x.sore = self.tick;
+        if dmg < INF {
+            dmg *= 1.0 - self.who.dig_in.map_or(0.0, |(after, cut)| if x.firm >= after { cut } else { 0.0 });
+        }
+        if x.hp <= 0.0 {
+            return;
+        }
+        let (id, kind, pos) = (x.id, x.kind, x.pos);
+        if x.unit {
+            if dmg <= 0.0 {
+                return;
+            }
+            dmg = maxf(1.0, dmg - k.armor - x.aura_armor - 0.0);
+            if dmg < INF {
+                if let Some((soak, time, every)) = k.barrier {
+                    if x.ward_cd <= 0.0 {
+                        x.ward = soak * x.power;
+                        x.ward_t = time;
+                        x.ward_cd = every;
+                        tell!(self, "barrier", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos));
                     }
                 }
-                if !land.open(p.floor()) || land.clearance(p, body) < body {
-                    break;
-                }
-                pts.push(p);
-                if seen.iter().all(|&s| closest_on(posts[s].0, p, aim).distance_to(posts[s].0) > posts[s].1 - 0.02) {
-                    let far = pts.len() as f64 * R::STRIDE + p.distance_to(aim);
-                    if far < least {
-                        least = far;
-                        best = pts;
+                let x = &mut self.all[i];
+                if x.ward_t > 0.0 {
+                    let held = minf(x.ward, dmg);
+                    x.ward -= held;
+                    dmg -= held;
+                    if x.ward <= 0.0 {
+                        x.ward_t = 0.0;
                     }
-                    break;
+                    if dmg <= 0.0 {
+                        return;
+                    }
+                }
+            }
+            let x = &mut self.all[i];
+            if x.max_bark > 0.0 {
+                x.bark_t = 0.0;
+                let soak = minf(x.bark, dmg);
+                x.bark -= soak;
+                dmg -= soak;
+                if dmg <= 0.0 {
+                    return;
                 }
             }
         }
-        best
+        let x = &mut self.all[i];
+        x.hp -= dmg;
+        if x.hp > 0.0 {
+            return;
+        }
+        let power = x.power * (1.0 + 0.0);
+        tell!(self, "down", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos));
+        if !self.all[i].unit {
+            return;
+        }
+        if let Some(e) = &k.death {
+            let mut z = Zone::new(if e.kind == "napalm" { Does::Burn } else { Does::Blast }, &e.kind, pos, e.radius, e.time);
+            z.dps = e.dps * power;
+            z.dmg = e.dmg * power;
+            z.edge = (e.dmg, e.bonus);
+            z.low = k.grounded();
+            self.add_zone(z);
+            self.all[i].raised |= k.burst;
+        }
+    }
+
+    pub fn afflict(&mut self, j: usize, chill: Option<(f64, f64)>, stun: f64) {
+        let b = &mut self.shades[j];
+        if let Some((slow, time)) = chill {
+            b.slow = maxf(if b.slow_t > 0.0 { b.slow } else { 0.0 }, slow);
+            b.slow_t = maxf(b.slow_t, time);
+        }
+        if stun > 0.0 {
+            b.stun = maxf(b.stun, stun);
+        }
+    }
+
+    pub fn expose(&mut self, j: usize, more: f64, time: f64) {
+        let b = &mut self.shades[j];
+        let left = maxf(0.0, b.expose_t.unwrap_or(0.0));
+        if left > 0.0 && b.expose > more {
+            return;
+        }
+        b.expose_t = Some(if left > 0.0 && b.expose == more { maxf(left, time) } else { time });
+        b.expose = more;
+    }
+
+    /// Throws one of theirs to `to`, or as near as there is floor on the way.
+    pub fn fling(&mut self, c: &Ctx, j: usize, to: V2) {
+        if !c.other.all[j].unit {
+            return;
+        }
+        let from = self.shades[j].pos;
+        for i in 0..12 {
+            let p = to.lerp(from, i as f64 / 12.0);
+            if c.land.open(p.floor()) {
+                self.shades[j].pos = p;
+                break;
+            }
+        }
+        let b = &mut self.shades[j];
+        b.was = b.pos;
+        b.target = NONE;
+        tell!(self, "fling", "id" => Val::Id(self.foe_id(j)), "kind" => Val::Kind(self.shades[j].kind), "pos" => Val::At(from), "to" => Val::At(self.shades[j].pos));
     }
 
     // --- bodies ---
@@ -956,16 +654,28 @@ impl Side {
         out
     }
 
+    /// A burster on its way slips between its friends.
+    fn rolling(&self, d: &Data, i: usize) -> bool {
+        self.all[i].dash > 0.0 && self.stats(d, i).burst
+    }
+
+    pub fn untouched(&self, d: &Data, i: usize) -> bool {
+        let k = self.stats(d, i);
+        k.under || k.mingle
+    }
+
     pub fn collide(&mut self, d: &Data, land: &Land) {
         let front = self.span(d);
         let mut s = std::mem::take(&mut self.s);
         for v in [&mut s.rad, &mut s.push, &mut s.cross, &mut s.cap] {
             v.clear();
         }
+        s.refs.clear();
         s.pos.clear();
         s.side.clear();
         s.doze.clear();
         s.sent.clear();
+        s.rolls.clear();
         s.left_out.clear();
         let mut gone = 0;
         for &i in &self.bugs {
@@ -976,34 +686,61 @@ impl Side {
                 continue;
             }
             s.left_out.push(gone);
+            s.refs.push(i);
             s.pos.push(b.pos);
             s.rad.push(k.r as f32);
-            s.push.push(1.0);
-            s.side.push(if k.air { 3 } else { 0 });
+            s.push.push(if b.stasis.unwrap_or(0.0) > 0.0 { 0.0 } else { 1.0 });
+            s.side.push(if b.lifted() {
+                4
+            } else if k.air {
+                3
+            } else {
+                0
+            });
             s.doze.push(true);
             s.cross.push(if b.biting { 0.0 } else { 1.0 });
             s.sent.push(0);
+            s.rolls.push(false);
             s.cap.push((k.speed * DT * R::PUSH_SPEED) as f32);
         }
         let foes = s.pos.len();
-        for &i in &self.units {
+        for &i in self.units.iter().chain(&self.turrets) {
             let u = &self.all[i];
             let k = &d.kinds[u.kind];
-            let idle = u.order == Order::Stop;
             s.left_out.push(gone);
+            s.refs.push(i);
             s.pos.push(u.pos);
             s.rad.push(k.r as f32);
-            s.push.push(u.push as f32);
-            s.side.push(if k.air { 3 } else { 1 });
             s.doze.push(false);
-            s.cross.push(if u.walking { 1.0 } else { 0.0 });
-            s.sent.push(if idle == u.walking {
+            if !u.unit {
+                s.push.push(0.0);
+                s.side.push(2);
+                s.cross.push(0.0);
+                s.sent.push(0);
+                s.rolls.push(false);
+                s.cap.push(0.0);
+                continue;
+            }
+            let (idle, hold) = (u.order == Order::Stop, u.order == Order::Hold);
+            s.push.push((u.push * if k.champion { 0.4 } else { 1.0 }) as f32);
+            s.side.push(if u.air {
+                3
+            } else if self.untouched(d, i) {
+                4
+            } else if self.stats(d, i).stride {
+                5
+            } else {
+                1
+            });
+            s.cross.push(if u.walking && !hold { 1.0 } else { 0.0 });
+            s.sent.push(if hold || u.shift > 0.0 || k.speed <= 0.0 || idle == u.walking {
                 0
             } else if idle {
                 2
             } else {
                 1
             });
+            s.rolls.push(self.rolling(d, i));
             s.cap.push((k.speed * DT * R::PUSH_SPEED) as f32);
         }
         let n = s.pos.len();
@@ -1028,6 +765,9 @@ impl Side {
         s.moved.resize(n, ZERO);
         for i in 0..n {
             let si = s.side[i];
+            if si == 4 {
+                continue;
+            }
             let by_far = s.span[i];
             let (cx, cy) = (s.cell[i] % wide, s.cell[i] / wide);
             let pi = s.pos[i];
@@ -1049,7 +789,7 @@ impl Side {
                             continue;
                         }
                         let sj = s.side[j];
-                        if si != sj && (si >= 3 || sj >= 3) {
+                        if sj == 4 || si != sj && (si >= 3 || sj >= 3) || si == 1 && sj == 1 && s.rolls[i] != s.rolls[j] {
                             continue;
                         }
                         let len = len2.sqrt();
@@ -1074,7 +814,7 @@ impl Side {
                         } else if s.sent[i] + s.sent[j] == 3 && si == sj {
                             let by = if s.sent[i] == 1 { i } else { j };
                             let rest = if by == i { j } else { i };
-                            let mut way = V2::from_angle(self.all[self.units[by - foes]].aim).orthogonal();
+                            let mut way = V2::from_angle(self.all[s.refs[by]].aim).orthogonal();
                             if way.dot(s.pos[rest] - s.pos[by]) < 0.0 {
                                 way = -way;
                             }
@@ -1093,11 +833,17 @@ impl Side {
             }
         }
         for i in foes..n {
-            let u = &mut self.all[self.units[i - foes]];
+            let side = s.side[i];
+            if side == 2 || side == 4 {
+                continue;
+            }
+            let u = &mut self.all[s.refs[i]];
             let cap = s.cap[i] as f64;
             let to = s.pos[i] + s.moved[i].limit_length(cap);
-            if s.side[i] == 3 {
-                u.pos = to;
+            if side == 3 || side == 5 {
+                if side == 3 || u.walking || land.open(to.floor()) {
+                    u.pos = to;
+                }
                 continue;
             }
             let r = s.rad[i] as f64;
@@ -1114,9 +860,17 @@ impl Side {
     }
 
     pub fn keep_in_rooms(&mut self, d: &Data, land: &Land) {
-        for &i in &self.units {
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            let strides = self.stats(d, i).stride;
             let u = &mut self.all[i];
-            if d.kinds[u.kind].air {
+            if u.air {
+                continue;
+            }
+            if strides {
+                if land.open(u.pos.floor()) {
+                    u.last = u.pos;
+                }
                 continue;
             }
             u.pos = land.clamp_to_room(u.pos, 0.02);
@@ -1131,7 +885,7 @@ impl Side {
     pub fn solid(&mut self, d: &Data, land: &Land) {
         let mut s = std::mem::take(&mut self.s);
         let cells = (land.w * land.h) as usize;
-        let most = self.units.len() + self.bugs.len();
+        let most = self.units.len() + self.turrets.len() + self.bugs.len();
         s.at.clear();
         s.wide.clear();
         s.mine.clear();
@@ -1145,8 +899,8 @@ impl Side {
         for &i in &self.units {
             let u = &self.all[i];
             let k = &d.kinds[u.kind];
-            if k.air {
-                s.mine.push(NONE);
+            if u.air || self.untouched(d, i) || self.stats(d, i).stride {
+                s.mine.push(-1);
                 continue;
             }
             let n = s.at.len();
@@ -1158,11 +912,19 @@ impl Side {
                 s.stop.put(place(u.pos), n);
             }
         }
+        let others = s.at.len(); // from here on nobody of ours who walks
+        for &i in &self.turrets {
+            let r = d.kinds[self.all[i].kind].r;
+            widest = maxf(widest, r);
+            s.at.push(self.all[i].pos);
+            s.wide.push(r);
+            s.stop.put(place(self.all[i].pos), s.at.len() - 1);
+        }
         let front = self.span(d) + v2(-R::ASIDE, R::ASIDE);
         for &i in &self.bugs {
             let b = &self.shades[i];
             let k = &d.kinds[b.kind];
-            if k.air {
+            if k.air || b.lifted() {
                 continue;
             }
             widest = maxf(widest, k.r);
@@ -1175,14 +937,30 @@ impl Side {
             s.stop.put(place(b.pos), n);
             s.foes.put(place(b.pos), n);
         }
+        let mut rolls = false;
         for n in 0..self.units.len() {
-            let u = &mut self.all[self.units[n]];
+            let i = self.units[n];
             let me = s.mine[n];
-            if me < 0 || u.pos == u.was {
+            if me < 0 || self.all[i].pos == self.all[i].was {
                 continue;
             }
+            let roll = self.rolling(d, i);
+            if roll && !rolls {
+                rolls = true;
+                s.ahead.clear(cells, most);
+                for k in others..s.at.len() {
+                    s.ahead.put(place(s.at[k]), k);
+                }
+            }
+            let u = &mut self.all[i];
             let k = &d.kinds[u.kind];
-            let grid = if u.walking { &s.stop } else { &s.foes };
+            let grid = if roll {
+                &s.ahead
+            } else if u.walking {
+                &s.stop
+            } else {
+                &s.foes
+            };
             clear_of(land, u, k, grid, &s.at, &s.wide, me as usize, widest, &mut s.spots);
             if !land.open(u.pos.floor()) {
                 u.pos = u.was;
@@ -1194,80 +972,116 @@ impl Side {
 
     // --- the end of a tick ---
 
-    pub fn reap(&mut self) {
+    pub fn reap(&mut self, d: &Data, land: &Land) {
+        let down: Vec<usize> = self.units.iter().copied().filter(|&i| self.all[i].hp <= 0.0).collect();
+        for b in &mut self.shades {
+            b.known = false;
+        }
         let shades = &mut self.shades;
+        let seen = self.bugs.len();
         self.bugs.retain(|&i| {
             shades[i].known = shades[i].hp > 0.0;
             shades[i].known
         });
-        let all = &self.all;
-        self.units.retain(|&i| all[i].hp > 0.0);
+        self.kills += (seen - self.bugs.len()) as i64;
+        self.units.retain(|&i| self.all[i].hp > 0.0);
+        let before = self.turrets.len();
+        for n in 0..before {
+            let t = &self.all[self.turrets[n]];
+            if t.hp <= 0.0 && d.kinds[t.kind].name != "stone" {
+                let (kind, pos, expired) = (t.kind, t.pos, t.life <= 0.0);
+                tell!(self, "gone", "kind" => Val::Kind(kind), "pos" => Val::At(pos), "expired" => Val::Flag(expired));
+            }
+        }
+        self.turrets.retain(|&i| self.all[i].hp > 0.0);
+        for x in &mut self.all {
+            x.there = false;
+        }
+        for &i in self.units.iter().chain(&self.turrets) {
+            self.all[i].there = true;
+        }
+        if self.turrets.len() < before {
+            tell!(self, "broke");
+        }
+        for i in down {
+            self.fell(d, land, i);
+        }
+    }
+
+    /// Knacks.fell: what a machine of the Stoker's leaves where it fell, once.
+    fn fell(&mut self, d: &Data, land: &Land, i: usize) {
+        let Some(e) = &self.who.husks else { return };
+        let u = &self.all[i];
+        let k = &d.kinds[u.kind];
+        if !d.houses.contains_key(&k.name) || u.expires.is_some() || u.relit || e.light.is_some_and(|l| l != k.light) {
+            return;
+        }
+        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, t: e.time });
     }
 
     pub fn forget(&mut self, other: &Side) {
         for (i, b) in self.shades.iter_mut().enumerate() {
-            b.known = b.known && other.all[i].hp > 0.0;
+            if b.exists && !other.all[i].there {
+                b.exists = false;
+                b.known = false;
+            }
         }
     }
 
-    /// Whether nobody with a weapon is left. It is looked at once a tick, when somebody first asks.
-    pub fn routed(&mut self) -> bool {
-        if self.routed.0 != self.tick {
-            self.routed = (self.tick, !self.stands());
-        }
-        self.routed.1
+    /// _all: everything that is left, supports, guns and stones too.
+    fn left<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
+        self.units.iter().chain(&self.turrets).map(|&i| &self.all[i]).filter(|x| x.hp > 0.0)
     }
 
-    /// Whether anybody here can hurt anything the other side has left.
-    pub fn can_harm(&self, d: &Data, other: &mut Side) -> bool {
-        let there: Vec<bool> = other.units.iter().map(|&i| &other.all[i]).filter(|x| x.hp > 0.0).map(|x| d.kinds[x.kind].air).collect();
-        self.units.iter().any(|&i| {
-            let k = &d.kinds[self.all[i].kind];
-            other.routed() && !there.is_empty() || there.iter().any(|&air| k.can_hit(air))
-        })
-    }
-
-    /// Whether anybody is left. All who are ported have a weapon.
+    /// Whether anything is left.
     pub fn stands(&self) -> bool {
-        self.units.iter().any(|&i| self.all[i].hp > 0.0)
+        !self.husks.is_empty() || self.left().next().is_some()
     }
 
-    /// The part of the army's health that is left.
+    /// How much health all that is left has, as a part of what the army began with.
     pub fn share(&self) -> f64 {
         if self.whole > 0.0 {
-            self.units.iter().map(|&i| self.all[i].hp).filter(|&hp| hp > 0.0).fold(0.0, |sum, hp| sum + hp) / self.whole
+            self.left().fold(0.0, |sum, x| sum + x.hp) / self.whole
         } else {
             0.0
         }
     }
-}
 
-impl Unit {
-    /// _next_order with nothing queued: standing idle where it is.
-    fn rest(&mut self) {
-        self.stuck = 0.0;
-        self.best = INF;
-        self.since = 0.0;
-        self.order = Order::Stop;
-        self.order_at = self.pos;
-        self.round = None;
+    /// The same of the units it came with only: what the clock goes by.
+    pub fn army_share(&self) -> f64 {
+        if self.whole > 0.0 {
+            self.left().fold(0.0, |sum, x| sum + if x.unit && x.expires.is_none() { x.hp } else { 0.0 }) / self.whole
+        } else {
+            0.0
+        }
+    }
+
+    /// Whether anybody here can hurt anything the other side has left.
+    pub fn can_harm(&self, d: &Data, other: &mut Side) -> bool {
+        let there: Vec<bool> = other.left().map(|x| x.unit && x.air).collect();
+        !self.husks.is_empty()
+            || self.units.iter().any(|&i| {
+                if !d.kinds[self.all[i].kind].hurts {
+                    return false;
+                }
+                let k = self.stats(d, i);
+                !k.armed() || other.routed(d) && !there.is_empty() || there.iter().any(|&air| k.can_hit(air))
+            })
+            || self.turrets.iter().any(|&i| d.kinds[self.all[i].kind].name == "autogun")
     }
 }
 
-fn windup(k: &Kind) -> f64 {
-    match k.role {
+/// D.WINDUP
+pub fn windup(role: Role) -> f64 {
+    match role {
         Role::Melee => R::WINDUP_MELEE,
-        Role::Ranged => R::WINDUP_RANGED,
+        Role::Lob => R::WINDUP_LOB,
+        _ => R::WINDUP_RANGED,
     }
-}
-
-/// How much `b` is to be feared by `u`: everybody here is armed, so whoever can hit it.
-fn danger(u: &Kind, b: &Kind) -> i32 {
-    2 * b.can_hit(u.air) as i32
 }
 
 /// Where the circles `a` and `b` cross, the crossing nearer `p`.
-fn crossing_point(a: (V2, f64), b: (V2, f64), p: V2) -> V2 {
+pub fn crossing_point(a: (V2, f64), b: (V2, f64), p: V2) -> V2 {
     let d = b.0 - a.0;
     let len = maxf(d.length(), 0.001);
     let along = (len * len + a.1 * a.1 - b.1 * b.1) / (2.0 * len);
@@ -1283,7 +1097,7 @@ fn crossing_point(a: (V2, f64), b: (V2, f64), p: V2) -> V2 {
 
 /// Moves `x` out of the solid bodies in `grid`, or back to where it began the tick if that fails and it was better off there.
 #[allow(clippy::too_many_arguments)]
-fn clear_of(land: &Land, x: &mut Unit, k: &Kind, grid: &Chains, at: &[V2], wide: &[f64], own: usize, widest: f64, spots: &mut Vec<(V2, f64)>) {
+fn clear_of(land: &Land, x: &mut Body, k: &Kind, grid: &Chains, at: &[V2], wide: &[f64], own: usize, widest: f64, spots: &mut Vec<(V2, f64)>) {
     let r = k.r;
     let me = x.pos;
     let (mx, my) = (me.x as f64, me.y as f64);

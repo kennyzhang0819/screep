@@ -14,13 +14,14 @@ pub fn answer(d: &Data, job: &Value) -> Result<Value, String> {
     if job["do"] != "fight" {
         return Err(format!("only fights are ported, not {}", job["do"]));
     }
-    let seed = job["seed"].as_f64().unwrap_or(1.0) as i64 as u64;
+    // Beyond these a number in JSON is no longer the one that was meant.
+    let seed = job["seed"].as_f64().filter(|s| s.abs() <= 9007199254740992.0).ok_or("a fight without a seed")? as i64 as u64;
     play(d, &Town::read(d, &job["a"])?, &Town::read(d, &job["b"])?, seed)
 }
 
 pub fn play(d: &Data, left: &Town, right: &Town, seed: u64) -> Result<Value, String> {
     let mut c = Clash::open(d, left, right, seed);
-    let came = c.sides.each_ref().map(|s| s.all.len());
+    let mut came = [vec![], vec![]]; // whoever was ever there at the end of a tick, by place
     let mut looks = vec![];
     let mut prints = 0;
     let hash = |prints: i64, print: i64| {
@@ -31,6 +32,12 @@ pub fn play(d: &Data, left: &Town, right: &Town, seed: u64) -> Result<Value, Str
     };
     while !c.decided {
         c.step(d);
+        for (s, came) in c.sides.iter().zip(&mut came) {
+            came.resize(s.all.len(), false);
+            for &i in &s.units {
+                came[i] |= s.all[i].expires.is_none();
+            }
+        }
         if c.tick % LOOK == 0 && !c.decided {
             looks.push(look(&c));
             prints = hash(prints, c.print_of());
@@ -40,7 +47,7 @@ pub fn play(d: &Data, left: &Town, right: &Town, seed: u64) -> Result<Value, Str
         return Err(why.into());
     }
     looks.push(look(&c));
-    Ok(json!({"r": c.result, "t": tidy(c.tick as f64 / R::TICK_HZ as f64, 0.1, 1), "looks": looks, "came": came,
+    Ok(json!({"r": c.result, "t": tidy(c.tick as f64 / R::TICK_HZ as f64, 0.1, 1), "looks": looks, "came": came.map(|all| all.into_iter().filter(|x| *x).count()),
         "left": c.sides.each_ref().map(|s| kinds(d, s)), "print": hash(prints, c.print_of())}))
 }
 
@@ -51,7 +58,7 @@ fn tidy(v: f64, step: f64, digits: usize) -> f64 {
 
 fn kinds(d: &Data, s: &Side) -> Value {
     let mut out = Map::new();
-    for &i in &s.units {
+    for &i in s.units.iter().filter(|&&i| s.all[i].hp > 0.0 && s.all[i].expires.is_none()) {
         let n = out.entry(d.kinds[s.all[i].kind].name.clone()).or_insert(json!(0));
         *n = json!(n.as_i64().unwrap() + 1);
     }
@@ -60,6 +67,6 @@ fn kinds(d: &Data, s: &Side) -> Value {
 
 fn look(c: &Clash) -> Value {
     let part = |s: &Side| tidy(s.share(), 0.0001, 4);
-    let n = |s: &Side| if s.stands() { s.units.len().max(1) } else { 0 };
+    let n = |s: &Side| if s.stands() { s.units.iter().filter(|&&i| s.all[i].hp > 0.0 && s.all[i].expires.is_none()).count().max(1) } else { 0 };
     json!([part(&c.sides[0]), n(&c.sides[0]), part(&c.sides[1]), n(&c.sides[1])])
 }

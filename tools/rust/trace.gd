@@ -20,7 +20,7 @@ func _initialize() -> void:
 	quit(1 if ears.heard > 0 else 0)
 
 
-## In the order of FIELDS and HEAD in rust/sim/src/trace.rs.
+## In the order of HEAD, BODY and so on in rust/sim/src/trace.rs.
 static func trace(job: Dictionary) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	var c := Clash.new()
@@ -29,10 +29,33 @@ static func trace(job: Dictionary) -> PackedFloat64Array:
 		c.step()
 		for s: RefCounted in c.sides:
 			s.events.clear()
-			out.append_array([s.units.size(), s.shots.size(), int(s.marching), (s.rng.state >> 32) & 0xffffffff])
-			for u: Dictionary in s.units:
-				var b: Dictionary = s.rival.shades[u.id]
-				out.append_array([u.id, u.pos.x, u.pos.y, u.hp, u.bark, u.cd, u.wind, u.aim, u.face, u.target, int(u.walking), u.push, u.still, u.stuck,
-					int(u.order.type == "attack_move"), u.order.at.x, u.order.at.y, u.lock, b.slow, b.slow_t])
+			write(s, out)
 	out.append(1e9 + c.result)
 	return out
+
+
+static func write(s: RefCounted, out: PackedFloat64Array) -> void:
+	out.append_array([s.units.size(), s.turrets.size(), s.shots.size(), s.zones.size(), s.husks.size(), int(s.marching), (s.rng.state >> 32) & 0xffffffff, s.rng.state & 0xffffffff])
+	for u: Dictionary in s.units:
+		var b: Dictionary = s.rival.shades.get(u.id, {})
+		var o: Dictionary = u.order
+		out.append_array([u.id, kind(u.kind), u.pos.x, u.pos.y, u.last.x, u.last.y, u.hp, u.max_hp, u.bark, u.cd, u.ab, u.energy, u.wind, u.aim, u.face, int(u.firing), u.target,
+			int(u.walking), int(u.air), u.push, u.still, u.stuck, ["stop", "attack_move", "move", "hold", "attack"].find(o.type), o.at.x, o.at.y, o.target, u.lock, u.beam, u.heat, u.shift, int(u.moded), u.stim, u.dash, u.veil, u.ward, u.ward_t,
+			u.lay_cd, u.aura_dmg, u.aura_armor, u.aura_speed, u.aura_heal, u.get("expires", -1.0), u.get("holding", -1), minf(u.left, 1e9), b.get("stun", 0.0), b.get("slow", 0.0), b.get("slow_t", 0.0), b.get("lift", 0.0), b.get("pin", 0.0),
+			b.get("stasis", 0.0), b.get("expose", 0.0), b.get("expose_t", 0.0), b.get("sear", 0.0), u.get("sore", -1), u.max_bark, u.bark_t, u.locked, u.was.x, u.was.y, u.energy])
+	for t: Dictionary in s.turrets:
+		out.append_array([t.id, kind(t.kind), t.pos.x, t.pos.y, t.hp, t.aim, t.cd, t.life])
+	for x: Dictionary in s.shots:
+		out.append_array([kind(x.kind), x.pos.x, x.pos.y, x.from.x, x.from.y, x.to.x, x.to.y, x.target, x.dmg, x.t, x.flight, x.splash, x.get("bounce", 0)])
+	for z: Dictionary in s.zones:
+		out.append_array([z.pos.x, z.pos.y, z.radius, z.t])
+	for h: Dictionary in s.husks:
+		out.append_array([h.pos.x, h.pos.y, h.face, h.t])
+
+
+## A kind as a number: the sum of its letters.
+static func kind(name: String) -> int:
+	var sum := 0
+	for ch in name.to_ascii_buffer():
+		sum = (sum * 31 + ch) % 1000003
+	return sum

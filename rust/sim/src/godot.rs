@@ -79,6 +79,69 @@ impl Hash {
     }
 }
 
+/// Array.sort_custom: introsort, which leaves equals in an order of its own.
+pub fn sort_custom<T: Copy>(list: &mut [T], less: &impl Fn(&T, &T) -> bool) {
+    fn rough<T: Copy>(v: &mut [T], mut last: usize, first: usize, mut depth: usize, less: &impl Fn(&T, &T) -> bool) {
+        while last - first > 16 {
+            assert!(depth > 0, "a list that would need a heap sort"); // none of ours is so far from sorted
+            depth -= 1;
+            let (a, b, c) = (first, first + (last - first) / 2, last - 1);
+            let mut pivot = if less(&v[a], &v[b]) {
+                if less(&v[b], &v[c]) {
+                    b
+                } else if less(&v[a], &v[c]) {
+                    c
+                } else {
+                    a
+                }
+            } else if less(&v[a], &v[c]) {
+                a
+            } else if less(&v[b], &v[c]) {
+                c
+            } else {
+                b
+            };
+            let (mut lo, mut hi) = (first, last);
+            let start = pivot; // the scans stop at the place it had, wherever it goes
+            let cut = loop {
+                while lo != start && less(&v[lo], &v[pivot]) {
+                    lo += 1;
+                }
+                hi -= 1;
+                while hi != start && less(&v[pivot], &v[hi]) {
+                    hi -= 1;
+                }
+                if lo >= hi {
+                    break lo;
+                }
+                if pivot == lo {
+                    pivot = hi;
+                } else if pivot == hi {
+                    pivot = lo;
+                }
+                v.swap(lo, hi);
+                lo += 1;
+            };
+            rough(v, last, cut, depth, less);
+            last = cut;
+        }
+    }
+    if list.is_empty() {
+        return;
+    }
+    rough(list, list.len(), 0, 2 * list.len().ilog2() as usize, less);
+    // What is left is nearly in order, and an insertion sort leaves equals as they are.
+    for i in 1..list.len() {
+        let v = list[i];
+        let mut j = i;
+        while j > 0 && less(&v, &list[j - 1]) {
+            list[j] = list[j - 1];
+            j -= 1;
+        }
+        list[j] = v;
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Point {
     from: u32,

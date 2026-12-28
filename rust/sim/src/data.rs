@@ -10,46 +10,238 @@ pub type Dict = Map<String, Value>;
 pub enum Role {
     Melee,
     Ranged,
+    Lob,
+    Cone,
+    Beam,
+    Heal,
 }
 
-/// What a unit fights with. Only the numbers the rules here use.
+#[derive(Clone, Debug)]
+pub struct Charge {
+    pub range: f64,
+    pub speed: f64,
+    pub cd: f64,
+    pub stun: Option<(f64, f64)>, // seconds, radius
+}
+
+/// What a body leaves where it falls: burning ground, or a blast.
+#[derive(Clone, Debug)]
+pub struct Death {
+    pub kind: String,
+    pub radius: f64,
+    pub dps: f64,
+    pub dmg: f64,
+    pub bonus: (f64, f64),
+    pub time: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Aura {
+    pub radius: f64,
+    pub dmg: f64,
+    pub rate: f64,
+    pub armor: f64,
+    pub charge: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Den {
+    pub radius: f64,
+    pub speed: f64,
+    pub heal: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Drones {
+    pub n: usize,
+    pub dmg: f64,
+    pub rate: f64,
+    pub rebuild: f64,
+    pub reach: f64,
+    pub speed: f64,
+    pub life: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Toss {
+    pub every: f64,
+    pub range: f64,
+    pub radius: f64,
+    pub dmg: f64,
+    pub push: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Consume {
+    pub below: f64,
+    pub hp: f64,
+    pub energy: f64,
+    pub every: f64,
+    pub reach: f64,
+}
+
+/// Young that others send out: whose, how many, how often, for how long.
+#[derive(Clone, Debug)]
+pub struct Brood {
+    pub name: String,
+    pub kind: usize, // set once all are read
+    pub n: i64,
+    pub every: f64,
+    pub life: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Mode {
+    pub time: f64,
+    pub walks: bool,
+    pub circle: Option<(f64, f64)>, // reach, radius
+    pub kind: usize,                // what one is in it, set once all are read
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Spell {
+    Stim,
+    Mend,
+    Yamato,
+    Quake,
+    Hop,
+    Rampart,
+    Storm,
+    Shade,
+    Align,
+    Nuke,
+    Build,
+    Cloak,
+    Fungus,
+    Changeling,
+    NovaBall,
+    Lift,
+    Stasis,
+    Barrage,
+    Abduct,
+    Nova,
+    Timewarp,
+}
+
+/// An ability. Which numbers mean anything depends on the spell; the others are 0.
+#[derive(Clone, Debug)]
+pub struct Ability {
+    pub spell: Spell,
+    pub name: String,
+    pub auto: bool,
+    pub aim: bool,
+    pub cd: f64,
+    pub energy: f64,
+    pub reach: Option<f64>,
+    pub range: Option<f64>,
+    pub radius: f64,
+    pub time: f64,
+    pub dmg: f64,
+    pub cost: f64,
+    pub rate: f64,
+    pub speed: f64,
+    pub heal: f64,
+    pub charge: f64,
+    pub stun: f64,
+    pub hp: f64,
+    pub len: f64,
+    pub more: f64,
+    pub fuse: f64,
+    pub life: f64,
+    pub max: i64,
+    pub drain: f64,
+    pub arm: f64,
+    pub slow: f64,
+    pub young: Option<Brood>,
+}
+
+/// What a unit fights with, as it stands or in its mode. Only the numbers the rules here use.
 #[derive(Clone, Debug)]
 pub struct Kind {
     pub name: String,
+    pub pack: String,
     pub light: bool,
+    pub champion: bool,
     pub role: Role,
     pub air: bool,
     pub ground_only: bool,
+    pub carry: bool,
     pub hp: f64,
     pub dmg: f64,
     pub rate: f64,
     pub range: f64,
+    pub min: f64,
     pub speed: f64,
     pub r: f64,
     pub bark: f64,
-    pub armor: f64,
-    pub regen: Option<f64>,
-    pub mobile: bool,
-    pub lock: Option<(f64, f64)>,
-    pub chill: Option<(f64, f64)>,
     pub bonus: (f64, f64), // against light and heavy
     pub line: Option<f64>,
     pub multi: usize,
     pub bounce: i64,
+    pub splash: f64,
+    pub cleave: Option<f64>,
+    pub sweep: Option<(f64, f64)>, // half, width
+    pub double: bool,
+    pub circle: Option<f64>, // it fires only into one, this wide
+    pub armor: f64,
+    pub regen: Option<f64>,
+    pub regen_cap: f64,
+    pub mobile: bool,
+    pub lock: Option<(f64, f64)>,
+    pub chill: Option<(f64, f64)>,
+    pub death: Option<Death>,
+    pub burst: bool,
+    pub charge: Option<Charge>,
+    pub hidden: bool,
+    pub under: bool,
+    pub bared: bool,
+    pub mingle: bool,
+    pub stride: bool,
+    pub den: Option<Den>,
+    pub aura: Option<Aura>,
+    pub sting: Option<(f64, f64, f64)>, // dmg, rate, range
+    pub sight: Option<(f64, f64)>,      // radius, more
+    pub barrier: Option<(f64, f64, f64)>, // soak, time, every
+    pub ramp: Option<(f64, f64)>,
+    pub toss: Option<Toss>,
+    pub rest_regen: Option<(f64, f64)>,
+    pub salvo: usize,
+    pub corrupt: Option<(f64, f64)>,
+    pub spawn: Option<Brood>,
+    pub sow: Option<Brood>, // n is the most there may be
+    pub consume: Option<Consume>,
+    pub drones: Option<Drones>,
+    pub canopy: Option<f64>,
+    pub ability: Option<Ability>,
+    pub mode: Option<Mode>,
+    /// D.UNITS of the kind it is a mode of, or itself.
+    pub plain: usize,
+    pub fights: bool, // Auto.fights
+    pub hurts: bool,  // ClashSide.hurts
+}
+
+/// D.edge, for whatever has a damage and a bonus.
+pub fn edge(dmg: f64, bonus: (f64, f64), light: bool) -> f64 {
+    let more = if light { bonus.0 } else { bonus.1 };
+    if more > 0.0 && dmg > 0.0 {
+        1.0 + more / dmg
+    } else {
+        1.0
+    }
 }
 
 impl Kind {
-    pub fn can_hit(&self, air: bool) -> bool {
-        !air || !self.ground_only && (self.role != Role::Melee || self.air)
+    pub fn armed(&self) -> bool {
+        self.dmg > 0.0 && self.role != Role::Heal && !self.carry
     }
-    /// D.edge
+    pub fn can_hit(&self, air: bool) -> bool {
+        self.armed() && (!air || !self.ground_only && (self.role != Role::Melee || self.air))
+    }
+    pub fn grounded(&self) -> bool {
+        self.ground_only || self.armed() && !self.can_hit(true)
+    }
     pub fn edge(&self, light: bool) -> f64 {
-        let more = if light { self.bonus.0 } else { self.bonus.1 };
-        if more > 0.0 && self.dmg > 0.0 {
-            1.0 + more / self.dmg
-        } else {
-            1.0
-        }
+        edge(self.dmg, self.bonus, light)
     }
 }
 
@@ -62,9 +254,20 @@ pub struct House {
 #[derive(Clone, Debug)]
 pub struct Who {
     pub plots: usize,
+    pub merge: i64, // houses of a level that make one of the next
     pub line: Option<f64>,
     pub digs: bool,
     pub brood: Option<(f64, f64)>, // units, hp
+    pub dig_in: Option<(f64, f64)>, // after, cut
+    pub husks: Option<Husks>,
+}
+
+/// What the fallen of a commander leave, to get up again.
+#[derive(Clone, Debug)]
+pub struct Husks {
+    pub time: f64,
+    pub hp: f64,
+    pub light: Option<bool>,
 }
 
 pub struct Data {
@@ -75,13 +278,15 @@ pub struct Data {
     pub size: (i32, i32),
     pub ground: Vec<bool>,
     pub line: i64,
+    pub core: (f64, f64),
+    pub gather: (f64, f64),
 }
 
 /// Of no matter to a fight.
-const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb"];
+const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb", "hatch"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
 /// Rules of the shop, over before a fight begins.
-const WHO_SHOP: &[&str] = &["steals", "repeats", "free_rolls", "merge", "rewards", "hoard"];
+const WHO_SHOP: &[&str] = &["steals", "repeats", "free_rolls", "rewards", "hoard"];
 
 const PACKS: &str = "data/squad/packs/";
 
@@ -151,11 +356,98 @@ impl<'a> Reader<'a> {
     }
 }
 
+fn bonus_of(d: &mut Reader) -> Result<(f64, f64), String> {
+    let Some(mut b) = d.part("bonus", "bonus.")? else { return Ok((0.0, 0.0)) };
+    let out = (b.num("light", 0.0)?, b.num("heavy", 0.0)?);
+    b.done(&[])?;
+    Ok(out)
+}
+
+fn young(name: Option<&Value>, n: f64, every: f64, life: f64) -> Result<Brood, String> {
+    let name = name.and_then(Value::as_str).ok_or("young of nobody")?.to_string();
+    Ok(Brood { name, kind: 0, n: n as i64, every, life })
+}
+
+fn ability_of(mut a: Reader) -> Result<Ability, String> {
+    let name = a.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+    // The numbers each one needs; a missing one would be a mistake in the scripts as well.
+    let (spell, must): (Spell, &[&str]) = match name.as_str() {
+        "stim" => (Spell::Stim, &["cd", "radius", "time", "cost", "rate", "speed"]),
+        "mend" => (Spell::Mend, &["cd", "radius", "heal"]),
+        "yamato" => (Spell::Yamato, &["cd", "reach", "charge", "dmg", "energy"]),
+        "quake" => (Spell::Quake, &["cd", "radius", "stun", "dmg"]),
+        "nova" => (Spell::Nova, &["cd", "radius", "stun", "dmg"]),
+        "hop" => (Spell::Hop, &["cd", "range"]),
+        "rampart" => (Spell::Rampart, &["cd", "reach", "time", "hp", "len"]),
+        "storm" => (Spell::Storm, &["cd", "reach", "radius", "dmg", "time"]),
+        "shade" => (Spell::Shade, &["cd"]),
+        "align" => (Spell::Align, &["cd", "time", "more"]),
+        "nuke" => (Spell::Nuke, &["cd", "reach", "radius", "dmg", "fuse"]),
+        "build" => (Spell::Build, &["cd", "life"]),
+        "cloak" => (Spell::Cloak, &["cd", "drain"]),
+        "fungus" => (Spell::Fungus, &["cd", "reach", "radius", "dmg", "time"]),
+        "changeling" => (Spell::Changeling, &["cd", "life"]),
+        "nova_ball" => (Spell::NovaBall, &["cd", "reach", "radius", "dmg", "speed"]),
+        "lift" => (Spell::Lift, &["cd", "reach", "time", "drain"]),
+        "stasis" => (Spell::Stasis, &["cd", "reach", "radius", "time", "arm", "max"]),
+        "barrage" => (Spell::Barrage, &["cd", "reach", "radius", "dmg"]),
+        "abduct" => (Spell::Abduct, &["cd", "reach"]),
+        "timewarp" => (Spell::Timewarp, &["cd", "reach", "radius", "slow", "time"]),
+        x => return Err(format!("ability {x}")),
+    };
+    if let Some(k) = must.iter().find(|k| !a.d.contains_key(**k)) {
+        return Err(format!("{name} without {k}"));
+    }
+    let auto = a.flag("auto")?;
+    // Those that go off by themselves are the only ones the passives know how to use, and the other way round.
+    if auto != matches!(spell, Spell::Stim | Spell::Mend | Spell::Quake) {
+        return Err(format!("{name} that goes off otherwise"));
+    }
+    if spell == Spell::Build && a.get("turret").and_then(Value::as_str) != Some("autogun") {
+        return Err("a turret that is no autogun".into());
+    }
+    let out = Ability {
+        spell,
+        auto,
+        aim: a.flag("aim")? || spell == Spell::Hop,
+        cd: a.num("cd", 0.0)?,
+        energy: a.num("energy", 0.0)?,
+        reach: a.maybe("reach")?,
+        range: a.maybe("range")?,
+        radius: a.num("radius", 2.0)?,
+        time: a.num("time", 0.0)?,
+        dmg: a.num("dmg", 0.0)?,
+        cost: a.num("cost", 0.0)?,
+        rate: a.num("rate", 0.0)?,
+        speed: a.num("speed", 0.0)?,
+        heal: a.num("heal", 0.0)?,
+        charge: a.num("charge", 0.0)?,
+        stun: a.num("stun", 0.0)?,
+        hp: a.num("hp", 0.0)?,
+        len: a.num("len", 0.0)?,
+        more: a.num("more", 0.0)?,
+        fuse: a.num("fuse", 0.35)?,
+        life: a.num("life", 0.0)?,
+        max: a.num("max", if spell == Spell::Build { 1e9 } else { 0.0 })? as i64,
+        drain: a.num("drain", 0.0)?,
+        arm: a.num("arm", 0.0)?,
+        slow: a.num("slow", 0.0)?,
+        young: if spell == Spell::Changeling { Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?) } else { None },
+        name,
+    };
+    a.done(&[])?;
+    Ok(out)
+}
+
 fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
     let mut d = Reader::new(s, "");
     let role = match d.get("role").and_then(Value::as_str) {
         Some("melee") => Role::Melee,
         Some("ranged") => Role::Ranged,
+        Some("lob") => Role::Lob,
+        Some("cone") => Role::Cone,
+        Some("beam") => Role::Beam,
+        Some("heal") => Role::Heal,
         x => return Err(format!("role {}", x.unwrap_or("none"))),
     };
     let ground_only = match d.get("hits").map(Value::as_str) {
@@ -163,69 +455,278 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         Some(Some("ground")) => true,
         _ => return Err("hits".into()),
     };
-    let light = match d.get("weight").map_or(Some("light"), Value::as_str) {
+    let light = match d.get("weight").and_then(Value::as_str) {
         Some("light") => true,
         Some("heavy") => false,
         _ => return Err("weight".into()),
     };
-    let mut bonus = (0.0, 0.0);
-    if let Some(mut b) = d.part("bonus", "bonus.")? {
-        bonus = (b.num("light", 0.0)?, b.num("heavy", 0.0)?);
-        b.done(&[])?;
-    }
     let mut k = Kind {
         name: name.into(),
+        pack: s.get("pack").and_then(Value::as_str).unwrap_or("").into(),
+        champion: s.contains_key("tier") && !s.contains_key("from"),
         light,
         role,
         ground_only,
-        bonus,
+        bonus: bonus_of(&mut d)?,
         air: d.flag("air")?,
+        carry: d.maybe("carry")?.is_some(),
         hp: d.must("hp")?,
         dmg: d.must("dmg")?,
         rate: d.must("rate")?,
         range: d.must("range")?,
+        min: d.num("min", 0.0)?,
         speed: d.must("speed")?,
         r: d.must("r")?,
         bark: d.num("bark", 0.0)?,
         line: d.maybe("line")?,
         multi: d.num("multi", 1.0)? as usize,
         bounce: d.num("bounce", 0.0)? as i64,
+        splash: d.num("splash", 0.0)?,
+        cleave: d.maybe("cleave")?,
+        double: d.flag("double")?,
+        sweep: None,
+        circle: None,
         armor: 0.0,
         regen: None,
+        regen_cap: 1.0,
         mobile: false,
         lock: None,
         chill: None,
+        death: None,
+        burst: false,
+        charge: None,
+        hidden: false,
+        under: false,
+        bared: false,
+        mingle: false,
+        stride: false,
+        den: None,
+        aura: None,
+        sting: None,
+        sight: None,
+        barrier: None,
+        ramp: None,
+        toss: None,
+        rest_regen: None,
+        salvo: 0,
+        corrupt: None,
+        spawn: None,
+        sow: None,
+        consume: None,
+        drones: None,
+        canopy: None,
+        ability: None,
+        mode: None,
+        plain: 0,
+        fights: false,
+        hurts: false,
     };
+    if let Some(mut x) = d.part("sweep", "sweep.")? {
+        k.sweep = Some((x.must("half")?, x.must("width")?));
+        x.done(&[])?;
+    }
+    if let Some(mut x) = d.part("circle", "circle.")? {
+        k.circle = Some(x.must("radius")?);
+        x.done(&[])?;
+    }
+    if let Some(a) = d.part("ability", "ability.")? {
+        k.ability = Some(ability_of(a)?);
+    }
+    if let Some(mut m) = d.part("mode", "mode.")? {
+        let circle = match m.part("circle", "mode.circle.")? {
+            Some(mut c) => {
+                let got = (c.must("reach")?, c.must("radius")?);
+                c.done(&[])?;
+                Some(got)
+            }
+            None => None,
+        };
+        k.mode = Some(Mode { time: m.must("time")?, walks: m.flag("walks")?, circle, kind: 0 });
+        m.get("set");
+        m.done(LOOKS)?;
+    }
     if let Some(mut p) = d.part("passive", "passive.")? {
         k.armor = p.num("armor", 0.0)?;
         k.regen = p.maybe("regen")?;
+        k.regen_cap = p.num("regen_cap", 1.0)?;
         k.mobile = p.flag("mobile")?;
-        if let Some(mut l) = p.part("lock", "lock.")? {
-            k.lock = Some((l.must("step")?, l.must("max")?));
-            l.done(&[])?;
+        k.burst = p.flag("burst")?;
+        k.hidden = p.flag("hidden")?;
+        k.under = p.flag("under")?;
+        k.bared = p.flag("bared")?;
+        k.mingle = p.flag("mingle")?;
+        k.stride = p.flag("stride")?;
+        k.salvo = p.num("salvo", 0.0)? as usize;
+        let mut pair = |of: &'static str, a: &'static str, b: &'static str| -> Result<Option<(f64, f64)>, String> {
+            let Some(mut x) = p.part(of, of)? else { return Ok(None) };
+            let got = (x.must(a)?, x.must(b)?);
+            x.done(&[])?;
+            Ok(Some(got))
+        };
+        k.lock = pair("lock", "step", "max")?;
+        k.chill = pair("chill", "slow", "time")?;
+        k.sight = pair("sight", "radius", "more")?;
+        k.ramp = pair("ramp", "step", "max")?;
+        k.rest_regen = pair("rest_regen", "hp", "after")?;
+        k.corrupt = pair("corrupt", "more", "time")?;
+        if let Some(mut x) = p.part("death", "death.")? {
+            let kind = x.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
+            if !["napalm", "puffer", "charge"].contains(&kind.as_str()) {
+                return Err(format!("a death of {kind}"));
+            }
+            k.death = Some(Death { kind, radius: x.must("radius")?, dps: x.num("dps", 0.0)?, dmg: x.num("dmg", 0.0)?, bonus: bonus_of(&mut x)?, time: x.must("time")? });
+            x.done(&[])?;
         }
-        if let Some(mut c) = p.part("chill", "chill.")? {
-            k.chill = Some((c.must("slow")?, c.must("time")?));
-            c.done(&[])?;
+        if let Some(mut x) = p.part("charge", "charge.")? {
+            let stun = x.maybe("stun")?;
+            k.charge = Some(Charge { range: x.must("range")?, speed: x.must("speed")?, cd: x.must("cd")?, stun: stun.map(|s| Ok::<_, String>((s, x.must("radius")?))).transpose()? });
+            x.done(&[])?;
         }
+        if let Some(mut x) = p.part("den", "den.")? {
+            k.den = Some(Den { radius: x.must("radius")?, speed: x.num("speed", 0.0)?, heal: x.num("heal", 0.0)? });
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("aura", "aura.")? {
+            k.aura = Some(Aura { radius: x.must("radius")?, dmg: x.num("dmg", 0.0)?, rate: x.num("rate", 0.0)?, armor: x.num("armor", 0.0)?, charge: x.num("charge", 0.0)? });
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("sting", "sting.")? {
+            k.sting = Some((x.must("dmg")?, x.must("rate")?, x.must("range")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("barrier", "barrier.")? {
+            k.barrier = Some((x.must("soak")?, x.must("time")?, x.must("every")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("toss", "toss.")? {
+            k.toss = Some(Toss { every: x.must("every")?, range: x.must("range")?, radius: x.must("radius")?, dmg: x.must("dmg")?, push: x.must("push")? });
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("consume", "consume.")? {
+            k.consume = Some(Consume { below: x.must("below")?, hp: x.must("hp")?, energy: x.must("energy")?, every: x.must("every")?, reach: x.must("reach")? });
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("drones", "drones.")? {
+            k.drones = Some(Drones { n: x.must("n")? as usize, dmg: x.must("dmg")?, rate: x.must("rate")?, rebuild: x.must("rebuild")?, reach: x.must("reach")?, speed: x.must("speed")?, life: x.must("life")? });
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("canopy", "canopy.")? {
+            k.canopy = Some(x.must("radius")?);
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("spawn", "spawn.")? {
+            k.spawn = Some(young(x.get("kind"), x.must("n")?, x.must("every")?, x.must("life")?)?);
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("sow", "sow.")? {
+            k.sow = Some(young(x.get("kind"), x.must("max")?, 0.0, x.must("life")?)?);
+            x.done(&[])?;
+        }
+        p.get("warp"); // where a roll of the squad run lands: of no matter here
         p.done(&[])?;
     }
     d.done(LOOKS)?;
-    if k.dmg <= 0.0 || k.rate <= 0.0 || k.speed <= 0.0 {
-        return Err("no weapon, or no legs".into());
+    if k.speed <= 0.0 {
+        return Err("no legs".into());
     }
     Ok(k)
 }
 
 fn who_of(c: &Dict) -> Result<Who, String> {
     let mut d = Reader::new(c, "");
-    let mut w = Who { plots: d.num("plots", R::COLS * R::ROWS)? as usize, line: d.maybe("line")?, digs: d.flag("digs")?, brood: None };
+    let mut w = Who { merge: d.num("merge", R::MERGE)? as i64, plots: d.num("plots", R::COLS * R::ROWS)? as usize, line: d.maybe("line")?, digs: d.get("digs").is_some(), brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("units")?, b.must("hp")?));
         b.done(&[])?;
     }
+    if let Some(mut b) = d.part("dig_in", "dig_in.")? {
+        w.dig_in = Some((b.must("after")?, b.must("cut")?));
+        b.done(&[])?;
+    }
+    if let Some(mut b) = d.part("husks", "husks.")? {
+        let light = match b.get("weight").map(Value::as_str) {
+            None => None,
+            Some(Some("light")) => Some(true),
+            Some(Some("heavy")) => Some(false),
+            _ => return Err("husks.weight".into()),
+        };
+        w.husks = Some(Husks { time: b.must("time")?, hp: b.must("hp")?, light });
+        b.done(&[])?;
+    }
     d.done(&[WHO_LOOKS, WHO_SHOP].concat())?;
     Ok(w)
+}
+
+/// Every kind that is known through and through, those in their modes after them, and by name where it is or why it is not.
+fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<usize, String>>) {
+    let mut names: Vec<&String> = all.keys().collect();
+    names.sort();
+    // A kind, and what it is in its mode.
+    let read = |n: &str| -> Result<(Kind, Option<Kind>), String> {
+        let s = &all[n];
+        let k = kind_of(n, s)?;
+        let there = match s.get("mode") {
+            None => None,
+            Some(m) => {
+                let mut both = merge(s, dict(m.get("set").ok_or("a mode without anything set")?, "mode.set")?);
+                both.shift_remove("mode");
+                Some(kind_of(n, &both).map_err(|e| format!("in its mode: {e}"))?)
+            }
+        };
+        Ok((k, there))
+    };
+    let mut got: HashMap<&str, Result<(Kind, Option<Kind>), String>> = names.iter().map(|n| (n.as_str(), read(n))).collect();
+    // Whoever sends out young that are not known is not known either.
+    loop {
+        let bad = names.iter().find_map(|n| {
+            let (k, there) = got[n.as_str()].as_ref().ok()?;
+            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow, &k.ability.as_ref().and_then(|a| a.young.clone())].map(|y| y.as_ref().map(|y| y.name.clone())));
+            let y = young.flatten().find(|y| !matches!(got.get(y.as_str()), Some(Ok(_))))?;
+            Some((n.as_str(), format!("its young, {y}")))
+        });
+        match bad {
+            Some((n, why)) => got.insert(n, Err(why)),
+            None => break,
+        };
+    }
+    let (mut kinds, mut by_name) = (vec![], HashMap::new());
+    for n in &names {
+        let at = got.remove(n.as_str()).unwrap().map(|(mut k, there)| {
+            let i = kinds.len();
+            k.plain = i;
+            k.fights = k.armed() || k.role != Role::Heal && there.as_ref().is_some_and(Kind::armed);
+            k.hurts = k.fights || k.ability.as_ref().is_some_and(|a| a.spell == Spell::Build || all[n.as_str()]["ability"].get("dmg").is_some()) || k.drones.is_some() || k.spawn.is_some() || k.sting.is_some();
+            if let Some(mut t) = there {
+                (t.plain, t.fights, t.hurts) = (i, k.fights, k.hurts);
+                k.mode.as_mut().unwrap().kind = i + 1;
+                t.mode = k.mode.clone();
+                kinds.push(k);
+                kinds.push(t);
+            } else {
+                kinds.push(k);
+            }
+            i
+        });
+        by_name.insert(n.to_string(), at);
+    }
+    // What a side sets down, as the other has it in D.BUGS (M.enlist).
+    for (n, r) in [("autogun", 0.45), ("stone", 0.32)] {
+        let bare: Dict = serde_json::from_str(r#"{"role": "ranged", "weight": "heavy", "hp": 1, "dmg": 0, "rate": 1, "range": 0, "speed": 1}"#).unwrap();
+        let mut s = bare.clone();
+        s.insert("r".into(), r.into());
+        let mut k = kind_of(n, &s).unwrap();
+        k.speed = 0.0;
+        k.plain = kinds.len();
+        by_name.insert(n.into(), Ok(k.plain));
+        kinds.push(k);
+    }
+    for i in 0..kinds.len() {
+        let place = |y: &mut Brood| y.kind = *by_name[&y.name].as_ref().unwrap();
+        let k = &mut kinds[i];
+        k.spawn.iter_mut().chain(k.sow.iter_mut()).for_each(place);
+        k.ability.iter_mut().filter_map(|a| a.young.as_mut()).for_each(place);
+    }
+    (kinds, by_name)
 }
 
 impl Data {
@@ -281,16 +782,7 @@ impl Data {
             s.insert("pack".into(), pack.into());
             all.insert(kind, s);
         }
-        let (mut kinds, mut by_name) = (vec![], HashMap::new());
-        let mut names: Vec<&String> = all.keys().collect();
-        names.sort();
-        for n in names {
-            let got = kind_of(n, &all[n]).map(|k| {
-                kinds.push(k);
-                kinds.len() - 1
-            });
-            by_name.insert(n.clone(), got);
-        }
+        let (kinds, by_name) = kinds_of(&all);
         let mut houses = HashMap::new();
         for (k, h) in dict(&json("data/rounds/houses.json")?, "houses")? {
             let pack = all.get(k).and_then(|s| s["pack"].as_str()).ok_or_else(|| format!("house of nobody: {k}"))?.to_string();
@@ -309,8 +801,14 @@ impl Data {
         if ground.is_empty() || ground.len() != (size.0 * size.1) as usize {
             return Err("the arena's ground is not as big as its size".into());
         }
-        let line = json("data/missions/arena.json")?["line"].as_f64().ok_or("the arena has no line")? as i64;
-        Ok(Data { kinds, by_name, houses, whos, size, ground, line })
+        let plan = json("data/missions/arena.json")?;
+        if plan["map"] != "arena" {
+            return Err("the arena has another map".into());
+        }
+        let line = plan["line"].as_f64().ok_or("the arena has no line")? as i64;
+        let place = |k: &str| Some((plan["home"][k][0].as_f64()?, plan["home"][k][1].as_f64()?));
+        let (core, gather) = place("core").zip(place("gather")).ok_or("the arena has no home")?;
+        Ok(Data { kinds, by_name, houses, whos, size, ground, line, core, gather })
     }
 
     pub fn kind(&self, name: &str) -> Result<usize, String> {
@@ -342,6 +840,7 @@ pub struct Post {
     pub kind: String, // whose house it is
     pub makes: usize,
     pub level: i64,
+    pub parts: i64, // houses of a level merged in it
 }
 
 pub struct Town {
@@ -377,7 +876,11 @@ impl Town {
             if !(1.0..=R::LEVELS).contains(&level) {
                 return Err(format!("a house of level {level}"));
             }
-            houses.push(Post { plot: plot as usize, makes: data.kind(kind)?, kind: kind.into(), level: level as i64 });
+            let parts = h.get("parts").map_or(Some(1.0), Value::as_f64).ok_or("the parts of a house are no number")?.trunc();
+            if parts < 1.0 || parts >= if level < R::LEVELS { who.merge as f64 } else { 2.0 } {
+                return Err(format!("{parts} houses in one of level {level}"));
+            }
+            houses.push(Post { plot: plot as usize, makes: data.kind(kind)?, kind: kind.into(), level: level as i64, parts: parts as i64 });
         }
         houses.sort_by_key(|h| h.plot);
         Ok(Town { who, houses })
