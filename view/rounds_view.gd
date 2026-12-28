@@ -15,7 +15,7 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const FACTION := {"humans": Color("8fa3bd"), "beasts": Color("d98a4f"), "plants": Color("77b566")}
 const LOOK := 1.6 # seconds whoever is left is seen before the result
-const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "few": "{n} needed to merge"}
+const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full", "few": "{n} needed to merge"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -329,6 +329,8 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	if had.has("slot"):
 		if to >= 0:
 			var why := run.bar_buy(had.slot, to)
+			if why == "taken" and run.free_plots().is_empty():
+				why = "full"
 			if run.buy(had.slot, to):
 				rebuild()
 			else:

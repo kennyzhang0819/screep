@@ -768,6 +768,28 @@ func check_view() -> void:
 		await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 3 - i).get_center(), true, false)
 		await click_at(spot.call(den[mini(i, 1)]), false, true)
 	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "wolf" and not v.run.houses.has(den[0]), "the third gift of a kind, dropped on the second, merges them")
+	# On a full board the shop can still be dragged from; nothing takes it.
+	var town_was: Dictionary = v.run.houses.duplicate(true)
+	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
+	for i in 16:
+		v.run.houses[i] = {"kind": full[i % 8], "makes": full[i % 8], "level": 1, "paid": 3}
+	v.run.shop[0] = {"kind": "bulb", "price": R.PRICE}
+	v.run.copper = 50
+	v.rebuild()
+	await frames(2)
+	expect(v.run.bar_buy(0) == "full" and v.hud.takes(0), "on a full board a slot still looks as if it can be taken")
+	await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
+	var drag := InputEventMouseMotion.new()
+	drag.position = root.get_final_transform() * spot.call(5)
+	root.push_input(drag)
+	expect(v.dragging() and range(16).all(func(i: int) -> bool: return not v.fits(i)), "and is dragged, but fits nowhere")
+	await click_at(spot.call(5), false, true)
+	expect(v.run.copper == 50 and v.run.houses.size() == 16 and v.run.shop[0].kind == "bulb", "so nothing is bought")
+	v.run.copper = 0
+	expect(not v.hud.takes(0), "without the copper it does not")
+	v.run.houses = town_was
+	v.rebuild()
+	await frames(2)
 	await tap_action(v, "r_ready")
 	expect(v.phase == "fight" and not v.foe.is_empty(), "Ready brings somebody to fight")
 	expect(Towns._read(Towns.path).size() == 1, "and keeps our town for others")

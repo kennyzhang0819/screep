@@ -8,7 +8,8 @@ const M := preload("res://sim/mission_defs.gd")
 const VERSION := 10 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
-const FIGHT := 45.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
+const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
+const CLEARING := 45.0 # seconds the clock stands still at most while a side with nobody armed left is cleared away
 const LAND := "arena"
 
 const COLS := 4 # of plots, the last one is the front of the formation

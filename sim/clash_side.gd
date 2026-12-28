@@ -119,7 +119,7 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 			sight = maxf(sight, s.get("passive", {}).get("charge", {}).get("range", 0.0) + s.r + 0.6)
 	var best: Dictionary = foe
 	var near_by := INF
-	var able := [D.can_hit(s, false), D.can_hit(s, true)]
+	var able := [D.can_hit(s, false), D.can_hit(s, true) or D.armed(s) and rival.routed()]
 	for b: Dictionary in near(u.pos, sight):
 		if not able[int(D.BUGS[b.kind].get("air", false))] or s.role == "melee" and b.get("lift", 0.0) > 0.0:
 			continue
@@ -177,7 +177,8 @@ func stands() -> bool:
 	return not husks.is_empty() or not _all().is_empty()
 
 
-## Whether nobody with a weapon is left. Then those who hide are seen from everywhere, so that a fight comes to its end.
+## Whether nobody with a weapon is left. Then those who hide are seen from everywhere and those who fly can be hit by all, so
+## that a fight comes to its end.
 func routed() -> bool:
 	if _routed_at != tick:
 		_routed_at = tick
@@ -191,6 +192,10 @@ var _routed := false
 
 func _spots(x: Dictionary) -> bool:
 	return rival.routed() or super(x)
+
+
+func _low(list: Array) -> Array:
+	return list if rival.routed() else super(list)
 
 
 static var _hurts := {} # kind -> hurts
@@ -211,6 +216,11 @@ func share() -> float:
 	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + x.hp, 0.0) / whole if whole > 0.0 else 0.0
 
 
+## The same of the units it came with only: what the clock goes by, or whoever sets down the most walls would win.
+func army_share() -> float:
+	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + (x.hp if x.has("rank") and not x.has("expires") else 0.0), 0.0) / whole if whole > 0.0 else 0.0
+
+
 func _all() -> Array:
 	var all := units + turrets + away.map(func(a: Dictionary) -> Dictionary: return a.get("unit", {}))
 	return all.filter(func(x: Dictionary) -> bool: return x.get("hp", 0.0) > 0.0)
@@ -223,7 +233,7 @@ func can_harm(other: RefCounted) -> bool:
 		if not hurts(u.kind):
 			return false
 		var s := ustats(u)
-		return not D.armed(s) or there.any(func(air: bool) -> bool: return D.can_hit(s, air))) or turrets.any(func(t: Dictionary) -> bool: return D.TURRETS.get(t.kind, {}).get("dmg", 0.0) > 0.0)
+		return not D.armed(s) or other.routed() and not there.is_empty() or there.any(func(air: bool) -> bool: return D.can_hit(s, air))) or turrets.any(func(t: Dictionary) -> bool: return D.TURRETS.get(t.kind, {}).get("dmg", 0.0) > 0.0)
 
 
 ## Straight ahead to the middle at first, then whoever is nearest of those it can hit, or else of all.
@@ -234,7 +244,7 @@ func goal(u: Dictionary) -> Vector2:
 	var best := theirs()
 	var least := INF
 	for b: Dictionary in bugs:
-		var d: float = b.pos.distance_squared_to(u.pos) + (0.0 if D.can_hit(s, D.BUGS[b.kind].get("air", false)) else 1e6)
+		var d: float = b.pos.distance_squared_to(u.pos) + (0.0 if D.can_hit(s, D.BUGS[b.kind].get("air", false)) or rival.routed() else 1e6)
 		if d < least:
 			least = d
 			best = b.pos

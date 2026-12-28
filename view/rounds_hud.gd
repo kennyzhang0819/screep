@@ -204,6 +204,11 @@ func _buy_button(r: Rect2, label: String, cost: int, action: String, _key: Strin
 		v._hits.append([r, action])
 
 
+## Whether slot `i` looks as if it can be taken. On a full board it does: that nothing takes it there says to merge or sell.
+func takes(i: int) -> bool:
+	return v.run.bar_buy(i) in ["", "full"]
+
+
 ## A unit on offer in the colour of its faction, what it costs, and how many there are to merge with.
 func _draw_slot(r: Rect2, i: int) -> void:
 	var run = v.run
@@ -211,7 +216,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	if s.is_empty() or v.dragging() and v.carry.get("slot", -1) == i:
 		Ui.slot(v.ui, r, Ui.INK, Ui.CARD.darkened(0.2))
 		return
-	var can: bool = run.bar_buy(i) == ""
+	var can: bool = takes(i)
 	var hot: bool = v._hot(r) and can
 	var col: Color = v.FACTION[R.pack(s.kind)]
 	var gift: bool = i >= run.shop.size()

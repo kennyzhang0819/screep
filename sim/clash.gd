@@ -7,6 +7,7 @@ const ClashSide := preload("res://sim/clash_side.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
 var decided := false
+var _stopped := 0 # ticks the clock stood still
 var result := 0 # for the left side: 1 won, -1 lost, 0 a draw
 
 
@@ -33,7 +34,13 @@ func over() -> bool:
 
 
 func left() -> float:
-	return maxf(0.0, R.FIGHT - float(tick) / D.TICK_HZ)
+	return maxf(0.0, R.FIGHT - float(tick - _stopped) / D.TICK_HZ)
+
+
+## The clock stops while one side only has to be cleared away, for so long at most.
+func _count() -> void:
+	if sides[0].routed() != sides[1].routed() and _stopped < R.CLEARING * D.TICK_HZ:
+		_stopped += 1
 
 
 ## The middle means nothing here.
@@ -42,11 +49,12 @@ func _hold() -> void:
 
 
 func _judge() -> void:
+	_count()
 	var stands: Array = sides.map(func(s: ClashSide) -> bool: return s.stands())
 	if not stands[0] or not stands[1]:
 		result = int(stands[0]) - int(stands[1])
 	elif left() <= 0.0 or tick % D.TICK_HZ == 0 and not sides[0].can_harm(sides[1]) and not sides[1].can_harm(sides[0]):
-		result = int(signf(sides[0].share() - sides[1].share()))
+		result = int(signf(sides[0].army_share() - sides[1].army_share()))
 	else:
 		return
 	decided = true
