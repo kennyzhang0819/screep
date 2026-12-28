@@ -45,7 +45,7 @@ Asked on 2026-12-28, with a full board of round 10 (111 units, a Canopy Ark, man
 | Before the five tiers (b096a83) | 25.3 | 37.1 | 25.6 | 10.0 |
 | With them (a739df0) | 25.9 | 37.6 | 25.9 | 10.1 |
 | Now | 18.8 | 34.3 | 23.3 | 9.3 |
-| Now, the fight run by `rust/`, as in the game (docs/rust.md) | 1.5 | 34.3 | | |
+| Now, the fight run by `rust/`, as in the game (docs/rust.md) | 1.7 | 34.3 | | |
 
 - **It is the number of units, and drawing them more than the fight.** A frame without its ticks takes 34 ms with 200 alive, 23 with 95, 14 with 60. A frame that is late by a little waits for the next refresh, so on a 60 Hz screen it is 30 fps, and then 60 all at once. By the estimate of 2.2 that is once some 75 units are left as it was, 90 with the scripts, and some 130 with the library.
 - **The five tiers made nothing slower**: the same towns take the same time before and after. Auras `for` some kinds cost 0.2 ms, hiding the neighbours of an Ark 0.1. A shipped town of round 10 has 83 units (median), 82 before; the board above is one third over that.

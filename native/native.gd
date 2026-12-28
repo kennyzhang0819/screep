@@ -58,12 +58,15 @@ static func _load() -> String:
 	var at := library()
 	if at == "" or not FileAccess.file_exists(at):
 		return "There is no library for this system."
-	var name := FileAccess.get_md5(at)
+	var name: String = _made().get("md5", "")
+	if name != FileAccess.get_md5(at): # half a library would take the game with it
+		return "The library is not the one that was built: run tools/rust/build.py."
 	var here := HOME + name + "." + at.get_extension()
 	var note := HOME + name + ".gdextension"
-	if not FileAccess.file_exists(here) or not FileAccess.file_exists(note):
+	var there := func() -> bool: return FileAccess.file_exists(here) and FileAccess.get_md5(here) == name and FileAccess.file_exists(note)
+	if not there.call():
 		_copy(at, here, note)
-	if FileAccess.file_exists(here) and FileAccess.file_exists(note):
+	if there.call():
 		GDExtensionManager.load_extension(note)
 	return "" if ClassDB.class_exists("RustClash") else "The library does not load."
 
@@ -80,10 +83,7 @@ static func _copy(at: String, here: String, note: String) -> void:
 		return
 	f.store_buffer(FileAccess.get_file_as_bytes(at))
 	f.close()
-	if FileAccess.get_md5(half) == here.get_file().get_basename():
-		DirAccess.rename_absolute(half, here)
-	else:
-		DirAccess.remove_absolute(half)
+	DirAccess.rename_absolute(half, here)
 	f = FileAccess.open(note, FileAccess.WRITE)
 	if f != null:
 		f.store_string(HEAD + '%s = "%s"\n' % [{"Windows": "windows.x86_64", "macOS": "macos", "Linux": "linux.x86_64"}[OS.get_name()], here.get_file()])
@@ -98,9 +98,13 @@ static func _learn() -> String:
 
 ## Whether the library is for the rules in these texts. Comments do not count, nor do numbers that it reads each time.
 static func fits(texts: Dictionary) -> bool:
-	var built: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILT))
-	var made: Dictionary = built.get(library().get_file(), {}) if built is Dictionary else {}
-	return made.get("md5") == FileAccess.get_md5(library()) and made.get("scripts") == ClassDB.class_call_static("RustClash", "word", texts)
+	return _made().get("scripts", "") == ClassDB.class_call_static("RustClash", "word", texts)
+
+
+## What tools/rust/build.py has noted of the library of this system.
+static func _made() -> Dictionary:
+	var built: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILT)) if FileAccess.file_exists(BUILT) else null
+	return built.get(library().get_file(), {}) if built is Dictionary else {}
 
 
 ## Path -> text of all that the library reads and all that it has to have been built for.

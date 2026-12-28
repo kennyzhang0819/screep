@@ -3,7 +3,7 @@ extends "res://sim/clash.gd"
 ## says is written into the same dictionaries, so whoever reads a fight cannot tell. If it cannot, `why` says so and the scripts play the
 ## fight, or the rest of it. Whether the library may be asked at all is for native/native.gd to say.
 
-const ALIKE := 0.01 # how far off a unit may stand at the start: sines are not the same to the last bit everywhere
+const ALIKE := 0.01 # how far off a unit may stand at the start: not every processor rounds the last digit alike
 
 var why := "" # it is played by the scripts after all
 var core: RefCounted

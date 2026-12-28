@@ -32,6 +32,7 @@ func _initialize() -> void:
 		var ours: Dictionary = towns[int(opts.of) % towns.size()]
 		v.foe = towns[(int(opts.of) + 1) % towns.size()]
 		v.run.start(ours.who, 1)
+		v.run.houses = {}
 		for h: Dictionary in ours.houses:
 			v.run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1))}
 	v.phase = "fight"

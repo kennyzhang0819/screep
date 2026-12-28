@@ -280,12 +280,13 @@ func _alarm(_at: Vector2) -> void:
 ## In the admin panel: who plays the fights, the library or the scripts, and why the scripts. A click has them play the next one.
 func _draw_admin(at: Vector2) -> void:
 	super(at)
-	var why := Native.why_not()
-	if phase != "build":
-		why = Native.why_so(duel)
-	elif why == "" and Native.by_scripts:
+	var why := Native.why_so(duel) if phase != "build" else Native.why_not()
+	if phase == "build" and why == "" and Native.by_scripts:
 		why = Native.ASKED
-	var lines := Ui.lines_of(why, 200) if why != "" else []
+	var said := why
+	if phase != "build" and Native.why_not() == "" and Native.by_scripts != (why == Native.ASKED):
+		said = "The next one by %s." % ("the scripts" if Native.by_scripts else "the library")
+	var lines := Ui.lines_of(said, 200) if said != "" else []
 	var r := Rect2(at + Vector2(0, 86), Vector2(232, 40 + lines.size() * 18 + (6 if lines else 0)))
 	Ui.panel(ui, r)
 	_hits.append([r, "fights"])

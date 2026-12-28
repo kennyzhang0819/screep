@@ -88,7 +88,7 @@ godot --path . -s tools/rounds_perf.gd -- view [rust]           # how long a tic
 3. **The picture:** `tools/rust/shot.gd` with and without `scripts` gives the same PNG.
 4. **Another session's checks**, the first two with tools of its own (643 fights on open floor the same), then 112 fights about who is `routed`, 240 on its own lands with rock and 80 with other unit numbers. They found what came apart among rocks, data that was read otherwise, and gaps in the lock and in `check.py`, all closed since.
 
-**Not covered:** some ways out that random fights do not reach, as a body caught inside a rock; and machines that round otherwise. Sines and angles come from the system, as they do in Godot, so each kind of machine, and each version of its C library, needs a `check.py` of its own and has its own entry in `checked.json`.
+**Not covered:** some ways out that random fights do not reach, as a body caught inside a rock; and machines that round otherwise. Sines and angles come from the system, as they do in Godot, so each kind of machine, and each version of its C library, needs a `check.py` of its own and has its own entry in `checked.json`. In the game they come from Godot itself, so on Windows and Linux (x86_64) the library and the scripts agree to the last bit; that was tried on Linux, and with Godot for Windows under wine. On Apple's own chips Godot may round some of its vector sums once less, so there the same towns can fight a little differently by the scripts, and `tests/rust_check.gd` may say so. Nobody has tried a Mac yet: the admin panel tells whether the library plays.
 
 ## Code
 
