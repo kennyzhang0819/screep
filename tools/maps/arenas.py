@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FX = os.path.join(ROOT, "art", "rich", "fx")
 N = 16
-W, H = 54, 19  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
+W, H = 56, 27  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
 FRONT = 24  # tiles from either end to the front of that side's plots, where its line is: EDGE + COLS * PLOT in sim/rounds_defs.gd
 PAD = 16  # and of surroundings on every side
 # What is far from the land repeats, picture and all beyond it alike, so that one goes over into the other.
