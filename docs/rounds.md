@@ -36,7 +36,7 @@ The towns that ship have 19 units in round 1, 68 in round 5 and 90 late in a run
 
 `might` goes through `rank_power` (`sim/squad.gd`), so it also counts for what a unit heals, shields and casts. Regeneration, armor, stuns and slows are not scaled: kinds that live on them need a lower `might` (Snapper). Changing `units` means setting `might` anew: let the kind fight a few others beside the same small army, before and after.
 
-A fight of 75 to 100 a side takes about 10 ms a tick, as much as a full match ([performance.md](performance.md)). Go no higher without making that faster.
+A fight of 75 to 100 a side takes about 10 ms a tick, as much as a full match, and drawing it takes longer than that ([performance.md](performance.md)). Go no higher without making that faster.
 
 ## Bodies and targets
 
@@ -87,6 +87,7 @@ The same two towns and seed always give the same fight on one machine. Different
 | `view/towns.gd` | the pool on disk |
 | `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other |
 | `tools/rounds_shot.gd` | a picture of any screen |
+| `tools/rounds_perf.gd` | how long a tick and a frame of a late fight take |
 | `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute |
 | `tools/lab/` | the balance lab ([balance-lab.md](balance-lab.md)): who is too strong, how it is best played, how runs go, what a change would do; its reports are in [balance/](balance/) |
 
