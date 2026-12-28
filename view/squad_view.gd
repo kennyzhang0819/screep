@@ -1973,6 +1973,8 @@ func _draw_bars(air: bool) -> void:
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
+		if _tells():
+			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 else 3) * T))
 	for b: Dictionary in _bugs_shown():
 		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue
@@ -1982,6 +1984,15 @@ func _draw_bars(air: bool) -> void:
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
 			kits.mark_bug(self, b, top)
+
+
+## Whether the statuses of units are told by icons over their heads.
+func _tells() -> bool:
+	return false
+
+
+func _draw_statuses(_u: Dictionary, _foot: Vector2) -> void:
+	pass
 
 
 ## The colour of a bar of ours that is so full.
