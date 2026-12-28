@@ -60,6 +60,7 @@ func _initialize() -> void:
 		check_order()
 		check_block()
 		check_eyes()
+		check_auras()
 		check_surround()
 		check_targets()
 		check_carrier()
@@ -115,7 +116,7 @@ func unshelve() -> void:
 
 func check_data() -> void:
 	for k: String in R.HOUSES:
-		expect(D.UNITS.has(k) and R.HOUSES[k].tier in [1, 2, 3] and R.HOUSES[k].units > 0 and R.HOUSES[k].might > 0.0 and Rich.has(R.HOUSES[k].house), "%s has a tier, units and a house that is drawn" % k)
+		expect(D.UNITS.has(k) and R.HOUSES[k].tier in range(1, R.TIERS + 1) and R.HOUSES[k].units > 0 and R.HOUSES[k].might > 0.0 and Rich.has(R.HOUSES[k].house), "%s has a tier, units and a house that is drawn" % k)
 	# Whoever fights in StarCraft II's ladder game has his like in the shop (docs/units/parity.md).
 	for k: String in ["archer", "sapper", "raider", "marksman", "buggy", "flamer", "snapmine", "howitzer", "rover", "thunderer", "skyhawk", "ambulance", "bomber", "hacker", "chopper", "cruiser",
 			"wolf", "puffer", "snapper", "toad", "quillback", "croc", "nurse", "sporecap", "nest", "rhino", "bat", "blightwing", "moth", "mosquito", "gazer",
@@ -153,12 +154,11 @@ func check_shop() -> void:
 	expect(r.buy(0, 5) and r.copper == R.INCOME - price and r.houses.size() == 1 and r.shop[0].is_empty(), "a house costs its price and leaves its slot")
 	expect(not r.buy(0, 6), "an empty slot sells nothing")
 	r.copper = 0
-	expect(not r.buy(1, 6) and not r.reroll() and not r.advance(), "nothing without copper")
-	r.copper = 20
-	var was := r.tier_cost()
+	expect(not r.buy(1, 6) and not r.reroll(), "nothing without copper")
 	r.settle(0, {})
-	expect(r.tier_cost() == was - 1, "the next tier is a copper cheaper every round")
-	expect(r.advance() and r.tier == 2, "and is bought")
+	expect(r.tier == 1 and r.grown == 2, "a round brings the next tier nearer")
+	r.settle(0, {})
+	expect(r.tier == 2 and r.grown == 0, "and two bring it")
 	var seen := {}
 	for i in 40:
 		r.copper = 10
@@ -167,6 +167,21 @@ func check_shop() -> void:
 			seen[R.HOUSES[s.kind].tier] = true
 	expect(seen.has(2) and not seen.has(3), "then its houses turn up, and no higher ones")
 	expect(r.shop.all(func(s: Dictionary) -> bool: return s.price == R.PRICE), "at the same price")
+	# Scouts.
+	for n: Array in [[0, 9], [1, 7], [2, 5], [3, 5]]:
+		r = a_run()
+		for i in n[0]:
+			get_one(r, "watchpod" if i < 2 else "gazer", i)
+		var rounds := 1
+		while r.tier < R.TIERS:
+			r.settle(0, {})
+			rounds += 1
+		expect(rounds == n[1], "with %d scouts the last tier comes in round %d (%d)" % [n[0], n[1], rounds])
+	r = a_run()
+	get_one(r, "watchpod", 0)
+	get_one(r, "watchpod", 0)
+	expect(r.scouts() == 2 and r.growth() == 4, "two merged count as two")
+	expect(r.sell(0) and r.scouts() == 0, "and none once sold")
 	# Freezing.
 	r = a_run()
 	r.shop[2] = {"kind": "cruiser", "price": R.PRICE} # of a tier that cannot turn up by itself
@@ -229,8 +244,8 @@ func could_be(t: Dictionary) -> bool:
 	var who: Dictionary = R.COMMANDERS[t.who]
 	var free: bool = who.has("steals") or who.has("rewards")
 	var spent := 0
-	for n in range(2, int(t.tier) + 1):
-		spent += maxi(0, R.TIER_COST[n] - (int(t.round) - 1))
+	if int(t.tier) > mini(R.TIERS, 1 + (int(t.round) - 1) * (2 + R.SCOUTS) / R.TIER_STEP):
+		return false
 	for h: Dictionary in t.houses:
 		if R.HOUSES[h.kind].tier > t.tier and not free:
 			return false
@@ -596,6 +611,30 @@ func check_eyes() -> void:
 	expect(seen == [false, true], "a scout sees one who hides from five tiles, others do not (%s)" % [seen])
 
 
+## Whoever ends a build lifts those of its kind near it: not the others, not those far off, not itself, and two no more than one.
+func check_auras() -> void:
+	for x: Array in [["canopy_ark", "bat", "archer", "aura_rate"], ["nest", "wolf", "bear", "aura_rate"], ["elder_bloom", "bramble", "archer", "aura_dmg"], ["mammoth", "bear", "archer", "aura_cut"]]:
+		var got: Array = []
+		for n in [1, 2]:
+			var c := a_clash(a_town("marshal", [[8, x[0]], [9, x[1]], [10, x[2]], [0, x[1]]] + ([[4, x[0]]] if n == 2 else [])), a_town("marshal", [[12, "guard"]]), 0.0)
+			var s: RefCounted = c.sides[0]
+			for u: Dictionary in s.units:
+				s._set_down(u, Vector2(6.0 if u.plot == 0 else 18.0, 9.5))
+			s._passives()
+			got.append([x[1], x[2], x[0]].map(func(k: String) -> Array: return s.units.filter(func(u: Dictionary) -> bool: return u.kind == k).map(func(u: Dictionary) -> float: return u[x[3]])))
+		var much: float = D.stats(x[0]).passive.aura[x[3].trim_prefix("aura_")]
+		expect(got[0][0].count(much) == R.units(x[1], 1) and got[0][0].count(0.0) == R.units(x[1], 1) and got[0][1].max() == 0.0, "%s lifts a %s near it, and no %s (%s)" % [x[0], x[1], x[2], got[0]])
+		expect(got[1][0] == got[0][0], "two of %s no more than one" % x[0])
+	var hurt: Array = []
+	for cut in [0.0, 0.5]:
+		var c := a_clash(a_town("marshal", [[12, "wolf"]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var u: Dictionary = c.sides[0].units[0]
+		u.aura_cut = cut
+		c.sides[0]._hurt_squad(u, 20.0)
+		hurt.append(u.max_hp - u.hp)
+	expect(is_equal_approx(hurt[1], hurt[0] * 0.5), "who is guarded takes less damage (%s)" % [hurt])
+
+
 ## Storms on the same spot do not add up.
 func check_storms() -> void:
 	var lost: Array = []
@@ -761,6 +800,7 @@ func check_view() -> void:
 	await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 	await click_at(spot.call(5), false, true)
 	expect(v.run.houses.keys() == [5] and v.run.copper == purse - R.PRICE, "over a plot it is bought")
+	v.run.shop[1].kind = "wolf" if v.run.houses[5].kind != "wolf" else "guard" # two alike would merge
 	await click_at(v.hud.slot_rect(1, R.SHOP).get_center(), true, false)
 	await click_at(spot.call(5), false, true)
 	expect(v.run.houses.size() == 1 and v.run.copper == purse - R.PRICE, "over a taken one it is not")

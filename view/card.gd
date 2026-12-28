@@ -545,6 +545,8 @@ func on_unit(u: Dictionary) -> Array:
 		_boost(out, "Health", "health", sim.buffs.hp, 0.0)
 	if u.aura_armor > 0.0:
 		out.append(_fx("Armor", "+%s armor from an ally." % Words.num(u.aura_armor), 1, -1.0, "+" + Words.num(u.aura_armor)))
+	if u.aura_cut > 0.0:
+		out.append(_fx("Guarded", "-%s damage taken." % _pct(u.aura_cut), 1, -1.0, "-" + _pct(u.aura_cut)))
 	if u.aura_charge > 0.0:
 		out.append(_fx("Recharge", "+%s cooldown and energy recovery." % _pct(u.aura_charge), 1, -1.0, "+" + _pct(u.aura_charge)))
 	if s.role in ["ranged", "lob"] and D.armed(s) and sim.feature_at(u.pos) == "high":

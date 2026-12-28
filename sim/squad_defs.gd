@@ -337,6 +337,12 @@ static func _merge(base: Dictionary, over: Dictionary) -> Dictionary:
 	return out
 
 
+## Whether an aura for `whom` is for a kind: "air", "melee", a weight or a pack.
+static func is_for(whom: String, kind: String) -> bool:
+	var s := stats(kind)
+	return s.get("air", false) if whom == "air" else s.role == "melee" if whom == "melee" else whom in [s.get("weight", ""), s.get("pack", "")]
+
+
 ## A kind's stats; `moded` gives them with its mode (siege) switched on.
 static func stats(kind: String, moded := false) -> Dictionary:
 	if not moded:

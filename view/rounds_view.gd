@@ -2,7 +2,7 @@ extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
 ## the plots on our side of the land and their units stand on them, and the
 ## fight, which is a match nobody commands. Units can be selected in both, to read about them. `run` holds the run; whatever changes the town puts it up anew.
-## A house is bought by letting go of it over a plot, and by nothing else. Keys: R rerolls, T raises the tier, Enter or Space is Ready and Next, P pauses.
+## A house is bought by letting go of it over a plot, and by nothing else. Keys: R rerolls, Enter or Space is Ready and Next, P pauses.
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -14,7 +14,7 @@ const Arena := preload("res://view/arena.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
-const TIERS := {1: Color("a39b90"), 2: Color("5b9bf0"), 3: Color("b678f0")} # the colour of a house, by its tier
+const TIERS := {1: Color("a39b90"), 2: Color("6fb85a"), 3: Color("5b9bf0"), 4: Color("b678f0"), 5: Color("f08a3c")} # the colour of a house, by its tier
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -41,7 +41,7 @@ func _ready() -> void:
 	run = Rounds.new()
 	run.start(picked, run_seed)
 	super()
-	settings.keys = [["Freeze", "Right click"], ["Reroll", "R"], ["Raise tier", "T"], ["Ready", "Enter"]]
+	settings.keys = [["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"]]
 
 
 func _new_sim(game_seed: int) -> Squad:
@@ -219,10 +219,6 @@ func act(action: String) -> bool:
 			ok = phase == "build" and run.reroll()
 			if not ok:
 				hud.refuse("Not enough copper")
-		"r_tier":
-			ok = phase == "build" and run.advance()
-			if not ok:
-				hud.refuse("Not enough copper")
 		"r_ready":
 			_go()
 			return true
@@ -298,8 +294,6 @@ func _key(k: InputEventKey) -> void:
 	elif phase == "build":
 		if k.keycode == KEY_R:
 			act("r_reroll")
-		elif k.keycode == KEY_T:
-			act("r_tier")
 
 
 ## The plot under a point of the HUD, -1 for none.

@@ -41,7 +41,7 @@ static func write(s: RefCounted, out: PackedFloat64Array) -> void:
 		var o: Dictionary = u.order
 		out.append_array([u.id, kind(u.kind), u.pos.x, u.pos.y, u.last.x, u.last.y, u.hp, u.max_hp, u.bark, u.cd, u.ab, u.energy, u.wind, u.aim, u.face, int(u.firing), u.target,
 			int(u.walking), int(u.air), u.push, u.still, u.stuck, ["stop", "attack_move", "move", "hold", "attack"].find(o.type), o.at.x, o.at.y, o.target, u.lock, u.beam, u.heat, u.shift, int(u.moded), u.stim, u.dash, u.veil, u.ward, u.ward_t,
-			u.lay_cd, u.aura_dmg, u.aura_armor, u.aura_speed, u.aura_heal, u.get("expires", -1.0), u.get("holding", -1), minf(u.left, 1e9), b.get("stun", 0.0), b.get("slow", 0.0), b.get("slow_t", 0.0), b.get("lift", 0.0), b.get("pin", 0.0),
+			u.lay_cd, u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_cut, u.aura_speed, u.aura_heal, u.get("expires", -1.0), u.get("holding", -1), minf(u.left, 1e9), b.get("stun", 0.0), b.get("slow", 0.0), b.get("slow_t", 0.0), b.get("lift", 0.0), b.get("pin", 0.0),
 			b.get("stasis", 0.0), b.get("expose", 0.0), b.get("expose_t", 0.0), b.get("sear", 0.0), u.get("sore", -1), u.max_bark, u.bark_t, u.locked, u.was.x, u.was.y, u.energy])
 	for t: Dictionary in s.turrets:
 		out.append_array([t.id, kind(t.kind), t.pos.x, t.pos.y, t.hp, t.aim, t.cd, t.life])

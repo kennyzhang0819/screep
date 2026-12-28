@@ -97,6 +97,7 @@ pub struct Body {
     pub aura_dmg: f64,
     pub aura_rate: f64,
     pub aura_armor: f64,
+    pub aura_cut: f64,
     pub aura_charge: f64,
     pub aura_speed: f64,
     pub aura_heal: f64,

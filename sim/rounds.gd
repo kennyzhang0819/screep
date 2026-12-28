@@ -2,7 +2,7 @@ extends RefCounted
 ## A run of rounds against other players' towns: the shop, the grid of plots, merging, and the score. One round is a build phase
 ## without a clock, `ready`, which hands out the town as plain data, and a fight of two towns (sim/clash.gd) whose end
 ## goes to `settle`. No fight pays anything, so a town can be checked from what was bought alone. Deterministic: only `rng`.
-## Commands: buy, freeze, move, sell, reroll, advance, ready.
+## Commands: buy, freeze, move, sell, reroll, ready.
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -16,7 +16,7 @@ var losses := 0
 var endless := false # on after the victory
 var copper := 0
 var tier := 1 # houses of up to this tier are on offer
-var waited := 0 # rounds since the tier was bought
+var grown := 0 # towards the next tier, of R.TIER_STEP
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer until taken, whatever is rerolled
 var houses := {} # plot -> {kind, makes, level, parts, paid}: what stands there, and how many of its level are merged in it
@@ -111,17 +111,27 @@ func reroll() -> bool:
 	return true
 
 
-func tier_cost() -> int:
-	return maxi(0, R.TIER_COST[tier + 1] - waited) if R.TIER_COST.has(tier + 1) else -1
+## How many scouts there are that make the tiers rise faster: as many as were bought, merged or not.
+func scouts() -> int:
+	var n := 0
+	for h: Dictionary in houses.values():
+		if R.HOUSES[h.kind].get("scout", false):
+			n += h.parts * int(pow(R.merge(who), h.level - 1))
+	return mini(R.SCOUTS, n)
 
 
-func advance() -> bool:
-	if not _may() or tier_cost() < 0 or copper < tier_cost():
-		return false
-	copper -= tier_cost()
-	tier += 1
-	waited = 0
-	return true
+## What a round brings towards the next tier.
+func growth() -> int:
+	return 2 + scouts() if tier < R.TIERS else 0
+
+
+func _grow() -> void:
+	grown += growth()
+	while grown >= R.TIER_STEP and tier < R.TIERS:
+		grown -= R.TIER_STEP
+		tier += 1
+	if tier >= R.TIERS:
+		grown = 0
 
 
 ## Whether a command counts now.
@@ -209,7 +219,7 @@ func _fuse(plot: int, parts: int, paid: int) -> void:
 	h.parts = 1
 	events.append({"type": "merge", "plot": plot})
 	if who.has("rewards"):
-		var up := mini(R.TIER_COST.size() + 1, R.HOUSES[h.kind].tier + 1)
+		var up := mini(R.TIERS, R.HOUSES[h.kind].tier + 1)
 		var pool := R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].tier == up)
 		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], true))
 
@@ -282,7 +292,7 @@ func settle(result: int, against: Dictionary) -> void:
 
 func _next_round() -> void:
 	round += 1
-	waited += 1
+	_grow()
 	_open()
 
 

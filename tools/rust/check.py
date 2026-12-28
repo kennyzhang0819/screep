@@ -60,7 +60,7 @@ def reshop(at, rng):
     """Other prices, and commanders who have the rules of others as well."""
     p = os.path.join(at, "sim", "rounds_defs.gd")
     text = open(p, encoding="utf-8").read()
-    for name, new in (("INCOME", rng.randint(6, 16)), ("PRICE", rng.randint(1, 5)), ("REROLL", rng.randint(0, 3)), ("SHOP", rng.randint(2, 8)), ("TIER_COST", "{2: %d, 3: %d}" % (rng.randint(2, 9), rng.randint(3, 14)))):
+    for name, new in (("INCOME", rng.randint(6, 16)), ("PRICE", rng.randint(1, 5)), ("REROLL", rng.randint(0, 3)), ("SHOP", rng.randint(2, 8)), ("TIERS", rng.randint(2, 5)), ("TIER_STEP", rng.randint(1, 6)), ("SCOUTS", rng.randint(0, 4))):
         text, n = re.subn(r"^(const %s := )(\{[^}]*\}|\d+)" % name, lambda m: m[1] + str(new), text, flags=re.M)
         if n != 1:
             sys.exit("%s is not where it was" % name)
@@ -76,6 +76,7 @@ def reshop(at, rng):
     houses = json.load(open(p, encoding="utf-8"))
     for h in houses.values():
         h["tier"] = rng.choice((h["tier"], h["tier"], 1, 2, 3))
+        h["scout"] = rng.random() < 0.1
     json.dump(houses, open(p, "w", encoding="utf-8"))
     return at
 

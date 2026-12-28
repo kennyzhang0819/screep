@@ -12,19 +12,20 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("watchpod", "gazer", "blightwing"), ("sporecaller", "flamer", "sporecap", "dew_lens"), ("mosquito", "medic", "ambulance", "nurse"), ("kite_bloom", "snapvine", "mosquito", "raider"),
             ("marksman", "nightthorn", "chopper", "croc", "snapmine", "canopy_ark"), ("hacker", "bulb", "seed_gate", "nest", "moth"), ("pollen_mother", "medic", "watchpod", "gazer"),
             ("howitzer", "bomber", "skyhawk", "snapper"),
-            ("thunderer", "thornblade"), ("elder_bloom", "thornblade", "rhino"), ("snapvine", "thornblade", "elder_bloom")]
+            ("thunderer", "thornblade"), ("elder_bloom", "thornblade", "rhino"), ("snapvine", "thornblade", "elder_bloom"),
+            ("canopy_ark", "chopper", "bat", "kite_bloom", "skyhawk"), ("nest", "conscript", "wolf", "archer", "sporecaller"), ("elder_bloom", "ironbark", "bramble", "storm_lotus"), ("mammoth", "wolf", "guard", "rhino")]
 
 
 def town(rng, who, kinds, n, levels, i):
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 10, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
+    return {"v": 11, "id": "rust-%d" % i, "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": False,
             "houses": [{"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice([1, 1, 2]) if l < 3 and who != "duplicator" else 1}
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
 
 def plan(rng, who, kinds):
     some = lambda part: rng.sample(kinds, rng.randint(0, int(len(kinds) * part)))
-    return {"who": who, "worth": {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}, "path": {}, "tiers": [rng.randint(1, 9), rng.randint(1, 14)] if rng.random() < 0.9 else [99, 99],
+    return {"who": who, "worth": {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}, "path": {}, "scouts": rng.randint(0, 3),
             "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
             "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 3) for k in some(0.3)}}
 

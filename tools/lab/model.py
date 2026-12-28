@@ -32,10 +32,10 @@ class Game:
         self.stages = {n: self.purse(n) for n in STAGES}
 
     def purse(self, n):
-        """Copper that has come in by round n, the tiers paid for: about what stands in the yard."""
+        """Copper that has come in by round n: about what stands in the yard."""
         income = self.rules["INCOME"]
         got = sum(income[min(i, len(income) - 1)] if isinstance(income, list) else income for i in range(n))
-        return max(3.0, got - (0.7 * sum(self.rules["TIER_COST"].values()) if n > 5 else 0.0))
+        return max(3.0, got)
 
     def size(self, copper):
         """How big a town is, as the logarithm of its copper: nothing for a small one."""

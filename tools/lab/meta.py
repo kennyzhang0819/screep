@@ -25,7 +25,7 @@ def fresh(bench, m, who, rng):
     g = bench.game
     path = {b: max(range(len(g.paths[b])), key=lambda i: m.worth(g.paths[b][i], 2)) for b in g.bases if g.paths[b]}
     return {"who": who, "worth": {b: round(math.exp(m.worth(b)), 2) for b in g.bases}, "path": path,
-            "tiers": [rng.choice((2, 3, 4)) + 3 * i for i in range(len(g.tiers) - 1)], "rolls": rng.choice((1, 2, 3)), "bar": 1.0,
+            "scouts": rng.randint(0, g.rules["SCOUTS"]), "rolls": rng.choice((1, 2, 3)), "bar": 1.0,
             "pair": rng.choice((0.0, 0.3, 0.6)), "kin": 0.3, "saves": rng.choice((2, 4, 6)), "order": 1.0, "column": {}}
 
 
@@ -44,7 +44,7 @@ def suited(bench, m, plan):
     """A plan from other rules for these: who is new is worth what the model says, who is gone is forgotten."""
     g = bench.game
     return dict(plan, worth={b: plan["worth"].get(b, round(math.exp(m.worth(b)), 2)) for b in g.bases}, path={b: min(plan["path"].get(b, 0), len(g.paths[b]) - 1) for b in g.bases if g.paths[b]},
-                column={b: min(c, g.cols - 1) for b, c in plan["column"].items() if b in g.bases}, tiers=(plan["tiers"] + [NEVER] * len(g.tiers))[:len(g.tiers) - 1])
+                column={b: min(c, g.cols - 1) for b, c in plan["column"].items() if b in g.bases}, scouts=min(plan.get("scouts", 0), g.rules["SCOUTS"]))
 
 
 def change(bench, plan, rng, mate=None):
@@ -55,11 +55,11 @@ def change(bench, plan, rng, mate=None):
         for k in p["worth"]:
             if rng.random() < 0.5:
                 p["worth"][k] = mate["worth"][k]
-        for k in ("tiers", "rolls", "bar", "pair", "kin", "saves", "order", "path"):
+        for k in ("scouts", "rolls", "bar", "pair", "kin", "saves", "order", "path"):
             if rng.random() < 0.5:
                 p[k] = json.loads(json.dumps(mate[k]))
     for _ in range(rng.choice((1, 2, 2, 3))):
-        what = rng.choice(("some", "one", "pack", "path", "tiers", "rolls", "bar", "pair", "kin", "saves", "order", "column"))
+        what = rng.choice(("some", "one", "pack", "path", "scouts", "rolls", "bar", "pair", "kin", "saves", "order", "column"))
         if what == "some":
             for k in rng.sample(g.bases, 6):
                 p["worth"][k] = min(9.0, p["worth"][k] * math.exp(rng.gauss(0, 0.4)))
@@ -74,9 +74,8 @@ def change(bench, plan, rng, mate=None):
         elif what == "path" and p["path"]:
             b = rng.choice(sorted(p["path"]))
             p["path"][b] = rng.randrange(len(g.paths[b]))
-        elif what == "tiers" and p["tiers"]:
-            i = rng.randrange(len(p["tiers"]))
-            p["tiers"][i] = NEVER if rng.random() < 0.1 else max(1, min(14, (p["tiers"][i] if p["tiers"][i] < NEVER else 6) + rng.choice((-2, -1, 1, 2))))
+        elif what == "scouts":
+            p["scouts"] = rng.randint(0, g.rules["SCOUTS"])
         elif what == "rolls":
             p["rolls"] = max(0, min(8, p["rolls"] + rng.choice((-2, -1, 1, 2))))
         elif what == "bar":
@@ -507,7 +506,7 @@ class Economy(Changed):
     """What the choices of a run are worth: the best plans with one habit changed, and every commander played by the plan of
     another."""
     name, share = "economy", 0.07
-    HABITS = (("next tiers 2 rounds sooner", "tiers", lambda v: [max(1, t - 2) for t in v]), ("next tiers 2 rounds later", "tiers", lambda v: [t + 2 for t in v]), ("never a next tier", "tiers", lambda v: [NEVER for _ in v]),
+    HABITS = (("no scouts", "scouts", lambda v: 0), ("one scout", "scouts", lambda v: 1), ("two scouts", "scouts", lambda v: 2),
         ("no rerolls", "rolls", lambda v: 0), ("3 more rerolls a round", "rolls", lambda v: v + 3), ("keeps clear of merging", "pair", lambda v: -0.45), ("merges at any price", "pair", lambda v: 2.0),
         ("any faction", "kin", lambda v: 0.0), ("one faction", "kin", lambda v: 2.0), ("columns before neighbours", "order", lambda v: 5.0), ("neighbours before columns", "order", lambda v: 0.0))
     extra = 15.0

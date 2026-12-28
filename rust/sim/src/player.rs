@@ -10,7 +10,7 @@ struct Plan {
     who: String,
     worth: Vec<f64>,
     column: Vec<Option<i64>>,
-    tiers: Vec<i64>,
+    scouts: i64,
     rolls: i64,
     bar: f64,
     pair: f64,
@@ -21,7 +21,6 @@ struct Plan {
 
 #[derive(Default)]
 struct Spent {
-    tiers: i64,
     rolls: i64,
     rerolls: i64,
     sold: i64,
@@ -37,7 +36,7 @@ impl Plan {
             who: v["who"].as_str().unwrap_or("").into(),
             worth: d.pool.iter().map(|h| worth.get(&h.name).map_or(Some(1.0), Value::as_f64).ok_or("a worth that is no number")).collect::<Result<_, _>>()?,
             column: d.pool.iter().map(|h| column.get(&h.name).and_then(Value::as_f64).map(|c| c as i64)).collect(),
-            tiers: v["tiers"].as_array().or((!builds).then_some(&vec![])).ok_or("a plan without tiers")?.iter().map(|t| t.as_f64().map(|t| t as i64).ok_or("a tier that is no number")).collect::<Result<_, _>>()?,
+            scouts: num("scouts")? as i64,
             rolls: num("rolls")? as i64,
             bar: num("bar")?,
             pair: num("pair")?,
@@ -50,6 +49,9 @@ impl Plan {
     /// _wants: what a copper of a house is worth to him now.
     fn wants(&self, run: &Run, house: usize) -> f64 {
         let d = run.d;
+        if d.pool[house].scout && run.rises() && run.scouts() < self.scouts {
+            return 99.0;
+        }
         let same: i64 = run.houses.iter().filter(|h| h.house == house && h.level == 1).map(|h| h.parts).sum();
         let kin = run.houses.iter().filter(|h| d.pool[h.house].pack == d.pool[house].pack).count();
         self.worth[house] * (1.0 + self.pair * same as f64).max(0.05) * (1.0 + self.kin * kin as f64 / (run.houses.len() as f64).max(1.0))
@@ -60,6 +62,9 @@ impl Plan {
         let price = run.d.shop.price as f64;
         let (mut worst, mut least) = (None, self.worth[house] * price);
         for h in &run.houses {
+            if run.d.pool[h.house].scout && run.rises() && run.scouts() <= self.scouts {
+                continue;
+            }
             let w = self.worth[h.house] * price * (run.who.merge as f64).powf((h.level - 1) as f64) * h.parts as f64 * 1.15;
             if w < least {
                 least = w;
@@ -73,12 +78,6 @@ impl Plan {
         let mut rolled = 0;
         for _ in 0..STEPS {
             let purse = run.copper - if run.round >= self.saves { run.who.hoard } else { 0 };
-            if let Some(cost) = run.tier_cost().filter(|&c| c <= purse) {
-                if self.tiers.get(run.tier as usize - 1).is_some_and(|&t| run.round >= t) && run.advance() {
-                    spent.tiers += cost;
-                    continue;
-                }
-            }
             let (mut best, mut most) = (None, 0.0);
             for i in 0..run.slots() {
                 let Some(s) = run.slot(i).filter(|s| s.price <= purse.max(0)) else { continue };
@@ -224,7 +223,7 @@ pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
         plan.build(&mut run, &mut spent);
         if rounds.contains(&n) {
             plan.arrange(&mut run);
-            out.push(json!({"round": n, "town": run.town(), "left": run.copper, "spent": {"tiers": spent.tiers, "rolls": spent.rolls, "rerolls": spent.rerolls, "sold": spent.sold},
+            out.push(json!({"round": n, "town": run.town(), "left": run.copper, "spent": {"rolls": spent.rolls, "rerolls": spent.rerolls, "sold": spent.sold},
                 "paid": run.houses.iter().map(|h| h.paid).sum::<i64>()}));
         }
         run.next(if foes.is_empty() { &Value::Null } else { &foes[(n as usize - 1) % foes.len()] })?;

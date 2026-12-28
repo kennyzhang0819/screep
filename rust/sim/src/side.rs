@@ -224,6 +224,7 @@ impl Side {
             aura_dmg: 0.0,
             aura_rate: 0.0,
             aura_armor: 0.0,
+            aura_cut: 0.0,
             aura_charge: 0.0,
             aura_speed: 0.0,
             aura_heal: 0.0,
@@ -547,6 +548,7 @@ impl Side {
         }
         let (id, kind, pos) = (x.id, x.kind, x.pos);
         if x.unit {
+            dmg *= 1.0 - x.aura_cut;
             if dmg <= 0.0 {
                 return;
             }

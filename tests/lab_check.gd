@@ -9,7 +9,7 @@ const Clash := preload("res://sim/clash.gd")
 const Worker := preload("res://tools/lab/worker.gd")
 const Fight := preload("res://tools/lab/fight.gd")
 
-const PLAN := {"worth": {}, "path": {}, "tiers": [2, 5], "rolls": 2, "bar": 0.8, "pair": 0.3, "kin": 0.4, "saves": 3, "order": 1.0, "column": {}}
+const PLAN := {"worth": {}, "path": {}, "scouts": 1, "rolls": 2, "bar": 0.8, "pair": 0.3, "kin": 0.4, "saves": 3, "order": 1.0, "column": {}}
 
 var failures := 0
 
@@ -44,7 +44,7 @@ func check_info() -> void:
 		var e: Dictionary = info.kinds[k]
 		expect(R.HOUSES[e.base].tier == e.tier and e.price > 0 and e.sends > 0 and e.column in range(R.COLS) and e.stats.has("role"), "%s has all the lab asks for" % k)
 	expect(R.COMMANDERS.keys().all(func(w: String) -> bool: return w == info.plain or info.commanders.has(w)), "every commander too")
-	for k: String in ["COLS", "ROWS", "MERGE", "LEVELS", "WINS", "LIVES", "INCOME", "PRICE", "TIER_COST"]:
+	for k: String in ["COLS", "ROWS", "MERGE", "LEVELS", "WINS", "LIVES", "INCOME", "PRICE", "TIERS", "TIER_STEP", "SCOUTS"]:
 		expect(info.rules.has(k), "the rules have %s; without it tools/lab/ needs a change" % k)
 	expect(JSON.parse_string(JSON.stringify(info)) is Dictionary, "and it goes through JSON")
 
@@ -57,7 +57,7 @@ func check_player() -> void:
 		var income: int = 11 * R.INCOME
 		var end: Dictionary = got.towns[-1]
 		expect(Rounds.fair(end.town) and end.town.houses.size() > 5, "%s ends with a town that can be fought" % who)
-		expect(end.left >= 0 and end.paid + end.left + end.spent.tiers + end.spent.rolls <= income, "%s spends no more than he gets (%s)" % [who, end.spent])
+		expect(end.left >= 0 and end.paid + end.left + end.spent.rolls <= income, "%s spends no more than he gets (%s)" % [who, end.spent])
 	var laid: Dictionary = Worker.answer({"do": "settle", "town": town([["", 0], ["", 7], ["", 14]]), "plan": PLAN}).town
 	expect(Rounds.fair(laid) and laid.houses.size() == 3, "a town is laid out with nothing lost")
 

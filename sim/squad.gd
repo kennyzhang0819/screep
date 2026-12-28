@@ -1618,7 +1618,7 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 		spot = at
 	var u := {"id": _id(), "kind": kind, "rank": rank, "pos": spot, "was": spot, "hp": 0.0, "max_hp": 0.0, "cd": 0.0, "ab": 0.0,
 		"brace": 0.0, "aim": 0.0, "firing": false, "target": -1, "stuck": 0.0, "still": 0.0, "trod": spot, "champion": D.CHAMPIONS.has(kind), "air": D.stats(kind).get("air", false), "room": room, "last": spot,
-		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "aura_armor": 0.0, "aura_charge": 0.0, "aura_speed": 0.0, "aura_heal": 0.0, "taunt_cd": 0.0,
+		"moded": false, "mode_to": false, "shift": 0.0, "aura_dmg": 0.0, "aura_rate": 0.0, "aura_armor": 0.0, "aura_cut": 0.0, "aura_charge": 0.0, "aura_speed": 0.0, "aura_heal": 0.0, "taunt_cd": 0.0,
 		"energy": D.ENERGY.start, "stim": 0.0, "dash": 0.0, "dash_cd": 0.0, "out": 0.0, "lock": 0.0, "locked": -1, "ward": 0.0, "ward_t": 0.0, "ward_cd": 0.0, "lay_cd": 0.0, "veil": 0.0, "mark": spot, "heat": 0.0, "beam": -1,
 		"order": _rest(spot), "queue": [], "wind": 0.0, "face": 0.0, "push": 1.0, "walking": false, "returning": false, "heal_by": -1, "heal_tick": -9, "mend_by": -1, "mend_until": 0, "best": INF, "since": 0.0,
 		"cargo": [], "bark": 0.0, "max_bark": 0.0, "bark_t": 0.0,
@@ -2120,6 +2120,7 @@ func _passives() -> void:
 		u.aura_dmg = 0.0
 		u.aura_rate = 0.0
 		u.aura_armor = 0.0
+		u.aura_cut = 0.0
 		u.aura_charge = 0.0
 		u.aura_speed = 0.0
 		u.aura_heal = 0.0
@@ -2172,10 +2173,11 @@ func _passives() -> void:
 				if places[i].distance_squared_to(from) > span:
 					continue
 				var v: Dictionary = units[i]
-				if v.room == u.room and v.pos.distance_to(u.pos) <= a.radius:
+				if v.room == u.room and v.pos.distance_to(u.pos) <= a.radius and (not a.has("for") or v.id != u.id and D.is_for(a["for"], v.kind)):
 					v.aura_dmg = maxf(v.aura_dmg, a.get("dmg", 0.0))
 					v.aura_rate = maxf(v.aura_rate, a.get("rate", 0.0))
 					v.aura_armor = maxf(v.aura_armor, a.get("armor", 0.0))
+					v.aura_cut = maxf(v.aura_cut, a.get("cut", 0.0))
 					if v.id != u.id:
 						v.aura_charge = maxf(v.aura_charge, a.get("charge", 0.0))
 		if p.has("den"):
@@ -3081,6 +3083,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 		p = s.get("passive", {})
 		if x.brace > 0.0:
 			dmg *= 1.0 - s.get("ability", {}).get("cut", 0.0)
+		dmg *= 1.0 - x.aura_cut
 		if dmg < INF:
 			for kit: GDScript in MORE:
 				dmg = kit.soften(self, x, dmg, from)

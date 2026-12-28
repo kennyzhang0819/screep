@@ -134,8 +134,7 @@ def simple(a):
         rows.append((-s["by_the_model"] if s else 0.0, [p["name"], *lent, pct(p["buys_like_others"])]))
     out += table(["Commander", "With another's plan, by the model", "Won with another's plan", "Lead", "Buys what others buy"], [r for _, r in sorted(rows, key=lambda r: r[0])])
     g = c["agree"]
-    tiers = " and ".join("%s to %s" % (t[0], t[-1] if t[-1] < 90 else "never") for t in g["tiers"])
-    return out + ["The best plans agree on this much: next tiers from round %s; rerolls a round at most %d to %d." % (tiers, g["rolls"][0], g["rolls"][-1]), ""]
+    return out + ["The best plans agree on this much: %d to %d scouts; rerolls a round at most %d to %d." % (g["scouts"][0], g["scouts"][-1], g["rolls"][0], g["rolls"][-1]), ""]
 
 
 def two_ways(a):
@@ -214,11 +213,10 @@ def meta_tables(a):
     for p in best:
         plan = p["plan"]
         spent = ", ".join("%s %s" % (called[k], pct(v)) for k, v in list(p["looks"]["kinds"].items())[:4])
-        tiers = ", ".join("round %d" % n if n < 90 else "never" for n in plan["tiers"])
-        rows.append([p["name"], "%s +- %s" % (pct(p["rate"]), pct(1.96 * p["error"])), "%g of %d" % (p["won"], p["of"]), "%.1f" % p["wins_in_a_run"], pct(p["ends_well"]), "x%.2f" % p["yard"], spent, tiers, plan["rolls"], pct(p["in_the_mix"])])
+        rows.append([p["name"], "%s +- %s" % (pct(p["rate"]), pct(1.96 * p["error"])), "%g of %d" % (p["won"], p["of"]), "%.1f" % p["wins_in_a_run"], pct(p["ends_well"]), "x%.2f" % p["yard"], spent, plan["scouts"], plan["rolls"], pct(p["in_the_mix"])])
     out = ["## Ways to play", "", "The best plan the search found for each commander after %d generations, played through the real shop, everybody against everybody at %d rounds. "
            "Before a fight the model told %s of the winners." % (m["generations"], len(best[0]["by_round"]), pct(m["forecasts_right"])), ""]
-    out += table(["Commander", "Wins against the others", "Fights won", "Wins in a run", "Runs with %d wins" % m["to_win"], "Copper in the yard, against the usual", "Spent on, from round 6", "Next tiers from", "Rerolls a round, at most", "In the mix nothing beats"], rows)
+    out += table(["Commander", "Wins against the others", "Fights won", "Wins in a run", "Runs with %d wins" % m["to_win"], "Copper in the yard, against the usual", "Spent on, from round 6", "Scouts", "Rerolls a round, at most", "In the mix nothing beats"], rows)
     if a.get("equals"):
         own = {p["who"]: p["rate"] for p in best}
         rows = [[c["name"], "%g of %d" % (c["won"], c["of"]), "%s (%s to %s)" % (pct(c["share"]), pct(c["low"]), pct(c["high"])), by(c["lead"], c["error"]), pct(own[c["who"]])] for c in a["equals"]]

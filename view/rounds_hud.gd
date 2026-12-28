@@ -18,7 +18,7 @@ const SLOTS_Y := 86.0 # from the top of the shop
 const FROST := Color("7fe0f0")
 const ICE := Color("d6f6ff")
 const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixels each hangs down
-const UNDER := 152.0 # what is under the slots: tier, reroll and Ready
+const UNDER := 152.0 # what is under the slots: the tier, reroll and Ready
 const LIFE := Color("dc4a4a")
 const SAID := {1: ["Won", "f2bf45"], 0: ["Draw", "b8afa4"], -1: ["Lost", "dc4a4a"]}
 
@@ -138,12 +138,28 @@ func _draw_shop(shop: Rect2) -> void:
 		_draw_slot(slot_rect(i, n), i)
 	var low := Vector2(shop.position.x + 12, shop.end.y - UNDER + 8)
 	var wide := (SHOP_W - 26 - SLOT_GAP) / 2.0
-	var up: int = run.tier_cost()
-	_buy_button(Rect2(low, Vector2(wide, 60)), "Tier %d" % (run.tier + 1) if up >= 0 else "Tier %d" % run.tier, up, "r_tier", "T")
+	_draw_tier(Rect2(low, Vector2(wide, 60)))
 	_buy_button(Rect2(low + Vector2(wide + SLOT_GAP, 0), Vector2(wide, 60)), "Reroll", run.reroll_cost(), "r_reroll", "R")
 	var go := Rect2(low + Vector2(0, 68), Vector2(SHOP_W - 26, 62))
 	Ui.button(v.ui, go, "Ready", true, v._hot(go), true, 2.0)
 	v._hits.append([go, "r_ready"])
+
+
+## The shop's tier in its colour, and how far it is to the next: what has come in, bright, and what this round brings.
+func _draw_tier(r: Rect2) -> void:
+	var run = v.run
+	var last: bool = run.tier >= R.TIERS
+	var col: Color = v.TIERS[run.tier]
+	Ui.slot(v.ui, r, Ui.INK, col.darkened(0.62))
+	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 22), "Tier %d" % run.tier, Ui.BODY, col.lightened(0.25))
+	if last:
+		Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 44), "Highest", Ui.BODY, Ui.FAINT)
+	else:
+		var next: Color = v.TIERS[run.tier + 1]
+		for i in R.TIER_STEP:
+			var at := r.position + Vector2(r.size.x / 2.0 + (i - R.TIER_STEP / 2.0) * 18 + 2, 37)
+			Ui.box(v.ui, Rect2(at, Vector2(14, 14)), next if i < run.grown else next.darkened(0.45) if i < run.grown + run.growth() else Ui.TRACK, 1, Ui.INK, 1)
+	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds. Each scout in your army makes it rise faster (up to %d)." % [R.TIER_STEP / 2, R.SCOUTS])
 
 
 ## What the pointer is on in the shop, else what was clicked there or on a plot, else the units selected.

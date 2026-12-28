@@ -82,7 +82,7 @@
     },
     "mammoth": {
       "name": "Mammoth",
-      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s.",
+      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s. Other melee units within {passive.aura.radius} tiles: -{passive.aura.cut%} damage taken.",
       "emoji": "🦣",
       "color": "7c2d12",
       "faces": "left",
@@ -97,7 +97,12 @@
       "cleave": 1.1,
       "passive": {
         "armor": 2,
-        "regen": 6
+        "regen": 6,
+        "aura": {
+          "radius": 5,
+          "for": "melee",
+          "cut": 0.3
+        }
       },
       "ability": {
         "name": "quake",
@@ -268,7 +273,7 @@
     },
     "nest": {
       "name": "Brood Nest",
-      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s.",
+      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s. Light units within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
@@ -286,6 +291,11 @@
           "radius": 5,
           "speed": 0.3,
           "heal": 0.01
+        },
+        "aura": {
+          "radius": 5,
+          "for": "light",
+          "rate": 0.3
         },
         "spawn": {
           "kind": "hatchling",

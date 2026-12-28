@@ -27,7 +27,7 @@ pub struct Run<'a> {
     pub round: i64,
     pub copper: i64,
     pub tier: i64,
-    waited: i64,
+    grown: i64,
     shop: Vec<Option<Offer>>,
     gifts: Vec<Offer>,
     /// In the order they were put there, as a dictionary keeps them.
@@ -74,7 +74,7 @@ impl<'a> Run<'a> {
             round: 1,
             copper: 0,
             tier: 1,
-            waited: 0,
+            grown: 0,
             shop: vec![],
             gifts: vec![],
             houses: vec![],
@@ -142,20 +142,25 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// What the next tier costs, if there is one.
-    pub fn tier_cost(&self) -> Option<i64> {
-        self.d.shop.tier_cost.get(&(self.tier + 1)).map(|c| (c - self.waited).max(0))
+    /// How many scouts there are that make the tiers rise faster.
+    pub fn scouts(&self) -> i64 {
+        let n: i64 = self.houses.iter().filter(|h| self.d.pool[h.house].scout).map(|h| h.parts * self.who.merge.pow(h.level as u32 - 1)).sum();
+        n.min(self.d.shop.scouts)
     }
 
-    pub fn advance(&mut self) -> bool {
-        match self.tier_cost() {
-            Some(c) if self.copper >= c => {
-                self.copper -= c;
-                self.tier += 1;
-                self.waited = 0;
-                true
-            }
-            _ => false,
+    /// Whether the tiers still rise.
+    pub fn rises(&self) -> bool {
+        self.tier < self.d.shop.tiers
+    }
+
+    fn grow(&mut self) {
+        self.grown += if self.rises() { 2 + self.scouts() } else { 0 };
+        while self.grown >= self.d.shop.step && self.rises() {
+            self.grown -= self.d.shop.step;
+            self.tier += 1;
+        }
+        if !self.rises() {
+            self.grown = 0;
         }
     }
 
@@ -248,7 +253,7 @@ impl<'a> Run<'a> {
         h.parts = 1;
         let tier = self.d.pool[h.house].tier;
         if self.who.rewards {
-            let up = (self.d.shop.tier_cost.len() as i64 + 1).min(tier + 1);
+            let up = self.d.shop.tiers.min(tier + 1);
             let gift = self.draw(|t| t == up, 0);
             self.gifts.push(gift);
         }
@@ -318,7 +323,7 @@ impl<'a> Run<'a> {
             }
         }
         self.round += 1;
-        self.waited += 1;
+        self.grow();
         self.open();
         Ok(())
     }

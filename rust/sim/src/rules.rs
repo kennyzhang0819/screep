@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Those that much else hangs on: not to be changed without a look at the port.
 pub const TICK_HZ: i64 = 30;
 pub const DT: f64 = 1.0 / TICK_HZ as f64;
-pub const VERSION: f64 = 10.0;
+pub const VERSION: f64 = 11.0;
 pub const IDS: f64 = 1000000.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -114,7 +114,7 @@ numbers! {
 }
 
 /// Numbers that only the shop goes by: another one is no other fight.
-const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIER_COST"];
+const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIERS", "TIER_STEP", "SCOUTS"];
 
 /// Scripts in sim/ that have no part in a fight: scripted players, and the shop but for what says whether a town is fair.
 const APART: &[&str] = &["rounds_bot.gd", "squad_bot.gd", "squad_pro.gd"];
@@ -309,7 +309,9 @@ pub struct Shop {
     pub reroll: i64,
     pub income: i64,
     pub price: i64,
-    pub tier_cost: BTreeMap<i64, i64>,
+    pub tiers: i64,
+    pub step: i64,
+    pub scouts: i64,
 }
 
 impl Shop {
@@ -323,15 +325,10 @@ impl Shop {
         for n in ["WINS", "LIVES"] {
             (get(n)? > 0).then_some(()).ok_or("a run that is over before it begins")?;
         }
-        let tiers = match value(&text, "TIER_COST") {
-            Some((Lit::Dict(d), _)) => d.iter().map(|(k, v)| Some((k.parse().ok()?, int(v)?))).collect::<Option<_>>(),
-            _ => None,
-        };
-        let tier_cost: BTreeMap<i64, i64> = tiers.ok_or("rounds_defs.TIER_COST is not like it was")?;
-        if get("SHOP")? < 1 || !tier_cost.keys().copied().eq(2..2 + tier_cost.len() as i64) {
-            return Err("a shop with no slots, or a tier left out".into());
+        if get("SHOP")? < 1 || get("TIERS")? < 1 || get("TIER_STEP")? < 1 {
+            return Err("a shop with no slots, or tiers that cannot rise".into());
         }
-        Ok(Shop { slots: get("SHOP")? as usize, reroll: get("REROLL")?, income: get("INCOME")?, price: get("PRICE")?, tier_cost })
+        Ok(Shop { slots: get("SHOP")? as usize, reroll: get("REROLL")?, income: get("INCOME")?, price: get("PRICE")?, tiers: get("TIERS")?, step: get("TIER_STEP")?, scouts: get("SCOUTS")? })
     }
 }
 

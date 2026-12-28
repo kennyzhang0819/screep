@@ -653,7 +653,7 @@ def choices(bench, a):
         out["commanders"] = [{"who": w, "name": p["name"], "buys_like_others": round(sum(alike(p["looks"]["kinds"], q["looks"]["kinds"]) for q in best.values() if q is not p) / (len(best) - 1), 3), "with_anothers_plan": lent.get(w)} for w, p in best.items()]
         plans = [p["plan"] for p in best.values()]
         out["agree"] = {k: sorted(p[k] for p in plans) for k in ("rolls", "pair", "kin", "order", "bar")}
-        out["agree"]["tiers"] = [sorted(p["tiers"][i] for p in plans) for i in range(len(plans[0]["tiers"]))]
+        out["agree"]["scouts"] = sorted(p["scouts"] for p in plans)
     return out
 
 

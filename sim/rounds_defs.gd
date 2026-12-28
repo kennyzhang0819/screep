@@ -5,7 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 10 # of the rules: a saved town of another version is not fought
+const VERSION := 11 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -18,7 +18,9 @@ const SHOP := 5 # houses on offer
 const REROLL := 1
 const INCOME := 10 # every round
 const PRICE := 3 # of any house
-const TIER_COST := {2: 6, 3: 9} # each a copper cheaper for every round the tier before has stood
+const TIERS := 5 # of the shop, which rise by themselves
+const TIER_STEP := 4 # what the next one takes: a round brings 2, and every scout that fought in it 1
+const SCOUTS := 2 # that count, at most
 const MERGE := 3 # houses of a level that make one of the next
 const LEVELS := 3
 const LEVEL_UNITS := 2 # times the units a merged house sends, once for every level
@@ -32,7 +34,7 @@ const MIDDLE := 9.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
 const DUG := 6.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
-static var HOUSES := {} # base kind -> {house, tier, units: how many it sends, might: their share of the health and damage of their kind}
+static var HOUSES := {} # base kind -> {house, tier, scout: whether it makes the tiers rise faster, units: how many it sends, might: their share of the health and damage of their kind}
 static var COMMANDERS := {}
 
 

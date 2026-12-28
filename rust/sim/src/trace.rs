@@ -9,7 +9,7 @@ use serde_json::Value;
 /// zones and shells, each by its own fields.
 const HEAD: &str = "units turrets shots zones husks marching rng rng.low";
 const BODY: &str = "id kind x y last.x last.y hp max_hp bark cd ab energy wind aim face firing target walking air push still stuck order at.x at.y order.target lock beam heat shift moded stim dash veil ward ward_t \
-    lay_cd aura_dmg aura_armor aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore max_bark bark_t locked was.x was.y energy";
+    lay_cd aura_dmg aura_rate aura_armor aura_cut aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore max_bark bark_t locked was.x was.y energy";
 const TURRET: &str = "id kind x y hp aim cd life";
 const SHOT: &str = "kind x y from.x from.y to.x to.y target dmg t flight splash bounce";
 const ZONE: &str = "x y radius t";
@@ -42,7 +42,7 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
             &[
                 u.id as f64, kind(u.kind), u.pos.x as f64, u.pos.y as f64, u.last.x as f64, u.last.y as f64, u.hp, u.max_hp, u.bark, u.cd, u.ab, u.energy, u.wind, u.aim, u.face, on(u.firing), u.target as f64,
                 on(u.walking), on(u.air), u.push, u.still, u.stuck, order, u.order_at.x as f64, u.order_at.y as f64, u.order_target as f64, u.lock, u.beam as f64, u.heat, u.shift, on(u.moded), u.stim, u.dash, u.veil, u.ward, u.ward_t,
-                u.lay_cd, u.aura_dmg, u.aura_armor, u.aura_speed, u.aura_heal, u.expires.unwrap_or(-1.0), u.holding as f64, u.left.min(1e9), b.stun, b.slow, b.slow_t, b.lift.unwrap_or(0.0), b.pin.unwrap_or(0.0),
+                u.lay_cd, u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_cut, u.aura_speed, u.aura_heal, u.expires.unwrap_or(-1.0), u.holding as f64, u.left.min(1e9), b.stun, b.slow, b.slow_t, b.lift.unwrap_or(0.0), b.pin.unwrap_or(0.0),
                 b.stasis.unwrap_or(0.0), b.expose, b.expose_t.unwrap_or(0.0), b.sear, u.sore as f64, u.max_bark, u.bark_t, u.locked as f64, u.was.x as f64, u.was.y as f64, u.energy,
             ],
         );

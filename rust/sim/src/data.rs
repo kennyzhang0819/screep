@@ -41,7 +41,20 @@ pub struct Aura {
     pub dmg: f64,
     pub rate: f64,
     pub armor: f64,
+    pub cut: f64,
     pub charge: f64,
+    /// Only for some, and then not for whoever gives it.
+    pub whom: Option<Whom>,
+}
+
+/// D.is_for.
+#[derive(Clone, Debug)]
+pub enum Whom {
+    Air,
+    Melee,
+    Light,
+    Heavy,
+    Pack(String),
 }
 
 #[derive(Clone, Debug)]
@@ -232,6 +245,15 @@ pub fn edge(dmg: f64, bonus: (f64, f64), light: bool) -> f64 {
 }
 
 impl Kind {
+    pub fn is_one(&self, w: &Whom) -> bool {
+        match w {
+            Whom::Air => self.air,
+            Whom::Melee => self.role == Role::Melee,
+            Whom::Light => self.light,
+            Whom::Heavy => !self.light,
+            Whom::Pack(p) => self.pack == *p,
+        }
+    }
     pub fn armed(&self) -> bool {
         self.dmg > 0.0 && self.role != Role::Heal && !self.carry
     }
@@ -282,6 +304,7 @@ pub struct Pooled {
     pub tier: i64,
     pub kind: usize,
     pub pack: usize, // the number of its faction
+    pub scout: bool,
 }
 
 pub struct Data {
@@ -607,7 +630,18 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("aura", "aura.")? {
-            k.aura = Some(Aura { radius: x.must("radius")?, dmg: x.num("dmg", 0.0)?, rate: x.num("rate", 0.0)?, armor: x.num("armor", 0.0)?, charge: x.num("charge", 0.0)? });
+            let whom = match x.get("for") {
+                None => None,
+                Some(w) => Some(match w.as_str() {
+                    Some("air") => Whom::Air,
+                    Some("melee") => Whom::Melee,
+                    Some("light") => Whom::Light,
+                    Some("heavy") => Whom::Heavy,
+                    Some(p @ ("humans" | "beasts" | "plants")) => Whom::Pack(p.into()),
+                    _ => return Err("an aura for somebody new".into()),
+                }),
+            };
+            k.aura = Some(Aura { radius: x.must("radius")?, dmg: x.num("dmg", 0.0)?, rate: x.num("rate", 0.0)?, armor: x.num("armor", 0.0)?, cut: x.num("cut", 0.0)?, charge: x.num("charge", 0.0)?, whom });
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("sting", "sting.")? {
@@ -818,6 +852,7 @@ impl Data {
                 packs_of.len() - 1
             });
             let mut h = Reader::new(dict(h, k)?, "house.");
+            let scout = h.get("scout").is_some_and(|s| s.as_bool() != Some(false));
             let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, pack };
             // A house with something about it that is not known here is as good as none.
             match h.done(HOUSE_LOOKS) {
@@ -828,7 +863,7 @@ impl Data {
                 }
             };
             match &by_name[k] {
-                Ok(kind) => pool.push(Pooled { name: k.clone(), tier, kind: *kind, pack: faction }),
+                Ok(kind) => pool.push(Pooled { name: k.clone(), tier, kind: *kind, pack: faction, scout }),
                 Err(why) => unready = Some(format!("{k}: {why}")),
             }
         }
@@ -862,7 +897,7 @@ impl Data {
             unready = Some(why);
             Shop::default()
         });
-        if let Some(t) = (1..2 + shop.tier_cost.len() as i64).find(|t| !pool.iter().any(|h| h.tier == *t)) {
+        if let Some(t) = (1..=shop.tiers).find(|t| !pool.iter().any(|h| h.tier == *t)) {
             unready = Some(format!("nobody is of tier {t}"));
         }
         Ok(Data { shop, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })

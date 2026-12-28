@@ -14,7 +14,7 @@ impl Side {
         let d = c.d;
         for &i in &self.units {
             let u = &mut self.all[i];
-            (u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_charge, u.aura_speed, u.aura_heal) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+            (u.aura_dmg, u.aura_rate, u.aura_armor, u.aura_cut, u.aura_charge, u.aura_speed, u.aura_heal) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         }
         let mut hatched = vec![];
         let mut places: Vec<V2> = vec![]; // where the units are, once someone with an aura asks
@@ -70,9 +70,13 @@ impl Side {
                     if places[m].distance_squared_to(pos) > span || v.pos.distance_to(pos) > a.radius {
                         continue;
                     }
+                    if a.whom.as_ref().is_some_and(|w| v.id == id || !d.kinds[v.kind].is_one(w)) {
+                        continue;
+                    }
                     v.aura_dmg = maxf(v.aura_dmg, a.dmg);
                     v.aura_rate = maxf(v.aura_rate, a.rate);
                     v.aura_armor = maxf(v.aura_armor, a.armor);
+                    v.aura_cut = maxf(v.aura_cut, a.cut);
                     if v.id != id {
                         v.aura_charge = maxf(v.aura_charge, a.charge);
                     }
