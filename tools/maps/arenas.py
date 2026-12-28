@@ -1,6 +1,7 @@
 """The arenas of a round: pictures of one and the same ground. The nave is laid from the pieces of a squad run's
 rooms (art/rich/fx/deck_*); the clearings in a wood (WOODS) share its brushes, but are built of their own things.
-Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png and data/missions/maps/arena.json)
+Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png, what goes on beyond it for ever, arena_<name>_far.png,
+and data/missions/maps/arena.json)
 
 Only the looks differ. Floors stay dark and pale of colour so that units stand out; what is bright is round them. See docs/missions/maps.md. Distances are in tiles or in art pixels, 16 to a tile.
 """
@@ -17,6 +18,11 @@ FRONT = 24  # tiles from either end to the front of that side's plots, where its
 PAD = 16  # and of surroundings on every side
 TALL = 72  # art pixels the back wall is high
 BAY = 4 * N  # from one pillar of it to the next
+# What is far from the land repeats, picture and all beyond it alike, so that one goes over into the other.
+GAP = (47, 25)  # art pixels from one tree of a wood to the next
+TREES = (24, 32)  # trees after which a wood repeats; an even number of rows
+HULL = (64, 48)  # tiles after which the hull repeats
+SHADE = 0.3  # how much light the trees get there
 
 
 def rgb(s):
@@ -65,6 +71,7 @@ class Arena:
         self.void = rgb(t["void"])
         self.wood = WOODS.get(name)
         self.img = np.zeros((self.h, self.w, 3)) + self.void
+        self.wild = np.random.default_rng(self.rng.bit_generator.seed_seq.entropy + 1000)  # for what repeats
         self.sheets = {}
         self.info = json.load(open(os.path.join(FX, "icons.json")))
 
@@ -420,19 +427,32 @@ class Arena:
             self.disc(px, py, s, cols[i])
 
     def hull(self):
-        """A squad run's hull round about, barer with distance."""
+        """A squad run's hull round about, darker with distance, and then the same for ever."""
+        plan = self.wild.integers(0, 6, HULL[::-1])
+        bright = ndi.gaussian_filter(self.wild.standard_normal(HULL[::-1]), 2.5, mode="wrap")
+        bright = np.digitize(bright / bright.std(), (-0.6, 0.6)) * 0.14 + 0.26  # broad patches, some darker than others
+        lights = self.wild.random(HULL[::-1]) < 0.012
         near = self.void + (self.t["wall"][3] - self.void) * 0.2
-        for ty in range(self.h // N):
-            for tx in range(self.w // N):
-                dx = max(PAD - tx, tx - PAD - W + 1, 0)
-                dy = max(PAD - ty - 0, ty - PAD - H + 1, 0)
-                f = max(dx, dy)
-                if f > 9:
-                    continue
-                k = (1.0 - f / 10.0) ** 2
-                r = int(self.rng.integers(0, 6))
-                self.rect(tx * N, ty * N, N, N, self.void + (near - self.void) * k * (0.8 + 0.2 * (r % 3)))
-                self.lay("deck_wall", "sky", [0, 0, 0, 1, 2, 3][r] if f < 6 else 4 + r % 2, tx * N, ty * N, k=0.8)
+        self.far = np.zeros_like(self.img) + self.void
+        for land in (False, True):
+            kept = self.img
+            if not land:
+                self.img = self.far
+            for ty in range(self.h // N):
+                for tx in range(self.w // N):
+                    f = max(PAD - tx, tx - PAD - W + 1, PAD - ty, ty - PAD - H + 1, 0) if land else 99
+                    r = int(self.rng.integers(0, 6)) if f <= 9 else 0
+                    cell = (ty % HULL[1], tx % HULL[0])
+                    if f > 5:
+                        r = int(plan[cell])
+                    k = max(bright[cell], (1.0 - min(f, 10) / 10.0) ** 2)
+                    x, y = tx * N, ty * N
+                    self.rect(x, y, N, N, self.void + (near - self.void) * k * (0.8 + 0.2 * (r % 3)))
+                    self.lay("deck_wall", "sky", [0, 0, 0, 1, 2, 3][r], x, y, k=0.8 if f < 6 else 0.65)
+                    if f > 5 and lights[cell]:
+                        self.rect(x + 6, y + 6, 4, 4, self.void * 0.6)
+                        self.rect(x + 7, y + 7, 2, 2, self.void + (self.t["glow"] - self.void) * 0.45)
+            self.img = kept
 
     def nave(self):
         """A runner of worn red cloth from gate to gate."""
@@ -464,7 +484,11 @@ class Arena:
         # The ground runs on under the wood and is lost in its shade.
         out = np.hypot(np.maximum(0, np.maximum(self.x0 - self.xx, self.xx - self.x1)), np.maximum(0, np.maximum(self.y0 - self.yy, self.yy - self.y1)))
         lit = np.where(self.floor, 1.0, np.clip(1.0 - out / 130.0, 0.24, 1.0))[..., None]
-        self.img[:] = self.void + (col - self.void) * lit
+        b = ndi.gaussian_filter(self.wild.standard_normal((TREES[1] * GAP[1], TREES[0] * GAP[0])), 4, mode="wrap")
+        b = np.tile(b / b.std(), (2, 2))[:self.h, :self.w]
+        grass = np.select([(b < -0.7)[..., None], (b < 0.6)[..., None], (b < 1.5)[..., None]], over[:3], over[3])
+        self.far = self.void + (grass - self.void) * lit.min()
+        self.img[:] = np.where((out > 110)[..., None], self.far, self.void + (col - self.void) * lit)
         getattr(self, k["litter"])(green)
         getattr(self, k["heart"])()
         # The line nobody sets up beyond, for each side.
@@ -735,20 +759,42 @@ class Arena:
         trees = [self.piece(getattr(self, self.wood["tree"])) for q in range(14)]
         tall, half = max(t[3] for t in trees), max(max(t[2], t[0].shape[1] - t[2]) for t in trees)
         things = []  # foot, x, what paints it
-        gap_x, gap_y = 47, 25
+        shadow = lambda x, foot: [self.disc(x + 6, foot + 1, q, rgb("000000"), 0.25) for q in (17, 12)]
+        gap_x, gap_y = GAP
+        wood = self.wild.integers((-12, -8, 0, 0), (13, 9, 10, len(trees)), (TREES[1], TREES[0], 4))
+        off = lambda x, foot: math.hypot(max(0, self.x0 - half - x, x - self.x1 - half), max(0, self.y0 - 4 - foot, foot - tall - self.y1))
+        deep = lambda x, foot: off(x, foot) > 145  # no tree that is nearer reaches the end of the picture
         for row, foot in enumerate(range(6, self.h + tall, gap_y)):
             for x in range(-10 + row % 2 * gap_x // 2, self.w + 20, gap_x):
+                far = deep(x, foot)
                 px, py = x + int(self.rng.integers(-12, 13)), foot + int(self.rng.integers(-8, 9))
                 if self.rng.random() < 0.1:
                     continue
                 if py > self.y0 - 4 and py - tall < self.y1 + 3 and self.x0 - half - 3 < px < self.x1 + half + 3:
                     continue
-                off = math.hypot(max(0, self.x0 - half - px, px - self.x1 - half), max(0, self.y0 - 4 - py, py - tall - self.y1))
-                k = max(0.3, round((0.95 - off / 190.0) * 12) / 12)  # few steps, for the palette
+                k = max(SHADE, round((0.95 - off(px, py) / 190.0) * 12) / 12)  # few steps, for the palette
                 t = trees[int(self.rng.integers(0, len(trees)))]
+                if far:
+                    continue
                 things.append((py, px, lambda x, y, t=t, k=k: self.stand(t, x, y, k)))
-                for q in (17, 12):
-                    self.disc(px + 6, py + 1, q, rgb("000000"), 0.25)
+                shadow(px, py)
+        beyond = []  # the wood alone, as if there were no clearing
+        for row in range(-2, (self.h + tall) // gap_y + 2):
+            for col in range(-2, self.w // gap_x + 3):
+                x, foot = -10 + row % 2 * gap_x // 2 + col * gap_x, 6 + row * gap_y
+                dx, dy, grows, t = (int(q) for q in wood[row % TREES[1], col % TREES[0]])
+                if grows:
+                    tree = (foot + dy, x + dx, lambda x, y, t=trees[t]: self.stand(t, x, y, SHADE))
+                    beyond.append(tree)
+                    if deep(x, foot):
+                        things.append(tree)
+                        shadow(x + dx, foot + dy)
+        self.img, land = self.far, self.img
+        for foot, x, paint in beyond:
+            shadow(x, foot)
+        for foot, x, paint in sorted(beyond, key=lambda t: (t[0], t[1])):
+            paint(x, foot)
+        self.img = land
         bush = lambda r, k, b: lambda x, y: self.bush(x, y - r * 0.6, r, k, b)
         for x in range(self.x0 - 14, self.x1 + 20, 15):
             for y, k in ((self.y0 - 1, 0.95), (self.y1 + 13, 0.9)):
@@ -776,9 +822,13 @@ class Arena:
         }
         for step in ("clearing", "around") if self.wood else steps[self.name]:
             getattr(self, step)()
-        out = np.clip(np.round(self.img), 0, 255).astype(np.uint8)
-        path = os.path.join(ROOT, "art", "rich", "maps", "arena_%s.png" % self.name)
-        Image.fromarray(out).quantize(256, dither=Image.Dither.NONE).save(path, optimize=True)
+        # Both in one, so that they get the same colours.
+        w, h = (TREES[0] * GAP[0], TREES[1] * GAP[1]) if self.wood else (HULL[0] * N, HULL[1] * N)
+        out = np.clip(np.round(np.concatenate((self.img, self.far))), 0, 255).astype(np.uint8)
+        out = Image.fromarray(out).quantize(256, dither=Image.Dither.NONE)
+        path = os.path.join(ROOT, "art", "rich", "maps", "arena_%s%s.png")
+        out.crop((0, 0, self.w, self.h)).save(path % (self.name, ""), optimize=True)
+        out.crop((0, self.h, w, self.h + h)).save(path % (self.name, "_far"), optimize=True)
 
 
 def cells():

@@ -17,6 +17,7 @@ const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
 const Words := preload("res://view/words.gd")
 const Ui := preload("res://view/ui.gd")
+const Hud := preload("res://view/mission_hud.gd")
 
 var failures := 0
 
@@ -74,7 +75,9 @@ func _initialize() -> void:
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
+		check_faces()
 		await check_view()
+		await check_land()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rounds check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -264,7 +267,7 @@ func could_be(t: Dictionary) -> bool:
 	for h: Dictionary in t.houses:
 		if R.HOUSES[h.kind].tier > t.tier and not free:
 			return false
-		spent += R.PRICE * int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1))
+		spent += mini(R.PRICE, who.get("repeats", R.PRICE)) * int(pow(R.merge(who), int(h.level) - 1)) * int(h.get("parts", 1))
 	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= R.INCOME * int(t.round))
 
 
@@ -370,12 +373,21 @@ func check_shop_rules() -> void:
 	r = a_run("copyvine")
 	get_one(r, "wolf")
 	expect(r.shop[-1].kind == "wolf" and r.reroll() and r.shop[-1].kind == "wolf", "Copy Vine's last house is the last one bought")
+	var paid := r.copper
+	expect(r.buy(R.SHOP - 1, 5) and r.copper == paid - R.COMMANDERS.copyvine.repeats and R.COMMANDERS.copyvine.repeats < R.PRICE, "for less than others")
+	expect(r.shop[-1].kind == "wolf" and r.shop[-1].price == R.PRICE, "once a round")
+	r.settle(0, {})
+	expect(r.shop[-1].kind == "wolf" and r.shop[-1].price == R.COMMANDERS.copyvine.repeats, "and the next round again")
 	r.shop[-1] = {"kind": "bear", "price": R.PRICE}
 	expect(r.freeze(R.SHOP - 1) and get_one(r, "bulb") and r.shop[-1].kind == "bear", "unless he froze that slot")
-	r = a_run("grease_monk", 3)
-	expect(r.reroll() and r.reroll() and r.copper == 3, "Grease Monk rerolls for nothing")
-	get_one(r, "wolf")
-	expect(r.reroll_cost() == R.REROLL, "until he buys")
+	r = a_run("grease_monk", 50)
+	for i in R.COMMANDERS.grease_monk.free_rolls:
+		get_one(r, "wolf")
+		had = r.copper
+		expect(r.reroll_cost() == 0 and r.reroll() and r.copper == had, "Grease Monk's first rerolls of a round cost nothing, whatever he buys")
+	expect(r.reroll_cost() == R.REROLL and r.reroll() and r.copper == had - R.REROLL, "and those after them do")
+	r.settle(0, {})
+	expect(r.reroll_cost() == 0, "until the next round")
 	r = a_run("dragon", 10)
 	expect(r.town().hero, "the Dragon wakes for ten copper")
 	r.copper = 9
@@ -386,10 +398,15 @@ func check_shop_rules() -> void:
 	expect(r.houses.size() == 1 and r.houses[0].level == 2, "Duplicator merges two")
 	expect(not r.move(0, 12) and r.free_plots().size() == 11, "and has twelve plots")
 	r = a_run("iron_sergeant")
-	for i in 3:
-		expect(r.gifts.is_empty(), "half a merge brings nothing")
-		get_one(r, "conscript", 1)
-	expect(r.gifts.size() == 1 and R.HOUSES[r.gifts[0].kind].tier == 2 and r.gifts[0].price == 0, "Iron Sergeant's merge brings a better house")
+	get_one(r, "conscript", 1)
+	expect(r.gifts.is_empty(), "a house alone brings nothing")
+	get_one(r, "conscript", 1)
+	expect(r.gifts.size() == 1 and R.HOUSES[r.gifts[0].kind].tier == R.HOUSES.conscript.tier and r.gifts[0].price == 0, "Iron Sergeant's merge brings a house, two of three as well")
+	get_one(r, "conscript", 1)
+	expect(r.gifts.size() == 2 and r.houses[1].level == 2, "and every one after it")
+	get_one(r, "sapper", 2)
+	get_one(r, "sapper", 2)
+	expect(R.HOUSES[r.gifts[-1].kind].tier == R.HOUSES.sapper.tier, "of the tier that was merged")
 
 
 func check_fight_rules() -> void:
@@ -397,14 +414,23 @@ func check_fight_rules() -> void:
 	var foe := a_town("marshal", [[5, "guard"]])
 	var row: Array = [[0, "guard"], [4, "wolf"], [8, "bulb"], [12, "archer"]]
 	var boon := func(c: Clash) -> Array: return c.sides[0].units.map(func(u: Dictionary) -> float: return u.get("boon", {}).get("dmg", 0.0))
-	expect(boon.call(a_clash(a_town("architect", row), foe, 0.0)).all(func(x: float) -> bool: return is_equal_approx(x, 0.35)), "the Architect's unbroken row hits harder")
+	var line: float = R.COMMANDERS.architect.line
+	expect(boon.call(a_clash(a_town("architect", row), foe, 0.0)).all(func(x: float) -> bool: return is_equal_approx(x, line)), "the Architect's unbroken row hits harder")
+	var cross := row + [[5, "guard"], [6, "guard"], [7, "guard"]]
+	expect(is_equal_approx(boon.call(a_clash(a_town("architect", cross), foe, 0.0)).max(), 2.0 * line), "and twice as much where a column crosses it")
 	expect(boon.call(a_clash(a_town("architect", row.slice(1)), foe, 0.0)).max() == 0.0, "a broken one does not")
 	var c := a_clash(a_town("mole", [[0, "guard"], [12, "guard"]]), foe, 0.0)
 	var at: Array = c.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x)
 	expect(at.max() > c.sides[1].units.map(func(u: Dictionary) -> float: return u.pos.x).max() and at.min() < 25.0, "Old Mole's back column comes up behind the enemy (%s)" % [at])
+	var dug: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 0)
+	var marched: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 12)
+	var worth := func(u: Dictionary) -> Array: return [u.max_hp, c.sides[0].unit_stat(u, "dmg")]
+	for i in 2:
+		expect(is_equal_approx(worth.call(dug[0])[i], worth.call(marched[0])[i] * (1.0 + R.COMMANDERS.mole.digs)), "with more %s" % ["health", "damage"][i])
 	var few := a_clash(a_town("marshal", [[12, "archer"]]), foe, 0.0)
 	var many := a_clash(a_town("brood_matron", [[12, "archer"]]), foe, 0.0)
-	expect(many.sides[0].sent == few.sides[0].sent * 2 and is_equal_approx(many.sides[0].units[0].max_hp, few.sides[0].units[0].max_hp / 2.0), "Brood Matron's light units are twice as many, with half the health")
+	expect(many.sides[0].sent == few.sides[0].sent * 2 and many.sides[0].units[0].max_hp == few.sides[0].units[0].max_hp, "Brood Matron's light units are twice as many")
+	expect(boon.call(many).min() == R.COMMANDERS.brood_matron.brood.dmg and boon.call(a_clash(a_town("brood_matron", [[12, "rhino"]]), foe, 0.0)).max() == 0.0, "and hit harder, but no others")
 	# Who stands next to whom means nothing.
 	c = a_clash(a_town("marshal", [[12, "guard"], [13, "archer"], [3, "guard"]]), foe, 0.0)
 	var guards: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.kind == "guard")
@@ -998,6 +1024,19 @@ func check_kinds() -> void:
 
 # --- through the screens ---
 
+## Portraits show all of everybody, with the same padding, at any size of the window.
+func check_faces() -> void:
+	var was := Rich.on
+	Rich.enable(true)
+	for kind: String in D.UNITS:
+		var size := Vector2((Rich.still(kind) as CanvasTexture).diffuse_texture.get_image().get_used_rect().size)
+		for side: float in [36.0, 70.0, 105.0, 140.0]: # a tile, and a slot of the shop at 720, 1080 and 1440 lines
+			var r := Hud.face_rect(Rect2(0, 0, side, side), size)
+			var pad := roundf(side * Hud.EDGE)
+			expect(absf(maxf(r.size.x, r.size.y) - (side - pad * 2.0)) <= 1.0 and Rect2(0, 0, side, side).grow(1.0 - pad).encloses(r), "the portrait of %s has the padding of all in %d pixels" % [kind, side])
+	Rich.enable(was)
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await process_frame
@@ -1043,6 +1082,35 @@ func wipe_out(v: Node) -> void:
 		for u: Dictionary in v.m.rival.units:
 			u.hp = 0.0
 		v._advance()
+
+
+## The land goes on past every window, and the camera does not.
+func check_land() -> void:
+	for n: String in Arena.ALL:
+		var near := Image.load_from_file(Rich.DIR + "maps/arena_%s.png" % n)
+		var far := Image.load_from_file(Rich.DIR + "maps/arena_%s_far.png" % n)
+		var s := near.get_size()
+		var same := func(x: int, y: int) -> bool: return near.get_pixel(x, y) == far.get_pixel(x % far.get_width(), y % far.get_height())
+		expect(range(s.x).all(func(x: int) -> bool: return same.call(x, 0) and same.call(x, s.y - 1)) and range(s.y).all(func(y: int) -> bool: return same.call(0, y) and same.call(s.x - 1, y)), "the edge of %s is a piece of what goes on round it" % n)
+	var v := View.new()
+	root.add_child(v)
+	await frames(2)
+	v.set_process(false)
+	for phase: String in ["build", "fight"]:
+		v.phase = phase
+		for size: Vector2 in [Vector2(1280, 720), Vector2(1280, 960), Vector2(1720, 720), Vector2(2560, 720), Vector2(1280, 2560)]:
+			v.screen = Rect2(Vector2.ZERO, size)
+			v.zoom = v._zoom_out()
+			expect(v.zoom >= 0.26 and v.zoom <= 0.3, "it zooms out as far as ever on %s" % size)
+			var all: Rect2 = v.land.around(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE).grow(v.land.pad * v.TILE))
+			for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				v.pan = way * 1e6
+				v._clamp()
+				var seen := Rect2(-v.pan / v.zoom, size / v.zoom)
+				expect(all.encloses(seen), "the wood fills a window of %s (%s)" % [size, phase])
+				expect(seen.intersects(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE)) and Rect2(Vector2.ZERO, Vector2(v.m.size)).grow(0.01).has_point(v.board_at(v._open_view().get_center())), "and the land stays in the middle of it")
+	v.queue_free()
+	await frames(2)
 
 
 func check_view() -> void:
@@ -1097,6 +1165,14 @@ func check_view() -> void:
 	expect(not v.run.frozen(1), "and another thaws it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
+	var mid: Rect2 = v.hud.mid_block()
+	expect(absf(mid.get_center().x - v.screen.get_center().x) <= 1.0 and mid.size.x <= v.hud.CARD_W, "the box is in the middle of the screen, beside the shop too")
+	var fresh := {"hp": 10.0, "max_hp": 10.0, "bark": 5.0, "max_bark": 5.0}
+	var worn := fresh.merged({"bark": 1.0}, true)
+	for e: Array in [["all", true, true], ["hurt", false, true], ["off", false, false]]:
+		Settings._values.hp_bars = e[0]
+		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
+	Settings._values.erase("hp_bars")
 	# The pointer fills the box in the shop, elsewhere only a click does.
 	var house_at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])))
 	var floor_at: Vector2 = v.hud_at_tile(Vector2(1.0, v.m.size.y - 0.5))
@@ -1203,16 +1279,40 @@ func check_view() -> void:
 	expect(v.run.copper == 50 and v.run.houses.size() == 16 and v.run.shop[0].kind == "bulb", "so nothing is bought")
 	v.run.copper = 0
 	expect(not v.hud.takes(0), "without the copper it does not")
+	# Bodies get new numbers when the town changes: nobody may take over the height of whoever had his before.
+	var plain := {"level": 1, "parts": 1, "paid": 0}
+	v.run.houses = {0: plain.merged({"kind": "watchpod", "makes": "watchpod"}), 5: plain.merged({"kind": "buggy", "makes": "buggy"})}
+	v.rebuild()
+	v._animate(0.1)
+	v.run.houses = {0: v.run.houses[5], 5: v.run.houses[0]}
+	v.rebuild({0: 5, 5: 0})
+	v._animate(0.1)
+	expect(v.m.units.all(func(u: Dictionary) -> bool: return v.kits.high(u) == (1.0 if u.air else 0.0)), "flyers fly and the others stand, whoever was moved")
 	v.run.houses = town_was
 	v.rebuild()
 	await frames(2)
 	v.speed = 5.0
 	expect(v._rate() == 1.0, "the speed of the fight leaves the town alone")
-	await tap_action(v, "r_ready")
+	var camera := [v.zoom, v.pan, v.position, v.scale]
+	v.act("r_ready")
+	expect(v.zoom == camera[0] and v.pan.distance_to(camera[1]) < 1.0 and v.position.distance_to(camera[2]) < 1.0 and v.scale.is_equal_approx(camera[3]) and v.leaving() == 1.0, "the camera starts from where it was")
 	expect(v._rate() == 5.0, "and counts in the fight")
 	v.speed = 1.0
 	expect(v.phase == "fight" and not v.foe.is_empty(), "Ready brings somebody to fight")
 	expect(Towns._read(Towns.path).size() == 1, "and keeps our town for others")
+	expect(v.OPENED < 1.0 and v.GLIDE < 0.6, "all of it is short")
+	var far := []
+	for i in 200:
+		var at_pan: Vector2 = v.position
+		v._process(0.02)
+		if v.opening < v.READY:
+			expect(v.duel.sides[0].tick == 0, "nobody moves until it has said Ready")
+		if v.opening < 0.0:
+			far.append(v.position.distance_to(at_pan))
+		if v.opening >= v.OPENED:
+			break
+	expect(v.opening >= v.OPENED and not v._still() and v.duel.sides[0].tick > 0, "then they fight")
+	expect(far.size() > 15 and far.max() < camera[2].distance_to(v.position) * 0.15 and v._way.is_empty(), "and it glides there, with no jump")
 	for i in 3:
 		v._advance()
 		v._animate(0.03)
@@ -1225,7 +1325,7 @@ func check_view() -> void:
 	foe.pos = Vector2(30, 12)
 	for u: Dictionary in v.m.units + v.m.rival.units:
 		if u.id != ours.id and u.id != foe.id:
-			u.pos = Vector2(26, 11)
+			u.pos = Vector2(4 if D.stats(u.kind).get("passive", {}).has("sight") else 26, 11) # a scout would see who hides
 	v.paused = true
 	v._was.clear()
 	v.duel._watch()
@@ -1235,6 +1335,13 @@ func check_view() -> void:
 	await click_at(body.call(foe))
 	expect(v.selected.is_empty() and v.watched == foe.id, "and one on theirs shows that instead")
 	expect(v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("speed:")).all(func(h: Array) -> bool: return not h[0].intersects(v.hud.mid_block()) and h[0].end.y < v._open_view().position.y), "the speed is out of the way at the top")
+	foe.veil = 1e6
+	v.duel._watch()
+	await frames(2)
+	expect(v.m.find(foe.id).is_empty() and v.m.rival.hidden(foe), "one of theirs that is invisible cannot be aimed at")
+	v._as_rival(func() -> void: expect(v._on_screen(foe) and v._fades(foe), "but it is drawn, half transparent"))
+	await click_at(body.call(foe))
+	expect(v.watched == foe.id, "and can be looked at")
 	await click_at(v.hud_at_tile(Vector2(8, 15.5)))
 	expect(v.selected.is_empty() and v.sites.is_empty() and v.watched == v.NOTHING, "a click on the floor shows nobody")
 	v.paused = false

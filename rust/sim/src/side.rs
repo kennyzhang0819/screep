@@ -347,11 +347,13 @@ impl Side {
         }
         let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
         let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
-        if town.who.digs && i / rows == 0 && !against.houses.is_empty() {
+        let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty());
+        if digs.is_some() {
             at = v2(if self.seat == 1 { self.r.DUG } else { land.w as f64 - self.r.DUG }, at.y as f64);
         }
         let apart = minf(k.r * self.r.APART, maxf(0.0, self.r.PLOT / 2.0 - k.r) / maxf(1.0, (n - 1) as f64).sqrt());
-        let full = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) || (0..cols).all(|c| town.at(c * rows + i % rows).is_some());
+        let lines = (0..rows).all(|r| town.at(i / rows * rows + r).is_some()) as i64 + (0..cols).all(|c| town.at(c * rows + i % rows).is_some()) as i64;
+        let more = town.who.line.map_or(0.0, |line| line * lines as f64) + digs.unwrap_or(0.0) + brood.map_or(0.0, |(_, dmg)| dmg);
         for j in 0..n {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
@@ -360,11 +362,11 @@ impl Side {
             (u.pos, u.was, u.last, u.trod) = (to, to, to, to);
             u.plot = i as i64;
             u.gone = true;
-            if let Some((_, hp)) = brood {
-                u.max_hp *= hp;
+            if let Some(more) = digs {
+                u.max_hp *= 1.0 + more;
             }
             u.hp = u.max_hp;
-            u.more = town.who.line.filter(|_| full);
+            u.more = Some(more).filter(|&m| m > 0.0);
             self.sent += 1;
         }
     }

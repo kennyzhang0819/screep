@@ -10,8 +10,8 @@ const HEAD_H := 58.0 # the round and the score, over the land
 const SHOP_W := 224.0
 const FIGHT_H := 122.0 # the top of a fight, with the speed under the clock
 const FOOT_H := MID_H + 8.0
-const CARD_W := 940.0
-const ASIDE := 380.0 # of it for the words
+const CARD_W := 760.0 # at most
+const ASIDE := 256.0 # of it for the words
 const SLOT_GAP := 6.0
 const BUST_W := 68.0 # a commander's picture
 const SLOTS_Y := 86.0 # from the top of the shop
@@ -58,11 +58,10 @@ func draw() -> void:
 		v._draw_tip(_tip[0], _tip[1], _tip[2])
 
 
+## In the middle of the screen, beside the shop or without it: it does not jump when a fight begins.
 func mid_block() -> Rect2:
 	var room: Rect2 = v.screen
-	if v.phase == "build":
-		room = room.grow_side(SIDE_LEFT, -SHOP_W)
-	var wide := minf(CARD_W, room.size.x - 16.0)
+	var wide := minf(CARD_W, room.size.x - 2.0 * (SHOP_W + 8.0))
 	return Rect2(roundf(room.get_center().x - wide / 2.0), room.end.y - FOOT_H, wide, MID_H)
 
 
@@ -93,7 +92,7 @@ func _portrait(r: Rect2, who: Dictionary) -> void:
 # --- building ---
 
 func shop_rect() -> Rect2:
-	return Rect2(v.screen.position, Vector2(SHOP_W, v.screen.size.y))
+	return Rect2(v.screen.position - Vector2(roundf((SHOP_W + 8.0) * (1.0 - v.leaving())), 0), Vector2(SHOP_W, v.screen.size.y))
 
 
 func slot_rect(i: int, n: int) -> Rect2:
@@ -115,9 +114,8 @@ func _draw_build() -> void:
 	var run = v.run
 	var ui: Node2D = v.ui
 	var shop := shop_rect()
-	_draw_score(mid_block().get_center().x)
-	Ui.box(ui, shop.grow_individual(8, 8, 0, 8), Ui.CARD, 0, Ui.INK, 1)
-	v._hits.append([shop, "panel"])
+	_draw_score(roundf(v.screen.get_center().x))
+	_shelf(shop)
 	if v.dragging() and v.carry.has("plot"):
 		var on: bool = v._hot(shop)
 		Ui.text(ui, shop.get_center() - Vector2(0, 16), "Sell", 2.0, DAY if on else Ui.MUTED)
@@ -125,6 +123,11 @@ func _draw_build() -> void:
 	else:
 		_draw_shop(shop)
 	_draw_looked()
+
+
+func _shelf(shop: Rect2) -> void:
+	Ui.box(v.ui, shop.grow_individual(8, 8, 0, 8), Ui.CARD, 0, Ui.INK, 1)
+	v._hits.append([shop, "panel"])
 
 
 func _draw_shop(shop: Rect2) -> void:
@@ -159,7 +162,7 @@ func _draw_tier(r: Rect2) -> void:
 		for i in R.TIER_STEP:
 			var at := r.position + Vector2(r.size.x / 2.0 + (i - R.TIER_STEP / 2.0) * 10 + 1, 37)
 			Ui.box(v.ui, Rect2(at, Vector2(8, 14)), next if i < run.grown else next.darkened(0.45) if i < run.grown + R.TIER_ROUND else Ui.TRACK, 1, Ui.INK, 1)
-	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds, sooner for each scout you buy." % (R.TIER_STEP / R.TIER_ROUND))
+	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds, sooner for each Watchpod or Gazer you buy." % (R.TIER_STEP / R.TIER_ROUND))
 
 
 ## What the pointer is on in the shop, else what was clicked there or on a plot, else the units selected.
@@ -288,14 +291,31 @@ func _draw_fight() -> void:
 		Ui.text(ui, b.get_center(), "x%d" % v.SPEEDS[speed], Ui.BODY, Ui.TEXT)
 		v._hits.append([b, "speed:%d" % speed])
 	_draw_picked()
+	if v.leaving() > 0.0: # the shop slides away as the camera leaves
+		_shelf(shop_rect())
+		_draw_shop(shop_rect())
+	_draw_opening(c.x)
+
+
+## Ready... and FIGHT!, which is still fading while they march.
+func _draw_opening(x: float) -> void:
+	var t: float = v.opening
+	var at := Vector2(x, v._open_view().get_center().y - 40.0)
+	if t < 0.0:
+		return
+	if t < v.READY:
+		Ui.float_text(v.ui, at, "Ready...", 2.0, Ui.TEXT)
+	elif t < v.OPENED:
+		var k: float = (t - v.READY) / (v.OPENED - v.READY)
+		Ui.float_text(v.ui, at, "FIGHT!", 3.0, Color(DAY, minf(1.0, 2.2 - 2.2 * k)))
 
 
 ## Whoever was clicked, of either side; nothing while there is nobody.
 func _draw_picked() -> void:
-	if v._chosen().is_empty() and not v.m.find(v.watched).has("body"):
+	if v._chosen().is_empty() and not v.body_of(v.watched).has("body"):
 		return
 	_box()
-	var x: Dictionary = v.m.find(v._chosen()[0] if v._chosen().size() == 1 else v.watched)
+	var x: Dictionary = v.body_of(v._chosen()[0] if v._chosen().size() == 1 else v.watched)
 	if v._chosen().size() > 1:
 		_draw_many()
 	elif x.has("body"):

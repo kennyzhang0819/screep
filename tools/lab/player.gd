@@ -56,7 +56,7 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 			var s := run.slot(i)
 			if s.is_empty() or s.price > maxi(0, purse):
 				continue
-			var w := _wants(run, plan, s.kind) * (1.0 if s.price > 0 else 3.0)
+			var w: float = _wants(run, plan, s.kind) * (float(price(s.kind)) / s.price if s.price > 0 else 3.0)
 			if w > most and (run.bar_buy(i) == "" or run.bar_buy(i) == "full" and _worst(run, plan, s.kind) >= 0):
 				most = w
 				best = i
@@ -243,6 +243,6 @@ static func _lines(n: int, worth: PackedFloat32Array, pack: PackedInt32Array, li
 	var row_full: Array = range(R.ROWS).map(func(r: int) -> bool: return cols == R.COLS and range(cols).all(func(c: int) -> bool: return pack[c * R.ROWS + r] >= 0))
 	var col_full: Array = range(cols).map(func(c: int) -> bool: return range(R.ROWS).all(func(r: int) -> bool: return pack[c * R.ROWS + r] >= 0))
 	for k in n:
-		if pack[k] >= 0 and (row_full[k % R.ROWS] or col_full[k / R.ROWS]):
-			sum += worth[k] * line
+		if pack[k] >= 0:
+			sum += worth[k] * line * (int(row_full[k % R.ROWS]) + int(col_full[k / R.ROWS]))
 	return sum

@@ -1381,11 +1381,26 @@ func _bug_under(p: Vector2) -> Dictionary:
 	return best
 
 
+## The enemies that are drawn, so that they can be pointed at.
+func foes() -> Array:
+	return sim.bugs
+
+
+## Anybody drawn, by id.
+func body_of(id: int) -> Dictionary:
+	return sim.find(id)
+
+
+## Whether a unit is drawn half transparent, as nobody can see it.
+func _fades(u: Dictionary) -> bool:
+	return sim.hidden(u) and not sim.under(u) and not sim.ustats(u).get("passive", {}).has("mingle")
+
+
 ## The bug whose drawn body is under `p` (tiles): a flyer is hit where it hovers.
 func _bug_drawn(p: Vector2) -> Dictionary:
 	var best := {}
 	var bd := INF
-	for b: Dictionary in sim.bugs:
+	for b: Dictionary in foes():
 		if absf(b.pos.x - p.x) > 4.0 or absf(b.pos.y - p.y) > 5.0 or not _takes(b):
 			continue # nothing is drawn that far from where it stands
 		var d: float = (_middle(b, _bug_air(b)) / TILE).distance_to(p)
@@ -1445,7 +1460,7 @@ func _draw_ring(id: int, col: Color) -> void:
 		var t := _turret(id)
 		Pix.ring(self, px(t.pos), (7 if t.kind == "stone" else 10) * T, col)
 	else:
-		var x := sim.find(id)
+		var x := body_of(id)
 		if x.is_empty():
 			return
 		var d: Vector2 = _unit_dims(x) if x.has("rank") else _bug_dims(x)
@@ -1935,7 +1950,6 @@ func _draw_circle_aim() -> void:
 ## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none
 ## hides one; flyers' bars go with the flyers, over everything on the ground.
 func _draw_bars(air: bool) -> void:
-	var hurt_only: bool = Settings.get_value("hp_bars") == "hurt"
 	if not air:
 		_draw_fixed_bars()
 	for u: Dictionary in sim.units:
@@ -1944,7 +1958,7 @@ func _draw_bars(air: bool) -> void:
 		var d := _unit_dims(u)
 		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (u.get("size", 1.0) - 0.5) + 2 * T + Rich.head(u.get("look", u.kind)))
 		var k: float = u.hp / u.max_hp
-		if k < 1.0 or not hurt_only:
+		if _barred(u):
 			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
@@ -1954,7 +1968,7 @@ func _draw_bars(air: bool) -> void:
 			continue
 		var d := _bug_dims(b)
 		var top := _middle(b, _bug_air(b)) - Vector2(0, d.y * 0.5 + 2 * T)
-		if b.hp < b.max_hp or not hurt_only:
+		if _barred(b):
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
 			kits.mark_bug(self, b, top)
@@ -1963,6 +1977,16 @@ func _draw_bars(air: bool) -> void:
 ## The colour of a bar of ours that is so full.
 func _health(k: float) -> Color:
 	return SELECT if k > 0.5 else AMBER if k > 0.25 else Ui.BAD
+
+
+## Whether the bars over a body show, by the setting: health, shield and energy go together.
+static func _barred(x: Dictionary) -> bool:
+	match Settings.get_value("hp_bars"):
+		"off":
+			return false
+		"hurt":
+			return x.hp < x.max_hp or x.get("bark", 0.0) < x.get("max_bark", 0.0)
+	return true
 
 
 ## Whether a bug shows no bar.
@@ -1976,7 +2000,7 @@ func _draw_fixed_bars() -> void:
 	var hd := Sprites.dims("hive", TILE * 0.9)
 	_hp_bar(px(sim.hive) - Vector2(0, 41 * T if Rich.has("hive") else maxf(hd.y * 0.5, TILE * 0.6) + 3 * T), TILE * 1.4, hk, SELECT if hk > 0.5 else (AMBER if hk > 0.25 else Ui.BAD))
 	for t: Dictionary in sim.turrets:
-		if t.hp < t.max_hp:
+		if t.hp < t.max_hp and _barred(t):
 			_hp_bar(px(t.pos) - Vector2(0, TILE * 0.5 + 2 * T), TILE * 0.75, t.hp / t.max_hp, SELECT)
 		if t.has("max_life"):
 			# How long a built turret has left, under its plate.
@@ -2219,7 +2243,7 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if charge >= 0.0:
 		ready = minf(charge, 1.0)
 	var pose := anim.pose(u.id, u.face, ready, TILE)
-	if sim.hidden(u) and not sim.under(u) and not s.get("passive", {}).has("mingle"):
+	if _fades(u):
 		pose.tint.a = 0.55
 	if u.veil > 0.0:
 		# Bent light: it swims between two shades.
@@ -3020,16 +3044,17 @@ func _draw_crossing_ground() -> void:
 
 ## Bark as a lime bar over the HP bar, and a transport's slots as pips above; returns the new top.
 func _draw_bark_and_cargo(u: Dictionary, top: Vector2, w: float) -> Vector2:
-	if u.max_bark > 0.0:
+	var bars := _barred(u)
+	if bars and u.max_bark > 0.0:
 		top -= Vector2(0, 2 * T)
 		_hp_bar(top, w, u.bark / u.max_bark, BARK)
 	var cost: float = maxf(sim.ustats(u).get("ability", {}).get("energy", 0.0), Squad.trait_of(sim.ustats(u), "revive").get("energy", 0.0))
-	if cost > 0.0:
+	if bars and cost > 0.0:
 		# Brighter once there is enough for a cast.
 		top -= Vector2(0, 2 * T)
 		_hp_bar(top, w, u.energy / D.ENERGY.max, ENERGY if u.energy >= cost else ENERGY.darkened(0.4))
 	var slots := sim.carry(u)
-	if slots > 0:
+	if bars and slots > 0:
 		top -= Vector2(0, 3 * T)
 		var used := sim.cargo_slots(u)
 		var at := Pix.snap(top - Vector2((slots * 3 + 1) * T / 2.0, T))

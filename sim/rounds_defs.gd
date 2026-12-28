@@ -55,7 +55,7 @@ static func commanders(path: String) -> Dictionary:
 		var c: Dictionary = out[id]
 		c.key = id
 		c.id = "rounds_" + id # not a match's commander, whose army would be dressed as his
-		for k: String in ["merge", "plots", "hoard"]:
+		for k: String in ["merge", "plots", "hoard", "repeats", "free_rolls"]:
 			if c.has(k):
 				c[k] = int(c[k])
 		_furnish(c)
@@ -131,6 +131,6 @@ static func column_of(who: Dictionary, kind: String) -> int:
 	return maxi(1, col) if who.has("digs") else col # guns that come up behind the enemy are alone there
 
 
-## Whether plot `i` is in a line of houses without a gap, across or down.
-static func in_line(houses: Dictionary, i: int) -> bool:
-	return range(ROWS).all(func(r: int) -> bool: return houses.has(i / ROWS * ROWS + r)) or range(COLS).all(func(c: int) -> bool: return houses.has(c * ROWS + i % ROWS))
+## In how many lines of houses without a gap plot `i` is, across and down.
+static func lines(houses: Dictionary, i: int) -> int:
+	return int(range(ROWS).all(func(r: int) -> bool: return houses.has(i / ROWS * ROWS + r))) + int(range(COLS).all(func(c: int) -> bool: return houses.has(c * ROWS + i % ROWS)))

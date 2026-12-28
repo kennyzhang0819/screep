@@ -248,7 +248,8 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 	top = seat.position.y
 	v._hits.append([seat, "panel"])
 	var pic := Rect2(seat.position + Vector2(10, 8), Vector2(76, 72))
-	v.hud.face(ui, u.kind, pic)
+	Ui.slot(ui, pic, Ui.INK, v.name_color(u.kind).darkened(0.72))
+	v.hud.face(ui, u.kind, pic.grow(-Ui.P))
 	var left := left_of(u, edge)
 	var said := left.map(func(l: Array) -> String: return "%d/%d" % [l[0], l[1]])
 	var big: float = Ui.TINY if said.any(func(t: String) -> bool: return Ui.text_w(t) > TEXT_X - 14.0) else Ui.BODY
@@ -538,9 +539,9 @@ func on_unit(u: Dictionary) -> Array:
 			out.append(_fx("Revealed", "Visible until it reloads.", -1, u.cd))
 		elif u.get("cloaked", false):
 			var net: float = D.spell(s, "cloak").get("drain", 0.0) + D.ENERGY.regen - _gain(u)
-			out.append(_fx("Veiled", "Invisible while energy lasts.", 1, u.energy / net if net > 0.0 else -1.0))
+			out.append(_fx("Invisible", "Lasts while it has energy.", 1, u.energy / net if net > 0.0 else -1.0))
 		else:
-			out.append(_fx("Hidden", "Invisible.", 1))
+			out.append(_fx("Invisible", "Enemies cannot attack it until they are close.", 1))
 	var brew := D.spell(s, "stim")
 	if u.stim > 0.0 and not brew.is_empty():
 		out.append(_fx("Battle Brew", "+%s attack speed, +%s move speed." % [_pct(brew.rate), _pct(brew.speed)], 1, u.stim, "+" + _pct(brew.rate)))

@@ -59,6 +59,11 @@ func _send(plots: Dictionary, i: int) -> void:
 	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
 	if digs:
 		at = rival.spot([R.DUG, at.y])
+	var more: float = who.line * R.lines(plots, i) if who.has("line") else 0.0
+	if digs:
+		more += who.digs
+	if light:
+		more += who.brood.dmg
 	var r: float = D.stats(h.makes).r
 	var apart: float = minf(r * APART, maxf(0.0, R.PLOT / 2.0 - r) / sqrt(maxf(1.0, n - 1))) # nobody stands off his plot
 	for k in n:
@@ -69,11 +74,11 @@ func _send(plots: Dictionary, i: int) -> void:
 		sent += 1
 		u.plot = i
 		u.gone = true # nobody waits
-		if light:
-			u.max_hp *= who.brood.hp
+		if digs:
+			u.max_hp *= 1.0 + who.digs
 		u.hp = u.max_hp
-		if who.has("line") and R.in_line(plots, i):
-			Works._boost(u, {"dmg": who.line})
+		if more > 0.0:
+			Works._boost(u, {"dmg": more})
 
 
 func rank_power(u: Dictionary) -> float:

@@ -15,6 +15,9 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const TIERS := {1: Color("a39b90"), 2: Color("6fb85a"), 3: Color("5b9bf0"), 4: Color("b678f0"), 5: Color("f08a3c")} # the colour of a house, by its tier
+const GLIDE := 0.45 # seconds the camera takes from the town to the whole land, before that
+const READY := 0.45 # seconds it says Ready before a fight; nobody moves until then
+const OPENED := 0.95 # and until FIGHT! is gone
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
@@ -22,6 +25,8 @@ const DRAGGED := 8.0 # HUD units a press has to go to be no click
 var picked := "marshal" # the commander of the run
 var run_seed := 1
 var run: Rounds
+var opening := OPENED # seconds since it says Ready; below 0 the camera is on its way
+var _way := [] # the camera's: [zoom, pan] from and to
 var phase := "build" # build, fight, result or end
 var foe := {} # the town that is fought
 var outcome := 0
@@ -79,6 +84,9 @@ func rebuild(moved := {}) -> void:
 			if kept.has([plot, i]):
 				selected.append(at_plot[plot][i])
 	_was.clear()
+	# What these keep of a body goes by its id, which is somebody else's now.
+	kits.clear()
+	anim.clear()
 	_core_hp = m.core.hp
 	for e: Dictionary in run.events:
 		var at := _plot(e.plot)
@@ -147,17 +155,40 @@ func _advance() -> void:
 	_take_events()
 
 
+## One can point at everybody, those that hide as well: they are drawn half transparent on both sides.
+func foes() -> Array:
+	return m.shades.values()
+
+
+func body_of(id: int) -> Dictionary:
+	var x := m.find(id)
+	return x if not x.is_empty() else m.shades.get(id, {})
+
+
+func _fades(u: Dictionary) -> bool:
+	return sim.hidden(u)
+
+
+func _all_told() -> bool:
+	return true
+
+
 ## The speed of the fight is not that of the town.
 func _rate() -> float:
 	return speed if phase == "fight" else 1.0
 
 
 func _still() -> bool:
-	return super() or phase == "result" or phase == "end"
+	return super() or phase == "result" or phase == "end" or phase == "fight" and opening < READY
 
 
 func _process(delta: float) -> void:
+	if phase == "fight" and opening < OPENED and not super._still():
+		if opening < READY:
+			_animate(delta)
+		opening += minf(delta, 0.034) # the frame that makes the armies is a long one
 	super(delta)
+	_glide()
 	if phase == "fight" and _ending >= LOOK:
 		outcome = duel.result
 		run.settle(outcome, foe)
@@ -254,7 +285,29 @@ func _go() -> void:
 		foe.merge({"wins": run.wins, "losses": run.losses}, true)
 	Towns.keep(ours)
 	phase = "fight"
+	opening = -GLIDE
+	var from := [zoom, pan]
 	restart(hash([ours.id, foe.id]) % 1000000 + 1)
+	_way = [from, [zoom, pan]]
+	_glide()
+
+
+## How much of the town's own look is left while the camera leaves it, 1 to 0.
+func leaving() -> float:
+	return 1.0 if phase == "build" else 1.0 - smoothstep(0.0, 1.0, 1.0 + opening / GLIDE) if phase == "fight" and opening < 0.0 else 0.0
+
+
+## Puts the camera where it is on its way. Zoom and pan go together, so all there is moves on a straight line.
+func _glide() -> void:
+	if _way.is_empty():
+		return
+	var k := 1.0 - leaving()
+	zoom = lerpf(_way[0][0], _way[1][0], k)
+	pan = (_way[0][1] as Vector2).lerp(_way[1][1], k)
+	_zoom_to = zoom
+	_clamp() # which moves the board there
+	if k >= 1.0:
+		_way = []
 
 
 ## Whether the run is won and can go on for as long as it lasts.
@@ -412,19 +465,20 @@ func fits(i: int) -> bool:
 
 func _draw_foundation() -> void:
 	super()
-	if phase == "build":
+	if leaving() > 0.0:
 		_draw_plots()
 
 
 ## The plots, laid on our side of the land: those with a house in the colour of its tier, with a dot for every level it gained.
 func _draw_plots() -> void:
-	var over := plot_under(_mouse)
+	var here := leaving()
+	var over := plot_under(_mouse) if phase == "build" else -1
 	for i in R.plots(run.who):
 		var r := _plot_box(i)
 		var h: Dictionary = run.houses.get(i, {})
 		var col: Color = Ui.TEXT if h.is_empty() else TIERS[R.HOUSES[h.kind].tier]
-		draw_rect(r, Color(0, 0, 0, 0.2) if h.is_empty() else Color(col, 0.13))
-		Pix.box_line(self, r, 0, Color(col, 0.22 if h.is_empty() else 0.6), 1)
+		draw_rect(r, Color(0, 0, 0, 0.2 * here) if h.is_empty() else Color(col, 0.13 * here))
+		Pix.box_line(self, r, 0, Color(col, (0.22 if h.is_empty() else 0.6) * here), 1)
 		_draw_level(int(h.get("level", 1)), r)
 	var hand := in_hand()
 	for i: int in run.houses:
@@ -441,11 +495,10 @@ func _plot(i: int) -> Vector2:
 
 func _draw_board() -> void:
 	super()
-	if phase == "build":
-		# Whoever is over there is not known yet.
-		var from := Vector2(m.size.x / 2.0, -40) * TILE
+	if leaving() > 0.0:
+		# Whoever is over there is not known yet; the land goes on, though, so it is never quite dark.
 		for i in 5:
-			draw_rect(Rect2(from + Vector2(i * TILE, 0), Vector2(200 * TILE, 200 * TILE)), Color(land.void_col, 0.45))
+			draw_rect(Rect2((m.size.x / 2.0 + i) * TILE, -land.REACH, land.REACH, land.REACH * 2.0), Color(land.void_col, 0.35 * leaving()))
 
 
 func _plot_box(i: int) -> Rect2:
@@ -546,7 +599,7 @@ func stands(b: Dictionary) -> Vector2:
 ## How far houses are merged, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
-	Arena.draw(self, arena, Vector2(m.size), TILE, _time)
+	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, screen.size / zoom))
 	if phase == "build":
 		for i: int in run.houses:
 			_draw_parts(run.houses[i].parts, _plot_box(i))
