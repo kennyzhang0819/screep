@@ -9,9 +9,12 @@ const Sprites := preload("res://view/sprites.gd")
 const SIZE := Vector2(660, 580)
 const ROW := 42.0
 const FIELD := 270.0 # the width of a setting's control
+const KNOB := Vector2(14, 26) # of a slider
 
 var open := false
 var tab := "Video"
+var _held := "" # the setting whose knob is held
+var _grip: Array = [] # and where the pointer moves it, over all else on the page
 var keys: Array = [] # [what, key] pairs to list under Controls in place of a run's own
 
 
@@ -25,7 +28,8 @@ func act(action: String) -> bool:
 		"reset": Settings.reset(tab)
 		"pick": Settings.cycle(parts[1], int(parts[2]))
 		"dial":
-			# Dragging along a dial asks for the same step many times over.
+			_held = parts[1]
+			# Dragging along a slider asks for the same step many times over.
 			if Settings.get_value(parts[1]) != int(parts[2]):
 				Settings.put(parts[1], int(parts[2]))
 		_: return false
@@ -34,6 +38,9 @@ func act(action: String) -> bool:
 
 func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 	ci.draw_rect(screen, Color(Ui.BG, 0.82))
+	_grip.clear()
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_held = ""
 	hits.append([screen, "modal"])
 	var box := Rect2(screen.get_center() - SIZE / 2.0, SIZE)
 	Ui.panel(ci, box)
@@ -47,7 +54,7 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 	var y := box.position.y + 136
 	for key: String in Settings.ALL:
 		if Settings.ALL[key].tab == tab:
-			_row(ci, key, x, y, w, mouse, hits)
+			_row(ci, key, x, y, w, screen, mouse, hits)
 			y += ROW
 	if tab == "Game":
 		_sample(ci, Vector2(box.get_center().x, box.end.y - 48))
@@ -56,6 +63,7 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 	var by := box.end.y - 28 - 40
 	_button(ci, Rect2(x, by, 140, 40), "Defaults", "reset", mouse, hits)
 	_button(ci, Rect2(x + w - 140, by, 140, 40), "Back", "close", mouse, hits, true)
+	hits.append_array(_grip)
 
 
 ## The bars and statuses over a unit as they are set, on a piece of floor, about as big as in a fight.
@@ -84,25 +92,14 @@ func _button(ci: CanvasItem, r: Rect2, name: String, action: String, mouse: Vect
 	hits.append([r, action])
 
 
-## One setting: its name on the left; a dial, or a value between two arrows, on the right.
-func _row(ci: CanvasItem, key: String, x: float, y: float, w: float, mouse: Vector2, hits: Array) -> void:
+## One setting: its name on the left; a slider, or a value between two arrows, on the right.
+func _row(ci: CanvasItem, key: String, x: float, y: float, w: float, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 	var def: Dictionary = Settings.ALL[key]
 	var on := Settings.usable(key)
 	Ui.text(ci, Vector2(x, y), def.name, Ui.BODY, Ui.TEXT if on else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	var r := Rect2(x + w - FIELD, y - 16, FIELD, 32)
 	if def.has("dial"):
-		var now: int = Settings.get_value(key)
-		var lo: int = def.dial[0]
-		# A dial that goes down to nothing has no step for it: the space before the first one is 0.
-		var first := maxi(1, lo)
-		var n: int = def.dial[1] - first + 1
-		var step := (FIELD - 78) / n
-		if lo == 0:
-			hits.append([Rect2(r.position.x - 24, r.position.y, 24, r.size.y), "dial:%s:0" % key])
-		for i in n:
-			var s := Rect2(r.position + Vector2(i * step, 4), Vector2(step - 3, 24))
-			Ui.slot(ci, s, Ui.INK, Ui.ACCENT if first + i <= now else Ui.EMPTY)
-			hits.append([Rect2(s.position.x, r.position.y, step, r.size.y), "dial:%s:%d" % [key, first + i]])
+		_slider(ci, key, Rect2(r.position, Vector2(FIELD - 76, r.size.y)), screen, mouse, hits)
 		Ui.text(ci, Vector2(r.end.x, y), Settings.label(key), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 		return
 	Ui.slot(ci, Rect2(r.position + Vector2(36, 0), r.size - Vector2(72, 0)))
@@ -115,6 +112,25 @@ func _row(ci: CanvasItem, key: String, x: float, y: float, w: float, mouse: Vect
 			hits.append([b, "pick:%s:%d" % [key, dir]])
 	if on:
 		hits.append([Rect2(r.position + Vector2(36, 0), r.size - Vector2(72, 0)), "pick:%s:1" % key])
+
+
+## A knob on a track. While it is held it follows the pointer sideways, wherever that is on the screen.
+func _slider(ci: CanvasItem, key: String, r: Rect2, screen: Rect2, mouse: Vector2, hits: Array) -> void:
+	var lo: int = Settings.ALL[key].dial[0]
+	var hi: int = Settings.ALL[key].dial[1]
+	var from := r.position.x + KNOB.x / 2.0
+	var step := (r.size.x - KNOB.x) / (hi - lo)
+	var at := Vector2(from + (Settings.get_value(key) - lo) * step, r.get_center().y)
+	var held := _held == key
+	var track := Rect2(r.position.x, at.y - 2 * Ui.P, r.size.x, 4 * Ui.P)
+	Ui.slot(ci, track)
+	ci.draw_rect(Ui.snapped_rect(Rect2(track.position + Vector2(Ui.P, Ui.P), Vector2(maxf(0.0, at.x - track.position.x - Ui.P), 2 * Ui.P))), Ui.ACCENT)
+	Ui.box(ci, Rect2(at - KNOB / 2.0, KNOB), Ui.TEXT.darkened(0.05 if held or r.has_point(mouse) else 0.25), 2, Ui.INK, 2, 1)
+	var span := Rect2(screen.position.x, screen.position.y, screen.size.x, screen.size.y) if held else r
+	for v in range(lo, hi + 1):
+		var left := span.position.x if v == lo else from + (v - lo - 0.5) * step
+		var right := span.end.x if v == hi else from + (v - lo + 0.5) * step
+		(_grip if held else hits).append([Rect2(left, span.position.y, right - left, span.size.y), "dial:%s:%d" % [key, v]])
 
 
 func _arrow(ci: CanvasItem, c: Vector2, dir: int, col: Color) -> void:
