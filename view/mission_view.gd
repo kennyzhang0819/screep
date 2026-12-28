@@ -29,7 +29,7 @@ const OWN_MODES := ["place", "move", "patrol"] # modes whose click this view tak
 const ON_MAP := ["attack", "move", "patrol"] # and those a click on the small map works for
 const CARD_ONLY := [KEY_Q, KEY_E, KEY_R, KEY_A, KEY_F, KEY_H, KEY_L, KEY_P] # the squad's hotkeys, which here only the card answers to
 const KEYS := [["The front", "Space"], ["Base", "F3"], ["Next kind", "Tab"]] # for the settings page; the rest are on the card
-const PART := ["sim", "m", "atk", "kits", "anim", "knacks", "_sizes", "_rises", "_stood", "_mids", "_tops", "selected", "sites"] # what _as_rival exchanges
+const PART := ["sim", "m", "atk", "kits", "anim", "knacks", "_sizes", "_spans", "_rises", "_stood", "_mids", "_tops", "_shown", "selected", "sites"] # what _as_rival exchanges
 
 var commander := "marshal"
 var against := "shepherd"
@@ -73,7 +73,7 @@ func _ready() -> void:
 ## The effects, poses and looks of the other side: a second set of all that keeps something about bodies.
 func _furnish() -> void:
 	knacks.v = self
-	_other = {"atk": Flair.new() if Rich.on else Attacks.new(), "kits": Kits.new(), "anim": Anim.new(), "knacks": KnackView.new(), "_sizes": {}, "_rises": {}, "_stood": {}, "_mids": {}, "_tops": {}, "selected": [], "sites": []}
+	_other = {"atk": Flair.new() if Rich.on else Attacks.new(), "kits": Kits.new(), "anim": Anim.new(), "knacks": KnackView.new(), "_sizes": {}, "_spans": {}, "_rises": {}, "_stood": {}, "_mids": {}, "_tops": {}, "_shown": {}, "selected": [], "sites": []}
 	for part: String in ["atk", "kits", "knacks"]:
 		_other[part].v = self
 
@@ -83,6 +83,7 @@ func set_rich(yes: bool) -> void:
 	_other.atk = Flair.new() if Rich.on else Attacks.new()
 	_other.atk.v = self
 	_other._sizes = {}
+	_other._spans = {}
 	_other._rises = {}
 
 
@@ -656,6 +657,7 @@ func _draw_board() -> void:
 	_other._stood.clear()
 	_other._mids.clear()
 	_other._tops.clear()
+	_other._shown.clear()
 	_draw_foundation()
 	_draw_middle()
 	_on_both(func() -> void:
@@ -705,7 +707,19 @@ func _draw_board() -> void:
 
 ## Stand-ins are never drawn, their bodies are. One of theirs that hides is not either, until somebody of ours is close.
 func _on_screen(x: Dictionary) -> bool:
-	return not x.has("slow") and super(x) and not (theirs and x.has("rank") and m.hidden(x) and m.rival.find(x.id).is_empty())
+	if x.has("slow"):
+		return false
+	var known: Variant = _shown.get(x.id) if _drawing else null
+	if known != null:
+		return known
+	var yes: bool = super(x) and not (theirs and x.has("rank") and m.hidden(x) and m.rival.find(x.id).is_empty())
+	if _drawing:
+		_shown[x.id] = yes
+	return yes
+
+
+func _bugs_shown() -> Array:
+	return []
 
 
 ## The plate in the middle of the land, in the colour of whoever holds it.

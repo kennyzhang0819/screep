@@ -127,7 +127,9 @@ var _drawing := false
 var _stood := {} # body id -> stands()
 var _mids := {} # bug id -> _middle()
 var _tops := {} # unit id -> _unit_drawn()
+var _shown := {} # body id -> _on_screen()
 var _sizes := {} # bug kind -> _bug_dims()
+var _spans := {} # unit kind -> _unit_dims(), of those whose art alone says it
 var _rises := {} # kind -> rise()
 var _time := 0.0
 var _shake := 0.0
@@ -281,6 +283,7 @@ func _hold_still(yes: bool) -> void:
 	_stood.clear()
 	_mids.clear()
 	_tops.clear()
+	_shown.clear()
 	_drawing = yes
 
 
@@ -290,7 +293,13 @@ func _bug_up(b: Dictionary) -> bool:
 
 
 func _unit_dims(u: Dictionary) -> Vector2:
-	return Sprites.dims(u.kind, sim.ustats(u).r * TILE * 2.6)
+	var got: Variant = _spans.get(u.kind)
+	if got != null:
+		return got
+	if not Rich.has(u.kind):
+		return Sprites.dims(u.kind, sim.ustats(u).r * TILE * 2.6)
+	_spans[u.kind] = Rich.dims(u.kind)
+	return _spans[u.kind]
 
 
 func _bug_dims(b: Dictionary) -> Vector2:
@@ -335,6 +344,7 @@ func _ready() -> void:
 func set_rich(yes: bool) -> void:
 	Rich.enable(yes)
 	_sizes.clear()
+	_spans.clear()
 	_rises.clear()
 	atk = Flair.new() if Rich.on else Attacks.new()
 	atk.v = self
@@ -1949,7 +1959,7 @@ func _draw_bars(air: bool) -> void:
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
 		for i in u.rank - 1:
 			Pix.dot(self, top + Vector2((i - (u.rank - 2) / 2.0) * 3 * T, -3 * T), 2, Color("fbbf24"))
-	for b: Dictionary in sim.bugs:
+	for b: Dictionary in _bugs_shown():
 		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue
 		var d := _bug_dims(b)
@@ -1963,6 +1973,11 @@ func _draw_bars(air: bool) -> void:
 ## The colour of a bar of ours that is so full.
 func _health(k: float) -> Color:
 	return SELECT if k > 0.5 else AMBER if k > 0.25 else Ui.BAD
+
+
+## The bugs that are drawn at all.
+func _bugs_shown() -> Array:
+	return sim.bugs
 
 
 ## Whether a bug shows no bar.
