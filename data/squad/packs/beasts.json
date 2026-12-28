@@ -529,7 +529,7 @@
       },
       "abilities": [
         {"name": "abduct", "aim": true, "reach": 9.0, "stun": 0.5, "energy": 70, "cd": 1.0},
-        {"name": "haze", "aim": true, "reach": 9.0, "radius": 1.7, "range": 0.5, "time": 4.0, "energy": 75, "cd": 1.0},
+        {"name": "haze", "aim": true, "reach": 9.0, "radius": 1.5, "range": 0.5, "time": 4.0, "energy": 75, "cd": 1.0},
         {"name": "cling", "aim": true, "reach": 8.0, "radius": 2.2, "dmg": 90, "time": 7.0, "energy": 70, "cd": 1.0}
       ]
     },
