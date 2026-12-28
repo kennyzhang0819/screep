@@ -1994,7 +1994,7 @@ func check_view() -> void:
 	expect(v.m.units.size() > 0 and v.m.rival.units.size() > 0, "both armies are there")
 	var body := func(x: Dictionary) -> Vector2: return v.hud_at_tile(v._unit_drawn(x))
 	by_hand(v)
-	var ours: Dictionary = v.m.units[-1]
+	var ours: Dictionary = v.m.units.filter(func(u: Dictionary) -> bool: return not u.has("expires"))[-1]
 	var foe: Dictionary = v.m.rival._add_unit("guard", Vector2(30, 12), 0, 0) # the town that comes may have nobody who can be seen, or fights
 	v.m.rival._routed_at = -1
 	ours.pos = Vector2(22, 3)
