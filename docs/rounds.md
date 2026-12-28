@@ -90,7 +90,7 @@ A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.jso
 |---|---|---|
 | Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it |
 
-All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, what Night Agent may steal (nobody whom his own shop has not), scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, at 0.55 instead of the 0.88 it has in tier 2 of the shared shop, so with less health and a little less damage. Everything a card says goes by it.
+All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, what Night Agent may steal (nobody whom his own shop has not), scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.55 instead of the 0.88 it has in tier 2 of the shared shop, so with 235 health instead of 380, and as much less damage. Everything a card says goes by it.
 
 What belongs to a pack is a key of its entry (`scent`), and which units it is for is said at their houses (`"scent": true`), so any unit can have it. `trait` and `rule` are the words on the page before a run, `icon` the sign beside the name.
 
