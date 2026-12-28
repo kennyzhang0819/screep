@@ -141,7 +141,7 @@ def two_ways(a):
     out, n = [], a["merge"]
     rows = lambda m, cases: [[cases.get(k, k), "%g of %d" % (v["won"], v["of"]), "%s to %s" % (pct(v["low"]), pct(v["high"])), by(v["lead"], v["error"])] for k, v in m.items()]
     if a.get("merging"):
-        cases = {"room": "%d houses as bought, with room in the yard" % n, "again": "%d houses merged once, with room" % n,
+        cases = {"room": "%d houses as bought, with room in the yard" % n, "again": "2 houses merged once, with room",
                  "full": "%d houses in a full yard, against 1 and %d more on the plots it frees" % (n, n - 1)}
         out += ["### One merged house or the %d it was made of" % n, "", "The rest of the town the same, everything laid out well. Even would be half.", ""]
         out += table(["Against", "The merged one wins", "", "Lead"], rows(a["merging"], cases))

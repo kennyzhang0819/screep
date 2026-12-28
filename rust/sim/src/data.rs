@@ -350,7 +350,13 @@ impl Kind {
 pub struct House {
     pub units: i64,
     pub might: f64,
+    pub many: bool,
     pub pack: String,
+}
+
+/// R.power: what the health and damage of one of a house are multiplied by. Whoever comes from none is as strong as ever.
+pub fn power(r: &Rules, house: Option<&House>, level: i64) -> f64 {
+    house.map_or(1.0, |h| h.might) * r.level_mult(house.is_some_and(|h| h.many), level)
 }
 
 /// Where a commander shops: the shared shop, or a pack.
@@ -376,7 +382,7 @@ impl Pack {
 pub struct Who {
     pub pack: Arc<Pack>,
     pub plots: usize,
-    pub merge: i64, // houses of a level that make one of the next
+    pub merge: i64, // copies that make one of level 2, and how many more one of the next
     pub steals: bool,
     pub repeats: Option<i64>, // what the last one bought costs again, once a round
     pub free_rolls: i64, // a round
@@ -387,6 +393,26 @@ pub struct Who {
     pub brood: Option<(f64, f64)>, // units, how much more damage
     pub dig_in: Option<(f64, f64)>, // after, cut
     pub husks: Option<Husks>,
+}
+
+/// R.copies, R.stage and R.most_parts: how many copies are in a house, and back.
+impl Who {
+    pub fn copies(&self, level: i64, parts: i64) -> i64 {
+        self.merge * (level - 1) + parts - (level - 1).min(1)
+    }
+
+    pub fn stage(&self, n: i64, levels: i64) -> (i64, i64) {
+        let level = (1 + n / self.merge).min(levels);
+        (level, 1 + n - self.copies(level, 1))
+    }
+
+    pub fn most_parts(&self, level: i64, levels: i64) -> i64 {
+        if level >= levels {
+            1
+        } else {
+            self.merge - (level == 1) as i64
+        }
+    }
 }
 
 /// What the fallen of a commander leave, to get up again.
@@ -1232,7 +1258,7 @@ impl Data {
             });
             let mut h = Reader::new(dict(h, k)?, "house.");
             let scout = h.get("scout").is_some_and(|s| s.as_bool() != Some(false));
-            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, pack };
+            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, many: h.get("many").is_some_and(|s| s.as_bool() != Some(false)), pack };
             // A house with something about it that is not known here is as good as none.
             match h.done(HOUSE_LOOKS) {
                 Ok(()) => houses.insert(k.clone(), Ok(house)),
@@ -1352,7 +1378,7 @@ pub struct Post {
     pub kind: String, // whose house it is
     pub makes: usize,
     pub level: i64,
-    pub parts: i64, // houses of a level merged in it
+    pub parts: i64, // 1, and one more for each copy put on it since it reached its level
     pub grown: i64, // steps it has grown, below 0 for one that does not
 }
 
@@ -1401,8 +1427,8 @@ impl Town {
                 return Err(format!("a house of level {level}"));
             }
             let parts = h.get("parts").map_or(Some(1.0), Value::as_f64).ok_or("the parts of a house are no number")?.trunc();
-            if parts < 1.0 || parts >= if level < data.rules.LEVELS { who.merge as f64 } else { 2.0 } {
-                return Err(format!("{parts} houses in one of level {level}"));
+            if parts < 1.0 || parts > who.most_parts(level as i64, data.rules.LEVELS as i64) as f64 {
+                return Err(format!("a house of level {level} with {parts} parts"));
             }
             let grows = who.pack.growers.iter().any(|&g| data.pool[g].name == kind);
             houses.push(Post { plot: plot as usize, makes: data.kind(makes)?, kind: kind.into(), level: level as i64, parts: parts as i64, grown: if grows || h.get("grown").is_some() { grown } else { -1 } });

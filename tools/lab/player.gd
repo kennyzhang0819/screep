@@ -7,7 +7,7 @@ extends RefCounted
 ##   scouts  how many scouts he buys, before anything else, while the tiers still rise
 ##   rolls   rerolls a round, at most
 ##   bar     what a copper of an offer must be worth to be bought while he can still reroll
-##   pair    how much more an offer is worth for each of the same he has: below 0 he keeps clear of merging
+##   pair    how much more an offer is worth for each part of the same that is on its way to the next level: below 0 he keeps clear of merging
 ##   kin     how much more for a yard all of its faction
 ##   saves   from this round on he keeps what his commander wants to see saved
 ##   order   how much he minds a house out of its column
@@ -82,21 +82,20 @@ static func price(kind: String) -> int:
 	return int(all[R.HOUSES[kind].tier]) if all is Dictionary else int(all)
 
 
-## Buys what is in slot `i`: onto one it merges with, else where it suits.
+## Buys what is in slot `i`: onto the furthest merged of its kind, else where it suits.
 static func _put(run: Rounds, i: int) -> void:
 	var kind: String = run.slot(i).kind
-	var same := run._same(kind, 1)
-	if run.buy(i, same[0] if not same.is_empty() and run.merges(kind, 1, same[0]) else run.suits(kind)):
+	var same := run.takers(kind)
+	if run.buy(i, same[0] if not same.is_empty() else run.suits(kind)):
 		_merge(run)
 
 
 ## Merges whatever can be, as nothing does by itself.
 static func _merge(run: Rounds) -> void:
-	for level in range(1, R.LEVELS):
-		for kind: String in R.HOUSES:
-			var same := run._same(kind, level)
-			while same.size() > 1 and run.move(same[1], same[0]):
-				same = run._same(kind, level)
+	for kind: String in R.HOUSES:
+		var same := run.takers(kind)
+		while same.size() > 1 and run.move(same[1], same[0]):
+			same = run.takers(kind)
 
 
 ## Tells a merged house which variant it becomes, in a version of the game that asks.
@@ -111,10 +110,9 @@ static func _picks(run: Rounds, plan: Dictionary) -> bool:
 static func _wants(run: Rounds, plan: Dictionary, kind: String) -> float:
 	if _scouts(run, kind) and run.scouts < int(plan.scouts):
 		return 99.0
-	var same := 0
+	var same := run.begun(kind)
 	var kin := 0
 	for h: Dictionary in run.houses.values():
-		same += int(h.kind == kind and h.level == 1) * int(h.get("parts", 1))
 		kin += int(R.pack(h.kind) == R.pack(kind))
 	return float(plan.worth.get(kind, 1.0)) * maxf(0.05, 1.0 + float(plan.pair) * same) * (1.0 + float(plan.kin) * kin / maxf(1.0, run.houses.size()))
 
@@ -130,7 +128,7 @@ static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 	var least: float = float(plan.worth.get(kind, 1.0)) * price(kind)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.merge(run.who), h.level - 1) * int(h.get("parts", 1)) * _grown(h) * 1.15
+		var w: float = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * R.copies(run.who, h.level, int(h.get("parts", 1))) * _grown(h) * 1.15
 		if w < least:
 			least = w
 			worst = i
@@ -175,7 +173,7 @@ static func arrange(run: Rounds, plan: Dictionary) -> void:
 	pack.fill(-1)
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		worth[i] = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * pow(R.MERGE, h.level - 1) * int(h.get("parts", 1))
+		worth[i] = float(plan.worth.get(h.kind, 1.0)) * price(h.kind) * R.copies(run.who, h.level, int(h.get("parts", 1)))
 		want[i] = int(plan.column.get(h.kind, column(h.makes)))
 		pack[i] = D.PACK_IDS.find(R.pack(h.makes))
 	var by: Array = range(n).map(func(i: int) -> Array: return _beside(i).filter(func(j: int) -> bool: return j < n))

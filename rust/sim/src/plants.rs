@@ -266,7 +266,7 @@ impl Side {
         }
         let Some(v) = best else { return };
         if !self.all[v].cargo.is_empty() {
-            self.unload(land, v);
+            self.unload(d, land, v);
         }
         self.hurt_own(d, v, INF, 0.0);
         let (from, prey) = (self.all[v].pos, self.all[v].kind);

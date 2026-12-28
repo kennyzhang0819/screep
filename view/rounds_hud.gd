@@ -215,7 +215,7 @@ func takes(i: int) -> bool:
 	return v.run.bar_buy(i) in ["", "full"]
 
 
-## A unit on offer in the colour of its tier, what it costs, and how many there are to merge with.
+## A unit on offer in the colour of its tier, what it costs, and how far the one of its kind is that it merges with.
 func _draw_slot(r: Rect2, i: int) -> void:
 	var run = v.run
 	var s: Dictionary = run.slot(i)
@@ -241,14 +241,24 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	for k in lines.size():
 		Ui.text(v.ui, from + Vector2(0, r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, Ui.TEXT if can else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-	var same: int = run.count(s.kind, 1)
-	for k in mini(same, R.merge(run.who) - 1):
-		Ui.box(v.ui, Rect2(r.end.x - (58 if cold else 20) - k * 14, r.position.y + r.size.y * 0.7 - 6, 12, 12), DAY, 1, Ui.INK, 1)
+	var to: Array = run.takers(s.kind)
+	if not to.is_empty():
+		_draw_merged(run.houses[to[0]], Vector2(r.end.x - (46 if cold else 8), r.position.y + r.size.y * 0.7))
 	v._hits.append([r, "slot:%d" % i])
 	if cold:
 		_draw_ice(r, pic)
 	if v.marked(i):
 		_frame(r)
+
+
+## How far the house is that one more goes to, as on its plot: a dot for its level, a box for every copy the next one takes. `end` is
+## the middle of the right side.
+func _draw_merged(h: Dictionary, end: Vector2) -> void:
+	var n := R.merge(v.run.who)
+	for k in n:
+		Ui.box(v.ui, Rect2(end.x - (n - k) * 14, end.y - 6, 12, 12), DAY if k < v.marks(h) else Ui.TRACK, 1, Ui.INK, 1)
+	for k in h.level - 1:
+		Ui.box(v.ui, Rect2(end.x - n * 14 - 16 - k * 14, end.y - 6, 12, 12), v.AMBER, 2, Ui.INK, 1)
 
 
 ## Round the slot that is selected.

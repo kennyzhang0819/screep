@@ -65,6 +65,7 @@ func _initialize() -> void:
 		check_breaks()
 		check_leaks()
 		await check_view()
+		check_parts()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rust check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -178,6 +179,18 @@ func check_fair() -> void:
 		expect((why == "") == Rounds.fair(t), "%s: fair is %s, Rust says '%s'" % [b, Rounds.fair(t), why])
 
 
+## So many copies on the way to the next level as there can be, and no more.
+func check_parts() -> void:
+	for who: String in ["mole", "duplicator"]:
+		for level in [1, 2, 3]:
+			for parts in 5:
+				var t := town([R.COMMANDERS[who].pool.keys()[0]], who, level)
+				t.houses[0]["parts"] = parts
+				var core: RefCounted = ClassDB.instantiate("RustClash")
+				var why: String = core.open(JSON.stringify(t), JSON.stringify(town(["wolf"])), 1)
+				expect((why == "") == Rounds.fair(t), "level %d with %d parts of %s: fair is %s, Rust says '%s'" % [level, parts, who, Rounds.fair(t), why])
+
+
 func check_fights(n: int) -> void:
 	var spent := 0
 	var ticks := 0
@@ -213,6 +226,8 @@ func check_fights(n: int) -> void:
 		if f % 6 == 2:
 			a = town(HUMANS, "marshal")
 			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "iron_sergeant", 2)
+		if f % 6 in [1, 5]:
+			b.houses.map(func(h: Dictionary) -> void: h["parts"] = h.level) # a charge on every level 2
 		if f >= n: # one more for what nobody has done yet
 			var who := missing.map(func(what: String) -> String: return Home.who(what)).filter(func(k: String) -> bool: return k != "")
 			for i in 9:
@@ -320,7 +335,7 @@ func check_view() -> void:
 	for round in 5:
 		for k: String in ["guard", "nurse", ["bat", "howitzer"][round % 2]]:
 			var free: Array = v.run.free_plots()
-			v.run.houses[free[rng.randi() % free.size()]] = {"kind": k, "makes": k, "level": 1 + round % 2, "parts": 1, "paid": 3}
+			v.run.houses[free[rng.randi() % free.size()]] = {"kind": k, "makes": k, "level": 1 + round % 2, "parts": 1 + round % 3 * (round % 2), "paid": 3}
 		v.run.endless = round > 2
 		v.rebuild()
 		v.admin = round % 2 == 0
