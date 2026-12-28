@@ -137,6 +137,7 @@ static func ride(sim: RefCounted, u: Dictionary) -> void:
 		return
 	var side := -1.0 if cos(u.face) < -0.05 else 1.0
 	var idle: bool = sim.silenced(u)
+	var lifts := {} # rider's kind -> [damage, attack speed] of auras for the whole army
 	u.target = -1
 	for i in u.cargo.size():
 		var p: Dictionary = u.cargo[i]
@@ -149,9 +150,10 @@ static func ride(sim: RefCounted, u: Dictionary) -> void:
 		p.firing = false
 		p.walking = false
 		p.order = {"type": "hold", "at": u.pos, "target": -1}
-		p.aura_dmg = u.aura_dmg
-		p.aura_rate = u.aura_rate
-		_lift(sim, p)
+		if not lifts.has(p.kind):
+			lifts[p.kind] = _lift(sim, p.kind)
+		p.aura_dmg = maxf(u.aura_dmg, lifts[p.kind][0])
+		p.aura_rate = maxf(u.aura_rate, lifts[p.kind][1])
 		for k: String in ["cd", "ab", "stim"]:
 			p[k] -= DT
 		p.energy = minf(D.ENERGY.max, p.energy + D.ENERGY.regen * DT)
@@ -176,12 +178,13 @@ static func ride(sim: RefCounted, u: Dictionary) -> void:
 
 
 ## An aura for the whole army reaches those inside as well.
-static func _lift(sim: RefCounted, p: Dictionary) -> void:
+static func _lift(sim: RefCounted, kind: String) -> Array:
+	var out := [0.0, 0.0]
 	for v: Dictionary in sim.units:
 		var a: Dictionary = D.stats(v.kind).get("passive", {}).get("aura", {})
-		if a.get("army", false) and (not a.has("for") or D.is_for(a["for"], p.kind)):
-			p.aura_dmg = maxf(p.aura_dmg, a.get("dmg", 0.0))
-			p.aura_rate = maxf(p.aura_rate, a.get("rate", 0.0))
+		if a.get("army", false) and (not a.has("for") or D.is_for(a["for"], kind)):
+			out = [maxf(out[0], a.get("dmg", 0.0)), maxf(out[1], a.get("rate", 0.0))]
+	return out
 
 
 ## A rider's stats, its body as wide as the bus.

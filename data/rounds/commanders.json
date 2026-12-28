@@ -26,7 +26,7 @@
 	"marshal": {"pack": "humans", "name": "The Marshal", "bends": "Fighting", "face": "face_marshal", "color": "7f9bd1",
 		"trait": "Fortify", "rule": "Units that stand still for {dig_in.after} s take {dig_in.cut%} less damage.",
 		"dig_in": {"after": 1.0, "cut": 0.6}},
-	"stoker": {"name": "The Stoker", "bends": "Death", "face": "face_stoker", "color": "e08a3c",
+	"stoker": {"pack": "beasts", "name": "The Stoker", "bends": "Death", "face": "face_stoker", "color": "e08a3c",
 		"trait": "Rekindle", "rule": "Armored units revive once with {husks.hp%} health {husks.time} s after they die.",
 		"husks": {"time": 4, "hp": 0.5, "weight": "heavy"}}
 }

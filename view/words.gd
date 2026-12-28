@@ -162,7 +162,7 @@ static func fill(text: String, s: Dictionary, moded := {}) -> String:
 			out += m.get_string()
 		else:
 			var x := float(v)
-			if power != 1.0 and m.get_string(1) in ["", "mode", "turret"] and m.get_string(3) in ["", "!"] and m.get_string(2).get_slice(".", m.get_string(2).get_slice_count(".") - 1) in POWERED:
+			if power != 1.0 and m.get_string(1) in ["", "mode", "turret"] and m.get_string(3) in ["", "!"] and not "scraps" in m.get_string(2) and m.get_string(2).get_slice(".", m.get_string(2).get_slice_count(".") - 1) in POWERED:
 				x *= power
 				x = roundf(x) if x >= 10.0 and m.get_string(3) == "" else x
 			match m.get_string(3):

@@ -298,7 +298,7 @@ func _draw_fight() -> void:
 		Ui.float_text(ui, Vector2(r.position.x if i == 0 else r.end.x, c.y + 20), s.who.name, Ui.BODY, Color(s.who.color).lightened(0.35), align)
 		Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y + 20), "%d - %d" % [town.wins, town.losses], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
 		_note(face, s.who.name, Words.fill(s.who.rule, s.who))
-		_draw_losses(s, Vector2(r.position.x if i == 0 else r.end.x, c.y + 36), -way)
+		_draw_losses(s, Vector2(r.position.x + Ui.P if i == 0 else r.end.x - Ui.P, c.y + 46), -way)
 	for i in 3:
 		var speed: int = [2, 3, 5][i]
 		var b := Rect2(c.x - 93 + i * 63, c.y + 58, 60, 30)
@@ -313,55 +313,61 @@ func _draw_fight() -> void:
 	_draw_opening(c.x)
 
 
-const DROP := [".rr.", ".rr.", "rrrr", "rrrr", ".rr."] # one of the steps, in HUD pixels
-var _steps := {} # seat -> [the step shown, seconds since it came]
+const DROP := ["..r..", "..r..", ".rrr.", ".rrr.", "rrrrr", "rwrrr", "rrrrr", ".rrr."] # one of the steps, in HUD pixels
+const POP := 0.5 # seconds a new step jumps
+const SLEEPER := 32.0 # HUD units their faces are wide
+var _steps := {} # seat -> [the step shown, when it came]
 
 
 ## How far Blood Scent is, for a side that has anybody it is for: a drop for every step, that fills as its units die, how much it gives,
-## and the sleepers, who wake one after another. From `at` on in the direction `way`.
+## and the sleepers, who wake one after another. From `at` on in the direction `way`, `at` in the middle of the row.
 func _draw_losses(s, at: Vector2, way: float) -> void:
 	var ui: Node2D = v.ui
-	var kinds: Array = s.town.houses.map(func(h: Dictionary) -> String: return h.kind)
-	var scented: bool = kinds.any(func(k: String) -> bool: return R.entry(s.who, k).get("scent", false))
-	var sleepers: Array = s.asleep.map(func(u: Dictionary) -> String: return u.kind) + s.rising.map(func(r: Dictionary) -> String: return r.unit.kind)
-	if not scented and sleepers.is_empty() and s.woken == 0:
-		return
-	var p := Ui.P
-	var wide := 4 * p + 4.0
-	var x := at.x
-	var began := maxi(1, s.began)
+	var scented: bool = s.town.houses.any(func(h: Dictionary) -> bool: return R.entry(s.who, h.kind).get("scent", false))
 	if scented:
-		var shown: Array = _steps.get(s.seat, [0, -INF])
-		if shown[0] != s.scent:
-			shown = [s.scent, v._time if s.scent > shown[0] else -INF]
-			_steps[s.seat] = shown
-		var pop := clampf(1.0 - (v._time - shown[1]) / 0.5, 0.0, 1.0) if shown[1] > -INF else 0.0
-		var rule: Dictionary = R.PACKS[s.who.pack].scent
-		var n := roundi(rule.most / rule.rate)
-		for i in n:
-			var full := clampf(s.lost * 10.0 / began - i, 0.0, 1.0)
-			var from := Vector2(x if way > 0.0 else x - 4 * p, at.y - (pop * 3 * p if i == s.scent - 1 else 0.0))
-			for y in DROP.size():
-				var lit := full * DROP.size() >= DROP.size() - y - 0.01 and full > 0.0
-				for k in 4:
-					if DROP[y][k] != ".":
-						ui.draw_rect(Ui.snapped_rect(Rect2(from + Vector2(k - 0.5, y - 0.5) * p, Vector2(2, 2) * p)), Ui.INK)
-				for k in 4:
-					if DROP[y][k] != ".":
-						ui.draw_rect(Ui.snapped_rect(Rect2(from + Vector2(k, y) * p, Vector2(p, p))), (LIFE.lightened(0.5 * pop) if i < s.scent else LIFE.darkened(0.3)) if lit else Ui.TRACK)
-			x += way * (wide + 2.0)
-		if s.scent > 0:
-			var said := "+%d%%" % roundi(s.scented() * 100.0)
-			Ui.float_text(ui, Vector2(x + way * 4.0, at.y + 2.5 * p), said, Ui.BODY, LIFE.lightened(0.35 + 0.5 * pop), HORIZONTAL_ALIGNMENT_LEFT if way > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT)
-		_note(Rect2(minf(at.x, x + way * 50.0), at.y - 2 * p, absf(x + way * 50.0 - at.x), 9 * p), R.PACKS[s.who.pack].trait, "%d of %d units are gone. %s" % [s.lost, s.began, Words.fill(v.SCENT, rule)])
-		x += way * 58.0
+		at.x += way * _draw_scent(s, at, way)
+	var sleepers: Array = s.asleep + s.rising.map(func(r: Dictionary) -> Dictionary: return r.unit)
 	for i in sleepers.size():
-		var box := Rect2(x if way > 0.0 else x - 26.0, at.y - 9.0, 26, 26)
+		var box := Rect2(at.x if way > 0.0 else at.x - SLEEPER, at.y - SLEEPER / 2.0, SLEEPER, SLEEPER)
 		var up: bool = i >= s.asleep.size()
 		Ui.slot(ui, box, DAY if up and fmod(v._time, 0.3) < 0.15 else Ui.INK, Ui.CARD)
-		face(ui, sleepers[i], box.grow(-p), Color.WHITE if up else Color(0.45, 0.42, 0.5))
-		_note(box, D.UNITS[sleepers[i]].name, Words.about(sleepers[i]))
-		x += way * 30.0
+		face(ui, sleepers[i].kind, box.grow(-Ui.P), Color.WHITE if up else Color(0.42, 0.4, 0.5))
+		_note(box, D.UNITS[sleepers[i].kind].name, Words.about(sleepers[i].kind))
+		at.x += way * (SLEEPER + 4.0)
+
+
+## Returns how wide it is.
+func _draw_scent(s, at: Vector2, way: float) -> float:
+	var ui: Node2D = v.ui
+	var shown: Array = _steps.get(s.seat, [0, -INF])
+	if shown[0] != s.scent:
+		shown = [s.scent, v._time if s.scent > shown[0] else -INF]
+		_steps[s.seat] = shown
+	var pop := clampf(1.0 - (v._time - shown[1]) / POP, 0.0, 1.0)
+	var rule: Dictionary = R.PACKS[s.who.pack].scent
+	var p := Ui.P
+	var drop := Vector2(DROP[0].length(), DROP.size()) * p
+	var n := roundi(rule.most / rule.rate)
+	for i in n:
+		var full := clampf(s.lost * 10.0 / maxi(1, s.began) - i, 0.0, 1.0)
+		var from := Vector2(at.x + i * (drop.x + 6.0) if way > 0.0 else at.x - drop.x - i * (drop.x + 6.0), at.y - drop.y / 2.0 - (pop * 3 * p if i == s.scent - 1 else 0.0))
+		for rim: bool in [true, false]:
+			for y in DROP.size():
+				for k in DROP[y].length():
+					if DROP[y][k] == ".":
+						continue
+					var r := Rect2(from + Vector2(k, y) * p, Vector2(p, p))
+					var col := Ui.TRACK
+					if rim:
+						col = Ui.INK
+					elif full > 0.0 and y >= roundi((1.0 - full) * (DROP.size() - 1)):
+						col = LIFE.darkened(0.45) if i >= s.scent else LIFE.lightened(0.6 if DROP[y][k] == "w" else 0.6 * pop)
+					ui.draw_rect(Ui.snapped_rect(r.grow(p) if rim else r), col)
+	var x := n * (drop.x + 6.0) + 2.0
+	if s.scent > 0:
+		Ui.float_text(ui, Vector2(at.x + way * x, at.y + 1.0), "+%d%%" % roundi(s.scented() * 100.0), Ui.BODY, LIFE.lightened(0.35 + 0.5 * pop), HORIZONTAL_ALIGNMENT_LEFT if way > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT)
+	_note(Rect2(at.x if way > 0.0 else at.x - x - 44.0, at.y - drop.y / 2.0, x + 44.0, drop.y), R.PACKS[s.who.pack].trait, "%d of %d units are gone. %s" % [s.lost, s.began, Words.fill(v.SCENT, rule)])
+	return x + 50.0
 
 
 ## Ready... and FIGHT!, which is still fading while they march.

@@ -323,7 +323,7 @@ impl Side {
             let x = &c.other.all[j];
             if x.unit {
                 worth += c.other.stake(c.d, j);
-                tough += x.max_hp + x.max_bark;
+                tough += self.shades[j].max_hp + x.max_bark;
                 n += 1;
             }
         }

@@ -40,7 +40,7 @@ static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -
 		_dive(sim, u, p.dive)
 	elif p.has("egg"):
 		_sit(sim, u, s)
-		if sim.state == "wave" and sim.wave > 0 and u.get("warm", 0.0) < p.egg.time:
+		if sim.state == "wave" and (sim.wave > 0 or "rival" in sim) and u.get("warm", 0.0) < p.egg.time:
 			u.warm = u.get("warm", 0.0) + DT
 			if u.warm >= p.egg.time:
 				# Opened with the zones: the unit list is being walked now.
@@ -221,7 +221,7 @@ static func _sting(sim: RefCounted, u: Dictionary, b: Dictionary) -> float:
 
 ## Stays where it landed, clear of the others that cannot step aside for it.
 static func _sit(sim: RefCounted, u: Dictionary, s: Dictionary) -> void:
-	if not u.has("laid"):
+	if not u.has("laid") and not "rival" in sim: # in a match it lies where it was put
 		u.laid = true
 		var fixed: Array = sim.turrets + sim.units.filter(func(v: Dictionary) -> bool: return v.id != u.id and (v.moded or D.stats(v.kind).speed <= 0.0))
 		var body := minf(s.r, D.WALL_R)
@@ -248,6 +248,9 @@ static func _open(sim: RefCounted, z: Dictionary) -> void:
 	var u: Dictionary = sim._unit(z.egg)
 	if u.is_empty() or u.hp <= 0.0:
 		z.t = 0.0
+		return
+	if sim.has_method("hatch_out"):
+		sim.hatch_out(u)
 		return
 	sim.units.erase(u)
 	sim._ids.erase(u.id)

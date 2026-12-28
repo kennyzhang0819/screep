@@ -135,7 +135,7 @@ Bulldozer,PredatorRobot,General,"240hp; melee; Retribution Field, Combat Drugs",
 ,,Original,,humans,stormcat,Stormcat,🐈,melee,passive,bigger shock field,prowler,3,idea,
 Zergling,Zergling,Support,"25hp; melee; Morph Zergling to Raptor, Shredding Claws",beasts,wolf,Dire Wolf,🐺,melee,passive,"small, quick and cheap: one buy gives two. Dies in a few bites, so bring a pack",,1,implemented,
 Hunter Zergling,HotSRaptor,General,"40hp; melee; Aggressive, Cliff Jumper",beasts,fox,Swift Wolf,🐺,melee,passive,"leaps at bugs, and bites even faster",wolf,1,implemented,
-Wild Zergling,PrimalZergling,General,65hp; melee; Stunning Blow,beasts,hound,Alpha Wolf,🐺,melee,passive,bigger pack leader: allies around it bite 15% faster,wolf,1,implemented,
+Wild Zergling,PrimalZergling,General,65hp; melee; Stunning Blow,beasts,hound,Howler,🐺,melee,passive,bigger pack leader: allies around it bite 15% faster,wolf,1,implemented,
 Mecha Zergling,ZerglingStetmann,General,60hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
 Primal Zergling,DehakaZerglingLevel2,General,80hp; melee,beasts,,,,,,,wolf,3,merged,fast melee creature variants
 Swarm Zergling,HotSSwarmling,General,45hp; melee; Rapid Gestation,beasts,,,,,,,wolf,3,merged,fast melee creature variants

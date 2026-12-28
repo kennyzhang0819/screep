@@ -1,6 +1,6 @@
 extends RefCounted
-## Blood Scent and those who sleep below the land (sim/clash_side.gd), on the board: claw marks beside whoever attacks faster for it, one
-## more for every step, and the ground that shakes before a sleeper comes up. View only; view/kits.gd calls the hooks.
+## Blood Scent and those who sleep below the land (sim/clash_side.gd), on the board: a drop beside whoever attacks faster for it, that
+## grows with every step, and the ground that shakes before a sleeper comes up. View only; view/kits.gd calls the hooks.
 
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
@@ -49,7 +49,7 @@ func tint(u: Dictionary) -> Color:
 		return Color.WHITE
 	var k: float = v.sim.scent / float(STEPS)
 	var hot := maxf(0.0, 1.0 - _howl / HOWL)
-	return Color(1.0 + 0.3 * k + 1.2 * hot, 1.0 - 0.3 * k + 0.3 * hot, 1.0 - 0.32 * k + 0.2 * hot)
+	return Color(1.0 + 0.22 * k + 1.2 * hot, 1.0 - 0.2 * k + 0.3 * hot, 1.0 - 0.22 * k + 0.2 * hot)
 
 
 func event(e: Dictionary) -> bool:
@@ -82,7 +82,7 @@ func event(e: Dictionary) -> bool:
 func _breach(e: Dictionary) -> void:
 	var at: Vector2 = v.px(e.pos)
 	v._shake = maxf(v._shake, 12.0)
-	v._texts.append({"pos": at - Vector2(0, TILE * 1.3), "text": v._name(e.kind), "col": Color("ffcb6b"), "t": 0.0})
+	v._texts.append({"pos": at - Vector2(0, TILE * 2.3), "text": v._name(e.kind), "col": Color("ffcb6b"), "t": 0.0})
 	for i in 2:
 		v.fx.ring(at, [Color("ffe88a"), Color("d6a566")][i], 12.0, TILE * (4.6 - 1.6 * i), 0.55 + 0.15 * i, 5.0)
 	if not Rich.on:
@@ -138,13 +138,15 @@ func _mound(ci: CanvasItem, u: Dictionary) -> void:
 func _crack(ci: CanvasItem, r: Dictionary) -> void:
 	var k: float = clampf(1.0 - r.t / r.time, 0.0, 1.0)
 	var c: Vector2 = v.px(r.pos) + Vector2(0, 6 * T) + Vector2(sin(_time * 71.0), 0) * T * k
-	var far := TILE * (0.5 + 2.1 * k)
-	Pix.oval(ci, c, far * 0.62, far * 0.32, Color(EARTH[0], 0.35 + 0.45 * k))
+	var far := TILE * (0.9 + 2.3 * sqrt(k))
+	Pix.oval(ci, c, far * 0.72, far * 0.38, Color(EARTH[0], 0.4 + 0.45 * k))
+	Pix.oval(ci, c, far * 0.34 * k, far * 0.18 * k, Color("ff9d2e", 0.75 * k))
+	Pix.ring(ci, c, TILE * 3.2 * (1.0 - 0.75 * fmod(k * 2.0, 1.0)), Color("ffcb6b", 0.7), 2, 0.5)
 	for i in 9:
 		var a: float = i * TAU / 9.0 + fmod(r.unit.id * 0.7 + i * 1.7, 0.5)
 		var mid := c + Vector2(cos(a), sin(a) * 0.5) * far * 0.55
 		var end := c + Vector2(cos(a + 0.35), sin(a + 0.35) * 0.5) * far * (0.85 + 0.2 * (i % 3))
-		for w: Array in [[5, INK, 1.0], [2, Color("ffb23c"), k]]:
+		for w: Array in [[7, INK, 1.0], [3, Color("ffb23c"), minf(1.0, 0.3 + k)]]:
 			Pix.line(ci, c, mid, Color(w[1], w[2]), w[0])
 			Pix.line(ci, mid, end, Color(w[1], w[2]), maxi(1, w[0] - 2))
 
@@ -153,7 +155,7 @@ func draw_over(_ci: CanvasItem) -> void:
 	pass
 
 
-## Beside the bars: as many claws as there are steps.
+## Beside the bars: a drop that grows with every step.
 func draw_air(ci: CanvasItem) -> void:
 	if not "asleep" in v.sim or v.sim.scent <= 0:
 		return
@@ -164,28 +166,30 @@ func draw_air(ci: CanvasItem) -> void:
 			continue
 		var d: Vector2 = v._unit_dims(u)
 		var top: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, d.y * 0.5 + 2 * T + Rich.head(u.kind))
-		_claws(ci, top + Vector2(maxf(10 * T, d.x * 0.7) * 0.5 + 2 * T, 0), n, 1.0 + big)
+		_drop(ci, top + Vector2(maxf(10 * T, d.x * 0.7) * 0.5 + (3 + n / 2) * T, T), n, 1.0 + big)
 
 
 static var _drawn := {} # n -> picture
 
 
-## `n` slanted cuts, from `at` to the right, the middle of them at its height.
-func _claws(ci: CanvasItem, at: Vector2, n: int, s: float) -> void:
+## A drop of blood round `at`, 3 art pixels wide at the first step and 5 or 7 later.
+func _drop(ci: CanvasItem, at: Vector2, n: int, s: float) -> void:
 	if not _drawn.has(n):
-		var high := 5 + n # they grow longer, too
-		var img := Image.create_empty(n * 4 + high / 2 + 2, high + 2, false, Image.FORMAT_RGBA8)
+		var half := 1 + n / 2 # of its round part
+		var tail := 1 + (n + 1) / 2
+		var img := Image.create_empty(half * 2 + 3, half * 2 + tail + 3, false, Image.FORMAT_RGBA8)
 		for pass_by in 2:
-			for i in n:
-				for y in high:
-					var x := 1 + i * 4 + (high - 1 - y) / 2
-					if pass_by == 0:
-						img.fill_rect(Rect2i(x - 1, y, 4, 3), INK)
-					else:
-						img.fill_rect(Rect2i(x, y + 1, 2 if y > 0 and y < high - 1 else 1, 1), BLOOD[n - 1].lightened(0.25) if y < 2 else BLOOD[n - 1])
+			for y in half * 2 + 1 + tail:
+				var wide := y * half / tail if y < tail else half if absi(y - tail - half) < half else half - 1
+				if pass_by == 0:
+					img.fill_rect(Rect2i(half - wide, y, wide * 2 + 3, 3), INK)
+				else:
+					img.fill_rect(Rect2i(half - wide + 1, y + 1, wide * 2 + 1, 1), BLOOD[n - 1])
+		if n > 1:
+			img.set_pixel(half, tail + half, BLOOD[n - 1].lightened(0.6))
 		_drawn[n] = ImageTexture.create_from_image(img)
 	var size: Vector2 = _drawn[n].get_size() * T * s
-	ci.draw_texture_rect(_drawn[n], Rect2(Pix.snap(at - Vector2(0, size.y / 2.0)), size), false)
+	ci.draw_texture_rect(_drawn[n], Rect2(Pix.snap(at - size / 2.0), size), false)
 
 
 func on_card(u: Dictionary) -> Array:

@@ -149,6 +149,11 @@ const UNIT: Table<Body> = &[
     ("copied_to", |u| from_0(u.copied_to)),
     ("seen", |u| some(u.seen)),
     ("sham", |u| some(u.sham)),
+    ("warm", |u| if u.warm > 0.0 { F(u.warm) } else { Not }),
+    ("scraps", |u| if u.scraps > 0 { I(u.scraps) } else { BackTo(0) }),
+    ("sewn", |u| if u.sewn > 0 { I(u.sewn) } else { Not }),
+    ("size", |u| if u.sewn > 0 { F(u.size) } else { Not }),
+    ("eaten", |u| once(u.eaten)),
     ("bulk", |u| if u.bulk != 1.0 { F(u.bulk) } else { Not }),
     ("murk", |u| if u.murk_until >= 0 { F(u.murk) } else { Not }),
     ("murk_until", |u| from_0(u.murk_until)),
@@ -161,6 +166,7 @@ const SHADE: Table<Shade> = &[
     ("was", |x| P(x.was)),
     ("seen_at", |x| P(x.seen_at)),
     ("hp", |x| F(x.hp)),
+    ("max_hp", |x| F(x.max_hp)),
     ("aim", |x| F(x.aim)),
     ("stun", |x| F(x.stun)),
     ("slow", |x| F(x.slow)),
@@ -372,10 +378,10 @@ impl RustClash {
     }
 
     /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
-    /// of its army are gone, sleepers woken, steps of Blood Scent].
+    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).
@@ -420,6 +426,12 @@ impl RustClash {
                 m.fresh = true;
             }
         }
+        // Whoever comes up from below the land was not there before, and is known all the same.
+        let mut known = vec![false; s.all.len()];
+        m.shown.iter().for_each(|&i| known[i] = true);
+        let back: Vec<usize> = s.units.iter().copied().filter(|&i| !known[i] && m.bodies.get(i).is_some_and(|l| l.is_some())).collect();
+        m.fresh |= !back.is_empty();
+        m.shown.extend(back);
         for &i in &m.shown {
             if d.kinds[s.all[i].kind].crew.is_some() {
                 let inside: VarArray = s.all[i].cargo.iter().filter_map(|&p| m.bodies.get(p)?.as_ref().map(|l| l.out.to_variant())).collect();
@@ -434,6 +446,16 @@ impl RustClash {
                 l.write(GUN, &self.names[2], u);
                 continue;
             }
+            if l.last.is_empty() {
+                // What it has from the start.
+                if u.plot >= 0 {
+                    l.out.set("plot", u.plot);
+                    l.out.set("behind", u.behind);
+                }
+                if let Some(more) = u.more {
+                    l.out.set("boon", &vdict! {"dmg" => more});
+                }
+            }
             l.write(UNIT, &self.names[0], u);
             if s.who.dig_in.is_some() {
                 l.out.set("firm", u.firm);
@@ -441,6 +463,9 @@ impl RustClash {
             if let Some(drones) = &u.drones {
                 let list: VarArray = drones.iter().map(|e| vdict! {"pos" => vec(e.pos), "target" => e.target, "cd" => e.cd, "aim" => e.aim, "life" => e.life}.to_variant()).collect();
                 l.out.set("drones", &list);
+            }
+            if u.sewn > 0 {
+                l.out.set("boon", &vdict! {"hp" => u.tough, "dmg" => u.more.unwrap_or(0.0)});
             }
             if !u.waits.is_empty() {
                 l.out.set("waits", &u.waits.iter().map(|t| t.to_variant()).collect::<VarArray>());
@@ -624,6 +649,7 @@ impl RustClash {
                         put("wade", z.wade.to_variant());
                         put("lit", z.lit.to_variant());
                     }
+                    Does::Shell => put("egg", z.owner.to_variant()),
                     Does::Murk => {
                         put("time", z.time.to_variant());
                         put("cut", z.armor.to_variant());

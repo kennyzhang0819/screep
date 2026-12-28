@@ -94,7 +94,8 @@ static func _sends(base: String, makes: String) -> int:
 	var c := Clash.new()
 	c.open(town.merged({"houses": [{"plot": R.ROWS, "kind": base, "makes": makes, "level": 1}]}), town.merged({"houses": []}), 1)
 	c.step()
-	return c.sides[0].units.size()
+	var began: Variant = c.sides[0].get("began") # some may lie below the land by now
+	return began if began is int else c.sides[0].units.size()
 
 
 ## The game as the lab sees it: who can be bought for what, the commanders, and every number of the rules.
@@ -102,7 +103,7 @@ static func info() -> Dictionary:
 	var kinds := {}
 	for base: String in R.HOUSES:
 		for k: String in [base] + paths(base):
-			kinds[k] = {"base": base, "tier": R.HOUSES[base].tier, "price": Player.price(base), "sends": _sends(base, k), "pack": R.pack(k), "column": Player.column(k), "stats": D.stats(k)}
+			kinds[k] = {"base": base, "tier": R.tier_of({}, base), "price": Player.price(base), "sends": _sends(base, k), "pack": R.pack(k), "column": Player.column(k), "stats": D.stats(k)}
 	var who := {}
 	var plain: Dictionary = R.COMMANDERS[PLAIN]
 	for id: String in R.COMMANDERS:
