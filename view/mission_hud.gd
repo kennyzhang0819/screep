@@ -26,6 +26,7 @@ const REFUSED := 1.5 # and why something could not be done
 const RISES := 1.3 # and what was paid out
 const ACROSS := 4 # kinds to a row over the command card
 const FACE := 32.0 # one kind of an army in the small rows
+const EDGE := 0.07 # the padding of a portrait, to its frame
 
 var v: Node2D
 var orders := Orders.new()
@@ -35,6 +36,7 @@ var _rises: Array = [] # {pos (tiles), text, t}
 var _paid := INF # seconds since the last payday
 var _tip := [] # [rect, title, text], drawn last
 var _cuts := {} # picture -> the part of it that is not empty
+var _faces := {} # [picture, size] -> that part at so many screen pixels
 
 
 func open() -> void:
@@ -183,8 +185,7 @@ func _float_pic(name: String, at: Vector2, size: float) -> void:
 	_pic(name, at, size)
 
 
-## A kind's likeness in the middle of `r`, all of it, as big as fits in whole screen pixels, or at half or a third of
-## its size when even that is too big.
+## A kind's likeness in the frame `r`: all of it, and as big as leaves the same padding round everybody.
 func face(ci: CanvasItem, kind: String, r: Rect2, tint := Color.WHITE) -> void:
 	var p := Sprites.pixel(kind)
 	if p == null:
@@ -192,16 +193,37 @@ func face(ci: CanvasItem, kind: String, r: Rect2, tint := Color.WHITE) -> void:
 		return
 	if not _cuts.has(p):
 		var img: Image = (p as CanvasTexture).diffuse_texture.get_image()
-		_cuts[p] = Rect2(img.get_used_rect()) if img != null else Rect2(Vector2.ZERO, p.get_size())
-	var cut: Rect2 = _cuts[p]
+		_cuts[p] = img.get_region(img.get_used_rect())
+		(_cuts[p] as Image).fix_alpha_edges()
 	var s := Sprites.screen_scale(ci)
-	var fit := minf(r.size.x * s / cut.size.x, r.size.y * s / cut.size.y) * 1.06 # a hair too much is let go off the edges
-	var n := floorf(fit) if fit >= 1.0 else 1.0 / ceilf(1.0 / fit)
-	var take := (r.size * s / n).floor().min(cut.size)
-	var size := take * n / s
-	var at := ((r.get_center() - size / 2.0) * s).round() / s
-	var from := cut.position + ((cut.size - take) / 2.0).floor()
-	ci.draw_texture_rect_region(p, Rect2(at, size), Rect2(from, take), tint)
+	var into := face_rect(Rect2((r.position * s).round(), (r.size * s).round()), (_cuts[p] as Image).get_size())
+	ci.draw_texture_rect(_scaled(p, Vector2i(into.size)), Rect2(into.position / s, into.size / s), false, tint)
+
+
+## Where a picture of `size` art pixels goes in a frame of a portrait, in screen pixels.
+static func face_rect(frame: Rect2, size: Vector2) -> Rect2:
+	var pad := roundf(minf(frame.size.x, frame.size.y) * EDGE)
+	var room := frame.size - Vector2.ONE * pad * 2.0
+	var into := (size * minf(room.x / size.x, room.y / size.y)).round().max(Vector2.ONE)
+	return Rect2((frame.get_center() - into / 2.0).round(), into)
+
+
+## The picture at so many screen pixels. Seldom a whole number to an art pixel, so each is the mean of what it covers:
+## drawn straight, some rows would be thicker than others.
+func _scaled(p: Texture2D, size: Vector2i) -> Texture2D:
+	var key := [p, size]
+	if not _faces.has(key):
+		if _faces.size() > 600: # zooming with a house in the hand makes new sizes
+			_faces.clear()
+		var img: Image = _cuts[p].duplicate()
+		img.resize(size.x * 4, size.y * 4, Image.INTERPOLATE_NEAREST)
+		img.shrink_x2()
+		img.shrink_x2()
+		var t := CanvasTexture.new()
+		t.diffuse_texture = ImageTexture.create_from_image(img)
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_faces[key] = t
+	return _faces[key]
 
 
 func _face(kind: String, r: Rect2, tint := Color.WHITE) -> void:

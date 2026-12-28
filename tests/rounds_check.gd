@@ -17,6 +17,7 @@ const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
 const Words := preload("res://view/words.gd")
 const Ui := preload("res://view/ui.gd")
+const Hud := preload("res://view/mission_hud.gd")
 
 var failures := 0
 
@@ -67,6 +68,7 @@ func _initialize() -> void:
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
+		check_faces()
 		await check_view()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("rounds check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
@@ -721,6 +723,19 @@ func check_kinds() -> void:
 
 
 # --- through the screens ---
+
+## Portraits show all of everybody, with the same padding, at any size of the window.
+func check_faces() -> void:
+	var was := Rich.on
+	Rich.enable(true)
+	for kind: String in D.UNITS:
+		var size := Vector2((Rich.still(kind) as CanvasTexture).diffuse_texture.get_image().get_used_rect().size)
+		for side: float in [36.0, 70.0, 105.0, 140.0]: # a tile, and a slot of the shop at 720, 1080 and 1440 lines
+			var r := Hud.face_rect(Rect2(0, 0, side, side), size)
+			var pad := roundf(side * Hud.EDGE)
+			expect(absf(maxf(r.size.x, r.size.y) - (side - pad * 2.0)) <= 1.0 and Rect2(0, 0, side, side).grow(1.0 - pad).encloses(r), "the portrait of %s has the padding of all in %d pixels" % [kind, side])
+	Rich.enable(was)
+
 
 func frames(n: int) -> void:
 	for i in n:
