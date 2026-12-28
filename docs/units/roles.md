@@ -43,7 +43,7 @@ Spellcasters pay for their ability with energy (`"energy": cost` in the ability)
 | Rover | Cyclone | heavy | Locks on: each shot at the same bug hits harder |
 | Hauler | Hercules | heavy | Unarmed air transport |
 
-Paths keep the job and push it: Marksman (Ghost) snipes unseen, Outrider (Vulture) leaves mines, Thunderer (Thor) adds a barrage, Lineman (EMP) stuns.
+Paths keep the job and push it: Marksman (Ghost) snipes unseen and takes shields and energy away, Outrider (Vulture) leaves mines, Thunderer (Thor) adds a barrage, Lineman (EMP) stuns.
 
 ## Beasts
 
@@ -67,9 +67,9 @@ Paths keep the job and push it: Marksman (Ghost) snipes unseen, Outrider (Vultur
 |---|---|---|---|
 | Thornblade | Centurion | light | Charges, and the landing dazes every bug around it |
 | Bramble Strider | Stalker | heavy | Blinks (its Swift path is light) |
-| Bulb Ward | Sentry | light | Hardly fights: armours allies near it and grows a wall on demand |
+| Bulb Ward | Sentry | light | Hardly fights: armours allies near it, grows a wall on demand and makes mirages of the strongest ally |
 | Ironbark | Immortal | heavy | Slow anti-heavy cannon; the first bite raises a barrier that soaks a burst |
-| Sporecaller | High Templar | light | Very fragile, almost no attack; its spore storm melts a crowd, for energy |
+| Sporecaller | High Templar | light | Very fragile, almost no attack; its spore storm melts a crowd, and Backfire turns the energy of a caster against him |
 | Heartwood | Pylon | heavy | Roots the room |
 
 ## Heroes

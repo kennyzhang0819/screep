@@ -87,7 +87,7 @@
       "weight": "light",
       "abilities": [
         {"name": "rampart", "aim": true, "reach": 6.0, "len": 1.8, "hp": 900, "time": 8.0, "energy": 60, "cd": 1.0},
-        {"name": "mirage", "aim": true, "reach": 6.0, "n": 2, "hp": 0.6, "more": 2.0, "time": 12.0, "energy": 75, "cd": 1.0}
+        {"name": "mirage", "aim": true, "reach": 6.0, "n": 2, "hp": 0.4, "more": 2.0, "time": 12.0, "energy": 75, "cd": 1.0}
       ]
     },
     "ironbark": {
@@ -142,8 +142,8 @@
       ],
       "weight": "light",
       "abilities": [
-        {"name": "storm", "aim": true, "reach": 8.0, "radius": 1.8, "dmg": 220, "time": 3.0, "energy": 50, "cd": 1.0},
-        {"name": "backfire", "aim": true, "reach": 9.0, "dmg": 3.0, "energy": 50, "cd": 1.0}
+        {"name": "storm", "aim": true, "reach": 8.0, "radius": 1.8, "dmg": 180, "time": 3.0, "energy": 60, "cd": 1.0},
+        {"name": "backfire", "aim": true, "reach": 9.0, "dmg": 2.5, "energy": 50, "cd": 1.0}
       ]
     },
     "heartwood": {

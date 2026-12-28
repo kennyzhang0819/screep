@@ -42,7 +42,7 @@ godot --path . -s tools/rust/shot.gd -- out.png [t=8] [scripts] # the fight scre
 
 ## How it is held against the game
 
-1. **`tools/rust/check.py`:** every number of every body, gun, shot, zone and shell after every tick, over towns of random houses and commanders, a quarter of them on lands with rock: strewn about, dense, closed rings, walls with one gap. The arena of the game is open floor, so only these try the ways round; a single map with pillars once passed where others did not. Another quarter on copies with every number of the rules changed at once, so that none is read and then forgotten, or taken for another that happens to be the same.
+1. **`tools/rust/check.py`:** every number of every body, gun, shot, zone and shell after every tick, over towns of random houses and commanders, a quarter of them on lands with rock: strewn about, dense, closed rings, walls with one gap. The arena of the game is open floor, so only these try the ways round; a single map with pillars once passed where others did not. Another quarter on copies with every number of the rules changed at once, so that none is read and then forgotten, or taken for another that happens to be the same. The last quarter on copies in which the units of the pool have been dealt abilities of others, up to three each, since any unit may have any of them (docs/units/kits.md).
    The lab's player goes shopping too, by random plans for every commander, in the game as it is, on the copies with other numbers, and on four with other prices and tiers and with commanders who have the rules of others as well. Every town is compared, with every copper.
 2. **`tests/rust_check.gd`:** the constants against those in the scripts, which towns are turned down (`Rounds.fair`), and six fights tick by tick through the extension: what the view reads, every event included.
 3. **The picture:** `tools/rust/shot.gd` with and without `scripts` gives the same PNG.
@@ -54,7 +54,7 @@ godot --path . -s tools/rust/shot.gd -- out.png [t=8] [scripts] # the fight scre
 
 | | |
 |---|---|
-| `rust/sim/src/clash.rs`, `side.rs`, `walk.rs`, `auto.rs`, `kits.rs` | the tick, function by function under the names of the scripts: bodies and the other side; moving and fighting; what units do by themselves; traits, abilities, shots, zones, guns |
+| `rust/sim/src/clash.rs`, `side.rs`, `walk.rs`, `auto.rs`, `kits.rs`, `casters.rs` | the tick, function by function under the names of the scripts: bodies and the other side; moving and fighting; what units do by themselves; traits, abilities, shots, zones, guns; the abilities of the casters and which is worth casting |
 | `body.rs` | what a body, a stand-in, a shot and a zone have |
 | `land.rs` | the ground: walls, straight lines, ways round |
 | `v2.rs`, `godot.rs` | what Godot does to numbers: 32-bit vectors, its random numbers, `hash()`, sorting, `AStarGrid2D` |
