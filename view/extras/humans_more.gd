@@ -41,7 +41,7 @@ func tick(dt: float) -> void:
 				v.atk.dust(c + Vector2(randf_range(-12, 12), randf_range(-6, 6)), "cyan", 1, 50.0, {"life": 0.3, "s": 1})
 		elif u.kind == "battle_bus" and u.walking and randf() < 14.0 * dt * room:
 			var back := 1.0 if Rich.left(u.face) else -1.0
-			v.atk.puffs(v.stands(u) + Vector2(back * 44.0, 56), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 6.0, "life": 0.5})
+			v.atk.puffs(v.atk._feet(u) + Vector2(back * 66.0, -4), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 6.0, "life": 0.5})
 		if u.get("fed_tick", -99) >= v.sim.tick - Kit.SIP and randf() < 2.5 * dt:
 			v.atk._cross(v.px(v._unit_drawn(u)) + Vector2(randf_range(-9, 9), randf_range(-10, 4)), SOUP)
 	for t: Dictionary in v.sim.turrets:
@@ -178,6 +178,8 @@ func _riders(ci: CanvasItem, u: Dictionary) -> void:
 		var p: Dictionary = u.cargo[i]
 		if Rich.has(p.kind):
 			_rider(ci, p, c + Vector2(Kit.SEATS[i % Kit.SEATS.size()] * side * TILE, rail))
+	# The battlement they stand behind.
+	Rich.draw(ci, u.kind, "rail", 0, c + Vector2(0, rocks[posmod(k[1], rocks.size())] * T), Rich.left(u.face), v.fx.base)
 
 
 ## One rider down to the rail that `at` lies on.
@@ -191,6 +193,7 @@ func _rider(ci: CanvasItem, p: Dictionary, at: Vector2) -> void:
 	var cell := float(look.cell)
 	var high := (cell + float(look.n)) / 2.0 - LEGS
 	var frame := int(look.anims[k[0]][0]) + posmod(k[1], int(look.anims[k[0]][1]))
+	v.atk.seats[p.id] = at + Vector2(0, (cell / 2.0 - high) * T) - v.px(p.pos)
 	Rich._blit(ci, Rich._load(Rich.art(p.kind) + "_sheet.png"), Rect2(frame * cell, 0, cell, high), at - Vector2(0, high * T / 2.0), Rich.left(p.face), v.fx.base, Color.WHITE)
 	if p.firing and s.role == "heal":
 		var to: Dictionary = v.sim.find(p.target)
