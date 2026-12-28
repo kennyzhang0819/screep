@@ -20,7 +20,7 @@ const PARTS := 420 # loose effect pieces at most
 ## The squad: kind, what it does, place in tiles from the room's top left corner, seconds between
 ## attacks, reach in tiles.
 const SQUAD := [
-	["hive", "shot", Vector2(2.0, 2.2), 2.6, 99.0], ["dragon", "cone", Vector2(5.4, 1.4), 3.0, 5.4], ["howitzer", "shot", Vector2(4.3, 4.1), 2.8, 99.0],
+	["hive", "shot", Vector2(2.0, 2.2), 2.6, 99.0], ["dragon", "cone", Vector2(4.6, 1.6), 3.0, 5.4], ["howitzer", "shot", Vector2(4.3, 4.1), 2.8, 99.0],
 	["medic", "heal", Vector2(6.0, 3.3), 1.6, 9.0], ["archer", "shot", Vector2(7.5, 2.2), 0.9, 99.0], ["archer", "shot", Vector2(6.9, 4.2), 1.1, 99.0],
 	["flamer", "cone", Vector2(8.6, 4.2), 2.2, 3.4], ["mammoth", "melee", Vector2(9.2, 2.6), 1.9, 2.9],
 	["guard", "melee", Vector2(10.8, 1.5), 1.0, 2.1], ["berserker", "melee", Vector2(10.8, 3.6), 0.8, 2.2],
