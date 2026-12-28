@@ -1152,6 +1152,15 @@ func check_view() -> void:
 		Settings._values.hp_bars = e[0]
 		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
 	Settings._values.erase("hp_bars")
+	for e: Array in [[5, 1], [10, 10], [15, 4]]:
+		Settings._values.merge({"bar_size": e[0], "bar_opacity": e[1]}, true)
+		v._measure_bars()
+		expect(is_equal_approx(v._bar, maxf(v.T * e[0] / 10.0, 1.0 / (v.zoom * v._stretch()))) and is_equal_approx(v._bar_seen, e[1] / 10.0), "their size and opacity too (%s)" % [e])
+	Settings._values.erase("bar_size")
+	Settings._values.erase("bar_opacity")
+	for size in [5, 9, 12, 17, 24]:
+		var icon: Texture2D = Sprites.sized("status_slowed", size)
+		expect(icon != null and (icon.get_width() == size or size % 12 == 0 and icon.get_width() == 12), "a status is drawn at %d pixels" % size)
 	# The pointer fills the box in the shop, elsewhere only a click does.
 	var house_at: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])))
 	var floor_at: Vector2 = v.hud_at_tile(Vector2(1.0, v.m.size.y - 0.5))

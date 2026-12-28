@@ -4,6 +4,7 @@ extends RefCounted
 
 const Ui := preload("res://view/ui.gd")
 const Settings := preload("res://view/settings.gd")
+const Sprites := preload("res://view/sprites.gd")
 
 const SIZE := Vector2(660, 580)
 const ROW := 42.0
@@ -48,11 +49,34 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 		if Settings.ALL[key].tab == tab:
 			_row(ci, key, x, y, w, mouse, hits)
 			y += ROW
+	if tab == "Game":
+		_sample(ci, Vector2(box.get_center().x, box.end.y - 48))
 	if tab == "Controls":
 		_keys(ci, Rect2(x, y - 8, w, 0))
 	var by := box.end.y - 28 - 40
 	_button(ci, Rect2(x, by, 140, 40), "Defaults", "reset", mouse, hits)
 	_button(ci, Rect2(x + w - 140, by, 140, 40), "Back", "close", mouse, hits, true)
+
+
+## The bars and statuses over a unit as they are set, on a piece of floor, about as big as in a fight.
+func _sample(ci: CanvasItem, c: Vector2) -> void:
+	Ui.slot(ci, Rect2(c - Vector2(110, 28), Vector2(220, 56)), Ui.INK, Color("3a3431"))
+	var s := Sprites.screen_scale(ci)
+	var p := maxf(1.0, roundf(2.0 * Settings.share("bar_size") * s)) / s # a line of a bar
+	var seen := Settings.share("bar_opacity")
+	var foot := c + Vector2(0, 18)
+	if Settings.get_value("hp_bars") != "off":
+		for bar: Array in [[0.7, Color("22c55e")], [1.0, Color("60a5fa")]]:
+			var wide := 40.0 * p
+			var at := ((foot - Vector2(wide / 2.0, 3 * p)) * s).round() / s
+			ci.draw_rect(Rect2(at, Vector2(wide, 3 * p)), Color(0, 0, 0, 0.6 * seen))
+			ci.draw_rect(Rect2(at + Vector2(p, p), Vector2((wide - 2 * p) * bar[0], p)), Color(bar[1], seen))
+			foot.y -= 2 * p
+	if Settings.on("statuses"):
+		var size := maxi(5, roundi(13.0 * Settings.share("status_size") * s))
+		for i in 3:
+			var at := ((foot + Vector2((i - 1.5) * (size + 1) / s, -3 * p - size / s)) * s).round() / s
+			ci.draw_texture_rect(Sprites.sized(["status_slowed", "status_armor", "status_taunted"][i], size), Rect2(at, Vector2.ONE * size / s), false, Color(1, 1, 1, Settings.share("status_opacity")))
 
 
 func _button(ci: CanvasItem, r: Rect2, name: String, action: String, mouse: Vector2, hits: Array, main := false) -> void:
