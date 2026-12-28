@@ -92,7 +92,7 @@ func _portrait(r: Rect2, who: Dictionary) -> void:
 # --- building ---
 
 func shop_rect() -> Rect2:
-	return Rect2(v.screen.position, Vector2(SHOP_W, v.screen.size.y))
+	return Rect2(v.screen.position - Vector2(roundf((SHOP_W + 8.0) * (1.0 - v.leaving())), 0), Vector2(SHOP_W, v.screen.size.y))
 
 
 func slot_rect(i: int, n: int) -> Rect2:
@@ -115,8 +115,7 @@ func _draw_build() -> void:
 	var ui: Node2D = v.ui
 	var shop := shop_rect()
 	_draw_score(roundf(v.screen.get_center().x))
-	Ui.box(ui, shop.grow_individual(8, 8, 0, 8), Ui.CARD, 0, Ui.INK, 1)
-	v._hits.append([shop, "panel"])
+	_shelf(shop)
 	if v.dragging() and v.carry.has("plot"):
 		var on: bool = v._hot(shop)
 		Ui.text(ui, shop.get_center() - Vector2(0, 16), "Sell", 2.0, DAY if on else Ui.MUTED)
@@ -124,6 +123,11 @@ func _draw_build() -> void:
 	else:
 		_draw_shop(shop)
 	_draw_looked()
+
+
+func _shelf(shop: Rect2) -> void:
+	Ui.box(v.ui, shop.grow_individual(8, 8, 0, 8), Ui.CARD, 0, Ui.INK, 1)
+	v._hits.append([shop, "panel"])
 
 
 func _draw_shop(shop: Rect2) -> void:
@@ -287,6 +291,9 @@ func _draw_fight() -> void:
 		Ui.text(ui, b.get_center(), "x%d" % v.SPEEDS[speed], Ui.BODY, Ui.TEXT)
 		v._hits.append([b, "speed:%d" % speed])
 	_draw_picked()
+	if v.leaving() > 0.0: # the shop slides away as the camera leaves
+		_shelf(shop_rect())
+		_draw_shop(shop_rect())
 	_draw_opening(c.x)
 
 
@@ -294,11 +301,13 @@ func _draw_fight() -> void:
 func _draw_opening(x: float) -> void:
 	var t: float = v.opening
 	var at := Vector2(x, v._open_view().get_center().y - 40.0)
+	if t < 0.0:
+		return
 	if t < v.READY:
-		Ui.float_text(v.ui, at, "Ready...", 4.0, Ui.TEXT)
+		Ui.float_text(v.ui, at, "Ready...", 2.0, Ui.TEXT)
 	elif t < v.OPENED:
 		var k: float = (t - v.READY) / (v.OPENED - v.READY)
-		Ui.float_text(v.ui, at, "FIGHT!", 6.0, Color(DAY, minf(1.0, 2.2 - 2.2 * k)))
+		Ui.float_text(v.ui, at, "FIGHT!", 3.0, Color(DAY, minf(1.0, 2.2 - 2.2 * k)))
 
 
 ## Whoever was clicked, of either side; nothing while there is nobody.
