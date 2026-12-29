@@ -15,6 +15,7 @@ const ALL := {
 	"vsync": {"tab": "Video", "name": "V-Sync", "section": "video", "default": 1, "pick": OFF_ON},
 	"fps_cap": {"tab": "Video", "name": "Frame limit", "section": "video", "default": 0, "pick": [[30, "30"], [60, "60"], [120, "120"], [144, "144"], [240, "240"], [0, "None"]]},
 	"show_fps": {"tab": "Video", "name": "Show FPS", "section": "video", "default": 0, "pick": OFF_ON},
+	"motion": {"tab": "Video", "name": "Interface motion", "section": "video", "default": "full", "pick": [["full", "Full"], ["reduced", "Reduced"]]},
 	"brightness": {"tab": "Video", "name": "Brightness", "section": "video", "default": 10, "dial": [5, 15, 10]},
 	"master": {"tab": "Audio", "name": "Master", "section": "audio", "default": 8, "dial": [0, 10, 10]},
 	"music": {"tab": "Audio", "name": "Music", "section": "audio", "default": 8, "dial": [0, 10, 10]},
