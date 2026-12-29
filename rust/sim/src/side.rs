@@ -105,6 +105,8 @@ pub struct Side {
     pub pace: f64,
     pub sent: i64,
     pub dead: Vec<(V2, bool)>, // who of ours fell last tick, and whether he was of the army
+    pub grove: (f64, i64), // the share of its shield everybody gets back a second, and the last tick somebody saw to that
+    pub lusher: f64, // how much more shield all but the trees have
     pub sheltered: i64, // the last tick somebody made the ground round our buildings safer
     pub striker: Option<usize>, // whose blade is falling
     pub cosy: (f64, i64), // how much sooner eggs come, and the last tick somebody warmed them
@@ -178,6 +180,8 @@ impl Side {
             kills: 0,
             upkeep: ((0.0, 0.0), -9),
             dead: vec![],
+            grove: (0.0, -9),
+            lusher: 0.0,
             sheltered: -1,
             striker: None,
             cosy: (0.0, -9),
@@ -326,6 +330,10 @@ impl Side {
             warm: 0.0,
             reel: None,
             reeled: false,
+            bond: crate::bonds::LOOSE,
+            knot: crate::bonds::LOOSE,
+            dew_cd: 0.0,
+            lit: false,
             jolt_at: 0,
             ate: 0,
             holds: None,
@@ -388,7 +396,7 @@ impl Side {
         u.more = Some(crate::data::lush(self.like.dmg)).filter(|&m| m > 0.0);
         u.max_hp = even((k.hp * (u.power * (1.0 + 0.0)) + 0.0) * (1.0 + lush), self.r.EVEN);
         u.hp = u.max_hp;
-        u.max_bark = even(k.bark * u.power * (1.0 + lush), self.r.EVEN);
+        u.max_bark = even(k.bark * u.power * (1.0 + lush) * (1.0 + if k.grove.is_some() { 0.0 } else { self.lusher }), self.r.EVEN);
         u.bark = u.max_bark;
         tell!(self, "join", "id" => Val::Id(u.id), "kind" => Val::Kind(kind), "pos" => Val::At(spot), "rank" => Val::Id(rank));
         self.all.push(u);
@@ -414,6 +422,7 @@ impl Side {
     }
 
     pub fn settle_in(&mut self, d: &Data, land: &Land, town: &Town, against: &Town) {
+        self.lusher = town.houses.iter().filter_map(|h| d.kinds[h.makes].grove).fold(0.0, |most, g| maxf(most, g.0));
         let groups: Vec<(usize, i64, i64)> = town.houses.iter().flat_map(|h| self.wants(d, h).into_iter().map(|(level, want)| (h.plot, level, want))).collect();
         let many = self.muster(&groups.iter().map(|g| g.2).collect::<Vec<_>>());
         for (k, &(plot, level, want)) in groups.iter().enumerate() {
@@ -927,6 +936,10 @@ impl Side {
             if dmg < INF && !spell && x.murk_until >= self.tick {
                 dmg *= 1.0 - x.murk;
             }
+            if dmg < INF && !spell {
+                dmg = self.shared(d, i, dmg);
+            }
+            let x = &mut self.all[i];
             if dmg <= 0.0 {
                 return;
             }

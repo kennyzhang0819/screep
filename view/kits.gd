@@ -39,7 +39,7 @@ const RAYS := {
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
 
-const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd"), preload("res://view/extras/late.gd"), preload("res://view/extras/beasts_wild.gd"), preload("res://view/extras/humans_fort.gd")]
+const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd"), preload("res://view/extras/late.gd"), preload("res://view/extras/beasts_wild.gd"), preload("res://view/extras/humans_fort.gd"), preload("res://view/extras/plants_bonds.gd")]
 
 const GUNS_AT := 11 # guns.gd in EXTRAS
 const SCENT_AT := 10
@@ -537,7 +537,7 @@ func _changed(u: Dictionary, name: String) -> void:
 
 ## Kinds the loops here and in extras/ name, or whose traits they ask for. A new one has to be told here.
 const NAMED := ["dart_wasp", "brood_egg", "herald", "science_balloon", "prowler", "battle_bus", "scapegoat", "harpooner"]
-const TRAITS := ["warp", "sight", "canopy", "bared", "rise", "lays", "egg", "battery", "drags", "mine", "shelter"]
+const TRAITS := ["warp", "sight", "canopy", "bared", "rise", "lays", "egg", "battery", "drags", "mine", "shelter", "bond"]
 const MARKS := ["frenzy", "blast", "trick", "sewn", "husk", "reel", "borne", "goat_t", "hauls", "fated", "form", "shade", "aligned", "drones", "seen", "fed_tick"] # what only some units have, for the same loops
 static var _noted := {} # kind -> notes()
 

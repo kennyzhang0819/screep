@@ -1,6 +1,7 @@
 //! The fight of a round in Rust, the same to the bit as sim/clash.gd (docs/rust.md).
 pub mod auto;
 pub mod body;
+pub mod bonds;
 pub mod clash;
 pub mod data;
 pub mod fight;
@@ -27,6 +28,7 @@ const SOURCES: &[&str] = &[
     include_str!("../../Cargo.lock"),
     include_str!("auto.rs"),
     include_str!("body.rs"),
+    include_str!("bonds.rs"),
     include_str!("casters.rs"),
     include_str!("clash.rs"),
     include_str!("data.rs"),

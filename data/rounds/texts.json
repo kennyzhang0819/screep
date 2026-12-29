@@ -169,7 +169,10 @@
 			}
 		},
 		"glaive_fern": {
-			"says": "Ranged attacker. Extra damage vs light."
+			"says": "Ranged attacker. Stronger with allies near it. Extra damage vs light.",
+			"tips": {
+				"Ability": "+{passive.court.step%} damage for each ally within {passive.court.radius} tiles. Counts {passive.court.max} allies at most."
+			}
 		},
 		"ironbark": {
 			"says": "Long-range attacker. Raises a barrier when hit. Extra damage vs armored.",
@@ -184,9 +187,9 @@
 			}
 		},
 		"dew_lens": {
-			"says": "Beam that gets stronger on the same target. Extra damage vs armored.",
+			"says": "Beam that gets stronger on the same target. Stronger while it has a shield. Extra damage vs armored.",
 			"tips": {
-				"Ability": "Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. Near armored enemies: +{ability.more%} damage vs armored for {ability.time} s, every {ability.cd} s."
+				"Ability": "Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. While it has a shield: +{passive.gleam.dmg%} damage. Near armored enemies: +{ability.more%} damage vs armored for {ability.time} s, every {ability.cd} s."
 			}
 		},
 		"storm_lotus": {
@@ -539,6 +542,74 @@
 			},
 			"without": {
 				"says": "Ranged attacker with splash damage."
+			}
+		},
+		"sapling": {
+			"says": "Small melee fighter that can grow into an Oldwood. Gets stronger each round.",
+			"tips": {
+				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
+			},
+			"without": {
+				"says": "Small melee fighter that can grow into an Oldwood."
+			}
+		},
+		"oldwood": {
+			"says": "Tough melee fighter that hits several at once. Gets stronger each round.",
+			"tips": {
+				"Ability": "Splash {cleave} tiles.",
+				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
+			},
+			"without": {
+				"says": "Tough melee fighter that hits several at once."
+			}
+		},
+		"snaptrap": {
+			"says": "Melee fighter that can grow into a Maneater. Gets stronger each round.",
+			"tips": {
+				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
+			},
+			"without": {
+				"says": "Melee fighter that can grow into a Maneater."
+			}
+		},
+		"maneater": {
+			"says": "Tough melee fighter that eats enemies whole. Gets stronger each round.",
+			"tips": {
+				"Ability": "Eats an enemy within {ability.reach} tiles and heals {ability.heal}, every {ability.cd} s. Armored enemies only below {ability.giant%} health.",
+				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
+			},
+			"without": {
+				"says": "Tough melee fighter that eats enemies whole."
+			}
+		},
+		"dewcup": {
+			"says": "Gives shields to allies that are hit.",
+			"tips": {
+				"Ability": "Gives an ally within {passive.dew.radius} tiles that was hit a barrier: absorbs {passive.dew.soak} damage for {passive.dew.time} s, every {passive.dew.every} s."
+			}
+		},
+		"bindweed": {
+			"says": "Links allies near it: they share the damage they take.",
+			"tips": {
+				"Ability": "Allies within {passive.bond.radius} tiles share damage from attacks: {passive.bond.share%} of it is split among the others."
+			}
+		},
+		"sunbloom": {
+			"says": "Nearby allies deal more damage.",
+			"tips": {
+				"Ability": "Allies within {passive.aura.radius} tiles: +{passive.aura.dmg%} damage."
+			}
+		},
+		"tangle_lily": {
+			"says": "Links groups of enemies: damage to one hurts them all.",
+			"tips": {
+				"Ability": "Links enemies within {ability.radius} tiles for {ability.time} s: each takes {ability.share%} of the damage from attacks on the others. {ability.reach} range."
+			}
+		},
+		"grove_mother": {
+			"says": "Tough melee fighter. Your other units have more shield, and shields return during the fight while it lives.",
+			"tips": {
+				"Ability": "Splash {cleave} tiles. All your other units: +{passive.grove.more%} shield. Until it dies, all regain {passive.grove.back%} of their shield per second, even when hit."
 			}
 		},
 		"glass_bud": {

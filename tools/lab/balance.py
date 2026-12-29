@@ -20,6 +20,7 @@ ROUNDS = list(range(1, 15))  # a run lasts so many at most
 STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 14)}
 HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6), "swap": (0.0, 0.5, 1.0), "high": (0.0, 0.5, 1.0)}
 PLOT = {1: 1.0, 2: 1.4, 3: 2.1, 4: 3.2, 5: 6.0}  # what one copy does on a plot of its own late in a run, by tier: single plots of good towns changed for one another (29 December 2026)
+TRIED, PROOF = 5, 24  # players of every pair who try a build, and their fights before the best of them are chosen
 NOISE = 0.5  # what a lead is off by when all is known
 BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "hero": (45, 55), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
 NOBODY = "nobody"  # a commander without a rule, to see what the others' are worth
@@ -57,8 +58,7 @@ class Bench:
         self.houses, self.packs, self.who = (read("data/rounds/%s.json" % n) for n in ("houses", "packs", "commanders"))
         self.pool = {p: {k: int(e["tier"]) for k, e in d["houses"].items()} for p, d in self.packs.items()}
         self.home_of = {k: p for p, d in self.pool.items() for k in d}
-        # Whom everybody can buy: his own list, or all of the pack he plays.
-        self.shop = {w: {k: self.tier(k) for k in e["shop"]} if e.get("shop") else self.pool[e["pack"]] for w, e in self.who.items()}
+        self.shop = {w: self.pool[e["pack"]] for w, e in self.who.items()}  # whom everybody can buy
         self.heroes = False  # whether each is looked at with his own pack alone, or all with every pack
         self.sorts, self.likes = sorts(folder, self.houses), read("likes.json")
         text = open(os.path.join(folder, "sim", "rounds_defs.gd"), encoding="utf-8").read()
@@ -465,10 +465,20 @@ def builds(b, homes, plans, rng, each):
         kinds = set(e["of"]) | {k for k, x in b.packs[e["pack"]]["houses"].items() if e.get("key") and x.get(e["key"])}
         bent = []
         for w in some:
-            for p in rng.sample(plans[w][::SEEDS], 2):
-                bend = lambda worth: {k: round(min(9.0, v * 3.0) if k in kinds else v * 0.3, 3) for k, v in worth.items()}
+            for p in rng.sample(plans[w][::SEEDS], min(TRIED, len(plans[w][::SEEDS]))):
+                more, less = rng.choice((1.5, 3.0)), rng.choice((0.3, 0.5, 0.7))  # how far he goes for it
+                bend = lambda worth: {k: round(min(9.0, v * more) if k in kinds else v * less, 3) for k, v in worth.items()}
                 bent.append(dict(p, worth=bend(p["worth"]), later=[dict(x, worth=bend(x["worth"])) for x in p["later"]]))
-        runs = b.runs(bent, [rng.randrange(1, 10 ** 6) for _ in bent], [some[0] for some in homes.values()])
+        seeds, foes = [rng.randrange(1, 10 ** 6) for _ in bent], [some[0] for some in homes.values()]
+        runs = b.runs(bent, seeds, foes)
+        # Some of them know how it is played: those who do best against good towns go on, in runs of their own.
+        meets = [(i, rng.choice(late), rng.choice(homes[rng.choice([w for w in homes if lord(w) != NOBODY])])) for i in range(len(bent)) for _ in range(PROOF)]
+        won = [0.0] * len(bent)
+        for (i, _, _), (x, _) in zip(meets, b.fight([(runs[i][r], home[r]) for i, r, home in meets], rng)):
+            won[i] += x
+        best = [bent[i] for i in sorted(range(len(bent)), key=lambda i: -won[i])[:max(4, len(bent) // 5)]]
+        bent = [p for p in best for _ in range(3)]
+        runs = b.runs(bent, [rng.randrange(1, 10 ** 6) for _ in bent], foes)
         share = [sum(b.copies(t["who"], h) for h in t["houses"] if h["kind"] in kinds) / sum(b.copies(t["who"], h) for h in t["houses"]) for run in runs for r, t in run.items() if r in late]
         e["share"] = sum(share) / len(share)
         field = [w for w in homes if lord(w) != NOBODY]
@@ -578,7 +588,7 @@ def own(folder, ruleless):
         json.dump({w: e.pop("like") for w, e in who.items() if "like" in e}, f)
     if ruleless:
         for w, e in list(who.items()):
-            who["%s@%s" % (NOBODY, w)] = {"name": "No rule", "bends": "", "face": "", "color": "ffffff", "trait": "", "rule": "", "pack": e["pack"], **({"shop": e["shop"]} if "shop" in e else {})}
+            who["%s@%s" % (NOBODY, w)] = {"name": "No rule", "bends": "", "face": "", "color": "ffffff", "trait": "", "rule": "", "pack": e["pack"]}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(who, f)
     return to
@@ -697,7 +707,7 @@ def paper(b, m):
                 L.append("| %s | %d | x%.2f ±%.2f%s | %s | %.0f%% |" % (k, u["tier"], x, e, "" if b.scout(k) else mark(x, e, *BAND["unit"]), " | ".join("-" if y is None else "%.2f" % y[0] for y in u["by"]), m["there"][p, k]))
             L.append("")
     if "build" in m:
-        L += ["", "## Builds", "", "Rounds 8 to 14. A build is a good player bent to it; its answers are six plots of a good town of each pack changed for what is made against it.", "",
+        L += ["", "## Builds", "", "Rounds 8 to 14. A build is good players bent to it, the best fifth of those who tried; its answers are six plots of a good town of each pack changed for what is made against it.", "",
               "| Build | Pack | Copper in it | Wins against good towns | %s |" % " | ".join("vs answers of %s" % p for p in packs), "|---" * (4 + len(packs)) + "|"]
         L += ["| %s | %s | %.0f%% | %.0f ±%.0f | %s |" % (n, e["pack"], 100 * e["share"], *e["field"][:2], " | ".join("%.0f ±%.0f" % e[p][:2] for p in packs)) for n, e in m["build"].items()]
     return L
@@ -744,5 +754,5 @@ def mixed(folder):
     with open(os.path.join(to, "likes.json"), "w", encoding="utf-8") as f:
         json.dump({w: e.pop("like") for w, e in who.items() if "like" in e}, f)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"%s@%s" % (w, p): dict({k: v for k, v in e.items() if k != "shop" or p == e.get("pack")}, pack=p, name="%s, %s" % (e["name"], p)) for w, e in who.items() for p in packs}, f)
+        json.dump({"%s@%s" % (w, p): dict(e, pack=p, name="%s, %s" % (e["name"], p)) for w, e in who.items() for p in packs}, f)
     return to

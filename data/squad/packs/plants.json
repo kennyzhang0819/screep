@@ -185,6 +185,13 @@
       "bonus": {
         "light": 20
       },
+      "passive": {
+        "court": {
+          "radius": 3.0,
+          "step": 0.08,
+          "max": 5
+        }
+      },
       "ability": {
         "name": "shade",
         "aim": true,
@@ -357,6 +364,9 @@
         "ramp": {
           "step": 0.25,
           "max": 1.5
+        },
+        "gleam": {
+          "dmg": 0.35
         }
       },
       "ability": {

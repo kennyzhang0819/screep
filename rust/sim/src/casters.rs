@@ -14,7 +14,7 @@ pub struct Got {
 /// Those whose time and place are found here.
 pub fn planned(s: Spell) -> bool {
     use Spell::*;
-    matches!(s, Leash | Sprout | Deadeye | Blackout | Backfire | Haze | Cling | Jam | Corrode | Mirage | Reveal | Storm | Fungus | Nuke | Abduct | Lull)
+    matches!(s, Leash | Sprout | Deadeye | Blackout | Backfire | Haze | Cling | Jam | Corrode | Mirage | Reveal | Storm | Fungus | Nuke | Abduct | Lull | Tangle)
 }
 
 /// The zone that belongs to a spell.
@@ -130,6 +130,7 @@ impl Side {
                     }
                 }
             }
+            Spell::Tangle => self.tangle(c, i, a, at),
             Spell::Reveal => {
                 for j in self.near(c, at, a.radius) {
                     self.expose(j, a.more, a.time);
@@ -377,6 +378,7 @@ impl Side {
             Spell::Reveal => at_stake * r.PART_REVEAL * (if b.expose_t.unwrap_or(0.0) < 1.0 { a.more } else { 0.0 } + if b.dim { 1.0 / (1.0 - r.STEALTH) - 1.0 } else { 0.0 }),
             Spell::Cling if x.air => at_stake * hit,
             Spell::Lull if b.stun <= 0.0 && !b.dozes() => at_stake * r.PART_LULL,
+            Spell::Tangle if x.knot.to < self.tick => at_stake * r.PART_TANGLE,
             Spell::Leash => at_stake * r.PART_LEASH,
             Spell::Jam if b.stun <= 0.0 && !b.lifted() => at_stake * r.PART_JAM,
             Spell::Abduct => {

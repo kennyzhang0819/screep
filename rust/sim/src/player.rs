@@ -293,13 +293,11 @@ impl Yard {
     }
 }
 
-/// {do: "run", plan, seed, rounds, foes}: the town at each of some rounds, with where the copper went.
+/// {do: "run", plan, seed, rounds, foes}: the town at each of some rounds, with where the copper went. Nobody takes anything from `foes` now.
 pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
     d.shop_ready()?;
     let mut plan = Plan::read(d, &job["plan"], true)?;
     let mut run = Run::start(d, &plan.who, &plan.pack, crate::fight::seed_of(job)? as i64)?;
-    let none = vec![];
-    let foes = if job.get("foes").is_some() { job["foes"].as_array().ok_or("foes that are no list")? } else { &none };
     let rounds: Vec<i64> = job["rounds"].as_array().ok_or("a run without rounds")?.iter().map(|r| r.as_f64().map(|r| r as i64).ok_or("a round that is no number")).collect::<Result<_, _>>()?;
     let mut spent = Spent::default();
     let mut out = vec![];
@@ -314,7 +312,7 @@ pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
             out.push(json!({"round": n, "town": run.town(), "left": run.copper, "spent": {"rolls": spent.rolls, "rerolls": spent.rerolls, "sold": spent.sold},
                 "paid": run.houses.iter().map(|h| h.paid).sum::<i64>()}));
         }
-        run.next(if foes.is_empty() { &Value::Null } else { &foes[(n as usize - 1) % foes.len()] })?;
+        run.next()?;
     }
     Ok(json!({"towns": out}))
 }

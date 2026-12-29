@@ -1,5 +1,5 @@
 //! sim/rounds.gd: the build phase of a run. The order of the houses, and of every draw, is as it is there: both decide ties.
-use crate::data::{named, Data, Gain, Kind, Role, Who};
+use crate::data::{Data, Gain, Kind, Role, Who};
 use crate::godot::Rng;
 use serde_json::{json, Value};
 
@@ -430,26 +430,27 @@ impl<'a> Run<'a> {
             "hero": false, "houses": self.yard()})
     }
 
-    /// settle(0, against): the fight is over, a draw, and the next round opens.
-    pub fn next(&mut self, against: &Value) -> Result<(), String> {
-        self.gifts.retain(|g| g.frozen); // nobody freezes anything else here
-        if self.who.steals > 0 {
-            // Out of any shop: the one way to a unit of another pack.
-            let owner = named(against).and_then(|(w, p)| self.d.who(w, p).ok()).unwrap_or(&self.who).pack.clone();
-            let known = |h: &Value| {
-                let house = self.d.house_index(h["kind"].as_str().unwrap_or("")).ok()?;
-                let num = |k: &str, other: i64| h[k].as_f64().map_or(other, |n| n as i64);
-                let tier = owner.tier(house).unwrap_or(self.d.tiers[house]);
-                Some((-(tier * 100000 + self.who.copies(num("level", 1), num("parts", 1)) * 100 - num("plot", 0)), house))
-            };
-            let mut loot: Vec<(i64, usize)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
-            loot.sort_by_key(|x| x.0);
-            for (_, house) in loot.into_iter().take(self.who.steals as usize) {
-                self.gifts.push(Offer { house, price: 0, echo: false, frozen: false });
-            }
+    fn steal(&mut self) {
+        if self.who.steals == 0 {
+            return;
         }
+        let fits = |h: usize| self.who.pack.tier(h).is_none() && self.d.tiers[h] <= self.tier;
+        let some: Vec<usize> = self.d.listed.iter().copied().filter(|&h| fits(h)).collect();
+        if some.is_empty() {
+            return;
+        }
+        let house = some[self.rng.randi_range(0, some.len() as i64 - 1) as usize];
+        for _ in 0..self.who.steals {
+            self.gifts.push(Offer { house, price: 0, echo: false, frozen: false });
+        }
+    }
+
+    /// settle(0, ..): the fight is over, a draw, and the next round opens.
+    pub fn next(&mut self) -> Result<(), String> {
+        self.gifts.retain(|g| g.frozen); // nobody freezes anything else here
         self.round += 1;
         self.grow(self.d.shop.each);
+        self.steal();
         self.ripen();
         self.drill();
         self.open();

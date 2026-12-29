@@ -36,7 +36,7 @@ BEASTS = {
 PLANTS = {
     "twinbud": 0.92, "watchpod": 0.9, "sporecaller": 0.8, "blightcap": 0.8, "puffcap": 0.8, "ember_poppy": 0.88, "copyvine": 0.88,
     "bulb": 0.88, "sun_bulb": 0.88, "stone_bulb": 1.1, "thornblade": 0.86, "bloodthorn": 0.88, "ironthorn": 1.12, "nightthorn": 0.85, "nightshade": 0.88,
-    "glaive_fern": 0.84, "swift_bramble": 0.95, "bramble": 1.18, "longthorn": 1.2, "grave_bloom": 0.92, "discord_lily": 1.0,
+    "glaive_fern": 0.84, "swift_bramble": 0.95, "bramble": 1.18, "longthorn": 1.2, "grave_bloom": 0.92, "discord_lily": 1.0, "tangle_lily": 1.0,
     "kite_bloom": 1.1, "hush_moss": 1.0, "snapvine": 1.15, "burstpod": 1.0, "root_smith": 1.2, "blight_lord": 1.05,
     "ironbark": 1.4, "burlbark": 1.4, "splinterbark": 1.35, "glass_bud": 1.25, "pitcher_pit": 1.3, "gourd_roller": 1.4, "bigbloom": 1.4, "recall_lotus": 1.35,
     "heartwood": 1.4, "bloomwood": 1.4, "deeproot": 1.55, "elder_bloom": 1.25,

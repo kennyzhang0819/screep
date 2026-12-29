@@ -185,6 +185,13 @@ const UNIT: Table<Body> = &[
     ("fed", |u| from_0(u.fed)),
     ("linked", |u| if u.quick.is_some() && u.risen == 0 { F(u.linked) } else { Not }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
+    ("bond", |u| if u.bond.to >= 0 { I(u.bond.by) } else { Not }),
+    ("bond_to", |u| from_0(u.bond.to)),
+    ("bond_part", |u| if u.bond.to >= 0 { F(u.bond.part) } else { Not }),
+    ("knot", |u| if u.knot.to >= 0 { I(u.knot.by) } else { Not }),
+    ("knot_to", |u| from_0(u.knot.to)),
+    ("knot_part", |u| if u.knot.to >= 0 { F(u.knot.part) } else { Not }),
+    ("lit", |u| once(u.lit)),
     ("court", |u| if u.court > 0 { I(u.court) } else { BackTo(0) }),
     ("taunt_cd", |u| F(u.taunt_cd)),
     ("drain", |u| if u.drain != 0.0 { F(u.drain) } else { Not }),
@@ -513,10 +520,10 @@ impl RustClash {
     }
 
     /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
-    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, and with how much health].
+    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, with how much health, and how much of its shield everybody gets back a second, with the last tick of that].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole, s.grove.0, s.grove.1])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).
@@ -600,7 +607,7 @@ impl RustClash {
                 l.out.set("drones", &list);
             }
             if let Some(r) = &u.reel {
-                l.out.set("reel", &vdict! {"from" => vec(r.from), "at" => vec(r.at), "to" => vec(r.to), "t" => r.t, "out" => r.out, "fly" => r.fly, "dmg" => r.dmg});
+                l.out.set("reel", &vdict! {"from" => vec(r.from), "at" => vec(r.at), "to" => vec(r.to), "t" => r.t, "out" => r.out, "fly" => r.fly, "dmg" => r.dmg, "room" => 0, "then" => &VarDictionary::new()});
             } else if d.kinds[u.kind].spell(screep_sim::data::Spell::Harpoon).is_some() {
                 l.out.remove("reel");
             }
@@ -626,6 +633,11 @@ impl RustClash {
                 order.set("type", u.order.name());
                 order.set("at", vec(u.order_at));
                 order.set("target", u.order_target);
+                if u.reeled {
+                    order.set("reel", true);
+                } else if d.kinds[u.kind].spell(screep_sim::data::Spell::Harpoon).is_some() {
+                    order.remove("reel");
+                }
             }
         }
         let inside = s.units.iter().chain(&s.taken).flat_map(|&i| &s.all[i].cargo);
@@ -674,7 +686,9 @@ impl RustClash {
         let Some(s) = self.side(seat) else { return PackedInt64Array::new() };
         let m = &self.mirrors[s.seat];
         // Who comes back from the other side in the very tick he was gone is new as well.
-        (0..s.shades.len()).filter(|&j| s.shades[j].exists && (m.shades.get(j).is_none_or(|l| l.is_none()) || m.leaving.contains(&j))).map(|j| s.foe_id(j)).collect()
+        // Who came and went within one tick is still among those it has seen in it (`bugs`).
+        let new = |j: usize| m.shades.get(j).is_none_or(|l| l.is_none());
+        (0..s.shades.len()).filter(|&j| if s.shades[j].exists { new(j) || m.leaving.contains(&j) } else { new(j) && s.bugs.contains(&j) }).map(|j| s.foe_id(j)).collect()
     }
 
     /// Writes how this side has the other's bodies, and what it has laid on them. Gives the ids of those that are gone.

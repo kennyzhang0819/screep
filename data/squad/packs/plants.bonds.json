@@ -1,0 +1,205 @@
+{
+  "units": {
+    "sapling": {
+      "name": "Sapling",
+      "emoji": "🌱",
+      "color": "6b8f3a",
+      "shop": 120,
+      "hp": 125,
+      "bark": 65,
+      "dmg": 10,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 3.0,
+      "r": 0.36,
+      "role": "melee",
+      "weight": "light"
+    },
+    "oldwood": {
+      "name": "Oldwood",
+      "emoji": "🌳",
+      "color": "3f7a34",
+      "hatch": true,
+      "hp": 750,
+      "bark": 350,
+      "dmg": 45,
+      "rate": 0.8,
+      "range": 0.8,
+      "speed": 2.0,
+      "r": 1.2,
+      "role": "melee",
+      "cleave": 1.2,
+      "weight": "heavy",
+      "passive": {
+        "armor": 2
+      }
+    },
+    "snaptrap": {
+      "name": "Snaptrap",
+      "emoji": "🪴",
+      "color": "b8433f",
+      "shop": 160,
+      "hp": 95,
+      "bark": 55,
+      "dmg": 22,
+      "rate": 1.0,
+      "range": 0.4,
+      "speed": 3.6,
+      "r": 0.42,
+      "role": "melee",
+      "weight": "light"
+    },
+    "maneater": {
+      "name": "Maneater",
+      "emoji": "🌵",
+      "color": "a03030",
+      "hatch": true,
+      "hp": 520,
+      "bark": 300,
+      "dmg": 40,
+      "rate": 0.9,
+      "range": 1.0,
+      "speed": 2.6,
+      "r": 1.0,
+      "role": "melee",
+      "weight": "heavy",
+      "ability": {
+        "name": "devour",
+        "aim": true,
+        "reach": 2.5,
+        "giant": 0.25,
+        "heal": 80,
+        "time": 20.0,
+        "cd": 8.0,
+        "tricks": {}
+      }
+    },
+    "dewcup": {
+      "name": "Dewcup",
+      "emoji": "💧",
+      "color": "9adfe8",
+      "shop": 140,
+      "hp": 75,
+      "bark": 60,
+      "dmg": 8,
+      "rate": 1.0,
+      "range": 5.0,
+      "speed": 3.1,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {
+        "dew": {
+          "radius": 4.5,
+          "soak": 60,
+          "time": 5.0,
+          "every": 3.0
+        }
+      }
+    },
+    "bindweed": {
+      "name": "Bindweed",
+      "emoji": "🌿",
+      "color": "8f86c8",
+      "shop": 200,
+      "hp": 130,
+      "bark": 110,
+      "dmg": 14,
+      "rate": 1.0,
+      "range": 4.5,
+      "speed": 3.1,
+      "r": 0.5,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {
+        "bond": {
+          "radius": 4.0,
+          "share": 0.5
+        }
+      }
+    },
+    "sunbloom": {
+      "name": "Sunbloom",
+      "emoji": "🌻",
+      "color": "e07040",
+      "shop": 200,
+      "hp": 100,
+      "bark": 80,
+      "dmg": 14,
+      "rate": 1.0,
+      "range": 5.0,
+      "speed": 3.1,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "passive": {
+        "aura": {
+          "radius": 3.5,
+          "dmg": 0.25
+        }
+      }
+    },
+    "tangle_lily": {
+      "name": "Tangle Lily",
+      "emoji": "🌺",
+      "color": "ea580c",
+      "shop": 240,
+      "hp": 150,
+      "bark": 130,
+      "dmg": 16,
+      "rate": 1.0,
+      "range": 5.5,
+      "speed": 3.0,
+      "r": 0.45,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "tangle",
+        "aim": true,
+        "reach": 8.0,
+        "radius": 2.5,
+        "time": 8.0,
+        "share": 0.25,
+        "energy": 60,
+        "cd": 1.0
+      }
+    },
+    "grove_mother": {
+      "name": "Mother Tree",
+      "emoji": "🎄",
+      "color": "9fd8d0",
+      "shop": 420,
+      "hp": 900,
+      "bark": 900,
+      "dmg": 55,
+      "rate": 0.7,
+      "range": 1.2,
+      "speed": 1.8,
+      "r": 1.3,
+      "role": "melee",
+      "cleave": 1.3,
+      "weight": "heavy",
+      "passive": {
+        "armor": 2,
+        "grove": {
+          "more": 0.3,
+          "back": 0.04
+        }
+      }
+    }
+  },
+  "words": {
+    "traits": {
+      "bond": "Shares damage",
+      "dew": "Shields others",
+      "gleam": "Stronger with a shield",
+      "grove": "Restores shields"
+    },
+    "abilities": {
+      "tangle": {
+        "name": "Tangle",
+        "text": "Links enemies within {radius} tiles for {time} s: each takes {share%} of the damage dealt to the others. {reach} range."
+      }
+    }
+  }
+}

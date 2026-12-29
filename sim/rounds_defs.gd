@@ -33,7 +33,6 @@ const GIFT_LAST := 4 # the last tier it is of before the shop has it open
 const EVEN := 5.0 # what health and shields are whole multiples of
 const FULL := 100 # percent of its health, and of its damage, a house can gain for good, unless its pack says otherwise (`most`)
 const RIPE := 50 # percent of health a plant has gained when a Grave Bloom can raise it
-const GIMMICKS := ["scent", "grows", "lifts"] # of an entry of a pack: what only those have who play it
 const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
 const HOUSE_HP := 700.0
@@ -119,14 +118,12 @@ static func _read(path: String) -> Dictionary:
 
 
 ## A commander as he plays `pack`, or the one of his entry. All that asks what he can buy, or what his pack brings, asks this.
-## With another pack than that of his entry he has all of that pack, for his own list (`shop`) is drawn up round his own.
 static func who(commander: String, pack := "") -> Dictionary:
 	var c: Dictionary = ZOMBIES.who if commander == ZOMBIES.who.key else COMMANDERS[commander]
 	if pack == "" or pack == c.get("pack", ""):
 		return c
 	c = c.duplicate()
 	c.pack = pack
-	c.erase("shop")
 	_stock_up(c)
 	return c
 
@@ -136,27 +133,10 @@ static func who_of(town: Dictionary) -> Dictionary:
 	return who(town.who, town.get("pack", ""))
 
 
-## What his pack has for him: whom he can buy, and what it says about them. His list may have guests from
-## other packs: they keep their tier there and what they do for good, but no pack's gimmick.
+## What his pack has for him: whom he can buy, and what it says about them.
 static func _stock_up(c: Dictionary) -> void:
 	c.stock = PACKS[c.pack].houses if c.has("pack") else {}
 	c.pool = PACKS[c.pack].pool if c.has("pack") else SHARED
-	if c.has("shop"):
-		c.stock = c.stock.duplicate()
-		c.pool = {}
-		for k: String in c.shop:
-			if not c.stock.has(k):
-				c.stock[k] = _guest(k)
-			c.pool[k] = int(c.stock[k].tier)
-
-
-static func _guest(kind: String) -> Dictionary:
-	if home_of(kind) == "": # the Brood Nest is in no pack
-		return {"tier": HOUSES[kind].tier}
-	var h: Dictionary = PACKS[home_of(kind)].houses[kind].duplicate()
-	for k: String in GIMMICKS:
-		h.erase(k)
-	return h
 
 
 ## The pack a kind is from.
@@ -190,10 +170,13 @@ static func tier_of(who: Dictionary, kind: String) -> int:
 	var pool: Dictionary = who.get("pool", SHARED)
 	if pool.has(kind):
 		return pool[kind]
-	if HOUSES[kind].tier > 0:
-		return HOUSES[kind].tier
 	var home := home_of(kind)
-	return PACKS[home].pool[kind] if home != "" else 1
+	return PACKS[home].pool[kind] if home != "" else maxi(1, HOUSES[kind].tier)
+
+
+## Whom a hero can steal: everybody of the other packs but their scouts.
+static func loot(who: Dictionary) -> Array:
+	return HOUSES.keys().filter(func(k: String) -> bool: return not who.pool.has(k) and home_of(k) != "" and not HOUSES[k].get("scout", false))
 
 
 ## Whether a kind is one of the zombies, whom nobody can buy.

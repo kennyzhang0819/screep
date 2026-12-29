@@ -193,6 +193,9 @@ numbers! {
     LAID_GAP: Num "kit_late" "GAP",
     POD_AGAIN: Num "kit_late" "AGAIN",
     PART_LULL: Num "kit_casters" "PART.lull",
+    PART_TANGLE: Num "kit_casters" "PART.tangle",
+    BOND_LOOK: Int "kit_plants_bonds" "LOOK",
+    SORE_FOR: Int "kit_plants_bonds" "SORE",
     BOUNCE_RANGE: Num "squad_defs" "BOUNCE.range",
     BOUNCE_KEEP: Num "squad_defs" "BOUNCE.keep",
 }

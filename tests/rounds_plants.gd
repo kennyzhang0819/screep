@@ -55,7 +55,7 @@ static func run(t: SceneTree) -> void:
 	var by := R.grows(R.COMMANDERS.copyvine, "thornblade")
 	t.expect(by == 10 and is_equal_approx(R.lush(full), 1.0) and R.lush(0) == 0.0, "a plant grows a tenth a round, to twice as much")
 	var growers: Array = R.PACKS.plants.houses.keys().filter(func(k: String) -> bool: return R.grows(R.COMMANDERS.copyvine, k) > 0)
-	t.expect(growers.size() == 6 and growers.all(func(k: String) -> bool: return R.PACKS.plants.pool[k] <= 3), "six cheap plants grow")
+	t.expect(growers.size() == 8 and growers.all(func(k: String) -> bool: return R.PACKS.plants.pool[k] <= 3), "eight cheap plants grow")
 	t.expect(R.grows(R.COMMANDERS.marshal, "thornblade") == 0, "and nobody of the shared shop")
 
 	var r := _yard(t, "copyvine", [[0, "thornblade"], [1, "nightthorn"], [2, "glass_bud", 80]])
@@ -325,12 +325,10 @@ static func _together(t: SceneTree) -> void:
 	t.expect(seen.any(func(e: Dictionary) -> bool: return e.type == "boom" and e.kind == "gourd"), "a Gourd Roller's gourds go off in a round")
 
 
-## A stolen plant is as far grown as it was, in the shop, on the plot and in a fight, and grows no further.
+## A stolen plant is a young one, in the shop, on the plot and in a fight, and never grows.
 static func _stolen(t: SceneTree) -> void:
 	var r: Rounds = t.a_run("night_agent")
-	var theirs := _yard(t, "copyvine", [[3, "twinbud", 60]]).town()
-	r.settle(1, theirs)
-	t.expect(r.gifts.size() == 1 and r.gifts[0].kind == "twinbud" and not r.gifts[0].has("grown"), "a copy of a plant is a young one (%s)" % [r.gifts])
+	r.gifts = [{"kind": "twinbud", "price": 0}]
 	r.buy(R.SHOP, 6)
 	t.expect(r.houses[6].grown == 0 and r.houses[6].makes == "twinbud", "it stands there as if bought")
 	r.settle(1, t.a_town("beasts", []))

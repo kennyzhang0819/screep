@@ -236,6 +236,8 @@ Since the Plants pack ([rounds.md](../rounds.md#the-plants-pack)) some of them a
 
 **The later Humans in rounds** ([rounds.md](../rounds.md#the-later-humans)): `building` and `shelter` (`sim/kit_humans_fort.gd`), `heals` with a weight and `repairs` (`_heal` in `sim/squad.gd`), and mines laid `ahead` (`mine_spot`).
 
+**The later Plants in rounds** ([rounds.md](../rounds.md#the-later-plants)): `bond`, `dew`, `gleam`, `grove` and the ability `tangle`, all in `sim/kit_plants_bonds.gd`. What others take of a hit is dealt in `soften` there. The Mother Tree is `grove_mother`: `mother_tree` is a base of the old match, and a unit of that name would get its size.
+
 **Humans in rounds** ([rounds.md](../rounds.md#builders)):
 
 - `build` with `near` (Welder, Mechanic, Bombardier) is thrown at the nearest enemy within `reach` that the gun can hit, to land `near` tiles short of him; without it (Hacker) the gun stands a step ahead of its builder. `rebuild` is only for runs: of the builders the Astronaut and the paths whose guns last still have it. A gun with `"hits": "ground"` in `D.TURRETS` passes over flyers.

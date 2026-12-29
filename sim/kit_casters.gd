@@ -8,7 +8,7 @@ const Late := preload("res://sim/kit_late.gd")
 const TICKS := [] # the pack, passives and abilities `tick` is for
 const DT := D.DT
 const TAKES := ["leash", "deadeye", "backfire", "cling", "jam", "mirage"] # those that take one body
-const PLANNED := ["leash", "sprout", "deadeye", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "storm", "fungus", "nuke", "abduct", "lull"] # those whose time and place are found here
+const PLANNED := ["leash", "sprout", "deadeye", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "storm", "fungus", "nuke", "abduct", "lull", "tangle"] # those whose time and place are found here
 const HELD := 2 # ticks a cast that lasts keeps its caster busy, renewed each tick
 const NEAR := 1.5 # tiles short of the nearest enemy that young come up
 const ASIDE := 0.45 # tiles between them, by the root of their number
@@ -16,7 +16,7 @@ const FAR := 4.0 # range from which on it is worth pulling somebody out of his l
 const MINOR := 25.0 # energy that a cast is counted as at least
 const PAR := 50.0 # energy of a cast that is worth 1 if it takes an average enemy out of the fight
 ## What part of whoever it hits a spell takes out of the fight, or how much of its damage counts, since not all of it lands.
-const PART := {"storm": 0.7, "fungus": 0.25, "nuke": 0.6, "leash": 1.5, "haze": 0.5, "jam": 0.7, "corrode": 0.25, "reveal": 0.8, "abduct": 0.7, "energy": 0.6, "young": 0.4, "sham": 0.6, "warp": 0.2, "trap": 0.5, "lull": 0.5}
+const PART := {"storm": 0.7, "fungus": 0.25, "nuke": 0.6, "leash": 1.5, "haze": 0.5, "jam": 0.7, "corrode": 0.25, "reveal": 0.8, "abduct": 0.7, "energy": 0.6, "young": 0.4, "sham": 0.6, "warp": 0.2, "trap": 0.5, "lull": 0.5, "tangle": 0.3}
 
 
 ## False refuses a cast before anything is paid for it.
@@ -387,6 +387,8 @@ static func _gain(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary, 
 			return at_stake * hit if x.air else 0.0
 		"lull":
 			return at_stake * PART.lull if b.stun <= 0.0 and b.get("doze", 0.0) <= 0.0 else 0.0
+		"tangle":
+			return at_stake * PART.tangle if x.get("knot_to", -1) < sim.tick else 0.0
 		"leash":
 			return at_stake * PART.leash
 		"jam":

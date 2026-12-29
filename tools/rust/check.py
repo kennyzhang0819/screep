@@ -110,9 +110,6 @@ def reshop(at, rng):
             if "tier" in h and h["tier"] in known:  # one of every tier stays, or there would be nobody to offer
                 h["tier"] = rng.choice((h["tier"], h["tier"], 1, 2, 3))
             known.add(h.get("tier"))
-    for c in who.values():  # nor for anybody with a list of his own
-        there = {packed[q]["houses"][k]["tier"] for k in c.get("shop", []) for q in packed if k in packed[q]["houses"]}
-        c.get("shop", []).extend(next(k for k, h in packed[c["pack"]]["houses"].items() if h["tier"] == t) for t in {h["tier"] for h in packed[c["pack"]]["houses"].values()} - there)
     json.dump(who, open(heroes, "w", encoding="utf-8"))
     for h in houses.values():
         h["scout"] = rng.random() < 0.1

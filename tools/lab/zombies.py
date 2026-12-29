@@ -40,30 +40,24 @@ class Player:
     def __init__(self, plan, seed, picks):
         self.plan, self.seed, self.picks = plan, seed, picks
         self.wins = self.losses = 0
-        self.met, self.log = [], []
+        self.log = []
 
     def over(self):
         return self.losses >= LIVES or self.wins >= STAGES
 
 
 def play(b, players, all_):
-    """Whole runs. Whoever takes something from his foes goes shopping anew every turn, for the shop comes out the same each time."""
-    jobs = lambda some, turns: b.play([dict({"do": "run", "plan": p.plan, "seed": p.seed, "rounds": turns}, **({"foes": p.met} if p.met and thief(p) else {})) for p in some])
-    thief = lambda p: "steals" in b.who[p.plan["who"]]
-    honest = [p for p in players if not thief(p)]
-    for p, row in zip(honest, jobs(honest, TURNS) if honest else []):
+    """Whole runs. What a player finds in his shop has nothing to do with his fights, so all his towns come first."""
+    for p, row in zip(players, b.play([{"do": "run", "plan": p.plan, "seed": p.seed, "rounds": TURNS} for p in players])):
         p.towns = [x["town"] for x in row["towns"]]
     for turn in TURNS:
         on = [p for p in players if not p.over()]
         if not on:
             break
-        some = [p for p in on if thief(p)]
-        towns = {id(p): row["towns"][0]["town"] for p, row in zip(some, jobs(some, [turn]) if some else [])}
         foes = [army(b, all_, p.wins + 1, p.picks[p.wins]) for p in on]
-        rows = b.play([{"do": "fight", "a": towns.get(id(p)) or p.towns[turn - 1], "b": foe, "seed": 1} for p, foe in zip(on, foes)])
+        rows = b.play([{"do": "fight", "a": p.towns[turn - 1], "b": foe, "seed": 1} for p, foe in zip(on, foes)])
         for p, foe, r in zip(on, foes, rows):
             p.log.append((p.wins + 1, p.picks[p.wins], r["r"], r["t"], r["looks"][-1]))
-            p.met.append(dict(foe, houses=[h for h in foe["houses"] if h["kind"] != "zombie_gravemaw"]))  # nobody takes a boss home
             p.wins, p.losses = p.wins + (r["r"] > 0), p.losses + (r["r"] <= 0)
     return players
 

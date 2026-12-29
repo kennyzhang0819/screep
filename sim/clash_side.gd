@@ -23,6 +23,9 @@ var rising: Array = [] # those on their way up, {unit, pos, t, time}
 var woken := 0 # sleepers that have come up, or are about to
 var scent := 0 # steps of Blood Scent, a tenth of the army each (`scent` of the commander's pack)
 var sheltered_at := -1 # the last tick somebody made the ground round our buildings safer (kit_humans_fort.gd)
+var grove := 0.0 # the share of its shield everybody gets back a second, and
+var grove_at := -9 # the last tick somebody saw to that (kit_plants_bonds.gd)
+var _lusher := 0.0 # how much more shield all others of the army have for a tree in it
 var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army]
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
@@ -51,6 +54,7 @@ func settle_in() -> void:
 	var plots := {}
 	for h: Dictionary in town.houses:
 		plots[int(h.plot)] = h
+		_lusher = maxf(_lusher, D.stats(h.makes).get("passive", {}).get("grove", {}).get("more", 0.0))
 	var order := plots.keys()
 	order.sort()
 	var groups: Array = [] # [plot, level, how many]
@@ -460,7 +464,11 @@ func evened(x: float) -> float:
 
 
 func _max_bark(u: Dictionary) -> float:
-	return R.even(super(u) * (1.0 + lush(u)))
+	return R.even(super(u) * (1.0 + lush(u)) * (1.0 + (0.0 if D.stats(u.kind).get("passive", {}).has("grove") else _lusher)))
+
+
+func fed(u: Dictionary) -> float:
+	return maxf(super(u), grove if grove_at >= tick - 1 else 0.0)
 
 
 func _move_units() -> void:

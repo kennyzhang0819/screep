@@ -250,12 +250,9 @@ static func _oil(t: SceneTree) -> void:
 	t.expect(hurt == [true, false], "burning oil hurts them and none of ours (%s)" % [hurt])
 
 
-## The only way to a unit of another pack: the best of theirs come for nothing, can be placed, merged, saved and fought with, and are never on offer.
+## The only way to a unit of another pack: he steals them after a fight for nothing. They can be placed, merged, saved and fought with, and are never on offer.
 static func _theft(t: SceneTree) -> void:
 	var r: Rounds = t.a_run("night_agent")
-	r.settle(1, t.a_town("beasts", [[3, "wolf"], [0, "titan"], [1, "snapper", 2]]))
-	t.expect(r.gifts.map(func(g: Dictionary) -> Array: return [g.kind, g.price]) == [["titan", 0], ["snapper", 0], ["wolf", 0]].slice(0, r.who.steals), "he takes the best of the enemy's units home, for nothing (%s)" % [r.gifts])
-	r = t.a_run("night_agent")
 	for i in 3:
 		r.gifts = [{"kind": "titan", "price": 0}]
 		t.expect(r.buy(R.SHOP, 6), "a stolen one is placed, and merged with others of its kind")

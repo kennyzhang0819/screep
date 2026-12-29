@@ -22,7 +22,7 @@ impl Side {
         for n in 0..self.units.len() {
             let i = self.units[n];
             let k = self.stats(d, i);
-            let fed = if self.root.is_some() { self.fed(d, i) } else { 0.0 };
+            let fed = maxf(if self.root.is_some() { self.fed(d, i) } else { 0.0 }, if self.grove.1 >= self.tick - 1 { self.grove.0 } else { 0.0 });
             let u = &mut self.all[i];
             if u.max_bark > 0.0 {
                 u.bark_t += DT;
@@ -62,6 +62,7 @@ impl Side {
             self.tick_late(c, i, k);
             self.tick_wild(c, i, k);
             self.tick_fort(i, k, d);
+            self.tick_bonds(i, k);
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;

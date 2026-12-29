@@ -156,6 +156,10 @@ pub struct Body {
     pub warm: f64, // seconds an egg has lain in the fight
     pub reel: Option<crate::fort::Reel>, // the cable he flies along
     pub reeled: bool, // his order is to hang on to it
+    pub bond: crate::bonds::Tie, // whom it shares what it takes with
+    pub knot: crate::bonds::Tie, // and who is hurt with it
+    pub dew_cd: f64,
+    pub lit: bool, // it hits harder for its shield
     pub jolt_at: i64, // the tick from which it can shock again
     pub ate: i64, // of the dead, as often as it gained by it
     pub holds: Option<usize>, // who is in it, of those of its kind (egg_of)

@@ -83,6 +83,13 @@ In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.
 | Sergeant | - | light | Trains whoever stands beside his house, each round |
 | Minelayer | - | light | Mines before the enemy's feet |
 | Walking Keep | - | heavy | A slow gun near which, as near any building, allies take less |
+| Sapling, Oldwood | - | light, heavy | A small wall that is a great one after four rounds |
+| Snaptrap, Maneater | - | light, heavy | Bites, and once grown swallows enemies whole |
+| Dewcup | - | light | Shields whoever is being hit |
+| Bindweed | - | light | Has its neighbours share what they take |
+| Sunbloom | - | light | Its neighbours hit harder |
+| Tangle Lily | - | light | Ties enemies so that a hit on one hurts them all |
+| Mother Tree | - | heavy | More shield for all, which grows back under fire |
 | Nurse Bee | Queen | light | Heals, and warms all eggs |
 
 ## Plants

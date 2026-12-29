@@ -117,6 +117,7 @@ static func _leeches(t: SceneTree) -> void:
 	var c := _face(t, [[0, "mind_leech"], [1, "bear"]], [[0, "rhino"], [1, "bear"]])
 	var s: RefCounted = c.sides[0]
 	var o: RefCounted = c.sides[1]
+	s.knack = {} # with the Stoker a leech gets up again, and is not missed
 	var u: Dictionary = _of(s, "mind_leech")[0]
 	s.units = s.units.filter(func(v: Dictionary) -> bool: return v.kind != "mind_leech" or v.id == u.id)
 	s.began = s.units.size()

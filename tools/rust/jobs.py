@@ -32,7 +32,8 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("carrion_rat", "blowfly", "wolf", "puffer"), ("carrion_rat", "mind_leech", "clutch_spider"), ("pangolin", "antlion", "bear"), ("pangolin", "wolf", "locust"), ("antlion", "whip_worm", "toad", "puffer"),
             ("mind_leech", "blowfly", "sporecap"), ("clutch_spider", "nurse", "blowfly", "carrion_rat"), ("locust", "longneck", "nurse", "gazer"),
             ("dragon", "pangolin", "devourer", "brood_egg"), ("guard_tower", "walking_keep", "minelayer", "rigger"), ("walker", "rover", "rigger", "howitzer"), ("prowler", "saboteur", "harpooner", "medic"),
-            ("harpooner", "minelayer", "chemist"), ("saboteur", "harpooner", "guard"), ("sergeant", "guard", "prowler", "archer"), ("walking_keep", "guard_tower", "spotter", "medic")]
+            ("harpooner", "minelayer", "chemist"), ("saboteur", "harpooner", "guard"), ("sergeant", "guard", "prowler", "archer"), ("walking_keep", "guard_tower", "spotter", "medic"),
+            ("bindweed", "dewcup", "grove_mother", "ironthorn"), ("tangle_lily", "burstpod", "glaive_fern", "storm_lotus"), ("sunbloom", "glaive_fern", "bindweed", "glass_bud"), ("sapling", "snaptrap", "dewcup"), ("grove_mother", "dew_lens", "heartwood"), ("bindweed", "tangle_lily", "thornblade")]
 # Units of several packs: only Night Agent can have them in one town.
 STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
           ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]
@@ -57,8 +58,6 @@ PAIRS = [(w, "") for w in WHO] + [(w, p) for w in COMMANDERS for p in PACKS]
 def shop(pair):
     who, pack = pair
     his = COMMANDERS.get(who, {})
-    if pack in ("", his.get("pack")) and "shop" in his:
-        return his["shop"]
     pack = pack or his.get("pack")
     return PACKS[pack]["houses"] if pack else [k for k, h in HOUSES.items() if "tier" in h]
 

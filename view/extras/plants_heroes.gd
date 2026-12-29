@@ -52,7 +52,7 @@ func tick(dt: float) -> void:
 		if t.get("haste", 0.0) > 0.0 and not t.has("hasty") and randf() < 5.0 * dt * room and v.atk._seen(v.px(t.pos)):
 			v.atk.dust(v.px(t.pos) + Vector2(0, 12), "gold", 1, 12.0, {"life": 0.7, "lift": -60.0, "wide": 16.0})
 	for u: Dictionary in v.special():
-		if u.has("court"):
+		if u.has("court") and u.kind != "glaive_fern":
 			if u.court > _courts.get(u.id, 0):
 				v.atk.dust(v.px(u.pos) + Vector2(0, 40), "red", 6, 80.0, {"life": 0.5, "lift": -60.0, "wide": 30.0})
 			_courts[u.id] = u.court
@@ -142,7 +142,7 @@ func draw_floor(ci: CanvasItem) -> void:
 	for q: Array in _buds():
 		_bud(ci, q, "far")
 	for u: Dictionary in v.special():
-		if u.has("court"):
+		if u.has("court") and u.kind != "glaive_fern":
 			_court(ci, u)
 
 

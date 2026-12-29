@@ -154,7 +154,7 @@ def rehearsal(args, b, expect, all_, real):
                     setattr(t, k, min(v, getattr(t, k)))  # the numbers of a trial, as small as they go
             t.ready = lambda bench: True
             if name == "units":
-                t.FIGHTS = 120
+                t.FIGHTS = max(120, 2 * len(x.game.bases))
             x.work([t], batches={"commanders": 3, "table": 3}.get(name, 1))
             if name == "units":
                 known = x.model("units", whole=True)

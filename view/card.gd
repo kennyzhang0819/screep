@@ -15,7 +15,7 @@ const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
 const SAID := 18 # the size of the words about a unit in its seat
 const SQUARE := 42.0 # what the numbers are under, as in StarCraft II: attack, defense, ability
-const TRAIT_ICONS := {"rise": "icon_rise", "lays": "icon_lays", "calls": "icon_calls", "aura": "icon_rally", "consume": "icon_stim", "feasts": "icon_feasts", "drags": "icon_drags", "breeds": "icon_breeds", "thorns": "icon_barbs", "stalks": "icon_stalks", "mine": "icon_mine", "jolt": "icon_jolt", "shelter": "icon_shelter", "building": "icon_building"} # what the square for a trait shows
+const TRAIT_ICONS := {"rise": "icon_rise", "lays": "icon_lays", "calls": "icon_calls", "aura": "icon_rally", "consume": "icon_stim", "feasts": "icon_feasts", "drags": "icon_drags", "breeds": "icon_breeds", "thorns": "icon_barbs", "stalks": "icon_stalks", "mine": "icon_mine", "jolt": "icon_jolt", "shelter": "icon_shelter", "building": "icon_building", "bond": "icon_bond", "dew": "icon_dew", "gleam": "icon_gleam", "grove": "icon_grove"} # what the square for a trait shows
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Detected": "seen", "Revealed": "revealed", "Stealth": "invisible",

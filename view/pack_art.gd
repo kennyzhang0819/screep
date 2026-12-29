@@ -1,18 +1,9 @@
 extends RefCounted
-## The sign of the pack a hero plays, and a line about it. View only.
+## The sign of the pack a hero plays. View only.
 
 const Ui := preload("res://view/ui.gd")
 const Sprites := preload("res://view/sprites.gd")
-const Words := preload("res://view/words.gd")
 const R := preload("res://sim/rounds_defs.gd")
-
-
-## Which pack `who` plays, and what is special about it.
-static func says(who: Dictionary) -> String:
-	if not who.has("pack"):
-		return ""
-	var pack: Dictionary = R.PACKS[who.pack]
-	return "%s: %s" % [pack.name, Words.fill(pack.rule, pack)]
 
 
 ## The sign of the pack `who` plays, as big as fits in `room`, its left end and its middle at `at`.

@@ -335,13 +335,6 @@ func settle(result: int, against: Dictionary) -> void:
 	elif result < 0:
 		losses += 1
 	gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false))
-	var loot: Array = against.get("houses", []).filter(func(h: Dictionary) -> bool: return R.HOUSES.has(h.kind)) if who.has("steals") else [] # out of any shop: the one way to a unit of another pack
-	# The best of them: of the highest tier where they come from, of those the most merged, then as they stand.
-	var owner: Dictionary = R.who_of(against) if R.COMMANDERS.has(against.get("who", "")) else who
-	var rate := func(h: Dictionary) -> int: return R.tier_of(owner, h.kind) * 100000 + R.copies(who, int(h.level), int(h.get("parts", 1))) * 100 - int(h.plot)
-	loot.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rate.call(a) > rate.call(b))
-	for one: Dictionary in loot.slice(0, who.get("steals", 0)):
-		gifts.append(_on_offer(one.kind, 0))
 	if not over():
 		_next_round()
 
@@ -349,9 +342,20 @@ func settle(result: int, against: Dictionary) -> void:
 func _next_round() -> void:
 	round += 1
 	_grow(R.TIER_ROUND)
+	_steal()
 	_ripen()
 	_drill()
 	_open()
+
+
+## A thief has a few of one kind for nothing, out of another faction's pack, of a tier his shop has.
+func _steal() -> void:
+	var some := R.loot(who).filter(func(k: String) -> bool: return R.tier_of(who, k) <= tier) if who.has("steals") else []
+	if some.is_empty():
+		return
+	var kind: String = some[rng.randi_range(0, some.size() - 1)]
+	for i in who.steals:
+		gifts.append(_on_offer(kind, 0))
 
 
 # --- what a house gains for good ---

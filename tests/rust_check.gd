@@ -23,18 +23,18 @@ const Zombies := preload("res://sim/zombies.gd")
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
 const INNER := {
-	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": "", "call_cd": "", "jolt_at": ""},
-	"order": {"n": "all sorts", "round": "all sorts", "rounds": "", "reel": "a unit"},
+	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": "", "call_cd": "", "jolt_at": "", "dew_cd": ""},
+	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
 	"stand-in": {"bound": "", "hauled": "a lodestone's, which no round has", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
-	"reel": {"room": "of the squad run", "then": ""},
+	"reel": {"then": ""},
 	"gun": {"heal_by": "a unit", "heal_tick": "a unit"},
 	"zone": {"edge": "", "spell": "the stats of a mode"},
 }
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"stun": 0.0, "low": false, "holding": -1, "rides": -1, "firm": 0.0, "links": []}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
-const INNER_SIDE := ["sheltered_at", "upkeep", "kept_at", "_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead"]
+const INNER_SIDE := ["_lusher", "sheltered_at", "upkeep", "kept_at", "_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
 const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
@@ -44,6 +44,7 @@ const WHO := ["stoker", "marshal", "architect", "duplicator", "brood_matron", "n
 const HUMANS := ["battle_bus", "battle_bus", "chemist", "chemist", "flamer", "welder", "mechanic", "bombardier", "war_engine", "hacker", "guard", "guard"] # guns, riders and oil in one fight
 const FORT := ["harpooner", "saboteur", "minelayer", "guard_tower", "walking_keep", "prowler", "prowler", "rigger", "walker", "medic", "guard", "sergeant"] # mines, bombs and hooks
 const WILD := ["pangolin", "mind_leech", "blowfly", "antlion", "antlion", "locust", "carrion_rat", "carrion_rat", "clutch_spider", "dragon", "devourer"]
+const BONDS := ["sapling", "snaptrap", "dewcup", "dewcup", "bindweed", "bindweed", "sunbloom", "tangle_lily", "grove_mother", "dew_lens", "glaive_fern", "glaive_fern"] # who works on others
 const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
 const ALL := ["night_agent"] # who can have anybody, as he steals
 const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone"] # what has to come up in the fights
@@ -275,6 +276,7 @@ func check_fights(n: int) -> void:
 			a = town(HUMANS, "copyvine", 1, "humans")
 			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "stoker", 2, "humans")
 		if f % 6 == 3: # an army of a run against zombies, whose dead get up again
+			a = town(BONDS, "marshal", 1, "plants")
 			b = Zombies.army(7, f / 6 % 2)
 		if f % 6 == 0:
 			a = town(WILD, "marshal", 1, "beasts")

@@ -1,6 +1,6 @@
 extends RefCounted
-## The pack every hero has of his own (docs/rounds.md, "Heroes and their packs"): enough in every tier, an answer to all that is common, and guests from
-## other packs who leave their pack's gimmick there. A share of tests/rounds_check.gd, whose `t` it is given.
+## The packs of the heroes (docs/rounds.md, "Heroes and their packs"): the whole faction for each, enough in every tier and an answer to all that is
+## common. A share of tests/rounds_check.gd, whose `t` it is given.
 
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -16,65 +16,42 @@ const ANSWERS := {
 	"long guns": ["wolf", "dart_wasp", "bat", "mosquito", "pack_alpha", "titan", "raider", "buggy", "chopper", "marksman", "warden", "skyhawk", "croc", "rhino", "gobbler", "thornblade", "nightthorn", "kite_bloom", "hush_moss", "nightshade", "blight_lord"],
 }
 const HEALERS := ["medic", "nurse", "ambulance"]
-const ENDS := {"night_agent": "nightshade", "copyvine": "canopy_ark", "grease_monk": "war_engine", "architect": "storm_lotus", "duplicator": "elder_bloom", "brood_matron": "nest", "marshal": "storm_lotus", "stoker": "mammoth"} # who ends his build
+const ENDS := {"beasts": ["mammoth", "titan"], "plants": ["elder_bloom", "storm_lotus"], "humans": ["war_engine", "battle_bus"]} # who end a build
 
 
 static func run(t: Object) -> void:
-	for who: String in R.COMMANDERS:
-		_pack(t, R.COMMANDERS[who])
-	_guests(t)
-	_alone(t)
+	for id: String in R.PACKS:
+		_pack(t, id)
+	_whole(t)
 	_gone(t)
 
 
-static func _pack(t: Object, c: Dictionary) -> void:
+static func _pack(t: Object, id: String) -> void:
+	var c: Dictionary = R.PACKS[id]
 	var name: String = c.name
-	var home: Dictionary = R.PACKS[c.pack].houses
-	t.expect(c.shop.all(func(k: Variant) -> bool: return k is String and R.HOUSES.has(k) and D.UNITS.has(k) and Rich.has(k)) and c.pool.size() == c.shop.size(), "%s: only units there are, and nobody twice" % name)
-	t.expect(c.shop.size() >= 24 and c.shop.size() <= 28, "%s has 24 to 28 units (%d)" % [name, c.shop.size()])
+	var all: Array = c.pool.keys()
+	t.expect(all.all(func(k: String) -> bool: return R.HOUSES.has(k) and D.UNITS.has(k) and Rich.has(k)) and all.size() >= 30, "%s: only units there are, and enough of them (%d)" % [name, all.size()])
 	var tiers: Array = range(1, R.TIERS + 1).map(func(n: int) -> int: return c.pool.values().count(n))
-	t.expect(tiers.all(func(n: int) -> bool: return n >= 4 and n <= 6) and tiers[0] >= 5, "%s has enough in every tier, and no more than the page of heroes shows (%s)" % [name, tiers])
-	var guests: Array = c.shop.filter(func(k: String) -> bool: return not home.has(k))
-	t.expect(guests.size() >= 1 and guests.size() <= 9, "%s: most are of his faction, a few are not (%s)" % [name, guests])
-	t.expect(c.shop.filter(func(k: String) -> bool: return R.HOUSES[k].get("scout", false)).size() == 1, "%s has one scout, who sees the invisible" % name)
-	t.expect(c.shop.any(func(k: String) -> bool: return k in HEALERS), "%s has a healer" % name)
-	t.expect(c.shop.any(func(k: String) -> bool: return R.most_gain(k) > R.FULL or c.stock[k].has("feeds") or c.stock[k].has("grows")), "%s has somebody to build up all run long" % name)
-	var up: Array = c.shop.filter(func(k: String) -> bool: return D.armed(D.stats(k)) and D.stats(k).get("hits", "") != "ground" and D.stats(k).role != "heal" and (D.stats(k).range >= 2.5 or D.stats(k).get("air", false)))
+	t.expect(tiers.all(func(n: int) -> bool: return n >= 5), "%s has enough in every tier (%s)" % [name, tiers])
+	t.expect(all.filter(func(k: String) -> bool: return R.HOUSES[k].get("scout", false)).size() == 1, "%s has one scout, who sees the invisible" % name)
+	t.expect(all.any(func(k: String) -> bool: return k in HEALERS) == (id != "plants"), "%s has a healer, but no plant is one" % name)
+	t.expect(all.any(func(k: String) -> bool: return R.most_gain(k) > R.FULL or c.houses[k].has("feeds") or c.houses[k].has("grows")), "%s has somebody to build up all run long" % name)
+	var up: Array = all.filter(func(k: String) -> bool: return D.armed(D.stats(k)) and D.stats(k).get("hits", "") != "ground" and D.stats(k).role != "heal" and (D.stats(k).range >= 2.5 or D.stats(k).get("air", false)))
 	t.expect(up.size() >= 5 and up.any(func(k: String) -> bool: return c.pool[k] == 1) and up.filter(func(k: String) -> bool: return c.pool[k] <= 3).size() >= 3 and up.any(func(k: String) -> bool: return c.pool[k] >= 4), "%s can shoot at flyers early and late (%s)" % [name, up])
 	for what: String in ANSWERS:
-		var some: Array = c.shop.filter(func(k: String) -> bool: return k in ANSWERS[what])
+		var some: Array = all.filter(func(k: String) -> bool: return k in ANSWERS[what])
 		t.expect(some.size() >= 3 and some.any(func(k: String) -> bool: return c.pool[k] <= 2), "%s has answers to %s, one of them early (%s)" % [name, what, some])
-	t.expect(ENDS[c.key] in c.shop and c.pool[ENDS[c.key]] == R.TIERS, "%s has somebody to end his build" % name)
+	t.expect(ENDS[id].all(func(k: String) -> bool: return c.pool.get(k, 0) == R.TIERS), "%s has who ends a build" % name)
 
 
-## Two of one faction are not the same: each has units none of the others of it has.
-static func _alone(t: Object) -> void:
-	for who: String in R.COMMANDERS:
-		for other: String in R.COMMANDERS:
-			if other != who and R.COMMANDERS[other].pack == R.COMMANDERS[who].pack:
-				var only: Array = R.COMMANDERS[who].shop.filter(func(k: String) -> bool: return not k in R.COMMANDERS[other].shop)
-				t.expect(only.size() >= 5, "%s has five units that %s has not (%s)" % [who, other, only])
-
-
-## A guest has the tier, the strength and the ways to gain of his own pack, but nothing of its gimmick; and all of it goes with the list alone.
-static func _guests(t: Object) -> void:
+## Every hero buys all of his faction and nobody else, whoever else plays it.
+static func _whole(t: Object) -> void:
 	for who: String in R.COMMANDERS:
 		var c: Dictionary = R.COMMANDERS[who]
-		for k: String in c.shop:
-			var from := R.home_of(k)
-			var e := R.entry(c, k)
-			var his: Dictionary = R.PACKS[from].houses[k] if from != "" else {"tier": R.HOUSES[k].tier}
-			t.expect(R.tier_of(c, k) == int(his.tier) and e.get("might", 0.0) == his.get("might", 0.0) and e.has("feeds") == his.has("feeds") and e.has("trains") == his.has("trains"), "%s is with %s who he is at home" % [k, who])
-			t.expect(from == c.pack or not R.GIMMICKS.any(func(g: String) -> bool: return e.has(g)), "%s leaves his gimmick at home (%s)" % [k, who])
-	var vine: Rounds = t.a_run("copyvine", 100)
-	if vine.who.pool.has("snapper"):
-		t.get_one(vine, "snapper", 9)
-		vine.shop[0] = {"kind": "twinbud", "price": 3}
-		t.expect(vine.buy(0, 9) and vine.houses[9].grown == int(R.PACKS.beasts.houses.snapper.feeds), "a Snapper eats plants too")
-	# With another pack he has all of that, and nothing of his own list.
-	var strange := R.who("stoker", "plants")
-	t.expect(strange.pool == R.PACKS.plants.pool and strange.stock == R.PACKS.plants.houses and not strange.has("shop"), "with another pack he has all of that")
-	t.expect(R.COMMANDERS.stoker.pool.size() == R.COMMANDERS.stoker.shop.size(), "and his own is as it was")
+		t.expect(c.pool == R.PACKS[c.pack].pool and c.stock == R.PACKS[c.pack].houses, "%s has the whole pack of his faction" % who)
+	for id: String in R.PACKS:
+		t.expect(R.COMMANDERS.values().any(func(c: Dictionary) -> bool: return c.pack == id), "somebody plays %s" % id)
+		t.expect(R.who("stoker", id).pool == R.PACKS[id].pool, "with another pack he has all of that")
 	for i in 30:
 		var o := Bot.town_of(3, i)
 		t.expect(o.pack == R.COMMANDERS[o.who].pack and Rounds.fair(o), "a scripted player who stands in has the pack of his hero")
@@ -86,3 +63,22 @@ static func _gone(t: Object) -> void:
 		t.expect(not R.COMMANDERS.has(who) and R.commanders("res://data/rounds/shelved.json").has(who), "%s is shelved" % who)
 		t.expect(not Rounds.fair(t.a_town(who, [[1, "wolf"]])), "a saved town of his is not met")
 	t.expect(JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/towns.json")).all(func(o: Dictionary) -> bool: return R.COMMANDERS.has(o.who)), "and none ships")
+
+
+## The page of heroes with forty units in a pack, as many as a faction is to have: all on it, none over another, and none over what is pressed.
+static func crowded(t: Object, page: Node, name: String) -> void:
+	var c: Dictionary = R.COMMANDERS[page.picked]
+	var had: Dictionary = c.pool
+	c.pool = had.duplicate()
+	for k: String in R.HOUSES:
+		var tier: int = R.HOUSES[k].get("tier", 0)
+		if tier > 0 and not c.pool.has(k) and c.pool.values().count(tier) < [7, 10, 9, 7, 7][tier - 1]:
+			c.pool[k] = tier
+	page.queue_redraw()
+	await t.frames(2)
+	var rects: Array = page._units.map(func(u: Array) -> Rect2: return u[0])
+	t.expect(rects.size() >= 40 and range(rects.size()).all(func(i: int) -> bool: return page.screen.encloses(rects[i]) and range(i).all(func(k: int) -> bool: return not rects[i].grow(-0.5).intersects(rects[k]))), "%s: forty units of a pack have a place each (%d)" % [name, rects.size()])
+	t.expect(page._hits.all(func(h: Array) -> bool: return rects.all(func(r: Rect2) -> bool: return not r.intersects(h[0]))), "%s: and are clear of what is pressed" % name)
+	c.pool = had
+	page.queue_redraw()
+	await t.frames(2)
