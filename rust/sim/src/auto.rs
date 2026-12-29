@@ -317,7 +317,7 @@ impl Side {
                 // Whoever in reach has the most health left that the ability can take.
                 let (mut best, mut most) = (None, 150.0);
                 self.each_near(c.d, c.land, u.pos, reach, |j, b| {
-                    let fits = b.pos.distance_to(u.pos) <= reach + c.d.kinds[b.kind].r && (a.spell != Spell::Lift || !b.lifted() && !c.d.kinds[b.kind].unbowed);
+                    let fits = b.pos.distance_to(u.pos) <= reach + c.d.kinds[b.kind].r && (a.spell != Spell::Lift || !b.lifted());
                     if c.other.all[j].unit && b.hp > most && fits {
                         most = b.hp;
                         best = Some(b.pos);

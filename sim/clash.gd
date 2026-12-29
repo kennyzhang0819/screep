@@ -7,8 +7,7 @@ const ClashSide := preload("res://sim/clash_side.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
 var decided := false
-var _stopped := 0 # ticks the clock stood still, or was put back by, and
-var _cleared := 0 # those of them that went by while a side was cleared away
+var _stopped := 0 # ticks the clock stood still
 var result := 0 # for the left side: 1 won, -1 lost, 0 a draw
 
 
@@ -40,13 +39,8 @@ func left() -> float:
 
 ## The clock stops while one side only has to be cleared away, for so long at most.
 func _count() -> void:
-	if sides[0].routed() != sides[1].routed() and _cleared < R.CLEARING * D.TICK_HZ:
-		_cleared += 1
+	if sides[0].routed() != sides[1].routed() and _stopped < R.CLEARING * D.TICK_HZ:
 		_stopped += 1
-	# A Mega Beast that comes late has some time to fight all the same.
-	for s: ClashSide in sides:
-		if s.called == tick:
-			_stopped += maxi(0, roundi((R.PACKS[s.who.pack].mega.time - left()) * D.TICK_HZ))
 
 
 ## The middle means nothing here.
@@ -55,8 +49,6 @@ func _hold() -> void:
 
 
 func _judge() -> void:
-	for s: ClashSide in sides:
-		s.call_beast()
 	_count()
 	var stands: Array = sides.map(func(s: ClashSide) -> bool: return s.stands())
 	if not stands[0] or not stands[1]:
@@ -78,11 +70,9 @@ func _judge() -> void:
 		s.events.append({"type": "over", "won": s.state == "won", "pos": s.core.pos})
 
 
-## Who has the larger part of his army left, a sleeper with all he has. With none left on either side, what else there is counts, as
-## two Mega Beasts.
+## Who has the larger part of his army left, a sleeper with all he has.
 func _ahead() -> int:
-	var by: float = sides[0].army_share() - sides[1].army_share()
-	return int(signf(by if by != 0.0 else sides[0].share() - sides[1].share()))
+	return int(signf(sides[0].army_share() - sides[1].army_share()))
 
 
 ## Plays it out with nobody watching.

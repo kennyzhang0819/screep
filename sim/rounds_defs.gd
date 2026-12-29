@@ -6,7 +6,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 17 # of the rules: a saved town of another version is not fought
+const VERSION := 16 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -48,7 +48,7 @@ const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler doe
 const BESIDE := 3.0 # tiles between two who come up together
 
 static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind, many: four at level 3 in place of three, and not as strong}
-static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, gives: times the points it leaves for a Mega Beast}, mega: who rises once the whole army is dead {kind, points: by tier, rise: seconds, time: at least so many more on the clock, throw: whom it throws back as it comes {radius, far}, looks: its bigger sprites and the points they are for}, guns: how many of an army stand at once}
+static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
 static var GROW := {"step": 0.0, "most": 0.0} # what a round does for a plant that is kept (`grow` of its pack): more health and damage, at most so much. Whoever has one, stolen too, has this
 static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`)
@@ -144,21 +144,6 @@ static func entry(who: Dictionary, kind: String) -> Dictionary:
 ## Whether a kind grows from round to round with this commander.
 static func grows(who: Dictionary, kind: String) -> bool:
 	return entry(who, kind).get("grows", false)
-
-
-## What a copy of `kind` leaves for the Mega Beast when it is dead, by its tier. 0 in a pack without one.
-static func points(who: Dictionary, kind: String) -> int:
-	var mega: Dictionary = PACKS[who.pack].get("mega", {}) if who.has("pack") else {}
-	return int(mega.points[tier_of(who, kind) - 1]) * int(entry(who, kind).get("gives", 1)) if not mega.is_empty() else 0
-
-
-## The sprites of a Mega Beast of so many points.
-static func mega_look(rule: Dictionary, points: int) -> String:
-	var out: String = rule.kind
-	for k: String in rule.looks:
-		if points >= int(rule.looks[k]):
-			out = k
-	return out
 
 
 ## How many steps a plant can grow.
