@@ -10,6 +10,7 @@ const Sprites := preload("res://view/sprites.gd")
 const RichFloor := preload("res://view/rich_floor.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 const RichFight := preload("res://view/title_fight.gd")
+const Motion := preload("res://view/motion.gd")
 
 signal chose(action: String) # "start", "freeplay" or "quit"
 
@@ -26,8 +27,15 @@ const SQUAD := [
 ]
 const FLYERS := ["dragon"]
 const BLAST := {"howitzer": 1.4, "dragon": 1.2} # how far each of these shots bursts, in tiles
+const NAME := "Screep"
+## The buttons: what they say, what they do, their colour (none: the main one's) and who looks out from behind them.
+const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Freeplay", "freeplay", Color("c8761f"), "berserker"], ["Settings", "settings", Color("5a524b"), "medic"], ["Quit", "quit", Color("5a524b"), "basic"]]
+const AWAY := 90.0 # HUD units the page moves aside for the settings
+const SWAY := 7.0 # and with the pointer, at most
 
 var screen := Rect2()
+var way := 1.0 # the side it comes from: 1 right, -1 left
+var _came := 0.0 # seconds since it did
 var _hits: Array = []
 var settings := SettingsMenu.new()
 var _hover := Vector2.INF
@@ -42,6 +50,7 @@ var _shots: Array = [] # {kind, a, b, t, life}
 var _spawn := 0.0
 var _ids := 0
 var _fx := Fx.new()
+var _heads := {} # kind -> the part of its picture that is not empty
 var _rich: RichFight = RichFight.new() if RichFloor.on() else null
 
 
@@ -61,6 +70,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	Motion.frame(delta)
+	_came += minf(delta, Motion.LONGEST)
 	_layout()
 	_fight(minf(delta, 0.1))
 	queue_redraw()
@@ -75,7 +86,7 @@ func _layout() -> void:
 	_zoom = maxi(1, roundi(4.0 * stretch)) / (Pix.T * stretch)
 	_wide = screen.size.x / (_zoom * TILE)
 	_scene.scale = Vector2.ONE * _zoom
-	_scene.position = Ui.snap(Vector2(screen.position.x, _floor_y()))
+	_scene.position = Ui.snap(Vector2(screen.position.x, _floor_y()) - _sway() * 1.6 - Vector2(_aside() * 0.5, 0))
 	Pix.step = 1.0 / (_zoom * stretch)
 
 
@@ -84,12 +95,32 @@ func _floor_y() -> float:
 	return screen.end.y - (ROWS + 0.35) * TILE * _zoom
 
 
-## The two modes take the whole width, the others stand side by side.
+## The two modes take the whole width, the others stand side by side. Their slanted ends are all on one line.
 func button_rect(i: int) -> Rect2:
 	var from := Vector2(screen.get_center().x - 140.0, _name_y() + 82)
-	if i < 2:
-		return Rect2(from + Vector2(0, i * 74), Vector2(280, 64 if i == 0 else 48))
-	return Rect2(from + Vector2((i - 2) * 144.0, 132), Vector2(136, 48))
+	var r := Rect2(from, Vector2(280, 64))
+	if i == 1:
+		r = Rect2(from + Vector2(0, 74), Vector2(280, 48))
+	elif i > 1:
+		r = Rect2(from + Vector2((i - 2) * 142.0, 132), Vector2(138, 48))
+	r.position.x += roundf((from.y + 32.0 - r.get_center().y) * Ui.LEAN)
+	return r
+
+
+## How far everything stands aside for the settings.
+func _aside() -> float:
+	return AWAY * settings.shown() * Motion.amount()
+
+
+## A little against the pointer, more for what is further back.
+func _sway() -> Vector2:
+	if _hover == Vector2.INF or not Motion.full():
+		return Vector2.ZERO
+	var to := ((_hover - screen.get_center()) / screen.size * 2.0).clampf(-1.0, 1.0) * SWAY
+	return Vector2(Motion.to("sway x", to.x, SWAYS), Motion.to("sway y", to.y * 0.5, SWAYS))
+
+
+const SWAYS := [7.0, 1.0]
 
 
 ## The middle of the name's capitals: name and buttons sit together above the room.
@@ -121,23 +152,43 @@ func _under(at: Vector2) -> String:
 
 func _draw() -> void:
 	_hits.clear()
-	var at := Vector2(screen.get_center().x, _name_y())
-	# White letters standing on an accent-coloured side, all inside one ink outline.
-	var p := 2.0 * Ui.P
-	for y in 5:
-		for x: float in [-1.0, 0.0, 1.0]:
-			Ui.text(self, at + Vector2(x, y - 1.0) * p, "Screep", 6.0, Ui.INK)
-	for y in [2, 1]:
-		Ui.text(self, at + Vector2(0, y * p), "Screep", 6.0, Ui.ACCENT)
-	Ui.text(self, at, "Screep", 6.0, Color.WHITE)
-	var rows := [["Start", "start"], ["Freeplay", "freeplay"], ["Settings", "settings"], ["Quit", "quit"]]
-	for i in rows.size():
+	var beside := _sway() * 0.5 - Vector2(_aside(), 0)
+	_draw_name(Vector2(screen.get_center().x, _name_y()) + beside)
+	for i in ROWS_OF.size():
 		var r := button_rect(i)
-		var main := i == 0
-		Ui.button(self, r, rows[i][0], main, r.has_point(_hover) and not settings.open, true, Ui.HEAD if main else Ui.BODY)
-		_hits.append([r, rows[i][1]])
-	if settings.open:
-		settings.draw(self, screen, _hover, _hits)
+		var row: Array = ROWS_OF[i]
+		var hot := r.has_point(_hover) and not settings.open
+		Ui.shift(self, beside + Ui.arriving(_came, i + 1.0, way, 420.0))
+		_draw_peek(row[3], r, Motion.to("peek" + row[1], float(hot), Motion.SOFT))
+		Ui.button(self, r, row[0], i == 0, hot, true, Ui.HEAD if i == 0 else Ui.BODY, row[2])
+		Ui.pop(self)
+		_hits.append([r, row[1]])
+	settings.draw(self, screen, _hover, _hits)
+
+
+## The name, whose letters drop in one after the other and hop when the pointer passes.
+func _draw_name(at: Vector2) -> void:
+	var size := 6.0
+	var from := at.x - Ui.text_w(NAME, size) / 2.0
+	for i in NAME.length():
+		var x := from + (Ui.text_w(NAME.left(i), size) + Ui.gap(size) if i > 0 else 0.0)
+		var wide := Ui.text_w(NAME[i], size)
+		var hot := Rect2(x, at.y - 44, wide, 88).has_point(_hover) and not settings.open
+		var up := 9.0 * Motion.to("letter %d" % i, float(hot)) + 2.0 * sin(Motion.now * 2.2 - i * 0.7)
+		up += 190.0 * (1.0 - Motion.pop(_came - 0.03 * i, 0.7))
+		Ui.sign_text(self, Vector2(x, at.y - up * Motion.amount()), NAME[i], size)
+
+
+## Somebody of the game looks out over the edge of a button, as far as `k`.
+func _draw_peek(kind: String, r: Rect2, k: float) -> void:
+	if Sprites.pixel(kind) == null or k < 0.02 or not Motion.full():
+		return
+	if not _heads.has(kind): # his picture has room round him
+		_heads[kind] = Rect2((Sprites.pixel(kind) as CanvasTexture).diffuse_texture.get_image().get_used_rect())
+	var cut: Rect2 = _heads[kind]
+	cut.size.y = minf(cut.size.y, r.size.y / Ui.P) # what is lower would show under the button
+	var at := Vector2(r.end.x - 40.0 - cut.size.x * Ui.P, r.position.y - minf(38.0, cut.size.y * Ui.P * 0.75) * k)
+	draw_texture_rect_region(Sprites.pixel(kind), Rect2(Ui.snap(at), cut.size * Ui.P), cut)
 
 
 # --- the fight ---

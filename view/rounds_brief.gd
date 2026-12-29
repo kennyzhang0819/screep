@@ -7,6 +7,7 @@ const Ui := preload("res://view/ui.gd")
 const Rich := preload("res://view/rich.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Words := preload("res://view/words.gd")
+const Motion := preload("res://view/motion.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
@@ -28,6 +29,9 @@ static var path := "user://last.cfg" # who was played last
 var ids: Array = R.COMMANDERS.keys()
 var picked := ""
 var screen := Rect2()
+var way := 1.0 # the side it comes from: 1 right, -1 left
+var _came := 0.0 # seconds since it did
+var _hue := Color.TRANSPARENT # behind the picked one, on its way to his colour
 var _hover := Vector2(-99, -99)
 var _hits: Array = []
 var _tip := []
@@ -51,7 +55,11 @@ func _open() -> void:
 
 
 func _process(delta: float) -> void:
+	Motion.frame(delta)
+	_came += minf(delta, Motion.LONGEST)
 	_time += delta
+	var col := Color(R.COMMANDERS[picked].color)
+	_hue = col if _hue.a == 0.0 else _hue.lerp(col, 1.0 - exp(-14.0 * delta))
 	screen = get_viewport().get_visible_rect()
 	Ui.fit(get_viewport().get_final_transform().get_scale().x)
 	queue_redraw()
@@ -103,8 +111,13 @@ func _begin() -> void:
 
 
 func _button(r: Rect2, label: String, action: String, main := false) -> void:
-	Ui.button(self, r, label, main, r.has_point(_hover))
+	Ui.button(self, r, label, main, r.has_point(_hover), true, Ui.HEAD if main else Ui.BODY)
 	_hits.append([r, action])
+
+
+## From here to Ui.pop() it is the `i`th part of the page, which slides to its place as the page comes.
+func _part(i: float, far := 260.0) -> void:
+	Ui.shift(self, Ui.arriving(_came, i, way, far))
 
 
 func face_rect(i: int) -> Rect2:
@@ -115,15 +128,23 @@ func _draw() -> void:
 	_hits.clear()
 	_tip = []
 	Words.who = R.COMMANDERS[picked]
-	draw_rect(screen, Ui.BG.darkened(0.25))
+	Ui.ground(self, screen, Ui.BG.darkened(0.25))
 	var x := face_rect(ACROSS - 1).end.x + 30.0
+	_part(3.0, 420.0)
 	_draw_picked(Rect2(x, screen.position.y, screen.end.x - x, screen.size.y), R.COMMANDERS[picked])
+	Ui.pop(self)
+	_part(0.0)
 	Ui.text(self, screen.position + Vector2(EDGE, 42), "Choose a commander", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.pop(self)
 	for i in ids.size():
+		_part(i % ACROSS + i / ACROSS)
 		_draw_face(face_rect(i), ids[i])
+		Ui.pop(self)
 	var foot := screen.end.y - 72.0
+	_part(4.0)
 	_button(Rect2(screen.position.x + EDGE, foot, 274, 50), "Start", "start", true)
-	_button(Rect2(screen.position.x + EDGE + 280, foot, 134, 50), "Back", "back")
+	_button(Rect2(screen.position.x + EDGE + 276, foot, 138, 50), "Back", "back")
+	Ui.pop(self)
 	if not _tip.is_empty():
 		Ui.tip(self, screen, _tip[0], _tip[1], _tip[2])
 
@@ -135,10 +156,12 @@ func _draw_face(r: Rect2, id: String) -> void:
 	var on := id == picked
 	var hot := r.has_point(_hover)
 	_hits.append([r, "pick:" + id])
-	if on:
-		r = r.grow(2)
-	Ui.box(self, r, col.darkened(0.6 if on else 0.74), 3, col.lightened(0.35) if on else col.darkened(0.1) if hot else Ui.INK, 0, 2)
-	_bust(who.face, Vector2(r.get_center().x, r.end.y - Ui.P), _fit(r.size.x - 6.0), on or hot, r.grow(-Ui.P))
+	var felt := Ui.touch(Ui.key_of(self, r), hot)
+	var out := (2.0 * Motion.to("on " + id, float(on)) + 3.0 * felt.x - 5.0 * felt.y) * Motion.amount()
+	var up := 5.0 * felt.x * Motion.amount()
+	var b := Ui.snapped_rect(r.grow(out))
+	Ui.slab(self, b, col.darkened(0.6 if on else 0.74).lerp(col, 0.18 * clampf(felt.x, 0.0, 1.0) + 0.5 * felt.z), 10.0, 0.0, col.lightened(0.35) if on else Color.TRANSPARENT, 3.0)
+	_bust(who.face, Vector2(r.get_center().x, r.end.y - Ui.P - up), _fit(r.size.x - 6.0), on or hot, r.grow(-Ui.P))
 	if hot and not on:
 		_tip = [r, who.name, "%s\n%s" % [Words.fill(who.rule, who), pack_says(who)]]
 
@@ -153,24 +176,21 @@ func _fit(room: float) -> float:
 func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var col := Color(who.color)
 	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER))
-	_bands(stage, col, true)
+	Ui.stage(self, stage, _hue, true)
+	# Whoever is picked comes in from the right, and his name after him.
+	var t := Motion.since("picked", who.name)
 	if Rich.has(who.face):
-		_bust(who.face, Vector2(stage.get_center().x, stage.end.y - Ui.P), _fit(stage.size.y - 40.0), true, stage.grow_individual(0, 0, 0, -Ui.P))
+		_bust(who.face, Vector2(stage.get_center().x + 150.0 * (1.0 - Motion.pop(t, 0.5)) * Motion.amount(), stage.end.y - Ui.P), _fit(stage.size.y - 40.0), true, stage.grow_individual(0, 0, 0, -Ui.P))
 	var at := Vector2(r.position.x + 24, stage.end.y + 32)
+	Ui.shift(self, Ui.arriving(t, 1.0, 1.0, 90.0))
 	Ui.text(self, at, who.name, 2.0, col.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.pop(self)
 	var wide := r.size.x - 24.0 - EDGE
+	Ui.shift(self, Ui.arriving(t, 2.0, 1.0, 90.0))
 	var y := _write(_lines(says(who), wide), at + Vector2(0, 36), Ui.TEXT)
 	_sign(who, Vector2(at.x, y + 8.0))
 	_write(_lines(pack_says(who), wide - SIGN), Vector2(at.x + SIGN, y + 8.0), col.lightened(0.45))
-
-
-## A commander's colour behind him, in flat bands that rise from the floor.
-func _bands(stage: Rect2, col: Color, lit: bool) -> void:
-	var bands := 12
-	for i in bands:
-		var h := stage.size.y / bands
-		draw_rect(Ui.snapped_rect(Rect2(stage.position.x, stage.position.y + i * h, stage.size.x, h + 1.0)), Ui.BG.darkened(0.25).lerp(col.darkened(0.55 if lit else 0.7), i / float(bands)))
-	draw_rect(Ui.snapped_rect(Rect2(stage.position.x, stage.end.y - Ui.P, stage.size.x, Ui.P)), col.darkened(0.2 if lit else 0.5))
+	Ui.pop(self)
 
 
 ## The sign of his pack, its left end and its middle at `at`.

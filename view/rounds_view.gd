@@ -34,6 +34,8 @@ const BY_TIER := "Each copy of a unit gives {points} points, by its tier."
 const GROWING := "Grows stronger each round you keep it."
 const GROWS := "+{step%} health and damage for each round you keep it. Max +{most%}."
 const POP := 0.2 # seconds a mark that was just filled is bigger
+const ASIDE := 70.0 # HUD units the land and what is on it move aside for the pause menu
+const COMES := 0.45 # seconds the camera takes back to the town after a fight
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -52,6 +54,12 @@ var samples := {} # "kind level" -> a side with only that house, for units that 
 var carry := {} # {slot} or {plot}, `from` and `double`: a house in the hand
 var _rose := {} # plot -> when something was last merged into the house there
 var _grew := {} # plot -> [when it last grew, by how many steps]
+var _phased := ["", 0.0] # the phase, and when it began
+var _from := [] # where the camera is seen to come from: [zoom, pan, when]. What is clicked goes by where it comes to rest
+var _hops := {} # plot -> [when the units there were last nudged, how hard]
+var _drops := {} # plot -> [how far from it they were when they were let go, when]
+var _over_plot := -1
+var _hand := Vector2.ZERO # how far the first unit of the house in the hand is from its plot
 var _keyed := Vector2.INF # where the pointer was when a key selected a slot: until it moves, what it is on is not looked at
 
 
@@ -66,6 +74,7 @@ func _ready() -> void:
 	run.start(picked, run_seed)
 	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
+	_from = [zoom * 1.12, _open_view().get_center() + (pan - _open_view().get_center()) * 1.12, Motion.now]
 	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
 
 
@@ -267,6 +276,69 @@ func _process(delta: float) -> void:
 		outcome = duel.result
 		run.settle(outcome, foe)
 		phase = "result"
+	if phase != _phased[0]:
+		_phased = [phase, Motion.now]
+	_nudge()
+	get_viewport().canvas_transform = _seen()
+
+
+func _exit_tree() -> void:
+	super()
+	get_viewport().canvas_transform = Transform2D.IDENTITY
+
+
+## Seconds since the phase began.
+func since_phase() -> float:
+	return Motion.now - _phased[1] if _phased[0] == phase else 0.0
+
+
+## How the land is seen besides where the camera is: aside while the pause menu is in, on its way back to the town after a fight,
+## with a jolt as the fight begins. Only to look at: no click goes by it.
+func _seen() -> Transform2D:
+	var out := Transform2D(0.0, Vector2(-roundf(_aside()), 0))
+	if not Motion.full():
+		return out
+	var t := opening - READY
+	if phase == "fight" and t >= 0.0 and t < 0.3:
+		out = out * _zoomed(1.0 + 0.035 * pow(1.0 - t / 0.3, 2.0), screen.get_center())
+	if not _from.is_empty():
+		var k := Motion.out(Motion.now - _from[2], COMES)
+		if k >= 1.0:
+			_from = []
+		else:
+			var size: float = lerpf(_from[0], zoom, k) / zoom
+			out = out * Transform2D(0.0, Vector2.ONE * size, 0.0, (_from[1] as Vector2).lerp(pan, k) - position * size)
+	return out
+
+
+static func _zoomed(size: float, at: Vector2) -> Transform2D:
+	return Transform2D(0.0, Vector2.ONE * size, 0.0, at - at * size)
+
+
+func _aside() -> float:
+	return ASIDE * maxf(_menu_in(), 1.6 * settings.shown()) * Motion.amount()
+
+
+## Units hop as the pointer comes over their plot.
+func _nudge() -> void:
+	var over := plot_under(_mouse) if phase == "build" and not menu and _pointed else -1
+	if over != _over_plot:
+		_over_plot = over
+		if run.houses.has(over) and not dragging():
+			_hops[over] = [Motion.now, 5.0]
+
+
+## How high a unit is in such a hop, in board units: one of a house after another.
+func _hopping(u: Dictionary) -> float:
+	var hop: Array = _hops.get(u.get("plot", -1), [])
+	return hop[1] * T * Motion.hop(Motion.now - hop[0] - 0.025 * (u.id % 5)) if not hop.is_empty() else 0.0
+
+
+## Units let go over plot `i`, `off` board units from it, swing home from there.
+func _drop(i: int, off: Vector2, hop := 0.0) -> void:
+	_drops[i] = [off * Motion.amount(), Motion.now]
+	if hop > 0.0:
+		_hops[i] = [Motion.now + 0.06, hop]
 
 
 func _end(delta: float) -> void:
@@ -456,11 +528,13 @@ func _next() -> void:
 	if phase == "end":
 		leave.emit()
 	elif phase == "result":
+		var was := [zoom, pan, Motion.now]
 		phase = "end" if run.over() else "build"
 		if phase == "end":
 			Best.note(run.who.key, run.wins)
 		if phase == "build":
 			restart()
+			_from = was
 
 
 func _key(k: InputEventKey) -> void:
@@ -523,6 +597,7 @@ func _buy_in_front(i: int) -> void:
 		if to < 0 or R.plot_at(p)[0] > R.plot_at(to)[0]:
 			to = p
 	if run.buy(i, to):
+		_drop(to, Vector2(0, -1.6 * TILE), 6.0)
 		rebuild()
 	else:
 		hud.refuse(WHY["copper" if run.bar_buy(i, to) == "copper" else "full"])
@@ -597,6 +672,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			if why == "taken" and run.free_plots().is_empty():
 				why = "full"
 			if run.buy(had.slot, to):
+				_drop(to, Vector2(0, -0.9 * TILE), 9.0)
 				rebuild()
 			else:
 				hud.refuse(WHY.get(why, ""))
@@ -607,12 +683,18 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 		else:
 			var h: Dictionary = run.houses[had.plot]
 			var merged := run.merges(h.kind, h.level, to, had.plot)
-			if run.move(had.plot, to):
+			var hand := _hand
+			if not run.move(had.plot, to):
+				_drop(had.plot, hand)
+			else:
 				var moved := {}
 				if not run.houses.has(had.plot):
 					moved = {had.plot: to}
 				elif not merged:
 					moved = {had.plot: to, to: had.plot}
+					_drop(had.plot, _plot(to) - _plot(had.plot))
+				if to >= 0:
+					_drop(to, _plot(had.plot) + hand - _plot(to) if not merged else Vector2.ZERO, 9.0 if merged else 4.0)
 				rebuild(moved)
 
 
@@ -693,8 +775,9 @@ func _draw_plots() -> void:
 	var hand := in_hand()
 	for i: int in run.houses:
 		if not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
+			var out := roundf(1.0 + sin(Motion.now * 9.0)) * Motion.amount()
 			for k in 2:
-				Pix.box_line(self, _plot_box(i).grow(k * T), 0, AMBER, 1)
+				Pix.box_line(self, _plot_box(i).grow((k + out) * T), 0, AMBER, 1)
 	if run.houses.has(over) or over >= 0 and dragging():
 		Pix.box_line(self, _plot_box(over), 0, Ui.TEXT if not dragging() else SELECT if fits(over) else Ui.BAD, 1)
 
@@ -717,6 +800,10 @@ func _plot_box(i: int) -> Rect2:
 
 ## A house from the shop in the hand: whom it sends, in the colour of its tier, and how good it is.
 func _draw_portrait(kind: String, level: int, r: Rect2) -> void:
+	# It grows out of the shop and trails the pointer.
+	var at := r.get_center()
+	at = Vector2(Motion.to("carried x", at.x, [40.0, 0.6]), Motion.to("carried y", at.y, [40.0, 0.6]))
+	r = Rect2(at - r.size / 2.0, r.size).grow(r.size.x * 0.5 * (Motion.grow(0.55, Motion.lasting("carried"), 0.36) - 1.0))
 	var col: Color = TIERS[R.tier_of(run.who, kind)]
 	Pix.box(self, r, 1, Ui.INK)
 	Pix.box(self, r.grow(-T), 1, col.darkened(0.25) if level == 1 else AMBER.darkened(0.1))
@@ -818,13 +905,37 @@ func with_side(s: Mission, does: Callable) -> void:
 	sim = was
 
 
-## The units of a house in the hand go where the pointer takes them, and stand on the plot they would go to.
+## The units of a house in the hand go where the pointer takes them, and stand on the plot they would go to; each trails a little.
+## Let go, they swing home. Only as drawn: who is clicked goes by where they stand.
 func stands(b: Dictionary) -> Vector2:
 	var p := super(b)
-	if not carry.has("plot") or b.get("plot", -1) != carry.plot or not dragging():
+	if phase != "build":
 		return p
-	var over := plot_under(_mouse)
-	return Pix.snap(p + (_plot(over) - _plot(carry.plot) if fits(over) else (board_at(_mouse) - board_at(carry.from)) * TILE))
+	var plot: int = b.get("plot", -1)
+	if carry.has("plot") and plot == carry.plot and dragging():
+		var over := plot_under(_mouse)
+		var to: Vector2 = _plot(over) - _plot(plot) if fits(over) else (board_at(_mouse) - board_at(carry.from)) * TILE
+		if not _drawing or not Motion.full():
+			_hand = to
+			return Pix.snap(p + to)
+		var i: int = b.id % 4
+		var feel := [44.0 - 6.0 * i, 0.62]
+		var at := Vector2(Motion.to(["hand x", i], to.x, feel), Motion.to(["hand y", i], to.y, feel))
+		if i == 0:
+			_hand = at
+		return Pix.snap(p + at)
+	var home: Array = _drops.get(plot, [])
+	if _drawing and not home.is_empty():
+		var t: float = Motion.now - home[1] - 0.016 * (b.id % 5)
+		if t < 0.5:
+			return Pix.snap(p + home[0] * (1.0 - Motion.pop(t, 0.5)))
+	return p
+
+
+## With the hop it is in, which leaves its shadow on the ground.
+func _unit_drawn(u: Dictionary) -> Vector2:
+	var p := super(u)
+	return p - Vector2(0, _hopping(u) / TILE) if _drawing and phase == "build" else p
 
 
 ## How far houses are merged, above their units, and the house from the shop in the hand, over the plot it would go to.
@@ -864,7 +975,8 @@ func _draw_growth() -> void:
 
 func _draw_ui() -> void:
 	_hits.clear()
+	Ui.shift(ui, Vector2(-_aside(), 0))
 	hud.draw()
 	_draw_box()
-	if menu:
-		_draw_menu()
+	Ui.pop(ui)
+	_draw_menu()

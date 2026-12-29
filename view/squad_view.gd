@@ -27,6 +27,8 @@ const RichFloor := preload("res://view/rich_floor.gd")
 const Grows := preload("res://view/extras/grows.gd")
 const Settings := preload("res://view/settings.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
+const Motion := preload("res://view/motion.gd")
+const MENU_W := 330.0 # of the drawer that is the pause menu
 
 signal leave
 signal unlock(kind: String) # a kind picked on the end screen, to keep for later runs
@@ -586,6 +588,7 @@ func _still() -> bool:
 
 
 func _process(delta: float) -> void:
+	Motion.frame(delta)
 	_scroll(_scroll_dir(), delta)
 	if not _still():
 		_acc += delta * _rate()
@@ -2404,8 +2407,7 @@ func _draw_ui() -> void:
 		if _ruin_left <= 0.0:
 			_draw_draft()
 			_artifact_tip()
-		if menu:
-			_draw_menu()
+		_draw_menu()
 		return
 	_room_badges()
 	if admin:
@@ -2434,7 +2436,7 @@ func _draw_ui() -> void:
 		Ui.text(ui, r.get_center(), _toast.text, Ui.BODY, Ui.TEXT)
 	if sim.over() and _ruin_left <= 0.0:
 		_draw_end()
-	elif menu:
+	else:
 		_draw_menu()
 
 
@@ -2822,19 +2824,30 @@ func _unit_tile(r: Rect2, u: Dictionary) -> void:
 	Ui.bar(ui, Rect2(r.position + Vector2(5, r.size.y - 9), Vector2(r.size.x - 10, 2 * Ui.P)), k, SELECT if k > 0.5 else (AMBER if k > 0.25 else Ui.BAD))
 
 
+## The pause menu, a drawer from the right with the settings as another over it. Drawn in every frame, for it slides out too.
 func _draw_menu() -> void:
-	if settings.open:
-		settings.draw(ui, screen, _mouse, _hits)
-		return
-	var s := screen
-	ui.draw_rect(s, Color(Ui.BG, 0.82))
-	_hits.append([s, "modal"])
-	var c := s.get_center()
-	Ui.panel(ui, Rect2(c - Vector2(190, 200), Vector2(380, 400)))
-	Ui.text(ui, c + Vector2(0, -156), "Paused", Ui.HEAD, Ui.TEXT)
-	var rows := [["Resume", "resume"], ["Settings", "settings"], [again_says, "restart"], ["Leave", "leave"]]
-	for i in rows.size():
-		_button(Rect2(c + Vector2(-140, -112 + i * 74), Vector2(280, 60)), rows[i][0], rows[i][1], i == 0)
+	var k := _menu_in()
+	if menu:
+		_hits.append([screen, "modal"])
+	if menu or k > 0.004:
+		var r := Ui.drawer(ui, screen, MENU_W, k)
+		Ui.text(ui, Vector2(r.get_center().x + screen.size.y * 0.42 * Ui.LEAN, r.position.y + 58), "Paused", 2.0, Ui.TEXT)
+		var rows := [["Resume", "resume"], ["Settings", "settings"], [again_says, "restart"], ["Leave", "leave"]]
+		for i in rows.size():
+			var b := Rect2(r.get_center() + Vector2(-140, -132 + i * 70), Vector2(280, 58))
+			b.position.x -= roundf((b.get_center().y - r.get_center().y) * Ui.LEAN) # their ends on one slanted line, as the drawer's
+			Ui.shift(ui, Vector2((1.0 - k) * (40.0 + 60.0 * i) * Motion.amount(), 0))
+			Ui.button(ui, b, rows[i][0], i == 0, menu and not settings.open and _hot(b), true, Ui.HEAD if i == 0 else Ui.BODY)
+			Ui.pop(ui)
+			if menu:
+				_hits.append([b, rows[i][1]])
+		Ui.pop(ui)
+	settings.draw(ui, screen, _mouse, _hits)
+
+
+## How far the pause menu is in, 0 to 1.
+func _menu_in() -> float:
+	return Motion.to(["menu", get_instance_id()], float(menu), Motion.GLIDE)
 
 
 ## A leaf over each room a Heartwood has rooted.
@@ -2880,12 +2893,12 @@ func _draw_draft() -> void:
 func _relic_card(kind: String, at: Vector2, size: float) -> void:
 	var s := Sprites.screen_scale(ui)
 	var k := maxf(1.0, floorf(size * s / 21.0 + 0.01)) / s
-	ui.draw_set_transform((at * s).round() / s, 0.0, Vector2.ONE * k / T)
+	Ui.push(ui, Transform2D(0.0, Vector2.ONE * k / T, 0.0, (at * s).round() / s))
 	var step := Pix.step
 	Pix.step = T / 2.0
 	Rich.draw(ui, kind, "idle", int(_time * RELIC_FPS), Vector2.ZERO, false, Transform2D(0.0, Vector2.ONE * k / T, 0.0, (at * s).round() / s))
 	Pix.step = step
-	ui.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Ui.pop(ui)
 
 
 ## The name and effect of the placed artifact under the pointer.

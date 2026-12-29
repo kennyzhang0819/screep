@@ -11,11 +11,14 @@ const RoundsView := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 const Native := preload("res://native/native.gd")
+const Motion := preload("res://view/motion.gd")
+const Swap := preload("res://view/swap.gd")
 
 var screen: Node # the current screen's root
 var current := "" # title, rounds_start, rounds_brief or rounds
 var _fps := Node2D.new()
 var _light := ColorRect.new() # over everything, only while the brightness is not 100%
+var _going: Swap # the screen before this one, on its way out
 var _away := false # another window has the focus
 
 
@@ -54,7 +57,8 @@ void fragment() { COLOR = vec4(pow(texture(seen, SCREEN_UV).rgb, vec3(1.0 / gamm
 	top.add_child(_light)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	Motion.frame(delta)
 	_fps.visible = Settings.on("show_fps")
 	_fps.queue_redraw()
 	var bright: int = Settings.get_value("brightness")
@@ -80,18 +84,27 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		Settings.toggle_fullscreen()
 
 
-func _swap(node: Node, name: String) -> void:
-	if screen:
-		screen.queue_free()
+## Puts another screen up at once; the one before it slides off over it, to the left when it goes on (`way` 1) and to the right when
+## it goes back (-1).
+func _swap(node: Node, name: String, way := 1.0) -> void:
+	get_viewport().canvas_transform = Transform2D.IDENTITY
+	if _going != null and is_instance_valid(_going):
+		_going.queue_free()
+	if screen != null:
+		_going = Swap.new(screen, way)
+		add_child(_going)
+		_going.take.call_deferred()
 	screen = node
 	current = name
+	if "way" in node:
+		node.way = way
 	add_child(node)
 
 
 func show_title() -> void:
 	var title := Title.new()
 	title.chose.connect(_chose)
-	_swap(title, "title")
+	_swap(title, "title", -1.0)
 
 
 func _chose(action: String) -> void:
@@ -102,11 +115,11 @@ func _chose(action: String) -> void:
 
 
 ## The commanders of a mode, to pick one for a run of rounds: "start" offers three, "freeplay" has them all.
-func show_mode(mode: String) -> void:
+func show_mode(mode: String, way := 1.0) -> void:
 	var page: RoundsBrief = RoundsStart.new() if mode == "start" else RoundsBrief.new()
 	page.back.connect(show_title)
 	page.start.connect(play_rounds.bind(mode))
-	_swap(page, "rounds_start" if mode == "start" else "rounds_brief")
+	_swap(page, "rounds_start" if mode == "start" else "rounds_brief", way)
 
 
 func play_rounds(commander: String, mode: String) -> void:
@@ -114,7 +127,7 @@ func play_rounds(commander: String, mode: String) -> void:
 	view.picked = commander
 	view.mode_of_run = mode
 	view.run_seed = randi() % 1000000000 + 1
-	view.leave.connect(show_mode.bind(mode))
+	view.leave.connect(show_mode.bind(mode, -1.0))
 	# In Start whoever plays again picks from a new offer.
-	view.again.connect(show_mode.bind(mode) if mode == "start" else play_rounds.bind(commander, mode))
+	view.again.connect(show_mode.bind(mode, -1.0) if mode == "start" else play_rounds.bind(commander, mode))
 	_swap(view, "rounds")
