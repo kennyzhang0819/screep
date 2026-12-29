@@ -223,9 +223,8 @@ func draw_air(ci: CanvasItem) -> void:
 			var c: Vector2 = v.px(z.pos) - Vector2(0, HIGH * z.t / COMES)
 			for i in 3:
 				Pix.line(ci, c + Vector2((i - 1) * 5 * T, 0), c + Vector2((i - 1) * 5 * T, -(60 - 18 * absi(i - 1)) * T), Color(CALL.lightened(0.3), 0.8), 3 if i == 1 else 1)
-			Pix.disc(ci, c, 7 * T, INK)
-			Pix.disc(ci, c, 5 * T, Color("8a8f99"))
-			Pix.disc(ci, c + Vector2(0, 2 * T), 3 * T, CALL)
+			if Rich.has(z.holds):
+				Rich.draw(ci, z.holds, "idle", 0, c - Vector2(0, 2 * T), v.sim.ahead.x < 0.0, v.fx.base)
 
 
 ## What the other side has laid on a body, `c` where it is drawn: a veil of sleep, and a Z that rises.
