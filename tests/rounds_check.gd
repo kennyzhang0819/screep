@@ -2228,7 +2228,11 @@ func check_view() -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = root.get_final_transform() * bare
 	root.push_input(move)
-	expect(v.dragging() and (v.stands(one) - before).distance_to((v.board_at(bare) - v.board_at(spot.call(to))) * v.TILE) < v.T * 2, "its units go where the pointer takes them")
+	expect(v.dragging() and v.stands(one).is_equal_approx(before) and v.target().to == "", "its units wait at home while the arrow points nowhere")
+	var trial: int = v.run.free_plots()[0]
+	move.position = root.get_final_transform() * spot.call(trial)
+	root.push_input(move)
+	expect(v.target().tone == "free" and (v.stands(one) - before).distance_to(v._plot(trial) - v._plot(to)) < v.T * 2, "and try the plot it points at")
 	await click_at(bare, false, true)
 	expect(v.run.houses.has(to) and v.stands(one).is_equal_approx(before), "and back when it is let go elsewhere")
 	expect(v.selected.size() == 1 and v.m.find(v.selected[0]).get("plot", -1) == to, "and its selected unit stays selected")

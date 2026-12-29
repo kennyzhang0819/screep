@@ -38,6 +38,7 @@ static var N := 2 # screen pixels per UI pixel
 static var _sc := 1.0 # screen pixels per HUD unit
 static var low := false # a phone: little height, and everything is for a thumb (fit.gd)
 static var point := 1.0 # HUD units to a point of the screen, 44 of which a thumb hits
+static var thumb := false # a finger points, and hides what is under and below it
 static var bleed: Array = [0.0, 0.0, 0.0, 0.0] # HUD units of the screen under a notch or a home bar: left, top, right, bottom
 
 
@@ -47,6 +48,11 @@ static func fit(stretch: float) -> void:
 	_sc = stretch if stretch > 0.4 else 1.0
 	N = maxi(1, floori(2.0 * _sc + 0.34))
 	P = N / _sc
+
+
+## The height of what is pressed on a phone: 44 points.
+static func thick() -> float:
+	return maxf(58.0, ceilf(44.0 * point))
 
 
 ## What of the screen is clear of a notch and a home bar: everything that is read or pressed stands in it.
@@ -586,17 +592,22 @@ static func lines_of(s: String, w: float, size := PROSE) -> Array:
 ## it comes.
 static func tip(ci: CanvasItem, screen: Rect2, r: Rect2, title: String, body: String, wide := 380.0) -> void:
 	var lines: Array = []
+	var size := PROSE + 2 if low else PROSE
 	for part: String in body.split("\n", false):
-		lines.append_array(lines_of(part, wide))
+		lines.append_array(lines_of(part, wide, size))
 	var w := text_w(title) + 28.0
 	for l: String in lines:
-		w = maxf(w, prose_w(l) + 28.0)
+		w = maxf(w, prose_w(l, size) + 28.0)
 	var h := 36.0 + lines.size() * 19.0
 	var y := r.position.y - h - 10
 	var under := y < screen.position.y + 4
 	if under:
 		y = r.end.y + 10
-	var at := Vector2(clampf(r.get_center().x - w / 2.0, screen.position.x + 8, screen.end.x - w - 8), y)
+	var x := r.get_center().x - w / 2.0
+	if under and thumb: # beside it then, where one still sees it
+		y = maxf(screen.position.y + 8.0, r.position.y)
+		x = r.end.x + 14.0 if r.end.x + 22.0 + w < screen.end.x else r.position.x - w - 14.0
+	var at := Vector2(clampf(x, screen.position.x + 8, screen.end.x - w - 8), y)
 	var k := minf(Motion.grow(0.82, Motion.lasting("tip"), 0.34), Motion.grow(0.94, Motion.lasting("tip " + title), 0.34))
 	var foot := Vector2(at.x + w / 2.0, at.y if under else at.y + h)
 	swell(ci, foot, Vector2.ONE if absf(k - 1.0) < 0.002 else Vector2.ONE * k)
@@ -604,7 +615,7 @@ static func tip(ci: CanvasItem, screen: Rect2, r: Rect2, title: String, body: St
 	box(ci, Rect2(at, Vector2(w, h)), PLATE.darkened(0.12), 3, INK, 1, 2)
 	text(ci, at + Vector2(14, 19), title, BODY, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	for i in lines.size():
-		prose(ci, at + Vector2(14, 41 + i * 19), lines[i], MUTED.lightened(0.15))
+		prose(ci, at + Vector2(14, 41 + i * 19), lines[i], MUTED.lightened(0.15), size)
 	pop(ci)
 
 

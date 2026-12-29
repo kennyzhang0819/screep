@@ -7,7 +7,7 @@ const Ui := preload("res://view/ui.gd")
 const BASE := Vector2i(1280, 720)
 const PHONE := 560.0 # points: a screen less high than this is a phone's
 const DENSE := 1.3 # HUD units to a point there, so that 44 points are 57 units
-const LEAST := 480.0 # HUD units the low layout needs between the margins
+const LEAST := Vector2(942, 480) # HUD units the low layout needs between the margins
 
 static var points := Vector2.ZERO # the screen in points, for tests and pictures; nothing asks the machine
 static var given: Variant = null # the margins in points, [left, top, right, bottom], for a shell that knows them; null asks the machine
@@ -25,11 +25,11 @@ static func apply(window: Window) -> void:
 	if [size, edges] == _was:
 		return
 	_was = [size, edges]
-	var free: float = size.y - edges[1] - edges[3]
+	var free := size - Vector2(edges[0] + edges[2], edges[1] + edges[3])
 	Ui.low = size.y < PHONE and size.x > size.y
 	var unit := 1.0 # points to a HUD unit
 	if Ui.low:
-		unit = free / maxf(LEAST, free * DENSE)
+		unit = 1.0 / maxf(DENSE, maxf(LEAST.x / free.x, LEAST.y / free.y))
 		window.content_scale_size = Vector2i((size / unit).round())
 	else:
 		unit = minf(size.x / BASE.x, size.y / BASE.y)

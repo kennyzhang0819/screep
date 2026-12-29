@@ -148,6 +148,7 @@ func _initialize() -> void:
 func _finger(opts: Dictionary, mouse: Vector2) -> void:
 	if opts.has("touch"):
 		Hand.finger = true
+		Hand.Ui.thumb = true
 		Hand.down = true
 		Hand.long = not opts.has("drag")
 		Hand.at = mouse

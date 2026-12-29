@@ -79,6 +79,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Arrow.ready() # or the first drag would stutter
 	run = Rounds.new()
 	run.start(picked, run_seed, pack)
 	again_says = "New run" if mode_of_run == "start" else "Restart"
@@ -1002,6 +1003,14 @@ func _brink(r: Rect2, from: Vector2) -> Vector2:
 	return c + d * minf(1.0, k) * 0.45
 
 
+## What is small may be missed a little by a finger, though not so far that it is on the next one.
+func _hot(r: Rect2) -> bool:
+	if Hand.finger:
+		var least := 44.0 * Ui.point
+		r = r.grow_individual(clampf((least - r.size.x) / 2.0, 0.0, 3.0), clampf((least - r.size.y) / 2.0, 0.0, 8.0), clampf((least - r.size.x) / 2.0, 0.0, 3.0), clampf((least - r.size.y) / 2.0, 0.0, 8.0))
+	return super(r)
+
+
 ## A tooltip waits for a long press when a finger points.
 func _draw_tip(r: Rect2, title: String, body: String) -> void:
 	if Hand.tells():
@@ -1205,15 +1214,12 @@ func with_side(s: Mission, does: Callable) -> void:
 	sim = was
 
 
-static var rides := false # what is dragged goes with the pointer, instead of waiting at home until the arrow is on a plot
-
-
 ## How far from its plot a house in the hand is, in board units: over the plot it would go to, else at home.
 func _taken_to(plot: int) -> Vector2:
 	var over := target()
 	if over.to == "plot" and over.tone in ["free", "swap"]: # what it merges with stays to be seen
 		return _plot(over.plot) - _plot(plot)
-	return (board_at(_mouse) - board_at(carry.from)) * TILE if rides else Vector2.ZERO
+	return Vector2.ZERO
 
 
 ## How far it is held up, so that it is not under the finger.
@@ -1274,10 +1280,9 @@ func _draw_signs(base: Transform2D) -> void:
 
 func _draw_hand(hand: Dictionary) -> void:
 	var over := target()
-	var there: bool = over.to == "plot" and over.tone != "bad"
-	if not there and not rides:
+	if over.tone != "free": # what it merges with stays to be seen
 		return
-	var at := (_plot(over.plot) if there else board_at(_mouse) * TILE) + _raised()
+	var at := _plot(over.plot) + _raised()
 	_draw_portrait(hand.kind, int(hand.level), Rect2(at - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8))
 
 

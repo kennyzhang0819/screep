@@ -70,7 +70,7 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 	if Ui.low:
 		x = box.position.x + 22
 		w = wide - 34
-		lies = Rect2(x + 34.0, box.position.y + 6, w - 34.0, 54)
+		lies = Rect2(x + 34.0, box.position.y + 6, w - 34.0, Ui.thick())
 	else:
 		Ui.text(ci, Vector2(x + Ui.LEAN * screen.size.y * 0.42, box.position.y + 46), "Settings", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	var names := tabs()
@@ -107,7 +107,7 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 		_sample(ci, Vector2(box.get_center().x, y + (20.0 if Ui.low else 24.0)))
 	if tab == "Controls":
 		_keys(ci, Rect2(x, y - 8, w, 0))
-	var high := 56.0 if Ui.low else 44.0
+	var high := Ui.thick() if Ui.low else 44.0
 	var by := box.end.y - (5.0 if Ui.low else 28.0) - high
 	_button(ci, Rect2(x, by, 150, high), "Defaults", "reset", mouse, hits)
 	_button(ci, Rect2(x + w - 170, by, 170, high), "Back", "close", mouse, hits, true)
@@ -149,15 +149,16 @@ func _row(ci: CanvasItem, key: String, at: Vector2, r: Rect2, screen: Rect2, mou
 	var on := Settings.usable(key)
 	Ui.text(ci, at, def.name, Ui.BODY, Ui.TEXT if on else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	var y := r.get_center().y
+	var more := 7.0 if Ui.low else 0.0 # a thumb may miss it by
 	if def.has("dial"):
 		_slider(ci, key, Rect2(r.position, Vector2(r.size.x - 76, r.size.y)), screen, mouse, hits)
 		Ui.text(ci, Vector2(r.end.x, y), Settings.label(key), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 		return
 	if def.get("pick", []) == Settings.OFF_ON:
 		_switch(ci, key, Rect2(r.position.x + 3, r.position.y + 4, 80, 36) if Ui.low else Rect2(r.end.x - 62, r.position.y + 2, 62, 28), mouse)
-		hits.append([r, "pick:%s:1" % key])
+		hits.append([r.grow_individual(0, more, 0, more), "pick:%s:1" % key])
 		return
-	var side := 56.0 if Ui.low else 32.0 # an arrow
+	var side := 60.0 if Ui.low else 32.0 # an arrow
 	Ui.slot(ci, Rect2(r.position + Vector2(side + 4.0, 0), r.size - Vector2(2.0 * side + 8.0, 0)), Ui.INK, Ui.BG)
 	# A new value hops in from the side it was asked from.
 	var fresh := Motion.pop(Motion.since(["pick", key], Settings.label(key)), 0.32)
@@ -170,9 +171,9 @@ func _row(ci: CanvasItem, key: String, at: Vector2, r: Rect2, screen: Rect2, mou
 		_arrow(ci, b.get_center(), dir, Ui.TEXT if on else Ui.FAINT)
 		Ui.pop(ci)
 		if on:
-			hits.append([b, "pick:%s:%d" % [key, dir]])
+			hits.append([b.grow_individual(0, more, 0, more), "pick:%s:%d" % [key, dir]])
 	if on:
-		hits.append([Rect2(r.position + Vector2(side + 4.0, 0), r.size - Vector2(2.0 * side + 8.0, 0)), "pick:%s:1" % key])
+		hits.append([Rect2(r.position + Vector2(side + 4.0, 0), r.size - Vector2(2.0 * side + 8.0, 0)).grow_individual(0, more, 0, more), "pick:%s:1" % key])
 
 
 ## On or off: a knob that slides over.
@@ -198,7 +199,7 @@ func _slider(ci: CanvasItem, key: String, r: Rect2, screen: Rect2, mouse: Vector
 	Ui.slab(ci, Rect2(r.position.x, at.y - 4, maxf(8.0, at.x - r.position.x), 8), Ui.ACCENT, 4.0)
 	var more := Motion.to(["grip", key], 1.0 if held else 0.6 if r.has_point(mouse) else 0.0) * Motion.amount()
 	Ui.slab(ci, Rect2(at - knob / 2.0, knob).grow_individual(3.0 * more, 2.0 * more, 3.0 * more, 2.0 * more), Color.WHITE if held else Ui.TEXT.darkened(0.12), 4.0, Ui.LEAN)
-	var span := Rect2(screen.position.x, screen.position.y, screen.size.x, screen.size.y) if held else r
+	var span := Rect2(screen.position.x, screen.position.y, screen.size.x, screen.size.y) if held else r.grow_individual(0, 7.0, 0, 7.0) if Ui.low else r
 	for v in range(lo, hi + 1):
 		var left := span.position.x if v == lo else from + (v - lo - 0.5) * step
 		var right := span.end.x if v == hi else from + (v - lo + 0.5) * step

@@ -23,7 +23,6 @@ const ICE := Color("d6f6ff")
 const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixels each hangs down
 const UNDER := 152.0 # what is under the slots: the tier, reroll and Ready
 const PLACE := Vector2(132, 104) # the place that freezes, thaws or sells what is in the hand
-const THUMB := 58.0 # on a phone, what is pressed is no smaller
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
 const SINKS := 0.18 # and takes to sink
@@ -66,7 +65,7 @@ func slots_y() -> float:
 
 
 func under() -> float:
-	return THUMB + 10.0 if Ui.low else UNDER
+	return Ui.thick() + 10.0 if Ui.low else UNDER
 
 
 ## On the land beside the shop, over the box: near the thumb and the slots, and clear of the plots.
@@ -130,7 +129,7 @@ func mid_block() -> Rect2:
 func _menu_button() -> void:
 	var r := Rect2(v.screen.end.x - 50, v.screen.position.y + 12, 38, 32)
 	if Ui.low:
-		r = Rect2(v.screen.end.x - 62, v.screen.position.y + 6, 54, 46)
+		r = Rect2(v.screen.end.x - 62, v.screen.position.y + 6, 54, 48)
 	var felt := Ui.press(v.ui, r, Ui.PLATE, v._hot(r) and not v.menu)
 	for i in 3:
 		var wide := 16.0 + 4.0 * felt.x * (1 - i) * Motion.amount() # the lines fan out
@@ -280,9 +279,9 @@ func _draw_shop(shop: Rect2) -> void:
 	if Ui.low:
 		# All that is pressed in one row for the thumb, and the tier beside the commander.
 		_draw_tier(Rect2(who.end.x + 10.0, who.position.y + 28.0, shop.end.x - side - who.end.x - 12.0, 26.0))
-		var row := Rect2(shop.position.x + side, shop.end.y - THUMB - 4.0, shop.size.x - 2.0 * side, THUMB)
-		_buy_button(Rect2(row.position, Vector2(84, THUMB)), "Reroll", run.reroll_cost(), "r_reroll", "R")
-		_ready_button(Rect2(row.position + Vector2(88, 0), Vector2(row.size.x - 88.0, THUMB)), Ui.HEAD)
+		var row := Rect2(shop.position.x + side, shop.end.y - Ui.thick() - 4.0, shop.size.x - 2.0 * side, Ui.thick())
+		_buy_button(Rect2(row.position, Vector2(76, Ui.thick())), "Reroll", run.reroll_cost(), "r_reroll", "R")
+		_ready_button(Rect2(row.position + Vector2(79, 0), Vector2(row.size.x - 79.0, Ui.thick())), Ui.HEAD)
 		return
 	var low := Vector2(shop.position.x + 12, shop.end.y - UNDER + 8)
 	var wide := (SHOP_W - 26 - SLOT_GAP) / 2.0
@@ -358,7 +357,7 @@ func _draw_looked() -> void:
 		_looked = []
 		_draw_picked()
 		return
-	_looked = at
+	_looked = at + [v.duel] # which goes with the town, and the sides with it
 	_tell(at)
 
 
@@ -378,8 +377,13 @@ func _box(about: Variant) -> void:
 	Ui.panel(v.ui, mid)
 	v._hits.append([mid, "panel"])
 	v.card.seat = mid.grow_individual(-8, -4, -8, 0)
-	v.card.aside = minf(ASIDE, mid.size.x * (0.36 if Ui.low else 0.41))
+	v.card.aside = aside()
 	_boxed_at = Motion.now
+
+
+## How much of the box is for the words about a unit.
+func aside() -> float:
+	return minf(ASIDE, mid_block().size.x * 0.41)
 
 
 ## Once there is nobody to tell about it sinks again, empty.
@@ -461,7 +465,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	var to: Array = run.takers(s.kind)
 	if not to.is_empty():
-		_draw_merged(run.houses[to[0]], Vector2(r.end.x - (46 if cold else 8), r.position.y + r.size.y * 0.7))
+		_draw_merged(run.houses[to[0]], Vector2(r.end.x - 8, r.position.y + r.size.y * 0.7))
 	v._hits.append([r, "slot:%d" % i])
 	if cold:
 		_draw_ice(r, pic)
@@ -499,7 +503,7 @@ func _draw_ice(r: Rect2, pic: Rect2) -> void:
 			long = minf(long, 2 * p) # clear of the name
 		ui.draw_rect(Ui.snapped_rect(Rect2(at, Vector2(3 * p, long * 0.4))), FROST)
 		ui.draw_rect(Ui.snapped_rect(Rect2(at + Vector2(p, 0), Vector2(p, long))), ICE)
-	v._pixel_icon(ui, Sprites.pixel("icon_frost"), r.end - Vector2(26, 26), 32.0)
+	v._pixel_icon(ui, Sprites.pixel("icon_frost"), pic.end - Vector2(12, 12), 32.0)
 
 
 # --- fighting ---
@@ -558,7 +562,7 @@ func _draw_fight() -> void:
 ## The pause and the three speeds: under the clock, or on a phone down the right side, where a thumb is.
 func speed_rect(i: int) -> Rect2:
 	if Ui.low:
-		return Rect2(v.screen.end.x - 62.0, v.screen.position.y + 66.0 + i * (THUMB + 2.0), 54, THUMB - 2.0)
+		return Rect2(v.screen.end.x - Ui.thick() - 4.0, v.screen.position.y + 68.0 + i * (Ui.thick() + 2.0), Ui.thick() - 2.0, Ui.thick() - 2.0)
 	return Rect2(roundf(v.screen.get_center().x) - 124.0 + i * 63, v.screen.position.y + 88, 60, 30)
 
 
@@ -702,7 +706,7 @@ func _result_card(t: float) -> void:
 	Ui.pop(ui)
 	Ui.text(ui, c - Vector2(0, 42), "against %s" % v.m.rival.who.name, Ui.BODY, Ui.MUTED)
 	_pips_row(c + Vector2(0, -6), v.outcome, t - 0.38)
-	var next := Rect2(c + Vector2(-110, 46), Vector2(220, 58))
+	var next := Rect2(c + Vector2(-110, 46), Vector2(220, Ui.thick() if Ui.low else 58.0))
 	Ui.button(ui, next, "Next", true, v._hot(next), true, Ui.HEAD)
 	v._hits.append([next, "r_next"])
 
@@ -760,5 +764,5 @@ func _draw_run_end() -> void:
 	var rows := [["Endless", "r_on"]] if v.may_go_on() else []
 	rows += [["New run" if v.mode_of_run == "start" else "Play again", "restart"], ["Leave", "r_next"]]
 	for i in rows.size():
-		v._button(Rect2(c.x + (i - rows.size() / 2.0) * 188 + 4, box.end.y - 70, 180, 54), rows[i][0], rows[i][1], i == 0)
+		v._button(Rect2(c.x + (i - rows.size() / 2.0) * 188 + 4, box.end.y - 74, 180, Ui.thick() if Ui.low else 54.0), rows[i][0], rows[i][1], i == 0)
 	Ui.pop(ui)

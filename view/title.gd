@@ -102,7 +102,7 @@ func _floor_y() -> float:
 func button_rect(i: int) -> Rect2:
 	var from := Vector2(screen.get_center().x - 140.0, _name_y() + (68 if Ui.low else 82))
 	var r := Rect2(from, Vector2(280, 64))
-	var high := 58.0 if Ui.low else 48.0
+	var high := Ui.thick() if Ui.low else 48.0
 	if i == 1:
 		r = Rect2(from + Vector2(0, 74), Vector2(280, high))
 	elif i > 1:

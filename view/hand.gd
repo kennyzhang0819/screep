@@ -33,6 +33,7 @@ static var _frame := -1
 
 static func reset() -> void:
 	finger = false
+	Ui.thumb = false
 	down = false
 	at = AWAY
 	moved = false
@@ -86,6 +87,7 @@ static func take(e: InputEvent) -> bool:
 	if not e is InputEventMouse:
 		return false
 	finger = e.device == InputEvent.DEVICE_ID_EMULATION
+	Ui.thumb = finger
 	at = e.position
 	if e is InputEventMouseMotion:
 		moved = moved or down and at.distance_to(_from) > slack()

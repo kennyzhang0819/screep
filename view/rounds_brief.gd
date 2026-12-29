@@ -140,7 +140,7 @@ func _part(i: float, far := 260.0) -> void:
 func face_rect(i: int) -> Rect2:
 	if Ui.low: # as big as they can be over the buttons, without the line at the top
 		var rows := ceili(ids.size() / float(ACROSS))
-		var wide := floorf((screen.size.y - 10.0 - 74.0) / rows) - GAP
+		var wide := floorf((screen.size.y - 26.0 - Ui.thick()) / rows) - GAP
 		return Rect2(screen.position + Vector2(10, 10) + Vector2(i % ACROSS, i / ACROSS) * (wide + GAP), Vector2.ONE * wide)
 	return Rect2(screen.position + Vector2(EDGE, TOP) + Vector2(i % ACROSS, i / ACROSS) * (FACE + GAP), Vector2.ONE * FACE)
 
@@ -165,9 +165,9 @@ func _draw() -> void:
 	var foot := screen.end.y - 72.0
 	_part(4.0)
 	if Ui.low:
-		var row := Rect2(screen.position.x + 12, screen.end.y - 66.0, face_rect(ACROSS - 1).end.x - screen.position.x - 14.0, 58)
-		_button(Rect2(row.position, Vector2(roundf(row.size.x * 0.62), 58)), "Start", "start", true)
-		_button(Rect2(row.position.x + roundf(row.size.x * 0.62) + 4.0, row.position.y, roundf(row.size.x * 0.38) - 4.0, 58), "Back", "back")
+		var row := Rect2(screen.position.x + 12, screen.end.y - 8.0 - Ui.thick(), face_rect(ACROSS - 1).end.x - screen.position.x - 14.0, Ui.thick())
+		_button(Rect2(row.position, Vector2(roundf(row.size.x * 0.62), row.size.y)), "Start", "start", true)
+		_button(Rect2(row.position.x + roundf(row.size.x * 0.62) + 4.0, row.position.y, roundf(row.size.x * 0.38) - 4.0, row.size.y), "Back", "back")
 	else:
 		_button(Rect2(screen.position.x + EDGE, foot, 274, 50), "Start", "start", true)
 		_button(Rect2(screen.position.x + EDGE + 276, foot, 138, 50), "Back", "back")

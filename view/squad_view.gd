@@ -2889,7 +2889,7 @@ func _draw_menu() -> void:
 		Ui.text(ui, Vector2(r.get_center().x + screen.size.y * 0.42 * Ui.LEAN, r.position.y + 58), "Paused", 2.0, Ui.TEXT)
 		var rows := [["Resume", "resume"], ["Settings", "settings"], [again_says, "restart"], ["Leave", "leave"]]
 		for i in rows.size():
-			var b := Rect2(r.get_center() + Vector2(-140, -132 + i * 70), Vector2(280, 58))
+			var b := Rect2(r.get_center() + Vector2(-140, -132 + i * 70), Vector2(280, Ui.thick() if Ui.low else 58.0))
 			b.position.x -= roundf((b.get_center().y - r.get_center().y) * Ui.LEAN) # their ends on one slanted line, as the drawer's
 			Ui.shift(ui, Vector2((1.0 - k) * (40.0 + 60.0 * i) * Motion.amount(), 0))
 			Ui.button(ui, b, rows[i][0], i == 0, menu and not settings.open and _hot(b), true, Ui.HEAD if i == 0 else Ui.BODY)

@@ -18,7 +18,7 @@ const TOLD := 17 # the size of the words
 const WAIT := 0.45 # seconds the pointer rests on a card before the rest is told
 const LIFT := 6.0
 ## The same on a phone, where there is little height.
-const LOW := {"edge": 14.0, "between": 12.0, "head": 27.0, "rows": 4.0, "foot": 66.0, "rim": 4.0, "pad": 14.0, "name": 36.0, "line": 18.0, "told": 15}
+const LOW := {"edge": 14.0, "between": 12.0, "head": 27.0, "rows": 4.0, "rim": 4.0, "pad": 14.0, "name": 36.0, "line": 18.0, "told": 15}
 
 var packs: Array = R.PACKS.keys().slice(0, Offer.MANY)
 var pack := ""
@@ -81,7 +81,7 @@ func _chosen() -> String:
 # --- where all of it is ---
 
 func _of(what: String) -> float:
-	return LOW[what] if Ui.low else {"edge": EDGE, "between": BETWEEN, "head": HEAD, "rows": ROWS, "foot": FOOT, "rim": RIM, "pad": PAD, "name": NAME, "line": LINE, "told": TOLD}[what]
+	return (Ui.thick() + 8.0 if what == "foot" else LOW[what]) if Ui.low else {"edge": EDGE, "between": BETWEEN, "head": HEAD, "rows": ROWS, "foot": FOOT, "rim": RIM, "pad": PAD, "name": NAME, "line": LINE, "told": TOLD}[what]
 
 
 func _wide() -> float:
@@ -148,9 +148,9 @@ func _draw() -> void:
 				_draw_who(_place(row, i, list.size()), list[i], texts[row][i], under)
 			Ui.pop(self)
 	var mid := screen.get_center().x
-	var foot := card_rect(0).end.y + _of("foot") - (59.0 if Ui.low else 50.0)
+	var foot := card_rect(0).end.y + _of("foot") - (Ui.thick() + 1.0 if Ui.low else 50.0)
 	_part(6.5)
-	var high := 58.0 if Ui.low else 50.0
+	var high := Ui.thick() if Ui.low else 50.0
 	_button(Rect2(mid - 207.0, foot, 274, high), "Start", "start", true)
 	_button(Rect2(mid + 69.0, foot, 138, high), "Back", "back")
 	Ui.pop(self)

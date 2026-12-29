@@ -8,7 +8,7 @@ const Motion := preload("res://view/motion.gd")
 
 ## What it points at says its colour.
 const TONES := {"": Color("d8cfc2"), "free": Color("62d17c"), "swap": Color("8fb7f2"), "merge": Color("f2b533"), "level": Color("ffe773"), "freeze": Color("7fe0f0"), "sell": Color("ee8a4e"), "bad": Color("a8504a")}
-const TIP := [38.0, 0.66] # how its tip follows
+const TIP := [52.0, 0.66] # how its tip follows
 const BEND := [17.0, 0.4] # and its middle, which comes late and swings
 const BOW := 0.2 # how far it bends upwards, for its length
 const PIECE := 25.0 # HUD units, the one next to the head
@@ -158,14 +158,18 @@ func _along(at: PackedVector2Array, far: PackedFloat32Array, d: float) -> Array:
 
 
 func _put(ci: CanvasItem, where: Array, size: float, shape: int, col: Color) -> void:
-	if _art == null:
-		_art = _paint()
+	ready()
 	Ui.push(ci, Transform2D(where[1], where[0]))
 	ci.draw_texture_rect_region(_art, Rect2(-Vector2.ONE * size / 2.0, Vector2.ONE * size), Rect2(shape * CELL, 0, CELL, CELL), col)
 	Ui.pop(ci)
 
 
 # --- its shapes ---
+
+static func ready() -> void:
+	if _art == null:
+		_art = _paint()
+
 
 ## Both shapes side by side, white in an ink rim: the colour they are drawn in leaves the ink dark. All pieces come out of one picture, so they are
 ## one call to the card.
