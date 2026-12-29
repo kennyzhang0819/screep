@@ -32,7 +32,7 @@ They work on a desktop as well: `godot --path . -- perf=12`.
 - **The fights are played by the library**, `rust/` built for WebAssembly. It is not in the repository: the script builds it, and it is only used if `rust/` is what the desktop's libraries were built from and held against (docs/rust.md). godot-rust 0.5.6 needs one line changed for it (`patched` in the script).
 - Emscripten has to be the version Godot was built with, and the compiler a nightly; both are named at the top of the script. A new Godot needs a look at both.
 - It runs in one thread, so it needs no special headers. That is why the library has to be built without threads too.
-- `tools/web/shell.html` is the page: the loading bar, the picture that asks to turn the phone, no scrolling or zooming by the browser, and what the notch and the home bar cover. The game keeps buttons and text off that (`view/web.gd`) and draws the land under it.
+- `tools/web/shell.html` is the page: the loading bar, the picture that asks to turn the phone, no scrolling or zooming by the browser, and what the notch and the home bar cover. The game keeps buttons and text off that (`view/web.gd` asks, `view/fit.gd` does it) and draws the land under it.
 - The files are in a folder named after what is in them, so a browser never mixes two builds.
 - Saves are in the browser, for each address (`user://` is kept in IndexedDB). Branches share them with the game. Safari may delete them if the page is not opened for a week, but not those of a page on the home screen.
 - No texture may be wider than 8192 pixels. Longer strips of frames are folded into rows (`_folded` in `view/rich.gd`).

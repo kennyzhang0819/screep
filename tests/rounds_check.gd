@@ -2243,6 +2243,7 @@ func check_view() -> void:
 		if not v.run.slot(i).is_empty():
 			await click_at(v.hud.slot_rect(i, R.SHOP).get_center())
 			expect(v.looked_at()[1].kind == v.run.slot(i).kind and v.run.houses.size() == 1, "a click shows what is on offer and buys nothing")
+	v._take([]) # a selected one of its kind would merge with it
 	await click_at(v.hud_at_tile(v._unit_drawn(stood)))
 	expect(v.selected == [stood.id] and v.looked.is_empty(), "a click selects a unit in the formation")
 	v.rebuild()
@@ -2285,7 +2286,11 @@ func check_view() -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = root.get_final_transform() * bare
 	root.push_input(move)
-	expect(v.dragging() and (v.stands(one) - before).distance_to((v.board_at(bare) - v.board_at(spot.call(to))) * v.TILE) < v.T * 2, "its units go where the pointer takes them")
+	expect(v.dragging() and v.stands(one).is_equal_approx(before) and v.target().to == "", "its units wait at home while the arrow points nowhere")
+	var trial: int = v.run.free_plots()[0]
+	move.position = root.get_final_transform() * spot.call(trial)
+	root.push_input(move)
+	expect(v.target().tone == "free" and (v.stands(one) - before).distance_to(v._plot(trial) - v._plot(to)) < v.T * 2, "and try the plot it points at")
 	await click_at(bare, false, true)
 	expect(v.run.houses.has(to) and v.stands(one).is_equal_approx(before), "and back when it is let go elsewhere")
 	expect(v.selected.size() == 1 and v.m.find(v.selected[0]).get("plot", -1) == to, "and its selected unit stays selected")

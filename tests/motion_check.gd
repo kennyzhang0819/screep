@@ -1,6 +1,6 @@
 extends SceneTree
 ## What moves on the HUD, and the fonts it is written in (docs/motion.md).
-## godot --headless --path . -s tests/motion_check.gd [-- part=motion|fonts]
+## godot --headless --path . -s tests/motion_check.gd [-- part=motion|fonts] [font=ID: that one alone] [phone=WxH: on a phone of so many points] [notch=L,T,R,B: points it hides]
 
 const Ui := preload("res://view/ui.gd")
 const Fonts := preload("res://view/fonts.gd")
@@ -14,8 +14,10 @@ const Brief := preload("res://view/rounds_brief.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Fit := preload("res://view/fit.gd")
 
 var failed := 0
+var only := "" # the one font to look at
 
 
 func expect(ok: bool, what: String) -> void:
@@ -38,6 +40,12 @@ func _initialize() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("part="):
 			part = a.get_slice("=", 1)
+		elif a.begins_with("font="):
+			only = a.get_slice("=", 1)
+		elif a.begins_with("phone="):
+			Fit.points = Vector2(float(a.trim_prefix("phone=").get_slice("x", 0)), float(a.get_slice("x", 1)))
+		elif a.begins_with("notch="):
+			Fit.given = Array(a.trim_prefix("notch=").split(",")).map(func(s: String) -> float: return s.to_float())
 	Settings.path = "user://motion_check.cfg"
 	DirAccess.remove_absolute(Settings.path)
 	Offer.path = "user://motion_check_offer.cfg"
@@ -304,6 +312,8 @@ func _reads(what: String, screen: Rect2) -> void:
 func check_room() -> void:
 	seed(5)
 	for f: Array in Settings.ALL.font.pick:
+		if only != "" and f[0] != only:
+			continue
 		Settings._values.font = f[0]
 		var app := await new_app()
 		await settle()
@@ -311,7 +321,7 @@ func check_room() -> void:
 		var screen: Rect2 = page.screen
 		await _reads("title in %s" % f[1], screen)
 		page.settings.open = true
-		for tab: String in Settings.TABS:
+		for tab: String in page.settings.tabs():
 			page.settings.tab = tab
 			await settle()
 			await _reads("%s settings in %s" % [tab, f[1]], screen)
@@ -329,11 +339,11 @@ func check_room() -> void:
 					await settle()
 					await _reads("start with %s in %s" % [app.screen.ids, f[1]], screen)
 					for lines: Array in app.screen._texts()[0] + app.screen._texts()[1]:
-						expect(lines.size() == 1 and Ui.prose_w(lines[0], app.screen.TOLD) <= app.screen._wide() - 2.0 * app.screen.PAD, "a card of Start has its words in one line in %s: %s" % [f[1], lines])
+						expect(lines.size() <= (2 if Ui.low else 1) and lines.all(func(l: String) -> bool: return Ui.prose_w(l, int(app.screen._of("told"))) <= app.screen._wide() - 2.0 * app.screen._of("pad")), "a card of Start has its words in one line in %s: %s" % [f[1], lines])
 		for who: String in ["marshal", "mole", "copyvine"]:
 			var v: Node = await in_a_run(app, who)
 			for kind: String in v.run.who.pool:
-				var said := Ui.lines_of(v.says(kind), minf(v.hud.ASIDE, v.hud.mid_block().size.x * 0.41) - 26.0, v.card.SAID)
+				var said := Ui.lines_of(v.says(kind), v.hud.aside() - 26.0, v.card.SAID)
 				expect(said.size() <= 5, "there is room for what %s does in %s" % [kind, f[1]])
 			await _reads("building with %s in %s" % [who, f[1]], screen)
 			for kind: String in v.run.who.pool:
