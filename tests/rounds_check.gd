@@ -951,7 +951,7 @@ func check_gifts() -> void:
 		r.houses.clear()
 		for i in 3:
 			get_one(r, "archer", 1)
-		expect(tier.call(-1) == mini(n + 1, R.TIERS), "with tier %d open it is of the next, or of the last" % n)
+		expect(R.tier_of(r.who, r.gifts[-1].kind) == mini(n + 1, R.TIERS), "with tier %d open it is of the next, or of the last" % n)
 	r.settle(0, {})
 	expect(r.gifts.is_empty(), "it is gone with the round, unless it is frozen")
 	check_offered()

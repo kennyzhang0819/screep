@@ -671,11 +671,10 @@ func check_sizes() -> void:
 	expect(not v.hud.pad_rect().intersects(v.hud.mid_block()) and not v.hud.pad_rect().intersects(v.hud.shop_rect()), "%s: Freeze is clear of them too" % name)
 	for n in [1, 2]:
 		v.run.gifts.append({"kind": "marksman", "price": R.PRICE})
-		await fits(v, "%s with %d for a new level" % [name, n])
+		await settle()
 		for i in 5 + n:
 			var r: Rect2 = v.hud.slot_rect(i, 5 + n)
-			print("%s: %d slots, %.0f points high" % [name, 5 + n, r.size.y / Ui.point]) if i == 0 else null
-			expect(v.hud.shop_rect().encloses(r) and not r.intersects(spot_rect(v, "r_reroll")), "%s: slot %d is in the shop and clear of Reroll" % [name, i])
+			expect(v.hud.shop_rect().encloses(r) and not r.intersects(spot_rect(v, "r_reroll")) and r.size.y / Ui.point >= 27.5, "%s: slot %d is in the shop, clear of Reroll and no lower than docs/motion.md says (%.1f points)" % [name, i, r.size.y / Ui.point])
 	v.run.gifts.clear()
 	for pack: String in R.PACKS:
 		app.play_rounds("marshal", "freeplay", pack)

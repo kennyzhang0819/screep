@@ -61,6 +61,19 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 - **The shop** is a column down the left side, next to the land one drags to. On a phone it is the same column, closer together, and the speeds of a fight go down the right side ([motion.md](motion.md#touch-and-the-arrow)). At its top are the hero's picture, with the sign of the pack he plays and both their rules in a tooltip, and the copper with the tier right under it. At its bottom Reroll and Ready have a row each. There is no banner: the round and the score float over the land at the top, and so do the clock and both armies' health in a fight. The menu button is in the top right corner. Houses are shown as the unit they send; the buildings are not drawn for now.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
 
+### Which tier a new level offers
+
+At the full price a unit of an old tier would be no reward for whoever merges late, so it goes by the shop's tier and not by the unit's own. Looked at three ways on 29 December 2026 by the lab's players (`tools/lab/towns.py --effort 0.6`, 720 fights a number, give or take 4 points; a hero 8). They freeze what they want and cannot pay:
+
+| | Whoever merges beats whoever spreads, rounds 6, 9, 12 | Of runs that win half (65%) of their rounds, see tier 5 before round 12 |
+|---|---|---|
+| Before: free, a tier above its own | 80, 76, 64% | as the shop has it |
+| **A tier above the shop's** (`GIFT_FROM` 1) | 64, 69, 67% | 60% (85%) |
+| The same, but tier 5 only once the shop has it (`GIFT_LAST` 4) | 65, 69, 64% | as the shop has it |
+| A tier above its own, never above the shop's (`GIFT_FROM` 2) | 59, 65, 60% | 15% (28%), by scouts |
+
+So as it is, tier 5 can be bought from round 9 on, and four in five have one by round 10. The Iron Sergeant, who pays nothing for it, wins 38 and 45%; with 1 more copper a round (`income`) he won 60%.
+
 ## Big armies
 
 **A town sends 120 units at most** (`LIMIT` in `sim/rounds_defs.gd`), whoever its hero is. Past it houses send fewer and stronger ones: nobody sends more than so many, so the biggest crowds shrink first and who comes in ones and twos stays (`muster`). Never less than one. A unit that stands for several has the health and damage of all of them together (`bulk` on the unit, part of `rank_power`), and heals, shields and casts so too, but it is one body: one stun holds it, one blow that is too big is wasted on it, and armor counts once against its harder blows. Its young are as much stronger (`_add_like`). A caster weighs it for what it stands for (`stake`). Whatever comes up in the fight is not under the limit: the young, guns, mirages and what comes out of an egg; each has a limit of its own.
