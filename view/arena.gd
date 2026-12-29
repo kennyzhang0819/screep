@@ -1,40 +1,28 @@
 extends RefCounted
 ## The looks of a round's land (tools/maps/arenas.py): one ground, five arenas, in turn. What moves in them
-## is drawn here; it is only for show.
+## is drawn by view/ambience.gd; all of it is only for show.
 
-const Pix := preload("res://view/pix.gd")
-
-const T := Pix.T
 const ALL := ["grove", "snow", "autumn", "strand", "desert"]
 const VOID := {"grove": Color("0a100b"), "snow": Color("0b1018"), "autumn": Color("120c0a"), "strand": Color("07141a"), "desert": Color("14100c")}
-## name -> [how many, their colours, tiles a second across, and down]
-const MOTES := {
-	"grove": [34, [Color("d9f08a"), Color("8fc46a")], 0.25, 0.08],
-	"snow": [70, [Color("eef7ff"), Color("a9c0d2")], 0.22, 0.75],
-	"autumn": [30, [Color("e08a34"), Color("b8481f")], 0.45, 0.4],
-	"strand": [22, [Color("cfe8e0"), Color("7fb8b0")], 0.6, 0.12],
-	"desert": [24, [Color("cdb48c"), Color("8f7a5a")], 0.85, 0.05],
+## The fog round each: the low bank's three tones and those of the clouds over it, dark to light.
+const FOG := {
+	"grove": ["18231f", "1f2d28", "283831", "2c3e37", "374b42", "445a4f"],
+	"snow": ["2a3444", "343f51", "404d60", "47556a", "505f75", "5e6e84"],
+	"autumn": ["2a1c17", "35241d", "422d24", "4a342a", "594036", "6a4e42"],
+	"strand": ["1f363f", "2a434d", "36515c", "3f5b67", "4b6772", "5a7681"],
+	"desert": ["4a3a2c", "574534", "65513d", "6e5944", "7b644d", "8a7259"],
+}
+## How fast and where to its fog drifts, in art pixels a second.
+const WIND := {"grove": Vector2(2.0, 0.4), "snow": Vector2(4.0, 1.0), "autumn": Vector2(2.5, 0.5), "strand": Vector2(3.0, 0.3), "desert": Vector2(6.0, 0.6)}
+## What drifts about: [what is drawn, how it moves (WAYS in view/ambience.gd), how many, their colours].
+const DRIFTS := {
+	"grove": [["dot", "firefly", 26, ["d9f08a", "b8dc78"]], ["leaf", "leaf", 9, ["6d9a4a", "8fae50"]]],
+	"snow": [["dot", "snow", 260, ["eef7ff", "a9c0d2"]], ["puff", "puff", 14, ["dce9f2"]]],
+	"autumn": [["leaf", "leaf", 44, ["d0752a", "b8481f", "d89a3a"]]],
+	"strand": [["gull", "gull", 1, ["04121a"]]],
+	"desert": [["sand", "sand", 46, ["cdb48c"]], ["devil", "devil", 1, ["d9c19a"]]],
 }
 
 
 static func of_round(n: int) -> String:
 	return ALL[(n - 1) % ALL.size()]
-
-
-## Fireflies, snow, leaves, spray or sand over a land of `size` tiles, and the same again on every side of it as far as `view` (board units) shows.
-static func draw(ci: CanvasItem, name: String, size: Vector2, tile: float, time: float, view: Rect2) -> void:
-	var m: Array = MOTES[name]
-	var room := size + Vector2(8, 10)
-	for i in int(m[0]):
-		var h := absi(hash(i * 7919 + 13))
-		var from := Vector2(h % 1000 / 1000.0 * room.x, h / 1000 % 1000 / 1000.0 * room.y)
-		var fast := 0.6 + h / 7 % 100 / 120.0
-		var p := from + Vector2(m[2], m[3]) * time * fast + Vector2(sin(time * 0.9 * fast + i), cos(time * 0.7 * fast + i * 2.0)) * 0.35
-		p = Vector2(fposmod(p.x, room.x), fposmod(p.y, room.y)) - Vector2(4, 6)
-		var glow := 0.5 + 0.5 * sin(time * (1.3 + fast) + i * 1.7)
-		var col := Color(m[1][i % 2], 0.15 + 0.55 * glow)
-		var lo := ((view.position / tile - p) / room).ceil()
-		var hi := ((view.end / tile - p) / room).floor()
-		for y in range(int(lo.y), int(hi.y) + 1):
-			for x in range(int(lo.x), int(hi.x) + 1):
-				Pix.dot(ci, (p + Vector2(x, y) * room) * tile, 1, col)
