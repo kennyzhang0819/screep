@@ -1109,16 +1109,20 @@ func check_fight_rules() -> void:
 	c = a_clash(a_town("marshal", [[8, "guard"], [9, "archer"], [3, "guard"]]), foe, 0.0)
 	var guards: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.kind == "guard")
 	expect(guards[0].max_hp == guards[-1].max_hp and not guards.any(func(u: Dictionary) -> bool: return u.has("boon")), "a neighbour of the same faction gives nothing")
-	# Heavy ones get up for the Stoker, light ones do not.
-	c = a_clash(a_town("stoker", [[8, "rhino"], [2, "guard"]]), foe, 0.2)
-	for u: Dictionary in c.sides[0].units:
-		c.sides[0]._hurt_squad(u, INF)
-	c.step()
-	expect(c.sides[0].husks.size() == R.HOUSES.rhino.units and c.sides[0].husks[0].kind == "rhino", "the Stoker's heavy troops leave a shell, and only they")
+	# All get up for the Stoker, or only those of a weight if his rule names one.
+	for only: String in ["heavy", ""]:
+		if only != "":
+			R.COMMANDERS.stoker.husks.weight = only
+		c = a_clash(a_town("stoker", [[8, "rhino"], [2, "guard"]]), foe, 0.2)
+		for u: Dictionary in c.sides[0].units:
+			c.sides[0]._hurt_squad(u, INF)
+		c.step()
+		R.COMMANDERS.stoker.husks.erase("weight")
+		expect(c.sides[0].husks.size() == R.HOUSES.rhino.units + (R.HOUSES.guard.units if only == "" else 0) and c.sides[0].husks.any(func(h: Dictionary) -> bool: return h.kind == "rhino"), "the Stoker's units leave a shell, light ones too (%s)" % only)
 	expect(not c.over(), "which is not the end of him")
 	for i in 5 * D.TICK_HZ:
 		c.step()
-	expect(c.sides[0].husks.is_empty() and c.sides[0].units.any(func(u: Dictionary) -> bool: return u.has("relit")), "and they get up again")
+	expect(c.sides[0].husks.is_empty() and c.sides[0].units.any(func(u: Dictionary) -> bool: return u.has("relit")) and c.sides[0].units.all(func(u: Dictionary) -> bool: return u.hp < u.max_hp), "and they get up again, with part of their health")
 	c = a_clash(a_town("shepherd", [[8, "guard"]], true), foe, 1.0)
 	expect(c.sides[0].units.any(func(u: Dictionary) -> bool: return u.kind == "husk_shepherd"), "the Shepherd walks along")
 	c = a_clash(a_town("dragon", [[8, "guard"]], false), foe, 1.0)
