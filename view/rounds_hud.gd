@@ -462,8 +462,7 @@ func _draw_run_end() -> void:
 		var r := Rect2(c.x + (i % 8 - minf(8, plots.size()) / 2.0) * 60, box.position.y + 212 + i / 8 * 46, 56, 42)
 		Ui.slot(ui, r, Ui.INK, v.TIERS[R.tier_of(run.who, h.kind)].darkened(0.5))
 		_face(h.makes, r.grow(-3))
-	if v.may_go_on():
-		v._button(Rect2(c.x - 230, box.end.y - 70, 220, 54), "Endless", "r_on", true)
-		v._button(Rect2(c.x + 10, box.end.y - 70, 220, 54), "Leave", "r_next")
-	else:
-		v._button(Rect2(c.x - 110, box.end.y - 70, 220, 54), "Leave", "r_next", true)
+	var rows := [["Endless", "r_on"]] if v.may_go_on() else []
+	rows += [["New run" if v.mode_of_run == "start" else "Play again", "restart"], ["Leave", "r_next"]]
+	for i in rows.size():
+		v._button(Rect2(c.x + (i - rows.size() / 2.0) * 188 + 4, box.end.y - 70, 180, 54), rows[i][0], rows[i][1], i == 0)

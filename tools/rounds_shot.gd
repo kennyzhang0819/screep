@@ -1,10 +1,12 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## godot --path . -s tools/rounds_shot.gd -- out.png [start|brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## `start` is the page of Start and `brief` that of Freeplay; `offer=ID,ID,ID` are the three on offer, `mode=start` the mode of the run.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
 const Brief := preload("res://view/rounds_brief.gd")
+const StartPage := preload("res://view/rounds_start.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Rich := preload("res://view/rich.gd")
 const Towns := preload("res://view/towns.gd")
@@ -32,10 +34,15 @@ func _initialize() -> void:
 	var mouse := Vector2(-99, -99)
 	if opts.has("mouse"):
 		mouse = Vector2(float(opts.mouse.get_slice(",", 0)), float(opts.mouse.get_slice(",", 1)))
-	if what == "brief":
-		var b := Brief.new()
+	if what in ["start", "brief"]:
+		var b: Brief = StartPage.new() if what == "start" else Brief.new()
+		StartPage.Offer.path = "user://rounds_shot_offer.cfg"
 		b.picked = args[2] if args.size() > 2 else ""
 		root.add_child(b)
+		await process_frame
+		if opts.has("offer"):
+			b.ids = Array(opts.offer.split(","))
+			b.picked = args[2] if args.size() > 2 else b.ids[0]
 		for i in 20:
 			await process_frame
 		b._hover = mouse
@@ -44,6 +51,7 @@ func _initialize() -> void:
 	var v := View.new()
 	v.picked = args[2] if args.size() > 2 else "marshal"
 	v.run_seed = game_seed
+	v.mode_of_run = opts.get("mode", "freeplay")
 	root.add_child(v)
 	await process_frame
 	var bot := Bot.new(game_seed)
@@ -99,6 +107,7 @@ func _initialize() -> void:
 	v.set_process(false)
 	v.paused = opts.has("paused")
 	v.admin = opts.has("admin")
+	v.menu = opts.has("menu")
 	v._mouse = mouse
 	if opts.has("freeze"):
 		v.act("freeze:" + opts.freeze)

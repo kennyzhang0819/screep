@@ -389,7 +389,7 @@ static func view(t: SceneTree) -> void:
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	t.root.add_child(app)
 	await t.frames(4)
-	for tap: String in ["rounds", "pick:copyvine", "start"]:
+	for tap: String in ["freeplay", "pick:copyvine", "start"]:
 		await t.tap_action(app.screen, tap)
 		await t.frames(3)
 	var v: View = app.screen

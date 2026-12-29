@@ -16,6 +16,7 @@ const Native := preload("res://native/native.gd")
 const Towns := preload("res://view/towns.gd")
 const Arena := preload("res://view/arena.gd")
 const Brief := preload("res://view/rounds_brief.gd")
+const Offer := preload("res://view/offer.gd")
 const View := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
@@ -1973,9 +1974,9 @@ func check_view() -> void:
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
 	await frames(4)
-	await tap_action(app.screen, "rounds")
+	await tap_action(app.screen, "freeplay")
 	await frames(3)
-	expect(app.current == "rounds_brief", "Play opens the commanders")
+	expect(app.current == "rounds_brief", "Freeplay opens the commanders")
 	var page: Node = app.screen
 	var on := func() -> Array: return page._hits.map(func(h: Array) -> String: return h[1])
 	expect(R.COMMANDERS.keys().all(func(id: String) -> bool: return "pick:" + id in on.call()) and "start" in on.call(), "all of them, and Start")
@@ -2029,7 +2030,10 @@ func check_view() -> void:
 		Settings._values.hp_bars = e[0]
 		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
 	Settings._values.erase("hp_bars")
-	expect(not v._barred(fresh) and v._barred(worn) and not Settings.on("energy_bars") and not Settings.on("statuses"), "only the damaged have bars at first, and no energy or statuses show")
+	expect(not v._barred(fresh) and v._barred(worn) and not Settings.on("energy_bars") and not Settings.on("statuses") and not v.kits.marks(), "only the damaged have bars at first, and no energy, statuses or marks beside the bars show")
+	Settings._values.statuses = 1
+	expect(v.kits.marks(), "the marks come with the statuses")
+	Settings._values.erase("statuses")
 	for e: int in [2, 20, 8]:
 		Settings._values.bar_opacity = e
 		v._measure_bars()
@@ -2290,5 +2294,192 @@ func check_view() -> void:
 	await frames(3)
 	expect(app.current == "rounds_brief" and app.screen.picked == first, "and Leave goes back to the commanders, with him still picked")
 	app.queue_free()
+	await frames(2)
+	await check_modes()
 	Settings.path = kept
+
+
+## What Start offers, on disk.
+func check_offer() -> void:
+	Offer.path = "user://rounds_check_offer.cfg"
+	DirAccess.remove_absolute(Offer.path)
+	var good := func(ids: Array) -> bool: return ids.size() == 3 and ids.all(func(id: Variant) -> bool: return R.COMMANDERS.has(id) and ids.count(id) == 1)
+	var seen := {}
+	for i in 40:
+		var three := Offer.now()
+		expect(good.call(three), "three different commanders are on offer")
+		expect(Offer.now() == three and Offer.now() == three, "and stay, however often one looks")
+		var next := Offer.renew()
+		expect(good.call(next) and not next.any(func(id: String) -> bool: return id in three), "a run brings three others")
+		expect(Offer.now() == next, "who are kept too")
+		for id: String in next:
+			seen[id] = true
+	expect(seen.size() == R.COMMANDERS.size(), "everybody is offered at some time")
+	var ids: Array = R.COMMANDERS.keys()
+	var broken := {"doubles": [ids[4], ids[4], ids[2]], "somebody who is gone": [ids[4], "nobody", ids[2]], "too few": [ids[4], ids[2]], "other things": [ids[4], 7, null, ids[2]]}
+	for what: String in broken:
+		_write_offer(broken[what])
+		var three := Offer.now()
+		expect(good.call(three) and three.slice(0, 2) == [ids[4], ids[2]] and Offer.now() == three, "a file with %s is mended and those who are fine stay" % what)
+	_write_offer(ids.slice(0, 5))
+	expect(Offer.now() == ids.slice(0, 3), "of too many the first three count")
+	for what: Variant in ["marshal", 5, {}, []]:
+		_write_offer(what)
+		expect(good.call(Offer.now()), "a file with %s in it brings a new offer" % [what])
+	var f := FileAccess.open(Offer.path, FileAccess.WRITE)
+	f.store_string("[offer\ncommanders=[\"mar")
+	f.close()
+	var after := Offer.now()
+	expect(good.call(after) and Offer.now() == after, "and so does one that cannot be read")
+
+
+func _write_offer(what: Variant) -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("offer", "commanders", what)
+	cfg.save(Offer.path)
+
+
+## Start and Freeplay from the title page to the end of a run.
+func check_modes() -> void:
+	check_offer()
+	_write_offer(["mole", "copyvine", "stoker"])
+	var app: Node = load("res://scenes/app.tscn").instantiate()
+	root.add_child(app)
+	await frames(4)
+	var title: Node = app.screen
+	var on: Array = title._hits.map(func(h: Array) -> String: return h[1])
+	expect(on == ["start", "freeplay", "settings", "quit"], "the title page has Start, Freeplay, Settings and Quit")
+	for i in 4:
+		expect(title.screen.encloses(title.button_rect(i)) and range(i).all(func(k: int) -> bool: return not title.button_rect(i).intersects(title.button_rect(k))), "each in a place of its own")
+	await tap_action(title, "start")
+	await frames(3)
+	var page: Node = app.screen
+	expect(app.current == "rounds_start" and page.ids == ["mole", "copyvine", "stoker"] and page.picked == "mole", "Start opens the three on offer")
+	var picks: Array = page._hits.map(func(h: Array) -> String: return h[1])
+	expect(picks == ["pick:mole", "pick:copyvine", "pick:stoker", "start", "back"], "and nobody else")
+	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "all on the screen")
+	check_cards(page)
+	page.tap("pick:marshal")
+	expect(page.picked == "mole", "who is not on offer cannot be picked")
+	await tap_action(page, "pick:stoker")
+	expect(page.picked == "stoker", "a click picks a card")
+	await key(KEY_RIGHT)
+	expect(page.picked == "mole", "so do the arrow keys")
+	await key(KEY_LEFT)
+	expect(page.picked == "stoker", "both ways")
+	await key(KEY_2)
+	expect(page.picked == "copyvine", "and 1 to 3")
+	await key(KEY_4)
+	expect(page.picked == "copyvine" and app.current == "rounds_start", "but not 4")
+	await tap_action(page, "back")
+	await frames(3)
+	expect(app.current == "title", "Back goes back to the title")
+	# A look at Freeplay, and a run there, change nothing.
+	await tap_action(app.screen, "freeplay")
+	await frames(3)
+	expect(app.current == "rounds_brief" and app.screen.ids.size() == R.COMMANDERS.size(), "Freeplay has everybody")
+	await tap_action(app.screen, "pick:marshal")
+	await tap_action(app.screen, "start")
+	await frames(3)
+	var v: Node = app.screen
+	expect(app.current == "rounds" and v.mode_of_run == "freeplay", "a run of Freeplay")
+	var was: int = v.run_seed
+	await key(KEY_ESCAPE)
+	expect(v.again_says == "Restart", "whose menu has Restart")
+	await tap_action(v, "restart")
+	await frames(3)
+	expect(app.current == "rounds" and app.screen != v and app.screen.run.who.key == "marshal" and app.screen.run_seed != was and app.screen.run.round == 1, "which begins another with the same commander")
+	v = app.screen
+	expect(v.mode_of_run == "freeplay", "in the same mode")
+	v.phase = "end"
+	await frames(2)
+	await tap_action(v, "restart")
+	await frames(3)
+	expect(app.current == "rounds" and app.screen != v and app.screen.run.who.key == "marshal", "Play again does the same at the end")
+	await key(KEY_ESCAPE)
+	await tap_action(app.screen, "leave")
+	await frames(3)
+	expect(app.current == "rounds_brief" and app.screen.picked == "marshal", "Leave goes back to all commanders")
+	await tap_action(app.screen, "back")
+	await frames(3)
+	await tap_action(app.screen, "start")
+	await frames(3)
+	expect(app.screen.ids == ["mole", "copyvine", "stoker"], "the three are still those")
+	# A run with one of them brings new ones.
+	await key(KEY_3)
+	await key(KEY_ENTER)
+	await frames(3)
+	v = app.screen
+	expect(app.current == "rounds" and v.run.who.key == "stoker" and v.mode_of_run == "start", "Enter begins with the picked one")
+	expect(Offer.now() == ["mole", "copyvine", "stoker"], "a run without a locked town changes nothing, or leaving it would bring a new offer")
+	v.run.houses[0] = {"kind": "wolf", "makes": "wolf", "level": 1, "parts": 1, "paid": 3, "grown": 0}
+	v.act("r_ready")
+	var next := Offer.now()
+	expect(not next.any(func(id: String) -> bool: return id in ["mole", "copyvine", "stoker"]), "the first locked town brings others")
+	var mine := Towns._read(Towns.path)
+	expect(mine.back().id == v.run.town().id and mine.back().mode == "start", "a town is kept with the mode of its run")
+	expect(Rounds.fair(mine.back()) and Rounds.fair(v.run.town()), "and can be met, as those without can")
+	await key(KEY_ESCAPE)
+	expect(v.again_says == "New run", "the menu has New run in place of Restart")
+	await tap_action(v, "restart")
+	await frames(3)
+	expect(app.current == "rounds_start" and app.screen.ids == next, "which leads to the new offer")
+	# A double click on a card begins too.
+	await double_click(app.screen.card_rect(1).get_center())
+	await frames(3)
+	v = app.screen
+	expect(app.current == "rounds" and v.run.who.key == next[1], "a double click begins with that one")
+	v.run.houses[0] = {"kind": "wolf", "makes": "wolf", "level": 1, "parts": 1, "paid": 3, "grown": 0}
+	v.act("r_ready")
+	v.phase = "end"
+	await frames(2)
+	await tap_action(v, "restart")
+	await frames(3)
+	expect(app.current == "rounds_start" and not app.screen.ids.any(func(id: String) -> bool: return id in next), "New run at the end leads to a new offer")
+	await tap_action(app.screen, "start")
+	await frames(3)
+	await key(KEY_ESCAPE)
+	await tap_action(app.screen, "leave")
+	await frames(3)
+	expect(app.current == "rounds_start", "and Leave goes back to the page of Start")
+	await key(KEY_ESCAPE)
+	await frames(3)
+	expect(app.current == "title", "from which Escape leads to the title")
+	app.queue_free()
+	await frames(2)
+
+
+## Every text fits on its card beside any other, also when a pack has three lines more to say.
+func check_cards(page: Node) -> void:
+	var ids: Array = page.ids
+	var room := func(what: String) -> void:
+		var texts: Array = page._texts()
+		var r: Rect2 = page.card_rect(0)
+		var under: float = page._under(texts)
+		var used: float = page.NAME + page._most(texts, 0) + page.PART + page._most(texts, 1)
+		expect(used <= under and r.size.y - under >= 4.0 * page.BUST and page.screen.encloses(page.card_rect(2)), "%s has room under a bust" % what)
+		for t: Array in texts:
+			expect(t[0].all(func(l: String) -> bool: return Ui.prose_w(l, page.SAID) <= r.size.x - 2.0 * page.PAD) and t[1].all(func(l: String) -> bool: return Ui.prose_w(l, page.SAID) <= r.size.x - 2.0 * page.PAD - page.SIGN), "%s is no wider than the card" % what)
+	var all: Array = R.COMMANDERS.keys()
+	for i in all.size():
+		page.ids = [all[i], all[(i + 1) % all.size()], all[(i + 2) % all.size()]]
+		room.call("what %s does" % all[i])
+	var kept: String = R.PACKS.beasts.rule
+	R.PACKS.beasts.rule = kept + " When all your units have died, a beast with the health and damage of all those that fell comes to fight on."
+	for id: String in all:
+		page.ids = [id, "mole", "copyvine"]
+		room.call("a longer text next to %s" % id)
+	R.PACKS.beasts.rule = kept
+	page.ids = ids
+
+
+func double_click(at: Vector2) -> void:
+	for twice in [false, true]:
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			e.double_click = twice and down
+			e.position = root.get_final_transform() * at
+			root.push_input(e)
 	await frames(2)

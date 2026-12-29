@@ -1,6 +1,7 @@
 extends Node2D
-## The page before a run of rounds, after StarCraft II's co-op menu: every commander's face on the left with the last one
+## The page of Freeplay, after StarCraft II's co-op menu: every commander's face on the left with the last one
 ## played picked, and on the right the picked one, big, over what he does. Start and Back are at the bottom left.
+## The page of Start (view/rounds_start.gd) stands on it.
 
 const Ui := preload("res://view/ui.gd")
 const Rich := preload("res://view/rich.gd")
@@ -9,7 +10,7 @@ const Words := preload("res://view/words.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
-signal start(commander: String, game_seed: int)
+signal start(commander: String)
 signal back
 
 const EDGE := 40.0 # from the edges of the screen
@@ -20,6 +21,7 @@ const TOP := 74.0 # where the faces begin
 const BUST := 32.0 # art pixels: every face is drawn this big, so all have the same scale
 const UNDER := 188.0 # how high the part under the big one is: his name, what he does and what his pack does
 const SAID := 20 # the size of those words
+const SIGN := 28.0 # from the sign of a pack to the words about it
 
 static var path := "user://last.cfg" # who was played last
 
@@ -35,6 +37,11 @@ var _time := 0.0
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	screen = get_viewport().get_visible_rect()
+	_open()
+
+
+## Who can be picked, and who is at first.
+func _open() -> void:
 	if picked == "":
 		var cfg := ConfigFile.new()
 		cfg.load(path)
@@ -80,14 +87,19 @@ func _step(by: int) -> void:
 
 func tap(action: String) -> void:
 	if action.begins_with("pick:"):
-		picked = action.get_slice(":", 1)
+		if action.get_slice(":", 1) in ids:
+			picked = action.get_slice(":", 1)
 	elif action == "start":
-		var cfg := ConfigFile.new()
-		cfg.set_value("last", "commander", picked)
-		cfg.save(path)
-		start.emit(picked, randi() % 1000000000 + 1)
+		_begin()
 	elif action == "back":
 		back.emit()
+
+
+func _begin() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("last", "commander", picked)
+	cfg.save(path)
+	start.emit(picked)
 
 
 func _button(r: Rect2, label: String, action: String, main := false) -> void:
@@ -141,26 +153,40 @@ func _fit(room: float) -> float:
 func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var col := Color(who.color)
 	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER))
-	var bands := 12
-	for i in bands: # his colour behind him, in flat bands that rise from the floor
-		var h := stage.size.y / bands
-		draw_rect(Ui.snapped_rect(Rect2(stage.position.x, stage.position.y + i * h, stage.size.x, h + 1.0)), Ui.BG.darkened(0.25).lerp(col.darkened(0.55), i / float(bands)))
-	draw_rect(Ui.snapped_rect(Rect2(stage.position.x, stage.end.y - Ui.P, stage.size.x, Ui.P)), col.darkened(0.2))
+	_bands(stage, col, true)
 	if Rich.has(who.face):
 		_bust(who.face, Vector2(stage.get_center().x, stage.end.y - Ui.P), _fit(stage.size.y - 40.0), true, stage.grow_individual(0, 0, 0, -Ui.P))
 	var at := Vector2(r.position.x + 24, stage.end.y + 32)
 	Ui.text(self, at, who.name, 2.0, col.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT)
-	var said := Words.fill(who.rule, who)
-	if who.has("hero"):
-		said += " %s: %s" % [D.UNITS[who.hero.kind].name, Words.about(who.hero.kind)]
-	var y := _write(said, at + Vector2(0, 36), r.size.x - 24.0 - EDGE, Ui.TEXT)
+	var wide := r.size.x - 24.0 - EDGE
+	var y := _write(_lines(says(who), wide), at + Vector2(0, 36), Ui.TEXT)
+	_sign(who, Vector2(at.x, y + 8.0))
+	_write(_lines(pack_says(who), wide - SIGN), Vector2(at.x + SIGN, y + 8.0), col.lightened(0.45))
+
+
+## A commander's colour behind him, in flat bands that rise from the floor.
+func _bands(stage: Rect2, col: Color, lit: bool) -> void:
+	var bands := 12
+	for i in bands:
+		var h := stage.size.y / bands
+		draw_rect(Ui.snapped_rect(Rect2(stage.position.x, stage.position.y + i * h, stage.size.x, h + 1.0)), Ui.BG.darkened(0.25).lerp(col.darkened(0.55 if lit else 0.7), i / float(bands)))
+	draw_rect(Ui.snapped_rect(Rect2(stage.position.x, stage.end.y - Ui.P, stage.size.x, Ui.P)), col.darkened(0.2 if lit else 0.5))
+
+
+## The sign of his pack, its left end and its middle at `at`.
+func _sign(who: Dictionary, at: Vector2) -> void:
 	if not who.has("pack"):
 		return
 	var pic := Sprites.pixel(R.PACKS[who.pack].icon)
 	var s := Sprites.screen_scale(self)
 	var size := Vector2(pic.get_size()) * maxf(1.0, floorf(22.0 * s / pic.get_width())) / s
-	draw_texture_rect(pic, Rect2(((Vector2(at.x, y + 8.0 - size.y / 2.0)) * s).round() / s, size), false)
-	_write(pack_says(who), Vector2(at.x + 28.0, y + 8.0), r.size.x - 52.0 - EDGE, col.lightened(0.45))
+	draw_texture_rect(pic, Rect2((Vector2(at.x, at.y - size.y / 2.0) * s).round() / s, size), false)
+
+
+## What he does.
+func says(who: Dictionary) -> String:
+	Words.who = who
+	return Words.fill(who.rule, who) + (" %s: %s" % [D.UNITS[who.hero.kind].name, Words.about(who.hero.kind)] if who.has("hero") else "")
 
 
 ## Which pack is his, and what is special about it.
@@ -171,11 +197,16 @@ func pack_says(who: Dictionary) -> String:
 	return "%s: %s" % [pack.name, Words.fill(pack.rule, pack)]
 
 
-## Writes lines from `at` on, and returns where the next would go.
-func _write(text: String, at: Vector2, wide: float, col: Color) -> float:
-	for l: String in Ui.lines_of(text, wide, SAID):
+## `text` in lines, in which seconds and copper stay with their number.
+func _lines(text: String, wide: float) -> Array:
+	return Ui.lines_of(text.replace(" s ", "\u00a0s ").replace(" copper", "\u00a0copper"), wide, SAID)
+
+
+## Writes `lines` from `at` on, and returns where the next would go.
+func _write(lines: Array, at: Vector2, col: Color, high := SAID + 6.0) -> float:
+	for l: String in lines:
 		Ui.prose(self, at, l, col, SAID)
-		at.y += SAID + 6
+		at.y += high
 	return at.y
 
 

@@ -6,6 +6,7 @@ extends RefCounted
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Settings := preload("res://view/settings.gd")
 
 const TILE := 48.0
 const T := Pix.T
@@ -139,6 +140,11 @@ func _throw(id: int, from: Vector2, to: Vector2, wait := 0.0) -> void:
 ## Whether an aura for the whole army lifts a unit, which is told by a mark of its own.
 func lifted(u: Dictionary) -> bool:
 	return extras.any(func(x: RefCounted) -> bool: return x.has_method("lifts") and x.lifts(u))
+
+
+## Whether the marks beside a unit's bars are drawn: they are statuses too, and go by the same setting.
+func marks() -> bool:
+	return Settings.on("statuses")
 
 
 ## What a unit's picture is tinted with by a rule of his side.

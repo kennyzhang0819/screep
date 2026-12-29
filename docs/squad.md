@@ -254,7 +254,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Each hit has a short wind-up; moving away during it cancels the hit. Moving after it costs nothing, so stutter-stepping works.
 - **Abilities:** Q uses the lead kind's ability. An aimed ability is cast by the one ready unit nearest the click. Shift keeps the cast cursor. E switches the lead kind's mode (siege) for every selected unit of that kind.
 - **Paths:** with one kind selected, its paths fill the command card's bottom row; a click buys that path for every selected unit you can afford. Hovering a selected unit's tile shows its description.
-- **Title page:** Play opens the commanders, Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
+- **Title page:** Start opens three commanders and Freeplay all of them (docs/rounds.md), Settings opens the settings, Quit closes the game. The squad fighting below the buttons is only for show (`view/title.gd`).
 - **Rooms:** Tab (Shift+Tab back) goes from room to room.
 - **HUD:** hit points show over every unit and bug. The shop is at the top left under the round, the selection in the middle of the bottom edge (`centred`). The selected units sit as tiles there, 20 to a page (`SEL_COLS` by `SEL_ROWS`) with numbered tabs for more; clicking a tile selects just that unit. A single selected unit shows a card instead (`view/card.gd`); the command card is separate, at the bottom right. The card has the unit's name, health, damage as it stands (buffs and mode counted, and any bonus against a weight), what its attack hits, rate, range, speed, armor, tags, and a chip for every effect on it (green helps, red hurts) with its strength and the seconds left; hovering a chip says what it does.
 - **Looking at a structure:** a click on the crystal, a turret, a piece of wall, a placed artifact or the spawner shows the same card (`_structure_under`; `view/card.gd`). Troops and zombies under the pointer go first. A turret also shows its range, the spawner the kinds of zombie its round sends. Structures take no orders.
@@ -273,7 +273,7 @@ One page, opened from the title page or the Escape menu, with four tabs. A chang
 
 - **Video:** display (window, borderless, fullscreen), monitor, resolution, V-Sync, frame limit, FPS counter, brightness. Resolution is the window's size; fullscreen always runs at the monitor's own, so the pixel art stays sharp.
 - **Audio:** master, music, effects and interface volume, and mute in the background. The game has no sounds yet: the volumes are the audio buses `Master`, `Music`, `Effects` and `Interface`, so play each sound on the bus it belongs to.
-- **Game:** screen shake, health bars, shields with them (always, damaged units only, or off), energy bars and status icons over heads (both off at first), one opacity for all of these, pause in the background.
+- **Game:** screen shake, health bars, shields with them (always, damaged units only, or off), energy bars and status icons over heads, with every other mark beside the bars, as the arrows of whoever a finisher lifts (`marks` in `view/kits.gd`; both off at first), one opacity for all of these, pause in the background.
 - **Controls:** the scheme, scroll and zoom speed, invert zoom, mouse lock (off, in fullscreen, always; never while a menu is open), and the scheme's keys.
   - **Screen edge** (default): the pointer at the edge of the screen scrolls the map; A attacks.
   - **WASD:** those keys scroll it, the edge does nothing; F attacks.
