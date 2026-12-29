@@ -25,8 +25,8 @@ body { position: fixed; inset: 0; }
 #load { transition: opacity .25s; }
 #load.gone { opacity: 0; pointer-events: none; }
 #name { width: min(62vw, 420px); image-rendering: pixelated; }
-#track { width: min(62vw, 420px); height: 14px; margin-top: 34px; border-radius: 5px; background: #45403b; transform: skewX(-9.6deg); overflow: hidden; }
-#bar { width: 0; height: 100%; background: #4f46e5; transition: width .2s; }
+#track { width: min(62vw, 420px); height: 12px; margin-top: 34px; background: #4a4540; border: 3px solid #12100e; box-sizing: content-box; }
+#bar { width: 0; height: 100%; background: #c26a1b; transition: width .2s; }
 #said { min-height: 3em; margin: 18px 24px 0; color: #b8afa4; font: 600 15px/1.4 system-ui, sans-serif; text-align: center; white-space: pre-line; }
 #turn { display: none; }
 #turn svg { width: 120px; }
@@ -39,7 +39,7 @@ body { position: fixed; inset: 0; }
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="edges"><div></div></div>
 <div id="load"><canvas id="name"></canvas><div id="track"><div id="bar"></div></div><div id="said"></div></div>
-<div id="turn"><svg viewBox="0 0 64 64"><g><rect x="20" y="8" width="24" height="48" rx="4" fill="#4f46e5"/><rect x="23" y="13" width="18" height="36" rx="1" fill="#f2ede6"/><rect x="29" y="51" width="6" height="2" rx="1" fill="#f2ede6"/></g></svg></div>
+<div id="turn"><svg viewBox="0 0 64 64"><g><rect x="20" y="8" width="24" height="48" fill="#c26a1b"/><rect x="23" y="13" width="18" height="36" fill="#f2ede6"/><rect x="29" y="51" width="6" height="2" fill="#f2ede6"/></g></svg></div>
 <script>
 const asked = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
