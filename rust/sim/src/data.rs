@@ -1467,7 +1467,7 @@ impl Data {
             unready = Some(why);
             Shop::default()
         });
-        for p in shops.values().flatten().chain(whos.values().flatten().map(|w| &w.pack)) {
+        for p in shops.values().flatten().chain(whos.values().flatten().map(|w| &w.pack).filter(|p| p.name != ZOMBIES)) {
             if let Some(t) = (1..=shop.tiers).find(|t| !p.houses.iter().any(|h| h.1 == *t)) {
                 unready = Some(format!("nobody is of tier {t}"));
             }

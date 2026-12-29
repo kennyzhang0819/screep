@@ -6,7 +6,7 @@ Start on the title page: a run against ten armies of zombies, each of which one 
 
 - **Ten rounds,** one army each, a strong one in round 5 and the boss, the Gravemaw, in round 10. Whoever has beaten all ten has won.
 - **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. At the top right is a face with a number for every kind of it, the most dangerous first. A press on a face, or on somebody over there, opens the box with his numbers and a plain line on what he does.
-- **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with its copper, growth and step towards the next tier, and the same army waits.
+- **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round, apart from the luck of the shop. The same seed is the same run.
 - **At the top** are ten pips for the rounds, with a skull on the fifth and the tenth, and the lives beside them.
 - **Night Agent** takes the three best of the zombies he has met, after a lost fight too, but no boss. Who fights for him has a part of his strength (`might`).
@@ -22,9 +22,9 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Runner | fast, leaps at the first it sees | `charge` | walls, splash |
 | Slinger | long reach, frail | | whoever is quick or reaches farther, armor |
 | Bloater | explodes on contact and on death | `burst`, `death` | reach |
-| Seer | your units near it take 35% more damage and cannot hide | `sight` | kill it first |
+| Seer | detects your units near it, which take 35% more damage | `sight` | kill it first |
 | Ghoul | fast flyer | `air` | whoever can hit flyers |
-| Lurker | comes unseen, few heavy hits | `hidden` | units that reveal, many cheap bodies |
+| Lurker | stealth, few heavy hits | `hidden` | units that detect it from afar, melee, spells |
 | Gravecaller | revives its allies, once each | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave` | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave` | bonus vs armored, attackers from afar |
@@ -62,7 +62,18 @@ It says which share of runs is won, where they end, how every army does the firs
 
 It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
 
-HARD
+On 29 December 2026, with 36 runs of every hero with his own pack, for each way to play:
+
+| | Merges | Spreads | At random |
+|---|---|---|---|
+| Runs won | 45% | 25% | 18% |
+
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Won at first, by the one who merges | 97 | 94 | 91 | 77 | 72 | 67 | 64 | 76 | 84 | 61 |
+| Runs of his that end there | 0 | 0 | 0 | 5 | 5 | 5 | 11 | 11 | 8 | 11 |
+
+By hero, merging: The Marshal 83%, Copy Vine 56, Brood Matron 53, Night Agent 50, The Stoker 47, The Architect 44, Duplicator 14, Grease Monk 11 (give or take 16). So the last two can win, but seldom; both lose most in rounds 4 and 5. That is about the heroes and their packs, not the armies, which are the same for all.
 
 ## Not in it yet
 

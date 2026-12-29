@@ -1,4 +1,4 @@
-"""The zombies that only a run against zombies has (docs/zombie-run.md): the lurker, who comes unseen, and a bloater as small as a light unit is. The others wear the sheets of the old
+"""The zombies that only a run against zombies has (docs/zombie-run.md): the lurker, who has stealth, and a bloater as small as a light unit is. The others wear the sheets of the old
 horde. It is of their family: rotten flesh, growths, torn cloth, and one sickly light, here two slits under a hood and an edge on its blades."""
 import math
 import core

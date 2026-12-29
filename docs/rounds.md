@@ -1,6 +1,6 @@
 # Rounds: your town against everybody else's
 
-Start on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a hero, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md), for twelve plots in [balance/2026-12-29-twelve.md](balance/2026-12-29-twelve.md), and for the packs of the heroes in [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).
+Versus on the title page. Start is [the zombie run](zombie-run.md), the same rules against ten armies one sees. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a hero, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md), for twelve plots in [balance/2026-12-29-twelve.md](balance/2026-12-29-twelve.md), and for the packs of the heroes in [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).
 
 ## A run
 
@@ -162,7 +162,7 @@ Every hero has one pack, drawn up round his rule: `shop` in his entry of `comman
 
 ### Picking a hero
 
-One page for every mode (`view/rounds_brief.gd`), after StarCraft II's co-op menu. Start on the title page opens it for the mode there is, against saved towns (`versus`, in `MODES` of `view/app.gd`); another mode opens it with `show_heroes(mode)`, and it hands mode and hero on to the run.
+One page for every mode (`view/rounds_brief.gd`), after StarCraft II's co-op menu. Start on the title page opens it for a run against zombies (`zombies`), Versus for one against saved towns (`versus`, in `MODES` of `view/app.gd`); another mode opens it with `show_heroes(mode)`, and it hands mode and hero on to the run.
 
 - **All eight faces** are on the left, two in a row, with the last one played picked (`user://last.cfg`; whoever is not in the game any more is passed over). On the right is the picked one, big, over his name, one plain line of what he does and one of his faction with its sign: no box, no names for the rules, no sign on the faces. A click or the arrow keys pick; Start or Enter begins.
 - **His whole pack** is under that, tier by tier in the colours of the shop. Pointing at a unit, a tap or a long press tells who it is, how many come and what they are for.
