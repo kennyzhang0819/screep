@@ -87,6 +87,24 @@
       "weight": "heavy",
       "passive": {"armor": 3, "regen": 8, "frenzy": {"every": 24.0, "first": 3.0, "crowd": 10, "look": 9.0, "time": 7.0, "rate": 0.4, "speed": 0.3}},
       "ability": {"name": "toss_young", "aim": true, "reach": 9.0, "radius": 1.6, "n": 4, "kind": "puffer", "life": 12.0, "energy": 45, "cd": 1.0}
+    },
+    "mega_beast": {
+      "name": "Mega Beast",
+      "desc": "Cannot be stunned, rooted, moved or taken over. Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
+      "emoji": "🐲",
+      "color": "9f1d2c",
+      "hp": 40,
+      "dmg": 2,
+      "rate": 0.9,
+      "range": 1.2,
+      "speed": 3.4,
+      "r": 1.6,
+      "role": "melee",
+      "hits": "all",
+      "cleave": 1.8,
+      "weight": "heavy",
+      "passive": {"unbowed": true, "charge": {"range": 9.0, "speed": 2.4, "cd": 8.0, "stun": 0.6, "radius": 2.4}},
+      "ability": {"name": "quake", "auto": true, "cd": 10.0, "aim": false, "radius": 4.0, "stun": 1.5, "dmg": 1}
     }
   },
   "variants": {

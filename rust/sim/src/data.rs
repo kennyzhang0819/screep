@@ -232,6 +232,8 @@ pub struct Kind {
     pub role: Role,
     pub air: bool,
     pub ground_only: bool,
+    pub hits_all: bool, // a blade that reaches those who fly
+    pub unbowed: bool,  // nothing stuns, roots, moves or takes it over
     pub carry: bool,
     pub hp: f64,
     pub dmg: f64,
@@ -337,7 +339,7 @@ impl Kind {
         self.dmg > 0.0 && self.role != Role::Heal && !self.carry
     }
     pub fn can_hit(&self, air: bool) -> bool {
-        self.armed() && (!air || !self.ground_only && (self.role != Role::Melee || self.air))
+        self.armed() && (!air || !self.ground_only && (self.role != Role::Melee || self.air || self.hits_all))
     }
     pub fn grounded(&self) -> bool {
         self.ground_only || self.armed() && !self.can_hit(true)
@@ -359,14 +361,24 @@ pub fn power(r: &Rules, house: Option<&House>, level: i64) -> f64 {
     house.map_or(1.0, |h| h.might) * r.level_mult(house.is_some_and(|h| h.many), level)
 }
 
+/// Who rises once the whole army is dead.
+#[derive(Clone, Debug)]
+pub struct Mega {
+    pub name: String,
+    pub kind: usize,      // set once all are read
+    pub points: Vec<i64>, // that a copy of each tier leaves
+    pub rise: f64,
+    pub time: f64, // at least so many seconds more on the clock
+}
+
 /// Where a commander shops: the shared shop, or a pack.
 #[derive(Clone, Debug, Default)]
 pub struct Pack {
     /// Houses by their place in Data::pool, and their tier here, in the order the shop draws by.
     pub houses: Vec<(usize, i64)>,
     pub might: HashMap<String, f64>, // of a house that has another here
-    pub scent: Option<(f64, f64)>,   // Blood Scent: rate, most
-    pub keen: Vec<usize>,            // the kinds it is for
+    pub mega: Option<Mega>,
+    pub gives: HashMap<String, i64>, // times the points it leaves for a Mega Beast
     pub growers: Vec<usize>,         // houses that grow from round to round
     pub lifts: Vec<usize>,           // kinds whose aura is for those who grow
     pub guns: i64,                   // that stand at once, 0 for any number
@@ -703,9 +715,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         Some("heal") => Role::Heal,
         x => return Err(format!("role {}", x.unwrap_or("none"))),
     };
-    let ground_only = match d.get("hits").map(Value::as_str) {
-        None => false,
-        Some(Some("ground")) => true,
+    let (ground_only, hits_all) = match d.get("hits").map(Value::as_str) {
+        None => (false, false),
+        Some(Some("ground")) => (true, false),
+        Some(Some("all")) => (false, true),
         _ => return Err("hits".into()),
     };
     let light = match d.get("weight").and_then(Value::as_str) {
@@ -720,6 +733,8 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         light,
         role,
         ground_only,
+        hits_all,
+        unbowed: false,
         bonus: bonus_of(&mut d)?,
         air: d.flag("air")?,
         carry: d.maybe("carry")?.is_some(),
@@ -841,6 +856,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.bared = p.flag("bared")?;
         k.mingle = p.flag("mingle")?;
         k.stride = p.flag("stride")?;
+        k.unbowed = p.flag("unbowed")?;
         k.salvo = p.num("salvo", 0.0)? as usize;
         let mut pair = |of: &'static str, a: &'static str, b: &'static str| -> Result<Option<(f64, f64)>, String> {
             let Some(mut x) = p.part(of, of)? else { return Ok(None) };
@@ -993,12 +1009,15 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
 }
 
 /// An entry of data/rounds/packs.json.
-fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
+fn pack_of(p: &Dict, pool: &[Pooled], kind: impl Fn(&str) -> Result<usize, String>) -> Result<Pack, String> {
     let mut d = Reader::new(p, "");
     let mut out = Pack::default();
-    if let Some(mut s) = d.part("scent", "scent.")? {
-        out.scent = Some((s.must("rate")?, s.must("most")?));
-        s.done(&[])?;
+    if let Some(mut m) = d.part("mega", "mega.")? {
+        let name = m.get("kind").and_then(Value::as_str).ok_or("a Mega Beast that is nobody")?.to_string();
+        let kind = kind(&name)?;
+        let points: Vec<i64> = m.get("points").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_f64).map(|n| n as i64).collect();
+        out.mega = Some(Mega { name, kind, points, rise: m.must("rise")?, time: m.must("time")? });
+        m.done(&["looks"])?;
     }
     out.guns = d.num("guns", 0.0)? as i64;
     for (k, h) in dict(d.get("houses").ok_or("no houses")?, "houses")? {
@@ -1008,8 +1027,8 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         if let Some(m) = h.maybe("might")? {
             out.might.insert(k.clone(), m);
         }
-        if h.flag("scent")? {
-            out.keen.push(pool[at].kind);
+        if let Some(n) = h.maybe("gives")? {
+            out.gives.insert(k.clone(), n as i64);
         }
         if h.flag("grows")? {
             out.growers.push(at);
@@ -1283,7 +1302,7 @@ impl Data {
         let packs = json("data/rounds/packs.json")?;
         let grow = grow_of(dict(&packs, "packs")?)?;
         for (k, p) in dict(&packs, "packs")? {
-            let got = pack_of(dict(p, k)?, &pool);
+            let got = pack_of(dict(p, k)?, &pool, |name| by_name.get(name).cloned().unwrap_or_else(|| Err("nobody".into())).map_err(|why| format!("{name}: {why}")));
             if let Err(why) = &got {
                 unready = Some(format!("the pack of {k}: {why}"));
             }

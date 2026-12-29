@@ -27,7 +27,7 @@ static func play(left: Dictionary, right: Dictionary, game_seed: int) -> Diction
 			looks.append(_look(c, came))
 			prints = hash([prints, c.print_of()])
 	looks.append(_look(c, came))
-	return {"r": c.result, "t": snappedf(c.tick / float(D.TICK_HZ), 0.1), "looks": looks, "came": came.map(func(all: Dictionary) -> int: return all.size()), "left": c.sides.map(_kinds), "print": hash([prints, c.print_of()])}
+	return {"r": c.result, "t": snappedf(c.tick / float(D.TICK_HZ), 0.1), "looks": looks, "came": came.map(func(all: Dictionary) -> int: return all.size()), "left": c.sides.map(_kinds), "mega": c.sides.map(func(s: RefCounted) -> bool: return s.get("beast") != null and s.beast != -1), "print": hash([prints, c.print_of()])}
 
 
 ## Which kinds a side still has, and how many of each.
