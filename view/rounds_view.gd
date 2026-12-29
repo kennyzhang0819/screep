@@ -70,6 +70,7 @@ var looked := {} # what was clicked while building, when it is no unit: {kind, l
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
 var carry := {} # {slot} or {plot}, `from`, `double`, `far` once it has been taken anywhere and `tap` when it was selected before: what is held down on
 var arrow := Arrow.new()
+var _feeding := [] # [what a slot holds, the plot of whoever would eat it] after a first tap on him: only a second one feeds him
 var _rest := 1.0 # the zoom a phase opens with
 var _rose := {} # plot -> [when something was last merged into the house there, whether that made a level]
 var _phased := ["", 0.0] # the phase, and when it began
@@ -740,6 +741,8 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		return
 	var hit := _tap_ui(at, true)
 	var had := taken()
+	if not _feeding.is_empty() and plot_under(at) != _feeding[1]:
+		_feeding = []
 	if menu:
 		_tap_ui(at, false)
 	elif hit.begins_with("slot:") and (shift or ctrl):
@@ -768,11 +771,15 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 		arrow.let_go(_sent(had, over))
 		return
 	carry = {}
-	if not had.is_empty() and not shift and not ctrl and not had.double:
+	var before := taken()
+	var again: bool = had.has("plot") and _aims(before, had.plot)
+	if had.has("plot") and not shift and not ctrl and (not had.double or again):
 		# A click on one that takes what was selected before.
-		var before := taken()
+		if _fed(before, had.plot) and _joins(before, had.plot) and not again:
+			_feeding = [run.slot(before.slot), had.plot]
+			return
 		var over := target(at)
-		if not before.is_empty() and over.to == "plot" and _joins(before, over.plot):
+		if not before.is_empty() and over.plot == had.plot and _joins(before, over.plot):
 			arrow.let_go(_sent(before, over))
 			return
 	if had.has("plot"):
@@ -905,6 +912,11 @@ func _fed(h: Dictionary, plot: int) -> bool:
 	return h.has("slot") and run.eats(plot, run.slot(h.slot).kind)
 
 
+## Whether a first tap has aimed `h` at whoever is on a plot, to feed him.
+func _aims(h: Dictionary, plot: int) -> bool:
+	return not _feeding.is_empty() and _feeding[1] == plot and h.has("slot") and is_same(run.slot(h.slot), _feeding[0]) and _fed(h, plot) and _joins(h, plot)
+
+
 ## Whether `h` merges with the house on a plot, or is eaten there.
 func _joins(h: Dictionary, plot: int) -> bool:
 	if not run.houses.has(plot) or plot == h.get("plot", -1):
@@ -926,7 +938,9 @@ func target(at := _mouse) -> Dictionary:
 		out.tone = out.to
 		return out
 	var i := plot_near(at)
-	if i < 0 or not drags and run.houses.has(i) and not _joins(h, i) or not drags and i == h.get("plot", -1):
+	if not drags and not _feeding.is_empty() and _aims(h, _feeding[1]) and (i < 0 or run.houses.has(i)): # the arrow stays on him
+		i = _feeding[1]
+	if i < 0 or not drags and _fed(h, i) and not _aims(h, i) or not drags and run.houses.has(i) and not _joins(h, i) or not drags and i == h.get("plot", -1):
 		return out
 	out.to = "plot"
 	out.plot = i
@@ -1039,8 +1053,31 @@ func gainers() -> Array:
 	if not held.has("slot"):
 		return []
 	var kind: String = run.slot(held.slot).kind
+	return run.houses.keys().filter(func(i: int) -> bool: return run.eats(i, kind) or i in gains())
+
+
+## What they would gain if it went where the arrow points: plot -> percent of [health, damage].
+func gains() -> Dictionary:
+	var held := taken()
 	var over := target()
-	return run.houses.keys().filter(func(i: int) -> bool: return run.eats(i, kind)) + (run.trained(kind, over.plot) if over.tone in ["free", "merge", "level"] else [])
+	if not held.has("slot") or not over.tone in ["free", "merge", "level", "eat"]:
+		return {}
+	var kind: String = run.slot(held.slot).kind
+	var out := {}
+	if over.tone == "eat":
+		var bite := int(R.entry(run.who, run.houses[over.plot].kind).feeds)
+		out[over.plot] = [bite, bite]
+	else:
+		var gives: Dictionary = R.entry(run.who, kind).get("trains", {})
+		for i: int in run.trained(kind, over.plot):
+			var times := int(R.entry(run.who, run.houses[i].kind).get("learns", 1))
+			out[i] = [int(gives.get("hp", 0)) * times, int(gives.get("dmg", 0)) * times]
+	for i: int in out.keys():
+		var h: Dictionary = run.houses[i]
+		out[i] = [mini(out[i][0], R.most_gain(h.kind) - h.get("grown", 0)), mini(out[i][1], R.most_gain(h.kind) - h.get("honed", 0))]
+		if out[i] == [0, 0]:
+			out.erase(i)
+	return out
 
 
 ## Whether the house in the hand may be let go over plot `i`.
@@ -1189,6 +1226,20 @@ func _draw_labels(base: Transform2D) -> void:
 		_draw_label(base, held, _plot(held) + _taken_to(held), over)
 
 
+## What each would gain by what is in the hand, at the top of its plot, and higher on the one a finger is on.
+func _draw_gains() -> void:
+	var more := gains()
+	for i: int in more:
+		var says := "+%d%%" % maxi(more[i][0], more[i][1])
+		var head := plot_rect(i)
+		var wide := Ui.text_w(says) + 12.0
+		var r := Rect2(Ui.snap(Vector2(head.get_center().x - wide / 2.0, head.position.y + 5.0 - (RAISED * Ui.point if Hand.finger and i == target().plot else 0.0))), Vector2(wide, Ui.CAP + 10.0))
+		ui.draw_rect(r, Ui.INK)
+		ui.draw_rect(r.grow(-Ui.P), Ui.UP)
+		Ui.text(ui, r.get_center(), says, Ui.BODY, Ui.INK)
+
+
+
 ## The label of the house on plot `i`, on the lower edge of the plot around `at`: its level, and a box for every copy the next one
 ## takes, full for those that are in it. With another in the hand over it, it is as it would be: a new box blinks, a new level
 ## lights all of it.
@@ -1256,6 +1307,7 @@ func look_at_house(at: Vector2) -> void:
 
 
 func _look_at_slot(i: int) -> void:
+	_feeding = []
 	_take([])
 	looked = {"kind": run.slot(i).kind, "level": 1, "of": run.slot(i)}
 
@@ -1375,5 +1427,6 @@ func _draw_ui() -> void:
 	hud.draw()
 	_draw_box()
 	_draw_arrow()
+	_draw_gains() # over it, as it goes across them
 	Ui.pop(ui)
 	_draw_menu()
