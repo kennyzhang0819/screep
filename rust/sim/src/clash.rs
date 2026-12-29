@@ -63,6 +63,7 @@ impl Clash {
         self.each(|s, other, land| {
             s.shake_off(other);
             let c = &mut Ctx { d, land, other };
+            s.throw_back(c);
             s.fill_buckets(c.land);
             s.wear_off();
             s.act_by_themselves(c);

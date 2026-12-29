@@ -26,6 +26,7 @@ var points := 0 # what the dead have left for the Mega Beast (`mega` of the comm
 var all_points := 0 # and will have when nobody is left
 var beast := -1 # the id of the Mega Beast once it was called, and
 var called := -1 # the tick of that
+var _new := {} # it, in the tick it came up
 var owed := {} # plot -> [the points of its house, how many units they are shared among]
 var _fell := Vector2.ZERO # the places where ours fell, added up, and
 var _falls := 0 # how many
@@ -354,7 +355,20 @@ func act() -> void:
 	for u: Dictionary in units:
 		if u.has("mega") and not _grip(u.id).is_empty():
 			_shake_off(_grip(u.id))
+	if not _new.is_empty():
+		_throw_back(_new)
+		_new = {}
 	super()
+
+
+## Whoever stands round where it came up is thrown back, the nearest the farthest.
+func _throw_back(u: Dictionary) -> void:
+	var throw: Dictionary = R.PACKS[who.pack].mega.throw
+	_fill_buckets()
+	for b: Dictionary in near(u.pos, throw.radius):
+		var d: float = b.pos.distance_to(u.pos)
+		if d < throw.radius:
+			fling(b, b.pos + (b.pos - u.pos).normalized() * (throw.far * (1.0 - d / throw.radius)))
 
 
 static func _shake_off(b: Dictionary) -> void:
@@ -432,6 +446,8 @@ func _come_up(u: Dictionary, at: Vector2) -> void:
 	u.target = -1
 	u.face = (ahead if u.has("mega") else -ahead).angle()
 	u.aim = u.face
+	if u.has("mega"):
+		_new = u
 	units.append(u)
 	_ids[u.id] = u
 	events.append({"type": "breach", "id": u.id, "kind": u.kind, "pos": at})

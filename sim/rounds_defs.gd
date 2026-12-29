@@ -48,7 +48,7 @@ const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler doe
 const BESIDE := 3.0 # tiles between two who come up together
 
 static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind, many: four at level 3 in place of three, and not as strong}
-static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, gives: times the points it leaves for a Mega Beast}, mega: who rises once the whole army is dead {kind, points: by tier, rise: seconds, time: at least so many more on the clock, looks: its bigger sprites and the points they are for}, guns: how many of an army stand at once}
+static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, gives: times the points it leaves for a Mega Beast}, mega: who rises once the whole army is dead {kind, points: by tier, rise: seconds, time: at least so many more on the clock, throw: whom it throws back as it comes {radius, far}, looks: its bigger sprites and the points they are for}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
 static var GROW := {"step": 0.0, "most": 0.0} # what a round does for a plant that is kept (`grow` of its pack): more health and damage, at most so much. Whoever has one, stolen too, has this
 static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`)

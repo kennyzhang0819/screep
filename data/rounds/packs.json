@@ -1,6 +1,6 @@
 {
 	"beasts": {"name": "Beasts", "icon": "icon_mega",
-		"trait": "Mega Beast", "rule": "When all your units are dead, a Mega Beast rises, stronger for every unit you lost.", "mega": {"kind": "mega_beast", "points": [1, 2, 3, 4, 5], "rise": 2.0, "time": 20.0, "looks": {"mega_beast_2": 30, "mega_beast_3": 75}},
+		"trait": "Mega Beast", "rule": "When all your units are dead, a Mega Beast rises, stronger for every unit you lost.", "mega": {"kind": "mega_beast", "points": [3, 4, 5, 6, 7], "rise": 2.0, "time": 20.0, "throw": {"radius": 4.0, "far": 3.0}, "looks": {"mega_beast_2": 30, "mega_beast_3": 75}},
 		"houses": {
 			"wolf": {"tier": 1, "gives": 2},
 			"quillback": {"tier": 1},

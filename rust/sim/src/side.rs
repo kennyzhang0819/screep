@@ -93,6 +93,7 @@ pub struct Side {
     pub all_points: i64,
     pub beast: Option<usize>, // it, once it was called
     pub called: i64, // the tick of that
+    new: Option<usize>, // it, in the tick it came up
     pub due: Vec<(i64, i64, i64)>, // a plot, the points of its house, how many units they are shared among
     fell: V2, // the places where ours fell, added up
     falls: i64,
@@ -165,6 +166,7 @@ impl Side {
             all_points: 0,
             beast: None,
             called: -1,
+            new: None,
             due: vec![],
             fell: ZERO,
             falls: 0,
@@ -645,6 +647,21 @@ impl Side {
         }
     }
 
+    /// Whoever stands round where it came up is thrown back, the nearest the farthest.
+    pub fn throw_back(&mut self, c: &mut Ctx) {
+        let Some(i) = self.new.take() else { return };
+        let (radius, far) = self.who.pack.mega.as_ref().unwrap().throw;
+        let at = self.all[i].pos;
+        self.fill_buckets(c.land);
+        for j in self.near(c, at, radius) {
+            let pos = self.shades[j].pos;
+            let d = pos.distance_to(at);
+            if d < radius {
+                self.fling(c, j, pos + (pos - at).normalized().mul(far * (1.0 - d / radius)));
+            }
+        }
+    }
+
     /// Sleepers wake one after another, each at his share of the army lost, or all at once when nobody else who can fight is left.
     fn rouse(&mut self, d: &Data, land: &Land, other: &Side) {
         self.rising.iter_mut().for_each(|r| r.t -= DT);
@@ -709,6 +726,9 @@ impl Side {
         (u.face, u.aim) = (face, face);
         u.there = true;
         let (id, kind) = (u.id, u.kind);
+        if u.mega {
+            self.new = Some(i);
+        }
         self.units.push(i);
         tell!(self, "breach", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at));
     }

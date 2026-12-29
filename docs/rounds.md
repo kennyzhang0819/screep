@@ -106,34 +106,48 @@ A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.jso
 
 | Pack | Commanders | What only it has |
 |---|---|---|
-| Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it |
+| Beasts | Brood Matron, Old Mole, The Stoker | The Mega Beast who rises when all are dead, and the Titan who comes before it |
 | Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
 | Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders and at most 12 guns, the War Engine that ends them, the Battle Bus, oil |
 
 All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
 
-What belongs to a pack is a key of its entry (`scent`), and which units it is for is said at their houses (`"scent": true`), so any unit can have it. `trait` is what the screen of a fight calls it; `rule` is the line about it on the page before a run, short and without a list of units, and `icon` its sign there.
+What belongs to a pack is a key of its entry (`mega`), and which units are special to it is said at their houses (`"gives": 2`). `trait` is what the screen of a fight calls it; `rule` is the line about it on the page before a run, short and without a list of units, and `icon` its sign there.
 
-### Blood Scent
+### The Mega Beast
 
-`+20% attack speed for every tenth of your units that is gone, max +100%`: Dire Wolf, Quillback, Longneck, Rhino, Devourer, Pack Alpha and Titan, who all hit hard, and only for a commander with the pack. The same wolf out of the shared shop has none. At first it was 8% up to 40, for Brute Bear and Glaive Bat among others, and worth one point of victories; now it is worth nine ([balance/2026-12-29.md](balance/2026-12-29.md)). It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
+After the Golden Retriever of Super Auto Pets. **Every unit gives points when it dies. When all of them are dead, a Mega Beast rises with 25 health and 2.5 damage for every point.** (`dmg` in the JSON is 1.923, as every unit deals 1.3 times what is written there.) It took the place of Blood Scent, by which some beasts attacked faster the more were gone (rules 16 and before).
 
-Who counts (`_count_lost`), so that nobody can make it out of nothing:
+| Tier | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Points for each copy | 3 | 4 | 5 | 6 | 7 |
 
-| | |
-|---|---|
-| Units the town sent | yes, each as one, a sleeping Titan and one past the limit too |
-| Those that burst or sting themselves to death | gone, as anybody: a swarm in front is what it is for |
-| Young, mirages, whoever is there for a while | never, neither as part of the army nor when they go |
-| Led astray by the enemy | still there; gone if he falls over there |
-| The Stoker's dead | gone while they are shells, back when they get up: the scent falls again |
-| What comes out of an egg | takes the egg's place in the army: ten wolves are ten units of it |
+Dire Wolf, Pack Alpha and Titan give double. All of it is data: `mega` of the pack in `packs.json` (who rises, the points, `rise`, `time`, `throw`, `looks`) and `gives` of a house, and the Mega Beast is a unit like any other in the pack JSON, whose numbers are for one point. It is as strong as its points by `bulk`, as a unit that stands for several is.
 
-**On the screen:** each of them turns redder with every step, a ring of blood lies under him and a drop beside his bars grows; at a new step all flare up at once. Under the army's bar are five drops that fill as units die, with what they give in numbers (`view/extras/scent.gd`, `_draw_losses` in `view/rounds_hud.gd`).
+**Points belong to copies, not to bodies.** A house of 3 copies of tier 2 gives 12, whether it sends nine bears or, past the limit of 120, fewer and stronger ones. They come in as its units die, whole ones only (`_count_points` in `sim/clash_side.gd`), so ten wolves of 6 points give one about every other wolf. The whole town's sum is known before the fight; it stands beside the commander in the shop. So the beast hangs on the town, not on how the fight went, and what one can do is build for it, and leave little of the enemy.
+
+| Who | Gives points | The Mega Beast waits for him |
+|---|---|---|
+| Units the town sent, also those that explode or are eaten | yes | yes, those who cannot attack too |
+| Titans asleep | when they die | yes: they come up first, as nobody else is left |
+| The Stoker's shells | not as long as they lie there | yes |
+| Brood Matron's second wave | when it dies | yes |
+| Eggs, and what hatches from them | what the egg would, once | yes |
+| Led astray by the enemy | not as long as he is; he is let go when nobody else is left | yes |
+| Young, mirages, whoever is there for a while | never | no |
+
+- **When:** at the end of the tick in which the last one dies (`call_beast`), so a side it is on its way to has not lost. If both armies fall in one tick, whoever has a beast to come has won; two of them rise together and fight it out.
+- **Where:** in the middle of the places where they fell. The ground shakes for 2 s, then it climbs out, throws back whoever stands within 4 tiles and stuns them with its first stomp.
+- **It is one, once.** There is no second one, nothing brings it back, and it gives no points itself.
+- **The clock:** when it is called there are at least 20 s left, so a late one can still fight. When the time is up it is no army (`army_share`), so with it alone one loses to whoever has a unit left: to stall is no plan. Between two Mega Beasts the healthier wins.
+- **In a fight** it reaches flyers (`"hits": "all"`), hits all within 1.8 tiles of its target, charges from 9 tiles away and stomps every 10 s, so that neither a crowd nor a single flyer can ignore it. Nothing stuns, roots, throws, eats or takes it (`unbowed`, a trait anybody may have).
+- **What beats it:** a good win, first of all: with a third of the army left one beats it nearly always. Then slows, long guns and single hard blows (Marksman, Cruiser, Howitzer), extra damage against armored units, and a spread line, since its splash is small for its size.
+
+**On the screen:** under the army's bar is its face, dark at first, that grows and lights up with the points, and how many there are of how many. As the last unit dies embers run together from everywhere one fell, the ground cracks, and it climbs out (`view/extras/risers.gd`). Its picture comes in three sizes, from 45 and 110 points on (`looks`). A unit's card has a square with what its house gives.
 
 ### Sleepers
 
-The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot while one builds, goes under as the fight begins, and comes up behind the enemy when half of the army is gone; every further one a tenth later. His face stands behind the five drops until he comes, broken earth lies over him, and before he comes the ground shakes and cracks for `RISE` seconds.
+The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot while one builds, goes under as the fight begins, and comes up behind the enemy when half of the army is gone; every further one a tenth later. His face stands beside that of the Mega Beast until he comes, broken earth lies over him, and before he comes the ground shakes and cracks for `RISE` seconds.
 
 - **Asleep** he is in no list anybody looks for a unit in: he cannot be hit, aimed at, healed, led astray or seen, no aura reaches him, and nobody marches at his pace.
 - **He counts** as somebody who is left, with all his health, so a side with only sleepers has not lost, and by the clock he counts as any unit that is not hurt.

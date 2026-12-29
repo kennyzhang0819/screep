@@ -369,6 +369,7 @@ pub struct Mega {
     pub points: Vec<i64>, // that a copy of each tier leaves
     pub rise: f64,
     pub time: f64, // at least so many seconds more on the clock
+    pub throw: (f64, f64), // whom it throws back as it comes: radius, far
 }
 
 /// Where a commander shops: the shared shop, or a pack.
@@ -1016,7 +1017,10 @@ fn pack_of(p: &Dict, pool: &[Pooled], kind: impl Fn(&str) -> Result<usize, Strin
         let name = m.get("kind").and_then(Value::as_str).ok_or("a Mega Beast that is nobody")?.to_string();
         let kind = kind(&name)?;
         let points: Vec<i64> = m.get("points").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_f64).map(|n| n as i64).collect();
-        out.mega = Some(Mega { name, kind, points, rise: m.must("rise")?, time: m.must("time")? });
+        let mut t = m.part("throw", "throw.")?.ok_or("mega.throw is missing")?;
+        let throw = (t.must("radius")?, t.must("far")?);
+        t.done(&[])?;
+        out.mega = Some(Mega { name, kind, points, rise: m.must("rise")?, time: m.must("time")?, throw });
         m.done(&["looks"])?;
     }
     out.guns = d.num("guns", 0.0)? as i64;

@@ -103,6 +103,7 @@ func _initialize() -> void:
 		check_faces()
 		await check_view()
 		await Plants.view(self)
+		await check_mega_view()
 		await check_quick()
 		await check_pause()
 		await check_land()
@@ -410,8 +411,16 @@ func check_mega() -> void:
 	expect(s.rising[0].pos.distance_to(mid) < 1.0, "from where they fell (%s, %s)" % [s.rising[0].pos, mid])
 	expect(him.max_hp == its.hp * s.points and is_equal_approx(s.unit_stat(him, "dmg"), its.dmg * s.points * D.ALLY_POWER), "each point is %d health and %d damage (%s)" % [its.hp, its.dmg, him.max_hp])
 	expect(not s.units.has(him) and s.army_share() == 0.0 and s.share() > 0.0 and s.lost == s.began, "it is nobody of the army")
-	for i in int(rule.rise * D.TICK_HZ) + 1:
+	var t: RefCounted = c.sides[1]
+	for i in int(rule.rise * D.TICK_HZ):
+		if i == int(rule.rise * D.TICK_HZ) - 1: # somebody beside it and somebody out of reach
+			t._set_down(t.units[0], him.pos + Vector2(0.8, 0.0))
+			t._set_down(t.units[1], him.pos + Vector2(rule.throw.radius + 1.0, 0.0))
 		c.step()
+	while not s.rising.is_empty():
+		t._set_down(t.units[0], him.pos + Vector2(0.8, 0.0))
+		c.step()
+	expect(t.units[0].pos.distance_to(him.pos) > 2.0, "whoever stands there is thrown back (%.1f)" % t.units[0].pos.distance_to(him.pos))
 	expect(s.units == [him] and c.sides[1].shades.has(him.id) and s.lost == s.began, "then it is there")
 	s._hurt_squad(him, INF)
 	c.step()
@@ -1877,13 +1886,13 @@ func by_hand(v: Node) -> void:
 		v.duel._hand_over("a test")
 
 
-## Fells the other side, and whoever of it gets up again.
-func wipe_out(v: Node) -> void:
+## Fells a side, the other if none is named, and whoever of it gets up again.
+func wipe_out(v: Node, side := 1) -> void:
 	by_hand(v)
 	for i in 10 * D.TICK_HZ:
 		if v.duel.over():
 			return
-		for u: Dictionary in v.m.rival.units:
+		for u: Dictionary in v.duel.sides[side].units:
 			u.hp = 0.0
 		v._advance()
 
@@ -2053,6 +2062,58 @@ func check_quick() -> void:
 
 
 ## Space stops a fight, and one can look round in it meanwhile.
+func check_mega_view() -> void:
+	var v := View.new()
+	v.picked = "mole"
+	root.add_child(v)
+	await frames(3)
+	v.run.houses = {12: {"kind": "wolf", "makes": "wolf", "level": 2, "parts": 1, "paid": 9}, 4: {"kind": "nurse", "makes": "nurse", "level": 1, "parts": 1, "paid": 3}}
+	v.rebuild()
+	await frames(2)
+	var who: Dictionary = v.run.who
+	var gives := R.points(who, "wolf") * 3
+	var wolf: Dictionary = v.m.units.filter(func(u: Dictionary) -> bool: return u.kind == "wolf")[0]
+	expect(v.m.all_points == gives + R.points(who, "nurse") and v.points_of(wolf) == gives, "the shop knows what a town would leave (%d)" % v.m.all_points)
+	var square: Array = v.card.squares_of(wolf).filter(func(q: Dictionary) -> bool: return q.icon == "icon_mega")
+	expect(square.size() == 1 and square[0].name == "%d points" % gives and "%d health" % D.stats("mega_beast").hp in square[0].tip and "Gives double points." in square[0].tip and "Gives double points." in v.says("wolf") and not "double" in v.says("nurse"), "and its card says so: %s" % [square])
+	v.act("r_ready")
+	by_hand(v)
+	v.opening = v.OPENED
+	var s: RefCounted = v.duel.sides[0]
+	for i in 30:
+		v._advance()
+	calm(v.duel)
+	var spark := func() -> void:
+		v._animate(1.0 / 30.0)
+		v.queue_redraw()
+		v.ui.queue_redraw()
+		await frames(1)
+	await spark.call()
+	for u: Dictionary in s.units:
+		u.hp = 0.0
+	var seen := {}
+	for i in 150:
+		v._advance()
+		if s.rising.size() > 0:
+			seen["rising"] = true
+			seen["look"] = s.rising[0].unit.look
+		if i % 6 == 0:
+			await spark.call()
+		if v.anim.clip("mega_beast", s.beast, {"face": 0.0, "time": 0.0})[0] == "roar":
+			seen["roar"] = true
+	expect(seen.has("rising") and seen.has("roar") and Rich.has(seen.look), "it climbs out and roars")
+	expect(v._unit_dims(s.units[0]) == Rich.dims(seen.look), "as big as its points make it")
+	expect(v.card.squares_of(s.units[0]).all(func(q: Dictionary) -> bool: return q.icon != "icon_mega"), "it leaves none itself")
+	s.units[0].hp = 0.0
+	for i in 60:
+		v._advance()
+		if i % 6 == 0:
+			await spark.call()
+	expect(v.duel.over() and v.duel.result == -1, "and goes down")
+	v.queue_free()
+	await frames(2)
+
+
 func check_pause() -> void:
 	var v := View.new()
 	root.add_child(v)
@@ -2469,9 +2530,7 @@ func check_view() -> void:
 	v.act("r_ready")
 	expect(v.phase == "fight" and not v.foe.is_empty(), "and meets the next")
 	by_hand(v)
-	v.duel.sides[0].units.clear()
-	v.duel.sides[0].turrets.clear()
-	v.duel.step()
+	wipe_out(v, 0)
 	v._ending = v.ENDS
 	await frames(2)
 	await tap_action(v, "r_next")
