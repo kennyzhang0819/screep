@@ -368,6 +368,10 @@ const SCUFF := [Vector2i(-2, 0), Vector2i(-4, -1), Vector2i(-5, 1)]
 
 ## The stance mark: fresh and dark as the unit plants, the cracks running out over a few frames,
 ## then settled into a faint lasting mark. `feet` and `rx` are its shadow's centre and half width.
+func holds_out(id: int) -> bool:
+	return _held.has(id)
+
+
 func draw_stance(ci: CanvasItem, id: int, feet: Vector2, rx: float) -> void:
 	if not _held.has(id):
 		return

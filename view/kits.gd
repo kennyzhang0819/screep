@@ -432,7 +432,8 @@ func tick(dt: float) -> void:
 	var seen := {}
 	for u: Dictionary in v.sim.units:
 		seen[u.id] = true
-		_unit_tick(u, dt, room)
+		if _stirs(u.kind) or u.veil > 0.0 or u.has("form") or u.has("shade") or u.has("aligned") or u.get("holding", -1) >= 0 or _flung.has(u.id): # most units have nothing of this to show
+			_unit_tick(u, dt, room)
 	for d: Dictionary in [_moded, _high]:
 		for id: int in d.keys():
 			if not seen.has(id):
@@ -447,6 +448,18 @@ func tick(dt: float) -> void:
 			v.atk.dust(p, RAY_STARS.get(tone, tone), 3, 110.0, {"life": 0.5, "lift": -60.0, "wide": 5.0})
 			if randf() < 0.5:
 				v.atk._part("curl", p, Vector2(randf_range(-20, 20), -50), 0.35, {"drag": 1.0, "g": -20.0, "rot": Rich.fx_row("curl", "fire") * 3 + randi() % 3})
+
+
+static var _stirring := {} # kind -> whether _unit_tick has anything to do for it by itself
+
+
+static func _stirs(kind: String) -> bool:
+	var got: Variant = _stirring.get(kind)
+	if got == null:
+		var s := D.stats(kind)
+		got = s.has("mode") or s.role == "beam" or s.get("passive", {}).has("warp")
+		_stirring[kind] = got
+	return got
 
 
 func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
@@ -471,7 +484,6 @@ func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
 	if not sh.is_empty() and sh.get("t", 1.0) > 0.0:
 		if randf() < 24.0 * dt * room:
 			v.atk.dust(v.px(sh.pos) + Vector2(randf_range(-6, 6), randf_range(-4, 18)), "purple", 1, 20.0, {"life": 0.5, "lift": -20.0})
-	# Most units have nothing of this to show.
 	if room <= 0.0 or not (_flung.has(u.id) or u.veil > 0.0 or u.get("aligned", 0.0) > 0.0 or s.role == "beam" or s.get("passive", {}).has("warp") or u.get("holding", -1) >= 0):
 		return
 	var c: Vector2 = v.px(v._unit_drawn(u))

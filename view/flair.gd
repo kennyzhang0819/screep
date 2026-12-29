@@ -125,11 +125,28 @@ func _part(k: String, p: Vector2, vel: Vector2, life: float, o := {}) -> void:
 
 ## A spray of dust: `n` shapes thrown from `p` along `dir` within `cone`, shrinking as they go.
 func dust(p: Vector2, col: String, n: int, speed: float, o := {}) -> void:
-	var row := Rich.fx_row("dust", col)
-	for i in ceili(n * minf(1.0, _room())):
-		var a: float = o.get("dir", 0.0) + randf_range(-0.5, 0.5) * float(o.get("cone", TAU))
-		_part("dust", p + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(o.get("wide", 3.0)), Vector2.from_angle(a) * speed * randf_range(0.25, 1.0) + Vector2(0, float(o.get("lift", 0.0))),
-			float(o.get("life", 0.45)) * randf_range(0.6, 1.2), {"s": int(o.get("s", 0)) + int(randf() < 0.4), "g": o.get("g", 0.0), "drag": o.get("drag", 3.0), "rot": row, "delay": o.get("delay", 0.0)})
+	var row := float(Rich.fx_row("dust", col))
+	var many := ceili(n * minf(1.0, _room()))
+	if many <= 0:
+		return
+	# Most particles are born here, so this is _part() written out.
+	var dir: float = o.get("dir", 0.0)
+	var cone: float = o.get("cone", TAU)
+	var wide: float = o.get("wide", 3.0)
+	var lift := Vector2(0, o.get("lift", 0.0))
+	var life: float = o.get("life", 0.45)
+	var size: int = o.get("s", 0)
+	var falls: float = o.get("g", 0.0)
+	var drag: float = o.get("drag", 3.0)
+	var delay: float = o.get("delay", 0.0)
+	for i in many:
+		var a := dir + randf_range(-0.5, 0.5) * cone
+		var q := {"k": "dust", "p": p + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * wide, "v": Vector2.from_angle(a) * speed * randf_range(0.25, 1.0) + lift, "t": 0.0,
+			"life": life * randf_range(0.6, 1.2), "s": size + int(randf() < 0.4), "g": falls, "drag": drag, "rot": row, "spin": 0.0, "delay": delay}
+		if parts.size() >= most:
+			return
+		q.seed = randi() % 997
+		parts.append(q)
 
 
 func puffs(p: Vector2, n: int, speed: float, o := {}) -> void:
@@ -882,9 +899,13 @@ func draw(ci: CanvasItem) -> void:
 	for z: Dictionary in sim.zones:
 		_zone_over(ci, z)
 	var layers: Array = [[], [], []]
+	var top: Array = layers[2]
 	for q: Dictionary in parts:
 		if q.delay <= 0.0 and view.has_point(q.p):
-			layers[LAYER.get(q.k, 2)].append(q)
+			if q.k == "dust":
+				top.append(q)
+			else:
+				layers[LAYER.get(q.k, 2)].append(q)
 	# Dust is most of what flies, so it goes straight to the canvas.
 	var specks := Rich.fx_tex("dust")
 	var cell := Rich.fx_cell("dust")

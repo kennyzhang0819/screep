@@ -2266,12 +2266,16 @@ func _draw_shadow(c: Vector2, d: Vector2, up: float) -> void:
 ## What lies under a unit on the ground: its siege plate, mode and range rings, shadow and the
 ## selection ring round its feet (a flyer's round its shadow).
 func _draw_unit_floor(u: Dictionary) -> void:
-	if not _on_screen(u) and not u.id in selected:
+	var picked: bool = u.id in selected
+	if not picked and not _on_screen(u):
+		return
+	if not picked and not u.moded and u.shift <= 0.0 and not anim.holds_out(u.id):
+		if not sim.under(u):
+			_draw_shadow(stands(u), _unit_dims(u), kits.high(u))
 		return
 	var s: Dictionary = sim.ustats(u)
 	var c := stands(u)
 	var d := _unit_dims(u)
-	var picked: bool = u.id in selected
 	if u.moded or u.shift > 0.0:
 		# Sieged: the unit sits on a turret's plate, which spreads and folds up as it changes over.
 		if not D.stats(u.kind).mode.name in NO_PLATE:

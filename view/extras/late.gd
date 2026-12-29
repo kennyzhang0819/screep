@@ -93,7 +93,9 @@ func tick(dt: float) -> void:
 		return
 	var room: float = minf(1.0, v.atk._room())
 	for u: Dictionary in v.sim.units:
-		if u.get("risen", 0) > 0 and D.stats(u.kind).passive.rise.get("rate", false) and v._on_screen(u):
+		if not _own_colour(u.kind):
+			pass
+		elif u.get("risen", 0) > 0 and D.stats(u.kind).passive.rise.get("rate", false) and v._on_screen(u):
 			# Smoke and sparks off the winch, more with every step.
 			var k := part(u)
 			var at: Vector2 = v.kits.tip(u, "drum_tip")
