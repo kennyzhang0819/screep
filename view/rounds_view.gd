@@ -28,9 +28,8 @@ const MOST := 5 # icons over one head
 const STATUS := 18.0 # board units an icon over a unit is wide
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
-const GIVES := "Gives double points."
-const MEGA := "When all your units are dead, a Mega Beast rises with {hp} health and {dmg} damage for every point they gave."
-const BY_TIER := "Each copy of a unit gives {points} points, by its tier."
+const SCENTED := "Attacks faster as your units die."
+const SCENT := "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
 const GROWING := "Grows stronger each round you keep it."
 const GROWS := "+{step%} health and damage for each round you keep it. Max +{most%}."
 const POP := 0.2 # seconds a box that was just filled is bigger
@@ -229,7 +228,7 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	var now := Engine.get_process_frames()
 	var got: Array = _told.get(u.id, [])
 	if got.is_empty() or now - got[0] >= LOOKED:
-		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not c.name in ["Grown"] and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not c.name in ["Blood Scent", "Grown"] and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
 		_told[u.id] = got
 	var names: Array = got[1]
 	if names.is_empty():
@@ -312,7 +311,7 @@ func says(kind: String) -> String:
 	if not R.HOUSES.has(kind):
 		return Words.brief(kind)
 	var mine: Dictionary = R.entry(sim.who, kind)
-	return Words.says(kind, mine.get("says", R.HOUSES[kind].says)) + (" " + GIVES if mine.has("gives") else " " + GROWING if mine.get("grows", false) else "")
+	return Words.says(kind, mine.get("says", R.HOUSES[kind].says)) + (" " + SCENTED if mine.get("scent", false) else " " + GROWING if mine.get("grows", false) else "")
 
 
 ## What his pack has of its own on the card of whoever has it, in the shop too.
@@ -320,25 +319,11 @@ func more_squares(u: Dictionary) -> Array:
 	if u.has("grown"):
 		var turns: Dictionary = R.entry(sim.who, u.kind).get("turns", {})
 		return [{"icon": "icon_grows", "name": "Grows", "tip": Words.fill(GROWS, R.GROW) + (" Becomes a %s after %d." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")}]
-	var points := points_of(u)
-	if points == 0:
-		return []
-	return [{"icon": "icon_mega", "name": "%d point%s" % [points, "" if points == 1 else "s"], "tip": mega_says(sim.who) + ("\n" + GIVES if R.entry(sim.who, u.kind).has("gives") else "")}]
+	return [{"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)}] if sim.keen(u) else []
 
 
-## The points the house of a unit leaves for the Mega Beast, 0 for whoever leaves none.
-func points_of(u: Dictionary) -> int:
-	if u.has("expires") or u.has("mega") or not R.HOUSES.has(u.kind):
-		return 0
-	return sim.owed[u.plot][0] if u.has("plot") and sim.owed.has(u.plot) else R.points(sim.who, u.kind)
-
-
-## What the Mega Beast of a commander's pack is, and what a unit gives it.
-func mega_says(who: Dictionary) -> String:
-	var rule: Dictionary = R.PACKS[who.pack].mega
-	var its := D.stats(rule.kind)
-	var tiers: Array = rule.points.map(func(n: float) -> String: return str(int(n)))
-	return Words.fill(MEGA, {"hp": its.hp, "dmg": its.dmg * D.ALLY_POWER}) + "\n" + Words.fill(BY_TIER, {"points": ", ".join(tiers.slice(0, -1)) + " or " + tiers[-1]})
+func scented(u: Dictionary) -> float:
+	return sim.scented() if sim.keen(u) else 0.0
 
 
 ## How many of them the house sends, those of another level not among them, and how far they have grown, before the other numbers.

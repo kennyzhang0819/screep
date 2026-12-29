@@ -89,14 +89,7 @@ pub struct Side {
     pub lost: i64,  // how many of them are gone
     pub woken: i64,
     pub tier: i64,
-    pub points: i64, // what the dead have left for the Mega Beast
-    pub all_points: i64,
-    pub beast: Option<usize>, // it, once it was called
-    pub called: i64, // the tick of that
-    new: Option<usize>, // it, in the tick it came up
-    pub due: Vec<(i64, i64, i64)>, // a plot, the points of its house, how many units they are shared among
-    pub fell: V2, // the places where ours fell, added up
-    pub falls: i64,
+    pub scent: i64, // steps of Blood Scent
     pub embers: Option<Vec<(i64, f64, i64)>>, // whom Ember Poppies have marked: his id, how much farther he is reached, and the tick
     pub root: Option<usize>, // the first Heartwood
     pub feeders: Vec<V2>, // where they all stand
@@ -164,14 +157,7 @@ impl Side {
             began: 0,
             lost: 0,
             woken: 0,
-            points: 0,
-            all_points: 0,
-            beast: None,
-            called: -1,
-            new: None,
-            due: vec![],
-            fell: ZERO,
-            falls: 0,
+            scent: 0,
             embers: None,
             root: None,
             feeders: vec![],
@@ -347,7 +333,6 @@ impl Side {
             size: 1.0,
             tough: 0.0,
             eaten: false,
-            mega: false,
             murk: 0.0,
             murk_until: -1,
             drain: 0.0,
@@ -426,14 +411,6 @@ impl Side {
             self.send(d, land, town, against, plot, (level, want, many[k]), (on(0..k), on(0..groups.len())));
         }
         self.began = self.units.iter().map(|&i| 1 + self.all[i].cargo.len() as i64).sum();
-        for h in &town.houses {
-            let n = self.points_of(d, &h.kind) * self.who.copies(h.level, h.parts);
-            if n > 0 {
-                let here = self.units.iter().chain(self.units.iter().flat_map(|&i| &self.all[i].cargo)).filter(|&&i| self.all[i].plot == h.plot as i64).count() + self.husks.iter().filter(|k| k.plot == h.plot as i64).count();
-                self.due.push((h.plot as i64, n, here as i64));
-                self.all_points += n;
-            }
-        }
         self.tier = town.tier;
         let ahead = self.ahead.x as f64;
         let front = self.units.iter().fold(-INF, |x, &i| maxf(x, self.all[i].pos.x as f64 * ahead));
@@ -497,7 +474,7 @@ impl Side {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
             if let Some((t, _)) = wave.filter(|_| j >= before + now) {
-                self.husks.push(Husk { kind: h.makes, pos: to, face: self.ahead.x as f64, rank: level, bulk, grown: h.grown, t, time: t, wave: true, plot: i as i64 });
+                self.husks.push(Husk { kind: h.makes, pos: to, face: self.ahead.x as f64, rank: level, bulk, grown: h.grown, t, time: t, wave: true });
                 self.sent += 1;
                 continue;
             }
@@ -571,7 +548,7 @@ impl Side {
         self.fights(d, i) || d.kinds[self.all[i].kind].egg.is_some()
     }
 
-    // --- those who sleep below the land, and the Mega Beast ---
+    // --- those who sleep below the land, and Blood Scent ---
 
     pub fn open_tick(&mut self, d: &Data, land: &Land, other: &Side) {
         self.tick += 1;
@@ -582,16 +559,7 @@ impl Side {
             self.lie_down(d);
         }
         self.count_lost();
-        self.count_points();
         self.rouse(d, land, other);
-        if self.husks.is_empty() && self.routed(d) {
-            for n in 0..self.turrets.len() {
-                let t = &mut self.all[self.turrets[n]];
-                if t.owner != NONE {
-                    t.life = 0.0;
-                }
-            }
-        }
     }
 
     fn lie_down(&mut self, d: &Data) {
@@ -608,78 +576,29 @@ impl Side {
         self.units.retain(|i| !asleep.contains(i));
     }
 
-    /// R.points: what a copy of a house leaves for the Mega Beast.
-    fn points_of(&self, d: &Data, house: &str) -> i64 {
-        let pack = &self.who.pack;
-        let (Some(mega), Ok(at)) = (&pack.mega, d.house_index(house)) else { return 0 };
-        let tier = pack.tier(at).unwrap_or(d.tiers[at]);
-        mega.points[tier as usize - 1] * pack.gives.get(house).copied().unwrap_or(1)
-    }
-
-    /// Who is there only for a while never counts, nor does the Mega Beast; whoever is led astray or sleeps is not gone.
+    /// Who is there only for a while never counts; whoever is led astray or sleeps is not gone.
     fn count_lost(&mut self) {
-        self.lost = (self.began - self.here().count() as i64).max(0);
+        let there = |&i: &usize| (self.all[i].hp > 0.0 && self.all[i].expires.is_none()) as usize + self.all[i].cargo.len();
+        let here = self.units.iter().chain(&self.taken).chain(&self.asleep).map(there).sum::<usize>() + self.rising.len();
+        self.lost = (self.began - here as i64).max(0);
+        let Some((rate, most)) = self.who.pack.scent.filter(|_| self.began > 0) else { return };
+        let step = (self.lost * 10 / self.began).min((most / rate).round() as i64);
+        if step > self.scent {
+            tell!(self, "scent", "step" => Val::Id(step));
+        }
+        self.scent = step;
     }
 
-    /// Those of the army who are left.
-    fn here(&self) -> impl Iterator<Item = &Body> + '_ {
-        let all = self.units.iter().chain(&self.taken).chain(&self.asleep).copied().chain(self.rising.iter().map(|r| r.body)).map(|i| &self.all[i]);
-        all.flat_map(|u| (u.hp > 0.0 && u.expires.is_none() && !u.mega).then_some(u).into_iter().chain(u.cargo.iter().map(|&p| &self.all[p])))
-    }
-
-    /// What the dead have left, whole points only. Shells about to get up are not dead.
-    fn count_points(&mut self) {
-        if self.due.is_empty() {
+    /// What Blood Scent does for those it is for, on top of the auras.
+    pub fn smell(&mut self) {
+        if self.scent <= 0 {
             return;
         }
-        let mut here = vec![0; self.due.len()];
-        for plot in self.here().map(|u| u.plot).chain(self.husks.iter().map(|h| h.plot)) {
-            if let Some(n) = self.due.iter().position(|due| due.0 == plot) {
-                here[n] += 1;
-            }
-        }
-        self.points = self.due.iter().zip(here).map(|(due, n)| due.1 * (due.2 - n).max(0) / due.2).sum();
-    }
-
-    /// Once nobody of the army is left and nobody is to come any more, a Mega Beast rises where they fell.
-    pub fn call_beast(&mut self, d: &Data, land: &Land) {
-        if self.beast.is_some() || self.due.is_empty() || !self.husks.is_empty() || self.here().next().is_some() {
-            return;
-        }
-        self.count_points();
-        let (kind, rise) = self.who.pack.mega.as_ref().map(|m| (m.kind, m.rise)).unwrap();
-        let at = land.room_point(if self.falls > 0 { self.fell.div(self.falls as f64) } else { v2(land.w as f64 / 2.0, land.h as f64 / 2.0) });
-        let i = self.add_unit(d, land, kind, at, 1, self.points as f64);
-        self.units.pop();
-        let u = &mut self.all[i];
-        (u.there, u.mega, u.gone) = (false, true, true);
-        let id = u.id;
-        self.beast = Some(i);
-        self.called = self.tick;
-        self.rising.push(Riser { body: i, pos: at, t: rise, time: rise });
-        tell!(self, "gather", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "time" => Val::Num(rise), "points" => Val::Id(self.points));
-    }
-
-    /// Nothing holds the Mega Beast.
-    pub fn shake_off(&self, other: &mut Side) {
-        let Some(b) = self.beast.filter(|&i| self.all[i].there).and_then(|i| other.shades.get_mut(i)).filter(|b| b.exists) else { return };
-        (b.stun, b.taunt_t) = (0.0, 0.0);
-        for t in [&mut b.lift, &mut b.pin, &mut b.stasis, &mut b.jam, &mut b.fear, &mut b.doze].into_iter().flatten() {
-            *t = 0.0;
-        }
-    }
-
-    /// Whoever stands round where it came up is thrown back, the nearest the farthest.
-    pub fn throw_back(&mut self, c: &mut Ctx) {
-        let Some(i) = self.new.take() else { return };
-        let (radius, far) = self.who.pack.mega.as_ref().unwrap().throw;
-        let at = self.all[i].pos;
-        self.fill_buckets(c.land);
-        for j in self.near(c, at, radius) {
-            let pos = self.shades[j].pos;
-            let d = pos.distance_to(at);
-            if d < radius {
-                self.fling(c, j, pos + (pos - at).normalized().mul(far * (1.0 - d / radius)));
+        let more = self.scent as f64 * self.who.pack.scent.map_or(0.0, |s| s.0);
+        for &i in &self.units {
+            let u = &mut self.all[i];
+            if u.expires.is_none() && self.who.pack.keen.contains(&u.kind) {
+                u.aura_rate += more;
             }
         }
     }
@@ -689,7 +608,7 @@ impl Side {
         self.rising.iter_mut().for_each(|r| r.t -= DT);
         while self.rising.first().is_some_and(|r| r.t <= 0.0) {
             let r = self.rising.remove(0);
-            self.come_up(other, r.body, r.pos);
+            self.come_up(r.body, r.pos);
         }
         if self.asleep.is_empty() {
             return;
@@ -716,7 +635,7 @@ impl Side {
         let i = self.asleep.remove(0);
         let at = self.behind_them(d, land, other, self.rising.len() as i64);
         self.woken += 1;
-        self.rising.push(Riser { body: i, pos: at, t: self.r.RISE, time: self.r.RISE });
+        self.rising.push(Riser { body: i, pos: at, t: self.r.RISE });
         let (id, kind, time) = (self.all[i].id, self.all[i].kind, self.r.RISE);
         tell!(self, "stir", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "time" => Val::Num(time));
     }
@@ -739,20 +658,8 @@ impl Side {
         land.room_point(v2(to.clamp(1.5, land.w as f64 - 1.5), (y / n as f64 + off).clamp(1.5, land.h as f64 - 1.5)))
     }
 
-    /// To which side of a place most of the enemy is, as an angle.
-    fn most_of_them(&self, other: &Side, at: V2) -> f64 {
-        let x = other.units.iter().fold(0.0, |x, &j| x + (other.all[j].pos.x as f64 - at.x as f64));
-        if x == 0.0 {
-            self.ahead.angle()
-        } else if x > 0.0 {
-            0.0
-        } else {
-            std::f64::consts::PI
-        }
-    }
-
-    fn come_up(&mut self, other: &Side, i: usize, at: V2) {
-        let face = if self.all[i].mega { self.most_of_them(other, at) } else { (-self.ahead).angle() };
+    fn come_up(&mut self, i: usize, at: V2) {
+        let face = (-self.ahead).angle();
         let u = &mut self.all[i];
         (u.pos, u.was, u.last, u.trod, u.mark) = (at, at, at, at, at);
         u.stand(at);
@@ -760,9 +667,6 @@ impl Side {
         (u.face, u.aim) = (face, face);
         u.there = true;
         let (id, kind) = (u.id, u.kind);
-        if u.mega {
-            self.new = Some(i);
-        }
         self.units.push(i);
         tell!(self, "breach", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at));
     }
@@ -1054,7 +958,7 @@ impl Side {
 
     /// Throws one of theirs to `to`, or as near as there is floor on the way.
     pub fn fling(&mut self, c: &Ctx, j: usize, to: V2) {
-        if !c.other.all[j].unit || c.d.kinds[self.shades[j].kind].unbowed {
+        if !c.other.all[j].unit {
             return;
         }
         let from = self.shades[j].pos;
@@ -1405,10 +1309,6 @@ impl Side {
 
     pub fn reap(&mut self, d: &Data, land: &Land) {
         let down: Vec<usize> = self.units.iter().copied().filter(|&i| self.all[i].hp <= 0.0).collect();
-        for &i in down.iter().filter(|&&i| self.all[i].expires.is_none()) {
-            self.fell += self.all[i].pos;
-            self.falls += 1;
-        }
         for b in &mut self.shades {
             b.known = false;
         }
@@ -1472,7 +1372,7 @@ impl Side {
         if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || u.eaten || e.light.is_some_and(|l| l != k.light) {
             return;
         }
-        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time, time: e.time, wave: false, plot: u.plot });
+        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time, time: e.time, wave: false });
     }
 
     /// What is left of one of ours is taken up by those near who sew.
@@ -1531,7 +1431,7 @@ impl Side {
     /// The same of the units it came with only: what the clock goes by.
     pub fn army_share(&self) -> f64 {
         if self.whole > 0.0 {
-            self.left().fold(0.0, |sum, x| sum + if x.unit && x.expires.is_none() && !x.mega { x.hp } else { 0.0 }) / self.whole
+            self.left().fold(0.0, |sum, x| sum + if x.unit && x.expires.is_none() { x.hp } else { 0.0 }) / self.whole
         } else {
             0.0
         }

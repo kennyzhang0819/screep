@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [start|brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [mega=SECONDS since a Mega Beast was called, in place of t] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## godot --path . -s tools/rounds_shot.gd -- out.png [start|brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## `start` is the page of Start and `brief` that of Freeplay; `offer=ID,ID,ID` are the three on offer, `mode=start` the mode of the run.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
@@ -80,8 +80,8 @@ func _initialize() -> void:
 		v._go()
 		v.opening = float(opts.get("open", "9"))
 		v._glide()
-		for i in int(float(opts.get("t", "20")) * 30) if not opts.has("mega") else 9999:
-			if v.duel.over() or opts.has("mega") and v.duel.sides.any(func(s: RefCounted) -> bool: return s.called != -1 and s.tick >= s.called + int(float(opts.mega) * 30)):
+		for i in int(float(opts.get("t", "20")) * 30):
+			if v.duel.over():
 				break
 			v._advance()
 			v._animate(1.0 / 30.0)

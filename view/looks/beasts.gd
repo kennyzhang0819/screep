@@ -40,6 +40,5 @@ const LOOK := {
 	"nurse": {"sheet": S, "shot": "needle", "dust": "gold", "star": "gold"},
 	"bloom_nurse": {"sheet": S, "shot": "needle", "dust": "pink", "star": "pink"},
 	"swift_nurse": {"sheet": S, "shot": "needle", "dust": "red", "star": "red"},
-	"mega_beast": {"cut": [C, "claw_big"], "stomp": 1.8, "big": true, "star": "fire", "dust": "fire"},
 	"titan": {"stomp": 1.6, "fists": true, "big": true, "star": "fire", "dust": "stone"},
 }

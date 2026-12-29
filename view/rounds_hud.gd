@@ -136,12 +136,6 @@ func _draw_shop(shop: Rect2) -> void:
 	var who := Rect2(shop.position + Vector2(12, 9), Vector2(BUST_W, BUST_W))
 	_portrait(who, run.who)
 	_note(who, run.who.name, Words.fill(run.who.rule, run.who))
-	if v.m.all_points > 0:
-		var box := Rect2(who.end.x + 5, who.position.y + 2, 30, 30)
-		Ui.slot(v.ui, box, Ui.INK, LIFE.darkened(0.7))
-		face(v.ui, "mega_face", box.grow(-Ui.P))
-		Ui.text(v.ui, Vector2(box.get_center().x, box.end.y + 12), str(v.m.all_points), Ui.BODY, LIFE.lightened(0.4))
-		_note(box.grow_individual(0, 0, 0, 20), "Mega Beast: %d points" % v.m.all_points, v.mega_says(run.who))
 	Ui.text(v.ui, Vector2(shop.end.x - 16, who.get_center().y), "%d%s" % [run.copper, Ui.COPPER], 2.0, DAY, HORIZONTAL_ALIGNMENT_RIGHT)
 	var n: int = run.shop.size() + run.gifts.size()
 	for i in n:
@@ -331,23 +325,23 @@ func _draw_fight() -> void:
 	if v.leaving() > 0.0: # the shop slides away as the camera leaves
 		_shelf(shop_rect())
 		_draw_shop(shop_rect())
-	_draw_calling(c + Vector2(0, 124))
 	_draw_opening(c.x)
 
 
-const POP := 0.35 # seconds the number jumps when points come in
-const SLEEPER := 32.0 # HUD units the faces of those to come are wide
-const LURKS := 46.0 # the same for a Mega Beast that has all its points
-var _points := {} # seat -> [the points shown, when the last came in]
+const DROP := ["..r..", "..r..", ".rrr.", ".rrr.", "rrrrr", "rwrrr", "rrrrr", ".rrr."] # one of the steps, in HUD pixels
+const POP := 0.5 # seconds a new step jumps
+const SLEEPER := 32.0 # HUD units their faces are wide
+var _steps := {} # seat -> [the step shown, when it came]
 
 
-## Who is still to come for a side: its Mega Beast, whose face grows with the points of the dead, and the sleepers, who wake one after
-## another. From `at` on in the direction `way`, `at` in the middle of the row.
+## How far Blood Scent is, for a side that has anybody it is for: a drop for every step, that fills as its units die, how much it gives,
+## and the sleepers, who wake one after another. From `at` on in the direction `way`, `at` in the middle of the row.
 func _draw_losses(s, at: Vector2, way: float) -> void:
 	var ui: Node2D = v.ui
-	if s.all_points > 0:
-		at.x += way * _draw_points(s, at, way)
-	var sleepers: Array = s.asleep + s.rising.map(func(r: Dictionary) -> Dictionary: return r.unit).filter(func(u: Dictionary) -> bool: return not u.has("mega"))
+	var scented: bool = s.town.houses.any(func(h: Dictionary) -> bool: return R.entry(s.who, h.kind).get("scent", false))
+	if scented:
+		at.x += way * _draw_scent(s, at, way)
+	var sleepers: Array = s.asleep + s.rising.map(func(r: Dictionary) -> Dictionary: return r.unit)
 	for i in sleepers.size():
 		var box := Rect2(at.x if way > 0.0 else at.x - SLEEPER, at.y - SLEEPER / 2.0, SLEEPER, SLEEPER)
 		var up: bool = i >= s.asleep.size()
@@ -358,37 +352,37 @@ func _draw_losses(s, at: Vector2, way: float) -> void:
 
 
 ## Returns how wide it is.
-func _draw_points(s, at: Vector2, way: float) -> float:
+func _draw_scent(s, at: Vector2, way: float) -> float:
 	var ui: Node2D = v.ui
-	var shown: Array = _points.get(s.seat, [0, -INF])
-	if shown[0] != s.points:
-		shown = [s.points, v._time if s.points > shown[0] else -INF]
-		_points[s.seat] = shown
+	var shown: Array = _steps.get(s.seat, [0, -INF])
+	if shown[0] != s.scent:
+		shown = [s.scent, v._time if s.scent > shown[0] else -INF]
+		_steps[s.seat] = shown
 	var pop := clampf(1.0 - (v._time - shown[1]) / POP, 0.0, 1.0)
-	var part: float = float(s.points) / s.all_points
-	var called: bool = s.beast != -1
-	var gone: bool = called and s.rising.is_empty() and s._unit(s.beast).is_empty()
-	var wide := lerpf(SLEEPER * 0.8, LURKS, part) + pop * 4.0
-	var box := Rect2(at.x if way > 0.0 else at.x - wide, at.y - SLEEPER / 2.0, wide, wide)
-	Ui.slot(ui, box, DAY if not s.rising.is_empty() and called and fmod(v._time, 0.3) < 0.15 else Ui.INK, LIFE.darkened(0.8).lerp(LIFE.darkened(0.45), part))
-	face(ui, "mega_face", box.grow(-Ui.P), Color(0.3, 0.25, 0.28) if gone else Color.WHITE if called else Color(0.4, 0.34, 0.4).lerp(Color(0.95, 0.9, 0.9), part))
-	var said := "%d/%d" % [s.points, s.all_points]
-	Ui.float_text(ui, Vector2(at.x + way * (wide + 7.0), at.y + 2.0 - pop * 4.0), said, Ui.BODY, LIFE.lightened(0.35 + 0.5 * pop) if s.points > 0 else Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT if way > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT)
-	var long := wide + 14.0 + Ui.text_w(said)
-	_note(Rect2(at.x if way > 0.0 else at.x - long, at.y - SLEEPER / 2.0, long, wide), "Mega Beast: %d of %d points" % [s.points, s.all_points], v.mega_says(s.who))
-	return long + 4.0
-
-
-## Says that a Mega Beast is on its way, in the colour of its side, for as long as it takes.
-func _draw_calling(at: Vector2) -> void:
-	var said := 0
-	for s: RefCounted in [v.m, v.m.rival]:
-		for r: Dictionary in s.rising:
-			if r.unit.has("mega"):
-				var k: float = 1.0 - r.t / r.time
-				var col: Color = (v.SELECT if s == v.m else v.THEIRS).lightened(0.35)
-				Ui.float_text(v.ui, at + Vector2(sin(v._time * 60.0) * 2.0 * k, said * 40.0), "Mega Beast!", 2.0, Color(col, minf(1.0, k * 8.0)))
-				said += 1
+	var rule: Dictionary = R.PACKS[s.who.pack].scent
+	var p := Ui.P
+	var drop := Vector2(DROP[0].length(), DROP.size()) * p
+	var n := roundi(rule.most / rule.rate)
+	for i in n:
+		var full := clampf(s.lost * 10.0 / maxi(1, s.began) - i, 0.0, 1.0)
+		var from := Vector2(at.x + i * (drop.x + 6.0) if way > 0.0 else at.x - drop.x - i * (drop.x + 6.0), at.y - drop.y / 2.0 - (pop * 3 * p if i == s.scent - 1 else 0.0))
+		for rim: bool in [true, false]:
+			for y in DROP.size():
+				for k in DROP[y].length():
+					if DROP[y][k] == ".":
+						continue
+					var r := Rect2(from + Vector2(k, y) * p, Vector2(p, p))
+					var col := Ui.TRACK
+					if rim:
+						col = Ui.INK
+					elif full > 0.0 and y >= roundi((1.0 - full) * (DROP.size() - 1)):
+						col = LIFE.darkened(0.45) if i >= s.scent else LIFE.lightened(0.6 if DROP[y][k] == "w" else 0.6 * pop)
+					ui.draw_rect(Ui.snapped_rect(r.grow(p) if rim else r), col)
+	var x := n * (drop.x + 6.0) + 2.0
+	if s.scent > 0:
+		Ui.float_text(ui, Vector2(at.x + way * x, at.y + 1.0), "+%d%%" % roundi(s.scented() * 100.0), Ui.BODY, LIFE.lightened(0.35 + 0.5 * pop), HORIZONTAL_ALIGNMENT_LEFT if way > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT)
+	_note(Rect2(at.x if way > 0.0 else at.x - x - 44.0, at.y - drop.y / 2.0, x + 44.0, drop.y), R.PACKS[s.who.pack].trait, "%d of %d units are gone. %s" % [s.lost, s.began, Words.fill(v.SCENT, rule)])
+	return x + 50.0
 
 
 ## Ready... and FIGHT!, which is still fading while they march.

@@ -10,8 +10,6 @@ const VEER_SEES := 5.0 # tiles ahead a walker looks for allies who stand in its 
 const VEER_STEP := 0.5 # radians between two ways it tries
 const VEER_STEPS := 4 # of them to either side
 const VEER_LOOKS := 16 # ticks between two looks
-const HOLDS := ["lift", "pin", "stasis", "jam", "fear", "doze"] # on a stand-in, besides a stun, what holds its body
-const SEIZES := ["lift", "abduct", "dominate", "devour", "leash", "jam"] # abilities nobody `unbowed` can be the target of
 
 var town := {} # as sim/rounds.gd hands it out
 var marching := true # straight ahead and in step, so that the formation holds, until the first of them has somebody to fight or is at the middle
@@ -22,14 +20,7 @@ var lost := 0 # how many of them are gone now; whoever gets up again is not
 var asleep: Array = [] # units of ours that lie below the land (`wakes`), who are nobody's to hurt, heal or count on yet
 var rising: Array = [] # those on their way up, {unit, pos, t, time}
 var woken := 0 # sleepers that have come up, or are about to
-var points := 0 # what the dead have left for the Mega Beast (`mega` of the commander's pack)
-var all_points := 0 # and will have when nobody is left
-var beast := -1 # the id of the Mega Beast once it was called, and
-var called := -1 # the tick of that
-var _new := {} # it, in the tick it came up
-var owed := {} # plot -> [the points of its house, how many units they are shared among]
-var _fell := Vector2.ZERO # the places where ours fell, added up, and
-var _falls := 0 # how many
+var scent := 0 # steps of Blood Scent, a tenth of the army each (`scent` of the commander's pack)
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := -1 # and how many steps he has grown, -1 for whoever does not grow
 
@@ -72,14 +63,6 @@ func settle_in() -> void:
 		_send(plots, i, groups[k][1], groups[k][2], many[k], there.get(i, 0), all[i])
 		there[i] = there.get(i, 0) + many[k]
 	began = units.size() + _aboard(units).size()
-	for i: int in order:
-		var n := R.points(who, plots[i].kind) * R.copies(who, int(plots[i].level), int(plots[i].get("parts", 1)))
-		if n > 0:
-			owed[i] = [n, 0]
-			all_points += n
-	for x: Dictionary in units + _aboard(units) + husks:
-		if owed.has(x.get("plot", -1)):
-			owed[x.plot][1] += 1
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
 		whole += _aboard([u]).reduce(func(sum: float, p: Dictionary) -> float: return sum + p.max_hp, u.max_hp)
@@ -120,7 +103,7 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 		var off := Vector2.from_angle(k * 2.4) * apart * sqrt(k)
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
 		if k >= before + now:
-			husks.append({"kind": h.makes, "pos": to, "face": ahead.x, "rank": level, "bulk": _bulk, "t": float(who.brood.after), "time": float(who.brood.after), "wave": true, "plot": i})
+			husks.append({"kind": h.makes, "pos": to, "face": ahead.x, "rank": level, "bulk": _bulk, "t": float(who.brood.after), "time": float(who.brood.after), "wave": true})
 			if _grown >= 0:
 				husks[-1]["grown"] = _grown
 			sent += 1
@@ -269,24 +252,17 @@ func hatch_out(u: Dictionary) -> void:
 				y[k] = u[k].duplicate() if u[k] is Dictionary else u[k]
 	if not u.has("expires"):
 		began += n - 1
-		if owed.has(u.get("plot", -1)):
-			owed[u.plot][1] += n - 1
 	events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos, "born": kind})
 
 
-# --- those who sleep below the land (`wakes`), and the Mega Beast ---
+# --- those who sleep below the land (`wakes`), and Blood Scent ---
 
 func open_tick() -> void:
 	super()
 	if tick == 1:
 		_lie_down()
 	_count_lost()
-	_count_points()
 	_rouse()
-	if husks.is_empty() and routed(): # what was set up falls in once nobody who can fight is left, or healers behind their posts would hold a fight up
-		for t: Dictionary in turrets:
-			if t.has("owner"):
-				t.life = 0.0
 
 
 ## Whether a unit has a weapon, or will: an egg has.
@@ -309,98 +285,38 @@ func _lie_down() -> void:
 		units = units.filter(func(u: Dictionary) -> bool: return not _sleeps(u))
 
 
-## Who is there only for a while never counts, neither as one of the army nor for one of it, nor does the Mega Beast. Whoever is led
-## astray or sleeps is not gone.
+## Who is there only for a while never counts, neither as one of the army nor for one of it. Whoever is led astray or sleeps is not gone.
 func _count_lost() -> void:
-	lost = maxi(0, began - _here().size())
-
-
-## Those of the army who are left.
-func _here() -> Array:
-	var all := units + taken + _below()
-	return all.filter(func(u: Dictionary) -> bool: return u.hp > 0.0 and not u.has("expires") and not u.has("mega")) + _aboard(all)
-
-
-## What the dead have left. The points of a house are shared among all it sent, whole ones only, so it is the same how many they are.
-## Shells about to get up are not dead.
-func _count_points() -> void:
-	if owed.is_empty():
+	var here := rising.size()
+	for list: Array in [units, taken, asleep]:
+		for u: Dictionary in list:
+			here += int(u.hp > 0.0 and not u.has("expires")) + u.cargo.size()
+	lost = maxi(0, began - here)
+	var rule: Dictionary = R.PACKS[who.pack].get("scent", {}) if who.has("pack") else {}
+	if rule.is_empty() or began == 0:
 		return
-	var here := {}
-	for x: Dictionary in _here() + husks:
-		here[x.get("plot", -1)] = here.get(x.get("plot", -1), 0) + 1
-	points = 0
-	for i: int in owed:
-		var due: Array = owed[i]
-		points += due[0] * maxi(0, due[1] - here.get(i, 0)) / due[1]
+	var step := mini(lost * 10 / began, roundi(rule.most / rule.rate))
+	if step > scent:
+		events.append({"type": "scent", "step": step})
+	scent = step
 
 
-## Once nobody of the army is left and nobody is to come any more, a Mega Beast rises where they fell, as strong as their points are
-## many. It is asked for at the end of a tick, so that a side it is on its way to has not lost.
-func call_beast() -> void:
-	if beast != -1 or owed.is_empty() or not husks.is_empty() or not _here().is_empty():
-		return
-	_count_points()
-	var rule: Dictionary = R.PACKS[who.pack].mega
-	var at := room_point(0, _fell / float(_falls) if _falls > 0 else Vector2(size) / 2.0)
-	_bulk = points
-	var u := _add_unit(rule.kind, at, 1)
-	_bulk = 1.0
-	units.pop_back()
-	_ids.erase(u.id)
-	u.mega = true
-	u.look = R.mega_look(rule, points)
-	u.gone = true
-	beast = u.id
-	called = tick
-	rising.append({"unit": u, "pos": at, "t": float(rule.rise), "time": float(rule.rise)})
-	events.append({"type": "gather", "id": u.id, "kind": u.kind, "pos": at, "time": float(rule.rise), "points": points})
+## Whether Blood Scent is for this one.
+func keen(u: Dictionary) -> bool:
+	return not u.has("expires") and R.entry(who, u.kind).get("scent", false)
 
 
-func _reap() -> void:
-	for u: Dictionary in units:
-		if u.hp <= 0.0 and not u.has("expires"):
-			_fell += u.pos
-			_falls += 1
+## How much faster those attack now.
+func scented() -> float:
+	return scent * R.PACKS[who.pack].scent.rate if scent > 0 else 0.0
+
+
+func _passives() -> void:
 	super()
-
-
-## Nothing holds the Mega Beast.
-func act() -> void:
-	for u: Dictionary in units:
-		if u.has("mega") and not _grip(u.id).is_empty():
-			_shake_off(_grip(u.id))
-	if not _new.is_empty():
-		_throw_back(_new)
-		_new = {}
-	super()
-
-
-## Whoever stands round where it came up is thrown back, the nearest the farthest.
-func _throw_back(u: Dictionary) -> void:
-	var throw: Dictionary = R.PACKS[who.pack].mega.throw
-	_fill_buckets()
-	for b: Dictionary in near(u.pos, throw.radius):
-		var d: float = b.pos.distance_to(u.pos)
-		if d < throw.radius:
-			fling(b, b.pos + (b.pos - u.pos).normalized() * (throw.far * (1.0 - d / throw.radius)))
-
-
-static func _shake_off(b: Dictionary) -> void:
-	b.stun = 0.0
-	b.taunt_t = 0.0
-	for k: String in HOLDS:
-		if b.has(k):
-			b[k] = 0.0
-
-
-func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
-	return not (a.name in SEIZES and unbowed(x.kind)) and super(u, a, x)
-
-
-func fling(b: Dictionary, to: Vector2) -> void:
-	if not unbowed(b.kind):
-		super(b, to)
+	if scent > 0:
+		for u: Dictionary in units:
+			if keen(u):
+				u.aura_rate += scented()
 
 
 ## Sleepers wake one after another, each at his share of the army lost, or all at once when nobody else who can fight is left.
@@ -459,21 +375,11 @@ func _come_up(u: Dictionary, at: Vector2) -> void:
 	u.mark = at
 	u.order = _rest(at)
 	u.target = -1
-	u.face = most_of_them(at) if u.has("mega") else (-ahead).angle()
+	u.face = (-ahead).angle()
 	u.aim = u.face
-	if u.has("mega"):
-		_new = u
 	units.append(u)
 	_ids[u.id] = u
 	events.append({"type": "breach", "id": u.id, "kind": u.kind, "pos": at})
-
-
-## To which side of a place most of the enemy is, as an angle.
-func most_of_them(at: Vector2) -> float:
-	var x := 0.0
-	for v: Dictionary in rival.units:
-		x += v.pos.x - at.x
-	return ahead.angle() if x == 0.0 else 0.0 if x > 0.0 else PI
 
 
 func unit_stat(u: Dictionary, key: String) -> float:
@@ -709,9 +615,9 @@ func share() -> float:
 	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + x.hp, 0.0) / whole if whole > 0.0 else 0.0
 
 
-## The same of the units it came with only: what the clock goes by. A Mega Beast is none.
+## The same of the units it came with only: what the clock goes by.
 func army_share() -> float:
-	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + (x.hp if x.has("rank") and not x.has("expires") and not x.has("mega") else 0.0), 0.0) / whole if whole > 0.0 else 0.0
+	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + (x.hp if x.has("rank") and not x.has("expires") else 0.0), 0.0) / whole if whole > 0.0 else 0.0
 
 
 func _all() -> Array:

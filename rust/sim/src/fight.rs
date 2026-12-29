@@ -54,7 +54,7 @@ pub fn play(d: &Data, left: &Town, right: &Town, seed: u64) -> Result<Value, Str
     }
     looks.push(look(&c));
     Ok(json!({"r": c.result, "t": tidy(c.tick as f64 / R::TICK_HZ as f64, 0.1, 1), "looks": looks, "came": came.map(|all| all.into_iter().filter(|x| *x).count()),
-        "left": c.sides.each_ref().map(|s| kinds(d, s)), "mega": c.sides.each_ref().map(|s| s.beast.is_some()), "print": hash(prints, c.print_of())}))
+        "left": c.sides.each_ref().map(|s| kinds(d, s)), "print": hash(prints, c.print_of())}))
 }
 
 /// Rounded, without the last bits that JSON.stringify leaves out.

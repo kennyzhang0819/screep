@@ -11,7 +11,7 @@ import core, fx
 MODULES = ["common", "humans", "machines", "structures", "beasts", "plants", "icons",
            "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new",
            "zombies_big", "zombies_new",
-           "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beast_titan", "beast_dragon", "beast_rhino", "beast_mega", "unit_ambulance", "unit_bomber", "unit_rover", "unit_battle_bus", "unit_thunderer", "unit_seed_gate", "unit_bear", "humans_late", "beasts_late", "plants_late", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
+           "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beast_titan", "beast_dragon", "beast_rhino", "unit_ambulance", "unit_bomber", "unit_rover", "unit_battle_bus", "unit_thunderer", "unit_seed_gate", "unit_bear", "humans_late", "beasts_late", "plants_late", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
            "army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener", "army_homes", "portraits"]
 
 if __name__ == "__main__":
