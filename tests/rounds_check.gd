@@ -9,6 +9,7 @@ const Gains := preload("res://tests/rounds_gains.gd")
 const Humans := preload("res://tests/packs/humans.gd")
 const Late := preload("res://tests/packs/late.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
+const Heroes := preload("res://tests/rounds_heroes.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -66,6 +67,7 @@ func _initialize() -> void:
 		check_score()
 		check_pool()
 		Pairs.run(self)
+		Heroes.run(self)
 	if part in ["", "rules"]:
 		check_worth() # these two before anything is dealt out anew: the fast copy plays the units as they are in the packs
 		check_order()
@@ -2549,6 +2551,7 @@ func check_view() -> void:
 func check_offer() -> void:
 	Offer.path = "user://rounds_check_offer.cfg"
 	DirAccess.remove_absolute(Offer.path)
+	expect(Offer.favorite() == "", "nobody is the favorite at first")
 	var good := func(ids: Array) -> bool: return ids.size() == 3 and ids.all(func(id: Variant) -> bool: return R.COMMANDERS.has(id) and ids.count(id) == 1)
 	var seen := {}
 	for i in 40:
@@ -2577,6 +2580,31 @@ func check_offer() -> void:
 	f.close()
 	var after := Offer.now()
 	expect(good.call(after) and Offer.now() == after, "and so does one that cannot be read")
+	# The favorite is always among them, in front; the other two stay as he changes, and come at random.
+	_write_offer([ids[3], ids[5], ids[7]])
+	Offer.mark(ids[0])
+	expect(Offer.favorite() == ids[0] and Offer.now() == [ids[0], ids[5], ids[7]], "the favorite comes into the offer that waits (%s)" % [Offer.now()])
+	Offer.mark(ids[1])
+	expect(Offer.favorite() == ids[1] and Offer.now() == [ids[1], ids[5], ids[7]], "another one takes his place")
+	Offer.mark(ids[7])
+	expect(Offer.now() == [ids[7], ids[1], ids[5]], "one who is there anyway goes to the front")
+	Offer.mark(ids[7])
+	expect(Offer.favorite() == "" and Offer.now() == [ids[7], ids[1], ids[5]], "marked again he is none, and the offer stays")
+	Offer.mark(ids[4])
+	var beside := {}
+	for i in 30:
+		var last := Offer.now()
+		var three := Offer.renew()
+		expect(good.call(three) and three[0] == ids[4] and Offer.now() == three and not three.slice(1).any(func(id: String) -> bool: return id in last), "he is in every new offer, with two others")
+		for id: String in three.slice(1):
+			beside[id] = true
+	expect(beside.size() == R.COMMANDERS.size() - 1, "and everybody else is beside him at some time")
+	for what: Variant in ["nobody", 5, [ids[0]]]:
+		var cfg := ConfigFile.new()
+		cfg.set_value("offer", "favorite", what)
+		cfg.save(Offer.path)
+		expect(Offer.favorite() == "" and good.call(Offer.now()), "a favorite who is %s is none" % [what])
+	DirAccess.remove_absolute(Offer.path)
 
 
 func _write_offer(what: Variant) -> void:
@@ -2602,8 +2630,7 @@ func check_modes() -> void:
 	var page: Node = app.screen
 	expect(app.current == "rounds_start" and page.ids == ["mole", "copyvine", "stoker"] and page.picked == "mole", "Start opens the three on offer")
 	var picks: Array = page._hits.map(func(h: Array) -> String: return h[1])
-	expect(picks == ["pack:beasts", "pack:plants", "pack:humans", "pick:mole", "pick:copyvine", "pick:stoker", "start", "back"], "under every pack, and nobody else")
-	expect(page.pack == "beasts", "with the first pack picked")
+	expect(picks == ["pick:mole", "pick:copyvine", "pick:stoker", "start", "back"], "and nobody else, nor any pack to pick")
 	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "all on the screen")
 	check_cards(page)
 	page.tap("pick:marshal")
@@ -2618,24 +2645,10 @@ func check_modes() -> void:
 	expect(page.picked == "copyvine", "and 1 to 3")
 	await key(KEY_4)
 	expect(page.picked == "copyvine" and app.current == "rounds_start", "but not 4")
-	# The packs over them: neither choice touches the other.
-	await tap_action(page, "pack:humans")
-	expect(page.pack == "humans" and page.picked == "copyvine", "a click picks a pack")
-	for i in 3:
-		await key([KEY_Q, KEY_W, KEY_E][i])
-		expect(page.pack == page.packs[i] and page.picked == "copyvine", "so do Q, W and E")
-	await key(KEY_RIGHT)
-	expect(page.pack == "beasts" and page.picked == "copyvine", "the arrow keys go along the row one was in last")
-	await key(KEY_DOWN)
-	await key(KEY_RIGHT)
-	expect(page.pack == "beasts" and page.picked == "stoker", "down to the commanders")
-	await key(KEY_UP)
-	await key(KEY_LEFT)
-	expect(page.pack == "humans" and page.picked == "stoker", "and up to the packs")
-	page.tap("pack:nobody")
-	expect(page.pack == "humans", "there are no others")
-	await double_click(page.pack_rect(1).get_center())
-	expect(app.current == "rounds_start" and page.pack == "plants" and page.ids == ["mole", "copyvine", "stoker"] and Offer.now() == page.ids, "two clicks on a pack only pick it, and the commanders stay")
+	for code: Key in [KEY_Q, KEY_UP, KEY_DOWN]:
+		await key(code)
+		expect(page.picked == "copyvine" and app.current == "rounds_start", "nor any other key: there is one row")
+	expect(page.ids == ["mole", "copyvine", "stoker"] and Offer.now() == page.ids, "and the three stay")
 	await tap_action(page, "back")
 	await frames(3)
 	expect(app.current == "title", "Back goes back to the title")
@@ -2670,39 +2683,35 @@ func check_modes() -> void:
 	await tap_action(app.screen, "start")
 	await frames(3)
 	expect(app.screen.ids == ["mole", "copyvine", "stoker"], "the three are still those")
-	expect(app.screen.pack == "beasts", "a pack that was not played is not kept")
-	await key(KEY_W)
 	# A run with one of them brings new ones.
 	await key(KEY_3)
 	await key(KEY_ENTER)
 	await frames(3)
 	v = app.screen
 	expect(app.current == "rounds" and v.run.who.key == "stoker" and v.mode_of_run == "start", "Enter begins with the picked one")
-	expect(v.run.who.pack == "plants" and v.run.shop.all(func(s: Dictionary) -> bool: return R.PACKS.plants.pool.has(s.kind)), "and the picked pack")
-	expect("grow" in v.says("elder_bloom"), "whose words its cards have")
+	expect(v.run.who == R.COMMANDERS.stoker and v.run.shop.all(func(s: Dictionary) -> bool: return s.kind in R.COMMANDERS.stoker.shop), "with his own pack")
 	expect(Offer.now() == ["mole", "copyvine", "stoker"], "a run without a locked town changes nothing, or leaving it would bring a new offer")
-	v.run.houses[0] = {"kind": "thornblade", "makes": "thornblade", "level": 1, "parts": 1, "paid": 3, "grown": 0}
+	v.run.houses[0] = {"kind": "bear", "makes": "bear", "level": 1, "parts": 1, "paid": 3, "grown": 0}
 	v.act("r_ready")
-	expect(v.m.who.pack == "plants" and v.m.rival.who.pool == R.who_of(v.m.rival.town).pool, "both sides of the fight have the packs of their towns")
+	expect(v.m.who.pack == "beasts" and v.m.rival.who.pool == R.who_of(v.m.rival.town).pool, "both sides of the fight have the packs of their towns")
 	await frames(2)
 	var next := Offer.now()
 	expect(not next.any(func(id: String) -> bool: return id in ["mole", "copyvine", "stoker"]), "the first locked town brings others")
 	var mine := Towns._read(Towns.path)
-	expect(mine.back().id == v.run.town().id and mine.back().mode == "start" and mine.back().pack == "plants", "a town is kept with the mode and the pack of its run")
+	expect(mine.back().id == v.run.town().id and mine.back().mode == "start" and mine.back().pack == "beasts", "a town is kept with the mode and the pack of its run")
 	expect(Rounds.fair(mine.back()) and Rounds.fair(v.run.town()), "and can be met, as those without can")
 	await key(KEY_ESCAPE)
 	expect(v.again_says == "New run", "the menu has New run in place of Restart")
 	await tap_action(v, "restart")
 	await frames(3)
 	expect(app.current == "rounds_start" and app.screen.ids == next, "which leads to the new offer")
-	expect(app.screen.pack == "plants", "with the pack played last picked")
-	await key(KEY_Q)
 	# A double click on a card begins too.
 	await double_click(app.screen.card_rect(1).get_center())
 	await frames(3)
 	v = app.screen
-	expect(app.current == "rounds" and v.run.who.key == next[1] and v.run.who.pack == "beasts", "a double click begins with that one, and the pack that is picked")
-	v.run.houses[0] = {"kind": "wolf", "makes": "wolf", "level": 1, "parts": 1, "paid": 3, "grown": 0}
+	expect(app.current == "rounds" and v.run.who == R.COMMANDERS[next[1]], "a double click begins with that one")
+	var one: String = v.run.who.shop[0]
+	v.run.houses[0] = {"kind": one, "makes": one, "level": 1, "parts": 1, "paid": 3, "grown": 0}
 	v.act("r_ready")
 	v.phase = "end"
 	await frames(2)
@@ -2718,8 +2727,51 @@ func check_modes() -> void:
 	await key(KEY_ESCAPE)
 	await frames(3)
 	expect(app.current == "title", "from which Escape leads to the title")
+	await check_favorite(app)
 	app.queue_free()
 	await frames(2)
+
+
+## The heart on the page of Freeplay marks a favorite, who is then in front on Start, and marked there.
+func check_favorite(app: Node) -> void:
+	_write_offer(["mole", "copyvine", "stoker"])
+	await tap_action(app.screen, "freeplay")
+	await frames(3)
+	var page: Node = app.screen
+	for id: String in ["marshal", "architect"]:
+		await tap_action(page, "pick:" + id)
+		expect(page._loved != id, "to pick %s marks nobody" % id)
+		await tap_action(page, "love")
+		expect(page._loved == id and Offer.favorite() == id and page.picked == id, "the heart marks the picked one")
+	expect(Offer.now() == ["architect", "copyvine", "stoker"], "and brings him into the offer that waits")
+	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])) and page.heart_rect().size.x >= Ui.thick(), "it is on the screen, and big enough for a thumb")
+	expect(range(page.ids.size()).all(func(i: int) -> bool: return not page.face_rect(i).intersects(page.heart_rect())), "and clear of the faces, or one would mark who one only picks")
+	# Who is in the pack of each, and what he is for.
+	for id: String in R.COMMANDERS:
+		page.tap("pick:" + id)
+		await frames(2)
+		var c: Dictionary = R.COMMANDERS[id]
+		var kinds: Array = page._units.map(func(u: Array) -> String: return u[1])
+		expect(kinds.size() == c.pool.size() and kinds.all(func(k: String) -> bool: return c.pool.has(k)), "all of the pack of %s are shown" % id)
+		expect(range(1, kinds.size()).all(func(i: int) -> bool: return c.pool[kinds[i - 1]] <= c.pool[kinds[i]]), "tier by tier")
+		var rects: Array = page._units.map(func(u: Array) -> Rect2: return u[0])
+		expect(range(rects.size()).all(func(i: int) -> bool: return page.screen.encloses(rects[i]) and range(i).all(func(k: int) -> bool: return not rects[i].grow(-0.5).intersects(rects[k]))), "each in a place of its own")
+		expect(page._hits.all(func(h: Array) -> bool: return rects.all(func(r: Rect2) -> bool: return not r.intersects(h[0]))), "and clear of what is pressed")
+		page._hover = rects[-1].get_center()
+		page.queue_redraw()
+		await frames(1)
+		expect(not page._tip.is_empty() and D.UNITS[kinds[-1]].name in page._tip[1] and page._tip[2] != "" and not "{" in page._tip[2], "pointing at one tells of it (%s)" % [page._tip])
+		page._hover = Vector2(-99, -99)
+	await tap_action(page, "back")
+	await frames(3)
+	await tap_action(app.screen, "start")
+	await frames(3)
+	expect(app.screen.ids == ["architect", "copyvine", "stoker"] and app.screen.picked == "architect" and app.screen._loved == "architect", "Start has the favorite in front, picked")
+	Offer.renew()
+	expect(Offer.now()[0] == "architect" and not "copyvine" in Offer.now(), "and so in the next offer")
+	Offer.mark("architect")
+	await tap_action(app.screen, "back")
+	await frames(3)
 
 
 ## Every text fits on its card, in one line or two, and every card has a picture and stands clear of the others.
@@ -2728,17 +2780,14 @@ func check_cards(page: Node) -> void:
 	var all: Array = R.COMMANDERS.keys()
 	for i in all.size():
 		page.ids = [all[i], all[(i + 1) % all.size()], all[(i + 2) % all.size()]]
-		var texts: Array = page._texts()
 		var room: float = page.card_rect(0).size.x - 2.0 * page.PAD
-		for lines: Array in texts[0] + texts[1]:
+		for lines: Array in page._texts():
 			expect(lines.size() <= 2 and lines.all(func(l: String) -> bool: return Ui.prose_w(l, page.TOLD) <= room) and not "{" in "".join(lines), "a few words fit under a name: %s" % [lines])
+		expect(PackArt.SHOWN[all[i]].size() >= 4 and PackArt.SHOWN[all[i]].all(func(k: String) -> bool: return Rich.has(k) and R.COMMANDERS[all[i]].pool.has(k)), "%s has a picture of his own units" % all[i])
 	page.ids = ids
-	var rects: Array = [0, 1, 2].map(page.pack_rect) + [0, 1, 2].map(page.card_rect)
+	var rects: Array = [0, 1, 2].map(page.card_rect)
 	for i in rects.size():
 		expect(page.screen.encloses(rects[i]) and rects[i].size == rects[0].size and rects[i].size.y - page._under() >= 4.0 * page.BUST and range(i).all(func(k: int) -> bool: return not rects[i].intersects(rects[k])), "card %d has a place of its own, as big as the others" % i)
-	for id: String in R.PACKS:
-		var who: Array = PackArt.SCENES[id].who
-		expect(who.all(func(w: Array) -> bool: return Rich.has(w[0])) and who.filter(func(w: Array) -> bool: return R.PACKS[id].pool.has(w[0])).size() >= 4, "%s has a picture of its own units" % id)
 
 
 func double_click(at: Vector2) -> void:

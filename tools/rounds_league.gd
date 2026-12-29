@@ -1,8 +1,7 @@
 extends SceneTree
 ## Scripted players fight one another's towns round by round, for the pool a new game starts with and to see how commanders do.
 ## godot --headless --path . -s tools/rounds_league.gd -- out.json [seed] [rounds]
-## Every commander plays once, and a third of them each pack; over three seeds in a row everybody plays all of them. Run several seeds side
-## by side, a multiple of three of them, and join them with tools/rounds_join.py.
+## Every hero plays once, with his own pack. Run several seeds side by side and join them with tools/rounds_join.py.
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -18,7 +17,7 @@ func _initialize() -> void:
 	var bots: Array = []
 	for id: String in R.COMMANDERS:
 		var r := Rounds.new()
-		r.start(id, game_seed * 1000 + runs.size(), R.PACKS.keys()[(runs.size() + game_seed) % R.PACKS.size()])
+		r.start(id, game_seed * 1000 + runs.size())
 		runs.append(r)
 		bots.append(Bot.new(r.run))
 	var towns: Array = []

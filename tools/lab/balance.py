@@ -23,7 +23,7 @@ PLOT = {1: 1.0, 2: 1.4, 3: 2.1, 4: 3.2, 5: 6.0}  # what one copy does on a plot 
 NOISE = 0.5  # what a lead is off by when all is known
 BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "hero": (45, 55), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
 NOBODY = "nobody"  # a commander without a rule, to see what the others' are worth
-PLANS, SEEDS = 10, 2  # good players of every pair, and runs of each
+PLANS, SEEDS = 10, 2  # good players of every pair (twice as many where there are only the ten), and runs of each
 
 
 def lord(who):
@@ -527,7 +527,7 @@ def trained(b, seed, say, known, effort):
     rng, times = random.Random("%s measure" % seed), lambda k: max(1, round(k * effort))
     say("the good ones meet")
     plans, homes = {}, {}
-    twice = [p for p in pl.crowd(PLANS, 0.6) for _ in range(SEEDS)]
+    twice = [p for p in pl.crowd(PLANS * (2 if b.heroes else 1), 0.6) for _ in range(SEEDS)]
     for p, run in zip(twice, b.runs(twice, [rng.randrange(1, 10 ** 6) for _ in twice], pl.foes)):
         plans.setdefault(p["who"], []).append(p)
         homes.setdefault(p["who"], []).append(run)
@@ -570,8 +570,7 @@ def measure(b, seed, say, known=None, effort=1.0, parts=("units", "builds", "len
 
 def own(folder, ruleless):
     """The same rules, with nobody once for every hero's pack, as `nobody@mole`, if his rule is to be weighed."""
-    to = folder + "-own"
-    shutil.rmtree(to, ignore_errors=True)
+    to = "%s-own-%d" % (folder, os.getpid())  # several may look at the same rules at a time
     shutil.copytree(folder, to)
     path = os.path.join(to, rules.FILES["commanders"])
     who = json.load(open(path, encoding="utf-8"))
@@ -716,6 +715,7 @@ def run(args, say, change=None, version=None):
         b = Bench(own(r.dir, "rule" in parts), args.jobs, os.path.join(rules.HOME, "balance"))
         m = measure_heroes(b, args.seed, say, known, args.effort, parts)
         lines = paper_heroes(b, m)
+        shutil.rmtree(b.folder, ignore_errors=True)
     else:
         b = Bench(mixed(r.dir), args.jobs, os.path.join(rules.HOME, "balance"))
         b.tied = {w: e["pack"] for w, e in json.load(open(os.path.join(r.dir, rules.FILES["commanders"]), encoding="utf-8")).items()}

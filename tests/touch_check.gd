@@ -607,6 +607,33 @@ func check_box(v: Node, kind: String, name: String) -> void:
 	expect(said.any(func(t: String) -> bool: return t.begins_with("(+")) and "Armor" in said and v.unit_tags(v.looked_at()[1])[0] in said, "%s: %s has its numbers, what it gained and its tags: %s" % [name, kind, said])
 
 
+## The page of Freeplay by finger: the heart marks and unmarks, a tap or a long press on a unit of the pack tells of it, and neither picks anybody.
+func check_favorite(page: Node, name: String) -> void:
+	DirAccess.remove_absolute(Offer.path)
+	page._loved = ""
+	await settle()
+	await tap(page.face_rect(4).get_center())
+	expect(page.picked == page.ids[4] and page._loved == "", "%s: a tap on a face picks him and marks nobody" % name)
+	await settle()
+	await tap(page.heart_rect().get_center())
+	expect(page._loved == page.ids[4] and Offer.now()[0] == page.ids[4], "%s: a tap on the heart marks him, and he is on offer" % name)
+	await tap(page.heart_rect().get_center())
+	expect(page._loved == "" and Offer.favorite() == "", "%s: another one takes the mark away" % name)
+	expect(page._units.all(func(u: Array) -> bool: return page.screen.encloses(u[0])), "%s: the whole pack is on the screen" % name)
+	var one: Array = page._units[7]
+	await tap(one[0].get_center())
+	expect(page._tip.size() == 3 and D.UNITS[one[1]].name in page._tip[1] and Hand.tells() and page.picked == page.ids[4], "%s: a tap on a unit tells of it (%s)" % [name, page._tip])
+	await tap(page.face_rect(4).get_center())
+	expect(page._tip.is_empty() and not Hand.tells(), "%s: until the next one" % name)
+	finger(one[0].get_center(), true)
+	Hand.advance(1.0)
+	await frames(2)
+	expect(page._tip.size() == 3 and Hand.tells(), "%s: and so does a long press" % name)
+	finger(one[0].get_center(), false)
+	await frames(2)
+	expect(page._tip.is_empty(), "%s: as long as it lasts" % name)
+
+
 func check_sizes() -> void:
 	var app: App = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
@@ -623,6 +650,7 @@ func check_sizes() -> void:
 		app.show_mode(mode)
 		await frames(2)
 		await fits(app.screen, "%s %s" % [name, mode])
+	await check_favorite(app.screen, name)
 	app.play_rounds("marshal", "freeplay")
 	await frames(3)
 	var v: Node = app.screen

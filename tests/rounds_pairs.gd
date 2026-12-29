@@ -1,5 +1,5 @@
 extends RefCounted
-## Any commander with any pack (docs/rounds.md): what he can buy, the town he locks in, what is fair, and the fight. Shares of tests/rounds_check.gd, whose
+## Any commander with any pack, which the game no longer offers but the code still knows (docs/rounds.md): what he can buy, the town he locks in, what is fair, and the fight. Shares of tests/rounds_check.gd, whose
 ## `t` it is given.
 
 const D := preload("res://sim/squad_defs.gd")
@@ -19,6 +19,11 @@ static func pairs() -> Array:
 	return out
 
 
+## Whom he can buy then: his own list with his own pack, else all of the other.
+static func pool(who: String, pack: String) -> Dictionary:
+	return R.COMMANDERS[who].pool if pack == R.COMMANDERS[who].pack else R.PACKS[pack].pool
+
+
 static func town(t: Object, who: String, pack: String, list: Array) -> Dictionary:
 	return t.a_town(who, list).merged({"pack": pack})
 
@@ -27,7 +32,7 @@ static func run(t: Object) -> void:
 	for x: Array in pairs():
 		var own: Dictionary = R.COMMANDERS[x[0]]
 		var his := R.who(x[0], x[1])
-		t.expect(his.pool == R.PACKS[x[1]].pool and his.pack == x[1] and his.key == x[0] and his.rule == own.rule and his.name == own.name, "%s with %s is himself, with that shop" % x)
+		t.expect(his.pool == pool(x[0], x[1]) and his.pack == x[1] and his.key == x[0] and his.rule == own.rule and his.name == own.name, "%s with %s is himself, with that shop" % x)
 		var r := Rounds.new()
 		r.start(x[0], 5, x[1])
 		var seen := {}
@@ -38,7 +43,7 @@ static func run(t: Object) -> void:
 				for s: Dictionary in r.shop + r.gifts:
 					seen[s.kind] = true
 			r.settle(0, {})
-		t.expect(seen.size() > 15 and seen.keys().all(func(k: String) -> bool: return R.PACKS[x[1]].pool.has(k)), "and is offered nobody else (%s, %s)" % x)
+		t.expect(seen.size() > 15 and seen.keys().all(func(k: String) -> bool: return pool(x[0], x[1]).has(k)), "and is offered nobody else (%s, %s)" % x)
 		var bot := Bot.new(3)
 		r = Rounds.new()
 		r.start(x[0], 9, x[1])
@@ -87,7 +92,7 @@ static func run(t: Object) -> void:
 	for i in 60:
 		var o := Bot.town_of(3, i)
 		met[[o.who, o.pack]] = true
-	t.expect(met.size() == pairs().size(), "the scripted players who stand in play every pair (%d)" % met.size())
+	t.expect(met.size() == R.COMMANDERS.size() and met.keys().all(func(x: Array) -> bool: return R.COMMANDERS[x[0]].pack == x[1]), "the scripted players who stand in play every hero, each with his own pack (%d)" % met.size())
 
 
 static func rules(t: Object) -> void:
