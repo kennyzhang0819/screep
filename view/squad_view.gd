@@ -27,6 +27,7 @@ const RichFloor := preload("res://view/rich_floor.gd")
 const Grows := preload("res://view/extras/grows.gd")
 const LateLook := preload("res://view/extras/late.gd")
 const Settings := preload("res://view/settings.gd")
+const Sound := preload("res://view/sound.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
@@ -105,7 +106,11 @@ var _zoom_to := 1.0 # the zoom it glides to
 var _zoom_pin := Vector2.ZERO # the pointer it glides around
 var pan := Vector2.ZERO
 var paused := false
-var menu := false
+var menu := false:
+	set(on):
+		if on != menu:
+			Sound.play("menu_in" if on else "menu_out")
+		menu = on
 var settings := SettingsMenu.new() # over the Escape menu
 var selected: Array = []
 var sites: Array = [] # our selected structures: turret ids, CRYSTAL or an artifact; they take no orders
@@ -1661,6 +1666,8 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 		elif action.begins_with("page:"):
 			_page = int(action.substr(5))
 		elif action.begins_with("speed:"):
+			if speed != SPEEDS[int(action.substr(6))]: # a drag along them asks for the same one many times over
+				Sound.play("press")
 			speed = SPEEDS[int(action.substr(6))]
 		elif settings.act(action):
 			return action

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Ui := preload("res://view/ui.gd")
 const Motion := preload("res://view/motion.gd")
+const Sound := preload("res://view/sound.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Fluent := preload("res://view/fluent.gd")
 const Words := preload("res://view/words.gd")
@@ -79,6 +80,7 @@ func warn(text: String) -> void:
 ## Why a press did nothing: a key of Orders.WHY, or the words themselves.
 func refuse(why: String) -> void:
 	_refused = {"text": Orders.WHY.get(why, why), "t": 0.0}
+	Sound.play("refuse")
 
 
 ## Shows what was paid out over a spot of the map.
