@@ -129,10 +129,10 @@ func check_run() -> void:
 	var r := a_run()
 	var first := r.ahead()
 	expect(r.stage() == 1 and r.round == 1 and first.round == 1 and r.ahead() == first and r.pick_foe([]) == first, "who is seen is who is met")
-	var purse: int = r.copper
+	r.copper = 3
 	r.settle(-1, first)
 	expect(r.losses == 1 and r.stage() == 1 and r.ahead() == first, "a lost fight costs a life, and the same army waits")
-	expect(r.round == 2 and r.copper == purse + R.INCOME and r.grown == R.TIER_ROUND, "after another turn in the shop, with its copper and nearer to the next tier")
+	expect(r.round == 2 and r.copper == R.INCOME and r.grown == R.TIER_ROUND, "after another turn in the shop, with the copper of a round and nearer to the next tier")
 	r.settle(0, first)
 	expect(r.verdict(0) == -1 and r.losses == 2 and r.stage() == 1, "not to win is to lose")
 	r.settle(1, first)
