@@ -55,6 +55,7 @@ const BOX := Vector2(6, 7) # a box on it, its outline shared with the next one's
 const RAISED := 26.0 # points over a finger is what it holds, to be seen
 const CELL := 16 # art pixels to one of the letter in the question mark on the enemy's side
 const RIM := 3 # of ink round it
+const CLEAR := 3.5 # tiles from the middle of the land what lies there reaches, as the pond
 const MARKED := 0.55 # how much of it is seen of the ground under it
 const CLOSER := 1.9 # times as big as the whole land is what a double tap shows of a fight
 
@@ -219,7 +220,7 @@ func _look() -> void:
 	_rest = zoom
 	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 	if phase == "build":
-		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, (m.size.x / 2.0 + board_at(screen.end).x) / 2.0), R.MIDDLE)
+		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, (m.size.x / 2.0 + CLEAR + board_at(screen.end).x) / 2.0), R.MIDDLE)
 
 
 func _open_view() -> Rect2:
@@ -1204,7 +1205,7 @@ func _plot(i: int) -> Vector2:
 	return px(m.spot(R.plot_at(i)))
 
 
-## Whoever is over there is not known yet: a question mark lies where their plots would be, or in the middle of what is seen of their side.
+## Whoever is over there is not known yet: a question mark lies where their plots would be, or in the middle of what is seen of their side past what lies in the middle of the land.
 func _draw_unknown() -> void:
 	if _mark == null:
 		_mark = _paint_mark()
