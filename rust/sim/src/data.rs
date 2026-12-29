@@ -528,7 +528,7 @@ pub struct Data {
 
 /// Of no matter to a fight.
 const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb", "hatch"];
-const HOUSE_LOOKS: &[&str] = &["house", "tier", "says"];
+const HOUSE_LOOKS: &[&str] = &["house", "tier", "says", "boss"];
 const MAP: &[&str] = &["note", "size", "ground", "pad", "front"]; // the last two are where it is drawn
 const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
@@ -537,6 +537,7 @@ const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", 
 const SHAM: &[&str] = &["weight", "role", "air", "hits", "hp", "dmg", "rate", "range", "min", "speed", "r", "bark", "pack"];
 
 const PACKS: &str = "data/squad/packs/";
+pub const ZOMBIES: &str = "zombies"; // who leads them in data/rounds/zombies.json
 
 fn dict<'a>(v: &'a Value, what: &str) -> Result<&'a Dict, String> {
     v.as_object().ok_or_else(|| format!("{what} is no dictionary"))
@@ -1335,7 +1336,7 @@ impl Data {
         Self::FILES.iter().map(|f| f.to_string()).chain(Rules::files()).collect()
     }
 
-    const FILES: &'static [&'static str] = &["data/rounds/houses.json", "data/rounds/packs.json", "data/rounds/commanders.json", "data/missions/arena.json", "data/missions/maps/arena.json"];
+    const FILES: &'static [&'static str] = &["data/rounds/houses.json", "data/rounds/packs.json", "data/rounds/commanders.json", "data/rounds/zombies.json", "data/missions/arena.json", "data/missions/maps/arena.json"];
 
     /// From the texts of the files by path.
     pub fn read(files: &HashMap<String, String>) -> Result<Data, String> {
@@ -1378,7 +1379,10 @@ impl Data {
         let mut houses = HashMap::new();
         let (mut pool, mut packs_of, mut unready) = (vec![], vec![], None);
         let mut shared = Pack::default();
-        for (k, h) in dict(&json("data/rounds/houses.json")?, "houses")? {
+        let zombies = json("data/rounds/zombies.json")?;
+        let theirs = dict(&zombies["houses"], "the houses of the zombies")?;
+        let mut horde = Pack { name: ZOMBIES.into(), ..Pack::default() };
+        for (k, h) in dict(&json("data/rounds/houses.json")?, "houses")?.iter().chain(theirs) {
             let pack = all.get(k).and_then(|s| s["pack"].as_str()).ok_or_else(|| format!("house of nobody: {k}"))?.to_string();
             let tier = h.get("tier").map_or(Some(0.0), Value::as_f64).ok_or_else(|| format!("the tier of {k} is no number"))? as i64;
             let faction = packs_of.iter().position(|p| *p == pack).unwrap_or_else(|| {
@@ -1399,7 +1403,7 @@ impl Data {
             match &by_name[k] {
                 Ok(kind) => {
                     if tier > 0 {
-                        shared.houses.push((pool.len(), tier));
+                        if theirs.contains_key(k) { &mut horde } else { &mut shared }.houses.push((pool.len(), tier));
                     }
                     pool.push(Pooled { name: k.clone(), kind: *kind, pack: faction, scout })
                 }
@@ -1436,6 +1440,9 @@ impl Data {
         }
         // Whom the balance lab measures the others by: no rule and no hero.
         enlist("lab_plain", &Dict::new());
+        // Who leads the zombies has nobody else, and nobody has them in his shop.
+        let boss = who_of(dict(&zombies["who"], "who leads the zombies")?, &rules, &HashMap::from([(String::new(), Ok(Arc::new(horde)))]), &homes, &pool);
+        whos.insert(ZOMBIES.into(), boss);
         let map = json("data/missions/maps/arena.json")?;
         if let Some(k) = dict(&map, "the map")?.keys().find(|k| !MAP.contains(&k.as_str())) {
             return Err(format!("the map has something new: {k}"));
@@ -1460,12 +1467,14 @@ impl Data {
             unready = Some(why);
             Shop::default()
         });
-        for p in shops.values().flatten().chain(whos.values().flatten().map(|w| &w.pack)) {
+        for p in shops.values().flatten().chain(whos.values().flatten().map(|w| &w.pack).filter(|p| p.name != ZOMBIES)) {
             if let Some(t) = (1..=shop.tiers).find(|t| !p.houses.iter().any(|h| h.1 == *t)) {
                 unready = Some(format!("nobody is of tier {t}"));
             }
         }
-        let tiers = tiers_of(&json("data/rounds/houses.json")?, &json("data/rounds/packs.json")?, &pool);
+        let mut known = dict(&json("data/rounds/houses.json")?, "houses")?.clone();
+        known.extend(theirs.clone());
+        let tiers = tiers_of(&Value::Object(known), &json("data/rounds/packs.json")?, &pool);
         let mut grow = grow;
         grow.kin = grow.growers.iter().filter_map(|k| by_name.get(k).and_then(|i| i.as_ref().ok().copied())).collect();
         Ok(Data { grow, shop, tiers, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
@@ -1526,6 +1535,7 @@ pub struct Post {
     pub makes: usize,
     pub level: i64,
     pub parts: i64, // 1, and one more for each copy put on it since it reached its level
+    pub n: Option<i64>, // how many stand there, where an army of zombies says so
     pub grown: Gain,
 }
 
@@ -1558,7 +1568,7 @@ impl Town {
                 Some(Err(why)) => return Err(format!("the house of {kind} is not ported yet: {why}")),
                 Some(Ok(_)) => {}
             }
-            if who.steals == 0 && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
+            if name != ZOMBIES && who.steals == 0 && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
                 return Err(format!("{kind} is not in his shop"));
             }
             let gained = |k: &str| h.get(k).map_or(Some(0.0), Value::as_f64).ok_or("what a house has gained is no number").map(|n| n.trunc() as i64);
@@ -1580,7 +1590,11 @@ impl Town {
             if parts < 1.0 || parts > who.most_parts(level as i64, data.rules.LEVELS as i64) as f64 {
                 return Err(format!("a house of level {level} with {parts} parts"));
             }
-            houses.push(Post { plot: plot as usize, makes: data.kind(makes)?, kind: kind.into(), level: level as i64, parts: parts as i64, grown });
+            let n = match h.get("n") {
+                None => None,
+                Some(n) => Some(n.as_f64().filter(|&n| n >= 1.0 && name == ZOMBIES).ok_or("a house that says how many it sends")? as i64),
+            };
+            houses.push(Post { n, plot: plot as usize, makes: data.kind(makes)?, kind: kind.into(), level: level as i64, parts: parts as i64, grown });
         }
         houses.sort_by_key(|h| h.plot);
         let tier = t.get("tier").map_or(Some(data.shop.tiers as f64), Value::as_f64).ok_or("the tier of a town is no number")?.trunc() as i64;

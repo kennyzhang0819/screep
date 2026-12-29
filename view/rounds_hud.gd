@@ -171,7 +171,7 @@ func _portrait(r: Rect2, who: Dictionary) -> void:
 
 ## What he does, and what the pack he plays brings.
 func _says_who(who: Dictionary) -> String:
-	return "%s\n%s" % [Words.fill(who.rule, who), PackArt.says(who)]
+	return ("%s\n%s" % [Words.fill(who.rule, who), PackArt.says(who)]).strip_edges()
 
 
 # --- building ---
@@ -374,6 +374,8 @@ func _draw_build() -> void:
 	_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_flights()
+	if not v.menu:
+		_draw_ahead(1.0 - came)
 	if came >= 1.0:
 		_draw_pad()
 	_draw_looked() # after the pad, or that would lie over its tooltips
@@ -546,8 +548,40 @@ func _draw_score(x: float, off := 0.0) -> void:
 	var run = v.run
 	Ui.shift(v.ui, Vector2(0, -80.0 * off * Motion.amount()))
 	var y: float = v.screen.position.y + (14.0 if Ui.low else 22.0)
-	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.round, Ui.HEAD, Ui.TEXT)
-	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d wins, %d lives" % [run.wins, R.LIVES - run.losses], "%d losses: defeat." % R.LIVES if run.endless else "%d wins: victory. %d losses: defeat." % [R.WINS, R.LIVES])
+	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage(), Ui.HEAD, Ui.TEXT)
+	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d wins, %d lives" % [run.wins, run.lives() - run.losses], "%d losses: defeat." % run.lives() if run.endless else "%d wins: victory. %d losses: defeat." % [R.WINS, run.lives()])
+	Ui.pop(v.ui)
+
+
+const SKULL := [".###.", "#.#.#", "#####", ".#.#."]
+
+
+## The sign of a strong enemy, on a pip.
+func _skull(at: Vector2, col: Color) -> void:
+	for y in SKULL.size():
+		for x in SKULL[y].length():
+			if SKULL[y][x] == "#":
+				v.ui.draw_rect(Ui.snapped_rect(Rect2(at + Vector2(x - 2.5, y - 2.0) * Ui.P, Vector2(Ui.P, Ui.P))), col)
+
+
+## Whom one meets next, a face and how many for every kind, at the top right. A press tells about it.
+func _draw_ahead(off: float) -> void:
+	var town: Dictionary = v.run.ahead()
+	if town.is_empty():
+		return
+	var side := 44.0 if Ui.low else 46.0
+	var all: Array = v.Zombies.roll_call(town)
+	var end: float = v.screen.end.x - (74.0 if Ui.low else 62.0)
+	Ui.shift(v.ui, Vector2(0, -90.0 * off * Motion.amount()))
+	for i in all.size():
+		var kind: String = all[i][0]
+		var r := Rect2(end - (all.size() - i) * (side + 5.0), v.screen.position.y + (4.0 if Ui.low else 8.0), side, side)
+		var hot: bool = v._hot(r) and not v.dragging()
+		var on: bool = v.body_of(v.watched).get("kind", "") == kind and v._chosen().is_empty()
+		Ui.slot(v.ui, r, Ui.TEXT if on or hot else Ui.INK, v.TIERS[R.tier_of(v.m.rival.who, kind)].darkened(0.6))
+		face(v.ui, kind, r.grow(-Ui.P))
+		Ui.float_text(v.ui, Vector2(r.end.x - 2.0, r.end.y + 1.0), str(all[i][1]), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+		v._hits.append([r.grow(2.0), "ahead:" + kind])
 	Ui.pop(v.ui)
 
 
@@ -733,7 +767,8 @@ func _draw_fight() -> void:
 		_jiggled(face, "side %d" % i, func() -> void: _portrait(face, s.who))
 		var town: Dictionary = s.town
 		Ui.float_text(ui, Vector2(r.position.x if i == 0 else r.end.x, c.y + 20), s.who.name, Ui.BODY, Color(s.who.color).lightened(0.35), align)
-		Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y + 20), "%d - %d" % [town.wins, town.losses], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
+		if v.run.ahead().is_empty():
+			Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y + 20), "%d - %d" % [town.wins, town.losses], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
 		_note(face, s.who.name, _says_who(s.who))
 		_draw_losses(s, Vector2(r.position.x + Ui.P if i == 0 else r.end.x - Ui.P, c.y + 46), -way)
 	for i in 4:
@@ -901,7 +936,7 @@ func _result_card(t: float) -> void:
 	Ui.swell(ui, c - Vector2(0, 84), Vector2.ONE * Motion.grow(1.7, t - 0.08, 0.45), 0.12 * (1.0 - k) * Motion.amount())
 	Ui.text(ui, c - Vector2(0, 84), said[0], 3.0, Color(Color(said[1]), clampf(t * 12.0, 0.0, 1.0)))
 	Ui.pop(ui)
-	Ui.text(ui, c - Vector2(0, 42), "against %s" % v.m.rival.who.name, Ui.BODY, Ui.MUTED)
+	Ui.text(ui, c - Vector2(0, 42), "against %s" % v.m.rival.who.name if v.run.ahead().is_empty() else "Round %d" % v.foe.round, Ui.BODY, Ui.MUTED)
 	_pips_row(c + Vector2(0, -6), v.outcome, t - 0.38)
 	var next := Rect2(c + Vector2(-110, 46), Vector2(220, Ui.thick() if Ui.low else 58.0))
 	Ui.button(ui, next, "Next", true, v._hot(next), true, Ui.HEAD)
@@ -914,7 +949,8 @@ func _pips_row(c: Vector2, outcome := 0, t := INF) -> Rect2:
 	var run = v.run
 	var count := "%d wins" % run.wins
 	var wide: float = Ui.text_w(count) + 14.0 if run.endless else R.WINS * 16.0 + 14.0
-	var from := Ui.snap(Vector2(c.x - (wide + R.LIVES * 16.0) / 2.0, c.y))
+	var from := Ui.snap(Vector2(c.x - (wide + run.lives() * 16.0) / 2.0, c.y))
+	var strong: Array = [] if run.ahead().is_empty() else [R.WINS / 2 - 1, R.WINS - 1]
 	var more := 6.0 * (1.0 - Motion.pop(t, 0.4)) * Motion.amount() if t > 0.0 else 0.0
 	var done: bool = t > 0.0
 	if run.endless:
@@ -922,11 +958,13 @@ func _pips_row(c: Vector2, outcome := 0, t := INF) -> Rect2:
 	else:
 		for i in R.WINS:
 			var last: bool = outcome == 1 and i == run.wins - 1
-			_pip(from + Vector2(i * 16, 0), DAY if i < run.wins and (done or not last) else Ui.LINE, more if last else 0.0)
-	for i in R.LIVES:
-		var last: bool = outcome == -1 and i == R.LIVES - run.losses
-		_pip(from + Vector2(wide + i * 16, 0), LIFE if i < R.LIVES - run.losses or last and not done else Ui.LINE, more if last else 0.0)
-	return Rect2(from + Vector2(0, -34), Vector2(wide + R.LIVES * 16, 52))
+			_pip(from + Vector2(i * 16, 0), DAY if i < run.wins and (done or not last) else Ui.LINE, (more if last else 0.0) + (2.0 if i in strong else 0.0))
+			if i in strong:
+				_skull(from + Vector2(i * 16 + 7, 7), Ui.INK if i < run.wins else LIFE if i == R.WINS - 1 else Ui.TEXT)
+	for i in run.lives():
+		var last: bool = outcome == -1 and i == run.lives() - run.losses
+		_pip(from + Vector2(wide + i * 16, 0), LIFE if i < run.lives() - run.losses or last and not done else Ui.LINE, more if last else 0.0)
+	return Rect2(from + Vector2(0, -34), Vector2(wide + run.lives() * 16, 52))
 
 
 ## The run is over: how far it came, and the town it ended with.
@@ -942,11 +980,12 @@ func _draw_run_end() -> void:
 	Ui.veil *= Motion.fade(t)
 	Ui.panel(ui, box)
 	var won: bool = run.wins >= R.WINS
+	var horde: bool = not run.ahead().is_empty()
 	Ui.swell(ui, Vector2(c.x, box.position.y + 50), Vector2.ONE * Motion.grow(1.6, t - 0.1, 0.45))
-	Ui.text(ui, Vector2(c.x, box.position.y + 50), "Ten wins" if won and not run.endless else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)
+	Ui.text(ui, Vector2(c.x, box.position.y + 50), ("Victory" if won else "Defeat") if horde else "Ten wins" if won and not run.endless else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)
 	Ui.pop(ui)
 	_portrait(Rect2(c.x - 34, box.position.y + 94, 68, 68), run.who)
-	Ui.text(ui, Vector2(c.x, box.position.y + 190), "%s with %s, %d rounds, best %d wins" % [run.who.name, R.PACKS[run.who.pack].name, run.history.size(), maxi(run.wins, v.Best.of(v.Best.pair(run.who)))], Ui.BODY, Ui.MUTED)
+	Ui.text(ui, Vector2(c.x, box.position.y + 190), ("%s with %s, %d of 10 rounds, best %d" if horde else "%s with %s, %d rounds, best %d wins") % [run.who.name, R.PACKS[run.who.pack].name, run.wins if horde else run.history.size(), maxi(run.wins, v.Best.of(v.best_key()))], Ui.BODY, Ui.MUTED)
 	var plots: Array = run.houses.keys()
 	plots.sort()
 	for i in plots.size():

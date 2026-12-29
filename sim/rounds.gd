@@ -48,7 +48,12 @@ func _open() -> void:
 
 
 func over() -> bool:
-	return losses >= R.LIVES or won() and not endless
+	return losses >= lives() or won() and not endless
+
+
+## The losses that end the run.
+func lives() -> int:
+	return R.LIVES
 
 
 ## Whether the run is a victory, however it goes on.
@@ -56,9 +61,24 @@ func won() -> bool:
 	return wins >= R.WINS
 
 
+## What the player sees counted as rounds.
+func stage() -> int:
+	return round
+
+
+## What a fight that ended so for our side counts as: 1 won, -1 lost, 0 neither.
+func verdict(result: int) -> int:
+	return result
+
+
+## The town that waits for this one and may be seen before Ready, {} where nobody knows whom he will meet.
+func ahead() -> Dictionary:
+	return {}
+
+
 ## After the victory: on with the same town and lives, for as many wins as it takes to lose them.
 func go_on() -> bool:
-	if endless or not won() or losses >= R.LIVES:
+	if endless or not won() or losses >= lives():
 		return false
 	endless = true
 	_next_round()

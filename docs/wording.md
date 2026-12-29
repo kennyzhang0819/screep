@@ -12,7 +12,7 @@ What players read follows StarCraft II's tooltips: say what it does and by how m
 - **Hero rules are whole sentences**, as one would tell a friend: `Merging only requires 2 units of the same kind.` What a rule costs comes after a "but". Never clipped ones like "2 merge, not 3".
 - **No keys** in a unit's text (`Q:`, `E:`): units in rounds act by themselves.
 
-**In the shop a unit is told by its role, without numbers** (`says` in `data/rounds/texts.json`): `Charges at enemies and stuns them briefly.` `Extra damage vs light.` The exact words with numbers (`tips` there) are only in the tooltip of its ability square. `tests/rounds_check.gd` looks for digits and for a bonus that is not told.
+**In the shop a unit is told by its role, without numbers** (`says` in `data/rounds/texts.json`): `Charges at enemies and stuns them briefly.` `Extra damage vs light.` The exact words with numbers (`tips` there) are only in the tooltip of its ability square. `tests/rounds_check.gd` looks for digits and for a bonus that is not told. The owner writes these sentences; what they leave out: what the tags of the box say already (melee, flyer, armored, support, caster), and slow, fast, weak, fragile, sturdy or cheap, whose numbers are beside it. What grows `Gets stronger each round.`
 
 One word for each thing:
 

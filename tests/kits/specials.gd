@@ -36,7 +36,7 @@ static func _put(sim: Squad, kind: String, at: Vector2, room := 2) -> Dictionary
 
 
 static func _pack(t: SceneTree) -> void:
-	t.expect(D.PACK_IDS.size() == 4 and D.PACKS.specials.name == "Specials" and D.UNITS.has(D.PACKS.specials.icon), "the Specials are a fourth pack with a face of their own")
+	t.expect(D.PACK_IDS == ["beasts", "humans", "plants", "specials", "zombies"] and D.PACKS.specials.name == "Specials" and D.UNITS.has(D.PACKS.specials.icon), "the Specials are a fourth pack with a face of their own")
 	var ours: Array = ["hero_egg", "duplicator", "keystone", "whetstone", "scapegoat"]
 	t.expect(ours.all(func(k: String) -> bool: return D.UNITS[k].pack == "specials" and k in D.basics() and k in D.base_kinds() and not D.CHAMPIONS.has(k)), "they are basic units, for sale and to unlock")
 	var sim: Squad = t.fresh(3, ours)

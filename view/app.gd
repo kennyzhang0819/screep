@@ -18,7 +18,7 @@ const Fit := preload("res://view/fit.gd")
 const Web := preload("res://view/web.gd")
 const Perf := preload("res://view/perf.gd")
 
-const MODES := {"start": "versus"} # the button of the title page -> the mode of the runs it leads to
+const MODES := {"start": "zombies", "versus": "versus"} # the button of the title page -> the mode of the runs it leads to
 
 var screen: Node # the current screen's root
 var current := "" # title, rounds_brief or rounds

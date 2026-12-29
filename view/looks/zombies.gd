@@ -1,0 +1,16 @@
+extends RefCounted
+## The same fields as view/looks/humans.gd, for the zombies of a run against them, who wear the sheets of the old horde (SAME in view/rich.gd).
+const C := "cut_beasts"
+const LOOK := {
+	"zombie": {"star": "leaf", "dust": "rot"},
+	"zombie_runner": {"cut": [C, "claw"], "star": "white", "dust": "rot"},
+	"zombie_slinger": {"sheet": "shot_beasts_heroes", "shot": "hook", "dust": "steel", "star": "white", "splash": "red"},
+	"zombie_bloater": {"dust": "leaf", "star": "leaf", "pop": "leaf", "splash": "leaf", "burst": "leaf"},
+	"zombie_seer": {"sheet": "shot_beasts_heroes", "shot": "needle", "dust": "purple", "star": "purple", "pop": "purple"},
+	"zombie_ghoul": {"cut": [C, "claw_red"], "star": "red", "dust": "purple"},
+	"zombie_lurker": {"cut": [C, "claw_glow"], "star": "purple", "dust": "purple"},
+	"zombie_caller": {"sheet": "shot_beasts_heroes", "shot": "toll", "dust": "purple", "star": "purple", "pop": "purple"},
+	"zombie_brute": {"stomp": 0.8, "big": true, "star": "white", "dust": "rot"},
+	"zombie_hulk": {"stomp": 1.4, "big": true, "star": "white", "dust": "rot"},
+	"zombie_gravemaw": {"stomp": 2.0, "cut": [C, "gore_red"], "big": true, "star": "red", "dust": "rot"},
+}

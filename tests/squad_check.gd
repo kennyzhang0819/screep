@@ -3458,7 +3458,7 @@ func check_title() -> void:
 	expect(app.screen.settings.open, "the title page opens the settings too")
 	await tap_action(app.screen, "close")
 	expect(not app.screen.settings.open, "and Back closes them")
-	await swap_by(app.screen, "start")
+	await swap_by(app.screen, "versus")
 	await process_frame
 	expect(app.current == "rounds_brief", "Start opens the heroes")
 	await tap_action(app.screen, "pick:marshal")

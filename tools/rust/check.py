@@ -58,11 +58,17 @@ def renumber(at, numbers, rng):
     return at
 
 
+def houses(at):
+    """Everybody who can come out of a house, the zombies too."""
+    read = lambda n: json.load(open(os.path.join(at, "data", "rounds", n + ".json"), encoding="utf-8"))
+    return {**read("houses"), **read("zombies")["houses"]}
+
+
 def deal(at, rng):
     """Gives units of the pool abilities of others, up to three each: an entry has to do the same whoever has it (docs/units/kits.md)."""
     folder = os.path.join(at, "data", "squad", "packs")
     files = {f: json.load(open(os.path.join(folder, f), encoding="utf-8")) for f in sorted(os.listdir(folder))}
-    pooled = json.load(open(os.path.join(at, "data", "rounds", "houses.json"), encoding="utf-8"))
+    pooled = houses(at)
     units = [(k, s, part == "variants") for d in files.values() for part in ("units", "variants") for k, s in d.get(part, {}).items() if k in pooled]
     all_there_are = [a for _, s, _ in units for a in s.get("abilities") or ([s["ability"]] if s.get("ability") else [])]
     for _, s, path in units:
@@ -145,7 +151,7 @@ def main():
     built, scripts = fast.port(), fast.scripts_of(ROOT)
     ask = lambda *what: subprocess.run([fast.PROGRAM, *what], capture_output=True, text=True)
     kinds = ask(ROOT, "ported").stdout
-    pooled = json.load(open(os.path.join(ROOT, "data", "rounds", "houses.json"), encoding="utf-8"))
+    pooled = houses(ROOT)
     missing = sorted(set(pooled) - set(kinds.split()))
     if missing:
         print("not ported: " + ", ".join(missing))

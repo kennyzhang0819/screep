@@ -39,7 +39,7 @@ func expect(ok: bool, what: String) -> void:
 ## Everything the driver goes by is there, whatever units and commanders the game has.
 func check_info() -> void:
 	var info: Dictionary = Worker.answer({"do": "info"})
-	expect(R.HOUSES.keys().all(func(k: String) -> bool: return info.kinds.has(k)), "every house of the pool is known")
+	expect(R.HOUSES.keys().all(func(k: String) -> bool: return info.kinds.has(k) != R.is_zombie(k)), "every house of the pool is known")
 	for k: String in info.kinds:
 		var e: Dictionary = info.kinds[k]
 		expect(R.tier_of({}, e.base) == e.tier and e.price > 0 and e.sends > 0 and e.column in range(R.COLS) and e.stats.has("role"), "%s has all the lab asks for" % k)

@@ -52,6 +52,7 @@ const BESIDE := 3.0 # tiles between two who come up together
 static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
 static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it, grows: percent of health and damage it gains each round, feeds: the same for each unit from the shop that is dropped on it, trains: {hp, dmg} what those beside it gain when it is placed, learns: how many times that counts for it, most: percent it can gain}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
+static var ZOMBIES := {} # data/rounds/zombies.json: who {} leads them, their houses {}, which are in HOUSES too but in no shop, and the armies of every round (sim/zombies.gd)
 static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`), and whom they turn into
 static var TURNS := {} # kind -> {into, at}: who sends out another kind once it has gained so many percent of health
 static var MOST := {} # kind -> percent it can gain for good, for who has another limit than FULL
@@ -78,7 +79,21 @@ static func _static_init() -> void:
 			if PACKS[id].houses[k].has("turns"):
 				TURNS[k] = PACKS[id].houses[k].turns
 				GROWERS[TURNS[k].into] = true
+	ZOMBIES = _read("res://data/rounds/zombies.json")
+	for k: String in ZOMBIES.houses:
+		var h: Dictionary = ZOMBIES.houses[k]
+		h.tier = int(h.tier)
+		h.units = int(h.units)
+		h.might = float(h.get("might", 1.0))
+		HOUSES[k] = h
 	COMMANDERS = commanders("res://data/rounds/commanders.json")
+	var boss: Dictionary = ZOMBIES.who
+	boss.key = "zombies"
+	boss.id = "rounds_zombies"
+	_furnish(boss)
+	boss.pool = {}
+	for k: String in ZOMBIES.houses:
+		boss.pool[k] = ZOMBIES.houses[k].tier
 
 
 ## The commanders in a file. Those of shelved.json, who are nothing without their hero, are not in the game for now.
@@ -102,7 +117,7 @@ static func _read(path: String) -> Dictionary:
 ## A commander as he plays `pack`, or the one of his entry. All that asks what he can buy, or what his pack brings, asks this.
 ## With another pack than that of his entry he has all of that pack, for his own list (`shop`) is drawn up round his own.
 static func who(commander: String, pack := "") -> Dictionary:
-	var c: Dictionary = COMMANDERS[commander]
+	var c: Dictionary = ZOMBIES.who if commander == ZOMBIES.who.key else COMMANDERS[commander]
 	if pack == "" or pack == c.get("pack", ""):
 		return c
 	c = c.duplicate()
@@ -175,6 +190,11 @@ static func tier_of(who: Dictionary, kind: String) -> int:
 		return HOUSES[kind].tier
 	var home := home_of(kind)
 	return PACKS[home].pool[kind] if home != "" else 1
+
+
+## Whether a kind is one of the zombies, whom nobody can buy.
+static func is_zombie(kind: String) -> bool:
+	return ZOMBIES.houses.has(kind)
 
 
 ## Whether a kind can be in a town of this commander: it is in his shop, or he may have stolen it.

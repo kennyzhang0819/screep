@@ -2449,7 +2449,7 @@ func check_view() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("last", "commander", "mole")
 	cfg.save(Brief.path)
-	await tap_action(app.screen, "start")
+	await tap_action(app.screen, "versus")
 	await frames(3)
 	expect(app.current == "rounds_brief", "Start opens the heroes")
 	var page: Node = app.screen
@@ -2811,13 +2811,13 @@ func check_modes() -> void:
 	root.add_child(app)
 	await frames(4)
 	var title: Node = app.screen
-	expect(title._hits.map(func(h: Array) -> String: return h[1]) == ["start", "settings", "quit"], "the title page has Start, Settings and Quit")
+	expect(title._hits.map(func(h: Array) -> String: return h[1]) == ["start", "versus", "settings", "quit"], "the title page has Start, Versus, Settings and Quit")
 	for i in 3:
 		expect(title.screen.encloses(title.button_rect(i)) and range(i).all(func(k: int) -> bool: return not title.button_rect(i).intersects(title.button_rect(k))), "each in a place of its own")
-	await tap_action(title, "start")
+	await tap_action(title, "versus")
 	await frames(3)
 	var page: Node = app.screen
-	expect(app.current == "rounds_brief" and page.ids == R.COMMANDERS.keys() and page.mode == "versus", "Start opens all heroes")
+	expect(app.current == "rounds_brief" and page.ids == R.COMMANDERS.keys() and page.mode == "versus", "Versus opens all heroes")
 	page.tap("pick:mole")
 	expect(page.picked in page.ids and page.picked != "mole", "who is not there cannot be picked")
 	await tap_action(page, "pick:" + page.ids[0])
@@ -2828,7 +2828,7 @@ func check_modes() -> void:
 	await tap_action(page, "back")
 	await frames(3)
 	expect(app.current == "title", "Back goes back to the title")
-	await tap_action(app.screen, "start")
+	await tap_action(app.screen, "versus")
 	await frames(3)
 	await tap_action(app.screen, "pick:marshal")
 	await key(KEY_ENTER)
