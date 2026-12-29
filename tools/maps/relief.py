@@ -241,15 +241,6 @@ def creep(a, f, img, floor, over, seam):
     return rim
 
 
-def lines(a, draw):
-    """The line nobody sets up beyond, for each side; not where the thing in the middle is."""
-    for x in a.both(a.front):
-        for y in range(a.y0 + 14, a.y1 - 6, 14):
-            px = x + int(a.rng.integers(-2, 3))
-            if math.hypot(px - a.cx, y - a.cy) >= 62:
-                draw(px, y)
-
-
 def boulder(rng, wide, cols, low=None):
     """A worn rock; `low` is the colour of what grows at its foot."""
     c = Card(wide * 2 + 10, wide * 2 + 10)

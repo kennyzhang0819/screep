@@ -10,7 +10,6 @@ from relief import rgb, ramp, mix
 FLOOR = ramp("2a2d2c 323533 3a3c38 43443e")
 SAND = ramp("43433a 524f42 615b48 73694f")
 SEAM = rgb("33342f")
-STAR = ramp("a07a55 e2bd88")
 IRON = ramp("20272a 2f3638 414a4a 525c5a 646e69 5a4638")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EDGE = 36  # art pixels from the floor to the water at rest
@@ -78,7 +77,7 @@ def sea(a, f, shore, rocks, n, m):
 
 
 def paint(a):
-    a.keep = np.concatenate((STAR, IRON))
+    a.keep = IRON
     spots = R.strewn(a.wild, 66, 54, 0.45)
     f, img = ground(a, spots)
     light = f.light(0.36)
@@ -98,21 +97,11 @@ def floor(a, f, img):
     R.creep(a, f, img, col, img, SEAM)
     # A few pools the tide has left.
     pool = f.of(f.noise("pools", 13, 1.6)) + b * 0.1 - 2.0 - np.maximum(0, np.abs(near - 34) - 14) * 0.08
-    pool -= np.clip(1.6 - np.abs(np.abs(a.xx - a.cx) - (a.cx - a.front)) / 24, 0, 1) + (np.hypot(a.xx - a.cx, a.yy - a.cy) < 90)
+    pool -= (np.hypot(a.xx - a.cx, a.yy - a.cy) < 90)
     deep = R.step(0.6 + pool * 3.4 + b * 0.2, ramp("2a555a 21464d 1b3a42 172f36"))
     for on, c in ((pool > -0.12, SEAM), (pool > 0, deep), ((pool > 0) & (np.roll(pool, 1, 0) <= 0), rgb("12262b")), ((pool > 0) & (np.roll(pool, -1, 0) <= 0), rgb("5f8d88"))):
         img[:] = np.where((on & a.floor)[..., None], c, img)
     heart(a, img, b)
-    R.lines(a, lambda x, y: star(img, x, y))
-
-
-def star(img, x, y):
-    """A starfish."""
-    img[y + 2, x - 3:x + 4] *= 0.6
-    for r, row in enumerate(("...o...", "...O...", "ooOOOoo", ".oOoOo.", "..OOO..", ".oo.oo.", ".o...o.")):
-        for q, ch in enumerate(row):
-            if ch != ".":
-                img[y - 4 + r, x - 3 + q] = STAR[int(ch == "O")]
 
 
 def heart(a, img, b):

@@ -107,11 +107,3 @@ def floor(a, f, img):
     for r, tone in ((54, FLOOR[3]), (51, FLOOR[2]), (44, FLOOR[1]), (32, FLOOR[0]), (18, FLOOR[0] * 0.88)):
         mix(img, d < r, tone, 1.0)
     mix(img, (d < 50) & (gap < 0.5 + (50 - d) / 40), FLOOR[0] * 0.66, 1.0)
-    R.lines(a, lambda x, y: bone(img, x, y))
-
-
-def bone(img, x, y):
-    img[y + 1, x - 2:x + 4] *= 0.6
-    img[y, x - 2:x + 3] = BONE[2]
-    img[y - 1, [x - 3, x - 2, x + 2, x + 3]] = BONE[3]
-    img[y + 1, [x - 3, x - 2, x + 2, x + 3]] = BONE[1]
