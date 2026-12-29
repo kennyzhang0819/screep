@@ -111,9 +111,9 @@ func _initialize() -> void:
 		check_pack()
 		Humans.run(self)
 		Late.run(self)
-		Wild.run(self)
 		Pairs.rules(self)
 		Home.back()
+		Wild.run(self)
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
