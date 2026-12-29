@@ -658,7 +658,7 @@ func _draw_board() -> void:
 	_draw_foundation()
 	_draw_middle()
 	_on_both(func() -> void:
-		atk.view = Rect2(-pan / zoom, screen.size / zoom).grow(TILE * 4.0)
+		atk.view = Rect2(-pan / zoom, Web.whole(screen).size / zoom).grow(TILE * 4.0)
 		knacks.under(base)
 		for z: Dictionary in sim.zones:
 			_draw_zone(z))
@@ -819,7 +819,7 @@ func _draw_growing(t: Dictionary, at: Vector2, base: Transform2D) -> void:
 	var cell := float(i.cell)
 	var foot := (cell + float(i.n)) / 2.0 # the row its feet are on
 	var up: float = roundf(foot * clampf(t.built, 0.06, 1.0))
-	var from := Vector2(float(i.anims.idle[0]) * cell, foot - up)
+	var from := Rich.cell_at(tex, int(i.anims.idle[0]), int(i.cell)) + Vector2(0, foot - up)
 	var p := Pix.snap(at - Vector2.ONE * cell * T / 2.0) + Vector2(0, (foot - up) * T)
 	draw_texture_rect_region(tex, Rect2(p, Vector2(cell, up) * T), Rect2(from, Vector2(cell, up)), Color(0.9, 0.85, 0.8))
 	var wide := float(i.n) * T * 0.5

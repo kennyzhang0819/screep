@@ -29,6 +29,7 @@ const LateLook := preload("res://view/extras/late.gd")
 const Settings := preload("res://view/settings.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 const Motion := preload("res://view/motion.gd")
+const Web := preload("res://view/web.gd")
 const MENU_W := 330.0 # of the drawer that is the pause menu
 
 signal leave
@@ -370,7 +371,7 @@ func set_rich(yes: bool) -> void:
 
 
 func _layout() -> void:
-	screen = get_viewport().get_visible_rect()
+	screen = Web.free_part(get_viewport())
 	Ui.fit(_stretch())
 	_levels = levels_for(_stretch())
 	if sim != null:
@@ -1817,7 +1818,7 @@ func _draw_board() -> void:
 	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake * Settings.get_value("shake") / 10.0))
 	draw_set_transform_matrix(base)
 	fx.base = base
-	atk.view = Rect2(-pan / zoom, screen.size / zoom).grow(TILE * 4.0)
+	atk.view = Rect2(-pan / zoom, Web.whole(screen).size / zoom).grow(TILE * 4.0)
 	if RichFloor.on():
 		_draw_fixed(base)
 	_draw_artifacts(base)

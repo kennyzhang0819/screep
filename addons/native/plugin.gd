@@ -16,6 +16,8 @@ class Packer extends EditorExportPlugin:
 			if system.to_lower() in features and FileAccess.file_exists(at):
 				add_file(at, FileAccess.get_file_as_bytes(at), false)
 		add_file(Native.BUILT, FileAccess.get_file_as_bytes(Native.BUILT), false)
+		if "web" in features:
+			add_file(Native.WEB_NOTE, (Native.HEAD + 'web.wasm32 = "%s"\n' % Native.WEB).to_utf8_buffer(), false)
 		var texts := {}
 		for f in DirAccess.get_files_at(Native.SCRIPTS):
 			if f.get_extension() == "gd":

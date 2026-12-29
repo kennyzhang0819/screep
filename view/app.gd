@@ -13,6 +13,8 @@ const Settings := preload("res://view/settings.gd")
 const Native := preload("res://native/native.gd")
 const Motion := preload("res://view/motion.gd")
 const Swap := preload("res://view/swap.gd")
+const Web := preload("res://view/web.gd")
+const Perf := preload("res://view/perf.gd")
 
 var screen: Node # the current screen's root
 var current := "" # title, rounds_start, rounds_brief or rounds
@@ -30,7 +32,24 @@ func _ready() -> void:
 	Settings.apply_all()
 	Native.why_not() # now, while the files are those the scripts came from
 	_add_overlays()
-	show_title()
+	if Web.on():
+		_turned()
+		get_viewport().size_changed.connect(_turned)
+	if Perf.asked().has("prints"):
+		Perf.prints(int(Perf.asked().prints))
+	if Perf.asked().has("perf"):
+		_swap(Perf.new(), "perf")
+	else:
+		show_title()
+	if Web.on():
+		await RenderingServer.frame_post_draw
+		Web.ready()
+
+
+## A phone that is turned tells of its notch a little later than of its size.
+func _turned() -> void:
+	Web.look()
+	get_tree().create_timer(0.6).timeout.connect(Web.look)
 
 
 ## The frame counter and the brightness, above every screen.

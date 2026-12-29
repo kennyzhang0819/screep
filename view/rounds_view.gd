@@ -544,8 +544,8 @@ func _leave_picture(seen := get_viewport().get_texture().get_image()) -> void:
 	var pic := TextureRect.new()
 	pic.texture = ImageTexture.create_from_image(seen)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.position = screen.position
-	pic.size = screen.size
+	pic.position = Web.whole(screen).position
+	pic.size = Web.whole(screen).size
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.get_parent().add_child(pic) # beside the HUD: this node is moved and scaled by the camera
 	var swap := Swap.new(pic, 1.0)
@@ -992,7 +992,7 @@ func _unit_drawn(u: Dictionary) -> Vector2:
 ## The labels of the houses, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
-	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, screen.size / zoom))
+	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, Web.whole(screen).size / zoom))
 	if phase == "build":
 		_draw_growth()
 	var hand := in_hand()

@@ -3,6 +3,7 @@ extends "res://view/mission_hud.gd"
 ## the commander, the copper and Ready, and the round and the score over the land. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and the unit that was clicked. What is known of a unit stands
 ## in one box at the bottom, in both, once it is clicked. Then how it went. It only reads the run (`v.run`).
 
+const Web := preload("res://view/web.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
 const PackArt := preload("res://view/pack_art.gd")
@@ -121,7 +122,7 @@ func _says_who(who: Dictionary) -> String:
 # --- building ---
 
 func shop_rect() -> Rect2:
-	return Rect2(v.screen.position - Vector2(roundf((SHOP_W + 8.0) * (1.0 - v.leaving())), 0), Vector2(SHOP_W, v.screen.size.y))
+	return Rect2(v.screen.position - Vector2(roundf((SHOP_W + 8.0 + v.screen.position.x) * (1.0 - v.leaving())), 0), Vector2(SHOP_W, v.screen.size.y))
 
 
 func slot_rect(i: int, n: int) -> Rect2:
@@ -171,7 +172,8 @@ func _draw_build() -> void:
 
 
 func _shelf(shop: Rect2) -> void:
-	var whole := shop.grow_individual(8, 8, 0, 8)
+	var all: Rect2 = Web.whole(v.screen)
+	var whole := shop.grow_individual(8 + v.screen.position.x - all.position.x, 8 + v.screen.position.y - all.position.y, 0, 8 + all.end.y - v.screen.end.y)
 	Ui.slab(v.ui, whole, Ui.CARD, 0.0)
 	Ui.bands(v.ui, whole.grow_individual(0, 0, 60, 0).intersection(whole), Color(1, 1, 1, 0.012), 70.0, 7.0)
 	v._hits.append([shop, "panel"])

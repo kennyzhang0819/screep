@@ -35,6 +35,7 @@ const ALL := {
 	"invert_zoom": {"tab": "Controls", "name": "Invert zoom", "section": "controls", "default": 0, "pick": OFF_ON},
 	"lock_mouse": {"tab": "Controls", "name": "Lock mouse to window", "section": "controls", "default": "full", "pick": [["off", "Off"], ["full", "Fullscreen"], ["on", "Always"]]},
 }
+const NOT_IN_A_BROWSER := ["display", "monitor", "resolution", "vsync", "fps_cap", "lock_mouse"] # which has these in its own hands
 const SIZES := [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1920, 1200),
 	Vector2i(2560, 1440), Vector2i(2560, 1600), Vector2i(3440, 1440), Vector2i(3840, 2160)]
 const BUSES := {"master": "Master", "music": "Music", "effects": "Effects", "interface": "Interface"}
@@ -92,11 +93,16 @@ static func put(key: String, value: Variant) -> void:
 static func reset(tab: String) -> void:
 	for key: String in ALL:
 		# The game stays on the monitor it is on: there is no default one to go back to.
-		if ALL[key].tab == tab and key != "monitor" and get_value(key) != ALL[key].default:
+		if ALL[key].tab == tab and here(key) and key != "monitor" and get_value(key) != ALL[key].default:
 			put(key, ALL[key].default)
 
 
 # --- the engine's share ---
+
+## Whether the setting means anything where the game runs.
+static func here(key: String) -> bool:
+	return not (OS.has_feature("web") and key in NOT_IN_A_BROWSER)
+
 
 static func window() -> Window:
 	return (Engine.get_main_loop() as SceneTree).root
@@ -109,7 +115,7 @@ static func is_full() -> bool:
 static func apply_all() -> void:
 	for key: String in ALL:
 		# An untouched window stays as the system opened it.
-		if not ALL[key].tab == "Video" or _values.has(key):
+		if here(key) and (not ALL[key].tab == "Video" or _values.has(key)):
 			apply(key)
 
 

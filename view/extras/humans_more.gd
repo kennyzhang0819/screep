@@ -194,7 +194,8 @@ func _rider(ci: CanvasItem, p: Dictionary, at: Vector2) -> void:
 	var high := (cell + float(look.n)) / 2.0 - LEGS
 	var frame := int(look.anims[k[0]][0]) + posmod(k[1], int(look.anims[k[0]][1]))
 	v.atk.seats[p.id] = at + Vector2(0, (cell / 2.0 - high) * T) - v.px(p.pos)
-	Rich._blit(ci, Rich._load(Rich.art(p.kind) + "_sheet.png"), Rect2(frame * cell, 0, cell, high), at - Vector2(0, high * T / 2.0), Rich.left(p.face), v.fx.base, Color.WHITE)
+	var sheet := Rich._load(Rich.art(p.kind) + "_sheet.png")
+	Rich._blit(ci, sheet, Rect2(Rich.cell_at(sheet, frame, int(cell)), Vector2(cell, high)), at - Vector2(0, high * T / 2.0), Rich.left(p.face), v.fx.base, Color.WHITE)
 	if p.firing and s.role == "heal":
 		var to: Dictionary = v.sim.find(p.target)
 		if to.has("face"):

@@ -78,7 +78,7 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 	var turned := Motion.since(["page", ci.get_instance_id()], tab)
 	var n := 0
 	for key: String in Settings.ALL:
-		if Settings.ALL[key].tab == tab:
+		if Settings.ALL[key].tab == tab and Settings.here(key):
 			Ui.shift(ci, Ui.arriving(turned, n, 1.0, 60.0))
 			_row(ci, key, x, y, w, screen, mouse, hits)
 			Ui.pop(ci)

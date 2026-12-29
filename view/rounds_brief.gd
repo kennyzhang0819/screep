@@ -11,6 +11,7 @@ const Motion := preload("res://view/motion.gd")
 const PackArt := preload("res://view/pack_art.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
+const Web := preload("res://view/web.gd")
 
 signal start(commander: String, pack: String) # nothing for the pack of his entry
 signal back
@@ -42,7 +43,7 @@ var _time := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	screen = get_viewport().get_visible_rect()
+	screen = Web.free_part(get_viewport())
 	_open()
 
 
@@ -62,7 +63,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	var col := Color(R.COMMANDERS[picked].color)
 	_hue = col if _hue.a == 0.0 else _hue.lerp(col, 1.0 - exp(-14.0 * delta))
-	screen = get_viewport().get_visible_rect()
+	screen = Web.free_part(get_viewport())
 	Ui.fit(get_viewport().get_final_transform().get_scale().x)
 	queue_redraw()
 
@@ -150,7 +151,7 @@ func _draw() -> void:
 		_part(i % ACROSS + i / ACROSS)
 		_draw_face(face_rect(i), ids[i])
 		Ui.pop(self)
-	var foot := screen.end.y - 72.0
+	var foot := maxf(screen.end.y - 72.0, face_rect(ids.size() - 1).end.y + 8.0)
 	_part(4.0)
 	_button(Rect2(screen.position.x + EDGE, foot, 274, 50), "Start", "start", true)
 	_button(Rect2(screen.position.x + EDGE + 276, foot, 138, 50), "Back", "back")
@@ -186,7 +187,7 @@ func _fit(room: float) -> float:
 func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var col := Color(who.color)
 	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER))
-	Ui.stage(self, stage, _hue, true)
+	Ui.stage(self, stage.grow_individual(0, stage.position.y - Web.whole(screen).position.y, Web.whole(screen).end.x - r.end.x, 0), _hue, true)
 	# Whoever is picked comes in from the right, and his name after him.
 	var t := Motion.since("picked", who.name)
 	if Rich.has(who.face):
@@ -232,4 +233,5 @@ func _bust(kind: String, foot: Vector2, k: float, lively: bool, frame: Rect2) ->
 	var from := ((foot - Vector2(cell / 2.0, (cell + BUST) / 2.0) * k) * s).round() / s
 	var shown := Rect2(from, Vector2.ONE * cell * k).intersection(frame)
 	var n: int = int(info.anims.idle[0]) + (int(_time * 7.0) % int(info.anims.idle[1]) if lively else 0)
-	draw_texture_rect_region(Rich._load(Rich.art(kind) + "_sheet.png"), shown, Rect2(Vector2(n * cell, 0) + (shown.position - from) / k, shown.size / k))
+	var sheet := Rich._load(Rich.art(kind) + "_sheet.png")
+	draw_texture_rect_region(sheet, shown, Rect2(Rich.cell_at(sheet, n, int(cell)) + (shown.position - from) / k, shown.size / k))

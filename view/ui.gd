@@ -7,6 +7,7 @@ const Letters := preload("res://view/font.gd")
 const Fonts := preload("res://view/fonts.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Motion := preload("res://view/motion.gd")
+const Web := preload("res://view/web.gd")
 
 ## Surface colours: one warm, dark brown scheme.
 const BG := Color("2b2825")
@@ -599,6 +600,7 @@ static func tip(ci: CanvasItem, screen: Rect2, r: Rect2, title: String, body: St
 
 ## The ground of a page: wide bands that drift slowly over a flat colour.
 static func ground(ci: CanvasItem, screen: Rect2, col: Color) -> void:
+	screen = Web.whole(screen)
 	ci.draw_rect(screen, col)
 	bands(ci, screen.grow_individual(80, 0, 80, 0), Color(1, 1, 1, 0.014), 120.0, 9.0)
 
@@ -610,7 +612,7 @@ static func arriving(came: float, i: float, way := 1.0, far := 260.0) -> Vector2
 
 ## Darkens all there is so far, `k` of the way, for what comes up over it.
 static func dim(ci: CanvasItem, screen: Rect2, k: float) -> void:
-	ci.draw_rect(screen, Color(BG.darkened(0.3), k))
+	ci.draw_rect(Web.whole(screen), Color(BG.darkened(0.3), k))
 	if seen_text != null:
 		seen_text.clear()
 
@@ -623,7 +625,8 @@ static func drawer(ci: CanvasItem, screen: Rect2, wide: float, k: float, dark :=
 	shift(ci, Vector2((1.0 - k) * (wide + slant + 40.0) * Motion.amount(), 0))
 	veil *= 1.0 if Motion.full() else k
 	var r := Rect2(screen.end.x - wide, screen.position.y, wide, screen.size.y)
-	var whole := r.grow_individual(slant, 0, slant + 60.0, 0)
+	var most := Web.whole(screen)
+	var whole := r.grow_individual(slant, r.position.y - most.position.y, slant + 60.0 + most.end.x - r.end.x, most.end.y - r.end.y)
 	slab(ci, whole.grow_individual(16, 0, 0, 0), ACCENT, 0.0, LEAN)
 	slab(ci, whole, CARD, 0.0, LEAN)
 	bands(ci, whole, Color(1, 1, 1, 0.012), 90.0, 9.0)

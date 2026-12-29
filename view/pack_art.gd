@@ -102,8 +102,8 @@ static func _stand(ci: CanvasItem, kind: String, foot: Vector2, k: float, frame:
 	var part := Rect2((shown.position - from) / k, shown.size / k)
 	if left:
 		part.position.x = cell - part.end.x
-	part.position.x += cell * (int(info.anims.idle[0]) + n % int(info.anims.idle[1]))
 	var sheet: Texture2D = _shape(kind) if flat else Rich._load(Rich.art(kind) + "_sheet.png")
+	part.position += Rich.cell_at(sheet, int(info.anims.idle[0]) + n % int(info.anims.idle[1]), int(info.cell))
 	ci.draw_texture_rect_region(sheet, Rect2(shown.position, Vector2(-shown.size.x if left else shown.size.x, shown.size.y)), part, tint)
 
 
