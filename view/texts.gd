@@ -16,7 +16,7 @@ static func of(who: Dictionary, kind: String) -> Dictionary:
 	if not t.has("without"):
 		return t
 	var entry := R.entry(who, R.house_of(kind)) if who.has("stock") else {}
-	if GIVEN.any(func(k: String) -> bool: return entry.has(k)):
+	if GIVEN.any(func(k: String) -> bool: return entry.has(k)) or not entry.is_empty() and R.PACKS[who.pack].get("ranks", false):
 		return t
 	return {"says": t.without.get("says", t.says), "tips": t.get("tips", {}).merged(t.without.get("tips", {}), true)}
 

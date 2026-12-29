@@ -48,7 +48,11 @@ static func play(job: Dictionary) -> Dictionary:
 			if t.is_empty() or not Rounds.fair(t):
 				return {"error": "a player of the lab ended round %d with no town" % n}
 			out.append({"round": n, "town": t, "left": run.copper, "spent": spent.duplicate(), "paid": run.houses.values().reduce(func(sum: int, h: Dictionary) -> int: return sum + h.paid, 0)})
-		run.settle(0, foes[(n - 1) % foes.size()] if not foes.is_empty() else {})
+		var foe: Dictionary = foes[(n - 1) % foes.size()] if not foes.is_empty() else {}
+		if run.has_method("likely"):
+			run.call("settle", 0, foe, run.call("likely", int(job.get("fate", 0))))
+		else:
+			run.settle(0, foe)
 	return {"towns": out}
 
 
@@ -186,12 +190,12 @@ static func _eater(run: Rounds, plan: Dictionary, kind: String) -> int:
 
 
 ## What those beside plot `i` gain if a kind that trains is placed there.
-static func _lesson(run: Rounds, plan: Dictionary, kind: String, i: int) -> float:
-	var gives: Dictionary = R.entry(run.who, kind).trains
+static func _lesson(run: Rounds, plan: Dictionary, _kind: String, i: int) -> float:
 	var sum := 0.0
 	for j: int in R.beside(i):
-		if run.houses.has(j) and mini(run.houses[j].grown if gives.has("hp") else 999, run.houses[j].honed if gives.has("dmg") else 999) < R.most_gain(run.houses[j].kind):
-			sum += _held(run, plan, j) * float(R.entry(run.who, run.houses[j].kind).get("learns", 1)) * (float(gives.get("hp", 0)) / (100.0 + run.houses[j].grown) + float(gives.get("dmg", 0)) / (100.0 + run.houses[j].honed)) / 2.0
+		var by := int(run.call("rises", j)) if run.has_method("rises") else 0
+		if by > 0:
+			sum += _held(run, plan, j) * float(by) / (100.0 + run.houses[j].grown)
 	return sum
 
 

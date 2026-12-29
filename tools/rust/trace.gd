@@ -36,7 +36,7 @@ static func trace(job: Dictionary) -> PackedFloat64Array:
 
 
 static func write(s: RefCounted, out: PackedFloat64Array) -> void:
-	out.append_array([s.taken.size(), s.units.size(), s.turrets.size(), s.shots.size(), s.zones.size(), s.husks.size(), int(s.marching), (s.rng.state >> 32) & 0xffffffff, s.rng.state & 0xffffffff, s.asleep.size(), s.rising.size(), s.lost, s.woken, s.scent, s.whole])
+	out.append_array([s.taken.size(), s.units.size(), s.turrets.size(), s.shots.size(), s.zones.size(), s.husks.size(), int(s.marching), (s.rng.state >> 32) & 0xffffffff, s.rng.state & 0xffffffff, s.asleep.size(), s.rising.size(), s.lost, s.woken, s.scent, s.whole, s.lasted])
 	for u: Dictionary in s.units:
 		var b: Dictionary = s.rival.shades.get(u.id, {})
 		var o: Dictionary = u.order

@@ -35,7 +35,7 @@ static func _pack(t: Object, id: String) -> void:
 	t.expect(tiers.all(func(n: int) -> bool: return n >= 5), "%s has enough in every tier (%s)" % [name, tiers])
 	t.expect(all.filter(func(k: String) -> bool: return R.HOUSES[k].get("scout", false)).size() == 1, "%s has one scout, who sees the invisible" % name)
 	t.expect(all.any(func(k: String) -> bool: return k in HEALERS) == (id != "plants"), "%s has a healer, but no plant is one" % name)
-	t.expect(all.any(func(k: String) -> bool: return R.most_gain(k) > R.FULL or c.houses[k].has("feeds") or c.houses[k].has("grows")), "%s has somebody to build up all run long" % name)
+	t.expect(c.get("ranks", false) or all.any(func(k: String) -> bool: return R.most_gain(k) > R.FULL or c.houses[k].has("feeds") or c.houses[k].has("grows")), "%s has somebody to build up all run long" % name)
 	var up: Array = all.filter(func(k: String) -> bool: return D.armed(D.stats(k)) and D.stats(k).get("hits", "") != "ground" and D.stats(k).role != "heal" and (D.stats(k).range >= 2.5 or D.stats(k).get("air", false)))
 	t.expect(up.size() >= 5 and up.any(func(k: String) -> bool: return c.pool[k] == 1) and up.filter(func(k: String) -> bool: return c.pool[k] <= 3).size() >= 3 and up.any(func(k: String) -> bool: return c.pool[k] >= 4), "%s can shoot at flyers early and late (%s)" % [name, up])
 	for what: String in ANSWERS:

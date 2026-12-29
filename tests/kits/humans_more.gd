@@ -185,7 +185,7 @@ static func _prowler(t: SceneTree) -> void:
 	t.expect(is_equal_approx(1e6 - near.hp, dealt * 2.0), "but a later one shocks again")
 	t.run(sim, 1.0)
 	sim._hurt_squad(u, 10.0)
-	t.expect(is_equal_approx(1e6 - near.hp, dealt * 2.0), "a blast with nobody behind it sets nothing off")
+	t.expect(is_equal_approx(1e6 - near.hp, dealt * 3.0), "so does a blast with nobody behind it")
 	# In a real fight, with a mob that bites.
 	sim = _wave(t)
 	u = _put(sim, "prowler", c)
@@ -258,7 +258,7 @@ static func _pot_and_healers(t: SceneTree) -> void:
 	m.energy = 0.0
 	var was: float = g.hp
 	t.run(sim, 2.0)
-	t.expect(absf(g.hp - was - sim.unit_stat(m, "dmg") * 2.0) < 1.0, "a medic takes over from the pot, and only one of them heals (%s)" % (g.hp - was))
+	t.expect(absf(g.hp - was - sim.unit_stat(m, "dmg") * 2.0 * (1.0 + D.stats("medic").passive.rushes.more * (1.0 - was / g.max_hp))) < 1.0, "a medic takes over from the pot, and only one of them heals (%s)" % (g.hp - was))
 
 
 static func _herald(t: SceneTree) -> void:

@@ -6,6 +6,7 @@ extends "res://sim/mission.gd"
 const R := preload("res://sim/rounds_defs.gd")
 const Wild := preload("res://sim/kit_beasts_wild.gd")
 const Venom := preload("res://sim/kit_plants_venom.gd")
+const Ranks := preload("res://sim/kit_humans_ranks.gd")
 const BIT := 0.05 # of a house that somebody without one is at stake for
 const APART := 1.3 # how far units of one house stand apart, in radii
 const VEER_SEES := 5.0 # tiles ahead a walker looks for allies who stand in its way
@@ -28,6 +29,8 @@ var grove := 0.0 # the share of its shield everybody gets back a second, and
 var grove_at := -9 # the last tick somebody saw to that (kit_plants_bonds.gd)
 var _lusher := 0.0 # how much more shield all others of the army have for a tree in it
 var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army, how much poison was in him]
+var lasted := -1 # the plot of the house whose last unit fell last, of two at once the one in front
+var veterans := false # whether units of this army have ranks
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
 var _honed := 0 # of damage
@@ -52,6 +55,7 @@ func settle_in() -> void:
 		_set_down(u, spot(plan.home.front))
 		u.gone = true
 		gang.append({"kind": u.kind, "id": u.id, "rank": 1, "back": INF})
+	veterans = who.has("pack") and R.PACKS[who.pack].get("ranks", false)
 	var plots := {}
 	for h: Dictionary in town.houses:
 		plots[int(h.plot)] = h
@@ -167,8 +171,11 @@ func _man(u: Dictionary) -> void:
 	var crew: Dictionary = D.stats(u.kind).get("passive", {}).get("crew", {})
 	if crew.is_empty():
 		return
-	var its := _bulk
+	var its := [_bulk, _grown, _honed]
 	_bulk = rank_power(u) / R.power(crew.kind, u.rank)
+	if crew.has("best"): # they have the rank of the best house there is
+		_grown = maxi(_grown, Ranks.best(self) * R.RANK)
+		_honed = maxi(_honed, _grown)
 	for i in int(crew.n):
 		var p := _add_unit(crew.kind, u.pos, u.rank)
 		units.erase(p)
@@ -178,7 +185,9 @@ func _man(u: Dictionary) -> void:
 		p.behind = 0.0
 		p.rides = u.id
 		u.cargo.append(p)
-	_bulk = its
+	_bulk = its[0]
+	_grown = its[1]
+	_honed = its[2]
 
 
 ## Whoever rides in one of these.
@@ -222,7 +231,47 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	_note_gains(u)
 	if _honed > 0:
 		Works._boost(u, {"dmg": R.lush(_honed)}) # beside whatever else he is given, not times it
+	if veterans:
+		Ranks.enlist(self, u)
 	return u
+
+
+## Some spells are for those of a rank, in an army that has any.
+func can_use(u: Dictionary, which := 0) -> bool:
+	return super(u, which) and not (veterans and D.spells(ustats(u))[which].get("rank", 0) > vet(u))
+
+
+## The plots of the houses of which somebody still stands.
+func standing() -> Array:
+	var out := {}
+	for u: Dictionary in _aboard(units) + units:
+		if u.hp > 0.0 and _of_house(u):
+			out[int(u.plot)] = true
+	var at := out.keys()
+	at.sort()
+	return at
+
+
+static func _of_house(u: Dictionary) -> bool:
+	return u.has("plot") and not u.has("sham") and not u.has("expires")
+
+
+## The plot furthest in front, of two beside each other the upper one.
+static func _front(at: Array) -> int:
+	return at.reduce(func(a: int, b: int) -> int: return b if b / R.ROWS > a / R.ROWS or b / R.ROWS == a / R.ROWS and b < a else a)
+
+
+## Whose houses the fight has made better: all that still stand, but after a lost one only the one that lasted longest.
+func honored(result: int) -> Array:
+	var at := standing()
+	if at.is_empty():
+		return [lasted] if lasted >= 0 else []
+	return at if result >= 0 else [_front(at)]
+
+
+## The rank of one of ours, 0 in an army that has none.
+func vet(u: Dictionary) -> int:
+	return R.ranks(who, u.get("grown", 0))
 
 
 func rank_power(u: Dictionary) -> float:
@@ -350,6 +399,9 @@ func _reap() -> void:
 	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
 	super()
 	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires"), u.get("venom", 0.0)])
+	var fell := down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and _of_house(u)).map(func(u: Dictionary) -> int: return int(u.plot))
+	if not fell.is_empty():
+		lasted = _front(fell)
 	for u: Dictionary in down:
 		if u.has("venom"):
 			u.venom = 0.0 # whoever gets up again is rid of it
@@ -391,6 +443,8 @@ func _passives() -> void:
 	super()
 	Wild.after(self, dead, rival.dead)
 	Venom.work(self)
+	if veterans:
+		Ranks.honor(self)
 	if scent > 0:
 		for u: Dictionary in units:
 			if keen(u):
@@ -482,6 +536,24 @@ func _envenom(b: Dictionary, u: Dictionary, s: Dictionary) -> void:
 		Venom.burst(self, b, p.bursts)
 	if p.has("venom"):
 		Venom.add(self, b, p.venom * rank_power(u))
+
+
+func _bleed(u: Dictionary, n: float) -> void:
+	Blood.pay(self, u, n)
+
+
+func _again(u: Dictionary, s: Dictionary) -> bool:
+	var p: Dictionary = s.get("passive", {}).get("twice", {})
+	if p.is_empty() or u.hp <= p.pays * rank_power(u) * Blood.SPARE:
+		return false
+	Blood.pay(self, u, p.pays * rank_power(u))
+	return true
+
+
+## Nothing hurts one who has fallen and still stands.
+func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
+	if x.get("last_stand", -9) < tick:
+		super(x, dmg, from, spell)
 
 
 func _cured(u: Dictionary, healed: float) -> void:

@@ -43,26 +43,29 @@ impl Side {
 
     // --- prowler ---
 
-    /// soften: whoever bites one of these sets off its charge in all on the ground round it.
+    /// soften: whoever bites one of these sets off its charge in all on the ground round it, and some lose it at any hit.
     pub fn jolt(&mut self, c: &mut Ctx, j: usize) {
-        let Some(i) = self.striker else { return };
         let x = &c.other.all[j];
-        if !x.unit || c.other.find(self.all[i].id) != Some(i) || self.tick < x.jolt_at {
+        if !x.unit || c.d.kinds[x.kind].jolt.is_none() || c.d.kinds[x.kind].heeds.is_none() && !self.striker.is_some_and(|i| c.other.find(self.all[i].id) == Some(i)) {
             return;
         }
-        let k = c.other.stats(c.d, j);
-        let Some((radius, dmg, every)) = k.jolt else { return };
-        c.other.all[j].jolt_at = self.tick + (every / DT).round() as i64;
-        let dmg = dmg * c.other.dmg_of(j, k) / k.dmg;
-        let (id, kind, pos) = (c.other.all[j].id, c.other.all[j].kind, c.other.all[j].pos);
         let him = &mut *c.other;
-        let back = &mut Ctx { d: c.d, land: c.land, other: self };
-        let hit = him.within(back, Some(k), pos, radius);
-        let to = hit.iter().map(|&n| him.shades[n].pos).collect();
+        him.shock(&mut Ctx { d: c.d, land: c.land, other: self }, j);
+    }
+
+    /// _jolt, once it is ready.
+    pub fn shock(&mut self, c: &mut Ctx, i: usize) {
+        let k = self.stats(c.d, i);
+        let Some((radius, dmg, every)) = k.jolt.filter(|_| self.tick >= self.all[i].jolt_at) else { return };
+        self.all[i].jolt_at = self.tick + (every / DT).round() as i64;
+        let dmg = dmg * self.dmg_of(i, k) / k.dmg;
+        let (id, kind, pos) = (self.all[i].id, self.all[i].kind, self.all[i].pos);
+        let hit = self.within(c, Some(k), pos, radius);
+        let to = hit.iter().map(|&n| self.shades[n].pos).collect();
         for n in hit {
-            him.hurt(back, n, dmg, 1.0);
+            self.hurt(c, n, dmg, 1.0);
         }
-        tell!(him, "jolt", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "radius" => Val::Num(radius), "to" => Val::Places(to));
+        tell!(self, "jolt", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "radius" => Val::Num(radius), "to" => Val::Places(to));
     }
 
     // --- harpooner ---

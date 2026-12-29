@@ -504,13 +504,15 @@ impl Side {
         let to = self.all[v].pos;
         self.all[i].aim = (to - pos).angle();
         if to.distance_to(pos) <= k.range {
-            let more = self.dmg_of(i, k) * DT;
+            let more = self.dmg_of(i, k) * DT * crate::blood::hurry(k, &self.all[v]);
+            let power = self.all[i].power;
             let tick = self.tick;
             let x = &mut self.all[v];
             x.heal_by = id;
             x.heal_tick = tick;
             x.hp = minf(x.max_hp, x.hp + more);
             crate::venom::cure(x, more, self.r.VENOM_CURE);
+            crate::blood::swathe(k, power, x, more);
             let mended = x.id;
             let u = &mut self.all[i];
             u.firing = true;
@@ -656,6 +658,10 @@ impl Side {
             }
         } else {
             self.fire(d, i, f, dmg);
+            if self.twice(c, i, k) {
+                self.fire(d, i, f, dmg);
+                self.shots.last_mut().unwrap().flight += 0.1;
+            }
             if k.multi > 1 {
                 let span = self.reach(c, i, k) + k.r;
                 let mut rest: Vec<(f64, usize)> = vec![];

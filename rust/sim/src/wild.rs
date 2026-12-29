@@ -119,6 +119,9 @@ impl Side {
         }
         let frail = if b.rend_t.unwrap_or(0.0) > 0.0 { b.rend } else { 0.0 };
         let dim = b.dim;
+        if c.d.kinds[self.all[i].kind].heeds.is_some() {
+            self.shock(c, i);
+        }
         self.hurt_own_by(c.d, i, dmg, frail, false, dim);
         c.other.shades[i].hp = self.all[i].hp;
     }

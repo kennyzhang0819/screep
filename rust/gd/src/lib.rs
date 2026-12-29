@@ -188,6 +188,8 @@ const UNIT: Table<Body> = &[
     ("linked", |u| if u.risen > 0 { Not } else if u.linked != 0.0 { F(u.linked) } else { Ebb }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
     ("venom", |u| if u.venom > 0.0 { F(u.venom) } else { Ebb }),
+    ("raged", |u| if u.raged != 0.0 { F(u.raged) } else { Ebb }),
+    ("last_stand", |u| from_0(u.stood)),
     ("knot", |u| if u.knot.to >= 0 { I(u.knot.by) } else { Not }),
     ("knot_to", |u| from_0(u.knot.to)),
     ("knot_part", |u| if u.knot.to >= 0 { F(u.knot.part) } else { Not }),
@@ -521,10 +523,10 @@ impl RustClash {
     }
 
     /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
-    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, with how much health, and how much of its shield everybody gets back a second, with the last tick of that].
+    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, with how much health, and how much of its shield everybody gets back a second, with the last tick of that, and the plot of the house that lasted longest].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole, s.grove.0, s.grove.1])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole, s.grove.0, s.grove.1, s.lasted])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).

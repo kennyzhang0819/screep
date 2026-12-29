@@ -373,6 +373,8 @@ def changed(b, town, r, rng, into):
         k = into(h)
         if k != h["kind"]:
             g = min(100, b.entry(town["who"], k).get("grows", 0) * rng.randint(0, max(0, r - b.opens[b.tier(k)])))
+            if b.packs[b.home_of[k]].get("ranks") if k in b.home_of else False:
+                g = min(45, h.get("grown", 0))  # the rank is the house's, not the unit's
             h = {"plot": h["plot"], "kind": k, "makes": b.makes(k, g), "level": h["level"], "parts": h.get("parts", 1)}
             if g:
                 h.update(grown=g, honed=g)

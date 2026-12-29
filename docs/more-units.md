@@ -121,23 +121,23 @@ A build is 8 to 10 units in all tiers: a maker in tier 1 to make one want it, a 
 ## Humans
 
 ### Ranks
-> Rank: a unit that survives a fight gains one for good, up to 3. Each rank: +15% health and damage.
+> Rank: a unit that survives a fight gains one for good, up to 3. After a lost fight, the one that lasted longest does. Each rank: +15% health and damage.
 
 | Tier | Unit | Does | Text |
 |---|---|---|---|
 | 1 | Guard | makes | Sturdy melee fighter. Gains ranks twice as fast. |
-| 1 | Conscript | makes | Cheap and many. Those beside a ranked house start with a rank. |
+| 1 | Conscript | makes | Cheap and many. Gains a rank when placed beside a unit that has one. |
 | 2 | Sergeant | makes | Each round, promotes a house beside it. |
 | 2 | Archer | makes | Ranged attacker. Attacks faster with each rank. |
 | 3 | Herald | multiplies | Ranks count for more near it. |
-| 3 | Harpooner | makes | Gains a rank at once if it kills a strong enemy. |
 | 4 | Marksman | is paid | Every rank gives one of its abilities. |
-| 4 | Warden | moves | When a ranked ally dies near it, it takes over the rank for the fight. |
+| 4 | Tinkerer | makes | When placed, units beside it gain a rank. |
 | 5 | Battle Bus | is paid | Archers attack from inside with the rank of your best house. |
 | 5 | Walker | is paid | Attacks faster for each rank in your army. |
 
 - **Belongs to the house**: it survives if one of its units does. It shows as one to three chevrons on the house and in its box. It takes the place of all training (`trains`, `learns`, `drills`), and Guards no longer gain up to 300%.
-- **Beaten by** a quick start, and by whoever kills a whole house each time. **Needs** the outcome of a fight written back into the run, which nothing does today: the one large change to the shop's rules.
+- **Beaten by** a quick start, and by whoever kills a whole house each time.
+- **Built** (docs/rounds.md, "Ranks"). The Harpooner and the Warden have their part in Blood price already.
 
 ### Blood price
 > Pays health for ...
@@ -148,14 +148,14 @@ A build is 8 to 10 units in all tiers: a maker in tier 1 to make one want it, a 
 | 1 | Medic | is paid | Heals light allies. Heals faster the lower they are. |
 | 2 | Archer | spends | Pays health to attack faster. |
 | 2 | Flamer | is paid | Deals more damage the lower its health. |
-| 2 | Prowler | is paid | Shocks enemies whenever it loses health, for any reason. |
-| 3 | Ambulance | is paid | Heals one ally. What it heals too much, it keeps for the next as a shield. |
-| 3 | Chemist | makes | Injects allies: they pay health and take less damage for a while. |
-| 4 | Tinkerer | spends | Pays health to ready the abilities of allies. |
+| 2 | Prowler | is paid | Shocks enemies near it when it is hit, and when an ally near it pays health. |
+| 3 | Ambulance | is paid | Heals one ally and leaves a shield of half as much. |
+| 3 | Harpooner | spends | Pays health for its hook. |
+| 4 | Warden | is paid | Heals itself by half of what allies near it pay. |
 | 4 | Rover | spends | Pays health for a second shot. |
 | 5 | Thunderer | spends | Pays health for each salvo. Cannot die for a few seconds, once. |
 
-- **Beaten by** burst and by poison, which takes the healing. **Needs** one rule for paying (never below 1, no armor, wakes nobody's trait but the Prowler's) and the Archer's stim is that already.
+- **Beaten by** burst and by poison, which takes the healing. **Built** (docs/rounds.md, "Blood price"): the Harpooner and the Warden stand in for the Chemist, whose oil Scrap wants, and the Tinkerer, whom ranks want.
 
 ### Scrap
 > Scrap: what machines and structures leave when they are destroyed. Lies on the ground.
@@ -181,4 +181,4 @@ A build is 8 to 10 units in all tiers: a maker in tier 1 to make one want it, a 
 2. **Blood price**, which needs least of the owner's other two, then **ranks**.
 3. The other six as the owner decides.
 
-Whether they are viable is to be shown by `tools/lab/builds.json` once they are there. Its nine of today are the old plan.
+Whether they are viable is to be shown by `tools/lab/builds.json` once they are there. Poison, Growth, Blood price and Ranks are there; the other five are still the old plan.

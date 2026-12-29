@@ -350,7 +350,7 @@ func _process(delta: float) -> void:
 		_glide()
 	if phase == "fight" and _ending >= LOOK:
 		outcome = run.verdict(duel.result)
-		run.settle(duel.result, foe)
+		run.settle(duel.result, foe, duel.sides[0].honored(outcome))
 		phase = "result"
 	if phase != _phased[0]:
 		_phased = [phase, Motion.now]
@@ -467,7 +467,9 @@ func more_squares(u: Dictionary) -> Array:
 	var kind := R.house_of(u.kind)
 	var mine: Dictionary = R.entry(sim.who, kind)
 	var out: Array = []
-	for t: Array in [["grows", "Grows", "icon_grows"], ["feeds", "Eats", "icon_feeds"], ["trains", "Trains", "icon_trains"], ["learns", "Learns", "icon_trains"], ["drills", "Drills", "icon_trains"], ["food", "Food", "icon_feeds"]]:
+	if _of_ranks(u, mine):
+		out.append({"icon": "icon_trains", "name": "Rank", "tip": Words.fill(Texts.shared(u.kind, "Rank"), {"ranks": R.RANKS, "rank": R.RANK})})
+	for t: Array in [["grows", "Grows", "icon_grows"], ["feeds", "Eats", "icon_feeds"], ["trains", "Trains", "icon_trains"], ["joins", "Joins", "icon_trains"], ["learns", "Learns", "icon_trains"], ["drills", "Drills", "icon_trains"], ["food", "Food", "icon_feeds"]]:
 		if mine.has(t[0]):
 			out.append({"icon": t[2], "name": t[1], "tip": Words.fill(Texts.shared(u.kind, t[1]), _gains(mine, kind))})
 	if sim.keen(u):
@@ -476,14 +478,18 @@ func more_squares(u: Dictionary) -> Array:
 	return out
 
 
+## Whether the box of a unit says what a rank is: it has one, or it is about ranks.
+func _of_ranks(u: Dictionary, mine: Dictionary) -> bool:
+	if mine.is_empty() or not R.PACKS[sim.who.pack].get("ranks", false) or D.spells(D.stats(u.kind)).any(func(a: Dictionary) -> bool: return a.has("rank")):
+		return false # a Marksman has no room for one more square: its abilities say what a rank is good for
+	var p: Dictionary = D.stats(u.kind).get("passive", {})
+	return u.get("grown", 0) > 0 or ["trains", "joins", "learns", "drills"].any(func(k: String) -> bool: return mine.has(k)) \
+			or ["drilled", "hails", "honors"].any(func(k: String) -> bool: return p.get(k) != null) or "best" in p.get("crew", {})
+
+
 ## The numbers for the texts of those squares.
 static func _gains(mine: Dictionary, kind: String) -> Dictionary:
-	var out := mine.merged({"most": R.most_gain(kind), "full": R.FULL}, true)
-	var gives: Array = []
-	for key: String in ["hp", "dmg"]:
-		if mine.get("trains", {}).has(key):
-			gives.append("+%d%% %s" % [int(mine.trains[key]), "health" if key == "hp" else "damage"])
-	out.gives = " and ".join(gives)
+	var out := mine.merged({"most": R.most_gain(kind)}, true)
 	if mine.has("turns"):
 		out.turns = mine.turns.merged({"name": D.UNITS[mine.turns.into].name})
 	return out
@@ -502,7 +508,7 @@ func many(u: Dictionary) -> int:
 func givers(u: Dictionary, keys: Array) -> Array:
 	var out: Array = []
 	if "dmg" in keys and u.get("honed", 0) > 0 or "hp" in keys and u.get("grown", 0) > 0:
-		out.append("Growth")
+		out.append("Rank" if R.PACKS.get(sim.who.get("pack", ""), {}).get("ranks", false) else "Growth")
 	if "rate" in keys and scented(u) > 0.0:
 		out.append(R.PACKS[sim.who.pack].trait)
 	var at := int(u.get("plot", -1))
@@ -1147,11 +1153,10 @@ func gains() -> Dictionary:
 		var bite := run.meal(over.plot, kind)
 		out[over.plot] = [bite, bite]
 	else:
-		var gives: Dictionary = R.entry(run.who, kind).get("trains", {})
 		for i: int in run.trained(kind, over.plot):
-			var times := int(R.entry(run.who, run.houses[i].kind).get("learns", 1))
-			out[i] = [int(gives.get("hp", 0)) * times, int(gives.get("dmg", 0)) * times]
-	for i: int in out.keys():
+			var by: int = run.rises(i) if run.houses.has(i) else R.RANK
+			out[i] = [by, by]
+	for i: int in out.keys().filter(func(j: int) -> bool: return run.houses.has(j)):
 		var h: Dictionary = run.houses[i]
 		out[i] = [mini(out[i][0], R.most_gain(h.kind) - h.get("grown", 0)), mini(out[i][1], R.most_gain(h.kind) - h.get("honed", 0))]
 		if out[i] == [0, 0]:
@@ -1315,9 +1320,22 @@ func _draw_labels(base: Transform2D) -> void:
 	var over: int = aim.plot
 	for i: int in run.houses:
 		if i != held:
-			_draw_label(base, i, _plot(held if held >= 0 and aim.tone == "swap" and i == over else i), over)
+			var at := _plot(held if held >= 0 and aim.tone == "swap" and i == over else i)
+			_draw_rank(i, at)
+			_draw_label(base, i, at, over)
 	if run.houses.has(held) and (over < 0 or not _merges({"plot": held}, over)):
+		_draw_rank(held, _plot(held) + _taken_to(held))
 		_draw_label(base, held, _plot(held) + _taken_to(held), over)
+
+
+## Its rank, on the upper corner of its plot: a chevron for each.
+func _draw_rank(i: int, at: Vector2) -> void:
+	for k in R.ranks(run.who, run.houses[i].get("grown", 0)):
+		var tip := (at - Vector2.ONE * (R.PLOT / 2.0 * TILE - 2 * T) + Vector2(6.0, 4.0 + 4.0 * k) * T)
+		for pass_ in 2:
+			for x in range(-3, 4):
+				var r := Rect2(tip + Vector2(x, absi(x)) * T, Vector2(T, 2 * T))
+				draw_rect(r.grow(T) if pass_ == 0 else r, Ui.INK if pass_ == 0 else RoundsHud.DAY)
 
 
 ## What each would gain by what is in the hand, at the top of its plot, and higher on the one a finger is on.

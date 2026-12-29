@@ -28,6 +28,7 @@ ICONS = {
     "poisoned": "....G..... ...GG..... ...GGG.... ..GGGGG... ..GwGGG... .GwGGGGE.. .GGGGGGE.. .GGGGGEE.. ..GGEEE.G. ........G.",
     "tangled": "...oooo... ..o....o.. .o.EEEE.o. .oE....Eo. oE.rrrr.Eo oE.rrrr.Eo .oE....Eo. .o.EEEE.o. ..o....o.. ...oooo...",
     # how it stands
+    "laststand": "..rr..rr.. .rrrrrrrr. rrwrrrrrrr rrrrrwrrrr rrrrwkwrrr .rrrrwrrr. ..rrrrrr.. ...rrrr... ....rr.... ..........",
     "mirage": "..cc...... .cwwc.bb.. .cwwcb..b. ..cc.b..b. .cwwc.bb.. cwwwwcb.b. cwwwwb...b .cwwcb...b .c..c.b.b. .c..c.b.b.",
     "controlled": "oooooooooo ..o....o.. ..o....o.. ..onnnno.. ..nsssn... ..nsssn... ...nnn.o.. ..nnnnno.. .n.nnn.n.. ..n...n...",
     "temporary": ".nnnnnnnn. ..wwwwww.. ..wssssw.. ...wssw... ....ww.... ....ww.... ...wssw... ..wwsww... ..wssssw.. .nnnnnnnn.",

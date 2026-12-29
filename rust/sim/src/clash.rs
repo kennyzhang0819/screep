@@ -61,6 +61,7 @@ impl Clash {
             s.passives(c);
             s.after(c);
             s.sicken(c);
+            s.honor(d);
             s.smell();
             s.knacks(c);
             s.move_units(c);

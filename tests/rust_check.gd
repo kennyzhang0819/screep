@@ -32,7 +32,7 @@ const INNER := {
 	"zone": {"venom": "a unit", "edge": "", "spell": "the stats of a mode"},
 }
 ## Not said is as good as this, and so the view asks for it.
-const UNSAID := {"venom": 0.0, "stun": 0.0, "low": false, "holding": -1, "rides": -1, "firm": 0.0, "links": []}
+const UNSAID := {"raged": 0.0, "venom": 0.0, "stun": 0.0, "low": false, "holding": -1, "rides": -1, "firm": 0.0, "links": []}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
 const INNER_SIDE := ["_lusher", "sheltered_at", "upkeep", "kept_at", "_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
@@ -47,8 +47,8 @@ const WILD := ["pangolin", "mind_leech", "blowfly", "antlion", "antlion", "locus
 const BONDS := ["nightshade", "snaptrap", "dewcup", "burstpod", "bindweed", "sporecaller", "sunbloom", "tangle_lily", "grove_mother", "dew_lens", "glaive_fern", "glaive_fern"] # who works on others
 const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
 const ALL := ["night_agent"] # who can have anybody, as he steals
-const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone", "seeds", "venom"] # what has to come up in the fights
-const DOES := {"usurp": "blight_lord", "zap": "mechanic", "seeds": "bindweed", "venom": "nightshade"} # whose doing it is, where it is no ability
+const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone", "seeds", "venom", "pay", "stand"] # what has to come up in the fights
+const DOES := {"usurp": "blight_lord", "zap": "mechanic", "seeds": "bindweed", "venom": "nightshade", "pay": "rover", "stand": "thunderer"} # whose doing it is, where it is no ability
 const MORE := 8 # fights at most on top, until all of it has
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
 

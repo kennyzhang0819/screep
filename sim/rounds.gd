@@ -326,8 +326,9 @@ func town() -> Dictionary:
 		"hero": who.has("hero") and copper >= who.get("hoard", 0), "houses": list}
 
 
-## The fight is over: 1 for a win, -1 for a loss, 0 for a draw, against this town. The next round opens.
-func settle(result: int, against: Dictionary) -> void:
+## The fight is over: 1 for a win, -1 for a loss, 0 for a draw, against this town. The next round opens. `kept` are the plots of the
+## houses it has made better (`honored` in sim/clash_side.gd).
+func settle(result: int, against: Dictionary, kept: Array = []) -> void:
 	met.append(against.get("id", ""))
 	history.append(result)
 	if result > 0:
@@ -336,6 +337,8 @@ func settle(result: int, against: Dictionary) -> void:
 		losses += 1
 	gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false))
 	if not over():
+		for i: int in kept:
+			promote(i)
 		_next_round()
 
 
@@ -380,16 +383,41 @@ func gain(plot: int, hp: int, dmg: int) -> void:
 		events.append({"type": "turn", "plot": plot})
 
 
-## The plots of those who gain when a unit of `kind` is placed on `plot`.
+## Percent of health and damage the house on `plot` gains with a promotion, 0 if it has every rank or none is to be had: only units of a
+## pack with `ranks` have them, and some of those gain two at a time (`learns`).
+func rises(plot: int) -> int:
+	if not houses.has(plot) or not who.has("pack") or not R.PACKS[who.pack].get("ranks", false):
+		return 0
+	var mine := R.entry(who, houses[plot].kind)
+	return 0 if mine.is_empty() else mini(R.RANK * int(mine.get("learns", 1)), R.most_gain(houses[plot].kind) - houses[plot].get("grown", 0))
+
+
+func promote(plot: int) -> void:
+	var by := rises(plot)
+	if by > 0:
+		gain(plot, by, by)
+
+
+## Whom the scripted players take a fight nobody has played to have made better: the higher half of the houses if it was won, else the
+## highest. `fate` is 1 to win them all and -1 to lose them all, and without it they win every other one.
+func likely(fate := 0) -> Array:
+	var at := houses.keys()
+	at.sort_custom(func(a: int, b: int) -> bool: return houses[a].level > houses[b].level if houses[a].level != houses[b].level else a < b)
+	return at.slice(0, (at.size() + 1) / 2 if fate > 0 or fate == 0 and round % 2 == 0 else 1)
+
+
+## The plots of those who rise when a unit of `kind` is placed on `plot`: beside one who `trains`, or he himself, if he `joins` those with a rank.
 func trained(kind: String, plot: int) -> Array:
-	return R.beside(plot).filter(func(i: int) -> bool: return houses.has(i)) if R.entry(who, kind).has("trains") else []
+	var mine := R.entry(who, kind)
+	if mine.has("trains"):
+		return R.beside(plot).filter(func(i: int) -> bool: return rises(i) > 0)
+	return [plot] if mine.has("joins") and R.beside(plot).any(func(i: int) -> bool: return houses.has(i) and R.ranks(who, houses[i].get("grown", 0)) > 0) \
+			and (not houses.has(plot) or houses[plot].get("grown", 0) == 0) else []
 
 
 func _train(plot: int) -> void:
-	var gives: Dictionary = R.entry(who, houses[plot].kind).get("trains", {})
 	for i: int in trained(houses[plot].kind, plot):
-		var times := int(R.entry(who, houses[i].kind).get("learns", 1))
-		gain(i, int(gives.get("hp", 0)) * times, int(gives.get("dmg", 0)) * times)
+		promote(i)
 
 
 ## Whether what stands on `plot` eats a unit of `kind` that is dropped on it from the shop: any but its own kind, which merges, until it has gained all it can.
@@ -402,16 +430,20 @@ func meal(plot: int, kind: String) -> int:
 	return int(R.entry(who, houses[plot].kind).feeds) * int(R.entry(who, kind).get("food", 1))
 
 
-## Whoever `drills` trains those beside it once more each round, at every level as much again.
+## Whoever `drills` promotes one of those beside it each round, one more at every level: the lowest rank first, then the highest level.
 func _drill() -> void:
 	var at := houses.keys()
 	at.sort()
 	for i: int in at:
-		var by := int(R.entry(who, houses[i].kind).get("drills", 0)) * int(houses[i].level)
-		if by > 0:
-			for j: int in R.beside(i).filter(func(k: int) -> bool: return houses.has(k)):
-				var times := int(R.entry(who, houses[j].kind).get("learns", 1))
-				gain(j, by * times, by * times)
+		var n := int(R.entry(who, houses[i].kind).get("drills", 0)) * int(houses[i].level)
+		if n > 0:
+			var some := R.beside(i).filter(func(k: int) -> bool: return rises(k) > 0)
+			some.sort_custom(func(a: int, b: int) -> bool:
+				var x: Dictionary = houses[a]
+				var y: Dictionary = houses[b]
+				return x.get("grown", 0) < y.get("grown", 0) if x.get("grown", 0) != y.get("grown", 0) else x.level > y.level if x.level != y.level else a < b)
+			for j: int in some.slice(0, n):
+				promote(j)
 
 
 ## Everybody who grows gains by the round he was kept, and whom a Root Smith tends twice as much.

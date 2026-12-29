@@ -13,7 +13,8 @@ CELLS = 12  # COLS times ROWS
 WHO = {w: COMMANDERS.get(w, {}).get("plots", CELLS) for w in ("lab_plain", *COMMANDERS)}
 
 # Rules that only show where two of a kind meet: two slows, two stuns, two auras on one body. Random towns seldom have them.
-TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "rhino", "thornblade", "snapvine"), ("nest", "nurse", "bear", "wolf"), ("bulb", "bramble", "ironbark"),
+TOGETHER = [("sapper", "canopy_ark"), ("raider", "prowler", "warden", "flamer"), ("rover", "harpooner", "thunderer", "ambulance"), ("archer", "warden", "medic", "prowler"), ("thunderer", "ambulance", "rigger", "prowler", "flamer"),
+            ("thunderer", "elder_bloom", "mammoth", "rhino", "thornblade", "snapvine"), ("nest", "nurse", "bear", "wolf"), ("bulb", "bramble", "ironbark"),
             ("watchpod", "gazer", "blightwing"), ("sporecaller", "flamer", "sporecap", "dew_lens"), ("mosquito", "medic", "ambulance", "nurse"), ("kite_bloom", "snapvine", "mosquito", "raider"),
             ("marksman", "nightthorn", "chopper", "croc", "snapmine", "canopy_ark"), ("hacker", "bulb", "seed_gate", "nest", "moth"), ("pollen_mother", "medic", "watchpod", "gazer"),
             ("howitzer", "bomber", "skyhawk", "snapper"),
@@ -45,7 +46,8 @@ def grown(rng, house):
     of = GAINS.get(house["kind"], {})
     if rng.random() < (0.3 if of.get("grows") or of.get("feeds") or of.get("learns") else 0.7):
         return house
-    some = lambda: min(of.get("most", 100), rng.choice((0, 10, 20, 50, 60, 100, 180, 300)))
+    ranked = any(house["kind"] in p["houses"] and p.get("ranks") for p in PACKS.values())
+    some = lambda: rng.choice((0, 15, 30, 45)) if ranked else min(of.get("most", 100), rng.choice((0, 10, 20, 50, 60, 100, 180, 300)))
     hp = some()
     turns = of.get("turns")
     return dict(house, grown=hp, honed=rng.choice((hp, some())), **({"makes": turns["into"]} if turns and hp >= turns["at"] else {}))
@@ -112,7 +114,7 @@ def shopping(rng, kinds, i):
         # As few of a kind as a player who merges all he can would leave: one that is about to merge is put on the other.
         return {"do": "settle", "key": str(i), "town": town(rng, who, kinds, rng.randint(1, 12), [1, 1, 2, 3], i), "plan": plan(rng, rng.choice(PAIRS), kinds) if i % 2 else {"worth": {}, "order": 1.0, "column": {}}}
     foes = [town(rng, rng.choice((("lab_plain", ""), ("duplicator", ""), ("marshal", "plants"), ("stoker", "humans"))), kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
-    return dict({"do": "run", "key": str(i), "plan": plan(rng, who, kinds), "seed": rng.randint(0, 2 ** 40), "rounds": sorted(rng.sample(range(1, 16), rng.randint(1, 6)))}, **({"foes": foes} if rng.random() < 0.7 else {}))
+    return dict({"do": "run", "key": str(i), "plan": plan(rng, who, kinds), "seed": rng.randint(0, 2 ** 40), "rounds": sorted(rng.sample(range(1, 16), rng.randint(1, 6)))}, **({"foes": foes} if rng.random() < 0.7 else {}), **({"fate": rng.choice((-1, 1))} if rng.random() < 0.5 else {}))
 
 
 def main():

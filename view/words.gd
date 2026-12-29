@@ -111,7 +111,7 @@ static func num(x: float) -> String:
 
 ## What a unit's rank and house make of the numbers its sentence gives (Squad.rank_power); the card sets it.
 static var power := 1.0
-const POWERED := ["dmg", "dps", "heal", "soak", "light", "heavy", "venom"]
+const POWERED := ["dmg", "dps", "heal", "soak", "light", "heavy", "venom", "pays"]
 
 
 ## `text` with each `{path}` replaced by that number in `s`. In front of the path, `mode:`, `turret:`,

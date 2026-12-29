@@ -32,6 +32,8 @@ const GIFT_FROM := 1 # 1: the tier the shop has open. 2: that of the unit that g
 const GIFT_LAST := 4 # the last tier it is of before the shop has it open
 const EVEN := 5.0 # what health and shields are whole multiples of
 const FULL := 100 # percent of its health, and of its damage, a house can gain for good, unless its pack says otherwise (`most`)
+const RANK := 15 # percent of health and of damage a rank gives, in a pack that has `ranks`, and
+const RANKS := 3 # how many there are
 const RIPE := 50 # percent of health a plant has gained when a Grave Bloom can raise it
 const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
@@ -77,6 +79,8 @@ static func _static_init() -> void:
 				GROWERS[k] = true
 			if PACKS[id].houses[k].has("feeds"):
 				EATERS[k] = true
+			if PACKS[id].get("ranks", false):
+				MOST[k] = RANK * RANKS
 			if PACKS[id].houses[k].has("most"):
 				MOST[k] = int(PACKS[id].houses[k].most)
 			if PACKS[id].houses[k].has("turns"):
@@ -202,6 +206,11 @@ static func grows(who: Dictionary, kind: String) -> int:
 ## The most a house of this kind can gain for good, in percent.
 static func most_gain(kind: String) -> int:
 	return MOST.get(kind, FULL)
+
+
+## The ranks of who has gained so much, in the army of a commander whose pack has them.
+static func ranks(who: Dictionary, grown: int) -> int:
+	return mini(RANKS, grown / RANK) if who.has("pack") and PACKS[who.pack].get("ranks", false) else 0
 
 
 ## So many percent as a share.
