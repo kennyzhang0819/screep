@@ -158,6 +158,8 @@ const UNIT: Table<Body> = &[
     ("holds", |u| u.holds.map_or(Not, |h| I(h as i64))),
     ("lay_t", |u| some(u.lay_t)),
     ("call_t", |u| some(u.call_t)),
+    ("fed_tick", |u| from_0(u.fed_tick)),
+    ("laid", |u| if u.laid > 0 { I(u.laid) } else { Not }),
     ("eaten", |u| once(u.eaten)),
     ("bulk", |u| if u.bulk != 1.0 { F(u.bulk) } else { Not }),
     ("murk", |u| if u.murk_until >= 0 { F(u.murk) } else { Not }),

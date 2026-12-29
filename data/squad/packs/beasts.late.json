@@ -2,11 +2,11 @@
   "units": {
     "brood_hive": {
       "name": "Brood Hive",
-      "desc": "Immobile. Cannot attack. Lays an egg every {passive.lays.every} s. After {hive_egg:passive.egg.time} s it hatches into {hive_egg:passive.egg.of.wolf} Dire Wolves, {hive_egg:passive.egg.of.puffer} Puffers, {hive_egg:passive.egg.of.quillback} Quillbacks or {hive_egg:passive.egg.of.bear} Brute Bear. Max {passive.lays.most} eggs and beasts, which last {passive.lays.life} s.",
+      "desc": "Immobile. Cannot attack. Lays an egg every {passive.lays.every} s: after {hive_egg:passive.egg.time} s it hatches into {hive_egg:passive.egg.of.wolf} Dire Wolves, {hive_egg:passive.egg.of.puffer} Puffers, {hive_egg:passive.egg.of.quillback} Quillback or {hive_egg:passive.egg.of.bear} Brute Bear. They last {passive.lays.life} s. Dies after {passive.lays.n} eggs.",
       "emoji": "🛖",
       "color": "c2703a",
       "shop": 260,
-      "hp": 460,
+      "hp": 300,
       "dmg": 0,
       "rate": 1.0,
       "range": 0.3,
@@ -18,9 +18,9 @@
         "armor": 1,
         "lays": {
           "kind": "hive_egg",
-          "every": 6.0,
-          "most": 8,
-          "life": 30.0
+          "every": 8.0,
+          "n": 5,
+          "life": 20.0
         }
       }
     },
@@ -37,14 +37,14 @@
       "speed": 0.0,
       "r": 0.4,
       "role": "melee",
-      "weight": "heavy",
+      "weight": "light",
       "passive": {
         "egg": {
           "time": 4.0,
           "of": {
             "wolf": 3,
             "puffer": 3,
-            "quillback": 2,
+            "quillback": 1,
             "bear": 1
           }
         }

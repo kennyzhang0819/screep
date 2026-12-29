@@ -323,7 +323,7 @@ pub struct Kind {
     pub egg: Option<f64>,  // seconds until it hatches
     pub egg_of: Vec<(String, i64)>, // into whom and how many, for one that has not all of its pack in it
     pub rise: Option<Rise>,
-    pub lays: Option<Brood>, // n is the most there may be
+    pub lays: Option<Brood>, // n in all
     pub warms: Option<f64>, // how much sooner all eggs come while it lives
     pub calls: Option<Calls>,
     pub upkeep: Option<(f64, f64)>, // cut, more: what it does for the structures of its army
@@ -975,7 +975,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             x.done(&["looks"])?;
         }
         if let Some(mut x) = p.part("lays", "lays.")? {
-            k.lays = Some(young(x.get("kind"), x.must("most")?, x.must("every")?, x.must("life")?)?);
+            k.lays = Some(young(x.get("kind"), x.must("n")?, x.must("every")?, x.must("life")?)?);
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("warms", "warms.")? {

@@ -135,17 +135,12 @@ static func step_up(sim: RefCounted, u: Dictionary, r: Dictionary) -> void:
 
 # --- huts ---
 
-## An egg every so often, as long as no more than so many of its own, eggs and beasts, are about.
+## An egg every so often, and with the last of them the hut falls in: it holds nobody up for ever.
 static func _lay(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 	if sim.bugs.is_empty() or sim.shut_off(u):
 		return
-	u.lay_t = minf(p.every, u.get("lay_t", 0.0) + DT * (1.0 + sim.warmth()))
+	u.lay_t = u.get("lay_t", 0.0) + DT * (1.0 + sim.warmth())
 	if u.lay_t < p.every:
-		return
-	var own := 0
-	for v: Dictionary in sim.units:
-		own += int(v.get("sown", -1) == u.id and v.hp > 0.0)
-	if own >= int(p.most):
 		return
 	u.lay_t = 0.0
 	sim.zones.append({"kind": "clutch", "owner": u.id, "pos": u.pos, "radius": 0.5, "t": 1.0}) # laid with the zones: the unit list is being walked now
@@ -169,6 +164,8 @@ static func _drop_egg(sim: RefCounted, z: Dictionary) -> void:
 	y.gone = true
 	y.holds = sim.rng.randi_range(0, D.stats(p.kind).passive.egg.of.size() - 1) # a place in that list
 	sim.events.append({"type": "laid", "id": y.id, "kind": u.kind, "pos": at, "by": u.id, "holds": y.holds})
+	if u.laid >= int(p.n):
+		sim._hurt_squad(u, INF)
 
 
 # --- beacons ---

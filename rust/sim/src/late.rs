@@ -73,7 +73,7 @@ impl Side {
         }
     }
 
-    /// An egg every so often, as long as no more than so many of its own, eggs and beasts, are about.
+    /// An egg every so often, and with the last of them the hut falls in.
     fn lay(&mut self, c: &Ctx, i: usize, k: &Kind) {
         let p = k.lays.as_ref().unwrap();
         if self.bugs.is_empty() || self.shut_off(c, i) {
@@ -81,18 +81,13 @@ impl Side {
         }
         let warmth = self.warmth();
         let u = &mut self.all[i];
-        let t = minf(p.every, u.lay_t.unwrap_or(0.0) + DT * (1.0 + warmth));
-        u.lay_t = Some(t);
+        let t = u.lay_t.unwrap_or(0.0) + DT * (1.0 + warmth);
+        u.lay_t = Some(if t < p.every { t } else { 0.0 });
         if t < p.every {
             return;
         }
-        let (id, pos) = (u.id, u.pos);
-        if self.units.iter().filter(|&&v| self.all[v].sown == id && self.all[v].hp > 0.0).count() as i64 >= p.n {
-            return;
-        }
-        self.all[i].lay_t = Some(0.0);
-        let mut z = Zone::new(Does::Clutch, "clutch", pos, 0.5, 1.0);
-        z.owner = id;
+        let mut z = Zone::new(Does::Clutch, "clutch", u.pos, 0.5, 1.0);
+        z.owner = u.id;
         self.add_zone(z);
     }
 
@@ -118,6 +113,9 @@ impl Side {
         y.holds = Some(holds);
         let id = y.id;
         tell!(self, "laid", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "by" => Val::Id(by), "holds" => Val::Id(holds as i64));
+        if n + 1 >= p.n {
+            self.hurt_own(d, i, INF, 0.0);
+        }
     }
 
     /// What comes down and where is settled when it is called: so far short of the nearest enemy.

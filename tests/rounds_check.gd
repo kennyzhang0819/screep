@@ -6,6 +6,7 @@ extends SceneTree
 const Home := preload("res://tests/home.gd")
 const Plants := preload("res://tests/rounds_plants.gd")
 const Humans := preload("res://tests/packs/humans.gd")
+const Late := preload("res://tests/packs/late.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -92,6 +93,7 @@ func _initialize() -> void:
 		check_drinks()
 		check_pack()
 		Humans.run(self)
+		Late.run(self)
 		Home.back()
 	if part in ["", "kinds"]:
 		check_kinds()
@@ -1327,10 +1329,11 @@ func check_dealt() -> void:
 		"rampart": func(c: Clash) -> bool: return here.call(c).turrets.any(func(t: Dictionary) -> bool: return t.kind == "stone"),
 		"mirage": func(c: Clash) -> bool: return here.call(c).units.filter(func(u: Dictionary) -> bool: return u.has("sham")).size() >= int(spell("bulb", "mirage").n),
 		"stasis": func(c: Clash) -> bool: return lies.call(c, "stasis"),
+		"lull": func(c: Clash) -> bool: return marked.call(c, "doze"),
 		"reveal": func(c: Clash) -> bool: return marked.call(c, "spotted") and marked.call(c, "expose_t"),
 	}
 	var seen := {}
-	for from: String in ["sporecap", "marksman", "sporecaller", "mosquito", "hacker", "bulb", "snapvine"]:
+	for from: String in ["sporecap", "marksman", "sporecaller", "mosquito", "hacker", "bulb", "snapvine", "drowsebell"]:
 		for a: Dictionary in D.spells(D.stats(from)):
 			seen[a.name] = true
 			for who: String in ["guard", "bat"]:

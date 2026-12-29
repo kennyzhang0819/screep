@@ -87,7 +87,7 @@
 			"mechanic": {"tier": 2},
 			"chemist": {"tier": 2},
 			"barricader": {"tier": 2},
-			"ambulance": {"tier": 3, "might": 3.2},
+			"ambulance": {"tier": 3, "might": 3.4},
 			"snapmine": {"tier": 3},
 			"chopper": {"tier": 3},
 			"bomber": {"tier": 3},

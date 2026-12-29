@@ -2,7 +2,7 @@
   "units": {
     "barricader": {
       "name": "Barricader",
-      "desc": "Weak ranged. Sets up a barricade right before an enemy for {ability.life} s: {turret:hp!} health, taunts enemies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes.",
+      "desc": "Weak ranged. Once a fight, sets up a barricade right before an enemy for {ability.life} s: {turret:hp!} health, taunts enemies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes.",
       "emoji": "🚧",
       "color": "b7793a",
       "shop": 180,
@@ -21,8 +21,7 @@
         "reach": 6.0,
         "near": 1.8,
         "life": 15.0,
-        "energy": 75,
-        "cd": 1.0
+        "cd": 90.0
       }
     },
     "arbalest": {

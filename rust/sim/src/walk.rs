@@ -15,6 +15,9 @@ pub fn danger(c: &Ctx, b: &Shade, j: usize, air: bool) -> i32 {
         return 0; // nobody wakes him while somebody else is about
     }
     let x = &c.other.all[j];
+    if !x.unit && x.owner != NONE && c.d.kinds[x.kind].gun.is_some_and(|g| c.land.r.shoots(g) <= 0.0) {
+        return 0;
+    }
     if !x.unit || x.expires.is_some() && x.sham.is_none() {
         return 1;
     }

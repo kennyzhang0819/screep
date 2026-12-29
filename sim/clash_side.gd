@@ -532,6 +532,8 @@ func danger(u: Dictionary, b: Dictionary) -> int:
 	if b.get("doze", 0.0) > 0.0: # nobody wakes him while somebody else is about
 		return 0
 	var x: Dictionary = b.body
+	if x.has("owner") and not _shoots(x, true):
+		return 0 # a barricade or a repair post: whom one wants to hit behind it is no less near
 	if not x.has("rank") or x.has("expires") and not x.has("sham"): # nobody sees through a mirage
 		return 1
 	var key := [x.kind, x.moded, u.air]

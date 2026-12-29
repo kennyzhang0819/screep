@@ -46,7 +46,7 @@ static func _guns(s: RefCounted) -> Array:
 
 static func _pack(t: SceneTree) -> void:
 	var p: Dictionary = R.PACKS.humans
-	t.expect(range(1, 6).all(func(n: int) -> bool: return p.pool.values().count(n) == 6), "Humans have six units in every tier")
+	t.expect(range(1, 6).all(func(n: int) -> bool: return p.pool.values().count(n) >= 6) and p.pool.size() == 33, "Humans have at least six units in every tier")
 	t.expect(["night_agent", "grease_monk", "iron_sergeant", "marshal"].all(func(w: String) -> bool: return R.COMMANDERS[w].pack == "humans"), "four commanders play them")
 	var heals: Array = ["marshal", "stoker"].map(func(w: String) -> float:
 		var s: RefCounted = t.a_clash(t.a_town(w, [[8, "ambulance"]]), t.a_town("marshal", [[12, "guard"]]), 0.0).sides[0]

@@ -14,7 +14,7 @@ const SLEEP := Color("b79bff")
 const DEEP := Color("3a2a66")
 const CALL := Color("ff6a4d")
 const INK := Color(0.09, 0.07, 0.08)
-const SEEN_IN := 9.0 # art pixels: how big who is in an egg is shown over it
+const SEEN_IN := 11.0 # art pixels: how big who is in an egg is shown over it
 const COMES := 0.5 # last seconds of a pod's fall in which it is in sight
 const HIGH := 11.0 * TILE
 
@@ -173,19 +173,32 @@ func draw_over(ci: CanvasItem) -> void:
 			Rich.draw(ci, z.holds, "idle", 0, c - Vector2(0, 2 * T), v.sim.ahead.x < 0.0, v.fx.base, Color(1.3, 0.75, 0.6, on))
 
 
+## The eggs a hut still has, at its foot.
+func _left(ci: CanvasItem, u: Dictionary, n: int) -> void:
+	var at: Vector2 = v.stands(u) + Vector2(0, v._unit_dims(u).y * 0.5 + 3 * T)
+	for i in n:
+		var c := at + Vector2((i - (n - 1) / 2.0) * 5 * T, 0)
+		var on := i < n - int(u.get("laid", 0))
+		Pix.dot(ci, c, 4, INK)
+		Pix.dot(ci, c, 2, WARM if on else Color("4a3a40"))
+
+
 ## Over everything: who is in an egg, a pod about to hit the ground, and who sleeps.
 func draw_air(ci: CanvasItem) -> void:
 	for u: Dictionary in v.sim.units:
+		var hut: Dictionary = D.stats(u.kind).get("passive", {}).get("lays", {})
+		if not hut.is_empty() and v._on_screen(u):
+			_left(ci, u, int(hut.n))
 		if not u.has("holds") or u.hp <= 0.0 or not v._on_screen(u):
 			continue
 		var who: String = D.stats(u.kind).passive.egg.of.keys()[u.holds]
 		var pic := Rich.still(who) if Rich.has(who) else null
 		if pic == null:
 			continue
-		var c: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, 14 * T)
+		var c: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, 16 * T)
 		var size: Vector2 = pic.get_size() * (SEEN_IN * T / maxf(pic.get_width(), 1.0))
-		Pix.disc(ci, c, 7 * T, Color(INK, 0.8))
-		Pix.ring(ci, c, 7 * T, WARM, 1)
+		Pix.disc(ci, c, 8 * T, Color(INK, 0.8))
+		Pix.ring(ci, c, 8 * T, WARM, 1)
 		ci.draw_texture_rect(pic, Rect2(Pix.snap(c - size / 2.0), Vector2(-size.x, size.y) if v.sim.ahead.x < 0.0 else size), false)
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "pod" and z.t < COMES and z.t > 0.0:
@@ -228,9 +241,8 @@ func on_card(u: Dictionary) -> Array:
 		var what := "attack speed" if r.get("rate", false) else "health and damage"
 		out.append(fx.call("Winding Up" if r.get("rate", false) else "Surging", "%s %s. +%d%% every %d s, up to +%d%%." % [now, what, roundi(r.step * 100.0), roundi(r.every), roundi(r.most * 100.0)], 1 if n > 0 else 0, -1.0, now))
 	if p.has("lays"):
-		var own: int = v.sim.units.filter(func(x: Dictionary) -> bool: return x.get("sown", -1) == u.id and x.hp > 0.0).size()
-		var full: bool = own >= int(p.lays.most)
-		out.append(fx.call("Laying", "%d of %d eggs and beasts are alive.%s" % [own, int(p.lays.most), " Lays no more until one dies." if full else ""], 0 if full else 1, -1.0 if full else p.lays.every - u.get("lay_t", 0.0)))
+		var left: int = int(p.lays.n) - u.get("laid", 0)
+		out.append(fx.call("Laying", "%d eggs left. Dies with the last." % left, 1, p.lays.every - u.get("lay_t", 0.0), str(left)))
 	if p.has("calls"):
 		out.append(fx.call("Calling", "Calls down the next structure.", 1, p.calls.every - u.get("call_t", 0.0)))
 	if p.has("egg") and v.sim.units.any(func(x: Dictionary) -> bool: return D.stats(x.kind).get("passive", {}).has("warms")):

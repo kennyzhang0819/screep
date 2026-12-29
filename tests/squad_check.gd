@@ -2221,13 +2221,13 @@ func check_crossing() -> void:
 	check_bark()
 	for k: String in TEST_KINDS:
 		D.UNITS.erase(k)
-	if D.UNITS.has("nurse"):
+	if D.UNITS.has("swift_nurse"):
 		var sim := empty()
 		var c: Vector2 = sim.rooms[2].centre
-		var n := sim._add_unit("nurse", c, 1, 2)
+		var n := sim._add_unit("swift_nurse", c, 1, 2)
 		var wolf := sim._add_unit("wolf", c + Vector2(1, 0), 1, 2)
 		sim.step()
-		expect(n.air and wolf.aura_speed == D.stats("nurse").passive.den.speed, "a flying nurse hurries the beasts under it")
+		expect(n.air and wolf.aura_speed == D.stats("swift_nurse").passive.den.speed, "a flying nurse hurries the beasts under it")
 	if D.UNITS.has("ambulance"):
 		var sim := empty()
 		var h := sim._add_unit("ambulance", sim.rooms[2].centre, 1, 2)
