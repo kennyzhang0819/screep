@@ -6,7 +6,7 @@
       "emoji": "🛖",
       "color": "c2703a",
       "shop": 260,
-      "hp": 300,
+      "hp": 400,
       "dmg": 0,
       "rate": 1.0,
       "range": 0.3,
@@ -42,9 +42,9 @@
         "egg": {
           "time": 4.0,
           "of": {
-            "wolf": 3,
-            "puffer": 3,
-            "quillback": 1,
+            "wolf": 4,
+            "puffer": 4,
+            "quillback": 2,
             "bear": 1
           }
         }

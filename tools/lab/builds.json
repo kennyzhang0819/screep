@@ -14,7 +14,7 @@
 		"Slow burn": {"pack": "plants", "sort": "slow", "of": ["everoak", "drowsebell", "ironthorn", "heartwood", "bulb", "sun_reed", "storm_lotus"]}
 	},
 	"answers": {
-		"slow": {"beasts": ["wolf", "dart_wasp", "longneck", "rhino", "pack_alpha", "titan"], "humans": ["raider", "buggy", "sapper", "chopper", "marksman", "howitzer"], "plants": ["nightthorn", "burstpod", "longthorn", "kite_bloom", "sun_reed", "nightshade"]},
+		"slow": {"beasts": ["pack_alpha", "eagle", "longneck", "titan"], "humans": ["marksman", "howitzer", "skyhawk", "thunderer"], "plants": ["sun_reed", "longthorn", "nightshade", "ironbark"]},
 		"light": {"beasts": ["puffer", "croc", "whip_worm", "toad", "eagle", "dragon"], "humans": ["welder", "flamer", "buggy", "bombardier", "chopper", "war_engine"], "plants": ["glaive_fern", "burstpod", "gourd_roller", "sun_reed", "sporecaller", "canopy_ark"]},
 		"melee": {"beasts": ["longneck", "bat", "blightwing", "eagle", "moth", "dragon"], "humans": ["sapper", "bomber", "howitzer", "rover", "cruiser", "skyhawk"], "plants": ["longthorn", "hush_moss", "snapvine", "dew_lens", "ironbark", "storm_lotus"]},
 		"guns": {"beasts": ["longneck", "bat", "toad", "blightwing", "moth", "titan"], "humans": ["raider", "chopper", "howitzer", "rover", "skyhawk", "walker"], "plants": ["nightthorn", "longthorn", "gourd_roller", "sun_reed", "storm_lotus", "nightshade"]},

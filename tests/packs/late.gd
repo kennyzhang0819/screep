@@ -319,7 +319,7 @@ static func _ends(t: SceneTree) -> void:
 	_play(c, 36.0, func(x: Clash) -> bool:
 		most[0] = maxi(most[0], x.sides[0].units.size())
 		return false, ["wolf", "puffer", "quillback", "bear", "hive_egg", "brood_hive"])
-	t.expect(most[0] > 8 and most[0] <= 4 * 13, "four huts have %d about at most" % most[0])
+	t.expect(most[0] > 8 and most[0] <= 4 * 17, "four huts have %d about at most" % most[0])
 
 
 ## A Brood Hive counts as anybody: alone it holds its side up as long as it has eggs, then the fight is over. Its eggs and young count for nothing.

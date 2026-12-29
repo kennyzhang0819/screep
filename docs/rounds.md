@@ -191,7 +191,7 @@ The Tinkerer (rate), the Herald (health and time) and the War Engine (rate of gu
 - **Whoever stays out of reach is safe:** guns cannot follow, and flyers are safe from two of the four. A builder with nobody his gun could hit keeps his energy.
 - **Structures are no army:** they are no part of the bar or of what the clock counts (`_all`), and do not keep a side alive that has nobody left. Once nobody who can fight is left all of them fall in, or three healers behind their posts held a fight up for 45 s. A barricade is no more to be feared than a scout (`danger`), so guns shoot over it at whoever stands behind; who fights up close is held by it.
 - **One barricade a fight, not one after another:** with 75 energy each an army who can only bite never got through (0 of 4 fights won, three by the clock). Now it wins 20 of 24 against a town of nothing but walls and healers, 4 of those 24 fights go to the clock.
-- **The Herald** (`upkeep` {cut, more}, a trait anybody may have): all structures take 30% less damage and last 50% longer; two of him no more than one.
+- **The Herald** (`upkeep` {cut, more}, a trait anybody may have): all structures take 20% less damage and last 50% longer; two of him no more than one.
 - **What stops the abuses:** two Tinkerers do not add up, and past the limit builders are weak shooters.
 - **The War Engine** (`battery` {more}, a trait anybody may have): all guns of the army shoot 60% faster while it lives, and two of it no more than one. It lost its aura of 4 tiles for that, which was weaker than a Herald's beside him anyway.
 
@@ -205,7 +205,7 @@ Units that are weak at first and strong if you hold out (`sim/kit_late.gd`, seen
 |---|---|---|
 | Arbalest, Humans 3 | `rise` {every, step, most, rate} | 10 tiles, +10% attack speed every 2 s, up to +150% |
 | Everoak, Plants 3 | `rise` {every, step, most, hp, dmg, looks} | +10% health and damage every 2 s, up to +150%; drawn in four sizes (`everoak_2` to `_4`) |
-| Brood Hive, Beasts 3 | `lays` {kind, every, n, life} | an egg every 7 s, which hatches 4 s later into 3 Dire Wolves, 3 Puffers, a Quillback or a Brute Bear, for 20 s. After its fifth egg it falls in |
+| Brood Hive, Beasts 3 | `lays` {kind, every, n, life} | an egg every 7 s, which hatches 4 s later into 4 Dire Wolves, 4 Puffers, 2 Quillbacks or a Brute Bear, for 20 s. After its fifth egg it falls in |
 | Nurse Bee, Beasts 2 | `warms` {more} | all your eggs are laid and hatch 50% faster, the Brood Egg too |
 | Drop Beacon, Humans 4 | `calls` {every, fall, life, of} | every 12 s a random structure comes down 2.5 s later, near the enemy |
 | Drowsebell, Plants 2 | `lull`, an ability | enemies in a circle sleep for 8 s: they cannot move, attack or cast, and any damage wakes them |
