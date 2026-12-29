@@ -6,6 +6,8 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
+const GRIDS := "res://data/rounds/grids.json" # other grids and levels to try (docs/rounds.md, "Another grid"): name -> a change as tools/lab takes it
+
 const VERSION := 16 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
@@ -13,8 +15,8 @@ const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (s
 const CLEARING := 45.0 # seconds the clock stands still at most while a side with nobody armed left is cleared away
 const LAND := "arena"
 
-const COLS := 4 # of plots, the last one is the front of the formation
-const ROWS := 4
+static var COLS := 4 # of plots, the last one is the front of the formation
+static var ROWS := 4
 const SHOP := 5 # houses on offer
 const REROLL := 1
 const INCOME := 10 # every round
@@ -24,19 +26,24 @@ const TIER_STEP := 8 # what the next one takes
 const TIER_ROUND := 4 # of it a round brings
 const TIER_SCOUT := 1 # and a scout that is bought
 const MERGE := 3 # copies of a unit, as it is bought, that make one of level 2, and how many more make one of the next
-const LEVELS := 3
-const LEVEL_UNITS := 2 # times the units a house of level 2 sends
-const LEVEL_MULT := 1.6 # times their health and damage
-const TOP_UNITS := 3 # the same at level 3
-const TOP_MULT := 2.2
-const MANY_UNITS := 4 # at level 3 for those who count by the head (`many`)
-const MANY_MULT := 1.65
+static var LEVELS := 3
+static var LEVEL_UNITS := 2 # times the units a house of level 2 sends
+static var LEVEL_MULT := 1.6 # times their health and damage
+static var TOP_UNITS := 3 # the same at level 3
+static var TOP_MULT := 2.2
+static var MANY_UNITS := 4 # at level 3 for those who count by the head (`many`)
+static var MANY_MULT := 1.65
+static var LAST_COPIES := 3 # more copies that level 4 takes, where LEVELS is 4
+static var LAST_UNITS := 4 # the same at level 4
+static var LAST_MULT := 2.5
+static var MANY_LAST_UNITS := 6
+static var MANY_LAST_MULT := 1.7
 const EVEN := 5.0 # what health and shields are whole multiples of
 const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
-const EDGE := 8.0 # tiles from our edge of the land to the first plots: near enough to the middle that whoever stands in front is met first
+static var EDGE := 8.0 # tiles from our edge of the land to the first plots: near enough to the middle that whoever stands in front is met first
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 13.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
@@ -56,7 +63,31 @@ static var TURNS := {} # kind -> {into, at}: who sends out another kind once it 
 static var SHARED := {} # kind -> tier of the shared shop, in the order it is drawn from
 
 
+static var grid := "" # the one of GRIDS that is played, "" for the game's own
+
+
 static func _static_init() -> void:
+	grid = _asked()
+	var other: Dictionary = _read(GRIDS)[grid] if grid != "" else {}
+	for k: String in other.get("rules", {}):
+		var v: Variant = other.rules[k]
+		match k: # static vars cannot be set by name while the script is being made
+			"COLS": COLS = int(v)
+			"ROWS": ROWS = int(v)
+			"EDGE": EDGE = float(v)
+			"LEVELS": LEVELS = int(v)
+			"LEVEL_UNITS": LEVEL_UNITS = int(v)
+			"LEVEL_MULT": LEVEL_MULT = float(v)
+			"TOP_UNITS": TOP_UNITS = int(v)
+			"TOP_MULT": TOP_MULT = float(v)
+			"MANY_UNITS": MANY_UNITS = int(v)
+			"MANY_MULT": MANY_MULT = float(v)
+			"LAST_COPIES": LAST_COPIES = int(v)
+			"LAST_UNITS": LAST_UNITS = int(v)
+			"LAST_MULT": LAST_MULT = float(v)
+			"MANY_LAST_UNITS": MANY_LAST_UNITS = int(v)
+			"MANY_LAST_MULT": MANY_LAST_MULT = float(v)
+			_: push_error("a grid cannot change %s" % k)
 	HOUSES = _read("res://data/rounds/houses.json")
 	for k: String in HOUSES:
 		HOUSES[k].tier = int(HOUSES[k].get("tier", 0))
@@ -76,6 +107,20 @@ static func _static_init() -> void:
 		if PACKS[id].has("grow"):
 			GROW = PACKS[id].grow
 	COMMANDERS = commanders("res://data/rounds/commanders.json")
+	for id: String in other.get("commanders", {}):
+		COMMANDERS[id].merge(other.commanders[id], true)
+		for k: String in ["merge", "plots"]:
+			if COMMANDERS[id].has(k):
+				COMMANDERS[id][k] = int(COMMANDERS[id][k])
+
+
+## Which grid was asked for: `-- grid=NAME`, else `rounds/grid` in project.godot. grid=plain is the game's own.
+static func _asked() -> String:
+	var name := str(ProjectSettings.get_setting("rounds/grid", ""))
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("grid="):
+			name = a.trim_prefix("grid=")
+	return "" if name in ["", "plain"] or not _read(GRIDS).has(name) else name
 
 
 ## The commanders in a file. Those of shelved.json, who are nothing without their hero, are not in the game for now.
@@ -171,12 +216,24 @@ static func merge(who: Dictionary) -> int:
 
 ## How many copies are in a house: `parts` is 1 when it reaches its level, and one more for each that was put on it since.
 static func copies(who: Dictionary, level: int, parts := 1) -> int:
-	return merge(who) * (level - 1) + parts - mini(level - 1, 1)
+	return need(who, level) + parts - mini(level - 1, 1)
+
+
+## The copies that make one of this level.
+static func need(who: Dictionary, level: int) -> int:
+	return merge(who) * (mini(level, 3) - 1) + (mini(merge(who), LAST_COPIES) if level > 3 else 0)
+
+
+## How many more the next one takes.
+static func step(who: Dictionary, level: int) -> int:
+	return need(who, level + 1) - need(who, level)
 
 
 ## The level and the parts of a house with so many copies in it.
 static func stage(who: Dictionary, n: int) -> Array:
-	var level := mini(1 + n / merge(who), LEVELS)
+	var level := 1
+	while level < LEVELS and n >= need(who, level + 1):
+		level += 1
 	return [level, 1 + n - copies(who, level)]
 
 
@@ -187,14 +244,18 @@ static func most(who: Dictionary) -> int:
 
 ## The most parts one of this level has.
 static func most_parts(who: Dictionary, level: int) -> int:
-	return 1 if level >= LEVELS else merge(who) - int(level == 1)
+	return 1 if level >= LEVELS else step(who, level) - int(level == 1)
 
 
 static func level_units(kind: String, level: int) -> int:
+	if level > 3:
+		return MANY_LAST_UNITS if _many(kind) else LAST_UNITS
 	return 1 if level <= 1 else LEVEL_UNITS if level == 2 else MANY_UNITS if _many(kind) else TOP_UNITS
 
 
 static func level_mult(kind: String, level: int) -> float:
+	if level > 3:
+		return MANY_LAST_MULT if _many(kind) else LAST_MULT
 	return 1.0 if level <= 1 else LEVEL_MULT if level == 2 else MANY_MULT if _many(kind) else TOP_MULT
 
 
@@ -218,7 +279,7 @@ static func units(kind: String, level: int, parts := 1) -> int:
 
 ## What a unit of this level cost, in units of level 1.
 static func dear(kind: String, level: int) -> float:
-	return float(MERGE * (level - 1)) / level_units(kind, level) if level > 1 else 1.0
+	return float(need({}, level)) / level_units(kind, level) if level > 1 else 1.0
 
 
 ## How many each group of units (`sends`) really is, by how many it would be: all of them as long as they are no more than LIMIT together. Past it
@@ -252,7 +313,7 @@ static func even(x: float) -> float:
 ## The middle of plot `i` on the land, in tiles as the left side has it: down a column, then on to the next one towards the
 ## front. Its units stand there when the fight begins.
 static func plot_at(i: int) -> Array:
-	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - 1.5) * PLOT]
+	return [EDGE + (i / ROWS + 0.5) * PLOT, MIDDLE + (i % ROWS - (ROWS - 1) / 2.0) * PLOT]
 
 
 static func pack(kind: String) -> String:

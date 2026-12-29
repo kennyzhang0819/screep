@@ -447,7 +447,7 @@ impl Side {
         let wave = town.who.brood.filter(|_| k.light);
         let now = if wave.is_some() { (n + 1) / 2 } else { n };
         let bulk = want as f64 / n as f64 * town.who.pack.might.get(&k.name).map_or(1.0, |m| m / d.house(&k.name).unwrap().might);
-        let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
+        let y = self.r.MIDDLE + ((i % rows) as f64 - (rows as f64 - 1.0) / 2.0) * self.r.PLOT;
         let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
         let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty()).map(|more| more * town.round);
         if digs.is_some() {

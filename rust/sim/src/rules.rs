@@ -50,6 +50,11 @@ numbers! {
     TOP_MULT: Num "rounds_defs" "TOP_MULT",
     MANY_UNITS: Int "rounds_defs" "MANY_UNITS",
     MANY_MULT: Num "rounds_defs" "MANY_MULT",
+    LAST_COPIES: Int "rounds_defs" "LAST_COPIES",
+    LAST_UNITS: Int "rounds_defs" "LAST_UNITS",
+    LAST_MULT: Num "rounds_defs" "LAST_MULT",
+    MANY_LAST_UNITS: Int "rounds_defs" "MANY_LAST_UNITS",
+    MANY_LAST_MULT: Num "rounds_defs" "MANY_LAST_MULT",
     EVEN: Num "rounds_defs" "EVEN",
     LIMIT: Int "rounds_defs" "LIMIT",
     RISE: Num "rounds_defs" "RISE",
@@ -313,7 +318,7 @@ impl Lit {
 fn place(text: &str, name: &str) -> Option<usize> {
     let mut at = 0;
     for line in text.split_inclusive('\n') {
-        if let Some(rest) = line.strip_prefix("const ").and_then(|l| l.trim_start().strip_prefix(name)) {
+        if let Some(rest) = line.strip_prefix("const ").or_else(|| line.strip_prefix("static var ")).and_then(|l| l.trim_start().strip_prefix(name)) {
             if rest.starts_with([' ', ':', '=']) {
                 return line.find('=').map(|n| at + n + 1);
             }
@@ -329,6 +334,11 @@ fn value(text: &str, name: &str) -> Option<(Lit, std::ops::Range<usize>)> {
     let (v, len) = Lit::read(&text[start..])?;
     let rest = &text[start + len..];
     (rest.is_empty() || rest.starts_with('\n')).then_some((v, start..start + len))
+}
+
+/// R.need: the copies that make one of this level.
+pub fn need(merge: i64, last: i64, level: i64) -> i64 {
+    merge * (level.min(3) - 1) + if level > 3 { merge.min(last) } else { 0 }
 }
 
 impl Rules {
@@ -361,6 +371,8 @@ impl Rules {
         match level {
             ..=1 => 1,
             2 => self.LEVEL_UNITS as i64,
+            4.. if many => self.MANY_LAST_UNITS as i64,
+            4.. => self.LAST_UNITS as i64,
             _ if many => self.MANY_UNITS as i64,
             _ => self.TOP_UNITS as i64,
         }
@@ -370,6 +382,8 @@ impl Rules {
         match level {
             ..=1 => 1.0,
             2 => self.LEVEL_MULT,
+            4.. if many => self.MANY_LAST_MULT,
+            4.. => self.LAST_MULT,
             _ if many => self.MANY_MULT,
             _ => self.TOP_MULT,
         }
@@ -378,7 +392,7 @@ impl Rules {
     /// What a unit of this level cost, in units of level 1.
     pub fn dear(&self, many: bool, level: i64) -> f64 {
         if level > 1 {
-            self.MERGE * (level - 1) as f64 / self.level_units(many, level) as f64
+            need(self.MERGE as i64, self.LAST_COPIES as i64, level) as f64 / self.level_units(many, level) as f64
         } else {
             1.0
         }

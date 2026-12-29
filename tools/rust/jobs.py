@@ -10,6 +10,13 @@ PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), enc
 WHO = {"lab_plain": 16, "night_agent": 16, "copyvine": 16, "grease_monk": 16, "architect": 16, "mole": 16, "duplicator": 12, "iron_sergeant": 16, "brood_matron": 16,
        "marshal": 16, "stoker": 16}
 
+# grid=NAME: towns for another grid of data/rounds/grids.json.
+GRID = json.load(open(os.path.join(DATA, "grids.json"), encoding="utf-8")).get(next((a[5:] for a in sys.argv if a.startswith("grid=")), ""), {})
+CELLS, LEVELS = GRID.get("rules", {}).get("COLS", 4) * GRID.get("rules", {}).get("ROWS", 4), GRID.get("rules", {}).get("LEVELS", 3)
+LAST = GRID.get("rules", {}).get("LAST_COPIES", 3)
+TWINS = GRID.get("commanders", {}).get("duplicator", {}).get("plots", 12)
+WHO = {w: TWINS if w == "duplicator" else CELLS for w in WHO}
+
 # Rules that only show where two of a kind meet: two slows, two stuns, two auras on one body. Random towns seldom have them.
 TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "rhino", "thornblade", "snapvine"), ("nest", "nurse", "bear", "wolf"), ("bulb", "bramble", "ironbark"),
             ("watchpod", "gazer", "blightwing"), ("sporecaller", "flamer", "sporecap", "dew_lens"), ("mosquito", "medic", "ambulance", "nurse"), ("kite_bloom", "snapvine", "mosquito", "raider"),
@@ -62,9 +69,13 @@ KNOWN = []
 
 def town(rng, who, kinds, n, levels, i):
     kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(who, kinds)
-    plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
+    plots = rng.sample(range(WHO[who]), min(n, WHO[who]))
+    levels = levels + [4] if LEVELS > 3 and 3 in levels else levels
+    parts = [(), (1, 1, 2), (1, 1, 2, 3), (1, 1, 2, 3)[:LAST + 1] if LEVELS > 3 else (1,), (1,)]
+    if who == "duplicator":
+        parts = [(), (1,), (1, 2), (1, 2)[:min(LAST, 2)] if LEVELS > 3 else (1,), (1,)]
     return {"v": 16, "id": "rust-%d" % i, "run": 0, "who": who, "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
-            "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
+            "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(parts[l])})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
 
@@ -72,7 +83,7 @@ def plan(rng, who, kinds):
     some = lambda part: rng.sample(kinds, rng.randint(0, int(len(kinds) * part)))
     worth = lambda: {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}
     return {"who": who, "worth": worth(), "later": [{"from": rng.randint(1, 12), "worth": worth()} for _ in range(rng.randint(0, 2))], "path": {}, "scouts": rng.randint(0, 8),
-            "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), **({"wait": round(rng.uniform(0, 3), 2)} if rng.random() < 0.5 else {}), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
+            "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), **({"wait": round(rng.uniform(0, 3), 2)} if rng.random() < 0.5 else {}), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), **({"swap": rng.choice((0.0, 0.5, 1.0, round(rng.uniform(0, 2), 2)))} if rng.random() < 0.6 else {}), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
             "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 3) for k in some(0.3)}}
 
 
@@ -109,7 +120,7 @@ def main():
             if rng.random() < 0.4:  # tough ones, who live to feel the second of two
                 n, levels = rng.choice((3, 4)), [3]
         if i % 16 == 7:  # more than a town may send
-            few, theirs, n, levels = kinds, kinds, 16, [1, 2, 2, 3]
+            few, theirs, n, levels = kinds, kinds, CELLS, [1, 2, 2, 3]
         whos = [one_for(rng, few), one_for(rng, theirs)]
         if i % 16 == 3:
             few, whos[0] = [k for k in rng.choice(STOLEN) if k in kinds], "night_agent"

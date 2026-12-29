@@ -100,9 +100,9 @@ func check_numbers() -> void:
 	var all: Array = ClassDB.class_call_static("RustClash", "numbers")
 	for n: Array in all:
 		if not known.has(n[0]):
-			known[n[0]] = (load("res://sim/%s.gd" % n[0]) as GDScript).get_script_constant_map()
-		var v: Variant = known[n[0]]
-		for k: String in n[1].split("."):
+			known[n[0]] = load("res://sim/%s.gd" % n[0])
+		var v: Variant = known[n[0]].get_script_constant_map().get(n[1].get_slice(".", 0), known[n[0]].get(n[1].get_slice(".", 0)))
+		for k: String in n[1].split(".").slice(1):
 			v = v.get(k)
 		expect(v != null and float(v) == n[2], "%s.%s is %s in the game and %s in Rust" % [n[0], n[1], v, n[2]])
 	expect(all.size() > 60, "hardly any numbers")

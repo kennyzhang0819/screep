@@ -1,0 +1,8 @@
+{
+	"nine": {"note": "3 by 3 plots, levels as they are",
+		"rules": {"COLS": 3, "ROWS": 3, "EDGE": 12.0},
+		"commanders": {"duplicator": {"plots": 6, "rule": "Merging only requires {merge} units of the same kind, but you have {plots} plots instead of 9."}}},
+	"nine4": {"note": "3 by 3 plots and a level 4",
+		"rules": {"COLS": 3, "ROWS": 3, "EDGE": 12.0, "LEVELS": 4},
+		"commanders": {"duplicator": {"plots": 6, "rule": "Merging only requires {merge} units of the same kind, but you have {plots} plots instead of 9."}}}
+}

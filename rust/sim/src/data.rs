@@ -383,6 +383,7 @@ pub struct Who {
     pub pack: Arc<Pack>,
     pub plots: usize,
     pub merge: i64, // copies that make one of level 2, and how many more one of the next
+    pub last: i64, // and how many more one of level 4
     pub steals: i64, // units, after a fight
     pub fee: i64, // what each of them costs
     pub repeats: Option<i64>, // what the last one bought costs again, once a round
@@ -400,11 +401,14 @@ pub struct Who {
 /// R.copies, R.stage and R.most_parts: how many copies are in a house, and back.
 impl Who {
     pub fn copies(&self, level: i64, parts: i64) -> i64 {
-        self.merge * (level - 1) + parts - (level - 1).min(1)
+        crate::rules::need(self.merge, self.last, level) + parts - (level - 1).min(1)
     }
 
     pub fn stage(&self, n: i64, levels: i64) -> (i64, i64) {
-        let level = (1 + n / self.merge).min(levels);
+        let mut level = 1;
+        while level < levels && n >= crate::rules::need(self.merge, self.last, level + 1) {
+            level += 1;
+        }
         (level, 1 + n - self.copies(level, 1))
     }
 
@@ -412,7 +416,8 @@ impl Who {
         if level >= levels {
             1
         } else {
-            self.merge - (level == 1) as i64
+            let need = |level| crate::rules::need(self.merge, self.last, level);
+            need(level + 1) - need(level) - (level == 1) as i64
         }
     }
 }
@@ -1063,7 +1068,7 @@ fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>
         None => packs[""].clone()?,
         Some(p) => packs.get(p).ok_or_else(|| format!("pack {p}"))?.clone()?,
     };
-    let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, fee: d.num("fee", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, rewards: d.maybe("rewards")?.map(|n| n as i64), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
+    let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, fee: d.num("fee", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, rewards: d.maybe("rewards")?.map(|n| n as i64), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, last: r.LAST_COPIES as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("after")?, b.must("hp")?));
         b.done(&[])?;

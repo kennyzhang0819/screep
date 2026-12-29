@@ -9,6 +9,7 @@ extends RefCounted
 ##   bar     what a copper of an offer must be worth to be bought while he can still reroll
 ##   wait    the same while rerolls cost nothing, if he is pickier then
 ##   pair    how much more an offer is worth for each part of the same that is on its way to the next level: below 0 he keeps clear of merging
+##   swap    how much he minds what a house is worth that has to go for a new one, on a full yard: 0 when nothing is said
 ##   kin     how much more for a yard all of its faction
 ##   saves   from this round on he keeps what his commander wants to see saved
 ##   order   how much he minds a house out of its column
@@ -62,7 +63,10 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 			if s.is_empty() or s.price > maxi(0, purse):
 				continue
 			var w: float = _wants(run, plan, s.kind) * (float(price(s.kind)) / s.price if s.price > 0 else 3.0)
-			if w > most and (run.bar_buy(i) == "" or run.bar_buy(i) == "full" and _worst(run, plan, s.kind) >= 0):
+			var goes := _worst(run, plan, s.kind) if run.bar_buy(i) == "full" else -1
+			if goes >= 0:
+				w -= float(plan.get("swap", 0.0)) * _held(run, plan, goes)
+			if w > most and (run.bar_buy(i) == "" or goes >= 0):
 				most = w
 				best = i
 		var can_roll: bool = rolled < int(plan.rolls) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
@@ -138,6 +142,12 @@ static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 			least = w
 			worst = i
 	return worst
+
+
+## What the house on a plot is worth to him, in copies of one that is worth 1.
+static func _held(run: Rounds, plan: Dictionary, i: int) -> float:
+	var h: Dictionary = run.houses[i]
+	return float(plan.worth.get(h.kind, 1.0)) * R.copies(run.who, h.level, int(h.get("parts", 1))) * _grown(h)
 
 
 ## How much more a house is worth for the rounds a plant in it was kept: that much more health, and that much more damage.

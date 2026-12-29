@@ -14,12 +14,15 @@ import argparse, json, os, random, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "lab"))
-import fast, pool  # noqa: E402
+import fast, pool, rules  # noqa: E402
 
 ROCKS = ("scattered", "dense", "shut in", "gaps")
 OTHERS = 4  # copies with other numbers
 MOVED = 4  # copies in which the abilities are dealt out anew
 LEAST = {"COLS": 4, "ROWS": 4, "MERGE": 3, "LEVELS": 3}  # or the towns of jobs.py would not be fair
+
+
+FIXED = []  # numbers of a grid that its towns hang on
 
 
 def rocks(kind, rows, rng):
@@ -45,7 +48,9 @@ def renumber(at, numbers, rng):
         p = os.path.join(at, "sim", file + ".gd")
         text = open(p, encoding="utf-8").read()
         name, *way = path.split(".")
-        i = re.search(r"^const %s\b[^=]*=" % name, text, re.M).end()
+        if name in FIXED:
+            continue
+        i = re.search(r"^(?:const|static var) %s\b[^=]*=" % name, text, re.M).end()
         for k in way:
             i = text.index('"%s":' % k, i) + len(k) + 3
         old = re.compile(r"\s*([-+0-9.eE]+)").match(text, i)
@@ -111,10 +116,21 @@ def reshop(at, rng):
     return at
 
 
+GRID = {}  # laid over every copy
+WITH = []  # and what jobs.py is told of it
+
+
+def lay_grid(at):
+    if GRID:
+        for p, text in rules.patch(rules.read(at), GRID).items():
+            open(os.path.join(at, p), "w", encoding="utf-8", newline="\n").write(text)
+
+
 def copy_with(kind, at, rng):
     """A copy of all that a fight needs, on other ground if `kind` is one of ROCKS."""
     for part in ("sim", "data", os.path.join("tools", "lab"), os.path.join("tools", "rust")):
         shutil.copytree(os.path.join(ROOT, part), os.path.join(at, part), ignore=shutil.ignore_patterns("__pycache__"))
+    lay_grid(at)
     with open(os.path.join(at, "project.godot"), "w") as f:
         f.write("config_version=5\n\n[application]\n\nconfig/name=\"rocks\"\n")
     if kind not in ROCKS:
@@ -131,9 +147,15 @@ def main():
     p.add_argument("--fights", type=int, default=120, help="a quarter of them among rock, a quarter with other numbers, a quarter with abilities dealt out anew")
     p.add_argument("--seed", type=int, default=None, help="other fights every time, unless this is given")
     p.add_argument("--godot")
+    p.add_argument("--grid", help="another grid of data/rounds/grids.json, on all of the lands; it is only looked at, checked.json stays as it is")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     p.add_argument("--no-build", action="store_true")
     args = p.parse_args()
+    if args.grid:
+        GRID.update({k: v for k, v in json.load(open(os.path.join(ROOT, "data", "rounds", "grids.json"), encoding="utf-8"))[args.grid].items() if k != "note"})
+        WITH.append("grid=" + args.grid)
+        LEAST.update({k: v for k, v in GRID["rules"].items() if k in LEAST})
+        FIXED.extend(("COLS", "ROWS", "LEVELS", "LAST_COPIES"))
     seed = args.seed if args.seed is not None else random.randrange(10 ** 6)
     godot = pool.find_godot(args.godot)
     if not args.no_build and subprocess.run(["cargo", "build", "--release", "--workspace", "-q"], cwd=fast.HOME).returncode:
@@ -149,7 +171,7 @@ def main():
     home = tempfile.mkdtemp(prefix="screep-rust-")
     try:
         # A land, its fights, and how many: whole towns of the pool are made by jobs.py.
-        lands = [("the arena", ROOT, args.fights - args.fights // 4 * 3)]
+        lands = [("the arena", ROOT if not args.grid else copy_with("", os.path.join(home, "plain"), rng), args.fights - args.fights // 4 * 3)]
         lands += [(k, copy_with(k, os.path.join(home, "land%d" % i), rng), max(1, args.fights // 4 // len(ROCKS))) for i, k in enumerate(ROCKS)]
         numbers = json.loads(ask(ROOT, "numbers").stdout)
         for i in range(OTHERS):
@@ -165,12 +187,12 @@ def main():
         for i, (name, land) in enumerate(stalls):
             at = os.path.join(home, "stall%d" % i)
             os.makedirs(at)
-            open(os.path.join(at, "jobs"), "w").write(subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(args.fights), str(seed + 50 + i), "shop"], input=kinds, capture_output=True, text=True, check=True).stdout)
+            open(os.path.join(at, "jobs"), "w").write(subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(args.fights), str(seed + 50 + i), "shop", *WITH], input=kinds, capture_output=True, text=True, check=True).stdout)
             waiting.append(["res://tools/lab/worker.gd", land, os.path.join(at, "jobs"), os.path.join(at, "game")])
         for i, (name, land, n) in enumerate(lands):
             at = os.path.join(home, "traces%d" % i)
             os.makedirs(at)
-            jobs = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(n), str(seed + i)], input=kinds, capture_output=True, text=True, check=True).stdout
+            jobs = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(n), str(seed + i), *WITH], input=kinds, capture_output=True, text=True, check=True).stdout
             open(os.path.join(at, "jobs"), "w").write(jobs)
             of = min(n, args.jobs * 2)
             waiting += [["res://tools/rust/trace.gd", land, os.path.join(at, "jobs"), at, str(part), str(of)] for part in range(of)]
@@ -196,9 +218,9 @@ def main():
         at = os.path.join(home, "answers")
         os.makedirs(at)
         n = max(4, args.fights // 10)
-        open(os.path.join(at, "jobs"), "w").write(subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(n), str(seed + 99)], input=kinds, capture_output=True, text=True, check=True).stdout)
-        subprocess.run([godot, "--headless", "--path", ROOT, "-s", "res://tools/lab/worker.gd", "--", os.path.join(at, "jobs"), os.path.join(at, "game")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        ask(ROOT, "fights", os.path.join(at, "jobs"), os.path.join(at, "rust"))
+        open(os.path.join(at, "jobs"), "w").write(subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "jobs.py"), str(n), str(seed + 99), *WITH], input=kinds, capture_output=True, text=True, check=True).stdout)
+        subprocess.run([godot, "--headless", "--path", lands[0][1], "-s", "res://tools/lab/worker.gd", "--", os.path.join(at, "jobs"), os.path.join(at, "game")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ask(lands[0][1], "fights", os.path.join(at, "jobs"), os.path.join(at, "rust"))
         got = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "rust", "same.py"), os.path.join(at, "game"), os.path.join(at, "rust")], capture_output=True, text=True)
         print("%-10s %s" % ("answers", (got.stdout + got.stderr).strip()))
         fine = fine and got.returncode == 0
@@ -213,6 +235,8 @@ def main():
         shutil.rmtree(home, ignore_errors=True)
     if not fine:
         sys.exit("rust/ and the scripts do not play alike: the balance lab goes on with Godot")
+    if args.grid:
+        return print("all the same on the grid %s" % args.grid)
     seen = fast.checked()
     now = {"port": built, "scripts": scripts, "lab": fast.lab(), "shop": fast.shop_of(ROOT), "player": fast.player()}
     before = seen.get(fast.MACHINE, {})
