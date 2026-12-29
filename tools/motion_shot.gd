@@ -377,7 +377,7 @@ func _shop() -> void:
 	await wait(0.7)
 
 
-## A third copy makes a level, which brings a free unit.
+## A third copy makes a level, which brings two units to pick from; one of them is bought.
 func _merge() -> void:
 	await _in_a_run()
 	var v: Node = app.screen
@@ -391,6 +391,11 @@ func _merge() -> void:
 	await wait(0.4)
 	press(false)
 	await wait(1.4)
+	await go(at_slot(v.run.shop.size()), 0.25)
+	press(true)
+	await go(at_plot(v.run.free_plots()[0]), 0.4)
+	press(false)
+	await wait(0.8)
 
 
 func _menu() -> void:

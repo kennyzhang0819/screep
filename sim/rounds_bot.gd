@@ -22,6 +22,7 @@ func _init(game_seed: int) -> void:
 ## Plays one build phase, all but the Ready.
 func build(run: Rounds) -> void:
 	_buy(run)
+	_keep(run)
 	arrange(run)
 
 
@@ -67,6 +68,8 @@ func _buy(run: Rounds) -> void:
 			if not _full(run, run.slot(i).kind) and w > most:
 				most = w
 				best = i
+		if most < 2.5 and run.free_plots().size() < R.COLS * R.ROWS / 2 and _feed(run, keep): # better eaten than on one of the last plots
+			continue
 		if best >= 0 and most > 1.5:
 			_place(run, best)
 		elif run.copper - keep > run.reroll_cost() + 2 or run.reroll_cost() == 0 and step < 12:
@@ -74,6 +77,17 @@ func _buy(run: Rounds) -> void:
 				return
 		elif not _feed(run, keep):
 			return
+
+
+## Freezes a pair it had no copper left for, if it wants one of them.
+func _keep(run: Rounds) -> void:
+	for i in range(run.shop.size(), run.shop.size() + run.gifts.size()):
+		var other := run.partner(i)
+		if other.is_empty() or run.frozen(i):
+			continue
+		for kind: String in [run.slot(i).kind, other.kind]:
+			if not run.frozen(i) and _wants(run, kind) > 1.5 and not _full(run, kind):
+				run.freeze(i)
 
 
 ## Whether there is no place for one more of a kind.
@@ -95,7 +109,7 @@ func _place(run: Rounds, i: int) -> void:
 ## With what is left, something for whoever eats: the furthest merged of them gets it.
 func _feed(run: Rounds, keep: int) -> bool:
 	for i in range(run.shop.size() + run.gifts.size() - 1, -1, -1): # what is free first
-		if run.slot(i).is_empty() or run.slot(i).price > maxi(0, run.copper - keep):
+		if run.slot(i).is_empty() or run.slot(i).price > maxi(0, run.copper - keep) or run.slot(i).has("pair") and run.slot(i).price > 0: # too good for that
 			continue
 		var at := run.houses.keys().filter(func(p: int) -> bool: return run.eats(p, run.slot(i).kind))
 		at.sort_custom(func(a: int, b: int) -> bool: return run._copies(a) > run._copies(b) if run._copies(a) != run._copies(b) else a < b)

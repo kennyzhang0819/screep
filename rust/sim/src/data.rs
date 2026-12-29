@@ -422,7 +422,7 @@ pub struct Who {
     pub repeats: Option<i64>, // what the last one bought costs again, once a round
     pub free_rolls: i64, // a round
     pub income: i64, // more copper every round
-    pub rewards: i64, // free units for one that reaches a new level
+    pub level_price: Option<i64>, // of the units offered for a new level
     pub hoard: i64,
     pub line: Option<f64>, // for every full line
     pub digs: Option<f64>, // how much more health and damage they have there, for every round
@@ -1152,7 +1152,7 @@ fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>
         None => packs[""].clone()?,
         Some(p) => packs.get(p).ok_or_else(|| format!("pack {p}"))?.clone()?,
     };
-    let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, rewards: d.num("rewards", 1.0)? as i64, hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
+    let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, level_price: d.maybe("level_price")?.map(|p| p as i64), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("after")?, b.must("hp")?));
         b.done(&[])?;

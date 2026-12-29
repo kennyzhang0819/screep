@@ -54,6 +54,7 @@ func _initialize() -> void:
 		for phone: Variant in [null, PHONES[0]]: # as on a computer with a touch screen, and on a phone
 			on(phone)
 			await check_shop()
+			await check_pairs()
 			await check_strays()
 			await check_long()
 			await check_fight()
@@ -310,6 +311,45 @@ func check_shop() -> void:
 	had = v.run.copper
 	await drag(slot(v, 3), Vector2(r.end.x + Hand.reach() * 1.5, r.get_center().y))
 	expect(v.run.copper == had and not v.run.shop[3].is_empty(), "%s: one far from it does not" % size)
+	v.get_parent().queue_free()
+	await frames(2)
+
+
+## `kinds` on offer after the shop's slots, every two of them a choice.
+func give_pairs(v: Node, kinds: Array) -> void:
+	v.run.gifts.clear()
+	for i in kinds.size():
+		v.run.gifts.append({"kind": kinds[i], "price": R.PRICE, "pair": 50 + i / 2})
+	await settle()
+
+
+## Two units offered for a new level, of which one can be bought.
+func check_pairs() -> void:
+	var v: Node = await new_run()
+	var size := "low" if Ui.low else "high"
+	var purse: int = v.run.copper
+	await give_pairs(v, ["cruiser", "walker", "rover", "howitzer"])
+	expect(range(5, 9).all(func(i: int) -> bool: return v.hud.slot_under(slot(v, i)) == i), "%s: each of two pairs has a place of its own" % size)
+	await tap(slot(v, 6))
+	expect(v.marked(6) and v.run.copper == purse and v.looked_at()[1].kind == "walker" and v.run.gifts.size() == 4, "%s: a tap on one of a pair selects it and buys nothing" % size)
+	await tap(v.hud.pad_rect().get_center())
+	expect(v.run.frozen(5) and v.run.frozen(6) and not v.run.frozen(7), "%s: Freeze freezes both" % size)
+	await tap(v.hud.pad_rect().get_center())
+	expect(not v.run.frozen(5) and not v.run.frozen(6), "%s: and thaws both" % size)
+	var to := spare(v)
+	await tap(plot(v, to))
+	expect(v.run.houses[to].kind == "walker" and v.run.copper == purse - R.PRICE and v.run.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["rover", "howitzer"], "%s: a tap on a plot buys it, and the other one is gone" % size)
+	expect(v.hud._given_up.map(func(g: Array) -> String: return g[0].kind) == ["cruiser"], "%s: and is seen to go" % size)
+	await settle()
+	expect(v.hud._given_up.is_empty(), "%s: for a moment" % size)
+	to = spare(v)
+	await drag(slot(v, 5), plot(v, to))
+	expect(v.run.houses[to].kind == "rover" and v.run.gifts.is_empty() and v.run.copper == purse - 2 * R.PRICE, "%s: so does a drag" % size)
+	# Without the copper it says so, and both stay.
+	await give_pairs(v, ["cruiser", "walker"])
+	v.run.copper = R.PRICE - 1
+	await drag(slot(v, 5), plot(v, spare(v)))
+	expect(v.run.gifts.size() == 2 and v.hud._refused.text == "Not enough copper", "%s: without the copper both stay" % size)
 	v.get_parent().queue_free()
 	await frames(2)
 
@@ -633,6 +673,16 @@ func check_sizes() -> void:
 		expect(r.size.x / Ui.point >= 41.0, "%s: a plot is big enough (%.0f points)" % [name, r.size.x / Ui.point])
 		expect(not r.intersects(v.hud.mid_block()) and not r.intersects(v.hud.pad_rect()) and not r.intersects(v.hud.shop_rect()) and v.screen.encloses(r), "%s: and clear of the box, Freeze and the shop" % name)
 	expect(not v.hud.pad_rect().intersects(v.hud.mid_block()) and not v.hud.pad_rect().intersects(v.hud.shop_rect()), "%s: Freeze is clear of them too" % name)
+	for n in [2, 4, 6]:
+		await give_pairs(v, ["marksman", "howitzer", "battle_bus", "war_engine", "rover", "hacker"].slice(0, n))
+		await fits(v, "%s with %d pairs" % [name, n / 2])
+		for i in 5 + n:
+			var r: Rect2 = v.hud.slot_rect(i, 5 + n)
+			expect(minf(r.size.x, r.size.y) / Ui.point >= 44.0, "%s: slot %d can be pressed with %d pairs open (%.0f points)" % [name, i, n / 2, r.size.y / Ui.point])
+		for k in n / 2:
+			var frame: Rect2 = v.hud.pair_rect(k, n / 2)
+			expect(v.screen.encloses(frame) and not frame.intersects(v.hud.pad_rect()) and not frame.intersects(v.hud.mid_block()) and not frame.intersects(v.hud.shop_rect()) and range(R.plots(v.run.who)).all(func(p: int) -> bool: return not frame.intersects(v.plot_rect(p))), "%s: a pair is clear of the plots, the box, Freeze and the shop" % name)
+	v.run.gifts.clear()
 	for pack: String in R.PACKS:
 		app.play_rounds("marshal", "freeplay", pack)
 		await frames(3)

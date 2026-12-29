@@ -20,7 +20,7 @@ var tier := 1 # houses of up to this tier are on offer
 var grown := 0 # towards the next tier, of `step`
 var scouts := 0 # bought so far
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
-var gifts: Array = [] # the same, on offer for a round, whatever is rerolled, or for as long as they are frozen
+var gifts: Array = [] # the same, on offer for a round, whatever is rerolled, or for as long as they are frozen. Two with the same `pair` are one choice, side by side here: who buys one gives the other up
 var houses := {} # plot -> {kind, makes, level, parts, paid, grown, honed}: what stands there, how far it is to its next level (R.copies), and the percent of health and of damage it has gained for good (`gain`)
 var rolled := 0 # rerolls, this round
 var copied := false # whether the last one bought was bought again this round (`repeats`)
@@ -30,6 +30,7 @@ var met: Array = [] # ids of the towns fought
 var history: Array = [] # 1 for a win, -1 for a loss, 0 for a draw
 var events: Array = [] # {type, plot}, for the view to show and clear
 var rng := RandomNumberGenerator.new()
+var _pairs := 0 # so far, which tells them apart
 
 
 ## Without a `pack` he plays the one of his entry.
@@ -92,12 +93,34 @@ func frozen(i: int) -> bool:
 	return i >= 0 and slot(i).get("frozen", false)
 
 
-## Keeps what is in slot `i`, a gift too, through rerolls and into the next rounds, until it is bought or thawed the same way.
+## Keeps what is in slot `i`, a gift too, through rerolls and into the next rounds, until it is bought or thawed the same way. A pair stays together.
 func freeze(i: int) -> bool:
 	if not _may() or i < 0 or slot(i).is_empty():
 		return false
-	slot(i).frozen = not frozen(i)
+	var cold := not frozen(i)
+	for s: Dictionary in [slot(i), partner(i)]:
+		if not s.is_empty():
+			s.frozen = cold
 	return true
+
+
+## The other one of the pair that slot `i` is of, {} for none.
+func partner(i: int) -> Dictionary:
+	var s := slot(i)
+	for g: Dictionary in gifts if s.has("pair") else []:
+		if g.get("pair", 0) == s.pair and not is_same(g, s):
+			return g
+	return {}
+
+
+## Two units for one that has reached a new level, of which one can be bought.
+func _offer_pair(kind: String) -> void:
+	var of := mini(maxi(tier, mini(tier + R.GIFT, R.GIFT_LAST)), R.TIERS) if R.GIFT_FROM == 1 else mini(R.tier_of(who, kind) + R.GIFT, tier)
+	var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == of)
+	_pairs += 1
+	for i in mini(2, pool.size()):
+		gifts.append(_on_offer(pool.pop_at(rng.randi_range(0, pool.size() - 1)), who.get("level_price", R.PRICE)))
+		gifts[-1]["pair"] = _pairs
 
 
 ## What is in a slot: the shop's from 0, and the gifts after them.
@@ -165,7 +188,8 @@ func buy(i: int, plot: int) -> bool:
 	if i < shop.size():
 		shop[i] = {}
 	else:
-		gifts.remove_at(i - shop.size())
+		var other := partner(i)
+		gifts = gifts.filter(func(g: Dictionary) -> bool: return not is_same(g, s) and not is_same(g, other))
 	last = s.kind
 	if R.HOUSES[s.kind].get("scout", false):
 		scouts += 1
@@ -235,10 +259,8 @@ func _fuse(plot: int, copies: int, paid: int, grown := 0, honed := 0, had := 1) 
 	h.parts = now[1]
 	h.paid += paid
 	if h.level > most:
-		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == mini(R.tier_of(who, h.kind) + R.GIFT, tier))
-		for i in who.get("rewards", 1):
-			gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
-	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level, "gifts": gifts.slice(-who.get("rewards", 1)) if h.level > most else []})
+		_offer_pair(h.kind)
+	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level, "gifts": gifts.filter(func(g: Dictionary) -> bool: return g.get("pair", 0) == _pairs) if h.level > most else []})
 
 
 ## Puts the house on plot `from` on another. It merges with one of its kind there, and what is more than the highest level takes
@@ -315,8 +337,11 @@ func settle(result: int, against: Dictionary) -> void:
 	var owner: Dictionary = R.who_of(against) if R.COMMANDERS.has(against.get("who", "")) else who
 	var rate := func(h: Dictionary) -> int: return R.tier_of(owner, h.kind) * 100000 + R.copies(who, int(h.level), int(h.get("parts", 1))) * 100 - int(h.plot)
 	loot.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rate.call(a) > rate.call(b))
+	var pairs := gifts.filter(func(g: Dictionary) -> bool: return g.has("pair"))
+	gifts = gifts.filter(func(g: Dictionary) -> bool: return not g.has("pair"))
 	for one: Dictionary in loot.slice(0, who.get("steals", 0)):
 		gifts.append(_on_offer(one.kind, 0))
+	gifts += pairs # last, as they stand on the screen
 	if not over():
 		_next_round()
 

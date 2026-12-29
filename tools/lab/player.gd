@@ -41,6 +41,7 @@ static func play(job: Dictionary) -> Dictionary:
 			if int(change.from) == n:
 				plan = plan.merged({"worth": change.worth}, true)
 		_build(run, plan, spent)
+		_keep(run, plan)
 		if n in rounds:
 			arrange(run, plan)
 			var t := run.ready()
@@ -101,6 +102,17 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 			run.reroll()
 		else:
 			return
+
+
+## Freezes a pair he would buy one of, had he the copper left, in a version of the game that offers any.
+static func _keep(run: Rounds, plan: Dictionary) -> void:
+	for i in range(run.shop.size(), run.shop.size() + run.gifts.size()):
+		var s := run.slot(i)
+		if not s.has("pair") or run.frozen(i):
+			continue
+		var room: bool = not run.free_plots().is_empty() or not run.takers(s.kind).is_empty() or _worst(run, plan, s.kind) >= 0
+		if room and _wants(run, plan, s.kind) + _teaches(run, plan, s.kind) >= float(plan.bar):
+			run.freeze(i)
 
 
 ## What a house costs, in a version of the game where that goes by tier and in one where all cost the same.

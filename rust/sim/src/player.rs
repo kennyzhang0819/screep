@@ -196,6 +196,17 @@ impl Plan {
         }
     }
 
+    /// _keep: freezes a pair he would buy one of, had he the copper left.
+    fn keep(&self, run: &mut Run) {
+        for i in 0..run.slots() {
+            let Some(s) = run.slot(i).filter(|s| s.pair > 0 && !s.frozen) else { continue };
+            let room = !run.full() || !run.takers(s.house).is_empty() || self.worst(run, s.house).is_some();
+            if room && self.wants(run, s.house) + self.teaches(run, s.house) >= self.bar {
+                run.freeze(s.pair);
+            }
+        }
+    }
+
     /// Moves the houses about, two at a time, as long as it gets better.
     fn arrange(&self, run: &mut Run) {
         let d = run.d;
@@ -297,6 +308,7 @@ pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
             plan.worth = worth.clone();
         }
         plan.build(&mut run, &mut spent);
+        plan.keep(&mut run);
         if rounds.contains(&n) {
             plan.arrange(&mut run);
             out.push(json!({"round": n, "town": run.town(), "left": run.copper, "spent": {"rolls": spent.rolls, "rerolls": spent.rerolls, "sold": spent.sold},
