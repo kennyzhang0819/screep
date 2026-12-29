@@ -230,7 +230,7 @@ def freeze(engine, source=".", change=None, label=""):
     if not os.path.exists(known):
         for p, text in files.items():
             _write(os.path.join(at, p), text)
-        _write(os.path.join(at, "project.godot"), "config_version=5\n\n[application]\n\nconfig/name=\"Screep lab\"\n")
+        _write(os.path.join(at, "project.godot"), "config_version=5\n\n[application]\n\nconfig/name=\"Pixel Bonk lab\"\n")
         _write(known, json.dumps({"label": label, "source": source, "commit": _commit(source), "engine": engine, "change": change}, indent=1))
     r = Rules(fp)
     names = {"label": label or r.meta["label"], "commit": _commit(source) or r.meta["commit"]}

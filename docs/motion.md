@@ -26,7 +26,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 
 - Every screen hands its events to `Hand.take` first. True means a second finger is down or the system took the first away: let go of everything, do nothing, and zoom by `Hand.pinch` if there is one.
 - A finger that is up is nowhere: `_mouse` goes to `Hand.AWAY`, so nothing stays lit.
-- Tooltips wait for a long press (`Hand.tells`), which is no drag. A tap on what does nothing but tell (a commander, the box) shows it until the next touch.
+- Tooltips wait for a long press (`Hand.tells`), which is no drag. A tap on what does nothing but tell (a hero, the box) shows it until the next touch.
 - It may slip by `SLACK` and still tap, and miss a plot by `NEAR`.
 - In a fight one finger moves the view and a double tap goes closer and back; two fingers do both, while building too.
 
@@ -42,9 +42,9 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 | Space | the pause button |
 | admin panel | none |
 
-**The arrow** (`view/arrow.gd`), after the one of Slay the Spire 2: chevrons along a curve, bigger towards a head. The tip is on a quick spring after what it points at, the bend on a slower one, so a quick move whips it. The pieces flow, and a new colour runs from the head to the tail. It is aimed anew in every frame; `let_go` runs it into what took the unit, or back home. All pieces are one texture in white and ink, made at the start, tinted and drawn in one call. With Interface motion on Reduced it just stands there.
+**The arrow** (`view/arrow.gd`), after the one of Slay the Spire 2: chevrons along a curve, bigger towards a head. It only points: the tip is on the pointer or the target in the same frame, with no spring, pulse or swing in the tip, the bend or the head, and the outline of a plot that takes the unit stands still too. The pieces flow, and a new colour runs from the head to the tail. It is aimed anew in every frame; `let_go` runs it into what took the unit, or back home. All pieces are one texture in white and ink, made at the start, tinted and drawn in one call. With Interface motion on Reduced it just stands there.
 
-| Grey | Green | Blue | Gold | Bright gold, pulsing | Pink | Ice | Copper | Dull red |
+| Grey | Green | Blue | Gold | Bright gold | Pink | Ice | Copper | Dull red |
 |---|---|---|---|---|---|---|---|---|
 | nothing | a free plot | two change places | a merge | a new level | whoever is there eats it | Freeze | Sell | not possible |
 

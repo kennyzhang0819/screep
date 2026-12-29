@@ -138,7 +138,7 @@ func _draw() -> void:
 		var list: Array = [packs, ids][row]
 		var first := _place(row, 0, list.size())
 		_part(row * 2.5)
-		Ui.text(self, Vector2(first.position.x + 2.0, first.position.y - _of("head") / 2.0 - (1.0 if Ui.low else 3.0)), ["Pack", "Commander"][row], Ui.BODY if Ui.low else Ui.HEAD, Ui.FAINT if _by_keys and row != _row else Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(self, Vector2(first.position.x + 2.0, first.position.y - _of("head") / 2.0 - (1.0 if Ui.low else 3.0)), ["Pack", "Hero"][row], Ui.BODY if Ui.low else Ui.HEAD, Ui.FAINT if _by_keys and row != _row else Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		Ui.pop(self)
 		for i in list.size():
 			_part(row * 2.5 + 0.5 + (i if way > 0.0 else list.size() - 1 - i), 560.0)
