@@ -813,6 +813,13 @@ func plot_near(at: Vector2) -> int:
 	return best
 
 
+## How far whoever the hand is over on plot `i` has gone to change places with it.
+func _tried(i: int) -> Vector2:
+	var aim := target()
+	var off := _plot(carry.plot) - _plot(i) if aim.tone == "swap" and aim.plot == i else Vector2.ZERO
+	return Vector2(Motion.to(["swap x", i], off.x, [38.0, 0.7]), Motion.to(["swap y", i], off.y, [38.0, 0.7]))
+
+
 ## A plot in HUD units.
 func plot_rect(i: int) -> Rect2:
 	var half := Vector2.ONE * R.PLOT / 2.0
@@ -915,7 +922,8 @@ func _put_down(h: Dictionary, to: int) -> bool:
 		moved = {h.plot: to}
 	elif not merged:
 		moved = {h.plot: to, to: h.plot}
-		_drop(h.plot, _plot(to) - _plot(h.plot))
+		# It has mostly come over already, to try it.
+		_drop(h.plot, _plot(to) + _tried(to) - _plot(h.plot))
 	_drop(to, _plot(h.plot) + hand - _plot(to) if not merged else Vector2.ZERO, 9.0 if merged else 4.0)
 	if h.has("tap") or not h.has("from"): # it was selected for this, not dragged
 		_take([])
@@ -1008,6 +1016,7 @@ func _hot(r: Rect2) -> bool:
 	if Hand.finger:
 		var least := 44.0 * Ui.point
 		r = r.grow_individual(clampf((least - r.size.x) / 2.0, 0.0, 3.0), clampf((least - r.size.y) / 2.0, 0.0, 8.0), clampf((least - r.size.x) / 2.0, 0.0, 3.0), clampf((least - r.size.y) / 2.0, 0.0, 8.0))
+		return r.has_point(_mouse) # it draws no box that would be in the way
 	return super(r)
 
 
@@ -1249,9 +1258,7 @@ func stands(b: Dictionary) -> Vector2:
 		return Pix.snap(p + at)
 	if _drawing and carry.has("plot") and dragging():
 		# Whoever it would change places with tries that too.
-		var over := target()
-		var off := _plot(carry.plot) - _plot(plot) if over.tone == "swap" and over.plot == plot else Vector2.ZERO
-		return Pix.snap(p + Vector2(Motion.to(["swap x", plot], off.x, [38.0, 0.7]), Motion.to(["swap y", plot], off.y, [38.0, 0.7])))
+		return Pix.snap(p + _tried(plot))
 	var home: Array = _drops.get(plot, [])
 	if _drawing and not home.is_empty():
 		var t: float = Motion.now - home[1] - 0.016 * (b.id % 5)
