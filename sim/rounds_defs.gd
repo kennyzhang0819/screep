@@ -123,6 +123,22 @@ static func _asked() -> String:
 	return "" if name in ["", "plain"] or not _read(GRIDS).has(name) else name
 
 
+## The texts of the scripts and the data by path, as they would be if the grid that is played were written in them: for the library, which
+## reads its numbers there (native/native.gd).
+static func on_grid(texts: Dictionary) -> Dictionary:
+	var other: Dictionary = _read(GRIDS)[grid] if grid != "" else {}
+	for k: String in other.get("rules", {}):
+		var line := RegEx.create_from_string("(?m)^(static var %s := )([0-9.]+)" % k)
+		var had := line.search(texts["sim/rounds_defs.gd"])
+		texts["sim/rounds_defs.gd"] = line.sub(texts["sim/rounds_defs.gd"], "${1}" + (str(float(other.rules[k])) if "." in had.get_string(2) else str(int(other.rules[k]))))
+	if other.has("commanders"):
+		var who: Dictionary = JSON.parse_string(texts["data/rounds/commanders.json"])
+		for id: String in other.commanders:
+			who[id].merge(other.commanders[id], true)
+		texts["data/rounds/commanders.json"] = JSON.stringify(who)
+	return texts
+
+
 ## The commanders in a file. Those of shelved.json, who are nothing without their hero, are not in the game for now.
 static func commanders(path: String) -> Dictionary:
 	var out := _read(path)

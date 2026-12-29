@@ -7,6 +7,7 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
+const Native := preload("res://native/native.gd")
 
 
 func _initialize() -> void:
@@ -38,8 +39,7 @@ func _initialize() -> void:
 		for k in range(0, order.size() - 1, 2):
 			var a: int = order[k]
 			var b: int = order[k + 1]
-			var c := Clash.new()
-			c.open(now[a], now[b], n + 1)
+			var c: Clash = Native.clash(now[a], now[b], n + 1)
 			var got := c.finish()
 			draws += int(got == 0)
 			timed += int(c.left() <= 0.0)

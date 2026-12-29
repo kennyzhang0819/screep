@@ -254,7 +254,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 ## How far the house is that one more goes to, as on its plot: a dot for its level, a box for every copy the next one takes. `end` is
 ## the middle of the right side.
 func _draw_merged(h: Dictionary, end: Vector2) -> void:
-	var n := R.merge(v.run.who)
+	var n := R.step(v.run.who, h.level)
 	for k in n:
 		Ui.box(v.ui, Rect2(end.x - (n - k) * 14, end.y - 6, 12, 12), DAY if k < v.marks(h) else Ui.TRACK, 1, Ui.INK, 1)
 	for k in h.level - 1:

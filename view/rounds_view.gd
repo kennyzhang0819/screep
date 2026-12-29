@@ -162,7 +162,7 @@ func _look() -> void:
 		if l <= fit and l > fit * 0.8:
 			zoom = l
 	_zoom_to = zoom
-	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
+	look_at_tile(Vector2(R.EDGE + R.COLS * R.PLOT / 2.0 - 2.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 
 
 func _open_view() -> Rect2:
@@ -287,13 +287,13 @@ func unit_tags(u: Dictionary) -> Array:
 		if u.rank > 1 or not h.is_empty():
 			out.append("Lv. %d" % u.rank)
 		if not h.is_empty() and h.level < R.LEVELS:
-			out.append("%d/%d to Lv. %d" % [marks(h), R.merge(run.who), h.level + 1])
+			out.append("%d/%d to Lv. %d" % [marks(h), R.step(run.who, h.level), h.level + 1])
 	return out
 
 
 ## What the label of a house says: its level, how many boxes are full, and how many there are, none on the last level.
 func label_of(level: int, parts: int) -> Array:
-	return ["Lv. %d" % level, marks({"level": level, "parts": parts}), R.merge(run.who)] if level < R.LEVELS else ["Lv. %d" % level, 0, 0]
+	return ["Lv. %d" % level, marks({"level": level, "parts": parts}), R.step(run.who, level)] if level < R.LEVELS else ["Lv. %d" % level, 0, 0]
 
 
 ## How many of the boxes for the next level of a house are full.

@@ -1,7 +1,9 @@
 extends RefCounted
 ## The most wins a run has had with each commander, on disk.
 
-static var path := "user://best.cfg"
+const R := preload("res://sim/rounds_defs.gd")
+
+static var path := "user://best.cfg" if R.grid == "" else "user://best.%s.cfg" % R.grid
 
 
 static func of(who: String) -> int:

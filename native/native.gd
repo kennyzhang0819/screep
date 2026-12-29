@@ -2,6 +2,7 @@ extends RefCounted
 ## Who plays a fight of rounds: the library in native/bin/, which is rust/ built for this system (docs/rust.md), or the scripts. The library
 ## is only taken when it was built for the very scripts that are here, so a fight never goes by old rules. Fights are opened with `clash`.
 
+const R := preload("res://sim/rounds_defs.gd")
 const Clash := preload("res://sim/clash.gd")
 const NativeClash := preload("res://native/clash.gd")
 
@@ -120,4 +121,4 @@ static func texts() -> Dictionary:
 	for p: String in paths:
 		if not out.has(p):
 			out[p] = FileAccess.get_file_as_string("res://" + p)
-	return out
+	return R.on_grid(out)

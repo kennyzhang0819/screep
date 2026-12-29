@@ -1,8 +1,8 @@
 {
 	"screep.linux.x86_64.so": {
-		"md5": "362780af8c152f9d417a7a09b4ebd580",
-		"scripts": "046217f6cff3fb0f876bff40ff9cc9fb",
-		"source": "ae9083e99315367a53cce2db3f1d9f8d"
+		"md5": "d38847953352ac49eb170ca5919988bf",
+		"scripts": "04b4c085146a94463e584962c34303e9",
+		"source": "8a397211521f0d4b59882e9a84cd7df8"
 	},
 	"screep.macos.dylib": {
 		"md5": "a2b68f0429d19f76dc4a02a4202cd927",
