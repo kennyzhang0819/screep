@@ -62,18 +62,18 @@ It says which share of runs is won, where they end, how every army does the firs
 
 It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
 
-On 29 December 2026, with 40 runs of every hero with his own pack, for each way to play:
+On 29 December 2026, with 40 units in a pack: two crowds of players who learned apart from each other (`--seed 6` and `7`), 64 runs of every hero for each way to play:
 
 | | Merges | Spreads | At random |
 |---|---|---|---|
-| Runs won | 49% | 35% | 22% |
+| Runs won | 49% | 29% | 11% |
 
 | Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Won at first, by the one who merges | 99 | 93 | 91 | 76 | 75 | 77 | 65 | 83 | 78 | 62 |
-| Runs of his that end there | 0 | 0 | 0 | 3 | 1 | 6 | 7 | 6 | 10 | 17 |
+| Won at first, by the one who merges | 99 | 98 | 86 | 78 | 74 | 76 | 72 | 70 | 77 | 62 |
+| Runs of his that end there | 0 | 0 | 0 | 4 | 1 | 2 | 7 | 11 | 11 | 17 |
 
-By hero, merging: The Marshal 80%, Copy Vine 68%, Grease Monk 65%, The Architect 52%, Night Agent 52%, Brood Matron 42%, Duplicator 22%, The Stoker 12% (give or take 15). All of them meet the same armies, so this is about the heroes and their packs, which are still being changed.
+By hero, merging: Duplicator 71%, The Architect 64%, The Marshal 63%, Brood Matron 63%, Grease Monk 44%, Copy Vine 41%, The Stoker 38%, Night Agent 9% (give or take 12). All of them meet the same armies. A crowd by itself is off by several points: these two won 46 and 52%, so look at more than one before changing an army.
 
 ## Not in it yet
 
