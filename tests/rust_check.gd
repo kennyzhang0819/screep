@@ -24,7 +24,7 @@ const INNER := {
 	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
 	"stand-in": {"bound": "", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
-	"zone": {"edge": "", "spell": ""},
+	"zone": {"edge": "", "spell": "the stats of a mode"},
 }
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"holding": -1, "rides": -1, "firm": 0.0}
