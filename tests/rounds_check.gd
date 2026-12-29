@@ -283,7 +283,7 @@ func check_shop() -> void:
 	expect(r.shop[2].kind == "cruiser" and r.shop.size() == R.SHOP, "and is still there after a reroll")
 	var had := r.copper
 	r.settle(0, {})
-	expect(r.shop[2].kind == "cruiser" and r.frozen(2) and r.copper == had + R.INCOME, "and in the next round, which brings as much copper as any")
+	expect(r.shop[2].kind == "cruiser" and r.frozen(2) and had > R.INCOME and r.copper == R.INCOME, "and in the next round, which brings as much copper as any, whatever was left")
 	expect(r.freeze(2) and not r.frozen(2) and r.reroll() and r.shop[2].kind != "cruiser", "until it is thawed")
 	r.freeze(1)
 	expect(r.buy(1, 0) and not r.frozen(1) and not r.freeze(1) and r.reroll() and not r.shop[1].is_empty(), "or bought, and an empty slot cannot be frozen")
@@ -775,8 +775,7 @@ func check_score() -> void:
 		r.settle(1, {})
 	expect(r.over() and r.won() and r.round == R.WINS, "ten wins end it")
 	# Endless.
-	var had := r.copper
-	expect(r.go_on() and not r.over() and r.round == R.WINS + 1 and r.copper == had + R.INCOME and not r.go_on(), "or go on, once, with the next round")
+	expect(r.go_on() and not r.over() and r.round == R.WINS + 1 and r.copper == R.INCOME and not r.go_on(), "or go on, once, with the next round")
 	for i in 20:
 		r.settle(1, {})
 	expect(not r.over() and r.wins == R.WINS + 20, "for as many wins as it takes")
@@ -897,9 +896,8 @@ func check_shop_rules() -> void:
 		had = r.copper
 		expect(r.reroll_cost() == 0 and r.reroll() and r.copper == had, "Grease Monk's first rerolls of a round cost nothing, whatever he buys")
 	expect(r.reroll_cost() == R.REROLL and r.reroll() and r.copper == had - R.REROLL, "and those after them do")
-	had = r.copper
 	r.settle(0, {})
-	expect(r.reroll_cost() == 0 and r.copper == had + R.INCOME + r.who.income and r.who.income > 0, "until the next round, which brings him more copper than others")
+	expect(r.reroll_cost() == 0 and r.copper == R.INCOME + r.who.income and r.who.income > 0, "until the next round, which brings him more copper than others")
 	r = a_run("dragon", 10)
 	expect(r.town().hero, "the Dragon wakes for ten copper")
 	r.copper = 9

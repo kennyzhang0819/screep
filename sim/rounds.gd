@@ -41,7 +41,7 @@ func start(commander: String, game_seed: int, pack := "") -> void:
 
 
 func _open() -> void:
-	copper += R.INCOME + who.get("income", 0)
+	copper = R.INCOME + who.get("income", 0) # what was left of the last round is gone
 	rolled = 0
 	copied = false
 	_stock()

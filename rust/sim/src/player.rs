@@ -173,7 +173,7 @@ impl Plan {
                 }
             }
             let cost = run.reroll_cost();
-            let can_roll = rolled < self.rolls && cost + run.d.shop.price <= purse || cost == 0 && rolled < 15;
+            let can_roll = (rolled < self.rolls || best.is_none()) && cost + run.d.shop.price <= purse || cost == 0 && rolled < 15;
             if let Some((i, house)) = best.filter(|_| most >= if cost == 0 { self.wait } else { self.bar } || !can_roll && most > 0.0) {
                 if let Some(plot) = meal {
                     run.buy(i, plot);

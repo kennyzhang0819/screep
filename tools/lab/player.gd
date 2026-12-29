@@ -85,7 +85,7 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 					most = w
 					best = i
 					meal = eater
-		var can_roll: bool = rolled < int(plan.rolls) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
+		var can_roll: bool = (rolled < int(plan.rolls) or best < 0) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
 		if best >= 0 and (most >= float(plan.get("wait", plan.bar) if run.reroll_cost() == 0 else plan.bar) or not can_roll and most > 0.0):
 			if meal >= 0:
 				run.buy(best, meal)

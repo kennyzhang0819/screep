@@ -97,7 +97,7 @@ impl<'a> Run<'a> {
     }
 
     fn open(&mut self) {
-        self.copper += self.d.shop.income + self.who.income;
+        self.copper = self.d.shop.income + self.who.income;
         self.rolled = 0;
         self.copied = false;
         self.stock();
