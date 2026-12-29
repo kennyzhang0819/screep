@@ -137,7 +137,17 @@ func _draw_build() -> void:
 	_draw_score(roundf(v.screen.get_center().x), 1.0 - came)
 	Ui.shift(ui, Vector2(-(SHOP_W + 16.0) * (1.0 - came) * Motion.amount(), 0))
 	_shelf(shop)
-	if v.dragging() and v.carry.has("plot"):
+	# With a house in the hand the shop makes room for what it sells for.
+	var sells: bool = v.dragging() and v.carry.has("plot")
+	var aside := Motion.to("sells", float(sells), Motion.GLIDE)
+	if not sells or aside < 0.99 and Motion.full():
+		var had: int = v._hits.size()
+		Ui.shift(ui, Vector2(-(SHOP_W + 10.0) * aside * Motion.amount(), 0))
+		_draw_shop(shop)
+		Ui.pop(ui)
+		if sells:
+			v._hits.resize(had)
+	if sells:
 		var on: bool = v._hot(shop)
 		var over := Motion.to("sell on", float(on))
 		if on:
@@ -146,8 +156,6 @@ func _draw_build() -> void:
 		Ui.text(ui, shop.get_center() - Vector2(0, 16), "Sell", 2.0, DAY if on else Ui.MUTED)
 		Ui.text(ui, shop.get_center() + Vector2(0, 20), "+%d%s" % [run.worth(v.carry.plot), Ui.COPPER], 2.0, DAY if on else Ui.MUTED)
 		Ui.pop(ui)
-	else:
-		_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_looked()
 

@@ -206,6 +206,10 @@ func check_still() -> void:
 	var stood: Vector2 = v._unit_drawn(u)
 	v._hops[plot] = [Motion.now - 0.1, 5.0]
 	expect(v._hopping(u) > 0.0 and v._unit_drawn(u) == stood, "a hop is only drawn")
+	v._leave_picture(Image.create_empty(64, 36, false, Image.FORMAT_RGBA8))
+	var pic: TextureRect = root.find_children("*", "TextureRect", true, false)[0]
+	expect(pic.get_global_rect() == v.screen, "the picture a fight leaves behind lies where the screen was (%s)" % pic.get_global_rect())
+	await settle()
 	var camera: Transform2D = v.transform
 	v.menu = true
 	await settle()

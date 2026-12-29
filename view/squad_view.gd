@@ -336,6 +336,7 @@ func _ready() -> void:
 	atk.v = self
 	kits.v = self
 	card.v = self
+	settings.dark = 0.2 # the pause menu has done so already
 	_terrain = Node2D.new()
 	_terrain.show_behind_parent = true
 	_terrain.draw.connect(_draw_terrain)

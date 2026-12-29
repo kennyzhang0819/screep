@@ -537,9 +537,8 @@ func _arrive() -> void:
 
 
 ## What was on the screen slides off as a screen does, for the land is another one in the next round.
-func _leave_picture() -> void:
-	var seen := get_viewport().get_texture().get_image()
-	if seen == null or seen.is_empty():
+func _leave_picture(seen := get_viewport().get_texture().get_image()) -> void:
+	if seen == null or seen.is_empty(): # nothing is drawn in a headless run
 		return
 	var pic := TextureRect.new()
 	pic.texture = ImageTexture.create_from_image(seen)
@@ -547,7 +546,7 @@ func _leave_picture() -> void:
 	pic.position = screen.position
 	pic.size = screen.size
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(pic)
+	ui.get_parent().add_child(pic) # beside the HUD: this node is moved and scaled by the camera
 	var swap := Swap.new(pic, 1.0)
 	add_child(swap)
 	swap.take()
