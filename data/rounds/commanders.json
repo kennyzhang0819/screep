@@ -19,7 +19,7 @@
 		"brood": {"after": 20, "hp": 0.5}},
 	"marshal": {"pack": "humans", "name": "The Marshal", "bends": "Fighting", "face": "face_marshal", "color": "7f9bd1",
 		"trait": "Fortify", "rule": "Units that stand still for {dig_in.after} s take {dig_in.cut%} less damage.",
-		"dig_in": {"after": 1.0, "cut": 0.6}},
+		"dig_in": {"after": 2.0, "cut": 0.5}},
 	"stoker": {"pack": "beasts", "name": "The Stoker", "bends": "Death", "face": "face_stoker", "color": "e08a3c",
 		"trait": "Rekindle", "rule": "Units revive once with {husks.hp%} health {husks.time} s after they die.",
 		"husks": {"time": 2, "hp": 0.5}}
