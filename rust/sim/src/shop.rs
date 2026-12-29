@@ -157,10 +157,16 @@ impl<'a> Run<'a> {
         self.tier < self.d.shop.tiers
     }
 
+    /// What the next tier takes.
+    fn step(&self) -> i64 {
+        let (s, t) = (&self.d.shop, self.tier as usize);
+        (s.opens[t - 1] - if t > 1 { s.opens[t - 2] } else { 1 }) * s.each
+    }
+
     fn grow(&mut self, by: i64) {
         self.grown += by;
-        while self.grown >= self.d.shop.step && self.rises() {
-            self.grown -= self.d.shop.step;
+        while self.rises() && self.grown >= self.step() {
+            self.grown -= self.step();
             self.tier += 1;
         }
         if !self.rises() {

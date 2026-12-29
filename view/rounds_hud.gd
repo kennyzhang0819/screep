@@ -211,7 +211,7 @@ func _jiggled(r: Rect2, key: String, draws: Callable) -> void:
 	Ui.pop(v.ui)
 
 
-## The shop's tier in its colour, and how far it is to the next: what has come in, bright, and what comes with the next round.
+## The shop's tier in its colour, and how far it is to the next, a box for every round it takes: what has come in, bright, and what comes with the next round.
 func _draw_tier(r: Rect2) -> void:
 	var run = v.run
 	var last: bool = run.tier >= R.TIERS
@@ -226,11 +226,17 @@ func _draw_tier(r: Rect2) -> void:
 		Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 42), "Highest", Ui.BODY, Ui.FAINT)
 	else:
 		var next: Color = v.TIERS[run.tier + 1]
-		for i in R.TIER_STEP:
-			var at := r.position + Vector2(r.size.x / 2.0 + (i - R.TIER_STEP / 2.0) * 9 - 0.5, 35)
-			var pop := 3.0 * (1.0 - Motion.out(Motion.since(["grown", i], i < run.grown), 0.3)) * Motion.amount()
-			Ui.slab(v.ui, Rect2(at, Vector2(8, 14)).grow(pop), next if i < run.grown else next.darkened(0.45) if i < run.grown + R.TIER_ROUND else Ui.BG, 2.0, Ui.LEAN)
-	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds, sooner for each %s you buy." % [R.TIER_STEP / R.TIER_ROUND, " or ".join(_scouts(run.who))])
+		var takes: int = run.step() / R.TIER_ROUND
+		for i in takes:
+			var box := Rect2(r.position + Vector2(12 + i * 74.0 / takes, 35), Vector2(74.0 / takes - 2, 14))
+			var has := clampi(run.grown - i * R.TIER_ROUND, 0, R.TIER_ROUND)
+			var soon := clampi(run.grown - (i - 1) * R.TIER_ROUND, 0, R.TIER_ROUND)
+			var pop := 3.0 * (1.0 - Motion.out(Motion.since(["grown", i], has), 0.3)) * Motion.amount()
+			for part: Array in [[R.TIER_ROUND, Ui.BG], [soon, next.darkened(0.45)], [has, next]]:
+				if part[0] > 0:
+					Ui.slab(v.ui, Rect2(box.position, Vector2(box.size.x * part[0] / R.TIER_ROUND, 14)).grow(pop), part[1], 2.0, Ui.LEAN)
+	var left := 0 if last else ceili(float(run.step() - run.grown) / R.TIER_ROUND)
+	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Tier %d opens %s, sooner for each %s you buy." % [run.tier + 1, "next round" if left < 2 else "in %d rounds" % left, " or ".join(_scouts(run.who))])
 
 
 func _scouts(who: Dictionary) -> Array:

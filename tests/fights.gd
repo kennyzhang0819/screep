@@ -39,7 +39,7 @@ static func by() -> String:
 	if _by == "":
 		_by = "library" if Native.why_not() == "" else "scripts"
 		var said: Array = []
-		if _by == "scripts" and FileAccess.file_exists(PROGRAM) and OS.execute("python3", ["-c", "import os; os.chdir(%s); %s" % [JSON.stringify(ProjectSettings.globalize_path("res://")), ASK]], said) == 0 and said[0].strip_edges() == "yes":
+		if _by == "scripts" and FileAccess.file_exists(PROGRAM) and OS.execute("python3", ["-c", "import os, sys; os.chdir(sys.argv[1]); " + ASK, ProjectSettings.globalize_path("res://")], said) == 0 and said[0].strip_edges() == "yes":
 			_by = "program"
 	return _by
 
