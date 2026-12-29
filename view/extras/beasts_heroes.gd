@@ -233,7 +233,7 @@ func _bodies(ci: CanvasItem, air: bool) -> void:
 			_span(ci, top + Vector2(0, 4 * T), 8, left / u.husk_time, EMBER)
 		if u.has("trick"):
 			_span(ci, top - Vector2(0, T), 16, u.trick.t / u.trick.time, EMBER)
-		if u.has("frenzy"):
+		if u.has("frenzy") and v.kits.marks():
 			# Two chevrons climbing beside it.
 			var w: float = v._unit_dims(u).x * 0.5 + 2 * T
 			for i in 2:

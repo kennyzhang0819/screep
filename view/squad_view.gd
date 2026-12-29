@@ -1994,7 +1994,7 @@ func _draw_bars(air: bool) -> void:
 		var top := _middle(b, _bug_air(b)) - Vector2(0, d.y * 0.5 + 2 * T)
 		if _barred(b):
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
-		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top):
+		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top) and kits.marks():
 			kits.mark_bug(self, b, top)
 
 

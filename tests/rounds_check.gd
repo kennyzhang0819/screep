@@ -2024,7 +2024,10 @@ func check_view() -> void:
 		Settings._values.hp_bars = e[0]
 		expect(v._barred(fresh) == e[1] and v._barred(worn) == e[2], "the bars over units follow the setting (%s)" % e[0])
 	Settings._values.erase("hp_bars")
-	expect(not v._barred(fresh) and v._barred(worn) and not Settings.on("energy_bars") and not Settings.on("statuses"), "only the damaged have bars at first, and no energy or statuses show")
+	expect(not v._barred(fresh) and v._barred(worn) and not Settings.on("energy_bars") and not Settings.on("statuses") and not v.kits.marks(), "only the damaged have bars at first, and no energy, statuses or marks beside the bars show")
+	Settings._values.statuses = 1
+	expect(v.kits.marks(), "the marks come with the statuses")
+	Settings._values.erase("statuses")
 	for e: int in [2, 20, 8]:
 		Settings._values.bar_opacity = e
 		v._measure_bars()

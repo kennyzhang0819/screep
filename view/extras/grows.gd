@@ -61,14 +61,14 @@ func draw_over(_ci: CanvasItem) -> void:
 
 ## Beside the bars of whoever grows, in a fight: while one builds, its plot shows it.
 func draw_air(ci: CanvasItem) -> void:
-	if not "town" in v.sim or "phase" in v and v.phase == "build":
+	if not "town" in v.sim or "phase" in v and v.phase == "build" or not v.kits.marks():
 		return
 	for u: Dictionary in v.sim.units:
 		if not u.has("grown") or u.hp <= 0.0 or u.grown <= 0 or not v._on_screen(u):
 			continue
 		var d: Vector2 = v._unit_dims(u)
 		var top: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, d.y * (v._size(u) - 0.5) + 2 * T + Rich.head(u.kind))
-		flower(ci, top + Vector2(maxf(10 * T, d.x * 0.7) * 0.5 + 6 * T, -T), u.grown, false, 1.0, Color(0.72, 0.66, 1.0) if u.has("raised") else Color.WHITE)
+		flower(ci, top + Vector2(maxf(10 * T, d.x * 0.7) * 0.5 + 6 * T, -T), u.grown, false, 1.0, Color(Color(0.72, 0.66, 1.0) if u.has("raised") else Color.WHITE, v._bar_seen))
 
 
 func on_card(u: Dictionary) -> Array:

@@ -157,7 +157,7 @@ func draw_over(_ci: CanvasItem) -> void:
 
 ## Beside the bars: a drop that grows with every step.
 func draw_air(ci: CanvasItem) -> void:
-	if not "asleep" in v.sim or v.sim.scent <= 0:
+	if not "asleep" in v.sim or v.sim.scent <= 0 or not v.kits.marks():
 		return
 	var n: int = mini(v.sim.scent, STEPS)
 	var big := maxf(0.0, 1.0 - _howl / 0.35)
@@ -189,7 +189,7 @@ func _drop(ci: CanvasItem, at: Vector2, n: int, s: float) -> void:
 			img.set_pixel(half, tail + half, BLOOD[n - 1].lightened(0.6))
 		_drawn[n] = ImageTexture.create_from_image(img)
 	var size: Vector2 = _drawn[n].get_size() * T * s
-	ci.draw_texture_rect(_drawn[n], Rect2(Pix.snap(at - size / 2.0), size), false)
+	ci.draw_texture_rect(_drawn[n], Rect2(Pix.snap(at - size / 2.0), size), false, Color(1, 1, 1, v._bar_seen))
 
 
 func on_card(u: Dictionary) -> Array:

@@ -78,7 +78,7 @@ func draw_over(_ci: CanvasItem) -> void:
 
 
 func draw_air(ci: CanvasItem) -> void:
-	if _givers.is_empty():
+	if _givers.is_empty() or not v.kits.marks():
 		return
 	for u: Dictionary in v.sim.units:
 		if u.hp <= 0.0 or not v._on_screen(u):
@@ -116,7 +116,7 @@ func _chevron(ci: CanvasItem, at: Vector2, n: int, col: Color) -> void:
 					img.fill_rect(Rect2i(x + n + 1, absi(x) + 1, 1, 2), Color.WHITE)
 		_drawn[n] = ImageTexture.create_from_image(img)
 	var size: Vector2 = _drawn[n].get_size() * T
-	ci.draw_texture_rect(_drawn[n], Rect2(Pix.snap(at - Vector2(n + 1, 1) * T), size), false, col)
+	ci.draw_texture_rect(_drawn[n], Rect2(Pix.snap(at - Vector2(n + 1, 1) * T), size), false, Color(col, v._bar_seen))
 
 
 func on_card(_u: Dictionary) -> Array:
