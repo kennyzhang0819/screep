@@ -9,6 +9,7 @@ What players read follows StarCraft II's tooltips: say what it does and by how m
 - **Say what a state does** the first time it is named: `digs underground: cannot move or attack`. Only "invisible" and "anchored" go without.
 - **When it happens:** `Below 50% health: leaps 6 tiles back.`
 - **Commander rules are whole sentences**, as one would tell a friend, with "but" before the price: `Merging only requires 2 units of the same kind, but you have 12 plots instead of 16.` Never clipped ones like "2 merge, not 3".
+- **The few words on a card of Start** (`blurb`) fit in one line of 38 letters and may leave things out: `Armored units revive once.` The rule in the tooltip is the exact one.
 - **No keys** in a unit's text (`Q:`, `E:`): units in rounds act by themselves.
 
 **In the shop a unit is told by its role, without numbers** (`says` in `data/rounds/houses.json`): `Charges at enemies and stuns them briefly.` `Extra damage vs light.` The exact words with numbers (`desc` in the pack JSON, as above) are only in the tooltip of its ability square. `tests/rounds_check.gd` looks for digits and for a bonus that is not told.

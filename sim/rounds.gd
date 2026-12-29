@@ -2,7 +2,7 @@ extends RefCounted
 ## A run of rounds against other players' towns: the shop, the grid of plots, merging, and the score. One round is a build phase
 ## without a clock, `ready`, which hands out the town as plain data, and a fight of two towns (sim/clash.gd) whose end
 ## goes to `settle`. No fight pays anything, so a town can be checked from what was bought alone. Deterministic: only `rng`.
-## Which houses there are, and of which tier, is for the commander's pack to say (`pool`).
+## Which houses there are, and of which tier, is for the pack he plays to say (`pool`).
 ## Commands: buy, freeze, move, sell, reroll, ready.
 
 const D := preload("res://sim/squad_defs.gd")
@@ -10,7 +10,7 @@ const R := preload("res://sim/rounds_defs.gd")
 
 const NEAR := 1 # rounds a town may be off; past what the pool has, a scripted player stands in
 
-var who := {} # the commander
+var who := {} # the commander, as he plays the pack of this run (R.who)
 var round := 1
 var wins := 0
 var losses := 0
@@ -32,8 +32,9 @@ var events: Array = [] # {type, plot}, for the view to show and clear
 var rng := RandomNumberGenerator.new()
 
 
-func start(commander: String, game_seed: int) -> void:
-	who = R.COMMANDERS[commander]
+## Without a `pack` he plays the one of his entry.
+func start(commander: String, game_seed: int, pack := "") -> void:
+	who = R.who(commander, pack)
 	run = game_seed
 	rng.seed = game_seed
 	_open()
@@ -287,7 +288,7 @@ func town() -> Dictionary:
 		list.append({"plot": i, "kind": h.kind, "makes": h.makes, "level": h.level, "parts": h.parts})
 		if h.get("grown", 0) > 0:
 			list[-1]["grown"] = h.grown
-	return {"v": R.VERSION, "id": "%d-%d" % [run, round], "run": run, "who": who.key, "round": round, "wins": wins, "losses": losses, "tier": tier,
+	return {"v": R.VERSION, "id": "%d-%d" % [run, round], "run": run, "who": who.key, "pack": who.get("pack", ""), "round": round, "wins": wins, "losses": losses, "tier": tier,
 		"hero": who.has("hero") and copper >= who.get("hoard", 0), "houses": list}
 
 
@@ -302,7 +303,7 @@ func settle(result: int, against: Dictionary) -> void:
 	gifts = gifts.filter(func(g: Dictionary) -> bool: return g.get("frozen", false))
 	var loot: Array = against.get("houses", []).filter(func(h: Dictionary) -> bool: return R.HOUSES.has(h.kind)) if who.has("steals") else [] # out of any shop: the one way to a unit of another pack
 	# The best of them: of the highest tier where they come from, of those the most merged, then as they stand.
-	var owner: Dictionary = R.COMMANDERS.get(against.get("who", ""), who)
+	var owner: Dictionary = R.who_of(against) if R.COMMANDERS.has(against.get("who", "")) else who
 	var rate := func(h: Dictionary) -> int: return R.tier_of(owner, h.kind) * 100000 + R.copies(who, int(h.level), int(h.get("parts", 1))) * 100 - int(h.plot)
 	loot.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rate.call(a) > rate.call(b))
 	for one: Dictionary in loot.slice(0, who.get("steals", 0)):
@@ -370,14 +371,18 @@ func pick_foe(pool: Array) -> Dictionary:
 	return fit[rng.randi_range(0, mini(3, fit.size()) - 1)]
 
 
-## Whether a saved town can be fought: of these rules, with kinds its commander can have, and plots, levels, parts and growth that exist.
+## Whether a saved town can be fought: of these rules, with a pack there is, kinds its commander can have out of it, and plots, levels, parts and growth that exist.
 static func fair(t: Dictionary) -> bool:
 	if int(t.get("v", 0)) != R.VERSION or not R.COMMANDERS.has(t.get("who", "")) or not t.has_all(["id", "run", "round", "wins", "houses", "hero"]) or not t.houses is Array:
 		return false
-	var most := R.plots(R.COMMANDERS[t.who])
+	var pack: Variant = t.get("pack", "")
+	if not pack is String or pack != "" and not R.PACKS.has(pack):
+		return false
+	var his := R.who_of(t)
+	var most := R.plots(his)
 	var used := {}
 	for h: Variant in t.houses:
-		if not h is Dictionary or not h.has_all(["plot", "kind", "makes", "level"]) or not R.may_have(R.COMMANDERS[t.who], h.kind) or used.has(int(h.plot)):
+		if not h is Dictionary or not h.has_all(["plot", "kind", "makes", "level"]) or not R.may_have(his, h.kind) or used.has(int(h.plot)):
 			return false
 		used[int(h.plot)] = true
 		if int(h.plot) < 0 or int(h.plot) >= most or int(h.level) < 1 or int(h.level) > R.LEVELS:
@@ -386,6 +391,6 @@ static func fair(t: Dictionary) -> bool:
 		if grown < 0 or grown > (R.ripe() if R.GROWERS.has(h.kind) else 0) or h.makes != R.makes(h.kind, grown):
 			return false
 		var parts := int(h.get("parts", 1))
-		if parts < 1 or parts > R.most_parts(R.COMMANDERS[t.who], int(h.level)):
+		if parts < 1 or parts > R.most_parts(his, int(h.level)):
 			return false
 	return true

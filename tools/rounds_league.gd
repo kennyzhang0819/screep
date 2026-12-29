@@ -1,7 +1,8 @@
 extends SceneTree
 ## Scripted players fight one another's towns round by round, for the pool a new game starts with and to see how commanders do.
 ## godot --headless --path . -s tools/rounds_league.gd -- out.json [seed] [rounds]
-## Every commander plays once; run several seeds side by side and join them with tools/rounds_join.py.
+## Every commander plays once, and a third of them each pack; over three seeds in a row everybody plays all of them. Run several seeds side
+## by side, a multiple of three of them, and join them with tools/rounds_join.py.
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -17,7 +18,7 @@ func _initialize() -> void:
 	var bots: Array = []
 	for id: String in R.COMMANDERS:
 		var r := Rounds.new()
-		r.start(id, game_seed * 1000 + runs.size())
+		r.start(id, game_seed * 1000 + runs.size(), R.PACKS.keys()[(runs.size() + game_seed) % R.PACKS.size()])
 		runs.append(r)
 		bots.append(Bot.new(r.run))
 	var towns: Array = []
@@ -46,7 +47,7 @@ func _initialize() -> void:
 				runs[who[0]].settle(who[2], now[who[1]])
 	for i in runs.size():
 		var r: Rounds = runs[i]
-		print("%s %d %d" % [r.who.key, r.history.count(1), r.history.count(-1)])
+		print("%s@%s %d %d" % [r.who.key, r.who.pack, r.history.count(1), r.history.count(-1)])
 	print("# %d draws of %d fights, %.0f s" % [draws, rounds * (runs.size() / 2), (Time.get_ticks_msec() - began) / 1000.0])
 	var f := FileAccess.open(args[0], FileAccess.WRITE)
 	f.store_string(JSON.stringify(towns))

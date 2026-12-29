@@ -2,6 +2,7 @@ extends RefCounted
 ## A player of the lab (docs/balance-lab.md): plays the build phases of a run through the real shop (sim/rounds.gd) by a plan, which is
 ## plain data, so that a search can change it. It knows no kind and no commander by name. A plan:
 ##   who     the commander
+##   pack    the pack he plays, if it is not the one of his entry
 ##   worth   base kind -> what a copper of it is worth to him, 1 where nothing is said
 ##   path    base kind -> which of its variants he picks, by number
 ##   scouts  how many scouts he buys, before anything else, while the tiers still rise
@@ -29,7 +30,7 @@ const CLOSE := 2.5 # and up to which in front
 static func play(job: Dictionary) -> Dictionary:
 	var plan: Dictionary = job.plan
 	var run := Rounds.new()
-	run.start(plan.who, int(job.seed))
+	_start(run, plan, int(job.seed))
 	var out: Array = []
 	var spent := {"rolls": 0, "rerolls": 0, "sold": 0}
 	var foes: Array = job.get("foes", [])
@@ -47,6 +48,11 @@ static func play(job: Dictionary) -> Dictionary:
 			out.append({"round": n, "town": t, "left": run.copper, "spent": spent.duplicate(), "paid": run.houses.values().reduce(func(sum: int, h: Dictionary) -> int: return sum + h.paid, 0)})
 		run.settle(0, foes[(n - 1) % foes.size()] if not foes.is_empty() else {})
 	return {"towns": out}
+
+
+## By name, as a version of the game in which every commander has one pack takes no other.
+static func _start(run: Rounds, of: Dictionary, game_seed: int) -> void:
+	run.callv("start", [of.who, game_seed] + ([of.pack] if of.get("pack", "") != "" else []))
 
 
 static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
@@ -149,7 +155,7 @@ static func _grown(h: Dictionary) -> float:
 ## A town with its houses put where such a player would have them.
 static func settle(town: Dictionary, plan: Dictionary) -> Dictionary:
 	var run := Rounds.new()
-	run.start(town.who, 1)
+	_start(run, town, 1)
 	for h: Dictionary in town.houses:
 		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "paid": 0, "grown": int(h.get("grown", 0))}
 	arrange(run, plan)

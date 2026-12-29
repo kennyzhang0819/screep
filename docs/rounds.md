@@ -4,8 +4,8 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 
 ## A run
 
-- **Ten wins** end it well, five losses end it. After the tenth one may go on (**endless**) with the same town and the lives that are left, to see how far it goes; the most wins with each commander are kept (`view/best.gd`). Past the rounds the pool has, scripted towns stand in, whose houses gain levels at the pace at which copper comes in (`Bot.town_of`), so it gets harder until everybody has nothing but the highest level.
-- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn up to your tier from the 30 of the commander's [pack](#packs). Buy or reroll.
+- **Ten wins** end it well, five losses end it. After the tenth one may go on (**endless**) with the same town and the lives that are left, to see how far it goes; the most wins with each commander and pack are kept (`view/best.gd`). Past the rounds the pool has, scripted towns stand in, whose houses gain levels at the pace at which copper comes in (`Bot.town_of`), so it gets harder until everybody has nothing but the highest level.
+- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn up to your tier from the 30 of the [pack](#packs) you play. Buy or reroll.
 - **Tiers:** there are five, six units in each, by what a copper of them is worth in a fight. **A new one opens every 3 rounds**, in rounds 3, 6, 9 and 12 (`TIER_OPENS`), by itself and for nothing. Every **scout** one buys (Watchpod, Gazer: `scout` in `data/rounds/houses.json`) brings the next one nearer by a quarter of a round (`TIER_ROUND`, `TIER_SCOUT`), so 4 of them bring tier 5 in round 11 and 8 in round 10, and what it opens is on offer from the next reroll. Scouts cannot attack and sell for less than they cost, so whoever hurries is weaker for it now. They counted as long as they stood in the town at first: two of them for the whole run were worth so much more than their price that nobody did well without (54% of runs won against 8% with one and none with none). The box beside Reroll shows how far it is to the next tier, a box for each round, bright for what has come in and dark for what comes with the next round.
 - **Why every 3 rounds:** they opened in rounds 3, 5, 7 and 9, which was found too fast. The last tier is now the finish of a run that goes well, and the price is that fewer see it: a run ends after ten wins or five losses. By the lab's players, for whoever wins half of his rounds and for whoever wins 65% (as good ones do against the towns that ship):
 
@@ -50,7 +50,7 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 - **Pausing:** Space or P stops a fight and starts it again, its opening too, for whoever wants to look closely: units can be selected, the camera moved and the speed changed meanwhile. It does nothing outside a fight; Enter is Ready and Next.
 - **Comebacks** are to come between rounds, from a better formation, not within a fight. There were waves, bases, a tower and a middle to hold once; whoever won the first clash won the rest, so they went.
 - **Looking:** what a unit is for is told in the box at the bottom, in a few words without numbers (`says` in `data/rounds/houses.json`). The numbers are tooltips of the squares there, as in StarCraft II: attack, defense, and ability where it has one (`squares_of` in `view/card.gd`). Its name has the colour of its tier. Its statuses are icons there, one for each (`STATUS` in `view/card.gd`, drawn by `tools/pixel/status.py`), with a tooltip; the same icons stand small over the heads of units, at most `MOST` of them, if the setting Status icons is on (it is off at first, as are Energy bars; Health bars show over damaged units only). One opacity for all of them is set there too, with a sample under it. A new status needs its icon. Under the picture are its health, shield and energy as numbers. Pointing at the shop shows what is on offer there; anywhere else only a click fills the box. Units are selected the same way while building and in a fight: a click, a box, Shift to add, a double click for all of a kind. In a fight a click shows one of theirs too, and so does a box with none of ours in it. While building, a click on a plot shows its unit, and a click in the shop shows what is on offer. So do the keys 1 to 9, for the slots from the top down, the free ones after the shop's; the same key again puts it away, and the slot has a light frame meanwhile. A click on the floor or Escape puts the box away. The speed is at the top, under the clock.
-- **The shop** is a column down the left side, next to the land one drags to. At its top are the commander's picture, whose rule is a tooltip, and the copper. There is no banner: the round and the score float over the land at the top, and so do the clock and both armies' health in a fight. The menu button is in the top right corner. Houses are shown as the unit they send; the buildings are not drawn for now.
+- **The shop** is a column down the left side, next to the land one drags to. At its top are the commander's picture, with the sign of the pack he plays and both their rules in a tooltip, and the copper. There is no banner: the round and the score float over the land at the top, and so do the clock and both armies' health in a fight. The menu button is in the top right corner. Houses are shown as the unit they send; the buildings are not drawn for now.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
 
 ## Big armies
@@ -112,19 +112,20 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 
 ### Start and Freeplay
 
-The two modes differ only in who can be picked. All else of a run is the same, and a commander has his own pack in both.
+The two modes differ only in who can be picked: in Start any pack goes with any commander, in Freeplay each has the pack of his entry. All else of a run is the same.
 
-- **Start** offers three commanders at random, one of whom is picked. The page (`view/rounds_start.gd`) has a big card for each: his bust on his colour, his name, what he does and what his pack does, with nothing to hover over. A click, the arrow keys or 1 to 3 pick one; Start, Enter or a double click begins. The words of the longest text set how much room all three have, and the busts have the rest.
-- **The offer stays** until a run with one of its three has its first town locked, also after Back, a run left before that, a run of Freeplay or a restart of the game, or one would go back and forth until the right one is there. It is in `user://offer.cfg` (`view/offer.gd`): the next three are drawn and written down then, none of those just offered. What is wrong in the file is left out and others are drawn in its place. It is drawn by the view; the sim knows of no modes.
+- **Start** has two rows of cards (`view/rounds_start.gd`): the packs above, three commanders at random below, and one is picked out of each. Both rows are the same kind of card: a big picture, a name and a few words in one line (`blurb` in `packs.json` and `commanders.json`); the whole rule is a tooltip after a moment. Who is picked has a rim in his colour and a tick. A click picks; so do Q, W, E for the packs and 1 to 3 for the commanders, by their place on the keyboard, and the arrow keys, up and down for the row and left and right along it. Start, Enter or a double click on a commander begins. The pack played last in Start is picked at first (`user://last.cfg`).
+- **The picture of a pack** is some of its units together, out of the game's own sheets and moving (`SCENES` in `view/pack_art.gd`): shapes against the sky, somebody huge behind the floor, and those in front. A pack needs an entry there.
+- **The offer stays** until a run with one of its three has its first town locked, also after Back, a run left before that, a run of Freeplay or a restart of the game, or one would go back and forth until the right one is there. It is in `user://offer.cfg` (`view/offer.gd`): the next three are drawn and written down then, none of those just offered. What is wrong in the file is left out and others are drawn in its place. It is drawn by the view; the sim knows of no modes. Which pack is picked has nothing to do with it.
 - **Freeplay** has everybody, on a page after StarCraft II's co-op menu (`view/rounds_brief.gd`): all faces on the left with the last one played picked (`user://last.cfg`, from either mode), on the right the picked one, big, over his name and one plain line of what he does and one of his pack with its sign (no box, no names for the rules, no sign on the faces), and Start at the bottom left. The page of Start stands on its code.
-- **Again:** in Freeplay, Restart in the menu and Play again at the end begin a new run with the same commander at once. In Start both are called New run and lead to the next offer. Leave goes back to the page of the mode.
+- **Again:** in Freeplay, Restart in the menu and Play again at the end begin a new run with the same commander at once. In Start both are called New run and lead back to the page, with the next offer. Leave goes back to the page of the mode.
 - A town in `user://towns.json` has the `mode` of its run. Nothing reads it yet; older towns have none.
 
 ## Packs
 
-A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.json`, each with its tier in this pack. A commander names his with `pack`; all ten have one. The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
+A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.json`, each with its tier in this pack. **Any commander can play any of them.** `R.who(commander, pack)` is he as he plays one, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him, so nothing else knows that there was a choice. Without a pack he plays the one of his entry (`pack` in `commanders.json`), as he does in Freeplay. The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
 
-| Pack | Commanders | What only it has |
+| Pack | Whose it is in Freeplay | What only it has |
 |---|---|---|
 | Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it |
 | Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
@@ -136,7 +137,7 @@ What belongs to a pack is a key of its entry (`scent`), and which units it is fo
 
 ### Blood Scent
 
-`+20% attack speed for every tenth of your units that is gone, max +100%`: Dire Wolf, Quillback, Longneck, Rhino, Devourer, Pack Alpha and Titan, who all hit hard, and only for a commander with the pack. The same wolf out of the shared shop has none. At first it was 8% up to 40, for Brute Bear and Glaive Bat among others, and worth one point of victories; now it is worth nine ([balance/2026-12-29.md](balance/2026-12-29.md)). It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
+`+20% attack speed for every tenth of your units that is gone, max +100%`: Dire Wolf, Quillback, Longneck, Rhino, Devourer, Pack Alpha and Titan, who all hit hard, and only for whoever plays the pack. The same wolf out of the shared shop has none. At first it was 8% up to 40, for Brute Bear and Glaive Bat among others, and worth one point of victories; now it is worth nine ([balance/2026-12-29.md](balance/2026-12-29.md)). It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
 
 Who counts (`_count_lost`), so that nobody can make it out of nothing:
 
@@ -204,7 +205,7 @@ The Chemist throws it under three enemies or more (`oil`, once the Grease Monk's
 
 ## The Plants pack
 
-Copy Vine, The Architect and Duplicator shop from it (`plants` in `data/rounds/packs.json`): 30 plants, six in each tier. Its trait is **Grows**, and the rest of its units are good without it.
+`plants` in `data/rounds/packs.json`: 30 plants, six in each tier. Its trait is **Grows**, and the rest of its units are good without it.
 
 - **Six cheap plants grow** (`"grows": true`): Thornblade, Twinbud, Glass Bud, Longthorn, Heartwood and Gourd Roller. Each round they are kept adds a step, five at most (`"grow": {"step": 0.1, "most": 0.5}`): +10% health, shield and damage each. It hangs on rounds, not on wins. What it adds is added to what a full line gives, never times it, and health and shields stay multiples of 5.
 - **What a house keeps:** `grown`, its steps, in the run and in a saved town, where it is missing for 0, so older towns still load. Moving is free. Merged, the growth of the older one stays, and what is left over of the other keeps its own. Whatever is new is young: from the shop, frozen or not, free, or offered again by the Copy Vine. It sells for half of what was paid, as ever. Outside its pack a plant keeps what it has grown and grows no further.
@@ -221,10 +222,10 @@ The plan behind it, with what is still open: [packs-plan.md](packs-plan.md).
 
 ## The pool
 
-A town is plain data: commander, round, record, tier (up to which its eggs hatch), and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
+A town is plain data: commander, pack, round, record, tier (up to which its eggs hatch), and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too. One without a `pack` is from before there was a choice and has that of its commander's entry; whether a town is fair goes by its pack (`Rounds.fair`).
 
 - **Who is met** (`Rounds.pick_foe`): the same rules version, the same round, one of the three closest records, never of the same run and nobody twice. It is picked after Ready.
-- **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another, and none of them without a weapon; `user://towns.json` has every town this player locked in. They go up to round 14, the last a run can have before the tenth win (`tools/rounds_league.gd`). **There is no server yet**, so nobody meets another person's town.
+- **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another, every commander with every pack, and none of them without a weapon; `user://towns.json` has every town this player locked in. They go up to round 14, the last a run can have before the tenth win (`tools/rounds_league.gd`). **There is no server yet**, so nobody meets another person's town.
 - **A server** would be one call: send a town, get one back. It should remember the pair, so that leaving does not reroll the foe, and check that the town could have been bought. Leaderboards would want the fight played again on the server, which takes about a second.
 - `VERSION` in `sim/rounds_defs.gd` goes up when old towns should no longer be met.
 
@@ -239,8 +240,8 @@ The same two towns and seed always give the same fight on one machine. Different
 | `sim/rounds_bot.gd` | a scripted player |
 | `view/rounds_start.gd`, `rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens: the page of Start, that of Freeplay, the run and its HUD; the view is the match's (`mission_view.gd`) |
 | `view/towns.gd` | the pool on disk |
-| `view/offer.gd` | the three commanders Start offers, on disk |
-| `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other |
+| `view/offer.gd`, `pack_art.gd` | the three commanders Start offers, on disk; the picture, the sign and the line of a pack |
+| `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other. Every seed has all commanders and gives a third of them each pack, so take a multiple of three seeds in a row and everybody has played all three |
 | `tools/rounds_shot.gd` | a picture of any screen |
 | `tools/rounds_perf.gd` | how long a tick and a frame of a late fight take |
 | `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute |
@@ -249,5 +250,4 @@ The same two towns and seed always give the same fight on one machine. Different
 ## Not done
 
 - The server, names, and what your towns did while you were away.
-- The choice of a pack: a commander is tied to one, though the balance is made for any with any ([balance/2026-12-29.md](balance/2026-12-29.md)).
 - A run is lost when the game is closed.

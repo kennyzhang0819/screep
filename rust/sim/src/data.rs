@@ -362,6 +362,7 @@ pub fn power(r: &Rules, house: Option<&House>, level: i64) -> f64 {
 /// Where a commander shops: the shared shop, or a pack.
 #[derive(Clone, Debug, Default)]
 pub struct Pack {
+    pub name: String, // nothing for the shared shop
     /// Houses by their place in Data::pool, and their tier here, in the order the shop draws by.
     pub houses: Vec<(usize, i64)>,
     pub might: HashMap<String, f64>, // of a house that has another here
@@ -1022,7 +1023,7 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         h.get("turns"); // read with `grow`, for whoever has one
         h.done(&["says", "desc"])?;
     }
-    d.done(&["name", "icon", "trait", "rule", "grow"])?;
+    d.done(&["name", "icon", "trait", "rule", "blurb", "grow"])?;
     Ok(out)
 }
 
@@ -1055,6 +1056,16 @@ fn tiers_of(houses: &Value, packs: &Value, pool: &[Pooled]) -> Vec<i64> {
     let tier = |h: &Value| h.get("tier").and_then(Value::as_f64).map_or(0, |t| t as i64);
     let packed = |k: &str| packs.as_object().into_iter().flat_map(|p| p.values()).find_map(|p| p["houses"].get(k)).map_or(1, tier);
     pool.iter().map(|h| Some(tier(&houses[&h.name])).filter(|&t| t > 0).unwrap_or_else(|| packed(&h.name))).collect()
+}
+
+/// What a commander who plays a pack is called in Data::whos: `mole@plants`.
+fn paired(name: &str, pack: &str) -> String {
+    if pack.is_empty() { name.into() } else { format!("{name}@{pack}") }
+}
+
+/// The commander and the pack that a town or a plan names, nothing for the one of his entry.
+pub fn named(v: &Value) -> Option<(&str, &str)> {
+    Some((v["who"].as_str()?, v.get("pack").map_or(Some(""), Value::as_str)?))
 }
 
 fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>>) -> Result<Who, String> {
@@ -1287,14 +1298,22 @@ impl Data {
             if let Err(why) = &got {
                 unready = Some(format!("the pack of {k}: {why}"));
             }
-            shops.insert(k.clone(), got.map(Arc::new));
+            shops.insert(k.clone(), got.map(|p| Arc::new(Pack { name: k.clone(), ..p })));
         }
         let mut whos = HashMap::new();
+        let mut enlist = |k: &str, c: &Dict| {
+            whos.insert(k.to_string(), who_of(c, &rules, &shops));
+            for p in shops.keys().filter(|p| !p.is_empty()) {
+                let mut his = c.clone();
+                his.insert("pack".into(), p.as_str().into());
+                whos.insert(paired(k, p), who_of(&his, &rules, &shops));
+            }
+        };
         for (k, c) in dict(&json("data/rounds/commanders.json")?, "commanders")? {
-            whos.insert(k.clone(), who_of(dict(c, k)?, &rules, &shops));
+            enlist(k, dict(c, k)?);
         }
         // Whom the balance lab measures the others by: no rule and no hero.
-        whos.insert("lab_plain".into(), who_of(&Dict::new(), &rules, &shops));
+        enlist("lab_plain", &Dict::new());
         let map = json("data/missions/maps/arena.json")?;
         if let Some(k) = dict(&map, "the map")?.keys().find(|k| !MAP.contains(&k.as_str())) {
             return Err(format!("the map has something new: {k}"));
@@ -1340,7 +1359,9 @@ impl Data {
         *self.by_name[GUNS.iter().find(|g| g.1 == gun).unwrap().0].as_ref().unwrap()
     }
 
-    pub fn who(&self, name: &str) -> Result<&Who, String> {
+    /// R.who: a commander as he plays a pack, or the one of his entry.
+    pub fn who(&self, name: &str, pack: &str) -> Result<&Who, String> {
+        let name = &paired(name, pack);
         match self.whos.get(name) {
             None => Err(format!("no commander is called {name}")),
             Some(Err(why)) => Err(format!("commander {name} is not ported yet: {why}")),
@@ -1401,7 +1422,8 @@ impl Town {
         if let Some(k) = ["id", "run", "round", "wins", "houses", "hero"].iter().find(|k| !t.contains_key(**k)) {
             return Err(format!("a town without {k}"));
         }
-        let who = data.who(v["who"].as_str().unwrap_or(""))?.clone();
+        let (name, pack) = named(v).ok_or("a town of nobody")?;
+        let who = data.who(name, pack)?.clone();
         let mut houses: Vec<Post> = vec![];
         for h in v["houses"].as_array().ok_or("the houses of a town are no list")? {
             let word = |k: &str| h[k].as_str().ok_or_else(|| format!("a house without {k}"));

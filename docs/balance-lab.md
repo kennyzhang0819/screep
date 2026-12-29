@@ -30,7 +30,7 @@ Results are in `build/lab/`, which git ignores. Reports worth keeping are in [ba
 
 ## The yardstick
 
-What counts as balanced, for a game in which one may play any commander with any pack. The game still ties each to one; the ten as they are tied are shown beside it, since that is what is played until then.
+What counts as balanced, for a game in which one may play any commander with any pack. That is Start; Freeplay has each with the pack of his entry, and those ten are shown beside it.
 
 | | Fair | Why so much |
 |---|---|---|

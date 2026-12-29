@@ -160,12 +160,24 @@ func check_strangers() -> void:
 	for who: String in R.COMMANDERS:
 		var c := Native.clash(town(R.COMMANDERS[who].pool.keys().slice(0, 3), who), town(["wolf"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [who, Native.why_so(c)])
+		for pack: String in R.PACKS:
+			var some := town([], who).merged({"pack": pack})
+			for k: String in R.PACKS[pack].pool.keys().slice(-6):
+				some.houses.append({"plot": some.houses.size(), "kind": k, "makes": k, "level": 1})
+			c = Native.clash(some, town(["wolf", "guard"]), 1)
+			expect(Native.why_so(c) == "" and c.finish() == _by_scripts(some, c.sides[1].town), "%s with %s: %s" % [who, pack, Native.why_so(c)])
 	expect(Native.clash({"who": "marshal", "houses": [], "hero": false}, town(["wolf"]), 1).why != "", "half a town is fought in Rust")
+
+
+func _by_scripts(a: Dictionary, b: Dictionary) -> int:
+	var c := Clash.new()
+	c.open(a, b, 1)
+	return c.finish()
 
 
 ## What Rounds.fair turns down is turned down, and nothing else.
 func check_fair() -> void:
-	var bent := [["plot", -1], ["plot", 16], ["plot", 12], ["plot", 2.7], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["", 0]]
+	var bent := [["plot", -1], ["plot", 16], ["plot", 12], ["plot", 2.7], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["pack", "beasts"], ["pack", "humans"], ["pack", ""], ["pack", "nobody"], ["pack", 5], ["", 0]]
 	for b: Array in bent:
 		var t := town([])
 		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 12, "kind": "bat", "makes": "bat", "level": 1}]

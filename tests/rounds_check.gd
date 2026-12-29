@@ -6,6 +6,7 @@ extends SceneTree
 const Home := preload("res://tests/home.gd")
 const Plants := preload("res://tests/rounds_plants.gd")
 const Humans := preload("res://tests/packs/humans.gd")
+const Pairs := preload("res://tests/rounds_pairs.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -21,6 +22,7 @@ const View := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
+const PackArt := preload("res://view/pack_art.gd")
 const Words := preload("res://view/words.gd")
 const Ui := preload("res://view/ui.gd")
 const Sprites := preload("res://view/sprites.gd")
@@ -58,6 +60,7 @@ func _initialize() -> void:
 		check_plots()
 		check_score()
 		check_pool()
+		Pairs.run(self)
 	if part in ["", "rules"]:
 		check_worth() # these two before anything is dealt out anew: the fast copy plays the units as they are in the packs
 		check_order()
@@ -94,6 +97,7 @@ func _initialize() -> void:
 		check_drinks()
 		check_pack()
 		Humans.run(self)
+		Pairs.rules(self)
 		Home.back()
 	if part in ["", "kinds"]:
 		check_kinds()
@@ -118,9 +122,9 @@ func expect(ok: bool, what: String) -> void:
 		printerr("FAIL: ", what)
 
 
-func a_run(who := "marshal", copper := 500) -> Rounds:
+func a_run(who := "marshal", copper := 500, pack := "") -> Rounds:
 	var r := Rounds.new()
-	r.start(who, 5)
+	r.start(who, 5, pack)
 	r.copper = copper
 	return r
 
@@ -267,8 +271,7 @@ func check_packs() -> void:
 		expect(seen.keys().all(func(k: String) -> bool: return c.pool.has(k)) and seen.size() > c.pool.size() / 2 and (c.pool == R.SHARED) != c.has("pack"), "%s shops in his pack, or else in the shared shop" % who)
 	# Free ones come out of the same shop. What is stolen does not (tests/packs/humans.gd).
 	var strangers: Array = R.PACKS.beasts.pool.keys().filter(func(k: String) -> bool: return not R.SHARED.has(k))
-	var given := a_run("iron_sergeant")
-	given.who = given.who.merged({"pool": R.PACKS.beasts.pool, "pack": "beasts"}, true)
+	var given := a_run("iron_sergeant", 500, "beasts")
 	for i in 12:
 		for n in 3:
 			get_one(given, "snapper", i)
@@ -701,7 +704,7 @@ func check_plots() -> void:
 ## Whether a town can have been bought by its round: what stands there costs no more than all the copper there was, and nothing
 ## is of a tier that was not open. Two commanders get houses for nothing.
 func could_be(t: Dictionary) -> bool:
-	var who: Dictionary = R.COMMANDERS[t.who]
+	var who := R.who_of(t)
 	var free: bool = who.has("steals") or who.has("rewards")
 	# Tiers that did not come by themselves took scouts, who sell for less than they cost.
 	var scouts := maxi(0, (R.TIER_OPENS[int(t.tier) - 2] if int(t.tier) > 1 else 1) - int(t.round)) * R.TIER_ROUND / R.TIER_SCOUT
@@ -1992,7 +1995,7 @@ func check_view() -> void:
 	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "and all of it is on the screen")
 	for c: Dictionary in R.COMMANDERS.values():
 		expect(Ui.lines_of(Words.fill(c.rule, c), page.screen.end.x - page.face_rect(page.ACROSS - 1).end.x - 30.0 - 24.0 - page.EDGE, page.SAID).size() <= 2, "what %s does fits under the name" % c.name)
-		var says: String = page.pack_says(c)
+		var says := PackArt.says(c)
 		expect(says.begins_with(R.PACKS[c.pack].name + ": ") and not "{" in says and Ui.lines_of(says, page.screen.end.x - page.face_rect(page.ACROSS - 1).end.x - 30.0 - 52.0 - page.EDGE, page.SAID).size() <= 2, "and what is special about his pack: %s" % says)
 	var first := "mole"
 	await tap_action(page, "pick:" + first)
@@ -2370,7 +2373,8 @@ func check_modes() -> void:
 	var page: Node = app.screen
 	expect(app.current == "rounds_start" and page.ids == ["mole", "copyvine", "stoker"] and page.picked == "mole", "Start opens the three on offer")
 	var picks: Array = page._hits.map(func(h: Array) -> String: return h[1])
-	expect(picks == ["pick:mole", "pick:copyvine", "pick:stoker", "start", "back"], "and nobody else")
+	expect(picks == ["pack:beasts", "pack:plants", "pack:humans", "pick:mole", "pick:copyvine", "pick:stoker", "start", "back"], "under every pack, and nobody else")
+	expect(page.pack == "beasts", "with the first pack picked")
 	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "all on the screen")
 	check_cards(page)
 	page.tap("pick:marshal")
@@ -2385,6 +2389,24 @@ func check_modes() -> void:
 	expect(page.picked == "copyvine", "and 1 to 3")
 	await key(KEY_4)
 	expect(page.picked == "copyvine" and app.current == "rounds_start", "but not 4")
+	# The packs over them: neither choice touches the other.
+	await tap_action(page, "pack:humans")
+	expect(page.pack == "humans" and page.picked == "copyvine", "a click picks a pack")
+	for i in 3:
+		await key([KEY_Q, KEY_W, KEY_E][i])
+		expect(page.pack == page.packs[i] and page.picked == "copyvine", "so do Q, W and E")
+	await key(KEY_RIGHT)
+	expect(page.pack == "beasts" and page.picked == "copyvine", "the arrow keys go along the row one was in last")
+	await key(KEY_DOWN)
+	await key(KEY_RIGHT)
+	expect(page.pack == "beasts" and page.picked == "stoker", "down to the commanders")
+	await key(KEY_UP)
+	await key(KEY_LEFT)
+	expect(page.pack == "humans" and page.picked == "stoker", "and up to the packs")
+	page.tap("pack:nobody")
+	expect(page.pack == "humans", "there are no others")
+	await double_click(page.pack_rect(1).get_center())
+	expect(app.current == "rounds_start" and page.pack == "plants" and page.ids == ["mole", "copyvine", "stoker"] and Offer.now() == page.ids, "two clicks on a pack only pick it, and the commanders stay")
 	await tap_action(page, "back")
 	await frames(3)
 	expect(app.current == "title", "Back goes back to the title")
@@ -2419,30 +2441,38 @@ func check_modes() -> void:
 	await tap_action(app.screen, "start")
 	await frames(3)
 	expect(app.screen.ids == ["mole", "copyvine", "stoker"], "the three are still those")
+	expect(app.screen.pack == "beasts", "a pack that was not played is not kept")
+	await key(KEY_W)
 	# A run with one of them brings new ones.
 	await key(KEY_3)
 	await key(KEY_ENTER)
 	await frames(3)
 	v = app.screen
 	expect(app.current == "rounds" and v.run.who.key == "stoker" and v.mode_of_run == "start", "Enter begins with the picked one")
+	expect(v.run.who.pack == "plants" and v.run.shop.all(func(s: Dictionary) -> bool: return R.PACKS.plants.pool.has(s.kind)), "and the picked pack")
+	expect("grow" in v.says("elder_bloom"), "whose words its cards have")
 	expect(Offer.now() == ["mole", "copyvine", "stoker"], "a run without a locked town changes nothing, or leaving it would bring a new offer")
-	v.run.houses[0] = {"kind": "wolf", "makes": "wolf", "level": 1, "parts": 1, "paid": 3, "grown": 0}
+	v.run.houses[0] = {"kind": "thornblade", "makes": "thornblade", "level": 1, "parts": 1, "paid": 3, "grown": 0}
 	v.act("r_ready")
+	expect(v.m.who.pack == "plants" and v.m.rival.who.pool == R.who_of(v.m.rival.town).pool, "both sides of the fight have the packs of their towns")
+	await frames(2)
 	var next := Offer.now()
 	expect(not next.any(func(id: String) -> bool: return id in ["mole", "copyvine", "stoker"]), "the first locked town brings others")
 	var mine := Towns._read(Towns.path)
-	expect(mine.back().id == v.run.town().id and mine.back().mode == "start", "a town is kept with the mode of its run")
+	expect(mine.back().id == v.run.town().id and mine.back().mode == "start" and mine.back().pack == "plants", "a town is kept with the mode and the pack of its run")
 	expect(Rounds.fair(mine.back()) and Rounds.fair(v.run.town()), "and can be met, as those without can")
 	await key(KEY_ESCAPE)
 	expect(v.again_says == "New run", "the menu has New run in place of Restart")
 	await tap_action(v, "restart")
 	await frames(3)
 	expect(app.current == "rounds_start" and app.screen.ids == next, "which leads to the new offer")
+	expect(app.screen.pack == "plants", "with the pack played last picked")
+	await key(KEY_Q)
 	# A double click on a card begins too.
 	await double_click(app.screen.card_rect(1).get_center())
 	await frames(3)
 	v = app.screen
-	expect(app.current == "rounds" and v.run.who.key == next[1], "a double click begins with that one")
+	expect(app.current == "rounds" and v.run.who.key == next[1] and v.run.who.pack == "beasts", "a double click begins with that one, and the pack that is picked")
 	v.run.houses[0] = {"kind": "wolf", "makes": "wolf", "level": 1, "parts": 1, "paid": 3, "grown": 0}
 	v.act("r_ready")
 	v.phase = "end"
@@ -2463,28 +2493,23 @@ func check_modes() -> void:
 	await frames(2)
 
 
-## Every text fits on its card beside any other, also when a pack has three lines more to say.
+## Every text fits on its card, in one line or two, and every card has a picture and stands clear of the others.
 func check_cards(page: Node) -> void:
 	var ids: Array = page.ids
-	var room := func(what: String) -> void:
-		var texts: Array = page._texts()
-		var r: Rect2 = page.card_rect(0)
-		var under: float = page._under(texts)
-		var used: float = page.NAME + page._most(texts, 0) + page.PART + page._most(texts, 1)
-		expect(used <= under and r.size.y - under >= 4.0 * page.BUST and page.screen.encloses(page.card_rect(2)), "%s has room under a bust" % what)
-		for t: Array in texts:
-			expect(t[0].all(func(l: String) -> bool: return Ui.prose_w(l, page.SAID) <= r.size.x - 2.0 * page.PAD) and t[1].all(func(l: String) -> bool: return Ui.prose_w(l, page.SAID) <= r.size.x - 2.0 * page.PAD - page.SIGN), "%s is no wider than the card" % what)
 	var all: Array = R.COMMANDERS.keys()
 	for i in all.size():
 		page.ids = [all[i], all[(i + 1) % all.size()], all[(i + 2) % all.size()]]
-		room.call("what %s does" % all[i])
-	var kept: String = R.PACKS.beasts.rule
-	R.PACKS.beasts.rule = kept + " When all your units have died, a beast with the health and damage of all those that fell comes to fight on."
-	for id: String in all:
-		page.ids = [id, "mole", "copyvine"]
-		room.call("a longer text next to %s" % id)
-	R.PACKS.beasts.rule = kept
+		var texts: Array = page._texts()
+		var room: float = page.card_rect(0).size.x - 2.0 * page.PAD
+		for lines: Array in texts[0] + texts[1]:
+			expect(lines.size() <= 2 and lines.all(func(l: String) -> bool: return Ui.prose_w(l, page.TOLD) <= room) and not "{" in "".join(lines), "a few words fit under a name: %s" % [lines])
 	page.ids = ids
+	var rects: Array = [0, 1, 2].map(page.pack_rect) + [0, 1, 2].map(page.card_rect)
+	for i in rects.size():
+		expect(page.screen.encloses(rects[i]) and rects[i].size == rects[0].size and rects[i].size.y - page._under() >= 4.0 * page.BUST and range(i).all(func(k: int) -> bool: return not rects[i].intersects(rects[k])), "card %d has a place of its own, as big as the others" % i)
+	for id: String in R.PACKS:
+		var who: Array = PackArt.SCENES[id].who
+		expect(who.all(func(w: Array) -> bool: return Rich.has(w[0])) and who.filter(func(w: Array) -> bool: return R.PACKS[id].pool.has(w[0])).size() >= 4, "%s has a picture of its own units" % id)
 
 
 func double_click(at: Vector2) -> void:
