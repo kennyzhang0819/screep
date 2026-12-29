@@ -8,10 +8,10 @@
 		"zombie_seer": {"house": "infirmary", "tier": 2, "units": 2, "might": 0.7, "says": "Your units near it take more damage and cannot hide. Kill it first."},
 		"zombie_ghoul": {"house": "infirmary", "tier": 3, "units": 4, "might": 0.8, "says": "Fast flyer. Melee units on the ground cannot hit it."},
 		"zombie_lurker": {"house": "infirmary", "tier": 3, "units": 3, "might": 0.7, "says": "Invisible until a unit that sees it is near. Kills with few, heavy hits."},
-		"zombie_caller": {"house": "infirmary", "tier": 3, "units": 2, "might": 0.6, "says": "Revives other zombies when they die. Kill it first."},
+		"zombie_caller": {"house": "infirmary", "tier": 3, "units": 2, "might": 0.6, "says": "Revives allies when they die. Kill it first."},
 		"zombie_brute": {"house": "infirmary", "tier": 3, "units": 3, "might": 0.7, "says": "Slow, tough and armored. Shrugs off many small hits."},
 		"zombie_hulk": {"house": "infirmary", "tier": 5, "units": 1, "might": 0.5, "says": "Armored giant. Hits groups up close."},
-		"zombie_gravemaw": {"house": "infirmary", "tier": 5, "units": 1, "boss": true, "says": "Armored giant that spawns zombies all the time and hits groups up close."}
+		"zombie_gravemaw": {"house": "infirmary", "tier": 5, "units": 1, "boss": true, "says": "Armored giant that hits groups up close. Keeps spawning Zombies."}
 	},
 	"rounds": [
 		[

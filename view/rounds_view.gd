@@ -10,6 +10,7 @@ signal again # another run of the same mode
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
+const Zombies := preload("res://sim/zombies.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Offer := preload("res://view/offer.gd")
 const Clash := preload("res://sim/clash.gd")
@@ -60,7 +61,7 @@ const CLOSER := 1.9 # times as big as the whole land is what a double tap shows 
 
 var picked := "marshal" # the commander of the run
 var pack := "" # and the pack he plays, nothing for the one of his entry
-var mode_of_run := "freeplay" # or "start"
+var mode_of_run := "freeplay" # or "start", or "zombies"
 var run_seed := 1
 var run: Rounds
 var opening := OPENED # seconds since it says Ready; below 0 the camera is on its way
@@ -68,6 +69,7 @@ var _way := [] # the camera's: [zoom, pan] from and to
 var _told := {} # unit id -> [the frame they were looked up at, the icons of its statuses]
 var phase := "build" # build, fight, result or end
 var foe := {} # the town that is fought
+var _waits := {} # whoever waits for the town: {id, side}. It is the same one for as long as he does, so its units go on with what they are at
 var outcome := 0
 var arena := "grove" # the look of the land
 var ambience := Ambience.new() # which is drawn there
@@ -97,7 +99,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	Arrow.ready() # or the first drag would stutter
-	run = Rounds.new()
+	run = Zombies.new() if mode_of_run == "zombies" else Rounds.new()
 	run.start(picked, run_seed, pack)
 	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
@@ -112,6 +114,7 @@ func _new_sim(game_seed: int) -> Squad:
 	if phase == "build":
 		clash = Clash.new()
 		clash.open(run.town(), NOBODY, game_seed)
+		_show_ahead(clash)
 	else:
 		clash = Native.clash(run.town(), foe, game_seed)
 	duel = clash
@@ -119,10 +122,26 @@ func _new_sim(game_seed: int) -> Squad:
 	_other.sim = duel.sides[1]
 	_other.m = _other.sim
 	Flair.dress(m.who.id)
-	arena = Arena.of_round(run.round)
+	arena = Arena.of_round(run.stage() if phase == "build" or run.ahead().is_empty() else foe.round)
 	ambience.open(arena, m.size, int(m.plan.pad))
 	Web.tint(Color(Arena.FOG[arena][0]))
 	return m
+
+
+## Stands whoever waits on his side of the land, where he is known. He is set down without ours, so that nobody of ours is behind him yet.
+func _show_ahead(clash: Clash) -> void:
+	var town := run.ahead()
+	if town.is_empty():
+		return
+	if _waits.get("id", "") != town.id:
+		var there := Clash.new()
+		there.open(NOBODY, town, 1)
+		_waits = {"id": town.id, "side": there.sides[1]}
+	clash.sides[1] = _waits.side
+	clash.sides[1].shades.clear()
+	clash.sides[0].meet(clash.sides[1])
+	clash.sides[1].meet(clash.sides[0])
+	clash._watch()
 
 
 ## The town as it is now, with the camera left where it is. `moved` says where houses went, old plot to new.
@@ -210,7 +229,11 @@ func _look() -> void:
 	var view := _open_view()
 	var town := Vector2(R.EDGE + R.COLS * R.PLOT, R.ROWS * R.PLOT)
 	var shown := town + Vector2(6.0, 0.8 if Ui.low else 3.6) if phase == "build" else Vector2(m.size.x - 4.0, town.y + 6.0) # tiles, at least
-	var fit := minf(view.size.x / (shown.x * TILE), view.size.y / (shown.y * TILE))
+	var both := phase == "build" and not run.ahead().is_empty() # two sides, right of where what is in the hand is sold or frozen
+	var aside: float = hud.pad_rect().end.x + 8.0 - view.position.x if both else 0.0
+	if both:
+		shown.x = m.size.x - 2.0 * R.EDGE + 0.8
+	var fit := minf((view.size.x - aside) / (shown.x * TILE), view.size.y / (shown.y * TILE))
 	zoom = fit
 	for l: float in _levels:
 		if l <= fit and l > fit * (0.97 if Ui.low else 0.8): # a phone has no room to give away, and pixels too small to tell
@@ -218,7 +241,9 @@ func _look() -> void:
 	_zoom_to = zoom
 	_rest = zoom
 	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
-	if phase == "build":
+	if both:
+		look_at_tile(Vector2(m.size) / 2.0 - Vector2(aside / 2.0 / (TILE * zoom), 0.0))
+	elif phase == "build":
 		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, (m.size.x / 2.0 + board_at(screen.end).x) / 2.0), R.MIDDLE)
 
 
@@ -334,8 +359,8 @@ func _process(delta: float) -> void:
 	if not paused: # while it is, the camera is the player's
 		_glide()
 	if phase == "fight" and _ending >= LOOK:
-		outcome = duel.result
-		run.settle(outcome, foe)
+		outcome = run.verdict(duel.result)
+		run.settle(duel.result, foe)
 		phase = "result"
 	if phase != _phased[0]:
 		_phased = [phase, Motion.now]
@@ -561,6 +586,9 @@ func act(action: String) -> bool:
 		"r_next":
 			_next()
 			return true
+		"ahead":
+			_look_ahead(rest)
+			return true
 		"fights":
 			Native.by_scripts = not Native.by_scripts
 			return true
@@ -582,11 +610,14 @@ func _go() -> void:
 		hud.refuse("Place a unit first")
 		return
 	var ours := run.ready()
-	foe = run.pick_foe(Towns.all())
+	foe = run.ahead()
+	if foe.is_empty():
+		foe = run.pick_foe(Towns.all())
 	if foe.is_empty():
 		foe = Bot.town_of(run.round, run.run + run.round)
 		foe.merge({"wins": run.wins, "losses": run.losses}, true)
-	Towns.keep(ours.merged({"mode": mode_of_run}))
+	if run.ahead().is_empty():
+		Towns.keep(ours.merged({"mode": mode_of_run}))
 	if mode_of_run == "start" and run.round == 1:
 		Offer.renew()
 	phase = "fight"
@@ -617,7 +648,7 @@ func _glide() -> void:
 
 ## Whether the run is won and can go on for as long as it lasts.
 func may_go_on() -> bool:
-	return run.won() and not run.endless and run.losses < R.LIVES
+	return run.won() and not run.endless and run.losses < run.lives() and run.ahead().is_empty()
 
 
 func _next() -> void:
@@ -626,11 +657,16 @@ func _next() -> void:
 	elif phase == "result":
 		phase = "end" if run.over() else "build"
 		if phase == "end":
-			Best.note(Best.pair(run.who), run.wins)
+			Best.note(best_key(), run.wins)
 		if phase == "build":
 			_leave_picture()
 			restart()
 			_arrive()
+
+
+## Under which name the best of these runs is kept: those against zombies have one of their own.
+func best_key() -> String:
+	return ("zombies " if mode_of_run == "zombies" else "") + Best.pair(run.who)
 
 
 ## The camera comes the last bit of the way as the town comes up.
@@ -805,7 +841,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	if had.has("plot"):
 		_box = {"from": at, "to": at, "shift": shift, "double": had.double} # it was a click, on a unit or beside one
 	super(at, shift, ctrl)
-	if phase == "fight" and not box.is_empty() and _chosen().is_empty() and watched == NOTHING:
+	if (phase == "fight" or not run.ahead().is_empty()) and not box.is_empty() and _chosen().is_empty() and watched == NOTHING:
 		watched = _boxed_foe(Rect2(board_at(box.from), Vector2.ZERO).expand(board_at(at)))
 	if had.is_empty() or phase != "build":
 		return
@@ -1167,7 +1203,8 @@ func _draw_terrain() -> void:
 func _draw_foundation() -> void:
 	super()
 	if leaving() > 0.0:
-		_draw_unknown()
+		if run.ahead().is_empty():
+			_draw_unknown()
 		_draw_plots()
 
 
@@ -1327,6 +1364,15 @@ func _fresh() -> Color:
 
 
 # --- what the box is about ---
+
+## The box is about the first of a kind among those who wait.
+func _look_ahead(kind: String) -> void:
+	_take([])
+	for b: Dictionary in foes():
+		if b.kind == kind:
+			watched = b.id
+			return
+
 
 ## The box is about the house at this point of the HUD, in the shop or on a plot, in place of the selection.
 func look_at_house(at: Vector2) -> void:

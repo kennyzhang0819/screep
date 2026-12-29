@@ -61,6 +61,16 @@ func won() -> bool:
 	return wins >= R.WINS
 
 
+## What the player sees counted as rounds.
+func stage() -> int:
+	return round
+
+
+## What a fight that ended so for our side counts as: 1 won, -1 lost, 0 neither.
+func verdict(result: int) -> int:
+	return result
+
+
 ## The town that waits for this one and may be seen before Ready, {} where nobody knows whom he will meet.
 func ahead() -> Dictionary:
 	return {}

@@ -39,11 +39,16 @@ func go_on() -> bool:
 	return false
 
 
-## Not to win is to lose: a draw would bring copper for nothing. Nobody takes a boss home.
+## Not to win is to lose: a draw would bring copper for nothing.
+func verdict(result: int) -> int:
+	return 1 if result > 0 else -1
+
+
+## Nobody takes a boss home.
 func settle(result: int, against: Dictionary) -> void:
 	var loot := against.duplicate()
-	loot.houses = against.houses.filter(func(h: Dictionary) -> bool: return not R.HOUSES[h.kind].get("boss", false))
-	super(1 if result > 0 else -1, loot)
+	loot.houses = against.get("houses", []).filter(func(h: Dictionary) -> bool: return not R.HOUSES[h.kind].get("boss", false))
+	super(verdict(result), loot)
 
 
 ## Army `i` of a stage as the town it fights as. A place in the file is "KIND HOW_MANY", or "KIND HOW_MANY LEVEL", or "" for nobody.
