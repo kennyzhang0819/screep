@@ -53,8 +53,6 @@ PAIRS = [(w, "") for w in WHO] + [(w, p) for w in COMMANDERS for p in PACKS]
 def shop(pair):
     who, pack = pair
     his = COMMANDERS.get(who, {})
-    if pack in ("", his.get("pack")) and "shop" in his:
-        return his["shop"]
     pack = pack or his.get("pack")
     return PACKS[pack]["houses"] if pack else [k for k, h in HOUSES.items() if "tier" in h]
 

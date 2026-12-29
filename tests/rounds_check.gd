@@ -27,7 +27,6 @@ const View := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
-const PackArt := preload("res://view/pack_art.gd")
 const Words := preload("res://view/words.gd")
 const Texts := preload("res://view/texts.gd")
 const Ui := preload("res://view/ui.gd")
@@ -914,20 +913,29 @@ func check_same() -> void:
 func check_shop_rules() -> void:
 	unshelve()
 	var r := a_run("night_agent")
-	r.settle(1, a_town("marshal", [[3, "guard", 2]]))
+	var some: int = r.who.steals
+	r.settle(-1, {})
+	expect(r.gifts.size() == some and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0), "Night Agent steals after every fight, lost ones too, whoever it was against")
 	var had := r.copper
 	r.freeze(R.SHOP)
 	r.reroll()
 	var first: Dictionary = r.gifts[0]
 	r.settle(1, a_town("marshal", [[3, "wolf"]]))
 	had = r.copper
-	expect(r.frozen(R.SHOP) and is_same(r.gifts[0], first) and r.gifts.size() == 2 and r.gifts[1].kind == "wolf", "a gift can be frozen too, and stays when the next one comes")
+	expect(r.frozen(R.SHOP) and is_same(r.gifts[0], first) and r.gifts.size() == 1 + some, "what he stole can be frozen too, and stays when the next comes")
 	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and thawed")
-	r.gifts.pop_back()
-	expect(r.gifts.size() == 1 and r.buy(R.SHOP, 0) and r.copper == had and r.houses.values()[0].makes == "guard", "Night Agent steals a house")
-	r = a_run("night_agent")
-	r.settle(1, a_town("marshal", [[3, "guard"], [0, "archer"], [1, "guard", 2], [2, "cruiser"]]))
-	expect(r.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["cruiser", "archer", "guard"].slice(0, r.who.steals) and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0), "the best of them, for nothing")
+	expect(r.buy(R.SHOP, 0) and r.copper == had and r.houses.values()[0].kind == first.kind and Rounds.fair(r.town()), "he has it for nothing, and may")
+	var seen := {}
+	for i in 150:
+		r = Rounds.new()
+		r.start("night_agent", 100 + i)
+		for n in 12:
+			r.settle(0, {})
+			var kinds: Array = r.gifts.map(func(g: Dictionary) -> String: return g.kind)
+			expect(kinds.size() == some and kinds.all(func(k: String) -> bool: return not r.who.pool.has(k) and R.tier_of(r.who, k) <= r.tier and k == kinds[0]), "all of one kind, of a tier that is open, and none that he can buy (%s, tier %d)" % [kinds, r.tier])
+			for k: String in kinds:
+				seen[k] = true
+	expect(seen.size() == R.loot(r.who).size() and seen.keys().all(func(k: String) -> bool: return R.home_of(k) in ["beasts", "plants"]) and not seen.has("gazer"), "in time everybody of the other factions, but no scout (%d)" % seen.size())
 	r = a_run("copyvine")
 	get_one(r, "wolf")
 	expect(r.shop[-1].kind == "wolf" and r.reroll() and r.shop[-1].kind == "wolf", "Copy Vine's last house is the last one bought")
@@ -1042,8 +1050,8 @@ func check_offered() -> void:
 	# What Night Agent steals is still free.
 	r = two_levels("night_agent")
 	r.freeze(R.SHOP)
-	r.settle(1, a_town("marshal", [[3, "guard"], [4, "archer"]]))
-	expect(r.gifts.map(func(g: Dictionary) -> int: return g.price) == [R.PRICE, 0, 0], "what Night Agent steals is free, beside what a level has offered")
+	r.settle(1, {})
+	expect(r.gifts[0].price == R.PRICE and r.gifts.size() == 1 + int(r.who.steals) and r.gifts.slice(1).all(func(g: Dictionary) -> bool: return g.price == 0), "what Night Agent steals is free, beside what a level has offered")
 	# What is on offer is in no saved town, and one tier ahead is still a fair one.
 	r = two_levels()
 	expect(JSON.parse_string(JSON.stringify(r.ready())).houses.size() == 2, "what is only on offer is in no saved town")
@@ -2463,8 +2471,6 @@ func check_view() -> void:
 	expect(page._hits.all(func(h: Array) -> bool: return page.screen.encloses(h[0])), "and all of it is on the screen")
 	for c: Dictionary in R.COMMANDERS.values():
 		expect(Ui.lines_of(Words.fill(c.rule, c), page.screen.end.x - page.face_rect(page.ACROSS - 1).end.x - 30.0 - 24.0 - page.EDGE, page.SAID).size() <= 2, "what %s does fits under the name" % c.name)
-		var says := PackArt.says(c)
-		expect(says.begins_with(R.PACKS[c.pack].name + ": ") and not "{" in says and Ui.lines_of(says, page.screen.end.x - page.face_rect(page.ACROSS - 1).end.x - 30.0 - 52.0 - page.EDGE, page.SAID).size() <= 2, "and what is special about his pack: %s" % says)
 	var first := "stoker"
 	await tap_action(page, "pick:" + first)
 	await tap_action(page, "start")
@@ -2834,7 +2840,7 @@ func check_modes() -> void:
 	await key(KEY_ENTER)
 	await frames(3)
 	var v: Node = app.screen
-	expect(app.current == "rounds" and v.run.who == R.COMMANDERS.marshal and v.mode_of_run == "versus" and v.run.shop.all(func(s: Dictionary) -> bool: return s.kind in v.run.who.shop), "Enter begins with the picked one and his own pack")
+	expect(app.current == "rounds" and v.run.who == R.COMMANDERS.marshal and v.mode_of_run == "versus" and v.run.shop.all(func(s: Dictionary) -> bool: return R.PACKS.humans.pool.has(s.kind)), "Enter begins with the picked one and the pack of his faction")
 	var was: int = v.run_seed
 	await key(KEY_ESCAPE)
 	await tap_action(v, "restart")
@@ -2888,6 +2894,7 @@ func check_pack_shown(page: Node) -> void:
 		await frames(1)
 		expect(not page._tip.is_empty() and D.UNITS[kinds[-1]].name in page._tip[1] and page._tip[2] != "" and not "{" in page._tip[2], "pointing at one tells of it (%s)" % [page._tip])
 		page._hover = Vector2(-99, -99)
+	await Heroes.crowded(self, page, "in a window")
 
 
 ## The box tells a number as it was bought, and in a bracket what has come to it or gone, as StarCraft II does. `laid` is what the other side has laid on the unit.

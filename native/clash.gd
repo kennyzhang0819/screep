@@ -8,6 +8,7 @@ const ALIKE := 0.01 # how far off a unit may stand at the start: not every proce
 
 var why := "" # it is played by the scripts after all
 var core: RefCounted
+var _were := [[], []] # whom each side had until this tick, if anybody has come or gone
 
 
 func open(left: Dictionary, right: Dictionary, game_seed := 1) -> void:
@@ -107,6 +108,7 @@ func _bodies(i: int) -> bool:
 	for u: Dictionary in new:
 		if u.has("sham"):
 			u.form = D.sham(u.kind)
+	_were[i] = s.units + s.turrets if moved else []
 	if moved:
 		s.taken = core.taken(i)
 		s.units = core.bodies(i, false)
@@ -148,8 +150,8 @@ func _bodies(i: int) -> bool:
 func _stand_ins(i: int, moved: bool) -> void:
 	var s: ClashSide = sides[i]
 	for id: int in core.strangers(i):
-		for x: Dictionary in s.rival.units + s.rival.turrets:
-			if x.id == id:
+		for x: Dictionary in s.rival.units + s.rival.turrets + _were[1 - i]:
+			if x.id == id and not s.shades.has(id):
 				s.shades[id] = {"id": id, "kind": x.kind, "pos": x.pos, "was": x.pos, "seen_at": x.pos, "hp": x.hp, "max_hp": x.max_hp, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1,
 					"taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": true, "body": x}
 				core.link_shade(i, s.shades[id])

@@ -9,7 +9,7 @@ Start on the title page: a run against ten armies of zombies, each of which one 
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round, apart from the luck of the shop. The same seed is the same run.
 - **At the top** are ten pips for the rounds, with a skull on the fifth and the tenth, and the lives beside them.
-- **Night Agent** takes the three best of the zombies he has met, after a lost fight too, but no boss. Who fights for him has a part of his strength (`might`).
+- **Every hero has his rule here too,** and none of them asks who the enemy was: Night Agent steals from other heroes, never from the zombies.
 - **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
 
 ## The zombies
@@ -48,7 +48,7 @@ Two have pictures of their own (`tools/pixel/rich/zombies_run.py`): the Lurker, 
 - **An army** has up to three columns, `front`, `middle` and `back`, each with four places from top to bottom, as the player's grid has. `"zombie 3"` is three Zombies on that place, `"zombie 3 2"` three of level 2 (+10% health and damage; level 3: +20%), `""` nobody. `name` is for us: the game never shows it, `tools/lab/zombies.py` does.
 - **Any unit of the game may stand among them:** `"rhino 2"` is two Rhinos, as strong as in the shop.
 - At most 120 units, or the crowds shrink and get stronger (`LIMIT`), and the number at the top would be wrong. `tests/zombies_check.gd` holds all of this.
-- **`houses`** says what a zombie is worth to Night Agent and to casters who pick a target: `tier`, how many one house has (`units`), how strong they are for him (`might`). What a player reads about them is in `data/rounds/texts.json`, with everybody else.
+- **`houses`** says what a zombie is worth to casters who pick a target: `tier`, how many one house has (`units`), what is left of their strength for a player who had them, which nobody has now (`might`). What a player reads about them is in `data/rounds/texts.json`, with everybody else.
 
 Every round asks another question, not only a bigger one, and its armies ask different ones. A giant on a place of its own can be told at a glance, four of them on one cannot.
 

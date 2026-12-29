@@ -153,21 +153,15 @@ func check_ends() -> void:
 	expect(r.over() and r.won() and not r.go_on() and r.stage() == R.WINS, "ten won ones end it well, and there is nobody after them")
 
 
-## Night Agent takes the best of whom he has met, and they fight for him: a boss never.
+## Night Agent's rule asks nothing of the enemy, so it is the same here.
 func check_loot() -> void:
 	var r := a_run("night_agent")
-	var town := Zombies.army(8, 0)
-	r.settle(1, town)
-	expect(r.gifts.size() == mini(r.who.steals, town.houses.size()) and r.gifts.all(func(g: Dictionary) -> bool: return R.is_zombie(g.kind) and g.price == 0), "he gets free zombies (%s)" % [r.gifts])
-	var kind: String = r.gifts[0].kind
-	expect(r.buy(r.shop.size(), 8) and r.town().houses[0].kind == kind, "and can place them")
-	var c := Clash.new()
-	c.open(r.town(), r.ahead(), 1)
-	expect(c.sides[0].units.size() == R.HOUSES[kind].units and is_equal_approx(c.sides[0].rank_power(c.sides[0].units[0]), R.HOUSES[kind].might), "as many as a house of them has, with a part of their strength")
-	for i: int in R.ZOMBIES.rounds[R.WINS - 1].size():
-		r = a_run("night_agent")
-		r.settle(-1, Zombies.army(R.WINS, i))
-		expect(r.gifts.all(func(g: Dictionary) -> bool: return not R.HOUSES[g.kind].get("boss", false)), "but no boss")
+	var twin := Rounds.new()
+	twin.start("night_agent", 5)
+	for i in R.WINS - 1:
+		r.settle(1, r.ahead())
+		twin.settle(1, {})
+		expect(r.gifts.size() == r.who.steals and r.gifts == twin.gifts and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0 and not R.is_zombie(g.kind)), "Night Agent steals here as he does in Versus, and never a zombie (%s)" % [r.gifts])
 
 
 ## No army is a player's town, and none of them is met in the other mode.

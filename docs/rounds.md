@@ -123,8 +123,8 @@ As in Super Auto Pets, a cheap unit can be built up over a run until one does no
 | Plants **grow** (`grows`) | each round they are kept: +10% health and damage, the Twinbud +15% | [six cheap ones](#the-plants-pack) |
 
 - **Buying a trainer, placing it and selling it again** gives its 20% for 2 copper. That is a way to spend copper, as food is there, and ends at the limits above.
-- **Copies are young:** what Night Agent takes, what the Copy Vine offers again, what a new level offers. **In a fight**, whoever stands in for a unit or comes from it (a mirage, a double, what gets up again, who hatches, a mothling, the Archers in a Battle Bus) has what that unit had; only the Thornblades of a Seed Gate have nothing.
-- **Only his own pack's:** a unit that Night Agent took from another pack neither eats, trains nor grows.
+- **Copies are young:** what Night Agent steals, what the Copy Vine offers again, what a new level offers. **In a fight**, whoever stands in for a unit or comes from it (a mirage, a double, what gets up again, who hatches, a mothling, the Archers in a Battle Bus) has what that unit had; only the Thornblades of a Seed Gate have nothing.
+- **Only his own pack's:** a unit that Night Agent stole from another pack neither eats, trains nor grows.
 - **The ladder of tiers is flatter for it:** in round 12 one fresh unit of tier 5 did on a plot what seven copies of tier 1 do, so nothing could be built up against it. Tiers 1 to 3 have 40, 20 and 5% more `might` since. What it comes to is in [balance/2026-12-29-growth.md](balance/2026-12-29-growth.md).
 
 ## Heroes
@@ -141,7 +141,7 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 | `free_rolls` | how many rerolls of a round cost nothing. They were free for as long as nothing was bought once: whoever can roll for ever finds whatever he wants, and there is nothing left to decide |
 | `line` | the damage a full row or column adds; whoever is in both has it twice |
 | `income` | copper a round brings him beyond `INCOME` |
-| `steals` | how many of the enemy's units he is offered after a fight for nothing, the best first: of the highest tier where they come from, of those the most merged, then as they stand |
+| `steals` | how many units he is offered after a fight for nothing, all of one kind: a random one out of the packs of the other factions, no scout, of any tier that is open to him (`_steal` in `sim/rounds.gd`). Three of a kind are a unit of level 2 at once. Whom he fought and how it went is no matter, so it is the same in every mode; before, he took copies of the enemy's three best, which made no sense where the enemy is no hero |
 | `digs` | how much more health and damage those behind the enemy have for every round of the run |
 | `level_price` | what the unit offered for a new level costs, the price of any unit for everybody else |
 | `brood` | when light units spawn a second time (`after`, seconds) and with what part of their health (`hp`). They count under the limit of 120, half of each house now and half later, and lie on their plots meanwhile, as the Stoker's shells do (`wave` in `husks`): nobody can hit them, and she has not lost while they are to come |
@@ -152,20 +152,18 @@ Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side
 
 ### Heroes and their packs
 
-Every hero has one pack, drawn up round his rule: `shop` in his entry of `commanders.json`, 25 to 28 units with four to six in each tier. It stands on one of the three [factions](#packs), whose trait goes with it, and most of its units are from there. A few are **guests** from the other two. What the plan of each is, and how strong he came out: [packs-plan.md](packs-plan.md#8-a-pack-for-every-hero).
+Every hero has the whole pack of his [faction](#packs), the same as every other hero of it; what sets them apart is their rule. For two days each had a list of some 26 units of his own, with guests from other factions ([packs-plan.md](packs-plan.md#8-a-pack-for-every-hero)); the owner took that back on 29 December 2026.
 
-- **Few enough to find:** with some 26 in place of 30 to 33 one sees each unit oftener and merges sooner. Four in a tier is the least, or a free unit of the next tier would be the same one again.
-- **A guest** has the tier and the `might` of his own pack and still eats or trains, but leaves behind what only his pack has (`GIMMICKS` in `sim/rounds_defs.gd`): no Blood Scent, no growth. The Brood Nest is in no pack and has its tier from the shared shop. What hatches from a Brood Egg is out of the hero's own list.
-- **Never without an answer:** `tests/rounds_heroes.gd` holds every pack to one scout, a healer, guns against flyers early and late, three answers each to many small ones, armored ones and long guns, somebody to build up and somebody to end with, and five units that the others of his faction have not.
-- **To change one** is to change the names in `shop`; nothing else has to be told, neither the lab nor Rust.
-- **The other way is still there:** `R.who(hero, pack)` with another pack than his own has all of that pack, and a town may say so. The game just never asks for it. Without `shop` in the entries all is as it was when any hero went with any pack.
+- **Nobody buys a unit of another faction.** Only Night Agent has some, whom he steals. The Brood Nest is in no faction, and so with nobody for now.
+- **Never without an answer:** `tests/rounds_heroes.gd` holds every pack to one scout, a healer (but Plants have none), guns against flyers early and late, three answers each to many small ones, armored ones and long guns, somebody to build up and somebody to end with.
+- **Any hero with any pack:** `R.who(hero, pack)` with another pack than his own has all of that, and a town may say so. The game just never asks for it.
 
 ### Picking a hero
 
 One page for every mode (`view/rounds_brief.gd`), after StarCraft II's co-op menu. Start on the title page opens it for a run against zombies (`zombies`), Versus for one against saved towns (`versus`, in `MODES` of `view/app.gd`); another mode opens it with `show_heroes(mode)`, and it hands mode and hero on to the run.
 
-- **All eight faces** are on the left, three in a row, with the last one played picked (`user://last.cfg`; whoever is not in the game any more is passed over). On the right is the picked one, big, over his name, one plain line of what he does and one of his faction with its sign: no box, no names for the rules, no sign on the faces. A click or the arrow keys pick; Start or Enter begins.
-- **His whole pack** is under that, tier by tier in the colours of the shop. Pointing at a unit, a tap or a long press tells who it is, how many come and what they are for.
+- **All eight faces** are on the left, three in a row, with the last one played picked (`user://last.cfg`; whoever is not in the game any more is passed over). On the right is the picked one, big, over his name, one plain line of what he does and the name of his pack with its sign (nothing about what a pack does: that is told of each unit): no box, no names for the rules, no sign on the faces. A click or the arrow keys pick; Start or Enter begins.
+- **His whole pack** is under that, tier by tier in the colours of the shop, in three rows, or four where they would be too small (`SMALL`). Forty units fit. Pointing at a unit, a tap or a long press tells who it is, how many come and what they are for.
 - **Again:** Restart in the menu and Play again at the end begin a new run with the same hero at once. Leave goes back to the page.
 - A town in `user://towns.json` has the `mode` of its run (`start` or `freeplay` in older ones). Nothing reads it: all of them can be met.
 
@@ -173,7 +171,7 @@ There were two modes, Freeplay with this page and Start, which offered three her
 
 ## Packs
 
-A pack is what a hero stands on: 30 to 33 houses, five to eight in a tier, in `data/rounds/packs.json`, each with its tier in this pack, and what only it has. **A hero shops from his own list over it** ([above](#heroes-and-their-packs)). `R.who(hero, pack)` is he as he plays, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him (`pool`, `stock`). The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
+A pack is what a hero stands on: 30 to 33 houses, five to eight in a tier, in `data/rounds/packs.json`, each with its tier in this pack, and what only it has. **A hero shops from all of it** ([above](#heroes-and-their-packs)). `R.who(hero, pack)` is he as he plays, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him (`pool`, `stock`). The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
 
 | Pack | Whose it is | What only it has |
 |---|---|---|
@@ -181,9 +179,9 @@ A pack is what a hero stands on: 30 to 33 houses, five to eight in a tier, in `d
 | Plants | Copy Vine, The Architect, Duplicator | [Growth](#what-a-house-gains-for-good) from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
 | Humans | Night Agent, Grease Monk, The Marshal | Builders, at most 12 guns and 6 other structures, the War Engine that ends them, the Battle Bus, oil |
 
-All goes by `pool` of the hero, kind -> tier: what is on offer, in the shop and for a new level, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
+All goes by `pool` of the hero, kind -> tier: what is on offer, in the shop and for a new level, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the other factions' packs (`R.loot`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
 
-What belongs to a pack is a key of its entry (`scent`), and which units it is for is said at their houses (`"scent": true`), so any unit can have it. `trait` is what the screen of a fight calls it; `rule` is the line about it on the page before a run, short and without a list of units, and `icon` its sign there.
+What belongs to a pack is a key of its entry (`scent`), and which units it is for is said at their houses (`"scent": true`), so any unit can have it. `trait` is what the box of a unit calls it, and `icon` the sign of the pack.
 
 ### Blood Scent
 
@@ -200,11 +198,11 @@ Who counts (`_count_lost`), so that nobody can make it out of nothing:
 | The Stoker's dead | gone while they are shells, back when they get up: the scent falls again |
 | What comes out of an egg | takes the egg's place in the army: ten wolves are ten units of it |
 
-**On the screen:** each of them turns redder with every step, a ring of blood lies under him and a drop beside his bars grows; at a new step all flare up at once. Under the army's bar are five drops that fill as units die, with what they give in numbers (`view/extras/scent.gd`, `_draw_losses` in `view/rounds_hud.gd`).
+**On the screen:** each of them turns redder with every step, a ring of blood lies under him and a drop beside his bars grows; at a new step all flare up at once. How much it is stands in the unit's own box, with how many are gone (`view/extras/scent.gd`). There is no counter for the army.
 
 ### Sleepers
 
-The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot while one builds, goes under as the fight begins, and comes up behind the enemy when half of the army is gone; every further one a tenth later. His face stands behind the five drops until he comes, broken earth lies over him, and before he comes the ground shakes and cracks for `RISE` seconds.
+The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot while one builds, goes under as the fight begins, and comes up behind the enemy when half of the army is gone; every further one a tenth later. His face stands under the army's bar until he comes, broken earth lies over him, and before he comes the ground shakes and cracks for `RISE` seconds.
 
 - **Asleep** he is in no list anybody looks for a unit in: he cannot be hit, aimed at, healed, led astray or seen, no aura reaches him, and nobody marches at his pace.
 - **He counts** as somebody who is left, with all his health, so a side with only sleepers has not lost, and by the clock he counts as any unit that is not hurt.
@@ -301,7 +299,7 @@ The Chemist throws it under three enemies or more (`oil`, once the Grease Monk's
 - **Twinbud** (`"turns": {"into": "bigbloom", "at": 45}`) sends out one Bigbloom from +45% on, after three rounds. The house is still a Twinbud: a new one can be put on it, and it goes on growing, to +300%.
 - **Root Smith** (`nurtures`): every copy of it tends one plant a round, charges too, which grows twice as much: the highest level first, then the most merged, then whoever has grown most. A plant that will be full grown by itself is left out.
 - **Who looks at growth in a fight:** Elder Bloom lifts only the kinds that grow (`"lifts": "grows"`), young or old, a Bigbloom too. Grave Bloom raises only those with +50% health or more (`RIPE`), each once, for energy (`revive` with `ripe`). Doubles, mirages and whoever is led astray have what the one they stand for has gained; what a Seed Gate brings has not.
-- **Beside other packs:** a copy that Night Agent takes is a young one, and does not grow with him unless he plays Plants. Whoever a Devourer has eaten is neither raised nor lives on by a Blight Lord's trick. Nobody shoots out of a bus that is under a Hush Moss's web. A gun that both a War Engine and somebody with `tend` drive on gets the larger of the two.
+- **Beside other packs:** a unit that Night Agent steals is a young one, and does not grow with him unless he plays Plants. Whoever a Devourer has eaten is neither raised nor lives on by a Blight Lord's trick. Nobody shoots out of a bus that is under a Hush Moss's web. A gun that both a War Engine and somebody with `tend` drive on gets the larger of the two.
 - **How it shows:** as with anybody who gains for good.
 - **A unit of the shared shop that is another in this pack** has that in `packs.json`: its `tier` and `might`; if its text is another too, that is in `texts.json` (`without`).
 

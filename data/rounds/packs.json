@@ -1,6 +1,6 @@
 {
 	"beasts": {"name": "Beasts", "icon": "icon_scent",
-		"trait": "Blood Scent", "rule": "Some beasts attack faster as your army dies, up to {scent.most%}.", "scent": {"rate": 0.2, "most": 1.0},
+		"trait": "Blood Scent", "scent": {"rate": 0.2, "most": 1.0},
 		"houses": {
 			"wolf": {"tier": 1, "scent": true},
 			"quillback": {"tier": 1, "scent": true},
@@ -34,7 +34,6 @@
 			"sporecap": {"tier": 5}
 		}},
 	"plants": {"name": "Plants", "icon": "icon_grows",
-		"trait": "Grows", "rule": "Some plants gain health and damage each round you keep them.",
 		"houses": {
 			"thornblade": {"tier": 1, "might": 0.9, "grows": 10},
 			"twinbud": {"tier": 1, "grows": 15, "most": 300, "turns": {"into": "bigbloom", "at": 45}},
@@ -70,7 +69,7 @@
 			"blight_lord": {"tier": 5}
 		}},
 	"humans": {"name": "Humans", "icon": "icon_build",
-		"trait": "Builders", "rule": "Builders set up guns, barricades and repair posts during the fight, up to {guns} guns at once.", "guns": 12, "walls": 6,
+		"guns": 12, "walls": 6,
 		"houses": {
 			"guard": {"tier": 1, "learns": 2, "most": 300},
 			"conscript": {"tier": 1},

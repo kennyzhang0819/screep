@@ -57,8 +57,7 @@ class Bench:
         self.houses, self.packs, self.who = (read("data/rounds/%s.json" % n) for n in ("houses", "packs", "commanders"))
         self.pool = {p: {k: int(e["tier"]) for k, e in d["houses"].items()} for p, d in self.packs.items()}
         self.home_of = {k: p for p, d in self.pool.items() for k in d}
-        # Whom everybody can buy: his own list, or all of the pack he plays.
-        self.shop = {w: {k: self.tier(k) for k in e["shop"]} if e.get("shop") else self.pool[e["pack"]] for w, e in self.who.items()}
+        self.shop = {w: self.pool[e["pack"]] for w, e in self.who.items()}  # whom everybody can buy
         self.heroes = False  # whether each is looked at with his own pack alone, or all with every pack
         self.sorts, self.likes = sorts(folder, self.houses), read("likes.json")
         text = open(os.path.join(folder, "sim", "rounds_defs.gd"), encoding="utf-8").read()
@@ -578,7 +577,7 @@ def own(folder, ruleless):
         json.dump({w: e.pop("like") for w, e in who.items() if "like" in e}, f)
     if ruleless:
         for w, e in list(who.items()):
-            who["%s@%s" % (NOBODY, w)] = {"name": "No rule", "bends": "", "face": "", "color": "ffffff", "trait": "", "rule": "", "pack": e["pack"], **({"shop": e["shop"]} if "shop" in e else {})}
+            who["%s@%s" % (NOBODY, w)] = {"name": "No rule", "bends": "", "face": "", "color": "ffffff", "trait": "", "rule": "", "pack": e["pack"]}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(who, f)
     return to
@@ -744,5 +743,5 @@ def mixed(folder):
     with open(os.path.join(to, "likes.json"), "w", encoding="utf-8") as f:
         json.dump({w: e.pop("like") for w, e in who.items() if "like" in e}, f)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"%s@%s" % (w, p): dict({k: v for k, v in e.items() if k != "shop" or p == e.get("pack")}, pack=p, name="%s, %s" % (e["name"], p)) for w, e in who.items() for p in packs}, f)
+        json.dump({"%s@%s" % (w, p): dict(e, pack=p, name="%s, %s" % (e["name"], p)) for w, e in who.items() for p in packs}, f)
     return to

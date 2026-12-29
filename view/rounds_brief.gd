@@ -25,11 +25,12 @@ const FACE := 134.0
 const GAP := 6.0
 const TOP := 74.0 # where the faces begin
 const BUST := 32.0 # art pixels: every face is drawn this big, so all have the same scale
-const UNDER := 188.0 # how high the part under the big one is: his name, what he does and what his pack does
+const UNDER := 162.0 # how high the part under the big one is: his name, what he does and the name of his pack
 const SAID := 20 # the size of those words
-const FACES := 46.0 # a unit of the pack at most; two rows of them, tier by tier
+const FACES := 46.0 # a unit of the pack at most
+const SMALL := 36.0 # and at least, before there is a row more
 const APART := 10.0 # from one tier to the next
-const SIGN := 28.0 # from the sign of a pack to the words about it
+const SIGN := 28.0 # from the sign of a pack to its name
 
 static var path := "user://last.cfg" # who was played last
 
@@ -196,7 +197,7 @@ func _draw_face(r: Rect2, id: String) -> void:
 	Ui.box(self, b, col.darkened(0.6 if on else 0.74).lerp(col, 0.18 * clampf(felt.x, 0.0, 1.0) + 0.5 * felt.z), 3, col.lightened(0.35) if on else col.darkened(0.1) if hot else Ui.INK, 0, 2)
 	_bust(who.face, Vector2(r.get_center().x, r.end.y - Ui.P - up), _fit(r.size.x - 6.0), on or hot, r.grow(-Ui.P))
 	if hot and not on:
-		_tip = [r, who.name, "%s\n%s" % [Words.fill(who.rule, who), PackArt.says(who)]]
+		_tip = [r, who.name, "%s\n%s" % [Words.fill(who.rule, who), R.PACKS[who.pack].name]]
 
 
 ## The most HUD units to an art pixel at which a bust fits into `room`, whole screen pixels.
@@ -205,11 +206,12 @@ func _fit(room: float) -> float:
 	return maxf(1.0, floorf(room * s / BUST)) / s
 
 
-## Himself, as big as there is room, over his name, a plain line of what he does, one of his pack, and who is in it: no box, no names for the rules.
+## Himself, as big as there is room, over his name, a plain line of what he does, the name of his pack, and who is in it: no box, no names for the rules.
 func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var col := Color(who.color)
 	var side := _unit_side(r.size.x, who)
-	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER - 2.0 * side - 12.0 - (28.0 if Ui.low and r.size.x < 600.0 else 0.0))) # a line more in a narrow one
+	var rows := _deep(r.size.x, who)
+	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER - rows * side - 12.0 - (28.0 if Ui.low and r.size.x < 600.0 else 0.0))) # a line more in a narrow one
 	Ui.stage(self, stage.grow_individual(0, Ui.bleed[1], Ui.bleed[2], 0), _hue, true)
 	# Whoever is picked comes in from the right, and his name after him.
 	var t := Motion.since("picked", who.name)
@@ -223,10 +225,10 @@ func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	Ui.shift(self, Ui.arriving(t, 2.0, 1.0, 90.0))
 	var y := _write(_lines(says(who), wide), at + Vector2(0, 36), Ui.TEXT)
 	PackArt.sign(self, who, Vector2(at.x, y + 8.0))
-	_write(_lines(PackArt.says(who), wide - SIGN), Vector2(at.x + SIGN, y + 8.0), col.lightened(0.45))
+	_write([R.PACKS[who.pack].name], Vector2(at.x + SIGN, y + 8.0), col.lightened(0.45))
 	Ui.pop(self)
 	Ui.shift(self, Ui.arriving(t, 3.0, 1.0, 90.0))
-	_draw_units(Vector2(at.x, r.end.y - 2.0 * side - (10.0 if Ui.low else 18.0)), side, who)
+	_draw_units(Vector2(at.x, r.end.y - rows * side - (10.0 if Ui.low else 18.0)), side, rows, who)
 	Ui.pop(self)
 
 
@@ -235,20 +237,29 @@ static func tiers_of(who: Dictionary) -> Array:
 	return range(1, R.TIERS + 1).map(func(t: int) -> Array: return who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == t))
 
 
-## How big each of them is in a part of the page so wide, whole screen pixels.
+## The rows a tier has in a part of the page so wide: one more where faces would be too small for a finger.
+func _deep(wide: float, who: Dictionary) -> int:
+	return 3 if _side_in(3, wide, who) >= SMALL else 4
+
+
+## How big each of a pack is there, whole screen pixels.
 func _unit_side(wide: float, who: Dictionary) -> float:
-	var across: int = tiers_of(who).reduce(func(sum: int, some: Array) -> int: return sum + ceili(some.size() / 2.0), 0)
+	return _side_in(_deep(wide, who), wide, who)
+
+
+func _side_in(rows: int, wide: float, who: Dictionary) -> float:
+	var across: int = tiers_of(who).reduce(func(sum: int, some: Array) -> int: return sum + ceili(some.size() / float(rows)), 0)
 	var s := Sprites.screen_scale(self)
-	return floorf(minf(FACES if not Ui.low else Ui.thick(), (wide - 48.0 - (R.TIERS - 1) * APART) / across) * s) / s
+	return floorf(minf(FACES, (wide - 48.0 - (R.TIERS - 1) * APART) / across) * s) / s
 
 
 ## Everybody in his pack, tier by tier, in the colours of the shop.
-func _draw_units(at: Vector2, side: float, who: Dictionary) -> void:
+func _draw_units(at: Vector2, side: float, rows: int, who: Dictionary) -> void:
 	var tiers := tiers_of(who)
 	var x := at.x
 	for t in tiers.size():
 		var col: Color = RoundsView.TIERS[t + 1]
-		var across := ceili(tiers[t].size() / 2.0)
+		var across := ceili(tiers[t].size() / float(rows))
 		for i: int in tiers[t].size():
 			_units.append([Rect2(x + i % across * side, at.y + i / across * side, side, side), tiers[t][i]])
 			var r: Rect2 = _units[-1][0].grow(-2.0)

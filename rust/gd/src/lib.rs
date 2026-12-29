@@ -667,7 +667,9 @@ impl RustClash {
         let Some(s) = self.side(seat) else { return PackedInt64Array::new() };
         let m = &self.mirrors[s.seat];
         // Who comes back from the other side in the very tick he was gone is new as well.
-        (0..s.shades.len()).filter(|&j| s.shades[j].exists && (m.shades.get(j).is_none_or(|l| l.is_none()) || m.leaving.contains(&j))).map(|j| s.foe_id(j)).collect()
+        // Who came and went within one tick is still among those it has seen in it (`bugs`).
+        let new = |j: usize| m.shades.get(j).is_none_or(|l| l.is_none());
+        (0..s.shades.len()).filter(|&j| if s.shades[j].exists { new(j) || m.leaving.contains(&j) } else { new(j) && s.bugs.contains(&j) }).map(|j| s.foe_id(j)).collect()
     }
 
     /// Writes how this side has the other's bodies, and what it has laid on them. Gives the ids of those that are gone.

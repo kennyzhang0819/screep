@@ -325,12 +325,10 @@ static func _together(t: SceneTree) -> void:
 	t.expect(seen.any(func(e: Dictionary) -> bool: return e.type == "boom" and e.kind == "gourd"), "a Gourd Roller's gourds go off in a round")
 
 
-## A stolen plant is as far grown as it was, in the shop, on the plot and in a fight, and grows no further.
+## A stolen plant is a young one, in the shop, on the plot and in a fight, and never grows.
 static func _stolen(t: SceneTree) -> void:
 	var r: Rounds = t.a_run("night_agent")
-	var theirs := _yard(t, "copyvine", [[3, "twinbud", 60]]).town()
-	r.settle(1, theirs)
-	t.expect(r.gifts.size() == 1 and r.gifts[0].kind == "twinbud" and not r.gifts[0].has("grown"), "a copy of a plant is a young one (%s)" % [r.gifts])
+	r.gifts = [{"kind": "twinbud", "price": 0}]
 	r.buy(R.SHOP, 6)
 	t.expect(r.houses[6].grown == 0 and r.houses[6].makes == "twinbud", "it stands there as if bought")
 	r.settle(1, t.a_town("beasts", []))
