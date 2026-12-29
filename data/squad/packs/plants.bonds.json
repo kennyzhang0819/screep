@@ -41,13 +41,16 @@
       "shop": 160,
       "hp": 95,
       "bark": 55,
-      "dmg": 22,
+      "dmg": 18,
       "rate": 1.0,
       "range": 0.4,
       "speed": 3.6,
       "r": 0.42,
       "role": "melee",
-      "weight": "light"
+      "weight": "light",
+      "passive": {
+        "venom": 1
+      }
     },
     "maneater": {
       "name": "Maneater",
@@ -56,13 +59,16 @@
       "hatch": true,
       "hp": 520,
       "bark": 300,
-      "dmg": 40,
+      "dmg": 34,
       "rate": 0.9,
       "range": 1.0,
       "speed": 2.6,
       "r": 1.0,
       "role": "melee",
       "weight": "heavy",
+      "passive": {
+        "venom": 4
+      },
       "ability": {
         "name": "devour",
         "aim": true,
@@ -112,9 +118,11 @@
       "role": "ranged",
       "weight": "light",
       "passive": {
-        "bond": {
-          "radius": 4.0,
-          "share": 0.5
+        "seeds": {
+          "radius": 6.0,
+          "reach": 2.5,
+          "n": 3,
+          "part": 0.5
         }
       }
     },
@@ -190,10 +198,13 @@
   },
   "words": {
     "traits": {
-      "bond": "Shares damage",
       "dew": "Shields others",
       "gleam": "Stronger with a shield",
-      "grove": "Restores shields"
+      "grove": "Restores shields",
+      "venom": "Poisons",
+      "bursts": "Uses up poison",
+      "reaps": "Faster for poison",
+      "seeds": "Spreads poison"
     },
     "abilities": {
       "tangle": {

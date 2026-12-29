@@ -63,6 +63,7 @@ impl Side {
             self.tick_wild(c, i, k);
             self.tick_fort(i, k, d);
             self.tick_bonds(i, k);
+            self.tick_venom(c, i, k);
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;
@@ -1017,6 +1018,9 @@ impl Side {
                 z.does = if a.spell == Spell::Storm { Does::Storm } else { Does::Fungus };
                 z.dps = a.dmg * power / a.time;
                 z.slow = a.slow;
+                if a.spell == Spell::Storm {
+                    z.venom = a.venom * power / a.time;
+                }
                 self.add_zone(z);
             }
             Spell::Stim => {
@@ -1032,6 +1036,7 @@ impl Side {
                         let more = a.heal * self.all[i].power;
                         let x = &mut self.all[v];
                         x.hp = minf(x.max_hp, x.hp + more);
+                        crate::venom::cure(x, more, self.r.VENOM_CURE);
                         x.mend_by = id;
                         x.mend_until = until;
                     }
@@ -1121,6 +1126,7 @@ impl Side {
                 z.to = at;
                 z.speed = a.speed;
                 z.dmg = a.dmg * power;
+                z.venom = a.venom * power;
                 z.t = pos.distance_to(at) / a.speed + 1.0;
                 z.low = a.low;
                 z.spell = true;
@@ -1374,12 +1380,14 @@ impl Side {
                     let dmg = hit(j, self);
                     self.hurt_by(c, j, dmg, 1.0, spell);
                     self.afflict(j, chill, stun);
+                    self.poison(c, j, s.venom);
                 }
                 tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
             } else if let Some(j) = target {
                 let dmg = hit(j, self);
                 self.hurt_by(c, j, dmg, 1.0, spell);
                 self.afflict(j, chill, stun);
+                self.poison(c, j, s.venom);
                 tell!(self, "hit", "kind" => Val::Kind(kind), "pos" => Val::At(to), "dir" => Val::Num((to - s.from).angle()));
             }
             if s.bounce > 0 {
@@ -1531,6 +1539,7 @@ impl Side {
                     for j in self.near(c, z.pos, z.radius) {
                         if wet.contains(&(j, n)) {
                             self.strike(c, j, z.dps * DT);
+                            self.poison(c, j, z.venom * DT);
                         }
                         if z.slow > 0.0 {
                             self.afflict(j, Some((z.slow, 0.5)), 0.0);
@@ -1676,6 +1685,7 @@ impl Side {
             let light = c.d.kinds[self.shades[j].kind].light;
             self.hurt_by(c, j, z.dmg * edge(z.edge.0, z.edge.1, light), 1.0, z.spell);
             self.afflict(j, None, z.stun);
+            self.poison(c, j, z.venom);
         }
         tell!(self, "boom", "pos" => Val::At(z.pos), "radius" => Val::Num(z.radius), "kind" => Val::Word(z.name.clone()));
     }
@@ -1724,5 +1734,5 @@ fn blasted(z: &Zone, all: &[Zone]) -> bool {
 
 /// A shot whose damage is all that matters where it lands.
 pub fn loose(kind: usize, pos: V2, to: V2, target: i64, by: i64, dmg: f64, flight: f64) -> Shot {
-    Shot { kind, edge: None, flies: Flies::Plain, lob: false, splash: 0.0, pos, from: pos, to, target, by, dmg, t: 0.0, flight, bounce: 0, hop: false, sham: false, been: vec![] }
+    Shot { kind, edge: None, flies: Flies::Plain, lob: false, splash: 0.0, pos, from: pos, to, target, by, dmg, t: 0.0, flight, bounce: 0, hop: false, sham: false, venom: 0.0, been: vec![] }
 }

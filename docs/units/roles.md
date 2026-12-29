@@ -86,7 +86,7 @@ In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.
 | Sapling, Oldwood | - | light, heavy | A small wall that is a great one after four rounds |
 | Snaptrap, Maneater | - | light, heavy | Bites, and once grown swallows enemies whole |
 | Dewcup | - | light | Shields whoever is being hit |
-| Bindweed | - | light | Has its neighbours share what they take |
+| Bindweed | - | light | Passes the poison of the dead on |
 | Sunbloom | - | light | Its neighbours hit harder |
 | Tangle Lily | - | light | Ties enemies so that a hit on one hurts them all |
 | Mother Tree | - | heavy | More shield for all, which grows back under fire |

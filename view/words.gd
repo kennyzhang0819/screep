@@ -7,12 +7,13 @@ const Auto := preload("res://sim/mission_auto.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Texts := preload("res://view/texts.gd")
+const Venom := preload("res://sim/kit_plants_venom.gd")
 
 ## The commander on screen, for his own words: `says` (kind -> sentence), `calls` (ability -> name).
 static var who := {}
 
 ## Rule numbers a text can name as `{game:...}`.
-static var GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "stealth": D.STEALTH, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "guns": R.PACKS.humans.guns, "far": R.FAR, "walls": R.PACKS.humans.walls, "feed": preload("res://sim/mission_knacks.gd").FEED}
+static var GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "stealth": D.STEALTH, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "guns": R.PACKS.humans.guns, "far": R.FAR, "venom": Venom.BITE, "marked": Venom.MARKED, "walls": R.PACKS.humans.walls, "feed": preload("res://sim/mission_knacks.gd").FEED}
 
 ## What players see each ability called; the ids in the data are only for the code.
 static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
@@ -110,7 +111,7 @@ static func num(x: float) -> String:
 
 ## What a unit's rank and house make of the numbers its sentence gives (Squad.rank_power); the card sets it.
 static var power := 1.0
-const POWERED := ["dmg", "dps", "heal", "soak", "light", "heavy"]
+const POWERED := ["dmg", "dps", "heal", "soak", "light", "heavy", "venom"]
 
 
 ## `text` with each `{path}` replaced by that number in `s`. In front of the path, `mode:`, `turret:`,

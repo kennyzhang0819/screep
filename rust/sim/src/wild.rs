@@ -48,10 +48,10 @@ impl Side {
                 }
             }
         }
-        for &(at, _) in ours.iter().chain(&c.other.dead) {
+        for &(at, ..) in ours.iter().chain(&c.other.dead) {
             self.feed_on(c, &eaters, at);
         }
-        for &(at, _) in ours.iter().filter(|x| x.1) {
+        for &(at, ..) in ours.iter().filter(|x| x.1) {
             self.breed(c, &breeders, at);
         }
         self.dead = ours;

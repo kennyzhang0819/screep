@@ -1,13 +1,11 @@
 extends RefCounted
-## Plants that work on others: who shares what its allies take (`bond`) or ties enemies together so that a hit on one hurts them all
-## (`tangle`), who shields them (`dew`), who hits harder behind a shield (`gleam`) and the tree that lets all shields grow back under fire
+## Plants that work on others: who ties enemies together so that a hit on one hurts them all (`tangle`), who shields them (`dew`), who hits harder behind a shield (`gleam`) and the tree that lets all shields grow back under fire
 ## (`grove`). Only fights of two sides know them (docs/units/kits.md).
 ## `sim` is the Squad; it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
-const TICKS := ["bond", "dew", "gleam", "grove"] # the pack, passives and abilities `tick` is for
+const TICKS := ["dew", "gleam", "grove"] # the pack, passives and abilities `tick` is for
 const DT := D.DT
-const LOOK := 6 # ticks between two looks at who stands near
 const SORE := 45 # ticks after a hit in which somebody is worth a shield
 
 
@@ -29,12 +27,6 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, _pow
 static func tick(sim: RefCounted, u: Dictionary, _s: Dictionary, p: Dictionary) -> void:
 	if u.hp <= 0.0 or not "rival" in sim:
 		return
-	if p.has("bond") and (sim.tick + u.id) % LOOK == 0:
-		for v: Dictionary in sim.units:
-			if v.hp > 0.0 and v.pos.distance_to(u.pos) <= p.bond.radius and (v.get("bond", -1) == u.id or v.get("bond_to", -1) < sim.tick):
-				v.bond = u.id
-				v.bond_to = sim.tick + LOOK
-				v.bond_part = float(p.bond.share)
 	if p.has("dew"):
 		_dew(sim, u, p.dew)
 	if p.has("gleam"):
@@ -71,17 +63,10 @@ static func spelled(_sim: RefCounted, _b: Dictionary, _s: Dictionary) -> bool:
 
 ## What is left of a bite on a unit, before its armor. What goes to others goes as a spell does, so nobody passes it on.
 static func soften(sim: RefCounted, u: Dictionary, dmg: float, _from: Dictionary) -> float:
-	var left := dmg
-	if u.get("bond_to", -1) >= sim.tick:
-		var others: Array = sim.units.filter(func(v: Dictionary) -> bool: return v.id != u.id and v.hp > 0.0 and v.get("bond", -1) == u.bond and v.bond_to >= sim.tick)
-		if not others.is_empty():
-			left -= dmg * u.bond_part
-			for v: Dictionary in others:
-				sim._hurt_squad(v, dmg * u.bond_part / others.size(), {}, true)
 	if u.get("knot_to", -1) >= sim.tick:
 		for v: Dictionary in sim.units.filter(func(v: Dictionary) -> bool: return v.id != u.id and v.hp > 0.0 and v.get("knot", -1) == u.knot and v.knot_to >= sim.tick):
 			sim._hurt_squad(v, dmg * u.knot_part, {}, true)
-	return left
+	return dmg
 
 
 ## A bug that has just died, before it is taken off the board.

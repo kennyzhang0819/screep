@@ -5,6 +5,7 @@ extends "res://sim/mission.gd"
 
 const R := preload("res://sim/rounds_defs.gd")
 const Wild := preload("res://sim/kit_beasts_wild.gd")
+const Venom := preload("res://sim/kit_plants_venom.gd")
 const BIT := 0.05 # of a house that somebody without one is at stake for
 const APART := 1.3 # how far units of one house stand apart, in radii
 const VEER_SEES := 5.0 # tiles ahead a walker looks for allies who stand in its way
@@ -26,7 +27,7 @@ var sheltered_at := -1 # the last tick somebody made the ground round our buildi
 var grove := 0.0 # the share of its shield everybody gets back a second, and
 var grove_at := -9 # the last tick somebody saw to that (kit_plants_bonds.gd)
 var _lusher := 0.0 # how much more shield all others of the army have for a tree in it
-var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army]
+var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army, how much poison was in him]
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
 var _honed := 0 # of damage
@@ -348,7 +349,10 @@ func _count_lost() -> void:
 func _reap() -> void:
 	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
 	super()
-	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires")])
+	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires"), u.get("venom", 0.0)])
+	for u: Dictionary in down:
+		if u.has("venom"):
+			u.venom = 0.0 # whoever gets up again is rid of it
 
 
 ## Whoever lays mines in a fight throws them `ahead` tiles short of the nearest on the ground within `reach`, in the middle and to either side.
@@ -386,6 +390,7 @@ func scented() -> float:
 func _passives() -> void:
 	super()
 	Wild.after(self, dead, rival.dead)
+	Venom.work(self)
 	if scent > 0:
 		for u: Dictionary in units:
 			if keen(u):
@@ -465,6 +470,22 @@ func evened(x: float) -> float:
 
 func _max_bark(u: Dictionary) -> float:
 	return R.even(super(u) * (1.0 + lush(u)) * (1.0 + (0.0 if D.stats(u.kind).get("passive", {}).has("grove") else _lusher)))
+
+
+func _poison(b: Dictionary, n: float) -> void:
+	Venom.add(self, b, n)
+
+
+func _envenom(b: Dictionary, u: Dictionary, s: Dictionary) -> void:
+	var p: Dictionary = s.get("passive", {})
+	if p.has("bursts"):
+		Venom.burst(self, b, p.bursts)
+	if p.has("venom"):
+		Venom.add(self, b, p.venom * rank_power(u))
+
+
+func _cured(u: Dictionary, healed: float) -> void:
+	Venom.cure(u, healed)
 
 
 func fed(u: Dictionary) -> float:

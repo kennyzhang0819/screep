@@ -49,7 +49,7 @@ static func _rats(t: SceneTree) -> void:
 	_put(rats[1], Vector2(20, 13.0 + p.radius + 1.0))
 	u.hp = 1.0
 	var plain: float = s.unit_stat(u, "dmg")
-	s.dead = [[Vector2(20, 14), true]]
+	s.dead = [[Vector2(20, 14), true, 0.0]]
 	c.sides[1].dead = []
 	Wild.after(s, s.dead, c.sides[1].dead)
 	t.expect(is_equal_approx(u.hp, 1.0 + u.max_hp * p.heal) and u.ate == 1 and is_equal_approx(s.unit_stat(u, "dmg"), plain * (1.0 + p.dmg)), "a rat eats: it heals and hits harder")

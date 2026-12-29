@@ -165,13 +165,13 @@
 			"says": "Rains poison on groups. Drains an enemy's energy to damage it.",
 			"tips": {
 				"backfire": "Removes all energy of an enemy: {dmg} damage per energy. {reach} range.",
-				"storm": "{dmg} damage over {time} s within {radius} tiles. {reach} range."
+				"storm": "{dmg} damage and {venom!} poison over {time} s within {radius} tiles. {reach} range. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
 		"glaive_fern": {
-			"says": "Ranged attacker. Stronger with allies near it. Extra damage vs light.",
+			"says": "Ranged attacker that poisons enemies. Extra damage vs light.",
 			"tips": {
-				"Ability": "+{passive.court.step%} damage for each ally within {passive.court.radius} tiles. Counts {passive.court.max} allies at most."
+				"Ability": "Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
 		"ironbark": {
@@ -274,15 +274,15 @@
 			}
 		},
 		"nightthorn": {
-			"says": "Stealth assassin with high damage.",
+			"says": "Stealth assassin that poisons enemies heavily.",
 			"tips": {
-				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. 1 attack every {rate/} s. Below {game:hop%} health: leaps {ability.range} tiles back."
+				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields. Below {game:hop%} health: leaps {ability.range} tiles back."
 			}
 		},
 		"burstpod": {
-			"says": "Launches a ball of light that explodes on groups of enemies.",
+			"says": "Launches a ball of spores that explodes on groups and poisons them.",
 			"tips": {
-				"Ability": "Launches a ball of light: {ability.dmg} damage within {ability.radius} tiles. {ability.reach} range."
+				"Ability": "Launches a ball of spores: {ability.dmg} damage and {ability.venom!} poison within {ability.radius} tiles. {ability.reach} range. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
 		"kite_bloom": {
@@ -564,22 +564,23 @@
 			}
 		},
 		"snaptrap": {
-			"says": "Melee fighter that can grow into a Maneater. Gets stronger each round.",
+			"says": "Melee fighter that poisons enemies. Can grow into a Maneater. Gets stronger each round.",
 			"tips": {
+				"Ability": "Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields.",
 				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
 			},
 			"without": {
-				"says": "Melee fighter that can grow into a Maneater."
+				"says": "Melee fighter that poisons enemies. Can grow into a Maneater."
 			}
 		},
 		"maneater": {
-			"says": "Tough melee fighter that eats enemies whole. Gets stronger each round.",
+			"says": "Tough melee fighter that eats enemies whole and poisons the rest. Gets stronger each round.",
 			"tips": {
-				"Ability": "Eats an enemy within {ability.reach} tiles and heals {ability.heal}, every {ability.cd} s. Armored enemies only below {ability.giant%} health.",
+				"Ability": "Eats an enemy within {ability.reach} tiles and heals {ability.heal}, every {ability.cd} s. Armored enemies only below {ability.giant%} health. Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields.",
 				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
 			},
 			"without": {
-				"says": "Tough melee fighter that eats enemies whole."
+				"says": "Tough melee fighter that eats enemies whole and poisons the rest."
 			}
 		},
 		"dewcup": {
@@ -589,9 +590,9 @@
 			}
 		},
 		"bindweed": {
-			"says": "Links allies near it: they share the damage they take.",
+			"says": "Ranged attacker. When a poisoned enemy dies near it, its poison passes to others.",
 			"tips": {
-				"Ability": "Allies within {passive.bond.radius} tiles share damage from attacks: {passive.bond.share%} of it is split among the others."
+				"Ability": "When a poisoned enemy dies within {passive.seeds.radius} tiles, {passive.seeds.n} enemies around it gain {passive.seeds.part%} of its poison each."
 			}
 		},
 		"sunbloom": {
@@ -601,9 +602,9 @@
 			}
 		},
 		"tangle_lily": {
-			"says": "Links groups of enemies: damage to one hurts them all.",
+			"says": "Links groups of enemies: damage and poison on one go to all.",
 			"tips": {
-				"Ability": "Links enemies within {ability.radius} tiles for {ability.time} s: each takes {ability.share%} of the damage from attacks on the others. {ability.reach} range."
+				"Ability": "Links enemies within {ability.radius} tiles for {ability.time} s: each takes {ability.share%} of the damage from attacks on the others, and of their poison. {ability.reach} range."
 			}
 		},
 		"grove_mother": {
@@ -637,9 +638,9 @@
 			}
 		},
 		"ember_poppy": {
-			"says": "Ranged attacker. Marks enemy units. Marked enemy units can be attacked from farther away.",
+			"says": "Ranged attacker. Marks enemy units. They can be attacked from farther away and take twice as much poison.",
 			"tips": {
-				"Ability": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies: +{passive.ember.more} range against it."
+				"Ability": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies: +{passive.ember.more} range against it. All poison added to it counts {game:marked} times."
 			}
 		},
 		"hush_moss": {
@@ -676,15 +677,15 @@
 			}
 		},
 		"nightshade": {
-			"says": "Stealth assassin that hits several enemies at once.",
+			"says": "Stealth assassin that hits several enemies at once. Its hits use up poison for high damage.",
 			"tips": {
-				"Ability": "Stealth: takes {game:stealth%} less damage from attacks when undetected. Splash {cleave} tiles. Leaps {ability.range} tiles."
+				"Ability": "Stealth: takes {game:stealth%} less damage from attacks when undetected. Splash {cleave} tiles. Each hit removes all poison: {passive.bursts} damage for each. Leaps {ability.range} tiles."
 			}
 		},
 		"blight_lord": {
-			"says": "Hits several enemies at once. Deals more damage with allies nearby. Sacrifices allies instead of dying.",
+			"says": "Hits several enemies at once. Attacks faster for each poisoned enemy. Sacrifices allies instead of dying.",
 			"tips": {
-				"Ability": "+{passive.court.step%} damage per ally within {passive.court.radius} tiles. Max {passive.court.max}. On death, sacrifices the nearest ally and revives at {passive.usurp.hp%} health. Max {passive.usurp.most} times."
+				"Ability": "+{passive.reaps.rate%} attack speed for each poisoned enemy. Counts {passive.reaps.max} at most. On death, sacrifices the nearest ally and revives at {passive.usurp.hp%} health. Max {passive.usurp.most} times."
 			}
 		},
 		"brood_hive": {

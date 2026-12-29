@@ -4,7 +4,7 @@ Every hero buys from the whole pack of his faction. A faction has three ways to 
 
 A build is 8 to 10 units in all tiers: a maker in tier 1 to make one want it, a multiplier by tier 3, a payoff in 4 or 5. Units in *slanted* serve two builds. The rest of the pack (range, air, armor, detection, healing) is there for every build.
 
-**The owner's own ideas** are poison, ranks and blood price. Poison is built first. The other six are proposals.
+**The owner's own ideas** are poison, ranks and blood price. **Poison is there** ([rounds.md](rounds.md#poison)); blood price is next, then ranks. The other six are proposals.
 
 ## Plants
 

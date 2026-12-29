@@ -20,15 +20,7 @@ impl Side {
         if self.all[i].hp <= 0.0 {
             return;
         }
-        let (tick, id, pos) = (self.tick, self.all[i].id, self.all[i].pos);
-        if let Some((radius, part)) = k.bond.filter(|_| (tick + id) % self.r.BOND_LOOK as i64 == 0) {
-            for &v in &self.units {
-                let v = &mut self.all[v];
-                if v.hp > 0.0 && v.pos.distance_to(pos) <= radius && (v.bond.by == id || v.bond.to < tick) {
-                    v.bond = Tie { by: id, to: tick + self.r.BOND_LOOK as i64, part };
-                }
-            }
-        }
+        let tick = self.tick;
         if let Some(p) = k.dew {
             self.dew(i, p);
         }
@@ -80,27 +72,17 @@ impl Side {
         }
     }
 
-    /// soften: what is left of a hit once others have their share of it.
-    pub fn shared(&mut self, d: &Data, i: usize, dmg: f64) -> f64 {
-        let mut left = dmg;
-        let tick = self.tick;
-        let (id, bond, knot) = (self.all[i].id, self.all[i].bond, self.all[i].knot);
-        let of = |s: &Side, tie: fn(&Body) -> Tie, by: i64| -> Vec<usize> { s.units.iter().copied().filter(|&v| s.all[v].id != id && s.all[v].hp > 0.0 && tie(&s.all[v]).by == by && tie(&s.all[v]).to >= tick).collect() };
-        if bond.to >= tick {
-            let others = of(self, |b| b.bond, bond.by);
-            if !others.is_empty() {
-                left -= dmg * bond.part;
-                let part = dmg * bond.part / others.len() as f64;
-                for v in others {
-                    self.hurt_own_by(d, v, part, 0.0, true, false);
-                }
-            }
+    /// soften: whoever is tied to one who is hit has a part of it.
+    pub fn shared(&mut self, d: &Data, i: usize, dmg: f64) {
+        let (tick, id, knot) = (self.tick, self.all[i].id, self.all[i].knot);
+        if knot.to < tick {
+            return;
         }
-        if knot.to >= tick {
-            for v in of(self, |b| b.knot, knot.by) {
+        for v in self.units.clone() {
+            let x = &self.all[v];
+            if x.id != id && x.hp > 0.0 && x.knot.by == knot.by && x.knot.to >= tick {
                 self.hurt_own_by(d, v, dmg * knot.part, 0.0, true, false);
             }
         }
-        left
     }
 }

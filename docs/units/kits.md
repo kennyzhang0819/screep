@@ -236,7 +236,7 @@ Since the Plants pack ([rounds.md](../rounds.md#the-plants-pack)) some of them a
 
 **The later Humans in rounds** ([rounds.md](../rounds.md#the-later-humans)): `building` and `shelter` (`sim/kit_humans_fort.gd`), `heals` with a weight and `repairs` (`_heal` in `sim/squad.gd`), and mines laid `ahead` (`mine_spot`).
 
-**The later Plants in rounds** ([rounds.md](../rounds.md#the-later-plants)): `bond`, `dew`, `gleam`, `grove` and the ability `tangle`, all in `sim/kit_plants_bonds.gd`. What others take of a hit is dealt in `soften` there. The Mother Tree is `grove_mother`: `mother_tree` is a base of the old match, and a unit of that name would get its size.
+**The later Plants in rounds** ([rounds.md](../rounds.md#the-later-plants)): `dew`, `gleam`, `grove` and the ability `tangle`, all in `sim/kit_plants_bonds.gd`, and poison (`venom`, `seeds`, `reaps`, `bursts`) in `sim/kit_plants_venom.gd`, which a side asks through `_poison`, `_envenom` and `_cured`. What others take of a hit is dealt in `soften` there. The Mother Tree is `grove_mother`: `mother_tree` is a base of the old match, and a unit of that name would get its size.
 
 **Humans in rounds** ([rounds.md](../rounds.md#builders)):
 

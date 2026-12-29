@@ -11,6 +11,7 @@ const Late := preload("res://tests/packs/late.gd")
 const Wild := preload("res://tests/packs/wild.gd")
 const Fort := preload("res://tests/packs/fort.gd")
 const Bonds := preload("res://tests/packs/bonds.gd")
+const Venom := preload("res://tests/packs/venom.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
 const Heroes := preload("res://tests/rounds_heroes.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -117,6 +118,7 @@ func _initialize() -> void:
 		Wild.run(self)
 		Fort.run(self)
 		Bonds.run(self)
+		Venom.run(self)
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:

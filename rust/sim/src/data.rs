@@ -259,6 +259,7 @@ pub struct Ability {
     pub young: Option<Brood>,
     pub hook: f64,
     pub grow: f64,
+    pub venom: f64,
     pub share: f64,
     pub most: f64,
     pub spent: bool, // it costs its caster his life
@@ -330,7 +331,10 @@ pub struct Kind {
     pub link: Option<(f64, f64, f64)>,  // radius, rate, max
     pub ember: Option<(f64, f64)>,      // radius, more
     pub court: Option<(f64, f64, f64)>, // radius, step, max
-    pub bond: Option<(f64, f64)>,       // radius, share
+    pub venom: Option<f64>,             // stacks of poison a hit gives
+    pub bursts: Option<f64>,            // health for each stack a blow takes at once
+    pub reaps: Option<(f64, f64)>,      // rate, max
+    pub seeds: Option<(f64, f64, f64, f64)>, // radius, reach, n, part
     pub dew: Option<(f64, f64, f64, f64)>, // radius, soak, time, every
     pub gleam: Option<f64>,             // how much harder it hits while it has a shield
     pub grove: Option<(f64, f64)>,      // more, back
@@ -770,6 +774,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         hook: a.num("hook", 0.0)?,
         grow: a.num("grow", 0.0)?,
         share: a.num("share", 0.0)?,
+        venom: a.num("venom", 0.0)?,
         most: a.num("most", 0.0)?,
         spent: a.flag("spent")?,
         young: match spell {
@@ -869,7 +874,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         link: None,
         ember: None,
         court: None,
-        bond: None,
+        venom: None,
+        bursts: None,
+        reaps: None,
+        seeds: None,
         dew: None,
         gleam: None,
         grove: None,
@@ -970,6 +978,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         };
         k.lock = pair("lock", "step", "max")?;
         k.chill = pair("chill", "slow", "time")?;
+        k.reaps = pair("reaps", "rate", "max")?;
         k.sight = pair("sight", "radius", "more")?;
         k.ramp = pair("ramp", "step", "max")?;
         k.rest_regen = pair("rest_regen", "hp", "after")?;
@@ -1138,8 +1147,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             k.court = Some((x.must("radius")?, x.must("step")?, x.must("max")?));
             x.done(&[])?;
         }
-        if let Some(mut x) = p.part("bond", "bond.")? {
-            k.bond = Some((x.must("radius")?, x.must("share")?));
+        k.venom = p.maybe("venom")?;
+        k.bursts = p.maybe("bursts")?;
+        if let Some(mut x) = p.part("seeds", "seeds.")? {
+            k.seeds = Some((x.must("radius")?, x.must("reach")?, x.must("n")?, x.must("part")?));
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("dew", "dew.")? {

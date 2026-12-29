@@ -37,6 +37,7 @@ enum Is {
     /// The same, for what goes back to what it was: this is written if something else was before.
     Back(bool),
     BackTo(i64),
+    Ebb, // and to 0.0
 }
 use Is::*;
 
@@ -47,7 +48,7 @@ impl Is {
             (I(a) | BackTo(a), I(b) | BackTo(b)) => a == b,
             (B(a) | Back(a), B(b) | Back(b)) => a == b,
             (P(a), P(b)) => a.x.to_bits() == b.x.to_bits() && a.y.to_bits() == b.y.to_bits(),
-            (Not, Not) => true,
+            (Not, Not) | (Ebb, Ebb) => true,
             _ => false,
         }
     }
@@ -57,6 +58,7 @@ impl Is {
             I(v) | BackTo(v) => v.to_variant(),
             B(v) | Back(v) => v.to_variant(),
             P(v) => vec(v).to_variant(),
+            Ebb => 0.0.to_variant(),
             Not => Variant::nil(),
         }
     }
@@ -183,11 +185,9 @@ const UNIT: Table<Body> = &[
     ("honed", |u| from_1(u.grown.dmg)),
     ("ember", |u| if u.ember >= -1 { I(u.ember) } else { Not }),
     ("fed", |u| from_0(u.fed)),
-    ("linked", |u| if u.quick.is_some() && u.risen == 0 { F(u.linked) } else { Not }),
+    ("linked", |u| if u.risen > 0 { Not } else if u.linked != 0.0 { F(u.linked) } else { Ebb }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
-    ("bond", |u| if u.bond.to >= 0 { I(u.bond.by) } else { Not }),
-    ("bond_to", |u| from_0(u.bond.to)),
-    ("bond_part", |u| if u.bond.to >= 0 { F(u.bond.part) } else { Not }),
+    ("venom", |u| if u.venom > 0.0 { F(u.venom) } else { Ebb }),
     ("knot", |u| if u.knot.to >= 0 { I(u.knot.by) } else { Not }),
     ("knot_to", |u| from_0(u.knot.to)),
     ("knot_part", |u| if u.knot.to >= 0 { F(u.knot.part) } else { Not }),
@@ -291,7 +291,7 @@ impl Linked {
         for (i, f) in of.iter().enumerate() {
             let now = f.1(x);
             let was = self.last[i];
-            if now.same(was) || matches!(now, Not) || matches!((now, was), (Back(_) | BackTo(_), Not)) {
+            if now.same(was) || matches!(now, Not) || matches!((now, was), (Back(_) | BackTo(_) | Ebb, Not)) {
                 continue;
             }
             if !fresh && (lazy[i] == Lazy::Rules || lazy[i] == Lazy::RunsOut && matches!((now, was), (F(a), F(b)) if a <= 0.0 && b <= 0.0)) {
@@ -482,6 +482,7 @@ impl RustClash {
                         sham: u.sham.is_some(),
                         keen: u.expires.is_none() && s.who.pack.keen.contains(&u.kind),
                         dozes: x.is_some_and(|x| x.dozes()),
+                        venom: u.venom,
                         grip: x.is_some_and(|x| x.stun > 0.0 || on(x.jam) || on(x.rend_t) || on(x.spotted) || on(x.doze) || on(x.stasis) || on(x.pin) || x.hush >= other.tick),
                         odd: kind.is_none() || s.who.dig_in.is_some(),
                         noted: u.firing || u.veil > 0.0 || u.holding >= 0 || u.ember >= 0 || u.court > 0 || u.sewn > 0 || u.fed_tick >= 0 || u.aligned.is_some() || u.seen.is_some() || u.sham.is_some() || u.drones.is_some() || !u.links.is_empty() || !u.cargo.is_empty(), // Kits.special
