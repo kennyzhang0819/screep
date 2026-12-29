@@ -8,6 +8,8 @@ const NativeClash := preload("res://native/clash.gd")
 const BIN := "res://native/bin/"
 const BUILT := BIN + "built.json" # what each is good for (tools/rust/build.py)
 const LIBRARIES := {"Windows": "screep.windows.x86_64.dll", "macOS": "screep.macos.dylib", "Linux": "screep.linux.x86_64.so"}
+const WEB := "screep.web.wasm" # in a browser it lies beside the page, which loads it before the game starts (tools/web/build.py)
+const WEB_NOTE := "res://native/web.gdextension"
 const SCRIPTS := "res://sim/"
 const PACKS := "res://data/squad/packs/"
 const PACKED := "res://native/scripts.json" # only in an exported game, where scripts are no texts: those that count (addons/native)
@@ -49,6 +51,8 @@ static func why_not() -> String:
 
 
 static func library() -> String:
+	if OS.has_feature("web"):
+		return BIN + WEB
 	return BIN + LIBRARIES.get(OS.get_name(), "") if OS.get_name() == "macOS" or Engine.get_architecture_name() == "x86_64" else ""
 
 
@@ -56,6 +60,11 @@ static func _load() -> String:
 	if ClassDB.class_exists("RustClash"):
 		return ""
 	var at := library()
+	if OS.has_feature("web"):
+		if _made().is_empty():
+			return "There is no library for this system."
+		GDExtensionManager.load_extension(WEB_NOTE)
+		return "" if ClassDB.class_exists("RustClash") else "The library does not load."
 	if at == "" or not FileAccess.file_exists(at):
 		return "There is no library for this system."
 	var name: String = _made().get("md5", "")

@@ -11,6 +11,8 @@ const RichFloor := preload("res://view/rich_floor.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 const RichFight := preload("res://view/title_fight.gd")
 const Motion := preload("res://view/motion.gd")
+const Hand := preload("res://view/hand.gd")
+const Web := preload("res://view/web.gd")
 
 signal chose(action: String) # "start", "freeplay" or "quit"
 
@@ -72,6 +74,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	Motion.frame(delta)
+	Hand.frame(delta)
 	_came = Motion.now - _since
 	_layout()
 	_fight(minf(delta, 0.1))
@@ -81,13 +84,14 @@ func _process(delta: float) -> void:
 
 ## Four screen pixels to an art pixel at 1280 by 720, and always a whole number of them.
 func _layout() -> void:
-	screen = get_viewport().get_visible_rect()
+	screen = Ui.safe(get_viewport().get_visible_rect())
+	var whole := get_viewport().get_visible_rect()
 	var stretch := get_viewport().get_final_transform().get_scale().x
 	Ui.fit(stretch)
 	_zoom = maxi(1, roundi(4.0 * stretch)) / (Pix.T * stretch)
-	_wide = screen.size.x / (_zoom * TILE)
+	_wide = whole.size.x / (_zoom * TILE)
 	_scene.scale = Vector2.ONE * _zoom
-	_scene.position = Ui.snap(Vector2(screen.position.x, _floor_y()) - _sway() * 1.6 - Vector2(_aside() * 0.5, 0))
+	_scene.position = Ui.snap(Vector2(whole.position.x, _floor_y()) - _sway() * 1.6 - Vector2(_aside() * 0.5, 0))
 	Pix.step = 1.0 / (_zoom * stretch)
 
 
@@ -98,12 +102,15 @@ func _floor_y() -> float:
 
 ## The two modes take the whole width, the others stand side by side. Their slanted ends are all on one line.
 func button_rect(i: int) -> Rect2:
-	var from := Vector2(screen.get_center().x - 140.0, _name_y() + 82)
+	var from := Vector2(screen.get_center().x - 140.0, _name_y() + (68 if Ui.low else 82))
 	var r := Rect2(from, Vector2(280, 64))
+	var high := Ui.thick() if Ui.low else 48.0
 	if i == 1:
-		r = Rect2(from + Vector2(0, 74), Vector2(280, 48))
+		r = Rect2(from + Vector2(0, 74), Vector2(280, high))
+	elif i == 2 and Web.on(): # there is no Quit beside it
+		r = Rect2(from + Vector2(0, 84 + high), Vector2(280, high))
 	elif i > 1:
-		r = Rect2(from + Vector2((i - 2) * 142.0, 132), Vector2(138, 48))
+		r = Rect2(from + Vector2((i - 2) * 142.0, 84 + high), Vector2(138, high))
 	r.position.x += roundf((from.y + 32.0 - r.get_center().y) * Ui.LEAN)
 	return r
 
@@ -126,10 +133,13 @@ const SWAYS := [7.0, 1.0]
 
 ## The middle of the name's capitals: name and buttons sit together above the room.
 func _name_y() -> float:
-	return maxf(62.0, (screen.position.y + _floor_y()) / 2.0 - 122.0)
+	return maxf(screen.position.y + (52.0 if Ui.low else 62.0), (screen.position.y + _floor_y()) / 2.0 - 122.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Hand.take(event):
+		_hover = Vector2.INF
+		return
 	if event is InputEventMouse:
 		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
 		_hover = at
@@ -139,6 +149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				chose.emit(action)
 		elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _under(at).begins_with("dial:"):
 			settings.act(_under(at))
+		if Hand.finger and not Hand.down:
+			_hover = Vector2.INF # a finger that is up is nowhere
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		settings.open = false
 
@@ -155,7 +167,7 @@ func _draw() -> void:
 	_hits.clear()
 	var beside := _sway() * 0.5 - Vector2(_aside(), 0)
 	_draw_name(Vector2(screen.get_center().x, _name_y()) + beside)
-	for i in ROWS_OF.size():
+	for i in ROWS_OF.size() - int(Web.on()):
 		var r := button_rect(i)
 		var row: Array = ROWS_OF[i]
 		var hot := r.has_point(_hover) and not settings.open
@@ -164,6 +176,8 @@ func _draw() -> void:
 		Ui.button(self, r, row[0], i == 0, hot, true, Ui.HEAD if i == 0 else Ui.BODY, row[2])
 		Ui.pop(self)
 		_hits.append([r, row[1]])
+	if Web.build() != "":
+		Ui.text(self, screen.position + Vector2(12, 14), Web.build(), Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	settings.draw(self, screen, _hover, _hits)
 
 

@@ -1,0 +1,78 @@
+# Builds the game for browsers and puts it on GitHub Pages (docs/web.md): main at the root, and on demand another branch beside it, under
+# preview/<branch>/, until the next build.
+name: Web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to try, beside main (empty for main alone)
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      SCREEP_CACHE: ${{ github.workspace }}/cache
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: main
+          persist-credentials: false
+      - if: inputs.branch != ''
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.branch }}
+          path: branch
+          persist-credentials: false
+      # Engine and template, the library that rust/ was built into, and the pictures: with these a build takes a minute.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            cache/tools/godot
+            cache/tools/*.zip
+            cache/library
+            cache/pictures
+          key: web-${{ hashFiles('*/tools/web/build.py', '*/rust/**/*.rs', '*/rust/**/*.toml', '*/rust/Cargo.lock') }}-${{ hashFiles('*/art/**/*.png') }}
+          restore-keys: |
+            web-${{ hashFiles('*/tools/web/build.py', '*/rust/**/*.rs', '*/rust/**/*.toml', '*/rust/Cargo.lock') }}-
+            web-
+      - run: pip install --break-system-packages pyoxipng==9.1.1
+      - run: python3 main/tools/web/build.py --out site
+      - if: inputs.branch != ''
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          [[ "$BRANCH" =~ ^[A-Za-z0-9_][A-Za-z0-9_/-]*$ ]] || { echo "This name cannot be a folder: $BRANCH"; exit 1; }
+          python3 branch/tools/web/build.py --out "site/preview/$BRANCH"
+          echo "The branch will be at preview/$BRANCH/" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

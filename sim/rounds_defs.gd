@@ -35,11 +35,11 @@ const LIMIT := 120 # units a town sends at most; past it houses send fewer and s
 
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
-const EDGE := 12.0 # tiles from our edge of the land to the first plots: near enough to the middle that whoever stands in front is met first
+const EDGE := 5.0 # tiles from our edge of the land to the first plots: room for those who dig, and near enough to the middle that whoever stands in front is met first
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 13.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
-const DUG := 10.0 # tiles from the enemy's edge where those who dig come up, behind his plots
+const DUG := 3.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
 const RISE := 1.4 # seconds the ground shakes before a sleeper comes up
 const PAST := 2.0 # tiles behind the last of the enemy where he does

@@ -260,6 +260,8 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 	v.hud.face(ui, u.kind, pic.grow(-Ui.P))
 	var left := left_of(u, edge)
 	var said := left.map(func(l: Array) -> String: return "%d/%d" % [l[0], l[1]])
+	if Ui.low: # what it has at most is among the numbers
+		said = range(left.size()).map(func(i: int) -> String: return said[i] if Ui.text_w(said[i]) <= TEXT_X - 14.0 else str(left[i][0]))
 	var big: float = Ui.TINY if said.any(func(t: String) -> bool: return Ui.text_w(t) > TEXT_X - 14.0) else Ui.BODY
 	for i in left.size():
 		Ui.text(ui, Vector2(pic.get_center().x, pic.end.y + 13 + i * 17), said[i], big, left[i][2])
@@ -277,17 +279,25 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 		if v._hot(r):
 			asked = [r, squares[i].name, squares[i].tip]
 	var x := squares.size() * (SQUARE + 6.0) + 6.0
-	_draw_numbers(Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)), numbers(u))
-	x = 0.0
+	# On a phone the numbers have the room under the squares, as they are bigger: the tags are beside the squares then, and the statuses beside the name.
+	var tag := Ui.BODY if Ui.low else Ui.TINY
+	var tags := Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)) if Ui.low else Rect2(at + Vector2(0, 87), Vector2(INF, 18))
+	_draw_numbers(Rect2(at + Vector2(0, 84), Vector2(room, 57)) if Ui.low else Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)), numbers(u))
+	var to := tags.position
 	for t: String in v.unit_tags(u):
-		var r := Rect2(at + Vector2(x, 87), Vector2(Ui.text_w(t, Ui.TINY) + 12, 18))
+		var r := Rect2(to, Vector2(Ui.text_w(t, tag) + 12, 20 if Ui.low else 18))
+		if r.end.x > tags.end.x and to.x > tags.position.x:
+			to = Vector2(tags.position.x, to.y + 22)
+			r.position = to
+		if r.end.x > tags.end.x or r.end.y > tags.end.y:
+			continue
 		Ui.slot(ui, r)
-		Ui.text(ui, r.get_center(), t, Ui.TINY, Ui.MUTED)
-		x += r.size.x + 4
+		Ui.text(ui, r.get_center(), t, tag, Ui.MUTED)
+		to.x += r.size.x + 4
 	chips.clear()
-	x = 0.0
+	x = Ui.text_w(v._name(u.kind)) + 12.0 + (Ui.text_w("×%d" % many) + 12.0 if many > 0 else 0.0) if Ui.low else 0.0
 	for c: Dictionary in statuses(u):
-		var r := Rect2(at + Vector2(x, 109), Vector2(28, 28))
+		var r := Rect2(at + Vector2(x, 5 if Ui.low else 109), Vector2(28, 28))
 		if x + r.size.x > room:
 			break
 		var col: Color = [Ui.BAD, Ui.FAINT, Ui.GOOD][int(c.good) + 1]
@@ -463,41 +473,47 @@ static func said_of(n: Dictionary) -> String:
 	return got[0] + (" " + Ui.marked(got[1], got[2] > 0) if got[2] != 0 else "") + n.get("tail", "")
 
 
-## Beside the squares: what it fights with, and what it holds out with. Where only one column has room, whatever has changed comes first.
+## What it fights with, and what it holds out with. Where there is too little room, only whatever has changed and comes first; on a phone
+## health goes, which is under the picture.
 func _draw_numbers(r: Rect2, all: Dictionary) -> void:
 	var here := func(keys: Array) -> Array: return keys.filter(func(k: String) -> bool: return all.has(k))
 	var columns: Array = [here.call(["dmg", "rate", "range"]), here.call(["hp", "armor", "speed"])].filter(func(keys: Array) -> bool: return not keys.is_empty())
-	var wide := columns.map(func(keys: Array) -> float: return _wide_of(keys, all))
-	if wide.reduce(func(sum: float, w: float) -> float: return sum + w + GAP, -GAP) > r.size.x:
+	var big_as := Ui.BODY if Ui.low else Ui.TINY
+	var wide := columns.map(func(keys: Array) -> float: return _wide_of(keys, all, big_as))
+	var fits := func() -> bool: return wide.reduce(func(sum: float, w: float) -> float: return sum + w + GAP, -GAP) <= r.size.x
+	if Ui.low and not fits.call():
+		columns[-1].erase("hp")
+		wide[-1] = _wide_of(columns[-1], all, big_as)
+	if not fits.call():
 		var order: Array = here.call(["dmg", "armor", "speed", "rate", "hp", "range"])
 		var other := order.filter(func(k: String) -> bool: return parts_of(all[k])[2] != 0)
 		columns = [(other + order.filter(func(k: String) -> bool: return not k in other)).slice(0, 3)]
-		wide = [_wide_of(columns[0], all)]
+		wide = [_wide_of(columns[0], all, big_as)]
 		if wide[0] > r.size.x:
 			return # the squares tell it too
 	var x := r.position.x
 	for i in columns.size():
-		var first := _label_w(columns[i], all)
+		var first := _label_w(columns[i], all, big_as)
 		for k in columns[i].size():
 			var n: Dictionary = all[columns[i][k]]
 			var got := parts_of(n)
-			var at := Vector2(x, r.position.y + 5.0 + k * 16.0)
+			var at := Vector2(x, r.position.y + (10.0 + k * 19.0 if Ui.low else 5.0 + k * 16.0))
 			var tail: String = n.tail.trim_suffix(" drones")
-			Ui.text(v.ui, at, SHORT.get(columns[i][k], n.name), Ui.TINY, Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-			Ui.text(v.ui, at + Vector2(first, 0), got[0] + tail, Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+			Ui.text(v.ui, at, SHORT.get(columns[i][k], n.name), big_as, Ui.MUTED if Ui.low else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+			Ui.text(v.ui, at + Vector2(first, 0), got[0] + tail, big_as, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 			if got[2] != 0:
-				Ui.text(v.ui, at + Vector2(first + Ui.text_w(got[0] + tail, Ui.TINY) + 6.0, 0), got[1], Ui.TINY, Ui.UP if got[2] > 0 else Ui.DOWN, HORIZONTAL_ALIGNMENT_LEFT)
+				Ui.text(v.ui, at + Vector2(first + Ui.text_w(got[0] + tail, big_as) + 6.0, 0), got[1], big_as, Ui.UP if got[2] > 0 else Ui.DOWN, HORIZONTAL_ALIGNMENT_LEFT)
 		x += wide[i] + GAP
 
 
-func _label_w(keys: Array, all: Dictionary) -> float:
-	return keys.reduce(func(most: float, k: String) -> float: return maxf(most, Ui.text_w(SHORT.get(k, all[k].name), Ui.TINY) + 6.0), 0.0)
+func _label_w(keys: Array, all: Dictionary, big_as: float) -> float:
+	return keys.reduce(func(most: float, k: String) -> float: return maxf(most, Ui.text_w(SHORT.get(k, all[k].name), big_as) + 6.0), 0.0)
 
 
-func _wide_of(keys: Array, all: Dictionary) -> float:
-	return _label_w(keys, all) + keys.reduce(func(most: float, k: String) -> float:
+func _wide_of(keys: Array, all: Dictionary, big_as: float) -> float:
+	return _label_w(keys, all, big_as) + keys.reduce(func(most: float, k: String) -> float:
 		var got := parts_of(all[k])
-		return maxf(most, Ui.text_w(got[0] + all[k].tail.trim_suffix(" drones"), Ui.TINY) + (6.0 + Ui.text_w(got[1], Ui.TINY) if got[2] != 0 else 0.0)), 0.0)
+		return maxf(most, Ui.text_w(got[0] + all[k].tail.trim_suffix(" drones"), big_as) + (6.0 + Ui.text_w(got[1], big_as) if got[2] != 0 else 0.0)), 0.0)
 
 
 ## Who gives what stands in brackets, unless it is a status that says so itself.

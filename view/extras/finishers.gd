@@ -30,7 +30,17 @@ func tick(_dt: float) -> void:
 			_who[u.id] = u
 
 
+static var _may := {} # kind -> whether it could give anything in either form
+
+
 func _gives(u: Dictionary) -> Dictionary:
+	if not u.has("form"):
+		var may: Variant = _may.get(u.kind)
+		if may == null:
+			may = [D.stats(u.kind), D.stats(u.kind, true)].any(func(s: Dictionary) -> bool: return s.get("passive", {}).has("battery") or s.get("passive", {}).get("aura", {}).has("for"))
+			_may[u.kind] = may
+		if not may:
+			return {}
 	var p: Dictionary = v.sim.ustats(u).get("passive", {})
 	if p.has("battery") and u.hp > 0.0: # it is for guns, not for units
 		return {"for": "guns"}

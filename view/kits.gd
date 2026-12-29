@@ -151,6 +151,8 @@ func marks() -> bool:
 func tint(u: Dictionary) -> Color:
 	var out := Color.WHITE
 	for x: RefCounted in _tinters:
+		if not x.tints(u):
+			continue
 		out *= x.tint(u)
 	return out
 
@@ -430,7 +432,8 @@ func tick(dt: float) -> void:
 	var seen := {}
 	for u: Dictionary in v.sim.units:
 		seen[u.id] = true
-		_unit_tick(u, dt, room)
+		if _stirs(u.kind) or u.veil > 0.0 or u.has("form") or u.has("shade") or u.has("aligned") or u.get("holding", -1) >= 0 or _flung.has(u.id): # most units have nothing of this to show
+			_unit_tick(u, dt, room)
 	for d: Dictionary in [_moded, _high]:
 		for id: int in d.keys():
 			if not seen.has(id):
@@ -445,6 +448,18 @@ func tick(dt: float) -> void:
 			v.atk.dust(p, RAY_STARS.get(tone, tone), 3, 110.0, {"life": 0.5, "lift": -60.0, "wide": 5.0})
 			if randf() < 0.5:
 				v.atk._part("curl", p, Vector2(randf_range(-20, 20), -50), 0.35, {"drag": 1.0, "g": -20.0, "rot": Rich.fx_row("curl", "fire") * 3 + randi() % 3})
+
+
+static var _stirring := {} # kind -> whether _unit_tick has anything to do for it by itself
+
+
+static func _stirs(kind: String) -> bool:
+	var got: Variant = _stirring.get(kind)
+	if got == null:
+		var s := D.stats(kind)
+		got = s.has("mode") or s.role == "beam" or s.get("passive", {}).has("warp")
+		_stirring[kind] = got
+	return got
 
 
 func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
@@ -469,7 +484,6 @@ func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
 	if not sh.is_empty() and sh.get("t", 1.0) > 0.0:
 		if randf() < 24.0 * dt * room:
 			v.atk.dust(v.px(sh.pos) + Vector2(randf_range(-6, 6), randf_range(-4, 18)), "purple", 1, 20.0, {"life": 0.5, "lift": -20.0})
-	# Most units have nothing of this to show.
 	if room <= 0.0 or not (_flung.has(u.id) or u.veil > 0.0 or u.get("aligned", 0.0) > 0.0 or s.role == "beam" or s.get("passive", {}).has("warp") or u.get("holding", -1) >= 0):
 		return
 	var c: Vector2 = v.px(v._unit_drawn(u))
@@ -518,6 +532,19 @@ func _changed(u: Dictionary, name: String) -> void:
 				v.fx.ring(at, FIELD, 10.0, _radius(v.sim.ustats(u).get("passive", {}).get("warp", {}), 2.0) * TILE, 0.45, 3.0)
 		"watch":
 			v.atk.star(v.px(v._unit_drawn(u)), "leaf", true)
+
+
+static var _floored := {} # kind -> whether anything of its is ever drawn on the floor by draw_floor
+
+
+static func _has_floor(kind: String) -> bool:
+	var got: Variant = _floored.get(kind)
+	if got == null:
+		var p: Dictionary = D.stats(kind).get("passive", {})
+		var q: Dictionary = D.stats(kind, true).get("passive", {})
+		got = D.stats(kind).has("mode") or ["sight", "canopy", "warp"].any(func(k: String) -> bool: return p.has(k) or q.has(k))
+		_floored[kind] = got
+	return got
 
 
 static func u_circle(u: Dictionary) -> Dictionary:
@@ -573,6 +600,8 @@ func draw_floor(ci: CanvasItem) -> void:
 	for x: RefCounted in extras:
 		x.draw_floor(ci)
 	for u: Dictionary in v.sim.units:
+		if not u.has("form") and not u.has("shade") and not _has_floor(u.kind):
+			continue
 		var s: Dictionary = v.sim.ustats(u)
 		var p: Dictionary = s.get("passive", {})
 		var picked: bool = u.id in v.selected
@@ -788,8 +817,9 @@ func draw_over(ci: CanvasItem) -> void:
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "hook":
 			_flying(ci, z)
+	var amplified: bool = v.sim.crystal.has_area()
 	for u: Dictionary in v.sim.units:
-		if v.sim.amplified(u):
+		if amplified and v.sim.amplified(u):
 			var over: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, v._unit_dims(u).y * 0.5 + 12 * T)
 			if Rich.has_fx("amp_mark"):
 				Rich.fx(ci, "amp_mark", 0, posmod(int(_time * 8.0) + int(u.id), 6), over, v.fx.base)

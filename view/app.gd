@@ -13,6 +13,9 @@ const Settings := preload("res://view/settings.gd")
 const Native := preload("res://native/native.gd")
 const Motion := preload("res://view/motion.gd")
 const Swap := preload("res://view/swap.gd")
+const Fit := preload("res://view/fit.gd")
+const Web := preload("res://view/web.gd")
+const Perf := preload("res://view/perf.gd")
 
 var screen: Node # the current screen's root
 var current := "" # title, rounds_start, rounds_brief or rounds
@@ -24,13 +27,31 @@ var _away := false # another window has the focus
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Ui.BG)
+	Fit.apply(get_window())
 	# The rich style, unless `-- style=old`; F10 flips it in play.
 	Rich.enable(not "style=old" in OS.get_cmdline_user_args())
 	Settings.load_file()
 	Settings.apply_all()
 	Native.why_not() # now, while the files are those the scripts came from
 	_add_overlays()
-	show_title()
+	if Web.on():
+		_turned()
+		get_viewport().size_changed.connect(_turned)
+	if Perf.asked().has("prints"):
+		Perf.prints(int(Perf.asked().prints))
+	if Perf.asked().has("perf"):
+		_swap(Perf.new(), "perf")
+	else:
+		show_title()
+	if Web.on():
+		await RenderingServer.frame_post_draw
+		Web.ready()
+
+
+## A phone that is turned tells of its notch a little later than of its size.
+func _turned() -> void:
+	Web.look()
+	get_tree().create_timer(0.6).timeout.connect(Web.look)
 
 
 ## The frame counter and the brightness, above every screen.
@@ -58,6 +79,7 @@ void fragment() { COLOR = vec4(pow(texture(seen, SCREEN_UV).rgb, vec3(1.0 / gamm
 
 
 func _process(delta: float) -> void:
+	Fit.apply(get_window())
 	Motion.frame(delta)
 	_fps.visible = Settings.on("show_fps")
 	_fps.queue_redraw()

@@ -1,7 +1,7 @@
 """The arenas of a round: pictures of one and the same ground. The three clearings in a wood (WOODS) are painted here;
 arena_strand.py and arena_desert.py paint the others on ground with heights (relief.py).
-Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png, what goes on beyond it for ever, arena_<name>_far.png,
-and data/missions/maps/arena.json)
+Run: python3 -I tools/maps/arenas.py [name...] (writes art/rich/maps/arena_<name>.png, what stands on it and may sway,
+arena_<name>_things.png and .json, and data/missions/maps/arena.json)
 
 Only the looks differ. Floors stay dark and pale of colour so that units stand out; what is bright is round them. See docs/missions/maps.md. Distances are in tiles or in art pixels, 16 to a tile.
 """
@@ -15,12 +15,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FX = os.path.join(ROOT, "art", "rich", "fx")
 N = 16
-W, H = 56, 27  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
-FRONT = 24  # tiles from either end to the front of that side's plots, where its line is: EDGE + COLS * PLOT in sim/rounds_defs.gd
+W, H = 42, 27  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
 PAD = 16  # and of surroundings on every side
-# What is far from the land repeats, picture and all beyond it alike, so that one goes over into the other.
 GAP = (47, 25)  # art pixels from one tree of a wood to the next
-TREES = (24, 32)  # trees after which a wood repeats, an even number of rows; GAP times TREES is the size of every tile, as in relief.py
+WOOD = 235  # art pixels from the land where the last tree stands; the fog is shut before that (SHUT in view/ambience.gd)
+SPARE = 4  # art pixels free on both sides of a thing on its sheet: as far as one sways
 SHADE = 0.3  # how much light the trees get there
 
 
@@ -41,18 +40,18 @@ THEMES = {
     "desert": dict(void="14100c"),
 }
 
-# The clearings in a wood. `rim` creeps in over the earth from the edges; `heart` is what lies in the middle and `mark`
-# what the lines are made of, both flat enough to walk on. The rest are the colours of the brushes below.
+# The clearings in a wood. `rim` creeps in over the earth from the edges; `heart` is what lies in the middle,
+# flat enough to walk on. The rest are the colours of the brushes below.
 WOODS = {
     "grove": dict(earth="362f24 443c2d 3d3629", rim="22301d 293a22 304528 3a5230", seam="2f3020",
                   bush="17321f 245030 367040 569250 86b866", shade="0a120b", moss="3f5c33", stone="14130f 37382f 55574a 77796a 9a9c8a", berry="c8503a",
-                  litter="blades", flowers="e8dca0 d98aa8 b9a0e0 e07a5a", heart="stones", mark="toadstool", tree="oak", crown=("13291a 1f4427 2f6036 4a8446 74ab58",), bark="17110c 33261a 4b3826 654d34 83684a"),
+                  litter="blades", sway=2.2, flowers="e8dca0 d98aa8 b9a0e0 e07a5a", heart="stones", tree="oak", crown=("13291a 1f4427 2f6036 4a8446 74ab58",), bark="17110c 33261a 4b3826 654d34 83684a"),
     "snow": dict(earth="2f343d 3b414c 353b45", rim="4a5868 556577 617386 74879a", seam="3d4754",
                  bush="1b2f3a 2c4a52 5b7a8a 9db6c6 dce9f2", shade="0a1018", moss="b9cbd8", stone="11151c 333b47 525d6b 8a9aa9 dfeaf2", berry="b8383a",
-                 litter="drifts", flowers="", heart="pond", mark="crystal", tree="fir", crown=("0c1a20 17323b 23494f 33656a", "5f7589 8ea6b8 c3d4df"), bark="100c0a 2a2019 3d2f25 54422f 6b5540"),
+                 litter="drifts", sway=1.8, flowers="", heart="pond", tree="fir", crown=("0c1a20 17323b 23494f 33656a", "5f7589 8ea6b8 c3d4df"), bark="100c0a 2a2019 3d2f25 54422f 6b5540"),
     "autumn": dict(earth="33291f 41352a 3a2f25", rim="4a2f1a 57371c 653f1e 7a4c22", seam="3c2a1c",
                    bush="3d1f12 6b3114 9a4d1a c4782a e8ac4a", shade="140b07", moss="9a5a24", stone="14110f 3a352f 58524a 787066 9c9486", berry="8c2230",
-                   litter="fallen", flowers="", heart="stump", mark="pumpkin", tree="birch", crown=("4a2010 7d3a14 b0621c d8932e f3c45a", "4a2010 7d3a14 b0621c d8932e f3c45a", "3d160e 6e2414 a03a1c c85a2a e88a48"), bark="2a2420 8f867a b9b0a2 d8d0c0 ece6d8"),
+                   litter="fallen", sway=2.4, flowers="", heart="stump", tree="birch", crown=("4a2010 7d3a14 b0621c d8932e f3c45a", "4a2010 7d3a14 b0621c d8932e f3c45a", "3d160e 6e2414 a03a1c c85a2a e88a48"), bark="2a2420 8f867a b9b0a2 d8d0c0 ece6d8"),
 }
 
 
@@ -65,13 +64,14 @@ class Arena:
         self.yy, self.xx = np.mgrid[0:self.h, 0:self.w]
         self.x0, self.x1 = (PAD + 1) * N, (PAD + W - 1) * N  # the floor
         self.y0, self.y1 = (PAD + 1) * N, (PAD + H - 1) * N
-        self.front = (PAD + FRONT) * N  # where the line of the left side is
         self.cx, self.cy = self.w // 2, (self.y0 + self.y1) // 2
         self.floor = (self.xx >= self.x0) & (self.xx < self.x1) & (self.yy >= self.y0) & (self.yy < self.y1)
         self.void = rgb(t["void"])
         self.wood = WOODS.get(name)
         self.img = np.zeros((self.h, self.w, 3)) + self.void
         self.wild = np.random.default_rng(self.rng.bit_generator.seed_seq.entropy + 1000)  # for what repeats
+        self.solid = False  # nothing is seen through what is cut out
+        self.things = []  # foot, x, card, light, sway
         self.keep = np.zeros((0, 3))  # colours of small things, which the picture's 256 must have
         self.sheets = {}
         self.info = json.load(open(os.path.join(FX, "icons.json")))
@@ -116,6 +116,7 @@ class Arena:
         part[:] = part * (1 - a) + p[:part.shape[0], :part.shape[1], :3] * a
 
     def rect(self, x, y, w, h, col, a=1.0):
+        a = 1.0 if self.solid else a
         part = self.img[max(0, y):max(0, y + h), max(0, x):max(0, x + w)]
         part[:] = part * (1 - a) + np.asarray(col) * a
 
@@ -132,6 +133,7 @@ class Arena:
         m = (self.xx[part] - x) ** 2 + (self.yy[part] - y) ** 2 <= r * r
         if on is not None:
             m &= on[part]
+        a = 1.0 if self.solid else a
         self.img[part][m] = self.img[part][m] * (1 - a) + np.asarray(col) * a
 
     def leaves(self, x, y, r, cols, dark):
@@ -161,19 +163,9 @@ class Arena:
         # The ground runs on under the wood and is lost in its shade.
         out = np.hypot(np.maximum(0, np.maximum(self.x0 - self.xx, self.xx - self.x1)), np.maximum(0, np.maximum(self.y0 - self.yy, self.yy - self.y1)))
         lit = np.where(self.floor, 1.0, np.clip(1.0 - out / 130.0, 0.24, 1.0))[..., None]
-        b = ndi.gaussian_filter(self.wild.standard_normal((TREES[1] * GAP[1], TREES[0] * GAP[0])), 4, mode="wrap")
-        b = np.tile(b / b.std(), (2, 2))[:self.h, :self.w]
-        grass = np.select([(b < -0.7)[..., None], (b < 0.6)[..., None], (b < 1.5)[..., None]], over[:3], over[3])
-        self.far = self.void + (grass - self.void) * lit.min()
-        self.img[:] = np.where((out > 110)[..., None], self.far, self.void + (col - self.void) * lit)
+        self.img[:] = self.void + (col - self.void) * lit
         getattr(self, k["litter"])(green)
         getattr(self, k["heart"])()
-        # The line nobody sets up beyond, for each side.
-        for x in self.both(self.front):
-            for y in range(self.y0 + 14, self.y1 - 6, 14):
-                px = x + int(self.rng.integers(-2, 3))
-                if math.hypot(px - self.cx, y - self.cy) >= 62:  # what is in the middle is there
-                    getattr(self, k["mark"])(px, y)
 
     def blades(self, green):
         """Grass, pebbles, fallen leaves and flowers."""
@@ -285,28 +277,6 @@ class Arena:
             self.rect(x, y, 2, 1, ramp("8a4a1c a8621f c4782a 7a2f1c")[i % 4])
             self.rect(x + i % 2, y - 1, 1, 1, ramp("8a4a1c a8621f c4782a 7a2f1c")[i % 4])
 
-    def toadstool(self, x, y):
-        self.rect(x - 1, y, 2, 3, rgb("b9b08c"))
-        self.rect(x - 3, y - 2, 6, 2, rgb("8a3b2a"))
-        self.rect(x - 2, y - 3, 4, 1, rgb("b2553a"))
-        self.rect(x - 1, y - 2, 1, 1, rgb("e8dcc0"))
-
-    def crystal(self, x, y):
-        """A splinter of ice standing in the snow."""
-        self.rect(x - 3, y + 2, 7, 1, rgb("141a22"), 0.6)
-        for q, (wide, col) in enumerate(((1, "e6f6ff"), (1, "bfe4f5"), (2, "8cc6e0"), (3, "5fa0c4"), (3, "4681a8"), (2, "35648a"))):
-            self.rect(x - wide // 2, y - 4 + q, wide, 1, rgb(col))
-        self.rect(x + 2, y, 1, 2, rgb("8cc6e0"))
-
-    def pumpkin(self, x, y):
-        self.rect(x - 3, y + 2, 7, 1, rgb("17100b"), 0.6)
-        self.rect(x - 3, y - 1, 7, 3, rgb("a8501a"))
-        self.rect(x - 2, y - 2, 5, 1, rgb("d0752a"))
-        self.rect(x - 2, y - 1, 1, 2, rgb("e09040"))
-        self.rect(x, y - 1, 1, 3, rgb("7a3512"))
-        self.rect(x + 2, y - 1, 1, 3, rgb("8a3f15"))
-        self.rect(x, y - 3, 1, 1, rgb("5a6a30"))
-
     def flower(self, x, y):
         col = ramp(self.wood["flowers"])[int(self.rng.integers(0, 4))]
         self.rect(x, y + 1, 1, 3, rgb("4a6b3a"))
@@ -341,8 +311,9 @@ class Arena:
     def piece(self, draw):
         """What `draw(x, foot)` paints, cut out: its colours, where it is, and where its foot is in it."""
         kept, key = self.img, np.array((255.0, 0.0, 255.0))
-        self.img = np.zeros_like(kept) + key
+        self.img, self.solid = np.zeros_like(kept) + key, True
         draw(300, 300)
+        self.solid = False
         there = (self.img != key).any(axis=2)
         rim = ndi.binary_dilation(there) & ~there  # a dark line round it parts it from what is behind
         self.img[rim] = self.void * 0.6
@@ -352,15 +323,6 @@ class Arena:
         got = (self.img[box], there[box], 300 - xs.min(), 300 - ys.min())
         self.img = kept
         return got
-
-    def stand(self, got, x, foot, k=1.0):
-        """Puts a piece with its foot at a place, `k` how much of the light it gets."""
-        cols, there, fx, fy = got
-        x, y = int(x) - fx, int(foot) - fy
-        a, b = max(0, -y), max(0, -x)
-        part = self.img[max(0, y):max(0, y + cols.shape[0]), max(0, x):max(0, x + cols.shape[1])]
-        cols, there = cols[a:a + part.shape[0], b:b + part.shape[1]], there[a:a + part.shape[0], b:b + part.shape[1]]
-        part[there] = self.void + (cols[there] - self.void) * k
 
     def bole(self, x, foot, high, half, scars=False):
         """The short piece of a trunk one sees under the crown."""
@@ -430,68 +392,82 @@ class Arena:
                     self.rect(x + dx, y, 1, 1, c)
                 self.rect(x + dx, int(bottom) + 1, 1, 1, green[0] * 0.5)
 
+    def plant(self, card, x, foot, k, sway, order=None):
+        """Puts a card on the sheet of things, standing at a place, `k` how much of the light it gets, `sway` how many
+        art pixels its top goes in a gust. `order` is where it stands, if that is not where its foot is seen."""
+        self.things.append((foot if order is None else order, int(x), int(foot), card, float(k), sway))
+
     def around(self):
         """What closes the clearing in: bushes and boulders at its edge, and the wood behind them on every side. Whatever
         stands farther south is in front."""
+        rng = self.rng
         trees = [self.piece(getattr(self, self.wood["tree"])) for q in range(14)]
         tall, half = max(t[3] for t in trees), max(max(t[2], t[0].shape[1] - t[2]) for t in trees)
-        things = []  # foot, x, what paints it
-        shadow = lambda x, foot: [self.disc(x + 6, foot + 1, q, rgb("000000"), 0.25) for q in (17, 12)]
-        gap_x, gap_y = GAP
-        wood = self.wild.integers((-12, -8, 0, 0), (13, 9, 10, len(trees)), (TREES[1], TREES[0], 4))
         off = lambda x, foot: math.hypot(max(0, self.x0 - half - x, x - self.x1 - half), max(0, self.y0 - 4 - foot, foot - tall - self.y1))
-        deep = lambda x, foot: off(x, foot) > 145  # no tree that is nearer reaches the end of the picture
+        gap_x, gap_y = GAP
         for row, foot in enumerate(range(6, self.h + tall, gap_y)):
             for x in range(-10 + row % 2 * gap_x // 2, self.w + 20, gap_x):
-                far = deep(x, foot)
-                px, py = x + int(self.rng.integers(-12, 13)), foot + int(self.rng.integers(-8, 9))
-                if self.rng.random() < 0.1:
+                px, py = x + int(rng.integers(-12, 13)), foot + int(rng.integers(-8, 9))
+                t = trees[int(rng.integers(0, len(trees)))]
+                if rng.random() < 0.1 or off(px, py) > WOOD:
                     continue
                 if py > self.y0 - 4 and py - tall < self.y1 + 3 and self.x0 - half - 3 < px < self.x1 + half + 3:
                     continue
-                k = max(SHADE, round((0.95 - off(px, py) / 190.0) * 12) / 12)  # few steps, for the palette
-                t = trees[int(self.rng.integers(0, len(trees)))]
-                if far:
-                    continue
-                things.append((py, px, lambda x, y, t=t, k=k: self.stand(t, x, y, k)))
-                shadow(px, py)
-        beyond = []  # the wood alone, as if there were no clearing
-        for row in range(-2, (self.h + tall) // gap_y + 2):
-            for col in range(-2, self.w // gap_x + 3):
-                x, foot = -10 + row % 2 * gap_x // 2 + col * gap_x, 6 + row * gap_y
-                dx, dy, grows, t = (int(q) for q in wood[row % TREES[1], col % TREES[0]])
-                if grows:
-                    tree = (foot + dy, x + dx, lambda x, y, t=trees[t]: self.stand(t, x, y, SHADE))
-                    beyond.append(tree)
-                    if deep(x, foot):
-                        things.append(tree)
-                        shadow(x + dx, foot + dy)
-        self.img, land = self.far, self.img
-        for foot, x, paint in beyond:
-            shadow(x, foot)
-        for foot, x, paint in sorted(beyond, key=lambda t: (t[0], t[1])):
-            paint(x, foot)
-        self.img = land
-        bush = lambda r, k, b: lambda x, y: self.bush(x, y - r * 0.6, r, k, b)
+                k = max(SHADE, round((0.95 - off(px, py) / 190.0) * 12) / 12)
+                for q in (17, 12):
+                    self.disc(px + 6, py + 1, q, rgb("000000"), 0.25)
+                self.plant(t, px, py, k, self.wood["sway"])
+        bushes = [self.piece(lambda x, y: self.bush(x, y - r * 0.6, r, 1.0, i % 5 == 0)) for i, r in enumerate(int(rng.integers(6, 12)) for q in range(20))]
+        stones = [self.piece(lambda x, y: self.stone(x, y - r, r)) for r in (6, 7, 8, 9)]
+        pair = self.piece(lambda x, y: (self.stone(x, y - 6, 9), self.stone(x + 12, y - 2, 5)))
+        any_of = lambda lot: lot[int(rng.integers(0, len(lot)))]
         for x in range(self.x0 - 14, self.x1 + 20, 15):
             for y, k in ((self.y0 - 1, 0.95), (self.y1 + 13, 0.9)):
-                if self.rng.random() < 0.82:
-                    things.append((y + int(self.rng.integers(-3, 3)), x + int(self.rng.integers(-6, 7)), bush(int(self.rng.integers(6, 12)), k, self.rng.random() < 0.2)))
+                if rng.random() < 0.82:
+                    self.plant(any_of(bushes), x + int(rng.integers(-6, 7)), y + int(rng.integers(-3, 3)), k, 1.0)
         for y in range(self.y0 + 4, self.y1 + 12, 11):
             for x in (self.x0 - 9, self.x1 + 9):
-                if self.rng.random() < 0.75:
-                    things.append((y, x + int(self.rng.integers(-4, 5)), bush(int(self.rng.integers(7, 12)), 0.9, self.rng.random() < 0.2)))
+                if rng.random() < 0.75:
+                    self.plant(any_of(bushes), x + int(rng.integers(-4, 5)), y, 0.9, 1.0)
                 else:
-                    things.append((y, x, lambda x, y, r=int(self.rng.integers(6, 10)): self.stone(x, y - r, r)))
+                    self.plant(any_of(stones), x, y, 1.0, 0)
         for x in (self.x0 + 100, self.x1 - 150, self.x0 + 410):
-            things.append((self.y0 + 1, x, lambda x, y: (self.stone(x, y - 6, 9), self.stone(x + 12, y - 2, 5))))
+            self.plant(pair, x, self.y0 + 1, 1.0, 0)
         for k, a in ((6, 0.26), (14, 0.15), (26, 0.1)):  # the shade of the trees on the south edge of the wood
             self.tint(self.floor & (self.yy - self.y0 < k + self.noise(9) * 5), rgb("000000"), a)
-        for foot, x, paint in sorted(things, key=lambda t: (t[0], t[1])):
-            paint(x, foot)
         for x in (self.x0 + 8, self.x1 - 8):  # nobody walks on the corner cells
             self.stone(x, self.y0 + 9, 9)
             self.stone(x, self.y1 - 9, 9)
+
+    def sheet_of_things(self, path):
+        """Writes what stands on the land: every card once on one picture, and where it stands, the farthest north first."""
+        cards = []
+        for t in self.things:
+            if not any(t[3] is c for c in cards):
+                cards.append(t[3])
+        order = sorted(range(len(cards)), key=lambda i: -cards[i][1].shape[0])
+        wide, x, y, high, at = 1024, 0, 0, 0, {}
+        for i in order:
+            h, w = cards[i][1].shape
+            if x + w + 2 * SPARE > wide:
+                x, y, high = 0, y + high, 0
+            at[i] = (x, y)
+            x, high = x + w + 2 * SPARE, max(high, h + 2)
+        out = np.zeros((y + high, wide, 4), np.uint8)
+        for i, (x, y) in at.items():
+            cols, there = cards[i][:2]
+            part = out[y + 1:y + 1 + there.shape[0], x + SPARE:x + SPARE + there.shape[1]]
+            part[there] = np.concatenate((np.clip(np.round(cols[there]), 0, 255), np.full((there.sum(), 1), 255)), 1)
+        there = out[..., 3] > 0
+        pal = Image.fromarray(out[there][:, :3].reshape(-1, 1, 3)).quantize(255, dither=Image.Dither.NONE)
+        flat = np.full(there.shape, 255, np.uint8)
+        flat[there] = np.asarray(pal).ravel()
+        im = Image.fromarray(flat)
+        im.putpalette((pal.getpalette() + [0] * 768)[:768])
+        im.save(path + ".png", optimize=True, transparency=255)
+        rows = [[next(i for i, c in enumerate(cards) if c is card), x, foot, round(k * 100), round(sway * 10)] for _, x, foot, card, k, sway in sorted(self.things, key=lambda t: (t[0], t[1]))]
+        with open(path + ".json", "w") as f:
+            f.write('{"cards": %s,\n"things": %s}\n' % (json.dumps([[int(v) for v in (*at[i], c[1].shape[1] + 2 * SPARE, c[1].shape[0] + 2, c[2] + SPARE, c[3] + 1)] for i, c in enumerate(cards)]), json.dumps(rows).replace("], [", "],\n[")))
 
     def paint(self):
         if self.wood:
@@ -499,33 +475,32 @@ class Arena:
             self.around()
         else:
             importlib.import_module("arena_" + self.name).paint(self)
-        # Both in one, so that they get the same colours.
-        w, h = TREES[0] * GAP[0], TREES[1] * GAP[1]
-        out = np.clip(np.round(np.concatenate((self.img, np.pad(self.far, ((0, 0), (0, self.w - self.far.shape[1]), (0, 0)))))), 0, 255).astype(np.uint8)
-        out, keep = Image.fromarray(out), np.round(self.keep).astype(np.uint8)
-        if len(keep):
-            flat = np.asarray(out).reshape(-1, 3)
-            strong = flat[np.ptp(flat, axis=1) > 80]  # few, but the eye goes to them: they count for more
-            some = np.concatenate((flat[::3], np.repeat(strong, max(1, len(flat) // 8 // max(1, len(strong))), axis=0)))
-            pal = Image.new("P", (1, 1))
-            pal.putpalette(Image.fromarray(some[:len(some) // 256 * 256].reshape(-1, 256, 3)).quantize(256 - len(keep)).getpalette()[:3 * (256 - len(keep))] + keep.ravel().tolist())
-            # The nearest colour is reckoned here: Pillow is content with one that is near.
-            seen, back = np.unique(flat, axis=0, return_inverse=True)
-            nearest = cKDTree(np.array(pal.getpalette(), float).reshape(-1, 3)).query(seen)[1]
-            out = Image.fromarray(nearest[back.ravel()].reshape(out.size[::-1]).astype(np.uint8))
-            out.putpalette(pal.getpalette())
-        else:
-            out = out.quantize(256, dither=Image.Dither.NONE)
-        path = os.path.join(ROOT, "art", "rich", "maps", "arena_%s%s.png")
-        out.crop((0, 0, self.w, self.h)).save(path % (self.name, ""), optimize=True)
-        out.crop((0, self.h, w, self.h + h)).save(path % (self.name, "_far"), optimize=True)
+        path = os.path.join(ROOT, "art", "rich", "maps", "arena_" + self.name)
+        self.sheet_of_things(path + "_things")
+        clear = getattr(self, "clear", None)  # where the picture is left open, for what moves under it
+        flat = np.clip(np.round(self.img), 0, 255).astype(np.uint8)
+        keep, some = np.round(self.keep).astype(np.uint8), flat.reshape(-1, 3) if clear is None else flat[~clear]
+        strong = some[np.ptp(some, axis=1) > 80]  # few, but the eye goes to them: they count for more
+        if len(strong):
+            some = np.concatenate((some[::3], np.repeat(strong, max(1, len(some) // 8 // len(strong)), axis=0)))
+        n = 255 - len(keep)
+        pal = Image.fromarray(some[:len(some) // 256 * 256].reshape(-1, 256, 3)).quantize(n).getpalette()[:3 * n]
+        pal = np.array(pal + keep.ravel().tolist(), np.uint8).reshape(-1, 3)
+        # The nearest colour is reckoned here: Pillow is content with one that is near.
+        seen, back = np.unique(flat.reshape(-1, 3), axis=0, return_inverse=True)
+        out = cKDTree(pal.astype(float)).query(seen)[1][back.ravel()].reshape(flat.shape[:2]).astype(np.uint8)
+        if clear is not None:
+            out[clear] = 255
+        out = Image.fromarray(out)
+        out.putpalette((pal.ravel().tolist() + [0] * 768)[:768])
+        out.save(path + ".png", optimize=True, **({"transparency": 255} if clear is not None else {}))
 
 
 def cells():
     """The ground of all: every cell but the four corners."""
     rows = ["".join("0" if 1 <= x <= W - 2 and 1 <= y <= H - 2 and not (x in (1, W - 2) and y in (1, H - 2)) else "#" for x in range(W)) for y in range(H)]
     with open(os.path.join(ROOT, "data", "missions", "maps", "arena.json"), "w") as f:
-        f.write('{\n"note": "written by tools/maps/arenas.py: change that and run it",\n"size": [%d, %d], "pad": %d, "front": %d,\n"ground": [\n%s\n]\n}\n' % (W, H, PAD, FRONT, ",\n".join('"%s"' % r for r in rows)))
+        f.write('{\n"note": "written by tools/maps/arenas.py: change that and run it",\n"size": [%d, %d], "pad": %d,\n"ground": [\n%s\n]\n}\n' % (W, H, PAD, ",\n".join('"%s"' % r for r in rows)))
 
 
 if __name__ == "__main__":

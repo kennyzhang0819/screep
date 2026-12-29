@@ -125,11 +125,28 @@ func _part(k: String, p: Vector2, vel: Vector2, life: float, o := {}) -> void:
 
 ## A spray of dust: `n` shapes thrown from `p` along `dir` within `cone`, shrinking as they go.
 func dust(p: Vector2, col: String, n: int, speed: float, o := {}) -> void:
-	var row := Rich.fx_row("dust", col)
-	for i in ceili(n * minf(1.0, _room())):
-		var a: float = o.get("dir", 0.0) + randf_range(-0.5, 0.5) * float(o.get("cone", TAU))
-		_part("dust", p + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(o.get("wide", 3.0)), Vector2.from_angle(a) * speed * randf_range(0.25, 1.0) + Vector2(0, float(o.get("lift", 0.0))),
-			float(o.get("life", 0.45)) * randf_range(0.6, 1.2), {"s": int(o.get("s", 0)) + int(randf() < 0.4), "g": o.get("g", 0.0), "drag": o.get("drag", 3.0), "rot": row, "delay": o.get("delay", 0.0)})
+	var row := float(Rich.fx_row("dust", col))
+	var many := ceili(n * minf(1.0, _room()))
+	if many <= 0:
+		return
+	# Most particles are born here, so this is _part() written out.
+	var dir: float = o.get("dir", 0.0)
+	var cone: float = o.get("cone", TAU)
+	var wide: float = o.get("wide", 3.0)
+	var lift := Vector2(0, o.get("lift", 0.0))
+	var life: float = o.get("life", 0.45)
+	var size: int = o.get("s", 0)
+	var falls: float = o.get("g", 0.0)
+	var drag: float = o.get("drag", 3.0)
+	var delay: float = o.get("delay", 0.0)
+	for i in many:
+		var a := dir + randf_range(-0.5, 0.5) * cone
+		var q := {"k": "dust", "p": p + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * wide, "v": Vector2.from_angle(a) * speed * randf_range(0.25, 1.0) + lift, "t": 0.0,
+			"life": life * randf_range(0.6, 1.2), "s": size + int(randf() < 0.4), "g": falls, "drag": drag, "rot": row, "spin": 0.0, "delay": delay}
+		if parts.size() >= most:
+			return
+		q.seed = randi() % 997
+		parts.append(q)
 
 
 func puffs(p: Vector2, n: int, speed: float, o := {}) -> void:
@@ -651,14 +668,25 @@ func _storm(c: Vector2, r: float, col: String, dt: float) -> void:
 		_fxs("arc", p - Vector2(randf_range(-10, 10), TILE * randf_range(0.7, 1.3)), 0.16, {"b": p, "name": "cyan"})
 
 
+static var _ways := {} # kind -> [whether it or its other form charges others, whether it has a chimney, 1 for hovering and 2 for wheels, tracks and heavy machines]
+
+
+static func _way(kind: String) -> Array:
+	var charges := [D.stats(kind), D.stats(kind, true)].any(func(s: Dictionary) -> bool: return s.get("passive", {}).get("aura", {}).has("charge"))
+	_ways[kind] = [charges, Rich.has_point(kind, "stack_tip"), 1 if kind in HOVER else 2 if kind in WHEELS or kind in HEAVY else 0]
+	return _ways[kind]
+
+
 ## What a body stirs up as it goes: footfalls in step with its walk, track dust, jets, chimney smoke.
 func _moving(u: Dictionary, dt: float, room: float) -> void:
 	var c: Vector2 = v.px(v._unit_drawn(u))
 	if not _seen(c):
 		return
 	var s: Dictionary = v.sim.ustats(u)
-	var traits: Variant = s.get("passive")
-	if traits != null and traits.has("aura") and traits.aura.get("charge", 0.0) > 0.0 and randf() < 3.0 * dt * room:
+	var its: Variant = _ways.get(u.kind)
+	if its == null:
+		its = _way(u.kind)
+	if its[0] and s.get("passive", {}).get("aura", {}).get("charge", 0.0) > 0.0 and randf() < 3.0 * dt * room:
 		# A spark jumps from the tinkerer to someone he is charging.
 		for w: Dictionary in v.sim.units:
 			if w.aura_charge > 0.0 and w.id != u.id and randf() < 0.3 and w.pos.distance_to(u.pos) < 5.0:
@@ -682,15 +710,15 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 		if randf() < (7.0 if fuel != "" or u.champion else 2.0) * dt * room:
 			puffs(v.px(u.pos) + Vector2(randf_range(-18, 18), 34), 1, 60.0, {"col": "leather", "small": true, "life": 0.45})
 		return
-	if Rich.has_point(u.kind, "stack_tip") and randf() < (12.0 if u.walking else 4.0) * dt * room:
+	if its[1] and randf() < (12.0 if u.walking else 4.0) * dt * room:
 		puffs(c + Rich.point(u.kind, "stack_tip", u.face), 1, 14.0, {"wide": 2.0, "life": 1.1})
 	if not u.walking:
 		return
 	var feet := _feet(u)
-	if u.kind in HOVER:
+	if its[2] == 1:
 		if randf() < 26.0 * dt * room:
 			dust(feet + Vector2(randf_range(-26, 26), 0), LOOK[u.kind].dust, 1, 50.0, {"dir": PI if back < 0 else 0.0, "cone": 1.0, "life": 0.35, "s": 1})
-	elif u.kind in WHEELS or u.kind in HEAVY:
+	elif its[2] == 2:
 		if randf() < (20.0 if u.kind in WHEELS else 12.0) * dt * room:
 			puffs(feet + Vector2(back * 26.0, 2), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 5.0, "life": 0.5})
 			dust(feet + Vector2(back * 20.0, 0), "leather", 2, 110.0, {"dir": PI if back < 0 else 0.0, "cone": 1.2, "life": 0.35, "g": 300.0, "lift": -60.0, "s": 1})
@@ -871,9 +899,13 @@ func draw(ci: CanvasItem) -> void:
 	for z: Dictionary in sim.zones:
 		_zone_over(ci, z)
 	var layers: Array = [[], [], []]
+	var top: Array = layers[2]
 	for q: Dictionary in parts:
 		if q.delay <= 0.0 and view.has_point(q.p):
-			layers[LAYER.get(q.k, 2)].append(q)
+			if q.k == "dust":
+				top.append(q)
+			else:
+				layers[LAYER.get(q.k, 2)].append(q)
 	# Dust is most of what flies, so it goes straight to the canvas.
 	var specks := Rich.fx_tex("dust")
 	var cell := Rich.fx_cell("dust")

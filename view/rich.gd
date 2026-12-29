@@ -25,9 +25,12 @@ static var army := "":
 			army = who
 			if not _worns.has(who):
 				_worns[who] = {}
+				_all_cuts[who] = {}
 			_worn = _worns[who]
+			_cuts = _all_cuts[who]
 static var _worns := {"": {}} # army -> its _worn: a match shows two armies at once
 static var _worn: Dictionary = _worns[""] # kind -> the name its art goes by
+const WIDEST := 8192 # a texture may be
 static var on := false
 static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest
@@ -59,10 +62,28 @@ static func _load(file: String) -> Texture2D:
 		var t: CanvasTexture = null
 		if FileAccess.file_exists(DIR + file) and img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + file)) == OK:
 			t = CanvasTexture.new()
-			t.diffuse_texture = ImageTexture.create_from_image(img)
+			t.diffuse_texture = ImageTexture.create_from_image(_folded(img))
 			t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_tex[file] = t
 	return _tex[file]
+
+
+## A strip of cells that is longer than some graphics chips and browsers take, in rows below each other: cells go by `cell_at`.
+static func _folded(img: Image) -> Image:
+	if img.get_width() <= WIDEST:
+		return img
+	var cell := img.get_height()
+	var many := WIDEST / cell
+	var out := Image.create_empty(many * cell, ceili(img.get_width() / float(cell) / many) * cell, false, img.get_format())
+	for y in out.get_height() / cell:
+		out.blit_rect(img, Rect2i(y * many * cell, 0, many * cell, cell), Vector2i(0, y * cell))
+	return out
+
+
+## Where cell `n` of a kind's sheet is.
+static func cell_at(sheet: Texture2D, n: int, cell: int) -> Vector2:
+	var many := maxi(1, sheet.get_width() / cell)
+	return Vector2(n % many, n / many) * cell
 
 
 static func art(kind: String) -> String:
@@ -149,15 +170,35 @@ static func has_point(kind: String, what: String) -> bool:
 	return _info[art(kind)].has(what)
 
 
-static func draw(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool, base := Transform2D.IDENTITY, tint := Color.WHITE) -> void:
+static var _all_cuts := {"": {}} # army -> its _cuts
+static var _cuts: Dictionary = _all_cuts[""] # kind -> [its sheet, its clips as [first cell, how many], how big a cell is, how many are in a row, that in board units]
+
+
+static func _cut(kind: String) -> Array:
 	var its := _sheet(art(kind))
-	var t: Texture2D = its[1]
-	var clip: Variant = its[0].anims.get(anim)
+	var clips := {}
+	for a: String in its[0].get("anims", {}):
+		clips[a] = PackedInt32Array([int(its[0].anims[a][0]), int(its[0].anims[a][1])])
+	var cell := int(its[0].get("cell", 1))
+	_cuts[kind] = [its[1], clips, cell, maxi(1, its[1].get_width() / cell) if its[1] != null else 1, Vector2.ONE * cell * T]
+	return _cuts[kind]
+
+
+## Every body in every frame comes through here.
+static func draw(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool, _base := Transform2D.IDENTITY, tint := Color.WHITE) -> void:
+	var its: Variant = _cuts.get(kind)
+	if its == null:
+		its = _cut(kind)
+	var t: Texture2D = its[0]
+	var clip: Variant = its[1].get(anim)
 	if t == null or clip == null:
 		return
-	var cell := int(its[0].cell)
-	var n := int(clip[0]) + posmod(frame, int(clip[1]))
-	_blit(ci, t, Rect2(n * cell, 0, cell, cell), at, flip, base, tint)
+	var n: int = clip[0] + posmod(frame, clip[1])
+	var cell: int = its[2]
+	var many: int = its[3]
+	var size: Vector2 = its[4]
+	# A negative width mirrors the picture where it stands.
+	ci.draw_texture_rect_region(t, Rect2(Pix.snap(at - size / 2.0), Vector2(-size.x, size.y) if flip else size), Rect2(n % many * cell, n / many * cell, cell, cell), tint)
 
 
 static func _blit(ci: CanvasItem, t: Texture2D, src: Rect2, at: Vector2, flip: bool, _base: Transform2D, tint: Color) -> void:
