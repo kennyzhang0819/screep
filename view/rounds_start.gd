@@ -131,11 +131,11 @@ func _draw() -> void:
 	for row in 2:
 		var list: Array = [packs, ids][row]
 		var first := _place(row, 0, list.size())
-		_part(row * 1.5)
+		_part(row * 2.5)
 		Ui.text(self, Vector2(first.position.x + 2.0, first.position.y - HEAD / 2.0 - 3.0), ["Pack", "Commander"][row], Ui.HEAD, Ui.FAINT if _by_keys and row != _row else Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		Ui.pop(self)
 		for i in list.size():
-			_part(row * 1.5 + 0.5 + (i if way > 0.0 else list.size() - 1 - i), 560.0)
+			_part(row * 2.5 + 0.5 + (i if way > 0.0 else list.size() - 1 - i), 560.0)
 			if row == 0:
 				_draw_pack(_place(row, i, list.size()), list[i], texts[row][i], under)
 			else:
@@ -143,7 +143,7 @@ func _draw() -> void:
 			Ui.pop(self)
 	var mid := screen.get_center().x
 	var foot := card_rect(0).end.y + FOOT - 50.0
-	_part(5.0)
+	_part(6.5)
 	_button(Rect2(mid - 207.0, foot, 274, 50), "Start", "start", true)
 	_button(Rect2(mid + 69.0, foot, 138, 50), "Back", "back")
 	Ui.pop(self)

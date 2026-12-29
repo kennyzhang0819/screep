@@ -318,6 +318,15 @@ func check_room() -> void:
 				app.screen.picked = id
 				await settle()
 				await _reads("%s with %s in %s" % [mode, id, f[1]], screen)
+			if mode == "start": # everybody comes up there at some time
+				var all: Array = R.COMMANDERS.keys()
+				for i in range(0, all.size(), 3):
+					app.screen.ids = range(3).map(func(k: int) -> String: return all[(i + k) % all.size()])
+					app.screen.picked = app.screen.ids[1]
+					await settle()
+					await _reads("start with %s in %s" % [app.screen.ids, f[1]], screen)
+					for lines: Array in app.screen._texts()[0] + app.screen._texts()[1]:
+						expect(lines.size() == 1 and Ui.prose_w(lines[0], app.screen.TOLD) <= app.screen._wide() - 2.0 * app.screen.PAD, "a card of Start has its words in one line in %s: %s" % [f[1], lines])
 		for who: String in ["marshal", "mole", "copyvine"]:
 			var v: Node = await in_a_run(app, who)
 			for kind: String in v.run.who.pool:
