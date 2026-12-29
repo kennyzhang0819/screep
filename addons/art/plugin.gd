@@ -2,7 +2,7 @@
 extends EditorPlugin
 ## Packs the files that the game reads as bytes and Godot does not know of (art/ is under a .gdignore), but only those the game draws.
 
-const FOLDERS := ["res://art/rich/", "res://art/pixel/", "res://art/fonts/"]
+const FOLDERS := ["res://art/rich/", "res://art/pixel/", "res://art/fonts/", "res://art/sound/"]
 const EMOJI := "res://art/fluent/"
 const TOLD := ["res://view/", "res://sim/", "res://data/"] # where an emoji has to be named to be drawn
 

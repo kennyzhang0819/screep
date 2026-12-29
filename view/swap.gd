@@ -4,6 +4,7 @@ extends CanvasLayer
 
 const Ui := preload("res://view/ui.gd")
 const Motion := preload("res://view/motion.gd")
+const Sound := preload("res://view/sound.gd")
 
 const LONG := 0.42
 const FADE := 0.14
@@ -27,6 +28,7 @@ func _init(gone: CanvasItem, dir: float) -> void:
 	old.set_process_unhandled_key_input(false)
 	old.set_process_input(false)
 	old.queue_redraw()
+	Sound.play("slide", 1.0 if dir > 0.0 else 0.88)
 
 
 ## Takes the old screen over. It may just be in the middle of the click that sends it off, so this is called deferred.
