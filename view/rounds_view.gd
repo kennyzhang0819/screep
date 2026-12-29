@@ -56,6 +56,8 @@ const BOX := Vector2(6, 7) # a box on it, its outline shared with the next one's
 const RAISED := 26.0 # points over a finger is what it holds, to be seen
 const CELL := 16 # art pixels to one of the letter in the question mark on the enemy's side
 const RIM := 3 # of ink round it
+const WIDE := 5.4 # tiles, the whole mark
+const CLEAR := 3.5 # tiles from the middle of the land what lies there reaches, as the pond
 const MARKED := 0.55 # how much of it is seen of the ground under it
 const CLOSER := 1.9 # times as big as the whole land is what a double tap shows of a fight
 
@@ -262,7 +264,11 @@ func _look() -> void:
 	if both:
 		look_at_tile(Vector2(m.size) / 2.0 - Vector2(aside / 2.0 / (TILE * zoom), 0.0))
 	elif phase == "build":
-		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, (m.size.x / 2.0 + board_at(screen.end).x) / 2.0), R.MIDDLE)
+		var middle := m.size.x / 2.0
+		var edge := board_at(screen.end).x
+		# In a narrow window it lies on what is in the middle rather than past the edge.
+		var x := minf((middle + CLEAR + edge) / 2.0, edge - WIDE / 2.0 - 0.4)
+		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, x), R.MIDDLE)
 
 
 func _open_view() -> Rect2:
@@ -1029,7 +1035,7 @@ func target(at := _mouse) -> Dictionary:
 		return out
 	var drags := dragging()
 	var pad: Rect2 = hud.pad_rect()
-	if h.has("plot") and drags and not h.has("tap") and hud.shop_rect().has_point(at) or pad.grow(Hand.reach() if drags else 0.0).has_point(at):
+	if pad.grow(Hand.reach() if drags else 0.0).has_point(at):
 		out.to = "sell" if h.has("plot") else "freeze"
 		out.tone = out.to
 		return out
@@ -1206,7 +1212,7 @@ func _draw_arrow() -> void:
 		"plot":
 			goal = _brink(plot_rect(over.plot), from)
 		"freeze", "sell":
-			goal = _brink(hud.pad_rect(), from) if hud.pad_rect().grow(Hand.reach()).has_point(_mouse) else _mouse + raised
+			goal = _brink(hud.pad_rect(), from)
 		_:
 			goal = _mouse + raised
 	if h.has("plot"):
@@ -1286,7 +1292,7 @@ func _plot(i: int) -> Vector2:
 	return px(m.spot(R.plot_at(i)))
 
 
-## Whoever is over there is not known yet: a question mark lies where their plots would be, or in the middle of what is seen of their side.
+## Whoever is over there is not known yet: a question mark lies where their plots would be, or in the middle of what is seen of their side past what lies in the middle of the land.
 func _draw_unknown() -> void:
 	if _mark == null:
 		_mark = _paint_mark()
