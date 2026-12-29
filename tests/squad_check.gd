@@ -748,7 +748,7 @@ func check_own_targets() -> void:
 		var u := sim._add_unit(kind, c + Vector2(-2.5, 0), 1, room)
 		var foe := sim._add_unit("guard", c + Vector2(1.5, 0), 1, room)
 		var by := sim._add_unit("guard", c + Vector2(1.5, 2.0), 1, room)
-		foe.hp = 20.0 if s.dmg > 3.0 else 5.0 # the numbers of a Mega Beast are those for a single point
+		foe.hp = 20.0
 		foe.raised = true # nobody stands it up again
 		sim._index()
 		sim.step() # the rooted plant themselves first

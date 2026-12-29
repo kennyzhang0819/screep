@@ -28,12 +28,14 @@ const MOST := 5 # icons over one head
 const STATUS := 18.0 # board units an icon over a unit is wide
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
-const GIVES := "Gives double points."
-const MEGA := "When all your units are dead, a Mega Beast rises with {hp} health and {dmg} damage for every point they gave."
-const BY_TIER := "Each copy of a unit gives {points} points, by its tier."
+const SCENTED := "Attacks faster as your units die."
+const SCENT := "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
 const GROWING := "Grows stronger each round you keep it."
 const GROWS := "+{step%} health and damage for each round you keep it. Max +{most%}."
-const POP := 0.2 # seconds a mark that was just filled is bigger
+const POP := 0.2 # seconds a box that was just filled is bigger
+const RISE := 0.45 # seconds the label of a house that reached a level is lit, and hops
+const LABEL := Vector2(3, 11) # its padding at both ends and its height, in pixels of its letters
+const BOX := Vector2(6, 7) # a box on it, its outline shared with the next one's
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
@@ -50,7 +52,7 @@ var arena := "grove" # the look of the land
 var looked := {} # what was clicked while building, when it is no unit: {kind, level, of: what the slot held} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
 var carry := {} # {slot} or {plot}, `from` and `double`: a house in the hand
-var _rose := {} # plot -> when something was last merged into the house there
+var _rose := {} # plot -> [when something was last merged into the house there, whether that made a level]
 var _grew := {} # plot -> [when it last grew, by how many steps]
 var _keyed := Vector2.INF # where the pointer was when a key selected a slot: until it moves, what it is on is not looked at
 
@@ -122,7 +124,7 @@ func _tell_of_run() -> void:
 			continue
 		var at := _plot(e.plot)
 		if e.type != "place":
-			_rose[e.plot] = _time
+			_rose[e.plot] = [_time, e.type == "merge"]
 		for i in maxi(1, e.level - 1) if e.type == "merge" else 1:
 			fx.ring(at, _livery() if e.type == "place" else AMBER, 6.0, TILE * (2.4 + i if e.type == "merge" else 1.6), 0.45 + 0.15 * i, 4.0)
 	run.events.clear()
@@ -226,7 +228,7 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	var now := Engine.get_process_frames()
 	var got: Array = _told.get(u.id, [])
 	if got.is_empty() or now - got[0] >= LOOKED:
-		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not c.name in ["Grown"] and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not c.name in ["Blood Scent", "Grown"] and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
 		_told[u.id] = got
 	var names: Array = got[1]
 	if names.is_empty():
@@ -281,15 +283,20 @@ func unit_tags(u: Dictionary) -> Array:
 		if out[i] in ["Unarmed", "Transport", "Builder"]: # nobody carries or builds here
 			out[i] = "Healer" if kind.role == "heal" else "Ranged" if ["drones", "crew"].any(func(t: String) -> bool: return kind.get("passive", {}).has(t)) else "Support"
 	if u.has("plot"):
-		if u.rank > 1:
-			out.append("Level %d" % u.rank)
 		var h: Dictionary = run.houses.get(u.plot, {}) if phase == "build" and sim == duel.sides[0] else {}
-		if h.get("parts", 1) > 1:
-			out.append("Merged %d/%d" % [marks(h), R.merge(run.who)])
+		if u.rank > 1 or not h.is_empty():
+			out.append("Lv. %d" % u.rank)
+		if not h.is_empty() and h.level < R.LEVELS:
+			out.append("%d/%d to Lv. %d" % [marks(h), R.merge(run.who), h.level + 1])
 	return out
 
 
-## How many of the marks for the next level of a house are full.
+## What the label of a house says: its level, how many boxes are full, and how many there are, none on the last level.
+func label_of(level: int, parts: int) -> Array:
+	return ["Lv. %d" % level, marks({"level": level, "parts": parts}), R.merge(run.who)] if level < R.LEVELS else ["Lv. %d" % level, 0, 0]
+
+
+## How many of the boxes for the next level of a house are full.
 func marks(h: Dictionary) -> int:
 	return h.parts - int(h.level > 1)
 
@@ -304,7 +311,7 @@ func says(kind: String) -> String:
 	if not R.HOUSES.has(kind):
 		return Words.brief(kind)
 	var mine: Dictionary = R.entry(sim.who, kind)
-	return Words.says(kind, mine.get("says", R.HOUSES[kind].says)) + (" " + GIVES if mine.has("gives") else " " + GROWING if mine.get("grows", false) else "")
+	return Words.says(kind, mine.get("says", R.HOUSES[kind].says)) + (" " + SCENTED if mine.get("scent", false) else " " + GROWING if mine.get("grows", false) else "")
 
 
 ## What his pack has of its own on the card of whoever has it, in the shop too.
@@ -312,25 +319,11 @@ func more_squares(u: Dictionary) -> Array:
 	if u.has("grown"):
 		var turns: Dictionary = R.entry(sim.who, u.kind).get("turns", {})
 		return [{"icon": "icon_grows", "name": "Grows", "tip": Words.fill(GROWS, R.GROW) + (" Becomes a %s after %d." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")}]
-	var points := points_of(u)
-	if points == 0:
-		return []
-	return [{"icon": "icon_mega", "name": "%d point%s" % [points, "" if points == 1 else "s"], "tip": mega_says(sim.who) + ("\n" + GIVES if R.entry(sim.who, u.kind).has("gives") else "")}]
+	return [{"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)}] if sim.keen(u) else []
 
 
-## The points the house of a unit leaves for the Mega Beast, 0 for whoever leaves none.
-func points_of(u: Dictionary) -> int:
-	if u.has("expires") or u.has("mega") or not R.HOUSES.has(u.kind):
-		return 0
-	return sim.owed[u.plot][0] if u.has("plot") and sim.owed.has(u.plot) else R.points(sim.who, u.kind)
-
-
-## What the Mega Beast of a commander's pack is, and what a unit gives it.
-func mega_says(who: Dictionary) -> String:
-	var rule: Dictionary = R.PACKS[who.pack].mega
-	var its := D.stats(rule.kind)
-	var tiers: Array = rule.points.map(func(n: float) -> String: return str(int(n)))
-	return Words.fill(MEGA, {"hp": its.hp, "dmg": its.dmg * D.ALLY_POWER}) + "\n" + Words.fill(BY_TIER, {"points": ", ".join(tiers.slice(0, -1)) + " or " + tiers[-1]})
+func scented(u: Dictionary) -> float:
+	return sim.scented() if sim.keen(u) else 0.0
 
 
 ## How many of them the house sends, those of another level not among them, and how far they have grown, before the other numbers.
@@ -678,7 +671,7 @@ func _draw_foundation() -> void:
 		_draw_plots()
 
 
-## The plots, laid on our side of the land: those with a house in the colour of its tier, with a dot for every level it gained.
+## The plots, laid on our side of the land: those with a house in the colour of its tier.
 func _draw_plots() -> void:
 	var here := leaving()
 	var over := plot_under(_mouse) if phase == "build" else -1
@@ -688,8 +681,6 @@ func _draw_plots() -> void:
 		var col: Color = Ui.TEXT if h.is_empty() else TIERS[R.tier_of(run.who, h.kind)]
 		draw_rect(r, Color(0, 0, 0, 0.2 * here) if h.is_empty() else Color(col, 0.13 * here))
 		Pix.box_line(self, r, 0, Color(col, (0.22 if h.is_empty() else 0.6) * here), 1)
-		if not h.is_empty() and phase != "build":
-			_draw_level(h.level, r)
 	var hand := in_hand()
 	for i: int in run.houses:
 		if not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
@@ -722,38 +713,75 @@ func _draw_portrait(kind: String, level: int, r: Rect2) -> void:
 	Pix.box(self, r.grow(-T), 1, col.darkened(0.25) if level == 1 else AMBER.darkened(0.1))
 	Pix.box(self, r.grow(-2 * T), 1, col.darkened(0.62))
 	hud.face(self, kind, r.grow(-3 * T))
-	_draw_level(level, r)
 
 
-## A dot for every level above the first; those above `had` are still to come, and blink.
-func _draw_level(level: int, r: Rect2, had := 9) -> void:
-	for i in level - 1:
-		var c := r.position + Vector2(7 + i * 9, 7) * T
-		Pix.disc(self, c, 4.0 * T, Ui.INK)
-		Pix.disc(self, c, 3.0 * T, AMBER if i < had - 1 else _fresh())
+## The dots over units are for the fight: here the labels tell.
+func _dotted() -> bool:
+	return phase != "build"
 
 
-## The marks of the house on plot `i`: its level, and a box for every copy the next one takes, full for those that are in it. With
-## another in the hand over it they are as they would be, and what is new blinks.
-func _draw_merged(i: int) -> void:
+## The labels of all houses, over the units. That of the one in the hand goes with it, unless what comes of the two is on the other's.
+func _draw_labels(base: Transform2D) -> void:
+	var held: int = carry.get("plot", -1) if dragging() else -1
+	for i: int in run.houses:
+		if i != held:
+			_draw_label(base, i, _plot(i))
+	if run.houses.has(held):
+		var over := plot_under(_mouse)
+		var h: Dictionary = run.houses[held]
+		if not run.merges(h.kind, h.level, over, held):
+			_draw_label(base, held, _plot(over) if fits(over) else _plot(held) + (board_at(_mouse) - board_at(carry.from)) * TILE)
+
+
+## The label of the house on plot `i`, on the lower edge of the plot around `at`: its level, and a box for every copy the next one
+## takes, full for those that are in it. With another in the hand over it, it is as it would be: a new box blinks, a new level
+## lights all of it.
+func _draw_label(base: Transform2D, i: int, at: Vector2) -> void:
 	var h: Dictionary = run.houses[i]
-	var r := _plot_box(i)
 	var then := would_be(i)
-	_draw_level(then[0], r, h.level)
-	if then[0] >= R.LEVELS or then[0] == 1 and then[1] == 1:
-		return
-	var n := R.merge(run.who)
-	var full := marks({"level": then[0], "parts": then[1]})
-	var had: int = marks(h) if then[0] == h.level else 0 if then[0] > h.level else full
-	var pop: bool = _time - _rose.get(i, -INF) < POP
-	for k in n:
-		var b := Rect2(Vector2(r.end.x, r.position.y) + Vector2(-3 - (n - k) * 8, 3) * T, Vector2.ONE * 7 * T).grow(T if pop and k == full - 1 else 0)
-		Pix.box(self, b, 0, Ui.INK)
-		Pix.box(self, b.grow(-T), 0, Ui.TRACK if k >= full else AMBER if k < had else _fresh())
+	var says := label_of(then[0], then[1])
+	var had: int = says[1] if then[0] > h.level else marks(h)
+	var last: Array = _rose.get(i, [-INF, false])
+	var since: float = _time - last[0]
+	var rises: bool = last[1] and since < RISE
+	var lit: bool = _blinks_on() if then[0] > h.level else rises
+	# All of it is in whole screen pixels, `n` to one of its letters: as many as leave the labels side by side.
+	var word := Ui.text_w("Lv. %d" % R.LEVELS, 1.0 / Ui.N) * Ui.N / Ui.P
+	var wide := roundf(word) + LABEL.x * 3.0 + R.merge(run.who) * (BOX.x - 1.0) + 1.0
+	var n := maxi(1, floori(R.PLOT * TILE * zoom * Ui.N / Ui.P / wide))
+	var p := n * Ui.P / Ui.N
+	var foot := at + Vector2(0, (R.PLOT / 2.0 * TILE - 2 * T))
+	draw_set_transform_matrix(base * Transform2D(0.0, Vector2.ONE / zoom, 0.0, Pix.snap(foot)))
+	var r := Rect2(-Vector2(floorf(wide / 2.0), floorf(LABEL.y / 2.0)) * p, Vector2(wide, LABEL.y) * p)
+	if rises:
+		r.position.y -= roundf(4.0 * sin(PI * since / RISE)) * p
+	var top: bool = then[0] >= R.LEVELS
+	_label_part(r.grow(p if rises else 0.0), p, AMBER if lit else Ui.BG, Ui.INK if lit or not top else AMBER.darkened(0.25))
+	var mid := r.position + Vector2(LABEL.x, LABEL.y / 2.0) * p
+	var col: Color = Ui.INK if lit else RoundsHud.DAY if top else Ui.TEXT
+	if top:
+		Ui.text(self, r.get_center(), says[0], n / float(Ui.N), col)
+	else:
+		Ui.text(self, mid, says[0], n / float(Ui.N), col, HORIZONTAL_ALIGNMENT_LEFT)
+	for k: int in says[2]:
+		var b := Rect2(r.end - Vector2(LABEL.x + 1.0 + (says[2] - k) * (BOX.x - 1.0), (LABEL.y + BOX.y) / 2.0) * p, BOX * p)
+		var pops: bool = since < POP and k == says[1] - 1
+		_label_part(b.grow(p if pops else 0.0), p, Ui.PLATE if k >= says[1] else RoundsHud.DAY if k < had else _fresh(), Ui.INK)
+	draw_set_transform_matrix(base)
+
+
+## A box of the label: an outline as thick as its letters' strokes, and a fill.
+func _label_part(r: Rect2, p: float, fill: Color, edge: Color) -> void:
+	draw_rect(r, edge)
+	draw_rect(r.grow(-p), fill)
+
+
+func _blinks_on() -> bool:
+	return fmod(_time, 0.5) < 0.3
 
 
 func _fresh() -> Color:
-	return Ui.TEXT if fmod(_time, 0.5) < 0.3 else AMBER
+	return Ui.TEXT if _blinks_on() else Ui.PLATE
 
 
 # --- what the box is about ---
@@ -827,22 +855,23 @@ func stands(b: Dictionary) -> Vector2:
 	return Pix.snap(p + (_plot(over) - _plot(carry.plot) if fits(over) else (board_at(_mouse) - board_at(carry.from)) * TILE))
 
 
-## How far houses are merged, above their units, and the house from the shop in the hand, over the plot it would go to.
+## The labels of the houses, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
 	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, screen.size / zoom))
 	if phase == "build":
-		for i: int in run.houses:
-			_draw_merged(i)
 		_draw_growth()
 	var hand := in_hand()
-	if hand.get("kind", "") == "" or carry.has("plot"):
-		return
+	if hand.get("kind", "") != "" and not carry.has("plot"):
+		_draw_hand(hand)
+	if phase == "build":
+		_draw_labels(base)
+
+
+func _draw_hand(hand: Dictionary) -> void:
 	var over := plot_under(_mouse)
 	var at := _plot(over) if fits(over) else board_at(_mouse) * TILE
 	_draw_portrait(hand.kind, int(hand.level), Rect2(at - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8))
-	if fits(over) and run.houses.has(over):
-		_draw_merged(over)
 
 
 ## The flower of every plant that grows, low on its plot, and a drop by those a Root Smith tends.
@@ -857,9 +886,9 @@ func _draw_growth() -> void:
 		var last: Array = _grew.get(i, [-INF, 1])
 		var since: float = _time - last[0]
 		if since < 0.0: # its turn is still to come
-			Grows.flower(self, r.position + Vector2(12 * T, r.size.y - 12 * T), grown - last[1])
+			Grows.flower(self, r.position + Vector2(12 * T, r.size.y - 15 * T), grown - last[1])
 			continue
-		Grows.plot(self, r.position + Vector2(12 * T, r.size.y - 12 * T), grown, since, last[1], i in care, _time)
+		Grows.plot(self, r.position + Vector2(12 * T, r.size.y - 15 * T), grown, since, last[1], i in care, _time)
 
 
 func _draw_ui() -> void:

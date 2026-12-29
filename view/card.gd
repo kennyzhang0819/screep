@@ -18,7 +18,7 @@ const TRAIT_ICONS := {"aura": "icon_rally", "consume": "icon_stim"} # what the s
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
-	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Grown": "grown", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
+	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Grown": "grown", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing",
 	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
 const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
@@ -585,7 +585,7 @@ func on_unit(u: Dictionary) -> Array:
 	if u.lock > 0.0 and p.has("lock") and not sim.find(u.locked).is_empty():
 		out.append(_fx("Homed in", "+%s damage to this target." % _pct(u.lock), 1, -1.0, "+" + _pct(u.lock)))
 	_boost(out, "Damage", "damage", sim.buffs.dmg, u.aura_dmg)
-	_boost(out, "Rate", "attack speed", sim.buffs.rate, u.aura_rate)
+	_boost(out, "Rate", "attack speed", sim.buffs.rate, u.aura_rate - v.scented(u))
 	if sim.buffs.hp > 0.0:
 		_boost(out, "Health", "health", sim.buffs.hp, 0.0)
 	if u.aura_armor > 0.0:

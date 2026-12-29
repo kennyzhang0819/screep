@@ -132,7 +132,7 @@ static func _bug_at(sim: RefCounted, at: Vector2) -> Dictionary:
 	var bd := INF
 	for b: Dictionary in sim.near(at, D.PICK):
 		var d: float = b.pos.distance_to(at) - D.BUGS[b.kind].r
-		if d < bd and b.get("lift", 0.0) <= 0.0 and not sim.unbowed(b.kind):
+		if d < bd and b.get("lift", 0.0) <= 0.0:
 			bd = d
 			best = b
 	return best

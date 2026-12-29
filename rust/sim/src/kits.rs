@@ -361,9 +361,6 @@ impl Side {
         }
         if u.expires.is_none() {
             self.began += of.units - 1;
-            if let Some(due) = self.due.iter_mut().find(|due| due.0 == u.plot) {
-                due.2 += of.units - 1;
-            }
         }
         tell!(self, "hatch", "id" => Val::Id(u.id), "kind" => Val::Kind(u.kind), "pos" => Val::At(u.pos), "born" => Val::Kind(house.kind));
     }
@@ -667,7 +664,6 @@ impl Side {
             let part = self.who.husks.as_ref().map_or(1.0, |e| e.hp);
             let u = &mut self.all[i];
             u.face = h.face;
-            u.plot = h.plot;
             let (id, pos) = (u.id, u.pos);
             if h.wave {
                 u.hp = even(u.max_hp * self.who.brood.unwrap().1, self.r.EVEN);
@@ -802,7 +798,7 @@ impl Side {
 
     pub fn edible(&self, c: &Ctx, i: usize, a: &Ability, j: usize) -> bool {
         let (b, k) = (&self.shades[j], &c.d.kinds[self.shades[j].kind]);
-        c.other.all[j].unit && !k.unbowed && b.hp > 0.0 && (k.light || b.hp <= b.max_hp * a.giant) && b.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0) + k.r
+        c.other.all[j].unit && b.hp > 0.0 && (k.light || b.hp <= b.max_hp * a.giant) && b.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0) + k.r
     }
 
     /// The ally a needle aimed at `at` goes for.
@@ -933,7 +929,7 @@ impl Side {
                 let (mut best, mut bd) = (None, INF);
                 self.each_near(d, c.land, at, self.r.PICK, |j, b| {
                     let far = b.pos.distance_to(at) - d.kinds[b.kind].r;
-                    if far < bd && !b.lifted() && !d.kinds[b.kind].unbowed {
+                    if far < bd && !b.lifted() {
                         bd = far;
                         best = Some(j);
                     }
