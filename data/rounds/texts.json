@@ -222,7 +222,7 @@
 		"hacker": {
 			"says": "Flying caster. Cannot attack. Drops auto-guns. Shuts down an armored enemy. Removes armor.",
 			"tips": {
-				"build": "Places an auto-gun for {life} s. Max {max}.\n{turret:dmg!} damage, {turret:rate} attacks/s, {turret:range} range.",
+				"build": "Places an auto-gun for {life} s. Max {max}.\n{gun}",
 				"corrode": "Enemies within {radius} tiles: -{armor} armor for {time} s. {reach} range.",
 				"jam": "Shuts down an armored enemy for {time} s: cannot move, attack or cast. {reach} range."
 			}
@@ -636,9 +636,9 @@
 			}
 		},
 		"changeling": {
-			"says": "Ignored by enemies. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s.",
+			"says": "Stealth: takes {game:stealth%} less damage from attacks when undetected. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s.",
 			"tips": {
-				"Ability": "Ignored by enemies. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s."
+				"Ability": "Stealth: takes {game:stealth%} less damage from attacks when undetected. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s."
 			}
 		},
 		"hatchling": {
