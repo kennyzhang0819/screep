@@ -78,8 +78,7 @@ pub struct Side {
     pub units: Vec<usize>, // who is there, in order
     pub turrets: Vec<usize>,
     pub shades: Vec<Shade>,
-    pub bugs: Vec<usize>, // whom of the others we see, in order
-    hiding: Vec<usize>,   // and whom we do not
+    pub bugs: Vec<usize>, // the others, in order
     pub shots: Vec<Shot>,
     pub zones: Vec<Zone>,
     pub husks: Vec<Husk>,
@@ -149,7 +148,6 @@ impl Side {
             turrets: vec![],
             shades: vec![],
             bugs: vec![],
-            hiding: vec![],
             shots: vec![],
             zones: vec![],
             husks: vec![],
@@ -193,7 +191,7 @@ impl Side {
         &d.kinds[stats_of(&d.kinds, &self.all[i])]
     }
 
-    /// The place of one of the other side's bodies by its id: find(), for those who are neither gone nor hidden.
+    /// The place of one of the other side's bodies by its id: find(), for those who are not gone.
     pub fn find(&self, id: i64) -> Option<usize> {
         let i = id - first_id(1 - self.seat);
         (i >= 0 && (i as usize) < self.shades.len() && self.shades[i as usize].known).then_some(i as usize)
@@ -695,14 +693,14 @@ impl Side {
         self.routed.1
     }
 
-    /// Whether nobody picks this one as a target.
+    /// Whether this one has stealth now: attacks take less from it until somebody detects it.
     pub fn hidden(&self, d: &Data, i: usize) -> bool {
         let u = &self.all[i];
         let s = self.stats(d, i);
         u.seen.unwrap_or(0.0) <= 0.0 && !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)
     }
 
-    /// Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.
+    /// Whether somebody of ours stands so near one with stealth that it is detected, or one with an eye for them has it in sight.
     fn spots(&self, d: &Data, at: V2) -> bool {
         self.units.iter().chain(&self.turrets).any(|&i| {
             let u = &self.all[i];
@@ -712,7 +710,6 @@ impl Side {
 
     pub fn watch(&mut self, d: &Data, other: &mut Side) {
         self.bugs.clear();
-        self.hiding.clear();
         if self.shades.len() < other.all.len() {
             self.shades.resize_with(other.all.len(), Shade::default);
         }
@@ -732,11 +729,7 @@ impl Side {
                 b.was = x.was;
                 b.target = x.target;
                 b.biting = !x.walking;
-                if (x.veil > 0.0 || x.moded || d.kinds[x.kind].hidden) && other.hidden(d, i) && !(other.routed(d) || self.spots(d, other.all[i].pos)) {
-                    self.shades[i].known = false;
-                    self.hiding.push(i);
-                    continue;
-                }
+                self.shades[i].dim = (x.veil > 0.0 || x.moded || d.kinds[x.kind].hidden) && other.hidden(d, i) && !(other.routed(d) || self.spots(d, other.all[i].pos));
             }
             self.shades[i].known = true;
             self.bugs.push(i);
@@ -745,8 +738,8 @@ impl Side {
 
     /// What was done to a stand-in's place or health directly goes on to its body.
     pub fn pass_on(&mut self, c: &mut Ctx) {
-        for n in 0..self.bugs.len() + self.hiding.len() {
-            let j = if n < self.bugs.len() { self.bugs[n] } else { self.hiding[n - self.bugs.len()] };
+        for n in 0..self.bugs.len() {
+            let j = self.bugs[n];
             let b = &mut self.shades[j];
             let x = &mut c.other.all[j];
             if b.pos != b.seen_at && x.unit {
@@ -756,7 +749,7 @@ impl Side {
                 b.seen_at = b.pos;
             }
             if b.hp <= 0.0 && x.hp > 0.0 {
-                c.other.hurt_own(c.d, j, INF, 0.0);
+                c.other.finish(c.d, j);
                 self.shades[j].hp = c.other.all[j].hp;
             }
         }
@@ -820,19 +813,9 @@ impl Side {
         out
     }
 
-    /// struck: whom a spell over an area hits, those we do not see as well.
-    pub fn struck(&self, c: &Ctx, at: V2, r: f64) -> Vec<usize> {
-        let mut out = self.near(c, at, r);
-        out.extend(self.hiding.iter().copied().filter(|&j| {
-            let b = &self.shades[j];
-            b.hp > 0.0 && b.pos.distance_to(at) <= r + c.d.kinds[b.kind].r
-        }));
-        out
-    }
-
     /// _caught: whom a zone hurts.
     pub fn caught(&self, c: &mut Ctx, z: &Zone) -> Vec<usize> {
-        let list = if z.spell { self.struck(c, z.pos, z.radius) } else { self.near(c, z.pos, z.radius) };
+        let list = self.near(c, z.pos, z.radius);
         if z.low {
             self.low(c, list)
         } else {
@@ -850,11 +833,7 @@ impl Side {
 
     /// within: those near `at` that a blow of `k` can harm.
     pub fn within(&self, c: &mut Ctx, k: Option<&Kind>, at: V2, r: f64) -> Vec<usize> {
-        self.within_by(c, k, at, r, false)
-    }
-
-    pub fn within_by(&self, c: &mut Ctx, k: Option<&Kind>, at: V2, r: f64, spell: bool) -> Vec<usize> {
-        let list = if spell { self.struck(c, at, r) } else { self.near(c, at, r) };
+        let list = self.near(c, at, r);
         if k.is_some_and(Kind::grounded) {
             self.low(c, list)
         } else {
@@ -898,16 +877,18 @@ impl Side {
             b.doze = Some(0.0);
         }
         let frail = if b.exists && b.rend_t.unwrap_or(0.0) > 0.0 { b.rend } else { 0.0 };
-        c.other.hurt_own_by(c.d, j, dmg, frail, spell);
+        let dim = b.dim;
+        c.other.hurt_own_by(c.d, j, dmg, frail, spell, dim);
         self.shades[j].hp = c.other.all[j].hp;
     }
 
-    /// _hurt_squad: one of ours is hit; `frail` is how much armor the other side has taken off him.
-    pub fn hurt_own(&mut self, d: &Data, i: usize, dmg: f64, frail: f64) {
-        self.hurt_own_by(d, i, dmg, frail, false);
+    /// One of ours is done for, by nobody's blow.
+    pub fn finish(&mut self, d: &Data, i: usize) {
+        self.hurt_own_by(d, i, INF, 0.0, false, false);
     }
 
-    fn hurt_own_by(&mut self, d: &Data, i: usize, mut dmg: f64, frail: f64, spell: bool) {
+    /// _hurt_squad: one of ours is hit; `frail` is how much armor the other side has taken off him, `dim` whether it does not detect him.
+    fn hurt_own_by(&mut self, d: &Data, i: usize, mut dmg: f64, frail: f64, spell: bool, dim: bool) {
         let k = self.stats(d, i);
         let x = &mut self.all[i];
         x.sore = self.tick;
@@ -931,6 +912,9 @@ impl Side {
             }
             if !spell {
                 dmg = maxf(1.0, dmg - k.armor - x.aura_armor - 0.0 + frail);
+                if dim {
+                    dmg *= 1.0 - self.r.STEALTH;
+                }
             }
             if dmg < INF {
                 if let Some((soak, time, every)) = k.barrier {
@@ -1383,12 +1367,12 @@ impl Side {
             }
         }
         let shades = &mut self.shades;
-        let seen = self.bugs.len() + self.hiding.iter().filter(|&&i| shades[i].hp <= 0.0).count();
+        let there = self.bugs.len();
         self.bugs.retain(|&i| {
             shades[i].known = shades[i].hp > 0.0;
             shades[i].known
         });
-        self.kills += (seen - self.bugs.len()) as i64;
+        self.kills += (there - self.bugs.len()) as i64;
         self.units.retain(|&i| self.all[i].hp > 0.0);
         let before = self.turrets.len();
         for n in 0..before {

@@ -1488,9 +1488,9 @@ func body_of(id: int) -> Dictionary:
 	return sim.find(id)
 
 
-## Whether a unit is drawn half transparent, as nobody can see it.
+## Whether a unit is drawn half transparent, as nobody detects it.
 func _fades(u: Dictionary) -> bool:
-	return sim.hidden(u) and not sim.under(u) and not sim.ustats(u).get("passive", {}).has("mingle")
+	return sim.undetected(u) and not sim.under(u) and not sim.ustats(u).get("passive", {}).has("mingle")
 
 
 ## The bug whose drawn body is under `p` (tiles): a flyer is hit where it hovers.
@@ -2449,11 +2449,12 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		ready = minf(charge, 1.0)
 	var pose := anim.pose(u.id, u.face, ready, TILE)
 	pose.tint *= kits.tint(u)
-	if _fades(u):
+	var dim := _fades(u)
+	if dim:
 		pose.tint.a = 0.55
-	if u.veil > 0.0:
-		# Bent light: it swims between two shades.
-		pose.tint = Color(0.62, 0.95, 1.0, 0.5 + 0.12 * sin(_time * 5.0 + u.id))
+		if u.veil > 0.0:
+			# Bent light: it swims between two shades.
+			pose.tint = Color(0.62, 0.95, 1.0, 0.5 + 0.12 * sin(_time * 5.0 + u.id))
 	if u.has("ghost"):
 		pose.tint *= Color(0.75, 1.0, 1.0, 0.7)
 	if u.has("sham"):
@@ -2476,7 +2477,7 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		var k := anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
 			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed, "call": _calling(u, s),
 			"rush": s.get("passive", {}).get("charge", {}).get("speed", 0.0) if u.dash > 0.0 else 0.0})
-		if u.veil > 0.0:
+		if dim and u.veil > 0.0:
 			Rich.draw(self, art, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))
 		Rich.draw(self, art, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)
 		draw_set_transform_matrix(board)

@@ -3,7 +3,7 @@
     "pitcher_pit": {
       "name": "Pitcher Pit",
       "hits": "ground",
-      "desc": "Invisible. Sends enemies that step on it {passive.gulp.back} tiles back. Max {passive.gulp.most} times each.",
+      "desc": "Stealth: takes {game:stealth%} less damage until detected. Sends enemies that step on it {passive.gulp.back} tiles back. Max {passive.gulp.most} times each.",
       "emoji": "🕳️",
       "color": "9e203e",
       "shop": 180,

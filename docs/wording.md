@@ -6,7 +6,7 @@ What players read follows StarCraft II's tooltips: say what it does and by how m
 - **Who, then what:** `Allies within 4 tiles: +20% damage.`
 - **Fragments, one fact each:** `Armored melee. Regenerates 8 health/s.`
 - **The condition as it is in the rules:** `after 1 s without moving`, not "dug in".
-- **Say what a state does** the first time it is named: `digs underground: cannot move or attack`. Only "invisible" and "anchored" go without.
+- **Say what a state does** the first time it is named: `digs underground: cannot move or attack`. Only "anchored" goes without. Stealth is always told in the same words: `Stealth: takes 50% less damage until detected.` Only the Marksman, whose abilities have no room for one more square beside them on a phone, just names it: his status says the rest.
 - **When it happens:** `Below 50% health: leaps 6 tiles back.`
 - **Commander rules are whole sentences**, as one would tell a friend: `Merging only requires 2 units of the same kind.` What a rule costs comes after a "but". Never clipped ones like "2 merge, not 3".
 - **The few words on a card of Start** (`blurb`) fit in one line of 38 letters and may leave things out: `Armored units revive once.` The rule in the tooltip is the exact one.
@@ -22,6 +22,7 @@ One word for each thing:
 | enemy, ally | zombie, foe, friend |
 | unit, also for what is bought, placed and merged | house, building, barracks |
 | attack speed, move speed, range | fire rate, feet, reach |
+| stealth, detects, detected, undetected | invisible, unseen, hidden, sees, reveals |
 | armored (a unit's `weight` is still `heavy` in the data) | heavy |
 | shield (its numbers are by the health, never in the text) | bark |
 | health, regenerates (itself), heals (others) | life, mends, repairs |
@@ -35,4 +36,4 @@ One word for each thing:
 
 Texts are in the pack JSON (`desc`, `text`), `view/words.gd`, `data/rounds/commanders.json` (`rule`) and the chips of `view/card.gd` and `view/extras/`. Numbers are always filled in from the stats.
 
-Abilities keep names of our own, never StarCraft's (cloak, burrow, siege, stim): say invisible, underground, anchored, Battle Brew. `tests/squad_check.gd` looks for them.
+Abilities keep names of our own, never StarCraft's (cloak, burrow, siege, stim): say stealth, underground, anchored, Battle Brew. `tests/squad_check.gd` looks for them.

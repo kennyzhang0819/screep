@@ -134,9 +134,9 @@ impl Side {
                 for j in self.near(c, at, a.radius) {
                     self.expose(j, a.more, a.time);
                     self.shades[j].spotted = Some(a.time);
-                }
-                for j in self.unseen(c, at, a.radius) {
-                    c.other.all[j].seen = Some(a.time);
+                    if c.other.all[j].unit && c.other.hidden(c.d, j) {
+                        c.other.all[j].seen = Some(a.time);
+                    }
                 }
             }
             _ => {}
@@ -294,11 +294,6 @@ impl Side {
         }
     }
 
-    /// Those of the other side near `at` who hide and are not seen.
-    fn unseen(&self, c: &Ctx, at: V2, r: f64) -> Vec<usize> {
-        c.other.units.iter().copied().filter(|&j| c.other.all[j].hp > 0.0 && c.other.all[j].pos.distance_to(at) <= r && !self.shades.get(j).is_some_and(|b| b.known)).collect()
-    }
-
     // --- when ---
 
     pub fn advise(&self, c: &mut Ctx, i: usize, a: &Ability) -> Option<Got> {
@@ -369,7 +364,7 @@ impl Side {
                 }
             }
             Spell::Corrode if b.rend_t.unwrap_or(0.0) < 1.0 => at_stake * r.PART_CORRODE,
-            Spell::Reveal if b.expose_t.unwrap_or(0.0) < 1.0 => at_stake * a.more * r.PART_REVEAL,
+            Spell::Reveal => at_stake * r.PART_REVEAL * (if b.expose_t.unwrap_or(0.0) < 1.0 { a.more } else { 0.0 } + if b.dim { 1.0 / (1.0 - r.STEALTH) - 1.0 } else { 0.0 }),
             Spell::Cling if x.air => at_stake * hit,
             Spell::Lull if b.stun <= 0.0 && !b.dozes() => at_stake * r.PART_LULL,
             Spell::Leash => at_stake * r.PART_LEASH,
@@ -417,12 +412,6 @@ impl Side {
                 let b = &self.shades[j];
                 let gain = if self.covered(a, b.pos, c.d.kinds[b.kind].r) { 0.0 } else { self.gain(c, i, a, j, mean) };
                 list.push((b.pos, a.radius + c.d.kinds[b.kind].r, gain, (a.spell == Spell::Cling).then_some(j)));
-            }
-        }
-        if a.spell == Spell::Reveal {
-            for j in self.unseen(c, me, reach) {
-                let x = &c.other.all[j];
-                list.push((x.pos, a.radius, c.other.stake(c.d, j) * self.r.PART_REVEAL, None));
             }
         }
         let (mut best, mut most) = (None, 0.0);

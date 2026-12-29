@@ -155,7 +155,7 @@ static func _pool(sim: RefCounted, z: Dictionary) -> void:
 		return
 	if sim.state == "build" and not z.lit:
 		z.t += DT
-	var wading: Array = sim._low(sim.struck(z.pos, z.radius) if z.lit else sim.near(z.pos, z.radius))
+	var wading: Array = sim._low(sim.near(z.pos, z.radius))
 	if z.lit:
 		for b: Dictionary in wading:
 			sim._hurt_bug(b, z.dps * DT, DT, true)
@@ -283,7 +283,7 @@ static func _haul(sim: RefCounted, u: Dictionary, s: Dictionary) -> void:
 	u.erase("reel")
 	sim._blink(u, r.to, r.room)
 	var a: Dictionary = s.ability
-	for b: Dictionary in sim.within(s, r.to, a.radius, true):
+	for b: Dictionary in sim.within(s, r.to, a.radius):
 		b.stun = maxf(b.stun, a.stun)
 		sim._hurt_bug(b, r.dmg, 1.0, true)
 	sim.events.append({"type": "boom", "pos": r.to, "radius": a.radius, "kind": "harpooner"})

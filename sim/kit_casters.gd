@@ -80,8 +80,8 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			for b: Dictionary in sim.near(at, a.radius):
 				sim.expose(b, a.more, a.time)
 				b.spotted = float(a.time)
-			for x: Dictionary in _unseen(sim, at, a.radius):
-				x.seen = float(a.time)
+				if b.has("body") and sim.rival.hidden(b.body):
+					b.body.seen = float(a.time)
 
 
 ## Once a tick for every unit; `p` is its passive traits.
@@ -150,7 +150,7 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 			var b: Dictionary = sim.find(z.target)
 			if not b.is_empty():
 				z.pos = b.pos
-			for x: Dictionary in sim.struck(z.pos, z.radius):
+			for x: Dictionary in sim.near(z.pos, z.radius):
 				if D.BUGS[x.kind].get("air", false) and is_same(sim.clung.get(x.id, z), z):
 					sim._hurt_bug(x, z.dps * DT, DT, true)
 		_:
@@ -316,11 +316,6 @@ static func _mark(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) ->
 	return best
 
 
-## Those of the other side near `at` who hide and are not seen.
-static func _unseen(sim: RefCounted, at: Vector2, r: float) -> Array:
-	return sim.rival.units.filter(func(x: Dictionary) -> bool: return x.hp > 0.0 and x.pos.distance_to(at) <= r and not sim._ids.has(x.id)) if "rival" in sim else []
-
-
 # --- when, for units that act by themselves ---
 
 ## Where to cast `a` now, at whom (`id`, if it takes one body) and what that is worth, as {at, worth, id}, or {} for nowhere. 1 is an
@@ -380,7 +375,7 @@ static func _gain(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary, 
 		"corrode":
 			return at_stake * PART.corrode if b.get("rend_t", 0.0) < 1.0 else 0.0
 		"reveal":
-			return at_stake * a.more * PART.reveal if b.get("expose_t", 0.0) < 1.0 else 0.0
+			return at_stake * PART.reveal * ((a.more if b.get("expose_t", 0.0) < 1.0 else 0.0) + (1.0 / (1.0 - D.STEALTH) - 1.0 if b.dim else 0.0))
 		"cling":
 			return at_stake * hit if x.air else 0.0
 		"lull":
@@ -423,11 +418,6 @@ static func _spot(sim: RefCounted, u: Dictionary, a: Dictionary, mean: Array) ->
 			ids.append(b.id)
 			wide.append(a.radius + D.BUGS[b.kind].r)
 			gains.append(0.0 if _covered(sim, a, b.pos, D.BUGS[b.kind].r) else _gain(sim, u, a, b, mean))
-	if a.name == "reveal":
-		for x: Dictionary in _unseen(sim, u.pos, a.reach):
-			at.append(x.pos)
-			wide.append(a.radius)
-			gains.append(sim.rival.stake(x) * PART.reveal)
 	var best := {}
 	var most := 0.0
 	for i in range(0, at.size(), maxi(1, at.size() / 10)):

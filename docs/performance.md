@@ -19,8 +19,8 @@ Measured in the game's own loop on an M3 Pro, everyone fighting on one open fiel
 - **The rules run 30 times a second** (`TICK_HZ` in `sim/squad_defs.gd`), StarCraft II's about 22. The view draws bodies and shots between two ticks (`lag`, `stands()`), so nothing looks slower. Anything done every so many ticks is counted in ticks of a thirtieth.
 - **Pushing and solid bodies** (`_collide`, `_solid`) work on flat arrays, not on the bodies' dictionaries, and look only at the cells around.
 - **Walls** are only thought of near walls: `_tight` marks cells beside rock, `_no_rock` says at once whether the ground between two points is open, `_shut_by` remembers the closed cells round each.
-- **Zombies looking for prey** go through `_prey_at`, and only those near enough to see anybody (`_prey_box`). Unseen troops are in `_unseen`.
-- **Whoever hides** is looked for only by those near it (`_spots` in `sim/mission.gd`).
+- **Zombies looking for prey** go through `_prey_at`, and only those near enough to see anybody (`_prey_box`).
+- **Whoever has stealth** is looked for only by those near it (`_spots` in `sim/mission.gd`).
 - **Kits** tick only for the units they are for (docs/units/kits.md). `_born` keeps the traits asked most.
 - **Drawing:** while a frame is drawn nothing moves, so places are worked out once (`_hold_still`). Shapes from `view/pix.gd` drawn often go on one sheet. Dust goes straight to the canvas. A zombie that only walks skips poses. Bodies out of sight are not drawn.
 

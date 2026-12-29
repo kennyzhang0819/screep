@@ -90,7 +90,7 @@ static func landed(sim: RefCounted, shot: Dictionary, target: Dictionary) -> voi
 	if shot.has("toss"):
 		var push: float = shot.toss.push
 		var out: Vector2 = (shot.to - shot.from).normalized() * shot.splash
-		for b: Dictionary in sim.within(D.stats(shot.kind), shot.to, shot.splash, true):
+		for b: Dictionary in sim.within(D.stats(shot.kind), shot.to, shot.splash):
 			sim._hurt_bug(b, shot.dmg, 1.0, true)
 			if b.hp > 0.0 and b.get("lift", 0.0) <= 0.0:
 				var far := push * (0.5 if D.BUGS[b.kind].weight == "heavy" else 1.0)

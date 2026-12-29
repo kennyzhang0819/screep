@@ -231,7 +231,7 @@
     "burstpod": {
       "name": "Burstpod",
       "hits": "ground",
-      "desc": "Launches a ball of light: {ability.dmg} damage within {ability.radius} tiles. Ignores armor and invisibility. {ability.reach} range.",
+      "desc": "Launches a ball of light: {ability.dmg} damage within {ability.radius} tiles. Ignores armor and stealth. {ability.reach} range.",
       "emoji": "🔮",
       "color": "c026d3",
       "shop": 300,
@@ -257,7 +257,7 @@
     },
     "nightthorn": {
       "name": "Nightthorn",
-      "desc": "Invisible melee. 1 attack every {rate/} s. Below {game:hop%} health: leaps {ability.range} tiles back.",
+      "desc": "Melee. Stealth: takes {game:stealth%} less damage until detected. 1 attack every {rate/} s. Below {game:hop%} health: leaps {ability.range} tiles back.",
       "emoji": "🌙",
       "color": "4c1d95",
       "shop": 260,
@@ -281,7 +281,7 @@
     },
     "watchpod": {
       "name": "Watchpod",
-      "desc": "Invisible flyer. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage and cannot be invisible.",
+      "desc": "Flyer. Stealth: takes {game:stealth%} less damage until detected. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken.",
       "emoji": "🧿",
       "color": "0891b2",
       "shop": 100,
@@ -465,7 +465,7 @@
     },
     "nightshade": {
       "name": "Nightshade",
-      "desc": "Invisible. Splash {cleave} tiles. Leaps {ability.range} tiles.",
+      "desc": "Stealth: takes {game:stealth%} less damage until detected. Splash {cleave} tiles. Leaps {ability.range} tiles.",
       "emoji": "🥀",
       "color": "7e22ce",
       "tier": 0,
@@ -519,7 +519,7 @@
     },
     "elder_bloom": {
       "name": "Elder Bloom",
-      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. Ignores armor and invisibility. All other plants: +{passive.aura.dmg%} damage until it dies.",
+      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. Ignores armor and stealth. All other plants: +{passive.aura.dmg%} damage until it dies.",
       "emoji": "💐",
       "color": "ec4899",
       "tier": 1,
@@ -552,7 +552,7 @@
     },
     "canopy_ark": {
       "name": "Canopy Ark",
-      "desc": "Attacks {multi} enemies at once. Allies within {passive.canopy.radius} tiles: invisible. All other flyers: +{passive.aura.rate%} attack speed until it dies. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s.",
+      "desc": "Attacks {multi} enemies at once. Allies within {passive.canopy.radius} tiles have stealth: take {game:stealth%} less damage until detected. All other flyers: +{passive.aura.rate%} attack speed until it dies. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🛸",
       "color": "0d9488",
       "tier": 1,

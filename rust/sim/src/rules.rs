@@ -73,6 +73,7 @@ numbers! {
     PICK: Num "squad_defs" "PICK",
     SEPARATE: Num "squad_defs" "SEPARATE",
     PUSH_SPEED: Num "squad_defs" "PUSH_SPEED",
+    STEALTH: Num "squad_defs" "STEALTH",
     WALL_R: Num "squad_defs" "WALL_R",
     GIVE_UP: Num "squad_defs" "GIVE_UP",
     JAM: Num "squad_defs" "JAM",
