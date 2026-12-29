@@ -17,6 +17,7 @@ const Towns := preload("res://view/towns.gd")
 const Best := preload("res://view/best.gd")
 const Arena := preload("res://view/arena.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
+const Swap := preload("res://view/swap.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const TIERS := {1: Color("a39b90"), 2: Color("6fb85a"), 3: Color("5b9bf0"), 4: Color("b678f0"), 5: Color("f08a3c")} # the colour of a house, by its tier
@@ -33,7 +34,7 @@ const SCENT := "+{rate%} attack speed for every 10% of your units that are gone.
 const GROWING := "Grows stronger each round you keep it."
 const GROWS := "+{step%} health and damage for each round you keep it. Max +{most%}."
 const ASIDE := 70.0 # HUD units the land and what is on it move aside for the pause menu
-const COMES := 0.45 # seconds the camera takes back to the town after a fight
+const COMES := 0.5 # seconds the camera takes for the last bit of its way to the town
 const POP := 0.2 # seconds a box that was just filled is bigger
 const RISE := 0.45 # seconds the label of a house that reached a level is lit, and hops
 const LABEL := Vector2(3, 11) # its padding at both ends and its height, in pixels of its letters
@@ -76,7 +77,7 @@ func _ready() -> void:
 	run.start(picked, run_seed)
 	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
-	_from = [zoom * 1.12, _open_view().get_center() + (pan - _open_view().get_center()) * 1.12, Motion.now]
+	_arrive()
 	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
 
 
@@ -294,8 +295,7 @@ func since_phase() -> float:
 	return Motion.now - _phased[1] if _phased[0] == phase else 0.0
 
 
-## How the land is seen besides where the camera is: aside while the pause menu is in, on its way back to the town after a fight,
-## with a jolt as the fight begins. Only to look at: no click goes by it.
+## How the land is seen besides where the camera is: aside while the pause menu is in, coming up as a round does, with a jolt as the fight begins. Only to look at: no click goes by it.
 func _seen() -> Transform2D:
 	var out := Transform2D(0.0, Vector2(-roundf(_aside()), 0))
 	if not Motion.full():
@@ -521,13 +521,36 @@ func _next() -> void:
 	if phase == "end":
 		leave.emit()
 	elif phase == "result":
-		var was := [zoom, pan, Motion.now]
 		phase = "end" if run.over() else "build"
 		if phase == "end":
 			Best.note(run.who.key, run.wins)
 		if phase == "build":
+			_leave_picture()
 			restart()
-			_from = was
+			_arrive()
+
+
+## The camera comes the last bit of the way as the town comes up.
+func _arrive() -> void:
+	var c := _open_view().get_center()
+	_from = [zoom * 1.12, c + (pan - c) * 1.12, Motion.now]
+
+
+## What was on the screen slides off as a screen does, for the land is another one in the next round.
+func _leave_picture() -> void:
+	var seen := get_viewport().get_texture().get_image()
+	if seen == null or seen.is_empty():
+		return
+	var pic := TextureRect.new()
+	pic.texture = ImageTexture.create_from_image(seen)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.position = screen.position
+	pic.size = screen.size
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pic)
+	var swap := Swap.new(pic, 1.0)
+	add_child(swap)
+	swap.take()
 
 
 func _key(k: InputEventKey) -> void:

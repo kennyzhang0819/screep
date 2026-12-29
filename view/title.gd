@@ -35,6 +35,7 @@ const SWAY := 7.0 # and with the pointer, at most
 
 var screen := Rect2()
 var way := 1.0 # the side it comes from: 1 right, -1 left
+var _since := Motion.now
 var _came := 0.0 # seconds since it did
 var _hits: Array = []
 var settings := SettingsMenu.new()
@@ -71,7 +72,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	Motion.frame(delta)
-	_came += minf(delta, Motion.LONGEST)
+	_came = Motion.now - _since
 	_layout()
 	_fight(minf(delta, 0.1))
 	queue_redraw()
@@ -158,7 +159,7 @@ func _draw() -> void:
 		var r := button_rect(i)
 		var row: Array = ROWS_OF[i]
 		var hot := r.has_point(_hover) and not settings.open
-		Ui.shift(self, beside + Ui.arriving(_came, i + 1.0, way, 420.0))
+		Ui.shift(self, beside + Ui.arriving(_came, i + 1.0 if way > 0.0 or i < 2 else 6.0 - i, way, 420.0))
 		_draw_peek(row[3], r, Motion.to("peek" + row[1], float(hot), Motion.SOFT))
 		Ui.button(self, r, row[0], i == 0, hot, true, Ui.HEAD if i == 0 else Ui.BODY, row[2])
 		Ui.pop(self)

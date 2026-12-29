@@ -1,9 +1,10 @@
 extends RefCounted
-## Drawing kit for everything around the board: the colours, the pixel-art panels, buttons, slots
-## and bars, and text. One UI pixel is P units, always a whole number of screen pixels, and every
-## shape starts on one, so the HUD is as crisp as the troops. The bitmap letters are in font.gd.
+## Drawing kit for everything around the board: the colours, the flat panels, buttons, slots
+## and bars, and text. One UI pixel is P units, always a whole number of screen pixels.
+## The faces text can be in are in fonts.gd, the bitmap letters in font.gd; what makes it all move is motion.gd.
 
 const Letters := preload("res://view/font.gd")
+const Fonts := preload("res://view/fonts.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Motion := preload("res://view/motion.gd")
 
@@ -316,15 +317,19 @@ static func frame(ci: CanvasItem, r: Rect2, col: Color) -> void:
 
 # --- text ---
 
-## Text sizes, in UI pixels per font pixel. TINY is its own smaller font, capitals and numbers only.
+## Text sizes. Capitals of BODY are CAP high; TINY is for tags and small numbers, and in the bitmap font a smaller one of its own,
+## capitals and numbers only.
 const TINY := 0.0
 const BODY := 1.0
 const HEAD := 1.5
+const CAP := 12.0
+const TINY_CAP := 8.8
 ## Write CHIP (in a mission COPPER or OIL) in a string where its icon should stand instead of a currency sign.
 const CHIP := "◆"
 const COPPER := "◇"
 const OIL := "◈"
 const INLINE := {CHIP: "icon_chip", COPPER: "icon_copper", OIL: "icon_fuel"}
+const ONLY_PIXEL := "☘" # a sign no other font has
 
 
 ## Screen pixels per font pixel for a text size.
@@ -337,7 +342,44 @@ static func _icon_px(k: float) -> int:
 	return maxi(1, N / 2) if k <= 0.0 else _font_px(k)
 
 
+## The face text of this string is written in, empty for the bitmap font.
+static func _face(s: String) -> Dictionary:
+	return {} if s == ONLY_PIXEL else Fonts.face()
+
+
+static func _cap(k: float) -> float:
+	return TINY_CAP if k <= 0.0 else CAP * k
+
+
+## The size of a face at which its capitals are as high as `k` asks for.
+static func _size(face: Dictionary, k: float) -> int:
+	return maxi(1, roundi(_cap(k) * face.fit / face.cap))
+
+
+## `s` in runs of letters and single icons.
+static func _runs(s: String) -> Array:
+	var out: Array = [""]
+	for ch in s:
+		if INLINE.has(ch):
+			out.append_array([ch, ""])
+		else:
+			out[-1] += ch
+	return out.filter(func(r: String) -> bool: return r != "")
+
+
+static func _icon_size(ch: String, k: float) -> Vector2:
+	var t := Sprites.pixel(INLINE[ch])
+	return Vector2(t.get_size()) * _icon_px(k) / _sc if t != null else Vector2.ZERO
+
+
 static func text_w(s: String, k := BODY) -> float:
+	var face := _face(s)
+	if not face.is_empty():
+		var size := _size(face, k)
+		var long := 0.0
+		for run: String in _runs(s):
+			long += _icon_size(run, k).x + 4.0 if INLINE.has(run) else Fonts.label().get_string_size(run, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		return long
 	var tiny := k <= 0.0
 	var w := 0
 	for ch in (s.to_upper() if tiny else s):
@@ -349,24 +391,66 @@ static func text_w(s: String, k := BODY) -> float:
 	return maxf(0.0, w - _font_px(k)) / _sc
 
 
-## Text in the bitmap font, its capitals centred vertically on `at`.
+static var seen_text: Variant = null # an Array takes down [string, where, on what] of all that is written since the last dim(), for tests
+
+
+## Text, its capitals centred vertically on `at`.
 static func text(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	var tiny := k <= 0.0
+	_write(ci, at, s, k, col, align, 0.0)
+
+
+## Text straight over the game, with no box behind it: an ink outline all round keeps it readable on anything.
+static func float_text(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	_write(ci, at, s, k, col, align, 4.0 if k <= 0.0 else 4.0 + 2.0 * k)
+
+
+## `rim` is how thick the ink round the letters is, 0 for none.
+static func _write(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, align: HorizontalAlignment, rim: float) -> void:
 	col.a *= veil
 	if align != HORIZONTAL_ALIGNMENT_LEFT:
 		at.x -= text_w(s, k) / (2.0 if align == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
+	if seen_text != null:
+		seen_text.append([s, _place * Rect2(at - Vector2(0, _cap(k) / 2.0), Vector2(text_w(s, k), _cap(k))), ci])
+	var face := _face(s)
+	if face.is_empty():
+		if rim > 0.0:
+			_bitmap_rim(ci, at, s, k, Color(INK, col.a))
+		_bitmap(ci, at, s, k, col)
+		return
+	var font := Fonts.label()
+	var size := _size(face, k)
+	var pen := snap(at + Vector2(0, _cap(k) * face.fit / 2.0))
+	for run: String in _runs(s):
+		if INLINE.has(run):
+			var wide := _icon_size(run, k)
+			var r := Rect2(snap(Vector2(pen.x + 2.0, at.y - wide.y / 2.0)), wide)
+			if rim > 0.0:
+				_icon_rim(ci, run, r, Color(INK, col.a))
+			ci.draw_texture_rect(Sprites.pixel(INLINE[run]), r, false, Color(1, 1, 1, col.a))
+			pen.x += wide.x + 4.0
+			continue
+		if rim > 0.0:
+			ci.draw_string_outline(font, pen, run, HORIZONTAL_ALIGNMENT_LEFT, -1, size, roundi(rim), Color(INK, col.a))
+		ci.draw_string(font, pen, run, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		pen.x += font.get_string_size(run, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+static func _icon_rim(ci: CanvasItem, ch: String, r: Rect2, ink: Color) -> void:
+	for off: Vector2 in [Vector2(-P, 0), Vector2(P, 0), Vector2(0, -P), Vector2(0, P)]:
+		ci.draw_texture_rect(Sprites.pixel(INLINE[ch]), Rect2(r.position + off, r.size), false, ink)
+
+
+## In the bitmap font, from the left end.
+static func _bitmap(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color) -> void:
+	var tiny := k <= 0.0
 	var n := _font_px(k) / _sc
 	var font := Letters.glyphs(tiny)
 	var pen := snap(at - Vector2(0, Letters.cap(tiny) * n / 2.0))
 	for ch in (s.to_upper() if tiny else s):
 		if INLINE.has(ch):
-			var t := Sprites.pixel(INLINE[ch])
-			var m := _icon_px(k) / _sc
-			if t != null:
-				var size := Vector2(t.get_size()) * m
-				ci.draw_texture_rect(t, Rect2(snap(Vector2(pen.x, at.y - size.y / 2.0)), size), false, Color(1, 1, 1, col.a))
-				pen.x += size.x
-			pen.x += 2 * m
+			var size := _icon_size(ch, k)
+			ci.draw_texture_rect(Sprites.pixel(INLINE[ch]), Rect2(snap(Vector2(pen.x, at.y - size.y / 2.0)), size), false, Color(1, 1, 1, col.a))
+			pen.x += size.x + 2 * _icon_px(k) / _sc
 			continue
 		if font.at.has(ch):
 			var cell: Rect2 = font.at[ch]
@@ -374,40 +458,33 @@ static func text(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, a
 		pen.x += Letters.step(tiny, ch) * n
 
 
-## Text straight over the game, with no box behind it: an ink outline all round keeps it readable on anything.
-static func float_text(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+static func _bitmap_rim(ci: CanvasItem, at: Vector2, s: String, k: float, ink: Color) -> void:
 	var tiny := k <= 0.0
-	if align != HORIZONTAL_ALIGNMENT_LEFT:
-		at.x -= text_w(s, k) / (2.0 if align == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
 	var n := _font_px(k) / _sc
 	var rims := Letters.rims(tiny)
-	var ink := Color(INK, col.a * veil)
 	var pen := snap(at - Vector2(0, Letters.cap(tiny) * n / 2.0)) - Vector2(n, n)
 	for ch in (s.to_upper() if tiny else s):
 		if INLINE.has(ch):
-			var t := Sprites.pixel(INLINE[ch])
-			var m := _icon_px(k) / _sc
-			if t != null:
-				var size := Vector2(t.get_size()) * m
-				for off: Vector2 in [Vector2(-P, 0), Vector2(P, 0), Vector2(0, -P), Vector2(0, P)]:
-					ci.draw_texture_rect(t, Rect2(snap(Vector2(pen.x + n, at.y - size.y / 2.0)) + off, size), false, ink)
-				pen.x += size.x
-			pen.x += 2 * m
+			var size := _icon_size(ch, k)
+			_icon_rim(ci, ch, Rect2(snap(Vector2(pen.x + n, at.y - size.y / 2.0)), size), ink)
+			pen.x += size.x + 2 * _icon_px(k) / _sc
 			continue
 		if rims.at.has(ch):
 			var cell: Rect2 = rims.at[ch]
 			ci.draw_texture_rect_region(rims.tex, Rect2(pen, cell.size * n), cell, ink)
 		pen.x += Letters.step(tiny, ch) * n
-	text(ci, at, s, k, col, HORIZONTAL_ALIGNMENT_LEFT)
 
 
 ## The space between two letters.
 static func gap(k: float) -> float:
-	return _font_px(k) / _sc
+	return _font_px(k) / _sc if Fonts.face().is_empty() else 0.0
 
 
 ## Big letters with a thick rim, from their left end, for the name of the game.
 static func sign_text(ci: CanvasItem, at: Vector2, s: String, k: float) -> void:
+	if not Fonts.face().is_empty():
+		_write(ci, at, s, k, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 20.0)
+		return
 	for y in [-2, 0, 2, 3]:
 		for x in [-2, 0, 2]:
 			text(ci, at + Vector2(x, y) * P, s, k, INK, HORIZONTAL_ALIGNMENT_LEFT)
@@ -427,13 +504,16 @@ static func text_sharp(ci: CanvasItem, at: Vector2, s: String, k: float, col: Co
 	ci.draw_set_transform_matrix(base)
 
 
-const PROSE := 13 # the system font's size for whole sentences
+const PROSE := 13 # the size of whole sentences
+const PROSE_CAP := 0.68 # how high the capitals of a sentence are for a size of 1
 
 static var _prose: SystemFont
 
 
-## Whole sentences (tooltips) stay in the system font, which reads better that small.
+## Whole sentences (tooltips) are in a lighter weight of the face; the bitmap font leaves them to the system's, which reads better.
 static func prose_font() -> Font:
+	if not Fonts.face().is_empty():
+		return Fonts.prose()
 	if _prose == null:
 		_prose = SystemFont.new()
 		_prose.font_names = PackedStringArray(["Bahnschrift", "DIN Alternate", "Avenir Next", "Trebuchet MS", "Arial"])
@@ -441,13 +521,20 @@ static func prose_font() -> Font:
 	return _prose
 
 
+static func _prose_size(size: int) -> int:
+	var face := Fonts.face()
+	return size if face.is_empty() else roundi(size * PROSE_CAP * face.fit / face.cap)
+
+
 static func prose_w(s: String, size := PROSE) -> float:
-	return prose_font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return prose_font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _prose_size(size)).x
 
 
 ## A line of prose from its left end, centred vertically on `at`.
 static func prose(ci: CanvasItem, at: Vector2, s: String, col: Color, size := PROSE) -> void:
-	ci.draw_string(prose_font(), snap(at + Vector2(0, size * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(col, col.a * veil))
+	if seen_text != null:
+		seen_text.append([s, _place * Rect2(at - Vector2(0, size * 0.36), Vector2(prose_w(s, size), size * 0.72)), ci])
+	ci.draw_string(prose_font(), snap(at + Vector2(0, size * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, _prose_size(size), Color(col, col.a * veil))
 
 
 ## `s` in lines of prose at most `w` wide.
@@ -501,10 +588,17 @@ static func arriving(came: float, i: float, way := 1.0, far := 260.0) -> Vector2
 	return Vector2(way * far * (1.0 - Motion.turn(came, i, 0.42, 0.035)) * Motion.amount(), 0)
 
 
+## Darkens all there is so far, `k` of the way, for what comes up over it.
+static func dim(ci: CanvasItem, screen: Rect2, k: float) -> void:
+	ci.draw_rect(screen, Color(BG.darkened(0.3), k))
+	if seen_text != null:
+		seen_text.clear()
+
+
 ## A drawer that stands out of the right side of the screen, `k` (0 to 1) of the way in, over what is behind it. All of it is
 ## drawn moved until pop(). Returns where its contents go once it is there.
-static func drawer(ci: CanvasItem, screen: Rect2, wide: float, k: float, dim := 0.62) -> Rect2:
-	ci.draw_rect(screen, Color(BG.darkened(0.3), dim * clampf(k, 0.0, 1.0)))
+static func drawer(ci: CanvasItem, screen: Rect2, wide: float, k: float) -> Rect2:
+	dim(ci, screen, 0.62 * clampf(k, 0.0, 1.0))
 	var slant := screen.size.y * LEAN
 	shift(ci, Vector2((1.0 - k) * (wide + slant + 40.0) * Motion.amount(), 0))
 	veil *= 1.0 if Motion.full() else k

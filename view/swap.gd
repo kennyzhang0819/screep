@@ -12,6 +12,7 @@ const BLADE := [[190.0, Ui.ACCENT], [34.0, Color("f2bf45")], [16.0, Ui.TEXT]] # 
 var old: CanvasItem
 var way := 1.0 # 1 goes on: the old one leaves to the left; -1 goes back
 var _t := 0.0
+var _n := 0 # the frame it began in, which builds the new screen and is a long one
 var _under: Array = [] # the layers of the old screen, which do not follow this one
 var _pane := Control.new() # cuts off what the old screen draws past its own edge
 var _blade := Node2D.new()
@@ -39,6 +40,7 @@ func take() -> void:
 	_pane.size = seen.size
 	add_child(_pane)
 	old.reparent(_pane)
+	_n = Engine.get_process_frames()
 	for c: Node in old.get_children():
 		if c is CanvasLayer:
 			c.layer = 6
@@ -58,7 +60,8 @@ func _enter_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	_t += minf(delta, Motion.LONGEST)
+	if Engine.get_process_frames() > _n + 1:
+		_t += minf(delta, Motion.LONGEST)
 	_step()
 	if _t >= (LONG if Motion.full() else FADE):
 		queue_free()

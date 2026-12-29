@@ -23,12 +23,10 @@ const UNDER := 152.0 # what is under the slots: the tier, reroll and Ready
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
 const SINKS := 0.18 # and takes to sink
-const GOES := 0.3 # seconds the result takes to slide off as the next round begins
 const SAID := {1: ["Won", "f2bf45"], 0: ["Draw", "b8afa4"], -1: ["Lost", "dc4a4a"]}
 
 
 var _offered: Array = [] # by slot: [what is on offer there, when that came in]
-var _went := {} # the last result, for as long as it slides off
 var _looked: Array = [] # what looked_at() told last
 var _boxed_at := -INF # when the box at the bottom was last up
 
@@ -42,6 +40,13 @@ func open() -> void:
 
 func told(_e: Dictionary) -> void:
 	pass
+
+
+## The copper shakes its head when it is what is missing.
+func refuse(why: String) -> void:
+	super(why)
+	if "copper" in why:
+		Motion.kick("purse", -9.0)
 
 
 func tap(action: String) -> bool:
@@ -145,10 +150,6 @@ func _draw_build() -> void:
 		_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_looked()
-	if v.since_phase() < GOES and not _went.is_empty():
-		Ui.shift(ui, Vector2(-(v.screen.size.x * 0.5 + 260.0) * Motion.through(v.since_phase(), GOES), 0))
-		_result_card(_went, INF)
-		Ui.pop(ui)
 
 
 func _shelf(shop: Rect2) -> void:
@@ -310,6 +311,8 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var col: Color = v.TIERS[R.tier_of(run.who, s.kind)]
 	var gift: bool = i >= run.shop.size()
 	var cold: bool = run.frozen(i)
+	if Motion.since(["cold", i], cold) == 0.0:
+		Motion.kick(["slot", i].hash() * 4, 14.0)
 	# What is new on offer comes in from the left, one after the other; under the pointer it leans out to the land.
 	var felt := Ui.touch(["slot", i].hash() * 4, hot)
 	var fresh := Motion.pop(Motion.now - _offered[i][1], 0.4)
@@ -391,7 +394,9 @@ func _draw_fight() -> void:
 	Ui.float_text(ui, c, str(ceili(left)), 2.0, Ui.TEXT if left > 10.0 else LIFE.lightened(0.2))
 	Ui.pop(ui)
 	if v.paused:
+		Ui.swell(ui, c + Vector2(0, 39), Vector2.ONE * Motion.grow(0.5, Motion.lasting("paused"), 0.3))
 		Ui.float_text(ui, c + Vector2(0, 39), "Paused", Ui.BODY, DAY)
+		Ui.pop(ui)
 	for i in 2:
 		var s = v.m if i == 0 else v.m.rival
 		var way := -1.0 if i == 0 else 1.0
@@ -531,33 +536,30 @@ func _draw_picked() -> void:
 
 func _draw_result() -> void:
 	var t := Motion.lasting("result")
-	v.ui.draw_rect(v.screen, Color(Ui.BG, 0.4 * Motion.out(t)))
+	Ui.dim(v.ui, v.screen, 0.4 * Motion.out(t))
 	v._hits.append([v.screen, "modal"])
-	_went = {"said": SAID[v.outcome], "rival": v.m.rival.who.name, "outcome": v.outcome}
 	Ui.swell(v.ui, v.screen.get_center(), Vector2.ONE * Motion.grow(0.6, t, 0.5))
 	Ui.veil *= Motion.fade(t)
-	_result_card(_went, t)
+	_result_card(t)
 	Ui.pop(v.ui)
-	v._hits.append([_next_rect(), "r_next"])
-
-
-func _next_rect() -> Rect2:
-	return Rect2(v.screen.get_center() + Vector2(-110, 46), Vector2(220, 58))
 
 
 ## How the fight went, `t` seconds after it came up: the word drops in, then the pip it won or lost.
-func _result_card(went: Dictionary, t: float) -> void:
+func _result_card(t: float) -> void:
+	var said: Array = SAID[v.outcome]
 	var ui: Node2D = v.ui
 	var c: Vector2 = v.screen.get_center()
 	Ui.panel(ui, Rect2(c - Vector2(210, 130), Vector2(420, 260)))
-	Ui.bands(ui, Rect2(c - Vector2(218, 122), Vector2(436, 244)), Color(Color(went.said[1]), 0.05), 40.0)
+	Ui.bands(ui, Rect2(c - Vector2(218, 122), Vector2(436, 244)), Color(Color(said[1]), 0.05), 40.0)
 	var k := Motion.pop(t - 0.08, 0.45)
 	Ui.swell(ui, c - Vector2(0, 84), Vector2.ONE * Motion.grow(1.7, t - 0.08, 0.45), 0.12 * (1.0 - k) * Motion.amount())
-	Ui.text(ui, c - Vector2(0, 84), went.said[0], 3.0, Color(Color(went.said[1]), clampf(t * 12.0, 0.0, 1.0)))
+	Ui.text(ui, c - Vector2(0, 84), said[0], 3.0, Color(Color(said[1]), clampf(t * 12.0, 0.0, 1.0)))
 	Ui.pop(ui)
-	Ui.text(ui, c - Vector2(0, 42), "against %s" % went.rival, Ui.BODY, Ui.MUTED)
-	_pips_row(c + Vector2(0, -6), went.outcome, t - 0.38)
-	Ui.button(ui, _next_rect(), "Next", true, v._hot(_next_rect()) and t < INF, true, Ui.HEAD)
+	Ui.text(ui, c - Vector2(0, 42), "against %s" % v.m.rival.who.name, Ui.BODY, Ui.MUTED)
+	_pips_row(c + Vector2(0, -6), v.outcome, t - 0.38)
+	var next := Rect2(c + Vector2(-110, 46), Vector2(220, 58))
+	Ui.button(ui, next, "Next", true, v._hot(next), true, Ui.HEAD)
+	v._hits.append([next, "r_next"])
 
 
 ## The wins and the lives left, their middle at the top at `c`; past the victory the wins are a number. The one that came or went last,
@@ -586,7 +588,7 @@ func _draw_run_end() -> void:
 	var run = v.run
 	var ui: Node2D = v.ui
 	var t := Motion.lasting("end")
-	ui.draw_rect(v.screen, Color(Ui.BG, lerpf(0.4, 0.78, Motion.out(t))))
+	Ui.dim(ui, v.screen, lerpf(0.4, 0.78, Motion.out(t)))
 	v._hits.append([v.screen, "modal"])
 	var c: Vector2 = v.screen.get_center()
 	var box := Rect2(c - Vector2(300, 190), Vector2(600, 380))

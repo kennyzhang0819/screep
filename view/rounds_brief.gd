@@ -30,6 +30,7 @@ var ids: Array = R.COMMANDERS.keys()
 var picked := ""
 var screen := Rect2()
 var way := 1.0 # the side it comes from: 1 right, -1 left
+var _since := Motion.now
 var _came := 0.0 # seconds since it did
 var _hue := Color.TRANSPARENT # behind the picked one, on its way to his colour
 var _hover := Vector2(-99, -99)
@@ -56,7 +57,7 @@ func _open() -> void:
 
 func _process(delta: float) -> void:
 	Motion.frame(delta)
-	_came += minf(delta, Motion.LONGEST)
+	_came = Motion.now - _since
 	_time += delta
 	var col := Color(R.COMMANDERS[picked].color)
 	_hue = col if _hue.a == 0.0 else _hue.lerp(col, 1.0 - exp(-14.0 * delta))
