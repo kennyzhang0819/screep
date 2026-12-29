@@ -43,6 +43,15 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 - **The shop** is a column down the left side, next to the land one drags to. At its top are the commander's picture, whose rule is a tooltip, and the copper. There is no banner: the round and the score float over the land at the top, and so do the clock and both armies' health in a fight. The menu button is in the top right corner. Houses are shown as the unit they send; the buildings are not drawn for now.
 - **No fight pays anything.** So a lead does not feed itself, and a town can be checked from what was bought, without playing a fight.
 
+## Another grid
+
+An experiment, not in the game: other numbers of plots, a level 4, or something for a merge, to see whether people then merge more ([balance/2026-12-29-nine.md](balance/2026-12-29-nine.md)). Each is an entry of `data/rounds/grids.json`: what differs in the numbers of `sim/rounds_defs.gd` (`COLS`, `ROWS`, `EDGE`, the levels) and in the commanders, written as a change of the balance lab.
+
+- **To play one:** `godot --path . -- grid=nine4`, or `grid="nine4"` under `[rounds]` in `project.godot`; `grid=plain` is the game's own. Nothing else changes, and without it nothing does.
+- **It has its own towns:** `user://towns.nine4.json`, and `data/rounds/towns.nine4.json` where some have been made: `tools/rounds_league.gd -- OUT SEED 12 grid=nine4`, then `tools/rounds_join.py grid=nine4 OUT...`. Without any, scripted players stand in. The best results are apart too.
+- `EDGE` goes with `COLS`: the front of the plots stays 24 tiles from our edge. A commander's `plots` are whole columns.
+- **Tests:** `tests/grids_check.gd -- grid=NAME`, and `tools/rust/check.py --grid NAME` holds Rust against the scripts on it. The lab: `tools/lab/grids.py`.
+
 ## Big armies
 
 **A town sends 120 units at most** (`LIMIT` in `sim/rounds_defs.gd`), whoever its commander is. Past it houses send fewer and stronger ones: nobody sends more than so many, so the biggest crowds shrink first and who comes in ones and twos stays (`muster`). Never less than one. A unit that stands for several has the health and damage of all of them together (`bulk` on the unit, part of `rank_power`), and heals, shields and casts so too, but it is one body: one stun holds it, one blow that is too big is wasted on it, and armor counts once against its harder blows. Its young are as much stronger (`_add_like`). A caster weighs it for what it stands for (`stake`). Whatever comes up in the fight is not under the limit: the young, guns, mirages and what comes out of an egg; each has a limit of its own.

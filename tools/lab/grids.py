@@ -174,16 +174,16 @@ def measure(name, seed, effort, jobs, parts, say, taught=None):
             of.append((x, m // 2, y, n // 2, k))
     ahead = [((x, m), (y, n), g[0], k) for (x, m, y, n, k), g in zip(of, b.clash(pairs, rng))]
     out["ahead"] = {s: rate([w for w in ahead if a <= w[3] <= z]) for s, (a, z) in {"3-5": (3, 5), "6-8": (6, 8), "9-11": (9, 11), "12-13": (12, 13)}.items()}
-    # --- the same players with one habit changed, and players who know nothing, against the good ones ---
+    # --- the same plan out of the same shop with one habit and with another, head to head ---
     say("habits")
-    some = [(w, p) for w in homes if lord(w) != balance.NOBODY for p in plans[w][::2][:2]]
-    bent = {"as they are": {}, "spreads": {"pair": -0.3}, "merges": {"pair": 0.8}, "merges first": {"pair": 3.0}, "never sells": {"swap": 9.0}}
-    out["bent"] = {}
+    some = rng.sample([p for w in homes if lord(w) not in (balance.NOBODY, "duplicator") for p in plans[w][::2]], times(400))
     seeds = [rng.randrange(1, 10 ** 6) for _ in some]
-    for what, new in bent.items():
-        mine = [{k: x["town"] for k, x in run.items()} for run in b.full_runs([dict(p, **new) for _, p in some], seeds, pl.foes)]
-        got = versus(b, mine, homes, [w for w, _ in some], [5, 6, 7, 8, 9, 10, 11, 12, 13, 14][::1 if effort >= 1 else 2], rng, 1)
-        out["bent"][what] = {"won": rate(got), "merged": round(statistics.fmean(looks(b, run[11])["level 2"] for run in mine), 3), "kinds": round(statistics.fmean(looks(b, run[11])["kinds"] for run in mine), 2)}
+    out["duel"] = {}
+    for what, one, other in (("merges against spreads", {"pair": 0.8, "swap": 0.5}, {"pair": -0.3, "swap": 0.5}), ("sells for a better one against never sells", {"swap": 0.5}, {"swap": 9.0})):
+        a, z = ([{k: x["town"] for k, x in run.items()} for run in b.full_runs([dict(p, **new) for p in some], seeds, pl.foes)] for new in (one, other))
+        for k in (6, 9, 12):
+            got = b.clash([(x[k], y[k]) for x, y in zip(a, z)], rng)
+            out["duel"]["%s r%d" % (what, k)] = [round(100 * statistics.fmean(g[0] for g in got), 1), len(got)]
     say("players who know nothing")
     know, pl.know = pl.know, False
     novices = pl.crowd(1 if effort < 1 else 2, 1.0)
@@ -262,10 +262,8 @@ def table(names):
             row("fight r%d %s" % (k, what), at("fights", k, what), "%.1f" if what != "lead" else "%.2f")
     for s in ("3-5", "6-8", "9-11", "12-13"):
         row("a round ahead %s" % s, at("ahead", s, 0), "%.0f")
-    for w in ("as they are", "spreads", "merges", "merges first", "never sells"):
-        row("bent: %s" % w, at("bent", w, "won", 0), "%.0f")
-        row("   merged r11", at("bent", w, "merged"))
-        row("   kinds r11", at("bent", w, "kinds"), "%.1f")
+    for w in sorted({k for n in names for d in got[n] for k in d["duel"]}):
+        row(w, at("duel", w, 0), "%.0f")
     for s in ("1-4", "5-8", "9-14"):
         row("novices %s" % s, at("novices", s, 0), "%.0f")
     for what in ("shop", "plan"):
@@ -289,7 +287,7 @@ if __name__ == "__main__":
     p.add_argument("--table", action="store_true")
     p.add_argument("--seed", type=int, default=6)
     p.add_argument("--effort", type=float, default=1.0)
-    p.add_argument("--jobs", type=int, default=2)
+    p.add_argument("--jobs", type=int, default=1)
     p.add_argument("--parts", default="")
     p.add_argument("--taught", help="NAME-SEED of another grid, whose players know what units are worth")
     a = p.parse_args()

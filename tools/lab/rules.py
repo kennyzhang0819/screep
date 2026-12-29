@@ -5,7 +5,7 @@ import hashlib, io, json, os, re, subprocess, tarfile
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 HOME = os.environ.get("SCREEP_LAB", os.path.join(ROOT, "build", "lab"))
 PARTS = ("sim/", "data/")
-POOL = "data/rounds/towns.json"  # towns to meet, not a rule
+POOL = "data/rounds/towns."  # towns to meet, of every grid: not a rule
 SCRIPTS = os.path.join("tools", "lab")
 PACKS = "data/squad/packs/"
 FILES = {"houses": "data/rounds/houses.json", "packs": "data/rounds/packs.json", "commanders": "data/rounds/commanders.json"}
@@ -66,7 +66,7 @@ def read(source):
         for m in tarfile.open(fileobj=io.BytesIO(got.stdout)):
             if m.isfile():
                 files[m.name] = tarfile.open(fileobj=io.BytesIO(got.stdout)).extractfile(m).read()
-    return {p: b.decode("utf-8").replace("\r\n", "\n") for p, b in files.items() if p.endswith((".gd", ".json")) and p != POOL}
+    return {p: b.decode("utf-8").replace("\r\n", "\n") for p, b in files.items() if p.endswith((".gd", ".json")) and not p.startswith(POOL)}
 
 
 # --- changes laid over a version ---
@@ -242,7 +242,7 @@ def freeze(engine, source=".", change=None, label=""):
 
 def _commit(source):
     """What git calls these rules, for people: the last commit that touched them."""
-    where = ["--", *PARTS, ":!" + POOL]
+    where = ["--", *PARTS, ":!" + POOL + "*"]
     git = lambda *what: subprocess.run(["git", "-C", ROOT, *what], capture_output=True, text=True).stdout.strip()
     if os.path.isdir(source) and source != ".":
         return ""

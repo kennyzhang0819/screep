@@ -23,5 +23,11 @@
 	"strong": {"note": "16 plots, level 2 twice the units twice as strong, level 3 three times both",
 		"rules": {"LEVEL_MULT": 2.0, "TOP_MULT": 3.0, "MANY_MULT": 2.25}},
 	"gift": {"note": "16 plots, a new level gives everybody a free unit from the next tier",
-		"commanders": {"night_agent": {"rewards": 1}, "copyvine": {"rewards": 1}, "grease_monk": {"rewards": 1}, "architect": {"rewards": 1}, "mole": {"rewards": 1}, "duplicator": {"rewards": 1}, "brood_matron": {"rewards": 1}, "marshal": {"rewards": 1}, "stoker": {"rewards": 1}}}
+		"commanders": {"night_agent": {"rewards": 1}, "copyvine": {"rewards": 1}, "grease_monk": {"rewards": 1}, "architect": {"rewards": 1}, "mole": {"rewards": 1}, "duplicator": {"rewards": 1}, "brood_matron": {"rewards": 1}, "marshal": {"rewards": 1}, "stoker": {"rewards": 1}}},
+	"long_gift": {"note": "4 columns by 3 rows, and a new level gives everybody a free unit from the next tier",
+		"rules": {"COLS": 4, "ROWS": 3},
+		"commanders": {"night_agent": {"rewards": 1}, "copyvine": {"rewards": 1}, "grease_monk": {"rewards": 1}, "architect": {"rewards": 1}, "mole": {"rewards": 1}, "duplicator": {"plots": 9, "rule": "Merging only requires {merge} units of the same kind, but you have {plots} plots instead of 12.", "rewards": 1}, "brood_matron": {"rewards": 1}, "marshal": {"rewards": 1}, "stoker": {"rewards": 1}}},
+	"nine4_gift": {"note": "3 by 3 plots, level 4 for 9 copies, and a new level gives everybody a free unit from the next tier",
+		"rules": {"COLS": 3, "ROWS": 3, "EDGE": 12.0, "LEVELS": 4},
+		"commanders": {"night_agent": {"rewards": 1}, "copyvine": {"rewards": 1}, "grease_monk": {"rewards": 1}, "architect": {"rewards": 1}, "mole": {"rewards": 1}, "duplicator": {"plots": 6, "rule": "Merging only requires {merge} units of the same kind, but you have {plots} plots instead of 9.", "rewards": 1}, "brood_matron": {"rewards": 1}, "marshal": {"rewards": 1}, "stoker": {"rewards": 1}}}
 }
