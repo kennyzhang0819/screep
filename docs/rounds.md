@@ -211,7 +211,7 @@ The Tinkerer (rate), the Herald (health and time) and the War Engine (rate of gu
 
 ### Late in a fight
 
-Units that are weak at first and strong if you hold out (`sim/kit_late.gd`, seen by `view/extras/late.gd`). All of it is traits anybody may have. Half of all fights last 26 s in round 3 and 35 to 45 s later on, and a tenth or more go to the clock, so who rises is at the average of its tier after some 20 s and at the top after 30.
+Units that are weak at first and strong if you hold out (`sim/kit_late.gd`, seen by `view/extras/late.gd`). All of it is traits anybody may have. Half of all fights last over 27 s in round 3 and over 35 to 39 s from round 6 on, and 3 to 13% go to the clock, so who rises is at the average of its tier after some 20 s and at the top after 30.
 
 | Unit | Trait | What happens |
 |---|---|---|
@@ -227,7 +227,8 @@ Units that are weak at first and strong if you hold out (`sim/kit_late.gd`, seen
 - **Young, eggs and structures count for nothing** (`expires`): not for the army, not for Blood Scent. A hive that is the last one alive holds its side up until its fifth egg and what comes out of it are gone, about 60 s at most, so it hangs no fight.
 - **Sleepers are left alone:** nobody aims at one while somebody else is about (`danger`, `_pick`), but splash wakes them.
 - **How it shows:** the Arbalest glows, smokes and sparks more with every step, the Everoak grows, an egg has the colour of who is in it and rocks and cracks, the hive withers with every egg, whoever sleeps is dim and dust rises from him, and a mark and a picture show where and what a beacon calls. With Status icons on there are also who is in an egg, how many are left and a Z.
-- **What beats it:** whoever is there early. Divers (Dart Wasp, Raider, Nightthorn), long guns (Longneck, Marksman, Longthorn) and splash on eggs.
+- **What beats it:** long guns and splash (Longneck, Sky Eagle, Marksman, Howitzer, Longthorn, Sun Reed): a town with six plots of them wins some 80% against a build that waits. A quick army of short range is only even with a build of Humans or Plants, and beats eggs in 6 to 7 of 10.
+- **Behind and yet the winner:** of those behind after 20 s, 16 to 22% win in the end (14 to 19% before these units), and of those behind by more than a tenth of their army 9 to 14% (6 to 10%).
 
 ### The Battle Bus
 
