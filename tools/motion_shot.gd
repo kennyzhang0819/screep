@@ -189,7 +189,7 @@ func drag(from: Vector2, to: Vector2, seconds := 0.5, by: Array = []) -> void:
 
 func _title() -> void:
 	await wait(1.0)
-	for a: String in ["start", "settings", "quit", "start"]:
+	for a: String in ["start", "versus", "settings", "quit", "start"]:
 		await go(where(a), 0.22)
 		await wait(0.35)
 	await go(Vector2(480, 60), 0.3)

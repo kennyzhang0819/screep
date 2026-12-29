@@ -712,6 +712,63 @@
 		},
 		"sporeling": {
 			"says": "{range} range. Temporary."
+		},
+		"zombie": {
+			"says": "Comes in great numbers. Extra damage vs light."
+		},
+		"zombie_runner": {
+			"says": "Leaps at enemies.",
+			"tips": {
+				"Ability": "Melee. {rate} attacks/s. Leaps at enemies from {passive.charge.range} tiles away."
+			}
+		},
+		"zombie_slinger": {
+			"says": "Long-range attacker."
+		},
+		"zombie_bloater": {
+			"says": "Runs at enemies and explodes. Explodes when it dies too.",
+			"tips": {
+				"Ability": "Explodes on contact and on death: {passive.death.dmg} damage within {passive.death.radius} tiles."
+			}
+		},
+		"zombie_seer": {
+			"says": "Detects enemies nearby, which take more damage.",
+			"tips": {
+				"Ability": "Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken."
+			}
+		},
+		"zombie_ghoul": {
+			"says": "Attacks from the air: only flyers and ranged units can hit it."
+		},
+		"zombie_lurker": {
+			"says": "Stealth assassin with high damage.",
+			"tips": {
+				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. 1 attack every {rate/} s."
+			}
+		},
+		"zombie_caller": {
+			"says": "Ranged attacker. Revives allies when they die, once each.",
+			"tips": {
+				"Ability": "Allies that die are revived at {passive.revive.hp%} health, once each. {passive.revive.energy} energy each."
+			}
+		},
+		"zombie_brute": {
+			"says": "Hits several enemies at once.",
+			"tips": {
+				"Ability": "Armored melee. Splash {cleave} tiles."
+			}
+		},
+		"zombie_hulk": {
+			"says": "Giant that hits groups of enemies.",
+			"tips": {
+				"Ability": "Armored melee. Splash {cleave} tiles."
+			}
+		},
+		"zombie_gravemaw": {
+			"says": "Giant that hits and stuns groups of enemies. Keeps spawning Zombies.",
+			"tips": {
+				"Ability": "Armored melee. Splash {cleave} tiles. Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+			}
 		}
 	}
 }

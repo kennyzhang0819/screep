@@ -431,6 +431,9 @@ impl Side {
 
     /// Whom a house would send if there were no limit: level, how many. R.sends is in it.
     fn wants(&self, d: &Data, h: &Post) -> Vec<(i64, i64)> {
+        if let Some(n) = h.n {
+            return vec![(h.level, n)];
+        }
         let house = d.house(&d.kinds[h.makes].name).unwrap();
         let n = house.units;
         let twice = 1 + (self.who.brood.is_some() && d.kinds[h.makes].light) as i64;
@@ -465,7 +468,10 @@ impl Side {
         let k = &d.kinds[h.makes];
         let wave = town.who.brood.filter(|_| k.light);
         let now = if wave.is_some() { (n + 1) / 2 } else { n };
-        let bulk = want as f64 / n as f64 * town.who.pack.might.get(&k.name).map_or(1.0, |m| m / d.house(&k.name).unwrap().might);
+        let mut bulk = want as f64 / n as f64 * town.who.pack.might.get(&k.name).map_or(1.0, |m| m / d.house(&k.name).unwrap().might);
+        if h.n.is_some() && d.house(&k.name).unwrap().pack == crate::data::ZOMBIES {
+            bulk /= d.house(&k.name).unwrap().might;
+        }
         let y = self.r.MIDDLE + ((i % rows) as f64 - 1.5) * self.r.PLOT;
         let mut at = self.spot(land, self.r.EDGE + ((i / rows) as f64 + 0.5) * self.r.PLOT, y);
         let digs = town.who.digs.filter(|_| i / rows == 0 && !against.houses.is_empty()).map(|more| more * town.round);

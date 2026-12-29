@@ -18,6 +18,7 @@ const Towns := preload("res://view/towns.gd")
 const Best := preload("res://view/best.gd")
 const Attacks := preload("res://view/attacks.gd")
 const PaintCheck := preload("res://tools/paint_check.gd")
+const Zombies := preload("res://sim/zombies.gd")
 
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
@@ -269,6 +270,8 @@ func check_fights(n: int) -> void:
 		if f % 6 == 2:
 			a = town(HUMANS, "copyvine", 1, "humans")
 			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "stoker", 2, "humans")
+		if f % 6 == 3: # an army of a run against zombies, whose dead get up again
+			b = Zombies.army(7, f / 6 % 2)
 		if f % 6 in [1, 5]:
 			b.houses.map(func(h: Dictionary) -> void: h["parts"] = h.level) # a charge on every level 2
 		if f >= n: # one more for what nobody has done yet

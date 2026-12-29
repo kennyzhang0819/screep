@@ -81,6 +81,8 @@ func _twice(kind: String) -> bool:
 
 ## Whom house `h` would send if there were no limit: [level, how many].
 func _wants(h: Dictionary) -> Array:
+	if h.has("n"): # an army of zombies says how many stand there
+		return [[int(h.level), int(h.n)]]
 	var times := 2 if _twice(h.makes) else 1
 	return R.sends(h.makes, int(h.level), int(h.get("parts", 1)), R.merge(who)).map(func(g: Array) -> Array: return [g[0], g[1] * times])
 
@@ -92,6 +94,8 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 	var now := (n + 1) / 2 if _twice(h.makes) else n
 	var share: Dictionary = R.entry(who, h.makes)
 	_bulk = float(want) / n * (share.might / R.HOUSES[h.makes].might if share.has("might") else 1.0)
+	if h.has("n") and R.is_zombie(h.makes): # a zombie's `might` is for those who fight for somebody else
+		_bulk /= R.HOUSES[h.makes].might
 	_grown = int(h.get("grown", 0))
 	_honed = int(h.get("honed", 0))
 	var at: Vector2 = spot(R.plot_at(i))
