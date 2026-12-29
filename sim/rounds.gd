@@ -17,7 +17,7 @@ var losses := 0
 var endless := false # on after the victory
 var copper := 0
 var tier := 1 # houses of up to this tier are on offer
-var grown := 0 # towards the next tier, of R.TIER_STEP
+var grown := 0 # towards the next tier, of `step`
 var scouts := 0 # bought so far
 var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer for a round, whatever is rerolled, or for as long as they are frozen
@@ -116,11 +116,16 @@ func reroll() -> bool:
 	return true
 
 
+## What the next tier takes: what the rounds from this one to it bring.
+func step() -> int:
+	return (R.TIER_OPENS[tier - 1] - (R.TIER_OPENS[tier - 2] if tier > 1 else 1)) * R.TIER_ROUND
+
+
 ## Brings the next tier nearer, and opens it.
 func _grow(by: int) -> void:
 	grown += by
-	while grown >= R.TIER_STEP and tier < R.TIERS:
-		grown -= R.TIER_STEP
+	while tier < R.TIERS and grown >= step():
+		grown -= step()
 		tier += 1
 	if tier >= R.TIERS:
 		grown = 0

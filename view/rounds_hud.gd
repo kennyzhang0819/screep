@@ -155,7 +155,7 @@ func _draw_shop(shop: Rect2) -> void:
 	v._hits.append([go, "r_ready"])
 
 
-## The shop's tier in its colour, and how far it is to the next: what has come in, bright, and what comes with the next round.
+## The shop's tier in its colour, and how far it is to the next, a box for every round it takes: what has come in, bright, and what comes with the next round.
 func _draw_tier(r: Rect2) -> void:
 	var run = v.run
 	var last: bool = run.tier >= R.TIERS
@@ -166,10 +166,16 @@ func _draw_tier(r: Rect2) -> void:
 		Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 44), "Highest", Ui.BODY, Ui.FAINT)
 	else:
 		var next: Color = v.TIERS[run.tier + 1]
-		for i in R.TIER_STEP:
-			var at := r.position + Vector2(r.size.x / 2.0 + (i - R.TIER_STEP / 2.0) * 10 + 1, 37)
-			Ui.box(v.ui, Rect2(at, Vector2(8, 14)), next if i < run.grown else next.darkened(0.45) if i < run.grown + R.TIER_ROUND else Ui.TRACK, 1, Ui.INK, 1)
-	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Rises every %d rounds, sooner for each %s you buy." % [R.TIER_STEP / R.TIER_ROUND, " or ".join(_scouts(run.who))])
+		var takes: int = run.step() / R.TIER_ROUND
+		for i in takes:
+			var box := Rect2(r.position + Vector2(8 + i * 80.0 / takes, 37), Vector2(80.0 / takes - 2, 14))
+			Ui.box(v.ui, box, Ui.TRACK, 1, Ui.INK, 1)
+			for part: Array in [[run.grown + R.TIER_ROUND, next.darkened(0.45)], [run.grown, next]]:
+				var full := clampf(float(part[0]) / R.TIER_ROUND - i, 0.0, 1.0)
+				if full > 0.0:
+					Ui.box(v.ui, Rect2(box.position, Vector2(box.size.x * full, 14)), part[1], 1, Ui.INK, 1)
+	var left := 0 if last else ceili(float(run.step() - run.grown) / R.TIER_ROUND)
+	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Tier %d opens %s, sooner for each %s you buy." % [run.tier + 1, "next round" if left < 2 else "in %d rounds" % left, " or ".join(_scouts(run.who))])
 
 
 func _scouts(who: Dictionary) -> Array:

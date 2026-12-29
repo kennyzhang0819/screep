@@ -6,7 +6,7 @@ First players learn: every pair gets a crowd of plans (tools/lab/player.gd), who
 won, and the next crowd is drawn from what it believes, as unsure as it is. What it learns of a unit counts for all commanders, what it
 learns of a commander for all packs, and what is special to a pair for the pair. Then the good ones of every pair meet, in every round alike.
 All is played by rust/, so its port has to be up to date (tools/rust/check.py). Needs numpy."""
-import collections, glob, json, math, os, random, shutil, time
+import collections, glob, json, math, os, random, re, shutil, time
 
 import fast, rules
 from rules import LabError
@@ -18,7 +18,6 @@ except ImportError:
 
 ROUNDS = list(range(1, 13))  # a run that ends well takes about so many
 STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 12)}
-OPENS = {1: 1, 2: 3, 3: 5, 4: 7, 5: 9}  # the round a tier is open from
 HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6)}
 NOISE = 0.5  # what a lead is off by when all is known
 BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
@@ -58,6 +57,8 @@ class Bench:
         self.pool = {p: {k: int(e["tier"]) for k, e in d["houses"].items()} for p, d in self.packs.items()}
         self.home_of = {k: p for p, d in self.pool.items() for k in d}
         self.sorts, self.likes = sorts(folder, self.houses), read("likes.json")
+        text = open(os.path.join(folder, "sim", "rounds_defs.gd"), encoding="utf-8").read()
+        self.opens = dict(enumerate([1] + json.loads(re.search(r"^const TIER_OPENS := (\[[^\]]*\])", text, re.M)[1]), 1))  # the round a tier is open from
         self.fights = self.seconds = 0
 
     def pack(self, who):
@@ -198,7 +199,7 @@ def worths(b, f, who, at, r):
     """What a copper of every kind is worth to him around round r."""
     out, k = {}, max(0.4, f.get("copper", at))
     for kind in b.houses:
-        t = when(max(r, OPENS[b.tier(kind)]))
+        t = when(max(r, b.opens[b.tier(kind)]))
         out[kind] = 1.0 + (f.get(("unit", kind), at) + f.get(("later", kind), at) * t + f.get(("his", who, kind), at) + sum(f.get(("sort", lord(who), x), at) for x in b.sorts[kind])) / k
     return out
 
@@ -260,7 +261,7 @@ class Players:
             order = rng.sample(range(len(plans)), len(plans))
             for i, j in zip(order[::2], order[1::2]):
                 # Now and then against a town of the round after: what more copper is worth.
-                q = min(12, r + 1) if rng.random() < 0.12 else r
+                q = min(ROUNDS[-1], r + 1) if rng.random() < 0.12 else r
                 pairs.append((runs[i][r], runs[j][q]))
                 of.append((i, r, j, q))
         got = b.fight(pairs, rng)
@@ -344,7 +345,7 @@ def swapped(b, town, r, rng, part=0.6):
 def raised(b, town, r, rng):
     """The town with more of its copper in the tiers that open late, or little would be learned of those."""
     pool = b.pool[b.pack(town["who"])]
-    high = [k for k in pool if pool[k] >= 3 and OPENS[pool[k]] <= r]
+    high = [k for k in pool if pool[k] >= 3 and b.opens[pool[k]] <= r]
     to = {k: rng.choice(high) for k in {h["kind"] for h in town["houses"]} if high and pool.get(k, 3) < 3 and rng.random() < 0.6}
     return changed(b, town, r, rng, lambda h: to.get(h["kind"], h["kind"]))
 
@@ -355,7 +356,7 @@ def changed(b, town, r, rng, into):
         k = into(h)
         if k != h["kind"]:
             grows = b.packs[b.home_of[k]]["houses"][k].get("grows")
-            g = min(5, rng.randint(0, max(0, r - OPENS[b.tier(k)]))) if grows else 0
+            g = min(5, rng.randint(0, max(0, r - b.opens[b.tier(k)]))) if grows else 0
             h = {"plot": h["plot"], "kind": k, "makes": b.makes(k, g), "level": h["level"], "parts": h.get("parts", 1)}
             if g:
                 h["grown"] = g
@@ -401,13 +402,13 @@ def weigh(b, homes, plans, rng, each):
             for k in peers:
                 res = []
                 for s, (a, z) in STAGES.items():
-                    if z < OPENS[t]:
+                    if z < b.opens[t]:
                         res.append(None)
                         continue
-                    at = when((max(a, OPENS[t]) + z) / 2.0)
+                    at = when((max(a, b.opens[t]) + z) / 2.0)
                     res.append(_rel(f, k, fighters, at))
-                first = OPENS[t]
-                out[p, k] = {"tier": t, "all": _rel(f, k, fighters, when((first + 12) / 2.0)), "by": res}
+                first = b.opens[t]
+                out[p, k] = {"tier": t, "all": _rel(f, k, fighters, when((first + ROUNDS[-1]) / 2.0)), "by": res}
     return out
 
 
@@ -458,7 +459,7 @@ def builds(b, homes, plans, rng, each):
                 m = rng.randrange(len(homes[w]))
                 t = homes[w][m][r]
                 if case != "field":
-                    can = [k for k in d["answers"][e["sort"]][case] if OPENS[b.tier(k)] <= r and k in b.pool[case]]
+                    can = [k for k in d["answers"][e["sort"]][case] if b.opens[b.tier(k)] <= r and k in b.pool[case]]
                     there = [h["plot"] for h in t["houses"] if h["kind"] not in can]
                     turn = {p: rng.choice(can) for p in rng.sample(there, min(6, len(there)))}
                     t = changed(b, t, r, rng, lambda h: turn.get(h["plot"], h["kind"]))

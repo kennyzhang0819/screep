@@ -201,8 +201,11 @@ func check_shop() -> void:
 	expect(not r.buy(1, 6) and not r.reroll(), "nothing without copper")
 	r.settle(0, {})
 	expect(r.tier == 1 and r.grown == R.TIER_ROUND, "a round brings the next tier nearer")
-	r.settle(0, {})
-	expect(r.tier == 2 and r.grown == 0, "and two bring it")
+	expect(R.TIER_OPENS.size() == R.TIERS - 1, "every tier but the first has a round")
+	while r.round < R.TIER_OPENS[0]:
+		expect(r.tier == 1, "not before its round")
+		r.settle(0, {})
+	expect(r.tier == 2 and r.grown == 0, "in which it opens")
 	var seen := {}
 	for i in 40:
 		r.copper = 10
@@ -224,7 +227,7 @@ func check_shop() -> void:
 			rounds += 1
 		expect(rounds == n[1], "with %d scouts the last tier comes in round %d (%d)" % [n[0], n[1], rounds])
 	r = a_run()
-	for i in R.TIER_STEP:
+	for i in r.step() / R.TIER_SCOUT:
 		get_one(r, "watchpod", i)
 	expect(r.tier == 2 and r.grown == 0 and r.reroll(), "enough of them open the next tier at once")
 	for i in 40:
@@ -898,7 +901,7 @@ func could_be(t: Dictionary) -> bool:
 	var who: Dictionary = R.COMMANDERS[t.who]
 	var free: bool = who.has("steals") or who.has("rewards")
 	# Tiers that did not come by themselves took scouts, who sell for less than they cost.
-	var scouts := maxi(0, (int(t.tier) - 1) * R.TIER_STEP - (int(t.round) - 1) * R.TIER_ROUND) / R.TIER_SCOUT
+	var scouts := maxi(0, (R.TIER_OPENS[int(t.tier) - 2] if int(t.tier) > 1 else 1) - int(t.round)) * R.TIER_ROUND / R.TIER_SCOUT
 	for h: Dictionary in t.houses:
 		if R.HOUSES[h.kind].get("scout", false):
 			scouts -= R.copies(who, int(h.level), int(h.get("parts", 1))) # who still stands there is paid for below
