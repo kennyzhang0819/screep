@@ -171,7 +171,9 @@ static func bands(ci: CanvasItem, r: Rect2, col: Color, wide := 26.0, pace := 14
 static func button(ci: CanvasItem, r: Rect2, label: String, main := false, hot := false, on := true, k := BODY, tint := Color.TRANSPARENT) -> void:
 	var fill := tint if tint.a > 0.0 and on else button_fill(main, false, on)
 	press(ci, r, fill, hot and on, main or tint.a > 0.0)
+	_wordy = true
 	text(ci, r.get_center(), label, k, Color.WHITE if (main or tint.a > 0.0) and on else TEXT if on else FAINT)
+	_wordy = false
 	pop(ci)
 
 
@@ -342,9 +344,27 @@ static func _icon_px(k: float) -> int:
 	return maxi(1, N / 2) if k <= 0.0 else _font_px(k)
 
 
-## The face text of this string is written in, empty for the bitmap font.
-static func _face(s: String) -> Dictionary:
-	return {} if s == ONLY_PIXEL else Fonts.face()
+static var _wordy := false # a button is being written on: all of them are in one font, whatever they say and however big
+
+
+## The face text of this string is written in, empty for the bitmap font: titles and numbers are in that one always.
+static func _face(s: String, k: float) -> Dictionary:
+	return {} if s == ONLY_PIXEL or not _wordy and (k >= HEAD or is_number(s, 0 if k <= 0.0 else 2)) else Fonts.face()
+
+
+## Whether a text is a number, maybe with so many letters to it: "225/225", "+70%", "Lv. 2".
+static func is_number(s: String, most := 2) -> bool:
+	var letters := 0
+	var digits := 0
+	for i in s.length():
+		var c := s.unicode_at(i)
+		if c >= 48 and c <= 57:
+			digits += 1
+		elif c >= 65 and c <= 90 or c >= 97 and c <= 122:
+			letters += 1
+			if letters > most:
+				return false
+	return digits > 0
 
 
 static func _cap(k: float) -> float:
@@ -373,7 +393,7 @@ static func _icon_size(ch: String, k: float) -> Vector2:
 
 
 static func text_w(s: String, k := BODY) -> float:
-	var face := _face(s)
+	var face := _face(s, k)
 	if not face.is_empty():
 		var size := _size(face, k)
 		var long := 0.0
@@ -411,7 +431,7 @@ static func _write(ci: CanvasItem, at: Vector2, s: String, k: float, col: Color,
 		at.x -= text_w(s, k) / (2.0 if align == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
 	if seen_text != null:
 		seen_text.append([s, _place * Rect2(at - Vector2(0, _cap(k) / 2.0), Vector2(text_w(s, k), _cap(k))), ci])
-	var face := _face(s)
+	var face := _face(s, k)
 	if face.is_empty():
 		if rim > 0.0:
 			_bitmap_rim(ci, at, s, k, Color(INK, col.a))
@@ -477,12 +497,12 @@ static func _bitmap_rim(ci: CanvasItem, at: Vector2, s: String, k: float, ink: C
 
 ## The space between two letters.
 static func gap(k: float) -> float:
-	return _font_px(k) / _sc if Fonts.face().is_empty() else 0.0
+	return _font_px(k) / _sc if _face("", k).is_empty() else 0.0
 
 
 ## Big letters with a thick rim, from their left end, for the name of the game.
 static func sign_text(ci: CanvasItem, at: Vector2, s: String, k: float) -> void:
-	if not Fonts.face().is_empty():
+	if not _face(s, k).is_empty():
 		_write(ci, at, s, k, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 20.0)
 		return
 	for y in [-2, 0, 2, 3]:

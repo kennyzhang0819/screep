@@ -21,7 +21,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 
 ## Fonts
 
-Settings, Video, Font; `view/fonts.gd` has the list. Measure with `Ui.text_w` and `Ui.prose_w`, never by counting letters.
+Titles (`Ui.HEAD` and bigger) and numbers ("225/225", "Lv. 2": `Ui.is_number`) are always in the bitmap font, buttons and everything else in the one picked in Settings, Video, Font; `view/fonts.gd` has the list. Measure with `Ui.text_w` and `Ui.prose_w`, never by counting letters.
 
 | Font | What it is like | Source | Licence |
 |---|---|---|---|

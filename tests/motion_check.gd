@@ -260,6 +260,9 @@ func check_letters() -> void:
 	words.append("0123456789 +-×/%.,:;!?'() Lv. 2 x4 Ready... FIGHT!")
 	var labels: Array = Settings.ALL.font.pick.map(func(p: Array) -> String: return p[0])
 	expect(labels == Fonts.FACES.keys() + ["pixel"], "every face can be picked, and the bitmap font")
+	Settings._values.font = "baloo"
+	for w: Array in [["225/225", Ui.BODY, true], ["225/225", Ui.TINY, true], ["+70%", Ui.BODY, true], ["Lv. 2", Ui.BODY, true], ["Lv. 2", Ui.TINY, false], ["Settings", Ui.HEAD, true], ["Settings", Ui.BODY, false], ["3 free rerolls", Ui.BODY, false]]:
+		expect(Ui._face(w[0], w[1]).is_empty() == w[2], "%s at %s is in the %s font" % [w[0], w[1], "bitmap" if w[2] else "picked"])
 	for f: String in Fonts.FACES:
 		Settings._values.font = f
 		var lost := {}

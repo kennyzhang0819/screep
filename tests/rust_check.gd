@@ -20,7 +20,7 @@ const Best := preload("res://view/best.gd")
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
 const INNER := {
-	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "rise_hp": "", "fed_by": "", "served": ""},
+	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": ""},
 	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
 	"stand-in": {"bound": "", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
@@ -40,6 +40,7 @@ const HUMANS := ["battle_bus", "battle_bus", "chemist", "chemist", "flamer", "we
 const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
 const ALL := ["night_agent"] # who can have anybody, as he steals
 const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone"] # what has to come up in the fights
+const DOES := {"usurp": "blight_lord", "zap": "mechanic"} # whose doing it is, where it is no ability
 const MORE := 8 # fights at most on top, until all of it has
 const MOST := 1.5 # ms a tick may take the game with everything written back, for small armies: the scripts take several times that
 
@@ -241,7 +242,7 @@ func check_fights(n: int) -> void:
 		if f % 6 in [1, 5]:
 			b.houses.map(func(h: Dictionary) -> void: h["parts"] = h.level) # a charge on every level 2
 		if f >= n: # one more for what nobody has done yet
-			var who := missing.map(func(what: String) -> String: return Home.who(what)).filter(func(k: String) -> bool: return k != "")
+			var who := missing.map(func(what: String) -> String: return DOES.get(what, Home.who(what))).filter(func(k: String) -> bool: return k != "")
 			for i in 9:
 				who.append(who[i % who.size()] if not who.is_empty() else "guard")
 			a = town(who.slice(0, 9) + ["bear", "ironbark", "guard"], ALL[0])

@@ -117,6 +117,7 @@ const UNIT: Table<Body> = &[
     ("veil", |u| F(u.veil)),
     ("aura_dmg", |u| F(u.aura_dmg)),
     ("aura_rate", |u| F(u.aura_rate)),
+    ("rise_hp", |u| if u.rise_hp > 0.0 { F(u.rise_hp) } else { Not }),
     ("aura_armor", |u| F(u.aura_armor)),
     ("aura_cut", |u| F(u.aura_cut)),
     ("aura_charge", |u| F(u.aura_charge)),
@@ -217,6 +218,7 @@ const GUN: Table<Body> = &[
     ("firing", |u| B(u.firing)),
     ("haste", |u| if u.hasty >= 0 { F(u.haste) } else { Not }),
     ("hasty", |u| from_0(u.hasty)),
+    ("served", |u| if u.served > 0 { I(u.served) } else { Not }),
 ];
 
 /// Names as Godot has them, so that they need not be made again for every number.
