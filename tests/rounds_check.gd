@@ -2375,7 +2375,10 @@ func check_view() -> void:
 	var had: int = v.run.copper
 	await click_at(spot.call(plot), true, false)
 	await click_at(v.hud.shop_rect().get_center(), false, true)
-	expect(not v.run.houses.has(plot) and v.run.copper > had, "a drag to the shop sells it")
+	expect(v.run.houses.has(plot) and v.run.copper == had, "a drag to the shop does nothing")
+	await click_at(spot.call(plot), true, false)
+	await click_at(v.hud.pad_rect().get_center(), false, true)
+	expect(not v.run.houses.has(plot) and v.run.copper > had, "one to Sell beside it sells it")
 	for i in 3:
 		v.run.gifts.append({"kind": "bear", "price": 0}) # nothing of tier 2 can stand there yet
 	v.run.shop.fill({})

@@ -196,34 +196,16 @@ func _draw_build() -> void:
 	_draw_score(roundf(v.screen.get_center().x + (shop_w() / 2.0 if Ui.low else 0.0)), 1.0 - came)
 	Ui.shift(ui, Vector2(-(shop_w() + 16.0 + Ui.bleed[0]) * (1.0 - came) * Motion.amount(), 0))
 	_shelf(shop)
-	# With a house in the hand the shop makes room for what it sells for.
-	var sells: bool = v.dragging() and v.carry.has("plot") and not v.carry.has("tap")
-	var aside := Motion.to("sells", float(sells), Motion.GLIDE)
-	if not sells or aside < 0.99 and Motion.full():
-		var had: int = v._hits.size()
-		Ui.shift(ui, Vector2(-(shop_w() + 10.0 + Ui.bleed[0]) * aside * Motion.amount(), 0))
-		_draw_shop(shop)
-		Ui.pop(ui)
-		if sells:
-			v._hits.resize(had)
-	if sells:
-		var on: bool = v.target().to == "sell"
-		var over := Motion.to("sell on", float(on))
-		if on:
-			Ui.slab(ui, shop.grow_individual(8.0 + Ui.bleed[0], 8.0 + Ui.bleed[1], 0, 8.0 + Ui.bleed[3]), Color(v.Arrow.TONES.sell, 0.18))
-		Ui.swell(ui, shop.get_center(), Vector2.ONE * (Motion.grow(0.7, Motion.lasting("sell"), 0.35) + 0.12 * over * Motion.amount()))
-		Ui.text(ui, shop.get_center() - Vector2(0, 16), "Sell", 2.0, Ui.TEXT if on else Ui.MUTED)
-		Ui.text(ui, shop.get_center() + Vector2(0, 20), "+%d%s" % [run.worth(v.carry.plot), Ui.COPPER], 2.0, DAY if on else Ui.MUTED)
-		Ui.pop(ui)
+	_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_flights()
 	_draw_looked()
-	if not sells and came >= 1.0:
+	if came >= 1.0:
 		_draw_pad()
 
 
 ## Freeze or Thaw for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of
-## one over it. While one of the grid is dragged, all of the shop is that place instead.
+## one over it.
 func _draw_pad() -> void:
 	var h: Dictionary = v.taken()
 	if h.is_empty() or v.menu or h.has("tap") and not Motion.full():

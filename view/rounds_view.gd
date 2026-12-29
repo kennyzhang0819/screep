@@ -953,7 +953,7 @@ func target(at := _mouse) -> Dictionary:
 		return out
 	var drags := dragging()
 	var pad: Rect2 = hud.pad_rect()
-	if h.has("plot") and drags and not h.has("tap") and hud.shop_rect().has_point(at) or pad.grow(Hand.reach() if drags else 0.0).has_point(at):
+	if pad.grow(Hand.reach() if drags else 0.0).has_point(at):
 		out.to = "sell" if h.has("plot") else "freeze"
 		out.tone = out.to
 		return out
@@ -1125,7 +1125,7 @@ func _draw_arrow() -> void:
 		"plot":
 			goal = _brink(plot_rect(over.plot), from)
 		"freeze", "sell":
-			goal = _brink(hud.pad_rect(), from) if hud.pad_rect().grow(Hand.reach()).has_point(_mouse) else _mouse + raised
+			goal = _brink(hud.pad_rect(), from)
 		_:
 			goal = _mouse + raised
 	if h.has("plot"):

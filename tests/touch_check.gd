@@ -248,9 +248,11 @@ func check_shop() -> void:
 	had = v.run.copper
 	worth = v.run.worth(4)
 	await drag(plot(v, 4), v.hud.shop_rect().get_center())
-	expect(not v.run.houses.has(4) and v.run.copper == had + worth, "%s: dropped on the shop it is sold" % size)
-	await drag(plot(v, 6), v.hud.pad_rect().get_center())
-	expect(not v.run.houses.has(6), "%s: and where Sell is for a selected one" % size)
+	expect(v.run.houses.has(4) and v.run.copper == had, "%s: dropped on the shop it stays where it was" % size)
+	await drag(plot(v, 4), v.hud.pad_rect().get_center())
+	expect(not v.run.houses.has(4) and v.run.copper == had + worth, "%s: dropped on Sell beside it it is sold" % size)
+	await drag(plot(v, 6), v.hud.pad_rect().get_center() + Vector2(0, v.hud.pad_rect().size.y / 2.0 + Hand.reach() - 2.0))
+	expect(not v.run.houses.has(6), "%s: also when the finger just misses it" % size)
 
 	# Somebody who eats, fed by taps and by a drag.
 	var was: Dictionary = v.run.who

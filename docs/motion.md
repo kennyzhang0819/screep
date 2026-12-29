@@ -34,7 +34,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 
 | With a mouse or keys | With one finger |
 |---|---|
-| right click, freezes | Freeze, beside the shop |
+| right click, freezes | Freeze, beside the shop, where Sell is for a unit of the land |
 | pointing at something | a long press |
 | Shift+click, buys to the front | a tap on the unit, one on the plot |
 | a box round units | not needed: it only selects to read; a double tap takes all of a kind |
