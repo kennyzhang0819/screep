@@ -25,11 +25,11 @@ Titles (`Ui.HEAD` and bigger) and numbers ("225/225", "Lv. 2": `Ui.is_number`) a
 
 | Font | What it is like | Source | Licence |
 |---|---|---|---|
-| Baloo (default) | round and friendly, still clear when small | npm `@fontsource/baloo-2` 6.0.1 | OFL 1.1 |
+| Baloo | round and friendly, still clear when small | npm `@fontsource/baloo-2` 6.0.1 | OFL 1.1 |
 | Outfit | round geometry, calm | npm `@fontsource/outfit` 6.0.0 | OFL 1.1 |
 | Kanit | broad and sporty | npm `@fontsource/kanit` 6.0.1 | OFL 1.1 |
 | Barlow | condensed | npm `@fontsource/barlow-condensed` 6.0.1 | OFL 1.1 |
 | Chakra | cut corners, nearest to the pixels | npm `@fontsource/chakra-petch` 6.0.1 | OFL 1.1 |
-| Pixel | the bitmap font of `view/font.gd`; sentences in the system font | our own | |
+| Pixel (default) | the bitmap font of `view/font.gd`; sentences in the system font | our own | |
 
 The files in `art/fonts/` are the latin subsets in weights 500 (sentences) and 600 (labels), turned from WOFF2 into TTF with fonttools and otherwise untouched, each with its licence beside it. The folder is under a `.gdignore` and read as bytes: pack it when exporting.
