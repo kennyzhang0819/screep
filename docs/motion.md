@@ -34,7 +34,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 
 | With a mouse or keys | With one finger |
 |---|---|
-| right click, freezes | Freeze, beside the shop |
+| right click, freezes | Freeze, beside the shop, where Sell is for a unit of the land |
 | pointing at something | a long press |
 | Shift+click, buys to the front | a tap on the unit, one on the plot |
 | a box round units | not needed: it only selects to read; a double tap takes all of a kind |
@@ -50,7 +50,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 
 What is dragged **stays where it is**, and only the arrow moves, as in Slay the Spire. Going with the pointer, as in Super Auto Pets, was tried: it covers the very plot one is judging, stands double beside its own slot, and under a finger neither can be seen. Over a plot it fits on, the unit hops there to try it, and whoever it would change places with tries the other; with a finger they are held up over the fingertip (`RAISED`). What it merges with stays to be seen, with the label as it would be.
 
-**Phones** (`view/fit.gd`): a screen less than `PHONE` points high has the low layout, `Ui.low`. There 44 points are about 58 HUD units (`Ui.thick()`, the least height of what is pressed) and letters are bigger, so there are only 480 to 540 units from top to bottom. It is the same layout, closer together; where a number differs it asks `Ui.low`. Windows of a computer never have it. `Ui.point` is how many units a point is. All in the box of a unit has the height of `Ui.BODY` there: its numbers have the room under the squares, the tags are beside the squares and the statuses beside the name (`_draw_short` in `view/card.gd`). With free units on offer the slots of the shop get lower: 43 points with six, 32 with eight.
+**Phones** (`view/fit.gd`): a screen less than `PHONE` points high has the low layout, `Ui.low`. There 44 points are about 58 HUD units (`Ui.thick()`, the least height of what is pressed) and letters are bigger, so there are only 480 to 540 units from top to bottom. It is the same layout, closer together; where a number differs it asks `Ui.low`. Windows of a computer never have it. `Ui.point` is how many units a point is. All in the box of a unit has the height of `Ui.BODY` there: its numbers have the room under the squares, the tags are beside the squares and the statuses beside the name (`_draw_short` in `view/card.gd`). With free units on offer the slots of the shop get lower: at 844x390 42 points with five, 34 with six, 28 with seven.
 
 What is under a notch or a home bar is left free: every screen's `screen` is the safe part, and what fills the screen uses `Ui.whole(screen)`. The margins come from the system, in a browser from the page (`view/web.gd`, [web.md](web.md)); a test sets `Fit.given`.
 
