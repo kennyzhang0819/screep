@@ -20,7 +20,7 @@ const SLOTS_Y := 86.0 # from the top of the shop
 const FROST := Color("7fe0f0")
 const ICE := Color("d6f6ff")
 const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixels each hangs down
-const UNDER := 152.0 # what is under the slots: the tier, reroll and Ready
+const UNDER := 140.0 # what is under the slots: Reroll and Ready, a row each
 const PLACE := Vector2(132, 104) # the place that freezes, thaws or sells what is in the hand
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
@@ -63,11 +63,11 @@ func shop_w() -> float:
 
 
 func slots_y() -> float:
-	return 66.0 if Ui.low else SLOTS_Y
+	return 64.0 if Ui.low else SLOTS_Y
 
 
 func under() -> float:
-	return Ui.thick() + 10.0 if Ui.low else UNDER
+	return 2.0 * Ui.thick() + 11.0 if Ui.low else UNDER
 
 
 ## On the land beside the shop, over the box: near the thumb and the slots, and clear of the plots.
@@ -244,11 +244,8 @@ func _draw_shop(shop: Rect2) -> void:
 	var who := Rect2(shop.position + Vector2(side, 6.0 if Ui.low else 9.0), Vector2(bust, bust))
 	_jiggled(who, "who", func() -> void: _portrait(who, run.who))
 	_note(who, run.who.name, _says_who(run.who))
-	var purse := Vector2(shop.end.x - side - 4.0, who.get_center().y)
-	var size := 2.0
-	if Ui.low:
-		size = Ui.HEAD
-		purse.y = who.position.y + 13.0
+	var purse := Vector2(shop.end.x - side - 4.0, who.position.y + (13.0 if Ui.low else 18.0))
+	var size := Ui.HEAD if Ui.low else 2.0
 	if Motion.since("copper", run.copper) == 0.0:
 		Motion.kick("purse", 7.0)
 	var more := Motion.to("purse", 0.0)
@@ -259,18 +256,14 @@ func _draw_shop(shop: Rect2) -> void:
 	_offered.resize(n)
 	for i in n:
 		_draw_slot(slot_rect(i, n), i)
-	if Ui.low:
-		# All that is pressed in one row for the thumb, and the tier beside the commander.
-		_draw_tier(Rect2(who.end.x + 10.0, who.position.y + 28.0, shop.end.x - side - who.end.x - 12.0, 26.0))
-		var row := Rect2(shop.position.x + side, shop.end.y - Ui.thick() - 4.0, shop.size.x - 2.0 * side, Ui.thick())
-		_buy_button(Rect2(row.position, Vector2(76, Ui.thick())), "Reroll", run.reroll_cost(), "r_reroll", "R")
-		_ready_button(Rect2(row.position + Vector2(79, 0), Vector2(row.size.x - 79.0, Ui.thick())), Ui.HEAD)
-		return
-	var low := Vector2(shop.position.x + 12, shop.end.y - UNDER + 8)
-	var wide := (SHOP_W - 26 - SLOT_GAP) / 2.0
-	_draw_tier(Rect2(low, Vector2(wide, 60)))
-	_buy_button(Rect2(low + Vector2(wide + SLOT_GAP, 0), Vector2(wide, 60)), "Reroll", run.reroll_cost(), "r_reroll", "R")
-	_ready_button(Rect2(low + Vector2(0, 68), Vector2(SHOP_W - 26, 62)), 2.0)
+	# The tier beside him, under the copper, and what is pressed in rows for the thumb.
+	_draw_tier(Rect2(who.end.x + 10.0, who.end.y - 26.0, shop.end.x - side - who.end.x - 12.0, 26.0))
+	var wide := shop.size.x - 2.0 * side - (0.0 if Ui.low else 2.0)
+	var high := Ui.thick() if Ui.low else 62.0
+	var go := Rect2(shop.position.x + side, shop.end.y - high - (4.0 if Ui.low else 14.0), wide, high)
+	var least := Ui.thick() if Ui.low else 48.0
+	_buy_button(Rect2(go.position - Vector2(0, least + (3.0 if Ui.low else 8.0)), Vector2(wide, least)), "Reroll", run.reroll_cost(), "r_reroll")
+	_ready_button(go, Ui.HEAD if Ui.low else 2.0)
 
 
 func _ready_button(go: Rect2, size: float) -> void:
@@ -297,19 +290,15 @@ func _draw_tier(r: Rect2) -> void:
 		Motion.kick(key, 14.0)
 	var felt := Ui.touch(key, v._hot(r))
 	Ui.slot(v.ui, r, Ui.INK, col.darkened(0.62 - 0.1 * clampf(felt.x, 0.0, 1.5)))
-	var flat := r.size.y < 40.0 # all in one line
 	var word := "Tier %d" % run.tier
-	Ui.text(v.ui, r.position + (Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, 13) if flat else Vector2(r.size.x / 2.0, 20)), word, Ui.BODY, col.lightened(0.25))
-	if last:
-		if not flat:
-			Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 42), "Highest", Ui.BODY, Ui.FAINT)
-	else:
+	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, 13), word, Ui.BODY, col.lightened(0.25))
+	if not last:
 		var next: Color = v.TIERS[run.tier + 1]
 		var takes: int = run.step() / R.TIER_ROUND
-		var from := Vector2(Ui.text_w(word) + 18.0, 7) if flat else Vector2(12, 35)
-		var each := (r.size.x - from.x - 8.0 if flat else 74.0) / takes
+		var from := Vector2(Ui.text_w(word) + 18.0, 7)
+		var each := (r.size.x - from.x - 8.0) / takes
 		for i in takes:
-			var box := Rect2(r.position + from + Vector2(i * each, 0), Vector2(each - 2.0 * Ui.P, 12 if flat else 14))
+			var box := Rect2(r.position + from + Vector2(i * each, 0), Vector2(each - 2.0 * Ui.P, 12))
 			var has := clampi(run.grown - i * R.TIER_ROUND, 0, R.TIER_ROUND)
 			var soon := clampi(run.grown - (i - 1) * R.TIER_ROUND, 0, R.TIER_ROUND)
 			var pop := 3.0 * (1.0 - Motion.out(Motion.since(["grown", i], has), 0.3)) * Motion.amount()
@@ -393,11 +382,14 @@ func _pip(at: Vector2, col: Color, more := 0.0) -> void:
 	Ui.box(v.ui, Rect2(at, Vector2(14, 14)).grow(more), col, 1, Ui.INK, 1)
 
 
-func _buy_button(r: Rect2, label: String, cost: int, action: String, _key: String) -> void:
+func _buy_button(r: Rect2, label: String, cost: int, action: String) -> void:
 	var on: bool = cost >= 0 and v.run.copper >= cost
 	Ui.press(v.ui, r, Ui.button_fill(false, false, on), v._hot(r) and on, on)
-	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 20), label, Ui.BODY, Ui.TEXT if on else Ui.FAINT)
-	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 42), "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER] if cost > 0 else "Highest", Ui.BODY, DAY if on else Ui.FAINT)
+	var price := "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER]
+	var wide := Ui.text_w(label) + 12.0 + Ui.text_w(price)
+	var at := Vector2(r.get_center().x - wide / 2.0, r.get_center().y)
+	Ui.text(v.ui, at, label, Ui.BODY, Ui.TEXT if on else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(v.ui, at + Vector2(wide, 0), price, Ui.BODY, DAY if on else Ui.FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
 	Ui.pop(v.ui)
 	if cost >= 0:
 		v._hits.append([r, action])

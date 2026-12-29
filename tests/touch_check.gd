@@ -632,6 +632,10 @@ func check_sizes() -> void:
 		var r: Rect2 = v.plot_rect(i)
 		expect(r.size.x / Ui.point >= 41.0, "%s: a plot is big enough (%.0f points)" % [name, r.size.x / Ui.point])
 		expect(not r.intersects(v.hud.mid_block()) and not r.intersects(v.hud.pad_rect()) and not r.intersects(v.hud.shop_rect()) and v.screen.encloses(r), "%s: and clear of the box, Freeze and the shop" % name)
+	var rows := ["r_reroll", "r_ready"].map(func(x: String) -> Rect2: return v._hits.filter(func(h: Array) -> bool: return h[1] == x)[0][0])
+	expect(rows[0].size.x == rows[1].size.x and rows[0].end.y < rows[1].position.y and v.hud.slot_rect(6, 7).end.y < rows[0].position.y, "%s: Reroll has a row over Ready, under seven slots" % name)
+	expect(v.hud.slot_rect(6, 7).size.y / Ui.point >= 28.0, "%s: which can still be read (%.0f points)" % [name, v.hud.slot_rect(6, 7).size.y / Ui.point])
+	print("%s: slots of %.0f points, %.0f with six, %.0f with seven" % ([name] + [5, 6, 7].map(func(n: int) -> float: return v.hud.slot_rect(0, n).size.y / Ui.point)))
 	expect(not v.hud.pad_rect().intersects(v.hud.mid_block()) and not v.hud.pad_rect().intersects(v.hud.shop_rect()), "%s: Freeze is clear of them too" % name)
 	for pack: String in R.PACKS:
 		app.play_rounds("marshal", "freeplay", pack)
