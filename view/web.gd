@@ -1,5 +1,6 @@
 extends RefCounted
-## What is only so in a browser (docs/web.md): the build that is on, and what of the window is under a phone's notch or home bar.
+## What is only so in a browser (docs/web.md): the build that is on, and what of the window is under a phone's notch or home bar,
+## for view/fit.gd, which keeps buttons and text off it.
 ## Everywhere else all of this is nothing.
 
 static var edges := Rect2(0, 0, 1, 1) # the part of the window that is free, in shares of it
@@ -24,15 +25,3 @@ static func look() -> void:
 ## The page takes its loading bar away.
 static func ready() -> void:
 	JavaScriptBridge.eval("window.screepReady && screepReady()", true)
-
-
-## The window round its free part.
-static func whole(free: Rect2) -> Rect2:
-	var all := free.size / edges.size
-	return Rect2(free.position - edges.position * all, all)
-
-
-## What of the window buttons and text may be on.
-static func free_part(of: Viewport) -> Rect2:
-	var all := of.get_visible_rect()
-	return Rect2(all.position + edges.position * all.size, edges.size * all.size)

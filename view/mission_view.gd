@@ -658,7 +658,7 @@ func _draw_board() -> void:
 	_draw_foundation()
 	_draw_middle()
 	_on_both(func() -> void:
-		atk.view = Rect2(-pan / zoom, Web.whole(screen).size / zoom).grow(TILE * 4.0)
+		atk.view = Rect2(-pan / zoom, Ui.whole(screen).size / zoom).grow(TILE * 4.0)
 		knacks.under(base)
 		for z: Dictionary in sim.zones:
 			_draw_zone(z))

@@ -29,7 +29,7 @@ const LateLook := preload("res://view/extras/late.gd")
 const Settings := preload("res://view/settings.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 const Motion := preload("res://view/motion.gd")
-const Web := preload("res://view/web.gd")
+const Hand := preload("res://view/hand.gd")
 const MENU_W := 330.0 # of the drawer that is the pause menu
 
 signal leave
@@ -372,7 +372,7 @@ func set_rich(yes: bool) -> void:
 
 
 func _layout() -> void:
-	screen = Web.free_part(get_viewport())
+	screen = Ui.safe(get_viewport().get_visible_rect())
 	Ui.fit(_stretch())
 	_levels = levels_for(_stretch())
 	if sim != null:
@@ -545,7 +545,7 @@ func _scroll_dir() -> Vector2:
 	var dir := Vector2.ZERO
 	if not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_META):
 		dir = Vector2(held.call(KEY_LEFT, KEY_A) - held.call(KEY_RIGHT, KEY_D), held.call(KEY_UP, KEY_W) - held.call(KEY_DOWN, KEY_S))
-	if edge and _pointed and _pan_from == Vector2.INF and not _pointer_gone():
+	if edge and _pointed and not Hand.finger and _pan_from == Vector2.INF and not _pointer_gone():
 		dir += Vector2(float(_mouse.x <= screen.position.x + EDGE) - float(_mouse.x >= screen.end.x - EDGE),
 			float(_mouse.y <= screen.position.y + EDGE) - float(_mouse.y >= screen.end.y - EDGE))
 	return dir.clamp(-Vector2.ONE, Vector2.ONE)
@@ -573,7 +573,10 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_MOUSE_EXIT: _mouse_out = true
 		NOTIFICATION_WM_MOUSE_ENTER: _mouse_out = false
-		NOTIFICATION_APPLICATION_FOCUS_OUT: _away = true
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_away = true
+			_drop_all()
+			Hand.reset()
 		NOTIFICATION_APPLICATION_FOCUS_IN: _away = false
 
 
@@ -599,6 +602,7 @@ func _frame_done() -> void:
 func _process(delta: float) -> void:
 	_began = Time.get_ticks_usec()
 	Motion.frame(delta)
+	Hand.frame(delta)
 	_scroll(_scroll_dir(), delta)
 	if not _still():
 		_acc += delta * _rate()
@@ -830,7 +834,39 @@ func _hud_at(at: Vector2) -> Vector2:
 	return ui.get_global_transform_with_canvas().affine_inverse() * at
 
 
+## Lets go of what the pointer was doing, without doing it: a second finger came down, or the first was taken away.
+func _drop_all() -> void:
+	_box = {}
+	_pan_from = Vector2.INF
+	if Hand.finger:
+		_mouse = Hand.AWAY
+
+
+## Two fingers: what was between them stays there.
+func _pinched(by: float, at: Vector2, move: Vector2) -> void:
+	var under := (at - pan) / zoom
+	zoom = clampf(zoom * by, _zoom_out(), ZOOM_MAX)
+	_zoom_to = zoom
+	pan = at + move - under * zoom
+	_clamp()
+
+
+## Whether a finger on bare ground takes the map along.
+func _slides() -> bool:
+	return true
+
+
+## Whether what a finger has just tapped tells about itself and does nothing else: then it goes on until the next touch.
+func _pins(_at: Vector2) -> bool:
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if Hand.take(event):
+		_drop_all()
+		if not Hand.pinch.is_empty() and not menu:
+			_pinched(Hand.pinch.by, _hud_at(Hand.pinch.at), Hand.pinch.move)
+		return
 	if event is InputEventMouse:
 		_mouse = _hud_at(event.position)
 		_pointed = true
@@ -842,9 +878,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		var b := event as InputEventMouseButton
 		if b.button_index == MOUSE_BUTTON_LEFT:
 			if b.pressed:
-				_left_down(_mouse, b.shift_pressed, b.double_click, b.ctrl_pressed or b.meta_pressed)
+				_left_down(_mouse, b.shift_pressed, b.double_click or Hand.twice, b.ctrl_pressed or b.meta_pressed)
 			else:
 				_left_up(_mouse, b.shift_pressed, b.ctrl_pressed or b.meta_pressed)
+				if Hand.finger:
+					_pan_from = Vector2.INF
+					Hand.pinned = not Hand.moved and not Hand.long and not menu and _pins(_mouse)
+					if not Hand.pinned:
+						_mouse = Hand.AWAY # a finger that is up is nowhere
 		elif b.button_index == MOUSE_BUTTON_RIGHT and b.pressed and b.ctrl_pressed and held < 0 and mode == "" and not menu and _similar_at(_mouse, b.shift_pressed):
 			pass # macOS turns a Ctrl+click into a right click
 		elif b.button_index == MOUSE_BUTTON_RIGHT and b.pressed and not menu:
@@ -859,8 +900,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			var up := b.button_index == MOUSE_BUTTON_WHEEL_UP
 			_zoom_at(_mouse, ZOOM_NOTCH if up else 1.0 / ZOOM_NOTCH)
 	elif event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and _box.is_empty() and _tap_ui(_mouse, true).get_slice(":", 0) in ["dial", "speed"]:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and _box.is_empty() and _pan_from == Vector2.INF and _tap_ui(_mouse, true).get_slice(":", 0) in ["dial", "speed"]:
 			_tap_ui(_mouse, false)
+		if Hand.finger and Hand.moved and not _box.is_empty():
+			# A finger that goes along the ground draws no box: it takes the map with it.
+			if _slides():
+				_pan_from = _box.to
+			_box = {}
 		if _pan_from != Vector2.INF:
 			pan += _mouse - _pan_from
 			_pan_from = _mouse
@@ -1829,7 +1875,7 @@ func _draw_board() -> void:
 	var base := Transform2D(0.0, Pix.snap(Vector2(randf() - 0.5, randf() - 0.5) * _shake * Settings.get_value("shake") / 10.0))
 	draw_set_transform_matrix(base)
 	fx.base = base
-	atk.view = Rect2(-pan / zoom, Web.whole(screen).size / zoom).grow(TILE * 4.0)
+	atk.view = Rect2(-pan / zoom, Ui.whole(screen).size / zoom).grow(TILE * 4.0)
 	if RichFloor.on():
 		_draw_fixed(base)
 	_draw_artifacts(base)
@@ -2897,7 +2943,7 @@ func _draw_menu() -> void:
 		Ui.text(ui, Vector2(r.get_center().x + screen.size.y * 0.42 * Ui.LEAN, r.position.y + 58), "Paused", 2.0, Ui.TEXT)
 		var rows := [["Resume", "resume"], ["Settings", "settings"], [again_says, "restart"], ["Leave", "leave"]]
 		for i in rows.size():
-			var b := Rect2(r.get_center() + Vector2(-140, -132 + i * 70), Vector2(280, 58))
+			var b := Rect2(r.get_center() + Vector2(-140, -132 + i * 70), Vector2(280, Ui.thick() if Ui.low else 58.0))
 			b.position.x -= roundf((b.get_center().y - r.get_center().y) * Ui.LEAN) # their ends on one slanted line, as the drawer's
 			Ui.shift(ui, Vector2((1.0 - k) * (40.0 + 60.0 * i) * Motion.amount(), 0))
 			Ui.button(ui, b, rows[i][0], i == 0, menu and not settings.open and _hot(b), true, Ui.HEAD if i == 0 else Ui.BODY)

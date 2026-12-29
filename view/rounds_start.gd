@@ -17,6 +17,8 @@ const LINE := 21.0
 const TOLD := 17 # the size of the words
 const WAIT := 0.45 # seconds the pointer rests on a card before the rest is told
 const LIFT := 6.0
+## The same on a phone, where there is little height.
+const LOW := {"edge": 14.0, "between": 12.0, "head": 27.0, "rows": 4.0, "rim": 4.0, "pad": 14.0, "name": 36.0, "line": 18.0, "told": 15}
 
 var packs: Array = R.PACKS.keys().slice(0, Offer.MANY)
 var pack := ""
@@ -36,7 +38,7 @@ func _open() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	super(event)
-	if event is InputEventMouseButton and event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and (event.double_click or Hand.twice):
 		if range(ids.size()).any(func(i: int) -> bool: return card_rect(i).has_point(_hover)):
 			tap("start")
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -78,19 +80,23 @@ func _chosen() -> String:
 
 # --- where all of it is ---
 
+func _of(what: String) -> float:
+	return (Ui.thick() + 8.0 if what == "foot" else LOW[what]) if Ui.low else {"edge": EDGE, "between": BETWEEN, "head": HEAD, "rows": ROWS, "foot": FOOT, "rim": RIM, "pad": PAD, "name": NAME, "line": LINE, "told": TOLD}[what]
+
+
 func _wide() -> float:
-	return minf(WIDEST, floorf((screen.size.x - 2.0 * EDGE - (ids.size() - 1) * BETWEEN) / ids.size()))
+	return minf(WIDEST, floorf((screen.size.x - 2.0 * _of("edge") - (ids.size() - 1) * _of("between")) / ids.size()))
 
 
 ## The few words of each card, [packs, commanders].
 func _texts() -> Array:
-	var room := _wide() - 2.0 * PAD
+	var room := _wide() - 2.0 * _of("pad")
 	return [packs.map(func(id: String) -> Array: return _brief(Words.fill(R.PACKS[id].blurb, R.PACKS[id]), room)),
 		ids.map(func(id: String) -> Array: return _brief(Words.fill(R.COMMANDERS[id].blurb, R.COMMANDERS[id]), room))]
 
 
 func _brief(text: String, room: float) -> Array:
-	return Ui.lines_of(text, room, TOLD)
+	return Ui.lines_of(text, room, int(_of("told")))
 
 
 ## How much of every card is under its picture.
@@ -99,16 +105,16 @@ func _under() -> float:
 	for row: Array in _texts():
 		for lines: Array in row:
 			most = maxi(most, lines.size())
-	return NAME + most * LINE + 9.0
+	return _of("name") + most * _of("line") + 9.0
 
 
 ## Both rows and the buttons stand together in the middle; in a tall window the pictures grow until they are square.
 func _place(row: int, i: int, n: int) -> Rect2:
 	var wide := _wide()
-	var high := floorf(minf((screen.size.y - 2.0 * RIM - 2.0 * HEAD - ROWS - FOOT) / 2.0, wide + _under()))
-	var all := 2.0 * (HEAD + high) + ROWS + FOOT
-	var from := Vector2(screen.get_center().x - (n * (wide + BETWEEN) - BETWEEN) / 2.0, floorf(screen.get_center().y - all / 2.0) + HEAD)
-	return Rect2(from + Vector2(i * (wide + BETWEEN), row * (high + ROWS + HEAD)), Vector2(wide, high))
+	var high := floorf(minf((screen.size.y - 2.0 * _of("rim") - 2.0 * _of("head") - _of("rows") - _of("foot")) / 2.0, wide + _under()))
+	var all := 2.0 * (_of("head") + high) + _of("rows") + _of("foot")
+	var from := Vector2(screen.get_center().x - (n * (wide + _of("between")) - _of("between")) / 2.0, floorf(screen.get_center().y - all / 2.0) + _of("head"))
+	return Rect2(from + Vector2(i * (wide + _of("between")), row * (high + _of("rows") + _of("head"))), Vector2(wide, high))
 
 
 func pack_rect(i: int) -> Rect2:
@@ -132,7 +138,7 @@ func _draw() -> void:
 		var list: Array = [packs, ids][row]
 		var first := _place(row, 0, list.size())
 		_part(row * 2.5)
-		Ui.text(self, Vector2(first.position.x + 2.0, first.position.y - HEAD / 2.0 - 3.0), ["Pack", "Commander"][row], Ui.HEAD, Ui.FAINT if _by_keys and row != _row else Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(self, Vector2(first.position.x + 2.0, first.position.y - _of("head") / 2.0 - (1.0 if Ui.low else 3.0)), ["Pack", "Commander"][row], Ui.BODY if Ui.low else Ui.HEAD, Ui.FAINT if _by_keys and row != _row else Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		Ui.pop(self)
 		for i in list.size():
 			_part(row * 2.5 + 0.5 + (i if way > 0.0 else list.size() - 1 - i), 560.0)
@@ -142,12 +148,13 @@ func _draw() -> void:
 				_draw_who(_place(row, i, list.size()), list[i], texts[row][i], under)
 			Ui.pop(self)
 	var mid := screen.get_center().x
-	var foot := card_rect(0).end.y + FOOT - 50.0
+	var foot := card_rect(0).end.y + _of("foot") - (Ui.thick() + 1.0 if Ui.low else 50.0)
 	_part(6.5)
-	_button(Rect2(mid - 207.0, foot, 274, 50), "Start", "start", true)
-	_button(Rect2(mid + 69.0, foot, 138, 50), "Back", "back")
+	var high := Ui.thick() if Ui.low else 50.0
+	_button(Rect2(mid - 207.0, foot, 274, high), "Start", "start", true)
+	_button(Rect2(mid + 69.0, foot, 138, high), "Back", "back")
 	Ui.pop(self)
-	if not _tip.is_empty() and Motion.lasting("tip " + _tip[1]) > WAIT:
+	if not _tip.is_empty() and Hand.tells() and Motion.lasting("tip " + _tip[1]) > WAIT:
 		Ui.tip(self, screen, _tip[0], _tip[1], _tip[2])
 
 
@@ -177,12 +184,12 @@ func _draw_card(r: Rect2, action: String, on: bool, col: Color, title: String, t
 	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - under)).grow_individual(-4, -4, -4, 0)
 	var aside := clampf((_hover.x - r.get_center().x) / r.size.x * 2.0, -1.0, 1.0) * felt.x * Motion.amount() if hot else 0.0
 	paint.call(stage, on or hot, aside, Motion.since(action, on) if on else INF)
-	var at := Vector2(r.position.x + PAD, stage.end.y + 21.0)
+	var at := Vector2(r.position.x + _of("pad"), stage.end.y + 21.0)
 	Ui.text(self, at, title, Ui.HEAD, col.lightened(0.45) if on or hot else col.lightened(0.15), HORIZONTAL_ALIGNMENT_LEFT)
-	at.y = stage.end.y + NAME + LINE / 2.0 - 2.0
+	at.y = stage.end.y + _of("name") + _of("line") / 2.0 - 2.0
 	for l: String in text:
-		Ui.prose(self, at, l, Ui.TEXT if on or hot else Ui.MUTED, TOLD)
-		at.y += LINE
+		Ui.prose(self, at, l, Ui.TEXT if on or hot else Ui.MUTED, int(_of("told")))
+		at.y += _of("line")
 	if on:
 		_tick(stage.position + Vector2(stage.size.x - 24.0, 24.0), col.lightened(0.35), Motion.since(action, on))
 	Ui.pop(self)

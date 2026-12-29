@@ -13,6 +13,7 @@ const Settings := preload("res://view/settings.gd")
 const Native := preload("res://native/native.gd")
 const Motion := preload("res://view/motion.gd")
 const Swap := preload("res://view/swap.gd")
+const Fit := preload("res://view/fit.gd")
 const Web := preload("res://view/web.gd")
 const Perf := preload("res://view/perf.gd")
 
@@ -26,6 +27,7 @@ var _away := false # another window has the focus
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Ui.BG)
+	Fit.apply(get_window())
 	# The rich style, unless `-- style=old`; F10 flips it in play.
 	Rich.enable(not "style=old" in OS.get_cmdline_user_args())
 	Settings.load_file()
@@ -77,6 +79,7 @@ void fragment() { COLOR = vec4(pow(texture(seen, SCREEN_UV).rgb, vec3(1.0 / gamm
 
 
 func _process(delta: float) -> void:
+	Fit.apply(get_window())
 	Motion.frame(delta)
 	_fps.visible = Settings.on("show_fps")
 	_fps.queue_redraw()
