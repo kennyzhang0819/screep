@@ -546,5 +546,5 @@ def build_fx():
 
 
 def build():
-    for kind, b, tip in (("dewcup", Dewcup(), (17, 6)), ("bindweed", Bindweed(), (21, 9)), ("sunbloom", Sunbloom(), (16, 1)), ("mother_tree", MotherTree(), (62, 44))):
+    for kind, b, tip in (("dewcup", Dewcup(), (17, 6)), ("bindweed", Bindweed(), (21, 9)), ("sunbloom", Sunbloom(), (16, 1)), ("grove_mother", MotherTree(), (62, 44))):
         put(kind, b.n, b.anims(), tip)
