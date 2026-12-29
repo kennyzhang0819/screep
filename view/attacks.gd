@@ -16,6 +16,9 @@ const T := Pix.T
 const LIFT := 10 # art pixels a flyer hovers, as in squad_view
 const DRIFTS := {"fire": true, "mist": true, "spore": true} # particles that waver as they go
 const CAP := 1200 # particles alive at most; emitters thin out well before it
+const FEW := 250 # and at least, however slow the machine
+const FRAME := 13000.0 # microseconds that the work of a frame may take before there are fewer
+static var most := CAP # now
 const INK := Color("1b1626")
 
 ## Fire from white-hot at the nozzle to dark smoke at the tip of the stream.
@@ -201,9 +204,15 @@ func _seen(p: Vector2) -> bool:
 	return view.has_point(p)
 
 
+## A frame's work took so many microseconds: where that is too long for a smooth picture there are fewer particles, down to FEW, and more
+## again once there is time.
+static func fit(took: int) -> void:
+	most = clampi(int(most * (0.94 if took > FRAME * 1.15 else 1.02 if took < FRAME * 0.85 else 1.0)), FEW, CAP)
+
+
 func _room() -> float:
 	# Share of the particle budget left: emitters thin out as it fills.
-	return clampf(1.0 - float(parts.size()) / CAP, 0.0, 1.0) * 1.4
+	return clampf(1.0 - float(parts.size()) / most, 0.0, 1.0) * 1.4
 
 
 # --- events ---
@@ -467,7 +476,7 @@ func _cast(e: Dictionary) -> void:
 # --- recipes ---
 
 func _part(k: String, p: Vector2, vel: Vector2, life: float, o := {}) -> void:
-	if parts.size() >= CAP:
+	if parts.size() >= most:
 		return
 	parts.append({"k": k, "p": p, "v": vel, "t": 0.0, "life": life, "s": int(o.get("s", 1)), "g": float(o.get("g", 0.0)),
 		"drag": float(o.get("drag", 2.0)), "seed": randi() % 997, "col": o.get("col", Color.WHITE), "col2": o.get("col2", o.get("col", Color.WHITE)),

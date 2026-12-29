@@ -151,6 +151,8 @@ func marks() -> bool:
 func tint(u: Dictionary) -> Color:
 	var out := Color.WHITE
 	for x: RefCounted in _tinters:
+		if not x.tints(u):
+			continue
 		out *= x.tint(u)
 	return out
 
@@ -520,6 +522,19 @@ func _changed(u: Dictionary, name: String) -> void:
 			v.atk.star(v.px(v._unit_drawn(u)), "leaf", true)
 
 
+static var _floored := {} # kind -> whether anything of its is ever drawn on the floor by draw_floor
+
+
+static func _has_floor(kind: String) -> bool:
+	var got: Variant = _floored.get(kind)
+	if got == null:
+		var p: Dictionary = D.stats(kind).get("passive", {})
+		var q: Dictionary = D.stats(kind, true).get("passive", {})
+		got = D.stats(kind).has("mode") or ["sight", "canopy", "warp"].any(func(k: String) -> bool: return p.has(k) or q.has(k))
+		_floored[kind] = got
+	return got
+
+
 static func u_circle(u: Dictionary) -> Dictionary:
 	return D.stats(u.kind).get("mode", {}).get("circle", {})
 
@@ -573,6 +588,8 @@ func draw_floor(ci: CanvasItem) -> void:
 	for x: RefCounted in extras:
 		x.draw_floor(ci)
 	for u: Dictionary in v.sim.units:
+		if not u.has("form") and not u.has("shade") and not _has_floor(u.kind):
+			continue
 		var s: Dictionary = v.sim.ustats(u)
 		var p: Dictionary = s.get("passive", {})
 		var picked: bool = u.id in v.selected
@@ -788,8 +805,9 @@ func draw_over(ci: CanvasItem) -> void:
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "hook":
 			_flying(ci, z)
+	var amplified: bool = v.sim.crystal.has_area()
 	for u: Dictionary in v.sim.units:
-		if v.sim.amplified(u):
+		if amplified and v.sim.amplified(u):
 			var over: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, v._unit_dims(u).y * 0.5 + 12 * T)
 			if Rich.has_fx("amp_mark"):
 				Rich.fx(ci, "amp_mark", 0, posmod(int(_time * 8.0) + int(u.id), 6), over, v.fx.base)

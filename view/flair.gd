@@ -651,14 +651,25 @@ func _storm(c: Vector2, r: float, col: String, dt: float) -> void:
 		_fxs("arc", p - Vector2(randf_range(-10, 10), TILE * randf_range(0.7, 1.3)), 0.16, {"b": p, "name": "cyan"})
 
 
+static var _ways := {} # kind -> [whether it or its other form charges others, whether it has a chimney, 1 for hovering and 2 for wheels, tracks and heavy machines]
+
+
+static func _way(kind: String) -> Array:
+	var charges := [D.stats(kind), D.stats(kind, true)].any(func(s: Dictionary) -> bool: return s.get("passive", {}).get("aura", {}).has("charge"))
+	_ways[kind] = [charges, Rich.has_point(kind, "stack_tip"), 1 if kind in HOVER else 2 if kind in WHEELS or kind in HEAVY else 0]
+	return _ways[kind]
+
+
 ## What a body stirs up as it goes: footfalls in step with its walk, track dust, jets, chimney smoke.
 func _moving(u: Dictionary, dt: float, room: float) -> void:
 	var c: Vector2 = v.px(v._unit_drawn(u))
 	if not _seen(c):
 		return
 	var s: Dictionary = v.sim.ustats(u)
-	var traits: Variant = s.get("passive")
-	if traits != null and traits.has("aura") and traits.aura.get("charge", 0.0) > 0.0 and randf() < 3.0 * dt * room:
+	var its: Variant = _ways.get(u.kind)
+	if its == null:
+		its = _way(u.kind)
+	if its[0] and s.get("passive", {}).get("aura", {}).get("charge", 0.0) > 0.0 and randf() < 3.0 * dt * room:
 		# A spark jumps from the tinkerer to someone he is charging.
 		for w: Dictionary in v.sim.units:
 			if w.aura_charge > 0.0 and w.id != u.id and randf() < 0.3 and w.pos.distance_to(u.pos) < 5.0:
@@ -682,15 +693,15 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 		if randf() < (7.0 if fuel != "" or u.champion else 2.0) * dt * room:
 			puffs(v.px(u.pos) + Vector2(randf_range(-18, 18), 34), 1, 60.0, {"col": "leather", "small": true, "life": 0.45})
 		return
-	if Rich.has_point(u.kind, "stack_tip") and randf() < (12.0 if u.walking else 4.0) * dt * room:
+	if its[1] and randf() < (12.0 if u.walking else 4.0) * dt * room:
 		puffs(c + Rich.point(u.kind, "stack_tip", u.face), 1, 14.0, {"wide": 2.0, "life": 1.1})
 	if not u.walking:
 		return
 	var feet := _feet(u)
-	if u.kind in HOVER:
+	if its[2] == 1:
 		if randf() < 26.0 * dt * room:
 			dust(feet + Vector2(randf_range(-26, 26), 0), LOOK[u.kind].dust, 1, 50.0, {"dir": PI if back < 0 else 0.0, "cone": 1.0, "life": 0.35, "s": 1})
-	elif u.kind in WHEELS or u.kind in HEAVY:
+	elif its[2] == 2:
 		if randf() < (20.0 if u.kind in WHEELS else 12.0) * dt * room:
 			puffs(feet + Vector2(back * 26.0, 2), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 5.0, "life": 0.5})
 			dust(feet + Vector2(back * 20.0, 0), "leather", 2, 110.0, {"dir": PI if back < 0 else 0.0, "cone": 1.2, "life": 0.35, "g": 300.0, "lift": -60.0, "s": 1})

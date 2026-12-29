@@ -47,6 +47,20 @@ static func part(u: Dictionary) -> float:
 
 ## Whoever attacks faster as he rises gets hotter, an egg has the colour of who is in it, a hut withers with every egg, and sleepers are dim.
 ## The picture of whoever grows says it by itself.
+func tints(u: Dictionary) -> bool:
+	return _own.get(u.kind, true) and _own_colour(u.kind) or u.has("holds") or _asleep(u)
+
+
+static var _own := {} # kind -> whether tint() has anything to say of it by itself
+
+
+static func _own_colour(kind: String) -> bool:
+	if not _own.has(kind):
+		var p: Dictionary = D.stats(kind).get("passive", {})
+		_own[kind] = p.has("rise") or p.has("lays")
+	return _own[kind]
+
+
 func tint(u: Dictionary) -> Color:
 	var out := Color.WHITE
 	var p: Dictionary = D.stats(u.kind).get("passive", {})
@@ -62,7 +76,10 @@ func tint(u: Dictionary) -> Color:
 
 
 func _asleep(u: Dictionary) -> bool:
-	return "asleep" in v.sim and v.sim.rival != null and v.sim.rival.shades.get(u.id, {}).get("doze", 0.0) > 0.0
+	if not "asleep" in v.sim or v.sim.rival == null:
+		return false
+	var x: Variant = v.sim.rival.shades.get(u.id)
+	return x != null and x.get("doze", 0.0) > 0.0
 
 
 ## The structures of ours, if somebody looks after them.

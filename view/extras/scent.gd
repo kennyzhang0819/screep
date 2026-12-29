@@ -43,10 +43,12 @@ func tick(dt: float) -> void:
 			v.atk.dust(v.px(v._unit_drawn(u)) + Vector2(0, v._unit_dims(u).y * 0.2), "red", 1, 30.0, {"life": 0.7, "lift": -70.0, "wide": v._unit_dims(u).x * 0.35})
 
 
+func tints(u: Dictionary) -> bool:
+	return "asleep" in v.sim and v.sim.scent > 0 and v.sim.keen(u)
+
+
 ## How much redder one who has the scent is drawn, and for a moment brighter as it gets stronger.
-func tint(u: Dictionary) -> Color:
-	if not "asleep" in v.sim or v.sim.scent <= 0 or not v.sim.keen(u):
-		return Color.WHITE
+func tint(_u: Dictionary) -> Color:
 	var k: float = v.sim.scent / float(STEPS)
 	var hot := maxf(0.0, 1.0 - _howl / HOWL)
 	return Color(1.0 + 0.22 * k + 1.2 * hot, 1.0 - 0.2 * k + 0.3 * hot, 1.0 - 0.22 * k + 0.2 * hot)

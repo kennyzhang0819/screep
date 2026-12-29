@@ -174,6 +174,23 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 	return [idle, int(time * (14.0 if o.get("flying", false) else 5.0 if Rich.count(kind, idle) > 2 else 1.8) / Rich.grown(kind) + id * 0.37)]
 
 
+## The same for a body that is calm, not sieged and does nothing in particular: it walks, reloads, aims or stands.
+func plain(kind: String, id: int, face: float, walking: bool, load: float, busy: bool, flying: bool, time: float, speed: float) -> Array:
+	if walking:
+		var n := Rich.count(kind, "walk")
+		if n > 0:
+			return ["walk", int(gait(kind, id, time, speed) * n)]
+	if load > 0.0:
+		var full := _clip(kind, "wind", Rich.aim(face), false)
+		if full[1] >= LOADS:
+			return [full[0], mini(full[1] - 1, int(load * full[1]))]
+	if busy:
+		var hold := _clip(kind, "hold", Rich.aim(face), false)
+		if hold[1] > 0:
+			return [hold[0], int(time * 6.0 + id)]
+	return ["idle", int(time * (14.0 if flying else 5.0 if Rich.count(kind, "idle") > 2 else 1.8) / Rich.grown(kind) + id * 0.37)]
+
+
 static var _clips := {} # kind -> {clip name -> per aim, then per aim while sieged: [the name in its sheet, frames]}
 
 

@@ -337,6 +337,7 @@ func _unit_drawn(u: Dictionary) -> Vector2:
 
 
 func _ready() -> void:
+	RenderingServer.frame_post_draw.connect(_frame_done)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	atk.v = self
 	kits.v = self
@@ -586,7 +587,17 @@ func _still() -> bool:
 	return paused or menu or _away and Settings.on("pause_away")
 
 
+var _began := 0 # when the work of this frame did, 0 while somebody else steps the view
+
+
+func _frame_done() -> void:
+	if _began > 0:
+		Attacks.fit(Time.get_ticks_usec() - _began)
+	_began = 0
+
+
 func _process(delta: float) -> void:
+	_began = Time.get_ticks_usec()
 	Motion.frame(delta)
 	_scroll(_scroll_dir(), delta)
 	if not _still():
@@ -1988,7 +1999,12 @@ func _draw_bars(air: bool) -> void:
 	_measure_bars()
 	if not air:
 		_draw_fixed_bars()
+	# With no more than the health bar in question, whoever is not hurt has nothing over him.
+	var only_hurt: bool = Settings.get_value("hp_bars") != "all" and not Settings.on("energy_bars") and not (_tells() and Settings.on("statuses")) and not _carries()
+	var dots := _dotted()
 	for u: Dictionary in sim.units:
+		if only_hurt and u.hp >= u.max_hp and u.bark >= u.max_bark and not (dots and u.rank > 1):
+			continue
 		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
 		var d := _unit_dims(u)
@@ -2297,8 +2313,42 @@ func _calling(u: Dictionary, s: Dictionary) -> float:
 	return t / CALL if t >= 0.0 and t < CALL else -1.0
 
 
+## Whether a unit only stands, walks or holds its aim, with nothing about it that changes its picture: most of an army at any time.
+func _plain(u: Dictionary) -> bool:
+	return u.wind <= 0.0 and u.shift <= 0.0 and u.veil <= 0.0 and u.ward_t <= 0.0 and u.dash <= 0.0 and not u.firing and not u.moded and not u.has("form") and not u.has("sham") and not u.has("ghost") \
+		and not u.has("look") and u.get("holding", -1) < 0 and u.get("size", 1.0) == 1.0 and u.get("grown", 0) <= 0 and anim.calm(u.id) and kits.charge(u.id) < 0.0 and _simple(u.kind) and not _fades(u)
+
+
+static var _simples := {} # kind -> whether it has rich art and calls nobody
+
+
+func _simple(kind: String) -> bool:
+	var got: Variant = _simples.get(kind)
+	if got == null:
+		got = Rich.has(kind) and Rich.still(kind) != null and not D.stats(kind).get("passive", {}).has("spawn")
+		_simples[kind] = got
+	return got and Rich.on
+
+
+## The same as _draw_unit makes of it, without asking for all that it is not.
+func _draw_plain(u: Dictionary) -> void:
+	var s: Dictionary = sim.ustats(u)
+	var c := px(_unit_drawn(u))
+	if kits.high(u) > 0.0:
+		var d := _unit_dims(u)
+		Pix.line(self, stands(u) + Vector2(0, d.y * 0.5 - 2 * T), c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
+	var art: String = LateLook.art(u)
+	var k := anim.plain(art, u.id, u.face, u.walking, _reloaded(u, s), s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0, u.air, _time, s.speed)
+	if u.walking: # _hop
+		c.y -= T * absf(sin((_time * 8.0 + u.id * 0.37) * PI / 2.0))
+	Rich.draw(self, art, k[0], k[1], c, Rich.left(u.face), Transform2D.IDENTITY, kits.tint(u))
+
+
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if not _on_screen(u):
+		return
+	if _plain(u):
+		_draw_plain(u)
 		return
 	var s: Dictionary = sim.ustats(u)
 	var c := px(_unit_drawn(u))
