@@ -64,6 +64,7 @@ impl Side {
             self.tick_fort(i, k, d);
             self.tick_bonds(i, k);
             self.tick_venom(c, i, k);
+            self.tick_blood(d, i, k);
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;
@@ -221,6 +222,9 @@ impl Side {
                 }
                 let Some(j) = foe else { return };
                 self.all[i].toss_cd = p.every;
+                if let Some(n) = p.pays {
+                    self.bleed(c, i, n * self.all[i].power);
+                }
                 let to = self.shades[j].pos;
                 let dmg = p.dmg * self.dmg_of(i, k) / k.dmg;
                 self.shots.push(Shot { flies: Flies::Toss(p.push), lob: true, splash: p.radius, ..loose(kind, pos, to, NONE, NONE, dmg, maxf(0.3, bd / self.r.TOSS_SPEED)) });
@@ -867,7 +871,7 @@ impl Side {
     pub fn can_use(&self, d: &Data, i: usize, which: usize) -> bool {
         let u = &self.all[i];
         let wait = if which == 0 { u.ab } else { u.waits.get(which - 1).copied().unwrap_or(0.0) };
-        self.stats(d, i).abilities.get(which).is_some_and(|a| a.spell == Spell::Cloak && u.cloaked || wait <= 0.0 && u.shift <= 0.0 && u.energy >= a.energy && !self.busy(i))
+        self.stats(d, i).abilities.get(which).is_some_and(|a| (a.rank == 0 || !self.who.pack.ranks || a.rank <= self.vet(i)) && (a.spell == Spell::Cloak && u.cloaked || wait <= 0.0 && u.shift <= 0.0 && u.energy >= a.energy && !self.busy(i)))
     }
 
     /// Takes what a cast costs.
@@ -996,7 +1000,13 @@ impl Side {
             let Some(q) = self.build_spot(c, at) else { return false };
             at = q.middle();
         }
+        if a.pays.is_some_and(|n| !self.affords(i, n)) {
+            return false;
+        }
         self.pay(i, k, which);
+        if let Some(n) = a.pays {
+            self.bleed(c, i, n * self.all[i].power);
+        }
         let u = &self.all[i];
         let power = u.power * (1.0 + 0.0);
         let rank = u.rank;
@@ -1026,7 +1036,7 @@ impl Side {
             Spell::Stim => {
                 let u = &mut self.all[i];
                 u.stim = a.time;
-                u.hp = maxf(1.0, u.hp - a.cost);
+                self.bleed(c, i, a.cost);
             }
             Spell::Mend => {
                 let until = self.tick + (maxf(a.cd, a.energy / self.r.ENERGY_REGEN) * R::TICK_HZ as f64) as i64;
@@ -1470,7 +1480,15 @@ impl Side {
         let wet = self.storms(c, Does::Storm);
         let clung = self.storms(c, Does::Cling);
         let mut zones = std::mem::take(&mut self.zones);
-        for n in 0..zones.len() {
+        let mut next = 0;
+        loop {
+            // Whatever falls on the way leaves its own, and that counts this tick as well.
+            zones.append(&mut self.zones);
+            if next >= zones.len() {
+                break;
+            }
+            let n = next;
+            next += 1;
             zones[n].t -= DT;
             if zones[n].does == Does::Oil {
                 let mut z = zones[n].clone();
@@ -1604,7 +1622,6 @@ impl Side {
             }
         }
         zones.retain(|z| z.t > 0.0);
-        zones.append(&mut self.zones);
         self.zones = zones;
     }
 

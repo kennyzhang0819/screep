@@ -168,6 +168,8 @@ static func _toss(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) 
 	if foe.is_empty():
 		return
 	u.toss_cd = p.every
+	if p.has("pays"):
+		sim._bleed(u, p.pays * sim.rank_power(u))
 	sim.shots.append({"kind": u.kind, "toss": p, "pos": u.pos, "from": u.pos, "to": foe.pos, "target": -1, "dmg": p.dmg * sim.unit_stat(u, "dmg") / s.dmg,
 		"splash": p.radius, "t": 0.0, "flight": maxf(0.3, bd / TOSS_SPEED), "lob": true})
 	sim.events.append({"type": "toss", "id": u.id, "kind": u.kind, "pos": u.pos, "to": foe.pos})

@@ -1,5 +1,6 @@
 //! The fight of a round in Rust, the same to the bit as sim/clash.gd (docs/rust.md).
 pub mod auto;
+pub mod blood;
 pub mod body;
 pub mod bonds;
 pub mod clash;
@@ -13,6 +14,7 @@ pub mod land;
 pub mod late;
 pub mod plants;
 pub mod player;
+mod ranks;
 pub mod rules;
 pub mod shop;
 pub mod side;
@@ -28,6 +30,7 @@ const SOURCES: &[&str] = &[
     include_str!("../../Cargo.toml"),
     include_str!("../../Cargo.lock"),
     include_str!("auto.rs"),
+    include_str!("blood.rs"),
     include_str!("body.rs"),
     include_str!("bonds.rs"),
     include_str!("casters.rs"),
@@ -41,6 +44,7 @@ const SOURCES: &[&str] = &[
     include_str!("late.rs"),
     include_str!("plants.rs"),
     include_str!("player.rs"),
+    include_str!("ranks.rs"),
     include_str!("rules.rs"),
     include_str!("shop.rs"),
     include_str!("side.rs"),

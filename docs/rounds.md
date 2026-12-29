@@ -113,18 +113,18 @@ Every fighting unit of StarCraft II's ladder has its like in the shared shop ([u
 As in Super Auto Pets, a cheap unit can be built up over a run until one does not want to sell it. A house carries two numbers, in percent of its health and of its damage: `grown` and `honed` (`gain` in `sim/rounds.gd`). Every unit it sends has them. They are added to what a hero's rule gives, not multiplied.
 
 - **Kept** in the run and in a saved town, where a missing one is 0. Moving is free. Merging keeps the higher of the two, of health and of damage each. What is left over after a merge keeps its own. **Selling loses it.**
-- **At most +100%** (`FULL`), and +300% for one cheap unit of each pack (`most`): Snapper, Twinbud, Guard. These are the units to build a run on. Their box says `Can gain more than others.`
+- **At most +100%** (`FULL`), and +300% for one cheap unit of the Beasts and the Plants (`most`): Snapper, Twinbud. Humans gain 45%, their three ranks. These are the units to build a run on. Their box says `Can gain more than others.`
 - **No percentages in the box, and nothing on the board:** the box shows what came to it raw and in brackets, `Health 640 (+635)`, with `From: Growth`. A unit is a little bigger for it (19% at +100, 41% at +300). A house that gains hops. While a unit from the shop is in the hand, whoever would gain by it has a green frame, and once the arrow points where it would happen, `+30%` on it says how much (`gains`); over one that eats it the arrow is pink (`gainers` in `view/rounds_view.gd`).
 
 | Pack | How | Who |
 |---|---|---|
 | Beasts **eat** (`feeds`) | A unit from the shop that is dropped on them is eaten: +30% health and damage. It costs what it costs, a free one nothing. One of their own kind merges as ever; from a plot nobody is eaten, the two change places. Needs no free plot | Snapper (1), Glaive Bat (3), Gobbler, Devourer (4) |
-| Humans **train** (`trains`) | When placed, on a free plot or on one of its kind, those above, below, behind and before it gain | Medic (1): +20% health. Herald (3): +20% damage. Tinkerer (4): both. The Guard (1) gains twice as much by it (`learns`) |
+| Humans **rise in rank** (`ranks` of the pack) | A house gains a rank for a fight that one of its units survives, and one house for a lost fight; three at most, +15% health and damage each | all of them, see [Ranks](#ranks) |
 | Plants **grow** (`grows`) | each round they are kept: +10% health and damage, the Twinbud +15% | [six cheap ones](#the-plants-pack) |
 
-- **Buying a trainer, placing it and selling it again** gives its 20% for 2 copper. That is a way to spend copper, as food is there, and ends at the limits above.
+- **Buying a Tinkerer, placing it and selling it again** promotes its neighbours for 2 copper. That is a way to spend copper, as food is there, and ends with the third rank.
 - **Copies are young:** what Night Agent steals, what the Copy Vine offers again, what a new level offers. **In a fight**, whoever stands in for a unit or comes from it (a mirage, a double, what gets up again, who hatches, a mothling, the Archers in a Battle Bus) has what that unit had; only the Thornblades of a Seed Gate have nothing.
-- **Only his own pack's:** a unit that Night Agent stole from another pack neither eats, trains nor grows.
+- **Only his own pack's:** a unit that Night Agent stole from another pack neither eats nor grows, and has no rank.
 - **The ladder of tiers is flatter for it:** in round 12 one fresh unit of tier 5 did on a plot what seven copies of tier 1 do, so nothing could be built up against it. Tiers 1 to 3 have 40, 20 and 5% more `might` since. What it comes to is in [balance/2026-12-29-growth.md](balance/2026-12-29-growth.md).
 
 ## Heroes
@@ -246,8 +246,8 @@ Six new, and the Prowler and the Harpooner off the shelf (`data/squad/packs/huma
 | Guard Tower, 1 | `building`, no speed | Shoots from its plot and never moves |
 | Rigger, 2 | `heals: heavy`, `repairs` | Heals armored units only, and when nobody of them is hurt, guns, barricades and posts |
 | Saboteur, 2 | the ability `fuse_bomb` | Sticks a bomb to the toughest enemy near, one at a time on each. It goes off with a part of all he has taken meanwhile |
-| Sergeant, 2 | `drills` in the pack | Each round, whoever stands beside his house gains 5% of health and damage for good, by his level, Guards and Wardens twice as much (`learns`) |
-| Prowler, 2 | `jolt` | Whoever bites it gets a shock, with all on the ground round it |
+| Sergeant, 2 | `drills` in the pack | Each round, one house beside its own gains a rank, see [Ranks](#ranks) |
+| Prowler, 2 | `jolt` | A shock to all on the ground round it, see [Blood price](#blood-price) |
 | Harpooner, 3 | the ability `harpoon` | Flies on his cable into a crowd and stuns it |
 | Minelayer, 3 | `mine` with `ahead` and `reach` | Throws its mines a little short of the nearest enemy, no two on a spot |
 | Walking Keep, 5 | `building`, `shelter` | While it lives, whoever stands within 4 tiles of any building of its side, itself included, takes 30% less. Two shelter no better than one |
@@ -290,6 +290,48 @@ The first build with a currency of its own ([more-units.md](more-units.md)): sta
 - **Healing takes stacks off**, one for every 10 health (`CURE`): that of healers and repair posts, not what a body regenerates by itself. Whoever gets up again is rid of it.
 - **It wakes nobody** and does not keep shields from coming back.
 - **Seen** as drops that run down the body, one more for every 4 stacks, and a green that deepens up to 30 (`tint` in `view/extras/plants_bonds.gd` and once more in `rust/gd/src/paint.rs`); a Nightshade's blow bursts it, the more the wider. One status, Poisoned, with the number.
+
+### Blood price
+
+Units pay health for what they do; others gain by it, or by being low. All of it is in `sim/kit_humans_blood.gd`; only fights of two sides know it.
+
+| Unit | In its numbers | What happens |
+|---|---|---|
+| Raider (1) | `toss` {pays} | 8 health for each bomb |
+| Archer (2) | `cost` of its stim | 5 health for 5 s of +50% attack speed |
+| Harpooner (3), Thunderer (5) | `pays` of the ability | 60 for the hook, 80 for the barrage; without a quarter more than that they do not cast |
+| Rover (4) | `twice` {pays} | 3 for a second shot each time |
+| Medic (1) | `rushes` {more} | Heals up to 150% faster, the lower the ally |
+| Flamer (2) | `rage` {dmg} | Up to +80% damage, the lower its own health |
+| Prowler (2) | `jolt` {heeds} | Shocks all round it when it is hit, and when an ally within 4 tiles pays; once in 0.6 s |
+| Ambulance (3) | `swathes` {share, most, time} | Half of what it heals stays on for 4 s as a shield, 60 at most |
+| Warden (4) | `tithe` {radius, share} | Heals itself by half of what others within 6 tiles pay |
+| Thunderer (5) | `stands` {time, least} | At 0 health it stays for 5 s and cannot be hurt, once. After that it falls unless it is back to 10% health |
+
+- **What is paid** passes armor and shields and never takes the last point (`pay`). It grows with the strength of the house, as health does; only the stim costs all of them the same.
+- **The 10%** is there because a Thunderer regenerates by itself, which would save it every time.
+- **Seen** as drops that spray off whoever pays, the more the dearer, and red steam off a Thunderer on its last stand, its one status.
+
+### Ranks
+
+What Humans gain for good, and the currency of a build ([more-units.md](more-units.md)). A rank is 15% (`RANK`) of `grown` and of `honed`, so everything that knows those knows ranks: `R.ranks` reads the number from `grown`, 3 at most (`RANKS`), and only for a commander whose pack has `ranks`. Nothing else is saved.
+
+- **After a fight that was won, or a draw,** all houses rise of which one unit still stands, in a bus too. **After a lost one** only the house whose last unit fell last, of two at once the one in front; so whoever loses is not left behind twice. `honored` of `sim/clash_side.gd` names them, `settle` in `sim/rounds.gd` promotes them. The three who give ranks in the shop do so whatever the fight did.
+- **The lab and the scripted players** build without fighting. They take the higher half of the houses to have come through a won fight, the highest one through a lost one, and to win every other (`likely`; a job's `fate` has them win or lose all).
+
+| Unit | In its numbers | What it does with ranks |
+|---|---|---|
+| Guard (1) | `learns` in the pack | Gains two at a time |
+| Conscript (1) | `joins` | Placed beside a house with a rank, gains one if it has none |
+| Sergeant (2) | `drills` | Each round promotes one house beside it, two at level 2, three at level 3: the lowest rank first, then the highest level |
+| Tinkerer (4) | `trains` | When placed, promotes all beside it |
+| Archer (2) | passive `drilled` | +15% attack speed for each rank of its own |
+| Herald (3) | `honors` | Allies within 6 tiles deal 10% more damage for each rank they have |
+| Marksman (4) | `rank` of a spell | Has no ability without a rank, then one with each: Blackout, Deadeye, the strike. A stolen one has all |
+| Battle Bus (5) | `best` of its `crew` | The Archers inside have the highest rank of all houses |
+| Walker (5) | `hails` | +2% attack speed for each rank of all houses together |
+
+The fight's part is `sim/kit_humans_ranks.gd`. **Seen** as one to three chevrons in the corner of the plot while one builds; in the fight, as ever with what is gained for good, only by a slightly bigger body.
 
 ### Builders
 

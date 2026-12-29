@@ -165,7 +165,7 @@ static func town_of(round: int, game_seed: int) -> Dictionary:
 	for i in played:
 		bot.build(run)
 		if i < played - 1:
-			run.settle(0, {})
+			run.settle(0, {}, run.likely())
 	var t := run.town()
 	t.bot = true
 	if round > GROWN:

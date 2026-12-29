@@ -12,6 +12,8 @@ const Wild := preload("res://tests/packs/wild.gd")
 const Fort := preload("res://tests/packs/fort.gd")
 const Bonds := preload("res://tests/packs/bonds.gd")
 const Venom := preload("res://tests/packs/venom.gd")
+const Blood := preload("res://tests/packs/blood.gd")
+const Ranks := preload("res://tests/packs/ranks.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
 const Heroes := preload("res://tests/rounds_heroes.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -119,6 +121,8 @@ func _initialize() -> void:
 		Fort.run(self)
 		Bonds.run(self)
 		Venom.run(self)
+		Blood.run(self)
+		Ranks.run(self)
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -168,6 +172,8 @@ func a_town(who: String, list: Array, hero := false) -> Dictionary:
 	for h: Array in list:
 		expect(not houses.any(func(o: Dictionary) -> bool: return o.plot == h[0]) and h[0] < R.COLS * R.ROWS, "a test puts every house on a plot of its own: %s" % [list])
 		houses.append({"plot": h[0], "kind": h[1] if R.HOUSES.has(h[1]) else D.base_of(h[1]), "makes": h[1], "level": h[2] if h.size() > 2 else 1})
+		if D.spells(D.stats(h[1])).any(func(a: Dictionary) -> bool: return a.has("rank")):
+			houses[-1].grown = R.RANK * R.RANKS # or a Marksman has no abilities
 	return {"v": R.VERSION, "id": who, "run": 1, "who": who, "round": 1, "wins": 0, "losses": 0, "tier": 1, "hero": hero, "houses": houses}
 
 
@@ -248,7 +254,7 @@ func check_texts() -> void:
 			for a: Dictionary in D.spells(D.stats(k)) if not spells.is_empty() else []:
 				said.append(Words.ability(a, k))
 			var entry := R.entry(who, R.house_of(k))
-			for x: Array in [["grows", "Grows"], ["feeds", "Eats"], ["trains", "Trains"], ["learns", "Learns"]]:
+			for x: Array in [["grows", "Grows"], ["feeds", "Eats"], ["trains", "Trains"], ["joins", "Joins"], ["drills", "Drills"], ["learns", "Learns"]]:
 				if entry.has(x[0]):
 					said.append(Words.fill(Texts.shared(k, x[1]), View._gains(entry, R.house_of(k))))
 			expect(said.all(func(x: String) -> bool: return x != "" and not "{" in x and not "}" in x), "%s has all its texts and numbers: %s" % [k, said])

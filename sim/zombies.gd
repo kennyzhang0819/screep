@@ -44,8 +44,8 @@ func verdict(result: int) -> int:
 	return 1 if result > 0 else -1
 
 
-func settle(result: int, against: Dictionary) -> void:
-	super(verdict(result), against)
+func settle(result: int, against: Dictionary, kept: Array = []) -> void:
+	super(verdict(result), against, kept)
 
 
 ## Army `i` of a stage as the town it fights as. A place in the file is "KIND HOW_MANY", or "KIND HOW_MANY LEVEL", or "" for nobody.

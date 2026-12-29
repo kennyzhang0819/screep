@@ -157,6 +157,8 @@ pub struct Body {
     pub reel: Option<crate::fort::Reel>, // the cable he flies along
     pub reeled: bool, // his order is to hang on to it
     pub venom: f64, // stacks of poison
+    pub raged: f64, // how much harder he hits for what he has lost
+    pub stood: i64, // the last tick nothing hurts one who has fallen
     pub reaped: i64, // how many poisoned it is quicker for
     pub knot: crate::bonds::Tie, // who is hurt with it
     pub dew_cd: f64,

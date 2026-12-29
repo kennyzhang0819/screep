@@ -2,44 +2,52 @@
 	"shared": {
 		"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%.",
 		"Eats": "Drop a unit from the shop on it: it eats that unit and gains +{feeds}% health and damage for good. Max +{most}%.",
-		"Trains": "When placed, units next to it gain {gives} for good. A unit gains +{full}% at most.",
-		"Drills": "Each round, units next to it gain +{drills}% health and damage for good, twice that at level 2, three times at level 3. A unit gains +{full}% at most.",
+		"Rank": "Gains a rank when it survives a fight. After a lost one, the unit that lasted longest does. {ranks} at most, each +{rank}% health and damage for good.",
+		"Trains": "When placed, units next to it gain a rank.",
+		"Joins": "Gains a rank when placed next to a unit that has one.",
+		"Drills": "Each round, a unit next to it gains a rank. Two do at level 2, three at level 3.",
 		"Food": "Counts as {food} units when it is eaten.",
-		"Learns": "Gains {learns} times as much when trained. Max +{most}%.",
+		"Learns": "Gains {learns} ranks at a time.",
 		"Blood Scent": "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
 	},
 	"units": {
 		"guard": {
-			"says": "Sturdy melee fighter that holds the front line. Gains twice as much when trained. Can gain more than others.",
+			"says": "Sturdy melee fighter that holds the front line. Gains ranks twice as fast.",
 			"without": {
 				"says": "Sturdy melee fighter that holds the front line."
 			}
 		},
 		"archer": {
-			"says": "Cheap ranged attacker. Gives up some health to attack faster in a fight.",
+			"says": "Cheap ranged attacker. Pays health to attack faster in a fight. Attacks faster with each rank.",
 			"tips": {
-				"Ability": "Ranged. Near {game:auto.crowd} or more enemies, spends {ability.cost} health to gain +{ability.rate%} attack speed and +{ability.speed%} move speed for {ability.time} s."
+				"Ability": "Ranged. Near {game:auto.crowd} or more enemies, pays {ability.cost} health to gain +{ability.rate%} attack speed and +{ability.speed%} move speed for {ability.time} s. +{passive.drilled.rate%} attack speed for each rank."
+			},
+			"without": {
+				"says": "Cheap ranged attacker. Pays health to attack faster in a fight.",
+				"tips": {
+					"Ability": "Ranged. Near {game:auto.crowd} or more enemies, pays {ability.cost} health to gain +{ability.rate%} attack speed and +{ability.speed%} move speed for {ability.time} s."
+				}
 			}
 		},
 		"medic": {
-			"says": "Heals light allies. Cannot attack. When placed, units beside it gain health for good.",
+			"says": "Heals light allies, the badly hurt faster. Cannot attack.",
 			"tips": {
-				"Ability": "Heals light allies only: one for {dmg!} health/s. When one drops below {game:auto.hurt%} health, heals all within {ability.radius} tiles for {ability.heal}."
-			},
-			"without": {
-				"says": "Heals light allies. Cannot attack."
+				"Ability": "Heals light allies only: one for {dmg!} health/s, and up to +{passive.rushes.more%} the less health it has left. When one drops below {game:auto.hurt%} health, heals all within {ability.radius} tiles for {ability.heal}."
 			}
 		},
 		"buggy": {
 			"says": "Fast raider that burns enemies in a line. Extra damage vs light."
 		},
 		"conscript": {
-			"says": "Cheap ranged attacker that comes in large numbers."
+			"says": "Cheap ranged attacker that comes in large numbers. Gains a rank when placed beside a unit that has one.",
+			"without": {
+				"says": "Cheap ranged attacker that comes in large numbers."
+			}
 		},
 		"flamer": {
-			"says": "Burns enemies up close and leaves fire behind on death. Extra damage vs light.",
+			"says": "Burns enemies up close, harder the lower its own health. Leaves fire behind on death. Extra damage vs light.",
 			"tips": {
-				"Ability": "Burns a {range}-tile cone. Leaves fire on death: {passive.death.dps} damage/s for {passive.death.time} s."
+				"Ability": "Burns a {range}-tile cone. Up to +{passive.rage.dmg%} damage the less health it has left. Leaves fire on death: {passive.death.dps} damage/s for {passive.death.time} s."
 			}
 		},
 		"sapper": {
@@ -49,9 +57,9 @@
 			}
 		},
 		"rover": {
-			"says": "Fires while moving. Deals more and more damage to the same target.",
+			"says": "Fires while moving. Pays health for a second shot each time. Deals more and more damage to the same target.",
 			"tips": {
-				"Ability": "Fires while moving. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}."
+				"Ability": "Fires while moving. Pays {passive.twice.pays!} health to shoot twice. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}."
 			}
 		},
 		"howitzer": {
@@ -61,9 +69,15 @@
 			}
 		},
 		"walker": {
-			"says": "Hits two enemies at once. All other armored units attack faster while it lives.",
+			"says": "Hits two enemies at once. Attacks faster for each rank in your army. All other armored units attack faster while it lives.",
 			"tips": {
-				"Ability": "Attacks {multi} enemies at once. All other armored units: +{passive.aura.rate%} attack speed until it dies."
+				"Ability": "Attacks {multi} enemies at once. +{passive.hails.rate%} attack speed for each rank of your units. All other armored units: +{passive.aura.rate%} attack speed until it dies."
+			},
+			"without": {
+				"says": "Hits two enemies at once. All other armored units attack faster while it lives.",
+				"tips": {
+					"Ability": "Attacks {multi} enemies at once. All other armored units: +{passive.aura.rate%} attack speed until it dies."
+				}
 			}
 		},
 		"cruiser": {
@@ -196,9 +210,9 @@
 			"says": "Attacks from extremely far away. Extra damage vs armored."
 		},
 		"raider": {
-			"says": "Throws bombs that knock enemies back. Leaps away when badly hurt.",
+			"says": "Pays health to throw bombs that knock enemies back. Leaps away when badly hurt.",
 			"tips": {
-				"Ability": "Below {game:hop%} health: leaps {ability.range} tiles back. Throws a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat."
+				"Ability": "Below {game:hop%} health: leaps {ability.range} tiles back. Pays {passive.toss.pays!} health to throw a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat."
 			}
 		},
 		"watchpod": {
@@ -214,17 +228,25 @@
 			}
 		},
 		"marksman": {
-			"says": "Sniper with stealth. Extra damage vs light. Calls strikes on groups. Snipes strong enemies. Removes shields and energy.",
+			"says": "Sniper with stealth. Extra damage vs light. Gains an ability with each rank.",
 			"tips": {
-				"blackout": "Enemies within {radius} tiles: -{soak} shield, -{drain} energy. {reach} range.",
-				"deadeye": "{dmg} damage to one enemy after {charge} s. Lost if the caster is stunned or loses {nerve%} health. {reach} range.",
-				"nuke": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range."
+				"blackout": "Needs rank {rank}. Enemies within {radius} tiles: -{soak} shield, -{drain} energy. {reach} range.",
+				"deadeye": "Needs rank {rank}. {dmg} damage to one enemy after {charge} s. Lost if the caster is stunned or loses {nerve%} health. {reach} range.",
+				"nuke": "Needs rank {rank}. {dmg} damage within {radius} tiles after {fuse} s. {reach} range."
+			},
+			"without": {
+				"says": "Sniper with stealth. Extra damage vs light. Calls strikes on groups. Snipes strong enemies. Removes shields and energy.",
+				"tips": {
+					"blackout": "Enemies within {radius} tiles: -{soak} shield, -{drain} energy. {reach} range.",
+					"deadeye": "{dmg} damage to one enemy after {charge} s. Lost if the caster is stunned or loses {nerve%} health. {reach} range.",
+					"nuke": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range."
+				}
 			}
 		},
 		"ambulance": {
-			"says": "Flying healer for one ally at a time. Sets up repair posts that heal everybody near them. Cannot attack.",
+			"says": "Flying healer that shields whom it heals. Sets up repair posts that heal everybody near them. Cannot attack.",
 			"tips": {
-				"Ability": "Flying healer. {dmg!} health/s to one ally. Every {ability.cd} s, sets up a repair post near enemies for {ability.life} s: {turret:heal!} health/s to all allies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
+				"Ability": "Flying healer. {dmg!} health/s to one ally, who gains {passive.swathes.share%} of it as a barrier for {passive.swathes.time} s, {passive.swathes.most} at most. Every {ability.cd} s, sets up a repair post near enemies for {ability.life} s: {turret:heal!} health/s to all allies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
 			}
 		},
 		"hacker": {
@@ -305,9 +327,9 @@
 			}
 		},
 		"thunderer": {
-			"says": "Huge and tough. Hits two enemies at once and stuns groups with rockets.",
+			"says": "Huge and tough. Hits two enemies at once. Pays health to stun groups with rockets. Fights on for a while after it falls.",
 			"tips": {
-				"Ability": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Fires rockets at groups of enemies: {ability.dmg} damage and {ability.stun} s stun."
+				"Ability": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Every {ability.cd} s, pays {ability.pays!} health to fire rockets at a group: {ability.dmg} damage and {ability.stun} s stun. At 0 health, it cannot be hurt for {passive.stands.time} s, once. It falls after that unless it is back to {passive.stands.least%} health."
 			}
 		},
 		"bomber": {
@@ -488,16 +510,19 @@
 			}
 		},
 		"herald": {
-			"says": "Nearby allies attack faster. Your structures last longer. When placed, units beside it gain damage for good.",
+			"says": "Nearby allies attack faster and deal more damage with each rank. Your structures last longer.",
 			"tips": {
-				"Ability": "Weak ranged. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed. All your structures take -{passive.upkeep.cut%} damage and last {passive.upkeep.more%} longer."
+				"Ability": "Weak ranged. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed, +{passive.honors.dmg%} damage for each rank they have. All your structures take -{passive.upkeep.cut%} damage and last {passive.upkeep.more%} longer."
 			},
 			"without": {
-				"says": "Weak ranged attacker. Nearby allies attack faster. All your structures take less damage and last longer while it lives."
+				"says": "Weak ranged attacker. Nearby allies attack faster. All your structures take less damage and last longer while it lives.",
+				"tips": {
+					"Ability": "Weak ranged. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed. All your structures take -{passive.upkeep.cut%} damage and last {passive.upkeep.more%} longer."
+				}
 			}
 		},
 		"tinkerer": {
-			"says": "Nearby allies regain energy and abilities faster. When placed, units beside it gain health and damage for good.",
+			"says": "Nearby allies regain energy and abilities faster. When placed, units beside it gain a rank.",
 			"tips": {
 				"Ability": "Allies within {passive.aura.radius} tiles: +{passive.aura.charge%} cooldown and energy recovery."
 			},
@@ -506,12 +531,9 @@
 			}
 		},
 		"warden": {
-			"says": "Tough melee fighter that hits several at once. Charges at enemies and raises a wall. Gains twice as much when trained.",
+			"says": "Charges at enemies and raises a wall. Heals when allies near it pay health.",
 			"tips": {
-				"Ability": "Charges {passive.charge.range} tiles. Splash {cleave} tiles. Raises a {ability.len}-tile wall with {ability.hp} health for {ability.time} s."
-			},
-			"without": {
-				"says": "Tough melee fighter that hits several at once. Charges at enemies and raises a wall."
+				"Ability": "Charges {passive.charge.range} tiles. Splash {cleave} tiles. Raises a {ability.len}-tile wall with {ability.hp} health for {ability.time} s. When an ally within {passive.tithe.radius} tiles pays health, it gains {passive.tithe.share%} of that."
 			}
 		},
 		"war_engine": {
@@ -521,9 +543,15 @@
 			}
 		},
 		"battle_bus": {
-			"says": "Archers inside attack and cannot be hit. They get out when it dies. All light units deal more damage while it lives.",
+			"says": "The Archers inside have your highest rank and get out when it dies. Light units deal more damage while it lives.",
 			"tips": {
-				"Ability": "Unarmed. Carries {passive.crew.n} Archers: they attack from inside, cannot be hit there and get out when it dies. All other light units: +{passive.aura.dmg%} damage."
+				"Ability": "Unarmed. Carries {passive.crew.n} Archers: they have your highest rank, attack from inside, cannot be hit there and get out when it dies. All other light units: +{passive.aura.dmg%} damage."
+			},
+			"without": {
+				"says": "Archers inside attack and cannot be hit. They get out when it dies. All light units deal more damage while it lives.",
+				"tips": {
+					"Ability": "Unarmed. Carries {passive.crew.n} Archers: they attack from inside, cannot be hit there and get out when it dies. All other light units: +{passive.aura.dmg%} damage."
+				}
 			}
 		},
 		"twinbud": {
@@ -749,9 +777,9 @@
 			}
 		},
 		"prowler": {
-			"says": "Shocks enemies around it when it is hit.",
+			"says": "Shocks enemies around it when it is hit or an ally near it pays health.",
 			"tips": {
-				"Ability": "When hit by a melee attack: {passive.jolt.dmg!} damage to enemies on the ground within {passive.jolt.radius} tiles, every {passive.jolt.every} s at most."
+				"Ability": "When hit, or when an ally within {passive.jolt.heeds} tiles pays health: {passive.jolt.dmg!} damage to enemies on the ground within {passive.jolt.radius} tiles, every {passive.jolt.every} s at most."
 			}
 		},
 		"rigger": {
@@ -767,9 +795,9 @@
 			}
 		},
 		"harpooner": {
-			"says": "Hooks itself into groups from far away and stuns them. Hits several at once.",
+			"says": "Pays health to hook itself into groups and stun them. Hits several at once.",
 			"tips": {
-				"Ability": "Pulls itself to a group within {ability.reach} tiles: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+				"Ability": "Pays {ability.pays!} health and pulls itself to a group within {ability.reach} tiles: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Every {ability.cd} s."
 			}
 		},
 		"minelayer": {
@@ -785,7 +813,7 @@
 			}
 		},
 		"sergeant": {
-			"says": "Each round, units beside it gain health and damage for good.",
+			"says": "Ranged attacker. Each round, a unit beside it gains a rank.",
 			"without": {
 				"says": "Ranged attacker."
 			}

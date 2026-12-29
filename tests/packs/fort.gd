@@ -66,7 +66,7 @@ static func _healers(t: SceneTree) -> void:
 	t.expect(not s._heal(medic, s.ustats(medic)) or s.turrets[0].heal_by == rigger.id, "which a Medic leaves alone")
 
 
-## Whoever bites a Prowler gets a shock with all on the ground round him, not every time.
+## A hit on a Prowler shocks all on the ground round it, not every time.
 static func _shock(t: SceneTree) -> void:
 	var c := _face(t, [[0, "prowler"]], [[0, "guard"], [1, "archer"]])
 	var s: RefCounted = c.sides[0]
@@ -81,10 +81,7 @@ static func _shock(t: SceneTree) -> void:
 	s._fill_buckets()
 	var was := [biter.hp, beside.hp]
 	o._hurt_bug(o.find(u.id), 5.0)
-	t.expect([biter.hp, beside.hp] == was, "a shot sets off nothing")
-	o._striker = biter.id
-	o._hurt_bug(o.find(u.id), 5.0)
-	t.expect(biter.hp < was[0] and beside.hp < was[1], "a bite shocks all round it")
+	t.expect(biter.hp < was[0] and beside.hp < was[1], "a shot shocks all round it")
 	was = [biter.hp, beside.hp]
 	o._hurt_bug(o.find(u.id), 5.0)
 	t.expect([biter.hp, beside.hp] == was, "but not again at once")
@@ -231,16 +228,17 @@ static func _school(t: SceneTree, houses: Dictionary, pack := "humans") -> Round
 	return r
 
 
-## Whoever stands beside a Sergeant is trained once more each round, by his level, and a Guard twice as much.
+## A Sergeant promotes one of those beside him each round, one more for each level: the lowest rank first, then the highest level.
 static func _drill(t: SceneTree) -> void:
-	var by: int = R.PACKS.humans.houses.sergeant.drills
-	var r := _school(t, {5: ["sergeant", 1], 4: ["archer", 1], 6: ["guard", 1], 0: ["archer", 1]})
+	var r := _school(t, {5: ["sergeant", 1], 4: ["archer", 1], 6: ["guard", 1], 1: ["archer", 2], 0: ["archer", 1]})
+	var has := func() -> Array: return [4, 6, 1, 0, 5].map(func(i: int) -> int: return r.houses[i].grown / R.RANK)
 	r._next_round()
-	t.expect(r.houses[4].grown == by and r.houses[4].honed == by and r.houses[0].grown == 0 and r.houses[5].grown == 0, "a Sergeant trains who stands beside him, each round")
-	t.expect(r.houses[6].grown == by * int(R.PACKS.humans.houses.guard.learns), "a Guard gains twice as much")
+	t.expect(has.call() == [0, 0, 1, 0, 0] and r.houses[1].honed == R.RANK, "a Sergeant promotes the best of those beside him (%s)" % [has.call()])
+	r._next_round()
+	t.expect(has.call() == [1, 0, 1, 0, 0], "then the next")
 	r.houses[5].level = 3
 	r._next_round()
-	t.expect(r.houses[4].grown == by * 4, "three times as much at level 3")
+	t.expect(has.call() == [2, 2, 2, 0, 0], "three at level 3, and a Guard gains two ranks (%s)" % [has.call()])
 
 
 ## An egg is a meal for two, and a Pangolin eats.

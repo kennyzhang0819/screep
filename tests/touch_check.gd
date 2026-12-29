@@ -301,12 +301,12 @@ func check_shop() -> void:
 	finger(where_is[0], false, 0, true)
 	v.run.who = was
 	await deal(v)
-	# And somebody who trains whoever is beside him.
-	var gives := int(R.entry(v.run.who, "medic").trains.hp)
+	# And somebody who promotes whoever is beside him.
+	v.run.shop[3] = {"kind": "tinkerer", "price": R.PRICE}
 	finger(slot(v, 3), true)
 	slide(plot(v, 8))
 	await frames(1)
-	expect(v.target().tone == "free" and v.gains() == {4: [2 * gives, 0]} and v.gainers() == [4], "%s: a medic shows whom he would train, and how much (%s)" % [size, v.gains()])
+	expect(v.target().tone == "free" and v.gains() == {4: [2 * R.RANK, 2 * R.RANK]} and v.gainers() == [4], "%s: a Tinkerer shows whom he would promote, and what for (%s)" % [size, v.gains()])
 	finger(where_is[0], false, 0, true)
 	await deal(v)
 

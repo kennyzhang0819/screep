@@ -57,7 +57,7 @@ static func spelled(_sim: RefCounted, _b: Dictionary, _s: Dictionary) -> bool:
 ## What is left of a bite on a unit, before its armor.
 static func soften(sim: RefCounted, u: Dictionary, dmg: float, from: Dictionary) -> float:
 	var s: Dictionary = sim.ustats(u)
-	if s.get("passive", {}).has("jolt") and not from.is_empty() and sim.tick >= u.get("jolt_at", 0):
+	if s.get("passive", {}).has("jolt") and (not from.is_empty() or s.passive.jolt.has("heeds")) and sim.tick >= u.get("jolt_at", 0):
 		_jolt(sim, u, s, s.passive.jolt)
 	return dmg
 

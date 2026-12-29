@@ -51,6 +51,11 @@
         "marksman",
         "skirmisher"
       ],
+      "passive": {
+        "drilled": {
+          "rate": 0.15
+        }
+      },
       "weight": "light"
     },
     "flamer": {
@@ -68,6 +73,9 @@
       "role": "cone",
       "passive": {
         "armor": 1,
+        "rage": {
+          "dmg": 0.8
+        },
         "death": {
           "kind": "napalm",
           "radius": 1.4,
@@ -91,7 +99,7 @@
       "color": "10b981",
       "shop": 180,
       "hp": 45,
-      "dmg": 15,
+      "dmg": 13,
       "rate": 0.0,
       "range": 5.0,
       "speed": 3.15,
@@ -111,7 +119,12 @@
         "angel",
         "combat_medic"
       ],
-      "weight": "light"
+      "weight": "light",
+      "passive": {
+        "rushes": {
+          "more": 1.5
+        }
+      }
     },
     "sapper": {
       "name": "Sapper",
@@ -309,6 +322,10 @@
       "weight": "heavy",
       "passive": {
         "armor": 2,
+        "tithe": {
+          "radius": 6.0,
+          "share": 0.5
+        },
         "charge": {
           "range": 5.0,
           "speed": 2.2,
@@ -393,6 +410,9 @@
       "role": "ranged",
       "passive": {
         "armor": 2,
+        "hails": {
+          "rate": 0.02
+        },
         "aura": {
           "army": true,
           "for": "heavy",
@@ -438,7 +458,7 @@
       "faces": "left",
       "shop": 220,
       "hp": 160,
-      "dmg": 36,
+      "dmg": 24,
       "rate": 0.9,
       "range": 8.0,
       "speed": 3.0,
@@ -447,6 +467,9 @@
       "passive": {
         "mobile": true,
         "armor": 1,
+        "twice": {
+          "pays": 3
+        },
         "lock": {
           "step": 0.2,
           "max": 1.0
@@ -569,7 +592,8 @@
       },
       "passive": {
         "toss": {
-          "every": 8.0,
+          "every": 5.0,
+          "pays": 8,
           "range": 5.0,
           "radius": 1.2,
           "dmg": 25,
@@ -650,7 +674,12 @@
       "role": "heal",
       "carry": 4,
       "passive": {
-        "armor": 1
+        "armor": 1,
+        "swathes": {
+          "share": 0.5,
+          "most": 60,
+          "time": 4.0
+        }
       },
       "ability": {
         "name": "build",
@@ -924,15 +953,16 @@
       "rate": 0.55,
       "range": 9.0,
       "abilities": [
-        {"name": "nuke", "aim": true, "reach": 11.0, "radius": 2.5, "dmg": 300, "fuse": 5.0, "cd": 60.0},
-        {"name": "deadeye", "aim": true, "reach": 10.0, "dmg": 350, "charge": 1.4, "nerve": 0.3, "energy": 60, "cd": 1.0},
-        {"name": "blackout", "aim": true, "reach": 9.0, "radius": 2.2, "soak": 600, "drain": 100, "fuse": 0.4, "energy": 75, "cd": 1.0}
+        {"name": "nuke", "rank": 3, "aim": true, "reach": 11.0, "radius": 2.5, "dmg": 300, "fuse": 5.0, "cd": 60.0},
+        {"name": "deadeye", "rank": 2, "aim": true, "reach": 10.0, "dmg": 350, "charge": 1.4, "nerve": 0.3, "energy": 60, "cd": 1.0},
+        {"name": "blackout", "rank": 1, "aim": true, "reach": 9.0, "radius": 2.2, "soak": 600, "drain": 100, "fuse": 0.4, "energy": 75, "cd": 1.0}
       ],
       "hp": 60,
       "bonus": {
         "light": 15
       },
       "passive": {
+        "drilled": null,
         "hidden": true
       }
     },
@@ -1271,10 +1301,11 @@
       "hp": 900,
       "ability": {
         "name": "barrage",
-        "cd": 16.0,
+        "cd": 9.0,
+        "pays": 80,
         "aim": true,
         "radius": 2.2,
-        "dmg": 120,
+        "dmg": 100,
         "stun": 2.5,
         "fuse": 0.6,
         "reach": 8.0
@@ -1285,8 +1316,13 @@
       "speed": 2.0,
       "passive": {
         "armor": 3,
+        "stands": {
+          "time": 5.0,
+          "least": 0.1
+        },
         "regen": 6,
         "regen_cap": 0.5,
+        "hails": null,
         "aura": null
       }
     },

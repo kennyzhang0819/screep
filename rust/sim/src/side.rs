@@ -89,6 +89,7 @@ pub struct Side {
     pub lost: i64,  // how many of them are gone
     pub woken: i64,
     pub tier: i64,
+    pub lasted: i64, // the plot of the house whose last unit fell last
     pub scent: i64, // steps of Blood Scent
     pub embers: Option<Vec<(i64, f64, i64)>>, // whom Ember Poppies have marked: his id, how much farther he is reached, and the tick
     pub root: Option<usize>, // the first Heartwood
@@ -106,6 +107,7 @@ pub struct Side {
     pub sent: i64,
     pub dead: Vec<(V2, bool, f64)>, // who of ours fell last tick, whether he was of the army, and how much poison was in him
     pub grove: (f64, i64), // the share of its shield everybody gets back a second, and the last tick somebody saw to that
+    pub vets: (i64, i64), // the highest rank of a house, and those of all
     pub lusher: f64, // how much more shield all but the trees have
     pub sheltered: i64, // the last tick somebody made the ground round our buildings safer
     pub striker: Option<usize>, // whose blade is falling
@@ -162,6 +164,7 @@ impl Side {
             began: 0,
             lost: 0,
             woken: 0,
+            lasted: NONE,
             scent: 0,
             embers: None,
             root: None,
@@ -181,6 +184,7 @@ impl Side {
             upkeep: ((0.0, 0.0), -9),
             dead: vec![],
             grove: (0.0, -9),
+            vets: (0, 0),
             lusher: 0.0,
             sheltered: -1,
             striker: None,
@@ -331,6 +335,8 @@ impl Side {
             reel: None,
             reeled: false,
             venom: 0.0,
+            raged: 0.0,
+            stood: crate::blood::NEVER,
             reaped: 0,
             knot: crate::bonds::LOOSE,
             dew_cd: 0.0,
@@ -399,6 +405,7 @@ impl Side {
         u.hp = u.max_hp;
         u.max_bark = even(k.bark * u.power * (1.0 + lush) * (1.0 + if k.grove.is_some() { 0.0 } else { self.lusher }), self.r.EVEN);
         u.bark = u.max_bark;
+        self.enlist(d, &mut u);
         tell!(self, "join", "id" => Val::Id(u.id), "kind" => Val::Kind(kind), "pos" => Val::At(spot), "rank" => Val::Id(rank));
         self.all.push(u);
         self.units.push(i);
@@ -423,6 +430,7 @@ impl Side {
     }
 
     pub fn settle_in(&mut self, d: &Data, land: &Land, town: &Town, against: &Town) {
+        self.muster_ranks(town);
         self.lusher = town.houses.iter().filter_map(|h| d.kinds[h.makes].grove).fold(0.0, |most, g| maxf(most, g.0));
         let groups: Vec<(usize, i64, i64)> = town.houses.iter().flat_map(|h| self.wants(d, h).into_iter().map(|(level, want)| (h.plot, level, want))).collect();
         let many = self.muster(&groups.iter().map(|g| g.2).collect::<Vec<_>>());
@@ -528,7 +536,11 @@ impl Side {
     fn man(&mut self, d: &Data, land: &Land, i: usize) {
         let u = &self.all[i];
         let Some(crew) = &d.kinds[u.kind].crew else { return };
-        let (at, rank, plot, id, grown) = (u.pos, u.rank, u.plot, u.id, u.grown);
+        let (at, rank, plot, id, mut grown) = (u.pos, u.rank, u.plot, u.id, u.grown);
+        if crew.best {
+            grown.hp = grown.hp.max(self.vets.0 * self.r.RANK as i64);
+            grown.dmg = grown.dmg.max(grown.hp);
+        }
         let bulk = u.power / crate::data::power(&self.r, d.house(&crew.name), rank);
         for _ in 0..crew.n {
             let j = self.add_like(d, land, (bulk, grown), crew.kind, at, rank);
@@ -919,6 +931,9 @@ impl Side {
 
     /// _hurt_squad: one of ours is hit; `frail` is how much armor the other side has taken off him, `dim` whether it does not detect him.
     pub fn hurt_own_by(&mut self, d: &Data, i: usize, mut dmg: f64, frail: f64, spell: bool, dim: bool) {
+        if self.all[i].stood >= self.tick {
+            return;
+        }
         let k = self.stats(d, i);
         let x = &mut self.all[i];
         x.sore = self.tick;
@@ -1398,6 +1413,7 @@ impl Side {
             if self.all[i].hp <= 0.0 {
                 self.scrap(d, i);
                 self.usurp(d, land, i);
+                self.stand_up(d, i);
             }
         }
         let shades = &mut self.shades;
@@ -1407,6 +1423,11 @@ impl Side {
             shades[i].known
         });
         self.kills += (there - self.bugs.len()) as i64;
+        let rows = self.r.ROWS as i64;
+        let fell = down.iter().map(|&i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.plot != NONE && u.sham.is_none() && u.expires.is_none()).map(|u| u.plot);
+        if let Some(plot) = fell.max_by_key(|p| (p / rows, -p)) {
+            self.lasted = plot;
+        }
         self.units.retain(|&i| self.all[i].hp > 0.0);
         let before = self.turrets.len();
         for n in 0..before {

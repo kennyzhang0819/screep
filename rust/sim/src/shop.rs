@@ -365,26 +365,49 @@ impl<'a> Run<'a> {
         self.who.pack.feeds[&self.at(plot).unwrap().house] * self.who.pack.food.get(&house).copied().unwrap_or(1)
     }
 
-    /// Whoever drills trains those beside it once more each round.
+    /// Whoever drills promotes some of those beside it each round.
     fn drill(&mut self) {
         let mut at: Vec<(usize, i64)> = self.houses.iter().map(|h| (h.plot, self.who.pack.drills.get(&h.house).copied().unwrap_or(0) * h.level)).filter(|g| g.1 > 0).collect();
         at.sort();
-        for (plot, by) in at {
-            for p in self.beside(plot) {
-                let times = self.who.pack.learns.get(&self.at(p).unwrap().house).copied().unwrap_or(1);
-                self.gain(p, by * times, by * times);
+        for (plot, n) in at {
+            let mut some: Vec<usize> = self.beside(plot).into_iter().filter(|&p| self.promotion(p) > 0).collect();
+            some.sort_by_key(|&p| self.at(p).map(|h| (h.grown.hp, -h.level, p)));
+            for p in some.into_iter().take(n as usize) {
+                self.promote(p);
             }
         }
     }
 
+    /// Percent the house on a plot gains with a promotion, 0 if there is none to be had.
+    pub fn promotion(&self, plot: usize) -> i64 {
+        let pack = &self.who.pack;
+        let Some(h) = self.at(plot).filter(|h| pack.ranks && pack.tier(h.house).is_some()) else { return 0 };
+        (self.d.rules.RANK as i64 * pack.learns.get(&h.house).copied().unwrap_or(1)).min(self.most_gain(h.house) - h.grown.hp)
+    }
+
+    fn promote(&mut self, plot: usize) {
+        let by = self.promotion(plot);
+        if by > 0 {
+            self.gain(plot, by, by);
+        }
+    }
+
+    /// Whom the lab's player takes a fight nobody has played to have made better.
+    pub fn likely(&self, fate: i64) -> Vec<usize> {
+        let mut at: Vec<(i64, usize)> = self.houses.iter().map(|h| (-h.level, h.plot)).collect();
+        at.sort();
+        at.truncate(if fate > 0 || fate == 0 && self.round % 2 == 0 { at.len().div_ceil(2) } else { 1 });
+        at.into_iter().map(|h| h.1).collect()
+    }
+
     /// What those beside a plot gain if a kind that trains is placed there, as the lab's player sees it: `held` is what a house is worth to him.
-    pub fn lesson(&self, house: usize, plot: usize, held: impl Fn(&Built) -> f64) -> f64 {
-        let gives = self.who.pack.trains[&house];
+    pub fn lesson(&self, plot: usize, held: impl Fn(&Built) -> f64) -> f64 {
         let mut sum = 0.0;
         for p in self.beside(plot) {
-            let h = self.at(p).unwrap();
-            if (if gives.hp > 0 { h.grown.hp } else { 999 }).min(if gives.dmg > 0 { h.grown.dmg } else { 999 }) < self.most_gain(h.house) {
-                sum += held(h) * self.who.pack.learns.get(&h.house).copied().unwrap_or(1) as f64 * (gives.hp as f64 / (100.0 + h.grown.hp as f64) + gives.dmg as f64 / (100.0 + h.grown.dmg as f64)) / 2.0;
+            let by = self.promotion(p);
+            if by > 0 {
+                let h = self.at(p).unwrap();
+                sum += held(h) * by as f64 / (100.0 + h.grown.hp as f64);
             }
         }
         sum
@@ -399,10 +422,13 @@ impl<'a> Run<'a> {
 
     fn train(&mut self, plot: usize) {
         let pack = &self.who.pack;
-        let Some(&gives) = pack.trains.get(&self.at(plot).unwrap().house) else { return };
-        for p in self.beside(plot) {
-            let times = pack.learns.get(&self.at(p).unwrap().house).copied().unwrap_or(1);
-            self.gain(p, gives.hp * times, gives.dmg * times);
+        let h = *self.at(plot).unwrap();
+        if pack.trains.contains(&h.house) {
+            for p in self.beside(plot) {
+                self.promote(p);
+            }
+        } else if pack.joins.contains(&h.house) && h.grown.hp == 0 && self.beside(plot).iter().any(|&p| self.at(p).unwrap().grown.hp >= self.d.rules.RANK as i64) {
+            self.promote(plot);
         }
     }
 
@@ -450,8 +476,11 @@ impl<'a> Run<'a> {
     }
 
     /// settle(0, ..): the fight is over, a draw, and the next round opens.
-    pub fn next(&mut self) -> Result<(), String> {
+    pub fn next(&mut self, kept: &[usize]) -> Result<(), String> {
         self.gifts.retain(|g| g.frozen); // nobody freezes anything else here
+        for &p in kept {
+            self.promote(p);
+        }
         self.round += 1;
         self.grow(self.d.shop.each);
         self.steal();

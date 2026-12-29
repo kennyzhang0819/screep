@@ -105,15 +105,15 @@ impl Plan {
         best
     }
 
-    fn lesson(&self, run: &Run, house: usize, plot: usize) -> f64 {
-        run.lesson(house, plot, |h| self.held(run, h))
+    fn lesson(&self, run: &Run, plot: usize) -> f64 {
+        run.lesson(plot, |h| self.held(run, h))
     }
 
     /// _school: the free plot where a kind teaches most.
-    fn school(&self, run: &Run, house: usize) -> Option<usize> {
+    fn school(&self, run: &Run) -> Option<usize> {
         let (mut best, mut most) = (None, -1.0);
         for plot in (0..run.plots).filter(|&p| run.at(p).is_none()) {
-            let w = self.lesson(run, house, plot);
+            let w = self.lesson(run, plot);
             if w >= most {
                 most = w;
                 best = Some(plot);
@@ -123,15 +123,15 @@ impl Plan {
     }
 
     fn teaches(&self, run: &Run, house: usize) -> f64 {
-        if !run.who.pack.trains.contains_key(&house) {
+        if !run.who.pack.trains.contains(&house) {
             return 0.0;
         }
-        run.takers(house).first().copied().or_else(|| self.school(run, house)).map_or(0.0, |p| self.lesson(run, house, p))
+        run.takers(house).first().copied().or_else(|| self.school(run)).map_or(0.0, |p| self.lesson(run, p))
     }
 
     /// Buys what is in slot `i`: onto the furthest merged of its kind, else where it teaches most or suits.
     fn put(&self, run: &mut Run, i: usize, house: usize) {
-        let new = || if run.who.pack.trains.contains_key(&house) { self.school(run, house) } else { run.suits(house) };
+        let new = || if run.who.pack.trains.contains(&house) { self.school(run) } else { run.suits(house) };
         let plot = run.takers(house).first().copied().or_else(new);
         if plot.is_some_and(|p| run.buy(i, p)) {
             for house in 0..run.d.pool.len() {
@@ -312,7 +312,8 @@ pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
             out.push(json!({"round": n, "town": run.town(), "left": run.copper, "spent": {"rolls": spent.rolls, "rerolls": spent.rerolls, "sold": spent.sold},
                 "paid": run.houses.iter().map(|h| h.paid).sum::<i64>()}));
         }
-        run.next()?;
+        let kept = run.likely(job["fate"].as_f64().unwrap_or(0.0) as i64);
+        run.next(&kept)?;
     }
     Ok(json!({"towns": out}))
 }

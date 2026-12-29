@@ -8,9 +8,10 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
+const Blood := preload("res://sim/kit_humans_blood.gd")
 const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd"),
-	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd"), preload("res://sim/kit_plants_venom.gd")]
-const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd"), preload("res://sim/kit_plants_venom.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
+	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd"), preload("res://sim/kit_plants_venom.gd"), preload("res://sim/kit_humans_blood.gd")]
+const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd"), preload("res://sim/kit_plants_venom.gd"), preload("res://sim/kit_humans_blood.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
 
 const MARKS := ["cloaked", "shade", "holding", "aligned", "reel", "trick", "frenzy", "grow", "fated", "boon", "tolled"] # what a kit's tick looks for on a unit, whatever its kind
 const TICK_HZ := D.TICK_HZ
@@ -1122,6 +1123,8 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 		at = Vector2(spot) + Vector2(0.5, 0.5)
 		u.post = at
 	_pay(u, which, a)
+	if a.has("pays"):
+		_bleed(u, a.pays * rank_power(u))
 	var power: float = rank_power(u) * (1.0 + buffs.dmg)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": a.name, "pos": at, "from": u.pos})
 	match a.name:
@@ -1136,7 +1139,7 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 			zones.append({"kind": "storm", "pos": at, "radius": a.radius, "dps": a.dmg * power / a.time, "t": a.time, "slow": a.get("slow", 0.0), "venom": a.get("venom", 0.0) * power / a.time})
 		"stim":
 			u.stim = a.time
-			u.hp = maxf(1.0, u.hp - a.cost)
+			_bleed(u, a.cost)
 		"napalm":
 			zones.append({"kind": "napalm", "pos": at, "radius": a.radius, "dps": a.dps * power, "t": a.time, "spell": true})
 		"mend":
@@ -2816,6 +2819,9 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 					_hurt_squad(u, INF)
 			else:
 				_fire(u, s, foe, dmg)
+				if _again(u, s):
+					_fire(u, s, foe, dmg)
+					shots[-1].flight += 0.1
 				if s.get("multi", 1) > 1:
 					for b: Dictionary in _others(u, s, foe, s.multi - 1):
 						_fire(u, s, b, dmg)
@@ -2949,8 +2955,10 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 		u.target = best.id
 		best.heal_by = u.id
 		best.heal_tick = tick
-		best.hp = minf(best.max_hp, best.hp + unit_stat(u, "dmg") * DT)
-		_cured(best, unit_stat(u, "dmg") * DT)
+		var more: float = unit_stat(u, "dmg") * DT * Blood.hurry(s, best)
+		best.hp = minf(best.max_hp, best.hp + more)
+		_cured(best, more)
+		Blood.swathe(self, u, s, best, more)
 	elif u.order.type != "hold":
 		_walk(u, best.pos, s.speed, true)
 	return true
@@ -3277,6 +3285,16 @@ func _poison(_b: Dictionary, _n: float) -> void:
 
 func _envenom(_b: Dictionary, _u: Dictionary, _s: Dictionary) -> void:
 	pass
+
+
+## He pays health for something.
+func _bleed(u: Dictionary, n: float) -> void:
+	u.hp = maxf(1.0, u.hp - n)
+
+
+## Whether he pays for a second shot.
+func _again(_u: Dictionary, _s: Dictionary) -> bool:
+	return false
 
 
 ## What healing does besides.

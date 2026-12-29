@@ -4,10 +4,11 @@
 		"Deaths": {"pack": "beasts", "sort": "light", "of": ["wolf", "dart_wasp", "carrion_rat", "puffer", "blowfly", "mind_leech", "flesh_tailor", "pack_alpha", "locust", "devourer", "titan"]},
 		"Feast": {"pack": "beasts", "sort": "slow", "of": ["snapper", "pangolin", "brood_egg", "bat", "devourer", "gobbler", "dragon"]},
 		"Fortress": {"pack": "humans", "sort": "guns", "of": ["welder", "guard_tower", "mechanic", "barricader", "bombardier", "minelayer", "ambulance", "herald", "drop_beacon", "hacker", "tinkerer", "war_engine", "walking_keep", "rigger"]},
-		"Drill": {"pack": "humans", "sort": "light", "of": ["guard", "medic", "conscript", "sergeant", "archer", "herald", "tinkerer", "warden", "battle_bus"]},
+		"Ranks": {"pack": "humans", "sort": "light", "of": ["guard", "conscript", "sergeant", "archer", "herald", "tinkerer", "marksman", "battle_bus", "walker"]},
+		"Blood price": {"pack": "humans", "sort": "light", "of": ["raider", "medic", "archer", "flamer", "prowler", "ambulance", "harpooner", "rover", "warden", "thunderer"]},
 		"Machines": {"pack": "humans", "sort": "heavy", "of": ["guard_tower", "rigger", "sapper", "arbalest", "bomber", "harpooner", "rover", "howitzer", "warden", "walker", "war_engine", "thunderer", "cruiser"]},
 		"Growth": {"pack": "plants", "sort": "ground", "of": ["thornblade", "twinbud", "sapling", "longthorn", "snaptrap", "glass_bud", "root_smith", "gourd_roller", "heartwood", "grave_bloom", "elder_bloom"]},
-		"Links": {"pack": "plants", "sort": "light", "of": ["glaive_fern", "glass_bud", "bindweed", "sunbloom", "bulb", "tangle_lily", "blight_lord"]},
+		"Poison": {"pack": "plants", "sort": "slow", "of": ["glaive_fern", "nightthorn", "burstpod", "ember_poppy", "snaptrap", "bindweed", "sporecaller", "tangle_lily", "blight_lord", "nightshade"]},
 		"Shields": {"pack": "plants", "sort": "shields", "of": ["dewcup", "ironthorn", "heartwood", "bulb", "bindweed", "dew_lens", "grove_mother", "ironbark"]}
 	},
 	"answers": {

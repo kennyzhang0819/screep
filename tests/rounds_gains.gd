@@ -23,8 +23,8 @@ static func run(t: SceneTree) -> void:
 	# Who can go further than others is cheap, and there is one in every pack.
 	for id: String in R.PACKS:
 		var far: Array = R.PACKS[id].pool.keys().filter(func(k: String) -> bool: return R.most_gain(k) > R.FULL)
-		t.expect(far.size() >= 1 and far.size() <= 2 and far.all(func(k: String) -> bool: return R.PACKS[id].pool[k] <= 2), "%s has a cheap unit that can gain far more than others (%s)" % [id, far])
-		var able: Array = R.PACKS[id].houses.values().filter(func(h: Dictionary) -> bool: return ["grows", "feeds", "trains", "learns"].any(func(k: String) -> bool: return h.has(k)))
+		t.expect(R.PACKS[id].get("ranks", false) or far.size() >= 1 and far.size() <= 2 and far.all(func(k: String) -> bool: return R.PACKS[id].pool[k] <= 2), "%s has ranks, or a cheap unit that can gain far more than others (%s)" % [id, far])
+		var able: Array = R.PACKS[id].houses.values().filter(func(h: Dictionary) -> bool: return ["grows", "feeds", "trains", "learns", "drills", "joins"].any(func(k: String) -> bool: return h.has(k)))
 		t.expect(able.size() >= 3, "%s has a way to grow (%d)" % [id, able.size()])
 
 
@@ -69,31 +69,45 @@ static func _meals(t: SceneTree) -> void:
 	t.expect(not thief.eats(5, "guard") and R.entry(thief.who, "snapper").is_empty(), "one who was stolen does not eat")
 
 
-## Who trains does it as he is placed, on a free plot or on one of his kind, for those next to him.
+## Ranks: who gets one, how far it goes, and that they are for the pack that has them.
 static func _lessons(t: SceneTree) -> void:
 	t.expect(R.beside(0) == [1, 4] and R.beside(5) == [4, 6, 1, 9] and R.beside(11) == [10, 7] and R.beside(3) == [2, 7], "next to a plot is what lies above, below, behind and before it")
+	var each := [R.RANK, R.RANK]
+	var both := [2 * R.RANK, 2 * R.RANK]
 	var r: Rounds = t.a_run("marshal", 200)
-	var hp := int(R.PACKS.humans.houses.medic.trains.hp)
-	for h: Array in [["archer", 4], ["guard", 9], ["conscript", 1], ["raider", 10]]:
+	for h: Array in [["archer", 4], ["guard", 9], ["raider", 1], ["raider", 10]]:
 		t.get_one(r, h[0], h[1])
 	r.events.clear()
-	t.expect(r.trained("medic", 5) == [4, 1, 9] and r.trained("archer", 5).is_empty(), "one knows beforehand whom")
-	t.get_one(r, "medic", 5)
-	var twice := int(R.PACKS.humans.houses.guard.learns)
-	t.expect(_has(r, 4) == [hp, 0] and _has(r, 1) == [hp, 0] and _has(r, 9) == [hp * twice, 0], "a Medic gives those next to it health, and a Guard twice as much")
+	t.expect(r.trained("tinkerer", 5) == [4, 1, 9] and r.trained("archer", 5).is_empty(), "one knows beforehand whom")
+	t.get_one(r, "tinkerer", 5)
+	t.expect(_has(r, 4) == each and _has(r, 1) == each and _has(r, 9) == both, "a Tinkerer gives those next to it a rank, and a Guard two")
 	t.expect(_has(r, 10) == [0, 0] and _has(r, 5) == [0, 0], "nobody farther off, nor itself")
 	t.expect(r.events.map(func(e: Dictionary) -> String: return e.type) == ["place", "grow", "grow", "grow"], "and all are told")
-	t.get_one(r, "medic", 5)
-	t.expect(r.houses[5].parts == 2 and _has(r, 4) == [2 * hp, 0], "one more put on it does so again")
-	t.expect(r.move(5, 6) and _has(r, 10) == [0, 0] and r.move(6, 5) and _has(r, 4) == [2 * hp, 0], "moving it does nothing")
-	t.expect(r.sell(5) and _has(r, 4) == [2 * hp, 0], "and what was gained stays when it is sold")
-	var dmg := int(R.PACKS.humans.houses.herald.trains.dmg)
-	t.get_one(r, "herald", 5)
-	t.expect(_has(r, 4) == [2 * hp, dmg], "a Herald gives damage")
-	for i in 12:
-		t.get_one(r, "medic", 0)
-		r.sell(0)
-	t.expect(_has(r, 4) == [R.FULL, dmg] and _has(r, 1) == [R.FULL, dmg], "nobody but a few gains more than %d%%" % R.FULL)
+	t.get_one(r, "tinkerer", 5)
+	t.expect(r.houses[5].parts == 2 and _has(r, 4) == both and _has(r, 9) == [R.RANK * R.RANKS, R.RANK * R.RANKS], "one more put on it does so again, up to the last rank")
+	t.expect(r.move(5, 6) and _has(r, 10) == [0, 0] and r.move(6, 5) and _has(r, 4) == both, "moving it does nothing")
+	t.expect(r.sell(5) and _has(r, 4) == both, "and a rank stays when it is sold")
+	# Who joins those with a rank.
+	t.expect(r.trained("conscript", 8) == [8] and r.trained("conscript", 11).is_empty(), "a Conscript beside one with a rank is told of it")
+	t.get_one(r, "conscript", 8)
+	t.get_one(r, "conscript", 11)
+	t.expect(_has(r, 8) == each and _has(r, 11) == [0, 0], "and has one, elsewhere none")
+	t.get_one(r, "conscript", 8)
+	t.expect(_has(r, 8) == each, "and never a second")
+	# Who comes through a fight.
+	r.settle(1, {}, [4, 10, 7])
+	t.expect(_has(r, 4) == [3 * R.RANK, 3 * R.RANK] and _has(r, 10) == each and _has(r, 11) == [0, 0], "who still stands after a fight has one more")
+	r.settle(1, {}, [4])
+	t.expect(_has(r, 4) == [3 * R.RANK, 3 * R.RANK], "but %d at most" % R.RANKS)
+	var other: Rounds = t.a_run("marshal", 100, "beasts")
+	t.get_one(other, "wolf", 4)
+	other.settle(1, {}, [4])
+	t.expect(_has(other, 4) == [0, 0] and R.ranks(other.who, 90) == 0, "Beasts have no ranks")
+	var thief: Rounds = t.a_run("night_agent", 100, "beasts")
+	thief.gifts = [{"kind": "archer", "price": 0}]
+	thief.buy(R.SHOP, 5)
+	thief.settle(1, {}, [5])
+	t.expect(_has(thief, 5) == [0, 0], "nor has one who was stolen")
 
 
 ## What was gained stands in the town, and in the fight on every unit of the house.
@@ -130,7 +144,7 @@ static func _bots(t: SceneTree) -> void:
 			for n in 9:
 				bot.build(r)
 				t.expect(r.copper >= 0 and Rounds.fair(r.town()), "a scripted player buys no more than he can")
-				r.settle(0, {})
+				r.settle(0, {}, r.likely())
 			gained += r.houses.values().filter(func(h: Dictionary) -> bool: return h.get("grown", 0) + h.get("honed", 0) > 0).size()
 		t.expect(gained >= 6, "scripted players of %s have some who gained for good (%d)" % [pack, gained])
 
@@ -144,7 +158,7 @@ static func view(t: SceneTree) -> void:
 	v.run.houses.clear()
 	for h: Array in [["archer", 4], ["guard", 9], ["raider", 10]]:
 		t.get_one(v.run, h[0], h[1])
-	v.run.shop[0] = {"kind": "medic", "price": 3}
+	v.run.shop[0] = {"kind": "tinkerer", "price": 3}
 	v.run.copper = 20
 	v.rebuild()
 	await t.frames(2)
@@ -154,12 +168,12 @@ static func view(t: SceneTree) -> void:
 	over.position = t.root.get_final_transform() * spot.call(5)
 	t.root.push_input(over)
 	await t.frames(1)
-	t.expect(v.dragging() and v.gainers() == [4, 9], "whom a Medic would train is framed (%s)" % [v.gainers()])
+	t.expect(v.dragging() and v.gainers() == [4, 9], "whom a Tinkerer would promote is framed (%s)" % [v.gainers()])
 	await t.click_at(spot.call(5), false, true)
-	t.expect(_has(v.run, 4) == [20, 0] and _has(v.run, 9) == [40, 0], "and trained")
+	t.expect(_has(v.run, 4) == [R.RANK, R.RANK] and _has(v.run, 9) == [2 * R.RANK, 2 * R.RANK], "and promoted")
 	var u: Dictionary = v.m.units.filter(func(x: Dictionary) -> bool: return x.plot == 4)[0]
 	var n: Dictionary = v.card.numbers(u)
-	t.expect(v.card.parts_of(n.hp)[2] == 1 and v.card.parts_of(n.dmg)[2] == 0 and "From: Growth" in "\n".join(v.card.squares_of(u).map(func(q: Dictionary) -> String: return q.tip)), "his box says how much health he gained, and from what (%s)" % v.card.said_of(n.hp))
+	t.expect(v.card.parts_of(n.hp)[2] == 1 and v.card.parts_of(n.dmg)[2] == 1 and "From: Rank" in "\n".join(v.card.squares_of(u).map(func(q: Dictionary) -> String: return q.tip)), "his box says how much health he gained, and from what (%s)" % v.card.said_of(n.hp))
 	t.expect(v.card.statuses(u).is_empty(), "and no status says it")
 	for pack: String in R.PACKS:
 		v.run.who = R.who("marshal", pack)
@@ -172,8 +186,8 @@ static func view(t: SceneTree) -> void:
 			v.with_side(got[0], func() -> void:
 				var names: Array = v.card.squares_of(got[1]).map(func(q: Dictionary) -> String: return q.name)
 				var said: String = v.says(k)
-				t.expect(("Eats" in names) == e.has("feeds") and ("Trains" in names) == e.has("trains") and ("Learns" in names) == e.has("learns") and ("Grows" in names) == e.has("grows"), "%s has a square for how it gains (%s)" % [k, names])
-				t.expect(("for good" in said) == (e.has("feeds") or e.has("trains") or e.has("drills")) and ("Gets stronger each round." in said) == e.has("grows"), "%s says how it gains (%s)" % [k, said])
+				t.expect(("Eats" in names) == e.has("feeds") and ("Trains" in names) == e.has("trains") and ("Joins" in names) == e.has("joins") and ("Drills" in names) == e.has("drills") and ("Learns" in names) == e.has("learns") and ("Grows" in names) == e.has("grows"), "%s has a square for how it gains (%s)" % [k, names])
+				t.expect(("for good" in said) == e.has("feeds") and ("rank" in said) == ("Rank" in names or k == "marksman") and ("Gets stronger each round." in said) == e.has("grows"), "%s says how it gains (%s)" % [k, said])
 				t.expect(Ui.lines_of(said, v.card.aside - 26.0, v.card.SAID).size() <= 5, "%s has room for its words" % k))
 	v.queue_free()
 	await t.frames(2)
