@@ -2,7 +2,8 @@ extends "res://view/mission_view.gd"
 ## A run of rounds on screen (docs/rounds.md): the build phase, where houses are dragged from the shop to
 ## the plots on our side of the land and their units stand on them, and the
 ## fight, which is a match nobody commands. Units can be selected in both, to read about them. `run` holds the run; whatever changes the town puts it up anew.
-## A house is bought by letting go of it over a plot, or with a Shift, Ctrl or Cmd click, which puts it on the frontmost free one.
+## What is selected or dragged is in the hand (`taken`), and `target` says what it is held over: a click or a tap there, or letting go of it, sends it
+## there, and an arrow points to it. A Shift, Ctrl or Cmd click buys onto the frontmost free plot.
 ## Keys: 1 to 9 select a slot of the shop, R rerolls, Enter is Ready and Next, Space or P pauses a fight.
 
 signal again # another run of the same mode
@@ -18,6 +19,7 @@ const Best := preload("res://view/best.gd")
 const Arena := preload("res://view/arena.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 const Swap := preload("res://view/swap.gd")
+const Arrow := preload("res://view/arrow.gd")
 
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const TIERS := {1: Color("a39b90"), 2: Color("6fb85a"), 3: Color("5b9bf0"), 4: Color("b678f0"), 5: Color("f08a3c")} # the colour of a house, by its tier
@@ -39,7 +41,8 @@ const POP := 0.2 # seconds a box that was just filled is bigger
 const RISE := 0.45 # seconds the label of a house that reached a level is lit, and hops
 const LABEL := Vector2(3, 11) # its padding at both ends and its height, in pixels of its letters
 const BOX := Vector2(6, 7) # a box on it, its outline shared with the next one's
-const DRAGGED := 8.0 # HUD units a press has to go to be no click
+const RAISED := 26.0 # points over a finger is what it holds, to be seen
+const CLOSER := 1.9 # times as big as the whole land is what a double tap shows of a fight
 
 var picked := "marshal" # the commander of the run
 var pack := "" # and the pack he plays, nothing for the one of his entry
@@ -55,7 +58,9 @@ var outcome := 0
 var arena := "grove" # the look of the land
 var looked := {} # what was clicked while building, when it is no unit: {kind, level, of: what the slot held} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
-var carry := {} # {slot} or {plot}, `from` and `double`: a house in the hand
+var carry := {} # {slot} or {plot}, `from`, `double`, `far` once it has been taken anywhere and `tap` when it was selected before: what is held down on
+var arrow := Arrow.new()
+var _rest := 1.0 # the zoom a phase opens with
 var _rose := {} # plot -> [when something was last merged into the house there, whether that made a level]
 var _grew := {} # plot -> [when it last grew, by how many steps]
 var _phased := ["", 0.0] # the phase, and when it began
@@ -112,6 +117,8 @@ func rebuild(moved := {}) -> void:
 		looked.plot = moved.get(looked.plot, looked.plot)
 		if not run.houses.has(looked.plot):
 			looked = {}
+	if looked.has("of") and _slot_of(looked.of) < 0: # it was bought or rerolled
+		looked = {}
 	sim = _new_sim(1)
 	selected = []
 	at_plot = _by_plot()
@@ -161,24 +168,34 @@ func restart(game_seed := 0) -> void:
 	_look()
 
 
+## A window or a phone that turns shows the same as before, not a piece of it.
+func _layout() -> void:
+	super()
+	if run != null and sim != null:
+		_way = []
+		if not _still() or phase == "build":
+			_look()
+
+
 ## The camera on our plots while we build, and on where the armies are for the fight: the strips at the land's rims are only for those who
 ## walk round, so they may lie under the clock, and nobody is drawn smaller for them.
 func _look() -> void:
 	var view := _open_view()
 	var town := Vector2(R.EDGE + R.COLS * R.PLOT, R.ROWS * R.PLOT)
-	var shown := town + Vector2(6.0, 3.6) if phase == "build" else Vector2(m.size.x - 4.0, town.y + 6.0) # tiles, at least
+	var shown := town + Vector2(6.0, 0.8 if Ui.low else 3.6) if phase == "build" else Vector2(m.size.x - 4.0, town.y + 6.0) # tiles, at least
 	var fit := minf(view.size.x / (shown.x * TILE), view.size.y / (shown.y * TILE))
 	zoom = fit
 	for l: float in _levels:
-		if l <= fit and l > fit * 0.8:
+		if l <= fit and l > fit * (0.97 if Ui.low else 0.8): # a phone has no room to give away, and pixels too small to tell
 			zoom = l
 	_zoom_to = zoom
+	_rest = zoom
 	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 
 
 func _open_view() -> Rect2:
-	var head: float = RoundsHud.HEAD_H if phase == "build" else RoundsHud.FIGHT_H
-	var side: float = RoundsHud.SHOP_W if phase == "build" else 0.0
+	var head: float = hud.head_h() if phase == "build" else hud.fight_h()
+	var side: float = hud.shop_w() if phase == "build" else 0.0
 	var foot: float = RoundsHud.FOOT_H if phase == "build" else 0.0 # in a fight the box is only there when asked for
 	return Rect2(screen.position + Vector2(side, head), screen.size - Vector2(side, head + foot))
 
@@ -269,6 +286,8 @@ func _still() -> bool:
 
 
 func _process(delta: float) -> void:
+	if screen != Ui.safe(get_viewport().get_visible_rect()):
+		_layout()
 	if phase == "fight" and opening < OPENED and not super._still():
 		if opening < READY:
 			_animate(delta)
@@ -324,7 +343,7 @@ func _aside() -> float:
 
 ## Units hop as the pointer comes over their plot.
 func _nudge() -> void:
-	var over := plot_under(_mouse) if phase == "build" and not menu and _pointed else -1
+	var over := plot_under(_mouse) if phase == "build" and not menu and _pointed and Hand.there() else -1
 	if over != _over_plot:
 		_over_plot = over
 		if run.houses.has(over) and not dragging():
@@ -451,6 +470,10 @@ func act(action: String) -> bool:
 		"r_ready":
 			_go()
 			return true
+		"pause":
+			if phase == "fight":
+				_pause()
+			return true
 		"r_on":
 			if phase == "end" and run.go_on():
 				phase = "build"
@@ -544,8 +567,8 @@ func _leave_picture(seen := get_viewport().get_texture().get_image()) -> void:
 	var pic := TextureRect.new()
 	pic.texture = ImageTexture.create_from_image(seen)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.position = screen.position
-	pic.size = screen.size
+	pic.position = Ui.whole(screen).position
+	pic.size = Ui.whole(screen).size
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.get_parent().add_child(pic) # beside the HUD: this node is moved and scaled by the camera
 	var swap := Swap.new(pic, 1.0)
@@ -652,66 +675,251 @@ func _structure_under(p: Vector2) -> int:
 func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	carry = {}
 	if phase != "build" and not menu:
+		if Hand.finger and double and phase == "fight" and _tap_ui(at, true) == "" and _under(board_at(at)) == NOTHING:
+			_look_closer(at)
+			return
 		super(at, shift, double, ctrl)
 		return
 	var hit := _tap_ui(at, true)
+	var had := taken()
 	if menu:
 		_tap_ui(at, false)
 	elif hit.begins_with("slot:") and (shift or ctrl):
 		_buy_in_front(int(hit.get_slice(":", 1)))
 	elif hit.begins_with("slot:"):
 		carry = {"slot": int(hit.get_slice(":", 1)), "from": at, "double": double}
+	elif hit == "pad":
+		_use_pad(had)
 	elif run.houses.has(plot_under(at)):
 		carry = {"plot": plot_under(at), "from": at, "double": double}
+	elif not had.is_empty() and not shift and not ctrl and plot_near(at) >= 0:
+		# From here on it is as if it had been dragged: it goes where one lets go.
+		carry = had.merged({"from": at, "double": false, "far": true, "tap": true})
 	else:
+		if hit == "panel" and hud.shop_rect().has_point(at):
+			_take([])
 		super(at, shift, double, ctrl)
 
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	var had := carry
 	var box := _box
+	if dragging():
+		var over := target(at)
+		carry = {}
+		arrow.let_go(_sent(had, over))
+		return
 	carry = {}
-	var far: bool = not had.is_empty() and had.from.distance_to(at) > DRAGGED
-	if had.has("plot") and not far:
+	if not had.is_empty() and not shift and not ctrl and not had.double:
+		# A click on one that takes what was selected before.
+		var before := taken()
+		var over := target(at)
+		if not before.is_empty() and over.to == "plot" and _joins(before, over.plot):
+			arrow.let_go(_sent(before, over))
+			return
+	if had.has("plot"):
 		_box = {"from": at, "to": at, "shift": shift, "double": had.double} # it was a click, on a unit or beside one
 	super(at, shift, ctrl)
 	if phase == "fight" and not box.is_empty() and _chosen().is_empty() and watched == NOTHING:
 		watched = _boxed_foe(Rect2(board_at(box.from), Vector2.ZERO).expand(board_at(at)))
 	if had.is_empty() or phase != "build":
 		return
-	var to := plot_under(at)
-	if not far and (had.has("slot") or _chosen().is_empty()):
+	if had.has("slot") or _chosen().is_empty():
 		look_at_house(at)
-	if had.has("slot"):
-		if to >= 0:
-			var why := run.bar_buy(had.slot, to)
-			if why == "taken" and run.free_plots().is_empty():
-				why = "full"
-			if run.buy(had.slot, to):
-				_drop(to, Vector2(0, -0.9 * TILE), 9.0)
-				rebuild()
-			else:
-				hud.refuse(WHY.get(why, ""))
-	elif far:
-		if hud.shop_rect().has_point(at):
-			if run.sell(had.plot):
-				rebuild()
-		else:
-			var h: Dictionary = run.houses[had.plot]
-			var merged := run.merges(h.kind, h.level, to, had.plot)
-			var hand := _hand
-			if not run.move(had.plot, to):
-				_drop(had.plot, hand)
-			else:
-				var moved := {}
-				if not run.houses.has(had.plot):
-					moved = {had.plot: to}
-				elif not merged:
-					moved = {had.plot: to, to: had.plot}
-					_drop(had.plot, _plot(to) - _plot(had.plot))
-				if to >= 0:
-					_drop(to, _plot(had.plot) + hand - _plot(to) if not merged else Vector2.ZERO, 9.0 if merged else 4.0)
-				rebuild(moved)
+
+
+func _drop_all() -> void:
+	super()
+	carry = {}
+	arrow.let_go(false)
+
+
+## A finger on bare ground moves the view of a fight, and that of the town once one has zoomed in on it.
+func _slides() -> bool:
+	return phase != "build" or zoom > _rest * 1.02
+
+
+func _pins(at: Vector2) -> bool:
+	return hud.tells_at(at)
+
+
+## A double tap on the ground shows the fight from closer there, and another all of it again.
+func _look_closer(at: Vector2) -> void:
+	if zoom > _rest * 1.05:
+		_from = [zoom, pan, Motion.now]
+		_look()
+	else:
+		_pinched(CLOSER, at, Vector2.ZERO)
+		_from = [zoom / CLOSER, at - (at - pan) / CLOSER, Motion.now]
+
+
+# --- what is in the hand ---
+
+## The slot of the shop that `what` is in, -1 for none.
+func _slot_of(what: Dictionary) -> int:
+	for i: int in run.shop.size() + run.gifts.size():
+		if is_same(run.slot(i), what):
+			return i
+	return -1
+
+
+## What is dragged, or the one that is selected: {slot} or {plot}, empty for none or several.
+func taken() -> Dictionary:
+	if phase != "build":
+		return {}
+	if not carry.is_empty():
+		return carry if dragging() else {}
+	if looked.has("of"):
+		var i := _slot_of(looked.of)
+		return {"slot": i} if i >= 0 else {}
+	if looked.has("plot"):
+		return {"plot": looked.plot}
+	var plot := -1
+	for id: int in selected:
+		var its: int = m.find(id).get("plot", -1)
+		if not run.houses.has(its) or plot >= 0 and its != plot:
+			return {}
+		plot = its
+	return {"plot": plot} if plot >= 0 else {}
+
+
+## Whether what is held down on has been taken anywhere.
+func dragging() -> bool:
+	return not carry.is_empty() and (carry.get("far", false) or carry.from.distance_to(_mouse) > Hand.slack())
+
+
+## The kind and level of what is in the hand, empty for none.
+func in_hand() -> Dictionary:
+	var h := taken()
+	if h.is_empty():
+		return {}
+	return run.houses[h.plot] if h.has("plot") else {"kind": run.slot(h.slot).get("kind", ""), "level": 1}
+
+
+## The plot under a point, or the nearest one within reach of it.
+func plot_near(at: Vector2) -> int:
+	if _over_ui(at) or not Ui.whole(screen).has_point(at):
+		return -1
+	var best := plot_under(at)
+	var least := Hand.reach()
+	if best < 0:
+		for i in R.plots(run.who):
+			var r := plot_rect(i)
+			var far := at.distance_to(at.clamp(r.position, r.end))
+			if far < least:
+				least = far
+				best = i
+	return best
+
+
+## A plot in HUD units.
+func plot_rect(i: int) -> Rect2:
+	var half := Vector2.ONE * R.PLOT / 2.0
+	var mid: Vector2 = m.spot(R.plot_at(i))
+	return Rect2(hud_at_tile(mid - half), half * 2.0 * TILE * zoom)
+
+
+## A drag begins: whatever else is selected is put away, and it stays a drag, back at its start too.
+func _set_off() -> void:
+	var c := carry
+	carry = {}
+	var was := taken()
+	if was.get("slot", -1) != c.get("slot", -1) or was.get("plot", -1) != c.get("plot", -1):
+		_take([])
+	carry = c
+	carry["far"] = true
+
+
+## Whether `h` would merge with the house on a plot if there is the copper for it.
+func _merges(h: Dictionary, plot: int) -> bool:
+	return run.merges(run.slot(h.slot).kind, 1, plot) if h.has("slot") else run.merges(run.houses[h.plot].kind, run.houses[h.plot].level, plot, h.plot)
+
+
+## Whether `h` merges with the house on a plot.
+func _joins(h: Dictionary, plot: int) -> bool:
+	if not run.houses.has(plot) or plot == h.get("plot", -1):
+		return false
+	return run.bar_buy(h.slot, plot) == "" if h.has("slot") else run.merges(run.houses[h.plot].kind, run.houses[h.plot].level, plot, h.plot)
+
+
+## What the hand is held over: {to: "plot", "freeze", "sell" or "" for nothing, plot, tone: what the arrow says}. A selected unit is only held
+## over what a click would send it to.
+func target(at := _mouse) -> Dictionary:
+	var out := {"to": "", "plot": -1, "tone": ""}
+	var h := taken()
+	if h.is_empty() or menu:
+		return out
+	var drags := dragging()
+	var pad: Rect2 = hud.pad_rect()
+	if h.has("plot") and drags and not h.has("tap") and hud.shop_rect().has_point(at) or pad.grow(Hand.reach() if drags else 0.0).has_point(at):
+		out.to = "sell" if h.has("plot") else "freeze"
+		out.tone = out.to
+		return out
+	var i := plot_near(at)
+	if i < 0 or not drags and run.houses.has(i) and not _joins(h, i) or not drags and i == h.get("plot", -1):
+		return out
+	out.to = "plot"
+	out.plot = i
+	if h.has("slot") and run.bar_buy(h.slot, i) != "":
+		out.tone = "bad"
+	elif _joins(h, i):
+		out.tone = "level" if would_be(i, i)[0] > run.houses[i].level else "merge"
+	elif i != h.get("plot", -1):
+		out.tone = "swap" if run.houses.has(i) else "free"
+	return out
+
+
+## Sends what was in the hand where it was held. False if it went nowhere.
+func _sent(h: Dictionary, over: Dictionary) -> bool:
+	match over.to:
+		"freeze", "sell":
+			_use_pad(h)
+			return true
+		"plot":
+			return _put_down(h, over.plot)
+	if h.has("plot"):
+		_drop(h.plot, _hand)
+	return false
+
+
+## Freezes or thaws what is on offer, or sells the house.
+func _use_pad(h: Dictionary) -> void:
+	if h.has("slot"):
+		run.freeze(h.slot)
+	elif h.has("plot") and run.sell(h.plot):
+		looked = {}
+		rebuild()
+
+
+func _put_down(h: Dictionary, to: int) -> bool:
+	if h.has("slot"):
+		var why := run.bar_buy(h.slot, to)
+		if why == "taken" and run.free_plots().is_empty():
+			why = "full"
+		if not run.buy(h.slot, to):
+			hud.refuse(WHY.get(why, ""))
+			return false
+		_take([])
+		_drop(to, Vector2(0, -0.9 * TILE), 9.0)
+		rebuild()
+		return true
+	var house: Dictionary = run.houses[h.plot]
+	var merged := run.merges(house.kind, house.level, to, h.plot)
+	var hand := _hand if h.has("from") else Vector2.ZERO
+	if not run.move(h.plot, to):
+		_drop(h.plot, hand)
+		return false
+	var moved := {}
+	if not run.houses.has(h.plot):
+		moved = {h.plot: to}
+	elif not merged:
+		moved = {h.plot: to, to: h.plot}
+		_drop(h.plot, _plot(to) - _plot(h.plot))
+	_drop(to, _plot(h.plot) + hand - _plot(to) if not merged else Vector2.ZERO, 9.0 if merged else 4.0)
+	if h.has("tap") or not h.has("from"): # it was selected for this, not dragged
+		_take([])
+	rebuild(moved)
+	return true
 
 
 ## A box with nobody of ours takes one of theirs, the nearest to its middle.
@@ -729,6 +937,8 @@ func _boxed_foe(r: Rect2) -> int:
 
 func _unhandled_input(event: InputEvent) -> void:
 	super(event)
+	if event is InputEventMouseMotion and not carry.has("far") and dragging():
+		_set_off()
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and phase == "build" and not menu and carry.is_empty():
 		if event.ctrl_pressed: # macOS turns a Ctrl+click into a right click
 			_buy_in_front(hud.slot_under(_mouse))
@@ -740,32 +950,62 @@ func _command(_at: Vector2, _shift: bool) -> void:
 	pass
 
 
-## Whether what is in the hand has been taken anywhere.
-func dragging() -> bool:
-	return not carry.is_empty() and carry.from.distance_to(_mouse) > DRAGGED
-
-
-## The kind and level of the house in the hand, empty for none.
-func in_hand() -> Dictionary:
-	if not dragging():
-		return {}
-	return run.houses[carry.plot] if carry.has("plot") else {"kind": run.slot(carry.slot).get("kind", ""), "level": 1}
-
-
 ## The house on plot `i`, as it is once what is in the hand is let go there, if that merges with it: its level and parts.
-func would_be(i: int) -> Array:
+func would_be(i: int, over := int(target().plot)) -> Array:
 	var h: Dictionary = run.houses[i]
-	var hand := in_hand()
-	if hand.is_empty() or i != plot_under(_mouse) or not fits(i) or not run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
+	var held := taken()
+	if held.is_empty() or i != over or not _joins(held, i):
 		return [h.level, h.parts]
+	var hand := in_hand()
 	return R.stage(run.who, mini(R.most(run.who), R.copies(run.who, h.level, h.parts) + R.copies(run.who, hand.level, hand.get("parts", 1))))
 
 
 ## Whether the house in the hand may be let go over plot `i`.
 func fits(i: int) -> bool:
-	if i < 0:
-		return false
-	return not carry.has("slot") or run.bar_buy(carry.slot, i) == ""
+	return i >= 0 and (not carry.has("slot") or run.bar_buy(carry.slot, i) == "")
+
+
+## The arrow, from what is in the hand to what it is held over: always while it is dragged, else only where a click would send it.
+func _draw_arrow() -> void:
+	var h := taken()
+	var over := target()
+	if h.is_empty() or menu or over.to == "" and not dragging():
+		arrow.let_go(false)
+		arrow.draw(ui)
+		return
+	var goal := _mouse
+	var from: Vector2
+	if h.has("slot"):
+		var r: Rect2 = hud.slot_rect(h.slot, run.shop.size() + run.gifts.size())
+		from = Vector2(r.end.x - 8.0, r.get_center().y)
+	else:
+		from = plot_rect(h.plot).get_center()
+	var raised := Vector2(0, -RAISED * Ui.point if Hand.finger else 0.0)
+	match over.to:
+		"plot":
+			goal = _brink(plot_rect(over.plot), from)
+		"freeze", "sell":
+			goal = _brink(hud.pad_rect(), from) if hud.pad_rect().grow(Hand.reach()).has_point(_mouse) else _mouse + raised
+		_:
+			goal = _mouse + raised
+	if h.has("plot"):
+		from = from.move_toward(goal, plot_rect(h.plot).size.x * 0.3)
+	arrow.aim(from, goal, over.tone)
+	arrow.draw(ui)
+
+
+## Where an arrow from `from` ends that points into `r`: a little way in, so that one sees what it points at.
+func _brink(r: Rect2, from: Vector2) -> Vector2:
+	var c := r.get_center()
+	var d := from - c
+	var k := minf(r.size.x / 2.0 / maxf(0.01, absf(d.x)), r.size.y / 2.0 / maxf(0.01, absf(d.y)))
+	return c + d * minf(1.0, k) * 0.45
+
+
+## A tooltip waits for a long press when a finger points.
+func _draw_tip(r: Rect2, title: String, body: String) -> void:
+	if Hand.tells():
+		super(r, title, body)
 
 
 # --- the board ---
@@ -779,21 +1019,29 @@ func _draw_foundation() -> void:
 ## The plots, laid on our side of the land: those with a house in the colour of its tier.
 func _draw_plots() -> void:
 	var here := leaving()
-	var over := plot_under(_mouse) if phase == "build" else -1
+	var held := taken()
+	var aim := target()
+	var over: int = aim.plot if aim.to == "plot" else plot_under(_mouse) if phase == "build" and not dragging() else -1
 	for i in R.plots(run.who):
 		var r := _plot_box(i)
 		var h: Dictionary = run.houses.get(i, {})
 		var col: Color = Ui.TEXT if h.is_empty() else TIERS[R.tier_of(run.who, h.kind)]
 		draw_rect(r, Color(0, 0, 0, 0.2 * here) if h.is_empty() else Color(col, 0.13 * here))
 		Pix.box_line(self, r, 0, Color(col, (0.22 if h.is_empty() else 0.6) * here), 1)
-	var hand := in_hand()
 	for i: int in run.houses:
-		if not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
+		if not held.is_empty() and _merges(held, i):
 			var out := roundf(1.0 + sin(Motion.now * 9.0)) * Motion.amount()
 			for k in 2:
 				Pix.box_line(self, _plot_box(i).grow((k + out) * T), 0, AMBER, 1)
-	if run.houses.has(over) or over >= 0 and dragging():
-		Pix.box_line(self, _plot_box(over), 0, Ui.TEXT if not dragging() else SELECT if fits(over) else Ui.BAD, 1)
+	if aim.to == "plot":
+		var col: Color = Arrow.TONES[aim.tone]
+		draw_rect(_plot_box(over), Color(col, 0.2))
+		for k in 2:
+			Pix.box_line(self, _plot_box(over).grow(k * T), 0, col, 1)
+	elif run.houses.has(over):
+		Pix.box_line(self, _plot_box(over), 0, Ui.TEXT, 1)
+	if held.has("plot") and over != held.plot and run.houses.has(held.plot):
+		Pix.box_line(self, _plot_box(held.plot), 0, Ui.TEXT, 1)
 
 
 func _plot(i: int) -> Vector2:
@@ -833,22 +1081,21 @@ func _dotted() -> bool:
 ## The labels of all houses, over the units. That of the one in the hand goes with it, unless what comes of the two is on the other's.
 func _draw_labels(base: Transform2D) -> void:
 	var held: int = carry.get("plot", -1) if dragging() else -1
+	var aim := target()
+	var over: int = aim.plot
 	for i: int in run.houses:
 		if i != held:
-			_draw_label(base, i, _plot(i))
-	if run.houses.has(held):
-		var over := plot_under(_mouse)
-		var h: Dictionary = run.houses[held]
-		if not run.merges(h.kind, h.level, over, held):
-			_draw_label(base, held, _plot(over) if fits(over) else _plot(held) + (board_at(_mouse) - board_at(carry.from)) * TILE)
+			_draw_label(base, i, _plot(held if held >= 0 and aim.tone == "swap" and i == over else i), over)
+	if run.houses.has(held) and (over < 0 or not _merges({"plot": held}, over)):
+		_draw_label(base, held, _plot(held) + _taken_to(held), over)
 
 
 ## The label of the house on plot `i`, on the lower edge of the plot around `at`: its level, and a box for every copy the next one
 ## takes, full for those that are in it. With another in the hand over it, it is as it would be: a new box blinks, a new level
 ## lights all of it.
-func _draw_label(base: Transform2D, i: int, at: Vector2) -> void:
+func _draw_label(base: Transform2D, i: int, at: Vector2, over: int) -> void:
 	var h: Dictionary = run.houses[i]
-	var then := would_be(i)
+	var then := would_be(i, over)
 	var says := label_of(then[0], then[1])
 	var had: int = says[1] if then[0] > h.level else marks(h)
 	var last: Array = _rose.get(i, [-INF, false])
@@ -856,7 +1103,9 @@ func _draw_label(base: Transform2D, i: int, at: Vector2) -> void:
 	var rises: bool = last[1] and since < RISE
 	var lit: bool = _blinks_on() if then[0] > h.level else rises
 	# All of it is in whole screen pixels, `n` to one of its letters: as many as leave the labels side by side.
-	var word := Ui.text_w("Lv. %d" % R.LEVELS, 1.0 / Ui.N) * Ui.N / Ui.P
+	var word := Ui.text_w("Lv%d" % R.LEVELS if Ui.low else "Lv. %d" % R.LEVELS, 1.0 / Ui.N) * Ui.N / Ui.P
+	if Ui.low: # without the dot its letters can be half as big again
+		says[0] = String(says[0]).replace(". ", "")
 	var wide := roundf(word) + LABEL.x * 3.0 + R.merge(run.who) * (BOX.x - 1.0) + 1.0
 	var n := maxi(1, floori(R.PLOT * TILE * zoom * Ui.N / Ui.P / wide))
 	var p := n * Ui.P / Ui.N
@@ -956,16 +1205,33 @@ func with_side(s: Mission, does: Callable) -> void:
 	sim = was
 
 
-## The units of a house in the hand go where the pointer takes them, and stand on the plot they would go to; each trails a little.
-## Let go, they swing home. Only as drawn: who is clicked goes by where they stand.
+static var rides := false # what is dragged goes with the pointer, instead of waiting at home until the arrow is on a plot
+
+
+## How far from its plot a house in the hand is, in board units: over the plot it would go to, else at home.
+func _taken_to(plot: int) -> Vector2:
+	var over := target()
+	if over.to == "plot" and over.tone in ["free", "swap"]: # what it merges with stays to be seen
+		return _plot(over.plot) - _plot(plot)
+	return (board_at(_mouse) - board_at(carry.from)) * TILE if rides else Vector2.ZERO
+
+
+## How far it is held up, so that it is not under the finger.
+func _raised() -> Vector2:
+	return Vector2(0, -RAISED * Ui.point / zoom) if Hand.finger else Vector2.ZERO
+
+
+## The units of a house in the hand try the plot the arrow points at, each a little after the one before. Let go, they swing home.
+## Only as drawn: who is clicked goes by where they stand.
 func stands(b: Dictionary) -> Vector2:
 	var p := super(b)
 	if phase != "build":
 		return p
 	var plot: int = b.get("plot", -1)
 	if carry.has("plot") and plot == carry.plot and dragging():
-		var over := plot_under(_mouse)
-		var to: Vector2 = _plot(over) - _plot(plot) if fits(over) else (board_at(_mouse) - board_at(carry.from)) * TILE
+		var to := _taken_to(plot)
+		if to != Vector2.ZERO:
+			to += _raised()
 		if not _drawing or not Motion.full():
 			_hand = to
 			return Pix.snap(p + to)
@@ -975,6 +1241,11 @@ func stands(b: Dictionary) -> Vector2:
 		if i == 0:
 			_hand = at
 		return Pix.snap(p + at)
+	if _drawing and carry.has("plot") and dragging():
+		# Whoever it would change places with tries that too.
+		var over := target()
+		var off := _plot(carry.plot) - _plot(plot) if over.tone == "swap" and over.plot == plot else Vector2.ZERO
+		return Pix.snap(p + Vector2(Motion.to(["swap x", plot], off.x, [38.0, 0.7]), Motion.to(["swap y", plot], off.y, [38.0, 0.7])))
 	var home: Array = _drops.get(plot, [])
 	if _drawing and not home.is_empty():
 		var t: float = Motion.now - home[1] - 0.016 * (b.id % 5)
@@ -992,19 +1263,21 @@ func _unit_drawn(u: Dictionary) -> Vector2:
 ## The labels of the houses, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
-	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, screen.size / zoom))
+	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, Ui.whole(screen).size / zoom))
 	if phase == "build":
 		_draw_growth()
-	var hand := in_hand()
-	if hand.get("kind", "") != "" and not carry.has("plot"):
-		_draw_hand(hand)
+	if carry.has("slot") and dragging():
+		_draw_hand(in_hand())
 	if phase == "build":
 		_draw_labels(base)
 
 
 func _draw_hand(hand: Dictionary) -> void:
-	var over := plot_under(_mouse)
-	var at := _plot(over) if fits(over) else board_at(_mouse) * TILE
+	var over := target()
+	var there: bool = over.to == "plot" and over.tone != "bad"
+	if not there and not rides:
+		return
+	var at := (_plot(over.plot) if there else board_at(_mouse) * TILE) + _raised()
 	_draw_portrait(hand.kind, int(hand.level), Rect2(at - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8))
 
 
@@ -1030,5 +1303,6 @@ func _draw_ui() -> void:
 	Ui.shift(ui, Vector2(-_aside(), 0))
 	hud.draw()
 	_draw_box()
+	_draw_arrow()
 	Ui.pop(ui)
 	_draw_menu()

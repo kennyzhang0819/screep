@@ -8,6 +8,7 @@ const Rich := preload("res://view/rich.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Words := preload("res://view/words.gd")
 const Motion := preload("res://view/motion.gd")
+const Hand := preload("res://view/hand.gd")
 const PackArt := preload("res://view/pack_art.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -42,7 +43,7 @@ var _time := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	screen = get_viewport().get_visible_rect()
+	screen = Ui.safe(get_viewport().get_visible_rect())
 	_open()
 
 
@@ -58,16 +59,20 @@ func _open() -> void:
 
 func _process(delta: float) -> void:
 	Motion.frame(delta)
+	Hand.frame(delta)
 	_came = Motion.now - _since
 	_time += delta
 	var col := Color(R.COMMANDERS[picked].color)
 	_hue = col if _hue.a == 0.0 else _hue.lerp(col, 1.0 - exp(-14.0 * delta))
-	screen = get_viewport().get_visible_rect()
+	screen = Ui.safe(get_viewport().get_visible_rect())
 	Ui.fit(get_viewport().get_final_transform().get_scale().x)
 	queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Hand.take(event):
+		_hover = Hand.AWAY
+		return
 	if event is InputEventMouse:
 		_hover = get_global_transform_with_canvas().affine_inverse() * event.position
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -75,6 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _hits[i][0].has_point(_hover):
 					tap(_hits[i][1])
 					return
+		if Hand.finger and not Hand.down:
+			_hover = Hand.AWAY # a finger that is up is nowhere
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE:
@@ -131,6 +138,10 @@ func _part(i: float, far := 260.0) -> void:
 
 
 func face_rect(i: int) -> Rect2:
+	if Ui.low: # as big as they can be over the buttons, without the line at the top
+		var rows := ceili(ids.size() / float(ACROSS))
+		var wide := floorf((screen.size.y - 10.0 - 74.0) / rows) - GAP
+		return Rect2(screen.position + Vector2(10, 10) + Vector2(i % ACROSS, i / ACROSS) * (wide + GAP), Vector2.ONE * wide)
 	return Rect2(screen.position + Vector2(EDGE, TOP) + Vector2(i % ACROSS, i / ACROSS) * (FACE + GAP), Vector2.ONE * FACE)
 
 
@@ -139,12 +150,13 @@ func _draw() -> void:
 	_tip = []
 	Words.who = R.COMMANDERS[picked]
 	Ui.ground(self, screen, Ui.BG.darkened(0.25))
-	var x := face_rect(ACROSS - 1).end.x + 30.0
+	var x := face_rect(ACROSS - 1).end.x + (14.0 if Ui.low else 30.0)
 	_part(3.0, 420.0)
 	_draw_picked(Rect2(x, screen.position.y, screen.end.x - x, screen.size.y), R.COMMANDERS[picked])
 	Ui.pop(self)
 	_part(0.0)
-	Ui.text(self, screen.position + Vector2(EDGE, 42), "Choose a commander", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	if not Ui.low:
+		Ui.text(self, screen.position + Vector2(EDGE, 42), "Choose a commander", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	Ui.pop(self)
 	for i in ids.size():
 		_part(i % ACROSS + i / ACROSS)
@@ -152,10 +164,15 @@ func _draw() -> void:
 		Ui.pop(self)
 	var foot := screen.end.y - 72.0
 	_part(4.0)
-	_button(Rect2(screen.position.x + EDGE, foot, 274, 50), "Start", "start", true)
-	_button(Rect2(screen.position.x + EDGE + 276, foot, 138, 50), "Back", "back")
+	if Ui.low:
+		var row := Rect2(screen.position.x + 12, screen.end.y - 66.0, face_rect(ACROSS - 1).end.x - screen.position.x - 14.0, 58)
+		_button(Rect2(row.position, Vector2(roundf(row.size.x * 0.62), 58)), "Start", "start", true)
+		_button(Rect2(row.position.x + roundf(row.size.x * 0.62) + 4.0, row.position.y, roundf(row.size.x * 0.38) - 4.0, 58), "Back", "back")
+	else:
+		_button(Rect2(screen.position.x + EDGE, foot, 274, 50), "Start", "start", true)
+		_button(Rect2(screen.position.x + EDGE + 276, foot, 138, 50), "Back", "back")
 	Ui.pop(self)
-	if not _tip.is_empty():
+	if not _tip.is_empty() and Hand.tells():
 		Ui.tip(self, screen, _tip[0], _tip[1], _tip[2])
 
 
@@ -185,8 +202,8 @@ func _fit(room: float) -> float:
 ## Himself, as big as there is room, over his name, a plain line of what he does and one of his pack: no box, no names for the rules.
 func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var col := Color(who.color)
-	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER))
-	Ui.stage(self, stage, _hue, true)
+	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER - (28.0 if Ui.low and r.size.x < 600.0 else 0.0))) # a line more in a narrow one
+	Ui.stage(self, stage.grow_individual(0, Ui.bleed[1], Ui.bleed[2], 0), _hue, true)
 	# Whoever is picked comes in from the right, and his name after him.
 	var t := Motion.since("picked", who.name)
 	if Rich.has(who.face):

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
 ## godot --path . -s tools/rounds_shot.gd -- out.png [start|brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
 ## `pack=ID` is the pack that is played, or picked on the page of Start.
 ## `start` is the page of Start and `brief` that of Freeplay; `offer=ID,ID,ID` are the three on offer, `mode=start` the mode of the run.
 ## The scripted player builds up to `round`; the fights before it are not played.
@@ -12,6 +13,8 @@ const Bot := preload("res://sim/rounds_bot.gd")
 const Rich := preload("res://view/rich.gd")
 const Towns := preload("res://view/towns.gd")
 const Motion := preload("res://view/motion.gd")
+const Fit := preload("res://view/fit.gd")
+const Hand := preload("res://view/hand.gd")
 
 
 func _initialize() -> void:
@@ -34,6 +37,11 @@ func _initialize() -> void:
 		root.size = Vector2i(int(opts.win.get_slice("x", 0)), int(opts.win.get_slice("x", 1)))
 		for i in 10:
 			await process_frame
+	if opts.has("phone"):
+		Fit.points = Vector2(float(opts.phone.get_slice("x", 0)), float(opts.phone.get_slice("x", 1)))
+		Fit.given = Array(opts.get("notch", "0,0,0,0").split(",")).map(func(s: String) -> float: return s.to_float())
+		Fit.apply(root)
+		await process_frame
 	var what: String = args[1] if args.size() > 1 else "build"
 	var game_seed := int(opts.get("seed", "7"))
 	var mouse := Vector2(-99, -99)
@@ -53,6 +61,7 @@ func _initialize() -> void:
 		for i in 20:
 			await process_frame
 		b._hover = mouse
+		_finger(opts, mouse)
 		await _keep(args[0])
 		return
 	var v := View.new()
@@ -119,6 +128,12 @@ func _initialize() -> void:
 		v.act("freeze:" + opts.freeze)
 	if opts.has("key"):
 		v._key_slot(int(opts.key) - 1)
+	_finger(opts, mouse)
+	if opts.has("take"):
+		if "plot" in opts.take:
+			v.looked = {"plot": int(opts.take.trim_prefix("plot"))}
+		else:
+			v._look_at_slot(int(opts.take))
 	if opts.has("drag"):
 		v.carry = {"from": Vector2(-999, -999)}
 		v.carry["plot" if "plot" in opts.drag else "slot"] = int(opts.drag.trim_prefix("plot"))
@@ -127,6 +142,15 @@ func _initialize() -> void:
 	v.queue_redraw()
 	v.ui.queue_redraw()
 	await _keep(args[0])
+
+
+## A finger that has been down on `mouse` for long.
+func _finger(opts: Dictionary, mouse: Vector2) -> void:
+	if opts.has("touch"):
+		Hand.finger = true
+		Hand.down = true
+		Hand.long = not opts.has("drag")
+		Hand.at = mouse
 
 
 func _keep(out: String) -> void:

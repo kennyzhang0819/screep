@@ -36,6 +36,9 @@ const COL := {
 static var P := 2.0 # HUD units per UI pixel
 static var N := 2 # screen pixels per UI pixel
 static var _sc := 1.0 # screen pixels per HUD unit
+static var low := false # a phone: little height, and everything is for a thumb (fit.gd)
+static var point := 1.0 # HUD units to a point of the screen, 44 of which a thumb hits
+static var bleed: Array = [0.0, 0.0, 0.0, 0.0] # HUD units of the screen under a notch or a home bar: left, top, right, bottom
 
 
 ## Sizes a UI pixel for a window stretched by `stretch`: two screen pixels at 1280 by 720, more in
@@ -44,6 +47,16 @@ static func fit(stretch: float) -> void:
 	_sc = stretch if stretch > 0.4 else 1.0
 	N = maxi(1, floori(2.0 * _sc + 0.34))
 	P = N / _sc
+
+
+## What of the screen is clear of a notch and a home bar: everything that is read or pressed stands in it.
+static func safe(all: Rect2) -> Rect2:
+	return all.grow_individual(-bleed[0], -bleed[1], -bleed[2], -bleed[3])
+
+
+## The whole screen again, from its safe part, for what fills it.
+static func whole(part: Rect2) -> Rect2:
+	return part.grow_individual(bleed[0], bleed[1], bleed[2], bleed[3])
 
 
 static func snap(p: Vector2) -> Vector2:
@@ -599,6 +612,7 @@ static func tip(ci: CanvasItem, screen: Rect2, r: Rect2, title: String, body: St
 
 ## The ground of a page: wide bands that drift slowly over a flat colour.
 static func ground(ci: CanvasItem, screen: Rect2, col: Color) -> void:
+	screen = whole(screen)
 	ci.draw_rect(screen, col)
 	bands(ci, screen.grow_individual(80, 0, 80, 0), Color(1, 1, 1, 0.014), 120.0, 9.0)
 
@@ -610,7 +624,7 @@ static func arriving(came: float, i: float, way := 1.0, far := 260.0) -> Vector2
 
 ## Darkens all there is so far, `k` of the way, for what comes up over it.
 static func dim(ci: CanvasItem, screen: Rect2, k: float) -> void:
-	ci.draw_rect(screen, Color(BG.darkened(0.3), k))
+	ci.draw_rect(whole(screen), Color(BG.darkened(0.3), k))
 	if seen_text != null:
 		seen_text.clear()
 
@@ -620,11 +634,11 @@ static func dim(ci: CanvasItem, screen: Rect2, k: float) -> void:
 static func drawer(ci: CanvasItem, screen: Rect2, wide: float, k: float, dark := 0.62) -> Rect2:
 	dim(ci, screen, dark * clampf(k, 0.0, 1.0))
 	var slant := screen.size.y * LEAN
-	shift(ci, Vector2((1.0 - k) * (wide + slant + 40.0) * Motion.amount(), 0))
+	shift(ci, Vector2((1.0 - k) * (wide + slant + 40.0 + bleed[2]) * Motion.amount(), 0))
 	veil *= 1.0 if Motion.full() else k
 	var r := Rect2(screen.end.x - wide, screen.position.y, wide, screen.size.y)
-	var whole := r.grow_individual(slant, 0, slant + 60.0, 0)
-	slab(ci, whole.grow_individual(16, 0, 0, 0), ACCENT, 0.0, LEAN)
-	slab(ci, whole, CARD, 0.0, LEAN)
-	bands(ci, whole, Color(1, 1, 1, 0.012), 90.0, 9.0)
+	var all := r.grow_individual(slant, bleed[1], slant + 60.0 + bleed[2], bleed[3])
+	slab(ci, all.grow_individual(16, 0, 0, 0), ACCENT, 0.0, LEAN)
+	slab(ci, all, CARD, 0.0, LEAN)
+	bands(ci, all, Color(1, 1, 1, 0.012), 90.0, 9.0)
 	return r
