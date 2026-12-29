@@ -30,6 +30,13 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 - It may slip by `SLACK` and still tap, and miss a plot by `NEAR`.
 - In a fight one finger moves the view and a double tap goes closer and back; two fingers do both, while building too.
 
+**The shop scrolls** (`view/rounds_hud.gd`, "scrolling the shop"). A slot is as high as five fill the list with, however many there are; the head, Reroll and Ready stay. Where all fit there is no bar and no arrow.
+
+- The wheel goes by a slot a notch, two fingers on a pad or a screen freely, and neither zooms the land while over the shop. One finger that goes up or down takes the list along, one that goes sideways lifts the unit. With a mouse there is the bar, and a drag on a slot always lifts.
+- It glides without a bounce and comes to rest where it begins or ends with a whole slot. An arrow on the edge and a slot cut off there say that there is more.
+- **Here clicks go by what is seen, not by where it will be:** `slot_rect` moves with the list (`_shown`), and only what is inside `list_rect` can be pressed or pointed at. The panel is drawn over the rest.
+- The list goes to a unit that flies in, to one picked by its key and to one that was cut off when it was clicked; back to the top with a reroll and a new round. What is bought leaves no hole, so the keys 1 to 9 count what is there.
+
 **What each needs without a mouse**
 
 | With a mouse or keys | With one finger |
@@ -38,6 +45,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 | pointing at something | a long press |
 | Shift+click, buys to the front | a tap on the unit, one on the plot |
 | a box round units | not needed: it only selects to read; a double tap takes all of a kind |
+| wheel over the shop, its bar | a finger up or down on it |
 | wheel, middle button | double tap and drag, or two fingers |
 | Space | the pause button |
 | admin panel | none |
@@ -50,11 +58,11 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 
 What is dragged **stays where it is**, and only the arrow moves, as in Slay the Spire. Going with the pointer, as in Super Auto Pets, was tried: it covers the very plot one is judging, stands double beside its own slot, and under a finger neither can be seen. Over a plot it fits on, the unit hops there to try it, and whoever it would change places with tries the other; with a finger they are held up over the fingertip (`RAISED`). What it merges with stays to be seen, with the label as it would be.
 
-**Phones** (`view/fit.gd`): a screen less than `PHONE` points high has the low layout, `Ui.low`. There 44 points are about 58 HUD units (`Ui.thick()`, the least height of what is pressed) and letters are bigger, so there are only 480 to 540 units from top to bottom. It is the same layout, closer together; where a number differs it asks `Ui.low`. Windows of a computer never have it. `Ui.point` is how many units a point is. All in the box of a unit has the height of `Ui.BODY` there: its numbers have the room under the squares, the tags are beside the squares and the statuses beside the name (`_draw_short` in `view/card.gd`). With stolen units or those for a new level on offer the slots of the shop get lower: at 844x390 42 points with five, 34 with six, 28 with seven.
+**Phones** (`view/fit.gd`): a screen less than `PHONE` points high has the low layout, `Ui.low`. There 44 points are about 58 HUD units (`Ui.thick()`, the least height of what is pressed) and letters are bigger, so there are only 480 to 540 units from top to bottom. It is the same layout, closer together; where a number differs it asks `Ui.low`. Windows of a computer never have it. `Ui.point` is how many units a point is. All in the box of a unit has the height of `Ui.BODY` there: its numbers have the room under the squares, the tags are beside the squares and the statuses beside the name (`_draw_short` in `view/card.gd`). The slots of the shop are at least 44 points high there, five of them fill the list, and more are scrolled to.
 
 What is under a notch or a home bar is left free: every screen's `screen` is the safe part, and what fills the screen uses `Ui.whole(screen)`. The margins come from the system, in a browser from the page (`view/web.gd`, [web.md](web.md)); a test sets `Fit.given`.
 
-`tests/touch_check.gd` (`-- part=shop`, `sizes`, `arrow`) does everything by touch events alone, on a big screen and a phone, and measures every button on three phones. `tests/motion_check.gd -- part=fonts phone=667x375` looks for text that is cut off there. To see one: `tools/rounds_shot.gd -- out.png build win=1334x750 phone=667x375`, and `notch=47,0,47,21`; `tools/motion_shot.gd` takes the same and has the scenes `arrow` and `taps`, and `stills` for a picture of every page.
+`tests/touch_check.gd` (`-- part=shop`, `scroll`, `sizes`, `arrow`) does everything by touch events alone, on a big screen and a phone, and measures every button on three phones. `tests/motion_check.gd -- part=fonts phone=667x375` looks for text that is cut off there. To see one: `tools/rounds_shot.gd -- out.png build win=1334x750 phone=667x375`, and `notch=47,0,47,21`; `tools/motion_shot.gd` takes the same and has the scenes `arrow` and `taps`, and `stills` for a picture of every page.
 
 ## Fonts
 

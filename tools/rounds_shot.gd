@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders a run of rounds and saves a PNG.
 ## godot --path . -s tools/rounds_shot.gd -- out.png [start|brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS:PERCENT GAINED,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
-## [gifts=KIND,...: free units on offer] [levels=KIND,...: units offered for a new level] [copper=N] `pack=ID` is the pack that is played, or picked on the page of Start.
+## [gifts=KIND,...: free units on offer] [levels=KIND,...: units offered for a new level] [copper=N] [scroll=N: the shop, by so many slots] `pack=ID` is the pack that is played, or picked on the page of Start.
 ## `start` is the page of Start and `brief` that of Freeplay; `offer=ID,ID,ID` are the three on offer, `mode=start` the mode of the run.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
@@ -130,6 +130,8 @@ func _initialize() -> void:
 	v.admin = opts.has("admin")
 	v.menu = opts.has("menu")
 	v._mouse = mouse
+	if opts.has("scroll"):
+		v.hud.scroll(float(opts.scroll))
 	if opts.has("freeze"):
 		v.act("freeze:" + opts.freeze)
 	if opts.has("key"):

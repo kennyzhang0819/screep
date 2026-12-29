@@ -21,6 +21,8 @@ const FROST := Color("7fe0f0")
 const ICE := Color("d6f6ff")
 const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixels each hangs down
 const UNDER := 140.0 # what is under the slots: Reroll and Ready, a row each
+const CARRIES := 0.16 # seconds the list goes on for as fast as the finger let it go
+const CALM := 0.2 # and until it comes to rest at a whole slot after a wheel
 const PLACE := Vector2(132, 104) # the place that freezes, thaws or sells what is in the hand
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
@@ -29,7 +31,13 @@ const FLIGHT := 0.55 # seconds a free unit takes to the shop
 const SAID := {1: ["Won", "f2bf45"], 0: ["Draw", "b8afa4"], -1: ["Lost", "dc4a4a"]}
 
 
-var _offered: Array = [] # by slot: [what is on offer there, when that came in]
+var _offered: Array = [] # from the top: [what is on offer there, when that came in, a number of its own]
+var _count := 0 # of all that ever was on offer
+var _want := 0.0
+var _shown := 0.0
+var _turned := -INF # when somebody last scrolled
+var _grip := {} # while the list is held: {y, was, bar, last, at, speed}
+var _round := -1
 var _flights: Array = [] # units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
 var _looked: Array = [] # what looked_at() told last
 var _boxed_at := -INF # when the box at the bottom was last up
@@ -63,11 +71,11 @@ func shop_w() -> float:
 
 
 func slots_y() -> float:
-	return 64.0 if Ui.low else SLOTS_Y
+	return 56.0 if Ui.low else SLOTS_Y
 
 
 func under() -> float:
-	return 2.0 * Ui.thick() + 11.0 if Ui.low else UNDER
+	return 2.0 * Ui.thick() + 6.0 if Ui.low else UNDER
 
 
 ## On the land beside the shop, over the box: near the thumb and the slots, and clear of the plots.
@@ -171,21 +179,187 @@ func shop_rect() -> Rect2:
 	return Rect2(v.screen.position - Vector2(roundf((shop_w() + 8.0 + Ui.bleed[0]) * (1.0 - v.leaving())), 0), Vector2(shop_w(), v.screen.size.y))
 
 
-func slot_rect(i: int, n: int) -> Rect2:
+## Where the slots are seen, between the head of the shop and Reroll. What does not fit there is scrolled to.
+func list_rect() -> Rect2:
 	var shop := shop_rect()
-	var gap := 4.0 if Ui.low else SLOT_GAP
-	var high := minf(84.0, floorf((shop.size.y - slots_y() - under() + gap) / n) - gap)
 	var side := 8.0 if Ui.low else 12.0
-	return Rect2(shop.position.x + side, shop.position.y + slots_y() + i * (high + gap), shop.size.x - 2.0 * side - (0.0 if Ui.low else 2.0), high)
+	return Rect2(shop.position.x + side, shop.position.y + slots_y(), shop.size.x - 2.0 * side - (0.0 if Ui.low else 2.0), shop.size.y - slots_y() - under())
+
+
+func _gap() -> float:
+	return 3.0 if Ui.low else SLOT_GAP
+
+
+## A slot is as high as five fill the list with, however many there are, and on a phone never less than a thumb.
+func slot_h() -> float:
+	return clampf(floorf((list_rect().size.y + _gap()) / R.SHOP) - _gap(), Ui.thick() if Ui.low else 40.0, 84.0)
+
+
+## The slots there is something in, from the top: what is bought away leaves no hole.
+func rows() -> Array:
+	return range(v.run.shop.size() + v.run.gifts.size()).filter(func(i: int) -> bool: return not v.run.slot(i).is_empty())
+
+
+## How far the list can be scrolled, 0 if all of it fits.
+func most() -> float:
+	var n := rows().size()
+	var over := n * (slot_h() + _gap()) - _gap() - list_rect().size.y
+	return over if over > 2.0 else 0.0 # less is only a rounded edge
+
+
+## Slot `i` where it is seen, or would be if the list were longer.
+func slot_rect(i: int, _n := 0) -> Rect2:
+	var row := rows().find(i)
+	var list := list_rect()
+	return Rect2(list.position.x, list.position.y + row * (slot_h() + _gap()) - _shown, list.size.x, slot_h()) if row >= 0 else Rect2()
 
 
 ## The slot under a point, -1 for none.
 func slot_under(at: Vector2) -> int:
-	var n: int = v.run.shop.size() + v.run.gifts.size()
-	for i in n:
-		if slot_rect(i, n).has_point(at):
-			return i
+	if list_rect().has_point(at):
+		for i: int in rows():
+			if slot_rect(i).has_point(at):
+				return i
 	return -1
+
+
+# --- scrolling the shop: `_want` is where the list is going, `_shown` where it is, and clicks go by that too ---
+
+func on_shop(at: Vector2) -> bool:
+	return at.x < shop_rect().end.x
+
+
+## By so many slots, down the list if more than 0.
+func scroll(by: float) -> void:
+	_go_to(_want + by * (slot_h() + _gap()))
+
+
+func _go_to(y: float) -> void:
+	_want = clampf(y, 0.0, most())
+	_turned = Motion.now
+
+
+func to_top() -> void:
+	_go_to(0.0)
+
+
+## Brings all of slot `i` into sight. True if it was not.
+func show(i: int) -> bool:
+	var row := rows().find(i)
+	var step := slot_h() + _gap()
+	var least := (row + 1) * step - _gap() - list_rect().size.y
+	if row < 0 or row * step >= _want and least <= _want:
+		return false
+	_go_to(row * step if row * step < _want else ceilf(least / step) * step)
+	return true
+
+
+## A finger on the list, or the mouse on its bar, takes hold of it.
+func grab(y: float, bar := false) -> void:
+	var thumb := _thumb()
+	if bar and (y < thumb.position.y or y > thumb.end.y):
+		_go_to((y - list_rect().position.y - thumb.size.y / 2.0) * _bar_step())
+	_grip = {"y": y, "was": _want if bar else _shown, "bar": bar, "last": y, "at": Motion.now, "speed": 0.0}
+
+
+func gripped() -> bool:
+	return not _grip.is_empty()
+
+
+func drag_to(y: float) -> void:
+	_go_to(_grip.was + (y - _grip.y) * _bar_step() if _grip.bar else _grip.was + _grip.y - y)
+	if Motion.now > _grip.at:
+		_grip.speed = lerpf(_grip.speed, (_grip.last - y) / (Motion.now - _grip.at), 0.5)
+		_grip.last = y
+		_grip.at = Motion.now
+
+
+## True if it was held. A finger that was still moving sends it on a little.
+func let_go() -> bool:
+	if _grip.is_empty():
+		return false
+	var on: float = 0.0 if _grip.bar or Motion.now - _grip.at > 0.08 else _grip.speed * CARRIES
+	_grip = {}
+	_want = _whole(clampf(_want + on, 0.0, most()))
+	return true
+
+
+## The nearest place where the list begins or ends with a whole slot.
+func _whole(y: float) -> float:
+	var step := slot_h() + _gap()
+	var at := minf(roundf(y / step) * step, most())
+	return most() if most() - y < absf(at - y) else at
+
+
+## Moves the list on its way, once a frame.
+func _roll() -> void:
+	if _round != v.run.round:
+		_round = v.run.round
+		to_top()
+	_want = clampf(_want, 0.0, most())
+	if gripped() or not Motion.full():
+		Motion.put("shop scroll", _want, _want)
+	if not gripped() and Motion.now - _turned > CALM:
+		_want = _whole(_want)
+	_shown = clampf(roundf(Motion.to("shop scroll", _want, Motion.GLIDE)), 0.0, ceilf(most()))
+
+
+func _thumb() -> Rect2:
+	var list := list_rect()
+	var high := maxf(28.0, roundf(list.size.y * list.size.y / (list.size.y + most())))
+	var wide := 4.0 if Ui.low else 6.0
+	return Rect2(shop_rect().end.x - wide - (2.0 if Ui.low else 4.0), list.position.y + roundf((list.size.y - high) * _shown / maxf(1.0, most())), wide, high)
+
+
+## How far the list goes for a unit of its bar.
+func _bar_step() -> float:
+	return most() / maxf(1.0, list_rect().size.y - _thumb().size.y)
+
+
+## The slots, then the panel over what of them is beyond the list, and what says that there is more.
+func _draw_list(shop: Rect2) -> void:
+	_roll()
+	var list := list_rect()
+	var known := _offered
+	_offered = []
+	for i: int in rows():
+		var s: Dictionary = v.run.slot(i)
+		var had := known.filter(func(o: Array) -> bool: return is_same(o[0], s))
+		var lands := _lands(s)
+		_offered.append(had[0] if not had.is_empty() else [s, Motion.now + 0.035 * _offered.size() if lands < 0.0 else lands, _count])
+		_count += int(had.is_empty())
+		# Those under one that was bought glide up to where they can be pressed already.
+		var r := slot_rect(i)
+		var y := (_offered.size() - 1) * (slot_h() + _gap())
+		var late := (Motion.to(["row", _offered[-1][2]], y, Motion.GLIDE) - y) * Motion.amount()
+		var drawn := Rect2(r.position + Vector2(0, roundf(late)), r.size)
+		if drawn.intersects(list):
+			_draw_slot(drawn, i, _offered[-1][1], r.intersection(list))
+	if most() <= 0.0:
+		return
+	var left: float = shop.position.x - Ui.bleed[0]
+	var wide: float = shop.end.x - Ui.P - left
+	v.ui.draw_rect(Ui.snapped_rect(Rect2(left, shop.position.y - Ui.bleed[1], wide, slots_y() + Ui.bleed[1])), Ui.CARD)
+	v.ui.draw_rect(Ui.snapped_rect(Rect2(left, list.end.y, wide, under() + Ui.bleed[3])), Ui.CARD)
+	for down: bool in [false, true]:
+		if _shown < most() - 1.0 if down else _shown > 1.0:
+			_draw_more(Vector2(list.get_center().x, list.end.y if down else list.position.y), 1.0 if down else -1.0)
+	var bar := Rect2(_thumb().position.x, list.position.y, _thumb().size.x, list.size.y)
+	Ui.slab(v.ui, bar, Ui.TRACK, 0)
+	var grip := Rect2(shop.end.x - 14.0, list.position.y, 14.0, list.size.y)
+	Ui.slab(v.ui, _thumb(), Ui.TEXT if gripped() or not Ui.low and v._hot(grip) else Ui.MUTED, 0)
+	if not Ui.low:
+		v._hits.append([grip, "scroll"])
+
+
+## The edge of the list where it goes on, with an arrow that way.
+func _draw_more(at: Vector2, way: float) -> void:
+	var list := list_rect()
+	v.ui.draw_rect(Ui.snapped_rect(Rect2(list.position.x, at.y - Ui.P / 2.0, list.size.x, Ui.P)), Ui.INK)
+	var tab := Rect2(at.x - 17.0, at.y - (10.0 if way > 0.0 else 0.0), 30.0, 10.0) # beside no name or price
+	Ui.slab(v.ui, tab, Ui.INK, 1)
+	for k in 3:
+		v.ui.draw_rect(Ui.snapped_rect(Rect2(at.x - (3 - k) * Ui.P, tab.get_center().y - Ui.P / 2.0 + (k - 1) * way * Ui.P, (3 - k) * 2.0 * Ui.P, Ui.P)), Ui.TEXT)
 
 
 func _draw_build() -> void:
@@ -238,13 +412,14 @@ func _shelf(shop: Rect2) -> void:
 
 
 func _draw_shop(shop: Rect2) -> void:
+	_draw_list(shop)
 	var run = v.run
 	var side := 8.0 if Ui.low else 12.0
-	var bust := 54.0 if Ui.low else BUST_W
-	var who := Rect2(shop.position + Vector2(side, 6.0 if Ui.low else 9.0), Vector2(bust, bust))
+	var bust := 48.0 if Ui.low else BUST_W
+	var who := Rect2(shop.position + Vector2(side, 4.0 if Ui.low else 9.0), Vector2(bust, bust))
 	_jiggled(who, "who", func() -> void: _portrait(who, run.who))
 	_note(who, run.who.name, _says_who(run.who))
-	var purse := Vector2(shop.end.x - side - 4.0, who.position.y + (13.0 if Ui.low else 18.0))
+	var purse := Vector2(shop.end.x - side - 4.0, who.position.y + (11.0 if Ui.low else 18.0))
 	var size := Ui.HEAD if Ui.low else 2.0
 	if Motion.since("copper", run.copper) == 0.0:
 		Motion.kick("purse", 7.0)
@@ -252,17 +427,14 @@ func _draw_shop(shop: Rect2) -> void:
 	Ui.swell(v.ui, purse - Vector2(34, 0), Vector2(1.0 + more, 1.0 + more * 1.3))
 	Ui.text(v.ui, purse, "%d%s" % [run.copper, Ui.COPPER], size, DAY.lightened(clampf(absf(more) * 2.0, 0.0, 0.5)), HORIZONTAL_ALIGNMENT_RIGHT)
 	Ui.pop(v.ui)
-	var n: int = run.shop.size() + run.gifts.size()
-	_offered.resize(n)
-	for i in n:
-		_draw_slot(slot_rect(i, n), i)
 	# The tier beside him, under the copper, and what is pressed in rows for the thumb.
-	_draw_tier(Rect2(who.end.x + 10.0, who.end.y - 26.0, shop.end.x - side - who.end.x - 12.0, 26.0))
+	var line := 24.0 if Ui.low else 26.0
+	_draw_tier(Rect2(who.end.x + 10.0, who.end.y - line, shop.end.x - side - who.end.x - 12.0, line))
 	var wide := shop.size.x - 2.0 * side - (0.0 if Ui.low else 2.0)
 	var high := Ui.thick() if Ui.low else 62.0
-	var go := Rect2(shop.position.x + side, shop.end.y - high - (4.0 if Ui.low else 14.0), wide, high)
+	var go := Rect2(shop.position.x + side, shop.end.y - high - (2.0 if Ui.low else 14.0), wide, high)
 	var least := Ui.thick() if Ui.low else 48.0
-	_buy_button(Rect2(go.position - Vector2(0, least + (3.0 if Ui.low else 8.0)), Vector2(wide, least)), "Reroll", run.reroll_cost(), "r_reroll")
+	_buy_button(Rect2(go.position - Vector2(0, least + (2.0 if Ui.low else 8.0)), Vector2(wide, least)), "Reroll", run.reroll_cost(), "r_reroll")
 	_ready_button(go, Ui.HEAD if Ui.low else 2.0)
 
 
@@ -291,11 +463,11 @@ func _draw_tier(r: Rect2) -> void:
 	var felt := Ui.touch(key, v._hot(r))
 	Ui.slot(v.ui, r, Ui.INK, col.darkened(0.62 - 0.1 * clampf(felt.x, 0.0, 1.5)))
 	var word := "Tier %d" % run.tier
-	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, 13), word, Ui.BODY, col.lightened(0.25))
+	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, r.size.y / 2.0), word, Ui.BODY, col.lightened(0.25))
 	if not last:
 		var next: Color = v.TIERS[run.tier + 1]
 		var takes: int = run.step() / R.TIER_ROUND
-		var from := Vector2(Ui.text_w(word) + 18.0, 7)
+		var from := Vector2(Ui.text_w(word) + 18.0, r.size.y / 2.0 - 6.0)
 		var each := (r.size.x - from.x - 8.0) / takes
 		for i in takes:
 			var box := Rect2(r.position + from + Vector2(i * each, 0), Vector2(each - 2.0 * Ui.P, 12))
@@ -402,6 +574,9 @@ func takes(i: int) -> bool:
 
 ## Sends a unit, `what` its slot holds, from the plot that earned it to the shop.
 func fly(what: Dictionary, plot: int, later := 0.0) -> void:
+	for i: int in rows():
+		if is_same(v.run.slot(i), what):
+			show(i)
 	if Motion.full():
 		_flights.append([what, plot, Motion.now + 0.1 + later])
 
@@ -430,7 +605,8 @@ func _draw_flights() -> void:
 		if t <= 0.0:
 			continue
 		var from: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(f[1])))
-		var end := slot_rect(to, n)
+		var end := slot_rect(to)
+		end.position.y = clampf(end.position.y, list_rect().position.y, list_rect().end.y - end.size.y)
 		end = Rect2(end.position + Vector2(5, 5), Vector2(end.size.y - 10, end.size.y - 10))
 		var way := func(k: float) -> Vector2:
 			k = smoothstep(0.0, 1.0, k)
@@ -447,21 +623,19 @@ func _draw_flights() -> void:
 
 
 ## A unit on offer in the colour of its tier, what it costs, and how far the one of its kind is that it merges with.
-func _draw_slot(r: Rect2, i: int) -> void:
+## `seen` is what of it can be pressed.
+func _draw_slot(r: Rect2, i: int, since: float, seen: Rect2) -> void:
 	var run = v.run
 	var s: Dictionary = run.slot(i)
 	var lands := _lands(s)
-	if _offered[i] == null or not is_same(_offered[i][0], s):
-		_offered[i] = [s, Motion.now + 0.035 * i if lands < 0.0 else lands]
 	Ui.slot(v.ui, r, DAY if lands > Motion.now else Ui.INK, Ui.CARD.darkened(0.2))
+	if seen.has_area():
+		v._hits.append([seen, "slot:%d" % i])
 	if lands > Motion.now: # it can be bought already, as nothing waits for motion
-		v._hits.append([r, "slot:%d" % i])
-		return
-	if s.is_empty():
 		return
 	var held: bool = v.dragging() and v.carry.get("slot", -1) == i
 	var can: bool = takes(i)
-	var hot: bool = (v._hot(r) and not v.dragging() or held) and can and v.phase == "build"
+	var hot: bool = (seen.has_area() and v._hot(seen) and not v.dragging() and not gripped() or held) and can and v.phase == "build"
 	var col: Color = v.TIERS[R.tier_of(run.who, s.kind)]
 	var gift: bool = i >= run.shop.size()
 	var cold: bool = run.frozen(i)
@@ -469,7 +643,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 		Motion.kick(["slot", i].hash() * 4, 14.0)
 	# What is new on offer comes in from the left, one after the other; under the pointer it leans out to the land.
 	var felt := Ui.touch(["slot", i].hash() * 4, hot)
-	var fresh := Motion.pop(Motion.now - _offered[i][1], 0.4)
+	var fresh := Motion.pop(Motion.now - since, 0.4)
 	Ui.shift(v.ui, Vector2(7.0 * felt.x - 5.0 * felt.y - 70.0 * (1.0 - fresh), 0) * Motion.amount())
 	var fill := Ui.CARD.lerp(FROST, 0.4) if cold else Ui.CARD.lightened(0.07 + 0.07 * clampf(felt.x, 0.0, 1.0))
 	Ui.box(v.ui, r, fill.lightened(0.35 * felt.z), 2, FROST if cold else DAY if gift else col if hot else Ui.INK, 1, 2)
@@ -488,7 +662,6 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var to: Array = run.takers(s.kind)
 	if not to.is_empty():
 		_draw_merged(run.houses[to[0]], Vector2(r.end.x - 8, r.position.y + r.size.y * 0.7))
-	v._hits.append([r, "slot:%d" % i])
 	if cold:
 		_draw_ice(r, pic)
 	if v.marked(i) or held:
