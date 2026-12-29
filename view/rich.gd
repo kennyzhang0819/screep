@@ -15,7 +15,7 @@ const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
 	"army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener", "army_homes", "portraits"] # manifests of kinds
 const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "plants_more", "plants_heroes", "specials", "specials_more", "structures", "humans_late"] # manifests of effect sheets
 
-const SAME := {"slinger": "basic_b", "zombie": "basic", "zombie_c": "basic_c", "zombie_slinger": "basic_b", "zombie_runner": "runner", "zombie_brute": "brute", "zombie_bloater": "bloater",
+const SAME := {"slinger": "basic_b", "zombie": "basic", "zombie_c": "basic_c", "zombie_slinger": "basic_b", "zombie_runner": "runner", "zombie_brute": "brute",
 	"zombie_seer": "seer", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_gravemaw": "gravemaw"} # a kind drawn with another's sheets
 
 ## The commander whose army is on screen, or "". A kind he has drawings of his own for, `<army>_<kind>`, wears them

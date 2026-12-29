@@ -1,9 +1,10 @@
-"""The one zombie that only a run against zombies has (docs/zombie-run.md): the lurker, who comes unseen. The others wear the sheets of the old
+"""The zombies that only a run against zombies has (docs/zombie-run.md): the lurker, who comes unseen, and a bloater as small as a light unit is. The others wear the sheets of the old
 horde. It is of their family: rotten flesh, growths, torn cloth, and one sickly light, here two slits under a hood and an edge on its blades."""
 import math
 import core
 from core import Fig, PACK
 from beasts import mass, tube, line
+from zombies_big import Bloater
 from zombies_new import SKIN, GROW, SOUL, TAU, wave, limb, cloth, cyst
 
 core.RAMPS.update({"zr_dusk": ["#0d0a16", "#1c1730", "#30284d", "#4a3f70", "#6a5d96", "#978bbf"]})
@@ -70,3 +71,5 @@ class Lurker:
 
 def build(only=None):
     PACK.add("zombie_lurker", Lurker.n, 72, Lurker().anims(), (28, 10))
+    b = Bloater()
+    PACK.add("zombie_bloater", b.n, b.cell, b.anims(), b.tip)

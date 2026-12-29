@@ -49,7 +49,7 @@ static func answer(job: Dictionary) -> Dictionary:
 			return info()
 		"fight":
 			for t: Dictionary in [job.a, job.b]:
-				if not Rounds.fair(t):
+				if not Rounds.fair(t) and t.get("who", "") != "zombies": # an army of theirs is no town that was bought
 					return {"error": "Rounds.fair turns down a town of the lab: %s" % JSON.stringify(t)}
 			return Fight.play(job.a, job.b, int(job.seed))
 		"run":
@@ -102,7 +102,10 @@ static func _sends(base: String, makes: String) -> int:
 ## The game as the lab sees it: who can be bought for what, the commanders, and every number of the rules.
 static func info() -> Dictionary:
 	var kinds := {}
+	var rules: GDScript = R
 	for base: String in R.HOUSES:
+		if rules.has_method("is_zombie") and rules.call("is_zombie", base): # nobody buys them
+			continue
 		for k: String in [base] + paths(base):
 			kinds[k] = {"base": base, "tier": R.tier_of({}, base), "price": Player.price(base), "sends": _sends(base, k), "pack": R.pack(k), "column": Player.column(k), "stats": D.stats(k)}
 	var who := {}

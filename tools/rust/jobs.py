@@ -6,6 +6,7 @@ import json, os, random, sys
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "rounds")
 PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), encoding="utf-8")) for n in ("packs", "houses", "commanders"))
+ZOMBIES = json.load(open(os.path.join(DATA, "zombies.json"), encoding="utf-8"))["houses"]  # in no shop: only whom Night Agent has beaten fight for him
 
 CELLS = 12  # COLS times ROWS
 WHO = {w: COMMANDERS.get(w, {}).get("plots", CELLS) for w in ("lab_plain", "night_agent", "copyvine", "grease_monk", "architect", "mole", "duplicator", "iron_sergeant", "brood_matron", "marshal", "stoker")}
@@ -76,11 +77,18 @@ def named(pair):
 
 def town(rng, pair, kinds, n, levels, i):
     who = pair[0]
-    kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
+    kinds = [k for k in kinds if k in HOUSES or k in ZOMBIES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
     plots = rng.sample(range(WHO[who]), min(n, WHO[who]))
     return {"v": 19, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
+
+
+def horde(rng, kinds, n, i):
+    """An army of a run against zombies, which says how many stand on a plot (sim/zombies.gd)."""
+    some = [k for k in kinds if k in ZOMBIES]
+    return {"v": 19, "id": "rust-%d" % i, "run": 0, "who": "zombies", "round": rng.randint(1, 10), "wins": 0, "losses": 0, "hero": False, "tier": 5,
+            "houses": [{"plot": p, "kind": k, "makes": k, "level": rng.choice((1, 1, 2, 3)), "n": rng.choice((1, 2, 3, 5, 8, 20))} for p in rng.sample(range(CELLS), n) for k in [rng.choice(some)]]}
 
 
 def plan(rng, pair, kinds):
@@ -130,8 +138,9 @@ def main():
             few, whos[0] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))
         if i % 32 == 3:
             theirs, whos[1] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))
-        print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": town(rng, whos[0], few, n, levels, i),
-                          "b": town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i)}))
+        a = town(rng, whos[0], few, n, levels, i)
+        b = town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i) if i % 6 != 2 else horde(rng, kinds, min(n, 8), i)
+        print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": a, "b": b}))
 
 
 main()
