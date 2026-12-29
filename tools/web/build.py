@@ -279,7 +279,7 @@ def name_in_letters(word):
 
 
 def icon(letter, size=180):
-    """The first letter on the game's brown, as a PNG."""
+    """The first letter on the game's amber, as a PNG."""
     rows = letter
     k = size // (len(rows) + 5)
     left, top = (size - k * len(rows[0])) // 2, (size - k * len(rows)) // 2
@@ -289,7 +289,7 @@ def icon(letter, size=180):
         for x in range(size):
             gx, gy = (x - left) // k, (y - top) // k
             on = 0 <= gy < len(rows) and 0 <= gx < len(rows[0]) and rows[gy][gx] == "#"
-            raw += bytes((0xF2, 0xED, 0xE6) if on else (0x4F, 0x46, 0xE5))
+            raw += bytes((0xF2, 0xED, 0xE6) if on else (0xC2, 0x6A, 0x1B))
     part = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
     return b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + part(b"IDAT", zlib.compress(raw, 9)) + part(b"IEND", b"")
 

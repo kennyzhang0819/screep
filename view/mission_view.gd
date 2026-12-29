@@ -643,8 +643,10 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 	for i in range(_hits.size() - 1, -1, -1):
 		var h: Array = _hits[i]
 		if h[0].has_point(at):
-			if not only_check and hud.tap(h[1]):
-				return h[1]
+			if not only_check:
+				Sound.tap(h[1])
+				if hud.tap(h[1]):
+					return h[1]
 			break
 	return super(at, only_check)
 
@@ -936,7 +938,7 @@ func _draw_growing(t: Dictionary, at: Vector2, base: Transform2D) -> void:
 
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	super(u, base)
-	if Knacks.dug_in(m, u) and not u.air:
+	if kits.marks() and Knacks.dug_in(m, u) and not u.air:
 		# Dug in: a low bank in front of it.
 		var feet: Vector2 = px(_unit_drawn(u)) + Vector2(anim.side(u.face) * 7 * T, _unit_dims(u).y * 0.5 - 3 * T)
 		Pix.box(self, Rect2(feet - Vector2(4, 2) * T, Vector2(8, 4) * T), 1, Color("5f4b39"))

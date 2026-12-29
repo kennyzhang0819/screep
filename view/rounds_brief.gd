@@ -10,6 +10,7 @@ const Sprites := preload("res://view/sprites.gd")
 const Words := preload("res://view/words.gd")
 const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
+const Sound := preload("res://view/sound.gd")
 const PackArt := preload("res://view/pack_art.gd")
 const Offer := preload("res://view/offer.gd")
 const Hud := preload("res://view/mission_hud.gd")
@@ -112,10 +113,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _step(by: int) -> void:
+	Sound.play("pick")
 	picked = ids[posmod(ids.find(picked) + by, ids.size())]
 
 
 func tap(action: String) -> void:
+	Sound.tap(action)
 	if action.begins_with("pick:"):
 		if action.get_slice(":", 1) in ids:
 			picked = action.get_slice(":", 1)

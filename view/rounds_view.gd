@@ -55,6 +55,8 @@ const BOX := Vector2(6, 7) # a box on it, its outline shared with the next one's
 const RAISED := 26.0 # points over a finger is what it holds, to be seen
 const CELL := 16 # art pixels to one of the letter in the question mark on the enemy's side
 const RIM := 3 # of ink round it
+const WIDE := 5.4 # tiles, the whole mark
+const CLEAR := 3.5 # tiles from the middle of the land what lies there reaches, as the pond
 const MARKED := 0.55 # how much of it is seen of the ground under it
 const CLOSER := 1.9 # times as big as the whole land is what a double tap shows of a fight
 
@@ -80,6 +82,7 @@ var _rest := 1.0 # the zoom a phase opens with
 var _mark_at := Vector2.ZERO # where the question mark lies, in tiles
 static var _mark: ImageTexture
 var _rose := {} # plot -> [when something was last merged into the house there, whether that made a level]
+var _tier := 1 # the shop's, as last told of
 var _phased := ["", 0.0] # the phase, and when it began
 var _from := [] # where the camera is seen to come from: [zoom, pan, when]. What is clicked goes by where it comes to rest
 var _hops := {} # plot -> [when the units there were last nudged, how hard]
@@ -158,7 +161,11 @@ func rebuild(moved := {}) -> void:
 
 func _tell_of_run() -> void:
 	var carried: bool = run.events.any(func(e: Dictionary) -> bool: return e.type in ["place", "part", "merge"]) # what follows comes of a unit just placed
+	if run.tier > _tier:
+		Sound.play("tier")
+	_tier = run.tier
 	for e: Dictionary in run.events:
+		_sound_of(e)
 		if e.type == "grow":
 			_hops[e.plot] = [Motion.now + (0.05 if carried else 0.25 + 0.05 * _hops.size()), 6.0]
 			continue
@@ -174,6 +181,19 @@ func _tell_of_run() -> void:
 		for i in maxi(1, e.level - 1) if e.type == "merge" else 1:
 			fx.ring(at, _livery() if e.type == "place" else AMBER, 6.0, TILE * (2.4 + i if e.type == "merge" else 1.6), 0.45 + 0.15 * i, 4.0)
 	run.events.clear()
+
+
+func _sound_of(e: Dictionary) -> void:
+	match e.type:
+		"place", "eat":
+			Sound.play(e.type)
+		"part":
+			Sound.merge(marks(run.houses[e.plot]))
+		"merge":
+			Sound.play("level_top" if e.level >= R.LEVELS else "level")
+		"grow":
+			if not run.events.any(func(x: Dictionary) -> bool: return x.type == "eat"): # which says so itself
+				Sound.play("gain")
 
 
 ## The ids of our units by the plot of their house, -1 for those without one.
@@ -219,7 +239,11 @@ func _look() -> void:
 	_rest = zoom
 	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 	if phase == "build":
-		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, (m.size.x / 2.0 + board_at(screen.end).x) / 2.0), R.MIDDLE)
+		var middle := m.size.x / 2.0
+		var edge := board_at(screen.end).x
+		# In a narrow window it lies on what is in the middle rather than past the edge.
+		var x := minf((middle + CLEAR + edge) / 2.0, edge - WIDE / 2.0 - 0.4)
+		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, x), R.MIDDLE)
 
 
 func _open_view() -> Rect2:
@@ -337,6 +361,7 @@ func _process(delta: float) -> void:
 		outcome = duel.result
 		run.settle(outcome, foe)
 		phase = "result"
+		Sound.play(["round_draw", "round_won", "round_lost"][outcome])
 	if phase != _phased[0]:
 		_phased = [phase, Motion.now]
 	_nudge()
@@ -542,13 +567,15 @@ func act(action: String) -> bool:
 	match action.get_slice(":", 0):
 		"freeze":
 			if phase == "build":
-				run.freeze(int(rest))
+				_freeze(int(rest))
 			return true
 		"r_reroll":
 			if phase != "build":
 				return true
 			ok = run.reroll()
-			if not ok:
+			if ok:
+				Sound.play("reroll")
+			else:
 				hud.refuse("Not enough copper")
 		"r_ready":
 			_go()
@@ -585,6 +612,7 @@ func _go() -> void:
 	if run.houses.is_empty():
 		hud.refuse("Place a unit first")
 		return
+	Sound.play("ready")
 	var ours := run.ready()
 	foe = run.pick_foe(Towns.all())
 	if foe.is_empty():
@@ -631,6 +659,7 @@ func _next() -> void:
 		phase = "end" if run.over() else "build"
 		if phase == "end":
 			Best.note(Best.pair(run.who), run.wins)
+			Sound.play("run_won" if run.won() else "run_over")
 		if phase == "build":
 			_leave_picture()
 			restart()
@@ -688,6 +717,7 @@ func _key(k: InputEventKey) -> void:
 
 func _pause() -> void:
 	paused = not paused
+	Sound.play("switch", 0.92 if paused else 1.12)
 	if not paused and not _way.is_empty():
 		# The camera was on its way: from where the player has taken it, that goes on without a jump.
 		var k := 1.0 - leaving()
@@ -699,6 +729,7 @@ func _key_slot(i: int) -> void:
 	if run.slot(i).is_empty():
 		return
 	_keyed = _mouse
+	Sound.play("lift")
 	if marked(i):
 		looked = {}
 	else:
@@ -718,11 +749,24 @@ func _buy_in_front(i: int) -> void:
 	for p: int in run.free_plots():
 		if to < 0 or R.plot_at(p)[0] > R.plot_at(to)[0]:
 			to = p
-	if run.buy(i, to):
+	if _buy(i, to):
 		_drop(to, Vector2(0, -1.6 * TILE), 6.0)
 		rebuild()
 	else:
 		hud.refuse(WHY["copper" if run.bar_buy(i, to) == "copper" else "full"])
+
+
+func _buy(i: int, to: int) -> bool:
+	var costs: int = run.slot(i).get("price", 0)
+	var ok := run.buy(i, to)
+	if ok and costs > 0:
+		Sound.play("buy")
+	return ok
+
+
+func _freeze(i: int) -> void:
+	if run.freeze(i):
+		Sound.play("freeze" if run.frozen(i) else "thaw")
 
 
 ## The plot under a point of the HUD, -1 for none.
@@ -784,6 +828,8 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 		if hit == "panel" and hud.shop_rect().has_point(at):
 			_take([])
 		super(at, shift, double, ctrl)
+	if not carry.is_empty() and not carry.has("tap"):
+		Sound.play("lift")
 
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
@@ -957,7 +1003,7 @@ func target(at := _mouse) -> Dictionary:
 		return out
 	var drags := dragging()
 	var pad: Rect2 = hud.pad_rect()
-	if h.has("plot") and drags and not h.has("tap") and hud.shop_rect().has_point(at) or pad.grow(Hand.reach() if drags else 0.0).has_point(at):
+	if pad.grow(Hand.reach() if drags else 0.0).has_point(at):
 		out.to = "sell" if h.has("plot") else "freeze"
 		out.tone = out.to
 		return out
@@ -989,14 +1035,16 @@ func _sent(h: Dictionary, over: Dictionary) -> bool:
 			return _put_down(h, over.plot)
 	if h.has("plot"):
 		_drop(h.plot, _hand)
+	Sound.play("place", 0.85) # back where it was
 	return false
 
 
 ## Freezes or thaws what is on offer, or sells the house.
 func _use_pad(h: Dictionary) -> void:
 	if h.has("slot"):
-		run.freeze(h.slot)
+		_freeze(h.slot)
 	elif h.has("plot") and run.sell(h.plot):
+		Sound.play("sell")
 		looked = {}
 		rebuild()
 
@@ -1006,7 +1054,7 @@ func _put_down(h: Dictionary, to: int) -> bool:
 		var why := run.bar_buy(h.slot, to)
 		if why == "taken" and run.free_plots().is_empty():
 			why = "full"
-		if not run.buy(h.slot, to):
+		if not _buy(h.slot, to):
 			hud.refuse(WHY.get(why, ""))
 			return false
 		_take([])
@@ -1018,6 +1066,7 @@ func _put_down(h: Dictionary, to: int) -> bool:
 	var hand := _hand if h.has("from") else Vector2.ZERO
 	if not run.move(h.plot, to):
 		_drop(h.plot, hand)
+		Sound.play("place", 0.85)
 		return false
 	var moved := {}
 	if not run.houses.has(h.plot):
@@ -1026,6 +1075,8 @@ func _put_down(h: Dictionary, to: int) -> bool:
 		moved = {h.plot: to, to: h.plot}
 		# It has mostly come over already, to try it.
 		_drop(h.plot, _plot(to) + _tried(to) - _plot(h.plot))
+	if not merged:
+		Sound.play("swap" if moved.size() > 1 else "place")
 	_drop(to, _plot(h.plot) + hand - _plot(to) if not merged else Vector2.ZERO, 9.0 if merged else 4.0)
 	if h.has("tap") or not h.has("from"): # it was selected for this, not dragged
 		_take([])
@@ -1129,7 +1180,7 @@ func _draw_arrow() -> void:
 		"plot":
 			goal = _brink(plot_rect(over.plot), from)
 		"freeze", "sell":
-			goal = _brink(hud.pad_rect(), from) if hud.pad_rect().grow(Hand.reach()).has_point(_mouse) else _mouse + raised
+			goal = _brink(hud.pad_rect(), from)
 		_:
 			goal = _mouse + raised
 	if h.has("plot"):
@@ -1208,7 +1259,7 @@ func _plot(i: int) -> Vector2:
 	return px(m.spot(R.plot_at(i)))
 
 
-## Whoever is over there is not known yet: a question mark lies where their plots would be, or in the middle of what is seen of their side.
+## Whoever is over there is not known yet: a question mark lies where their plots would be, or in the middle of what is seen of their side past what lies in the middle of the land.
 func _draw_unknown() -> void:
 	if _mark == null:
 		_mark = _paint_mark()
