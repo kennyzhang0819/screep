@@ -10,6 +10,7 @@ const StartPage := preload("res://view/rounds_start.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Rich := preload("res://view/rich.gd")
 const Towns := preload("res://view/towns.gd")
+const Motion := preload("res://view/motion.gd")
 
 
 func _initialize() -> void:
@@ -125,7 +126,9 @@ func _initialize() -> void:
 
 
 func _keep(out: String) -> void:
-	for i in 4:
+	for i in 30: # whatever is on its way arrives
+		Motion.advance(0.05)
+		root.propagate_call("queue_redraw")
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)

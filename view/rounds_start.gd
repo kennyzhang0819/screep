@@ -66,15 +66,21 @@ func _draw() -> void:
 	_hits.clear()
 	var texts := _texts()
 	var under := _under(texts)
-	draw_rect(screen, Ui.BG.darkened(0.25))
+	Ui.ground(self, screen, Ui.BG.darkened(0.25))
 	var first := _card(0, under)
 	var mid := screen.get_center().x
+	_part(0.0)
 	Ui.text(self, Vector2(mid, first.position.y - 40.0), "Choose a commander", 2.0, Ui.TEXT)
+	Ui.pop(self)
 	for i in ids.size():
+		_part(1.0 + 1.6 * (i if way > 0.0 else ids.size() - 1 - i), 560.0)
 		_draw_card(_card(i, under), ids[i], texts[i], under, _most(texts, 0))
+		Ui.pop(self)
 	var foot := first.end.y + FOOT - 50.0
+	_part(6.0)
 	_button(Rect2(mid - 207.0, foot, 274, 50), "Start", "start", true)
-	_button(Rect2(mid + 73.0, foot, 134, 50), "Back", "back")
+	_button(Rect2(mid + 69.0, foot, 138, 50), "Back", "back")
+	Ui.pop(self)
 
 
 ## Himself on his colour, and under him his name, his rule and his pack's.
@@ -84,12 +90,10 @@ func _draw_card(r: Rect2, id: String, text: Array, under: float, rule: float) ->
 	var on := id == picked
 	var hot := r.has_point(_hover)
 	_hits.append([r, "pick:" + id])
+	Ui.card(self, r, col, on, hot)
 	r = Ui.snapped_rect(r)
-	if on:
-		Ui.box(self, r.grow(2.0 * Ui.P), col.lightened(0.35), 4, Ui.INK, 0, 2)
-	Ui.box(self, r, Ui.CARD if on else Ui.BG, 3, Ui.INK if on else col.darkened(0.1) if hot else Ui.INK, 0, 0 if on else 2)
-	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - under)).grow_individual(-Ui.P, -Ui.P, -Ui.P, 0)
-	_bands(stage, col, on or hot)
+	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - under)).grow_individual(-4, -4, -4, 0)
+	Ui.stage(self, stage, col, on or hot)
 	_bust(who.face, Vector2(stage.get_center().x, stage.end.y - Ui.P), _fit(minf(stage.size.y - 12.0, stage.size.x)), on or hot, stage.grow_individual(0, 0, 0, -Ui.P))
 	var at := Vector2(r.position.x + PAD, stage.end.y + 28.0)
 	Ui.text(self, at, who.name, 2.0, col.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT)
@@ -98,3 +102,4 @@ func _draw_card(r: Rect2, id: String, text: Array, under: float, rule: float) ->
 	at.y += rule + PART
 	_sign(who, at)
 	_write(text[1], at + Vector2(SIGN, 0), col.lightened(0.45), LINE)
+	Ui.pop(self)

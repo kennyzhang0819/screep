@@ -4,6 +4,7 @@ extends RefCounted
 ## game: the clock between the two bases' health, and the money on the right. It only reads the match (`v.m`, `v.m.rival`).
 
 const Ui := preload("res://view/ui.gd")
+const Motion := preload("res://view/motion.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Fluent := preload("res://view/fluent.gd")
 const Words := preload("res://view/words.gd")
@@ -294,7 +295,8 @@ func _draw_banner() -> void:
 func _draw_refused() -> void:
 	if _refused.t < REFUSED:
 		var mid := mid_block()
-		Ui.float_text(v.ui, Vector2(mid.get_center().x, mid.position.y - 48), _refused.text, Ui.BODY, Color(Ui.BAD.lightened(0.45), minf(1.0, (REFUSED - _refused.t) * 4.0)))
+		var shakes: float = 9.0 * sin(_refused.t * 48.0) * exp(-_refused.t * 9.0) * Motion.amount()
+		Ui.float_text(v.ui, Vector2(mid.get_center().x + shakes, mid.position.y - 48), _refused.text, Ui.BODY, Color(Ui.BAD.lightened(0.45), minf(1.0, (REFUSED - _refused.t) * 4.0)))
 
 
 # --- what stands on the console ---
