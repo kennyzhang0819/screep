@@ -270,4 +270,4 @@ static func _theft(t: SceneTree) -> void:
 	t.expect(range(300).all(func(_i: int) -> bool:
 		r.copper = 50
 		r.reroll()
-		return r.shop.all(func(x: Dictionary) -> bool: return x.is_empty() or R.PACKS.humans.pool.has(x.kind))), "it is never on offer")
+		return r.shop.all(func(x: Dictionary) -> bool: return x.is_empty() or r.who.pool.has(x.kind) and x.kind != "titan")), "it is never on offer")

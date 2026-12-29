@@ -163,8 +163,8 @@ func new_app() -> App:
 
 
 ## A run some rounds in, with a town.
-func in_a_run(app: App, who := "marshal", rounds := 5) -> Node:
-	app.play_rounds(who, "freeplay")
+func in_a_run(app: App, who := "marshal", rounds := 5, pack := "") -> Node:
+	app.play_rounds(who, "freeplay", pack)
 	await frames(3)
 	var v: Node = app.screen
 	var bot := Bot.new(7)
@@ -338,10 +338,10 @@ func check_room() -> void:
 					app.screen.picked = app.screen.ids[1]
 					await settle()
 					await _reads("start with %s in %s" % [app.screen.ids, f[1]], screen)
-					for lines: Array in app.screen._texts()[0] + app.screen._texts()[1]:
+					for lines: Array in app.screen._texts():
 						expect(lines.size() <= (2 if Ui.low else 1) and lines.all(func(l: String) -> bool: return Ui.prose_w(l, int(app.screen._of("told"))) <= app.screen._wide() - 2.0 * app.screen._of("pad")), "a card of Start has its words in one line in %s: %s" % [f[1], lines])
-		for who: String in ["marshal", "mole", "copyvine"]:
-			var v: Node = await in_a_run(app, who)
+		for who: String in ["marshal", "mole", "copyvine"]: # each with all of a pack, so that nobody is left out
+			var v: Node = await in_a_run(app, who, 5, {"marshal": "beasts", "mole": "plants", "copyvine": "humans"}[who])
 			for kind: String in v.run.who.pool:
 				var said := Ui.lines_of(v.says(kind), v.hud.aside() - 26.0, v.card.SAID)
 				expect(said.size() <= 5, "there is room for what %s does in %s" % [kind, f[1]])

@@ -14,6 +14,7 @@ const Offer := preload("res://view/offer.gd")
 const Towns := preload("res://view/towns.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const R := preload("res://sim/rounds_defs.gd")
+const D := preload("res://sim/squad_defs.gd")
 
 const PHONES := [[Vector2(844, 390), [47.0, 0.0, 47.0, 21.0]], [Vector2(667, 375), [0.0, 0.0, 0.0, 0.0]], [Vector2(932, 430), [59.0, 0.0, 59.0, 21.0]]]
 

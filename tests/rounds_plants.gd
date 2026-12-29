@@ -152,7 +152,7 @@ static func _saved(t: SceneTree) -> void:
 		var cheat := town.duplicate(true)
 		cheat.houses = [{"plot": 0, "kind": bad[0], "makes": bad[1], "level": 1, "grown": bad[2], "honed": bad[3]}]
 		t.expect(not Rounds.fair(cheat), "nobody can have a %s that makes a %s with %d%% and %d%%" % bad)
-	for good: Array in [["thornblade", "thornblade", 100, 0], ["twinbud", "bigbloom", 300, 300], ["nightthorn", "nightthorn", 20, 0]]:
+	for good: Array in [["thornblade", "thornblade", 100, 0], ["twinbud", "bigbloom", 300, 300], ["burstpod", "burstpod", 20, 0]]:
 		var there := town.duplicate(true)
 		there.houses = [{"plot": 0, "kind": good[0], "makes": good[1], "level": 1, "grown": good[2], "honed": good[3]}]
 		t.expect(Rounds.fair(there), "but a %s that makes a %s with %d%% and %d%%" % good)

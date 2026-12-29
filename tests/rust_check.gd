@@ -22,7 +22,7 @@ const PaintCheck := preload("res://tools/paint_check.gd")
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
 const INNER := {
-	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": ""},
+	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": "", "call_cd": ""},
 	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
 	"stand-in": {"bound": "", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
@@ -183,7 +183,7 @@ func casters() -> Array:
 ## Everybody in the pool is ported.
 func check_strangers() -> void:
 	for k: String in R.HOUSES:
-		if not R.COMMANDERS.values().any(func(c: Dictionary) -> bool: return c.pool.has(k)):
+		if R.house_of(k) != k:
 			continue # nobody can buy it: it comes out of another's house
 		var c := Native.clash(town([k]), town(["guard"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [k, Native.why_so(c)])
@@ -192,7 +192,7 @@ func check_strangers() -> void:
 		expect(Native.why_so(c) == "", "%s: %s" % [who, Native.why_so(c)])
 		for pack: String in R.PACKS:
 			var some := town([], who).merged({"pack": pack})
-			for k: String in R.PACKS[pack].pool.keys().slice(-6):
+			for k: String in R.who(who, pack).pool.keys().slice(-6):
 				some.houses.append({"plot": some.houses.size(), "kind": k, "makes": k, "level": 1})
 			c = Native.clash(some, town(["wolf", "guard"]), 1)
 			expect(Native.why_so(c) == "" and c.finish() == _by_scripts(some, c.sides[1].town), "%s with %s: %s" % [who, pack, Native.why_so(c)])
@@ -246,9 +246,9 @@ func check_fights(n: int) -> void:
 		var kinds := func(who: String) -> Array:
 			var out: Array = []
 			for i in 5:
-				var his: Array = pile.filter(func(k: String) -> bool: return R.COMMANDERS[who].pool.has(k))
+				var his: Array = pile.filter(func(k: String) -> bool: return R.may_have(R.COMMANDERS[who], k))
 				if his.is_empty():
-					his = R.COMMANDERS[who].pool.keys()
+					his = R.HOUSES.keys().filter(func(k: String) -> bool: return R.may_have(R.COMMANDERS[who], k) and R.house_of(k) == k)
 					pile.append_array(his)
 				out.append(his[rng.randi() % his.size()])
 				pile.erase(out[-1])
