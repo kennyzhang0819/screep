@@ -18,8 +18,8 @@
 			"pollen_mother", "kite_bloom", "sun_reed", "gobbler", "eagle",
 			"elder_bloom", "canopy_ark", "blight_lord", "ironbark"]},
 	"grease_monk": {"pack": "humans", "name": "Grease Monk", "bends": "Money", "face": "face_grease_monk", "color": "c98a4b",
-		"trait": "Free Rerolls", "rule": "Each round, you get {income} more copper and your first {free_rolls} rerolls are free.",
-		"free_rolls": 3, "income": 1,
+		"trait": "Free Rerolls", "rule": "Each round, you get {income} more copper and your first reroll is free.",
+		"free_rolls": 1, "income": 2,
 		"shop": [
 			"guard", "medic", "raider", "spotter", "welder", "conscript",
 			"chemist", "flamer", "buggy", "sapper", "archer", "burstpod",
