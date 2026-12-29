@@ -116,5 +116,5 @@ Commanders dress whole armies in one look: `army_*.py`, `Rich.army` and [mission
 - Portraits (shop, card, army) show the whole unit, scaled so that all have the same padding (`face` in `view/mission_hud.gd`). They are the one thing not drawn at whole-number scales, so they are averaged down to screen pixels once and kept.
 - `view/kits.gd` shows what single units do: circles, traps, fields, beams that lift, drones, burrowed bodies. Ability icons for these are in `icons_new.py`.
 - `view/rich_floor.gd` paints the ground (deck plates, wall faces, hull, pads) once per change of room, from the colours in `view/ui.gd`.
-- `view/title_fight.gd` is the fight behind the title page, drawn from the same art; it runs no sim.
+- `view/title_fight.gd` is the fight behind the title page, the giants of two packs (`CAST`) on one of the arenas, other ones every time; it is drawn from the same art and runs no sim.
 - Nothing here touches the sim. `tests/squad_check.gd` fails when a unit, turret, feature, artifact or icon has no rich art, or a unit has no attack look: add both with any new kind.
