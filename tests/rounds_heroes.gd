@@ -17,7 +17,7 @@ const ANSWERS := {
 	"long guns": ["wolf", "dart_wasp", "bat", "mosquito", "pack_alpha", "titan", "raider", "buggy", "chopper", "marksman", "warden", "skyhawk", "croc", "rhino", "gobbler", "thornblade", "nightthorn", "kite_bloom", "hush_moss", "nightshade", "blight_lord"],
 }
 const HEALERS := ["medic", "nurse", "ambulance"]
-const ENDS := {"night_agent": "nightshade", "copyvine": "canopy_ark", "grease_monk": "war_engine", "architect": "storm_lotus", "mole": "titan", "duplicator": "elder_bloom", "iron_sergeant": "battle_bus", "brood_matron": "nest", "marshal": "walker", "stoker": "mammoth"} # who ends his build
+const ENDS := {"night_agent": "nightshade", "copyvine": "canopy_ark", "grease_monk": "war_engine", "architect": "storm_lotus", "mole": "titan", "duplicator": "elder_bloom", "iron_sergeant": "battle_bus", "brood_matron": "nest", "marshal": "storm_lotus", "stoker": "mammoth"} # who ends his build
 
 
 static func run(t: Object) -> void:

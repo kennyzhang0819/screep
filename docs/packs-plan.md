@@ -6,6 +6,8 @@ A plan to read and change around. No number in it is balanced.
 
 **Built since, Plants:** all 30 units, Grows and those that look at it, for Copy Vine, The Architect and Duplicator. How it came out is in [rounds.md](rounds.md#the-plants-pack).
 
+**Changed again in version 20:** every hero has a pack of his own, on one of these three: [part 8](#8-a-pack-for-every-hero).
+
 **Changed since:** the Brood Hive (3) took the Brood Nest's place in Beasts and the Nurse Bee warms eggs, so eggs are 3 units of 30 and the light build has no finisher. Humans got the Barricader (2), the Arbalest (3) and the Drop Beacon (4), and Ambulance and Herald go with structures now: 33 units, 11 for structures. Plants got the Drowsebell (2) and the Everoak (3): 32 units. See [rounds.md](rounds.md#late-in-a-fight).
 
 ## 1. In short
@@ -343,3 +345,30 @@ A smaller shop as such changes little; which units are in it changes everything.
 - **Hearthstone Battlegrounds:** five of six types in a game, since all at once would thin out every strategy; heroes tied to a missing type sit out; some minions have no type.
 - **Teamfight Tactics:** counters are built into a set, so that a strong line-up still has an answer.
 - Sources, read through a search tool's extracts, as the pages themselves were out of reach: [pets](https://superautopets.fandom.com/wiki/Pets), [which pack](https://superautopets.wiki.gg/wiki/Which_Pack_Should_I_Buy%3F), [Stilt](https://superautopets.wiki.gg/wiki/Black_Necked_Stilt), [0.27](https://superautopets.wiki.gg/wiki/Version_0.27), [minion pools](https://outof.games/hearthstone/1432-hearthstones-battlegrounds-implements-shifting-minion-pools), [set learnings](https://teamfighttactics.leagueoflegends.com/en-au/news/dev/dev-tft-rise-of-the-elements-learnings/).
+
+## 8. A pack for every hero
+
+Since version 20 every hero has a pack of his own again, drawn up round his rule ([rounds.md](rounds.md#heroes-and-their-packs)). What each is for, and who is only his among those of his faction. **Guests** are from other factions.
+
+### Beasts: Blood Scent
+
+- **Brood Matron: many small ones, twice.** 12 of 25 are light. Wolves, wasps and Puffers die for the scent and come again, with Howlers, Plague Grub and Flesh Tailor behind them; or Quillbacks and Glaive Bats behind Bears. The Brood Nest, back for her alone, ends it, or a Mammoth over all who bite. Guests: Nightshade, and the Brood Nest, which is in no pack. Only hers: Howler, Glaive Bat, Plague Grub, Gobbler, Brood Nest, Brood Moth.
+- **Old Mole: giants behind the enemy.** Bears, Burrowers, Rhinos and Pack Alphas gain most from his back column, Drowsebells put the enemy to sleep first, and a Brood Hive or an egg back there hatches among his long guns. The Titan and the Blight Lord end it. In front stand Ironthorns, who draw the enemy's eyes. Guests: Ironthorn, Drowsebell, Warden, Blight Lord. No long guns of his own: he goes and gets theirs.
+- **The Stoker: armor that gets up.** 24 of 26 are armored, from tier 1 on, where Beasts have few: Bramble Strider, Ironthorn, Sapper, Burstpod, Everoak. A wall that dies twice before Sappers and Bombers, or Beasts up close for the scent. Mammoth, Titan and Dragon end it. Guests: the five, Bomber, Ambulance, Warden: the most of all, as he came last without them.
+
+### Plants: Grows
+
+- **Copy Vine: one more of the same, every round.** Growers that are bought early and copied for 1 copper; a Snapper or a Gobbler that eats the copies; or the sky: Hush Moss, Snapvine, Bomber, Kite Bloom, Pollen Mother and Sky Eagle under the Canopy Ark. Guests: Snapper, Howler, Bomber, Ambulance, Gobbler, Sky Eagle.
+- **The Architect: hard hitters in full lines.** Cheap ones fill a column by round 2 (Quillback, Raider, Twinbud), then long guns stand in rows behind Bulb Wards, Hush Moss and Heartwoods: Longthorn, Gourd Roller, Sun Reed, Howitzer. Storm Lotus and Ironbark end it. Guests: Raider, Quillback, Medic, Sapper, Howitzer.
+- **Duplicator: high levels of what grows.** Six growers and the Elder Bloom, who lifts them, with Grave Blooms to raise them once more; or few and big: Everoak, Rover, Blight Lord, Mammoth, whose level 2 takes two. Guests: Ambulance, Rover, Mammoth.
+
+### Humans: Builders
+
+- **Night Agent: nobody sees him come.** The invisible ones of all three: Nightthorn, Burrower, Snap Mine, Gunship, Marksman, Nightshade, and the Canopy Ark, who hides the rest. Medic, Herald and Tinkerer make more of whatever he steals, and builders hold the front meanwhile. Guests: Nightthorn, Burrower, Nightshade, Canopy Ark.
+- **Grease Monk: oil, fire and machines.** Pairs that have to be found, which is what his rerolls are for: the Chemist and whoever sets his oil alight (Welder, Flamer, Buggy, Gunship, Howitzer, Sun Reed, Dragon), or guns and the War Engine. Guests: Burstpod, Sun Reed, Dragon.
+- **Iron Sergeant: infantry that is promoted.** Guards, Conscripts, Archers and Thornblades, many cheap kinds that level soon, with Medic, Herald and Tinkerer to train them and Howlers beside them. The Battle Bus ends it. Slow to start and strong late. Guests: Thornblade, Howler, Ironthorn, Gobbler.
+- **The Marshal: a line that does not move.** Who shoots from where he stands: Sappers, Longthorns, Arbalests, Bombers, Howitzers, Marksmen, Drop Beacons, behind Snappers that dig in and barricades. Storm Lotus, War Engine or Skyhawk end it. Guests: Snapper, Longthorn, Burstpod, Sun Reed, Storm Lotus.
+
+**In no pack at all:** Longneck, Root Smith and Sporecaller.
+
+How strong they are, and what is off: [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).

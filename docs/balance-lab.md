@@ -30,7 +30,7 @@ Results are in `build/lab/`, which git ignores. Reports worth keeping are in [ba
 
 ## The yardstick
 
-What counts as balanced, for a game in which one may play any commander with any pack. That is Start; Freeplay has each with the pack of his entry, and those ten are shown beside it.
+What counts as balanced, for a game in which one may play any commander with any pack, as Start had it until version 20. Now every hero has a pack of his own, for which there is [a look of its own](#every-hero-with-his-own-pack).
 
 | | Fair | Why so much |
 |---|---|---|
@@ -61,6 +61,16 @@ It plays some 24,000 fights, about 13 minutes on three cores that others use too
 - **To try a rule beside another** without a run for each, a change may add a commander: `{"commanders": {"mole2": {"like": "mole", "digs": 0.5}}}` lets both play in one look.
 - **Builds and their answers** are named by hand in `tools/lab/builds.json`.
 - **Checked:** a town against itself wins 51% of 198 fights on the left, and with the sides changed over the same town wins 107 of 120. Two looks with other players and other fights gave the packs within 2 points of each other and the commanders within 7. A Longneck with half as much health and damage again went from x1.25 to x1.37 and a Bomber with 0.6 of both from x1.11 to x0.93; played side by side in the very same fights the change was worth +0.37 and -0.30, so the look sees such a change, but too small and hardly beyond its margin. **So a unit is judged by more than one look,** and a change to one by the same fights before and after.
+
+### Every hero with his own pack
+
+What the game offers (docs/rounds.md, "Heroes and their packs"), and so the look to take first:
+
+```
+python3 tools/lab/lab.py --jobs 4 --seed 7 balance --heroes --parts units,rule
+```
+
+Ten heroes, each with his list, against each other: 45 to 55% is fair for each, 42 to 58 for one who is meant to have his moments. `units` says what a copper of each unit is worth among those of its tier in that very pack, `rule` lets somebody without a rule play every pack, so one sees what is the hero and what are his units; `--parts none` has neither and takes half as long. Without `--ideas` the players begin knowing nothing. A look knows a hero to 7 or 8 points and another crowd of players moves him by as much, so take the mean of two or more seeds, which may run side by side with `--jobs 2`. A change can carry a list, for him or for one more hero to be tried beside him: `{"commanders": {"mole2": {"like": "mole", "shop": ["wolf", "..."]}}}`. The look at any pair of the two, as above, is `balance` without `--heroes`; a hero has all of the pack there if it is not his own.
 
 ## Towns
 

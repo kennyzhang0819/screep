@@ -18,14 +18,14 @@ const COLORS := {"beasts": "d2553f", "plants": "6fae5a", "humans": "7f9bd1"}
 ## Whom one sees of the pack of each hero, from the left to the right: what is his alone, and what his rule is for.
 const SHOWN := {
 	"night_agent": ["marksman", "chopper", "nightshade", "snapmine", "nightthorn"],
-	"copyvine": ["glass_bud", "kite_bloom", "blight_lord", "pollen_mother", "snapper"],
+	"copyvine": ["thornblade", "kite_bloom", "blight_lord", "pollen_mother", "snapper"],
 	"grease_monk": ["chemist", "buggy", "war_engine", "chopper", "flamer"],
-	"architect": ["ironthorn", "sun_reed", "ironbark", "gourd_roller", "longthorn"],
+	"architect": ["glass_bud", "sun_reed", "ironbark", "gourd_roller", "longthorn"],
 	"mole": ["croc", "bear", "rhino", "whip_worm", "devourer"],
 	"duplicator": ["twinbud", "heartwood", "elder_bloom", "everoak", "thornblade"],
 	"iron_sergeant": ["guard", "battle_bus", "archer", "herald", "conscript"],
 	"brood_matron": ["wolf", "bat", "nest", "gobbler", "puffer"],
-	"marshal": ["arbalest", "bomber", "walker", "howitzer", "sapper"],
+	"marshal": ["arbalest", "bomber", "thunderer", "howitzer", "sapper"],
 	"stoker": ["ironthorn", "blightwing", "mammoth", "rhino", "bear"],
 }
 
