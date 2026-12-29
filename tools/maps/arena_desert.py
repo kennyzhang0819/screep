@@ -14,14 +14,13 @@ DRY = ramp("241c1a 3e312a 594737 766048")
 GREEN = ramp("1d2422 2f3a34 44524a 5f6e61 818d79")
 
 
-def ground(a, far):
-    f = R.Field(a, far)
+def ground(a):
+    f = R.Field(a)
     n, m, big = f.noise("warp", 60, 1.6), f.noise("lump", 24), f.noise("big", 95)
     phase = (f.yy / R.PH * 6 + n * 0.55 + m * 0.03 + f.xx / R.PW * 2) % 1
     up = np.where(phase < 0.72, phase / 0.72, (1 - phase) / 0.28)  # a long side to the wind and a short one in its lee
     high = 24 * np.clip(0.8 + big * 0.45, 0.1, 1.5)
-    if not far:
-        high = high * np.clip((f.out - 26) / 90, 0, 1)
+    high = high * np.clip((f.out - 26) / 90, 0, 1)
     z = up * up * (3 - 2 * up) * high
     z = f.clear(z, 6)
     f.look(z)
@@ -79,18 +78,19 @@ def skull():
 def paint(a):
     a.keep = np.concatenate((BONE, FLOOR))
     rng, wild = a.rng, a.wild
-    pairs = [ground(a, far) for far in (True, False)]
-    lights = [f.light(0.56, 0.9, 40) for f, _ in pairs]
-    imgs = [R.lit(img, f.of(k), a.void) for (f, img), k in zip(pairs, lights)]
-    floor(a, pairs[1][0], imgs[1])
-    small = [shrub(wild, 7), shrub(wild, 9), R.boulder(wild, 4, STONE), R.boulder(wild, 6, STONE), shrub(wild, 6), urn(wild, 13)]
-    things = [(x, y, small[int(wild.integers(0, 6))]) for x, y in R.strewn(wild, 9, 8, 0.5) if wild.random() < 0.5]
-    near = R.border(a, lambda r: R.tussock(rng, r, THORN) if rng.random() < 0.6 else R.boulder(rng, r, STONE))
-    near += [(x, y + 8, R.boulder(rng, 9, STONE)) for x, y in R.corners(a)]
+    f, img = ground(a)
+    light = f.light(0.56, 0.9, 40)
+    img = R.lit(img, f.of(light), a.void)
+    floor(a, f, img)
+    small = [(shrub(wild, 7), 1.6), (shrub(wild, 9), 1.8), (R.boulder(wild, 4, STONE), 0), (R.boulder(wild, 6, STONE), 0), (shrub(wild, 6), 1.5), (urn(wild, 13), 0)]
+    things = [(x, y, *small[int(wild.integers(0, 6))]) for x, y in R.strewn(wild, 11, 9, 0.5) if wild.random() < 0.55]
+    near = R.border(a, lambda r: (R.tussock(rng, r, THORN), 1.0) if rng.random() < 0.6 else (R.boulder(rng, r, STONE), 0))
+    near += [(x, y + 8, R.boulder(rng, 9, STONE), 0) for x, y in R.corners(a)]
     at = lambda q: a.x0 + (a.x1 - a.x0) * q
-    near += [(at(0.2), a.y0 - 30, skull()), (at(0.86), a.y0 - 28, urn(rng, 17)), (at(0.44), a.y0 - 36, shrub(rng, 9)), (at(0.3), a.y1 + 40, shrub(rng, 8)), (at(0.77), a.y1 + 42, urn(rng, 13))]
-    R.put(a, [p[0] for p in pairs], imgs, lights, things, near)
-    a.far, a.img = imgs
+    near += [(at(0.2), a.y0 - 30, skull(), 0), (at(0.86), a.y0 - 28, urn(rng, 17), 0), (at(0.44), a.y0 - 36, shrub(rng, 9), 1.8), (at(0.3), a.y1 + 40, shrub(rng, 8), 1.7), (at(0.77), a.y1 + 42, urn(rng, 13), 0)]
+    near += [(a.x0 - 34, a.y0 + 90, shrub(rng, 8), 1.7), (a.x0 - 44, a.y1 - 70, shrub(rng, 9), 1.8), (a.x1 + 36, a.y0 + 140, shrub(rng, 8), 1.7)]
+    R.put(a, f, img, light, things, near)
+    a.img = img
 
 
 def floor(a, f, img):
