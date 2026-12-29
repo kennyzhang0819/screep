@@ -61,6 +61,14 @@ Past about 400 bodies drawing costs most: every body is some ten calls from scri
 
 For rounds, in the order of what they give (measured on the same board and machine):
 
-- **Dust as a mesh drawn by the engine**, or drawn from the library: particles are 7 ms of a frame, up to 1200 a side, each a dictionary.
+- **Dust moved and drawn by the library**, handed to the engine as one mesh: particles are 7 ms of a frame, up to 1200 a side, each a dictionary. Or by a shader that works out where each is from when and how it was thrown; then nothing is left of them but their birth. They lie between bodies and flyers in one canvas item, so the board has to be split in three first.
 - **Bodies, shadows and bars drawn from the library**: they are 15 ms.
-- `CAP` in `view/attacks.gd` at 500 instead of 1200: 2 ms, and thinner clouds.
+
+## In a browser
+
+Everything takes about 1.4 times as long as on the same machine without one, and copying from the library after a tick five times. Right after loading it is slower still, until the browser has compiled what is used most (docs/web.md).
+
+- **Most units only walk, stand or aim**: three in four go through `_draw_plain` in `view/squad_view.gd`, which does not ask for all that they are not doing. A new thing that changes how a unit is drawn has to be a condition in `_plain`, or those never show it.
+- **What a kind never has is asked once** and kept per kind (`_has_floor`, `_stirs` in `view/kits.gd`, `_own_colour` in `view/extras/late.gd`, `_may` in `finishers.gd`, `_way` in `view/flair.gd`). A new trait drawn there has to be named there.
+- **Fewer particles where a frame takes too long**: `Attacks.fit` goes by the work of the last frame, between `FEW` and `CAP`.
+- A change that should only be faster is held against pictures: `tools/rounds_perf.gd -- view rust shot=a.png` gives the same bytes for the same drawing.

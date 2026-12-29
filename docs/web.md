@@ -36,7 +36,8 @@ They work on a desktop as well: `godot --path . -- perf=12`.
 - The files are in a folder named after what is in them, so a browser never mixes two builds.
 - Saves are in the browser, for each address (`user://` is kept in IndexedDB). Branches share them with the game. Safari may delete them if the page is not opened for a week, but not those of a page on the home screen.
 - No texture may be wider than 8192 pixels. Longer strips of frames are folded into rows (`_folded` in `view/rich.gd`).
+- The big files are packed with gzip by the script and unpacked by the page, since GitHub Pages does not pack them all. With `pip install pyoxipng` the pictures are 4 MB smaller, pixel for pixel the same.
 
 ## The same fights?
 
-In the browser the scripts and the library agree to the last bit. Against Linux about half of the fights come apart somewhere, and now and then another side wins: sines and angles come from the system, and they are not rounded alike everywhere (docs/rust.md). Until a server compares fights this does not matter.
+In the browser the scripts and the library agree to the last bit. Against Linux they are not the same: of 24 fights of shipped towns (`?prints=24`) twelve end alike and twelve do not, one of them with another winner and one still undecided after 3000 ticks. Scripts and library went the same way in the browser in the four of those that were looked at, so it is not the port: sines and angles come from the system, and they are not rounded alike everywhere (docs/rust.md). Until a server compares fights this does not matter; before one does, both have to use sines of our own.
