@@ -96,5 +96,5 @@ func _draw_blade() -> void:
 	for b: Array in BLADE:
 		var wide: float = b[0]
 		var from := x if way > 0.0 else x - wide
-		Ui.slab(_blade, Rect2(from - slant / 2.0, s.position.y - 4.0, wide + slant, s.size.y + 8.0), b[1], 0.0, Ui.LEAN)
+		Ui.slab(_blade, Rect2(from - slant / 2.0 - 1.0, s.position.y - 4.0, wide + slant + 2.0, s.size.y + 8.0), b[1], 0.0, Ui.LEAN)
 		x += way * wide

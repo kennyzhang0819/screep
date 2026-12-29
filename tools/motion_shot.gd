@@ -47,9 +47,6 @@ func _initialize() -> void:
 	seed(4)
 	app = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
-	for k: String in opts:
-		if Settings.ALL.has(k):
-			Settings._values[k] = type_convert(opts[k], typeof(Settings.ALL[k].default))
 	var top := CanvasLayer.new()
 	top.layer = 20
 	root.add_child(top)
@@ -60,6 +57,9 @@ func _initialize() -> void:
 		_pointer.draw_polyline(p + PackedVector2Array([Vector2.ZERO]), Color.BLACK, 1.5))
 	for i in 3:
 		await process_frame
+	for k: String in opts:
+		if Settings.ALL.has(k):
+			Settings._values[k] = type_convert(opts[k], typeof(Settings.ALL[k].default))
 	await call("_" + args[1])
 	print("%d frames in %s" % [_kept, out])
 	quit()

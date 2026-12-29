@@ -14,6 +14,7 @@ const KNOB := Vector2(18, 24) # of a slider
 
 var open := false
 var tab := "Video"
+var dark := 0.62 # how much what is behind is dimmed
 var _held := "" # the setting whose knob is held
 var _way := 1.0 # the arrow pressed last
 var _grip: Array = [] # and where the pointer moves it, over all else on the page
@@ -55,7 +56,7 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 			return
 		hits = [] # on its way out nothing on it can be pressed
 	hits.append([screen, "modal"])
-	var box := Ui.drawer(ci, screen, WIDE, k)
+	var box := Ui.drawer(ci, screen, WIDE, k, dark)
 	var x := box.position.x + 28
 	var w := WIDE - 56
 	Ui.text(ci, Vector2(x + Ui.LEAN * screen.size.y * 0.42, box.position.y + 46), "Settings", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)

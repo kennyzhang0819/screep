@@ -597,8 +597,8 @@ static func dim(ci: CanvasItem, screen: Rect2, k: float) -> void:
 
 ## A drawer that stands out of the right side of the screen, `k` (0 to 1) of the way in, over what is behind it. All of it is
 ## drawn moved until pop(). Returns where its contents go once it is there.
-static func drawer(ci: CanvasItem, screen: Rect2, wide: float, k: float) -> Rect2:
-	dim(ci, screen, 0.62 * clampf(k, 0.0, 1.0))
+static func drawer(ci: CanvasItem, screen: Rect2, wide: float, k: float, dark := 0.62) -> Rect2:
+	dim(ci, screen, dark * clampf(k, 0.0, 1.0))
 	var slant := screen.size.y * LEAN
 	shift(ci, Vector2((1.0 - k) * (wide + slant + 40.0) * Motion.amount(), 0))
 	veil *= 1.0 if Motion.full() else k

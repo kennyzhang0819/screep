@@ -22,6 +22,9 @@ func _initialize() -> void:
 			opts[a.get_slice("=", 0)] = a.get_slice("=", 1)
 		else:
 			args.append(a)
+	for k: String in opts:
+		if View.Settings.ALL.has(k):
+			View.Settings._values[k] = type_convert(opts[k], typeof(View.Settings.ALL[k].default))
 	Rich.enable(true)
 	Towns.path = "user://rounds_shot_towns.json"
 	root.mode = Window.MODE_WINDOWED
@@ -100,9 +103,6 @@ func _initialize() -> void:
 	elif opts.has("pick"):
 		v.watched = v.m.bugs.filter(func(b: Dictionary) -> bool: return b.body.has("rank"))[0].id
 	v.paused = true
-	for k: String in opts:
-		if View.Settings.ALL.has(k):
-			View.Settings._values[k] = type_convert(opts[k], typeof(View.Settings.ALL[k].default))
 	if opts.has("zoom"):
 		v.zoom = clampf(float(opts.zoom), v._zoom_out(), v.ZOOM_MAX) if opts.zoom != "out" else v._zoom_out()
 		v.look_at_tile(Vector2(v.m.size) / 2.0)
