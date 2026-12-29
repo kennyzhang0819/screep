@@ -2797,8 +2797,13 @@ func says(kind: String) -> String:
 	return Words.desc(kind)
 
 
-## What stands before the numbers of a unit, as [name, value].
-func unit_facts(_u: Dictionary) -> Array:
+## How many like it there are, beside its name; 0 for nothing.
+func many(_u: Dictionary) -> int:
+	return 0
+
+
+## What besides allies gives a unit more of these stats, by name.
+func givers(_u: Dictionary, _keys: Array) -> Array:
 	return []
 
 

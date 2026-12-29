@@ -23,7 +23,7 @@ var shop: Array = [] # {kind, price, frozen} by slot, {} once bought
 var gifts: Array = [] # the same, on offer for a round, whatever is rerolled, or for as long as they are frozen
 var houses := {} # plot -> {kind, makes, level, parts, paid, grown}: what stands there, how far it is to its next level (R.copies), and the steps it has grown (R.GROW)
 var rolled := 0 # rerolls, this round
-var copied := false # the last one bought, for less, this round
+var copied := false # whether the last one bought was bought again this round (`repeats`)
 var last := "" # the kind bought last
 var run := 0 # what tells this run from others
 var met: Array = [] # ids of the towns fought
@@ -83,8 +83,9 @@ func _on_offer(kind: String, price := R.PRICE) -> Dictionary:
 
 
 func _repeat() -> void:
-	if who.has("repeats") and last != "" and not frozen(shop.size() - 1):
-		shop[-1] = _on_offer(last, R.PRICE if copied else mini(who.repeats, R.PRICE))
+	if who.has("repeats") and last != "" and not copied and not frozen(shop.size() - 1):
+		shop[-1] = _on_offer(last, who.repeats)
+		shop[-1]["echo"] = true
 
 
 func frozen(i: int) -> bool:
@@ -169,7 +170,7 @@ func buy(i: int, plot: int) -> bool:
 	if R.HOUSES[s.kind].get("scout", false):
 		scouts += 1
 		_grow(R.TIER_SCOUT)
-	copied = copied or i == shop.size() - 1 and s.price < R.PRICE
+	copied = copied or s.get("echo", false)
 	_repeat()
 	if houses.has(plot):
 		_fuse(plot, 1, s.price, s.get("grown", 0))
@@ -227,10 +228,11 @@ func _fuse(plot: int, copies: int, paid: int, grown := 0, had := 1) -> void:
 	h.level = now[0]
 	h.parts = now[1]
 	h.paid += paid
-	if who.has("rewards") and h.level > most:
-		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == mini(R.tier_of(who, h.kind) + who.rewards, R.TIERS))
-		gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
-	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level})
+	if h.level > most:
+		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == mini(R.tier_of(who, h.kind) + R.GIFT, tier))
+		for i in who.get("rewards", 1):
+			gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
+	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level, "gifts": gifts.slice(-who.get("rewards", 1)) if h.level > most else []})
 
 
 ## Puts the house on plot `from` on another. It merges with one of its kind there, and what is more than the highest level takes
@@ -307,7 +309,7 @@ func settle(result: int, against: Dictionary) -> void:
 	var rate := func(h: Dictionary) -> int: return R.tier_of(owner, h.kind) * 100000 + R.copies(who, int(h.level), int(h.get("parts", 1))) * 100 - int(h.plot)
 	loot.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rate.call(a) > rate.call(b))
 	for one: Dictionary in loot.slice(0, who.get("steals", 0)):
-		gifts.append(_on_offer(one.kind, who.get("fee", 0)))
+		gifts.append(_on_offer(one.kind, 0))
 		if int(one.get("grown", 0)) > 0:
 			gifts[-1]["grown"] = int(one.grown) # a plant stays as it was taken: with him it grows no further
 	if not over():

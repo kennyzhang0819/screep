@@ -57,7 +57,6 @@ var looked := {} # what was clicked while building, when it is no unit: {kind, l
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
 var carry := {} # {slot} or {plot}, `from` and `double`: a house in the hand
 var _rose := {} # plot -> [when something was last merged into the house there, whether that made a level]
-var _grew := {} # plot -> [when it last grew, by how many steps]
 var _phased := ["", 0.0] # the phase, and when it began
 var _from := [] # where the camera is seen to come from: [zoom, pan, when]. What is clicked goes by where it comes to rest
 var _hops := {} # plot -> [when the units there were last nudged, how hard]
@@ -131,11 +130,13 @@ func rebuild(moved := {}) -> void:
 func _tell_of_run() -> void:
 	for e: Dictionary in run.events:
 		if e.type == "grow":
-			_grew[e.plot] = [_time + 0.25 + 0.05 * _grew.size(), 2 if e.tended else 1]
+			_hops[e.plot] = [Motion.now + 0.25 + 0.05 * _hops.size(), 6.0]
 			continue
 		var at := _plot(e.plot)
 		if e.type != "place":
 			_rose[e.plot] = [_time, e.type == "merge"]
+		for g: Dictionary in e.get("gifts", []):
+			hud.fly(g, e.plot, 0.12 * e.gifts.find(g))
 		for i in maxi(1, e.level - 1) if e.type == "merge" else 1:
 			fx.ring(at, _livery() if e.type == "place" else AMBER, 6.0, TILE * (2.4 + i if e.type == "merge" else 1.6), 0.45 + 0.15 * i, 4.0)
 	run.events.clear()
@@ -154,7 +155,6 @@ func restart(game_seed := 0) -> void:
 	looked = {}
 	_told.clear()
 	super(game_seed if game_seed != 0 else 1)
-	_grew.clear()
 	_rose.clear()
 	if phase == "build":
 		_tell_of_run()
@@ -165,7 +165,7 @@ func restart(game_seed := 0) -> void:
 ## walk round, so they may lie under the clock, and nobody is drawn smaller for them.
 func _look() -> void:
 	var view := _open_view()
-	var town := Vector2(R.EDGE + R.COLS * R.PLOT, R.ROWS * R.PLOT)
+	var town := Vector2(R.COLS, R.ROWS) * R.PLOT
 	var shown := town + Vector2(6.0, 3.6) if phase == "build" else Vector2(m.size.x - 4.0, town.y + 6.0) # tiles, at least
 	var fit := minf(view.size.x / (shown.x * TILE), view.size.y / (shown.y * TILE))
 	zoom = fit
@@ -173,7 +173,7 @@ func _look() -> void:
 		if l <= fit and l > fit * 0.8:
 			zoom = l
 	_zoom_to = zoom
-	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
+	look_at_tile(Vector2(R.EDGE + town.x / 2.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
 
 
 func _open_view() -> Rect2:
@@ -239,7 +239,7 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	var now := Engine.get_process_frames()
 	var got: Array = _told.get(u.id, [])
 	if got.is_empty() or now - got[0] >= LOOKED:
-		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not c.name in ["Blood Scent", "Grown"] and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return c.name != "Blood Scent" and not (c.name == "Guarded" and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
 		_told[u.id] = got
 	var names: Array = got[1]
 	if names.is_empty():
@@ -399,13 +399,21 @@ func scented(u: Dictionary) -> float:
 	return sim.scented() if sim.keen(u) else 0.0
 
 
-## How many of them the house sends, those of another level not among them, and how far they have grown, before the other numbers.
-func unit_facts(u: Dictionary) -> Array:
-	if phase != "build" or not u.has("plot"):
-		return []
-	var out := [["Count", str(m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot and x.rank == u.rank).size())]]
-	if u.has("grown"):
-		out.append(["Grown", "%d/%d" % [u.grown, R.ripe()]])
+## How many of them the house sends, those of another level not among them.
+func many(u: Dictionary) -> int:
+	return 0 if phase != "build" or not u.has("plot") else m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot and x.rank == u.rank).size()
+
+
+## The commander's rule, the pack's, and the rounds a house was kept.
+func givers(u: Dictionary, keys: Array) -> Array:
+	var out: Array = []
+	if ("dmg" in keys or "hp" in keys) and u.get("grown", 0) > 0:
+		out.append("Growth")
+	if "rate" in keys and scented(u) > 0.0:
+		out.append(R.PACKS[sim.who.pack].trait)
+	var at := int(u.get("plot", -1))
+	if at >= 0 and (sim.who.has("line") and "dmg" in keys and sim.lines_at(at) > 0 or sim.who.has("digs") and ("dmg" in keys or "hp" in keys) and at < R.ROWS):
+		out.append(sim.who.trait)
 	return out
 
 
@@ -993,8 +1001,6 @@ func _unit_drawn(u: Dictionary) -> Vector2:
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
 	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, screen.size / zoom))
-	if phase == "build":
-		_draw_growth()
 	var hand := in_hand()
 	if hand.get("kind", "") != "" and not carry.has("plot"):
 		_draw_hand(hand)
@@ -1006,23 +1012,6 @@ func _draw_hand(hand: Dictionary) -> void:
 	var over := plot_under(_mouse)
 	var at := _plot(over) if fits(over) else board_at(_mouse) * TILE
 	_draw_portrait(hand.kind, int(hand.level), Rect2(at - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8))
-
-
-## The flower of every plant that grows, low on its plot, and a drop by those a Root Smith tends.
-func _draw_growth() -> void:
-	var care: Array = run.tended()
-	for i: int in run.houses:
-		var h: Dictionary = run.houses[i]
-		var grown: int = h.get("grown", 0)
-		if not R.grows(run.who, h.kind) and grown == 0:
-			continue
-		var r := _plot_box(i)
-		var last: Array = _grew.get(i, [-INF, 1])
-		var since: float = _time - last[0]
-		if since < 0.0: # its turn is still to come
-			Grows.flower(self, r.position + Vector2(12 * T, r.size.y - 15 * T), grown - last[1])
-			continue
-		Grows.plot(self, r.position + Vector2(12 * T, r.size.y - 15 * T), grown, since, last[1], i in care, _time)
 
 
 func _draw_ui() -> void:

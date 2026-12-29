@@ -15,9 +15,10 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 - `view/motion.gd`: a spring for every key, solved exactly for the time that passed, so it is the same at any frame rate. `to(key, target, feel)`, `kick`, `put`, `speed`; `since(key, state)` and `lasting(key)` for how long ago something changed or came up; `pop`, `out`, `grow`, `hop` as easings. Each screen calls `Motion.frame(delta)`.
 - `view/ui.gd`: `slab` is the one flat shape (a `StyleBoxFlat`: round corners, a rim, a lean). What can be pressed leans by `LEAN`; panels and slots do not. `button` and `press` move by themselves, `card` is a card to pick, `bands` the slanted bands that drift through what is loud, `drawer` what comes in from the right. `push`, `shift`, `swell`, `fade` move what is drawn until `pop`.
 - `view/swap.gd`: the old screen slides off with a blade of three bands at the seam, to the left when one goes on and to the right when one goes back. After a fight a picture of the screen does, for the land is another one.
+- `view/rounds_hud.gd`: `fly` sends a free unit from the plot that earned it to its slot in the shop, with a trail of gold; it can be taken before it lands.
 - `view/rounds_view.gd`: `_seen` moves the land for the eye only (the canvas transform), `_drop` and `_hopping` the units of a house.
 
-`tools/motion_shot.gd` films the title, the pages, the shop, the menu and a fight frame by frame. `tests/motion_check.gd` holds the springs at 30 and 144 frames a second, that hit areas do not move, that clicks count during a swap, and that no text is cut off or lies over another in any font.
+`tools/motion_shot.gd` films the title, the pages, the shop, a merge, the menu and a fight frame by frame. `tests/motion_check.gd` holds the springs at 30 and 144 frames a second, that hit areas do not move, that clicks count during a swap, and that no text is cut off or lies over another in any font.
 
 ## Fonts
 

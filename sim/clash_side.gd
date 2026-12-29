@@ -79,7 +79,7 @@ func _twice(kind: String) -> bool:
 ## Whom house `h` would send if there were no limit: [level, how many].
 func _wants(h: Dictionary) -> Array:
 	var times := 2 if _twice(h.makes) else 1
-	return R.sends(h.makes, int(h.level), int(h.get("parts", 1))).map(func(g: Array) -> Array: return [g[0], g[1] * times])
+	return R.sends(h.makes, int(h.level), int(h.get("parts", 1)), R.merge(who)).map(func(g: Array) -> Array: return [g[0], g[1] * times])
 
 
 ## The `n` units of a level house `i` sends, side by side, with `before` of its others in the middle and `all` of them on the plot.
@@ -130,6 +130,14 @@ func join(u: Dictionary) -> void:
 	u.gone = true
 	began += 1
 	whole += u.hp
+
+
+## How many full lines the house on a plot of ours is in.
+func lines_at(plot: int) -> int:
+	var plots := {}
+	for h: Dictionary in town.houses:
+		plots[int(h.plot)] = h
+	return R.lines(plots, plot)
 
 
 ## Puts those it comes with (`crew`) into a bus. They are as strong for their kind as the bus is for its own.
@@ -656,9 +664,9 @@ static func _shoots(t: Dictionary, low: bool) -> bool:
 	return (s.has("dmg") or s.has("dps")) and (low or s.get("hits", "") != "ground")
 
 
-## By what a house cost and how many it sends. Whoever comes from none is worth BIT of one.
+## By what a house cost, how many it sends and its level. Whoever comes from none is worth BIT of one.
 func stake(x: Dictionary) -> float:
-	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * R.dear(x.kind, x.rank) * x.get("bulk", 1.0)
+	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * R.level_mult(x.rank) * x.get("bulk", 1.0)
 	return part * 0.5 if x.has("expires") and not x.has("sham") else part
 
 

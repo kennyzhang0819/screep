@@ -178,10 +178,10 @@ func _by_scripts(a: Dictionary, b: Dictionary) -> int:
 
 ## What Rounds.fair turns down is turned down, and nothing else.
 func check_fair() -> void:
-	var bent := [["plot", -1], ["plot", 16], ["plot", 12], ["plot", 2.7], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["pack", "beasts"], ["pack", "humans"], ["pack", ""], ["pack", "nobody"], ["pack", 5], ["", 0]]
+	var bent := [["plot", -1], ["plot", 12], ["plot", 11], ["plot", 2.7], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["pack", "beasts"], ["pack", "humans"], ["pack", ""], ["pack", "nobody"], ["pack", 5], ["", 0]]
 	for b: Array in bent:
 		var t := town([])
-		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 12, "kind": "bat", "makes": "bat", "level": 1}]
+		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 11, "kind": "bat", "makes": "bat", "level": 1}]
 		var at: Dictionary = t.houses[0] if b[0] in ["plot", "level", "kind", "makes"] else t
 		if b[1] == null:
 			at.erase(b[0])
@@ -347,7 +347,7 @@ func check_view() -> void:
 	var gone: Array = [] # what a fight stands on, which nobody may keep
 	for round in 5:
 		for k: String in ["guard", "nurse", ["bat", "howitzer"][round % 2]]:
-			var free: Array = v.run.free_plots()
+			var free: Array = v.run.free_plots() if not v.run.free_plots().is_empty() else range(R.plots(v.run.who))
 			v.run.houses[free[rng.randi() % free.size()]] = {"kind": k, "makes": k, "level": 1 + round % 2, "parts": 1 + round % 3 * (round % 2), "paid": 3}
 		v.run.endless = round > 2
 		v.rebuild()

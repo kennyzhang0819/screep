@@ -9,6 +9,7 @@ pub struct Offer {
     pub house: usize, // in Data::pool
     pub price: i64,
     pub grown: i64, // of a plant that was stolen
+    pub echo: bool, // the last one bought, once more
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -106,7 +107,7 @@ impl<'a> Run<'a> {
 
     fn draw(&mut self, fits: impl Fn(i64) -> bool, price: i64) -> Offer {
         let pool: Vec<usize> = self.who.pack.houses.iter().filter(|h| fits(h.1)).map(|h| h.0).collect();
-        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price, grown: 0 }
+        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price, grown: 0, echo: false }
     }
 
     fn stock(&mut self) {
@@ -119,8 +120,8 @@ impl<'a> Run<'a> {
     }
 
     fn repeat(&mut self) {
-        if let (Some(price), Some(house)) = (self.who.repeats, self.last) {
-            *self.shop.last_mut().unwrap() = Some(Offer { house, price: if self.copied { self.d.shop.price } else { price.min(self.d.shop.price) }, grown: 0 });
+        if let (Some(price), Some(house), false) = (self.who.repeats, self.last, self.copied) {
+            *self.shop.last_mut().unwrap() = Some(Offer { house, price, grown: 0, echo: true });
         }
     }
 
@@ -235,7 +236,7 @@ impl<'a> Run<'a> {
             self.scouts += 1;
             self.grow(self.d.shop.scout);
         }
-        self.copied |= i + 1 == self.shop.len() && s.price < self.d.shop.price;
+        self.copied |= s.echo;
         self.repeat();
         if self.at(plot).is_some() {
             self.fuse(plot, 1, s.price, s.grown, 1);
@@ -272,10 +273,12 @@ impl<'a> Run<'a> {
         h.grown = h.grown.max(grown);
         (h.level, h.parts) = now;
         h.paid += paid;
-        if let Some(above) = self.who.rewards.filter(|_| h.level > most) {
-            let tier = (self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]) + above).min(self.d.shop.tiers);
-            let gift = self.draw(|t| t == tier, 0);
-            self.gifts.push(gift);
+        if h.level > most {
+            let tier = (self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]) + self.d.rules.GIFT as i64).min(self.tier);
+            for _ in 0..self.who.rewards {
+                let gift = self.draw(|t| t == tier, 0);
+                self.gifts.push(gift);
+            }
         }
     }
 
@@ -356,7 +359,7 @@ impl<'a> Run<'a> {
             let mut loot: Vec<(i64, usize, i64)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
             loot.sort_by_key(|x| x.0);
             for (_, house, grown) in loot.into_iter().take(self.who.steals as usize) {
-                self.gifts.push(Offer { house, price: self.who.fee, grown });
+                self.gifts.push(Offer { house, price: 0, grown, echo: false });
             }
         }
         self.round += 1;

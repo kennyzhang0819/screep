@@ -8,7 +8,7 @@ const Rounds := preload("res://sim/rounds.gd")
 const Side := preload("res://sim/clash_side.gd")
 
 const GROWN := 14 # rounds a scripted player gets better for
-const PACE := 7.7 # copper of a round that ends up in its town, as it is until then
+const PACE := 10.0 # what a round adds to its town in copper, free units too, as it is until then
 
 var rng := RandomNumberGenerator.new()
 var _scouts := 0 # it wants while the tiers rise

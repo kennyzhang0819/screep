@@ -6,13 +6,12 @@ extends "res://view/mission_hud.gd"
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
 const PackArt := preload("res://view/pack_art.gd")
-const Grows := preload("res://view/extras/grows.gd")
 
 const HEAD_H := 58.0 # the round and the score, over the land
 const SHOP_W := 224.0
 const FIGHT_H := 122.0 # the top of a fight, with the speed under the clock
 const FOOT_H := MID_H + 8.0
-const CARD_W := 760.0 # at most
+const CARD_W := 816.0 # at most
 const ASIDE := 256.0 # of it for the words
 const SLOT_GAP := 6.0
 const BUST_W := 68.0 # a commander's picture
@@ -24,16 +23,19 @@ const UNDER := 152.0 # what is under the slots: the tier, reroll and Ready
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
 const SINKS := 0.18 # and takes to sink
+const FLIGHT := 0.55 # seconds a free unit takes to the shop
 const SAID := {1: ["Won", "f2bf45"], 0: ["Draw", "b8afa4"], -1: ["Lost", "dc4a4a"]}
 
 
 var _offered: Array = [] # by slot: [what is on offer there, when that came in]
+var _flights: Array = [] # free units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
 var _looked: Array = [] # what looked_at() told last
 var _boxed_at := -INF # when the box at the bottom was last up
 
 
 func open() -> void:
 	orders.v = v
+	_flights.clear()
 	_banners.clear()
 	_rises.clear()
 	_refused.t = INF
@@ -167,6 +169,7 @@ func _draw_build() -> void:
 		Ui.text(ui, shop.get_center() + Vector2(0, 20), "+%d%s" % [run.worth(v.carry.plot), Ui.COPPER], 2.0, DAY if on else Ui.MUTED)
 		Ui.pop(ui)
 	Ui.pop(ui)
+	_draw_flights()
 	_draw_looked()
 
 
@@ -321,13 +324,63 @@ func takes(i: int) -> bool:
 	return v.run.bar_buy(i) in ["", "full"]
 
 
+## Sends a free unit, `what` its slot holds, from the plot that earned it to the shop.
+func fly(what: Dictionary, plot: int, later := 0.0) -> void:
+	if Motion.full():
+		_flights.append([what, plot, Motion.now + 0.1 + later])
+
+
+## When what a slot holds comes in from its flight, below 0 if it is on none.
+func _lands(s: Dictionary) -> float:
+	for f: Array in _flights:
+		if is_same(f[0], s):
+			return f[2] + FLIGHT
+	return -1.0
+
+
+func _draw_flights() -> void:
+	var n: int = v.run.shop.size() + v.run.gifts.size()
+	for f: Array in _flights.duplicate():
+		var to := -1
+		for i in n:
+			if is_same(v.run.slot(i), f[0]):
+				to = i
+		var t: float = (Motion.now - f[2]) / FLIGHT
+		if to < 0 or t >= 1.0:
+			_flights.erase(f)
+			if to >= 0:
+				Motion.kick(["slot", to].hash() * 4, 16.0)
+			continue
+		if t <= 0.0:
+			continue
+		var from: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(f[1])))
+		var end := slot_rect(to, n)
+		end = Rect2(end.position + Vector2(5, 5), Vector2(end.size.y - 10, end.size.y - 10))
+		var way := func(k: float) -> Vector2:
+			k = smoothstep(0.0, 1.0, k)
+			return from.lerp(end.get_center(), k) - Vector2(0, 150.0 * sin(PI * k))
+		for i in 9:
+			var k := t - 0.028 * (i + 1)
+			if k > 0.0:
+				var s := Ui.P * roundf(5.0 - i * 0.45)
+				v.ui.draw_rect(Ui.snapped_rect(Rect2(way.call(k) - Vector2.ONE * s / 2.0, Vector2.ONE * s)), Color(DAY if i % 2 else Ui.TEXT, 1.0 - i / 9.0))
+		var size := end.size * lerpf(0.55, 1.0, t)
+		var r := Rect2(way.call(t) - size / 2.0, size)
+		Ui.slab(v.ui, r, v.TIERS[R.tier_of(v.run.who, f[0].kind)].darkened(0.55), 6.0, 0.0, DAY)
+		face(v.ui, f[0].kind, r.grow(-Ui.P))
+
+
 ## A unit on offer in the colour of its tier, what it costs, and how far the one of its kind is that it merges with.
 func _draw_slot(r: Rect2, i: int) -> void:
 	var run = v.run
 	var s: Dictionary = run.slot(i)
+	var lands := _lands(s)
 	if _offered[i] == null or not is_same(_offered[i][0], s):
-		_offered[i] = [s, Motion.now + 0.035 * i]
-	Ui.slab(v.ui, r, Ui.CARD.darkened(0.2), 8.0)
+		_offered[i] = [s, Motion.now + 0.035 * i if lands < 0.0 else lands]
+	Ui.slab(v.ui, r, Ui.CARD.darkened(0.2), 8.0, 0.0, DAY if lands > Motion.now else Color.TRANSPARENT)
+	if lands > Motion.now: # it can be bought already, as nothing waits for motion
+		v._hits.append([r, "slot:%d" % i])
+		return
 	if s.is_empty() or v.dragging() and v.carry.get("slot", -1) == i:
 		return
 	var can: bool = takes(i)
@@ -349,10 +402,6 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	Ui.swell(v.ui, Vector2(pic.get_center().x, pic.end.y - 6.0), Vector2(1.0 - q, 1.0 + q))
 	face(v.ui, s.kind, pic.grow(-Ui.P), Color.WHITE if can else Color(1, 1, 1, 0.45))
 	Ui.pop(v.ui)
-	if R.grows(run.who, s.kind) or s.get("grown", 0) > 0:
-		var bloom: Texture2D = Grows.picture(s.get("grown", 0), false)
-		var size := bloom.get_size() * Ui.P
-		v.ui.draw_texture_rect(bloom, Ui.snapped_rect(Rect2(pic.end - size + Vector2(Ui.P, Ui.P), size)), false)
 	var from := Vector2(pic.end.x + 10, r.position.y)
 	var name: String = D.UNITS[s.kind].name
 	var lines: Array = [name] if Ui.text_w(name) < r.end.x - from.x - 4 else Array(name.split(" "))

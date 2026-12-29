@@ -61,6 +61,14 @@ It plays some 24,000 fights, about 13 minutes on three cores that others use too
 - **Builds and their answers** are named by hand in `tools/lab/builds.json`.
 - **Checked:** a town against itself wins 51% of 198 fights on the left, and with the sides changed over the same town wins 107 of 120. Two looks with other players and other fights gave the packs within 2 points of each other and the commanders within 7. A Longneck with half as much health and damage again went from x1.25 to x1.37 and a Bomber with 0.6 of both from x1.11 to x0.93; played side by side in the very same fights the change was worth +0.37 and -0.30, so the look sees such a change, but too small and hardly beyond its margin. **So a unit is judged by more than one look,** and a change to one by the same fights before and after.
 
+## Towns
+
+```
+python3 tools/lab/towns.py --effort 0.35 --seed 7 [--change change.json] [--ideas build/lab/towns/NAME.belief.json]
+```
+
+A minute on what the build phase makes of players, with players of its own as `balance` has: how full, how merged and how big their towns are from round to round, of which tiers the winning ones are, and **the duel**: the same plan out of the same shop, once keen on merging and once avoiding it. Commanders and packs come along with it, to about 10 points at that effort, and a change may add commanders to be tried beside the others.
+
 ## What-if
 
 A change is a file. Units are changed by kind, houses by the kind they send, packs, commanders and the rest by the names in the game's files; dictionaries merge, `null` takes a key out, `"*1.2"` multiplies what is there. A list of `abilities` is changed by their names: `{"units": {"sporecap": {"abilities": {"leash": {"time": 6}}}}}`. Constants are those of `sim/rounds_defs.gd`, or `file.NAME`; a string is GDScript as it stands.
@@ -152,6 +160,7 @@ An hour on three slow cores plays 9,000 fights. Then most units are known to 15%
 | `model.py`, `stats.py` | strengths and the arithmetic |
 | `analysis.py`, `report.py`, `versus.py` | what it all says, on paper, and against another version |
 | `balance.py`, `builds.json` | the look at packs, commanders and pairs, with players of its own |
+| `towns.py` | what towns look like, and whether merging pays |
 | `check.py` | the lab's tests of itself |
 | `worker.gd`, `fight.gd`, `player.gd` | the part that runs in the game |
 | `tests/lab_check.gd` | whether all this still fits the game: under a minute |

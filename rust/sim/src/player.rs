@@ -16,6 +16,7 @@ struct Plan {
     bar: f64,
     wait: f64,
     pair: f64,
+    swap: f64,
     kin: f64,
     saves: i64,
     order: f64,
@@ -51,6 +52,7 @@ impl Plan {
             bar: num("bar")?,
             wait: v["wait"].as_f64().map_or_else(|| num("bar"), Ok)?,
             pair: num("pair")?,
+            swap: v["swap"].as_f64().unwrap_or(0.0),
             kin: num("kin")?,
             saves: num("saves")? as i64,
             order: num("order")?,
@@ -83,6 +85,12 @@ impl Plan {
         worst
     }
 
+    /// _held: what the house on a plot is worth to him.
+    fn held(&self, run: &Run, plot: usize) -> f64 {
+        let h = run.at(plot).unwrap();
+        self.worth[h.house] * run.copies(h) as f64 * (1.0 + run.d.grow.lush(h.grown)).powf(2.0)
+    }
+
     fn build(&self, run: &mut Run, spent: &mut Spent) {
         let mut rolled = 0;
         for _ in 0..STEPS {
@@ -90,8 +98,13 @@ impl Plan {
             let (mut best, mut most) = (None, 0.0);
             for i in 0..run.slots() {
                 let Some(s) = run.slot(i).filter(|s| s.price <= purse.max(0)) else { continue };
-                let w = self.wants(run, s.house) * if s.price > 0 { run.d.shop.price as f64 / s.price as f64 } else { 3.0 };
-                if w > most && run.no_room(i).is_some_and(|full| !full || self.worst(run, s.house).is_some()) {
+                let mut w = self.wants(run, s.house) * if s.price > 0 { run.d.shop.price as f64 / s.price as f64 } else { 3.0 };
+                let Some(full) = run.no_room(i) else { continue };
+                let goes = if full { self.worst(run, s.house) } else { None };
+                if let Some(plot) = goes {
+                    w -= self.swap * self.held(run, plot);
+                }
+                if w > most && (!full || goes.is_some()) {
                     most = w;
                     best = Some((i, s.house));
                 }

@@ -381,13 +381,12 @@ impl Kind {
 pub struct House {
     pub units: i64,
     pub might: f64,
-    pub many: bool,
     pub pack: String,
 }
 
 /// R.power: what the health and damage of one of a house are multiplied by. Whoever comes from none is as strong as ever.
 pub fn power(r: &Rules, house: Option<&House>, level: i64) -> f64 {
-    house.map_or(1.0, |h| h.might) * r.level_mult(house.is_some_and(|h| h.many), level)
+    house.map_or(1.0, |h| h.might) * r.level_mult(level)
 }
 
 /// Where a commander shops: the shared shop, or a pack.
@@ -417,11 +416,10 @@ pub struct Who {
     pub plots: usize,
     pub merge: i64, // copies that make one of level 2, and how many more one of the next
     pub steals: i64, // units, after a fight
-    pub fee: i64, // what each of them costs
     pub repeats: Option<i64>, // what the last one bought costs again, once a round
     pub free_rolls: i64, // a round
     pub income: i64, // more copper every round
-    pub rewards: Option<i64>, // how many tiers above the unit that levels up the free one is
+    pub rewards: i64, // free units for one that reaches a new level
     pub hoard: i64,
     pub line: Option<f64>, // for every full line
     pub digs: Option<f64>, // how much more health and damage they have there, for every round
@@ -1138,7 +1136,7 @@ fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>
         None => packs[""].clone()?,
         Some(p) => packs.get(p).ok_or_else(|| format!("pack {p}"))?.clone()?,
     };
-    let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, fee: d.num("fee", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, rewards: d.maybe("rewards")?.map(|n| n as i64), hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
+    let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, rewards: d.num("rewards", 1.0)? as i64, hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("after")?, b.must("hp")?));
         b.done(&[])?;
@@ -1338,7 +1336,7 @@ impl Data {
             });
             let mut h = Reader::new(dict(h, k)?, "house.");
             let scout = h.get("scout").is_some_and(|s| s.as_bool() != Some(false));
-            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, many: h.get("many").is_some_and(|s| s.as_bool() != Some(false)), pack };
+            let house = House { units: h.must("units")? as i64, might: h.num("might", 1.0)?, pack };
             // A house with something about it that is not known here is as good as none.
             match h.done(HOUSE_LOOKS) {
                 Ok(()) => houses.insert(k.clone(), Ok(house)),

@@ -61,7 +61,10 @@ static func run(t: Object) -> void:
 		var bad: Dictionary = t.a_town("mole", [])
 		bad["pack"] = odd
 		t.expect(not Rounds.fair(bad), "there is no pack %s" % [odd])
-	t.expect(Rounds.fair(town(t, "mole", "", [[1, "wolf"]])) and not Rounds.fair(town(t, "duplicator", "beasts", [[13, "wolf"]])), "and all else goes by the commander")
+	var two := town(t, "duplicator", "beasts", [[9, "wolf"]])
+	t.expect(Rounds.fair(town(t, "mole", "", [[1, "wolf"]])) and Rounds.fair(two), "a town goes by its pack")
+	two.houses[0].parts = 2
+	t.expect(not Rounds.fair(two) and Rounds.fair(two.merged({"who": "mole"}, true)), "and all else goes by the commander: two are a level 2 for the Duplicator")
 	# What a pack brings to a run.
 	var grown := func(who: String, pack: String) -> int:
 		var r: Rounds = t.a_run(who, 0, pack)
@@ -70,14 +73,15 @@ static func run(t: Object) -> void:
 		return r.houses[0].grown
 	t.expect(grown.call("marshal", "plants") == 1 and grown.call("night_agent", "plants") == 1 and grown.call("night_agent", "") == 0 and grown.call("copyvine", "beasts") == 0, "plants grow with whoever plays them, and with nobody else")
 	var given: Rounds = t.a_run("iron_sergeant", 500, "plants")
+	given.tier = 2
 	for i in 3:
 		t.get_one(given, "thornblade", 0)
-	t.expect(given.gifts.size() == 1 and R.PACKS.plants.pool.get(given.gifts[0].kind, 0) == 1 + given.who.rewards, "a free unit is out of his pack")
+	t.expect(given.gifts.size() == given.who.rewards and R.PACKS.plants.pool.get(given.gifts[0].kind, 0) == 1 + R.GIFT, "a free unit is out of his pack")
 	# Night Agent takes from any pack to any, the best by the pack they come from: the Snapper is in tier 1 of Beasts and in tier 2 of the shared shop.
 	for pack: String in R.PACKS:
 		var thief: Rounds = t.a_run("night_agent", 500, pack)
-		thief.settle(1, town(t, "marshal", "beasts", [[1, "wolf"], [2, "quillback"], [3, "snapper"]]))
-		t.expect(thief.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["wolf", "quillback"], "he is offered the first of those of one tier")
+		thief.settle(1, town(t, "marshal", "beasts", [[1, "wolf"], [2, "quillback"], [3, "snapper"], [4, "gazer"]]))
+		t.expect(thief.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["wolf", "quillback", "snapper"].slice(0, thief.who.steals) and thief.gifts.size() == 3, "he is offered the first of those of one tier")
 		t.expect(thief.buy(R.SHOP, 0) and Rounds.fair(thief.town()) and thief.town().pack == pack, "and with %s his town is fair with a wolf in it" % pack)
 	var met := {}
 	for i in 60:
@@ -88,13 +92,13 @@ static func run(t: Object) -> void:
 
 static func rules(t: Object) -> void:
 	# A pack that is named and is his own changes nothing.
-	var a: Dictionary = t.a_town("mole", [[1, "wolf"], [5, "rhino"], [12, "bear"]])
-	var b: Dictionary = t.a_town("marshal", [[1, "archer"], [12, "guard"]])
+	var a: Dictionary = t.a_town("mole", [[1, "wolf"], [2, "rhino"], [8, "bear"]])
+	var b: Dictionary = t.a_town("marshal", [[1, "archer"], [8, "guard"]])
 	t.expect(t.a_clash(a, b, 20.0).print_of() == t.a_clash(a.merged({"pack": "beasts"}), b.merged({"pack": "humans"}), 20.0).print_of(), "a town that names its commander's own pack fights as one that does not")
 	# Blood Scent, guns and the plants' finisher come with the pack, whoever plays it.
-	var wolves := [[12, "wolf"], [13, "wolf", 2]]
+	var wolves := [[8, "wolf"], [9, "wolf", 2]]
 	for who: String in ["marshal", "copyvine", "mole"]:
-		var c: Clash = t.a_clash(town(t, who, "beasts", wolves), town(t, "stoker", "humans", [[12, "flamer", 3], [13, "guard", 3]]), 0.0)
+		var c: Clash = t.a_clash(town(t, who, "beasts", wolves), town(t, "stoker", "humans", [[8, "flamer", 3], [9, "guard", 3]]), 0.0)
 		var s: Clash.ClashSide = c.sides[0]
 		t.expect(s.who.pack == "beasts" and s.units.all(func(u: Dictionary) -> bool: return s.keen(u)), "wolves have the scent with %s" % who)
 		while not c.over() and s.scent == 0:
@@ -102,7 +106,7 @@ static func rules(t: Object) -> void:
 		t.expect(s.scent > 0 and c.sides[1].scent == 0, "and it comes up as they die")
 	var guns := range(5).map(func(i: int) -> Array: return [i + 1, "welder", 3])
 	for pack: Array in [["mole", "humans"], ["marshal", ""]]:
-		var c: Clash = t.a_clash(town(t, pack[0], pack[1], guns + [[12, "guard", 3]]), town(t, "marshal", "", [[12, "guard", 3], [13, "guard", 3], [14, "guard", 3]]), 0.0)
+		var c: Clash = t.a_clash(town(t, pack[0], pack[1], guns + [[8, "guard", 3]]), town(t, "marshal", "", [[8, "guard", 3], [9, "guard", 3], [10, "guard", 3]]), 0.0)
 		var most := 0
 		for i in 12 * D.TICK_HZ:
 			c.step()
