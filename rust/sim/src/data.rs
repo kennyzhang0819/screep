@@ -1023,7 +1023,7 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         h.get("turns"); // read with `grow`, for whoever has one
         h.done(&["says", "desc"])?;
     }
-    d.done(&["name", "icon", "trait", "rule", "grow"])?;
+    d.done(&["name", "icon", "trait", "rule", "blurb", "grow"])?;
     Ok(out)
 }
 

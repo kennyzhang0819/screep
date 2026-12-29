@@ -120,7 +120,7 @@ static func rules(t: Object) -> void:
 			r.settle(0, {})
 			bot.build(r)
 			return r.town())
-		var one: Clash = t.a_clash(sides[0], sides[1], 4.0)
+		var one: Clash = t.a_clash(sides[0], sides[1], 2.0)
 		t.expect(one.sides[0].who.pack == all[i][1] and one.sides[0].began > 0, "%s fights with %s" % all[i])
 		if i % 6 == 0:
-			t.expect(one.print_of() == t.a_clash(JSON.parse_string(JSON.stringify(sides[0])), JSON.parse_string(JSON.stringify(sides[1])), 4.0).print_of(), "and the same way out of a file")
+			t.expect(one.print_of() == t.a_clash(JSON.parse_string(JSON.stringify(sides[0])), JSON.parse_string(JSON.stringify(sides[1])), 2.0).print_of(), "and the same way out of a file")

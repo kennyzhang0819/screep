@@ -118,16 +118,18 @@ func _chose(action: String) -> void:
 func show_mode(mode: String, way := 1.0) -> void:
 	var page: RoundsBrief = RoundsStart.new() if mode == "start" else RoundsBrief.new()
 	page.back.connect(show_title)
-	page.start.connect(play_rounds.bind(mode))
+	page.start.connect(func(who: String, pack: String) -> void: play_rounds(who, mode, pack))
 	_swap(page, "rounds_start" if mode == "start" else "rounds_brief", way)
 
 
-func play_rounds(commander: String, mode: String) -> void:
+## `pack` is the one he plays, nothing for that of his entry.
+func play_rounds(commander: String, mode: String, pack := "") -> void:
 	var view := RoundsView.new()
 	view.picked = commander
+	view.pack = pack
 	view.mode_of_run = mode
 	view.run_seed = randi() % 1000000000 + 1
 	view.leave.connect(show_mode.bind(mode, -1.0))
-	# In Start whoever plays again picks from a new offer.
-	view.again.connect(show_mode.bind(mode, -1.0) if mode == "start" else play_rounds.bind(commander, mode))
+	# In Start whoever plays again picks a pack, and from a new offer.
+	view.again.connect(show_mode.bind(mode, -1.0) if mode == "start" else play_rounds.bind(commander, mode, pack))
 	_swap(view, "rounds")

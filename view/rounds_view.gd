@@ -42,6 +42,7 @@ const BOX := Vector2(6, 7) # a box on it, its outline shared with the next one's
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
+var pack := "" # and the pack he plays, nothing for the one of his entry
 var mode_of_run := "freeplay" # or "start"
 var run_seed := 1
 var run: Rounds
@@ -74,7 +75,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	run = Rounds.new()
-	run.start(picked, run_seed)
+	run.start(picked, run_seed, pack)
 	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
 	_arrive()
@@ -523,7 +524,7 @@ func _next() -> void:
 	elif phase == "result":
 		phase = "end" if run.over() else "build"
 		if phase == "end":
-			Best.note(run.who.key, run.wins)
+			Best.note(Best.pair(run.who), run.wins)
 		if phase == "build":
 			_leave_picture()
 			restart()

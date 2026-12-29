@@ -8,10 +8,11 @@ const Rich := preload("res://view/rich.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Words := preload("res://view/words.gd")
 const Motion := preload("res://view/motion.gd")
+const PackArt := preload("res://view/pack_art.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
-signal start(commander: String)
+signal start(commander: String, pack: String) # nothing for the pack of his entry
 signal back
 
 const EDGE := 40.0 # from the edges of the screen
@@ -24,7 +25,7 @@ const UNDER := 188.0 # how high the part under the big one is: his name, what he
 const SAID := 20 # the size of those words
 const SIGN := 28.0 # from the sign of a pack to the words about it
 
-static var path := "user://last.cfg" # who was played last
+static var path := "user://last.cfg" # who was played last, and the pack last picked in Start
 
 var ids: Array = R.COMMANDERS.keys()
 var picked := ""
@@ -106,9 +107,17 @@ func tap(action: String) -> void:
 
 func _begin() -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(path)
 	cfg.set_value("last", "commander", picked)
+	if _chosen() != "":
+		cfg.set_value("last", "pack", _chosen())
 	cfg.save(path)
-	start.emit(picked)
+	start.emit(picked, _chosen())
+
+
+## The pack that was picked, or nothing where everybody plays his own.
+func _chosen() -> String:
+	return ""
 
 
 func _button(r: Rect2, label: String, action: String, main := false) -> void:
@@ -164,7 +173,7 @@ func _draw_face(r: Rect2, id: String) -> void:
 	Ui.slab(self, b, col.darkened(0.6 if on else 0.74).lerp(col, 0.18 * clampf(felt.x, 0.0, 1.0) + 0.5 * felt.z), 10.0, 0.0, col.lightened(0.35) if on else Color.TRANSPARENT, 3.0)
 	_bust(who.face, Vector2(r.get_center().x, r.end.y - Ui.P - up), _fit(r.size.x - 6.0), on or hot, r.grow(-Ui.P))
 	if hot and not on:
-		_tip = [r, who.name, "%s\n%s" % [Words.fill(who.rule, who), pack_says(who)]]
+		_tip = [r, who.name, "%s\n%s" % [Words.fill(who.rule, who), PackArt.says(who)]]
 
 
 ## The most HUD units to an art pixel at which a bust fits into `room`, whole screen pixels.
@@ -189,33 +198,15 @@ func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var wide := r.size.x - 24.0 - EDGE
 	Ui.shift(self, Ui.arriving(t, 2.0, 1.0, 90.0))
 	var y := _write(_lines(says(who), wide), at + Vector2(0, 36), Ui.TEXT)
-	_sign(who, Vector2(at.x, y + 8.0))
-	_write(_lines(pack_says(who), wide - SIGN), Vector2(at.x + SIGN, y + 8.0), col.lightened(0.45))
+	PackArt.sign(self, who, Vector2(at.x, y + 8.0))
+	_write(_lines(PackArt.says(who), wide - SIGN), Vector2(at.x + SIGN, y + 8.0), col.lightened(0.45))
 	Ui.pop(self)
-
-
-## The sign of his pack, its left end and its middle at `at`.
-func _sign(who: Dictionary, at: Vector2) -> void:
-	if not who.has("pack"):
-		return
-	var pic := Sprites.pixel(R.PACKS[who.pack].icon)
-	var s := Sprites.screen_scale(self)
-	var size := Vector2(pic.get_size()) * maxf(1.0, floorf(22.0 * s / pic.get_width())) / s
-	draw_texture_rect(pic, Rect2((Vector2(at.x, at.y - size.y / 2.0) * s).round() / s, size), false)
 
 
 ## What he does.
 func says(who: Dictionary) -> String:
 	Words.who = who
 	return Words.fill(who.rule, who) + (" %s: %s" % [D.UNITS[who.hero.kind].name, Words.about(who.hero.kind)] if who.has("hero") else "")
-
-
-## Which pack is his, and what is special about it.
-func pack_says(who: Dictionary) -> String:
-	if not who.has("pack"):
-		return ""
-	var pack: Dictionary = R.PACKS[who.pack]
-	return "%s: %s" % [pack.name, Words.fill(pack.rule, pack)]
 
 
 ## `text` in lines, in which seconds and copper stay with their number.

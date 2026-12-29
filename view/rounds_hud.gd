@@ -5,6 +5,7 @@ extends "res://view/mission_hud.gd"
 
 const R := preload("res://sim/rounds_defs.gd")
 const Rich := preload("res://view/rich.gd")
+const PackArt := preload("res://view/pack_art.gd")
 const Grows := preload("res://view/extras/grows.gd")
 
 const HEAD_H := 58.0 # the round and the score, over the land
@@ -92,7 +93,7 @@ func _menu_button() -> void:
 	v._hits.append([r, "menu"])
 
 
-## A commander's likeness in a frame of his colour.
+## A commander's likeness in a frame of his colour, with the sign of the pack he plays in its corner.
 func _portrait(r: Rect2, who: Dictionary) -> void:
 	Ui.slab(v.ui, r, Color(who.color).darkened(0.62), 8.0)
 	if not Rich.has(who.face):
@@ -106,6 +107,15 @@ func _portrait(r: Rect2, who: Dictionary) -> void:
 	var at := Vector2(r.get_center().x - size / 2.0, r.end.y - Ui.P - size)
 	var into := Rect2((at * s).round() / s, Vector2.ONE * size)
 	v.ui.draw_texture_rect_region(Rich._load(Rich.art(who.face) + "_sheet.png"), into, Rect2(Vector2.ONE * (float(info.cell) - n) / 2.0, Vector2.ONE * n))
+	if who.has("pack"):
+		var corner := Rect2(r.end - Vector2(20, 20), Vector2(24, 24))
+		Ui.slab(v.ui, corner, Ui.INK, 7.0)
+		PackArt.sign(v.ui, who, corner.position + Vector2(4, 12), 16.0)
+
+
+## What he does, and what the pack he plays brings.
+func _says_who(who: Dictionary) -> String:
+	return "%s\n%s" % [Words.fill(who.rule, who), PackArt.says(who)]
 
 
 # --- building ---
@@ -163,7 +173,7 @@ func _draw_shop(shop: Rect2) -> void:
 	var run = v.run
 	var who := Rect2(shop.position + Vector2(12, 9), Vector2(BUST_W, BUST_W))
 	_jiggled(who, "who", func() -> void: _portrait(who, run.who))
-	_note(who, run.who.name, Words.fill(run.who.rule, run.who))
+	_note(who, run.who.name, _says_who(run.who))
 	var purse := Vector2(shop.end.x - 16, who.get_center().y)
 	if Motion.since("copper", run.copper) == 0.0:
 		Motion.kick("purse", 7.0)
@@ -409,7 +419,7 @@ func _draw_fight() -> void:
 		var town: Dictionary = s.town
 		Ui.float_text(ui, Vector2(r.position.x if i == 0 else r.end.x, c.y + 20), s.who.name, Ui.BODY, Color(s.who.color).lightened(0.35), align)
 		Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y + 20), "%d - %d" % [town.wins, town.losses], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
-		_note(face, s.who.name, Words.fill(s.who.rule, s.who))
+		_note(face, s.who.name, _says_who(s.who))
 		_draw_losses(s, Vector2(r.position.x + Ui.P if i == 0 else r.end.x - Ui.P, c.y + 46), -way)
 	for i in 3:
 		var speed: int = [2, 3, 5][i]
@@ -601,7 +611,7 @@ func _draw_run_end() -> void:
 	Ui.text(ui, Vector2(c.x, box.position.y + 50), "Ten wins" if won and not run.endless else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)
 	Ui.pop(ui)
 	_portrait(Rect2(c.x - 34, box.position.y + 94, 68, 68), run.who)
-	Ui.text(ui, Vector2(c.x, box.position.y + 190), "%s, %d rounds, best %d wins" % [run.who.name, run.history.size(), maxi(run.wins, v.Best.of(run.who.key))], Ui.BODY, Ui.MUTED)
+	Ui.text(ui, Vector2(c.x, box.position.y + 190), "%s with %s, %d rounds, best %d wins" % [run.who.name, R.PACKS[run.who.pack].name, run.history.size(), maxi(run.wins, v.Best.of(v.Best.pair(run.who)))], Ui.BODY, Ui.MUTED)
 	var plots: Array = run.houses.keys()
 	plots.sort()
 	for i in plots.size():
