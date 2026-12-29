@@ -2471,7 +2471,8 @@ func check_view() -> void:
 	await frames(2)
 	v.speed = 5.0
 	expect(v._rate() == 1.0, "the speed of the fight leaves the town alone")
-	expect(v._mark_at.x > v.m.size.x / 2.0 and v._mark_at.x < v.board_at(v.screen.end).x, "a question mark lies on what is seen of the enemy's side")
+	var seen := v.board_at(v.screen.end).x as float
+	expect(v._mark_at.x + v.WIDE / 2.0 < seen and v._mark_at.x > R.EDGE + R.COLS * R.PLOT, "a question mark lies past our plots and whole in the window, even in a square one (%.1f of %.1f)" % [v._mark_at.x, seen])
 	var camera := [v.zoom, v.pan, v.position, v.scale]
 	v.act("r_ready")
 	expect(v.zoom == camera[0] and v.pan.distance_to(camera[1]) < 1.0 and v.position.distance_to(camera[2]) < 1.0 and v.scale.is_equal_approx(camera[3]) and v.leaving() == 1.0, "the camera starts from where it was")
