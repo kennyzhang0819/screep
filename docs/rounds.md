@@ -1,6 +1,6 @@
 # Rounds: your town against everybody else's
 
-Start and Freeplay on the title page: the game, in two [modes](#start-and-freeplay). Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a hero, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md), and for twelve plots in [balance/2026-12-29-twelve.md](balance/2026-12-29-twelve.md).
+Start and Freeplay on the title page: the game, in two [modes](#start-and-freeplay). Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a hero, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md), for twelve plots in [balance/2026-12-29-twelve.md](balance/2026-12-29-twelve.md), and for the packs of the heroes in [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).
 
 ## A run
 
