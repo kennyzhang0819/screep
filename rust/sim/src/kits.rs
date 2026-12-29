@@ -57,6 +57,7 @@ impl Side {
                 self.brood(i, time);
             }
             self.tick_late(c, i, k);
+            self.tick_wild(c, i, k);
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;
@@ -356,9 +357,9 @@ impl Side {
             }
         };
         let u = self.all[i].clone();
-        let of = d.house(name).unwrap();
+        let of = d.house(name);
         let tough = u.max_hp / even((d.kinds[u.kind].hp * (u.power * (1.0 + 0.0)) + u.tough) * (1.0 + crate::data::lush(u.grown.hp)), self.r.EVEN);
-        let bulk = u.bulk * pack.might.get(name).copied().unwrap_or(of.might) / of.might;
+        let bulk = u.bulk * of.map_or(1.0, |of| pack.might.get(name).copied().unwrap_or(of.might) / of.might);
         if u.expires.is_none() {
             self.whole -= u.max_hp;
         }

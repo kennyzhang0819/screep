@@ -154,7 +154,7 @@ Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side
 
 Every hero has the whole pack of his [faction](#packs), the same as every other hero of it; what sets them apart is their rule. For two days each had a list of some 26 units of his own, with guests from other factions ([packs-plan.md](packs-plan.md#8-a-pack-for-every-hero)); the owner took that back on 29 December 2026.
 
-- **Nobody buys a unit of another faction.** Only Night Agent has some, whom he steals. The Brood Nest is in no faction, and so with nobody for now.
+- **Nobody buys a unit of another faction.** Only Night Agent has some, whom he steals.
 - **Never without an answer:** `tests/rounds_heroes.gd` holds every pack to one scout, a healer (but Plants have none), guns against flyers early and late, three answers each to many small ones, armored ones and long guns, somebody to build up and somebody to end with.
 - **Any hero with any pack:** `R.who(hero, pack)` with another pack than his own has all of that, and a town may say so. The game just never asks for it.
 
@@ -171,7 +171,7 @@ There were two modes, Freeplay with this page and Start, which offered three her
 
 ## Packs
 
-A pack is what a hero stands on: 30 to 33 houses, five to eight in a tier, in `data/rounds/packs.json`, each with its tier in this pack, and what only it has. **A hero shops from all of it** ([above](#heroes-and-their-packs)). `R.who(hero, pack)` is he as he plays, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him (`pool`, `stock`). The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
+A pack is what a hero stands on: 32 to 38 houses, five to nine in a tier, in `data/rounds/packs.json`, each with its tier in this pack, and what only it has. **A hero shops from all of it** ([above](#heroes-and-their-packs)). `R.who(hero, pack)` is he as he plays, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him (`pool`, `stock`). The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
 
 | Pack | Whose it is | What only it has |
 |---|---|---|
@@ -217,6 +217,24 @@ The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot whi
 - **Devourer:** who is eaten is gone from his own side at once, without a blast, a shell for the Stoker or a scrap for a Flesh Tailor. It copies nothing: only the zombies of the squad run have tricks to copy.
 
 **Dart Wasps** dive at flyers and armored units; once the enemy has none left they take anybody, or a fight with wolves would last until the clock.
+
+### The later Beasts
+
+Seven more, and the Brood Nest back (tier 5), so that both heroes can buy from Beasts alone ([more-units.md](more-units.md)). Their rules are traits anybody may have (`sim/kit_beasts_wild.gd`, drawn by `view/extras/beasts_wild.gd`).
+
+| Unit | Trait | What happens |
+|---|---|---|
+| Carrion Rat, 1 | `feasts` {radius, heal, dmg, most} | Each unit that dies within 3 tiles, of either side, feeds the nearest rat: half of its health and +25% damage, four times at most |
+| Clutch Spider, 2 | `lays` with `walks` | A Hive's eggs, but laid behind it as it goes, without end, and always with 3 spiderlings in them |
+| Pangolin, 2 | `taunt`, `thorns` | Whoever bites it is hurt for 8, more by its house's strength (`barbs`) |
+| Mind Leech, 3 | the ability `leash` with `spent` | Takes an enemy over for 10 s and is gone at once: nobody can stun or kill the captor to free him. The leech counts as lost |
+| Blowfly, 3 | `breeds` {kind, n, radius, life} | 2 maggots come out of each of yours that dies within 6 tiles, but out of no young |
+| Antlion, 4 | `drags` {radius, pull, heavy} | While it fights, all enemies on the ground within 5 tiles slide toward it, armored ones half as fast. Not whoever is anchored, underground or cannot move, and two pull no harder than one |
+| Locust, 4 | `stalks` (tiles) | Sees 16 tiles far and goes for whoever reaches 6 tiles or more (`FAR`) or has no weapon, before all others |
+
+- **Who has died** is known to both sides for one tick (`dead` in `sim/clash_side.gd`): mirages and whoever was eaten leave nothing.
+- **Nest and Hive:** the Hive lays strong beasts by chance and ends with its fifth egg; the Nest hatches weak young without end and is there for all the light units that attack faster by it.
+- **On the land:** sand runs to an Antlion's jaws, and a leech sits on the head of whomever it has taken, in place of the Sporecap's ring and thread.
 
 ### Builders
 

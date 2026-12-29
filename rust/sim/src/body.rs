@@ -154,6 +154,7 @@ pub struct Body {
     pub seen: Option<f64>, // seconds in which it cannot hide
     pub copied_to: i64,
     pub warm: f64, // seconds an egg has lain in the fight
+    pub ate: i64, // of the dead, as often as it gained by it
     pub holds: Option<usize>, // who is in it, of those of its kind (egg_of)
     pub risen: i64, // steps it has got stronger in this fight
     pub rise_t: i64, // ticks since the last
@@ -253,6 +254,7 @@ pub struct Shade {
     pub fear: Option<f64>,
     pub taunt: i64,
     pub taunt_t: f64,
+    pub hauled: i64, // the last tick somebody dragged it
     pub hush: i64, // the tick until which it cannot attack
     pub doze: Option<f64>, // seconds it sleeps, unless it is hit
 }
@@ -364,6 +366,7 @@ pub struct Zone {
     pub span: f64, // and was in all
     pub burn: f64,
     pub wade: f64,
+    pub free: bool, // a leash that nobody holds
     pub lit: bool,
     pub body: usize, // whose own body waits over there
     pub gun: Option<Gun>, // what comes down
@@ -404,6 +407,7 @@ impl Zone {
             span: 0.0,
             burn: 0.0,
             wade: 0.0,
+            free: false,
             lit: false,
             body: 0,
             gun: None,

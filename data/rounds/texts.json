@@ -605,6 +605,51 @@
 				"Ability": "Immobile. Cannot attack. Lays an egg every {passive.lays.every} s: after {hive_egg:passive.egg.time} s it hatches into {hive_egg:passive.egg.of.wolf} Dire Wolves, {hive_egg:passive.egg.of.puffer} Puffers, {hive_egg:passive.egg.of.quillback} Quillbacks or {hive_egg:passive.egg.of.bear} Brute Bear. They last {passive.lays.life} s. Dies after {passive.lays.n} eggs."
 			}
 		},
+		"carrion_rat": {
+			"says": "Eats the dead around it: heals and deals more damage.",
+			"tips": {
+				"Ability": "Eats units that die within {passive.feasts.radius} tiles, one at a time: heals {passive.feasts.heal%} of its health and gains +{passive.feasts.dmg%} damage. Max +{passive.feasts.most%}."
+			}
+		},
+		"clutch_spider": {
+			"says": "Keeps laying eggs that hatch into spiderlings.",
+			"tips": {
+				"Ability": "Lays an egg every {passive.lays.every} s: after {spider_egg:passive.egg.time} s it hatches into {spider_egg:passive.egg.of.spiderling} spiderlings. They last {passive.lays.life} s."
+			}
+		},
+		"pangolin": {
+			"says": "Taunts enemies. Damages whoever attacks it up close.",
+			"tips": {
+				"Ability": "Taunts enemies within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s. Deals {passive.thorns!} damage to melee attackers with each hit."
+			}
+		},
+		"mind_leech": {
+			"says": "Takes control of an enemy for a while. Dies doing so.",
+			"tips": {
+				"Ability": "Takes control of an enemy for {ability.time} s and dies. {ability.reach} range."
+			}
+		},
+		"blowfly": {
+			"says": "Maggots hatch from your units that die near it.",
+			"tips": {
+				"Ability": "{passive.breeds.n} maggots hatch from each of your units that dies within {passive.breeds.radius} tiles. They last {passive.breeds.life} s."
+			}
+		},
+		"antlion": {
+			"says": "Pulls enemies on the ground into its jaws. Hits several at once.",
+			"tips": {
+				"Ability": "While it fights, pulls enemies on the ground within {passive.drags.radius} tiles toward it, armored ones half as fast. Splash {cleave} tiles."
+			}
+		},
+		"locust": {
+			"says": "Attacks long-range units and support first. Attacks faster as your units die.",
+			"tips": {
+				"Ability": "Flies {passive.stalks} tiles to enemies that attack from {game:far} tiles or more, or cannot attack, before all others."
+			},
+			"without": {
+				"says": "Attacks long-range units and support first."
+			}
+		},
 		"barricader": {
 			"says": "Weak ranged attacker. Sets up one barricade that taunts enemies.",
 			"tips": {
@@ -643,6 +688,18 @@
 		},
 		"hatchling": {
 			"says": "Lasts {nest:passive.spawn.life} s."
+		},
+		"spider_egg": {
+			"says": "Immobile. Hatches after {passive.egg.time} s.",
+			"tips": {
+				"Ability": "Immobile. Hatches after {passive.egg.time} s."
+			}
+		},
+		"spiderling": {
+			"says": "Lasts {clutch_spider:passive.lays.life} s."
+		},
+		"maggot": {
+			"says": "Lasts {blowfly:passive.breeds.life} s."
 		},
 		"hive_egg": {
 			"says": "Immobile. Hatches after {passive.egg.time} s.",

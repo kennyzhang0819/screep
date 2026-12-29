@@ -169,6 +169,7 @@ const UNIT: Table<Body> = &[
     ("sewn", |u| if u.sewn > 0 { I(u.sewn) } else { Not }),
     ("size", |u| if u.sewn > 0 { F(u.size) } else { Not }),
     ("risen", |u| if u.risen > 0 { I(u.risen) } else { Not }),
+    ("ate", |u| if u.ate > 0 { I(u.ate) } else { Not }),
     ("holds", |u| u.holds.map_or(Not, |h| I(h as i64))),
     ("lay_t", |u| some(u.lay_t)),
     ("call_t", |u| some(u.call_t)),
@@ -766,6 +767,9 @@ impl RustClash {
                         put("target", z.target.to_variant());
                         put("from", vec(z.from).to_variant());
                         put("time", z.time.to_variant());
+                        if z.free {
+                            put("free", true.to_variant());
+                        }
                         put("whose", (first_id(1 - s.seat) + z.body as i64).to_variant());
                     }
                     Does::Deadeye => {

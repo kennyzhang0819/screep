@@ -111,7 +111,7 @@ func _meet(kind: String) -> void:
 		more.plated = not s.mode.name in v.NO_PLATE
 	if p.has("rise"):
 		more.merge({"steps": Late.steps(p.rise), "looks": int(p.rise.get("looks", 1)), "hot": p.rise.get("rate", false)})
-	if p.has("lays"):
+	if LateLook.hut(p):
 		more.lays = p.lays.n
 	if p.has("egg") and p.egg.has("of"):
 		more.eggs = PackedColorArray(p.egg.of.keys().map(func(k: String) -> Color: return Color(LateLook.HOLDS.get(k, "ffffff"))))

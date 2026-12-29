@@ -8,6 +8,7 @@ const Plants := preload("res://tests/rounds_plants.gd")
 const Gains := preload("res://tests/rounds_gains.gd")
 const Humans := preload("res://tests/packs/humans.gd")
 const Late := preload("res://tests/packs/late.gd")
+const Wild := preload("res://tests/packs/wild.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
 const Heroes := preload("res://tests/rounds_heroes.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -111,6 +112,7 @@ func _initialize() -> void:
 		Late.run(self)
 		Pairs.rules(self)
 		Home.back()
+		Wild.run(self)
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -212,9 +214,10 @@ func check_texts() -> void:
 	var wanted: Array = R.HOUSES.keys()
 	for k: String in R.HOUSES:
 		var s := D.stats(k)
-		for part: String in ["spawn", "sow", "lays"]:
+		for part: String in ["spawn", "sow", "lays", "breeds"]:
 			if s.get("passive", {}).get(part, {}).has("kind"):
 				wanted.append(s.passive[part].kind)
+				wanted.append_array(D.stats(s.passive[part].kind).get("passive", {}).get("egg", {}).get("of", {}).keys())
 		for a: Dictionary in D.spells(s):
 			if a.has("sows"):
 				wanted.append(a.sows)

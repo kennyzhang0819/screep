@@ -51,13 +51,18 @@ func tints(u: Dictionary) -> bool:
 	return _own.get(u.kind, true) and _own_colour(u.kind) or u.has("holds") or _asleep(u)
 
 
+## Whether these are the passives of a hut, which has so many eggs and no more. Whoever lays on the way has no end of them.
+static func hut(p: Dictionary) -> bool:
+	return p.has("lays") and not p.lays.get("walks", false)
+
+
 static var _own := {} # kind -> whether tint() has anything to say of it by itself
 
 
 static func _own_colour(kind: String) -> bool:
 	if not _own.has(kind):
 		var p: Dictionary = D.stats(kind).get("passive", {})
-		_own[kind] = p.has("rise") or p.has("lays")
+		_own[kind] = p.has("rise") or hut(p)
 	return _own[kind]
 
 
@@ -68,7 +73,7 @@ func tint(u: Dictionary) -> Color:
 		out = out.lerp(HOT, part(u))
 	if u.has("holds"):
 		out *= Color.WHITE.lerp(Color(HOLDS.get(p.egg.of.keys()[u.holds], "ffffff")), 0.75)
-	if p.has("lays"):
+	if hut(p):
 		out *= Color.WHITE.lerp(DRY, float(u.get("laid", 0)) / p.lays.n)
 	if _asleep(u):
 		out *= Color(0.62, 0.52, 0.95)
@@ -103,7 +108,7 @@ func tick(dt: float) -> void:
 				v.atk.dust(at, "fire", 1, 60.0 + 80.0 * k, {"life": 0.4, "lift": -60.0, "g": 160.0, "s": 1})
 			if randf() < 7.0 * k * k * dt * room:
 				v.atk.dust(at - Vector2(0, 3 * T), "smoke", 1, 14.0, {"life": 0.9, "lift": -70.0, "drag": 0.8})
-		elif D.stats(u.kind).get("passive", {}).has("lays") and v._on_screen(u) and randf() < 3.0 * dt * room:
+		elif hut(D.stats(u.kind).get("passive", {})) and v._on_screen(u) and randf() < 3.0 * dt * room:
 			v.atk.dust(v.kits.tip(u, "door_tip"), "fire", 1, 16.0, {"life": 0.8, "lift": -40.0, "wide": 10.0, "s": 1})
 	var kept := _kept()
 	for t: Dictionary in v.sim.turrets:
@@ -221,12 +226,12 @@ func _left(ci: CanvasItem, u: Dictionary, n: int) -> void:
 ## Over everything: who is in an egg, a pod about to hit the ground, and who sleeps.
 func draw_air(ci: CanvasItem) -> void:
 	for u: Dictionary in v.special() if v.kits.marks() else []:
-		var hut: Dictionary = D.stats(u.kind).get("passive", {}).get("lays", {})
-		if not hut.is_empty() and v._on_screen(u):
-			_left(ci, u, int(hut.n))
-		if not u.has("holds") or u.hp <= 0.0 or not v._on_screen(u):
+		var p: Dictionary = D.stats(u.kind).get("passive", {})
+		if hut(p) and v._on_screen(u):
+			_left(ci, u, int(p.lays.n))
+		if not u.has("holds") or p.egg.of.size() == 1 or u.hp <= 0.0 or not v._on_screen(u):
 			continue
-		var who: String = D.stats(u.kind).passive.egg.of.keys()[u.holds]
+		var who: String = p.egg.of.keys()[u.holds]
 		var pic := Rich.still(who) if Rich.has(who) else null
 		if pic == null:
 			continue
@@ -274,7 +279,7 @@ func on_card(u: Dictionary) -> Array:
 		var now := "+%d%%" % roundi(r.step * n * 100.0)
 		var what := "attack speed" if r.get("rate", false) else "health and damage"
 		out.append(fx.call("Winding Up" if r.get("rate", false) else "Surging", "%s %s. +%d%% every %d s, up to +%d%%." % [now, what, roundi(r.step * 100.0), roundi(r.every), roundi(r.most * 100.0)], 1 if n > 0 else 0, -1.0, now))
-	if p.has("lays"):
+	if hut(p):
 		var left: int = int(p.lays.n) - u.get("laid", 0)
 		out.append(fx.call("Laying", "%d eggs left. Dies with the last." % left, 1, p.lays.every - u.get("lay_t", 0.0), str(left)))
 	if p.has("calls"):

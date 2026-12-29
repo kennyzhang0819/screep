@@ -41,6 +41,7 @@ const EDGE := 5.0 # tiles from our edge of the land to the first plots: room for
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 13.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
+const FAR := 6.0 # reach from which on one belongs behind the front
 const DUG := 3.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
 const RISE := 1.4 # seconds the ground shakes before a sleeper comes up

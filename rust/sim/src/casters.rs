@@ -206,7 +206,12 @@ impl Side {
         z.body = j;
         z.pos = self.all[t].pos;
         z.radius = 0.5;
+        z.free = a.spent;
         self.add_zone(z);
+        if a.spent {
+            self.all[i].raised = true;
+            self.finish(c.d, i);
+        }
     }
 
     fn hold(&mut self, c: &mut Ctx, z: &mut Zone) {
@@ -227,6 +232,10 @@ impl Side {
         let x = &mut c.other.all[j];
         x.pos = at;
         x.hp = x.max_hp * (self.all[t].hp / self.all[t].max_hp);
+        if z.free && z.t > 0.0 && !c.other.units.is_empty() {
+            z.from = at;
+            return;
+        }
         let owner = self.unit(z.owner).filter(|&i| self.all[i].hp > 0.0 && !self.held(c, i));
         if let (Some(i), true, false) = (owner, z.t > 0.0, c.other.units.is_empty()) {
             let hold = self.tick + self.r.HELD as i64;

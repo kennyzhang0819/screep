@@ -104,6 +104,8 @@ pub struct Side {
     pub astray: Option<String>,
     pub pace: f64,
     pub sent: i64,
+    pub dead: Vec<(V2, bool)>, // who of ours fell last tick, and whether he was of the army
+    pub striker: Option<usize>, // whose blade is falling
     pub cosy: (f64, i64), // how much sooner eggs come, and the last tick somebody warmed them
     pub upkeep: ((f64, f64), i64), // what somebody does for our structures, and the last tick he did
     pub kills: i64, // of theirs that we saw fall
@@ -174,6 +176,8 @@ impl Side {
             sent: 0,
             kills: 0,
             upkeep: ((0.0, 0.0), -9),
+            dead: vec![],
+            striker: None,
             cosy: (0.0, -9),
             serial: 0,
             routed: (-1, false),
@@ -318,6 +322,7 @@ impl Side {
             seen: None,
             copied_to: -1,
             warm: 0.0,
+            ate: 0,
             holds: None,
             risen: 0,
             rise_t: 0,
@@ -884,6 +889,7 @@ impl Side {
         }
         let frail = if b.exists && b.rend_t.unwrap_or(0.0) > 0.0 { b.rend } else { 0.0 };
         let dim = b.dim;
+        self.prick(c, j);
         c.other.hurt_own_by(c.d, j, dmg, frail, spell, dim);
         self.shades[j].hp = c.other.all[j].hp;
     }
@@ -894,7 +900,7 @@ impl Side {
     }
 
     /// _hurt_squad: one of ours is hit; `frail` is how much armor the other side has taken off him, `dim` whether it does not detect him.
-    fn hurt_own_by(&mut self, d: &Data, i: usize, mut dmg: f64, frail: f64, spell: bool, dim: bool) {
+    pub fn hurt_own_by(&mut self, d: &Data, i: usize, mut dmg: f64, frail: f64, spell: bool, dim: bool) {
         let k = self.stats(d, i);
         let x = &mut self.all[i];
         x.sore = self.tick;
@@ -1398,11 +1404,12 @@ impl Side {
         if self.turrets.len() < before {
             tell!(self, "broke");
         }
-        for i in down {
+        for &i in &down {
             if self.all[i].hp <= 0.0 {
                 self.fell(d, land, i);
             }
         }
+        self.dead = down.into_iter().map(|i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.sham.is_none() && !u.eaten).map(|u| (u.pos, u.expires.is_none())).collect();
     }
 
     /// Knacks.fell: what a machine of the Stoker's leaves where it fell, once.

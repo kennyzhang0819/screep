@@ -25,14 +25,14 @@ const Zombies := preload("res://sim/zombies.gd")
 const INNER := {
 	"unit": {"best": "", "since": "", "left": "a run of statuses", "trail": "", "veer": "", "idle": "a picture", "jam": "a stand-in", "rest": "", "rest_hp": "", "rolled": "", "roll_wait": "", "sip": "", "toss_cd": "", "waited": "", "drone_t": "", "urge": "", "post": "", "built": "a building", "rise_t": "", "fed_by": "", "served": "", "call_cd": ""},
 	"order": {"n": "all sorts", "round": "all sorts", "rounds": ""},
-	"stand-in": {"bound": "", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
+	"stand-in": {"bound": "", "hauled": "a lodestone's, which no round has", "sear": "", "sear_t": "", "mark": "a unit", "stuck": ""},
 	"shot": {"been": "", "chill": "", "done": "a house", "edge": "", "stun": "a stand-in", "toss": "a unit's passive"},
 	"zone": {"edge": "", "spell": "the stats of a mode"},
 }
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"holding": -1, "rides": -1, "firm": 0.0, "links": []}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
-const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at"]
+const INNER_SIDE := ["upkeep", "kept_at", "_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
 const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account

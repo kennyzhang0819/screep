@@ -36,9 +36,9 @@ static func deal() -> void:
 	_forget()
 
 
-## The Warden's wall and the guns of the builders have the names of a caster's abilities, but are their own.
+## The Warden's wall, the guns of the builders and the leash of a leech that dies of it have the names of a caster's abilities, but are their own.
 static func _own(kind: String, a: Dictionary) -> bool:
-	return kind == "warden" and a.name == "rampart" or a.get("turret", "autogun") != "autogun"
+	return kind == "warden" and a.name == "rampart" or a.get("turret", "autogun") != "autogun" or a.has("spent")
 
 
 static func back() -> void:

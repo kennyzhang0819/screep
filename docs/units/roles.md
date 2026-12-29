@@ -70,6 +70,13 @@ In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.
 | Mammoth | Wild Ultralisk | heavy | The biggest wall; stomps |
 | Brood Nest | Swarm Host | heavy | Never fights: hatches short-lived biters; beasts near it walk faster and heal |
 | Brood Hive | Hatchery | heavy | Rooted: lays five eggs, each with random beasts in it |
+| Carrion Rat | - | light | A swarm that lives on the dead of both sides |
+| Clutch Spider | - | light | Lays eggs as it walks along |
+| Pangolin | - | heavy | A wall that taunts and hurts whoever bites it |
+| Mind Leech | - | light | Gives its life to take one enemy over for a while |
+| Blowfly | - | light | Young come out of your dead near it |
+| Antlion | - | heavy | Drags all round it into its jaws |
+| Locust | - | light | A flying swarm that goes for guns and healers behind the front |
 | Nurse Bee | Queen | light | Heals, and warms all eggs |
 
 ## Plants

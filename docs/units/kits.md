@@ -232,6 +232,8 @@ Since the Plants pack ([rounds.md](../rounds.md#the-plants-pack)) some of them a
 
 **In rounds** ([rounds.md](../rounds.md#packs)) some of them do it otherwise, told by `"rival" in sim`: an egg hatches by the pack of its commander (`hatch_out` in `sim/clash_side.gd`), a Flesh Tailor gathers from her own dead (`gather`), a Devourer eats the other side's body and copies nothing, and Dart Wasps take anybody once there is nobody left to dive at. `wakes` {at, later} (Titan) is a trait only rounds know: he sleeps under the land until so much of the army is gone.
 
+**The later Beasts in rounds** ([rounds.md](../rounds.md#the-later-beasts)): `feasts`, `breeds`, `drags`, `stalks`, `lays` with `walks`, and a `leash` that is `spent`. `sim/kit_beasts_wild.gd` has them; `after` there is called once a tick by `sim/clash_side.gd` with who has died on either side.
+
 **Humans in rounds** ([rounds.md](../rounds.md#builders)):
 
 - `build` with `near` (Welder, Mechanic, Bombardier) is thrown at the nearest enemy within `reach` that the gun can hit, to land `near` tiles short of him; without it (Hacker) the gun stands a step ahead of its builder. `rebuild` is only for runs: of the builders the Astronaut and the paths whose guns last still have it. A gun with `"hits": "ground"` in `D.TURRETS` passes over flyers.

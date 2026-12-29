@@ -244,6 +244,7 @@ pub struct Ability {
     pub low: bool,   // what it does passes over those who fly
     pub hurts: bool, // it has a damage, or sets down who has
     pub young: Option<Brood>,
+    pub spent: bool, // it costs its caster his life
 }
 
 /// What a unit fights with, as it stands or in its mode. Only the numbers the rules here use.
@@ -325,6 +326,12 @@ pub struct Kind {
     pub egg_of: Vec<(String, i64)>, // into whom and how many, for one that has not all of its pack in it
     pub rise: Option<Rise>,
     pub lays: Option<Brood>, // n in all
+    pub lays_on: bool, // it walks as it lays, and never has done
+    pub thorns: Option<f64>, // what whoever bites it takes
+    pub stalks: f64, // from how far off it goes for those behind the front, 0 for never
+    pub drags: Option<(f64, f64, f64)>, // radius, pull, and the part of that for armored ones
+    pub feasts: Option<(f64, f64, f64, i64)>, // radius, heal, dmg, and how often it gains
+    pub breeds: Option<Brood>, // `every` is its radius
     pub warms: Option<f64>, // how much sooner all eggs come while it lives
     pub calls: Option<Calls>,
     pub upkeep: Option<(f64, f64)>, // cut, more: what it does for the structures of its army
@@ -725,6 +732,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         near: a.maybe("near")?,
         giant: a.num("giant", 0.0)?,
         size: a.num("size", 0.0)?,
+        spent: a.flag("spent")?,
         young: match spell {
             Spell::Changeling => Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?),
             Spell::Sprout => Some(young(a.get("sows"), a.num("n", 0.0)?, 0.0, a.num("life", 0.0)?)?),
@@ -835,6 +843,12 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         egg_of: vec![],
         rise: None,
         lays: None,
+        lays_on: false,
+        thorns: None,
+        stalks: 0.0,
+        drags: None,
+        feasts: None,
+        breeds: None,
         warms: None,
         calls: None,
         upkeep: None,
@@ -990,6 +1004,22 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         }
         if let Some(mut x) = p.part("lays", "lays.")? {
             k.lays = Some(young(x.get("kind"), x.must("n")?, x.must("every")?, x.must("life")?)?);
+            k.lays_on = x.flag("walks")?;
+            x.done(&[])?;
+        }
+        k.thorns = p.maybe("thorns")?;
+        k.stalks = p.num("stalks", 0.0)?;
+        if let Some(mut x) = p.part("drags", "drags.")? {
+            k.drags = Some((x.must("radius")?, x.must("pull")?, x.must("heavy")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("feasts", "feasts.")? {
+            let (dmg, most) = (x.must("dmg")?, x.must("most")?);
+            k.feasts = Some((x.must("radius")?, x.must("heal")?, dmg, (most / dmg).round() as i64));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("breeds", "breeds.")? {
+            k.breeds = Some(young(x.get("kind"), x.must("n")?, x.must("radius")?, x.must("life")?)?);
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("warms", "warms.")? {
@@ -1201,7 +1231,7 @@ fn kinds_of(all: &HashMap<String, Dict>, rules: &Rules) -> (Vec<Kind>, HashMap<S
     loop {
         let bad = names.iter().find_map(|n| {
             let (k, there) = got[n.as_str()].as_ref().ok()?;
-            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow, &k.lays].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()).chain(k.crew.iter().map(|c| c.name.clone())).chain(k.egg_of.iter().map(|o| o.0.clone())));
+            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow, &k.lays, &k.breeds].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()).chain(k.crew.iter().map(|c| c.name.clone())).chain(k.egg_of.iter().map(|o| o.0.clone())));
             let y = young.into_iter().find(|y| !matches!(got.get(y.as_str()), Some(Ok(_))))?;
             Some((n.as_str(), format!("its young, {y}")))
         });
@@ -1262,7 +1292,7 @@ fn kinds_of(all: &HashMap<String, Dict>, rules: &Rules) -> (Vec<Kind>, HashMap<S
     for i in 0..kinds.len() {
         let place = |y: &mut Brood| y.kind = *by_name[&y.name].as_ref().unwrap();
         let k = &mut kinds[i];
-        k.spawn.iter_mut().chain(k.sow.iter_mut()).chain(k.lays.iter_mut()).for_each(place);
+        k.spawn.iter_mut().chain(k.sow.iter_mut()).chain(k.lays.iter_mut()).chain(k.breeds.iter_mut()).for_each(place);
         k.abilities.iter_mut().filter_map(|a| a.young.as_mut()).for_each(place);
     }
     // Riders reach from the side of their bus.

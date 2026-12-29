@@ -77,7 +77,7 @@ static func crowded(t: Object, page: Node, name: String) -> void:
 	page.queue_redraw()
 	await t.frames(2)
 	var rects: Array = page._units.map(func(u: Array) -> Rect2: return u[0])
-	t.expect(rects.size() == 40 and range(rects.size()).all(func(i: int) -> bool: return page.screen.encloses(rects[i]) and range(i).all(func(k: int) -> bool: return not rects[i].grow(-0.5).intersects(rects[k]))), "%s: forty units of a pack have a place each (%d)" % [name, rects.size()])
+	t.expect(rects.size() >= 40 and range(rects.size()).all(func(i: int) -> bool: return page.screen.encloses(rects[i]) and range(i).all(func(k: int) -> bool: return not rects[i].grow(-0.5).intersects(rects[k]))), "%s: forty units of a pack have a place each (%d)" % [name, rects.size()])
 	t.expect(page._hits.all(func(h: Array) -> bool: return rects.all(func(r: Rect2) -> bool: return not r.intersects(h[0]))), "%s: and are clear of what is pressed" % name)
 	c.pool = had
 	page.queue_redraw()
