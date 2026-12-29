@@ -18,7 +18,7 @@ const CELL := 67.0 # on a phone a setting is under its name, in two columns
 var open := false:
 	set(on):
 		if on != open:
-			Sound.play("menu_in" if on else "menu_out")
+			Sound.play("whoosh")
 		open = on
 var tab := "Video"
 var dark := 0.62 # how much what is behind is dimmed
@@ -43,14 +43,11 @@ func act(action: String) -> bool:
 		"pick":
 			_way = float(parts[2])
 			Settings.cycle(parts[1], int(parts[2]))
-			var up := Settings.on(parts[1]) if Settings.ALL[parts[1]].get("pick", []) == Settings.OFF_ON else _way > 0.0
-			Sound.play("switch", 1.12 if up else 0.92)
 		"dial":
 			_held = parts[1]
 			# Dragging along a slider asks for the same step many times over.
 			if Settings.get_value(parts[1]) != int(parts[2]):
 				Settings.put(parts[1], int(parts[2]))
-				Sound.play("step", 0.8 + 0.6 * inverse_lerp(Settings.ALL[parts[1]].dial[0], Settings.ALL[parts[1]].dial[1], int(parts[2])))
 		_: return false
 	return true
 
@@ -62,8 +59,9 @@ func shown() -> float:
 
 func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 	_grip.clear()
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if _held != "" and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_held = ""
+		Sound.play("click") # as loud as it is now set
 	var k := shown()
 	if not open:
 		if k < 0.004:
@@ -180,7 +178,7 @@ func _row(ci: CanvasItem, key: String, at: Vector2, r: Rect2, screen: Rect2, mou
 ## On or off: a knob that slides over.
 func _switch(ci: CanvasItem, key: String, r: Rect2, mouse: Vector2) -> void:
 	var k := Motion.to(["switch", key], float(Settings.on(key)), Motion.SOFT)
-	var hot := Ui.over(["over", key], r.has_point(mouse))
+	var hot := Motion.to(["over", key], float(r.has_point(mouse)))
 	Ui.slot(ci, r, Ui.INK, Ui.BG.lerp(Ui.ACCENT, clampf(k, 0.0, 1.0)))
 	var half := roundf(r.size.x * 0.45)
 	Ui.box(ci, Rect2(r.position.x + k * (r.size.x - half), r.position.y, half, r.size.y), (Ui.TEXT if Settings.on(key) else Ui.FAINT).darkened(0.12 * (1.0 - clampf(hot, 0.0, 1.0))), 2, Ui.INK, 2)

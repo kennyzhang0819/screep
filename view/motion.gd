@@ -97,12 +97,6 @@ static func _run(s: Array, dt: float, feel: Array) -> void:
 	s[1] = (v * c - (z * w * v + w * w * x) * n) * e
 
 
-## Where the spring of `key` is on its way to, INF for one that is not in use.
-static func goal(key: Variant) -> float:
-	var s: Variant = _springs.get(key)
-	return s[2] if s != null and now - s[3] <= FORGOTTEN else INF
-
-
 ## How fast the spring of `key` goes, a second.
 static func speed(key: Variant) -> float:
 	var s: Variant = _springs.get(key)
