@@ -262,6 +262,9 @@ func check_shop() -> void:
 	says("a page", ["slide"])
 	app.screen.tap("pick:" + app.screen.ids[1])
 	says("a card", ["pick"])
+	app.screen.tap("love")
+	app.screen.tap("love")
+	says("a favorite marked, and no longer", ["switch"])
 	app.play_rounds("marshal", "freeplay")
 	await process_frame
 	await process_frame

@@ -26,7 +26,7 @@ Every sound is a function in `tools/sound/interface.py` that works it out with n
 | press, pick, back | a button, a card, a way back | `Sound.tap`, by the action (`TAPS`) |
 | slide | one page goes and another is there | `swap.gd` |
 | menu_in, menu_out | the pause menu and the settings | the setters of `menu` and `open` |
-| step, switch | a slider, higher as it goes up; any other setting, and pause | `settings_menu.gd`, `rounds_view.gd` |
+| step, switch | a slider, higher as it goes up; any other setting, pause, and the heart of the favorite | `settings_menu.gd`, `rounds_view.gd`, `Sound.tap` |
 | lift | a unit is taken or selected, in the shop or on a plot | `rounds_view.gd`, as all below |
 | place, swap | on a free plot, or back home; two change places | |
 | buy, sell | copper goes, copper comes; a free unit has no buy | |

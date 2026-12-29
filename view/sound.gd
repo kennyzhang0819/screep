@@ -43,7 +43,7 @@ const ALL := {
 }
 ## What a press on a button sounds like, by its action. One that is not here makes its own sound where it takes effect, or none.
 const TAPS := {"start": "press", "freeplay": "press", "tab": "press", "reset": "press", "restart": "press", "r_next": "press", "r_on": "press", "fights": "press",
-	"pick": "pick", "pack": "pick", "back": "back", "leave": "back"}
+	"pick": "pick", "love": "switch", "back": "back", "leave": "back"}
 
 static var _streams := {} # name -> its takes
 static var _players: Array = []
