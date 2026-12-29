@@ -72,7 +72,7 @@ At the full price a unit of an old tier would be no reward for whoever merges la
 | **The same, but tier 5 only once the shop has it** (`GIFT_LAST` 4) | 59, 63, 63% | 5% (9%), by scouts |
 | A tier above its own, never above the shop's (`GIFT_FROM` 2) | 55, 63, 58% | 7% (14%), by scouts |
 
-So tier 5 stays the finish of a run that goes well. Without that limit it was on offer from round 9 on, and three in four had bought one by round 10. The Iron Sergeant, who pays nothing for it, wins 38 and 39%; with 1 more copper a round (`income`) he won 51%.
+With stealth in place of invisibility merging wins 56, 58 and 58% by the rule as it is. So tier 5 stays the finish of a run that goes well. Without that limit it was on offer from round 9 on, and three in four had bought one by round 10. The Iron Sergeant, who pays nothing for it, wins 38 and 39%; with 1 more copper a round (`income`) he won 51%.
 
 ## Big armies
 
