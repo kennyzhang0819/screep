@@ -8,7 +8,6 @@ const Motion := preload("res://view/motion.gd")
 const Settings := preload("res://view/settings.gd")
 const Rich := preload("res://view/rich.gd")
 const App := preload("res://view/app.gd")
-const Offer := preload("res://view/offer.gd")
 const Towns := preload("res://view/towns.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
@@ -48,7 +47,6 @@ func _initialize() -> void:
 			Fit.given = Array(a.trim_prefix("notch=").split(",")).map(func(s: String) -> float: return s.to_float())
 	Settings.path = "user://motion_check.cfg"
 	DirAccess.remove_absolute(Settings.path)
-	Offer.path = "user://motion_check_offer.cfg"
 	Towns.path = "user://motion_check_towns.json"
 	Brief.path = "user://motion_check_last.cfg"
 	Rich.enable(true)
@@ -163,8 +161,8 @@ func new_app() -> App:
 
 
 ## A run some rounds in, with a town.
-func in_a_run(app: App, who := "marshal", rounds := 5) -> Node:
-	app.play_rounds(who, "freeplay")
+func in_a_run(app: App, who := "marshal", rounds := 5, pack := "") -> Node:
+	app.play_rounds("versus", who, pack)
 	await frames(3)
 	var v: Node = app.screen
 	var bot := Bot.new(7)
@@ -232,16 +230,16 @@ func check_still() -> void:
 ## Clicks count from the first frame of a screen, while the one before it is still on its way out.
 func check_swap() -> void:
 	var app := await new_app()
-	click(where(app.screen, "freeplay").get_center())
+	click(where(app.screen, "start").get_center())
 	await frames(1)
 	expect(app.current == "rounds_brief" and is_instance_valid(app._going), "another screen is up at once, with the old one still going")
 	await frames(1)
-	click(where(app.screen, "pick:mole").get_center())
-	expect(app.screen.picked == "mole" and is_instance_valid(app._going), "and takes clicks meanwhile")
+	click(where(app.screen, "pick:stoker").get_center())
+	expect(app.screen.picked == "stoker" and is_instance_valid(app._going), "and takes clicks meanwhile")
 	click(where(app.screen, "back").get_center())
 	await frames(2)
 	expect(app.current == "title" and app.get_children().filter(func(n: Node) -> bool: return n is App.Swap and not n.is_queued_for_deletion()).size() == 1, "back again before it was gone, there is one old screen, not two")
-	click(where(app.screen, "freeplay").get_center())
+	click(where(app.screen, "start").get_center())
 	await frames(2)
 	click(where(app.screen, "start").get_center())
 	await frames(3)
@@ -325,23 +323,13 @@ func check_room() -> void:
 			page.settings.tab = tab
 			await settle()
 			await _reads("%s settings in %s" % [tab, f[1]], screen)
-		for mode: String in ["start", "freeplay"]:
-			app.show_mode(mode)
-			for id: String in app.screen.ids if mode == "freeplay" else app.screen.ids.slice(0, 1):
-				app.screen.picked = id
-				await settle()
-				await _reads("%s with %s in %s" % [mode, id, f[1]], screen)
-			if mode == "start": # everybody comes up there at some time
-				var all: Array = R.COMMANDERS.keys()
-				for i in range(0, all.size(), 3):
-					app.screen.ids = range(3).map(func(k: int) -> String: return all[(i + k) % all.size()])
-					app.screen.picked = app.screen.ids[1]
-					await settle()
-					await _reads("start with %s in %s" % [app.screen.ids, f[1]], screen)
-					for lines: Array in app.screen._texts()[0] + app.screen._texts()[1]:
-						expect(lines.size() <= (2 if Ui.low else 1) and lines.all(func(l: String) -> bool: return Ui.prose_w(l, int(app.screen._of("told"))) <= app.screen._wide() - 2.0 * app.screen._of("pad")), "a card of Start has its words in one line in %s: %s" % [f[1], lines])
-		for who: String in ["marshal", "mole", "copyvine"]:
-			var v: Node = await in_a_run(app, who)
+		app.show_heroes("versus")
+		for id: String in app.screen.ids:
+			app.screen.picked = id
+			await settle()
+			await _reads("the heroes with %s in %s" % [id, f[1]], screen)
+		for who: String in ["marshal", "stoker", "copyvine"]: # each with all of a pack, so that nobody is left out
+			var v: Node = await in_a_run(app, who, 5, {"marshal": "beasts", "stoker": "plants", "copyvine": "humans"}[who])
 			for kind: String in v.run.who.pool:
 				var said := Ui.lines_of(v.says(kind), v.hud.aside() - 26.0, v.card.SAID)
 				expect(said.size() <= 5, "there is room for what %s does in %s" % [kind, f[1]])

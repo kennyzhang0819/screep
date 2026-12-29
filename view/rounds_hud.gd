@@ -996,7 +996,7 @@ func _draw_run_end() -> void:
 		_face(h.makes, r.grow(-3))
 		Ui.pop(ui)
 	var rows := [["Endless", "r_on"]] if v.may_go_on() else []
-	rows += [["New run" if v.mode_of_run == "start" else "Play again", "restart"], ["Leave", "r_next"]]
+	rows += [["Play again", "restart"], ["Leave", "r_next"]]
 	for i in rows.size():
 		v._button(Rect2(c.x + (i - rows.size() / 2.0) * 188 + 4, box.end.y - 74, 180, Ui.thick() if Ui.low else 54.0), rows[i][0], rows[i][1], i == 0)
 	Ui.pop(ui)

@@ -3,7 +3,7 @@ extends RefCounted
 ## is nothing here yet, and the old folder stays as it is.
 
 const WAS := "Screep"
-const FILES := ["settings.cfg", "towns.json", "best.cfg", "offer.cfg", "last.cfg"]
+const FILES := ["settings.cfg", "towns.json", "best.cfg", "last.cfg"]
 
 
 static func take_over(from := OS.get_user_data_dir().get_base_dir().path_join(WAS), to := OS.get_user_data_dir()) -> void:

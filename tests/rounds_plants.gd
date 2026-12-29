@@ -93,7 +93,7 @@ static func run(t: SceneTree) -> void:
 	t.expect(r.shop[-1].kind == "longthorn" and r.buy(r.shop.size() - 1, 1) and r.houses[1].grown == 0 and r.houses[0].grown == 20, "and that one starts anew")
 	r = _yard(t, "duplicator", [[0, "heartwood", 40], [1, "heartwood", 0]])
 	t.expect(r.move(1, 0) and r.houses[0].level == 2 and r.houses[0].grown == 40, "the Duplicator's twins too have the growth of the older")
-	r = _yard(t, "iron_sergeant", [[0, "thornblade", 20]])
+	r = _yard(t, "marshal", [[0, "thornblade", 20]])
 	r.settle(0, {})
 	t.expect(r.houses[0].grown == 20, "whoever has one without the pack keeps what it has grown, and no more")
 
@@ -152,7 +152,7 @@ static func _saved(t: SceneTree) -> void:
 		var cheat := town.duplicate(true)
 		cheat.houses = [{"plot": 0, "kind": bad[0], "makes": bad[1], "level": 1, "grown": bad[2], "honed": bad[3]}]
 		t.expect(not Rounds.fair(cheat), "nobody can have a %s that makes a %s with %d%% and %d%%" % bad)
-	for good: Array in [["thornblade", "thornblade", 100, 0], ["twinbud", "bigbloom", 300, 300], ["nightthorn", "nightthorn", 20, 0]]:
+	for good: Array in [["thornblade", "thornblade", 100, 0], ["twinbud", "bigbloom", 300, 300], ["burstpod", "burstpod", 20, 0]]:
 		var there := town.duplicate(true)
 		there.houses = [{"plot": 0, "kind": good[0], "makes": good[1], "level": 1, "grown": good[2], "honed": good[3]}]
 		t.expect(Rounds.fair(there), "but a %s that makes a %s with %d%% and %d%%" % good)
@@ -333,12 +333,12 @@ static func _stolen(t: SceneTree) -> void:
 	t.expect(r.gifts.size() == 1 and r.gifts[0].kind == "twinbud" and not r.gifts[0].has("grown"), "a copy of a plant is a young one (%s)" % [r.gifts])
 	r.buy(R.SHOP, 6)
 	t.expect(r.houses[6].grown == 0 and r.houses[6].makes == "twinbud", "it stands there as if bought")
-	r.settle(1, t.a_town("mole", []))
+	r.settle(1, t.a_town("beasts", []))
 	t.expect(r.houses[6].grown == 0, "and does not grow with him, who has another pack")
 	var town: Dictionary = JSON.parse_string(JSON.stringify(r.town()))
 	t.expect(Rounds.fair(town), "his town can be met")
 	var c := Clash.new()
-	c.open(town, t.a_town("mole", [[8, "wolf"]]), 1)
+	c.open(town, t.a_town("beasts", [[8, "wolf"]]), 1)
 	var own := _fight(t, "copyvine", [[2, "twinbud"]], [])
 	t.expect(c.sides[0].units.size() == R.HOUSES.twinbud.units and c.sides[0].units[0].max_hp == own.sides[0].units[0].max_hp, "and it fights as strong as at home")
 
@@ -392,7 +392,7 @@ static func view(t: SceneTree) -> void:
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	t.root.add_child(app)
 	await t.frames(4)
-	for tap: String in ["freeplay", "pick:copyvine", "start"]:
+	for tap: String in ["start", "pick:copyvine", "start"]:
 		await t.tap_action(app.screen, tap)
 		await t.frames(3)
 	var v: View = app.screen

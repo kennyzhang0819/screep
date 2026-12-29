@@ -1,5 +1,5 @@
 extends RefCounted
-## Any commander with any pack (docs/rounds.md): what he can buy, the town he locks in, what is fair, and the fight. Shares of tests/rounds_check.gd, whose
+## Any commander with any pack, which the game no longer offers but the code still knows (docs/rounds.md): what he can buy, the town he locks in, what is fair, and the fight. Shares of tests/rounds_check.gd, whose
 ## `t` it is given.
 
 const D := preload("res://sim/squad_defs.gd")
@@ -19,6 +19,11 @@ static func pairs() -> Array:
 	return out
 
 
+## Whom he can buy then: his own list with his own pack, else all of the other.
+static func pool(who: String, pack: String) -> Dictionary:
+	return R.COMMANDERS[who].pool if pack == R.COMMANDERS[who].pack else R.PACKS[pack].pool
+
+
 static func town(t: Object, who: String, pack: String, list: Array) -> Dictionary:
 	return t.a_town(who, list).merged({"pack": pack})
 
@@ -27,7 +32,7 @@ static func run(t: Object) -> void:
 	for x: Array in pairs():
 		var own: Dictionary = R.COMMANDERS[x[0]]
 		var his := R.who(x[0], x[1])
-		t.expect(his.pool == R.PACKS[x[1]].pool and his.pack == x[1] and his.key == x[0] and his.rule == own.rule and his.name == own.name, "%s with %s is himself, with that shop" % x)
+		t.expect(his.pool == pool(x[0], x[1]) and his.pack == x[1] and his.key == x[0] and his.rule == own.rule and his.name == own.name, "%s with %s is himself, with that shop" % x)
 		var r := Rounds.new()
 		r.start(x[0], 5, x[1])
 		var seen := {}
@@ -38,7 +43,7 @@ static func run(t: Object) -> void:
 				for s: Dictionary in r.shop + r.gifts:
 					seen[s.kind] = true
 			r.settle(0, {})
-		t.expect(seen.size() > 15 and seen.keys().all(func(k: String) -> bool: return R.PACKS[x[1]].pool.has(k)), "and is offered nobody else (%s, %s)" % x)
+		t.expect(seen.size() > 15 and seen.keys().all(func(k: String) -> bool: return pool(x[0], x[1]).has(k)), "and is offered nobody else (%s, %s)" % x)
 		var bot := Bot.new(3)
 		r = Rounds.new()
 		r.start(x[0], 9, x[1])
@@ -51,20 +56,20 @@ static func run(t: Object) -> void:
 	for w: String in R.COMMANDERS:
 		t.expect(R.who(w) == R.COMMANDERS[w] and R.who(w, R.COMMANDERS[w].pack) == R.COMMANDERS[w], "%s has his own pack if nobody says another" % w)
 	# On disk, and met by others.
-	var mine := town(t, "mole", "plants", [[1, "thornblade"]])
+	var mine := town(t, "stoker", "plants", [[1, "thornblade"]])
 	Towns.keep(mine.merged({"id": "mixed"}, true))
 	t.expect(Towns._read(Towns.path).any(func(o: Dictionary) -> bool: return o.id == "mixed" and o.pack == "plants" and R.who_of(o).pool == R.PACKS.plants.pool), "a town keeps its pack on disk")
 	# What is fair goes by the pack of the town, and by the commander's own where a town from before names none.
-	t.expect(Rounds.fair(t.a_town("mole", [[1, "wolf"]])) and not Rounds.fair(t.a_town("mole", [[1, "thornblade"]])), "a town without a pack has that of its commander")
-	t.expect(Rounds.fair(mine) and not Rounds.fair(town(t, "mole", "plants", [[1, "wolf"]])), "one with a pack has units of that")
+	t.expect(Rounds.fair(t.a_town("stoker", [[1, "wolf"]])) and not Rounds.fair(t.a_town("stoker", [[1, "thornblade"]])), "a town without a pack has that of its commander")
+	t.expect(Rounds.fair(mine) and not Rounds.fair(town(t, "stoker", "plants", [[1, "wolf"]])), "one with a pack has units of that")
 	for odd: Variant in ["nobody", 5, null, {}, ["plants"]]:
-		var bad: Dictionary = t.a_town("mole", [])
+		var bad: Dictionary = t.a_town("stoker", [])
 		bad["pack"] = odd
 		t.expect(not Rounds.fair(bad), "there is no pack %s" % [odd])
 	var two := town(t, "duplicator", "beasts", [[9, "wolf"]])
-	t.expect(Rounds.fair(town(t, "mole", "", [[1, "wolf"]])) and Rounds.fair(two), "a town goes by its pack")
+	t.expect(Rounds.fair(town(t, "stoker", "", [[1, "wolf"]])) and Rounds.fair(two), "a town goes by its pack")
 	two.houses[0].parts = 2
-	t.expect(not Rounds.fair(two) and Rounds.fair(two.merged({"who": "mole"}, true)), "and all else goes by the commander: two are a level 2 for the Duplicator")
+	t.expect(not Rounds.fair(two) and Rounds.fair(two.merged({"who": "stoker"}, true)), "and all else goes by the commander: two are a level 2 for the Duplicator")
 	# What a pack brings to a run.
 	var grown := func(who: String, pack: String) -> int:
 		var r: Rounds = t.a_run(who, 0, pack)
@@ -72,7 +77,7 @@ static func run(t: Object) -> void:
 		r.settle(0, {})
 		return r.houses[0].grown
 	t.expect(grown.call("marshal", "plants") == 10 and grown.call("night_agent", "plants") == 10 and grown.call("night_agent", "") == 0 and grown.call("copyvine", "beasts") == 0, "plants grow with whoever plays them, and with nobody else")
-	var given: Rounds = t.a_run("iron_sergeant", 500, "plants")
+	var given: Rounds = t.a_run("marshal", 500, "plants")
 	given.tier = 2
 	for i in 3:
 		t.get_one(given, "thornblade", 0)
@@ -87,17 +92,17 @@ static func run(t: Object) -> void:
 	for i in 60:
 		var o := Bot.town_of(3, i)
 		met[[o.who, o.pack]] = true
-	t.expect(met.size() == pairs().size(), "the scripted players who stand in play every pair (%d)" % met.size())
+	t.expect(met.size() == R.COMMANDERS.size() and met.keys().all(func(x: Array) -> bool: return R.COMMANDERS[x[0]].pack == x[1]), "the scripted players who stand in play every hero, each with his own pack (%d)" % met.size())
 
 
 static func rules(t: Object) -> void:
 	# A pack that is named and is his own changes nothing.
-	var a: Dictionary = t.a_town("mole", [[1, "wolf"], [2, "rhino"], [8, "bear"]])
+	var a: Dictionary = t.a_town("stoker", [[1, "wolf"], [2, "rhino"], [8, "bear"]])
 	var b: Dictionary = t.a_town("marshal", [[1, "archer"], [8, "guard"]])
 	t.expect(t.a_clash(a, b, 20.0).print_of() == t.a_clash(a.merged({"pack": "beasts"}), b.merged({"pack": "humans"}), 20.0).print_of(), "a town that names its commander's own pack fights as one that does not")
 	# Blood Scent, guns and the plants' finisher come with the pack, whoever plays it.
 	var wolves := [[8, "wolf"], [9, "wolf", 2]]
-	for who: String in ["marshal", "copyvine", "mole"]:
+	for who: String in ["marshal", "copyvine", "stoker"]:
 		var c: Clash = t.a_clash(town(t, who, "beasts", wolves), town(t, "stoker", "humans", [[8, "flamer", 3], [9, "guard", 3]]), 0.0)
 		var s: Clash.ClashSide = c.sides[0]
 		t.expect(s.who.pack == "beasts" and s.units.all(func(u: Dictionary) -> bool: return s.keen(u)), "wolves have the scent with %s" % who)
@@ -105,14 +110,14 @@ static func rules(t: Object) -> void:
 			c.step()
 		t.expect(s.scent > 0 and c.sides[1].scent == 0, "and it comes up as they die")
 	var guns := range(5).map(func(i: int) -> Array: return [i + 1, "welder", 3])
-	for pack: Array in [["mole", "humans"], ["marshal", ""]]:
+	for pack: Array in [["stoker", "humans"], ["marshal", ""]]:
 		var c: Clash = t.a_clash(town(t, pack[0], pack[1], guns + [[8, "guard", 3]]), town(t, "marshal", "", [[8, "guard", 3], [9, "guard", 3], [10, "guard", 3]]), 0.0)
 		var most := 0
 		for i in 12 * D.TICK_HZ:
 			c.step()
 			most = maxi(most, c.sides[0].turrets.size())
 		t.expect(most > 0 and most <= int(R.PACKS.humans.guns), "builders set down no more guns than their pack allows (%d)" % most)
-	t.expect(R.who("mole", "plants").says.has("elder_bloom") and not R.who("copyvine", "beasts").says.has("elder_bloom"), "and so does what a card says of them")
+	t.expect(R.who("stoker", "plants").says.has("elder_bloom") and not R.who("copyvine", "beasts").says.has("elder_bloom"), "and so does what a card says of them")
 	# Every commander and every pack among them; all pairs are held against each other by tools/rust/check.py.
 	var all := pairs()
 	for i in range(0, all.size(), 4):

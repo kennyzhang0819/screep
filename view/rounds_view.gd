@@ -12,7 +12,6 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Zombies := preload("res://sim/zombies.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
-const Offer := preload("res://view/offer.gd")
 const Clash := preload("res://sim/clash.gd")
 const Native := preload("res://native/native.gd")
 const Web := preload("res://view/web.gd")
@@ -63,7 +62,7 @@ const CLOSER := 1.9 # times as big as the whole land is what a double tap shows 
 
 var picked := "marshal" # the commander of the run
 var pack := "" # and the pack he plays, nothing for the one of his entry
-var mode_of_run := "freeplay" # or "start", or "zombies"
+var mode_of_run := "versus" # or "zombies"
 var run_seed := 1
 var run: Rounds
 var opening := OPENED # seconds since it says Ready; below 0 the camera is on its way
@@ -103,7 +102,6 @@ func _ready() -> void:
 	Arrow.ready() # or the first drag would stutter
 	run = Zombies.new() if mode_of_run == "zombies" else Rounds.new()
 	run.start(picked, run_seed, pack)
-	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
 	add_child(ambience)
 	_give_painter()
@@ -467,9 +465,13 @@ func name_color(kind: String) -> Color:
 
 ## What a kind is for, in a few words and no numbers: those are under the squares of the card.
 func says(kind: String) -> String:
+	return says_of(sim.who, kind)
+
+
+static func says_of(who: Dictionary, kind: String) -> String:
 	if not R.HOUSES.has(kind):
 		return Words.brief(kind)
-	var mine: Dictionary = R.entry(sim.who, R.house_of(kind)).duplicate()
+	var mine: Dictionary = R.entry(who, R.house_of(kind)).duplicate()
 	if R.house_of(kind) != kind:
 		mine.erase("says")
 	var more: Array = [mine.get("says", R.HOUSES[kind].says)]
@@ -624,8 +626,6 @@ func _go() -> void:
 		foe.merge({"wins": run.wins, "losses": run.losses}, true)
 	if run.ahead().is_empty():
 		Towns.keep(ours.merged({"mode": mode_of_run}))
-	if mode_of_run == "start" and run.round == 1:
-		Offer.renew()
 	phase = "fight"
 	opening = -GLIDE
 	Sound.play("whoosh")

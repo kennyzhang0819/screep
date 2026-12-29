@@ -114,17 +114,17 @@ func check_units() -> void:
 # --- the rules ---
 
 func check_run() -> void:
-	var a := a_run("mole", 77)
-	var b := a_run("mole", 77)
+	var a := a_run("stoker", 77)
+	var b := a_run("stoker", 77)
 	expect(a.picks == b.picks and a.shop == b.shop, "the same seed brings the same armies and the same shop")
 	var plain := Rounds.new()
-	plain.start("mole", 77)
+	plain.start("stoker", 77)
 	expect(plain.shop == a.shop, "the armies are drawn apart from the shop")
-	expect(range(40).map(func(i: int) -> Array: return a_run("mole", i).picks).any(func(p: Array) -> bool: return p != a.picks), "another seed brings others")
+	expect(range(40).map(func(i: int) -> Array: return a_run("stoker", i).picks).any(func(p: Array) -> bool: return p != a.picks), "another seed brings others")
 	for stage in range(1, 11):
 		var came := {}
 		for i in 60:
-			came[a_run("mole", i).picks[stage - 1]] = true
+			came[a_run("stoker", i).picks[stage - 1]] = true
 		expect(came.size() == R.ZOMBIES.rounds[stage - 1].size(), "every army of round %d comes to somebody" % stage)
 	var r := a_run()
 	var first := r.ahead()
@@ -244,13 +244,20 @@ func check_view() -> void:
 	var app: Node = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
 	await frames(3)
-	app.show_mode("zombies")
+	expect(app.screen._hits.map(func(h: Array) -> String: return h[1]) == ["start", "versus", "settings", "quit"], "the title page has both modes")
+	await tap_action(app.screen, "versus")
 	await frames(3)
-	await tap_action(app.screen, "pick:mole")
+	expect(app.current == "rounds_brief" and app.screen.mode == "versus", "Versus opens the heroes for a run against other players")
+	await tap_action(app.screen, "back")
+	await frames(3)
+	await tap_action(app.screen, "start")
+	await frames(3)
+	expect(app.current == "rounds_brief" and app.screen.mode == "zombies", "and Start those for a run against zombies")
+	await tap_action(app.screen, "pick:stoker")
 	await tap_action(app.screen, "start")
 	await frames(3)
 	var v: Node = app.screen
-	expect(app.current == "rounds" and v.run is Zombies and v.run.who.key == "mole", "a run against zombies, with the hero that was picked")
+	expect(app.current == "rounds" and v.run is Zombies and v.run.who.key == "stoker", "a run against zombies, with the hero that was picked")
 	var town: Dictionary = v.run.ahead()
 	var many: int = town.houses.reduce(func(n: int, h: Dictionary) -> int: return n + h.n, 0)
 	var theirs: Array = v.m.rival.units
@@ -266,13 +273,18 @@ func check_view() -> void:
 	expect(v.foes().any(func(b: Dictionary) -> bool: return b.id == v.watched and b.kind == one.kind), "and so does one on somebody of them")
 	expect(v.says(one.kind) == R.HOUSES[one.kind].says, "with a plain line")
 	var side: RefCounted = v.m.rival
-	# Old Mole's back column stays at home until the fight.
+	# The back column of whoever digs (Old Mole, who is shelved) stays at home until the fight.
+	R.COMMANDERS.mole = R.commanders("res://data/rounds/shelved.json").mole
+	v.run.who = R.COMMANDERS.mole
 	v.run.houses.clear()
 	for p: int in [0, 1, 4, 5, 8, 9]:
 		v.run.houses[p] = {"kind": "bear", "makes": "bear", "level": 3, "parts": 1, "paid": 3, "grown": 0, "honed": 0}
 	v.rebuild()
 	expect(is_same(v.m.rival, side) and v.m.rival.units.all(func(u: Dictionary) -> bool: return v.m.shades.has(u.id)), "the army stays as it is when the town changes")
-	expect(v.m.units.all(func(u: Dictionary) -> bool: return u.pos.x < v.m.size.x / 2.0), "with ours at home")
+	expect(not v.m.units.is_empty() and v.m.units.all(func(u: Dictionary) -> bool: return u.pos.x < v.m.size.x / 2.0), "with ours at home")
+	v.run.who = R.COMMANDERS.stoker
+	v.rebuild()
+	R.COMMANDERS.erase("mole")
 	await tap_action(v, "r_ready")
 	expect(v.phase == "fight" and v.foe == town, "who was seen is who is fought")
 	expect(v.m.rival.units.size() == many and range(many).all(func(i: int) -> bool: return v.m.rival.units[i].kind == side.units[i].kind and v.m.rival.units[i].pos == side.units[i].pos), "as they stood")
@@ -301,7 +313,7 @@ func check_view() -> void:
 	await tap_action(v, "restart")
 	await frames(3)
 	v = app.screen
-	expect(app.current == "rounds" and v.run is Zombies and v.run.who.key == "mole" and v.run.wins == 0, "Play again begins another of the same")
+	expect(app.current == "rounds" and v.run is Zombies and v.run.who.key == "stoker" and v.run.wins == 0, "Play again begins another of the same")
 	v.run.houses[8] = {"kind": "bear", "makes": "bear", "level": 1, "parts": 1, "paid": 3, "grown": 0, "honed": 0}
 	v.run.losses = 2
 	v.rebuild()
@@ -312,7 +324,7 @@ func check_view() -> void:
 	expect(v.phase == "end" and not v.run.won(), "the third loss ends it too")
 	await tap_action(v, "r_next")
 	await frames(3)
-	expect(app.current != "rounds" and app.screen.picked == "mole", "and Leave goes back to the heroes")
+	expect(app.current != "rounds" and app.screen.picked == "stoker", "and Leave goes back to the heroes")
 	expect(not FileAccess.file_exists(Towns.path), "still with no town kept")
 	app.queue_free()
 	await frames(2)

@@ -109,7 +109,7 @@ static func _hut(t: SceneTree) -> void:
 	var seen := {}
 	for game_seed in 6:
 		var c := Clash.new()
-		c.open(t.a_town("mole", [[0, "brood_hive"], [1, "bear"]]), t.a_town("marshal", FOE), game_seed)
+		c.open(t.a_town("beasts", [[0, "brood_hive"], [1, "bear"]]), t.a_town("marshal", FOE), game_seed)
 		var s: RefCounted = c.sides[0]
 		var hut: Dictionary = _of(s, "brood_hive")[0]
 		var at: Vector2 = hut.pos
@@ -140,7 +140,7 @@ static func _hut(t: SceneTree) -> void:
 		t.expect(n[0] == int(p.n) - 1 and _of(s, "brood_hive").is_empty(), "with the last of its %d eggs it is gone (%d more)" % [int(p.n), n[0]])
 	t.expect(seen.size() >= 2, "not always the same one (%s)" % [seen.keys()])
 	# An egg that is broken lets nobody out, and a dead hut lays no more.
-	var c: Clash = t.a_clash(t.a_town("mole", [[0, "brood_hive"], [1, "bear"]]), t.a_town("marshal", FOE), 0.0)
+	var c: Clash = t.a_clash(t.a_town("beasts", [[0, "brood_hive"], [1, "bear"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
 	_play(c, 12.0, func(_c: Clash) -> bool: return not _of(s, p.kind).is_empty())
 	for u: Dictionary in _of(s, p.kind) + _of(s, "brood_hive"):
@@ -155,7 +155,7 @@ static func _warm(t: SceneTree) -> void:
 	var p: Dictionary = D.stats("brood_hive").passive.lays
 	var when: Array = []
 	for n in 3:
-		var c: Clash = t.a_clash(t.a_town("mole", [[0, "brood_hive"], [1, "bear"], [4, "brood_egg"]] + [[5, "nurse"], [6, "nurse"]].slice(0, n)), t.a_town("marshal", FOE), 0.0)
+		var c: Clash = t.a_clash(t.a_town("beasts", [[0, "brood_hive"], [1, "bear"], [4, "brood_egg"]] + [[5, "nurse"], [6, "nurse"]].slice(0, n)), t.a_town("marshal", FOE), 0.0)
 		var s: RefCounted = c.sides[0]
 		var at := [0.0, 0.0]
 		_play(c, 20.0, func(x: Clash) -> bool:
@@ -207,7 +207,7 @@ static func _beacon(t: SceneTree) -> void:
 
 ## A Barricader's wall stands before the enemy, who goes for it.
 static func _walls(t: SceneTree) -> void:
-	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]]), t.a_town("mole", [[8, "wolf"], [9, "wolf"]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]]), t.a_town("beasts", [[8, "wolf"], [9, "wolf"]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	t.expect(_play(c, 10.0, func(_c: Clash) -> bool: return not s.turrets.is_empty()), "a Barricader sets one up")
 	var wall: Dictionary = s.turrets[0]
@@ -290,10 +290,10 @@ static func _sleep(t: SceneTree) -> void:
 static func _ends(t: SceneTree) -> void:
 	var walls: Dictionary = t.a_town("grease_monk", [[8, "guard"], [9, "barricader"], [10, "barricader"], [4, "barricader", 2], [5, "ambulance"], [6, "herald"], [0, "drop_beacon"], [1, "medic"]])
 	var teeth := [[8, "wolf", 2], [9, "bear"], [10, "rhino"], [11, "bear"], [5, "wolf"], [6, "rhino"], [4, "bear", 2], [7, "wolf"]]
-	var won: Array = Fights.results(range(4).map(func(i: int) -> Array: return [walls, t.a_town("mole", teeth.map(func(h: Array) -> Array: return [(h[0] + i) % 4 + h[0] / 4 * 4] + h.slice(1)))]))
+	var won: Array = Fights.results(range(4).map(func(i: int) -> Array: return [walls, t.a_town("beasts", teeth.map(func(h: Array) -> Array: return [(h[0] + i) % 4 + h[0] / 4 * 4] + h.slice(1)))]))
 	t.expect(won.count(-1) >= 3, "who can only bite gets through a town of walls (%s)" % [won])
 	var one := Clash.new()
-	one.open(walls, t.a_town("mole", teeth), 0)
+	one.open(walls, t.a_town("beasts", teeth), 0)
 	t.expect(one.finish() == -1 and one.left() > 0.0, "and before the clock (%.1f s left)" % one.left())
 	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"], [0, "drop_beacon"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
@@ -315,7 +315,7 @@ static func _ends(t: SceneTree) -> void:
 	t.expect(stood > 0 and s.routed() and s.turrets.is_empty() and not c.decided, "nor do healers behind their posts (%d, %d)" % [stood, s.turrets.size()])
 	# A hut has no more about than its eggs and beasts of some 25 s.
 	var most := [0]
-	c = t.a_clash(t.a_town("mole", range(4).map(func(i: int) -> Array: return [i, "brood_hive"])), t.a_town("marshal", FOE), 0.0)
+	c = t.a_clash(t.a_town("beasts", range(4).map(func(i: int) -> Array: return [i, "brood_hive"])), t.a_town("marshal", FOE), 0.0)
 	_play(c, 36.0, func(x: Clash) -> bool:
 		most[0] = maxi(most[0], x.sides[0].units.size())
 		return false, ["wolf", "puffer", "quillback", "bear", "hive_egg", "brood_hive"])
@@ -326,7 +326,7 @@ static func _ends(t: SceneTree) -> void:
 static func _last(t: SceneTree) -> void:
 	var p: Dictionary = D.stats("brood_hive").passive.lays
 	var egg: float = D.stats(p.kind).passive.egg.time
-	var one := func() -> Clash: return t.a_clash(t.a_town("mole", [[0, "brood_hive"], [8, "wolf"]]), t.a_town("marshal", FOE), 0.0)
+	var one := func() -> Clash: return t.a_clash(t.a_town("beasts", [[0, "brood_hive"], [8, "wolf"]]), t.a_town("marshal", FOE), 0.0)
 	var fall := func(s: RefCounted, kinds: Array) -> void:
 		for u: Dictionary in s.units:
 			if u.kind in kinds and not u.has("expires"):

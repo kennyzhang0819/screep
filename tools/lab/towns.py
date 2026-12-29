@@ -34,7 +34,7 @@ class Bench(balance.Bench):
 def looks(b, town):
     """What there is to say of a town."""
     n = [b.copies(town["who"], h) for h in town["houses"]]
-    pool = b.pool[b.pack(town["who"])]
+    pool = b.shop[town["who"]]
     tier = [pool.get(h["kind"], b.tier(h["kind"])) for h in town["houses"]]
     all_ = max(1, sum(n))
     share = lambda l: sum(c for c, h in zip(n, town["houses"]) if int(h["level"]) >= l) / all_

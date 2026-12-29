@@ -159,8 +159,7 @@ func _make_room(run: Rounds, kind: String) -> bool:
 ## some GROWN rounds; from there on its houses gain levels, as many as the copper of the later rounds pays for.
 static func town_of(round: int, game_seed: int) -> Dictionary:
 	var run := Rounds.new()
-	var some := R.COMMANDERS.size()
-	run.start(R.COMMANDERS.keys()[absi(game_seed) % some], game_seed, R.PACKS.keys()[absi(game_seed) / some % R.PACKS.size()])
+	run.start(R.COMMANDERS.keys()[absi(game_seed) % R.COMMANDERS.size()], game_seed)
 	var bot = new(game_seed)
 	var played := mini(round, GROWN)
 	for i in played:

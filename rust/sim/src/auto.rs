@@ -266,6 +266,10 @@ impl Side {
             return;
         }
         u.urge = 0;
+        let a = &k.abilities[which];
+        if a.spell == Spell::Cling && g.whom.is_some_and(|j| !self.can_take(c, i, a, j)) {
+            return; // it clings to him already, and he was pulled out of its cloud since: Squad.cast
+        }
         self.use_ability(c, i, g.at, which, g.whom);
     }
 

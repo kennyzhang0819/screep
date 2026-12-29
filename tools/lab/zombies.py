@@ -6,7 +6,7 @@ share of them is won, where they end, how each army does the first time it is me
 Three players go shopping: one who merges (`pair` 0.8), the same one who spreads instead (-0.3), and one who buys whatever he fancies. The first
 two have learned from fights of towns, as those of towns.py do; what they know is kept beside the results and used again with --ideas. None of
 them looks at the army that waits. --draft plays by a port that has not been held against the scripts yet, for trying armies out."""
-import argparse, collections, json, os, random, statistics, time
+import argparse, collections, json, os, random, re, statistics, time
 
 import balance, fast, rules
 from balance import lord
@@ -14,6 +14,7 @@ from balance import lord
 HOME = os.path.join(rules.HOME, "zombies")
 ZOMBIES = "data/rounds/zombies.json"
 TURNS, LIVES, STAGES = list(range(1, 14)), 3, 10  # ten to win and at most two lost on the way, and one to spare
+VERSION = int(re.search(r"^const VERSION := (\d+)", open(os.path.join(rules.ROOT, "sim", "rounds_defs.gd"), encoding="utf-8").read(), re.M)[1])
 PLACES = ("back", "middle", "front")
 WAYS = {"merges": {"pair": 0.8, "swap": 0.5, "scouts": 0}, "spreads": {"pair": -0.3, "swap": 0.5, "scouts": 0}, "at random": None}
 
@@ -26,7 +27,7 @@ def army(b, all_, stage, i):
             if what.split():
                 kind, n, level = (what.split() + ["1"])[:3]
                 houses.append({"plot": c * b.rows + r, "kind": kind, "makes": kind, "level": int(level), "n": int(n)})
-    return {"v": int(b.rules["VERSION"]) if "VERSION" in b.rules else 19, "id": "zombies-%d-%d" % (stage, i), "run": 0, "who": "zombies", "round": stage, "wins": stage - 1, "losses": 0, "tier": 5, "hero": False, "houses": houses}
+    return {"v": VERSION, "id": "zombies-%d-%d" % (stage, i), "run": 0, "who": "zombies", "round": stage, "wins": stage - 1, "losses": 0, "tier": 5, "hero": False, "houses": houses}
 
 
 def anyhow(plan, rng):

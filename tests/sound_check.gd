@@ -7,7 +7,6 @@ const Sound := preload("res://view/sound.gd")
 const Settings := preload("res://view/settings.gd")
 const App := preload("res://view/app.gd")
 const Rich := preload("res://view/rich.gd")
-const Offer := preload("res://view/offer.gd")
 const Towns := preload("res://view/towns.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Best := preload("res://view/best.gd")
@@ -34,7 +33,6 @@ func _initialize() -> void:
 	OS.add_logger(ears)
 	Settings.path = "user://sound_check.cfg"
 	DirAccess.remove_absolute(Settings.path)
-	Offer.path = "user://sound_check_offer.cfg"
 	Towns.path = "user://sound_check_towns.json"
 	Brief.path = "user://sound_check_last.cfg"
 	Best.path = "user://sound_check_best.cfg"
@@ -115,7 +113,7 @@ func check_quiet() -> void:
 	var app: App = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
 	await process_frame
-	app.show_mode("freeplay")
+	app.show_heroes("versus")
 	await process_frame
 	expect(Sound._players.is_empty() and app.find_children("*", "AudioStreamPlayer", true, false).is_empty(), "and so is the game in one")
 	app.free()
@@ -229,11 +227,11 @@ func check_game() -> void:
 			await process_frame
 			expect(AudioServer.is_bus_mute(0) == away, "it is mute in the background, and only there")
 	heard()
-	app.show_mode("freeplay")
+	app.show_heroes("versus")
 	says("a page", ["whoosh"])
 	app.screen.tap("pick:" + app.screen.ids[1])
 	says("a card", ["click"])
-	app.play_rounds("marshal", "freeplay")
+	app.play_rounds("versus", "marshal")
 	await process_frame
 	await process_frame
 	says("a run", ["whoosh"])
