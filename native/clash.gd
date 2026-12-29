@@ -106,6 +106,8 @@ func _bodies(i: int) -> bool:
 	for u: Dictionary in new:
 		if u.has("sham"):
 			u.form = D.sham(u.kind)
+		if u.has("mega"):
+			u.look = R.mega_look(R.PACKS[s.who.pack].mega, roundi(u.max_hp / D.stats(u.kind).hp))
 	if moved:
 		s.taken = core.taken(i)
 		s.units = core.bodies(i, false)
@@ -136,8 +138,17 @@ func _bodies(i: int) -> bool:
 	s._next_id = stands[4]
 	s.lost = stands[5]
 	s.woken = stands[6]
-	s.scent = stands[7]
-	s.began = stands[8]
+	s.began = stands[7]
+	s.points = stands[8]
+	s.all_points = stands[9]
+	s.beast = stands[10]
+	s.called = stands[11]
+	s._fell = stands[12]
+	s._falls = stands[13]
+	var at := 0
+	for plot: int in s.owed:
+		s.owed[plot][1] = stands[14][at]
+		at += 1
 	s.events.append_array(core.events(i))
 	return moved
 

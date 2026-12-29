@@ -2,7 +2,7 @@
 	"builds": {
 		"Swarm": {"pack": "beasts", "sort": "light", "of": ["wolf", "dart_wasp", "puffer", "hound", "gobbler", "nest", "quillback"]},
 		"Up close": {"pack": "beasts", "sort": "melee", "of": ["snapper", "bear", "rhino", "devourer", "pack_alpha", "gobbler", "mammoth", "titan"]},
-		"Blood Scent": {"pack": "beasts", "sort": "melee", "of": ["wolf", "dart_wasp", "puffer", "flesh_tailor", "titan"], "key": "scent"},
+		"Mega Beast": {"pack": "beasts", "sort": "melee", "of": ["wolf", "pack_alpha", "titan"], "key": "gives"},
 		"Builders": {"pack": "humans", "sort": "guns", "of": ["welder", "mechanic", "bombardier", "hacker", "tinkerer", "war_engine"]},
 		"Infantry": {"pack": "humans", "sort": "light", "of": ["guard", "conscript", "medic", "raider", "archer", "flamer", "herald", "ambulance", "battle_bus"]},
 		"Oil and fire": {"pack": "humans", "sort": "ground", "of": ["chemist", "welder", "flamer", "buggy", "chopper", "bombardier", "howitzer", "war_engine"]},

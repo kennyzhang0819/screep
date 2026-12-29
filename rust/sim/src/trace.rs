@@ -8,7 +8,7 @@ use serde_json::Value;
 
 /// What is written down of a side, in order, a 64-bit float each: first of all this, then its bodies, its guns and stones, its shots,
 /// zones and shells, each by its own fields.
-const HEAD: &str = "taken units turrets shots zones husks marching rng rng.low asleep rising lost woken scent";
+const HEAD: &str = "taken units turrets shots zones husks marching rng rng.low asleep rising lost woken points all_points beast called";
 const BODY: &str = "id kind x y last.x last.y hp max_hp bark cd ab energy wind aim face firing target walking air push still stuck order at.x at.y order.target lock beam heat shift moded stim dash veil ward ward_t \
     lay_cd aura_dmg aura_rate aura_armor aura_cut aura_speed aura_heal expires holding left stun slow slow_t lift pin stasis expose expose_t sear sore bulk murk murk_until fear queue warm scraps sewn size max_bark bark_t locked was.x was.y waits.1 waits.2 busy urge sham seen copied jam blind rend rend_t spotted fetched grown boon.dmg boon.rate taunt_cd ember lives court taunt_t hush";
 const RIDER: &str = "id kind x y hp max_hp cd energy wind aim face target aura_dmg aura_rate";
@@ -27,7 +27,7 @@ fn numbers(d: &Data, s: &Side, other: &Side, out: &mut Vec<(&'static str, i64, f
     let on = |b: bool| b as u8 as f64;
     // A kind goes by the sum of its letters, which is the same on both sides.
     let kind = |k: usize| d.kinds[k].name.bytes().fold(0, |sum: i64, b| (sum * 31 + b as i64) % 1_000_003) as f64;
-    put(HEAD, -1, &[s.taken.len() as f64, s.units.len() as f64, s.turrets.len() as f64, s.shots.len() as f64, s.zones.len() as f64, s.husks.len() as f64, on(s.marching), (s.rng.state >> 32) as f64, (s.rng.state & 0xffffffff) as f64, s.asleep.len() as f64, s.rising.len() as f64, s.lost as f64, s.woken as f64, s.scent as f64]);
+    put(HEAD, -1, &[s.taken.len() as f64, s.units.len() as f64, s.turrets.len() as f64, s.shots.len() as f64, s.zones.len() as f64, s.husks.len() as f64, on(s.marching), (s.rng.state >> 32) as f64, (s.rng.state & 0xffffffff) as f64, s.asleep.len() as f64, s.rising.len() as f64, s.lost as f64, s.woken as f64, s.points as f64, s.all_points as f64, s.beast.map_or(-1.0, |i| s.all[i].id as f64), s.called as f64]);
     for &i in &s.units {
         let u = &s.all[i];
         let none = Default::default();
