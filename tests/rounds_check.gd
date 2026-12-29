@@ -2820,7 +2820,7 @@ func check_modes() -> void:
 	page.tap("pick:mole")
 	expect(page.picked in page.ids and page.picked != "mole", "who is not there cannot be picked")
 	await tap_action(page, "pick:" + page.ids[0])
-	for x: Array in [[KEY_RIGHT, 1], [KEY_DOWN, 3], [KEY_LEFT, 2], [KEY_UP, 0]]:
+	for x: Array in [[KEY_RIGHT, 1], [KEY_DOWN, 4], [KEY_LEFT, 3], [KEY_UP, 0]]:
 		await key(x[0])
 		expect(page.picked == page.ids[x[1]], "the arrow keys go along the faces")
 	await check_pack_shown(page)
