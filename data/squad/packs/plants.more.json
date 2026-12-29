@@ -33,7 +33,6 @@
     "gourd_roller": {
       "name": "Gourd Roller",
       "hits": "ground",
-      "desc": "Slow artillery. Splash {passive.gourd.radius} tiles. 1 attack every {rate/} s.",
       "emoji": "🎃",
       "color": "c2541f",
       "shop": 320,
@@ -55,7 +54,6 @@
     },
     "glass_bud": {
       "name": "Glass Bud",
-      "desc": "+{passive.link.rate%} attack speed per Glass Bud within {passive.link.radius} tiles. Max {passive.link.max}.",
       "emoji": "💎",
       "color": "1fa6bd",
       "shop": 150,
@@ -78,7 +76,6 @@
     },
     "hush_moss": {
       "name": "Hush Moss",
-      "desc": "Flying support. Enemies on the ground under its web cannot attack for {ability.time} s.",
       "emoji": "🕸️",
       "color": "72923e",
       "shop": 200,
@@ -104,7 +101,6 @@
     },
     "twinbud": {
       "name": "Twinbud",
-      "desc": "Weak ranged. Squad of {brood}.",
       "emoji": "🌸",
       "color": "cf4583",
       "shop": 180,
@@ -121,7 +117,6 @@
     },
     "bigbloom": {
       "name": "Bigbloom",
-      "desc": "Ranged. Splash {splash} tiles.",
       "emoji": "🌺",
       "color": "f886aa",
       "hatch": true,
@@ -138,7 +133,6 @@
     },
     "ember_poppy": {
       "name": "Ember Poppy",
-      "desc": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies: +{passive.ember.more} range against it.",
       "emoji": "🏵️",
       "color": "e8581c",
       "shop": 160,

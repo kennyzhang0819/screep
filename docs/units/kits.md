@@ -26,7 +26,7 @@ A unit has one ability (`ability`, a dictionary) or up to three or so (`abilitie
 
 - A unit that already has an `ability` gets a list with both: `"abilities": [{the old one}, {the new one}]`, and loses the `ability` key. A path (`variants`) with a list has only that; one with `ability` replaces the list of its base.
 - Damage, healing and shields of an ability go up with its caster's level and with the `might` of his house, so an ability that moves to a unit of another `might` hits as much harder or softer. Times, areas and energy stay.
-- The shop's text needs nothing: `says` in `data/rounds/houses.json` is what the unit is, and what each ability of a list is for is put behind it (`ROLE` in `view/words.gd`). Only for a unit that had a single `ability` does `says` tell of it; take that out when it goes into a list.
+- Its texts are in `data/rounds/texts.json`: the text of the spell moves along to the new unit's `tips`, and `says` of both tells what they do now. A unit that is lent one for a test is told the text of whoever has it (`Texts.spell`).
 - The tests need nothing: those about one caster first put every ability back where it was (`tests/home.gd`), with the numbers of the packs. Only a card with too much text fails, and says whose `says` to shorten.
 - `tests/rounds_check.gd` (`check_dealt`) lends every ability of a caster to a Guard and to a Glaive Bat, and `tools/rust/check.py` deals all of them out anew at random in some of its copies, for both the scripts and the port.
 - In a lab's change file a list goes by names: `{"units": {"sporecap": {"abilities": {"leash": {"time": 6}}}}}`.
@@ -35,7 +35,7 @@ A unit has one ability (`ability`, a dictionary) or up to three or so (`abilitie
 
 **Which one it casts** (`_cast` in `sim/mission_auto.gd`): every ability that could go off now is worth something, by what the enemies in it cost their owner and how much of them it takes out of the fight, over its energy (`advise` and `worth` in `sim/kit_casters.gd`; 1 is an average enemy gone for 50 energy). The best one goes off if it is worth BAR. With every look at which there was something, but nothing good enough, that falls by EASE down to FLOOR, so a caster waits about three seconds for a crowd and then takes what there is. An ability that is alone on its unit and is not one of the casters' (`PLANNED`) goes off as soon as there is somebody for it. An ability is worth nothing against whom one of the same already covers, so several casters spread theirs. Whoever is stunned, lifted or shut off cannot cast.
 
-**A new ability** needs: `use` in a kit (and `zone` if it lasts), its place in `PLANNED` with its worth, or a line in `_aim`; the same in `rust/sim/src/casters.rs`; its name, text and role in `view/words.gd`, an icon in `tools/pixel/rich/icons_new.py` and its look in `view/extras/casters.gd`; a line in `check_dealt`.
+**A new ability** needs: `use` in a kit (and `zone` if it lasts), its place in `PLANNED` with its worth, or a line in `_aim`; the same in `rust/sim/src/casters.rs`; its name in `view/words.gd`, its text in `data/rounds/texts.json`, an icon in `tools/pixel/rich/icons_new.py` and its look in `view/extras/casters.gd`; a line in `check_dealt`.
 
 ### Spells
 

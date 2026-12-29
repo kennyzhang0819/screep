@@ -117,7 +117,7 @@ static func rules(t: Object) -> void:
 			c.step()
 			most = maxi(most, c.sides[0].turrets.size())
 		t.expect(most > 0 and most <= int(R.PACKS.humans.guns), "builders set down no more guns than their pack allows (%d)" % most)
-	t.expect(R.who("stoker", "plants").says.has("elder_bloom") and not R.who("copyvine", "beasts").says.has("elder_bloom"), "and so does what a card says of them")
+	t.expect(t.Texts.says(R.who("stoker", "plants"), "elder_bloom") != t.Texts.says(R.who("copyvine", "beasts"), "elder_bloom"), "and so does what a card says of them")
 	# Every commander and every pack among them; all pairs are held against each other by tools/rust/check.py.
 	var all := pairs()
 	for i in range(0, all.size(), 4):

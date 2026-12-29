@@ -29,6 +29,7 @@ const Settings := preload("res://view/settings.gd")
 const Best := preload("res://view/best.gd")
 const PackArt := preload("res://view/pack_art.gd")
 const Words := preload("res://view/words.gd")
+const Texts := preload("res://view/texts.gd")
 const Ui := preload("res://view/ui.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Hud := preload("res://view/mission_hud.gd")
@@ -59,6 +60,7 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(p)
 	if part in ["", "run"]:
 		check_data()
+		check_texts()
 		check_shop()
 		check_packs()
 		Plants.run(self)
@@ -205,6 +207,45 @@ func check_saves() -> void:
 
 # --- the run ---
 
+## All that is read of a unit is in data/rounds/texts.json, and nothing else is there.
+func check_texts() -> void:
+	var units: Dictionary = Texts.ALL.units
+	var wanted: Array = R.HOUSES.keys()
+	for k: String in R.HOUSES:
+		var s := D.stats(k)
+		for part: String in ["spawn", "sow", "lays"]:
+			if s.get("passive", {}).get(part, {}).has("kind"):
+				wanted.append(s.passive[part].kind)
+		for a: Dictionary in D.spells(s):
+			if a.has("sows"):
+				wanted.append(a.sows)
+			if a.name == "changeling":
+				wanted.append("changeling")
+	expect(wanted.all(func(k: String) -> bool: return units.has(k)), "everybody one can buy or who comes out of him has his texts: %s" % [wanted.filter(func(k: String) -> bool: return not units.has(k))])
+	for k: String in units:
+		expect(k in wanted, "%s has texts, and is a unit of the game" % k)
+		if not D.UNITS.has(k):
+			continue
+		var t: Dictionary = units[k]
+		var spells: Array = D.stats(k).get("abilities", []).map(func(a: Dictionary) -> String: return a.name)
+		var squares: Array = spells + (["Trait"] if not spells.is_empty() else ["Ability"]) + Texts.ALL.shared.keys()
+		expect(t.keys().all(func(x: String) -> bool: return x in ["says", "tips", "without"]) and t.get("tips", {}).keys().all(squares.has) and t.get("tips", {}).has_all(spells), "%s has a text for each of its squares and no other: %s" % [k, t.get("tips", {}).keys()])
+		expect(t.get("without", {}).keys().all(func(x: String) -> bool: return x in ["says", "tips"]) and t.get("without", {}).get("tips", {}).keys().all(func(x: String) -> bool: return t.get("tips", {}).has(x)), "%s has the same squares without what its pack gives it" % k)
+		expect(D.UNITS[k].has("from") or not D.UNITS[k].has("desc"), "%s is told in that one place, not in its pack too" % k)
+		for who: Dictionary in [{}] + R.PACKS.keys().map(func(p: String) -> Dictionary: return R.who("marshal", p)):
+			var said: Array = [View.says_of(who, k)]
+			for square: String in ["Ability", "Trait"]:
+				if Texts.tip(who, k, square) != "":
+					said.append(Words.tip(Texts.tip(who, k, square), k))
+			for a: Dictionary in D.spells(D.stats(k)) if not spells.is_empty() else []:
+				said.append(Words.ability(a, k))
+			var entry := R.entry(who, R.house_of(k))
+			for x: Array in [["grows", "Grows"], ["feeds", "Eats"], ["trains", "Trains"], ["learns", "Learns"]]:
+				if entry.has(x[0]):
+					said.append(Words.fill(Texts.shared(k, x[1]), View._gains(entry, R.house_of(k))))
+			expect(said.all(func(x: String) -> bool: return x != "" and not "{" in x and not "}" in x), "%s has all its texts and numbers: %s" % [k, said])
+
+
 func check_data() -> void:
 	for k: String in R.HOUSES:
 		expect(D.UNITS.has(k) and R.tier_of({}, k) in range(1, R.TIERS + 1) and R.HOUSES[k].units > 0 and R.HOUSES[k].might > 0.0 and Rich.has(R.HOUSES[k].house), "%s has a tier, units and a house that is drawn" % k)
@@ -223,11 +264,11 @@ func check_data() -> void:
 	expect(is_equal_approx(R.EDGE + (R.COLS + 1) * R.PLOT, ground.size[0] / 2.0) and is_equal_approx(R.MIDDLE * 2.0, ground.size[1]) and R.MIDDLE - (R.ROWS / 2.0 + 1.0) * R.PLOT >= 1.0, "two plots of ground are between the armies, and one above and below them")
 	expect(R.HOUSES.keys().all(func(k: String) -> bool: return View.TIERS.has(R.tier_of({}, k))), "every tier has a colour")
 	for k: String in R.HOUSES:
-		var said: String = R.HOUSES[k].says
 		var more: Dictionary = D.stats(k).get("bonus", D.stats(k).get("passive", {}).get("death", {}).get("bonus", {}))
-		expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and not "house" in said, "%s is told without numbers: %s" % [k, said])
-		for w: String in Words.WEIGHTS:
-			expect(("Extra damage vs %s." % Words.WEIGHTS[w] in said) == (float(more.get(w, 0.0)) > 0.0), "%s says right what it is good against: %s" % [k, said])
+		for said: String in [Texts.ALL.units[k].says, Texts.says({}, k)]:
+			expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and not "house" in said, "%s is told without numbers: %s" % [k, said])
+			for w: String in Words.WEIGHTS:
+				expect(("Extra damage vs %s." % Words.WEIGHTS[w] in said) == (float(more.get(w, 0.0)) > 0.0), "%s says right what it is good against: %s" % [k, said])
 	Words.power = 0.5
 	expect("20 damage within 1.6 tiles" in Words.about("puffer"), "a card tells the damage of a weaker unit (%s)" % Words.about("puffer"))
 	Words.power = 1.0
@@ -1621,9 +1662,8 @@ func check_spells() -> void:
 	expect(c.sides[0].kills == 1 and not mine in c.sides[1].units, "who falls undetected is counted")
 	expect(D.stats("snapmine", true).spell and strikes(spell("cruiser", "yamato")) and not strikes(spell("bulb", "mirage")) and not strikes(D.stats("howitzer").mode), "a pit's coal is a spell, a mirage and the Howitzer's mode deal none")
 	# Players find that out by themselves: it is told nowhere.
-	var texts: Array = [FileAccess.get_file_as_string("res://data/rounds/packs.json"), FileAccess.get_file_as_string("res://data/rounds/commanders.json")]
+	var texts: Array = [FileAccess.get_file_as_string("res://data/rounds/packs.json"), FileAccess.get_file_as_string("res://data/rounds/commanders.json"), FileAccess.get_file_as_string("res://data/rounds/texts.json")]
 	for kind: String in R.HOUSES:
-		texts.append(R.HOUSES[kind].get("says", ""))
 		texts.append(Words.about(kind))
 		for a: Dictionary in D.spells(D.stats(kind)):
 			texts.append(Words.ability(a, kind))
@@ -1710,7 +1750,7 @@ func check_dealt() -> void:
 			for who: String in ["guard", "bat"]:
 				deal(who, [a])
 				expect(a_brawl(who, [[4, "medic"], [5, "sapper"], [6, "archer"], [8, "thornblade"], [9, "rhino"], [10, "bat"]], 14.0, works[a.name]), "a %s with %s uses it, and it works" % [who, a.name])
-				expect(Words.ability(a, who) != "" and not "{" in Words.ability(a, who) and Words.ROLE.has(a.name) and Words.ability_icon(a) != "icon_nova", "%s has its words and its picture on a %s" % [a.name, who])
+				expect(Words.ability(a, who) != "" and not "{" in Words.ability(a, who) and Words.ability_icon(a) != "icon_nova", "%s has its words and its picture on a %s" % [a.name, who])
 				deal(who, [])
 	expect(seen.size() == works.size() and seen.keys().all(func(k: String) -> bool: return works.has(k)), "all of them are tried (%s)" % [seen.keys()])
 	expect(D.spells(D.stats("guard")).is_empty(), "and nobody keeps what was lent")
@@ -2517,7 +2557,7 @@ func check_view() -> void:
 			for t: String in v.unit_tags(got[1]) + ["Lv. 2", "2/3 to Lv. 3"]:
 				wide += Ui.text_w(t, Ui.TINY) + 16.0
 			expect(wide <= v.card.seat.size.x - v.card.TEXT_X - 14.0 - v.card.aside, "%s has room for its tags" % k)
-			expect(Ui.lines_of(v.says(k), v.card.aside - 26.0, v.card.SAID).size() <= 5, "%s has room for its words: shorten its `says` in houses.json" % k)
+			expect(Ui.lines_of(v.says(k), v.card.aside - 26.0, v.card.SAID).size() <= 5, "%s has room for its words: shorten its `says` in texts.json" % k)
 			expect(v.card.left_of(got[1]).size() == 1 + int(got[1].max_bark > 0.0) + int(v.card._cost(got[1]) > 0.0), "%s has its health, shield and energy under its picture" % k)
 			expect("Defense" in names and ("Attack" in names or "Healing" in names or "Ability" in names or D.stats(k).has("abilities")), "%s has its numbers under squares: %s" % [k, names])
 			expect(not D.stats(k).has("abilities") or D.spells(D.stats(k)).all(func(a: Dictionary) -> bool: return Words.ability_name(a.name, k) in names), "%s has a square for each ability: %s" % [k, names])
