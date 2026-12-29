@@ -31,7 +31,7 @@ const FLYERS := ["dragon"]
 const BLAST := {"howitzer": 1.4, "dragon": 1.2} # how far each of these shots bursts, in tiles
 const NAME := "Screep"
 ## The buttons: what they say, what they do, their colour (none: the main one's) and who looks out from behind them.
-const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Freeplay", "freeplay", Color("c8761f"), "berserker"], ["Settings", "settings", Color("5a524b"), "medic"], ["Quit", "quit", Color("5a524b"), "basic"]]
+const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Freeplay", "freeplay", Color.TRANSPARENT, "berserker"], ["Settings", "settings", Color.TRANSPARENT, "medic"], ["Quit", "quit", Color.TRANSPARENT, "basic"]]
 const AWAY := 90.0 # HUD units the page moves aside for the settings
 const SWAY := 7.0 # and with the pointer, at most
 
@@ -100,7 +100,7 @@ func _floor_y() -> float:
 	return screen.end.y - (ROWS + 0.35) * TILE * _zoom
 
 
-## The two modes take the whole width, the others stand side by side. Their slanted ends are all on one line.
+## The two modes take the whole width, the others stand side by side.
 func button_rect(i: int) -> Rect2:
 	var from := Vector2(screen.get_center().x - 140.0, _name_y() + (68 if Ui.low else 82))
 	var r := Rect2(from, Vector2(280, 64))
@@ -111,7 +111,6 @@ func button_rect(i: int) -> Rect2:
 		r = Rect2(from + Vector2(0, 84 + high), Vector2(280, high))
 	elif i > 1:
 		r = Rect2(from + Vector2((i - 2) * 142.0, 84 + high), Vector2(138, high))
-	r.position.x += roundf((from.y + 32.0 - r.get_center().y) * Ui.LEAN)
 	return r
 
 

@@ -187,7 +187,7 @@ func _draw_face(r: Rect2, id: String) -> void:
 	var out := (2.0 * Motion.to("on " + id, float(on)) + 3.0 * felt.x - 5.0 * felt.y) * Motion.amount()
 	var up := 5.0 * felt.x * Motion.amount()
 	var b := Ui.snapped_rect(r.grow(out))
-	Ui.slab(self, b, col.darkened(0.6 if on else 0.74).lerp(col, 0.18 * clampf(felt.x, 0.0, 1.0) + 0.5 * felt.z), 10.0, 0.0, col.lightened(0.35) if on else Color.TRANSPARENT, 3.0)
+	Ui.box(self, b, col.darkened(0.6 if on else 0.74).lerp(col, 0.18 * clampf(felt.x, 0.0, 1.0) + 0.5 * felt.z), 3, col.lightened(0.35) if on else col.darkened(0.1) if hot else Ui.INK, 0, 2)
 	_bust(who.face, Vector2(r.get_center().x, r.end.y - Ui.P - up), _fit(r.size.x - 6.0), on or hot, r.grow(-Ui.P))
 	if hot and not on:
 		_tip = [r, who.name, "%s\n%s" % [Words.fill(who.rule, who), PackArt.says(who)]]

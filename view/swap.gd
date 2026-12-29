@@ -7,7 +7,8 @@ const Motion := preload("res://view/motion.gd")
 
 const LONG := 0.42
 const FADE := 0.14
-const BLADE := [[190.0, Ui.ACCENT], [34.0, Color("f2bf45")], [16.0, Ui.TEXT]] # how wide each band is, from the old screen on
+const SLANT := 0.3 # how far the seam leans, for its height
+const BLADE := [[8.0, Ui.INK], [170.0, Ui.ACCENT], [8.0, Ui.INK], [24.0, Ui.TEXT], [8.0, Ui.INK]] # how wide each band is, from the old screen on
 
 var old: CanvasItem
 var way := 1.0 # 1 goes on: the old one leaves to the left; -1 goes back
@@ -91,10 +92,11 @@ func _draw_blade() -> void:
 	if not Motion.full() or not is_inside_tree():
 		return
 	var s := get_viewport().get_visible_rect()
-	var slant := s.size.y * Ui.LEAN
-	var x := (s.end.x if way > 0.0 else s.position.x) + offset.x - way * slant * 0.5
+	var step := 4.0 * Ui.P # the seam is cut in steps, like all corners
+	var x := (s.end.x if way > 0.0 else s.position.x) + offset.x - way * s.size.y * SLANT * 0.5
 	for b: Array in BLADE:
-		var wide: float = b[0]
-		var from := x if way > 0.0 else x - wide
-		Ui.slab(_blade, Rect2(from - slant / 2.0 - 1.0, s.position.y - 4.0, wide + slant + 2.0, s.size.y + 8.0), b[1], 0.0, Ui.LEAN)
-		x += way * wide
+		var from: float = x if way > 0.0 else x - b[0]
+		for i in ceili(s.size.y / step):
+			var lean := roundf((s.size.y / 2.0 - (i + 0.5) * step) * SLANT / step) * step
+			_blade.draw_rect(Ui.snapped_rect(Rect2(from + lean, s.position.y + i * step, b[0], step)), b[1])
+		x += way * b[0]
