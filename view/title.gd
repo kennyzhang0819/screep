@@ -12,6 +12,7 @@ const Arena := preload("res://view/arena.gd")
 const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
 const Web := preload("res://view/web.gd")
+const Sound := preload("res://view/sound.gd")
 
 signal chose(action: String) # "start", "freeplay" or "quit"
 
@@ -134,6 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover = at
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var action := _under(at)
+			Sound.tap(action)
 			if not settings.act(action) and action in ["start", "freeplay", "quit"]:
 				chose.emit(action)
 		elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _under(at).begins_with("dial:"):

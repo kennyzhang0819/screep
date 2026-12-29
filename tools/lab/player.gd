@@ -104,14 +104,12 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 			return
 
 
-## Freezes a pair he would buy one of, had he the copper left, in a version of the game that offers any.
+## Freezes what a new level has offered, if he would buy it, had he the copper left.
 static func _keep(run: Rounds, plan: Dictionary) -> void:
 	for i in range(run.shop.size(), run.shop.size() + run.gifts.size()):
-		var s := run.slot(i)
-		if not s.has("pair") or run.frozen(i):
-			continue
-		var room: bool = not run.free_plots().is_empty() or not run.takers(s.kind).is_empty() or _worst(run, plan, s.kind) >= 0
-		if room and _wants(run, plan, s.kind) + _teaches(run, plan, s.kind) >= float(plan.bar):
+		var kind: String = run.slot(i).kind
+		var room: bool = not run.free_plots().is_empty() or not run.takers(kind).is_empty() or _worst(run, plan, kind) >= 0
+		if not run.frozen(i) and room and _wants(run, plan, kind) + _teaches(run, plan, kind) >= float(plan.bar):
 			run.freeze(i)
 
 

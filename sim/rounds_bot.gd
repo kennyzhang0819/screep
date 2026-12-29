@@ -79,15 +79,11 @@ func _buy(run: Rounds) -> void:
 			return
 
 
-## Freezes a pair it had no copper left for, if it wants one of them.
+## Freezes what a new level has offered, if it wants that and had no copper left for it.
 func _keep(run: Rounds) -> void:
 	for i in range(run.shop.size(), run.shop.size() + run.gifts.size()):
-		var other := run.partner(i)
-		if other.is_empty() or run.frozen(i):
-			continue
-		for kind: String in [run.slot(i).kind, other.kind]:
-			if not run.frozen(i) and _wants(run, kind) > 1.5 and not _full(run, kind):
-				run.freeze(i)
+		if not run.frozen(i) and not _full(run, run.slot(i).kind) and _wants(run, run.slot(i).kind) > 1.5:
+			run.freeze(i)
 
 
 ## Whether there is no place for one more of a kind.
@@ -109,7 +105,7 @@ func _place(run: Rounds, i: int) -> void:
 ## With what is left, something for whoever eats: the furthest merged of them gets it.
 func _feed(run: Rounds, keep: int) -> bool:
 	for i in range(run.shop.size() + run.gifts.size() - 1, -1, -1): # what is free first
-		if run.slot(i).is_empty() or run.slot(i).price > maxi(0, run.copper - keep) or run.slot(i).has("pair") and run.slot(i).price > 0: # too good for that
+		if run.slot(i).is_empty() or run.slot(i).price > maxi(0, run.copper - keep) or i >= run.shop.size() and run.slot(i).price > 0: # what a new level offers is too good for that
 			continue
 		var at := run.houses.keys().filter(func(p: int) -> bool: return run.eats(p, run.slot(i).kind))
 		at.sort_custom(func(a: int, b: int) -> bool: return run._copies(a) > run._copies(b) if run._copies(a) != run._copies(b) else a < b)

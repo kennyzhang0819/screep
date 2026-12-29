@@ -422,7 +422,7 @@ pub struct Who {
     pub repeats: Option<i64>, // what the last one bought costs again, once a round
     pub free_rolls: i64, // a round
     pub income: i64, // more copper every round
-    pub level_price: Option<i64>, // of the units offered for a new level
+    pub level_price: Option<i64>, // of the unit offered for a new level
     pub hoard: i64,
     pub line: Option<f64>, // for every full line
     pub digs: Option<f64>, // how much more health and damage they have there, for every round

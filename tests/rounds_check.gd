@@ -310,14 +310,14 @@ func check_packs() -> void:
 					expect(c.pool.get(s.kind, 99) <= r.tier, "%s is offered nobody of another shop or a tier to come (%s)" % [who, s.kind])
 			r.settle(0, {})
 		expect(seen.keys().all(func(k: String) -> bool: return c.pool.has(k)) and seen.size() > c.pool.size() / 2 and (c.pool == R.SHARED) != c.has("pack"), "%s shops in his pack, or else in the shared shop" % who)
-	# Those offered for a new level come out of the same shop. What is stolen does not (tests/packs/humans.gd).
+	# What a new level offers comes out of the same shop. What is stolen does not (tests/packs/humans.gd).
 	var strangers: Array = R.PACKS.beasts.pool.keys().filter(func(k: String) -> bool: return not R.SHARED.has(k))
 	var given := a_run("iron_sergeant", 500, "beasts")
 	given.tier = 3
 	for i in 12:
 		for n in 3:
 			get_one(given, "snapper", i)
-	expect(given.gifts.size() == 24 and given.gifts.all(func(g: Dictionary) -> bool: return R.PACKS.beasts.pool.get(g.kind, 0) == given.tier + R.GIFT), "what a new level brings is of the pack he plays, and of its tiers")
+	expect(given.gifts.size() == 12 and given.gifts.all(func(g: Dictionary) -> bool: return R.PACKS.beasts.pool.get(g.kind, 0) == given.tier + R.GIFT), "what a new level offers is of the pack he plays, and of its tiers")
 	expect(not Rounds.fair(a_town("marshal", [[1, strangers[0]]])) and not Rounds.fair(a_town("mole", [[1, "guard"]])) and Rounds.fair(a_town("mole", [[1, strangers[0]]])), "a town has only units of its commander's shop")
 	for i in 30:
 		var t := Bot.town_of(1 + i % 3, i)
@@ -919,7 +919,7 @@ func check_shop_rules() -> void:
 	check_gifts()
 
 
-## A unit that reaches a new level brings a choice of two others at the full price, a tier above the one the shop has open.
+## A unit that reaches a new level brings another to the shop at the full price, a tier above the one the shop has open.
 func check_gifts() -> void:
 	var r := a_run("marshal")
 	var tier := func(i: int) -> int: return R.tier_of(r.who, r.gifts[i].kind)
@@ -928,39 +928,37 @@ func check_gifts() -> void:
 	get_one(r, "conscript", 1)
 	expect(r.gifts.is_empty() and r.houses[1].parts == 2, "nor do two of three")
 	get_one(r, "conscript", 1)
-	expect(r.houses[1].level == 2 and r.gifts.size() == 2 and r.gifts.all(func(g: Dictionary) -> bool: return g.price == R.PRICE) and [tier.call(0), tier.call(1)] == [2, 2], "a new level 2 brings two at the full price, of the next tier")
-	expect(r.gifts[0].kind != r.gifts[1].kind and r.gifts[0].pair == r.gifts[1].pair and is_same(r.partner(R.SHOP), r.gifts[1]) and is_same(r.partner(R.SHOP + 1), r.gifts[0]) and r.partner(0).is_empty(), "two different ones, and either knows the other")
-	expect(r.events[-1].type == "merge" and is_same(r.events[-1].gifts[0], r.gifts[0]) and is_same(r.events[-1].gifts[1], r.gifts[1]), "and says which")
+	expect(r.houses[1].level == 2 and r.gifts.size() == 1 and r.gifts[0].price == R.PRICE and tier.call(0) == 2, "a new level 2 brings one at the full price, of the next tier")
+	expect(r.events[-1].type == "merge" and r.events[-1].gifts.size() == 1 and is_same(r.events[-1].gifts[0], r.gifts[0]), "and says which")
 	for i in 2:
 		get_one(r, "conscript", 1)
-	expect(r.houses[1].parts == 3 and r.gifts.size() == 2, "a charge brings none")
+	expect(r.houses[1].parts == 3 and r.gifts.size() == 1, "a charge brings none")
 	r.tier = 3
 	get_one(r, "conscript", 1)
-	expect(r.houses[1].level == 3 and r.gifts.size() == 4 and [tier.call(2), tier.call(3)] == [4, 4], "a new level 3 does, by the tier the shop has by then and not by its own")
-	expect(r.gifts[2].pair == r.gifts[3].pair and r.gifts[1].pair != r.gifts[2].pair, "a choice of its own")
+	expect(r.houses[1].level == 3 and r.gifts.size() == 2 and tier.call(1) == 4, "a new level 3 does, by the tier the shop has by then and not by its own")
 	for i in 3:
 		get_one(r, "sapper", 2)
-	expect(r.gifts.size() == 6, "so does another kind")
+	expect(r.gifts.size() == 3, "so does another kind")
 	get_one(r, "sapper", 3)
-	expect(r.move(2, 3) and r.houses[3].level == 2 and r.houses[3].parts == 2 and r.gifts.size() == 6, "a level 2 put on a level 1 is no new level, and brings none")
+	expect(r.move(2, 3) and r.houses[3].level == 2 and r.houses[3].parts == 2 and r.gifts.size() == 3, "a level 2 put on a level 1 is no new level, and brings none")
 	get_one(r, "conscript", 4)
-	expect(r.move(4, 1) and r.move(4, 1) and r.gifts.size() == 6, "nor does changing places with a level 3")
+	expect(r.move(4, 1) and r.move(4, 1) and r.gifts.size() == 3, "nor does changing places with a level 3")
 	r.houses[5] = {"kind": "sapper", "makes": "sapper", "level": 2, "parts": 3, "paid": 15}
-	expect(r.move(5, 3) and r.houses[3].level == 3 and r.houses[5].level == 2 and r.gifts.size() == 8, "one that fills a level 3 and leaves a level 2 behind brings one pair")
+	expect(r.move(5, 3) and r.houses[3].level == 3 and r.houses[5].level == 2 and r.gifts.size() == 4, "one that fills a level 3 and leaves a level 2 behind brings one")
 	r = a_run("marshal")
 	for n in range(1, R.TIERS + 1):
 		r.tier = n
 		r.houses.clear()
 		for i in 3:
 			get_one(r, "archer", 1)
-		expect(R.tier_of(r.who, r.gifts[-1].kind) == mini(n + 1, R.TIERS) and r.gifts[-1].kind != r.gifts[-2].kind, "with tier %d open they are of the next, or of the last" % n)
+		expect(tier.call(-1) == mini(n + 1, R.TIERS), "with tier %d open it is of the next, or of the last" % n)
 	r.settle(0, {})
-	expect(r.gifts.is_empty(), "they are gone with the round, unless they are frozen")
-	check_pair()
+	expect(r.gifts.is_empty(), "it is gone with the round, unless it is frozen")
+	check_offered()
 
 
-## A run in which two units have reached a new level, so two pairs are on offer, with the copper for one more unit.
-func two_pairs(who := "marshal") -> Rounds:
+## A run in which two units have reached a new level, so two more are on offer, with the copper for one.
+func two_levels(who := "marshal") -> Rounds:
 	var r := a_run(who)
 	for kind: String in ["conscript", "guard"]:
 		for i in 3:
@@ -969,60 +967,43 @@ func two_pairs(who := "marshal") -> Rounds:
 	return r
 
 
-func check_pair() -> void:
-	var r := two_pairs()
+func check_offered() -> void:
+	var r := two_levels()
 	var was := r.gifts.duplicate()
-	expect(was.size() == 4 and r.reroll() and r.gifts == was, "a reroll leaves both pairs")
+	expect(was.size() == 2 and r.reroll() and r.gifts == was, "a reroll leaves both")
 	r.copper = R.PRICE
-	expect(r.buy(R.SHOP + 1, 5) and r.copper == 0 and r.houses[5].kind == was[1].kind and r.houses[5].paid == R.PRICE, "one of a pair is bought at the full price")
-	expect(r.gifts.size() == 2 and is_same(r.gifts[0], was[2]) and is_same(r.gifts[1], was[3]), "which takes the other one away, and leaves the other pair")
-	# No copper: they wait, and what is sold pays for one.
-	expect(r.bar_buy(R.SHOP) == "copper" and not r.buy(R.SHOP, 6) and r.gifts.size() == 2, "without the copper neither is bought and none is gone")
-	expect(r.freeze(R.SHOP + 1) and r.frozen(R.SHOP) and r.frozen(R.SHOP + 1), "to freeze one is to freeze both")
+	expect(r.buy(R.SHOP + 1, 5) and r.copper == 0 and r.houses[5].kind == was[1].kind and r.houses[5].paid == R.PRICE and r.gifts == was.slice(0, 1), "one is bought at the full price, and the other stays")
+	expect(r.bar_buy(R.SHOP) == "copper" and not r.buy(R.SHOP, 6) and r.gifts.size() == 1, "without the copper it is not bought and not gone")
+	expect(r.freeze(R.SHOP), "it can be frozen")
 	r.settle(0, {})
-	expect(r.gifts.size() == 2 and is_same(r.gifts[0], was[2]) and r.frozen(R.SHOP) and r.gifts[0].pair == r.gifts[1].pair, "so they are there in the next round")
-	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP) and not r.frozen(R.SHOP + 1) and r.gifts.size() == 2, "and to thaw one is to thaw both")
-	r.settle(0, {})
-	expect(r.gifts.is_empty(), "after which both go with the round")
+	expect(r.gifts.size() == 1 and is_same(r.gifts[0], was[0]) and r.frozen(R.SHOP) and r.buy(R.SHOP, 6) and r.gifts.is_empty(), "so it can be bought in the next round")
 	# A full board: it can go on its kind, and else waits until there is room.
-	r = two_pairs()
+	r = two_levels()
 	for p: int in r.free_plots():
 		r.houses[p] = {"kind": "medic", "makes": "medic", "level": 1, "parts": 1, "paid": R.PRICE, "grown": 0, "honed": 0}
-	expect(r.bar_buy(R.SHOP) == "full" and r.bar_buy(R.SHOP, 0) == "taken" and not r.buy(R.SHOP, 0) and r.gifts.size() == 4 and r.copper == R.PRICE, "on a full board nothing is bought and nothing is gone")
+	expect(r.bar_buy(R.SHOP) == "full" and not r.buy(R.SHOP, 0) and r.gifts.size() == 2 and r.copper == R.PRICE, "on a full board nothing is bought and nothing is gone")
 	var kind: String = r.gifts[0].kind
+	var other: Dictionary = r.gifts[1]
 	r.houses[0] = {"kind": kind, "makes": kind, "level": 1, "parts": 2, "paid": 2 * R.PRICE, "grown": 0, "honed": 0}
-	var second: int = r.gifts[2].pair
-	expect(r.buy(R.SHOP, 0) and r.houses[0].level == 2 and r.houses[0].paid == 3 * R.PRICE, "it merges with its kind")
-	expect(r.gifts.size() == 4 and r.gifts[0].pair == second and r.gifts[2].pair > second and r.gifts[2].pair == r.gifts[3].pair, "and if that is a new level, brings a pair in place of its own")
-	r.sell(3)
-	r.copper = R.PRICE
-	expect(r.bar_buy(R.SHOP) == "" and r.buy(R.SHOP, 3) and r.gifts.size() == 2, "a plot that was sold takes one")
-	# The Iron Sergeant pays nothing for the one he picks, and still gets only one.
-	r = two_pairs("iron_sergeant")
+	expect(r.buy(R.SHOP, 0) and r.houses[0].level == 2 and r.houses[0].paid == 3 * R.PRICE and r.gifts.size() == 2 and is_same(r.gifts[0], other), "it merges with its kind, and brings another if that is a new level")
+	# The Iron Sergeant pays nothing for it.
+	r = two_levels("iron_sergeant")
 	r.copper = 0
-	expect(r.gifts.size() == 4 and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0) and r.buy(R.SHOP, 5) and r.gifts.size() == 2 and r.copper == 0 and r.houses[5].paid == 0, "the Iron Sergeant gets the one he picks for nothing")
-	# What Night Agent steals is free, by itself, and before the pairs.
-	r = two_pairs("night_agent")
+	expect(r.gifts.size() == 2 and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0) and r.buy(R.SHOP, 5) and r.gifts.size() == 1 and r.houses[5].paid == 0, "the Iron Sergeant gets it for nothing")
+	# What Night Agent steals is still free.
+	r = two_levels("night_agent")
 	r.freeze(R.SHOP)
 	r.settle(1, a_town("marshal", [[3, "guard"], [4, "archer"]]))
-	expect(r.gifts.size() == 4 and r.gifts.slice(0, 2).all(func(g: Dictionary) -> bool: return g.price == 0 and not g.has("pair")) and r.gifts[2].pair == r.gifts[3].pair, "what Night Agent steals stands before a pair he has frozen")
-	r.copper = 0
-	expect(r.partner(R.SHOP).is_empty() and r.buy(R.SHOP, 5) and r.gifts.size() == 3 and not r.frozen(R.SHOP) and r.frozen(R.SHOP + 1), "and who takes one of those gives nothing up")
-	# Everything on offer is plain data, and the town a run saves knows nothing of it.
-	r = two_pairs()
-	r.freeze(R.SHOP)
-	var kept: Array = JSON.parse_string(JSON.stringify(r.gifts))
-	expect(kept.size() == 4 and kept[0].pair == kept[1].pair and kept[2].pair == kept[3].pair and kept[0].pair != kept[2].pair and kept[1].frozen, "a journey through a file keeps the pairs together, frozen as they were")
-	var saved: Dictionary = JSON.parse_string(JSON.stringify(r.ready()))
-	expect(Rounds.fair(saved) and saved.houses.size() == 2 and not JSON.stringify(saved).contains("pair"), "and what is only on offer is in no saved town")
-	# One tier ahead is still a fair town.
-	r.copper = R.PRICE
-	expect(r.buy(R.SHOP, 5) and R.tier_of(r.who, r.houses[5].kind) == r.tier + 1 and Rounds.fair(r.ready()), "a town may have a unit of a tier that is not open yet")
-	# The scripted player takes one of two, and freezes what it wants and cannot pay.
-	r = two_pairs()
+	expect(r.gifts.map(func(g: Dictionary) -> int: return g.price) == [R.PRICE, 0, 0], "what Night Agent steals is free, beside what a level has offered")
+	# What is on offer is in no saved town, and one tier ahead is still a fair one.
+	r = two_levels()
+	expect(JSON.parse_string(JSON.stringify(r.ready())).houses.size() == 2, "what is only on offer is in no saved town")
+	expect(r.buy(R.SHOP, 5) and R.tier_of(r.who, r.houses[5].kind) == r.tier + 1 and Rounds.fair(JSON.parse_string(JSON.stringify(r.ready()))), "a saved town may have a unit of a tier that is not open yet")
+	# The scripted player freezes what it wants and cannot pay.
+	r = two_levels()
 	r.copper = 0
 	Bot.new(1)._keep(r)
-	expect(r.frozen(R.SHOP) and r.frozen(R.SHOP + 3) and r.gifts.size() == 4, "a scripted player keeps a pair it has no copper for")
+	expect(r.frozen(R.SHOP) and r.frozen(R.SHOP + 1), "a scripted player keeps what it has no copper for")
 
 
 func check_fight_rules() -> void:
@@ -2149,20 +2130,11 @@ func check_quick() -> void:
 		expect(v.run.houses.get(n - 2 * R.ROWS, {}).get("kind", "") == "guard" and v.run.gifts.is_empty() and v.run.copper == purse, "%s: a gift goes to the next column, for nothing" % who)
 		await click_with(slot.call(4), "shift")
 		expect(v.run.houses.get(n - 2 * R.ROWS + 1, {}).get("kind", "") == "medic", "%s: and a frozen one after it" % who)
-		# Two pairs have the numbers after the shop's five, and one of a pair is bought at once like anything else.
-		for i in 4:
-			v.run.gifts.append({"kind": ["archer", "buggy", "wolf", "croc"][i], "price": R.PRICE, "pair": 90 + i / 2})
-		await point_at(v.screen.get_center())
-		await key(KEY_9)
-		expect(v.marked(8) and v.looked_at()[1].kind == "croc", "%s: 9 selects the last of two pairs" % who)
-		await key(KEY_6)
-		expect(v.marked(5) and v.looked_at()[1].kind == "archer", "%s: and 6 the first" % who)
-		await right_click(slot.call(5))
-		expect(v.run.frozen(5) and v.run.frozen(6) and not v.run.frozen(7), "%s: a right click on one of a pair freezes both" % who)
+		v.run.gifts.append({"kind": "buggy", "price": R.PRICE})
+		await frames(2)
 		purse = v.run.copper
-		await click_with(slot.call(6), "shift")
-		expect(v.run.houses.get(n - 2 * R.ROWS + 2, {}).get("kind", "") == "buggy" and v.run.copper == purse - R.PRICE and v.run.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["wolf", "croc"], "%s: a Shift click buys one of a pair, and the other goes" % who)
-		v.run.gifts.clear()
+		await click_with(slot.call(5), "shift")
+		expect(v.run.houses.get(n - 2 * R.ROWS + 2, {}).get("kind", "") == "buggy" and v.run.copper == purse - R.PRICE and v.run.gifts.is_empty(), "%s: what a new level offers too, at its price" % who)
 		v.run.houses.erase(n - 2 * R.ROWS + 2)
 		v.run.houses.erase(n - 2)
 		offer.call(["buggy", "guard", "guard"])
@@ -2452,7 +2424,10 @@ func check_view() -> void:
 	var had: int = v.run.copper
 	await click_at(spot.call(plot), true, false)
 	await click_at(v.hud.shop_rect().get_center(), false, true)
-	expect(not v.run.houses.has(plot) and v.run.copper > had, "a drag to the shop sells it")
+	expect(v.run.houses.has(plot) and v.run.copper == had, "a drag to the shop does nothing")
+	await click_at(spot.call(plot), true, false)
+	await click_at(v.hud.pad_rect().get_center(), false, true)
+	expect(not v.run.houses.has(plot) and v.run.copper > had, "one to Sell beside it sells it")
 	for i in 3:
 		v.run.gifts.append({"kind": "bear", "price": 0}) # nothing of tier 2 can stand there yet
 	v.run.shop.fill({})
@@ -2467,8 +2442,8 @@ func check_view() -> void:
 	await click_at(spot.call(den[0]), true, false)
 	await click_at(spot.call(den[1]), false, true)
 	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]) and bears.call() == 3 * R.HOUSES.bear.units, "the first dragged there too makes the next level")
-	expect(v.run.gifts.size() == 2 and v.hud._flights.size() == 2 and range(2).all(func(i: int) -> bool: return is_same(v.hud._flights[i][0], v.run.gifts[i])), "and two units to pick from fly to the shop")
-	expect(v.hud.slot_under(v.hud.slot_rect(R.SHOP, R.SHOP + 2).get_center()) == R.SHOP and v._hits.any(func(h: Array) -> bool: return h[1] == "slot:%d" % R.SHOP), "where it can be taken before it has landed")
+	expect(v.run.gifts.size() == 1 and v.run.gifts[0].price == R.PRICE and v.hud._flights.size() == 1 and is_same(v.hud._flights[0][0], v.run.gifts[0]), "and another unit flies to the shop, at its price")
+	expect(v.hud.slot_under(v.hud.slot_rect(R.SHOP, R.SHOP + 1).get_center()) == R.SHOP and v._hits.any(func(h: Array) -> bool: return h[1] == "slot:%d" % R.SHOP), "where it can be taken before it has landed")
 	v.run.gifts.clear()
 	# Single ones go on a level 2, from the shop and from a plot, and the label says beforehand what comes of it.
 	for i in 3:
@@ -2492,7 +2467,7 @@ func check_view() -> void:
 	await frames(1)
 	expect(v.in_hand().parts == 2 and v.would_be(den[1]) == [3, 1], "over it with two more, the highest level")
 	await click_at(spot.call(den[1]), false, true)
-	expect(v.run.houses[den[1]].level == 3 and not v.run.houses.has(den[0]) and v._by_plot()[den[1]].size() == 6 * R.HOUSES.bear.units and v.run.gifts.size() == 2, "and so it is")
+	expect(v.run.houses[den[1]].level == 3 and not v.run.houses.has(den[0]) and v._by_plot()[den[1]].size() == 6 * R.HOUSES.bear.units and v.run.gifts.size() == 1, "and so it is")
 	v.run.gifts.clear()
 	v.run.gifts.append({"kind": "bear", "price": 0})
 	await frames(2)
@@ -2545,7 +2520,8 @@ func check_view() -> void:
 	await frames(2)
 	v.speed = 5.0
 	expect(v._rate() == 1.0, "the speed of the fight leaves the town alone")
-	expect(v._mark_at.x > v.m.size.x / 2.0 and v._mark_at.x < v.board_at(v.screen.end).x, "a question mark lies on what is seen of the enemy's side")
+	var seen := v.board_at(v.screen.end).x as float
+	expect(v._mark_at.x + v.WIDE / 2.0 < seen and v._mark_at.x > R.EDGE + R.COLS * R.PLOT, "a question mark lies past our plots and whole in the window, even in a square one (%.1f of %.1f)" % [v._mark_at.x, seen])
 	var camera := [v.zoom, v.pan, v.position, v.scale]
 	v.act("r_ready")
 	expect(v.zoom == camera[0] and v.pan.distance_to(camera[1]) < 1.0 and v.position.distance_to(camera[2]) < 1.0 and v.scale.is_equal_approx(camera[3]) and v.leaving() == 1.0, "the camera starts from where it was")

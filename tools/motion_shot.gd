@@ -377,7 +377,7 @@ func _shop() -> void:
 	await wait(0.7)
 
 
-## A third copy makes a level, which brings two units to pick from; one of them is bought.
+## A third copy makes a level, which brings another unit to the shop, that is bought.
 func _merge() -> void:
 	await _in_a_run()
 	var v: Node = app.screen

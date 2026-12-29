@@ -20,23 +20,17 @@ const SLOTS_Y := 86.0 # from the top of the shop
 const FROST := Color("7fe0f0")
 const ICE := Color("d6f6ff")
 const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixels each hangs down
-const UNDER := 152.0 # what is under the slots: the tier, reroll and Ready
+const UNDER := 140.0 # what is under the slots: Reroll and Ready, a row each
 const PLACE := Vector2(132, 104) # the place that freezes, thaws or sells what is in the hand
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
 const SINKS := 0.18 # and takes to sink
-const FLIGHT := 0.55 # seconds a unit offered for a new level takes to the shop
-const CHOICE := Vector2(120, 124) # one of a pair, at most
-const CHOICE_LOW := 102.0 # how wide it is on a phone
-const OR := 18.0 # between the two
-const GIVEN_UP := 0.45 # seconds the one that was not bought is seen to go
+const FLIGHT := 0.55 # seconds a free unit takes to the shop
 const SAID := {1: ["Won", "f2bf45"], 0: ["Draw", "b8afa4"], -1: ["Lost", "dc4a4a"]}
 
 
 var _offered: Array = [] # by slot: [what is on offer there, when that came in]
 var _flights: Array = [] # units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
-var _paired := {} # pair -> [[what a slot holds, where it was drawn last] for both]
-var _given_up: Array = [] # [what was not bought of a pair, where, when]
 var _looked: Array = [] # what looked_at() told last
 var _boxed_at := -INF # when the box at the bottom was last up
 var _tellers: Array = [] # the rectangles that only tell about themselves
@@ -45,8 +39,6 @@ var _tellers: Array = [] # the rectangles that only tell about themselves
 func open() -> void:
 	orders.v = v
 	_flights.clear()
-	_paired.clear()
-	_given_up.clear()
 	_banners.clear()
 	_rises.clear()
 	_refused.t = INF
@@ -71,11 +63,11 @@ func shop_w() -> float:
 
 
 func slots_y() -> float:
-	return 66.0 if Ui.low else SLOTS_Y
+	return 64.0 if Ui.low else SLOTS_Y
 
 
 func under() -> float:
-	return Ui.thick() + 10.0 if Ui.low else UNDER
+	return 2.0 * Ui.thick() + 11.0 if Ui.low else UNDER
 
 
 ## On the land beside the shop, over the box: near the thumb and the slots, and clear of the plots.
@@ -179,44 +171,12 @@ func shop_rect() -> Rect2:
 	return Rect2(v.screen.position - Vector2(roundf((shop_w() + 8.0 + Ui.bleed[0]) * (1.0 - v.leaving())), 0), Vector2(shop_w(), v.screen.size.y))
 
 
-## Slot `i` of `n`. Those of a pair are beside the shop.
 func slot_rect(i: int, n: int) -> Rect2:
-	var pairs := _pairs()
-	for k in pairs.size():
-		if i in pairs[k]:
-			var frame := pair_rect(k, pairs.size())
-			var rim := 8.0 if _roomy(frame) else 3.0
-			var wide := (frame.size.x - 2.0 * rim - OR) / 2.0
-			return Rect2(frame.position + Vector2(rim + pairs[k].find(i) * (wide + OR), rim), Vector2(wide, frame.size.y - 2.0 * rim))
-	n -= pairs.reduce(func(sum: int, p: Array) -> int: return sum + p.size(), 0)
 	var shop := shop_rect()
 	var gap := 4.0 if Ui.low else SLOT_GAP
 	var high := minf(84.0, floorf((shop.size.y - slots_y() - under() + gap) / n) - gap)
 	var side := 8.0 if Ui.low else 12.0
 	return Rect2(shop.position.x + side, shop.position.y + slots_y() + i * (high + gap), shop.size.x - 2.0 * side - (0.0 if Ui.low else 2.0), high)
-
-
-## The slots of each pair on offer.
-func _pairs() -> Array:
-	var out := {}
-	for i in v.run.gifts.size():
-		if v.run.gifts[i].has("pair"):
-			out.get_or_add(v.run.gifts[i].pair, []).append(v.run.shop.size() + i)
-	return out.values()
-
-
-## The frame round pair `k` of `n`, on the land beside the shop, over the place that freezes.
-func pair_rect(k: int, n: int) -> Rect2:
-	var wide := 2.0 * (CHOICE_LOW if Ui.low else CHOICE.x) + OR + 16.0
-	var top: float = v.screen.position.y + (6.0 if Ui.low else SLOTS_Y)
-	var gap := 4.0 if Ui.low else SLOT_GAP
-	var high := minf(CHOICE.y + 16.0, floorf((pad_rect().position.y - top) / n) - gap)
-	return Rect2(shop_rect().end.x + (8.0 if Ui.low else 12.0) - roundf((wide + 24.0) * (1.0 - v.leaving())), top + k * (high + gap), wide, high)
-
-
-## Whether a pair has the height for names.
-func _roomy(frame: Rect2) -> bool:
-	return frame.size.y >= 104.0
 
 
 ## The slot under a point, -1 for none.
@@ -236,37 +196,16 @@ func _draw_build() -> void:
 	_draw_score(roundf(v.screen.get_center().x + (shop_w() / 2.0 if Ui.low else 0.0)), 1.0 - came)
 	Ui.shift(ui, Vector2(-(shop_w() + 16.0 + Ui.bleed[0]) * (1.0 - came) * Motion.amount(), 0))
 	_shelf(shop)
-	# With a house in the hand the shop makes room for what it sells for.
-	var sells: bool = v.dragging() and v.carry.has("plot") and not v.carry.has("tap")
-	var aside := Motion.to("sells", float(sells), Motion.GLIDE)
-	if not sells or aside < 0.99 and Motion.full():
-		var had: int = v._hits.size()
-		Ui.shift(ui, Vector2(-(shop_w() + 10.0 + Ui.bleed[0]) * aside * Motion.amount(), 0))
-		_draw_shop(shop)
-		Ui.pop(ui)
-		if sells:
-			v._hits.resize(had)
-	Ui.shift(ui, Vector2(-(2.0 * CHOICE.x + 60.0) * (1.0 - came) * Motion.amount(), 0))
-	_draw_pairs()
-	Ui.pop(ui)
-	if sells:
-		var on: bool = v.target().to == "sell"
-		var over := Motion.to("sell on", float(on))
-		if on:
-			Ui.slab(ui, shop.grow_individual(8.0 + Ui.bleed[0], 8.0 + Ui.bleed[1], 0, 8.0 + Ui.bleed[3]), Color(v.Arrow.TONES.sell, 0.18))
-		Ui.swell(ui, shop.get_center(), Vector2.ONE * (Motion.grow(0.7, Motion.lasting("sell"), 0.35) + 0.12 * over * Motion.amount()))
-		Ui.text(ui, shop.get_center() - Vector2(0, 16), "Sell", 2.0, Ui.TEXT if on else Ui.MUTED)
-		Ui.text(ui, shop.get_center() + Vector2(0, 20), "+%d%s" % [run.worth(v.carry.plot), Ui.COPPER], 2.0, DAY if on else Ui.MUTED)
-		Ui.pop(ui)
+	_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_flights()
 	_draw_looked()
-	if not sells and came >= 1.0:
+	if came >= 1.0:
 		_draw_pad()
 
 
 ## Freeze or Thaw for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of
-## one over it. While one of the grid is dragged, all of the shop is that place instead.
+## one over it.
 func _draw_pad() -> void:
 	var h: Dictionary = v.taken()
 	if h.is_empty() or v.menu or h.has("tap") and not Motion.full():
@@ -305,11 +244,8 @@ func _draw_shop(shop: Rect2) -> void:
 	var who := Rect2(shop.position + Vector2(side, 6.0 if Ui.low else 9.0), Vector2(bust, bust))
 	_jiggled(who, "who", func() -> void: _portrait(who, run.who))
 	_note(who, run.who.name, _says_who(run.who))
-	var purse := Vector2(shop.end.x - side - 4.0, who.get_center().y)
-	var size := 2.0
-	if Ui.low:
-		size = Ui.HEAD
-		purse.y = who.position.y + 13.0
+	var purse := Vector2(shop.end.x - side - 4.0, who.position.y + (13.0 if Ui.low else 18.0))
+	var size := Ui.HEAD if Ui.low else 2.0
 	if Motion.since("copper", run.copper) == 0.0:
 		Motion.kick("purse", 7.0)
 	var more := Motion.to("purse", 0.0)
@@ -317,27 +253,17 @@ func _draw_shop(shop: Rect2) -> void:
 	Ui.text(v.ui, purse, "%d%s" % [run.copper, Ui.COPPER], size, DAY.lightened(clampf(absf(more) * 2.0, 0.0, 0.5)), HORIZONTAL_ALIGNMENT_RIGHT)
 	Ui.pop(v.ui)
 	var n: int = run.shop.size() + run.gifts.size()
-	var had := _offered
-	_offered = range(n).map(func(i: int) -> Variant:
-		for o: Variant in had:
-			if o != null and is_same(o[0], run.slot(i)):
-				return o
-		return null)
+	_offered.resize(n)
 	for i in n:
-		if not run.slot(i).has("pair"):
-			_draw_slot(slot_rect(i, n), i)
-	if Ui.low:
-		# All that is pressed in one row for the thumb, and the tier beside the commander.
-		_draw_tier(Rect2(who.end.x + 10.0, who.position.y + 28.0, shop.end.x - side - who.end.x - 12.0, 26.0))
-		var row := Rect2(shop.position.x + side, shop.end.y - Ui.thick() - 4.0, shop.size.x - 2.0 * side, Ui.thick())
-		_buy_button(Rect2(row.position, Vector2(76, Ui.thick())), "Reroll", run.reroll_cost(), "r_reroll", "R")
-		_ready_button(Rect2(row.position + Vector2(79, 0), Vector2(row.size.x - 79.0, Ui.thick())), Ui.HEAD)
-		return
-	var low := Vector2(shop.position.x + 12, shop.end.y - UNDER + 8)
-	var wide := (SHOP_W - 26 - SLOT_GAP) / 2.0
-	_draw_tier(Rect2(low, Vector2(wide, 60)))
-	_buy_button(Rect2(low + Vector2(wide + SLOT_GAP, 0), Vector2(wide, 60)), "Reroll", run.reroll_cost(), "r_reroll", "R")
-	_ready_button(Rect2(low + Vector2(0, 68), Vector2(SHOP_W - 26, 62)), 2.0)
+		_draw_slot(slot_rect(i, n), i)
+	# The tier beside him, under the copper, and what is pressed in rows for the thumb.
+	_draw_tier(Rect2(who.end.x + 10.0, who.end.y - 26.0, shop.end.x - side - who.end.x - 12.0, 26.0))
+	var wide := shop.size.x - 2.0 * side - (0.0 if Ui.low else 2.0)
+	var high := Ui.thick() if Ui.low else 62.0
+	var go := Rect2(shop.position.x + side, shop.end.y - high - (4.0 if Ui.low else 14.0), wide, high)
+	var least := Ui.thick() if Ui.low else 48.0
+	_buy_button(Rect2(go.position - Vector2(0, least + (3.0 if Ui.low else 8.0)), Vector2(wide, least)), "Reroll", run.reroll_cost(), "r_reroll")
+	_ready_button(go, Ui.HEAD if Ui.low else 2.0)
 
 
 func _ready_button(go: Rect2, size: float) -> void:
@@ -362,21 +288,17 @@ func _draw_tier(r: Rect2) -> void:
 	var key := Ui.key_of(v.ui, r)
 	if Motion.since("tier", run.tier) == 0.0:
 		Motion.kick(key, 14.0)
-	var felt := Ui.touch(key, v._hot(r))
+	var felt := Ui.touch(key, v._hot(r), false)
 	Ui.slot(v.ui, r, Ui.INK, col.darkened(0.62 - 0.1 * clampf(felt.x, 0.0, 1.5)))
-	var flat := r.size.y < 40.0 # all in one line
 	var word := "Tier %d" % run.tier
-	Ui.text(v.ui, r.position + (Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, 13) if flat else Vector2(r.size.x / 2.0, 20)), word, Ui.BODY, col.lightened(0.25))
-	if last:
-		if not flat:
-			Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 42), "Highest", Ui.BODY, Ui.FAINT)
-	else:
+	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, 13), word, Ui.BODY, col.lightened(0.25))
+	if not last:
 		var next: Color = v.TIERS[run.tier + 1]
 		var takes: int = run.step() / R.TIER_ROUND
-		var from := Vector2(Ui.text_w(word) + 18.0, 7) if flat else Vector2(12, 35)
-		var each := (r.size.x - from.x - 8.0 if flat else 74.0) / takes
+		var from := Vector2(Ui.text_w(word) + 18.0, 7)
+		var each := (r.size.x - from.x - 8.0) / takes
 		for i in takes:
-			var box := Rect2(r.position + from + Vector2(i * each, 0), Vector2(each - 2.0 * Ui.P, 12 if flat else 14))
+			var box := Rect2(r.position + from + Vector2(i * each, 0), Vector2(each - 2.0 * Ui.P, 12))
 			var has := clampi(run.grown - i * R.TIER_ROUND, 0, R.TIER_ROUND)
 			var soon := clampi(run.grown - (i - 1) * R.TIER_ROUND, 0, R.TIER_ROUND)
 			var pop := 3.0 * (1.0 - Motion.out(Motion.since(["grown", i], has), 0.3)) * Motion.amount()
@@ -460,11 +382,14 @@ func _pip(at: Vector2, col: Color, more := 0.0) -> void:
 	Ui.box(v.ui, Rect2(at, Vector2(14, 14)).grow(more), col, 1, Ui.INK, 1)
 
 
-func _buy_button(r: Rect2, label: String, cost: int, action: String, _key: String) -> void:
+func _buy_button(r: Rect2, label: String, cost: int, action: String) -> void:
 	var on: bool = cost >= 0 and v.run.copper >= cost
 	Ui.press(v.ui, r, Ui.button_fill(false, false, on), v._hot(r) and on, on)
-	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 20), label, Ui.BODY, Ui.TEXT if on else Ui.FAINT)
-	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 42), "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER] if cost > 0 else "Highest", Ui.BODY, DAY if on else Ui.FAINT)
+	var price := "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER]
+	var wide := Ui.text_w(label) + 12.0 + Ui.text_w(price)
+	var at := Vector2(r.get_center().x - wide / 2.0, r.get_center().y)
+	Ui.text(v.ui, at, label, Ui.BODY, Ui.TEXT if on else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(v.ui, at + Vector2(wide, 0), price, Ui.BODY, DAY if on else Ui.FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
 	Ui.pop(v.ui)
 	if cost >= 0:
 		v._hits.append([r, action])
@@ -506,7 +431,7 @@ func _draw_flights() -> void:
 			continue
 		var from: Vector2 = v.hud_at_tile(v.m.spot(R.plot_at(f[1])))
 		var end := slot_rect(to, n)
-		end = _picture(end, f[0])
+		end = Rect2(end.position + Vector2(5, 5), Vector2(end.size.y - 10, end.size.y - 10))
 		var way := func(k: float) -> Vector2:
 			k = smoothstep(0.0, 1.0, k)
 			return from.lerp(end.get_center(), k) - Vector2(0, 150.0 * sin(PI * k))
@@ -519,68 +444,6 @@ func _draw_flights() -> void:
 		var r := Rect2(way.call(t) - size / 2.0, size)
 		Ui.box(v.ui, r, v.TIERS[R.tier_of(v.run.who, f[0].kind)].darkened(0.55), 2, DAY, 0)
 		face(v.ui, f[0].kind, r.grow(-Ui.P))
-
-
-## Every two of which one can be bought, side by side in one frame. Once one is bought the other falls out of it and is gone.
-func _draw_pairs() -> void:
-	var ui: Node2D = v.ui
-	var run = v.run
-	var pairs := _pairs()
-	var n: int = run.shop.size() + run.gifts.size()
-	var now := {}
-	for k in pairs.size():
-		var frame := pair_rect(k, pairs.size())
-		var id: int = run.slot(pairs[k][0]).pair
-		now[id] = pairs[k].map(func(i: int) -> Array: return [run.slot(i), slot_rect(i, n)])
-		Ui.shift(ui, Vector2(0, Motion.to(["pair", id], frame.position.y, Motion.GLIDE) - frame.position.y))
-		Ui.swell(ui, frame.get_center(), Vector2.ONE * Motion.grow(0.7, Motion.lasting(["a pair", id]), 0.34))
-		Ui.box(ui, frame, Ui.CARD, 2, FROST if run.frozen(pairs[k][0]) else DAY, 1, 2)
-		v._hits.append([frame, "panel"])
-		for i: int in pairs[k]:
-			_draw_slot(slot_rect(i, n), i)
-		if pairs[k].size() > 1:
-			var sign := Rect2(frame.get_center() - Vector2(16, 12), Vector2(32, 24))
-			Ui.slab(ui, sign, Ui.INK, 2)
-			Ui.text(ui, sign.get_center(), "or", Ui.BODY, DAY)
-		Ui.pop(ui)
-		Ui.pop(ui)
-	for id: int in _paired:
-		if not now.has(id):
-			for one: Array in _paired[id]:
-				if one[0].kind != run.last:
-					_given_up.append(one + [Motion.now])
-	_paired = now
-	_given_up = _given_up.filter(func(g: Array) -> bool: return Motion.now - g[2] < GIVEN_UP)
-	for g: Array in _given_up:
-		var t: float = (Motion.now - g[2]) / GIVEN_UP
-		Ui.shift(ui, Vector2(0, 90.0 * t * t * Motion.amount()))
-		Ui.fade(ui, 1.0 - t)
-		_draw_offer(g[1], g[0], Ui.CARD, Ui.INK, false, 1.0 - t)
-		Ui.pop(ui)
-		Ui.pop(ui)
-
-
-## Where the picture of what is on offer goes in its slot: on the left, or over the name in a pair that has the height.
-func _picture(r: Rect2, s: Dictionary) -> Rect2:
-	var side := r.size.y - 10.0
-	if s.has("pair") and _roomy(r.grow(8.0)):
-		side -= 18.0 * _name_lines(r) + 22.0
-		return Rect2(r.position + Vector2(roundf((r.size.x - side) / 2.0), 5.0), Vector2(side, side))
-	if s.has("pair"): # the price and the boxes need the rest
-		side = minf(side, r.size.x - 54.0)
-		return Rect2(r.position + Vector2(5.0, roundf((r.size.y - side) / 2.0)), Vector2(side, side))
-	return Rect2(r.position + Vector2(5, 5), Vector2(side, side))
-
-
-## How many lines the names in slots as wide as `r` take, the same for all pairs, or their pictures would differ.
-func _name_lines(r: Rect2) -> int:
-	return v.run.gifts.reduce(func(most: int, g: Dictionary) -> int: return maxi(most, _named(g.kind, r.size.x - 6.0).size()) if g.has("pair") else most, 1)
-
-
-## The name of a kind in lines, a word on each if it is too long for one.
-func _named(kind: String, wide: float) -> Array:
-	var name: String = D.UNITS[kind].name
-	return [name] if Ui.text_w(name) < wide else Array(name.split(" "))
 
 
 ## A unit on offer in the colour of its tier, what it costs, and how far the one of its kind is that it merges with.
@@ -607,48 +470,30 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	# What is new on offer comes in from the left, one after the other; under the pointer it leans out to the land.
 	var felt := Ui.touch(["slot", i].hash() * 4, hot)
 	var fresh := Motion.pop(Motion.now - _offered[i][1], 0.4)
-	if s.has("pair"): # it has come by air, and rises in its frame
-		Ui.shift(v.ui, Vector2(0, -4.0 * felt.x + 3.0 * felt.y) * Motion.amount())
-	else:
-		Ui.shift(v.ui, Vector2(7.0 * felt.x - 5.0 * felt.y - 70.0 * (1.0 - fresh), 0) * Motion.amount())
+	Ui.shift(v.ui, Vector2(7.0 * felt.x - 5.0 * felt.y - 70.0 * (1.0 - fresh), 0) * Motion.amount())
 	var fill := Ui.CARD.lerp(FROST, 0.4) if cold else Ui.CARD.lightened(0.07 + 0.07 * clampf(felt.x, 0.0, 1.0))
-	var edge: Color = FROST if cold else DAY if gift and not s.has("pair") else col if hot else Ui.INK
-	_draw_offer(r, s, fill.lightened(0.35 * felt.z), edge, can, 1.0, Motion.speed(["slot", i].hash() * 4) * 0.008 * Motion.amount())
+	Ui.box(v.ui, r, fill.lightened(0.35 * felt.z), 2, FROST if cold else DAY if gift else col if hot else Ui.INK, 1, 2)
+	var pic := Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10))
+	Ui.slot(v.ui, pic, Ui.INK, col.darkened(0.6))
+	var q := Motion.speed(["slot", i].hash() * 4) * 0.008 * Motion.amount()
+	Ui.swell(v.ui, Vector2(pic.get_center().x, pic.end.y - 6.0), Vector2(1.0 - q, 1.0 + q))
+	face(v.ui, s.kind, pic.grow(-Ui.P), Color.WHITE if can else Color(1, 1, 1, 0.45))
+	Ui.pop(v.ui)
+	var from := Vector2(pic.end.x + 10, r.position.y)
+	var name: String = D.UNITS[s.kind].name
+	var lines: Array = [name] if Ui.text_w(name) < r.end.x - from.x - 4 else Array(name.split(" "))
+	for k in lines.size():
+		Ui.text(v.ui, from + Vector2(0, r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, Ui.TEXT if can else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+	var to: Array = run.takers(s.kind)
+	if not to.is_empty():
+		_draw_merged(run.houses[to[0]], Vector2(r.end.x - 8, r.position.y + r.size.y * 0.7))
 	v._hits.append([r, "slot:%d" % i])
 	if cold:
-		_draw_ice(r, _picture(r, s))
+		_draw_ice(r, pic)
 	if v.marked(i) or held:
 		Ui.rim(v.ui, r, Ui.TEXT, 2, 2)
 	Ui.pop(v.ui)
-
-
-## The box of a unit on offer: its picture, `q` how much that is squashed, what it is called where there is room, and its price.
-func _draw_offer(r: Rect2, s: Dictionary, fill: Color, edge: Color, can: bool, seen := 1.0, q := 0.0) -> void:
-	Ui.box(v.ui, r, fill, 2, edge, 1, 2)
-	var pic := _picture(r, s)
-	Ui.slot(v.ui, pic, Ui.INK, v.TIERS[R.tier_of(v.run.who, s.kind)].darkened(0.6))
-	Ui.swell(v.ui, Vector2(pic.get_center().x, pic.end.y - 6.0), Vector2(1.0 - q, 1.0 + q))
-	face(v.ui, s.kind, pic.grow(-Ui.P), Color(1, 1, 1, (1.0 if can else 0.45) * seen))
-	Ui.pop(v.ui)
-	var ink := Ui.TEXT if can else Ui.FAINT
-	var price := Vector2(pic.end.x + 10, r.position.y + r.size.y * 0.7)
-	var row := price.y # of the boxes for how far it is merged
-	if not s.has("pair"):
-		var lines := _named(s.kind, r.end.x - pic.end.x - 14.0)
-		for k in lines.size():
-			Ui.text(v.ui, Vector2(price.x, r.position.y + r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, ink, HORIZONTAL_ALIGNMENT_LEFT)
-	elif _roomy(r.grow(8.0)):
-		var lines := _named(s.kind, r.size.x - 6.0)
-		price = Vector2(r.position.x + 8.0, r.end.y - 15.0)
-		row = price.y
-		for k in lines.size():
-			Ui.text(v.ui, Vector2(r.get_center().x, (pic.end.y + price.y - 9.0) / 2.0 + 1.0 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, ink)
-	else:
-		price = Vector2(pic.end.x + 5.0, r.position.y + r.size.y * 0.3)
-	Ui.text(v.ui, price, "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if v.run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-	var to: Array = v.run.takers(s.kind)
-	if not to.is_empty():
-		_draw_merged(v.run.houses[to[0]], Vector2(r.end.x - (8.0 if not s.has("pair") or _roomy(r.grow(8.0)) else 4.0), row))
 
 
 ## How far the house is that one more goes to, as on its plot: a dot for its level, a box for every copy the next one takes. `end` is
@@ -733,7 +578,6 @@ func _draw_fight() -> void:
 	if gone > 0.0: # the shop slides away as the camera leaves
 		_shelf(shop_rect())
 		_draw_shop(shop_rect())
-		_draw_pairs()
 	_draw_opening(c.x)
 
 

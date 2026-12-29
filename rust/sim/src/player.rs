@@ -196,13 +196,13 @@ impl Plan {
         }
     }
 
-    /// _keep: freezes a pair he would buy one of, had he the copper left.
+    /// _keep: freezes what a new level has offered, if he would buy it, had he the copper left.
     fn keep(&self, run: &mut Run) {
-        for i in 0..run.slots() {
-            let Some(s) = run.slot(i).filter(|s| s.pair > 0 && !s.frozen) else { continue };
+        for i in run.first_gift()..run.slots() {
+            let Some(s) = run.slot(i).filter(|s| !s.frozen) else { continue };
             let room = !run.full() || !run.takers(s.house).is_empty() || self.worst(run, s.house).is_some();
             if room && self.wants(run, s.house) + self.teaches(run, s.house) >= self.bar {
-                run.freeze(s.pair);
+                run.freeze(i);
             }
         }
     }

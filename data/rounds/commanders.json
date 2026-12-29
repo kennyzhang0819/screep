@@ -25,7 +25,7 @@
 		"merge": 2},
 	"iron_sergeant": {"pack": "humans", "name": "Iron Sergeant", "bends": "Merging", "face": "face_iron_sergeant", "color": "a9b2bd",
 		"blurb": "Units for a new level are free.",
-		"trait": "Promotion", "rule": "Units offered for a new level are free.",
+		"trait": "Promotion", "rule": "The unit offered for a new level is free.",
 		"level_price": 0},
 	"brood_matron": {"pack": "beasts", "name": "Brood Matron", "bends": "Army", "face": "face_brood_matron", "color": "c9584f",
 		"blurb": "Light units spawn a second time.",

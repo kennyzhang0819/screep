@@ -355,13 +355,10 @@ func check_room() -> void:
 					Motion.advance(0.05)
 				await _reads("%s on offer in %s" % [kind, f[1]], screen)
 			point(Vector2(-99, -99))
-			var pool: Array = v.run.who.pool.keys()
-			for i in range(0, pool.size() - 3, 2):
-				v.run.gifts.clear()
-				for k in 4:
-					v.run.gifts.append({"kind": pool[i + k], "price": R.PRICE, "pair": i + k / 2})
+			for kind: String in ["marksman", "pollen_mother"]:
+				v.run.gifts.append({"kind": kind, "price": R.PRICE})
 				await settle()
-				await _reads("%s and %s to pick from in %s" % [pool[i], pool[i + 1], f[1]], screen)
+				await _reads("%d for a new level in %s" % [v.run.gifts.size(), f[1]], screen)
 			v.run.gifts.clear()
 			v.menu = true
 			await settle()

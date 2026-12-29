@@ -54,7 +54,7 @@ func _initialize() -> void:
 		for phone: Variant in [null, PHONES[0]]: # as on a computer with a touch screen, and on a phone
 			on(phone)
 			await check_shop()
-			await check_pairs()
+			await check_offered()
 			await check_strays()
 			await check_long()
 			await check_fight()
@@ -141,6 +141,10 @@ func spot(v: Node, action: String) -> Vector2:
 			return v._hits[i][0].get_center()
 	expect(false, "there is a button for " + action)
 	return Vector2.ZERO
+
+
+func spot_rect(v: Node, action: String) -> Rect2:
+	return v._hits.filter(func(h: Array) -> bool: return h[1] == action)[-1][0]
 
 
 # --- a run ---
@@ -249,9 +253,11 @@ func check_shop() -> void:
 	had = v.run.copper
 	worth = v.run.worth(4)
 	await drag(plot(v, 4), v.hud.shop_rect().get_center())
-	expect(not v.run.houses.has(4) and v.run.copper == had + worth, "%s: dropped on the shop it is sold" % size)
-	await drag(plot(v, 6), v.hud.pad_rect().get_center())
-	expect(not v.run.houses.has(6), "%s: and where Sell is for a selected one" % size)
+	expect(v.run.houses.has(4) and v.run.copper == had, "%s: dropped on the shop it stays where it was" % size)
+	await drag(plot(v, 4), v.hud.pad_rect().get_center())
+	expect(not v.run.houses.has(4) and v.run.copper == had + worth, "%s: dropped on Sell beside it it is sold" % size)
+	await drag(plot(v, 6), v.hud.pad_rect().get_center() + Vector2(0, v.hud.pad_rect().size.y / 2.0 + Hand.reach() - 2.0))
+	expect(not v.run.houses.has(6), "%s: also when the finger just misses it" % size)
 
 	# Somebody who eats, fed by taps and by a drag.
 	var was: Dictionary = v.run.who
@@ -315,41 +321,29 @@ func check_shop() -> void:
 	await frames(2)
 
 
-## `kinds` on offer after the shop's slots, every two of them a choice.
-func give_pairs(v: Node, kinds: Array) -> void:
-	v.run.gifts.clear()
-	for i in kinds.size():
-		v.run.gifts.append({"kind": kinds[i], "price": R.PRICE, "pair": 50 + i / 2})
-	await settle()
-
-
-## Two units offered for a new level, of which one can be bought.
-func check_pairs() -> void:
+## Units offered for a new level: in the column of the shop, after its slots.
+func check_offered() -> void:
 	var v: Node = await new_run()
 	var size := "low" if Ui.low else "high"
 	var purse: int = v.run.copper
-	await give_pairs(v, ["cruiser", "walker", "rover", "howitzer"])
-	expect(range(5, 9).all(func(i: int) -> bool: return v.hud.slot_under(slot(v, i)) == i), "%s: each of two pairs has a place of its own" % size)
-	await tap(slot(v, 6))
-	expect(v.marked(6) and v.run.copper == purse and v.looked_at()[1].kind == "walker" and v.run.gifts.size() == 4, "%s: a tap on one of a pair selects it and buys nothing" % size)
+	for kind: String in ["cruiser", "rover"]:
+		v.run.gifts.append({"kind": kind, "price": R.PRICE})
+	await settle()
+	expect([5, 6].all(func(i: int) -> bool: return v.hud.slot_under(slot(v, i)) == i and v.hud.shop_rect().encloses(v.hud.slot_rect(i, 7))), "%s: each has a slot in the shop" % size)
+	await tap(slot(v, 5))
+	expect(v.marked(5) and v.run.copper == purse and v.looked_at()[1].kind == "cruiser", "%s: a tap selects one and buys nothing" % size)
 	await tap(v.hud.pad_rect().get_center())
-	expect(v.run.frozen(5) and v.run.frozen(6) and not v.run.frozen(7), "%s: Freeze freezes both" % size)
-	await tap(v.hud.pad_rect().get_center())
-	expect(not v.run.frozen(5) and not v.run.frozen(6), "%s: and thaws both" % size)
+	expect(v.run.frozen(5) and not v.run.frozen(6), "%s: Freeze freezes that one" % size)
 	var to := spare(v)
 	await tap(plot(v, to))
-	expect(v.run.houses[to].kind == "walker" and v.run.copper == purse - R.PRICE and v.run.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["rover", "howitzer"], "%s: a tap on a plot buys it, and the other one is gone" % size)
-	expect(v.hud._given_up.map(func(g: Array) -> String: return g[0].kind) == ["cruiser"], "%s: and is seen to go" % size)
-	await settle()
-	expect(v.hud._given_up.is_empty(), "%s: for a moment" % size)
-	to = spare(v)
-	await drag(slot(v, 5), plot(v, to))
-	expect(v.run.houses[to].kind == "rover" and v.run.gifts.is_empty() and v.run.copper == purse - 2 * R.PRICE, "%s: so does a drag" % size)
-	# Without the copper it says so, and both stay.
-	await give_pairs(v, ["cruiser", "walker"])
+	expect(v.run.houses[to].kind == "cruiser" and v.run.copper == purse - R.PRICE and v.run.gifts.size() == 1, "%s: a tap on a plot buys it, and the other stays" % size)
 	v.run.copper = R.PRICE - 1
 	await drag(slot(v, 5), plot(v, spare(v)))
-	expect(v.run.gifts.size() == 2 and v.hud._refused.text == "Not enough copper", "%s: without the copper both stay" % size)
+	expect(v.run.gifts.size() == 1 and v.hud._refused.text == "Not enough copper", "%s: without the copper it stays" % size)
+	v.run.copper = R.PRICE
+	to = spare(v)
+	await drag(slot(v, 5), plot(v, to))
+	expect(v.run.houses[to].kind == "rover" and v.run.gifts.is_empty() and v.run.copper == 0, "%s: with it a drag buys it" % size)
 	v.get_parent().queue_free()
 	await frames(2)
 
@@ -670,16 +664,18 @@ func check_sizes() -> void:
 		var r: Rect2 = v.plot_rect(i)
 		expect(r.size.x / Ui.point >= 41.0, "%s: a plot is big enough (%.0f points)" % [name, r.size.x / Ui.point])
 		expect(not r.intersects(v.hud.mid_block()) and not r.intersects(v.hud.pad_rect()) and not r.intersects(v.hud.shop_rect()) and v.screen.encloses(r), "%s: and clear of the box, Freeze and the shop" % name)
+	var rows := ["r_reroll", "r_ready"].map(func(x: String) -> Rect2: return v._hits.filter(func(h: Array) -> bool: return h[1] == x)[0][0])
+	expect(rows[0].size.x == rows[1].size.x and rows[0].end.y < rows[1].position.y and v.hud.slot_rect(6, 7).end.y < rows[0].position.y, "%s: Reroll has a row over Ready, under seven slots" % name)
+	expect(v.hud.slot_rect(6, 7).size.y / Ui.point >= 28.0, "%s: which can still be read (%.0f points)" % [name, v.hud.slot_rect(6, 7).size.y / Ui.point])
+	print("%s: slots of %.0f points, %.0f with six, %.0f with seven" % ([name] + [5, 6, 7].map(func(n: int) -> float: return v.hud.slot_rect(0, n).size.y / Ui.point)))
 	expect(not v.hud.pad_rect().intersects(v.hud.mid_block()) and not v.hud.pad_rect().intersects(v.hud.shop_rect()), "%s: Freeze is clear of them too" % name)
-	for n in [2, 4, 6]:
-		await give_pairs(v, ["marksman", "howitzer", "battle_bus", "war_engine", "rover", "hacker"].slice(0, n))
-		await fits(v, "%s with %d pairs" % [name, n / 2])
+	for n in [1, 2]:
+		v.run.gifts.append({"kind": "marksman", "price": R.PRICE})
+		await fits(v, "%s with %d for a new level" % [name, n])
 		for i in 5 + n:
 			var r: Rect2 = v.hud.slot_rect(i, 5 + n)
-			expect(minf(r.size.x, r.size.y) / Ui.point >= 44.0, "%s: slot %d can be pressed with %d pairs open (%.0f points)" % [name, i, n / 2, r.size.y / Ui.point])
-		for k in n / 2:
-			var frame: Rect2 = v.hud.pair_rect(k, n / 2)
-			expect(v.screen.encloses(frame) and not frame.intersects(v.hud.pad_rect()) and not frame.intersects(v.hud.mid_block()) and not frame.intersects(v.hud.shop_rect()) and range(R.plots(v.run.who)).all(func(p: int) -> bool: return not frame.intersects(v.plot_rect(p))), "%s: a pair is clear of the plots, the box, Freeze and the shop" % name)
+			print("%s: %d slots, %.0f points high" % [name, 5 + n, r.size.y / Ui.point]) if i == 0 else null
+			expect(v.hud.shop_rect().encloses(r) and not r.intersects(spot_rect(v, "r_reroll")), "%s: slot %d is in the shop and clear of Reroll" % [name, i])
 	v.run.gifts.clear()
 	for pack: String in R.PACKS:
 		app.play_rounds("marshal", "freeplay", pack)
