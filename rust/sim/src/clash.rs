@@ -11,20 +11,13 @@ pub struct Clash {
     pub land: Land,
     pub tick: i64,
     pub decided: bool,
-    pub stopped: i64, // ticks the clock stood still, or was put back by
-    cleared: i64,     // those of them that went by while a side was cleared away
+    pub stopped: i64, // ticks the clock stood still
     pub result: i32, // for the left side: 1 won, -1 lost, 0 a draw
-}
-
-/// Who has the larger part of his army left, or of all else, if neither has any of it.
-fn ahead(a: &Side, b: &Side) -> i32 {
-    let by = a.army_share() - b.army_share();
-    signf(if by != 0.0 { by } else { a.share() - b.share() })
 }
 
 impl Clash {
     pub fn open(d: &Data, left: &Town, right: &Town, game_seed: u64) -> Clash {
-        let mut c = Clash { sides: [Side::new(d, 0, game_seed, left.who.clone()), Side::new(d, 1, game_seed, right.who.clone())], land: Land::new(d), tick: 0, stopped: 0, cleared: 0, decided: false, result: 0 };
+        let mut c = Clash { sides: [Side::new(d, 0, game_seed, left.who.clone()), Side::new(d, 1, game_seed, right.who.clone())], land: Land::new(d), tick: 0, stopped: 0, decided: false, result: 0 };
         c.sides[0].settle_in(d, &c.land, left, right);
         c.sides[1].settle_in(d, &c.land, right, left);
         c.watch(d);
@@ -61,13 +54,12 @@ impl Clash {
         self.each(|s, other, land| s.open_tick(d, land, other));
         self.watch(d);
         self.each(|s, other, land| {
-            s.shake_off(other);
             let c = &mut Ctx { d, land, other };
-            s.throw_back(c);
             s.fill_buckets(c.land);
             s.wear_off();
             s.act_by_themselves(c);
             s.passives(c);
+            s.smell();
             s.knacks(c);
             s.move_units(c);
             s.pass_on(c);
@@ -94,18 +86,8 @@ impl Clash {
 
     fn judge(&mut self, d: &Data) {
         let [a, b] = &mut self.sides;
-        a.call_beast(d, &self.land);
-        b.call_beast(d, &self.land);
-        if a.routed(d) != b.routed(d) && (self.cleared as f64) < self.land.r.CLEARING * R::TICK_HZ as f64 {
-            self.cleared += 1;
+        if a.routed(d) != b.routed(d) && (self.stopped as f64) < self.land.r.CLEARING * R::TICK_HZ as f64 {
             self.stopped += 1;
-        }
-        for i in 0..2 {
-            let s = &self.sides[i];
-            if s.called == self.tick {
-                let time = s.who.pack.mega.as_ref().unwrap().time;
-                self.stopped += (((time - self.left()) * R::TICK_HZ as f64).round() as i64).max(0);
-            }
         }
         let out = self.left() <= 0.0;
         let [a, b] = &mut self.sides;
@@ -113,14 +95,14 @@ impl Clash {
         self.result = if !x || !y {
             x as i32 - y as i32
         } else if out {
-            ahead(a, b)
+            signf(a.army_share() - b.army_share())
         } else if self.tick % R::TICK_HZ == 0 && !a.can_harm(d, b) && !b.can_harm(d, a) {
             if !a.asleep.is_empty() || !b.asleep.is_empty() {
                 a.rouse_all(d, &self.land, b);
                 b.rouse_all(d, &self.land, a);
                 return;
             }
-            ahead(a, b)
+            signf(a.army_share() - b.army_share())
         } else {
             return;
         };

@@ -271,9 +271,6 @@ impl Side {
         let b = &self.shades[j];
         let x = &c.other.all[j];
         let e = &c.d.kinds[b.kind];
-        if e.unbowed && matches!(a.spell, Spell::Leash | Spell::Jam | Spell::Abduct) {
-            return false;
-        }
         if !x.unit || b.pos.distance_to(self.all[i].pos) > a.reach.unwrap_or(0.0) + e.r {
             return false;
         }

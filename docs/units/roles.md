@@ -52,7 +52,7 @@ Paths keep the job and push it: Marksman (Ghost) snipes unseen and takes shields
 
 ## Beasts
 
-In rounds they are a pack of 30 with a gimmick of its own, the Mega Beast ([rounds.md](../rounds.md#packs)).
+In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.md](../rounds.md#packs)).
 
 | Unit | Source | Weight | Its job, and what makes it different |
 |---|---|---|---|

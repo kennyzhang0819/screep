@@ -19,13 +19,11 @@ const STEEL := Color("e2e8f0")
 const STEEL_DARK := Color("64748b")
 const GRIP := Color("7c2d12")
 const GOLD := Color("fbbf24")
-const ROAR := 0.75 # seconds of a roar, for who has one: it goes with a stomp
 const CAST := 0.16 # seconds an unarmed caster winds up before its throw shows
 const PLANT := 0.24 # seconds of the stomp when a unit takes up Hold
 const SETTLE := 0.8 # seconds the fresh crack takes to fade to the lasting stance mark
 
 var _act := {} # attacker id -> {t, dir, ranged}
-var _roars := {} # id -> seconds since it began to roar
 var _hurt := {} # body id -> {t, dir}
 var _claws: Array = [] # {pos (pixels), dir, t}
 var _held := {} # unit id -> {t, side}: how long it has stood on Hold, and the side it planted toward
@@ -47,8 +45,6 @@ func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
 			if e.get("target", -1) >= 0:
 				_hurt[e.target] = {"t": 0.0, "dir": d}
 		"cast":
-			if e.ability == "quake" and Rich.has(e.kind) and Rich.count(e.kind, "roar") > 0:
-				_roars[e.id] = 0.0
 			# Units with no gun keep their blow for casting.
 			if Rich.has(e.kind) and D.UNITS.has(e.kind) and D.UNITS[e.kind].get("dmg", 0.0) <= 0.0 and Rich.count(e.kind, "hit") > 0:
 				# An abductor only winds up: its blow has a tongue drawn in, and the real one is drawn by kits.gd.
@@ -72,10 +68,6 @@ func advance(dt: float) -> void:
 		_act[id].t += dt
 		if _act[id].t > STRIKE + RECOVER or _act[id].t >= 0.0 and _act[id].get("wind_only", false):
 			_act.erase(id)
-	for id: int in _roars.keys():
-		_roars[id] += dt
-		if _roars[id] > ROAR:
-			_roars.erase(id)
 	for id: int in _hurt.keys():
 		_hurt[id].t += dt
 		if _hurt[id].t > FLINCH:
@@ -89,7 +81,6 @@ func advance(dt: float) -> void:
 
 func clear() -> void:
 	_act.clear()
-	_roars.clear()
 	_hurt.clear()
 	_claws.clear()
 	_held.clear()
@@ -146,9 +137,6 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 	var call: float = o.get("call", -1.0)
 	if call >= 0.0 and not pre and Rich.count(kind, "call") > 0:
 		return ["call", int(call * Rich.count(kind, "call"))]
-	if _roars.has(id):
-		var n := Rich.count(kind, "roar")
-		return ["roar", mini(n - 1, int(_roars[id] / ROAR * n))]
 	if _act.has(id):
 		var t: float = _act[id].t
 		var draw := _clip(kind, "wind", aim, pre) if t < 0.0 else []

@@ -250,16 +250,10 @@ func stands(b: Dictionary) -> Vector2:
 ## How far above its place the middle of a big body is drawn, in board units, so that its feet are on the ground it
 ## holds and not a tile below.
 func rise(b: Dictionary) -> float:
-	var art := _art(b)
-	if not _rises.has(art):
+	if not _rises.has(b.kind):
 		var r: float = D.BUGS[b.kind].r if D.BUGS.has(b.kind) else D.stats(b.kind).r if D.UNITS.has(b.kind) else 0.0
-		_rises[art] = maxf(0.0, Rich.dims(art).y * 0.5 - maxf(9.0 * T, r * TILE * 0.9)) if r > 0.0 and Rich.has(b.kind) else 0.0
-	return _rises[art]
-
-
-## Whose sprites say how big a body stands: a Mega Beast's grow with its points.
-func _art(b: Dictionary) -> String:
-	return b.look if b.has("mega") else b.body.look if b.has("body") and b.body.has("mega") else b.kind
+		_rises[b.kind] = maxf(0.0, Rich.dims(b.kind).y * 0.5 - maxf(9.0 * T, r * TILE * 0.9)) if r > 0.0 and Rich.has(b.kind) else 0.0
+	return _rises[b.kind]
 
 
 ## Where a blow that falls at `p` (tiles) shows, in board units: on the middle of the big body that stands there.
@@ -312,14 +306,13 @@ func _size(u: Dictionary) -> float:
 
 
 func _unit_dims(u: Dictionary) -> Vector2:
-	var art := _art(u)
-	var got: Variant = _spans.get(art)
+	var got: Variant = _spans.get(u.kind)
 	if got != null:
 		return got
 	if not Rich.has(u.kind):
 		return Sprites.dims(u.kind, sim.ustats(u).r * TILE * 2.6)
-	_spans[art] = Rich.dims(art)
-	return _spans[art]
+	_spans[u.kind] = Rich.dims(u.kind)
+	return _spans[u.kind]
 
 
 func _bug_dims(b: Dictionary) -> Vector2:
@@ -1978,6 +1971,11 @@ func _draw_circle_aim() -> void:
 		kits.circle(self, px(at), ring.radius * TILE, true)
 
 
+## Whether units have a dot over them for every level above the first.
+func _dotted() -> bool:
+	return true
+
+
 ## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none
 ## hides one; flyers' bars go with the flyers, over everything on the ground.
 func _draw_bars(air: bool) -> void:
@@ -1993,10 +1991,10 @@ func _draw_bars(air: bool) -> void:
 		if _barred(u):
 			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
-		for i in u.rank - 1:
+		for i in u.rank - 1 if _dotted() else 0:
 			draw_rect(Rect2(Pix.snap(top + Vector2((i - (u.rank - 2) / 2.0) * 3 - 1, -4) * _bar), Vector2(2, 2) * _bar), Color(Color("fbbf24"), _bar_seen))
 		if _tells():
-			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 else 3) * _bar))
+			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 and _dotted() else 3) * _bar))
 	for b: Dictionary in _bugs_shown():
 		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue
@@ -2777,6 +2775,11 @@ func damage_text(u: Dictionary) -> String:
 ## More squares for a unit's card, {icon, name, tip}.
 func more_squares(_u: Dictionary) -> Array:
 	return []
+
+
+## How much of a unit's attack speed is told by a mark of its own.
+func scented(_u: Dictionary) -> float:
+	return 0.0
 
 
 ## More chips for a unit's card; `chip` makes one from a name, a tooltip and whether it is good.
