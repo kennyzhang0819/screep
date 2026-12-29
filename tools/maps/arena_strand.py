@@ -1,6 +1,8 @@
-"""A sandbank at low tide, and the sea with its rocks on every side. See tools/maps/relief.py."""
-import math
+"""A sandbank at low tide, and the sea with its rocks on every side. See tools/maps/relief.py. The sea itself is left open in
+the picture: view/shaders/sea.gdshader draws it by arena_strand_sea.png, which this writes."""
+import math, os
 import numpy as np
+from PIL import Image
 from scipy import ndimage as ndi
 import relief as R
 from relief import rgb, ramp, mix
@@ -8,12 +10,14 @@ from relief import rgb, ramp, mix
 FLOOR = ramp("2a2d2c 323533 3a3c38 43443e")
 SAND = ramp("43433a 524f42 615b48 73694f")
 SEAM = rgb("33342f")
-SEA = ramp("0a2530 0d313c 124350 1a5b66 27777c 3f9a94 6cbfae")
 STAR = ramp("a07a55 e2bd88")
 IRON = ramp("20272a 2f3638 414a4a 525c5a 646e69 5a4638")
-FOAM = ramp("7fb8b0 b9ded2 eef9f0")
-EDGE = 14  # art pixels from the floor to the water
-SKERRIES = ((0.09, -58, 15), (0.14, -80, 9), (0.71, -62, 12), (0.9, -66, 16))  # rocks near by: how far along, how far out, how wide
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+EDGE = 36  # art pixels from the floor to the water at rest
+EBB = 5  # and to where the sand goes on under it; it never draws back so far
+SEA = 4  # art pixels to a pixel of arena_strand_sea.png
+REST = 32  # what stands there for the water's edge in it: more is that many art pixels out into the sea, less up the sand
+SKERRIES = ((0.1, -92, 15), (0.15, -112, 9), (0.72, -96, 12), (0.91, -90, 15), (-0.115, 90, 13), (-0.13, 250, 9), (1.11, 170, 14), (0.34, 520, 12), (0.4, 534, 7), (0.83, 526, 13))  # rocks near by: how far along, how far down from the floor's upper edge, how wide
 PALE = ramp("1a2224 333d3e 4c5653 687069 858a7e")
 WEED = rgb("2c4a2e")
 REED = ramp("131c18 24332a 38493a 52624b 6f7c5f")
@@ -24,8 +28,8 @@ def place(a, along):
     return int(a.x0 + (a.x1 - a.x0) * along)
 
 
-def ground(a, far, spots):
-    f = R.Field(a, far)
+def ground(a, spots):
+    f = R.Field(a)
     n, m, fine = f.noise("shoal", 60), f.noise("swell", 22), f.noise("fine", 5)
     crag, own, spot = R.cells(a, "crags", spots)
     pick = f.middle((crag, own, spot))
@@ -33,71 +37,57 @@ def ground(a, far, spots):
     tall = np.random.default_rng(3).random(len(spots))
     # Rocks stand where the sea floor is high.
     peak = f.noise("peak", 26) * 1.0 + n * 0.5
-    rocky = np.where(f.wild > 0.45, peak - 1.75 + (f.wild - 1) * 0.6, -1)
-    z = np.where(rocky > 0, np.round((8 + rocky[pick] * 24 + tall[crag] * 14) / 4) * 4, 0)
-    if not far:
-        for along, up, wide in SKERRIES:
-            d = np.hypot((f.xx - place(a, along)) / 1.5, f.yy - a.y0 - up)[pick] / wide
-            z = np.where(d < 1, np.round((4 + (1 - d) * wide + tall[crag] * 7) / 3) * 3, z)
-        z = f.clear(z, 20)
+    wild = f.wild[pick]
+    rocky = np.where(wild > 0.45, peak[pick] - 1.75 + (wild - 1) * 0.6, -1)
+    z = np.where(rocky > 0, np.round((8 + rocky * 24 + tall[crag] * 14) / 4) * 4, 0)
+    for along, down, wide in SKERRIES:
+        d = np.hypot((f.xx - place(a, along)) / 1.5, f.yy - a.y0 - down)[pick] / wide
+        z = np.where(d < 1, np.round((4 + (1 - d) * wide + tall[crag] * 7) / 3) * 3, z)
+    z = f.clear(z, 44)
     f.look(z)
+    b = f.of(fine)
+    # How far the water's edge is, a little uneven, and the rocks have one of their own.
+    shore = f.out - np.maximum(0, f.within) - EDGE + n * 2.2 + m * 1.4
     wet = R.spread(z > 0)
-    depth = 1.9 - n * 1.1 + m * 0.35
-    if not far:
-        shore = (f.out - np.maximum(0, f.within) - EDGE) / 26.0  # a straight line: the stones hold the sand
-        depth = np.minimum(shore, 3.0) * (1 - f.wild) + depth * f.wild
-    else:
-        shore = np.full(z.shape, 9.0)
-    b, d = f.of(fine), f.of(depth)
-    sea = R.step(4.4 - d * 1.35 + b * 0.22, SEA)
-    # Swell: short crests that lie across the wind.
-    phase = (f.yy + n * 26 + m * 7 + np.sin(f.xx * math.tau * 20 / R.PW + n * 3) * 1.6) % (R.PH / 64)
-    crest = (phase < 1.2) & (f.noise("gust", 9, 2.6) > 0.35)
-    under = (phase >= 1.2) & (phase < 3) & (f.noise("gust", 9, 2.6) > 0.35)
-    mix(sea, f.of(crest), FOAM[0], 0.32)
-    mix(sea, f.of(under), SEA[0], 0.25)
-    # Foam round what sticks out, and lines of surf along the bank.
-    ring = f.of(wet)
-    ring = ring + b * 1.4 + f.of(m) * 1.5
-    mix(sea, ring < 9, SEA[5], 0.35)
-    mix(sea, (ring < 3.4) | ((ring > 6.4) & (ring < 7.6)), FOAM[0], 0.75)
+    sea(a, f, shore, wet, n, m)
     grit = f.of(f.noise("grit", 1.1))
     blown = np.sin((f.yy[R.M:-R.M, R.M:-R.M] + f.of(n) * 8 + f.of(m) * 10) / 1.7) > 0.86
     sand = R.step(1.5 + b * 0.25 + f.of(m) * 0.45 + (blown & (b > -0.3)) * 0.7 - (grit < -1.9) * 1.2 + (grit > 2.3) * 1.4, SAND)
-    s = f.of(shore) + b * 0.03
-    img = np.where((s < 0)[..., None], sand, sea)
-    if not far:
-        mix(img, (s > -0.5) & (s < 0), SAND[0] * 0.75, 0.6)
-        lace = f.of(f.noise("lace", 3))
-        mix(img, (s >= 0) & (s < 0.13), FOAM[1], 0.9)
-        mix(img, (s >= 0.13) & (s < 0.5) & (lace > 0.9), FOAM[0], 0.7)
-        for at, a_ in ((0.95, 0.6), (1.75, 0.35)):
-            mix(img, (np.abs(s + f.of(m) * 0.05 - at) < 0.05 + 0.03 * lace) & (lace > -0.5), FOAM[0], a_)
     top = R.step(2.0 + b * 0.6 + f.of(z) / 40.0 + (f.of(tall[crag]) - 0.5), ROCK)
     top = np.where((f.of(own) < 0.9)[..., None], ROCK[1], top)
     side = R.step(1.9 - f.turn * 1.4 + b * 0.5, ROCK)
     side = np.where((f.rise < 5)[..., None], ramp("2c4a2e 3d6238")[(f.rise < 3).astype(int)], side)
-    img = np.where(f.face[..., None], side, np.where((f.of(z) > 0)[..., None], top, img))
+    img = np.where(f.face[..., None], side, np.where((f.of(z) > 0)[..., None], top, sand))
     mix(img, f.lip, rgb("b8cabb"), 0.4)
     mix(img, f.edge, rgb("04090c"), 0.6)
-    mix(img, f.of(f.shadow(z, 40, 1.0)) & ~f.face, rgb("03121a"), 0.45)
+    a.clear = (f.of(shore) > EBB) & ~f.face & (f.of(z) <= 0)
     return f, img
+
+
+def sea(a, f, shore, rocks, n, m):
+    """Writes what the water goes by, a pixel for SEA by SEA: how far it is to the shore, how far to a rock, how deep it is
+    and how the swell bends."""
+    here = lambda v: v[R.M:-R.M, R.M:-R.M]
+    deep = (1.9 - n * 0.8 + m * 0.3) * f.wild + np.clip(shore / 34.0, 0, 2.6) * (1 - f.wild)
+    lots = [here(shore) + REST, here(rocks) * 8, here(deep) * 64 + 32, here(n) * 26 + here(m) * 5 + 128]
+    small = [v.reshape(a.h // SEA, SEA, a.w // SEA, SEA).mean((1, 3)) for v in lots]
+    out = np.clip(np.round(np.stack(small, 2)), 0, 255).astype(np.uint8)
+    out[..., 2:] &= 0xFC  # these may be rough, and make a smaller file
+    side = np.concatenate((out[..., :2], out[..., 2:]), 1)
+    Image.fromarray(np.dstack((side, np.zeros(side.shape[:2], np.uint8)))).save(os.path.join(ROOT, "art", "rich", "maps", "arena_strand_sea.png"), optimize=True)
 
 
 def paint(a):
     a.keep = np.concatenate((STAR, IRON))
     spots = R.strewn(a.wild, 66, 54, 0.45)
-    out = []
-    for far in (True, False):
-        f, img = ground(a, far, spots)
-        shown = R.lit(img, f.of(f.light(0.36)), a.void)
-        if not far:
-            floor(a, f, shown)
-            lump = lambda r: R.tussock(a.rng, r, REED) if a.rng.random() < 0.45 else R.boulder(a.rng, r, ROCK if a.rng.random() < 0.75 else PALE, WEED)
-            near = R.border(a, lump) + [(x, y + 8, R.boulder(a.rng, 9, PALE)) for x, y in R.corners(a)]
-            R.put(a, [f], [shown], [f.light(0.36)], [], near)
-        out.append(shown)
-    a.far, a.img = out
+    f, img = ground(a, spots)
+    light = f.light(0.36)
+    shown = R.lit(img, f.of(light), a.void)
+    floor(a, f, shown)
+    lump = lambda r: (R.tussock(a.rng, r, REED), 1.6) if a.rng.random() < 0.45 else (R.boulder(a.rng, r, ROCK if a.rng.random() < 0.75 else PALE, WEED), 0)
+    near = R.border(a, lump) + [(x, y + 8, R.boulder(a.rng, 9, PALE), 0) for x, y in R.corners(a)]
+    R.put(a, f, shown, light, [], near)
+    a.img = shown
 
 
 def floor(a, f, img):

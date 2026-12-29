@@ -91,7 +91,7 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 		hits.append([r, "tab:" + name])
 	var y := box.position.y + (84.0 if Ui.low else 164.0)
 	var turned := Motion.since(["page", ci.get_instance_id()], tab)
-	var list: Array = Settings.ALL.keys().filter(func(key: String) -> bool: return Settings.ALL[key].tab == tab and not (Ui.low and key in OF_A_COMPUTER))
+	var list: Array = Settings.ALL.keys().filter(func(key: String) -> bool: return Settings.ALL[key].tab == tab and Settings.here(key) and not (Ui.low and key in OF_A_COMPUTER))
 	var half := ceili(list.size() / 2.0)
 	for n in list.size():
 		Ui.shift(ci, Ui.arriving(turned, n % half if Ui.low else n, 1.0, 60.0))

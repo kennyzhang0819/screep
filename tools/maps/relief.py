@@ -1,5 +1,5 @@
 """Ground with heights for the arenas, seen from above and from the south: cliffs show their south side and hide what is
-north of them. All that is far from the land is a function of one tile of PW by PH art pixels, so that it repeats.
+north of them. Its hills are cut from one tile of PW by PH art pixels.
 Used by tools/maps/arena_<name>.py; an arena `a` is an Arena of tools/maps/arenas.py.
 """
 import math
@@ -8,9 +8,9 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
-PW, PH = 1128, 800  # as TREES times GAP in arenas.py
+PW, PH = 1128, 800
 M = 160  # art pixels of ground reckoned beyond every side of a picture
-KEEP = 150  # art pixels from the land where the repeating ground takes over altogether
+KEEP = 150  # art pixels from the land where nothing is as it is by the land any more
 
 
 def rgb(s):
@@ -22,25 +22,24 @@ def ramp(s):
 
 
 class Field:
-    """One picture's ground: the land and what is round it, or (`far`) the tile alone."""
+    """The ground of a picture: the land and what is round it."""
 
-    def __init__(self, a, far):
-        self.a, self.far = a, far
-        self.h, self.w = (PH, PW) if far else (a.h, a.w)
+    def __init__(self, a):
+        self.a = a
+        self.h, self.w = a.h, a.w
         self.yy, self.xx = np.mgrid[-M:self.h + M, -M:self.w + M]
         self.at = (self.yy % PH, self.xx % PW)
         # Art pixels out of the floor: beside, above and below it; and into it, for the floor itself.
-        big = np.full(self.yy.shape, 9999.0)
-        self.left, self.up = (big, big) if far else ((a.x0 - self.xx).astype(float), (a.y0 - self.yy).astype(float))
-        self.right, self.down = (big, big) if far else ((self.xx - a.x1 + 1).astype(float), (self.yy - a.y1 + 1).astype(float))
+        self.left, self.up = (a.x0 - self.xx).astype(float), (a.y0 - self.yy).astype(float)
+        self.right, self.down = (self.xx - a.x1 + 1).astype(float), (self.yy - a.y1 + 1).astype(float)
         side, along = np.maximum(self.left, self.right), np.maximum(self.up, self.down)
         self.out = np.hypot(np.maximum(0, side), np.maximum(0, along))
         self.within = -np.maximum(side, along)
-        self.wild = np.clip((self.out - 40) / (KEEP - 40), 0, 1)  # 0 at the land, 1 where the tile is alone
+        self.wild = np.clip((self.out - 40) / (KEEP - 40), 0, 1)  # 0 at the land, 1 far off
         self.wild = self.wild * self.wild * (3 - 2 * self.wild)
 
     def noise(self, name, size, wide=1.0):
-        """Soft hills of the tile, about `size` art pixels wide: the same in both pictures."""
+        """Soft hills of the tile, about `size` art pixels wide."""
         kept = self.a.__dict__.setdefault("hills", {})
         if name not in kept:
             n = ndi.gaussian_filter(self.a.wild.standard_normal((PH, PW)), (size, size * wide), mode="wrap")
@@ -60,8 +59,6 @@ class Field:
 
     def clear(self, z, from_):
         """Keeps what stands south of the floor from hiding it: there the ground is at most as high as it is far off."""
-        if self.far:
-            return z
         beside = np.clip((np.maximum(self.left, self.right) - 26) / 24, 0, 1) * 200
         return np.where(self.down > 0, np.minimum(z, np.maximum(0, self.down - from_) + beside), z)
 
@@ -176,8 +173,8 @@ def strewn(rng, across, down, wild=0.35):
     return [((c + 0.5 * (r % 2) + rng.uniform(-wild, wild)) * gx, (r + rng.uniform(-wild, wild)) * gy) for r in range(down) for c in range(across)]
 
 
-def stand(f, img, card, x, foot, k=1.0, z=0, void=None, shade=True):
-    """Puts a card on the ground, behind whatever is higher and farther south."""
+def stand(f, img, card, x, foot, k=1.0, z=0, void=None, shade=True, dry=False):
+    """Puts a card on the ground, behind whatever is higher and farther south. Says whether all of it is seen."""
     cols, there, fx, fy = card
     if shade:
         half = there.shape[1] * 0.42
@@ -191,10 +188,13 @@ def stand(f, img, card, x, foot, k=1.0, z=0, void=None, shade=True):
     a, b = max(0, -y), max(0, -x)
     part = img[max(0, y):max(0, y + there.shape[0]), max(0, x):max(0, x + there.shape[1])]
     if not part.size:
-        return
+        return False
     cut = (slice(a, a + part.shape[0]), slice(b, b + part.shape[1]))
-    m = there[cut] & (f.row[max(0, y):max(0, y) + part.shape[0], max(0, x):max(0, x) + part.shape[1]] - M <= foot + 2)
-    part[m] = void + (cols[cut][m] - void) * k
+    m = there[cut] & (f.row[max(0, y):max(0, y) + part.shape[0], max(0, x):max(0, x) + part.shape[1]] - M <= foot + 6)
+    whole = bool(there.sum() == m.sum())
+    if not dry or not whole:
+        part[m] = void + (cols[cut][m] - void) * k
+    return whole
 
 
 def slopes(z, soft=1.2):
@@ -207,27 +207,28 @@ def off(a, x, y):
     return math.hypot(max(0, a.x0 - x, x - a.x1), max(0, a.y0 - y, y - a.y1))
 
 
-def put(a, fields, imgs, lights, things, near):
-    """Things (x, foot, card) of the tile into both pictures, wherever they are seen, and `near` into that of the land. Farther south is in front."""
-    for f, img, light in zip(fields, imgs, lights):
-        lot = [(int(x) % PW + i * PW, int(y) % PH + j * PH, card) for x, y, card in things for i in (-1, 0, 1, 2) for j in (-1, 0, 1, 2)]
-        if not f.far:
-            lot = [t for t in lot if off(a, t[0], t[1]) > 40] + near
-        for x, foot, card in sorted(lot, key=lambda t: (t[1], t[0])):
-            if -60 < x < f.w + 60 and -10 < foot < f.h + 90:
-                at = int(foot + M), int(x + M)
-                stand(f, img, card, x, foot, light[at], f.z[at], a.void)
+def put(a, f, img, light, things, near):
+    """Things (x, foot, card, sway) of the tile wherever they are seen, and `near` by the land. Farther south is in front.
+    What is seen whole goes on the sheet of things (Arena.plant), and only its shade on the ground; the rest is painted."""
+    lot = [(int(x) % PW + i * PW, int(y) % PH + j * PH, *rest) for x, y, *rest in things for i in (0, 1) for j in (0, 1)]
+    lot = [t for t in lot if off(a, t[0], t[1]) > 40] + near
+    for x, foot, card, sway in sorted(lot, key=lambda t: (t[1], t[0])):
+        if -60 < x < f.w + 60 and -10 < foot < f.h + 90:
+            at = int(foot + M), int(x + M)
+            z = f.z[at]
+            if stand(f, img, card, x, foot, light[at], z, a.void, dry=True):
+                a.plant(card, x, foot - z, light[at], sway, foot)
 
 
 def border(a, lump):
-    """What closes the field in, in one straight row as wide as the hedges of the woods. `lump(r)` gives a card of that size."""
+    """What closes the field in, in one straight row as wide as the hedges of the woods. `lump(r)` gives a card of that size and how it sways."""
     rng, lot = a.rng, []
     for x in range(a.x0 - 14, a.x1 + 20, 13):
         for y in (a.y0 - 1, a.y1 + 13):
-            lot.append((x + int(rng.integers(-3, 4)), y + int(rng.integers(-2, 2)), lump(int(rng.integers(6, 10)))))
+            lot.append((x + int(rng.integers(-3, 4)), y + int(rng.integers(-2, 2)), *lump(int(rng.integers(6, 10)))))
     for y in range(a.y0 + 8, a.y1 + 8, 11):
         for x in (a.x0 - 9, a.x1 + 9):
-            lot.append((x + int(rng.integers(-2, 3)), y, lump(int(rng.integers(6, 10)))))
+            lot.append((x + int(rng.integers(-2, 3)), y, *lump(int(rng.integers(6, 10)))))
     return lot
 
 

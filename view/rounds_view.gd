@@ -17,6 +17,7 @@ const Native := preload("res://native/native.gd")
 const Towns := preload("res://view/towns.gd")
 const Best := preload("res://view/best.gd")
 const Arena := preload("res://view/arena.gd")
+const Ambience := preload("res://view/ambience.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 const Swap := preload("res://view/swap.gd")
 const Arrow := preload("res://view/arrow.gd")
@@ -29,6 +30,7 @@ const OPENED := 0.95 # and until FIGHT! is gone
 const LOOKED := 10 # frames between two looks at a unit's statuses
 const MOST := 5 # icons over one head
 const STATUS := 18.0 # board units an icon over a unit is wide
+const FAR := 24000.0 # board units to where no window reaches, however wide
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const SCENTED := "Attacks faster as your units die."
@@ -56,6 +58,7 @@ var phase := "build" # build, fight, result or end
 var foe := {} # the town that is fought
 var outcome := 0
 var arena := "grove" # the look of the land
+var ambience := Ambience.new() # which is drawn there
 var looked := {} # what was clicked while building, when it is no unit: {kind, level, of: what the slot held} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
 var carry := {} # {slot} or {plot}, `from`, `double`, `far` once it has been taken anywhere and `tap` when it was selected before: what is held down on
@@ -84,6 +87,7 @@ func _ready() -> void:
 	run.start(picked, run_seed, pack)
 	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
+	add_child(ambience)
 	_arrive()
 	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
 
@@ -101,7 +105,7 @@ func _new_sim(game_seed: int) -> Squad:
 	_other.m = _other.sim
 	Flair.dress(m.who.id)
 	arena = Arena.of_round(run.round)
-	land.open(m.plan, "arena_" + arena, Arena.VOID[arena])
+	ambience.open(arena, m.size, int(m.plan.pad))
 	return m
 
 
@@ -303,6 +307,8 @@ func _process(delta: float) -> void:
 	if phase != _phased[0]:
 		_phased = [phase, Motion.now]
 	_nudge()
+	if not menu and not (_away and Settings.on("pause_away")):
+		ambience.advance(minf(delta, 0.1), (screen.get_center() - pan) / zoom, _shake)
 	get_viewport().canvas_transform = _seen()
 
 
@@ -1028,6 +1034,11 @@ func _draw_tip(r: Rect2, title: String, body: String) -> void:
 
 # --- the board ---
 
+## The ground is drawn by `ambience`.
+func _draw_terrain() -> void:
+	pass
+
+
 func _draw_foundation() -> void:
 	super()
 	if leaving() > 0.0:
@@ -1071,7 +1082,7 @@ func _draw_board() -> void:
 	if leaving() > 0.0:
 		# Whoever is over there is not known yet; the land goes on, though, so it is never quite dark.
 		for i in 5:
-			draw_rect(Rect2((m.size.x / 2.0 + i) * TILE, -land.REACH, land.REACH, land.REACH * 2.0), Color(land.void_col, 0.35 * leaving()))
+			draw_rect(Rect2((m.size.x / 2.0 + i) * TILE, -FAR, FAR, FAR * 2.0), Color(Arena.VOID[arena], 0.35 * leaving()))
 
 
 func _plot_box(i: int) -> Rect2:
@@ -1276,7 +1287,6 @@ func _unit_drawn(u: Dictionary) -> Vector2:
 ## The labels of the houses, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
-	Arena.draw(self, arena, Vector2(m.size), TILE, _time, Rect2(-pan / zoom, Ui.whole(screen).size / zoom))
 	if phase == "build":
 		_draw_growth()
 	if carry.has("slot") and dragging():

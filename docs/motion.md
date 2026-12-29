@@ -51,7 +51,7 @@ What is dragged **stays where it is**, and only the arrow moves, as in Slay the 
 
 **Phones** (`view/fit.gd`): a screen less than `PHONE` points high has the low layout, `Ui.low`. There 44 points are about 58 HUD units (`Ui.thick()`, the least height of what is pressed) and letters are bigger, so there are only 480 to 540 units from top to bottom. It is the same layout, closer together; where a number differs it asks `Ui.low`. Windows of a computer never have it. `Ui.point` is how many units a point is.
 
-What is under a notch or a home bar is left free: every screen's `screen` is the safe part, and what fills the screen uses `Ui.whole(screen)`. The margins come from the system, in a browser from `env(safe-area-inset-*)`, which are 0 unless the page says `viewport-fit=cover`; a shell that knows better sets `Fit.given`.
+What is under a notch or a home bar is left free: every screen's `screen` is the safe part, and what fills the screen uses `Ui.whole(screen)`. The margins come from the system, in a browser from the page (`view/web.gd`, [web.md](web.md)); a test sets `Fit.given`.
 
 `tests/touch_check.gd` (`-- part=shop`, `sizes`, `arrow`) does everything by touch events alone, on a big screen and a phone, and measures every button on three phones. `tests/motion_check.gd -- part=fonts phone=667x375` looks for text that is cut off there. To see one: `tools/rounds_shot.gd -- out.png build win=1334x750 phone=667x375`, and `notch=47,0,47,21`; `tools/motion_shot.gd` takes the same and has the scenes `arrow` and `taps`, and `stills` for a picture of every page.
 

@@ -12,6 +12,7 @@ const SettingsMenu := preload("res://view/settings_menu.gd")
 const RichFight := preload("res://view/title_fight.gd")
 const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
+const Web := preload("res://view/web.gd")
 
 signal chose(action: String) # "start", "freeplay" or "quit"
 
@@ -84,12 +85,13 @@ func _process(delta: float) -> void:
 ## Four screen pixels to an art pixel at 1280 by 720, and always a whole number of them.
 func _layout() -> void:
 	screen = Ui.safe(get_viewport().get_visible_rect())
+	var whole := get_viewport().get_visible_rect()
 	var stretch := get_viewport().get_final_transform().get_scale().x
 	Ui.fit(stretch)
 	_zoom = maxi(1, roundi(4.0 * stretch)) / (Pix.T * stretch)
-	_wide = screen.size.x / (_zoom * TILE)
+	_wide = whole.size.x / (_zoom * TILE)
 	_scene.scale = Vector2.ONE * _zoom
-	_scene.position = Ui.snap(Vector2(screen.position.x, _floor_y()) - _sway() * 1.6 - Vector2(_aside() * 0.5, 0))
+	_scene.position = Ui.snap(Vector2(whole.position.x, _floor_y()) - _sway() * 1.6 - Vector2(_aside() * 0.5, 0))
 	Pix.step = 1.0 / (_zoom * stretch)
 
 
@@ -105,6 +107,8 @@ func button_rect(i: int) -> Rect2:
 	var high := Ui.thick() if Ui.low else 48.0
 	if i == 1:
 		r = Rect2(from + Vector2(0, 74), Vector2(280, high))
+	elif i == 2 and Web.on(): # there is no Quit beside it
+		r = Rect2(from + Vector2(0, 84 + high), Vector2(280, high))
 	elif i > 1:
 		r = Rect2(from + Vector2((i - 2) * 142.0, 84 + high), Vector2(138, high))
 	r.position.x += roundf((from.y + 32.0 - r.get_center().y) * Ui.LEAN)
@@ -163,7 +167,7 @@ func _draw() -> void:
 	_hits.clear()
 	var beside := _sway() * 0.5 - Vector2(_aside(), 0)
 	_draw_name(Vector2(screen.get_center().x, _name_y()) + beside)
-	for i in ROWS_OF.size():
+	for i in ROWS_OF.size() - int(Web.on()):
 		var r := button_rect(i)
 		var row: Array = ROWS_OF[i]
 		var hot := r.has_point(_hover) and not settings.open
@@ -172,6 +176,8 @@ func _draw() -> void:
 		Ui.button(self, r, row[0], i == 0, hot, true, Ui.HEAD if i == 0 else Ui.BODY, row[2])
 		Ui.pop(self)
 		_hits.append([r, row[1]])
+	if Web.build() != "":
+		Ui.text(self, screen.position + Vector2(12, 14), Web.build(), Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	settings.draw(self, screen, _hover, _hits)
 
 

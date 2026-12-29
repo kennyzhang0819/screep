@@ -17,6 +17,8 @@ const Native := preload("res://native/native.gd")
 const Fights := preload("res://tests/fights.gd")
 const Towns := preload("res://view/towns.gd")
 const Arena := preload("res://view/arena.gd")
+const Ambience := preload("res://view/ambience.gd")
+const TILE_ART := 16.0 # art pixels to a tile
 const Brief := preload("res://view/rounds_brief.gd")
 const Offer := preload("res://view/offer.gd")
 const View := preload("res://view/rounds_view.gd")
@@ -111,6 +113,7 @@ func _initialize() -> void:
 		await check_quick()
 		await check_pause()
 		await check_land()
+		await check_ambience()
 		await check_slider()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	if part in ["", "view"] and Native.why_not() != "":
@@ -1872,33 +1875,88 @@ func check_slider() -> void:
 	await frames(2)
 
 
-## The land goes on past every window, and the camera does not.
+## The fog goes on past every window and lets nothing be seen of where the picture ends; the camera does not go there.
 func check_land() -> void:
-	for n: String in Arena.ALL:
-		var near := Image.load_from_file(Rich.DIR + "maps/arena_%s.png" % n)
-		var far := Image.load_from_file(Rich.DIR + "maps/arena_%s_far.png" % n)
-		var s := near.get_size()
-		var same := func(x: int, y: int) -> bool: return near.get_pixel(x, y) == far.get_pixel(x % far.get_width(), y % far.get_height())
-		expect(range(s.x).all(func(x: int) -> bool: return same.call(x, 0) and same.call(x, s.y - 1)) and range(s.y).all(func(y: int) -> bool: return same.call(0, y) and same.call(s.x - 1, y)), "the edge of %s is a piece of what goes on round it" % n)
 	var v := View.new()
 	root.add_child(v)
 	await frames(2)
 	v.set_process(false)
+	var home := Rect2(Vector2.ZERO, Vector2(v.m.size))
+	expect(Ambience.LOW.x > 40.0 and (Ambience.SHUT - Ambience.LOW.x) / (Ambience.LOW.y - Ambience.LOW.x) > 1.035, "the fog begins well outside the floor, and is shut where it says")
+	for n: String in Arena.ALL:
+		v.ambience.open(n, v.m.size, int(v.m.plan.pad))
+		var pic := Rect2(Vector2.ZERO, Ambience._tex("arena_%s" % n).get_size())
+		var floor_box: Rect2 = v.ambience.floor_box
+		expect(pic.encloses(floor_box.grow(Ambience.SHUT)), "the picture of %s goes on until the fog is shut" % n)
+		var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Rich.DIR + "maps/arena_%s_things.json" % n))
+		var sheet := Rect2(Vector2.ZERO, Ambience._tex("arena_%s_things" % n).get_size())
+		expect(plan.cards.all(func(c: Array) -> bool: return sheet.encloses(Rect2(c[0], c[1], c[2], c[3]))) and plan.things.all(func(t: Array) -> bool: return t[0] < plan.cards.size()), "%s has a card for all that stands there" % n)
+		expect(not plan.things.any(func(t: Array) -> bool: return floor_box.grow(-TILE_ART).has_point(Vector2(t[1], t[2]))), "and nothing of it stands on the floor")
+		expect(Arena.DRIFTS[n].all(func(d: Array) -> bool: return d[0] in Ambience.SHEET and d[1] in Ambience.WAYS) and Arena.FOG[n].size() == 6 and Arena.WIND.has(n), "what drifts there is known")
 	for phase: String in ["build", "fight"]:
 		v.phase = phase
-		for size: Vector2 in [Vector2(1280, 720), Vector2(1280, 960), Vector2(1720, 720), Vector2(2560, 720), Vector2(1280, 2560)]:
+		for size: Vector2 in [Vector2(1280, 720), Vector2(1280, 960), Vector2(1558, 720), Vector2(1720, 720), Vector2(2560, 720), Vector2(1280, 2276), Vector2(1280, 2560)]:
 			v.screen = Rect2(Vector2.ZERO, size)
 			v.zoom = v._zoom_out()
 			expect(v.zoom >= 0.26 and v.zoom <= 0.3, "it zooms out as far as ever on %s" % size)
-			var all: Rect2 = v.land.around(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE).grow(v.land.pad * v.TILE))
+			var fog: Rect2 = v.ambience.transform * v.ambience.covered()
 			for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 				v.pan = way * 1e6
 				v._clamp()
 				var seen := Rect2(-v.pan / v.zoom, size / v.zoom)
-				expect(all.encloses(seen), "the wood fills a window of %s (%s)" % [size, phase])
-				expect(seen.intersects(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE)) and Rect2(Vector2.ZERO, Vector2(v.m.size)).grow(0.01).has_point(v.board_at(v._open_view().get_center())), "and the land stays in the middle of it")
+				expect(fog.encloses(seen), "the fog fills a window of %s (%s)" % [size, phase])
+				expect(seen.intersects(Rect2(Vector2.ZERO, Vector2(v.m.size) * v.TILE)) and home.grow(0.01).has_point(v.board_at(v._open_view().get_center())), "and the land stays in the middle of it")
 	v.queue_free()
 	await frames(2)
+
+
+## The maps live, or stand still: by the setting, with reduced motion and under the pause menu. No fight knows of it.
+func check_ambience() -> void:
+	var v := View.new()
+	root.add_child(v)
+	await frames(2)
+	var goes_on := func() -> bool:
+		var was: float = v.ambience.time
+		v._process(0.2)
+		return v.ambience.time > was
+	var drifts := func() -> bool: return v.ambience._moving.any(func(c: Node2D) -> bool: return c.visible)
+	expect(Settings.on("living_maps") and goes_on.call() and drifts.call(), "the maps live unless told otherwise")
+	v.menu = true
+	expect(not goes_on.call(), "the pause menu stops them")
+	v.menu = false
+	v.paused = true
+	expect(goes_on.call(), "a paused fight does not")
+	v.paused = false
+	for set_to: Array in [["living_maps", 0], ["motion", "reduced"]]:
+		Settings._values[set_to[0]] = set_to[1]
+		expect(not goes_on.call() and not drifts.call(), "%s %s stops them, and nothing drifts about" % set_to)
+		Settings._values.erase(set_to[0])
+	expect(goes_on.call() and drifts.call(), "and they go on again")
+	v.ambience.advance(0.1, Vector2.ZERO, 20.0)
+	expect(v.ambience.shiver > 0.0, "a heavy blow shakes the trees")
+	for i in 20:
+		v.ambience.advance(0.1, Vector2.ZERO, 20.0)
+	expect(v.ambience.shiver == 0.0, "for a moment, however many follow")
+	v.queue_free()
+	await frames(2)
+	var ends: Array = []
+	for lives: int in [0, 1]:
+		Settings._values["living_maps"] = lives
+		v = View.new()
+		root.add_child(v)
+		await frames(2)
+		v.set_process(false)
+		v.run.houses[0] = {"kind": "guard", "makes": "guard", "level": 2, "parts": 1}
+		v._go()
+		seed(3)
+		for i in 90:
+			v.duel.step()
+			v.ambience.advance(1.0 / 30.0, Vector2(i, 0), 9.0)
+		ends.append([v.duel.print_of(), randi()])
+		v.queue_free()
+		await frames(2)
+	Settings._values.erase("living_maps")
+	expect(ends[0] == ends[1], "a fight goes the same on a living map, and no dice are thrown for it")
 
 
 ## The keys that select a slot of the shop, and the clicks that buy and place at once.
@@ -2186,6 +2244,7 @@ func check_view() -> void:
 		if not v.run.slot(i).is_empty():
 			await click_at(v.hud.slot_rect(i, R.SHOP).get_center())
 			expect(v.looked_at()[1].kind == v.run.slot(i).kind and v.run.houses.size() == 1, "a click shows what is on offer and buys nothing")
+	v._take([]) # a selected one of its kind would merge with it
 	await click_at(v.hud_at_tile(v._unit_drawn(stood)))
 	expect(v.selected == [stood.id] and v.looked.is_empty(), "a click selects a unit in the formation")
 	v.rebuild()

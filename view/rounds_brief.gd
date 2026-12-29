@@ -162,7 +162,7 @@ func _draw() -> void:
 		_part(i % ACROSS + i / ACROSS)
 		_draw_face(face_rect(i), ids[i])
 		Ui.pop(self)
-	var foot := screen.end.y - 72.0
+	var foot := maxf(screen.end.y - 72.0, face_rect(ids.size() - 1).end.y + 8.0)
 	_part(4.0)
 	if Ui.low:
 		var row := Rect2(screen.position.x + 12, screen.end.y - 8.0 - Ui.thick(), face_rect(ACROSS - 1).end.x - screen.position.x - 14.0, Ui.thick())
@@ -249,4 +249,5 @@ func _bust(kind: String, foot: Vector2, k: float, lively: bool, frame: Rect2) ->
 	var from := ((foot - Vector2(cell / 2.0, (cell + BUST) / 2.0) * k) * s).round() / s
 	var shown := Rect2(from, Vector2.ONE * cell * k).intersection(frame)
 	var n: int = int(info.anims.idle[0]) + (int(_time * 7.0) % int(info.anims.idle[1]) if lively else 0)
-	draw_texture_rect_region(Rich._load(Rich.art(kind) + "_sheet.png"), shown, Rect2(Vector2(n * cell, 0) + (shown.position - from) / k, shown.size / k))
+	var sheet := Rich._load(Rich.art(kind) + "_sheet.png")
+	draw_texture_rect_region(sheet, shown, Rect2(Rich.cell_at(sheet, n, int(cell)) + (shown.position - from) / k, shown.size / k))

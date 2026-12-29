@@ -16,7 +16,7 @@ window/handheld/orientation=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/native/plugin.cfg")
+enabled=PackedStringArray("res://addons/art/plugin.cfg", "res://addons/native/plugin.cfg")
 
 [input_devices]
 
