@@ -217,6 +217,7 @@ static func ability(a: Dictionary, kind: String) -> String:
 	var said := Texts.tip(who, kind, a.name)
 	if said == "":
 		said = _told(a, kind)
+	said = said.replace("{gun}", TURRET.get(a.get("turret", ""), ""))
 	if a.has("energy"):
 		said += "\nEnergy: {energy}/{game:energy.max}"
 	elif float(a.get("cd", 0.0)) > 0.0 and float(a.cd) < 100.0:
