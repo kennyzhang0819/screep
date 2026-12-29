@@ -1,17 +1,17 @@
 {
 	"screep.linux.x86_64.so": {
-		"md5": "362780af8c152f9d417a7a09b4ebd580",
-		"scripts": "046217f6cff3fb0f876bff40ff9cc9fb",
-		"source": "ae9083e99315367a53cce2db3f1d9f8d"
+		"md5": "fa01186205620e645e7cfcea976e1c55",
+		"scripts": "801e6065e23a8d2e018a68cfca1f197d",
+		"source": "84e10aec43794e4cc05f2cd6e3c4b542"
 	},
 	"screep.macos.dylib": {
-		"md5": "a2b68f0429d19f76dc4a02a4202cd927",
-		"scripts": "046217f6cff3fb0f876bff40ff9cc9fb",
-		"source": "ae9083e99315367a53cce2db3f1d9f8d"
+		"md5": "88efb60245932ab24155c80fa3685c7b",
+		"scripts": "801e6065e23a8d2e018a68cfca1f197d",
+		"source": "84e10aec43794e4cc05f2cd6e3c4b542"
 	},
 	"screep.windows.x86_64.dll": {
-		"md5": "f710e0dc53217cb7e68590a0500876dd",
-		"scripts": "046217f6cff3fb0f876bff40ff9cc9fb",
-		"source": "ae9083e99315367a53cce2db3f1d9f8d"
+		"md5": "dc08ee49dd73258036ef5a0562444a9f",
+		"scripts": "801e6065e23a8d2e018a68cfca1f197d",
+		"source": "84e10aec43794e4cc05f2cd6e3c4b542"
 	}
 }
