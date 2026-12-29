@@ -62,18 +62,18 @@ It says which share of runs is won, where they end, how every army does the firs
 
 It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
 
-On 29 December 2026, with 36 runs of every hero with his own pack, for each way to play:
+On 29 December 2026, with 40 runs of every hero with his own pack, for each way to play:
 
 | | Merges | Spreads | At random |
 |---|---|---|---|
-| Runs won | 45% | 25% | 18% |
+| Runs won | 45% | 29% | 20% |
 
 | Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Won at first, by the one who merges | 97 | 94 | 91 | 77 | 72 | 67 | 64 | 76 | 84 | 61 |
-| Runs of his that end there | 0 | 0 | 0 | 5 | 5 | 5 | 11 | 11 | 8 | 11 |
+| Won at first, by the one who merges | 99 | 94 | 88 | 81 | 70 | 72 | 70 | 76 | 73 | 58 |
+| Runs of his that end there | 0 | 0 | 1 | 4 | 4 | 4 | 8 | 10 | 11 | 13 |
 
-By hero, merging: The Marshal 83%, Copy Vine 56, Brood Matron 53, Night Agent 50, The Stoker 47, The Architect 44, Duplicator 14, Grease Monk 11 (give or take 16). So the last two can win, but seldom; both lose most in rounds 4 and 5. That is about the heroes and their packs, not the armies, which are the same for all.
+By hero, merging: The Marshal 88%, Copy Vine 80, The Architect 48, Brood Matron 42, Night Agent 35, Duplicator 35, The Stoker 18, Grease Monk 15 (give or take 15). All of them meet the same armies, so this is about the heroes and their packs. The Stoker falls to the Lurkers of round 6, Grease Monk and Duplicator to the Hulks of round 5.
 
 ## Not in it yet
 
