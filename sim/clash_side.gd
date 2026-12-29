@@ -603,7 +603,7 @@ func stands() -> bool:
 	return not husks.is_empty() or not _all().is_empty()
 
 
-## Whether nobody with a weapon is left. Then those who hide are seen from everywhere and those who fly can be hit by all, so
+## Whether nobody with a weapon is left. Then those with stealth are detected from everywhere and those who fly can be hit by all, so
 ## that a fight comes to its end.
 func routed() -> bool:
 	if _routed_at != tick:
@@ -699,12 +699,6 @@ func goal(u: Dictionary) -> Vector2:
 		if d < least:
 			least = d
 			best = b.pos
-	if least >= 1e6: # nobody in sight whom it can hit: it goes and looks for those who hide
-		for x: Dictionary in rival.units:
-			var d: float = x.pos.distance_squared_to(u.pos)
-			if d < least and D.can_hit(s, x.air):
-				least = d
-				best = x.pos
 	return best
 
 

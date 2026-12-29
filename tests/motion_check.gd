@@ -355,6 +355,11 @@ func check_room() -> void:
 					Motion.advance(0.05)
 				await _reads("%s on offer in %s" % [kind, f[1]], screen)
 			point(Vector2(-99, -99))
+			for kind: String in ["marksman", "pollen_mother"]:
+				v.run.gifts.append({"kind": kind, "price": R.PRICE})
+				await settle()
+				await _reads("%d for a new level in %s" % [v.run.gifts.size(), f[1]], screen)
+			v.run.gifts.clear()
 			v.menu = true
 			await settle()
 			await _reads("the pause menu in %s" % f[1], screen)

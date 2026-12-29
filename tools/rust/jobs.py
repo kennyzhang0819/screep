@@ -79,7 +79,7 @@ def town(rng, pair, kinds, n, levels, i):
     who = pair[0]
     kinds = [k for k in kinds if k in HOUSES or k in ZOMBIES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
     plots = rng.sample(range(WHO[who]), min(n, WHO[who]))
-    return {"v": 19, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
+    return {"v": 20, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 

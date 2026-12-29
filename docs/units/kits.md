@@ -39,13 +39,11 @@ A unit has one ability (`ability`, a dictionary) or up to three or so (`abilitie
 
 ### Spells
 
-As in StarCraft II, **damage of an ability is a spell and is dealt in full**, whoever has the ability: no armor and nothing that takes a share off a blow counts (`aura_cut`, The Marshal's `dig_in`, a Plague Grub's cloud, `brace`, a Scapegoat, armor of buildings). An area hits whoever is in it, invisible and underground too, with all that comes with the damage (roots, stuns, knockback). Shields and barriers still take it first, and what raises damage still does (`expose`, mirages, bonuses). Less armor than none (`corrode`) means nothing to it.
+As in StarCraft II, **damage of an ability is a spell and is dealt in full**, whoever has the ability: no armor and nothing that takes a share off a blow counts (`aura_cut`, The Marshal's `dig_in`, a Plague Grub's cloud, `brace`, a Scapegoat, armor of buildings), nor does stealth. Whatever else an ability does works on undetected units too, aimed at one body or over an area, with damage or without. Shields and barriers still take it first, and what raises damage still does (`expose`, mirages, bonuses). Less armor than none (`corrode`) means nothing to it.
 
-- **In the code** it is the last argument of `_hurt_bug` and `_hurt_squad`, and `struck` in place of `near` for whom an area hits. A zone that an ability leaves to `_blow` or `napalm` has `"spell": true`. In Rust: `strike`, `struck` and `Zone::spell`. So the rule goes along with an ability to any other unit.
+- **In the code** it is the last argument of `_hurt_bug` and `_hurt_squad`. A zone that an ability leaves to `_blow` or `napalm` has `"spell": true`. In Rust: `strike` and `Zone::spell`. So the rule goes along with an ability to any other unit.
 - **An attack is none,** nor are guns that are set down, bites, and what bursts on death. One in the data is with `"spell": true` on the stats it is fired with: the Snap Mine's, whose source (the Widow Mine) deals spell damage. The bomb a Raider throws now and then (`toss`, the Reaper's KD8 Charge) is an ability too.
-- **What is aimed at one body** still has to see it: `deadeye`, `backfire`, `yamato`, and `cling` to settle on somebody. Nobody casts an area for the sake of those he does not see.
 - **Not hit at all:** riders in a bus, sleepers and those on their way up (`wakes`), whoever is in the other side's `taken`, and flyers by what hits only the ground.
-- What does no damage (`blackout`, `lull`, `corrode`, `haze`, `hush`, `timewarp`, `stasis`, `fear`, oil that does not burn) still misses whoever is not seen.
 - The tooltip says it by itself for an ability of a list (`Words.pierces`); the `desc` of a unit with a single one says it in words.
 
 ### The casters' abilities
@@ -81,9 +79,9 @@ All have `reach`, `energy` and `cd`. How they end:
 
 ## Shared engine parts
 
-- `hidden` (bugs never pick it); `u.veil` seconds of the same, given by a cloak or canopy.
+- `hidden` is stealth: attacks do `D.STEALTH` less to it while it is undetected ([rounds.md](../rounds.md)); `u.veil` seconds of the same, given by a cloak or canopy. `sim.hidden(u)` says whether it has stealth now, `sim.undetected(u)` whether nobody detects it either. In a match its stand-in has `dim`.
 - `under` in a mode's `passive`: dug in below the floor. Allies and bugs walk over it; it touches nothing.
-- `mingle` trait: walks among the bugs as one of them and touches nothing, above ground (`untouched` covers both).
+- `mingle` trait: walks among the bugs as one of them, who leave it alone (`ignored`, as is a Pitcher Pit, or they would bite it from its rim; in a match both are attacked like any other), and touches nothing, above ground (`untouched` covers both).
 - A unit with `burst` and `charge` rolls (`rolling`): on its way it slips between its friends. A `death` blast may have a `bonus` by weight.
 - A shot carries `by`, the id of the unit that fired it.
 - `D.rests(kind)`: its mode is for resting, so the scripted players do not start a wave in it.
@@ -92,10 +90,9 @@ All have `reach`, `energy` and `cd`. How they end:
 - Role `beam`: a steady ray, `dmg` a second, at one bug (`u.beam` its id, `u.firing`). `ramp` {step, max}: `u.heat` grows by `step` a second up to `max` while it stays on the same bug.
 - `warp` {radius} trait: troops for the area below it arrive under the unit instead of in the middle of it (`landing`): bought, rolled or summoned, in battle too.
 - `stride` trait: a ground unit that walks over rock, ledges and bodies, into any area (`footing`); its area is the floor it last stood over, it comes to rest only on an area's floor, and others pass under it.
-- `sight` {radius, more} trait: bugs within the radius are `expose`d.
+- `sight` {radius, more} trait: bugs within the radius are `expose`d, and in a match those with stealth are detected.
 - `double`: two shots at one bug each time it fires.
 - `hits`: `"ground"` on an ability (Earthshake, Rolling Sun) keeps it off flyers, as on a unit.
-- An unseen body on the ground is still solid. A bug pressed against one feels its way round it (`SIDLE`) and, if there is no way, gnaws at it (`_blocker`); without this a gate plugged with unseen troops would hold for ever.
 - On bugs: `expose(b, more, time)` (every hit on it does `more` extra; `b.expose`, `b.expose_t`), `b.pin` seconds rooted but still biting, `b.lift` seconds held in the air (helpless, melee cannot reach it), `fling(b, to)` throws it (event `fling` {pos, to, id, kind}).
 - Events for the view: `cast` {ability, pos, from, id, kind} for every ability, `mode`, `boom` {pos, radius, kind}, `line` {pos, to, width, kind}, `hatch`.
 

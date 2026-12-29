@@ -120,6 +120,13 @@ func freeze(i: int) -> bool:
 	return true
 
 
+## One unit for one of `kind` that has reached a new level, at the price of any.
+func _offer_next(kind: String) -> void:
+	var of := mini(maxi(tier, mini(tier + R.GIFT, R.GIFT_LAST)), R.TIERS) if R.GIFT_FROM == 1 else mini(R.tier_of(who, kind) + R.GIFT, tier)
+	var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == of)
+	gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], who.get("level_price", R.PRICE)))
+
+
 ## What is in a slot: the shop's from 0, and the gifts after them.
 func slot(i: int) -> Dictionary:
 	return shop[i] if i < shop.size() else gifts[i - shop.size()] if i < shop.size() + gifts.size() else {}
@@ -255,10 +262,8 @@ func _fuse(plot: int, copies: int, paid: int, grown := 0, honed := 0, had := 1) 
 	h.parts = now[1]
 	h.paid += paid
 	if h.level > most:
-		var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == mini(R.tier_of(who, h.kind) + R.GIFT, tier))
-		for i in who.get("rewards", 1):
-			gifts.append(_on_offer(pool[rng.randi_range(0, pool.size() - 1)], 0))
-	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level, "gifts": gifts.slice(-who.get("rewards", 1)) if h.level > most else []})
+		_offer_next(h.kind)
+	events.append({"type": "merge" if h.level > most else "part", "plot": plot, "level": h.level, "gifts": gifts.slice(-1) if h.level > most else []})
 
 
 ## Puts the house on plot `from` on another. It merges with one of its kind there, and what is more than the highest level takes

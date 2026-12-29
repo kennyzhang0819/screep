@@ -222,7 +222,8 @@ impl Body {
 #[derive(Clone, Debug, Default)]
 pub struct Shade {
     pub exists: bool,
-    pub known: bool, // in _ids: neither gone nor hidden
+    pub known: bool, // in _ids: not gone
+    pub dim: bool, // has stealth, and we do not detect it
     pub kind: usize,
     pub pos: V2,
     pub seen_at: V2,

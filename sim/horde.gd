@@ -69,7 +69,7 @@ static func waits(sim: RefCounted, b: Dictionary, s: Dictionary) -> bool:
 	if (sim.tick + b.id) % 5 == 0:
 		# Only with a crowd to stand behind, or a round would never end.
 		b.back = sim.bugs.any(func(o: Dictionary) -> bool: return not D.BUGS[o.kind].has("keeps") and o.pos.distance_to(b.pos) < s.keeps * 1.5) \
-			and sim.units.any(func(u: Dictionary) -> bool: return not sim.hidden(u) and u.pos.distance_to(b.pos) <= s.keeps)
+			and sim.units.any(func(u: Dictionary) -> bool: return not sim.ignored(u) and u.pos.distance_to(b.pos) <= s.keeps)
 	return b.get("back", false)
 
 
@@ -90,7 +90,7 @@ static func strike(sim: RefCounted, b: Dictionary, s: Dictionary, foe: Dictionar
 		fall(sim, b, s)
 		sim.events.append({"type": "kill", "id": b.id, "kind": b.kind, "pos": b.pos})
 		return true
-	if s.has("hooks") and not sim.hidden(foe):
+	if s.has("hooks"):
 		var far: float = b.pos.distance_to(foe.pos)
 		var time: float = maxf(0.15, far / s.hooks)
 		sim.zones.append({"kind": "hook", "from": b.pos, "pos": b.pos, "to": foe.pos, "target": foe.id, "dmg": dmg, "radius": 0.0, "t": time, "time": time})

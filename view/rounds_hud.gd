@@ -38,7 +38,7 @@ var _shown := 0.0
 var _turned := -INF # when somebody last scrolled
 var _grip := {} # while the list is held: {y, was, bar, last, at, speed}
 var _round := -1
-var _flights: Array = [] # free units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
+var _flights: Array = [] # units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
 var _looked: Array = [] # what looked_at() told last
 var _boxed_at := -INF # when the box at the bottom was last up
 var _tellers: Array = [] # the rectangles that only tell about themselves
@@ -375,9 +375,9 @@ func _draw_build() -> void:
 	_draw_flights()
 	if not v.menu:
 		_draw_ahead(1.0 - came)
-	_draw_looked()
 	if came >= 1.0:
 		_draw_pad()
+	_draw_looked() # after the pad, or that would lie over its tooltips
 
 
 ## Freeze or Thaw for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of
@@ -606,7 +606,7 @@ func takes(i: int) -> bool:
 	return v.run.bar_buy(i) in ["", "full"]
 
 
-## Sends a free unit, `what` its slot holds, from the plot that earned it to the shop.
+## Sends a unit, `what` its slot holds, from the plot that earned it to the shop.
 func fly(what: Dictionary, plot: int, later := 0.0) -> void:
 	for i: int in rows():
 		if is_same(v.run.slot(i), what):

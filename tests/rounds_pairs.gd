@@ -76,7 +76,7 @@ static func run(t: Object) -> void:
 	given.tier = 2
 	for i in 3:
 		t.get_one(given, "thornblade", 0)
-	t.expect(given.gifts.size() == given.who.rewards and R.PACKS.plants.pool.get(given.gifts[0].kind, 0) == 1 + R.GIFT, "a free unit is out of his pack")
+	t.expect(given.gifts.size() == 1 and R.PACKS.plants.pool.get(given.gifts[0].kind, 0) == given.tier + R.GIFT, "what a new level offers is out of his pack")
 	# Night Agent takes from any pack to any, the best by the pack they come from: the Snapper is in tier 1 of Beasts and in tier 2 of the shared shop.
 	for pack: String in R.PACKS:
 		var thief: Rounds = t.a_run("night_agent", 500, pack)

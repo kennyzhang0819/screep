@@ -466,12 +466,12 @@ func check_hiding() -> void:
 	var pit := a_man(l, "snapmine", MID)
 	l.set_mode(pit.id, true)
 	run(duel, 2.0)
-	expect(l.hidden(pit) and r.bugs.all(func(b: Dictionary) -> bool: return b.id != pit.id) and r.find(pit.id).is_empty(), "nobody sees one that has dug in")
+	expect(l.undetected(pit) and not r.find(pit.id).is_empty(), "nobody detects one that has dug in, but all can attack it")
 	var eye := a_man(r, "archer", MID + Vector2(2, 0))
 	pit.cd = 0.0
 	pit.led = true
 	duel.step()
-	expect(not r.find(pit.id).is_empty(), "until somebody nearly steps on it")
+	expect(l.hidden(pit) and not l.undetected(pit), "until somebody nearly steps on it")
 	eye.hp = 1e6
 	eye.max_hp = 1e6
 

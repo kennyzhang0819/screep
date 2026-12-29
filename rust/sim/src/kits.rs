@@ -61,7 +61,7 @@ impl Side {
             if let Some(t) = &mut u.expires {
                 *t -= DT;
                 if *t <= 0.0 {
-                    self.hurt_own(d, i, INF, 0.0);
+                    self.finish(d, i);
                     continue;
                 }
             }
@@ -456,7 +456,7 @@ impl Side {
             u.jam = 0.0;
             let pos = u.pos;
             if !self.near(c, pos, k.death.as_ref().map_or(0.0, |e| e.radius) * 0.8).is_empty() {
-                self.hurt_own(c.d, i, INF, 0.0);
+                self.finish(c.d, i);
                 return;
             }
             let u = &mut self.all[i];
@@ -788,7 +788,7 @@ impl Side {
             let at = self.shades[f].pos;
             tell!(self, "spent", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "from" => Val::At(pos), "dir" => Val::Num(aim));
             self.all[i].raised = true;
-            self.hurt_own(d, i, INF, 0.0);
+            self.finish(d, i);
             return true;
         }
         if let Some((radius, speed)) = k.gourd {
@@ -899,6 +899,10 @@ impl Side {
         let d = c.d;
         let k = self.stats(d, i);
         let a = &k.abilities[which];
+        // cast: whoever acted before in this tick may have changed that. A mirage is of one of ours.
+        if a.spell != Spell::Mirage && aimed.is_some_and(|j| !self.can_take(c, i, a, j)) {
+            return false;
+        }
         let (id, kind, pos) = (self.all[i].id, self.all[i].kind, self.all[i].pos);
         let mut at = at;
         if a.aim {
@@ -1015,7 +1019,7 @@ impl Side {
                 }
             }
             Spell::Nova | Spell::Quake => {
-                let mut list = self.struck(c, pos, a.radius);
+                let mut list = self.near(c, pos, a.radius);
                 if a.low {
                     list = self.low(c, list);
                 }
@@ -1310,7 +1314,7 @@ impl Side {
             match s.flies {
                 Flies::Toss(push) => {
                     let out = (to - s.from).normalized().mul(s.splash);
-                    for j in self.within_by(c, Some(&d.kinds[kind]), to, s.splash, true) {
+                    for j in self.within(c, Some(&d.kinds[kind]), to, s.splash) {
                         self.strike(c, j, s.dmg);
                         let b = &self.shades[j];
                         if b.hp > 0.0 && !b.lifted() {
@@ -1347,7 +1351,7 @@ impl Side {
             let stun = k.map_or(0.0, |k| k.stun);
             let spell = s.flies == Flies::Yamato || k.is_some_and(|k| k.spell);
             if s.splash > 0.0 {
-                for j in self.within_by(c, k, to, s.splash, spell) {
+                for j in self.within(c, k, to, s.splash) {
                     let dmg = hit(j, self);
                     self.hurt_by(c, j, dmg, 1.0, spell);
                     self.afflict(j, chill, stun);
@@ -1422,7 +1426,7 @@ impl Side {
         let mut wet: Vec<(usize, usize)> = vec![];
         for (n, z) in self.zones.iter().enumerate() {
             if z.does == what {
-                for j in self.struck(c, z.pos, z.radius) {
+                for j in self.near(c, z.pos, z.radius) {
                     match wet.iter_mut().find(|w| w.0 == j) {
                         None => wet.push((j, n)),
                         Some(w) if self.zones[w.1].dps < z.dps => w.1 = n,
@@ -1451,7 +1455,7 @@ impl Side {
             match z.does {
                 Does::Yamato => self.charge_up(c, z),
                 Does::Fungus => {
-                    for j in self.struck(c, z.pos, z.radius) {
+                    for j in self.near(c, z.pos, z.radius) {
                         let b = &mut self.shades[j];
                         b.pin = Some(maxf(b.pin.unwrap_or(0.0), 0.1));
                         self.strike(c, j, z.dps * DT);
@@ -1493,7 +1497,7 @@ impl Side {
                     }
                 }
                 Does::Storm => {
-                    for j in self.struck(c, z.pos, z.radius) {
+                    for j in self.near(c, z.pos, z.radius) {
                         if wet.contains(&(j, n)) {
                             self.strike(c, j, z.dps * DT);
                         }
@@ -1506,7 +1510,7 @@ impl Side {
                     if let Some(j) = self.find(z.target) {
                         z.pos = self.shades[j].pos;
                     }
-                    for j in self.struck(c, z.pos, z.radius) {
+                    for j in self.near(c, z.pos, z.radius) {
                         if c.d.kinds[self.shades[j].kind].air && clung.iter().find(|w| w.0 == j).is_none_or(|w| w.1 == n) {
                             self.strike(c, j, z.dps * DT);
                         }
@@ -1573,7 +1577,7 @@ impl Side {
             z.t += DT;
             return;
         }
-        let wading = self.low(c, if z.lit { self.struck(c, z.pos, z.radius) } else { self.near(c, z.pos, z.radius) });
+        let wading = self.low(c, self.near(c, z.pos, z.radius));
         if z.lit {
             for &j in &wading {
                 self.strike(c, j, z.dps * DT);

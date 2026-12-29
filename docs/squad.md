@@ -136,7 +136,7 @@ Click a unit, or select units of one kind, and the command card grows a bottom r
 |---|---|---|---|
 | guard | bulwark | 120 | heavy: 420 HP, armor 5, taunts bugs within 2.5 tiles every 7 s; no charge, less damage |
 | guard | berserker | 120 | dashes out at bugs, 30 damage, faster swings, cleave; less HP, no armor |
-| archer | marksman | 120 | unseen by bugs; range 9, 40 damage, slow shots; no stim |
+| archer | marksman | 120 | stealth; range 9, 40 damage, slow shots; no stim |
 | archer | skirmisher | 100 | fast feet, quick short shots, a stronger stim |
 | flamer | incinerator | 150 | hotter, longer flame, bigger fire on death |
 | flamer | frostcaller | 150 | its flame slows bugs; no fire on death |
@@ -211,7 +211,7 @@ Per unit:
 | sporecaller | active (storm) | its whole worth is one storm, so where it lands is the choice. |
 | bulb | active (rampart) | a short wall at the right spot and moment. |
 | mammoth | auto (quake) | stomps by itself when 3 or more bugs crowd it. |
-| croc (burrower) | mode (burrow) | Harmless until burrowed in prep; then an unseen, rooted spine line, never touched in the wave. |
+| croc (burrower) | mode (burrow) | Harmless until burrowed in prep; then a rooted spine line with stealth. |
 | pack alpha, sky eagle | passive | beast heroes with no button: a leaping leader and slow air artillery. |
 
 Mid-wave, most bundles ask for no button at all; only the plants have two active kinds that can share one. A room gets two rolls a round plus heroes, and keeps them, so it usually holds 2 to 4 active kinds.

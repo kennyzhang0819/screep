@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Those that much else hangs on: not to be changed without a look at the port.
 pub const TICK_HZ: i64 = 30;
 pub const DT: f64 = 1.0 / TICK_HZ as f64;
-pub const VERSION: f64 = 19.0;
+pub const VERSION: f64 = 20.0;
 pub const IDS: f64 = 1000000.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -47,6 +47,8 @@ numbers! {
     LEVEL_MULT: Num "rounds_defs" "LEVEL_MULT",
     TOP_MULT: Num "rounds_defs" "TOP_MULT",
     GIFT: Int "rounds_defs" "GIFT",
+    GIFT_FROM: Int "rounds_defs" "GIFT_FROM",
+    GIFT_LAST: Int "rounds_defs" "GIFT_LAST",
     FULL: Int "rounds_defs" "FULL",
     RIPE: Int "rounds_defs" "RIPE",
     EVEN: Num "rounds_defs" "EVEN",
@@ -73,6 +75,7 @@ numbers! {
     PICK: Num "squad_defs" "PICK",
     SEPARATE: Num "squad_defs" "SEPARATE",
     PUSH_SPEED: Num "squad_defs" "PUSH_SPEED",
+    STEALTH: Num "squad_defs" "STEALTH",
     WALL_R: Num "squad_defs" "WALL_R",
     GIVE_UP: Num "squad_defs" "GIVE_UP",
     JAM: Num "squad_defs" "JAM",

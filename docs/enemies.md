@@ -11,7 +11,7 @@ Later rounds are harder because new kinds of zombie join, never because old ones
 | Runner (`runner`) | 2 | light | Very fast, frail, bites quickly | Splash, lines, a wall |
 | Brute (`brute`) | 2 | heavy | Slow, armored, hits hard | Bonus against heavy |
 | Bloater (`bloater`) | 3 | light | Bursts when it gets to someone or is killed, hurting all ground troops near | Kill it at range |
-| Seer (`seer`) | 4 | light | Unseen and burrowed units within 5 tiles are seen by all | Kill it first |
+| Seer (`seer`) | 4 | light | Detects units with stealth within 5 tiles | Kill it first |
 | Ghoul (`ghoul`) | 5 | light | Flies over walls and fighters to whoever shoots or heals, and at flyers. Blades on the ground cannot reach it, nor can ground-only weapons. After 12 s of biting it leaves for the hive | What can hit the air: Archers, Quillbacks, Bramble Striders, Rovers, flyers with guns |
 | Gravecaller (`caller`) | 5 | light | Hangs back and raises two fallen light zombies every 7 s, once each | Reach, abduct, snipers |
 | Hulk (`hulk`) | 6 | heavy | A giant whose fists hit everyone round the target | Everything against heavy |

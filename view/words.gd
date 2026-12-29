@@ -10,7 +10,7 @@ const Sprites := preload("res://view/sprites.gd")
 static var who := {}
 
 ## Rule numbers a text can name as `{game:...}`.
-static var GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "guns": R.PACKS.humans.guns, "walls": R.PACKS.humans.walls, "feed": preload("res://sim/mission_knacks.gd").FEED}
+static var GAME := {"auto": D.AUTO, "bounce": D.BOUNCE, "energy": D.ENERGY, "bark_delay": D.BARK_DELAY, "rest": Auto.REST, "stealth": D.STEALTH, "hop": Auto.HOP_AT, "crowd": Auto.LEAST, "guns": R.PACKS.humans.guns, "walls": R.PACKS.humans.walls, "feed": preload("res://sim/mission_knacks.gd").FEED}
 
 ## What players see each ability called; the ids in the data are only for the code.
 static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm": "Firepool", "mend": "Mend", "charge": "Demolish",
@@ -32,7 +32,7 @@ static var ABILITY := _with("text", {
 	"meteor": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range.",
 	"barrage": "{dmg} damage and {stun} s stun within {radius} tiles. {reach} range.",
 	"siege": "Immobile. {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range.",
-	"burrow": "Goes underground. Invisible.",
+	"burrow": "Goes underground. Stealth: takes {game:stealth%} less damage from attacks when undetected.",
 	"stim": "+{rate%} attack speed, +{speed%} move speed for {time} s. Costs {cost} health.",
 	"dominate": "Mind-controls an enemy for {time} s.",
 	"copy": "Copies a unit for {time} s at {hp%} health. Not heroes.",
@@ -41,13 +41,13 @@ static var ABILITY := _with("text", {
 	"fear": "Fears enemies within {radius} tiles for {time} s.",
 	"storm": "{dmg} damage over {time} s within {radius} tiles. {reach} range.",
 	"hop": "Leaps {range} tiles, over obstacles.",
-	"cloak": "Invisible. {drain} energy/s.",
+	"cloak": "Stealth: takes {game:stealth%} less damage from attacks when undetected. {drain} energy/s.",
 	"yamato": "{dmg} damage to one enemy. {charge} s charge.",
 	"nuke": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range.",
 	"land": "Walker: {mode:dmg!} damage, +{mode:bonus.light!} vs light, {mode:rate} attacks/s, {mode:range} range.",
 	"defend": "Zone of {circle.radius} tiles, {circle.reach} range: {mode:dmg!} damage to one enemy every {mode:rate/} s. E stows it, Shift+E moves it.",
 	"fungus": "Roots enemies within {radius} tiles for {time} s. {dmg} damage.",
-	"changeling": "Impostor for {life} s. Enemies within {changeling:passive.sight.radius} tiles take +{changeling:passive.sight.more%} damage.",
+	"changeling": "Impostor for {life} s. Enemies within {changeling:passive.sight.radius} tiles are detected and take +{changeling:passive.sight.more%} damage.",
 	"abduct": "Pulls an enemy from {reach} tiles.",
 	"shade": "Teleports to its shade after {time} s. {reach} range.",
 	"nova_ball": "{dmg} damage within {radius} tiles. {reach} range.",
@@ -55,7 +55,7 @@ static var ABILITY := _with("text", {
 	"align": "+{more%} damage vs armored for {time} s.",
 	"stasis": "Trap: freezes enemies within {radius} tiles for {time} s. Arms in {arm} s. Max {max}.",
 	"phase": "Immobile. Units for its room arrive within {mode:passive.warp.radius} tiles.",
-	"watch": "Immobile. Enemies within {mode:passive.sight.radius} tiles take +{mode:passive.sight.more%} damage.",
+	"watch": "Immobile. Enemies within {mode:passive.sight.radius} tiles are detected and take +{mode:passive.sight.more%} damage.",
 	"timewarp": "Slows enemies within {radius} tiles by {slow%} for {time} s.",
 	"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies.",
 	"sprout": "Spawns {n} shooters next to an enemy for {life} s: {sows:dmg!} damage, {sows:rate} attacks/s, {sows:range} range. {reach} range.",
@@ -67,14 +67,14 @@ static var ABILITY := _with("text", {
 	"jam": "Shuts down an armored enemy for {time} s: cannot move, attack or cast. {reach} range.",
 	"corrode": "Enemies within {radius} tiles: -{armor} armor for {time} s. {reach} range.",
 	"mirage": "Makes {n} mirages of an ally for {time} s: {hp%} health, no damage, {more}x damage taken. {reach} range.",
-	"reveal": "Enemies within {radius} tiles: +{more%} damage taken for {time} s, cannot be invisible. {reach} range.",
+	"reveal": "Detects enemies within {radius} tiles for {time} s: +{more%} damage taken. {reach} range.",
 })
 ## What an ability is for, in a few words without numbers: how the shop tells a unit that has a list of them.
 const ROLE := {
 	"fungus": "Roots groups.", "leash": "Takes control of a strong enemy.", "sprout": "Spawns shooters.", "nuke": "Calls strikes on groups.", "deadeye": "Snipes strong enemies.", "blackout": "Removes shields and energy.",
 	"storm": "Rains poison on groups.", "backfire": "Turns the energy of enemy casters against them.", "abduct": "Pulls enemies out of their line.", "haze": "Blinds ground units.", "cling": "Poisons flyers.",
 	"build": "Drops auto-guns.", "jam": "Shuts down an armored enemy.", "corrode": "Removes armor.", "rampart": "Grows walls.", "mirage": "Makes mirages of an ally.", "stasis": "Freezes groups with traps.", "reveal": "Exposes enemies.",
-	"yamato": "Destroys a single strong enemy.", "cloak": "Turns invisible.", "timewarp": "Slows groups.", "nova": "Stuns enemies around it.", "quake": "Stuns enemies around it.", "changeling": "Sends out a spy.",
+	"yamato": "Destroys a single strong enemy.", "cloak": "Gains stealth near enemies.", "timewarp": "Slows groups.", "nova": "Stuns enemies around it.", "quake": "Stuns enemies around it.", "changeling": "Sends out a spy.",
 	"nova_ball": "Explodes in groups.", "lift": "Lifts an enemy.", "align": "Focuses on armored enemies.", "barrage": "Fires rockets at groups.", "hop": "Leaps back when hurt.", "shade": "Teleports.",
 	"hush": "Keeps enemies on the ground from attacking.", "lull": "Puts groups to sleep.",
 	"stim": "Speeds up its attacks.", "mend": "Heals groups of allies.",
@@ -97,10 +97,10 @@ const TURRET := {
 	"stew": "{turret:heal} health/s to allies within {turret:range} tiles.",
 }
 ## A path's new trait on its card, filled from the unit's passives.
-static var TRAITS: Dictionary = D.WORDS.traits.merged({"mobile": "Fires while moving", "hidden": "Invisible", "charge": "Charge {charge.range} tiles", "lock": "Lock-on", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
+static var TRAITS: Dictionary = D.WORDS.traits.merged({"mobile": "Fires while moving", "hidden": "Stealth", "charge": "Charge {charge.range} tiles", "lock": "Lock-on", "spawn": "Hatches {spawn.n}", "mine": "{mine.max} mines",
 	"armor": "Armor {armor}", "taunt": "Taunt", "chill": "Slow {chill.slow%}", "aura": "Aura {aura.radius} tiles", "gang": "Hunts in packs", "den": "Den {den.radius} tiles", "thorns": "Thorns {thorns}", "regen": "+{regen} health/s", "death": "Blast",
 	"toss": "Tosses charges", "rest_regen": "Rest regen", "sight": "Sight {sight.radius} tiles", "sow": "Sows young", "corrupt": "Blights", "consume": "Drinks allies",
-	"stride": "Ignores terrain", "ramp": "Heats up", "warp": "Calls units in", "canopy": "Invisible allies", "drones": "{drones.n} drones", "mingle": "Ignored by enemies", "salvo": "Salvo {salvo}", "sting": "Stings"})
+	"stride": "Ignores terrain", "ramp": "Heats up", "warp": "Calls units in", "canopy": "Allies have stealth", "drones": "{drones.n} drones", "mingle": "Walks among enemies", "salvo": "Salvo {salvo}", "sting": "Stings"})
 
 
 
@@ -234,14 +234,6 @@ static func hits(kind: String) -> String:
 	return said if said == other else "%s. %s: %s" % [said, {"defend": "Anchored", "land": "Landed"}.get(D.stats(kind).mode.name, ability_name(D.stats(kind).mode.name, kind)), other]
 
 
-## What a spell goes through, for one that deals damage (docs/units/kits.md).
-static func pierces(a: Dictionary) -> String:
-	var hits: Dictionary = a.get("set", a)
-	if a.name == "sew" or a.has("set") and not hits.has("spell") or not (hits.has("dmg") or hits.has("dps")):
-		return ""
-	return " Ignores armor and invisibility." if hits.has("radius") or hits.has("splash") else " Ignores armor."
-
-
 ## What the ability or mode `a` of a `kind` does, when it goes off by itself and what it costs.
 static func ability(a: Dictionary, kind: String) -> String:
 	var said: String = ABILITY.get("%s:%s" % [a.name, kind], ABILITY.get(a.name, ""))
@@ -270,7 +262,6 @@ static func ability(a: Dictionary, kind: String) -> String:
 		"storm":
 			if a.has("slow"):
 				said += " Slows by {slow%}."
-	said += pierces(a)
 	if a.has("set"):
 		said += "\nTakes {time} s. Instant before the round."
 	if auto:

@@ -41,6 +41,7 @@ static func play(job: Dictionary) -> Dictionary:
 			if int(change.from) == n:
 				plan = plan.merged({"worth": change.worth}, true)
 		_build(run, plan, spent)
+		_keep(run, plan)
 		if n in rounds:
 			arrange(run, plan)
 			var t := run.ready()
@@ -84,7 +85,7 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 					most = w
 					best = i
 					meal = eater
-		var can_roll: bool = rolled < int(plan.rolls) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
+		var can_roll: bool = (rolled < int(plan.rolls) or best < 0) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
 		if best >= 0 and (most >= float(plan.get("wait", plan.bar) if run.reroll_cost() == 0 else plan.bar) or not can_roll and most > 0.0):
 			if meal >= 0:
 				run.buy(best, meal)
@@ -101,6 +102,15 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 			run.reroll()
 		else:
 			return
+
+
+## Freezes what a new level has offered, if he would buy it, had he the copper left.
+static func _keep(run: Rounds, plan: Dictionary) -> void:
+	for i in range(run.shop.size(), run.shop.size() + run.gifts.size()):
+		var kind: String = run.slot(i).kind
+		var room: bool = not run.free_plots().is_empty() or not run.takers(kind).is_empty() or _worst(run, plan, kind) >= 0
+		if not run.frozen(i) and room and _wants(run, plan, kind) + _teaches(run, plan, kind) >= float(plan.bar):
+			run.freeze(i)
 
 
 ## What a house costs, in a version of the game where that goes by tier and in one where all cost the same.

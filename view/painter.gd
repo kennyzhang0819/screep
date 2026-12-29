@@ -22,7 +22,7 @@ var core: RefCounted # RustPaint
 var v: Node2D # the view
 var _duel := 0 # the instance id of the fight whose units it was shown last: it is not to be kept alive
 var _tick := -1 # and at which tick
-var _hidden := PackedInt64Array() # who hides, where the library does not know
+var _hidden := PackedInt64Array() # who is undetected, where the library does not know
 var _wear: Array = [] # [side, kind, look, name of the art] of all that is dressed
 var _atlas: Atlas # what the last fight was drawn from
 var _pics := {} # name of an art -> its sheet as an Image, for the next fight
@@ -96,7 +96,7 @@ func _tell(stepped: bool) -> void:
 			var s: RefCounted = v.duel.sides[i]
 			core.take(i, s.units, stepped)
 			for u: Dictionary in s.units:
-				if s.hidden(u):
+				if s.undetected(u):
 					_hidden.append(u.id)
 
 
