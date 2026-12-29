@@ -38,15 +38,19 @@ jobs:
           ref: ${{ inputs.branch }}
           path: branch
           persist-credentials: false
-      # Engine and template, and the library that rust/ was built into: with these a build takes a minute.
+      # Engine and template, the library that rust/ was built into, and the pictures: with these a build takes a minute.
       - uses: actions/cache@v5
         with:
           path: |
             cache/tools/godot
             cache/tools/*.zip
             cache/library
-          key: web-${{ hashFiles('*/tools/web/build.py', '*/rust/**/*.rs', '*/rust/**/*.toml', '*/rust/Cargo.lock') }}
-          restore-keys: web-
+            cache/pictures
+          key: web-${{ hashFiles('*/tools/web/build.py', '*/rust/**/*.rs', '*/rust/**/*.toml', '*/rust/Cargo.lock') }}-${{ hashFiles('*/art/**/*.png') }}
+          restore-keys: |
+            web-${{ hashFiles('*/tools/web/build.py', '*/rust/**/*.rs', '*/rust/**/*.toml', '*/rust/Cargo.lock') }}-
+            web-
+      - run: pip install --break-system-packages pyoxipng==9.1.1
       - run: python3 main/tools/web/build.py --out site
       - if: inputs.branch != ''
         env:

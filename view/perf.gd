@@ -1,7 +1,7 @@
 extends "res://view/rounds_view.gd"
 ## Measures the game where it runs, a phone too: the fight of the two biggest shipped towns of a round, for ten seconds, or the shop. It says
 ## what a frame took, in milliseconds, on the screen and in the log. `-- perf=12`, or `?perf=12` in a browser; `perf=shop`; with
-## `army=N` the two towns whose armies come nearest to N.
+## `army=N` the two towns whose armies come nearest to N, with `at=5` from the fifth second of the fight on.
 
 const LONG := 10.0 # seconds
 const PARTS := ["tick", "loop", "board", "hud", "render", "frame"]
@@ -42,6 +42,10 @@ func _ready() -> void:
 		foe = two[1]
 		phase = "fight"
 	restart(7)
+	for i in int(float(opts.get("at", "0")) * D.TICK_HZ):
+		opening = OPENED
+		_advance()
+		_animate(1.0 / D.TICK_HZ)
 	_armies = "shop, %d units" % m.units.size() if shop else "%d against %d, by the %s" % [duel.sides[0].units.size(), duel.sides[1].units.size(), "library" if Native.why_so(duel) == "" else "scripts: " + Native.why_so(duel)]
 	RenderingServer.frame_pre_draw.connect(func() -> void: _since_draw = Time.get_ticks_usec())
 	RenderingServer.frame_post_draw.connect(_drawn)

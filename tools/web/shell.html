@@ -72,6 +72,25 @@ for (const e of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'se
 	document.addEventListener(e, (x) => x.preventDefault(), { passive: false });
 document.addEventListener('touchmove', (x) => x.preventDefault(), { passive: false });
 
+// The big files come packed, and the engine is handed them as if they were not. The bar goes by what has arrived of all of them.
+const packed = $PACKED;
+const whole = Object.values(packed).reduce((a, b) => a + b, 0);
+const plain = window.fetch.bind(window);
+let come = 0;
+window.fetch = async (what, how) => {
+	const name = String(what.url || what).split('/').pop();
+	if (!packed[name]) return plain(what, how);
+	const got = await plain(name + '.packed');
+	if (!got.ok) return got;
+	const count = new TransformStream({ transform(part, on) {
+		come += part.length;
+		$('bar').style.width = Math.min(100, 100 * come / whole) + '%';
+		on.enqueue(part);
+	} });
+	return new Response(got.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip')),
+		{ headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } });
+};
+
 // A page kept by the browser or the home screen asks whether there is a newer one, once.
 const mine = '$VERSION';
 fetch('../version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
@@ -87,10 +106,11 @@ const config = $CONFIG;
 // What is behind the ? is for the game: ?perf=12 measures a fight, ?fight=scripts has the scripts play it.
 config.args = ['--audio-driver', 'Dummy', '--', ...[...asked].map(([k, v]) => k + '=' + v).filter((a) => /^[a-z]+=[\w.,-]*$/.test(a))];
 const missing = Engine.getMissingFeatures({ threads: false });
+if (!window.DecompressionStream) missing.push('DecompressionStream');
 if (missing.length) {
 	fail('This browser is too old for the game.\n' + missing.join('\n'));
 } else {
-	new Engine(config).startGame({ onProgress: (now, all) => { $('bar').style.width = 100 * now / (all || $TOTAL) + '%'; } }).catch(fail);
+	new Engine(config).startGame().catch(fail);
 }
 </script>
 </body>

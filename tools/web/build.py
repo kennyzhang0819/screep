@@ -6,7 +6,7 @@
     python3 tools/web/serve.py                 # then to try it
 
 It needs Python 3 and git, and rustup for the library. $GODOT or --godot takes another Godot 4.8, $EMSDK another emsdk, and
-$SCREEP_CACHE is where all that is fetched or takes long is kept instead."""
+$SCREEP_CACHE is where all that is fetched or takes long is kept instead. With `pip install pyoxipng` the pictures are 3 MB smaller."""
 import argparse, gzip, hashlib, io, json, os, platform, re, shutil, struct, subprocess, sys, urllib.request, zipfile, zlib
 from concurrent.futures import ThreadPoolExecutor
 
@@ -23,6 +23,7 @@ NIGHTLY = "nightly-2026-12-29"  # building std for this target needs a nightly; 
 TEMPLATE = "web_dlink_nothreads_release.zip"
 GAME = ["project.godot", "addons", "art", "data", "native", "scenes", "sim", "view"]
 NOT_NEEDED = ["art/masters", "art/pixel_study", "native/bin"]
+PACKED = ".packed"  # with gzip, and the page unpacks it: not every server does that by itself, and none tells how far it is
 LIBRARY = "screep.web.wasm"  # WEB in native/native.gd
 PRESET = """[preset.0]
 
@@ -223,6 +224,31 @@ def stage(version, built):
         f.write(PRESET % template().replace(os.sep, "/"))
 
 
+def pictures():
+    """Packs the pictures tighter, pixel for pixel the same, if there is oxipng to do it."""
+    try:
+        import oxipng
+    except ImportError:
+        print("no pyoxipng: the pictures stay as they are")
+        return
+    keep = os.path.join(CACHE, "pictures")
+    os.makedirs(keep, exist_ok=True)
+
+    def one(at):
+        data = open(at, "rb").read()
+        done = os.path.join(keep, hashlib.md5(data).hexdigest())
+        if not os.path.exists(done):
+            # Never to grey: Godot would make another kind of picture of it.
+            small = oxipng.optimize_from_memory(data, level=3, grayscale_reduction=False)
+            with open(done + ".part", "wb") as f:
+                f.write(small if len(small) < len(data) else data)
+            os.replace(done + ".part", done)
+        shutil.copyfile(done, at)
+
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(one, [os.path.join(d, n) for d, _, names in os.walk(os.path.join(STAGE, "art")) for n in names if n.endswith(".png")]))
+
+
 def export(exe):
     out = os.path.join(HOME, "export")
     shutil.rmtree(out, ignore_errors=True)
@@ -283,15 +309,21 @@ def page(out, lib, version, site):
     folder = h.hexdigest()[:12]
     into = os.path.join(site, folder)
     os.makedirs(into)
-    for n, at in files.items():
-        shutil.copyfile(at, os.path.join(into, n))
+    def put(n):
+        data = open(files[n], "rb").read()
+        packed = n.endswith((".wasm", ".pck"))
+        with open(os.path.join(into, n + PACKED if packed else n), "wb") as f:
+            f.write(gzip.compress(data, 9, mtime=0) if packed else data)
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(put, files))
     with open(os.path.join(into, "icon.png"), "wb") as f:
         f.write(icon(name_in_letters("S")))
-    sizes = {n: os.path.getsize(os.path.join(into, n)) for n in files}
+    sizes = {n: os.path.getsize(files[n]) for n in files}
+    packed = {n: os.path.getsize(os.path.join(into, n + PACKED)) for n in files if os.path.exists(os.path.join(into, n + PACKED))}
     config = {"canvasResizePolicy": 2, "executable": "screep", "experimentalVK": False, "focusCanvas": True, "gdextensionLibs": [LIBRARY] if lib else [],
               "fileSizes": {n: s for n, s in sizes.items() if n in ("screep.pck", "screep.wasm")}, "mainPack": "screep.pck"}
     text = open(os.path.join(ROOT, "tools", "web", "shell.html"), encoding="utf-8").read()
-    for key, value in {"$BASE": folder + "/", "$LETTERS": json.dumps(name_in_letters("Screep")), "$CONFIG": json.dumps(config), "$TOTAL": str(sum(sizes.values())), "$VERSION": version}.items():
+    for key, value in {"$BASE": folder + "/", "$LETTERS": json.dumps(name_in_letters("Screep")), "$CONFIG": json.dumps(config), "$PACKED": json.dumps(packed), "$VERSION": version}.items():
         text = text.replace(key, value)
     for name, body in {"index.html": text, "version.json": json.dumps({"version": version}), ".nojekyll": "",
                        "manifest.json": json.dumps({"name": "Screep", "short_name": "Screep", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
@@ -303,7 +335,8 @@ def page(out, lib, version, site):
 
 def tell(into):
     def packed(n):
-        return n, os.path.getsize(os.path.join(into, n)), len(gzip.compress(open(os.path.join(into, n), "rb").read(), 6))
+        data = open(os.path.join(into, n), "rb").read()
+        return (n[:-len(PACKED)], len(gzip.decompress(data)), len(data)) if n.endswith(PACKED) else (n, len(data), len(gzip.compress(data, 6)))
     with ThreadPoolExecutor() as pool:
         rows = sorted(pool.map(packed, os.listdir(into)), key=lambda r: -r[1])
     for n, big, small in rows + [("all", sum(r[1] for r in rows), sum(r[2] for r in rows))]:
@@ -323,6 +356,7 @@ def main():
         pool.submit(template).result()
         lib, exe = lib and lib.result(), exe.result()
     stage(version, good_for(lib) if lib else {})
+    pictures()
     site = os.path.abspath(args.out) if args.out else SITE
     into = page(export(exe), lib, version, site)
     tell(into)
