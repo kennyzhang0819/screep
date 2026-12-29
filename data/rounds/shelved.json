@@ -1,4 +1,10 @@
 {
+	"mole": {"pack": "beasts", "name": "Old Mole", "bends": "Grid", "face": "face_mole", "color": "9a8f86",
+		"trait": "Ambush", "rule": "Units in the back column start the fight behind the enemy, with {digs%} more health and damage for every round played.",
+		"digs": 0.15},
+	"iron_sergeant": {"pack": "humans", "name": "Iron Sergeant", "bends": "Merging", "face": "face_iron_sergeant", "color": "a9b2bd",
+		"trait": "Promotion", "rule": "Every time a unit reaches a new level, you get {rewards} free units instead of 1.",
+		"rewards": 2},
 	"dragon": {"name": "Dragon", "bends": "Money", "face": "face_dragon", "color": "d9603b",
 		"trait": "Hoard", "rule": "The Dragon fights if you press Ready with {hoard}+ copper.",
 		"hoard": 10, "hero": {"kind": "dragon", "hp": 1.0}},

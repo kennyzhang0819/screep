@@ -1,6 +1,5 @@
 {
 	"night_agent": {"pack": "humans", "name": "Night Agent", "bends": "Shop", "face": "face_night_agent", "color": "8b7bd8",
-		"blurb": "Copies the enemy's {steals} best units.",
 		"trait": "Burglar", "rule": "After each fight, you get free copies of the enemy's {steals} best units.",
 		"steals": 3,
 		"shop": [
@@ -10,7 +9,6 @@
 			"marksman", "hacker", "warden", "rover", "drop_beacon",
 			"cruiser", "skyhawk", "nightshade", "canopy_ark"]},
 	"copyvine": {"pack": "plants", "name": "Copy Vine", "bends": "Shop", "face": "face_copyvine", "color": "6fae5a",
-		"blurb": "Buy your last unit again for {repeats} copper.",
 		"trait": "Echo", "rule": "Each round, the last shop slot offers the unit you bought last for {repeats} copper.",
 		"repeats": 1,
 		"shop": [
@@ -20,7 +18,6 @@
 			"pollen_mother", "kite_bloom", "sun_reed", "gobbler", "eagle",
 			"elder_bloom", "canopy_ark", "blight_lord", "ironbark"]},
 	"grease_monk": {"pack": "humans", "name": "Grease Monk", "bends": "Money", "face": "face_grease_monk", "color": "c98a4b",
-		"blurb": "{free_rolls} free rerolls and +{income} copper a round.",
 		"trait": "Free Rerolls", "rule": "Each round, you get {income} more copper and your first {free_rolls} rerolls are free.",
 		"free_rolls": 3, "income": 1,
 		"shop": [
@@ -30,7 +27,6 @@
 			"howitzer", "rover", "tinkerer", "drop_beacon", "sun_reed",
 			"war_engine", "thunderer", "cruiser", "dragon"]},
 	"architect": {"pack": "plants", "name": "The Architect", "bends": "Grid", "face": "face_architect", "color": "d8b24a",
-		"blurb": "Full rows and columns: +{line%} damage.",
 		"trait": "Alignment", "rule": "Each full row or column gives its units {line%} more damage.",
 		"line": 0.5,
 		"shop": [
@@ -39,18 +35,7 @@
 			"bulb", "gourd_roller", "everoak", "heartwood", "snapvine",
 			"sun_reed", "dew_lens", "howitzer", "pollen_mother",
 			"ironbark", "storm_lotus", "elder_bloom", "canopy_ark"]},
-	"mole": {"pack": "beasts", "name": "Old Mole", "bends": "Grid", "face": "face_mole", "color": "9a8f86",
-		"blurb": "Back column starts behind the enemy.",
-		"trait": "Ambush", "rule": "Units in the back column start the fight behind the enemy, with {digs%} more health and damage for every round played.",
-		"digs": 0.15,
-		"shop": [
-			"wolf", "quillback", "snapper", "gazer", "brood_egg", "dart_wasp",
-			"bear", "croc", "nurse", "puffer", "ironthorn", "drowsebell",
-			"rhino", "whip_worm", "flesh_tailor", "mosquito", "brood_hive",
-			"pack_alpha", "devourer", "toad", "blightwing", "warden",
-			"titan", "mammoth", "blight_lord", "dragon"]},
 	"duplicator": {"pack": "plants", "name": "Duplicator", "bends": "Merging", "face": "face_duplicator", "color": "c77fd0",
-		"blurb": "Merge with only {merge} units.",
 		"trait": "Twins", "rule": "Merging only requires {merge} units of the same kind.",
 		"merge": 2,
 		"shop": [
@@ -59,18 +44,7 @@
 			"heartwood", "seed_gate", "everoak", "snapvine", "gourd_roller", "ambulance",
 			"grave_bloom", "pollen_mother", "sun_reed", "dew_lens", "rover",
 			"elder_bloom", "blight_lord", "ironbark", "mammoth"]},
-	"iron_sergeant": {"pack": "humans", "name": "Iron Sergeant", "bends": "Merging", "face": "face_iron_sergeant", "color": "a9b2bd",
-		"blurb": "Level up units for {rewards} free ones.",
-		"trait": "Promotion", "rule": "Every time a unit reaches a new level, you get {rewards} free units instead of 1.",
-		"rewards": 2,
-		"shop": [
-			"guard", "conscript", "medic", "raider", "spotter", "thornblade",
-			"archer", "flamer", "buggy", "sapper", "hound", "ironthorn",
-			"herald", "ambulance", "bombardier", "snapmine", "bomber",
-			"marksman", "tinkerer", "warden", "rover", "gobbler",
-			"battle_bus", "thunderer", "walker", "skyhawk"]},
 	"brood_matron": {"pack": "beasts", "name": "Brood Matron", "bends": "Army", "face": "face_brood_matron", "color": "c9584f",
-		"blurb": "Light units spawn a second time.",
 		"trait": "Swarm", "rule": "Light units spawn a second time {brood.after} s into the fight, with {brood.hp%} health.",
 		"brood": {"after": 20, "hp": 0.5},
 		"shop": [
@@ -80,7 +54,6 @@
 			"toad", "gobbler", "pack_alpha", "blightwing", "devourer",
 			"nest", "nightshade", "mammoth", "moth"]},
 	"marshal": {"pack": "humans", "name": "The Marshal", "bends": "Fighting", "face": "face_marshal", "color": "7f9bd1",
-		"blurb": "Standing still: -{dig_in.cut%} damage taken.",
 		"trait": "Fortify", "rule": "Units that stand still for {dig_in.after} s take {dig_in.cut%} less damage.",
 		"dig_in": {"after": 1.0, "cut": 0.6},
 		"shop": [
@@ -90,7 +63,6 @@
 			"howitzer", "marksman", "drop_beacon", "rover", "sun_reed",
 			"war_engine", "thunderer", "storm_lotus", "skyhawk"]},
 	"stoker": {"pack": "beasts", "name": "The Stoker", "bends": "Death", "face": "face_stoker", "color": "e08a3c",
-		"blurb": "Armored units revive once.",
 		"trait": "Rekindle", "rule": "Armored units revive once with {husks.hp%} health {husks.time} s after they die.",
 		"husks": {"time": 2, "hp": 1.0, "weight": "heavy"},
 		"shop": [

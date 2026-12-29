@@ -14,7 +14,7 @@ const Hand := preload("res://view/hand.gd")
 const Web := preload("res://view/web.gd")
 const Sound := preload("res://view/sound.gd")
 
-signal chose(action: String) # "start", "freeplay" or "quit"
+signal chose(action: String) # "start" or "quit"
 
 const TILE := 48.0
 const ROWS := 5 # of the land that are seen, in tiles
@@ -23,7 +23,7 @@ const PAD := 16
 const BACK := 2.6 # the row of the land that is the farthest back of the stage
 const NAME := "Pixel Bonk"
 ## The buttons: what they say, what they do, their colour (none: the main one's) and who looks out from behind them.
-const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Freeplay", "freeplay", Color.TRANSPARENT, "thornblade"], ["Settings", "settings", Color.TRANSPARENT, "medic"], ["Quit", "quit", Color.TRANSPARENT, "wolf"]]
+const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Settings", "settings", Color.TRANSPARENT, "medic"], ["Quit", "quit", Color.TRANSPARENT, "wolf"]]
 const AWAY := 90.0 # HUD units the page moves aside for the settings
 const SWAY := 7.0 # and with the pointer, at most
 
@@ -91,17 +91,15 @@ func _floor_y() -> float:
 	return screen.end.y - (ROWS + 0.35) * TILE * _zoom
 
 
-## The two modes take the whole width, the others stand side by side.
+## A mode takes the whole width, the others stand side by side.
 func button_rect(i: int) -> Rect2:
 	var from := Vector2(screen.get_center().x - 140.0, _name_y() + (68 if Ui.low else 82))
 	var r := Rect2(from, Vector2(280, 64))
 	var high := Ui.thick() if Ui.low else 48.0
-	if i == 1:
+	if i == 1 and Web.on(): # there is no Quit beside it
 		r = Rect2(from + Vector2(0, 74), Vector2(280, high))
-	elif i == 2 and Web.on(): # there is no Quit beside it
-		r = Rect2(from + Vector2(0, 84 + high), Vector2(280, high))
-	elif i > 1:
-		r = Rect2(from + Vector2((i - 2) * 142.0, 84 + high), Vector2(138, high))
+	elif i > 0:
+		r = Rect2(from + Vector2((i - 1) * 142.0, 74), Vector2(138, high))
 	return r
 
 
@@ -136,7 +134,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var action := _under(at)
 			Sound.tap(action)
-			if not settings.act(action) and action in ["start", "freeplay", "quit"]:
+			if not settings.act(action) and action in ["start", "quit"]:
 				chose.emit(action)
 		elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _under(at).begins_with("dial:"):
 			settings.act(_under(at))
@@ -162,7 +160,7 @@ func _draw() -> void:
 		var r := button_rect(i)
 		var row: Array = ROWS_OF[i]
 		var hot := r.has_point(_hover) and not settings.open
-		Ui.shift(self, beside + Ui.arriving(_came, i + 1.0 if way > 0.0 or i < 2 else 6.0 - i, way, 420.0))
+		Ui.shift(self, beside + Ui.arriving(_came, i + 1.0 if way > 0.0 or i < 1 else 5.0 - i, way, 420.0))
 		_draw_peek(row[3], r, Motion.to("peek" + row[1], float(hot), Motion.SOFT))
 		Ui.button(self, r, row[0], i == 0, hot, true, Ui.HEAD if i == 0 else Ui.BODY, row[2])
 		Ui.pop(self)

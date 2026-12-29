@@ -3440,7 +3440,7 @@ func check_pixel_art() -> void:
 		DirAccess.remove_absolute(dir + f + ".png")
 
 
-## The real main scene: the title page, Freeplay, the zoom speed and Leave, and what they keep on disk.
+## The real main scene: the title page, the heroes, the zoom speed and Leave, and what they keep on disk.
 func check_title() -> void:
 	var dir := "user://title_check/"
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -3457,9 +3457,9 @@ func check_title() -> void:
 	expect(app.screen.settings.open, "the title page opens the settings too")
 	await tap_action(app.screen, "close")
 	expect(not app.screen.settings.open, "and Back closes them")
-	await swap_by(app.screen, "freeplay")
+	await swap_by(app.screen, "start")
 	await process_frame
-	expect(app.current == "rounds_brief", "Freeplay opens the commanders")
+	expect(app.current == "rounds_brief", "Start opens the heroes")
 	await tap_action(app.screen, "pick:marshal")
 	await swap_by(app.screen, "start")
 	await process_frame

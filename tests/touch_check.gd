@@ -10,7 +10,6 @@ const Arrow := preload("res://view/arrow.gd")
 const Motion := preload("res://view/motion.gd")
 const Settings := preload("res://view/settings.gd")
 const Rich := preload("res://view/rich.gd")
-const Offer := preload("res://view/offer.gd")
 const Towns := preload("res://view/towns.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -44,7 +43,6 @@ func _initialize() -> void:
 			part = a.get_slice("=", 1)
 	Settings.path = "user://touch_check.cfg"
 	DirAccess.remove_absolute(Settings.path)
-	Offer.path = "user://touch_check_offer.cfg"
 	Towns.path = "user://touch_check_towns.json"
 	Brief.path = "user://touch_check_last.cfg"
 	Rich.enable(true)
@@ -155,7 +153,7 @@ func new_run() -> Node:
 	var app: App = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
 	await frames(3)
-	app.play_rounds("marshal", "freeplay")
+	app.play_rounds("versus", "marshal")
 	await frames(3)
 	await deal(app.screen)
 	return app.screen
@@ -762,18 +760,12 @@ func check_box(v: Node, kind: String, name: String) -> void:
 	expect(said.any(func(t: String) -> bool: return t.begins_with("(+")) and "Armor" in said and v.unit_tags(v.looked_at()[1])[0] in said, "%s: %s has its numbers, what it gained and its tags: %s" % [name, kind, said])
 
 
-## The page of Freeplay by finger: the heart marks and unmarks, a tap or a long press on a unit of the pack tells of it, and neither picks anybody.
-func check_favorite(page: Node, name: String) -> void:
-	DirAccess.remove_absolute(Offer.path)
-	page._loved = ""
+## The page of heroes by finger: a tap picks, and a tap or a long press on a unit of the pack tells of it and picks nobody.
+func check_heroes(page: Node, name: String) -> void:
 	await settle()
 	await tap(page.face_rect(4).get_center())
-	expect(page.picked == page.ids[4] and page._loved == "", "%s: a tap on a face picks him and marks nobody" % name)
+	expect(page.picked == page.ids[4], "%s: a tap on a face picks him" % name)
 	await settle()
-	await tap(page.heart_rect().get_center())
-	expect(page._loved == page.ids[4] and Offer.now()[0] == page.ids[4], "%s: a tap on the heart marks him, and he is on offer" % name)
-	await tap(page.heart_rect().get_center())
-	expect(page._loved == "" and Offer.favorite() == "", "%s: another one takes the mark away" % name)
 	expect(page._units.all(func(u: Array) -> bool: return page.screen.encloses(u[0])), "%s: the whole pack is on the screen" % name)
 	var one: Array = page._units[7]
 	await tap(one[0].get_center())
@@ -801,12 +793,11 @@ func check_sizes() -> void:
 	for tab: String in app.screen.settings.tabs():
 		app.screen.settings.tab = tab
 		await fits(app.screen, "%s %s settings" % [name, tab])
-	for mode: String in ["start", "freeplay"]:
-		app.show_mode(mode)
-		await frames(2)
-		await fits(app.screen, "%s %s" % [name, mode])
-	await check_favorite(app.screen, name)
-	app.play_rounds("marshal", "freeplay")
+	app.show_heroes("versus")
+	await frames(2)
+	await fits(app.screen, name + " heroes")
+	await check_heroes(app.screen, name)
+	app.play_rounds("versus", "marshal")
 	await frames(3)
 	var v: Node = app.screen
 	await deal(v)
@@ -820,13 +811,13 @@ func check_sizes() -> void:
 	expect(v.hud.slot_h() / Ui.point >= 44.0 and v.hud.most() == 0.0 and not v._hits.any(func(h: Array) -> bool: return h[1] == "scroll"), "%s: five slots are as high as a thumb needs (%.1f points), all fit and nothing scrolls" % [name, v.hud.slot_h() / Ui.point])
 	expect(not v.hud.pad_rect().intersects(v.hud.mid_block()) and not v.hud.pad_rect().intersects(v.hud.shop_rect()), "%s: Freeze is clear of them too" % name)
 	for pack: String in R.PACKS:
-		app.play_rounds("marshal", "freeplay", pack)
+		app.play_rounds("versus", "marshal", pack)
 		await frames(3)
 		v = app.screen
 		await deal(v)
 		for kind: String in v.run.who.pool:
 			await check_box(v, kind, name)
-	app.play_rounds("marshal", "freeplay")
+	app.play_rounds("versus", "marshal")
 	await frames(3)
 	v = app.screen
 	await deal(v)

@@ -9,7 +9,7 @@ PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), enc
 
 VERSION = int(re.search(r"^const VERSION := (\d+)", open(os.path.join(DATA, "..", "..", "sim", "rounds_defs.gd"), encoding="utf-8").read(), re.M)[1])
 CELLS = 12  # COLS times ROWS
-WHO = {w: COMMANDERS.get(w, {}).get("plots", CELLS) for w in ("lab_plain", "night_agent", "copyvine", "grease_monk", "architect", "mole", "duplicator", "iron_sergeant", "brood_matron", "marshal", "stoker")}
+WHO = {w: COMMANDERS.get(w, {}).get("plots", CELLS) for w in ("lab_plain", *COMMANDERS)}
 
 # Rules that only show where two of a kind meet: two slows, two stuns, two auras on one body. Random towns seldom have them.
 TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "rhino", "thornblade", "snapvine"), ("nest", "nurse", "bear", "wolf"), ("bulb", "bramble", "ironbark"),
@@ -100,7 +100,7 @@ def shopping(rng, kinds, i):
     if i % 5 == 4:
         # As few of a kind as a player who merges all he can would leave: one that is about to merge is put on the other.
         return {"do": "settle", "key": str(i), "town": town(rng, who, kinds, rng.randint(1, 12), [1, 1, 2, 3], i), "plan": plan(rng, rng.choice(PAIRS), kinds) if i % 2 else {"worth": {}, "order": 1.0, "column": {}}}
-    foes = [town(rng, rng.choice((("lab_plain", ""), ("mole", ""), ("mole", "plants"), ("stoker", "humans"))), kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
+    foes = [town(rng, rng.choice((("lab_plain", ""), ("duplicator", ""), ("marshal", "plants"), ("stoker", "humans"))), kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
     return dict({"do": "run", "key": str(i), "plan": plan(rng, who, kinds), "seed": rng.randint(0, 2 ** 40), "rounds": sorted(rng.sample(range(1, 16), rng.randint(1, 6)))}, **({"foes": foes} if rng.random() < 0.7 else {}))
 
 

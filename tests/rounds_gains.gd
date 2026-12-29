@@ -30,7 +30,7 @@ static func run(t: SceneTree) -> void:
 
 ## Dropped from the shop on one who eats, a unit is gone and he is stronger for good.
 static func _meals(t: SceneTree) -> void:
-	var r: Rounds = t.a_run("mole", 100)
+	var r: Rounds = t.a_run("stoker", 100, "beasts")
 	var by := int(R.PACKS.beasts.houses.snapper.feeds)
 	t.get_one(r, "snapper", 5)
 	r.events.clear()

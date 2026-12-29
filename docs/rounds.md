@@ -1,6 +1,6 @@
 # Rounds: your town against everybody else's
 
-Start and Freeplay on the title page: the game, in two [modes](#start-and-freeplay). Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a hero, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md), for twelve plots in [balance/2026-12-29-twelve.md](balance/2026-12-29-twelve.md), and for the packs of the heroes in [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).
+Start on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a hero, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md), for twelve plots in [balance/2026-12-29-twelve.md](balance/2026-12-29-twelve.md), and for the packs of the heroes in [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).
 
 ## A run
 
@@ -115,7 +115,7 @@ As in Super Auto Pets, a cheap unit can be built up over a run until one does no
 
 ## Heroes
 
-A hero is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the pack he plays. The pages on which one is picked are told of [below](#start-and-freeplay). Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new hero needs one. There are 10 so far, in `data/rounds/commanders.json`. **Nobody has a champion of his own for now:** they were worth from half a copper to 38, which decided more than the player did ([balance/2026-12-27.md](balance/2026-12-27.md)). The Dragon and the Shepherd, who are nothing without theirs, wait in `shelved.json`, which only the tests read; `hero` still works.
+A hero is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the pack he plays. The page on which one is picked is told of [below](#picking-a-hero). Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new hero needs one. There are eight so far, in `data/rounds/commanders.json`. **Nobody has a champion of his own for now:** they were worth from half a copper to 38, which decided more than the player did ([balance/2026-12-27.md](balance/2026-12-27.md)). The Dragon and the Shepherd, who are nothing without theirs, wait in `shelved.json`, which only the tests read; `hero` still works. So do **Old Mole** and **Iron Sergeant**, until a small set of heroes is balanced: their rules, art and tests are kept (`unshelve` in `tests/rounds_check.gd`), a town or a best result of theirs on disk is passed over.
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop.
 
@@ -143,19 +143,19 @@ Every hero has one pack, drawn up round his rule: `shop` in his entry of `comman
 - **Few enough to find:** with some 26 in place of 30 to 33 one sees each unit oftener and merges sooner. Four in a tier is the least, or a free unit of the next tier would be the same one again.
 - **A guest** has the tier and the `might` of his own pack and still eats or trains, but leaves behind what only his pack has (`GIMMICKS` in `sim/rounds_defs.gd`): no Blood Scent, no growth. The Brood Nest is in no pack and has its tier from the shared shop. What hatches from a Brood Egg is out of the hero's own list.
 - **Never without an answer:** `tests/rounds_heroes.gd` holds every pack to one scout, a healer, guns against flyers early and late, three answers each to many small ones, armored ones and long guns, somebody to build up and somebody to end with, and five units that the others of his faction have not.
-- **To change one** is to change the names in `shop`; nothing else has to be told, neither the lab nor Rust. If one of those on his card goes (`SHOWN` in `view/pack_art.gd`), the test says so.
+- **To change one** is to change the names in `shop`; nothing else has to be told, neither the lab nor Rust.
 - **The other way is still there:** `R.who(hero, pack)` with another pack than his own has all of that pack, and a town may say so. The game just never asks for it. Without `shop` in the entries all is as it was when any hero went with any pack.
 
-### Start and Freeplay
+### Picking a hero
 
-The two modes differ only in who can be picked: Start offers three heroes, Freeplay has all ten. All else of a run is the same.
+One page for every mode (`view/rounds_brief.gd`), after StarCraft II's co-op menu. Start on the title page opens it for the mode there is, against saved towns (`versus`, in `MODES` of `view/app.gd`); another mode opens it with `show_heroes(mode)`, and it hands mode and hero on to the run.
 
-- **Start** has a row of three cards (`view/rounds_start.gd`): his picture, his name, a few words about his rule in one line (`blurb` in `commanders.json`), and under the sign and name of his faction some units of his pack, out of the game's own sheets and moving (`SHOWN` in `view/pack_art.gd`: a hero needs a line there). The whole rule is a tooltip after a moment. Who is picked has a rim in his colour and a tick. A click picks; so do 1 to 3 and the arrow keys. Start, Enter or a double click on a card begins.
-- **The offer stays** until a run with one of its three has its first town locked, also after Back, a run left before that, a run of Freeplay or a restart of the game, or one would go back and forth until the right one is there. It is in `user://offer.cfg` (`view/offer.gd`): the next three are drawn and written down then, none of those just offered but for the favorite. What is wrong in the file is left out and others are drawn in its place. It is drawn by the view; the sim knows of no modes.
-- **The favorite** is marked on the page of Freeplay, by the heart beside the picked one, and unmarked the same way. He is always on offer in Start, in the first place and with a heart on his card; the other two are random. Another one takes the place of the one before him in the offer that waits, too, and the other two stay. He is in the file of the offer. The heart is on the big picture and not on the small faces, where a thumb that only wants to pick would hit it; a small one there shows who it is.
-- **Freeplay** has everybody, on a page after StarCraft II's co-op menu (`view/rounds_brief.gd`): all faces on the left with the last one played picked (`user://last.cfg`, from either mode), on the right the picked one, big, over his name and one plain line of what he does and one of his faction with its sign (no box, no names for the rules, no sign on the faces). Under that is his whole pack, tier by tier in the colours of the shop; pointing at a unit, a tap or a long press tells who it is, how many come and what they are for. Start is at the bottom left. The page of Start stands on its code.
-- **Again:** in Freeplay, Restart in the menu and Play again at the end begin a new run with the same hero at once. In Start both are called New run and lead back to the page, with the next offer. Leave goes back to the page of the mode.
-- A town in `user://towns.json` has the `mode` of its run. Nothing reads it yet; older towns have none.
+- **All eight faces** are on the left, two in a row, with the last one played picked (`user://last.cfg`; whoever is not in the game any more is passed over). On the right is the picked one, big, over his name, one plain line of what he does and one of his faction with its sign: no box, no names for the rules, no sign on the faces. A click or the arrow keys pick; Start or Enter begins.
+- **His whole pack** is under that, tier by tier in the colours of the shop. Pointing at a unit, a tap or a long press tells who it is, how many come and what they are for.
+- **Again:** Restart in the menu and Play again at the end begin a new run with the same hero at once. Leave goes back to the page.
+- A town in `user://towns.json` has the `mode` of its run (`start` or `freeplay` in older ones). Nothing reads it: all of them can be met.
+
+There were two modes, Freeplay with this page and Start, which offered three heroes at random. An `offer.cfg` from then is not read.
 
 ## Packs
 
@@ -163,9 +163,9 @@ A pack is what a hero stands on: 30 to 33 houses, five to eight in a tier, in `d
 
 | Pack | Whose it is | What only it has |
 |---|---|---|
-| Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it; the Brood Hive and its eggs |
+| Beasts | Brood Matron, The Stoker | Blood Scent, and the Titan who ends it; the Brood Hive and its eggs |
 | Plants | Copy Vine, The Architect, Duplicator | [Growth](#what-a-house-gains-for-good) from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
-| Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders, at most 12 guns and 6 other structures, the War Engine that ends them, the Battle Bus, oil |
+| Humans | Night Agent, Grease Monk, The Marshal | Builders, at most 12 guns and 6 other structures, the War Engine that ends them, the Battle Bus, oil |
 
 All goes by `pool` of the hero, kind -> tier: what is on offer, the free unit of a new level, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
 
@@ -313,10 +313,10 @@ The same two towns and seed always give the same fight on one machine. Different
 | `sim/rounds.gd` | the run: shop, plots, merging, score, picking a foe |
 | `sim/clash.gd`, `clash_side.gd` | the fight: a `Duel` of two saved towns, without buildings, money or commands |
 | `sim/rounds_bot.gd` | a scripted player |
-| `view/rounds_start.gd`, `rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens: the page of Start, that of Freeplay, the run and its HUD; the view is the match's (`mission_view.gd`) |
+| `view/rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens: the heroes, the run and its HUD; the view is the match's (`mission_view.gd`) |
 | `view/towns.gd` | the pool on disk |
-| `view/offer.gd`, `pack_art.gd` | the three heroes Start offers and the favorite, on disk; the picture, the sign and the line of a pack |
-| `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how heroes do against each other. Every seed has all ten, each with his own pack |
+| `view/pack_art.gd` | the sign and the line of a pack |
+| `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how heroes do against each other. Every seed has all eight, each with his own pack |
 | `tools/rounds_shot.gd` | a picture of any screen |
 | `tools/rounds_perf.gd` | how long a tick and a frame of a late fight take |
 | `tools/paint_check.gd` | whether the library and the scripts draw the same (docs/performance.md) |

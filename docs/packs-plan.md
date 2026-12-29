@@ -353,7 +353,6 @@ Since version 20 every hero has a pack of his own again, drawn up round his rule
 ### Beasts: Blood Scent
 
 - **Brood Matron: many small ones, twice.** 12 of 25 are light. Wolves, wasps and Puffers die for the scent and come again, with Howlers, Plague Grub and Flesh Tailor behind them; or Quillbacks and Glaive Bats behind Bears. The Brood Nest, back for her alone, ends it, or a Mammoth over all who bite. Guests: Nightshade, and the Brood Nest, which is in no pack. Only hers: Howler, Glaive Bat, Plague Grub, Gobbler, Brood Nest, Brood Moth.
-- **Old Mole: giants behind the enemy.** Bears, Burrowers, Rhinos and Pack Alphas gain most from his back column, Drowsebells put the enemy to sleep first, and a Brood Hive or an egg back there hatches among his long guns. The Titan and the Blight Lord end it. In front stand Ironthorns, who draw the enemy's eyes. Guests: Ironthorn, Drowsebell, Warden, Blight Lord. No long guns of his own: he goes and gets theirs.
 - **The Stoker: armor that gets up.** 21 of 26 are armored, from tier 1 on, where Beasts have few: Bramble Strider, Ironthorn, Burstpod, Everoak. A wall that dies twice before Burstpods and Flesh Tailors, or Beasts up close for the scent. Mammoth, Titan and Dragon end it. Guests: the four and the Warden.
 
 ### Plants: Grows
@@ -366,9 +365,8 @@ Since version 20 every hero has a pack of his own again, drawn up round his rule
 
 - **Night Agent: nobody sees him come.** The invisible ones of all three: Nightthorn, Burrower, Snap Mine, Gunship, Marksman, Nightshade, and the Canopy Ark, who hides the rest. Medic, Herald and Tinkerer make more of whatever he steals, and builders hold the front meanwhile. Guests: Nightthorn, Burrower, Nightshade, Canopy Ark.
 - **Grease Monk: oil, fire and machines.** Pairs that have to be found, which is what his rerolls are for: the Chemist and whoever sets his oil alight (Welder, Flamer, Buggy, Gunship, Howitzer, Sun Reed, Dragon), or guns and the War Engine. Guests: Burstpod, Sun Reed, Dragon.
-- **Iron Sergeant: infantry that is promoted.** Guards, Conscripts, Archers and Thornblades, many cheap kinds that level soon, with Medic, Herald and Tinkerer to train them and Howlers beside them. The Battle Bus ends it. Slow to start and strong late. Guests: Thornblade, Howler, Ironthorn, Gobbler.
 - **The Marshal: a line that does not move.** Who shoots from where he stands: Sappers, Longthorns, Arbalests, Bombers, Howitzers, Marksmen, Drop Beacons, behind Snappers that dig in and barricades. Storm Lotus, War Engine or Skyhawk end it. Guests: Snapper, Longthorn, Burstpod, Sun Reed, Storm Lotus.
 
-**In no pack at all:** Longneck, Root Smith and Sporecaller.
+**In no pack at all:** Longneck, Brood Hive, Root Smith, Sporecaller, Battle Bus and Walker, some of them since Old Mole and Iron Sergeant were shelved.
 
 How strong they are, and what is off: [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).

@@ -47,7 +47,7 @@ static func _guns(s: RefCounted) -> Array:
 static func _pack(t: SceneTree) -> void:
 	var p: Dictionary = R.PACKS.humans
 	t.expect(range(1, 6).all(func(n: int) -> bool: return p.pool.values().count(n) >= 6) and p.pool.size() == 33, "Humans have at least six units in every tier")
-	t.expect(["night_agent", "grease_monk", "iron_sergeant", "marshal"].all(func(w: String) -> bool: return R.COMMANDERS[w].pack == "humans"), "four commanders play them")
+	t.expect(["night_agent", "grease_monk", "marshal"].all(func(w: String) -> bool: return R.COMMANDERS[w].pack == "humans"), "three heroes play them")
 	var heals: Array = ["marshal", "stoker"].map(func(w: String) -> float:
 		var s: RefCounted = t.a_clash(t.a_town(w, [[4, "ambulance"]]), t.a_town("marshal", [[8, "guard"]]), 0.0).sides[0]
 		return s.unit_stat(s.units[0], "dmg"))
@@ -78,7 +78,7 @@ static func _builders(t: SceneTree) -> void:
 			return hurt[0])
 		t.expect(hurt[0], "the %s hurts them" % made.kind)
 		# Guns that fire at the ground are of no use against flyers, and nobody builds one for them.
-		c = t.a_clash(t.a_town("marshal", [[4, kind], [8, "archer"]]), t.a_town("mole", [[8, "bat"], [9, "bat"]]), 0.0)
+		c = t.a_clash(t.a_town("marshal", [[4, kind], [8, "archer"]]), t.a_town("beasts", [[8, "bat"], [9, "bat"]]), 0.0)
 		var up: bool = _play(c, 12.0, func(_c: Clash) -> bool: return not _guns(c.sides[0]).is_empty())
 		t.expect(up == (g.get("hits", "") != "ground"), "a %s against flyers alone %s" % [kind, "builds" if up else "does not build"])
 	# A better builder makes a better gun, not more of them.
@@ -253,7 +253,7 @@ static func _oil(t: SceneTree) -> void:
 ## The only way to a unit of another pack: the best of theirs come for nothing, can be placed, merged, saved and fought with, and are never on offer.
 static func _theft(t: SceneTree) -> void:
 	var r: Rounds = t.a_run("night_agent")
-	r.settle(1, t.a_town("mole", [[3, "wolf"], [0, "titan"], [1, "snapper", 2]]))
+	r.settle(1, t.a_town("beasts", [[3, "wolf"], [0, "titan"], [1, "snapper", 2]]))
 	t.expect(r.gifts.map(func(g: Dictionary) -> Array: return [g.kind, g.price]) == [["titan", 0], ["snapper", 0], ["wolf", 0]].slice(0, r.who.steals), "he takes the best of the enemy's units home, for nothing (%s)" % [r.gifts])
 	r = t.a_run("night_agent")
 	for i in 3:
@@ -265,7 +265,7 @@ static func _theft(t: SceneTree) -> void:
 	town.who = "marshal"
 	t.expect(not Rounds.fair(town), "nobody else can have one")
 	town.who = "night_agent"
-	var c: Clash = t.a_clash(town, t.a_town("mole", [[8, "wolf"]]), 0.0)
+	var c: Clash = t.a_clash(town, t.a_town("beasts", [[8, "wolf"]]), 0.0)
 	t.expect(c.sides[0].units.size() == 3 and c.sides[0].units[0].kind == "titan" and is_equal_approx(c.sides[0].rank_power(c.sides[0].units[0]), R.power("titan", 2)), "and it fights for him, as strong as ever")
 	t.expect(range(300).all(func(_i: int) -> bool:
 		r.copper = 50

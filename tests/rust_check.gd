@@ -37,7 +37,7 @@ const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fus
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
 static var ID := func(b: Dictionary) -> int: return b.id
 const NEAR := 1.0 # around whom near() is asked
-const WHO := ["stoker", "marshal", "architect", "mole", "brood_matron", "night_agent", "copyvine"]
+const WHO := ["stoker", "marshal", "architect", "duplicator", "brood_matron", "night_agent", "copyvine"]
 const HUMANS := ["battle_bus", "battle_bus", "chemist", "chemist", "flamer", "welder", "mechanic", "bombardier", "war_engine", "hacker", "guard", "guard"] # guns, riders and oil in one fight
 const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
 const ALL := ["night_agent"] # who can have anybody, as he steals
@@ -224,7 +224,7 @@ func check_fair() -> void:
 
 ## So many copies on the way to the next level as there can be, and no more.
 func check_parts() -> void:
-	for who: String in ["mole", "duplicator"]:
+	for who: String in ["stoker", "duplicator"]:
 		for level in [1, 2, 3]:
 			for parts in 5:
 				var t := town([R.COMMANDERS[who].pool.keys()[0]], who, level)

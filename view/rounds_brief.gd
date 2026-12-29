@@ -1,8 +1,7 @@
 extends Node2D
-## The page of Freeplay, after StarCraft II's co-op menu: every hero's face on the left with the last one
-## played picked, and on the right the picked one, big, over what he does and who is in his pack. The heart beside him marks him as the
-## favorite, who is always on offer in Start. Start and Back are at the bottom left.
-## The page of Start (view/rounds_start.gd) stands on it.
+## The page where a hero is picked, after StarCraft II's co-op menu: every hero's face on the left with the last one played picked, and on the right the
+## picked one, big, over what he does and who is in his pack. Start and Back are at the bottom left. Any mode can open it: it is told which (`mode`)
+## and hands that on with the hero.
 
 const Ui := preload("res://view/ui.gd")
 const Rich := preload("res://view/rich.gd")
@@ -12,17 +11,16 @@ const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
 const Sound := preload("res://view/sound.gd")
 const PackArt := preload("res://view/pack_art.gd")
-const Offer := preload("res://view/offer.gd")
 const Hud := preload("res://view/mission_hud.gd")
 const RoundsView := preload("res://view/rounds_view.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
-signal start(commander: String, pack: String) # nothing for the pack of his entry
+signal start(mode: String, commander: String)
 signal back
 
 const EDGE := 40.0 # from the edges of the screen
-const ACROSS := 3 # faces in a row
+const ACROSS := 2 # faces in a row
 const FACE := 134.0
 const GAP := 6.0
 const TOP := 74.0 # where the faces begin
@@ -33,10 +31,11 @@ const FACES := 46.0 # a unit of the pack at most; two rows of them, tier by tier
 const APART := 10.0 # from one tier to the next
 const SIGN := 28.0 # from the sign of a pack to the words about it
 
-static var path := "user://last.cfg" # who was played last, and the pack last picked in Start
+static var path := "user://last.cfg" # who was played last
 
 var ids: Array = R.COMMANDERS.keys()
 var picked := ""
+var mode := "versus" # of the run it leads to
 var screen := Rect2()
 var way := 1.0 # the side it comes from: 1 right, -1 left
 var _since := Motion.now
@@ -48,13 +47,11 @@ var _tip := []
 var _time := 0.0
 var _faces := Hud.new() # who draws the units of a pack
 var _units: Array = [] # [rect, kind] of those
-var _loved := "" # the favorite
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	screen = Ui.safe(get_viewport().get_visible_rect())
-	_loved = Offer.favorite()
 	_open()
 
 
@@ -122,9 +119,6 @@ func tap(action: String) -> void:
 	if action.begins_with("pick:"):
 		if action.get_slice(":", 1) in ids:
 			picked = action.get_slice(":", 1)
-	elif action == "love":
-		Offer.mark(picked)
-		_loved = Offer.favorite()
 	elif action == "start":
 		_begin()
 	elif action == "back":
@@ -135,15 +129,8 @@ func _begin() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(path)
 	cfg.set_value("last", "commander", picked)
-	if _chosen() != "":
-		cfg.set_value("last", "pack", _chosen())
 	cfg.save(path)
-	start.emit(picked, _chosen())
-
-
-## The pack that was picked, or nothing where everybody plays his own.
-func _chosen() -> String:
-	return ""
+	start.emit(mode, picked)
 
 
 func _button(r: Rect2, label: String, action: String, main := false) -> void:
@@ -184,13 +171,12 @@ func _draw() -> void:
 		Ui.pop(self)
 	var foot := maxf(screen.end.y - 72.0, face_rect(ids.size() - 1).end.y + 8.0)
 	_part(4.0)
+	var row := Rect2(face_rect(0).position.x, foot, face_rect(ACROSS - 1).end.x - face_rect(0).position.x, 50.0)
 	if Ui.low:
-		var row := Rect2(screen.position.x + 12, screen.end.y - 8.0 - Ui.thick(), face_rect(ACROSS - 1).end.x - screen.position.x - 14.0, Ui.thick())
-		_button(Rect2(row.position, Vector2(roundf(row.size.x * 0.62), row.size.y)), "Start", "start", true)
-		_button(Rect2(row.position.x + roundf(row.size.x * 0.62) + 4.0, row.position.y, roundf(row.size.x * 0.38) - 4.0, row.size.y), "Back", "back")
-	else:
-		_button(Rect2(screen.position.x + EDGE, foot, 274, 50), "Start", "start", true)
-		_button(Rect2(screen.position.x + EDGE + 276, foot, 138, 50), "Back", "back")
+		row = Rect2(row.position.x, screen.end.y - 8.0 - Ui.thick(), row.size.x, Ui.thick())
+	var main := roundf(row.size.x * 0.6)
+	_button(Rect2(row.position, Vector2(main, row.size.y)), "Start", "start", true)
+	_button(Rect2(row.position.x + main + 4.0, row.position.y, row.size.x - main - 4.0, row.size.y), "Back", "back")
 	Ui.pop(self)
 	if not _tip.is_empty() and Hand.tells():
 		Ui.tip(self, screen, _tip[0], _tip[1], _tip[2])
@@ -209,8 +195,6 @@ func _draw_face(r: Rect2, id: String) -> void:
 	var b := Ui.snapped_rect(r.grow(out))
 	Ui.box(self, b, col.darkened(0.6 if on else 0.74).lerp(col, 0.18 * clampf(felt.x, 0.0, 1.0) + 0.5 * felt.z), 3, col.lightened(0.35) if on else col.darkened(0.1) if hot else Ui.INK, 0, 2)
 	_bust(who.face, Vector2(r.get_center().x, r.end.y - Ui.P - up), _fit(r.size.x - 6.0), on or hot, r.grow(-Ui.P))
-	if id == _loved:
-		PackArt.heart(self, Vector2(r.end.x - 17.0, r.position.y + 16.0), true)
 	if hot and not on:
 		_tip = [r, who.name, "%s\n%s" % [Words.fill(who.rule, who), PackArt.says(who)]]
 
@@ -231,7 +215,6 @@ func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var t := Motion.since("picked", who.name)
 	if Rich.has(who.face):
 		_bust(who.face, Vector2(stage.get_center().x + 150.0 * (1.0 - Motion.pop(t, 0.5)) * Motion.amount(), stage.end.y - Ui.P), _fit(stage.size.y - 40.0), true, stage.grow_individual(0, 0, 0, -Ui.P))
-	_draw_heart(heart_rect(), who)
 	var at := Vector2(r.position.x + 24, stage.end.y + 32)
 	Ui.shift(self, Ui.arriving(t, 1.0, 1.0, 90.0))
 	Ui.text(self, at, who.name, 2.0, col.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT)
@@ -245,24 +228,6 @@ func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	Ui.shift(self, Ui.arriving(t, 3.0, 1.0, 90.0))
 	_draw_units(Vector2(at.x, r.end.y - 2.0 * side - (10.0 if Ui.low else 18.0)), side, who)
 	Ui.pop(self)
-
-
-func heart_rect() -> Rect2:
-	var side := maxf(48.0, Ui.thick())
-	return Rect2(Vector2(screen.end.x - side - 14.0, screen.position.y + 14.0), Vector2.ONE * side)
-
-
-## Marks the picked one as the favorite, or no longer.
-func _draw_heart(r: Rect2, who: Dictionary) -> void:
-	var hot := r.has_point(_hover)
-	_hits.append([r, "love"])
-	Ui.press(self, r, Ui.button_fill(false, hot), hot)
-	Ui.swell(self, r.get_center(), Vector2.ONE * Motion.grow(0.6, Motion.since("loved", _loved)))
-	PackArt.heart(self, r.get_center(), who.key == _loved, 2, hot)
-	Ui.pop(self)
-	Ui.pop(self)
-	if hot:
-		_tip = [r, "Favorite", "Always offered on Start."]
 
 
 ## The kinds of a pack, a list for each tier.

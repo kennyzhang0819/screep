@@ -11,7 +11,6 @@ signal again # another run of the same mode
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
-const Offer := preload("res://view/offer.gd")
 const Clash := preload("res://sim/clash.gd")
 const Native := preload("res://native/native.gd")
 const Web := preload("res://view/web.gd")
@@ -62,7 +61,7 @@ const CLOSER := 1.9 # times as big as the whole land is what a double tap shows 
 
 var picked := "marshal" # the commander of the run
 var pack := "" # and the pack he plays, nothing for the one of his entry
-var mode_of_run := "freeplay" # or "start"
+var mode_of_run := "versus"
 var run_seed := 1
 var run: Rounds
 var opening := OPENED # seconds since it says Ready; below 0 the camera is on its way
@@ -101,7 +100,6 @@ func _ready() -> void:
 	Arrow.ready() # or the first drag would stutter
 	run = Rounds.new()
 	run.start(picked, run_seed, pack)
-	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
 	add_child(ambience)
 	_give_painter()
@@ -601,8 +599,6 @@ func _go() -> void:
 		foe = Bot.town_of(run.round, run.run + run.round)
 		foe.merge({"wins": run.wins, "losses": run.losses}, true)
 	Towns.keep(ours.merged({"mode": mode_of_run}))
-	if mode_of_run == "start" and run.round == 1:
-		Offer.renew()
 	phase = "fight"
 	opening = -GLIDE
 	Sound.play("whoosh")

@@ -7,7 +7,6 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Rich := preload("res://view/rich.gd")
-const PackArt := preload("res://view/pack_art.gd")
 
 ## What is made against what one meets all the time.
 const ANSWERS := {
@@ -17,7 +16,7 @@ const ANSWERS := {
 	"long guns": ["wolf", "dart_wasp", "bat", "mosquito", "pack_alpha", "titan", "raider", "buggy", "chopper", "marksman", "warden", "skyhawk", "croc", "rhino", "gobbler", "thornblade", "nightthorn", "kite_bloom", "hush_moss", "nightshade", "blight_lord"],
 }
 const HEALERS := ["medic", "nurse", "ambulance"]
-const ENDS := {"night_agent": "nightshade", "copyvine": "canopy_ark", "grease_monk": "war_engine", "architect": "storm_lotus", "mole": "titan", "duplicator": "elder_bloom", "iron_sergeant": "battle_bus", "brood_matron": "nest", "marshal": "storm_lotus", "stoker": "mammoth"} # who ends his build
+const ENDS := {"night_agent": "nightshade", "copyvine": "canopy_ark", "grease_monk": "war_engine", "architect": "storm_lotus", "duplicator": "elder_bloom", "brood_matron": "nest", "marshal": "storm_lotus", "stoker": "mammoth"} # who ends his build
 
 
 static func run(t: Object) -> void:
@@ -25,6 +24,7 @@ static func run(t: Object) -> void:
 		_pack(t, R.COMMANDERS[who])
 	_guests(t)
 	_alone(t)
+	_gone(t)
 
 
 static func _pack(t: Object, c: Dictionary) -> void:
@@ -33,7 +33,7 @@ static func _pack(t: Object, c: Dictionary) -> void:
 	t.expect(c.shop.all(func(k: Variant) -> bool: return k is String and R.HOUSES.has(k) and D.UNITS.has(k) and Rich.has(k)) and c.pool.size() == c.shop.size(), "%s: only units there are, and nobody twice" % name)
 	t.expect(c.shop.size() >= 24 and c.shop.size() <= 28, "%s has 24 to 28 units (%d)" % [name, c.shop.size()])
 	var tiers: Array = range(1, R.TIERS + 1).map(func(n: int) -> int: return c.pool.values().count(n))
-	t.expect(tiers.all(func(n: int) -> bool: return n >= 4 and n <= 6) and tiers[0] >= 5, "%s has enough in every tier, and no more than the page of Freeplay shows (%s)" % [name, tiers])
+	t.expect(tiers.all(func(n: int) -> bool: return n >= 4 and n <= 6) and tiers[0] >= 5, "%s has enough in every tier, and no more than the page of heroes shows (%s)" % [name, tiers])
 	var guests: Array = c.shop.filter(func(k: String) -> bool: return not home.has(k))
 	t.expect(guests.size() >= 1 and guests.size() <= 9, "%s: most are of his faction, a few are not (%s)" % [name, guests])
 	t.expect(c.shop.filter(func(k: String) -> bool: return R.HOUSES[k].get("scout", false)).size() == 1, "%s has one scout, who sees the invisible" % name)
@@ -45,7 +45,6 @@ static func _pack(t: Object, c: Dictionary) -> void:
 		var some: Array = c.shop.filter(func(k: String) -> bool: return k in ANSWERS[what])
 		t.expect(some.size() >= 3 and some.any(func(k: String) -> bool: return c.pool[k] <= 2), "%s has answers to %s, one of them early (%s)" % [name, what, some])
 	t.expect(ENDS[c.key] in c.shop and c.pool[ENDS[c.key]] == R.TIERS, "%s has somebody to end his build" % name)
-	t.expect(PackArt.SHOWN[c.key].all(func(k: String) -> bool: return k in c.shop), "%s: his card shows units of his own pack" % name)
 
 
 ## Two of one faction are not the same: each has units none of the others of it has.
@@ -73,9 +72,17 @@ static func _guests(t: Object) -> void:
 		vine.shop[0] = {"kind": "twinbud", "price": 3}
 		t.expect(vine.buy(0, 9) and vine.houses[9].grown == int(R.PACKS.beasts.houses.snapper.feeds), "a Snapper eats plants too")
 	# With another pack he has all of that, and nothing of his own list.
-	var strange := R.who("mole", "plants")
+	var strange := R.who("stoker", "plants")
 	t.expect(strange.pool == R.PACKS.plants.pool and strange.stock == R.PACKS.plants.houses and not strange.has("shop"), "with another pack he has all of that")
-	t.expect(R.COMMANDERS.mole.pool.size() == R.COMMANDERS.mole.shop.size(), "and his own is as it was")
+	t.expect(R.COMMANDERS.stoker.pool.size() == R.COMMANDERS.stoker.shop.size(), "and his own is as it was")
 	for i in 30:
 		var o := Bot.town_of(3, i)
 		t.expect(o.pack == R.COMMANDERS[o.who].pack and Rounds.fair(o), "a scripted player who stands in has the pack of his hero")
+
+
+## Who has left the game for now is in no town, and what there is of him on disk is passed over.
+static func _gone(t: Object) -> void:
+	for who: String in ["mole", "iron_sergeant"]:
+		t.expect(not R.COMMANDERS.has(who) and R.commanders("res://data/rounds/shelved.json").has(who), "%s is shelved" % who)
+		t.expect(not Rounds.fair(t.a_town(who, [[1, "wolf"]])), "a saved town of his is not met")
+	t.expect(JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/towns.json")).all(func(o: Dictionary) -> bool: return R.COMMANDERS.has(o.who)), "and none ships")

@@ -7,7 +7,6 @@ const App := preload("res://view/app.gd")
 const Settings := preload("res://view/settings.gd")
 const Ui := preload("res://view/ui.gd")
 const Rich := preload("res://view/rich.gd")
-const Offer := preload("res://view/offer.gd")
 const Towns := preload("res://view/towns.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
@@ -39,7 +38,6 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.path = "user://motion_shot.cfg"
 	DirAccess.remove_absolute(Settings.path)
-	Offer.path = "user://motion_shot_offer.cfg"
 	Brief.path = "user://motion_shot_last.cfg"
 	Towns.path = "user://motion_shot_towns.json"
 	root.mode = Window.MODE_WINDOWED
@@ -191,7 +189,7 @@ func drag(from: Vector2, to: Vector2, seconds := 0.5, by: Array = []) -> void:
 
 func _title() -> void:
 	await wait(1.0)
-	for a: String in ["start", "freeplay", "settings", "quit", "start"]:
+	for a: String in ["start", "settings", "quit", "start"]:
 		await go(where(a), 0.22)
 		await wait(0.35)
 	await go(Vector2(480, 60), 0.3)
@@ -220,16 +218,7 @@ func _pages() -> void:
 	await wait(0.2)
 	await tap("start")
 	await wait(0.8)
-	for i in [1, 2, 1]:
-		await go(app.screen.card_rect(i).get_center(), 0.25)
-		await wait(0.3)
-	await click()
-	await wait(0.5)
-	await tap("back")
-	await wait(0.8)
-	await tap("freeplay")
-	await wait(0.8)
-	for i in [4, 5, 8]:
+	for i in [4, 5, 7]:
 		await go(app.screen.face_rect(i).get_center(), 0.2)
 		await wait(0.12)
 		await click()
@@ -241,7 +230,7 @@ func _pages() -> void:
 ## A run in its sixth round, off camera until it is up.
 func _in_a_run() -> void:
 	filming = false
-	app.play_rounds("marshal", "freeplay")
+	app.play_rounds("versus", "marshal")
 	await wait(0.2)
 	var v: Node = app.screen
 	var bot := Bot.new(7)
@@ -258,7 +247,7 @@ func _in_a_run() -> void:
 ## A small town with something of every sort to do, off camera until it is up.
 func _to_hand() -> void:
 	filming = false
-	app.play_rounds("marshal", "freeplay")
+	app.play_rounds("versus", "marshal")
 	await wait(0.2)
 	var v: Node = app.screen
 	for i in 4:
@@ -324,11 +313,9 @@ func _stills() -> void:
 	for tab: String in Settings.TABS:
 		app.screen.settings.tab = tab
 		await keep.call("settings " + tab)
-	app.show_mode("start")
-	await keep.call("start")
-	app.show_mode("freeplay")
-	app.screen.picked = "mole"
-	await keep.call("freeplay")
+	app.show_heroes("versus")
+	app.screen.picked = "stoker"
+	await keep.call("heroes")
 	await _to_hand()
 	filming = false
 	await keep.call("build")
