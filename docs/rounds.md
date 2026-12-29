@@ -44,7 +44,7 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
   | level 2 | 3, and 4 or 5 with one or two **charges** | the units of its three copies, each with 10% more health and damage, and beside them the level 1 units of each charge |
   | level 3 | 6 | the units of all six, each with 20% more |
 
-  - **A unit for a new level:** one that reaches a new level brings another to the shop, at the full price (`_offer_next`). It is of the tier above the one the shop has open (`GIFT`, `GIFT_FROM`, `GIFT_LAST`: [which tier](#which-tier-a-new-level-offers)), out of the pack he plays. It has a slot of its own after those of the shop, with a rim of gold, through all rerolls, for this round or for as long as it is frozen: so whoever merged with his last copper freezes it and buys it next round. It flies there from the plot that earned it (`fly` in `view/rounds_hud.gd`). A charge brings none, nor does a level 2 put on a level 1. Until version 20 it was a tier above its own unit's and free; a choice of two in a frame beside the shop was tried and dropped.
+  - **A unit for a new level:** one that reaches a new level brings another to the shop, at the full price (`_offer_next`). It is of the tier above the one the shop has open (`GIFT`, `GIFT_FROM`, `GIFT_LAST`: [which tier](#which-tier-a-new-level-offers)), out of the pack he plays. It has a slot of its own after those of the shop, with a rim of gold, through all rerolls, for this round or for as long as it is frozen: so whoever merged with his last copper freezes it and buys it next round. It flies there from the plot that earned it (`fly` in `view/rounds_hud.gd`). A charge brings none, nor does a level 2 put on a level 1. Until version 20 it was a tier above its own unit's and free; a choice of two was tried and may come back.
   - **A house keeps** its `level` and its `parts`: 1 as it reaches the level, and one more for each copy put on it since (`R.copies`, `R.stage` turns it back). So a charge is worth all it cost at once, and goes into the next level when that is full. No copy ever makes a town weaker (`check_worth` in the tests).
   - **Level 3 is full:** what is dropped on it, or it on another, changes places as any two do, and the shop does not sell onto it.
   - **What is over** stays on the plot it came from, as a house of so many copies: 5 on 5 is a level 3 and 4 copies, a level 2 with one charge. It keeps its growth, and its part of what was paid.
@@ -63,16 +63,16 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 
 ### Which tier a new level offers
 
-At the full price a unit of an old tier would be no reward for whoever merges late, so it goes by the shop's tier and not by the unit's own. Looked at three ways on 29 December 2026 by the lab's players (`tools/lab/towns.py --effort 0.6`, 720 fights a number, give or take 4 points; a hero 8). They freeze what they want and cannot pay:
+At the full price a unit of an old tier would be no reward for whoever merges late, so it goes by the shop's tier and not by the unit's own. Looked at three ways on 29 December 2026 by the lab's players, with copper that does not carry over (`tools/lab/towns.py --effort 0.6`, 720 fights a number, give or take 4 points; a hero 8). They freeze what they want and cannot pay:
 
 | | Whoever merges beats whoever spreads, rounds 6, 9, 12 | Of runs that win half (65%) of their rounds, see tier 5 before round 12 |
 |---|---|---|
-| Before: free, a tier above its own | 80, 76, 64% | as the shop has it |
-| **A tier above the shop's** (`GIFT_FROM` 1) | 64, 69, 67% | 60% (85%) |
-| The same, but tier 5 only once the shop has it (`GIFT_LAST` 4) | 65, 69, 64% | as the shop has it |
-| A tier above its own, never above the shop's (`GIFT_FROM` 2) | 59, 65, 60% | 15% (28%), by scouts |
+| Until version 19: free, a tier above its own, copper carried over | 80, 76, 64% | as the shop has it |
+| **A tier above the shop's** (`GIFT_FROM` 1) | 59, 66, 63% | 54% (81%) |
+| The same, but tier 5 only once the shop has it (`GIFT_LAST` 4) | 59, 63, 63% | 5% (9%), by scouts |
+| A tier above its own, never above the shop's (`GIFT_FROM` 2) | 55, 63, 58% | 7% (14%), by scouts |
 
-So as it is, tier 5 can be bought from round 9 on, and four in five have one by round 10. The Iron Sergeant, who pays nothing for it, wins 38 and 45%; with 1 more copper a round (`income`) he won 60%.
+So as it is, tier 5 is on offer from round 9 on, and three in four have bought one by round 10. The Iron Sergeant, who pays nothing for it, wins 38 and 39%; with 1 more copper a round (`income`) he won 51%.
 
 ## Big armies
 
