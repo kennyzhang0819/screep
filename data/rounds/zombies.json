@@ -1,0 +1,59 @@
+{
+	"who": {"name": "Zombies", "bends": "Horde", "face": "zombie_caller", "color": "79a657", "blurb": "Ten armies.", "trait": "Horde", "rule": "The same army waits until you beat it."},
+	"houses": {
+		"zombie": {"house": "infirmary", "tier": 1, "units": 4, "says": "Slow melee fighter that comes in numbers. Extra damage vs light."},
+		"zombie_runner": {"house": "infirmary", "tier": 1, "units": 5, "says": "Fast and fragile. Leaps at the nearest enemy."},
+		"zombie_slinger": {"house": "infirmary", "tier": 2, "units": 3, "says": "Fragile ranged attacker that outranges most units."},
+		"zombie_bloater": {"house": "infirmary", "tier": 2, "units": 3, "says": "Explodes among your units, and when it dies. Kill it from afar."},
+		"zombie_seer": {"house": "infirmary", "tier": 2, "units": 2, "might": 0.7, "says": "Your units near it take more damage and cannot hide. Kill it first."},
+		"zombie_ghoul": {"house": "infirmary", "tier": 3, "units": 4, "might": 0.8, "says": "Fast flyer. Melee units on the ground cannot hit it."},
+		"zombie_lurker": {"house": "infirmary", "tier": 3, "units": 3, "might": 0.7, "says": "Invisible until a unit that sees it is near. Kills with few, heavy hits."},
+		"zombie_caller": {"house": "infirmary", "tier": 3, "units": 2, "might": 0.6, "says": "Revives other zombies when they die. Kill it first."},
+		"zombie_brute": {"house": "infirmary", "tier": 3, "units": 3, "might": 0.7, "says": "Slow, tough and armored. Shrugs off many small hits."},
+		"zombie_hulk": {"house": "infirmary", "tier": 5, "units": 1, "might": 0.5, "says": "Armored giant. Hits groups up close."},
+		"zombie_gravemaw": {"house": "infirmary", "tier": 5, "units": 1, "boss": true, "says": "Armored giant that spawns zombies all the time and hits groups up close."}
+	},
+	"rounds": [
+		[
+			{"name": "Shamblers", "front": ["", "zombie 3", "zombie 4", ""]},
+			{"name": "Shamblers and a Slinger", "front": ["", "zombie 2", "zombie 2", ""], "middle": ["", "zombie_slinger 2", "", ""]}
+		],
+		[
+			{"name": "Runners", "front": ["zombie_runner 8", "zombie_runner 7", "zombie_runner 7", "zombie_runner 8"]},
+			{"name": "Bloaters", "front": ["", "zombie_bloater 4", "zombie_bloater 4", ""], "middle": ["", "zombie 4", "zombie 4", ""]}
+		],
+		[
+			{"name": "Throwers behind Brutes", "front": ["", "zombie_brute 2", "zombie_brute 2", ""], "middle": ["", "zombie_slinger 12", "zombie_slinger 12", ""]},
+			{"name": "Bloaters before Slingers", "front": ["zombie_bloater 5", "zombie_bloater 5", "zombie_bloater 5", ""], "middle": ["", "zombie_slinger 8", "zombie_slinger 8", ""]}
+		],
+		[
+			{"name": "Ghouls and shamblers", "front": ["zombie_ghoul 8", "zombie 10", "zombie 10", "zombie_ghoul 8"], "middle": ["", "zombie_ghoul 6", "zombie_ghoul 6", ""]},
+			{"name": "Ghouls", "front": ["zombie_ghoul 8", "zombie_ghoul 6", "zombie_ghoul 6", "zombie_ghoul 8"]}
+		],
+		[
+			{"name": "A Hulk and its guards", "front": ["zombie 14", "zombie_hulk 1", "zombie_hulk 1", "zombie 14"], "middle": ["zombie_slinger 5", "zombie_slinger 10", "zombie_slinger 10", "zombie_slinger 5"]},
+			{"name": "Hulks", "front": ["", "zombie_hulk 1", "zombie_hulk 1", ""], "middle": ["zombie_slinger 8", "zombie_seer 2", "zombie_seer 2", "zombie_slinger 8"]}
+		],
+		[
+			{"name": "Lurkers", "front": ["zombie_lurker 12", "zombie_brute 6", "zombie_brute 6", "zombie_lurker 12"], "middle": ["zombie_lurker 7", "zombie_seer 4", "zombie_seer 4", "zombie_lurker 7"]},
+			{"name": "Lurkers and Runners", "front": ["zombie_lurker 14", "zombie_runner 14 3", "zombie_runner 14 3", "zombie_lurker 14"], "middle": ["zombie_runner 13 3", "zombie_lurker 15", "zombie_lurker 15", "zombie_runner 13 3"]}
+		],
+		[
+			{"name": "The dead rise", "front": ["zombie 20 3", "zombie 20 3", "zombie 20 3", "zombie 20 3"], "middle": ["zombie_slinger 10 2", "zombie_caller 10 2", "zombie_caller 10 2", "zombie_slinger 10 2"]},
+			{"name": "Brutes rise", "front": ["zombie_brute 8", "zombie_brute 8", "zombie_brute 8", "zombie_brute 8"], "middle": ["", "zombie_caller 6", "zombie_caller 6", ""]}
+		],
+		[
+			{"name": "A wall of Brutes", "front": ["zombie_brute 11", "zombie_brute 12", "zombie_brute 12", "zombie_brute 11"], "middle": ["zombie_slinger 12 2", "zombie_seer 4", "zombie_seer 4", "zombie_slinger 12 2"]},
+			{"name": "Hulks", "front": ["zombie_brute 6", "zombie_hulk 3", "zombie_hulk 4", "zombie_brute 6"], "middle": ["", "zombie_seer 3", "zombie_seer 3", ""]}
+		],
+		[
+			{"name": "The horde", "front": ["zombie 18 3", "zombie_brute 12 2", "zombie_brute 12 2", "zombie 18 3"], "middle": ["zombie_bloater 12 3", "zombie_caller 5 2", "zombie_caller 5 2", "zombie_bloater 12 3"], "back": ["", "zombie_seer 5", "zombie_seer 5", ""]},
+			{"name": "The swarm in the air", "front": ["zombie_ghoul 22", "zombie_brute 9", "zombie_brute 9", "zombie_ghoul 22"], "middle": ["zombie_ghoul 20", "zombie_slinger 9 3", "zombie_slinger 9 3", "zombie_ghoul 20"]}
+		],
+		[
+			{"name": "The Gravemaw and the dead", "front": ["zombie 22 3", "zombie_gravemaw 1 2", "zombie 22 3", ""], "middle": ["zombie_slinger 12 2", "zombie_caller 7", "zombie_caller 7", "zombie_slinger 12 2"]},
+			{"name": "The Gravemaw and its Brutes", "front": ["zombie_brute 15", "zombie_gravemaw 1 3", "zombie_brute 15", ""], "middle": ["zombie_slinger 12 3", "zombie_seer 4", "zombie_seer 4", "zombie_slinger 12 3"]},
+			{"name": "The Gravemaw and its Ghouls", "front": ["zombie_ghoul 24", "zombie_gravemaw 1 3", "zombie_ghoul 24", ""], "middle": ["zombie_bloater 14 3", "zombie_ghoul 18", "zombie_ghoul 18", "zombie_bloater 14 3"]}
+		]
+	]
+}
