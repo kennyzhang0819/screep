@@ -578,11 +578,11 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_MOUSE_EXIT: _mouse_out = true
 		NOTIFICATION_WM_MOUSE_ENTER: _mouse_out = false
-		NOTIFICATION_APPLICATION_FOCUS_OUT:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT: # a browser only tells of the window
 			_away = true
 			_drop_all()
 			Hand.reset()
-		NOTIFICATION_APPLICATION_FOCUS_IN: _away = false
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN: _away = false
 
 
 ## How fast time runs now.
