@@ -60,6 +60,7 @@ impl Clash {
             s.act_by_themselves(c);
             s.passives(c);
             s.after(c);
+            s.sicken(c);
             s.smell();
             s.knacks(c);
             s.move_units(c);

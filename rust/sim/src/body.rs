@@ -156,8 +156,9 @@ pub struct Body {
     pub warm: f64, // seconds an egg has lain in the fight
     pub reel: Option<crate::fort::Reel>, // the cable he flies along
     pub reeled: bool, // his order is to hang on to it
-    pub bond: crate::bonds::Tie, // whom it shares what it takes with
-    pub knot: crate::bonds::Tie, // and who is hurt with it
+    pub venom: f64, // stacks of poison
+    pub reaped: i64, // how many poisoned it is quicker for
+    pub knot: crate::bonds::Tie, // who is hurt with it
     pub dew_cd: f64,
     pub lit: bool, // it hits harder for its shield
     pub jolt_at: i64, // the tick from which it can shock again
@@ -313,6 +314,7 @@ pub struct Shot {
     pub bounce: i64,
     pub hop: bool,
     pub sham: bool,
+    pub venom: f64,
     pub been: Vec<i64>,
 }
 
@@ -353,6 +355,7 @@ pub struct Zone {
     pub to: V2,
     pub radius: f64,
     pub dmg: f64,
+    pub venom: f64,
     pub dps: f64,
     pub edge: (f64, (f64, f64)), // damage and bonus, for D.edge
     pub t: f64,
@@ -394,6 +397,7 @@ impl Zone {
             to: pos,
             radius,
             dmg: 0.0,
+            venom: 0.0,
             dps: 0.0,
             edge: (0.0, (0.0, 0.0)),
             t,

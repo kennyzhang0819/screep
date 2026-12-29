@@ -9,8 +9,8 @@ const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
 const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd"),
-	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd")]
-const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
+	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd"), preload("res://sim/kit_plants_venom.gd")]
+const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd"), preload("res://sim/kit_plants_bonds.gd"), preload("res://sim/kit_plants_venom.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
 
 const MARKS := ["cloaked", "shade", "holding", "aligned", "reel", "trick", "frenzy", "grow", "fated", "boon", "tolled"] # what a kit's tick looks for on a unit, whatever its kind
 const TICK_HZ := D.TICK_HZ
@@ -1133,7 +1133,7 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 		"volley", "charge", "meteor", "barrage":
 			zones.append({"kind": a.name, "pos": at, "radius": a.radius, "dmg": a.dmg * power, "t": a.get("fuse", 0.35), "stun": a.get("stun", 0.0), "spell": true})
 		"storm":
-			zones.append({"kind": "storm", "pos": at, "radius": a.radius, "dps": a.dmg * power / a.time, "t": a.time, "slow": a.get("slow", 0.0)})
+			zones.append({"kind": "storm", "pos": at, "radius": a.radius, "dps": a.dmg * power / a.time, "t": a.time, "slow": a.get("slow", 0.0), "venom": a.get("venom", 0.0) * power / a.time})
 		"stim":
 			u.stim = a.time
 			u.hp = maxf(1.0, u.hp - a.cost)
@@ -1143,6 +1143,7 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 			for v: Dictionary in units:
 				if v.hp < v.max_hp and _can_mend(u, v, a):
 					v.hp = minf(v.max_hp, v.hp + a.heal * rank_power(u))
+					_cured(v, a.heal * rank_power(u))
 					v.mend_by = u.id
 					v.mend_until = tick + int(maxf(a.get("cd", 0.0), a.get("energy", 0.0) / D.ENERGY.regen) * TICK_HZ)
 		"dominate":
@@ -2518,7 +2519,7 @@ func _move_units() -> void:
 			foe = _unit_target(u, s, o)
 		var ch: Dictionary = s.get("passive", {}).get("charge", {})
 		# After its charge a unit on Hold goes back to its post, fighting only if it cannot get there.
-		if not ch.is_empty() and o.type == "hold" and u.dash <= 0.0 and u.out <= 0.0 and u.pos.distance_to(o.at) > 0.25:
+		if not ch.is_empty() and o.type == "hold" and not o.has("reel") and u.dash <= 0.0 and u.out <= 0.0 and u.pos.distance_to(o.at) > 0.25:
 			var was: Vector2 = u.pos
 			u.push = 0.3
 			u.walking = true
@@ -2809,6 +2810,7 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 					_hurt_bug(b, dmg * D.edge(s, D.BUGS[b.kind].weight))
 					_provoke(b, u.id)
 					_afflict(b, {}, s.get("stun", 0.0))
+					_envenom(b, u, s)
 				events.append({"type": "strike", "id": u.id, "target": foe.id, "kind": u.kind, "pos": foe.pos, "dir": u.aim})
 				if s.get("passive", {}).get("burst", false):
 					_hurt_squad(u, INF)
@@ -2877,6 +2879,8 @@ func _fire(u: Dictionary, s: Dictionary, foe: Dictionary, dmg: float) -> void:
 	shots.append({"kind": u.kind, "pos": u.pos, "from": u.pos, "to": foe.pos, "target": foe.id, "dmg": dmg, "edge": s,
 		"splash": s.get("splash", 0.0), "t": 0.0, "flight": maxf(0.2, u.pos.distance_to(foe.pos) / (6.0 if lob else SHOT_SPEED)), "lob": lob,
 		"chill": s.get("passive", {}).get("chill", {}), "stun": s.get("stun", 0.0), "bounce": s.get("bounce", 0), "been": [foe.id], "by": u.id})
+	if s.get("passive", {}).has("venom"):
+		shots[-1].venom = s.passive.venom * rank_power(u)
 
 
 ## The `n` bugs in reach nearest to `u` besides `foe`.
@@ -2946,6 +2950,7 @@ func _heal(u: Dictionary, s: Dictionary) -> bool:
 		best.heal_by = u.id
 		best.heal_tick = tick
 		best.hp = minf(best.max_hp, best.hp + unit_stat(u, "dmg") * DT)
+		_cured(best, unit_stat(u, "dmg") * DT)
 	elif u.order.type != "hold":
 		_walk(u, best.pos, s.speed, true)
 	return true
@@ -3263,6 +3268,20 @@ func _afflict(b: Dictionary, chill: Dictionary, stun: float) -> void:
 		b.slow_t = maxf(b.slow_t, chill.time)
 	if stun > 0.0:
 		b.stun = maxf(b.stun, stun)
+
+
+## Stacks of poison for `b`, which only fights of two sides know (kit_plants_venom.gd), and what the blade of `u` does with them.
+func _poison(_b: Dictionary, _n: float) -> void:
+	pass
+
+
+func _envenom(_b: Dictionary, _u: Dictionary, _s: Dictionary) -> void:
+	pass
+
+
+## What healing does besides.
+func _cured(_u: Dictionary, _healed: float) -> void:
+	pass
 
 
 ## Unit `id` has hurt `b`: with nobody nearer to fight, it goes after that one.
@@ -3808,12 +3827,16 @@ func _update_shots() -> void:
 				if s.has("by"):
 					_provoke(b, s.by)
 				_afflict(b, s.get("chill", {}), s.get("stun", 0.0))
+				if s.has("venom"):
+					_poison(b, s.venom)
 			events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
 		elif not target.is_empty():
 			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight), 1.0, spell)
 			if s.has("by"):
 				_provoke(target, s.by)
 			_afflict(target, s.get("chill", {}), s.get("stun", 0.0))
+			if s.has("venom"):
+				_poison(target, s.venom)
 			if s.kind == "glue":
 				target.slow = D.TURRETS.glue.slow
 				target.slow_t = D.TURRETS.glue.slow_time
@@ -3858,6 +3881,7 @@ func _update_zones() -> void:
 			for b: Dictionary in near(z.pos, z.radius):
 				if is_same(wet.get(b.id), z):
 					_hurt_bug(b, z.dps * DT, DT, true)
+					_poison(b, z.get("venom", 0.0) * DT)
 				if z.slow > 0.0:
 					_afflict(b, {"slow": z.slow, "time": 0.5}, 0.0)
 		elif z.kind == "mine" and z.t > 0.0:
@@ -3911,6 +3935,7 @@ func _blow(z: Dictionary) -> void:
 	for b: Dictionary in _caught(z):
 		_hurt_bug(b, z.dmg * D.edge(z.get("edge", {}), D.BUGS[b.kind].weight), 1.0, z.get("spell", false))
 		_afflict(b, {}, z.get("stun", 0.0))
+		_poison(b, z.get("venom", 0.0))
 	events.append({"type": "boom", "pos": z.pos, "radius": z.radius, "kind": z.kind})
 
 

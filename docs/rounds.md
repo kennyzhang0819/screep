@@ -258,22 +258,38 @@ Six new, and the Prowler and the Harpooner off the shelf (`data/squad/packs/huma
 
 ### The later Plants
 
-Eight new (`data/squad/packs/plants.bonds.json`, `sim/kit_plants_bonds.gd`, drawn by `view/looks/plants_bonds.gd` and `view/extras/plants_bonds.gd`), and two that work with them now.
+Seven new (`data/squad/packs/plants.bonds.json`, `sim/kit_plants_bonds.gd`, drawn by `view/looks/plants_bonds.gd` and `view/extras/plants_bonds.gd`), and a Dew Lens that gains by shields. The Bindweed is under [Poison](#poison).
 
 | Unit | Trait | What happens |
 |---|---|---|
 | Sapling, 1 | `grows`, `turns` in the pack | A small fighter, an Oldwood after four rounds: great, slow, and it hits several |
 | Dewcup, 1 | `dew` {radius, soak, time, every} | Every 3 s it shields the ally near it with the least left, of those hit in the last 1.5 s and without such a shield |
 | Snaptrap, 2 | `grows`, `turns` | A Maneater after four rounds, which swallows a light enemy whole (`devour`), an armored one only below a quarter of his health |
-| Bindweed, 3 | `bond` {radius, share} | Half of what an ally within 4 tiles takes from an attack is split among all the others there |
 | Sunbloom, 3 | `aura` | Allies near it deal 25% more damage |
 | Tangle Lily, 4 | the ability `tangle` | Ties a group of enemies for 8 s: each takes 30% of what attacks do to any other |
 | Mother Tree, 5 (`grove_mother`) | `grove` {more, back} | All others have 30% more shield from the start, and until it falls 4% of it comes back each second, hit or not |
-| Glaive Fern, 1 | `court` | +8% damage for each ally within 3 tiles, five at most |
 | Dew Lens, 4 | `gleam` | +35% damage while it has a shield, its own or another's |
 
-- **What is shared** goes on as a spell does: no armor, and nobody passes on what he was passed. Shields take it first. Spells themselves are not shared.
-- **On the land** vines run from a Bindweed to those it looks after, and between enemies who are tied; a drop flies from a Dewcup.
+- **What the tied share** goes on as a spell does: no armor, and nobody passes on what he was passed. Shields take it first. Spells themselves are not shared, poison is.
+- **On the land** vines run between enemies who are tied, and a drop flies from a Dewcup.
+
+### Poison
+
+The first build with a currency of its own ([more-units.md](more-units.md)): stacks on a body (`venom`), each of which takes 1 health a second (`BITE`), through armor and shields, for as long as he lives. It is all in `sim/kit_plants_venom.gd`; only fights of two sides know it.
+
+| Unit | In its numbers | What happens |
+|---|---|---|
+| Glaive Fern, Nightthorn (1), Snaptrap (2), Maneater | passive `venom` | Each hit adds so many, times the strength of the house |
+| Burstpod (2), Sporecaller (4) | `venom` of the ability | The same for all in the blast, or over the time of the rain |
+| Ember Poppy (2) | `ember` | On whom it has marked every stack counts twice (`MARKED`) |
+| Bindweed (3) | `seeds` {radius, reach, n, part} | When a poisoned enemy dies within 6 tiles of it, the 3 nearest to him gain half of his stacks each |
+| Tangle Lily (4) | `tangle` | Whoever is tied to one who is poisoned gains a part |
+| Blight Lord (5) | `reaps` {rate, max} | +6% attack speed for each poisoned enemy, 15 at most |
+| Nightshade (5) | `bursts` | Its blade takes all stacks off at once, for 5 damage each |
+
+- **Healing takes stacks off**, one for every 10 health (`CURE`): that of healers and repair posts, not what a body regenerates by itself. Whoever gets up again is rid of it.
+- **It wakes nobody** and does not keep shields from coming back.
+- **Seen** as drops that run down the body, one more for every 4 stacks, and a green that deepens up to 30 (`tint` in `view/extras/plants_bonds.gd` and once more in `rust/gd/src/paint.rs`); a Nightshade's blow bursts it, the more the wider. One status, Poisoned, with the number.
 
 ### Builders
 

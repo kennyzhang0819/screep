@@ -12,12 +12,10 @@ const Wild := preload("res://tests/packs/wild.gd")
 static func run(t: SceneTree) -> void:
 	_grown(t)
 	_swallow(t)
-	_bond(t)
 	_knot(t)
 	_dew(t)
 	_gleam(t)
 	_grove(t)
-	_court(t)
 
 
 ## `ours` by themselves against somebody far away, all in one place and nobody marching.
@@ -71,33 +69,6 @@ static func _swallow(t: SceneTree) -> void:
 	c._watch()
 	s._fill_buckets()
 	t.expect(s.cast(u.id, wolf.pos) and wolf.hp <= 0.0, "and a wolf whole")
-
-
-## What one takes near a Bindweed is shared by all there, so that it is no more in all, and nobody passes on what he was passed.
-static func _bond(t: SceneTree) -> void:
-	var p: Dictionary = D.stats("bindweed").passive.bond
-	var c := _alone(t, [[0, "bindweed"], [1, "sapling"], [2, "sapling"]])
-	var s: RefCounted = c.sides[0]
-	for u: Dictionary in s.units:
-		u.max_hp = 1e4
-		u.hp = 1e4
-		u.bark = 0.0
-		u.max_bark = 0.0
-	var far: Dictionary = s.units[-1]
-	Wild._put(far, Vector2(10.0 + p.radius + 1.0, 13.0))
-	_look(s, Kit.LOOK)
-	var hit: Dictionary = Wild._of(s, "sapling")[0]
-	s._hurt_squad(hit, 100.0)
-	var others: Array = s.units.filter(func(u: Dictionary) -> bool: return u.id != hit.id and u.id != far.id)
-	t.expect(is_equal_approx(1e4 - hit.hp, 100.0 * (1.0 - p.share)) and far.hp == 1e4, "who is hit takes his part, who stands far away none")
-	t.expect(others.all(func(u: Dictionary) -> bool: return is_equal_approx(1e4 - u.hp, 100.0 * p.share / others.size())), "the others share the rest")
-	var before: float = hit.hp
-	s._hurt_squad(hit, 100.0, {}, true)
-	t.expect(is_equal_approx(before - hit.hp, 100.0), "a spell nobody shares")
-	s.tick += Kit.LOOK + 1
-	before = hit.hp
-	s._hurt_squad(hit, 100.0)
-	t.expect(is_equal_approx(before - hit.hp, 100.0), "and nothing is shared once the Bindweed is gone")
 
 
 ## Those a Tangle Lily has tied feel what the others take, for as long as it holds.
@@ -181,16 +152,3 @@ static func _grove(t: SceneTree) -> void:
 	was = u.bark
 	_look(s, 30)
 	t.expect(u.bark == was, "not without the tree")
-
-
-## A Glaive Fern hits harder for each ally near it, up to a number.
-static func _court(t: SceneTree) -> void:
-	var p: Dictionary = D.stats("glaive_fern").passive.court
-	var c := _alone(t, [[0, "glaive_fern"], [1, "sapling"], [2, "sapling"]])
-	var s: RefCounted = c.sides[0]
-	var u: Dictionary = s.units[0]
-	_look(s, 6)
-	t.expect(is_equal_approx(s.boon(u, "dmg"), p.step * p.max), "a fern in a crowd")
-	s.units = [u]
-	_look(s, 6)
-	t.expect(is_zero_approx(s.boon(u, "dmg")), "and alone")

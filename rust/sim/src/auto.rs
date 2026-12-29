@@ -78,7 +78,7 @@ impl Side {
         if rooted || u.shift > 0.0 {
             return;
         }
-        let at = if u.air || what == Order::Stop { at } else { c.land.room_point(at) };
+        let at = if matches!(what, Order::Stop | Order::Hold) { u.pos } else if u.air { at } else { c.land.room_point(at) };
         u.queue.clear();
         u.command(what, at, NONE);
         u.stuck = 0.0;

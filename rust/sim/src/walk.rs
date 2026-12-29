@@ -510,6 +510,7 @@ impl Side {
             x.heal_by = id;
             x.heal_tick = tick;
             x.hp = minf(x.max_hp, x.hp + more);
+            crate::venom::cure(x, more, self.r.VENOM_CURE);
             let mended = x.id;
             let u = &mut self.all[i];
             u.firing = true;
@@ -645,6 +646,7 @@ impl Side {
                     let light = d.kinds[self.shades[j].kind].light;
                     self.hurt(c, j, dmg * k.edge(light), 1.0);
                     self.afflict(j, None, k.stun);
+                    self.envenom(c, i, k, j);
                 }
             }
             let at = self.shades[f].pos;
@@ -696,6 +698,7 @@ impl Side {
             bounce: k.bounce,
             hop: false,
             sham: false,
+            venom: k.venom.map_or(0.0, |n| n * u.power),
             been: if k.bounce > 0 { vec![target] } else { vec![] },
         });
     }

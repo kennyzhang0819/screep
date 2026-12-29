@@ -104,7 +104,7 @@ pub struct Side {
     pub astray: Option<String>,
     pub pace: f64,
     pub sent: i64,
-    pub dead: Vec<(V2, bool)>, // who of ours fell last tick, and whether he was of the army
+    pub dead: Vec<(V2, bool, f64)>, // who of ours fell last tick, whether he was of the army, and how much poison was in him
     pub grove: (f64, i64), // the share of its shield everybody gets back a second, and the last tick somebody saw to that
     pub lusher: f64, // how much more shield all but the trees have
     pub sheltered: i64, // the last tick somebody made the ground round our buildings safer
@@ -330,7 +330,8 @@ impl Side {
             warm: 0.0,
             reel: None,
             reeled: false,
-            bond: crate::bonds::LOOSE,
+            venom: 0.0,
+            reaped: 0,
             knot: crate::bonds::LOOSE,
             dew_cd: 0.0,
             lit: false,
@@ -937,7 +938,7 @@ impl Side {
                 dmg *= 1.0 - x.murk;
             }
             if dmg < INF && !spell {
-                dmg = self.shared(d, i, dmg);
+                self.shared(d, i, dmg);
             }
             let x = &mut self.all[i];
             if dmg <= 0.0 {
@@ -1430,7 +1431,10 @@ impl Side {
                 self.fell(d, land, i);
             }
         }
-        self.dead = down.into_iter().map(|i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.sham.is_none() && !u.eaten).map(|u| (u.pos, u.expires.is_none())).collect();
+        self.dead = down.iter().map(|&i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.sham.is_none() && !u.eaten).map(|u| (u.pos, u.expires.is_none(), u.venom)).collect();
+        for i in down {
+            self.all[i].venom = 0.0;
+        }
     }
 
     /// Knacks.fell: what a machine of the Stoker's leaves where it fell, once.

@@ -200,6 +200,7 @@ impl Side {
             v.fed_by = id;
             v.fed_tick = tick;
             v.hp = minf(v.max_hp, v.hp + self.r.REPAIR_HEAL * power * self.r.SIP * DT);
+            crate::venom::cure(v, self.r.REPAIR_HEAL * power * self.r.SIP * DT, self.r.VENOM_CURE);
             self.all[i].served = tick + sip + 1;
         }
     }

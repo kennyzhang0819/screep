@@ -232,7 +232,8 @@ static func _smith(t: SceneTree) -> void:
 static func _court(t: SceneTree) -> void:
 	var sim := _wave(t)
 	var c: Vector2 = sim.rooms[2].centre
-	var p: Dictionary = D.stats("blight_lord").passive.court
+	var p := {"radius": 5.0, "step": 0.1, "max": 12}
+	var back := More.lend("blight_lord", {"passive": {"court": p}})
 	var u := _put(sim, "blight_lord", c)
 	t.run(sim, 0.5)
 	var alone := sim.unit_stat(u, "dmg")
@@ -252,6 +253,7 @@ static func _court(t: SceneTree) -> void:
 	sim._index()
 	t.run(sim, 0.5)
 	t.expect(u.court == 0 and absf(u.boon.dmg - 0.3) < 0.001, "and it goes as they do, whatever else he was given")
+	back.call()
 
 
 static func _usurp(t: SceneTree) -> void:

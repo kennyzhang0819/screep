@@ -363,6 +363,7 @@ pub struct Seen {
     pub sham: bool,
     pub keen: bool,
     pub dozes: bool,
+    pub venom: f64,
     pub grip: bool, // the other side has laid something on it
     pub odd: bool,  // the scripts draw it
     pub noted: bool,
@@ -381,7 +382,8 @@ impl Default for Seen {
         Seen {
             id: 0, kind: 0, pos: o, was: o, hp: 1.0, max_hp: 1.0, bark: 0.0, max_bark: 0.0, rank: 1, face: 0.0, wind: 0.0, shift: 0.0, moded: false, mode_to: false, walking: false,
             firing: false, aims: false, cd: 0.0, rate: 0.0, lay_cd: 0.0, dash: 0.0, veil: 0.0, ward_t: 0.0, stim: 0.0, air: false, holding: false, risen: 0, holds: None, laid: 0, gained: 0,
-            size: 1.0, fades: false, sham: false, keen: false, dozes: false, grip: false, odd: false, noted: false, stand: o, top: o, high: 0.0, charge: -1.0, shown: false, marked: false,
+            size: 1.0, fades: false, sham: false, keen: false, venom: 0.0,
+            dozes: false, grip: false, odd: false, noted: false, stand: o, top: o, high: 0.0, charge: -1.0, shown: false, marked: false,
         }
     }
 }
@@ -1065,6 +1067,7 @@ impl RustPaint {
             dash: num("dash"),
             veil: num("veil"),
             ward_t: num("ward_t"),
+            venom: num("venom"),
             stim: num("stim"),
             air: is("air"),
             holding: d.get("holding").is_some_and(|v| number(&v) >= 0.0),
@@ -1184,7 +1187,11 @@ fn tint(camp: &Camp, u: &Seen, k: &Kind) -> Color {
     if u.dozes {
         own = times(own, rgba(0.62, 0.52, 0.95, 1.0));
     }
-    times(out, own)
+    out = times(out, own);
+    if u.venom > 0.0 {
+        out = times(out, blend(WHITE, rgba(0.6, 1.3, 0.45, 1.0), 0.05 * minf(15.0, (u.venom / 2.0).ceil()))); // view/extras/plants_bonds.gd, the last there
+    }
+    out
 }
 
 /// _draw_unit

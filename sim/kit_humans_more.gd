@@ -127,6 +127,7 @@ static func simmer(sim: RefCounted, t: Dictionary, s: Dictionary) -> void:
 		v.fed_by = t.id
 		v.fed_tick = sim.tick
 		v.hp = minf(v.max_hp, v.hp + s.heal * t.get("power", 1.0) * SIP * DT)
+		sim._cured(v, s.heal * t.get("power", 1.0) * SIP * DT)
 		t.served = sim.tick + SIP + 1
 
 

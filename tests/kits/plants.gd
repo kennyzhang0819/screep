@@ -167,7 +167,7 @@ static func _burst(t: SceneTree) -> void:
 	t.expect(sim.zones[0].pos.distance_to(c + Vector2(0.5, 0)) < 0.2 and far[0].hp == 1e6, "that takes its time to get there")
 	t.run(sim, 7.0 / a.speed * 0.5 + 0.1)
 	t.expect(sim.zones.is_empty() and far.all(func(b: Dictionary) -> bool: return is_equal_approx(1e6 - b.hp, a.dmg)) and close.hp == 1e6, "and goes off where it was sent, not on the way")
-	t.expect(a.dmg > D.BUGS.basic.hp * 2.0, "massively")
+	t.expect(a.dmg > D.BUGS.basic.hp, "and fells a zombie")
 	u.ab = 0.0
 	u.pos = Vector2(sim.rooms[2].centre.x, sim.rooms[2].lo.y + 1.0)
 	sim.cast(u.id, u.pos + Vector2(0, -8))
@@ -192,7 +192,7 @@ static func _night(t: SceneTree) -> void:
 		if b.hp < had:
 			hits += 1
 			most = maxf(most, had - b.hp)
-	t.expect(hits <= 3 and hits >= 2 and most >= D.BUGS.basic.hp, "its cuts are slow, and one fells a zombie (%d of %.0f)" % [hits, most])
+	t.expect(hits <= 3 and hits >= 2 and most * 2.0 >= D.BUGS.basic.hp, "its cuts are slow, and two fell a zombie (%d of %.0f)" % [hits, most])
 	t.expect(sim.cast(u.id, c + Vector2(-9, 0)) and absf(u.pos.distance_to(c) - D.stats("nightthorn").ability.range) < 0.1, "it blinks a short way")
 	# A gate plugged by bodies with stealth is not a wall for ever.
 	sim = _wave(t)

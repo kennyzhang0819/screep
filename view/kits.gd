@@ -537,7 +537,7 @@ func _changed(u: Dictionary, name: String) -> void:
 
 ## Kinds the loops here and in extras/ name, or whose traits they ask for. A new one has to be told here.
 const NAMED := ["dart_wasp", "brood_egg", "herald", "science_balloon", "prowler", "battle_bus", "scapegoat", "harpooner"]
-const TRAITS := ["warp", "sight", "canopy", "bared", "rise", "lays", "egg", "battery", "drags", "mine", "shelter", "bond"]
+const TRAITS := ["warp", "sight", "canopy", "bared", "rise", "lays", "egg", "battery", "drags", "mine", "shelter"]
 const MARKS := ["frenzy", "blast", "trick", "sewn", "husk", "reel", "borne", "goat_t", "hauls", "fated", "form", "shade", "aligned", "drones", "seen", "fed_tick"] # what only some units have, for the same loops
 static var _noted := {} # kind -> notes()
 

@@ -25,6 +25,8 @@ ICONS = {
     "shut": "...cccc... ..c....c.. .c......c. c.gggggg.c c.gkggkg.c c.gggggg.c c.g.gg.g.c .c.gggg.c. ..c....c.. ...cccc...",
     "blinded": ".r......r. ..r....r.. ..wrwwrw.. .wwwrrwww. wwbbrrbbww wwbrbbrbww .wrwwwwrw. ..rwwwwr.. .r......r. r........r",
     "corroded": "gggg.ggggg gwwg.gwwdg gwwwg.gwdg gwwwg.gwdg ggggg.gggg gwwwg.gwdg .gwwgG.gg. .gwwg.Gdg. ..ggG.Gg.. ...G..G...",
+    "poisoned": "....G..... ...GG..... ...GGG.... ..GGGGG... ..GwGGG... .GwGGGGE.. .GGGGGGE.. .GGGGGEE.. ..GGEEE.G. ........G.",
+    "tangled": "...oooo... ..o....o.. .o.EEEE.o. .oE....Eo. oE.rrrr.Eo oE.rrrr.Eo .oE....Eo. .o.EEEE.o. ..o....o.. ...oooo...",
     # how it stands
     "mirage": "..cc...... .cwwc.bb.. .cwwcb..b. ..cc.b..b. .cwwc.bb.. cwwwwcb.b. cwwwwb...b .cwwcb...b .c..c.b.b. .c..c.b.b.",
     "controlled": "oooooooooo ..o....o.. ..o....o.. ..onnnno.. ..nsssn... ..nsssn... ...nnn.o.. ..nnnnno.. .n.nnn.n.. ..n...n...",
