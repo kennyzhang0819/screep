@@ -938,7 +938,7 @@ func _draw_growing(t: Dictionary, at: Vector2, base: Transform2D) -> void:
 
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	super(u, base)
-	if Knacks.dug_in(m, u) and not u.air:
+	if kits.marks() and Knacks.dug_in(m, u) and not u.air:
 		# Dug in: a low bank in front of it.
 		var feet: Vector2 = px(_unit_drawn(u)) + Vector2(anim.side(u.face) * 7 * T, _unit_dims(u).y * 0.5 - 3 * T)
 		Pix.box(self, Rect2(feet - Vector2(4, 2) * T, Vector2(8, 4) * T), 1, Color("5f4b39"))
