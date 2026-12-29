@@ -20,7 +20,7 @@ signal start(mode: String, commander: String)
 signal back
 
 const EDGE := 40.0 # from the edges of the screen
-const ACROSS := 2 # faces in a row
+const ACROSS := 3 # faces in a row
 const FACE := 134.0
 const GAP := 6.0
 const TOP := 74.0 # where the faces begin
