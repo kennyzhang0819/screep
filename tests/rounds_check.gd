@@ -751,7 +751,7 @@ func check_pool() -> void:
 	var odd := all.filter(func(t: Dictionary) -> bool: return not could_be(t))
 	expect(odd.is_empty(), "every one of them can have been bought: %s" % [odd.slice(0, 2)])
 	expect(all.all(func(t: Dictionary) -> bool: return t.houses.any(func(h: Dictionary) -> bool: return Clash.ClashSide.hurts(h.kind))), "none of them is without a weapon")
-	for n in range(1, 13):
+	for n in range(1, 15):
 		expect(all.filter(func(t: Dictionary) -> bool: return int(t.round) == n).size() >= 12, "enough of them for round %d" % n)
 	var r := a_run("marshal", 0)
 	r.round = 6
