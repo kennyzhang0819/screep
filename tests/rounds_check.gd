@@ -2056,12 +2056,12 @@ func check_quick() -> void:
 			v.run.gifts.append({"kind": "puffer", "price": 0})
 			v.run.shop[1] = {}
 			await point_at(v.screen.get_center())
+			await key(KEY_5)
+			expect(v.marked(5) and v.looked_at()[1].kind == "puffer", "numbers go by what is seen: a gift is the fifth once one is bought")
 			await key(KEY_6)
-			expect(v.marked(5) and v.looked_at()[1].kind == "puffer", "a gift has a number after the shop's")
-			await key(KEY_2)
 			await key(KEY_7)
 			await key(KEY_0)
-			expect(v.marked(5), "an empty slot and a number without one do nothing")
+			expect(v.marked(5), "a number without a slot does nothing")
 			await click_at(slot.call(0))
 			expect(v.marked(0) and not v.marked(5), "a click marks its slot like a key")
 			await key(KEY_R)
@@ -2342,7 +2342,7 @@ func check_view() -> void:
 			expect(v.card.squares_of(got[1]).all(func(q: Dictionary) -> bool: return not "From:" in q.tip), "%s has nothing from anybody" % k)
 			var last: float = v.card.TEXT_X + names.size() * (v.card.SQUARE + 6.0)
 			expect(last <= v.card.seat.size.x - v.card.aside, "and room for them"))
-	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and range(9).all(func(i: int) -> bool: return v.hud.slot_rect(i, 9).end.y <= v.screen.end.y - v.hud.UNDER), "and nothing on top of another")
+	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and v.hud.list_rect().end.y <= v.screen.end.y - v.hud.UNDER, "and nothing on top of another")
 	v._mouse = Vector2(-99, -99)
 	var from: int = v.run.houses.keys()[0]
 	var to: int = v.run.free_plots()[0]
