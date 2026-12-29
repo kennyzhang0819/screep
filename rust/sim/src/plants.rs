@@ -268,7 +268,7 @@ impl Side {
         if !self.all[v].cargo.is_empty() {
             self.unload(d, land, v);
         }
-        self.hurt_own(d, v, INF, 0.0);
+        self.finish(d, v);
         let (from, prey) = (self.all[v].pos, self.all[v].kind);
         let (tick, step) = (self.tick, self.r.EVEN);
         let u = &mut self.all[i];

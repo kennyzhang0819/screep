@@ -27,7 +27,9 @@ const MERGE := 3 # copies of a unit, as it is bought, that make one of level 2, 
 const LEVELS := 3
 const LEVEL_MULT := 1.1 # times the health and damage of a unit of level 2
 const TOP_MULT := 1.2 # the same at level 3
-const GIFT := 1 # tiers above a unit that reaches a new level the free one is, but never above the shop's
+const GIFT := 1 # tiers the unit offered for a new level is above the one of GIFT_FROM
+const GIFT_FROM := 1 # 1: the tier the shop has open. 2: that of the unit that got there, but then never above the shop's
+const GIFT_LAST := 4 # the last tier it is of before the shop has it open
 const EVEN := 5.0 # what health and shields are whole multiples of
 const FULL := 100 # percent of its health, and of its damage, a house can gain for good, unless its pack says otherwise (`most`)
 const RIPE := 50 # percent of health a plant has gained when a Grave Bloom can raise it
@@ -86,7 +88,7 @@ static func commanders(path: String) -> Dictionary:
 		var c: Dictionary = out[id]
 		c.key = id
 		c.id = "rounds_" + id # not a match's commander, whose army would be dressed as his
-		for k: String in ["merge", "plots", "hoard", "repeats", "free_rolls", "income", "steals", "rewards"]:
+		for k: String in ["merge", "plots", "hoard", "repeats", "free_rolls", "income", "steals", "level_price"]:
 			if c.has(k):
 				c[k] = int(c[k])
 		_furnish(c)

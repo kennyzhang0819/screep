@@ -1209,9 +1209,9 @@ fn body(b: &mut Brush, now: &Now, camp: &Camp, u: &Seen, k: &Kind, art: &Art, di
     p.tint = times(p.tint, tint(camp, u, k));
     if u.fades {
         p.tint.a = 0.55;
-    }
-    if u.veil > 0.0 {
-        p.tint = rgba(0.62, 0.95, 1.0, 0.5 + 0.12 * (now.time * 5.0 + id).sin());
+        if u.veil > 0.0 {
+            p.tint = rgba(0.62, 0.95, 1.0, 0.5 + 0.12 * (now.time * 5.0 + id).sin());
+        }
     }
     if u.sham {
         p.tint = times(p.tint, rgba(0.55, 0.9, 1.0, 0.5 + 0.2 * (now.time * 9.0 + id * 2.0).sin()));
@@ -1235,7 +1235,7 @@ fn body(b: &mut Brush, now: &Now, camp: &Camp, u: &Seen, k: &Kind, art: &Art, di
         let flip = left(u.face);
         let size = if flip { Vector2::new(-art.side.x, art.side.y) } else { at(art.side) };
         let middle = c + p.off;
-        if u.veil > 0.0 {
+        if u.fades && u.veil > 0.0 {
             let swim = middle + v2((now.time * 7.0 + id).sin() * 2.0 * T, 0.0);
             b.cut(Rect2::new(at(snap(swim - art.side.div(2.0), b.step)), size), sheet, from, rgba(0.4, 0.9, 1.0, 0.22));
         }

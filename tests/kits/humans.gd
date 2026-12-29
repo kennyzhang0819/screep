@@ -134,7 +134,7 @@ static func _snapmine(t: SceneTree) -> void:
 	sim.bugs.clear()
 	sim._index()
 	m.pos = c
-	t.expect(sim.set_mode(m.id, true) and m.moded and sim.under(m) and sim.hidden(m), "burrowed in the build phase it is under the floor and unseen")
+	t.expect(sim.set_mode(m.id, true) and m.moded and sim.under(m) and sim.hidden(m), "burrowed in the build phase it is under the floor and has stealth")
 	# Allies walk over it, and stand on it.
 	var g := _put(sim, "guard", c + Vector2(-3, 0), 2)
 	var top := INF
@@ -148,21 +148,21 @@ static func _snapmine(t: SceneTree) -> void:
 	t.expect(g.pos.distance_to(c) < 0.3 and m.pos == c, "and stands on it without moving it")
 	sim.units.erase(g)
 	sim._index()
-	# Bugs do too, and never go for it.
+	# Bugs go for it, and do half as much to it.
 	sim.state = "wave"
 	sim._queue = ["basic"]
 	sim._spawn_t = 1e6
 	m.cd = 0.0
 	var b: Dictionary = t.a_bug(sim, c + Vector2(2.0, 0))
 	b.cd = 0.0
-	top = INF
-	var chosen := false
+	var whole: float = m.hp
 	for i in 300:
 		m.wind = 0.0 # loaded, but never let off
 		sim.step()
-		top = minf(top, b.pos.distance_to(m.pos))
-		chosen = chosen or b.target == m.id
-	t.expect(not chosen and m.hp == m.max_hp and b.pos.x < c.x - 1.0 and top < 0.4, "bugs walk over it and never bite it (%.2f, x %.2f)" % [top, b.pos.x - c.x])
+		if m.hp < whole:
+			break
+	t.expect(b.target == m.id and is_equal_approx(whole - m.hp, (D.BUGS.basic.dmg + D.BUGS.basic.bonus.light) * (1.0 - D.STEALTH)), "a bug bites it for half its damage (%s)" % [whole - m.hp])
+	m.hp = m.max_hp
 	# One missile homes on its bug and splashes; then the long reload.
 	sim.bugs.clear()
 	sim._index()
@@ -191,7 +191,7 @@ static func _snapmine(t: SceneTree) -> void:
 	b = _still(t, sim, c + Vector2(4, 0))
 	t.expect(sim.set_mode(m.id, true) and not m.moded, "in a wave digging in takes a moment")
 	t.run(sim, D.stats("snapmine").mode.time - 0.2)
-	t.expect(b.hp == 1e6 and not sim.hidden(m), "in which it is seen and harmless")
+	t.expect(b.hp == 1e6 and not sim.hidden(m), "in which it has no stealth and is harmless")
 	t.run(sim, 1.5)
 	t.expect(m.moded and sim.under(m) and b.hp < 1e6, "then it fires")
 	t.expect(sim.bared(m) and not sim.hidden(m), "and its shot gives it away")
@@ -200,20 +200,20 @@ static func _snapmine(t: SceneTree) -> void:
 	var biter: Dictionary = t.a_bug(sim, c + Vector2(1.5, 0))
 	biter.cd = 0.0
 	t.run(sim, 3.0)
-	t.expect(m.hp < m.max_hp, "so a bug goes for it while it reloads")
+	t.expect(m.hp < m.max_hp, "and a bug goes for it")
 	sim.bugs.erase(biter)
 	sim._index()
 	m.hp = m.max_hp
 	m.cd = 0.02
 	b.pos = c + Vector2(9, 0)
 	t.run(sim, 0.2)
-	t.expect(sim.hidden(m), "reloaded, it is unseen again")
+	t.expect(sim.hidden(m), "reloaded, it has stealth again")
 	b.pos = c + Vector2(4, 0)
 	t.expect(sim.set_mode(m.id, false), "and it can come up again")
 	t.run(sim, D.stats("snapmine").mode.time + 0.1)
 	var left: float = b.hp
 	t.run(sim, 1.0 / set_.rate + 1.0)
-	t.expect(not sim.hidden(m) and b.hp == left, "seen and harmless once more")
+	t.expect(not sim.hidden(m) and b.hp == left, "without stealth and harmless once more")
 
 
 static func _hacker(t: SceneTree) -> void:
@@ -379,7 +379,7 @@ static func _chopper(t: SceneTree) -> void:
 	u.energy = 60.0
 	t.expect(sim.cast(u.id), "Q cloaks it")
 	t.run(sim, 0.3)
-	t.expect(sim.hidden(u) and b.target == -1, "and bugs lose it")
+	t.expect(sim.undetected(u) and b.target == u.id, "and bugs still go for it")
 	var had: float = u.energy
 	far.hp = 1e6
 	t.run(sim, 2.0)

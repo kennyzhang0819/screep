@@ -36,7 +36,6 @@ const ASIDE := 0.25 # tiles between two bodies that are no business of each othe
 const CROWD := 0.85 # bugs in a pack squeeze this close to each other
 const SHOT_SPEED := 14.0
 const SIGHT_MOST := 12.0 # tiles, more than any bug looks for prey
-const SIDLE := 1.2 # seconds a bug feels its way round an unseen body before it bites it
 
 var rng := RandomNumberGenerator.new()
 var tick := 0
@@ -101,8 +100,7 @@ var _tried := {} # body radius -> how many of Horde.spots() this burst has gone 
 var _next_id := 1
 var _fields := {} # (target cell, room) -> distance field, for move orders
 var _bucket: Array = [] # per cell the bugs in it, null for none, rebuilt each tick
-var _prey: Array = [] # units and turrets a bug can see, rebuilt each tick
-var _unseen: Array = [] # units no bug can see, rebuilt each tick
+var _prey: Array = [] # units and turrets a bug goes for, rebuilt each tick
 var _prey_at := PackedVector2Array() # where they stand
 var _prey_r := PackedFloat64Array() # how wide they are
 var _prey_box := Rect2() # and the ground from which any of them could be seen
@@ -547,11 +545,6 @@ func near(at: Vector2, r: float) -> Array:
 	return out
 
 
-## Whom a spell over an area hits: a side of a match adds those it does not see.
-func struck(at: Vector2, r: float) -> Array:
-	return near(at, r)
-
-
 static var _kinds := 0 # of bugs, when _breadth was last looked up
 static var _breadth := 0.0
 
@@ -567,8 +560,8 @@ static func _broadest() -> float:
 
 
 ## The bugs near `at` that a blow of a unit with stats `s` can harm: none in the air if it is grounded.
-func within(s: Dictionary, at: Vector2, r: float, spell := false) -> Array:
-	var list := struck(at, r) if spell else near(at, r)
+func within(s: Dictionary, at: Vector2, r: float) -> Array:
+	var list := near(at, r)
 	return _low(list) if not s.is_empty() and D.grounded(s) else list
 
 
@@ -793,7 +786,7 @@ static func boon(u: Dictionary, key: String) -> float:
 	return u.boon.get(key, 0.0) if u.has("boon") else 0.0
 
 
-## Whether bugs never pick this body as a target.
+## Whether a unit has stealth now: it takes less from attacks (D.STEALTH) until somebody detects it.
 func hidden(x: Dictionary) -> bool:
 	if x.has("rank") and x.veil <= 0.0 and not x.moded and not x.has("form") and not _born(x.kind)[3]:
 		return false
@@ -803,6 +796,16 @@ func hidden(x: Dictionary) -> bool:
 ## Whether a dug-in unit has given itself away: a mine that has fired is seen until it has reloaded.
 func bared(u: Dictionary) -> bool:
 	return u.moded and u.cd > 0.0 and ustats(u).get("passive", {}).get("bared", false)
+
+
+## Whether a unit has stealth and nobody over there detects it. Bugs detect by `seen` alone.
+func undetected(x: Dictionary) -> bool:
+	return hidden(x)
+
+
+## Whether bugs never go for a unit: they take it for one of them (`mingle`), or it is a pit they are to step on (`gulp`).
+func ignored(x: Dictionary) -> bool:
+	return x.has("rank") and (_born(x.kind)[1] or D.stats(x.kind).get("passive", {}).has("gulp"))
 
 
 ## Whether the crystal lengthens a unit's reach: a shooter, or one with a ray, close enough to it.
@@ -1159,7 +1162,7 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 				b.target = -1
 				b.taunt_t = 0.0
 		"nova", "quake":
-			for b: Dictionary in _low(struck(u.pos, a.radius)) if a.get("hits", "") == "ground" else struck(u.pos, a.radius):
+			for b: Dictionary in _low(near(u.pos, a.radius)) if a.get("hits", "") == "ground" else near(u.pos, a.radius):
 				b.stun = maxf(b.stun, a.stun)
 				_hurt_bug(b, a.dmg * power, 1.0, true)
 		"build":
@@ -1840,8 +1843,7 @@ func _fill_buckets() -> void:
 	_bucket.fill(null)
 	for b: Dictionary in bugs:
 		_file(b)
-	_unseen = units.filter(hidden)
-	_prey = (units + turrets).filter(func(x: Dictionary) -> bool: return x.hp > 0.0 and not hidden(x))
+	_prey = (units + turrets).filter(func(x: Dictionary) -> bool: return x.hp > 0.0 and not ignored(x))
 	_prey_at.resize(_prey.size())
 	_prey_r.resize(_prey.size())
 	for i in _prey.size():
@@ -1931,9 +1933,6 @@ func _move_bugs() -> void:
 			_bug_step(b, Vector2.from_angle(b.aim) * speed * DT)
 		elif not _dozes(b):
 			var dir := _way_on(b)
-			if b.get("sidle", 0.0) > 0.0:
-				b.sidle -= DT
-				dir = dir.rotated(1.3 if b.id % 2 == 0 else -1.3)
 			if dir != Vector2.ZERO:
 				b.aim = dir.angle()
 			# Cut off at a sandbag corner, it heads for the next cell instead.
@@ -2039,13 +2038,6 @@ func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 		var t := _squad_body(b.sore)
 		if not t.is_empty() and (not t.air or Horde.hits_air(s)) and (_same_room(b, t) or _walks_to(b, s, t)):
 			best = t
-	if best.is_empty() and b.get("stuck", false):
-		best = _blocker(b, s)
-		if not best.is_empty() and b.get("round", -1) != best.id:
-			b.round = best.id
-			b.sidle = SIDLE
-			b.stuck = false
-			best = {}
 	if best.is_empty():
 		best = keep
 	b.target = best.get("id", -1)
@@ -2054,16 +2046,6 @@ func _bug_target(b: Dictionary, s: Dictionary) -> Dictionary:
 
 func _same_room(b: Dictionary, t: Dictionary) -> bool:
 	return room_at(b.pos) >= 0 and room_at(b.pos) == room_at(t.pos)
-
-
-## The unseen unit a jammed bug is pressed against. It tries to get round it for SIDLE seconds, then
-## gnaws at it, or unseen troops would be a wall nothing breaks.
-func _blocker(b: Dictionary, s: Dictionary) -> Dictionary:
-	for u: Dictionary in _unseen:
-		if u.hp > 0.0 and not u.air and hidden(u) and not under(u) and not strides(u) and not D.stats(u.kind).get("hatch", false) \
-			and u.pos.distance_to(b.pos) - s.r - _radius(u) <= minf(s.reach, 0.4):
-			return u
-	return {}
 
 
 ## Whether bug `b` can walk straight up to `t`, or it would push against the wall between them.
@@ -2100,7 +2082,7 @@ func _bug_way(b: Dictionary, s: Dictionary, foe: Dictionary) -> Vector2:
 
 func _squad_body(id: int) -> Dictionary:
 	var x: Dictionary = _ids.get(id, {})
-	return x if not x.has("slow") and x.get("hp", 0.0) > 0.0 and not hidden(x) else {}
+	return x if not x.has("slow") and x.get("hp", 0.0) > 0.0 and not ignored(x) else {}
 
 
 func _radius(x: Dictionary) -> float:
@@ -3210,6 +3192,8 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 				return
 		if not spell:
 			dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor") + frail(x))
+			if undetected(x):
+				dmg *= 1.0 - D.STEALTH
 		if p.has("thorns") and not from.is_empty():
 			_hurt_bug(from, p.thorns)
 		# The first bite raises the barrier, which soaks what follows for a moment.
@@ -3794,7 +3778,7 @@ func _update_shots() -> void:
 			kit.landed(self, s, target)
 		var spell: bool = s.get("yamato", false) or s.get("edge", {}).get("spell", false)
 		if s.splash > 0.0:
-			for b: Dictionary in within(s.get("edge", {}), s.to, s.splash, spell):
+			for b: Dictionary in within(s.get("edge", {}), s.to, s.splash):
 				_hurt_bug(b, s.dmg * D.edge(s.get("edge", {}), D.BUGS[b.kind].weight), 1.0, spell)
 				if s.has("by"):
 					_provoke(b, s.by)
@@ -3846,7 +3830,7 @@ func _update_zones() -> void:
 			for b: Dictionary in _caught(z):
 				_hurt_bug(b, z.dps * DT, DT, z.get("spell", false))
 		elif z.kind == "storm":
-			for b: Dictionary in struck(z.pos, z.radius):
+			for b: Dictionary in near(z.pos, z.radius):
 				if is_same(wet.get(b.id), z):
 					_hurt_bug(b, z.dps * DT, DT, true)
 				if z.slow > 0.0:
@@ -3886,7 +3870,7 @@ func _storms(kind: String) -> Dictionary:
 	var out := {}
 	for z: Dictionary in zones:
 		if z.kind == kind:
-			for b: Dictionary in struck(z.pos, z.radius):
+			for b: Dictionary in near(z.pos, z.radius):
 				if not out.has(b.id) or out[b.id].dps < z.dps:
 					out[b.id] = z
 	return out
@@ -3894,7 +3878,7 @@ func _storms(kind: String) -> Dictionary:
 
 ## Whom a zone hurts: `spell` ones came from an ability, `low` ones from a unit that hits only the ground.
 func _caught(z: Dictionary) -> Array:
-	var list := struck(z.pos, z.radius) if z.get("spell", false) else near(z.pos, z.radius)
+	var list := near(z.pos, z.radius)
 	return _low(list) if z.get("low", false) else list
 
 

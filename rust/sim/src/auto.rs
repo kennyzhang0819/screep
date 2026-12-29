@@ -145,17 +145,6 @@ impl Side {
                 best = b.pos;
             }
         }
-        if least >= 1e6 {
-            // Nobody in sight whom it can hit: it goes and looks for those who hide.
-            for &j in &c.other.units {
-                let x = &c.other.all[j];
-                let far = x.pos.distance_squared_to(u.pos);
-                if far < least && k.can_hit(x.air) {
-                    least = far;
-                    best = x.pos;
-                }
-            }
-        }
         best
     }
 

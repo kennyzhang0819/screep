@@ -734,22 +734,17 @@ func _draw_board() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## Stand-ins are never drawn, their bodies are. One of theirs that hides is not either, until somebody of ours is close.
+## Stand-ins are never drawn, their bodies are.
 func _on_screen(x: Dictionary) -> bool:
 	if x.has("slow"):
 		return false
 	var known: Variant = _shown.get(x.id) if _drawing else null
 	if known != null:
 		return known
-	var yes: bool = super(x) and (_all_told() or not (theirs and x.has("rank") and m.hidden(x) and m.rival.find(x.id).is_empty()))
+	var yes: bool = super(x)
 	if _drawing:
 		_shown[x.id] = yes
 	return yes
-
-
-## Whether even those of theirs that hide are drawn.
-func _all_told() -> bool:
-	return false
 
 
 func _bugs_shown() -> Array:

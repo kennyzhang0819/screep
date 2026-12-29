@@ -180,7 +180,9 @@ static func _night(t: SceneTree) -> void:
 	var c: Vector2 = sim.rooms[2].centre
 	var u := _put(sim, "nightthorn", c)
 	var b := _live(t, sim, c + Vector2(1.2, 0.0))
-	t.expect(sim.hidden(u) and sim._bug_target(b, D.BUGS.basic).is_empty(), "no bug sees a nightthorn")
+	sim._fill_buckets()
+	b.target = u.id
+	t.expect(sim.undetected(u) and sim._bug_target(b, D.BUGS.basic).get("id", -1) == u.id, "a bug goes for a nightthorn it does not detect")
 	b.stun = 1e6
 	var hits := 0
 	var most := 0.0
@@ -192,7 +194,7 @@ static func _night(t: SceneTree) -> void:
 			most = maxf(most, had - b.hp)
 	t.expect(hits <= 3 and hits >= 2 and most >= D.BUGS.basic.hp, "its cuts are slow, and one fells a zombie (%d of %.0f)" % [hits, most])
 	t.expect(sim.cast(u.id, c + Vector2(-9, 0)) and absf(u.pos.distance_to(c) - D.stats("nightthorn").ability.range) < 0.1, "it blinks a short way")
-	# A gate plugged by unseen bodies is not a wall for ever.
+	# A gate plugged by bodies with stealth is not a wall for ever.
 	sim = _wave(t)
 	var gate := Vector2(sim.rooms[2].hi.x - 0.5, sim.rooms[2].centre.y)
 	var plug: Array = []
@@ -201,7 +203,7 @@ static func _night(t: SceneTree) -> void:
 	for i in 9:
 		_live(t, sim, gate + Vector2(1.5 + i / 3, i % 3 - 1.0))
 	t.run(sim, 6.0)
-	t.expect(plug.any(func(v: Dictionary) -> bool: return v.bark < v.max_bark), "but bugs jammed against one gnaw at it")
+	t.expect(plug.any(func(v: Dictionary) -> bool: return v.bark < v.max_bark), "since bugs gnaw at them")
 
 
 static func _watch(t: SceneTree) -> void:
@@ -213,7 +215,7 @@ static func _watch(t: SceneTree) -> void:
 	var b := _live(t, sim, c + Vector2(0.6, 0))
 	t.run(sim, 0.3)
 	t.expect(near.get("expose_t", 0.0) > 0.0 and far.get("expose_t", 0.0) <= 0.0, "a watchpod exposes bugs near it")
-	t.expect(u.air and sim._bug_target(b, D.BUGS.basic).is_empty() and near.hp == 1e6, "unseen and unarmed")
+	t.expect(u.air and sim._bug_target(b, D.BUGS.basic).is_empty() and near.hp == 1e6, "out of their reach and unarmed")
 	sim._hurt_bug(near, 100.0)
 	t.expect(is_equal_approx(1e6 - near.hp, 100.0 * (1.0 + D.stats("watchpod").passive.sight.more)), "every hit on one does more")
 	t.expect(sim.set_mode(u.id, true), "it can stand still")
@@ -415,12 +417,14 @@ static func _ark(t: SceneTree) -> void:
 	t.expect(sim.hidden(near) and not sim.hidden(far) and not sim.hidden(u), "a canopy ark hides the allies under it, never itself")
 	var b := _live(t, sim, near.pos + Vector2(1.1, 0))
 	b.target = near.id
-	t.expect(sim._bug_target(b, D.BUGS.basic).is_empty(), "bugs lose the ones they were after")
-	var gone := _live(t, sim, near.pos + Vector2(1.1, 1.5))
-	var x: float = gone.pos.x
-	t.run(sim, 2.0)
-	t.expect(near.hp == near.max_hp and gone.pos.x < x - 1.5, "and walk on past them")
-	t.expect(sim.bugs.all(func(q: Dictionary) -> bool: return q.pos.distance_to(near.pos) > D.stats("guard").r + D.BUGS.basic.r - 0.1), "though never through them")
+	t.expect(sim._bug_target(b, D.BUGS.basic).get("id", -1) == near.id, "bugs stay with the ones they were after")
+	var had: float = near.hp
+	sim._hurt_squad(near, 40.0)
+	var half: float = had - near.hp
+	near.hp = had
+	near.seen = 1.0
+	sim._hurt_squad(near, 40.0)
+	t.expect(is_equal_approx(half * 2.0, had - near.hp), "and do half as much to them until they detect them")
 	sim._hurt_squad(u, 1e6)
 	t.run(sim, 0.4)
 	t.expect(not sim.hidden(near), "the canopy goes with the ark")
