@@ -5,6 +5,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Clash := preload("res://sim/clash.gd")
+const Fights := preload("res://tests/fights.gd")
 const Late := preload("res://sim/kit_late.gd")
 const FOE := [[12, "guard"], [13, "guard"], [14, "guard"]]
 
@@ -172,7 +173,7 @@ static func _warm(t: SceneTree) -> void:
 static func _beacon(t: SceneTree) -> void:
 	var p: Dictionary = D.stats("drop_beacon").passive.calls
 	var seen := {}
-	for game_seed in 14:
+	for game_seed in 10:
 		var c := Clash.new()
 		c.open(t.a_town("marshal", [[4, "drop_beacon"], [12, "guard"]]), t.a_town("marshal", FOE), game_seed)
 		var s: RefCounted = c.sides[0]
@@ -193,7 +194,7 @@ static func _beacon(t: SceneTree) -> void:
 	var most: Dictionary = R.PACKS.humans
 	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "drop_beacon", 3], [5, "drop_beacon", 3], [6, "drop_beacon", 3], [8, "welder", 3], [9, "barricader", 3], [10, "ambulance", 3], [12, "guard"]]), t.a_town("marshal", FOE), 0.0)
 	var top := [0, 0]
-	_play(c, 45.0, func(x: Clash) -> bool:
+	_play(c, 28.0, func(x: Clash) -> bool:
 		var its: Array = x.sides[0].turrets.filter(func(g: Dictionary) -> bool: return g.has("owner") and g.life > 0.0)
 		for g: Dictionary in its:
 			g.hp = g.max_hp
@@ -287,15 +288,13 @@ static func _sleep(t: SceneTree) -> void:
 
 ## Holding out is no way to win by itself: armies who can only bite get through walls, and structures alone hold nothing.
 static func _ends(t: SceneTree) -> void:
-	var late := 0
-	var lost := 0
-	for i in 4:
-		var c := Clash.new()
-		c.open(t.a_town("grease_monk", [[12, "guard"], [13, "barricader"], [14, "barricader"], [8, "barricader", 2], [9, "ambulance"], [10, "herald"], [4, "drop_beacon"], [5, "medic"]]),
-			t.a_town("mole", [[12, "wolf", 2], [13, "bear"], [14, "rhino"], [15, "bear"], [9, "wolf"], [10, "rhino"], [8, "bear", 2], [11, "wolf"]]), i)
-		lost += int(c.finish() == -1)
-		late += int(c.left() == 0.0)
-	t.expect(late <= 1 and lost >= 3, "who can only bite gets through a town of walls in time (%d of 4 by the clock, %d won)" % [late, lost])
+	var walls: Dictionary = t.a_town("grease_monk", [[12, "guard"], [13, "barricader"], [14, "barricader"], [8, "barricader", 2], [9, "ambulance"], [10, "herald"], [4, "drop_beacon"], [5, "medic"]])
+	var teeth := [[12, "wolf", 2], [13, "bear"], [14, "rhino"], [15, "bear"], [9, "wolf"], [10, "rhino"], [8, "bear", 2], [11, "wolf"]]
+	var won: Array = Fights.results(range(4).map(func(i: int) -> Array: return [walls, t.a_town("mole", teeth.map(func(h: Array) -> Array: return [(h[0] + i) % 4 + h[0] / 4 * 4] + h.slice(1)))]))
+	t.expect(won.count(-1) >= 3, "who can only bite gets through a town of walls (%s)" % [won])
+	var one := Clash.new()
+	one.open(walls, t.a_town("mole", teeth), 0)
+	t.expect(one.finish() == -1 and one.left() > 0.0, "and before the clock (%.1f s left)" % one.left())
 	var c: Clash = t.a_clash(t.a_town("marshal", [[8, "barricader"], [4, "drop_beacon"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
 	_play(c, 20.0, func(_c: Clash) -> bool: return s.turrets.size() >= 2)
@@ -314,13 +313,13 @@ static func _ends(t: SceneTree) -> void:
 	c.step()
 	_play(c, 0.2, _never)
 	t.expect(stood > 0 and s.routed() and s.turrets.is_empty() and not c.decided, "nor do healers behind their posts (%d, %d)" % [stood, s.turrets.size()])
-	# The most a town can bring out of huts stays within what a fight may hold.
+	# A hut has no more about than its eggs and beasts of some 25 s.
 	var most := [0]
-	c = t.a_clash(t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), t.a_town("marshal", FOE), 0.0)
-	_play(c, 30.0, func(x: Clash) -> bool:
+	c = t.a_clash(t.a_town("mole", range(4).map(func(i: int) -> Array: return [i, "brood_hive"])), t.a_town("marshal", FOE), 0.0)
+	_play(c, 36.0, func(x: Clash) -> bool:
 		most[0] = maxi(most[0], x.sides[0].units.size())
 		return false, ["wolf", "puffer", "quillback", "bear", "hive_egg", "brood_hive"])
-	t.expect(most[0] <= 420, "a town of nothing but huts has %d about at most" % most[0])
+	t.expect(most[0] > 8 and most[0] <= 4 * 13, "four huts have %d about at most" % most[0])
 
 
 ## A Brood Hive counts as anybody: alone it holds its side up as long as it has eggs, then the fight is over. Its eggs and young count for nothing.

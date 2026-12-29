@@ -205,14 +205,14 @@ Units that are weak at first and strong if you hold out (`sim/kit_late.gd`, seen
 |---|---|---|
 | Arbalest, Humans 3 | `rise` {every, step, most, rate} | 10 tiles, +10% attack speed every 2 s, up to +150% |
 | Everoak, Plants 3 | `rise` {every, step, most, hp, dmg, looks} | +10% health and damage every 2 s, up to +150%; drawn in four sizes (`everoak_2` to `_4`) |
-| Brood Hive, Beasts 3 | `lays` {kind, every, n, life} | an egg every 8 s, which hatches 4 s later into 3 Dire Wolves, 3 Puffers, a Quillback or a Brute Bear, for 20 s. After its fifth egg it falls in |
+| Brood Hive, Beasts 3 | `lays` {kind, every, n, life} | an egg every 7 s, which hatches 4 s later into 3 Dire Wolves, 3 Puffers, a Quillback or a Brute Bear, for 20 s. After its fifth egg it falls in |
 | Nurse Bee, Beasts 2 | `warms` {more} | all your eggs are laid and hatch 50% faster, the Brood Egg too |
 | Drop Beacon, Humans 4 | `calls` {every, fall, life, of} | every 12 s a random structure comes down 2.5 s later, near the enemy |
 | Drowsebell, Plants 2 | `lull`, an ability | enemies in a circle sleep for 8 s: they cannot move, attack or cast, and any damage wakes them |
 
 - **Who is in an egg is drawn when it is laid,** what a beacon calls when it calls: one can see it and hope, and the enemy can break the egg. The odds are even; nothing it may be is worthless.
 - **Growth is no gain by the clock:** what is left of an army is a part of all the health that was ever in it (`whole`), so an Everoak who only waits has all of himself and not more.
-- **Young, eggs and structures count for nothing** (`expires`): not for the army, not for Blood Scent. A hive that is the last one alive holds its side up until its fifth egg and what comes out of it are gone, about 65 s at most, so it hangs no fight.
+- **Young, eggs and structures count for nothing** (`expires`): not for the army, not for Blood Scent. A hive that is the last one alive holds its side up until its fifth egg and what comes out of it are gone, about 60 s at most, so it hangs no fight.
 - **Sleepers are left alone:** nobody aims at one while somebody else is about (`danger`, `_pick`), but splash wakes them.
 - **How it shows:** the Arbalest glows, smokes and sparks more with every step, the Everoak grows, an egg has the colour of who is in it and rocks and cracks, the hive withers with every egg, whoever sleeps is dim and dust rises from him, and a mark and a picture show where and what a beacon calls. With Status icons on there are also who is in an egg, how many are left and a Z.
 - **What beats it:** whoever is there early. Divers (Dart Wasp, Raider, Nightthorn), long guns (Longneck, Marksman, Longthorn) and splash on eggs.

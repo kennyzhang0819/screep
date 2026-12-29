@@ -92,8 +92,8 @@
 	"blight_lord": {"house": "old_grove", "units": 1, "might": 1.7, "says": "Hits several at once. Deals more damage for each ally near it. Sacrifices allies instead of dying."},
 	"brood_hive": {"house": "great_den", "units": 1, "might": 1.0, "says": "Cannot move or attack. Lays eggs that hatch into random beasts, until it has laid its last."},
 	"barricader": {"house": "archer_range", "units": 3, "might": 0.9, "says": "Weak ranged attacker. Sets up one barricade that taunts enemies."},
-	"arbalest": {"house": "gun_locker", "units": 2, "might": 0.75, "says": "Attacks from very far away. Attacks faster and faster the longer the fight lasts."},
+	"arbalest": {"house": "gun_locker", "units": 2, "might": 0.65, "says": "Attacks from very far away. Attacks faster and faster the longer the fight lasts."},
 	"drop_beacon": {"house": "safehouse", "units": 1, "might": 2.0, "says": "Cannot move or attack. Keeps calling down random structures at the front: guns, barricades or repair posts."},
-	"drowsebell": {"house": "twin_bed", "units": 3, "many": true, "might": 1.0, "says": "Fragile support. Puts groups of enemies to sleep until they are hit. Cannot attack."},
-	"everoak": {"house": "old_grove", "units": 2, "might": 1.15, "says": "Slow melee fighter that hits several at once. Gains health and damage the longer the fight lasts."}
+	"drowsebell": {"house": "twin_bed", "units": 3, "many": true, "might": 1.15, "says": "Fragile support. Puts groups of enemies to sleep until they are hit. Cannot attack."},
+	"everoak": {"house": "old_grove", "units": 2, "might": 1.25, "says": "Slow melee fighter that hits several at once. Gains health and damage the longer the fight lasts."}
 }
