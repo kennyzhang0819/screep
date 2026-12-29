@@ -54,7 +54,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func tap(action: String) -> void:
 	_by_keys = false
 	if action.begins_with("pack:"):
-		Sound.tap(action)
 		if action.get_slice(":", 1) in packs:
 			pack = action.get_slice(":", 1)
 			_row = 0
@@ -70,7 +69,6 @@ func _step(by: int) -> void:
 	if absi(by) == ACROSS:
 		_row = int(by > 0)
 	elif _row == 0:
-		Sound.play("pick")
 		pack = packs[posmod(packs.find(pack) + by, packs.size())]
 	else:
 		super(by)
