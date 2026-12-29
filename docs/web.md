@@ -41,3 +41,22 @@ They work on a desktop as well: `godot --path . -- perf=12`.
 ## The same fights?
 
 In the browser the scripts and the library agree to the last bit. Against Linux they are not the same: of 24 fights of shipped towns (`?prints=24`) twelve end alike and twelve do not, one of them with another winner and one still undecided after 3000 ticks. Scripts and library went the same way in the browser in the four of those that were looked at, so it is not the port: sines and angles come from the system, and they are not rounded alike everywhere (docs/rust.md). Until a server compares fights this does not matter; before one does, both have to use sines of our own.
+
+## How fast it is
+
+Measured on 2026-12-29 in Chromium as a phone, on a server's processor of about 2 GHz and without a graphics chip, in the first ten seconds of a fight. Milliseconds that the scripts and the engine work on a frame; the painting itself is left out, since here the processor has to do that too:
+
+| | At first | Now | Now, processor slowed four times |
+|---|---|---|---|
+| Shop, 74 units | 23 | 18 | 66 |
+| Round 5, 91 against 90 | 47 | 43 | 224 |
+| Round 9, 119 against 114 | 71 | 50 | 268 |
+| Round 12, 119 against 81 | 71 | 58 | 232 |
+
+The same page twice may differ by a tenth. Fights are heaviest in their first seconds: after five, half of round 9 is down.
+
+**What that says of an iPhone:** not much for certain. One core of a recent one is some two to three times as fast as this one, so round 9 would be about 20 ms of work, 40 frames a second or more, and the shop far below what 60 need. Slowed four times is far slower than any iPhone that runs the game; it only shows that nothing breaks. Not measured at all: Safari, its graphics chip, and what heat does after some minutes. `?perf=9` on the phone itself says it.
+
+**Living maps** cost the scripts nothing. The sea and the fog are worked out for every pixel, some 25 ms where a processor paints them, which should be one or two for a graphics chip. Switching them off saves little, for they are painted all the same and only stand still; `?sharp=1.5` saves nearly half of all pixels.
+
+Loading takes 3 s from the same machine, and some 10 s over 20 Mbit/s: 16.5 MB arrive, 49 unpacked.
