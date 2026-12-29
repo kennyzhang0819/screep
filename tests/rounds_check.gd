@@ -1817,7 +1817,7 @@ func by_hand(v: Node) -> void:
 ## Fells the other side, and whoever of it gets up again.
 func wipe_out(v: Node) -> void:
 	by_hand(v)
-	for i in 10 * D.TICK_HZ:
+	for i in 25 * D.TICK_HZ: # a second wave of the Brood Matron takes its time
 		if v.duel.over():
 			return
 		for u: Dictionary in v.m.rival.units:
