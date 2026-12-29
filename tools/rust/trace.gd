@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path . -s tools/rust/trace.gd -- JOBS FOLDER [part] [of]     (FOLDER/<line>.bin; share `part` of so many, from 0)
 
 const Clash := preload("res://sim/clash.gd")
+const D := preload("res://sim/squad_defs.gd")
 const Worker := preload("res://tools/lab/worker.gd")
 
 
@@ -35,7 +36,7 @@ static func trace(job: Dictionary) -> PackedFloat64Array:
 
 
 static func write(s: RefCounted, out: PackedFloat64Array) -> void:
-	out.append_array([s.taken.size(), s.units.size(), s.turrets.size(), s.shots.size(), s.zones.size(), s.husks.size(), int(s.marching), (s.rng.state >> 32) & 0xffffffff, s.rng.state & 0xffffffff, s.asleep.size(), s.rising.size(), s.lost, s.woken, s.scent])
+	out.append_array([s.taken.size(), s.units.size(), s.turrets.size(), s.shots.size(), s.zones.size(), s.husks.size(), int(s.marching), (s.rng.state >> 32) & 0xffffffff, s.rng.state & 0xffffffff, s.asleep.size(), s.rising.size(), s.lost, s.woken, s.scent, s.whole])
 	for u: Dictionary in s.units:
 		var b: Dictionary = s.rival.shades.get(u.id, {})
 		var o: Dictionary = u.order
@@ -45,7 +46,8 @@ static func write(s: RefCounted, out: PackedFloat64Array) -> void:
 			b.get("stasis", 0.0), b.get("expose", 0.0), b.get("expose_t", 0.0), b.get("sear", 0.0), u.get("sore", -1), u.get("bulk", 1.0), u.get("murk", 0.0), u.get("murk_until", -1), b.get("fear", 0.0), u.queue.size(), u.get("warm", 0.0), u.get("scraps", 0), u.get("sewn", 0), u.get("size", 1.0), u.max_bark, u.bark_t, u.locked, u.was.x, u.was.y,
 			_wait(u, 0), _wait(u, 1), u.get("busy_to", -1), u.get("urge", 0), u.get("sham", 0.0), maxf(0.0, u.get("seen", 0.0)), u.get("copied_to", -1),
 			b.get("jam", 0.0), b.get("blind", 0.0), b.get("rend", 0.0), b.get("rend_t", 0.0), b.get("spotted", 0.0), b.get("fetched", 0.0),
-			u.get("grown", -1), sim_boon(u, "dmg"), sim_boon(u, "rate"), u.taunt_cd, maxi(-1, u.get("ember", -1)), u.get("lives", 0), u.get("court", 0), maxf(0.0, b.get("taunt_t", 0.0)), b.get("hush", 0)])
+			u.get("grown", -1), sim_boon(u, "dmg"), sim_boon(u, "rate"), u.taunt_cd, maxi(-1, u.get("ember", -1)), u.get("lives", 0), u.get("court", 0), maxf(0.0, b.get("taunt_t", 0.0)), b.get("hush", 0),
+			u.get("risen", 0), sim_boon(u, "hp"), u.get("lay_t", 0.0), u.get("call_t", 0.0), u.get("holds", -1), b.get("doze", 0.0)])
 	for p: Dictionary in s._aboard(s.units):
 		out.append_array([p.id, kind(p.kind), p.pos.x, p.pos.y, p.hp, p.max_hp, p.cd, p.energy, p.wind, p.aim, p.face, p.target, p.aura_dmg, p.aura_rate])
 	for t: Dictionary in s.turrets:

@@ -9,8 +9,8 @@ const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
 const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd"),
-	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd")]
-const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
+	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd")]
+const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
 
 const MARKS := ["cloaked", "shade", "holding", "aligned", "reel", "trick", "frenzy", "grow", "fated", "boon", "tolled"] # what a kit's tick looks for on a unit, whatever its kind
 const TICK_HZ := D.TICK_HZ
@@ -2103,7 +2103,7 @@ func _radius(x: Dictionary) -> float:
 	if x.has("wide"):
 		return x.wide
 	if x.has("life"):
-		return STONE_R if x.kind == "stone" else TURRET_R
+		return STONE_R if x.kind == "stone" else D.TURRETS.get(x.kind, {}).get("r", TURRET_R)
 	return D.BUGS[x.kind].r
 
 
@@ -3671,7 +3671,7 @@ func _update_turrets() -> void:
 		t.firing = false
 		# Turrets set in the build phase start counting down when the wave starts.
 		if state == "wave" or not t.has("max_life"):
-			t.life -= DT
+			t.life -= DT / (1.0 + kept("more"))
 		if t.life <= 0.0:
 			t.hp = 0.0
 			continue
@@ -3680,6 +3680,14 @@ func _update_turrets() -> void:
 		var s: Dictionary = D.TURRETS[t.kind]
 		if s.has("heal"):
 			MORE[0].simmer(self, t, s)
+			continue
+		if s.has("hold"):
+			t.cd -= DT
+			if t.cd <= 0.0:
+				t.cd = 1.0 / s.rate
+				for b: Dictionary in near(t.pos, s.range):
+					b.taunt = t.id
+					b.taunt_t = s.hold
 			continue
 		if t.get("hasty", tick) < tick: # nobody drives it on any more
 			t.haste = t.get("tended", 0.0)
@@ -3729,6 +3737,12 @@ func _update_turrets() -> void:
 					shots.append({"kind": t.kind, "pos": t.pos, "from": t.pos, "to": foe.pos, "target": foe.id, "dmg": s.dmg * power,
 						"splash": 0.0, "t": 0.0, "flight": maxf(0.05, t.pos.distance_to(foe.pos) / SHOT_SPEED), "lob": false})
 					events.append({"type": "shoot", "id": t.id, "kind": t.kind, "pos": t.pos, "dir": t.aim})
+			"rocket":
+				if t.cd <= 0.0:
+					t.cd = 1.0 / s.rate
+					shots.append({"kind": "rocket", "pos": t.pos, "from": t.pos, "to": foe.pos, "target": foe.id, "dmg": s.dmg * power,
+						"splash": s.splash, "t": 0.0, "flight": maxf(0.05, t.pos.distance_to(foe.pos) / SHOT_SPEED), "lob": false})
+					events.append({"type": "shoot", "id": t.id, "kind": "rocket", "pos": t.pos, "dir": t.aim})
 			"lightning":
 				if t.cd <= 0.0:
 					t.cd = 1.0 / s.rate
@@ -3837,6 +3851,22 @@ func _update_zones() -> void:
 		elif z.t <= 0.0:
 			_blow(z)
 	zones = zones.filter(func(z: Dictionary) -> bool: return z.t > 0.0)
+
+
+var cosy := 0.0 # how much sooner eggs come for somebody of ours who `warms` them
+var cosy_at := -9 # the last tick anybody did
+
+
+func warmth() -> float:
+	return cosy if cosy_at >= tick - 1 else 0.0
+
+
+var upkeep := {} # what somebody who looks after our structures does for them, {cut, more}
+var kept_at := -9 # the last tick he did
+
+
+func kept(key: String) -> float:
+	return upkeep[key] if kept_at >= tick - 1 else 0.0
 
 
 var clung := {} # id of a flyer -> which of the swarms round it (`cling`) hurts it this tick

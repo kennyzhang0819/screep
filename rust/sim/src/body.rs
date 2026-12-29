@@ -1,5 +1,5 @@
 //! What there is on the land: bodies, the other side's as one has them, shots and zones.
-use crate::data::Kind;
+use crate::data::{Gun, Kind};
 use crate::v2::V2;
 
 /// Nobody, as an id.
@@ -154,6 +154,16 @@ pub struct Body {
     pub seen: Option<f64>, // seconds in which it cannot hide
     pub copied_to: i64,
     pub warm: f64, // seconds an egg has lain in the fight
+    pub holds: Option<usize>, // who is in it, of those of its kind (egg_of)
+    pub risen: i64, // steps it has got stronger in this fight
+    pub rise_t: i64, // ticks since the last
+    pub rise_hp: f64,
+    pub lay_t: Option<f64>, // seconds since it laid the last
+    pub laid: i64,
+    pub call_t: Option<f64>, // seconds since it called something down
+    pub fed_by: i64, // the repair post that heals it, and when
+    pub fed_tick: i64,
+    pub served: i64, // the tick until which a repair post is at work
     pub scraps: i64,
     pub sewn: i64,
     pub size: f64,
@@ -243,6 +253,7 @@ pub struct Shade {
     pub taunt: i64,
     pub taunt_t: f64,
     pub hush: i64, // the tick until which it cannot attack
+    pub doze: Option<f64>, // seconds it sleeps, unless it is hit
 }
 
 impl Shade {
@@ -252,9 +263,12 @@ impl Shade {
     pub fn jammed(&self) -> bool {
         self.jam.unwrap_or(0.0) > 0.0
     }
+    pub fn dozes(&self) -> bool {
+        self.doze.unwrap_or(0.0) > 0.0
+    }
     /// Whether whoever is under it can neither act nor cast.
     pub fn helpless(&self) -> bool {
-        self.exists && (self.stun > 0.0 || self.lifted() || self.jammed())
+        self.exists && (self.stun > 0.0 || self.lifted() || self.jammed() || self.dozes())
     }
     pub fn pinned(&self) -> bool {
         self.pin.unwrap_or(0.0) > 0.0
@@ -310,6 +324,8 @@ pub enum Does {
     Gourd,
     Oil,
     Shell, // an egg opens
+    Clutch, // one is laid
+    Pod, // a building comes down
     Blast, // goes off when its time is up
 }
 
@@ -348,6 +364,7 @@ pub struct Zone {
     pub wade: f64,
     pub lit: bool,
     pub body: usize, // whose own body waits over there
+    pub gun: Option<Gun>, // what comes down
 }
 
 impl Zone {
@@ -386,6 +403,7 @@ impl Zone {
             wade: 0.0,
             lit: false,
             body: 0,
+            gun: None,
         }
     }
 }

@@ -50,7 +50,7 @@ pub fn column_of(d: &Data, who: Option<&Who>, kind: usize) -> i64 {
         s = &d.kinds[m.kind];
     }
     let mut col = cols - 2;
-    if s.drones.is_some() {
+    if s.drones.is_some() || s.lays.is_some() || s.calls.is_some() {
         col = 0;
     } else if s.crew.is_some() {
         // with the guns, as those who ride in it are

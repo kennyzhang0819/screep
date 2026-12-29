@@ -104,6 +104,8 @@ pub struct Side {
     pub astray: Option<String>,
     pub pace: f64,
     pub sent: i64,
+    pub cosy: (f64, i64), // how much sooner eggs come, and the last tick somebody warmed them
+    pub upkeep: ((f64, f64), i64), // what somebody does for our structures, and the last tick he did
     pub kills: i64, // of theirs that we saw fall
     serial: i64,
     pub routed: (i64, bool), // the tick it was last looked at, and what was seen
@@ -171,6 +173,8 @@ impl Side {
             pace: INF,
             sent: 0,
             kills: 0,
+            upkeep: ((0.0, 0.0), -9),
+            cosy: (0.0, -9),
             serial: 0,
             routed: (-1, false),
             bucket: Chains::default(),
@@ -314,6 +318,16 @@ impl Side {
             seen: None,
             copied_to: -1,
             warm: 0.0,
+            holds: None,
+            risen: 0,
+            rise_t: 0,
+            rise_hp: 0.0,
+            lay_t: None,
+            laid: 0,
+            call_t: None,
+            fed_by: NONE,
+            fed_tick: -99,
+            served: 0,
             scraps: 0,
             sewn: 0,
             size: 1.0,
@@ -750,7 +764,7 @@ impl Side {
         for b in self.shades.iter_mut().filter(|b| b.exists) {
             b.slow_t -= DT;
             b.taunt_t -= DT;
-            for t in [&mut b.expose_t, &mut b.pin, &mut b.stasis, &mut b.lift, &mut b.jam, &mut b.blind, &mut b.rend_t, &mut b.spotted, &mut b.fetched].into_iter().flatten() {
+            for t in [&mut b.expose_t, &mut b.pin, &mut b.stasis, &mut b.lift, &mut b.jam, &mut b.blind, &mut b.rend_t, &mut b.spotted, &mut b.fetched, &mut b.doze].into_iter().flatten() {
                 *t -= DT;
             }
             if b.stun > 0.0 {
@@ -834,7 +848,10 @@ impl Side {
             b.sear = 0.0;
             b.sear_t = 0.0;
         }
-        let b = &self.shades[j];
+        let b = &mut self.shades[j];
+        if b.dozes() {
+            b.doze = Some(0.0);
+        }
         let frail = if b.exists && b.rend_t.unwrap_or(0.0) > 0.0 { b.rend } else { 0.0 };
         c.other.hurt_own(c.d, j, dmg, frail);
         self.shades[j].hp = c.other.all[j].hp;
@@ -847,6 +864,9 @@ impl Side {
         x.sore = self.tick;
         if dmg < INF {
             dmg *= 1.0 - self.who.dig_in.map_or(0.0, |(after, cut)| if x.firm >= after { cut } else { 0.0 });
+        }
+        if !x.unit {
+            dmg *= 1.0 - if self.upkeep.1 >= self.tick - 1 { self.upkeep.0 .0 } else { 0.0 };
         }
         if x.hp <= 0.0 {
             return;
@@ -1387,7 +1407,7 @@ impl Side {
 
     /// _all: everything that is left, supports, guns and stones too, and who sleeps or is on his way up.
     fn left<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
-        self.present().chain(self.asleep.iter().copied().chain(self.rising.iter().map(|r| r.body)).chain(self.units.iter().chain(&self.taken).flat_map(|&i| self.all[i].cargo.iter().copied())).map(|i| &self.all[i]).filter(|x| x.hp > 0.0))
+        self.present().filter(|x| x.unit).chain(self.asleep.iter().copied().chain(self.rising.iter().map(|r| r.body)).chain(self.units.iter().chain(&self.taken).flat_map(|&i| self.all[i].cargo.iter().copied())).map(|i| &self.all[i]).filter(|x| x.hp > 0.0))
     }
 
     fn present<'a>(&'a self) -> impl Iterator<Item = &'a Body> + 'a {
@@ -1432,7 +1452,7 @@ impl Side {
             })
             || self.turrets.iter().any(|&i| {
                 let k = &d.kinds[self.all[i].kind];
-                k.gun.is_some() && (!k.ground_only || there.contains(&false) || other.routed(d) && !there.is_empty())
+                k.gun.is_some_and(|g| self.r.shoots(g) > 0.0) && (!k.ground_only || there.contains(&false) || other.routed(d) && !there.is_empty())
             })
     }
 }

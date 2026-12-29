@@ -1549,7 +1549,7 @@ func check_ends() -> void:
 	c.finish()
 	expect(c.left() == 0.0, "the clock ends what would never end")
 	expect(c.sides[0].share() < c.sides[1].share() and c.result == -1, "with less health left one loses then")
-	# Everything has to go: supports, those who are only there for a while, and what they set down.
+	# Everybody has to go: supports and those who are only there for a while too. A gun that is left holds nothing.
 	for last: String in ["medic", "gazer", "borrowed", "gun"]:
 		c = a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, last if D.UNITS.has(last) else "guard"]]), 0.5)
 		var s: RefCounted = c.sides[1]
@@ -1560,6 +1560,9 @@ func check_ends() -> void:
 			s.units.clear()
 			s.turrets.append({"id": s._id(), "kind": "autogun", "pos": Vector2(30, 9.5), "hp": 200.0, "max_hp": 200.0, "cd": 0.0, "life": 14.0, "max_life": 14.0, "aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": 0, "plinth": false, "owner": -1, "power": 1.0})
 		c.step()
+		if last == "gun":
+			expect(c.over() and c.result == 1 and s.share() == 0.0, "with only a gun left it is over at once, and the bar is empty")
+			continue
 		expect(not c.over() and s.share() > 0.0, "%s left: it is not over, and the bar is not empty" % last)
 		c.finish()
 		expect(c.result == 1 and not s.stands() and s.share() == 0.0 and c.left() > 0.0, "it is once that is gone too (%s, %.2f left, %.0f s)" % [last, s.share(), c.left()])

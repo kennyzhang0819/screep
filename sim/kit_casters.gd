@@ -4,10 +4,11 @@ extends RefCounted
 ## `sim` is one side of a match (mission.gd); it is untyped because Squad preloads this file.
 
 const D := preload("res://sim/squad_defs.gd")
+const Late := preload("res://sim/kit_late.gd")
 const TICKS := [] # the pack, passives and abilities `tick` is for
 const DT := D.DT
 const TAKES := ["leash", "deadeye", "backfire", "cling", "jam", "mirage"] # those that take one body
-const PLANNED := ["leash", "sprout", "deadeye", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "storm", "fungus", "nuke", "abduct"] # those whose time and place are found here
+const PLANNED := ["leash", "sprout", "deadeye", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "storm", "fungus", "nuke", "abduct", "lull"] # those whose time and place are found here
 const HELD := 2 # ticks a cast that lasts keeps its caster busy, renewed each tick
 const NEAR := 1.5 # tiles short of the nearest enemy that young come up
 const ASIDE := 0.45 # tiles between them, by the root of their number
@@ -15,7 +16,7 @@ const FAR := 4.0 # range from which on it is worth pulling somebody out of his l
 const MINOR := 25.0 # energy that a cast is counted as at least
 const PAR := 50.0 # energy of a cast that is worth 1 if it takes an average enemy out of the fight
 ## What part of whoever it hits a spell takes out of the fight, or how much of its damage counts, since not all of it lands.
-const PART := {"storm": 0.7, "fungus": 0.25, "nuke": 0.6, "leash": 1.5, "haze": 0.5, "jam": 0.7, "corrode": 0.25, "reveal": 0.8, "abduct": 0.7, "energy": 0.6, "young": 0.4, "sham": 0.6, "warp": 0.2, "trap": 0.5}
+const PART := {"storm": 0.7, "fungus": 0.25, "nuke": 0.6, "leash": 1.5, "haze": 0.5, "jam": 0.7, "corrode": 0.25, "reveal": 0.8, "abduct": 0.7, "energy": 0.6, "young": 0.4, "sham": 0.6, "warp": 0.2, "trap": 0.5, "lull": 0.5}
 
 
 ## False refuses a cast before anything is paid for it.
@@ -69,6 +70,12 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 				y.bark = y.max_bark
 				sim._send_out(y)
 			v.copied_to = sim.tick + int(a.time * D.TICK_HZ)
+		"lull":
+			for b: Dictionary in sim.near(at, a.radius):
+				if not b.has("body"):
+					b.stun = maxf(b.stun, a.time) # what never fights a side of its own only stands there
+				elif b.body.has("rank"):
+					b.doze = maxf(b.get("doze", 0.0), a.time)
 		"reveal":
 			for b: Dictionary in sim.near(at, a.radius):
 				sim.expose(b, a.more, a.time)
@@ -164,6 +171,8 @@ static func _take(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary) 
 	sim._ids.erase(x.id)
 	b.hp = 0.0
 	var t: Dictionary = sim._add_like(x, x.kind, x.pos, x.rank, 0)
+	for i: int in x.get("risen", 0):
+		Late.step_up(sim, t, D.stats(x.kind).passive.rise)
 	_pass_on(x, t)
 	t.expires = a.time + 0.2 # it is given back before
 	sim._send_out(t)
@@ -374,6 +383,8 @@ static func _gain(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary, 
 			return at_stake * a.more * PART.reveal if b.get("expose_t", 0.0) < 1.0 else 0.0
 		"cling":
 			return at_stake * hit if x.air else 0.0
+		"lull":
+			return at_stake * PART.lull if b.stun <= 0.0 and b.get("doze", 0.0) <= 0.0 else 0.0
 		"leash":
 			return at_stake * PART.leash
 		"jam":
@@ -483,6 +494,8 @@ static func worth(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2) ->
 		"build":
 			var g: Dictionary = D.TURRETS[a.turret]
 			sum = g.get("dps", g.get("dmg", 0.0) * g.get("rate", 0.0)) * D.ALLY_POWER * sim.rank_power(u) * a.life * PART.young / mean[1] * mean[0]
+			if g.has("hold") or g.has("heal"): # what it takes, or gives back to three
+				sum = (g.hp if g.has("hold") else g.heal * a.life * 3.0) * sim.rank_power(u) * PART.sham / mean[1] * mean[0]
 		"rampart":
 			sum = a.hp * PART.sham / mean[1] * mean[0]
 		"stasis", "timewarp":

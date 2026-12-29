@@ -56,6 +56,7 @@ impl Side {
             if let Some(time) = k.egg.filter(|_| self.all[i].hp > 0.0) {
                 self.brood(i, time);
             }
+            self.tick_late(c, i, k);
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;
@@ -316,13 +317,11 @@ impl Side {
 
     /// An egg lies still until it is time.
     fn brood(&mut self, i: usize, time: f64) {
+        self.sit(i);
+        let warmth = self.warmth();
         let u = &mut self.all[i];
-        if u.order != Order::Hold {
-            u.command(Order::Hold, u.pos, NONE);
-            u.queue.clear();
-        }
         if u.warm < time {
-            u.warm += DT;
+            u.warm += DT * (1.0 + warmth);
             if u.warm >= time {
                 let mut z = Zone::new(Does::Shell, "eggshell", u.pos, 0.5, 1.4);
                 z.owner = u.id;
@@ -337,32 +336,48 @@ impl Side {
         self.units.retain(|&v| v != i);
         self.all[i].there = false;
         let pack = self.who.pack.clone();
-        let fits = |h: &&(usize, i64)| {
-            let house = &d.pool[h.0];
-            h.1 <= self.tier && !house.scout && d.kinds[house.kind].egg.is_none() && d.kinds[house.kind].crew.is_none() && d.kinds[house.kind].wakes.is_none()
+        let egg = &d.kinds[self.all[i].kind];
+        let (name, kind, n) = match self.all[i].holds {
+            Some(h) => {
+                let (name, n) = &egg.egg_of[h];
+                (name, d.kind(name).unwrap(), *n)
+            }
+            None => {
+                let fits = |h: &&(usize, i64)| {
+                    let house = &d.pool[h.0];
+                    h.1 <= self.tier && !house.scout && d.kinds[house.kind].egg.is_none() && d.kinds[house.kind].crew.is_none() && d.kinds[house.kind].wakes.is_none()
+                };
+                let pool: Vec<usize> = pack.houses.iter().filter(fits).map(|h| h.0).collect();
+                if pool.is_empty() {
+                    return;
+                }
+                let house = &d.pool[pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize]];
+                (&house.name, house.kind, egg.egg_of.iter().find(|o| o.0 == house.name).map_or(d.house(&house.name).unwrap().units, |o| o.1))
+            }
         };
-        let pool: Vec<usize> = pack.houses.iter().filter(fits).map(|h| h.0).collect();
-        if pool.is_empty() {
-            return;
-        }
-        let house = &d.pool[pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize]];
         let u = self.all[i].clone();
-        let of = d.house(&house.name).unwrap();
+        let of = d.house(name).unwrap();
         let tough = u.max_hp / even((d.kinds[u.kind].hp * (u.power * (1.0 + 0.0)) + u.tough) * (1.0 + d.grow.lush(u.grown)), self.r.EVEN);
-        let bulk = u.bulk * pack.might.get(&house.name).copied().unwrap_or(of.might) / of.might;
-        for _ in 0..of.units {
-            let j = self.add_like(d, c.land, (bulk, u.grown), house.kind, u.pos, u.rank);
+        let bulk = u.bulk * pack.might.get(name).copied().unwrap_or(of.might) / of.might;
+        if u.expires.is_none() {
+            self.whole -= u.max_hp;
+        }
+        for _ in 0..n {
+            let j = self.add_like(d, c.land, (bulk, u.grown), kind, u.pos, u.rank);
             let step = self.r.EVEN;
             let y = &mut self.all[j];
             y.max_hp = even(y.max_hp * tough, step);
             y.hp = y.max_hp;
             y.gone = true;
-            (y.plot, y.behind, y.expires, y.more, y.tough) = (u.plot, u.behind, u.expires, u.more, u.tough);
+            if u.expires.is_none() {
+                self.whole += y.max_hp;
+            }
+            (y.plot, y.behind, y.expires, y.more, y.quick, y.tough, y.sown) = (u.plot, u.behind, u.expires, u.more, u.quick, u.tough, u.sown);
         }
         if u.expires.is_none() {
-            self.began += of.units - 1;
+            self.began += n - 1;
         }
-        tell!(self, "hatch", "id" => Val::Id(u.id), "kind" => Val::Kind(u.kind), "pos" => Val::At(u.pos), "born" => Val::Kind(house.kind));
+        tell!(self, "hatch", "id" => Val::Id(u.id), "kind" => Val::Kind(u.kind), "pos" => Val::At(u.pos), "born" => Val::Kind(kind));
     }
 
     /// The nearest one in reach that suits it and that those already on their way will not finish.
@@ -563,10 +578,10 @@ impl Side {
             return now;
         }
         let mut best = now.filter(|_| gap <= p.reach);
-        let mut rank = best.map_or(-1, |j| danger(c, j, u.air));
+        let mut rank = best.map_or(-1, |j| danger(c, &self.shades[j], j, u.air));
         let mut least = INF;
         self.each_near(c.d, c.land, u.pos, p.reach + own, |j, b| {
-            let x = danger(c, j, u.air);
+            let x = danger(c, b, j, u.air);
             let far = b.pos.distance_squared_to(u.pos);
             if x > rank || x == rank && least < INF && (far < least || far == least && best.is_some_and(|b| j < b)) {
                 rank = x;
@@ -1016,14 +1031,7 @@ impl Side {
                 t.power = power;
                 let t = t.id;
                 tell!(self, "place", "id" => Val::Id(t), "kind" => Val::Kind(gun), "pos" => Val::At(at));
-                let most = self.who.pack.guns;
-                if most > 0 {
-                    // Past so many the oldest go.
-                    let guns: Vec<usize> = self.turrets.iter().copied().filter(|&t| self.all[t].owner != NONE && self.all[t].life > 0.0).collect();
-                    for &t in guns.iter().take(guns.len().saturating_sub(most as usize)) {
-                        self.all[t].life = 0.0;
-                    }
-                }
+                self.keep_structures(d);
             }
             Spell::Rampart => {
                 // Across the way they come.
@@ -1190,13 +1198,28 @@ impl Side {
         for n in 0..self.turrets.len() {
             let i = self.turrets[n];
             let t = &mut self.all[i];
-            t.life -= DT;
+            t.life -= DT / (1.0 + if self.upkeep.1 >= self.tick - 1 { self.upkeep.0 .1 } else { 0.0 });
             if t.life <= 0.0 {
                 t.hp = 0.0;
                 continue;
             }
             t.firing = false;
             let Some(gun) = c.d.kinds[t.kind].gun else { continue };
+            if gun == Gun::Repair {
+                self.simmer(i);
+                continue;
+            }
+            if gun == Gun::Barricade {
+                t.cd -= DT;
+                if t.cd <= 0.0 {
+                    t.cd = 1.0 / self.r.BARRICADE_RATE;
+                    let (id, pos) = (t.id, t.pos);
+                    for j in self.near(c, pos, self.r.BARRICADE_RANGE) {
+                        (self.shades[j].taunt, self.shades[j].taunt_t) = (id, self.r.BARRICADE_HOLD);
+                    }
+                }
+                continue;
+            }
             if t.hasty >= 0 && t.hasty < self.tick {
                 t.haste = 0.0;
             }
@@ -1243,6 +1266,10 @@ impl Side {
             } else if gun == Gun::Mortar {
                 t.cd = 1.0 / self.r.MORTAR_RATE;
                 self.shots.push(Shot { edge: Some(kind), splash: self.r.MORTAR_SPLASH, lob: true, ..loose(kind, pos, to, NONE, NONE, self.r.MORTAR_DMG * power, self.r.MORTAR_FLIGHT) });
+                tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
+            } else if gun == Gun::Rocket {
+                t.cd = 1.0 / self.r.ROCKET_RATE;
+                self.shots.push(Shot { splash: self.r.ROCKET_SPLASH, ..loose(kind, pos, to, target, NONE, self.r.ROCKET_DMG * power, maxf(0.05, pos.distance_to(to) / self.r.SHOT_SPEED)) });
                 tell!(self, "shoot", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "dir" => Val::Num(aim));
             } else if gun == Gun::Lightning {
                 t.cd = 1.0 / self.r.LIGHTNING_RATE;
@@ -1494,6 +1521,15 @@ impl Side {
                         z.owner = NONE;
                     }
                 }
+                Does::Clutch => {
+                    self.drop_egg(c, z);
+                    z.t = 0.0;
+                }
+                Does::Pod => {
+                    if z.t <= 0.0 && !self.set_down(c, z) {
+                        z.t = self.r.POD_AGAIN;
+                    }
+                }
                 Does::Murk => {
                     if self.tick % 3 == 0 || z.t >= z.time - DT * 1.5 {
                         for n in 0..self.units.len() {
@@ -1656,6 +1692,6 @@ fn blasted(z: &Zone, all: &[Zone]) -> bool {
 }
 
 /// A shot whose damage is all that matters where it lands.
-fn loose(kind: usize, pos: V2, to: V2, target: i64, by: i64, dmg: f64, flight: f64) -> Shot {
+pub fn loose(kind: usize, pos: V2, to: V2, target: i64, by: i64, dmg: f64, flight: f64) -> Shot {
     Shot { kind, edge: None, flies: Flies::Plain, lob: false, splash: 0.0, pos, from: pos, to, target, by, dmg, t: 0.0, flight, bounce: 0, hop: false, sham: false, been: vec![] }
 }

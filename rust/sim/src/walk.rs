@@ -10,7 +10,10 @@ use crate::v2::*;
 const SEATS: [f64; 4] = [0.9, 0.2, -0.5, -1.2];
 
 /// How much `b` of the other side is to be feared by one who flies or does not.
-pub fn danger(c: &Ctx, j: usize, air: bool) -> i32 {
+pub fn danger(c: &Ctx, b: &Shade, j: usize, air: bool) -> i32 {
+    if b.dozes() {
+        return 0; // nobody wakes him while somebody else is about
+    }
     let x = &c.other.all[j];
     if !x.unit || x.expires.is_some() && x.sham.is_none() {
         return 1;
@@ -393,7 +396,8 @@ impl Side {
         let looks = (self.tick + u.id) % 8 == 0;
         let mut rank = -1;
         let mut foe = None;
-        if let Some(f) = self.find(u.target).filter(|&f| self.shades[f].hp > 0.0 && !(melee && self.shades[f].lifted())) {
+        let held = self.find(u.target).filter(|&f| !self.shades[f].dozes());
+        if let Some(f) = held.filter(|&f| self.shades[f].hp > 0.0 && !(melee && self.shades[f].lifted())) {
             let b = &self.shades[f];
             let wide = d.kinds[b.kind].r;
             let gap = b.pos.distance_to(u.pos);
@@ -401,7 +405,7 @@ impl Side {
                 if !looks {
                     return Some(f);
                 }
-                rank = danger(c, f, u.air);
+                rank = danger(c, b, f, u.air);
                 foe = Some(f);
             } else if !looks && gap <= maxf(self.r.SCAN + k.r, span) + wide && gap >= least {
                 return Some(f);
@@ -428,7 +432,7 @@ impl Side {
             if far < least {
                 return;
             }
-            let x = danger(c, j, air);
+            let x = danger(c, b, j, air);
             if x > rank || x == rank && foe.is_none() && far < near_by {
                 rank = x;
                 near_by = far;

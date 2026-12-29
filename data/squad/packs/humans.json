@@ -648,7 +648,7 @@
     },
     "ambulance": {
       "name": "Ambulance",
-      "desc": "Flying healer. {dmg!} health/s to one ally.",
+      "desc": "Flying healer. {dmg!} health/s to one ally. Sets up a repair post near enemies for {ability.life} s: {turret:heal!} health/s to all allies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes.",
       "emoji": "🚑",
       "color": "16a34a",
       "shop": 260,
@@ -663,6 +663,16 @@
       "carry": 4,
       "passive": {
         "armor": 1
+      },
+      "ability": {
+        "name": "build",
+        "turret": "repair",
+        "aim": true,
+        "reach": 8.0,
+        "near": 3.5,
+        "life": 15.0,
+        "energy": 75,
+        "cd": 1.0
       },
       "weight": "heavy"
     },

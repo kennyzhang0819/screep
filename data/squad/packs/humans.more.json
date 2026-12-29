@@ -92,7 +92,7 @@
     },
     "herald": {
       "name": "Herald",
-      "desc": "Weak ranged. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
+      "desc": "Weak ranged. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed. All your structures take -{passive.upkeep.cut%} damage and last {passive.upkeep.more%} longer.",
       "emoji": "🚩",
       "color": "bd2d39",
       "shop": 160,
@@ -107,6 +107,10 @@
         "aura": {
           "radius": 6.0,
           "rate": 0.6
+        },
+        "upkeep": {
+          "cut": 0.3,
+          "more": 0.5
         }
       },
       "weight": "light"

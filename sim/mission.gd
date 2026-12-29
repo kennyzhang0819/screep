@@ -15,7 +15,7 @@ const LOOKS := 8 # ticks between two looks at whether a body can cut a corner
 const NEAR_ENOUGH := 0.36 # square of how close to a corner a body turns to the next one
 const STRETCH := 16 # steps of a line that are looked at together
 const NOBODY := {}
-const FADES := ["expose_t", "pin", "stasis", "lift", "jam", "blind", "rend_t", "spotted", "fetched"] # seconds a stand-in may carry, that run out
+const FADES := ["expose_t", "pin", "stasis", "lift", "jam", "blind", "rend_t", "spotted", "fetched", "doze"] # seconds a stand-in may carry, that run out
 const IDS := 1000000 # ids of one side, so that no two bodies of a match share one
 const FIXED := ["lift", "abduct", "dominate", "devour", "leash", "deadeye", "backfire", "cling", "jam"] # abilities that take one body and cannot take a building
 
@@ -458,7 +458,7 @@ func _held(u: Dictionary) -> bool:
 	var b := _grip(u.id)
 	if b.is_empty():
 		return false
-	if b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("jam", 0.0) > 0.0 or b.get("bound", false):
+	if b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("jam", 0.0) > 0.0 or b.get("doze", 0.0) > 0.0 or b.get("bound", false):
 		return true
 	if b.get("fear", 0.0) > 0.0 and not rooted_by_mode(u) and u.shift <= 0.0:
 		u.walking = true
@@ -469,7 +469,7 @@ func _held(u: Dictionary) -> bool:
 
 func silenced(u: Dictionary) -> bool:
 	var b := _grip(u.id)
-	return not b.is_empty() and (b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("jam", 0.0) > 0.0)
+	return not b.is_empty() and (b.stun > 0.0 or b.get("lift", 0.0) > 0.0 or b.get("jam", 0.0) > 0.0 or b.get("doze", 0.0) > 0.0)
 
 
 func shut_off(u: Dictionary) -> bool:
@@ -555,6 +555,8 @@ func _hurt_bug(b: Dictionary, dmg: float, over := 1.0) -> void:
 		dmg = b.sear
 		b.sear = 0.0
 		b.sear_t = 0.0
+	if b.get("doze", 0.0) > 0.0: # a hit wakes him
+		b.doze = 0.0
 	rival._hurt_squad(x, dmg, rival.find(_striker) if _striker != -1 else {})
 	b.hp = x.hp
 
@@ -617,7 +619,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
 	x.sore = tick
 	if dmg < INF:
 		dmg = maxf(1.0, dmg - x.armor) if x.has("armor") else dmg * (1.0 - Knacks.cut(self, x))
-	super(x, dmg, from)
+	super(x, dmg if x.has("rank") else dmg * (1.0 - kept("cut")), from)
 
 
 func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:

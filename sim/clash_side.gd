@@ -163,16 +163,23 @@ func mourn(x: Dictionary) -> void:
 	super(x)
 
 
-## In a pack with a limit on `guns` the oldest go once there are more.
 func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 	if not super(u, at, which):
 		return false
-	var most: int = int(R.PACKS[who.pack].get("guns", 0)) if who.has("pack") else 0
-	if most > 0 and turrets.size() > most:
-		var guns := turrets.filter(func(t: Dictionary) -> bool: return t.has("owner") and t.life > 0.0)
-		for i in maxi(0, guns.size() - most):
-			guns[i].life = 0.0
+	keep_structures()
 	return true
+
+
+## In a pack with a limit on `guns`, or on the other structures (`walls`), the oldest go once there are more.
+func keep_structures() -> void:
+	if not who.has("pack"):
+		return
+	for sort: Array in [["guns", true], ["walls", false]]:
+		var most: int = int(R.PACKS[who.pack].get(sort[0], 0))
+		if most > 0 and turrets.size() > most:
+			var list := turrets.filter(func(t: Dictionary) -> bool: return t.has("owner") and t.life > 0.0 and _shoots(t, true) == sort[1])
+			for i in maxi(0, list.size() - most):
+				list[i].life = 0.0
 
 
 ## `bulk` is what a unit is worth more than one of its house: it stands for several (R.muster), or is another in this pack.
@@ -224,9 +231,11 @@ func hatch_out(u: Dictionary) -> void:
 	var pool: Array = who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] <= reached and not R.HOUSES[k].get("scout", false) and not D.stats(k).get("passive", {}).has("egg") and not D.stats(k).get("passive", {}).has("crew") and not D.stats(k).get("passive", {}).has("wakes"))
 	if pool.is_empty():
 		return
-	var kind: String = pool[rng.randi_range(0, pool.size() - 1)]
+	var kind: String = D.stats(u.kind).passive.egg.of.keys()[u.holds] if u.has("holds") else pool[rng.randi_range(0, pool.size() - 1)]
 	var more: float = u.max_hp / unit_stat(u, "hp") # those who dig have more health than their kind
-	var n: int = R.HOUSES[kind].units
+	var n := int(D.stats(u.kind).passive.egg.get("of", {}).get(kind, R.HOUSES[kind].units))
+	if not u.has("expires"):
+		whole -= u.max_hp
 	for i in n:
 		_bulk = u.get("bulk", 1.0) * R.entry(who, kind).get("might", R.HOUSES[kind].might) / R.HOUSES[kind].might
 		_grown = u.get("grown", -1)
@@ -236,7 +245,9 @@ func hatch_out(u: Dictionary) -> void:
 		y.max_hp = R.even(y.max_hp * more)
 		y.hp = y.max_hp
 		y.gone = true
-		for k: String in ["plot", "behind", "expires", "boon"]:
+		if not u.has("expires"):
+			whole += y.max_hp # what is left of the army is a part of all that was ever in it
+		for k: String in ["plot", "behind", "expires", "boon", "sown"]:
 			if u.has(k):
 				y[k] = u[k].duplicate() if u[k] is Dictionary else u[k]
 	if not u.has("expires"):
@@ -468,6 +479,8 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 
 func _pick(u: Dictionary, s: Dictionary) -> Dictionary:
 	var foe: Dictionary = _ids.get(u.target, {})
+	if foe.get("doze", 0.0) > 0.0:
+		foe = {}
 	var span: float = reach(u, s) + s.r
 	var least: float = s.get("min", 0.0)
 	var looks: bool = (tick + u.id) % 8 == 0
@@ -516,6 +529,8 @@ static var _dangers := {} # [kind, moded, whether we fly] -> danger
 ## How much one of theirs is to be feared by `u`: 2 for who can hurt it, or casts what hurts, 1 for who is only there for a while, 0 for
 ## everybody else, as healers, scouts, and who cannot reach it.
 func danger(u: Dictionary, b: Dictionary) -> int:
+	if b.get("doze", 0.0) > 0.0: # nobody wakes him while somebody else is about
+		return 0
 	var x: Dictionary = b.body
 	if not x.has("rank") or x.has("expires") and not x.has("sham"): # nobody sees through a mirage
 		return 1
@@ -549,8 +564,8 @@ func behind(u: Dictionary) -> float:
 	return u.get("behind", 0.0)
 
 
-## Whether anything is left: every unit, supports and those who are only there for a while too, every gun and wall they set down,
-## and shells about to get up again.
+## Whether anybody is left: every unit, supports and those who are only there for a while too, and shells about to get up again. Structures
+## alone hold nothing.
 func stands() -> bool:
 	return not husks.is_empty() or not _all().is_empty()
 
@@ -576,8 +591,12 @@ func _low(list: Array) -> Array:
 	return list if rival.routed() else super(list)
 
 
-const HURTS := ["dmg", "turret", "sows"] # what an ability that hurts has: its damage, or whom it sets down
 static var _hurts := {} # kind -> hurts
+
+
+## Whether an ability has a damage, sends out young, or sets down a gun.
+static func _harms(a: Dictionary) -> bool:
+	return a.has("dmg") or a.has("sows") or a.has("turret") and _shoots({"kind": a.turret}, true)
 
 
 ## Whether a kind has a weapon, or casts or sends out what hurts.
@@ -585,7 +604,7 @@ static func hurts(kind: String) -> bool:
 	if not _hurts.has(kind):
 		var s := D.stats(kind)
 		var p: Dictionary = s.get("passive", {})
-		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or D.spells(s).any(func(a: Dictionary) -> bool: return HURTS.any(func(k: String) -> bool: return a.has(k))) or p.has("drones") or p.has("crew") or p.has("egg") or p.has("spawn") or p.has("sting")
+		_hurts[kind] = D.armed(s) or s.role != "heal" and D.armed(D.stats(kind, true)) or D.spells(s).any(_harms) or p.has("drones") or p.has("crew") or p.has("egg") or p.has("spawn") or p.has("sting") or p.has("lays") or p.has("calls")
 	return _hurts[kind]
 
 
@@ -594,13 +613,13 @@ func share() -> float:
 	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + x.hp, 0.0) / whole if whole > 0.0 else 0.0
 
 
-## The same of the units it came with only: what the clock goes by, or whoever sets down the most walls would win.
+## The same of the units it came with only: what the clock goes by.
 func army_share() -> float:
 	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + (x.hp if x.has("rank") and not x.has("expires") else 0.0), 0.0) / whole if whole > 0.0 else 0.0
 
 
 func _all() -> Array:
-	return _standing(units + taken + turrets + _below() + _aboard(units + taken))
+	return _standing(units + taken + _below() + _aboard(units + taken))
 
 
 ## Those of ours who sleep, or are on their way up.

@@ -1,6 +1,6 @@
 //! The game's own JSON, read as sim/squad_defs.gd and sim/rounds_defs.gd read it. A unit or commander with anything the rules
 //! here do not know is kept with the reason, and a fight with him is refused: never played without it.
-use crate::rules::{self as R, Rules, Shop};
+use crate::rules::{self as R, Rules, Shop, DT};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -155,6 +155,7 @@ pub enum Spell {
     Oil,
     Devour,
     Sew,
+    Lull,
 }
 
 /// The guns a side of rounds can set down.
@@ -164,9 +165,12 @@ pub enum Gun {
     Flame,
     Mortar,
     Lightning,
+    Rocket,
+    Repair,
+    Barricade,
 }
 
-pub const GUNS: &[(&str, Gun)] = &[("autogun", Gun::Auto), ("flame", Gun::Flame), ("mortar", Gun::Mortar), ("lightning", Gun::Lightning)];
+pub const GUNS: &[(&str, Gun)] = &[("autogun", Gun::Auto), ("flame", Gun::Flame), ("mortar", Gun::Mortar), ("lightning", Gun::Lightning), ("rocket", Gun::Rocket), ("repair", Gun::Repair), ("barricade", Gun::Barricade)];
 
 /// Who comes riding in a bus.
 #[derive(Clone, Debug)]
@@ -175,6 +179,26 @@ pub struct Crew {
     pub n: i64,
     pub kind: usize,  // set once all are read
     pub aboard: usize, // the same with its body as wide as the bus
+}
+
+/// What makes one stronger as the fight goes on: so much every so often, up to so many steps.
+#[derive(Clone, Copy, Debug)]
+pub struct Rise {
+    pub ticks: i64,
+    pub step: f64,
+    pub steps: i64,
+    pub rate: bool,
+    pub dmg: bool,
+    pub hp: bool,
+}
+
+/// A beacon: how often it calls something down, how long that falls and stands, and what it may be, how far short of an enemy.
+#[derive(Clone, Debug)]
+pub struct Calls {
+    pub every: f64,
+    pub fall: f64,
+    pub life: f64,
+    pub of: Vec<(Gun, f64)>,
 }
 
 /// An ability. Which numbers mean anything depends on the spell; the others are 0.
@@ -297,6 +321,12 @@ pub struct Kind {
     pub crew: Option<Crew>,
     pub gun: Option<Gun>, // which one it is
     pub egg: Option<f64>,  // seconds until it hatches
+    pub egg_of: Vec<(String, i64)>, // into whom and how many, for one that has not all of its pack in it
+    pub rise: Option<Rise>,
+    pub lays: Option<Brood>, // n is the most there may be
+    pub warms: Option<f64>, // how much sooner all eggs come while it lives
+    pub calls: Option<Calls>,
+    pub upkeep: Option<(f64, f64)>, // cut, more: what it does for the structures of its army
     pub scraps: Option<(f64, i64, i64)>, // radius, how many an armored one leaves, most
     pub wakes: Option<(f64, f64)>, // it sleeps until so much of the army is gone, and every further one so much later
     pub abilities: Vec<Ability>,
@@ -370,6 +400,7 @@ pub struct Pack {
     pub growers: Vec<usize>,         // houses that grow from round to round
     pub lifts: Vec<usize>,           // kinds whose aura is for those who grow
     pub guns: i64,                   // that stand at once, 0 for any number
+    pub walls: i64,                  // the same of other structures
 }
 
 impl Pack {
@@ -602,6 +633,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "fear" => (Spell::Fear, &["cd", "radius", "time"]),
         "hush" => (Spell::Hush, &["cd", "reach", "radius", "time"]),
         "devour" => (Spell::Devour, &["cd", "reach", "giant", "heal"]),
+        "lull" => (Spell::Lull, &["cd", "reach", "radius", "time"]),
         "sew" => (Spell::Sew, &["cd", "reach", "hp", "dmg", "max"]),
         "murk" => (Spell::Murk, &["cd", "reach", "radius", "cut", "time"]),
         "oil" => (Spell::Oil, &["cd", "reach", "radius", "slow", "time", "dps", "burn", "max"]),
@@ -642,7 +674,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         _ => return Err(format!("{name}.hits")),
     };
     let out = Ability {
-        hurts: ["dmg", "turret", "sows"].iter().any(|k| a.d.contains_key(*k)),
+        hurts: ["dmg", "sows"].iter().any(|k| a.d.contains_key(*k)) || gun.is_some_and(|g| !matches!(g, Gun::Repair | Gun::Barricade)),
         low,
         spell,
         auto,
@@ -786,6 +818,12 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         crew: None,
         gun: None,
         egg: None,
+        egg_of: vec![],
+        rise: None,
+        lays: None,
+        warms: None,
+        calls: None,
+        upkeep: None,
         scraps: None,
         wakes: None,
         abilities: vec![],
@@ -856,6 +894,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.corrupt = pair("corrupt", "more", "time")?;
         k.gang = pair("gang", "rate", "most")?;
         k.wakes = pair("wakes", "at", "later")?;
+        k.upkeep = pair("upkeep", "cut", "more")?;
         if let Some(mut x) = p.part("death", "death.")? {
             let kind = x.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
             if !["napalm", "puffer", "charge"].contains(&kind.as_str()) {
@@ -925,6 +964,28 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         }
         if let Some(mut x) = p.part("egg", "egg.")? {
             k.egg = Some(x.must("time")?);
+            if let Some(of) = x.get("of") {
+                k.egg_of = dict(of, "egg.of")?.iter().map(|(n, v)| Ok((n.clone(), v.as_f64().ok_or("egg.of")? as i64))).collect::<Result<_, String>>()?;
+            }
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("rise", "rise.")? {
+            let (every, step, most) = (x.must("every")?, x.must("step")?, x.must("most")?);
+            k.rise = Some(Rise { ticks: (every / DT).round() as i64, step, steps: (most / step).round() as i64, rate: x.flag("rate")?, dmg: x.flag("dmg")?, hp: x.flag("hp")? });
+            x.done(&["size"])?;
+        }
+        if let Some(mut x) = p.part("lays", "lays.")? {
+            k.lays = Some(young(x.get("kind"), x.must("most")?, x.must("every")?, x.must("life")?)?);
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("warms", "warms.")? {
+            k.warms = Some(x.must("more")?);
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("calls", "calls.")? {
+            let gun = |n: &String| GUNS.iter().find(|g| g.0 == n).map(|g| g.1).ok_or(format!("a beacon that calls a {n}"));
+            let of = dict(x.get("of").ok_or("a beacon that calls nothing")?, "calls.of")?.iter().map(|(n, v)| Ok((gun(n)?, v.as_f64().ok_or("calls.of")?))).collect::<Result<_, String>>()?;
+            k.calls = Some(Calls { every: x.must("every")?, fall: x.must("fall")?, life: x.must("life")?, of });
             x.done(&[])?;
         }
         if let Some(mut x) = p.part("scraps", "scraps.")? {
@@ -986,7 +1047,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
     }
     d.done(LOOKS)?;
     // A mirage of an egg has no name and no egg in it; nobody makes one.
-    if k.speed <= 0.0 && k.egg.is_none() && s.contains_key("name") {
+    if k.speed <= 0.0 && k.egg.is_none() && k.lays.is_none() && k.calls.is_none() && s.contains_key("name") {
         return Err("no legs".into());
     }
     Ok(k)
@@ -1001,6 +1062,7 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         s.done(&[])?;
     }
     out.guns = d.num("guns", 0.0)? as i64;
+    out.walls = d.num("walls", 0.0)? as i64;
     for (k, h) in dict(d.get("houses").ok_or("no houses")?, "houses")? {
         let at = pool.iter().position(|o| o.name == *k).ok_or_else(|| format!("no house of {k}"))?;
         let mut h = Reader::new(dict(h, k)?, "house.");
@@ -1087,7 +1149,7 @@ fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>
 }
 
 /// Every kind that is known through and through, those in their modes after them, and by name where it is or why it is not.
-fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<usize, String>>) {
+fn kinds_of(all: &HashMap<String, Dict>, rules: &Rules) -> (Vec<Kind>, HashMap<String, Result<usize, String>>) {
     let mut names: Vec<&String> = all.keys().collect();
     names.sort();
     // A kind, and what it is in its mode.
@@ -1109,7 +1171,7 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
     loop {
         let bad = names.iter().find_map(|n| {
             let (k, there) = got[n.as_str()].as_ref().ok()?;
-            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()).chain(k.crew.iter().map(|c| c.name.clone())));
+            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow, &k.lays].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()).chain(k.crew.iter().map(|c| c.name.clone())).chain(k.egg_of.iter().map(|o| o.0.clone())));
             let y = young.into_iter().find(|y| !matches!(got.get(y.as_str()), Some(Ok(_))))?;
             Some((n.as_str(), format!("its young, {y}")))
         });
@@ -1125,7 +1187,7 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
             k.plain = i;
             k.fights = k.armed() || k.role != Role::Heal && there.as_ref().is_some_and(Kind::armed) || k.drones.is_some();
             k.casts = k.abilities.iter().any(|a| a.energy > 0.0);
-            k.hurts = k.fights || k.abilities.iter().any(|a| a.hurts) || k.spawn.is_some() || k.sting.is_some() || k.crew.is_some() || k.egg.is_some();
+            k.hurts = k.fights || k.abilities.iter().any(|a| a.hurts) || k.spawn.is_some() || k.sting.is_some() || k.crew.is_some() || k.egg.is_some() || k.lays.is_some() || k.calls.is_some();
             if let Some(mut t) = there {
                 (t.plain, t.fights, t.hurts, t.casts) = (i, k.fights, k.hurts, k.casts);
                 k.mode.as_mut().unwrap().kind = i + 1;
@@ -1156,6 +1218,9 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
         let mut s = bare.clone();
         s.insert("r".into(), r.into());
         let mut k = kind_of(n, &s).unwrap();
+        if n == "barricade" {
+            k.r = rules.BARRICADE_R;
+        }
         k.speed = 0.0;
         k.plain = kinds.len();
         k.gun = GUNS.iter().find(|g| g.0 == n).map(|g| g.1);
@@ -1167,7 +1232,7 @@ fn kinds_of(all: &HashMap<String, Dict>) -> (Vec<Kind>, HashMap<String, Result<u
     for i in 0..kinds.len() {
         let place = |y: &mut Brood| y.kind = *by_name[&y.name].as_ref().unwrap();
         let k = &mut kinds[i];
-        k.spawn.iter_mut().chain(k.sow.iter_mut()).for_each(place);
+        k.spawn.iter_mut().chain(k.sow.iter_mut()).chain(k.lays.iter_mut()).for_each(place);
         k.abilities.iter_mut().filter_map(|a| a.young.as_mut()).for_each(place);
     }
     // Riders reach from the side of their bus.
@@ -1247,7 +1312,7 @@ impl Data {
             }
             all.insert(kind, s);
         }
-        let (kinds, by_name) = kinds_of(&all);
+        let (kinds, by_name) = kinds_of(&all, &rules);
         let mut houses = HashMap::new();
         let (mut pool, mut packs_of, mut unready) = (vec![], vec![], None);
         let mut shared = Pack::default();

@@ -41,7 +41,7 @@ static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -
 	elif p.has("egg"):
 		_sit(sim, u, s)
 		if sim.state == "wave" and (sim.wave > 0 or "rival" in sim) and u.get("warm", 0.0) < p.egg.time:
-			u.warm = u.get("warm", 0.0) + DT
+			u.warm = u.get("warm", 0.0) + DT * (1.0 + sim.warmth())
 			if u.warm >= p.egg.time:
 				# Opened with the zones: the unit list is being walked now.
 				sim.zones.append({"kind": "eggshell", "egg": u.id, "pos": u.pos, "radius": 0.5, "t": SHELL})

@@ -8,6 +8,7 @@ pub mod godot;
 pub mod casters;
 pub mod kits;
 pub mod land;
+pub mod late;
 pub mod plants;
 pub mod player;
 pub mod rules;
@@ -31,6 +32,7 @@ const SOURCES: &[&str] = &[
     include_str!("godot.rs"),
     include_str!("kits.rs"),
     include_str!("land.rs"),
+    include_str!("late.rs"),
     include_str!("plants.rs"),
     include_str!("player.rs"),
     include_str!("rules.rs"),

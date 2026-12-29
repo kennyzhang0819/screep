@@ -319,7 +319,7 @@
     },
     "nurse": {
       "name": "Nurse Bee",
-      "desc": "Flying healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed.",
+      "desc": "Flying healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}. While it lives, all your eggs are laid and hatch {passive.warms.more%} faster.",
       "emoji": "🐝",
       "color": "eab308",
       "shop": 200,
@@ -333,9 +333,8 @@
       "role": "heal",
       "passive": {
         "regen": 2,
-        "den": {
-          "radius": 3,
-          "speed": 0.3
+        "warms": {
+          "more": 0.5
         },
         "sting": {
           "dmg": 9,

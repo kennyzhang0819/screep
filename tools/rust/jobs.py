@@ -25,9 +25,10 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("ember_poppy", "longthorn", "ironthorn", "sun_reed"), ("ember_poppy", "glass_bud", "kite_bloom", "bulb"), ("hush_moss", "ironthorn", "ember_poppy"), ("heartwood", "glass_bud", "gourd_roller", "longthorn"), ("gourd_roller", "hush_moss", "root_smith", "twinbud"),
             ("welder", "chemist", "flamer", "war_engine"), ("mechanic", "bombardier", "tinkerer", "hacker"), ("battle_bus", "herald", "conscript", "guard"), ("chemist", "buggy", "howitzer", "chopper"),
             ("welder", "mechanic", "bombardier", "war_engine", "tinkerer"), ("battle_bus", "hacker", "warden"), ("chemist", "bombardier", "battle_bus", "spotter"), ("war_engine", "thunderer", "chemist"),
+            ("brood_hive", "nurse", "brood_egg"), ("brood_hive", "brood_hive", "wolf", "mosquito"), ("arbalest", "barricader", "drop_beacon", "herald"), ("drop_beacon", "war_engine", "welder", "medic"), ("barricader", "ambulance", "herald", "mechanic"), ("barricader", "herald", "bombardier", "warden"), ("everoak", "drowsebell", "thornblade"), ("drowsebell", "everoak", "sun_reed", "nightshade"),
             ("brood_egg", "wolf", "brood_egg"), ("brood_egg", "titan"), ("flesh_tailor", "wolf", "bear"), ("flesh_tailor", "puffer", "rhino", "pack_alpha"), ("devourer", "bear", "flesh_tailor"), ("devourer", "wolf", "bat")]
 # Units of several packs: only Night Agent can have them in one town.
-STOLEN = [("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
+STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
           ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]
 GROWERS = {k: h.get("turns") for p in PACKS.values() for k, h in p["houses"].items() if h.get("grows")}  # who grows, and into whom
 
@@ -63,7 +64,7 @@ KNOWN = []
 def town(rng, who, kinds, n, levels, i):
     kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(who, kinds)
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 16, "id": "rust-%d" % i, "run": 0, "who": who, "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
+    return {"v": 17, "id": "rust-%d" % i, "run": 0, "who": who, "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 

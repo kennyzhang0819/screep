@@ -106,7 +106,7 @@ static func enlist() -> void:
 			D.BUGS[k].air = true
 	var still := {"desc": "", "mission": true, "hp": 1.0, "dmg": 0.0, "rate": 1.0, "reach": 0.0, "speed": 0.0, "weight": "heavy", "thrall": "thrall_brute", "still": true}
 	for k: String in D.TURRETS:
-		D.BUGS[k] = still.merged({"name": k.capitalize(), "r": 0.45})
+		D.BUGS[k] = still.merged({"name": k.capitalize(), "r": D.TURRETS[k].get("r", 0.45)})
 	D.BUGS.stone = still.merged({"name": "Wall", "r": 0.32})
 	for id: String in COMMANDER_IDS:
 		for k: String in COMMANDERS[id].buildings:

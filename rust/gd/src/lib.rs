@@ -154,6 +154,10 @@ const UNIT: Table<Body> = &[
     ("scraps", |u| if u.scraps > 0 { I(u.scraps) } else { BackTo(0) }),
     ("sewn", |u| if u.sewn > 0 { I(u.sewn) } else { Not }),
     ("size", |u| if u.sewn > 0 { F(u.size) } else { Not }),
+    ("risen", |u| if u.risen > 0 { I(u.risen) } else { Not }),
+    ("holds", |u| u.holds.map_or(Not, |h| I(h as i64))),
+    ("lay_t", |u| some(u.lay_t)),
+    ("call_t", |u| some(u.call_t)),
     ("eaten", |u| once(u.eaten)),
     ("bulk", |u| if u.bulk != 1.0 { F(u.bulk) } else { Not }),
     ("murk", |u| if u.murk_until >= 0 { F(u.murk) } else { Not }),
@@ -161,7 +165,7 @@ const UNIT: Table<Body> = &[
     ("grown", |u| from_0(u.grown)),
     ("ember", |u| if u.ember >= -1 { I(u.ember) } else { Not }),
     ("fed", |u| from_0(u.fed)),
-    ("linked", |u| if u.quick.is_some() { F(u.linked) } else { Not }),
+    ("linked", |u| if u.quick.is_some() && u.risen == 0 { F(u.linked) } else { Not }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
     ("court", |u| if u.court > 0 { I(u.court) } else { BackTo(0) }),
     ("taunt_cd", |u| F(u.taunt_cd)),
@@ -194,6 +198,7 @@ const SHADE: Table<Shade> = &[
     ("spotted", |x| some(x.spotted)),
     ("fetched", |x| some(x.fetched)),
     ("fear", |x| some(x.fear)),
+    ("doze", |x| some(x.doze)),
     ("taunt_t", |x| F(x.taunt_t)),
     ("taunt", |x| if x.taunt > 0 { I(x.taunt) } else { Not }),
     ("hush", |x| if x.hush > 0 { I(x.hush) } else { Not }),
@@ -389,10 +394,10 @@ impl RustClash {
     }
 
     /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
-    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with].
+    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, and with how much health].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).
@@ -673,6 +678,13 @@ impl RustClash {
                         put("lit", z.lit.to_variant());
                     }
                     Does::Shell => put("egg", z.owner.to_variant()),
+                    Does::Clutch => {}
+                    Does::Pod => {
+                        put("time", z.time.to_variant());
+                        put("dmg", z.dmg.to_variant());
+                        put("lasts", z.lasts.to_variant());
+                        put("holds", z.gun.map_or("", |g| screep_sim::data::GUNS.iter().find(|o| o.1 == g).unwrap().0).to_variant());
+                    }
                     Does::Murk => {
                         put("time", z.time.to_variant());
                         put("cut", z.armor.to_variant());

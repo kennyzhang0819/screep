@@ -6,7 +6,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 16 # of the rules: a saved town of another version is not fought
+const VERSION := 17 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
@@ -267,7 +267,7 @@ static func column_of(who: Dictionary, kind: String) -> int:
 		s = D.stats(kind, true) # it fights only once it has set up
 	var p: Dictionary = s.get("passive", {})
 	var col := COLS - 2
-	if p.has("drones"):
+	if p.has("drones") or p.has("lays") or p.has("calls"):
 		col = 0
 	elif p.has("crew"):
 		pass # with the guns, as those who ride in it are

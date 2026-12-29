@@ -101,6 +101,9 @@ const TURRETS := {
 	"autogun": {"hp": 200.0, "dmg": 13.0, "rate": 2.5, "range": 6.0}, # dropped by a hacker
 	"briar": {"hp": 260.0, "dmg": 18.0, "rate": 1.2, "range": 6.5}, # grown by a root smith
 	"laser": {"hp": 300.0, "dmg": 30.0, "rate": 1.0, "range": 4.0, "reach": 10.0, "width": 0.4},
+	"rocket": {"hp": 300.0, "dmg": 32.0, "rate": 0.8, "range": 9.0, "splash": 1.2}, # called down by a Drop Beacon
+	"repair": {"hp": 300.0, "heal": 4.0, "range": 4.0}, # set up by an Ambulance
+	"barricade": {"hp": 900.0, "range": 2.5, "hold": 2.0, "rate": 0.4, "r": 0.8}, # by a Barricader. Whoever is in range goes for it
 	"stew": {"hp": 300.0, "heal": 6.0, "range": 3.0}, # a cook's pot
 }
 

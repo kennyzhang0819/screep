@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Those that much else hangs on: not to be changed without a look at the port.
 pub const TICK_HZ: i64 = 30;
 pub const DT: f64 = 1.0 / TICK_HZ as f64;
-pub const VERSION: f64 = 16.0;
+pub const VERSION: f64 = 17.0;
 pub const IDS: f64 = 1000000.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -169,6 +169,24 @@ numbers! {
     GUN_DMG: Num "squad_defs" "TURRETS.autogun.dmg",
     GUN_RATE: Num "squad_defs" "TURRETS.autogun.rate",
     GUN_RANGE: Num "squad_defs" "TURRETS.autogun.range",
+    ROCKET_HP: Num "squad_defs" "TURRETS.rocket.hp",
+    ROCKET_DMG: Num "squad_defs" "TURRETS.rocket.dmg",
+    ROCKET_RATE: Num "squad_defs" "TURRETS.rocket.rate",
+    ROCKET_RANGE: Num "squad_defs" "TURRETS.rocket.range",
+    ROCKET_SPLASH: Num "squad_defs" "TURRETS.rocket.splash",
+    REPAIR_HP: Num "squad_defs" "TURRETS.repair.hp",
+    REPAIR_HEAL: Num "squad_defs" "TURRETS.repair.heal",
+    REPAIR_RANGE: Num "squad_defs" "TURRETS.repair.range",
+    BARRICADE_HP: Num "squad_defs" "TURRETS.barricade.hp",
+    BARRICADE_RANGE: Num "squad_defs" "TURRETS.barricade.range",
+    BARRICADE_HOLD: Num "squad_defs" "TURRETS.barricade.hold",
+    BARRICADE_R: Num "squad_defs" "TURRETS.barricade.r",
+    BARRICADE_RATE: Num "squad_defs" "TURRETS.barricade.rate",
+    SIP: Int "kit_humans_more" "SIP",
+    LAID_BESIDE: Num "kit_late" "BESIDE",
+    LAID_GAP: Num "kit_late" "GAP",
+    POD_AGAIN: Num "kit_late" "AGAIN",
+    PART_LULL: Num "kit_casters" "PART.lull",
     BOUNCE_RANGE: Num "squad_defs" "BOUNCE.range",
     BOUNCE_KEEP: Num "squad_defs" "BOUNCE.keep",
 }
@@ -391,6 +409,9 @@ impl Rules {
             Gun::Flame => self.FLAME_RANGE,
             Gun::Mortar => self.MORTAR_RANGE,
             Gun::Lightning => self.LIGHTNING_RANGE,
+            Gun::Rocket => self.ROCKET_RANGE,
+            Gun::Repair => self.REPAIR_RANGE,
+            Gun::Barricade => self.BARRICADE_RANGE,
         }
     }
 
@@ -401,6 +422,8 @@ impl Rules {
             Gun::Flame => self.FLAME_DPS,
             Gun::Mortar => self.MORTAR_DMG * self.MORTAR_RATE,
             Gun::Lightning => self.LIGHTNING_DMG * self.LIGHTNING_RATE,
+            Gun::Rocket => self.ROCKET_DMG * self.ROCKET_RATE,
+            Gun::Repair | Gun::Barricade => 0.0,
         }
     }
 
@@ -410,6 +433,9 @@ impl Rules {
             Gun::Flame => self.FLAME_HP,
             Gun::Mortar => self.MORTAR_HP,
             Gun::Lightning => self.LIGHTNING_HP,
+            Gun::Rocket => self.ROCKET_HP,
+            Gun::Repair => self.REPAIR_HP,
+            Gun::Barricade => self.BARRICADE_HP,
         }
     }
 

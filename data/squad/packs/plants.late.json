@@ -1,0 +1,64 @@
+{
+  "units": {
+    "drowsebell": {
+      "name": "Drowsebell",
+      "desc": "Cannot attack. Puts enemies within {ability.radius} tiles to sleep for {ability.time} s: cannot move, attack or cast. Damage wakes them.",
+      "emoji": "🔔",
+      "color": "9a7bd8",
+      "shop": 180,
+      "hp": 70,
+      "bark": 60,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 8.0,
+      "speed": 2.8,
+      "r": 0.45,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "lull",
+        "aim": true,
+        "reach": 8.0,
+        "radius": 2.2,
+        "time": 5.0,
+        "energy": 75,
+        "cd": 1.0
+      }
+    },
+    "everoak": {
+      "name": "Everoak",
+      "desc": "Armored melee. Splash {cleave} tiles. +{passive.rise.step%} health and damage every {passive.rise.every} s of the fight, up to +{passive.rise.most%}.",
+      "emoji": "🌳",
+      "color": "6b8e3a",
+      "shop": 280,
+      "hp": 400,
+      "dmg": 20,
+      "rate": 0.8,
+      "range": 0.6,
+      "speed": 2.0,
+      "r": 0.8,
+      "role": "melee",
+      "cleave": 0.9,
+      "weight": "heavy",
+      "passive": {
+        "armor": 2,
+        "rise": {
+          "every": 2.0,
+          "step": 0.1,
+          "most": 1.5,
+          "hp": true,
+          "dmg": true,
+          "size": 0.04
+        }
+      }
+    }
+  },
+  "words": {
+    "abilities": {
+      "lull": {
+        "name": "Slumber Chime",
+        "text": "Enemies within {radius} tiles sleep for {time} s: cannot move, attack or cast. Damage wakes them. {reach} range."
+      }
+    }
+  }
+}

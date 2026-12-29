@@ -1,0 +1,90 @@
+{
+  "units": {
+    "barricader": {
+      "name": "Barricader",
+      "desc": "Weak ranged. Sets up a barricade right before an enemy for {ability.life} s: {turret:hp!} health, taunts enemies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes.",
+      "emoji": "🚧",
+      "color": "b7793a",
+      "shop": 180,
+      "hp": 150,
+      "dmg": 9,
+      "rate": 1.0,
+      "range": 4.5,
+      "speed": 3.0,
+      "r": 0.42,
+      "role": "ranged",
+      "weight": "light",
+      "ability": {
+        "name": "build",
+        "turret": "barricade",
+        "aim": true,
+        "reach": 6.0,
+        "near": 1.8,
+        "life": 15.0,
+        "energy": 75,
+        "cd": 1.0
+      }
+    },
+    "arbalest": {
+      "name": "Arbalest",
+      "desc": "{range} range. +{passive.rise.step%} attack speed every {passive.rise.every} s of the fight, up to +{passive.rise.most%}.",
+      "emoji": "🏹",
+      "color": "b98a4a",
+      "shop": 260,
+      "hp": 240,
+      "dmg": 80,
+      "rate": 0.3,
+      "range": 10.0,
+      "speed": 2.2,
+      "r": 0.75,
+      "role": "ranged",
+      "weight": "heavy",
+      "passive": {
+        "armor": 1,
+        "rise": {
+          "every": 2.0,
+          "step": 0.1,
+          "most": 1.5,
+          "rate": true
+        }
+      }
+    },
+    "drop_beacon": {
+      "name": "Drop Beacon",
+      "desc": "Immobile. Cannot attack. Every {passive.calls.every} s it calls down a random structure at the front for {passive.calls.life} s: rocket tower, flame gun, lightning gun, barricade or repair post.",
+      "emoji": "📡",
+      "color": "d9a441",
+      "shop": 320,
+      "hp": 380,
+      "dmg": 0,
+      "rate": 1.0,
+      "range": 0.3,
+      "speed": 0.0,
+      "r": 0.8,
+      "role": "melee",
+      "weight": "heavy",
+      "passive": {
+        "armor": 2,
+        "calls": {
+          "every": 12.0,
+          "fall": 2.5,
+          "life": 25.0,
+          "of": {
+            "rocket": 5.0,
+            "flame": 1.5,
+            "lightning": 4.0,
+            "barricade": 1.5,
+            "repair": 4.0
+          }
+        }
+      }
+    }
+  },
+  "words": {
+    "traits": {
+      "rise": "+{rise.step%} every {rise.every} s",
+      "calls": "Calls down structures",
+      "upkeep": "Structures last longer"
+    }
+  }
+}

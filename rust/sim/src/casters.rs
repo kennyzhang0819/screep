@@ -1,6 +1,6 @@
 //! The abilities of the casters, and when a unit that has a choice uses which: sim/kit_casters.gd.
 use crate::body::*;
-use crate::data::{Ability, Data, Spell};
+use crate::data::{Ability, Data, Gun, Spell};
 use crate::side::*;
 use crate::v2::*;
 
@@ -14,7 +14,7 @@ pub struct Got {
 /// Those whose time and place are found here.
 pub fn planned(s: Spell) -> bool {
     use Spell::*;
-    matches!(s, Leash | Sprout | Deadeye | Blackout | Backfire | Haze | Cling | Jam | Corrode | Mirage | Reveal | Storm | Fungus | Nuke | Abduct)
+    matches!(s, Leash | Sprout | Deadeye | Blackout | Backfire | Haze | Cling | Jam | Corrode | Mirage | Reveal | Storm | Fungus | Nuke | Abduct | Lull)
 }
 
 /// The zone that belongs to a spell.
@@ -123,6 +123,13 @@ impl Side {
                 }
                 self.all[v].copied_to = self.tick + (a.time * crate::rules::TICK_HZ as f64) as i64;
             }
+            Spell::Lull => {
+                for j in self.near(c, at, a.radius) {
+                    if c.other.all[j].unit {
+                        self.shades[j].doze = Some(maxf(self.shades[j].doze.unwrap_or(0.0), a.time));
+                    }
+                }
+            }
             Spell::Reveal => {
                 for j in self.near(c, at, a.radius) {
                     self.expose(j, a.more, a.time);
@@ -183,6 +190,11 @@ impl Side {
         let x = &other.all[j];
         let (kind, at, rank, like) = (x.kind, x.pos, x.rank, (x.bulk, x.grown));
         let t = self.add_like(c.d, c.land, like, kind, at, rank);
+        if let Some(r) = &c.d.kinds[kind].rise {
+            for _ in 0..c.other.all[j].risen {
+                self.step_up(t, r);
+            }
+        }
         pass_on(&mut c.other.all[j], &mut self.all[t]);
         let to = self.theirs(c);
         self.all[t].expires = Some(a.time + 0.2);
@@ -359,6 +371,7 @@ impl Side {
             Spell::Corrode if b.rend_t.unwrap_or(0.0) < 1.0 => at_stake * r.PART_CORRODE,
             Spell::Reveal if b.expose_t.unwrap_or(0.0) < 1.0 => at_stake * a.more * r.PART_REVEAL,
             Spell::Cling if x.air => at_stake * hit,
+            Spell::Lull if b.stun <= 0.0 && !b.dozes() => at_stake * r.PART_LULL,
             Spell::Leash => at_stake * r.PART_LEASH,
             Spell::Jam if b.stun <= 0.0 && !b.lifted() => at_stake * r.PART_JAM,
             Spell::Abduct => {
@@ -491,6 +504,8 @@ impl Side {
         let near = self.near(c, at, if a.spell == Spell::Yamato { 0.1 } else { a.radius });
         let near = near.into_iter().filter(|&j| c.other.all[j].unit);
         let sum = match a.spell {
+            Spell::Build if a.gun == Some(Gun::Barricade) => self.r.BARRICADE_HP * power * self.r.PART_SHAM / mean.1 * mean.0,
+            Spell::Build if a.gun == Some(Gun::Repair) => self.r.REPAIR_HEAL * a.life * 3.0 * power * self.r.PART_SHAM / mean.1 * mean.0,
             Spell::Build => self.r.shoots(a.gun.unwrap()) * self.r.ALLY_POWER * power * a.life * self.r.PART_YOUNG / mean.1 * mean.0,
             Spell::Rampart => a.hp * self.r.PART_SHAM / mean.1 * mean.0,
             Spell::Stasis | Spell::Timewarp => {
