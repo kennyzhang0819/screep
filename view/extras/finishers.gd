@@ -1,19 +1,17 @@
 extends RefCounted
 ## Who is lifted by an aura for the whole army (`aura` with `army`), and by whom: a colour for each sort, worn as a chevron by
-## everybody it lifts and as a crest and a slow pulse by who gives it. View only; view/kits.gd calls the hooks.
+## everybody it lifts and as a crest by who gives it. View only; view/kits.gd calls the hooks.
 
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
 const D := preload("res://sim/squad_defs.gd")
 const TILE := 48.0
 const T := Pix.T
-const PULSE := 2.4 # seconds from one pulse to the next
 const COLOURS := {"air": Color("76c4ff"), "light": Color("ffd45e"), "plants": Color("f58bb4"), "melee": Color("ff9d5c"), "guns": Color("ff5f38")}
 const OTHER := Color("fff0c8")
 const INK := Color(0.16, 0.12, 0.14)
 
 var v: Node2D
-var _time := 0.0
 var _givers := {} # id -> whom it lifts, as they were in the last frame
 var _who := {} # id -> itself
 
@@ -22,8 +20,7 @@ func clear() -> void:
 	_givers.clear()
 
 
-func tick(dt: float) -> void:
-	_time += dt
+func tick(_dt: float) -> void:
 	_givers.clear()
 	_who.clear()
 	for u: Dictionary in v.sim.units:
@@ -62,15 +59,8 @@ func draw_zone(_ci: CanvasItem, _z: Dictionary) -> bool:
 	return false
 
 
-func draw_floor(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
-		if not _givers.has(u.id):
-			continue
-		var col: Color = COLOURS.get(_givers[u.id], OTHER)
-		var c: Vector2 = v.stands(u) + Vector2(0, v._unit_dims(u).y * 0.5 - 3 * T)
-		var k := fmod(_time, PULSE) / PULSE
-		Pix.ring(ci, c, v._unit_dims(u).x * 0.55, Color(col, 0.8), 2, 0.45)
-		Pix.ring(ci, c, lerpf(v._unit_dims(u).x * 0.55, TILE * 3.0, k), Color(col, 0.5 * (1.0 - k)), 2, 0.45)
+func draw_floor(_ci: CanvasItem) -> void:
+	pass
 
 
 func draw_over(_ci: CanvasItem) -> void:
