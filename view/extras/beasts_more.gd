@@ -89,9 +89,10 @@ func event(e: Dictionary) -> bool:
 		"join":
 			return v.sim.zones.any(func(z: Dictionary) -> bool: return z.kind == "eggshell" and z.t > SHELL - 0.1 and z.pos.distance_to(e.pos) < 1.2)
 		"hatch":
-			if e.kind != "brood_egg":
+			if not D.stats(e.kind).get("passive", {}).has("egg"):
 				return false
-			v._texts.append({"pos": at, "text": v._name(e.born), "col": BRANDS[0], "t": 0.0})
+			if e.kind == "brood_egg": # those of a hut are too many to be named
+				v._texts.append({"pos": at, "text": v._name(e.born), "col": BRANDS[0], "t": 0.0})
 			v.fx.ring(at, BRANDS[0], 6.0, TILE * 1.2, 0.35, 3.0)
 			if Rich.on:
 				v.atk._fxs("pop", at, 0.3, {"name": "gold"})

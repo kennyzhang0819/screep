@@ -19,8 +19,8 @@
         "name": "lull",
         "aim": true,
         "reach": 8.0,
-        "radius": 2.2,
-        "time": 5.0,
+        "radius": 2.5,
+        "time": 8.0,
         "energy": 75,
         "cd": 1.0
       }
@@ -35,7 +35,7 @@
       "dmg": 20,
       "rate": 0.8,
       "range": 0.6,
-      "speed": 2.0,
+      "speed": 2.3,
       "r": 0.8,
       "role": "melee",
       "cleave": 0.9,
@@ -48,7 +48,7 @@
           "most": 1.5,
           "hp": true,
           "dmg": true,
-          "size": 0.04
+          "looks": 4
         }
       }
     }

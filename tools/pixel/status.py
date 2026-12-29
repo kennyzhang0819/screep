@@ -60,6 +60,12 @@ ICONS = {
     "steady": "....GG.... ..GGGGGG.. .GGEGGEGG. .GGGEEGGG. ...GEEG... ....nn.... ....nn.... ..nnnnnn.. .nn.nn.nn. nn..nn..nn",
     "fortified": "ss..ss..ss ss..ss..ss ssssssssss nsssnsssns nnnnnnnnnn ssnsssnsss ssnsssnsss nnnnnnnnnn nsssnsssns nnnnnnnnnn",
     "growing": ".GG....GG. GGGG..GGGG GGGGGGGGGG .GGGEEGGG. ...GEE.... ....EE.... ....EE.... ..nnEEnn.. .nnnnnnnn. ..NNNNNN..",
+    "winding": "....yyy... ....yyyy.. ......yyy. .gggg..yyy ggwwgg.yyy gwkkwg.... gwkkwg.oo. ggwwgg.ooo .gggg.oooo ......oooo",
+    "surging": "....GG.... ...GGGG... ..GGGGGG.. .GGGwwGGG. ....ww.... ....GG.... ...GGGG... ..GGGGGG.. .GGGwwGGG. ....ww....",
+    "laying": "...ooo.... ..oysoo... ..ooooo..o .ooooooo.. .osooooo.o .ooooRoo.. ..ooooo... s..sss..s. nsnsnsnsns .nnnnnnnn.",
+    "calling": "..g....g.. ..g....g.. ..gggggg.. ..gyrryg.. ..gggggg.. ...gggg... .......... rr..rr..rr ..rr..rr.. ....rr....",
+    "warm": "....y..... ...yy..y.. ...yoy.yy. ..yooyyoy. ..yorooooy .yorrrrooy .yorrrrroy ..yorrroy. ...yoooy.. ....yyy...",
+    "asleep": "......pppp ........p. .......p.. ......pppp ppp....... ..p..ppp.. .p.....p.. ppp...p... .....ppp.. ..........",
     "scraps": ".......ww. ......wwww ..rrr.wwg. .rrrrrwg.. rroorrr... rrooorrr.. rrrrrrrR.. .rrrrrRR.. ..rrRRR... ...RRR....",
     "other": "....yy.... ....yy.... ...yyyy... yyyywwyyyy .yyywwyyy. ..yyyyyy.. ..yyyyyy.. .yyy..yyy. .yy....yy. ..........",
 }

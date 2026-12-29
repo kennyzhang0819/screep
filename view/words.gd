@@ -76,13 +76,13 @@ const ROLE := {
 	"build": "Drops auto-guns.", "jam": "Shuts down an armored enemy.", "corrode": "Removes armor.", "rampart": "Grows walls.", "mirage": "Makes mirages of an ally.", "stasis": "Freezes groups with traps.", "reveal": "Exposes enemies.",
 	"yamato": "Destroys a single strong enemy.", "cloak": "Turns invisible.", "timewarp": "Slows groups.", "nova": "Stuns enemies around it.", "quake": "Stuns enemies around it.", "changeling": "Sends out a spy.",
 	"nova_ball": "Explodes in groups.", "lift": "Lifts an enemy.", "align": "Focuses on armored enemies.", "barrage": "Fires rockets at groups.", "hop": "Leaps back when hurt.", "shade": "Teleports.",
-	"hush": "Keeps enemies on the ground from attacking.",
+	"hush": "Keeps enemies on the ground from attacking.", "lull": "Puts groups to sleep.",
 	"stim": "Speeds up its attacks.", "mend": "Heals groups of allies.",
 }
 ## What players read for a unit's `weight`.
 const WEIGHTS := {"light": "light", "heavy": "armored"}
 ## What each gun is called; any other is a turret by its kind.
-const GUNS := {"flame": "Flame Gun", "lightning": "Lightning Gun", "mortar": "Mortar", "autogun": "Auto-gun", "stew": "Soup Pot"}
+const GUNS := {"flame": "Flame Gun", "lightning": "Lightning Gun", "mortar": "Mortar", "autogun": "Auto-gun", "stew": "Soup Pot", "rocket": "Rocket Tower", "repair": "Repair Post", "barricade": "Barricade"}
 const TURRET := {
 	"glue": "{turret:dmg!} damage. Slows by {turret:slow%} for {turret:slow_time} s.",
 	"flame": "{turret:dps!} damage/s in a {turret:range}-tile cone.",
@@ -91,6 +91,9 @@ const TURRET := {
 	"autogun": "{turret:dmg!} damage, {turret:rate} attacks/s, {turret:range} range.",
 	"briar": "{turret:dmg!} damage, {turret:rate} attacks/s, {turret:range} range.",
 	"laser": "{turret:dmg!} damage in a {turret:reach}-tile line every {turret:rate/} s.",
+	"rocket": "{turret:dmg!} damage within {turret:splash} tiles, {turret:rate} attacks/s, {turret:range} range.",
+	"repair": "{turret:heal!} health/s to allies within {turret:range} tiles.",
+	"barricade": "{turret:hp!} health. Taunts enemies within {turret:range} tiles.",
 	"stew": "{turret:heal} health/s to allies within {turret:range} tiles.",
 }
 ## A path's new trait on its card, filled from the unit's passives.

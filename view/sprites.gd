@@ -190,7 +190,7 @@ static func screen_scale(ci: CanvasItem, base := Transform2D.IDENTITY) -> float:
 ## to walk; everyone else stands upright and only mirrors to face left or right.
 const GLYPH := {
 	"brute": "🧟‍♂️", "basic": "🧟", "fast": "🪳", "tank": "🪲", "spitter": "🦂", "boss": "🕷️",
-	"glue": "🍯", "flame": "🔥", "mortar": "💣", "lightning": "⚡", "laser": "🔦", "autogun": "🔫", "briar": "🌵", "stew": "🍲", "stone": "🪨",
+	"glue": "🍯", "flame": "🔥", "mortar": "💣", "lightning": "⚡", "laser": "🔦", "autogun": "🔫", "briar": "🌵", "stew": "🍲", "rocket": "🚀", "repair": "💧", "barricade": "🚧", "stone": "🪨",
 	"hive": "🏰",
 }
 ## Which way each top-down creature's head points as drawn in the set.

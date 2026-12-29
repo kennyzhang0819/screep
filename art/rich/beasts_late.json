@@ -1,0 +1,1 @@
+{"brood_hive":{"n":36,"cell":56,"anims":{"idle":[0,8]},"tip":[0.0,-9.5],"up":8,"sac_tip":[0.0,-16.5],"door_tip":[0.0,11.5],"k":1.0},"hive_egg":{"n":14,"cell":20,"anims":{"idle":[0,2],"wind":[2,8]},"tip":[-0.5,-0.5],"k":1.0},"icon_lays":{"n":16,"cell":16,"anims":{"idle":[0,1]},"tip":[-7.5,-7.5]}}

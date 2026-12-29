@@ -14,12 +14,12 @@ const ROW := 22.0 # one more row of chips
 const TEXT_X := 98.0
 const SAID := 18 # the size of the words about a unit in its seat
 const SQUARE := 42.0 # what the numbers are under, as in StarCraft II: attack, defense, ability
-const TRAIT_ICONS := {"aura": "icon_rally", "consume": "icon_stim"} # what the square for a trait shows
+const TRAIT_ICONS := {"rise": "icon_rise", "lays": "icon_lays", "calls": "icon_calls", "aura": "icon_rally", "consume": "icon_stim"} # what the square for a trait shows
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
 	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Grown": "grown", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
-	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing",
+	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing", "Winding Up": "winding", "Surging": "surging", "Laying": "laying", "Calling": "calling", "Warm": "warm", "Asleep": "asleep",
 	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
 const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
 const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
@@ -114,6 +114,9 @@ func turret(t: Dictionary) -> void:
 		var cook: Dictionary = sim.find(t.get("owner", -1))
 		_draw(t, turret_name(t), "Heals %s/s" % Words.num(s.heal * t.get("power", 1.0)), [["Hits", "Allies"], ["Range", Words.num(s.range)]],
 			["Structure", "Healer"] + (["Built by " + v._name(cook.kind)] if cook.has("rank") else []), fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
+		return
+	if s.has("hold"):
+		_draw(t, turret_name(t), "No attack", [["Hits", "Nothing"], ["Taunts", "%s tiles" % Words.num(s.range)]], ["Structure", "Wall"], fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
 		return
 	var power: float = sim.turret_power(t)
 	var stats: Array = [["Hits", D.reach_name(true, s.get("hits", "") != "ground")]]
@@ -408,7 +411,8 @@ func squares_of(u: Dictionary) -> Array:
 	if able and range(10).any(func(n: int) -> bool: return str(n) in words):
 		var icon: String = "icon_" + full.get("ability", full.get("mode", {})).get("name", "")
 		if Sprites.pixel(icon) == null:
-			icon = TRAIT_ICONS.aura if full.get("passive", {}).has("aura") else "icon_nova"
+			var marks: Array = TRAIT_ICONS.keys().filter(func(t: String) -> bool: return full.get("passive", {}).has(t))
+			icon = TRAIT_ICONS[marks[0]] if not marks.is_empty() else "icon_nova"
 		out.append({"icon": icon, "name": "Ability", "tip": words + ("\nCosts %d energy, regenerates %s/s" % [roundi(_cost(u)), Words.num(_gain(u))] if _cost(u) > 0.0 else "")})
 	return out
 
@@ -504,6 +508,8 @@ func on_bug(b: Dictionary, sim: Squad = v.sim) -> Array:
 				var net: float = u.get("drain", 0.0) - _gain(u)
 				left = minf(u.hold_t, u.energy / net) if net > 0.0 else float(u.hold_t)
 		out.append(_fx("Lifted", "Cannot move or attack. Immune to melee.", -1, left))
+	if b.get("doze", 0.0) > 0.0:
+		out.append(_fx("Asleep", "Cannot move, attack or cast. Damage wakes it.", -1, b.doze))
 	if b.get("jam", 0.0) > 0.0:
 		out.append(_fx("Shut down", "Cannot move, attack or cast.", -1, b.jam))
 	if b.get("blind", 0.0) > 0.0 and not s.get("air", false):

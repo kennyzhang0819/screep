@@ -192,7 +192,7 @@ static func _call(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 	var what: String = of[sim.rng.randi_range(0, of.size() - 1)]
 	var at: Vector2 = sim.room_point(u.room, foe.pos.move_toward(u.pos, p.of[what]))
 	sim.zones.append({"kind": "pod", "holds": what, "owner": u.id, "pos": at, "radius": 0.7, "dmg": sim.rank_power(u), "t": float(p.fall), "time": float(p.fall), "lasts": float(p.life)})
-	sim.events.append({"type": "call", "id": u.id, "kind": u.kind, "pos": at, "from": u.pos, "holds": what})
+	sim.events.append({"type": "beacon", "id": u.id, "kind": u.kind, "pos": at, "from": u.pos, "holds": what})
 
 
 ## It stands as one that a builder has set up, and counts with those. False if there is no room.

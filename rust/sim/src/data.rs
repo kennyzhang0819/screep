@@ -972,7 +972,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         if let Some(mut x) = p.part("rise", "rise.")? {
             let (every, step, most) = (x.must("every")?, x.must("step")?, x.must("most")?);
             k.rise = Some(Rise { ticks: (every / DT).round() as i64, step, steps: (most / step).round() as i64, rate: x.flag("rate")?, dmg: x.flag("dmg")?, hp: x.flag("hp")? });
-            x.done(&["size"])?;
+            x.done(&["looks"])?;
         }
         if let Some(mut x) = p.part("lays", "lays.")? {
             k.lays = Some(young(x.get("kind"), x.must("most")?, x.must("every")?, x.must("life")?)?);

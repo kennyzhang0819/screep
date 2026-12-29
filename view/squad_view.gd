@@ -25,6 +25,7 @@ const Rich := preload("res://view/rich.gd")
 const Card := preload("res://view/card.gd")
 const RichFloor := preload("res://view/rich_floor.gd")
 const Grows := preload("res://view/extras/grows.gd")
+const LateLook := preload("res://view/extras/late.gd")
 const Settings := preload("res://view/settings.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 
@@ -303,6 +304,8 @@ func _size(u: Dictionary) -> float:
 
 
 func _unit_dims(u: Dictionary) -> Vector2:
+	if u.get("risen", 0) > 0 and Rich.has(u.kind): # one that gets bigger has a set of pictures for every size
+		return Rich.dims(LateLook.art(u))
 	var got: Variant = _spans.get(u.kind)
 	if got != null:
 		return got
@@ -1977,7 +1980,7 @@ func _draw_bars(air: bool) -> void:
 		if (kits.high(u) > 0.0) != air or not _on_screen(u):
 			continue
 		var d := _unit_dims(u)
-		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (_size(u) - 0.5) + 2 * _bar + Rich.head(u.get("look", u.kind), _turned(u) > 0.5))
+		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (_size(u) - 0.5) + 2 * _bar + Rich.head(u.get("look", LateLook.art(u)), _turned(u) > 0.5))
 		var k: float = u.hp / u.max_hp
 		if _barred(u):
 			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
@@ -2219,7 +2222,7 @@ func _draw_turret(t: Dictionary, base: Transform2D) -> void:
 	c.y -= up
 	if Rich.has(t.kind):
 		var k := anim.clip(t.kind, t.id, {"face": t.aim, "busy": true, "time": _time})
-		Rich.draw(self, t.kind, k[0], k[1], c - Vector2(0, 2 * T), Rich.left(t.aim), base, kits.gun_tint(t))
+		Rich.draw(self, t.kind, k[0], k[1], c - Vector2(0, 2 * T), sim.get("ahead").x < 0.0 if t.kind == "barricade" and "ahead" in sim else Rich.left(t.aim), base, kits.gun_tint(t))
 		return
 	Sprites.draw(self, t.kind, 0, c, TILE * 0.78, t.aim, base)
 
@@ -2322,7 +2325,7 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		draw_set_transform_matrix(base)
 	var busy: bool = u.firing or (s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0)
 	if Rich.has(u.kind):
-		var art: String = u.get("look", u.kind) # another set of sprites it wears for now
+		var art: String = u.get("look", LateLook.art(u)) # another set of sprites it wears for now
 		var k := anim.clip(art, u.id, {"face": u.face, "ready": ready, "walking": u.walking, "busy": busy, "loop": u.firing and s.role in ["cone", "heal", "beam"] or u.get("holding", -1) >= 0,
 			"sieged": u.moded or charge >= 0.0, "turn": _turned(u) if u.shift > 0.0 else -1.0, "load": _reloaded(u, s), "flying": u.air, "time": _time, "speed": s.speed, "call": _calling(u, s),
 			"rush": s.get("passive", {}).get("charge", {}).get("speed", 0.0) if u.dash > 0.0 else 0.0})

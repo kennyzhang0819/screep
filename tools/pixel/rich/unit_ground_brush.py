@@ -122,7 +122,8 @@ def add(kind, k, n, anims, tip, **more):
     figs = {name: [s.fig() for s in frames] for name, frames in anims.items()}
     xs = [v for frames in figs.values() for f in frames for q in f.px for v in q]
     cell = n + 2 * (2 + max(0, -min(xs), max(xs) - n + 1))
-    was = sizes.SIZE.pop(kind)
+    was = sizes.SIZE.pop(kind, None)
     PACK.add(kind, n, cell, figs, tip, **more)
-    sizes.SIZE[kind] = was
+    if was is not None:
+        sizes.SIZE[kind] = was
     PACK.kinds[kind]["info"]["k"] = k

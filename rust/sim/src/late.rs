@@ -146,7 +146,7 @@ impl Side {
         let mut z = Zone::new(Does::Pod, "pod", at, 0.7, p.fall);
         (z.owner, z.gun, z.dmg, z.lasts) = (id, Some(gun), power, p.life);
         self.add_zone(z);
-        tell!(self, "call", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "from" => Val::At(pos), "holds" => Val::Kind(c.d.gun(gun)));
+        tell!(self, "beacon", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "from" => Val::At(pos), "holds" => Val::Kind(c.d.gun(gun)));
     }
 
     /// It stands as one that a builder has set up. False if there is no room.
