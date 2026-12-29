@@ -404,7 +404,7 @@ static func view(t: SceneTree) -> void:
 			t.expect(not "{" in Words.about(k), "%s has all its numbers: %s" % [k, Words.about(k)])
 			t.expect(("Grows" in names) == R.GROWERS.has(k) and ("each round you keep it" in v.says(k)) == (R.GROWERS.has(k) or k == "bigbloom"), "%s says whether it grows" % k)
 			var wide := 0.0
-			for tag: String in v.unit_tags(got[1]) + ["Level 3", "Merged 2/3"]:
+			for tag: String in v.unit_tags(got[1]) + ["Lv. 2", "2/3 to Lv. 3"]:
 				wide += Ui.text_w(tag, Ui.TINY) + 16.0
 			t.expect(wide <= v.card.seat.size.x - v.card.TEXT_X - 14.0 - v.card.aside, "%s has room for its tags" % k))
 	t.expect("grow" in v.says("elder_bloom") and "grow" in v.R.COMMANDERS.copyvine.says.elder_bloom, "an Elder Bloom tells whom it lifts in this pack")
