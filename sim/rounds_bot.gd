@@ -68,7 +68,7 @@ func _buy(run: Rounds) -> void:
 			if not _full(run, run.slot(i).kind) and w > most:
 				most = w
 				best = i
-		if most < 2.5 and run.free_plots().size() < R.COLS * R.ROWS / 2 and _feed(run, keep): # better eaten than on one of the last plots
+		if most < 3.0 and run.free_plots().size() < R.COLS * R.ROWS / 2 and _feed(run, keep): # better eaten than on one of the last plots
 			continue
 		if best >= 0 and most > 1.5:
 			_place(run, best)
@@ -76,7 +76,9 @@ func _buy(run: Rounds) -> void:
 			if not run.reroll():
 				return
 		elif not _feed(run, keep):
-			return
+			if best < 0 or most <= 0.5: # else it is copper that would be gone with the round
+				return
+			_place(run, best)
 
 
 ## Freezes what a new level has offered, if it wants that and had no copper left for it.
