@@ -354,7 +354,7 @@ Since version 20 every hero has a pack of his own again, drawn up round his rule
 
 - **Brood Matron: many small ones, twice.** 12 of 25 are light. Wolves, wasps and Puffers die for the scent and come again, with Howlers, Plague Grub and Flesh Tailor behind them; or Quillbacks and Glaive Bats behind Bears. The Brood Nest, back for her alone, ends it, or a Mammoth over all who bite. Guests: Nightshade, and the Brood Nest, which is in no pack. Only hers: Howler, Glaive Bat, Plague Grub, Gobbler, Brood Nest, Brood Moth.
 - **Old Mole: giants behind the enemy.** Bears, Burrowers, Rhinos and Pack Alphas gain most from his back column, Drowsebells put the enemy to sleep first, and a Brood Hive or an egg back there hatches among his long guns. The Titan and the Blight Lord end it. In front stand Ironthorns, who draw the enemy's eyes. Guests: Ironthorn, Drowsebell, Warden, Blight Lord. No long guns of his own: he goes and gets theirs.
-- **The Stoker: armor that gets up.** 22 of 26 are armored, from tier 1 on, where Beasts have few: Bramble Strider, Ironthorn, Sapper, Burstpod, Everoak. A wall that dies twice before Sappers and Burstpods, or Beasts up close for the scent. Mammoth, Titan and Dragon end it. Guests: the five and the Warden, the most of all, as he came last without them.
+- **The Stoker: armor that gets up.** 21 of 26 are armored, from tier 1 on, where Beasts have few: Bramble Strider, Ironthorn, Burstpod, Everoak. A wall that dies twice before Burstpods and Flesh Tailors, or Beasts up close for the scent. Mammoth, Titan and Dragon end it. Guests: the four and the Warden.
 
 ### Plants: Grows
 

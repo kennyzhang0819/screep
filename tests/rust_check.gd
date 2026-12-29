@@ -29,7 +29,7 @@ const INNER := {
 	"zone": {"edge": "", "spell": "the stats of a mode"},
 }
 ## Not said is as good as this, and so the view asks for it.
-const UNSAID := {"holding": -1, "rides": -1, "firm": 0.0}
+const UNSAID := {"holding": -1, "rides": -1, "firm": 0.0, "links": []}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
 const INNER_SIDE := ["_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_unseen", "_shut", "_grips", "_hiding", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
@@ -155,19 +155,20 @@ func check_word() -> void:
 
 
 ## A town of these, or of somebody else of his shop for whom its commander cannot have. Everybody has gained something for good, or nothing.
-func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
+func town(kinds: Array, who := "night_agent", level := 1, pack := "") -> Dictionary:
 	var houses: Array = []
-	var plots := range(R.plots(R.COMMANDERS[who]))
-	var pool: Array = R.COMMANDERS[who].pool.keys()
+	var his := R.who(who, pack)
+	var plots := range(R.plots(his))
+	var pool: Array = his.pool.keys()
 	for k: String in kinds:
-		if not R.may_have(R.COMMANDERS[who], k): # not in his shop: somebody else
+		if not R.may_have(his, k): # not in his shop: somebody else
 			k = pool[rng.randi() % pool.size()]
 		if plots.is_empty():
 			break
 		var gained: Array = range(2).map(func(_i: int) -> int: return mini(R.most_gain(k), [0, 0, 10, 50, 100, 260][rng.randi() % 6]))
 		var grown: int = gained[0]
 		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": R.makes(k, grown), "level": level, "grown": grown, "honed": gained[1]})
-	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
+	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "pack": his.pack, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
 
 
 ## Whoever has one of the casters' abilities, wherever they were moved to.
@@ -191,7 +192,7 @@ func check_strangers() -> void:
 		var c := Native.clash(town(R.COMMANDERS[who].pool.keys().slice(0, 3), who), town(["wolf"]), 1)
 		expect(Native.why_so(c) == "", "%s: %s" % [who, Native.why_so(c)])
 		for pack: String in R.PACKS:
-			var some := town([], who).merged({"pack": pack})
+			var some := town([], who).merged({"pack": pack}, true)
 			for k: String in R.who(who, pack).pool.keys().slice(-6):
 				some.houses.append({"plot": some.houses.size(), "kind": k, "makes": k, "level": 1})
 			c = Native.clash(some, town(["wolf", "guard"]), 1)
@@ -260,14 +261,14 @@ func check_fights(n: int) -> void:
 			a = town(casters() + [Home.who("blackout"), "bear", "guard", "rhino"], ALL[f % ALL.size()])
 			b = town([Home.who("leash"), Home.who("mirage"), Home.who("backfire"), "bat", "ironbark", "mammoth", "cruiser", "archer"], ALL[rng.randi() % ALL.size()], 1 + f % 2)
 		if f % 6 == 4: # plants that raise the dead, take lives, mark and hush
-			a = town(PLANTS, "copyvine")
+			a = town(PLANTS, "marshal", 1, "plants") # all of a pack is only for who has another by himself
 			for h: Dictionary in a.houses:
 				h.grown = R.FULL if R.GROWERS.has(h.kind) else 0
 				h.makes = R.makes(h.kind, h.grown)
-			b = town(["mammoth", "rhino", "bear", "devourer", "titan", "toad", "bear", "rhino"], "mole", 2)
+			b = town(["mammoth", "rhino", "bear", "devourer", "titan", "toad", "bear", "rhino"], "marshal", 2, "beasts")
 		if f % 6 == 2:
-			a = town(HUMANS, "marshal")
-			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "iron_sergeant", 2)
+			a = town(HUMANS, "copyvine", 1, "humans")
+			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "stoker", 2, "humans")
 		if f % 6 in [1, 5]:
 			b.houses.map(func(h: Dictionary) -> void: h["parts"] = h.level) # a charge on every level 2
 		if f >= n: # one more for what nobody has done yet

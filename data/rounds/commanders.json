@@ -95,7 +95,7 @@
 		"husks": {"time": 2, "hp": 1.0, "weight": "heavy"},
 		"shop": [
 			"wolf", "snapper", "gazer", "brood_egg", "quillback", "bramble",
-			"bear", "croc", "ironthorn", "sapper", "burstpod", "nurse",
+			"bear", "croc", "ironthorn", "burstpod", "nurse", "puffer",
 			"rhino", "whip_worm", "mosquito", "everoak", "flesh_tailor",
 			"devourer", "blightwing", "pack_alpha", "eagle", "warden",
 			"mammoth", "titan", "dragon", "sporecap"]}
