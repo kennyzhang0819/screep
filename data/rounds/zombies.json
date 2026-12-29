@@ -23,28 +23,28 @@
 			{"name": "Bloaters", "front": ["", "zombie_bloater 4", "zombie_bloater 4", ""], "middle": ["", "zombie 4", "zombie 4", ""]}
 		],
 		[
-			{"name": "Slingers behind Brutes", "front": ["", "zombie_brute 2", "zombie_brute 1", ""], "middle": ["zombie_slinger 3", "zombie_slinger 8", "zombie_slinger 8", "zombie_slinger 3"]},
+			{"name": "Slingers behind Brutes", "front": ["", "zombie_brute 2", "zombie_brute 2", ""], "middle": ["zombie_slinger 3", "zombie_slinger 8", "zombie_slinger 8", "zombie_slinger 3"]},
 			{"name": "Bloaters before Slingers", "front": ["zombie_bloater 5", "zombie_bloater 5", "zombie_bloater 5", ""], "middle": ["", "zombie_slinger 7", "zombie_slinger 7", ""]}
 		],
 		[
-			{"name": "Ghouls and Zombies", "front": ["zombie_ghoul 6", "zombie 8", "zombie 8", "zombie_ghoul 6"], "middle": ["", "zombie_ghoul 5", "zombie_ghoul 5", ""]},
-			{"name": "Ghouls", "front": ["zombie_ghoul 6", "zombie_ghoul 6", "zombie_ghoul 6", "zombie_ghoul 6"]}
+			{"name": "Ghouls and Zombies", "front": ["zombie_ghoul 7", "zombie 8", "zombie 8", "zombie_ghoul 7"], "middle": ["", "zombie_ghoul 6", "zombie_ghoul 6", ""]},
+			{"name": "Ghouls", "front": ["zombie_ghoul 7", "zombie_ghoul 6", "zombie_ghoul 6", "zombie_ghoul 7"]}
 		],
 		[
-			{"name": "Hulks and their guards", "front": ["zombie 10", "zombie_hulk 1", "zombie_hulk 1", "zombie 10"], "middle": ["zombie_slinger 4", "zombie_slinger 7", "zombie_slinger 7", "zombie_slinger 4"]},
-			{"name": "Hulks and Seers", "front": ["zombie_hulk 1", "", "zombie_hulk 1", ""], "middle": ["zombie_slinger 6", "zombie_seer 3", "zombie_seer 3", "zombie_slinger 6"]}
+			{"name": "Hulks and their guards", "front": ["zombie 11", "zombie_hulk 1", "zombie_hulk 1", "zombie 11"], "middle": ["zombie_slinger 5", "zombie_slinger 7", "zombie_slinger 7", "zombie_slinger 5"]},
+			{"name": "Hulks and Seers", "front": ["zombie_hulk 1", "", "zombie_hulk 1", ""], "middle": ["zombie_slinger 8", "zombie_seer 3", "zombie_seer 3", "zombie_slinger 8"]}
 		],
 		[
-			{"name": "Lurkers", "front": ["zombie_lurker 11", "zombie_brute 5", "zombie_brute 5", "zombie_lurker 11"], "middle": ["zombie_lurker 5", "zombie_seer 4", "zombie_seer 4", "zombie_lurker 5"]},
-			{"name": "Lurkers and Runners", "front": ["zombie_lurker 14", "zombie_runner 13 3", "zombie_runner 13 3", "zombie_lurker 14"], "middle": ["zombie_runner 12 3", "zombie_lurker 13", "zombie_lurker 13", "zombie_runner 12 3"]}
+			{"name": "Lurkers", "front": ["zombie_lurker 12", "zombie_brute 5", "zombie_brute 5", "zombie_lurker 12"], "middle": ["zombie_lurker 5", "zombie_seer 4", "zombie_seer 4", "zombie_lurker 5"]},
+			{"name": "Lurkers and Runners", "front": ["zombie_lurker 16", "zombie_runner 13 3", "zombie_runner 13 3", "zombie_lurker 16"], "middle": ["zombie_runner 12 3", "zombie_lurker 13", "zombie_lurker 13", "zombie_runner 12 3"]}
 		],
 		[
 			{"name": "The dead rise", "front": ["zombie 20 3", "zombie 20 3", "zombie 20 3", "zombie 20 3"], "middle": ["zombie_slinger 10 3", "zombie_caller 10 2", "zombie_caller 10 2", "zombie_slinger 10 3"]},
-			{"name": "Brutes rise", "front": ["zombie_brute 7", "zombie_brute 7", "zombie_brute 7", "zombie_brute 7"], "middle": ["", "zombie_caller 5", "zombie_caller 5", ""]}
+			{"name": "Brutes rise", "front": ["zombie_brute 8", "zombie_brute 8", "zombie_brute 8", "zombie_brute 8"], "middle": ["", "zombie_caller 5", "zombie_caller 5", ""]}
 		],
 		[
 			{"name": "A wall of Brutes", "front": ["zombie_brute 11", "zombie_brute 12", "zombie_brute 12", "zombie_brute 11"], "middle": ["zombie_slinger 13 3", "zombie_seer 4", "zombie_seer 4", "zombie_slinger 13 3"]},
-			{"name": "Hulks behind Brutes", "front": ["zombie_brute 8", "zombie_hulk 1", "zombie_hulk 1", "zombie_brute 8"], "middle": ["zombie_hulk 1", "zombie_hulk 1", "zombie_hulk 1", "zombie_hulk 1"], "back": ["", "zombie_seer 4", "zombie_seer 4", ""]}
+			{"name": "Hulks behind Brutes", "front": ["zombie_brute 8", "zombie_hulk 1", "zombie_hulk 1", "zombie_brute 8"], "middle": ["zombie_hulk 1", "zombie_hulk 2", "zombie_hulk 1", "zombie_hulk 1"], "back": ["", "zombie_seer 4", "zombie_seer 4", ""]}
 		],
 		[
 			{"name": "The horde", "front": ["zombie 18 3", "zombie_brute 13 2", "zombie_brute 13 2", "zombie 18 3"], "middle": ["zombie_bloater 12 3", "zombie_caller 5 3", "zombie_caller 5 3", "zombie_bloater 12 3"], "back": ["", "zombie_seer 6", "zombie_seer 6", ""]},

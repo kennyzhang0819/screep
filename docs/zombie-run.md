@@ -66,14 +66,14 @@ On 29 December 2026, with 40 runs of every hero with his own pack, for each way 
 
 | | Merges | Spreads | At random |
 |---|---|---|---|
-| Runs won | 45% | 29% | 20% |
+| Runs won | 49% | 35% | 22% |
 
 | Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Won at first, by the one who merges | 99 | 94 | 88 | 81 | 70 | 72 | 70 | 76 | 73 | 58 |
-| Runs of his that end there | 0 | 0 | 1 | 4 | 4 | 4 | 8 | 10 | 11 | 13 |
+| Won at first, by the one who merges | 99 | 93 | 91 | 76 | 75 | 77 | 65 | 83 | 78 | 62 |
+| Runs of his that end there | 0 | 0 | 0 | 3 | 1 | 6 | 7 | 6 | 10 | 17 |
 
-By hero, merging: The Marshal 88%, Copy Vine 80, The Architect 48, Brood Matron 42, Night Agent 35, Duplicator 35, The Stoker 18, Grease Monk 15 (give or take 15). All of them meet the same armies, so this is about the heroes and their packs. The Stoker falls to the Lurkers of round 6, Grease Monk and Duplicator to the Hulks of round 5.
+By hero, merging: The Marshal 80%, Copy Vine 68%, Grease Monk 65%, The Architect 52%, Night Agent 52%, Brood Matron 42%, Duplicator 22%, The Stoker 12% (give or take 15). All of them meet the same armies, so this is about the heroes and their packs, which are still being changed.
 
 ## Not in it yet
 
