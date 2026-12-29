@@ -52,7 +52,8 @@ A unit has one ability (`ability`, a dictionary) or up to three or so (`abilitie
 | `abduct` | Tongue Snare | pulls one enemy to the caster and dazes him; goes for long guns and support | `stun` |
 | `haze` | Choking Haze | whoever stands in it reaches no farther than `range`; flyers are above it | `radius`, `range`, `time` |
 | `cling` | Clinging Swarm | sticks to a flyer and hurts all flyers round him, and stays where he falls; does not add up | `radius`, `dmg` over `time` |
-| `build` | Set Turret | sets down a gun | `turret`, `life`, `max` |
+| `build` | Set Turret | sets down a gun, a barricade or a repair post | `turret`, `life`, `max` |
+| `lull` | Slumber Chime | all in a circle sleep until they are hurt | `radius`, `time` |
 | `jam` | Shutdown | one armored unit neither moves, attacks nor casts, nor sends anybody out | `time` |
 | `corrode` | Rust Rocket | less armor for all in a circle; below 0 every hit does more | `radius`, `armor`, `time`, `fuse` |
 | `rampart` | Thorn Wall | a wall in the enemy's way | `len`, `hp`, `time` |

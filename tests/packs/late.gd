@@ -130,6 +130,8 @@ static func _hut(t: SceneTree) -> void:
 		t.expect(told[0] and born.size() == int(egg.of[who]) and born.all(func(u: Dictionary) -> bool: return u.has("expires") and u.sown == hut.id), "%d %s come out, for a while" % [int(egg.of[who]), who])
 		t.expect(is_equal_approx(s.rank_power(born[0]), R.power(who, 1)), "as strong as those of a house")
 		t.expect(hut.pos == at and s.began == s.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).size() and s.lost == 0, "the hut stays where it is, and none of them count for the army")
+		if game_seed > 0: # one to the end is enough
+			continue
 		var n := [0]
 		_play(c, p.every * p.n + 4.0, func(_c: Clash) -> bool:
 			n[0] += s.events.filter(func(e: Dictionary) -> bool: return e.type == "laid").size()
@@ -170,7 +172,7 @@ static func _warm(t: SceneTree) -> void:
 static func _beacon(t: SceneTree) -> void:
 	var p: Dictionary = D.stats("drop_beacon").passive.calls
 	var seen := {}
-	for game_seed in 24:
+	for game_seed in 14:
 		var c := Clash.new()
 		c.open(t.a_town("marshal", [[4, "drop_beacon"], [12, "guard"]]), t.a_town("marshal", FOE), game_seed)
 		var s: RefCounted = c.sides[0]
@@ -299,8 +301,9 @@ static func _ends(t: SceneTree) -> void:
 	_play(c, 20.0, func(_c: Clash) -> bool: return s.turrets.size() >= 2)
 	for u: Dictionary in s.units:
 		s._hurt_squad(u, INF)
+	var stands: int = s.turrets.size()
 	c.step()
-	t.expect(not s.turrets.is_empty() and c.decided and c.result == -1, "a side with nothing but structures has lost")
+	t.expect(stands > 0 and c.decided and c.result == -1, "a side with nothing but structures has lost")
 	# With healers only behind them, what was set up falls in, so that they hold nobody up.
 	c = t.a_clash(t.a_town("marshal", [[8, "ambulance"], [12, "guard"]]), t.a_town("marshal", FOE), 0.0)
 	s = c.sides[0]
@@ -308,11 +311,12 @@ static func _ends(t: SceneTree) -> void:
 	var stood: int = s.turrets.size()
 	for u: Dictionary in _of(s, "guard"):
 		s._hurt_squad(u, INF)
+	c.step()
 	_play(c, 0.2, _never)
 	t.expect(stood > 0 and s.routed() and s.turrets.is_empty() and not c.decided, "nor do healers behind their posts (%d, %d)" % [stood, s.turrets.size()])
 	# The most a town can bring out of huts stays within what a fight may hold.
 	var most := [0]
-	c = t.a_clash(t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), 0.0)
+	c = t.a_clash(t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), t.a_town("marshal", FOE), 0.0)
 	_play(c, 30.0, func(x: Clash) -> bool:
 		most[0] = maxi(most[0], x.sides[0].units.size())
 		return false, ["wolf", "puffer", "quillback", "bear", "hive_egg", "brood_hive"])

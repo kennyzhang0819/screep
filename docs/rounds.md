@@ -7,7 +7,7 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 - **Ten wins** end it well, five losses end it. After the tenth one may go on (**endless**) with the same town and the lives that are left, to see how far it goes; the most wins with each commander are kept (`view/best.gd`). Past the rounds the pool has, scripted towns stand in, whose houses gain levels at the pace at which copper comes in (`Bot.town_of`), so it gets harder until everybody has nothing but the highest level.
 - **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn up to your tier from the 30 of the commander's [pack](#packs). Buy or reroll.
 - **Tiers:** there are five, six units in each, by what a copper of them is worth in a fight. The tier rises by itself, in rounds 3, 5, 7 and 9, and costs nothing. Every **scout** one buys (Watchpod, Gazer: `scout` in `data/rounds/houses.json`) brings the next one nearer by a quarter of a round (`TIER_STEP`, `TIER_ROUND`, `TIER_SCOUT`), and what it opens is on offer from the next reroll. Scouts cannot attack and sell for less than they cost, so whoever hurries is weaker for it now. They counted as long as they stood in the town at first: two of them for the whole run were worth so much more than their price that nobody did well without (54% of runs won against 8% with one and none with none). The box beside Reroll shows how far it is to the next tier, bright for what has come in and dark for what comes with the next round.
-- **Who ends a build:** four units of the last tier lift everybody of their sort in the whole army (`aura` with `army` and `for` in the pack JSON): Canopy Ark the flyers (attack speed), Brood Nest the light units (attack speed), Elder Bloom the plants (damage), Mammoth those who fight up close (damage taken). They are a finish for a town that leans one way, not a set to collect. So that they decide nothing alone: two of one add nothing, neither does it lift itself, and it ends the moment the unit dies. Whom one lifts wears a chevron in its colour beside his bars, and the unit itself three of them and a ring (`view/extras/finishers.gd`). The bonus reached 5 tiles and was half as big at first, which was worth two points of victories; now a town with half of its copper in flyers or plants is worth finishing. One of light units or melee is stronger with it by 4 to 14 points and still wins less than half. How much each does was set by such towns against good mixed ones in rounds 10 to 14 ([balance/2026-12-28.md](balance/2026-12-28.md)).
+- **Who ends a build:** four units of the last tier lift everybody of their sort in the whole army (`aura` with `army` and `for` in the pack JSON): Canopy Ark the flyers (attack speed), Brood Nest the light units (attack speed; in the shared shop only, since the Brood Hive took its place among the Beasts), Elder Bloom the plants (damage), Mammoth those who fight up close (damage taken). They are a finish for a town that leans one way, not a set to collect. So that they decide nothing alone: two of one add nothing, neither does it lift itself, and it ends the moment the unit dies. Whom one lifts wears a chevron in its colour beside his bars, and the unit itself three of them and a ring (`view/extras/finishers.gd`). The bonus reached 5 tiles and was half as big at first, which was worth two points of victories; now a town with half of its copper in flyers or plants is worth finishing. One of light units or melee is stronger with it by 4 to 14 points and still wins less than half. How much each does was set by such towns against good mixed ones in rounds 10 to 14 ([balance/2026-12-28.md](balance/2026-12-28.md)).
 - **Counters:** a good mixed town that gives six plots to the right answers still beats each of them.
 - **Buying** is letting go of a house over a free plot, or over one it merges with. A click, or letting go anywhere else, buys nothing.
 - **Buying at once:** a click with Shift, Ctrl or Cmd on a slot, a free one too, buys it and puts it on the free plot nearest the front: the right column from the top down, then the next. It never merges, so on a full board it does nothing. macOS sends a Ctrl click as a right click with Ctrl, so that does the same (`_buy_in_front` in `view/rounds_view.gd`).
@@ -116,9 +116,9 @@ A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.jso
 
 | Pack | Commanders | What only it has |
 |---|---|---|
-| Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it |
+| Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it; the Brood Hive and its eggs |
 | Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
-| Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders and at most 12 guns, the War Engine that ends them, the Battle Bus, oil |
+| Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders, at most 12 guns and 6 other structures, the War Engine that ends them, the Battle Bus, oil |
 
 All goes by `pool` of the commander, kind -> tier: what is on offer, the free units of the Iron Sergeant, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
 
@@ -161,7 +161,20 @@ The Titan (`wakes` {at, later}, a trait anybody may have) stands on his plot whi
 
 ### Builders
 
-Welder, Mechanic and Bombardier set down guns in the middle of the fight, for 75 energy each: one as soon as somebody is in reach, the next some 19 s later. A gun stands for 15 s and lands so far short of the nearest enemy (`near` {tiles} of the ability, within `reach`) that it can shoot. The Hacker's auto-guns count with them.
+Eight units set down structures in the middle of the fight, three more are worth more beside them: 11 of the pack's 33. A structure lands so far short of the nearest enemy (`near` {tiles} of the ability, within `reach`) that it is of use, stands for 15 s (25 s if the Beacon called it) and has health like anybody.
+
+| Tier | Unit | Sets down |
+|---|---|---|
+| 1 | Welder | flame gun, for 75 energy: one as soon as somebody is in reach, the next some 19 s later |
+| 2 | Mechanic | lightning gun, the same way |
+| 2 | Barricader | one barricade a fight |
+| 3 | Bombardier | mortar, for 75 energy |
+| 3 | Ambulance | repair post, every 30 s |
+| 4 | Hacker | auto-guns |
+| 4 | Warden | a wall of stones |
+| 4 | Drop Beacon | one of five at random, every 12 s |
+
+The Tinkerer (rate), the Herald (health and time) and the War Engine (rate of guns) lift them.
 
 | Gun | Built by | What it does |
 |---|---|---|
@@ -169,14 +182,40 @@ Welder, Mechanic and Bombardier set down guns in the middle of the fight, for 75
 | Lightning gun | Mechanic | one great bolt at the enemy with the most health in reach, flyers too |
 | Mortar | Bombardier | lobs shells at groups from far away, nobody within 2.5 tiles; ground only |
 | Auto-gun | Hacker | steady shots at the nearest, flyers too |
+| Rocket tower | Drop Beacon only | rockets at groups, 9 tiles, flyers too |
+| Barricade | Barricader, Drop Beacon | 900 health; enemies within 2.5 tiles go for it (`hold` in `D.TURRETS`) |
+| Repair post | Ambulance, Drop Beacon | heals all allies within 4 tiles; two of them heal nobody twice |
 
-- **At most 12 of an army** stand at once (`guns` of the pack); with one more the oldest goes (`_use` in `sim/clash_side.gd`). In the shared shop only the Hacker has guns, and there is no limit.
+- **At most 12 guns of an army and 6 barricades and repair posts** stand at once (`guns` and `walls` of the pack); with one more the oldest of its sort goes (`keep_structures` in `sim/clash_side.gd`), whoever set it down. The Warden's stones count with neither. In the shared shop only the Hacker has guns, and there is no limit.
 - **A better builder makes a better gun, not more:** a gun has the `might` and level of whoever built it, in health and damage.
 - **Whoever stays out of reach is safe:** guns cannot follow, and flyers are safe from two of the four. A builder with nobody his gun could hit keeps his energy.
+- **Structures are no army:** they are no part of the bar or of what the clock counts (`_all`), and do not keep a side alive that has nobody left. Once nobody who can fight is left all of them fall in, or three healers behind their posts held a fight up for 45 s. A barricade is no more to be feared than a scout (`danger`), so guns shoot over it at whoever stands behind; who fights up close is held by it.
+- **One barricade a fight, not one after another:** with 75 energy each an army who can only bite never got through (0 of 4 fights won, three by the clock). Now it wins 20 of 24 against a town of nothing but walls and healers, 4 of those 24 fights go to the clock.
+- **The Herald** (`upkeep` {cut, more}, a trait anybody may have): all structures take 30% less damage and last 50% longer; two of him no more than one.
 - **What stops the abuses:** two Tinkerers do not add up, and past the limit builders are weak shooters.
 - **The War Engine** (`battery` {more}, a trait anybody may have): all guns of the army shoot 60% faster while it lives, and two of it no more than one. It lost its aura of 4 tiles for that, which was weaker than a Herald's beside him anyway.
 
 **On the screen** (`view/extras/guns.gd`): a gun comes down from above on a streak and lands with a ring and dust; it stands in a ring in the colour of its side's health bars, whose pips go out as its time does and blink for the last 3 s; then it folds up in smoke. One that a War Engine drives on glows and wears a red chevron, as those do whom another finisher lifts, and the War Engine wears three.
+
+### Late in a fight
+
+Units that are weak at first and strong if you hold out (`sim/kit_late.gd`, seen by `view/extras/late.gd`). All of it is traits anybody may have. Half of all fights last 26 s in round 3 and 35 to 45 s later on, and a tenth or more go to the clock, so who rises is at the average of its tier after some 20 s and at the top after 30.
+
+| Unit | Trait | What happens |
+|---|---|---|
+| Arbalest, Humans 3 | `rise` {every, step, most, rate} | 10 tiles, +10% attack speed every 2 s, up to +150% |
+| Everoak, Plants 3 | `rise` {every, step, most, hp, dmg, looks} | +10% health and damage every 2 s, up to +150%; drawn in four sizes (`everoak_2` to `_4`) |
+| Brood Hive, Beasts 3 | `lays` {kind, every, n, life} | an egg every 8 s, which hatches 4 s later into 3 Dire Wolves, 3 Puffers, a Quillback or a Brute Bear, for 20 s. After its fifth egg it falls in |
+| Nurse Bee, Beasts 2 | `warms` {more} | all your eggs are laid and hatch 50% faster, the Brood Egg too |
+| Drop Beacon, Humans 4 | `calls` {every, fall, life, of} | every 12 s a random structure comes down 2.5 s later, near the enemy |
+| Drowsebell, Plants 2 | `lull`, an ability | enemies in a circle sleep for 8 s: they cannot move, attack or cast, and any damage wakes them |
+
+- **Who is in an egg is drawn when it is laid,** what a beacon calls when it calls: one can see it and hope, and the enemy can break the egg. The odds are even; nothing it may be is worthless.
+- **Growth is no gain by the clock:** what is left of an army is a part of all the health that was ever in it (`whole`), so an Everoak who only waits has all of himself and not more.
+- **Young, eggs and structures count for nothing** (`expires`): not for the army, not for Blood Scent. A hive that is the last one alive holds its side up until its fifth egg and what comes out of it are gone, about 65 s at most, so it hangs no fight.
+- **Sleepers are left alone:** nobody aims at one while somebody else is about (`danger`, `_pick`), but splash wakes them.
+- **How it shows:** the Arbalest glows, smokes and sparks more with every step, the Everoak grows, an egg has the colour of who is in it and rocks and cracks, the hive withers with every egg, whoever sleeps is dim and dust rises from him, and a mark and a picture show where and what a beacon calls. With Status icons on there are also who is in an egg, how many are left and a Z.
+- **What beats it:** whoever is there early. Divers (Dart Wasp, Raider, Nightthorn), long guns (Longneck, Marksman, Longthorn) and splash on eggs.
 
 ### The Battle Bus
 

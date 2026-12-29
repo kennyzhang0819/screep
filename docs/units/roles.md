@@ -41,7 +41,10 @@ In rounds they are a pack of 30 with a gimmick of its own, Builders ([rounds.md]
 | Builders (Welder, Mechanic, Bombardier) | SCV, Scientist and other workers | light | Set down guns in the fight, near the enemy, for a while |
 | Chemist | Scientist | light | Throws oil that slows, and burns once something of ours that burns touches it |
 | Spotter | - | light | Eyes: makes those near it take more damage and seen. Cannot attack |
-| Herald | - | light | Allies near him attack faster |
+| Herald | - | light | Allies near him attack faster; all structures last longer and take less damage |
+| Barricader | - | light | A weak shooter who sets down one wall a fight |
+| Arbalest | - | heavy | Very long gun that shoots faster the longer the fight lasts |
+| Drop Beacon | - | heavy | Rooted: calls down random structures at the front |
 | Howitzer | Siege Tank | heavy | Roots for huge range and splash, blind up close |
 | Walker | Goliath | heavy | Twin guns that fire at two bugs at once |
 | Buggy | Hellion | light | Very fast and fragile; burns a whole line at once, strong against light |
@@ -66,7 +69,8 @@ In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.
 | Rhino | Ultralisk | heavy | Cleaves, and its charge dazes what it lands on |
 | Mammoth | Wild Ultralisk | heavy | The biggest wall; stomps |
 | Brood Nest | Swarm Host | heavy | Never fights: hatches short-lived biters; beasts near it walk faster and heal |
-| Nurse Bee | Queen | light | Heals, and hurries the beasts under it |
+| Brood Hive | Hatchery | heavy | Rooted: lays five eggs, each with random beasts in it |
+| Nurse Bee | Queen | light | Heals, and warms all eggs |
 
 ## Plants
 
@@ -78,6 +82,8 @@ In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.
 | Ironbark | Immortal | heavy | Slow anti-heavy cannon; the first bite raises a barrier that soaks a burst |
 | Sporecaller | High Templar | light | Very fragile, almost no attack; its spore storm melts a crowd, and Backfire turns the energy of a caster against him |
 | Heartwood | Pylon | heavy | A slow walking tree: the shields of plants near it come back even in a fight |
+| Everoak | - | heavy | A wall that grows during the fight, in health and damage |
+| Drowsebell | - | light | Cannot attack: puts a group to sleep until somebody hurts it |
 
 ## Heroes
 

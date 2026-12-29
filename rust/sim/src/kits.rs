@@ -934,6 +934,7 @@ impl Side {
         let mut mark = aimed;
         match a.spell {
             Spell::Build if self.turrets.iter().filter(|&&t| self.all[t].owner == id).count() as i64 >= a.max => return false,
+            Spell::Build if self.routed.1 && self.husks.is_empty() => return false,
             Spell::Yamato => {
                 mark = self.toughest(c, at, self.r.PICK, true);
                 if self.charging(i) || mark.is_none() {
