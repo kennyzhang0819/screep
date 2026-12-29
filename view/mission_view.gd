@@ -926,7 +926,7 @@ func _draw_ui() -> void:
 	_draw_box()
 	if sim.over() and _ending >= ENDS:
 		hud.draw_end()
-	elif menu:
+	else:
 		_draw_menu()
 
 

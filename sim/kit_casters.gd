@@ -49,7 +49,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			var b := _mark(sim, u, a, at)
 			var had: float = b.body.energy
 			b.body.energy = 0.0
-			sim._hurt_bug(b, had * a.dmg * power)
+			sim._hurt_bug(b, had * a.dmg * power, 1.0, true)
 		"haze":
 			sim.zones.append({"kind": "haze", "pos": at, "radius": a.radius, "far": float(a.range), "t": float(a.time), "time": float(a.time)})
 		"cling":
@@ -150,9 +150,9 @@ static func zone(sim: RefCounted, z: Dictionary) -> bool:
 			var b: Dictionary = sim.find(z.target)
 			if not b.is_empty():
 				z.pos = b.pos
-			for x: Dictionary in sim.near(z.pos, z.radius):
+			for x: Dictionary in sim.struck(z.pos, z.radius):
 				if D.BUGS[x.kind].get("air", false) and is_same(sim.clung.get(x.id, z), z):
-					sim._hurt_bug(x, z.dps * DT, DT)
+					sim._hurt_bug(x, z.dps * DT, DT, true)
 		_:
 			return false
 	return true
@@ -266,7 +266,7 @@ static func _take_aim(sim: RefCounted, z: Dictionary) -> void:
 	if z.t > 0.0:
 		u.busy_to = sim.tick + HELD
 		return
-	sim._hurt_bug(b, z.dmg)
+	sim._hurt_bug(b, z.dmg, 1.0, true)
 	sim.events.append({"type": "deadeye", "id": u.id, "kind": u.kind, "pos": u.pos, "to": b.pos})
 
 

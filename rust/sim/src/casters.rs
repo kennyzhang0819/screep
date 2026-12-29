@@ -87,7 +87,7 @@ impl Side {
                 let j = mark.unwrap();
                 let had = c.other.all[j].energy;
                 c.other.all[j].energy = 0.0;
-                self.hurt(c, j, had * a.dmg * power, 1.0);
+                self.strike(c, j, had * a.dmg * power);
             }
             Spell::Haze => {
                 z.owner = NONE;
@@ -273,7 +273,7 @@ impl Side {
             return;
         }
         let (id, kind, pos) = (u.id, u.kind, u.pos);
-        self.hurt(c, j, z.dmg, 1.0);
+        self.strike(c, j, z.dmg);
         tell!(self, "deadeye", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(pos), "to" => Val::At(to));
     }
 

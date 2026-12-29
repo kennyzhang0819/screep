@@ -987,6 +987,7 @@ impl Side {
                 z.t = a.fuse;
                 z.time = a.fuse;
                 z.stun = a.stun;
+                z.spell = true;
                 self.add_zone(z);
             }
             Spell::Storm | Spell::Fungus => {
@@ -1014,13 +1015,13 @@ impl Side {
                 }
             }
             Spell::Nova | Spell::Quake => {
-                let mut list = self.near(c, pos, a.radius);
+                let mut list = self.struck(c, pos, a.radius);
                 if a.low {
                     list = self.low(c, list);
                 }
                 for j in list {
                     self.shades[j].stun = maxf(self.shades[j].stun, a.stun);
-                    self.hurt(c, j, a.dmg * power, 1.0);
+                    self.strike(c, j, a.dmg * power);
                 }
             }
             Spell::Build => {
@@ -1099,6 +1100,7 @@ impl Side {
                 z.dmg = a.dmg * power;
                 z.t = pos.distance_to(at) / a.speed + 1.0;
                 z.low = a.low;
+                z.spell = true;
                 self.add_zone(z);
             }
             Spell::Lift => {
@@ -1308,8 +1310,8 @@ impl Side {
             match s.flies {
                 Flies::Toss(push) => {
                     let out = (to - s.from).normalized().mul(s.splash);
-                    for j in self.within(c, Some(&d.kinds[kind]), to, s.splash) {
-                        self.hurt(c, j, s.dmg, 1.0);
+                    for j in self.within_by(c, Some(&d.kinds[kind]), to, s.splash, true) {
+                        self.strike(c, j, s.dmg);
                         let b = &self.shades[j];
                         if b.hp > 0.0 && !b.lifted() {
                             let far = push * if d.kinds[b.kind].light { 1.0 } else { 0.5 };
@@ -1323,7 +1325,7 @@ impl Side {
                 Flies::Yamato => {
                     if target.is_none() {
                         if let Some(j) = self.toughest(c, to, self.r.YAMATO_SEEK, false) {
-                            self.hurt(c, j, s.dmg, 1.0);
+                            self.strike(c, j, s.dmg);
                         }
                     }
                     tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(1.2), "kind" => Val::Word("yamato".into()));
@@ -1343,16 +1345,17 @@ impl Side {
             let hit = |j: usize, side: &Side| s.dmg * k.map_or(1.0, |k| k.edge(d.kinds[side.shades[j].kind].light));
             let chill = k.and_then(|k| k.chill);
             let stun = k.map_or(0.0, |k| k.stun);
+            let spell = s.flies == Flies::Yamato || k.is_some_and(|k| k.spell);
             if s.splash > 0.0 {
-                for j in self.within(c, k, to, s.splash) {
+                for j in self.within_by(c, k, to, s.splash, spell) {
                     let dmg = hit(j, self);
-                    self.hurt(c, j, dmg, 1.0);
+                    self.hurt_by(c, j, dmg, 1.0, spell);
                     self.afflict(j, chill, stun);
                 }
                 tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
             } else if let Some(j) = target {
                 let dmg = hit(j, self);
-                self.hurt(c, j, dmg, 1.0);
+                self.hurt_by(c, j, dmg, 1.0, spell);
                 self.afflict(j, chill, stun);
                 tell!(self, "hit", "kind" => Val::Kind(kind), "pos" => Val::At(to), "dir" => Val::Num((to - s.from).angle()));
             }
@@ -1419,7 +1422,7 @@ impl Side {
         let mut wet: Vec<(usize, usize)> = vec![];
         for (n, z) in self.zones.iter().enumerate() {
             if z.does == what {
-                for j in self.near(c, z.pos, z.radius) {
+                for j in self.struck(c, z.pos, z.radius) {
                     match wet.iter_mut().find(|w| w.0 == j) {
                         None => wet.push((j, n)),
                         Some(w) if self.zones[w.1].dps < z.dps => w.1 = n,
@@ -1448,10 +1451,10 @@ impl Side {
             match z.does {
                 Does::Yamato => self.charge_up(c, z),
                 Does::Fungus => {
-                    for j in self.near(c, z.pos, z.radius) {
+                    for j in self.struck(c, z.pos, z.radius) {
                         let b = &mut self.shades[j];
                         b.pin = Some(maxf(b.pin.unwrap_or(0.0), 0.1));
-                        self.hurt(c, j, z.dps * DT, DT);
+                        self.strike(c, j, z.dps * DT);
                     }
                 }
                 Does::Ball => {
@@ -1485,18 +1488,14 @@ impl Side {
                     }
                 }
                 Does::Burn => {
-                    let mut list = self.near(c, z.pos, z.radius);
-                    if z.low {
-                        list = self.low(c, list);
-                    }
-                    for j in list {
-                        self.hurt(c, j, z.dps * DT, DT);
+                    for j in self.caught(c, z) {
+                        self.hurt_by(c, j, z.dps * DT, DT, z.spell);
                     }
                 }
                 Does::Storm => {
-                    for j in self.near(c, z.pos, z.radius) {
+                    for j in self.struck(c, z.pos, z.radius) {
                         if wet.contains(&(j, n)) {
-                            self.hurt(c, j, z.dps * DT, DT);
+                            self.strike(c, j, z.dps * DT);
                         }
                         if z.slow > 0.0 {
                             self.afflict(j, Some((z.slow, 0.5)), 0.0);
@@ -1507,9 +1506,9 @@ impl Side {
                     if let Some(j) = self.find(z.target) {
                         z.pos = self.shades[j].pos;
                     }
-                    for j in self.near(c, z.pos, z.radius) {
+                    for j in self.struck(c, z.pos, z.radius) {
                         if c.d.kinds[self.shades[j].kind].air && clung.iter().find(|w| w.0 == j).is_none_or(|w| w.1 == n) {
-                            self.hurt(c, j, z.dps * DT, DT);
+                            self.strike(c, j, z.dps * DT);
                         }
                     }
                 }
@@ -1574,10 +1573,10 @@ impl Side {
             z.t += DT;
             return;
         }
-        let wading = self.low(c, self.near(c, z.pos, z.radius));
+        let wading = self.low(c, if z.lit { self.struck(c, z.pos, z.radius) } else { self.near(c, z.pos, z.radius) });
         if z.lit {
             for &j in &wading {
-                self.hurt(c, j, z.dps * DT, DT);
+                self.strike(c, j, z.dps * DT);
             }
         }
         if (self.tick + z.pos.x as i64) % self.r.OIL_LOOK as i64 != 0 {
@@ -1638,13 +1637,9 @@ impl Side {
     }
 
     pub fn blow(&mut self, c: &mut Ctx, z: &Zone) {
-        let mut list = self.near(c, z.pos, z.radius);
-        if z.low {
-            list = self.low(c, list);
-        }
-        for j in list {
+        for j in self.caught(c, z) {
             let light = c.d.kinds[self.shades[j].kind].light;
-            self.hurt(c, j, z.dmg * edge(z.edge.0, z.edge.1, light), 1.0);
+            self.hurt_by(c, j, z.dmg * edge(z.edge.0, z.edge.1, light), 1.0, z.spell);
             self.afflict(j, None, z.stun);
         }
         tell!(self, "boom", "pos" => Val::At(z.pos), "radius" => Val::Num(z.radius), "kind" => Val::Word(z.name.clone()));

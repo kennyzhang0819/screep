@@ -1,5 +1,5 @@
 //! sim/rounds.gd: the build phase of a run. The order of the houses, and of every draw, is as it is there: both decide ties.
-use crate::data::{Data, Kind, Role, Who};
+use crate::data::{named, Data, Kind, Role, Who};
 use crate::godot::Rng;
 use serde_json::{json, Value};
 
@@ -70,8 +70,8 @@ pub fn column_of(d: &Data, who: Option<&Who>, kind: usize) -> i64 {
 }
 
 impl<'a> Run<'a> {
-    pub fn start(d: &'a Data, name: &str, seed: i64) -> Result<Run<'a>, String> {
-        let who = d.who(name)?;
+    pub fn start(d: &'a Data, name: &str, pack: &str, seed: i64) -> Result<Run<'a>, String> {
+        let who = d.who(name, pack)?;
         let mut run = Run {
             d,
             who,
@@ -157,10 +157,16 @@ impl<'a> Run<'a> {
         self.tier < self.d.shop.tiers
     }
 
+    /// What the next tier takes.
+    fn step(&self) -> i64 {
+        let (s, t) = (&self.d.shop, self.tier as usize);
+        (s.opens[t - 1] - if t > 1 { s.opens[t - 2] } else { 1 }) * s.each
+    }
+
     fn grow(&mut self, by: i64) {
         self.grown += by;
-        while self.grown >= self.d.shop.step && self.rises() {
-            self.grown -= self.d.shop.step;
+        while self.rises() && self.grown >= self.step() {
+            self.grown -= self.step();
             self.tier += 1;
         }
         if !self.rises() {
@@ -331,7 +337,7 @@ impl<'a> Run<'a> {
     }
 
     pub fn town(&self) -> Value {
-        json!({"v": crate::rules::VERSION as i64, "id": format!("{}-{}", self.seed, self.round), "run": self.seed, "who": self.name, "round": self.round, "wins": 0, "losses": 0, "tier": self.tier,
+        json!({"v": crate::rules::VERSION as i64, "id": format!("{}-{}", self.seed, self.round), "run": self.seed, "who": self.name, "pack": self.who.pack.name, "round": self.round, "wins": 0, "losses": 0, "tier": self.tier,
             "hero": false, "houses": self.yard()})
     }
 
@@ -340,7 +346,7 @@ impl<'a> Run<'a> {
         self.gifts.clear();
         if self.who.steals > 0 {
             // Out of any shop: the one way to a unit of another pack.
-            let owner = against["who"].as_str().and_then(|w| self.d.who(w).ok()).unwrap_or(&self.who).pack.clone();
+            let owner = named(against).and_then(|(w, p)| self.d.who(w, p).ok()).unwrap_or(&self.who).pack.clone();
             let known = |h: &Value| {
                 let house = self.d.house_index(h["kind"].as_str().unwrap_or("")).ok()?;
                 let num = |k: &str, other: i64| h[k].as_f64().map_or(other, |n| n as i64);

@@ -349,6 +349,7 @@ pub struct Zone {
     pub arm: f64,
     pub armed: bool,
     pub low: bool,
+    pub spell: bool, // from an ability: all of it counts
     pub owner: i64,
     pub target: i64,
     pub energy: f64,
@@ -388,6 +389,7 @@ impl Zone {
             arm: 0.0,
             armed: false,
             low: false,
+            spell: false,
             owner: NONE,
             target: NONE,
             energy: 0.0,

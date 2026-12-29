@@ -32,6 +32,9 @@ func _initialize() -> void:
 	if opts.has("art"):
 		Sprites.pixel_dir = opts.art.trim_suffix("/") + "/"
 	Rich.enable(opts.get("style", "rich") == "rich")
+	for k: String in opts: # and any setting, as font=kanit
+		if View.Settings.ALL.has(k):
+			View.Settings._values[k] = type_convert(opts[k], typeof(View.Settings.ALL[k].default))
 	var out := args[0] if args.size() > 0 else "user://squad_shot.png"
 	var what := args[1] if args.size() > 1 else "hall"
 	var seconds := float(args[2]) if args.size() > 2 else 0.0

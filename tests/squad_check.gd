@@ -2073,7 +2073,7 @@ func check_words() -> void:
 	var hp: float = b.hp
 	sim._index()
 	u.energy = 100.0
-	expect(sim.cast(u.id) and ("%s damage" % Words.num(hp - b.hp + D.BUGS.brute.armor)) in Words.about("elder_bloom"), "a cast deals the damage in its words")
+	expect(sim.cast(u.id) and ("%s damage" % Words.num(hp - b.hp)) in Words.about("elder_bloom"), "a cast deals the damage in its words, armor or not")
 
 
 

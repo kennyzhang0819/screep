@@ -88,7 +88,7 @@
     },
     "mammoth": {
       "name": "Mammoth",
-      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s. All other melee units: -{passive.aura.cut%} damage taken until it dies.",
+      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Ignores armor and invisibility. Regenerates {passive.regen} health/s. All other melee units: -{passive.aura.cut%} damage taken until it dies.",
       "emoji": "🦣",
       "color": "7c2d12",
       "faces": "left",
@@ -587,7 +587,7 @@
     },
     "dragon": {
       "name": "Dragon",
-      "desc": "Flyer. Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles.",
+      "desc": "Flyer. Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles. Ignores armor and invisibility.",
       "emoji": "🐉",
       "color": "16a34a",
       "tier": 1,
@@ -613,7 +613,7 @@
     },
     "titan": {
       "name": "Titan",
-      "desc": "Sleeps underground until {passive.wakes.at%} of your units are gone, then comes up behind the enemy. Each further one: {passive.wakes.later%} later. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
+      "desc": "Sleeps underground until {passive.wakes.at%} of your units are gone, then comes up behind the enemy. Each further one: {passive.wakes.later%} later. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Ignores armor and invisibility.",
       "emoji": "🦍",
       "color": "57534e",
       "tier": 1,

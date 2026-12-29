@@ -37,6 +37,17 @@ A unit has one ability (`ability`, a dictionary) or up to three or so (`abilitie
 
 **A new ability** needs: `use` in a kit (and `zone` if it lasts), its place in `PLANNED` with its worth, or a line in `_aim`; the same in `rust/sim/src/casters.rs`; its name, text and role in `view/words.gd`, an icon in `tools/pixel/rich/icons_new.py` and its look in `view/extras/casters.gd`; a line in `check_dealt`.
 
+### Spells
+
+As in StarCraft II, **damage of an ability is a spell and is dealt in full**, whoever has the ability: no armor and nothing that takes a share off a blow counts (`aura_cut`, The Marshal's `dig_in`, a Plague Grub's cloud, `brace`, a Scapegoat, armor of buildings). An area hits whoever is in it, invisible and underground too, with all that comes with the damage (roots, stuns, knockback). Shields and barriers still take it first, and what raises damage still does (`expose`, mirages, bonuses). Less armor than none (`corrode`) means nothing to it.
+
+- **In the code** it is the last argument of `_hurt_bug` and `_hurt_squad`, and `struck` in place of `near` for whom an area hits. A zone that an ability leaves to `_blow` or `napalm` has `"spell": true`. In Rust: `strike`, `struck` and `Zone::spell`. So the rule goes along with an ability to any other unit.
+- **An attack is none,** nor are guns that are set down, bites, and what bursts on death. One in the data is with `"spell": true` on the stats it is fired with: the Snap Mine's, whose source (the Widow Mine) deals spell damage. The bomb a Raider throws now and then (`toss`, the Reaper's KD8 Charge) is an ability too.
+- **What is aimed at one body** still has to see it: `deadeye`, `backfire`, `yamato`, and `cling` to settle on somebody. Nobody casts an area for the sake of those he does not see.
+- **Not hit at all:** riders in a bus, sleepers and those on their way up (`wakes`), whoever is in the other side's `taken`, and flyers by what hits only the ground.
+- What does no damage (`blackout`, `lull`, `corrode`, `haze`, `hush`, `timewarp`, `stasis`, `fear`, oil that does not burn) still misses whoever is not seen.
+- The tooltip says it by itself for an ability of a list (`Words.pierces`); the `desc` of a unit with a single one says it in words.
+
 ### The casters' abilities
 
 | `name` | Players read | What it does | Fields |

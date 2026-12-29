@@ -1,6 +1,7 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
 ## godot --path . -s tools/rounds_shot.gd -- out.png [start|brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## `pack=ID` is the pack that is played, or picked on the page of Start.
 ## `start` is the page of Start and `brief` that of Freeplay; `offer=ID,ID,ID` are the three on offer, `mode=start` the mode of the run.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
@@ -10,6 +11,7 @@ const StartPage := preload("res://view/rounds_start.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Rich := preload("res://view/rich.gd")
 const Towns := preload("res://view/towns.gd")
+const Motion := preload("res://view/motion.gd")
 
 
 func _initialize() -> void:
@@ -20,6 +22,9 @@ func _initialize() -> void:
 			opts[a.get_slice("=", 0)] = a.get_slice("=", 1)
 		else:
 			args.append(a)
+	for k: String in opts:
+		if View.Settings.ALL.has(k):
+			View.Settings._values[k] = type_convert(opts[k], typeof(View.Settings.ALL[k].default))
 	Rich.enable(true)
 	Towns.path = "user://rounds_shot_towns.json"
 	root.mode = Window.MODE_WINDOWED
@@ -43,6 +48,8 @@ func _initialize() -> void:
 		if opts.has("offer"):
 			b.ids = Array(opts.offer.split(","))
 			b.picked = args[2] if args.size() > 2 else b.ids[0]
+		if opts.has("pack") and what == "start":
+			b.pack = opts.pack
 		for i in 20:
 			await process_frame
 		b._hover = mouse
@@ -50,6 +57,7 @@ func _initialize() -> void:
 		return
 	var v := View.new()
 	v.picked = args[2] if args.size() > 2 else "marshal"
+	v.pack = opts.get("pack", "")
 	v.run_seed = game_seed
 	v.mode_of_run = opts.get("mode", "freeplay")
 	root.add_child(v)
@@ -95,9 +103,6 @@ func _initialize() -> void:
 	elif opts.has("pick"):
 		v.watched = v.m.bugs.filter(func(b: Dictionary) -> bool: return b.body.has("rank"))[0].id
 	v.paused = true
-	for k: String in opts:
-		if View.Settings.ALL.has(k):
-			View.Settings._values[k] = type_convert(opts[k], typeof(View.Settings.ALL[k].default))
 	if opts.has("zoom"):
 		v.zoom = clampf(float(opts.zoom), v._zoom_out(), v.ZOOM_MAX) if opts.zoom != "out" else v._zoom_out()
 		v.look_at_tile(Vector2(v.m.size) / 2.0)
@@ -125,7 +130,9 @@ func _initialize() -> void:
 
 
 func _keep(out: String) -> void:
-	for i in 4:
+	for i in 30: # whatever is on its way arrives
+		Motion.advance(0.05)
+		root.propagate_call("queue_redraw")
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)

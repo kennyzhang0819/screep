@@ -234,6 +234,14 @@ static func hits(kind: String) -> String:
 	return said if said == other else "%s. %s: %s" % [said, {"defend": "Anchored", "land": "Landed"}.get(D.stats(kind).mode.name, ability_name(D.stats(kind).mode.name, kind)), other]
 
 
+## What a spell goes through, for one that deals damage (docs/units/kits.md).
+static func pierces(a: Dictionary) -> String:
+	var hits: Dictionary = a.get("set", a)
+	if a.name == "sew" or a.has("set") and not hits.has("spell") or not (hits.has("dmg") or hits.has("dps")):
+		return ""
+	return " Ignores armor and invisibility." if hits.has("radius") or hits.has("splash") else " Ignores armor."
+
+
 ## What the ability or mode `a` of a `kind` does, when it goes off by itself and what it costs.
 static func ability(a: Dictionary, kind: String) -> String:
 	var said: String = ABILITY.get("%s:%s" % [a.name, kind], ABILITY.get(a.name, ""))
@@ -262,6 +270,7 @@ static func ability(a: Dictionary, kind: String) -> String:
 		"storm":
 			if a.has("slow"):
 				said += " Slows by {slow%}."
+	said += pierces(a)
 	if a.has("set"):
 		said += "\nTakes {time} s. Instant before the round."
 	if auto:

@@ -1,5 +1,5 @@
 extends RefCounted
-## Numbers of a rounds run (docs/rounds.md): the houses (data/rounds/houses.json), the packs that some commanders shop from in place
+## Numbers of a rounds run (docs/rounds.md): the houses (data/rounds/houses.json), the packs one shops from in place
 ## of the shared shop (data/rounds/packs.json), the commanders, who are one rule each (data/rounds/commanders.json), and the money.
 ## Times in seconds.
 
@@ -20,8 +20,8 @@ const REROLL := 1
 const INCOME := 10 # every round
 const PRICE := 3 # of any house
 const TIERS := 5 # of the shop, which rise by themselves
-const TIER_STEP := 8 # what the next one takes
-const TIER_ROUND := 4 # of it a round brings
+const TIER_OPENS := [3, 6, 9, 12] # the rounds in which the second and those after it open by themselves
+const TIER_ROUND := 4 # what a round brings towards the next one
 const TIER_SCOUT := 1 # and a scout that is bought
 const MERGE := 3 # copies of a unit, as it is bought, that make one of level 2, and how many more make one of the next
 const LEVELS := 3
@@ -96,15 +96,36 @@ static func _read(path: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
+## A commander as he plays `pack`, or the one of his entry. All that asks what he can buy, or what his pack brings, asks this.
+static func who(commander: String, pack := "") -> Dictionary:
+	var c: Dictionary = COMMANDERS[commander]
+	if pack == "" or pack == c.get("pack", ""):
+		return c
+	c = c.duplicate()
+	c.pack = pack
+	_stock_up(c)
+	return c
+
+
+## Whose town this is. One that names no pack is from before anybody could pick it.
+static func who_of(town: Dictionary) -> Dictionary:
+	return who(town.who, town.get("pack", ""))
+
+
+## What his pack has for him: whom he can buy, and the sentences it has of its own about them.
+static func _stock_up(c: Dictionary) -> void:
+	c.pool = PACKS[c.pack].pool if c.has("pack") else SHARED
+	c.says = {}
+	for k: String in PACKS[c.pack].houses if c.has("pack") else {}:
+		if PACKS[c.pack].houses[k].has("desc"):
+			c.says[k] = PACKS[c.pack].houses[k].desc
+
+
 ## What a side of a match (sim/mission.gd) looks up about its commander.
 static func _furnish(c: Dictionary) -> void:
 	c.title = c.bends
 	c.names = {}
-	c.pool = PACKS[c.pack].pool if c.has("pack") else SHARED
-	c.says = {} # sentences his pack has of its own
-	for k: String in PACKS[c.pack].houses if c.has("pack") else {}:
-		if PACKS[c.pack].houses[k].has("desc"):
-			c.says[k] = PACKS[c.pack].houses[k].desc
+	_stock_up(c)
 	c.houses = []
 	c.nodes = {}
 	c.start = {"copper": 0}

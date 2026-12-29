@@ -192,7 +192,7 @@ numbers! {
 }
 
 /// Numbers that only the shop goes by: another one is no other fight.
-const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIERS", "TIER_STEP", "TIER_ROUND", "TIER_SCOUT"];
+const SHOP: &[&str] = &["WINS", "LIVES", "SHOP", "REROLL", "INCOME", "PRICE", "TIERS", "TIER_OPENS", "TIER_ROUND", "TIER_SCOUT"];
 
 /// Scripts in sim/ that have no part in a fight: scripted players, and the shop but for what says whether a town is fair.
 const APART: &[&str] = &["rounds_bot.gd", "squad_bot.gd", "squad_pro.gd"];
@@ -453,7 +453,7 @@ pub struct Shop {
     pub income: i64,
     pub price: i64,
     pub tiers: i64,
-    pub step: i64,
+    pub opens: Vec<i64>, // the rounds of the second and those after it
     pub each: i64, // round
     pub scout: i64,
 }
@@ -469,10 +469,15 @@ impl Shop {
         for n in ["WINS", "LIVES"] {
             (get(n)? > 0).then_some(()).ok_or("a run that is over before it begins")?;
         }
-        if get("SHOP")? < 1 || get("TIERS")? < 1 || get("TIER_STEP")? < 1 {
-            return Err("a shop with no slots, or tiers that cannot rise".into());
+        if get("SHOP")? < 1 || get("TIERS")? < 1 {
+            return Err("a shop with no slots, or no tiers".into());
         }
-        Ok(Shop { slots: get("SHOP")? as usize, reroll: get("REROLL")?, income: get("INCOME")?, price: get("PRICE")?, tiers: get("TIERS")?, step: get("TIER_STEP")?, each: get("TIER_ROUND")?, scout: get("TIER_SCOUT")? })
+        let opens = match value(&text, "TIER_OPENS") {
+            Some((Lit::List(l), _)) => l.iter().map(int).collect::<Option<Vec<i64>>>(),
+            _ => None,
+        };
+        let opens = opens.filter(|o| o.len() as i64 >= get("TIERS").unwrap_or(0) - 1 && o.first().is_none_or(|&r| r > 1) && o.windows(2).all(|w| w[0] < w[1])).ok_or("rounds_defs.TIER_OPENS is no rising list of a round for every tier")?;
+        Ok(Shop { slots: get("SHOP")? as usize, reroll: get("REROLL")?, income: get("INCOME")?, price: get("PRICE")?, tiers: get("TIERS")?, opens, each: get("TIER_ROUND")?, scout: get("TIER_SCOUT")? })
     }
 }
 
