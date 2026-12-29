@@ -830,6 +830,8 @@ func draw_shot(ci: CanvasItem, s: Dictionary, q: Array) -> void:
 	if L.has("spin"):
 		Rich.fx(ci, L.get("sheet", "tumble"), Rich.fx_row(L.get("sheet", "tumble"), L.spin), posmod(int(_time * 22.0), 8), p, v.fx.base, q[1].x < 0.0)
 		return
+	if not L.has("shot"): # a mirage of one that never shoots
+		return
 	var a: float = (q[1] as Vector2).angle()
 	var f := posmod(int(_time * 18.0), 3)
 	for i in [2, 1]:
