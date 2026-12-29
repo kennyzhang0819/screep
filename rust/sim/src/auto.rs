@@ -14,7 +14,7 @@ impl Side {
         let lead = self.units.iter().any(|&i| (self.tick + self.all[i].id) % think == 0 && !self.fights(d, i)).then(|| self.first(c)).flatten();
         for i in self.units.clone() {
             let u = &self.all[i];
-            if (self.tick + u.id) % think != 0 || u.hp <= 0.0 || u.shift > 0.0 {
+            if (self.tick + u.id) % think != 0 || u.hp <= 0.0 || u.shift > 0.0 || u.reel.is_some() {
                 continue;
             }
             let at = u.pos.floor();
@@ -71,7 +71,7 @@ impl Side {
     }
 
     /// order(): one unit is told to go somewhere.
-    fn order(&mut self, c: &Ctx, i: usize, what: Order, at: V2) {
+    pub fn order(&mut self, c: &Ctx, i: usize, what: Order, at: V2) {
         let rooted = self.rooted(c.d, i);
         let u = &mut self.all[i];
         u.trail = None;
@@ -306,11 +306,12 @@ impl Side {
         let reach = a.reach.unwrap_or(0.0);
         match a.spell {
             Spell::Barrage | Spell::Meteor | Spell::Timewarp | Spell::NovaBall => self.crowd(c, u.pos, reach, a.radius, some, false),
-            Spell::Yamato | Spell::Lift => {
+            Spell::Harpoon => self.crowd(c, u.pos, reach, a.radius, some, true).filter(|at| at.distance_to(u.pos) >= 1.5),
+            Spell::Yamato | Spell::Lift | Spell::FuseBomb => {
                 // Whoever in reach has the most health left that the ability can take.
-                let (mut best, mut most) = (None, 150.0);
+                let (mut best, mut most) = (None, if a.spell == Spell::FuseBomb { 100.0 } else { 150.0 });
                 self.each_near(c.d, c.land, u.pos, reach, |j, b| {
-                    let fits = b.pos.distance_to(u.pos) <= reach + c.d.kinds[b.kind].r && (a.spell != Spell::Lift || !b.lifted());
+                    let fits = b.pos.distance_to(u.pos) <= reach + c.d.kinds[b.kind].r && (a.spell != Spell::Lift || !b.lifted()) && (a.spell != Spell::FuseBomb || !b.fused);
                     if c.other.all[j].unit && b.hp > most && fits {
                         most = b.hp;
                         best = Some(b.pos);

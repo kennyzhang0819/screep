@@ -28,7 +28,7 @@ A build has something in tier 1 or 2 that makes one want it, two or three units 
 | 1 | Welder, **Guard Tower** | Guard, Medic, Conscript | **Guard Tower** |
 | 2 | Mechanic, Barricader | **Sergeant**, Archer | **Rigger**, Sapper |
 | 3 | Bombardier, **Minelayer**, Ambulance, Herald | Herald | Arbalest, Bomber, **Harpooner** |
-| 4 | Drop Beacon, Hacker, Tinkerer | Tinkerer, *Marksman* learns twice as fast | Rover, Howitzer, Warden |
+| 4 | Drop Beacon, Hacker, Tinkerer | Tinkerer, *Warden* learns twice as fast | Rover, Howitzer, Warden |
 | 5 | War Engine, **Walking Keep** | Battle Bus | *Walker*: all other armored units attack faster; War Engine, Thunderer, Cruiser |
 | Mixes by | Herald (trains, and keeps guns standing) | Medic, Herald | Guard Tower, War Engine, Walking Keep: armored, and the Rigger repairs buildings |
 | Loses to | whoever outranges guns or flies over them: Sky Eagle, Storm Lotus | splash, and a quick start | extra damage vs armored: Sapper, Blightwing, Longthorn |

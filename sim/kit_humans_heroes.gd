@@ -282,7 +282,7 @@ static func _haul(sim: RefCounted, u: Dictionary, s: Dictionary) -> void:
 	u.air = false
 	u.erase("reel")
 	sim._blink(u, r.to, r.room)
-	var a: Dictionary = s.ability
+	var a := D.spell(s, "harpoon")
 	for b: Dictionary in sim.within(s, r.to, a.radius):
 		b.stun = maxf(b.stun, a.stun)
 		sim._hurt_bug(b, r.dmg, 1.0, true)
@@ -310,7 +310,7 @@ static func _mark(sim: RefCounted, at: Vector2) -> Dictionary:
 ## The bomb rides on its bug and swells with all the health the bug loses, whoever takes it.
 static func _fuse(sim: RefCounted, z: Dictionary) -> void:
 	var b: Dictionary = sim.find(z.bug)
-	var gone: bool = not b.has("fused")
+	var gone: bool = not b.get("fused", false)
 	if not gone:
 		z.pos = b.pos
 	if z.fly > 0.0:
@@ -327,7 +327,7 @@ static func _fuse(sim: RefCounted, z: Dictionary) -> void:
 		return
 	z.dmg += z.more
 	if not gone:
-		b.erase("fused")
+		b.fused = false
 	sim._blow(z)
 	_light_near(sim, z.pos, z.radius)
 	z.t = 0.0

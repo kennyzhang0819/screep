@@ -97,6 +97,7 @@
       "speed": 3.15,
       "r": 0.375,
       "role": "heal",
+      "heals": "light",
       "ability": {
         "name": "mend",
         "auto": true,
@@ -391,7 +392,12 @@
       "r": 0.7,
       "role": "ranged",
       "passive": {
-        "armor": 2
+        "armor": 2,
+        "aura": {
+          "army": true,
+          "for": "heavy",
+          "rate": 0.3
+        }
       },
       "paths": [
         "thunderer",
@@ -1280,7 +1286,8 @@
       "passive": {
         "armor": 3,
         "regen": 6,
-        "regen_cap": 0.5
+        "regen_cap": 0.5,
+        "aura": null
       }
     },
     "aegis": {
@@ -1296,7 +1303,8 @@
       "passive": {
         "armor": 4,
         "thorns": null,
-        "taunt": null
+        "taunt": null,
+        "aura": null
       },
       "multi": 3,
       "speed": 2.4

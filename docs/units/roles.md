@@ -36,7 +36,7 @@ In rounds they are a pack of 30 with a gimmick of its own, Builders ([rounds.md]
 | Guard | Zealot | light | Sturdy melee line; the one that never leaves its post |
 | Archer | Marine | light | Cheap steady shooter; stims itself in a fight, paying health for speed (medics pay it back) |
 | Flamer | Firebat | light | Short fire cone, strong against light |
-| Medic | Medic | light | Heals, cannot fight; its big mend costs energy |
+| Medic | Medic | light | Heals light units, cannot fight; its big mend costs energy |
 | Sapper | Marauder | heavy | Tough shooter whose shells slow; made to kill heavy things |
 | Builders (Welder, Mechanic, Bombardier) | SCV, Scientist and other workers | light | Set down guns in the fight, near the enemy, for a while |
 | Chemist | Scientist | light | Throws oil that slows, and burns once something of ours that burns touches it |
@@ -77,6 +77,12 @@ In rounds they are a pack of 30 with a gimmick of its own, Blood Scent ([rounds.
 | Blowfly | - | light | Young come out of your dead near it |
 | Antlion | - | heavy | Drags all round it into its jaws |
 | Locust | - | light | A flying swarm that goes for guns and healers behind the front |
+| Guard Tower | - | heavy | A long gun that stands where it was built |
+| Rigger | - | heavy | Heals armored units and repairs what was set up |
+| Saboteur | - | light | A bomb on one tough enemy, which goes off with a part of what he has taken |
+| Sergeant | - | light | Trains whoever stands beside his house, each round |
+| Minelayer | - | light | Mines before the enemy's feet |
+| Walking Keep | - | heavy | A slow gun near which, as near any building, allies take less |
 | Nurse Bee | Queen | light | Heals, and warms all eggs |
 
 ## Plants

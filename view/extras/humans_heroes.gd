@@ -127,7 +127,7 @@ func _bomb_tick(z: Dictionary, dt: float, room: float) -> void:
 	_swell[z.bug] = s
 	if room > 0.0 and z.fly <= 0.0 and randf() < (10.0 + 40.0 * z.more / z.most) * dt * room:
 		var b: Dictionary = v.sim.find(z.bug)
-		if b.has("fused"):
+		if b.get("fused", false):
 			v.atk.dust(_seat(b, v._middle(b, v._bug_air(b))) - Vector2(0, 14), "fire", 1, 70.0, {"dir": -PI / 2.0, "cone": 2.0, "life": 0.35, "lift": -30.0})
 
 
@@ -215,7 +215,7 @@ func draw_zone(ci: CanvasItem, z: Dictionary) -> bool:
 	if z.kind == "fuse":
 		if z.fly <= 0.0:
 			var b: Dictionary = v.sim.find(z.bug)
-			if b.has("fused"):
+			if b.get("fused", false):
 				c = v.stands(b)
 			var k: float = z.more / z.most
 			Pix.disc(ci, c, r, Color(RED, 0.05 + 0.08 * k))
@@ -281,7 +281,7 @@ func draw_over(ci: CanvasItem) -> void:
 					_flames(ci, z, v.px(z.pos), r, _pools.get(_key(z), {"lit": 9.0}).lit, true)
 		elif z.kind == "fuse" and z.fly > 0.0:
 			var b: Dictionary = v.sim.find(z.bug)
-			_thrown(ci, z, "limpet", _seat(b, v._middle(b, v._bug_air(b))) if b.has("fused") else v.px(z.pos))
+			_thrown(ci, z, "limpet", _seat(b, v._middle(b, v._bug_air(b))) if b.get("fused", false) else v.px(z.pos))
 	for u: Dictionary in v.special():
 		if u.has("reel"):
 			_cable(ci, u)
@@ -332,7 +332,7 @@ func _cable(ci: CanvasItem, u: Dictionary) -> void:
 func draw_air(ci: CanvasItem) -> void:
 	for id: int in _bombs:
 		var b: Dictionary = v.sim.find(id)
-		if b.has("fused") and _bombs[id].fly <= 0.0:
+		if b.get("fused", false) and _bombs[id].fly <= 0.0:
 			_bomb(ci, b, _bombs[id])
 	for g: Dictionary in _gems:
 		if g.t > 0.0 and (g.life - g.t > 0.3 or int(g.t * 24.0) % 2 == 0) and Rich.has_fx("hh_gem"):

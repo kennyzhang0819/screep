@@ -22,6 +22,7 @@ var asleep: Array = [] # units of ours that lie below the land (`wakes`), who ar
 var rising: Array = [] # those on their way up, {unit, pos, t, time}
 var woken := 0 # sleepers that have come up, or are about to
 var scent := 0 # steps of Blood Scent, a tenth of the army each (`scent` of the commander's pack)
+var sheltered_at := -1 # the last tick somebody made the ground round our buildings safer (kit_humans_fort.gd)
 var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army]
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
@@ -239,9 +240,14 @@ func lush(u: Dictionary) -> float:
 	return R.lush(u.get("grown", _grown))
 
 
-## A finisher of a pack may lift only those who grow.
+## A finisher of a pack may lift only those who grow, or only those who eat.
 func lifts(u: Dictionary, whom: String, v: Dictionary) -> bool:
-	return R.GROWERS.has(v.kind) if R.entry(who, u.kind).get("lifts", "") == "grows" else super(u, whom, v)
+	match R.entry(who, u.kind).get("lifts", ""):
+		"grows":
+			return R.GROWERS.has(v.kind)
+		"feeds":
+			return R.EATERS.has(v.kind)
+	return super(u, whom, v)
 
 
 ## In the rounds only those who have grown so far may be worth getting up again.
@@ -339,6 +345,24 @@ func _reap() -> void:
 	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
 	super()
 	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires")])
+
+
+## Whoever lays mines in a fight throws them `ahead` tiles short of the nearest on the ground within `reach`, in the middle and to either side.
+func mine_spot(u: Dictionary, p: Dictionary) -> Vector2:
+	if marching:
+		return Vector2.INF
+	if not p.has("ahead"):
+		return u.pos
+	var foe := NOBODY
+	var bd := INF
+	for b: Dictionary in _low(near(u.pos, p.reach)):
+		var d: float = b.pos.distance_to(u.pos)
+		if d < bd and b.body.has("rank"):
+			bd = d
+			foe = b
+	if foe.is_empty():
+		return Vector2.INF
+	return room_point(0, foe.pos.move_toward(u.pos, p.ahead) + Vector2(0.0, p.radius * [0.0, 1.2, -1.2][(tick + u.id) % 3]))
 
 
 func barbs(x: Dictionary) -> float:

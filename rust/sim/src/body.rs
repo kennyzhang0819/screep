@@ -154,6 +154,9 @@ pub struct Body {
     pub seen: Option<f64>, // seconds in which it cannot hide
     pub copied_to: i64,
     pub warm: f64, // seconds an egg has lain in the fight
+    pub reel: Option<crate::fort::Reel>, // the cable he flies along
+    pub reeled: bool, // his order is to hang on to it
+    pub jolt_at: i64, // the tick from which it can shock again
     pub ate: i64, // of the dead, as often as it gained by it
     pub holds: Option<usize>, // who is in it, of those of its kind (egg_of)
     pub risen: i64, // steps it has got stronger in this fight
@@ -202,6 +205,7 @@ impl Body {
         self.order = order;
         self.order_at = at;
         self.order_target = target;
+        self.reeled = false;
         self.round = None;
     }
 
@@ -254,6 +258,7 @@ pub struct Shade {
     pub fear: Option<f64>,
     pub taunt: i64,
     pub taunt_t: f64,
+    pub fused: bool, // a bomb sticks to it
     pub hauled: i64, // the last tick somebody dragged it
     pub hush: i64, // the tick until which it cannot attack
     pub doze: Option<f64>, // seconds it sleeps, unless it is hit
@@ -330,6 +335,8 @@ pub enum Does {
     Clutch, // one is laid
     Pod, // a building comes down
     Blast, // goes off when its time is up
+    Mine,
+    Fuse, // a bomb on an enemy
 }
 
 #[derive(Clone, Debug)]
@@ -445,6 +452,7 @@ pub enum Val {
     Kind(usize),
     Word(String),
     Flag(bool),
+    Places(Vec<V2>),
 }
 
 /// What happened, for whoever draws it, worded as the scripts do.

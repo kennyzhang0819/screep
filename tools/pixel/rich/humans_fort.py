@@ -4,7 +4,7 @@ import functools, math
 import fx, sizes
 from beast_titan_brush import Place
 from core import Tool
-from unit_ground_brush import Iron, add, once
+from unit_ground_brush import Iron, add, cloth, once
 
 HERE = Place()
 DARK, WHITE = ("cloth_dark", 0), ("mech_pale", 5)
@@ -559,6 +559,310 @@ def minelayer(turn=0.0, dy=0, lean=0, back=0, t=0, bumps=(0, 0), flash=None):
     return s
 
 
+# --- Sergeant ---
+G_N = 20
+CARBINE = [
+    "   34      ",
+    "rs3344444h5",
+    "qrs2ghh222 ",
+    "qp  12     ",
+]
+
+
+def cane(hand, deg):
+    """A swagger stick, thin, with a gold knob at one end and a ferrule at the other."""
+    s = Iron()
+    X = Place(hand, deg)
+    s.stroke(X, ((-3, 0), (10, 0)), "wood", 4)
+    a, b = X((10, 0)), X((-3, 0))
+    s.dots("gold", 4, a, (round(a[0]) + 1, a[1]), (a[0], round(a[1]) + 1)); s.dots("gold", 5, a); s.dots("gold", 3, b)
+    return s
+
+
+@once
+def g_head():
+    """A high peaked cap with a red band, grey at the temples, and the moustache."""
+    s = letters([
+        "  344455 ",
+        " 233444555",
+        "  llmminm ",
+        "  11123445",
+        "  qbccddd ",
+        "  qbccddd ",
+        "  qbbccddd",
+        "   bbrsssts",
+        "    abbcr ",
+    ], "cloth_dark", "skin", "gold", "red", "grey")
+    eye(s, 5, 4)
+    return s
+
+
+@once
+def g_body():
+    """Broad in the shoulders; a sash with his medals on it."""
+    return letters([
+        "  bcccdde ",
+        " bccdddmde",
+        " bccddmnde",
+        " abccmnide",
+        " abcmnlhd ",
+        "  bmnlicc ",
+        "  ffhigff ",
+        "  abccbcc ",
+    ], "cloth_dark", "cloth", "gold", "red")
+
+
+@once
+def g_roll():
+    """The drill book, rolled, and a blanket under it, strapped behind his hip."""
+    return letters([
+        " cdddee ",
+        "bcmcddde",
+        "abmccddd",
+        "123h3445",
+        "012g2334",
+    ], "cloth_drab", "bone", "gold", "red")
+
+
+@once
+def g_boot(dark):
+    return letters(["343 ", "2344"], "leather") if not dark else letters(["232 ", "1233"], "leather")
+
+
+def bare_arm(s, sh, hand, dark=0, side=1):
+    """A sleeve rolled to the elbow, and the forearm."""
+    el = bent(sh, hand, 3.6 - dark, 4.0 - dark, side)
+    limb(s, [el, hand], "skin", 2, dark)
+    limb(s, [sh, el], "cloth", 3 if not dark else 2, dark)
+    s.letters(round(hand[0]) - 1, round(hand[1]), ["cde", "bcd"], ("leather", "skin"))
+
+
+def sergeant(feet=((5, 0), (10, 0)), d=(0, 0), stick=((6, 13), -142), gun=(14, 13), flash=None):
+    s = Iron()
+    dx, dy = d
+    g = (gun[0] + dx, gun[1] + dy)
+    leg(s, (10 + dx, 13 + dy), (feet[1][0] + 1, 18 - feet[1][1]), 3, "cloth_dark", g_boot(1), 0, 2.8, 2.8)
+    s.stamp(g_roll(), (-1 + dx, 11 + dy))
+    s.letters(g[0] - 2, g[1] - 1, CARBINE, ("mech", "mech", "gold", "mech", "wood"))
+    bare_arm(s, (12 + dx, 9 + dy), g, 1, 1)
+    leg(s, (7 + dx, 13 + dy), (feet[0][0] + 1, 18 - feet[0][1]), 3, "cloth_dark", g_boot(0), 0, 2.8, 2.8)
+    s.stamp(g_body(), (4 + dx, 7 + dy))
+    s.stamp(g_head(), (5 + dx, -1 + dy))
+    h = (stick[0][0] + dx, stick[0][1] + dy)
+    s.stamp(cane(h, stick[1]))
+    bare_arm(s, (5 + dx, 9 + dy), h, 0, 1 if h[0] < 9 else -1)
+    if flash is not None:
+        s.stamp(blaze(flash), (g[0] + 8, g[1]), 0)
+    return s
+
+
+# --- Walking Keep ---
+K_N = 60
+
+
+def courses(s, x0, y0, x1, y1, ramp="cloth", step=2, seed=0):
+    """Dressed stone in courses of four, a block here and there lighter or chipped."""
+    s.plate([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], ramp, step)
+    for j, y in enumerate(range(y0 + 1, y1, 4)):
+        s.by([(x, y + 3) for x in range(x0 + 1, x1) if y + 3 < y1], -1)
+        for x in range(x0 + 2 + (j % 2) * 4, x1, 8):
+            s.by([(x, y + b) for b in range(3) if y + b < y1], -1)
+            if (x * 5 + j * 3 + seed) % 7 < 3:
+                s.by([(x + a, y + b) for a in range(1, 7 if x + 7 < x1 else 1) for b in range(3) if y + b < y1], 1)
+
+
+def slit(s, x, y, high=4):
+    """A lit loophole in an iron frame."""
+    s.plate([(x - 1, y - 1), (x + 2, y - 1), (x + 2, y + high + 1), (x - 1, y + high + 1)], "mech_dark", 2)
+    s.dots("fire", 4, *[(x, y + i) for i in range(high)]); s.dots("fire", 3, (x, y), (x, y + high - 1))
+    s.dots("mech_dark", 0, *[(x + 1, y + i) for i in range(high)])
+
+
+def turret(x, y, w, y1, slits=(), dim=0, seed=0):
+    """A square tower: stone, iron at its corners, a jutting crown with teeth. (x, y) is the crown's corner, `y1` its foot."""
+    s = Iron()
+    courses(s, x + 1, y + 6, x + w - 1, y1, "cloth", 2, seed)
+    for a in (x + 1, x + w - 3):
+        s.plate([(a, y + 6), (a + 2, y + 6), (a + 2, y1), (a, y1)], "mech", 3 if a == x + 1 else 2)
+        s.rivets(*[(a + 1, v) for v in range(y + 9, y1 - 1, 5)])
+    s.plate([(x, y + 6), (x + w, y + 6), (x + w - 1.6, y + 9), (x + 1.6, y + 9)], "mech_dark", 3)
+    s.plate([(x - 1, y + 2), (x + w + 1, y + 2), (x + w + 1, y + 6), (x - 1, y + 6)], "mech", 3)
+    n = 3
+    for i in range(n):
+        a = x - 1 + i * (w - 1) / (n - 1)
+        s.plate([(a, y - 1), (a + 3, y - 1), (a + 3, y + 3), (a, y + 3)], "mech", 3 if i < n - 1 else 2)
+    s.trim((x - 1, y + 6), (x + w + 1, y + 6))
+    for a, b in slits:
+        slit(s, a, b)
+    return s if not dim else Iron(s.dimmer().px)
+
+
+@once
+def k_back():
+    """What stands behind: the two far turrets, the far wall and the chimneys."""
+    s = Iron()
+    for x, y in ((21, -2), (26, 2)):
+        s.plate([(x, y), (x + 3, y), (x + 3, 20), (x, 20)], "mech_dark", 3)
+        s.plate([(x - 1, y - 2), (x + 4, y - 2), (x + 4, y + 1), (x - 1, y + 1)], "mech", 2)
+        s.trim((x, y + 5), (x + 3, y + 5), step=3)
+    s.stamp(turret(11, -1, 9, 22, ((15, 10),), 1, 3))
+    s.stamp(turret(35, -9, 11, 22, ((40, 3),), 1, 5))
+    return s
+
+
+@once
+def k_keep():
+    """The wall between its near turrets with the gate in it, on an iron deck."""
+    s = Iron()
+    courses(s, 10, 17, 48, 38, "cloth", 3, 1)
+    for i, x in enumerate(range(13, 45, 6)):  # the battlement
+        s.plate([(x, 12), (x + 3.4, 12), (x + 3.4, 18), (x, 18)], "mech_pale", 2)
+    s.plate([(10, 16), (48, 16), (48, 19), (10, 19)], "mech", 3)
+    s.trim((11, 19), (47, 19))
+    # the gate
+    arch = lambda r: [(20 - r, 38), (20 - r, 27 - r * 0.5), (22 - r * 0.5, 23.5 - r), (26, 21.5 - r), (30 + r * 0.5, 23.5 - r), (32 + r, 27 - r * 0.5), (32 + r, 38)]
+    s.plate(arch(2), "mech_pale", 2)
+    s.light(arch(0), "fire", top=5, low=2)
+    for x in (21, 24, 28, 31):
+        s.dots("mech_dark", 1, *[(x, y) for y in range(22, 38) if (x, y) in s.px and s.px[x, y][0] == "fire"])
+    for y in (27, 32):
+        s.dots("mech_dark", 1, *[(x, y) for x in range(20, 33) if s.px[x, y][0] == "fire"])
+    s.dots("gold", 4, (26, 20), (25, 21), (26, 21), (27, 21))
+    slit(s, 39, 24)
+    # the deck
+    s.plate([(4, 37), (55, 37), (56, 41), (51, 45), (9, 45), (3, 41)], "mech", 3, fold=((3, 41), (56, 41)))
+    s.trim((4, 38), (55, 38))
+    for x in (14, 24, 34, 44):
+        s.seam((x, 39), (x, 44))
+    s.rivets(*[(x, 40) for x in range(8, 54, 5)])
+    s.plate([(20, 45), (40, 45), (36, 48), (24, 48)], "mech_dark", 2)
+    s.dots("fire", 3, *[(x, 46) for x in range(27, 34, 2)])
+    return s
+
+
+@once
+def k_near():
+    """The near turrets: the high one astern, the low broad one that has the cannon."""
+    s = Iron()
+    s.stamp(turret(1, 3, 13, 38, (), 0, 2))
+    s.stamp(turret(43, 10, 13, 38, (), 0, 4))
+    s.plate([(47, 21), (58, 21), (58, 34), (47, 34)], "mech", 3)
+    s.plate([(49, 23), (58, 23), (58, 32), (49, 32)], "mech_dark", 1)
+    s.rivets((48, 22), (56, 22), (48, 33), (56, 33))
+    return s
+
+
+@once
+def k_gun(heat):
+    """The cannon, level: (0, 0) is where it comes out of the wall."""
+    s = Iron()
+    s.plate([(-6, -3.4), (10, -3), (10, 3), (-6, 3.4)], "mech", 3, fold=((-6, 0.6), (10, 0.6)))
+    s.plate([(9, -4), (17, -4), (18, -3), (18, 3), (17, 4), (9, 4)], "mech_dark", 3, fold=((9, 0.6), (18, 0.6)))
+    for x in (2, 8, 15):
+        s.plate([(x, -4.4), (x + 1.6, -4.4), (x + 1.6, 4.4), (x, 4.4)], "gold", 3)
+    s.dots("mech_dark", 0, (18, -2), (18, 2))
+    s.dots("fire", 1 + heat, (18, -1), (18, 0), (18, 1))
+    for x in (4, 6, 11, 13):
+        s.dots("fire", 1 + heat, (x, -1), (x, 0))
+    return s
+
+
+@once
+def roar(i):
+    """The fire at its mouth, then what is left of it."""
+    s = Iron()
+    s.letters(0, -5, [[
+        "      m      ",
+        "  m   n   m  ",
+        "   n  n  n   ",
+        "    noon m   ",
+        "  nnoooonn   ",
+        "noooooooooonm",
+        "  nnoooonn   ",
+        "    noon m   ",
+        "   n  n  n   ",
+        "  m   n   m  ",
+        "      m      ",
+    ], [
+        "             ",
+        "   m     l   ",
+        "      m      ",
+        "    n    m   ",
+        "   nn m    l ",
+        "nnnoon m     ",
+        "   nn m   m  ",
+        "    n        ",
+        "      m   l  ",
+        "   m         ",
+        "        l    ",
+    ]][i], ("fire",) * 4)
+    return s
+
+
+def keep_leg(s, hip, ankle, side, dark):
+    """A landing strut: thigh and shin of cut plate folded at a hinge, a piston before them, a clawed pad."""
+    P = Iron()
+    knee = bent(hip, ankle, 11, 18, side)
+    turn = lambda a, b: math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+    X = Place(ankle, turn(ankle, knee))
+    P.plate([(-1, -3), (5, -2.6), (17, -4), (19, 0), (17, 3.6), (5, 2.6), (-1, 3)], "mech", 3, X=X, fold=((-1, 0), (19, 0)))
+    P.plate([(3, -3.4), (5, -3.4), (5, 3.4), (3, 3.4)], "gold", 3, X=X)
+    P.seam((11, -3), (11, 3), X=X)
+    a, b = Place(ankle, turn(ankle, knee))((8, -side * 3.6)), (hip[0], hip[1] + 3)  # the piston
+    P.stroke(HERE, (a, b), "mech_dark", 3); P.stroke(HERE, ((a[0] + 1, a[1]), (b[0] + 1, b[1])), "mech_pale", 4)
+    Y = Place(hip, turn(hip, knee))
+    P.plate([(-4, -4), (10, -4.4), (14, -2.4), (14, 2.4), (10, 4.4), (-4, 4)], "mech_pale", 2, X=Y, fold=((-4, 0.4), (14, 0.4)))
+    P.plate([(1, -4.6), (3, -4.6), (3, 4.6), (1, 4.6)], "gold", 3, X=Y)
+    P.rivets((6, -2), (6, 2), X=Y)
+    x, y = round(ankle[0]), round(ankle[1])
+    P.plate([(x - 4, y - 1), (x + 4, y - 1), (x + 8, y + 3), (x + 8, y + 4.4), (x - 8, y + 4.4), (x - 8, y + 3)], "mech", 3)
+    for m in (-6, -1, 4):
+        P.plate([(x + m, y + 1.6), (x + m + 2.4, y + 1.6), (x + m + 3, y + 4.4), (x + m - 0.6, y + 4.4)], "mech", 3)
+    s.stamp(Iron(P.dimmer().dimmer().px) if dark else P)
+
+
+def smoke(s, t, x, y):
+    """Three puffs, one after another, always on their way up."""
+    for i in range(3):
+        u = (t + i / 3) % 1.0
+        cx, cy = round(x - 5 * u * u), round(y - 2 - 11 * u)
+        for b, row in enumerate(PUFF[u > 0.6]):
+            for a, ch in enumerate(row):
+                if ch != " ":
+                    s.px.setdefault((cx + a - 1, cy + b - 1), ("smoke", int(ch)))
+
+
+PUFF = ([" 33 ", "2343", "1232", " 12 "], [" 2 ", "132", " 1 "])
+TOWER_MARK = [(2, 4), (4, 4), (6, 4), (2, 5), (3, 5), (4, 5), (5, 5), (6, 5), (3, 6), (4, 6), (5, 6), (3, 7), (5, 7), (3, 8), (4, 8), (5, 8), (2, 9), (3, 9), (4, 9), (5, 9), (6, 9)]
+
+
+def keep(t=0.0, k=None, dy=0, dx=0, back=0, heat=1, flash=None):
+    """`k`: where in its stride it is; `back`: how far the cannon has slid in."""
+    s = Iron()
+    dy -= 5
+    feet = {}
+    for name, x, ph in (("fb", 17, 0.5), ("ff", 43, 0.0), ("nb", 5, 0.0), ("nf", 54, 0.5)):
+        go, up = step_of(k + ph, 3.5, 5) if k is not None else (0, 0)
+        feet[name] = (x + go, 55 - up - (2 if name[0] == "f" else 0))
+    keep_leg(s, (20 + dx, 41 + dy), feet["fb"], -1, True)
+    keep_leg(s, (40 + dx, 41 + dy), feet["ff"], 1, True)
+    b = Iron()
+    smoke(b, t, 22, -5); smoke(b, t + 0.4, 28, -1)
+    b.stamp(k_back())
+    b.stamp(k_keep())
+    b.stamp(k_near())
+    b.stamp(cloth(9, 21, t, "red", TOWER_MARK, 2, 0.0, "gold", 1.2), (3, 14))
+    g = Iron({q: c for q, c in k_gun(heat).px.items() if q[0] - back >= -6})
+    b.stamp(g, (56 - back, 28))
+    b.px.update({q: c for q, c in k_near().px.items() if q[0] < 50 and q[1] > 20 and q[0] > 42})
+    if flash is not None:
+        b.stamp(roar(flash), (76 - back, 28), 0)
+    s.stamp(b, (dx, dy))
+    keep_leg(s, (11 + dx, 41 + dy), feet["nb"], -1, False)
+    keep_leg(s, (48 + dx, 41 + dy), feet["nf"], 1, False)
+    return s
+
+
 # --- the mine ---
 MINE = [
     "    2gg3    ",
@@ -612,6 +916,21 @@ def build():
         "wind": [minelayer(lean=1, dy=1)],
         "hit": [minelayer(lean=0, back=2, flash=0), minelayer(back=1, flash=1, t=2), minelayer(t=4)],
     }, (27, 9))
+
+    march = lambda k: dict(feet=tuple((base + x, up) for base, (x, up) in ((6, step_of(k, 3.4, 2.2)), (8, step_of(k + 0.5, 3.4, 2.2)))))
+    add("sergeant", 1.0, G_N, {
+        "idle": [sergeant(d=(0, i)) for i in (0, 1)],
+        "walk": [sergeant(d=(0, bob[i]), stick=((6, 13), -142 + round(4 * wave(i / 8))), **march(i / 8)) for i in range(8)],
+        "wind": [sergeant(feet=((4, 0), (11, 0)), gun=(16, 10))],
+        "hit": [sergeant(feet=((4, 0), (11, 0)), d=(-1, 0), gun=(15, 10), flash=0), sergeant(feet=((4, 0), (11, 0)), d=(-1, 0), gun=(15, 10), flash=1), sergeant(feet=((4, 0), (11, 0)), gun=(16, 10))],
+        "loop": [sergeant(d=(0, i % 2), stick=((13, 8 + 2 * (i % 2)), (-62, -24, -62, -4)[i])) for i in range(4)],
+    }, (25, 10))
+    add("walking_keep", 1.4, K_N, {
+        "idle": [keep(i / 8) for i in range(8)],
+        "walk": [keep(i / 12, i / 12, (0, -1, -1, -1, 0, 0)[i % 6]) for i in range(12)],
+        "wind": [keep(i / 8, dy=(0, 1, 1, 1)[i], heat=1 + i) for i in range(4)],
+        "hit": [keep(0.5, dy=1, dx=-1, back=6, heat=4, flash=0), keep(0.6, dy=1, dx=-1, back=4, heat=3, flash=1), keep(0.75, dy=0, back=2, heat=2)],
+    }, (75, 23))
 
 
 if __name__ == "__main__":

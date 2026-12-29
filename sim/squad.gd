@@ -9,8 +9,8 @@ const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
 const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd"),
-	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd")]
-const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
+	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd")]
+const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd"), preload("res://sim/kit_humans_fort.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
 
 const MARKS := ["cloaked", "shade", "holding", "aligned", "reel", "trick", "frenzy", "grow", "fated", "boon", "tolled"] # what a kit's tick looks for on a unit, whatever its kind
 const TICK_HZ := D.TICK_HZ
@@ -2333,18 +2333,26 @@ func _send_out(y: Dictionary) -> void:
 		y.order = {"type": "attack_move", "at": rooms[y.room].mouth + rooms[y.room].into * 0.5, "target": -1}
 
 
+## Where the next mine of a unit goes, INF for nowhere yet.
+func mine_spot(u: Dictionary, _p: Dictionary) -> Vector2:
+	return u.pos
+
+
 ## A mine where the unit stands, unless one is close by or `max` of its own still lie.
 func _lay_mine(u: Dictionary, p: Dictionary) -> void:
 	var own := 0
+	var at := mine_spot(u, p)
+	if at == Vector2.INF:
+		return
 	for z: Dictionary in zones:
 		if z.kind == "mine":
 			own += int(z.owner == u.id)
-			if z.pos.distance_to(u.pos) < p.radius:
+			if z.pos.distance_to(at) < p.radius:
 				return
 	if own >= int(p.max):
 		return
 	u.lay_cd = p.every
-	zones.append({"kind": "mine", "owner": u.id, "pos": u.pos, "radius": p.radius, "dmg": p.dmg * rank_power(u) * (1.0 + buffs.dmg), "t": 1e6, "arm": D.MINE_ARM, "stun": 0.0, "low": D.grounded(ustats(u))})
+	zones.append({"kind": "mine", "owner": u.id, "pos": at, "radius": p.radius, "dmg": p.dmg * rank_power(u) * (1.0 + buffs.dmg), "t": 1e6, "arm": D.MINE_ARM, "stun": 0.0, "low": D.grounded(ustats(u))})
 
 
 ## Walks `u` up to `mate` at full speed, stopping exactly where it touches it, or over it when one flies
@@ -2902,21 +2910,33 @@ func _tended(v: Dictionary, u: Dictionary) -> bool:
 ## Whether the burst heal `a` of unit `u` may reach `v`: not while another heals it, nor until
 ## whoever last burst-healed it could have done so again.
 func _can_mend(u: Dictionary, v: Dictionary, a: Dictionary) -> bool:
-	return v.pos.distance_to(u.pos) <= a.radius and not _tended(v, u) and (v.mend_by == u.id or tick >= v.mend_until)
+	return heals(u, v) and v.pos.distance_to(u.pos) <= a.radius and not _tended(v, u) and (v.mend_by == u.id or tick >= v.mend_until)
+
+
+## Whether `u` is a healer for `v`: some know only light units, or only armored ones (`heals`, a weight).
+func heals(u: Dictionary, v: Dictionary) -> bool:
+	var whom: String = D.stats(u.kind).get("heals", "")
+	return whom == "" or D.stats(v.kind).get("weight", "heavy") == whom
 
 
 ## Medics mend the most hurt ally in reach that no other healer is busy with; returns true while
-## they are at it.
+## they are at it. Whoever also `repairs` mends what has been set up, once nobody of his own needs him.
 func _heal(u: Dictionary, s: Dictionary) -> bool:
 	var best := {}
 	var low := 0.999
 	for v: Dictionary in units:
-		if v.room != u.room or v.hp >= v.max_hp or v.has("sham") or _tended(v, u) or (v.id == u.id and s.has("carry")):
+		if v.room != u.room or v.hp >= v.max_hp or not heals(u, v) or v.has("sham") or _tended(v, u) or (v.id == u.id and s.has("carry")):
 			continue
 		var k: float = v.hp / v.max_hp
 		if k < low and v.pos.distance_to(u.pos) <= s.range + 3.0:
 			low = k
 			best = v
+	if best.is_empty() and s.get("repairs", false):
+		for t: Dictionary in turrets:
+			var k: float = t.hp / t.max_hp
+			if t.hp > 0.0 and k < low and not (t.get("heal_by", -1) != u.id and t.get("heal_tick", -9) >= tick - 1) and t.pos.distance_to(u.pos) <= s.range + 3.0:
+				low = k
+				best = t
 	if best.is_empty():
 		return false
 	u.aim = (best.pos - u.pos).angle()

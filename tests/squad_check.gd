@@ -2157,7 +2157,8 @@ func check_passives() -> void:
 		var bed: Vector2 = ward.rooms[2].centre
 		var sick: Array = []
 		for i in hurt:
-			var u := ward._add_unit("mammoth", bed, 1, 2)
+			var u := ward._add_unit("wolf", bed, 1, 2) # light, as a Medic heals nobody else
+			u.max_hp = 1000.0
 			u.pos = bed + Vector2(0, i * 2.5)
 			u.order.at = u.pos
 			u.hp = 100.0 + i
@@ -2166,7 +2167,7 @@ func check_passives() -> void:
 			var nurse := ward._add_unit("medic", bed, 1, 2)
 			nurse.pos = bed + Vector2(-2.0, i * 0.9)
 			nurse.order.at = nurse.pos
-		var was: Array = sick.map(func(u: Dictionary) -> float: return u.hp + D.stats("mammoth").passive.regen * 6.0)
+		var was: Array = sick.map(func(u: Dictionary) -> float: return u.hp)
 		run(ward, 6.0)
 		return range(hurt).map(func(i: int) -> float: return sick[i].hp - was[i])
 	var alone: Array = healed.call(1, 1)

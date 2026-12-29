@@ -105,6 +105,7 @@ pub struct Side {
     pub pace: f64,
     pub sent: i64,
     pub dead: Vec<(V2, bool)>, // who of ours fell last tick, and whether he was of the army
+    pub sheltered: i64, // the last tick somebody made the ground round our buildings safer
     pub striker: Option<usize>, // whose blade is falling
     pub cosy: (f64, i64), // how much sooner eggs come, and the last tick somebody warmed them
     pub upkeep: ((f64, f64), i64), // what somebody does for our structures, and the last tick he did
@@ -177,6 +178,7 @@ impl Side {
             kills: 0,
             upkeep: ((0.0, 0.0), -9),
             dead: vec![],
+            sheltered: -1,
             striker: None,
             cosy: (0.0, -9),
             serial: 0,
@@ -322,6 +324,9 @@ impl Side {
             seen: None,
             copied_to: -1,
             warm: 0.0,
+            reel: None,
+            reeled: false,
+            jolt_at: 0,
             ate: 0,
             holds: None,
             risen: 0,
@@ -889,6 +894,9 @@ impl Side {
         }
         let frail = if b.exists && b.rend_t.unwrap_or(0.0) > 0.0 { b.rend } else { 0.0 };
         let dim = b.dim;
+        if !spell {
+            self.jolt(c, j);
+        }
         self.prick(c, j);
         c.other.hurt_own_by(c.d, j, dmg, frail, spell, dim);
         self.shades[j].hp = c.other.all[j].hp;

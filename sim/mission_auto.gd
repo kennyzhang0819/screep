@@ -234,10 +234,11 @@ static func _cast(sim: RefCounted, u: Dictionary) -> void:
 ## Where to use an ability now, INF for not yet.
 static func _aim(sim: RefCounted, u: Dictionary, a: Dictionary) -> Vector2:
 	match a.name:
-		"harpoon", "oil":
+		"harpoon":
 			var at := crowd(sim, u.pos, a.reach, a.radius, LEAST, true)
-			if a.name == "harpoon" and at != Vector2.INF and at.distance_to(u.pos) < 1.5:
-				return Vector2.INF
+			return at if at == Vector2.INF or at.distance_to(u.pos) >= 1.5 else Vector2.INF
+		"oil":
+			var at := crowd(sim, u.pos, a.reach, a.radius, LEAST, true)
 			for z: Dictionary in sim.zones:
 				if z.kind == "oil" and at != Vector2.INF and z.pos.distance_to(at) < z.radius + a.radius * 0.5:
 					return Vector2.INF

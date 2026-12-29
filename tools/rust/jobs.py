@@ -30,7 +30,9 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
             ("brood_hive", "nurse", "brood_egg"), ("brood_hive", "brood_hive", "wolf", "mosquito"), ("arbalest", "barricader", "drop_beacon", "herald"), ("drop_beacon", "war_engine", "welder", "medic"), ("barricader", "ambulance", "herald", "mechanic"), ("barricader", "herald", "bombardier", "warden"), ("everoak", "drowsebell", "thornblade"), ("drowsebell", "everoak", "sun_reed", "nightshade"),
             ("brood_egg", "wolf", "brood_egg"), ("brood_egg", "titan"), ("flesh_tailor", "wolf", "bear"), ("flesh_tailor", "puffer", "rhino", "pack_alpha"), ("devourer", "bear", "flesh_tailor"), ("devourer", "wolf", "bat"),
             ("carrion_rat", "blowfly", "wolf", "puffer"), ("carrion_rat", "mind_leech", "clutch_spider"), ("pangolin", "antlion", "bear"), ("pangolin", "wolf", "locust"), ("antlion", "whip_worm", "toad", "puffer"),
-            ("mind_leech", "blowfly", "sporecap"), ("clutch_spider", "nurse", "blowfly", "carrion_rat"), ("locust", "longneck", "nurse", "gazer")]
+            ("mind_leech", "blowfly", "sporecap"), ("clutch_spider", "nurse", "blowfly", "carrion_rat"), ("locust", "longneck", "nurse", "gazer"),
+            ("dragon", "pangolin", "devourer", "brood_egg"), ("guard_tower", "walking_keep", "minelayer", "rigger"), ("walker", "rover", "rigger", "howitzer"), ("prowler", "saboteur", "harpooner", "medic"),
+            ("harpooner", "minelayer", "chemist"), ("saboteur", "harpooner", "guard"), ("sergeant", "guard", "prowler", "archer"), ("walking_keep", "guard_tower", "spotter", "medic")]
 # Units of several packs: only Night Agent can have them in one town.
 STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
           ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]

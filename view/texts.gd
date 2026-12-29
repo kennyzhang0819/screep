@@ -5,7 +5,7 @@ extends RefCounted
 ## The numbers in them are filled in by view/words.gd.
 
 const R := preload("res://sim/rounds_defs.gd")
-const GIVEN := ["feeds", "grows", "trains", "learns", "scent", "lifts"] # of an entry of a pack: what makes a unit another one there
+const GIVEN := ["feeds", "grows", "trains", "learns", "drills", "food", "scent", "lifts"] # of an entry of a pack: what makes a unit another one there
 
 static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
 

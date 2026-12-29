@@ -45,7 +45,7 @@ const FAMILY := {
 	"flamer": "fire", "incinerator": "fire", "strongarm": "fire", "buggy": "fire", "torcher": "fire", "outrider": "bullet",
 	"igniter": "fire", "dragon": "fire", "flame": "fire",
 	"frostcaller": "frost",
-	"medic": "heal", "angel": "heal",
+	"medic": "heal", "rigger": "heal", "angel": "heal",
 	"combat_medic": "bullet", "spotter": "bullet", "bombardier": "bullet", "cadet": "bullet", "command_car": "bullet",
 	"rover": "shell", "lancer": "shell", "iron_sergeant": "shell", "howitzer": "shell", "bastion": "shell", "breaker": "shell",
 	"war_engine": "shell", "hive": "shell", "mortar": "shell",

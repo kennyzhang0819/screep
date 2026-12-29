@@ -51,10 +51,11 @@ const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler doe
 const BESIDE := 3.0 # tiles between two who come up together
 
 static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
-static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it, grows: percent of health and damage it gains each round, feeds: the same for each unit from the shop that is dropped on it, trains: {hp, dmg} what those beside it gain when it is placed, learns: how many times that counts for it, most: percent it can gain}, scent: {rate, most}, guns: how many of an army stand at once}
+static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it, grows: percent of health and damage it gains each round, feeds: the same for each unit from the shop that is dropped on it, trains: {hp, dmg} what those beside it gain when it is placed, learns: how many times that counts for it, drills: percent of health and damage those beside it gain each round, food: how many units it counts as when it is eaten, most: percent it can gain}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
 static var ZOMBIES := {} # data/rounds/zombies.json: who {} leads them, their houses {}, which are in HOUSES too but in no shop, and the armies of every round (sim/zombies.gd)
 static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`), and whom they turn into
+static var EATERS := {} # kind -> true, who eats what is dropped on it from the shop (`feeds`)
 static var TURNS := {} # kind -> {into, at}: who sends out another kind once it has gained so many percent of health
 static var MOST := {} # kind -> percent it can gain for good, for who has another limit than FULL
 static var SHARED := {} # kind -> tier of the shared shop, in the order it is drawn from
@@ -75,6 +76,8 @@ static func _static_init() -> void:
 			PACKS[id].pool[k] = int(PACKS[id].houses[k].tier)
 			if PACKS[id].houses[k].has("grows"):
 				GROWERS[k] = true
+			if PACKS[id].houses[k].has("feeds"):
+				EATERS[k] = true
 			if PACKS[id].houses[k].has("most"):
 				MOST[k] = int(PACKS[id].houses[k].most)
 			if PACKS[id].houses[k].has("turns"):

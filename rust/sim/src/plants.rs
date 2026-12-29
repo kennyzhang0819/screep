@@ -94,7 +94,11 @@ impl Side {
 
     /// Whether the aura of `i` for some is for `v`: a finisher of a pack may lift only those who grow.
     pub fn lifts(&self, d: &Data, i: usize, whom: &Whom, v: usize) -> bool {
-        if self.who.pack.lifts.contains(&self.all[i].kind) { d.grow.kin.contains(&self.all[v].kind) } else { d.kinds[self.all[v].kind].is_one(whom) }
+        if self.who.pack.lifts.contains(&self.all[i].kind) {
+            d.grow.kin.contains(&self.all[v].kind)
+        } else if self.who.pack.feasts.contains(&self.all[i].kind) {
+            d.grow.fed.contains(&self.all[v].kind)
+        } else { d.kinds[self.all[v].kind].is_one(whom) }
     }
 
     /// How much farther one reaches somebody whom an Ember Poppy has marked.

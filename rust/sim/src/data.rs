@@ -106,6 +106,16 @@ pub struct Brood {
     pub life: f64,
 }
 
+/// What a mine does, how often one is laid and how many may lie, and how far ahead of an enemy how near.
+#[derive(Clone, Debug)]
+pub struct Mine {
+    pub dmg: f64,
+    pub radius: f64,
+    pub every: f64,
+    pub max: i64,
+    pub ahead: Option<(f64, f64)>, // short of him, and within what reach
+}
+
 #[derive(Clone, Debug)]
 pub struct Mode {
     pub time: f64,
@@ -156,6 +166,8 @@ pub enum Spell {
     Devour,
     Sew,
     Lull,
+    Harpoon,
+    FuseBomb,
 }
 
 /// The guns a side of rounds can set down.
@@ -244,6 +256,10 @@ pub struct Ability {
     pub low: bool,   // what it does passes over those who fly
     pub hurts: bool, // it has a damage, or sets down who has
     pub young: Option<Brood>,
+    pub hook: f64,
+    pub grow: f64,
+    pub share: f64,
+    pub most: f64,
     pub spent: bool, // it costs its caster his life
 }
 
@@ -327,6 +343,12 @@ pub struct Kind {
     pub rise: Option<Rise>,
     pub lays: Option<Brood>, // n in all
     pub lays_on: bool, // it walks as it lays, and never has done
+    pub mine: Option<Mine>,
+    pub jolt: Option<(f64, f64, f64)>, // radius, dmg, every
+    pub heals: Option<bool>, // whether light units, for a healer who knows only those or only the others
+    pub repairs: bool,
+    pub building: bool,
+    pub shelter: Option<(f64, f64)>, // radius, cut: what it does for those near any building of ours
     pub thorns: Option<f64>, // what whoever bites it takes
     pub stalks: f64, // from how far off it goes for those behind the front, 0 for never
     pub drags: Option<(f64, f64, f64)>, // radius, pull, and the part of that for armored ones
@@ -409,7 +431,10 @@ pub struct Pack {
     pub feeds: HashMap<usize, i64>,  // and for each unit sold beside it
     pub trains: HashMap<usize, Gain>, // what those beside it gain when it is placed
     pub learns: HashMap<usize, i64>, // how many times that counts for it
+    pub drills: HashMap<usize, i64>, // percent that those beside it gain each round
+    pub food: HashMap<usize, i64>,   // how many units it counts as when it is eaten
     pub lifts: Vec<usize>,           // kinds whose aura is for those who grow
+    pub feasts: Vec<usize>,          // and for those who eat
     pub guns: i64,                   // that stand at once, 0 for any number
     pub walls: i64,                  // the same of other structures
 }
@@ -496,6 +521,8 @@ pub fn lush(gain: i64) -> f64 {
 /// What the packs say about those who gain for good, whoever has them.
 #[derive(Clone, Debug, Default)]
 pub struct Grow {
+    pub eaters: Vec<String>,
+    pub fed: Vec<usize>,      // the same as kinds
     pub growers: Vec<String>, // and whom they turn into
     pub kin: Vec<usize>,      // the same as kinds
     pub most: Vec<(String, i64)>,
@@ -667,6 +694,8 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         "jam" => (Spell::Jam, &["cd", "reach", "time"]),
         "corrode" => (Spell::Corrode, &["cd", "reach", "radius", "armor", "time", "fuse"]),
         "mirage" => (Spell::Mirage, &["cd", "reach", "n", "hp", "more", "time"]),
+        "harpoon" => (Spell::Harpoon, &["cd", "reach", "radius", "dmg", "stun", "hook", "speed"]),
+        "fuse_bomb" => (Spell::FuseBomb, &["cd", "reach", "radius", "grow", "dmg", "share", "most", "time"]),
         "reveal" => (Spell::Reveal, &["cd", "reach", "radius", "more", "time"]),
         x => return Err(format!("ability {x}")),
     };
@@ -730,6 +759,10 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         near: a.maybe("near")?,
         giant: a.num("giant", 0.0)?,
         size: a.num("size", 0.0)?,
+        hook: a.num("hook", 0.0)?,
+        grow: a.num("grow", 0.0)?,
+        share: a.num("share", 0.0)?,
+        most: a.num("most", 0.0)?,
         spent: a.flag("spent")?,
         young: match spell {
             Spell::Changeling => Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?),
@@ -842,6 +875,17 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         rise: None,
         lays: None,
         lays_on: false,
+        mine: None,
+        jolt: None,
+        heals: match d.get("heals").map(Value::as_str) {
+            None => None,
+            Some(Some("light")) => Some(true),
+            Some(Some("heavy")) => Some(false),
+            _ => return Err("heals".into()),
+        },
+        repairs: d.flag("repairs")?,
+        building: false,
+        shelter: None,
         thorns: None,
         stalks: 0.0,
         drags: None,
@@ -1006,6 +1050,21 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
             x.done(&[])?;
         }
         k.thorns = p.maybe("thorns")?;
+        k.building = p.flag("building")?;
+        if let Some(mut x) = p.part("shelter", "shelter.")? {
+            k.shelter = Some((x.must("radius")?, x.must("cut")?));
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("mine", "mine.")? {
+            let ahead = x.maybe("ahead")?;
+            let ahead = ahead.map(|far| Ok::<_, String>((far, x.must("reach")?))).transpose()?;
+            k.mine = Some(Mine { dmg: x.must("dmg")?, radius: x.must("radius")?, every: x.must("every")?, max: x.must("max")? as i64, ahead });
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("jolt", "jolt.")? {
+            k.jolt = Some((x.must("radius")?, x.must("dmg")?, x.must("every")?));
+            x.done(&[])?;
+        }
         k.stalks = p.num("stalks", 0.0)?;
         if let Some(mut x) = p.part("drags", "drags.")? {
             k.drags = Some((x.must("radius")?, x.must("pull")?, x.must("heavy")?));
@@ -1089,7 +1148,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
     }
     d.done(LOOKS)?;
     // A mirage of an egg has no name and no egg in it; nobody makes one.
-    if k.speed <= 0.0 && k.egg.is_none() && k.lays.is_none() && k.calls.is_none() && s.contains_key("name") {
+    if k.speed <= 0.0 && k.egg.is_none() && k.lays.is_none() && k.calls.is_none() && !k.building && s.contains_key("name") {
         return Err("no legs".into());
     }
     Ok(k)
@@ -1115,7 +1174,7 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         if h.flag("scent")? {
             out.keen.push(pool[at].kind);
         }
-        for (key, list) in [("grows", &mut out.grows), ("feeds", &mut out.feeds), ("learns", &mut out.learns)] {
+        for (key, list) in [("grows", &mut out.grows), ("feeds", &mut out.feeds), ("learns", &mut out.learns), ("drills", &mut out.drills), ("food", &mut out.food)] {
             if let Some(n) = h.maybe(key)? {
                 list.insert(at, n as i64);
             }
@@ -1127,6 +1186,7 @@ fn pack_of(p: &Dict, pool: &[Pooled]) -> Result<Pack, String> {
         match h.get("lifts").map(Value::as_str) {
             None => {}
             Some(Some("grows")) => out.lifts.push(pool[at].kind),
+            Some(Some("feeds")) => out.feasts.push(pool[at].kind),
             _ => return Err("house.lifts".into()),
         }
         h.get("turns"); // read by grow_of, for whoever has one
@@ -1144,6 +1204,9 @@ fn grow_of(packs: &Dict) -> Result<Grow, String> {
         for (house, h) in p.get("houses").and_then(Value::as_object).into_iter().flatten() {
             if h.get("grows").is_some() {
                 out.growers.push(house.clone());
+            }
+            if h.get("feeds").is_some() {
+                out.eaters.push(house.clone());
             }
             if let Some(m) = h.get("most") {
                 out.most.push((house.clone(), m.as_f64().ok_or("the most it gains is no number")? as i64));
@@ -1199,8 +1262,10 @@ fn listed(own: &Pack, shared: &Pack, list: &Value, homes: &[Arc<Pack>], pool: &[
         if let Some(n) = home.feeds.get(&at) {
             out.feeds.insert(at, *n);
         }
-        if let Some(n) = home.learns.get(&at) {
-            out.learns.insert(at, *n);
+        for (list, theirs) in [(&mut out.learns, &home.learns), (&mut out.drills, &home.drills), (&mut out.food, &home.food)] {
+            if let Some(n) = theirs.get(&at) {
+                list.insert(at, *n);
+            }
         }
         if let Some(g) = home.trains.get(&at) {
             out.trains.insert(at, *g);
@@ -1470,6 +1535,12 @@ impl Data {
         }
         // Whom the balance lab measures the others by: no rule and no hero.
         enlist("lab_plain", &Dict::new());
+        // Without a pack he has everybody.
+        let mut known = dict(&json("data/rounds/houses.json")?, "houses")?.clone();
+        known.extend(theirs.clone());
+        let tiers = tiers_of(&Value::Object(known), &packs, &pool);
+        let all = Pack { houses: tiers.iter().copied().enumerate().filter(|h| !theirs.contains_key(&pool[h.0].name)).collect(), ..Pack::default() };
+        whos.insert("lab_plain".into(), who_of(&Dict::new(), &rules, &HashMap::from([(String::new(), Ok(Arc::new(all)))]), &homes, &pool));
         // Who leads the zombies has nobody else, and nobody has them in his shop.
         let boss = who_of(dict(&zombies["who"], "who leads the zombies")?, &rules, &HashMap::from([(String::new(), Ok(Arc::new(horde)))]), &homes, &pool);
         whos.insert(ZOMBIES.into(), boss);
@@ -1502,10 +1573,8 @@ impl Data {
                 unready = Some(format!("nobody is of tier {t}"));
             }
         }
-        let mut known = dict(&json("data/rounds/houses.json")?, "houses")?.clone();
-        known.extend(theirs.clone());
-        let tiers = tiers_of(&Value::Object(known), &json("data/rounds/packs.json")?, &pool);
         let mut grow = grow;
+        grow.fed = grow.eaters.iter().filter_map(|k| by_name.get(k).and_then(|i| i.as_ref().ok().copied())).collect();
         grow.kin = grow.growers.iter().filter_map(|k| by_name.get(k).and_then(|i| i.as_ref().ok().copied())).collect();
         Ok(Data { grow, shop, tiers, pool, unready, rules, kinds, by_name, houses, whos, size, ground, line, core, gather })
     }

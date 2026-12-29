@@ -173,7 +173,7 @@ There were two modes, Freeplay with this page and Start, which offered three her
 
 ## Packs
 
-A pack is what a hero stands on: 32 to 38 houses, five to nine in a tier, in `data/rounds/packs.json`, each with its tier in this pack, and what only it has. **A hero shops from his own list over it** ([above](#heroes-and-their-packs)). `R.who(hero, pack)` is he as he plays, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him (`pool`, `stock`). The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
+A pack is what a hero stands on: 32 to 41 houses, five to eleven in a tier, in `data/rounds/packs.json`, each with its tier in this pack, and what only it has. **A hero shops from his own list over it** ([above](#heroes-and-their-packs)). `R.who(hero, pack)` is he as he plays, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him (`pool`, `stock`). The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
 
 | Pack | Whose it is | What only it has |
 |---|---|---|
@@ -235,8 +235,28 @@ Seven more, and the Brood Nest back (tier 5), so that both heroes can buy from B
 | Locust, 4 | `stalks` (tiles) | Sees 16 tiles far and goes for whoever reaches 6 tiles or more (`FAR`) or has no weapon, before all others |
 
 - **Who has died** is known to both sides for one tick (`dead` in `sim/clash_side.gd`): mirages and whoever was eaten leave nothing.
+- **Who eats** what is dropped on it from the shop (`feeds`) is lifted by a Dragon, wherever he stands: +40% damage (`lifts: "feeds"`, as an Elder Bloom's `lifts: "grows"`). The Pangolin eats too, +30% a meal, and a Brood Egg counts as two (`food`).
 - **Nest and Hive:** the Hive lays strong beasts by chance and ends with its fifth egg; the Nest hatches weak young without end and is there for all the light units that attack faster by it.
 - **On the land:** sand runs to an Antlion's jaws, and a leech sits on the head of whomever it has taken, in place of the Sporecap's ring and thread.
+
+### The later Humans
+
+Six new, and the Prowler and the Harpooner off the shelf (`data/squad/packs/humans.fort.json`, `sim/kit_humans_fort.gd`, drawn by `view/looks/humans_fort.gd` and `view/extras/humans_fort.gd`).
+
+| Unit | Trait | What happens |
+|---|---|---|
+| Guard Tower, 1 | `building`, no speed | Shoots from its plot and never moves |
+| Rigger, 2 | `heals: heavy`, `repairs` | Heals armored units only, and when nobody of them is hurt, guns, barricades and posts |
+| Saboteur, 2 | the ability `fuse_bomb` | Sticks a bomb to the toughest enemy near, one at a time on each. It goes off with a part of all he has taken meanwhile |
+| Sergeant, 2 | `drills` in the pack | Each round, whoever stands beside his house gains 5% of health and damage for good, by his level, Guards and Wardens twice as much (`learns`) |
+| Prowler, 2 | `jolt` | Whoever bites it gets a shock, with all on the ground round it |
+| Harpooner, 3 | the ability `harpoon` | Flies on his cable into a crowd and stuns it |
+| Minelayer, 3 | `mine` with `ahead` and `reach` | Throws its mines a little short of the nearest enemy, no two on a spot |
+| Walking Keep, 5 | `building`, `shelter` | While it lives, whoever stands within 4 tiles of any building of its side, itself included, takes 30% less. Two shelter no better than one |
+
+- **Healers have a weight:** the Medic heals light units only, the Rigger armored ones, the Ambulance all.
+- **A Walker** makes all other armored units attack 30% faster, wherever they stand. Its paths do not.
+- **On the land** plates lie on the floor where a Keep shelters, for as long as it does.
 
 ### Builders
 

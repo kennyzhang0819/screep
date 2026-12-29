@@ -173,7 +173,7 @@ static func view(t: SceneTree) -> void:
 				var names: Array = v.card.squares_of(got[1]).map(func(q: Dictionary) -> String: return q.name)
 				var said: String = v.says(k)
 				t.expect(("Eats" in names) == e.has("feeds") and ("Trains" in names) == e.has("trains") and ("Learns" in names) == e.has("learns") and ("Grows" in names) == e.has("grows"), "%s has a square for how it gains (%s)" % [k, names])
-				t.expect(("for good" in said) == (e.has("feeds") or e.has("trains")) and ("Gets stronger each round." in said) == e.has("grows"), "%s says how it gains (%s)" % [k, said])
+				t.expect(("for good" in said) == (e.has("feeds") or e.has("trains") or e.has("drills")) and ("Gets stronger each round." in said) == e.has("grows"), "%s says how it gains (%s)" % [k, said])
 				t.expect(Ui.lines_of(said, v.card.aside - 26.0, v.card.SAID).size() <= 5, "%s has room for its words" % k))
 	v.queue_free()
 	await t.frames(2)

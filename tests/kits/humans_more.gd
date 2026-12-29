@@ -133,7 +133,7 @@ static func _riders(t: SceneTree) -> void:
 	# Blades reach what stands beside the bus, healers heal over the side, fire burns from the deck.
 	sim = _wave(t)
 	h = _bus(sim, ["guard", "flamer", "medic", "prowler"])
-	var hurt := _put(sim, "sapper", h.pos + Vector2(0, -2.5))
+	var hurt := _put(sim, "archer", h.pos + Vector2(0, -2.5))
 	hurt.hp = 20.0
 	b = _still(t, sim, h.pos + Vector2(1.5, 0))
 	var kinds := {}

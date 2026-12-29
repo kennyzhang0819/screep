@@ -220,6 +220,7 @@ const SHADE: Table<Shade> = &[
     ("doze", |x| some(x.doze)),
     ("taunt_t", |x| F(x.taunt_t)),
     ("taunt", |x| if x.taunt > 0 { I(x.taunt) } else { Not }),
+    ("fused", |x| once(x.fused)),
     ("hush", |x| if x.hush > 0 { I(x.hush) } else { Not }),
 ];
 
@@ -598,6 +599,11 @@ impl RustClash {
                 let list: VarArray = drones.iter().map(|e| vdict! {"pos" => vec(e.pos), "target" => e.target, "cd" => e.cd, "aim" => e.aim, "life" => e.life}.to_variant()).collect();
                 l.out.set("drones", &list);
             }
+            if let Some(r) = &u.reel {
+                l.out.set("reel", &vdict! {"from" => vec(r.from), "at" => vec(r.at), "to" => vec(r.to), "t" => r.t, "out" => r.out, "fly" => r.fly, "dmg" => r.dmg});
+            } else if d.kinds[u.kind].spell(screep_sim::data::Spell::Harpoon).is_some() {
+                l.out.remove("reel");
+            }
             if !u.waits.is_empty() {
                 l.out.set("waits", &u.waits.iter().map(|t| t.to_variant()).collect::<VarArray>());
             }
@@ -805,6 +811,24 @@ impl RustClash {
                         put("wade", z.wade.to_variant());
                         put("lit", z.lit.to_variant());
                     }
+                    Does::Mine => {
+                        put("arm", z.arm.to_variant());
+                        put("dmg", z.dmg.to_variant());
+                    }
+                    Does::Fuse => {
+                        put("bug", z.target.to_variant());
+                        put("from", vec(z.from).to_variant());
+                        put("fly", z.fly.to_variant());
+                        put("span", z.span.to_variant());
+                        put("time", z.time.to_variant());
+                        put("dmg", z.dmg.to_variant());
+                        put("more", z.dps.to_variant());
+                        put("most", z.lasts.to_variant());
+                        put("share", z.slow.to_variant());
+                        put("small", z.arm.to_variant());
+                        put("grow", z.far.to_variant());
+                        put("last", z.least.to_variant());
+                    }
                     Does::Shell => put("egg", z.owner.to_variant()),
                     Does::Clutch => {}
                     Does::Pod => {
@@ -935,6 +959,7 @@ impl RustClash {
                         Val::Kind(v) => d.kinds[*v].name.to_variant(),
                         Val::Word(v) => v.to_variant(),
                         Val::Flag(v) => v.to_variant(),
+                        Val::Places(v) => v.iter().map(|p| vec(*p).to_variant()).collect::<VarArray>().to_variant(),
                     };
                     out.set(*k, &v);
                 }

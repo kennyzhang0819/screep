@@ -49,6 +49,9 @@ impl Side {
                     }
                 }
             }
+            if self.all[i].reel.is_some() {
+                self.haul(c, i, k);
+            }
             if let Some(range) = k.dive {
                 self.dive(c, i, range);
             }
@@ -58,6 +61,7 @@ impl Side {
             }
             self.tick_late(c, i, k);
             self.tick_wild(c, i, k);
+            self.tick_fort(i, k, d);
             let u = &mut self.all[i];
             if let Some(t) = &mut u.expires {
                 *t -= DT;
@@ -74,8 +78,11 @@ impl Side {
                 if let Some(y) = &k.spawn {
                     u.lay_cd = y.every;
                     hatched.push(i);
+                } else if k.mine.is_some() {
+                    self.lay_mine(c, i, k);
                 }
             }
+            let u = &self.all[i];
             let (id, pos) = (u.id, u.pos);
             if let Some((radius, more)) = k.sight {
                 if (self.tick + id) % 3 == 0 {
@@ -89,13 +96,14 @@ impl Side {
             }
             if let Some(a) = &k.aura {
                 let grows = self.who.pack.lifts.contains(&self.all[i].kind);
+                let feeds = self.who.pack.feasts.contains(&self.all[i].kind);
                 let span = (a.radius + 0.5).powf(2.0);
                 for m in 0..places.len() {
                     let v = &mut self.all[self.units[m]];
                     if places[m].distance_squared_to(pos) > span || v.pos.distance_to(pos) > a.radius {
                         continue;
                     }
-                    if a.whom.as_ref().is_some_and(|w| v.id == id || !if grows { d.grow.kin.contains(&v.kind) } else { d.kinds[v.kind].is_one(w) }) {
+                    if a.whom.as_ref().is_some_and(|w| v.id == id || !if grows { d.grow.kin.contains(&v.kind) } else if feeds { d.grow.fed.contains(&v.kind) } else { d.kinds[v.kind].is_one(w) }) {
                         continue;
                     }
                     v.aura_dmg = maxf(v.aura_dmg, a.dmg);
@@ -140,7 +148,7 @@ impl Side {
             for (which, a) in k.abilities.iter().enumerate() {
                 if a.auto && (self.tick + id) % 5 == 0 && self.can_use(d, i, which) && !self.held(c, i) {
                     let go = if a.spell == Spell::Mend {
-                        self.units.iter().any(|&v| self.all[v].hp < self.all[v].max_hp * self.r.AUTO_HURT && self.can_mend(i, v, a.radius))
+                        self.units.iter().any(|&v| self.all[v].hp < self.all[v].max_hp * self.r.AUTO_HURT && self.can_mend(d, i, v, a.radius))
                     } else {
                         self.near(c, pos, a.radius).len() >= self.r.AUTO_CROWD as usize && self.all[i].hp > a.cost * 3.0
                     };
@@ -972,6 +980,13 @@ impl Side {
                     return false;
                 }
             }
+            Spell::Harpoon if !self.can_hook(c, i, at) => return false,
+            Spell::FuseBomb => {
+                mark = self.unfused(c, at);
+                if mark.is_none() {
+                    return false;
+                }
+            }
             Spell::Stasis | Spell::Oil if !c.land.open(at.floor()) => return false,
             _ => {}
         }
@@ -995,6 +1010,8 @@ impl Side {
                 z.spell = true;
                 self.add_zone(z);
             }
+            Spell::Harpoon => self.hook(c, i, a, at, power),
+            Spell::FuseBomb => self.stick(i, a, mark.unwrap(), power, z),
             Spell::Storm | Spell::Fungus => {
                 z.does = if a.spell == Spell::Storm { Does::Storm } else { Does::Fungus };
                 z.dps = a.dmg * power / a.time;
@@ -1010,7 +1027,7 @@ impl Side {
                 let until = self.tick + (maxf(a.cd, a.energy / self.r.ENERGY_REGEN) * R::TICK_HZ as f64) as i64;
                 for n in 0..self.units.len() {
                     let v = self.units[n];
-                    if self.all[v].hp < self.all[v].max_hp && self.can_mend(i, v, a.radius) {
+                    if self.all[v].hp < self.all[v].max_hp && self.can_mend(d, i, v, a.radius) {
                         let more = a.heal * self.all[i].power;
                         let x = &mut self.all[v];
                         x.hp = minf(x.max_hp, x.hp + more);
@@ -1452,8 +1469,20 @@ impl Side {
                 zones[n] = z;
                 continue;
             }
+            if zones[n].does == Does::Fuse {
+                let mut z = zones[n].clone();
+                if self.fuse(c, &mut z) {
+                    for o in zones.iter_mut().filter(|o| o.does == Does::Oil && !o.lit && o.fly <= 0.0 && o.pos.distance_to(z.pos) <= o.radius + z.radius) {
+                        self.ignite(o);
+                    }
+                }
+                zones[n] = z;
+                continue;
+            }
             let z = &mut zones[n];
             match z.does {
+                Does::Mine => self.mine(c, z),
+                Does::Fuse => {}
                 Does::Yamato => self.charge_up(c, z),
                 Does::Fungus => {
                     for j in self.near(c, z.pos, z.radius) {

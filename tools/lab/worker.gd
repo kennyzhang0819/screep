@@ -81,8 +81,13 @@ static func enlist_plain() -> void:
 			c.erase(k)
 	c.key = PLAIN
 	var defs: GDScript = R
-	if c.has("pool"): # he shops where nobody's pack is asked for
-		c.pool = defs.get("SHARED")
+	if c.has("pool"): # he has everybody of every pack
+		c.pool = defs.get("SHARED").duplicate()
+		if defs.has_method("is_zombie"):
+			c.pool = {}
+			for k: String in R.HOUSES:
+				if not defs.call("is_zombie", k):
+					c.pool[k] = defs.call("tier_of", {}, k)
 	c.erase("pack") # all may have one
 	c.id = "rounds_" + PLAIN
 	R.COMMANDERS[PLAIN] = c

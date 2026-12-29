@@ -200,7 +200,7 @@ func buy(i: int, plot: int) -> bool:
 	copied = copied or s.get("echo", false)
 	_repeat()
 	if eats(plot, s.kind):
-		var more := int(R.entry(who, houses[plot].kind).feeds)
+		var more := meal(plot, s.kind)
 		events.append({"type": "eat", "plot": plot, "kind": s.kind})
 		gain(plot, more, more)
 		return true
@@ -350,6 +350,7 @@ func _next_round() -> void:
 	round += 1
 	_grow(R.TIER_ROUND)
 	_ripen()
+	_drill()
 	_open()
 
 
@@ -384,6 +385,23 @@ func _train(plot: int) -> void:
 ## Whether what stands on `plot` eats a unit of `kind` that is dropped on it from the shop: any but its own kind, which merges, until it has gained all it can.
 func eats(plot: int, kind: String) -> bool:
 	return houses.has(plot) and houses[plot].kind != kind and R.entry(who, houses[plot].kind).has("feeds") and mini(houses[plot].get("grown", 0), houses[plot].get("honed", 0)) < R.most_gain(houses[plot].kind)
+
+
+## What the house on `plot` gains by eating a unit of `kind`, in percent.
+func meal(plot: int, kind: String) -> int:
+	return int(R.entry(who, houses[plot].kind).feeds) * int(R.entry(who, kind).get("food", 1))
+
+
+## Whoever `drills` trains those beside it once more each round, at every level as much again.
+func _drill() -> void:
+	var at := houses.keys()
+	at.sort()
+	for i: int in at:
+		var by := int(R.entry(who, houses[i].kind).get("drills", 0)) * int(houses[i].level)
+		if by > 0:
+			for j: int in R.beside(i).filter(func(k: int) -> bool: return houses.has(k)):
+				var times := int(R.entry(who, houses[j].kind).get("learns", 1))
+				gain(j, by * times, by * times)
 
 
 ## Everybody who grows gains by the round he was kept, and whom a Root Smith tends twice as much.

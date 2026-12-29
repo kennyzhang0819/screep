@@ -464,9 +464,14 @@ impl Side {
         self.all[v].heal_by != by && self.all[v].heal_tick >= self.tick - 1
     }
 
-    pub fn can_mend(&self, i: usize, v: usize, radius: f64) -> bool {
+    /// heals: some know only light units, or only armored ones.
+    fn heals(&self, d: &Data, i: usize, v: usize) -> bool {
+        d.kinds[self.all[i].kind].heals.is_none_or(|light| light == d.kinds[self.all[v].kind].light)
+    }
+
+    pub fn can_mend(&self, d: &Data, i: usize, v: usize, radius: f64) -> bool {
         let (u, x) = (&self.all[i], &self.all[v]);
-        x.pos.distance_to(u.pos) <= radius && !self.tended(v, u.id) && (x.mend_by == u.id || self.tick >= x.mend_until)
+        self.heals(d, i, v) && x.pos.distance_to(u.pos) <= radius && !self.tended(v, u.id) && (x.mend_by == u.id || self.tick >= x.mend_until)
     }
 
     /// Mends the most hurt ally in reach that no other healer is busy with; true while at it.
@@ -476,13 +481,23 @@ impl Side {
         let mut low = 0.999;
         for &v in &self.units {
             let x = &self.all[v];
-            if x.hp >= x.max_hp || x.sham.is_some() || self.tended(v, id) || v == i && k.carry {
+            if x.hp >= x.max_hp || !self.heals(c.d, i, v) || x.sham.is_some() || self.tended(v, id) || v == i && k.carry {
                 continue;
             }
             let part = x.hp / x.max_hp;
             if part < low && x.pos.distance_to(pos) <= k.range + 3.0 {
                 low = part;
                 best = Some(v);
+            }
+        }
+        if best.is_none() && k.repairs {
+            for &t in &self.turrets {
+                let x = &self.all[t];
+                let part = x.hp / x.max_hp;
+                if x.hp > 0.0 && part < low && !self.tended(t, id) && x.pos.distance_to(pos) <= k.range + 3.0 {
+                    low = part;
+                    best = Some(t);
+                }
             }
         }
         let Some(v) = best else { return false };

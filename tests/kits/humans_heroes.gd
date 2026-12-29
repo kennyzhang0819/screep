@@ -149,6 +149,8 @@ static func _spark(t: SceneTree) -> void:
 static func _hook(t: SceneTree) -> void:
 	var sim := _wave(t)
 	var a: Dictionary = D.stats("harpooner").ability
+	var reach: float = a.reach
+	a.reach = 16.0 # into another room
 	var from := Vector2(sim.rooms[2].hi.x - 2.0, sim.rooms[2].centre.y)
 	var to := Vector2(sim.rooms[3].lo.x + 4.0, sim.rooms[3].centre.y + 1.0)
 	var u := _put(sim, "harpooner", from)
@@ -175,6 +177,7 @@ static func _hook(t: SceneTree) -> void:
 	sim.order([u.id], "move", sim.rooms[3].centre + Vector2(3, 0))
 	t.run(sim, 4.0)
 	t.expect(u.room == 3 and sim.room_at(u.pos) == 3, "and walks about his new room")
+	a.reach = reach
 
 
 static func _hook_odd(t: SceneTree) -> void:
@@ -182,6 +185,8 @@ static func _hook_odd(t: SceneTree) -> void:
 	var c: Vector2 = sim.rooms[2].centre
 	var a: Dictionary = D.stats("harpooner").ability
 	var u := _put(sim, "harpooner", c)
+	var reach: float = a.reach
+	a.reach = 16.0
 	t.expect(sim.cast(u.id, c + Vector2(0, 40)), "a spot in the rock will do")
 	t.run(sim, 2.0)
 	t.expect(sim.room_at(u.pos) == u.room and u.room >= 0 and sim.walkable(Vector2i(u.pos.floor())) and not u.air, "he lands on the floor nearest it")
@@ -201,6 +206,7 @@ static func _hook_odd(t: SceneTree) -> void:
 	sim._blink(u, sim.rooms[3].centre, 3)
 	t.run(sim, 0.2)
 	t.expect(not u.air and not u.has("reel") and u.room == 3 and sim.room_at(u.pos) == 3, "called away in the air he lets go of the cable")
+	a.reach = reach
 	u.ab = 0.0
 	sim.cast(u.id, c)
 	t.run(sim, 0.8)
@@ -223,7 +229,7 @@ static func _bomb(t: SceneTree) -> void:
 	t.run(sim, a.time - 0.5)
 	t.expect(b.hp == 1e6 and sim.zones.size() == 1, "it ticks for a while")
 	t.run(sim, 1.2)
-	t.expect(is_equal_approx(1e6 - b.hp, a.dmg) and by.hp == 1e6 and not b.has("fused") and sim.zones.is_empty(), "then goes off, small when nothing fed it")
+	t.expect(is_equal_approx(1e6 - b.hp, a.dmg) and by.hp == 1e6 and not b.get("fused", false) and sim.zones.is_empty(), "then goes off, small when nothing fed it")
 	# Fed by everyone's hits it is stronger and wider.
 	var had: float = b.hp
 	u.ab = 0.0

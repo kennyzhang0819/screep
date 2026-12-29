@@ -234,6 +234,8 @@ Since the Plants pack ([rounds.md](../rounds.md#the-plants-pack)) some of them a
 
 **The later Beasts in rounds** ([rounds.md](../rounds.md#the-later-beasts)): `feasts`, `breeds`, `drags`, `stalks`, `lays` with `walks`, and a `leash` that is `spent`. `sim/kit_beasts_wild.gd` has them; `after` there is called once a tick by `sim/clash_side.gd` with who has died on either side.
 
+**The later Humans in rounds** ([rounds.md](../rounds.md#the-later-humans)): `building` and `shelter` (`sim/kit_humans_fort.gd`), `heals` with a weight and `repairs` (`_heal` in `sim/squad.gd`), and mines laid `ahead` (`mine_spot`).
+
 **Humans in rounds** ([rounds.md](../rounds.md#builders)):
 
 - `build` with `near` (Welder, Mechanic, Bombardier) is thrown at the nearest enemy within `reach` that the gun can hit, to land `near` tiles short of him; without it (Hacker) the gun stands a step ahead of its builder. `rebuild` is only for runs: of the builders the Astronaut and the paths whose guns last still have it. A gun with `"hits": "ground"` in `D.TURRETS` passes over flyers.

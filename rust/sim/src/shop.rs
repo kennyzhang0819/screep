@@ -257,7 +257,7 @@ impl<'a> Run<'a> {
         self.copied |= s.echo;
         self.repeat();
         if self.eats(plot, s.house) {
-            let more = self.who.pack.feeds[&self.at(plot).unwrap().house];
+            let more = self.meal(plot, s.house);
             self.gain(plot, more, more);
             return true;
         }
@@ -360,6 +360,23 @@ impl<'a> Run<'a> {
         self.at(plot).is_some_and(|h| h.house != house && self.who.pack.feeds.contains_key(&h.house) && h.grown.hp.min(h.grown.dmg) < self.most_gain(h.house))
     }
 
+    /// What the house on a plot gains by eating one of a kind, in percent.
+    pub fn meal(&self, plot: usize, house: usize) -> i64 {
+        self.who.pack.feeds[&self.at(plot).unwrap().house] * self.who.pack.food.get(&house).copied().unwrap_or(1)
+    }
+
+    /// Whoever drills trains those beside it once more each round.
+    fn drill(&mut self) {
+        let mut at: Vec<(usize, i64)> = self.houses.iter().map(|h| (h.plot, self.who.pack.drills.get(&h.house).copied().unwrap_or(0) * h.level)).filter(|g| g.1 > 0).collect();
+        at.sort();
+        for (plot, by) in at {
+            for p in self.beside(plot) {
+                let times = self.who.pack.learns.get(&self.at(p).unwrap().house).copied().unwrap_or(1);
+                self.gain(p, by * times, by * times);
+            }
+        }
+    }
+
     /// What those beside a plot gain if a kind that trains is placed there, as the lab's player sees it: `held` is what a house is worth to him.
     pub fn lesson(&self, house: usize, plot: usize, held: impl Fn(&Built) -> f64) -> f64 {
         let gives = self.who.pack.trains[&house];
@@ -434,6 +451,7 @@ impl<'a> Run<'a> {
         self.round += 1;
         self.grow(self.d.shop.each);
         self.ripen();
+        self.drill();
         self.open();
         Ok(())
     }

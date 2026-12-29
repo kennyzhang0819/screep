@@ -80,7 +80,7 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 				meal = -1
 			var eater := _eater(run, plan, s.kind)
 			if eater >= 0:
-				w = _held(run, plan, eater) * float(R.entry(run.who, run.houses[eater].kind).feeds) / (100.0 + run.houses[eater].grown) * (float(price(s.kind)) / s.price if s.price > 0 else 3.0)
+				w = _held(run, plan, eater) * float(run.meal(eater, s.kind)) / (100.0 + run.houses[eater].grown) * (float(price(s.kind)) / s.price if s.price > 0 else 3.0)
 				if w > most:
 					most = w
 					best = i
@@ -178,7 +178,7 @@ static func _eater(run: Rounds, plan: Dictionary, kind: String) -> int:
 	var most := 0.0
 	for i: int in run.houses:
 		if run.eats(i, kind):
-			var w: float = _held(run, plan, i) * float(R.entry(run.who, run.houses[i].kind).feeds) / (100.0 + run.houses[i].grown)
+			var w: float = _held(run, plan, i) * float(run.meal(i, kind)) / (100.0 + run.houses[i].grown)
 			if w > most:
 				most = w
 				best = i

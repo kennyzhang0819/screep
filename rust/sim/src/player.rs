@@ -95,7 +95,7 @@ impl Plan {
         let (mut best, mut most) = (None, 0.0);
         for h in &run.houses {
             if run.eats(h.plot, house) {
-                let w = self.held(run, h) * run.who.pack.feeds[&h.house] as f64 / (100.0 + h.grown.hp as f64);
+                let w = self.held(run, h) * run.meal(h.plot, house) as f64 / (100.0 + h.grown.hp as f64);
                 if w > most {
                     most = w;
                     best = Some((h.plot, w));

@@ -102,5 +102,13 @@
 	"mind_leech": {"house": "puffer_pit", "units": 3, "might": 1.0},
 	"blowfly": {"house": "nurse_comb", "units": 3, "might": 1.0},
 	"antlion": {"house": "great_den", "units": 2, "might": 1.0},
-	"locust": {"house": "nurse_comb", "units": 8, "might": 0.82}
+	"locust": {"house": "nurse_comb", "units": 8, "might": 0.82},
+	"prowler": {"house": "archer_range", "units": 4, "might": 1.0},
+	"saboteur": {"house": "safehouse", "units": 2, "might": 1.2},
+	"rigger": {"house": "gun_locker", "units": 2, "might": 1.2},
+	"harpooner": {"house": "infirmary", "units": 2, "might": 0.6},
+	"minelayer": {"house": "motor_pool", "units": 2, "might": 1.0},
+	"guard_tower": {"house": "gun_locker", "units": 1, "might": 1.0},
+	"sergeant": {"house": "archer_range", "units": 2, "might": 1.2},
+	"walking_keep": {"house": "motor_pool", "units": 1, "might": 0.9}
 }

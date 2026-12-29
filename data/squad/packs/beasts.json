@@ -588,6 +588,13 @@
         "fuse": 1.0,
         "reach": 8.0
       },
+      "passive": {
+        "aura": {
+          "army": true,
+          "for": "beasts",
+          "dmg": 0.4
+        }
+      },
       "weight": "heavy",
       "fire": true
     },

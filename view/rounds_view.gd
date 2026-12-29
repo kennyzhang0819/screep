@@ -467,7 +467,7 @@ func more_squares(u: Dictionary) -> Array:
 	var kind := R.house_of(u.kind)
 	var mine: Dictionary = R.entry(sim.who, kind)
 	var out: Array = []
-	for t: Array in [["grows", "Grows", "icon_grows"], ["feeds", "Eats", "icon_feeds"], ["trains", "Trains", "icon_trains"], ["learns", "Learns", "icon_trains"]]:
+	for t: Array in [["grows", "Grows", "icon_grows"], ["feeds", "Eats", "icon_feeds"], ["trains", "Trains", "icon_trains"], ["learns", "Learns", "icon_trains"], ["drills", "Drills", "icon_trains"], ["food", "Food", "icon_feeds"]]:
 		if mine.has(t[0]):
 			out.append({"icon": t[2], "name": t[1], "tip": Words.fill(Texts.shared(u.kind, t[1]), _gains(mine, kind))})
 	if sim.keen(u):
@@ -1144,7 +1144,7 @@ func gains() -> Dictionary:
 	var kind: String = run.slot(held.slot).kind
 	var out := {}
 	if over.tone == "eat":
-		var bite := int(R.entry(run.who, run.houses[over.plot].kind).feeds)
+		var bite := run.meal(over.plot, kind)
 		out[over.plot] = [bite, bite]
 	else:
 		var gives: Dictionary = R.entry(run.who, kind).get("trains", {})

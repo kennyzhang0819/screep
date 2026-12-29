@@ -18,7 +18,6 @@
     },
     "harpooner": {
       "name": "Harpooner",
-      "desc": "Hooks {ability.reach} tiles and flies in: {ability.dmg} damage and {ability.stun} s stun.",
       "emoji": "🪝",
       "color": "64748b",
       "tier": 0,
@@ -32,7 +31,7 @@
       "cleave": 0.7,
       "weight": "heavy",
       "passive": {"armor": 2},
-      "ability": {"name": "harpoon", "aim": true, "reach": 16.0, "radius": 1.8, "dmg": 130, "stun": 1.5, "hook": 30.0, "speed": 17.0, "cd": 12.0}
+      "ability": {"name": "harpoon", "aim": true, "reach": 9.0, "radius": 1.8, "dmg": 130, "stun": 1.5, "hook": 30.0, "speed": 17.0, "cd": 12.0}
     },
     "fuse_sister": {
       "name": "Fuse Sister",

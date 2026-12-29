@@ -9,6 +9,7 @@ const Gains := preload("res://tests/rounds_gains.gd")
 const Humans := preload("res://tests/packs/humans.gd")
 const Late := preload("res://tests/packs/late.gd")
 const Wild := preload("res://tests/packs/wild.gd")
+const Fort := preload("res://tests/packs/fort.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
 const Heroes := preload("res://tests/rounds_heroes.gd")
 const D := preload("res://sim/squad_defs.gd")
@@ -114,6 +115,7 @@ func _initialize() -> void:
 		Pairs.rules(self)
 		Home.back()
 		Wild.run(self)
+		Fort.run(self)
 	if part in ["", "kinds"]:
 		check_kinds()
 	if part in ["", "view"]:
@@ -1637,6 +1639,9 @@ func check_spells() -> void:
 					let_burn(c, 1.0)
 					s.zones[0].lit = true
 					s.zones[0].t = a.burn
+				if a.name == "harpoon": # he has to get there
+					for n in 60:
+						s._passives()
 				let_burn(c, 9.0)
 				expect(full.call([1e5 - x.hp, much]), "%s deals %s of %s%s" % [a.name, 1e5 - x.hp, much, " to an undetected one" if hides else ""])
 	expect(tried.size() >= 11, "all of them are tried (%s)" % [tried.keys()])

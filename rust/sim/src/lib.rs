@@ -4,6 +4,7 @@ pub mod body;
 pub mod clash;
 pub mod data;
 pub mod fight;
+pub mod fort;
 pub mod godot;
 pub mod casters;
 pub mod kits;
@@ -30,6 +31,7 @@ const SOURCES: &[&str] = &[
     include_str!("clash.rs"),
     include_str!("data.rs"),
     include_str!("fight.rs"),
+    include_str!("fort.rs"),
     include_str!("godot.rs"),
     include_str!("kits.rs"),
     include_str!("land.rs"),

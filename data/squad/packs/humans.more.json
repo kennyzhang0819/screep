@@ -45,7 +45,6 @@
     },
     "prowler": {
       "name": "Prowler",
-      "desc": "Fast melee. When hit: {passive.jolt.dmg!} damage to ground enemies within {passive.jolt.radius} tiles, every {passive.jolt.every} s.",
       "emoji": "🐈‍⬛",
       "color": "2aa2c0",
       "shop": 150,

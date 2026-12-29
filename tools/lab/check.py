@@ -81,6 +81,9 @@ def run(args, bench_of, ruleset, say, all_):
     say("the lab is fit for use")
 
 
+FIGHTS = 70  # made up for each unit there is, to find its strength again
+
+
 def recovers(b, expect):
     """Strengths planted in made-up fights are found again, early and late in a run, and as surely as the fit says."""
     g, rng = b.game, b.rng("planted")
@@ -89,7 +92,7 @@ def recovers(b, expect):
         if name[0] in ("item", "grow", "merged"):
             true.at[i] = rng.gauss(0, {"item": 0.35, "grow": 0.25, "merged": 0.1}[name[0]])
     rows = []
-    for _ in range(900):
+    for _ in range(FIGHTS * len(g.bases)):
         copper = rng.choice((12, 20, 32, 70)) * g.dear
         t = [trials.muster(b, rng, copper * rng.uniform(0.8, 1.25), lambda k, l: 1.0) for _ in range(2)]
         e = true._slopes(true.at, true.pair(*t), False) + rng.gauss(0, 0.6)

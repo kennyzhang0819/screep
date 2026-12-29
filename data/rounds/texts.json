@@ -3,6 +3,8 @@
 		"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%.",
 		"Eats": "Drop a unit from the shop on it: it eats that unit and gains +{feeds}% health and damage for good. Max +{most}%.",
 		"Trains": "When placed, units next to it gain {gives} for good. A unit gains +{full}% at most.",
+		"Drills": "Each round, units next to it gain +{drills}% health and damage for good, twice that at level 2, three times at level 3. A unit gains +{full}% at most.",
+		"Food": "Counts as {food} units when it is eaten.",
 		"Learns": "Gains {learns} times as much when trained. Max +{most}%.",
 		"Blood Scent": "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
 	},
@@ -20,12 +22,12 @@
 			}
 		},
 		"medic": {
-			"says": "Heals nearby allies. Cannot attack. When placed, units beside it gain health for good.",
+			"says": "Heals light allies. Cannot attack. When placed, units beside it gain health for good.",
 			"tips": {
-				"Ability": "Healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}."
+				"Ability": "Heals light allies only: one for {dmg!} health/s. When one drops below {game:auto.hurt%} health, heals all within {ability.radius} tiles for {ability.heal}."
 			},
 			"without": {
-				"says": "Heals nearby allies. Cannot attack."
+				"says": "Heals light allies. Cannot attack."
 			}
 		},
 		"buggy": {
@@ -59,7 +61,10 @@
 			}
 		},
 		"walker": {
-			"says": "Long-range attacker that hits two enemies at once."
+			"says": "Hits two enemies at once. All other armored units attack faster while it lives.",
+			"tips": {
+				"Ability": "Attacks {multi} enemies at once. All other armored units: +{passive.aura.rate%} attack speed until it dies."
+			}
 		},
 		"cruiser": {
 			"says": "Huge, slow flyer that fires while moving. Its cannon destroys a single strong enemy.",
@@ -405,9 +410,15 @@
 			}
 		},
 		"dragon": {
-			"says": "Huge flyer that burns all enemies in front of it. Calls meteors on groups.",
+			"says": "Burns all enemies in front of it. Calls meteors on groups. All other units that eat deal more damage while it lives.",
 			"tips": {
-				"Ability": "Flyer. Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles."
+				"Ability": "Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles. All other units that eat: +{passive.aura.dmg%} damage until it dies."
+			},
+			"without": {
+				"says": "Burns all enemies in front of it. Calls meteors on groups. All other beasts deal more damage while it lives.",
+				"tips": {
+					"Ability": "Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles. All other beasts: +{passive.aura.dmg%} damage until it dies."
+				}
 			}
 		},
 		"titan": {
@@ -420,9 +431,12 @@
 			}
 		},
 		"brood_egg": {
-			"says": "Hatches into random beasts of any tier you have reached, in the middle of the fight.",
+			"says": "Hatches into random beasts of any tier you have reached. Counts as two units when eaten.",
 			"tips": {
 				"Ability": "Immobile. After {passive.egg.time} s of battle it hatches into as many random beasts as you would buy at once, of any tier you have reached."
+			},
+			"without": {
+				"says": "Hatches into random beasts of any tier you have reached, in the middle of the fight."
 			}
 		},
 		"flesh_tailor": {
@@ -489,9 +503,12 @@
 			}
 		},
 		"warden": {
-			"says": "Tough melee fighter that hits several at once. Charges at enemies and raises a wall.",
+			"says": "Tough melee fighter that hits several at once. Charges at enemies and raises a wall. Gains twice as much when trained.",
 			"tips": {
 				"Ability": "Charges {passive.charge.range} tiles. Splash {cleave} tiles. Raises a {ability.len}-tile wall with {ability.hp} health for {ability.time} s."
+			},
+			"without": {
+				"says": "Tough melee fighter that hits several at once. Charges at enemies and raises a wall."
 			}
 		},
 		"war_engine": {
@@ -618,9 +635,12 @@
 			}
 		},
 		"pangolin": {
-			"says": "Taunts enemies. Damages whoever attacks it up close.",
+			"says": "Taunts enemies. Damages whoever attacks it up close. Eats units you drop on it: grows for good.",
 			"tips": {
 				"Ability": "Taunts enemies within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s. Deals {passive.thorns!} damage to melee attackers with each hit."
+			},
+			"without": {
+				"says": "Taunts enemies. Damages whoever attacks it up close."
 			}
 		},
 		"mind_leech": {
@@ -654,6 +674,54 @@
 			"says": "Weak ranged attacker. Sets up one barricade that taunts enemies.",
 			"tips": {
 				"Ability": "Weak ranged. Once a fight, sets up a barricade right before an enemy for {ability.life} s: {turret:hp!} health, taunts enemies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
+			}
+		},
+		"prowler": {
+			"says": "Shocks enemies around it when it is hit.",
+			"tips": {
+				"Ability": "When hit by a melee attack: {passive.jolt.dmg!} damage to enemies on the ground within {passive.jolt.radius} tiles, every {passive.jolt.every} s at most."
+			}
+		},
+		"rigger": {
+			"says": "Repairs armored allies and buildings.",
+			"tips": {
+				"Ability": "Heals armored allies only. When none are hurt, repairs guns, barricades and repair posts."
+			}
+		},
+		"saboteur": {
+			"says": "Has stealth. Plants bombs on strong enemies.",
+			"tips": {
+				"Ability": "Plants a bomb on an enemy: {ability.dmg} damage after {ability.time} s, plus {ability.share%} of the damage it takes until then. Max +{ability.most}. Stealth: takes {game:stealth%} less damage from attacks when undetected."
+			}
+		},
+		"harpooner": {
+			"says": "Hooks itself into groups from far away and stuns them. Hits several at once.",
+			"tips": {
+				"Ability": "Pulls itself to a group within {ability.reach} tiles: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+			}
+		},
+		"minelayer": {
+			"says": "Lays mines in front of enemies.",
+			"tips": {
+				"Ability": "Lays a mine every {passive.mine.every} s: {passive.mine.dmg!} damage within {passive.mine.radius} tiles to enemies on the ground. Max {passive.mine.max}."
+			}
+		},
+		"guard_tower": {
+			"says": "A building that attacks from far away. Cannot move.",
+			"tips": {
+				"Ability": "Cannot move. {range} range."
+			}
+		},
+		"sergeant": {
+			"says": "Each round, units beside it gain health and damage for good.",
+			"without": {
+				"says": "Ranged attacker."
+			}
+		},
+		"walking_keep": {
+			"says": "A building that walks. Shells groups. Allies near your buildings take less damage while it lives.",
+			"tips": {
+				"Ability": "Splash {splash} tiles. Allies within {passive.shelter.radius} tiles of your guns, barricades, repair posts, Guard Towers and Walking Keeps take -{passive.shelter.cut%} damage from attacks until it dies."
 			}
 		},
 		"arbalest": {
