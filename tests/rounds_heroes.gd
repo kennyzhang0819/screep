@@ -22,6 +22,9 @@ const ENDS := {"night_agent": "nightshade", "copyvine": "canopy_ark", "grease_mo
 static func run(t: Object) -> void:
 	for who: String in R.COMMANDERS:
 		_pack(t, R.COMMANDERS[who])
+	for id: String in R.PACKS:
+		for k: String in R.PACKS[id].houses:
+			t.expect(R.COMMANDERS.values().any(func(c: Dictionary) -> bool: return k in c.shop), "%s is in some hero's pack" % k)
 	_guests(t)
 	_alone(t)
 	_gone(t)

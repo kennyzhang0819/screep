@@ -152,7 +152,7 @@ Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side
 
 ### Heroes and their packs
 
-Every hero has one pack, drawn up round his rule: `shop` in his entry of `commanders.json`, 24 to 28 units with four to six in each tier. It stands on one of the three [factions](#packs), whose trait goes with it, and most of its units are from there. A few are **guests** from the other two. What the plan of each is, and how strong he came out: [packs-plan.md](packs-plan.md#8-a-pack-for-every-hero).
+Every hero has one pack, drawn up round his rule: `shop` in his entry of `commanders.json`, 25 to 28 units with four to six in each tier. It stands on one of the three [factions](#packs), whose trait goes with it, and most of its units are from there. A few are **guests** from the other two. What the plan of each is, and how strong he came out: [packs-plan.md](packs-plan.md#8-a-pack-for-every-hero).
 
 - **Few enough to find:** with some 26 in place of 30 to 33 one sees each unit oftener and merges sooner. Four in a tier is the least, or a free unit of the next tier would be the same one again.
 - **A guest** has the tier and the `might` of his own pack and still eats or trains, but leaves behind what only his pack has (`GIMMICKS` in `sim/rounds_defs.gd`): no Blood Scent, no growth. The Brood Nest is in no pack and has its tier from the shared shop. What hatches from a Brood Egg is out of the hero's own list.

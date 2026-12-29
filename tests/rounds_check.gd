@@ -813,8 +813,9 @@ func could_be(t: Dictionary) -> bool:
 		if R.tier_of(who, h.kind) > maxi(t.tier, mini(t.tier + R.GIFT, R.GIFT_LAST)) and not free: # one tier ahead for a new level, but for the last
 			return false
 		spent += mini(R.PRICE, who.get("repeats", R.PRICE)) * R.copies(who, int(h.level), int(h.get("parts", 1)))
-	if who.get("level_price", R.PRICE) == 0: # of every so many copies that make a level, the one that brings is free
-		spent = spent * (R.merge(who) - 1) / R.merge(who)
+	# Of every so many copies that make a level, the one that brings may be cheaper.
+	var all := R.PRICE * R.merge(who)
+	spent = spent * (all - R.PRICE + int(who.get("level_price", R.PRICE))) / all
 	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= (R.INCOME + int(who.get("income", 0))) * int(t.round))
 
 

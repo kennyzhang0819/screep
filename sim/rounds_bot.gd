@@ -184,10 +184,12 @@ static func _grow(t: Dictionary, copper: int, who: Dictionary, rng: RandomNumber
 			return
 		var low: Array = t.houses.filter(func(h: Dictionary) -> bool: return h.level == least)
 		var h: Dictionary = low[rng.randi_range(0, low.size() - 1)]
-		spent -= _cost(h, who)
+		var next := _cost({"level": h.level + 1, "parts": 1}, who)
+		spent += next - _cost(h, who)
+		if spent > copper:
+			return
 		h.level += 1
 		h.parts = 1
-		spent += _cost(h, who)
 
 
 static func _cost(h: Dictionary, who: Dictionary) -> int:
