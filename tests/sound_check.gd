@@ -236,6 +236,7 @@ func check_game() -> void:
 	app.screen.tap("love")
 	says("the heart of the favorite", ["click"])
 	app.screen.tap("love")
+	heard()
 	app.play_rounds("marshal", "freeplay")
 	await process_frame
 	await process_frame

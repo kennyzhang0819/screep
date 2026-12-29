@@ -279,7 +279,7 @@ impl Side {
 
     // --- whom ---
 
-    fn can_take(&self, c: &Ctx, i: usize, a: &Ability, j: usize) -> bool {
+    pub fn can_take(&self, c: &Ctx, i: usize, a: &Ability, j: usize) -> bool {
         let b = &self.shades[j];
         let x = &c.other.all[j];
         let e = &c.d.kinds[b.kind];
@@ -290,6 +290,10 @@ impl Side {
             Spell::Leash => x.expires.is_none() && c.other.units.len() > 1,
             Spell::Backfire => e.casts && x.energy > 0.0,
             Spell::Jam => !e.light && !b.jammed(),
+            Spell::Cling => {
+                let id = self.foe_id(j);
+                x.air && !self.zones.iter().any(|z| z.does == Does::Cling && z.target == id)
+            }
             _ => true,
         }
     }
