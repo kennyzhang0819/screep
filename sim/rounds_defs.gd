@@ -132,7 +132,7 @@ static func who_of(town: Dictionary) -> Dictionary:
 	return who(town.who, town.get("pack", ""))
 
 
-## What his pack has for him: whom he can buy, what it says about them, and the sentences it has of its own. His list may have guests from
+## What his pack has for him: whom he can buy, and what it says about them. His list may have guests from
 ## other packs: they keep their tier there and what they do for good, but no pack's gimmick.
 static func _stock_up(c: Dictionary) -> void:
 	c.stock = PACKS[c.pack].houses if c.has("pack") else {}
@@ -144,10 +144,6 @@ static func _stock_up(c: Dictionary) -> void:
 			if not c.stock.has(k):
 				c.stock[k] = _guest(k)
 			c.pool[k] = int(c.stock[k].tier)
-	c.says = {}
-	for k: String in c.stock:
-		if c.stock[k].has("desc"):
-			c.says[k] = c.stock[k].desc
 
 
 static func _guest(kind: String) -> Dictionary:

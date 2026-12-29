@@ -4,6 +4,7 @@ extends "res://view/mission_hud.gd"
 ## in one box at the bottom, in both, once it is clicked. Then how it went. It only reads the run (`v.run`).
 
 const R := preload("res://sim/rounds_defs.gd")
+const Texts := preload("res://view/texts.gd")
 const Hand := preload("res://view/hand.gd")
 const Rich := preload("res://view/rich.gd")
 const PackArt := preload("res://view/pack_art.gd")
@@ -876,7 +877,7 @@ func _draw_scent(s, at: Vector2, way: float) -> float:
 	var x := n * (drop.x + 6.0) + 2.0
 	if s.scent > 0:
 		Ui.float_text(ui, Vector2(at.x + way * x, at.y + 1.0), "+%d%%" % roundi(s.scented() * 100.0), Ui.BODY, LIFE.lightened(0.35 + 0.5 * pop), HORIZONTAL_ALIGNMENT_LEFT if way > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT)
-	_note(Rect2(at.x if way > 0.0 else at.x - x - 44.0, at.y - drop.y / 2.0, x + 44.0, drop.y), R.PACKS[s.who.pack].trait, "%d of %d units are gone. %s" % [s.lost, s.began, Words.fill(v.SCENT, rule)])
+	_note(Rect2(at.x if way > 0.0 else at.x - x - 44.0, at.y - drop.y / 2.0, x + 44.0, drop.y), R.PACKS[s.who.pack].trait, "%d of %d units are gone. %s" % [s.lost, s.began, Words.fill(Texts.ALL.shared["Blood Scent"], rule)])
 	return x + 50.0
 
 

@@ -9,6 +9,7 @@ extends "res://view/mission_view.gd"
 signal again # another run of the same mode
 
 const R := preload("res://sim/rounds_defs.gd")
+const Texts := preload("res://view/texts.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Zombies := preload("res://sim/zombies.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
@@ -35,17 +36,6 @@ const MOST := 5 # icons over one head
 const STATUS := 18.0 # board units an icon over a unit is wide
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
-const SCENTED := "Attacks faster as your units die."
-const SCENT := "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
-const GROWING := "Grows for good each round you keep it."
-const GROWS := "+%d%% health and damage for each round you keep it."
-const EATING := "Eats units you drop on it: grows for good."
-const EATS := "Drop a unit from the shop on it: it eats that unit and gains +%d%% health and damage for good."
-const TRAINING := "When placed, units beside it gain %s for good."
-const TRAINS := "When placed, units next to it gain %s for good."
-const LEARNING := "Gains twice as much when trained."
-const LEARNS := "Gains %d times as much when trained."
-const FURTHER := "Can gain more than others." # who has a limit of his own, past everybody else's
 const ASIDE := 70.0 # HUD units the land and what is on it move aside for the pause menu
 const COMES := 0.5 # seconds the camera takes for the last bit of its way to the town
 const POP := 0.2 # seconds a box that was just filled is bigger
@@ -469,48 +459,33 @@ func says(kind: String) -> String:
 
 
 static func says_of(who: Dictionary, kind: String) -> String:
-	if not R.HOUSES.has(kind):
-		return Words.brief(kind)
-	var mine: Dictionary = R.entry(who, R.house_of(kind)).duplicate()
-	if R.house_of(kind) != kind:
-		mine.erase("says")
-	var more: Array = [mine.get("says", R.HOUSES[kind].says)]
-	if mine.has("feeds"):
-		more.append(EATING)
-	elif mine.has("grows"):
-		more.append(GROWING)
-	elif mine.has("trains"):
-		more.append(TRAINING % " and ".join(["health"] if mine.trains.size() == 1 and mine.trains.has("hp") else ["damage"] if mine.trains.size() == 1 else ["health", "damage"]))
-	elif mine.has("learns"):
-		more.append(LEARNING)
-	if R.most_gain(R.house_of(kind)) > R.FULL and not mine.is_empty():
-		more.append(FURTHER)
-	if mine.get("scent", false) and not mine.has("feeds"): # else its square tells
-		more.append(SCENTED)
-	return Words.says(kind, " ".join(more))
+	return Words.filled(Texts.says(who, kind), kind)
 
 
 ## What his pack has of its own on the card of whoever has it, in the shop too.
 func more_squares(u: Dictionary) -> Array:
 	var kind := R.house_of(u.kind)
 	var mine: Dictionary = R.entry(sim.who, kind)
-	var most := " Max +%d%%." % R.most_gain(kind)
 	var out: Array = []
-	if mine.has("grows"):
-		var turns: Dictionary = mine.get("turns", {})
-		out.append({"icon": "icon_grows", "name": "Grows", "tip": GROWS % int(mine.grows) + most + (" Becomes a %s at +%d%%." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")})
-	if mine.has("feeds"):
-		out.append({"icon": "icon_feeds", "name": "Eats", "tip": EATS % int(mine.feeds) + most})
-	if mine.has("trains"):
-		var gives: Array = []
-		for key: String in ["hp", "dmg"]:
-			if mine.trains.has(key):
-				gives.append("+%d%% %s" % [int(mine.trains[key]), "health" if key == "hp" else "damage"])
-		out.append({"icon": "icon_trains", "name": "Trains", "tip": TRAINS % " and ".join(gives) + " A unit gains +%d%% at most." % R.FULL})
-	if mine.has("learns"):
-		out.append({"icon": "icon_trains", "name": "Learns", "tip": LEARNS % int(mine.learns) + most})
+	for t: Array in [["grows", "Grows", "icon_grows"], ["feeds", "Eats", "icon_feeds"], ["trains", "Trains", "icon_trains"], ["learns", "Learns", "icon_trains"]]:
+		if mine.has(t[0]):
+			out.append({"icon": t[2], "name": t[1], "tip": Words.fill(Texts.shared(u.kind, t[1]), _gains(mine, kind))})
 	if sim.keen(u):
-		out.append({"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)})
+		var pack: Dictionary = R.PACKS[sim.who.pack]
+		out.append({"icon": "icon_scent", "name": pack.trait, "tip": Words.fill(Texts.shared(u.kind, "Blood Scent"), pack.scent)})
+	return out
+
+
+## The numbers for the texts of those squares.
+static func _gains(mine: Dictionary, kind: String) -> Dictionary:
+	var out := mine.merged({"most": R.most_gain(kind), "full": R.FULL}, true)
+	var gives: Array = []
+	for key: String in ["hp", "dmg"]:
+		if mine.get("trains", {}).has(key):
+			gives.append("+%d%% %s" % [int(mine.trains[key]), "health" if key == "hp" else "damage"])
+	out.gives = " and ".join(gives)
+	if mine.has("turns"):
+		out.turns = mine.turns.merged({"name": D.UNITS[mine.turns.into].name})
 	return out
 
 

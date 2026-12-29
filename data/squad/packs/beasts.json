@@ -5,7 +5,6 @@
   "units": {
     "wolf": {
       "name": "Dire Wolf",
-      "desc": "Fast melee. {rate} attacks/s. +{passive.gang.rate%} attack speed for each ally attacking the same enemy, max +{passive.gang.most%}.",
       "emoji": "🐺",
       "color": "71717a",
       "shop": 60,
@@ -31,7 +30,6 @@
     },
     "bear": {
       "name": "Brute Bear",
-      "desc": "Armored melee. Regenerates {passive.regen} health/s.",
       "emoji": "🐻",
       "color": "92400e",
       "shop": 200,
@@ -56,7 +54,6 @@
     },
     "rhino": {
       "name": "Rhino",
-      "desc": "Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s. Splash {cleave} tiles.",
       "emoji": "🦏",
       "color": "78716c",
       "faces": "left",
@@ -88,7 +85,6 @@
     },
     "mammoth": {
       "name": "Mammoth",
-      "desc": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s. All other melee units: -{passive.aura.cut%} damage taken until it dies.",
       "emoji": "🦣",
       "color": "7c2d12",
       "faces": "left",
@@ -129,7 +125,6 @@
     "toad": {
       "name": "Bile Toad",
       "hits": "ground",
-      "desc": "Ranged splash, {splash} tiles. Explodes on death: {passive.death.dmg} damage within {passive.death.radius} tiles.",
       "emoji": "🐸",
       "color": "16a34a",
       "shop": 180,
@@ -158,7 +153,6 @@
     },
     "quillback": {
       "name": "Quillback",
-      "desc": "Fragile ranged. {rate} attacks/s.",
       "emoji": "🦔",
       "color": "a16207",
       "shop": 150,
@@ -178,7 +172,6 @@
     "snapper": {
       "name": "Snapper",
       "hits": "ground",
-      "desc": "Armored ranged. Regenerates {passive.regen} health/s. Below {game:rest.low%} health it digs underground: cannot move or attack, but regenerates {mode:passive.regen} health/s. Comes back up at {game:rest.high%}.",
       "emoji": "🐢",
       "color": "15803d",
       "faces": "left",
@@ -214,7 +207,6 @@
     },
     "croc": {
       "name": "Burrower",
-      "desc": "Digs underground to attack: cannot move, {mode:dmg!} damage to all enemies in a {mode:range}-tile line. Stealth: takes {game:stealth%} less damage from attacks when undetected.",
       "emoji": "🐊",
       "color": "4d7c0f",
       "shop": 280,
@@ -256,7 +248,6 @@
     },
     "bat": {
       "name": "Glaive Bat",
-      "desc": "Fast flyer. Bounces to {bounce} more enemies at {game:bounce.keep%} damage each.",
       "emoji": "🦇",
       "color": "57534e",
       "shop": 160,
@@ -280,7 +271,6 @@
     },
     "nest": {
       "name": "Brood Nest",
-      "desc": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s. All other light units: +{passive.aura.rate%} attack speed until it dies.",
       "emoji": "🪺",
       "color": "a16207",
       "shop": 260,
@@ -319,7 +309,6 @@
     },
     "nurse": {
       "name": "Nurse Bee",
-      "desc": "Flying healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}. While it lives, all your eggs are laid and hatch {passive.warms.more%} faster.",
       "emoji": "🐝",
       "color": "eab308",
       "shop": 200,
@@ -359,7 +348,6 @@
     },
     "puffer": {
       "name": "Puffer",
-      "desc": "Runs at enemies and explodes: {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} vs light.",
       "emoji": "🐡",
       "color": "a3e635",
       "shop": 100,
@@ -392,7 +380,6 @@
     },
     "sporecap": {
       "name": "Sporecap",
-      "desc": "Cannot attack.",
       "emoji": "🍄",
       "color": "a855f7",
       "shop": 280,
@@ -416,7 +403,6 @@
     },
     "gazer": {
       "name": "Gazer",
-      "desc": "Flying support. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken. Sends out a spy for {ability.life} s that does the same within {changeling:passive.sight.radius} tiles.",
       "emoji": "👁️",
       "color": "f472b6",
       "shop": 180,
@@ -450,7 +436,6 @@
     "moth": {
       "name": "Brood Moth",
       "hits": "ground",
-      "desc": "Slow flyer. {range} range. Each shot spawns a mothling. Max {passive.sow.max}.",
       "emoji": "🦋",
       "color": "b45309",
       "shop": 450,
@@ -475,7 +460,6 @@
     },
     "blightwing": {
       "name": "Blightwing",
-      "desc": "Flyer. Targets armored units first. Its targets take +{passive.corrupt.more%} damage for {passive.corrupt.time} s.",
       "emoji": "🦑",
       "color": "65a30d",
       "shop": 240,
@@ -502,7 +486,6 @@
     },
     "mosquito": {
       "name": "Bloodsucker",
-      "desc": "Flying caster. Cannot attack. Below {passive.consume.below} energy: drains {passive.consume.hp} health from an ally within {passive.consume.reach} tiles for {passive.consume.energy} energy.",
       "emoji": "🦟",
       "color": "be123c",
       "shop": 260,
@@ -534,7 +517,6 @@
     },
     "pack_alpha": {
       "name": "Pack Alpha",
-      "desc": "Leaps {passive.charge.range} tiles: {passive.charge.stun} s stun within {passive.charge.radius} tiles. Allies within {passive.aura.radius} tiles: +{passive.aura.dmg%} damage.",
       "emoji": "🦁",
       "color": "d97706",
       "tier": 0,
@@ -565,7 +547,6 @@
     "eagle": {
       "name": "Sky Eagle",
       "hits": "ground",
-      "desc": "Slow flyer. {range} range. Splash {splash} tiles, {stun} s stun.",
       "emoji": "🦅",
       "color": "854d0e",
       "faces": "left",
@@ -587,7 +568,6 @@
     },
     "dragon": {
       "name": "Dragon",
-      "desc": "Flyer. Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles.",
       "emoji": "🐉",
       "color": "16a34a",
       "tier": 1,
@@ -613,7 +593,6 @@
     },
     "titan": {
       "name": "Titan",
-      "desc": "Sleeps underground until {passive.wakes.at%} of your units are gone, then comes up behind the enemy. Each further one: {passive.wakes.later%} later. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
       "emoji": "🦍",
       "color": "57534e",
       "tier": 1,
@@ -646,7 +625,6 @@
     },
     "hatchling": {
       "name": "Hatchling",
-      "desc": "Lasts {nest:passive.spawn.life} s.",
       "emoji": "🐜",
       "color": "d97706",
       "hatch": true,
@@ -685,7 +663,6 @@
     },
     "changeling": {
       "name": "Impostor",
-      "desc": "Ignored by enemies. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s.",
       "emoji": "🥸",
       "color": "84cc16",
       "hatch": true,
@@ -708,7 +685,6 @@
     },
     "mothling": {
       "name": "Mothling",
-      "desc": "Lasts {moth:passive.sow.life} s.",
       "emoji": "🐛",
       "color": "fbbf24",
       "hatch": true,
@@ -723,7 +699,6 @@
     },
     "sporeling": {
       "name": "Sporeling",
-      "desc": "{range} range. Temporary.",
       "emoji": "🍄",
       "color": "c084fc",
       "hatch": true,
@@ -738,7 +713,6 @@
     },
     "gobbler": {
       "name": "Gobbler",
-      "desc": "Fears enemies within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🦃",
       "color": "b45309",
       "tier": 0,
@@ -788,7 +762,6 @@
   "variants": {
     "hound": {
       "name": "Howler",
-      "desc": "Light allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed.",
       "emoji": "🐺",
       "color": "a16207",
       "faces": "left",

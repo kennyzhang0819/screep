@@ -5,7 +5,6 @@
   "units": {
     "thornblade": {
       "name": "Thornblade",
-      "desc": "Melee. Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s.",
       "emoji": "🌵",
       "color": "4d7c0f",
       "shop": 130,
@@ -34,7 +33,6 @@
     },
     "bramble": {
       "name": "Bramble Strider",
-      "desc": "Ranged. Below {game:hop%} health: leaps {ability.range} tiles back.",
       "emoji": "🌿",
       "color": "65a30d",
       "shop": 150,
@@ -62,7 +60,6 @@
     },
     "bulb": {
       "name": "Bulb Ward",
-      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.armor} armor.",
       "emoji": "🌷",
       "color": "db2777",
       "shop": 150,
@@ -93,7 +90,6 @@
     "ironbark": {
       "name": "Ironbark",
       "hits": "ground",
-      "desc": "Ranged. Deals extra damage to armored units. When hit, a barrier absorbs {passive.barrier.soak} damage for {passive.barrier.time} s, every {passive.barrier.every} s.",
       "emoji": "🌲",
       "color": "78350f",
       "shop": 300,
@@ -124,7 +120,6 @@
     },
     "sporecaller": {
       "name": "Sporecaller",
-      "desc": "Fragile caster.",
       "emoji": "🍄",
       "color": "dc2626",
       "shop": 200,
@@ -148,7 +143,6 @@
     },
     "heartwood": {
       "name": "Heartwood",
-      "desc": "Slow. Plants within {game:feed} tiles: +{passive.root.feed%} shield/s, even in combat.",
       "emoji": "🌳",
       "color": "15803d",
       "shop": 300,
@@ -176,7 +170,6 @@
     "glaive_fern": {
       "name": "Glaive Fern",
       "hits": "ground",
-      "desc": "Ranged. Deals extra damage to light units.",
       "emoji": "🌱",
       "color": "16a34a",
       "shop": 140,
@@ -203,7 +196,6 @@
     "sun_reed": {
       "name": "Sun Reed",
       "hits": "ground",
-      "desc": "Walks over obstacles. Beam sweeps across enemies, {sweep.half} tiles to each side of the target.",
       "emoji": "🌾",
       "color": "f59e0b",
       "shop": 350,
@@ -231,7 +223,6 @@
     "burstpod": {
       "name": "Burstpod",
       "hits": "ground",
-      "desc": "Launches a ball of light: {ability.dmg} damage within {ability.radius} tiles. {ability.reach} range.",
       "emoji": "🔮",
       "color": "c026d3",
       "shop": 300,
@@ -257,7 +248,6 @@
     },
     "nightthorn": {
       "name": "Nightthorn",
-      "desc": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. 1 attack every {rate/} s. Below {game:hop%} health: leaps {ability.range} tiles back.",
       "emoji": "🌙",
       "color": "4c1d95",
       "shop": 260,
@@ -281,7 +271,6 @@
     },
     "watchpod": {
       "name": "Watchpod",
-      "desc": "Flyer. Stealth: takes {game:stealth%} less damage from attacks when undetected. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken.",
       "emoji": "🧿",
       "color": "0891b2",
       "shop": 100,
@@ -319,7 +308,6 @@
         "mobile": true
       },
       "name": "Kite Bloom",
-      "desc": "Fast flyer. Fires while moving. Lifts an enemy for up to {ability.time} s: it cannot move or attack.",
       "emoji": "🪁",
       "color": "38bdf8",
       "shop": 180,
@@ -349,7 +337,6 @@
     },
     "dew_lens": {
       "name": "Dew Lens",
-      "desc": "Flyer. Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. Near armored enemies: +{ability.more%} damage vs armored for {ability.time} s, every {ability.cd} s.",
       "emoji": "💧",
       "color": "06b6d4",
       "shop": 260,
@@ -384,7 +371,6 @@
     "snapvine": {
       "name": "Snapvine",
       "hits": "ground",
-      "desc": "Fast flyer.",
       "emoji": "🪤",
       "color": "84cc16",
       "shop": 270,
@@ -408,7 +394,6 @@
     },
     "seed_gate": {
       "name": "Seed Gate",
-      "desc": "Flying support. Spawns {passive.spawn.n} Thornblade every {passive.spawn.every} s.",
       "emoji": "🚪",
       "color": "10b981",
       "shop": 220,
@@ -445,7 +430,6 @@
     },
     "storm_lotus": {
       "name": "Storm Lotus",
-      "desc": "Slow flying artillery. {range} range. 1 attack every {rate/} s.",
       "emoji": "🪷",
       "color": "6366f1",
       "shop": 400,
@@ -465,7 +449,6 @@
     },
     "nightshade": {
       "name": "Nightshade",
-      "desc": "Stealth: takes {game:stealth%} less damage from attacks when undetected. Splash {cleave} tiles. Leaps {ability.range} tiles.",
       "emoji": "🥀",
       "color": "7e22ce",
       "tier": 0,
@@ -490,7 +473,6 @@
     },
     "pollen_mother": {
       "name": "Pollen Mother",
-      "desc": "Slow flyer. {passive.drones.n} drones: {passive.drones.dmg!} damage every {passive.drones.rate/} s each. A lost drone is replaced in {passive.drones.rebuild} s.",
       "emoji": "🌻",
       "color": "eab308",
       "tier": 0,
@@ -519,7 +501,6 @@
     },
     "elder_bloom": {
       "name": "Elder Bloom",
-      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. All other plants: +{passive.aura.dmg%} damage until it dies.",
       "emoji": "💐",
       "color": "ec4899",
       "tier": 1,
@@ -552,7 +533,6 @@
     },
     "canopy_ark": {
       "name": "Canopy Ark",
-      "desc": "Attacks {multi} enemies at once. Allies within {passive.canopy.radius} tiles have stealth: take {game:stealth%} less damage from attacks when undetected. All other flyers: +{passive.aura.rate%} attack speed until it dies. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s.",
       "emoji": "🛸",
       "color": "0d9488",
       "tier": 1,
@@ -591,7 +571,6 @@
     },
     "grave_bloom": {
       "name": "Grave Bloom",
-      "desc": "Allies that have grown by +50% health or more are revived at {passive.revive.hp%} health when they die, once each. {passive.revive.energy} energy each.",
       "emoji": "💀",
       "color": "a78bfa",
       "tier": 1,
@@ -641,7 +620,6 @@
   "variants": {
     "ironthorn": {
       "name": "Ironthorn",
-      "desc": "+{passive.armor} armor. Taunts within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s.",
       "emoji": "🌵",
       "color": "57534e",
       "from": "thornblade",
@@ -691,7 +669,6 @@
     },
     "longthorn": {
       "name": "Longthorn",
-      "desc": "{range} range. 1 attack every {rate/} s.",
       "emoji": "🌿",
       "color": "166534",
       "from": "bramble",

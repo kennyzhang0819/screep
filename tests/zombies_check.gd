@@ -14,6 +14,7 @@ const Best := preload("res://view/best.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
 const Words := preload("res://view/words.gd")
+const Texts := preload("res://view/texts.gd")
 const Checks := preload("res://tests/rounds_check.gd")
 
 var failures := 0
@@ -105,7 +106,7 @@ func check_units() -> void:
 		expect(D.UNITS.has(k) and D.UNITS[k].pack == "zombies", "%s is a unit of the pack of zombies" % k)
 		expect(not R.SHARED.has(k) and R.PACKS.values().all(func(p: Dictionary) -> bool: return not p.pool.has(k)) and not k in D.basics() and not k in D.base_kinds(), "nobody can buy %s" % k)
 		expect(Rich.has(k), "%s has a picture" % k)
-		var said: String = R.HOUSES[k].says
+		var said: String = Texts.says({}, k)
 		expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and said.length() <= 80, "%s is told in a plain line: %s" % [k, said])
 		expect(not "{" in Words.about(k), "and in numbers: %s" % Words.about(k))
 	expect(not R.COMMANDERS.has(R.ZOMBIES.who.key) and is_same(R.who(R.ZOMBIES.who.key), R.ZOMBIES.who), "who leads them is no hero to pick, but can be looked up")
@@ -271,7 +272,7 @@ func check_view() -> void:
 	var one: Dictionary = theirs[0]
 	await click_at(v.hud_at_tile(one.pos))
 	expect(v.foes().any(func(b: Dictionary) -> bool: return b.id == v.watched and b.kind == one.kind), "and so does one on somebody of them")
-	expect(v.says(one.kind) == R.HOUSES[one.kind].says, "with a plain line")
+	expect(v.says(one.kind) == Texts.says({}, one.kind), "with a plain line")
 	var side: RefCounted = v.m.rival
 	# The back column of whoever digs (Old Mole, who is shelved) stays at home until the fight.
 	R.COMMANDERS.mole = R.commanders("res://data/rounds/shelved.json").mole

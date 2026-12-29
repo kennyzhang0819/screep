@@ -357,9 +357,9 @@ Since version 20 every hero has a pack of his own again, drawn up round his rule
 
 ### Plants: Grows
 
-- **Copy Vine: one more of the same, every round.** Growers that are bought early and copied for 1 copper; a Snapper or a Gobbler that eats the copies; or the sky: Hush Moss, Snapvine, Bomber, Kite Bloom, Pollen Mother and Sky Eagle under the Canopy Ark. Guests: Snapper, Howler, Bomber, Ambulance, Gobbler, Sky Eagle.
+- **Copy Vine: one more of the same, every round.** Growers that are bought early and copied for 1 copper; a Snapper or a Gobbler that eats the copies, a Root Smith who tends them; or the sky: Hush Moss, Snapvine, Kite Bloom, Pollen Mother and Sky Eagle under the Canopy Ark. Guests: Snapper, Howler, Ambulance, Gobbler, Sky Eagle.
 - **The Architect: hard hitters in full lines.** Cheap ones fill a column by round 2 (Quillback, Raider, Twinbud), then long guns stand in rows behind Bulb Wards, Hush Moss and Heartwoods: Longthorn, Gourd Roller, Sun Reed, Howitzer. Storm Lotus and Ironbark end it. Guests: Raider, Quillback, Medic, Sapper, Howitzer.
-- **Duplicator: high levels of what grows.** Six growers and the Elder Bloom, who lifts them, with Grave Blooms to raise them once more; or few and big: Rover, Dew Lens, Blight Lord, Mammoth, whose level 2 takes two. Guests: Quillback, Raider, Ambulance, Bomber, Rover, Mammoth.
+- **Duplicator: high levels of what grows.** Six growers, the Root Smith who tends and the Elder Bloom who lifts them, with Grave Blooms to raise them once more; or few and big: Rover, Dew Lens, Blight Lord, Mammoth, whose level 2 takes two. Guests: Quillback, Raider, Ambulance, Bomber, Rover, Mammoth.
 
 ### Humans: Builders
 
@@ -367,6 +367,6 @@ Since version 20 every hero has a pack of his own again, drawn up round his rule
 - **Grease Monk: oil, fire and machines.** Pairs that have to be found, which is what his rerolls are for: the Chemist and whoever sets his oil alight (Welder, Flamer, Buggy, Gunship, Howitzer, Sun Reed, Dragon), or guns and the War Engine. Guests: Burstpod, Sun Reed, Dragon.
 - **The Marshal: a line that does not move.** Who shoots from where he stands: Sappers, Longthorns, Arbalests, Bombers, Howitzers, Marksmen, Drop Beacons, behind Snappers that dig in and barricades. Storm Lotus, War Engine or Skyhawk end it. Guests: Snapper, Longthorn, Burstpod, Sun Reed, Storm Lotus.
 
-**In no pack at all:** Brood Hive, Glaive Fern, Drowsebell, Root Smith, Sporecaller, Battle Bus and Walker, some of them since Old Mole and Iron Sergeant were shelved.
+**In no pack at all:** Brood Hive, Glaive Fern, Drowsebell, Seed Gate, Battle Bus and Walker, some of them since Old Mole and Iron Sergeant were shelved.
 
 How strong they are, and what is off: [balance/2026-12-29-heroes.md](balance/2026-12-29-heroes.md).

@@ -2042,7 +2042,7 @@ func check_words() -> void:
 		for key: String in ["ability", "mode"]:
 			if s.has(key):
 				texts[kind + " " + key] = Words.ability(s[key], kind)
-				expect(Words.ABILITY.has(s[key].name), "%s says what %s does" % [kind, s[key].name])
+				expect(Words.ability(s[key], kind) != "", "%s says what %s does" % [kind, s[key].name])
 		for t: String in s.get("passive", {}):
 			if Words.TRAITS.has(t):
 				texts[kind + " " + t] = Words.trait_of(t, s.passive)

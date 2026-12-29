@@ -12,7 +12,7 @@ What players read follows StarCraft II's tooltips: say what it does and by how m
 - **Hero rules are whole sentences**, as one would tell a friend: `Merging only requires 2 units of the same kind.` What a rule costs comes after a "but". Never clipped ones like "2 merge, not 3".
 - **No keys** in a unit's text (`Q:`, `E:`): units in rounds act by themselves.
 
-**In the shop a unit is told by its role, without numbers** (`says` in `data/rounds/houses.json`): `Charges at enemies and stuns them briefly.` `Extra damage vs light.` The exact words with numbers (`desc` in the pack JSON, as above) are only in the tooltip of its ability square. `tests/rounds_check.gd` looks for digits and for a bonus that is not told.
+**In the shop a unit is told by its role, without numbers** (`says` in `data/rounds/texts.json`): `Charges at enemies and stuns them briefly.` `Extra damage vs light.` The exact words with numbers (`tips` there) are only in the tooltip of its ability square. `tests/rounds_check.gd` looks for digits and for a bonus that is not told. The owner writes these sentences; what they leave out: what the tags of the box say already (melee, flyer, armored, support, caster), and slow, fast, weak, fragile, sturdy or cheap, whose numbers are beside it. What grows `Gets stronger each round.`
 
 One word for each thing:
 
@@ -35,6 +35,15 @@ One word for each thing:
 | slows by, stuns, roots, taunts, fears | drags its feet, holds, pulls onto itself |
 | spawns N, units (`+100% units`) | sends, comes with |
 
-Texts are in the pack JSON (`desc`, `text`), `view/words.gd`, `data/rounds/commanders.json` (`rule`) and the chips of `view/card.gd` and `view/extras/`. Numbers are always filled in from the stats.
+**All that is told of a unit is in one place, `data/rounds/texts.json`**, read by `view/texts.gd` alone; nothing is put behind a text by code. For each unit:
+
+- `says`: the whole text in its box.
+- `tips`: a text for each square but Attack, Healing and Defense: `Ability` or `Trait`, or the id of a spell (`storm`; its name is in `view/words.gd`).
+- `without`: `says` and `tips` as a hero reads them to whom the unit does not bring what its pack gives it (feeding, growing, training, Blood Scent), as when the Night Agent has stolen it. Only what is another text.
+- `shared`, once for all: the squares Grows, Eats, Trains, Learns and Blood Scent. A unit with the same name among its `tips` has its own (the Twinbud).
+
+Numbers are always filled in from the stats (`{ability.dmg}`, `Words.fill`); `{gives}` is what a unit trains, `{gun}` the text of the gun a spell sets down (`TURRET`). The game itself only adds lines it works out: attack and defense, energy, cooldown, what a changed mode hits. After a change that should alter no word, or to see what did change: `tools/unit_texts.gd` writes down every box of every hero and holds two versions against each other.
+
+Other texts: the rules of heroes and packs in `data/rounds/commanders.json` and `packs.json` (`rule`), guns in `view/words.gd` (`TURRET`), statuses in `view/card.gd` and `view/extras/`. Units that only the old modes have keep their `desc` in the pack JSON.
 
 Abilities keep names of our own, never StarCraft's (cloak, burrow, siege, stim): say stealth, underground, anchored, Battle Brew. `tests/squad_check.gd` looks for them.
