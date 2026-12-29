@@ -266,7 +266,7 @@ def export(exe):
 def name_in_letters(word):
     """The name in the letters of view/font.gd, as rows of # and dots."""
     text = open(os.path.join(ROOT, "view", "font.gd"), encoding="utf-8").read()
-    glyphs = {}
+    glyphs = {" ": ["..."]}
     for names, block in re.findall(r'\["([^"]+)", \[(.*?)\]\]', text[text.index("const BODY"):], re.S):
         rows = [r.split(" ") for r in re.findall(r'"([^"]*)"', block)]
         for i, c in enumerate(names):
@@ -317,16 +317,16 @@ def page(out, lib, version, site):
     with ThreadPoolExecutor() as pool:
         list(pool.map(put, files))
     with open(os.path.join(into, "icon.png"), "wb") as f:
-        f.write(icon(name_in_letters("S")))
+        f.write(icon(name_in_letters("P")))
     sizes = {n: os.path.getsize(files[n]) for n in files}
     packed = {n: os.path.getsize(os.path.join(into, n + PACKED)) for n in files if os.path.exists(os.path.join(into, n + PACKED))}
     config = {"canvasResizePolicy": 2, "executable": "screep", "experimentalVK": False, "focusCanvas": True, "gdextensionLibs": [LIBRARY] if lib else [],
               "fileSizes": {n: s for n, s in sizes.items() if n in ("screep.pck", "screep.wasm")}, "mainPack": "screep.pck"}
     text = open(os.path.join(ROOT, "tools", "web", "shell.html"), encoding="utf-8").read()
-    for key, value in {"$BASE": folder + "/", "$LETTERS": json.dumps(name_in_letters("Screep")), "$CONFIG": json.dumps(config), "$PACKED": json.dumps(packed), "$VERSION": version}.items():
+    for key, value in {"$BASE": folder + "/", "$LETTERS": json.dumps(name_in_letters("Pixel Bonk")), "$CONFIG": json.dumps(config), "$PACKED": json.dumps(packed), "$VERSION": version}.items():
         text = text.replace(key, value)
     for name, body in {"index.html": text, "version.json": json.dumps({"version": version}), ".nojekyll": "",
-                       "manifest.json": json.dumps({"name": "Screep", "short_name": "Screep", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
+                       "manifest.json": json.dumps({"name": "Pixel Bonk", "short_name": "Pixel Bonk", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
                                                     "background_color": "#2b2825", "theme_color": "#2b2825", "icons": [{"src": folder + "/icon.png", "sizes": "180x180", "type": "image/png"}]})}.items():
         with open(os.path.join(site, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(body)

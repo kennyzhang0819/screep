@@ -2,7 +2,7 @@
 
 **No longer in the game.** Rounds ([rounds.md](rounds.md)) replaced it. Its rules for bodies, abilities and shots (`sim/squad.gd` and the kits) and its board (`view/squad_view.gd`) are what rounds run on, and `tests/squad_check.gd` still tests them. What follows describes the mode as it was.
 
-Screep's own take on gacha squad defense, scaled to feel like the Zealot Defense arcade map: bugs march through six rooms on a loop toward your hive, and every room is defended by troops you roll at random. It is played as a roguelike run: every round lets you place an artifact that lasts the run, every round starts with a fresh army, and each run unlocks more units for the next. Names, units and rules are Screep's own; the numbers follow the teardown in `docs/zealot-defense/numbers.md`. Controls follow `docs/sc2-controls.md`.
+Pixel Bonk's own take on gacha squad defense, scaled to feel like the Zealot Defense arcade map: bugs march through six rooms on a loop toward your hive, and every room is defended by troops you roll at random. It is played as a roguelike run: every round lets you place an artifact that lasts the run, every round starts with a fresh army, and each run unlocks more units for the next. Names, units and rules are Pixel Bonk's own; the numbers follow the teardown in `docs/zealot-defense/numbers.md`. Controls follow `docs/sc2-controls.md`.
 
 ## A run
 

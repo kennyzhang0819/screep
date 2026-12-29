@@ -10,6 +10,7 @@ const RoundsStart := preload("res://view/rounds_start.gd")
 const RoundsView := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
+const Saves := preload("res://view/saves.gd")
 const Native := preload("res://native/native.gd")
 const Motion := preload("res://view/motion.gd")
 const Swap := preload("res://view/swap.gd")
@@ -30,6 +31,7 @@ func _ready() -> void:
 	Fit.apply(get_window())
 	# The rich style, unless `-- style=old`; F10 flips it in play.
 	Rich.enable(not "style=old" in OS.get_cmdline_user_args())
+	Saves.take_over()
 	Settings.load_file()
 	Settings.apply_all()
 	Native.why_not() # now, while the files are those the scripts came from
