@@ -290,10 +290,7 @@ impl Side {
             Spell::Leash => x.expires.is_none() && c.other.units.len() > 1,
             Spell::Backfire => e.casts && x.energy > 0.0,
             Spell::Jam => !e.light && !b.jammed(),
-            Spell::Cling => {
-                let id = self.foe_id(j);
-                x.air && !self.zones.iter().any(|z| z.does == Does::Cling && z.target == id)
-            }
+            Spell::Cling => x.air && !self.zones.iter().any(|z| z.does == Does::Cling && z.target == self.foe_id(j)),
             _ => true,
         }
     }

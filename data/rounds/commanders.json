@@ -5,8 +5,8 @@
 		"shop": [
 			"guard", "conscript", "medic", "raider", "spotter", "nightthorn",
 			"archer", "buggy", "flamer", "mechanic", "croc", "barricader",
-			"chopper", "snapmine", "herald", "bomber", "bombardier",
-			"marksman", "hacker", "warden", "rover", "drop_beacon",
+			"chopper", "snapmine", "herald", "bombardier", "arbalest",
+			"marksman", "hacker", "warden", "drop_beacon",
 			"cruiser", "skyhawk", "nightshade", "canopy_ark"]},
 	"copyvine": {"pack": "plants", "name": "Copy Vine", "bends": "Shop", "face": "face_copyvine", "color": "6fae5a",
 		"trait": "Echo", "rule": "Each round, the last shop slot offers the unit you bought last for {repeats} copper.",
@@ -39,9 +39,9 @@
 		"trait": "Twins", "rule": "Merging only requires {merge} units of the same kind.",
 		"merge": 2,
 		"shop": [
-			"thornblade", "twinbud", "watchpod", "glaive_fern", "bramble", "nightthorn",
-			"glass_bud", "burstpod", "drowsebell", "hush_moss", "longthorn",
-			"heartwood", "seed_gate", "everoak", "snapvine", "gourd_roller", "ambulance",
+			"thornblade", "twinbud", "watchpod", "nightthorn", "quillback", "raider",
+			"glass_bud", "burstpod", "hush_moss", "longthorn", "ember_poppy",
+			"heartwood", "seed_gate", "snapvine", "gourd_roller", "ambulance", "bomber",
 			"grave_bloom", "pollen_mother", "sun_reed", "dew_lens", "rover",
 			"elder_bloom", "blight_lord", "ironbark", "mammoth"]},
 	"brood_matron": {"pack": "beasts", "name": "Brood Matron", "bends": "Army", "face": "face_brood_matron", "color": "c9584f",
@@ -67,8 +67,8 @@
 		"husks": {"time": 2, "hp": 1.0, "weight": "heavy"},
 		"shop": [
 			"wolf", "snapper", "gazer", "brood_egg", "quillback", "bramble",
-			"bear", "croc", "ironthorn", "burstpod", "nurse", "puffer",
+			"bear", "croc", "ironthorn", "nurse", "puffer", "longneck",
 			"rhino", "whip_worm", "mosquito", "everoak", "flesh_tailor",
-			"devourer", "blightwing", "pack_alpha", "eagle", "warden",
+			"devourer", "blightwing", "pack_alpha", "eagle", "toad",
 			"mammoth", "titan", "dragon", "sporecap"]}
 }
