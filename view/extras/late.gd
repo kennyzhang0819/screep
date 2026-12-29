@@ -15,6 +15,8 @@ const DEEP := Color("3a2a66")
 const CALL := Color("ff6a4d")
 const INK := Color(0.09, 0.07, 0.08)
 const SEEN_IN := 11.0 # art pixels: how big who is in an egg is shown over it
+const HOLDS := {"wolf": "9db4e8", "puffer": "ffe14d", "quillback": "7fe08a", "bear": "d07a4a"} # the colour of an egg, by who is in it
+const DRY := Color(0.5, 0.45, 0.5)
 const COMES := 0.5 # last seconds of a pod's fall in which it is in sight
 const HIGH := 11.0 * TILE
 
@@ -28,9 +30,9 @@ func clear() -> void:
 
 ## The set of pictures a unit wears: one that gets bigger has several, `kind`, `kind_2` and so on, by how far it has risen.
 static func art(u: Dictionary) -> String:
-	var n: int = u.get("risen", 0)
-	if n == 0:
+	if not u.get("risen", 0) is int or u.get("risen", 0) == 0: # a zombie that rose has a bool there
 		return u.kind
+	var n: int = u.risen
 	var r: Dictionary = D.stats(u.kind).get("passive", {}).get("rise", {})
 	var looks := int(r.get("looks", 1))
 	var at := 1 + int(float(n) / Late.steps(r) * (looks - 1) + 0.001) if looks > 1 else 1
@@ -43,9 +45,24 @@ static func part(u: Dictionary) -> float:
 	return 0.0 if n == 0 else float(n) / Late.steps(D.stats(u.kind).passive.rise)
 
 
-## Whoever attacks faster as he rises gets hotter; the picture of whoever grows says it by itself.
+## Whoever attacks faster as he rises gets hotter, an egg has the colour of who is in it, a hut withers with every egg, and sleepers are dim.
+## The picture of whoever grows says it by itself.
 func tint(u: Dictionary) -> Color:
-	return Color.WHITE.lerp(HOT, part(u)) if u.get("risen", 0) > 0 and D.stats(u.kind).passive.rise.get("rate", false) else Color.WHITE
+	var out := Color.WHITE
+	var p: Dictionary = D.stats(u.kind).get("passive", {})
+	if u.get("risen", 0) > 0 and p.rise.get("rate", false):
+		out = out.lerp(HOT, part(u))
+	if u.has("holds"):
+		out *= Color.WHITE.lerp(Color(HOLDS.get(p.egg.of.keys()[u.holds], "ffffff")), 0.75)
+	if p.has("lays"):
+		out *= Color.WHITE.lerp(DRY, float(u.get("laid", 0)) / p.lays.n)
+	if _asleep(u):
+		out *= Color(0.62, 0.52, 0.95)
+	return out
+
+
+func _asleep(u: Dictionary) -> bool:
+	return "asleep" in v.sim and v.sim.rival != null and v.sim.rival.shades.get(u.id, {}).get("doze", 0.0) > 0.0
 
 
 ## The structures of ours, if somebody looks after them.
@@ -69,7 +86,12 @@ func tick(dt: float) -> void:
 				v.atk.dust(at - Vector2(0, 3 * T), "smoke", 1, 14.0, {"life": 0.9, "lift": -70.0, "drag": 0.8})
 		elif D.stats(u.kind).get("passive", {}).has("lays") and v._on_screen(u) and randf() < 3.0 * dt * room:
 			v.atk.dust(v.kits.tip(u, "door_tip"), "fire", 1, 16.0, {"life": 0.8, "lift": -40.0, "wide": 10.0, "s": 1})
+		if randf() < 2.5 * dt * room and _asleep(u) and v._on_screen(u):
+			v.atk.dust(v.px(v._unit_drawn(u)) - Vector2(0, 8 * T), "purple", 1, 10.0, {"life": 1.1, "lift": -50.0, "wide": 8.0})
+	var kept := _kept()
 	for t: Dictionary in v.sim.turrets:
+		if kept and t.has("owner") and randf() < 3.0 * dt * room:
+			v.atk.dust(v.px(t.pos) + Vector2(randf_range(-10, 10), 4) * T, "gold", 1, 14.0, {"life": 0.7, "lift": -70.0})
 		if t.kind == "repair" and t.firing and randf() < 9.0 * dt * room:
 			v.atk.dust(v.px(t.pos) + Vector2(randf_range(-9, 9), -5) * T, "cyan", 1, 20.0, {"life": 0.7, "lift": -60.0})
 
@@ -159,10 +181,6 @@ func draw_floor(ci: CanvasItem) -> void:
 		# Its wind-up frames rock to and fro, two to a stage, as those of any egg.
 		var k := clampf(u.get("warm", 0.0) / float(egg.time), 0.0, 1.0)
 		v.kits._charging[u.id] = (int(k * 3.99) * 2 + int(_time * (3.0 + 9.0 * k) + u.id) % 2 + 0.5) / 8.0
-	if _kept():
-		for t: Dictionary in v.sim.turrets:
-			if t.has("owner") and v.atk._seen(v.px(t.pos)):
-				Pix.ring(ci, v.px(t.pos) + Vector2(0, 5 * T), 15 * T, Color("ffd45e", 0.55 + 0.2 * sin(_time * 4.0)), 1, 0.52)
 
 
 func draw_over(ci: CanvasItem) -> void:
@@ -179,13 +197,13 @@ func _left(ci: CanvasItem, u: Dictionary, n: int) -> void:
 	for i in n:
 		var c := at + Vector2((i - (n - 1) / 2.0) * 5 * T, 0)
 		var on := i < n - int(u.get("laid", 0))
-		Pix.dot(ci, c, 4, INK)
-		Pix.dot(ci, c, 2, WARM if on else Color("4a3a40"))
+		Pix.dot(ci, c, 4, Color(INK, v._bar_seen))
+		Pix.dot(ci, c, 2, Color(WARM if on else Color("4a3a40"), v._bar_seen))
 
 
 ## Over everything: who is in an egg, a pod about to hit the ground, and who sleeps.
 func draw_air(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.sim.units if v.kits.marks() else []:
 		var hut: Dictionary = D.stats(u.kind).get("passive", {}).get("lays", {})
 		if not hut.is_empty() and v._on_screen(u):
 			_left(ci, u, int(hut.n))
@@ -197,9 +215,9 @@ func draw_air(ci: CanvasItem) -> void:
 			continue
 		var c: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, 16 * T)
 		var size: Vector2 = pic.get_size() * (SEEN_IN * T / maxf(pic.get_width(), 1.0))
-		Pix.disc(ci, c, 8 * T, Color(INK, 0.8))
-		Pix.ring(ci, c, 8 * T, WARM, 1)
-		ci.draw_texture_rect(pic, Rect2(Pix.snap(c - size / 2.0), Vector2(-size.x, size.y) if v.sim.ahead.x < 0.0 else size), false)
+		Pix.disc(ci, c, 8 * T, Color(INK, 0.8 * v._bar_seen))
+		Pix.ring(ci, c, 8 * T, Color(WARM, v._bar_seen), 1)
+		ci.draw_texture_rect(pic, Rect2(Pix.snap(c - size / 2.0), Vector2(-size.x, size.y) if v.sim.ahead.x < 0.0 else size), false, Color(1, 1, 1, v._bar_seen))
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "pod" and z.t < COMES and z.t > 0.0:
 			var c: Vector2 = v.px(z.pos) - Vector2(0, HIGH * z.t / COMES)
@@ -212,7 +230,7 @@ func draw_air(ci: CanvasItem) -> void:
 
 ## What the other side has laid on a body, `c` where it is drawn: a veil of sleep, and a Z that rises.
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
-	if b.get("doze", 0.0) <= 0.0:
+	if b.get("doze", 0.0) <= 0.0 or not v.kits.marks():
 		return
 	var d: Vector2 = v._bug_dims(b)
 	Pix.oval(ci, c + Vector2(0, d.y * 0.5 - 2 * T), d.x * 0.55 + 2 * T, (d.x * 0.55 + 2 * T) * 0.42, Color(DEEP, 0.6))

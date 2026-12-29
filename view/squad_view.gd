@@ -249,10 +249,11 @@ func stands(b: Dictionary) -> Vector2:
 ## How far above its place the middle of a big body is drawn, in board units, so that its feet are on the ground it
 ## holds and not a tile below.
 func rise(b: Dictionary) -> float:
-	if not _rises.has(b.kind):
+	var art := LateLook.art(b.body if b.has("body") else b)
+	if not _rises.has(art):
 		var r: float = D.BUGS[b.kind].r if D.BUGS.has(b.kind) else D.stats(b.kind).r if D.UNITS.has(b.kind) else 0.0
-		_rises[b.kind] = maxf(0.0, Rich.dims(b.kind).y * 0.5 - maxf(9.0 * T, r * TILE * 0.9)) if r > 0.0 and Rich.has(b.kind) else 0.0
-	return _rises[b.kind]
+		_rises[art] = maxf(0.0, Rich.dims(art).y * 0.5 - maxf(9.0 * T, r * TILE * 0.9)) if r > 0.0 and Rich.has(b.kind) else 0.0
+	return _rises[art]
 
 
 ## Where a blow that falls at `p` (tiles) shows, in board units: on the middle of the big body that stands there.

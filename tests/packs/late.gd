@@ -20,6 +20,7 @@ static func run(t: SceneTree) -> void:
 	_kept(t)
 	_sleep(t)
 	_ends(t)
+	_last(t)
 
 
 ## A fight in which nobody can die but those in `mortal`, step by step. `look` gets the clash after every tick, until it says true.
@@ -300,6 +301,15 @@ static func _ends(t: SceneTree) -> void:
 		s._hurt_squad(u, INF)
 	c.step()
 	t.expect(not s.turrets.is_empty() and c.decided and c.result == -1, "a side with nothing but structures has lost")
+	# With healers only behind them, what was set up falls in, so that they hold nobody up.
+	c = t.a_clash(t.a_town("marshal", [[8, "ambulance"], [12, "guard"]]), t.a_town("marshal", FOE), 0.0)
+	s = c.sides[0]
+	_play(c, 20.0, func(_c: Clash) -> bool: return not s.turrets.is_empty())
+	var stood: int = s.turrets.size()
+	for u: Dictionary in _of(s, "guard"):
+		s._hurt_squad(u, INF)
+	_play(c, 0.2, _never)
+	t.expect(stood > 0 and s.routed() and s.turrets.is_empty() and not c.decided, "nor do healers behind their posts (%d, %d)" % [stood, s.turrets.size()])
 	# The most a town can bring out of huts stays within what a fight may hold.
 	var most := [0]
 	c = t.a_clash(t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), 0.0)
@@ -307,3 +317,37 @@ static func _ends(t: SceneTree) -> void:
 		most[0] = maxi(most[0], x.sides[0].units.size())
 		return false, ["wolf", "puffer", "quillback", "bear", "hive_egg", "brood_hive"])
 	t.expect(most[0] <= 420, "a town of nothing but huts has %d about at most" % most[0])
+
+
+## A Brood Hive counts as anybody: alone it holds its side up as long as it has eggs, then the fight is over. Its eggs and young count for nothing.
+static func _last(t: SceneTree) -> void:
+	var p: Dictionary = D.stats("brood_hive").passive.lays
+	var egg: float = D.stats(p.kind).passive.egg.time
+	var one := func() -> Clash: return t.a_clash(t.a_town("mole", [[4, "brood_hive"], [12, "wolf"]]), t.a_town("marshal", FOE), 0.0)
+	var fall := func(s: RefCounted, kinds: Array) -> void:
+		for u: Dictionary in s.units:
+			if u.kind in kinds and not u.has("expires"):
+				s._hurt_squad(u, INF)
+	var c: Clash = one.call()
+	var s: RefCounted = c.sides[0]
+	fall.call(s, ["wolf"])
+	c.step()
+	c.step()
+	var gone: int = s.lost
+	t.expect(not c.decided and gone == R.units("wolf", 1), "a hut that is the last one alive holds its side up")
+	var most := [0]
+	var over := _play(c, p.every * p.n + egg + p.life + 1.0, func(x: Clash) -> bool:
+		most[0] = maxi(most[0], s.lost)
+		return x.decided)
+	t.expect(over and c.result == -1 and c.left() > 0.0, "until its last egg and what comes out of it are gone (%.1f s)" % (c.tick / float(D.TICK_HZ)))
+	t.expect(most[0] == gone + 1, "and only the hut itself is a loss, for Blood Scent too (%d, %d)" % [gone, most[0]])
+	# Dead with an egg about, and dead with its young about.
+	for young in [false, true]:
+		c = one.call()
+		s = c.sides[0]
+		_play(c, p.every + 8.0, func(_c: Clash) -> bool: return s.units.any(func(u: Dictionary) -> bool: return u.has("expires") and (u.kind != p.kind) == young))
+		var about: int = s.units.filter(func(u: Dictionary) -> bool: return u.has("expires")).size()
+		fall.call(s, ["wolf", "brood_hive"])
+		c.step()
+		t.expect(about > 0 and s.army_share() == 0.0 and s.lost == s.began, "its %s are no part of the army (%d)" % ["young" if young else "eggs", about])
+		t.expect(_play(c, egg + p.life + 1.0, func(x: Clash) -> bool: return x.decided) and c.result == -1, "and hold nothing up for long")

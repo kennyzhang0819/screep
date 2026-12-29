@@ -560,6 +560,14 @@ impl Side {
         }
         self.count_lost();
         self.rouse(d, land, other);
+        if self.husks.is_empty() && self.routed(d) {
+            for n in 0..self.turrets.len() {
+                let t = &mut self.all[self.turrets[n]];
+                if t.owner != NONE {
+                    t.life = 0.0;
+                }
+            }
+        }
     }
 
     fn lie_down(&mut self, d: &Data) {

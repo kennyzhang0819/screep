@@ -263,6 +263,10 @@ func open_tick() -> void:
 		_lie_down()
 	_count_lost()
 	_rouse()
+	if husks.is_empty() and routed(): # what was set up falls in once nobody who can fight is left, or healers behind their posts would hold a fight up
+		for t: Dictionary in turrets:
+			if t.has("owner"):
+				t.life = 0.0
 
 
 ## Whether a unit has a weapon, or will: an egg has.
