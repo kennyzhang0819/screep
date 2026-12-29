@@ -845,7 +845,7 @@ func check_pool() -> void:
 	r = a_run()
 	r.round = 25
 	expect(r.pick_foe(all).is_empty(), "nobody of round 12 is met in round 25")
-	var worth := func(n: int) -> int: return Bot.town_of(n, 7).houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + R.copies({}, h.level, h.parts), 0)
+	var worth := func(n: int) -> int: return Bot.town_of(n, 6).houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + R.copies({}, h.level, h.parts), 0)
 	expect(worth.call(14) < worth.call(17) and worth.call(17) < worth.call(20) and worth.call(20) < worth.call(23) and worth.call(23) == 6 * R.COLS * R.ROWS and worth.call(45) == worth.call(23), "later ones are stronger, until every plot is of the highest level (%s)" % [[14, 17, 20, 23, 45].map(worth)])
 	for n in [15, 22, 40, 90]:
 		expect(could_be(Bot.town_of(n, 11)) and Bot.town_of(n, 11).round == n, "a stand-in of round %d can have been bought" % n)
