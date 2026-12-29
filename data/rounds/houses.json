@@ -95,5 +95,12 @@
 	"arbalest": {"house": "gun_locker", "units": 2, "might": 0.68},
 	"drop_beacon": {"house": "safehouse", "units": 1, "might": 2.0},
 	"drowsebell": {"house": "twin_bed", "units": 2, "might": 2.06},
-	"everoak": {"house": "old_grove", "units": 2, "might": 1.31}
+	"everoak": {"house": "old_grove", "units": 2, "might": 1.31},
+	"carrion_rat": {"house": "kennel", "units": 8, "might": 1.05},
+	"clutch_spider": {"house": "puffer_pit", "units": 2, "might": 1.3},
+	"pangolin": {"house": "great_den", "units": 2, "might": 1.1},
+	"mind_leech": {"house": "puffer_pit", "units": 3, "might": 1.0},
+	"blowfly": {"house": "nurse_comb", "units": 3, "might": 1.0},
+	"antlion": {"house": "great_den", "units": 2, "might": 1.0},
+	"locust": {"house": "nurse_comb", "units": 8, "might": 0.82}
 }

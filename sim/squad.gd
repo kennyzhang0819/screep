@@ -9,8 +9,8 @@ const D := preload("res://sim/squad_defs.gd")
 const Horde := preload("res://sim/horde.gd")
 ## Abilities and traits that belong to one pack; each file has the same hooks (docs/units/kits.md).
 const KITS := [preload("res://sim/kit_humans.gd"), preload("res://sim/kit_beasts.gd"), preload("res://sim/kit_plants.gd"),
-	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd")]
-const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
+	preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd")]
+const MORE := [preload("res://sim/kit_humans_more.gd"), preload("res://sim/kit_humans_heroes.gd"), preload("res://sim/kit_beasts_more.gd"), preload("res://sim/kit_beasts_heroes.gd"), preload("res://sim/kit_plants_more.gd"), preload("res://sim/kit_plants_heroes.gd"), preload("res://sim/kit_specials.gd"), preload("res://sim/kit_specials_more.gd"), preload("res://sim/kit_casters.gd"), preload("res://sim/kit_late.gd"), preload("res://sim/kit_beasts_wild.gd")] # kits with the later hooks: spelled, soften, felled, fallen, dues, advise
 
 const MARKS := ["cloaked", "shade", "holding", "aligned", "reel", "trick", "frenzy", "grow", "fated", "boon", "tolled"] # what a kit's tick looks for on a unit, whatever its kind
 const TICK_HZ := D.TICK_HZ
@@ -3195,7 +3195,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 			if undetected(x):
 				dmg *= 1.0 - D.STEALTH
 		if p.has("thorns") and not from.is_empty():
-			_hurt_bug(from, p.thorns)
+			_hurt_bug(from, p.thorns * barbs(x))
 		# The first bite raises the barrier, which soaks what follows for a moment.
 		if p.has("barrier") and dmg < INF:
 			if x.ward_cd <= 0.0:
@@ -3229,6 +3229,11 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 			zones.append({"kind": d.kind, "pos": x.pos, "radius": d.radius, "dps": d.get("dps", 0.0) * power, "dmg": d.get("dmg", 0.0) * power, "edge": d, "t": d.time, "stun": 0.0, "low": D.grounded(ustats(x))})
 			if p.get("burst", false):
 				x.raised = true # what burst never stands up to burst again
+
+
+## How much more than its kind's thorns those of a unit do.
+func barbs(_x: Dictionary) -> float:
+	return 1.0
 
 
 ## Slows from a chilling attack and stuns from a stunning shell.

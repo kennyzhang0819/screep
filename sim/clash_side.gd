@@ -4,6 +4,7 @@ extends "res://sim/mission.gd"
 ## where a match has it too.
 
 const R := preload("res://sim/rounds_defs.gd")
+const Wild := preload("res://sim/kit_beasts_wild.gd")
 const BIT := 0.05 # of a house that somebody without one is at stake for
 const APART := 1.3 # how far units of one house stand apart, in radii
 const VEER_SEES := 5.0 # tiles ahead a walker looks for allies who stand in its way
@@ -21,6 +22,7 @@ var asleep: Array = [] # units of ours that lie below the land (`wakes`), who ar
 var rising: Array = [] # those on their way up, {unit, pos, t, time}
 var woken := 0 # sleepers that have come up, or are about to
 var scent := 0 # steps of Blood Scent, a tenth of the army each (`scent` of the commander's pack)
+var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army]
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
 var _honed := 0 # of damage
@@ -254,11 +256,12 @@ func hatch_out(u: Dictionary) -> void:
 		return
 	var kind: String = D.stats(u.kind).passive.egg.of.keys()[u.holds] if u.has("holds") else pool[rng.randi_range(0, pool.size() - 1)]
 	var more: float = u.max_hp / unit_stat(u, "hp") # those who dig have more health than their kind
-	var n := int(D.stats(u.kind).passive.egg.get("of", {}).get(kind, R.HOUSES[kind].units))
+	var of: Dictionary = D.stats(u.kind).passive.egg.get("of", {})
+	var n := int(of[kind] if of.has(kind) else R.HOUSES[kind].units)
 	if not u.has("expires"):
 		whole -= u.max_hp
 	for i in n:
-		_bulk = u.get("bulk", 1.0) * R.entry(who, kind).get("might", R.HOUSES[kind].might) / R.HOUSES[kind].might
+		_bulk = u.get("bulk", 1.0) * (R.entry(who, kind).get("might", R.HOUSES[kind].might) / R.HOUSES[kind].might if R.HOUSES.has(kind) else 1.0)
 		_grown = u.get("grown", 0)
 		_honed = u.get("honed", 0)
 		var y := _add_unit(kind, u.pos, u.rank, u.room)
@@ -328,6 +331,16 @@ func _count_lost() -> void:
 	scent = step
 
 
+func _reap() -> void:
+	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
+	super()
+	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires")])
+
+
+func barbs(x: Dictionary) -> float:
+	return rank_power(x)
+
+
 ## Whether Blood Scent is for this one.
 func keen(u: Dictionary) -> bool:
 	return not u.has("expires") and R.entry(who, u.kind).get("scent", false)
@@ -340,6 +353,7 @@ func scented() -> float:
 
 func _passives() -> void:
 	super()
+	Wild.after(self, dead, rival.dead)
 	if scent > 0:
 		for u: Dictionary in units:
 			if keen(u):
@@ -504,8 +518,11 @@ func _unit_target(u: Dictionary, s: Dictionary, o: Dictionary) -> Dictionary:
 	return lit
 
 
+## A kind with `stalks` sees as far as that, and goes for whoever fights from far off or not at all before all others.
 func _pick(u: Dictionary, s: Dictionary) -> Dictionary:
 	var foe: Dictionary = _ids.get(u.target, {})
+	var stalks: float = s.get("passive", {}).get("stalks", 0.0)
+	var scan: float = maxf(R.SCAN, stalks)
 	if foe.get("doze", 0.0) > 0.0:
 		foe = {}
 	var span: float = reach(u, s) + s.r
@@ -517,8 +534,8 @@ func _pick(u: Dictionary, s: Dictionary) -> Dictionary:
 		if gap >= least and gap <= span + keep_r(foe):
 			if not looks:
 				return foe
-			rank = danger(u, foe)
-		elif not looks and gap <= maxf(R.SCAN + s.r, span) + keep_r(foe) and gap >= least:
+			rank = danger(u, foe) + (3 if stalks > 0.0 and _rear(foe) else 0)
+		elif not looks and gap <= maxf(scan + s.r, span) + keep_r(foe) and gap >= least:
 			return foe # on the way to him
 		else:
 			foe = {}
@@ -528,7 +545,7 @@ func _pick(u: Dictionary, s: Dictionary) -> Dictionary:
 			return {}
 	var sight := span
 	if rank < 0 and not marching: # in step they go on until somebody is in reach
-		sight = maxf(R.SCAN + s.r, span)
+		sight = maxf(scan + s.r, span)
 		if u.dash > 0.0 or u.dash_cd <= 0.0:
 			sight = maxf(sight, s.get("passive", {}).get("charge", {}).get("range", 0.0) + s.r + 0.6)
 	var best: Dictionary = foe
@@ -540,7 +557,7 @@ func _pick(u: Dictionary, s: Dictionary) -> Dictionary:
 		var d: float = b.pos.distance_to(u.pos)
 		if d < least:
 			continue
-		var k: int = danger(u, b)
+		var k: int = danger(u, b) + (3 if stalks > 0.0 and _rear(b) else 0)
 		if k > rank or k == rank and foe.is_empty() and d < near_by:
 			rank = k
 			near_by = d
@@ -548,6 +565,19 @@ func _pick(u: Dictionary, s: Dictionary) -> Dictionary:
 			foe = {}
 	u.target = best.get("id", -1)
 	return best
+
+
+static var _rears := {} # kind -> rear
+
+
+## Whether one of theirs belongs behind his front: he reaches far, or has no weapon. Nobody goes for him while he sleeps.
+static func _rear(b: Dictionary) -> bool:
+	if not b.body.has("rank") or b.get("doze", 0.0) > 0.0:
+		return false
+	if not _rears.has(b.kind):
+		var s := D.stats(b.kind)
+		_rears[b.kind] = not D.armed(s) and not D.armed(D.stats(b.kind, true)) or maxf(s.range, D.stats(b.kind, true).range) >= R.FAR
+	return _rears[b.kind]
 
 
 static var _dangers := {} # [kind, moded, whether we fly] -> danger

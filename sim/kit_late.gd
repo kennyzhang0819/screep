@@ -35,7 +35,8 @@ static func tick(sim: RefCounted, u: Dictionary, s: Dictionary, p: Dictionary) -
 		sim.upkeep = p.upkeep
 		sim.kept_at = sim.tick
 	if p.has("lays"):
-		Eggs._sit(sim, u, s)
+		if not p.lays.get("walks", false):
+			Eggs._sit(sim, u, s)
 		_lay(sim, u, p.lays)
 	if p.has("calls"):
 		Eggs._sit(sim, u, s)
@@ -133,9 +134,9 @@ static func step_up(sim: RefCounted, u: Dictionary, r: Dictionary) -> void:
 			sim.whole += u.rise_hp
 
 
-# --- huts ---
+# --- huts, and who lays as it `walks` ---
 
-## An egg every so often, and with the last of them the hut falls in: it holds nobody up for ever.
+## An egg every so often, and with the last of them the hut falls in: it holds nobody up for ever. Whoever walks lays on, and behind him.
 static func _lay(sim: RefCounted, u: Dictionary, p: Dictionary) -> void:
 	if sim.bugs.is_empty() or sim.shut_off(u):
 		return
@@ -155,7 +156,8 @@ static func _drop_egg(sim: RefCounted, z: Dictionary) -> void:
 	var p: Dictionary = s.passive.lays
 	var n: int = u.get("laid", 0)
 	u.laid = n + 1
-	var at: Vector2 = sim.room_point(u.room, u.pos + Vector2(sim.ahead.x * (s.r + GAP), BESIDE * [0.0, -1.0, 1.0][n % 3]))
+	var walks: bool = p.get("walks", false)
+	var at: Vector2 = sim.room_point(u.room, u.pos + Vector2(sim.ahead.x * (s.r + GAP) * (-1.0 if walks else 1.0), BESIDE * [0.0, -1.0, 1.0][n % 3]))
 	var y: Dictionary = sim._add_like(u, p.kind, at, u.rank, u.room)
 	for k: String in ["pos", "was", "last", "trod"]:
 		y[k] = at
@@ -164,7 +166,7 @@ static func _drop_egg(sim: RefCounted, z: Dictionary) -> void:
 	y.gone = true
 	y.holds = sim.rng.randi_range(0, D.stats(p.kind).passive.egg.of.size() - 1) # a place in that list
 	sim.events.append({"type": "laid", "id": y.id, "kind": u.kind, "pos": at, "by": u.id, "holds": y.holds})
-	if u.laid >= int(p.n):
+	if u.laid >= int(p.n) and not walks:
 		sim._hurt_squad(u, INF)
 
 

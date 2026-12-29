@@ -185,6 +185,8 @@ numbers! {
     BARRICADE_R: Num "squad_defs" "TURRETS.barricade.r",
     BARRICADE_RATE: Num "squad_defs" "TURRETS.barricade.rate",
     SIP: Int "kit_humans_more" "SIP",
+    REAR: Num "rounds_defs" "FAR",
+    JAWS: Num "kit_beasts_wild" "CLOSE",
     LAID_BESIDE: Num "kit_late" "BESIDE",
     LAID_GAP: Num "kit_late" "GAP",
     POD_AGAIN: Num "kit_late" "AGAIN",

@@ -41,7 +41,9 @@ impl Side {
             self.upkeep = (some, self.tick);
         }
         if k.lays.is_some() {
-            self.sit(i);
+            if !k.lays_on {
+                self.sit(i);
+            }
             self.lay(c, i, k);
         }
         if k.calls.is_some() {
@@ -99,7 +101,7 @@ impl Side {
         let u = &mut self.all[i];
         let n = u.laid;
         u.laid += 1;
-        let off = v2(self.ahead.x as f64 * (k.r + self.r.LAID_GAP), self.r.LAID_BESIDE * [0.0, -1.0, 1.0][(n % 3) as usize]);
+        let off = v2(self.ahead.x as f64 * (k.r + self.r.LAID_GAP) * (if k.lays_on { -1.0 } else { 1.0 }), self.r.LAID_BESIDE * [0.0, -1.0, 1.0][(n % 3) as usize]);
         let (by, kind, rank, like) = (u.id, u.kind, u.rank, (u.bulk, u.grown));
         let at = c.land.room_point(u.pos + off);
         let j = self.add_like(d, c.land, like, p.kind, at, rank);
@@ -113,7 +115,7 @@ impl Side {
         y.holds = Some(holds);
         let id = y.id;
         tell!(self, "laid", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "by" => Val::Id(by), "holds" => Val::Id(holds as i64));
-        if n + 1 >= p.n {
+        if n + 1 >= p.n && !k.lays_on {
             self.finish(d, i);
         }
     }

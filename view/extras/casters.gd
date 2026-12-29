@@ -228,7 +228,7 @@ static func _dense(z: Dictionary) -> float:
 
 func draw_floor(ci: CanvasItem) -> void:
 	for z: Dictionary in v.sim.zones:
-		if z.kind == "leash":
+		if z.kind == "leash" and not z.get("free", false): # who sits on him says it then (beasts_wild.gd)
 			var u: Dictionary = v.sim.find(z.target)
 			if u.has("face"):
 				# Whose he is now shows at his feet.
@@ -261,7 +261,7 @@ func draw_over(ci: CanvasItem) -> void:
 func draw_air(ci: CanvasItem) -> void:
 	for z: Dictionary in v.sim.zones:
 		match z.kind:
-			"leash":
+			"leash" when not z.get("free", false):
 				_thread(ci, _hand(z.owner, z.from), _body(z.target, z.pos))
 				var u: Dictionary = v.sim.find(z.target)
 				if u.has("face"):
@@ -354,5 +354,5 @@ func on_card(u: Dictionary) -> Array:
 		out.append(fx.call("Mirage", "Deals no damage. %sx damage taken." % Words.num(u.sham), -1))
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "leash" and z.target == u.id:
-			out.append(fx.call("Controlled", "Fights for this side until the time is up or its captor is stunned or dies.", 0, z.t))
+			out.append(fx.call("Controlled", "Fights for this side until the time is up%s." % ("" if z.get("free", false) else " or its captor is stunned or dies"), 0, z.t))
 	return out

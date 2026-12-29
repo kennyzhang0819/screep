@@ -5,7 +5,9 @@ Every part is drawn once per tilt (`once`) and only moved, by whole pixels, so n
 frames; legs and jaws bend, wings turn. See docs/rich-style.md."""
 import functools, math
 import core, fx
+import beasts  # its materials
 from core import Fig, INK, PACK, Tool, rnd
+from icons import icon
 from kit import stroke
 from beast_rhino_relief import Relief, fill, horn, shade, spline, trace, turn
 
@@ -514,9 +516,117 @@ def build_fx():
     sand_sheet()
 
 
+# --- icons of what they can do ---
+
+def drawn(rows, **ramps):
+    """An icon out of rows of letters: each stands for a ramp and a step."""
+    def draw(f):
+        f.paint({(x, y): ramps[c] for y, row in enumerate(rows) for x, c in enumerate(row) if c in ramps})
+    return draw
+
+
+I_BONE = {"a": ("bone", 0), "b": ("bone", 2), "c": ("bone", 3), "d": ("bone", 5)}
+I_GORE = {"r": ("red", 1), "s": ("red", 3), "t": ("red", 4)}
+I_SAND = {"m": ("beast_umber", 1), "n": ("beast_umber", 3), "o": ("beast_rust", 4), "p": ("beast_amber", 4)}
+ICONS = {
+    # A bone with a bite out of it.
+    "icon_feasts": """
+................
+..........aa....
+.........addaaa.
+.........adcddda
+..........accdda
+.........accbaa.
+...aaa..acdba...
+..a...aacdba....
+.........dba....
+....aa..cba.....
+...acdaa.a...rs.
+..accba.....rst.
+.adcba......rs..
+.adddba.........
+..aacda.........
+....aa..........""",
+    # Two jaws and what runs into them.
+    "icon_drags": """
+................
+..aaaaa.........
+.addddda........
+adcbaacda....p..
+acba..aca...pp..
+aca..a.a...pppo.
+aba.ad....ppppoo
+aa...a...pppppoo
+aa...a...pppppoo
+aba.ad....ppppoo
+aca..a.a...pppo.
+acba..aca...pp..
+adcbaacda....p..
+.addddda........
+..aaaaa.........
+................""",
+    # A maggot that comes out of a wound.
+    "icon_breeds": """
+................
+......aaaa......
+....aaddcaaa....
+...adddcaddca...
+...addcacddcba..
+...adcbacdcbba..
+....aaaadccbma..
+.......adcbnnma.
+......accbamnma.
+.....rabbar.mm..
+..rrrsaabasrrr..
+.rsssttrrttsssr.
+rsttssrrrrssttsr
+.rsssttttttsssr.
+..rrrssssssrrr..
+.....rrrrrr.....""",
+    # A plate with blades on it, and the drop of who has bitten it.
+    "icon_barbs": """
+...a.....a......
+..ada...ada...r.
+..adca..adca.rsr
+..acca..acca.rtr
+...acba.acba..r.
+.aaaabaaaabaaa..
+annnoaannnoaaa..
+mnoooanoooonnma.
+mnoooanoooonnma.
+amnooaamnoonmaa.
+..mmmaannmmmnna.
+.annnooannnoonma
+.mnoooomnooonnma
+..mnooomnnoonma.
+...mmnnmmmnnma..
+.....mmm.mmm....""",
+    # Over a wall, at whoever stands behind it.
+    "icon_stalks": """
+................
+....ppppp.......
+...ppooopp......
+..pp.....pp.....
+..p.......pp....
+.pp........p....
+.p..aaa..ppppp..
+.p..acba..ppp...
+.o..acba...p....
+....acba........
+....adba...rrr..
+....acba..rstsr.
+....acba..rtttr.
+....adba..rstsr.
+....acba...rrr..
+...aaaaaa.......""",
+}
+
+
 def build():
     PACK.dress = {}
     for kind, b, tip in (("pangolin", Pangolin(), (36, 20)), ("antlion", Antlion(), (48, 24)), ("blowfly", Blowfly(), (25, 16)), ("locust", Locust(), (18, 9))):
         A = b.anims()
         far = max(max(-x, x - b.n + 1, -y, y - b.n + 1) for figs in A.values() for f in figs for x, y in f.px)
         PACK.add(kind, b.n, b.n + 2 * (far + 2), A, tip)
+    for name, rows in ICONS.items():
+        icon(name, drawn(rows.strip("\n").split("\n"), **I_BONE, **I_GORE, **I_SAND))

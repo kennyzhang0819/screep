@@ -25,6 +25,17 @@ pub fn danger(c: &Ctx, b: &Shade, j: usize, air: bool) -> i32 {
     2 * (e.armed() && e.can_hit(air) || !e.armed() && e.hurts) as i32
 }
 
+/// _rear: whether one of theirs belongs behind his front.
+fn rear(c: &Ctx, b: &Shade, j: usize) -> bool {
+    let x = &c.other.all[j];
+    if !x.unit || b.dozes() {
+        return false;
+    }
+    let k = &c.d.kinds[b.kind];
+    let m = k.mode.as_ref().map_or(k, |m| &c.d.kinds[m.kind]);
+    !k.armed() && !m.armed() || maxf(k.range, m.range) >= c.land.r.REAR
+}
+
 impl Side {
     /// unit_stat(u, "dmg")
     pub fn dmg_of(&self, i: usize, k: &Kind) -> f64 {
@@ -396,6 +407,7 @@ impl Side {
         let melee = k.role == Role::Melee;
         let span = self.reach(c, i, k) + k.r;
         let least = k.min;
+        let scan = maxf(self.r.SCAN, k.stalks);
         let looks = (self.tick + u.id) % 8 == 0;
         let mut rank = -1;
         let mut foe = None;
@@ -408,9 +420,9 @@ impl Side {
                 if !looks {
                     return Some(f);
                 }
-                rank = danger(c, b, f, u.air);
+                rank = danger(c, b, f, u.air) + if k.stalks > 0.0 && rear(c, b, f) { 3 } else { 0 };
                 foe = Some(f);
-            } else if !looks && gap <= maxf(self.r.SCAN + k.r, span) + wide && gap >= least {
+            } else if !looks && gap <= maxf(scan + k.r, span) + wide && gap >= least {
                 return Some(f);
             }
         } else if u.target == NONE && (self.tick + u.id) % 2 != 0 {
@@ -418,7 +430,7 @@ impl Side {
         }
         let mut sight = span;
         if rank < 0 && !self.marching {
-            sight = maxf(self.r.SCAN + k.r, span);
+            sight = maxf(scan + k.r, span);
             if u.dash > 0.0 || u.dash_cd <= 0.0 {
                 sight = maxf(sight, k.charge.as_ref().map_or(0.0, |ch| ch.range) + k.r + 0.6);
             }
@@ -435,7 +447,7 @@ impl Side {
             if far < least {
                 return;
             }
-            let x = danger(c, b, j, air);
+            let x = danger(c, b, j, air) + if k.stalks > 0.0 && rear(c, b, j) { 3 } else { 0 };
             if x > rank || x == rank && foe.is_none() && far < near_by {
                 rank = x;
                 near_by = far;
@@ -526,6 +538,12 @@ impl Side {
     }
 
     fn attack(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize) {
+        self.striker = (k.role == Role::Melee).then_some(i);
+        self.strike_or_shoot(c, i, k, f);
+        self.striker = None;
+    }
+
+    fn strike_or_shoot(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize) {
         let d = c.d;
         if c.other.shades.get(self.within_whom(i)).is_some_and(|b| b.exists && b.hush >= self.tick) {
             self.all[i].wind = 0.0;

@@ -179,6 +179,10 @@ static func _take(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary) 
 	other.taken.append(x)
 	u.busy_to = sim.tick + HELD
 	sim.zones.append({"kind": "leash", "owner": u.id, "target": t.id, "whose": x.id, "from": u.pos, "pos": t.pos, "radius": 0.5, "t": float(a.time), "time": float(a.time)})
+	if a.get("spent", false): # nothing is left of him to hold it, or to stop
+		sim.zones[-1].free = true
+		u.raised = true
+		sim._hurt_squad(u, INF)
 
 
 ## Everything about how a body stands goes from one side's to the other's.
@@ -204,7 +208,7 @@ static func _pass_on(from: Dictionary, to: Dictionary) -> void:
 	to.order = {"type": "stop", "at": to.pos, "target": -1}
 
 
-## While the caster lives and has his hands free the leash holds. It is let go when nobody else is left over there: a side has
+## While the caster lives and has his hands free the leash holds, or, if it took his life, until its time is up. It is let go when nobody else is left over there: a side has
 ## not lost while one of its own is only led astray.
 static func _hold(sim: RefCounted, z: Dictionary) -> void:
 	var other: RefCounted = sim.rival
@@ -224,6 +228,9 @@ static func _hold(sim: RefCounted, z: Dictionary) -> void:
 	x.pos = t.pos
 	x.hp = x.max_hp * (t.hp / t.max_hp)
 	var u: Dictionary = sim._unit(z.owner)
+	if z.get("free", false) and z.t > 0.0 and not other.units.is_empty():
+		z.from = t.pos
+		return
 	if z.t > 0.0 and not u.is_empty() and u.hp > 0.0 and not sim.silenced(u) and not other.units.is_empty():
 		z.from = u.pos
 		u.busy_to = sim.tick + HELD
