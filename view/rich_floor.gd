@@ -167,21 +167,6 @@ static func plan(sim: Object, pad := PAD) -> Dictionary:
 	return p
 
 
-## A ground made up for a show: one room and a hall, both in cells from `off`, and a keep's dais at `hive`.
-static func stage(size: Vector2i, off: Vector2i, room: Rect2i, hall: Rect2i, hive: Vector2) -> Dictionary:
-	var p := _empty(size, off)
-	for part: Array in [[hall, -1], [room, 0]]:
-		var cells := Rect2i(part[0].position + off, part[0].size).intersection(Rect2i(Vector2i.ZERO, size))
-		for y in range(cells.position.y, cells.end.y):
-			for x in range(cells.position.x, cells.end.x):
-				p.walk[x + y * size.x] = 1
-				p.region[x + y * size.x] = part[1]
-	p.rooms.append({"id": "title", "lo": room.position + off, "hi": room.end + off})
-	p.halls.append(Rect2i(hall.position + off, hall.size))
-	p.hive = Vector2i((hive * N).round()) + off * N
-	return p
-
-
 static func _empty(size: Vector2i, off: Vector2i) -> Dictionary:
 	var walk := PackedByteArray()
 	walk.resize(size.x * size.y)

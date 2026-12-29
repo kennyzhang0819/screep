@@ -72,22 +72,15 @@ func draw(ci: CanvasItem, screen: Rect2, mouse: Vector2, hits: Array) -> void:
 		w = wide - 34
 		lies = Rect2(x + 34.0, box.position.y + 6, w - 34.0, Ui.thick())
 	else:
-		Ui.text(ci, Vector2(x + Ui.LEAN * screen.size.y * 0.42, box.position.y + 46), "Settings", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(ci, Vector2(x, box.position.y + 46), "Settings", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	var names := tabs()
 	if not tab in names:
 		tab = names[0]
 	var tw := (lies.size.x - (names.size() - 1) * 4) / names.size()
-	Ui.slab(ci, lies, Ui.BG, 6.0, Ui.LEAN)
-	var at := Motion.to(["tab", ci.get_instance_id()], float(names.find(tab)), Motion.SOFT)
-	var lit := Rect2(lies.position.x + at * (tw + 4), lies.position.y, tw, lies.size.y)
-	Ui.slab(ci, lit, Ui.ACCENT, 6.0, Ui.LEAN)
-	Ui.bands(ci, lit, Color(1, 1, 1, 0.06), 18.0)
 	for i in names.size():
 		var name: String = names[i]
 		var r := Rect2(lies.position.x + i * (tw + 4), lies.position.y, tw, lies.size.y)
-		Ui.press(ci, r, Color(1, 1, 1, 0.0 if name == tab or not r.has_point(mouse) else 0.07), r.has_point(mouse))
-		Ui.text(ci, r.get_center(), name, Ui.BODY, Color.WHITE if name == tab else Ui.MUTED)
-		Ui.pop(ci)
+		Ui.button(ci, r, name, name == tab, r.has_point(mouse))
 		hits.append([r, "tab:" + name])
 	var y := box.position.y + (84.0 if Ui.low else 164.0)
 	var turned := Motion.since(["page", ci.get_instance_id()], tab)
@@ -167,7 +160,7 @@ func _row(ci: CanvasItem, key: String, at: Vector2, r: Rect2, screen: Rect2, mou
 	Ui.pop(ci)
 	for dir: int in [-1, 1]:
 		var b := Rect2(r.position.x if dir < 0 else r.end.x - side, r.position.y, side, r.size.y)
-		Ui.press(ci, b, Ui.button_fill(false, false, on), on and b.has_point(mouse), false, 0.0)
+		Ui.press(ci, b, Ui.button_fill(false, false, on), on and b.has_point(mouse), on)
 		_arrow(ci, b.get_center(), dir, Ui.TEXT if on else Ui.FAINT)
 		Ui.pop(ci)
 		if on:
@@ -180,10 +173,9 @@ func _row(ci: CanvasItem, key: String, at: Vector2, r: Rect2, screen: Rect2, mou
 func _switch(ci: CanvasItem, key: String, r: Rect2, mouse: Vector2) -> void:
 	var k := Motion.to(["switch", key], float(Settings.on(key)), Motion.SOFT)
 	var hot := Motion.to(["over", key], float(r.has_point(mouse)))
-	Ui.slab(ci, r, Ui.BG.lerp(Ui.ACCENT, clampf(k, 0.0, 1.0)), 6.0, Ui.LEAN)
+	Ui.slot(ci, r, Ui.INK, Ui.BG.lerp(Ui.ACCENT, clampf(k, 0.0, 1.0)))
 	var half := roundf(r.size.x * 0.45)
-	var knob := Rect2(r.position.x + 3 + k * (r.size.x - half - 6.0), r.position.y + 3, half, r.size.y - 6)
-	Ui.slab(ci, knob.grow(hot * Motion.amount()), Ui.TEXT if Settings.on(key) else Ui.FAINT, 4.0, Ui.LEAN)
+	Ui.box(ci, Rect2(r.position.x + k * (r.size.x - half), r.position.y, half, r.size.y), (Ui.TEXT if Settings.on(key) else Ui.FAINT).darkened(0.12 * (1.0 - clampf(hot, 0.0, 1.0))), 2, Ui.INK, 2)
 
 
 ## A knob on a track. While it is held it follows the pointer sideways, wherever that is on the screen.
@@ -195,10 +187,10 @@ func _slider(ci: CanvasItem, key: String, r: Rect2, screen: Rect2, mouse: Vector
 	var step := (r.size.x - KNOB.x) / (hi - lo)
 	var held := _held == key
 	var at := Vector2(Motion.to(["knob", key], from + (Settings.get_value(key) - lo) * step, Motion.SOFT), r.get_center().y)
-	Ui.slab(ci, Rect2(r.position.x, at.y - 4, r.size.x, 8), Ui.BG, 4.0)
-	Ui.slab(ci, Rect2(r.position.x, at.y - 4, maxf(8.0, at.x - r.position.x), 8), Ui.ACCENT, 4.0)
-	var more := Motion.to(["grip", key], 1.0 if held else 0.6 if r.has_point(mouse) else 0.0) * Motion.amount()
-	Ui.slab(ci, Rect2(at - knob / 2.0, knob).grow_individual(3.0 * more, 2.0 * more, 3.0 * more, 2.0 * more), Color.WHITE if held else Ui.TEXT.darkened(0.12), 4.0, Ui.LEAN)
+	var track := Rect2(r.position.x, at.y - 2 * Ui.P, r.size.x, 4 * Ui.P)
+	Ui.slot(ci, track, Ui.INK, Ui.BG)
+	Ui.slab(ci, Rect2(track.position + Vector2(Ui.P, Ui.P), Vector2(maxf(0.0, at.x - track.position.x - Ui.P), 2 * Ui.P)), Ui.ACCENT)
+	Ui.box(ci, Rect2(at - knob / 2.0, knob), Ui.TEXT.darkened(0.05 if held or r.has_point(mouse) else 0.25), 2, Ui.INK, 2, 1)
 	var span := Rect2(screen.position.x, screen.position.y, screen.size.x, screen.size.y) if held else r.grow_individual(0, 7.0, 0, 7.0) if Ui.low else r
 	for v in range(lo, hi + 1):
 		var left := span.position.x if v == lo else from + (v - lo - 0.5) * step

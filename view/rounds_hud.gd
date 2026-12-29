@@ -135,14 +135,14 @@ func _menu_button() -> void:
 	var felt := Ui.press(v.ui, r, Ui.PLATE, v._hot(r) and not v.menu)
 	for i in 3:
 		var wide := 16.0 + 4.0 * felt.x * (1 - i) * Motion.amount() # the lines fan out
-		Ui.slab(v.ui, Rect2(r.get_center() + Vector2(-wide / 2.0 + (1 - i) * 1.0, -7.5 + i * 6.0), Vector2(wide, 3)), Ui.TEXT, 1.5)
+		Ui.slab(v.ui, Rect2(r.get_center() + Vector2(-wide / 2.0, (3 * i - 3.5) * Ui.P), Vector2(wide, Ui.P)), Ui.TEXT)
 	Ui.pop(v.ui)
 	v._hits.append([Ui.whole(v.screen).intersection(r.grow(7.0)), "menu"])
 
 
 ## A commander's likeness in a frame of his colour, with the sign of the pack he plays in its corner.
 func _portrait(r: Rect2, who: Dictionary) -> void:
-	Ui.slab(v.ui, r, Color(who.color).darkened(0.62), 8.0)
+	Ui.box(v.ui, r, Color(who.color).darkened(0.62), 2, Color(who.color).darkened(0.1), 0)
 	if not Rich.has(who.face):
 		_face(who.face, r.grow(-3))
 		return
@@ -156,7 +156,7 @@ func _portrait(r: Rect2, who: Dictionary) -> void:
 	v.ui.draw_texture_rect_region(Rich._load(Rich.art(who.face) + "_sheet.png"), into, Rect2(Vector2.ONE * (float(info.cell) - n) / 2.0, Vector2.ONE * n))
 	if who.has("pack"):
 		var corner := Rect2(r.end - Vector2(20, 20), Vector2(24, 24))
-		Ui.slab(v.ui, corner, Ui.INK, 7.0)
+		Ui.slab(v.ui, corner, Ui.INK, 2)
 		PackArt.sign(v.ui, who, corner.position + Vector2(4, 12), 16.0)
 
 
@@ -210,7 +210,7 @@ func _draw_build() -> void:
 		var on: bool = v.target().to == "sell"
 		var over := Motion.to("sell on", float(on))
 		if on:
-			Ui.bands(ui, shop.grow_individual(12 + Ui.bleed[0], Ui.bleed[1], 12, Ui.bleed[3]), Color(v.Arrow.TONES.sell, 0.16), 34.0, 40.0)
+			Ui.slab(ui, shop.grow_individual(8.0 + Ui.bleed[0], 8.0 + Ui.bleed[1], 0, 8.0 + Ui.bleed[3]), Color(v.Arrow.TONES.sell, 0.18))
 		Ui.swell(ui, shop.get_center(), Vector2.ONE * (Motion.grow(0.7, Motion.lasting("sell"), 0.35) + 0.12 * over * Motion.amount()))
 		Ui.text(ui, shop.get_center() - Vector2(0, 16), "Sell", 2.0, Ui.TEXT if on else Ui.MUTED)
 		Ui.text(ui, shop.get_center() + Vector2(0, 20), "+%d%s" % [run.worth(v.carry.plot), Ui.COPPER], 2.0, DAY if on else Ui.MUTED)
@@ -235,8 +235,7 @@ func _draw_pad() -> void:
 	var col: Color = v.Arrow.TONES.freeze if cold else v.Arrow.TONES.sell
 	var up := Motion.grow(0.6, Motion.lasting(["pad", cold]), 0.34)
 	Ui.swell(ui, Vector2(r.position.x, r.get_center().y), Vector2.ONE * up)
-	Ui.slab(ui, r.grow(3.0), Color(Ui.INK, 0.45), 14.0)
-	Ui.press(ui, r, col.darkened(0.25 if on else 0.62), on, true, 0.0)
+	Ui.press(ui, r, col.darkened(0.25 if on else 0.62), on)
 	var mid := r.get_center()
 	var ink := Color.WHITE if on else col.lightened(0.35)
 	if cold:
@@ -252,8 +251,7 @@ func _draw_pad() -> void:
 
 func _shelf(shop: Rect2) -> void:
 	var whole := shop.grow_individual(8.0 + Ui.bleed[0], 8.0 + Ui.bleed[1], 0, 8.0 + Ui.bleed[3])
-	Ui.slab(v.ui, whole, Ui.CARD, 0.0)
-	Ui.bands(v.ui, whole.grow_individual(0, 0, 60, 0).intersection(whole), Color(1, 1, 1, 0.012), 70.0, 7.0)
+	Ui.box(v.ui, whole, Ui.CARD, 0, Ui.INK, 1)
 	v._hits.append([whole, "panel"])
 
 
@@ -316,7 +314,7 @@ func _draw_tier(r: Rect2) -> void:
 	if Motion.since("tier", run.tier) == 0.0:
 		Motion.kick(key, 14.0)
 	var felt := Ui.touch(key, v._hot(r))
-	Ui.slab(v.ui, r.grow(1.5 * felt.x * Motion.amount()), col.darkened(0.62 - 0.1 * clampf(felt.x, 0.0, 1.5)), 6.0, Ui.LEAN)
+	Ui.slot(v.ui, r, Ui.INK, col.darkened(0.62 - 0.1 * clampf(felt.x, 0.0, 1.5)))
 	var flat := r.size.y < 40.0 # all in one line
 	var word := "Tier %d" % run.tier
 	Ui.text(v.ui, r.position + (Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, 13) if flat else Vector2(r.size.x / 2.0, 20)), word, Ui.BODY, col.lightened(0.25))
@@ -329,13 +327,14 @@ func _draw_tier(r: Rect2) -> void:
 		var from := Vector2(Ui.text_w(word) + 18.0, 7) if flat else Vector2(12, 35)
 		var each := (r.size.x - from.x - 8.0 if flat else 74.0) / takes
 		for i in takes:
-			var box := Rect2(r.position + from + Vector2(i * each, 0), Vector2(each - 2, 12 if flat else 14))
+			var box := Rect2(r.position + from + Vector2(i * each, 0), Vector2(each - 2.0 * Ui.P, 12 if flat else 14))
 			var has := clampi(run.grown - i * R.TIER_ROUND, 0, R.TIER_ROUND)
 			var soon := clampi(run.grown - (i - 1) * R.TIER_ROUND, 0, R.TIER_ROUND)
 			var pop := 3.0 * (1.0 - Motion.out(Motion.since(["grown", i], has), 0.3)) * Motion.amount()
+			Ui.slab(v.ui, box.grow(pop + Ui.P), Ui.INK)
 			for part: Array in [[R.TIER_ROUND, Ui.BG], [soon, next.darkened(0.45)], [has, next]]:
 				if part[0] > 0:
-					Ui.slab(v.ui, Rect2(box.position, Vector2(box.size.x * part[0] / R.TIER_ROUND, box.size.y)).grow(pop), part[1], 2.0, Ui.LEAN)
+					Ui.slab(v.ui, Rect2(box.position, Vector2(box.size.x * part[0] / R.TIER_ROUND, box.size.y)).grow(pop), part[1])
 	var left := 0 if last else ceili(float(run.step() - run.grown) / R.TIER_ROUND)
 	_note(r, "Shop tier %d" % run.tier, "Highest tier." if last else "Units of up to this tier are on offer. Tier %d opens %s, sooner for each %s you buy." % [run.tier + 1, "next round" if left < 2 else "in %d rounds" % left, " or ".join(_scouts(run.who))])
 
@@ -409,12 +408,12 @@ func _draw_score(x: float, off := 0.0) -> void:
 
 
 func _pip(at: Vector2, col: Color, more := 0.0) -> void:
-	Ui.slab(v.ui, Rect2(at - Vector2(1, 0), Vector2(16, 14)).grow(more), col, 3.0, Ui.LEAN, Color(Ui.INK, 0.85))
+	Ui.box(v.ui, Rect2(at, Vector2(14, 14)).grow(more), col, 1, Ui.INK, 1)
 
 
 func _buy_button(r: Rect2, label: String, cost: int, action: String, _key: String) -> void:
 	var on: bool = cost >= 0 and v.run.copper >= cost
-	Ui.press(v.ui, r, Ui.button_fill(false, false, on), v._hot(r) and on)
+	Ui.press(v.ui, r, Ui.button_fill(false, false, on), v._hot(r) and on, on)
 	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 20), label, Ui.BODY, Ui.TEXT if on else Ui.FAINT)
 	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0, 42), "Free" if cost == 0 else "%d%s" % [cost, Ui.COPPER] if cost > 0 else "Highest", Ui.BODY, DAY if on else Ui.FAINT)
 	Ui.pop(v.ui)
@@ -469,7 +468,7 @@ func _draw_flights() -> void:
 				v.ui.draw_rect(Ui.snapped_rect(Rect2(way.call(k) - Vector2.ONE * s / 2.0, Vector2.ONE * s)), Color(DAY if i % 2 else Ui.TEXT, 1.0 - i / 9.0))
 		var size := end.size * lerpf(0.55, 1.0, t)
 		var r := Rect2(way.call(t) - size / 2.0, size)
-		Ui.slab(v.ui, r, v.TIERS[R.tier_of(v.run.who, f[0].kind)].darkened(0.55), 6.0, 0.0, DAY)
+		Ui.box(v.ui, r, v.TIERS[R.tier_of(v.run.who, f[0].kind)].darkened(0.55), 2, DAY, 0)
 		face(v.ui, f[0].kind, r.grow(-Ui.P))
 
 
@@ -480,7 +479,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var lands := _lands(s)
 	if _offered[i] == null or not is_same(_offered[i][0], s):
 		_offered[i] = [s, Motion.now + 0.035 * i if lands < 0.0 else lands]
-	Ui.slab(v.ui, r, Ui.CARD.darkened(0.2), 8.0, 0.0, DAY if lands > Motion.now else Color.TRANSPARENT)
+	Ui.slot(v.ui, r, DAY if lands > Motion.now else Ui.INK, Ui.CARD.darkened(0.2))
 	if lands > Motion.now: # it can be bought already, as nothing waits for motion
 		v._hits.append([r, "slot:%d" % i])
 		return
@@ -499,9 +498,9 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	var fresh := Motion.pop(Motion.now - _offered[i][1], 0.4)
 	Ui.shift(v.ui, Vector2(7.0 * felt.x - 5.0 * felt.y - 70.0 * (1.0 - fresh), 0) * Motion.amount())
 	var fill := Ui.CARD.lerp(FROST, 0.4) if cold else Ui.CARD.lightened(0.07 + 0.07 * clampf(felt.x, 0.0, 1.0))
-	Ui.slab(v.ui, r, fill.lightened(0.35 * felt.z), 8.0, 0.0, FROST if cold else DAY if gift else col if hot else Color.TRANSPARENT)
+	Ui.box(v.ui, r, fill.lightened(0.35 * felt.z), 2, FROST if cold else DAY if gift else col if hot else Ui.INK, 1, 2)
 	var pic := Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10))
-	Ui.slab(v.ui, pic, col.darkened(0.55), 6.0)
+	Ui.slot(v.ui, pic, Ui.INK, col.darkened(0.6))
 	var q := Motion.speed(["slot", i].hash() * 4) * 0.008 * Motion.amount()
 	Ui.swell(v.ui, Vector2(pic.get_center().x, pic.end.y - 6.0), Vector2(1.0 - q, 1.0 + q))
 	face(v.ui, s.kind, pic.grow(-Ui.P), Color.WHITE if can else Color(1, 1, 1, 0.45))
@@ -519,7 +518,7 @@ func _draw_slot(r: Rect2, i: int) -> void:
 	if cold:
 		_draw_ice(r, pic)
 	if v.marked(i) or held:
-		Ui.slab(v.ui, r, Color.TRANSPARENT, 8.0, 0.0, Ui.TEXT, 3.0)
+		Ui.rim(v.ui, r, Ui.TEXT, 2, 2)
 	Ui.pop(v.ui)
 
 
@@ -593,7 +592,7 @@ func _draw_fight() -> void:
 		var b := speed_rect(i)
 		var speed: int = [0, 2, 3, 5][i]
 		var on: bool = v.speed == v.SPEEDS[speed] if i > 0 else v.paused
-		Ui.press(ui, b, (Ui.ACCENT if i > 0 else DAY.darkened(0.25)) if on else Ui.PLATE, v._hot(b) and v.phase == "fight", on)
+		Ui.press(ui, b, (Ui.ACCENT if i > 0 else DAY.darkened(0.25)) if on else Ui.CARD, v._hot(b) and v.phase == "fight")
 		if i == 0:
 			_pause_sign(b.get_center(), v.paused)
 		else:
@@ -627,17 +626,19 @@ func _pause_sign(c: Vector2, paused: bool) -> void:
 
 ## How much of an army is left. It goes down smoothly, and what was just lost is still seen, pale, for a moment.
 func _army_bar(r: Rect2, i: int, k: float, col: Color) -> void:
-	var lean := 0.5 if i == 0 else -0.5
 	var part := func(share: float) -> Rect2:
-		var wide := maxf(r.size.x * clampf(share, 0.0, 1.0), 14.0)
+		var wide := snappedf(r.size.x * clampf(share, 0.0, 1.0), Ui.P)
 		return Rect2(r.end.x - wide if i == 0 else r.position.x, r.position.y, wide, r.size.y)
-	Ui.slab(v.ui, r.grow(2.0), Color(Ui.INK, 0.75), 4.0, lean)
+	Ui.slot(v.ui, r.grow(Ui.P), Ui.INK, Ui.BG)
 	var lost := Motion.to(["lost", i], k, [3.5, 1.0])
 	var now := Motion.to(["army", i], k, Motion.GLIDE)
 	if lost > now + 0.004:
-		Ui.slab(v.ui, part.call(lost), Color("ffe9c4"), 2.0, lean)
+		Ui.slab(v.ui, part.call(lost), Color("ffe9c4"))
 	if k > 0.0:
-		Ui.slab(v.ui, part.call(now), col, 2.0, lean)
+		var full: Rect2 = part.call(now)
+		Ui.slab(v.ui, full, col)
+		Ui.slab(v.ui, Rect2(full.position, Vector2(full.size.x, Ui.P)), col.lightened(0.35))
+		Ui.slab(v.ui, Rect2(full.position.x, full.end.y - Ui.P, full.size.x, Ui.P), col.darkened(0.3))
 
 
 const DROP := ["..r..", "..r..", ".rrr.", ".rrr.", "rrrrr", "rwrrr", "rrrrr", ".rrr."] # one of the steps, in HUD pixels
@@ -748,7 +749,6 @@ func _result_card(t: float) -> void:
 	var ui: Node2D = v.ui
 	var c: Vector2 = v.screen.get_center()
 	Ui.panel(ui, Rect2(c - Vector2(210, 130), Vector2(420, 260)))
-	Ui.bands(ui, Rect2(c - Vector2(218, 122), Vector2(436, 244)), Color(Color(said[1]), 0.05), 40.0)
 	var k := Motion.pop(t - 0.08, 0.45)
 	Ui.swell(ui, c - Vector2(0, 84), Vector2.ONE * Motion.grow(1.7, t - 0.08, 0.45), 0.12 * (1.0 - k) * Motion.amount())
 	Ui.text(ui, c - Vector2(0, 84), said[0], 3.0, Color(Color(said[1]), clampf(t * 12.0, 0.0, 1.0)))
@@ -793,7 +793,6 @@ func _draw_run_end() -> void:
 	Ui.swell(ui, c, Vector2.ONE * Motion.grow(0.75, t, 0.5))
 	Ui.veil *= Motion.fade(t)
 	Ui.panel(ui, box)
-	Ui.bands(ui, box.grow_individual(20, -8, 20, -8).intersection(box.grow_individual(28, 0, 28, 0)), Color(Color(run.who.color), 0.05), 46.0)
 	var won: bool = run.wins >= R.WINS
 	Ui.swell(ui, Vector2(c.x, box.position.y + 50), Vector2.ONE * Motion.grow(1.6, t - 0.1, 0.45))
 	Ui.text(ui, Vector2(c.x, box.position.y + 50), "Ten wins" if won and not run.endless else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)

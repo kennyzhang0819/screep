@@ -1,6 +1,7 @@
 extends RefCounted
-## Drawing kit for everything around the board: the colours, the flat panels, buttons, slots
-## and bars, and text. One UI pixel is P units, always a whole number of screen pixels.
+## Drawing kit for everything around the board: the colours, the pixel-art panels, buttons, slots
+## and bars, and text. One UI pixel is P units, always a whole number of screen pixels, and every
+## shape starts on one, so the HUD is as crisp as the units.
 ## The faces text can be in are in fonts.gd, the bitmap letters in font.gd; what makes it all move is motion.gd.
 
 const Letters := preload("res://view/font.gd")
@@ -19,7 +20,7 @@ const MUTED := Color("b8afa4")
 const FAINT := Color("8a8177")
 const PLATE := Color("4a4540")
 const INK := Color("12100e") # outlines
-const ACCENT := Color("4f46e5")
+const ACCENT := Color("c26a1b") # what is main, picked or on
 const GOOD := Color("059669")
 const BAD := Color("dc2626")
 const UP := Color("6fdc7c") # a number that is better than it was, in the middle of a sentence, and
@@ -137,122 +138,133 @@ const FLASH := [9.0, 1.0]
 
 # --- boxes ---
 
-const ROUND := [0, 3, 6, 9, 12] # how round corners are, by corner size
-const LEAN := 0.17 # how far what can be pressed leans to the right, for its height
-
-static var _flat := StyleBoxFlat.new()
+const STEPS := [[], [1], [2, 1], [3, 1, 1], [4, 2, 1, 1]] # how far each row is cut in, by corner size
 
 
-## The flat shape all is made of: one colour, round corners, a rim if there is one, and a lean. `r` holds all of it.
-static func slab(ci: CanvasItem, r: Rect2, fill: Color, corner := 6.0, lean := 0.0, rim := Color.TRANSPARENT, thick := 2.0) -> void:
-	r = r.grow_individual(-lean * r.size.y / 2.0, 0, -lean * r.size.y / 2.0, 0)
-	_flat.bg_color = Color(fill, fill.a * veil)
-	_flat.set_corner_radius_all(int(minf(corner, minf(r.size.x, r.size.y) / 2.0)))
-	_flat.skew = Vector2(lean, 0)
-	_flat.border_color = Color(rim, rim.a * veil)
-	_flat.set_border_width_all(int(thick) if rim.a > 0.0 else 0)
-	_flat.anti_aliasing_size = 1.0 / _sc
-	ci.draw_style_box(_flat, r)
+## A flat rectangle whose corners are cut in steps `c` UI pixels deep; `r` is already snapped.
+static func _cut(ci: CanvasItem, r: Rect2, c: int, col: Color) -> void:
+	col.a *= veil
+	var steps: Array = STEPS[clampi(c, 0, STEPS.size() - 1)]
+	var k := steps.size()
+	if r.size.y < 2 * k * P or r.size.x < 2 * k * P:
+		ci.draw_rect(r, col)
+		return
+	ci.draw_rect(Rect2(r.position + Vector2(0, k * P), r.size - Vector2(0, 2 * k * P)), col)
+	for i in k:
+		var wide: float = r.size.x - 2 * steps[i] * P
+		ci.draw_rect(Rect2(r.position + Vector2(steps[i] * P, i * P), Vector2(wide, P)), col)
+		ci.draw_rect(Rect2(r.position.x + steps[i] * P, r.end.y - (i + 1) * P, wide, P), col)
 
 
-## A box: a flat `fill`, with an `edge` round it when that is a colour of its own and not INK. `drop` sets it off from the
-## land behind it with a little shade; the smallest keep a dark rim, or an empty one would be lost there. `_lip` is of the time when boxes had a light and a dark side.
-static func box(ci: CanvasItem, r: Rect2, fill: Color, c := 2, edge := INK, _lip := 1, drop := 0) -> void:
+## A flat shape without an outline, for what lies in a box or is too small for one of its own.
+static func slab(ci: CanvasItem, r: Rect2, fill: Color, c := 0) -> void:
+	_cut(ci, snapped_rect(r), c, fill)
+
+
+## Only the outline of a box, `thick` UI pixels wide.
+static func rim(ci: CanvasItem, r: Rect2, col: Color, c := 2, thick := 1) -> void:
+	r = snapped_rect(r)
+	col.a *= veil
+	for n in thick:
+		var b := r.grow(-n * P)
+		var steps: Array = STEPS[clampi(c - n, 0, STEPS.size() - 1)]
+		var k := steps.size()
+		var top: float = (steps[0] if k > 0 else 0) * P
+		for y: float in [b.position.y, b.end.y - P]:
+			ci.draw_rect(Rect2(b.position.x + top, y, b.size.x - 2 * top, P), col)
+		var down := maxi(1, k)
+		for x: float in [b.position.x, b.end.x - P]:
+			ci.draw_rect(Rect2(x, b.position.y + down * P, P, b.size.y - 2 * down * P), col)
+		for i in range(1, k): # the steps of the corners
+			var wide: float = (steps[i - 1] - steps[i]) * P
+			if wide <= 0.0:
+				continue
+			for x: float in [b.position.x + steps[i] * P, b.end.x - steps[i] * P - wide]:
+				for y: float in [b.position.y + i * P, b.end.y - (i + 1) * P]:
+					ci.draw_rect(Rect2(x, y, wide, P), col)
+
+
+## The one box everything is made of: a hard shadow `drop` UI pixels down and right, a one-pixel
+## `edge`, a flat `fill`, a light line along its top and a dark one `lip` pixels thick along its
+## bottom. A negative `lip` turns the light round, for slots cut into a panel.
+static func box(ci: CanvasItem, r: Rect2, fill: Color, c := 2, edge := INK, lip := 1, drop := 0) -> void:
 	r = snapped_rect(r)
 	if drop > 0:
-		slab(ci, r.grow(P), Color(INK, 0.35), ROUND[c] + P)
-	var small := r.size.y < 17.0
-	slab(ci, r, fill, ROUND[clampi(c, 0, 4)], 0.0, Color(INK, 0.8) if edge == INK and small else Color.TRANSPARENT if edge == INK else edge, P)
+		_cut(ci, Rect2(r.position + Vector2.ONE * drop * P, r.size), c, Color(0, 0, 0, 0.5))
+	_cut(ci, r, c, edge)
+	var inner := r.grow(-P)
+	_cut(ci, inner, c - 1, fill)
+	if lip == 0:
+		return
+	var hi := fill.lightened(0.14)
+	var lo := fill.darkened(0.3)
+	hi.a *= veil
+	lo.a *= veil
+	var steps: Array = STEPS[clampi(c - 1, 0, STEPS.size() - 1)]
+	var top: float = (steps[0] if not steps.is_empty() else 0) * P
+	ci.draw_rect(Rect2(inner.position + Vector2(top, 0), Vector2(inner.size.x - 2 * top, P)), hi if lip > 0 else lo)
+	for i in lip:
+		var cut: float = (steps[i] if i < steps.size() else 0) * P
+		ci.draw_rect(Rect2(inner.position.x + cut, inner.end.y - (i + 1) * P, inner.size.x - 2 * cut, P), lo)
 
 
 ## A floating card.
 static func panel(ci: CanvasItem, r: Rect2) -> void:
-	box(ci, r, CARD, 4, INK, 1, 2)
+	box(ci, r, CARD, 3, INK, 1, 2)
 
 
-## Bands that drift through a leaning slab `r`, a little lighter than what they are on.
-static func bands(ci: CanvasItem, r: Rect2, col: Color, wide := 26.0, pace := 14.0, lean := LEAN) -> void:
-	var half := lean * r.size.y / 2.0
-	var from := r.position.x + half + 4.0
-	var to := r.end.x - half - 4.0
-	var every := wide * 2.6
-	var x := r.position.x - every + fposmod(Motion.now * pace * Motion.amount(), every)
-	col.a *= veil
-	var cols := PackedColorArray([col, col, col, col])
-	while x < to:
-		for band: Vector2 in [Vector2(0.0, wide), Vector2(wide * 1.35, wide * 1.6)]:
-			var a := maxf(from, x + band.x)
-			var b := minf(to, x + band.y)
-			if b > a:
-				ci.draw_primitive(PackedVector2Array([Vector2(a + half, r.position.y), Vector2(b + half, r.position.y), Vector2(b - half, r.end.y), Vector2(a - half, r.end.y)]), cols, PackedVector2Array())
-		x += every
-
-
-## A button: the accent one is the main action, `tint` gives another a colour of its own. `on` false greys it. It widens
-## under the pointer, gives way under a click, and `r` is where it is pressed all the while.
+## A button that stands out of the page: the accent one is the main action, `tint` gives another a colour of its own. `on` false greys it.
+## It rises under the pointer and goes down under a click, and `r` is where it is pressed all the while.
 static func button(ci: CanvasItem, r: Rect2, label: String, main := false, hot := false, on := true, k := BODY, tint := Color.TRANSPARENT) -> void:
-	var fill := tint if tint.a > 0.0 and on else button_fill(main, false, on)
-	press(ci, r, fill, hot and on, main or tint.a > 0.0)
+	press(ci, r, tint if tint.a > 0.0 and on else button_fill(main, false, on), hot and on, on)
 	_wordy = true
 	text(ci, r.get_center(), label, k, Color.WHITE if (main or tint.a > 0.0) and on else TEXT if on else FAINT)
 	_wordy = false
 	pop(ci)
 
 
-## The slab of a button; what is written on it follows, and then pop(). `loud` ones have bands drifting through.
-static func press(ci: CanvasItem, r: Rect2, fill: Color, hot: bool, loud := false, lean := LEAN) -> Vector3:
-	var key := key_of(ci, r)
-	var felt := touch(key, hot)
-	var more := Motion.amount()
-	r = snapped_rect(r)
-	var out := clampf(r.size.x * 0.045, 2.0, 13.0) * felt.x * more
-	var b := r.grow_individual(out, felt.x * more, out, felt.x * more)
-	b = b.grow_individual(-felt.y * b.size.x * 0.04 * more, -felt.y * b.size.y * 0.05 * more, -felt.y * b.size.x * 0.04 * more, -felt.y * b.size.y * 0.05 * more)
-	fill = fill.lightened(clampf(0.13 * felt.x, 0.0, 0.2)).darkened(0.1 * clampf(felt.y, 0.0, 1.0))
-	slab(ci, b, fill, 6.0, lean)
-	if loud:
-		bands(ci, b, Color(1, 1, 1, 0.055 + 0.03 * clampf(felt.x, 0.0, 1.0)), minf(26.0, r.size.y * 0.45), 14.0, lean)
-	if felt.z > 0.01:
-		slab(ci, b, Color(1, 1, 1, 0.55 * felt.z), 6.0, lean)
-	# What is written on it swings with the slab and comes to rest at its own size, or its letters would blur.
-	var swing := Motion.speed(key) * 0.0035 * more
-	swell(ci, r.get_center(), Vector2(1.0 + swing - 0.07 * felt.y * more, 1.0 - swing * 0.6 - 0.07 * felt.y * more))
+## The box of a button; what is written on it follows, and then pop().
+static func press(ci: CanvasItem, r: Rect2, fill: Color, hot: bool, on := true) -> Vector3:
+	var felt := touch(key_of(ci, r), hot)
+	shift(ci, Vector2(0, roundf((2.0 * felt.y - felt.x) * Motion.amount()) * P))
+	fill = fill.lightened(clampf(0.12 * felt.x, 0.0, 0.2) + 0.3 * felt.z)
+	box(ci, r, fill, 2, INK, 2 if on else 0, 2 if on else 0)
+	shift(ci, Vector2(0, -P if on else 0.0))
+	_moved.pop_back() # one pop() takes both back
 	return felt
 
 
-## A card that can be picked, in the colour `col`: it rises under the pointer, gives way under a click, flashes, and has a rim
+## A card that can be picked, in the colour `col`: it rises under the pointer, gives way under a click, flashes, and has a second rim
 ## while it is `on`. All that is drawn on it goes with it until pop(). `r` is where it is clicked, and stays that.
-static func card(ci: CanvasItem, r: Rect2, col: Color, on: bool, hot: bool, lift := 10.0, corner := 12.0) -> Vector3:
+static func card(ci: CanvasItem, r: Rect2, col: Color, on: bool, hot: bool, lift := 10.0) -> Vector3:
 	var key := key_of(ci, r)
 	var felt := touch(key, hot)
 	var up := lift * (felt.x - 0.8 * felt.y + 0.4 * Motion.to(key + 3, float(on))) * Motion.amount()
 	r = snapped_rect(r)
 	shift(ci, Vector2(0, -up))
 	if on:
-		slab(ci, r.grow(2.0 * P), col.lightened(0.35), corner + 4.0)
-	slab(ci, r, (CARD if on else BG).lightened(0.05 * clampf(felt.x, 0.0, 1.0) + 0.3 * felt.z), corner)
+		box(ci, r.grow(2.0 * P), col.lightened(0.35), 4, INK, 0, 2)
+	box(ci, r, (CARD if on else BG).lightened(0.05 * clampf(felt.x, 0.0, 1.0) + 0.3 * felt.z), 3, INK, 0, 0 if on else 2)
 	return felt
 
 
-## A picture's place on a card or a page, in slanted bands of its colour that drift, livelier when it is `lit`.
+## A picture's place on a card or a page, in bands of its colour that get lighter towards the floor, brighter when it is `lit`.
 static func stage(ci: CanvasItem, r: Rect2, col: Color, lit: bool) -> void:
 	r = snapped_rect(r)
-	ci.draw_rect(r, col.darkened(0.58 if lit else 0.7))
-	bands(ci, r.grow_individual(4, 0, 4, 0), Color(col, 0.16 if lit else 0.08), 54.0, 16.0 if lit else 6.0)
-	ci.draw_rect(snapped_rect(Rect2(r.position.x, r.end.y - 2.0 * P, r.size.x, 2.0 * P)), col.darkened(0.1 if lit else 0.5))
+	var bands := 12
+	for i in bands:
+		ci.draw_rect(snapped_rect(Rect2(r.position.x, r.position.y + i * r.size.y / bands, r.size.x, r.size.y / bands)), BG.darkened(0.25).lerp(col.darkened(0.55 if lit else 0.7), i / float(bands)))
+	ci.draw_rect(snapped_rect(Rect2(r.position.x, r.end.y - P, r.size.x, P)), col.darkened(0.2 if lit else 0.5))
 
 
 static func button_fill(main: bool, hot: bool, on := true) -> Color:
-	var fill := ACCENT if main and on else PLATE if on else CARD.lerp(EMPTY, 0.5)
+	var fill := ACCENT if main and on else CARD if on else CARD.lerp(EMPTY, 0.5)
 	return fill.lightened(0.12) if hot and on else fill
 
 
 ## A place cut into a panel, for a picture or a unit; `edge` colours its rim when it is picked.
 static func slot(ci: CanvasItem, r: Rect2, edge := INK, fill := EMPTY) -> void:
 	box(ci, r, fill, 1, edge, -1)
-
-
-const STEPS := [[], [1], [2, 1], [3, 1, 1], [4, 2, 1, 1]] # how far each row of a console's shoulder is cut in, by corner size
 
 
 ## A small fitting on the console's steps: ink, the trim's colour, and that lighter.
@@ -321,14 +333,14 @@ static func _finial(ci: CanvasItem, at: Vector2, trim: Color) -> void:
 				ci.draw_rect(Rect2(at + Vector2(x, y) * P, Vector2(P, P)), {"#": INK, "o": trim.darkened(0.25), "+": trim.lightened(0.3)}[ch])
 
 
-## A flat bar filled to `k`.
+## A flat bar filled to `k`, with a light top edge.
 static func bar(ci: CanvasItem, r: Rect2, k: float, col: Color) -> void:
 	r = snapped_rect(r)
-	var round_off := minf(r.size.y / 2.0, 4.0)
-	slab(ci, r, Color(INK, 0.75), round_off)
-	var wide := r.size.x * clampf(k, 0.0, 1.0)
-	if wide >= 1.0:
-		slab(ci, Rect2(r.position, Vector2(maxf(wide, minf(r.size.x, round_off)), r.size.y)), col, round_off)
+	slab(ci, r, INK)
+	var full := Rect2(r.position, Vector2(clampf(snappedf(r.size.x * k, P), 0.0, r.size.x), r.size.y))
+	if full.has_area():
+		slab(ci, full, col)
+		slab(ci, Rect2(full.position, Vector2(full.size.x, P)), col.lightened(0.35))
 
 
 ## An outline `P` thick with square corners.
@@ -522,14 +534,16 @@ static func gap(k: float) -> float:
 	return _font_px(k) / _sc if _face("", k).is_empty() else 0.0
 
 
-## Big letters with a thick rim, from their left end, for the name of the game.
+## Big letters standing on a coloured side, with a thick rim, from their left end, for the name of the game.
 static func sign_text(ci: CanvasItem, at: Vector2, s: String, k: float) -> void:
 	if not _face(s, k).is_empty():
 		_write(ci, at, s, k, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 20.0)
 		return
-	for y in [-2, 0, 2, 3]:
+	for y in [-2, 0, 2, 4, 6]:
 		for x in [-2, 0, 2]:
 			text(ci, at + Vector2(x, y) * P, s, k, INK, HORIZONTAL_ALIGNMENT_LEFT)
+	for y in [4, 2]: # white letters on a side in the accent's colour
+		text(ci, at + Vector2(0, y) * P, s, k, ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
 	text(ci, at, s, k, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 
 
@@ -649,7 +663,6 @@ static func tip(ci: CanvasItem, screen: Rect2, r: Rect2, title: String, body: St
 static func ground(ci: CanvasItem, screen: Rect2, col: Color) -> void:
 	screen = whole(screen)
 	ci.draw_rect(screen, col)
-	bands(ci, screen.grow_individual(80, 0, 80, 0), Color(1, 1, 1, 0.014), 120.0, 9.0)
 
 
 ## How far the `i`th part of a page still has to go to its place, `came` seconds after the page did, from the side it comes from.
@@ -668,12 +681,10 @@ static func dim(ci: CanvasItem, screen: Rect2, k: float) -> void:
 ## drawn moved until pop(). Returns where its contents go once it is there.
 static func drawer(ci: CanvasItem, screen: Rect2, wide: float, k: float, dark := 0.62) -> Rect2:
 	dim(ci, screen, dark * clampf(k, 0.0, 1.0))
-	var slant := screen.size.y * LEAN
-	shift(ci, Vector2((1.0 - k) * (wide + slant + 40.0 + bleed[2]) * Motion.amount(), 0))
+	shift(ci, Vector2((1.0 - k) * (wide + 40.0 + bleed[2]) * Motion.amount(), 0))
 	veil *= 1.0 if Motion.full() else k
 	var r := Rect2(screen.end.x - wide, screen.position.y, wide, screen.size.y)
-	var all := r.grow_individual(slant, bleed[1], slant + 60.0 + bleed[2], bleed[3])
-	slab(ci, all.grow_individual(16, 0, 0, 0), ACCENT, 0.0, LEAN)
-	slab(ci, all, CARD, 0.0, LEAN)
-	bands(ci, all, Color(1, 1, 1, 0.012), 90.0, 9.0)
+	var all := r.grow_individual(0, bleed[1] + 8.0, 60.0 + bleed[2], bleed[3] + 8.0) # its other edges are off the screen
+	box(ci, all, CARD, 0, INK, 1)
+	slab(ci, Rect2(all.position.x + P, all.position.y, 2.0 * P, all.size.y), ACCENT)
 	return r

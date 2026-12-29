@@ -1,15 +1,14 @@
 extends Node2D
-## The title page: the game's name and its buttons above a squad holding a room against zombies.
-## The fight is only for show: it is drawn from the squad's own art and runs no sim. In the rich
-## style view/title_fight.gd plays it.
+## The title page: the game's name and its buttons over one of the arenas, where the giants of two packs fight (view/title_fight.gd). Which two and
+## where is another one every time. The fight is only for show and runs no sim.
 
 const Ui := preload("res://view/ui.gd")
 const Pix := preload("res://view/pix.gd")
-const Fx := preload("res://view/fx.gd")
 const Sprites := preload("res://view/sprites.gd")
-const RichFloor := preload("res://view/rich_floor.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
-const RichFight := preload("res://view/title_fight.gd")
+const Fight := preload("res://view/title_fight.gd")
+const Ambience := preload("res://view/ambience.gd")
+const Arena := preload("res://view/arena.gd")
 const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
 const Web := preload("res://view/web.gd")
@@ -17,21 +16,13 @@ const Web := preload("res://view/web.gd")
 signal chose(action: String) # "start", "freeplay" or "quit"
 
 const TILE := 48.0
-const ROWS := 5 # the room's height in tiles
-const FRONT := 10.4 # where the zombies meet the guards, in tiles from the left
-const HORDE := 40
-const REACH := 2.2 # how close a melee unit strikes, in tiles
-## The squad: kind, place in tiles from the room's top left corner, seconds between attacks.
-const SQUAD := [
-	["hive", Vector2(1.7, 2.5), 0.0], ["dragon", Vector2(4.2, 1.7), 4.0], ["howitzer", Vector2(4.0, 4.1), 4.6],
-	["archer", Vector2(6.3, 0.8), 0.9], ["medic", Vector2(6.2, 2.4), 0.0], ["archer", Vector2(6.6, 3.4), 1.1], ["flamer", Vector2(6.4, 4.4), 1.6],
-	["guard", Vector2(8.9, 0.7), 1.0], ["berserker", Vector2(9.3, 1.6), 0.8], ["mammoth", Vector2(8.3, 2.9), 1.7], ["guard", Vector2(9.2, 4.2), 1.1],
-]
-const FLYERS := ["dragon"]
-const BLAST := {"howitzer": 1.4, "dragon": 1.2} # how far each of these shots bursts, in tiles
+const ROWS := 5 # of the land that are seen, in tiles
+const LAND := Vector2i(42, 27) # tiles of an arena and what is painted round it (data/missions/maps/arena.json)
+const PAD := 16
+const BACK := 2.6 # the row of the land that is the farthest back of the stage
 const NAME := "Screep"
 ## The buttons: what they say, what they do, their colour (none: the main one's) and who looks out from behind them.
-const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Freeplay", "freeplay", Color("c8761f"), "berserker"], ["Settings", "settings", Color("5a524b"), "medic"], ["Quit", "quit", Color("5a524b"), "basic"]]
+const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Freeplay", "freeplay", Color.TRANSPARENT, "thornblade"], ["Settings", "settings", Color.TRANSPARENT, "medic"], ["Quit", "quit", Color.TRANSPARENT, "wolf"]]
 const AWAY := 90.0 # HUD units the page moves aside for the settings
 const SWAY := 7.0 # and with the pointer, at most
 
@@ -42,34 +33,31 @@ var _came := 0.0 # seconds since it did
 var _hits: Array = []
 var settings := SettingsMenu.new()
 var _hover := Vector2.INF
-var _time := 0.0
 var _scene: Node2D
 var _zoom := 1.0
 var _wide := 20.0 # the window's width in tiles
-var _rng := RandomNumberGenerator.new()
-var _squad: Array = [] # {kind, pos, rate, cool, hit: seconds since its last blow}
-var _foes: Array = [] # {pos, row, hp, stop, id}
-var _shots: Array = [] # {kind, a, b, t, life}
-var _spawn := 0.0
-var _ids := 0
-var _fx := Fx.new()
 var _heads := {} # kind -> the part of its picture that is not empty
-var _rich: RichFight = RichFight.new() if RichFloor.on() else null
+var _fight: Fight
+var _land := Ambience.new()
+var _from := Vector2.ZERO # where it puts itself
 
 
 func _ready() -> void:
-	_rng.seed = 5
-	for s: Array in SQUAD:
-		_squad.append({"kind": s[0], "pos": s[1], "rate": s[2], "cool": _rng.randf() * float(s[2]), "hit": 9.0})
+	var packs := Fight.CAST.keys()
+	packs.shuffle()
+	_fight = Fight.new(packs[0], packs[1])
 	_scene = Node2D.new()
 	_scene.show_behind_parent = true
 	_scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_scene.draw.connect(_draw_scene)
 	add_child(_scene)
+	_land.open(Arena.ALL.pick_random(), LAND, PAD)
+	_from = _land.position
+	_scene.add_child(_land)
 	_layout()
 	# The page opens on a fight already under way.
-	for i in 420:
-		_fight(1.0 / 30.0)
+	for i in 120:
+		_fight.advance(1.0 / 30.0, _wide)
 
 
 func _process(delta: float) -> void:
@@ -77,7 +65,8 @@ func _process(delta: float) -> void:
 	Hand.frame(delta)
 	_came = Motion.now - _since
 	_layout()
-	_fight(minf(delta, 0.1))
+	_fight.advance(minf(delta, 0.1), _wide)
+	_land.advance(minf(delta, 0.1), Vector2(LAND.x / 2.0, 0.0) * TILE, _fight.shake)
 	queue_redraw()
 	_scene.queue_redraw()
 
@@ -91,16 +80,17 @@ func _layout() -> void:
 	_zoom = maxi(1, roundi(4.0 * stretch)) / (Pix.T * stretch)
 	_wide = whole.size.x / (_zoom * TILE)
 	_scene.scale = Vector2.ONE * _zoom
-	_scene.position = Ui.snap(Vector2(whole.position.x, _floor_y()) - _sway() * 1.6 - Vector2(_aside() * 0.5, 0))
+	_land.position = _from - Vector2(LAND.x / 2.0, BACK) * TILE
+	_scene.position = Ui.snap(Vector2(whole.get_center().x, _floor_y()) - _sway() * 1.6 - Vector2(_aside() * 0.5, 0))
 	Pix.step = 1.0 / (_zoom * stretch)
 
 
-## The top of the room, in HUD units.
+## The back of the stage, in HUD units.
 func _floor_y() -> float:
 	return screen.end.y - (ROWS + 0.35) * TILE * _zoom
 
 
-## The two modes take the whole width, the others stand side by side. Their slanted ends are all on one line.
+## The two modes take the whole width, the others stand side by side.
 func button_rect(i: int) -> Rect2:
 	var from := Vector2(screen.get_center().x - 140.0, _name_y() + (68 if Ui.low else 82))
 	var r := Rect2(from, Vector2(280, 64))
@@ -111,7 +101,6 @@ func button_rect(i: int) -> Rect2:
 		r = Rect2(from + Vector2(0, 84 + high), Vector2(280, high))
 	elif i > 1:
 		r = Rect2(from + Vector2((i - 2) * 142.0, 84 + high), Vector2(138, high))
-	r.position.x += roundf((from.y + 32.0 - r.get_center().y) * Ui.LEAN)
 	return r
 
 
@@ -131,7 +120,7 @@ func _sway() -> Vector2:
 const SWAYS := [7.0, 1.0]
 
 
-## The middle of the name's capitals: name and buttons sit together above the room.
+## The middle of the name's capitals: name and buttons sit together above the stage.
 func _name_y() -> float:
 	return maxf(screen.position.y + (52.0 if Ui.low else 62.0), (screen.position.y + _floor_y()) / 2.0 - 122.0)
 
@@ -206,147 +195,5 @@ func _draw_peek(kind: String, r: Rect2, k: float) -> void:
 	draw_texture_rect_region(Sprites.pixel(kind), Rect2(Ui.snap(at), cut.size * Ui.P), cut)
 
 
-# --- the fight ---
-
-func _fight(dt: float) -> void:
-	if _rich != null:
-		_rich.advance(dt, _wide)
-		return
-	_time += dt
-	_fx.advance(dt)
-	_spawn -= dt
-	if _spawn <= 0.0 and _foes.size() < HORDE:
-		_spawn = _rng.randf_range(0.1, 0.3)
-		_ids += 1
-		_foes.append({"id": _ids, "pos": Vector2(_wide + 0.6, _rng.randf_range(1.5, 3.5)), "row": _rng.randf_range(0.6, ROWS - 0.5),
-			"hp": 2, "stop": FRONT + _rng.randf_range(-0.3, 1.0) + floorf(_foes.size() / 7.0) * 0.8})
-	for f: Dictionary in _foes:
-		if f.pos.x > f.stop:
-			f.pos.x -= 1.5 * dt
-		if f.pos.x < _wide - 4.0:
-			f.pos.y = move_toward(f.pos.y, f.row, 0.7 * dt)
-	for u: Dictionary in _squad:
-		u.hit += dt
-		if u.rate <= 0.0:
-			continue
-		u.cool -= dt
-		if u.cool <= 0.0:
-			_strike(u)
-	for s: Dictionary in _shots:
-		s.t += dt
-		if s.t >= s.life:
-			_land(s)
-	_shots = _shots.filter(func(s: Dictionary) -> bool: return s.t < s.life)
-	_foes = _foes.filter(func(f: Dictionary) -> bool: return f.hp > 0)
-
-
-func _strike(u: Dictionary) -> void:
-	var melee: bool = u.kind in ["guard", "berserker", "mammoth"]
-	var near := _foes.filter(func(f: Dictionary) -> bool:
-		return f.pos.distance_to(u.pos) < REACH if melee else f.pos.x < FRONT + 3.5)
-	if near.is_empty():
-		u.cool = 0.2
-		return
-	u.cool = u.rate * _rng.randf_range(0.85, 1.15)
-	u.hit = 0.0
-	var foe: Dictionary = near[_rng.randi() % near.size()]
-	if melee:
-		_hurt(foe, u.pos)
-		return
-	var a := _aim(u)
-	_fx.muzzle(a - Vector2(10, 0), 0.0, Ui.COL.get(u.kind, Fx.FLAME), u.kind == "howitzer")
-	_shots.append({"kind": u.kind, "a": a, "b": foe.pos * TILE, "t": 0.0, "life": a.distance_to(foe.pos * TILE) / (420.0 if BLAST.has(u.kind) else 700.0), "foe": foe})
-
-
-## Where a unit's shots leave it, in board units.
-func _aim(u: Dictionary) -> Vector2:
-	return u.pos * TILE + Vector2(Sprites.dims(u.kind, TILE).x * 0.4, -_lift(u.kind))
-
-
-func _land(s: Dictionary) -> void:
-	if not BLAST.has(s.kind):
-		_hurt(s.foe, s.a / TILE)
-		return
-	_fx.explode(s.b, BLAST[s.kind] * TILE * 0.7)
-	for f: Dictionary in _foes:
-		if f.pos.distance_to(s.b / TILE) < BLAST[s.kind]:
-			f.hp = 1
-			_hurt(f, s.b / TILE)
-
-
-func _hurt(f: Dictionary, from: Vector2) -> void:
-	if f.hp <= 0:
-		return
-	f.hp -= 1
-	_fx.impact(f.pos * TILE, (f.pos - from).angle(), Ui.COL.basic)
-	if f.hp <= 0:
-		_fx.shatter(f.pos * TILE, Ui.COL.basic, TILE * 0.35)
-
-
-func _lift(kind: String) -> float:
-	return (10.5 + 0.5 * sin(_time * 0.8 * PI)) * Pix.T if kind in FLYERS else 0.0
-
-
 func _draw_scene() -> void:
-	if _rich != null:
-		_rich.draw(_scene, _wide, _floor_y() / _zoom)
-		return
-	var rock := Ui.BG.darkened(0.35)
-	var floor := Ui.TRACK
-	var room := floor.lightened(0.05)
-	var up := screen.size.y / _zoom
-	_scene.draw_rect(Rect2(-TILE, -up, (_wide + 2.0) * TILE, up * 2.0), rock)
-	var specks := RandomNumberGenerator.new()
-	specks.seed = 3
-	for i in 90:
-		var p := Vector2(specks.randi_range(0, int(_wide * 16.0)), specks.randi_range(int(-up / Pix.T), 0)) * Pix.T
-		_scene.draw_rect(Rect2(p, Vector2(specks.randi_range(1, 3), 1) * Pix.T), rock.lightened(0.05))
-	# The room, then the hall the zombies come through.
-	var side := floorf(_wide) - 3.0
-	var t := Pix.T
-	for part: Array in [[Rect2(side, 1, 6, 3), floor], [Rect2(-1, 0, side + 1, ROWS), room]]:
-		var r := Rect2(part[0].position * TILE, part[0].size * TILE)
-		_scene.draw_rect(Rect2(r.position + Vector2(0, 2 * t), r.size).grow(t), Color(0, 0, 0, 0.3))
-		_scene.draw_rect(r.grow(t), Ui.LINE)
-	for part: Array in [[Rect2i(int(side), 1, 6, 3), floor], [Rect2i(-1, 0, int(side) + 1, ROWS), room]]:
-		var cells: Rect2i = part[0]
-		for y in range(cells.position.y, cells.end.y):
-			for x in range(cells.position.x, cells.end.x):
-				var shade: float = 0.0 if (x + y) % 2 == 0 else 0.03
-				_scene.draw_rect(Rect2(Vector2(x, y) * TILE, Vector2.ONE * TILE), part[1].lightened(shade))
-		# Rock above a floor shows its face.
-		_scene.draw_rect(Rect2(cells.position.x * TILE - t, cells.position.y * TILE - t, cells.size.x * TILE + 2 * t, 4 * t), rock.darkened(0.25))
-	_fx.draw_ground(_scene)
-	var bodies: Array = []
-	for u: Dictionary in _squad:
-		bodies.append([u.pos.y + (9.0 if u.kind in FLYERS else 0.0), u, u.kind])
-	for f: Dictionary in _foes:
-		bodies.append([f.pos.y, f, "basic"])
-	bodies.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for b: Array in bodies:
-		var d := Sprites.dims(b[2], TILE)
-		var feet: Vector2 = b[1].pos * TILE + Vector2(0, d.y * 0.5 - 2 * t)
-		Pix.oval(_scene, feet, d.x * (0.28 if b[2] in FLYERS else 0.36), 2 * t, Color(0, 0, 0, 0.3))
-	for b: Array in bodies:
-		var at := Pix.snap(b[1].pos * TILE - Vector2(0, _lift(b[2])))
-		var foe: bool = b[2] == "basic"
-		var frame := 0
-		if foe:
-			frame = 1 if b[1].pos.x > b[1].stop and int(_time * 6.0 + b[1].id * 0.37) % 2 == 0 else 0
-		elif b[1].hit < 0.22:
-			frame = Sprites.ATK
-		elif b[1].rate > 0.0 and b[1].cool < 0.18:
-			frame = Sprites.WIND
-		Sprites.draw(_scene, b[2], frame, at, TILE, PI if foe else 0.0, Transform2D.IDENTITY)
-	for s: Dictionary in _shots:
-		var k: float = s.t / s.life
-		var p: Vector2 = s.a.lerp(s.b, k)
-		if BLAST.has(s.kind):
-			p.y -= sin(k * PI) * (TILE * 0.9 if s.kind != "dragon" else 0.0)
-			Pix.dot(_scene, p, 4, Fx.EMBER if s.kind == "dragon" else Color("1b1626"))
-			Pix.dot(_scene, p, 2, Fx.HOT if s.kind == "dragon" else Color("aab6c6"))
-		else:
-			var dir: Vector2 = (s.b - s.a).normalized()
-			Pix.line(_scene, p - dir * 7 * t, p, Color("d9a05a"))
-			Pix.dot(_scene, p, 2, Color("f4f0e8"))
-	_fx.draw_over(_scene)
+	_fight.draw(_scene)

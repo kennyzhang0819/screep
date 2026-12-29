@@ -198,7 +198,8 @@ func _draw_card(r: Rect2, action: String, on: bool, col: Color, title: String, t
 ## The mark of the one that is picked.
 func _tick(at: Vector2, col: Color, since: float) -> void:
 	Ui.swell(self, at, Vector2.ONE * Motion.grow(0.4, since))
-	draw_circle(at, 14.0, Ui.INK, true, -1.0, true)
-	draw_circle(at, 12.0, col, true, -1.0, true)
-	draw_polyline(PackedVector2Array([at + Vector2(-5.5, 0.5), at + Vector2(-1.5, 4.5), at + Vector2(6.0, -4.0)]), Ui.INK, 3.0, true)
+	var p := Ui.P
+	Ui.box(self, Rect2(at - Vector2(7, 7) * p, Vector2(14, 14) * p), col, 2, Ui.INK, 1)
+	for c: Vector2 in [Vector2(-4, 0), Vector2(-3, 1), Vector2(-2, 2), Vector2(-1, 1), Vector2(0, 0), Vector2(1, -1), Vector2(2, -2), Vector2(3, -3)]:
+		draw_rect(Ui.snapped_rect(Rect2(at + (c - Vector2(0, 1)) * p, Vector2(1, 2) * p)), Ui.INK)
 	Ui.pop(self)
