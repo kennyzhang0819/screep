@@ -532,6 +532,44 @@ def grows(f):  # a bud, and what becomes of it
     ], "pink", "gold", "leaf")
 
 
+def feeds(f):  # jaws, and a haunch between them
+    f.g(1, 1, [
+        ".223333333322.",
+        "23344444444332",
+        "2334444444433.",
+        "233h3h33h3h3..",
+        ".22hh.hh.hh...",
+        "...hi.hi.hi.cc",
+        ".....bcdd..cdd",
+        "....bccddccde.",
+        "....bbccdc.d..",
+        "...h.bbb.h....",
+        "..hi.hi..hi...",
+        ".22hhhhh3hh...",
+        "2333h33h33h33.",
+        ".22333333333..",
+    ], "red", "gold", "bone")
+
+
+def trains(f):  # three chevrons, each higher than the last
+    f.g(1, 1, [
+        "......55......",
+        "....554455....",
+        "..5544334455..",
+        "54433....33445",
+        "433...dd...334",
+        "3...ddccdd...3",
+        "..ddccbbccdd..",
+        "ddccb....bccdd",
+        "ccb...ij...bcc",
+        "b...jjiijj...b",
+        "..jjiihhiijj..",
+        "jjiih....hiijj",
+        "iih........hii",
+        "h............h",
+    ], "gold", "gold", "gold")
+
+
 def scent(f):  # three claws drawn through, and what runs from them
     f.g(1, 1, [
         "..2...2....2..",
@@ -555,7 +593,7 @@ ICONS = {"cloak": cloak, "yamato": yamato, "nuke": nuke, "land": land, "defend":
          "abduct": abduct, "shade": shade, "nova_ball": nova_ball, "lift": lift, "align": align, "stasis": stasis, "phase": phase,
          "watch": watch, "timewarp": timewarp,
          "leash": leash, "sprout": sprout, "deadeye": deadeye, "blackout": blackout, "backfire": backfire, "haze": haze,
-         "cling": cling, "jam": jam, "corrode": corrode, "mirage": mirage, "reveal": reveal, "scent": scent, "grows": grows}
+         "cling": cling, "jam": jam, "corrode": corrode, "mirage": mirage, "reveal": reveal, "scent": scent, "grows": grows, "feeds": feeds, "trains": trains}
 
 
 def build():

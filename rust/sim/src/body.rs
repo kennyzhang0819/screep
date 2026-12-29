@@ -94,7 +94,7 @@ pub struct Body {
     pub bulk: f64,  // of it: how many of its house it stands for
     pub more: Option<f64>, // boon.dmg
     pub quick: Option<f64>, // boon.rate
-    pub grown: i64, // steps, below 0 for one that does not grow
+    pub grown: crate::data::Gain,
     pub links: Vec<i64>, // others of its kind that quicken it
     pub linked: f64,
     pub ember: i64, // whom it has marked: -1 nobody, -2 it never looked
@@ -418,7 +418,7 @@ pub struct Husk {
     pub face: f64,
     pub rank: i64,
     pub bulk: f64,
-    pub grown: i64,
+    pub grown: crate::data::Gain,
     pub t: f64,
     pub time: f64,
     pub wave: bool,

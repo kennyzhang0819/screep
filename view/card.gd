@@ -18,7 +18,7 @@ const TRAIT_ICONS := {"rise": "icon_rise", "lays": "icon_lays", "calls": "icon_c
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
-	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Grown": "grown", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
+	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing", "Winding Up": "winding", "Surging": "surging", "Laying": "laying", "Calling": "calling", "Warm": "warm", "Asleep": "asleep",
 	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
 const GAP := 16.0 # between two columns of numbers
@@ -453,7 +453,7 @@ func numbers(u: Dictionary) -> Dictionary:
 static func parts_of(n: Dictionary) -> Array:
 	var near_to := func(x: float) -> float: return roundf(x) if absf(n.base) >= 10.0 else snappedf(x, 0.1)
 	var base: float = near_to.call(n.base)
-	var more: float = near_to.call(n.now) - base
+	var more: float = near_to.call(n.now) - base if not is_equal_approx(n.now, n.base) else 0.0 # or a half would be rounded two ways
 	return [Words.num(base), "" if absf(more) < 0.05 else "(%s%s)" % ["+" if more > 0.0 else "-", Words.num(absf(more))], int(signf(more)) if absf(more) >= 0.05 else 0]
 
 

@@ -21,7 +21,7 @@ static func _yard(t: SceneTree, who: String, list: Array) -> Rounds:
 
 static func _put(r: Rounds, h: Array) -> void:
 	var grown: int = h[2] if h.size() > 2 else 0
-	r.houses[h[0]] = {"kind": h[1], "makes": R.makes(h[1], grown), "level": h[3] if h.size() > 3 else 1, "parts": h[4] if h.size() > 4 else 1, "paid": R.PRICE, "grown": grown}
+	r.houses[h[0]] = {"kind": h[1], "makes": R.makes(h[1], grown), "level": h[3] if h.size() > 3 else 1, "parts": h[4] if h.size() > 4 else 1, "paid": R.PRICE, "grown": grown, "honed": grown}
 
 
 ## A side with these houses, as `_yard` takes them, against [plot, kind] of the shared shop.
@@ -51,35 +51,37 @@ static func _until(c: Clash, seconds: float, done := Callable()) -> Array:
 # --- the run ---
 
 static func run(t: SceneTree) -> void:
-	var ripe := R.ripe()
-	t.expect(ripe == 5 and is_equal_approx(R.lush(ripe), 0.5) and R.lush(0) == 0.0, "a plant grows five steps, to half as much again")
-	var growers: Array = R.PACKS.plants.houses.keys().filter(func(k: String) -> bool: return R.grows(R.COMMANDERS.copyvine, k))
+	var full := R.FULL
+	var by := R.grows(R.COMMANDERS.copyvine, "thornblade")
+	t.expect(by == 10 and is_equal_approx(R.lush(full), 1.0) and R.lush(0) == 0.0, "a plant grows a tenth a round, to twice as much")
+	var growers: Array = R.PACKS.plants.houses.keys().filter(func(k: String) -> bool: return R.grows(R.COMMANDERS.copyvine, k) > 0)
 	t.expect(growers.size() == 6 and growers.all(func(k: String) -> bool: return R.PACKS.plants.pool[k] <= 3), "six cheap plants grow")
-	t.expect(not R.grows(R.COMMANDERS.marshal, "thornblade"), "and nobody of the shared shop")
+	t.expect(R.grows(R.COMMANDERS.marshal, "thornblade") == 0, "and nobody of the shared shop")
 
-	var r := _yard(t, "copyvine", [[0, "thornblade"], [1, "nightthorn"], [2, "glass_bud", 4]])
+	var r := _yard(t, "copyvine", [[0, "thornblade"], [1, "nightthorn"], [2, "glass_bud", 80]])
 	r.shop[1] = {"kind": "thornblade", "price": R.PRICE}
 	r.freeze(1)
 	r.events.clear()
-	for n in ripe + 2:
+	for n in full / by + 2:
 		r.settle([1, -1, 0][n % 3], {})
 		r.losses = 0
-		t.expect(r.houses[0].grown == mini(n + 1, ripe), "a round makes it grow a step, however it went (%d)" % n)
-	t.expect(r.houses[1].grown == 0 and r.houses[2].grown == ripe, "nobody else, and nobody past the last step")
-	t.expect(r.events.filter(func(e: Dictionary) -> bool: return e.type == "grow" and e.plot == 0).size() == ripe, "each is told once")
+		t.expect(r.houses[0].grown == mini((n + 1) * by, full) and r.houses[0].honed == r.houses[0].grown, "a round makes it grow, however it went (%d)" % n)
+	t.expect(r.houses[1].get("grown", 0) == 0 and r.houses[2].grown == full, "nobody else, and nobody past what a unit can gain")
+	t.expect(r.events.filter(func(e: Dictionary) -> bool: return e.type == "grow" and e.plot == 0).size() == full / by, "each time is told once")
 	r.copper = 10
 	t.expect(r.slot(1).kind == "thornblade" and r.buy(1, 5) and r.houses[5].grown == 0, "one kept in ice has not grown")
-	t.expect(r.move(0, 9) and r.houses[9].grown == ripe, "moving costs nothing")
-	t.expect(r.move(5, 9) and r.houses[9].parts == 2 and r.houses[9].grown == ripe, "merged, the growth of the older one stays")
-	_put(r, [0, "thornblade", 1])
-	t.expect(r.move(9, 0) and r.move(0, 8) and r.houses[8].level == 2 and r.houses[8].grown == ripe, "whichever is put on the other")
-	_put(r, [6, "thornblade", 3, 1, 2])
-	_put(r, [7, "thornblade", 1, 1, 2])
-	t.expect(r.move(6, 7) and r.houses[7].level == 2 and r.houses[7].parts == 2 and r.houses[7].grown == 3 and not r.houses.has(6), "or of another level")
-	_put(r, [6, "thornblade", 2, 2, 3])
-	t.expect(r.move(6, 7) and r.houses[7].level == 3 and r.houses[7].grown == 3 and r.houses[6].level == 2 and r.houses[6].parts == 1 and r.houses[6].grown == 2, "and what is left over keeps its own")
-	t.expect(r.move(6, 7) and r.houses[6].level == 3 and r.houses[7].grown == 2, "past the highest level nothing merges, and nobody grows by it")
-	_put(r, [8, "thornblade", 5])
+	t.expect(r.move(0, 9) and r.houses[9].grown == full, "moving costs nothing")
+	t.expect(r.move(5, 9) and r.houses[9].parts == 2 and r.houses[9].grown == full, "merged, the growth of the older one stays")
+	_put(r, [0, "thornblade", 20])
+	t.expect(r.move(9, 0) and r.move(0, 8) and r.houses[8].level == 2 and r.houses[8].grown == full, "whichever is put on the other")
+	_put(r, [6, "thornblade", 30, 1, 2])
+	_put(r, [7, "thornblade", 10, 1, 2])
+	r.houses[7].honed = 70
+	t.expect(r.move(6, 7) and r.houses[7].level == 2 and r.houses[7].parts == 2 and [r.houses[7].grown, r.houses[7].honed] == [30, 70] and not r.houses.has(6), "of health and of damage the more is kept")
+	_put(r, [6, "thornblade", 20, 2, 3])
+	t.expect(r.move(6, 7) and r.houses[7].level == 3 and r.houses[7].grown == 30 and r.houses[6].level == 2 and r.houses[6].parts == 1 and r.houses[6].grown == 20, "and what is left over keeps its own")
+	t.expect(r.move(6, 7) and r.houses[6].level == 3 and r.houses[7].grown == 20, "past the highest level nothing merges, and nobody grows by it")
+	_put(r, [8, "thornblade", 50])
 	t.expect(r.worth(8) == R.PRICE / 2, "it sells for what it cost, grown or not")
 
 	# Copies and free ones are young.
@@ -88,12 +90,12 @@ static func run(t: SceneTree) -> void:
 	t.expect(r.shop[-1].kind == "longthorn", "the Copy Vine offers it again")
 	for i in 2:
 		r.settle(0, {})
-	t.expect(r.shop[-1].kind == "longthorn" and r.buy(r.shop.size() - 1, 1) and r.houses[1].grown == 0 and r.houses[0].grown == 2, "and that one starts anew")
-	r = _yard(t, "duplicator", [[0, "heartwood", 4], [1, "heartwood", 0]])
-	t.expect(r.move(1, 0) and r.houses[0].level == 2 and r.houses[0].grown == 4, "the Duplicator's twins too have the growth of the older")
-	r = _yard(t, "iron_sergeant", [[0, "thornblade", 2]])
+	t.expect(r.shop[-1].kind == "longthorn" and r.buy(r.shop.size() - 1, 1) and r.houses[1].grown == 0 and r.houses[0].grown == 20, "and that one starts anew")
+	r = _yard(t, "duplicator", [[0, "heartwood", 40], [1, "heartwood", 0]])
+	t.expect(r.move(1, 0) and r.houses[0].level == 2 and r.houses[0].grown == 40, "the Duplicator's twins too have the growth of the older")
+	r = _yard(t, "iron_sergeant", [[0, "thornblade", 20]])
 	r.settle(0, {})
-	t.expect(r.houses[0].grown == 2, "whoever has one without the pack keeps what it has grown, and no more")
+	t.expect(r.houses[0].grown == 20, "whoever has one without the pack keeps what it has grown, and no more")
 
 	# A Twinbud turns, and is still one to merge with.
 	r = _yard(t, "copyvine", [[0, "twinbud"]])
@@ -101,7 +103,7 @@ static func run(t: SceneTree) -> void:
 		t.expect((r.houses[0].makes == "bigbloom") == (n >= 3) and r.houses[0].kind == "twinbud", "after three rounds it sends out a Bigbloom (%d)" % n)
 		r.settle(0, {})
 	t.get_one(r, "twinbud", 0)
-	t.expect(r.houses[0].parts == 2 and r.houses[0].makes == "bigbloom" and r.houses[0].grown == 4, "one more put on it is another half of that")
+	t.expect(r.houses[0].parts == 2 and r.houses[0].makes == "bigbloom" and r.houses[0].grown == 60, "one more put on it is another half of that")
 	_put(r, [1, "twinbud", 0, 2])
 	t.expect(r.move(0, 1) and r.houses[1].level == 2 and r.houses[1].parts == 3 and r.houses[1].makes == "bigbloom", "and a grown one put on a young level 2 turns that")
 
@@ -110,19 +112,19 @@ static func run(t: SceneTree) -> void:
 
 
 static func _smiths(t: SceneTree) -> void:
-	var r := _yard(t, "copyvine", [[0, "thornblade", 1], [1, "longthorn", 2], [2, "glass_bud", 4], [3, "nightthorn"]])
+	var r := _yard(t, "copyvine", [[0, "thornblade", 10], [1, "longthorn", 70], [2, "glass_bud", 90], [3, "nightthorn"]])
 	t.expect(r.tended().is_empty(), "nobody is tended without a Root Smith")
 	_put(r, [8, "root_smith"])
 	t.expect(r.tended() == [1], "one smith tends the plant that is furthest, but not the one that is full grown by itself")
 	r.settle(0, {})
-	t.expect(r.houses[0].grown == 2 and r.houses[1].grown == 4 and r.houses[2].grown == 5 and r.houses[3].grown == 0, "that one grows a step more")
+	t.expect(r.houses[0].grown == 20 and r.houses[1].grown == 90 and r.houses[2].grown == 100 and r.houses[3].grown == 0, "that one grows twice as much")
 	_put(r, [4, "thornblade", 0, 2])
 	t.expect(r.tended() == [4], "the highest level comes first")
 	_put(r, [9, "root_smith"])
 	t.expect(r.tended() == [4, 0], "two smiths tend two plants")
 	r.houses.erase(9)
 	_put(r, [8, "root_smith", 0, 2])
-	_put(r, [5, "twinbud", 1])
+	_put(r, [5, "twinbud", 10])
 	t.expect(r.tended() == [4, 0, 5], "one of level 2 has as many hands as the three in it")
 	r.houses[8].parts = 2
 	_put(r, [6, "gourd_roller", 0])
@@ -131,24 +133,29 @@ static func _smiths(t: SceneTree) -> void:
 	r.houses.erase(6)
 	var were: Dictionary = r.houses.duplicate(true)
 	r.settle(0, {})
-	t.expect(range(3).all(func(i: int) -> bool: return r.houses[[4, 0, 5][i]].grown == were[[4, 0, 5][i]].grown + 2), "never one plant twice")
+	t.expect(range(3).all(func(i: int) -> bool: return r.houses[[4, 0, 5][i]].grown == were[[4, 0, 5][i]].grown + 2 * R.grows(r.who, were[[4, 0, 5][i]].kind)), "never one plant twice")
 
 
 static func _saved(t: SceneTree) -> void:
-	var r := _yard(t, "architect", [[0, "twinbud", 4], [1, "thornblade", 0], [2, "gourd_roller", 5, 2]])
+	var r := _yard(t, "architect", [[0, "twinbud", 60], [1, "thornblade", 0], [2, "gourd_roller", 50, 2]])
 	var town: Dictionary = JSON.parse_string(JSON.stringify(r.town()))
-	t.expect(Rounds.fair(town) and int(town.houses[0].grown) == 4 and town.houses[0].makes == "bigbloom" and not town.houses[1].has("grown"), "a saved town knows how far its plants have grown")
+	t.expect(Rounds.fair(town) and int(town.houses[0].grown) == 60 and int(town.houses[0].honed) == 60 and town.houses[0].makes == "bigbloom" and not town.houses[1].has("grown"), "a saved town knows how far its plants have grown")
 	for h: Dictionary in town.houses:
 		h.erase("grown")
+		h.erase("honed")
 		h.makes = h.kind
 	t.expect(Rounds.fair(town), "one from before anybody grew is still met")
 	var c := Clash.new()
 	c.open(town, r.town(), 1)
-	t.expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.grown == 0) and c.sides[1].units.size() == c.sides[0].units.size() - R.HOUSES.twinbud.units + R.HOUSES.bigbloom.units, "and fights with all its plants young")
-	for bad: Array in [["thornblade", "thornblade", 6], ["thornblade", "thornblade", -1], ["nightthorn", "nightthorn", 2], ["twinbud", "bigbloom", 2], ["twinbud", "twinbud", 3], ["thornblade", "bigbloom", 5]]:
+	t.expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return not u.has("grown") and not u.has("honed")) and c.sides[1].units.size() == c.sides[0].units.size() - R.HOUSES.twinbud.units + R.HOUSES.bigbloom.units, "and fights with all its plants young")
+	for bad: Array in [["thornblade", "thornblade", 101, 0], ["thornblade", "thornblade", 0, 101], ["thornblade", "thornblade", -10, 0], ["twinbud", "bigbloom", 301, 0], ["twinbud", "bigbloom", 44, 0], ["twinbud", "twinbud", 45, 0], ["thornblade", "bigbloom", 50, 50]]:
 		var cheat := town.duplicate(true)
-		cheat.houses = [{"plot": 0, "kind": bad[0], "makes": bad[1], "level": 1, "grown": bad[2]}]
-		t.expect(not Rounds.fair(cheat), "nobody can have a %s that makes a %s at step %d" % bad)
+		cheat.houses = [{"plot": 0, "kind": bad[0], "makes": bad[1], "level": 1, "grown": bad[2], "honed": bad[3]}]
+		t.expect(not Rounds.fair(cheat), "nobody can have a %s that makes a %s with %d%% and %d%%" % bad)
+	for good: Array in [["thornblade", "thornblade", 100, 0], ["twinbud", "bigbloom", 300, 300], ["nightthorn", "nightthorn", 20, 0]]:
+		var there := town.duplicate(true)
+		there.houses = [{"plot": 0, "kind": good[0], "makes": good[1], "level": 1, "grown": good[2], "honed": good[3]}]
+		t.expect(Rounds.fair(there), "but a %s that makes a %s with %d%% and %d%%" % good)
 
 
 # --- the fight ---
@@ -172,27 +179,27 @@ static func _strength(t: SceneTree) -> void:
 	for who: String in ["copyvine", "architect"]:
 		var line: float = R.COMMANDERS[who].get("line", 0.0)
 		for level in [1, 2, 3]:
-			var c := _fight(t, who, range(4).map(func(i: int) -> Array: return [i, "thornblade", i + 2, level]), [])
+			var c := _fight(t, who, range(4).map(func(i: int) -> Array: return [i, "thornblade", 10 * (i + 2), level]), [])
 			for u: Dictionary in c.sides[0].units:
 				var one: float = R.power("thornblade", level) * u.get("bulk", 1.0)
-				var more := 1.0 + R.lush(u.plot + 2)
-				t.expect(is_equal_approx(u.max_hp, R.even(s.hp * one * more)) and is_equal_approx(u.max_bark, R.even(s.bark * one * more)) and fmod(u.max_hp, R.EVEN) == 0.0 and fmod(u.max_bark, R.EVEN) == 0.0, "grown %d steps it has that much more health, in fives (%s)" % [u.plot + 2, u.max_hp])
+				var more := 1.0 + R.lush(10 * (u.plot + 2))
+				t.expect(is_equal_approx(u.max_hp, R.even(s.hp * one * more)) and is_equal_approx(u.max_bark, R.even(s.bark * one * more)) and fmod(u.max_hp, R.EVEN) == 0.0 and fmod(u.max_bark, R.EVEN) == 0.0, "grown by %d%% it has that much more health, in fives (%s)" % [10 * (u.plot + 2), u.max_hp])
 				t.expect(is_equal_approx(c.sides[0].unit_stat(u, "dmg"), s.dmg * one * (more + line) * D.ALLY_POWER), "and damage, which is added to what a full line gives, not times it")
 	# Past the limit each stands for several, and has grown all the same.
-	var crowd := _fight(t, "copyvine", range(12).map(func(i: int) -> Array: return [i, "thornblade", 5, 3]), [])
+	var crowd := _fight(t, "copyvine", range(12).map(func(i: int) -> Array: return [i, "thornblade", 50, 3]), [])
 	var u: Dictionary = crowd.sides[0].units[0]
 	t.expect(crowd.sides[0].units.size() == R.LIMIT and u.bulk > 1.0 and is_equal_approx(u.max_hp, R.even(s.hp * R.power("thornblade", 3) * u.bulk * 1.5)), "a crowd past the limit has grown too")
-	var young := _fight(t, "copyvine", [[0, "seed_gate"], [8, "thornblade", 5]], [[8, "guard"], [9, "guard"]])
+	var young := _fight(t, "copyvine", [[0, "seed_gate"], [8, "thornblade", 50]], [[8, "guard"], [9, "guard"]])
 	_until(young, 20.0, func() -> bool: return young.sides[0].units.any(func(x: Dictionary) -> bool: return x.has("expires")))
 	t.expect(young.sides[0].units.any(func(x: Dictionary) -> bool: return x.has("expires") and not x.has("grown")), "what a Seed Gate brings has not grown")
 
 
 static func _finisher(t: SceneTree) -> void:
 	var gain: float = D.stats("elder_bloom").passive.aura.dmg
-	var list := [[4, "elder_bloom"], [8, "thornblade", 0], [9, "nightthorn"], [10, "twinbud", 4], [0, "sun_reed"]]
+	var list := [[4, "elder_bloom"], [8, "thornblade", 0], [9, "nightthorn"], [10, "twinbud", 60], [0, "sun_reed"]]
 	var c := _fight(t, "copyvine", list, [])
 	_until(c, 0.2)
-	t.expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.aura_dmg == (gain if u.has("grown") else 0.0)) and _of(c.sides[0], "bigbloom")[0].aura_dmg == gain, "an Elder Bloom lifts those who grow, young ones too, and nobody else")
+	t.expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.aura_dmg == (gain if u.kind in ["thornblade", "bigbloom"] else 0.0)) and _of(c.sides[0], "bigbloom")[0].aura_dmg == gain, "an Elder Bloom lifts those who grow, young ones too, and nobody else")
 	c = Clash.new()
 	c.open(t.a_town("marshal", [[0, "elder_bloom"], [8, "thornblade"], [9, "nightthorn"]]), t.a_town("marshal", []), 1)
 	_until(c, 0.2)
@@ -200,7 +207,7 @@ static func _finisher(t: SceneTree) -> void:
 
 
 static func _dead(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[0, "grave_bloom"], [8, "thornblade", 5], [9, "thornblade", 4], [10, "nightthorn"]], [[0, "guard"]])
+	var c := _fight(t, "copyvine", [[0, "grave_bloom"], [8, "thornblade", 50], [9, "thornblade", 40], [10, "nightthorn"]], [[0, "guard"]])
 	var s: RefCounted = c.sides[0]
 	var p: Dictionary = D.stats("grave_bloom").passive.revive
 	var bloom: Dictionary = _of(s, "grave_bloom")[0]
@@ -214,7 +221,7 @@ static func _dead(t: SceneTree) -> void:
 	s._hurt_squad(nearly, INF)
 	s._hurt_squad(_of(s, "nightthorn")[0], INF)
 	var seen := _until(c, 0.05)
-	t.expect(ripe in s.units and ripe.hp == R.even(ripe.max_hp * p.hp) and bloom.energy < had - p.energy + 1.0, "a Grave Bloom raises one that is full grown, for energy")
+	t.expect(ripe in s.units and ripe.hp == R.even(ripe.max_hp * p.hp) and bloom.energy < had - p.energy + 1.0, "a Grave Bloom raises one that has grown enough, for energy")
 	t.expect(not nearly in s.units and seen.filter(func(e: Dictionary) -> bool: return e.type == "raise").size() == 1, "nobody who is not")
 	s._hurt_squad(ripe, INF)
 	_until(c, 0.05)
@@ -223,11 +230,11 @@ static func _dead(t: SceneTree) -> void:
 
 ## Doubles of a plant are as far grown as it is.
 static func _likes(t: SceneTree) -> void:
-	var c := _fight(t, "copyvine", [[8, "gourd_roller", 5]], [])
+	var c := _fight(t, "copyvine", [[8, "gourd_roller", 50]], [])
 	var s: RefCounted = c.sides[0]
 	var u: Dictionary = s.units[0]
 	var y: Dictionary = s._add_like(u, u.kind, u.pos, u.rank, 0)
-	t.expect(y.max_hp == u.max_hp and y.max_bark == u.max_bark and s.unit_stat(y, "dmg") == s.unit_stat(u, "dmg") and y.grown == 5, "whoever stands in for one has grown as far")
+	t.expect(y.max_hp == u.max_hp and y.max_bark == u.max_bark and s.unit_stat(y, "dmg") == s.unit_stat(u, "dmg") and y.grown == 50 and y.honed == 50, "whoever stands in for one has grown as far")
 	t.expect(not s._add_unit("gourd_roller", u.pos, 1, 0).has("grown"), "and who comes after it has not")
 
 
@@ -321,23 +328,19 @@ static func _together(t: SceneTree) -> void:
 ## A stolen plant is as far grown as it was, in the shop, on the plot and in a fight, and grows no further.
 static func _stolen(t: SceneTree) -> void:
 	var r: Rounds = t.a_run("night_agent")
-	var theirs := _yard(t, "copyvine", [[3, "twinbud", 4]]).town()
+	var theirs := _yard(t, "copyvine", [[3, "twinbud", 60]]).town()
 	r.settle(1, theirs)
-	t.expect(r.gifts.size() == 1 and r.gifts[0].kind == "twinbud" and r.gifts[0].get("grown", 0) == 4, "whoever steals a plant takes its growth with it (%s)" % [r.gifts])
+	t.expect(r.gifts.size() == 1 and r.gifts[0].kind == "twinbud" and not r.gifts[0].has("grown"), "a copy of a plant is a young one (%s)" % [r.gifts])
 	r.buy(R.SHOP, 6)
-	t.expect(r.houses[6].grown == 4 and r.houses[6].makes == "bigbloom", "it stands there as it was")
+	t.expect(r.houses[6].grown == 0 and r.houses[6].makes == "twinbud", "it stands there as if bought")
 	r.settle(1, t.a_town("mole", []))
-	t.expect(r.houses[6].grown == 4, "and grows no further with him")
+	t.expect(r.houses[6].grown == 0, "and does not grow with him, who has another pack")
 	var town: Dictionary = JSON.parse_string(JSON.stringify(r.town()))
 	t.expect(Rounds.fair(town), "his town can be met")
 	var c := Clash.new()
 	c.open(town, t.a_town("mole", [[8, "wolf"]]), 1)
-	var own := _fight(t, "copyvine", [[2, "twinbud", 4]], [])
-	t.expect(c.sides[0].units.size() == 1 and c.sides[0].units[0].kind == "bigbloom" and c.sides[0].units[0].grown == 4, "and it fights as far grown")
-	var share: float = R.PACKS.plants.houses.twinbud.get("might", 1.0)
-	t.expect(share != 1.0 or c.sides[0].units[0].max_hp == own.sides[0].units[0].max_hp, "as strong as at home")
-	r.settle(1, _yard(t, "copyvine", [[3, "nightthorn"]]).town())
-	t.expect(not r.gifts[0].has("grown"), "whoever does not grow has none")
+	var own := _fight(t, "copyvine", [[2, "twinbud"]], [])
+	t.expect(c.sides[0].units.size() == R.HOUSES.twinbud.units and c.sides[0].units[0].max_hp == own.sides[0].units[0].max_hp, "and it fights as strong as at home")
 
 
 ## Plants beside units of the other packs, as only he has them together who steals.
@@ -361,7 +364,7 @@ static func _strangers(t: SceneTree) -> void:
 		s.events.clear()
 	t.expect(shots == 0, "but not under a web (%d)" % shots)
 	# Whoever was eaten does not get up again.
-	c = _fight(t, "copyvine", [[0, "grave_bloom"], [8, "thornblade", 5]], [[0, "guard"]])
+	c = _fight(t, "copyvine", [[0, "grave_bloom"], [8, "thornblade", 50]], [[0, "guard"]])
 	var thorn: Dictionary = _of(c.sides[0], "thornblade")[0]
 	thorn.hp = -INF
 	thorn.eaten = true
@@ -409,8 +412,8 @@ static func view(t: SceneTree) -> void:
 			t.expect(wide <= v.card.seat.size.x - v.card.TEXT_X - 14.0 - v.card.aside, "%s has room for its tags" % k))
 	t.expect("grow" in v.says("elder_bloom") and "grow" in v.R.COMMANDERS.copyvine.says.elder_bloom, "an Elder Bloom tells whom it lifts in this pack")
 	v.looked = {}
-	_put(v.run, [8, "thornblade", 1])
-	_put(v.run, [4, "twinbud", 2])
+	_put(v.run, [8, "thornblade", 10])
+	_put(v.run, [4, "twinbud", 20])
 	_put(v.run, [0, "root_smith"])
 	v.run.settle(0, {})
 	v.restart()

@@ -19,7 +19,7 @@ import fast, pool  # noqa: E402
 ROCKS = ("scattered", "dense", "shut in", "gaps")
 OTHERS = 4  # copies with other numbers
 MOVED = 4  # copies in which the abilities are dealt out anew
-LEAST = {"COLS": 3, "ROWS": 4, "MERGE": 3, "LEVELS": 3}  # or the towns of jobs.py would not be fair
+LEAST = {"COLS": 3, "ROWS": 4, "MERGE": 3, "LEVELS": 3, "FULL": 100}  # or the towns of jobs.py would not be fair
 
 
 def rocks(kind, rows, rng):

@@ -31,8 +31,15 @@ const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const SCENTED := "Attacks faster as your units die."
 const SCENT := "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
-const GROWING := "Grows stronger each round you keep it."
-const GROWS := "+{step%} health and damage for each round you keep it. Max +{most%}."
+const GROWING := "Grows for good each round you keep it."
+const GROWS := "+%d%% health and damage for each round you keep it."
+const EATING := "Eats units you drop on it: grows for good."
+const EATS := "Drop a unit from the shop on it: it eats that unit and gains +%d%% health and damage for good."
+const TRAINING := "When placed, units beside it gain %s for good."
+const TRAINS := "When placed, units next to it gain %s for good."
+const LEARNING := "Gains twice as much when trained."
+const LEARNS := "Gains %d times as much when trained."
+const FURTHER := "Can gain more than others." # who has a limit of his own, past everybody else's
 const ASIDE := 70.0 # HUD units the land and what is on it move aside for the pause menu
 const COMES := 0.5 # seconds the camera takes for the last bit of its way to the town
 const POP := 0.2 # seconds a box that was just filled is bigger
@@ -128,9 +135,14 @@ func rebuild(moved := {}) -> void:
 
 
 func _tell_of_run() -> void:
+	var carried: bool = run.events.any(func(e: Dictionary) -> bool: return e.type in ["place", "part", "merge"]) # what follows comes of a unit just placed
 	for e: Dictionary in run.events:
 		if e.type == "grow":
-			_hops[e.plot] = [Motion.now + 0.25 + 0.05 * _hops.size(), 6.0]
+			_hops[e.plot] = [Motion.now + (0.05 if carried else 0.25 + 0.05 * _hops.size()), 6.0]
+			continue
+		if e.type == "eat":
+			_hops[e.plot] = [Motion.now, 11.0]
+			fx.ring(_plot(e.plot), Ui.UP, 6.0, TILE * 1.8, 0.4, 4.0)
 			continue
 		var at := _plot(e.plot)
 		if e.type != "place":
@@ -383,16 +395,47 @@ func name_color(kind: String) -> Color:
 func says(kind: String) -> String:
 	if not R.HOUSES.has(kind):
 		return Words.brief(kind)
-	var mine: Dictionary = R.entry(sim.who, kind)
-	return Words.says(kind, mine.get("says", R.HOUSES[kind].says)) + (" " + SCENTED if mine.get("scent", false) else " " + GROWING if mine.get("grows", false) else "")
+	var mine: Dictionary = R.entry(sim.who, R.house_of(kind)).duplicate()
+	if R.house_of(kind) != kind:
+		mine.erase("says")
+	var more: Array = [mine.get("says", R.HOUSES[kind].says)]
+	if mine.has("feeds"):
+		more.append(EATING)
+	elif mine.has("grows"):
+		more.append(GROWING)
+	elif mine.has("trains"):
+		more.append(TRAINING % " and ".join(["health"] if mine.trains.size() == 1 and mine.trains.has("hp") else ["damage"] if mine.trains.size() == 1 else ["health", "damage"]))
+	elif mine.has("learns"):
+		more.append(LEARNING)
+	if R.most_gain(R.house_of(kind)) > R.FULL and not mine.is_empty():
+		more.append(FURTHER)
+	if mine.get("scent", false) and not mine.has("feeds"): # else its square tells
+		more.append(SCENTED)
+	return Words.says(kind, " ".join(more))
 
 
 ## What his pack has of its own on the card of whoever has it, in the shop too.
 func more_squares(u: Dictionary) -> Array:
-	if u.has("grown"):
-		var turns: Dictionary = R.entry(sim.who, u.kind).get("turns", {})
-		return [{"icon": "icon_grows", "name": "Grows", "tip": Words.fill(GROWS, R.GROW) + (" Becomes a %s after %d." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")}]
-	return [{"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)}] if sim.keen(u) else []
+	var kind := R.house_of(u.kind)
+	var mine: Dictionary = R.entry(sim.who, kind)
+	var most := " Max +%d%%." % R.most_gain(kind)
+	var out: Array = []
+	if mine.has("grows"):
+		var turns: Dictionary = mine.get("turns", {})
+		out.append({"icon": "icon_grows", "name": "Grows", "tip": GROWS % int(mine.grows) + most + (" Becomes a %s at +%d%%." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")})
+	if mine.has("feeds"):
+		out.append({"icon": "icon_feeds", "name": "Eats", "tip": EATS % int(mine.feeds) + most})
+	if mine.has("trains"):
+		var gives: Array = []
+		for key: String in ["hp", "dmg"]:
+			if mine.trains.has(key):
+				gives.append("+%d%% %s" % [int(mine.trains[key]), "health" if key == "hp" else "damage"])
+		out.append({"icon": "icon_trains", "name": "Trains", "tip": TRAINS % " and ".join(gives) + " A unit gains +%d%% at most." % R.FULL})
+	if mine.has("learns"):
+		out.append({"icon": "icon_trains", "name": "Learns", "tip": LEARNS % int(mine.learns) + most})
+	if sim.keen(u):
+		out.append({"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)})
+	return out
 
 
 func scented(u: Dictionary) -> float:
@@ -407,7 +450,7 @@ func many(u: Dictionary) -> int:
 ## The commander's rule, the pack's, and the rounds a house was kept.
 func givers(u: Dictionary, keys: Array) -> Array:
 	var out: Array = []
-	if ("dmg" in keys or "hp" in keys) and u.get("grown", 0) > 0:
+	if "dmg" in keys and u.get("honed", 0) > 0 or "hp" in keys and u.get("grown", 0) > 0:
 		out.append("Growth")
 	if "rate" in keys and scented(u) > 0.0:
 		out.append(R.PACKS[sim.who.pack].trait)
@@ -769,6 +812,15 @@ func would_be(i: int) -> Array:
 	return R.stage(run.who, mini(R.most(run.who), R.copies(run.who, h.level, h.parts) + R.copies(run.who, hand.level, hand.get("parts", 1))))
 
 
+## The plots of those who gain for good by what is in the hand from the shop: who eats it, and whom it trains if it is let go where the pointer is.
+func gainers() -> Array:
+	if not carry.has("slot") or not dragging():
+		return []
+	var kind: String = run.slot(carry.slot).get("kind", "")
+	var over := plot_under(_mouse)
+	return run.houses.keys().filter(func(i: int) -> bool: return run.eats(i, kind)) + (run.trained(kind, over) if over >= 0 and fits(over) and not run.eats(over, kind) else [])
+
+
 ## Whether the house in the hand may be let go over plot `i`.
 func fits(i: int) -> bool:
 	if i < 0:
@@ -795,11 +847,13 @@ func _draw_plots() -> void:
 		draw_rect(r, Color(0, 0, 0, 0.2 * here) if h.is_empty() else Color(col, 0.13 * here))
 		Pix.box_line(self, r, 0, Color(col, (0.22 if h.is_empty() else 0.6) * here), 1)
 	var hand := in_hand()
+	var gains := gainers()
 	for i: int in run.houses:
-		if not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1)):
+		var merged: bool = not hand.is_empty() and run.merges(hand.kind, hand.level, i, carry.get("plot", -1))
+		if merged or i in gains:
 			var out := roundf(1.0 + sin(Motion.now * 9.0)) * Motion.amount()
 			for k in 2:
-				Pix.box_line(self, _plot_box(i).grow((k + out) * T), 0, AMBER, 1)
+				Pix.box_line(self, _plot_box(i).grow((k + out) * T), 0, AMBER if merged else Ui.UP, 1)
 	if run.houses.has(over) or over >= 0 and dragging():
 		Pix.box_line(self, _plot_box(over), 0, Ui.TEXT if not dragging() else SELECT if fits(over) else Ui.BAD, 1)
 
@@ -929,9 +983,9 @@ func _choose(ids: Array) -> void:
 func looked_at() -> Array:
 	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() and _mouse != _keyed else -1
 	if slot >= 0 and not run.slot(slot).is_empty():
-		return _sample(run.slot(slot).kind, 1, run.slot(slot).get("grown", 0))
+		return _sample(run.slot(slot).kind, 1)
 	if looked.has("kind"):
-		return _sample(looked.kind, looked.level, looked.get("of", {}).get("grown", 0))
+		return _sample(looked.kind, looked.level)
 	for u: Dictionary in m.units:
 		if u.has("plot") and u.plot == looked.get("plot", -1):
 			return [m, u]
@@ -939,13 +993,11 @@ func looked_at() -> Array:
 
 
 ## A unit of a kind and level that is not on the land, and the side it is on.
-func _sample(kind: String, level: int, grown := 0) -> Array:
-	var key := "%s %d %d" % [kind, level, grown]
+func _sample(kind: String, level: int) -> Array:
+	var key := "%s %d" % [kind, level]
 	if not samples.has(key):
 		var t := run.town()
-		t.houses = [{"plot": 0, "kind": kind, "makes": R.makes(kind, grown), "level": level}]
-		if grown > 0:
-			t.houses[0]["grown"] = grown
+		t.houses = [{"plot": 0, "kind": kind, "makes": kind, "level": level}]
 		t.hero = false
 		var c := Clash.new()
 		c.open(t, NOBODY, 1)

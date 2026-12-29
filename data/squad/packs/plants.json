@@ -591,7 +591,7 @@
     },
     "grave_bloom": {
       "name": "Grave Bloom",
-      "desc": "Allies that are full grown are revived at {passive.revive.hp%} health when they die, once each. {passive.revive.energy} energy each.",
+      "desc": "Allies that have grown by +50% health or more are revived at {passive.revive.hp%} health when they die, once each. {passive.revive.energy} energy each.",
       "emoji": "💀",
       "color": "a78bfa",
       "tier": 1,

@@ -94,7 +94,7 @@ pub struct Side {
     pub embers: Option<Vec<(i64, f64, i64)>>, // whom Ember Poppies have marked: his id, how much farther he is reached, and the tick
     pub root: Option<usize>, // the first Heartwood
     pub feeders: Vec<V2>, // where they all stand
-    pub like: i64, // how far whoever is added next has grown
+    pub like: crate::data::Gain, // what whoever is added next has gained
     pub events: Vec<Event>,
     pub record: bool, // whether events are kept
     pub rng: Rng,
@@ -163,7 +163,7 @@ impl Side {
             embers: None,
             root: None,
             feeders: vec![],
-            like: -1,
+            like: Default::default(),
             tier: 1,
             events: vec![],
             record: false,
@@ -260,7 +260,7 @@ impl Side {
             bulk: 1.0,
             more: None,
             quick: None,
-            grown: -1,
+            grown: Default::default(),
             links: vec![],
             linked: 0.0,
             ember: -2,
@@ -375,9 +375,9 @@ impl Side {
         // Whoever comes from no house of his own is as strong as ever.
         u.power = crate::data::power(&self.r, d.house(&k.name), rank) * bulk;
         u.bulk = bulk;
-        let lush = d.grow.lush(self.like);
+        let lush = crate::data::lush(self.like.hp);
         u.grown = self.like;
-        u.more = Some(lush).filter(|&m| m > 0.0);
+        u.more = Some(crate::data::lush(self.like.dmg)).filter(|&m| m > 0.0);
         u.max_hp = even((k.hp * (u.power * (1.0 + 0.0)) + 0.0) * (1.0 + lush), self.r.EVEN);
         u.hp = u.max_hp;
         u.max_bark = even(k.bark * u.power * (1.0 + lush), self.r.EVEN);
@@ -389,10 +389,10 @@ impl Side {
     }
 
     /// _add_like: one that `of` brings, or that stands in for it, as strong for its kind as he is for his.
-    pub fn add_like(&mut self, d: &Data, land: &Land, of: (f64, i64), kind: usize, at: V2, rank: i64) -> usize {
+    pub fn add_like(&mut self, d: &Data, land: &Land, of: (f64, crate::data::Gain), kind: usize, at: V2, rank: i64) -> usize {
         self.like = of.1;
         let i = self.add_unit(d, land, kind, at, rank, of.0);
-        self.like = -1;
+        self.like = Default::default();
         i
     }
 
@@ -490,7 +490,7 @@ impl Side {
             for n in std::iter::once(i_body).chain(self.all[i_body].cargo.clone()) {
                 let u = &mut self.all[n];
                 if let Some(more) = digs {
-                    u.max_hp = even(u.max_hp * (1.0 + more / (1.0 + d.grow.lush(h.grown))), self.r.EVEN);
+                    u.max_hp = even(u.max_hp * (1.0 + more / (1.0 + crate::data::lush(h.grown.hp))), self.r.EVEN);
                 }
                 u.hp = u.max_hp;
                 if more > 0.0 {

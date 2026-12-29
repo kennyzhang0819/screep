@@ -5,6 +5,7 @@ extends SceneTree
 
 const Home := preload("res://tests/home.gd")
 const Plants := preload("res://tests/rounds_plants.gd")
+const Gains := preload("res://tests/rounds_gains.gd")
 const Humans := preload("res://tests/packs/humans.gd")
 const Late := preload("res://tests/packs/late.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
@@ -58,6 +59,7 @@ func _initialize() -> void:
 		check_shop()
 		check_packs()
 		Plants.run(self)
+		Gains.run(self)
 		check_plots()
 		check_score()
 		check_pool()
@@ -108,6 +110,7 @@ func _initialize() -> void:
 		check_faces()
 		await check_view()
 		await Plants.view(self)
+		await Gains.view(self)
 		await check_quick()
 		await check_pause()
 		await check_land()
@@ -2168,6 +2171,7 @@ func check_view() -> void:
 		await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 		await click_at(at, false, true)
 	expect(v.run.houses.is_empty() and v.run.copper == purse and v.carry.is_empty(), "nor does letting go of it anywhere but over a plot")
+	v.run.shop[0].kind = "quillback" # who eats nobody
 	await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 	await click_at(spot.call(5), false, true)
 	expect(v.run.houses.keys() == [5] and v.run.copper == purse - R.PRICE, "over a plot it is bought")
@@ -2341,8 +2345,8 @@ func check_view() -> void:
 	expect(not v._dotted(), "while building, no unit has the dots of its level")
 	# On a full board the shop can still be dragged from; nothing takes it.
 	var town_was: Dictionary = v.run.houses.duplicate(true)
-	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
-	for i in 16:
+	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "croc"] # none of them eats what is dropped on it
+	for i in R.plots(v.run.who):
 		v.run.houses[i] = {"kind": full[i % 8], "makes": full[i % 8], "level": 1, "parts": 1, "paid": 3}
 	v.run.shop[0] = {"kind": "bulb", "price": R.PRICE}
 	v.run.copper = 50
@@ -2355,7 +2359,7 @@ func check_view() -> void:
 	root.push_input(drag)
 	expect(v.dragging() and range(R.plots(v.run.who)).all(func(i: int) -> bool: return not v.fits(i)), "and is dragged, but fits nowhere")
 	await click_at(spot.call(5), false, true)
-	expect(v.run.copper == 50 and v.run.houses.size() == 16 and v.run.shop[0].kind == "bulb", "so nothing is bought")
+	expect(v.run.copper == 50 and v.run.houses.size() == R.plots(v.run.who) and v.run.shop[0].kind == "bulb", "so nothing is bought")
 	v.run.copper = 0
 	expect(not v.hud.takes(0), "without the copper it does not")
 	# Bodies get new numbers when the town changes: nobody may take over the height of whoever had his before.

@@ -71,7 +71,7 @@ static func run(t: Object) -> void:
 		r.houses[0] = {"kind": "thornblade", "makes": "thornblade", "level": 1, "parts": 1, "paid": 3, "grown": 0}
 		r.settle(0, {})
 		return r.houses[0].grown
-	t.expect(grown.call("marshal", "plants") == 1 and grown.call("night_agent", "plants") == 1 and grown.call("night_agent", "") == 0 and grown.call("copyvine", "beasts") == 0, "plants grow with whoever plays them, and with nobody else")
+	t.expect(grown.call("marshal", "plants") == 10 and grown.call("night_agent", "plants") == 10 and grown.call("night_agent", "") == 0 and grown.call("copyvine", "beasts") == 0, "plants grow with whoever plays them, and with nobody else")
 	var given: Rounds = t.a_run("iron_sergeant", 500, "plants")
 	given.tier = 2
 	for i in 3:

@@ -5,7 +5,7 @@ extends RefCounted
 const Rich := preload("res://view/rich.gd")
 const TILE := 48.0
 const GHOST := Color("c9b2ff")
-const SIZE := 1.05 # how much bigger each step makes a unit
+const SIZE := 0.25 # a unit twice as strong for what it has gained is 2 to the power of this as big
 
 var v: Node2D
 

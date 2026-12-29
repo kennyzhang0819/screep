@@ -30,14 +30,18 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
 # Units of several packs: only Night Agent can have them in one town.
 STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
           ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]
-GROWERS = {k: h.get("turns") for p in PACKS.values() for k, h in p["houses"].items() if h.get("grows")}  # who grows, and into whom
+GAINS = {k: h for p in PACKS.values() for k, h in p["houses"].items()}  # what the packs say of a house, for good and all
 
 
 def grown(rng, house):
-    """The same house, kept for some rounds if it is one that grows."""
-    n = rng.choice((0, 0, 1, 2, 3, 4, 5, 5)) if house["kind"] in GROWERS else 0
-    turns = GROWERS.get(house["kind"])
-    return dict(house, grown=n, **({"makes": turns["into"]} if turns and n >= turns["at"] else {})) if n else house
+    """The same house, with some health and damage that it has gained for good."""
+    of = GAINS.get(house["kind"], {})
+    if rng.random() < (0.3 if of.get("grows") or of.get("feeds") or of.get("learns") else 0.7):
+        return house
+    some = lambda: min(of.get("most", 100), rng.choice((0, 10, 20, 50, 60, 100, 180, 300)))
+    hp = some()
+    turns = of.get("turns")
+    return dict(house, grown=hp, honed=rng.choice((hp, some())), **({"makes": turns["into"]} if turns and hp >= turns["at"] else {}))
 
 
 # Every commander with the pack of his entry, which a town of old does not name, and with any.

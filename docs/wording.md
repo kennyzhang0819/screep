@@ -28,6 +28,8 @@ One word for each thing:
 | armor | takes N off every bite |
 | splash N tiles, N damage within N tiles | bursts, hits all around |
 | explodes, on death | bursts, when it falls |
+| for good (what a unit keeps from round to round) | permanently, forever |
+| placed (from the shop, on a free plot or on its kind) | built, summoned |
 | slows by, stuns, roots, taunts, fears | drags its feet, holds, pulls onto itself |
 | spawns N, units (`+100% units`) | sends, comes with |
 

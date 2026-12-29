@@ -18,7 +18,8 @@ except ImportError:
 
 ROUNDS = list(range(1, 15))  # a run lasts so many at most
 STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 14)}
-HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6), "swap": (0.0, 0.5, 1.0)}
+HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6), "swap": (0.0, 0.5, 1.0), "high": (0.0, 0.5, 1.0)}
+PLOT = {1: 1.0, 2: 1.4, 3: 2.1, 4: 3.2, 5: 6.0}  # what one copy does on a plot of its own late in a run, by tier: single plots of good towns changed for one another (29 December 2026)
 NOISE = 0.5  # what a lead is off by when all is known
 BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
 NOBODY = "nobody"  # a commander without a rule, to see what the others' are worth
@@ -218,6 +219,8 @@ def drawn(b, who, units, habits, rng, nrng, heat):
     seen = habits.draw(nrng, heat) if habits else None
     for h, some in HABITS.items():
         plan[h] = rng.choice(some) if not habits else max(some, key=lambda v: sum(habits.get((h, v, *x), seen) for x in ((), (c,), (b.pack(who),))))
+    for mind in [plan] + plan["later"]:  # a grid has room for so many, so a copy is worth more than its copper; how much of that he sees is a habit
+        mind["worth"] = {k: round(v * PLOT[b.tier(k)] ** plan["high"], 3) for k, v in mind["worth"].items()}
     if "digs" in b.who[who]:
         likes = lambda k: units.get(("back", c), at) + units.get(("back", c, k), at) + sum(units.get(("back", c, x), at) for x in b.sorts[k]) if units else rng.gauss(-0.2, 0.3)
         plan["column"] = {k: 0 for k in b.pool[b.pack(who)] if likes(k) > 0}

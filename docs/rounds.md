@@ -61,7 +61,7 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 
 **A town sends 120 units at most** (`LIMIT` in `sim/rounds_defs.gd`), whoever its commander is. Past it houses send fewer and stronger ones: nobody sends more than so many, so the biggest crowds shrink first and who comes in ones and twos stays (`muster`). Never less than one. A unit that stands for several has the health and damage of all of them together (`bulk` on the unit, part of `rank_power`), and heals, shields and casts so too, but it is one body: one stun holds it, one blow that is too big is wasted on it, and armor counts once against its harder blows. Its young are as much stronger (`_add_like`). A caster weighs it for what it stands for (`stake`). Whatever comes up in the fight is not under the limit: the young, guns, mirages and what comes out of an egg; each has a limit of its own.
 
-A good player's town has some 35 units in round 3, 67 in round 6, 83 in round 9 and 98 in round 12, about as many as on sixteen plots; one in five is over the limit by then. Two things make it so without making anybody stronger:
+A good player's town has some 40 units in round 3, 72 in round 6, 89 in round 9 and 93 in round 12, about as many as on sixteen plots. Two things make it so without making anybody stronger:
 
 - **More and smaller:** a house sends more units than it once did, each with only a part of the health and damage of its kind (`units` and `might` in `data/rounds/houses.json`). An army is worth about its health times its damage times the square of its number, so `n` times the units with `1/n` of both are as strong as before. The light ones became many; the giants stayed one or two, to stand out. When every copy came to keep its units (version 19), all houses of three and more went down by a third (12 to 8, 10 to 7, 8 to 5, 6 to 4, 4 to 3, 3 to 2), and their `might` up by as much.
 - **Every copy keeps its units,** for every kind alike: a level 3 of Titans is six Titans. So nobody is worse off for a merge, not even those who count by the head (a Dart Wasp is one blow, a Marksman has an ability each), who needed an exception while level 3 was three times the units. What a level adds is quality: 10% and 20% (`LEVEL_MULT`, `TOP_MULT`), which is worth 1.1 and 1.2 times its copies. With 25 and 50% whoever merges won 75, 71 and 66% against whoever does not in rounds 6, 9 and 12, with 10 and 20% 67, 67 and 58, most of that through the free unit.
@@ -89,6 +89,25 @@ As in StarCraft II, from Liquipedia's page on automatic targeting and Blizzard's
 ## The pool of units
 
 Every fighting unit of StarCraft II's ladder has its like in the shared shop ([units/parity.md](units/parity.md)), 49 of the 55. What those did there by hand, they do by themselves here: the Gunship hides when it meets somebody, the Snapvine lays its trap under a crowd, the Gazer sends its decoy, and the Seed Gate, whom nobody loads, spawns Thornblades. The casters have up to three abilities on one energy bar and cast what is worth most ([units/kits.md](units/kits.md#abilities-and-moving-them-between-units)): Sporecap, Marksman, Sporecaller, Bloodsucker, Hacker, Bulb Ward and Snapvine. `might` of the 25 newest was set so that two houses of one are even with two of the average of its tier in a small army.
+
+## What a house gains for good
+
+As in Super Auto Pets, a cheap unit can be built up over a run until one does not want to sell it. A house carries two numbers, in percent of its health and of its damage: `grown` and `honed` (`gain` in `sim/rounds.gd`). Every unit it sends has them. They are added to what a commander's rule gives, not multiplied.
+
+- **Kept** in the run and in a saved town, where a missing one is 0. Moving is free. Merging keeps the higher of the two, of health and of damage each. What is left over after a merge keeps its own. **Selling loses it.**
+- **At most +100%** (`FULL`), and +300% for one cheap unit of each pack (`most`): Snapper, Twinbud, Guard. These are the units to build a run on. Their box says `Can gain more than others.`
+- **No percentages in the box, and nothing on the board:** the box shows what came to it raw and in brackets, `Health 640 (+635)`, with `From: Growth`. A unit is a little bigger for it (19% at +100, 41% at +300). A house that gains hops. While one drags a unit from the shop, whoever would gain by it has a green frame (`gainers` in `view/rounds_view.gd`).
+
+| Pack | How | Who |
+|---|---|---|
+| Beasts **eat** (`feeds`) | A unit from the shop that is dropped on them is eaten: +30% health and damage. It costs what it costs, a free one nothing. One of their own kind merges as ever; from a plot nobody is eaten, the two change places. Needs no free plot | Snapper (1), Glaive Bat (3), Gobbler, Devourer (4) |
+| Humans **train** (`trains`) | When placed, on a free plot or on one of its kind, those above, below, behind and before it gain | Medic (1): +20% health. Herald (3): +20% damage. Tinkerer (4): both. The Guard (1) gains twice as much by it (`learns`) |
+| Plants **grow** (`grows`) | each round they are kept: +10% health and damage, the Twinbud +15% | [six cheap ones](#the-plants-pack) |
+
+- **Buying a trainer, placing it and selling it again** gives its 20% for 2 copper. That is a way to spend copper, as food is there, and ends at the limits above.
+- **Copies are young:** what Night Agent takes, what the Copy Vine offers again, free units. **In a fight**, whoever stands in for a unit or comes from it (a mirage, a double, what gets up again, who hatches, a mothling, the Archers in a Battle Bus) has what that unit had; only the Thornblades of a Seed Gate have nothing.
+- **Only his own pack's:** a unit that Night Agent took from another pack neither eats, trains nor grows.
+- **The ladder of tiers is flatter for it:** in round 12 one fresh unit of tier 5 did on a plot what seven copies of tier 1 do, so nothing could be built up against it. Tiers 1 to 3 have 40, 20 and 5% more `might` since. What it comes to is in [balance/2026-12-29-growth.md](balance/2026-12-29-growth.md).
 
 ## Commanders
 
@@ -131,7 +150,7 @@ A pack is a shop of its own: 30 to 33 houses, five to eight in a tier, in `data/
 | Pack | Whose it is in Freeplay | What only it has |
 |---|---|---|
 | Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it; the Brood Hive and its eggs |
-| Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
+| Plants | Copy Vine, The Architect, Duplicator | [Growth](#what-a-house-gains-for-good) from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
 | Humans | Night Agent, Grease Monk, Iron Sergeant, The Marshal | Builders, at most 12 guns and 6 other structures, the War Engine that ends them, the Battle Bus, oil |
 
 All goes by `pool` of the commander, kind -> tier: what is on offer, the free unit of a new level, scripted players, the colour of a tier, and whether a saved town is fair. `R.tier_of(who, kind)` is the tier to draw. Only Night Agent has units of another pack: what he steals is any unit of the enemy's town, whoever's shop it is from (`R.may_have`). It can be merged with others of its kind and saved, is as strong as it is out of the shared shop, and is on offer to him only then. An entry may have a `might` of its own: the Snapper is in tier 1 of Beasts, with a `might` of 0.75 instead of the 0.88 it has in tier 2 of the shared shop, so with 325 health instead of 380, and as much less damage. Everything a card says goes by it.
@@ -250,16 +269,15 @@ The Chemist throws it under three enemies or more (`oil`, once the Grease Monk's
 
 `plants` in `data/rounds/packs.json`: 30 plants, six in each tier. Its trait is **Grows**, and the rest of its units are good without it.
 
-- **Six cheap plants grow** (`"grows": true`): Thornblade, Twinbud, Glass Bud, Longthorn, Heartwood and Gourd Roller. Each round they are kept adds a step, five at most (`"grow": {"step": 0.1, "most": 0.5}`): +10% health, shield and damage each. It hangs on rounds, not on wins. What it adds is added to what a full line gives, never times it, and health and shields stay multiples of 5.
-- **What a house keeps:** `grown`, its steps, in the run and in a saved town, where it is missing for 0, so older towns still load. Moving is free. Merged, the growth of the older one stays, and what is left over of the other keeps its own. Whatever is new is young: from the shop, frozen or not, free, or offered again by the Copy Vine. It sells for half of what was paid, as ever. Outside its pack a plant keeps what it has grown and grows no further.
-- **Twinbud** (`"turns": {"into": "bigbloom", "at": 3}`) sends out one Bigbloom from its third step on. The house is still a Twinbud: a new one can be put on it, and it goes on growing.
-- **Root Smith** (`nurtures`): every copy of it tends one plant a round, charges too, which grows a step more: the highest level first, then the most merged, then whoever is furthest. A plant that will be full grown by itself is left out.
-- **Who looks at growth in a fight:** Elder Bloom lifts only those who grow (`"lifts": "grows"`), young or old, a Bigbloom too. Grave Bloom raises only those full grown, each once, for energy (`revive` with `ripe`). Doubles, mirages and whoever is led astray are as far grown as the one they stand for; what a Seed Gate brings is not.
-- **Beside other packs:** a stolen plant comes with the growth it had, looks and fights as far grown, and grows no further with Night Agent (`grown` of the offer). Whoever a Devourer has eaten is neither raised nor lives on by a Blight Lord's trick. Nobody shoots out of a bus that is under a Hush Moss's web. A gun that both a War Engine and somebody with `tend` drive on gets the larger of the two.
-- **How it shows:** in the numbers of its box, as what growth adds in brackets, and nowhere on the board; whoever has grown hops as the round begins, and a plant is a twentieth bigger with every step.
+- **Six cheap plants grow** (`"grows": 10`): Thornblade, Twinbud, Glass Bud, Longthorn, Heartwood and Gourd Roller gain 10% health, shield and damage each round they are kept (the Twinbud 15), won or lost. It is one way to [gain for good](#what-a-house-gains-for-good), kept, merged and lost as told there. A new one is young: from the shop, frozen or not, free, or offered again by the Copy Vine.
+- **Twinbud** (`"turns": {"into": "bigbloom", "at": 45}`) sends out one Bigbloom from +45% on, after three rounds. The house is still a Twinbud: a new one can be put on it, and it goes on growing, to +300%.
+- **Root Smith** (`nurtures`): every copy of it tends one plant a round, charges too, which grows twice as much: the highest level first, then the most merged, then whoever has grown most. A plant that will be full grown by itself is left out.
+- **Who looks at growth in a fight:** Elder Bloom lifts only the kinds that grow (`"lifts": "grows"`), young or old, a Bigbloom too. Grave Bloom raises only those with +50% health or more (`RIPE`), each once, for energy (`revive` with `ripe`). Doubles, mirages and whoever is led astray have what the one they stand for has gained; what a Seed Gate brings has not.
+- **Beside other packs:** a copy that Night Agent takes is a young one, and does not grow with him unless he plays Plants. Whoever a Devourer has eaten is neither raised nor lives on by a Blight Lord's trick. Nobody shoots out of a bus that is under a Hush Moss's web. A gun that both a War Engine and somebody with `tend` drive on gets the larger of the two.
+- **How it shows:** as with anybody who gains for good.
 - **A unit of the shared shop that is another in this pack** has that in `packs.json`: its `tier` and `might`, and for the Elder Bloom `says` and `desc`.
 
-- **How strong it is**, by one rough look with players searched for (28 December 2026, against good mixed towns, give or take 7 points): growth is worth 10 to 20 points of victories from round 6 on. A plant is about average for its tier when it is bought, or a little below, and full grown about that of tier 3. A board of nothing but growers does no better than half of one, but for the Duplicator, who merges six cheap kinds twice as fast: that wins nine in ten from round 2 on, and is the strongest abuse known. The Architect is strong with this pack too, mostly without the growth.
+- **How strong it was**, when plants grew to +50%, by one rough look with players searched for (28 December 2026, against good mixed towns, give or take 7 points): growth is worth 10 to 20 points of victories from round 6 on. A plant is about average for its tier when it is bought, or a little below, and full grown about that of tier 3. A board of nothing but growers does no better than half of one, but for the Duplicator, who merges six cheap kinds twice as fast: that wins nine in ten from round 2 on, and is the strongest abuse known. The Architect is strong with this pack too, mostly without the growth.
 
 The plan behind it, with what is still open: [packs-plan.md](packs-plan.md).
 
@@ -287,7 +305,7 @@ The same two towns and seed always give the same fight on one machine. Different
 | `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other. Every seed has all commanders and gives a third of them each pack, so take a multiple of three seeds in a row and everybody has played all three |
 | `tools/rounds_shot.gd` | a picture of any screen |
 | `tools/rounds_perf.gd` | how long a tick and a frame of a late fight take |
-| `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute |
+| `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute; with `rounds_plants.gd`, `rounds_gains.gd` (what is gained for good) and `rounds_pairs.gd` |
 | `tools/lab/` | the balance lab ([balance-lab.md](balance-lab.md)): who is too strong, how it is best played, how runs go, what a change would do; its reports are in [balance/](balance/) |
 
 ## Not done

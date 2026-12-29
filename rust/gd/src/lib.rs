@@ -67,6 +67,15 @@ fn once(v: bool) -> Is {
     }
 }
 
+/// What is not there at 0.
+fn from_1(v: i64) -> Is {
+    if v > 0 {
+        I(v)
+    } else {
+        Not
+    }
+}
+
 /// A tick or an id, which is below 0 as long as there is none.
 fn from_0(v: i64) -> Is {
     if v >= 0 {
@@ -165,7 +174,8 @@ const UNIT: Table<Body> = &[
     ("bulk", |u| if u.bulk != 1.0 { F(u.bulk) } else { Not }),
     ("murk", |u| if u.murk_until >= 0 { F(u.murk) } else { Not }),
     ("murk_until", |u| from_0(u.murk_until)),
-    ("grown", |u| from_0(u.grown)),
+    ("grown", |u| from_1(u.grown.hp)),
+    ("honed", |u| from_1(u.grown.dmg)),
     ("ember", |u| if u.ember >= -1 { I(u.ember) } else { Not }),
     ("fed", |u| from_0(u.fed)),
     ("linked", |u| if u.quick.is_some() && u.risen == 0 { F(u.linked) } else { Not }),
@@ -484,9 +494,6 @@ impl RustClash {
                 let list: VarArray = drones.iter().map(|e| vdict! {"pos" => vec(e.pos), "target" => e.target, "cd" => e.cd, "aim" => e.aim, "life" => e.life}.to_variant()).collect();
                 l.out.set("drones", &list);
             }
-            if u.sewn > 0 {
-                l.out.set("boon", &vdict! {"hp" => u.tough, "dmg" => u.more.unwrap_or(0.0)});
-            }
             if !u.waits.is_empty() {
                 l.out.set("waits", &u.waits.iter().map(|t| t.to_variant()).collect::<VarArray>());
             }
@@ -495,7 +502,7 @@ impl RustClash {
             }
             if u.more.is_some() || u.quick.is_some() {
                 let mut boon = VarDictionary::new();
-                for (k, v) in [("dmg", u.more), ("rate", u.quick)] {
+                for (k, v) in [("hp", Some(u.tough).filter(|&t| t != 0.0)), ("dmg", u.more), ("rate", u.quick)] {
                     if let Some(v) = v {
                         boon.set(k, v);
                     }
@@ -745,8 +752,10 @@ impl RustClash {
                 if h.wave {
                     out.set("wave", true);
                 }
-                if h.grown >= 0 {
-                    out.set("grown", h.grown);
+                for (key, gained) in [("grown", h.grown.hp), ("honed", h.grown.dmg)] {
+                    if gained > 0 {
+                        out.set(key, gained);
+                    }
                 }
                 out.to_variant()
             })

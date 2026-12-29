@@ -302,9 +302,9 @@ func _bug_up(b: Dictionary) -> bool:
 	return _bug_air(b) or kits.raised(b.id)
 
 
-## How many times its size a unit is drawn, for what a kit has made of it or for the rounds a plant was kept.
+## How many times its size a unit is drawn, for what a kit has made of it or for what it has gained for good.
 func _size(u: Dictionary) -> float:
-	return u.get("size", 1.0) * pow(Grows.SIZE, maxi(0, u.get("grown", 0)))
+	return u.get("size", 1.0) * pow(1.0 + (u.get("grown", 0) + u.get("honed", 0)) / 200.0, Grows.SIZE)
 
 
 func _unit_dims(u: Dictionary) -> Vector2:

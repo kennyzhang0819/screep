@@ -56,6 +56,7 @@ It plays some 24,000 fights, about 13 minutes on three cores that others use too
 
 - **Where a poor pair may be a poor player:** each pair is also played by the plans of a commander without a rule (`nobody`). Whoever does better by those is named.
 - **How much of a pair is special to it:** what is left of the pairs' spread once each commander's and each pack's average is taken out, without what is chance.
+- **What a tier is worth on a plot** (`PLOT` in `balance.py`, the habit `high`): a grid has room for twelve, so late in a run a copy of tier 5 is worth more than its copper. How much of that a player sees is learned as his other habits are; who sees none of it loses 70% of late rounds to who sees all.
 - **Units** are weighed in good players' towns with most of their kinds changed at random for others of their tier, and more of the late tiers than they had. What is not known well is taken to be average, so a unit is rather further off than it says.
 - **To try a rule beside another** without a run for each, a change may add a commander: `{"commanders": {"mole2": {"like": "mole", "digs": 0.5}}}` lets both play in one look.
 - **Builds and their answers** are named by hand in `tools/lab/builds.json`.
@@ -140,7 +141,7 @@ An hour on three slow cores plays 9,000 fights. Then most units are known to 15%
 
 ### Limits
 
-- **Real people** may find what the search did not. It knows no more than its plans can say: it does not plan a merge rounds ahead or read the foe. The yardstick is the game's own scripted player, which it should beat clearly.
+- **Real people** may find what the search did not. It knows no more than its plans can say: it does not plan a merge rounds ahead or read the foe. What a house gains for good it reckons with when it buys (it feeds and trains where that is worth more than another unit), but it never buys a trainer only to sell it again. The yardstick is the game's own scripted player, which it should beat clearly.
 - **Growth is a straight line** in the model: so many percent each time the armies double. A unit that turns good all at once, when there are enough of something, is blurred.
 - **Who counters whom** is not in the strengths. The report says how much of it is left in mixed towns; if that ever becomes a lot, the search will miss plans that live on it.
 - **A commander's rule** is known to the search by weight, column, range and full lines (`SIDES` in `model.py`). A rule that hangs on something else counts the same for every house until that is added.

@@ -47,6 +47,8 @@ numbers! {
     LEVEL_MULT: Num "rounds_defs" "LEVEL_MULT",
     TOP_MULT: Num "rounds_defs" "TOP_MULT",
     GIFT: Int "rounds_defs" "GIFT",
+    FULL: Int "rounds_defs" "FULL",
+    RIPE: Int "rounds_defs" "RIPE",
     EVEN: Num "rounds_defs" "EVEN",
     LIMIT: Int "rounds_defs" "LIMIT",
     RISE: Num "rounds_defs" "RISE",

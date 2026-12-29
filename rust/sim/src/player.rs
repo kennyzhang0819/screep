@@ -1,6 +1,6 @@
 //! tools/lab/player.gd: a player of the lab, who builds by a plan.
 use crate::data::Data;
-use crate::shop::{column_of, Run};
+use crate::shop::{column_of, Built, Run};
 use serde_json::{json, Map, Number, Value};
 
 const STEPS: usize = 120;
@@ -76,7 +76,7 @@ impl Plan {
         let price = run.d.shop.price as f64;
         let (mut worst, mut least) = (None, self.worth[house] * price);
         for h in &run.houses {
-            let w = self.worth[h.house] * price * run.copies(h) as f64 * (1.0 + run.d.grow.lush(h.grown)).powf(2.0) * 1.15;
+            let w = self.worth[h.house] * price * run.copies(h) as f64 * h.grown.worth() * 1.15;
             if w < least {
                 least = w;
                 worst = Some(h.plot);
@@ -86,9 +86,61 @@ impl Plan {
     }
 
     /// _held: what the house on a plot is worth to him.
-    fn held(&self, run: &Run, plot: usize) -> f64 {
-        let h = run.at(plot).unwrap();
-        self.worth[h.house] * run.copies(h) as f64 * (1.0 + run.d.grow.lush(h.grown)).powf(2.0)
+    fn held(&self, run: &Run, h: &Built) -> f64 {
+        self.worth[h.house] * run.copies(h) as f64 * h.grown.worth()
+    }
+
+    /// _eater: the plot of who gains most by eating a kind, and how much.
+    fn eater(&self, run: &Run, house: usize) -> Option<(usize, f64)> {
+        let (mut best, mut most) = (None, 0.0);
+        for h in &run.houses {
+            if run.eats(h.plot, house) {
+                let w = self.held(run, h) * run.who.pack.feeds[&h.house] as f64 / (100.0 + h.grown.hp as f64);
+                if w > most {
+                    most = w;
+                    best = Some((h.plot, w));
+                }
+            }
+        }
+        best
+    }
+
+    fn lesson(&self, run: &Run, house: usize, plot: usize) -> f64 {
+        run.lesson(house, plot, |h| self.held(run, h))
+    }
+
+    /// _school: the free plot where a kind teaches most.
+    fn school(&self, run: &Run, house: usize) -> Option<usize> {
+        let (mut best, mut most) = (None, -1.0);
+        for plot in (0..run.plots).filter(|&p| run.at(p).is_none()) {
+            let w = self.lesson(run, house, plot);
+            if w >= most {
+                most = w;
+                best = Some(plot);
+            }
+        }
+        best
+    }
+
+    fn teaches(&self, run: &Run, house: usize) -> f64 {
+        if !run.who.pack.trains.contains_key(&house) {
+            return 0.0;
+        }
+        run.takers(house).first().copied().or_else(|| self.school(run, house)).map_or(0.0, |p| self.lesson(run, house, p))
+    }
+
+    /// Buys what is in slot `i`: onto the furthest merged of its kind, else where it teaches most or suits.
+    fn put(&self, run: &mut Run, i: usize, house: usize) {
+        let new = || if run.who.pack.trains.contains_key(&house) { self.school(run, house) } else { run.suits(house) };
+        let plot = run.takers(house).first().copied().or_else(new);
+        if plot.is_some_and(|p| run.buy(i, p)) {
+            for house in 0..run.d.pool.len() {
+                let mut same = run.takers(house);
+                while same.len() > 1 && run.shift(same[1], same[0]) {
+                    same = run.takers(house);
+                }
+            }
+        }
     }
 
     fn build(&self, run: &mut Run, spent: &mut Spent) {
@@ -96,28 +148,43 @@ impl Plan {
         for _ in 0..STEPS {
             let purse = run.copper - if run.round >= self.saves { run.who.hoard } else { 0 };
             let (mut best, mut most) = (None, 0.0);
+            let mut meal = None; // the plot of who is to eat it
             for i in 0..run.slots() {
                 let Some(s) = run.slot(i).filter(|s| s.price <= purse.max(0)) else { continue };
-                let mut w = self.wants(run, s.house) * if s.price > 0 { run.d.shop.price as f64 / s.price as f64 } else { 3.0 };
+                let cheap = if s.price > 0 { run.d.shop.price as f64 / s.price as f64 } else { 3.0 };
+                let mut w = (self.wants(run, s.house) + self.teaches(run, s.house)) * cheap;
                 let Some(full) = run.no_room(i) else { continue };
                 let goes = if full { self.worst(run, s.house) } else { None };
                 if let Some(plot) = goes {
-                    w -= self.swap * self.held(run, plot);
+                    w -= self.swap * self.held(run, run.at(plot).unwrap());
                 }
                 if w > most && (!full || goes.is_some()) {
                     most = w;
                     best = Some((i, s.house));
+                    meal = None;
+                }
+                if let Some((plot, more)) = self.eater(run, s.house) {
+                    w = more * cheap;
+                    if w > most {
+                        most = w;
+                        best = Some((i, s.house));
+                        meal = Some(plot);
+                    }
                 }
             }
             let cost = run.reroll_cost();
             let can_roll = rolled < self.rolls && cost + run.d.shop.price <= purse || cost == 0 && rolled < 15;
             if let Some((i, house)) = best.filter(|_| most >= if cost == 0 { self.wait } else { self.bar } || !can_roll && most > 0.0) {
+                if let Some(plot) = meal {
+                    run.buy(i, plot);
+                    continue;
+                }
                 if run.no_room(i) == Some(true) {
                     let plot = self.worst(run, house).unwrap();
                     spent.sold += run.at(plot).unwrap().paid - run.worth(plot);
                     run.sell(plot);
                 }
-                put(run, i, house);
+                self.put(run, i, house);
             } else if can_roll {
                 spent.rolls += cost;
                 spent.rerolls += 1;
@@ -137,7 +204,7 @@ impl Plan {
         for h in &run.houses {
             let house = &d.pool[h.house];
             yard.worth[h.plot] = (self.worth[h.house] * d.shop.price as f64 * run.copies(h) as f64) as f32;
-            yard.want[h.plot] = self.column[h.house].unwrap_or_else(|| column_of(d, None, d.kind(d.grow.makes(&house.name, h.grown)).unwrap_or(house.kind)));
+            yard.want[h.plot] = self.column[h.house].unwrap_or_else(|| column_of(d, None, d.kind(d.grow.makes(&house.name, h.grown.hp)).unwrap_or(house.kind)));
             yard.pack[h.plot] = house.pack as i32;
         }
         let beside = |i: usize| -> Vec<usize> {
@@ -172,19 +239,6 @@ impl Plan {
             }
             if !better {
                 return;
-            }
-        }
-    }
-}
-
-/// Buys what is in slot `i`: onto the furthest merged of its kind, else where it suits.
-fn put(run: &mut Run, i: usize, house: usize) {
-    let plot = run.takers(house).first().copied().or_else(|| run.suits(house));
-    if plot.is_some_and(|p| run.buy(i, p)) {
-        for house in 0..run.d.pool.len() {
-            let mut same = run.takers(house);
-            while same.len() > 1 && run.shift(same[1], same[0]) {
-                same = run.takers(house);
             }
         }
     }
@@ -263,7 +317,7 @@ pub fn settle(d: &Data, job: &Value) -> Result<Value, String> {
     for h in job["town"]["houses"].as_array().unwrap() {
         let num = |k: &str, other: f64| h.get(k).and_then(Value::as_f64).unwrap_or(other) as i64;
         let house = d.house_index(h["kind"].as_str().unwrap_or(""))?;
-        run.houses.push(crate::shop::Built { plot: num("plot", 0.0) as usize, house, level: num("level", 1.0), parts: num("parts", 1.0), paid: 0, grown: num("grown", 0.0) });
+        run.houses.push(crate::shop::Built { plot: num("plot", 0.0) as usize, house, level: num("level", 1.0), parts: num("parts", 1.0), paid: 0, grown: crate::data::Gain { hp: num("grown", 0.0), dmg: num("honed", 0.0) } });
     }
     plan.arrange(&mut run);
     // Whatever Godot reads from JSON has a point when it is written again, and the lab goes by how an answer is written.

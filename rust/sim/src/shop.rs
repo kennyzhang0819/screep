@@ -1,5 +1,5 @@
 //! sim/rounds.gd: the build phase of a run. The order of the houses, and of every draw, is as it is there: both decide ties.
-use crate::data::{named, Data, Kind, Role, Who};
+use crate::data::{named, Data, Gain, Kind, Role, Who};
 use crate::godot::Rng;
 use serde_json::{json, Value};
 
@@ -8,7 +8,6 @@ use serde_json::{json, Value};
 pub struct Offer {
     pub house: usize, // in Data::pool
     pub price: i64,
-    pub grown: i64, // of a plant that was stolen
     pub echo: bool, // the last one bought, once more
 }
 
@@ -19,7 +18,7 @@ pub struct Built {
     pub level: i64,
     pub parts: i64,
     pub paid: i64,
-    pub grown: i64, // steps
+    pub grown: Gain,
 }
 
 pub struct Run<'a> {
@@ -107,7 +106,7 @@ impl<'a> Run<'a> {
 
     fn draw(&mut self, fits: impl Fn(i64) -> bool, price: i64) -> Offer {
         let pool: Vec<usize> = self.who.pack.houses.iter().filter(|h| fits(h.1)).map(|h| h.0).collect();
-        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price, grown: 0, echo: false }
+        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price, echo: false }
     }
 
     fn stock(&mut self) {
@@ -121,7 +120,7 @@ impl<'a> Run<'a> {
 
     fn repeat(&mut self) {
         if let (Some(price), Some(house), false) = (self.who.repeats, self.last, self.copied) {
-            *self.shop.last_mut().unwrap() = Some(Offer { house, price, grown: 0, echo: true });
+            *self.shop.last_mut().unwrap() = Some(Offer { house, price, echo: true });
         }
     }
 
@@ -222,7 +221,7 @@ impl<'a> Run<'a> {
 
     pub fn buy(&mut self, i: usize, plot: usize) -> bool {
         let Some(s) = self.slot(i).filter(|s| self.copper >= s.price) else { return false };
-        if plot >= self.plots || self.at(plot).is_some() && !self.merges(s.house, 1, plot) {
+        if plot >= self.plots || self.at(plot).is_some() && !self.merges(s.house, 1, plot) && !self.eats(plot, s.house) {
             return false;
         }
         self.copper -= s.price;
@@ -238,11 +237,17 @@ impl<'a> Run<'a> {
         }
         self.copied |= s.echo;
         self.repeat();
-        if self.at(plot).is_some() {
-            self.fuse(plot, 1, s.price, s.grown, 1);
-        } else {
-            self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price, grown: s.grown });
+        if self.eats(plot, s.house) {
+            let more = self.who.pack.feeds[&self.at(plot).unwrap().house];
+            self.gain(plot, more, more);
+            return true;
         }
+        if self.at(plot).is_some() {
+            self.fuse(plot, 1, s.price, Gain::default(), 1);
+        } else {
+            self.put(plot, Built { plot, house: s.house, level: 1, parts: 1, paid: s.price, grown: Gain::default() });
+        }
+        self.train(plot);
         true
     }
 
@@ -265,12 +270,12 @@ impl<'a> Run<'a> {
         self.at(plot).is_some_and(|h| h.house == house && h.level.max(level) < self.d.rules.LEVELS as i64)
     }
 
-    fn fuse(&mut self, plot: usize, copies: i64, paid: i64, grown: i64, had: i64) {
+    fn fuse(&mut self, plot: usize, copies: i64, paid: i64, grown: Gain, had: i64) {
         let i = self.place(plot).unwrap();
         let now = self.who.stage(self.copies(&self.houses[i]) + copies, self.d.rules.LEVELS as i64);
         let h = &mut self.houses[i];
         let most = had.max(h.level);
-        h.grown = h.grown.max(grown);
+        h.grown = Gain { hp: h.grown.hp.max(grown.hp), dmg: h.grown.dmg.max(grown.dmg) };
         (h.level, h.parts) = now;
         h.paid += paid;
         if h.level > most {
@@ -322,6 +327,52 @@ impl<'a> Run<'a> {
         }
     }
 
+    // --- what a house gains for good ---
+
+    /// R.beside: the plots next to one, that have a house.
+    pub fn beside(&self, plot: usize) -> Vec<usize> {
+        let (rows, all) = (self.d.rules.ROWS as i64, (self.d.rules.ROWS * self.d.rules.COLS) as i64);
+        let i = plot as i64;
+        [i - 1, i + 1, i - rows, i + rows].into_iter().filter(|&j| j >= 0 && j < all && (j / rows == i / rows || j % rows == i % rows)).map(|j| j as usize).filter(|&j| self.at(j).is_some()).collect()
+    }
+
+    fn most_gain(&self, house: usize) -> i64 {
+        self.d.grow.most(&self.d.pool[house].name, self.d.rules.FULL)
+    }
+
+    pub fn eats(&self, plot: usize, house: usize) -> bool {
+        self.at(plot).is_some_and(|h| h.house != house && self.who.pack.feeds.contains_key(&h.house) && h.grown.hp.min(h.grown.dmg) < self.most_gain(h.house))
+    }
+
+    /// What those beside a plot gain if a kind that trains is placed there, as the lab's player sees it: `held` is what a house is worth to him.
+    pub fn lesson(&self, house: usize, plot: usize, held: impl Fn(&Built) -> f64) -> f64 {
+        let gives = self.who.pack.trains[&house];
+        let mut sum = 0.0;
+        for p in self.beside(plot) {
+            let h = self.at(p).unwrap();
+            if (if gives.hp > 0 { h.grown.hp } else { 999 }).min(if gives.dmg > 0 { h.grown.dmg } else { 999 }) < self.most_gain(h.house) {
+                sum += held(h) * self.who.pack.learns.get(&h.house).copied().unwrap_or(1) as f64 * (gives.hp as f64 / (100.0 + h.grown.hp as f64) + gives.dmg as f64 / (100.0 + h.grown.dmg as f64)) / 2.0;
+            }
+        }
+        sum
+    }
+
+    fn gain(&mut self, plot: usize, hp: i64, dmg: i64) {
+        let i = self.place(plot).unwrap();
+        let most = self.d.grow.most(&self.d.pool[self.houses[i].house].name, self.d.rules.FULL);
+        let g = &mut self.houses[i].grown;
+        *g = Gain { hp: most.min(g.hp + hp), dmg: most.min(g.dmg + dmg) };
+    }
+
+    fn train(&mut self, plot: usize) {
+        let pack = &self.who.pack;
+        let Some(&gives) = pack.trains.get(&self.at(plot).unwrap().house) else { return };
+        for p in self.beside(plot) {
+            let times = pack.learns.get(&self.at(p).unwrap().house).copied().unwrap_or(1);
+            self.gain(p, gives.hp * times, gives.dmg * times);
+        }
+    }
+
     // --- a round ---
 
     pub fn yard(&self) -> Value {
@@ -330,9 +381,11 @@ impl<'a> Run<'a> {
         at.iter()
             .map(|h| {
                 let kind = &self.d.pool[h.house].name;
-                let mut out = json!({"plot": h.plot, "kind": kind, "makes": self.d.grow.makes(kind, h.grown), "level": h.level, "parts": h.parts});
-                if h.grown > 0 {
-                    out["grown"] = h.grown.into();
+                let mut out = json!({"plot": h.plot, "kind": kind, "makes": self.d.grow.makes(kind, h.grown.hp), "level": h.level, "parts": h.parts});
+                for (key, gained) in [("grown", h.grown.hp), ("honed", h.grown.dmg)] {
+                    if gained > 0 {
+                        out[key] = gained.into();
+                    }
                 }
                 out
             })
@@ -354,12 +407,12 @@ impl<'a> Run<'a> {
                 let house = self.d.house_index(h["kind"].as_str().unwrap_or("")).ok()?;
                 let num = |k: &str, other: i64| h[k].as_f64().map_or(other, |n| n as i64);
                 let tier = owner.tier(house).unwrap_or(self.d.tiers[house]);
-                Some((-(tier * 100000 + self.who.copies(num("level", 1), num("parts", 1)) * 100 - num("plot", 0)), house, num("grown", 0)))
+                Some((-(tier * 100000 + self.who.copies(num("level", 1), num("parts", 1)) * 100 - num("plot", 0)), house))
             };
-            let mut loot: Vec<(i64, usize, i64)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
+            let mut loot: Vec<(i64, usize)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
             loot.sort_by_key(|x| x.0);
-            for (_, house, grown) in loot.into_iter().take(self.who.steals as usize) {
-                self.gifts.push(Offer { house, price: 0, grown, echo: false });
+            for (_, house) in loot.into_iter().take(self.who.steals as usize) {
+                self.gifts.push(Offer { house, price: 0, echo: false });
             }
         }
         self.round += 1;
@@ -369,29 +422,28 @@ impl<'a> Run<'a> {
         Ok(())
     }
 
-    // --- plants that grow ---
-
+    /// Everybody who grows gains by the round he was kept, and whom a Root Smith tends twice as much.
     fn ripen(&mut self) {
         let care = self.tended();
-        let ripe = self.d.grow.ripe();
-        for i in 0..self.houses.len() {
-            if self.growing(&self.houses[i]) {
-                let h = &mut self.houses[i];
-                h.grown = ripe.min(h.grown + 1 + care.contains(&h.plot) as i64);
-            }
+        let mut at: Vec<(usize, i64)> = self.houses.iter().map(|h| (h.plot, self.grows(h))).filter(|g| g.1 > 0).collect();
+        at.sort();
+        for (plot, by) in at {
+            let by = by * (1 + care.contains(&plot) as i64);
+            self.gain(plot, by, by);
         }
     }
 
-    fn growing(&self, h: &Built) -> bool {
-        self.who.pack.growers.contains(&h.house) && h.grown < self.d.grow.ripe()
+    fn grows(&self, h: &Built) -> i64 {
+        self.who.pack.grows.get(&h.house).copied().unwrap_or(0)
     }
 
-    /// The plots whose plants grow a step more as this round ends.
+    /// The plots whose plants grow twice as this round ends.
     fn tended(&self) -> Vec<usize> {
-        let nurtures = |h: &&Built| self.d.kind(self.d.grow.makes(&self.d.pool[h.house].name, h.grown)).is_ok_and(|k| self.d.kinds[k].nurtures);
+        let nurtures = |h: &&Built| self.d.kind(self.d.grow.makes(&self.d.pool[h.house].name, h.grown.hp)).is_ok_and(|k| self.d.kinds[k].nurtures);
         let hands: i64 = self.houses.iter().filter(nurtures).map(|h| self.copies(h)).sum();
-        let mut at: Vec<&Built> = self.houses.iter().filter(|h| self.growing(h) && h.grown + 1 < self.d.grow.ripe()).collect();
-        at.sort_by_key(|h| (-h.level, -h.parts, -h.grown, h.plot));
+        let young = |h: &&Built| self.grows(h) > 0 && h.grown.hp + self.grows(h) < self.d.grow.most(&self.d.pool[h.house].name, self.d.rules.FULL);
+        let mut at: Vec<&Built> = self.houses.iter().filter(young).collect();
+        at.sort_by_key(|h| (-h.level, -h.parts, -h.grown.hp, h.plot));
         at.iter().take(hands as usize).map(|h| h.plot).collect()
     }
 }

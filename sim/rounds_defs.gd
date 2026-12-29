@@ -29,6 +29,8 @@ const LEVEL_MULT := 1.1 # times the health and damage of a unit of level 2
 const TOP_MULT := 1.2 # the same at level 3
 const GIFT := 1 # tiers above a unit that reaches a new level the free one is, but never above the shop's
 const EVEN := 5.0 # what health and shields are whole multiples of
+const FULL := 100 # percent of its health, and of its damage, a house can gain for good, unless its pack says otherwise (`most`)
+const RIPE := 50 # percent of health a plant has gained when a Grave Bloom can raise it
 const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
 const HOUSE_HP := 700.0
@@ -45,11 +47,11 @@ const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler doe
 const BESIDE := 3.0 # tiles between two who come up together
 
 static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
-static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it}, scent: {rate, most}, guns: how many of an army stand at once}
+static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it, grows: percent of health and damage it gains each round, feeds: the same for each unit from the shop that is dropped on it, trains: {hp, dmg} what those beside it gain when it is placed, learns: how many times that counts for it, most: percent it can gain}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
-static var GROW := {"step": 0.0, "most": 0.0} # what a round does for a plant that is kept (`grow` of its pack): more health and damage, at most so much. Whoever has one, stolen too, has this
-static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`)
-static var TURNS := {} # kind -> {into, at}: who sends out another kind once it has grown so many steps
+static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`), and whom they turn into
+static var TURNS := {} # kind -> {into, at}: who sends out another kind once it has gained so many percent of health
+static var MOST := {} # kind -> percent it can gain for good, for who has another limit than FULL
 static var SHARED := {} # kind -> tier of the shared shop, in the order it is drawn from
 
 
@@ -66,12 +68,13 @@ static func _static_init() -> void:
 		PACKS[id].pool = {}
 		for k: String in PACKS[id].houses:
 			PACKS[id].pool[k] = int(PACKS[id].houses[k].tier)
-			if PACKS[id].houses[k].get("grows", false):
+			if PACKS[id].houses[k].has("grows"):
 				GROWERS[k] = true
+			if PACKS[id].houses[k].has("most"):
+				MOST[k] = int(PACKS[id].houses[k].most)
 			if PACKS[id].houses[k].has("turns"):
 				TURNS[k] = PACKS[id].houses[k].turns
-		if PACKS[id].has("grow"):
-			GROW = PACKS[id].grow
+				GROWERS[TURNS[k].into] = true
 	COMMANDERS = commanders("res://data/rounds/commanders.json")
 
 
@@ -159,22 +162,35 @@ static func entry(who: Dictionary, kind: String) -> Dictionary:
 	return PACKS[who.pack].houses.get(kind, {}) if who.has("pack") else {}
 
 
-## Whether a kind grows from round to round with this commander.
-static func grows(who: Dictionary, kind: String) -> bool:
-	return entry(who, kind).get("grows", false)
+## Percent of health and damage a kind gains from round to round with this commander.
+static func grows(who: Dictionary, kind: String) -> int:
+	return int(entry(who, kind).get("grows", 0))
 
 
-## How many steps a plant can grow.
-static func ripe() -> int:
-	return roundi(GROW.most / GROW.step) if GROW.step > 0.0 else 0
+## The most a house of this kind can gain for good, in percent.
+static func most_gain(kind: String) -> int:
+	return MOST.get(kind, FULL)
 
 
-## How much more health and damage one has who has grown so far.
-static func lush(grown: int) -> float:
-	return GROW.step * grown if grown > 0 else 0.0
+## So many percent as a share.
+static func lush(gain: int) -> float:
+	return gain / 100.0
 
 
-## Whom a house of `kind` sends that has grown so far.
+## The kind that is bought for units of `kind`: a Bigbloom is a Twinbud's.
+static func house_of(kind: String) -> String:
+	for k: String in TURNS:
+		if TURNS[k].into == kind:
+			return k
+	return kind
+
+
+## The plots next to plot `i`, in its column and in its row.
+static func beside(i: int) -> Array:
+	return [i - 1, i + 1, i - ROWS, i + ROWS].filter(func(j: int) -> bool: return j >= 0 and j < COLS * ROWS and (j / ROWS == i / ROWS or j % ROWS == i % ROWS))
+
+
+## Whom a house of `kind` sends that has gained so much health.
 static func makes(kind: String, grown: int) -> String:
 	return TURNS[kind].into if TURNS.has(kind) and grown >= int(TURNS[kind].at) else kind
 
