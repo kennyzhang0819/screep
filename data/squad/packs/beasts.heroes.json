@@ -93,6 +93,7 @@
       "desc": "Cannot be stunned, rooted, moved or taken over. Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
       "emoji": "🐲",
       "color": "9f1d2c",
+      "hatch": true,
       "hp": 25,
       "dmg": 1.923,
       "rate": 0.7,

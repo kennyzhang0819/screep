@@ -95,8 +95,8 @@ pub struct Side {
     pub called: i64, // the tick of that
     new: Option<usize>, // it, in the tick it came up
     pub due: Vec<(i64, i64, i64)>, // a plot, the points of its house, how many units they are shared among
-    fell: V2, // the places where ours fell, added up
-    falls: i64,
+    pub fell: V2, // the places where ours fell, added up
+    pub falls: i64,
     pub embers: Option<Vec<(i64, f64, i64)>>, // whom Ember Poppies have marked: his id, how much farther he is reached, and the tick
     pub root: Option<usize>, // the first Heartwood
     pub feeders: Vec<V2>, // where they all stand

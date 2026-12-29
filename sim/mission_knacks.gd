@@ -65,6 +65,7 @@ static func _relight(sim: RefCounted, h: Dictionary) -> void:
 	u.face = h.face
 	if h.has("plot"):
 		u.plot = h.plot
+		u.behind = 0.0
 	if h.has("wave"):
 		sim.join(u)
 		sim.events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos})

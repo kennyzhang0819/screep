@@ -391,10 +391,10 @@ impl RustClash {
 
     /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
     /// of its army are gone, sleepers woken, how many it began with, the points of the dead and of all, the id of its Mega Beast and the tick
-    /// it was called].
+    /// it was called, the places where units fell added up and how many, among how many units the points of each house are shared].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.began, s.points, s.all_points, s.beast.map_or(-1, |i| s.all[i].id), s.called])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.began, s.points, s.all_points, s.beast.map_or(-1, |i| s.all[i].id), s.called, vec(s.fell), s.falls, &s.due.iter().map(|due| due.2).collect::<PackedInt64Array>()])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).

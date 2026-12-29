@@ -143,6 +143,12 @@ func _bodies(i: int) -> bool:
 	s.all_points = stands[9]
 	s.beast = stands[10]
 	s.called = stands[11]
+	s._fell = stands[12]
+	s._falls = stands[13]
+	var at := 0
+	for plot: int in s.owed:
+		s.owed[plot][1] = stands[14][at]
+		at += 1
 	s.events.append_array(core.events(i))
 	return moved
 
