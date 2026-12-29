@@ -104,7 +104,7 @@ fetch('../version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) =
 <script>
 const config = $CONFIG;
 // What is behind the ? is for the game: ?perf=12 measures a fight, ?fight=scripts has the scripts play it.
-config.args = ['--audio-driver', 'Dummy', '--', ...[...asked].map(([k, v]) => k + '=' + v).filter((a) => /^[a-z]+=[\w.,-]*$/.test(a))];
+config.args = ['--audio-driver', 'Dummy', '--', ...[...asked].map(([k, v]) => k + '=' + v).filter((a) => /^[a-z_]+=[\w.,-]*$/.test(a))];
 const missing = Engine.getMissingFeatures({ threads: false });
 if (!window.DecompressionStream) missing.push('DecompressionStream');
 if (missing.length) {

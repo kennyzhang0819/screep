@@ -79,13 +79,24 @@ func open(id: String, size: Vector2i, pad: int) -> void:
 	_fog.set_shader_parameter("wind", Arena.WIND[id])
 	_fog.set_shader_parameter("fog", _colours(Arena.FOG[id]))
 	var fog := _layer(_fog)
-	fog.draw.connect(func() -> void: fog.draw_rect(covered(), Color.WHITE))
+	fog.draw.connect(func() -> void:
+		for r: Rect2 in _round_the_middle():
+			fog.draw_rect(r, Color.WHITE))
 	_live(living())
 
 
 ## What the fog's layer covers: whatever the window, it ends beyond it.
 func covered() -> Rect2:
 	return floor_box.grow(REACH)
+
+
+## The same without the middle, where there is never any fog and half of the window lies: four strips. Out from a corner of the floor
+## the fog begins at a slant, so what is left open is that much smaller.
+func _round_the_middle() -> Array[Rect2]:
+	var all := covered()
+	var open := floor_box.grow(floorf(LOW.x * 0.7))
+	return [Rect2(all.position, Vector2(all.size.x, open.position.y - all.position.y)), Rect2(all.position.x, open.end.y, all.size.x, all.end.y - open.end.y),
+		Rect2(all.position.x, open.position.y, open.position.x - all.position.x, open.size.y), Rect2(open.end.x, open.position.y, all.end.x - open.end.x, open.size.y)]
 
 
 ## Whether anything moves.

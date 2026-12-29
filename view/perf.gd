@@ -1,6 +1,6 @@
 extends "res://view/rounds_view.gd"
 ## Measures the game where it runs, a phone too: the fight of the two biggest shipped towns of a round, for ten seconds, or the shop. It says
-## what a frame took, in milliseconds, on the screen and in the log. `-- perf=12`, or `?perf=12` in a browser; `perf=shop`; with
+## what a frame took, in milliseconds, on the screen and in the log. `-- perf=12`, or `?perf=12` in a browser; `perf=shop`; `round=4` for another arena; with
 ## `army=N` the two towns whose armies come nearest to N, with `at=5` from the fifth second of the fight on.
 
 const LONG := 10.0 # seconds
@@ -25,6 +25,9 @@ static func asked() -> Dictionary:
 func _ready() -> void:
 	var opts := asked()
 	run_seed = 7
+	for k: String in opts:
+		if Settings.ALL.has(k): # living_maps=0
+			Settings._values[k] = type_convert(opts[k], typeof(Settings.ALL[k].default))
 	var shop: bool = opts.perf == "shop"
 	var two := [] if shop else _towns(int(opts.perf), int(opts.get("army", "999")))
 	if not shop:
@@ -41,6 +44,7 @@ func _ready() -> void:
 			run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "paid": 3, "grown": 0}
 		foe = two[1]
 		phase = "fight"
+	run.round = int(opts.get("round", run.round if shop else opts.perf)) # and with it the arena
 	restart(7)
 	for i in int(float(opts.get("at", "0")) * D.TICK_HZ):
 		opening = OPENED
