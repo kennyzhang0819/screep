@@ -2,7 +2,6 @@
   "units": {
     "brood_hive": {
       "name": "Brood Hive",
-      "desc": "Immobile. Cannot attack. Lays an egg every {passive.lays.every} s: after {hive_egg:passive.egg.time} s it hatches into {hive_egg:passive.egg.of.wolf} Dire Wolves, {hive_egg:passive.egg.of.puffer} Puffers, {hive_egg:passive.egg.of.quillback} Quillbacks or {hive_egg:passive.egg.of.bear} Brute Bear. They last {passive.lays.life} s. Dies after {passive.lays.n} eggs.",
       "emoji": "🛖",
       "color": "c2703a",
       "shop": 260,
@@ -26,7 +25,6 @@
     },
     "hive_egg": {
       "name": "Hive Egg",
-      "desc": "Immobile. Hatches after {passive.egg.time} s.",
       "emoji": "🥚",
       "color": "e07030",
       "hatch": true,

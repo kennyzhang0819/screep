@@ -5,6 +5,7 @@ extends RefCounted
 const Ui := preload("res://view/ui.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Words := preload("res://view/words.gd")
+const Texts := preload("res://view/texts.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Horde := preload("res://sim/horde.gd")
 const Squad := preload("res://sim/squad.gd")
@@ -24,7 +25,6 @@ const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "
 const GAP := 16.0 # between two columns of numbers
 const SHORT := {"rate": "Rate", "speed": "Speed"} # beside the squares
 const TOLD := ["Damage", "Rate", "Health", "Armor"] # what the numbers in brackets say, and who gives it is by them: no status of its own
-const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
 const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
 const WALL_SAYS := "Blocks enemies."
 
@@ -411,21 +411,20 @@ func squares_of(u: Dictionary) -> Array:
 	_add_givers(holds, u, ["hp", "armor", "speed"])
 	out.append({"icon": "icon_shield", "name": "Defense", "tip": "\n".join(holds)})
 	out.append_array(v.more_squares(u))
-	var words := Words.brief(u.kind)
+	var tips: Dictionary = Texts.of(sim.get("who") if sim.get("who") is Dictionary else {}, u.kind).get("tips", {})
 	if full.has("abilities"):
-		if range(10).any(func(n: int) -> bool: return str(n) in words):
+		if tips.has("Trait"):
 			var marks: Array = full.get("passive", {}).keys().filter(func(t: String) -> bool: return TRAIT_ICONS.has(t))
-			out.append({"icon": TRAIT_ICONS[marks[0]] if not marks.is_empty() else "icon_nova", "name": "Trait", "tip": words})
+			out.append({"icon": TRAIT_ICONS[marks[0]] if not marks.is_empty() else "icon_nova", "name": "Trait", "tip": Words.tip(tips.Trait, u.kind)})
 		for a: Dictionary in D.spells(full):
 			out.append({"icon": Words.ability_icon(a), "name": Words.ability_name(a.name, u.kind), "tip": Words.ability(a, u.kind) + ("\nRegenerates %s energy/s" % Words.num(_gain(u)) if a.has("energy") else "")})
 		return out
-	var able: bool = full.has("ability") or full.has("mode") or full.get("passive", {}).keys().any(func(t: String) -> bool: return not t in PLAIN)
-	if able and range(10).any(func(n: int) -> bool: return str(n) in words):
+	if tips.has("Ability"):
 		var icon: String = "icon_" + full.get("ability", full.get("mode", {})).get("name", "")
 		if Sprites.pixel(icon) == null:
 			var marks: Array = TRAIT_ICONS.keys().filter(func(t: String) -> bool: return full.get("passive", {}).has(t))
 			icon = TRAIT_ICONS[marks[0]] if not marks.is_empty() else "icon_nova"
-		out.append({"icon": icon, "name": "Ability", "tip": words + ("\nCosts %d energy, regenerates %s/s" % [roundi(_cost(u)), Words.num(_gain(u))] if _cost(u) > 0.0 else "")})
+		out.append({"icon": icon, "name": "Ability", "tip": Words.tip(tips.Ability, u.kind) + ("\nCosts %d energy, regenerates %s/s" % [roundi(_cost(u)), Words.num(_gain(u))] if _cost(u) > 0.0 else "")})
 	return out
 
 

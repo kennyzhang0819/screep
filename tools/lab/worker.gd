@@ -113,7 +113,7 @@ static func info() -> Dictionary:
 			continue
 		var rule := {}
 		for k: String in c:
-			if not plain.has(k) and not k in ["hero", "says"]:
+			if not plain.has(k) and k != "hero":
 				rule[k] = c[k]
 		var hero: Dictionary = c.hero.merged({"stats": D.stats(c.hero.kind)}) if c.has("hero") else {}
 		who[id] = {"name": c.name, "trait": c.get("trait", ""), "hero": hero, "plots": R.plots(c), "merge": R.merge(c), "rule": rule}

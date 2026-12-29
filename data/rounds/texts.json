@@ -1,0 +1,660 @@
+{
+	"shared": {
+		"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%.",
+		"Eats": "Drop a unit from the shop on it: it eats that unit and gains +{feeds}% health and damage for good. Max +{most}%.",
+		"Trains": "When placed, units next to it gain {gives} for good. A unit gains +{full}% at most.",
+		"Learns": "Gains {learns} times as much when trained. Max +{most}%.",
+		"Blood Scent": "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
+	},
+	"units": {
+		"guard": {
+			"says": "Sturdy melee fighter that holds the front line. Gains twice as much when trained. Can gain more than others.",
+			"without": {
+				"says": "Sturdy melee fighter that holds the front line."
+			}
+		},
+		"archer": {
+			"says": "Cheap ranged attacker. Gives up some health to attack faster in a fight.",
+			"tips": {
+				"Ability": "Ranged. Near {game:auto.crowd} or more enemies, spends {ability.cost} health to gain +{ability.rate%} attack speed and +{ability.speed%} move speed for {ability.time} s."
+			}
+		},
+		"medic": {
+			"says": "Heals nearby allies. Cannot attack. When placed, units beside it gain health for good.",
+			"tips": {
+				"Ability": "Healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}."
+			},
+			"without": {
+				"says": "Heals nearby allies. Cannot attack."
+			}
+		},
+		"buggy": {
+			"says": "Fast raider that burns enemies in a line. Extra damage vs light."
+		},
+		"conscript": {
+			"says": "Cheap ranged attacker that comes in large numbers."
+		},
+		"flamer": {
+			"says": "Burns enemies up close and leaves fire behind on death. Extra damage vs light.",
+			"tips": {
+				"Ability": "Burns a {range}-tile cone. Leaves fire on death: {passive.death.dps} damage/s for {passive.death.time} s."
+			}
+		},
+		"sapper": {
+			"says": "Long-range attacker that slows enemies. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Ranged. Deals extra damage to armored units. Attacks slow by {passive.chill.slow%} for {passive.chill.time} s."
+			}
+		},
+		"rover": {
+			"says": "Fires while moving. Deals more and more damage to the same target.",
+			"tips": {
+				"Ability": "Fires while moving. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}."
+			}
+		},
+		"howitzer": {
+			"says": "Anchors itself to shell groups from very far away. Cannot hit enemies up close. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Artillery. Anchored: {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range."
+			}
+		},
+		"walker": {
+			"says": "Long-range attacker that hits two enemies at once."
+		},
+		"cruiser": {
+			"says": "Huge, slow flyer that fires while moving. Its cannon destroys a single strong enemy.",
+			"tips": {
+				"Ability": "Slow flyer. Fires while moving, {rate} attacks/s. Charges for {ability.charge} s, then deals {ability.dmg} damage to one enemy."
+			}
+		},
+		"wolf": {
+			"says": "Fast melee attacker that comes in packs. Attacks faster as your units die.",
+			"tips": {
+				"Ability": "Fast melee. {rate} attacks/s. +{passive.gang.rate%} attack speed for each ally attacking the same enemy, max +{passive.gang.most%}."
+			},
+			"without": {
+				"says": "Fast melee attacker that comes in packs."
+			}
+		},
+		"quillback": {
+			"says": "Fragile ranged attacker with high damage. Attacks faster as your units die.",
+			"without": {
+				"says": "Fragile ranged attacker with high damage."
+			}
+		},
+		"puffer": {
+			"says": "Runs at enemies and explodes. Extra damage vs light.",
+			"tips": {
+				"Ability": "Runs at enemies and explodes: {passive.death.dmg} damage within {passive.death.radius} tiles, +{passive.death.bonus.light} vs light."
+			}
+		},
+		"snapper": {
+			"says": "Tough at short range. Heals underground. Eats units you drop on it: grows for good. Can gain more than others.",
+			"tips": {
+				"Ability": "Armored ranged. Regenerates {passive.regen} health/s. Below {game:rest.low%} health it digs underground: cannot move or attack, but regenerates {mode:passive.regen} health/s. Comes back up at {game:rest.high%}."
+			},
+			"without": {
+				"says": "Very tough at short range. Digs underground to heal when badly hurt."
+			}
+		},
+		"toad": {
+			"says": "Lobs acid at groups from far away. Explodes on death.",
+			"tips": {
+				"Ability": "Ranged splash, {splash} tiles. Explodes on death: {passive.death.dmg} damage within {passive.death.radius} tiles."
+			}
+		},
+		"bat": {
+			"says": "Fast flyer whose attacks bounce between enemies. Eats units you drop on it: grows for good.",
+			"without": {
+				"says": "Fast flyer whose attacks bounce between enemies."
+			}
+		},
+		"nurse": {
+			"says": "Flying healer. All your eggs are laid and hatch faster while it lives.",
+			"tips": {
+				"Ability": "Flying healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}. While it lives, all your eggs are laid and hatch {passive.warms.more%} faster."
+			}
+		},
+		"rhino": {
+			"says": "Charges at enemies and stuns them briefly. Hits several at once. Attacks faster as your units die.",
+			"tips": {
+				"Ability": "Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s. Splash {cleave} tiles."
+			},
+			"without": {
+				"says": "Charges at enemies and stuns them briefly. Hits several at once."
+			}
+		},
+		"bear": {
+			"says": "Tough melee fighter that regenerates health. Extra damage vs armored."
+		},
+		"mammoth": {
+			"says": "Huge front line fighter. Stomps to stun groups of enemies. All other melee units take less damage while it lives.",
+			"tips": {
+				"Ability": "Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Regenerates {passive.regen} health/s. All other melee units: -{passive.aura.cut%} damage taken until it dies."
+			}
+		},
+		"thornblade": {
+			"says": "Sturdy melee fighter. Charges at enemies and stuns them briefly. Grows for good each round you keep it.",
+			"tips": {
+				"Ability": "Melee. Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s."
+			},
+			"without": {
+				"says": "Sturdy melee fighter. Charges at enemies and stuns them briefly."
+			}
+		},
+		"bramble": {
+			"says": "Ranged attacker that leaps away when badly hurt. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Ranged. Below {game:hop%} health: leaps {ability.range} tiles back."
+			}
+		},
+		"bulb": {
+			"says": "Support. Gives nearby allies armor. Grows walls. Makes mirages of an ally.",
+			"tips": {
+				"Trait": "Allies within {passive.aura.radius} tiles: +{passive.aura.armor} armor.",
+				"mirage": "Makes {n} mirages of an ally for {time} s: {hp%} health, no damage, {more}x damage taken. {reach} range.",
+				"rampart": "Raises a {len}-tile wall with {hp} health for {time} s."
+			}
+		},
+		"sporecaller": {
+			"says": "Fragile caster. Rains poison on groups. Turns the energy of enemy casters against them.",
+			"tips": {
+				"backfire": "Removes all energy of an enemy: {dmg} damage per energy. {reach} range.",
+				"storm": "{dmg} damage over {time} s within {radius} tiles. {reach} range."
+			}
+		},
+		"glaive_fern": {
+			"says": "Fragile ranged attacker. Extra damage vs light."
+		},
+		"ironbark": {
+			"says": "Long-range attacker. Raises a barrier when hit. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Ranged. Deals extra damage to armored units. When hit, a barrier absorbs {passive.barrier.soak} damage for {passive.barrier.time} s, every {passive.barrier.every} s."
+			}
+		},
+		"sun_reed": {
+			"says": "Long-range beam that sweeps across groups. Walks over obstacles. Extra damage vs light.",
+			"tips": {
+				"Ability": "Walks over obstacles. Beam sweeps across enemies, {sweep.half} tiles to each side of the target."
+			}
+		},
+		"dew_lens": {
+			"says": "Flyer with a beam that grows stronger on the same target. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Flyer. Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. Near armored enemies: +{ability.more%} damage vs armored for {ability.time} s, every {ability.cd} s."
+			}
+		},
+		"storm_lotus": {
+			"says": "Slow flying artillery with extreme range. Extra damage vs armored."
+		},
+		"raider": {
+			"says": "Throws bombs that knock enemies back. Leaps away when badly hurt.",
+			"tips": {
+				"Ability": "Below {game:hop%} health: leaps {ability.range} tiles back. Throws a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat."
+			}
+		},
+		"watchpod": {
+			"says": "Buying it raises your shop tier faster. Detects enemies near it, which take more damage. Cannot attack.",
+			"tips": {
+				"Ability": "Flyer. Stealth: takes {game:stealth%} less damage from attacks when undetected. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken."
+			}
+		},
+		"snapmine": {
+			"says": "Digs underground and blasts enemies that come close. Has stealth until it fires.",
+			"tips": {
+				"Ability": "Digs underground to attack: cannot move, {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Stealth until it fires: takes {game:stealth%} less damage from attacks when undetected."
+			}
+		},
+		"marksman": {
+			"says": "Sniper with stealth. Extra damage vs light. Calls strikes on groups. Snipes strong enemies. Removes shields and energy.",
+			"tips": {
+				"blackout": "Enemies within {radius} tiles: -{soak} shield, -{drain} energy. {reach} range.",
+				"deadeye": "{dmg} damage to one enemy after {charge} s. Lost if the caster is stunned or loses {nerve%} health. {reach} range.",
+				"nuke": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range."
+			}
+		},
+		"ambulance": {
+			"says": "Flying healer for one ally at a time. Sets up repair posts that heal everybody near them. Cannot attack.",
+			"tips": {
+				"Ability": "Flying healer. {dmg!} health/s to one ally. Every {ability.cd} s, sets up a repair post near enemies for {ability.life} s: {turret:heal!} health/s to all allies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
+			}
+		},
+		"hacker": {
+			"says": "Flying caster. Cannot attack. Drops auto-guns. Shuts down an armored enemy. Removes armor.",
+			"tips": {
+				"build": "Places an auto-gun for {life} s. Max {max}.\n{turret:dmg!} damage, {turret:rate} attacks/s, {turret:range} range.",
+				"corrode": "Enemies within {radius} tiles: -{armor} armor for {time} s. {reach} range.",
+				"jam": "Shuts down an armored enemy for {time} s: cannot move, attack or cast. {reach} range."
+			}
+		},
+		"chopper": {
+			"says": "Flyer that fires rockets. Gains stealth for a while near enemies.",
+			"tips": {
+				"Ability": "Fires {passive.salvo} rockets. Gains stealth near enemies until its energy runs out: takes {game:stealth%} less damage from attacks when undetected."
+			}
+		},
+		"skyhawk": {
+			"says": "Long-range flyer. Lands to fight enemies on the ground. Extra damage vs armored.",
+			"tips": {
+				"Ability": "In the air: {passive.salvo} missiles every {rate/} s, {range} range. Lands near ground enemies: {mode:dmg!} damage, {mode:rate} attacks/s, +{mode:bonus.light!} vs light."
+			}
+		},
+		"croc": {
+			"says": "Digs underground to attack all enemies in a line. Has stealth.",
+			"tips": {
+				"Ability": "Digs underground to attack: cannot move, {mode:dmg!} damage to all enemies in a {mode:range}-tile line. Stealth: takes {game:stealth%} less damage from attacks when undetected."
+			}
+		},
+		"sporecap": {
+			"says": "Caster. Cannot attack. Roots groups. Takes control of a strong enemy. Spawns shooters.",
+			"tips": {
+				"fungus": "Roots enemies within {radius} tiles for {time} s. {dmg} damage.",
+				"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies.",
+				"sprout": "Spawns {n} shooters next to an enemy for {life} s: {sows:dmg!} damage, {sows:rate} attacks/s, {sows:range} range. {reach} range."
+			}
+		},
+		"blightwing": {
+			"says": "Flyer that hunts armored units. Its targets take more damage. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Flyer. Targets armored units first. Its targets take +{passive.corrupt.more%} damage for {passive.corrupt.time} s."
+			}
+		},
+		"gazer": {
+			"says": "Buying it raises your shop tier faster. Detects enemies near it, which take more damage. Cannot attack.",
+			"tips": {
+				"Ability": "Flying support. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken. Sends out a spy for {ability.life} s that does the same within {changeling:passive.sight.radius} tiles."
+			}
+		},
+		"nightthorn": {
+			"says": "Assassin with stealth and slow, deadly hits. Leaps away when badly hurt.",
+			"tips": {
+				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. 1 attack every {rate/} s. Below {game:hop%} health: leaps {ability.range} tiles back."
+			}
+		},
+		"burstpod": {
+			"says": "Launches a ball of light that explodes on groups of enemies.",
+			"tips": {
+				"Ability": "Launches a ball of light: {ability.dmg} damage within {ability.radius} tiles. {ability.reach} range."
+			}
+		},
+		"kite_bloom": {
+			"says": "Fast flyer. Lifts an enemy into the air, out of the fight. Extra damage vs light.",
+			"tips": {
+				"Ability": "Fast flyer. Fires while moving. Lifts an enemy for up to {ability.time} s: it cannot move or attack."
+			}
+		},
+		"snapvine": {
+			"says": "Fast flyer. Extra damage vs light. Freezes groups with traps. Exposes enemies.",
+			"tips": {
+				"reveal": "Detects enemies within {radius} tiles for {time} s: +{more%} damage taken. {reach} range.",
+				"stasis": "Trap: freezes enemies within {radius} tiles for {time} s. Arms in {arm} s. Max {max}."
+			}
+		},
+		"seed_gate": {
+			"says": "Flying support that keeps spawning Thornblades. Cannot attack.",
+			"tips": {
+				"Ability": "Flying support. Spawns {passive.spawn.n} Thornblade every {passive.spawn.every} s."
+			}
+		},
+		"thunderer": {
+			"says": "Huge and tough. Hits two enemies at once and stuns groups with rockets.",
+			"tips": {
+				"Ability": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Fires rockets at groups of enemies: {ability.dmg} damage and {ability.stun} s stun."
+			}
+		},
+		"bomber": {
+			"says": "Flyer with splash damage. Anchors itself to guard an area against ground units.",
+			"tips": {
+				"Ability": "Flyer. Splash {splash} tiles. Anchored: {mode:dmg!} damage to one enemy within a {mode:circle.radius}-tile zone every {mode:rate/} s."
+			}
+		},
+		"nest": {
+			"says": "Keeps spawning hatchlings. All other light units attack faster while it lives. Cannot attack.",
+			"tips": {
+				"Ability": "Cannot attack. Spawns {passive.spawn.n} hatchlings every {passive.spawn.every} s. Beasts within {passive.den.radius} tiles: +{passive.den.speed%} move speed, +{passive.den.heal%} health/s. All other light units: +{passive.aura.rate%} attack speed until it dies."
+			}
+		},
+		"moth": {
+			"says": "Slow flyer with very long range. Each shot spawns a mothling.",
+			"tips": {
+				"Ability": "Slow flyer. {range} range. Each shot spawns a mothling. Max {passive.sow.max}."
+			}
+		},
+		"mosquito": {
+			"says": "Flying caster. Drains allies for energy. Cannot attack. Pulls enemies out of their line. Blinds ground units. Poisons flyers.",
+			"tips": {
+				"Trait": "Flying caster. Cannot attack. Below {passive.consume.below} energy: drains {passive.consume.hp} health from an ally within {passive.consume.reach} tiles for {passive.consume.energy} energy.",
+				"abduct": "Pulls an enemy from {reach} tiles.",
+				"cling": "Sticks to a flyer: {dmg} damage over {time} s to flyers within {radius} tiles. Does not stack. {reach} range.",
+				"haze": "Ground units within {radius} tiles: {range} range for {time} s. {reach} range."
+			}
+		},
+		"elder_bloom": {
+			"says": "Hits groups up close and stuns enemies around it. All plants that grow deal more damage while it lives.",
+			"tips": {
+				"Ability": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. All plants that grow: +{passive.aura.dmg%} damage until it dies."
+			},
+			"without": {
+				"says": "Hits groups up close and stuns enemies around it. All other plants deal more damage while it lives.",
+				"tips": {
+					"Ability": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. All other plants: +{passive.aura.dmg%} damage until it dies."
+				}
+			}
+		},
+		"pollen_mother": {
+			"says": "Slow flyer that sends out drones to fight.",
+			"tips": {
+				"Ability": "Slow flyer. {passive.drones.n} drones: {passive.drones.dmg!} damage every {passive.drones.rate/} s each. A lost drone is replaced in {passive.drones.rebuild} s."
+			}
+		},
+		"canopy_ark": {
+			"says": "Hits several enemies at once and slows them. Nearby allies have stealth. All other flyers attack faster while it lives.",
+			"tips": {
+				"Ability": "Attacks {multi} enemies at once. Allies within {passive.canopy.radius} tiles have stealth: take {game:stealth%} less damage from attacks when undetected. All other flyers: +{passive.aura.rate%} attack speed until it dies. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s."
+			}
+		},
+		"dart_wasp": {
+			"says": "Suicide flyer. Dives at flyers and armored units. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Suicide flyer. Squad of {brood}. Dives {passive.dive.range} tiles at flyers and armored units, at others only when none are left: {dmg!} damage."
+			}
+		},
+		"longneck": {
+			"says": "Very fragile. Attacks from very far away. Attacks faster as your units die.",
+			"without": {
+				"says": "Very fragile. Attacks from very far away."
+			}
+		},
+		"hound": {
+			"says": "Fast melee attacker. Light units near it attack faster.",
+			"tips": {
+				"Ability": "Light allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed."
+			}
+		},
+		"whip_worm": {
+			"says": "Latches onto the ground and lashes all enemies in front of it.",
+			"tips": {
+				"Ability": "Attacks only while latched: {mode:dmg!} damage to all within {mode:range} tiles, {mode:lash.arc}-degree arc."
+			}
+		},
+		"plague_grub": {
+			"says": "Support. Covers allies with a cloud: they take less damage. Cannot attack.",
+			"tips": {
+				"Ability": "Cannot attack. Cloud: allies within {ability.radius} tiles take -{ability.cut%} damage for {ability.time} s."
+			}
+		},
+		"pack_alpha": {
+			"says": "Leaps at enemies and stuns them briefly. Allies near it deal more damage. Attacks faster as your units die.",
+			"tips": {
+				"Ability": "Leaps {passive.charge.range} tiles: {passive.charge.stun} s stun within {passive.charge.radius} tiles. Allies within {passive.aura.radius} tiles: +{passive.aura.dmg%} damage."
+			},
+			"without": {
+				"says": "Leaps at enemies and stuns them briefly. Allies near it deal more damage."
+			}
+		},
+		"eagle": {
+			"says": "Slow flyer. Hits groups from very far away and stuns them briefly."
+		},
+		"gobbler": {
+			"says": "Fast melee fighter. Scares away enemies around it. Eats units you drop on it: grows for good.",
+			"tips": {
+				"Ability": "Fears enemies within {ability.radius} tiles for {ability.time} s."
+			},
+			"without": {
+				"says": "Fast melee fighter. Scares away enemies around it."
+			}
+		},
+		"dragon": {
+			"says": "Huge flyer that burns all enemies in front of it. Calls meteors on groups.",
+			"tips": {
+				"Ability": "Flyer. Burns a {range}-tile cone. Meteor: {ability.dmg} damage within {ability.radius} tiles."
+			}
+		},
+		"titan": {
+			"says": "Sleeps until half your units are gone, then attacks from behind. Stuns groups. Attacks faster as your units die.",
+			"tips": {
+				"Ability": "Sleeps underground until {passive.wakes.at%} of your units are gone, then comes up behind the enemy. Each further one: {passive.wakes.later%} later. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+			},
+			"without": {
+				"says": "Sleeps until half your units are gone, then attacks from behind. Stuns groups."
+			}
+		},
+		"brood_egg": {
+			"says": "Hatches into random beasts of any tier you have reached, in the middle of the fight.",
+			"tips": {
+				"Ability": "Immobile. After {passive.egg.time} s of battle it hatches into as many random beasts as you would buy at once, of any tier you have reached."
+			}
+		},
+		"flesh_tailor": {
+			"says": "Ranged support. Sews your dead onto your toughest unit: more health and damage.",
+			"tips": {
+				"Ability": "Collects 1 scrap for each ally that dies within {passive.scraps.radius} tiles, {passive.scraps.heavy} for armored ones. Sews them onto the toughest ally: +{ability.hp} health and +{ability.dmg%} damage per scrap. Max {ability.max}."
+			}
+		},
+		"devourer": {
+			"says": "Eats light enemies whole, and armored ones that are hurt. Eats units you drop on it: grows for good.",
+			"tips": {
+				"Ability": "Devours an enemy within {ability.reach} tiles whole and heals itself for {ability.heal}. Armored: only below {ability.giant%} health."
+			},
+			"without": {
+				"says": "Eats light enemies whole, and armored ones that are badly hurt. Heals itself with each."
+			}
+		},
+		"spotter": {
+			"says": "Buying it raises your shop tier faster. Detects enemies near it, which take more damage. Cannot attack.",
+			"tips": {
+				"Ability": "Cannot attack. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken."
+			}
+		},
+		"welder": {
+			"says": "Weak ranged attacker. Builds flame guns next to enemies.",
+			"tips": {
+				"Ability": "Weak ranged. Builds a flame gun next to an enemy for {ability.life} s: {turret:dps!} damage/s in a {turret:range}-tile cone. Cannot hit flyers. Your army has at most {game:guns} guns: past that the oldest one goes."
+			}
+		},
+		"mechanic": {
+			"says": "Weak ranged attacker. Builds lightning guns that hit strong enemies.",
+			"tips": {
+				"Ability": "Weak ranged. Builds a lightning gun near an enemy for {ability.life} s: {turret:dmg!} damage every {turret:rate/} s to the enemy with the most health within {turret:range} tiles. Your army has at most {game:guns} guns: past that the oldest one goes."
+			}
+		},
+		"chemist": {
+			"says": "Weak ranged attacker. Throws oil that slows groups and burns once your fire touches it.",
+			"tips": {
+				"Ability": "Weak ranged. Throws oil at groups: slows by {ability.slow%} within {ability.radius} tiles for {ability.time} s. Units and guns of yours that burn ignite it: {ability.dps} damage/s for {ability.burn} s. Not flyers."
+			}
+		},
+		"bombardier": {
+			"says": "Weak ranged attacker. Builds mortars that hit groups from far away.",
+			"tips": {
+				"Ability": "Weak ranged. Builds a mortar near an enemy for {ability.life} s: {turret:dmg!} damage within {turret:splash} tiles every {turret:rate/} s. {turret:min}-{turret:range} range. Cannot hit flyers. Your army has at most {game:guns} guns: past that the oldest one goes."
+			}
+		},
+		"herald": {
+			"says": "Nearby allies attack faster. Your structures last longer. When placed, units beside it gain damage for good.",
+			"tips": {
+				"Ability": "Weak ranged. Allies within {passive.aura.radius} tiles: +{passive.aura.rate%} attack speed. All your structures take -{passive.upkeep.cut%} damage and last {passive.upkeep.more%} longer."
+			},
+			"without": {
+				"says": "Weak ranged attacker. Nearby allies attack faster. All your structures take less damage and last longer while it lives."
+			}
+		},
+		"tinkerer": {
+			"says": "Nearby allies regain energy and abilities faster. When placed, units beside it gain health and damage for good.",
+			"tips": {
+				"Ability": "Allies within {passive.aura.radius} tiles: +{passive.aura.charge%} cooldown and energy recovery."
+			},
+			"without": {
+				"says": "Weak ranged attacker. Nearby allies regain energy and abilities faster."
+			}
+		},
+		"warden": {
+			"says": "Tough melee fighter that hits several at once. Charges at enemies and raises a wall.",
+			"tips": {
+				"Ability": "Charges {passive.charge.range} tiles. Splash {cleave} tiles. Raises a {ability.len}-tile wall with {ability.hp} health for {ability.time} s."
+			}
+		},
+		"war_engine": {
+			"says": "Huge attacker with splash damage. Stuns groups with rockets. All your guns attack faster while it lives.",
+			"tips": {
+				"Ability": "Regenerates {passive.regen} health/s up to {passive.regen_cap%}. All your guns: +{passive.battery.more%} attack speed. Fires rockets at groups: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+			}
+		},
+		"battle_bus": {
+			"says": "Archers inside attack and cannot be hit. They get out when it dies. All light units deal more damage while it lives.",
+			"tips": {
+				"Ability": "Unarmed. Carries {passive.crew.n} Archers: they attack from inside, cannot be hit there and get out when it dies. All other light units: +{passive.aura.dmg%} damage."
+			}
+		},
+		"twinbud": {
+			"says": "Weak ranged attacker that becomes a Bigbloom. Grows for good each round you keep it. Can gain more than others.",
+			"tips": {
+				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
+			},
+			"without": {
+				"says": "Weak ranged attacker. Becomes a Bigbloom when kept for some rounds."
+			}
+		},
+		"bigbloom": {
+			"says": "Ranged splash damage. Was a Twinbud. Grows for good each round you keep it. Can gain more than others.",
+			"tips": {
+				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
+			},
+			"without": {
+				"says": "Ranged splash damage. Was a Twinbud."
+			}
+		},
+		"glass_bud": {
+			"says": "Long-range attacker. Attacks faster next to other Glass Buds. Grows for good each round you keep it.",
+			"tips": {
+				"Ability": "+{passive.link.rate%} attack speed per Glass Bud within {passive.link.radius} tiles. Max {passive.link.max}."
+			},
+			"without": {
+				"says": "Long-range attacker. Attacks faster next to other Glass Buds."
+			}
+		},
+		"longthorn": {
+			"says": "Attacks from very far away. Extra damage vs armored. Grows for good each round you keep it.",
+			"tips": {
+				"Ability": "{range} range. 1 attack every {rate/} s."
+			},
+			"without": {
+				"says": "Attacks from very far away. Extra damage vs armored."
+			}
+		},
+		"ironthorn": {
+			"says": "Armored melee fighter. Taunts enemies around it.",
+			"tips": {
+				"Ability": "+{passive.armor} armor. Taunts within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s."
+			}
+		},
+		"ember_poppy": {
+			"says": "Ranged attacker. Marks the healthiest enemy: allies can attack it from farther away.",
+			"tips": {
+				"Ability": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies: +{passive.ember.more} range against it."
+			}
+		},
+		"hush_moss": {
+			"says": "Flying support. Under its webs, enemies on the ground cannot attack.",
+			"tips": {
+				"Ability": "Flying support. Enemies on the ground under its web cannot attack for {ability.time} s."
+			}
+		},
+		"heartwood": {
+			"says": "Slow and tough. Restores the shields of plants near it, even in a fight. Grows for good each round you keep it.",
+			"tips": {
+				"Ability": "Slow. Plants within {game:feed} tiles: +{passive.root.feed%} shield/s, even in combat."
+			},
+			"without": {
+				"says": "Slow and tough. Restores the shields of plants near it, even in a fight."
+			}
+		},
+		"gourd_roller": {
+			"says": "Slow artillery that rolls gourds into groups on the ground. Grows for good each round you keep it.",
+			"tips": {
+				"Ability": "Slow artillery. Splash {passive.gourd.radius} tiles. 1 attack every {rate/} s."
+			},
+			"without": {
+				"says": "Slow artillery that rolls gourds into groups on the ground."
+			}
+		},
+		"root_smith": {
+			"says": "Armored melee fighter. Each round, one of your plants that grow gains twice as much."
+		},
+		"grave_bloom": {
+			"says": "Ranged support. Revives plants that have grown enough, once each.",
+			"tips": {
+				"Ability": "Allies that have grown by +50% health or more are revived at {passive.revive.hp%} health when they die, once each. {passive.revive.energy} energy each."
+			}
+		},
+		"nightshade": {
+			"says": "Melee fighter with stealth. Hits several at once. Leaps away when badly hurt.",
+			"tips": {
+				"Ability": "Stealth: takes {game:stealth%} less damage from attacks when undetected. Splash {cleave} tiles. Leaps {ability.range} tiles."
+			}
+		},
+		"blight_lord": {
+			"says": "Hits several at once. Deals more damage for each ally near it. Sacrifices allies instead of dying.",
+			"tips": {
+				"Ability": "+{passive.court.step%} damage per ally within {passive.court.radius} tiles. Max {passive.court.max}. On death, sacrifices the nearest ally and revives at {passive.usurp.hp%} health. Max {passive.usurp.most} times."
+			}
+		},
+		"brood_hive": {
+			"says": "Cannot move or attack. Lays eggs that hatch into random beasts, until it has laid its last.",
+			"tips": {
+				"Ability": "Immobile. Cannot attack. Lays an egg every {passive.lays.every} s: after {hive_egg:passive.egg.time} s it hatches into {hive_egg:passive.egg.of.wolf} Dire Wolves, {hive_egg:passive.egg.of.puffer} Puffers, {hive_egg:passive.egg.of.quillback} Quillbacks or {hive_egg:passive.egg.of.bear} Brute Bear. They last {passive.lays.life} s. Dies after {passive.lays.n} eggs."
+			}
+		},
+		"barricader": {
+			"says": "Weak ranged attacker. Sets up one barricade that taunts enemies.",
+			"tips": {
+				"Ability": "Weak ranged. Once a fight, sets up a barricade right before an enemy for {ability.life} s: {turret:hp!} health, taunts enemies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
+			}
+		},
+		"arbalest": {
+			"says": "Attacks from very far away. Attacks faster and faster the longer the fight lasts.",
+			"tips": {
+				"Ability": "{range} range. +{passive.rise.step%} attack speed every {passive.rise.every} s of the fight, up to +{passive.rise.most%}."
+			}
+		},
+		"drop_beacon": {
+			"says": "Cannot move or attack. Keeps calling down random structures at the front: guns, barricades or repair posts.",
+			"tips": {
+				"Ability": "Immobile. Cannot attack. Every {passive.calls.every} s it calls down a random structure at the front for {passive.calls.life} s: rocket tower, flame gun, lightning gun, barricade or repair post."
+			}
+		},
+		"drowsebell": {
+			"says": "Fragile support. Puts groups of enemies to sleep until they are hit. Cannot attack.",
+			"tips": {
+				"Ability": "Cannot attack. Puts enemies within {ability.radius} tiles to sleep for {ability.time} s: cannot move, attack or cast. Damage wakes them."
+			}
+		},
+		"everoak": {
+			"says": "Slow melee fighter that hits several at once. Gains health and damage the longer the fight lasts.",
+			"tips": {
+				"Ability": "Armored melee. Splash {cleave} tiles. +{passive.rise.step%} health and damage every {passive.rise.every} s of the fight, up to +{passive.rise.most%}."
+			}
+		},
+		"changeling": {
+			"says": "Ignored by enemies. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s.",
+			"tips": {
+				"Ability": "Ignored by enemies. Enemies within {passive.sight.radius} tiles take +{passive.sight.more%} damage. Lasts {gazer:ability.life} s."
+			}
+		},
+		"hatchling": {
+			"says": "Lasts {nest:passive.spawn.life} s."
+		},
+		"hive_egg": {
+			"says": "Immobile. Hatches after {passive.egg.time} s.",
+			"tips": {
+				"Ability": "Immobile. Hatches after {passive.egg.time} s."
+			}
+		},
+		"mothling": {
+			"says": "Lasts {moth:passive.sow.life} s."
+		},
+		"sporeling": {
+			"says": "{range} range. Temporary."
+		}
+	}
+}

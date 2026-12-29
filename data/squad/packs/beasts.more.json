@@ -2,7 +2,6 @@
   "units": {
     "longneck": {
       "name": "Longneck",
-      "desc": "Fragile artillery. {range} range. 1 attack every {rate/} s.",
       "emoji": "🦕",
       "color": "ad6f4b",
       "shop": 160,
@@ -17,7 +16,6 @@
     },
     "whip_worm": {
       "name": "Whip Worm",
-      "desc": "Attacks only while latched: {mode:dmg!} damage to all within {mode:range} tiles, {mode:lash.arc}-degree arc.",
       "emoji": "🦂",
       "color": "877579",
       "shop": 230,
@@ -51,7 +49,6 @@
     },
     "dart_wasp": {
       "name": "Dart Wasp",
-      "desc": "Suicide flyer. Squad of {brood}. Dives {passive.dive.range} tiles at flyers and armored units, at others only when none are left: {dmg!} damage.",
       "emoji": "🪰",
       "color": "e24f3f",
       "shop": 120,
@@ -81,7 +78,6 @@
     },
     "brood_egg": {
       "name": "Brood Egg",
-      "desc": "Immobile. After {passive.egg.time} s of battle it hatches into as many random beasts as you would buy at once, of any tier you have reached.",
       "emoji": "🥚",
       "color": "e07030",
       "shop": 160,
@@ -101,7 +97,6 @@
     },
     "plague_grub": {
       "name": "Plague Grub",
-      "desc": "Cannot attack. Cloud: allies within {ability.radius} tiles take -{ability.cut%} damage for {ability.time} s.",
       "emoji": "🐛",
       "color": "c08a72",
       "shop": 200,

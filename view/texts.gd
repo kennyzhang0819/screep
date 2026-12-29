@@ -1,0 +1,44 @@
+extends RefCounted
+## What a player reads about a unit in rounds, out of the one file that has it: data/rounds/texts.json (docs/wording.md). `units` has for each what
+## it is for (`says`) and a text for each square of its box but the numbers (`tips`): "Ability", "Trait", or the id of a spell. `without` is what is
+## read in their place by a hero to whom the unit does not bring what its pack gives it. `shared` has the squares many have, unless a unit has its own.
+## The numbers in them are filled in by view/words.gd.
+
+const R := preload("res://sim/rounds_defs.gd")
+const GIVEN := ["feeds", "grows", "trains", "learns", "scent", "lifts"] # of an entry of a pack: what makes a unit another one there
+
+static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
+
+
+## {says, tips} of a kind as this hero has it, {} for one that rounds do not know.
+static func of(who: Dictionary, kind: String) -> Dictionary:
+	var t: Dictionary = ALL.units.get(kind, {})
+	if not t.has("without"):
+		return t
+	var entry := R.entry(who, R.house_of(kind)) if who.has("stock") else {}
+	if GIVEN.any(func(k: String) -> bool: return entry.has(k)):
+		return t
+	return {"says": t.without.get("says", t.says), "tips": t.get("tips", {}).merged(t.without.get("tips", {}), true)}
+
+
+static func says(who: Dictionary, kind: String) -> String:
+	return of(who, kind).get("says", "")
+
+
+## The text of a square, "" if this unit has none like it.
+static func tip(who: Dictionary, kind: String, square: String) -> String:
+	return of(who, kind).get("tips", {}).get(square, "")
+
+
+## A square that many units have.
+static func shared(kind: String, square: String) -> String:
+	return ALL.units.get(kind, {}).get("tips", {}).get(square, ALL.shared[square])
+
+
+## What a spell does, whoever has it now: the text of the one it is told of.
+static func spell(id: String) -> String:
+	for kind: String in ALL.units:
+		var tips: Dictionary = ALL.units[kind].get("tips", {})
+		if tips.has(id):
+			return tips[id]
+	return ""

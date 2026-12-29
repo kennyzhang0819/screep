@@ -2,7 +2,6 @@
   "units": {
     "devourer": {
       "name": "Devourer",
-      "desc": "Devours an enemy within {ability.reach} tiles whole and heals itself for {ability.heal}. Armored: only below {ability.giant%} health.",
       "emoji": "🐊",
       "color": "9f3a2a",
       "tier": 0,
@@ -39,7 +38,6 @@
     },
     "flesh_tailor": {
       "name": "Flesh Tailor",
-      "desc": "Collects 1 scrap for each ally that dies within {passive.scraps.radius} tiles, {passive.scraps.heavy} for armored ones. Sews them onto the toughest ally: +{ability.hp} health and +{ability.dmg%} damage per scrap. Max {ability.max}.",
       "emoji": "🧵",
       "color": "b4532a",
       "tier": 0,

@@ -5,7 +5,6 @@
   "units": {
     "guard": {
       "name": "Guard",
-      "desc": "Melee.",
       "emoji": "💂",
       "color": "64748b",
       "shop": 120,
@@ -27,7 +26,6 @@
     },
     "archer": {
       "name": "Archer",
-      "desc": "Ranged. Near {game:auto.crowd} or more enemies, spends {ability.cost} health to gain +{ability.rate%} attack speed and +{ability.speed%} move speed for {ability.time} s.",
       "emoji": "🧝",
       "color": "0d9488",
       "shop": 80,
@@ -58,7 +56,6 @@
     "flamer": {
       "name": "Flamer",
       "hits": "ground",
-      "desc": "Burns a {range}-tile cone. Leaves fire on death: {passive.death.dps} damage/s for {passive.death.time} s.",
       "emoji": "🧑‍🚒",
       "color": "ea580c",
       "shop": 180,
@@ -90,7 +87,6 @@
     },
     "medic": {
       "name": "Medic",
-      "desc": "Healer. Heals one ally for {dmg!} health/s. When an ally drops below {game:auto.hurt%} health, heals all allies within {ability.radius} tiles for {ability.heal}.",
       "emoji": "🧑‍⚕️",
       "color": "10b981",
       "shop": 180,
@@ -119,7 +115,6 @@
     "sapper": {
       "name": "Sapper",
       "hits": "ground",
-      "desc": "Ranged. Deals extra damage to armored units. Attacks slow by {passive.chill.slow%} for {passive.chill.time} s.",
       "emoji": "👷",
       "color": "dc2626",
       "shop": 180,
@@ -148,7 +143,6 @@
     },
     "chemist": {
       "name": "Chemist",
-      "desc": "Weak ranged. Throws oil at groups: slows by {ability.slow%} within {ability.radius} tiles for {ability.time} s. Units and guns of yours that burn ignite it: {ability.dps} damage/s for {ability.burn} s. Not flyers.",
       "emoji": "🧑‍🔬",
       "color": "f59e0b",
       "shop": 200,
@@ -179,7 +173,6 @@
     },
     "welder": {
       "name": "Welder",
-      "desc": "Weak ranged. Builds a flame gun next to an enemy for {ability.life} s: {turret:dps!} damage/s in a {turret:range}-tile cone. Cannot hit flyers. Your army has at most {game:guns} guns: past that the oldest one goes.",
       "emoji": "🧑‍🏭",
       "color": "ea580c",
       "shop": 250,
@@ -209,7 +202,6 @@
     },
     "mechanic": {
       "name": "Mechanic",
-      "desc": "Weak ranged. Builds a lightning gun near an enemy for {ability.life} s: {turret:dmg!} damage every {turret:rate/} s to the enemy with the most health within {turret:range} tiles. Your army has at most {game:guns} guns: past that the oldest one goes.",
       "emoji": "🧑‍🔧",
       "color": "2563eb",
       "shop": 300,
@@ -265,7 +257,6 @@
     },
     "bombardier": {
       "name": "Bombardier",
-      "desc": "Weak ranged. Builds a mortar near an enemy for {ability.life} s: {turret:dmg!} damage within {turret:splash} tiles every {turret:rate/} s. {turret:min}-{turret:range} range. Cannot hit flyers. Your army has at most {game:guns} guns: past that the oldest one goes.",
       "emoji": "🧑‍✈️",
       "color": "d97706",
       "shop": 350,
@@ -294,7 +285,6 @@
     },
     "warden": {
       "name": "Warden",
-      "desc": "Charges {passive.charge.range} tiles. Splash {cleave} tiles. Raises a {ability.len}-tile wall with {ability.hp} health for {ability.time} s.",
       "emoji": "🗿",
       "color": "78716c",
       "tier": 0,
@@ -352,7 +342,6 @@
     "howitzer": {
       "name": "Howitzer",
       "hits": "ground",
-      "desc": "Artillery. Anchored: {mode:dmg!} damage within {mode:splash} tiles. {mode:min}-{mode:range} range.",
       "emoji": "🚜",
       "color": "4d7c0f",
       "faces": "left",
@@ -391,7 +380,6 @@
     },
     "walker": {
       "name": "Walker",
-      "desc": "Attacks {multi} enemies at once.",
       "emoji": "🤖",
       "color": "64748b",
       "shop": 300,
@@ -415,7 +403,6 @@
     "buggy": {
       "name": "Buggy",
       "hits": "ground",
-      "desc": "Fast. Burns a {range}-tile line.",
       "emoji": "🏎️",
       "color": "dc2626",
       "faces": "left",
@@ -440,7 +427,6 @@
     },
     "rover": {
       "name": "Rover",
-      "desc": "Fires while moving. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}.",
       "emoji": "🛻",
       "color": "0369a1",
       "faces": "left",
@@ -500,7 +486,6 @@
     },
     "war_engine": {
       "name": "War Engine",
-      "desc": "Regenerates {passive.regen} health/s up to {passive.regen_cap%}. All your guns: +{passive.battery.more%} attack speed. Fires rockets at groups: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
       "emoji": "🚂",
       "color": "334155",
       "faces": "left",
@@ -561,7 +546,6 @@
     "raider": {
       "name": "Raider",
       "hits": "ground",
-      "desc": "Below {game:hop%} health: leaps {ability.range} tiles back. Throws a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat.",
       "emoji": "🪂",
       "color": "b45309",
       "shop": 110,
@@ -594,7 +578,6 @@
     },
     "snapmine": {
       "name": "Snap Mine",
-      "desc": "Digs underground to attack: cannot move, {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Stealth until it fires: takes {game:stealth%} less damage from attacks when undetected.",
       "emoji": "🪤",
       "color": "b91c1c",
       "shop": 150,
@@ -625,7 +608,6 @@
     },
     "hacker": {
       "name": "Hacker",
-      "desc": "Flying caster. Cannot attack.",
       "emoji": "🛸",
       "color": "0891b2",
       "shop": 240,
@@ -649,7 +631,6 @@
     },
     "ambulance": {
       "name": "Ambulance",
-      "desc": "Flying healer. {dmg!} health/s to one ally. Every {ability.cd} s, sets up a repair post near enemies for {ability.life} s: {turret:heal!} health/s to all allies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes.",
       "emoji": "🚑",
       "color": "16a34a",
       "shop": 260,
@@ -678,7 +659,6 @@
     },
     "skyhawk": {
       "name": "Skyhawk",
-      "desc": "In the air: {passive.salvo} missiles every {rate/} s, {range} range. Lands near ground enemies: {mode:dmg!} damage, {mode:rate} attacks/s, +{mode:bonus.light!} vs light.",
       "emoji": "🛩️",
       "color": "1d4ed8",
       "shop": 260,
@@ -720,7 +700,6 @@
     },
     "bomber": {
       "name": "Bomber",
-      "desc": "Flyer. Splash {splash} tiles. Anchored: {mode:dmg!} damage to one enemy within a {mode:circle.radius}-tile zone every {mode:rate/} s.",
       "emoji": "✈️",
       "color": "7c2d12",
       "shop": 320,
@@ -756,7 +735,6 @@
     "chopper": {
       "name": "Gunship",
       "hits": "ground",
-      "desc": "Fires {passive.salvo} rockets. Gains stealth near enemies until its energy runs out: takes {game:stealth%} less damage from attacks when undetected.",
       "emoji": "🛫",
       "color": "475569",
       "shop": 240,
@@ -784,7 +762,6 @@
     },
     "cruiser": {
       "name": "Cruiser",
-      "desc": "Slow flyer. Fires while moving, {rate} attacks/s. Charges for {ability.charge} s, then deals {ability.dmg} damage to one enemy.",
       "emoji": "🚢",
       "color": "334155",
       "shop": 600,
@@ -813,7 +790,6 @@
     },
     "tinkerer": {
       "name": "Tinkerer",
-      "desc": "Allies within {passive.aura.radius} tiles: +{passive.aura.charge%} cooldown and energy recovery.",
       "emoji": "👨‍🔬",
       "color": "0ea5e9",
       "tier": 0,
@@ -935,7 +911,6 @@
     "marksman": {
       "from": "archer",
       "name": "Marksman",
-      "desc": "Sniper. Stealth.",
       "emoji": "🕵️",
       "color": "0f766e",
       "cost": 120,
@@ -1228,7 +1203,6 @@
     "spotter": {
       "from": "bombardier",
       "name": "Spotter",
-      "desc": "Cannot attack. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken.",
       "emoji": "🕴️",
       "color": "475569",
       "cost": 150,
@@ -1285,7 +1259,6 @@
       "from": "walker",
       "r": 0.9,
       "name": "Thunderer",
-      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Fires rockets at groups of enemies: {ability.dmg} damage and {ability.stun} s stun.",
       "emoji": "🚀",
       "color": "7c3aed",
       "cost": 300,

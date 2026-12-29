@@ -1,10 +1,12 @@
 extends RefCounted
-## The words a player reads about units, with their numbers filled in from the stats (docs/squad.md, Words).
+## The words a player reads about units, with their numbers filled in from the stats (docs/squad.md, Words). What is told of a unit in rounds is in
+## data/rounds/texts.json (view/texts.gd); what else is here is for the old modes, the guns and the names.
 
 const D := preload("res://sim/squad_defs.gd")
 const Auto := preload("res://sim/mission_auto.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Sprites := preload("res://view/sprites.gd")
+const Texts := preload("res://view/texts.gd")
 
 ## The commander on screen, for his own words: `says` (kind -> sentence), `calls` (ability -> name).
 static var who := {}
@@ -22,12 +24,11 @@ static var NAMES := _with("name", {"brace": "Brace", "volley": "Volley", "napalm
 	"cling": "Clinging Swarm", "jam": "Shutdown", "corrode": "Rust Rocket", "mirage": "Mirage", "reveal": "Spotlight"})
 const NAMES_BY_PACK := {"hop:humans": "Jet Leap"} # where one ability has another name in one pack
 
-## What each ability and mode does. Plain paths read the ability itself, `mode:` the unit in its mode.
+## What the abilities and modes do that no unit of rounds has as a spell of its own. Plain paths read the ability itself, `mode:` the unit in its mode.
 static var ABILITY := _with("text", {
 	"mend": "Heals allies within {radius} tiles for {heal}.",
 	"quake": "{dmg} damage and {stun} s stun within {radius} tiles.",
 	"build": "Places a {turret} turret in any room for {life} s.",
-	"rampart": "Raises a {len}-tile wall with {hp} health for {time} s.",
 	"nova": "{dmg} damage and {stun} s stun within {radius} tiles.",
 	"meteor": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range.",
 	"barrage": "{dmg} damage and {stun} s stun within {radius} tiles. {reach} range.",
@@ -39,46 +40,20 @@ static var ABILITY := _with("text", {
 	"dig": "Tunnels to another room with up to {n} ground allies within {radius} tiles.",
 	"shield": "Shields allies within {radius} tiles: absorbs {soak} damage for {time} s.",
 	"fear": "Fears enemies within {radius} tiles for {time} s.",
-	"storm": "{dmg} damage over {time} s within {radius} tiles. {reach} range.",
 	"hop": "Leaps {range} tiles, over obstacles.",
 	"cloak": "Stealth: takes {game:stealth%} less damage from attacks when undetected. {drain} energy/s.",
 	"yamato": "{dmg} damage to one enemy. {charge} s charge.",
-	"nuke": "{dmg} damage within {radius} tiles after {fuse} s. {reach} range.",
 	"land": "Walker: {mode:dmg!} damage, +{mode:bonus.light!} vs light, {mode:rate} attacks/s, {mode:range} range.",
 	"defend": "Zone of {circle.radius} tiles, {circle.reach} range: {mode:dmg!} damage to one enemy every {mode:rate/} s. E stows it, Shift+E moves it.",
-	"fungus": "Roots enemies within {radius} tiles for {time} s. {dmg} damage.",
 	"changeling": "Impostor for {life} s. Enemies within {changeling:passive.sight.radius} tiles are detected and take +{changeling:passive.sight.more%} damage.",
-	"abduct": "Pulls an enemy from {reach} tiles.",
 	"shade": "Teleports to its shade after {time} s. {reach} range.",
 	"nova_ball": "{dmg} damage within {radius} tiles. {reach} range.",
 	"lift": "Lifts an enemy for up to {time} s. Channeled.",
 	"align": "+{more%} damage vs armored for {time} s.",
-	"stasis": "Trap: freezes enemies within {radius} tiles for {time} s. Arms in {arm} s. Max {max}.",
 	"phase": "Immobile. Units for its room arrive within {mode:passive.warp.radius} tiles.",
 	"watch": "Immobile. Enemies within {mode:passive.sight.radius} tiles are detected and take +{mode:passive.sight.more%} damage.",
 	"timewarp": "Slows enemies within {radius} tiles by {slow%} for {time} s.",
-	"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies.",
-	"sprout": "Spawns {n} shooters next to an enemy for {life} s: {sows:dmg!} damage, {sows:rate} attacks/s, {sows:range} range. {reach} range.",
-	"deadeye": "{dmg} damage to one enemy after {charge} s. Lost if the caster is stunned or loses {nerve%} health. {reach} range.",
-	"blackout": "Enemies within {radius} tiles: -{soak} shield, -{drain} energy. {reach} range.",
-	"backfire": "Removes all energy of an enemy: {dmg} damage per energy. {reach} range.",
-	"haze": "Ground units within {radius} tiles: {range} range for {time} s. {reach} range.",
-	"cling": "Sticks to a flyer: {dmg} damage over {time} s to flyers within {radius} tiles. Does not stack. {reach} range.",
-	"jam": "Shuts down an armored enemy for {time} s: cannot move, attack or cast. {reach} range.",
-	"corrode": "Enemies within {radius} tiles: -{armor} armor for {time} s. {reach} range.",
-	"mirage": "Makes {n} mirages of an ally for {time} s: {hp%} health, no damage, {more}x damage taken. {reach} range.",
-	"reveal": "Detects enemies within {radius} tiles for {time} s: +{more%} damage taken. {reach} range.",
 })
-## What an ability is for, in a few words without numbers: how the shop tells a unit that has a list of them.
-const ROLE := {
-	"fungus": "Roots groups.", "leash": "Takes control of a strong enemy.", "sprout": "Spawns shooters.", "nuke": "Calls strikes on groups.", "deadeye": "Snipes strong enemies.", "blackout": "Removes shields and energy.",
-	"storm": "Rains poison on groups.", "backfire": "Turns the energy of enemy casters against them.", "abduct": "Pulls enemies out of their line.", "haze": "Blinds ground units.", "cling": "Poisons flyers.",
-	"build": "Drops auto-guns.", "jam": "Shuts down an armored enemy.", "corrode": "Removes armor.", "rampart": "Grows walls.", "mirage": "Makes mirages of an ally.", "stasis": "Freezes groups with traps.", "reveal": "Exposes enemies.",
-	"yamato": "Destroys a single strong enemy.", "cloak": "Gains stealth near enemies.", "timewarp": "Slows groups.", "nova": "Stuns enemies around it.", "quake": "Stuns enemies around it.", "changeling": "Sends out a spy.",
-	"nova_ball": "Explodes in groups.", "lift": "Lifts an enemy.", "align": "Focuses on armored enemies.", "barrage": "Fires rockets at groups.", "hop": "Leaps back when hurt.", "shade": "Teleports.",
-	"hush": "Keeps enemies on the ground from attacking.", "lull": "Puts groups to sleep.",
-	"stim": "Speeds up its attacks.", "mend": "Heals groups of allies.",
-}
 ## What players read for a unit's `weight`.
 const WEIGHTS := {"light": "light", "heavy": "armored"}
 ## What each gun is called; any other is a turret by its kind.
@@ -114,12 +89,6 @@ static func _with(what: String, known: Dictionary) -> Dictionary:
 static var _hole: RegEx
 static var _one: RegEx
 static var _an: RegEx
-
-
-## What a unit is for: `base`, and what each ability of its list does.
-static func says(kind: String, base: String) -> String:
-	var s := D.stats(kind)
-	return " ".join([base] + s.get("abilities", []).map(func(a: Dictionary) -> String: return ROLE.get(a.name, "")))
 
 
 ## The picture of an ability; the gun of a builder has its own.
@@ -200,9 +169,21 @@ static func _root(from: String, s: Dictionary, moded: Dictionary) -> Dictionary:
 	return D.UNITS.get(from, {})
 
 
-## A kind's sentence from its pack.
+## What a kind does, in one text with its numbers: that of its square in rounds, or its pack's if rounds do not know it.
 static func about(kind: String) -> String:
-	return fill(who.get("says", {}).get(kind, D.stats(kind).get("desc", "")), D.stats(kind), D.stats(kind, true)) if D.UNITS.has(kind) else ""
+	if not D.UNITS.has(kind):
+		return ""
+	var said: String = who.get("says", {}).get(kind, "")
+	for k: String in [kind, D.base_of(kind)]:
+		if said == "":
+			var t := Texts.of(who, k)
+			said = t.get("tips", {}).get("Ability", t.get("tips", {}).get("Trait", t.get("says", ""))) if not t.is_empty() else D.UNITS[k].get("desc", "")
+	return filled(said, kind)
+
+
+## A text of rounds about a kind, with its numbers.
+static func filled(text: String, kind: String) -> String:
+	return fill(text, D.stats(kind), D.stats(kind, true))
 
 
 ## The same, over a line with its weight and any bonus some zombie can suffer.
@@ -219,12 +200,9 @@ static func desc(kind: String) -> String:
 	return "%s\n%s\nHits: %s" % [about(kind), out, hits(kind)]
 
 
-## The sentence, and only what a card does not say beside it: what a changed mode can hit.
-static func brief(kind: String) -> String:
-	var out := about(kind)
-	if D.hits(D.stats(kind)) != D.hits(D.stats(kind, true)):
-		out += "\nHits: %s" % hits(kind)
-	return out
+## The text of the square of a kind that has one for all it does, and what a changed mode can hit, which no number says.
+static func tip(text: String, kind: String) -> String:
+	return filled(text, kind) + ("\nHits: %s" % hits(kind) if D.hits(D.stats(kind)) != D.hits(D.stats(kind, true)) else "")
 
 
 ## What a kind's attack can hit; one whose mode changes that says both.
@@ -236,7 +214,21 @@ static func hits(kind: String) -> String:
 
 ## What the ability or mode `a` of a `kind` does, when it goes off by itself and what it costs.
 static func ability(a: Dictionary, kind: String) -> String:
+	var said := Texts.tip(who, kind, a.name)
+	if said == "":
+		said = _told(a, kind)
+	if a.has("energy"):
+		said += "\nEnergy: {energy}/{game:energy.max}"
+	elif float(a.get("cd", 0.0)) > 0.0 and float(a.cd) < 100.0:
+		said += "\nCooldown: {cd} s"
+	return fill(said, a, D.stats(kind, true))
+
+
+## The same for one that is told of nobody in rounds.
+static func _told(a: Dictionary, kind: String) -> String:
 	var said: String = ABILITY.get("%s:%s" % [a.name, kind], ABILITY.get(a.name, ""))
+	if said == "":
+		said = Texts.spell(a.name)
 	var auto: bool = a.get("auto", false)
 	match a.name:
 		"build":
@@ -266,11 +258,7 @@ static func ability(a: Dictionary, kind: String) -> String:
 		said += "\nTakes {time} s. Instant before the round."
 	if auto:
 		said += "\nAuto-cast: " + ("ally below {game:auto.hurt%} health." if a.name == "mend" else "{game:auto.crowd}+ enemies within {radius} tiles.")
-	if a.has("energy"):
-		said += "\nEnergy: {energy}/{game:energy.max}"
-	elif float(a.get("cd", 0.0)) > 0.0 and float(a.cd) < 100.0:
-		said += "\nCooldown: {cd} s"
-	return fill(said, a, D.stats(kind, true))
+	return said
 
 
 ## The trait `t` of a path, for its card.

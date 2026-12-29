@@ -2,7 +2,6 @@
   "units": {
     "drowsebell": {
       "name": "Drowsebell",
-      "desc": "Cannot attack. Puts enemies within {ability.radius} tiles to sleep for {ability.time} s: cannot move, attack or cast. Damage wakes them.",
       "emoji": "🔔",
       "color": "9a7bd8",
       "shop": 180,
@@ -27,7 +26,6 @@
     },
     "everoak": {
       "name": "Everoak",
-      "desc": "Armored melee. Splash {cleave} tiles. +{passive.rise.step%} health and damage every {passive.rise.every} s of the fight, up to +{passive.rise.most%}.",
       "emoji": "🌳",
       "color": "6b8e3a",
       "shop": 280,
