@@ -111,6 +111,9 @@ func draw_floor(ci: CanvasItem) -> void:
 		_crack(ci, r)
 	if v.sim.scent <= 0:
 		return
+	if v.drawer != null:
+		v.drawer.glow()
+		return
 	var k: float = v.sim.scent / float(STEPS)
 	var hot := maxf(0.0, 1.0 - _howl / HOWL)
 	for u: Dictionary in v.sim.units:

@@ -5,6 +5,7 @@ extends "res://view/rounds_view.gd"
 
 const LONG := 10.0 # seconds
 const PARTS := ["tick", "loop", "board", "hud", "render", "frame"]
+const COUNTS := {"draw calls": RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME, "rects": RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME, "triangles": RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME}
 
 var _spent := {} # part -> microseconds of this frame
 var _rows: Array = [] # a frame each: what its parts took
@@ -12,6 +13,7 @@ var _since_draw := 0
 var _last := 0
 var _said: Array = []
 var _armies := ""
+var _worked := 0.0 # what Web.work() was when the measuring began
 
 
 static func asked() -> Dictionary:
@@ -130,10 +132,30 @@ func _drawn() -> void:
 		_spent["render"] = now - _since_draw
 		_spent["frame"] = now - _last
 		_spent["alive"] = 0 if phase == "build" else duel.sides[0].units.size() + duel.sides[1].units.size()
+		for c: String in COUNTS:
+			_spent[c] = RenderingServer.get_rendering_info(COUNTS[c])
 		_rows.append(_spent.duplicate())
+	else:
+		_worked = Web.work()
 	_last = now
 	if _rows.reduce(func(n: int, r: Dictionary) -> int: return n + r["frame"], 0) > LONG * 1e6 or duel.over():
 		_tell()
+
+
+func _mean(of: String) -> float:
+	return _rows.reduce(func(n: float, r: Dictionary) -> float: return n + r.get(of, 0), 0.0) / _rows.size()
+
+
+## What of a frame is in none of the parts: work of the engine, and after it the browser, the graphics chip and waiting for the screen.
+func _unknown() -> String:
+	var known := 0.0
+	for p: String in PARTS.slice(0, -1):
+		known += _mean(p) / 1000.0
+	var frame := _mean("frame") / 1000.0
+	if not Web.on():
+		return "rest of the frame: %.1f ms" % (frame - known)
+	var work := (Web.work() - _worked) / _rows.size()
+	return "engine: %.1f ms besides, then %.1f ms outside the game" % [work - known, frame - work]
 
 
 func _tell() -> void:
@@ -145,6 +167,10 @@ func _tell() -> void:
 			continue
 		list.sort()
 		_said.append("%s: %.1f ms, median %.1f, 95th %.1f, worst %.1f" % [p, list.reduce(func(a: float, x: float) -> float: return a + x, 0.0) / list.size(), list[list.size() / 2], list[list.size() * 95 / 100], list[-1]])
+	_said.append(_unknown())
+	_said.append(", ".join(COUNTS.keys().map(func(c: String) -> String: return "%s %d" % [c, _mean(c)])))
+	if Web.on():
+		_said.append_array(Web.page().split("; "))
 	if phase != "build":
 		_said.append("tick %d, print %d" % [duel.tick, duel.print_of()])
 	for l: String in _said:

@@ -14,6 +14,7 @@ const Bot := preload("res://sim/rounds_bot.gd")
 const Offer := preload("res://view/offer.gd")
 const Clash := preload("res://sim/clash.gd")
 const Native := preload("res://native/native.gd")
+const Web := preload("res://view/web.gd")
 const Towns := preload("res://view/towns.gd")
 const Best := preload("res://view/best.gd")
 const Arena := preload("res://view/arena.gd")
@@ -95,6 +96,7 @@ func _ready() -> void:
 	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
 	add_child(ambience)
+	_give_painter()
 	_arrive()
 	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
 
@@ -113,6 +115,7 @@ func _new_sim(game_seed: int) -> Squad:
 	Flair.dress(m.who.id)
 	arena = Arena.of_round(run.round)
 	ambience.open(arena, m.size, int(m.plan.pad))
+	Web.tint(Color(Arena.FOG[arena][0]))
 	return m
 
 
@@ -238,9 +241,13 @@ func _advance() -> void:
 		for u: Dictionary in s.units:
 			_was[u.id] = u.pos
 	if duel.over():
+		if painter != null:
+			painter.core.still()
 		return
 	_on_both(func() -> void: kits.mark())
 	duel.step()
+	if painter != null:
+		painter.show(true)
 	_take_events()
 
 
@@ -1402,6 +1409,25 @@ func stands(b: Dictionary) -> Vector2:
 func _unit_drawn(u: Dictionary) -> Vector2:
 	var p := super(u)
 	return p - Vector2(0, _hopping(u) / TILE) if _drawing and phase == "build" else p
+
+
+func _give_painter() -> void:
+	painter = Painter.of(self)
+
+
+## In the town units are carried, dropped and nudged by the pointer.
+func place_some(core: RefCounted) -> void:
+	if phase != "build" or _hops.is_empty() and _drops.is_empty() and not (carry.has("plot") and dragging()):
+		return
+	var ids := PackedInt64Array()
+	var stand := PackedVector2Array()
+	var top := PackedVector2Array()
+	for u: Dictionary in m.units:
+		if carry.has("plot") or _hops.has(u.plot) or _drops.has(u.plot):
+			ids.append(u.id)
+			stand.append(stands(u))
+			top.append(px(_unit_drawn(u)))
+	core.put(ids, stand, top)
 
 
 ## The labels of the houses, above their units, and the house from the shop in the hand, over the plot it would go to.

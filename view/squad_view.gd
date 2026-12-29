@@ -2051,18 +2051,8 @@ func _draw_bars(air: bool) -> void:
 	for u: Dictionary in sim.units:
 		if only_hurt and u.hp >= u.max_hp and u.bark >= u.max_bark and not (dots and u.rank > 1):
 			continue
-		if (kits.high(u) > 0.0) != air or not _on_screen(u):
-			continue
-		var d := _unit_dims(u)
-		var top := px(_unit_drawn(u)) - Vector2(0, d.y * (_size(u) - 0.5) + 2 * _bar + Rich.head(u.get("look", LateLook.art(u)), _turned(u) > 0.5))
-		var k: float = u.hp / u.max_hp
-		if _barred(u):
-			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
-		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
-		for i in u.rank - 1 if _dotted() else 0:
-			draw_rect(Rect2(Pix.snap(top + Vector2((i - (u.rank - 2) / 2.0) * 3 - 1, -4) * _bar), Vector2(2, 2) * _bar), Color(Color("fbbf24"), _bar_seen))
-		if _tells():
-			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 and _dotted() else 3) * _bar))
+		if (kits.high(u) > 0.0) == air and _on_screen(u):
+			_draw_bars_of(u)
 	for b: Dictionary in _bugs_shown():
 		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue
@@ -2072,6 +2062,19 @@ func _draw_bars(air: bool) -> void:
 			_hp_bar(top, maxf(8 * T, d.x * 0.6), b.hp / b.max_hp, Ui.BAD)
 		if b.get("expose_t", 0.0) > 0.0 and atk.view.has_point(top) and kits.marks():
 			kits.mark_bug(self, b, top)
+
+
+func _draw_bars_of(u: Dictionary) -> void:
+	var d := _unit_dims(u)
+	var top := px(_unit_drawn(u)) - Vector2(0, d.y * (_size(u) - 0.5) + 2 * _bar + Rich.head(u.get("look", LateLook.art(u)), _turned(u) > 0.5))
+	var k: float = u.hp / u.max_hp
+	if _barred(u):
+		_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
+	top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
+	for i in u.rank - 1 if _dotted() else 0:
+		draw_rect(Rect2(Pix.snap(top + Vector2((i - (u.rank - 2) / 2.0) * 3 - 1, -4) * _bar), Vector2(2, 2) * _bar), Color(Color("fbbf24"), _bar_seen))
+	if _tells():
+		_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 and _dotted() else 3) * _bar))
 
 
 ## The settings of the bars, asked once for all of them. A line is never thinner than a pixel of the screen.
@@ -2389,13 +2392,14 @@ func _draw_plain(u: Dictionary, base: Transform2D) -> void:
 		Pix.line(self, stands(u) + Vector2(0, d.y * 0.5 - 2 * T), c + Vector2(0, d.y * 0.5 - T), Color(Ui.TEXT, 0.22))
 	var art: String = LateLook.art(u)
 	var k := anim.plain(art, u.id, u.face, u.walking, _reloaded(u, s), s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0, u.air, _time, s.speed)
+	var feet := c + Vector2(0, _unit_dims(u).y * 0.5)
 	if u.walking: # _hop
 		c.y -= T * absf(sin((_time * 8.0 + u.id * 0.37) * PI / 2.0))
 	if u.get("grown", 0) <= 0 and u.get("honed", 0) <= 0:
 		Rich.draw(self, art, k[0], k[1], c, Rich.left(u.face), Transform2D.IDENTITY, kits.tint(u))
 		return
 	var size := _size(u)
-	var bigger := base * Transform2D(Vector2(size, 0), Vector2(0, size), (c + Vector2(0, _unit_dims(u).y * 0.5)) * (1.0 - size))
+	var bigger := base * Transform2D(Vector2(size, 0), Vector2(0, size), feet * (1.0 - size))
 	draw_set_transform_matrix(bigger)
 	Rich.draw(self, art, k[0], k[1], c, Rich.left(u.face), bigger, kits.tint(u))
 	draw_set_transform_matrix(base)

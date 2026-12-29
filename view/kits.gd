@@ -42,6 +42,7 @@ const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] #
 const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd"), preload("res://view/extras/late.gd")]
 
 const GUNS_AT := 11 # guns.gd in EXTRAS
+const SCENT_AT := 10
 
 var v: Node2D:
 	set(to):
@@ -532,6 +533,25 @@ func _changed(u: Dictionary, name: String) -> void:
 				v.fx.ring(at, FIELD, 10.0, _radius(v.sim.ustats(u).get("passive", {}).get("warp", {}), 2.0) * TILE, 0.45, 3.0)
 		"watch":
 			v.atk.star(v.px(v._unit_drawn(u)), "leaf", true)
+
+
+## Whether a kind has anything of its own that the scripts draw or stir.
+static func notes(_kind: String) -> bool:
+	return true
+
+
+## Whom something hangs on that on_bug() draws, besides what the sim has laid on them.
+func gripped() -> Array:
+	var out: Array = []
+	for x: RefCounted in extras:
+		if x.has_method("gripped"):
+			out.append_array(x.gripped())
+	return out
+
+
+## Seconds since the last step of Blood Scent.
+func howl() -> float:
+	return extras[SCENT_AT]._howl
 
 
 static var _floored := {} # kind -> whether anything of its is ever drawn on the floor by draw_floor

@@ -65,7 +65,7 @@ func _top(u: Dictionary) -> Vector2:
 
 ## Shows a unit's blow without one having landed.
 func _strike(id: int, dir: float) -> void:
-	v.anim._act[id] = {"t": 0.0, "dir": dir, "ranged": true}
+	v.anim.begin(id, dir, true)
 
 
 ## True when the look of this event is done here.

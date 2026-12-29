@@ -50,7 +50,7 @@ func tick(dt: float) -> void:
 		if _arms[id] > ARM:
 			_arms.erase(id)
 	for id: int in _paid:
-		v.anim._act[id] = {"t": 0.12, "dir": 0.0, "ranged": true}
+		v.anim.begin(id, 0.0, true, 0.12)
 	_bombs.clear()
 	var live := {}
 	for z: Dictionary in v.sim.zones:
@@ -142,10 +142,10 @@ func event(e: Dictionary) -> bool:
 		"cast":
 			if e.ability in ["oil", "fuse_bomb"]:
 				_arms[e.id] = 0.0
-				v.anim._act.erase(e.id)
+				v.anim.stop(e.id)
 				return true
 			if e.ability == "harpoon":
-				v.anim._act.erase(e.id)
+				v.anim.stop(e.id)
 				var u: Dictionary = v.sim.find(e.id)
 				var dir: float = (e.pos - e.from).angle()
 				var from: Vector2 = v.kits.tip(u, "s_tip") if u.has("face") else at
@@ -266,7 +266,7 @@ func draw_floor(_ci: CanvasItem) -> void:
 	for u: Dictionary in v.sim.units:
 		if u.has("reel"):
 			var r: Dictionary = u.reel
-			v.anim._act.erase(u.id)
+			v.anim.stop(u.id)
 			v.kits._charging[u.id] = (3.5 + int(_time * 11.0) % 4) / 8.0 if u.air else (0.5 if r.t < 0.05 else 1.5 if r.t < 0.14 else 2.5) / 8.0
 
 

@@ -309,6 +309,7 @@ The same two towns and seed always give the same fight on one machine. Different
 | `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other. Every seed has all commanders and gives a third of them each pack, so take a multiple of three seeds in a row and everybody has played all three |
 | `tools/rounds_shot.gd` | a picture of any screen |
 | `tools/rounds_perf.gd` | how long a tick and a frame of a late fight take |
+| `tools/paint_check.gd` | whether the library and the scripts draw the same (docs/performance.md) |
 | `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute; with `rounds_plants.gd`, `rounds_gains.gd` (what is gained for good) and `rounds_pairs.gd` |
 | `tools/lab/` | the balance lab ([balance-lab.md](balance-lab.md)): who is too strong, how it is best played, how runs go, what a change would do; its reports are in [balance/](balance/) |
 

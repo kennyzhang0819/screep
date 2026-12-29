@@ -151,8 +151,10 @@ func _frames(left: Dictionary, right: Dictionary) -> void:
 	root.add_child(v)
 	v.set_process(false) # or its clocks would start with the time this took
 	await process_frame
+	if left.has("pack"):
+		v.run.who = R.who(left.who, left.pack)
 	for h: Dictionary in left.houses:
-		v.run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1))}
+		v.run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "grown": int(h.get("grown", 0)), "honed": int(h.get("honed", 0))}
 	v.foe = right
 	v.phase = "fight" if not opts.has("build") else "build"
 	seed(1) # of sparks and shake
@@ -160,7 +162,7 @@ func _frames(left: Dictionary, right: Dictionary) -> void:
 	v.queue_redraw()
 	for i in 5:
 		await process_frame
-	print("%d units against %d" % [v.duel.sides[0].units.size(), v.duel.sides[1].units.size()])
+	print("%d units against %d%s" % [v.duel.sides[0].units.size(), v.duel.sides[1].units.size(), "" if not opts.has("rust") else ", by the library " + Native.why_so(v.duel)])
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var sums := {}
 	if opts.has("scripts"): # what the scripts take alone, without the renderer

@@ -29,41 +29,66 @@ var _claws: Array = [] # {pos (pixels), dir, t}
 var _held := {} # unit id -> {t, side}: how long it has stood on Hold, and the side it planted toward
 
 
+var painter: RefCounted # RustPaint, if it draws: it is told of every blow, and ages them as advance() does
+var seat := 0 # whose blows these are, for it
+
+
+func begin(id: int, dir: float, ranged: bool, t := 0.0, wind_only := false) -> void:
+	_act[id] = {"t": t, "dir": dir, "ranged": ranged}
+	if wind_only:
+		_act[id].wind_only = true
+	if painter != null:
+		painter.act(seat, id, t, dir, ranged, wind_only)
+
+
+func stop(id: int) -> void:
+	if _act.erase(id) and painter != null:
+		painter.stop(seat, id)
+
+
+func _wince(id: int, dir: float) -> void:
+	_hurt[id] = {"t": 0.0, "dir": dir}
+	if painter != null:
+		painter.hurt(seat, id, dir)
+
+
 func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
 	match e.type:
 		"strike":
-			_act[e.id] = {"t": 0.0, "dir": e.dir, "ranged": false}
+			begin(e.id, e.dir, false)
 			if e.get("target", -1) >= 0:
-				_hurt[e.target] = {"t": 0.0, "dir": e.dir}
+				_wince(e.target, e.dir)
 		"bite":
 			if not e.has("id"):
 				return
 			var d: float = (to_px - at_px).angle()
-			_act[e.id] = {"t": 0.0, "dir": d, "ranged": e.ranged}
+			begin(e.id, d, e.ranged)
 			if not e.ranged:
 				_claws.append({"pos": to_px, "dir": d, "t": 0.0})
 			if e.get("target", -1) >= 0:
-				_hurt[e.target] = {"t": 0.0, "dir": d}
+				_wince(e.target, d)
 		"cast":
 			# Units with no gun keep their blow for casting.
 			if Rich.has(e.kind) and D.UNITS.has(e.kind) and D.UNITS[e.kind].get("dmg", 0.0) <= 0.0 and Rich.count(e.kind, "hit") > 0:
 				# An abductor only winds up: its blow has a tongue drawn in, and the real one is drawn by kits.gd.
-				_act[e.id] = {"t": -CAST, "dir": (e.pos - e.from).angle(), "ranged": true, "wind_only": e.ability == "abduct"}
+				begin(e.id, (e.pos - e.from).angle(), true, -CAST, e.ability == "abduct")
 		"shoot":
 			if e.get("drone", false):
 				return
 			if e.has("id"):
-				_act[e.id] = {"t": 0.0, "dir": e.dir, "ranged": true}
+				begin(e.id, e.dir, true)
 			elif e.kind == "hive":
 				_act[HIVE_ID] = {"t": 0.0, "dir": e.dir, "ranged": true}
 		"sweep":
 			if e.has("id"):
-				_act[e.id] = {"t": 0.0, "dir": ((e.a + e.b) / 2.0 - e.pos).angle(), "ranged": true}
+				begin(e.id, ((e.a + e.b) / 2.0 - e.pos).angle(), true)
 		"zap", "laser", "line", "yamato":
-			_act[e.id] = {"t": 0.0, "dir": (e.to - e.pos).angle(), "ranged": true}
+			begin(e.id, (e.to - e.pos).angle(), true)
 
 
 func advance(dt: float) -> void:
+	if painter != null and seat == 0: # it ages those of both sides
+		painter.age(dt)
 	for id: int in _act.keys():
 		_act[id].t += dt
 		if _act[id].t > STRIKE + RECOVER or _act[id].t >= 0.0 and _act[id].get("wind_only", false):
@@ -80,6 +105,8 @@ func advance(dt: float) -> void:
 
 
 func clear() -> void:
+	if painter != null:
+		painter.calm(seat)
 	_act.clear()
 	_hurt.clear()
 	_claws.clear()

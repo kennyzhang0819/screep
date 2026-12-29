@@ -8,4 +8,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 screep-sim = { path = "../sim" }
-godot = { version = "0.5", default-features = false }
+godot = { version = "0.5", features = ["lazy-function-tables"] }

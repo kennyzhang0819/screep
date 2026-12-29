@@ -14,9 +14,10 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; background: #2b2825; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #2b2825; }
+body { position: fixed; inset: 0; }
 * { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-#canvas { display: block; outline: none; }
+#canvas { display: block; outline: none; position: fixed; left: 0; top: 0; }
 #edges { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
 	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #edges div { width: 100%; height: 100%; }
@@ -66,6 +67,28 @@ window.screepReady = () => {
 	$('load').classList.add('gone');
 	setTimeout(() => $('load').remove(), 400);
 };
+// What shows where a browser keeps the page off the notch: the colour round the land.
+window.screepTint = (col) => {
+	document.documentElement.style.background = document.body.style.background = col;
+	document.querySelector('meta[name=theme-color]').content = col;
+};
+// A browser may leave the page shifted by the notch once it is turned.
+const settle = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
+for (const e of ['resize', 'orientationchange', 'scroll']) window.addEventListener(e, () => { settle(); setTimeout(settle, 500); });
+// For ?perf: how the page lies on the screen, and how much of the time the engine is at work.
+window.screepPage = () => {
+	const c = $('canvas').getBoundingClientRect(), f = $('edges').firstChild.getBoundingClientRect(), v = window.visualViewport || {};
+	const n = (...x) => x.map((y) => Math.round(y)).join(' ');
+	return `window ${n(innerWidth, innerHeight)}, screen ${n(screen.width, screen.height)}, scroll ${n(scrollX, scrollY)}; seen ${n(v.offsetLeft, v.offsetTop, v.width, v.height)}, canvas ${n(c.left, c.top, c.width, c.height)}, free ${n(f.left, f.top, f.width, f.height)}`;
+};
+window.screepWork = 0;
+if (asked.has('perf')) {
+	const next = window.requestAnimationFrame.bind(window);
+	window.requestAnimationFrame = (f) => next((at) => {
+		const from = performance.now();
+		try { f(at); } finally { window.screepWork += performance.now() - from; }
+	});
+}
 const fail = (why) => { $('said').textContent = String(why && why.message || why); };
 
 for (const e of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart'])

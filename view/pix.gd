@@ -169,6 +169,18 @@ static func _stamp_shape(ci: CanvasItem, n: Vector2i, rad: int, hollow: bool, at
 	_stamp(ci, rects, at, unit, col)
 
 
+## Where an ellipse is on the sheet, put there if it was not; an empty place if there is no room for it.
+static func spot(n: Vector2i, hollow: bool) -> Rect2:
+	var key := Vector4i(n.x, n.y, OVAL, int(hollow))
+	if not _drawn.get(key, 0) is Rect2:
+		_keep(key, _shape(n, OVAL, hollow), n)
+	return _drawn[key] if _drawn[key] is Rect2 else Rect2()
+
+
+static func sheet() -> CanvasTexture:
+	return _sheet
+
+
 const SHEET := 512
 static var _sheet: CanvasTexture # every shape worth keeping, white, on one sheet so they are drawn in one go
 static var _sheet_img: Image

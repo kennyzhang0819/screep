@@ -12,6 +12,8 @@ use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
+mod paint;
+
 struct Screep;
 
 #[gdextension]
@@ -379,6 +381,68 @@ impl RustClash {
             c.astray().map_or(Ok(()), |why| Err(why.into()))
         });
         GString::from(&went.err().unwrap_or_default())
+    }
+
+    /// Shows a painter who is there now (paint.rs). `stepped`: a tick has gone by since it was shown them last.
+    #[func]
+    fn show(&self, mut paint: Gd<paint::RustPaint>, stepped: bool) {
+        let (Some(c), Some(d)) = (&self.clash, &self.data) else { return };
+        let mut paint = paint.bind_mut();
+        for (seat, s) in c.sides.iter().enumerate() {
+            let other = &c.sides[1 - seat];
+            let list = s
+                .units
+                .iter()
+                .map(|&i| {
+                    let u = &s.all[i];
+                    let k = &d.kinds[u.kind];
+                    let x = other.shades.get(i).filter(|x| x.exists);
+                    let on = |v: Option<f64>| v.unwrap_or(0.0) > 0.0;
+                    let kind = paint.number_of(&k.name);
+                    paint::Seen {
+                        id: u.id,
+                        kind: kind.unwrap_or(0),
+                        pos: u.pos,
+                        hp: u.hp,
+                        max_hp: u.max_hp,
+                        bark: u.bark,
+                        max_bark: u.max_bark,
+                        rank: u.rank,
+                        face: u.face,
+                        wind: u.wind,
+                        shift: u.shift,
+                        moded: u.moded,
+                        mode_to: u.mode_to,
+                        walking: u.walking,
+                        firing: u.firing,
+                        aims: u.target >= 0,
+                        cd: u.cd,
+                        rate: if s.stats(d, i).rate <= 0.5 { s.rate_of(i, s.stats(d, i)) } else { 0.0 }, // only slow guns show how they reload
+                        lay_cd: u.lay_cd,
+                        dash: u.dash,
+                        veil: u.veil,
+                        ward_t: u.ward_t,
+                        stim: u.stim,
+                        air: u.air,
+                        holding: u.holding >= 0,
+                        risen: u.risen,
+                        holds: u.holds,
+                        laid: u.laid,
+                        gained: u.grown.hp.max(0) + u.grown.dmg.max(0),
+                        size: if u.sewn > 0 { u.size } else { 1.0 },
+                        fades: s.hidden(d, i),
+                        sham: u.sham.is_some(),
+                        keen: u.expires.is_none() && s.who.pack.keen.contains(&u.kind),
+                        dozes: x.is_some_and(|x| x.dozes()),
+                        grip: x.is_some_and(|x| x.stun > 0.0 || on(x.jam) || on(x.rend_t) || on(x.spotted) || on(x.doze) || on(x.stasis) || on(x.pin) || x.hush >= other.tick),
+                        odd: kind.is_none() || s.who.dig_in.is_some(),
+                        noted: false,
+                        ..paint::Seen::default()
+                    }
+                })
+                .collect();
+            paint.set(seat, list, stepped);
+        }
     }
 
     /// For the tests: the next tick breaks.

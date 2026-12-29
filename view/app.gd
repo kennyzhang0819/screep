@@ -116,6 +116,7 @@ func _swap(node: Node, name: String, way := 1.0) -> void:
 		_going = Swap.new(screen, way)
 		add_child(_going)
 		_going.take.call_deferred()
+	Web.tint(Ui.BG)
 	screen = node
 	current = name
 	if "way" in node:

@@ -21,6 +21,7 @@ On an iPhone, Share, Add to Home Screen gives it an icon and the whole screen.
 | `?perf=12` | plays the two biggest shipped towns of round 12 for ten seconds, then says what a frame took. Any round; `&army=120` picks the towns whose armies are nearest to that, `&at=5` begins in the fifth second |
 | `?perf=shop` | the same for the shop; `&round=4` for another arena, and any setting, as `&living_maps=0` |
 | `?fight=scripts` | the scripts play the fights, not the library |
+| `?draw=scripts` | the scripts draw the units, not the library |
 | `?sharp=3` | draws every pixel of the screen; without it at most two to a point |
 | `?prints=12` | plays twelve fights and writes a word for each into the console, to compare machines |
 
@@ -32,7 +33,7 @@ They work on a desktop as well: `godot --path . -- perf=12`.
 - **The fights are played by the library**, `rust/` built for WebAssembly. It is not in the repository: the script builds it, and it is only used if `rust/` is what the desktop's libraries were built from and held against (docs/rust.md). godot-rust 0.5.6 needs one line changed for it (`patched` in the script).
 - Emscripten has to be the version Godot was built with, and the compiler a nightly; both are named at the top of the script. A new Godot needs a look at both.
 - It runs in one thread, so it needs no special headers. That is why the library has to be built without threads too.
-- `tools/web/shell.html` is the page: the loading bar, the picture that asks to turn the phone, no scrolling or zooming by the browser, and what the notch and the home bar cover. The game keeps buttons and text off that (`view/web.gd` asks, `view/fit.gd` does it) and draws the land under it.
+- `tools/web/shell.html` is the page: the loading bar, the picture that asks to turn the phone, no scrolling or zooming by the browser, and what the notch and the home bar cover. The game keeps buttons and text off that (`view/web.gd` asks, `view/fit.gd` does it) and draws the land under it. Chrome on an iPhone was seen to leave a strip as wide as the notch on the left. The page now scrolls back to its corner after every turn, and what a browser does not give to it has the colour of the fog round the land (`Web.tint`). Neither could be tried on such a phone here.
 - The files are in a folder named after what is in them, so a browser never mixes two builds.
 - Saves are in the browser, for each address (`user://` is kept in IndexedDB). Branches share them with the game. Safari may delete them if the page is not opened for a week, but not those of a page on the home screen.
 - No texture may be wider than 8192 pixels. Longer strips of frames are folded into rows (`_folded` in `view/rich.gd`).
@@ -55,7 +56,11 @@ Measured on 2026-12-29 in Chromium as a phone, on a server's processor of about 
 
 The same page twice may differ by a tenth. Fights are heaviest in their first seconds: after five, half of round 9 is down.
 
-**What that says of an iPhone:** not much for certain. One core of a recent one is some two to three times as fast as this one, so round 9 would be about 20 ms of work, 40 frames a second or more, and the shop far below what 60 need. Slowed four times is far slower than any iPhone that runs the game; it only shows that nothing breaks. Not measured at all: Safari, its graphics chip, and what heat does after some minutes. `?perf=9` on the phone itself says it.
+**On an iPhone** (Chrome, landscape, 2026-12-29, round 12, 120 against 120): 16.8 frames a second. It worked 48 ms on a frame, of them 28 on the board, which is what this processor takes too. That a phone would be two or three times as fast was wrong: count on the numbers above. The other 12 ms were in none of the parts.
+
+Since then the library draws the units (docs/performance.md). Here, round 12: the board from 20 to 8 ms; round 5, from 12.5 to 6; the shop, from 5.6 to 2.5. `?draw=scripts` has the scripts draw them, to compare.
+
+**What `?perf` says below the parts:** `engine` is what the engine works besides them, and "outside the game" all that comes after: the browser, the graphics chip and waiting for the screen, which shows a frame only every sixtieth of a second. Then how much was drawn, and how the page lies on the screen, in points: `scroll` and the first two numbers of `canvas` are 0 0 where all is well, and `free` is what the notch leaves.
 
 **Living maps** cost the scripts nothing. The sea and the fog are worked out for every pixel, some 25 ms where a processor paints them, which should be one or two for a graphics chip. Switching them off saves little, for they are painted all the same and only stand still; `?sharp=1.5` saves nearly half of all pixels.
 

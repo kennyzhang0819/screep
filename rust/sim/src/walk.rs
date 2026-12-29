@@ -32,7 +32,7 @@ impl Side {
         k.dmg * (u.power * (1.0 + 0.0 + u.aura_dmg + u.more.unwrap_or(0.0)) * self.r.ALLY_POWER)
     }
 
-    fn rate_of(&self, i: usize, k: &Kind) -> f64 {
+    pub fn rate_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
         let v = k.rate * (1.0 + 0.0 + u.aura_rate + u.quick.unwrap_or(0.0) + self.gang(i, k));
         if u.stim > 0.0 {

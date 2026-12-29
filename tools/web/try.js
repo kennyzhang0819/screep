@@ -31,7 +31,7 @@ const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
 		await page.goto(`http://localhost:${opts.port || 8060}/?${query}`);
 		await page.waitForFunction('window.screepTook', null, { timeout: 170000 });
 		console.log('ready after', Math.round(await page.evaluate('window.screepTook')), 'ms');
-		if (/perf=|prints=/.test(query)) await done;
+		if (/perf=|prints=|bench=/.test(query)) await done;
 		for (const t of i === 0 && opts.tap ? opts.tap.split(';') : []) {
 			await pause(1);
 			const [from, to] = t.split('>').map((at) => at.split(',').map(Number));

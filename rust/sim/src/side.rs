@@ -696,7 +696,7 @@ impl Side {
     }
 
     /// Whether nobody picks this one as a target.
-    fn hidden(&self, d: &Data, i: usize) -> bool {
+    pub fn hidden(&self, d: &Data, i: usize) -> bool {
         let u = &self.all[i];
         let s = self.stats(d, i);
         u.seen.unwrap_or(0.0) <= 0.0 && !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)

@@ -328,6 +328,10 @@ func draw_air(ci: CanvasItem) -> void:
 
 
 ## Marks on one bug whose body is drawn at `c` (board px).
+func gripped() -> Array:
+	return _hauled.keys()
+
+
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
 	if not _hauled.has(b.id) or b.get("hauled", -9) < v.sim.tick - 2:
 		return

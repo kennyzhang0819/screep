@@ -22,6 +22,22 @@ static func look() -> void:
 		edges = Rect2(got[0], got[1], got[2], got[3])
 
 
+## The colour of the page round the game, where a browser leaves some of it.
+static func tint(col: Color) -> void:
+	if on():
+		JavaScriptBridge.eval("window.screepTint && screepTint('#%s')" % col.to_html(false), true)
+
+
+## Milliseconds the page has been at work for the game since it was opened with ?perf.
+static func work() -> float:
+	return float(JavaScriptBridge.eval("window.screepWork || 0", true)) if on() else 0.0
+
+
+## How the page lies on the screen, in points.
+static func page() -> String:
+	return str(JavaScriptBridge.eval("window.screepPage ? screepPage() : ''", true)) if on() else ""
+
+
 ## The page takes its loading bar away.
 static func ready() -> void:
 	JavaScriptBridge.eval("window.screepReady && screepReady()", true)

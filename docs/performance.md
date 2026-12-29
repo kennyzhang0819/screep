@@ -55,6 +55,16 @@ Asked on 2026-12-28, with a full board of round 10 (111 units, a Canopy Ark, man
 
 `tools/rounds_perf.gd` measures it, phase by phase, on this board or any two shipped towns; with `view` it draws, `view scripts` leaves out the renderer, `rust` has the library run the fight, and `shot=` keeps the last picture. Two versions that draw the same give the same PNG, to the byte.
 
+## Units drawn by the library
+
+`RustPaint` (`rust/gd/src/paint.rs`) draws the shadows, bodies, bars and drop lines of all units, and the glow of Blood Scent: the same canvas commands as the scripts give, in the same order, in the same canvas item, so nothing else had to change. On the server above, the fight of the two biggest towns of round 12: the board from 16 to 5 ms on a desktop, from 20 to 8 in a browser.
+
+- `view/painter.gd` feeds it: what a kind is and wears, once; who is there, after every tick, straight from the fight in the library (`RustClash.show`), or from the dictionaries for a town; and in every frame what only the scripts know (who is thrown, lifted, charged, selected).
+- **Whoever is special is a stop.** `next()` gives his id, `_go_on` in `view/mission_view.gd` has the script draw him, and the library goes on behind him. A stop costs what it always did, so special may be few, never all.
+- **The scripts draw all of it** where there is no library, in the old style, in a fight they play themselves, and with `-- draw=scripts`. So a change to `_draw_unit`, `_draw_unit_floor`, `_draw_bars_of`, `Anim.clip` or `Anim.pose` has to be made in both.
+- Blows go through `begin`, `stop` and `_wince` in `view/anim.gd`, which tell it. Nobody else may write to `_act` and `_hurt`.
+- **`tools/paint_check.gd` holds the two against each other**: it plays fights of shipped towns, draws every moment by both, and names those where one pixel differs, with the towns, a house in the hand, and any setting. It needs a screen (`xvfb-run`).
+
 ## What is left
 
 Past about 400 bodies drawing costs most: every body is some ten calls from script. Next would be one mesh for all bodies of a kind, or the inner loops in a native extension, which would need a build for each platform.
@@ -62,7 +72,6 @@ Past about 400 bodies drawing costs most: every body is some ten calls from scri
 For rounds, in the order of what they give (measured on the same board and machine):
 
 - **Dust moved and drawn by the library**, handed to the engine as one mesh: particles are 7 ms of a frame, up to 1200 a side, each a dictionary. Or by a shader that works out where each is from when and how it was thrown; then nothing is left of them but their birth. They lie between bodies and flyers in one canvas item, so the board has to be split in three first.
-- **Bodies, shadows and bars drawn from the library**: they are 15 ms.
 
 ## In a browser
 

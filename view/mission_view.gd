@@ -17,6 +17,8 @@ const Minimap := preload("res://view/minimap.gd")
 const Land := preload("res://view/land.gd")
 const KnackView := preload("res://view/mission_knacks.gd")
 
+const Painter := preload("res://view/painter.gd")
+
 const START_ZOOM := 0.667
 const ZOOM_LEAST := 0.26 # farther out nobody could be told from anybody
 const STROKE := 0.5 # tiles a press has to be drawn before it lays a row
@@ -60,6 +62,8 @@ var _mapping := false # the pointer is dragging over the small map
 var shifted := false # Shift was down at the last click or key
 var _last_space := -9.0
 var _ending := 0.0 # seconds since the match was decided
+var painter: Painter # draws the units, if the library is there for it
+var drawer: Painter # the same, unless the scripts have to draw this frame
 
 
 func _ready() -> void:
@@ -85,6 +89,13 @@ func set_rich(yes: bool) -> void:
 	_other._sizes = {}
 	_other._spans = {}
 	_other._rises = {}
+	if painter != null or yes:
+		_give_painter()
+
+
+## Has the library draw the units, where a mode wants that.
+func _give_painter() -> void:
+	pass
 
 
 func _new_sim(game_seed: int) -> Squad:
@@ -645,6 +656,7 @@ func _draw_terrain() -> void:
 ## Both armies, one on top of the other in the order of the ground: what is on the floor of both sides, then bodies from the back
 ## to the front, then all that flies over them.
 func _draw_board() -> void:
+	drawer = painter if painter != null and painter.able() else null
 	var was := mode
 	if mode in OWN_MODES:
 		mode = ""
@@ -662,11 +674,19 @@ func _draw_board() -> void:
 		knacks.under(base)
 		for z: Dictionary in sim.zones:
 			_draw_zone(z))
+	if drawer != null:
+		drawer.begin(base.origin)
 	fx.draw_ground(self)
 	_on_both(func() -> void:
 		atk.draw_ground(self)
 		kits.draw_floor(self)
 		_draw_crossing_ground()
+		if drawer != null:
+			for id in drawer.core.dug(drawer._seat()):
+				_draw_unit_floor(m.find(id))
+				_draw_unit(m.find(id), base)
+			_go_on(drawer.core.floors(drawer._seat()), _draw_unit_floor)
+			return
 		for u: Dictionary in sim.units:
 			if sim.under(u) and _on_screen(u):
 				_draw_unit_floor(u)
@@ -675,18 +695,23 @@ func _draw_board() -> void:
 			if not sim.under(u) and _on_screen(u):
 				_draw_unit_floor(u))
 	_draw_rings()
+	if drawer != null:
+		drawer.charge()
 	_draw_bodies([], base)
 	_on_both(func() -> void:
 		anim.draw_claws(self, TILE)
-		_draw_bars(false)
+		_all_bars(false)
 		for s: Dictionary in sim.shots:
 			atk.draw_shot(self, s)
 		atk.draw(self)
 		kits.draw_over(self))
 	_on_both(func() -> void:
-		for u: Dictionary in _by_feet(sim.units.filter(func(u: Dictionary) -> bool: return kits.high(u) > 0.0)):
-			_draw_unit(u, base)
-		_draw_bars(true)
+		if drawer != null:
+			_go_on(drawer.core.flyers(drawer._seat()), _draw_unit.bind(base))
+		else:
+			for u: Dictionary in _by_feet(sim.units.filter(func(u: Dictionary) -> bool: return kits.high(u) > 0.0)):
+				_draw_unit(u, base)
+		_all_bars(true)
 		kits.draw_air(self)
 		knacks.over())
 	mode = was if was in ["cast", "circle"] else ""
@@ -699,6 +724,8 @@ func _draw_board() -> void:
 		Pix.dot(self, p - Vector2(0, T), 1, Color("ffffff", 1.0 - k))
 	if mode == "place":
 		_draw_site()
+	if drawer != null:
+		drawer.end()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -746,8 +773,54 @@ func _draw_foundation() -> void:
 			draw_rect(r.grow(step[0] * T), step[1])
 
 
+## The painter has come to `stop`: somebody `does` has to draw, somebody with something on him, or a structure. Then it goes on behind that.
+func _go_on(stop: int, does: Callable, houses := [[], []], base := Transform2D.IDENTITY) -> void:
+	var side := theirs
+	while stop != Painter.DONE:
+		if stop < 0:
+			var n := -2 - stop
+			if theirs != (n >= Painter.THEIRS):
+				_cross_over()
+			_draw_house(houses[int(n >= Painter.THEIRS)][n % Painter.THEIRS], base)
+		else:
+			if _is_theirs(stop / 2) != theirs:
+				_cross_over()
+			var u := m.find(stop / 2)
+			if stop % 2 == 1:
+				_draw_grip(u)
+			else:
+				does.call(u)
+		stop = drawer.core.next()
+	if theirs != side:
+		_cross_over()
+
+
+func _all_bars(air: bool) -> void:
+	if drawer == null or not drawer.bars_too():
+		_draw_bars(air)
+		return
+	if not air:
+		_draw_fixed_bars()
+	_go_on(drawer.core.bars(drawer._seat(), air), _draw_bars_of)
+
+
+## Whoever stands or is drawn elsewhere than the sim has him.
+func place_some(_core: RefCounted) -> void:
+	pass
+
+
 ## Everything that stands on the ground, from the back to the front.
 func _draw_bodies(_doomed: Array, base: Transform2D) -> void:
+	if drawer != null:
+		var houses := [[], []]
+		var down := [PackedFloat32Array(), PackedFloat32Array()]
+		_on_both(func() -> void:
+			for t: Dictionary in m.turrets:
+				if atk.view.grow(TILE * 2.0).has_point(px(t.pos)) and t.hp > 0.0:
+					houses[int(theirs)].append(t)
+					down[int(theirs)].append(t.pos.y))
+		_go_on(drawer.core.bodies(down[0], down[1]), _draw_unit.bind(base), houses, base)
+		return
 	var rows: Array = [] # [whether it is a building, whether it is theirs, body]
 	var order := PackedVector2Array() # how far down each is, and its number
 	_on_both(func() -> void:
