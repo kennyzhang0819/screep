@@ -281,11 +281,7 @@ func _ui_may_wait() -> bool:
 
 
 func _fades(u: Dictionary) -> bool:
-	return sim.hidden(u)
-
-
-func _all_told() -> bool:
-	return true
+	return sim.undetected(u)
 
 
 func _tells() -> bool:

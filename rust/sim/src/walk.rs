@@ -617,7 +617,7 @@ impl Side {
             let at = self.shades[f].pos;
             tell!(self, "strike", "id" => Val::Id(id), "target" => Val::Id(foe), "kind" => Val::Kind(kind), "pos" => Val::At(at), "dir" => Val::Num(aim));
             if k.burst {
-                self.hurt_own(d, i, INF, 0.0);
+                self.finish(d, i);
             }
         } else {
             self.fire(d, i, f, dmg);

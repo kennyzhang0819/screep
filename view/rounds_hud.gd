@@ -373,9 +373,9 @@ func _draw_build() -> void:
 	_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_flights()
-	_draw_looked()
 	if came >= 1.0:
 		_draw_pad()
+	_draw_looked() # after the pad, or that would lie over its tooltips
 
 
 ## Freeze or Thaw for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of

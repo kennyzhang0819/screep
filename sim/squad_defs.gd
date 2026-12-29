@@ -49,6 +49,7 @@ const CHARGE_ROUND := 5 # from this round bugs run faster and lunge at the first
 const CHARGE_SPEED := 0.35
 ## Casters whose ability has an `energy` cost pay with it instead of waiting out a long cooldown.
 const ENERGY := {"max": 100.0, "start": 75.0, "regen": 4.0} # regen is a second, in the build phase too
+const STEALTH := 0.5 # share of an attack that a unit with stealth does not take while it is undetected; spells are dealt in full
 const AUTO := {"crowd": 3, "hurt": 0.7} # an ability fires by itself at this many zombies in its radius, or at an ally under this share of health
 ## What each wave holds besides plain zombies, by round: kind -> how many in the round's first and
 ## last wave. Later rounds are harder through new kinds, never through tougher ones (docs/enemies.md).
@@ -161,7 +162,7 @@ static var BUGS := {
 		"hp": 75.0, "dmg": 9.0, "rate": 2.0, "reach": 0.1, "speed": 3.4, "r": 0.4, "weight": "light", "thrall": "thrall"},
 	"bloater": {"name": "Bloater", "trick": "Bursts", "desc": "Bursts when it dies or bites: {burst.dmg} damage to ground units within {burst.radius} tiles.",
 		"hp": 240.0, "dmg": 1.0, "rate": 2.0, "reach": 0.1, "speed": 1.25, "r": 0.65, "weight": "light", "thrall": "thrall", "burst": {"radius": 1.6, "dmg": 90.0, "fuse": 0.25}},
-	"seer": {"name": "Seer", "trick": "Sees hidden", "desc": "Hidden and buried units within {sees} tiles are seen by all.",
+	"seer": {"name": "Seer", "trick": "Detector", "desc": "Detects units with stealth within {sees} tiles.",
 		"hp": 130.0, "dmg": 8.0, "rate": 1.0, "reach": 0.1, "speed": 1.5, "r": 0.5, "weight": "light", "thrall": "thrall", "sees": 5.0},
 	"ghoul": {"name": "Ghoul", "trick": "Hunts shooters", "desc": "Flies over fighters to whoever shoots or heals, up to {hunts} tiles away.",
 		"hp": 100.0, "dmg": 14.0, "rate": 1.2, "reach": 0.2, "speed": 2.4, "r": 0.45, "weight": "light", "thrall": "thrall", "air": true, "hunts": 5.0},
