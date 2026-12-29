@@ -943,6 +943,26 @@ func check_shop_rules() -> void:
 			for k: String in kinds:
 				seen[k] = true
 	expect(seen.size() == R.loot(r.who).size() and seen.keys().all(func(k: String) -> bool: return R.home_of(k) in ["beasts", "plants"]) and not seen.has("gazer"), "in time everybody of the other factions, but no scout (%d)" % seen.size())
+	# Thefts add up: he steals more of what he has, as long as it can still be merged.
+	r = a_run("night_agent")
+	r.gifts = [{"kind": "wolf", "price": 0}]
+	r.buy(R.SHOP, 0)
+	var turns := 0
+	while r.houses[0].level < R.LEVELS and turns < 9:
+		r.settle(0, {})
+		expect(r.gifts.size() == some and r.gifts.all(func(g: Dictionary) -> bool: return g.kind == "wolf"), "he steals more of the kind he has (%s)" % [r.gifts])
+		for i in some:
+			if r.houses[0].level < R.LEVELS:
+				r.buy(R.SHOP, 0)
+		r.gifts.clear()
+		turns += 1
+	expect(r.houses[0].level == R.LEVELS and turns == ceili((R.copies(r.who, R.LEVELS, 1) - 1) / float(some)), "until it is of the highest level (%d)" % turns)
+	seen = {}
+	for i in 12:
+		r.settle(0, {})
+		seen[r.gifts[0].kind] = true
+		r.gifts.clear()
+	expect(seen.size() > 3, "and then others (%s)" % [seen.keys()])
 	r = a_run("copyvine")
 	get_one(r, "wolf")
 	expect(r.shop[-1].kind == "wolf" and r.reroll() and r.shop[-1].kind == "wolf", "Copy Vine's last house is the last one bought")

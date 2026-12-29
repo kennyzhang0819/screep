@@ -435,7 +435,11 @@ impl<'a> Run<'a> {
             return;
         }
         let fits = |h: usize| self.who.pack.tier(h).is_none() && self.d.tiers[h] <= self.tier;
-        let some: Vec<usize> = self.d.listed.iter().copied().filter(|&h| fits(h)).collect();
+        let had = |h: usize| self.who.pack.tier(h).is_none() && self.houses.iter().any(|b| b.house == h && b.level < self.d.rules.LEVELS as i64);
+        let mut some: Vec<usize> = self.d.listed.iter().copied().filter(|&h| had(h)).collect();
+        if some.is_empty() {
+            some = self.d.listed.iter().copied().filter(|&h| fits(h)).collect();
+        }
         if some.is_empty() {
             return;
         }

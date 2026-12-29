@@ -348,9 +348,15 @@ func _next_round() -> void:
 	_open()
 
 
-## A thief has a few of one kind for nothing, out of another faction's pack, of a tier his shop has.
+## A thief has a few of one kind for nothing out of another faction's pack: of one that he has and that is not of the highest level yet, or of any
+## whose tier his shop has.
 func _steal() -> void:
-	var some := R.loot(who).filter(func(k: String) -> bool: return R.tier_of(who, k) <= tier) if who.has("steals") else []
+	if not who.has("steals"):
+		return
+	var all := R.loot(who)
+	var some := all.filter(func(k: String) -> bool: return houses.values().any(func(h: Dictionary) -> bool: return h.kind == k and h.level < R.LEVELS))
+	if some.is_empty():
+		some = all.filter(func(k: String) -> bool: return R.tier_of(who, k) <= tier)
 	if some.is_empty():
 		return
 	var kind: String = some[rng.randi_range(0, some.size() - 1)]
