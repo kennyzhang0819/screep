@@ -537,7 +537,7 @@ const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", 
 const SHAM: &[&str] = &["weight", "role", "air", "hits", "hp", "dmg", "rate", "range", "min", "speed", "r", "bark", "pack"];
 
 const PACKS: &str = "data/squad/packs/";
-const ZOMBIES: &str = "zombies"; // who leads them in data/rounds/zombies.json
+pub const ZOMBIES: &str = "zombies"; // who leads them in data/rounds/zombies.json
 
 fn dict<'a>(v: &'a Value, what: &str) -> Result<&'a Dict, String> {
     v.as_object().ok_or_else(|| format!("{what} is no dictionary"))
@@ -1527,7 +1527,7 @@ impl Town {
                 Some(Err(why)) => return Err(format!("the house of {kind} is not ported yet: {why}")),
                 Some(Ok(_)) => {}
             }
-            if who.steals == 0 && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
+            if name != ZOMBIES && who.steals == 0 && !who.pack.houses.iter().any(|h| data.pool[h.0].name == kind) {
                 return Err(format!("{kind} is not in his shop"));
             }
             let gained = |k: &str| h.get(k).map_or(Some(0.0), Value::as_f64).ok_or("what a house has gained is no number").map(|n| n.trunc() as i64);

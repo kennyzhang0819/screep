@@ -89,7 +89,11 @@ func check_armies() -> void:
 			expect(side.units.all(func(u: Dictionary) -> bool: return is_equal_approx(side.rank_power(u), R.level_mult(u.rank))), "%s: they are as strong as their level" % name)
 			expect(side.units.all(func(u: Dictionary) -> bool: return u.pos.x > side.size.x / 2.0), "%s stands on its side" % name)
 		expect(seen.size() == all[stage - 1].size(), "the armies of round %d are not the same" % stage)
-	expect(used.size() == R.ZOMBIES.houses.size(), "every zombie comes at some time (%s)" % [R.ZOMBIES.houses.keys().filter(func(k: String) -> bool: return not used.has(k))])
+	# Others may stand among them, as strong as those one buys.
+	var c := Clash.new()
+	c.open({"who": "marshal", "houses": [], "hero": false}, Zombies.army(1, 0).merged({"houses": [{"plot": 8, "kind": "rhino", "makes": "rhino", "level": 1, "n": 3}]}, true), 1)
+	expect(c.sides[1].units.size() == 3 and is_equal_approx(c.sides[1].rank_power(c.sides[1].units[0]), R.HOUSES.rhino.might), "a unit of the shop may stand among them")
+	expect(R.ZOMBIES.houses.keys().all(func(k: String) -> bool: return used.has(k)), "every zombie comes at some time (%s)" % [R.ZOMBIES.houses.keys().filter(func(k: String) -> bool: return not used.has(k))])
 	var boss := func(town: Dictionary) -> bool: return town.houses.any(func(h: Dictionary) -> bool: return R.HOUSES[h.kind].get("boss", false))
 	for stage in range(1, all.size() + 1):
 		for i: int in all[stage - 1].size():

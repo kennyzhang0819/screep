@@ -46,7 +46,7 @@ Two have pictures of their own (`tools/pixel/rich/zombies_run.py`): the Lurker, 
 
 - **A round** is a list of armies, one of which comes. Ten rounds, in order.
 - **An army** has up to three columns, `front`, `middle` and `back`, each with four places from top to bottom, as the player's grid has. `"zombie 3"` is three Zombies on that place, `"zombie 3 2"` three of level 2 (+10% health and damage; level 3: +20%), `""` nobody. `name` is for us: the game never shows it, `tools/lab/zombies.py` does.
-- **Anybody with a house may stand there:** `"rhino 2"` works, if his kind is in `houses` of this file too, for that is whom the zombies' leader can have.
+- **Any unit of the game may stand among them:** `"rhino 2"` is two Rhinos, as strong as in the shop.
 - At most 120 units, or the crowds shrink and get stronger (`LIMIT`), and the number at the top would be wrong. `tests/zombies_check.gd` holds all of this.
 - **`houses`** says what a zombie is worth to Night Agent and to casters who pick a target: `tier`, how many one house has (`units`), how strong they are for him (`might`), and `says`, the plain line.
 
