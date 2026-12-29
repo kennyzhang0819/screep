@@ -7,6 +7,7 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Fights := preload("res://tests/fights.gd")
+const Native := preload("res://native/native.gd")
 
 
 func _initialize() -> void:
@@ -33,17 +34,18 @@ func _initialize() -> void:
 		# Those with the closest records meet.
 		var order := range(runs.size())
 		order.sort_custom(func(a: int, b: int) -> bool: return runs[a].wins * 100 + (a * 7 + n * 5) % 12 > runs[b].wins * 100 + (b * 7 + n * 5) % 12)
-		var results := Fights.results(range(0, order.size() - 1, 2).map(func(k: int) -> Array: return [now[order[k]], now[order[k + 1]]]), n + 1)
 		for k in range(0, order.size() - 1, 2):
 			var a: int = order[k]
 			var b: int = order[k + 1]
-			var got: int = results[k / 2]
+			var c := Native.clash(now[a], now[b], n + 1)
+			var got: int = Fights.finish(c)
+			var kept: Array = [c.sides[0].honored(got), c.sides[1].honored(-got)] # whose houses it has made better
 			draws += int(got == 0)
-			for who: Array in [[a, b, got], [b, a, -got]]:
+			for who: Array in [[a, b, got, kept[0]], [b, a, -got, kept[1]]]:
 				# Nobody is out: the pool needs late towns with poor records too.
 				runs[who[0]].losses = mini(runs[who[0]].losses, R.LIVES - 2)
 				runs[who[0]].wins = mini(runs[who[0]].wins, R.WINS - 2)
-				runs[who[0]].settle(who[2], now[who[1]])
+				runs[who[0]].settle(who[2], now[who[1]], who[3])
 	for i in runs.size():
 		var r: Rounds = runs[i]
 		print("%s@%s %d %d" % [r.who.key, r.who.pack, r.history.count(1), r.history.count(-1)])
