@@ -8,7 +8,6 @@ const Letters := preload("res://view/font.gd")
 const Fonts := preload("res://view/fonts.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Motion := preload("res://view/motion.gd")
-const Sound := preload("res://view/sound.gd")
 
 ## Surface colours: one warm, dark brown scheme.
 const BG := Color("2b2825")
@@ -125,23 +124,16 @@ static var _held := 0 # the key of what was pressed and is still held
 
 
 ## What the pointer does to `key`: how far it is taken for pointed at, how far for pressed, and what is left of the flash of a click.
-static func touch(key: int, hot: bool, pressed := true) -> Vector3:
+static func touch(key: int, hot: bool) -> Vector3:
 	if Motion.clicked and hot:
 		_held = key
 		Motion.put(key + 2, 1.0)
 	elif not Motion.holding:
 		_held = 0
-	return Vector3(over(key, hot) if pressed else Motion.to(key, float(hot)), Motion.to(key + 1, float(_held == key and hot), Motion.PRESS), Motion.to(key + 2, 0.0, FLASH))
+	return Vector3(Motion.to(key, float(hot)), Motion.to(key + 1, float(_held == key and hot), Motion.PRESS), Motion.to(key + 2, 0.0, FLASH))
 
 
 const FLASH := [9.0, 1.0]
-
-
-## The spring under `key` of something that can be pressed, and the sound as a mouse comes over it.
-static func over(key: Variant, hot: bool) -> float:
-	if hot and not thumb and Motion.goal(key) == 0.0:
-		Sound.play("hover")
-	return Motion.to(key, float(hot))
 
 
 # --- boxes ---

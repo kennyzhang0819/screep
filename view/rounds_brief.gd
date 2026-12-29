@@ -100,7 +100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _step(by: int) -> void:
-	Sound.play("pick")
+	Sound.play("click")
 	picked = ids[posmod(ids.find(picked) + by, ids.size())]
 
 

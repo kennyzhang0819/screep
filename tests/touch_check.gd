@@ -592,7 +592,7 @@ func check_list(v: Node, name: String) -> void:
 			v.run.gifts.append({"kind": "guard", "price": 0})
 		await settle()
 		var second: Rect2 = hud.slot_rect(1)
-		expect(v._buy(1, spare(v)) and hud.slot_rect(2) == second and hud.rows().size() == n - 1, "%s: the next one moves up for one that is bought" % name)
+		expect(v.run.buy(1, spare(v)) and hud.slot_rect(2) == second and hud.rows().size() == n - 1, "%s: the next one moves up for one that is bought" % name)
 		hud.fly(v.run.gifts[-1], 4)
 		await settle()
 		expect(pressed(v).has(n - 1) and is_equal_approx(pressed(v)[n - 1].size.y, high), "%s: the list goes to a unit that flies in" % name)

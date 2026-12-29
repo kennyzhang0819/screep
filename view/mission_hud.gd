@@ -80,7 +80,7 @@ func warn(text: String) -> void:
 ## Why a press did nothing: a key of Orders.WHY, or the words themselves.
 func refuse(why: String) -> void:
 	_refused = {"text": Orders.WHY.get(why, why), "t": 0.0}
-	Sound.play("refuse")
+	Sound.play("dull")
 
 
 ## Shows what was paid out over a spot of the map.

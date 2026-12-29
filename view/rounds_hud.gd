@@ -460,7 +460,7 @@ func _draw_tier(r: Rect2) -> void:
 	var key := Ui.key_of(v.ui, r)
 	if Motion.since("tier", run.tier) == 0.0:
 		Motion.kick(key, 14.0)
-	var felt := Ui.touch(key, v._hot(r), false)
+	var felt := Ui.touch(key, v._hot(r))
 	Ui.slot(v.ui, r, Ui.INK, col.darkened(0.62 - 0.1 * clampf(felt.x, 0.0, 1.5)))
 	var word := "Tier %d" % run.tier
 	Ui.text(v.ui, r.position + Vector2(r.size.x / 2.0 if last else 9.0 + Ui.text_w(word) / 2.0, r.size.y / 2.0), word, Ui.BODY, col.lightened(0.25))

@@ -109,7 +109,7 @@ var paused := false
 var menu := false:
 	set(on):
 		if on != menu:
-			Sound.play("menu_in" if on else "menu_out")
+			Sound.play("whoosh")
 		menu = on
 var settings := SettingsMenu.new() # over the Escape menu
 var selected: Array = []
@@ -1667,7 +1667,7 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 			_page = int(action.substr(5))
 		elif action.begins_with("speed:"):
 			if speed != SPEEDS[int(action.substr(6))]: # a drag along them asks for the same one many times over
-				Sound.play("press")
+				Sound.play("click")
 			speed = SPEEDS[int(action.substr(6))]
 		elif settings.act(action):
 			return action

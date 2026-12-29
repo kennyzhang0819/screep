@@ -644,8 +644,9 @@ func _tap_ui(at: Vector2, only_check: bool) -> String:
 		var h: Array = _hits[i]
 		if h[0].has_point(at):
 			if not only_check:
+				var took: bool = hud.tap(h[1])
 				Sound.tap(h[1])
-				if hud.tap(h[1]):
+				if took:
 					return h[1]
 			break
 	return super(at, only_check)
