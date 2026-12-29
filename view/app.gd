@@ -13,6 +13,7 @@ const Settings := preload("res://view/settings.gd")
 const Native := preload("res://native/native.gd")
 const Motion := preload("res://view/motion.gd")
 const Swap := preload("res://view/swap.gd")
+const Sound := preload("res://view/sound.gd")
 const Fit := preload("res://view/fit.gd")
 const Web := preload("res://view/web.gd")
 const Perf := preload("res://view/perf.gd")
@@ -32,6 +33,7 @@ func _ready() -> void:
 	Rich.enable(not "style=old" in OS.get_cmdline_user_args())
 	Settings.load_file()
 	Settings.apply_all()
+	Sound.open(self)
 	Native.why_not() # now, while the files are those the scripts came from
 	_add_overlays()
 	if Web.on():
@@ -95,9 +97,15 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT: # a browser only tells of the window
 		_away = true
-	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_away = false
+
+
+## A press means that the window is in use, even if a browser did not say so.
+func _input(event: InputEvent) -> void:
+	if _away and (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
 		_away = false
 
 

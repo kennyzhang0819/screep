@@ -6,6 +6,7 @@ const Ui := preload("res://view/ui.gd")
 const Settings := preload("res://view/settings.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Motion := preload("res://view/motion.gd")
+const Sound := preload("res://view/sound.gd")
 
 const WIDE := 640.0 # of the drawer it is
 const ROW := 42.0
@@ -14,7 +15,11 @@ const KNOB := Vector2(18, 24) # of a slider
 const OF_A_COMPUTER := ["monitor", "resolution", "vsync", "fps_cap"] # a phone has none of these, nor the mouse and the keys of the last tab
 const CELL := 67.0 # on a phone a setting is under its name, in two columns
 
-var open := false
+var open := false:
+	set(on):
+		if on != open:
+			Sound.play("menu_in" if on else "menu_out")
+		open = on
 var tab := "Video"
 var dark := 0.62 # how much what is behind is dimmed
 var _held := "" # the setting whose knob is held
@@ -38,11 +43,14 @@ func act(action: String) -> bool:
 		"pick":
 			_way = float(parts[2])
 			Settings.cycle(parts[1], int(parts[2]))
+			var up := Settings.on(parts[1]) if Settings.ALL[parts[1]].get("pick", []) == Settings.OFF_ON else _way > 0.0
+			Sound.play("switch", 1.12 if up else 0.92)
 		"dial":
 			_held = parts[1]
 			# Dragging along a slider asks for the same step many times over.
 			if Settings.get_value(parts[1]) != int(parts[2]):
 				Settings.put(parts[1], int(parts[2]))
+				Sound.play("step", 0.8 + 0.6 * inverse_lerp(Settings.ALL[parts[1]].dial[0], Settings.ALL[parts[1]].dial[1], int(parts[2])))
 		_: return false
 	return true
 
@@ -172,7 +180,7 @@ func _row(ci: CanvasItem, key: String, at: Vector2, r: Rect2, screen: Rect2, mou
 ## On or off: a knob that slides over.
 func _switch(ci: CanvasItem, key: String, r: Rect2, mouse: Vector2) -> void:
 	var k := Motion.to(["switch", key], float(Settings.on(key)), Motion.SOFT)
-	var hot := Motion.to(["over", key], float(r.has_point(mouse)))
+	var hot := Ui.over(["over", key], r.has_point(mouse))
 	Ui.slot(ci, r, Ui.INK, Ui.BG.lerp(Ui.ACCENT, clampf(k, 0.0, 1.0)))
 	var half := roundf(r.size.x * 0.45)
 	Ui.box(ci, Rect2(r.position.x + k * (r.size.x - half), r.position.y, half, r.size.y), (Ui.TEXT if Settings.on(key) else Ui.FAINT).darkened(0.12 * (1.0 - clampf(hot, 0.0, 1.0))), 2, Ui.INK, 2)
