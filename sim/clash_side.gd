@@ -444,13 +444,21 @@ func _come_up(u: Dictionary, at: Vector2) -> void:
 	u.mark = at
 	u.order = _rest(at)
 	u.target = -1
-	u.face = (ahead if u.has("mega") else -ahead).angle()
+	u.face = most_of_them(at) if u.has("mega") else (-ahead).angle()
 	u.aim = u.face
 	if u.has("mega"):
 		_new = u
 	units.append(u)
 	_ids[u.id] = u
 	events.append({"type": "breach", "id": u.id, "kind": u.kind, "pos": at})
+
+
+## To which side of a place most of the enemy is, as an angle.
+func most_of_them(at: Vector2) -> float:
+	var x := 0.0
+	for v: Dictionary in rival.units:
+		x += v.pos.x - at.x
+	return ahead.angle() if x == 0.0 else 0.0 if x > 0.0 else PI
 
 
 func unit_stat(u: Dictionary, key: String) -> float:

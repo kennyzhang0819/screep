@@ -141,7 +141,13 @@ Dire Wolf, Pack Alpha and Titan give double. All of it is data: `mega` of the pa
 - **It is one, once.** There is no second one, nothing brings it back, and it gives no points itself.
 - **The clock:** when it is called there are at least 20 s left, so a late one can still fight. When the time is up it is no army (`army_share`), so with it alone one loses to whoever has a unit left: to stall is no plan. Between two Mega Beasts the healthier wins.
 - **In a fight** it reaches flyers (`"hits": "all"`), hits all within 1.8 tiles of its target, charges from 9 tiles away and stomps every 10 s, so that neither a crowd nor a single flyer can ignore it. Nothing stuns, roots, throws, eats or takes it (`unbowed`, a trait anybody may have).
-- **What beats it:** a good win, first of all: with a third of the army left one beats it nearly always. Then slows, long guns and single hard blows (Marksman, Cruiser, Howitzer), extra damage against armored units, and a spread line, since its splash is small for its size.
+- **What beats it:** a good win, first of all. Then slows, a Hush Moss's web, long guns while it is on its way, single hard blows (Marksman, Cruiser, Howitzer), damage against armored units, and exposing it or taking its armor.
+
+  | Of the enemy's army there is left | under 10% | 10 to 20% | 20 to 30% | 30 to 40% | 40 to 60% | more |
+  |---|---|---|---|---|---|---|
+  | The Mega Beast wins | 70% | 46% | 24% | 15% | 5% | 1% |
+
+- **How strong it is** (one look of the lab, some 2100 fights of good players against the other two packs, give or take 5 points): it comes in 53% of the fights of Beasts and wins 19% of those, 11% in rounds 1 to 4 and 23% later, which is worth 10 points of victories. Beasts win 50%: 45 early, 54 in the middle, 52 late. It has about a quarter of its army's health early and a sixth late: 9 points in round 1, 35 in round 3, 80 in round 6, 130 in round 9. To pay for what Blood Scent did, ten beasts got some health and damage back (Longneck +21%, Rhino +19%, Moth +17%, Gobbler +14%, Dragon +14%, Titan +13%, Bile Toad and Dart Wasp +13%, Quillback +10%, Dire Wolf +8%).
 
 **On the screen:** under the army's bar is its face, dark at first, that grows and lights up with the points, and how many there are of how many. As the last unit dies embers run together from everywhere one fell, the ground cracks, and it climbs out (`view/extras/risers.gd`). Its picture comes in three sizes, from 45 and 110 points on (`looks`). A unit's card has a square with what its house gives.
 

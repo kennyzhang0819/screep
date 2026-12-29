@@ -667,7 +667,7 @@ impl Side {
         self.rising.iter_mut().for_each(|r| r.t -= DT);
         while self.rising.first().is_some_and(|r| r.t <= 0.0) {
             let r = self.rising.remove(0);
-            self.come_up(r.body, r.pos);
+            self.come_up(other, r.body, r.pos);
         }
         if self.asleep.is_empty() {
             return;
@@ -717,9 +717,21 @@ impl Side {
         land.room_point(v2(to.clamp(1.5, land.w as f64 - 1.5), (y / n as f64 + off).clamp(1.5, land.h as f64 - 1.5)))
     }
 
-    fn come_up(&mut self, i: usize, at: V2) {
+    /// To which side of a place most of the enemy is, as an angle.
+    fn most_of_them(&self, other: &Side, at: V2) -> f64 {
+        let x = other.units.iter().fold(0.0, |x, &j| x + (other.all[j].pos.x as f64 - at.x as f64));
+        if x == 0.0 {
+            self.ahead.angle()
+        } else if x > 0.0 {
+            0.0
+        } else {
+            std::f64::consts::PI
+        }
+    }
+
+    fn come_up(&mut self, other: &Side, i: usize, at: V2) {
+        let face = if self.all[i].mega { self.most_of_them(other, at) } else { (-self.ahead).angle() };
         let u = &mut self.all[i];
-        let face = if u.mega { self.ahead } else { -self.ahead }.angle();
         (u.pos, u.was, u.last, u.trod, u.mark) = (at, at, at, at, at);
         u.stand(at);
         u.target = NONE;

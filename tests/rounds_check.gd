@@ -2077,6 +2077,8 @@ func check_mega_view() -> void:
 	var square: Array = v.card.squares_of(wolf).filter(func(q: Dictionary) -> bool: return q.icon == "icon_mega")
 	expect(square.size() == 1 and square[0].name == "%d points" % gives and "%d health" % D.stats("mega_beast").hp in square[0].tip and "Gives double points." in square[0].tip and "Gives double points." in v.says("wolf") and not "double" in v.says("nurse"), "and its card says so: %s" % [square])
 	v.act("r_ready")
+	v.foe = a_town("marshal", [[12, "guard", 2], [13, "guard", 2]])
+	v.restart(1)
 	by_hand(v)
 	v.opening = v.OPENED
 	var s: RefCounted = v.duel.sides[0]
@@ -2090,7 +2092,7 @@ func check_mega_view() -> void:
 		await frames(1)
 	await spark.call()
 	for u: Dictionary in s.units:
-		u.hp = 0.0
+		u.hp = -INF # or the bees would heal it
 	var seen := {}
 	for i in 150:
 		v._advance()
@@ -2104,7 +2106,7 @@ func check_mega_view() -> void:
 	expect(seen.has("rising") and seen.has("roar") and Rich.has(seen.look), "it climbs out and roars")
 	expect(v._unit_dims(s.units[0]) == Rich.dims(seen.look), "as big as its points make it")
 	expect(v.card.squares_of(s.units[0]).all(func(q: Dictionary) -> bool: return q.icon != "icon_mega"), "it leaves none itself")
-	s.units[0].hp = 0.0
+	s.units[0].hp = -INF
 	for i in 60:
 		v._advance()
 		if i % 6 == 0:

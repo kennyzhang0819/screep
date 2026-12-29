@@ -331,6 +331,7 @@ func _draw_fight() -> void:
 	if v.leaving() > 0.0: # the shop slides away as the camera leaves
 		_shelf(shop_rect())
 		_draw_shop(shop_rect())
+	_draw_calling(c + Vector2(0, 124))
 	_draw_opening(c.x)
 
 
@@ -376,6 +377,18 @@ func _draw_points(s, at: Vector2, way: float) -> float:
 	var long := wide + 14.0 + Ui.text_w(said)
 	_note(Rect2(at.x if way > 0.0 else at.x - long, at.y - SLEEPER / 2.0, long, wide), "Mega Beast: %d of %d points" % [s.points, s.all_points], v.mega_says(s.who))
 	return long + 4.0
+
+
+## Says that a Mega Beast is on its way, in the colour of its side, for as long as it takes.
+func _draw_calling(at: Vector2) -> void:
+	var said := 0
+	for s: RefCounted in [v.m, v.m.rival]:
+		for r: Dictionary in s.rising:
+			if r.unit.has("mega"):
+				var k: float = 1.0 - r.t / r.time
+				var col: Color = (v.SELECT if s == v.m else v.THEIRS).lightened(0.35)
+				Ui.float_text(v.ui, at + Vector2(sin(v._time * 60.0) * 2.0 * k, said * 40.0), "Mega Beast!", 2.0, Color(col, minf(1.0, k * 8.0)))
+				said += 1
 
 
 ## Ready... and FIGHT!, which is still fading while they march.

@@ -196,7 +196,7 @@ func draw_over(ci: CanvasItem) -> void:
 		if r.t < CLIMB and Rich.on:
 			var look: String = r.unit.get("look", r.unit.kind)
 			var n := Rich.count(look, "rise")
-			Rich.draw(ci, look, "rise", mini(n - 1, int((1.0 - r.t / CLIMB) * n)), _stand(look, at) + Vector2(sin(_time * 83.0) * T, 0), v.sim.ahead.x < 0.0, v.fx.base)
+			Rich.draw(ci, look, "rise", mini(n - 1, int((1.0 - r.t / CLIMB) * n)), _stand(look, at) + Vector2(sin(_time * 83.0) * T, 0), Rich.left(v.sim.most_of_them(r.pos)), v.fx.base)
 
 
 func draw_air(_ci: CanvasItem) -> void:
