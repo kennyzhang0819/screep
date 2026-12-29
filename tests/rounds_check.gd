@@ -12,6 +12,7 @@ const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
 const Native := preload("res://native/native.gd")
+const Fights := preload("res://tests/fights.gd")
 const Towns := preload("res://view/towns.gd")
 const Arena := preload("res://view/arena.gd")
 const Brief := preload("res://view/rounds_brief.gd")
@@ -58,9 +59,10 @@ func _initialize() -> void:
 		check_score()
 		check_pool()
 	if part in ["", "rules"]:
+		check_worth() # these two before anything is dealt out anew: the fast copy plays the units as they are in the packs
+		check_order()
 		Home.deal()
 		check_same()
-		check_worth()
 		check_shop_rules()
 		check_limit()
 		Plants.rules(self)
@@ -77,7 +79,6 @@ func _initialize() -> void:
 		check_step()
 		check_storms()
 		check_spells()
-		check_order()
 		check_block()
 		check_eyes()
 		check_auras()
@@ -596,6 +597,7 @@ func check_charges() -> void:
 ## No charge makes a town weaker, nor does the level it ends in: health times damage of what a house sends only grows, and the
 ## town with one more never does worse against the one without.
 func check_worth() -> void:
+	Fights.by() # asked before anybody is brought back: it wants the game as it ships
 	unshelve()
 	var by_head: Array = R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].get("many", false))
 	expect(not by_head.is_empty() and by_head.all(func(k: String) -> bool: return R.units(k, 3) == R.MANY_UNITS * R.HOUSES[k].units and R.units(k, 3) == R.units(k, 2, R.MERGE) and R.units(k, 2) == R.LEVEL_UNITS * R.HOUSES[k].units), "who counts by the head is no fewer at level 3 than with all charges before it, and at level 2 like anybody (%s)" % [by_head])
@@ -613,32 +615,32 @@ func check_worth() -> void:
 			units = R.units(k, at[0], at[1])
 			expect(at[1] == 1 or units == R.units(k, at[0]) + (at[1] - 1) * R.HOUSES[k].units, "%s: every charge sends its own units (%d)" % [k, units])
 		expect(R.units(k, 3) > R.units(k, 2) and R.power(k, 3) > R.power(k, 2) * (1.0 if k in by_head else 1.3), "%s: level 3 is more units, and stronger ones" % k)
-	# One fight says little, however it is laid out, so of some each.
+	# One fight says little, however it is laid out, so of some each. Night Agent may have anybody, and gives nobody anything.
 	for n in [4, 5, 6]:
-		var won := 0.0
-		var of := 0
+		var pairs: Array = []
 		for k: String in ["wolf", "bear", "snapper", "mammoth"]:
 			for beside: Array in [[], [[9, "toad"]], [[12, "rhino"], [6, "quillback"]]]:
-				var ours := a_town("mole", [[13, k]] + beside)
+				var ours := a_town("night_agent", [[13, k]] + beside)
 				var theirs := ours.duplicate(true)
 				for side: Array in [[ours, n], [theirs, n - 1]]:
 					var at := R.stage({}, side[1])
 					side[0].houses[0].level = at[0]
 					side[0].houses[0].parts = at[1]
-				won += (a_clash(ours, theirs, 0.0).finish() - a_clash(theirs, ours, 0.0).finish()) / 4.0 + 0.5
-				of += 1
+				pairs += [[ours, theirs], [theirs, ours]]
+		var of := pairs.size() / 2
+		var won := _won(pairs)
 		expect(won > of * 0.7, "a town with %d copies beats one with %d (%.1f of %d)" % [n, n - 1, won, of])
 	# Those who count by the head, with what a fight against themselves needs beside them.
-	var last := 0.0
-	var played := 0
+	var pairs: Array = []
 	for k: String in by_head:
 		for beside: Array in [[[9, "archer"], [12, "bear"], [6, "bat"]], [[12, "rhino"], [6, "quillback"], [14, "rover"]], [[14, "guard"], [15, "wolf"], [5, "mammoth"]]]:
-			var ours := a_town("marshal", [[13 if k == "puffer" else 9 if k == "dart_wasp" else 4, k, 3]] + beside.filter(func(b: Array) -> bool: return b[0] != 9 or k != "dart_wasp"))
+			var ours := a_town("night_agent", [[13 if k == "puffer" else 9 if k == "dart_wasp" else 4, k, 3]] + beside.filter(func(b: Array) -> bool: return b[0] != 9 or k != "dart_wasp"))
 			var theirs := ours.duplicate(true)
 			theirs.houses[0].level = 2
 			theirs.houses[0]["parts"] = R.MERGE
-			last += (a_clash(ours, theirs, 0.0).finish() - a_clash(theirs, ours, 0.0).finish()) / 4.0 + 0.5
-			played += 1
+			pairs += [[ours, theirs], [theirs, ours]]
+	var played := pairs.size() / 2
+	var last := _won(pairs)
 	expect(last > played * 0.5, "and are better off for the last copy (%.1f of %d)" % [last, played])
 	# A level 2 with a charge: the units of both levels, on one plot, none on top of another.
 	var town := a_town("mole", [[13, "wolf", 2]])
@@ -655,6 +657,12 @@ func check_worth() -> void:
 	s = a_clash(town, a_town("marshal", []), 0.0).sides[0]
 	var bulk: float = (s.units + s.husks).reduce(func(sum: float, u: Dictionary) -> float: return sum + u.get("bulk", 1.0) * R.power("wolf", u.rank), 0.0)
 	expect(s.units.size() + s.husks.size() == R.LIMIT and is_equal_approx(bulk, 8 * 2 * R.HOUSES.wolf.units * (R.LEVEL_UNITS * R.power("wolf", 2) + 2.0 * R.power("wolf", 1))), "past the limit the units of both levels are worth what they were")
+
+
+## How many of these fights the first town won, each of them fought once from either side.
+func _won(pairs: Array) -> float:
+	var got := Fights.results(pairs, 3)
+	return range(0, got.size(), 2).reduce(func(sum: float, i: int) -> float: return sum + (got[i] - got[i + 1]) / 4.0 + 0.5, 0.0)
 
 
 func check_plots() -> void:
@@ -1026,9 +1034,8 @@ func check_order() -> void:
 			list.append([8 + k, mids[(i * 5 + k) % mids.size()]])
 		list.append([5, "medic"])
 		list.append_array([[1, longs[i % 4]], [2, longs[(i + 1) % 4]]])
-		var c := Clash.new()
-		c.open(a_town("grease_monk", list), a_town("grease_monk", list.map(func(e: Array) -> Array: return [(3 - e[0] / 4) * 4 + e[0] % 4, e[1]])), i + 1)
-		c.finish()
+		var c := Native.clash(a_town("night_agent", list), a_town("night_agent", list.map(func(e: Array) -> Array: return [(3 - e[0] / 4) * 4 + e[0] % 4, e[1]])), i + 1)
+		Fights.finish(c)
 		lead += c.sides[0].share() - c.sides[1].share()
 	expect(lead / 8.0 > 0.1, "a planned formation is worth something (%.2f of an army)" % (lead / 8.0))
 
