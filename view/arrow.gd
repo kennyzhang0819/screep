@@ -1,15 +1,13 @@
 extends RefCounted
 ## The arrow from a unit to where it would go: pieces along a curve, bigger towards a head, after Slay the Spire's. It is aimed anew in every frame
-## it is wanted. The tip springs after what it points at and the curve swings after the tip; the pieces flow, and a new colour runs from the head
-## back to the tail. With less motion it only stands there. docs/motion.md, Touch.
+## it is wanted and is there at once: nothing of it springs or pulses. The pieces flow, and a new colour runs from the head back to the tail. With
+## less motion it only stands there. docs/motion.md, Touch.
 
 const Ui := preload("res://view/ui.gd")
 const Motion := preload("res://view/motion.gd")
 
 ## What it points at says its colour.
 const TONES := {"": Color("d8cfc2"), "free": Color("62d17c"), "swap": Color("8fb7f2"), "merge": Color("f2b533"), "level": Color("ffe773"), "eat": Color("f08ac0"), "freeze": Color("7fe0f0"), "sell": Color("ee8a4e"), "bad": Color("a8504a")}
-const TIP := [52.0, 0.66] # how its tip follows
-const BEND := [17.0, 0.4] # and its middle, which comes late and swings
 const BOW := 0.2 # how far it bends upwards, for its length
 const PIECE := 25.0 # HUD units, the one next to the head
 const HEAD := 46.0
@@ -29,8 +27,6 @@ static var _art: ImageTexture
 var tone := "" # what it says now
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
-var _tip := Vector2.ZERO # where the springs are
-var _mid := Vector2.ZERO
 var _seen := -INF # when it was last aimed
 var _over := {} # how it went: {t, hit}, while it is on its way out
 var _old := Color.WHITE # the colour before this one
@@ -47,27 +43,14 @@ func aim(from: Vector2, to: Vector2, says := "") -> void:
 		tone = says
 		_old = TONES[says]
 		_turned = -INF
-		for k: Array in [["x", from.x], ["y", from.y]]:
-			Motion.put(["arrow", k[0]], k[1])
-			Motion.put(["arrow mid", k[0]], k[1])
-		Motion.put("arrow head", 0.0)
 	if says != tone:
 		_old = _colour(1.0)
 		tone = says
 		_turned = Motion.now
-		if says != "":
-			Motion.kick("arrow head", 3.0 if says == "bad" else 9.0 if says == "level" else 6.0)
 	_over = {}
 	_seen = Motion.now
 	_from = from
 	_to = to
-	var mid := _middle(from, to)
-	if Motion.full():
-		_tip = Vector2(Motion.to(["arrow", "x"], to.x, TIP), Motion.to(["arrow", "y"], to.y, TIP))
-		_mid = Vector2(Motion.to(["arrow mid", "x"], mid.x, BEND), Motion.to(["arrow mid", "y"], mid.y, BEND))
-	else:
-		_tip = to
-		_mid = mid
 
 
 ## Ends it: into what it pointed at if that took the unit, else back to where it came from.
@@ -92,8 +75,8 @@ func _colour(u: float) -> Color:
 func draw(ci: CanvasItem) -> void:
 	var from := 0.0 # how much of it, from the tail, is gone
 	var seen := 1.0
-	var tip := _tip
-	var mid := _mid
+	var tip := _to
+	var mid := _middle(_from, _to)
 	if not up():
 		if _over.is_empty():
 			return
@@ -104,7 +87,6 @@ func draw(ci: CanvasItem) -> void:
 		k = 1.0 - pow(1.0 - k, 2.0)
 		if _over.hit:
 			from = k
-			tip = tip.lerp(_to, k)
 		else:
 			tip = tip.lerp(_from, k)
 			mid = mid.lerp(_from, k)
@@ -125,7 +107,7 @@ func _draw_curve(ci: CanvasItem, a: Vector2, c: Vector2, b: Vector2, gone: float
 	var big := clampf(long / 90.0, 0.0, 1.0) * (1.0 if Ui.low else 1.06)
 	if big < 0.05:
 		return
-	var head := HEAD * big * (1.0 + Motion.to("arrow head", 0.0, [24.0, 0.32]) + (0.05 * sin(Motion.now * 11.0) * Motion.amount() if tone == "level" else 0.0)) * (0.86 if tone == "bad" else 1.0)
+	var head := HEAD * big * (0.86 if tone == "bad" else 1.0)
 	var flow := fposmod(Motion.now * FLOW, 1.0) if Motion.full() else 0.0
 	var pieces: Array = []
 	# They stand closer the smaller they are. How far the `n`th is from the tail is worked out for any n, or they would jerk as they flow.

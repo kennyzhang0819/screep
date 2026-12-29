@@ -16,6 +16,7 @@ const Bot := preload("res://sim/rounds_bot.gd")
 const Clash := preload("res://sim/clash.gd")
 const Native := preload("res://native/native.gd")
 const Fights := preload("res://tests/fights.gd")
+const Saves := preload("res://view/saves.gd")
 const Towns := preload("res://view/towns.gd")
 const Arena := preload("res://view/arena.gd")
 const Ambience := preload("res://view/ambience.gd")
@@ -67,6 +68,7 @@ func _initialize() -> void:
 		check_pool()
 		Pairs.run(self)
 	if part in ["", "rules"]:
+		check_saves()
 		check_worth() # these two before anything is dealt out anew: the fast copy plays the units as they are in the packs
 		check_order()
 		Home.deal()
@@ -163,6 +165,34 @@ func a_clash(a: Dictionary, b: Dictionary, seconds: float) -> Clash:
 ## Brings back the commanders with a hero, whose rules are kept working.
 func unshelve() -> void:
 	R.COMMANDERS.merge(R.commanders("res://data/rounds/shelved.json"))
+
+
+## What was saved under the game's old name comes along once, and the old folder keeps it.
+func check_saves() -> void:
+	var home := ProjectSettings.globalize_path("user://saves_check_%d" % OS.get_process_id())
+	var old := home.path_join("old")
+	var new := home.path_join("new")
+	for at: String in [old, new, new.path_join("logs")]:
+		DirAccess.make_dir_recursive_absolute(at)
+	var put := func(at: String, what: String) -> void: FileAccess.open(at, FileAccess.WRITE).store_string(what)
+	var files := func(at: String) -> Array: return Array(DirAccess.get_files_at(at))
+	Saves.take_over(old, new)
+	expect(files.call(new).is_empty(), "nobody who is new has anything to take over")
+	for f: String in Saves.FILES:
+		put.call(old.path_join(f), "old " + f)
+	put.call(old.path_join("rounds_check_last.cfg"), "a test's")
+	Saves.take_over(old, new)
+	expect(files.call(new).size() == 5 and Saves.FILES.all(func(f: String) -> bool: return FileAccess.get_file_as_string(new.path_join(f)) == "old " + f), "settings, towns, best, offer and last pick come along from the old folder")
+	expect(files.call(old).size() == 6, "which keeps them")
+	put.call(new.path_join("towns.json"), "new")
+	DirAccess.remove_absolute(new.path_join("best.cfg"))
+	Saves.take_over(old, new)
+	expect(FileAccess.get_file_as_string(new.path_join("towns.json")) == "new" and not FileAccess.file_exists(new.path_join("best.cfg")), "but only once")
+	for at: String in [old, new]:
+		for f: String in files.call(at):
+			DirAccess.remove_absolute(at.path_join(f))
+	for at: String in [new.path_join("logs"), new, old, home]:
+		DirAccess.remove_absolute(at)
 
 
 # --- the run ---
@@ -2438,6 +2468,7 @@ func check_view() -> void:
 	await frames(2)
 	v.speed = 5.0
 	expect(v._rate() == 1.0, "the speed of the fight leaves the town alone")
+	expect(v._mark_at.x > v.m.size.x / 2.0 and v._mark_at.x < v.board_at(v.screen.end).x, "a question mark lies on what is seen of the enemy's side")
 	var camera := [v.zoom, v.pan, v.position, v.scale]
 	v.act("r_ready")
 	expect(v.zoom == camera[0] and v.pan.distance_to(camera[1]) < 1.0 and v.position.distance_to(camera[2]) < 1.0 and v.scale.is_equal_approx(camera[3]) and v.leaving() == 1.0, "the camera starts from where it was")

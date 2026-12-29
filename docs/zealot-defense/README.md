@@ -2,7 +2,7 @@
 
 Read from the map's own files, pulled out of the local Battle.net cache (`C:\ProgramData\Blizzard Entertainment\Battle.net\Cache\b7\6e\b76e10a2…s2ma`, the most recent "Zealot Defense RE" version, patch notes up to 2026-02-27). This is not a decompile: the author wrote the whole game as hand-written Galaxy script, so `source/MapScript.galaxy` is effectively their source, with Korean comments. Line numbers below refer to that file.
 
-These are reference notes for design and balance. Screep's units, rules and art are our own.
+These are reference notes for design and balance. Pixel Bonk's units, rules and art are our own.
 
 - `data/`: tables exported from the map (CSV, opens in Excel). Tracked in git.
 - `source/`: the author's script, game data XML and English strings. **Git-ignored** (it's someone else's map), so it only exists on this machine. Regenerate it from the extracted map in `Documents\StarCraft II\Maps\Extracted\ZealotDefenseRE_latest.SC2Map`.
