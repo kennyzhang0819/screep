@@ -31,7 +31,7 @@ const OWN_MODES := ["place", "move", "patrol"] # modes whose click this view tak
 const ON_MAP := ["attack", "move", "patrol"] # and those a click on the small map works for
 const CARD_ONLY := [KEY_Q, KEY_E, KEY_R, KEY_A, KEY_F, KEY_H, KEY_L, KEY_P] # the squad's hotkeys, which here only the card answers to
 const KEYS := [["The front", "Space"], ["Base", "F3"], ["Next kind", "Tab"]] # for the settings page; the rest are on the card
-const PART: Array[StringName] = [&"sim", &"m", &"atk", &"kits", &"anim", &"knacks", &"_sizes", &"_spans", &"_rises", &"_stood", &"_mids", &"_tops", &"_shown", &"selected", &"sites"] # what _as_rival exchanges
+const PART: Array[StringName] = [&"sim", &"m", &"atk", &"kits", &"anim", &"knacks", &"_sizes", &"_spans", &"_rises", &"_stood", &"_mids", &"_tops", &"_shown", &"selected", &"sites", &"_some"] # what _as_rival exchanges
 
 var commander := "marshal"
 var against := "shepherd"
@@ -63,6 +63,7 @@ var shifted := false # Shift was down at the last click or key
 var _last_space := -9.0
 var _ending := 0.0 # seconds since the match was decided
 var painter: Painter # draws the units, if the library is there for it
+var _some: Array = [] # special(), for now
 var drawer: Painter # the same, unless the scripts have to draw this frame
 
 
@@ -77,7 +78,7 @@ func _ready() -> void:
 ## The effects, poses and looks of the other side: a second set of all that keeps something about bodies.
 func _furnish() -> void:
 	knacks.v = self
-	_other = {"atk": Flair.new() if Rich.on else Attacks.new(), "kits": Kits.new(), "anim": Anim.new(), "knacks": KnackView.new(), "_sizes": {}, "_spans": {}, "_rises": {}, "_stood": {}, "_mids": {}, "_tops": {}, "_shown": {}, "selected": [], "sites": []}
+	_other = {"atk": Flair.new() if Rich.on else Attacks.new(), "kits": Kits.new(), "anim": Anim.new(), "knacks": KnackView.new(), "_sizes": {}, "_spans": {}, "_rises": {}, "_stood": {}, "_mids": {}, "_tops": {}, "_shown": {}, "selected": [], "sites": [], "_some": []}
 	for part: String in ["atk", "kits", "knacks"]:
 		_other[part].v = self
 
@@ -251,6 +252,7 @@ func _process(delta: float) -> void:
 
 
 func _animate(dt: float) -> void:
+	_on_both(_pick_special)
 	super(dt)
 	_as_rival(func() -> void:
 		anim.advance(dt)
@@ -657,6 +659,7 @@ func _draw_terrain() -> void:
 ## to the front, then all that flies over them.
 func _draw_board() -> void:
 	drawer = painter if painter != null and painter.able() else null
+	_on_both(_pick_special)
 	var was := mode
 	if mode in OWN_MODES:
 		mode = ""
@@ -682,9 +685,9 @@ func _draw_board() -> void:
 		kits.draw_floor(self)
 		_draw_crossing_ground()
 		if drawer != null:
-			for id in drawer.core.dug(drawer._seat()):
-				_draw_unit_floor(m.find(id))
-				_draw_unit(m.find(id), base)
+			_go_on(drawer.core.dug(drawer._seat()), func(u: Dictionary) -> void:
+				_draw_unit_floor(u)
+				_draw_unit(u, base))
 			_go_on(drawer.core.floors(drawer._seat()), _draw_unit_floor)
 			return
 		for u: Dictionary in sim.units:
@@ -701,8 +704,7 @@ func _draw_board() -> void:
 	_on_both(func() -> void:
 		anim.draw_claws(self, TILE)
 		_all_bars(false)
-		for s: Dictionary in sim.shots:
-			atk.draw_shot(self, s)
+		atk.draw_shots(self)
 		atk.draw(self)
 		kits.draw_over(self))
 	_on_both(func() -> void:
@@ -793,6 +795,37 @@ func _go_on(stop: int, does: Callable, houses := [[], []], base := Transform2D.I
 		stop = drawer.core.next()
 	if theirs != side:
 		_cross_over()
+
+
+## Picked once for a frame's motion and once for its picture.
+func special() -> Array:
+	return _some
+
+
+func _pick_special() -> void:
+	var ids := {}
+	if painter != null and duel.get("core") != null:
+		for id in painter.notable():
+			ids[id] = true
+	else:
+		for u: Dictionary in sim.units:
+			if Kits.special(u):
+				ids[u.id] = true
+	for more: Variant in [selected, kits._flung, kits.rolling()]:
+		for id: int in more:
+			ids[id] = true
+	_some = sim.units.filter(func(u: Dictionary) -> bool: return ids.has(u.id)) if not ids.is_empty() else []
+
+
+func by_library() -> bool:
+	return drawer != null
+
+
+func stirs(dt: float) -> bool:
+	if painter == null or not painter.able():
+		return false
+	painter.stir(dt)
+	return true
 
 
 func _all_bars(air: bool) -> void:

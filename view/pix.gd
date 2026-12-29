@@ -10,6 +10,7 @@ const OVAL := -1
 static var step := 1.0 # board units per screen pixel; the view sets it
 static var _shapes := {} # Vector4i(width, height, corner or OVAL, 1 for an outline) -> its rectangles
 static var _drawn := {} # the same key -> how often it was drawn, then its place on the sheet, or -1 when it has none
+static var brush: RefCounted # RustBrush, if the library is there: it draws lines, polygons and ellipses as they are drawn here
 const WORTH := 6 # a shape drawn this often goes on the sheet as one picture instead of a pile of rectangles
 
 
@@ -28,6 +29,9 @@ static func dot(ci: CanvasItem, p: Vector2, n: int, col: Color) -> void:
 ## A line `w` art pixels thick from `a` to `b`, in even steps of at most one art pixel. Both ends
 ## sit exactly on their points, so it follows whatever moves them.
 static func line(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, w := 1) -> void:
+	if brush != null:
+		brush.line(ci.get_canvas_item(), a, b, col, w, step)
+		return
 	a = snap(a)
 	var d := (b - a) / T
 	var flat := absf(d.x) >= absf(d.y)
@@ -98,6 +102,9 @@ static func _box(ci: CanvasItem, r: Rect2, rad: int, col: Color, hollow: bool) -
 
 ## Part of a circle's outline, from angle `a0` through `sweep` radians, one block per step.
 static func arc(ci: CanvasItem, c: Vector2, r: float, a0: float, sweep: float, col: Color, n := 1) -> void:
+	if brush != null:
+		brush.arc(ci.get_canvas_item(), c, r, a0, sweep, col, n, step)
+		return
 	c = snap(c)
 	var seen := {}
 	var steps := maxi(4, ceili(absf(sweep) * r / T * 1.5))
@@ -111,6 +118,9 @@ static func arc(ci: CanvasItem, c: Vector2, r: float, a0: float, sweep: float, c
 ## A convex polygon filled row by row, its art pixels counted from the first corner.
 static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	if pts.size() < 3:
+		return
+	if brush != null:
+		brush.poly(ci.get_canvas_item(), pts, col, step)
 		return
 	var o := snap(pts[0])
 	var lo := INF
@@ -166,6 +176,9 @@ static func _stamp_shape(ci: CanvasItem, n: Vector2i, rad: int, hollow: bool, at
 		_drawn[key] = seen + 1
 		if seen + 1 >= WORTH:
 			_keep(key, rects, n)
+	if rad == OVAL and brush != null:
+		brush.oval(ci.get_canvas_item(), n, hollow, at, unit, col)
+		return
 	_stamp(ci, rects, at, unit, col)
 
 

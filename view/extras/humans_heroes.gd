@@ -67,7 +67,7 @@ func tick(dt: float) -> void:
 		if not _bombs.has(id):
 			_swell.erase(id)
 	var flying := {}
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.has("reel") and u.air:
 			flying[u.id] = true
 			v.kits._high[u.id] = 0.15 + 0.85 * sin(PI * clampf((u.reel.t - u.reel.out) / u.reel.fly, 0.0, 1.0))
@@ -263,7 +263,7 @@ func draw_floor(_ci: CanvasItem) -> void:
 		v.kits._charging[id] = minf(0.99, _arms[id] / ARM)
 	for id: int in _down:
 		v.kits._charging[id] = 7.5 / 8.0
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.has("reel"):
 			var r: Dictionary = u.reel
 			v.anim.stop(u.id)
@@ -282,7 +282,7 @@ func draw_over(ci: CanvasItem) -> void:
 		elif z.kind == "fuse" and z.fly > 0.0:
 			var b: Dictionary = v.sim.find(z.bug)
 			_thrown(ci, z, "limpet", _seat(b, v._middle(b, v._bug_air(b))) if b.has("fused") else v.px(z.pos))
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.has("reel"):
 			_cable(ci, u)
 

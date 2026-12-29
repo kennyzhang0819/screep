@@ -58,7 +58,18 @@ The same page twice may differ by a tenth. Fights are heaviest in their first se
 
 **On an iPhone** (Chrome, landscape, 2026-12-29, round 12, 120 against 120): 16.8 frames a second. It worked 48 ms on a frame, of them 28 on the board, which is what this processor takes too. That a phone would be two or three times as fast was wrong: count on the numbers above. The other 12 ms were in none of the parts.
 
-Since then the library draws the units (docs/performance.md). Here, round 12: the board from 20 to 8 ms; round 5, from 12.5 to 6; the shop, from 5.6 to 2.5. `?draw=scripts` has the scripts draw them, to compare.
+Since then the library draws the units and the particles, from one sheet (docs/performance.md). Here, in ms, without the painting:
+
+| | tick | loop | board | hud | render | draw calls |
+|---|---|---|---|---|---|---|
+| Round 12, before | 2.4 | 6.6 | 20.1 | 2.2 | 5.3 | 319 |
+| Round 12, now | 2.1 | 3.1 | 4.5 | 1.9 | 3.5 | 138 |
+| Round 5, before | 2.1 | 4.9 | 12.5 | 2.0 | 4.3 | 212 |
+| Round 5, now | 1.8 | 2.3 | 3.1 | 1.5 | 2.8 | 109 |
+| Shop, before | | 2.0 | 5.6 | 3.0 | 3.6 | 191 |
+| Shop, now | | 1.3 | 2.6 | 1.9 | 3.2 | 147 |
+
+`tick` is one tick here; `?perf` gives all ticks of a frame, and there is one in every second frame at 60 a second. The HUD is drawn every other frame of a fight where time is short, and its line counts those. `?draw=scripts` has the scripts draw everything, to compare.
 
 **What `?perf` says below the parts:** `engine` is what the engine works besides them, and "outside the game" all that comes after: the browser, the graphics chip and waiting for the screen, which shows a frame only every sixtieth of a second. Then how much was drawn, and how the page lies on the screen, in points: `scroll` and the first two numbers of `canvas` are 0 0 where all is well, and `free` is what the notch leaves.
 

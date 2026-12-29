@@ -57,21 +57,25 @@ Asked on 2026-12-28, with a full board of round 10 (111 units, a Canopy Ark, man
 
 ## Units drawn by the library
 
-`RustPaint` (`rust/gd/src/paint.rs`) draws the shadows, bodies, bars and drop lines of all units, and the glow of Blood Scent: the same canvas commands as the scripts give, in the same order, in the same canvas item, so nothing else had to change. On the server above, the fight of the two biggest towns of round 12: the board from 16 to 5 ms on a desktop, from 20 to 8 in a browser.
+`RustPaint` (`rust/gd/src/paint.rs`) draws the shadows, bodies, bars and drop lines of all units, and the glow of Blood Scent: the same canvas commands as the scripts give, in the same order, in the same canvas item, so nothing else had to change. On the server above, the fight of the two biggest towns of round 12, with what is below: the board from 16 to 2.5 ms on a desktop and from 20 to 4.5 in a browser, all that moves from 5.5 to 1.4 and from 6.6 to 3.
 
 - `view/painter.gd` feeds it: what a kind is and wears, once; who is there, after every tick, straight from the fight in the library (`RustClash.show`), or from the dictionaries for a town; and in every frame what only the scripts know (who is thrown, lifted, charged, selected).
 - **Whoever is special is a stop.** `next()` gives his id, `_go_on` in `view/mission_view.gd` has the script draw him, and the library goes on behind him. A stop costs what it always did, so special may be few, never all.
 - **The scripts draw all of it** where there is no library, in the old style, in a fight they play themselves, and with `-- draw=scripts`. So a change to `_draw_unit`, `_draw_unit_floor`, `_draw_bars_of`, `Anim.clip` or `Anim.pose` has to be made in both.
 - Blows go through `begin`, `stop` and `_wince` in `view/anim.gd`, which tell it. Nobody else may write to `_act` and `_hurt`.
-- **`tools/paint_check.gd` holds the two against each other**: it plays fights of shipped towns, draws every moment by both, and names those where one pixel differs, with the towns, a house in the hand, and any setting. It needs a screen (`xvfb-run`).
+- **One sheet for a fight** (`view/atlas.gd`): in its first frame all that both armies wear and the particles go on one texture, with a white spot for plain rectangles. Every change of texture is a draw call of its own, and there were 340 of them, now 80 to 190. Whoever joins later comes with his own sheet. Where the border of two art pixels falls on the middle of a pixel of the screen, another sheet may round to the other of the two.
+- **Particles** are `RustSwarm` (`rust/gd/src/swarm.rs`), one for each side: `_part`, `dust` and `puffs` hand them over, and it moves and draws them. Its chances are its own. What units raise as they go (`_moving` in `view/flair.gd`) is `stir` in `paint.rs`: a change goes into both. A new kind of particle is a line in `KINDS` of `view/attacks.gd` and in `swarm.rs`; one that it does not know the scripts keep.
+- **Lines, polygons, arcs and ellipses** of `view/pix.gd` are drawn by `RustBrush` (`brush.rs`) wherever a script asks for them.
+- **Loops over all units, only for some of them**: what in `view/kits.gd` and `view/extras/` looks through the units in every frame asks `v.special()`. Those are the units of whom `Kits.special` says that such a loop may have something for them; the library says the same after a tick. A new kind, trait or field that such a loop looks for has to be named there (`NAMED`, `TRAITS`, `MARKS`), or it never shows.
+- **What only the rules read is not written** into the dictionaries after a tick, nor how long ago a time ran out (`FOR_RULES`, `RUN_OUT` in `rust/gd/src/lib.rs`). `settle` writes it when the scripts take over a fight. If the view is to read one of these fields, take it out of the list.
+- The HUD of a fight is drawn every other frame where a frame takes more than 8 ms of work (`_ui_may_wait`).
+- **`tools/paint_check.gd` holds the two against each other**: it plays fights of shipped towns, draws every moment by both, and names those where one pixel differs, with the towns, a house in the hand, every kind of particle, and any setting, and names units that `special()` would leave out. It needs a screen (`xvfb-run`). With `one_sheet` it draws as the game does, and counts pixels that show their neighbour as ties.
 
 ## What is left
 
-Past about 400 bodies drawing costs most: every body is some ten calls from script. Next would be one mesh for all bodies of a kind, or the inner loops in a native extension, which would need a build for each platform.
+In rounds, of a frame of the heaviest fight in a browser (some 15 ms with a tick on the server above): 4.5 for the board, 3.5 for the renderer, 3 for what moves, 2 for a tick, most of that writing into the dictionaries, 2 for the HUD. The board is now effects, shots and zones that the scripts draw.
 
-For rounds, in the order of what they give (measured on the same board and machine):
-
-- **Dust moved and drawn by the library**, handed to the engine as one mesh: particles are 7 ms of a frame, up to 1200 a side, each a dictionary. Or by a shader that works out where each is from when and how it was thrown; then nothing is left of them but their birth. They lie between bodies and flyers in one canvas item, so the board has to be split in three first.
+In a match and in the squad's code the scripts draw everybody: every body is some ten calls. `RustPaint` could do it there too, once `able()` in `view/painter.gd` knows enough of a fight that the scripts play.
 
 ## In a browser
 

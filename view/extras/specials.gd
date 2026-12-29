@@ -46,7 +46,7 @@ func tick(dt: float) -> void:
 		_hits[id] += dt
 		if _hits[id] > PULSE:
 			_hits.erase(id)
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.get("borne", -9) >= v.sim.tick - 1:
 			_hits[u.id] = 0.0
 
@@ -130,13 +130,13 @@ func draw_floor(ci: CanvasItem) -> void:
 	for b: Dictionary in v.sim.blocks:
 		if not _leaps.has(b.cell):
 			_block(ci, v.px(b.pos), Color.WHITE)
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.kind == "scapegoat" and u.id in v.selected:
 			Pix.ring(ci, v.px(u.pos), D.stats(u.kind).passive.scapegoat.radius * TILE, Color(ROSE, 0.55))
 
 
 func draw_over(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.get("goat_t", -1) >= v.sim.tick:
 			var goat: Dictionary = v.sim.find(u.goat)
 			if not goat.is_empty() and goat.pos.distance_to(u.pos) <= D.stats("scapegoat").passive.scapegoat.radius:

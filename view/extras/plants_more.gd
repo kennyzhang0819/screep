@@ -38,7 +38,7 @@ func tick(dt: float) -> void:
 	_falls = _falls.filter(func(x: Dictionary) -> bool: return x.t < SWALLOW)
 	_twins = _twins.filter(func(x: Dictionary) -> bool: return x.t < WIND)
 	var now := {}
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.get("ember", -1) != -1:
 			now[u.ember] = _lit.get(u.ember, 0.0) + dt
 	_lit = now
@@ -150,7 +150,7 @@ static func _spread(z: Dictionary) -> float:
 
 ## Under every body, over them on the ground, and over the flyers.
 func draw_floor(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		var p: Dictionary = D.stats(u.kind).get("passive", {})
 		if not u.id in v.selected:
 			continue
@@ -169,7 +169,7 @@ func draw_floor(ci: CanvasItem) -> void:
 
 
 func draw_over(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		for id: int in u.get("links", []):
 			if id < u.id:
 				_link(ci, u, v.sim.find(id))

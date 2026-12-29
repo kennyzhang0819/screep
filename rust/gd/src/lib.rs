@@ -12,7 +12,9 @@ use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
+mod brush;
 mod paint;
+mod swarm;
 
 struct Screep;
 
@@ -233,23 +235,45 @@ const GUN: Table<Body> = &[
     ("served", |u| if u.served > 0 { I(u.served) } else { Not }),
 ];
 
+#[derive(Clone, Copy, PartialEq)]
+enum Lazy {
+    Not,
+    Rules,
+    RunsOut,
+}
+
+fn lazy<T>(of: Table<T>) -> Vec<Lazy> {
+    let how = |name: &str| if FOR_RULES.contains(&name) { Lazy::Rules } else if RUN_OUT.contains(&name) { Lazy::RunsOut } else { Lazy::Not };
+    of.iter().map(|f| how(f.0)).collect()
+}
+
 /// Names as Godot has them, so that they need not be made again for every number.
 fn names<T>(of: Table<T>) -> Vec<Variant> {
     of.iter().map(|f| f.0.to_variant()).collect()
 }
 
+/// Fields that change all the time and that only the rules read: they are written when the scripts take over (`settle`).
+const FOR_RULES: [&str; 7] = ["was", "last", "trod", "ward_cd", "dash_cd", "out", "seen_at"];
+/// Seconds left: that they are over is written once, and how long ago only for the scripts.
+const RUN_OUT: [&str; 8] = ["cd", "ab", "stim", "dash", "veil", "ward_t", "taunt_t", "slow_t"];
+
 /// A dictionary of the game's, and what was last written into it.
 struct Linked {
     out: VarDictionary,
     last: Vec<Is>,
+    due: Vec<(usize, Is)>, // what of the last tick has not been written, by its place in the table
+    table: usize,
 }
 
 impl Linked {
     fn new(out: VarDictionary) -> Linked {
-        Linked { out, last: vec![] }
+        Linked { out, last: vec![], due: vec![], table: 0 }
     }
 
-    fn write<T>(&mut self, of: Table<T>, names: &[Variant], x: &T) {
+    fn write<T>(&mut self, of: Table<T>, table: usize, lazy: &[Vec<Lazy>; 3], names: &[Vec<Variant>; 3], x: &T) {
+        self.due.clear();
+        self.table = table;
+        let (lazy, names) = (&lazy[table], &names[table]);
         let fresh = self.last.is_empty();
         if fresh {
             self.last = vec![Not; of.len()];
@@ -260,7 +284,19 @@ impl Linked {
             if now.same(was) || matches!(now, Not) || matches!((now, was), (Back(_) | BackTo(_), Not)) {
                 continue;
             }
+            if !fresh && (lazy[i] == Lazy::Rules || lazy[i] == Lazy::RunsOut && matches!((now, was), (F(a), F(b)) if a <= 0.0 && b <= 0.0)) {
+                self.due.push((i, now));
+                continue;
+            }
             self.out.set(&names[i], &now.var());
+            self.last[i] = now;
+        }
+    }
+
+    /// Writes what is due.
+    fn settle(&mut self, names: &[Vec<Variant>; 3]) {
+        for (i, now) in self.due.drain(..) {
+            self.out.set(&names[self.table][i], &now.var());
             self.last[i] = now;
         }
     }
@@ -308,6 +344,8 @@ struct RustClash {
     mirrors: [Mirror; 2],
     #[init(val = [names(UNIT), names(SHADE), names(GUN)])]
     names: [Vec<Variant>; 3],
+    #[init(val = [lazy(UNIT), lazy(SHADE), lazy(GUN)])]
+    lazy: [Vec<Lazy>; 3],
     broken: bool,
 }
 
@@ -436,7 +474,7 @@ impl RustClash {
                         dozes: x.is_some_and(|x| x.dozes()),
                         grip: x.is_some_and(|x| x.stun > 0.0 || on(x.jam) || on(x.rend_t) || on(x.spotted) || on(x.doze) || on(x.stasis) || on(x.pin) || x.hush >= other.tick),
                         odd: kind.is_none() || s.who.dig_in.is_some(),
-                        noted: false,
+                        noted: u.firing || u.veil > 0.0 || u.holding >= 0 || u.ember >= 0 || u.court > 0 || u.sewn > 0 || u.fed_tick >= 0 || u.aligned.is_some() || u.seen.is_some() || u.sham.is_some() || u.drones.is_some() || !u.links.is_empty() || !u.cargo.is_empty(), // Kits.special
                         ..paint::Seen::default()
                     }
                 })
@@ -537,7 +575,7 @@ impl RustClash {
             }
             let (Some(l), u) = (&mut m.bodies[i], &s.all[i]) else { continue };
             if !u.unit {
-                l.write(GUN, &self.names[2], u);
+                l.write(GUN, 2, &self.lazy, &self.names, u);
                 continue;
             }
             if l.last.is_empty() {
@@ -550,7 +588,7 @@ impl RustClash {
                     l.out.set("boon", &vdict! {"dmg" => more});
                 }
             }
-            l.write(UNIT, &self.names[0], u);
+            l.write(UNIT, 0, &self.lazy, &self.names, u);
             if s.who.dig_in.is_some() {
                 l.out.set("firm", u.firm);
             }
@@ -643,13 +681,23 @@ impl RustClash {
         }
         for (j, l) in m.shades.iter_mut().enumerate() {
             let Some(link) = l else { continue };
-            link.write(SHADE, &self.names[1], &s.shades[j]);
+            link.write(SHADE, 1, &self.lazy, &self.names, &s.shades[j]);
             if !s.shades[j].exists {
                 gone.push(s.foe_id(j));
                 m.leaving.push(j);
             }
         }
         gone
+    }
+
+    /// Writes what only the rules read as well, as it was after the last tick, for the scripts to go on from there.
+    #[func]
+    fn settle(&mut self) {
+        for m in &mut self.mirrors {
+            for l in m.bodies.iter_mut().chain(&mut m.shades).flatten() {
+                l.settle(&self.names);
+            }
+        }
     }
 
     /// Whom of the other's this side sees, in order. Nothing if they are the same as when it was last asked.

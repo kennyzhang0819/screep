@@ -125,6 +125,9 @@ func _part(k: String, p: Vector2, vel: Vector2, life: float, o := {}) -> void:
 
 ## A spray of dust: `n` shapes thrown from `p` along `dir` within `cone`, shrinking as they go.
 func dust(p: Vector2, col: String, n: int, speed: float, o := {}) -> void:
+	if swarm != null:
+		swarm.dust(p, Rich.fx_row("dust", col), n, speed, o)
+		return
 	var row := float(Rich.fx_row("dust", col))
 	var many := ceili(n * minf(1.0, _room()))
 	if many <= 0:
@@ -150,6 +153,9 @@ func dust(p: Vector2, col: String, n: int, speed: float, o := {}) -> void:
 
 
 func puffs(p: Vector2, n: int, speed: float, o := {}) -> void:
+	if swarm != null:
+		swarm.puffs(p, Rich.fx_row("puff", o.get("col", "smoke")), n, speed, o.get("small", false), o)
+		return
 	for i in n:
 		_part("puff_s" if o.get("small", false) else "puff", p + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(o.get("wide", 6.0)), Vector2.from_angle(float(o.get("dir", 0.0)) + randf_range(-0.5, 0.5) * float(o.get("cone", TAU))) * speed * randf_range(0.4, 1.0),
 			float(o.get("life", 0.7)) * randf_range(0.75, 1.2), {"g": -26.0, "drag": 3.0, "rot": Rich.fx_row("puff", o.get("col", "smoke")) * 3 + randi() % 3, "delay": o.get("delay", 0.0)})
@@ -611,18 +617,21 @@ func tick(dt: float) -> void:
 	if not Rich.on:
 		return
 	var room := minf(1.0, _room())
-	for s: Dictionary in v.sim.shots:
+	var at := _shots_at()
+	for i in at.size():
+		var s: Dictionary = v.sim.shots[i]
 		if not _rich(s.kind):
 			continue
-		var q := shot_pos(s)
+		var q: Array = at[i]
 		if _seen(q[0]) and randf() < 55.0 * dt * room:
 			var L := _shot_look(s)
 			dust(q[0] - q[1] * T * 4, L.dust, 1, 26.0, {"life": 0.32, "s": 1})
 			if L.has("boom") and randf() < 0.45:
 				puffs(q[0] - q[1] * T * 5, 1, 12.0, {"life": 0.4, "wide": 2.0, "small": true})
-	for u: Dictionary in v.sim.units:
-		if Rich.has(u.kind):
-			_moving(u, dt, room)
+	if not v.stirs(dt):
+		for u: Dictionary in v.sim.units:
+			if Rich.has(u.kind):
+				_moving(u, dt, room)
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "storm" and _seen(v.px(z.pos)):
 			_storm(v.px(z.pos), z.radius * TILE, "leaf" if z.slow > 0.0 else "cyan" if z.radius > 2.2 else "gold", dt * room)
@@ -693,6 +702,7 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 				_fxs("arc", c - Vector2(0, 14), 0.16, {"b": v.px(v._unit_drawn(w)), "name": "cyan"})
 				dust(v.px(v._unit_drawn(w)), "cyan", 3, 60.0, {"life": 0.4, "s": 1})
 				break
+	v.kits.fumes(u, c, dt * room)
 	if u.stim > 0.0 and randf() < 9.0 * dt * room:
 		dust(c + Vector2(randf_range(-10, 10), 6), "red", 1, 20.0, {"life": 0.45, "lift": -60.0, "s": 1})
 	if u.dash > 0.0 and randf() < 50.0 * dt * room:
@@ -794,11 +804,10 @@ func _burn(p: Vector2, fam: String, dt: float) -> void:
 
 # --- drawing ---
 
-func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
+func draw_shot(ci: CanvasItem, s: Dictionary, q: Array) -> void:
 	if not _rich(s.kind):
-		super(ci, s)
+		super(ci, s, q)
 		return
-	var q := shot_pos(s)
 	var p: Vector2 = q[0]
 	if not view.has_point(p):
 		return
@@ -900,7 +909,8 @@ func draw(ci: CanvasItem) -> void:
 		_zone_over(ci, z)
 	var layers: Array = [[], [], []]
 	var top: Array = layers[2]
-	for q: Dictionary in parts:
+	var ours: bool = swarm != null and v.by_library()
+	for q: Dictionary in parts if swarm == null or ours else swarm.list():
 		if q.delay <= 0.0 and view.has_point(q.p):
 			if q.k == "dust":
 				top.append(q)
@@ -914,6 +924,8 @@ func draw(ci: CanvasItem) -> void:
 	var step := Pix.step
 	var quarter := Vector2(0.25, 0.25)
 	for pass_no in 3:
+		if ours:
+			swarm.draw(ci.get_canvas_item(), pass_no, step, view)
 		for q: Dictionary in layers[pass_no]:
 			if q.k == "dust":
 				var s: int = q.s
@@ -1014,6 +1026,9 @@ func _heal_beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color) -> void:
 	var row := Rich.fx_row("dust", HEAL_ROW.get(col, "leaf"))
 	Pix.line(ci, a, b, Color(col, 0.35))
 	var steps := maxi(4, int(d.length() / 9.0))
+	if swarm != null and v.by_library():
+		swarm.strands(ci.get_canvas_item(), a, b, row, _time, Pix.step)
+		steps = 0
 	for i in steps:
 		var k := fmod((i + _time * 9.0) / steps, 1.0)
 		var w := sin(k * PI) * T * 3.5

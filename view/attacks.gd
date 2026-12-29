@@ -14,6 +14,7 @@ const Fx := preload("res://view/fx.gd")
 const TILE := 48.0
 const T := Pix.T
 const LIFT := 10 # art pixels a flyer hovers, as in squad_view
+const KINDS := ["dust", "puff", "puff_s", "curl", "lick", "mist", "spore", "ice", "crystal", "spark", "dot", "drop", "chip", "casing", "shaft", "spine", "leaf", "feather", "cross", "mote"] # what flies in the rich style
 const DRIFTS := {"fire": true, "mist": true, "spore": true} # particles that waver as they go
 const CAP := 1200 # particles alive at most; emitters thin out well before it
 const FEW := 250 # and at least, however slow the machine
@@ -86,6 +87,7 @@ const BOLT := {
 var v: Node2D # the squad view: sim, px(), anim, _unit_drawn(), _shake
 var view := Rect2(-1e6, -1e6, 2e6, 2e6) # board pixels on screen, padded; nothing spawns outside it
 var parts: Array = [] # {k, p, v, t, life, s, g, drag, seed, col, rot, spin}
+var swarm: RefCounted # RustSwarm, if the library has the particles; then `parts` is empty
 var fxs: Array = [] # timed shapes: {k, p, t, life, seed, ...}
 var marks: Array = [] # ground marks: {k, p, r, t, life, seed}
 var _time := 0.0
@@ -95,6 +97,8 @@ var _fuse := {} # zone key -> the fuse it started with
 
 func clear() -> void:
 	parts.clear()
+	if swarm != null:
+		swarm.clear()
 	fxs.clear()
 	marks.clear()
 	_fuse.clear()
@@ -212,7 +216,7 @@ static func fit(took: int) -> void:
 
 func _room() -> float:
 	# Share of the particle budget left: emitters thin out as it fills.
-	return clampf(1.0 - float(parts.size()) / most, 0.0, 1.0) * 1.4
+	return clampf(1.0 - float(parts.size() if swarm == null else swarm.many()) / most, 0.0, 1.0) * 1.4
 
 
 # --- events ---
@@ -476,7 +480,7 @@ func _cast(e: Dictionary) -> void:
 # --- recipes ---
 
 func _part(k: String, p: Vector2, vel: Vector2, life: float, o := {}) -> void:
-	if parts.size() >= most:
+	if swarm != null and swarm.add(k, p, vel, life, o) or parts.size() >= most:
 		return
 	parts.append({"k": k, "p": p, "v": vel, "t": 0.0, "life": life, "s": int(o.get("s", 1)), "g": float(o.get("g", 0.0)),
 		"drag": float(o.get("drag", 2.0)), "seed": randi() % 997, "col": o.get("col", Color.WHITE), "col2": o.get("col2", o.get("col", Color.WHITE)),
@@ -697,6 +701,9 @@ func _rocket_at(c: Vector2, r: float, k: float, i: int) -> Vector2:
 
 
 func _advance(dt: float) -> void:
+	if swarm != null:
+		swarm.limit(most)
+		swarm.advance(dt)
 	# There are up to 1200 of these a side, so each is looked up as little as can be.
 	var left: Array = []
 	for q: Dictionary in parts:
@@ -730,6 +737,25 @@ func _advance(dt: float) -> void:
 
 # --- drawing ---
 
+func draw_shots(ci: CanvasItem) -> void:
+	var at := _shots_at()
+	for i in at.size():
+		draw_shot(ci, v.sim.shots[i], at[i])
+
+
+var _placed: Array = [] # shot_pos() of every shot, for as long as _placed_at says
+var _placed_at := []
+
+
+## shot_pos() of all shots, worked out once a frame.
+func _shots_at() -> Array:
+	var now := [_time, v.lag, v.sim.tick, v.sim.shots.size()]
+	if now != _placed_at:
+		_placed_at = now
+		_placed = v.sim.shots.map(shot_pos)
+	return _placed
+
+
 ## Where a shot is drawn: [point, heading]. It leaves the weapon and rides an arc when lobbed
 ## (arrows a slight one), landing where the sim lands it.
 func shot_pos(s: Dictionary) -> Array:
@@ -758,8 +784,7 @@ func shot_pos(s: Dictionary) -> Array:
 	return [p, tangent.normalized() if tangent.length() > 0.01 else Vector2.RIGHT, start.lerp(to, k) + Vector2(0, h * 0.0), h * sin(PI * k)]
 
 
-func draw_shot(ci: CanvasItem, s: Dictionary) -> void:
-	var q := shot_pos(s)
+func draw_shot(ci: CanvasItem, s: Dictionary, q: Array) -> void:
 	var p := Pix.snap(q[0])
 	if not view.has_point(p):
 		return

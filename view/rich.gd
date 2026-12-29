@@ -35,6 +35,8 @@ static var on := false
 static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest
 static var _tex := {} # file -> Texture2D
+static var keeps := false # whether somebody wants the pictures of the sheets for one of his own
+static var fresh := {} # file -> Image of those loaded since he took them
 static var _sheets := {} # name of a kind's art -> [its entry, its sheet, its still], looked up for every body in every frame
 static var _fx_sheets := {} # effect sheet -> [its cell, its picture]
 
@@ -62,10 +64,21 @@ static func _load(file: String) -> Texture2D:
 		var t: CanvasTexture = null
 		if FileAccess.file_exists(DIR + file) and img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + file)) == OK:
 			t = CanvasTexture.new()
-			t.diffuse_texture = ImageTexture.create_from_image(_folded(img))
+			img = _folded(img)
+			t.diffuse_texture = ImageTexture.create_from_image(img)
+			if keeps and file.ends_with("_sheet.png"):
+				fresh[file] = img
 			t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_tex[file] = t
 	return _tex[file]
+
+
+## The picture of a file, to be put on another sheet.
+static func image(file: String) -> Image:
+	if fresh.has(file):
+		return fresh[file]
+	var img := Image.new()
+	return _folded(img) if FileAccess.file_exists(DIR + file) and img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + file)) == OK else null
 
 
 ## A strip of cells that is longer than some graphics chips and browsers take, in rows below each other: cells go by `cell_at`.

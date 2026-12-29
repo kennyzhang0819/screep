@@ -1,6 +1,7 @@
 //! Draws the units of a fight: their shadows, bodies and bars, with the very canvas commands the scripts give, in the same order
 //! (view/squad_view.gd and view/mission_view.gd, function by function). Whoever has something about him that only the scripts
 //! know how to draw is a stop: `next` gives his id, the script draws him, and it goes on behind him. See docs/performance.md.
+use crate::swarm::{RustSwarm, Spray, CLOUD, SPRAY};
 use godot::classes::RenderingServer;
 use godot::prelude::*;
 use screep_sim::v2::{maxf, minf, V2};
@@ -78,11 +79,15 @@ pub struct Brush {
     pub rs: Gd<RenderingServer>,
     pub ci: Rid,
     pub step: f64,
+    pub white: Option<(Rid, Rect2)>, // a white spot on the sheet of a fight: a plain rectangle would have the graphics chip change sheets
 }
 
 impl Brush {
     pub fn rect(&mut self, r: Rect2, col: Color) {
-        self.rs.canvas_item_add_rect(self.ci, r.abs(), col);
+        match self.white {
+            Some((sheet, spot)) => self.cut(r.abs(), sheet, spot, col),
+            None => self.rs.canvas_item_add_rect(self.ci, r.abs(), col),
+        }
     }
 
     pub fn cut(&mut self, to: Rect2, sheet: Rid, from: Rect2, tint: Color) {
@@ -158,6 +163,13 @@ impl Shapes {
         }
     }
 
+    /// _draw_shadow
+    fn shadow(&mut self, b: &mut Brush, u: &Seen, dims: V2) {
+        let (d, up) = (dims.x as f64, u.high);
+        let feet = u.stand + v2(0.0, dims.y as f64 * 0.5 - 2.0 * T);
+        self.oval(b, feet, lerpf(maxf(4.0 * T, d * 0.36), maxf(3.0 * T, d * 0.28), up), lerpf(2.0, 1.5, up) * T, rgba(0.0, 0.0, 0.0, lerpf(0.3, 0.38, up)), false);
+    }
+
     /// Pix.ring
     fn ring(&mut self, b: &mut Brush, c: V2, r: f64, col: Color, w: i64, squash: f64) {
         for i in 0..w.max(1) {
@@ -170,7 +182,7 @@ impl Shapes {
     }
 }
 
-fn oval_rows(n: (i32, i32)) -> Vec<[i32; 3]> {
+pub fn oval_rows(n: (i32, i32)) -> Vec<[i32; 3]> {
     (0..n.1)
         .map(|y| {
             let v = (y as f64 + 0.5) * 2.0 / n.1 as f64 - 1.0;
@@ -184,11 +196,11 @@ fn whole(x: i32, y: i32, w: i32, h: i32) -> Rect2 {
     Rect2::new(Vector2::new(x as f32, y as f32), Vector2::new(w as f32, h as f32))
 }
 
-fn fill(rows: &[[i32; 3]]) -> Vec<Rect2> {
+pub fn fill(rows: &[[i32; 3]]) -> Vec<Rect2> {
     let (mut out, mut i) = (vec![], 0);
     while i < rows.len() {
         let mut j = i;
-        while j + 1 < rows.len() && rows[j + 1][1..] == rows[i][1..] {
+        while j + 1 < rows.len() && rows[j + 1][1..] == rows[i][1..] && rows[j + 1][0] == rows[j][0] + 1 {
             j += 1;
         }
         out.push(whole(rows[i][1], rows[i][0], rows[i][2] - rows[i][1], (j - i + 1) as i32));
@@ -197,7 +209,7 @@ fn fill(rows: &[[i32; 3]]) -> Vec<Rect2> {
     out
 }
 
-fn edge(rows: &[[i32; 3]]) -> Vec<Rect2> {
+pub fn edge(rows: &[[i32; 3]]) -> Vec<Rect2> {
     let mut out = vec![];
     for (i, &[y, x0, x1]) in rows.iter().enumerate() {
         let (mut from, mut to) = (x1, x0);
@@ -248,6 +260,33 @@ pub struct Kind {
     eggs: Vec<Color>,
     pub noted: bool, // the scripts have something to draw for it
     arts: [HashMap<i64, Art>; 2], // by side, and by how far it has risen
+    stirs: [Stirs; 2],
+}
+
+/// What a kind stirs up as it goes, by side: rows of the dust sheet, and where its jet and its stack end, looking to the right.
+#[derive(Clone, Copy, Default)]
+struct Stirs {
+    charges: bool, // that is for the scripts
+    way: i64,      // 0 feet, 1 hovers, 2 rolls
+    wheels: bool,
+    walker: bool,
+    jets: bool, // three of them
+    jet: Option<V2>,
+    stack: Option<V2>,
+    fuel: Option<i64>,
+    fire: i64,
+    under: i64, // the dust under one that hovers
+}
+
+/// Rows of the sheets of dust and puffs that anybody may stir up.
+#[derive(Clone, Copy, Default)]
+struct Rows {
+    red: i64,
+    purple: i64,
+    leather: i64,
+    stone: i64,
+    cloud: i64, // leather, of the puffs
+    smoke: i64,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -260,6 +299,7 @@ struct Clip {
 /// A set of pictures.
 struct Art {
     sheet: Option<Rid>,
+    corner: (i32, i32), // where its cells begin on that sheet
     cell: i32,
     across: i32,
     side: V2, // a cell in board units
@@ -370,6 +410,7 @@ struct Camp {
     hurts: HashMap<i64, (f64, f64)>, // t, dir
     scent: i64,
     howl: f64,
+    steps: HashMap<i64, i64>, // the half stride each last put down
 }
 
 #[derive(Clone, Copy)]
@@ -377,6 +418,7 @@ enum Step {
     Floor(usize, usize),
     Body(usize, usize),
     Bars(usize, usize),
+    Dug(usize, usize), // one lying in the floor, who casts no shadow
     House(i64),
 }
 
@@ -403,7 +445,10 @@ pub struct RustPaint {
     todo: Vec<Step>,
     next: usize,
     wants: Vec<(usize, usize, i64)>,
+    rows: Rows,
+    white: Option<(Rid, Rect2)>,
     pub unknown: Vec<String>,
+    again: bool, // it is told of the same tick once more
 }
 
 fn stat(d: &VarDictionary) -> Stat {
@@ -453,6 +498,7 @@ impl RustPaint {
             eggs: more.get("eggs").and_then(|v| v.try_to::<PackedColorArray>().ok()).map_or(vec![], |c| c.to_vec()),
             noted: is("noted"),
             arts: Default::default(),
+            stirs: Default::default(),
         };
         if let Some(&i) = self.names.get(&known.name) {
             self.kinds[i] = known;
@@ -460,6 +506,12 @@ impl RustPaint {
             self.names.insert(known.name.clone(), self.kinds.len());
             self.kinds.push(known);
         }
+    }
+
+    /// Whether it is told of the same tick once more, now that it knows the kinds.
+    #[func]
+    fn once_more(&mut self, yes: bool) {
+        self.again = yes;
     }
 
     /// Kinds that came up and are not known: `kind` has to be called for them.
@@ -499,6 +551,7 @@ impl RustPaint {
         let rise = if r > 0.0 { maxf(0.0, dims.y as f64 * 0.5 - maxf(9.0 * T, r * TILE * 0.9)) } else { 0.0 };
         let art = Art {
             sheet: sheet.is_valid().then_some(sheet),
+            corner: (0, 0),
             cell,
             across: across.max(1) as i32,
             side: V2 { x: 1.0, y: 1.0 }.mul(cell as f64).mul(T),
@@ -518,6 +571,47 @@ impl RustPaint {
             aimed,
         };
         self.kinds[i].arts[seat as usize].insert(look, art);
+    }
+
+    /// The pictures of a kind are on the sheet of the fight from now on: its cells begin at x, y there, `across` in a row.
+    #[func]
+    fn pack(&mut self, seat: i64, kind: GString, look: i64, sheet: Rid, x: i64, y: i64, across: i64) {
+        let Some(&i) = self.names.get(&kind.to_string()) else { return };
+        if let Some(art) = self.kinds[i].arts[seat as usize].get_mut(&look) {
+            (art.sheet, art.corner, art.across) = (Some(sheet), (x as i32, y as i32), across as i32);
+        }
+    }
+
+    /// A white spot on the sheet of the fight, or none.
+    #[func]
+    fn white(&mut self, sheet: Rid, spot: Rect2) {
+        self.white = sheet.is_valid().then_some((sheet, spot));
+    }
+
+    /// What a dressed kind stirs up as it goes. `o` has what of Stirs is not nothing.
+    #[func]
+    fn stirs(&mut self, seat: i64, kind: GString, o: VarDictionary) {
+        let Some(&i) = self.names.get(&kind.to_string()) else { return };
+        let is = |k: &str| o.get(k).is_some_and(|v| v.booleanize());
+        let spot = |k: &str| o.get(k).and_then(|v| v.try_to::<Vector2>().ok()).map(of);
+        let row = |k: &str| o.get(k).map(|v| number(&v) as i64);
+        self.kinds[i].stirs[seat as usize] = Stirs {
+            charges: is("charges"),
+            way: row("way").unwrap_or(0),
+            wheels: is("wheels"),
+            walker: is("walker"),
+            jets: is("jets"),
+            jet: spot("jet"),
+            stack: spot("stack"),
+            fuel: row("fuel"),
+            fire: row("fire").unwrap_or(0),
+            under: row("under").unwrap_or(0),
+        };
+    }
+
+    #[func]
+    fn rows(&mut self, red: i64, purple: i64, leather: i64, stone: i64, cloud: i64, smoke: i64) {
+        self.rows = Rows { red, purple, leather, stone, cloud, smoke };
     }
 
     /// Forgets all pictures, for another army or style.
@@ -645,18 +739,8 @@ impl RustPaint {
                     wants.push((seat, u.kind, 0));
                 }
                 let rise = k.arts[seat].get(&look).map_or(0.0, |a| a.rise);
-                let mut p = u.pos;
-                if u.was.distance_squared_to(p) < 1.0 {
-                    p = p.lerp(u.was, lag);
-                }
-                if let Some(Mood { glide: Some((from, way)), .. }) = mood {
-                    p = from.lerp(p, *way);
-                }
-                u.stand = snap(p.mul(TILE) - v2(0.0, rise), step);
-                u.high = mood.map(|m| m.high).filter(|h| !h.is_nan()).unwrap_or(if u.air { 1.0 } else { 0.0 });
+                place(u, rise, mood, time, lag, step);
                 u.charge = mood.map_or(-1.0, |m| m.charge);
-                let lift = (LIFT + 0.5 + 0.5 * ((time * 0.8 + u.id as f64 * 0.37) * PI).sin()) * T;
-                u.top = snap(u.stand - v2(0.0, lift * u.high + mood.map_or(0.0, |m| m.over)), step).div(TILE).mul(TILE);
                 u.shown = view.contains_point(at(u.pos.mul(TILE))) || mood.is_some_and(|m| m.over != 0.0 || m.glide.is_some());
             }
         }
@@ -665,6 +749,109 @@ impl RustPaint {
         self.wants = wants;
         self.todo.clear();
         self.next = 0;
+    }
+
+    /// Flair._moving for a side: footfalls in step with the walk, track dust, jets, chimney smoke. Gives the ids of those it leaves to the scripts,
+    /// and first of all 1 if the ground shook.
+    #[func]
+    fn stir(&mut self, seat: i64, mut swarm: Gd<RustSwarm>, dt: f64, time: f64, lag: f64, step: f64, view: Rect2) -> PackedInt64Array {
+        let mut w = swarm.bind_mut();
+        let room = minf(1.0, w.room());
+        let mut out = vec![0];
+        let rows = self.rows;
+        let camp = &mut self.camps[seat as usize];
+        for u in &mut camp.units {
+            let k = &self.kinds[u.kind];
+            let own = &k.stirs[seat as usize];
+            let Some(art) = k.arts[seat as usize].get(&0) else { continue };
+            if own.charges {
+                out.push(u.id);
+                continue;
+            }
+            let rise = k.dims(seat as usize, u).map_or(0.0, |a| a.rise);
+            place(u, rise, self.moods.get(&u.id), time, lag, step);
+            let c = u.top;
+            if !view.contains_point(at(c)) {
+                continue;
+            }
+            let s = k.stat(u);
+            let odds = dt * room;
+            let ground = u.pos.mul(TILE);
+            if u.dozes && w.chance() < 2.5 * odds {
+                w.throw(c - v2(0.0, 8.0 * T), rows.purple, 1, 10.0, Spray { life: 1.1, lift: -50.0, wide: 8.0, ..SPRAY });
+            }
+            if u.keen && camp.scent > 0 && u.hp > 0.0 && w.chance() < 1.2 * camp.scent as f64 * odds {
+                let d = k.dims(seat as usize, u).map_or(art.dims, |a| a.dims);
+                w.throw(c + v2(0.0, d.y as f64 * 0.2), rows.red, 1, 30.0, Spray { life: 0.7, lift: -70.0, wide: d.x as f64 * 0.35, ..SPRAY });
+            }
+            if u.stim > 0.0 && w.chance() < 9.0 * odds {
+                let p = c + v2(w.between(-10.0, 10.0), 6.0);
+                w.throw(p, rows.red, 1, 20.0, Spray { life: 0.45, lift: -60.0, s: 1, ..SPRAY });
+            }
+            if u.dash > 0.0 && w.chance() < 50.0 * odds {
+                w.cloud(ground + v2(0.0, 22.0), rows.cloud, 1, 30.0, true, Spray { wide: 6.0, life: 0.4, ..CLOUD });
+            }
+            let lefty = left(u.face);
+            let turned = |p: V2| V2 { x: if lefty { -p.x } else { p.x }, y: p.y }.mul(T);
+            let (back, dir) = if u.face.cos() < -0.2 { (1.0, 0.0) } else { (-1.0, PI) };
+            if u.air {
+                if let Some(jet) = own.jet {
+                    if !u.moded && w.chance() < (if own.jets { 40.0 } else { 20.0 }) * odds {
+                        let lower = if own.jets { ((w.roll() % 3) as f64 - 1.0) * 5.0 * T } else { 0.0 };
+                        w.throw(c + turned(jet) + v2(0.0, lower), own.fire, 1, 90.0, Spray { dir, cone: 0.5, life: 0.35, wide: 2.0, ..SPRAY });
+                    }
+                } else if let Some(fuel) = own.fuel {
+                    if w.chance() < 16.0 * odds {
+                        let p = c + v2(w.between(-26.0, 26.0), 24.0);
+                        w.throw(p, fuel, 1, 20.0, Spray { life: 0.35, lift: 70.0, ..SPRAY });
+                    }
+                }
+                if w.chance() < (if own.fuel.is_some() { 7.0 } else { 2.0 }) * odds {
+                    let p = ground + v2(w.between(-18.0, 18.0), 34.0);
+                    w.cloud(p, rows.cloud, 1, 60.0, true, Spray { life: 0.45, ..CLOUD });
+                }
+                continue;
+            }
+            if let Some(stack) = own.stack {
+                if w.chance() < (if u.walking { 12.0 } else { 4.0 }) * odds {
+                    w.cloud(c + turned(stack), rows.smoke, 1, 14.0, false, Spray { wide: 2.0, life: 1.1, ..CLOUD });
+                }
+            }
+            if !u.walking {
+                continue;
+            }
+            let feet = ground + v2(0.0, art.dims.y as f64 * 0.5 - 2.0 * T - rise);
+            if own.way == 1 {
+                if w.chance() < 26.0 * odds {
+                    let p = feet + v2(w.between(-26.0, 26.0), 0.0);
+                    w.throw(p, own.under, 1, 50.0, Spray { dir, cone: 1.0, life: 0.35, s: 1, ..SPRAY });
+                }
+                continue;
+            }
+            if own.way == 2 {
+                if w.chance() < (if own.wheels { 20.0 } else { 12.0 }) * odds {
+                    w.cloud(feet + v2(back * 26.0, 2.0), rows.cloud, 1, 50.0, true, Spray { dir, cone: 1.0, wide: 5.0, life: 0.5, ..CLOUD });
+                    w.throw(feet + v2(back * 20.0, 0.0), rows.leather, 2, 110.0, Spray { dir, cone: 1.2, life: 0.35, g: 300.0, lift: -60.0, s: 1, ..SPRAY });
+                }
+                if !own.walker {
+                    continue;
+                }
+            }
+            let heavy = own.way == 2 || s.r >= 0.65;
+            let half = (gait(art, u.id, time, s.speed) * 2.0).floor() as i64;
+            if camp.steps.insert(u.id, half).is_none_or(|was| was == half) || !view.contains_point(at(feet)) {
+                continue;
+            }
+            w.throw(feet, rows.leather, if heavy { 4 + (s.r * 6.0) as i64 } else { 3 }, 60.0, Spray { dir, cone: 1.4, life: 0.32, lift: -18.0, s: 1, ..SPRAY });
+            if heavy && s.r >= 0.85 {
+                w.cloud(feet, rows.cloud, 2 + (s.r * 2.0) as i64, 80.0, s.r < 1.1, Spray { wide: 26.0 * s.r, life: 0.55, ..CLOUD });
+            }
+            if heavy && s.r >= 1.1 {
+                w.throw(feet, rows.stone, 5, 130.0, Spray { life: 0.45, g: 460.0, lift: -90.0, wide: 22.0, s: 1, ..SPRAY });
+                out[0] = 1;
+            }
+        }
+        PackedInt64Array::from(out)
     }
 
     /// Where the scripts have some of them stand and be drawn instead, in this frame.
@@ -691,10 +878,13 @@ impl RustPaint {
         self.camps.iter_mut().flat_map(|c| &mut c.units).for_each(|u| u.was = u.pos);
     }
 
-    /// Who lies in the floor, of a side, as ids.
+    /// Those of a side who lie in the floor: a stop is for what is under them as well.
     #[func]
-    fn dug(&self, seat: i64) -> PackedInt64Array {
-        self.camps[seat as usize].units.iter().filter(|u| u.shown && self.kinds[u.kind].dug(u)).map(|u| u.id).collect()
+    fn dug(&mut self, seat: i64) -> i64 {
+        let units = &self.camps[seat as usize].units;
+        self.todo = (0..units.len()).filter(|&i| units[i].shown && self.kinds[units[i].kind].dug(&units[i])).map(|i| Step::Dug(seat as usize, i)).collect();
+        self.next = 0;
+        self.next()
     }
 
     /// The shadows of a side.
@@ -752,7 +942,7 @@ impl RustPaint {
     #[func]
     fn next(&mut self) -> i64 {
         let Some(now) = &self.now else { return DONE };
-        let mut b = Brush { rs: RenderingServer::singleton(), ci: now.ci, step: now.step };
+        let mut b = Brush { rs: RenderingServer::singleton(), ci: now.ci, step: now.step, white: None };
         while self.next < self.todo.len() {
             let step = self.todo[self.next];
             self.next += 1;
@@ -761,19 +951,24 @@ impl RustPaint {
                 Step::Floor(seat, i) => {
                     let u = &self.camps[seat].units[i];
                     let k = &self.kinds[u.kind];
-                    let plate = (u.moded || u.shift > 0.0) && k.plated;
-                    let Some(art) = k.dims(seat, u).filter(|_| !(u.marked || u.odd || plate)) else { return u.id * 2 };
-                    let d = art.dims.x as f64;
-                    let feet = u.stand + v2(0.0, art.dims.y as f64 * 0.5 - 2.0 * T);
-                    let up = u.high;
-                    self.shapes.oval(&mut b, feet, lerpf(maxf(4.0 * T, d * 0.36), maxf(3.0 * T, d * 0.28), up), lerpf(2.0, 1.5, up) * T, rgba(0.0, 0.0, 0.0, lerpf(0.3, 0.38, up)), false);
+                    let Some(art) = k.dims(seat, u).filter(|_| k.casts(u)) else { return u.id * 2 };
+                    self.shapes.shadow(&mut b, u, art.dims);
+                }
+                Step::Dug(seat, i) => {
+                    let u = &self.camps[seat].units[i];
+                    let k = &self.kinds[u.kind];
+                    let odd = !k.casts(u) || u.ward_t > 0.0 || u.grip;
+                    let (Some(art), Some(dims)) = (k.arts[seat].get(&k.look(u.risen)).filter(|a| a.still && !odd), k.dims(seat, u)) else { return u.id * 2 };
+                    body(&mut b, now, &self.camps[seat], u, k, art, dims.dims);
                 }
                 Step::Body(seat, i) => {
                     let u = &self.camps[seat].units[i];
                     let k = &self.kinds[u.kind];
                     let odd = u.marked || u.odd || u.ward_t > 0.0;
                     let (Some(art), Some(dims)) = (k.arts[seat].get(&k.look(u.risen)).filter(|a| a.still && !odd), k.dims(seat, u)) else { return u.id * 2 };
+                    b.white = self.white;
                     body(&mut b, now, &self.camps[seat], u, k, art, dims.dims);
+                    b.white = None;
                     if u.grip {
                         return u.id * 2 + 1;
                     }
@@ -793,7 +988,7 @@ impl RustPaint {
     #[func]
     fn glow(&mut self, seat: i64, blood: Color) {
         let Some(now) = &self.now else { return };
-        let mut b = Brush { rs: RenderingServer::singleton(), ci: now.ci, step: now.step };
+        let mut b = Brush { rs: RenderingServer::singleton(), ci: now.ci, step: now.step, white: None };
         let camp = &self.camps[seat as usize];
         let k = camp.scent as f64 / STEPS;
         let hot = maxf(0.0, 1.0 - camp.howl / HOWL);
@@ -805,6 +1000,21 @@ impl RustPaint {
             self.shapes.ring(&mut b, c, d * (0.44 + 0.12 * k), Color { a: (0.35 + 0.45 * k) as f32, ..blood }, 1 + camp.scent / 3, 0.48);
         }
     }
+}
+
+/// Where a body stands and is drawn: stands() and _unit_drawn().
+fn place(u: &mut Seen, rise: f64, mood: Option<&Mood>, time: f64, lag: f64, step: f64) {
+    let mut p = u.pos;
+    if u.was.distance_squared_to(p) < 1.0 {
+        p = p.lerp(u.was, lag);
+    }
+    if let Some(Mood { glide: Some((from, way)), .. }) = mood {
+        p = from.lerp(p, *way);
+    }
+    u.stand = snap(p.mul(TILE) - v2(0.0, rise), step);
+    u.high = mood.map(|m| m.high).filter(|h| !h.is_nan()).unwrap_or(if u.air { 1.0 } else { 0.0 });
+    let lift = (LIFT + 0.5 + 0.5 * ((time * 0.8 + u.id as f64 * 0.37) * PI).sin()) * T;
+    u.top = snap(u.stand - v2(0.0, lift * u.high + mood.map_or(0.0, |m| m.over)), step).div(TILE).mul(TILE);
 }
 
 impl RustPaint {
@@ -820,7 +1030,8 @@ impl RustPaint {
     /// Who is there from now on. `stepped`: a tick has gone by, so everybody was where he was drawn last.
     pub fn set(&mut self, seat: usize, mut list: Vec<Seen>, stepped: bool) {
         let camp = &mut self.camps[seat];
-        let before: HashMap<i64, V2> = if stepped { camp.units.iter().map(|u| (u.id, u.pos)).collect() } else { HashMap::new() };
+        let from = |u: &Seen| if self.again { u.was } else { u.pos };
+        let before: HashMap<i64, V2> = if stepped { camp.units.iter().map(|u| (u.id, from(u))).collect() } else { HashMap::new() };
         for u in &mut list {
             u.was = before.get(&u.id).copied().unwrap_or(u.pos);
         }
@@ -864,7 +1075,6 @@ impl RustPaint {
             size: d.get("size").map_or(1.0, |v| number(&v)),
             sham: is("sham"),
             odd: kind.is_none() || d.contains_key("look") || d.contains_key("ghost"),
-            noted: true,
             ..Seen::default()
         }
     }
@@ -878,6 +1088,11 @@ impl Kind {
     /// Whether it lies in the floor.
     fn dug(&self, u: &Seen) -> bool {
         if u.moded { self.under.1 } else { self.under.0 }
+    }
+
+    /// Whether its shadow is as everybody's, and not drawn by the scripts or a plate.
+    fn casts(&self, u: &Seen) -> bool {
+        !(u.marked || u.odd || (u.moded || u.shift > 0.0) && self.plated)
     }
 
     /// Late.art: which set of pictures one wears that has risen so far. 0 is the kind's own.
@@ -1016,7 +1231,7 @@ fn body(b: &mut Brush, now: &Now, camp: &Camp, u: &Seen, k: &Kind, art: &Art, di
     let (clip, frame) = clip(now, camp, u, k, s, art, ready, busy);
     if let (true, Some(sheet)) = (clip.there && clip.many > 0, art.sheet) {
         let n = clip.first + (frame.rem_euclid(clip.many as i64)) as i32;
-        let from = Rect2::new(Vector2::new((n % art.across * art.cell) as f32, (n / art.across * art.cell) as f32), Vector2::new(art.cell as f32, art.cell as f32));
+        let from = Rect2::new(Vector2::new((art.corner.0 + n % art.across * art.cell) as f32, (art.corner.1 + n / art.across * art.cell) as f32), Vector2::new(art.cell as f32, art.cell as f32));
         let flip = left(u.face);
         let size = if flip { Vector2::new(-art.side.x, art.side.y) } else { at(art.side) };
         let middle = c + p.off;

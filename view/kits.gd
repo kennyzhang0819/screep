@@ -43,6 +43,8 @@ const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://vie
 
 const GUNS_AT := 11 # guns.gd in EXTRAS
 const SCENT_AT := 10
+const LATE_AT := 13
+const ROLLS_AT := 7
 
 var v: Node2D:
 	set(to):
@@ -430,14 +432,12 @@ func tick(dt: float) -> void:
 			_aloft[id] -= dt / 0.18
 			if _aloft[id] <= 0.0:
 				_aloft.erase(id)
-	var seen := {}
-	for u: Dictionary in v.sim.units:
-		seen[u.id] = true
+	for u: Dictionary in v.special():
 		if _stirs(u.kind) or u.veil > 0.0 or u.has("form") or u.has("shade") or u.has("aligned") or u.get("holding", -1) >= 0 or _flung.has(u.id): # most units have nothing of this to show
 			_unit_tick(u, dt, room)
 	for d: Dictionary in [_moded, _high]:
 		for id: int in d.keys():
-			if not seen.has(id):
+			if v.sim.find(id).is_empty():
 				d.erase(id)
 	for z: Dictionary in v.sim.zones:
 		if z.kind in ZONES:
@@ -535,9 +535,33 @@ func _changed(u: Dictionary, name: String) -> void:
 			v.atk.star(v.px(v._unit_drawn(u)), "leaf", true)
 
 
+## Kinds the loops here and in extras/ name, or whose traits they ask for. A new one has to be told here.
+const NAMED := ["dart_wasp", "brood_egg", "herald", "science_balloon", "prowler", "battle_bus", "scapegoat", "harpooner"]
+const TRAITS := ["warp", "sight", "canopy", "bared", "rise", "lays", "egg", "battery"]
+const MARKS := ["frenzy", "blast", "trick", "sewn", "husk", "reel", "borne", "goat_t", "hauls", "fated", "form", "shade", "aligned", "drones", "seen", "fed_tick"] # what only some units have, for the same loops
+static var _noted := {} # kind -> notes()
+
+
 ## Whether a kind has anything of its own that the scripts draw or stir.
-static func notes(_kind: String) -> bool:
-	return true
+static func notes(kind: String) -> bool:
+	var got: Variant = _noted.get(kind)
+	if got == null:
+		got = kind in NAMED or _stirs(kind) or [D.stats(kind), D.stats(kind, true)].any(func(s: Dictionary) -> bool:
+			var p: Dictionary = s.get("passive", {})
+			return TRAITS.any(func(t: String) -> bool: return p.has(t)) or p.get("aura", {}).has("for"))
+		_noted[kind] = got
+	return got
+
+
+## Whether the loops over units here and in extras/ may have something for this one: they ask v.special() for them. The library says the
+## same after a tick (`noted` in rust/gd/src/lib.rs), and tools/paint_check.gd and tests/rust_check.gd that it leaves nobody out.
+static func special(u: Dictionary) -> bool:
+	return notes(u.kind) or u.firing or u.veil > 0.0 or u.get("holding", -1) >= 0 or u.get("ember", -1) >= 0 or u.get("court", 0) > 0 or not u.cargo.is_empty() or not u.get("links", []).is_empty() or MARKS.any(func(k: String) -> bool: return u.has(k))
+
+
+## Whom an extra keeps in motion, by id.
+func rolling() -> Dictionary:
+	return extras[ROLLS_AT]._rolls
 
 
 ## Whom something hangs on that on_bug() draws, besides what the sim has laid on them.
@@ -547,6 +571,15 @@ func gripped() -> Array:
 		if x.has_method("gripped"):
 			out.append_array(x.gripped())
 	return out
+
+
+## What rises from a body whatever it does: sleep, and the scent of blood.
+func fumes(u: Dictionary, c: Vector2, odds: float) -> void:
+	if randf() < 2.5 * odds and extras[LATE_AT]._asleep(u):
+		v.atk.dust(c - Vector2(0, 8 * T), "purple", 1, 10.0, {"life": 1.1, "lift": -50.0, "wide": 8.0})
+	if extras[SCENT_AT].tints(u) and u.hp > 0.0 and randf() < 1.2 * v.sim.scent * odds:
+		var d: Vector2 = v._unit_dims(u)
+		v.atk.dust(c + Vector2(0, d.y * 0.2), "red", 1, 30.0, {"life": 0.7, "lift": -70.0, "wide": d.x * 0.35})
 
 
 ## Seconds since the last step of Blood Scent.
@@ -619,7 +652,7 @@ func _bomb(c: Vector2, left: float) -> Vector2:
 func draw_floor(ci: CanvasItem) -> void:
 	for x: RefCounted in extras:
 		x.draw_floor(ci)
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if not u.has("form") and not u.has("shade") and not _has_floor(u.kind):
 			continue
 		var s: Dictionary = v.sim.ustats(u)
@@ -838,7 +871,7 @@ func draw_over(ci: CanvasItem) -> void:
 		if z.kind == "hook":
 			_flying(ci, z)
 	var amplified: bool = v.sim.crystal.has_area()
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if amplified and v.sim.amplified(u):
 			var over: Vector2 = v.px(v._unit_drawn(u)) - Vector2(0, v._unit_dims(u).y * 0.5 + 12 * T)
 			if Rich.has_fx("amp_mark"):
@@ -852,7 +885,7 @@ func draw_over(ci: CanvasItem) -> void:
 				Rich.fx(ci, "seen", 0, 0, top, v.fx.base, false, Color(1.0, 0.45, 0.5))
 			else:
 				Pix.dot(ci, top, 2, DOOM)
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		var sh: Dictionary = u.get("shade", {})
 		if not sh.is_empty() and sh.get("t", 1.0) > 0.0:
 			_shade(ci, u, sh)
@@ -1024,7 +1057,7 @@ func mark_bug(ci: CanvasItem, b: Dictionary, top: Vector2) -> void:
 func draw_air(ci: CanvasItem) -> void:
 	for x: RefCounted in extras:
 		x.draw_air(ci)
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		var ds: Array = u.get("drones", [])
 		for i in ds.size():
 			_drone(ci, u, ds[i], i)

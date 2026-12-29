@@ -23,6 +23,7 @@ const RoundsHud := preload("res://view/rounds_hud.gd")
 const Swap := preload("res://view/swap.gd")
 const Arrow := preload("res://view/arrow.gd")
 
+const SHORT := 8000 # microseconds of work on a frame that leave little room at 60 a second
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
 const TIERS := {1: Color("a39b90"), 2: Color("6fb85a"), 3: Color("5b9bf0"), 4: Color("b678f0"), 5: Color("f08a3c")} # the colour of a house, by its tier
 const GLIDE := 0.45 # seconds the camera takes from the town to the whole land, before that
@@ -259,6 +260,11 @@ func foes() -> Array:
 func body_of(id: int) -> Dictionary:
 	var x := m.find(id)
 	return x if not x.is_empty() else m.shades.get(id, {})
+
+
+## In a fight there is little to see on it: where time is short it is drawn every other frame.
+func _ui_may_wait() -> bool:
+	return phase == "fight" and opening >= OPENED and not menu and not admin and not Hand.down and maxi(_took[0], _took[1]) > SHORT
 
 
 func _fades(u: Dictionary) -> bool:

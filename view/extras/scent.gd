@@ -36,11 +36,6 @@ func tick(dt: float) -> void:
 			v.atk.dust(at, "stone" if randf() < 0.5 else "leather", 2, 90.0 + 120.0 * k, {"life": 0.5, "g": 420.0, "lift": -90.0 - 80.0 * k})
 			if randf() < 0.4:
 				v.atk.puffs(at, 1, 40.0, {"col": "leather", "small": true, "life": 0.6})
-	if v.sim.scent <= 0:
-		return
-	for u: Dictionary in v.sim.units:
-		if u.hp > 0.0 and v.sim.keen(u) and v._on_screen(u) and randf() < 1.2 * v.sim.scent * dt * room:
-			v.atk.dust(v.px(v._unit_drawn(u)) + Vector2(0, v._unit_dims(u).y * 0.2), "red", 1, 30.0, {"life": 0.7, "lift": -70.0, "wide": v._unit_dims(u).x * 0.35})
 
 
 func tints(u: Dictionary) -> bool:

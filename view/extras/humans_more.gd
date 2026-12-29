@@ -27,7 +27,7 @@ func tick(dt: float) -> void:
 	if not Rich.on:
 		return
 	var room: float = minf(1.0, v.atk._room())
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if not u.cargo.is_empty():
 			for p: Dictionary in u.cargo:
 				if p.firing:
@@ -69,7 +69,7 @@ func draw_zone(_ci: CanvasItem, _z: Dictionary) -> bool:
 
 ## Under every body, over them on the ground, and over the flyers.
 func draw_floor(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		var picked: bool = u.id in v.selected
 		match u.kind:
 			"herald":
@@ -86,7 +86,7 @@ func draw_floor(ci: CanvasItem) -> void:
 
 
 func draw_over(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.kind == "battle_bus" and not u.cargo.is_empty():
 			_riders(ci, u)
 

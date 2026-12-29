@@ -43,7 +43,7 @@ func tick(dt: float) -> void:
 			_rolls.erase(id)
 	_hauled.clear()
 	var room: float = minf(1.0, v.atk._room()) if Rich.on else 0.0
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.has("hauls"):
 			for id: int in u.hauls:
 				_hauled[id] = v.px(u.pos)
@@ -229,7 +229,7 @@ func _room_glow(ci: CanvasItem, r: int, col: Color, k: float) -> void:
 
 ## Under every body, over them on the ground, and over the flyers.
 func draw_floor(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.has("hauls"):
 			_pull(ci, u)
 		if u.has("fated"):
@@ -281,7 +281,7 @@ func draw_over(ci: CanvasItem) -> void:
 	for z: Dictionary in v.sim.zones:
 		if z.kind == "toll":
 			spared[z.room] = maxf(spared.get(z.room, 0.0), z.t)
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if _rolls.has(u.id):
 			_tumble(ci, u, _rolls[u.id])
 		for g: Dictionary in u.get("fated", []):

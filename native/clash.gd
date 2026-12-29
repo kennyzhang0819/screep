@@ -74,6 +74,7 @@ func step() -> void:
 func _hand_over(lost: String) -> void:
 	push_warning("the scripts go on with a fight at tick %d: %s" % [tick, lost])
 	why = lost
+	core.settle()
 	core = null
 	for s: ClashSide in sides:
 		for z: Dictionary in s.zones:

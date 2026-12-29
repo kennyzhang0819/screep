@@ -92,7 +92,7 @@ func tick(dt: float) -> void:
 	if not Rich.on:
 		return
 	var room: float = minf(1.0, v.atk._room())
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if not _own_colour(u.kind):
 			pass
 		elif u.get("risen", 0) > 0 and D.stats(u.kind).passive.rise.get("rate", false) and v._on_screen(u):
@@ -105,8 +105,6 @@ func tick(dt: float) -> void:
 				v.atk.dust(at - Vector2(0, 3 * T), "smoke", 1, 14.0, {"life": 0.9, "lift": -70.0, "drag": 0.8})
 		elif D.stats(u.kind).get("passive", {}).has("lays") and v._on_screen(u) and randf() < 3.0 * dt * room:
 			v.atk.dust(v.kits.tip(u, "door_tip"), "fire", 1, 16.0, {"life": 0.8, "lift": -40.0, "wide": 10.0, "s": 1})
-		if randf() < 2.5 * dt * room and _asleep(u) and v._on_screen(u):
-			v.atk.dust(v.px(v._unit_drawn(u)) - Vector2(0, 8 * T), "purple", 1, 10.0, {"life": 1.1, "lift": -50.0, "wide": 8.0})
 	var kept := _kept()
 	for t: Dictionary in v.sim.turrets:
 		if kept and t.has("owner") and randf() < 3.0 * dt * room:
@@ -193,7 +191,7 @@ func draw_zone(ci: CanvasItem, z: Dictionary) -> bool:
 
 
 func draw_floor(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		var egg: Dictionary = D.stats(u.kind).get("passive", {}).get("egg", {})
 		if not egg.has("of") or not v._on_screen(u):
 			continue
@@ -222,7 +220,7 @@ func _left(ci: CanvasItem, u: Dictionary, n: int) -> void:
 
 ## Over everything: who is in an egg, a pod about to hit the ground, and who sleeps.
 func draw_air(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units if v.kits.marks() else []:
+	for u: Dictionary in v.special() if v.kits.marks() else []:
 		var hut: Dictionary = D.stats(u.kind).get("passive", {}).get("lays", {})
 		if not hut.is_empty() and v._on_screen(u):
 			_left(ci, u, int(hut.n))

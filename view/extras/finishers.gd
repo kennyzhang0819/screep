@@ -23,7 +23,7 @@ func clear() -> void:
 func tick(_dt: float) -> void:
 	_givers.clear()
 	_who.clear()
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		var a := _gives(u)
 		if not a.is_empty():
 			_givers[u.id] = a["for"]

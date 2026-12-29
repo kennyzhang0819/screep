@@ -16,6 +16,8 @@ const View := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Towns := preload("res://view/towns.gd")
 const Best := preload("res://view/best.gd")
+const Attacks := preload("res://view/attacks.gd")
+const PaintCheck := preload("res://tools/paint_check.gd")
 
 ## Fields the view does not get, since only the rules read them. Everything else is compared, so a new field is either passed on (rust/gd/src/lib.rs)
 ## or named here; and here it may not be if anything in view/ reads it (`check_inner`). A word behind a name says who else has one like it.
@@ -65,6 +67,7 @@ func _initialize() -> void:
 		check_fights(int(opts.fights))
 		check_breaks()
 		check_leaks()
+		check_particles()
 		await check_view()
 		check_parts()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
@@ -94,6 +97,31 @@ func check_inner() -> void:
 			expect(got == null or INNER[of][k] != "", "the view reads %s of a %s, which the library does not pass on" % [k, of])
 	for k: String in INNER_SIDE:
 		expect(not k.begins_with("_") or RegEx.create_from_string("\\b(sim|m|rival|s)\\.%s\\b" % k).search(texts) == null, "the view reads %s of a side, which the library does not pass on" % k)
+
+
+## Particles fly in the library as they do in the scripts (drawn they are compared by tools/paint_check.gd), and it holds to the limit.
+func check_particles() -> void:
+	var by := Attacks.new()
+	var swarm: RefCounted = ClassDB.instantiate("RustSwarm")
+	for i in 400:
+		var vel := Vector2(rng.randf_range(-300, 300), rng.randf_range(-300, 300))
+		expect(swarm.add(Attacks.KINDS[i % Attacks.KINDS.size()], vel * 2.0, vel, rng.randf_range(0.1, 1.5), {"g": rng.randf_range(-60, 500), "drag": rng.randf_range(0, 5), "spin": float(i % 3) * 4.0, "delay": 0.2 * (i % 2), "s": i % 4, "max": 4.0}), "%s is no particle to the library" % Attacks.KINDS[i % Attacks.KINDS.size()])
+	by.parts = swarm.list()
+	for i in 60:
+		by._advance(0.021)
+		swarm.advance(0.021)
+		var theirs: Array = swarm.list()
+		var off := by.parts.size() if by.parts.size() != theirs.size() else range(theirs.size()).filter(func(k: int) -> bool: return theirs[k].k != by.parts[k].k or theirs[k].p.distance_to(by.parts[k].p) > 0.01 or absf(theirs[k].t - by.parts[k].t) > 1e-9 or absf(theirs[k].rot - by.parts[k].rot) > 1e-9).size()
+		expect(off == 0, "%d of %d particles are elsewhere after %d frames" % [off, theirs.size(), i + 1])
+		if off > 0:
+			return
+	expect(by.parts.size() < 200, "particles go out")
+	swarm.clear()
+	swarm.limit(100)
+	for i in 50:
+		swarm.dust(Vector2.ZERO, 0, 9, 50.0, {})
+		swarm.puffs(Vector2.ZERO, 0, 9, 50.0, i % 2 == 0, {"col": "leather"})
+	expect(swarm.many() == 100, "there are %d particles where 100 may be" % swarm.many())
 
 
 func check_numbers() -> void:
@@ -373,6 +401,7 @@ func check_view() -> void:
 				v.paused = false
 			if i % 40 == 0:
 				await process_frame
+				expect(v.phase != "fight" or PaintCheck.unsaid(v) == "", "the library does not say of %s that it is special" % PaintCheck.unsaid(v))
 			if v.phase != "fight":
 				break
 		while not game.over():
@@ -409,6 +438,18 @@ func _apart(game: Clash, ours: Clash, seen: Dictionary) -> String:
 	for i in 2:
 		var g: RefCounted = game.sides[i]
 		var o: RefCounted = ours.sides[i]
+		# What the view asks a side about a body, which hangs on more than the body.
+		for k in g.units.size() if g.units.size() == o.units.size() else 0:
+			for ask: String in ["hidden", "ustats", "bared", "haste", "fed", "amplified", "can_use", "rooted_by_mode"]:
+				if g.call(ask, g.units[k]) != o.call(ask, o.units[k]):
+					return "%s of unit %d of side %d is %s, %s in Rust" % [ask, k, i, g.call(ask, g.units[k]), o.call(ask, o.units[k])]
+			for ask: Callable in [Knacks.rooted, Knacks.lit, Knacks.dug_in, func(s: RefCounted, u: Dictionary) -> float: return s.reach(u, s.ustats(u))]:
+				if ask.call(g, g.units[k]) != ask.call(o, o.units[k]):
+					return "the knacks of unit %d of side %d are otherwise" % [k, i]
+	ours.core.settle()
+	for i in 2:
+		var g: RefCounted = game.sides[i]
+		var o: RefCounted = ours.sides[i]
 		if g.events != o.events:
 			return "events of side %d: %s, %s in Rust" % [i, g.events, o.events]
 		for e: Dictionary in g.events:
@@ -439,14 +480,6 @@ func _apart(game: Clash, ours: Clash, seen: Dictionary) -> String:
 		for k in found.size():
 			if found[k].map(ID) != o.near(g.units[k].pos, NEAR).map(ID):
 				return "side %d finds others near %s" % [i, g.units[k].pos]
-		# What the view asks a side about a body, which hangs on more than the body.
-		for k in g.units.size():
-			for ask: String in ["hidden", "ustats", "bared", "haste", "fed", "amplified", "can_use", "rooted_by_mode"]:
-				if g.call(ask, g.units[k]) != o.call(ask, o.units[k]):
-					return "%s of unit %d of side %d is %s, %s in Rust" % [ask, k, i, g.call(ask, g.units[k]), o.call(ask, o.units[k])]
-			for ask: Callable in [Knacks.rooted, Knacks.lit, Knacks.dug_in, func(s: RefCounted, u: Dictionary) -> float: return s.reach(u, s.ustats(u))]:
-				if ask.call(g, g.units[k]) != ask.call(o, o.units[k]):
-					return "the knacks of unit %d of side %d are otherwise" % [k, i]
 		g.events.clear()
 		o.events.clear()
 	return ""

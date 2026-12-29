@@ -591,11 +591,19 @@ func _still() -> bool:
 
 
 var _began := 0 # when the work of this frame did, 0 while somebody else steps the view
+var _took := [0, 0] # microseconds of work on the last two frames
+var _ui_waits := false # the HUD was not drawn anew in this frame
+
+
+## Whether the HUD may stay as it is for one frame.
+func _ui_may_wait() -> bool:
+	return false
 
 
 func _frame_done() -> void:
 	if _began > 0:
-		Attacks.fit(Time.get_ticks_usec() - _began)
+		_took = [Time.get_ticks_usec() - _began, _took[0]]
+		Attacks.fit(_took[0])
 	_began = 0
 
 
@@ -644,7 +652,9 @@ func _process(delta: float) -> void:
 	_aim = _aimed()
 	_show_cursor()
 	queue_redraw()
-	ui.queue_redraw()
+	_ui_waits = not _ui_waits and _ui_may_wait()
+	if not _ui_waits:
+		ui.queue_redraw()
 
 
 ## One tick of the game, and what happened in it.
@@ -1862,6 +1872,21 @@ func _draw_features(floor: Color) -> void:
 
 ## Bodies in passes so nothing on the ground covers a flyer: shadows and rings, ground bodies,
 ## ground bars, shots, then flyers and their bars on top.
+## Those of our units that the kits may have something to show for, besides what every body does.
+func special() -> Array:
+	return sim.units
+
+
+## Whether the library draws what it can in this frame.
+func by_library() -> bool:
+	return false
+
+
+## Has the library raise the dust that units raise as they go. False if the scripts have to.
+func stirs(_dt: float) -> bool:
+	return false
+
+
 func _draw() -> void:
 	if sim.rooms.is_empty():
 		return
@@ -1907,8 +1932,7 @@ func _draw_board() -> void:
 	_draw_bodies(doomed, base)
 	anim.draw_claws(self, TILE)
 	_draw_bars(false)
-	for s: Dictionary in sim.shots:
-		atk.draw_shot(self, s)
+	atk.draw_shots(self)
 	atk.draw(self)
 	kits.draw_over(self)
 	var up: Array = (sim.units + doomed).filter(func(u: Dictionary) -> bool: return kits.high(u) > 0.0)

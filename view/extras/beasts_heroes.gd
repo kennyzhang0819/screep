@@ -157,7 +157,7 @@ func draw_zone(ci: CanvasItem, z: Dictionary) -> bool:
 
 ## Under every body, over them on the ground, and over the flyers.
 func draw_floor(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if not (u.has("frenzy") or u.has("blast") or u.has("trick")):
 			continue
 		var c: Vector2 = v.stands(u)
@@ -208,7 +208,7 @@ func draw_air(ci: CanvasItem) -> void:
 
 ## What units wear over their sprites: patches, bells, a count of scraps, a trick's time.
 func _bodies(ci: CanvasItem, air: bool) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if not (u.has("sewn") or u.has("husk") or u.has("frenzy") or u.has("trick")) or (v.kits.high(u) > 0.0) != air:
 			continue
 		var c := _mid(u)

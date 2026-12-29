@@ -33,7 +33,7 @@ func tick(dt: float) -> void:
 	if not Rich.on:
 		return
 	var room: float = minf(1.0, v.atk._room())
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.kind == "dart_wasp" and u.order.type == "attack" and randf() < 60.0 * dt * room:
 			v.atk.dust(v.px(v._unit_drawn(u)) - Vector2.from_angle(u.face) * 8 * T, "gold", 1, 30.0, {"life": 0.35})
 		elif u.kind == "brood_egg" and _warmth(u) > 0.5 and randf() < 14.0 * dt * room:
@@ -173,7 +173,7 @@ func _murk(ci: CanvasItem, z: Dictionary, c: Vector2, over: bool) -> void:
 
 ## Under every body, over them on the ground, and over the flyers.
 func draw_floor(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.kind == "brood_egg":
 			var k := _warmth(u)
 			if k > 0.1:
@@ -271,7 +271,7 @@ func _lash(ci: CanvasItem, s: Dictionary) -> void:
 
 
 func draw_air(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		if u.kind != "dart_wasp" or u.order.type != "attack":
 			continue
 		var b: Dictionary = v.sim.find(u.order.target)
