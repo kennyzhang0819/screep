@@ -152,6 +152,7 @@ An hour on three slow cores plays 9,000 fights. Then most units are known to 15%
 | `model.py`, `stats.py` | strengths and the arithmetic |
 | `analysis.py`, `report.py`, `versus.py` | what it all says, on paper, and against another version |
 | `balance.py`, `builds.json` | the look at packs, commanders and pairs, with players of its own |
+| `grids.py` | how towns look and what wins on another grid of `data/rounds/grids.json` ([balance/2026-12-29-nine.md](balance/2026-12-29-nine.md)) |
 | `check.py` | the lab's tests of itself |
 | `worker.gd`, `fight.gd`, `player.gd` | the part that runs in the game |
 | `tests/lab_check.gd` | whether all this still fits the game: under a minute |

@@ -84,6 +84,7 @@ static func enlist_plain() -> void:
 	if c.has("pool"): # he shops where nobody's pack is asked for
 		c.pool = defs.get("SHARED")
 	c.erase("pack") # all may have one
+	c.erase("rewards") # nor this, which some grids give to all
 	c.id = "rounds_" + PLAIN
 	R.COMMANDERS[PLAIN] = c
 
@@ -120,6 +121,9 @@ static func info() -> Dictionary:
 	var numbers := {}
 	var defs: GDScript = R
 	var all := defs.get_script_constant_map()
+	for k: String in ["COLS", "ROWS", "EDGE", "LEVELS", "LEVEL_UNITS", "LEVEL_MULT", "TOP_UNITS", "TOP_MULT", "MANY_UNITS", "MANY_MULT"]: # no constants, as another grid changes them
+		if defs.get(k) != null:
+			numbers[k] = defs.get(k)
 	for k: String in all:
 		var v: Variant = all[k]
 		if v is int or v is float or v is Array or v is Dictionary:
