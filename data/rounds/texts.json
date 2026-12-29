@@ -134,22 +134,22 @@
 			}
 		},
 		"thornblade": {
-			"says": "Sturdy melee fighter. Charges at enemies and stuns them briefly. Grows for good each round you keep it.",
+			"says": "Charges at enemies and stuns them briefly. Gets stronger each round.",
 			"tips": {
 				"Ability": "Melee. Charges enemies from {passive.charge.range} tiles away and stuns those around it for {passive.charge.stun} s."
 			},
 			"without": {
-				"says": "Sturdy melee fighter. Charges at enemies and stuns them briefly."
+				"says": "Charges at enemies and stuns them briefly."
 			}
 		},
 		"bramble": {
-			"says": "Ranged attacker that leaps away when badly hurt. Extra damage vs armored.",
+			"says": "Ranged attacker that leaps away at low HP. Extra damage vs armored.",
 			"tips": {
-				"Ability": "Ranged. Below {game:hop%} health: leaps {ability.range} tiles back."
+				"Ability": "Below {game:hop%} health: leaps {ability.range} tiles back."
 			}
 		},
 		"bulb": {
-			"says": "Support. Gives nearby allies armor. Grows walls. Makes mirages of an ally.",
+			"says": "Gives nearby allies armor. Grows walls. Makes mirages of an ally.",
 			"tips": {
 				"Trait": "Allies within {passive.aura.radius} tiles: +{passive.aura.armor} armor.",
 				"mirage": "Makes {n} mirages of an ally for {time} s: {hp%} health, no damage, {more}x damage taken. {reach} range.",
@@ -157,35 +157,35 @@
 			}
 		},
 		"sporecaller": {
-			"says": "Fragile caster. Rains poison on groups. Turns the energy of enemy casters against them.",
+			"says": "Rains poison on groups. Drains an enemy's energy to damage it.",
 			"tips": {
 				"backfire": "Removes all energy of an enemy: {dmg} damage per energy. {reach} range.",
 				"storm": "{dmg} damage over {time} s within {radius} tiles. {reach} range."
 			}
 		},
 		"glaive_fern": {
-			"says": "Fragile ranged attacker. Extra damage vs light."
+			"says": "Ranged attacker. Extra damage vs light."
 		},
 		"ironbark": {
 			"says": "Long-range attacker. Raises a barrier when hit. Extra damage vs armored.",
 			"tips": {
-				"Ability": "Ranged. Deals extra damage to armored units. When hit, a barrier absorbs {passive.barrier.soak} damage for {passive.barrier.time} s, every {passive.barrier.every} s."
+				"Ability": "Deals extra damage to armored units. When hit, a barrier absorbs {passive.barrier.soak} damage for {passive.barrier.time} s, every {passive.barrier.every} s."
 			}
 		},
 		"sun_reed": {
-			"says": "Long-range beam that sweeps across groups. Walks over obstacles. Extra damage vs light.",
+			"says": "Long-range beam that hits groups. Walks over obstacles. Extra damage vs light.",
 			"tips": {
 				"Ability": "Walks over obstacles. Beam sweeps across enemies, {sweep.half} tiles to each side of the target."
 			}
 		},
 		"dew_lens": {
-			"says": "Flyer with a beam that grows stronger on the same target. Extra damage vs armored.",
+			"says": "Beam that gets stronger on the same target. Extra damage vs armored.",
 			"tips": {
-				"Ability": "Flyer. Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. Near armored enemies: +{ability.more%} damage vs armored for {ability.time} s, every {ability.cd} s."
+				"Ability": "Beam gains +{passive.ramp.step%} damage/s on the same target. Max +{passive.ramp.max%}. Near armored enemies: +{ability.more%} damage vs armored for {ability.time} s, every {ability.cd} s."
 			}
 		},
 		"storm_lotus": {
-			"says": "Slow flying artillery with extreme range. Extra damage vs armored."
+			"says": "Attacks from extremely far away. Extra damage vs armored."
 		},
 		"raider": {
 			"says": "Throws bombs that knock enemies back. Leaps away when badly hurt.",
@@ -194,7 +194,7 @@
 			}
 		},
 		"watchpod": {
-			"says": "Buying it raises your shop tier faster. Detects enemies near it, which take more damage. Cannot attack.",
+			"says": "Detects enemies nearby. Cannot attack. Raises your shop tier faster.",
 			"tips": {
 				"Ability": "Flyer. Stealth: takes {game:stealth%} less damage from attacks when undetected. Detects enemies within {passive.sight.radius} tiles: +{passive.sight.more%} damage taken."
 			}
@@ -266,7 +266,7 @@
 			}
 		},
 		"nightthorn": {
-			"says": "Assassin with stealth and slow, deadly hits. Leaps away when badly hurt.",
+			"says": "Stealth assassin with high damage.",
 			"tips": {
 				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. 1 attack every {rate/} s. Below {game:hop%} health: leaps {ability.range} tiles back."
 			}
@@ -278,22 +278,22 @@
 			}
 		},
 		"kite_bloom": {
-			"says": "Fast flyer. Lifts an enemy into the air, out of the fight. Extra damage vs light.",
+			"says": "Lifts an enemy out of the fight. Extra damage vs light.",
 			"tips": {
-				"Ability": "Fast flyer. Fires while moving. Lifts an enemy for up to {ability.time} s: it cannot move or attack."
+				"Ability": "Fires while moving. Lifts an enemy for up to {ability.time} s: it cannot move or attack."
 			}
 		},
 		"snapvine": {
-			"says": "Fast flyer. Extra damage vs light. Freezes groups with traps. Exposes enemies.",
+			"says": "Freezes groups with traps. Detects enemies. Extra damage vs light.",
 			"tips": {
 				"reveal": "Detects enemies within {radius} tiles for {time} s: +{more%} damage taken. {reach} range.",
 				"stasis": "Trap: freezes enemies within {radius} tiles for {time} s. Arms in {arm} s. Max {max}."
 			}
 		},
 		"seed_gate": {
-			"says": "Flying support that keeps spawning Thornblades. Cannot attack.",
+			"says": "Keeps spawning Thornblades. Cannot attack.",
 			"tips": {
-				"Ability": "Flying support. Spawns {passive.spawn.n} Thornblade every {passive.spawn.every} s."
+				"Ability": "Spawns {passive.spawn.n} Thornblade every {passive.spawn.every} s."
 			}
 		},
 		"thunderer": {
@@ -330,25 +330,25 @@
 			}
 		},
 		"elder_bloom": {
-			"says": "Hits groups up close and stuns enemies around it. All plants that grow deal more damage while it lives.",
+			"says": "Stuns enemies around it. Your plants that get stronger each round deal more damage.",
 			"tips": {
 				"Ability": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. All plants that grow: +{passive.aura.dmg%} damage until it dies."
 			},
 			"without": {
-				"says": "Hits groups up close and stuns enemies around it. All other plants deal more damage while it lives.",
+				"says": "Stuns enemies around it. Your other plants deal more damage.",
 				"tips": {
 					"Ability": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. All other plants: +{passive.aura.dmg%} damage until it dies."
 				}
 			}
 		},
 		"pollen_mother": {
-			"says": "Slow flyer that sends out drones to fight.",
+			"says": "Sends out drones to attack.",
 			"tips": {
-				"Ability": "Slow flyer. {passive.drones.n} drones: {passive.drones.dmg!} damage every {passive.drones.rate/} s each. A lost drone is replaced in {passive.drones.rebuild} s."
+				"Ability": "{passive.drones.n} drones: {passive.drones.dmg!} damage every {passive.drones.rate/} s each. A lost drone is replaced in {passive.drones.rebuild} s."
 			}
 		},
 		"canopy_ark": {
-			"says": "Hits several enemies at once and slows them. Nearby allies have stealth. All other flyers attack faster while it lives.",
+			"says": "Attacks several enemies at once and slows them. Gives nearby allies stealth. Your other flyers attack faster.",
 			"tips": {
 				"Ability": "Attacks {multi} enemies at once. Allies within {passive.canopy.radius} tiles have stealth: take {game:stealth%} less damage from attacks when undetected. All other flyers: +{passive.aura.rate%} attack speed until it dies. Slows enemies by {ability.slow%} within {ability.radius} tiles for {ability.time} s."
 			}
@@ -507,25 +507,25 @@
 			}
 		},
 		"twinbud": {
-			"says": "Weak ranged attacker that becomes a Bigbloom. Grows for good each round you keep it. Can gain more than others.",
+			"says": "Ranged attacker that can grow into a Bigbloom. Gets stronger each round.",
 			"tips": {
 				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
 			},
 			"without": {
-				"says": "Weak ranged attacker. Becomes a Bigbloom when kept for some rounds."
+				"says": "Ranged attacker that can grow into a Bigbloom."
 			}
 		},
 		"bigbloom": {
-			"says": "Ranged splash damage. Was a Twinbud. Grows for good each round you keep it. Can gain more than others.",
+			"says": "Ranged attacker with splash damage. Gets stronger each round.",
 			"tips": {
 				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
 			},
 			"without": {
-				"says": "Ranged splash damage. Was a Twinbud."
+				"says": "Ranged attacker with splash damage."
 			}
 		},
 		"glass_bud": {
-			"says": "Long-range attacker. Attacks faster next to other Glass Buds. Grows for good each round you keep it.",
+			"says": "Long-range attacker. Attacks faster next to other Glass Buds. Gets stronger each round.",
 			"tips": {
 				"Ability": "+{passive.link.rate%} attack speed per Glass Bud within {passive.link.radius} tiles. Max {passive.link.max}."
 			},
@@ -534,7 +534,7 @@
 			}
 		},
 		"longthorn": {
-			"says": "Attacks from very far away. Extra damage vs armored. Grows for good each round you keep it.",
+			"says": "Attacks from very far away. Extra damage vs armored. Gets stronger each round.",
 			"tips": {
 				"Ability": "{range} range. 1 attack every {rate/} s."
 			},
@@ -543,58 +543,58 @@
 			}
 		},
 		"ironthorn": {
-			"says": "Armored melee fighter. Taunts enemies around it.",
+			"says": "Taunts nearby enemies.",
 			"tips": {
 				"Ability": "+{passive.armor} armor. Taunts within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s."
 			}
 		},
 		"ember_poppy": {
-			"says": "Ranged attacker. Marks the healthiest enemy: allies can attack it from farther away.",
+			"says": "Ranged attacker. Marks enemy units. Marked enemy units can be attacked from farther away.",
 			"tips": {
 				"Ability": "Marks the healthiest enemy within {passive.ember.radius} tiles. Allies: +{passive.ember.more} range against it."
 			}
 		},
 		"hush_moss": {
-			"says": "Flying support. Under its webs, enemies on the ground cannot attack.",
+			"says": "Shoots webs that disable enemy ground units.",
 			"tips": {
 				"Ability": "Flying support. Enemies on the ground under its web cannot attack for {ability.time} s."
 			}
 		},
 		"heartwood": {
-			"says": "Slow and tough. Restores the shields of plants near it, even in a fight. Grows for good each round you keep it.",
+			"says": "Restores the shields of nearby plants. Gets stronger each round.",
 			"tips": {
-				"Ability": "Slow. Plants within {game:feed} tiles: +{passive.root.feed%} shield/s, even in combat."
+				"Ability": "Plants within {game:feed} tiles: +{passive.root.feed%} shield/s, even in combat."
 			},
 			"without": {
-				"says": "Slow and tough. Restores the shields of plants near it, even in a fight."
+				"says": "Restores the shields of nearby plants."
 			}
 		},
 		"gourd_roller": {
-			"says": "Slow artillery that rolls gourds into groups on the ground. Grows for good each round you keep it.",
+			"says": "Rolls gourds into groups of ground enemies. Gets stronger each round.",
 			"tips": {
-				"Ability": "Slow artillery. Splash {passive.gourd.radius} tiles. 1 attack every {rate/} s."
+				"Ability": "Splash {passive.gourd.radius} tiles. 1 attack every {rate/} s."
 			},
 			"without": {
-				"says": "Slow artillery that rolls gourds into groups on the ground."
+				"says": "Rolls gourds into groups of ground enemies."
 			}
 		},
 		"root_smith": {
-			"says": "Armored melee fighter. Each round, one of your plants that grow gains twice as much."
+			"says": "Makes one of your plants grow twice as much each round."
 		},
 		"grave_bloom": {
-			"says": "Ranged support. Revives plants that have grown enough, once each.",
+			"says": "Ranged attacker. Revives plants that have grown enough, once each.",
 			"tips": {
 				"Ability": "Allies that have grown by +50% health or more are revived at {passive.revive.hp%} health when they die, once each. {passive.revive.energy} energy each."
 			}
 		},
 		"nightshade": {
-			"says": "Melee fighter with stealth. Hits several at once. Leaps away when badly hurt.",
+			"says": "Stealth assassin that hits several enemies at once.",
 			"tips": {
 				"Ability": "Stealth: takes {game:stealth%} less damage from attacks when undetected. Splash {cleave} tiles. Leaps {ability.range} tiles."
 			}
 		},
 		"blight_lord": {
-			"says": "Hits several at once. Deals more damage for each ally near it. Sacrifices allies instead of dying.",
+			"says": "Hits several enemies at once. Deals more damage with allies nearby. Sacrifices allies instead of dying.",
 			"tips": {
 				"Ability": "+{passive.court.step%} damage per ally within {passive.court.radius} tiles. Max {passive.court.max}. On death, sacrifices the nearest ally and revives at {passive.usurp.hp%} health. Max {passive.usurp.most} times."
 			}
@@ -624,15 +624,15 @@
 			}
 		},
 		"drowsebell": {
-			"says": "Fragile support. Puts groups of enemies to sleep until they are hit. Cannot attack.",
+			"says": "Makes enemies sleep until they are hit. Cannot attack.",
 			"tips": {
 				"Ability": "Cannot attack. Puts enemies within {ability.radius} tiles to sleep for {ability.time} s: cannot move, attack or cast. Damage wakes them."
 			}
 		},
 		"everoak": {
-			"says": "Slow melee fighter that hits several at once. Gains health and damage the longer the fight lasts.",
+			"says": "Hits several enemies at once. Gets stronger the longer the fight lasts.",
 			"tips": {
-				"Ability": "Armored melee. Splash {cleave} tiles. +{passive.rise.step%} health and damage every {passive.rise.every} s of the fight, up to +{passive.rise.most%}."
+				"Ability": "Splash {cleave} tiles. +{passive.rise.step%} health and damage every {passive.rise.every} s of the fight, up to +{passive.rise.most%}."
 			}
 		},
 		"changeling": {
