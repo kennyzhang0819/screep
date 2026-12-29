@@ -41,15 +41,15 @@ python3 -I tools/maps/ambience.py             # the noise and the small drifting
 | `noise.png` | the tile of noise that wind, waves and fog go by |
 | `drift.png` | leaves, a gull, sand: a line for each, a cell for each frame |
 
-The two lines on the floor (`FRONT`) are at the front of either side's plots: nobody sets up beyond them. If the plots move (`EDGE`, `COLS`, `PLOT` in `sim/rounds_defs.gd`), change `FRONT` and run the script; `tests/rounds_check.gd` compares them.
+If the plots move (`EDGE`, `COLS`, `PLOT` in `sim/rounds_defs.gd`), change `W` in the script and run it; `tests/rounds_check.gd` holds the two against each other. Nothing on the floor marks where the plots end.
 
 | Arena | Behind | Floor | Outside |
 |---|---|---|---|
-| `grove` | oaks | trodden earth, grass, a ring of old stones; the lines are toadstools | the same wood, on every side |
-| `snow` | firs under snow | frozen earth, drifts, a frozen pond; the lines are ice crystals | the same |
-| `autumn` | birches in red and orange | earth, fallen leaves, the stump of a giant tree; the lines are pumpkins | the same |
-| `strand` | a row of sea stones and reed, then a strip of sand and the surf | wet sand, dry sand creeping in, a few tide pools, a sunk anchor; the lines are starfish | the sea, with rocks |
-| `desert` | a row of thorn bushes and pale stones | packed earth, cracked in places, sand creeping in, a dried-up water hole; the lines are bones | low dunes |
+| `grove` | oaks | trodden earth, grass, a ring of old stones | the same wood, on every side |
+| `snow` | firs under snow | frozen earth, drifts, a frozen pond | the same |
+| `autumn` | birches in red and orange | earth, fallen leaves, the stump of a giant tree | the same |
+| `strand` | a row of sea stones and reed, then a strip of sand and the surf | wet sand, dry sand creeping in, a few tide pools, a sunk anchor | the sea, with rocks |
+| `desert` | a row of thorn bushes and pale stones | packed earth, cracked in places, sand creeping in, a dried-up water hole | low dunes |
 
 They come in turn. **The field is a clean rectangle in all of them**: one straight, low row closes it in, as wide as the hedges of the woods, with round stones in the corners. Only what creeps in over the floor from there is irregular, everywhere by the same amount (`clearing` in `arenas.py`, `border` and `creep` in `relief.py`). What stands in the row and what lies beyond it is each arena's own. **And each is calm**: one idea, two or three muted colours, nothing round the floor that is louder than the units. A lava field and a geode were taken out for that; so were a wreck and a lighthouse, which were drawn from the side. To keep to: units must stand out, so floors are dark and pale of colour; the same room for both sides; no prop where somebody can walk (only the four corner cells are closed). **A new one** is an entry in `THEMES`, a file `tools/maps/arena_<name>.py` with `paint(a)`, which fills `a.img` (the picture) and calls `a.plant` for what stands on it, and its name, colours, wind and drifting things in `view/arena.gd`. Nothing is placed by a fixed number: go by `a.x0` to `a.y1` (the floor), `a.cx`, `a.cy` and `a.front`, so that it holds for land of another size. `a.keep` are colours of small things which the picture's 256 must have. **One viewpoint:** all is seen from above and from the south, as the units are. A tree is a crown over a short piece of trunk, stands on ground that runs on out of the clearing, and hides what is north of it; never a row of trunks from the side. The three clearings share their steps: another one is an entry in `WOODS`, with its colours and the names of what it grows (`tree`), lies in the middle (`heart`), covers the edges (`litter`) and makes the lines (`mark`).
 

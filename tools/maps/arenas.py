@@ -16,7 +16,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 FX = os.path.join(ROOT, "art", "rich", "fx")
 N = 16
 W, H = 56, 27  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
-FRONT = 24  # tiles from either end to the front of that side's plots, where its line is: EDGE + COLS * PLOT in sim/rounds_defs.gd
 PAD = 16  # and of surroundings on every side
 GAP = (47, 25)  # art pixels from one tree of a wood to the next
 WOOD = 235  # art pixels from the land where the last tree stands; the fog is shut before that (SHUT in view/ambience.gd)
@@ -41,18 +40,18 @@ THEMES = {
     "desert": dict(void="14100c"),
 }
 
-# The clearings in a wood. `rim` creeps in over the earth from the edges; `heart` is what lies in the middle and `mark`
-# what the lines are made of, both flat enough to walk on. The rest are the colours of the brushes below.
+# The clearings in a wood. `rim` creeps in over the earth from the edges; `heart` is what lies in the middle,
+# flat enough to walk on. The rest are the colours of the brushes below.
 WOODS = {
     "grove": dict(earth="362f24 443c2d 3d3629", rim="22301d 293a22 304528 3a5230", seam="2f3020",
                   bush="17321f 245030 367040 569250 86b866", shade="0a120b", moss="3f5c33", stone="14130f 37382f 55574a 77796a 9a9c8a", berry="c8503a",
-                  litter="blades", sway=2.2, flowers="e8dca0 d98aa8 b9a0e0 e07a5a", heart="stones", mark="toadstool", tree="oak", crown=("13291a 1f4427 2f6036 4a8446 74ab58",), bark="17110c 33261a 4b3826 654d34 83684a"),
+                  litter="blades", sway=2.2, flowers="e8dca0 d98aa8 b9a0e0 e07a5a", heart="stones", tree="oak", crown=("13291a 1f4427 2f6036 4a8446 74ab58",), bark="17110c 33261a 4b3826 654d34 83684a"),
     "snow": dict(earth="2f343d 3b414c 353b45", rim="4a5868 556577 617386 74879a", seam="3d4754",
                  bush="1b2f3a 2c4a52 5b7a8a 9db6c6 dce9f2", shade="0a1018", moss="b9cbd8", stone="11151c 333b47 525d6b 8a9aa9 dfeaf2", berry="b8383a",
-                 litter="drifts", sway=1.8, flowers="", heart="pond", mark="crystal", tree="fir", crown=("0c1a20 17323b 23494f 33656a", "5f7589 8ea6b8 c3d4df"), bark="100c0a 2a2019 3d2f25 54422f 6b5540"),
+                 litter="drifts", sway=1.8, flowers="", heart="pond", tree="fir", crown=("0c1a20 17323b 23494f 33656a", "5f7589 8ea6b8 c3d4df"), bark="100c0a 2a2019 3d2f25 54422f 6b5540"),
     "autumn": dict(earth="33291f 41352a 3a2f25", rim="4a2f1a 57371c 653f1e 7a4c22", seam="3c2a1c",
                    bush="3d1f12 6b3114 9a4d1a c4782a e8ac4a", shade="140b07", moss="9a5a24", stone="14110f 3a352f 58524a 787066 9c9486", berry="8c2230",
-                   litter="fallen", sway=2.4, flowers="", heart="stump", mark="pumpkin", tree="birch", crown=("4a2010 7d3a14 b0621c d8932e f3c45a", "4a2010 7d3a14 b0621c d8932e f3c45a", "3d160e 6e2414 a03a1c c85a2a e88a48"), bark="2a2420 8f867a b9b0a2 d8d0c0 ece6d8"),
+                   litter="fallen", sway=2.4, flowers="", heart="stump", tree="birch", crown=("4a2010 7d3a14 b0621c d8932e f3c45a", "4a2010 7d3a14 b0621c d8932e f3c45a", "3d160e 6e2414 a03a1c c85a2a e88a48"), bark="2a2420 8f867a b9b0a2 d8d0c0 ece6d8"),
 }
 
 
@@ -65,7 +64,6 @@ class Arena:
         self.yy, self.xx = np.mgrid[0:self.h, 0:self.w]
         self.x0, self.x1 = (PAD + 1) * N, (PAD + W - 1) * N  # the floor
         self.y0, self.y1 = (PAD + 1) * N, (PAD + H - 1) * N
-        self.front = (PAD + FRONT) * N  # where the line of the left side is
         self.cx, self.cy = self.w // 2, (self.y0 + self.y1) // 2
         self.floor = (self.xx >= self.x0) & (self.xx < self.x1) & (self.yy >= self.y0) & (self.yy < self.y1)
         self.void = rgb(t["void"])
@@ -168,12 +166,6 @@ class Arena:
         self.img[:] = self.void + (col - self.void) * lit
         getattr(self, k["litter"])(green)
         getattr(self, k["heart"])()
-        # The line nobody sets up beyond, for each side.
-        for x in self.both(self.front):
-            for y in range(self.y0 + 14, self.y1 - 6, 14):
-                px = x + int(self.rng.integers(-2, 3))
-                if math.hypot(px - self.cx, y - self.cy) >= 62:  # what is in the middle is there
-                    getattr(self, k["mark"])(px, y)
 
     def blades(self, green):
         """Grass, pebbles, fallen leaves and flowers."""
@@ -284,28 +276,6 @@ class Arena:
             x, y = int(self.cx + math.cos(t) * q), int(self.cy + math.sin(t) * q)
             self.rect(x, y, 2, 1, ramp("8a4a1c a8621f c4782a 7a2f1c")[i % 4])
             self.rect(x + i % 2, y - 1, 1, 1, ramp("8a4a1c a8621f c4782a 7a2f1c")[i % 4])
-
-    def toadstool(self, x, y):
-        self.rect(x - 1, y, 2, 3, rgb("b9b08c"))
-        self.rect(x - 3, y - 2, 6, 2, rgb("8a3b2a"))
-        self.rect(x - 2, y - 3, 4, 1, rgb("b2553a"))
-        self.rect(x - 1, y - 2, 1, 1, rgb("e8dcc0"))
-
-    def crystal(self, x, y):
-        """A splinter of ice standing in the snow."""
-        self.rect(x - 3, y + 2, 7, 1, rgb("141a22"), 0.6)
-        for q, (wide, col) in enumerate(((1, "e6f6ff"), (1, "bfe4f5"), (2, "8cc6e0"), (3, "5fa0c4"), (3, "4681a8"), (2, "35648a"))):
-            self.rect(x - wide // 2, y - 4 + q, wide, 1, rgb(col))
-        self.rect(x + 2, y, 1, 2, rgb("8cc6e0"))
-
-    def pumpkin(self, x, y):
-        self.rect(x - 3, y + 2, 7, 1, rgb("17100b"), 0.6)
-        self.rect(x - 3, y - 1, 7, 3, rgb("a8501a"))
-        self.rect(x - 2, y - 2, 5, 1, rgb("d0752a"))
-        self.rect(x - 2, y - 1, 1, 2, rgb("e09040"))
-        self.rect(x, y - 1, 1, 3, rgb("7a3512"))
-        self.rect(x + 2, y - 1, 1, 3, rgb("8a3f15"))
-        self.rect(x, y - 3, 1, 1, rgb("5a6a30"))
 
     def flower(self, x, y):
         col = ramp(self.wood["flowers"])[int(self.rng.integers(0, 4))]
@@ -530,7 +500,7 @@ def cells():
     """The ground of all: every cell but the four corners."""
     rows = ["".join("0" if 1 <= x <= W - 2 and 1 <= y <= H - 2 and not (x in (1, W - 2) and y in (1, H - 2)) else "#" for x in range(W)) for y in range(H)]
     with open(os.path.join(ROOT, "data", "missions", "maps", "arena.json"), "w") as f:
-        f.write('{\n"note": "written by tools/maps/arenas.py: change that and run it",\n"size": [%d, %d], "pad": %d, "front": %d,\n"ground": [\n%s\n]\n}\n' % (W, H, PAD, FRONT, ",\n".join('"%s"' % r for r in rows)))
+        f.write('{\n"note": "written by tools/maps/arenas.py: change that and run it",\n"size": [%d, %d], "pad": %d,\n"ground": [\n%s\n]\n}\n' % (W, H, PAD, ",\n".join('"%s"' % r for r in rows)))
 
 
 if __name__ == "__main__":
