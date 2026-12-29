@@ -497,7 +497,7 @@ func _lead() -> Dictionary:
 	var first := {}
 	for id: int in selected:
 		var u := sim.find(id)
-		if u.get("kind", "") != kind:
+		if u.is_empty() or u.kind != kind:
 			continue
 		if u.ab <= 0.0:
 			return u

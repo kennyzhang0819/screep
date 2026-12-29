@@ -290,11 +290,12 @@ func _silenced(ci: CanvasItem, at: Vector2) -> void:
 	Pix.line(ci, at + Vector2(-9, 7) * T, at + Vector2(9, -7) * T, Color("e5342f"), 3)
 
 
-## Marks on one bug whose body is drawn at `c` (board px).
+## Whom on_bug() draws something on.
 func gripped() -> Array:
 	return _lit.keys()
 
 
+## Marks on one bug whose body is drawn at `c` (board px).
 func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
 	if b.get("hush", -1) >= v.sim.tick and not v._tells(): # not 0: that is the tick a town stands at
 		_silenced(ci, c - Vector2(0, v._bug_dims(b).y * 0.5 + (16.0 + 1.5 * sin(_time * 4.0 + b.id)) * T))
