@@ -1,5 +1,6 @@
 extends RefCounted
-## The commanders that Start offers. They are kept on disk until a run with one of them begins, and then others come.
+## The commanders that Start offers. They are kept on disk until a run with one of them has its first
+## town locked, and then others come: a run left before that is none.
 
 const R := preload("res://sim/rounds_defs.gd")
 
@@ -22,7 +23,7 @@ static func now() -> Array:
 	return _keep(good + _draw(MANY - good.size(), good))
 
 
-## A run with one of them has begun: the next three, none of those just offered while there are enough others.
+## The next three, none of those just offered while there are enough others.
 static func renew() -> Array:
 	return _keep(_draw(MANY, now()))
 

@@ -10,6 +10,7 @@ signal again # another run of the same mode
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
+const Offer := preload("res://view/offer.gd")
 const Clash := preload("res://sim/clash.gd")
 const Native := preload("res://native/native.gd")
 const Towns := preload("res://view/towns.gd")
@@ -403,6 +404,8 @@ func _go() -> void:
 		foe = Bot.town_of(run.round, run.run + run.round)
 		foe.merge({"wins": run.wins, "losses": run.losses}, true)
 	Towns.keep(ours.merged({"mode": mode_of_run}))
+	if mode_of_run == "start" and run.round == 1:
+		Offer.renew()
 	phase = "fight"
 	opening = -GLIDE
 	var from := [zoom, pan]

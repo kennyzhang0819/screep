@@ -2402,10 +2402,11 @@ func check_modes() -> void:
 	await frames(3)
 	v = app.screen
 	expect(app.current == "rounds" and v.run.who.key == "stoker" and v.mode_of_run == "start", "Enter begins with the picked one")
-	var next := Offer.now()
-	expect(not next.any(func(id: String) -> bool: return id in ["mole", "copyvine", "stoker"]), "and others are on offer from then on")
+	expect(Offer.now() == ["mole", "copyvine", "stoker"], "a run without a locked town changes nothing, or leaving it would bring a new offer")
 	v.run.houses[0] = {"kind": "wolf", "makes": "wolf", "level": 1, "parts": 1, "paid": 3, "grown": 0}
 	v.act("r_ready")
+	var next := Offer.now()
+	expect(not next.any(func(id: String) -> bool: return id in ["mole", "copyvine", "stoker"]), "the first locked town brings others")
 	var mine := Towns._read(Towns.path)
 	expect(mine.back().id == v.run.town().id and mine.back().mode == "start", "a town is kept with the mode of its run")
 	expect(Rounds.fair(mine.back()) and Rounds.fair(v.run.town()), "and can be met, as those without can")
@@ -2419,6 +2420,8 @@ func check_modes() -> void:
 	await frames(3)
 	v = app.screen
 	expect(app.current == "rounds" and v.run.who.key == next[1], "a double click begins with that one")
+	v.run.houses[0] = {"kind": "wolf", "makes": "wolf", "level": 1, "parts": 1, "paid": 3, "grown": 0}
+	v.act("r_ready")
 	v.phase = "end"
 	await frames(2)
 	await tap_action(v, "restart")

@@ -20,11 +20,6 @@ func _open() -> void:
 	picked = ids[0]
 
 
-func _begin() -> void:
-	Offer.renew()
-	super()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	super(event)
 	if event is InputEventMouseButton and event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
