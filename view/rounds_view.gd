@@ -5,6 +5,8 @@ extends "res://view/mission_view.gd"
 ## A house is bought by letting go of it over a plot, or with a Shift, Ctrl or Cmd click, which puts it on the frontmost free one.
 ## Keys: 1 to 9 select a slot of the shop, R rerolls, Enter is Ready and Next, Space or P pauses a fight.
 
+signal again # another run of the same mode
+
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
@@ -33,6 +35,7 @@ const POP := 0.2 # seconds a mark that was just filled is bigger
 const DRAGGED := 8.0 # HUD units a press has to go to be no click
 
 var picked := "marshal" # the commander of the run
+var mode_of_run := "freeplay" # or "start"
 var run_seed := 1
 var run: Rounds
 var opening := OPENED # seconds since it says Ready; below 0 the camera is on its way
@@ -59,6 +62,7 @@ func _init() -> void:
 func _ready() -> void:
 	run = Rounds.new()
 	run.start(picked, run_seed)
+	again_says = "New run" if mode_of_run == "start" else "Restart"
 	super()
 	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
 
@@ -377,7 +381,7 @@ func act(action: String) -> bool:
 			Native.by_scripts = not Native.by_scripts
 			return true
 		"restart":
-			leave.emit()
+			again.emit()
 			return true
 		_:
 			return false
@@ -398,7 +402,7 @@ func _go() -> void:
 	if foe.is_empty():
 		foe = Bot.town_of(run.round, run.run + run.round)
 		foe.merge({"wins": run.wins, "losses": run.losses}, true)
-	Towns.keep(ours)
+	Towns.keep(ours.merged({"mode": mode_of_run}))
 	phase = "fight"
 	opening = -GLIDE
 	var from := [zoom, pan]
@@ -456,7 +460,7 @@ func _key(k: InputEventKey) -> void:
 	elif menu:
 		return
 	elif k.keycode in [KEY_ENTER, KEY_KP_ENTER]:
-		act("r_ready" if phase == "build" else "r_on" if phase == "end" and may_go_on() else "r_next")
+		act("r_ready" if phase == "build" else "r_next" if phase != "end" else "r_on" if may_go_on() else "restart")
 	elif k.keycode in [KEY_SPACE, KEY_P]:
 		if phase == "fight":
 			_pause()

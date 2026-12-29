@@ -1,18 +1,19 @@
 extends Node
-## The shell around the game: the title page, the page where a commander is picked, and a run of rounds.
+## The shell around the game: the title page, the page of either mode where a commander is picked, and a run of rounds.
 ## Only one screen lives at a time; each tells the shell where to go next by signal. The shell loads the settings
 ## (view/settings.gd) and holds what lies over every screen.
 
 const Ui := preload("res://view/ui.gd")
 const Title := preload("res://view/title.gd")
 const RoundsBrief := preload("res://view/rounds_brief.gd")
+const RoundsStart := preload("res://view/rounds_start.gd")
 const RoundsView := preload("res://view/rounds_view.gd")
 const Rich := preload("res://view/rich.gd")
 const Settings := preload("res://view/settings.gd")
 const Native := preload("res://native/native.gd")
 
 var screen: Node # the current screen's root
-var current := "" # title, rounds_brief or rounds
+var current := "" # title, rounds_start, rounds_brief or rounds
 var _fps := Node2D.new()
 var _light := ColorRect.new() # over everything, only while the brightness is not 100%
 var _away := false # another window has the focus
@@ -97,20 +98,23 @@ func _chose(action: String) -> void:
 	if action == "quit":
 		get_tree().quit()
 	else:
-		show_rounds()
+		show_mode(action)
 
 
-## The commanders, to pick one for a run of rounds against other players' towns.
-func show_rounds() -> void:
-	var brief := RoundsBrief.new()
-	brief.back.connect(show_title)
-	brief.start.connect(play_rounds)
-	_swap(brief, "rounds_brief")
+## The commanders of a mode, to pick one for a run of rounds: "start" offers three, "freeplay" has them all.
+func show_mode(mode: String) -> void:
+	var page: RoundsBrief = RoundsStart.new() if mode == "start" else RoundsBrief.new()
+	page.back.connect(show_title)
+	page.start.connect(play_rounds.bind(mode))
+	_swap(page, "rounds_start" if mode == "start" else "rounds_brief")
 
 
-func play_rounds(commander: String, game_seed: int) -> void:
+func play_rounds(commander: String, mode: String) -> void:
 	var view := RoundsView.new()
 	view.picked = commander
-	view.run_seed = game_seed
-	view.leave.connect(show_rounds)
+	view.mode_of_run = mode
+	view.run_seed = randi() % 1000000000 + 1
+	view.leave.connect(show_mode.bind(mode))
+	# In Start whoever plays again picks from a new offer.
+	view.again.connect(show_mode.bind(mode) if mode == "start" else play_rounds.bind(commander, mode))
 	_swap(view, "rounds")

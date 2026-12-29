@@ -89,6 +89,7 @@ var _ruin: Array = [] # a cleared round's army and turrets still to blow up: {bo
 var _ruin_left := 0.0 # seconds until the cards or the end screen may show
 var _last_tile := {"t": -9.0, "id": -1, "of": []} # the last tile of the selection panel clicked, and what was selected
 var _page := 0 # the open page of the selection panel
+var again_says := "Restart" # in the menu
 var held := -1 # the offered artifact picked up to place, or -1
 var _reported := false
 var _offer: Array = [] # kinds offered on the end screen
@@ -2829,7 +2830,7 @@ func _draw_menu() -> void:
 	var c := s.get_center()
 	Ui.panel(ui, Rect2(c - Vector2(190, 200), Vector2(380, 400)))
 	Ui.text(ui, c + Vector2(0, -156), "Paused", Ui.HEAD, Ui.TEXT)
-	var rows := [["Resume", "resume"], ["Settings", "settings"], ["Restart", "restart"], ["Leave", "leave"]]
+	var rows := [["Resume", "resume"], ["Settings", "settings"], [again_says, "restart"], ["Leave", "leave"]]
 	for i in rows.size():
 		_button(Rect2(c + Vector2(-140, -112 + i * 74), Vector2(280, 60)), rows[i][0], rows[i][1], i == 0)
 

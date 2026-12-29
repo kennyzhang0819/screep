@@ -11,7 +11,7 @@ const RichFloor := preload("res://view/rich_floor.gd")
 const SettingsMenu := preload("res://view/settings_menu.gd")
 const RichFight := preload("res://view/title_fight.gd")
 
-signal chose(action: String) # "rounds" or "quit"
+signal chose(action: String) # "start", "freeplay" or "quit"
 
 const TILE := 48.0
 const ROWS := 5 # the room's height in tiles
@@ -84,16 +84,17 @@ func _floor_y() -> float:
 	return screen.end.y - (ROWS + 0.35) * TILE * _zoom
 
 
-## The first button takes the whole width, the others stand two to a row.
+## The two modes take the whole width, the others stand side by side.
 func button_rect(i: int) -> Rect2:
-	if i > 0:
-		return Rect2(Vector2(screen.get_center().x - 140.0 + (i - 1) % 2 * 144.0, _name_y() + 154 + (i - 1) / 2 * 58), Vector2(136, 48))
-	return Rect2(Vector2(screen.get_center().x - 140.0, _name_y() + 80), Vector2(280, 64))
+	var from := Vector2(screen.get_center().x - 140.0, _name_y() + 82)
+	if i < 2:
+		return Rect2(from + Vector2(0, i * 74), Vector2(280, 64 if i == 0 else 48))
+	return Rect2(from + Vector2((i - 2) * 144.0, 132), Vector2(136, 48))
 
 
 ## The middle of the name's capitals: name and buttons sit together above the room.
 func _name_y() -> float:
-	return maxf(70.0, (screen.position.y + _floor_y()) / 2.0 - 109.0)
+	return maxf(62.0, (screen.position.y + _floor_y()) / 2.0 - 122.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover = at
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var action := _under(at)
-			if not settings.act(action) and action in ["rounds", "quit"]:
+			if not settings.act(action) and action in ["start", "freeplay", "quit"]:
 				chose.emit(action)
 		elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _under(at).begins_with("dial:"):
 			settings.act(_under(at))
@@ -129,7 +130,7 @@ func _draw() -> void:
 	for y in [2, 1]:
 		Ui.text(self, at + Vector2(0, y * p), "Screep", 6.0, Ui.ACCENT)
 	Ui.text(self, at, "Screep", 6.0, Color.WHITE)
-	var rows := [["Play", "rounds"], ["Settings", "settings"], ["Quit", "quit"]]
+	var rows := [["Start", "start"], ["Freeplay", "freeplay"], ["Settings", "settings"], ["Quit", "quit"]]
 	for i in rows.size():
 		var r := button_rect(i)
 		var main := i == 0

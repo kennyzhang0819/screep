@@ -1,6 +1,6 @@
 # Rounds: your town against everybody else's
 
-Play on the title page: the game. Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a commander, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md).
+Start and Freeplay on the title page: the game, in two [modes](#start-and-freeplay). Symmetric PvP that needs nobody online, in the way of Super Auto Pets, with the shop of an auto-battler and houses that send units down a lane ([missions/design.md](missions/design.md)). Pick a commander, build a town without a clock, lock it in, and it fights the town somebody else had locked in at the same round. Numbers are in `sim/rounds_defs.gd` and `data/rounds/`; how far they are balanced, and what counts as that, is in [balance/2026-12-29.md](balance/2026-12-29.md).
 
 ## A run
 
@@ -79,7 +79,7 @@ Every fighting unit of StarCraft II's ladder has its like in the shared shop ([u
 
 ## Commanders
 
-A commander is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the pack he plays. The page before a run (`view/rounds_brief.gd`) is after StarCraft II's co-op menu: all faces on the left with the last one played picked (`user://last.cfg`), on the right the picked one, big, over his name and one plain line of what he does and one of his pack with its sign (no box, no names for the rules, no sign on the faces), and Start at the bottom left. Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 10 so far, in `data/rounds/commanders.json`. **Nobody has a hero for now:** they were worth from half a copper to 38, which decided more than the player did ([balance/2026-12-27.md](balance/2026-12-27.md)). The Dragon and the Shepherd, who are nothing without theirs, wait in `shelved.json`, which only the tests read; `hero` still works.
+A commander is one rule that bends one part of the game: shop, money, grid, merging, army, fighting or death. He has no troops of his own; everybody rolls from the pack he plays. The pages on which one is picked are told of [below](#start-and-freeplay). Every face is a bust of 32 art pixels, drawn at that size and not shrunk to it, from `tools/pixel/rich/portraits.py`, so all have one scale; a new commander needs one. There are 10 so far, in `data/rounds/commanders.json`. **Nobody has a hero for now:** they were worth from half a copper to 38, which decided more than the player did ([balance/2026-12-27.md](balance/2026-12-27.md)). The Dragon and the Shepherd, who are nothing without theirs, wait in `shelved.json`, which only the tests read; `hero` still works.
 
 A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded as [wording.md](wording.md) says), change what one buys from the same shop.
 
@@ -99,6 +99,16 @@ A rule has a name (`trait`) and should fit in a short sentence (`rule`, worded a
 `rewards` gives a unit for every new level, so two on the way to level 3, and none for a charge or for a level 2 put on a level 1. When every drop that merged gave one, Iron Sergeant had 81 copies in round 12, others 38. Anything else needs a few lines in `sim/rounds.gd` (building) or `sim/clash_side.gd` (fighting), and a test in `tests/rounds_check.gd`.
 
 **A new house** is a line in `data/rounds/houses.json`: who it sends, which building stands for it, its tier in the shared shop, how many units it sends and their `might`, and `many` if they count by the head. One without a tier is in no shop but those of the packs that name it. Buildings are shared between kinds (they are not drawn for now).
+
+### Start and Freeplay
+
+The two modes differ only in who can be picked. All else of a run is the same, and a commander has his own pack in both.
+
+- **Start** offers three commanders at random, one of whom is picked. The page (`view/rounds_start.gd`) has a big card for each: his bust on his colour, his name, what he does and what his pack does, with nothing to hover over. A click, the arrow keys or 1 to 3 pick one; Start, Enter or a double click begins. The words of the longest text set how much room all three have, and the busts have the rest.
+- **The offer stays** until a run with one of its three begins, also after Back, a run of Freeplay or a restart of the game, or one would go back and forth until the right one is there. It is in `user://offer.cfg` (`view/offer.gd`): the next three are drawn and written down as a run begins, none of those just offered. What is wrong in the file is left out and others are drawn in its place. It is drawn by the view; the sim knows of no modes.
+- **Freeplay** has everybody, on a page after StarCraft II's co-op menu (`view/rounds_brief.gd`): all faces on the left with the last one played picked (`user://last.cfg`, from either mode), on the right the picked one, big, over his name and one plain line of what he does and one of his pack with its sign (no box, no names for the rules, no sign on the faces), and Start at the bottom left. The page of Start stands on its code.
+- **Again:** in Freeplay, Restart in the menu and Play again at the end begin a new run with the same commander at once. In Start both are called New run and lead to the next offer. Leave goes back to the page of the mode.
+- A town in `user://towns.json` has the `mode` of its run. Nothing reads it yet; older towns have none.
 
 ## Packs
 
@@ -217,8 +227,9 @@ The same two towns and seed always give the same fight on one machine. Different
 | `sim/rounds.gd` | the run: shop, plots, merging, score, picking a foe |
 | `sim/clash.gd`, `clash_side.gd` | the fight: a `Duel` of two saved towns, without buildings, money or commands |
 | `sim/rounds_bot.gd` | a scripted player |
-| `view/rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens; the view is the match's (`mission_view.gd`) |
+| `view/rounds_start.gd`, `rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens: the page of Start, that of Freeplay, the run and its HUD; the view is the match's (`mission_view.gd`) |
 | `view/towns.gd` | the pool on disk |
+| `view/offer.gd` | the three commanders Start offers, on disk |
 | `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other |
 | `tools/rounds_shot.gd` | a picture of any screen |
 | `tools/rounds_perf.gd` | how long a tick and a frame of a late fight take |
