@@ -2331,7 +2331,7 @@ func check_view() -> void:
 		v.with_side(got[0], func() -> void:
 			var names: Array = v.card.squares_of(got[1]).map(func(q: Dictionary) -> String: return q.name)
 			var wide := 0.0
-			for t: String in v.unit_tags(got[1]) + ["Level 3", "Merged 2/3"]:
+			for t: String in v.unit_tags(got[1]) + ["Lv. 2", "2/3 to Lv. 3"]:
 				wide += Ui.text_w(t, Ui.TINY) + 16.0
 			expect(wide <= v.card.seat.size.x - v.card.TEXT_X - 14.0 - v.card.aside, "%s has room for its tags" % k)
 			expect(Ui.lines_of(v.says(k), v.card.aside - 26.0, v.card.SAID).size() <= 5, "%s has room for its words: shorten its `says` in houses.json" % k)
@@ -2378,11 +2378,11 @@ func check_view() -> void:
 		await click_at(spot.call(den[mini(i, 1)]), false, true)
 	var bears := func() -> int: return v._by_plot()[den[1]].size()
 	expect(v.run.houses[den[1]].level == 1 and v.run.houses[den[1]].parts == 2 and v.run.houses.has(den[0]), "the third gift of a kind, dropped on the second, merges with that one alone")
-	expect(bears.call() == 2 * R.HOUSES.bear.units and "Merged 2/3" in v.unit_tags(v.m.find(v._by_plot()[den[1]][0])), "both send their units from there, and the card says so")
+	expect(bears.call() == 2 * R.HOUSES.bear.units and "2/3 to Lv. 2" in v.unit_tags(v.m.find(v._by_plot()[den[1]][0])), "both send their units from there, and the card says so")
 	await click_at(spot.call(den[0]), true, false)
 	await click_at(spot.call(den[1]), false, true)
 	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]) and bears.call() == 2 * R.HOUSES.bear.units, "the first dragged there too makes the next level")
-	# Single ones go on a level 2, from the shop and from a plot, and the marks say beforehand what comes of it.
+	# Single ones go on a level 2, from the shop and from a plot, and the label says beforehand what comes of it.
 	for i in 3:
 		v.run.gifts.append({"kind": "bear", "price": 0})
 	await frames(2)
@@ -2391,11 +2391,11 @@ func check_view() -> void:
 	over.position = root.get_final_transform() * spot.call(den[1])
 	root.push_input(over)
 	await frames(1)
-	expect(v.dragging() and v.fits(den[1]) and v.would_be(den[1]) == [2, 2], "over a level 2 the marks show the charge it would get")
+	expect(v.dragging() and v.fits(den[1]) and v.would_be(den[1]) == [2, 2], "over a level 2 the label shows the charge it would get")
 	await click_at(spot.call(den[1]), false, true)
 	var those: Array = v._by_plot()[den[1]].map(v.m.find)
 	expect(v.run.houses[den[1]].parts == 2 and v.would_be(den[1]) == [2, 2] and those.size() == 3 * R.HOUSES.bear.units, "it is dropped there, and its units stand beside those of level 2")
-	expect("Level 2" in v.unit_tags(those[0]) and "Merged 1/3" in v.unit_tags(those[0]) and v.unit_facts(those[0])[0] == ["Count", str(2 * R.HOUSES.bear.units)] and v.unit_facts(those[-1])[0] == ["Count", str(R.HOUSES.bear.units)], "the card tells the two apart")
+	expect("Lv. 2" in v.unit_tags(those[0]) and "1/3 to Lv. 3" in v.unit_tags(those[0]) and "Lv. 1" in v.unit_tags(those[-1]) and v.unit_facts(those[0])[0] == ["Count", str(2 * R.HOUSES.bear.units)] and v.unit_facts(those[-1])[0] == ["Count", str(R.HOUSES.bear.units)], "the card tells the two apart")
 	for i in 2:
 		await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 2 - i).get_center(), true, false)
 		await click_at(spot.call(den[0]), false, true)
@@ -2413,6 +2413,16 @@ func check_view() -> void:
 	await click_at(spot.call(den[1]), false, true)
 	expect(v.run.gifts.size() == 1 and v.hud._refused.text == "Plot taken", "and says so")
 	v.run.gifts.clear()
+	# What the label of a house says for every number of copies in it: its level, the full boxes, all the boxes.
+	var label := func(who: Dictionary) -> Array:
+		var was: Dictionary = v.run.who
+		v.run.who = who
+		var out: Array = range(1, R.most(who) + 1).map(func(n: int) -> Array: return v.label_of.callv(R.stage(who, n)))
+		v.run.who = was
+		return out
+	expect(label.call({}) == [["Lv. 1", 1, 3], ["Lv. 1", 2, 3], ["Lv. 2", 0, 3], ["Lv. 2", 1, 3], ["Lv. 2", 2, 3], ["Lv. 3", 0, 0]], "a label says how far a house is, with three boxes to a level: %s" % [label.call({})])
+	expect(label.call(R.COMMANDERS.duplicator) == [["Lv. 1", 1, 2], ["Lv. 2", 0, 2], ["Lv. 2", 1, 2], ["Lv. 3", 0, 0]], "and with two for the Duplicator: %s" % [label.call(R.COMMANDERS.duplicator)])
+	expect(not v._dotted(), "while building, no unit has the dots of its level")
 	# On a full board the shop can still be dragged from; nothing takes it.
 	var town_was: Dictionary = v.run.houses.duplicate(true)
 	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]

@@ -1975,6 +1975,11 @@ func _draw_circle_aim() -> void:
 		kits.circle(self, px(at), ring.radius * TILE, true)
 
 
+## Whether units have a dot over them for every level above the first.
+func _dotted() -> bool:
+	return true
+
+
 ## Hit points over the hive and every unit, bug and hurt turret, drawn after the bodies so none
 ## hides one; flyers' bars go with the flyers, over everything on the ground.
 func _draw_bars(air: bool) -> void:
@@ -1990,10 +1995,10 @@ func _draw_bars(air: bool) -> void:
 		if _barred(u):
 			_hp_bar(top, maxf(10 * T, d.x * 0.7), k, _health(k))
 		top = _draw_bark_and_cargo(u, top, maxf(10 * T, d.x * 0.7))
-		for i in u.rank - 1:
+		for i in u.rank - 1 if _dotted() else 0:
 			draw_rect(Rect2(Pix.snap(top + Vector2((i - (u.rank - 2) / 2.0) * 3 - 1, -4) * _bar), Vector2(2, 2) * _bar), Color(Color("fbbf24"), _bar_seen))
 		if _tells():
-			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 else 3) * _bar))
+			_draw_statuses(u, top - Vector2(0, (6 if u.rank > 1 and _dotted() else 3) * _bar))
 	for b: Dictionary in _bugs_shown():
 		if _bug_up(b) != air or not _on_screen(b) or _quiet(b):
 			continue

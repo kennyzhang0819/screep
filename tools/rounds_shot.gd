@@ -68,6 +68,7 @@ func _initialize() -> void:
 		bot.build(v.run)
 	if opts.has("houses"):
 		v.run.houses.clear()
+		v.run.events.clear()
 		for h: String in opts.houses.split(","):
 			var x := h.split(":")
 			v.run.houses[int(x[0])] = {"kind": x[1], "makes": x[1], "level": int(x[2]) if x.size() > 2 else 1, "parts": int(x[3]) if x.size() > 3 else 1, "paid": 3, "grown": 0}
