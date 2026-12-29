@@ -7,7 +7,7 @@ Every unit does the job of the StarCraft II unit it comes from, so no two feel a
 - Every unit and bug has a `weight`: `light` (flesh, small, quick) or `heavy` (plated or huge).
 - `bonus` is extra damage a hit does to one weight: `"bonus": {"light": 9}`. It works on every kind of attack.
 - The zombie is light, and its bite does extra to light units (`BUGS.basic.bonus`). So light units want to be fast, far away or many, and heavy ones hold the line.
-- Brutes and hulks are heavy: big and slow, with armor that takes a flat share off every hit (never more than 80% of it). Many small hits do little to them; big hits and a bonus against heavy break them. All the zombies are in [../enemies.md](../enemies.md).
+- Brutes and hulks are heavy: big and slow, with armor that takes a flat share off every hit (never more than 80% of it). Many small hits do little to them; big hits, a bonus against heavy and spells ([kits.md](kits.md#spells)) break them. All the zombies are in [../enemies.md](../enemies.md).
 - **It must show.** Light units are drawn small or medium in cloth, leather, bare skin, hide, leaf or petal, with no metal plate; what they carry may be metal. Heavy units are medium or big, in plate, shell, stone or thick bark. `tests/squad_check.gd` checks the drawn sizes.
 
 ## Walls, guns and long guns

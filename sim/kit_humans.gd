@@ -29,7 +29,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			u.veil = maxf(u.veil, 0.1)
 		"nuke":
 			# Squad sets it off like any blast with a fuse.
-			sim.zones.append({"kind": "nuke", "owner": u.id, "pos": at, "radius": a.radius, "dmg": a.dmg * power, "t": a.fuse, "fuse": a.fuse, "stun": 0.0})
+			sim.zones.append({"kind": "nuke", "owner": u.id, "pos": at, "radius": a.radius, "dmg": a.dmg * power, "t": a.fuse, "fuse": a.fuse, "stun": 0.0, "spell": true})
 		"yamato":
 			var b := _toughest(sim, at, D.PICK, true)
 			u.queue.clear()
@@ -90,8 +90,8 @@ static func landed(sim: RefCounted, shot: Dictionary, target: Dictionary) -> voi
 	if shot.has("toss"):
 		var push: float = shot.toss.push
 		var out: Vector2 = (shot.to - shot.from).normalized() * shot.splash
-		for b: Dictionary in sim.within(D.stats(shot.kind), shot.to, shot.splash):
-			sim._hurt_bug(b, shot.dmg)
+		for b: Dictionary in sim.within(D.stats(shot.kind), shot.to, shot.splash, true):
+			sim._hurt_bug(b, shot.dmg, 1.0, true)
 			if b.hp > 0.0 and b.get("lift", 0.0) <= 0.0:
 				var far := push * (0.5 if D.BUGS[b.kind].weight == "heavy" else 1.0)
 				sim.fling(b, b.pos + (b.pos - shot.to + out).normalized() * far)
@@ -102,7 +102,7 @@ static func landed(sim: RefCounted, shot: Dictionary, target: Dictionary) -> voi
 		if target.is_empty():
 			var b := _toughest(sim, shot.to, YAMATO_SEEK)
 			if not b.is_empty():
-				sim._hurt_bug(b, shot.dmg)
+				sim._hurt_bug(b, shot.dmg, 1.0, true)
 		sim.events.append({"type": "boom", "pos": shot.to, "radius": 1.2, "kind": "yamato"})
 
 

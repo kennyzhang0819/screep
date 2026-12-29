@@ -547,6 +547,11 @@ func near(at: Vector2, r: float) -> Array:
 	return out
 
 
+## Whom a spell over an area hits: a side of a match adds those it does not see.
+func struck(at: Vector2, r: float) -> Array:
+	return near(at, r)
+
+
 static var _kinds := 0 # of bugs, when _breadth was last looked up
 static var _breadth := 0.0
 
@@ -562,8 +567,9 @@ static func _broadest() -> float:
 
 
 ## The bugs near `at` that a blow of a unit with stats `s` can harm: none in the air if it is grounded.
-func within(s: Dictionary, at: Vector2, r: float) -> Array:
-	return _low(near(at, r)) if not s.is_empty() and D.grounded(s) else near(at, r)
+func within(s: Dictionary, at: Vector2, r: float, spell := false) -> Array:
+	var list := struck(at, r) if spell else near(at, r)
+	return _low(list) if not s.is_empty() and D.grounded(s) else list
 
 
 func _low(list: Array) -> Array:
@@ -1122,14 +1128,14 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 				b.taunt = u.id
 				b.taunt_t = a.time
 		"volley", "charge", "meteor", "barrage":
-			zones.append({"kind": a.name, "pos": at, "radius": a.radius, "dmg": a.dmg * power, "t": a.get("fuse", 0.35), "stun": a.get("stun", 0.0)})
+			zones.append({"kind": a.name, "pos": at, "radius": a.radius, "dmg": a.dmg * power, "t": a.get("fuse", 0.35), "stun": a.get("stun", 0.0), "spell": true})
 		"storm":
 			zones.append({"kind": "storm", "pos": at, "radius": a.radius, "dps": a.dmg * power / a.time, "t": a.time, "slow": a.get("slow", 0.0)})
 		"stim":
 			u.stim = a.time
 			u.hp = maxf(1.0, u.hp - a.cost)
 		"napalm":
-			zones.append({"kind": "napalm", "pos": at, "radius": a.radius, "dps": a.dps * power, "t": a.time})
+			zones.append({"kind": "napalm", "pos": at, "radius": a.radius, "dps": a.dps * power, "t": a.time, "spell": true})
 		"mend":
 			for v: Dictionary in units:
 				if v.hp < v.max_hp and _can_mend(u, v, a):
@@ -1153,9 +1159,9 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 				b.target = -1
 				b.taunt_t = 0.0
 		"nova", "quake":
-			for b: Dictionary in _low(near(u.pos, a.radius)) if a.get("hits", "") == "ground" else near(u.pos, a.radius):
+			for b: Dictionary in _low(struck(u.pos, a.radius)) if a.get("hits", "") == "ground" else struck(u.pos, a.radius):
 				b.stun = maxf(b.stun, a.stun)
-				_hurt_bug(b, a.dmg * power)
+				_hurt_bug(b, a.dmg * power, 1.0, true)
 		"build":
 			if state == "build" and a.get("rebuild", false):
 				turrets = turrets.filter(func(o: Dictionary) -> bool: return o.id != u.get("built", -1))
@@ -3186,23 +3192,24 @@ func _slide(from: Vector2, to: Vector2, r: float, bug := false) -> Vector2:
 	return p if _open(Vector2i(p.floor()), -1, bug) else from
 
 
-## `from` is the bug that bit, for thorns.
-func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
+## `from` is the bug that bit, for thorns. Nothing takes a share off a `spell` (docs/units/kits.md); shields still take it first.
+func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 	if x.hp <= 0.0:
 		return
 	var p: Dictionary = {}
 	if x.has("rank"):
 		var s := ustats(x)
 		p = s.get("passive", {})
-		if x.brace > 0.0:
+		if x.brace > 0.0 and not spell:
 			dmg *= 1.0 - D.spell(s, "brace").get("cut", 0.0)
-		dmg *= (1.0 - x.aura_cut) * x.get("sham", 1.0)
-		if dmg < INF:
+		dmg *= (1.0 if spell else 1.0 - x.aura_cut) * x.get("sham", 1.0)
+		if dmg < INF and not spell:
 			for kit: GDScript in MORE:
 				dmg = kit.soften(self, x, dmg, from)
 			if dmg <= 0.0:
 				return
-		dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor") + frail(x))
+		if not spell:
+			dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor") + frail(x))
 		if p.has("thorns") and not from.is_empty():
 			_hurt_bug(from, p.thorns)
 		# The first bite raises the barrier, which soaks what follows for a moment.
@@ -3258,13 +3265,14 @@ func _provoke(b: Dictionary, id: int) -> void:
 
 
 ## A heavy bug's armor takes a flat share off each hit; a steady burn passes `over`, the part of a second it covers.
-func _hurt_bug(b: Dictionary, dmg: float, over := 1.0) -> void:
+## All of a `spell` counts.
+func _hurt_bug(b: Dictionary, dmg: float, over := 1.0, spell := false) -> void:
 	if b.hp <= 0.0:
 		return
 	if b.get("expose_t", 0.0) > 0.0:
 		dmg *= 1.0 + b.expose
 	var armor: float = D.BUGS[b.kind].get("armor", 0.0) * over
-	if armor > 0.0:
+	if armor > 0.0 and not spell:
 		dmg = maxf(dmg * 0.2, dmg - armor)
 	b.hp -= dmg
 	if b.hp <= 0.0:
@@ -3770,15 +3778,16 @@ func _update_shots() -> void:
 			continue
 		for kit: GDScript in KITS:
 			kit.landed(self, s, target)
+		var spell: bool = s.get("yamato", false) or s.get("edge", {}).get("spell", false)
 		if s.splash > 0.0:
-			for b: Dictionary in within(s.get("edge", {}), s.to, s.splash):
-				_hurt_bug(b, s.dmg * D.edge(s.get("edge", {}), D.BUGS[b.kind].weight))
+			for b: Dictionary in within(s.get("edge", {}), s.to, s.splash, spell):
+				_hurt_bug(b, s.dmg * D.edge(s.get("edge", {}), D.BUGS[b.kind].weight), 1.0, spell)
 				if s.has("by"):
 					_provoke(b, s.by)
 				_afflict(b, s.get("chill", {}), s.get("stun", 0.0))
 			events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
 		elif not target.is_empty():
-			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight))
+			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight), 1.0, spell)
 			if s.has("by"):
 				_provoke(target, s.by)
 			_afflict(target, s.get("chill", {}), s.get("stun", 0.0))
@@ -3820,12 +3829,12 @@ func _update_zones() -> void:
 		if taken:
 			continue
 		if z.kind == "napalm":
-			for b: Dictionary in _low(near(z.pos, z.radius)) if z.get("low", false) else near(z.pos, z.radius):
-				_hurt_bug(b, z.dps * DT, DT)
+			for b: Dictionary in _caught(z):
+				_hurt_bug(b, z.dps * DT, DT, z.get("spell", false))
 		elif z.kind == "storm":
-			for b: Dictionary in near(z.pos, z.radius):
+			for b: Dictionary in struck(z.pos, z.radius):
 				if is_same(wet.get(b.id), z):
-					_hurt_bug(b, z.dps * DT, DT)
+					_hurt_bug(b, z.dps * DT, DT, true)
 				if z.slow > 0.0:
 					_afflict(b, {"slow": z.slow, "time": 0.5}, 0.0)
 		elif z.kind == "mine" and z.t > 0.0:
@@ -3847,16 +3856,21 @@ func _storms(kind: String) -> Dictionary:
 	var out := {}
 	for z: Dictionary in zones:
 		if z.kind == kind:
-			for b: Dictionary in near(z.pos, z.radius):
+			for b: Dictionary in struck(z.pos, z.radius):
 				if not out.has(b.id) or out[b.id].dps < z.dps:
 					out[b.id] = z
 	return out
 
 
-## `low` zones came from a unit that hits only the ground.
+## Whom a zone hurts: `spell` ones came from an ability, `low` ones from a unit that hits only the ground.
+func _caught(z: Dictionary) -> Array:
+	var list := struck(z.pos, z.radius) if z.get("spell", false) else near(z.pos, z.radius)
+	return _low(list) if z.get("low", false) else list
+
+
 func _blow(z: Dictionary) -> void:
-	for b: Dictionary in _low(near(z.pos, z.radius)) if z.get("low", false) else near(z.pos, z.radius):
-		_hurt_bug(b, z.dmg * D.edge(z.get("edge", {}), D.BUGS[b.kind].weight))
+	for b: Dictionary in _caught(z):
+		_hurt_bug(b, z.dmg * D.edge(z.get("edge", {}), D.BUGS[b.kind].weight), 1.0, z.get("spell", false))
 		_afflict(b, {}, z.get("stun", 0.0))
 	events.append({"type": "boom", "pos": z.pos, "radius": z.radius, "kind": z.kind})
 

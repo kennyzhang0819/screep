@@ -45,6 +45,7 @@ var taken: Array = [] # units of ours that fight for the other side for now (sim
 var alone := false # whether a hero with nobody left before him goes on by himself
 var clock := 0.0 # seconds since the match began
 
+var _hiding: Array = [] # stand-ins for those whom this side does not see, who are not among its `bugs`
 var shades := {} # id -> the stand-in for that body of the other side, hidden ones too
 var _grips := {} # the other side's `shades`: ours, as it has them
 var _rival: WeakRef
@@ -355,6 +356,7 @@ func _send_out(y: Dictionary) -> void:
 ## Brings every stand-in to where its body is now.
 func watch() -> void:
 	bugs = []
+	_hiding = []
 	_looked = false
 	var other := rival
 	for list: Array in [other.units, other.turrets]:
@@ -377,9 +379,18 @@ func watch() -> void:
 				b.biting = not x.walking # one that stands is a wall, one that walks gives way
 				if (x.veil > 0.0 or x.moded or x.has("form") or _born(x.kind)[3]) and other.hidden(x) and not _spots(x):
 					_ids.erase(id)
+					_hiding.append(b)
 					continue
 			bugs.append(b)
 			_ids[id] = b
+
+
+func struck(at: Vector2, r: float) -> Array:
+	var out := near(at, r)
+	for b: Dictionary in _hiding:
+		if b.hp > 0.0 and b.pos.distance_to(at) <= r + D.BUGS[b.kind].r:
+			out.append(b)
+	return out
 
 
 var _looked := false # whether the two below are of this watch(), during which nobody moves
@@ -419,7 +430,7 @@ func _spots(x: Dictionary) -> bool:
 
 ## What this side's kits have done to a stand-in's place or health directly goes on to its body.
 func pass_on() -> void:
-	for b: Dictionary in bugs:
+	for b: Dictionary in bugs + _hiding:
 		var x: Dictionary = b.body
 		if b.pos != b.seen_at and x.has("rank"):
 			x.pos = b.pos
@@ -540,14 +551,14 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 
 
 ## A hit goes to the body itself, whose own side knows its armor, shields and bark. A steady burn is dealt in lumps, since
-## armor counts per blow.
-func _hurt_bug(b: Dictionary, dmg: float, over := 1.0) -> void:
+## armor counts per blow, but not that of a spell.
+func _hurt_bug(b: Dictionary, dmg: float, over := 1.0, spell := false) -> void:
 	var x: Dictionary = b.get("body", {})
 	if x.is_empty() or b.hp <= 0.0 or x.hp <= 0.0:
 		return
 	if b.get("expose_t", 0.0) > 0.0:
 		dmg *= 1.0 + b.expose
-	if over < 1.0:
+	if over < 1.0 and not spell:
 		b.sear = b.get("sear", 0.0) + dmg
 		b.sear_t = b.get("sear_t", 0.0) + over
 		if b.sear_t < OWN_BURN and b.sear < x.hp:
@@ -555,7 +566,7 @@ func _hurt_bug(b: Dictionary, dmg: float, over := 1.0) -> void:
 		dmg = b.sear
 		b.sear = 0.0
 		b.sear_t = 0.0
-	rival._hurt_squad(x, dmg, rival.find(_striker) if _striker != -1 else {})
+	rival._hurt_squad(x, dmg, rival.find(_striker) if _striker != -1 else {}, spell)
 	b.hp = x.hp
 
 
@@ -613,11 +624,11 @@ func _fill_buckets() -> void:
 # --- bodies ---
 
 ## Notes who was hurt when; armor for buildings, and what the commander knows about standing firm.
-func _hurt_squad(x: Dictionary, dmg: float, from := {}) -> void:
+func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 	x.sore = tick
-	if dmg < INF:
+	if dmg < INF and not spell:
 		dmg = maxf(1.0, dmg - x.armor) if x.has("armor") else dmg * (1.0 - Knacks.cut(self, x))
-	super(x, dmg, from)
+	super(x, dmg, from, spell)
 
 
 func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
@@ -629,6 +640,7 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 
 
 func _reap() -> void:
+	bugs += _hiding.filter(func(b: Dictionary) -> bool: return b.hp <= 0.0)
 	for b: Dictionary in bugs:
 		if b.hp <= 0.0:
 			gathered += 1

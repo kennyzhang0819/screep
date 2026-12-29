@@ -262,6 +262,7 @@ pub struct Kind {
     pub hidden: bool,
     pub under: bool,
     pub bared: bool,
+    pub spell: bool, // its attack is one
     pub mingle: bool,
     pub stride: bool,
     pub den: Option<Den>,
@@ -752,6 +753,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         hidden: false,
         under: false,
         bared: false,
+        spell: d.flag("spell")?,
         mingle: false,
         stride: false,
         den: None,

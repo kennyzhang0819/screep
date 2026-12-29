@@ -29,7 +29,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			u.shade = {"pos": u.pos, "from": u.pos, "to": _ground_near(sim, u, at), "t": float(a.time), "time": float(a.time)}
 		"nova_ball":
 			var far: float = u.pos.distance_to(at)
-			sim.zones.append({"kind": "nova_ball", "owner": u.id, "pos": u.pos, "to": at, "speed": a.speed, "radius": a.radius, "dmg": a.dmg * power, "t": far / a.speed + 1.0, "stun": 0.0, "low": a.get("hits", "") == "ground"})
+			sim.zones.append({"kind": "nova_ball", "owner": u.id, "pos": u.pos, "to": at, "speed": a.speed, "radius": a.radius, "dmg": a.dmg * power, "t": far / a.speed + 1.0, "stun": 0.0, "low": a.get("hits", "") == "ground", "spell": true})
 		"lift":
 			var b := _bug_at(sim, at)
 			u.holding = b.id
