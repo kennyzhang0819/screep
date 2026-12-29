@@ -334,32 +334,42 @@ class Egg:
 # =================================================================================================
 
 MOUTH = [
-    " 334jj  ",
-    "3444 ij ",
-    "3444f   ",
-    "2334g ij",
-    "2333f  j",
-    "1223 ij ",
-    " 122jj  ",
+    "     hi   ",
+    "   345 j  ",
+    "  3445a   ",
+    " 23344bhj ",
+    "223344a   ",
+    "223334ahij",
+    "223334a   ",
+    " 12334bhj ",
+    "  1223a   ",
+    "   122 j  ",
+    "     hi   ",
 ]
 
 
 class Leech:
-    """A muscle with a mouth: it humps along, and what trails from its neck feels for a skull to get into."""
-    n, foot, cell = 18, 17, 56
-    LONG = 22.0
+    """A leaf of muscle with a mouth: it humps along on its frilled edge, and what trails from its neck feels for a skull
+    to get into."""
+    n, foot, cell = 22, 21, 64
+    LONG = 26.0
+    BARBS = (0.1, 0.21, 0.31, 0.41, 0.51)
+    FEELERS = ((0.9, 17, 5, ((2, -5), (0, -11), (-8, -15))), (0.74, 11, 4, ((1, -4), (-3, -7), (-10, -9))), (0.95, 8, 3, ((1, -3), (4, -6), (8, -6))))
 
     def feeler(self, f, root, t, i, back):
+        _, L, lit, way = self.FEELERS[i]
         s = math.sin(TAU * (t + i * 0.3))
         x, y = root
-        p = rope([(x, y), (x + (1, -1)[i] - back * 0.3, y - (5, 3)[i]), (x - (2, 5)[i] - back, y - (9, 5.5)[i] + s * 0.7), (x - (8, 10)[i] - back, y - (10.5, 6)[i] - s)], (14, 10)[i])
-        f.paint({(round(a), round(b)): (LEECH, 4 if j % 5 else 5) for j, (a, b) in enumerate(p[:-2])})
-        f.paint({(round(a), round(b)): (EGG, 4 - i) for a, b in p[-2:]})
+        a, b, c = way
+        p = rope([(x, y), (x + a[0] - back * 0.3, y + a[1]), (x + b[0] - back, y + b[1] + s * 0.7), (x + c[0] - back, y + c[1] - s)], L)
+        f.paint({(round(a), round(b)): (LEECH, 4 if j % 6 else 5) for j, (a, b) in enumerate(p[:-2])})
+        a, b = round(p[-1][0]), round(p[-1][1])
+        f.paint({(a, b): (EGG, lit), (a + (1 if i < 2 else -1), b): (EGG, lit)})
 
-    def draw(self, tail=0.5, head=(16, 12), t=0.0, back=0.0):
+    def draw(self, tail=0.5, head=(19, 13), t=0.0, back=0.0):
         """`tail`: x of the end that holds the floor. The hump is as high as leaves the body its length."""
         f = Fig()
-        g = self.foot - 1.6
+        g = self.foot - 4.4
         hx, hy = head
         lo, hi = 0.0, 40.0
         for _ in range(24):
@@ -373,45 +383,63 @@ class Leech:
         went = [0.0]
         for a, b in zip(p, p[1:]):
             went.append(went[-1] + math.dist(a, b))
-        near = {}
+        long_ = went[-1]
+        near, frame = {}, []
         for i, (x, y) in enumerate(p):
-            u = went[i] / went[-1]
-            r = 1.4 + 1.9 * min(1.0, u * 2.2) - (0.4 * max(0, u - 0.6) / 0.4)
+            u = went[i] / long_
+            r = 1.0 + 2.2 * math.sin(math.pi * min(1.0, 0.06 + u * 0.8)) ** 0.8   # a leaf: a point behind, broad in the middle
             a, b = p[max(0, i - 1)], p[min(len(p) - 1, i + 1)]
             L = math.dist(a, b) or 1
-            nx, ny = (b[1] - a[1]) / L, -(b[0] - a[0]) / L
-            for Y in range(int(y - r) - 1, int(y + r) + 3):
-                for X in range(int(x - r) - 1, int(x + r) + 3):
-                    d = math.hypot(X - x, Y - y) / r
-                    if d <= 1.05 and Y <= self.foot and d < near.get((X, Y), (9,))[0]:
-                        near[X, Y] = (d, u, ((X - x) * nx + (Y - y) * ny) / r)
+            tx, ty = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+            nx, ny = ty, -tx
+            frame.append((u, x, y, nx, ny, tx, ty, r))
+            for Y in range(int(y - r) - 3, int(y + r) + 5):
+                for X in range(int(x - r) - 3, int(x + r) + 5):
+                    if Y > self.foot:
+                        continue
+                    d, h = math.hypot(X - x, Y - y), (X - x) * nx + (Y - y) * ny
+                    if d <= r + (0.15 if h > -0.3 * d else 2.6) and d < near.get((X, Y), (99,))[0]:
+                        near[X, Y] = (d, u, h, r)
         px = {}
-        for q, (d, u, v) in near.items():
-            k = u * 9
-            ring = k % 1 < 0.3
-            s = 2.6 + 1.3 * v - (1 if ring else 0)
-            if v > 0.3 and 0.45 < k % 1 < 0.85:
-                s = 5 if int(k) % 3 == 1 and v < 0.8 else 4
-            px[q] = (LEECH, max(1, round(s)))
-        back_ = p[next(i for i, w in enumerate(went) if w > went[-1] * 0.6)]
-        neck = p[next(i for i, w in enumerate(went) if w > went[-1] - 4)]
-        self.feeler(f, (neck[0], neck[1] - 1), t, 0, back)
+        for q, (d, u, h, r) in near.items():
+            k, v = u * 7 % 1, h / r
+            if h < 0 and d > r + 0.1 + 2.3 * math.sin(math.pi * k) ** 0.7:
+                continue
+            if h < 0 and d > r - 0.9:            # the mantle's frill, a fold between two scallops
+                c = 2 if min(k, 1 - k) < 0.17 else 5 if d > r + 0.9 else 4
+            elif v > 0.1 and int(u * 7) % 2 and 0.12 < k < 0.8:   # saddles
+                c = 1
+            elif v > 0.5:
+                c = 5 if 0.35 < k < 0.6 else 4
+            else:
+                c = 3 if v > -0.25 else 2
+            px[q] = (LEECH, c)
+        at = lambda u: next(w for w in frame if w[0] >= u)
+        roots = [at(w[0]) for w in self.FEELERS]
+        up = lambda w: (w[1] + w[3] * (w[7] - 0.5), w[2] + w[4] * (w[7] - 0.5))
+        self.feeler(f, up(roots[0]), t, 0, back)
+        self.feeler(f, up(roots[1]), t, 1, back)
         f.paint(px)
-        f.g(round(hx) - 2, round(hy) - 3, MOUTH, LEECH, "red", BONE)
-        self.feeler(f, (back_[0], back_[1] - 2), t, 1, back)
+        for u in self.BARBS:
+            _, x, y, nx, ny, tx, ty, r = at(u)
+            X, Y = round(x + nx * (r + 0.2)), round(y + ny * (r + 0.2))
+            for k in range(3):   # laid back towards the tail
+                f.dot(BONE, 3 + k, (X + round(k * (nx * 0.9 - tx * 0.7)), Y + round(k * (ny * 0.9 - ty * 0.7))))
+        f.g(round(hx) - 2, round(hy) - 5, MOUTH, LEECH, "red", BONE)
+        self.feeler(f, up(roots[2]), t, 2, back)
         return f
 
     def bend(self, tail, g, h, hx, hy):
         m = (tail + hx) / 2 - 1
-        return kit.spline([(tail - 2, g), (tail + 1.5, g - 0.3), (m - 2.5, g - h * 0.75), (m + 1, g - h), (hx - 4, min(hy, g - h * 0.45)), (hx, hy)], 10)
+        return kit.spline([(tail - 2, g + 1), (tail + 1.5, g), (m - 2.5, g - h * 0.75), (m + 1, g - h), (hx - 4, min(hy, g - h * 0.45)), (hx, hy)], 14)
 
     def anims(self):
         D = self.draw
         return {
-            "idle": [D(t=i / 6.0, head=(16 + (0, 0, 1, 1, 1, 0)[i], 11 + (0, 1, 1, 0, 0, 0)[i])) for i in range(6)],
-            "walk": [D(tail=-1.5 * math.cos(TAU * i / 8), head=(16.5 + 3 * math.cos(TAU * i / 8), 13 - 2.5 * max(0, -math.sin(TAU * i / 8))), t=i / 8.0) for i in range(8)],
-            "wind": [D(tail=1, head=(13, 9), t=0.2), D(tail=1, head=(11, 6), t=0.3)],
-            "hit": [D(tail=4, head=(26, 9), t=0.5, back=2), D(tail=3, head=(23, 11), t=0.6, back=1), D(head=(18, 12), t=0.8)],
+            "idle": [D(t=i / 6.0, head=(19 + (0, 0, 1, 1, 1, 0)[i], 13 + (0, 1, 1, 0, 0, 0)[i])) for i in range(6)],
+            "walk": [D(tail=-1.5 * math.cos(TAU * i / 8), head=(19.5 + 3 * math.cos(TAU * i / 8), 15.5 - 2.5 * max(0, -math.sin(TAU * i / 8))), t=i / 8.0) for i in range(8)],
+            "wind": [D(tail=1, head=(16, 11), t=0.2), D(tail=1, head=(14, 8), t=0.3)],
+            "hit": [D(tail=4, head=(29, 11), t=0.5, back=2), D(tail=3, head=(26, 13), t=0.6, back=1), D(head=(21, 14), t=0.8)],
         }
 
 
@@ -469,5 +497,5 @@ def build_fx():
 def build():
     PACK.dress = core.BEAST_DRESS
     for kind, b, tip in (("carrion_rat", Rat(), (21, 11)), ("clutch_spider", Spider(), (24, 18)), ("spiderling", Ling(), (12, 7)),
-                         ("spider_egg", Egg(), (6, 6)), ("mind_leech", Leech(), (21, 11)), ("maggot", Maggot(), (16, 9))):
+                         ("spider_egg", Egg(), (6, 6)), ("mind_leech", Leech(), (25, 13)), ("maggot", Maggot(), (16, 9))):
         PACK.add(kind, b.n, b.cell, b.anims(), tip)

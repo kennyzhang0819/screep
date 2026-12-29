@@ -410,50 +410,98 @@ class Blowfly:
         }
 
 
-def l_body(f):
+def l_wing(f, deg, L, W, ramp, dark, spots):
+    """A narrow straight wing from its root at (0, 0): a leathery one with dark spots, or a clear one with a vein."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    side = 1 if c < 0 else -1
+    P = lambda u, v: (u * L * c - v * W * s * side, u * L * s + v * W * c * side)
+    out = {}
+    for x, y in fill([P(*p) for p in ((0, -.2), (.4, -.42), (.85, -.4), (1, 0), (.8, .5), (.4, .5), (0, .2))]):
+        out[x, y] = (ramp, max(1, (4 if (-x * s + y * c) / W * side < 0 else 3) - dark))
+    for q in [P(*p) for p in ((.42, .1), (.62, -.2), (.68, .3), (.86, 0))] if spots else trace([P(.15, .1), P(.9, .1)]):
+        q = (round(q[0]), round(q[1]))
+        if q in out:
+            out[q] = ("wild_rust", 1) if spots else (ramp, max(1, 2 - dark))
+            if spots:
+                out[q[0], q[1] + 1] = ("wild_rust", 1)
+    f.paint(out)
+
+
+def l_tail(f):
+    """The abdomen: ring on ring to a point that curls down."""
+    at = {}
+
+    def tex(x, y, u, v):
+        at[x, y] = u
+        return 0.0
+    stroke(f, [(9, 11), (3, 11.5), (-3, 12), (-7, 13.5), (-9, 17)], (3.0, 3.0, 2.5, 1.6, 0.4), "wild_rust", 2.6, along=0, tex=tex)
+    for q, u in at.items():
+        if int(u * 12) in (3, 5, 7, 9):
+            f.px[q] = ("wild_rust", 1)
+
+
+def l_shield(f):
+    """The saddle over neck and shoulders: a peak behind, a lower one in front, a keel between them."""
     f.g(0, 0, [
-        "               2333   ",
-        "             233444433",
-        " 1 22 33 332 234444333",
-        "2aabbaabbaab 223333322",
-        " 1aabbaabbaab 1222222 ",
-        "  111 22 112   11221  ",
-    ], "wild_rust", BONE)
+        "  34        ",
+        " 23444   34 ",
+        " 1234443444 ",
+        " 12123333333",
+        "  1221111223",
+        "  1222332211",
+        "   112223322",
+        "     11122  ",
+    ], BONE)
+
+
+def l_leg(f, hip, knee, foot, dark):
+    """The great hind leg: a thick thigh sawn along its back edge, a barbed shin from the knee."""
+    n = (knee[0] - hip[0], knee[1] - hip[1])
+    stroke(f, [knee, ((knee[0] + foot[0]) / 2 - .5, (knee[1] + foot[1]) / 2), foot], (0.7, 0.6, 0.5), BONE, 3 - dark, along=0)
+    for k in (0.35, 0.65, 1):
+        x, y = knee[0] + (foot[0] - knee[0]) * k, knee[1] + (foot[1] - knee[1]) * k
+        f.dot(BONE, 4 - dark, (round(x) - 1, round(y) + (k == 1)))
+    stroke(f, [hip, (hip[0] + n[0] * .4, hip[1] + n[1] * .4), knee], (2.0, 2.7, 0.9), "wild_rust", 3.2 - dark, along=0)
+    L = math.hypot(*n)
+    for k in (0.3, 0.52, 0.74):  # the teeth
+        w = 4.0 - 1.7 * (k - 0.3) / 0.44
+        x, y = hip[0] + n[0] * k - n[1] / L * w, hip[1] + n[1] * k + n[0] / L * w
+        f.dot(BONE, 4 - dark, (round(x), round(y)))
 
 
 class Locust:
-    n = 16
+    n = 20
 
     def draw(self, beat=0, d=(0, 0), lean=0, bite=0, kick=0):
         f = Fig()
         dx, dy = d
-        arc = (-110, -131, -150, -131)
-        now = arc[beat % 4]
-        lay(f, once(wing, now + 16, 14, 4.4, "wild_smoke", 1), 9 + dx, 4 + dy)
-        self.jump(f, dx + 1, dy, kick, 1)
-        lay(f, once(l_body), dx - 8, dy + 5)
-        self.head(f, 12 + dx, 4 + dy + lean, bite)
-        lay(f, once(wing, now, 15, 4.8, "wild_smoke", 0), 9 + dx, 4 + dy)
+        now = (-104, -120, -136, -120)[beat % 4]
+        for turn_, x, dark in ((14, 13, 1), (0, 11, 0)):  # the far pair, then the near one
+            if not dark:
+                self.jump(f, dx + 4, dy + 2, kick, 1)
+                lay(f, once(l_tail), dx, dy)
+            lay(f, once(l_wing, now + turn_ + 24, 13, 4.4, "wild_smoke", dark, False), x + dx, 5 + dy)
+            lay(f, once(l_wing, now + turn_, 17, 4.0, DUNE, dark, True), x + dx, 5 + dy)
+        for x, y in ((10, 16), (14, 17)):  # the small legs, tucked
+            f.paint({q: ("wild_rust", 3) for q in trace([(x + dx, 11 + dy), (x + dx, y - 2 + dy), (x + 1 + dx, y + dy)])})
+        self.head(f, 14 + dx, 6 + dy + lean, bite)
+        lay(f, once(l_shield), 5 + dx, 4 + dy)
         self.jump(f, dx, dy, kick, 0)
         return f
 
     def head(self, f, x, y, bite):
-        f.g(x, y, [" 344 ", "23dc4", "23cb4", "12a33", " 1223"], "wild_rust", "beast_amber", rim=True)
-        for q in ((x + 3, y - 1), (x + 4, y - 2), (x + 5, y - 2), (x + 6, y - 3)):
-            f.dot(BONE, 3, q)
-        if bite:
-            f.dot(BONE, 5, (x + 5, y + 3), (x + 6, y + 4), (x + 4, y + 6), (x + 3, y + 5))
-        else:
-            f.dot(BONE, 5, (x + 5, y + 4), (x + 5, y + 5), (x + 3, y + 5), (x + 4, y + 6))
+        f.paint({q: (BONE, 3) for q in trace([(x + 4, y), (x + 8, y - 4), (x + 8, y - 7), (x + 5, y - 10)])}, False)
+        hooks = (((4, 6), (5, 7), (6, 7), (7, 6)), ((6, 3), (7, 3), (8, 4), (8, 5))) if not bite else (((3, 6), (4, 7), (5, 8), (6, 8)), ((6, 3), (7, 2), (8, 2), (9, 3)))
+        for hook in hooks:
+            for i, (a, b) in enumerate(hook):
+                f.dot(BONE, 4 if i < 2 else 5, (x + a, y + b))
+        f.g(x, y, ["  3444 ", " 23edc4", "1233cb4", "1223334", " 112233", "  11222"], "wild_rust", "red", rim=True)
+        f.dot("beast_amber", 4, (x + 4, y + 1))
 
     def jump(self, f, dx, dy, kick, far):
-        """The great hind leg: thigh up and back to a high knee, shin down from it."""
-        hip = (7 + dx, 9 + dy)
-        knee = ((-3, 1), (-4, 5))[kick]
-        foot = ((-1, 13), (-12, 8))[kick]
-        knee, foot = (knee[0] + dx, knee[1] + dy), (foot[0] + dx, foot[1] + dy)
-        stroke(f, [knee, foot], (0.6, 0.5), BONE, 3 - far)
-        stroke(f, [hip, knee], (2.1, 0.8), "wild_rust", 3.4 - far, along=0)
+        hip, knee, foot = (((8, 12), (-3, 0), (-9, 9)), ((8, 12), (-5, 6), (-15, 9)))[kick]
+        l_leg(f, *((x + dx, y + dy) for x, y in (hip, knee, foot)), far)
 
     def anims(self):
         D = self.draw
@@ -624,7 +672,7 @@ amnooaamnoonmaa.
 
 def build():
     PACK.dress = {}
-    for kind, b, tip in (("pangolin", Pangolin(), (36, 20)), ("antlion", Antlion(), (48, 24)), ("blowfly", Blowfly(), (25, 16)), ("locust", Locust(), (18, 9))):
+    for kind, b, tip in (("pangolin", Pangolin(), (36, 20)), ("antlion", Antlion(), (48, 24)), ("blowfly", Blowfly(), (25, 16)), ("locust", Locust(), (22, 11))):
         A = b.anims()
         far = max(max(-x, x - b.n + 1, -y, y - b.n + 1) for figs in A.values() for f in figs for x, y in f.px)
         PACK.add(kind, b.n, b.n + 2 * (far + 2), A, tip)
