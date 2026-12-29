@@ -8,7 +8,7 @@ const Rounds := preload("res://sim/rounds.gd")
 const Side := preload("res://sim/clash_side.gd")
 
 const GROWN := 14 # rounds a scripted player gets better for
-const PACE := 7.7 # copper of a round that ends up in its town, as it is until then
+const PACE := 10.0 # what a round adds to its town in copper, free units too, as it is until then
 
 var rng := RandomNumberGenerator.new()
 var _scouts := 0 # it wants while the tiers rise
@@ -62,9 +62,9 @@ func _buy(run: Rounds) -> void:
 			if run.slot(i).is_empty() or run.slot(i).price > maxi(0, run.copper - keep):
 				continue
 			var w := _wants(run, run.slot(i).kind)
-			if run.bar_buy(i) == "full" and w > 4.0 and _make_room(run, run.slot(i).kind):
-				pass
-			if run.bar_buy(i) == "" and w > most:
+			if w > 4.0 and _full(run, run.slot(i).kind):
+				_make_room(run, run.slot(i).kind)
+			if not _full(run, run.slot(i).kind) and w > most:
 				most = w
 				best = i
 		if best >= 0 and most > 1.5:
@@ -72,15 +72,36 @@ func _buy(run: Rounds) -> void:
 		elif run.copper - keep > run.reroll_cost() + 2 or run.reroll_cost() == 0 and step < 12:
 			if not run.reroll():
 				return
-		else:
+		elif not _feed(run, keep):
 			return
 
 
-## Buys what is in slot `i`, onto the furthest merged of its kind if there is one, else where it suits.
+## Whether there is no place for one more of a kind.
+func _full(run: Rounds, kind: String) -> bool:
+	return run.free_plots().is_empty() and run.takers(kind).is_empty()
+
+
+## Buys what is in slot `i`, onto the furthest merged of its kind if there is one, else where most gain by it, or where it suits.
 func _place(run: Rounds, i: int) -> void:
 	var kind: String = run.slot(i).kind
 	var same := run.takers(kind)
-	run.buy(i, same[0] if not same.is_empty() else run.suits(kind))
+	var to := run.suits(kind)
+	for p: int in run.free_plots():
+		if run.trained(kind, p).size() > run.trained(kind, to).size():
+			to = p
+	run.buy(i, same[0] if not same.is_empty() else to)
+
+
+## With what is left, something for whoever eats: the furthest merged of them gets it.
+func _feed(run: Rounds, keep: int) -> bool:
+	for i in range(run.shop.size() + run.gifts.size() - 1, -1, -1): # what is free first
+		if run.slot(i).is_empty() or run.slot(i).price > maxi(0, run.copper - keep):
+			continue
+		var at := run.houses.keys().filter(func(p: int) -> bool: return run.eats(p, run.slot(i).kind))
+		at.sort_custom(func(a: int, b: int) -> bool: return run._copies(a) > run._copies(b) if run._copies(a) != run._copies(b) else a < b)
+		if not at.is_empty():
+			return run.buy(i, at[0])
+	return false
 
 
 ## Merges whatever can be.
@@ -115,7 +136,7 @@ func _make_room(run: Rounds, kind: String) -> bool:
 	var least := float(R.tier_of(run.who, kind))
 	for i: int in run.houses:
 		var h: Dictionary = run.houses[i]
-		var worth: float = R.tier_of(run.who, h.kind) * pow(1.0 + R.lush(h.get("grown", 0)), 2.0) # a grown one is hard to come by again
+		var worth: float = R.tier_of(run.who, h.kind) * (1.0 + R.lush(h.get("grown", 0))) * (1.0 + R.lush(h.get("honed", 0))) # a grown one is hard to come by again
 		if h.level == 1 and h.kind != kind and h.parts < 2 and worth < least:
 			least = worth
 			worst = i

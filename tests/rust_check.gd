@@ -126,7 +126,7 @@ func check_word() -> void:
 	expect(not Native.fits(more), "a new script may come unseen")
 
 
-## A town of these, or of somebody else of his shop for whom its commander cannot have. Whoever grows has grown somehow.
+## A town of these, or of somebody else of his shop for whom its commander cannot have. Everybody has gained something for good, or nothing.
 func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 	var houses: Array = []
 	var plots := range(R.plots(R.COMMANDERS[who]))
@@ -136,8 +136,9 @@ func town(kinds: Array, who := "night_agent", level := 1) -> Dictionary:
 			k = pool[rng.randi() % pool.size()]
 		if plots.is_empty():
 			break
-		var grown: int = rng.randi() % (R.ripe() + 1) if R.GROWERS.has(k) else 0
-		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": R.makes(k, grown), "level": level, "grown": grown})
+		var gained: Array = range(2).map(func(_i: int) -> int: return mini(R.most_gain(k), [0, 0, 10, 50, 100, 260][rng.randi() % 6]))
+		var grown: int = gained[0]
+		houses.append({"plot": plots.pop_at(rng.randi() % plots.size()), "kind": k, "makes": R.makes(k, grown), "level": level, "grown": grown, "honed": gained[1]})
 	return {"v": R.VERSION, "id": "rust", "run": 0, "who": who, "round": 1, "wins": 0, "losses": 0, "hero": false, "houses": houses}
 
 
@@ -178,11 +179,11 @@ func _by_scripts(a: Dictionary, b: Dictionary) -> int:
 
 ## What Rounds.fair turns down is turned down, and nothing else.
 func check_fair() -> void:
-	var bent := [["plot", -1], ["plot", 16], ["plot", 12], ["plot", 2.7], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["pack", "beasts"], ["pack", "humans"], ["pack", ""], ["pack", "nobody"], ["pack", 5], ["", 0]]
+	var bent := [["plot", -1], ["plot", 12], ["plot", 11], ["plot", 2.7], ["grown", 101], ["grown", 100], ["grown", -1], ["honed", 101], ["honed", 40.5], ["level", 0], ["level", 4], ["level", 3.0], ["kind", "nobody"], ["makes", "wolf"], ["plot", null], ["v", R.VERSION - 1], ["v", null], ["who", "nobody"], ["who", "duplicator"], ["id", null], ["hero", null], ["houses", null], ["pack", "beasts"], ["pack", "humans"], ["pack", ""], ["pack", "nobody"], ["pack", 5], ["", 0]]
 	for b: Array in bent:
 		var t := town([])
-		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 12, "kind": "bat", "makes": "bat", "level": 1}]
-		var at: Dictionary = t.houses[0] if b[0] in ["plot", "level", "kind", "makes"] else t
+		t.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 11, "kind": "bat", "makes": "bat", "level": 1}]
+		var at: Dictionary = t.houses[0] if b[0] in ["plot", "level", "kind", "makes", "grown", "honed"] else t
 		if b[1] == null:
 			at.erase(b[0])
 		elif b[0] != "":
@@ -233,7 +234,7 @@ func check_fights(n: int) -> void:
 		if f % 6 == 4: # plants that raise the dead, take lives, mark and hush
 			a = town(PLANTS, "copyvine")
 			for h: Dictionary in a.houses:
-				h.grown = R.ripe() if R.GROWERS.has(h.kind) else 0
+				h.grown = R.FULL if R.GROWERS.has(h.kind) else 0
 				h.makes = R.makes(h.kind, h.grown)
 			b = town(["mammoth", "rhino", "bear", "devourer", "titan", "toad", "bear", "rhino"], "mole", 2)
 		if f % 6 == 2:
@@ -347,7 +348,7 @@ func check_view() -> void:
 	var gone: Array = [] # what a fight stands on, which nobody may keep
 	for round in 5:
 		for k: String in ["guard", "nurse", ["bat", "howitzer"][round % 2]]:
-			var free: Array = v.run.free_plots()
+			var free: Array = v.run.free_plots() if not v.run.free_plots().is_empty() else range(R.plots(v.run.who))
 			v.run.houses[free[rng.randi() % free.size()]] = {"kind": k, "makes": k, "level": 1 + round % 2, "parts": 1 + round % 3 * (round % 2), "paid": 3}
 		v.run.endless = round > 2
 		v.rebuild()

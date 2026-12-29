@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FX = os.path.join(ROOT, "art", "rich", "fx")
 N = 16
-W, H = 56, 27  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
+W, H = 42, 27  # tiles of the land; its middle is MIDDLE in sim/rounds_defs.gd
 PAD = 16  # and of surroundings on every side
 GAP = (47, 25)  # art pixels from one tree of a wood to the next
 WOOD = 235  # art pixels from the land where the last tree stands; the fog is shut before that (SHUT in view/ambience.gd)

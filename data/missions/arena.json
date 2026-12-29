@@ -2,6 +2,6 @@
   "name": "The Yard",
   "brief": "Where two towns meet, for one fight.",
   "map": "arena",
-  "home": {"core": [2, 13.5], "front": [10.5, 13.5], "gather": [19, 13.5], "miners": [], "bunkers": []},
-  "line": 20
+  "home": {"core": [2, 13.5], "front": [3.5, 13.5], "gather": [12, 13.5], "miners": [], "bunkers": []},
+  "line": 13
 }

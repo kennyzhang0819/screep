@@ -10,6 +10,7 @@ extends RefCounted
 ##   bar     what a copper of an offer must be worth to be bought while he can still reroll
 ##   wait    the same while rerolls cost nothing, if he is pickier then
 ##   pair    how much more an offer is worth for each part of the same that is on its way to the next level: below 0 he keeps clear of merging
+##   swap    how much he minds what a house is worth that has to go for a new one, on a full yard: 0 when nothing is said
 ##   kin     how much more for a yard all of its faction
 ##   saves   from this round on he keeps what his commander wants to see saved
 ##   order   how much he minds a house out of its column
@@ -63,21 +64,36 @@ static func _build(run: Rounds, plan: Dictionary, spent: Dictionary) -> void:
 		var purse: int = run.copper - (int(run.who.get("hoard", 0)) if run.round >= int(plan.saves) else 0)
 		var best := -1
 		var most := 0.0
+		var meal := -1 # the plot of who is to eat it
 		for i in run.shop.size() + run.gifts.size():
 			var s := run.slot(i)
 			if s.is_empty() or s.price > maxi(0, purse):
 				continue
-			var w: float = _wants(run, plan, s.kind) * (float(price(s.kind)) / s.price if s.price > 0 else 3.0)
-			if w > most and (run.bar_buy(i) == "" or run.bar_buy(i) == "full" and _worst(run, plan, s.kind) >= 0):
+			var w: float = (_wants(run, plan, s.kind) + _teaches(run, plan, s.kind)) * (float(price(s.kind)) / s.price if s.price > 0 else 3.0)
+			var goes := _worst(run, plan, s.kind) if run.free_plots().is_empty() and run.takers(s.kind).is_empty() else -1
+			if goes >= 0:
+				w -= float(plan.get("swap", 0.0)) * _held(run, plan, goes)
+			if w > most and (run.bar_buy(i) == "" and (not run.free_plots().is_empty() or not run.takers(s.kind).is_empty()) or goes >= 0):
 				most = w
 				best = i
+				meal = -1
+			var eater := _eater(run, plan, s.kind)
+			if eater >= 0:
+				w = _held(run, plan, eater) * float(R.entry(run.who, run.houses[eater].kind).feeds) / (100.0 + run.houses[eater].grown) * (float(price(s.kind)) / s.price if s.price > 0 else 3.0)
+				if w > most:
+					most = w
+					best = i
+					meal = eater
 		var can_roll: bool = rolled < int(plan.rolls) and run.reroll_cost() + R.HOUSES.keys().map(price).min() <= purse or run.reroll_cost() == 0 and rolled < 15
 		if best >= 0 and (most >= float(plan.get("wait", plan.bar) if run.reroll_cost() == 0 else plan.bar) or not can_roll and most > 0.0):
-			if run.bar_buy(best) == "full":
+			if meal >= 0:
+				run.buy(best, meal)
+				continue
+			if run.free_plots().is_empty() and run.takers(run.slot(best).kind).is_empty():
 				var plot := _worst(run, plan, run.slot(best).kind)
 				spent.sold += run.houses[plot].paid - run.worth(plot)
 				run.sell(plot)
-			_put(run, best)
+			_put(run, plan, best)
 		elif can_roll:
 			spent.rolls += run.reroll_cost()
 			spent.rerolls += 1
@@ -94,10 +110,10 @@ static func price(kind: String) -> int:
 
 
 ## Buys what is in slot `i`: onto the furthest merged of its kind, else where it suits.
-static func _put(run: Rounds, i: int) -> void:
+static func _put(run: Rounds, plan: Dictionary, i: int) -> void:
 	var kind: String = run.slot(i).kind
 	var same := run.takers(kind)
-	if run.buy(i, same[0] if not same.is_empty() else run.suits(kind)):
+	if run.buy(i, same[0] if not same.is_empty() else _school(run, plan, kind) if R.entry(run.who, kind).has("trains") else run.suits(kind)):
 		_merge(run)
 
 
@@ -146,10 +162,59 @@ static func _worst(run: Rounds, plan: Dictionary, kind: String) -> int:
 	return worst
 
 
-## How much more a house is worth for the rounds a plant in it was kept: that much more health, and that much more damage.
+## The plot of who gains most by eating a kind, -1 for nobody.
+static func _eater(run: Rounds, plan: Dictionary, kind: String) -> int:
+	var best := -1
+	var most := 0.0
+	for i: int in run.houses:
+		if run.eats(i, kind):
+			var w: float = _held(run, plan, i) * float(R.entry(run.who, run.houses[i].kind).feeds) / (100.0 + run.houses[i].grown)
+			if w > most:
+				most = w
+				best = i
+	return best
+
+
+## What those beside plot `i` gain if a kind that trains is placed there.
+static func _lesson(run: Rounds, plan: Dictionary, kind: String, i: int) -> float:
+	var gives: Dictionary = R.entry(run.who, kind).trains
+	var sum := 0.0
+	for j: int in R.beside(i):
+		if run.houses.has(j) and mini(run.houses[j].grown if gives.has("hp") else 999, run.houses[j].honed if gives.has("dmg") else 999) < R.most_gain(run.houses[j].kind):
+			sum += _held(run, plan, j) * float(R.entry(run.who, run.houses[j].kind).get("learns", 1)) * (float(gives.get("hp", 0)) / (100.0 + run.houses[j].grown) + float(gives.get("dmg", 0)) / (100.0 + run.houses[j].honed)) / 2.0
+	return sum
+
+
+## The free plot where it teaches most: the last of them if it is nowhere better.
+static func _school(run: Rounds, plan: Dictionary, kind: String) -> int:
+	var best := -1
+	var most := -1.0
+	for i: int in run.free_plots():
+		var w := _lesson(run, plan, kind, i)
+		if w >= most:
+			most = w
+			best = i
+	return best
+
+
+static func _teaches(run: Rounds, plan: Dictionary, kind: String) -> float:
+	if not R.entry(run.who, kind).has("trains"):
+		return 0.0
+	var same := run.takers(kind)
+	var at: int = same[0] if not same.is_empty() else _school(run, plan, kind)
+	return _lesson(run, plan, kind, at) if at >= 0 else 0.0
+
+
+## What the house on a plot is worth to him, in copies of one that is worth 1.
+static func _held(run: Rounds, plan: Dictionary, i: int) -> float:
+	var h: Dictionary = run.houses[i]
+	return float(plan.worth.get(h.kind, 1.0)) * R.copies(run.who, h.level, int(h.get("parts", 1))) * _grown(h)
+
+
+## How much more a house is worth for what it has gained for good.
 static func _grown(h: Dictionary) -> float:
 	var defs: GDScript = R
-	return pow(1.0 + float(defs.call("lush", int(h.get("grown", 0)))), 2.0) if defs.has_method("lush") else 1.0
+	return sqrt((1.0 + float(defs.call("lush", int(h.get("grown", 0))))) * (1.0 + float(defs.call("lush", int(h.get("honed", 0)))))) if defs.has_method("lush") else 1.0
 
 
 ## A town with its houses put where such a player would have them.
@@ -157,7 +222,7 @@ static func settle(town: Dictionary, plan: Dictionary) -> Dictionary:
 	var run := Rounds.new()
 	_start(run, town, 1)
 	for h: Dictionary in town.houses:
-		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "paid": 0, "grown": int(h.get("grown", 0))}
+		run.houses[int(h.plot)] = {"kind": h.kind, "makes": h.makes, "level": int(h.level), "parts": int(h.get("parts", 1)), "paid": 0, "grown": int(h.get("grown", 0)), "honed": int(h.get("honed", 0))}
 	arrange(run, plan)
 	return town.merged({"houses": run.town().houses}, true)
 

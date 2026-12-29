@@ -56,10 +56,19 @@ It plays some 24,000 fights, about 13 minutes on three cores that others use too
 
 - **Where a poor pair may be a poor player:** each pair is also played by the plans of a commander without a rule (`nobody`). Whoever does better by those is named.
 - **How much of a pair is special to it:** what is left of the pairs' spread once each commander's and each pack's average is taken out, without what is chance.
+- **What a tier is worth on a plot** (`PLOT` in `balance.py`, the habit `high`): a grid has room for twelve, so late in a run a copy of tier 5 is worth more than its copper. How much of that a player sees is learned as his other habits are; who sees none of it loses 70% of late rounds to who sees all.
 - **Units** are weighed in good players' towns with most of their kinds changed at random for others of their tier, and more of the late tiers than they had. What is not known well is taken to be average, so a unit is rather further off than it says.
 - **To try a rule beside another** without a run for each, a change may add a commander: `{"commanders": {"mole2": {"like": "mole", "digs": 0.5}}}` lets both play in one look.
 - **Builds and their answers** are named by hand in `tools/lab/builds.json`.
 - **Checked:** a town against itself wins 51% of 198 fights on the left, and with the sides changed over the same town wins 107 of 120. Two looks with other players and other fights gave the packs within 2 points of each other and the commanders within 7. A Longneck with half as much health and damage again went from x1.25 to x1.37 and a Bomber with 0.6 of both from x1.11 to x0.93; played side by side in the very same fights the change was worth +0.37 and -0.30, so the look sees such a change, but too small and hardly beyond its margin. **So a unit is judged by more than one look,** and a change to one by the same fights before and after.
+
+## Towns
+
+```
+python3 tools/lab/towns.py --effort 0.35 --seed 7 [--change change.json] [--ideas build/lab/towns/NAME.belief.json]
+```
+
+A minute on what the build phase makes of players, with players of its own as `balance` has: how full, how merged and how big their towns are from round to round, of which tiers the winning ones are, and **the duel**: the same plan out of the same shop, once keen on merging and once avoiding it. Commanders and packs come along with it, to about 10 points at that effort, and a change may add commanders to be tried beside the others.
 
 ## What-if
 
@@ -132,7 +141,7 @@ An hour on three slow cores plays 9,000 fights. Then most units are known to 15%
 
 ### Limits
 
-- **Real people** may find what the search did not. It knows no more than its plans can say: it does not plan a merge rounds ahead or read the foe. The yardstick is the game's own scripted player, which it should beat clearly.
+- **Real people** may find what the search did not. It knows no more than its plans can say: it does not plan a merge rounds ahead or read the foe. What a house gains for good it reckons with when it buys (it feeds and trains where that is worth more than another unit), but it never buys a trainer only to sell it again. The yardstick is the game's own scripted player, which it should beat clearly.
 - **Growth is a straight line** in the model: so many percent each time the armies double. A unit that turns good all at once, when there are enough of something, is blurred.
 - **Who counters whom** is not in the strengths. The report says how much of it is left in mixed towns; if that ever becomes a lot, the search will miss plans that live on it.
 - **A commander's rule** is known to the search by weight, column, range and full lines (`SIDES` in `model.py`). A rule that hangs on something else counts the same for every house until that is added.
@@ -152,6 +161,7 @@ An hour on three slow cores plays 9,000 fights. Then most units are known to 15%
 | `model.py`, `stats.py` | strengths and the arithmetic |
 | `analysis.py`, `report.py`, `versus.py` | what it all says, on paper, and against another version |
 | `balance.py`, `builds.json` | the look at packs, commanders and pairs, with players of its own |
+| `towns.py` | what towns look like, and whether merging pays |
 | `check.py` | the lab's tests of itself |
 | `worker.gd`, `fight.gd`, `player.gd` | the part that runs in the game |
 | `tests/lab_check.gd` | whether all this still fits the game: under a minute |

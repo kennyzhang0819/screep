@@ -7,7 +7,7 @@ const R := preload("res://sim/rounds_defs.gd")
 const Clash := preload("res://sim/clash.gd")
 const Fights := preload("res://tests/fights.gd")
 const Late := preload("res://sim/kit_late.gd")
-const FOE := [[12, "guard"], [13, "guard"], [14, "guard"]]
+const FOE := [[8, "guard"], [9, "guard"], [10, "guard"]]
 
 
 static func run(t: SceneTree) -> void:
@@ -50,7 +50,7 @@ static func _never(_c: Clash) -> bool:
 ## An Arbalest shoots faster with every step, up to its last, and hits no harder.
 static func _rises(t: SceneTree) -> void:
 	var r: Dictionary = D.stats("arbalest").passive.rise
-	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "arbalest"]]), t.a_town("marshal", FOE), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[0, "arbalest"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
 	var u: Dictionary = _of(s, "arbalest")[0]
 	var plain: float = s.unit_stat(u, "rate")
@@ -73,7 +73,7 @@ static func _rises(t: SceneTree) -> void:
 static func _grows(t: SceneTree) -> void:
 	var r: Dictionary = D.stats("everoak").passive.rise
 	for level in [1, 2, 3]:
-		var c: Clash = t.a_clash(t.a_town("architect", [[4, "everoak", level]]), t.a_town("marshal", [[0, "medic"]]), 0.0)
+		var c: Clash = t.a_clash(t.a_town("architect", [[0, "everoak", level]]), t.a_town("marshal", [[0, "medic"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		var u: Dictionary = s.units[0]
 		var was := [u.max_hp, s.unit_stat(u, "dmg"), u.boon.get("dmg", 0.0) if u.has("boon") else 0.0]
@@ -82,7 +82,7 @@ static func _grows(t: SceneTree) -> void:
 		t.expect(u.risen == 3 and is_equal_approx(u.max_hp - was[0], 3.0 * s.evened(was[0] * r.step)) and fmod(u.max_hp, R.EVEN) == 0.0, "level %d: its health rises in steps (%s to %s)" % [level, was[0], u.max_hp])
 		t.expect(is_equal_approx(s.unit_stat(u, "dmg") / was[1], (1.0 + was[2] + 3.0 * r.step) / (1.0 + was[2])), "and its damage")
 		t.expect(u.hp == u.max_hp and is_equal_approx(s.army_share(), 1.0), "an army that only waits has all of itself, not more (%.3f)" % s.army_share())
-	var c: Clash = t.a_clash(t.a_town("stoker", [[12, "sporecap"]]), t.a_town("stoker", [[12, "everoak"], [13, "wolf"]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("stoker", [[8, "sporecap"]]), t.a_town("stoker", [[8, "everoak"], [9, "wolf"]]), 0.0)
 	var o: RefCounted = c.sides[1]
 	for i in roundi(r.every * D.TICK_HZ) * 4 + 1:
 		o._passives()
@@ -95,7 +95,7 @@ static func _grows(t: SceneTree) -> void:
 	caster.energy = 100.0
 	var which: int = D.spells(D.stats("sporecap")).map(func(a: Dictionary) -> String: return a.name).find("leash")
 	t.expect(c.sides[0].cast(caster.id, tree.pos, tree.id, which) and _of(c.sides[0], "everoak").size() == 1 and _of(c.sides[0], "everoak")[0].risen == 4 and is_equal_approx(_of(c.sides[0], "everoak")[0].max_hp, tree.max_hp), "one that is led astray is as big there")
-	c = t.a_clash(t.a_town("stoker", [[12, "everoak"]]), t.a_town("marshal", [[0, "medic"]]), 6.0)
+	c = t.a_clash(t.a_town("stoker", [[8, "everoak"]]), t.a_town("marshal", [[0, "medic"]]), 6.0)
 	c.sides[0]._hurt_squad(c.sides[0].units[0], INF)
 	c.step()
 	_play(c, 4.0, func(x: Clash) -> bool: return x.sides[0].husks.is_empty() and x.sides[0].units.size() == 2)
@@ -109,7 +109,7 @@ static func _hut(t: SceneTree) -> void:
 	var seen := {}
 	for game_seed in 6:
 		var c := Clash.new()
-		c.open(t.a_town("mole", [[4, "brood_hive"], [5, "bear"]]), t.a_town("marshal", FOE), game_seed)
+		c.open(t.a_town("mole", [[0, "brood_hive"], [1, "bear"]]), t.a_town("marshal", FOE), game_seed)
 		var s: RefCounted = c.sides[0]
 		var hut: Dictionary = _of(s, "brood_hive")[0]
 		var at: Vector2 = hut.pos
@@ -140,7 +140,7 @@ static func _hut(t: SceneTree) -> void:
 		t.expect(n[0] == int(p.n) - 1 and _of(s, "brood_hive").is_empty(), "with the last of its %d eggs it is gone (%d more)" % [int(p.n), n[0]])
 	t.expect(seen.size() >= 2, "not always the same one (%s)" % [seen.keys()])
 	# An egg that is broken lets nobody out, and a dead hut lays no more.
-	var c: Clash = t.a_clash(t.a_town("mole", [[4, "brood_hive"], [5, "bear"]]), t.a_town("marshal", FOE), 0.0)
+	var c: Clash = t.a_clash(t.a_town("mole", [[0, "brood_hive"], [1, "bear"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
 	_play(c, 12.0, func(_c: Clash) -> bool: return not _of(s, p.kind).is_empty())
 	for u: Dictionary in _of(s, p.kind) + _of(s, "brood_hive"):
@@ -155,7 +155,7 @@ static func _warm(t: SceneTree) -> void:
 	var p: Dictionary = D.stats("brood_hive").passive.lays
 	var when: Array = []
 	for n in 3:
-		var c: Clash = t.a_clash(t.a_town("mole", [[4, "brood_hive"], [5, "bear"], [8, "brood_egg"]] + [[9, "nurse"], [10, "nurse"]].slice(0, n)), t.a_town("marshal", FOE), 0.0)
+		var c: Clash = t.a_clash(t.a_town("mole", [[0, "brood_hive"], [1, "bear"], [4, "brood_egg"]] + [[5, "nurse"], [6, "nurse"]].slice(0, n)), t.a_town("marshal", FOE), 0.0)
 		var s: RefCounted = c.sides[0]
 		var at := [0.0, 0.0]
 		_play(c, 20.0, func(x: Clash) -> bool:
@@ -175,7 +175,7 @@ static func _beacon(t: SceneTree) -> void:
 	var seen := {}
 	for game_seed in 10:
 		var c := Clash.new()
-		c.open(t.a_town("marshal", [[4, "drop_beacon"], [12, "guard"]]), t.a_town("marshal", FOE), game_seed)
+		c.open(t.a_town("marshal", [[0, "drop_beacon"], [8, "guard"]]), t.a_town("marshal", FOE), game_seed)
 		var s: RefCounted = c.sides[0]
 		var called := _play(c, p.every + 0.5, func(_c: Clash) -> bool: return s.zones.any(func(z: Dictionary) -> bool: return z.kind == "pod"))
 		t.expect(called and absf(c.tick / float(D.TICK_HZ) - p.every) < 0.2 and s.turrets.is_empty(), "it calls after %d s" % roundi(p.every))
@@ -192,7 +192,7 @@ static func _beacon(t: SceneTree) -> void:
 		t.expect(D.TURRETS.has(what) and t.Words.TURRET.has(what) and t.Words.GUNS.has(what), "%s has its words" % what)
 	# Guns and other structures have a limit each, whoever they come from.
 	var most: Dictionary = R.PACKS.humans
-	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "drop_beacon", 3], [5, "drop_beacon", 3], [6, "drop_beacon", 3], [8, "welder", 3], [9, "barricader", 3], [10, "ambulance", 3], [12, "guard"]]), t.a_town("marshal", FOE), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[0, "drop_beacon", 3], [1, "drop_beacon", 3], [2, "drop_beacon", 3], [4, "welder", 3], [5, "barricader", 3], [6, "ambulance", 3], [8, "guard"]]), t.a_town("marshal", FOE), 0.0)
 	var top := [0, 0]
 	_play(c, 28.0, func(x: Clash) -> bool:
 		var its: Array = x.sides[0].turrets.filter(func(g: Dictionary) -> bool: return g.has("owner") and g.life > 0.0)
@@ -207,7 +207,7 @@ static func _beacon(t: SceneTree) -> void:
 
 ## A Barricader's wall stands before the enemy, who goes for it.
 static func _walls(t: SceneTree) -> void:
-	var c: Clash = t.a_clash(t.a_town("marshal", [[8, "barricader"]]), t.a_town("mole", [[12, "wolf"], [13, "wolf"]]), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]]), t.a_town("mole", [[8, "wolf"], [9, "wolf"]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	t.expect(_play(c, 10.0, func(_c: Clash) -> bool: return not s.turrets.is_empty()), "a Barricader sets one up")
 	var wall: Dictionary = s.turrets[0]
@@ -231,7 +231,7 @@ static func _walls(t: SceneTree) -> void:
 
 static func _posts(t: SceneTree) -> void:
 	var g: Dictionary = D.TURRETS.repair
-	var c: Clash = t.a_clash(t.a_town("marshal", [[8, "ambulance"], [12, "guard"]]), t.a_town("marshal", FOE), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "ambulance"], [8, "guard"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
 	t.expect(_play(c, 14.0, func(_c: Clash) -> bool: return s.turrets.any(func(x: Dictionary) -> bool: return x.kind == "repair")), "an Ambulance sets up a repair post")
 	var post: Dictionary = s.turrets[0]
@@ -253,7 +253,7 @@ static func _kept(t: SceneTree) -> void:
 	var k: Dictionary = D.stats("herald").passive.upkeep
 	var got: Array = []
 	for n in 3:
-		var c: Clash = t.a_clash(t.a_town("marshal", [[8, "barricader"]] + [[0, "herald"], [1, "herald"]].slice(0, n)), t.a_town("marshal", [[12, "watchpod"], [13, "watchpod"]]), 0.0)
+		var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"]] + [[0, "herald"], [1, "herald"]].slice(0, n)), t.a_town("marshal", [[8, "watchpod"], [9, "watchpod"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		_play(c, 12.0, func(_c: Clash) -> bool: return not s.turrets.is_empty())
 		var wall: Dictionary = s.turrets[0]
@@ -269,7 +269,7 @@ static func _kept(t: SceneTree) -> void:
 ## Whoever sleeps does nothing, nobody aims at him while others are about, and the first hit wakes him.
 static func _sleep(t: SceneTree) -> void:
 	var a: Dictionary = D.stats("drowsebell").ability
-	var c: Clash = t.a_clash(t.a_town("architect", [[8, "drowsebell"], [12, "thornblade"]]), t.a_town("marshal", FOE), 0.0)
+	var c: Clash = t.a_clash(t.a_town("architect", [[4, "drowsebell"], [8, "thornblade"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
 	var o: RefCounted = c.sides[1]
 	var asleep := func() -> Array: return s.shades.values().filter(func(b: Dictionary) -> bool: return b.get("doze", 0.0) > 0.0)
@@ -288,14 +288,14 @@ static func _sleep(t: SceneTree) -> void:
 
 ## Holding out is no way to win by itself: armies who can only bite get through walls, and structures alone hold nothing.
 static func _ends(t: SceneTree) -> void:
-	var walls: Dictionary = t.a_town("grease_monk", [[12, "guard"], [13, "barricader"], [14, "barricader"], [8, "barricader", 2], [9, "ambulance"], [10, "herald"], [4, "drop_beacon"], [5, "medic"]])
-	var teeth := [[12, "wolf", 2], [13, "bear"], [14, "rhino"], [15, "bear"], [9, "wolf"], [10, "rhino"], [8, "bear", 2], [11, "wolf"]]
+	var walls: Dictionary = t.a_town("grease_monk", [[8, "guard"], [9, "barricader"], [10, "barricader"], [4, "barricader", 2], [5, "ambulance"], [6, "herald"], [0, "drop_beacon"], [1, "medic"]])
+	var teeth := [[8, "wolf", 2], [9, "bear"], [10, "rhino"], [11, "bear"], [5, "wolf"], [6, "rhino"], [4, "bear", 2], [7, "wolf"]]
 	var won: Array = Fights.results(range(4).map(func(i: int) -> Array: return [walls, t.a_town("mole", teeth.map(func(h: Array) -> Array: return [(h[0] + i) % 4 + h[0] / 4 * 4] + h.slice(1)))]))
 	t.expect(won.count(-1) >= 3, "who can only bite gets through a town of walls (%s)" % [won])
 	var one := Clash.new()
 	one.open(walls, t.a_town("mole", teeth), 0)
 	t.expect(one.finish() == -1 and one.left() > 0.0, "and before the clock (%.1f s left)" % one.left())
-	var c: Clash = t.a_clash(t.a_town("marshal", [[8, "barricader"], [4, "drop_beacon"]]), t.a_town("marshal", FOE), 0.0)
+	var c: Clash = t.a_clash(t.a_town("marshal", [[4, "barricader"], [0, "drop_beacon"]]), t.a_town("marshal", FOE), 0.0)
 	var s: RefCounted = c.sides[0]
 	_play(c, 20.0, func(_c: Clash) -> bool: return s.turrets.size() >= 2)
 	for u: Dictionary in s.units:
@@ -304,7 +304,7 @@ static func _ends(t: SceneTree) -> void:
 	c.step()
 	t.expect(stands > 0 and c.decided and c.result == -1, "a side with nothing but structures has lost")
 	# With healers only behind them, what was set up falls in, so that they hold nobody up.
-	c = t.a_clash(t.a_town("marshal", [[8, "ambulance"], [12, "guard"]]), t.a_town("marshal", FOE), 0.0)
+	c = t.a_clash(t.a_town("marshal", [[4, "ambulance"], [8, "guard"]]), t.a_town("marshal", FOE), 0.0)
 	s = c.sides[0]
 	_play(c, 20.0, func(_c: Clash) -> bool: return not s.turrets.is_empty())
 	var stood: int = s.turrets.size()
@@ -326,7 +326,7 @@ static func _ends(t: SceneTree) -> void:
 static func _last(t: SceneTree) -> void:
 	var p: Dictionary = D.stats("brood_hive").passive.lays
 	var egg: float = D.stats(p.kind).passive.egg.time
-	var one := func() -> Clash: return t.a_clash(t.a_town("mole", [[4, "brood_hive"], [12, "wolf"]]), t.a_town("marshal", FOE), 0.0)
+	var one := func() -> Clash: return t.a_clash(t.a_town("mole", [[0, "brood_hive"], [8, "wolf"]]), t.a_town("marshal", FOE), 0.0)
 	var fall := func(s: RefCounted, kinds: Array) -> void:
 		for u: Dictionary in s.units:
 			if u.kind in kinds and not u.has("expires"):

@@ -6,14 +6,14 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 
-const VERSION := 18 # of the rules: a saved town of another version is not fought
+const VERSION := 19 # of the rules: a saved town of another version is not fought
 const WINS := 10 # that end a run well
 const LIVES := 5
 const FIGHT := 60.0 # seconds, then whoever has more of his army left has won (sim/clash.gd)
 const CLEARING := 45.0 # seconds the clock stands still at most while a side with nobody armed left is cleared away
 const LAND := "arena"
 
-const COLS := 4 # of plots, the last one is the front of the formation
+const COLS := 3 # of plots, the last one is the front of the formation
 const ROWS := 4
 const SHOP := 5 # houses on offer
 const REROLL := 1
@@ -25,34 +25,33 @@ const TIER_ROUND := 4 # what a round brings towards the next one
 const TIER_SCOUT := 1 # and a scout that is bought
 const MERGE := 3 # copies of a unit, as it is bought, that make one of level 2, and how many more make one of the next
 const LEVELS := 3
-const LEVEL_UNITS := 2 # times the units a house of level 2 sends
-const LEVEL_MULT := 1.6 # times their health and damage
-const TOP_UNITS := 3 # the same at level 3
-const TOP_MULT := 2.2
-const MANY_UNITS := 4 # at level 3 for those who count by the head (`many`)
-const MANY_MULT := 1.65
+const LEVEL_MULT := 1.1 # times the health and damage of a unit of level 2
+const TOP_MULT := 1.2 # the same at level 3
+const GIFT := 1 # tiers above a unit that reaches a new level the free one is, but never above the shop's
 const EVEN := 5.0 # what health and shields are whole multiples of
+const FULL := 100 # percent of its health, and of its damage, a house can gain for good, unless its pack says otherwise (`most`)
+const RIPE := 50 # percent of health a plant has gained when a Grave Bloom can raise it
 const LIMIT := 120 # units a town sends at most; past it houses send fewer and stronger ones (muster)
 
 const HOUSE_HP := 700.0
 const PLOT := 4.0 # tiles a plot is wide and high
-const EDGE := 8.0 # tiles from our edge of the land to the first plots: near enough to the middle that whoever stands in front is met first
+const EDGE := 5.0 # tiles from our edge of the land to the first plots: room for those who dig, and near enough to the middle that whoever stands in front is met first
 const DEEP := 2.2 # tiles healers stay behind the first of the army for every column they were put behind it: less than their reach
 const MIDDLE := 13.5 # tiles down the land its middle is (tools/maps/arenas.py)
 const SCAN := 5.0 # tiles at which a unit sees whom to fight, or its reach if that is more
-const DUG := 6.0 # tiles from the enemy's edge where those who dig come up, behind his plots
+const DUG := 3.0 # tiles from the enemy's edge where those who dig come up, behind his plots
 
 const RISE := 1.4 # seconds the ground shakes before a sleeper comes up
 const PAST := 2.0 # tiles behind the last of the enemy where he does
 const STRAY := 7.0 # tiles from the middle of the enemy at most: a straggler does not count as the last
 const BESIDE := 3.0 # tiles between two who come up together
 
-static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind, many: four at level 3 in place of three, and not as strong}
-static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it}, scent: {rate, most}, guns: how many of an army stand at once}
+static var HOUSES := {} # base kind -> {house, tier: in the shared shop, 0 for whoever is not in it, scout: whether buying it brings the next tier nearer, units: how many it sends, might: their share of the health and damage of their kind}
+static var PACKS := {} # id -> {name, icon, houses: kind -> {tier: in this pack, might: another one here, scent: whether Blood Scent is for it, grows: percent of health and damage it gains each round, feeds: the same for each unit from the shop that is dropped on it, trains: {hp, dmg} what those beside it gain when it is placed, learns: how many times that counts for it, most: percent it can gain}, scent: {rate, most}, guns: how many of an army stand at once}
 static var COMMANDERS := {}
-static var GROW := {"step": 0.0, "most": 0.0} # what a round does for a plant that is kept (`grow` of its pack): more health and damage, at most so much. Whoever has one, stolen too, has this
-static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`)
-static var TURNS := {} # kind -> {into, at}: who sends out another kind once it has grown so many steps
+static var GROWERS := {} # kind -> true, who grows in the pack that has them (`grows`), and whom they turn into
+static var TURNS := {} # kind -> {into, at}: who sends out another kind once it has gained so many percent of health
+static var MOST := {} # kind -> percent it can gain for good, for who has another limit than FULL
 static var SHARED := {} # kind -> tier of the shared shop, in the order it is drawn from
 
 
@@ -69,12 +68,13 @@ static func _static_init() -> void:
 		PACKS[id].pool = {}
 		for k: String in PACKS[id].houses:
 			PACKS[id].pool[k] = int(PACKS[id].houses[k].tier)
-			if PACKS[id].houses[k].get("grows", false):
+			if PACKS[id].houses[k].has("grows"):
 				GROWERS[k] = true
+			if PACKS[id].houses[k].has("most"):
+				MOST[k] = int(PACKS[id].houses[k].most)
 			if PACKS[id].houses[k].has("turns"):
 				TURNS[k] = PACKS[id].houses[k].turns
-		if PACKS[id].has("grow"):
-			GROW = PACKS[id].grow
+				GROWERS[TURNS[k].into] = true
 	COMMANDERS = commanders("res://data/rounds/commanders.json")
 
 
@@ -85,7 +85,7 @@ static func commanders(path: String) -> Dictionary:
 		var c: Dictionary = out[id]
 		c.key = id
 		c.id = "rounds_" + id # not a match's commander, whose army would be dressed as his
-		for k: String in ["merge", "plots", "hoard", "repeats", "free_rolls", "income", "steals", "fee", "rewards"]:
+		for k: String in ["merge", "plots", "hoard", "repeats", "free_rolls", "income", "steals", "rewards"]:
 			if c.has(k):
 				c[k] = int(c[k])
 		_furnish(c)
@@ -162,22 +162,35 @@ static func entry(who: Dictionary, kind: String) -> Dictionary:
 	return PACKS[who.pack].houses.get(kind, {}) if who.has("pack") else {}
 
 
-## Whether a kind grows from round to round with this commander.
-static func grows(who: Dictionary, kind: String) -> bool:
-	return entry(who, kind).get("grows", false)
+## Percent of health and damage a kind gains from round to round with this commander.
+static func grows(who: Dictionary, kind: String) -> int:
+	return int(entry(who, kind).get("grows", 0))
 
 
-## How many steps a plant can grow.
-static func ripe() -> int:
-	return roundi(GROW.most / GROW.step) if GROW.step > 0.0 else 0
+## The most a house of this kind can gain for good, in percent.
+static func most_gain(kind: String) -> int:
+	return MOST.get(kind, FULL)
 
 
-## How much more health and damage one has who has grown so far.
-static func lush(grown: int) -> float:
-	return GROW.step * grown if grown > 0 else 0.0
+## So many percent as a share.
+static func lush(gain: int) -> float:
+	return gain / 100.0
 
 
-## Whom a house of `kind` sends that has grown so far.
+## The kind that is bought for units of `kind`: a Bigbloom is a Twinbud's.
+static func house_of(kind: String) -> String:
+	for k: String in TURNS:
+		if TURNS[k].into == kind:
+			return k
+	return kind
+
+
+## The plots next to plot `i`, in its column and in its row.
+static func beside(i: int) -> Array:
+	return [i - 1, i + 1, i - ROWS, i + ROWS].filter(func(j: int) -> bool: return j >= 0 and j < COLS * ROWS and (j / ROWS == i / ROWS or j % ROWS == i % ROWS))
+
+
+## Whom a house of `kind` sends that has gained so much health.
 static func makes(kind: String, grown: int) -> String:
 	return TURNS[kind].into if TURNS.has(kind) and grown >= int(TURNS[kind].at) else kind
 
@@ -211,35 +224,26 @@ static func most_parts(who: Dictionary, level: int) -> int:
 	return 1 if level >= LEVELS else merge(who) - int(level == 1)
 
 
-static func level_units(kind: String, level: int) -> int:
-	return 1 if level <= 1 else LEVEL_UNITS if level == 2 else MANY_UNITS if _many(kind) else TOP_UNITS
+## Times the units of one copy that a level sends: those of every copy that is in it, `of` of which make a level (`merge`).
+static func level_units(level: int, of := MERGE) -> int:
+	return of * (level - 1) if level > 1 else 1
 
 
-static func level_mult(kind: String, level: int) -> float:
-	return 1.0 if level <= 1 else LEVEL_MULT if level == 2 else MANY_MULT if _many(kind) else TOP_MULT
-
-
-## Whether a kind is worth more by its number than by its strength: a charge that is one blow, an ability each has once.
-static func _many(kind: String) -> bool:
-	return HOUSES.get(kind, {}).get("many", false)
+static func level_mult(level: int) -> float:
+	return 1.0 if level <= 1 else LEVEL_MULT if level == 2 else TOP_MULT
 
 
 ## Whom a house sends, as [level, how many]: those of its level first, then those of level 1 for each copy put on it since.
-static func sends(kind: String, level: int, parts := 1) -> Array:
+static func sends(kind: String, level: int, parts := 1, of := MERGE) -> Array:
 	var n: int = HOUSES[kind].units
 	if level == 1:
 		return [[1, n * parts]]
-	return [[level, n * level_units(kind, level)]] + ([[1, n * (parts - 1)]] if parts > 1 else [])
+	return [[level, n * level_units(level, of)]] + ([[1, n * (parts - 1)]] if parts > 1 else [])
 
 
 ## How many units that is.
-static func units(kind: String, level: int, parts := 1) -> int:
-	return HOUSES[kind].units * (level_units(kind, level) + parts - 1)
-
-
-## What a unit of this level cost, in units of level 1.
-static func dear(kind: String, level: int) -> float:
-	return float(MERGE * (level - 1)) / level_units(kind, level) if level > 1 else 1.0
+static func units(kind: String, level: int, parts := 1, of := MERGE) -> int:
+	return HOUSES[kind].units * (level_units(level, of) + parts - 1)
 
 
 ## How many each group of units (`sends`) really is, by how many it would be: all of them as long as they are no more than LIMIT together. Past it
@@ -262,7 +266,7 @@ static func muster(wants: Array) -> Array:
 
 ## What the health and damage of one of them are multiplied by. Whoever comes from no house is as strong as ever.
 static func power(kind: String, level: int) -> float:
-	return (HOUSES[kind].might if HOUSES.has(kind) else 1.0) * level_mult(kind, level)
+	return (HOUSES[kind].might if HOUSES.has(kind) else 1.0) * level_mult(level)
 
 
 ## Health or a shield, as even as players read it. Nobody who has any has none.

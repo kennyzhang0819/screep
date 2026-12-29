@@ -22,6 +22,9 @@ const INK := Color("12100e") # outlines
 const ACCENT := Color("4f46e5")
 const GOOD := Color("059669")
 const BAD := Color("dc2626")
+const UP := Color("6fdc7c") # a number that is better than it was, in the middle of a sentence, and
+const DOWN := Color("ff6f61") # one that is worse
+const MARKS := {"\uE011": UP, "\uE012": DOWN, "\uE013": Color.TRANSPARENT} # what stands before such a number, and after it, in a string for `prose`
 
 ## Effect colours of the kinds no pack file names, and of two abilities.
 const COL := {
@@ -566,11 +569,32 @@ static func _prose_size(size: int) -> int:
 
 
 static func prose_w(s: String, size := PROSE) -> float:
-	return prose_font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _prose_size(size)).x
+	return prose_font().get_string_size(bare(s), HORIZONTAL_ALIGNMENT_LEFT, -1, _prose_size(size)).x
+
+
+## A string in the colour of what is better, or of what is worse, for `prose`.
+static func marked(s: String, good: bool) -> String:
+	return MARKS.keys()[0 if good else 1] + s + MARKS.keys()[2]
+
+
+## The same without its marks.
+static func bare(s: String) -> String:
+	for mark: String in MARKS:
+		s = s.replace(mark, "")
+	return s
 
 
 ## A line of prose from its left end, centred vertically on `at`.
 static func prose(ci: CanvasItem, at: Vector2, s: String, col: Color, size := PROSE) -> void:
+	var from := s.find(MARKS.keys()[0]) if MARKS.keys()[0] in s else s.find(MARKS.keys()[1])
+	if from >= 0:
+		var to := s.find(MARKS.keys()[2], from)
+		to = s.length() if to < 0 else to
+		var x := at.x
+		for part: Array in [[s.left(from), col], [s.substr(from + 1, to - from - 1), MARKS[s[from]]], [s.substr(to + 1), col]]:
+			prose(ci, Vector2(x, at.y), part[0], part[1], size)
+			x += prose_w(part[0], size)
+		return
 	if seen_text != null:
 		seen_text.append([s, _place * Rect2(at - Vector2(0, size * 0.36), Vector2(prose_w(s, size), size * 0.72)), ci])
 	ci.draw_string(prose_font(), snap(at + Vector2(0, size * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, _prose_size(size), Color(col, col.a * veil))

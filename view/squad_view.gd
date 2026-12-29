@@ -303,9 +303,9 @@ func _bug_up(b: Dictionary) -> bool:
 	return _bug_air(b) or kits.raised(b.id)
 
 
-## How many times its size a unit is drawn, for what a kit has made of it or for the rounds a plant was kept.
+## How many times its size a unit is drawn, for what a kit has made of it or for what it has gained for good.
 func _size(u: Dictionary) -> float:
-	return u.get("size", 1.0) * pow(Grows.SIZE, maxi(0, u.get("grown", 0)))
+	return u.get("size", 1.0) * pow(1.0 + (u.get("grown", 0) + u.get("honed", 0)) / 200.0, Grows.SIZE)
 
 
 func _unit_dims(u: Dictionary) -> Vector2:
@@ -2366,7 +2366,7 @@ func _calling(u: Dictionary, s: Dictionary) -> float:
 ## Whether a unit only stands, walks or holds its aim, with nothing about it that changes its picture: most of an army at any time.
 func _plain(u: Dictionary) -> bool:
 	return u.wind <= 0.0 and u.shift <= 0.0 and u.veil <= 0.0 and u.ward_t <= 0.0 and u.dash <= 0.0 and not u.firing and not u.moded and not u.has("form") and not u.has("sham") and not u.has("ghost") \
-		and not u.has("look") and u.get("holding", -1) < 0 and u.get("size", 1.0) == 1.0 and u.get("grown", 0) <= 0 and anim.calm(u.id) and kits.charge(u.id) < 0.0 and _simple(u.kind) and not _fades(u)
+		and not u.has("look") and u.get("holding", -1) < 0 and u.get("size", 1.0) == 1.0 and anim.calm(u.id) and kits.charge(u.id) < 0.0 and _simple(u.kind) and not _fades(u)
 
 
 static var _simples := {} # kind -> whether it has rich art and calls nobody
@@ -2381,7 +2381,7 @@ func _simple(kind: String) -> bool:
 
 
 ## The same as _draw_unit makes of it, without asking for all that it is not.
-func _draw_plain(u: Dictionary) -> void:
+func _draw_plain(u: Dictionary, base: Transform2D) -> void:
 	var s: Dictionary = sim.ustats(u)
 	var c := px(_unit_drawn(u))
 	if kits.high(u) > 0.0:
@@ -2391,14 +2391,21 @@ func _draw_plain(u: Dictionary) -> void:
 	var k := anim.plain(art, u.id, u.face, u.walking, _reloaded(u, s), s.role in ["ranged", "lob"] and not u.walking and u.target >= 0 and u.cd > 0.0, u.air, _time, s.speed)
 	if u.walking: # _hop
 		c.y -= T * absf(sin((_time * 8.0 + u.id * 0.37) * PI / 2.0))
-	Rich.draw(self, art, k[0], k[1], c, Rich.left(u.face), Transform2D.IDENTITY, kits.tint(u))
+	if u.get("grown", 0) <= 0 and u.get("honed", 0) <= 0:
+		Rich.draw(self, art, k[0], k[1], c, Rich.left(u.face), Transform2D.IDENTITY, kits.tint(u))
+		return
+	var size := _size(u)
+	var bigger := base * Transform2D(Vector2(size, 0), Vector2(0, size), (c + Vector2(0, _unit_dims(u).y * 0.5)) * (1.0 - size))
+	draw_set_transform_matrix(bigger)
+	Rich.draw(self, art, k[0], k[1], c, Rich.left(u.face), bigger, kits.tint(u))
+	draw_set_transform_matrix(base)
 
 
 func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 	if not _on_screen(u):
 		return
 	if _plain(u):
-		_draw_plain(u)
+		_draw_plain(u, base)
 		return
 	var s: Dictionary = sim.ustats(u)
 	var c := px(_unit_drawn(u))
@@ -2898,8 +2905,13 @@ func says(kind: String) -> String:
 	return Words.desc(kind)
 
 
-## What stands before the numbers of a unit, as [name, value].
-func unit_facts(_u: Dictionary) -> Array:
+## How many like it there are, beside its name; 0 for nothing.
+func many(_u: Dictionary) -> int:
+	return 0
+
+
+## What besides allies gives a unit more of these stats, by name.
+func givers(_u: Dictionary, _keys: Array) -> Array:
 	return []
 
 

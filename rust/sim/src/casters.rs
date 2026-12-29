@@ -321,7 +321,7 @@ impl Side {
     pub fn stake(&self, d: &Data, i: usize) -> f64 {
         let x = &self.all[i];
         let house = d.house(&d.kinds[x.kind].name);
-        let part = house.map_or(self.r.BIT, |h| 1.0 / h.units as f64) * self.r.dear(house.is_some_and(|h| h.many), x.rank) * x.bulk;
+        let part = house.map_or(self.r.BIT, |h| 1.0 / h.units as f64) * self.r.level_mult(x.rank) * x.bulk;
         if x.expires.is_some() && x.sham.is_none() {
             part * 0.5
         } else {

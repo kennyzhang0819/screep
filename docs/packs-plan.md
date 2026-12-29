@@ -130,7 +130,7 @@ Two smaller themes: **Infantry** (light units on foot with officers, ends in the
 
 ### Plants
 
-**Grows:** *+10% health and damage for each round you keep it, max +50%.* Six cheap plants grow. Full grown they are worth a little over twice as much (as good as a unit one to two tiers higher), but they are a little weak when bought. Moving them is free. Merging keeps the growth of the older one. It hangs on rounds, not on wins.
+**Grows** (up to +100% since version 19: [rounds.md](rounds.md#what-a-house-gains-for-good))**:** *+10% health and damage for each round you keep it, max +50%.* Six cheap plants grow. Full grown they are worth a little over twice as much (as good as a unit one to two tiers higher), but they are a little weak when bought. Moving them is free. Merging keeps the growth of the older one. It hangs on rounds, not on wins.
 
 Two smaller themes: **Sky** (nine flyers, ends in the Canopy Ark) and **Hold and shell** (walls, frost and marks keep them away while the long guns work).
 

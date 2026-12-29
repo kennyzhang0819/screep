@@ -252,6 +252,29 @@ func check_shop() -> void:
 	await drag(plot(v, 6), v.hud.pad_rect().get_center())
 	expect(not v.run.houses.has(6), "%s: and where Sell is for a selected one" % size)
 
+	# Somebody who eats, fed by taps and by a drag.
+	var was: Dictionary = v.run.who
+	await deal(v)
+	v.run.who = R.who("marshal", "beasts")
+	v.run.houses[4] = house("snapper", 1, 1)
+	v.rebuild()
+	await settle()
+	purse = v.run.copper
+	var bite := int(R.entry(v.run.who, "snapper").feeds)
+	await tap(slot(v, 3))
+	expect(v.gainers() == [4], "%s: with a unit from the shop selected one sees who eats it" % size)
+	await tap(plot(v, 4))
+	expect(v.run.houses[4].kind == "snapper" and v.run.houses[4].parts == 1 and v.run.houses[4].grown == bite and v.run.copper == purse - R.PRICE and v.taken().is_empty(), "%s: a tap on him feeds him, once" % size)
+	finger(slot(v, 0), true)
+	slide(plot(v, 4))
+	await frames(1)
+	expect(v.target().tone == "eat" and v.would_be(4) == [1, 1], "%s: the arrow says so, and the label promises nothing" % size)
+	finger(where_is[0], false)
+	await frames(2)
+	expect(v.run.houses[4].grown == 2 * bite and v.run.copper == purse - 2 * R.PRICE, "%s: so does a drag" % size)
+	v.run.who = was
+	await deal(v)
+
 	# With some mercy, but not too much.
 	to = spare(v)
 	var r: Rect2 = v.plot_rect(to)
@@ -531,6 +554,33 @@ func fits(v: Node, what: String) -> void:
 		expect(Ui.whole(v.screen).grow(1.0).encloses(r) and v.screen.grow(8.0).encloses(r), "%s: %s is on the free part of the screen" % [what, h[1]])
 
 
+## The box of a unit that has gained all it can: big letters, everything in it, clear of the words and of each other.
+func check_box(v: Node, kind: String, name: String) -> void:
+	var h := house(kind, 2, 2)
+	h.merge({"grown": R.most_gain(kind), "honed": R.most_gain(kind)}, true)
+	v.run.houses = {4: h}
+	v.rebuild()
+	v.looked = {"plot": 4}
+	await settle()
+	Ui.seen_text = []
+	await frames(2)
+	var box: Rect2 = v.card.seat
+	var side: float = box.end.x - v.card.aside
+	var seen := {}
+	var last: int = Ui.seen_text.map(func(t: Array) -> String: return t[0]).rfind(v._name(v.looked_at()[1].kind)) # one frame of it
+	for t: Array in Ui.seen_text.slice(last):
+		if t[2] == v.ui and box.has_point(t[1].get_center()) and t[1].get_center().x < side:
+			seen[[t[0], t[1]]] = true
+	Ui.seen_text = null
+	var all: Array = seen.keys()
+	var said: Array = all.map(func(t: Array) -> String: return t[0])
+	expect(all.all(func(t: Array) -> bool: return t[1].size.y / Ui.point >= 8.4 and t[1].end.x <= side + 1.0 and box.encloses(t[1])), "%s: all in the box of %s is big enough and in it: %s" % [name, kind, all])
+	for i in all.size():
+		for k in i:
+			expect(not all[i][1].grow(-1.0).intersects(all[k][1].grow(-1.0)), "%s: %s and %s of %s lie over each other" % [name, all[i][0], all[k][0], kind])
+	expect(said.any(func(t: String) -> bool: return t.begins_with("(+")) and "Armor" in said and v.unit_tags(v.looked_at()[1])[0] in said, "%s: %s has its numbers, what it gained and its tags: %s" % [name, kind, said])
+
+
 func check_sizes() -> void:
 	var app: App = load("res://scenes/app.tscn").instantiate()
 	root.add_child(app)
@@ -557,15 +607,16 @@ func check_sizes() -> void:
 		expect(r.size.x / Ui.point >= 41.0, "%s: a plot is big enough (%.0f points)" % [name, r.size.x / Ui.point])
 		expect(not r.intersects(v.hud.mid_block()) and not r.intersects(v.hud.pad_rect()) and not r.intersects(v.hud.shop_rect()) and v.screen.encloses(r), "%s: and clear of the box, Freeze and the shop" % name)
 	expect(not v.hud.pad_rect().intersects(v.hud.mid_block()) and not v.hud.pad_rect().intersects(v.hud.shop_rect()), "%s: Freeze is clear of them too" % name)
-	for kind: String in v.run.who.pool:
-		v.run.houses[4] = house(kind, 2, 2)
-		v.rebuild()
-		v.looked = {"plot": 4}
-		await frames(2)
-		var wide := 0.0
-		for t: String in v.unit_tags(v.looked_at()[1]):
-			wide += Ui.text_w(t, Ui.TINY) + 16.0
-		expect(wide - 4.0 <= v.card.seat.size.x - v.card.TEXT_X - v.card.aside, "%s: the tags of %s are beside its words, not under them (%.0f)" % [name, kind, wide])
+	for pack: String in R.PACKS:
+		app.play_rounds("marshal", "freeplay", pack)
+		await frames(3)
+		v = app.screen
+		await deal(v)
+		for kind: String in v.run.who.pool:
+			await check_box(v, kind, name)
+	app.play_rounds("marshal", "freeplay")
+	await frames(3)
+	v = app.screen
 	await deal(v)
 	v._look_at_slot(0)
 	await fits(v, name + " with a unit selected")

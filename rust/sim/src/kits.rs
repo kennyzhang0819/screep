@@ -94,7 +94,7 @@ impl Side {
                     if places[m].distance_squared_to(pos) > span || v.pos.distance_to(pos) > a.radius {
                         continue;
                     }
-                    if a.whom.as_ref().is_some_and(|w| v.id == id || !if grows { v.grown >= 0 } else { d.kinds[v.kind].is_one(w) }) {
+                    if a.whom.as_ref().is_some_and(|w| v.id == id || !if grows { d.grow.kin.contains(&v.kind) } else { d.kinds[v.kind].is_one(w) }) {
                         continue;
                     }
                     v.aura_dmg = maxf(v.aura_dmg, a.dmg);
@@ -357,7 +357,7 @@ impl Side {
         };
         let u = self.all[i].clone();
         let of = d.house(name).unwrap();
-        let tough = u.max_hp / even((d.kinds[u.kind].hp * (u.power * (1.0 + 0.0)) + u.tough) * (1.0 + d.grow.lush(u.grown)), self.r.EVEN);
+        let tough = u.max_hp / even((d.kinds[u.kind].hp * (u.power * (1.0 + 0.0)) + u.tough) * (1.0 + crate::data::lush(u.grown.hp)), self.r.EVEN);
         let bulk = u.bulk * pack.might.get(name).copied().unwrap_or(of.might) / of.might;
         if u.expires.is_none() {
             self.whole -= u.max_hp;
@@ -1407,7 +1407,7 @@ impl Side {
         if !c.land.open(at.floor()) {
             return;
         }
-        let like = self.unit(s.by).map_or((1.0, -1), |i| (self.all[i].bulk, self.all[i].grown));
+        let like = self.unit(s.by).map_or((1.0, Default::default()), |i| (self.all[i].bulk, self.all[i].grown));
         let i = self.add_like(d, c.land, like, y.kind, at, 1);
         let u = &mut self.all[i];
         (u.pos, u.last, u.was) = (at, at, at);

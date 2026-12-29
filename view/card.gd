@@ -18,9 +18,12 @@ const TRAIT_ICONS := {"rise": "icon_rise", "lays": "icon_lays", "calls": "icon_c
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
 	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
-	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Grown": "grown", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
+	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing", "Winding Up": "winding", "Surging": "surging", "Laying": "laying", "Calling": "calling", "Warm": "warm", "Asleep": "asleep",
 	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
+const GAP := 16.0 # between two columns of numbers
+const SHORT := {"rate": "Rate", "speed": "Speed"} # beside the squares
+const TOLD := ["Damage", "Rate", "Health", "Armor"] # what the numbers in brackets say, and who gives it is by them: no status of its own
 const PLAIN := ["armor", "regen", "mobile"] # passives that are a number of the first two squares, or none
 const CRYSTAL_SAYS := "Lose it and the run ends. Attacks the closest enemy."
 const WALL_SAYS := "Blocks enemies."
@@ -40,7 +43,7 @@ func unit(u: Dictionary, edge := Ui.INK) -> void:
 		_draw_short(u, squares_of(u), said, edge)
 	Words.power = 1.0
 	if aside <= 0.0:
-		_draw(u, v._name(u.kind), v.damage_text(u), v.unit_facts(u) + unit_stats(u), v.unit_tags(u), on_unit(u), said, edge)
+		_draw(u, v._name(u.kind), v.damage_text(u), unit_stats(u), v.unit_tags(u), on_unit(u), said, edge)
 
 
 ## One of theirs.
@@ -257,12 +260,17 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 	v.hud.face(ui, u.kind, pic.grow(-Ui.P))
 	var left := left_of(u, edge)
 	var said := left.map(func(l: Array) -> String: return "%d/%d" % [l[0], l[1]])
+	if Ui.low: # what it has at most is among the numbers
+		said = range(left.size()).map(func(i: int) -> String: return said[i] if Ui.text_w(said[i]) <= TEXT_X - 14.0 else str(left[i][0]))
 	var big: float = Ui.TINY if said.any(func(t: String) -> bool: return Ui.text_w(t) > TEXT_X - 14.0) else Ui.BODY
 	for i in left.size():
 		Ui.text(ui, Vector2(pic.get_center().x, pic.end.y + 13 + i * 17), said[i], big, left[i][2])
 	var at := seat.position + Vector2(TEXT_X, 0)
 	var room := seat.size.x - TEXT_X - 14 - aside
 	Ui.text(ui, at + Vector2(0, 20), v._name(u.kind), Ui.BODY, v.name_color(u.kind), HORIZONTAL_ALIGNMENT_LEFT)
+	var many: int = v.many(u)
+	if many > 0:
+		Ui.text(ui, at + Vector2(Ui.text_w(v._name(u.kind)) + 12.0, 20), "×%d" % many, Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	var asked: Array = []
 	for i in squares.size():
 		var r := Rect2(at + Vector2(i * (SQUARE + 6.0), 36), Vector2(SQUARE, SQUARE))
@@ -271,23 +279,25 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 		if v._hot(r):
 			asked = [r, squares[i].name, squares[i].tip]
 	var x := squares.size() * (SQUARE + 6.0) + 6.0
-	for st: Array in v.unit_facts(u) + unit_stats(u).slice(0, 1):
-		if x + Ui.text_w(st[0], Ui.TINY) + 6 + Ui.text_w(st[1], Ui.TINY) > room:
-			break # its square tells it too
-		Ui.text(ui, at + Vector2(x, 57), st[0], Ui.TINY, Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-		x += Ui.text_w(st[0], Ui.TINY) + 6
-		Ui.text(ui, at + Vector2(x, 57), st[1], Ui.TINY, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-		x += Ui.text_w(st[1], Ui.TINY) + 14
-	x = 0.0
+	# On a phone the numbers have the room under the squares, as they are bigger: the tags are beside the squares then, and the statuses beside the name.
+	var tag := Ui.BODY if Ui.low else Ui.TINY
+	var tags := Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)) if Ui.low else Rect2(at + Vector2(0, 87), Vector2(INF, 18))
+	_draw_numbers(Rect2(at + Vector2(0, 84), Vector2(room, 57)) if Ui.low else Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)), numbers(u))
+	var to := tags.position
 	for t: String in v.unit_tags(u):
-		var r := Rect2(at + Vector2(x, 87), Vector2(Ui.text_w(t, Ui.TINY) + 12, 18))
+		var r := Rect2(to, Vector2(Ui.text_w(t, tag) + 12, 20 if Ui.low else 18))
+		if r.end.x > tags.end.x and to.x > tags.position.x:
+			to = Vector2(tags.position.x, to.y + 22)
+			r.position = to
+		if r.end.x > tags.end.x or r.end.y > tags.end.y:
+			continue
 		Ui.slot(ui, r)
-		Ui.text(ui, r.get_center(), t, Ui.TINY, Ui.MUTED)
-		x += r.size.x + 4
+		Ui.text(ui, r.get_center(), t, tag, Ui.MUTED)
+		to.x += r.size.x + 4
 	chips.clear()
-	x = 0.0
+	x = Ui.text_w(v._name(u.kind)) + 12.0 + (Ui.text_w("×%d" % many) + 12.0 if many > 0 else 0.0) if Ui.low else 0.0
 	for c: Dictionary in statuses(u):
-		var r := Rect2(at + Vector2(x, 109), Vector2(28, 28))
+		var r := Rect2(at + Vector2(x, 5 if Ui.low else 109), Vector2(28, 28))
 		if x + r.size.x > room:
 			break
 		var col: Color = [Ui.BAD, Ui.FAINT, Ui.GOOD][int(c.good) + 1]
@@ -309,7 +319,7 @@ func statuses(u: Dictionary) -> Array:
 		var b: Dictionary = v.m.rival.shades.get(u.id, {})
 		if not b.is_empty():
 			out = on_bug(b, v.m.rival)
-	out.append_array(on_unit(u).filter(func(c: Dictionary) -> bool: return c.name != "Energy"))
+	out.append_array(on_unit(u).filter(func(c: Dictionary) -> bool: return c.name != "Energy" and not c.name in TOLD))
 	var bad := out.filter(func(c: Dictionary) -> bool: return c.good < 0)
 	return bad + out.filter(func(c: Dictionary) -> bool: return c.good >= 0)
 
@@ -370,18 +380,19 @@ func squares_of(u: Dictionary) -> Array:
 	var sim: Squad = v.sim
 	var s: Dictionary = sim.ustats(u)
 	var p: Dictionary = s.get("passive", {})
-	var known := {}
-	for st: Array in unit_stats(u):
-		known[st[0]] = st[1]
+	var now := numbers(u)
 	var full := D.stats(u.kind)
 	var out: Array = []
 	if D.armed(s) or s.role == "heal" or p.has("drones"):
-		var hit: Array = [v.damage_text(u)]
-		if known.has("Rate"):
-			hit.append("Attack speed: " + known.Rate)
-		hit.append("Range: " + known.Range)
+		var hit: Array = ["%s: %s" % [now.dmg.name, said_of(now.dmg)]]
+		for weight: String in s.get("bonus", {}):
+			var more: float = D.edge(s, weight) - 1.0
+			hit.append("vs %s: +%s" % [Words.WEIGHTS[weight], said_of({"base": now.dmg.base * more, "now": now.dmg.now * more})])
+		for key: String in ["rate", "range"]:
+			if now.has(key):
+				hit.append("%s: %s" % [now[key].name, said_of(now[key])])
 		if s.role != "heal":
-			hit.append("Hits: " + known.Hits)
+			hit.append("Hits: " + D.hits(s))
 		if full.get("fire", false):
 			hit.append("Ignites oil")
 		var wide: float = maxf(s.get("splash", 0.0), s.get("cleave", 0.0))
@@ -389,14 +400,15 @@ func squares_of(u: Dictionary) -> Array:
 			hit.append("Splash: %s tiles" % Words.num(wide))
 		if s.has("bounce"):
 			hit.append("Bounces to %s more enemies at %s damage each" % [Words.num(s.bounce), _pct(D.BOUNCE.keep)])
+		_add_givers(hit, u, ["dmg", "rate"])
 		out.append({"icon": "icon_mend" if s.role == "heal" else "icon_attack", "name": "Healing" if s.role == "heal" else "Attack", "tip": "\n".join(hit)})
-	var holds: Array = ["Health: %d" % ceili(u.max_hp - 0.01)]
-	if u.max_bark > 0.0:
-		holds.append("Shield: %d" % ceili(u.max_bark - 0.01))
-	holds.append("Armor: " + known.get("Armor", "0"))
+	var holds: Array = []
+	for key: String in ["hp", "bark", "armor", "speed"]:
+		if now.has(key):
+			holds.append("%s: %s" % [now[key].name, said_of(now[key])])
 	if p.get("regen", 0.0) > 0.0:
 		holds.append("Regenerates: %s health/s" % Words.num(p.regen))
-	holds.append("Move speed: " + known.Speed)
+	_add_givers(holds, u, ["hp", "armor", "speed"])
 	out.append({"icon": "icon_shield", "name": "Defense", "tip": "\n".join(holds)})
 	out.append_array(v.more_squares(u))
 	var words := Words.brief(u.kind)
@@ -415,6 +427,112 @@ func squares_of(u: Dictionary) -> Array:
 			icon = TRAIT_ICONS[marks[0]] if not marks.is_empty() else "icon_nova"
 		out.append({"icon": icon, "name": "Ability", "tip": words + ("\nCosts %d energy, regenerates %s/s" % [roundi(_cost(u)), Words.num(_gain(u))] if _cost(u) > 0.0 else "")})
 	return out
+
+
+## The numbers of a unit, each {name, base: as it was bought, at its level, now: with all that has been added or taken, tail}.
+func numbers(u: Dictionary) -> Dictionary:
+	var sim: Squad = v.sim
+	var s: Dictionary = sim.ustats(u)
+	var p: Dictionary = s.get("passive", {})
+	var power := sim.rank_power(u)
+	var out := {}
+	var add := func(key: String, name: String, base: float, now: float, tail := "") -> void: out[key] = {"name": name, "base": base, "now": now, "tail": tail}
+	var drones: Dictionary = p.get("drones", {})
+	if not drones.is_empty():
+		add.call("dmg", "Damage", drones.dmg * power * D.ALLY_POWER, drones.dmg * power * (1.0 + sim.buffs.dmg + u.aura_dmg) * D.ALLY_POWER, " ×%d drones" % int(drones.n))
+		add.call("rate", "Attack speed", drones.rate, drones.rate * (1.0 + sim.buffs.rate + u.aura_rate), "/s")
+		add.call("range", "Range", drones.reach, drones.reach)
+	elif D.armed(s) or s.role == "heal":
+		var steady: bool = s.role in ["cone", "beam"] # who burns steadily burns hotter instead of faster
+		var shots := maxi(int(s.get("multi", 1)), maxi(int(p.get("salvo", 1)), 2 if s.get("double", false) else 1))
+		add.call("dmg", "Heals" if s.role == "heal" else "Damage", s.dmg * power * D.ALLY_POWER, sim.unit_stat(u, "dmg") * ((1.0 + u.aura_rate) * (1.0 + u.heat) if steady else 1.0),
+			"/s" if steady or s.role == "heal" else " ×%d" % shots if shots > 1 else "")
+		if not steady and s.role != "heal":
+			add.call("rate", "Attack speed", s.rate, sim.unit_stat(u, "rate"), "/s")
+		add.call("range", "Range", s.range, sim.reach(u, s))
+	add.call("hp", "Health", sim.evened(s.hp * power), u.max_hp)
+	if u.max_bark > 0.0:
+		add.call("bark", "Shield", sim.evened(s.get("bark", 0.0) * power), u.max_bark)
+	add.call("armor", "Armor", p.get("armor", 0.0), p.get("armor", 0.0) + u.aura_armor + sim.boon(u, "armor") - sim.frail(u))
+	var speed: float = 0.0 if sim.rooted_by_mode(u) else s.speed
+	add.call("speed", "Move speed", speed, speed * sim.haste(u))
+	return out
+
+
+## What it was and what has come to it or gone, as [what is said, the bracket, whether it is better], the last two empty and 0 if it is the same.
+static func parts_of(n: Dictionary) -> Array:
+	var near_to := func(x: float) -> float: return roundf(x) if absf(n.base) >= 10.0 else snappedf(x, 0.1)
+	var base: float = near_to.call(n.base)
+	var more: float = near_to.call(n.now) - base if not is_equal_approx(n.now, n.base) else 0.0 # or a half would be rounded two ways
+	return [Words.num(base), "" if absf(more) < 0.05 else "(%s%s)" % ["+" if more > 0.0 else "-", Words.num(absf(more))], int(signf(more)) if absf(more) >= 0.05 else 0]
+
+
+## The same in a sentence.
+static func said_of(n: Dictionary) -> String:
+	var got := parts_of(n)
+	return got[0] + (" " + Ui.marked(got[1], got[2] > 0) if got[2] != 0 else "") + n.get("tail", "")
+
+
+## What it fights with, and what it holds out with. Where there is too little room, only whatever has changed and comes first; on a phone
+## health goes, which is under the picture.
+func _draw_numbers(r: Rect2, all: Dictionary) -> void:
+	var here := func(keys: Array) -> Array: return keys.filter(func(k: String) -> bool: return all.has(k))
+	var columns: Array = [here.call(["dmg", "rate", "range"]), here.call(["hp", "armor", "speed"])].filter(func(keys: Array) -> bool: return not keys.is_empty())
+	var big_as := Ui.BODY if Ui.low else Ui.TINY
+	var wide := columns.map(func(keys: Array) -> float: return _wide_of(keys, all, big_as))
+	var fits := func() -> bool: return wide.reduce(func(sum: float, w: float) -> float: return sum + w + GAP, -GAP) <= r.size.x
+	if Ui.low and not fits.call():
+		columns[-1].erase("hp")
+		wide[-1] = _wide_of(columns[-1], all, big_as)
+	if not fits.call():
+		var order: Array = here.call(["dmg", "armor", "speed", "rate", "hp", "range"])
+		var other := order.filter(func(k: String) -> bool: return parts_of(all[k])[2] != 0)
+		columns = [(other + order.filter(func(k: String) -> bool: return not k in other)).slice(0, 3)]
+		wide = [_wide_of(columns[0], all, big_as)]
+		if wide[0] > r.size.x:
+			return # the squares tell it too
+	var x := r.position.x
+	for i in columns.size():
+		var first := _label_w(columns[i], all, big_as)
+		for k in columns[i].size():
+			var n: Dictionary = all[columns[i][k]]
+			var got := parts_of(n)
+			var at := Vector2(x, r.position.y + (10.0 + k * 19.0 if Ui.low else 5.0 + k * 16.0))
+			var tail: String = n.tail.trim_suffix(" drones")
+			Ui.text(v.ui, at, SHORT.get(columns[i][k], n.name), big_as, Ui.MUTED if Ui.low else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+			Ui.text(v.ui, at + Vector2(first, 0), got[0] + tail, big_as, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+			if got[2] != 0:
+				Ui.text(v.ui, at + Vector2(first + Ui.text_w(got[0] + tail, big_as) + 6.0, 0), got[1], big_as, Ui.UP if got[2] > 0 else Ui.DOWN, HORIZONTAL_ALIGNMENT_LEFT)
+		x += wide[i] + GAP
+
+
+func _label_w(keys: Array, all: Dictionary, big_as: float) -> float:
+	return keys.reduce(func(most: float, k: String) -> float: return maxf(most, Ui.text_w(SHORT.get(k, all[k].name), big_as) + 6.0), 0.0)
+
+
+func _wide_of(keys: Array, all: Dictionary, big_as: float) -> float:
+	return _label_w(keys, all, big_as) + keys.reduce(func(most: float, k: String) -> float:
+		var got := parts_of(all[k])
+		return maxf(most, Ui.text_w(got[0] + all[k].tail.trim_suffix(" drones"), big_as) + (6.0 + Ui.text_w(got[1], big_as) if got[2] != 0 else 0.0)), 0.0)
+
+
+## Who gives what stands in brackets, unless it is a status that says so itself.
+func _add_givers(lines: Array, u: Dictionary, keys: Array) -> void:
+	var now := numbers(u)
+	keys = keys.filter(func(k: String) -> bool: return now.has(k) and parts_of(now[k])[2] != 0)
+	var out: Array = []
+	for key: String in keys:
+		var has: float = u.get("aura_" + key, 0.0) if key != "rate" else u.aura_rate - v.scented(u)
+		if has > 0.0:
+			for w: Dictionary in v.sim.units:
+				var p: Dictionary = v.sim.ustats(w).get("passive", {})
+				if is_equal_approx(maxf(p.get("aura", {}).get(key, 0.0), p.get("den", {}).get(key, 0.0)), has) and not v._name(w.kind) in out:
+					out.append(v._name(w.kind))
+	for who: String in v.givers(u, keys):
+		if not who in out:
+			out.append(who)
+	if not out.is_empty():
+		lines.append("From: " + ", ".join(out))
 
 
 ## [label, value] pairs as they stand now, buffs, ground and mode counted.

@@ -7,7 +7,7 @@ const Ui := preload("res://view/ui.gd")
 const Motion := preload("res://view/motion.gd")
 
 ## What it points at says its colour.
-const TONES := {"": Color("d8cfc2"), "free": Color("62d17c"), "swap": Color("8fb7f2"), "merge": Color("f2b533"), "level": Color("ffe773"), "freeze": Color("7fe0f0"), "sell": Color("ee8a4e"), "bad": Color("a8504a")}
+const TONES := {"": Color("d8cfc2"), "free": Color("62d17c"), "swap": Color("8fb7f2"), "merge": Color("f2b533"), "level": Color("ffe773"), "eat": Color("f08ac0"), "freeze": Color("7fe0f0"), "sell": Color("ee8a4e"), "bad": Color("a8504a")}
 const TIP := [52.0, 0.66] # how its tip follows
 const BEND := [17.0, 0.4] # and its middle, which comes late and swings
 const BOW := 0.2 # how far it bends upwards, for its length

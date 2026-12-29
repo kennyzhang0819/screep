@@ -22,7 +22,8 @@ var rising: Array = [] # those on their way up, {unit, pos, t, time}
 var woken := 0 # sleepers that have come up, or are about to
 var scent := 0 # steps of Blood Scent, a tenth of the army each (`scent` of the commander's pack)
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
-var _grown := -1 # and how many steps he has grown, -1 for whoever does not grow
+var _grown := 0 # what he has gained of health for good, in percent, and
+var _honed := 0 # of damage
 
 
 func _who(commander: String) -> Dictionary:
@@ -79,7 +80,7 @@ func _twice(kind: String) -> bool:
 ## Whom house `h` would send if there were no limit: [level, how many].
 func _wants(h: Dictionary) -> Array:
 	var times := 2 if _twice(h.makes) else 1
-	return R.sends(h.makes, int(h.level), int(h.get("parts", 1))).map(func(g: Array) -> Array: return [g[0], g[1] * times])
+	return R.sends(h.makes, int(h.level), int(h.get("parts", 1)), R.merge(who)).map(func(g: Array) -> Array: return [g[0], g[1] * times])
 
 
 ## The `n` units of a level house `i` sends, side by side, with `before` of its others in the middle and `all` of them on the plot.
@@ -89,7 +90,8 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 	var now := (n + 1) / 2 if _twice(h.makes) else n
 	var share: Dictionary = R.entry(who, h.makes)
 	_bulk = float(want) / n * (share.might / R.HOUSES[h.makes].might if share.has("might") else 1.0)
-	_grown = int(h.get("grown", 0)) if R.grows(who, h.kind) or h.has("grown") else -1
+	_grown = int(h.get("grown", 0))
+	_honed = int(h.get("honed", 0))
 	var at: Vector2 = spot(R.plot_at(i))
 	var digs: bool = who.has("digs") and i / R.ROWS == 0 and not rival.town.houses.is_empty()
 	if digs:
@@ -104,8 +106,7 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 		var to := room_point(0, at + Vector2(off.x * ahead.x, off.y)) # a mirror of the other side's
 		if k >= before + now:
 			husks.append({"kind": h.makes, "pos": to, "face": ahead.x, "rank": level, "bulk": _bulk, "t": float(who.brood.after), "time": float(who.brood.after), "wave": true})
-			if _grown >= 0:
-				husks[-1]["grown"] = _grown
+			_note_gains(husks[-1])
 			sent += 1
 			continue
 		var u := _add_unit(h.makes, to, level)
@@ -121,7 +122,16 @@ func _send(plots: Dictionary, i: int, level: int, want: int, n: int, before: int
 			if more > 0.0:
 				Works._boost(x, {"dmg": more})
 	_bulk = 1.0
-	_grown = -1
+	_grown = 0
+	_honed = 0
+
+
+## Writes down on a body what it has gained for good.
+func _note_gains(x: Dictionary) -> void:
+	if _grown > 0:
+		x["grown"] = _grown
+	if _honed > 0:
+		x["honed"] = _honed
 
 
 ## One of the second wave is there: from now on he is of the army as anybody.
@@ -130,6 +140,14 @@ func join(u: Dictionary) -> void:
 	u.gone = true
 	began += 1
 	whole += u.hp
+
+
+## How many full lines the house on a plot of ours is in.
+func lines_at(plot: int) -> int:
+	var plots := {}
+	for h: Dictionary in town.houses:
+		plots[int(h.plot)] = h
+	return R.lines(plots, plot)
 
 
 ## Puts those it comes with (`crew`) into a bus. They are as strong for their kind as the bus is for its own.
@@ -189,10 +207,9 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	var u := super(kind, at, rank, room)
 	if _bulk != 1.0:
 		u.bulk = _bulk
-	if _grown >= 0:
-		u.grown = _grown
-		if _grown > 0:
-			Works._boost(u, {"dmg": R.lush(_grown)}) # beside whatever else he is given, not times it
+	_note_gains(u)
+	if _honed > 0:
+		Works._boost(u, {"dmg": R.lush(_honed)}) # beside whatever else he is given, not times it
 	return u
 
 
@@ -202,26 +219,28 @@ func rank_power(u: Dictionary) -> float:
 
 func _add_like(u: Dictionary, kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 	_bulk = u.get("bulk", 1.0)
-	_grown = u.get("grown", -1)
+	_grown = u.get("grown", 0)
+	_honed = u.get("honed", 0)
 	var y := _add_unit(kind, at, rank, room)
 	_bulk = 1.0
-	_grown = -1
+	_grown = 0
+	_honed = 0
 	return y
 
 
-## How much more health and damage a plant has for the rounds it was kept.
+## How much more health one has for what its house has gained for good.
 func lush(u: Dictionary) -> float:
 	return R.lush(u.get("grown", _grown))
 
 
 ## A finisher of a pack may lift only those who grow.
 func lifts(u: Dictionary, whom: String, v: Dictionary) -> bool:
-	return v.has("grown") if R.entry(who, u.kind).get("lifts", "") == "grows" else super(u, whom, v)
+	return R.GROWERS.has(v.kind) if R.entry(who, u.kind).get("lifts", "") == "grows" else super(u, whom, v)
 
 
-## In the rounds only those who are full grown may be worth getting up again.
+## In the rounds only those who have grown so far may be worth getting up again.
 func may_raise(u: Dictionary, p: Dictionary) -> bool:
-	return not u.has("eaten") and (not p.get("ripe", false) or u.get("grown", 0) >= R.ripe())
+	return not u.has("eaten") and (not p.get("ripe", false) or u.get("grown", 0) >= R.RIPE)
 
 
 ## What comes out of an egg: as many beasts as a house of them sends, any that this commander can have by now but another egg, a sleeper,
@@ -240,10 +259,12 @@ func hatch_out(u: Dictionary) -> void:
 		whole -= u.max_hp
 	for i in n:
 		_bulk = u.get("bulk", 1.0) * R.entry(who, kind).get("might", R.HOUSES[kind].might) / R.HOUSES[kind].might
-		_grown = u.get("grown", -1)
+		_grown = u.get("grown", 0)
+		_honed = u.get("honed", 0)
 		var y := _add_unit(kind, u.pos, u.rank, u.room)
 		_bulk = 1.0
-		_grown = -1
+		_grown = 0
+		_honed = 0
 		y.max_hp = R.even(y.max_hp * more)
 		y.hp = y.max_hp
 		y.gone = true
@@ -656,9 +677,9 @@ static func _shoots(t: Dictionary, low: bool) -> bool:
 	return (s.has("dmg") or s.has("dps")) and (low or s.get("hits", "") != "ground")
 
 
-## By what a house cost and how many it sends. Whoever comes from none is worth BIT of one.
+## By what a house cost, how many it sends and its level. Whoever comes from none is worth BIT of one.
 func stake(x: Dictionary) -> float:
-	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * R.dear(x.kind, x.rank) * x.get("bulk", 1.0)
+	var part: float = (1.0 / R.HOUSES[x.kind].units if R.HOUSES.has(x.kind) else BIT) * R.level_mult(x.rank) * x.get("bulk", 1.0)
 	return part * 0.5 if x.has("expires") and not x.has("sham") else part
 
 

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Films the screens as a player goes through them, for judging motion: a PNG for every frame of 1/60 s.
 ## godot --path . --fixed-fps 60 -s tools/motion_shot.gd -- OUT_DIR SCENE [every=2: keep each second frame] [win=WxH] [phone=WxH: a phone of so many points, with win= its pixels, and a finger] [notch=L,T,R,B] [SETTING=VALUE]
-## Scenes: title, pages, shop, arrow, taps, menu, fight; stills has one picture of every page. Then: ffmpeg -framerate 30 -i OUT_DIR/%04d.png out.mp4
+## Scenes: title, pages, shop, merge, arrow, taps, menu, fight; stills has one picture of every page. Then: ffmpeg -framerate 30 -i OUT_DIR/%04d.png out.mp4
 
 const App := preload("res://view/app.gd")
 const Settings := preload("res://view/settings.gd")
@@ -250,6 +250,7 @@ func _in_a_run() -> void:
 		v.run.settle(1 if i % 3 != 1 else -1, {})
 	v.restart()
 	v.run.copper = 14
+	v.run.events.clear()
 	await wait(0.9)
 	filming = true
 
@@ -374,6 +375,22 @@ func _shop() -> void:
 	await wait(0.6)
 	await tap("r_reroll", 0.15)
 	await wait(0.7)
+
+
+## A third copy makes a level, which brings a free unit.
+func _merge() -> void:
+	await _in_a_run()
+	var v: Node = app.screen
+	var plot: int = v.run.houses.keys()[0]
+	v.run.houses[plot].merge({"kind": "guard", "makes": "guard", "level": 1, "parts": 2}, true)
+	v.run.shop[2] = {"kind": "guard", "price": 3}
+	v.rebuild()
+	await go(v.hud.slot_rect(2, v.run.shop.size() + v.run.gifts.size()).get_center(), 0.14)
+	press(true)
+	await go(v.hud_at_tile(v.m.spot(v.R.plot_at(plot))), 0.45)
+	await wait(0.4)
+	press(false)
+	await wait(1.4)
 
 
 func _menu() -> void:

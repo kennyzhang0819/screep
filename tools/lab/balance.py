@@ -9,7 +9,7 @@ All is played by rust/, so its port has to be up to date (tools/rust/check.py). 
 import collections, glob, json, math, os, random, re, shutil, time
 
 import fast, rules
-from rules import LabError
+from rules import CONSTANTS, LabError
 
 try:
     import numpy as np
@@ -18,7 +18,8 @@ except ImportError:
 
 ROUNDS = list(range(1, 15))  # a run lasts so many at most
 STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 14)}
-HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6)}
+HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6), "swap": (0.0, 0.5, 1.0), "high": (0.0, 0.5, 1.0)}
+PLOT = {1: 1.0, 2: 1.4, 3: 2.1, 4: 3.2, 5: 6.0}  # what one copy does on a plot of its own late in a run, by tier: single plots of good towns changed for one another (29 December 2026)
 NOISE = 0.5  # what a lead is off by when all is known
 BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
 NOBODY = "nobody"  # a commander without a rule, to see what the others' are worth
@@ -59,6 +60,8 @@ class Bench:
         self.sorts, self.likes = sorts(folder, self.houses), read("likes.json")
         text = open(os.path.join(folder, "sim", "rounds_defs.gd"), encoding="utf-8").read()
         self.opens = dict(enumerate([1] + json.loads(re.search(r"^const TIER_OPENS := (\[[^\]]*\])", text, re.M)[1]), 1))  # the round a tier is open from
+        self.rules = {n: v for f, n, v in json.loads(fast._says(folder, "numbers")) if f == CONSTANTS}
+        self.rows, self.cells = int(self.rules["ROWS"]), int(self.rules["ROWS"] * self.rules["COLS"])
         self.fights = self.seconds = 0
 
     def pack(self, who):
@@ -180,7 +183,7 @@ def content(b, f, who, town, r):
         out += [(f.name(("sort", c, x), 0.2), s) for x in b.sorts[k]]
         if int(h["level"]) > 1:
             out += [(f.name(("level", int(h["level"])), 0.2), s), (f.name(("level", int(h["level"]), c), 0.12), s)]
-        if digs and int(h["plot"]) < 4:
+        if digs and int(h["plot"]) < b.rows:
             out += [(f.name(("back", c), 0.3), s), (f.name(("back", c, k), 0.25), s)] + [(f.name(("back", c, x), 0.2), s) for x in b.sorts[k]]
     return out + [(f.name("copper", 0.5, 1.0), math.log(r)), (f.name("copper later", 0.3), math.log(r) * t)]
 
@@ -216,6 +219,8 @@ def drawn(b, who, units, habits, rng, nrng, heat):
     seen = habits.draw(nrng, heat) if habits else None
     for h, some in HABITS.items():
         plan[h] = rng.choice(some) if not habits else max(some, key=lambda v: sum(habits.get((h, v, *x), seen) for x in ((), (c,), (b.pack(who),))))
+    for mind in [plan] + plan["later"]:  # a grid has room for so many, so a copy is worth more than its copper; how much of that he sees is a habit
+        mind["worth"] = {k: round(v * PLOT[b.tier(k)] ** plan["high"], 3) for k, v in mind["worth"].items()}
     if "digs" in b.who[who]:
         likes = lambda k: units.get(("back", c), at) + units.get(("back", c, k), at) + sum(units.get(("back", c, x), at) for x in b.sorts[k]) if units else rng.gauss(-0.2, 0.3)
         plan["column"] = {k: 0 for k in b.pool[b.pack(who)] if likes(k) > 0}
@@ -249,7 +254,7 @@ class Players:
         return {n: [[k if isinstance(k, str) else list(k), f.prior[i], round(float(f.at[i]), 4), round(float(f.cov[i, i]) ** 0.5, 4)] for k, i in f.names.items()] for n, f in (("units", self.units), ("habits", self.habits))}
 
     def crowd(self, n, heat):
-        return [drawn(self.b, w, self.units if self.know else None, self.habits if self.know else None, self.rng, self.nrng, heat) for w in self.b.who for _ in range(n)]
+        return [drawn(self.b, w, self.units if self.know else None, self.habits if self.know and self.habits.names else None, self.rng, self.nrng, heat) for w in self.b.who for _ in range(n)]
 
     def turn(self, n, heat=1.0):
         """One lesson: a new crowd plays its runs, everybody's towns fight those of others, and the fits learn from it."""
@@ -461,7 +466,7 @@ def builds(b, homes, plans, rng, each):
                 if case != "field":
                     can = [k for k in d["answers"][e["sort"]][case] if b.opens[b.tier(k)] <= r and k in b.pool[case]]
                     there = [h["plot"] for h in t["houses"] if h["kind"] not in can]
-                    turn = {p: rng.choice(can) for p in rng.sample(there, min(6, len(there)))}
+                    turn = {p: rng.choice(can) for p in rng.sample(there, min(round(b.cells * 3 / 8), len(there)))}
                     t = changed(b, t, r, rng, lambda h: turn.get(h["plot"], h["kind"]))
                 pairs.append((runs[i][r], t))
                 of.append(((name, i), (w, m), name, case, plans[w][m]))

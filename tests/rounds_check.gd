@@ -5,6 +5,7 @@ extends SceneTree
 
 const Home := preload("res://tests/home.gd")
 const Plants := preload("res://tests/rounds_plants.gd")
+const Gains := preload("res://tests/rounds_gains.gd")
 const Humans := preload("res://tests/packs/humans.gd")
 const Late := preload("res://tests/packs/late.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
@@ -60,6 +61,7 @@ func _initialize() -> void:
 		check_shop()
 		check_packs()
 		Plants.run(self)
+		Gains.run(self)
 		check_plots()
 		check_score()
 		check_pool()
@@ -110,6 +112,7 @@ func _initialize() -> void:
 		check_faces()
 		await check_view()
 		await Plants.view(self)
+		await Gains.view(self)
 		await check_quick()
 		await check_pause()
 		await check_land()
@@ -144,6 +147,7 @@ func get_one(r: Rounds, kind: String, plot := -1) -> bool:
 func a_town(who: String, list: Array, hero := false) -> Dictionary:
 	var houses: Array = []
 	for h: Array in list:
+		expect(not houses.any(func(o: Dictionary) -> bool: return o.plot == h[0]) and h[0] < R.COLS * R.ROWS, "a test puts every house on a plot of its own: %s" % [list])
 		houses.append({"plot": h[0], "kind": h[1] if R.HOUSES.has(h[1]) else D.base_of(h[1]), "makes": h[1], "level": h[2] if h.size() > 2 else 1})
 	return {"v": R.VERSION, "id": who, "run": 1, "who": who, "round": 1, "wins": 0, "losses": 0, "tier": 1, "hero": hero, "houses": houses}
 
@@ -191,7 +195,9 @@ func check_data() -> void:
 	Words.power = 1.0
 	expect(bends.size() == 7, "the commanders bend seven parts of the game")
 	expect(not R.COMMANDERS.values().any(func(c: Dictionary) -> bool: return c.has("hero")), "nobody who can be picked has a hero")
-	expect(R.column_of(R.COMMANDERS.marshal, "guard") == 3 and R.column_of(R.COMMANDERS.duplicator, "guard") == 2 and R.column_of(R.COMMANDERS.duplicator, "medic") == 0 and R.column_of(R.COMMANDERS.duplicator, "sapper") == 0, "walls are proposed for the front and long guns for the back, of however many columns")
+	expect(R.column_of(R.COMMANDERS.marshal, "guard") == 2 and R.column_of(R.COMMANDERS.marshal, "archer") == 1 and R.column_of(R.COMMANDERS.marshal, "medic") == 1 and R.column_of(R.COMMANDERS.marshal, "sapper") == 0, "walls are proposed for the front and long guns for the back")
+	var few := {"plots": 8, "pool": R.SHARED} # nobody has fewer plots now, but one may
+	expect(R.column_of(few, "guard") == 1 and R.column_of(few, "medic") == 0 and R.column_of(few, "sapper") == 0, "of however many columns")
 
 
 func check_shop() -> void:
@@ -277,10 +283,11 @@ func check_packs() -> void:
 	# Free ones come out of the same shop. What is stolen does not (tests/packs/humans.gd).
 	var strangers: Array = R.PACKS.beasts.pool.keys().filter(func(k: String) -> bool: return not R.SHARED.has(k))
 	var given := a_run("iron_sergeant", 500, "beasts")
+	given.tier = 3
 	for i in 12:
 		for n in 3:
 			get_one(given, "snapper", i)
-	expect(given.gifts.size() == 12 and given.gifts.all(func(g: Dictionary) -> bool: return R.PACKS.beasts.pool.get(g.kind, 0) == R.PACKS.beasts.pool.snapper + given.who.rewards), "a free unit goes by the tier the merged one has in that pack")
+	expect(given.gifts.size() == 12 * given.who.rewards and given.gifts.all(func(g: Dictionary) -> bool: return R.PACKS.beasts.pool.get(g.kind, 0) == R.PACKS.beasts.pool.snapper + R.GIFT), "a free unit goes by the tier the merged one has in that pack")
 	expect(not Rounds.fair(a_town("marshal", [[1, strangers[0]]])) and not Rounds.fair(a_town("mole", [[1, "guard"]])) and Rounds.fair(a_town("mole", [[1, strangers[0]]])), "a town has only units of its commander's shop")
 	for i in 30:
 		var t := Bot.town_of(1 + i % 3, i)
@@ -292,11 +299,11 @@ func check_packs() -> void:
 func check_limit() -> void:
 	expect(R.muster([4, 50, 10]) == [4, 50, 10], "nothing changes up to the limit")
 	expect(R.muster([4, 300, 10]) == [4, R.LIMIT - 14, 10], "past it the biggest house shrinks first")
-	for wants: Array in [[300, 300, 7], [1, 1, 400], range(1, 17).map(func(i: int) -> int: return i * 9), range(16).map(func(_i: int) -> int: return 80)]:
+	for wants: Array in [[300, 300, 7], [1, 1, 400], range(1, 13).map(func(i: int) -> int: return i * 12), range(12).map(func(_i: int) -> int: return 80)]:
 		var got := R.muster(wants)
 		expect(got.reduce(func(a: int, b: int) -> int: return a + b, 0) == R.LIMIT and range(wants.size()).all(func(i: int) -> bool: return got[i] >= 1 and got[i] <= wants[i]), "it is used up, and everybody sends somebody (%s)" % [got])
 	var list: Array = range(12).map(func(i: int) -> Array: return [i, ["wolf", "puffer", "rhino", "nurse"][i % 4], 1 + i % 3])
-	var c := a_clash(a_town("brood_matron", list), a_town("marshal", [[5, "guard"]]), 0.0)
+	var c := a_clash(a_town("brood_matron", list), a_town("marshal", [[1, "guard"]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	expect(s.units.size() + s.husks.size() == R.LIMIT, "a town of too many sends just as many as may be, her second wave too (%d)" % s.units.size())
 	for h: Dictionary in s.town.houses:
@@ -334,8 +341,8 @@ func of_kind(s: RefCounted, kind: String) -> Dictionary:
 ## Blood Scent: a step for every tenth of the army that is gone, for those it is for and only in a pack that has it.
 func check_scent() -> void:
 	var rule: Dictionary = R.PACKS.beasts.scent
-	var foe := a_town("marshal", [[12, "watchpod"]])
-	var list := [[12, "wolf"], [13, "wolf"], [8, "rhino"], [9, "devourer"], [5, "bat"], [6, "nurse"]]
+	var foe := a_town("marshal", [[8, "watchpod"]])
+	var list := [[8, "wolf"], [9, "wolf"], [4, "rhino"], [5, "devourer"], [1, "bat"], [2, "nurse"]]
 	var c := a_clash(a_town("mole", list), foe, 0.1)
 	var s: RefCounted = c.sides[0]
 	calm(c)
@@ -348,18 +355,18 @@ func check_scent() -> void:
 		expect(of_kind(s, "bat").aura_rate == 0.0 and of_kind(s, "nurse").aura_rate == 0.0, "only for some")
 	expect(is_equal_approx(s.scented(), rule.most), "and no more than the most (%s)" % s.scented())
 	# With an aura it adds up, it does not multiply.
-	c = a_clash(a_town("mole", [[12, "wolf"], [13, "wolf"], [8, "bat"], [5, "nest"]]), foe, 0.1)
+	c = a_clash(a_town("mole", [[8, "wolf"], [9, "wolf"], [4, "bat"], [1, "nest"]]), foe, 0.1)
 	s = c.sides[0]
 	calm(c)
 	fell(c, s, ceili(s.began * 0.3), "wolf")
 	expect(is_equal_approx(of_kind(s, "wolf").aura_rate, D.stats("nest").passive.aura.rate + s.scented()) and s.scented() > 0.2, "it adds to a Brood Nest's")
 	# The same rhino for a commander with no pack.
-	c = a_clash(a_town("marshal", [[12, "wolf"], [13, "wolf"], [8, "rhino"]]), foe, 0.1)
+	c = a_clash(a_town("marshal", [[8, "wolf"], [9, "wolf"], [4, "rhino"]]), foe, 0.1)
 	calm(c)
 	fell(c, c.sides[0], 12, "wolf")
 	expect(c.sides[0].scent == 0 and of_kind(c.sides[0], "rhino").aura_rate == 0.0, "out of the shared shop nobody has it")
 	# Young, mirages and whoever is led astray.
-	c = a_clash(a_town("mole", [[12, "wolf"], [8, "bear"]]), foe, 0.1)
+	c = a_clash(a_town("mole", [[8, "wolf"], [4, "bear"]]), foe, 0.1)
 	s = c.sides[0]
 	calm(c)
 	n = s.began
@@ -382,7 +389,7 @@ func check_scent() -> void:
 	c.step()
 	expect(s.lost == 0 and s.scent == 0, "who is led astray is not gone")
 	# Whoever gets up again is not either.
-	c = a_clash(a_town("stoker", [[12, "bear"], [13, "bear"], [8, "bat"]]), foe, 0.1)
+	c = a_clash(a_town("stoker", [[8, "bear"], [9, "bear"], [4, "bat"]]), foe, 0.1)
 	s = c.sides[0]
 	calm(c)
 	fell(c, s, 4, "bear")
@@ -395,8 +402,8 @@ func check_scent() -> void:
 ## A Titan lies under the land until half of the army is gone, then comes up behind the enemy.
 func check_sleepers() -> void:
 	var w: Dictionary = D.stats("titan").passive.wakes
-	var foe := a_town("marshal", [[12, "guard"], [13, "guard"], [8, "archer"], [4, "medic"]])
-	var c := a_clash(a_town("mole", [[12, "wolf"], [13, "wolf"], [6, "titan"], [5, "titan"]]), foe, 0.0)
+	var foe := a_town("marshal", [[8, "guard"], [9, "guard"], [4, "archer"], [0, "medic"]])
+	var c := a_clash(a_town("mole", [[8, "wolf"], [9, "wolf"], [2, "titan"], [1, "titan"]]), foe, 0.0)
 	var s: RefCounted = c.sides[0]
 	expect(s.units.size() == s.began and s.asleep.is_empty(), "while one builds he stands on his plot")
 	c.step()
@@ -422,7 +429,7 @@ func check_sleepers() -> void:
 	fell(c, s, ceili(s.began * (w.at + w.later)) - s.lost, "wolf")
 	expect(s.woken == 2, "the next one comes a tenth of the army later")
 	# Everybody else falls at once.
-	c = a_clash(a_town("mole", [[12, "wolf"], [6, "titan"], [5, "titan"], [1, "nurse"]]), foe, 0.1)
+	c = a_clash(a_town("mole", [[8, "wolf"], [2, "titan"], [1, "titan"], [3, "nurse"]]), foe, 0.1)
 	s = c.sides[0]
 	for u: Dictionary in s.units:
 		s._hurt_squad(u, INF)
@@ -432,23 +439,23 @@ func check_sleepers() -> void:
 	c.finish()
 	expect(s.woken == 2, "they were there")
 	# Nobody left who can fight.
-	c = a_clash(a_town("mole", [[12, "wolf"], [6, "titan"], [1, "nurse", 3]]), foe, 0.1)
+	c = a_clash(a_town("mole", [[8, "wolf"], [2, "titan"], [1, "nurse", 3]]), foe, 0.1)
 	s = c.sides[0]
 	fell(c, s, 10, "wolf")
 	expect(s.woken == 1, "healers alone do not let him sleep")
 	# Alone from the start, and against one of his own.
-	c = a_clash(a_town("mole", [[6, "titan"]]), a_town("mole", [[6, "titan"]]), 0.1)
+	c = a_clash(a_town("mole", [[2, "titan"]]), a_town("mole", [[2, "titan"]]), 0.1)
 	expect(c.sides.all(func(x: RefCounted) -> bool: return x.woken == 1), "a town of nobody else has him at once")
 	c.finish()
 	expect(c.left() > 1.0, "and two of them do find each other")
 	# If neither side can hurt the other, he comes up before anybody counts.
-	c = a_clash(a_town("mole", [[12, "titan"], [6, "eagle"]]), a_town("mole", [[12, "moth"]]), 0.9)
+	c = a_clash(a_town("mole", [[8, "titan"], [2, "eagle"]]), a_town("mole", [[8, "moth"]]), 0.9)
 	expect(c.sides[0].woken == 0 and not c.sides[0].can_harm(c.sides[1]) and not c.sides[1].can_harm(c.sides[0]), "flyers that only hit the ground cannot hurt each other")
 	for i in 10:
 		c.step()
 	expect(c.sides[0].woken == 1 and not c.over(), "a stalemate wakes him")
 	# When the time is up he counts with the health he has.
-	c = a_clash(a_town("mole", [[12, "wolf"], [6, "titan"]]), foe, 0.1)
+	c = a_clash(a_town("mole", [[8, "wolf"], [2, "titan"]]), foe, 0.1)
 	s = c.sides[0]
 	var share: float = s.army_share()
 	expect(is_equal_approx(share, 1.0) and s.asleep.size() == 1, "asleep he counts for the clock (%s)" % share)
@@ -457,12 +464,12 @@ func check_sleepers() -> void:
 
 ## Eggs open into beasts of the tiers the town has reached.
 func check_eggs() -> void:
-	var foe := a_town("marshal", [[12, "watchpod"]])
+	var foe := a_town("marshal", [[8, "watchpod"]])
 	var time: float = D.stats("brood_egg").passive.egg.time
 	var seen := {}
 	for tier in [1, 3, 5]:
 		for i in 12:
-			var t := a_town("mole", [[12, "brood_egg", 1 + i % 2], [13, "wolf"]])
+			var t := a_town("mole", [[8, "brood_egg", 1 + i % 2], [9, "wolf"]])
 			t.tier = tier
 			var c := Clash.new()
 			c.open(t, foe, 100 * tier + i)
@@ -475,7 +482,7 @@ func check_eggs() -> void:
 			expect(s.units.filter(func(u: Dictionary) -> bool: return u.kind == "brood_egg").size() == eggs, "an egg lies still at first")
 			for k in 10:
 				c.step()
-			var born: Array = s.units.filter(func(u: Dictionary) -> bool: return u.get("plot", -1) == 12 and not u.has("expires"))
+			var born: Array = s.units.filter(func(u: Dictionary) -> bool: return u.get("plot", -1) == 8 and not u.has("expires"))
 			expect(not born.is_empty() and born.all(func(u: Dictionary) -> bool: return R.COMMANDERS.mole.pool[u.kind] <= tier and u.rank == 1 + i % 2 and not u.kind in ["brood_egg", "titan", "gazer"]), "then beasts of no more than tier %d come out (%s)" % [tier, born.map(func(u: Dictionary) -> String: return u.kind)])
 			expect(s.lost == 0 and s.began == s.units.filter(func(u: Dictionary) -> bool: return not u.has("expires")).size(), "who are of the army as anybody")
 			for u: Dictionary in born:
@@ -490,7 +497,7 @@ func check_eggs() -> void:
 func check_scraps() -> void:
 	var a: Dictionary = D.spell(D.stats("flesh_tailor"), "sew")
 	var p: Dictionary = D.stats("flesh_tailor").passive.scraps
-	var c := a_clash(a_town("mole", [[12, "wolf"], [13, "bear"], [8, "flesh_tailor"]]), a_town("marshal", [[4, "watchpod"], [5, "conscript"]]), 0.1)
+	var c := a_clash(a_town("mole", [[8, "wolf"], [9, "bear"], [10, "bear"], [4, "flesh_tailor"]]), a_town("marshal", [[0, "watchpod"], [1, "conscript"]]), 0.1)
 	var s: RefCounted = c.sides[0]
 	calm(c)
 	for u: Dictionary in s.units:
@@ -521,12 +528,14 @@ func check_scraps() -> void:
 ## A Devourer eats who is light, and who is armored once he is badly hurt: whole, so nothing of him is left.
 func check_meals() -> void:
 	var a: Dictionary = D.spell(D.stats("devourer"), "devour")
-	var c := a_clash(a_town("mole", [[12, "devourer"]]), a_town("stoker", [[12, "bear"]]), 0.1)
+	var c := a_clash(a_town("mole", [[8, "devourer"]]), a_town("stoker", [[8, "bear"], [9, "bear"]]), 0.1)
 	var s: RefCounted = c.sides[0]
 	var t: RefCounted = c.sides[1]
 	calm(c)
 	var him: Dictionary = s.units[0]
 	s.units = [him]
+	t.units = t.units.slice(0, 3)
+	t.began = 3
 	var bear: Dictionary = t.units[0]
 	for i in 3:
 		t.units[i].pos = him.pos + Vector2(1.6 + i, 0)
@@ -546,7 +555,7 @@ func check_meals() -> void:
 
 ## Dart Wasps with nobody left to dive at take whoever there is, or a fight would never end.
 func check_wasps() -> void:
-	var c := a_clash(a_town("mole", [[12, "dart_wasp"], [13, "dart_wasp"]]), a_town("mole", [[12, "wolf"]]), 0.1)
+	var c := a_clash(a_town("mole", [[8, "dart_wasp"], [9, "dart_wasp"]]), a_town("mole", [[8, "wolf"]]), 0.1)
 	c.finish()
 	expect(c.left() > R.FIGHT / 2.0, "wasps against wolves do not wait for the clock (%.0f s left)" % c.left())
 
@@ -583,7 +592,7 @@ func check_charges() -> void:
 	r.move(0, 9)
 	expect(r.events[0].type == "part", "a level 2 on a level 1 is no new level")
 	# A full board still takes one of a kind on any level but the highest.
-	for i in 16:
+	for i in R.plots(r.who):
 		r.houses[i] = {"kind": "archer", "makes": "archer", "level": 3, "parts": 1, "paid": 18, "grown": 0}
 	put.call(3, 4)
 	r.shop[0] = {"kind": "guard", "price": R.PRICE}
@@ -609,8 +618,11 @@ func check_charges() -> void:
 func check_worth() -> void:
 	Fights.by() # asked before anybody is brought back: it wants the game as it ships
 	unshelve()
-	var by_head: Array = R.HOUSES.keys().filter(func(k: String) -> bool: return R.HOUSES[k].get("many", false))
-	expect(not by_head.is_empty() and by_head.all(func(k: String) -> bool: return R.units(k, 3) == R.MANY_UNITS * R.HOUSES[k].units and R.units(k, 3) == R.units(k, 2, R.MERGE) and R.units(k, 2) == R.LEVEL_UNITS * R.HOUSES[k].units), "who counts by the head is no fewer at level 3 than with all charges before it, and at level 2 like anybody (%s)" % [by_head])
+	var by_head := ["puffer", "dart_wasp", "marksman", "sporecaller", "drowsebell"] # a charge that is one blow, or an ability each has once
+	for n in range(1, 7):
+		expect(R.HOUSES.keys().all(func(k: String) -> bool: return R.units(k, R.stage({}, n)[0], R.stage({}, n)[1]) == n * R.HOUSES[k].units), "%d copies send the units of %d" % [n, n])
+		var two := R.stage(R.COMMANDERS.duplicator, mini(n, 4))
+		expect(R.units("wolf", two[0], two[1], 2) == mini(n, 4) * R.HOUSES.wolf.units, "with the Duplicator too")
 	for k: String in ["wolf", "archer", "bear", "mammoth", "conscript", "titan"] + by_head:
 		var was := 0.0
 		var units := 0
@@ -624,13 +636,13 @@ func check_worth() -> void:
 			was = worth
 			units = R.units(k, at[0], at[1])
 			expect(at[1] == 1 or units == R.units(k, at[0]) + (at[1] - 1) * R.HOUSES[k].units, "%s: every charge sends its own units (%d)" % [k, units])
-		expect(R.units(k, 3) > R.units(k, 2) and R.power(k, 3) > R.power(k, 2) * (1.0 if k in by_head else 1.3), "%s: level 3 is more units, and stronger ones" % k)
+		expect(R.units(k, 3) > R.units(k, 2) and R.power(k, 3) > R.power(k, 2) and R.power(k, 2) > R.power(k, 1), "%s: every level is more units, and stronger ones" % k)
 	# One fight says little, however it is laid out, so of some each. Night Agent may have anybody, and gives nobody anything.
 	for n in [4, 5, 6]:
 		var pairs: Array = []
 		for k: String in ["wolf", "bear", "snapper", "mammoth"]:
-			for beside: Array in [[], [[9, "toad"]], [[12, "rhino"], [6, "quillback"]]]:
-				var ours := a_town("night_agent", [[13, k]] + beside)
+			for beside: Array in [[], [[5, "toad"]], [[8, "rhino"], [2, "quillback"]]]:
+				var ours := a_town("night_agent", [[9, k]] + beside)
 				var theirs := ours.duplicate(true)
 				for side: Array in [[ours, n], [theirs, n - 1]]:
 					var at := R.stage({}, side[1])
@@ -643,8 +655,8 @@ func check_worth() -> void:
 	# Those who count by the head, with what a fight against themselves needs beside them.
 	var pairs: Array = []
 	for k: String in by_head:
-		for beside: Array in [[[9, "archer"], [12, "bear"], [6, "bat"]], [[12, "rhino"], [6, "quillback"], [14, "rover"]], [[14, "guard"], [15, "wolf"], [5, "mammoth"]]]:
-			var ours := a_town("night_agent", [[13 if k == "puffer" else 9 if k == "dart_wasp" else 4, k, 3]] + beside.filter(func(b: Array) -> bool: return b[0] != 9 or k != "dart_wasp"))
+		for beside: Array in [[[5, "archer"], [8, "bear"], [2, "bat"]], [[8, "rhino"], [2, "quillback"], [10, "rover"]], [[10, "guard"], [11, "wolf"], [1, "mammoth"]]]:
+			var ours := a_town("night_agent", [[9 if k == "puffer" else 5 if k == "dart_wasp" else 0, k, 3]] + beside.filter(func(b: Array) -> bool: return b[0] != 5 or k != "dart_wasp"))
 			var theirs := ours.duplicate(true)
 			theirs.houses[0].level = 2
 			theirs.houses[0]["parts"] = R.MERGE
@@ -653,12 +665,12 @@ func check_worth() -> void:
 	var last := _won(pairs)
 	expect(last > played * 0.5, "and are better off for the last copy (%.1f of %d)" % [last, played])
 	# A level 2 with a charge: the units of both levels, on one plot, none on top of another.
-	var town := a_town("mole", [[13, "wolf", 2]])
+	var town := a_town("mole", [[9, "wolf", 2]])
 	town.houses[0].parts = 2
 	var s: RefCounted = a_clash(town, a_town("marshal", []), 0.0).sides[0]
 	var ranks: Array = s.units.map(func(u: Dictionary) -> int: return u.rank)
-	expect(ranks.count(2) == 2 * R.HOUSES.wolf.units and ranks.count(1) == R.HOUSES.wolf.units and s.units[0].rank == 2, "a charge stands beside the level 2 with units of its own")
-	var mid := Vector2(R.plot_at(13)[0], R.plot_at(13)[1])
+	expect(ranks.count(2) == 3 * R.HOUSES.wolf.units and ranks.count(1) == R.HOUSES.wolf.units and s.units[0].rank == 2, "a charge stands beside the level 2 with units of its own")
+	var mid := Vector2(R.plot_at(9)[0], R.plot_at(9)[1])
 	expect(s.units.all(func(u: Dictionary) -> bool: return maxf(absf(u.pos.x - mid.x), absf(u.pos.y - mid.y)) <= R.PLOT / 2.0) and range(s.units.size()).all(func(i: int) -> bool: return range(i).all(func(j: int) -> bool: return s.units[i].pos.distance_to(s.units[j].pos) > 0.1)), "all on the plot, each in a place of his own")
 	# Past the limit both groups shrink, and nothing is lost.
 	town = a_town("brood_matron", range(8).map(func(i: int) -> Array: return [i, "wolf", 2]))
@@ -666,7 +678,7 @@ func check_worth() -> void:
 		h.parts = 3
 	s = a_clash(town, a_town("marshal", []), 0.0).sides[0]
 	var bulk: float = (s.units + s.husks).reduce(func(sum: float, u: Dictionary) -> float: return sum + u.get("bulk", 1.0) * R.power("wolf", u.rank), 0.0)
-	expect(s.units.size() + s.husks.size() == R.LIMIT and is_equal_approx(bulk, 8 * 2 * R.HOUSES.wolf.units * (R.LEVEL_UNITS * R.power("wolf", 2) + 2.0 * R.power("wolf", 1))), "past the limit the units of both levels are worth what they were")
+	expect(s.units.size() + s.husks.size() == R.LIMIT and is_equal_approx(bulk, 8 * 2 * R.HOUSES.wolf.units * (R.level_units(2) * R.power("wolf", 2) + 2.0 * R.power("wolf", 1))), "past the limit the units of both levels are worth what they were")
 
 
 ## How many of these fights the first town won, each of them fought once from either side.
@@ -682,7 +694,7 @@ func check_plots() -> void:
 	get_one(r, "archer", 6)
 	expect(r.move(5, 6) and r.houses[6].kind == "guard" and r.houses[5].kind == "archer", "two houses change places")
 	expect(r.move(5, 0) and r.houses.has(0) and not r.houses.has(5), "one moves to a free plot")
-	expect(not r.move(0, 16) and not r.move(9, 1), "not off the grid, and nothing from an empty plot")
+	expect(not r.move(0, R.COLS * R.ROWS) and not r.move(9, 1), "not off the grid, and nothing from an empty plot")
 	r.move(0, 2)
 	get_one(r, "wolf", 7)
 	var had := r.copper
@@ -699,18 +711,18 @@ func check_plots() -> void:
 	# A full town.
 	r = a_run()
 	var kinds := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
-	for i in 16:
+	for i in 12:
 		get_one(r, kinds[i / 2], i)
 	r.shop[0] = {"kind": "bulb", "price": R.PRICE}
-	expect(r.houses.size() == 16 and r.bar_buy(0) == "full" and not r.buy(0, 3), "a full town takes nothing new")
-	expect(get_one(r, "guard", 1) and r.houses.size() == 16 and r.houses[1].parts == 2 and r.houses[0].parts == 1, "but one of a kind still merges")
+	expect(r.houses.size() == 12 and r.bar_buy(0) == "full" and not r.buy(0, 3), "a full town takes nothing new")
+	expect(get_one(r, "guard", 1) and r.houses.size() == 12 and r.houses[1].parts == 2 and r.houses[0].parts == 1, "but one of a kind still merges")
 
 
 ## Whether a town can have been bought by its round: what stands there costs no more than all the copper there was, and nothing
-## is of a tier that was not open. Two commanders get houses for nothing.
+## is of a tier that was not open. A thief has more.
 func could_be(t: Dictionary) -> bool:
 	var who := R.who_of(t)
-	var free: bool = who.has("steals") or who.has("rewards")
+	var free: bool = who.has("steals")
 	# Tiers that did not come by themselves took scouts, who sell for less than they cost.
 	var scouts := maxi(0, (R.TIER_OPENS[int(t.tier) - 2] if int(t.tier) > 1 else 1) - int(t.round)) * R.TIER_ROUND / R.TIER_SCOUT
 	for h: Dictionary in t.houses:
@@ -721,6 +733,8 @@ func could_be(t: Dictionary) -> bool:
 		if R.tier_of(who, h.kind) > t.tier and not free:
 			return false
 		spent += mini(R.PRICE, who.get("repeats", R.PRICE)) * R.copies(who, int(h.level), int(h.get("parts", 1)))
+	# Of every so many copies that make a level, as many are free as a new level brings.
+	spent = spent * (R.merge(who) - int(who.get("rewards", 1))) / R.merge(who)
 	return Rounds.fair(t) and t.wins + t.losses < t.round and t.losses < R.LIVES + 8 and (free or spent <= (R.INCOME + int(who.get("income", 0))) * int(t.round))
 
 
@@ -775,7 +789,8 @@ func check_pool() -> void:
 	other.run = 99
 	other.round = r.round
 	expect(other.pick_foe(Towns._read(Towns.path)).get("id", "") == mine.id, "another run does")
-	var bad: Array = [a_town("nobody", []), a_town("duplicator", [[13, "guard"]]), a_town("marshal", [[1, "guard"], [1, "wolf"]]), a_town("marshal", [[1, "guard", 9]]), {}]
+	var bad: Array = [a_town("nobody", []), a_town("duplicator", [[9, "guard"]]), a_town("marshal", [[1, "guard"], [2, "wolf"]]), a_town("marshal", [[1, "guard", 9]]), {}]
+	bad[2].houses[1].plot = 1
 	for n in [0, 3]:
 		bad.append(a_town("marshal", [[1, "guard"]]))
 		bad[-1].houses[0].parts = n
@@ -793,7 +808,7 @@ func check_pool() -> void:
 	r.round = 25
 	expect(r.pick_foe(all).is_empty(), "nobody of round 12 is met in round 25")
 	var worth := func(n: int) -> int: return Bot.town_of(n, 7).houses.reduce(func(sum: int, h: Dictionary) -> int: return sum + R.copies({}, h.level, h.parts), 0)
-	expect(worth.call(14) < worth.call(20) and worth.call(20) < worth.call(30) and worth.call(30) < worth.call(45), "later ones are stronger (%s)" % [[14, 20, 30, 45].map(worth)])
+	expect(worth.call(14) < worth.call(17) and worth.call(17) < worth.call(20) and worth.call(20) < worth.call(23) and worth.call(23) == 6 * R.COLS * R.ROWS and worth.call(45) == worth.call(23), "later ones are stronger, until every plot is of the highest level (%s)" % [[14, 17, 20, 23, 45].map(worth)])
 	for n in [15, 22, 40, 90]:
 		expect(could_be(Bot.town_of(n, 11)) and Bot.town_of(n, 11).round == n, "a stand-in of round %d can have been bought" % n)
 	expect(Rounds.fair(Bot.town_of(7, 3)) and not Bot.town_of(7, 3).houses.is_empty(), "a scripted player can stand in")
@@ -809,7 +824,7 @@ func check_same() -> void:
 	var two := a_clash(JSON.parse_string(JSON.stringify(a)), JSON.parse_string(JSON.stringify(b)), 25.0)
 	expect(one.print_of() == two.print_of(), "a fight from saved towns is the same fight")
 	var alone := Clash.new()
-	alone.open(a_town("marshal", [[12, "guard"], [13, "archer"]]), a_town("marshal", []), 1)
+	alone.open(a_town("marshal", [[8, "guard"], [9, "archer"]]), a_town("marshal", []), 1)
 	expect(alone.finish() == 1, "an empty town loses")
 	var nobody := Clash.new()
 	nobody.open(a_town("marshal", []), a_town("marshal", []), 1)
@@ -829,16 +844,19 @@ func check_shop_rules() -> void:
 	expect(r.frozen(R.SHOP) and is_same(r.gifts[0], first) and r.gifts.size() == 2 and r.gifts[1].kind == "wolf", "a gift can be frozen too, and stays when the next one comes")
 	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and thawed")
 	r.gifts.pop_back()
-	expect(r.gifts.size() == 1 and r.buy(R.SHOP, 0) and r.copper == had - r.who.fee and r.houses.values()[0].makes == "guard", "Night Agent steals a house")
+	expect(r.gifts.size() == 1 and r.buy(R.SHOP, 0) and r.copper == had and r.houses.values()[0].makes == "guard", "Night Agent steals a house")
 	r = a_run("night_agent")
-	r.settle(1, a_town("marshal", [[3, "guard"], [4, "archer"], [5, "guard", 2], [6, "cruiser"]]))
-	expect(r.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["cruiser", "archer", "guard"].slice(0, r.who.steals) and r.gifts.all(func(g: Dictionary) -> bool: return g.price == r.who.fee), "the best of them, for little")
+	r.settle(1, a_town("marshal", [[3, "guard"], [0, "archer"], [1, "guard", 2], [2, "cruiser"]]))
+	expect(r.gifts.map(func(g: Dictionary) -> String: return g.kind) == ["cruiser", "archer", "guard"].slice(0, r.who.steals) and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0), "the best of them, for nothing")
 	r = a_run("copyvine")
 	get_one(r, "wolf")
 	expect(r.shop[-1].kind == "wolf" and r.reroll() and r.shop[-1].kind == "wolf", "Copy Vine's last house is the last one bought")
 	var paid := r.copper
 	expect(r.buy(R.SHOP - 1, 5) and r.copper == paid - R.COMMANDERS.copyvine.repeats and R.COMMANDERS.copyvine.repeats < R.PRICE, "for less than others")
-	expect(r.shop[-1].kind == "wolf" and r.shop[-1].price == R.PRICE, "once a round")
+	expect(r.shop[-1].is_empty() and r.reroll() and r.shop[-1].price == R.PRICE and not r.shop[-1].get("echo", false), "once a round, and then the slot is like any other")
+	get_one(r, "archer")
+	expect(r.shop[-1].kind != "archer" or r.shop[-1].price == R.PRICE, "whatever else he buys")
+	get_one(r, "wolf", 5)
 	r.settle(0, {})
 	expect(r.shop[-1].kind == "wolf" and r.shop[-1].price == R.COMMANDERS.copyvine.repeats, "and the next round again")
 	r.shop[-1] = {"kind": "bear", "price": R.PRICE}
@@ -867,14 +885,22 @@ func check_shop_rules() -> void:
 	expect(r.move(1, 2) and r.houses[2].level == 3 and r.houses[1].level == 2 and r.houses[1].parts == 1 and r.houses[1].paid == 6 and r.houses[2].paid == 12, "what is over is a pair again")
 	r.houses.erase(1)
 	r.houses.erase(2)
-	expect(not r.move(0, 12) and r.free_plots().size() == 11, "and has twelve plots")
-	r = a_run("iron_sergeant")
+	expect(r.free_plots().size() == 11, "and has as many plots as anybody")
+	check_gifts()
+
+
+## A unit that reaches a new level brings a free one of the next tier, out of the shop as it is open now; two for the Iron Sergeant.
+func check_gifts() -> void:
+	var r := a_run("marshal")
+	r.tier = R.TIERS
+	var tier := func(i: int) -> int: return R.tier_of(r.who, r.gifts[i].kind)
 	get_one(r, "conscript", 1)
 	expect(r.gifts.is_empty(), "a house alone brings nothing")
 	get_one(r, "conscript", 1)
 	expect(r.gifts.is_empty() and r.houses[1].parts == 2, "nor do two of three")
 	get_one(r, "conscript", 1)
-	expect(r.houses[1].level == 2 and r.gifts.size() == 1 and R.tier_of(r.who, r.gifts[0].kind) == R.tier_of(r.who, "conscript") + r.who.rewards and r.gifts[0].price == 0, "Iron Sergeant's new level 2 brings one for nothing, of a higher tier")
+	expect(r.houses[1].level == 2 and r.gifts.size() == 1 and tier.call(0) == R.tier_of(r.who, "conscript") + 1 and r.gifts[0].price == 0, "a new level 2 brings one for nothing, of the next tier")
+	expect(r.events[-1].type == "merge" and is_same(r.events[-1].gifts[0], r.gifts[0]), "and says which")
 	for i in 2:
 		get_one(r, "conscript", 1)
 	expect(r.houses[1].parts == 3 and r.gifts.size() == 1, "a charge brings none")
@@ -882,7 +908,7 @@ func check_shop_rules() -> void:
 	expect(r.houses[1].level == 3 and r.gifts.size() == 2, "a new level 3 does")
 	for i in 3:
 		get_one(r, "sapper", 2)
-	expect(r.gifts.size() == 3 and R.tier_of(r.who, r.gifts[-1].kind) == R.tier_of(r.who, "sapper") + r.who.rewards, "by the tier of that one")
+	expect(r.gifts.size() == 3 and tier.call(-1) == R.tier_of(r.who, "sapper") + 1, "by the tier of that one")
 	get_one(r, "sapper", 3)
 	expect(r.move(2, 3) and r.houses[3].level == 2 and r.houses[3].parts == 2 and r.gifts.size() == 3, "a level 2 put on a level 1 is no new level, and brings none")
 	get_one(r, "conscript", 4)
@@ -891,35 +917,48 @@ func check_shop_rules() -> void:
 	expect(r.move(5, 3) and r.houses[3].level == 3 and r.houses[5].level == 2 and r.gifts.size() == 4, "one that fills a level 3 and leaves a level 2 behind brings one")
 	for i in 3:
 		get_one(r, "cruiser", 6)
-	expect(R.tier_of(r.who, r.gifts[-1].kind) == R.TIERS, "and the last tier one of its own")
+	expect(tier.call(-1) == R.TIERS, "and the last tier one of its own")
+	r = a_run("marshal")
+	for n in range(1, R.TIERS + 1):
+		r.tier = n
+		r.houses.clear()
+		for i in 3:
+			get_one(r, "archer", 1)
+		expect(R.tier_of(r.who, r.gifts[-1].kind) == mini(n, R.tier_of(r.who, "archer") + 1), "never one of a tier that is not open (%d)" % n)
+	r.settle(0, {})
+	expect(r.gifts.is_empty(), "it is gone with the round, unless it is frozen")
+	r = a_run("iron_sergeant")
+	for i in 3:
+		get_one(r, "conscript", 1)
+	expect(r.gifts.size() == 2 and r.gifts.size() == r.who.rewards and r.gifts.all(func(g: Dictionary) -> bool: return g.price == 0), "the Iron Sergeant gets two")
 
 
 func check_fight_rules() -> void:
 	unshelve()
-	var foe := a_town("marshal", [[5, "guard"]])
-	var row: Array = [[0, "guard"], [4, "wolf"], [8, "bulb"], [12, "archer"]]
+	var foe := a_town("marshal", [[1, "guard"]])
+	var row: Array = [[0, "guard"], [4, "wolf"], [8, "archer"]]
 	var boon := func(c: Clash) -> Array: return c.sides[0].units.map(func(u: Dictionary) -> float: return u.get("boon", {}).get("dmg", 0.0))
 	var line: float = R.COMMANDERS.architect.line
 	expect(boon.call(a_clash(a_town("architect", row), foe, 0.0)).all(func(x: float) -> bool: return is_equal_approx(x, line)), "the Architect's unbroken row hits harder")
 	var cross := row + [[5, "guard"], [6, "guard"], [7, "guard"]]
 	expect(is_equal_approx(boon.call(a_clash(a_town("architect", cross), foe, 0.0)).max(), 2.0 * line), "and twice as much where a column crosses it")
 	expect(boon.call(a_clash(a_town("architect", row.slice(1)), foe, 0.0)).max() == 0.0, "a broken one does not")
-	var c := a_clash(a_town("mole", [[0, "guard"], [12, "guard"]]), foe, 0.0)
+	var c := a_clash(a_town("mole", [[0, "guard"], [8, "guard"]]), foe, 0.0)
 	var at: Array = c.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x)
 	expect(at.max() > c.sides[1].units.map(func(u: Dictionary) -> float: return u.pos.x).max() and at.min() < 25.0, "Old Mole's back column comes up behind the enemy (%s)" % [at])
 	var dug: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 0)
-	var marched: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 12)
+	var marched: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 8)
 	var worth := func(u: Dictionary) -> Array: return [u.max_hp, c.sides[0].unit_stat(u, "dmg")]
 	for i in 2:
 		expect(absf(worth.call(dug[0])[i] - worth.call(marched[0])[i] * (1.0 + R.COMMANDERS.mole.digs)) <= [R.EVEN / 2.0, 0.001][i], "with more %s" % ["health", "damage"][i])
-	var old := a_town("mole", [[0, "guard"], [12, "guard"]])
+	var old := a_town("mole", [[0, "guard"], [8, "guard"]])
 	old.round = 10
 	c = a_clash(old, foe, 0.0)
 	dug = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 0)
-	marched = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 12)
+	marched = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.plot == 8)
 	expect(absf(worth.call(dug[0])[0] - worth.call(marched[0])[0] * (1.0 + 10.0 * R.COMMANDERS.mole.digs)) <= R.EVEN / 2.0, "and the more the later in the run")
-	var few := a_clash(a_town("marshal", [[12, "archer"]]), foe, 0.0)
-	var many := a_clash(a_town("brood_matron", [[12, "archer"]]), foe, 0.0)
+	var few := a_clash(a_town("marshal", [[8, "archer"]]), foe, 0.0)
+	var many := a_clash(a_town("brood_matron", [[8, "archer"]]), foe, 0.0)
 	var hers: RefCounted = many.sides[0]
 	var first: int = hers.units.size()
 	expect(hers.sent == 2 * few.sides[0].sent and first == few.sides[0].units.size() and hers.husks.size() == first, "half of Brood Matron's light units wait on their plots")
@@ -927,18 +966,18 @@ func check_fight_rules() -> void:
 	for i in int(R.COMMANDERS.brood_matron.brood.after * D.TICK_HZ) + 2:
 		many.step()
 	expect(hers.husks.is_empty() and hers.units.size() == 2 * first and hers.began == 2 * first and hers.units[-1].hp == R.even(few.sides[0].units[0].max_hp * R.COMMANDERS.brood_matron.brood.hp), "and come with a part of their health, some time into the fight")
-	expect(a_clash(a_town("brood_matron", [[12, "rhino"]]), foe, 0.0).sides[0].husks.is_empty(), "but no others")
-	many = a_clash(a_town("brood_matron", [[12, "archer"]]), foe, 0.2)
+	expect(a_clash(a_town("brood_matron", [[8, "rhino"]]), foe, 0.0).sides[0].husks.is_empty(), "but no others")
+	many = a_clash(a_town("brood_matron", [[8, "archer"]]), foe, 0.2)
 	for u: Dictionary in many.sides[0].units:
 		many.sides[0]._hurt_squad(u, INF)
 	many.step()
 	expect(not many.over(), "she has not lost while they are still to come")
 	# Who stands next to whom means nothing.
-	c = a_clash(a_town("marshal", [[12, "guard"], [13, "archer"], [3, "guard"]]), foe, 0.0)
+	c = a_clash(a_town("marshal", [[8, "guard"], [9, "archer"], [3, "guard"]]), foe, 0.0)
 	var guards: Array = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.kind == "guard")
 	expect(guards[0].max_hp == guards[-1].max_hp and not guards.any(func(u: Dictionary) -> bool: return u.has("boon")), "a neighbour of the same faction gives nothing")
 	# Heavy ones get up for the Stoker, light ones do not.
-	c = a_clash(a_town("stoker", [[12, "rhino"], [2, "guard"]]), foe, 0.2)
+	c = a_clash(a_town("stoker", [[8, "rhino"], [2, "guard"]]), foe, 0.2)
 	for u: Dictionary in c.sides[0].units:
 		c.sides[0]._hurt_squad(u, INF)
 	c.step()
@@ -947,16 +986,16 @@ func check_fight_rules() -> void:
 	for i in 5 * D.TICK_HZ:
 		c.step()
 	expect(c.sides[0].husks.is_empty() and c.sides[0].units.any(func(u: Dictionary) -> bool: return u.has("relit")), "and they get up again")
-	c = a_clash(a_town("shepherd", [[12, "guard"]], true), foe, 1.0)
+	c = a_clash(a_town("shepherd", [[8, "guard"]], true), foe, 1.0)
 	expect(c.sides[0].units.any(func(u: Dictionary) -> bool: return u.kind == "husk_shepherd"), "the Shepherd walks along")
-	c = a_clash(a_town("dragon", [[12, "guard"]], false), foe, 1.0)
+	c = a_clash(a_town("dragon", [[8, "guard"]], false), foe, 1.0)
 	expect(not c.sides[0].units.any(func(u: Dictionary) -> bool: return u.kind == "dragon"), "a Dragon who was not paid stays at home")
-	c = a_clash(a_town("marshal", [[12, "guard", 2]]), foe, 0.1)
-	var plain := a_clash(a_town("marshal", [[12, "guard", 1]]), foe, 0.1)
-	var top := a_clash(a_town("marshal", [[12, "guard", 3]]), foe, 0.1)
-	expect(top.sides[0].units.size() == plain.sides[0].units.size() * R.TOP_UNITS and is_equal_approx(top.sides[0].unit_stat(top.sides[0].units[0], "dmg"), plain.sides[0].unit_stat(plain.sides[0].units[0], "dmg") * R.TOP_MULT), "one of the highest level sends still more, and stronger ones")
-	expect(c.sides[0].units.size() == plain.sides[0].units.size() * R.LEVEL_UNITS and plain.sides[0].units.size() == R.HOUSES.guard.units, "a merged house sends more units")
-	var half := a_town("marshal", [[12, "guard"]])
+	c = a_clash(a_town("marshal", [[8, "guard", 2]]), foe, 0.1)
+	var plain := a_clash(a_town("marshal", [[8, "guard", 1]]), foe, 0.1)
+	var top := a_clash(a_town("marshal", [[8, "guard", 3]]), foe, 0.1)
+	expect(top.sides[0].units.size() == plain.sides[0].units.size() * R.level_units(3) and is_equal_approx(top.sides[0].unit_stat(top.sides[0].units[0], "dmg"), plain.sides[0].unit_stat(plain.sides[0].units[0], "dmg") * R.TOP_MULT), "one of the highest level sends still more, and stronger ones")
+	expect(c.sides[0].units.size() == plain.sides[0].units.size() * R.level_units(2) and plain.sides[0].units.size() == R.HOUSES.guard.units, "a merged house sends more units")
+	var half := a_town("marshal", [[8, "guard"]])
 	half.houses[0].parts = 2
 	var part := a_clash(half, a_town("marshal", []), 0.0)
 	expect(part.sides[0].units.size() == plain.sides[0].units.size() * 2 and part.sides[0].units[0].max_hp == plain.sides[0].units[0].max_hp, "one merged of two of three sends what both did")
@@ -968,7 +1007,7 @@ func check_fight_rules() -> void:
 ## Everybody is there from the start, where his house's plot puts him, and nobody comes later.
 func check_formation() -> void:
 	unshelve()
-	var list: Array = [[0, "guard"], [2, "archer"], [8, "conscript"], [13, "wolf"], [15, "cruiser"]]
+	var list: Array = [[0, "guard"], [2, "archer"], [4, "conscript"], [9, "wolf"], [11, "cruiser"]]
 	var c := a_clash(a_town("shepherd", list, true), a_town("shepherd", list, true), 0.0)
 	var there := func(i: int) -> Array: return c.sides[i].units.map(func(u: Dictionary) -> Array: return [u.kind, Vector2(u.pos.x if i == 0 else c.sides[i].size.x - u.pos.x, u.pos.y).snappedf(0.01)])
 	expect(there.call(0).hash() == there.call(1).hash(), "equal towns stand as mirror images")
@@ -992,7 +1031,7 @@ func check_formation() -> void:
 
 ## Two armies march straight ahead from their plots and meet about the middle.
 func check_march() -> void:
-	var list: Array = [[12, "guard"], [15, "bear"], [9, "archer"], [6, "medic"]]
+	var list: Array = [[8, "guard"], [11, "bear"], [5, "archer"], [2, "medic"]]
 	var c := a_clash(a_town("marshal", list), a_town("marshal", list), 0.0)
 	var from := {}
 	for u: Dictionary in c.sides[0].units:
@@ -1010,14 +1049,14 @@ func check_march() -> void:
 	var first: float = c.sides[0].units.map(func(u: Dictionary) -> float: return u.pos.x).max()
 	expect(absf(first - c.sides[0].size.x / 2.0) < 4.0, "they meet about the middle (%.1f)" % first)
 	# Towns whose rows do not meet still find each other.
-	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[15, "conscript"]]), 0.0)
+	c = a_clash(a_town("marshal", [[8, "guard"]]), a_town("marshal", [[11, "conscript"]]), 0.0)
 	c.finish()
 	expect(c.result != 0 and c.left() > 0.0, "those who miss each other on the way turn round")
 
 
 ## The army walks in step until it meets somebody, and healers stay as far behind as they were put.
 func check_step() -> void:
-	var c := a_clash(a_town("marshal", [[13, "wolf"], [8, "archer"], [5, "medic"], [2, "bear"]]), a_town("marshal", [[2, "guard"]]), 0.0)
+	var c := a_clash(a_town("marshal", [[9, "wolf"], [4, "archer"], [1, "medic"], [2, "bear"]]), a_town("marshal", [[2, "guard"]]), 0.0)
 	var xs := func() -> Array: return c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.kind != "medic").map(func(u: Dictionary) -> float: return u.pos.x)
 	var medic: Dictionary = c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.kind == "medic")[0]
 	var from: Array = xs.call()
@@ -1027,7 +1066,7 @@ func check_step() -> void:
 	expect(c.sides[0].marching and gone.min() > 1.0 and gone.max() - gone.min() < 1.0, "fast and slow ones walk in step (%s)" % [gone])
 	for i in 2 * D.TICK_HZ:
 		c.step()
-	expect(medic.pos.x > float(R.plot_at(5)[0]) + 2.0 and medic.pos.x < xs.call().max() - 2.0, "a healer comes along, but keeps his distance (%.1f, the first is at %.1f)" % [medic.pos.x, xs.call().max()])
+	expect(medic.pos.x > float(R.plot_at(1)[0]) + 2.0 and medic.pos.x < xs.call().max() - 2.0, "a healer comes along, but keeps his distance (%.1f, the first is at %.1f)" % [medic.pos.x, xs.call().max()])
 
 
 ## An army with its walls in front, its long guns at the back and the others between beats the same one back to front, by what its
@@ -1040,11 +1079,11 @@ func check_order() -> void:
 	for i in 8:
 		var list: Array = []
 		for k in 3:
-			list.append([12 + k, walls[(i + k) % walls.size()]])
-			list.append([8 + k, mids[(i * 5 + k) % mids.size()]])
-		list.append([5, "medic"])
+			list.append([8 + k, walls[(i + k) % walls.size()]])
+			list.append([4 + k, mids[(i * 5 + k) % mids.size()]])
+		list.append([0, "medic"])
 		list.append_array([[1, longs[i % 4]], [2, longs[(i + 1) % 4]]])
-		var c := Native.clash(a_town("night_agent", list), a_town("night_agent", list.map(func(e: Array) -> Array: return [(3 - e[0] / 4) * 4 + e[0] % 4, e[1]])), i + 1)
+		var c := Native.clash(a_town("night_agent", list), a_town("night_agent", list.map(func(e: Array) -> Array: return [(2 - e[0] / 4) * 4 + e[0] % 4, e[1]])), i + 1)
 		Fights.finish(c)
 		lead += c.sides[0].share() - c.sides[1].share()
 	expect(lead / 8.0 > 0.1, "a planned formation is worth something (%.2f of an army)" % (lead / 8.0))
@@ -1052,7 +1091,7 @@ func check_order() -> void:
 
 ## Whoever fires stands fast, so that those behind have to walk round him.
 func check_block() -> void:
-	var c := a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, "mammoth"]]), 0.0)
+	var c := a_clash(a_town("marshal", [[8, "archer"]]), a_town("marshal", [[8, "mammoth"]]), 0.0)
 	var foe: Dictionary = c.sides[1].units[0]
 	var gun: Dictionary = c.sides[0].units[0]
 	for u: Dictionary in c.sides[0].units:
@@ -1077,7 +1116,7 @@ func check_block() -> void:
 
 ## A crowd round somebody who fights back moves neither him nor one another.
 func check_surround() -> void:
-	var c := a_clash(a_town("marshal", [[13, "wolf"], [14, "wolf"]]), a_town("marshal", [[13, "bear"]]), 0.0)
+	var c := a_clash(a_town("marshal", [[9, "wolf"], [10, "wolf"]]), a_town("marshal", [[9, "bear"]]), 0.0)
 	for u: Dictionary in c.sides[1].units:
 		u.hp = 1e6
 		u.max_hp = 1e6
@@ -1098,7 +1137,7 @@ func check_surround() -> void:
 	expect(slid < 0.02, "whoever attacks is moved by nobody (%.3f)" % slid)
 	expect(most >= 12, "and wolves find their way all round (%d of 20 bite)" % most)
 	# A front of guards on both sides, and wolves behind ours: there is room to come round it, and they do, soon.
-	c = a_clash(a_town("marshal", [[8, "wolf"], [9, "wolf"], [10, "wolf"], [11, "wolf"], [12, "guard"], [13, "guard"], [14, "guard"], [15, "guard"]]), a_town("marshal", [[12, "guard"], [13, "guard"], [14, "guard"], [15, "guard"]]), 0.0)
+	c = a_clash(a_town("marshal", [[4, "wolf"], [5, "wolf"], [6, "wolf"], [7, "wolf"], [8, "guard"], [9, "guard"], [10, "guard"], [11, "guard"]]), a_town("marshal", [[8, "guard"], [9, "guard"], [10, "guard"], [11, "guard"]]), 0.0)
 	var wide := 0.0
 	most = 0
 	for i in 8 * D.TICK_HZ:
@@ -1119,7 +1158,7 @@ func check_surround() -> void:
 ## Whom a unit goes for: who can hurt it before who cannot, and of those the nearest; and it stays with him.
 func check_targets() -> void:
 	var pick := func(near_kind: String, far_kind: String) -> Array:
-		var c := a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, near_kind], [13, far_kind]]), 0.0)
+		var c := a_clash(a_town("marshal", [[8, "archer"]]), a_town("marshal", [[8, near_kind], [9, far_kind]]), 0.0)
 		var gun: Dictionary = c.sides[0].units[0]
 		for s: RefCounted in c.sides:
 			for u: Dictionary in s.units:
@@ -1145,7 +1184,7 @@ func check_targets() -> void:
 
 ## A carrier goes forward until its drones have somebody, and stands there: never back, whoever falls before it.
 func check_carrier() -> void:
-	var c := a_clash(a_town("marshal", [[1, "pollen_mother"], [13, "guard"]]), a_town("marshal", [[13, "bear"], [14, "bear"], [9, "archer"]]), 0.0)
+	var c := a_clash(a_town("marshal", [[1, "pollen_mother"], [9, "guard"]]), a_town("marshal", [[9, "bear"], [10, "bear"], [5, "archer"]]), 0.0)
 	var u: Dictionary = c.sides[0].units.filter(func(x: Dictionary) -> bool: return x.kind == "pollen_mother")[0]
 	var far: float = u.pos.x
 	var back := 0.0
@@ -1155,7 +1194,7 @@ func check_carrier() -> void:
 		back = maxf(back, far - u.pos.x)
 		far = maxf(far, u.pos.x)
 		idle += int(u.target == -1 and not c.sides[0].near(u.pos, 8.0).is_empty())
-	expect(back < 0.3 and far > 14.0, "a carrier does not go back (%.1f)" % back)
+	expect(back < 0.3 and far > R.plot_at(1)[0], "a carrier does not go back (%.1f)" % back)
 	expect(idle < D.TICK_HZ, "nor idle with somebody in reach (%d ticks)" % idle)
 
 
@@ -1163,7 +1202,7 @@ func check_carrier() -> void:
 func check_eyes() -> void:
 	var seen: Array = []
 	for scout: String in ["bat", "gazer"]:
-		var c := a_clash(a_town("marshal", [[8, scout]]), a_town("marshal", [[12, "nightthorn"]]), 0.0)
+		var c := a_clash(a_town("marshal", [[4, scout]]), a_town("marshal", [[8, "nightthorn"]]), 0.0)
 		for s: RefCounted in c.sides:
 			for u: Dictionary in s.units:
 				s._set_down(u, Vector2(20.0 if s.seat == 0 else 25.0, 9.5))
@@ -1177,7 +1216,7 @@ func check_auras() -> void:
 	for x: Array in [["canopy_ark", "bat", "archer", "aura_rate"], ["nest", "wolf", "bear", "aura_rate"], ["elder_bloom", "bramble", "archer", "aura_dmg"], ["mammoth", "bear", "archer", "aura_cut"]]:
 		var got: Array = []
 		for n in [1, 2]:
-			var c := a_clash(a_town("marshal", [[8, x[0]], [9, x[1]], [10, x[2]], [0, x[1]]] + ([[4, x[0]]] if n == 2 else [])), a_town("marshal", [[12, "guard"]]), 0.0)
+			var c := a_clash(a_town("marshal", [[4, x[0]], [5, x[1]], [6, x[2]], [0, x[1]]] + ([[1, x[0]]] if n == 2 else [])), a_town("marshal", [[8, "guard"]]), 0.0)
 			var s: RefCounted = c.sides[0]
 			for u: Dictionary in s.units:
 				s._set_down(u, Vector2(6.0 if u.plot == 0 else 18.0, 9.5))
@@ -1186,7 +1225,7 @@ func check_auras() -> void:
 		var much: float = D.stats(x[0]).passive.aura[x[3].trim_prefix("aura_")]
 		expect(got[0][0].count(much) == R.units(x[1], 1) * 2 and got[0][1].max() == 0.0 and got[0][2].max() == 0.0, "%s lifts every %s, wherever it stands, no %s and not itself (%s)" % [x[0], x[1], x[2], got[0]])
 		expect(got[1][0] == got[0][0], "two of %s no more than one" % x[0])
-		var c := a_clash(a_town("marshal", [[0, x[1]], [8, x[0]]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var c := a_clash(a_town("marshal", [[0, x[1]], [4, x[0]]]), a_town("marshal", [[8, "guard"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		for u: Dictionary in s.units.duplicate():
 			if u.kind == x[0]:
@@ -1196,7 +1235,7 @@ func check_auras() -> void:
 		expect(s.units.all(func(u: Dictionary) -> bool: return u[x[3]] == 0.0), "it ends with %s" % x[0])
 	var hurt: Array = []
 	for cut in [0.0, 0.5]:
-		var c := a_clash(a_town("marshal", [[12, "wolf"]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var c := a_clash(a_town("marshal", [[8, "wolf"]]), a_town("marshal", [[8, "guard"]]), 0.0)
 		var u: Dictionary = c.sides[0].units[0]
 		u.aura_cut = cut
 		c.sides[0]._hurt_squad(u, 20.0)
@@ -1210,7 +1249,7 @@ func check_pack() -> void:
 	for who: String in ["wolf", "bat"]:
 		var was: Variant = D.UNITS[who].get("passive")
 		D.UNITS[who].passive = {"gang": g}
-		var c := a_clash(a_town("marshal", [[12, who], [13, who]]), a_town("marshal", [[12, "mammoth"]]), 0.0)
+		var c := a_clash(a_town("marshal", [[8, who], [9, who]]), a_town("marshal", [[8, "mammoth"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		var u: Dictionary = s.units[0]
 		var got: Array = []
@@ -1247,18 +1286,18 @@ func check_even() -> void:
 				if D.UNITS.has(who):
 					young[who] = true
 		for level in range(1, R.LEVELS + 1):
-			var c := a_clash(a_town("mole", [[0, k, level], [12, k, level]]), a_town("marshal", [[12, "guard"]]), 0.0)
+			var c := a_clash(a_town("mole", [[0, k, level], [8, k, level]]), a_town("marshal", [[8, "guard"]]), 0.0)
 			for u: Dictionary in c.sides[0].units:
 				note.call("%s %d" % [k, level], [u.hp, u.max_hp, u.max_bark, u.energy])
 				expect(u.max_hp >= 5.0, "%s has health" % k)
 	expect(young.size() >= 3, "some units spawn others (%s)" % [young.keys()])
 	for k: String in young:
 		for level in range(1, R.LEVELS + 1):
-			var s: RefCounted = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "guard"]]), 0.0).sides[0]
+			var s: RefCounted = a_clash(a_town("marshal", [[8, "guard"]]), a_town("marshal", [[8, "guard"]]), 0.0).sides[0]
 			var u: Dictionary = s._add_unit(k, s.units[0].pos, level)
 			note.call("%s %d" % [k, level], [u.hp, u.max_hp, u.max_bark, u.energy])
 	for level in range(1, R.LEVELS + 1):
-		var c := a_clash(a_town("marshal", [[8, "bulb"], [12, "thornblade", level]]), a_town("marshal", [[12, "guard"]]), 0.0)
+		var c := a_clash(a_town("marshal", [[4, "bulb"], [8, "thornblade", level]]), a_town("marshal", [[8, "guard"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		var x: Dictionary = s.units[-1]
 		s.units[0].energy = 100.0
@@ -1272,7 +1311,7 @@ func check_even() -> void:
 func check_storms() -> void:
 	var lost: Array = []
 	for n in [1, 3]:
-		var c := a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "mammoth"]]), 0.1)
+		var c := a_clash(a_town("marshal", [[8, "guard"]]), a_town("marshal", [[8, "mammoth"]]), 0.1)
 		var b: Dictionary = c.sides[1].units[0]
 		for i in n:
 			c.sides[0].zones.append({"kind": "storm", "pos": b.pos, "radius": 6.0, "dps": 50.0, "t": 2.0, "slow": 0.0})
@@ -1297,7 +1336,7 @@ func check_spells() -> void:
 	var there := Vector2(25.0, 9.5)
 	# `kind` alone on the land with a Sporecaller's rain on him. Gives [health and shield lost, what the rain deals, whether he was seen].
 	var rained := func(kind: String, who: String, before: Callable, armed := false) -> Array:
-		var c := a_clash(a_town("copyvine", [[8, "sporecaller"]]), a_town(who, [[12, kind], [0, "mammoth"]] if kind != "mammoth" else [[12, kind]]), 0.0)
+		var c := a_clash(a_town("copyvine", [[4, "sporecaller"]]), a_town(who, [[8, kind], [0, "mammoth"]] if kind != "mammoth" else [[8, kind]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		var u: Dictionary = s.units[0]
 		var x: Dictionary = of_kind(c.sides[1], kind)
@@ -1346,7 +1385,7 @@ func check_spells() -> void:
 			tried[a.name] = true
 			var wide: bool = a.has("radius") and a.name != "cling"
 			for hides: bool in [false, true] if wide else [false]:
-				var c := a_clash(a_town("marshal", [[8, kind]]), a_town("marshal", [[12, "bat" if a.name == "cling" else "medic" if a.name == "backfire" else "bear"]]), 0.0)
+				var c := a_clash(a_town("marshal", [[4, kind]]), a_town("marshal", [[8, "bat" if a.name == "cling" else "medic" if a.name == "backfire" else "bear"]]), 0.0)
 				var s: RefCounted = c.sides[0]
 				var u: Dictionary = s.units[0]
 				var x: Dictionary = c.sides[1].units[0]
@@ -1370,7 +1409,7 @@ func check_spells() -> void:
 	expect(tried.size() >= 11, "all of them are tried (%s)" % [tried.keys()])
 	# What is aimed at one body needs to see it.
 	for hides: bool in [false, true]:
-		var c := a_clash(a_town("marshal", [[8, "marksman"]]), a_town("marshal", [[12, "nightthorn"]]), 0.0)
+		var c := a_clash(a_town("marshal", [[4, "marksman"]]), a_town("marshal", [[8, "nightthorn"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		s._set_down(s.units[0], here)
 		c.sides[1]._set_down(c.sides[1].units[0], there)
@@ -1380,7 +1419,7 @@ func check_spells() -> void:
 		s.units[0].energy = 100.0
 		expect(s._use(s.units[0], there, 1) != hides, "a snipe needs to see its target")
 	# Whoever falls to it unseen is counted as any other.
-	var c := a_clash(a_town("mole", [[8, "mammoth"]]), a_town("marshal", [[12, "snapmine"], [0, "guard"]]), 0.0)
+	var c := a_clash(a_town("mole", [[4, "mammoth"]]), a_town("marshal", [[8, "snapmine"], [0, "guard"]]), 0.0)
 	var mine := of_kind(c.sides[1], "snapmine")
 	c.sides[0]._set_down(c.sides[0].units[0], here)
 	for v: Dictionary in c.sides[1].units:
@@ -1416,7 +1455,7 @@ func spell(kind: String, name: String) -> Dictionary:
 
 ## Two armies that live for ever, `who` among ours with a full bar. `look` is asked after every tick, until it says true or `seconds` are over.
 func a_brawl(who: String, theirs: Array, seconds: float, look: Callable) -> bool:
-	var c := a_clash(a_town("marshal", [[8, who], [12, "bear"], [13, "ironbark"]]), a_town("marshal", theirs), 0.0)
+	var c := a_clash(a_town("marshal", [[4, who], [8, "bear"], [9, "ironbark"]]), a_town("marshal", theirs), 0.0)
 	for s: RefCounted in c.sides:
 		for u: Dictionary in s.units:
 			u.energy = 100.0
@@ -1467,7 +1506,7 @@ func check_dealt() -> void:
 			seen[a.name] = true
 			for who: String in ["guard", "bat"]:
 				deal(who, [a])
-				expect(a_brawl(who, [[8, "medic"], [9, "sapper"], [10, "archer"], [12, "thornblade"], [13, "rhino"], [14, "bat"]], 14.0, works[a.name]), "a %s with %s uses it, and it works" % [who, a.name])
+				expect(a_brawl(who, [[4, "medic"], [5, "sapper"], [6, "archer"], [8, "thornblade"], [9, "rhino"], [10, "bat"]], 14.0, works[a.name]), "a %s with %s uses it, and it works" % [who, a.name])
 				expect(Words.ability(a, who) != "" and not "{" in Words.ability(a, who) and Words.ROLE.has(a.name) and Words.ability_icon(a) != "icon_nova", "%s has its words and its picture on a %s" % [a.name, who])
 				deal(who, [])
 	expect(seen.size() == works.size() and seen.keys().all(func(k: String) -> bool: return works.has(k)), "all of them are tried (%s)" % [seen.keys()])
@@ -1479,7 +1518,7 @@ func check_three() -> void:
 	deal("bear", [spell("sporecap", "fungus"), spell("hacker", "jam"), spell("snapvine", "reveal")])
 	var used := {}
 	var fine := [true]
-	a_brawl("bear", [[8, "archer"], [9, "sapper"], [12, "mammoth"], [13, "rhino"], [14, "conscript"]], 50.0, func(c: Clash) -> bool:
+	a_brawl("bear", [[4, "archer"], [5, "sapper"], [8, "mammoth"], [9, "rhino"], [10, "conscript"]], 50.0, func(c: Clash) -> bool:
 		for e: Dictionary in c.sides[0].events:
 			if e.type == "cast" and e.kind == "bear":
 				used[e.ability] = true
@@ -1497,7 +1536,7 @@ func check_same_target() -> void:
 	for x: Array in [["hacker", "jam", "mammoth"], ["mosquito", "cling", "storm_lotus"], ["sporecap", "fungus", "guard"], ["mosquito", "haze", "archer"], ["sporecaller", "storm", "guard"]]:
 		deal("conscript", [spell(x[0], x[1])])
 		var most := [0]
-		a_brawl("conscript", [[12, x[2]]], 9.0, func(c: Clash) -> bool:
+		a_brawl("conscript", [[8, x[2]]], 9.0, func(c: Clash) -> bool:
 			most[0] = maxi(most[0], c.sides[0].events.filter(func(e: Dictionary) -> bool: return e.type == "cast" and e.ability == x[1]).size())
 			for z: Dictionary in c.sides[0].zones:
 				var near: Array = c.sides[0].zones.filter(func(o: Dictionary) -> bool: return o.kind == z.kind and o.pos.distance_to(z.pos) < z.radius * 0.5)
@@ -1512,7 +1551,7 @@ func check_same_target() -> void:
 func check_leash() -> void:
 	var a := spell("sporecap", "leash")
 	for how: String in ["time", "captor", "stun", "falls", "last", "alone"]:
-		var c := a_clash(a_town("marshal", [[0, "sporecap"], [12, "guard"]]), a_town("stoker", [[0, "archer"], [12, "bear"]]), 0.0)
+		var c := a_clash(a_town("marshal", [[0, "sporecap"], [8, "guard"]]), a_town("stoker", [[0, "archer"], [8, "bear"]]), 0.0)
 		var s: RefCounted = c.sides[0]
 		var t: RefCounted = c.sides[1]
 		var u: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "sporecap")[0]
@@ -1559,13 +1598,13 @@ func check_leash() -> void:
 		if how == "alone":
 			expect(c.decided and c.result == -1 or not s.stands(), "whoever has only somebody else's left has lost")
 	# The last one of a side is not taken at all.
-	var c := a_clash(a_town("marshal", [[0, "sporecap"]]), a_town("marshal", [[12, "mammoth"]]), 0.1)
+	var c := a_clash(a_town("marshal", [[0, "sporecap"]]), a_town("marshal", [[8, "mammoth"]]), 0.1)
 	expect(not c.sides[0].can_take(c.sides[0].units[0], a, c.sides[0].bugs[0]), "the last one is not led astray")
 
 
 ## Who is shut off neither moves, attacks nor casts, and sends nobody out; it ends. A fog takes the reach of who stands in it, not of who flies.
 func check_shut_off() -> void:
-	var c := a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[8, "nest"], [12, "ironbark"]]), 0.5)
+	var c := a_clash(a_town("marshal", [[8, "guard"]]), a_town("marshal", [[4, "nest"], [8, "ironbark"]]), 0.5)
 	var s: RefCounted = c.sides[0]
 	var t: RefCounted = c.sides[1]
 	for u: Dictionary in t.units:
@@ -1578,7 +1617,7 @@ func check_shut_off() -> void:
 	for i in 200:
 		c.step()
 	expect(t.units.size() > n, "and is himself again after it")
-	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[8, "sapper"], [12, "bat"]]), 0.1)
+	c = a_clash(a_town("marshal", [[8, "guard"]]), a_town("marshal", [[4, "sapper"], [8, "bat"]]), 0.1)
 	t = c.sides[1]
 	c.sides[0].zones.append({"kind": "haze", "pos": Vector2(t.size) / 2.0, "radius": 60.0, "far": 0.5, "t": 1.0, "time": 1.0})
 	c.step()
@@ -1590,7 +1629,7 @@ func check_shut_off() -> void:
 	expect(far.call("sapper") == D.stats("sapper").range, "and lifts again")
 	# A sniper hit hard loses his aim.
 	for hurt: bool in [false, true]:
-		c = a_clash(a_town("marshal", [[0, "marksman"], [12, "guard"]]), a_town("marshal", [[12, "bear"]]), 0.1)
+		c = a_clash(a_town("marshal", [[0, "marksman"], [8, "guard"]]), a_town("marshal", [[8, "bear"]]), 0.1)
 		s = c.sides[0]
 		var u: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "marksman")[0]
 		var x: Dictionary = c.sides[1].units[0]
@@ -1610,7 +1649,7 @@ func check_shut_off() -> void:
 ## A mirage does no harm, takes more, is feared like the real one, and is nobody once the real ones are gone.
 func check_mirages() -> void:
 	var a := spell("bulb", "mirage")
-	var c := a_clash(a_town("marshal", [[8, "bulb"], [12, "rhino"]]), a_town("marshal", [[12, "archer"]]), 0.1)
+	var c := a_clash(a_town("marshal", [[4, "bulb"], [8, "rhino"]]), a_town("marshal", [[8, "archer"]]), 0.1)
 	var s: RefCounted = c.sides[0]
 	var u: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "bulb")[0]
 	var x: Dictionary = s.units.filter(func(v: Dictionary) -> bool: return v.kind == "rhino")[0]
@@ -1636,7 +1675,7 @@ func check_mirages() -> void:
 		v.dmg_seen = v.hp
 	c.step()
 	expect(not s.stands() and c.decided and c.result == -1, "mirages alone hold nothing")
-	c = a_clash(a_town("marshal", [[12, "rhino"], [8, "archer"]]), a_town("marshal", [[12, "bear"]]), 0.0)
+	c = a_clash(a_town("marshal", [[8, "rhino"], [4, "archer"]]), a_town("marshal", [[8, "bear"]]), 0.0)
 	s = c.sides[0]
 	for v: Dictionary in s.units:
 		v.form = D.sham(v.kind)
@@ -1649,7 +1688,7 @@ func check_mirages() -> void:
 
 ## A Bloodsucker drinks early, and only from who can spare it.
 func check_drinks() -> void:
-	var c := a_clash(a_town("marshal", [[8, "mosquito"], [12, "bear"], [13, "archer"]]), a_town("marshal", [[12, "guard"]]), 0.0)
+	var c := a_clash(a_town("marshal", [[4, "mosquito"], [8, "bear"], [9, "archer"]]), a_town("marshal", [[8, "guard"]]), 0.0)
 	var s: RefCounted = c.sides[0]
 	var by := func(kind: String) -> Array: return s.units.filter(func(u: Dictionary) -> bool: return u.kind == kind)
 	for u: Dictionary in by.call("mosquito"):
@@ -1668,12 +1707,12 @@ func check_drinks() -> void:
 func check_ends() -> void:
 	unshelve()
 	var c := Clash.new()
-	c.open(a_town("marshal", range(4).map(func(i: int) -> Array: return [i + 12, "bear", 2])), a_town("marshal", [[12, "guard"]]), 1)
+	c.open(a_town("marshal", range(4).map(func(i: int) -> Array: return [i + 8, "bear", 2])), a_town("marshal", [[8, "guard"]]), 1)
 	expect(c.finish() == 1 and c.left() > 0.0 and not c.sides[1].stands() and c.sides[0].stands(), "an army without anybody left has lost (%.0f s left)" % c.left())
 	c = Clash.new()
-	c.open(a_town("marshal", [[12, "medic"]]), a_town("marshal", [[12, "medic"]]), 1)
+	c.open(a_town("marshal", [[8, "medic"]]), a_town("marshal", [[8, "medic"]]), 1)
 	expect(c.finish() == 0 and c.left() > R.FIGHT - 1.5, "two sides who cannot hurt anybody draw at once")
-	c = a_clash(a_town("marshal", [[12, "guard"]]), a_town("marshal", [[12, "moth"]]), 0.0) # it flies, and they cannot reach it
+	c = a_clash(a_town("marshal", [[8, "guard"]]), a_town("marshal", [[8, "moth"]]), 0.0) # it flies, and they cannot reach it
 	for x: RefCounted in c.sides:
 		for u: Dictionary in x.units:
 			u.max_hp = 1e6
@@ -1683,7 +1722,7 @@ func check_ends() -> void:
 	expect(c.sides[0].share() < c.sides[1].share() and c.result == -1, "with less health left one loses then")
 	# Everybody has to go: supports and those who are only there for a while too. A gun that is left holds nothing.
 	for last: String in ["medic", "gazer", "borrowed", "gun"]:
-		c = a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, last if D.UNITS.has(last) else "guard"]]), 0.5)
+		c = a_clash(a_town("marshal", [[8, "archer"]]), a_town("marshal", [[8, last if D.UNITS.has(last) else "guard"]]), 0.5)
 		var s: RefCounted = c.sides[1]
 		if last == "borrowed":
 			for u: Dictionary in s.units:
@@ -1698,7 +1737,7 @@ func check_ends() -> void:
 		expect(not c.over() and s.share() > 0.0, "%s left: it is not over, and the bar is not empty" % last)
 		c.finish()
 		expect(c.result == 1 and not s.stands() and s.share() == 0.0 and c.left() > 0.0, "it is once that is gone too (%s, %.2f left, %.0f s)" % [last, s.share(), c.left()])
-	c = a_clash(a_town("marshal", [[12, "archer"]]), a_town("marshal", [[12, "watchpod"]]), 0.0)
+	c = a_clash(a_town("marshal", [[8, "archer"]]), a_town("marshal", [[8, "watchpod"]]), 0.0)
 	expect(c.finish() == 1 and c.left() > 0.0, "nor does hiding save the last ones")
 	# A hero alone goes for the enemy, wherever he is.
 	c = a_clash(a_town("shepherd", [], true), a_town("marshal", [[0, "croc"]]), 0.0)
@@ -1711,9 +1750,9 @@ func check_kinds() -> void:
 	for n in range(0, all.size(), 12):
 		var list: Array = []
 		for i in mini(12, all.size() - n):
-			list.append([i + 4, all[n + i]])
+			list.append([i, all[n + i]])
 		var c := Clash.new()
-		c.open(a_town("marshal", list), a_town("stoker", [[12, "guard", 2], [13, "sapper", 2], [14, "bear", 2], [9, "archer", 3], [10, "bat"]]), n + 1)
+		c.open(a_town("marshal", list), a_town("stoker", [[8, "guard", 2], [9, "sapper", 2], [10, "bear", 2], [5, "archer", 3], [6, "bat"]]), n + 1)
 		var came := {}
 		var fought := 0.0
 		for i in 34 * D.TICK_HZ:
@@ -2189,6 +2228,7 @@ func check_view() -> void:
 		await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 		await click_at(at, false, true)
 	expect(v.run.houses.is_empty() and v.run.copper == purse and v.carry.is_empty(), "nor does letting go of it anywhere but over a plot")
+	v.run.shop[0].kind = "quillback" # who eats nobody
 	await click_at(v.hud.slot_rect(0, R.SHOP).get_center(), true, false)
 	await click_at(spot.call(5), false, true)
 	expect(v.run.houses.keys() == [5] and v.run.copper == purse - R.PRICE, "over a plot it is bought")
@@ -2251,7 +2291,7 @@ func check_view() -> void:
 	await click_at(v.hud_at_tile(Vector2(0.1, 0.1)), true, false)
 	await click_at(Vector2(v.screen.end.x - 4.0, v.hud_at_tile(Vector2(v.m.size)).y), false, true)
 	expect(v.selected.size() == v._ours().size(), "a box selects all it touches")
-	expect(v.unit_facts(stood) == [["Count", str(v._by_plot()[stood.plot].size())]] and v.unit_tags(stood).all(func(t: String) -> bool: return not t.begins_with("Spawns")), "how many a house sends is with its numbers, not a tag")
+	expect(v.many(stood) == v._by_plot()[stood.plot].size() and v.unit_tags(stood).all(func(t: String) -> bool: return not t.begins_with("Spawns")), "how many a house sends is with its numbers, not a tag")
 	await click_at(v.hud_at_tile(v.m.spot(R.plot_at(v.run.houses.keys()[0])) - Vector2(1.85, 1.85)))
 	expect(v.selected.is_empty() and v.looked_at()[1].plot == v.run.houses.keys()[0], "a click on a plot beside its units shows who is in it")
 	await frames(2)
@@ -2269,6 +2309,9 @@ func check_view() -> void:
 			expect(v.card.left_of(got[1]).size() == 1 + int(got[1].max_bark > 0.0) + int(v.card._cost(got[1]) > 0.0), "%s has its health, shield and energy under its picture" % k)
 			expect("Defense" in names and ("Attack" in names or "Healing" in names or "Ability" in names or D.stats(k).has("abilities")), "%s has its numbers under squares: %s" % [k, names])
 			expect(not D.stats(k).has("abilities") or D.spells(D.stats(k)).all(func(a: Dictionary) -> bool: return Words.ability_name(a.name, k) in names), "%s has a square for each ability: %s" % [k, names])
+			var n: Dictionary = v.card.numbers(got[1])
+			expect(n.has_all(["hp", "armor", "speed"]) and n.values().all(func(x: Dictionary) -> bool: return v.card.parts_of(x)[2] == 0), "%s as it is bought has nothing in brackets: %s" % [k, n.values().map(v.card.said_of)])
+			expect(v.card.squares_of(got[1]).all(func(q: Dictionary) -> bool: return not "From:" in q.tip), "%s has nothing from anybody" % k)
 			var last: float = v.card.TEXT_X + names.size() * (v.card.SQUARE + 6.0)
 			expect(last <= v.card.seat.size.x - v.card.aside, "and room for them"))
 	expect(not v.hud.mid_block().intersects(v.hud.shop_rect()) and range(9).all(func(i: int) -> bool: return v.hud.slot_rect(i, 9).end.y <= v.screen.end.y - v.hud.UNDER), "and nothing on top of another")
@@ -2316,7 +2359,10 @@ func check_view() -> void:
 	expect(bears.call() == 2 * R.HOUSES.bear.units and "2/3 to Lv. 2" in v.unit_tags(v.m.find(v._by_plot()[den[1]][0])), "both send their units from there, and the card says so")
 	await click_at(spot.call(den[0]), true, false)
 	await click_at(spot.call(den[1]), false, true)
-	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]) and bears.call() == 2 * R.HOUSES.bear.units, "the first dragged there too makes the next level")
+	expect(v.run.houses[den[1]].level == 2 and v.run.houses[den[1]].makes == "bear" and not v.run.houses.has(den[0]) and bears.call() == 3 * R.HOUSES.bear.units, "the first dragged there too makes the next level")
+	expect(v.run.gifts.size() == 1 and v.hud._flights.size() == 1 and is_same(v.hud._flights[0][0], v.run.gifts[0]), "and a free unit flies to the shop")
+	expect(v.hud.slot_under(v.hud.slot_rect(R.SHOP, R.SHOP + 1).get_center()) == R.SHOP and v._hits.any(func(h: Array) -> bool: return h[1] == "slot:%d" % R.SHOP), "where it can be taken before it has landed")
+	v.run.gifts.clear()
 	# Single ones go on a level 2, from the shop and from a plot, and the label says beforehand what comes of it.
 	for i in 3:
 		v.run.gifts.append({"kind": "bear", "price": 0})
@@ -2329,8 +2375,8 @@ func check_view() -> void:
 	expect(v.dragging() and v.fits(den[1]) and v.would_be(den[1]) == [2, 2], "over a level 2 the label shows the charge it would get")
 	await click_at(spot.call(den[1]), false, true)
 	var those: Array = v._by_plot()[den[1]].map(v.m.find)
-	expect(v.run.houses[den[1]].parts == 2 and v.would_be(den[1]) == [2, 2] and those.size() == 3 * R.HOUSES.bear.units, "it is dropped there, and its units stand beside those of level 2")
-	expect("Lv. 2" in v.unit_tags(those[0]) and "1/3 to Lv. 3" in v.unit_tags(those[0]) and "Lv. 1" in v.unit_tags(those[-1]) and v.unit_facts(those[0])[0] == ["Count", str(2 * R.HOUSES.bear.units)] and v.unit_facts(those[-1])[0] == ["Count", str(R.HOUSES.bear.units)], "the card tells the two apart")
+	expect(v.run.houses[den[1]].parts == 2 and v.would_be(den[1]) == [2, 2] and those.size() == 4 * R.HOUSES.bear.units, "it is dropped there, and its units stand beside those of level 2")
+	expect("Lv. 2" in v.unit_tags(those[0]) and "1/3 to Lv. 3" in v.unit_tags(those[0]) and "Lv. 1" in v.unit_tags(those[-1]) and v.many(those[0]) == 3 * R.HOUSES.bear.units and v.many(those[-1]) == R.HOUSES.bear.units, "the card tells the two apart")
 	for i in 2:
 		await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 2 - i).get_center(), true, false)
 		await click_at(spot.call(den[0]), false, true)
@@ -2339,7 +2385,8 @@ func check_view() -> void:
 	await frames(1)
 	expect(v.in_hand().parts == 2 and v.would_be(den[1]) == [3, 1], "over it with two more, the highest level")
 	await click_at(spot.call(den[1]), false, true)
-	expect(v.run.houses[den[1]].level == 3 and not v.run.houses.has(den[0]) and v._by_plot()[den[1]].size() == R.TOP_UNITS * R.HOUSES.bear.units, "and so it is")
+	expect(v.run.houses[den[1]].level == 3 and not v.run.houses.has(den[0]) and v._by_plot()[den[1]].size() == 6 * R.HOUSES.bear.units and v.run.gifts.size() == 1, "and so it is")
+	v.run.gifts.clear()
 	v.run.gifts.append({"kind": "bear", "price": 0})
 	await frames(2)
 	await click_at(v.hud.slot_rect(R.SHOP, R.SHOP + 1).get_center(), true, false)
@@ -2360,8 +2407,8 @@ func check_view() -> void:
 	expect(not v._dotted(), "while building, no unit has the dots of its level")
 	# On a full board the shop can still be dragged from; nothing takes it.
 	var town_was: Dictionary = v.run.houses.duplicate(true)
-	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "snapper"]
-	for i in 16:
+	var full := ["guard", "archer", "medic", "buggy", "wolf", "quillback", "puffer", "croc"] # none of them eats what is dropped on it
+	for i in R.plots(v.run.who):
 		v.run.houses[i] = {"kind": full[i % 8], "makes": full[i % 8], "level": 1, "parts": 1, "paid": 3}
 	v.run.shop[0] = {"kind": "bulb", "price": R.PRICE}
 	v.run.copper = 50
@@ -2372,9 +2419,9 @@ func check_view() -> void:
 	var drag := InputEventMouseMotion.new()
 	drag.position = root.get_final_transform() * spot.call(5)
 	root.push_input(drag)
-	expect(v.dragging() and range(16).all(func(i: int) -> bool: return not v.fits(i)), "and is dragged, but fits nowhere")
+	expect(v.dragging() and range(R.plots(v.run.who)).all(func(i: int) -> bool: return not v.fits(i)), "and is dragged, but fits nowhere")
 	await click_at(spot.call(5), false, true)
-	expect(v.run.copper == 50 and v.run.houses.size() == 16 and v.run.shop[0].kind == "bulb", "so nothing is bought")
+	expect(v.run.copper == 50 and v.run.houses.size() == R.plots(v.run.who) and v.run.shop[0].kind == "bulb", "so nothing is bought")
 	v.run.copper = 0
 	expect(not v.hud.takes(0), "without the copper it does not")
 	# Bodies get new numbers when the town changes: nobody may take over the height of whoever had his before.
@@ -2444,12 +2491,13 @@ func check_view() -> void:
 	expect(drawn.keys().all(func(a: String) -> bool: return drawn.keys().all(func(b: String) -> bool: return a == b or drawn[a] != drawn[b])), "and no two are the same")
 	var laid: Dictionary = v.m.rival.shades[ours.id]
 	laid.hush = v.m.rival.tick + 99
-	laid.merge({"slow": 0.4, "slow_t": 5.0, "stun": 2.0, "pin": 3.0}, true)
+	laid.merge({"slow": 0.4, "slow_t": 5.0, "stun": 2.0, "pin": 3.0, "expose_t": 0.0}, true)
 	ours.veil = 5.0
 	expect(v.card.statuses(ours).map(v.card.icon_of) == ["stunned", "rooted", "silenced", "slowed", "invisible"], "what the enemy lays on a unit is among its statuses, the bad ones first: %s" % [v.card.statuses(ours).map(v.card.icon_of)])
 	ours.veil = 0.0
 	laid.erase("hush")
 	laid.merge({"slow_t": 0.0, "stun": 0.0, "pin": 0.0}, true)
+	_numbers(v, ours, laid)
 	expect(Ui.board_px(Ui.HEAD, 2.0) > Ui.board_px(Ui.HEAD, 1.0) and Ui.board_px(Ui.HEAD, 1.0) > Ui.board_px(Ui.HEAD, 0.3) and Ui.board_px(Ui.BODY, 0.1) == 1, "numbers over units shrink with them as one zooms out")
 	foe.veil = 1e6
 	v.duel._watch()
@@ -2703,3 +2751,37 @@ func double_click(at: Vector2) -> void:
 			e.position = root.get_final_transform() * at
 			root.push_input(e)
 	await frames(2)
+
+
+## The box tells a number as it was bought, and in a bracket what has come to it or gone, as StarCraft II does. `laid` is what the other side has laid on the unit.
+func _numbers(v: Node2D, u: Dictionary, laid: Dictionary) -> void:
+	var said := func(key: String) -> String: return Ui.bare(v.card.said_of(v.card.numbers(u)[key]))
+	var base: Dictionary = v.card.numbers(u)
+	var kept: Array = [u.aura_dmg, u.aura_rate, u.aura_armor, u.max_hp]
+	expect(base.values().all(func(n: Dictionary) -> bool: return v.card.parts_of(n)[0] == Words.num(roundf(n.base) if n.base >= 10.0 else snappedf(n.base, 0.1))), "the first number is the one it was bought with")
+	laid.merge({"rend": 2.0, "rend_t": 4.0}, true)
+	expect(said.call("armor") == "%s (-2)" % Words.num(base.armor.base) and Ui.MARKS.keys()[1] in v.card.said_of(v.card.numbers(u).armor), "armor taken off stands in a red bracket (%s)" % said.call("armor"))
+	expect("Corroded" in v.card.statuses(u).map(func(c: Dictionary) -> String: return c.name), "and the status says who does it, and for how long")
+	u.aura_armor = 5.0
+	expect(said.call("armor") == "%s (+3)" % Words.num(base.armor.base) and Ui.MARKS.keys()[0] in v.card.said_of(v.card.numbers(u).armor), "with what an ally gives, it is the sum of both, green when it is for the better (%s)" % said.call("armor"))
+	laid.rend_t = 0.0
+	u.aura_armor = kept[2]
+	expect(said.call("armor") == Words.num(base.armor.base), "and it is gone with them")
+	laid.merge({"slow": 0.5, "slow_t": 4.0}, true)
+	var slow: Dictionary = v.card.numbers(u).speed
+	expect(is_equal_approx(slow.now, base.speed.now * 0.5) and "(-" in said.call("speed"), "one who is slowed has less move speed (%s)" % said.call("speed"))
+	laid.slow_t = 0.0
+	u.max_hp += 40.0
+	expect(said.call("hp") == "%s (+%s)" % [Words.num(base.hp.base), Words.num(40.0 + base.hp.now - base.hp.base)], "health is raw too, never a percentage (%s)" % said.call("hp"))
+	u.max_hp = kept[3]
+	# Who gives it is in the tooltip of the square, and the statuses say nothing twice.
+	var ark: Dictionary = v.m._add_unit("canopy_ark", u.pos, 1, 0)
+	var flyer: Dictionary = v.m._add_unit("bat", u.pos, 1, 0)
+	flyer.aura_rate = D.stats("canopy_ark").passive.aura.rate
+	var tips := "\n".join(v.card.squares_of(flyer).map(func(q: Dictionary) -> String: return q.tip))
+	expect("From: Canopy Ark" in tips and Ui.MARKS.keys()[0] + "(+" in tips and not "%" in Ui.bare(tips).get_slice("Attack speed: ", 1).get_slice("\n", 0), "a finisher is named by what it gives: %s" % tips)
+	expect(not v.card.statuses(flyer).any(func(c: Dictionary) -> bool: return c.name in ["Rate", "Damage"]), "and is no status besides")
+	for x: Dictionary in [ark, flyer]:
+		v.m.units.erase(x)
+		v.m._ids.erase(x.id)
+	expect(Ui.bare("2 " + Ui.marked("(+1)", true)) == "2 (+1)" and Ui.prose_w("2 " + Ui.marked("(+1)", true)) == Ui.prose_w("2 (+1)") and Ui.lines_of("a " + Ui.marked("(+1)", false), 999.0) == ["a " + Ui.marked("(+1)", false)], "the marks for a colour take no room, and a line of words keeps them")

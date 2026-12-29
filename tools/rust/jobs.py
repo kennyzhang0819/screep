@@ -7,8 +7,8 @@ import json, os, random, sys
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "rounds")
 PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), encoding="utf-8")) for n in ("packs", "houses", "commanders"))
 
-WHO = {"lab_plain": 16, "night_agent": 16, "copyvine": 16, "grease_monk": 16, "architect": 16, "mole": 16, "duplicator": 12, "iron_sergeant": 16, "brood_matron": 16,
-       "marshal": 16, "stoker": 16}
+CELLS = 12  # COLS times ROWS
+WHO = {w: COMMANDERS.get(w, {}).get("plots", CELLS) for w in ("lab_plain", "night_agent", "copyvine", "grease_monk", "architect", "mole", "duplicator", "iron_sergeant", "brood_matron", "marshal", "stoker")}
 
 # Rules that only show where two of a kind meet: two slows, two stuns, two auras on one body. Random towns seldom have them.
 TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "rhino", "thornblade", "snapvine"), ("nest", "nurse", "bear", "wolf"), ("bulb", "bramble", "ironbark"),
@@ -30,14 +30,18 @@ TOGETHER = [("sapper", "canopy_ark"), ("thunderer", "elder_bloom", "mammoth", "r
 # Units of several packs: only Night Agent can have them in one town.
 STOLEN = [("arbalest", "everoak", "drowsebell", "brood_hive"), ("drop_beacon", "nurse", "brood_egg", "barricader", "ambulance"), ("battle_bus", "ember_poppy", "elder_bloom", "hush_moss"), ("battle_bus", "blight_lord", "flesh_tailor", "conscript"), ("grave_bloom", "devourer", "thornblade", "battle_bus"),
           ("blight_lord", "flesh_tailor", "wolf", "thornblade"), ("brood_egg", "glass_bud", "war_engine", "hacker", "twinbud"), ("chemist", "dew_lens", "sun_reed", "ironthorn")]
-GROWERS = {k: h.get("turns") for p in PACKS.values() for k, h in p["houses"].items() if h.get("grows")}  # who grows, and into whom
+GAINS = {k: h for p in PACKS.values() for k, h in p["houses"].items()}  # what the packs say of a house, for good and all
 
 
 def grown(rng, house):
-    """The same house, kept for some rounds if it is one that grows."""
-    n = rng.choice((0, 0, 1, 2, 3, 4, 5, 5)) if house["kind"] in GROWERS else 0
-    turns = GROWERS.get(house["kind"])
-    return dict(house, grown=n, **({"makes": turns["into"]} if turns and n >= turns["at"] else {})) if n else house
+    """The same house, with some health and damage that it has gained for good."""
+    of = GAINS.get(house["kind"], {})
+    if rng.random() < (0.3 if of.get("grows") or of.get("feeds") or of.get("learns") else 0.7):
+        return house
+    some = lambda: min(of.get("most", 100), rng.choice((0, 10, 20, 50, 60, 100, 180, 300)))
+    hp = some()
+    turns = of.get("turns")
+    return dict(house, grown=hp, honed=rng.choice((hp, some())), **({"makes": turns["into"]} if turns and hp >= turns["at"] else {}))
 
 
 # Every commander with the pack of his entry, which a town of old does not name, and with any.
@@ -73,8 +77,8 @@ def named(pair):
 def town(rng, pair, kinds, n, levels, i):
     who = pair[0]
     kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
-    plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 18, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
+    plots = rng.sample(range(WHO[who]), min(n, WHO[who]))
+    return {"v": 19, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
@@ -84,7 +88,7 @@ def plan(rng, pair, kinds):
     worth = lambda: {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}
     return {**named(pair), "worth": worth(), "later": [{"from": rng.randint(1, 12), "worth": worth()} for _ in range(rng.randint(0, 2))], "path": {}, "scouts": rng.randint(0, 8),
             "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), **({"wait": round(rng.uniform(0, 3), 2)} if rng.random() < 0.5 else {}), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
-            "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 3) for k in some(0.3)}}
+            "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 2) for k in some(0.3)}}
 
 
 def shopping(rng, kinds, i):
@@ -105,7 +109,7 @@ def main():
         return
     pile = []
     for i in range(int(sys.argv[1])):
-        n = rng.choice([1, 2, 3, 4, 5, 6, 8, 16] if i % 4 else [1, 2, 3])
+        n = rng.choice([1, 2, 3, 4, 5, 6, 8, CELLS] if i % 4 else [1, 2, 3])
         levels = rng.choice([[1], [1], [1, 1, 2], [1, 2, 3]] if n < 8 else [[1], [1], [1, 1, 1, 2]])
         if len(pile) < 3:
             pile += rng.sample(kinds, len(kinds))
@@ -120,7 +124,7 @@ def main():
             if rng.random() < 0.4:  # tough ones, who live to feel the second of two
                 n, levels = rng.choice((3, 4)), [3]
         if i % 16 == 7:  # more than a town may send
-            few, theirs, n, levels = kinds, kinds, 16, [1, 2, 2, 3]
+            few, theirs, n, levels = kinds, kinds, CELLS, [1, 2, 2, 3]
         whos = [one_for(rng, few), one_for(rng, theirs)]
         if i % 16 == 3:
             few, whos[0] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))

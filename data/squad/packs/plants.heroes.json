@@ -53,7 +53,7 @@
     },
     "root_smith": {
       "name": "Root Smith",
-      "desc": "Each round, one of your growing plants gains 1 more step: the one of the highest level, then the one that is furthest.",
+      "desc": "Each round, one of your growing plants gains twice as much: the one of the highest level, then the one that has grown most.",
       "emoji": "🔨",
       "color": "ca8a04",
       "tier": 0,

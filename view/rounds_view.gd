@@ -35,8 +35,15 @@ const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const SCENTED := "Attacks faster as your units die."
 const SCENT := "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
-const GROWING := "Grows stronger each round you keep it."
-const GROWS := "+{step%} health and damage for each round you keep it. Max +{most%}."
+const GROWING := "Grows for good each round you keep it."
+const GROWS := "+%d%% health and damage for each round you keep it."
+const EATING := "Eats units you drop on it: grows for good."
+const EATS := "Drop a unit from the shop on it: it eats that unit and gains +%d%% health and damage for good."
+const TRAINING := "When placed, units beside it gain %s for good."
+const TRAINS := "When placed, units next to it gain %s for good."
+const LEARNING := "Gains twice as much when trained."
+const LEARNS := "Gains %d times as much when trained."
+const FURTHER := "Can gain more than others." # who has a limit of his own, past everybody else's
 const ASIDE := 70.0 # HUD units the land and what is on it move aside for the pause menu
 const COMES := 0.5 # seconds the camera takes for the last bit of its way to the town
 const POP := 0.2 # seconds a box that was just filled is bigger
@@ -65,7 +72,6 @@ var carry := {} # {slot} or {plot}, `from`, `double`, `far` once it has been tak
 var arrow := Arrow.new()
 var _rest := 1.0 # the zoom a phase opens with
 var _rose := {} # plot -> [when something was last merged into the house there, whether that made a level]
-var _grew := {} # plot -> [when it last grew, by how many steps]
 var _phased := ["", 0.0] # the phase, and when it began
 var _from := [] # where the camera is seen to come from: [zoom, pan, when]. What is clicked goes by where it comes to rest
 var _hops := {} # plot -> [when the units there were last nudged, how hard]
@@ -141,13 +147,20 @@ func rebuild(moved := {}) -> void:
 
 
 func _tell_of_run() -> void:
+	var carried: bool = run.events.any(func(e: Dictionary) -> bool: return e.type in ["place", "part", "merge"]) # what follows comes of a unit just placed
 	for e: Dictionary in run.events:
 		if e.type == "grow":
-			_grew[e.plot] = [_time + 0.25 + 0.05 * _grew.size(), 2 if e.tended else 1]
+			_hops[e.plot] = [Motion.now + (0.05 if carried else 0.25 + 0.05 * _hops.size()), 6.0]
+			continue
+		if e.type == "eat":
+			_hops[e.plot] = [Motion.now, 11.0]
+			fx.ring(_plot(e.plot), Ui.UP, 6.0, TILE * 1.8, 0.4, 4.0)
 			continue
 		var at := _plot(e.plot)
 		if e.type != "place":
 			_rose[e.plot] = [_time, e.type == "merge"]
+		for g: Dictionary in e.get("gifts", []):
+			hud.fly(g, e.plot, 0.12 * e.gifts.find(g))
 		for i in maxi(1, e.level - 1) if e.type == "merge" else 1:
 			fx.ring(at, _livery() if e.type == "place" else AMBER, 6.0, TILE * (2.4 + i if e.type == "merge" else 1.6), 0.45 + 0.15 * i, 4.0)
 	run.events.clear()
@@ -166,7 +179,6 @@ func restart(game_seed := 0) -> void:
 	looked = {}
 	_told.clear()
 	super(game_seed if game_seed != 0 else 1)
-	_grew.clear()
 	_rose.clear()
 	if phase == "build":
 		_tell_of_run()
@@ -261,7 +273,7 @@ func _draw_statuses(u: Dictionary, foot: Vector2) -> void:
 	var now := Engine.get_process_frames()
 	var got: Array = _told.get(u.id, [])
 	if got.is_empty() or now - got[0] >= LOOKED:
-		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return not c.name in ["Blood Scent", "Grown"] and not (c.name in ["Rate", "Damage", "Guarded"] and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
+		got = [now - (u.id % LOOKED if got.is_empty() else 0), card.statuses(u).filter(func(c: Dictionary) -> bool: return c.name != "Blood Scent" and not (c.name == "Guarded" and kits.lifted(u))).map(func(c: Dictionary) -> String: return "status_" + card.icon_of(c))]
 		_told[u.id] = got
 	var names: Array = got[1]
 	if names.is_empty():
@@ -409,29 +421,68 @@ func name_color(kind: String) -> Color:
 func says(kind: String) -> String:
 	if not R.HOUSES.has(kind):
 		return Words.brief(kind)
-	var mine: Dictionary = R.entry(sim.who, kind)
-	return Words.says(kind, mine.get("says", R.HOUSES[kind].says)) + (" " + SCENTED if mine.get("scent", false) else " " + GROWING if mine.get("grows", false) else "")
+	var mine: Dictionary = R.entry(sim.who, R.house_of(kind)).duplicate()
+	if R.house_of(kind) != kind:
+		mine.erase("says")
+	var more: Array = [mine.get("says", R.HOUSES[kind].says)]
+	if mine.has("feeds"):
+		more.append(EATING)
+	elif mine.has("grows"):
+		more.append(GROWING)
+	elif mine.has("trains"):
+		more.append(TRAINING % " and ".join(["health"] if mine.trains.size() == 1 and mine.trains.has("hp") else ["damage"] if mine.trains.size() == 1 else ["health", "damage"]))
+	elif mine.has("learns"):
+		more.append(LEARNING)
+	if R.most_gain(R.house_of(kind)) > R.FULL and not mine.is_empty():
+		more.append(FURTHER)
+	if mine.get("scent", false) and not mine.has("feeds"): # else its square tells
+		more.append(SCENTED)
+	return Words.says(kind, " ".join(more))
 
 
 ## What his pack has of its own on the card of whoever has it, in the shop too.
 func more_squares(u: Dictionary) -> Array:
-	if u.has("grown"):
-		var turns: Dictionary = R.entry(sim.who, u.kind).get("turns", {})
-		return [{"icon": "icon_grows", "name": "Grows", "tip": Words.fill(GROWS, R.GROW) + (" Becomes a %s after %d." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")}]
-	return [{"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)}] if sim.keen(u) else []
+	var kind := R.house_of(u.kind)
+	var mine: Dictionary = R.entry(sim.who, kind)
+	var most := " Max +%d%%." % R.most_gain(kind)
+	var out: Array = []
+	if mine.has("grows"):
+		var turns: Dictionary = mine.get("turns", {})
+		out.append({"icon": "icon_grows", "name": "Grows", "tip": GROWS % int(mine.grows) + most + (" Becomes a %s at +%d%%." % [D.UNITS[turns.into].name, turns.at] if not turns.is_empty() else "")})
+	if mine.has("feeds"):
+		out.append({"icon": "icon_feeds", "name": "Eats", "tip": EATS % int(mine.feeds) + most})
+	if mine.has("trains"):
+		var gives: Array = []
+		for key: String in ["hp", "dmg"]:
+			if mine.trains.has(key):
+				gives.append("+%d%% %s" % [int(mine.trains[key]), "health" if key == "hp" else "damage"])
+		out.append({"icon": "icon_trains", "name": "Trains", "tip": TRAINS % " and ".join(gives) + " A unit gains +%d%% at most." % R.FULL})
+	if mine.has("learns"):
+		out.append({"icon": "icon_trains", "name": "Learns", "tip": LEARNS % int(mine.learns) + most})
+	if sim.keen(u):
+		out.append({"icon": "icon_scent", "name": R.PACKS[sim.who.pack].trait, "tip": Words.fill(SCENT, R.PACKS[sim.who.pack].scent)})
+	return out
 
 
 func scented(u: Dictionary) -> float:
 	return sim.scented() if sim.keen(u) else 0.0
 
 
-## How many of them the house sends, those of another level not among them, and how far they have grown, before the other numbers.
-func unit_facts(u: Dictionary) -> Array:
-	if phase != "build" or not u.has("plot"):
-		return []
-	var out := [["Count", str(m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot and x.rank == u.rank).size())]]
-	if u.has("grown"):
-		out.append(["Grown", "%d/%d" % [u.grown, R.ripe()]])
+## How many of them the house sends, those of another level not among them.
+func many(u: Dictionary) -> int:
+	return 0 if phase != "build" or not u.has("plot") else m.units.filter(func(x: Dictionary) -> bool: return x.get("plot", -1) == u.plot and x.rank == u.rank).size()
+
+
+## The commander's rule, the pack's, and the rounds a house was kept.
+func givers(u: Dictionary, keys: Array) -> Array:
+	var out: Array = []
+	if "dmg" in keys and u.get("honed", 0) > 0 or "hp" in keys and u.get("grown", 0) > 0:
+		out.append("Growth")
+	if "rate" in keys and scented(u) > 0.0:
+		out.append(R.PACKS[sim.who.pack].trait)
+	var at := int(u.get("plot", -1))
+	if at >= 0 and (sim.who.has("line") and "dmg" in keys and sim.lines_at(at) > 0 or sim.who.has("digs") and ("dmg" in keys or "hp" in keys) and at < R.ROWS):
+		out.append(sim.who.trait)
 	return out
 
 
@@ -849,7 +900,12 @@ func _merges(h: Dictionary, plot: int) -> bool:
 	return run.merges(run.slot(h.slot).kind, 1, plot) if h.has("slot") else run.merges(run.houses[h.plot].kind, run.houses[h.plot].level, plot, h.plot)
 
 
-## Whether `h` merges with the house on a plot.
+## Whether whoever is on a plot eats `h`, which is on offer.
+func _fed(h: Dictionary, plot: int) -> bool:
+	return h.has("slot") and run.eats(plot, run.slot(h.slot).kind)
+
+
+## Whether `h` merges with the house on a plot, or is eaten there.
 func _joins(h: Dictionary, plot: int) -> bool:
 	if not run.houses.has(plot) or plot == h.get("plot", -1):
 		return false
@@ -876,6 +932,8 @@ func target(at := _mouse) -> Dictionary:
 	out.plot = i
 	if h.has("slot") and run.bar_buy(h.slot, i) != "":
 		out.tone = "bad"
+	elif _fed(h, i):
+		out.tone = "eat"
 	elif _joins(h, i):
 		out.tone = "level" if would_be(i, i)[0] > run.houses[i].level else "merge"
 	elif i != h.get("plot", -1):
@@ -969,10 +1027,20 @@ func _command(_at: Vector2, _shift: bool) -> void:
 func would_be(i: int, over := int(target().plot)) -> Array:
 	var h: Dictionary = run.houses[i]
 	var held := taken()
-	if held.is_empty() or i != over or not _joins(held, i):
+	if held.is_empty() or i != over or not _joins(held, i) or _fed(held, i):
 		return [h.level, h.parts]
 	var hand := in_hand()
 	return R.stage(run.who, mini(R.most(run.who), R.copies(run.who, h.level, h.parts) + R.copies(run.who, hand.level, hand.get("parts", 1))))
+
+
+## The plots of those who gain for good by what is in the hand from the shop: who eats it, and whom it trains if it goes where the arrow points.
+func gainers() -> Array:
+	var held := taken()
+	if not held.has("slot"):
+		return []
+	var kind: String = run.slot(held.slot).kind
+	var over := target()
+	return run.houses.keys().filter(func(i: int) -> bool: return run.eats(i, kind)) + (run.trained(kind, over.plot) if over.tone in ["free", "merge", "level"] else [])
 
 
 ## Whether the house in the hand may be let go over plot `i`.
@@ -1057,11 +1125,13 @@ func _draw_plots() -> void:
 		var col: Color = Ui.TEXT if h.is_empty() else TIERS[R.tier_of(run.who, h.kind)]
 		draw_rect(r, Color(0, 0, 0, 0.2 * here) if h.is_empty() else Color(col, 0.13 * here))
 		Pix.box_line(self, r, 0, Color(col, (0.22 if h.is_empty() else 0.6) * here), 1)
+	var gains := gainers()
 	for i: int in run.houses:
-		if not held.is_empty() and _merges(held, i):
+		var merged := not held.is_empty() and _merges(held, i)
+		if merged or i in gains:
 			var out := roundf(1.0 + sin(Motion.now * 9.0)) * Motion.amount()
 			for k in 2:
-				Pix.box_line(self, _plot_box(i).grow((k + out) * T), 0, AMBER, 1)
+				Pix.box_line(self, _plot_box(i).grow((k + out) * T), 0, AMBER if merged else Ui.UP, 1)
 	if aim.to == "plot":
 		var col: Color = Arrow.TONES[aim.tone]
 		draw_rect(_plot_box(over), Color(col, 0.2))
@@ -1199,9 +1269,9 @@ func _choose(ids: Array) -> void:
 func looked_at() -> Array:
 	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() and _mouse != _keyed else -1
 	if slot >= 0 and not run.slot(slot).is_empty():
-		return _sample(run.slot(slot).kind, 1, run.slot(slot).get("grown", 0))
+		return _sample(run.slot(slot).kind, 1)
 	if looked.has("kind"):
-		return _sample(looked.kind, looked.level, looked.get("of", {}).get("grown", 0))
+		return _sample(looked.kind, looked.level)
 	for u: Dictionary in m.units:
 		if u.has("plot") and u.plot == looked.get("plot", -1):
 			return [m, u]
@@ -1209,13 +1279,11 @@ func looked_at() -> Array:
 
 
 ## A unit of a kind and level that is not on the land, and the side it is on.
-func _sample(kind: String, level: int, grown := 0) -> Array:
-	var key := "%s %d %d" % [kind, level, grown]
+func _sample(kind: String, level: int) -> Array:
+	var key := "%s %d" % [kind, level]
 	if not samples.has(key):
 		var t := run.town()
-		t.houses = [{"plot": 0, "kind": kind, "makes": R.makes(kind, grown), "level": level}]
-		if grown > 0:
-			t.houses[0]["grown"] = grown
+		t.houses = [{"plot": 0, "kind": kind, "makes": kind, "level": level}]
 		t.hero = false
 		var c := Clash.new()
 		c.open(t, NOBODY, 1)
@@ -1287,8 +1355,6 @@ func _unit_drawn(u: Dictionary) -> Vector2:
 ## The labels of the houses, above their units, and the house from the shop in the hand, over the plot it would go to.
 func _draw_signs(base: Transform2D) -> void:
 	super(base)
-	if phase == "build":
-		_draw_growth()
 	if carry.has("slot") and dragging():
 		_draw_hand(in_hand())
 	if phase == "build":
@@ -1301,23 +1367,6 @@ func _draw_hand(hand: Dictionary) -> void:
 		return
 	var at := _plot(over.plot) + _raised()
 	_draw_portrait(hand.kind, int(hand.level), Rect2(at - Vector2.ONE * TILE * 1.4, Vector2.ONE * TILE * 2.8))
-
-
-## The flower of every plant that grows, low on its plot, and a drop by those a Root Smith tends.
-func _draw_growth() -> void:
-	var care: Array = run.tended()
-	for i: int in run.houses:
-		var h: Dictionary = run.houses[i]
-		var grown: int = h.get("grown", 0)
-		if not R.grows(run.who, h.kind) and grown == 0:
-			continue
-		var r := _plot_box(i)
-		var last: Array = _grew.get(i, [-INF, 1])
-		var since: float = _time - last[0]
-		if since < 0.0: # its turn is still to come
-			Grows.flower(self, r.position + Vector2(12 * T, r.size.y - 15 * T), grown - last[1])
-			continue
-		Grows.plot(self, r.position + Vector2(12 * T, r.size.y - 15 * T), grown, since, last[1], i in care, _time)
 
 
 func _draw_ui() -> void:
