@@ -14,7 +14,7 @@
 		"shop": [
 			"thornblade", "twinbud", "watchpod", "bramble", "nightthorn", "snapper",
 			"hush_moss", "longthorn", "ember_poppy", "burstpod", "hound", "glass_bud",
-			"snapvine", "gourd_roller", "ambulance", "everoak", "bomber",
+			"snapvine", "gourd_roller", "ambulance", "everoak", "root_smith",
 			"pollen_mother", "kite_bloom", "sun_reed", "gobbler", "eagle",
 			"elder_bloom", "canopy_ark", "blight_lord", "ironbark"]},
 	"grease_monk": {"pack": "humans", "name": "Grease Monk", "bends": "Money", "face": "face_grease_monk", "color": "c98a4b",
@@ -33,7 +33,7 @@
 			"thornblade", "twinbud", "watchpod", "raider", "quillback", "medic",
 			"burstpod", "longthorn", "glass_bud", "ember_poppy", "sapper", "hush_moss",
 			"bulb", "gourd_roller", "everoak", "heartwood", "snapvine",
-			"sun_reed", "dew_lens", "howitzer", "pollen_mother",
+			"sun_reed", "howitzer", "pollen_mother", "sporecaller",
 			"ironbark", "storm_lotus", "elder_bloom", "canopy_ark"]},
 	"duplicator": {"pack": "plants", "name": "Duplicator", "bends": "Merging", "face": "face_duplicator", "color": "c77fd0",
 		"trait": "Twins", "rule": "Merging only requires {merge} units of the same kind.",
@@ -41,7 +41,7 @@
 		"shop": [
 			"thornblade", "twinbud", "watchpod", "nightthorn", "quillback", "raider",
 			"glass_bud", "burstpod", "hush_moss", "longthorn", "ember_poppy",
-			"heartwood", "seed_gate", "snapvine", "gourd_roller", "ambulance", "bomber",
+			"heartwood", "snapvine", "gourd_roller", "ambulance", "bomber", "root_smith",
 			"grave_bloom", "pollen_mother", "sun_reed", "dew_lens", "rover",
 			"elder_bloom", "blight_lord", "ironbark", "mammoth"]},
 	"brood_matron": {"pack": "beasts", "name": "Brood Matron", "bends": "Army", "face": "face_brood_matron", "color": "c9584f",
