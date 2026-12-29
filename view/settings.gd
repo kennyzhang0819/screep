@@ -17,6 +17,7 @@ const ALL := {
 	"show_fps": {"tab": "Video", "name": "Show FPS", "section": "video", "default": 0, "pick": OFF_ON},
 	"font": {"tab": "Video", "name": "Font", "section": "video", "default": "pixel", "pick": [["pixel", "Pixel"], ["baloo", "Baloo"], ["outfit", "Outfit"], ["kanit", "Kanit"], ["barlow", "Barlow"], ["chakra", "Chakra"]]},
 	"motion": {"tab": "Video", "name": "Interface motion", "section": "video", "default": "full", "pick": [["full", "Full"], ["reduced", "Reduced"]]},
+	"living_maps": {"tab": "Video", "name": "Living maps", "section": "video", "default": 1, "pick": OFF_ON},
 	"brightness": {"tab": "Video", "name": "Brightness", "section": "video", "default": 10, "dial": [5, 15, 10]},
 	"master": {"tab": "Audio", "name": "Master", "section": "audio", "default": 8, "dial": [0, 10, 10]},
 	"music": {"tab": "Audio", "name": "Music", "section": "audio", "default": 8, "dial": [0, 10, 10]},
