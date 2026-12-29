@@ -17,7 +17,7 @@ const SQUARE := 42.0 # what the numbers are under, as in StarCraft II: attack, d
 const TRAIT_ICONS := {"rise": "icon_rise", "lays": "icon_lays", "calls": "icon_calls", "aura": "icon_rally", "consume": "icon_stim"} # what the square for a trait shows
 ## The icon of every status, by its name (tools/pixel/status.py draws them). Whatever is not here has a star.
 const STATUS := {"Frozen": "frozen", "Stunned": "stunned", "Lifted": "lifted", "Rooted": "rooted", "Slowed": "slowed", "Exposed": "exposed", "Taunted": "taunted", "Afraid": "afraid", "Silenced": "silenced",
-	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Seen": "seen", "Revealed": "revealed", "Invisible": "invisible",
+	"Temporary": "temporary", "Changing": "changing", "Underground": "underground", "Anchor": "anchored", "Kill Circle": "anchored", "Walker Form": "landed", "Detected": "seen", "Revealed": "revealed", "Stealth": "invisible",
 	"Barrier": "barrier", "Braced": "braced", "Battle Brew": "brew", "Charging": "charging", "Focused": "focused", "Heat": "heat", "Homed in": "homed", "Damage": "damage", "Rate": "rate", "Blood Scent": "scent", "Shrouded": "guarded", "Hatching": "changing", "Brooding": "changing", "Scraps": "scraps", "Sewn Up": "sewn", "Health": "health", "Armor": "armor",
 	"Guarded": "guarded", "Recharge": "recharge", "Den": "den", "Fed": "fed", "Healed": "healed", "Web": "web", "Fortified": "fortified", "Growing": "growing", "Winding Up": "winding", "Surging": "surging", "Laying": "laying", "Calling": "calling", "Warm": "warm", "Asleep": "asleep",
 	"Shut down": "shut", "Blinded": "blinded", "Corroded": "corroded", "Mirage": "mirage", "Controlled": "controlled"}
@@ -688,15 +688,16 @@ func on_unit(u: Dictionary) -> Array:
 	if u.brace > 0.0:
 		out.append(_fx("Braced", "-%s damage taken." % _pct(a.get("cut", 0.0)), 1, u.brace, _pct(a.get("cut", 0.0))))
 	if u.veil > 0.0 or p.get("hidden", false):
-		if u.get("seen", 0.0) > 0.0:
-			out.append(_fx("Seen", "Detected by a Seer.", -1))
-		elif sim.bared(u):
-			out.append(_fx("Revealed", "Visible until it reloads.", -1, u.cd))
+		var stealth := Words.fill("Stealth units take {game:stealth%} less damage from attacks when undetected.", s)
+		if sim.bared(u):
+			out.append(_fx("Revealed", "Detected until it reloads.", -1, u.cd))
+		elif not sim.undetected(u):
+			out.append(_fx("Detected", "Stealth has no effect.", -1, u.get("seen", 0.0) if u.get("seen", 0.0) > 1.0 else -1.0))
 		elif u.get("cloaked", false):
 			var net: float = D.spell(s, "cloak").get("drain", 0.0) + D.ENERGY.regen - _gain(u)
-			out.append(_fx("Invisible", "Lasts while it has energy.", 1, u.energy / net if net > 0.0 else -1.0))
+			out.append(_fx("Stealth", stealth + " Lasts while it has energy.", 1, u.energy / net if net > 0.0 else -1.0))
 		else:
-			out.append(_fx("Invisible", "Enemies cannot attack it until they are close.", 1))
+			out.append(_fx("Stealth", stealth, 1))
 	var brew := D.spell(s, "stim")
 	if u.stim > 0.0 and not brew.is_empty():
 		out.append(_fx("Battle Brew", "+%s attack speed, +%s move speed." % [_pct(brew.rate), _pct(brew.speed)], 1, u.stim, "+" + _pct(brew.rate)))

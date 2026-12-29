@@ -402,17 +402,20 @@ static func _snapper(t: SceneTree) -> void:
 		var hp: float = foe.hp
 		u.hp = u.max_hp * 0.2
 		t.run(sim, 2.0)
-		t.expect(u.moded and foe.hp == hp and sim.hidden(u) and sim.under(u), "dug in it does not fight and is not seen")
+		t.expect(u.moded and foe.hp == hp and sim.hidden(u) and sim.under(u), "dug in it does not fight and has stealth")
 		t.expect(u.hp > u.max_hp * 0.2 + 2.0 * D.stats(kind).passive.regen * 3.0, "and heals very fast")
-		foe.stun = 0.0
-		foe.target = -1
 		var guard := _put(sim, "guard", c + Vector2(-0.2, 0))
 		t.run(sim, 0.5)
 		t.expect(guard.pos.distance_to(c) < 0.4, "allies stand on top of it")
 		sim.units.erase(guard)
-		var x: float = foe.pos.x
-		t.run(sim, 2.5)
-		t.expect(foe.pos.x < x - 2.0 and foe.pos.x < c.x and u.pos == c, "and bugs walk over it")
+		var over := _still(t, sim, c + Vector2(0.1, 0))
+		t.run(sim, 0.5)
+		t.expect(over.pos.distance_to(c + Vector2(0.1, 0)) < 0.05 and u.pos == c, "and so do bugs")
+		sim.bugs.erase(over)
+		foe.stun = 0.0
+		foe.target = -1
+		t.run(sim, 0.5)
+		t.expect(foe.target == u.id, "who go for it all the same")
 		t.expect(sim.set_mode(u.id, false), "it comes up again in the same wave")
 		foe.pos = c + Vector2(1.6, 0)
 		foe.stun = 1e6

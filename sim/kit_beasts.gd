@@ -90,7 +90,7 @@ static func landed(sim: RefCounted, shot: Dictionary, target: Dictionary) -> voi
 static func zone(sim: RefCounted, z: Dictionary) -> bool:
 	if z.kind != "fungus":
 		return false
-	for b: Dictionary in sim.struck(z.pos, z.radius):
+	for b: Dictionary in sim.near(z.pos, z.radius):
 		b.pin = maxf(b.get("pin", 0.0), 0.1)
 		sim._hurt_bug(b, z.dps * DT, DT, true)
 	return true

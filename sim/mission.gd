@@ -45,8 +45,7 @@ var taken: Array = [] # units of ours that fight for the other side for now (sim
 var alone := false # whether a hero with nobody left before him goes on by himself
 var clock := 0.0 # seconds since the match began
 
-var _hiding: Array = [] # stand-ins for those whom this side does not see, who are not among its `bugs`
-var shades := {} # id -> the stand-in for that body of the other side, hidden ones too
+var shades := {} # id -> the stand-in for that body of the other side; `dim` is on one that has stealth and is undetected
 var _grips := {} # the other side's `shades`: ours, as it has them
 var _rival: WeakRef
 var rival: RefCounted: # the other side
@@ -356,7 +355,6 @@ func _send_out(y: Dictionary) -> void:
 ## Brings every stand-in to where its body is now.
 func watch() -> void:
 	bugs = []
-	_hiding = []
 	_looked = false
 	var other := rival
 	for list: Array in [other.units, other.turrets]:
@@ -365,7 +363,7 @@ func watch() -> void:
 			var b: Dictionary = shades.get(id, NOBODY)
 			if b.is_empty():
 				b = {"id": id, "kind": x.kind, "pos": x.pos, "was": x.pos, "seen_at": x.pos, "hp": x.hp, "max_hp": x.max_hp, "cd": 0.0, "stun": 0.0, "slow": 0.0, "slow_t": 0.0, "target": -1,
-					"taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": true, "body": x}
+					"taunt": -1, "taunt_t": 0.0, "passed": 0, "aim": 0.0, "look": 0, "biting": true, "dim": false, "body": x}
 				shades[id] = b
 			var at: Vector2 = x.pos
 			b.pos = at
@@ -377,25 +375,19 @@ func watch() -> void:
 				b.was = x.was
 				b.target = x.target
 				b.biting = not x.walking # one that stands is a wall, one that walks gives way
-				if (x.veil > 0.0 or x.moded or x.has("form") or _born(x.kind)[3]) and other.hidden(x) and not _spots(x):
-					_ids.erase(id)
-					_hiding.append(b)
-					continue
+				b.dim = (x.veil > 0.0 or x.moded or x.has("form") or _born(x.kind)[3]) and other.hidden(x) and not _spots(x)
 			bugs.append(b)
 			_ids[id] = b
 
 
-func struck(at: Vector2, r: float) -> Array:
-	var out := near(at, r)
-	for b: Dictionary in _hiding:
-		if b.hp > 0.0 and b.pos.distance_to(at) <= r + D.BUGS[b.kind].r:
-			out.append(b)
-	return out
+func undetected(x: Dictionary) -> bool:
+	var b := _grip(x.id)
+	return b.dim if b.has("dim") else hidden(x)
 
 
 var _looked := false # whether the two below are of this watch(), during which nobody moves
 var _eyes := PackedVector2Array() # where everybody of ours stands, from left to right
-var _scouts: Array = [] # [place, how far it sees those who hide]
+var _scouts: Array = [] # [place, how far it detects]
 
 
 func _look_about() -> void:
@@ -411,7 +403,7 @@ func _look_about() -> void:
 	_eyes.sort()
 
 
-## Whether somebody of ours stands so near one that hides that it is seen, or one with an eye for them has it in sight.
+## Whether somebody of ours stands so near one with stealth that it is detected, or one with an eye for them has it in sight.
 func _spots(x: Dictionary) -> bool:
 	if not _looked:
 		_look_about()
@@ -430,7 +422,7 @@ func _spots(x: Dictionary) -> bool:
 
 ## What this side's kits have done to a stand-in's place or health directly goes on to its body.
 func pass_on() -> void:
-	for b: Dictionary in bugs + _hiding:
+	for b: Dictionary in bugs:
 		var x: Dictionary = b.body
 		if b.pos != b.seen_at and x.has("rank"):
 			x.pos = b.pos
@@ -642,7 +634,6 @@ func _add_unit(kind: String, at: Vector2, rank := 1, room := -2) -> Dictionary:
 
 
 func _reap() -> void:
-	bugs += _hiding.filter(func(b: Dictionary) -> bool: return b.hp <= 0.0)
 	for b: Dictionary in bugs:
 		if b.hp <= 0.0:
 			gathered += 1

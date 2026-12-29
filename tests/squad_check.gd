@@ -1460,9 +1460,8 @@ func check_horde() -> void:
 	sim = empty()
 	var thorn: Dictionary = unit.call(sim, "nightthorn", c)
 	put.call(sim, "slinger", c + Vector2(3, 0), 1e6)
-	sim.bugs[0].merge({"stuck": true, "free": 0, "mark": sim.bugs[0].pos})
 	run(sim, 2.0)
-	expect(thorn.hp == thorn.max_hp and not sim.bugs.any(func(b: Dictionary) -> bool: return b.target == thorn.id and b.pos.distance_to(thorn.pos) > 1.5), "and never stands throwing at one it cannot see")
+	expect(thorn.hp + thorn.bark < thorn.max_hp + thorn.max_bark and sim.undetected(thorn), "and one it does not detect")
 	# Aggro: a troop to the side of the way draws them, and one that shoots from farther still does too.
 	sim = empty()
 	var side: Dictionary = unit.call(sim, "guard", c + Vector2(0, 4))
@@ -1498,17 +1497,19 @@ func check_horde() -> void:
 	put.call(sim, "bloater", c + Vector2(1.4, 0), 1e6)
 	run(sim, 1.5)
 	expect(near.hp < near.max_hp and sim.bugs.is_empty(), "and by itself when it gets to someone")
-	# Seer: bugs near it see the unseen.
+	# Seer: bugs near it detect those with stealth.
 	sim = empty()
 	var shade: Dictionary = unit.call(sim, "nightshade", c)
 	var z: Dictionary = put.call(sim, "basic", c + Vector2(1.2, 0), 1e6)
-	expect(sim.hidden(shade) and sim._bug_target(z, D.BUGS.basic).is_empty(), "alone, a zombie never sees a nightshade")
+	sim._fill_buckets()
+	z.target = shade.id
+	expect(sim.undetected(shade) and sim._bug_target(z, D.BUGS.basic).get("id", -1) == shade.id, "alone, a zombie goes for a nightshade it does not detect")
 	put.call(sim, "seer", c + Vector2(3.5, 1), 1e6).stun = 0.0
 	run(sim, 1.0)
-	expect(not sim.hidden(shade) and shade.hp + shade.bark < shade.max_hp + shade.max_bark, "with a seer about it does")
+	expect(not sim.hidden(shade) and shade.hp + shade.bark < shade.max_hp + shade.max_bark, "with a seer about it is detected")
 	sim.bugs.clear()
 	run(sim, 0.5)
-	expect(sim.hidden(shade), "and loses it again when the seer is gone")
+	expect(sim.hidden(shade), "and no longer when the seer is gone")
 	# Ghoul: over the fighters to the shooters, out of a blade's reach.
 	sim = empty()
 	var wall: Dictionary = unit.call(sim, "guard", c)
@@ -1883,7 +1884,7 @@ func check_roles() -> void:
 		still.call(sim, c + Vector2(3, i))
 	run(sim, 0.4)
 	expect(a.stim > 0.0 and is_equal_approx(a.hp, a.max_hp - D.stats("archer").ability.cost) and sim.unit_stat(a, "rate") > D.stats("archer").rate * 1.4, "an archer stims itself for health")
-	# Unseen, storm, barrier, armour aura.
+	# Stealth, storm, barrier, armour aura.
 	q = fresh_at.call()
 	sim = q[0]
 	var croc := sim._add_unit("croc", c, 1, 2)
@@ -1893,7 +1894,7 @@ func check_roles() -> void:
 	expect(not sim._squad_body(croc.id).is_empty(), "bugs see a croc above ground")
 	croc.moded = true
 	sim._fill_buckets()
-	expect(sim._squad_body(croc.id).is_empty() and sim._bug_target(foe, D.BUGS.basic).is_empty(), "and never go for one below it")
+	expect(sim.undetected(croc) and sim._bug_target(foe, D.BUGS.basic).get("id", -1) == croc.id, "and go for one below it too")
 	q = fresh_at.call()
 	sim = q[0]
 	var sp := sim._add_unit("sporecaller", c, 1, 2)
@@ -3001,9 +3002,9 @@ func check_enemy_card() -> void:
 	expect(names == ["Frozen", "Lifted", "Rooted", "Slowed", "Exposed", "Taunted", "Afraid", "Charging", "Risen"], "every state of a zombie: %s" % [names])
 	g.merge({"stim": 1.0, "ward": 50.0, "ward_t": 2.0, "veil": 1.0, "aura_dmg": 0.2, "aura_rate": 0.1, "aura_armor": 3.0, "aura_charge": 1.0, "expires": 5.0}, true)
 	names = v.card.on_unit(g).map(func(q: Dictionary) -> String: return q.name)
-	expect(names == ["Temporary", "Barrier", "Invisible", "Battle Brew", "Damage", "Rate", "Armor", "Recharge"], "and of one of ours: %s" % [names])
+	expect(names == ["Temporary", "Barrier", "Stealth", "Battle Brew", "Damage", "Rate", "Armor", "Recharge"], "and of one of ours: %s" % [names])
 	g.seen = 0.3
-	expect(v.card.on_unit(g).any(func(q: Dictionary) -> bool: return q.name == "Seen"), "a Seer's look shows on whom it falls")
+	expect(v.card.on_unit(g).any(func(q: Dictionary) -> bool: return q.name == "Detected"), "a Seer's look shows on whom it falls")
 	g.erase("expires")
 	for kind: String in D.UNITS:
 		for moded: bool in [false, true]:

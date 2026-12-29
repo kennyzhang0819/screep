@@ -114,7 +114,7 @@ impl Side {
         let id = y.id;
         tell!(self, "laid", "id" => Val::Id(id), "kind" => Val::Kind(kind), "pos" => Val::At(at), "by" => Val::Id(by), "holds" => Val::Id(holds as i64));
         if n + 1 >= p.n {
-            self.hurt_own(d, i, INF, 0.0);
+            self.finish(d, i);
         }
     }
 

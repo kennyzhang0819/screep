@@ -53,6 +53,7 @@ func _initialize() -> void:
 		for phone: Variant in [null, PHONES[0]]: # as on a computer with a touch screen, and on a phone
 			on(phone)
 			await check_shop()
+			await check_offered()
 			await check_strays()
 			await check_long()
 			await check_fight()
@@ -317,6 +318,35 @@ func check_shop() -> void:
 	had = v.run.copper
 	await drag(slot(v, 3), Vector2(r.end.x + Hand.reach() * 1.5, r.get_center().y))
 	expect(v.run.copper == had and not v.run.shop[3].is_empty(), "%s: one far from it does not" % size)
+	v.get_parent().queue_free()
+	await frames(2)
+
+
+## Units offered for a new level: in the column of the shop, after its slots.
+func check_offered() -> void:
+	var v: Node = await new_run()
+	var size := "low" if Ui.low else "high"
+	var purse: int = v.run.copper
+	for i in 3: # or the list would have to be scrolled on a phone
+		v.run.shop[i] = {}
+	for kind: String in ["cruiser", "rover"]:
+		v.run.gifts.append({"kind": kind, "price": R.PRICE})
+	await settle()
+	expect([5, 6].all(func(i: int) -> bool: return v.hud.slot_under(slot(v, i)) == i and v.hud.shop_rect().encloses(v.hud.slot_rect(i, 7))), "%s: each has a slot in the shop" % size)
+	await tap(slot(v, 5))
+	expect(v.marked(5) and v.run.copper == purse and v.looked_at()[1].kind == "cruiser", "%s: a tap selects one and buys nothing" % size)
+	await tap(v.hud.pad_rect().get_center())
+	expect(v.run.frozen(5) and not v.run.frozen(6), "%s: Freeze freezes that one" % size)
+	var to := spare(v)
+	await tap(plot(v, to))
+	expect(v.run.houses[to].kind == "cruiser" and v.run.copper == purse - R.PRICE and v.run.gifts.size() == 1, "%s: a tap on a plot buys it, and the other stays" % size)
+	v.run.copper = R.PRICE - 1
+	await drag(slot(v, 5), plot(v, spare(v)))
+	expect(v.run.gifts.size() == 1 and v.hud._refused.text == "Not enough copper", "%s: without the copper it stays" % size)
+	v.run.copper = R.PRICE
+	to = spare(v)
+	await drag(slot(v, 5), plot(v, to))
+	expect(v.run.houses[to].kind == "rover" and v.run.gifts.is_empty() and v.run.copper == 0, "%s: with it a drag buys it" % size)
 	v.get_parent().queue_free()
 	await frames(2)
 

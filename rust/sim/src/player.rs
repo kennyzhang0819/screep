@@ -173,7 +173,7 @@ impl Plan {
                 }
             }
             let cost = run.reroll_cost();
-            let can_roll = rolled < self.rolls && cost + run.d.shop.price <= purse || cost == 0 && rolled < 15;
+            let can_roll = (rolled < self.rolls || best.is_none()) && cost + run.d.shop.price <= purse || cost == 0 && rolled < 15;
             if let Some((i, house)) = best.filter(|_| most >= if cost == 0 { self.wait } else { self.bar } || !can_roll && most > 0.0) {
                 if let Some(plot) = meal {
                     run.buy(i, plot);
@@ -192,6 +192,17 @@ impl Plan {
                 run.reroll();
             } else {
                 return;
+            }
+        }
+    }
+
+    /// _keep: freezes what a new level has offered, if he would buy it, had he the copper left.
+    fn keep(&self, run: &mut Run) {
+        for i in run.first_gift()..run.slots() {
+            let Some(s) = run.slot(i).filter(|s| !s.frozen) else { continue };
+            let room = !run.full() || !run.takers(s.house).is_empty() || self.worst(run, s.house).is_some();
+            if room && self.wants(run, s.house) + self.teaches(run, s.house) >= self.bar {
+                run.freeze(i);
             }
         }
     }
@@ -297,6 +308,7 @@ pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
             plan.worth = worth.clone();
         }
         plan.build(&mut run, &mut spent);
+        plan.keep(&mut run);
         if rounds.contains(&n) {
             plan.arrange(&mut run);
             out.push(json!({"round": n, "town": run.town(), "left": run.copper, "spent": {"rolls": spent.rolls, "rerolls": spent.rerolls, "sold": spent.sold},

@@ -9,6 +9,7 @@ pub struct Offer {
     pub house: usize, // in Data::pool
     pub price: i64,
     pub echo: bool, // the last one bought, once more
+    pub frozen: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -106,7 +107,20 @@ impl<'a> Run<'a> {
 
     fn draw(&mut self, fits: impl Fn(i64) -> bool, price: i64) -> Offer {
         let pool: Vec<usize> = self.who.pack.houses.iter().filter(|h| fits(h.1)).map(|h| h.0).collect();
-        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price, echo: false }
+        Offer { house: pool[self.rng.randi_range(0, pool.len() as i64 - 1) as usize], price, echo: false, frozen: false }
+    }
+
+    /// _offer_next: one unit for one that has reached a new level.
+    fn offer_next(&mut self, house: usize) {
+        let (up, from) = (self.d.rules.GIFT as i64, self.d.rules.GIFT_FROM as i64);
+        let of = if from == 1 { (self.tier + up).min(self.d.rules.GIFT_LAST as i64).max(self.tier).min(self.d.shop.tiers) } else { (self.who.pack.tier(house).unwrap_or(self.d.tiers[house]) + up).min(self.tier) };
+        let gift = self.draw(|t| t == of, self.who.level_price.unwrap_or(self.d.shop.price));
+        self.gifts.push(gift);
+    }
+
+    /// Keeps a gift into the next rounds.
+    pub fn freeze(&mut self, i: usize) {
+        self.gifts[i - self.shop.len()].frozen = true;
     }
 
     fn stock(&mut self) {
@@ -120,12 +134,17 @@ impl<'a> Run<'a> {
 
     fn repeat(&mut self) {
         if let (Some(price), Some(house), false) = (self.who.repeats, self.last, self.copied) {
-            *self.shop.last_mut().unwrap() = Some(Offer { house, price, echo: true });
+            *self.shop.last_mut().unwrap() = Some(Offer { house, price, echo: true, frozen: false });
         }
     }
 
     pub fn slots(&self) -> usize {
         self.shop.len() + self.gifts.len()
+    }
+
+    /// The slot after the shop's.
+    pub fn first_gift(&self) -> usize {
+        self.shop.len()
     }
 
     pub fn slot(&self, i: usize) -> Option<Offer> {
@@ -193,7 +212,7 @@ impl<'a> Run<'a> {
         }
     }
 
-    fn full(&self) -> bool {
+    pub fn full(&self) -> bool {
         self.houses.len() >= self.plots
     }
 
@@ -279,11 +298,8 @@ impl<'a> Run<'a> {
         (h.level, h.parts) = now;
         h.paid += paid;
         if h.level > most {
-            let tier = (self.who.pack.tier(h.house).unwrap_or(self.d.tiers[h.house]) + self.d.rules.GIFT as i64).min(self.tier);
-            for _ in 0..self.who.rewards {
-                let gift = self.draw(|t| t == tier, 0);
-                self.gifts.push(gift);
-            }
+            let house = h.house;
+            self.offer_next(house);
         }
     }
 
@@ -399,7 +415,7 @@ impl<'a> Run<'a> {
 
     /// settle(0, against): the fight is over, a draw, and the next round opens.
     pub fn next(&mut self, against: &Value) -> Result<(), String> {
-        self.gifts.clear();
+        self.gifts.retain(|g| g.frozen); // nobody freezes anything else here
         if self.who.steals > 0 {
             // Out of any shop: the one way to a unit of another pack.
             let owner = named(against).and_then(|(w, p)| self.d.who(w, p).ok()).unwrap_or(&self.who).pack.clone();
@@ -412,7 +428,7 @@ impl<'a> Run<'a> {
             let mut loot: Vec<(i64, usize)> = against["houses"].as_array().map_or(vec![], |list| list.iter().filter_map(known).collect());
             loot.sort_by_key(|x| x.0);
             for (_, house) in loot.into_iter().take(self.who.steals as usize) {
-                self.gifts.push(Offer { house, price: 0, echo: false });
+                self.gifts.push(Offer { house, price: 0, echo: false, frozen: false });
             }
         }
         self.round += 1;
