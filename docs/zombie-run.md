@@ -1,0 +1,89 @@
+# The zombie run
+
+Start on the title page: a run against ten armies of zombies, each of which one sees before one fights it. It has the shop, the grid, merging, heroes and fights of [rounds](rounds.md); Versus, the other mode, has them against towns of other players. This is a first version, made to find out whether seeing the enemy makes the shop more fun.
+
+## A run
+
+- **Ten rounds,** one army each, a strong one in round 5 and the boss, the Gravemaw, in round 10. Whoever has beaten all ten has won.
+- **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. At the top right is a face with a number for every kind of it, the most dangerous first. A press on a face, or on somebody over there, opens the box with his numbers and a plain line on what he does.
+- **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with its copper, growth and step towards the next tier, and the same army waits.
+- **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round, apart from the luck of the shop. The same seed is the same run.
+- **At the top** are ten pips for the rounds, with a skull on the fifth and the tenth, and the lives beside them.
+- **Night Agent** takes the three best of the zombies he has met, after a lost fight too, but no boss. Who fights for him has a part of his strength (`might`).
+- **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
+
+## The zombies
+
+They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack of their own, `data/squad/packs/zombies.json`, which no shop has. What they do is made of traits that other units have too, so nothing about them is new in the rules, nor in the port in Rust.
+
+| Unit | What it does | Made of | What answers it |
+|---|---|---|---|
+| Zombie | melee, comes in numbers | | splash |
+| Runner | fast, leaps at the first it sees | `charge` | walls, splash |
+| Slinger | long reach, frail | | whoever is quick or reaches farther, armor |
+| Bloater | explodes on contact and on death | `burst`, `death` | reach |
+| Seer | your units near it take 35% more damage and cannot hide | `sight` | kill it first |
+| Ghoul | fast flyer | `air` | whoever can hit flyers |
+| Lurker | comes unseen, few heavy hits | `hidden` | units that reveal, many cheap bodies |
+| Gravecaller | revives its allies, once each | `revive` | kill it first |
+| Brute | tough, armored, hits groups | `armor`, `cleave` | big hits, bonus vs armored |
+| Hulk | a giant with more of all that | `armor`, `cleave` | bonus vs armored, attackers from afar |
+| Gravemaw | the boss: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake` | |
+
+Two have pictures of their own (`tools/pixel/rich/zombies_run.py`): the Lurker, and a Bloater as small as a light unit is. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
+
+## The armies
+
+`data/rounds/zombies.json` has all of it; a change needs no code.
+
+```json
+"rounds": [
+	[
+		{"name": "Shamblers", "front": ["", "zombie 3", "zombie 4", ""]},
+		{"name": "Shamblers and a Slinger", "front": ["", "zombie 2", "zombie 2", ""], "middle": ["", "zombie_slinger 2", "", ""]}
+	],
+```
+
+- **A round** is a list of armies, one of which comes. Ten rounds, in order.
+- **An army** has up to three columns, `front`, `middle` and `back`, each with four places from top to bottom, as the player's grid has. `"zombie 3"` is three Zombies on that place, `"zombie 3 2"` three of level 2 (+10% health and damage; level 3: +20%), `""` nobody. `name` is for us: the game never shows it, `tools/lab/zombies.py` does.
+- **Anybody with a house may stand there:** `"rhino 2"` works, if his kind is in `houses` of this file too, for that is whom the zombies' leader can have.
+- At most 120 units, or the crowds shrink and get stronger (`LIMIT`), and the number at the top would be wrong. `tests/zombies_check.gd` holds all of this.
+- **`houses`** says what a zombie is worth to Night Agent and to casters who pick a target: `tier`, how many one house has (`units`), how strong they are for him (`might`), and `says`, the plain line.
+
+Every round asks another question, not only a bigger one, and its armies ask different ones. A giant on a place of its own can be told at a glance, four of them on one cannot.
+
+## How hard it is
+
+```
+python3 tools/lab/zombies.py            # whole runs by three of the lab's players, half a minute with --ideas
+```
+
+It says which share of runs is won, where they end, how every army does the first time it is met, and all of it by hero. What is aimed at: a player who merges wins 40 to 55% of runs, one who spreads or buys at random clearly less, every hero can win, nearly everybody wins the first two rounds, and no round ends most runs, though the boss may be the hardest. **None of these players looks at the army that waits,** so a person who does should do better.
+
+It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
+
+HARD
+
+## Not in it yet
+
+What is meant to come, and what is there for it:
+
+- **Paths:** a choice between two armies, both seen. `picks` in `sim/zombies.gd` is where the choice would go; `ahead()` is all the view asks.
+- **Relics:** a gift for a strong enemy, for the whole run. `settle` knows whom one has beaten.
+- **Levels of difficulty:** other armies, or more of each, by a number the run starts with.
+- **Three acts of five rounds,** each with an end of its own. `R.WINS` is the number of rounds of both modes now; a run would have its own, as it has `lives()`.
+- A run is lost when the game is closed, as in Versus.
+
+## Code
+
+| | |
+|---|---|
+| `sim/zombies.gd` | the run: `sim/rounds.gd` with armies in place of towns, three lives, and a stage that only a win moves on |
+| `sim/rounds.gd` | what the two differ in: `ahead`, `stage`, `lives`, `verdict` |
+| `R.ZOMBIES` in `sim/rounds_defs.gd` | the file, read: who leads them, their houses, the armies |
+| `sim/clash_side.gd` | `n` of a house: how many stand there, whatever its level |
+| `view/rounds_view.gd` | `_show_ahead` stands them there while one shops, `_look` has both sides in the picture |
+| `view/rounds_hud.gd` | `_draw_ahead`: the faces at the top right |
+| `tools/rounds_shot.gd` | `build mole 7 mode=zombies army=1`: a picture of round 7 with its second army |
+| `tools/lab/zombies.py` | how hard it is |
+| `tests/zombies_check.gd` | `-- part=data`, `rules`, `view` |

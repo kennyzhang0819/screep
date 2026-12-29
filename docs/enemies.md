@@ -1,5 +1,7 @@
 # The horde
 
+This is about the old modes. The zombies of the game are units, made after these: [zombie-run.md](zombie-run.md).
+
 Later rounds are harder because new kinds of zombie join, never because old ones get more health or damage. Every wave is 40 strong.
 
 | Kind | From round | Weight | What it does | What answers it |
