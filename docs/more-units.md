@@ -1,6 +1,6 @@
 # More units in every faction: the plan
 
-Every hero is to buy only from his own faction. So each faction gets 7 more units, and a hero's list of some 25 is drawn from about 40. Of the 21, eight stand on the shelf with rules or art; the rest is new. No number here is balanced.
+Every hero is to buy only from his own faction. So each faction gets 7 more units, and a hero's list of some 25 is drawn from about 40. Of the 21, nine stand on the shelf with rules or art; the rest is new. No number here is balanced.
 
 **To decide:** marked with **?** below. I recommend yes to all of them.
 
