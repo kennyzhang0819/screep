@@ -1,6 +1,6 @@
 extends SceneTree
 ## The game with a finger: everything here is done by touch events alone, as the system sends them; Godot makes the mouse events of them.
-## godot --headless --path . -s tests/touch_check.gd [-- part=shop|sizes|arrow]
+## godot --headless --path . -s tests/touch_check.gd [-- part=shop|scroll|sizes|arrow]
 
 const App := preload("res://view/app.gd")
 const Ui := preload("res://view/ui.gd")
@@ -60,6 +60,12 @@ func _initialize() -> void:
 			await check_fight()
 		on(null)
 		await check_mouse()
+	if part in ["", "scroll"]:
+		for phone: Array in PHONES.slice(0, 2):
+			on(phone)
+			await check_scroll("%dx%d" % [phone[0].x, phone[0].y])
+		on(null)
+		await check_mouse_scroll()
 	if part in ["", "sizes"]:
 		for phone: Array in PHONES:
 			on(phone)
@@ -520,6 +526,154 @@ func check_mouse() -> void:
 	await frames(2)
 
 
+# --- a shop with more in it than it has room for ---
+
+func offer(v: Node, n: int) -> void:
+	await deal(v)
+	for i in n - 5:
+		v.run.gifts.append({"kind": ["guard", "archer", "medic"][i % 3], "price": 0})
+	v.hud.to_top()
+	await settle()
+
+
+## The slots that can be pressed, and where.
+func pressed(v: Node) -> Dictionary:
+	var out := {}
+	for h: Array in v._hits:
+		if h[1].begins_with("slot:"):
+			out[int(h[1].get_slice(":", 1))] = h[0]
+	return out
+
+
+func wheel(at: Vector2, down: bool, times := 1) -> void:
+	for i in times:
+		for press in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
+			e.pressed = press
+			e.position = root.get_final_transform() * at
+			Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await settle()
+
+
+## With `n` on offer: as high as ever, every one can be reached, and none can be pressed where it is not seen.
+func check_list(v: Node, name: String) -> void:
+	await offer(v, 5)
+	var hud: Object = v.hud
+	var high: float = hud.slot_h()
+	var list: Rect2 = hud.list_rect()
+	expect(hud.most() == 0.0 and pressed(v).size() == 5, "%s: five fit" % name)
+	for n: int in [7, 12]:
+		await offer(v, n)
+		var zoom: float = v.zoom
+		expect(hud.slot_h() == high and hud.most() > 0.0, "%s: with %d they are as high" % [name, n])
+		var met := {}
+		for step in n:
+			var seen := pressed(v)
+			for i: int in seen:
+				met[i] = maxf(met.get(i, 0.0), seen[i].size.y)
+				expect(list.encloses(seen[i]) and hud.slot_under(seen[i].get_center()) == i, "%s: slot %d is only pressed where it is seen" % [name, i])
+			await wheel(list.get_center(), true)
+		expect(met.size() == n and met.values().all(func(y: float) -> bool: return is_equal_approx(y, high)), "%s: the wheel brings all %d whole into sight" % [name, n])
+		expect(is_equal_approx(hud._shown, ceilf(hud.most())) and is_equal_approx(hud.slot_rect(n - 1).end.y, list.end.y) and v.zoom == zoom, "%s: and stops at the last one, without a zoom" % name)
+		await wheel(list.get_center(), false, 30)
+		expect(hud._shown == 0.0 and hud.slot_rect(0).position == list.position, "%s: and back at the first" % name)
+		# A key and a pick bring theirs into sight; out of the list none is under the pointer.
+		expect(hud.slot_under(Vector2(list.get_center().x, list.end.y + high / 2.0)) == -1, "%s: none is under the pointer below the list" % name)
+		v._key_slot(6)
+		await settle()
+		expect(v.marked(6) and pressed(v).has(6) and is_equal_approx(pressed(v)[6].size.y, high), "%s: the key 7 shows the seventh" % name)
+		v.act("r_reroll")
+		await settle()
+		expect(hud._shown == 0.0, "%s: a reroll goes back to the top" % name)
+		# What is bought leaves no hole, and what comes is seen.
+		await deal(v)
+		for i in n - 5:
+			v.run.gifts.append({"kind": "guard", "price": 0})
+		await settle()
+		var second: Rect2 = hud.slot_rect(1)
+		expect(v.run.buy(1, spare(v)) and hud.slot_rect(2) == second and hud.rows().size() == n - 1, "%s: the next one moves up for one that is bought" % name)
+		hud.fly(v.run.gifts[-1], 4)
+		await settle()
+		expect(pressed(v).has(n - 1) and is_equal_approx(pressed(v)[n - 1].size.y, high), "%s: the list goes to a unit that flies in" % name)
+		v.rebuild()
+
+
+func check_scroll(size: String) -> void:
+	var v := await new_run()
+	await check_list(v, size)
+	await offer(v, 12)
+	var hud: Object = v.hud
+	var step: float = hud.slot_h() + hud._gap()
+	var copper: int = v.run.copper
+	# Up: it goes with the finger, and comes to rest at a whole slot.
+	var from := slot(v, 3)
+	Hand.advance(1.0)
+	finger(from, true)
+	await frames(1)
+	slide(from - Vector2(6, step * 1.7))
+	await frames(2)
+	expect(hud.gripped() and v.carry.is_empty() and not v.dragging() and absf(hud._shown - step * 1.7) < 2.0, "%s: a finger that goes up takes the list along (%.0f of %.0f)" % [size, hud._shown, step * 1.7])
+	finger(where_is[0], false)
+	await settle()
+	expect(not hud.gripped() and hud._shown > 0.0 and absf(hud._shown - hud._whole(hud._shown)) <= 1.0, "%s: which comes to rest at a whole slot" % size)
+	expect(v.run.copper == copper and v.taken().is_empty() and v.looked_at().is_empty(), "%s: nothing is bought or selected by it" % size)
+	# Two fingers scroll too, and leave the land as it is.
+	hud.to_top()
+	await settle()
+	var zoom: float = v.zoom
+	var mid: Vector2 = hud.list_rect().get_center()
+	finger(mid + Vector2(-30, 60), true)
+	finger(mid + Vector2(30, 60), true, 1)
+	slide(mid + Vector2(-30, -20))
+	slide(mid + Vector2(30, -20), 1)
+	finger(where_is[1], false, 1)
+	finger(where_is[0], false)
+	await settle()
+	expect(hud._shown > 0.0 and v.zoom == zoom, "%s: two fingers do as well, and nothing zooms" % size)
+	# Towards the land: it lifts the unit, wherever the list is.
+	hud._go_to(hud.most())
+	await settle()
+	var plot_at := spare(v)
+	await drag(slot(v, 11), plot(v, plot_at))
+	expect(v.run.houses.has(plot_at) and v.run.gifts.size() == 6, "%s: a finger towards the land lifts the last one" % size)
+	v.get_parent().free()
+
+
+func check_mouse_scroll() -> void:
+	var v := await new_run()
+	await check_list(v, "1280x720")
+	await offer(v, 12)
+	var hud: Object = v.hud
+	var point := func(at: Vector2, down: Variant) -> void:
+		var e: InputEventMouse = InputEventMouseMotion.new() if down == null else InputEventMouseButton.new()
+		e.position = root.get_final_transform() * at
+		if down == null:
+			e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		else:
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+	var bar: Vector2 = hud._thumb().get_center()
+	point.call(bar, true)
+	point.call(bar + Vector2(0, 600), null)
+	await frames(2)
+	expect(is_equal_approx(hud._shown, ceilf(hud.most())), "the bar takes the list to its end")
+	point.call(bar + Vector2(0, 600), false)
+	await settle()
+	expect(is_equal_approx(hud._shown, ceilf(hud.most())) and not hud.gripped(), "where it stays")
+	var at: Vector2 = hud.slot_rect(10).get_center()
+	point.call(at, true)
+	point.call(at - Vector2(0, 80), null)
+	await frames(1)
+	expect(v.dragging() and v.carry.slot == 10 and not hud.gripped(), "a mouse that goes up on a slot lifts the unit")
+	v._drop_all()
+	point.call(at, false)
+	v.get_parent().free()
+
+
 # --- the arrow ---
 
 ## What it says of all there is to point at, and how it moves.
@@ -561,7 +715,7 @@ func check_arrow() -> void:
 
 const LEAST := 43.0 # points
 ## These stand closer, or are there to be read and not to be hit.
-const SMALLER := {"slot": 41.0, "dial": 40.0, "pick": 40.0, "page": 0.0, "unit": 0.0}
+const SMALLER := {"dial": 40.0, "pick": 40.0, "page": 0.0, "unit": 0.0}
 
 ## Everything that is pressed is big enough for a thumb, whole, and clear of the notch and the home bar.
 func fits(v: Node, what: String) -> void:
@@ -662,9 +816,8 @@ func check_sizes() -> void:
 		expect(r.size.x / Ui.point >= 41.0, "%s: a plot is big enough (%.0f points)" % [name, r.size.x / Ui.point])
 		expect(not r.intersects(v.hud.mid_block()) and not r.intersects(v.hud.pad_rect()) and not r.intersects(v.hud.shop_rect()) and v.screen.encloses(r), "%s: and clear of the box, Freeze and the shop" % name)
 	var rows := ["r_reroll", "r_ready"].map(func(x: String) -> Rect2: return v._hits.filter(func(h: Array) -> bool: return h[1] == x)[0][0])
-	expect(rows[0].size.x == rows[1].size.x and rows[0].end.y < rows[1].position.y and v.hud.slot_rect(6, 7).end.y < rows[0].position.y, "%s: Reroll has a row over Ready, under seven slots" % name)
-	expect(v.hud.slot_rect(6, 7).size.y / Ui.point >= 28.0, "%s: which can still be read (%.0f points)" % [name, v.hud.slot_rect(6, 7).size.y / Ui.point])
-	print("%s: slots of %.0f points, %.0f with six, %.0f with seven" % ([name] + [5, 6, 7].map(func(n: int) -> float: return v.hud.slot_rect(0, n).size.y / Ui.point)))
+	expect(rows[0].size.x == rows[1].size.x and rows[0].end.y < rows[1].position.y and v.hud.list_rect().end.y <= rows[0].position.y, "%s: Reroll has a row over Ready, under the list" % name)
+	expect(v.hud.slot_h() / Ui.point >= 44.0 and v.hud.most() == 0.0 and not v._hits.any(func(h: Array) -> bool: return h[1] == "scroll"), "%s: five slots are as high as a thumb needs (%.1f points), all fit and nothing scrolls" % [name, v.hud.slot_h() / Ui.point])
 	expect(not v.hud.pad_rect().intersects(v.hud.mid_block()) and not v.hud.pad_rect().intersects(v.hud.shop_rect()), "%s: Freeze is clear of them too" % name)
 	for pack: String in R.PACKS:
 		app.play_rounds("marshal", "freeplay", pack)

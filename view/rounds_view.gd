@@ -556,6 +556,7 @@ func act(action: String) -> bool:
 			ok = run.reroll()
 			if ok:
 				Sound.play("click")
+				hud.to_top()
 			else:
 				hud.refuse("Not enough copper")
 		"r_ready":
@@ -705,10 +706,12 @@ func _pause() -> void:
 		_way[0] = [(zoom - _way[1][0] * k) / (1.0 - k), (pan - _way[1][1] * k) / (1.0 - k)]
 
 
-## Selects slot `i` of the shop as a click does, or puts it away if it is selected.
+## Selects the `i`th of the shop from the top as a click does, or puts it away if it is selected.
 func _key_slot(i: int) -> void:
-	if run.slot(i).is_empty():
+	var on_offer: Array = hud.rows()
+	if i >= on_offer.size():
 		return
+	i = on_offer[i]
 	_keyed = _mouse
 	if marked(i):
 		looked = {}
@@ -787,6 +790,11 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	elif hit == "pad":
 		Sound.tap(hit)
 		_use_pad(had)
+	elif hit == "scroll":
+		hud.grab(at.y, true)
+	elif Hand.finger and hit == "panel" and hud.list_rect().has_point(at) and hud.most() > 0.0:
+		_take([])
+		hud.grab(at.y)
 	elif run.houses.has(plot_under(at)):
 		carry = {"plot": plot_under(at), "from": at, "double": double}
 	elif not had.is_empty() and not shift and not ctrl and plot_near(at) >= 0:
@@ -799,6 +807,8 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 
 
 func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
+	if hud.let_go():
+		return
 	var had := carry
 	var box := _box
 	if dragging():
@@ -832,6 +842,7 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 func _drop_all() -> void:
 	super()
 	carry = {}
+	hud.let_go()
 	arrow.let_go(false)
 
 
@@ -1058,10 +1069,39 @@ func _boxed_foe(r: Rect2) -> int:
 	return best
 
 
+## Whether an event scrolls the shop, by a wheel or two fingers on a pad over it: there none of them zooms the land.
+func _scrolls(e: InputEvent) -> bool:
+	var wheel: bool = e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+	if phase != "build" or menu or not wheel and not e is InputEventGesture or not hud.on_shop(_hud_at(e.position)):
+		return false
+	if wheel and e.pressed:
+		hud.scroll((e.factor if e.factor > 0.0 else 1.0) * (1.0 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0))
+	elif e is InputEventPanGesture:
+		hud.scroll(e.delta.y * 0.7)
+	return true
+
+
+func _pinched(by: float, at: Vector2, move: Vector2) -> void:
+	if phase == "build" and hud.on_shop(at):
+		hud.scroll(-move.y / hud.slot_h())
+	else:
+		super(by, at, move)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _scrolls(event):
+		return
 	super(event)
-	if event is InputEventMouseMotion and not carry.has("far") and dragging():
-		_set_off()
+	if event is InputEventMouseMotion and hud.gripped():
+		hud.drag_to(_mouse.y)
+	elif event is InputEventMouseMotion and not carry.has("far") and dragging():
+		var way: Vector2 = (_mouse - carry.from).abs()
+		if Hand.finger and carry.has("slot") and hud.most() > 0.0 and way.y > way.x * 1.2:
+			hud.grab(carry.from.y) # up or down it scrolls, towards the land it lifts
+			hud.drag_to(_mouse.y)
+			carry = {}
+		else:
+			_set_off()
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and phase == "build" and not menu and carry.is_empty():
 		if event.ctrl_pressed: # macOS turns a Ctrl+click into a right click
 			_buy_in_front(hud.slot_under(_mouse))
@@ -1132,8 +1172,9 @@ func _draw_arrow() -> void:
 	var goal := _mouse
 	var from: Vector2
 	if h.has("slot"):
-		var r: Rect2 = hud.slot_rect(h.slot, run.shop.size() + run.gifts.size())
-		from = Vector2(r.end.x - 8.0, r.get_center().y)
+		var r: Rect2 = hud.slot_rect(h.slot)
+		var list: Rect2 = hud.list_rect()
+		from = Vector2(r.end.x - 8.0, clampf(r.get_center().y, list.position.y + 8.0, list.end.y - 8.0))
 	else:
 		from = plot_rect(h.plot).get_center()
 	var raised := Vector2(0, -RAISED * Ui.point if Hand.finger else 0.0)
@@ -1359,6 +1400,8 @@ func _look_at_slot(i: int) -> void:
 	_feeding = []
 	_take([])
 	looked = {"kind": run.slot(i).kind, "level": 1, "of": run.slot(i)}
+	if hud.show(i):
+		_keyed = _mouse # another one comes under the pointer
 
 
 func _choose(ids: Array) -> void:
@@ -1368,7 +1411,7 @@ func _choose(ids: Array) -> void:
 
 ## The side and the unit of it to tell about: what the pointer is on in the shop, else what `looked` means. Empty for none.
 func looked_at() -> Array:
-	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() and _mouse != _keyed else -1
+	var slot: int = hud.slot_under(_mouse) if phase == "build" and not dragging() and not hud.gripped() and _mouse != _keyed else -1
 	if slot >= 0 and not run.slot(slot).is_empty():
 		return _sample(run.slot(slot).kind, 1)
 	if looked.has("kind"):
