@@ -2,11 +2,12 @@
 """Fights for holding rust/ against the game (docs/rust.md): random towns of the units and commanders that are ported, from one house
 to a full yard. jobs.py HOW_MANY SEED > jobs.jsonl; the ported houses are read from standard input, one to a line. With `shop` behind
 the seed: players of the lab with random plans, who go shopping, and towns they lay out."""
-import json, os, random, sys
+import json, os, random, re, sys
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "rounds")
 PACKS, HOUSES, COMMANDERS = (json.load(open(os.path.join(DATA, n + ".json"), encoding="utf-8")) for n in ("packs", "houses", "commanders"))
 
+VERSION = int(re.search(r"^const VERSION := (\d+)", open(os.path.join(DATA, "..", "..", "sim", "rounds_defs.gd"), encoding="utf-8").read(), re.M)[1])
 CELLS = 12  # COLS times ROWS
 WHO = {w: COMMANDERS.get(w, {}).get("plots", CELLS) for w in ("lab_plain", "night_agent", "copyvine", "grease_monk", "architect", "mole", "duplicator", "iron_sergeant", "brood_matron", "marshal", "stoker")}
 
@@ -50,7 +51,10 @@ PAIRS = [(w, "") for w in WHO] + [(w, p) for w in COMMANDERS for p in PACKS]
 
 def shop(pair):
     who, pack = pair
-    pack = pack or COMMANDERS.get(who, {}).get("pack")
+    his = COMMANDERS.get(who, {})
+    if pack in ("", his.get("pack")) and "shop" in his:
+        return his["shop"]
+    pack = pack or his.get("pack")
     return PACKS[pack]["houses"] if pack else [k for k, h in HOUSES.items() if "tier" in h]
 
 
@@ -78,7 +82,7 @@ def town(rng, pair, kinds, n, levels, i):
     who = pair[0]
     kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
     plots = rng.sample(range(WHO[who]), min(n, WHO[who]))
-    return {"v": 19, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
+    return {"v": VERSION, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 

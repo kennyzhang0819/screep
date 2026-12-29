@@ -21,7 +21,7 @@ STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 14)}
 HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6), "swap": (0.0, 0.5, 1.0), "high": (0.0, 0.5, 1.0)}
 PLOT = {1: 1.0, 2: 1.4, 3: 2.1, 4: 3.2, 5: 6.0}  # what one copy does on a plot of its own late in a run, by tier: single plots of good towns changed for one another (29 December 2026)
 NOISE = 0.5  # what a lead is off by when all is known
-BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
+BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "hero": (45, 55), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
 NOBODY = "nobody"  # a commander without a rule, to see what the others' are worth
 PLANS, SEEDS = 10, 2  # good players of every pair, and runs of each
 
@@ -57,6 +57,9 @@ class Bench:
         self.houses, self.packs, self.who = (read("data/rounds/%s.json" % n) for n in ("houses", "packs", "commanders"))
         self.pool = {p: {k: int(e["tier"]) for k, e in d["houses"].items()} for p, d in self.packs.items()}
         self.home_of = {k: p for p, d in self.pool.items() for k in d}
+        # Whom everybody can buy: his own list, or all of the pack he plays.
+        self.shop = {w: {k: self.tier(k) for k in e["shop"]} if e.get("shop") else self.pool[e["pack"]] for w, e in self.who.items()}
+        self.heroes = False  # whether each is looked at with his own pack alone, or all with every pack
         self.sorts, self.likes = sorts(folder, self.houses), read("likes.json")
         text = open(os.path.join(folder, "sim", "rounds_defs.gd"), encoding="utf-8").read()
         self.opens = dict(enumerate([1] + json.loads(re.search(r"^const TIER_OPENS := (\[[^\]]*\])", text, re.M)[1]), 1))  # the round a tier is open from
@@ -68,7 +71,16 @@ class Bench:
         return self.who[who]["pack"]
 
     def tier(self, kind):
-        return self.pool[self.home_of[kind]][kind] if kind in self.home_of else 3
+        return self.pool[self.home_of[kind]][kind] if kind in self.home_of else int(self.houses[kind].get("tier") or 3)
+
+    def group(self, who):
+        """Whose units are weighed against each other: those of one shop."""
+        return who if self.heroes else self.pack(who)
+
+    def entry(self, who, kind):
+        """What the pack of a commander says of a unit; one from another pack does not grow."""
+        e = self.packs[self.home_of[kind]]["houses"][kind] if kind in self.home_of else {}
+        return e if self.home_of.get(kind) == self.pack(who) else {k: v for k, v in e.items() if k != "grows"}
 
     def scout(self, kind):
         return self.houses[kind].get("scout", False)
@@ -223,7 +235,7 @@ def drawn(b, who, units, habits, rng, nrng, heat):
         mind["worth"] = {k: round(v * PLOT[b.tier(k)] ** plan["high"], 3) for k, v in mind["worth"].items()}
     if "digs" in b.who[who]:
         likes = lambda k: units.get(("back", c), at) + units.get(("back", c, k), at) + sum(units.get(("back", c, x), at) for x in b.sorts[k]) if units else rng.gauss(-0.2, 0.3)
-        plan["column"] = {k: 0 for k in b.pool[b.pack(who)] if likes(k) > 0}
+        plan["column"] = {k: 0 for k in b.shop[who] if likes(k) > 0}
     return plan
 
 
@@ -338,8 +350,8 @@ def table(rows, b, names):
 
 
 def swapped(b, town, r, rng, part=0.6):
-    """The town with some of its kinds changed for others of their tier and pack, as many copies."""
-    pool = b.pool[b.pack(town["who"])]
+    """The town with some of its kinds changed for others of their tier and shop, as many copies."""
+    pool = b.shop[town["who"]]
     to = {}
     for k in {h["kind"] for h in town["houses"]}:
         if k in pool and rng.random() < part:
@@ -349,7 +361,7 @@ def swapped(b, town, r, rng, part=0.6):
 
 def raised(b, town, r, rng):
     """The town with more of its copper in the tiers that open late, or little would be learned of those."""
-    pool = b.pool[b.pack(town["who"])]
+    pool = b.shop[town["who"]]
     high = [k for k in pool if pool[k] >= 3 and b.opens[pool[k]] <= r]
     to = {k: rng.choice(high) for k in {h["kind"] for h in town["houses"]} if high and pool.get(k, 3) < 3 and rng.random() < 0.6}
     return changed(b, town, r, rng, lambda h: to.get(h["kind"], h["kind"]))
@@ -360,11 +372,10 @@ def changed(b, town, r, rng, into):
     for h in town["houses"]:
         k = into(h)
         if k != h["kind"]:
-            grows = b.packs[b.home_of[k]]["houses"][k].get("grows")
-            g = min(5, rng.randint(0, max(0, r - b.opens[b.tier(k)]))) if grows else 0
+            g = min(100, b.entry(town["who"], k).get("grows", 0) * rng.randint(0, max(0, r - b.opens[b.tier(k)])))
             h = {"plot": h["plot"], "kind": k, "makes": b.makes(k, g), "level": h["level"], "parts": h.get("parts", 1)}
             if g:
-                h["grown"] = g
+                h.update(grown=g, honed=g)
         houses.append(h)
     return dict(town, houses=houses)
 
@@ -378,8 +389,8 @@ def weigh(b, homes, plans, rng, each):
     f, pairs, of = Fit(), [], []
     by = collections.defaultdict(list)
     for w in homes:
-        if "digs" not in b.who[w] and "steals" not in b.who[w]:  # where a unit stands or came from is no matter of its own
-            by[b.pack(w)].append(w)
+        if b.heroes or "digs" not in b.who[w] and "steals" not in b.who[w]:  # where a unit stands or came from is no matter of its own
+            by[b.group(w)].append(w)
     towns, whose = [], []
     for p, some in by.items():
         for r in ROUNDS:
@@ -400,7 +411,7 @@ def weigh(b, homes, plans, rng, each):
     f.solve()
     out = {}
     for p in by:
-        pool = b.pool[p]
+        pool = b.shop[p] if b.heroes else b.pool[p]
         for t in sorted(set(pool.values())):
             peers = [k for k in pool if pool[k] == t]
             fighters = [k for k in peers if not b.scout(k)]
@@ -411,9 +422,9 @@ def weigh(b, homes, plans, rng, each):
                         res.append(None)
                         continue
                     at = when((max(a, b.opens[t]) + z) / 2.0)
-                    res.append(_rel(f, k, fighters, at))
+                    res.append(_rel(f, k, fighters, at, p))
                 first = b.opens[t]
-                out[p, k] = {"tier": t, "all": _rel(f, k, fighters, when((first + ROUNDS[-1]) / 2.0)), "by": res}
+                out[p, k] = {"tier": t, "all": _rel(f, k, fighters, when((first + ROUNDS[-1]) / 2.0), p), "by": res}
     return out
 
 
@@ -424,18 +435,22 @@ def _mix(b, f, who, town, p, r):
     for h, c in copper:
         s = c / all_
         out += [(f.name(("unit", h["kind"]), 0.6), s), (f.name(("later", h["kind"]), 0.4), s * t)]
+        if b.heroes:
+            out.append((f.name(("his", p, h["kind"]), 0.3), s))
     return out + [(f.name("copper", 0.4, 1.2), math.log(all_)), (f.name("copper later", 0.15), math.log(all_) * t)]
 
 
-def _rel(f, kind, peers, t):
+def _rel(f, kind, peers, t, who=None):
     """x times what a copper of its peers is worth, those in the middle of them, and the 95% margin of it."""
     v = np.zeros(len(f.at))
-    peers = sorted(peers, key=lambda k: f.get(("unit", k)) + f.get(("later", k)) * t)
+    peers = sorted(peers, key=lambda k: f.get(("unit", k)) + f.get(("later", k)) * t + f.get(("his", who, k)))
     peers = peers[1:-1] if len(peers) > 4 else peers  # one that is far off is not to make all others look it
     for k, s in [(kind, 1.0)] + [(x, -1.0 / len(peers)) for x in peers]:
         for n, m in (("unit", 1.0), ("later", t)):
             if (n, k) in f.names:
                 v[f.names[n, k]] += s * m
+        if ("his", who, k) in f.names:
+            v[f.names["his", who, k]] += s
     c = max(0.3, f.get("copper") + f.get("copper later") * t)
     return 1.0 + float(v @ f.at) / c, 1.96 * float(v @ f.cov @ v) ** 0.5 / c
 
@@ -482,10 +497,10 @@ def presence(b, homes, rows):
     for m, o, p, x, y, r in rows:
         if r >= 9 and p != 0.5:
             w, i = m if p > 0.5 else o
-            n[b.pack(w)] += 1
+            n[b.group(w)] += 1
             for k in {h["kind"] for h in homes[w][i][r]["houses"]}:
-                won[b.pack(w), k] += 1
-    return {(p, k): 100.0 * won[p, k] / max(1, n[p]) for p in b.pool for k in b.pool[p]}
+                won[b.group(w), k] += 1
+    return {(p, k): 100.0 * won[p, k] / max(1, n[p]) for p, pool in (b.shop if b.heroes else b.pool).items() for k in pool}
 
 
 def split(b, rates):
@@ -502,10 +517,8 @@ def split(b, rates):
             "all": var(T.reshape(-1), 1), "commanders": var(T.mean(1), len(packs)), "packs": var(T.mean(0), len(who)), "special": max(0.0, float(off)) ** 0.5}
 
 
-def measure(b, seed, say, known=None, effort=1.0, parts=("units", "builds", "lent")):
-    if np is None:
-        raise LabError("the balance look needs numpy: python3 -m pip install numpy")
-    began = time.time()
+def trained(b, seed, say, known, effort):
+    """Everybody's players once they have learned, and good ones of each with their runs."""
     pl = Players(b, seed, say, known)
     turns, n = (3, 5) if known else (6, 6)
     for i in range(turns):
@@ -518,6 +531,14 @@ def measure(b, seed, say, known=None, effort=1.0, parts=("units", "builds", "len
     for p, run in zip(twice, b.runs(twice, [rng.randrange(1, 10 ** 6) for _ in twice], pl.foes)):
         plans.setdefault(p["who"], []).append(p)
         homes.setdefault(p["who"], []).append(run)
+    return pl, rng, times, plans, homes
+
+
+def measure(b, seed, say, known=None, effort=1.0, parts=("units", "builds", "lent")):
+    if np is None:
+        raise LabError("the balance look needs numpy: python3 -m pip install numpy")
+    began = time.time()
+    pl, rng, times, plans, homes = trained(b, seed, say, known, effort)
     rows = meet(b, homes, rng, times(24))
     out = {"belief": pl.belief()}
     real = [w for w in rows if NOBODY not in (lord(w[3]), lord(w[4]))]
@@ -545,6 +566,73 @@ def measure(b, seed, say, known=None, effort=1.0, parts=("units", "builds", "len
         out["build"] = builds(b, homes, plans, rng, max(10, times(70)))
     say("%d fights in %.0f s, %.0f s in all" % (b.fights, b.seconds, time.time() - began))
     return out
+
+
+def own(folder, ruleless):
+    """The same rules, with nobody once for every hero's pack, as `nobody@mole`, if his rule is to be weighed."""
+    to = folder + "-own"
+    shutil.rmtree(to, ignore_errors=True)
+    shutil.copytree(folder, to)
+    path = os.path.join(to, rules.FILES["commanders"])
+    who = json.load(open(path, encoding="utf-8"))
+    with open(os.path.join(to, "likes.json"), "w", encoding="utf-8") as f:
+        json.dump({w: e.pop("like") for w, e in who.items() if "like" in e}, f)
+    if ruleless:
+        for w, e in list(who.items()):
+            who["%s@%s" % (NOBODY, w)] = {"name": "No rule", "bends": "", "face": "", "color": "ffffff", "trait": "", "rule": "", "pack": e["pack"], **({"shop": e["shop"]} if "shop" in e else {})}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(who, f)
+    return to
+
+
+def measure_heroes(b, seed, say, known=None, effort=1.0, parts=("units",)):
+    """Every hero with his own pack against all others with theirs, as the game offers them."""
+    began, b.heroes = time.time(), True
+    pl, rng, times, plans, homes = trained(b, seed, say, known, effort)
+    real = [w for w in homes if lord(w) != NOBODY]
+    rows = meet(b, {w: homes[w] for w in real}, rng, times(48))
+    out = {"belief": pl.belief(), "hero": table(rows, b, lambda w: [w]), "there": presence(b, homes, rows)}
+    out["hero"].update(table([w for w in rows if b.pack(w[3]) != b.pack(w[4])], b, lambda w: [b.pack(w)]))
+    out["against"] = spread(rows, lambda w: [((x, y), p) for x, y, p in ((w[3], w[4], w[2]), (w[4], w[3], 1 - w[2]))])
+    if len(real) < len(homes):
+        say("those without a rule meet them, each out of the pack of a hero")
+        pairs, of = [], []
+        for w in real:
+            x = "%s@%s" % (NOBODY, w)
+            for r in ROUNDS:
+                for _ in range(times(8)):
+                    y = rng.choice([y for y in real if y != w])
+                    m, n = rng.randrange(len(homes[x])), rng.randrange(len(homes[y]))
+                    pairs.append((homes[x][m][r], homes[y][n][r]))
+                    of.append(((x, m // SEEDS), (y, n // SEEDS), w))
+        out["ruleless"] = spread([(m, n, won, w) for (m, n, w), (won, _) in zip(of, b.fight(pairs, rng))], lambda x: [(x[3], x[2])])
+    if "units" in parts:
+        say("units are weighed")
+        out["unit"] = weigh(b, {w: homes[w] for w in real}, plans, rng, max(4, times(24)))
+    say("%d fights in %.0f s, %.0f s in all" % (b.fights, b.seconds, time.time() - began))
+    return out
+
+
+def paper_heroes(b, m):
+    st = [None] + list(STAGES)
+    names = {w: e["name"] for w, e in b.who.items()}
+    heads = " | ".join(s.capitalize() for s in STAGES)
+    real = sorted([w for w in b.who if lord(w) != NOBODY], key=lambda w: -m["hero"][w, None][0])
+    L = ["Win rates of a round, every hero with his own pack against all others with theirs. `!` is off the yardstick for sure, `?` perhaps. ± is the 95% margin; another crowd of players (`--seed`) moves things by about as much again.", "",
+         "| Hero | All | %s | %s |" % (heads, "His pack without his rule"), "|---" * 6 + "|"]
+    for w in real:
+        L.append("| %s, %s | %s | %s |" % (names[w], b.pack(w), " | ".join(pc(m["hero"].get((w, s)), "commander stage" if s else "hero") for s in st), "%.0f ±%.0f" % m["ruleless"][w][:2] if "ruleless" in m else "-"))
+    L += ["| **%s** | %s | |" % (p, " | ".join(pc(m["hero"].get((p, s)), "pack stage" if s else "pack") for s in st)) for p in b.packs if (p, None) in m["hero"]]
+    L += ["", "| Wins of a row against a column | %s |" % " | ".join(real), "|---" * (len(real) + 1) + "|"]
+    L += ["| %s | %s |" % (w, " | ".join("%.0f" % m["against"][w, x][0] if (w, x) in m["against"] else "-" for x in real)) for w in real]
+    L += ["", "Of the winning towns of rounds 9 to 14, in how many %% a unit stands%s." % (", and what a copper of it is worth over the average of its tier in that pack, the best and the worst left out" if "unit" in m else ""), ""]
+    for w in real:
+        L.append("**%s**" % names[w])
+        for t in range(1, 6):
+            some = sorted([k for k in b.shop[w] if b.shop[w][k] == t], key=lambda k: -(m["unit"][w, k]["all"][0] if "unit" in m else m["there"][w, k]))
+            L.append("- %d: " % t + ", ".join("%s%s %.0f%%" % (k, " x%.2f±%.2f" % m["unit"][w, k]["all"] if "unit" in m and not b.scout(k) else "", m["there"][w, k]) for k in some))
+        L.append("")
+    return L
 
 
 def lent(b, homes, plans, pl, rng, laps):
@@ -623,11 +711,17 @@ def run(args, say, change=None, version=None):
     if why and not args.unchecked:
         raise LabError("%s: run tools/rust/check.py first, or give --unchecked" % why)
     known = json.load(open(args.ideas, encoding="utf-8")) if args.ideas else None
-    b = Bench(mixed(r.dir), args.jobs, os.path.join(rules.HOME, "balance"))
-    b.tied = {w: e["pack"] for w, e in json.load(open(os.path.join(r.dir, rules.FILES["commanders"]), encoding="utf-8")).items()}
-    m = measure(b, args.seed, say, known, args.effort, tuple(args.parts.split(",")))
-    lines = paper(b, m)
-    base = args.out or os.path.join(rules.HOME, "balance", "%s-%d" % (r.id, args.seed))
+    parts = tuple(args.parts.split(","))
+    if args.heroes:
+        b = Bench(own(r.dir, "rule" in parts), args.jobs, os.path.join(rules.HOME, "balance"))
+        m = measure_heroes(b, args.seed, say, known, args.effort, parts)
+        lines = paper_heroes(b, m)
+    else:
+        b = Bench(mixed(r.dir), args.jobs, os.path.join(rules.HOME, "balance"))
+        b.tied = {w: e["pack"] for w, e in json.load(open(os.path.join(r.dir, rules.FILES["commanders"]), encoding="utf-8")).items()}
+        m = measure(b, args.seed, say, known, args.effort, parts)
+        lines = paper(b, m)
+    base = args.out or os.path.join(rules.HOME, "balance", "%s-%s%d" % (r.id, "heroes-" if args.heroes else "", args.seed))
     with open(base + ".md", "w", encoding="utf-8", newline="\n") as f:
         f.write("# Balance of %s%s\n\n%s\n" % (r.meta["commit"], " with " + json.dumps(change) if change else "", "\n".join(lines)))
     with open(base + ".belief.json", "w", encoding="utf-8") as f:
@@ -650,5 +744,5 @@ def mixed(folder):
     with open(os.path.join(to, "likes.json"), "w", encoding="utf-8") as f:
         json.dump({w: e.pop("like") for w, e in who.items() if "like" in e}, f)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"%s@%s" % (w, p): dict(e, pack=p, name="%s, %s" % (e["name"], p)) for w, e in who.items() for p in packs}, f)
+        json.dump({"%s@%s" % (w, p): dict({k: v for k, v in e.items() if k != "shop" or p == e.get("pack")}, pack=p, name="%s, %s" % (e["name"], p)) for w, e in who.items() for p in packs}, f)
     return to

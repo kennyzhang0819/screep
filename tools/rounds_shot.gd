@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders a run of rounds and saves a PNG.
 ## godot --path . -s tools/rounds_shot.gd -- out.png [start|brief|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS:PERCENT GAINED,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
-## [gifts=KIND,...: free units on offer] `pack=ID` is the pack that is played, or picked on the page of Start.
+## [gifts=KIND,...: free units on offer] `pack=ID` is the pack that is played, `love=ID` the favorite on the pages of Start and Freeplay.
 ## `start` is the page of Start and `brief` that of Freeplay; `offer=ID,ID,ID` are the three on offer, `mode=start` the mode of the run.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
@@ -49,15 +49,15 @@ func _initialize() -> void:
 		mouse = Vector2(float(opts.mouse.get_slice(",", 0)), float(opts.mouse.get_slice(",", 1)))
 	if what in ["start", "brief"]:
 		var b: Brief = StartPage.new() if what == "start" else Brief.new()
-		StartPage.Offer.path = "user://rounds_shot_offer.cfg"
+		Brief.Offer.path = "user://rounds_shot_offer.cfg"
 		b.picked = args[2] if args.size() > 2 else ""
 		root.add_child(b)
 		await process_frame
 		if opts.has("offer"):
 			b.ids = Array(opts.offer.split(","))
 			b.picked = args[2] if args.size() > 2 else b.ids[0]
-		if opts.has("pack") and what == "start":
-			b.pack = opts.pack
+		if opts.has("love"):
+			b._loved = opts.love
 		for i in 20:
 			await process_frame
 		b._hover = mouse

@@ -93,7 +93,7 @@ def reshop(at, rng):
         for k, v in (("steals", rng.randint(1, 3)), ("repeats", rng.randint(1, 3)), ("free_rolls", rng.randint(1, 3)), ("income", rng.randint(1, 3)), ("rewards", rng.randint(0, 2)), ("hoard", rng.randint(2, 9)), ("line", 0.35)):
             if rng.random() < 0.3:
                 c.setdefault(k, v)
-    json.dump(who, open(p, "w", encoding="utf-8"))
+    heroes = p
     p = os.path.join(at, "data", "rounds", "houses.json")
     houses = json.load(open(p, encoding="utf-8"))
     packs = os.path.join(at, "data", "rounds", "packs.json")
@@ -104,6 +104,10 @@ def reshop(at, rng):
             if "tier" in h and h["tier"] in known:  # one of every tier stays, or there would be nobody to offer
                 h["tier"] = rng.choice((h["tier"], h["tier"], 1, 2, 3))
             known.add(h.get("tier"))
+    for c in who.values():  # nor for anybody with a list of his own
+        there = {packed[q]["houses"][k]["tier"] for k in c.get("shop", []) for q in packed if k in packed[q]["houses"]}
+        c.get("shop", []).extend(next(k for k, h in packed[c["pack"]]["houses"].items() if h["tier"] == t) for t in {h["tier"] for h in packed[c["pack"]]["houses"].values()} - there)
+    json.dump(who, open(heroes, "w", encoding="utf-8"))
     for h in houses.values():
         h["scout"] = rng.random() < 0.1
     json.dump(houses, open(p, "w", encoding="utf-8"))

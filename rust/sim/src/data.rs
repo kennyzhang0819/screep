@@ -1146,12 +1146,47 @@ pub fn named(v: &Value) -> Option<(&str, &str)> {
     Some((v["who"].as_str()?, v.get("pack").map_or(Some(""), Value::as_str)?))
 }
 
-fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>>) -> Result<Who, String> {
+/// A list of his own that a commander has over his pack: whom he can buy, some from other packs, who keep all but the gimmick of theirs (R._stock_up).
+fn listed(own: &Pack, shared: &Pack, list: &Value, homes: &[Arc<Pack>], pool: &[Pooled]) -> Result<Pack, String> {
+    let mut out = own.clone();
+    out.houses.clear();
+    for k in list.as_array().ok_or("shop")? {
+        let k = k.as_str().ok_or("shop")?;
+        let at = pool.iter().position(|o| o.name == k).ok_or_else(|| format!("no house of {k}"))?;
+        if let Some(tier) = own.tier(at) {
+            out.houses.push((at, tier));
+            continue;
+        }
+        let Some(home) = homes.iter().find(|p| p.tier(at).is_some()) else {
+            out.houses.push((at, shared.tier(at).ok_or_else(|| format!("{k} is in no shop"))?)); // the Brood Nest is in no pack
+            continue;
+        };
+        out.houses.push((at, home.tier(at).unwrap()));
+        if let Some(m) = home.might.get(k) {
+            out.might.insert(k.into(), *m);
+        }
+        if let Some(n) = home.feeds.get(&at) {
+            out.feeds.insert(at, *n);
+        }
+        if let Some(n) = home.learns.get(&at) {
+            out.learns.insert(at, *n);
+        }
+        if let Some(g) = home.trains.get(&at) {
+            out.trains.insert(at, *g);
+        }
+    }
+    Ok(out)
+}
+
+fn who_of(c: &Dict, r: &Rules, packs: &HashMap<String, Result<Arc<Pack>, String>>, homes: &[Arc<Pack>], pool: &[Pooled]) -> Result<Who, String> {
     let mut d = Reader::new(c, "");
-    let pack = match d.get("pack").map(|p| p.as_str().unwrap_or("?")) {
+    let mut pack = match d.get("pack").map(|p| p.as_str().unwrap_or("?")) {
         None => packs[""].clone()?,
         Some(p) => packs.get(p).ok_or_else(|| format!("pack {p}"))?.clone()?,
     };
+    if let Some(list) = d.get("shop") {
+        pack = Arc::new(listed(&pack, packs[""].as_ref().map_err(String::clone)?, list, homes, pool)?);
+    }
     let mut w = Who { pack, steals: d.num("steals", 0.0)? as i64, repeats: d.maybe("repeats")?.map(|p| p as i64), free_rolls: d.num("free_rolls", 0.0)? as i64, income: d.num("income", 0.0)? as i64, rewards: d.num("rewards", 1.0)? as i64, hoard: d.num("hoard", 0.0)? as i64, merge: d.num("merge", r.MERGE)? as i64, plots: d.num("plots", r.COLS * r.ROWS)? as usize, line: d.maybe("line")?, digs: d.maybe("digs")?, brood: None, dig_in: None, husks: None };
     if let Some(mut b) = d.part("brood", "brood.")? {
         w.brood = Some((b.must("after")?, b.must("hp")?));
@@ -1374,20 +1409,26 @@ impl Data {
         let mut shops: HashMap<String, Result<Arc<Pack>, String>> = HashMap::from([(String::new(), Ok(Arc::new(shared)))]);
         let packs = json("data/rounds/packs.json")?;
         let grow = grow_of(dict(&packs, "packs")?)?;
+        let mut homes: Vec<Arc<Pack>> = vec![];
         for (k, p) in dict(&packs, "packs")? {
             let got = pack_of(dict(p, k)?, &pool);
             if let Err(why) = &got {
                 unready = Some(format!("the pack of {k}: {why}"));
             }
-            shops.insert(k.clone(), got.map(|p| Arc::new(Pack { name: k.clone(), ..p })));
+            let got = got.map(|p| Arc::new(Pack { name: k.clone(), ..p }));
+            homes.extend(got.iter().cloned());
+            shops.insert(k.clone(), got);
         }
         let mut whos = HashMap::new();
         let mut enlist = |k: &str, c: &Dict| {
-            whos.insert(k.to_string(), who_of(c, &rules, &shops));
+            whos.insert(k.to_string(), who_of(c, &rules, &shops, &homes, &pool));
             for p in shops.keys().filter(|p| !p.is_empty()) {
                 let mut his = c.clone();
+                if c.get("pack").and_then(Value::as_str) != Some(p) {
+                    his.shift_remove("shop"); // R.who
+                }
                 his.insert("pack".into(), p.as_str().into());
-                whos.insert(paired(k, p), who_of(&his, &rules, &shops));
+                whos.insert(paired(k, p), who_of(&his, &rules, &shops, &homes, &pool));
             }
         };
         for (k, c) in dict(&json("data/rounds/commanders.json")?, "commanders")? {
@@ -1419,7 +1460,7 @@ impl Data {
             unready = Some(why);
             Shop::default()
         });
-        for p in shops.values().flatten() {
+        for p in shops.values().flatten().chain(whos.values().flatten().map(|w| &w.pack)) {
             if let Some(t) = (1..=shop.tiers).find(|t| !p.houses.iter().any(|h| h.1 == *t)) {
                 unready = Some(format!("nobody is of tier {t}"));
             }

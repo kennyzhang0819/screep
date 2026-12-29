@@ -254,6 +254,7 @@ def main():
     s.add_argument("--ideas", help="the .belief.json of a look at other rules, for the players to start from")
     s.add_argument("--effort", type=float, default=1.0, help="times as many fights")
     s.add_argument("--parts", default="lent,units,builds", help="some of lent,units,builds; packs, commanders and their pairs always come")
+    s.add_argument("--heroes", action="store_true", help="every hero with his own pack alone, as the game offers them; `--parts units,rule` for what each unit and each rule is worth")
     s.add_argument("--unchecked", action="store_true", help="also where the port has not been held against these scripts")
     s.add_argument("--label", default="")
     s.add_argument("--out", help="where to write it, without an ending")

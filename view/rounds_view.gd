@@ -433,9 +433,13 @@ func name_color(kind: String) -> Color:
 
 ## What a kind is for, in a few words and no numbers: those are under the squares of the card.
 func says(kind: String) -> String:
+	return says_of(sim.who, kind)
+
+
+static func says_of(who: Dictionary, kind: String) -> String:
 	if not R.HOUSES.has(kind):
 		return Words.brief(kind)
-	var mine: Dictionary = R.entry(sim.who, R.house_of(kind)).duplicate()
+	var mine: Dictionary = R.entry(who, R.house_of(kind)).duplicate()
 	if R.house_of(kind) != kind:
 		mine.erase("says")
 	var more: Array = [mine.get("says", R.HOUSES[kind].says)]
