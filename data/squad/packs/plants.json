@@ -231,7 +231,7 @@
     "burstpod": {
       "name": "Burstpod",
       "hits": "ground",
-      "desc": "Launches a ball of light: {ability.dmg} damage within {ability.radius} tiles. {ability.reach} range.",
+      "desc": "Launches a ball of light: {ability.dmg} damage within {ability.radius} tiles. Ignores armor and invisibility. {ability.reach} range.",
       "emoji": "🔮",
       "color": "c026d3",
       "shop": 300,
@@ -519,7 +519,7 @@
     },
     "elder_bloom": {
       "name": "Elder Bloom",
-      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. All other plants: +{passive.aura.dmg%} damage until it dies.",
+      "desc": "Splash {splash} tiles. When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage. Ignores armor and invisibility. All other plants: +{passive.aura.dmg%} damage until it dies.",
       "emoji": "💐",
       "color": "ec4899",
       "tier": 1,

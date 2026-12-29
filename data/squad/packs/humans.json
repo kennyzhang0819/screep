@@ -148,7 +148,7 @@
     },
     "chemist": {
       "name": "Chemist",
-      "desc": "Weak ranged. Throws oil at groups: slows by {ability.slow%} within {ability.radius} tiles for {ability.time} s. Units and guns of yours that burn ignite it: {ability.dps} damage/s for {ability.burn} s. Not flyers.",
+      "desc": "Weak ranged. Throws oil at groups: slows by {ability.slow%} within {ability.radius} tiles for {ability.time} s. Units and guns of yours that burn ignite it: {ability.dps} damage/s for {ability.burn} s. Not flyers. Ignores armor and invisibility.",
       "emoji": "🧑‍🔬",
       "color": "f59e0b",
       "shop": 200,
@@ -500,7 +500,7 @@
     },
     "war_engine": {
       "name": "War Engine",
-      "desc": "Regenerates {passive.regen} health/s up to {passive.regen_cap%}. All your guns: +{passive.battery.more%} attack speed. Fires rockets at groups: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles.",
+      "desc": "Regenerates {passive.regen} health/s up to {passive.regen_cap%}. All your guns: +{passive.battery.more%} attack speed. Fires rockets at groups: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Ignores armor and invisibility.",
       "emoji": "🚂",
       "color": "334155",
       "faces": "left",
@@ -561,7 +561,7 @@
     "raider": {
       "name": "Raider",
       "hits": "ground",
-      "desc": "Below {game:hop%} health: leaps {ability.range} tiles back. Throws a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat.",
+      "desc": "Below {game:hop%} health: leaps {ability.range} tiles back. Throws a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Ignores armor and invisibility. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat.",
       "emoji": "🪂",
       "color": "b45309",
       "shop": 110,
@@ -594,7 +594,7 @@
     },
     "snapmine": {
       "name": "Snap Mine",
-      "desc": "Digs underground to attack: cannot move, {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Invisible until it fires.",
+      "desc": "Digs underground to attack: cannot move, {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Ignores armor and invisibility. Invisible until it fires.",
       "emoji": "🪤",
       "color": "b91c1c",
       "shop": 150,
@@ -613,6 +613,7 @@
           "dmg": 170,
           "rate": 0.09,
           "splash": 1.5,
+          "spell": true,
           "passive": {
             "hidden": true,
             "under": true,
@@ -774,7 +775,7 @@
     },
     "cruiser": {
       "name": "Cruiser",
-      "desc": "Slow flyer. Fires while moving, {rate} attacks/s. Charges for {ability.charge} s, then deals {ability.dmg} damage to one enemy.",
+      "desc": "Slow flyer. Fires while moving, {rate} attacks/s. Charges for {ability.charge} s, then deals {ability.dmg} damage to one enemy. Ignores armor.",
       "emoji": "🚢",
       "color": "334155",
       "shop": 600,
@@ -1275,7 +1276,7 @@
       "from": "walker",
       "r": 0.9,
       "name": "Thunderer",
-      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Fires rockets at groups of enemies: {ability.dmg} damage and {ability.stun} s stun.",
+      "desc": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Fires rockets at groups of enemies: {ability.dmg} damage and {ability.stun} s stun. Ignores armor and invisibility.",
       "emoji": "🚀",
       "color": "7c3aed",
       "cost": 300,

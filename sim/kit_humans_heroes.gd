@@ -45,7 +45,7 @@ static func use(sim: RefCounted, u: Dictionary, a: Dictionary, at: Vector2, powe
 			var fly: float = THROW + maxf(0.1, u.pos.distance_to(b.pos) / 13.0)
 			b.fused = true
 			sim.zones.append({"kind": "fuse", "owner": u.id, "bug": b.id, "pos": b.pos, "from": u.pos, "fly": fly, "span": fly, "t": a.time + fly, "time": float(a.time), "last": b.hp,
-				"dmg": a.dmg * power, "more": 0.0, "most": a.most * power, "share": a.share, "small": a.radius, "grow": a.grow, "radius": a.radius, "stun": 0.0})
+				"dmg": a.dmg * power, "more": 0.0, "most": a.most * power, "share": a.share, "small": a.radius, "grow": a.grow, "radius": a.radius, "stun": 0.0, "spell": true})
 
 
 ## Once a tick for every unit; `p` is its passive traits.
@@ -155,10 +155,10 @@ static func _pool(sim: RefCounted, z: Dictionary) -> void:
 		return
 	if sim.state == "build" and not z.lit:
 		z.t += DT
-	var wading: Array = sim._low(sim.near(z.pos, z.radius))
+	var wading: Array = sim._low(sim.struck(z.pos, z.radius) if z.lit else sim.near(z.pos, z.radius))
 	if z.lit:
 		for b: Dictionary in wading:
-			sim._hurt_bug(b, z.dps * DT, DT)
+			sim._hurt_bug(b, z.dps * DT, DT, true)
 	if (sim.tick + int(z.pos.x)) % LOOK != 0:
 		if not z.lit and _blasted(sim, z):
 			_ignite(sim, z)
@@ -283,9 +283,9 @@ static func _haul(sim: RefCounted, u: Dictionary, s: Dictionary) -> void:
 	u.erase("reel")
 	sim._blink(u, r.to, r.room)
 	var a: Dictionary = s.ability
-	for b: Dictionary in sim.within(s, r.to, a.radius):
+	for b: Dictionary in sim.within(s, r.to, a.radius, true):
 		b.stun = maxf(b.stun, a.stun)
-		sim._hurt_bug(b, r.dmg)
+		sim._hurt_bug(b, r.dmg, 1.0, true)
 	sim.events.append({"type": "boom", "pos": r.to, "radius": a.radius, "kind": "harpooner"})
 	if not r.then.is_empty():
 		sim.order([u.id], r.then.type, r.then.at, r.then.target)

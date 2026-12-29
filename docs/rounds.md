@@ -68,6 +68,7 @@ As in StarCraft II, from Liquipedia's page on automatic targeting and Blizzard's
 - **Whom a unit fights** (`_unit_target` in `sim/clash_side.gd`): with somebody in reach it stays with him until he is dead or gone, unless somebody more dangerous comes in reach. Without, it takes of all within 5 tiles, or its reach if that is more (`SCAN`), the most dangerous, and of those the nearest.
 - **Danger** (`danger`): first who can hurt this unit or casts what hurts, then those who are only there for a while, last healers, scouts and who cannot reach it. A guard does not fear a unit that shoots only at flyers.
 - **Who hides** is seen from 2.5 tiles, and by a scout (Gazer, Watchpod) from as far as its eye reaches.
+- **Spells** are dealt in full: armor and whatever else takes a share off a blow do not count, and an area hits those who hide in it too. Shields still take it first ([units/kits.md](units/kits.md#spells)).
 - **Not taken over:** the Colossus, the Immortal and the Siege Tank pick the next one near the last; which of two weapons fits; priorities of single units (all of ours are alike but for the above).
 
 - **The Pollen Mother** is the Carrier: she goes on until an enemy is within 8 tiles, launches all drones at him, and stands. They stay with him until he is dead or 12 tiles off, whatever comes, then turn to the next within 8 (`_drone_prey` in `sim/kit_plants.gd`). She counts as a fighter, not as a support that follows the others.

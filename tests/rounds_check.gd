@@ -76,6 +76,7 @@ func _initialize() -> void:
 		check_march()
 		check_step()
 		check_storms()
+		check_spells()
 		check_order()
 		check_block()
 		check_eyes()
@@ -1262,6 +1263,118 @@ func check_storms() -> void:
 			c.step()
 		lost.append(b.max_hp - b.hp)
 	expect(lost[0] > 0.0 and is_equal_approx(lost[0], lost[1]), "three storms on one spot hurt as much as one (%s)" % [lost])
+
+
+## The fire of our side goes on for so many seconds, while nobody moves or attacks.
+func let_burn(c: Clash, seconds: float) -> void:
+	for i in int(seconds * D.TICK_HZ):
+		for s: RefCounted in c.sides:
+			s.open_tick()
+		c._watch()
+		c.sides[0].shoot()
+
+
+## Damage of a spell is dealt in full, whoever is hit and seen or not; that of an attack is not (docs/units/kits.md).
+func check_spells() -> void:
+	var here := Vector2(20.0, 9.5)
+	var there := Vector2(25.0, 9.5)
+	# `kind` alone on the land with a Sporecaller's rain on him. Gives [health and shield lost, what the rain deals, whether he was seen].
+	var rained := func(kind: String, who: String, before: Callable, armed := false) -> Array:
+		var c := a_clash(a_town("copyvine", [[8, "sporecaller"]]), a_town(who, [[12, kind], [0, "mammoth"]] if kind != "mammoth" else [[12, kind]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		var u: Dictionary = s.units[0]
+		var x: Dictionary = of_kind(c.sides[1], kind)
+		for v: Dictionary in s.units:
+			s._set_down(v, here)
+		for v: Dictionary in c.sides[1].units:
+			c.sides[1]._set_down(v, there if v == x else Vector2(50.0, 9.5))
+		x.max_hp = 1e4
+		x.hp = 1e4
+		c.sides[1]._passives()
+		before.call(x)
+		c._watch()
+		var seen: bool = s._ids.has(x.id)
+		var had: float = x.hp + x.bark
+		if armed: # an attack that would do as much
+			s.shots.append({"kind": "sporecaller", "pos": there, "from": here, "to": there, "target": x.id, "dmg": 30.0, "edge": {}, "splash": 1.0, "t": 0.0, "flight": 0.1, "lob": false})
+			let_burn(c, 0.5)
+			return [had - x.hp - x.bark, 30.0, seen]
+		u.energy = 100.0
+		expect(s.cast(u.id, there, -1, 0), "it rains on a %s" % kind)
+		let_burn(c, 4.0)
+		return [had - x.hp - x.bark, spell("sporecaller", "storm").dmg * s.rank_power(u), seen]
+	var full := func(got: Array) -> bool: return absf(got[0] - got[1]) < got[1] * 0.02
+	var as_he_is := func(_x: Dictionary) -> void: pass
+	var firm := func(x: Dictionary) -> void: x.firm = 99.0
+	var below := func(x: Dictionary) -> void: x.moded = true
+	for t: Array in [["rhino", "mole", as_he_is, true, "armored"], ["bear", "mole", as_he_is, true, "under a Mammoth's cut"], ["mammoth", "marshal", firm, true, "standing for The Marshal"],
+			["nightthorn", "copyvine", as_he_is, false, "invisible"], ["snapper", "mole", below, false, "underground"]]:
+		var got: Array = rained.call(t[0], t[1], t[2])
+		expect(full.call(got) and got[2] == t[3], "rain on a %s who is %s deals all it has (%s)" % [t[0], t[4], got])
+		got = rained.call(t[0], t[1], t[2], true)
+		expect(got[0] < got[1] * 0.95 and got[2] == t[3] and (got[0] > 0.0) == t[3], "a shot does not (%s, %s)" % [t[0], got])
+	var left: Array = []
+	var got: Array = rained.call("heartwood", "copyvine", func(x: Dictionary) -> void:
+		x.bark = 60.0
+		left.append(x))
+	expect(full.call(got) and left[0].bark == 0.0 and is_equal_approx(left[0].max_hp - left[0].hp, got[0] - 60.0), "a shield takes it first (%s)" % [got])
+	# Every ability that deals damage, whoever has it, on somebody with everything that keeps some off.
+	var tried := {}
+	for kind: String in R.HOUSES:
+		var list := D.spells(D.stats(kind))
+		for i in list.size():
+			var a: Dictionary = list[i]
+			if tried.has(a.name) or Words.pierces(a) == "":
+				continue
+			tried[a.name] = true
+			var wide: bool = a.has("radius") and a.name != "cling"
+			for hides: bool in [false, true] if wide else [false]:
+				var c := a_clash(a_town("marshal", [[8, kind]]), a_town("marshal", [[12, "bat" if a.name == "cling" else "medic" if a.name == "backfire" else "bear"]]), 0.0)
+				var s: RefCounted = c.sides[0]
+				var u: Dictionary = s.units[0]
+				var x: Dictionary = c.sides[1].units[0]
+				for v: Dictionary in s.units:
+					s._set_down(v, here)
+				for v: Dictionary in c.sides[1].units:
+					c.sides[1]._set_down(v, Vector2(50.0, 9.5))
+				c.sides[1]._set_down(x, here + Vector2(5.0 if a.get("aim", false) else 2.7, 0.0))
+				x.merge({"max_hp": 1e5, "hp": 1e5, "aura_armor": 50.0, "aura_cut": 0.5, "firm": 99.0, "murk": 0.5, "murk_until": 1 << 30, "veil": 99.0 if hides else 0.0, "energy": 50.0}, true)
+				c._watch()
+				s._fill_buckets()
+				u.energy = 100.0
+				expect(s._ids.has(x.id) != hides and s._use(u, x.pos, i), "%s is cast" % a.name)
+				var much: float = a.get("dmg", a.get("dps", 0.0) * a.get("burn", 0.0)) * s.rank_power(u) * (50.0 if a.name == "backfire" else 1.0)
+				if a.name == "oil":
+					let_burn(c, 1.0)
+					s.zones[0].lit = true
+					s.zones[0].t = a.burn
+				let_burn(c, 9.0)
+				expect(full.call([1e5 - x.hp, much]), "%s deals %s of %s%s" % [a.name, 1e5 - x.hp, much, " to one it does not see" if hides else ""])
+	expect(tried.size() >= 11, "all of them are tried (%s)" % [tried.keys()])
+	# What is aimed at one body needs to see it.
+	for hides: bool in [false, true]:
+		var c := a_clash(a_town("marshal", [[8, "marksman"]]), a_town("marshal", [[12, "nightthorn"]]), 0.0)
+		var s: RefCounted = c.sides[0]
+		s._set_down(s.units[0], here)
+		c.sides[1]._set_down(c.sides[1].units[0], there)
+		c.sides[1].units[0].seen = 0.0 if hides else 9.0
+		c._watch()
+		s._fill_buckets()
+		s.units[0].energy = 100.0
+		expect(s._use(s.units[0], there, 1) != hides, "a snipe needs to see its target")
+	# Whoever falls to it unseen is counted as any other.
+	var c := a_clash(a_town("mole", [[8, "mammoth"]]), a_town("marshal", [[12, "snapmine"], [0, "guard"]]), 0.0)
+	var mine := of_kind(c.sides[1], "snapmine")
+	c.sides[0]._set_down(c.sides[0].units[0], here)
+	for v: Dictionary in c.sides[1].units:
+		c.sides[1]._set_down(v, here + Vector2(2.7, 0.0) if v == mine else Vector2(50.0, 9.5))
+	mine.merge({"moded": true, "mode_to": true, "hp": 1.0}, true)
+	c._watch()
+	expect(not c.sides[0]._ids.has(mine.id) and c.sides[0]._use(c.sides[0].units[0], here, 0), "it stomps on one it does not see")
+	for s: RefCounted in c.sides:
+		s._reap()
+	expect(c.sides[0].kills == 1 and not mine in c.sides[1].units, "who falls unseen is counted")
+	expect(D.stats("snapmine", true).spell and "invisibility" in Words.about("snapmine") and "Ignores armor." in Words.about("cruiser") and Words.pierces(spell("bulb", "mirage")) == "" and Words.pierces(D.stats("howitzer").mode) == "", "the player is told")
 
 
 ## Gives a kind these abilities, or its own back with none: as if they stood in its pack.
