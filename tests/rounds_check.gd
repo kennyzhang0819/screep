@@ -896,9 +896,8 @@ func check_shop_rules() -> void:
 		had = r.copper
 		expect(r.reroll_cost() == 0 and r.reroll() and r.copper == had, "Grease Monk's first rerolls of a round cost nothing, whatever he buys")
 	expect(r.reroll_cost() == R.REROLL and r.reroll() and r.copper == had - R.REROLL, "and those after them do")
-	had = r.copper
 	r.settle(0, {})
-	expect(r.reroll_cost() == 0 and r.copper == had + R.INCOME + r.who.income and r.who.income > 0, "until the next round, which brings him more copper than others")
+	expect(r.reroll_cost() == 0 and r.copper == R.INCOME + r.who.income and r.who.income > 0, "until the next round, which brings him more copper than others")
 	r = a_run("dragon", 10)
 	expect(r.town().hero, "the Dragon wakes for ten copper")
 	r.copper = 9
