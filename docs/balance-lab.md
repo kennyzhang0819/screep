@@ -34,7 +34,7 @@ What counts as balanced, for a game in which one may play any commander with any
 
 | | Fair | Why so much |
 |---|---|---|
-| A pack, over all commanders | 45 to 55% of rounds, 40 to 60% early (1 to 4), in the middle (5 to 8) and late (9 to 12) | One meets it all the time, and it is a third of the game. Blizzard saw no sign of imbalance in StarCraft II between 45 and 55%, and began to worry past 60 to 40 ([David Kim](https://news.blizzard.com/en-us/article/5202424/talking-balance-with-david-kim), [Balance Snapshot](https://news.blizzard.com/en-us/starcraft2/3551858/starcraft-ii-balance-snapshot)) |
+| A pack, over all commanders | 45 to 55% of rounds, 40 to 60% early (1 to 4), in the middle (5 to 8) and late (9 to 14, the last a run can have) | One meets it all the time, and it is a third of the game. Blizzard saw no sign of imbalance in StarCraft II between 45 and 55%, and began to worry past 60 to 40 ([David Kim](https://news.blizzard.com/en-us/article/5202424/talking-balance-with-david-kim), [Balance Snapshot](https://news.blizzard.com/en-us/starcraft2/3551858/starcraft-ii-balance-snapshot)) |
 | A commander, over all packs | 42 to 58%, and no stage below 35% | There are ten, so one meets each less often, and a rule should be felt. At 42% he still wins 3.6 rounds of a run, at 58% 6.3 |
 | A pair of the two | 35 to 65%, none for sure below 30% or above 70% | A few good and a few poor ones are the fun of picking. At 35% a run still wins 2.7 rounds; past 70% everybody would play it |
 | A unit, by the copper, within its tier of its pack | x0.80 to x1.25 of the average, up to x1.4 for one that ends a build | The shop offers by chance: a gap of a quarter is what a better plan can make up for |

@@ -16,8 +16,8 @@ try:
 except ImportError:
     np = None
 
-ROUNDS = list(range(1, 13))  # a run that ends well takes about so many
-STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 12)}
+ROUNDS = list(range(1, 15))  # a run lasts so many at most
+STAGES = {"early": (1, 4), "middle": (5, 8), "late": (9, 14)}
 HABITS = {"scouts": (0, 1, 2, 4, 7), "rolls": (0, 1, 2, 4), "bar": (0.6, 0.9, 1.2, 1.7), "wait": (0.6, 1.0, 1.5, 2.2, 3.0), "pair": (-0.3, 0.0, 0.3, 0.8, 1.6)}
 NOISE = 0.5  # what a lead is off by when all is known
 BAND = {"pack": (45, 55), "pack stage": (40, 60), "commander": (42, 58), "commander stage": (35, 65), "pair": (35, 65), "unit": (0.8, 1.25)}
@@ -439,7 +439,7 @@ def builds(b, homes, plans, rng, each):
     """Towns that go for one thing, against good towns and against the same with six plots of its answers."""
     d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "builds.json"), encoding="utf-8"))
     pairs, of = [], []
-    late = [8, 9, 10, 11, 12]
+    late = [r for r in ROUNDS if r >= 8]
     for name, e in d["builds"].items():
         some = [w for w in homes if b.pack(w) == e["pack"]]
         kinds = set(e["of"]) | {k for k, x in b.packs[e["pack"]]["houses"].items() if e.get("key") and x.get(e["key"])}
@@ -596,7 +596,7 @@ def paper(b, m):
     for w in sorted(b.tied, key=lambda w: -m["today"][w, None][0]):
         L.append("| %s, %s | %s |" % (names[w], b.tied[w], " | ".join(pc(m["today"].get((w, s)), "commander stage" if s else "commander") for s in st)))
     if "unit" in m:
-        L += ["", "## Units", "", "What a copper of it is worth over the average of its tier in its pack, the best and the worst of them left out, and in what part of the winning towns of rounds 9 to 12 it stands.", ""]
+        L += ["", "## Units", "", "What a copper of it is worth over the average of its tier in its pack, the best and the worst of them left out, and in what part of the winning towns of rounds 9 to 14 it stands.", ""]
         for p in packs:
             L += ["| %s | Tier | Worth | %s | In winning towns |" % (p.capitalize(), heads), "|---" * 7 + "|"]
             for k in sorted([k for k in b.pool[p] if (p, k) in m["unit"]], key=lambda k: (b.pool[p][k], -m["unit"][p, k]["all"][0])):
@@ -605,7 +605,7 @@ def paper(b, m):
                 L.append("| %s | %d | x%.2f ±%.2f%s | %s | %.0f%% |" % (k, u["tier"], x, e, "" if b.scout(k) else mark(x, e, *BAND["unit"]), " | ".join("-" if y is None else "%.2f" % y[0] for y in u["by"]), m["there"][p, k]))
             L.append("")
     if "build" in m:
-        L += ["", "## Builds", "", "Rounds 8 to 12. A build is a good player bent to it; its answers are six plots of a good town of each pack changed for what is made against it.", "",
+        L += ["", "## Builds", "", "Rounds 8 to 14. A build is a good player bent to it; its answers are six plots of a good town of each pack changed for what is made against it.", "",
               "| Build | Pack | Copper in it | Wins against good towns | %s |" % " | ".join("vs answers of %s" % p for p in packs), "|---" * (4 + len(packs)) + "|"]
         L += ["| %s | %s | %.0f%% | %.0f ±%.0f | %s |" % (n, e["pack"], 100 * e["share"], *e["field"][:2], " | ".join("%.0f ±%.0f" % e[p][:2] for p in packs)) for n, e in m["build"].items()]
     return L

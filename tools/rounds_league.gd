@@ -12,7 +12,7 @@ const Clash := preload("res://sim/clash.gd")
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var game_seed := int(args[1]) if args.size() > 1 else 1
-	var rounds := int(args[2]) if args.size() > 2 else 12
+	var rounds := int(args[2]) if args.size() > 2 else 14 # as many as a run can have
 	var runs: Array = []
 	var bots: Array = []
 	for id: String in R.COMMANDERS:

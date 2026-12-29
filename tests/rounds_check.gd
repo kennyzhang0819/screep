@@ -210,7 +210,7 @@ func check_shop() -> void:
 	expect(seen.has(2) and not seen.has(3), "then its houses turn up, and no higher ones")
 	expect(r.shop.all(func(s: Dictionary) -> bool: return s.price == R.PRICE), "at the same price")
 	# Scouts.
-	for n: Array in [[0, 9], [4, 8], [8, 7]]:
+	for n: Array in [[0, 12], [4, 11], [8, 10]]:
 		r = a_run()
 		var rounds := 1
 		while r.tier < R.TIERS:
