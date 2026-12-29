@@ -293,7 +293,8 @@ func _reads(what: String, screen: Rect2) -> void:
 		if not screen.grow(1.0).encloses(r):
 			expect(false, "%s: \"%s\" goes over the edge (%s)" % [what, list[i][0], r])
 		for k in i:
-			if (list[k][1] as Rect2).grow(-1.0).intersects(r.grow(-1.0)):
+			# The same words twice are a rim, or the same thing a frame later.
+			if list[k][0] != list[i][0] and (list[k][1] as Rect2).grow(-1.0).intersects(r.grow(-1.0)):
 				expect(false, "%s: \"%s\" lies over \"%s\"" % [what, list[i][0], list[k][0]])
 
 
