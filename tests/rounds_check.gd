@@ -6,6 +6,7 @@ extends SceneTree
 const Home := preload("res://tests/home.gd")
 const Plants := preload("res://tests/rounds_plants.gd")
 const Humans := preload("res://tests/packs/humans.gd")
+const Pairs := preload("res://tests/rounds_pairs.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
@@ -57,6 +58,7 @@ func _initialize() -> void:
 		check_plots()
 		check_score()
 		check_pool()
+		Pairs.run(self)
 	if part in ["", "rules"]:
 		Home.deal()
 		check_same()
@@ -93,6 +95,7 @@ func _initialize() -> void:
 		check_drinks()
 		check_pack()
 		Humans.run(self)
+		Pairs.rules(self)
 		Home.back()
 	if part in ["", "kinds"]:
 		check_kinds()
@@ -117,9 +120,9 @@ func expect(ok: bool, what: String) -> void:
 		printerr("FAIL: ", what)
 
 
-func a_run(who := "marshal", copper := 500) -> Rounds:
+func a_run(who := "marshal", copper := 500, pack := "") -> Rounds:
 	var r := Rounds.new()
-	r.start(who, 5)
+	r.start(who, 5, pack)
 	r.copper = copper
 	return r
 
@@ -263,8 +266,7 @@ func check_packs() -> void:
 		expect(seen.keys().all(func(k: String) -> bool: return c.pool.has(k)) and seen.size() > c.pool.size() / 2 and (c.pool == R.SHARED) != c.has("pack"), "%s shops in his pack, or else in the shared shop" % who)
 	# Free ones come out of the same shop. What is stolen does not (tests/packs/humans.gd).
 	var strangers: Array = R.PACKS.beasts.pool.keys().filter(func(k: String) -> bool: return not R.SHARED.has(k))
-	var given := a_run("iron_sergeant")
-	given.who = given.who.merged({"pool": R.PACKS.beasts.pool, "pack": "beasts"}, true)
+	var given := a_run("iron_sergeant", 500, "beasts")
 	for i in 12:
 		for n in 3:
 			get_one(given, "snapper", i)
@@ -690,7 +692,7 @@ func check_plots() -> void:
 ## Whether a town can have been bought by its round: what stands there costs no more than all the copper there was, and nothing
 ## is of a tier that was not open. Two commanders get houses for nothing.
 func could_be(t: Dictionary) -> bool:
-	var who: Dictionary = R.COMMANDERS[t.who]
+	var who := R.who_of(t)
 	var free: bool = who.has("steals") or who.has("rewards")
 	# Tiers that did not come by themselves took scouts, who sell for less than they cost.
 	var scouts := maxi(0, (int(t.tier) - 1) * R.TIER_STEP - (int(t.round) - 1) * R.TIER_ROUND) / R.TIER_SCOUT

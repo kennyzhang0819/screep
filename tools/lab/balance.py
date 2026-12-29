@@ -1,6 +1,6 @@
-"""One look at how balanced the game is (docs/balance-lab.md, "The yardstick"), as if any commander could play any pack: packs by stage,
+"""One look at how balanced the game is (docs/balance-lab.md, "The yardstick"), in which any commander plays any pack: packs by stage,
 commanders by stage, every pair of the two, what a copper of every unit is worth within its tier of its pack, builds against their answers,
-and the ten as they are tied to a pack in the game.
+and the ten with the pack of their entries, as in Freeplay.
 
 First players learn: every pair gets a crowd of plans (tools/lab/player.gd), whose towns fight; a linear fit says which units and habits
 won, and the next crowd is drawn from what it believes, as unsure as it is. What it learns of a unit counts for all commanders, what it
@@ -633,7 +633,8 @@ def run(args, say, change=None, version=None):
 
 
 def mixed(folder):
-    """The same rules with every commander, and nobody, once for every pack, as `mole@plants`. The game itself still ties each to one."""
+    """The same rules with every commander, and nobody, once for every pack, as `mole@plants`: one name for each,
+    since all is counted by it. It is what R.who of sim/rounds_defs.gd makes of the two."""
     to = folder + "-mixed"
     shutil.rmtree(to, ignore_errors=True)
     shutil.copytree(folder, to)

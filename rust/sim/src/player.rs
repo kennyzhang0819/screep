@@ -8,6 +8,7 @@ const STEPS: usize = 120;
 /// A plan, with everything by the place of a house in the pool.
 struct Plan {
     who: String,
+    pack: String, // nothing for the one of his entry
     worth: Vec<f64>,
     column: Vec<Option<i64>>,
     scouts: i64,
@@ -42,6 +43,7 @@ impl Plan {
         }
         Ok(Plan {
             who: v["who"].as_str().unwrap_or("").into(),
+            pack: v["pack"].as_str().unwrap_or("").into(),
             worth: worths(worth)?,
             column: d.pool.iter().map(|h| column.get(&h.name).and_then(Value::as_f64).map(|c| c as i64)).collect(),
             scouts: num("scouts")? as i64,
@@ -217,7 +219,7 @@ impl Yard {
 pub fn run(d: &Data, job: &Value) -> Result<Value, String> {
     d.shop_ready()?;
     let mut plan = Plan::read(d, &job["plan"], true)?;
-    let mut run = Run::start(d, &plan.who, crate::fight::seed_of(job)? as i64)?;
+    let mut run = Run::start(d, &plan.who, &plan.pack, crate::fight::seed_of(job)? as i64)?;
     let none = vec![];
     let foes = if job.get("foes").is_some() { job["foes"].as_array().ok_or("foes that are no list")? } else { &none };
     let rounds: Vec<i64> = job["rounds"].as_array().ok_or("a run without rounds")?.iter().map(|r| r.as_f64().map(|r| r as i64).ok_or("a round that is no number")).collect::<Result<_, _>>()?;
@@ -243,7 +245,7 @@ pub fn settle(d: &Data, job: &Value) -> Result<Value, String> {
     d.shop_ready()?;
     let plan = Plan::read(d, &job["plan"], false)?;
     let town = job["town"].as_object().ok_or("no town")?;
-    let mut run = Run::start(d, town.get("who").and_then(Value::as_str).unwrap_or(""), 1)?;
+    let mut run = Run::start(d, job["town"]["who"].as_str().unwrap_or(""), job["town"]["pack"].as_str().unwrap_or(""), 1)?;
     crate::data::Town::read(d, &job["town"])?;
     for h in job["town"]["houses"].as_array().unwrap() {
         let num = |k: &str, other: f64| h.get(k).and_then(Value::as_f64).unwrap_or(other) as i64;

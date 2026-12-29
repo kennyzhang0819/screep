@@ -26,7 +26,7 @@ var _grown := -1 # and how many steps he has grown, -1 for whoever does not grow
 
 
 func _who(commander: String) -> Dictionary:
-	var c: Dictionary = R.COMMANDERS[commander]
+	var c := R.who(commander, town.get("pack", ""))
 	if c.has("hero") and not town.get("hero", false):
 		c = c.duplicate()
 		c.erase("hero")

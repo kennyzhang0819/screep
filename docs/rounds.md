@@ -5,7 +5,7 @@ Start and Freeplay on the title page: the game, in two [modes](#start-and-freepl
 ## A run
 
 - **Ten wins** end it well, five losses end it. After the tenth one may go on (**endless**) with the same town and the lives that are left, to see how far it goes; the most wins with each commander are kept (`view/best.gd`). Past the rounds the pool has, scripted towns stand in, whose houses gain levels at the pace at which copper comes in (`Bot.town_of`), so it gets harder until everybody has nothing but the highest level.
-- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn up to your tier from the 30 of the commander's [pack](#packs). Buy or reroll.
+- **Build:** as in Super Auto Pets, every round brings 10 copper and every house costs 3, whatever its tier. What is left carries over. The shop has five houses, drawn up to your tier from the 30 of the [pack](#packs) you play. Buy or reroll.
 - **Tiers:** there are five, six units in each, by what a copper of them is worth in a fight. The tier rises by itself, in rounds 3, 5, 7 and 9, and costs nothing. Every **scout** one buys (Watchpod, Gazer: `scout` in `data/rounds/houses.json`) brings the next one nearer by a quarter of a round (`TIER_STEP`, `TIER_ROUND`, `TIER_SCOUT`), and what it opens is on offer from the next reroll. Scouts cannot attack and sell for less than they cost, so whoever hurries is weaker for it now. They counted as long as they stood in the town at first: two of them for the whole run were worth so much more than their price that nobody did well without (54% of runs won against 8% with one and none with none). The box beside Reroll shows how far it is to the next tier, bright for what has come in and dark for what comes with the next round.
 - **Who ends a build:** four units of the last tier lift everybody of their sort in the whole army (`aura` with `army` and `for` in the pack JSON): Canopy Ark the flyers (attack speed), Brood Nest the light units (attack speed), Elder Bloom the plants (damage), Mammoth those who fight up close (damage taken). They are a finish for a town that leans one way, not a set to collect. So that they decide nothing alone: two of one add nothing, neither does it lift itself, and it ends the moment the unit dies. Whom one lifts wears a chevron in its colour beside his bars, and the unit itself three of them and a ring (`view/extras/finishers.gd`). The bonus reached 5 tiles and was half as big at first, which was worth two points of victories; now a town with half of its copper in flyers or plants is worth finishing. One of light units or melee is stronger with it by 4 to 14 points and still wins less than half. How much each does was set by such towns against good mixed ones in rounds 10 to 14 ([balance/2026-12-28.md](balance/2026-12-28.md)).
 - **Counters:** a good mixed town that gives six plots to the right answers still beats each of them.
@@ -112,9 +112,9 @@ The two modes differ only in who can be picked. All else of a run is the same, a
 
 ## Packs
 
-A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.json`, each with its tier in this pack. A commander names his with `pack`; all ten have one. The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
+A pack is a shop of its own: 30 houses, six in a tier, in `data/rounds/packs.json`, each with its tier in this pack. **Any commander can play any of them.** `R.who(commander, pack)` is he as he plays one, made once as a run or a fight begins, and all that asks for his shop or what his pack brings asks him, so nothing else knows that there was a choice. Without a pack he plays the one of his entry (`pack` in `commanders.json`), as he does in Freeplay. The shared shop of 55 that was there before (`tier` in `houses.json`) is only for the balance lab's plain commander and the tests now. The plan is in [packs-plan.md](packs-plan.md).
 
-| Pack | Commanders | What only it has |
+| Pack | Whose it is in Freeplay | What only it has |
 |---|---|---|
 | Beasts | Brood Matron, Old Mole, The Stoker | Blood Scent, and the Titan who ends it |
 | Plants | Copy Vine, The Architect, Duplicator | Growth from round to round, and the Elder Bloom who lifts those who grow ([below](#the-plants-pack)) |
@@ -126,7 +126,7 @@ What belongs to a pack is a key of its entry (`scent`), and which units it is fo
 
 ### Blood Scent
 
-`+20% attack speed for every tenth of your units that is gone, max +100%`: Dire Wolf, Quillback, Longneck, Rhino, Devourer, Pack Alpha and Titan, who all hit hard, and only for a commander with the pack. The same wolf out of the shared shop has none. At first it was 8% up to 40, for Brute Bear and Glaive Bat among others, and worth one point of victories; now it is worth nine ([balance/2026-12-29.md](balance/2026-12-29.md)). It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
+`+20% attack speed for every tenth of your units that is gone, max +100%`: Dire Wolf, Quillback, Longneck, Rhino, Devourer, Pack Alpha and Titan, who all hit hard, and only for whoever plays the pack. The same wolf out of the shared shop has none. At first it was 8% up to 40, for Brute Bear and Glaive Bat among others, and worth one point of victories; now it is worth nine ([balance/2026-12-29.md](balance/2026-12-29.md)). It adds to an aura's attack speed, it does not multiply (`_passives` in `sim/clash_side.gd`).
 
 Who counts (`_count_lost`), so that nobody can make it out of nothing:
 
@@ -194,7 +194,7 @@ The Chemist throws it under three enemies or more (`oil`, once the Grease Monk's
 
 ## The Plants pack
 
-Copy Vine, The Architect and Duplicator shop from it (`plants` in `data/rounds/packs.json`): 30 plants, six in each tier. Its trait is **Grows**, and the rest of its units are good without it.
+`plants` in `data/rounds/packs.json`: 30 plants, six in each tier. Its trait is **Grows**, and the rest of its units are good without it.
 
 - **Six cheap plants grow** (`"grows": true`): Thornblade, Twinbud, Glass Bud, Longthorn, Heartwood and Gourd Roller. Each round they are kept adds a step, five at most (`"grow": {"step": 0.1, "most": 0.5}`): +10% health, shield and damage each. It hangs on rounds, not on wins. What it adds is added to what a full line gives, never times it, and health and shields stay multiples of 5.
 - **What a house keeps:** `grown`, its steps, in the run and in a saved town, where it is missing for 0, so older towns still load. Moving is free. Merged, the growth of the older one stays, and what is left over of the other keeps its own. Whatever is new is young: from the shop, frozen or not, free, or offered again by the Copy Vine. It sells for half of what was paid, as ever. Outside its pack a plant keeps what it has grown and grows no further.
@@ -211,10 +211,10 @@ The plan behind it, with what is still open: [packs-plan.md](packs-plan.md).
 
 ## The pool
 
-A town is plain data: commander, round, record, tier (up to which its eggs hatch), and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too.
+A town is plain data: commander, pack, round, record, tier (up to which its eggs hatch), and the plot, kind, level and growth of every house (`Rounds.town`). It goes into the pool when it is locked, before its fight, so losing towns are met too. One without a `pack` is from before there was a choice and has that of its commander's entry; whether a town is fair goes by its pack (`Rounds.fair`).
 
 - **Who is met** (`Rounds.pick_foe`): the same rules version, the same round, one of the three closest records, never of the same run and nobody twice. It is picked after Ready.
-- **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another, and none of them without a weapon; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.
+- **Where they come from** (`view/towns.gd`): `data/rounds/towns.json` ships with the game, made by scripted players who fought one another, every commander with every pack, and none of them without a weapon; `user://towns.json` has every town this player locked in. **There is no server yet**, so nobody meets another person's town.
 - **A server** would be one call: send a town, get one back. It should remember the pair, so that leaving does not reroll the foe, and check that the town could have been bought. Leaderboards would want the fight played again on the server, which takes about a second.
 - `VERSION` in `sim/rounds_defs.gd` goes up when old towns should no longer be met.
 
@@ -230,7 +230,7 @@ The same two towns and seed always give the same fight on one machine. Different
 | `view/rounds_start.gd`, `rounds_brief.gd`, `rounds_view.gd`, `rounds_hud.gd` | the screens: the page of Start, that of Freeplay, the run and its HUD; the view is the match's (`mission_view.gd`) |
 | `view/towns.gd` | the pool on disk |
 | `view/offer.gd` | the three commanders Start offers, on disk |
-| `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other |
+| `tools/rounds_league.gd`, `rounds_join.py` | make the towns that ship; also show how commanders do against each other. Every seed has all commanders and gives a third of them each pack, so take a multiple of three seeds in a row and everybody has played all three |
 | `tools/rounds_shot.gd` | a picture of any screen |
 | `tools/rounds_perf.gd` | how long a tick and a frame of a late fight take |
 | `tests/rounds_check.gd` | `-- part=run`, `rules`, `kinds`, `view` side by side: half a minute |
@@ -239,5 +239,4 @@ The same two towns and seed always give the same fight on one machine. Different
 ## Not done
 
 - The server, names, and what your towns did while you were away.
-- The choice of a pack: a commander is tied to one, though the balance is made for any with any ([balance/2026-12-29.md](balance/2026-12-29.md)).
 - A run is lost when the game is closed.

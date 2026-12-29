@@ -39,49 +39,59 @@ def grown(rng, house):
     return dict(house, grown=n, **({"makes": turns["into"]} if turns and n >= turns["at"] else {})) if n else house
 
 
-def shop(who):
-    pack = COMMANDERS.get(who, {}).get("pack")
+# Every commander with the pack of his entry, which a town of old does not name, and with any.
+PAIRS = [(w, "") for w in WHO] + [(w, p) for w in COMMANDERS for p in PACKS]
+
+
+def shop(pair):
+    who, pack = pair
+    pack = pack or COMMANDERS.get(who, {}).get("pack")
     return PACKS[pack]["houses"] if pack else [k for k, h in HOUSES.items() if "tier" in h]
 
 
-def shop_of(who, kinds):
-    """Those of `kinds` that this commander can have (docs/rounds.md); anybody he can, if there are none."""
-    return [k for k in kinds if k in shop(who)] or [k for k in shop(who) if k in KNOWN]
+def shop_of(pair, kinds):
+    """Those of `kinds` that this commander can have with his pack (docs/rounds.md); anybody he can, if there are none."""
+    return [k for k in kinds if k in shop(pair)] or [k for k in shop(pair) if k in KNOWN]
 
 
 def one_for(rng, kinds):
-    """A commander who can have most of these. Those with a pack come oftener than there are of them: they have rules of their own."""
-    most = max(sum(k in shop(w) for k in kinds) for w in WHO)
-    some = [w for w in WHO if sum(k in shop(w) for k in kinds) == most] if len(kinds) < 8 else list(WHO)
-    packed = [w for w in some if COMMANDERS.get(w, {}).get("pack")]
-    return rng.choice(packed if packed and rng.random() < 0.35 else some)
+    """A commander and a pack that have most of these. Those with a pack come oftener than there are of them: they have rules of their own."""
+    most = max(sum(k in shop(w) for k in kinds) for w in PAIRS)
+    some = [w for w in PAIRS if sum(k in shop(w) for k in kinds) == most] if len(kinds) < 8 else PAIRS
+    plain = [w for w in some if w[0] not in COMMANDERS]
+    return rng.choice(plain if plain and rng.random() < 0.3 else some)
 
 
 KNOWN = []
 
 
-def town(rng, who, kinds, n, levels, i):
-    kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(who, kinds)
+def named(pair):
+    return {"who": pair[0], **({"pack": pair[1]} if pair[1] else {})}
+
+
+def town(rng, pair, kinds, n, levels, i):
+    who = pair[0]
+    kinds = [k for k in kinds if k in HOUSES] if who == "night_agent" and rng.random() < 0.7 else shop_of(pair, kinds)
     plots = rng.sample(range(16 - WHO[who], 16) if who != "duplicator" else range(12), min(n, WHO[who]))
-    return {"v": 16, "id": "rust-%d" % i, "run": 0, "who": who, "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
+    return {"v": 16, "id": "rust-%d" % i, "run": 0, **named(pair), "round": rng.randint(1, 14), "wins": 0, "losses": 0, "hero": False, **({"tier": rng.randint(1, 5)} if rng.random() < 0.7 else {}),
             "houses": [grown(rng, {"plot": p, "kind": k, "makes": k, "level": l, "parts": rng.choice(((), (1, 1, 2), (1, 1, 2, 3), (1,))[l] if who != "duplicator" else (1, 2) if l == 2 else (1,))})
                        for p in plots for k in [rng.choice(kinds)] for l in [rng.choice(levels)]]}
 
 
-def plan(rng, who, kinds):
+def plan(rng, pair, kinds):
     some = lambda part: rng.sample(kinds, rng.randint(0, int(len(kinds) * part)))
     worth = lambda: {k: rng.choice((round(rng.uniform(0.2, 3), 3), rng.uniform(0.2, 3), 1, 0)) for k in some(1)}
-    return {"who": who, "worth": worth(), "later": [{"from": rng.randint(1, 12), "worth": worth()} for _ in range(rng.randint(0, 2))], "path": {}, "scouts": rng.randint(0, 8),
+    return {**named(pair), "worth": worth(), "later": [{"from": rng.randint(1, 12), "worth": worth()} for _ in range(rng.randint(0, 2))], "path": {}, "scouts": rng.randint(0, 8),
             "rolls": rng.randint(0, 6), "bar": round(rng.uniform(0, 2), 2), **({"wait": round(rng.uniform(0, 3), 2)} if rng.random() < 0.5 else {}), "pair": rng.choice((0.0, -0.45, 2.0, round(rng.uniform(-0.3, 1.5), 2))), "kin": rng.choice((0.0, 2.0, round(rng.uniform(0, 1), 2))),
             "saves": rng.randint(1, 9), "order": rng.choice((0.0, 5.0, round(rng.uniform(0, 3), 2))), "column": {k: rng.randint(0, 3) for k in some(0.3)}}
 
 
 def shopping(rng, kinds, i):
-    who = list(WHO)[i % len(WHO)]
+    who = PAIRS[i % len(PAIRS)]
     if i % 5 == 4:
         # As few of a kind as a player who merges all he can would leave: one that is about to merge is put on the other.
-        return {"do": "settle", "key": str(i), "town": town(rng, who, kinds, rng.randint(1, 12), [1, 1, 2, 3], i), "plan": plan(rng, rng.choice(list(WHO)), kinds) if i % 2 else {"worth": {}, "order": 1.0, "column": {}}}
-    foes = [town(rng, rng.choice(("lab_plain", "mole")), kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
+        return {"do": "settle", "key": str(i), "town": town(rng, who, kinds, rng.randint(1, 12), [1, 1, 2, 3], i), "plan": plan(rng, rng.choice(PAIRS), kinds) if i % 2 else {"worth": {}, "order": 1.0, "column": {}}}
+    foes = [town(rng, rng.choice((("lab_plain", ""), ("mole", ""), ("mole", "plants"), ("stoker", "humans"))), kinds, rng.randint(1, 6), [1], n) for n in range(rng.randint(1, 4))]
     return dict({"do": "run", "key": str(i), "plan": plan(rng, who, kinds), "seed": rng.randint(0, 2 ** 40), "rounds": sorted(rng.sample(range(1, 16), rng.randint(1, 6)))}, **({"foes": foes} if rng.random() < 0.7 else {}))
 
 
@@ -112,9 +122,9 @@ def main():
             few, theirs, n, levels = kinds, kinds, 16, [1, 2, 2, 3]
         whos = [one_for(rng, few), one_for(rng, theirs)]
         if i % 16 == 3:
-            few, whos[0] = [k for k in rng.choice(STOLEN) if k in kinds], "night_agent"
+            few, whos[0] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))
         if i % 32 == 3:
-            theirs, whos[1] = [k for k in rng.choice(STOLEN) if k in kinds], "night_agent"
+            theirs, whos[1] = [k for k in rng.choice(STOLEN) if k in kinds], ("night_agent", rng.choice(("", *PACKS)))
         print(json.dumps({"do": "fight", "key": str(i), "seed": rng.randint(1, 10 ** 6), "a": town(rng, whos[0], few, n, levels, i),
                           "b": town(rng, whos[1], theirs, max(1, n + rng.randint(-1, 1)), levels, i)}))
 
