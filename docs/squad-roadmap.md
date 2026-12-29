@@ -5,7 +5,7 @@
 - Next: [next-ideas.md](next-ideas.md).
 - Still to do: more units and bundles, a hero roster per tier, and sprite art (docs/art-pipeline.md).
 
-What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how Screep turns each idea into its own design.
+What we took from the Zealot Defense teardown (`docs/zealot-defense/`) and how Pixel Bonk turns each idea into its own design.
 
 ## What makes that game feel big
 
@@ -60,7 +60,7 @@ Built: ten kinds, one or more new ones each round; see [enemies.md](enemies.md).
 
 ## Art direction note
 
-The teardown's units are StarCraft art and can't ship. Everything Screep shows has to be its own:
+The teardown's units are StarCraft art and can't ship. Everything Pixel Bonk shows has to be its own:
 - its own names, bundle names and figures
 - the flat, outlined, top-down style used in `view/sprites.gd`
 - team blue for the squad, earthy reds and greys for bugs

@@ -75,7 +75,7 @@ What they share, and what makes the good ones good:
 
 ## What we take
 
-| From co-op | In Screep |
+| From co-op | In Pixel Bonk |
 |---|---|
 | Commanders break one rule each | Three, each breaking a different one: where troops land, what the dead are worth, what an army is |
 | Rosters of 6 to 12 cross race lines rarely | Rosters pick from every pack freely |

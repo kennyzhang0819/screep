@@ -63,7 +63,7 @@ func _initialize() -> void:
 	RenderingServer.set_default_clear_color(Ui.BG)
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 720)
-	root.title = "Screep: %s pack demo" % str(opts.get("pack", "humans")).capitalize()
+	root.title = "Pixel Bonk: %s pack demo" % str(opts.get("pack", "humans")).capitalize()
 	rng.seed = 5
 	v = View.new()
 	root.add_child(v)

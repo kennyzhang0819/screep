@@ -159,7 +159,7 @@ func _draw() -> void:
 	Ui.pop(self)
 	_part(0.0)
 	if not Ui.low:
-		Ui.text(self, screen.position + Vector2(EDGE, 42), "Choose a commander", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(self, screen.position + Vector2(EDGE, 42), "Choose a hero", 2.0, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	Ui.pop(self)
 	for i in ids.size():
 		_part(i % ACROSS + i / ACROSS)

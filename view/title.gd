@@ -21,7 +21,7 @@ const ROWS := 5 # of the land that are seen, in tiles
 const LAND := Vector2i(42, 27) # tiles of an arena and what is painted round it (data/missions/maps/arena.json)
 const PAD := 16
 const BACK := 2.6 # the row of the land that is the farthest back of the stage
-const NAME := "Screep"
+const NAME := "Pixel Bonk"
 ## The buttons: what they say, what they do, their colour (none: the main one's) and who looks out from behind them.
 const ROWS_OF := [["Start", "start", Color.TRANSPARENT, "guard"], ["Freeplay", "freeplay", Color.TRANSPARENT, "thornblade"], ["Settings", "settings", Color.TRANSPARENT, "medic"], ["Quit", "quit", Color.TRANSPARENT, "wolf"]]
 const AWAY := 90.0 # HUD units the page moves aside for the settings
@@ -168,7 +168,7 @@ func _draw() -> void:
 		Ui.pop(self)
 		_hits.append([r, row[1]])
 	if Web.build() != "":
-		Ui.text(self, screen.position + Vector2(12, 14), Web.build(), Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(self, Vector2(screen.position.x + 12, screen.end.y - 14), Web.build(), Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	settings.draw(self, screen, _hover, _hits)
 
 

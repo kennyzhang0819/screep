@@ -1,4 +1,4 @@
-# Art pipeline: AI pixel-art sprites for Screep
+# Art pipeline: AI pixel-art sprites for Pixel Bonk
 
 Research note, Dec 2026. Prices and licence terms come from third-party summaries and change often; re-check each vendor page before paying. Facts I could not confirm are marked "unverified".
 
@@ -17,7 +17,7 @@ What is tolerable:
 - A private prototype that is never shared, posted, streamed or committed to a public repo. Even then, delete the files.
 
 Safe path:
-1. Write a text description for each Screep unit: role, silhouette, palette, a few distinguishing features. Make the units original, with their own names and shapes.
+1. Write a text description for each Pixel Bonk unit: role, silhouette, palette, a few distinguishing features. Make the units original, with their own names and shapes.
 2. Generate from text only. Never feed in SC2 renders, screenshots or sprites.
 3. If you need a pose reference, use generic ones: a stick-figure pose, your own rough sketch, or a plain 3D mannequin. Do not use a game's model.
 4. Keep a `docs/art-prompts.md` log of prompt and seed per unit, so provenance is clear.
@@ -102,7 +102,7 @@ Known gaps: `np.roll` wraps at the edges (keep a 1 px margin, which the foot off
 ## 4. Godot 4 integration
 
 - Project Settings: Rendering > Textures > Default Texture Filter = Nearest. Enable "Snap 2D Transforms to Pixel" and leave "Snap 2D Vertices to Pixel" off ([forum thread on the difference](https://forum.godotengine.org/t/difference-between-snap-2d-vertices-to-pixel-and-snap-2d-transforms-to-pixel/78642)). Import PNGs with Filter off, Mipmaps off, and compress Lossless.
-- Screep draws in code (`view/squad_view.gd`, `view/ui.gd`), so skip Sprite2D nodes. Load a sheet into an `AtlasTexture` or call `draw_texture_rect_region()` with a source rectangle. `view/sprites.gd` already exists for sprite drawing and is the place to extend.
+- Pixel Bonk draws in code (`view/squad_view.gd`, `view/ui.gd`), so skip Sprite2D nodes. Load a sheet into an `AtlasTexture` or call `draw_texture_rect_region()` with a source rectangle. `view/sprites.gd` already exists for sprite drawing and is the place to extend.
 - Frame layout per unit: a single row of 4 frames, `idle`, `walk_a`, `walk_b`, `attack`. Alternate `walk_a` and `walk_b` by distance travelled, not time, so units stop sliding.
 - Facing: for top-down, draw one side-facing sprite and flip horizontally for left or right. That is the cheap version, and it is enough for 25 units. Add an 8-direction sheet only for a few heroes or turreted vehicles. 4-direction costs 4x generations and 8-direction 8x. A turret on a vehicle can be a separate rotating sprite.
 - Draw positions: round to whole pixels in the view only. Sim coordinates stay untouched, which keeps the determinism rule in CLAUDE.md.

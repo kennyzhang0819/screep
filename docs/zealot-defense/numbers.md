@@ -1,6 +1,6 @@
-# Zealot Defense RE: the numbers, and how to carry them into Screep
+# Zealot Defense RE: the numbers, and how to carry them into Pixel Bonk
 
-Purpose: give Screep's squad mode the same *feel* as the original map: how many enemies come, how strong one enemy is next to one ally, how big a roll is. Sources are in this folder. `MapScript.galaxy:N` is a line in `source/MapScript.galaxy`; `GameData/X.xml:N` is a line under `source/GameData/`; `csv:N` is a row (file line) in `data/`.
+Purpose: give Pixel Bonk's squad mode the same *feel* as the original map: how many enemies come, how strong one enemy is next to one ally, how big a roll is. Sources are in this folder. `MapScript.galaxy:N` is a line in `source/MapScript.galaxy`; `GameData/X.xml:N` is a line under `source/GameData/`; `csv:N` is a row (file line) in `data/`.
 
 Tags used on every number:
 
@@ -10,7 +10,7 @@ Tags used on every number:
 
 ## 0. Units of time and distance
 
-- SC2 data is written at "Normal" speed. Arcade games run at **Faster = 1.4×**: 1 game-second = 0.714 real seconds, and a data speed of 2.25 is 3.15 distance/real-second. **All seconds below are real seconds** unless marked "game-s". Distances: 1 SC2 unit = 1 Screep tile.
+- SC2 data is written at "Normal" speed. Arcade games run at **Faster = 1.4×**: 1 game-second = 0.714 real seconds, and a data speed of 2.25 is 3.15 distance/real-second. **All seconds below are real seconds** unless marked "game-s". Distances: 1 SC2 unit = 1 Pixel Bonk tile.
 - The round's spawn timer runs on game time (`TriggerAddEventTimePeriodic(gt_timerRoundStart, 1.0, c_timeGame)`, MapScript.galaxy:21847). The preparation timer runs on real time (`c_timeReal`, MapScript.galaxy:23990).
 
 ## 1. Enemy waves
@@ -60,7 +60,7 @@ Game total: 710. The alive cap (380) never binds when solo.
 
 **6 players, Hard:** 570, 630, 1040, 1120, 1331 (11 Giants), 1411 (11 Giants).
 
-**5 players, Normal** (×0.86; the closest match to Screep's 5-room chain, see section 6): ticks 14/16/19/21/25/26. Totals **420, 480, 760, 840, 1000, 1040**.
+**5 players, Normal** (×0.86; the closest match to Pixel Bonk's 5-room chain, see section 6): ticks 14/16/19/21/25/26. Totals **420, 480, 760, 840, 1000, 1040**.
 
 ### 1.4 Round timing and upgrades
 
@@ -240,7 +240,7 @@ Reading the table:
 2. **R3–4 is the relative spike**: packs go from 30 to 40 while the gas only buys one hero. R5–6 gas (a Special) nearly doubles the army, but Charge and +0.5 speed take back the range advantage. That is the feel: easy start, a squeeze in the middle, a desperate end.
 3. Splash is what makes this winnable. A sieged tank hits ~5–8 clumped Zealots per shell, not 3. Counting splash at "blob" values (×5 for tanks, storms and lurkers) puts the average bundle near **~300 eff DPS**, and the R1 kill time near **25–30 s**, which is about how long the 2 packs take to walk in and die.
 
-## 6. Translation for Screep
+## 6. Translation for Pixel Bonk
 
 ### 6.1 Invariants to keep
 
@@ -249,14 +249,14 @@ Reading the table:
 - **A roll is about 10 units** (median 9, spread 3–31). A hero is worth about ⅓ of a roll, and a special about ⅔ of a roll plus a big AoE.
 - **About 1 in 6 rolled units is splash.**
 - **Bugs never get tougher per round.** Rounds get harder only through count (packs of 30, then 40), and from round 5 through speed and a lunge. Suggest `HP_GROWTH := 0`.
-- **Unspent currency is wiped**, and so are armies (in the original). If Screep keeps carrying armies over, enemy counts must grow faster than below.
-- Units are not shown before they land, and there is no pick-one-of-three (already Screep's rule).
+- **Unspent currency is wiped**, and so are armies (in the original). If Pixel Bonk keeps carrying armies over, enemy counts must grow faster than below.
+- Units are not shown before they land, and there is no pick-one-of-three (already Pixel Bonk's rule).
 
 ### 6.2 Recommended stats (tiles, seconds)
 
-DPS is dmg × rate. These replace the values in `sim/squad_defs.gd` on an absolute scale (Screep's guard is 420 HP today, against a basic bug of 70). If the owner prefers the current HP scale, multiply every HP and dmg by the same factor and keep the ratios.
+DPS is dmg × rate. These replace the values in `sim/squad_defs.gd` on an absolute scale (Pixel Bonk's guard is 420 HP today, against a basic bug of 70). If the owner prefers the current HP scale, multiply every HP and dmg by the same factor and keep the ratios.
 
-| Screep kind | Analog (role, not name) | hp | dmg | rate /s | range | speed | r | Notes |
+| Pixel Bonk kind | Analog (role, not name) | hp | dmg | rate /s | range | speed | r | Notes |
 |---|---|---|---|---|---|---|---|---|
 | **basic bug** | Zealot | **150** | **16** | **1.17** | 0.1 (melee) | **3.15**; R5+: **3.85** | **0.5** | Hits ground only. From R5: lunge when within 4 tiles, ~2× speed for 1 s, cooldown 8 s [est]. |
 | guard | Zealot/Predator/Ultralisk mix (melee avg ~190 EHP, ~20 DPS), tank role | 300 | 20 | 1.0 | 0.3 | 3.15 | 0.5 | ≈ 2 bugs of EHP |
@@ -279,9 +279,9 @@ Turrets (stand-ins for the "other" building units in the original bundles: Perdi
 | lightning | 300 | 30 × 0.6/s | chains to 3 |
 | laser | 300 | 20 × 1.0/s | line, range 7 |
 
-### 6.3 Enemies per round for Screep solo
+### 6.3 Enemies per round for Pixel Bonk solo
 
-Screep's map is **a chain of 5 rooms**, and one basic roll drops a bundle into **every** room. That is the original's 5-player lane: one stream of enemies passes every zone, and each zone holds one roll. So use the original's 5-player numbers (×0.86):
+Pixel Bonk's map is **a chain of 5 rooms**, and one basic roll drops a bundle into **every** room. That is the original's 5-player lane: one stream of enemies passes every zone, and each zone holds one roll. So use the original's 5-player numbers (×0.86):
 
 | Round | Packs | Bugs per pack | **Total bugs** | Per room | Pack gap | Notes |
 |---|---|---|---|---|---|---|
@@ -298,21 +298,21 @@ Screep's map is **a chain of 5 rooms**, and one basic roll drops a bundle into *
 - For an "Easy" setting use the original Easy ticks ×0.86: 13/14/16/18/20/22 packs, all of 30/30/40/40/40/40.
 - If a level has fewer rooms, scale by the original's player factors (1 room 0.12, 2 rooms 0.30, 3 rooms 0.51, 4 rooms 0.72, 5 rooms 0.86, 6 rooms 1.0) and round packs up. One room gives 60/90/120/120/160/160.
 
-These counts only reproduce the original's ratios if each room gets **~10 units per round**: about one roll of ~10 units (today's Screep bundles are 2–12 units, mostly ~5), plus about one hero's worth of chips from round 3 and one special's worth from round 5. Make bundles ~10 on average, or halve the counts above for 5-unit bundles.
+These counts only reproduce the original's ratios if each room gets **~10 units per round**: about one roll of ~10 units (today's Pixel Bonk bundles are 2–12 units, mostly ~5), plus about one hero's worth of chips from round 3 and one special's worth from round 5. Make bundles ~10 on average, or halve the counts above for 5-unit bundles.
 
 ### 6.4 Economy translation
 
 The original per player per round is 1 mineral (one General) + gas of 250 / 300 / 625 / 650 / 1160 / 1190. Hero 500, Support 500, Small Support 250, Special 1000. "Gas Random" turns the mineral into 800–1300 gas.
 
-Screep today: 2 coins per round, a coin exchanges for 500–1500 chips, hero 500 / great hero 1000, shop 120–350. Closest match:
+Pixel Bonk today: 2 coins per round, a coin exchanges for 500–1500 chips, hero 500 / great hero 1000, shop 120–350. Closest match:
 
 - **1 coin per round** plus a **chip stipend of 250 / 300 / 625 / 650 / 1160 / 1190**. Or keep 2 coins, but then round 1 is as strong as the original's round 5 and early enemy counts need roughly ×1.5.
 - **Exchange 800–1300** (the original's Gas Random range).
 - Hero roll **500**, great hero roll **1000**, both already matching.
-- Unspent chips and coins **wiped** at round start (original rule; Screep currently carries them over).
+- Unspent chips and coins **wiped** at round start (original rule; Pixel Bonk currently carries them over).
 - Shop prices: the original's average unit is worth ~158 gas (1,633 per bundle ÷ 10.35 units), and singles go for 25–325. Suggest archer ~60, guard ~80, flamer ~120, medic ~150, sapper ~250, turrets 150–300. Today's 120–350 is about 2× the original's ratio to a hero.
 - If a hero lands in only one room while rolls land in all five, each room sees ⅕ of the original's hero density. Either drop a hero per room, or raise the per-room counts in 6.3 only after a hero test.
 
 ### 6.5 Base
 
-The original base is 2,000 EHP with 10/s shield regen. About 10 leaked Zealots kill it in ~12 s. Screep removes a bug that reaches the hive and spends one life. `LIVES` ≈ **20** feels closest [est]: a leak of half a pack is survivable, a whole leaked pack is not.
+The original base is 2,000 EHP with 10/s shield regen. About 10 leaked Zealots kill it in ~12 s. Pixel Bonk removes a bug that reaches the hive and spends one life. `LIVES` ≈ **20** feels closest [est]: a leak of half a pack is survivable, a whole leaked pack is not.
