@@ -4,7 +4,7 @@
 
 Measured from two 50-wave Survival runs and one 20-wave first campaign level of The Creeps! recorded at X2 (1 frame/s HUD transcription, every purchase and payout matched to a frame). Raw per-second `sec,money,score,wave,paused` logs are in `docs/teardown/`. **read** = seen on screen; **inf** = inferred from money/score deltas.
 
-These are reference numbers for balance and pacing. Screep's towers, monsters, rooms and art are our own.
+These are reference numbers for balance and pacing. Pixel Bonk's towers, monsters, rooms and art are our own.
 
 | Run | Map | Difficulty | Start money | Lives | Leaks | Final score |
 |---|---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Score per kill ≈ 20 × wave (with a small per-kill combo, +3–5% each), plus 
 - Very few free tiles at start (~14 on run A); ~30–40 open up as props are cleared, so **clearing order is the build order**.
 - Both players clustered every tower in the middle, inside the path loops, where everything is in range.
 
-## What this means for Screep
+## What this means for Pixel Bonk
 
 1. Copy the *shape* of the economy: flat kill reward, ~linear HP growth, props as early income, 80% sell, a capped compounding bank tower. That combination is what makes it a puzzle.
 2. Use our own numbers but start from these: 10 creeps/wave, 12/kill, start 300–500, tower tiers ~100/180/300/600/750, upgrades ~2× then ~1.5×.

@@ -35,7 +35,7 @@ They work on a desktop as well: `godot --path . -- perf=12`.
 - It runs in one thread, so it needs no special headers. That is why the library has to be built without threads too.
 - `tools/web/shell.html` is the page: the loading bar, the picture that asks to turn the phone, no scrolling or zooming by the browser, and what the notch and the home bar cover. The game keeps buttons and text off that (`view/web.gd` asks, `view/fit.gd` does it) and draws the land under it. Chrome on an iPhone was seen to leave a strip as wide as the notch on the left. The page now scrolls back to its corner after every turn, and what a browser does not give to it has the colour of the fog round the land (`Web.tint`). Neither could be tried on such a phone here.
 - The files are in a folder named after what is in them, so a browser never mixes two builds.
-- Saves are in the browser, for each address (`user://` is kept in IndexedDB). Branches share them with the game. Safari may delete them if the page is not opened for a week, but not those of a page on the home screen.
+- Saves are in the browser, for each address (`user://` is kept in IndexedDB). The folder there has the name of the game, as on a desktop: what was saved while it was called Screep is copied over once (`view/saves.gd`). Branches share them with the game. Safari may delete them if the page is not opened for a week, but not those of a page on the home screen.
 - No texture may be wider than 8192 pixels. Longer strips of frames are folded into rows (`_folded` in `view/rich.gd`).
 - The big files are packed with gzip by the script and unpacked by the page, since GitHub Pages does not pack them all. With `pip install pyoxipng` the pictures are 4 MB smaller, pixel for pixel the same.
 

@@ -524,14 +524,12 @@ func check_arrow() -> void:
 	var a := Arrow.new()
 	expect(not a.up(), "there is no arrow at first")
 	a.aim(Vector2.ZERO, Vector2(300, 0), "free")
-	expect(a.up() and a._tip.length() < 1.0, "it grows out of the unit")
-	var most := 0.0
-	for i in 60:
-		Motion.advance(1.0 / 60.0)
-		a.aim(Vector2.ZERO, Vector2(300, 0), "free")
-		most = maxf(most, a._tip.x)
-	expect(a._tip.distance_to(Vector2(300, 0)) < 1.0 and most > 302.0 and most < 345.0, "springs a little past what it points at and is there within a second (%.0f)" % most)
-	expect(a._mid.y < -20.0, "bends upwards")
+	expect(a.up() and a._to == Vector2(300, 0), "it is where it points at once")
+	a.aim(Vector2.ZERO, Vector2(500, 80), "free")
+	expect(a._to == Vector2(500, 80), "and follows without a spring")
+	a.aim(Vector2.ZERO, Vector2(300, 0), "free")
+	expect(not Motion._springs.keys().any(func(k: Variant) -> bool: return "arrow" in str(k)), "nothing of it swings")
+	expect(a._middle(a._from, a._to).y < -20.0, "bends upwards")
 	a.aim(Vector2.ZERO, Vector2(300, 0), "bad")
 	expect(a._colour(1.0) == Arrow.TONES.free and a._turned == Motion.now, "and does not change colour at once")
 	Motion.advance(0.04)
@@ -548,7 +546,7 @@ func check_arrow() -> void:
 	var b := Arrow.new()
 	b.aim(Vector2.ZERO, Vector2(10, 0))
 	b.aim(Vector2.ZERO, Vector2(300, 0), "sell")
-	expect(b._tip == Vector2(300, 0) and b._mid == b._middle(Vector2.ZERO, Vector2(300, 0)) and b._colour(0.0) == Arrow.TONES.sell, "with less motion it is where it points at once")
+	expect(b._to == Vector2(300, 0) and b._colour(0.0) == Arrow.TONES.sell, "with less motion it has its new colour at once")
 	Settings._values.clear()
 	var seen := {}
 	for t: Color in Arrow.TONES.values():

@@ -2,7 +2,7 @@
 
 Shared progress on squad-defense units, built up a few units at a time by many agents.
 
-- `catalog.csv`: the tracker. One row per Zealot Defense unit in the teardown (`docs/zealot-defense/data/unit_guide.csv`, 480 rows), plus rows marked `Original` for Screep units and paths with no source.
+- `catalog.csv`: the tracker. One row per Zealot Defense unit in the teardown (`docs/zealot-defense/data/unit_guide.csv`, 480 rows), plus rows marked `Original` for Pixel Bonk units and paths with no source.
 - `packs.md`: the plan. Each pack's rule, unlock order, base units with their paths, and its ability budget.
 - `roles.md`: the job each unit takes from its source, light and heavy, and the traits behind it. Read it before changing a unit.
 - `tools/units_status.gd`: counts and checks the catalog.
@@ -21,7 +21,7 @@ It exits 1 on an error: a pack that isn't humans, beasts, plants or later, an em
 | source_name, source_id | The Zealot Defense unit (its name and `unit_id`). Empty for `Original` rows. Reference only: never shown in game. |
 | source_draw | Hero, Special, Support, General, Morph, or Original. |
 | source_role | HP, shields, attack and first abilities of the source, for reference. |
-| pack | Screep pack: `humans`, `beasts` or `plants` (the files in `data/squad/packs/`), or `later` for rows no pack fits yet (and cut rows). Must match the pack JSON that defines the kind. |
+| pack | Pixel Bonk pack: `humans`, `beasts` or `plants` (the files in `data/squad/packs/`), or `later` for rows no pack fits yet (and cut rows). Must match the pack JSON that defines the kind. |
 | screep_kind | The id in `data/squad/packs/<pack>.json`. Unique across units, variants, bugs and turrets. Empty for merged and cut rows. |
 | screep_name, emoji | What the player sees. The emoji must be a key of `art/fluent/index.json`. |
 | role | melee, ranged, lob, cone, beam, heal, support, builder, summon or trap. |

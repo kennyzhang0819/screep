@@ -22,6 +22,7 @@ const Ambience := preload("res://view/ambience.gd")
 const RoundsHud := preload("res://view/rounds_hud.gd")
 const Swap := preload("res://view/swap.gd")
 const Arrow := preload("res://view/arrow.gd")
+const Letters := preload("res://view/font.gd")
 
 const SHORT := 8000 # microseconds of work on a frame that leave little room at 60 a second
 const NOBODY := {"who": "marshal", "houses": [], "hero": false}
@@ -32,7 +33,6 @@ const OPENED := 0.95 # and until FIGHT! is gone
 const LOOKED := 10 # frames between two looks at a unit's statuses
 const MOST := 5 # icons over one head
 const STATUS := 18.0 # board units an icon over a unit is wide
-const FAR := 24000.0 # board units to where no window reaches, however wide
 const LOOK := 1.6 # seconds whoever is left is seen before the result
 const WHY := {"copper": "Not enough copper", "taken": "Plot taken", "full": "Board full"}
 const SCENTED := "Attacks faster as your units die."
@@ -53,6 +53,9 @@ const RISE := 0.45 # seconds the label of a house that reached a level is lit, a
 const LABEL := Vector2(3, 11) # its padding at both ends and its height, in pixels of its letters
 const BOX := Vector2(6, 7) # a box on it, its outline shared with the next one's
 const RAISED := 26.0 # points over a finger is what it holds, to be seen
+const CELL := 16 # art pixels to one of the letter in the question mark on the enemy's side
+const RIM := 3 # of ink round it
+const MARKED := 0.55 # how much of it is seen of the ground under it
 const CLOSER := 1.9 # times as big as the whole land is what a double tap shows of a fight
 
 var picked := "marshal" # the commander of the run
@@ -74,6 +77,8 @@ var carry := {} # {slot} or {plot}, `from`, `double`, `far` once it has been tak
 var arrow := Arrow.new()
 var _feeding := [] # [what a slot holds, the plot of whoever would eat it] after a first tap on him: only a second one feeds him
 var _rest := 1.0 # the zoom a phase opens with
+var _mark_at := Vector2.ZERO # where the question mark lies, in tiles
+static var _mark: ImageTexture
 var _rose := {} # plot -> [when something was last merged into the house there, whether that made a level]
 var _phased := ["", 0.0] # the phase, and when it began
 var _from := [] # where the camera is seen to come from: [zoom, pan, when]. What is clicked goes by where it comes to rest
@@ -213,6 +218,8 @@ func _look() -> void:
 	_zoom_to = zoom
 	_rest = zoom
 	look_at_tile(Vector2(shown.x / 2.0 - 1.0 if phase == "build" else m.size.x / 2.0, m.size.y / 2.0))
+	if phase == "build":
+		_mark_at = Vector2(minf(m.size.x - R.EDGE - R.COLS * R.PLOT / 2.0, (m.size.x / 2.0 + board_at(screen.end).x) / 2.0), R.MIDDLE)
 
 
 func _open_view() -> Rect2:
@@ -1164,6 +1171,7 @@ func _draw_terrain() -> void:
 func _draw_foundation() -> void:
 	super()
 	if leaving() > 0.0:
+		_draw_unknown()
 		_draw_plots()
 
 
@@ -1183,9 +1191,8 @@ func _draw_plots() -> void:
 	for i: int in run.houses:
 		var merged := not held.is_empty() and _merges(held, i)
 		if merged or i in gains:
-			var out := roundf(1.0 + sin(Motion.now * 9.0)) * Motion.amount()
 			for k in 2:
-				Pix.box_line(self, _plot_box(i).grow((k + out) * T), 0, AMBER if merged else Ui.UP, 1)
+				Pix.box_line(self, _plot_box(i).grow((k + 1) * T), 0, AMBER if merged else Ui.UP, 1)
 	if aim.to == "plot":
 		var col: Color = Arrow.TONES[aim.tone]
 		draw_rect(_plot_box(over), Color(col, 0.2))
@@ -1201,12 +1208,25 @@ func _plot(i: int) -> Vector2:
 	return px(m.spot(R.plot_at(i)))
 
 
-func _draw_board() -> void:
-	super()
-	if leaving() > 0.0:
-		# Whoever is over there is not known yet; the land goes on, though, so it is never quite dark.
-		for i in 5:
-			draw_rect(Rect2((m.size.x / 2.0 + i) * TILE, -FAR, FAR, FAR * 2.0), Color(Arena.VOID[arena], 0.35 * leaving()))
+## Whoever is over there is not known yet: a question mark lies where their plots would be, or in the middle of what is seen of their side.
+func _draw_unknown() -> void:
+	if _mark == null:
+		_mark = _paint_mark()
+	var size := Vector2(_mark.get_size()) * T
+	draw_texture_rect(_mark, Rect2(px(_mark_at) - size / 2.0, size), false, Color(1, 1, 1, MARKED * leaving()))
+
+
+## The one of the game's font in art pixels, with an ink rim, so that all of it fades as one.
+static func _paint_mark() -> ImageTexture:
+	var font: Dictionary = Letters.glyphs(false)
+	var cell := Rect2i(font.at["?"])
+	var img := Image.create_empty(cell.size.x * CELL + 2 * RIM, Letters.cap(false) * CELL + 2 * RIM, false, Image.FORMAT_RGBA8)
+	for grow: int in [RIM, 0]:
+		for y in Letters.cap(false):
+			for x in cell.size.x:
+				if font.img.get_pixelv(cell.position + Vector2i(x, y)).a > 0.0:
+					img.fill_rect(Rect2i(x * CELL + RIM, y * CELL + RIM, CELL, CELL).grow(grow), Ui.INK if grow > 0 else Ui.TEXT)
+	return ImageTexture.create_from_image(img)
 
 
 func _plot_box(i: int) -> Rect2:
