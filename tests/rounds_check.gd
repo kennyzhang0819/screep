@@ -215,9 +215,10 @@ func check_texts() -> void:
 	var wanted: Array = R.HOUSES.keys()
 	for k: String in R.HOUSES:
 		var s := D.stats(k)
-		for part: String in ["spawn", "sow", "lays"]:
+		for part: String in ["spawn", "sow", "lays", "breeds"]:
 			if s.get("passive", {}).get(part, {}).has("kind"):
 				wanted.append(s.passive[part].kind)
+				wanted.append_array(D.stats(s.passive[part].kind).get("passive", {}).get("egg", {}).get("of", {}).keys())
 		for a: Dictionary in D.spells(s):
 			if a.has("sows"):
 				wanted.append(a.sows)
