@@ -283,6 +283,9 @@ impl Side {
         let b = &self.shades[j];
         let x = &c.other.all[j];
         let e = &c.d.kinds[b.kind];
+        if e.unbowed && matches!(a.spell, Spell::Leash | Spell::Jam | Spell::Abduct) {
+            return false;
+        }
         if !x.unit || b.pos.distance_to(self.all[i].pos) > a.reach.unwrap_or(0.0) + e.r {
             return false;
         }
@@ -371,7 +374,7 @@ impl Side {
             Spell::Corrode if b.rend_t.unwrap_or(0.0) < 1.0 => at_stake * r.PART_CORRODE,
             Spell::Reveal if b.expose_t.unwrap_or(0.0) < 1.0 => at_stake * a.more * r.PART_REVEAL,
             Spell::Cling if x.air => at_stake * hit,
-            Spell::Lull if b.stun <= 0.0 && !b.dozes() => at_stake * r.PART_LULL,
+            Spell::Lull if b.stun <= 0.0 && !b.dozes() && !c.d.kinds[b.kind].unbowed => at_stake * r.PART_LULL,
             Spell::Leash => at_stake * r.PART_LEASH,
             Spell::Jam if b.stun <= 0.0 && !b.lifted() => at_stake * r.PART_JAM,
             Spell::Abduct => {

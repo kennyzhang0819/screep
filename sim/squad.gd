@@ -890,6 +890,11 @@ func expose(b: Dictionary, more: float, time: float) -> void:
 	b.expose = more
 
 
+## Whether nothing can stun, root, move or take over this kind.
+static func unbowed(kind: String) -> bool:
+	return D.UNITS.get(kind, {}).get("passive", {}).get("unbowed", false)
+
+
 ## Throws a bug to `to` (or as near as there is open floor on the way), over whatever stands between.
 func fling(b: Dictionary, to: Vector2) -> void:
 	var from: Vector2 = b.pos

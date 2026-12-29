@@ -2,9 +2,11 @@
 
 A plan to read and change around. No number in it is balanced.
 
-**Built so far:** Beasts, all 30, for Brood Matron, Old Mole and the Stoker, with Blood Scent, the Titan, the limit of 120 units and the fast copy in Rust ([rounds.md](rounds.md#packs)). Humans, all 30, for Night Agent, Grease Monk, Iron Sergeant and The Marshal, with the builders and their 12 guns, the War Engine, the Battle Bus, oil, theft across packs and the fast copy ([rounds.md](rounds.md#builders)). Names in *italics* are my suggestions.
+**Built so far:** Beasts, all 30, for Brood Matron, Old Mole and the Stoker, with the Titan, the limit of 120 units and the fast copy in Rust ([rounds.md](rounds.md#packs)). Humans, all 30, for Night Agent, Grease Monk, Iron Sergeant and The Marshal, with the builders and their 12 guns, the War Engine, the Battle Bus, oil, theft across packs and the fast copy ([rounds.md](rounds.md#builders)). Names in *italics* are my suggestions.
 
 **Built since, Plants:** all 30 units, Grows and those that look at it, for Copy Vine, The Architect and Duplicator. How it came out is in [rounds.md](rounds.md#the-plants-pack).
+
+**Changed since, Beasts:** Blood Scent is gone. In its place every unit that dies gives points, and a Mega Beast rises when all are dead ([rounds.md](rounds.md#the-mega-beast)). Where this plan says Blood Scent it tells of what was built at first.
 
 ## 1. In short
 
@@ -12,7 +14,7 @@ A commander plays one pack, and his shop has only that pack's 30 units, six in e
 
 | Pack | Its gimmick | In the shop now | From the shelf | New | Total |
 |---|---|---|---|---|---|
-| **Beasts** | *Blood Scent*: the more of your units have died, the faster your beasts attack | 17 | 13 | 0 | 30 |
+| **Beasts** | *The Mega Beast*: the dead give points, and it rises out of them when all are dead (first built as *Blood Scent*: attack speed for the dead) | 17 | 13 | 0 | 30 |
 | **Humans** | *Builders*: they set down guns in the middle of the fight | 20 | 10 | 0 | 30 |
 | **Plants** | *Grows*: some plants get stronger every round you keep them | 18 | 12 | 0 | 30 |
 
@@ -25,7 +27,7 @@ The three gimmicks are kept apart on purpose: beasts pay off **within a fight, l
 | | Question | I recommend |
 |---|---|---|
 | 1 | Is a commander tied to one pack? | **Yes.** It is easier to learn and to balance, and his rule can be about his pack. Free choice of both means 30 pairs, some of them dead (a rule for light units with a pack that has few). A rotating pack takes away the commander one likes. If players feel tied: after ten wins with a commander, let him play any pack, as a reward. |
-| 2 | Are these the right three gimmicks? | **Yes, as above.** If one has to go, keep Blood Scent and Grows. Builders is the least surprising. |
+| 2 | Are these the right three gimmicks? | **Yes, as above.** If one has to go, keep that of Beasts and Grows. Builders is the least surprising. |
 | 3 | 30 units a pack and nothing new for now? | **Yes.** With 30 in the shop good players had a third more merged units in round 11 than with 55, and nearly as many kinds in their army (measured). |
 | 4 | Beasts first, for Brood Matron and Old Mole only? | **Yes.** All others keep the shared shop meanwhile, so nothing you have now breaks. |
 | 5 | A limit of about 120 units a side? | **Yes**, before the second pack. Brood Matron is above it today (about 120 on average, up to 190), and with Beasts alone she had 156 on average late in a run. Past the limit a unit sends fewer, but stronger ones, worth the same. |
@@ -36,7 +38,7 @@ How to read the tables. The numbers behind the units in the small tables of answ
 
 ### Beasts
 
-**Blood Scent:** *+8% attack speed for every tenth of your units that is gone, max +40%.* Cheap ones die first, the big ones finish. It is about your losses, not about your wins, and it counts the share, not the number, so more bodies do not make more of it.
+**Blood Scent, as planned:** *+8% attack speed for every tenth of your units that is gone, max +40%.* Cheap ones die first, the big ones finish. It is about your losses, not about your wins, and it counts the share, not the number, so more bodies do not make more of it.
 
 Two smaller themes: **Swarm** (many light units, ends in the Brood Nest) and **Up close** (big melee units, ends in the Mammoth). A swarm in front of a few giants is Blood Scent; either alone works too.
 
@@ -73,7 +75,7 @@ Two smaller themes: **Swarm** (many light units, ends in the Brood Nest) and **U
 | 5 | Brood Moth | shop | Very long range, its shots hatch | good | |
 | 5 | Sporecap | shop | Caster that roots crowds | good | |
 
-The Titan is this pack's Golden Retriever: you see your line break, and then he comes.
+The Titan was to be this pack's Golden Retriever; now the Mega Beast is one in earnest, and he comes before it.
 
 | Flyers | Light swarms | Armored | Invisible | Casters | Long guns |
 |---|---|---|---|---|---|

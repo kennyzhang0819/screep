@@ -169,6 +169,7 @@ pub struct Body {
     pub size: f64,
     pub tough: f64, // boon.hp
     pub eaten: bool,
+    pub mega: bool, // the Mega Beast
     pub murk: f64, // the share of a hit that a dark cloud keeps from it
     pub murk_until: i64,
     pub drain: f64, // energy a second that what it holds takes
@@ -420,14 +421,16 @@ pub struct Husk {
     pub t: f64,
     pub time: f64,
     pub wave: bool,
+    pub plot: i64,
 }
 
-/// One who slept, on his way up.
+/// One who slept, or a Mega Beast, on his way up.
 #[derive(Clone, Debug)]
 pub struct Riser {
     pub body: usize,
     pub pos: V2,
     pub t: f64,
+    pub time: f64,
 }
 
 #[derive(Clone, Debug)]

@@ -55,7 +55,7 @@ const FAMILY := {
 	"wolf": "bite", "hound": "bite", "fox": "bite", "croc": "bite", "spearjaw": "bite", "sand_serpent": "bite",
 	"bear": "claw", "polar_bear": "claw", "rot_panda": "claw", "pack_alpha": "claw",
 	"rhino": "gore", "razorback": "gore", "buffalo": "gore",
-	"mammoth": "stomp", "war_elephant": "stomp", "tyrant_bison": "stomp", "titan": "stomp",
+	"mammoth": "stomp", "war_elephant": "stomp", "tyrant_bison": "stomp", "titan": "stomp", "mega_beast": "stomp",
 	"toad": "bile", "hippo": "bile", "lobster": "bile",
 	"quillback": "spine", "spinehunter": "spine", "wildquill": "spine",
 	"snapper": "spit", "stinkback": "spit",

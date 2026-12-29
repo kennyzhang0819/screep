@@ -55,13 +55,17 @@ static func fell(sim: RefCounted, u: Dictionary) -> void:
 	if e.is_empty() or M.roster(sim.who, u.kind).is_empty() or u.has("expires") or u.has("relit") or u.has("eaten") or D.stats(u.kind).weight != e.get("weight", D.stats(u.kind).weight):
 		return
 	sim.husks.append({"kind": u.kind, "pos": sim.room_point(0, u.pos), "face": u.face, "rank": u.rank, "bulk": u.get("bulk", 1.0), "t": float(e.time), "time": float(e.time)})
-	if u.has("grown"):
-		sim.husks[-1]["grown"] = u.grown
+	for k: String in ["grown", "plot"]:
+		if u.has(k):
+			sim.husks[-1][k] = u[k]
 
 
 static func _relight(sim: RefCounted, h: Dictionary) -> void:
 	var u: Dictionary = sim._add_like(h, h.kind, h.pos, h.rank)
 	u.face = h.face
+	if h.has("plot"):
+		u.plot = h.plot
+		u.behind = 0.0
 	if h.has("wave"):
 		sim.join(u)
 		sim.events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos})

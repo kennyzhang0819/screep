@@ -20,6 +20,7 @@ static func run(t: SceneTree) -> void:
 	_kept(t)
 	_sleep(t)
 	_ends(t)
+	_mega(t)
 
 
 ## A fight in which nobody can die but those in `mortal`, step by step. `look` gets the clash after every tick, until it says true.
@@ -300,6 +301,15 @@ static func _ends(t: SceneTree) -> void:
 		s._hurt_squad(u, INF)
 	c.step()
 	t.expect(not s.turrets.is_empty() and c.decided and c.result == -1, "a side with nothing but structures has lost")
+	# With healers only behind them, what was set up falls in, so that they hold nobody up.
+	c = t.a_clash(t.a_town("marshal", [[8, "ambulance"], [12, "guard"]]), t.a_town("marshal", FOE), 0.0)
+	s = c.sides[0]
+	_play(c, 20.0, func(_c: Clash) -> bool: return not s.turrets.is_empty())
+	var stood: int = s.turrets.size()
+	for u: Dictionary in _of(s, "guard"):
+		s._hurt_squad(u, INF)
+	_play(c, 0.2, _never)
+	t.expect(stood > 0 and s.routed() and s.turrets.is_empty() and not c.decided, "nor do healers behind their posts (%d, %d)" % [stood, s.turrets.size()])
 	# The most a town can bring out of huts stays within what a fight may hold.
 	var most := [0]
 	c = t.a_clash(t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), t.a_town("mole", range(16).map(func(i: int) -> Array: return [i, "brood_hive", 3])), 0.0)
@@ -307,3 +317,42 @@ static func _ends(t: SceneTree) -> void:
 		most[0] = maxi(most[0], x.sides[0].units.size())
 		return false, ["wolf", "puffer", "quillback", "bear", "hive_egg", "brood_hive"])
 	t.expect(most[0] <= 420, "a town of nothing but huts has %d about at most" % most[0])
+
+
+## A Brood Hive counts as anybody: the last one alive holds the Mega Beast back as long as it lives, its eggs and young do not.
+static func _mega(t: SceneTree) -> void:
+	var p: Dictionary = D.stats("brood_hive").passive.lays
+	var one := func() -> Clash: return t.a_clash(t.a_town("mole", [[4, "brood_hive"], [12, "wolf"]]), t.a_town("marshal", FOE), 0.0)
+	var fall := func(s: RefCounted, kinds: Array) -> void:
+		for u: Dictionary in s.units:
+			if u.kind in kinds and not u.has("expires"):
+				s._hurt_squad(u, INF)
+	# The last one alive: nothing comes yet, the fight goes on, and it ends by itself with the last egg.
+	var c: Clash = one.call()
+	var s: RefCounted = c.sides[0]
+	fall.call(s, ["wolf"])
+	c.step()
+	t.expect(not c.decided and s.called == -1, "a hut that is the last one alive holds the Mega Beast back")
+	var at := [0.0]
+	_play(c, p.every * p.n + 2.0, func(x: Clash) -> bool:
+		at[0] = x.tick / float(D.TICK_HZ)
+		return s.called != -1)
+	t.expect(s.called != -1 and absf(at[0] - p.every * p.n) < 1.0 and s.points == s.all_points and s.all_points > 0, "until its last egg, then it comes with all the points (%.1f s, %d of %d)" % [at[0], s.points, s.all_points])
+	t.expect(_play(c, R.PACKS.beasts.mega.rise + 0.5, func(_c: Clash) -> bool: return s.units.any(func(u: Dictionary) -> bool: return u.has("mega"))), "and rises")
+	# Dead with an egg about, and dead with its young about.
+	for young in [false, true]:
+		c = one.call()
+		s = c.sides[0]
+		_play(c, p.every + 8.0, func(_c: Clash) -> bool: return s.units.any(func(u: Dictionary) -> bool: return u.has("expires") and (u.kind != p.kind) == young))
+		var about: int = s.units.filter(func(u: Dictionary) -> bool: return u.has("expires")).size()
+		fall.call(s, ["wolf", "brood_hive"])
+		c.step()
+		t.expect(about > 0 and s.called != -1 and s.points == s.all_points and s.army_share() == 0.0, "%s hold nothing back and leave no points (%d about, %d of %d)" % ["its young" if young else "its eggs", about, s.points, s.all_points])
+		t.expect(not c.decided, "and the side has not lost yet")
+	# Nor does what a beacon called.
+	c = t.a_clash(t.a_town("marshal", [[4, "drop_beacon"], [12, "guard"]]), t.a_town("mole", [[12, "wolf"], [13, "wolf"]]), 0.0)
+	s = c.sides[0]
+	_play(c, 20.0, func(_c: Clash) -> bool: return not s.turrets.is_empty())
+	fall.call(s, ["guard", "drop_beacon"])
+	c.step()
+	t.expect(not s.turrets.is_empty() and c.decided and c.result == -1, "nor has a side with structures only anything left")

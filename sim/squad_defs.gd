@@ -421,9 +421,9 @@ static func armed(s: Dictionary) -> bool:
 
 
 ## Whether that weapon can be aimed at a flyer (`air`) or at a body on the ground. All targeting asks
-## this, and so does hits(): blades on the ground cannot reach flyers, nor can a unit with "hits": "ground".
+## this, and so does hits(): blades on the ground cannot reach flyers but those with "hits": "all", nor can a unit with "hits": "ground".
 static func can_hit(s: Dictionary, air: bool) -> bool:
-	return armed(s) and (not air or s.get("hits", "") != "ground" and (s.role != "melee" or s.get("air", false)))
+	return armed(s) and (not air or s.get("hits", "") != "ground" and (s.role != "melee" or s.get("air", false) or s.get("hits", "") == "all"))
 
 
 ## Whether nothing this unit does with its weapon, splash and bursts included, touches a flyer.

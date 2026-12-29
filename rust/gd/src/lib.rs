@@ -161,6 +161,7 @@ const UNIT: Table<Body> = &[
     ("fed_tick", |u| from_0(u.fed_tick)),
     ("laid", |u| if u.laid > 0 { I(u.laid) } else { Not }),
     ("eaten", |u| once(u.eaten)),
+    ("mega", |u| once(u.mega)),
     ("bulk", |u| if u.bulk != 1.0 { F(u.bulk) } else { Not }),
     ("murk", |u| if u.murk_until >= 0 { F(u.murk) } else { Not }),
     ("murk_until", |u| from_0(u.murk_until)),
@@ -396,10 +397,11 @@ impl RustClash {
     }
 
     /// What a side is besides its bodies: [marching, routed, the state of its random numbers, whom it saw fall, the last id it gave, how many
-    /// of its army are gone, sleepers woken, steps of Blood Scent, how many it began with, and with how much health].
+    /// of its army are gone, sleepers woken, how many it began with, the points of the dead and of all, the id of its Mega Beast and the tick
+    /// it was called, the places where units fell added up and how many, among how many units the points of each house are shared, and with how much health it began].
     #[func]
     fn standing(&self, seat: i64) -> VarArray {
-        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.scent, s.began, s.whole])
+        self.side(seat).map_or(VarArray::new(), |s| varray![s.marching, s.routed.1, s.rng.state as i64, s.kills, first_id(s.seat) + s.all.len() as i64 - 1, s.lost, s.woken, s.began, s.points, s.all_points, s.beast.map_or(-1, |i| s.all[i].id), s.called, vec(s.fell), s.falls, &s.due.iter().map(|due| due.2).collect::<PackedInt64Array>(), s.whole])
     }
 
     /// Units that have come since they were last asked for, as [id, kind, rank], those who ride in others last: each wants a dictionary (`link`).
@@ -407,7 +409,8 @@ impl RustClash {
     fn newcomers(&self, seat: i64) -> VarArray {
         let (Some(s), Some(d)) = (self.side(seat), &self.data) else { return VarArray::new() };
         let here = &self.mirrors[s.seat].bodies;
-        let all = s.units.iter().chain(s.units.iter().flat_map(|&i| &s.all[i].cargo));
+        let below = s.rising.iter().map(|r| &r.body);
+        let all = s.units.iter().chain(s.units.iter().flat_map(|&i| &s.all[i].cargo)).chain(below);
         all.filter(|&&i| here.get(i).is_none_or(|l| l.is_none())).map(|&i| varray![s.all[i].id, d.kinds[s.all[i].kind].name.as_str(), s.all[i].rank].to_variant()).collect()
     }
 
@@ -546,7 +549,7 @@ impl RustClash {
     fn rising(&self, seat: i64) -> VarArray {
         let Some(s) = self.side(seat) else { return VarArray::new() };
         let here = &self.mirrors[s.seat].bodies;
-        s.rising.iter().filter_map(|r| here.get(r.body)?.as_ref().map(|l| vdict! {"unit" => &l.out, "pos" => vec(r.pos), "t" => r.t, "time" => s.r.RISE}.to_variant())).collect()
+        s.rising.iter().filter_map(|r| here.get(r.body)?.as_ref().map(|l| vdict! {"unit" => &l.out, "pos" => vec(r.pos), "t" => r.t, "time" => r.time}.to_variant())).collect()
     }
 
     /// The ids of those of the other's whom this side has seen for the first time: each wants a dictionary (`link_shade`).
@@ -745,6 +748,9 @@ impl RustClash {
                 }
                 if h.grown >= 0 {
                     out.set("grown", h.grown);
+                }
+                if h.plot >= 0 {
+                    out.set("plot", h.plot);
                 }
                 out.to_variant()
             })

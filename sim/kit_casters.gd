@@ -384,7 +384,7 @@ static func _gain(sim: RefCounted, u: Dictionary, a: Dictionary, b: Dictionary, 
 		"cling":
 			return at_stake * hit if x.air else 0.0
 		"lull":
-			return at_stake * PART.lull if b.stun <= 0.0 and b.get("doze", 0.0) <= 0.0 else 0.0
+			return at_stake * PART.lull if b.stun <= 0.0 and b.get("doze", 0.0) <= 0.0 and not sim.unbowed(x.kind) else 0.0
 		"leash":
 			return at_stake * PART.leash
 		"jam":

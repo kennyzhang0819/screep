@@ -3,7 +3,7 @@
 		"Swarm": {"pack": "beasts", "sort": "light", "of": ["wolf", "dart_wasp", "puffer", "hound", "gobbler", "brood_hive", "quillback"]},
 		"Eggs": {"pack": "beasts", "sort": "slow", "of": ["brood_hive", "brood_egg", "nurse", "snapper", "bear", "plague_grub", "mammoth"]},
 		"Up close": {"pack": "beasts", "sort": "melee", "of": ["snapper", "bear", "rhino", "devourer", "pack_alpha", "gobbler", "mammoth", "titan"]},
-		"Blood Scent": {"pack": "beasts", "sort": "melee", "of": ["wolf", "dart_wasp", "puffer", "flesh_tailor", "titan"], "key": "scent"},
+		"Mega Beast": {"pack": "beasts", "sort": "melee", "of": ["wolf", "pack_alpha", "titan"], "key": "gives"},
 		"Builders": {"pack": "humans", "sort": "guns", "of": ["welder", "mechanic", "bombardier", "hacker", "tinkerer", "war_engine", "barricader", "ambulance", "herald", "drop_beacon"]},
 		"Siege": {"pack": "humans", "sort": "slow", "of": ["arbalest", "barricader", "drop_beacon", "ambulance", "herald", "guard", "howitzer"]},
 		"Infantry": {"pack": "humans", "sort": "light", "of": ["guard", "conscript", "medic", "raider", "archer", "flamer", "herald", "ambulance", "battle_bus"]},
