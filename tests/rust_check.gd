@@ -34,7 +34,7 @@ const INNER := {
 ## Not said is as good as this, and so the view asks for it.
 const UNSAID := {"raged": 0.0, "venom": 0.0, "stun": 0.0, "low": false, "holding": -1, "rides": -1, "firm": 0.0, "links": []}
 ## Of a side itself: what it reckons with during a tick, and how the match goes that a round is not.
-const INNER_SIDE := ["_lusher", "sheltered_at", "upkeep", "kept_at", "_at", "_bug_body", "_eyes", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead"]
+const INNER_SIDE := ["_lusher", "sheltered_at", "upkeep", "kept_at", "_at", "_bug_body", "_looked", "_scouts", "_whose", "_wide", "_widest", "_prey", "_prey_at", "_prey_r", "_prey_box", "_shut", "_grips", "_fields", "_bucket", "_ids", "clung", "embers", "town", "events", "_bulk", "cosy", "cosy_at", "dead"]
 ## A zone in the library has a value for these whatever it is, and the view asks for none that it need not have.
 const ZONE_MORE := ["serial", "owner", "dps", "dmg", "stun", "slow", "low", "fuse"]
 const RUNS_OUT := ["brace", "taunt_t"] # seconds left: how long ago it ended is of no account
@@ -454,7 +454,7 @@ func _apart(game: Clash, ours: Clash, seen: Dictionary) -> String:
 		var o: RefCounted = ours.sides[i]
 		# What the view asks a side about a body, which hangs on more than the body.
 		for k in g.units.size() if g.units.size() == o.units.size() else 0:
-			for ask: String in ["hidden", "undetected", "ustats", "bared", "haste", "fed", "amplified", "can_use", "rooted_by_mode"]:
+			for ask: String in ["hidden", "undetected", "ustats", "haste", "fed", "amplified", "can_use", "rooted_by_mode"]:
 				if g.call(ask, g.units[k]) != o.call(ask, o.units[k]):
 					return "%s of unit %d of side %d is %s, %s in Rust" % [ask, k, i, g.call(ask, g.units[k]), o.call(ask, o.units[k])]
 			for ask: Callable in [Knacks.rooted, Knacks.lit, Knacks.dug_in, func(s: RefCounted, u: Dictionary) -> float: return s.reach(u, s.ustats(u))]:

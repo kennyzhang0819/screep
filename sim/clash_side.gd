@@ -760,7 +760,7 @@ func stands() -> bool:
 	return not husks.is_empty() or not _all().is_empty()
 
 
-## Whether nobody with a weapon is left. Then those with stealth are detected from everywhere and those who fly can be hit by all, so
+## Whether nobody with a weapon is left. Then those who fly can be hit by all, so
 ## that a fight comes to its end.
 func routed() -> bool:
 	if _routed_at != tick:
@@ -771,10 +771,6 @@ func routed() -> bool:
 
 var _routed_at := -1
 var _routed := false
-
-
-func _spots(x: Dictionary) -> bool:
-	return rival.routed() or super(x)
 
 
 func _low(list: Array) -> Array:

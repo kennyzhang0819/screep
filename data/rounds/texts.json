@@ -222,9 +222,9 @@
 			}
 		},
 		"snapmine": {
-			"says": "Digs underground and blasts enemies that come close. Has stealth until it fires.",
+			"says": "Digs underground and blasts enemies that come close. Has stealth.",
 			"tips": {
-				"Ability": "Digs underground to attack: cannot move, {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Stealth until it fires: takes {game:stealth%} less damage from attacks when undetected."
+				"Ability": "Digs underground to attack: cannot move, {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s. Stealth: takes {game:stealth%} less damage from attacks when undetected."
 			}
 		},
 		"marksman": {
