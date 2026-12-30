@@ -374,6 +374,16 @@ func _quake(at: Vector2, r: float) -> void:
 	dust(at, "stone", 8 + int(r / TILE * 4.0), 200.0, {"life": 0.65, "g": 480.0, "lift": -150.0, "wide": r * 0.4})
 
 
+## The ground breaks open from where a long arm comes down to whom it hits, and quakes there.
+func _rift(from: Vector2, to: Vector2, r: float) -> void:
+	for i in 3:
+		var p := from.lerp(to, 0.3 * i)
+		marks.append({"k": "cracks", "p": p, "r": r * (0.25 + 0.1 * i), "t": 0.0, "life": 1.4, "seed": randi()})
+		dust(p, "stone", 4, 160.0, {"dir": (to - from).angle(), "cone": 1.4, "life": 0.5, "g": 480.0, "lift": -110.0})
+	_quake(to, r)
+	v._shake = maxf(v._shake, 2.5)
+
+
 ## A bug comes apart: its own head, an arm, a leg, bone, and a burst of what it was full of.
 func _die(e: Dictionary) -> void:
 	var at: Vector2 = v.px(e.pos) - Vector2(0, v.rise(e))
@@ -458,7 +468,11 @@ func _strike(e: Dictionary) -> void:
 	if L.has("cut"):
 		_fxs("cut_sheet", at, 0.24, {"sheet": L.cut[0], "name": L.cut[1], "rot": e.dir})
 	if L.has("stomp"):
-		_quake(from + Rich.tip(e.kind, e.dir) if L.get("fists", false) else from.lerp(at, 0.55) + Vector2(0, TILE * 0.3), TILE * float(L.stomp))
+		var fists: Vector2 = from + Rich.tip(e.kind, e.dir) if L.get("fists", false) else from.lerp(at, 0.55) + Vector2(0, TILE * 0.3)
+		if D.stats(e.kind).range > 1.0:
+			_rift(fists, at + Vector2(0, TILE * 0.3), TILE * float(L.stomp))
+		else:
+			_quake(fists, TILE * float(L.stomp))
 		v._shake = maxf(v._shake, 2.5)
 	star(at, L.get("star", "white"), big)
 	dust(at, "rot", 4, 150.0, {"dir": e.dir, "cone": 1.4, "life": 0.45, "g": 320.0, "lift": -50.0})

@@ -14,7 +14,6 @@ const Towns := preload("res://view/towns.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const D := preload("res://sim/squad_defs.gd")
-const Heroes := preload("res://tests/rounds_heroes.gd")
 
 const PHONES := [[Vector2(844, 390), [47.0, 0.0, 47.0, 21.0]], [Vector2(667, 375), [0.0, 0.0, 0.0, 0.0]], [Vector2(932, 430), [59.0, 0.0, 59.0, 21.0]]]
 
@@ -791,26 +790,13 @@ func check_box(v: Node, kind: String, name: String) -> void:
 	expect(said.any(func(t: String) -> bool: return t.begins_with("(+")) and "Armor" in said and v.unit_tags(v.looked_at()[1])[0] in said, "%s: %s has its numbers, what it gained and its tags: %s" % [name, kind, said])
 
 
-## The page of heroes by finger: a tap picks, and a tap or a long press on a unit of the pack tells of it and picks nobody.
+## The page of heroes by finger: a tap picks, and what he does is on the page.
 func check_heroes(page: Node, name: String) -> void:
 	await settle()
 	await tap(page.face_rect(4).get_center())
 	expect(page.picked == page.ids[4], "%s: a tap on a face picks him" % name)
 	await settle()
-	expect(page._units.all(func(u: Array) -> bool: return page.screen.encloses(u[0])), "%s: the whole pack is on the screen" % name)
-	var one: Array = page._units[7]
-	await tap(one[0].get_center())
-	expect(page._tip.size() == 3 and D.UNITS[one[1]].name in page._tip[1] and Hand.tells() and page.picked == page.ids[4], "%s: a tap on a unit tells of it (%s)" % [name, page._tip])
-	await tap(page.face_rect(4).get_center())
-	expect(page._tip.is_empty() and not Hand.tells(), "%s: until the next one" % name)
-	finger(one[0].get_center(), true)
-	Hand.advance(1.0)
-	await frames(2)
-	expect(page._tip.size() == 3 and Hand.tells(), "%s: and so does a long press" % name)
-	finger(one[0].get_center(), false)
-	await frames(2)
-	expect(page._tip.is_empty(), "%s: as long as it lasts" % name)
-	await Heroes.crowded(self, page, name)
+	expect(page._tip.is_empty() and not Hand.tells(), "%s: and leaves nothing lying over the page" % name)
 
 
 func check_sizes() -> void:

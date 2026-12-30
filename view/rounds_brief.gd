@@ -1,6 +1,6 @@
 extends Node2D
 ## The page where a hero is picked, after StarCraft II's co-op menu: every hero's face on the left with the last one played picked, and on the right the
-## picked one, big, over what he does and who is in his pack. Start and Back are at the bottom left. Any mode can open it: it is told which (`mode`)
+## picked one, big, over what he does and the name of his pack. Start and Back are at the bottom left. Any mode can open it: it is told which (`mode`)
 ## and hands that on with the hero.
 
 const Ui := preload("res://view/ui.gd")
@@ -11,8 +11,6 @@ const Motion := preload("res://view/motion.gd")
 const Hand := preload("res://view/hand.gd")
 const Sound := preload("res://view/sound.gd")
 const PackArt := preload("res://view/pack_art.gd")
-const Hud := preload("res://view/mission_hud.gd")
-const RoundsView := preload("res://view/rounds_view.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
 
@@ -27,9 +25,6 @@ const TOP := 74.0 # where the faces begin
 const BUST := 32.0 # art pixels: every face is drawn this big, so all have the same scale
 const UNDER := 162.0 # how high the part under the big one is: his name, what he does and the name of his pack
 const SAID := 20 # the size of those words
-const FACES := 46.0 # a unit of the pack at most
-const SMALL := 36.0 # and at least, before there is a row more
-const APART := 10.0 # from one tier to the next
 const SIGN := 28.0 # from the sign of a pack to its name
 
 static var path := "user://last.cfg" # who was played last
@@ -46,8 +41,6 @@ var _hover := Vector2(-99, -99)
 var _hits: Array = []
 var _tip := []
 var _time := 0.0
-var _faces := Hud.new() # who draws the units of a pack
-var _units: Array = [] # [rect, kind] of those
 
 
 func _ready() -> void:
@@ -90,10 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					tap(_hits[i][1])
 					return
 		if Hand.finger and not Hand.down:
-			if event is InputEventMouseButton and not Hand.moved and not Hand.long and _unit_at(_hover) != "":
-				Hand.pinned = true # a tap on a unit goes on telling of it
-			else:
-				_hover = Hand.AWAY # a finger that is up is nowhere
+			_hover = Hand.AWAY # a finger that is up is nowhere
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE:
@@ -159,7 +149,6 @@ func _draw() -> void:
 	Ui.ground(self, screen, Ui.BG.darkened(0.25))
 	var x := face_rect(ACROSS - 1).end.x + (14.0 if Ui.low else 30.0)
 	_part(3.0, 420.0)
-	_units = []
 	_draw_picked(Rect2(x, screen.position.y, screen.end.x - x, screen.size.y), R.COMMANDERS[picked])
 	Ui.pop(self)
 	_part(0.0)
@@ -206,17 +195,15 @@ func _fit(room: float) -> float:
 	return maxf(1.0, floorf(room * s / BUST)) / s
 
 
-## Himself, as big as there is room, over his name, a plain line of what he does, the name of his pack, and who is in it: no box, no names for the rules.
+## Himself, as big as there is room, over his name, a plain line of what he does and the name of his pack: no box, no names for the rules.
 func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	var col := Color(who.color)
-	var side := _unit_side(r.size.x, who)
-	var rows := _deep(r.size.x, who)
-	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER - rows * side - 12.0 - (28.0 if Ui.low and r.size.x < 600.0 else 0.0))) # a line more in a narrow one
+	var stage := Rect2(r.position, Vector2(r.size.x, r.size.y - UNDER - (28.0 if Ui.low and r.size.x < 600.0 else 0.0))) # a line more in a narrow one
 	Ui.stage(self, stage.grow_individual(0, Ui.bleed[1], Ui.bleed[2], 0), _hue, true)
 	# Whoever is picked comes in from the right, and his name after him.
 	var t := Motion.since("picked", who.name)
 	if Rich.has(who.face):
-		_bust(who.face, Vector2(stage.get_center().x + 150.0 * (1.0 - Motion.pop(t, 0.5)) * Motion.amount(), stage.end.y - Ui.P), _fit(stage.size.y - 40.0), true, stage.grow_individual(0, 0, 0, -Ui.P))
+		_bust(who.face, Vector2(stage.get_center().x + 150.0 * (1.0 - Motion.pop(t, 0.5)) * Motion.amount(), stage.end.y - Ui.P), _fit(stage.size.y * 0.85), true, stage.grow_individual(0, 0, 0, -Ui.P))
 	var at := Vector2(r.position.x + 24, stage.end.y + 32)
 	Ui.shift(self, Ui.arriving(t, 1.0, 1.0, 90.0))
 	Ui.text(self, at, who.name, 2.0, col.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT)
@@ -227,55 +214,6 @@ func _draw_picked(r: Rect2, who: Dictionary) -> void:
 	PackArt.sign(self, who, Vector2(at.x, y + 8.0))
 	_write([R.PACKS[who.pack].name], Vector2(at.x + SIGN, y + 8.0), col.lightened(0.45))
 	Ui.pop(self)
-	Ui.shift(self, Ui.arriving(t, 3.0, 1.0, 90.0))
-	_draw_units(Vector2(at.x, r.end.y - rows * side - (10.0 if Ui.low else 18.0)), side, rows, who)
-	Ui.pop(self)
-
-
-## The kinds of a pack, a list for each tier.
-static func tiers_of(who: Dictionary) -> Array:
-	return range(1, R.TIERS + 1).map(func(t: int) -> Array: return who.pool.keys().filter(func(k: String) -> bool: return who.pool[k] == t))
-
-
-## The rows a tier has in a part of the page so wide: one more where faces would be too small for a finger.
-func _deep(wide: float, who: Dictionary) -> int:
-	return 3 if _side_in(3, wide, who) >= SMALL else 4
-
-
-## How big each of a pack is there, whole screen pixels.
-func _unit_side(wide: float, who: Dictionary) -> float:
-	return _side_in(_deep(wide, who), wide, who)
-
-
-func _side_in(rows: int, wide: float, who: Dictionary) -> float:
-	var across: int = tiers_of(who).reduce(func(sum: int, some: Array) -> int: return sum + ceili(some.size() / float(rows)), 0)
-	var s := Sprites.screen_scale(self)
-	return floorf(minf(FACES, (wide - 48.0 - (R.TIERS - 1) * APART) / across) * s) / s
-
-
-## Everybody in his pack, tier by tier, in the colours of the shop.
-func _draw_units(at: Vector2, side: float, rows: int, who: Dictionary) -> void:
-	var tiers := tiers_of(who)
-	var x := at.x
-	for t in tiers.size():
-		var col: Color = RoundsView.TIERS[t + 1]
-		var across := ceili(tiers[t].size() / float(rows))
-		for i: int in tiers[t].size():
-			_units.append([Rect2(x + i % across * side, at.y + i / across * side, side, side), tiers[t][i]])
-			var r: Rect2 = _units[-1][0].grow(-2.0)
-			var hot: bool = _units[-1][0].has_point(_hover)
-			Ui.slot(self, r, col.lightened(0.3) if hot else Ui.INK, col.darkened(0.35 if hot else 0.55))
-			_faces.face(self, tiers[t][i], r)
-			if hot:
-				_tip = [r, "%s x%d" % [D.UNITS[tiers[t][i]].name, R.HOUSES[tiers[t][i]].units], RoundsView.says_of(who, tiers[t][i])]
-		x += across * side + APART
-
-
-func _unit_at(p: Vector2) -> String:
-	for u: Array in _units:
-		if u[0].has_point(p):
-			return u[1]
-	return ""
 
 
 ## What he does.

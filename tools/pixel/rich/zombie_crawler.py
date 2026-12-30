@@ -357,7 +357,7 @@ def frames():
 
 
 def build():
-    # added under a name sizes.py does not know, so that nothing resizes it; the tip is where the blades come down
-    PACK.add("procession", N, CELL, frames(), (186 - MIDDLE + N // 2, N - 3))
+    # added under a name sizes.py does not know, so that nothing resizes it; the tip is where its blow lands
+    PACK.add("procession", N, CELL, frames(), (172 - MIDDLE + N // 2, N - 3))
     it = PACK.kinds["crawler"] = PACK.kinds.pop("procession")
     it["info"]["k"] = 1.5  # its gait is that of a giant

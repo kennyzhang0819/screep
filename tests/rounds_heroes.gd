@@ -63,22 +63,3 @@ static func _gone(t: Object) -> void:
 		t.expect(not R.COMMANDERS.has(who) and R.commanders("res://data/rounds/shelved.json").has(who), "%s is shelved" % who)
 		t.expect(not Rounds.fair(t.a_town(who, [[1, "wolf"]])), "a saved town of his is not met")
 	t.expect(JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/towns.json")).all(func(o: Dictionary) -> bool: return R.COMMANDERS.has(o.who)), "and none ships")
-
-
-## The page of heroes with forty units in a pack, as many as a faction is to have: all on it, none over another, and none over what is pressed.
-static func crowded(t: Object, page: Node, name: String) -> void:
-	var c: Dictionary = R.COMMANDERS[page.picked]
-	var had: Dictionary = c.pool
-	c.pool = had.duplicate()
-	for k: String in R.HOUSES:
-		var tier: int = R.HOUSES[k].get("tier", 0)
-		if tier > 0 and not c.pool.has(k) and c.pool.values().count(tier) < [7, 10, 9, 7, 7][tier - 1]:
-			c.pool[k] = tier
-	page.queue_redraw()
-	await t.frames(2)
-	var rects: Array = page._units.map(func(u: Array) -> Rect2: return u[0])
-	t.expect(rects.size() >= 40 and range(rects.size()).all(func(i: int) -> bool: return page.screen.encloses(rects[i]) and range(i).all(func(k: int) -> bool: return not rects[i].grow(-0.5).intersects(rects[k]))), "%s: forty units of a pack have a place each (%d)" % [name, rects.size()])
-	t.expect(page._hits.all(func(h: Array) -> bool: return rects.all(func(r: Rect2) -> bool: return not r.intersects(h[0]))), "%s: and are clear of what is pressed" % name)
-	c.pool = had
-	page.queue_redraw()
-	await t.frames(2)

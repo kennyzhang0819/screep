@@ -163,7 +163,6 @@ Every hero has the whole pack of his [faction](#packs), the same as every other 
 One page for every mode (`view/rounds_brief.gd`), after StarCraft II's co-op menu. Start on the title page opens it for a run against zombies (`zombies`), Versus for one against saved towns (`versus`, in `MODES` of `view/app.gd`); another mode opens it with `show_heroes(mode)`, and it hands mode and hero on to the run.
 
 - **All eight faces** are on the left, three in a row, with the last one played picked (`user://last.cfg`; whoever is not in the game any more is passed over). On the right is the picked one, big, over his name, one plain line of what he does and the name of his pack with its sign (nothing about what a pack does: that is told of each unit): no box, no names for the rules, no sign on the faces. A click or the arrow keys pick; Start or Enter begins.
-- **His whole pack** is under that, tier by tier in the colours of the shop, in three rows, or four where they would be too small (`SMALL`). Forty units fit. Pointing at a unit, a tap or a long press tells who it is, how many come and what they are for.
 - **Again:** Restart in the menu and Play again at the end begin a new run with the same hero at once. Leave goes back to the page.
 - A town in `user://towns.json` has the `mode` of its run (`start` or `freeplay` in older ones). Nothing reads it: all of them can be met.
 

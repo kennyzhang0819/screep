@@ -43,8 +43,10 @@ func _initialize() -> void:
 		check_loot()
 		check_apart()
 		check_fight()
+		check_giants()
 	if part in ["", "view"]:
 		await check_view()
+		await check_still()
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("zombies check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -191,6 +193,38 @@ func check_fight() -> void:
 	expect(c.finish() == -1, "but not the ninth, with a town of round 1")
 
 
+## Giants reach over plain zombies and step over them, and one goes round another who stands: nobody of his own keeps one from the enemy.
+func check_giants() -> void:
+	for k: String in ["zombie_brute", "zombie_hulk", "zombie_gravemaw"]:
+		expect(D.stats(k).range >= D.stats("zombie").range + 1.5, "%s reaches well over a plain zombie" % k)
+	for k: String in ["zombie_hulk", "zombie_gravemaw"]:
+		for before: String in ["zombie", "zombie_hulk"]:
+			var ours := a_run().town()
+			ours.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 6, "kind": "guard", "makes": "guard", "level": 1}]
+			var theirs := Zombies.army(1, 0)
+			theirs.houses = [{"plot": 9, "kind": before, "makes": before, "level": 1, "n": 20 if before == "zombie" else 1}, {"plot": 5, "kind": k, "makes": k, "level": 1, "n": 1}]
+			var c := Clash.new()
+			c.open(ours, theirs, 3)
+			for s: RefCounted in c.sides:
+				for u: Dictionary in s.units:
+					u.max_hp = 1e7
+					u.hp = 1e7
+			var giant: int = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == k)[-1].id
+			var met := -1
+			var struck := -1
+			while c.tick < 40 * D.TICK_HZ and struck < 0:
+				c.step()
+				for e: Dictionary in c.sides[1].events:
+					if e.type == "strike":
+						if met < 0:
+							met = c.tick
+						if e.id == giant:
+							struck = c.tick
+				for s: RefCounted in c.sides:
+					s.events.clear()
+			expect(struck >= 0 and struck - met < 6 * D.TICK_HZ, "%s strikes soon though %s stands before him (%.1f s after the first blow)" % [k, before, (struck - met) / float(D.TICK_HZ)])
+
+
 # --- through the screens ---
 
 func frames(n: int) -> void:
@@ -233,6 +267,122 @@ func finish(v: Node, ours: bool) -> void:
 		v._advance()
 	v._ending = v.ENDS
 	await frames(3)
+
+
+## Every zombie as he is and as he is drawn at one moment: his body, his place, the way he looks, his feet and his middle.
+func stand_of(v: Node) -> Array:
+	var out: Array = []
+	var now: float = v._time
+	v._time = 5.0
+	v._hold_still(true)
+	v._as_rival(func() -> void:
+		for u: Dictionary in v.m.units:
+			out.append([u.id, u.kind, u.plot, u.pos, u.face, u.hp, v.stands(u), v._unit_drawn(u), v.middle(u)]))
+	v._hold_still(false)
+	v._time = now
+	return out
+
+
+func press(at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = root.get_final_transform() * at
+	root.push_input(e)
+
+
+func move_to(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = root.get_final_transform() * at
+	root.push_input(e)
+
+
+## Whatever one does in the shop, not a zombie stirs, neither while it is done nor after.
+func check_still() -> void:
+	var v: Node = load("res://view/rounds_view.gd").new()
+	v.picked = "architect"
+	v.mode_of_run = "zombies"
+	v.run_seed = 3
+	root.add_child(v)
+	await frames(3)
+	var at := [0, 0]
+	for stage in range(1, 11):
+		for i: int in R.ZOMBIES.rounds[stage - 1].size():
+			if at[0] == 0 and Zombies.army(stage, i).houses.any(func(h: Dictionary) -> bool: return h.kind == "zombie_lurker"):
+				at = [stage, i]
+	v.run.wins = at[0] - 1
+	v.run.round = at[0]
+	v.run.picks[at[0] - 1] = at[1]
+	v.run.houses.clear()
+	for p: int in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]:
+		v.run.houses[p] = {"kind": "guard" if p != 4 else "medic", "makes": "guard" if p != 4 else "medic", "level": 1, "parts": 1, "paid": 3, "grown": 0, "honed": 0}
+	v.restart()
+	await frames(10)
+	var bodies: Array = v.m.rival.units.duplicate()
+	var before := stand_of(v)
+	var plots := {}
+	for u: Dictionary in bodies:
+		plots[u.plot] = true
+	expect(plots.size() >= 6 and bodies.any(func(u: Dictionary) -> bool: return u.kind == "zombie_lurker"), "an army on many plots, with some who hide")
+	var stirred := [0]
+	var watch := func(n: int) -> void:
+		for i in n:
+			await frames(1)
+			stirred[0] += int(stand_of(v) != before)
+	var ours := func() -> Array: return v.m.units.map(func(u: Dictionary) -> Array: return [u.id, u.pos])
+	var still := func(what: String) -> void:
+		var same: Array = v.m.rival.units
+		expect(stirred[0] == 0 and same.size() == bodies.size() and range(same.size()).all(func(i: int) -> bool: return is_same(same[i], bodies[i])), "no zombie stirs when one %s (%d frames)" % [what, stirred[0]])
+		stirred[0] = 0
+	var drag := func(from: Vector2, to: Vector2) -> void:
+		move_to(from)
+		await watch.call(1)
+		press(from, true)
+		for i in 6:
+			move_to(from.lerp(to, (i + 1) / 6.0))
+			await watch.call(2)
+		press(to, false)
+		await watch.call(12)
+	var plot := func(i: int) -> Vector2: return v.plot_rect(i).get_center()
+	# A house with a level and one of another kind change places, and two alike merge.
+	await drag.call(plot.call(0), plot.call(4))
+	expect(v.run.houses[0].kind == "medic" and v.run.houses[4].kind == "guard", "two houses changed places")
+	still.call("swaps two houses")
+	await drag.call(plot.call(5), plot.call(10))
+	expect(v.run.houses.has(10) and not v.run.houses.has(5), "one was moved")
+	still.call("moves a house")
+	var many: int = v.run.houses.size()
+	await drag.call(plot.call(1), plot.call(2))
+	expect(v.run.houses.size() == many - 1, "two merged")
+	still.call("merges")
+	v.run.copper = 30
+	var slot: int = range(v.run.shop.size()).filter(func(i: int) -> bool: return not v.run.shop[i].is_empty())[0]
+	many = v.run.houses.size()
+	v._put_down({"slot": slot}, 1)
+	await watch.call(12)
+	expect(v.run.houses.has(1) and v.run.houses.size() == many + 1, "one was bought")
+	still.call("buys")
+	await drag.call(plot.call(8), v.hud.pad_rect().get_center())
+	expect(v.run.houses.size() == many, "one was sold")
+	still.call("sells")
+	await tap_action(v, "r_reroll")
+	await watch.call(8)
+	still.call("rerolls")
+	v.hud.scroll(1.0)
+	await watch.call(8)
+	still.call("scrolls the shop")
+	await click_at(plot.call(3))
+	await watch.call(6)
+	v._take([])
+	await click_at(v.hud_at_tile(bodies[-1].pos))
+	await watch.call(6)
+	still.call("selects a house or a zombie")
+	expect(ours.call().size() > 0, "with ours there")
+	before = stand_of(v)
+	await tap_action(v, "r_ready")
+	expect(v.phase == "fight" and v.duel.tick == 0 and stand_of(v) == before, "and so they stand when the fight begins, under the same ids")
+	v.queue_free()
+	await frames(2)
 
 
 func check_view() -> void:
