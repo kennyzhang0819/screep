@@ -111,6 +111,14 @@ func event(e: Dictionary) -> bool:
 			if Rich.has(e.kind) and Rich.count(e.kind, "fall") > 0:
 				_wrecks.append({"kind": e.kind, "p": v.px(e.pos), "face": _faces.get(e.id, 0.0), "t": 0.0, "clip": "fall"})
 				return true
+		"join":
+			return Rich.has(e.kind) and Rich.count(e.kind, "rise") > 0 # no light from above: `relit` comes with it
+		"relit":
+			if Rich.has(e.kind) and Rich.count(e.kind, "rise") > 0: # the embers have told it
+				v.atk.dust(v.px(e.pos) + Vector2(0, 8 * T), "fire", 26, 240.0, {"life": 0.8, "lift": -90.0, "g": 120.0, "wide": 40.0})
+				v.atk.puffs(v.px(e.pos) + Vector2(0, 14 * T), 8, 130.0, {"col": "leather", "wide": 50.0, "life": 0.7})
+				v._shake = maxf(v._shake, 4.0)
+				return true
 		"cast":
 			if e.kind == "dragon_wyvern" and e.ability == "fear":
 				_cry(e)
@@ -178,6 +186,9 @@ func draw_zone(_ci: CanvasItem, _z: Dictionary) -> bool:
 
 ## Tongues at its feet, and on a bigger one at its shoulders too; in a crowd one for each.
 func draw_over(ci: CanvasItem) -> void:
+	for h: Dictionary in v.m.husks if "m" in v and v.m != null and "husks" in v.m else []:
+		if Rich.on and Rich.has(h.kind) and Rich.count(h.kind, "fall") > 0 and v.atk.view.has_point(v.px(h.pos)):
+			draw_husk(v, h)
 	_flames(ci, false)
 
 
