@@ -10,10 +10,9 @@ const T := Pix.T
 const FALL := 0.8 # seconds one of the pair takes to go down
 const RISE := 0.9 # and to get up, the last of those it lies there
 const FLIGHT := 0.22 # seconds a barrier is on its way
-const LEAP := 0.2 # and a flame that goes over to the next
+const LEAP := 0.36 # and a flame that goes over to the next: longer than the blast of who has died
 const STOMP := 1.2 # seconds between two stamps of one Horned Drake
 const CROWD := 14 # how many may burn before each has fewer flames
-const EMBER := [Color("8c1e10"), Color("dd4a10"), Color("ffd65c")]
 const HORN := [Color("6d5852"), Color("dac8a5"), Color("fffdf4")]
 
 var v: Node2D
@@ -43,7 +42,7 @@ func tick(dt: float) -> void:
 	for x: Dictionary in _gifts + _leaps + _wrecks:
 		x.t += dt
 	_gifts = _gifts.filter(func(x: Dictionary) -> bool: return x.t < FLIGHT or not _given(x))
-	_leaps = _leaps.filter(func(x: Dictionary) -> bool: return x.t < LEAP)
+	_leaps = _leaps.filter(func(x: Dictionary) -> bool: return x.t < LEAP or not _caught(x))
 	if not Rich.on:
 		return
 	for u: Dictionary in v.sim.units:
@@ -70,6 +69,13 @@ func _call_back(h: Dictionary, dt: float) -> void:
 			break
 	if randf() < (4.0 + 22.0 * k) * dt:
 		v.atk.dust(v.px(h.pos) + Vector2(randf_range(-1.2, 1.2) * TILE, randf_range(-6, 10) * T), "fire", 1, 24.0, {"life": 0.7, "lift": -80.0 * (0.4 + k), "s": 1})
+
+
+## The next one flares up. Always true: it is done.
+func _caught(x: Dictionary) -> bool:
+	if Rich.on:
+		v.atk.dust(x.b, "fire", 7, 110.0, {"life": 0.45, "lift": -70.0, "s": 1})
+	return true
 
 
 ## Where the shield of a barrier shuts round him. Always true: it is done.
@@ -230,13 +236,12 @@ func draw_air(ci: CanvasItem) -> void:
 			var at := (x.a as Vector2).lerp(v.middle(u), maxf(0.0, k - i * 0.08)) - Vector2(0, sin(k * PI) * TILE * 0.6)
 			Pix.dot(ci, at, 5 - i, HORN[0])
 			Pix.dot(ci, at, 3 - i / 2, HORN[2] if i == 0 else HORN[1])
-	for x: Dictionary in _leaps:
-		var k: float = x.t / LEAP
-		for i in 5:
-			var at := (x.a as Vector2).lerp(x.b, maxf(0.0, k - i * 0.07)) - Vector2(0, sin(maxf(0.0, k - i * 0.07) * PI) * TILE * 0.45)
-			Pix.dot(ci, at, 5 - i, EMBER[0] if i > 2 else EMBER[1])
-			if i < 3:
-				Pix.dot(ci, at, 3 - i, EMBER[2])
+	for x: Dictionary in _leaps if Rich.has_fx("ablaze") else []:
+		for i in [2, 1, 0]:
+			var k: float = x.t / LEAP - i * 0.12
+			if k >= 0.0:
+				var at := (x.a as Vector2).lerp(x.b, k) - Vector2(0, sin(k * PI) * TILE * 0.7)
+				Rich.fx(ci, "ablaze", Rich.fx_row("ablaze", "big" if i == 0 else "small"), posmod(int(_time * 16.0) + i * 3, 8), at - Vector2(0, 5 * T), v.fx.base, x.b.x < x.a.x)
 
 
 func on_card(_u: Dictionary) -> Array:
