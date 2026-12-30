@@ -1025,7 +1025,7 @@ func check_gifts() -> void:
 	expect(r.gifts.is_empty() and r.houses[1].parts == 2, "nor do two of three")
 	get_one(r, "conscript", 1)
 	expect(r.houses[1].level == 2 and r.gifts.size() == 1 and r.gifts[0].price == R.PRICE and tier.call(0) == 2, "a new level 2 brings one at the full price, of the next tier")
-	expect(R.COMMANDERS.values().all(func(c: Dictionary) -> bool: return not c.has("level_price")), "at that price for every hero")
+	expect(R.commanders("res://data/rounds/commanders.json").values().all(func(c: Dictionary) -> bool: return not c.has("level_price")), "at that price for every hero in the game")
 	expect(r.events[-1].type == "merge" and r.events[-1].gifts.size() == 1 and is_same(r.events[-1].gifts[0], r.gifts[0]), "and says which")
 	for i in 2:
 		get_one(r, "conscript", 1)
