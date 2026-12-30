@@ -387,7 +387,10 @@ impl Side {
             if u.expires.is_none() {
                 self.whole += y.max_hp;
             }
-            (y.plot, y.behind, y.expires, y.more, y.quick, y.tough, y.sown) = (u.plot, u.behind, u.expires, u.more, u.quick, u.tough, u.sown);
+            (y.plot, y.behind, y.expires, y.sown) = (u.plot, u.behind, u.expires, u.sown);
+            if u.more.is_some() || u.quick.is_some() || u.tough != 0.0 {
+                (y.more, y.quick, y.tough) = (u.more, u.quick, u.tough);
+            }
         }
         if u.expires.is_none() {
             self.began += n - 1;
