@@ -10,7 +10,7 @@ Start on the title page: a run against fifteen armies of zombies in three acts, 
 - **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. Whatever one does in the shop, nobody over there stirs: his plots have the same numbers as ours, so what moves a house (`_moved_with` in `view/rounds_view.gd`) asks whose a body is. A press on somebody over there opens the box with his numbers and a plain line on what he does.
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round (as are the lands), apart from the luck of the shop. The same seed is the same run.
-- **At the top** are the act and its name, five pips for its rounds with a skull on the boss, and the lives of the whole run beside them.
+- **At the top** are the name of the land and five pips for its rounds with a skull on the boss; the word act is never on screen, nor how many rounds there are in all. The lives of the whole run are hearts at the top right. Versus shows its wins five at a time and its lives as hearts too.
 - **Every hero has his rule here too,** and none of them asks who the enemy was: Night Agent steals from other heroes, never from the zombies.
 - **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
 

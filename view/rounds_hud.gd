@@ -137,10 +137,12 @@ func mid_block() -> Rect2:
 	return Rect2(roundf(maxf(least, room.get_center().x - wide / 2.0)), room.end.y - FOOT_H, wide, MID_H)
 
 
+func menu_rect() -> Rect2:
+	return Rect2(v.screen.end.x - 62, v.screen.position.y + 6, 54, 48) if Ui.low else Rect2(v.screen.end.x - 50, v.screen.position.y + 12, 38, 32)
+
+
 func _menu_button() -> void:
-	var r := Rect2(v.screen.end.x - 50, v.screen.position.y + 12, 38, 32)
-	if Ui.low:
-		r = Rect2(v.screen.end.x - 62, v.screen.position.y + 6, 54, 48)
+	var r := menu_rect()
 	var felt := Ui.press(v.ui, r, Ui.PLATE, v._hot(r) and not v.menu)
 	for i in 3:
 		var wide := 16.0 + 4.0 * felt.x * (1 - i) * Motion.amount() # the lines fan out
@@ -568,18 +570,21 @@ func _sink() -> void:
 		Ui.pop(v.ui)
 
 
-## The round, the wins there are to get and the lives left.
+## The round or the land, the five fights it is among, and at the top right the lives left.
 func _draw_score(x: float, off := 0.0) -> void:
 	var run = v.run
 	Ui.shift(v.ui, Vector2(0, -80.0 * off * Motion.amount()))
 	var y: float = v.screen.position.y + (14.0 if Ui.low else 22.0)
-	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage() if run.ahead().is_empty() else "Act %d: %s" % [_act_no(), run.act().name], Ui.HEAD, Ui.TEXT)
-	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d wins, %d lives" % [run.wins, run.lives() - run.losses], "%d losses: defeat." % run.lives() if run.endless else "%d wins: victory. %d losses: defeat." % [run.goal(), run.lives()])
+	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage() if run.ahead().is_empty() else run.act().name, Ui.HEAD, Ui.TEXT)
+	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], "" if run.endless else "%d wins: victory." % run.goal())
+	var menu := menu_rect()
+	var wide: float = run.lives() * HEART_W
+	var at := Ui.snap(Vector2(menu.position.x - 12.0 - wide, menu.get_center().y - HEART.size() * HEART_P / 2.0))
+	for i in run.lives():
+		_heart(at + Vector2(i * HEART_W, 0), i < run.lives() - run.losses)
+	var left: int = run.lives() - run.losses
+	_note(Rect2(at, Vector2(wide, HEART.size() * HEART_P)).grow(4), "%d %s left" % [left, "life" if left == 1 else "lives"], "A lost fight costs one.")
 	Ui.pop(v.ui)
-
-
-func _act_no() -> int:
-	return (v.run.stage() - 1) / v.run.LONG + 1
 
 
 const ACT_LONG := 2.3 # seconds the name of an act stands over the land
@@ -604,8 +609,7 @@ func _draw_act() -> void:
 	for band: Array in [[-60.0, 120.0, Color(Ui.INK, 0.82)], [-64.0, 4.0, Ui.ACCENT], [60.0, 4.0, Ui.ACCENT]]:
 		ui.draw_rect(Ui.snapped_rect(Rect2(left, y + band[0], all.end.x - left + 260.0, band[1])), Color(band[2], band[2].a * Ui.veil))
 	var x: float = (left + v.screen.end.x) / 2.0
-	Ui.text(ui, Vector2(x, y - 26.0), "Act %d" % _act_no(), Ui.HEAD, Ui.MUTED)
-	Ui.text(ui, Vector2(x, y + 16.0), v.run.act().name, 4.0, Ui.TEXT)
+	Ui.text(ui, Vector2(x, y), v.run.act().name, 4.0, Ui.TEXT)
 	Ui.pop(ui)
 	Ui.veil = was
 
@@ -619,6 +623,23 @@ func _skull(at: Vector2, col: Color) -> void:
 		for x in SKULL[y].length():
 			if SKULL[y][x] == "#":
 				v.ui.draw_rect(Ui.snapped_rect(Rect2(at + Vector2(x - 2.5, y - 2.0) * Ui.P, Vector2(Ui.P, Ui.P))), col)
+
+
+const HEART := [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."]
+const HEART_P := 3.0 # a square of it
+const HEART_W := 26.0 # from one to the next
+
+
+## A life, or the place of a lost one, swollen by `more`.
+func _heart(at: Vector2, full: bool, more := 0.0) -> void:
+	var p := HEART_P * (1.0 + more / 18.0)
+	at -= Vector2(3.5, 3.0) * (p - HEART_P)
+	for layer in 3: # the ink round it, the fill, its light
+		for y in HEART.size():
+			for x in HEART[y].length():
+				if HEART[y][x] == "#" and (layer < 2 or full and [x, y] in [[1, 1], [2, 1], [1, 2]]):
+					var r := Rect2(at + Vector2(x, y) * p, Vector2(p, p))
+					v.ui.draw_rect(Ui.snapped_rect(r.grow(2.0) if layer == 0 else r), Color([Ui.INK, LIFE if full else Ui.LINE, LIFE.lightened(0.45)][layer], Ui.veil))
 
 
 func _pip(at: Vector2, col: Color, more := 0.0) -> void:
@@ -929,23 +950,27 @@ func _result_card(t: float) -> void:
 	Ui.text(ui, c - Vector2(0, 84), said[0], 3.0, Color(Color(said[1]), clampf(t * 12.0, 0.0, 1.0)))
 	Ui.pop(ui)
 	Ui.text(ui, c - Vector2(0, 42), "against %s" % v.m.rival.who.name if v.run.ahead().is_empty() else "%s, round %d" % [v.Zombies.act_at(v.foe.round, v.run.acts).name, (int(v.foe.round) - 1) % v.run.LONG + 1], Ui.BODY, Ui.MUTED)
-	_pips_row(c + Vector2(0, -6), v.outcome, t - 0.38)
+	_pips_row(c + Vector2(0, -6), v.outcome, t - 0.38, true)
 	var next := Rect2(c + Vector2(-110, 46), Vector2(220, Ui.thick() if Ui.low else 58.0))
 	Ui.button(ui, next, "Next", true, v._hot(next), true, Ui.HEAD)
 	v._hits.append([next, "r_next"])
 
 
-## The wins and the lives left, their middle at the top at `c`; past the victory the wins are a number. The one that came or went last,
-## by `outcome`, does so at `t` 0. Returns where they are.
-func _pips_row(c: Vector2, outcome := 0, t := INF) -> Rect2:
+const FIGHTS := 5 # shown at a time
+
+
+## The wins of the five fights one is among, and the lives left if `lives`, their middle at the top at `c`; past the victory the wins
+## are a number. The one that came or went last, by `outcome`, does so at `t` 0. Returns where they are.
+func _pips_row(c: Vector2, outcome := 0, t := INF, lives := false) -> Rect2:
 	var run = v.run
 	var count := "%d wins" % run.wins
-	# Of a run in acts only the act is shown, and that of the fight just won until one goes on.
+	# Those of the fight just won stay until one goes on.
 	var acts: bool = not run.ahead().is_empty()
-	var many: int = run.LONG if acts else R.WINS
-	var from_at: int = (run.stage() - 1 if outcome != 1 else run.wins - 1) / many * many if acts else 0
-	var wide: float = Ui.text_w(count) + 14.0 if run.endless else many * 16.0 + 14.0
-	var from := Ui.snap(Vector2(c.x - (wide + run.lives() * 16.0) / 2.0, c.y))
+	var many := FIGHTS
+	var from_at: int = mini((run.stage() - 1 if acts else run.wins) if outcome != 1 else run.wins - 1, run.goal() - 1) / many * many
+	var wide: float = Ui.text_w(count) if run.endless else many * 16.0 - 2.0
+	var hearts: float = 18.0 + run.lives() * HEART_W if lives else 0.0
+	var from := Ui.snap(Vector2(c.x - (wide + hearts) / 2.0, c.y))
 	var strong := many - 1 if acts else -1
 	var more := 6.0 * (1.0 - Motion.pop(t, 0.4)) * Motion.amount() if t > 0.0 else 0.0
 	var done: bool = t > 0.0
@@ -958,10 +983,10 @@ func _pips_row(c: Vector2, outcome := 0, t := INF) -> Rect2:
 			_pip(from + Vector2(i * 16, 0), DAY if i < won and (done or not last) else Ui.LINE, (more if last else 0.0) + (2.0 if i == strong else 0.0))
 			if i == strong:
 				_skull(from + Vector2(i * 16 + 7, 7), Ui.INK if i < won else LIFE)
-	for i in run.lives():
+	for i in run.lives() if lives else 0:
 		var last: bool = outcome == -1 and i == run.lives() - run.losses
-		_pip(from + Vector2(wide + i * 16, 0), LIFE if i < run.lives() - run.losses or last and not done else Ui.LINE, more if last else 0.0)
-	return Rect2(from + Vector2(0, -34), Vector2(wide + run.lives() * 16, 52))
+		_heart(from + Vector2(wide + 18.0 + i * HEART_W, -2), i < run.lives() - run.losses or last and not done, more if last else 0.0)
+	return Rect2(from + Vector2(0, -34), Vector2(wide + hearts, 52))
 
 
 ## The run is over: how far it came, and the town it ended with.
