@@ -76,21 +76,31 @@ func a_run(who := "marshal", game_seed := 5) -> Zombies:
 
 func check_armies() -> void:
 	var ids: Array = R.ZOMBIES.acts.map(func(a: Dictionary) -> String: return a.id)
-	expect(ids.size() >= 3 and ids.all(func(id: String) -> bool: return ids.count(id) == 1) and range(1, 4).all(func(p: int) -> bool: return R.ZOMBIES.acts.any(func(a: Dictionary) -> bool: return int(a.place) == p)), "there is an act for each of three places, and each has a name of its own")
+	expect(ids.all(func(id: String) -> bool: return ids.count(id) == 1), "every act has an id of its own")
+	var all: Array = [] # [its number, those it is among, armies, name]
 	for a: Dictionary in R.ZOMBIES.acts:
-		expect(a.rounds.size() == Zombies.LONG and a.arena in Arena.ALL and a.name != "", "%s has five rounds and a land" % a.id)
-	expect(R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return int(a.place) == 1).all(func(a: Dictionary) -> bool: return a.arena == "grove"), "a run begins in the forest")
-	var all: Array = R.ZOMBIES.acts.reduce(func(out: Array, a: Dictionary) -> Array: return out + a.rounds, [])
+		expect(a.rounds.size() == Zombies.LONG and (a.place == 0 or a.arena in Arena.ALL and a.name != ""), "%s has five rounds and a land" % a.id)
+		for i in Zombies.LONG:
+			expect(a.rounds[i] is Array or a.rounds[i] in ids and a.rounds[i] != a.id and R.ZOMBIES.acts[ids.find(a.rounds[i])].rounds[i] is Array, "%s has armies of its own or those of another" % a.id)
+			var of := [a.id, a.id, a.id]
+			var n := maxi(int(a.place) - 1, 0) * Zombies.LONG + i + 1
+			if a.rounds[i] is Array:
+				all.append([n, of, Zombies.armies(n, of), "%s, round %d" % [a.id, i + 1]])
+			else:
+				expect(is_same(Zombies.armies(n, of), R.ZOMBIES.acts[ids.find(a.rounds[i])].rounds[i]), "%s shares round %d" % [a.id, i + 1])
+	var lands := func(place: int) -> Array: return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return int(a.place) == place).map(func(a: Dictionary) -> String: return a.id)
+	expect(lands.call(1) == ["forest", "desert"] and lands.call(2) == ["ocean", "autumn"] and lands.call(3)[0] == "snow", "the lands of the three acts")
 	expect(Zombies.how_many() == 3 and a_run().goal() == 15, "three acts of five")
 	var used := {}
-	for stage in range(1, all.size() + 1):
-		expect(all[stage - 1].size() >= 2, "round %d has several armies" % stage)
+	for r: Array in all:
+		var stage: int = r[0]
+		expect(r[2].size() >= 2, "%s has several armies" % r[3])
 		var seen := {}
-		for i: int in all[stage - 1].size():
-			var its: Dictionary = all[stage - 1][i]
-			var name := "round %d, %s" % [stage, its.get("name", "?")]
+		for i: int in r[2].size():
+			var its: Dictionary = r[2][i]
+			var name := "%s, %s" % [r[3], its.get("name", "?")]
 			expect(its.keys().all(func(k: String) -> bool: return k in ["name"] + Zombies.PLACES) and Zombies.PLACES.all(func(c: String) -> bool: return its.get(c, []).size() <= R.ROWS), "%s says who stands where and nothing else" % name)
-			var town := Zombies.army(stage, i)
+			var town := Zombies.army(stage, i, r[1])
 			var many := 0
 			for h: Dictionary in town.houses:
 				used[h.kind] = true
@@ -104,16 +114,16 @@ func check_armies() -> void:
 			expect(side.units.filter(func(u: Dictionary) -> bool: return not u.has("limb")).size() == many and town.houses.all(func(h: Dictionary) -> bool: return side.units.filter(func(u: Dictionary) -> bool: return u.plot == h.plot and u.kind == h.kind).size() == h.n), "%s: as many come as are told" % name)
 			expect(side.units.all(func(u: Dictionary) -> bool: return is_equal_approx(side.rank_power(u), R.level_mult(u.rank))), "%s: they are as strong as their level" % name)
 			expect(side.units.all(func(u: Dictionary) -> bool: return u.pos.x > side.size.x / 2.0), "%s stands on its side" % name)
-		expect(seen.size() == all[stage - 1].size(), "the armies of round %d are not the same" % stage)
+		expect(seen.size() == r[2].size(), "the armies of %s are not the same" % r[3])
 	# Others may stand among them, as strong as those one buys.
 	var c := Clash.new()
 	c.open({"who": "marshal", "houses": [], "hero": false}, Zombies.army(1, 0).merged({"houses": [{"plot": 8, "kind": "rhino", "makes": "rhino", "level": 1, "n": 3}]}, true), 1)
 	expect(c.sides[1].units.size() == 3 and is_equal_approx(c.sides[1].rank_power(c.sides[1].units[0]), R.HOUSES.rhino.might), "a unit of the shop may stand among them")
 	expect(R.ZOMBIES.houses.keys().all(func(k: String) -> bool: return used.has(k) or R.ZOMBIES.houses[k].get("later", false)), "every zombie comes at some time (%s)" % [R.ZOMBIES.houses.keys().filter(func(k: String) -> bool: return not used.has(k))])
 	var boss := func(town: Dictionary) -> bool: return town.houses.any(func(h: Dictionary) -> bool: return R.HOUSES[h.kind].get("boss", false))
-	for stage in range(1, all.size() + 1):
-		for i: int in all[stage - 1].size():
-			expect(boss.call(Zombies.army(stage, i)) == (stage % Zombies.LONG == 0), "a boss comes at the end of every act, and only there (%d)" % stage)
+	for r: Array in all:
+		for i: int in r[2].size():
+			expect(boss.call(Zombies.army(r[0], i, r[1])) == (r[0] % Zombies.LONG == 0), "a boss comes at the end of every act, and only there (%s)" % r[3])
 
 
 func check_units() -> void:
@@ -132,11 +142,17 @@ func check_units() -> void:
 func check_run() -> void:
 	var a := a_run("stoker", 77)
 	var b := a_run("stoker", 77)
-	expect(a.picks == b.picks and a.shop == b.shop, "the same seed brings the same armies and the same shop")
+	expect(a.picks == b.picks and a.acts == b.acts and a.shop == b.shop, "the same seed brings the same lands, the same armies and the same shop")
 	var plain := Rounds.new()
 	plain.start("stoker", 77)
 	expect(plain.shop == a.shop, "the armies are drawn apart from the shop")
 	expect(range(40).map(func(i: int) -> Array: return a_run("stoker", i).picks).any(func(p: Array) -> bool: return p != a.picks), "another seed brings others")
+	var ways := {}
+	for i in 200:
+		ways["-".join(a_run("stoker", i).acts)] = true
+	var some := func(place: int) -> Array: return R.ZOMBIES.acts.filter(func(x: Dictionary) -> bool: return int(x.place) == place)
+	expect(ways.size() == some.call(1).size() * some.call(2).size() * some.call(3).size(), "every way through the lands comes to somebody (%s)" % [ways.keys()])
+	expect(a_run("stoker", 77).acts.size() == 3 and range(3).all(func(i: int) -> bool: return int(Zombies.act_at(i * 5 + 1, a.acts).place) == i + 1), "one land for each act")
 	for stage in range(1, 16):
 		var came := {}
 		for i in 60:
@@ -663,15 +679,18 @@ func check_view() -> void:
 	await tap_action(v, "r_next")
 	await frames(3)
 	expect(v.run.stage() == 2 and v.m.rival.town.id == v.run.ahead().id and v.m.rival.town.round == 2, "brings the next one")
-	v.run.wins = 4
-	v.restart()
-	await frames(2)
-	expect(v.arena == "grove" and v.run.act().id == "forest", "the first act ends where it began")
+	expect(v.arena == v.run.act().arena, "on the land it began on")
+	v.run.acts = ["desert", "autumn", "snow"]
+	for won: int in [1, 4]:
+		v.run.wins = won
+		v.restart()
+		await frames(2)
+		expect(v.arena == "desert" and v.run.act().id == "desert", "the first act ends where it began")
 	await tap_action(v, "r_ready")
 	await finish(v, true)
 	await tap_action(v, "r_next")
 	await frames(3)
-	expect(v.arena == "strand" and v.run.act().id == "ocean" and Motion.now - v.act_since < 2.0, "and with its boss gone one is in the next")
+	expect(v.arena == "autumn" and v.run.act().id == "autumn" and Motion.now - v.act_since < 2.0, "and with its boss gone one is in the next")
 	v.run.wins = 14
 	v.restart()
 	await frames(2)

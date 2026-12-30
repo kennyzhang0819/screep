@@ -109,7 +109,7 @@ def main():
     homes = {w: e.get("pack") for w, e in json.load(open(os.path.join(r.dir, rules.FILES["commanders"]), encoding="utf-8")).items()}
     os.makedirs(HOME, exist_ok=True)
     b = balance.Bench(balance.mixed(r.dir), a.jobs, os.path.join(HOME, "tmp-%d" % os.getpid()))
-    all_ = json.load(open(os.path.join(r.dir, ZOMBIES), encoding="utf-8"))["acts"]
+    all_ = json.load(open(os.path.join(r.dir, ZOMBIES), encoding="utf-8"))["acts"]  # lands that share their armies differ only in looks
     all_ = [r for place in range(1, 4) for r in next(x for x in all_ if x["place"] == place)["rounds"]]
     say = lambda t: print(time.strftime("%H:%M:%S"), t, flush=True)
     pl = balance.Players(b, a.seed, say, json.load(open(a.ideas, encoding="utf-8")) if a.ideas else None)
