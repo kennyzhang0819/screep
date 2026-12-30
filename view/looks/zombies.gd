@@ -12,5 +12,5 @@ const LOOK := {
 	"zombie_caller": {"sheet": "shot_beasts_heroes", "shot": "toll", "dust": "purple", "star": "purple", "pop": "purple"},
 	"zombie_brute": {"stomp": 0.8, "fists": true, "big": true, "star": "white", "dust": "rot"},
 	"zombie_hulk": {"stomp": 1.8, "fists": true, "big": true, "star": "gold", "dust": "rot"},
-	"zombie_gravemaw": {"stomp": 2.0, "cut": [C, "gore_red"], "big": true, "star": "red", "dust": "rot"},
+	"zombie_gravemaw": {"stomp": 2.0, "cut": [C, "gore_red"], "big": true, "fists": true, "star": "red", "dust": "rot"},
 }

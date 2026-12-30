@@ -75,11 +75,11 @@ def face(c, tilt, eye):
 
 @part
 def jaw(c, tilt):
+    """Shut, with one tusk out over the lip."""
     x = Place((0, 0), tilt)
-    c.flesh(x, [([(-3, -2), (3, 0), (11, -1), (12, 3), (8, 6), (1, 5)], FRESH, 3.4, 0)], seed=5, size=2, base=2.6)
-    c.slab(x, [(2, -2), (10, -2.4), (11, 0), (3, 1)], HOLE, 1)
-    c.slab(x, [(3, -1.6), (4.6, -1.8), (4.8, 1), (3, 1)], BONE, 3); c.slab(x, [(6.4, -1.6), (7.6, -1.6), (7.8, 1), (6.2, 1)], BONE, 4)
-    c.spine(x, [(10, 1), (11, -2), (10.4, -6)], 2.4, 1, BONE, 4, 5)
+    c.flesh(x, [([(-3, -3), (3, -2), (11, -3), (13, 1), (9, 5), (1, 5)], FRESH, 3.6, 0)], seed=5, size=2, base=2.4)
+    c.stroke(x, [(3, -2), (11, -3)], FRESH, 0)
+    c.spine(x, [(10, -1), (11, -4), (10.4, -7)], 2.6, 1, BONE, 4, 5)
 
 
 @part
@@ -151,7 +151,7 @@ def leg(c, deg, i):
         c.slab(x, [(a, 12.6), (a + 2, 12.4), (a + 3.2, 15.3), (a, 15.3)], BONE, 3 + (a > 2))
 
 
-STAND = dict(by=(0, 0), tilt=0, near=(31, 29, -48), far=(43, 32, -40), feet=((14, 0, 0), (28, 0, 0)), head=(0, 0, 0), gape=6, club=138, bend=(-1, 1), sway=0.0, t=0.0, front=True)
+STAND = dict(by=(0, 0), tilt=0, near=(31, 29, -48), far=(43, 32, -40), feet=((14, 0, 0), (28, 0, 0)), head=(0, 0, 0), gape=0, club=138, bend=(-1, 1), sway=0.0, t=0.0, front=True)
 
 
 def angle(a, b):
@@ -184,10 +184,10 @@ def draw(eye="zombie", **pose):
     c.stamp(belt(tilt), hip)
     nk = (round(at(NECK)[0]) + p["head"][0], round(at(NECK)[1]) + p["head"][1])
     ht = turned(p["head"][2])
-    c.stamp(jaw(turned(ht + p["gape"])), Place(nk, ht)((2, 2)))
     top = face(ht, eye)
     c.px.update({q: (HIDE, 0) for x, y in top.px for a in (-2, -1, 0, 1) for b in (-1, 0) for q in ((x + nk[0] + a, y + nk[1] + b),) if y < -3})
     c.stamp(top, nk)
+    c.stamp(jaw(turned(ht + p["gape"])), Place(nk, ht)((1, 2)))
     if p["front"]:
         c.stamp(club(turned(p["club"])), hand)
     near = at(NEAR)
@@ -231,11 +231,11 @@ def frames(eye):
         "idle": [rest(i) for i in range(6)],
         "walk": [step(i) for i in range(8)],
         "wind": [D(by=(-1, 1), tilt=-6, near=(16, 30, 20), far=(43, 24, -90), club=-110, front=False, bend=(1, 1), t=.2, sway=-1, **F),
-                 D(by=(-2, 0), tilt=-12, near=(18, 7, -120), far=(42, 21, -110), club=-84, front=False, bend=(1, 1), head=(0, 0, -12), gape=24, t=.3, sway=-2, **F),
-                 D(by=(-2, -1), tilt=-12, near=(20, 3, -132), far=(42, 20, -110), club=-40, front=False, bend=(1, 1), head=(0, 0, -12), gape=24, t=.4, sway=-1, **F)],
-        "hit": [D(by=(2, -1), near=(38, 10, -120), far=(38, 32, -10), club=36, front=True, bend=(1, 1), gape=24, t=.5, sway=-2, **F),
-                D(by=(4, 2), tilt=12, near=(43, 28, -60), far=(35, 34, 10), club=126, front=True, bend=(1, 1), head=(0, 1, 6), gape=18, t=.6, sway=2, **F),
-                D(by=(4, 2), tilt=12, near=(43, 27, -60), far=(35, 34, 10), club=120, front=True, bend=(1, 1), head=(0, 1, 6), gape=12, t=.7, sway=-1, **F)],
+                 D(by=(-2, 0), tilt=-12, near=(18, 7, -120), far=(42, 21, -110), club=-84, front=False, bend=(1, 1), head=(0, 0, -12), gape=6, t=.3, sway=-2, **F),
+                 D(by=(-2, -1), tilt=-12, near=(20, 3, -132), far=(42, 20, -110), club=-40, front=False, bend=(1, 1), head=(0, 0, -12), gape=6, t=.4, sway=-1, **F)],
+        "hit": [D(by=(2, -1), near=(38, 10, -120), far=(38, 32, -10), club=36, front=True, bend=(1, 1), gape=6, t=.5, sway=-2, **F),
+                D(by=(4, 2), tilt=12, near=(43, 28, -60), far=(35, 34, 10), club=126, front=True, bend=(1, 1), head=(0, 1, 6), gape=6, t=.6, sway=2, **F),
+                D(by=(4, 2), tilt=12, near=(43, 27, -60), far=(35, 34, 10), club=120, front=True, bend=(1, 1), head=(0, 1, 6), gape=6, t=.7, sway=-1, **F)],
         "rest": [D(by=(3, 1), tilt=6, near=(41, 24, -54), far=(38, 34, -10), club=108, front=True, bend=(1, 1), t=.8, sway=-1, **F),
                  D(by=(1, 1), near=(34, 24, -36), far=(41, 33, -30), club=138, t=.9, sway=1)],
     }

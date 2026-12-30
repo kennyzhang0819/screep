@@ -4,7 +4,7 @@ Start on the title page: a run against ten armies of zombies, each of which one 
 
 ## A run
 
-- **Ten rounds,** one army each, a strong one in round 5 and the boss, the Gravemaw, in round 10. Whoever has beaten all ten has won.
+- **Ten rounds,** one army each, a strong one in round 5 and the boss, the Crawler, in round 10. Whoever has beaten all ten has won.
 - **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. Whatever one does in the shop, nobody over there stirs: his plots have the same numbers as ours, so what moves a house (`_moved_with` in `view/rounds_view.gd`) asks whose a body is. A press on somebody over there opens the box with his numbers and a plain line on what he does.
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round, apart from the luck of the shop. The same seed is the same run.
@@ -28,22 +28,24 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Gravecaller | revives its allies, once each | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave`, 1.9 tiles of reach | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave`, `stride`, 2.5 tiles of reach | bonus vs armored, attackers from afar |
-| Gravemaw | the boss: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, 2.8 tiles of reach | |
+| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, `leads`, 2.8 tiles of reach | |
 
 One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
-**The giants are never held up by their own small fry.** They strike over a row of plain zombies, Hulk and Gravemaw step over everybody (`stride`), and whoever strides goes round another strider who stands and fights (`_veer` in `sim/clash_side.gd`, as walkers do round walkers). Against 8 towns of players who merge, one of each hero, on average for each giant, from its first wound or from 5 tiles off, while there is somebody on the ground to hit:
+**The giants are never held up by their own small fry.** They strike over a row of plain zombies, Hulk and Crawler step over everybody (`stride`), and whoever strides goes round another strider who stands and fights (`_veer` in `sim/clash_side.gd`, as walkers do round walkers). Against 8 towns of players who merge, one of each hero, on average for each giant, from its first wound or from 5 tiles off, while there is somebody on the ground to hit:
 
 | | Seconds without a blow | Share of its fight | Blows | Never struck |
 |---|---|---|---|---|
 | Hulk, round 5 | 3.9 → 2.5 | 22 → 13% | 7.3 → 8.8 | 0 → 0% |
 | Hulk, round 8 | 12.0 → 9.9 | 54 → 45% | 5.4 → 6.9 | 7 → 2% |
 | Brute, round 8 | 8.8 → 8.5 | 77 → 65% | 1.9 → 3.2 | 26 → 13% |
-| Gravemaw, round 10 | 14.5 → 6.7 | 39 → 18% | 10.9 → 15.0 | 0 → 0% |
+| Crawler, round 10 | 14.5 → 5.8 | 39 → 17% | 10.9 → 14.2 | 0 → 0% |
 | Hulk, round 10 | 11.7 → 9.1 | 51 → 37% | 6.6 → 8.4 | 6 → 0% |
 | Brute, round 10 | 7.5 → 5.7 | 82 → 61% | 1.3 → 2.7 | 33 → 15% |
 
 What is left is mostly the walk to the next one. No melee unit can hit a flyer, so an army of flyers alone still shoots them down unharmed. A blow from more than a tile off is drawn as a crack in the ground from the fists to whom it hits (`_rift` in `view/flair.gd`).
+
+**The boss leads** (`leads`): he does not keep in step with his army, presses on while he strikes until he is 2 tiles from whom he hits (`LEADS` in `sim/squad.gd`), and is drawn above everybody on the ground. Without that his long reach had him stop short at the first quick enemy, and his army ran past and hid him. In round 10 he has the front column to himself; the others come behind him and at his sides, without Hulks and with few flyers.
 
 ## The armies
 
