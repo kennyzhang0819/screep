@@ -308,7 +308,6 @@ pub struct Kind {
     pub charge: Option<Charge>,
     pub hidden: bool,
     pub under: bool,
-    pub bared: bool,
     pub spell: bool, // its attack is one
     pub mingle: bool,
     pub stride: bool,
@@ -865,7 +864,6 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         charge: None,
         hidden: false,
         under: false,
-        bared: false,
         spell: d.flag("spell")?,
         mingle: false,
         stride: false,
@@ -994,7 +992,6 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.burst = p.flag("burst")?;
         k.hidden = p.flag("hidden")?;
         k.under = p.flag("under")?;
-        k.bared = p.flag("bared")?;
         k.mingle = p.flag("mingle")?;
         k.stride = p.flag("stride")?;
         k.salvo = p.num("salvo", 0.0)? as usize;

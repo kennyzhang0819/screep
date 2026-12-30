@@ -471,7 +471,10 @@ func check_hiding() -> void:
 	pit.cd = 0.0
 	pit.led = true
 	duel.step()
-	expect(l.hidden(pit) and not l.undetected(pit), "until somebody nearly steps on it")
+	expect(l.undetected(pit), "even who nearly steps on it does not")
+	a_man(r, "watchpod", MID + Vector2(3, 0))
+	duel.step()
+	expect(l.hidden(pit) and not l.undetected(pit), "but a Watchpod does")
 	eye.hp = 1e6
 	eye.max_hp = 1e6
 

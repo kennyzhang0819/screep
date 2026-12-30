@@ -629,8 +629,7 @@
           "spell": true,
           "passive": {
             "hidden": true,
-            "under": true,
-            "bared": true
+            "under": true
           }
         }
       },

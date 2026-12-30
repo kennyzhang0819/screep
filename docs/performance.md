@@ -20,7 +20,7 @@ Measured in the game's own loop on an M3 Pro, everyone fighting on one open fiel
 - **Pushing and solid bodies** (`_collide`, `_solid`) work on flat arrays, not on the bodies' dictionaries, and look only at the cells around.
 - **Walls** are only thought of near walls: `_tight` marks cells beside rock, `_no_rock` says at once whether the ground between two points is open, `_shut_by` remembers the closed cells round each.
 - **Zombies looking for prey** go through `_prey_at`, and only those near enough to see anybody (`_prey_box`).
-- **Whoever has stealth** is looked for only by those near it (`_spots` in `sim/mission.gd`).
+- **Whoever has stealth** is looked for only by scouts, listed once a look (`_spots` in `sim/mission.gd`).
 - **Kits** tick only for the units they are for (docs/units/kits.md). `_born` keeps the traits asked most.
 - **Drawing:** while a frame is drawn nothing moves, so places are worked out once (`_hold_still`). Shapes from `view/pix.gd` drawn often go on one sheet. Dust goes straight to the canvas. A zombie that only walks skips poses. Bodies out of sight are not drawn.
 
@@ -49,7 +49,7 @@ Asked on 2026-12-28, with a full board of round 10 (111 units, a Canopy Ark, man
 
 - **It is the number of units, and drawing them more than the fight.** A frame without its ticks takes 34 ms with 200 alive, 23 with 95, 14 with 60. A frame that is late by a little waits for the next refresh, so on a 60 Hz screen it is 30 fps, and then 60 all at once. By the estimate of 2.2 that is once some 75 units are left as it was, 90 with the scripts, and some 130 with the library.
 - **The five tiers made nothing slower**: the same towns take the same time before and after. Auras `for` some kinds cost 0.2 ms, hiding the neighbours of an Ark 0.1. A shipped town of round 10 has 83 units (median), 82 before; the board above is one third over that.
-- **The Canopy Ark did**, since it came into the pool on 2026-12-27: for each unit it hides, everybody of the other side was asked three times a tick whether he sees it. That was 7 ms of the 26, and more the better the Ark was used. Whom a hidden unit is near is now looked up in a list sorted along the land (`_spots` in `sim/mission.gd`).
+- **The Canopy Ark did**, since it came into the pool on 2026-12-27: for each unit it hides, everybody of the other side was asked three times a tick whether he sees it. That was 7 ms of the 26, and more the better the Ark was used. Now only scouts look (`_spots` in `sim/mission.gd`).
 - **At x2 and more** the sim may take 24 ms of a frame (`SIM_BUDGET`), so frames are late by design there and the game slower than asked.
 - Loading pictures at the start of a fight is no part of it: 45 ms over the first eight seconds.
 

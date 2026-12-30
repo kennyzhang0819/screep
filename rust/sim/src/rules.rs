@@ -92,7 +92,6 @@ numbers! {
     SHOT_SPEED: Num "squad" "SHOT_SPEED",
     OWN_BURN: Num "squad" "OWN_BURN",
     TURRET_SNAP: Num "squad" "TURRET_SNAP",
-    SPOTTED: Num "mission_defs" "SPOTTED",
     BEHIND: Num "mission_auto" "BEHIND",
     PACK_UP: Num "mission_auto" "PACK_UP",
     HOP_AT: Num "mission_auto" "HOP_AT",

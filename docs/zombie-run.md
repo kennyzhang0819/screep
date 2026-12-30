@@ -24,7 +24,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Bloater | explodes on contact and on death | `burst`, `death` | reach |
 | Seer | detects your units near it, which take 35% more damage | `sight` | kill it first |
 | Ghoul | fast flyer | `air` | whoever can hit flyers |
-| Lurker | stealth, few heavy hits | `hidden` | units that detect it from afar, melee, spells |
+| Lurker | stealth, few heavy hits | `hidden` | units that detect it, spells |
 | Gravecaller | revives its allies, once each | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave` | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave` | bonus vs armored, attackers from afar |
