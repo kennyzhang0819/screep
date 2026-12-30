@@ -74,28 +74,6 @@
 					{"name": "The Warlord and his Grunts", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_grunt 5", "", "", "orc_grunt 5"], "back": ["orc_spear 3", "orc_shaman 1", "orc_shaman 1", "orc_spear 3"]},
 					{"name": "The Warlord and his Drums", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_boar 1", "orc_drum 1", "orc_drum 1", "orc_boar 1"], "back": ["orc_spear 3", "", "", "orc_spear 3"]}
 				]
-			],
-			"until": [
-				[
-					{"name": "Shamblers", "front": ["", "zombie 3", "zombie 4", ""]},
-					{"name": "Shamblers and a Slinger", "front": ["", "zombie 2", "zombie 2", ""], "middle": ["", "zombie_slinger 2", "", ""]}
-				],
-				[
-					{"name": "Runners", "front": ["zombie_runner 7", "zombie_runner 8", "zombie_runner 8", "zombie_runner 7"]},
-					{"name": "Bloaters", "front": ["", "zombie_bloater 4", "zombie_bloater 4", ""], "middle": ["", "zombie 4", "zombie 4", ""]}
-				],
-				[
-					{"name": "Slingers behind Brutes", "front": ["", "zombie_brute 2", "zombie_brute 2", ""], "middle": ["zombie_slinger 2", "zombie_slinger 6", "zombie_slinger 6", "zombie_slinger 2"]},
-					{"name": "Bloaters before Slingers", "front": ["zombie_bloater 5", "zombie_bloater 5", "zombie_bloater 5", ""], "middle": ["", "zombie_slinger 7", "zombie_slinger 7", ""]}
-				],
-				[
-					{"name": "Ghouls and Zombies", "front": ["zombie_ghoul 6", "zombie 8", "zombie 8", "zombie_ghoul 6"], "middle": ["", "zombie_ghoul 6", "zombie_ghoul 6", ""]},
-					{"name": "Ghouls", "front": ["zombie_ghoul 6", "zombie_ghoul 7", "zombie_ghoul 7", "zombie_ghoul 6"]}
-				],
-				[
-					{"name": "The Alpha Hulk and its dead", "front": ["", "", "zombie_alpha 1", ""], "middle": ["zombie 8", "", "", "zombie 8"], "back": ["zombie_slinger 3", "zombie_slinger 6", "zombie_slinger 6", "zombie_slinger 3"]},
-					{"name": "The Alpha Hulk and its Seers", "front": ["", "", "zombie_alpha 1", ""], "middle": ["zombie_slinger 5", "zombie_seer 3", "zombie_seer 3", "zombie_slinger 5"], "back": ["zombie_runner 5", "", "", "zombie_runner 5"]}
-				]
 			]
 		},
 		{
@@ -123,7 +101,28 @@
 					{"name": "The Scorpion and its young", "front": ["", "tomb_scorpion 1", "", ""], "middle": ["tomb_scarab 15", "", "", "tomb_scarab 15"], "back": ["tomb_cobra 7", "", "", "tomb_cobra 7"]}
 				]
 			],
-			"until": ["forest", "forest", "forest", "forest", "forest"]
+			"until": [
+				[
+					{"name": "Shamblers", "front": ["", "zombie 3", "zombie 4", ""]},
+					{"name": "Shamblers and a Slinger", "front": ["", "zombie 2", "zombie 2", ""], "middle": ["", "zombie_slinger 2", "", ""]}
+				],
+				[
+					{"name": "Runners", "front": ["zombie_runner 7", "zombie_runner 8", "zombie_runner 8", "zombie_runner 7"]},
+					{"name": "Bloaters", "front": ["", "zombie_bloater 4", "zombie_bloater 4", ""], "middle": ["", "zombie 4", "zombie 4", ""]}
+				],
+				[
+					{"name": "Slingers behind Brutes", "front": ["", "zombie_brute 2", "zombie_brute 2", ""], "middle": ["zombie_slinger 2", "zombie_slinger 6", "zombie_slinger 6", "zombie_slinger 2"]},
+					{"name": "Bloaters before Slingers", "front": ["zombie_bloater 5", "zombie_bloater 5", "zombie_bloater 5", ""], "middle": ["", "zombie_slinger 7", "zombie_slinger 7", ""]}
+				],
+				[
+					{"name": "Ghouls and Zombies", "front": ["zombie_ghoul 6", "zombie 8", "zombie 8", "zombie_ghoul 6"], "middle": ["", "zombie_ghoul 6", "zombie_ghoul 6", ""]},
+					{"name": "Ghouls", "front": ["zombie_ghoul 6", "zombie_ghoul 7", "zombie_ghoul 7", "zombie_ghoul 6"]}
+				],
+				[
+					{"name": "The Alpha Hulk and its dead", "front": ["", "", "zombie_alpha 1", ""], "middle": ["zombie 8", "", "", "zombie 8"], "back": ["zombie_slinger 3", "zombie_slinger 6", "zombie_slinger 6", "zombie_slinger 3"]},
+					{"name": "The Alpha Hulk and its Seers", "front": ["", "", "zombie_alpha 1", ""], "middle": ["zombie_slinger 5", "zombie_seer 3", "zombie_seer 3", "zombie_slinger 5"], "back": ["zombie_runner 5", "", "", "zombie_runner 5"]}
+				]
+			]
 		},
 		{
 			"id": "ocean", "name": "Ocean", "place": 2, "arena": "strand",
