@@ -1,79 +1,87 @@
-"""The third act's first small enemy of the snow, a still at its final size: a hunched hunter in pale fur with a blunt dark face and
-two sickles of ice for hands. Every pixel is placed."""
+"""Three tries for the small enemy of the third act's snow, stills at their final size, every pixel placed. They are the boss's kin
+(snow_boss.py): wet blue-black hide, a mask of bone, an ember in it."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from core import Fig
 import snow_boss  # its materials
 
-RAMPS = ("s_hide", "s_fur", "s_ice", "s_lamp", "s_bone")
-BODY = [
-    "    12340012340 0            ",
-    "    12344101233211223344     ",
-    "    012344112223333444433    ",
-    "     01234 0111122233321     ",
-    "      0123  0123  0011       ",
-    "       012   0123            ",
-    "       023   0123            ",
-    "      0123   0123            ",
-    "     02343  0234             ",
-    "    2344542 344542           ",
+RAMPS = ("s_hide", "s_bone", "s_ice", "s_lamp", "s_fur", "s_belly")
+LAMPLING = [
+    "         3444433          ",
+    "        23    2333        ",
+    "       12        23       ",
+    "   d   23         2       ",
+    "   cd bcddd       233     ",
+    "    cbcdeeddc     lmnl    ",
+    "  dcccd0000ddc   lmoom    ",
+    "   bbccd0mocddc  lmoom    ",
+    "   1abccbbbccdd   lmml    ",
+    "  p122abcbbabcc   k l     ",
+    "  qr123322110a      k     ",
+    " qrs0123333344d           ",
+    " prs1011222333            ",
+    "  rq2443100vww0           ",
+    " 32p1234420uvw233         ",
+    "344 01234411233444cd      ",
+    "23   01233012332  c d     ",
+    "2    01222uvw0    d       ",
+    "     124430 2344          ",
+    "     1233 0 1233          ",
+    "    1233   1233           ",
+    "    2344cd 2344cd         ",
 ]
-SICKLE = [
-    "   hiij    ",
-    " hiiihiij  ",
-    "ghhgg ghij ",
-    "gg     ghij",
-    "        hij",
-    "        ghi",
-    "        ghi",
-    "        gh ",
-    "        g  ",
+LANCER = [
+    "                          j",
+    "                        ij ",
+    "          d           hij  ",
+    "           cd bcd   dei    ",
+    "  4        dcbcdeddde      ",
+    " 34   rst  bcd0000dcb      ",
+    " 243 qrstsqccdd0mocddc     ",
+    " 1344qrsstq1bccbbbccddd    ",
+    "  12344qrsp12abbbabbccc    ",
+    "  1234442q0123322110 a     ",
+    "   1223444201233333444d    ",
+    "   01123344301122233334    ",
+    "   12442233440uvwx000      ",
+    "   12331uvww23440          ",
+    "   0123 01  1233 01        ",
+    "   123  12   0123 12       ",
+    "   2344cd23c 12344cd3c     ",
 ]
-PELT = [  # few large locks that fall back and down, the light on their upper side
-    "         e  e      ",
-    "     e  de ded e   ",
-    "    dd ddeeedeee   ",
-    "  e cdddeeeddeeed  ",
-    "  dddcdddeedddeedd ",
-    "   cddbcdddedcdddd ",
-    " dccdddbcddddbcddd ",
-    "  cccddcbcdddcbccd ",
-    " bccbccccbccdccbcc ",
-    "  bbcabcccabcccbcc ",
-    " b abbcabbccabbcbb ",
-    "    bbb abbb abb b ",
-    "    b    bb   b    ",
+PICKER = [
+    "                   ij      ",
+    "                    ij     ",
+    "   d                hij    ",
+    "   cd bcddd         hhij   ",
+    "    cbcdeeddc       ghij   ",
+    "  dcccd0000ddc      ghij   ",
+    "   bbccd0mocddc     ghi    ",
+    "   1abccbbbccdd    fghi    ",
+    "  p122abcbbabcc   2fgi     ",
+    " qrs123322110a   234g      ",
+    " qrst0123333344d3444       ",
+    "pqrs21011222333 1233       ",
+    " pqr344310vw00123442       ",
+    "  p12344420123334421       ",
+    "    01234432112221         ",
+    "    1k1233uvw00            ",
+    "    12k012uvw1             ",
+    "    124430 2344            ",
+    "    1233  01233            ",
+    "   1233    1233            ",
+    "   2344cd  2344cd          ",
 ]
-HEAD = [
-    " 3           ",
-    " 43          ",
-    "  43444      ",
-    "  2344444    ",
-    " 22333444    ",
-    " 23300000    ",
-    " 2330lno43   ",
-    " 2320o33444  ",
-    " 122333333## ",
-    " 1120000001  ",
-    "  011Pt222   ",
-    "    0111     ",
-]
+TRIES = {"lampling": LAMPLING, "lancer": LANCER, "picker": PICKER}
 
 
-def dimmer(rows):
-    return [r.translate(str.maketrans("ghij", "fggh")) for r in rows]
-
-
-def still():
+def still(name):
     f = Fig()
-    f.g(14, 14, dimmer(SICKLE), *RAMPS)
-    f.g(0, 13, BODY, *RAMPS, rim=True)
-    f.g(21, 11, SICKLE, *RAMPS, rim=True)
-    f.g(0, 0, PELT, *RAMPS, rim=True)
-    f.g(15, 2, HEAD, *RAMPS, rim=True)
-    return f
+    f.g(0, 0, TRIES[name], *RAMPS)
+    im = f.render(48, 8)
+    return im.crop(im.getbbox())
 
 
 if __name__ == "__main__":
-    im = still().render(44, 7)
-    im.crop(im.getbbox()).save(sys.argv[1])
+    for k in TRIES:
+        still(k).save(os.path.join(sys.argv[1], k + ".png"))

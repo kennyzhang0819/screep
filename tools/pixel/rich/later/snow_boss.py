@@ -9,7 +9,7 @@ core.RAMPS.update({
     "s_belly": ["#1f1a2a", "#413a4f", "#6a6073", "#978a92", "#c4b6ae", "#eadfce"],
     "s_fur": ["#20222f", "#474c60", "#7a8292", "#afb6b9", "#dcdcd0", "#fbf7e6"],
     "s_bone": ["#2c2430", "#6a5b60", "#a08c82", "#d0bfa4", "#f0e6c8", "#fffdf0"],
-    "s_ice": ["#14223c", "#284766", "#46748f", "#7aaabb", "#b9dcdd", "#f4fdf6"],
+    "s_ice": ["#1a2436", "#3f5266", "#6f8692", "#a5b9bd", "#d6e2de", "#fbfff6"],
     "s_lamp": ["#3a0a2c", "#8a1a50", "#de3f60", "#ff7f56", "#ffc774", "#fff6d2"],
 })
 core.RAMPS.update({
@@ -68,7 +68,7 @@ def fluke(c, far):
     """The end of the tail: a torn skin between rays."""
     d = -1 if far else 0
     root = (4, 88)
-    tips = [(14, 52), (24, 60), (27, 72)] if far else [(10, 50), (-3, 48), (-14, 58), (-18, 74)]
+    tips = [(14, 52), (24, 60), (27, 72)] if far else [(13, 49), (0, 45), (-15, 53), (-22, 71), (-17, 86)]
     rim = []
     for i, (p, q) in enumerate(zip(tips, tips[1:])):
         for k, f in ((.3, .1), (.5, .26), (.7, .14)):
@@ -80,7 +80,8 @@ def fluke(c, far):
         m = rim[i * 3 + 1]
         c.stroke(X, [((root[0] + m[0]) / 2, (root[1] + m[1]) / 2), m], BELLY, 2 + d)
     for t in tips:
-        c.spine(X, [root, ((root[0] + t[0]) / 2 - 1, (root[1] + t[1]) / 2), t], 3.6, 1.2, HIDE, 3 + d, 4 + d)
+        m = ((root[0] + t[0]) / 2, (root[1] + t[1]) / 2)
+        c.spine(X, [root, (m[0] - (t[1] - root[1]) * -.14, m[1] - (t[0] - root[0]) * .14), t], 2.8, 1, HIDE, 3 + d, 4 + d)
         spots(c, ICE, 5 + d, t); spots(c, ICE, 4 + d, (t[0], t[1] + 1.2), (t[0] + 1.2, t[1] + 1.2))
 
 
@@ -166,9 +167,15 @@ def arm(c):
     ], base=2.6, gain=3.2, grain=.2)
     for L in ([(63, 84), (71, 81), (78, 73)], [(78, 58), (75, 66), (77, 73)], [(71, 60), (69, 68), (71, 76)]):
         c.crack(W, *smooth(L, 5, False))
-    # an old wound
-    for a in (0, 4, 8):
-        c.stroke(W, [(79 + a * .5, 58 + a), (84 + a * .3, 55 + a)], BELLY, 3)
+    # torn once and healed pale; under it the light of the gills goes on
+    for a in (0, 5, 10):
+        c.stroke(W, [(73 + a * .4, 61 + a * .9), (82 + a * .3, 57 + a * .9)], HIDE, 0)
+        c.stroke(W, [(73 + a * .4, 62.2 + a * .9), (82 + a * .3, 58.2 + a * .9)], BELLY, 4)
+    c.seam(W, [(63, 58), (60, 64), (62, 70), (59, 77)], LAMP, 4, 1)
+    c.seam(W, [(62, 70), (66, 74), (65, 78)], LAMP, 3, 1)
+    for x, y, l in ((67, 80, 8), (72, 81, 10), (77, 78, 8)):
+        c.tuft(W, (x, y - 6), 100, l, 4.4, FUR, 3, .1)
+    speckle(c, (50, 44, 66, 66), ICE, 14, 21, 4, HIDE)
     # what froze on it, broken where it strikes
     for q, w in (([(60, 86), (50, 84), (43, 77)], 8), ([(62, 92), (54, 94), (46, 90)], 7)):
         c.spine(W, q, w, 1, ICE, 2, 5)
@@ -276,7 +283,12 @@ def still():
     c.stamp(fluke(False))
     c.stamp(haunch())
     c.stamp(mantle())
-    c.stamp(arm())
+    near = arm()
+    ring = {(x + a, y + b) for x, y in near.px for a in (0, 1, 2, 3) for b in (0, 1)} - set(near.px)
+    for q in ring:
+        if q in c.px and q[1] < 92:
+            c.px[q] = (HIDE, 0)
+    c.stamp(near)
     c.stamp(fringe(), dark=2)
     c.stamp(head(), (6, 2 - RISE * K))
     lit(c, X((137, 26 - RISE)), 33)
