@@ -43,6 +43,7 @@ func _initialize() -> void:
 		check_loot()
 		check_apart()
 		check_fight()
+		check_giants()
 	if part in ["", "view"]:
 		await check_view()
 		await check_still()
@@ -190,6 +191,38 @@ func check_fight() -> void:
 	var c := Clash.new()
 	c.open(r.town(), Zombies.army(9, 0), 4)
 	expect(c.finish() == -1, "but not the ninth, with a town of round 1")
+
+
+## Giants reach over plain zombies and step over them, and one goes round another who stands: nobody of his own keeps one from the enemy.
+func check_giants() -> void:
+	for k: String in ["zombie_brute", "zombie_hulk", "zombie_gravemaw"]:
+		expect(D.stats(k).range >= D.stats("zombie").range + 1.5, "%s reaches well over a plain zombie" % k)
+	for k: String in ["zombie_hulk", "zombie_gravemaw"]:
+		for before: String in ["zombie", "zombie_hulk"]:
+			var ours := a_run().town()
+			ours.houses = [{"plot": 5, "kind": "guard", "makes": "guard", "level": 1}, {"plot": 6, "kind": "guard", "makes": "guard", "level": 1}]
+			var theirs := Zombies.army(1, 0)
+			theirs.houses = [{"plot": 9, "kind": before, "makes": before, "level": 1, "n": 20 if before == "zombie" else 1}, {"plot": 5, "kind": k, "makes": k, "level": 1, "n": 1}]
+			var c := Clash.new()
+			c.open(ours, theirs, 3)
+			for s: RefCounted in c.sides:
+				for u: Dictionary in s.units:
+					u.max_hp = 1e7
+					u.hp = 1e7
+			var giant: int = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == k)[-1].id
+			var met := -1
+			var struck := -1
+			while c.tick < 40 * D.TICK_HZ and struck < 0:
+				c.step()
+				for e: Dictionary in c.sides[1].events:
+					if e.type == "strike":
+						if met < 0:
+							met = c.tick
+						if e.id == giant:
+							struck = c.tick
+				for s: RefCounted in c.sides:
+					s.events.clear()
+			expect(struck >= 0 and struck - met < 6 * D.TICK_HZ, "%s strikes soon though %s stands before him (%.1f s after the first blow)" % [k, before, (struck - met) / float(D.TICK_HZ)])
 
 
 # --- through the screens ---

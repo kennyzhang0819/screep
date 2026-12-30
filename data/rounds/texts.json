@@ -929,13 +929,13 @@
 		"zombie_hulk": {
 			"says": "Giant that hits groups of enemies.",
 			"tips": {
-				"Ability": "Armored melee. Splash {cleave} tiles."
+				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles."
 			}
 		},
 		"zombie_gravemaw": {
 			"says": "Giant that hits and stuns groups of enemies. Keeps spawning Zombies.",
 			"tips": {
-				"Ability": "Armored melee. Splash {cleave} tiles. Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
 			}
 		}
 	}

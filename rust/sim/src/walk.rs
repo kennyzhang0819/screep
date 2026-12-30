@@ -735,6 +735,8 @@ impl Side {
         let mut speed = if self.marching { minf(speed, self.pace) } else { speed };
         speed *= self.haste(c, i);
         if self.all[i].air || k.stride {
+            let r = c.d.kinds[self.all[i].kind].r;
+            let to = if k.stride && !self.marching { self.bear_off(c.d, c.land, i, r, to) } else { to };
             let u = &mut self.all[i];
             let dir = to - u.pos;
             u.pos = u.pos + dir.limit_length(speed * DT);
@@ -822,10 +824,11 @@ impl Side {
 
     fn veer(&self, d: &Data, land: &Land, i: usize, r: f64, way: V2, span: f64) -> f64 {
         let u = &self.all[i];
+        let over = self.stats(d, i).stride;
         let mut posts: Vec<(V2, f64)> = vec![];
         for &j in self.units.iter().chain(&self.turrets) {
             let x = &self.all[j];
-            if j == i || x.unit && (x.push > 0.0 || x.air || self.untouched(d, j) || self.stats(d, j).stride) {
+            if j == i || if x.unit { x.push > 0.0 || x.air || self.untouched(d, j) || self.stats(d, j).stride != over } else { over } {
                 continue;
             }
             let keep = r + d.kinds[x.kind].r - self.r.HUG;

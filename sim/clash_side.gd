@@ -571,10 +571,11 @@ func _move_units() -> void:
 
 
 func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
-	super(u, to, minf(speed, pace) if marching else speed, chase)
+	super(u, _bear_off(u, to) if strides(u) and not marching else to, minf(speed, pace) if marching else speed, chase)
 
 
-## Behind allies who stand and fight nobody queues: he bears off until his way is clear, and so comes round the enemy's flank.
+## Behind allies who stand and fight nobody queues: he bears off until his way is clear, and so comes round the enemy's flank. Long legs are
+## only held up by others who have them.
 func _way_round(u: Dictionary, to: Vector2, aim: Vector2, speed: float, plain: bool) -> Vector2:
 	return super(u, to, aim if marching else _bear_off(u, aim), speed, plain)
 
@@ -595,10 +596,11 @@ func _bear_off(u: Dictionary, aim: Vector2) -> Vector2:
 ## the middle of the land. 0 if there is none.
 func _veer(u: Dictionary, way: Vector2, span: float) -> float:
 	var r: float = D.stats(u.kind).r
+	var over := strides(u)
 	var posts: Array = [] # [where from here, distance to keep]
 	for list: Array in [units, turrets]:
 		for x: Dictionary in list:
-			if x.id == u.id or x.has("rank") and (x.push > 0.0 or x.air or untouched(x) or strides(x)):
+			if x.id == u.id or (x.push > 0.0 or x.air or untouched(x) or strides(x) != over if x.has("rank") else over):
 				continue
 			var keep: float = r + _radius(x) - HUG
 			if x.pos.distance_to(u.pos) < span + keep:
