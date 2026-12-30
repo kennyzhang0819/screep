@@ -373,8 +373,6 @@ func _draw_build() -> void:
 	_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_flights()
-	if not v.menu:
-		_draw_ahead(1.0 - came)
 	if came >= 1.0:
 		_draw_pad()
 	_draw_looked() # after the pad, or that would lie over its tooltips
@@ -561,27 +559,6 @@ func _skull(at: Vector2, col: Color) -> void:
 		for x in SKULL[y].length():
 			if SKULL[y][x] == "#":
 				v.ui.draw_rect(Ui.snapped_rect(Rect2(at + Vector2(x - 2.5, y - 2.0) * Ui.P, Vector2(Ui.P, Ui.P))), col)
-
-
-## Whom one meets next, a face and how many for every kind, at the top right. A press tells about it.
-func _draw_ahead(off: float) -> void:
-	var town: Dictionary = v.run.ahead()
-	if town.is_empty():
-		return
-	var side := 44.0 if Ui.low else 46.0
-	var all: Array = v.Zombies.roll_call(town)
-	var end: float = v.screen.end.x - (74.0 if Ui.low else 62.0)
-	Ui.shift(v.ui, Vector2(0, -90.0 * off * Motion.amount()))
-	for i in all.size():
-		var kind: String = all[i][0]
-		var r := Rect2(end - (all.size() - i) * (side + 5.0), v.screen.position.y + (4.0 if Ui.low else 8.0), side, side)
-		var hot: bool = v._hot(r) and not v.dragging()
-		var on: bool = v.body_of(v.watched).get("kind", "") == kind and v._chosen().is_empty()
-		Ui.slot(v.ui, r, Ui.TEXT if on or hot else Ui.INK, v.TIERS[R.tier_of(v.m.rival.who, kind)].darkened(0.6))
-		face(v.ui, kind, r.grow(-Ui.P))
-		Ui.float_text(v.ui, Vector2(r.end.x - 2.0, r.end.y + 1.0), str(all[i][1]), Ui.BODY, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-		v._hits.append([r.grow(2.0), "ahead:" + kind])
-	Ui.pop(v.ui)
 
 
 func _pip(at: Vector2, col: Color, more := 0.0) -> void:

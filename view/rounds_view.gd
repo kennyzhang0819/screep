@@ -579,9 +579,6 @@ func act(action: String) -> bool:
 		"r_next":
 			_next()
 			return true
-		"ahead":
-			_look_ahead(rest)
-			return true
 		"fights":
 			Native.by_scripts = not Native.by_scripts
 			return true
@@ -1411,15 +1408,6 @@ func _fresh() -> Color:
 
 
 # --- what the box is about ---
-
-## The box is about the first of a kind among those who wait.
-func _look_ahead(kind: String) -> void:
-	_take([])
-	for b: Dictionary in foes():
-		if b.kind == kind:
-			watched = b.id
-			return
-
 
 ## The box is about the house at this point of the HUD, in the shop or on a plot, in place of the selection.
 func look_at_house(at: Vector2) -> void:

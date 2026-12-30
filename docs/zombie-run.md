@@ -5,7 +5,7 @@ Start on the title page: a run against ten armies of zombies, each of which one 
 ## A run
 
 - **Ten rounds,** one army each, a strong one in round 5 and the boss, the Gravemaw, in round 10. Whoever has beaten all ten has won.
-- **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. At the top right is a face with a number for every kind of it, the most dangerous first. Whatever one does in the shop, nobody over there stirs: his plots have the same numbers as ours, so what moves a house (`_moved_with` in `view/rounds_view.gd`) asks whose a body is. A press on a face, or on somebody over there, opens the box with his numbers and a plain line on what he does.
+- **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. Whatever one does in the shop, nobody over there stirs: his plots have the same numbers as ours, so what moves a house (`_moved_with` in `view/rounds_view.gd`) asks whose a body is. A press on somebody over there opens the box with his numbers and a plain line on what he does.
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round, apart from the luck of the shop. The same seed is the same run.
 - **At the top** are ten pips for the rounds, with a skull on the fifth and the tenth, and the lives beside them.
@@ -60,7 +60,7 @@ What is left is mostly the walk to the next one. No melee unit can hit a flyer, 
 - **A round** is a list of armies, one of which comes. Ten rounds, in order.
 - **An army** has up to three columns, `front`, `middle` and `back`, each with four places from top to bottom, as the player's grid has. `"zombie 3"` is three Zombies on that place, `"zombie 3 2"` three of level 2 (+10% health and damage; level 3: +20%), `""` nobody. `name` is for us: the game never shows it, `tools/lab/zombies.py` does.
 - **Any unit of the game may stand among them:** `"rhino 2"` is two Rhinos, as strong as in the shop.
-- At most 120 units, or the crowds shrink and get stronger (`LIMIT`), and the number at the top would be wrong. `tests/zombies_check.gd` holds all of this.
+- At most 120 units or the crowds shrink and get stronger (`LIMIT`). `tests/zombies_check.gd` holds all of this.
 - **`houses`** says what a zombie is worth to casters who pick a target: `tier`, how many one house has (`units`), what is left of their strength for a player who had them, which nobody has now (`might`). What a player reads about them is in `data/rounds/texts.json`, with everybody else.
 
 Every round asks another question, not only a bigger one, and its armies ask different ones. A giant on a place of its own can be told at a glance, four of them on one cannot.
@@ -107,7 +107,6 @@ What is meant to come, and what is there for it:
 | `R.ZOMBIES` in `sim/rounds_defs.gd` | the file, read: who leads them, their houses, the armies |
 | `sim/clash_side.gd` | `n` of a house: how many stand there, whatever its level |
 | `view/rounds_view.gd` | `_show_ahead` stands them there while one shops, `_look` has both sides in the picture |
-| `view/rounds_hud.gd` | `_draw_ahead`: the faces at the top right |
 | `tools/rounds_shot.gd` | `build mole 7 mode=zombies army=1`: a picture of round 7 with its second army |
 | `tools/lab/zombies.py` | how hard it is |
 | `tests/zombies_check.gd` | `-- part=data`, `rules`, `view` |
