@@ -7,6 +7,8 @@ const LIVES := 3
 const LONG := 5 # rounds of an act, the last its boss
 const PLACES := ["back", "middle", "front"] # the columns of an army, as plots go
 
+static var early := false # for tools and tests: every land with its own enemies, drawn or not
+
 var acts: Array = [] # the ids of those it goes through
 var picks: Array = [] # which of its armies every stage has
 
@@ -41,10 +43,17 @@ static func act_at(n: int, of: Array = []) -> Dictionary:
 	return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == of[place - 1] if not of.is_empty() else int(a.place) == place)[0]
 
 
+## Whether the enemies of a land are those of another time, as its own are not drawn yet.
+static func waits(a: Dictionary) -> bool:
+	return a.has("until") and not early
+
+
 ## Those that may come in a stage. A round that is only the id of another act has the armies of that one.
 static func armies(n: int, of: Array = []) -> Array:
-	var its: Variant = act_at(n, of).rounds[(n - 1) % LONG]
-	return its if its is Array else R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == its)[0].rounds[(n - 1) % LONG]
+	var a := act_at(n, of)
+	var key := "until" if waits(a) else "rounds"
+	var its: Variant = a[key][(n - 1) % LONG]
+	return its if its is Array else R.ZOMBIES.acts.filter(func(x: Dictionary) -> bool: return x.id == its)[0][key][(n - 1) % LONG]
 
 
 func lives() -> int:
@@ -89,4 +98,5 @@ static func army(n: int, i: int, of: Array = []) -> Dictionary:
 			var words: PackedStringArray = column[r].split(" ", false)
 			if not words.is_empty():
 				houses.append({"plot": c * R.ROWS + r, "kind": words[0], "makes": words[0], "level": int(words[2]) if words.size() > 2 else 1, "n": int(words[1])})
-	return {"v": R.VERSION, "id": "zombies-%s-%d-%d" % [act_at(n, of).id, n, i], "run": 0, "who": R.ZOMBIES.who.key, "round": n, "wins": n - 1, "losses": 0, "tier": R.TIERS, "hero": false, "houses": houses}
+	var land := act_at(n, of)
+	return {"foes": {} if waits(land) else land.foes, "v": R.VERSION, "id": "zombies-%s-%d-%d" % [land.id, n, i], "run": 0, "who": R.ZOMBIES.who.key, "round": n, "wins": n - 1, "losses": 0, "tier": R.TIERS, "hero": false, "houses": houses}

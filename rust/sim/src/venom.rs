@@ -72,7 +72,7 @@ impl Side {
             }
         }
         for n in 0..c.other.dead.len() {
-            let (at, _, left) = c.other.dead[n];
+            let (at, _, left, _) = c.other.dead[n];
             if left > 0.0 {
                 self.seed(c, at, left);
             }
