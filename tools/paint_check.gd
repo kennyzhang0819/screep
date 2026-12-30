@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws moments of many fights twice, by the scripts and by the library (view/painter.gd), and says where the two pictures differ.
-## godot --path . -s tools/paint_check.gd -- [part=K/N: every Nth fight from the Kth on] [fights=60] [every=SECONDS 1.7] [picked: with forty units selected] [one_sheet: as the game does it; some pixels then show their neighbour] [round=N: only of that round] [out=FOLDER for the pictures that differ] [win=WxH] [zoom=Z] [SETTING=VALUE]
+## godot --path . -s tools/paint_check.gd -- [part=K/N: every Nth fight from the Kth on] [fights=60] [every=SECONDS 1.7] [picked: with forty units selected] [one_sheet: as the game does it; some pixels then show their neighbour] [round=N: only of that round] [zombies: against armies of the zombie run] [out=FOLDER for the pictures that differ] [win=WxH] [zoom=Z] [SETTING=VALUE]
 
 const View := preload("res://view/rounds_view.gd")
 const Painter := preload("res://view/painter.gd")
@@ -10,6 +10,7 @@ const Towns := preload("res://view/towns.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Swarm := preload("res://view/attacks.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Zombies := preload("res://sim/zombies.gd")
 
 var opts := {}
 var view: View
@@ -51,6 +52,8 @@ func _run() -> void:
 		var left: Dictionary = all[dice.randi() % all.size()]
 		var foes := all.filter(func(t: Dictionary) -> bool: return t.round == left.round and t.id != left.id)
 		var right: Dictionary = foes[dice.randi() % foes.size()]
+		if opts.has("zombies"):
+			right = Zombies.army(int(left.round), n % R.ZOMBIES.rounds[int(left.round) - 1].size())
 		if n % int(part[1]) != int(part[0]):
 			continue
 		_open(left, right)

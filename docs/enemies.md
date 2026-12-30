@@ -21,7 +21,7 @@ Two more are left from the old missions and nobody sends them now (`"mission": t
 - `BUGS` in `sim/squad_defs.gd` has the names, the lines on their cards, the numbers and the trait keys; `sim/horde.gd` has what each trait does.
 - `HORDE` there says how many of each kind a round's first and last wave hold; the waves between go evenly from one to the other, and plain zombies fill the rest. Kinds are spread through the wave.
 - Hooks and bile are zones (`hook`, `bile`). Events for the view: `spat`, `smash`, `bile`, `risen`, `call`.
-- Art: `tools/pixel/rich/zombies_big.py` and `zombies_new.py`; the slinger wears a plain zombie's sheet (`SAME` in `view/rich.gd`).
+- Art: `tools/pixel/rich/zombies_new.py`, and `zombie_hulk.py`, `zombie_brute.py` and `zombie_small.py` (Bloater, Gravecaller) for the big ones (the Gravemaw is in `missions.py`); the slinger wears a plain zombie's sheet (`SAME` in `view/rich.gd`).
 
 ## Aggro
 

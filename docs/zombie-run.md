@@ -30,7 +30,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Hulk | a giant with more of all that | `armor`, `cleave`, `stride`, 2.5 tiles of reach | bonus vs armored, attackers from afar |
 | Gravemaw | the boss: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, 2.8 tiles of reach | |
 
-Two have pictures of their own (`tools/pixel/rich/zombies_run.py`): the Lurker, and a Bloater as small as a light unit is. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
+One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
 **The giants are never held up by their own small fry.** They strike over a row of plain zombies, Hulk and Gravemaw step over everybody (`stride`), and whoever strides goes round another strider who stands and fights (`_veer` in `sim/clash_side.gd`, as walkers do round walkers). Against 8 towns of players who merge, one of each hero, on average for each giant, from its first wound or from 5 tiles off, while there is somebody on the ground to hit:
 

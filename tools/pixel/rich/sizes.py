@@ -44,8 +44,8 @@ PLANTS = {
 }
 SPECIALS = {"whetstone": 0.88, "duplicator": 0.92, "fate_die": 0.92, "scapegoat": 1.15, "last_bell": 1.25, "lodestone": 1.3}
 ZOMBIES = {
-    "basic": 0.86, "basic_b": 0.86, "basic_c": 0.86, "runner": 0.86, "seer": 0.92, "caller": 0.92, "ghoul": 0.92, "zombie_lurker": 0.95, "zombie_bloater": 0.94, "bloater": 1.05, "brute": 1.3, "hulk": 1.65, "gravemaw": 1.5,
-    "thrall": 0.86, "thrall_brute": 1.3,
+    "basic": 0.86, "basic_b": 0.86, "basic_c": 0.86, "runner": 0.86, "seer": 0.92, "ghoul": 0.92, "zombie_lurker": 0.95, "gravemaw": 1.5,
+    "thrall": 0.86,
 }
 # What a commander builds: the great halls cover three tiles by three. The 1s are kinds named like a unit they are not.
 TOWN = {
@@ -60,7 +60,7 @@ SIZE = {**HUMANS, **BEASTS, **PLANTS, **SPECIALS, **ZOMBIES, **ARMIES, **TOWN}
 # The head's share of that: giants have small heads for their bodies, and plate makes a helmet look small.
 PART = {
     "devourer": 0.8, "titan": 0.7, "dragon": 0.9, "mammoth": 0.92, "war_elephant": 0.92, "tyrant_bison": 0.92, "bear": 0.9, "polar_bear": 0.9, "rot_panda": 0.9, "rhino": 0.94, "buffalo": 0.94, "razorback": 0.94,
-    "hulk": 0.74, "brute": 0.9, "thrall_brute": 0.9, "sapper": 0.86, "grenadier": 0.86, "demolisher": 0.86, "bulwark": 0.88, "warden": 0.84, "harpooner": 0.86,
+    "sapper": 0.86, "grenadier": 0.86, "demolisher": 0.86, "bulwark": 0.88, "warden": 0.84, "harpooner": 0.86,
 }
 
 
