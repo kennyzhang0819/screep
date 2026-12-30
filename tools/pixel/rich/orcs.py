@@ -3,14 +3,14 @@ that runs flat into a heavy brow, a small yellow eye deep under it, a pug nose, 
 out past the lip with one tusk, red paint across the cheek. Not in build.py yet.
 
 python -I tools/pixel/rich/orcs.py out.png                    the board
-python -I tools/pixel/rich/orcs.py out.png guard,grunt 16     a row of them, so many times their size
+python -I tools/pixel/rich/orcs.py out.png guard,orc_grunt 16     a row of them, so many times their size
 """
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw
 import core
 from core import keyed
-from zombie_brush import Place, Sheet, Zed, fill, line, part, ragged, scaled, smooth
+from zombie_brush import Place, Sheet, Zed, back, fill, line, part, ragged, scaled, smooth
 
 core.RAMPS.update({
     "o_skin": ["#1b1712", "#453c26", "#736840", "#a39658", "#cdbe7e", "#f2e4b0"],
@@ -288,63 +288,49 @@ def boar_rider():
 
 
 def war_drum():
-    """A drum taken from somebody's hall, on a cart; its drummer rides with it."""
+    """The fattest of them, with a drum of somebody's hall slung before him; he leans back against its weight."""
     c = Zed()
-    wheel(c, 14, 38, 7, 1); wheel(c, 47, 38, 7, 1)
-    c.slab(O, [(0, 31), (56, 31), (58, 36), (2, 36)], WOOD_, 2, None)
-    for x in (12, 26, 41):
-        c.stroke(O, [(x, 31), (x, 36)], WOOD_, 0)
-    c.slab(O, [(0, 30), (56, 30), (57, 32), (0, 32)], WOOD_, 4)
-    c.spine(O, [(56, 34), (62, 33), (67, 28)], 5, 1, BONE, 3, 5)  # a tusk for a prow
-    c.slab(O, [(53, 30), (59, 31), (59, 37), (53, 37)], IRON, 3); c.dots(IRON, 5, (55, 32), (57, 35))
-    # the drum: staves, two irons, a skin laced over its rim
-    x = Place((40, 30))
-    c.turned(x, [(-19, 13), (-12, 15), (-5, 14), (0, 11)], WOOD_, (), (1, 2, 2, 3, 4, 4, 3, 2))
-    for u in (-10, -5, .6, 6, 11):
-        c.stroke(x, [(u, -18), (u * 1.1, -11), (u * 1.04, -5), (u * .8, -1)], WOOD_, 1)
-    c.turned(x, [(-5.4, 14.4), (-2.6, 12.8)], IRON, (), (1, 2, 3, 3, 4, 5, 3, 2))
-    for u in (-10, -3, 4, 10):
-        c.dots(IRON, 5, x((u, -4))); c.dots(IRON, 0, x((u + 1, -3)))
-    for q in fill([x(p) for p in ((-3, -13), (2, -13.6), (7, -11), (5, -7), (0, -6.6), (-4, -9))]):  # painted: a red fist mark
-        if c.px[q][1] > 1 and core.rnd(q[0], q[1], 8) > .12:
+    c.stamp(patch(" 1222 ", " 1223 ", "BBCCD ", "BCCDDE", "BBCDDDE", ramps=(SKIN, HIDE)), (17, 36))  # far foot
+    c.stamp(patch(" 122333 ", " 122333 ", "  12233 ", " BCCDD  ", "BCCDDEE ", "BCCDDDEE", "BBCCDDDDE", ramps=(SKIN, HIDE)), (4, 34))
+    # the near side of him: shoulders, a back like a sack, the belly under the drum
+    c.flesh(O, [([(4, 34), (1, 28), (2, 21), (6, 16), (13, 15), (19, 18), (22, 26), (21, 34), (13, 37)], SKIN, 9, 0)], seed=12, size=2, grain=.3, base=2.7)
+    c.crack(O, (3, 27), (6, 29)); c.crack(O, (3, 31), (7, 33))
+    c.stamp(patch("  HHIJJJKKJJIH ", " NOOPOPPOPQPO  ", "NOPOPPOPQOPQPO ", " NOP OPPO PQO  ", " N  O NO  P    ", ramps=(SKIN, HAIR, HIDE, FUR)), (4, 33))
+    # the drum: staves, an iron, a skin laced over its rim
+    x = Place((29, 37), -8)
+    c.turned(x, [(-15, 9.4), (-9, 10.8), (-4, 10), (0, 8)], WOOD_, (), (1, 2, 3, 4, 4, 3, 2))
+    for u in (-6.4, -2, 2.6, 6.8):
+        c.stroke(x, [(u, -13), (u * 1.12, -7), (u * .9, -1)], WOOD_, 1)
+    c.turned(x, [(-4, 10.4), (-2, 9.4)], IRON, (), (1, 3, 3, 4, 5, 3, 2))
+    for u in (-6, 0, 6):
+        c.dots(IRON, 5, x((u, -3)))
+    for q in fill([x(p) for p in ((-3, -11), (1.6, -11.4), (5, -9), (3, -6), (-2, -6))]):
+        if c.px[q][1] > 1:
             c.px[q] = (PAINT, c.px[q][1])
-    for u in (-12, -7, -2, 3, 8):
-        c.stroke(x, [(u, -17), (u + 2, -6), (u + 4.4, -17)], DRUM, 3)
-    c.turned(x, [(-22, 14), (-18, 14.6)], DRUM, (), (1, 2, 2, 3, 3, 4, 3, 2))
-    for i, u in enumerate((-13, -8, -3, 2, 7, 11)):
-        c.slab(x, [(u - 1, -18.4), (u + 3.4, -18.4), (u + 2, -15.4 - i % 2)], DRUM, 2 + (i > 1), None, 2)
-    c.lay({q: (DRUM, 3 if q[0] < 34 or q[1] > 8.4 else 5 if (q[0] - 45) ** 2 / 20 + (q[1] - 7) ** 2 < 1.4 else 4) for q in fill(smooth([x(p) for p in ((-14, -22), (-8, -25), (0, -26), (8, -25), (14, -22), (8, -19.6), (0, -19), (-8, -19.6))], 5))}, 9)
-    wheel(c, 12, 38, 8, 0); wheel(c, 44, 38, 8, 0)
-    # the drummer
-    d = Zed()
-    d.stamp(patch("1223 ", "  233", "   33", ramps=(SKIN,)), (17, 14))
-    club(d, (21, 17), (31, 4))
-    d.stamp(patch(" 2233 233 ", " 1223 1233", " BCD  BCD ", "BCCDDBCCDD", ramps=(SKIN, HIDE)), (5, 26))
-    d.stamp(patch(
-        "  2334444  ",
-        " 22333444E ",
-        " 122333DE45",
-        " 1223CD3444",
-        " 122CD33444",
-        "  1CD23344 ",
-        "  HIIJIJJK ",
-        " NOPOPPOPQ ",
-        " NOPNPOPNP ",
-        "  N O N P  ", ramps=(SKIN, HIDE, HIDE, FUR)), (4, 16))
-    d.stamp(face("  HI JJ KJ     ", "   HIJJKJJKJ   ", "    HIIJJJK    "), (6, 7))
-    d.stamp(patch(" 344", "2334", "1223", ramps=(SKIN,)), (19, 17))
-    club(d, (3, 5), (10, -7))
-    d.stamp(patch(
-        "344   ",
-        "2334  ",
-        "1223  ",
-        " DEE  ",
-        " CDE  ",
-        " 2233 ",
-        " 12233",
-        "  12233 ",
-        "   12333", ramps=(SKIN, FUR)), (0, 4))
-    c.stamp(d, (0, 0))
+    c.turned(x, [(-17.6, 10), (-14.6, 10.4)], DRUM, (), (1, 2, 3, 3, 4, 3, 2))
+    for i, u in enumerate((-9.4, -5, -.6, 3.8, 7.4)):
+        c.slab(x, [(u - .6, -15), (u + 3, -15), (u + 1.2, -11.6 - i % 2)], DRUM, 2 + (i > 1), None, 2)
+    c.slab(x, [(-10, -17.6), (-6, -19.8), (0, -20.6), (6, -19.8), (10, -17.6), (6, -15.8), (0, -15.2), (-6, -15.8)], DRUM, 4)
+    c.dots(DRUM, 5, x((2, -18)), x((3, -18)), x((4, -18)), x((3, -17)))
+    # the sling, from the far shoulder round to the drum
+    c.slab(O, [(5, 17), (8, 15), (22, 30), (20, 33)], HIDE, 3)
+    for u, v in ((10, 20), (15, 25)):
+        c.dots(IRON, 5, (u, v))
+    c.stamp(face("  HI JJ KJ     ", "   HIJJKJJKJ   ", "    HIIJJJK    "), (8, 8))
+    c.stamp(patch(" 344", "2334", "1233", ramps=(SKIN,)), (20, 17))
+    club(c, (23, 17), (31, 10))
+    club(c, (3, 5), (10, -5))
+    c.stamp(patch(
+        "3444  ",
+        "23344 ",
+        "12233 ",
+        " DEEF ",
+        " CDDE ",
+        " 22334",
+        " 122334 ",
+        "  122334",
+        "  1122333",
+        "    12233", ramps=(SKIN, FUR)), (0, 6))
     return c
 
 
@@ -353,24 +339,6 @@ def club(c, a, b):
     c.spine(O, [a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), b], 2.2, 2.2, BONE, 3, 4)
     x, y = b
     c.stamp(patch(" DDE ", "CDDEE", "CCDDE", "BCCDD", " BCC ", ramps=(SKIN, HIDE)), (x - 2, y - 2))
-
-
-def wheel(c, x, y, r, far):
-    """Planks held by two irons, with a rim beaten round them."""
-    out = Zed()
-    for v in range(-r, r + 1):
-        for u in range(-r, r + 1):
-            d = math.hypot(u, v)
-            if d <= r + .3:
-                if d > r - 1.6:
-                    out.px[x + u, y + v] = (IRON, 4 if v < -r * .5 else 3 if v < r * .4 else 2)
-                elif d > r - 2.7:
-                    out.px[x + u, y + v] = (WOOD_, 0)
-                else:
-                    out.px[x + u, y + v] = (WOOD_, 1 if (u + 40) % 4 == 0 else 4 if v < -1 else 3)
-    out.slab(O, [(x - r + 3, y - 1), (x + r - 3, y - 1), (x + r - 3, y + 1), (x - r + 3, y + 1)], IRON, 3, None, 1)
-    out.slab(O, [(x - 2, y - 2), (x + 2, y - 2), (x + 2, y + 2), (x - 2, y + 2)], IRON, 4)
-    c.stamp(out.dimmer().dimmer() if far else out)
 
 
 # --- the Warlord. The ground is row 100 ----------------------------------------------------------------
@@ -423,195 +391,239 @@ def orc_head(c, X, paint=True):
 
 @part
 def lord_head(c):
-    for i in range(12):
-        k = i / 11
-        a = Place((0, 0), -96 * (1 - k))
-        u, v = -10 + 20 * k, -6 - 8 * math.sin(math.pi * (.28 + .5 * k))
-        bristle(c, O, (u, v), 186 + 88 * k + (i % 3 - 1) * 5, (13 + 6 * math.sin(math.pi * k)) * (1 if i % 2 else .8), 6, 2 + i % 2, .5 + .1 * (i % 2))
-    orc_head(c, O)
-    # an iron ring in the ear, a scar over the skull, a strap nailed to the jaw
-    c.rows_of_letters(O, (-20, -7), [" 45 ", "4  2", "3  1", " 21 "], IRON)
-    c.crack(O, (-5, -9), (-3, -5), (-4, -2))
-    c.plate(O, [(4, 8), (9, 7.6), (10, 15), (5, 15)], 3, ((8, 7), (6, 15)), 0, 2, ((6, 10), (7, 13)), IRON)
+    X = scaled(O, .82)
+    for i in range(11):
+        k = i / 10
+        u, v = -11 + 20 * k, -5 - 9 * math.sin(math.pi * (.28 + .5 * k))
+        bristle(c, X, (u, v), 180 + 78 * k + (i % 3 - 1) * 5, (12 + 5 * math.sin(math.pi * k)) * (1 if i % 2 else .8), 6.4, 2 + i % 2, .5 + .1 * (i % 2))
+    orc_head(c, X)
+    # folds over the brow and behind the jaw, a white scar through both, warts: skin that has been used
+    c.crack(X, (4, -12), (9, -12.6), (13, -11)); c.crack(X, (0, -10), (-3, -6), (-3, -2)); c.crack(X, (-1, 1), (1, 5), (0, 9))
+    c.crack(X, (-6, 1), (-4, 4), (-5, 7)); c.crack(X, (13, 9), (17, 10), (20, 9))
+    for p in ((-7, -7), (-4, -10), (1, 3), (12, 12), (17, 12.4), (-7, -2)):
+        x, y = (round(v) for v in X(p))
+        c.dots(SKIN, 5, (x, y)); c.dots(SKIN, 1, (x + 1, y), (x, y + 1))
+    c.stroke(X, [(-1, -8), (2, -3), (1.4, .4)], "skin", 3); c.stroke(X, [(-.6, -5), (3, -6)], "skin", 2)
+    c.rows_of_letters(X, (-21, -8), [" 45 ", "4  2", "3  1", " 21 "], IRON)
+    c.plate(X, [(4, 8), (9, 7.6), (10, 15), (5, 15)], 3, ((8, 7), (6, 15)), 0, 2, ((6, 10), (7, 13)), IRON)
 
 
-@part
-def great_axe(c):
-    """The haft at 0, upright; its foot at 54, the head round -40."""
-    c.slab(O, [(-2, -52), (2, -52), (2, 54), (-2, 54)], HIDE, 3, ((0, -52), (0, 54)))
-    for v in range(-20, 50, 3):
-        c.dots(HIDE, 1, (-2, v), (-1, v + 1), (0, v + 1), (1, v + 2))
-    for v in (-6, 22):
-        c.slab(O, [(-3, v), (3, v), (3, v + 5), (-3, v + 5)], IRON, 3); c.dots(IRON, 5, (1, v + 1))
-    c.slab(O, [(-3, 49), (3, 49), (2, 55), (0, 58), (-2, 55)], IRON, 2)
-    blade = [(1, -46), (8, -47), (12, -60), (20, -56), (25, -47), (26, -37), (23, -27), (17, -20), (12, -22), (9, -33), (1, -34)]
-    c.slab(O, blade, IRON, 2, ((4, -48), (16, -20)))
-    c.slab(O, [(-1, -46), (-9, -45), (-17, -39), (-9, -37), (-1, -34)], IRON, 3, ((-1, -40), (-17, -39)))
-    edge = fill([(20, -57), (25, -48), (26, -37), (23, -27), (17, -20), (16, -22), (20, -30), (21.6, -38), (20.4, -47), (15, -57)])
+def great_axe(c, X):
+    """Upright in its own place: the head round (0, -30), the edge ahead, its foot at (0, 60)."""
+    D = lambda ramp, k, *q: c.dots(ramp, k, *[X(p) for p in q])
+    c.slab(X, [(-2, -40), (2, -40), (2, 54), (-2, 54)], HIDE, 3, ((0, -40), (0, 54)))
+    for v in range(-10, 50, 4):
+        c.stroke(X, [(-2, v), (2, v + 2)], HIDE, 1)
+    c.slab(X, [(-3, 50), (3, 50), (2.6, 57), (0, 61), (-2.6, 57)], IRON, 3)
+    c.slab(X, [(1, -36), (8, -37), (12, -50), (20, -46), (25, -37), (26, -27), (23, -17), (17, -10), (12, -12), (9, -23), (1, -24)], IRON, 2, ((4, -38), (16, -10)))
+    c.slab(X, [(-1, -36), (-9, -35), (-17, -29), (-9, -27), (-1, -24)], IRON, 3, ((-1, -30), (-17, -29)))
+    edge = fill([X(p) for p in ((14, -48), (20, -46), (25, -37), (26, -27), (23, -17), (17, -10), (14, -11.4), (18.6, -18), (21, -27), (20, -36))])
+    own = back(X)
+    rim = lambda u: 14.6 + 11 * math.sqrt(max(0, 1 - ((u + 28.6) / 21) ** 2))
     for q in edge:
         if c.px.get(q, (0, 0))[1] > 0:
-            c.px[q] = (IRON, 5 if (q[0] + 1, q[1]) not in edge else 4 if (q[0] - 1, q[1]) in edge else 1)
-    for y0, d in ((-49, 3), (-42, 2), (-31, 4)):  # notches
-        x0 = max(x for x, y in edge if y == y0)
-        for i in range(d):
-            c.px.pop((x0 - i, y0), None)
-        c.dots(IRON, 0, (x0 - d, y0)); c.px.pop((x0, y0 + 1), None)
-    c.crack(O, (11, -44), (14, -40), (13, -36), (16, -33)); c.crack(O, (12, -54), (15, -50))
-    for q in ((7, -42), (10, -39), (9, -36), (14, -28), (16, -44), (-6, -41), (17, -51)):
-        c.change({q, (q[0] + 1, q[1])}, 1); c.change({(q[0], q[1] + 1)}, -1)
-    for q in fill([(8, -38), (13, -34), (17, -26), (14, -23), (11, -30)]):
-        if c.px.get(q, (0, 0))[1] in (1, 2) and core.rnd(q[0] // 2, q[1] // 2, 3) > .4:
+            u, v = own(*q)
+            c.px[q] = (IRON, 5 if u > rim(v) - 1.4 else 4 if u > rim(v) - 3.4 else 3)
+    for v, d in ((-40, 2.6), (-32, 4), (-20, 3)):  # notches
+        for q in fill([X(p) for p in ((27, v - 1.4), (27, v + 1.6), (rim(v) - d, v))], 3):
+            c.px.pop(q, None)
+    c.crack(X, (11, -34), (14, -30), (13, -26), (16, -23)); c.crack(X, (12, -44), (15, -40)); c.crack(X, (12, -18), (15, -15))
+    for p in ((7, -32), (10, -29), (9, -26), (14, -19), (16, -34), (-6, -31)):
+        x, y = (round(v) for v in X(p))
+        c.change({(x, y), (x + 1, y)}, 1); c.change({(x, y + 1)}, -1)
+    for q in fill([X(p) for p in ((8, -28), (13, -24), (18, -16), (15, -13), (11, -20))]):
+        if c.px.get(q, (IRON, 0)) in ((IRON, 1), (IRON, 2), (IRON, 3)) and core.rnd(q[0] // 2, q[1] // 2, 3) > .35:
             c.px[q] = (PAINT, 2)
-    c.slab(O, [(-4, -48), (4, -48), (4, -32), (-4, -32)], IRON, 3, ((0, -48), (0, -32)))
-    c.dots(IRON, 5, (-2, -45), (2, -45), (-2, -35), (2, -35)); c.dots(IRON, 0, (-1, -44), (3, -44), (-1, -34), (3, -34))
-    for v in (-31, -28, -25):
-        c.slab(O, [(-3, v), (3, v - 1), (3, v + 1.6), (-3, v + 2.6)], FUR, 3)
+    c.slab(X, [(-4, -38), (4, -38), (4, -22), (-4, -22)], IRON, 3, ((0, -38), (0, -22)))
+    D(IRON, 5, (-2, -35), (2, -35), (-2, -25), (2, -25))
+    for v in (-20, -17, -14):  # raw hide holds it on
+        c.slab(X, [(-3, v), (3, v - 1), (3, v + 1.6), (-3, v + 2.6)], FUR, 3 + (v == -17))
+    for k, (u, v) in enumerate(((-3, -14), (-5, -13))):
+        c.tuft(X, (u, v), 40 + 20 * k, 11 - 2 * k, 3.4, PAINT, 3 - k, .2)
 
 
 @part
-def knuckles(c, near):
-    """A fist, seen from outside, the wrist at 0 and to the left; four fingers curled, the thumb over them."""
-    c.slab(O, [(-7, -6), (3, -8), (8, -5), (9, 4), (5, 9), (-4, 9), (-8, 4)], SKIN, 2)
+def grasp(c, deg):
+    """A fist round a haft that runs through 0, turned by `deg`: the back of the hand, four fingers across, the thumb."""
+    X = Place((0, 0), deg)
+    c.slab(X, [(-9, -8), (0, -9), (4, -6), (4, 7), (-1, 9), (-9, 6)], SKIN, 3, ((-3, -9), (-5, 9)))
     for i in range(4):
-        v = -7 + i * 4
-        c.slab(O, [(0, v), (7, v), (9, v + 1.6), (8, v + 4), (0, v + 4)], SKIN, 4 - (i > 1) - (i > 2))
-        c.dots(BONE, 4, (8, v + 2))
-    c.slab(O, [(-6, -6), (0, -8), (4, -5), (3, -2), (-3, -1)], SKIN, 4)
+        v = -8 + i * 4
+        c.slab(X, [(-1, v), (5, v), (7, v + 1.6), (6, v + 4), (-1, v + 4)], SKIN, 4 - (i > 1) - (i > 2))
+    for i in range(4):
+        c.dots(BONE, 4, X((6, -6 + i * 4)))
+        c.slab(X, [(-6, -7.4 + i * 3.8), (-2.4, -7.6 + i * 3.8), (-2.4, -4.8 + i * 3.8), (-6, -4.6 + i * 3.8)], IRON, 3 - (i > 1))
+
+
+def lord_boot(c, X, i):
+    """A foot in wrapped hide with an iron toe; the sole at 0."""
+    c.slab(X, [(-9, -7), (5, -8), (12, -4), (14, 0), (-9, 0)], HIDE, 3, ((-9, -3), (12, -3)))
+    c.slab(X, [(5, -7), (12, -5), (16, -1), (16, 0), (6, 0)], IRON, 3, ((5, -3), (16, -2)))
+    c.dots(IRON, 5, X((9, -4))); c.dots(IRON, 1, X((10, -3)))
+    c.stroke(X, [(-9, 0), (15, 0)], HIDE, 1)
+    for u in (-6, -2, 2):
+        c.stroke(X, [(u, -7), (u + 3, -2)], FUR, 4)
+    for k, u in enumerate((-8, -4.6, -1, 2.6, 5.6)):
+        c.tuft(X, (u, -13), 98 - 4 * k, 7, 5, FUR, 3 + k % 2, .1)
+
+
+def tube(a, b, wa, wb, bulge=1.12):
+    """The outline of a limb from a to b."""
+    d = math.dist(a, b)
+    ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    at = lambda t, w: (a[0] + ux * d * t - uy * w / 2, a[1] + uy * d * t + ux * w / 2)
+    m = (wa + wb) / 2 * bulge
+    return [at(-.08, wa * .7), at(.15, wa), at(.5, m), at(.9, wb), at(1.06, wb * .7), at(1.06, -wb * .7), at(.9, -wb), at(.5, -m), at(.15, -wa), at(-.08, -wa * .7)]
 
 
 @part
-def boot(c, i):
-    """A foot in wrapped hide with an iron toe, its sole at 0."""
-    c.slab(O, [(-8, -11), (5, -11), (7, -6), (-9, -5)], FUR, 2)
-    c.slab(O, [(-9, -7), (5, -8), (12, -4), (14, 0), (-9, 0)], HIDE, 3 - i, ((-9, -3), (12, -3)))
-    c.slab(O, [(5, -7), (12, -5), (16, -1), (16, 0), (6, 0)], IRON, 3 - i, ((5, -3), (16, -2)))
-    c.dots(IRON, 5, (9, -4)); c.dots(IRON, 1, (10, -3))
-    c.stroke(O, [(-9, 0), (15, 0)], HIDE, 1)
-    for u in (-6, -2, 2):
-        c.stroke(O, [(u, -7), (u + 3, -2)], FUR, 4 - i)
-    for k, u in enumerate((-8, -4.6, -1, 2.6, 5.6)):
-        c.tuft(O, (u, -13), 98 - 4 * k, 7, 5, FUR, 3 - i + k % 2, .1)
+def far_leg(c):
+    """Set down far ahead, the knee bent over the foot: his weight is on it."""
+    c.flesh(O, [(tube((78, 76), (79, 93), 15, 11), SKIN, 7, 0)], seed=31)
+    c.crack(O, (72, 86), (75, 88), (74, 91))
+    c.flesh(O, [(tube((52, 63), (78, 73), 21, 16), HIDE, 9, 0)], seed=41, base=2.4)
+    c.stitch(O, [(60, 62), (65, 68), (63, 76)], FUR)
+    lord_boot(c, Place((79, 100)), 0)
+    c.slab(O, [(75, 67), (83, 65), (90, 71), (89, 80), (81, 84), (74, 77)], BONE, 3, ((81, 65), (81, 84)))  # the kneecap of an ox
+    c.crack(O, (84, 66), (82, 71), (85, 75)); c.stroke(O, [(74, 76), (81, 79), (90, 76)], HIDE, 3); c.stroke(O, [(74, 77), (81, 80), (90, 77)], HIDE, 1)
+    for u, v in ((83, 72), (79, 77), (86, 74)):
+        c.change({(u, v), (u + 1, v)}, 1); c.change({(u + 1, v + 1), (u + 2, v + 1)}, -1)
 
 
-def lord_leg(c, hip, knee, x, i):
-    out = Zed()
-    a = (x, 90)
-    out.flesh(O, [([(knee[0] - 7, knee[1] - 5), (knee[0] + 6, knee[1] - 5), (a[0] + 6, a[1] - 2), (a[0] + 5, a[1] + 2), (a[0] - 6, a[1] + 2), (a[0] - 7, a[1] - 5)], SKIN, 7, 0)], seed=30 + i)
-    out.flesh(O, [([(hip[0] - 11, hip[1] - 4), (hip[0] + 9, hip[1] - 6), (knee[0] + 9, knee[1] - 2), (knee[0] + 6, knee[1] + 6), (knee[0] - 6, knee[1] + 6), (knee[0] - 10, knee[1] - 4)], HIDE, 10, 0)], seed=40 + i, base=2.3)
-    out.stitch(O, [(hip[0] - 2, hip[1]), (knee[0], knee[1] - 3)], FUR)
-    out.stamp(boot(i), (x, 100))
-    kx, ky = knee
-    out.plate(O, [(kx - 3, ky - 5), (kx + 5, ky - 6), (kx + 10, ky), (kx + 7, ky + 8), (kx - 1, ky + 8), (kx - 5, ky + 1)], 3, ((kx + 2, ky - 6), (kx + 3, ky + 8)), 0, 1, ((kx + 1, ky - 3), (kx + 5, ky + 4)), IRON)
-    c.stamp(out.dimmer() if i else out)
+@part
+def near_leg(c):
+    """Behind him, pushing off from the toes."""
+    c.flesh(O, [(tube((30, 80), (19, 92), 15, 10), SKIN, 7, 0)], seed=30)
+    lord_boot(c, lambda p: Place((32, 100), 20)((p[0] - 14, p[1])), 1)
+    c.flesh(O, [(tube((41, 64), (30, 80), 24, 16), SKIN, 10, 0)], seed=44, base=2.4)
+    for k in range(4):  # raw hide wound round the knee with a rope
+        c.slab(O, [(21 - k * .8, 73 + k * 2.6), (39 - k * 1.4, 79.4 + k * 2.6), (38.6 - k * 1.4, 82.4 + k * 2.6), (20.6 - k * .8, 76 + k * 2.6)], (HIDE, FUR)[k % 2], 3 - (k == 3))
+    c.crack(O, (36, 68), (34, 71), (37, 74)); c.dots(SKIN, 5, (43, 72)); c.dots(SKIN, 1, (44, 72), (43, 73))
 
 
 @part
 def lord_trunk(c):
     c.flesh(O, [
-        ([(26, 72), (18, 56), (17, 40), (24, 26), (38, 17), (54, 18), (64, 28), (67, 40), (64, 52), (64, 64), (54, 76), (36, 76)], SKIN, 17, 0),
-        ([(44, 32), (56, 28), (67, 34), (68, 44), (60, 50), (46, 47)], SKIN, 8, 7),
-        ([(34, 54), (48, 49), (62, 51), (68, 60), (64, 71), (50, 76), (36, 72)], SKIN, 11, 6),
+        ([(28, 76), (24, 62), (28, 46), (38, 28), (54, 20), (72, 24), (82, 36), (84, 48), (80, 58), (76, 70), (62, 80), (40, 80)], SKIN, 17, 0),
+        ([(58, 38), (70, 32), (82, 38), (84, 48), (76, 56), (60, 52)], SKIN, 8, 7),
+        ([(44, 60), (58, 53), (74, 55), (82, 63), (78, 75), (64, 80), (48, 77)], SKIN, 11, 7),
     ], seed=3, grain=.32)
-    c.crack(O, (52, 38), (56, 41), (60, 41)); c.crack(O, (55, 35), (58, 38))
-    c.crack(O, (48, 66), (54, 68), (61, 66)); c.dots(SKIN, 0, (62, 58), (63, 58)); c.dots(SKIN, 1, (62, 57), (62, 59)); c.dots(SKIN, 4, (63, 60))
-    c.stitch(O, [(41, 45), (45, 52), (44, 60)], FUR, 3, 1.8)
-    for u, v in ((52, 45), (57, 47), (49, 58), (60, 64), (66, 55), (52, 70), (64, 36), (58, 31)):  # warts
-        c.dots(SKIN, 4, (u, v)); c.dots(SKIN, 1, (u + 1, v), (u, v + 1))
-    # paint: a hand's three stripes over the belly
-    for k in range(3):
-        for q in fill([(47 + k * 5, 53 - k * .6), (50 + k * 5, 53 - k), (51 + k * 5, 63 - k), (49 + k * 5, 65 - k)]):
-            if c.px[q][1] > 0:
-                c.px[q] = (PAINT, max(1, c.px[q][1] - 1))
-    # a strap of hide across the breast, holding the mantle
-    c.slab(O, [(42, 24), (48, 22), (66, 46), (66, 53)], HIDE, 3, ((45, 23), (66, 49)))
-    for u, v in ((49, 29), (55, 37), (61, 45)):
-        c.dots(IRON, 5, (u, v)); c.dots(IRON, 3, (u + 1, v), (u, v + 1)); c.dots(IRON, 1, (u + 1, v + 1))
+    # the belly: folds, an old wound sewn with gut, paint worn through where it creases
+    c.crack(O, (58, 57), (66, 55), (75, 57)); c.crack(O, (60, 74), (68, 76), (76, 72)); c.crack(O, (54, 60), (56, 66), (54, 72))
+    c.dots(SKIN, 0, (77, 65), (78, 65), (77, 66)); c.dots(SKIN, 1, (77, 64), (76, 66)); c.dots(SKIN, 4, (78, 67))
+    for k, (u, v, l) in enumerate(((61, 60, 13), (66, 58, 15), (71, 58, 13))):
+        for q in fill([(u, v), (u + 3, v - .4), (u + 4, v + l * .7), (u + 2.6, v + l), (u + .8, v + l * .7)]):
+            if c.px[q][1] > 1 and core.rnd(q[0], q[1], 9) > .12:
+                c.px[q] = (PAINT, max(1, c.px[q][1] - (k == 0)))
+    c.stitch(O, [(47, 66), (53, 63), (58, 66)], FUR, 3, 1.4)
+    for p in ((60, 63), (75, 61), (70, 74), (79, 60), (63, 77), (56, 58)):
+        c.dots(SKIN, 5, p); c.dots(SKIN, 1, (p[0] + 1, p[1]), (p[0], p[1] + 1))
+    # over the breast: a strap of raw hide, and the tusks of three who led before him
+    c.slab(O, [(50, 34), (57, 29), (84, 50), (82, 57)], HIDE, 3, ((54, 31), (83, 54)))
+    c.stitch(O, [(56, 34), (66, 42), (78, 51)], FUR, 4, 1.4)
+    for u, v, l in ((62, 42, 9), (69, 47, 11), (76, 52, 9)):
+        c.spine(O, [(u, v), (u + 1.4, v + l * .5), (u + 4.6, v + l)], 4, 1.2, BONE, 3, 4)
+        c.dots(FUR, 4, (u - 1, v - 1), (u, v - 1), (u + 1, v - 1)); c.dots(FUR, 2, (u - 1, v), (u + 1, v))
 
 
 @part
-def kilt(c):
-    for i, (u, w, l, r) in enumerate(((27, 11, 17, FUR), (58, 11, 16, HIDE), (36, 11, 20, HIDE), (49, 12, 17, FUR))):
-        c.slab(O, ragged([(u - w / 2, 70), (u + w / 2, 70), (u + w / 2 + 1, 70 + l * .7), (u + 1, 71 + l), (u - w / 2, 70 + l * .8)], .8, 3, i), r, 2, ((u + 1, 70), (u, 71 + l)))
-        for k in range(5):
-            c.tuft(O, (u - w / 2 + 1 + k * w / 5, 72 + (k % 2) * 5), 94 - k, 8, 4, r, 2 + (k + i) % 2, .08, 1) if r == FUR else None
-    c.slab(O, ragged([(41, 72), (48, 72), (49, 84), (46, 92), (44, 86), (41, 88)], .6, 3, 5), PAINT, 2, ((45, 72), (45, 92)))
-    c.slab(O, [(22, 67), (44, 72), (66, 67), (66, 73), (44, 78), (23, 74)], HIDE, 2, ((22, 70), (66, 70)))
-    c.slab(O, [(22, 67), (44, 72), (66, 67), (66, 69), (44, 74), (22, 69)], HIDE, 3, None, 0)
-    c.plate(O, [(54, 68), (64, 65), (68, 69), (66, 77), (57, 80), (53, 75)], 3, ((59, 66), (60, 80)), 0, 2, ((56, 71), (64, 68), (58, 77), (64, 75)), IRON)
-    c.rows_of_letters(O, (43, 71), ["  3444  ", " 344455 ", "23444455", "2300 454", "2300 344", " 233 34 ", "  2323  ", "  1212  "], BONE)
-    c.dots(BONE, 0, (46, 74), (47, 74), (46, 75), (47, 75))
+def lord_kilt(c):
+    """What hangs from his belt lags behind the step."""
+    for i, (u, w, l, d, r) in enumerate(((71, 11, 14, -2, FUR), (50, 11, 18, -4, FUR), (62, 13, 19, -4, HIDE))):
+        c.slab(O, ragged([(u - w / 2, 76), (u + w / 2, 75), (u + w / 2 + d * .6, 76 + l * .7), (u + d, 77 + l), (u - w / 2 + d * .8, 75 + l * .8)], .8, 3, i), r, 2, ((u + 1, 75), (u + d, 77 + l)))
+        for k in range(5 if r == FUR else 0):
+            c.tuft(O, (u - w / 2 + 1 + k * w / 5, 77 + (k % 2) * 5), 108 - k, 9, 4.4, r, 3 + (k + i) % 2, .08, 1)
+    c.slab(O, ragged([(53, 78), (60, 78), (58, 88), (50, 97), (49, 91), (46, 92), (50, 85)], .6, 3, 5), PAINT, 2, ((57, 78), (49, 96)))
+    c.slab(O, [(29, 71), (46, 78), (62, 79), (78, 71), (79, 77), (63, 85), (45, 84), (28, 77)], HIDE, 3, ((28, 75), (79, 75)))
+    for u, v in ((36, 77), (42, 79.4), (74, 77)):
+        c.dots(IRON, 5, (u, v)); c.dots(IRON, 0, (u + 1, v + 1))
+    c.plate(O, [(64, 77), (73, 73), (77, 77), (75, 84), (67, 87), (63, 83)], 3, ((69, 73), (70, 87)), 0, 2, ((66, 79), (73, 76), (68, 84), (74, 82)), IRON)
 
 
 @part
 def mantle(c):
-    """The skin of something large, over the shoulders and down the back: tufts like shingles."""
-    c.pelt(O, [(12, 80), (9, 62), (9, 46), (14, 31), (24, 19), (38, 11), (52, 10), (62, 16), (63, 27), (52, 31), (44, 36), (36, 50), (30, 66), (24, 78)], FUR,
-           lambda u, v: 128 - (u - 14) * .9 if v < 40 else 100, lambda u, v: .3 + (56 - v) / 58 + (u - 30) / 200, (1, 4), l=10, w=5.8, gap=5.2, seed=6)
-    for k in range(6):
-        c.tuft(O, (12 + k * 3, 76 + (k % 2) * 2), 104 - 3 * k, 11, 6, FUR, 2 + k % 2, .06)
+    """The skin of something large over the hump: tufts like shingles."""
+    c.pelt(O, [(22, 66), (22, 50), (28, 34), (38, 20), (52, 12), (66, 13), (76, 20), (76, 32), (64, 36), (52, 44), (44, 56), (36, 72), (24, 74)], FUR,
+           lambda u, v: 130 - (u - 28) * .8, lambda u, v: .3 + (58 - v) / 58 + (u - 40) / 200, (1, 4), l=10, w=5.8, gap=5.2, seed=6)
+    for k in range(5):
+        c.tuft(O, (24 + k * 3, 68 + (k % 2) * 3), 122 - 4 * k, 11, 6, FUR, 2 + k % 2, .06)
+    for k in range(7):
+        c.tuft(O, (70 - k * 4.4, 14 + abs(k - 2.4) * .9), 176 - 3 * k, 10, 6, FUR, 3 + k % 2, .1)
 
 
-def lord_arm(c):
-    """The near arm: a shoulder of iron, a rope round the muscle, a bracer, iron over the knuckles."""
-    c.flesh(O, [([(16, 36), (32, 34), (33, 46), (27, 56), (20, 62), (8, 60), (7, 48)], SKIN, 9, 0),
-                ([(8, 48), (18, 42), (25, 48), (21, 57), (11, 59)], SKIN, 6, 4)], seed=21)
-    c.crack(O, (24, 50), (22, 54), (24, 57))
-    c.flesh(O, [([(6, 54), (20, 53), (25, 61), (23, 74), (10, 75), (4, 65)], SKIN, 8, 0)], seed=23)
-    for k in range(3):
-        c.slab(O, [(6, 53.6 + k * 2.2), (23, 50 + k * 2.2), (24, 52 + k * 2.2), (6, 55.6 + k * 2.2)], FUR, 4 - (k == 2))
-    c.plate(O, [(4, 61), (13, 58), (24, 59), (26, 66), (24, 73), (10, 75), (5, 69)], 3, ((14, 58), (16, 75)), 0, 4, ((7, 64), (22, 62), (10, 72), (22, 71)), IRON)
-    c.stroke(O, [(5, 67), (14, 65), (25, 65)], IRON, 1)
-    for q in ((9, 62), (18, 61), (12, 69), (19, 68), (16, 72)):
-        c.change({q, (q[0] + 1, q[1])}, 1); c.change({(q[0], q[1] + 1)}, -1)
-    c.spine(O, [(7, 68), (2, 67), (-1, 63)], 5, 1, IRON, 3, 5)
-    c.plate(O, [(9, 42), (22, 45), (38, 40), (37, 48), (30, 52), (20, 53), (9, 50)], 2, ((22, 44), (20, 53)), 0, 5, (), IRON)
-    c.plate(O, [(8, 41), (10, 30), (18, 22), (30, 19), (40, 24), (43, 34), (38, 42), (31, 41), (28, 46), (22, 43), (14, 46)], 3, ((26, 18), (22, 46)), 0, 3, (), IRON)
-    c.slab(O, [(8, 41), (11, 38), (22, 40), (36, 37), (42, 34), (42, 37), (38, 42), (31, 41), (28, 46), (22, 43), (14, 46)], IRON, 2, ((22, 38), (22, 46)), 1)
-    # a second plate, riveted over the crown of the first
-    c.plate(O, [(14, 27), (19, 20), (30, 16), (39, 20), (41, 26), (34, 25), (26, 27), (20, 31)], 3, ((29, 16), (24, 31)), 0, 6, ((18, 26), (27, 23), (36, 22)), IRON)
-    c.stroke(O, [(18, 21), (30, 17), (38, 20)], IRON, 5)
-    for u, v in ((12, 42), (17, 42), (27, 42), (35, 39), (12, 48), (32, 48)):
+@part
+def near_arm(c):
+    """Shoulder (50, 38), elbow (36, 60), wrist (53, 76): dented iron, a band of raw hide, bare muscle, rope, a bracer of bone."""
+    c.flesh(O, [(tube((49, 40), (37, 59), 24, 17), SKIN, 10, 0),
+                ([(38, 42), (48, 42), (50, 52), (42, 60), (32, 58), (32, 48)], SKIN, 6, 3)], seed=21)
+    c.crack(O, (45, 50), (43, 55), (46, 58)); c.crack(O, (35, 50), (38, 52)); c.stitch(O, [(39, 47), (44, 53)], BONE, 2.6, 1.4)
+    c.flesh(O, [(tube((36, 60), (53, 76), 17, 13), SKIN, 8, 0)], seed=23)
+    c.crack(O, (33, 61), (37, 64), (35, 67))
+    X = Place((36, 60), math.degrees(math.atan2(16, 17)))
+    c.slab(X, [(5, -8.6), (18, -7.4), (18, 7), (6, 9)], HIDE, 2, ((5, 0), (18, 0)))
+    for k in range(3):  # split bones, bound on
+        c.spine(X, [(4, -6 + k * 6), (11, -6.6 + k * 6), (18.6, -5 + k * 5)], 4.2, 2.6, BONE, 3 - (k > 1), 3)
+    for u in (7, 14.6):
+        c.stroke(X, [(u, -9), (u + .6, 8.6)], FUR, 2); c.stroke(X, [(u + 1, -9), (u + 1.6, 8.4)], FUR, 4)
+    # raw hide in scales under the iron
+    for k in range(4):
+        u, v = 30 + k * 8, 47 + (0, 2.4, 1.6, -2)[k]
+        c.slab(O, [(u - 1, v - 9), (u + 9, v - 9), (u + 9, v), (u + 4, v + 4.6), (u, v)], HIDE, 3 - (k == 0), ((u + 4, v - 9), (u + 4, v + 4)))
+        c.dots(FUR, 5, (u + 4, v)); c.dots(HIDE, 1, (u + 4, v + 1))
+    c.plate(O, [(28, 41), (30, 31), (38, 23), (50, 20), (60, 25), (64, 35), (59, 42), (52, 40), (47, 45), (40, 42), (33, 45)], 3, ((47, 19), (42, 46)), 0, 3, (), IRON)
+    c.slab(O, [(28, 41), (31, 38), (42, 39), (56, 37), (63, 34), (63, 37), (59, 42), (52, 40), (47, 45), (40, 42), (33, 45)], IRON, 2, ((42, 38), (42, 46)), 1)
+    c.stroke(O, [(33, 28), (39, 23), (50, 20), (58, 24)], IRON, 5)
+    for u, v in ((32, 41), (39, 40), (48, 41), (57, 38)):
         c.dots(IRON, 5, (u, v)); c.dots(IRON, 0, (u + 1, v + 1))
-    for q in ((13, 34), (29, 30), (34, 28), (28, 35), (37, 32), (33, 36), (12, 38), (24, 49), (16, 49)):  # beaten by hand
-        c.change({q, (q[0] + 1, q[1]), (q[0], q[1] - 1)}, 1); c.change({(q[0] + 1, q[1] + 1), (q[0] + 2, q[1] + 1)}, -1)
-    c.crack(O, (34, 22), (32, 26), (35, 30), (33, 33))
-    for pts in ([(15, 31), (19, 29.6), (17, 38), (14, 39)], [(22, 28), (25.6, 27), (23, 37), (20, 38)]):  # his mark, two strokes of red
+    for u, v, w in ((42, 26, 3), (56, 28, 2), (47, 34, 3), (54, 35, 2), (36, 32, 2), (50, 24, 1)):  # dents: dark above, a light lip below
+        c.change({(u + k, v) for k in range(w + 1)} | {(u + k, v + 1) for k in range(w)}, -1)
+        c.change({(u + k, v + 2) for k in range(w)}, 1)
+    c.stroke(O, [(46, 20), (45, 29), (47, 37)], IRON, 1); c.stroke(O, [(47, 21), (46, 29), (48, 37)], IRON, 4)  # where two sheets were beaten together
+    for v in (24, 29, 34):
+        c.dots(IRON, 5, (44, v))
+    c.crack(O, (54, 22), (52, 26), (55, 29)); c.crack(O, (39, 34), (42, 37))
+    for pts in ([(35, 26), (39, 24), (35, 38), (32, 39)],):
         for q in fill(pts):
-            if c.px[q][1] > 0 and core.rnd(q[0], q[1], 5) > .1:
+            if c.px[q][1] > 0 and core.rnd(q[0], q[1], 5) > .2:
                 c.px[q] = (PAINT, max(1, c.px[q][1] - 1))
-    h = Zed()  # the fist hangs, its fingers ahead and down
-    h.slab(O, [(7, 73), (23, 72), (26, 79), (24, 86), (10, 87), (4, 80)], SKIN, 2)
-    for k, u in enumerate((6, 10.4, 14.8, 19.2)):
-        h.slab(O, [(u, 79), (u + 4.4, 78.6), (u + 4.8, 85), (u + 3.6, 88.6), (u + .6, 88.6), (u - .4, 84)], SKIN, 2 + (k > 0) + (k > 2))
-        h.slab(O, [(u, 76), (u + 4.4, 75.4), (u + 4.6, 80), (u + .2, 81)], IRON, 2 + (k > 0) + (k > 2))
-    h.slab(O, [(21, 74), (26, 76), (29, 82), (27, 87), (24, 86), (23, 81)], SKIN, 4, ((25, 74), (26, 88)))
-    c.stamp(h)
+
+
+@part
+def far_arm(c):
+    c.flesh(O, [(tube((74, 42), (82, 58), 14, 12), SKIN, 7, 0)], seed=51)
+    c.flesh(O, [(tube((82, 58), (97, 60), 14, 11), SKIN, 7, 2)], seed=52)
+    c.crack(O, (80, 50), (83, 53)); c.stitch(O, [(77, 47), (80, 55)], BONE, 2.6, 1.4)
+    for k in range(4):
+        c.slab(O, [(84 + k * 2.6, 51), (87 + k * 2.6, 51), (87.4 + k * 2.6, 66), (84.4 + k * 2.6, 66)], (FUR, HIDE)[k % 2], 4 - (k == 3))
+
+
+HAFT, HAND, UP = 68, (97, 60), -9
 
 
 def warlord():
-    c = Zed()
-    far = Zed()
-    far.flesh(O, [([(56, 32), (66, 32), (80, 44), (78, 54), (70, 54), (58, 46)], SKIN, 7, 0)], seed=51)
-    far.flesh(O, [([(70, 46), (78, 42), (92, 39), (95, 48), (82, 56), (73, 56)], SKIN, 7, 2)], seed=52)
-    far.plate(O, [(78, 42), (89, 38.6), (92, 49), (82, 54)], 2, ((84, 40), (87, 52)), 0, 4, ((81, 44), (88, 47)), IRON)
-    c.stamp(far.dimmer())
-    c.stamp(great_axe(), (100, 43))
-    c.stamp(knuckles(0), (97, 44))
-    lord_leg(c, (56, 68), (70, 78), 70, 1)
-    lord_leg(c, (34, 68), (27, 79), 21, 0)
-    c.stamp(lord_trunk())
-    c.stamp(kilt())
-    c.stamp(mantle())
-    c.stamp(lord_head(), (69, 26))
-    arm = Zed()
-    lord_arm(arm)
-    c.stamp(arm, (9, 0))
+    """In his stride, his weight on the foot ahead, the axe in both hands and about to come down."""
+    c, up = Zed(), Zed()
+    c.stamp(far_leg().dimmer())
+    c.stamp(near_leg())
+    up.stamp(far_arm().dimmer())
+    up.stamp(lord_trunk())
+    up.stamp(lord_kilt())
+    up.stamp(mantle())
+    X = Place(HAND, HAFT)
+    axe = Zed()
+    great_axe(axe, X)
+    up.stamp(axe)
+    up.stamp(grasp(HAFT - 78), HAND)
+    up.stamp(lord_head(), (83, 34))
+    up.stamp(near_arm())
+    up.stamp(grasp(HAFT - 60), X((0, 42)))
+    c.stamp(up, (0, UP))
     return c
 
 
 # --- the board --------------------------------------------------------------------------------------------
 
-ALL = {"grunt": grunt, "spear_thrower": spear_thrower, "shaman": shaman, "boar_rider": boar_rider, "war_drum": war_drum, "warlord": warlord}
+ALL = {"orc_grunt": grunt, "orc_spear": spear_thrower, "orc_shaman": shaman, "orc_drum": war_drum, "orc_boar": boar_rider, "orc_warlord": warlord}
 MADE = {}
 
 
@@ -649,9 +661,9 @@ def board(path):
     W = w * 4
     b = floor(620, 270, (290, 290))
     crowd = (("titan", 40, 150), ("titan", 20, 246), ("guard", 146, 118), ("guard", 158, 142), ("wolf", 170, 166), ("guard", 140, 196), ("raider", 152, 226), ("wolf", 176, 212), ("guard", 168, 250),
-             ("war_drum", 380, 70), ("boar_rider", 236, 92), ("spear_thrower", 340, 98), ("grunt", 206, 122), ("grunt", 246, 134), ("spear_thrower", 318, 132), ("shaman", 366, 120),
-             ("warlord", 400, 192), ("grunt", 216, 160), ("spear_thrower", 336, 168), ("grunt", 208, 194), ("boar_rider", 250, 194), ("grunt", 222, 226), ("shaman", 350, 214),
-             ("spear_thrower", 316, 232), ("boar_rider", 256, 254), ("grunt", 208, 256), ("war_drum", 392, 250))
+             ("orc_drum", 380, 70), ("orc_boar", 236, 92), ("orc_spear", 340, 98), ("orc_grunt", 206, 122), ("orc_grunt", 246, 134), ("orc_spear", 318, 132), ("orc_shaman", 366, 120),
+             ("orc_warlord", 400, 192), ("orc_grunt", 216, 160), ("orc_spear", 336, 168), ("orc_grunt", 208, 194), ("orc_boar", 250, 194), ("orc_grunt", 222, 226), ("orc_shaman", 350, 214),
+             ("orc_spear", 316, 232), ("orc_boar", 256, 254), ("orc_grunt", 208, 256), ("orc_drum", 392, 250))
     for k, x, y in sorted(crowd, key=lambda q: q[2]):
         stand(b, k, x, y, k in ALL)
     out = Image.new("RGBA", (W, a.height * 4 + 8 + b.height * 2), (30, 26, 22, 255))
@@ -661,13 +673,13 @@ def board(path):
     left = b.width * 2 + 8
     ImageDraw.Draw(out).rectangle((left, top_, W, out.height), fill=(150, 140, 120, 255))
     shapes = [sk.picture(f(), (124, 34, 24, 255) if f in (sk.WARLORDS[0], sk.GRUNTS[1]) else (24, 18, 16, 255)) for f in sk.WARLORDS + sk.GRUNTS]  # the chosen in red
-    for part_, y in ((shapes[:4], top_ + 236), (shapes[4:7], top_ + 492), (shapes[7:], top_ + 530)):
-        x = left + 14 if len(part_) < 5 else W - 270
+    for part_, y in ((shapes[:4], top_ + 236), (shapes[4:8], top_ + 476), (shapes[8:], top_ + 530)):
+        x = left + 8
         for i, im in enumerate(part_):
             j = im.resize((im.width * 2, im.height * 2), 0)
             if len(part_) == 5:  # the grunts, one over the other
-                out.alpha_composite(j, (x + (i % 3) * 86, y - j.height - 60 * (1 - i // 3))); continue
-            out.alpha_composite(j, (x, y - j.height)); x += j.width + 24
+                out.alpha_composite(j, (x + i * 86, y - j.height)); continue
+            out.alpha_composite(j, (x, y - j.height)); x += j.width + 10
     out.convert("RGB").save(path, optimize=True)
 
 

@@ -1,4 +1,4 @@
-"""The black shapes the orcs were chosen from: seven Warlords and five Grunts at the size they have in the game."""
+"""The black shapes the orcs were chosen from: eight Warlords and five Grunts at the size they have in the game."""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from beast_titan_brush import fill, smooth
@@ -142,7 +142,16 @@ def w7():
     return c | head(72, 26, 1.1)
 
 
-WARLORDS = [w1, w2, w3, w4, w5, w6, w7]
+def w8():
+    """In his stride, the axe in both hands ahead of him, about to fall: the first one's axe, the second one's weight."""
+    c = round_((24, 66), (22, 42), (30, 22), (50, 6), (72, 10), (84, 28), (84, 46), (78, 64), (60, 74), (38, 72))
+    c |= foot(79) | limb([(52, 63), (76, 72), (79, 94)], [22, 17, 12]) | limb([(41, 64), (30, 80), (19, 92)], [24, 17, 11])
+    c |= poly((8, 86), (24, 84), (36, 100), (6, 92)) | limb([(74, 34), (84, 50), (97, 51)], [14, 13, 11]) | fist(97, 51, 8)
+    c |= limb([(49, 30), (36, 51), (55, 67)], [26, 18, 14]) | fist(58, 67, 9) | axe(97, 51, 68, 30, 1.2, 54)
+    return c | head(83, 25, .82, "mane")
+
+
+WARLORDS = [w8, w1, w2, w3, w4, w5, w6, w7]
 
 
 # --- the grunts, ground at 23 ------------------------------------------------------------------------
@@ -280,6 +289,6 @@ if __name__ == "__main__":
     c, x, y = Image.new("RGBA", (560, 330), (150, 140, 120, 255)), 6, 128
     for i, im in enumerate(ims):
         if x + im.width > 554:
-            x, y = 6, y + 130 if i < 7 else y
+            x, y = 6, y + 130 if i < 8 else y
         c.alpha_composite(im, (x, y - im.height)); x += im.width + 10
     c.resize((1960, 1155), 0).save(sys.argv[1])
