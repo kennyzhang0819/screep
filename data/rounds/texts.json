@@ -975,106 +975,203 @@
 				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles."
 			}
 		},
-		"act3_curse": {
-			"says": "Caster that takes control of your strongest unit for a while.",
+		"orc_grunt": {
+			"says": "Tough melee unit."
+		},
+		"orc_spear": {
+			"says": "Ranged attacker with long reach."
+		},
+		"orc_boar": {
+			"says": "Runs into enemies and stuns them.",
 			"tips": {
-				"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies."
+				"Ability": "Charges enemies within {passive.charge.range} tiles and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s."
 			}
 		},
-		"act3_venom": {
+		"orc_shaman": {
+			"says": "Heals allies near it.",
+			"tips": {
+				"Ability": "When an ally drops below {game:auto.hurt%} health, heals all within {ability.radius} tiles for {ability.heal}."
+			}
+		},
+		"orc_drum": {
+			"says": "Cannot attack. Allies near it attack faster.",
+			"tips": {
+				"Ability": "Allies within {passive.aura.radius} tiles have +{passive.aura.rate%} attack speed."
+			}
+		},
+		"orc_warlord": {
+			"says": "Giant that hits and stuns groups of enemies.",
+			"tips": {
+				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+			}
+		},
+		"tomb_guard": {
+			"says": "Its shield stops shots from the front.",
+			"tips": {
+				"Ability": "Takes {passive.door.cut%} less damage from single shots from the front. Not from splash, beams, melee or spells."
+			}
+		},
+		"tomb_archer": {
+			"says": "Ranged attacker with long reach."
+		},
+		"tomb_scarab": {
+			"says": "Fast and weak. Comes in numbers."
+		},
+		"tomb_cobra": {
 			"says": "Ranged attacker that poisons.",
 			"tips": {
 				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
-		"act3_thrower": {
-			"says": "Hits groups. Throws Zombies behind your front line.",
+		"tomb_worm": {
+			"says": "Sleeps underground, then attacks from behind.",
 			"tips": {
+				"Ability": "Sleeps underground until {passive.wakes.at%} of its army is gone, then comes up behind you. Each further one: {passive.wakes.later%} later. Splash {cleave} tiles."
+			}
+		},
+		"tomb_scorpion": {
+			"says": "Giant that cannot be hurt until its claws and tail are destroyed.",
+			"tips": {
+				"Ability": "Walks over obstacles. Splash {cleave} tiles. Takes no damage and is not attacked while a claw or the tail is left."
+			}
+		},
+		"tomb_claw": {
+			"says": "Claw that hits groups.",
+			"tips": {
+				"Ability": "Splash {cleave} tiles."
+			}
+		},
+		"tomb_tail": {
+			"says": "Tail that poisons from far away.",
+			"tips": {
+				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
+			}
+		},
+		"zombie_hurler": {
+			"says": "Giant that throws Zombies behind your front line.",
+			"tips": {
+				"Trait": "Armored melee. Walks over obstacles. Splash {cleave} tiles.",
 				"sprout": "Throws {n} Zombies at the enemy farthest back. {reach} range."
 			}
 		},
-		"act3_flyer": {
+		"sea_crab": {
+			"says": "Melee unit with much armor.",
+			"tips": {
+				"Ability": "Splash {cleave} tiles."
+			}
+		},
+		"sea_trident": {
+			"says": "Ranged attacker that hits all enemies in a line.",
+			"tips": {
+				"Ability": "Hits all enemies in a line {range} tiles long."
+			}
+		},
+		"sea_jelly": {
+			"says": "Flyer that stuns groups.",
+			"tips": {
+				"Ability": "When {game:crowd} or more enemies are close, stuns them for {ability.stun} s and deals {ability.dmg} damage."
+			}
+		},
+		"sea_puffer": {
+			"says": "Rolls in and explodes.",
+			"tips": {
+				"Ability": "Explodes on contact and on death: {passive.death.dmg} damage within {passive.death.radius} tiles."
+			}
+		},
+		"sea_siren": {
+			"says": "Caster that sings groups to sleep.",
+			"tips": {
+				"Ability": "Cannot attack. Puts enemies within {ability.radius} tiles to sleep for {ability.time} s: cannot move, attack or cast. Damage wakes them."
+			}
+		},
+		"sea_hermit": {
+			"says": "Slow giant with much armor. Leaves its shell when it falls.",
+			"tips": {
+				"Ability": "Walks over obstacles. Splash {cleave} tiles. When its shell breaks, it comes out: fast, with little armor."
+			}
+		},
+		"sea_hermit_bare": {
+			"says": "Fast giant without its shell. Hits groups.",
+			"tips": {
+				"Ability": "Walks over obstacles. Splash {cleave} tiles."
+			}
+		},
+		"ice_picker": {
+			"says": "Melee unit. Extra damage vs armored."
+		},
+		"ice_lampling": {
+			"says": "Caster that takes control of your strongest unit for a while.",
+			"tips": {
+				"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies."
+			}
+		},
+		"ice_lancer": {
+			"says": "Runs into enemies and stuns groups.",
+			"tips": {
+				"Ability": "Charges enemies within {passive.charge.range} tiles and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s. Splash {cleave} tiles."
+			}
+		},
+		"ice_ray": {
+			"says": "Flyer that drops ice on groups.",
+			"tips": {
+				"Ability": "Splash {splash} tiles. Cannot hit flyers."
+			}
+		},
+		"ice_lantern": {
+			"says": "Building that protects all enemies near it until it is destroyed.",
+			"tips": {
+				"Ability": "Allies within {passive.aura.radius} tiles take {passive.aura.cut%} less damage."
+			}
+		},
+		"ice_hunter": {
+			"says": "Giant that pulls units to its lamp, then hits and stuns them.",
+			"tips": {
+				"Ability": "Walks over obstacles. Pulls enemies on the ground within {passive.drags.radius} tiles toward it, armored ones half as fast. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+			}
+		},
+		"dragon_whelp": {
+			"says": "Fast flyer. Comes in numbers."
+		},
+		"dragon_drake": {
+			"says": "Breathes fire on groups.",
+			"tips": {
+				"Ability": "Burns all enemies in a cone {range} tiles long."
+			}
+		},
+		"dragon_wyvern": {
 			"says": "Flyer whose scream makes units flee.",
 			"tips": {
 				"Ability": "Fears enemies within {ability.radius} tiles for {ability.time} s."
 			}
 		},
-		"act3_wall": {
-			"says": "Its door stops shots from the front.",
+		"dragon_nest": {
+			"says": "Building that keeps sending Whelps until it is destroyed.",
 			"tips": {
-				"Ability": "Takes {passive.door.cut%} less damage from single shots from the front. Not from splash, beams, melee or spells."
+				"Ability": "Spawns {passive.spawn.n} Whelps every {passive.spawn.every} s for {passive.spawn.life} s."
 			}
 		},
-		"act3_nest": {
-			"says": "Building that keeps sending Zombies until it is destroyed.",
+		"dragon_horn": {
+			"says": "Gives shields to allies that are hit.",
 			"tips": {
-				"Ability": "Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s."
+				"Ability": "Splash {cleave} tiles. Gives an ally within {passive.dew.radius} tiles that was hit a barrier: absorbs {passive.dew.soak} damage for {passive.dew.time} s, every {passive.dew.every} s."
 			}
 		},
-		"act3_totem": {
-			"says": "Building that protects all enemies near it until it is destroyed.",
+		"dragon_near": {
+			"says": "Giant that hits groups. Gets up again while the other dragon lives.",
 			"tips": {
-				"Ability": "Allies within {passive.aura.radius} tiles take {passive.aura.cut%} less damage."
+				"Ability": "Walks over obstacles. Splash {cleave} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other dragon has fallen too."
+			}
+		},
+		"dragon_far": {
+			"says": "Attacks groups from far away. Gets up again while the other dragon lives.",
+			"tips": {
+				"Ability": "Splash {splash} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other dragon has fallen too."
 			}
 		},
 		"zombie_alpha": {
 			"says": "Giant that hits and stuns groups of enemies.",
 			"tips": {
 				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
-			}
-		},
-		"act3_twin_near": {
-			"says": "Giant that hits groups. Gets up again while the other twin lives.",
-			"tips": {
-				"Ability": "Walks over obstacles. Splash {cleave} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other twin has fallen too."
-			}
-		},
-		"act3_twin_far": {
-			"says": "Attacks groups from far away. Gets up again while the other twin lives.",
-			"tips": {
-				"Ability": "Splash {splash} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the other twin has fallen too."
-			}
-		},
-		"act3_body": {
-			"says": "Giant that cannot be hurt until all its parts are destroyed.",
-			"tips": {
-				"Ability": "Walks over obstacles. Splash {cleave} tiles. Takes no damage and is not attacked while one of its parts is left."
-			}
-		},
-		"act3_part_a": {
-			"says": "Part that hits and stuns groups of enemies.",
-			"tips": {
-				"Ability": "Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
-			}
-		},
-		"act3_part_b": {
-			"says": "Part that poisons from far away.",
-			"tips": {
-				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
-			}
-		},
-		"act3_part_c": {
-			"says": "Part whose scream makes units flee.",
-			"tips": {
-				"Ability": "Fears enemies within {ability.radius} tiles for {ability.time} s."
-			}
-		},
-		"act3_form_a": {
-			"says": "Slow giant that hits groups. Comes back in another form when it falls.",
-			"tips": {
-				"Ability": "Walks over obstacles. Splash {cleave} tiles. When it falls, another form comes out."
-			}
-		},
-		"act3_form_b": {
-			"says": "Fast, hits groups. Comes back in another form when it falls.",
-			"tips": {
-				"Ability": "Splash {cleave} tiles. When it falls, another form comes out."
-			}
-		},
-		"act3_form_c": {
-			"says": "Very fast attacker that regenerates health.",
-			"tips": {
-				"Ability": "Regenerates {passive.regen} health/s."
 			}
 		},
 		"zombie_gravemaw": {

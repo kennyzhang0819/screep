@@ -43,7 +43,7 @@ func _who(commander: String) -> Dictionary:
 	if c.has("hero") and not town.get("hero", false):
 		c = c.duplicate()
 		c.erase("hero")
-	return c
+	return c if town.get("foes", {}).is_empty() else c.merged(town.foes, true)
 
 
 ## Puts everybody the town sends in his place.

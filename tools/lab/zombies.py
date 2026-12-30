@@ -30,6 +30,18 @@ def army(b, all_, stage, i):
     return {"v": VERSION, "id": "zombies-%d-%d" % (stage, i), "run": 0, "who": "zombies", "round": stage, "wins": stage - 1, "losses": 0, "tier": 5, "hero": False, "houses": houses}
 
 
+def played(acts, lands):
+    """The rounds of a run through these lands with their own enemies, drawn or not, or without any the first of each act as the game has it."""
+    if lands:
+        return [r for l in lands.split(",") for r in next(x for x in acts if x["id"] == l)["rounds"]]
+    by, out = {x["id"]: x for x in acts}, []
+    for place in range(1, 4):
+        a = next(x for x in acts if x["place"] == place)
+        key = "until" if "until" in a else "rounds"
+        out += [by[r][key][i] if isinstance(r, str) else r for i, r in enumerate(a[key])]
+    return out
+
+
 def anyhow(plan, rng):
     """Somebody who buys what he fancies, one of a kind as soon as another, and does not reroll for it."""
     fancy = lambda: {k: round(rng.uniform(0.2, 2.0), 3) for k in plan["worth"]}
@@ -99,6 +111,7 @@ def main():
     p.add_argument("--learn", type=int, default=6, help="lessons, where nothing is known yet")
     p.add_argument("--ideas")
     p.add_argument("--only", help="heroes, with commas")
+    p.add_argument("--lands", help="three of them with commas: with their own enemies, drawn or not")
     p.add_argument("--draft", action="store_true")
     a = p.parse_args()
     began = time.time()
@@ -109,8 +122,8 @@ def main():
     homes = {w: e.get("pack") for w, e in json.load(open(os.path.join(r.dir, rules.FILES["commanders"]), encoding="utf-8")).items()}
     os.makedirs(HOME, exist_ok=True)
     b = balance.Bench(balance.mixed(r.dir), a.jobs, os.path.join(HOME, "tmp-%d" % os.getpid()))
-    all_ = json.load(open(os.path.join(r.dir, ZOMBIES), encoding="utf-8"))["acts"]  # lands that share their armies differ only in looks
-    all_ = [r for place in range(1, 4) for r in next(x for x in all_ if x["place"] == place)["rounds"]]
+    all_ = json.load(open(os.path.join(r.dir, ZOMBIES), encoding="utf-8"))["acts"]
+    all_ = played(all_, a.lands)
     say = lambda t: print(time.strftime("%H:%M:%S"), t, flush=True)
     pl = balance.Players(b, a.seed, say, json.load(open(a.ideas, encoding="utf-8")) if a.ideas else None)
     if not a.ideas:

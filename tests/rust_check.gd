@@ -46,7 +46,8 @@ const FORT := ["harpooner", "saboteur", "minelayer", "guard_tower", "walking_kee
 const WILD := ["pangolin", "mind_leech", "blowfly", "antlion", "antlion", "locust", "carrion_rat", "carrion_rat", "clutch_spider", "dragon", "devourer"]
 const BONDS := ["nightshade", "snaptrap", "dewcup", "burstpod", "bindweed", "sporecaller", "sunbloom", "tangle_lily", "grove_mother", "dew_lens", "glaive_fern", "glaive_fern"] # who works on others
 const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
-const ACT3 := ["act3_wall", "act3_curse", "act3_venom", "act3_thrower", "act3_flyer", "act3_twin_far", "act3_totem", "act3_nest", "act3_twin_near", "act3_form_a", "act3_body", "act3_shut"] # by plot
+const LANDS := [["tomb_guard", "zombie", "zombie_caller", "zombie_hurler", "dragon_wyvern", "dragon_far", "ice_lampling", "dragon_nest", "dragon_near", "sea_hermit", "tomb_scorpion", "ice_hunter"],
+	["orc_shaman", "orc_drum", "sea_siren", "sea_jelly", "tomb_worm", "sea_trident", "ice_ray", "dragon_horn", "ice_lancer", "dragon_drake", "sea_crab", "orc_boar"]] # by plot, the enemies who have rules of their own
 const ALL := ["night_agent"] # who can have anybody, as he steals
 const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone", "seeds", "venom", "pay", "stand"] # what has to come up in the fights
 const DOES := {"usurp": "blight_lord", "zap": "mechanic", "seeds": "bindweed", "venom": "nightshade", "pay": "rover", "stand": "thunderer"} # whose doing it is, where it is no ability
@@ -278,9 +279,10 @@ func check_fights(n: int) -> void:
 			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "stoker", 2, "humans")
 		if f % 6 == 3: # an army of a run against zombies, whose dead get up again and whose giants step over them
 			a = town(BONDS, "marshal", 1, "plants")
-			b = Zombies.army([10, 8][f / 12 % 2], f / 6 % 2)
-			if f / 6 % 2 == 0: # and all that act 3 will have
-				b.houses = range(12).map(func(p: int) -> Dictionary: return {"plot": p, "kind": ACT3[p], "makes": ACT3[p], "level": 1, "n": 1 if p > 4 else 3})
+			b = Zombies.army(10 if f / 6 % 2 == 0 else 8, f / 12 % 2)
+			if f / 6 % 3 < 2: # and those of all lands
+				var all: Array = LANDS[f / 6 % 3]
+				b.houses = range(12).map(func(p: int) -> Dictionary: return {"plot": p, "kind": all[p], "makes": all[p], "level": 1, "n": 1 if p > 4 else 3})
 		if f % 6 == 0:
 			a = town(WILD, "marshal", 1, "beasts")
 		if f % 6 == 5:

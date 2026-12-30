@@ -53,6 +53,7 @@ func _run() -> void:
 		var foes := all.filter(func(t: Dictionary) -> bool: return t.round == left.round and t.id != left.id)
 		var right: Dictionary = foes[dice.randi() % foes.size()]
 		if opts.has("zombies"):
+			Zombies.early = opts.has("land")
 			var of := [opts.land, opts.land, opts.land] if opts.has("land") else []
 			var stage := int(opts.get("stage", left.round))
 			right = Zombies.army(stage, n % Zombies.armies(stage, of).size(), of)
