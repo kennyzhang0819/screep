@@ -1737,6 +1737,7 @@ pub struct Town {
     pub tier: i64, // that its shop has reached
     pub round: f64,
     pub houses: Vec<Post>, // by plot
+    pub camp: crate::camps::Camp,
 }
 
 impl Town {
@@ -1792,7 +1793,7 @@ impl Town {
         houses.sort_by_key(|h| h.plot);
         let tier = t.get("tier").map_or(Some(data.shop.tiers as f64), Value::as_f64).ok_or("the tier of a town is no number")?.trunc() as i64;
         let round = v["round"].as_f64().ok_or("a town with no number for its round")?;
-        Ok(Town { who, tier, round, houses })
+        Ok(Town { who, tier, round, houses, camp: crate::camps::read(data, t.get("foes"))? })
     }
 
     pub fn at(&self, plot: usize) -> Option<&Post> {

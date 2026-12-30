@@ -96,7 +96,9 @@ def town(rng, pair, kinds, n, levels, i):
 def horde(rng, kinds, n, i):
     """An army of a run against zombies, which says how many stand on a plot (sim/zombies.gd)."""
     some = [k for k in kinds if k in ZOMBIES] + rng.sample(kinds, 2)
-    return {"v": VERSION, "id": "rust-%d" % i, "run": 0, "who": "zombies", "round": rng.randint(1, 10), "wins": 0, "losses": 0, "hero": False, "tier": 5,
+    camps = {"cry": {"first": rng.uniform(0, 6), "every": rng.uniform(4, 12), "time": rng.uniform(1, 5), "rate": 0.5, "speed": 0.4, "by": rng.choice(some), "sooner": 0.5},
+             "infect": {"kind": rng.choice(some), "time": rng.uniform(0.5, 3), "life": rng.uniform(5, 20)}}
+    return {"v": VERSION, "id": "rust-%d" % i, "foes": {"camp": {k: c for k, c in camps.items() if rng.random() < 0.4}}, "run": 0, "who": "zombies", "round": rng.randint(1, 10), "wins": 0, "losses": 0, "hero": False, "tier": 5,
             "houses": [{"plot": p, "kind": k, "makes": k, "level": rng.choice((1, 1, 2, 3)), "n": rng.choice((1, 2, 3, 5, 8, 20))} for p in rng.sample(range(CELLS), n) for k in [rng.choice(some)]]}
 
 
