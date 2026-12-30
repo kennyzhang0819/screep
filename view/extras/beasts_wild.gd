@@ -4,6 +4,7 @@ extends RefCounted
 
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
+const Flair := preload("res://view/flair.gd")
 const D := preload("res://sim/squad_defs.gd")
 const Wild := preload("res://sim/kit_beasts_wild.gd")
 const TILE := 48.0
@@ -26,7 +27,7 @@ func tick(dt: float) -> void:
 	var room: float = minf(1.0, v.atk._room())
 	for u: Dictionary in v.special():
 		var p: Dictionary = D.stats(u.kind).get("passive", {}).get("drags", {})
-		if p.is_empty() or not v._on_screen(u) or not Wild.drags(v.sim, u):
+		if p.is_empty() or Flair.LOOK.get(u.kind, {}).has("pulls") or not v._on_screen(u) or not Wild.drags(v.sim, u):
 			continue
 		# Sand runs over the floor to its jaws, from as far as it pulls.
 		for i in int(GRAINS * dt * room + randf()):

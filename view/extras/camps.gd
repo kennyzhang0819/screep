@@ -1,5 +1,5 @@
 extends RefCounted
-## What the rules of the enemies' factions look like on the board (sim/kit_camps.gd): ice that climbs up whoever they have hit and shuts round
+## What the rules of the enemies' factions look like on the board (sim/kit_camps.gd): crystals that climb up whoever they have hit, ice that shuts round
 ## him, the curse that flies from a dead one to his killer and hangs over him, and the wave that runs over the land. Scorched ground is fire like
 ## any other. View only; view/kits.gd calls the hooks.
 
@@ -8,6 +8,7 @@ const Rich := preload("res://view/rich.gd")
 const TILE := 48.0
 const T := Pix.T
 const FLIGHT := 0.35 # seconds a curse is under way
+const SHUTS := 0.15 # seconds until ice has closed
 const WAVE := 1.3 # seconds one runs across the land
 const ICE := [Color("5b87ad"), Color("a6d8f6"), Color("eefaff")]
 const CURSE := [Color("20132c"), Color("6d3f8f"), Color("c79bea")]
@@ -16,6 +17,7 @@ const SEA := [Color("14404f"), Color("2f7d8c"), Color("bfeee6")]
 var v: Node2D
 var _time := 0.0
 var _curses: Array = [] # {a, id, t}
+var _whole := {} # the same -> for how long in all
 var _ice := {} # stand-in's id -> seconds he is frozen for still
 var _waves: Array = [] # seconds since each began
 
@@ -37,7 +39,8 @@ func tick(dt: float) -> void:
 			_ice.erase(id)
 			var b: Dictionary = v.sim.find(id)
 			if Rich.on and not b.is_empty():
-				v.atk.dust(v.px(b.pos), "cyan", 10, 150.0, {"life": 0.4, "g": 300.0})
+				var big: float = v._unit_dims(b.body).x if b.has("body") else v._bug_dims(b).x
+				v.kits.ice.shatter(v.px(b.pos), 8 + int(big / (8.0 * T)), big * 0.4)
 	_waves = _waves.map(func(t: float) -> float: return t + dt).filter(func(t: float) -> bool: return t < WAVE)
 
 
@@ -53,6 +56,7 @@ func event(e: Dictionary) -> bool:
 	match e.type:
 		"freeze":
 			_ice[e.bug] = e.time
+			_whole[e.bug] = e.time
 			v.fx.ring(v.px(e.pos), ICE[1], 6.0, TILE * 0.8, 0.3, 3.0)
 			return true
 		"curse":
@@ -88,7 +92,19 @@ func draw_floor(ci: CanvasItem) -> void:
 			y += 4 * T
 
 
+## The set of a sheet for a body so wide: _s, _m or _l.
+static func _size(wide: float) -> String:
+	return "_s" if wide <= 27.0 * T else "_m" if wide <= 58.0 * T else "_l"
+
+
+## Where a sheet goes whose feet are at three quarters of its cells, for a body drawn at `c`.
+static func _about(c: Vector2, d: Vector2, sheet: String) -> Vector2:
+	return c + Vector2(0, d.y * 0.5 - T - Rich.fx_cell(sheet) * 0.25 * T)
+
+
 func draw_over(ci: CanvasItem) -> void:
+	for id: int in _ice:
+		_shut(ci, v.sim.find(id))
 	for u: Dictionary in v.special():
 		var cold: float = u.get("frost", 0.0)
 		var dark: int = u.get("curse", 0)
@@ -96,11 +112,8 @@ func draw_over(ci: CanvasItem) -> void:
 			continue
 		var c: Vector2 = v.middle(u)
 		var d: Vector2 = v._unit_dims(u)
-		for i in ceili(cold): # from the feet up
-			var at := c + Vector2((fmod(i * 0.618 + u.id * 0.37, 1.0) - 0.5) * d.x * 0.7, d.y * (0.42 - 0.05 * i))
-			Pix.dot(ci, at, 3, ICE[0])
-			Pix.dot(ci, at, 2, ICE[1])
-			Pix.dot(ci, at - Vector2(T, T) * 0.5, 1, ICE[2])
+		if cold > 0.0 and Rich.has_fx("rime_s"): # crystals from the feet up, more with every second hit
+			Rich.fx(ci, "rime" + _size(d.x), u.id % 3, clampi(ceili(cold / 2.0) - 1, 0, 4), _about(c, d, "rime" + _size(d.x)), v.fx.base, u.id % 2 == 0)
 		for i in mini(dark, 5): # one wisp for every two over his head
 			if i * 2 >= dark:
 				break
@@ -111,13 +124,17 @@ func draw_over(ci: CanvasItem) -> void:
 			Pix.dot(ci, at - Vector2(0, T), 1, CURSE[2])
 
 
-## Ice shut round one of theirs.
-func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
-	if not _ice.has(b.id) or b.stun <= 0.0:
+## Ice shut round one of theirs: it closes, light runs over it, it breaks (tick).
+func _shut(ci: CanvasItem, b: Dictionary) -> void:
+	if b.is_empty() or not b.has("body") or b.body.hp <= 0.0 or not Rich.has_fx("frozen_s") or not v._on_screen(b.body):
 		return
-	var sheet := "stasis_l" if v._bug_dims(b).x > 20 * T else "stasis_s"
-	if Rich.has_fx(sheet):
-		Rich.fx(ci, sheet, 0, clampi(int(_ice[b.id] * 20.0), 0, 2) if _ice[b.id] < 0.15 else 3 + int(_time * 3.0 + b.id) % 3, c, v.fx.base)
+	var d: Vector2 = v._unit_dims(b.body)
+	var sheet := "frozen" + _size(d.x)
+	var at := _about(v.middle(b.body), d, sheet)
+	var since: float = _whole[b.id] - _ice[b.id]
+	if since > SHUTS * 0.66:
+		Rich.fx(ci, sheet, 1, 0, at, v.fx.base, false, Color(1, 1, 1, 0.42))
+	Rich.fx(ci, sheet, 0, int(since / SHUTS * 3.0) if since < SHUTS else 3 + int(_time * 2.5 + b.id) % 3, at, v.fx.base)
 
 
 func draw_air(ci: CanvasItem) -> void:

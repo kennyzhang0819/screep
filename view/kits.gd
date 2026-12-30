@@ -39,12 +39,13 @@ const RAYS := {
 }
 const ZONES := ["fungus", "nuke", "yamato", "nova_ball", "stasis", "timewarp"] # drawn here, not in squad_view
 
-const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd"), preload("res://view/extras/late.gd"), preload("res://view/extras/beasts_wild.gd"), preload("res://view/extras/humans_fort.gd"), preload("res://view/extras/plants_bonds.gd"), preload("res://view/extras/humans_blood.gd"), preload("res://view/extras/orcs.gd"), preload("res://view/extras/camps.gd")]
+const EXTRAS := [preload("res://view/extras/humans_more.gd"), preload("res://view/extras/humans_heroes.gd"), preload("res://view/extras/beasts_more.gd"), preload("res://view/extras/beasts_heroes.gd"), preload("res://view/extras/plants_more.gd"), preload("res://view/extras/plants_heroes.gd"), preload("res://view/extras/specials.gd"), preload("res://view/extras/specials_more.gd"), preload("res://view/extras/casters.gd"), preload("res://view/extras/finishers.gd"), preload("res://view/extras/scent.gd"), preload("res://view/extras/guns.gd"), preload("res://view/extras/grows.gd"), preload("res://view/extras/late.gd"), preload("res://view/extras/beasts_wild.gd"), preload("res://view/extras/humans_fort.gd"), preload("res://view/extras/plants_bonds.gd"), preload("res://view/extras/humans_blood.gd"), preload("res://view/extras/orcs.gd"), preload("res://view/extras/camps.gd"), preload("res://view/extras/ice.gd")]
 
 const GUNS_AT := 11 # guns.gd in EXTRAS
 const SCENT_AT := 10
 const LATE_AT := 13
 const ROLLS_AT := 7
+const ICE_AT := 20
 
 var v: Node2D:
 	set(to):
@@ -56,6 +57,8 @@ var v: Node2D:
 var _markers: Array = [] # the extras that draw something on bugs
 var _guns: RefCounted:
 	get: return extras[GUNS_AT]
+var ice: RefCounted:
+	get: return extras[ICE_AT]
 var _tinters: Array = [] # and those that colour units
 var extras: Array = EXTRAS.map(func(x: GDScript) -> RefCounted: return x.new()) # the later units' own looks
 var _time := 0.0

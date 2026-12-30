@@ -3,8 +3,8 @@ at x4 and x2, at x1 with their mirror images, and as black shapes."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageOps
-import snow_boss, snow_family
-from core import OUT, ROOT, Fig
+import ice, ice_hunter
+from core import OUT, ROOT
 
 W, BG, PALE, TEXT, ON = 1880, (24, 27, 35), (128, 142, 158), (214, 216, 212), (242, 170, 62)
 
@@ -14,9 +14,7 @@ def cut(im):
 
 
 def boss():
-    f = Fig()
-    dict.update(f._px, snow_boss.still().px)
-    return cut(f.render(260, 50))
+    return ice.picture(ice_hunter.hunter())
 
 
 def ours(kind):
@@ -39,7 +37,7 @@ def big(im, k):
 
 def main(out):
     b = boss()
-    kin = {k: snow_family.still(k) for k in snow_family.KIN}
+    kin = {k: ice.picture(c) for k, c in (("picker", ice.picker()), ("lampling", ice.lampling()), ("charger", ice.lancer()), ("flyer", ice.ray()), ("flyer_up", ice.ray(1.0)), ("nest", ice.lantern()), ("nest_broken", ice.lantern(True)))}
     guard, wolf, titan = (ours(k) for k in ("guard", "wolf", "titan"))
     for k in ("flyer", "flyer_up"):  # up in the air, as in the game
         fly = kin[k]
@@ -48,7 +46,7 @@ def main(out):
     sheet = Image.new("RGB", (W, 1610), BG)
     d = ImageDraw.Draw(sheet)
     say = lambda x, y, t: d.text((x, y), t, fill=TEXT, font_size=20)
-    say(20, 8, "x4: Picker, Lampling, Charger, Flyer (fins down, fins up), the Nest whole and broken, beside Guard and Wolf")
+    say(20, 8, "x4: Picker, Lampling, Lancer, Ice Ray (fins down, fins up), the Lantern whole and broken, beside Guard and Wolf")
     sheet.paste(big(row([kin["picker"], kin["lampling"], kin["charger"], kin["flyer"], kin["flyer_up"], kin["nest"], kin["nest_broken"], guard, wolf], 460, 76, (300, 390), 3), 4).convert("RGB"), (20, 36))
     say(20, 352, "x4: the boss, beside Titan and Guard")
     sheet.paste(big(row([kin["picker"], b, titan, guard], 460, 136, (300, 330), 20), 4).convert("RGB"), (20, 380))
@@ -71,5 +69,20 @@ def main(out):
     sheet.save(out)
 
 
+def clips(out):
+    """Every clip of every one of them, a row each: docs/images/snow-clips.png."""
+    import orcs
+    films = [orcs.film(clips_(), 2 if k != "ice_hunter" else 1, (52, 58, 70, 255)) for k, (clips_, *_) in ice.KINDS.items()]
+    left, right = films[:5], films[5]
+    w = max(f.width for f in left)
+    im = Image.new("RGB", (max(w, right.width), sum(f.height + 8 for f in films)), BG)
+    y = 0
+    for f in films:
+        im.paste(f.convert("RGB"), (0, y)); y += f.height + 8
+    im.save(out, optimize=True)
+
+
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "images", "snow-family.png"))
+    at = os.path.join(ROOT, "docs", "images")
+    main(os.path.join(at, "snow-family.png"))
+    clips(os.path.join(at, "snow-clips.png"))
