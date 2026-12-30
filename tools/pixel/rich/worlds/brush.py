@@ -184,8 +184,29 @@ class World(Zed):
                 for s in (-55, 55):
                     self.stroke(O, [q, polar(q, a + s, r * l)], ramp, step)
 
-    def bolt(self, pts, ramp, step=5):
-        self.stroke(O, pts, ramp, step)
+    def flame(self, p, w, h, ramp, lean=0.0, flip=1, hot=0, hollow=False, dark=0):
+        """A tongue of fire in clear layers, white at its foot; `lean` is how far its point is blown."""
+        U = [(0, .05), (-.34, .01), (-.5, -.15), (-.45, -.33), (-.56, -.55), (-.31, -.44), (-.22, -.62), (-.2, -.8), (.05, -1.02), (.08, -.78), (.24, -.6), (.3, -.52), (.5, -.74), (.43, -.48), (.5, -.28), (.42, -.07)]
+        for k, s in ((1, 2), (.8, 3), (.58, 4), (.34, 5)):
+            pts = [(p[0] + flip * u * k * w + lean * (v * k) ** 2, p[1] - .02 * h + v * k * h) for u, v in U]
+            cells = fill(smooth(pts, 5), 4)
+            self.lay({q: (ramp, min(5, s + hot)) for q in cells}, dark if k == 1 else 0)
+
+    def smoke(self, path, ramp, seed=0, base=2.6, loose=1.0):
+        """Billows along a path [(x, y, r)]: each a heap of smaller ones, the lit ones in front, and here and there a curl."""
+        for i, (x, y, r) in enumerate(path):
+            n = 0 if r < 4 else 5
+            for j in range(n):
+                a = 360 * j / n + 70 * rnd(i, j, seed)
+                q = polar((x, y), a, r * (.72 + .3 * loose * rnd(i, j, seed + 1)))
+                k = r * (.42 + .24 * rnd(i, j, seed + 2))
+                self.orb(q, k, ramp, base - .5 + .8 * math.cos(math.radians(a + 50)), 2.2, dark=0)
+            self.orb((x, y), r * .86, ramp, base + .6 * rnd(i, seed, 2), 2.0, dark=0 if n else 1)
+            if r > 8:
+                a = 360 * rnd(i, seed, 5)
+                P = [polar((x + r * .1, y - r * .1), a + 48 * j, r * (.66 - .09 * j)) for j in range(6)]
+                self.stroke(O, P, ramp, max(1, round(base) - 1))
+                self.stroke(O, [(u, v + 1) for u, v in P[:3]], ramp, min(5, round(base) + 2))
 
 
 def fig(c):
