@@ -2486,6 +2486,8 @@ func _draw_unit(u: Dictionary, base: Transform2D) -> void:
 		if dim and u.veil > 0.0:
 			Rich.draw(self, art, k[0], k[1], c + pose.off + Vector2(sin(_time * 7.0 + u.id) * 2.0 * T, 0), Rich.left(u.face), base, Color(0.4, 0.9, 1.0, 0.22))
 		Rich.draw(self, art, k[0], k[1], c + pose.off, Rich.left(u.face), base, pose.tint)
+		if dim:
+			Rich.draw_lights(self, art, k[0], k[1], c + pose.off, Rich.left(u.face))
 		draw_set_transform_matrix(board)
 		return
 	Sprites.draw(self, u.kind, _pose_frame(anim.attack_pose(u.id, ready, busy), _frame(u.id, u.walking)), c + pose.off, r * 2.6, u.face, base, pose.tint, pose.tilt)

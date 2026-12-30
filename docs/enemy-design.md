@@ -46,7 +46,7 @@ How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.4
 
 What they do to the level, each against the same armies without it: War Cry 5 to 25 points in the orcs' rounds 4 and 5 (their crowds were made smaller for it), Infection 3 to 7 a round, Bubble 3 to 7, Ignite up to 9, Curse and Frost at most 5.
 
-Seen on the board (`view/extras/camps.gd`), always on a body: ice climbs up from the feet, a stack each, and shuts round the frozen; a curse flies from the dead one to its killer and circles over him; a thin film round each of the deep, which pops; flames on whoever burns, and a flame that leaps to the next. Each also is a line among the statuses in a unit's box.
+Seen on the board (`view/extras/camps.gd`): crystals grow at the feet, more with every second hit, and at the last ice shuts round the frozen, who is seen through it, and breaks (`rime` and `frozen` in `ice.py`, three sizes each); a curse flies from the dead one to its killer and circles over him; the wave runs over the whole land. Each also is a line among the statuses in a unit's box.
 
 ### Forest, act 1: Orcs
 

@@ -90,8 +90,8 @@ func event(e: Dictionary) -> bool:
 			return true
 		"forget":
 			if Rich.on:
-				v.atk.dust(at, "leather", 14, 130.0, {"life": 0.5, "g": 300.0, "lift": -80.0, "wide": 14.0})
-				v.atk.puffs(at, 4, 70.0, {"col": "leather", "small": true, "wide": 14.0, "life": 0.5})
+				v.atk.dust(at, "earth", 14, 130.0, {"life": 0.5, "g": 300.0, "lift": -80.0, "wide": 14.0})
+				v.atk.puffs(at, 4, 70.0, {"col": "earth", "small": true, "wide": 14.0, "life": 0.5})
 			return true
 		"scrap":
 			for i in mini(int(e.n), 4):
@@ -109,7 +109,7 @@ func event(e: Dictionary) -> bool:
 		"husk":
 			if Rich.on:
 				v.atk.dust(at + Vector2(0, 16), "gold", 14, 120.0, {"life": 0.6, "g": -60.0, "lift": -70.0, "wide": 10.0})
-				v.atk.puffs(at + Vector2(0, 18), 3, 60.0, {"col": "leather", "small": true, "wide": 10.0, "life": 0.5})
+				v.atk.puffs(at + Vector2(0, 18), 3, 60.0, {"col": "earth", "small": true, "wide": 10.0, "life": 0.5})
 				var by: Dictionary = v.sim.find(e.by)
 				if by.get("kind", "") == "husk_shepherd":
 					v.atk.star(v.atk.unit_tip(by), "gold")

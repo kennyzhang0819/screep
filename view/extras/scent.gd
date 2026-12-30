@@ -33,9 +33,9 @@ func tick(dt: float) -> void:
 		v._shake = maxf(v._shake, 1.0 + 4.0 * k)
 		if randf() < (20.0 + 70.0 * k) * dt * room:
 			var at: Vector2 = v.px(r.pos) + Vector2.from_angle(randf() * TAU) * TILE * (0.4 + 1.6 * k) * sqrt(randf()) * Vector2(1.0, 0.6)
-			v.atk.dust(at, "stone" if randf() < 0.5 else "leather", 2, 90.0 + 120.0 * k, {"life": 0.5, "g": 420.0, "lift": -90.0 - 80.0 * k})
+			v.atk.dust(at, "grit" if randf() < 0.5 else "earth", 2, 90.0 + 120.0 * k, {"life": 0.5, "g": 420.0, "lift": -90.0 - 80.0 * k})
 			if randf() < 0.4:
-				v.atk.puffs(at, 1, 40.0, {"col": "leather", "small": true, "life": 0.6})
+				v.atk.puffs(at, 1, 40.0, {"col": "earth", "small": true, "life": 0.6})
 
 
 func tints(u: Dictionary) -> bool:
@@ -88,9 +88,9 @@ func _breach(e: Dictionary) -> void:
 	for i in 10: # the ground stands up round him
 		var a := i * TAU / 10.0
 		v.atk._fxs("spikes", at + Vector2(cos(a), sin(a) * 0.55) * TILE * 1.7, 0.5, {"delay": i % 3 * 0.03, "s": randf_range(1.1, 1.5), "sand": false})
-	v.atk.dust(at, "leather", 40, 330.0, {"life": 0.9, "g": 460.0, "lift": -190.0, "wide": TILE})
-	v.atk.dust(at, "stone", 26, 300.0, {"life": 0.9, "g": 480.0, "lift": -210.0, "wide": TILE})
-	v.atk.puffs(at, 14, 190.0, {"col": "leather", "wide": TILE, "life": 1.0})
+	v.atk.dust(at, "earth", 40, 330.0, {"life": 0.9, "g": 460.0, "lift": -190.0, "wide": TILE})
+	v.atk.dust(at, "grit", 26, 300.0, {"life": 0.9, "g": 480.0, "lift": -210.0, "wide": TILE})
+	v.atk.puffs(at, 14, 190.0, {"col": "earth", "wide": TILE, "life": 1.0})
 
 
 func draw_zone(_ci: CanvasItem, _z: Dictionary) -> bool:

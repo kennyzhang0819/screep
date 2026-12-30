@@ -15,6 +15,15 @@ const FOG := {
 }
 ## How fast and where to its fog drifts, in art pixels a second.
 const WIND := {"grove": Vector2(2.0, 0.4), "snow": Vector2(4.0, 1.0), "autumn": Vector2(2.5, 0.5), "strand": Vector2(3.0, 0.3), "desert": Vector2(6.0, 0.6), "inferno": Vector2(2.0, -0.6)}
+## What feet, wheels and blows stir up there, and the stones they throw: rows of the sheets of dust and puffs.
+const DUST := {
+	"grove": {"earth": "leather", "grit": "stone"},
+	"snow": {"earth": "snow", "grit": "stone"},
+	"autumn": {"earth": "leather", "grit": "stone"},
+	"strand": {"earth": "sand", "grit": "stone"},
+	"desert": {"earth": "sand", "grit": "leather"},
+	"inferno": {"earth": "ash", "grit": "stone"},
+}
 ## What drifts about: [what is drawn, how it moves (WAYS in view/ambience.gd), how many, their colours].
 const DRIFTS := {
 	"grove": [["dot", "firefly", 26, ["d9f08a", "b8dc78"]], ["leaf", "leaf", 9, ["6d9a4a", "8fae50"]]],

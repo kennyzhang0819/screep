@@ -954,7 +954,7 @@ func _draw_grip(u: Dictionary) -> void:
 	if b.is_empty() or not _on_screen(u):
 		return
 	var c := px(_unit_drawn(u))
-	kits.on_bug(self, b, c)
+	_other.kits.on_bug(self, b, c) # what they have laid on him is in their book
 	if b.stun > 0.0 and b.get("stasis", 0.0) <= 0.0:
 		var top := c - Vector2(0, _unit_dims(u).y * 0.5)
 		for i in 3:

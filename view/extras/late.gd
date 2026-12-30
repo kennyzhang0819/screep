@@ -174,7 +174,7 @@ func _rises(e: Dictionary, at: Vector2) -> void:
 	if Rich.on:
 		v.atk.dust(at - Vector2(0, 12 * T), "leaf", 16 if grown else 3, 170.0 if grown else 60.0, {"life": 0.9, "g": 180.0, "lift": -110.0, "wide": 24.0})
 		if grown:
-			v.atk.dust(at + Vector2(0, 8 * T), "stone", 8, 150.0, {"life": 0.5, "g": 420.0, "lift": -110.0, "wide": 20.0})
+			v.atk.dust(at + Vector2(0, 8 * T), "grit", 8, 150.0, {"life": 0.5, "g": 420.0, "lift": -110.0, "wide": 20.0})
 			v._shake = maxf(v._shake, 1.0)
 
 

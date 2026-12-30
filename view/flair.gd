@@ -13,7 +13,7 @@ const M := preload("res://sim/mission_defs.gd")
 const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd"),
 	preload("res://view/looks/humans_new.gd"), preload("res://view/looks/humans_air.gd"), preload("res://view/looks/beasts_new.gd"),
 	preload("res://view/looks/beasts_air.gd"), preload("res://view/looks/plants_new.gd"), preload("res://view/looks/plants_air.gd"),
-	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/beasts_wild.gd"), preload("res://view/looks/humans_fort.gd"), preload("res://view/looks/plants_bonds.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd"), preload("res://view/looks/late.gd"), preload("res://view/looks/zombies.gd"), preload("res://view/looks/orcs.gd")]
+	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/beasts_wild.gd"), preload("res://view/looks/humans_fort.gd"), preload("res://view/looks/plants_bonds.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd"), preload("res://view/looks/late.gd"), preload("res://view/looks/zombies.gd"), preload("res://view/looks/orcs.gd"), preload("res://view/looks/ice.gd")]
 static var LOOK := _looks() # kind -> its look, from view/looks/
 const HEAVY := ["howitzer", "bastion", "breaker", "iron_sergeant", "war_engine", "walker", "thunderer", "aegis"] # shakes dust loose as it moves
 const WHEELS := ["buggy", "outrider", "torcher", "rover"]
@@ -196,7 +196,7 @@ func blast(p: Vector2, r: float, col: String) -> void:
 	v.fx.ring(p, Color.WHITE, r * 0.3, r * 1.15, 0.2, 2.0)
 	dust(p, col, 14 + int(r / T), r * 4.2, {"life": 0.6, "g": 240.0, "lift": -70.0})
 	dust(p, "gold" if col == "fire" else "white", 8, r * 5.0, {"life": 0.35, "drag": 4.0})
-	dust(p, "stone", 8, r * 3.0, {"life": 0.6, "g": 420.0, "lift": -120.0})
+	dust(p, "grit", 8, r * 3.0, {"life": 0.6, "g": 420.0, "lift": -120.0})
 	puffs(p, 3 + int(r / TILE * 2.0), r * 1.3, {"wide": r * 0.4, "delay": 0.12, "life": 0.9})
 	marks.append({"k": "scorch", "p": p, "r": r * 0.62, "t": 0.0, "life": 3.5, "seed": randi()})
 	v._shake = maxf(v._shake, 1.5 + r / TILE * 1.8)
@@ -209,7 +209,7 @@ func _burst(p: Vector2, r: float, col: String) -> void:
 	for i in 14 + int(r / T):
 		var a := randf() * TAU
 		_part("dust", p + Vector2(cos(a), sin(a) * 0.6) * r * 0.15, Vector2(cos(a), sin(a) * 0.7) * r * randf_range(1.6, 3.6) + Vector2(0, -90), randf_range(0.4, 0.75), {"drag": 2.6, "g": 380.0, "rot": Rich.fx_row("dust", col), "s": randi() % 2})
-	puffs(p, 4 + int(r / TILE * 2.0), r * 1.4, {"col": {"leaf": "leaf", "cyan": "ice", "ice": "ice", "white": "ice"}.get(col, "leather"), "small": true, "wide": r * 0.4, "life": 0.55})
+	puffs(p, 4 + int(r / TILE * 2.0), r * 1.4, {"col": {"leaf": "leaf", "cyan": "ice", "ice": "ice", "white": "ice"}.get(col, "earth"), "small": true, "wide": r * 0.4, "life": 0.55})
 	marks.append({"k": "wet", "p": p, "r": r * 0.55, "t": 0.0, "life": 2.6, "seed": randi(), "col": Color(Rich.INKS.get(col, "3d3a2c"))})
 	v._shake = maxf(v._shake, 1.0 + r / TILE * 0.5)
 
@@ -250,7 +250,7 @@ func event(e: Dictionary) -> bool:
 			var col := "gold" if e.type in ["merge", "summon"] else "cyan"
 			_fxs("column", at, 0.55 if e.type == "summon" else 0.38, {"name": col, "s": 13.0 if e.type == "summon" else 7.0})
 			dust(at + Vector2(0, 18), col, 26 if e.type == "summon" else 12, 130.0, {"life": 0.6, "lift": -40.0})
-			puffs(at + Vector2(0, 20), 3, 60.0, {"col": "leather", "small": true, "wide": 10.0, "life": 0.5})
+			puffs(at + Vector2(0, 20), 3, 60.0, {"col": "earth", "small": true, "wide": 10.0, "life": 0.5})
 			if e.type == "summon":
 				v._shake = maxf(v._shake, 6.0)
 				v.fx.ring(at, Color("ffe88a"), 10.0, TILE * 2.5, 0.6, 3.0)
@@ -258,14 +258,14 @@ func event(e: Dictionary) -> bool:
 		"burrow", "surface":
 			_dig(v.px(e.pos))
 		"mode":
-			puffs(v.px(e.pos) + Vector2(0, 26), 6, 90.0, {"col": "leather", "small": true, "wide": 22.0, "life": 0.6})
+			puffs(v.px(e.pos) + Vector2(0, 26), 6, 90.0, {"col": "earth", "small": true, "wide": 22.0, "life": 0.6})
 			return true
 		"line":
 			_line(e)
 			return true
 		"charge":
-			dust(v.px(e.pos) + Vector2(0, 20), "leather", 14, 210.0, {"dir": (e.pos - e.to).angle(), "cone": 1.0, "life": 0.45, "g": 240.0, "lift": -60.0})
-			puffs(v.px(e.pos) + Vector2(0, 20), 4, 110.0, {"col": "leather", "dir": (e.pos - e.to).angle(), "cone": 1.0, "wide": 8.0, "life": 0.5})
+			dust(v.px(e.pos) + Vector2(0, 20), "earth", 14, 210.0, {"dir": (e.pos - e.to).angle(), "cone": 1.0, "life": 0.45, "g": 240.0, "lift": -60.0})
+			puffs(v.px(e.pos) + Vector2(0, 20), 4, 110.0, {"col": "earth", "dir": (e.pos - e.to).angle(), "cone": 1.0, "wide": 8.0, "life": 0.5})
 			return true
 		"land":
 			_quake(v.px(e.pos) + Vector2(0, TILE * 0.3), e.radius * TILE)
@@ -289,7 +289,7 @@ func event(e: Dictionary) -> bool:
 			dust(v.px(e.pos), col, 16, 170.0, {"life": 0.6, "g": 380.0, "lift": -120.0})
 			return true
 		"lunge":
-			dust(v.px(e.pos) + Vector2(0, 24), "leather", 5, 90.0, {"life": 0.35, "lift": -20.0})
+			dust(v.px(e.pos) + Vector2(0, 24), "earth", 5, 90.0, {"life": 0.35, "lift": -20.0})
 			return true
 		"bite":
 			if not e.ranged and e.get("target", -1) >= 0:
@@ -310,9 +310,9 @@ func _line(e: Dictionary) -> void:
 		for i in range(1, n + 1):
 			var p := a.lerp(b, float(i) / n) + Vector2(randf_range(-4, 4), TILE * 0.25 + randf_range(-3, 3))
 			_fxs("spikes", p, 0.42, {"delay": i * 0.018, "s": randf_range(0.8, 1.15), "sand": sand})
-			dust(p, "gold" if sand else "leather", 3, 130.0, {"life": 0.5, "g": 380.0, "lift": -110.0, "delay": i * 0.018})
+			dust(p, "earth", 3, 130.0, {"life": 0.5, "g": 380.0, "lift": -110.0, "delay": i * 0.018})
 			if sand:
-				puffs(p, 1, 40.0, {"col": "leather", "small": true, "delay": i * 0.018, "life": 0.6})
+				puffs(p, 1, 40.0, {"col": "earth", "small": true, "delay": i * 0.018, "life": 0.6})
 		v._shake = maxf(v._shake, 1.5)
 		return
 	var u: Dictionary = v.sim.find(e.id)
@@ -341,15 +341,15 @@ func _fall(e: Dictionary) -> void:
 		# It comes down like a house.
 		if not s.get("air", false):
 			_quake(v.px(e.pos) + Vector2(0, TILE * 0.4), TILE * s.r * 1.5)
-		puffs(at, 10, 150.0, {"col": "leather", "wide": 34.0 * s.r, "life": 0.9})
-		dust(at, "stone", 16, 260.0, {"life": 0.8, "g": 440.0, "lift": -150.0, "wide": 30.0 * s.r})
+		puffs(at, 10, 150.0, {"col": "earth", "wide": 34.0 * s.r, "life": 0.9})
+		dust(at, "grit", 16, 260.0, {"life": 0.8, "g": 440.0, "lift": -150.0, "wide": 30.0 * s.r})
 		v._shake = maxf(v._shake, 6.0 * s.r)
 	match s.get("pack", "humans"):
 		"beasts":
 			_fxs("pop", at, 0.24, {"name": "red"})
 			dust(at, "red", 22 if big else 12, 200.0, {"life": 0.7, "g": 420.0, "lift": -120.0, "wide": 10.0})
 			dust(at, "white", 8 if big else 5, 170.0, {"life": 0.7, "g": 460.0, "lift": -140.0})
-			puffs(at + Vector2(0, 14), 8 if big else 4, 110.0, {"col": "leather", "wide": 14.0, "life": 0.7})
+			puffs(at + Vector2(0, 14), 8 if big else 4, 110.0, {"col": "earth", "wide": 14.0, "life": 0.7})
 			v._shake = maxf(v._shake, 5.0 if big else 2.5)
 		"plants":
 			star(at, "leaf", big)
@@ -365,9 +365,9 @@ func _fall(e: Dictionary) -> void:
 
 ## Earth thrown up where something goes under or comes out.
 func _dig(at: Vector2) -> void:
-	dust(at + Vector2(0, 14), "leather", 18, 190.0, {"dir": -PI / 2.0, "cone": 2.2, "life": 0.7, "g": 480.0, "lift": -60.0, "wide": 12.0})
-	dust(at + Vector2(0, 14), "stone", 8, 170.0, {"dir": -PI / 2.0, "cone": 2.0, "life": 0.6, "g": 480.0, "lift": -60.0})
-	puffs(at + Vector2(0, 16), 6, 90.0, {"col": "leather", "wide": 16.0, "life": 0.7})
+	dust(at + Vector2(0, 14), "earth", 18, 190.0, {"dir": -PI / 2.0, "cone": 2.2, "life": 0.7, "g": 480.0, "lift": -60.0, "wide": 12.0})
+	dust(at + Vector2(0, 14), "grit", 8, 170.0, {"dir": -PI / 2.0, "cone": 2.0, "life": 0.6, "g": 480.0, "lift": -60.0})
+	puffs(at + Vector2(0, 16), 6, 90.0, {"col": "earth", "wide": 16.0, "life": 0.7})
 
 
 ## A great foot coming down: a flat ring, cracks, dust and thrown stone, `r` board units across.
@@ -376,8 +376,8 @@ func _quake(at: Vector2, r: float) -> void:
 	marks.append({"k": "cracks", "p": at, "r": r * 0.7, "t": 0.0, "life": 1.8, "seed": randi()})
 	for i in 5 + int(r / TILE * 4.0):
 		var a := randf() * TAU
-		_part("puff_s", at + Vector2(cos(a), sin(a) * 0.5) * r * 0.5, Vector2(cos(a), sin(a) * 0.5) * r * 2.2, randf_range(0.45, 0.7), {"g": -20.0, "drag": 3.6, "rot": Rich.fx_row("puff", "leather") * 3 + randi() % 3})
-	dust(at, "stone", 8 + int(r / TILE * 4.0), 200.0, {"life": 0.65, "g": 480.0, "lift": -150.0, "wide": r * 0.4})
+		_part("puff_s", at + Vector2(cos(a), sin(a) * 0.5) * r * 0.5, Vector2(cos(a), sin(a) * 0.5) * r * 2.2, randf_range(0.45, 0.7), {"g": -20.0, "drag": 3.6, "rot": Rich.fx_row("puff", "earth") * 3 + randi() % 3})
+	dust(at, "grit", 8 + int(r / TILE * 4.0), 200.0, {"life": 0.65, "g": 480.0, "lift": -150.0, "wide": r * 0.4})
 
 
 ## Young that are thrown leave a trail of dust through the air, from who threw them to where they land.
@@ -398,7 +398,7 @@ func _rift(from: Vector2, to: Vector2, r: float) -> void:
 	for i in 3:
 		var p := from.lerp(to, 0.3 * i)
 		marks.append({"k": "cracks", "p": p, "r": r * (0.25 + 0.1 * i), "t": 0.0, "life": 1.4, "seed": randi()})
-		dust(p, "stone", 4, 160.0, {"dir": (to - from).angle(), "cone": 1.4, "life": 0.5, "g": 480.0, "lift": -110.0})
+		dust(p, "grit", 4, 160.0, {"dir": (to - from).angle(), "cone": 1.4, "life": 0.5, "g": 480.0, "lift": -110.0})
 	_quake(to, r)
 	v._shake = maxf(v._shake, 2.5)
 
@@ -482,7 +482,7 @@ func _strike(e: Dictionary) -> void:
 		_fxs("pop", at, 0.26, {"name": L.star})
 		v.fx.ring(at, Color.WHITE, 6.0, TILE * 0.8, 0.2, 2.0)
 		dust(at, L.dust, 12, 220.0, {"dir": e.dir, "cone": 1.8, "life": 0.4, "g": 200.0})
-		puffs(at + Vector2(0, 14), 3, 80.0, {"col": "leather", "small": true, "dir": e.dir, "cone": 2.2, "life": 0.5})
+		puffs(at + Vector2(0, 14), 3, 80.0, {"col": "earth", "small": true, "dir": e.dir, "cone": 2.2, "life": 0.5})
 		v._shake = maxf(v._shake, 2.0)
 	if L.has("cut"):
 		_fxs("cut_sheet", at, 0.24, {"sheet": L.cut[0], "name": L.cut[1], "rot": e.dir})
@@ -637,8 +637,8 @@ func _cast(e: Dictionary) -> void:
 			for i in 12:
 				dust((v.px(e.from) as Vector2).lerp(at, i / 12.0), "leaf", 1, 30.0, {"life": 0.6, "delay": i * 0.012})
 		"rampart", "build":
-			puffs(at, 5, 80.0, {"col": "leather", "small": true, "wide": 20.0, "life": 0.6})
-			dust(at, "stone", 12, 150.0, {"life": 0.6, "g": 420.0, "lift": -130.0})
+			puffs(at, 5, 80.0, {"col": "earth", "small": true, "wide": 20.0, "life": 0.6})
+			dust(at, "grit", 12, 150.0, {"life": 0.6, "g": 420.0, "lift": -130.0})
 		_:
 			super(e)
 
@@ -745,7 +745,7 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 	if u.stim > 0.0 and randf() < 9.0 * dt * room:
 		dust(c + Vector2(randf_range(-10, 10), 6), "red", 1, 20.0, {"life": 0.45, "lift": -60.0, "s": 1})
 	if u.dash > 0.0 and randf() < 50.0 * dt * room:
-		puffs(v.px(u.pos) + Vector2(0, 22), 1, 30.0, {"col": "leather", "small": true, "wide": 6.0, "life": 0.4})
+		puffs(v.px(u.pos) + Vector2(0, 22), 1, 30.0, {"col": "earth", "small": true, "wide": 6.0, "life": 0.4})
 	var back := -_mirror(u.face)
 	if u.air:
 		var fuel := _jet(u.kind)
@@ -757,7 +757,7 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 		elif fuel != "" and randf() < 16.0 * dt * room:
 			dust(c + Vector2(randf_range(-26, 26), 24), fuel, 1, 20.0, {"life": 0.35, "lift": 70.0})
 		if randf() < (7.0 if fuel != "" or u.champion else 2.0) * dt * room:
-			puffs(v.px(u.pos) + Vector2(randf_range(-18, 18), 34), 1, 60.0, {"col": "leather", "small": true, "life": 0.45})
+			puffs(v.px(u.pos) + Vector2(randf_range(-18, 18), 34), 1, 60.0, {"col": "earth", "small": true, "life": 0.45})
 		return
 	if its[1] and randf() < (12.0 if u.walking else 4.0) * dt * room:
 		puffs(c + Rich.point(u.kind, "stack_tip", u.face), 1, 14.0, {"wide": 2.0, "life": 1.1})
@@ -766,11 +766,11 @@ func _moving(u: Dictionary, dt: float, room: float) -> void:
 	var feet := _feet(u)
 	if its[2] == 1:
 		if randf() < 26.0 * dt * room:
-			dust(feet + Vector2(randf_range(-26, 26), 0), LOOK[u.kind].dust, 1, 50.0, {"dir": PI if back < 0 else 0.0, "cone": 1.0, "life": 0.35, "s": 1})
+			dust(feet + Vector2(randf_range(-26, 26), 0), "earth", 1, 50.0, {"dir": PI if back < 0 else 0.0, "cone": 1.0, "life": 0.35, "s": 1})
 	elif its[2] == 2:
 		if randf() < (20.0 if u.kind in WHEELS else 12.0) * dt * room:
-			puffs(feet + Vector2(back * 26.0, 2), 1, 50.0, {"col": "leather", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 5.0, "life": 0.5})
-			dust(feet + Vector2(back * 20.0, 0), "leather", 2, 110.0, {"dir": PI if back < 0 else 0.0, "cone": 1.2, "life": 0.35, "g": 300.0, "lift": -60.0, "s": 1})
+			puffs(feet + Vector2(back * 26.0, 2), 1, 50.0, {"col": "earth", "small": true, "dir": PI if back < 0 else 0.0, "cone": 1.0, "wide": 5.0, "life": 0.5})
+			dust(feet + Vector2(back * 20.0, 0), "earth", 2, 110.0, {"dir": PI if back < 0 else 0.0, "cone": 1.2, "life": 0.35, "g": 300.0, "lift": -60.0, "s": 1})
 		if u.kind in ["walker", "thunderer", "aegis"]:
 			_heavy_step(u, s, u.face)
 	else:
@@ -791,9 +791,9 @@ func _heavy_step(b: Dictionary, s: Dictionary, face: float) -> void:
 	if not _step(b.kind, b.id, feet, s.speed, face, 4 + int(s.r * 6.0)) or not _seen(feet):
 		return
 	if s.r >= 0.85:
-		puffs(feet, 2 + int(s.r * 2.0), 80.0, {"col": "leather", "small": s.r < 1.1, "wide": 26.0 * s.r, "life": 0.55})
+		puffs(feet, 2 + int(s.r * 2.0), 80.0, {"col": "earth", "small": s.r < 1.1, "wide": 26.0 * s.r, "life": 0.55})
 	if s.r >= 1.1:
-		dust(feet, "stone", 5, 130.0, {"life": 0.45, "g": 460.0, "lift": -90.0, "wide": 22.0, "s": 1})
+		dust(feet, "grit", 5, 130.0, {"life": 0.45, "g": 460.0, "lift": -90.0, "wide": 22.0, "s": 1})
 		v._shake = maxf(v._shake, 1.0)
 
 
@@ -805,7 +805,7 @@ func _step(kind: String, id: int, feet: Vector2, speed: float, face: float, n: i
 		return false
 	_steps[id] = half
 	if _seen(feet):
-		dust(feet, "leather", n, 60.0, {"dir": PI if _mirror(face) > 0 else 0.0, "cone": 1.4, "life": 0.32, "lift": -18.0, "s": 1})
+		dust(feet, "earth", n, 60.0, {"dir": PI if _mirror(face) > 0 else 0.0, "cone": 1.4, "life": 0.32, "lift": -18.0, "s": 1})
 	return true
 
 

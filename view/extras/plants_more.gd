@@ -54,7 +54,7 @@ func tick(dt: float) -> void:
 		if z.kind == "hush" and randf() < 8.0 * dt * room and v.atk._seen(c):
 			v.atk.dust(c + Vector2.from_angle(randf() * TAU) * z.radius * TILE * sqrt(randf()), "leaf", 1, 5.0, {"life": 1.1, "lift": 14.0, "drag": 0.4})
 		elif z.kind == "gourd" and randf() < 40.0 * dt * room and v.atk._seen(c):
-			v.atk.dust(c + Vector2(randf_range(-6, 6), 5 * T), "leather", 1, 40.0, {"life": 0.4, "lift": -20.0, "s": 1})
+			v.atk.dust(c + Vector2(randf_range(-6, 6), 5 * T), "earth", 1, 40.0, {"life": 0.4, "lift": -20.0, "s": 1})
 
 
 ## True when the look of this event is done here.

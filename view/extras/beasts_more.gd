@@ -55,7 +55,7 @@ func event(e: Dictionary) -> bool:
 			if Rich.on:
 				for i in 9:
 					var a: float = e.dir + side * lerpf(-e.half, e.half, i / 8.0)
-					v.atk.dust(_swings[-1].p + Vector2.from_angle(a) * e.reach * TILE * 0.94 + Vector2(0, 8), "leather" if i % 3 else "stone", 2, 140.0, {"dir": a, "cone": 1.4, "life": 0.5, "g": 360.0, "lift": -90.0, "delay": 0.05 + i * 0.014})
+					v.atk.dust(_swings[-1].p + Vector2.from_angle(a) * e.reach * TILE * 0.94 + Vector2(0, 8), "earth" if i % 3 else "grit", 2, 140.0, {"dir": a, "cone": 1.4, "life": 0.5, "g": 360.0, "lift": -90.0, "delay": 0.05 + i * 0.014})
 				v.atk.star(at, "white", true)
 			v._shake = maxf(v._shake, 1.5)
 			return true
@@ -97,7 +97,7 @@ func event(e: Dictionary) -> bool:
 			if Rich.on:
 				v.atk._fxs("pop", at, 0.3, {"name": "gold"})
 				v.atk.dust(at, "gold", 20, 190.0, {"life": 0.7, "g": 420.0, "lift": -140.0})
-				v.atk.dust(at, "leather", 8, 170.0, {"life": 0.6, "g": 460.0, "lift": -130.0})
+				v.atk.dust(at, "earth", 8, 170.0, {"life": 0.6, "g": 460.0, "lift": -130.0})
 			return true
 	return false
 
