@@ -24,8 +24,8 @@ const PLANT := 0.24 # seconds of the stomp when a unit takes up Hold
 const SETTLE := 0.8 # seconds the fresh crack takes to fade to the lasting stance mark
 
 const SHOW := {"cast": 0.56, "call": 0.6} # seconds of a clip that is played once, over whatever else a body does: an ability, a war cry
-const LANDS := 0.14 # seconds into a cast at which its fifth frame comes: the foot is down
-var _shows := {} # body id -> {clip, t}
+const LANDS := 0.14 # seconds into a cast at which its fifth frame comes, the foot is down, unless its event says "lands"
+var _shows := {} # body id -> {clip, t, lands}
 var _act := {} # attacker id -> {t, dir, ranged}
 var _hurt := {} # body id -> {t, dir}
 var _claws: Array = [] # {pos (pixels), dir, t}
@@ -44,20 +44,20 @@ func begin(id: int, dir: float, ranged: bool, t := 0.0, wind_only := false) -> v
 		painter.act(seat, id, t, dir, ranged, wind_only)
 
 
-## Plays a clip of SHOW once, if the kind has it, until its foot is down in `lands` seconds.
+## Plays a clip of SHOW once, if the kind has it.
 func play(id: int, kind: String, clip_: String, lands := LANDS) -> bool:
 	if not Rich.has(kind) or Rich.count(kind, clip_) == 0:
 		return false
-	_shows[id] = {"clip": clip_, "t": 0.0, "pace": LANDS / lands}
+	_shows[id] = {"clip": clip_, "t": 0.0, "lands": lands}
 	if painter != null:
-		painter.play(seat, id, clip_ == "call", LANDS / lands)
+		painter.play(seat, id, clip_ == "call", lands)
 	return true
 
 
 ## Which frame of `n` a clip of SHOW is at.
-static func shown(clip_: String, t: float, n: int) -> int:
+static func shown(clip_: String, t: float, n: int, lands := LANDS) -> int:
 	if clip_ == "cast" and n > 4:
-		return mini(3, int(t / LANDS * 4.0)) if t < LANDS else mini(n - 1, 4 + int((t - LANDS) / (SHOW.cast - LANDS) * (n - 4)))
+		return mini(3, int(t / lands * 4.0)) if t < lands else mini(n - 1, 4 + int((t - lands) / (SHOW.cast - LANDS) * (n - 4)))
 	return mini(n - 1, int(t / SHOW[clip_] * n))
 
 
@@ -120,8 +120,8 @@ func advance(dt: float) -> void:
 		if _hurt[id].t > FLINCH:
 			_hurt.erase(id)
 	for id: int in _shows.keys():
-		_shows[id].t += dt * (_shows[id].pace if _shows[id].t < LANDS else 1.0)
-		if _shows[id].t >= SHOW[_shows[id].clip]:
+		_shows[id].t += dt
+		if _shows[id].t >= SHOW[_shows[id].clip] + _shows[id].lands - LANDS:
 			_shows.erase(id)
 	for c: Dictionary in _claws:
 		c.t += dt
@@ -198,7 +198,7 @@ func clip(kind: String, id: int, o: Dictionary) -> Array:
 		return ["call", int(call * Rich.count(kind, "call"))]
 	if _shows.has(id) and not pre:
 		var show: Dictionary = _shows[id]
-		return [show.clip, shown(show.clip, show.t, Rich.count(kind, show.clip))]
+		return [show.clip, shown(show.clip, show.t, Rich.count(kind, show.clip), show.lands)]
 	if _act.has(id):
 		var t: float = _act[id].t
 		var draw := _clip(kind, "wind", aim, pre) if t < 0.0 else []

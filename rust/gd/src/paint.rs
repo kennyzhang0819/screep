@@ -417,7 +417,7 @@ struct Act {
 struct Camp {
     units: Vec<Seen>,
     acts: HashMap<i64, Act>,
-    shows: HashMap<i64, (bool, f64, f64)>, // Anim._shows: whether it is a cry, t, pace
+    shows: HashMap<i64, (bool, f64, f64)>, // Anim._shows: whether it is a cry, t, lands
     hurts: HashMap<i64, (f64, f64)>, // t, dir
     scent: i64,
     howl: f64,
@@ -683,8 +683,8 @@ impl RustPaint {
 
     /// Anim.play
     #[func]
-    fn play(&mut self, seat: i64, id: i64, cry: bool, pace: f64) {
-        self.camps[seat as usize].shows.insert(id, (cry, 0.0, pace));
+    fn play(&mut self, seat: i64, id: i64, cry: bool, lands: f64) {
+        self.camps[seat as usize].shows.insert(id, (cry, 0.0, lands));
     }
 
     #[func]
@@ -713,8 +713,8 @@ impl RustPaint {
                 !(a.t > STRIKE + RECOVER || a.t >= 0.0 && a.wind_only)
             });
             c.shows.retain(|_, s| {
-                s.1 += dt * if s.1 < LANDS { s.2 } else { 1.0 };
-                s.1 < if s.0 { CRY } else { SPELL }
+                s.1 += dt;
+                s.1 < if s.0 { CRY } else { SPELL + s.2 - LANDS }
             });
             c.hurts.retain(|_, h| {
                 h.0 += dt;
@@ -1317,11 +1317,11 @@ fn clip(now: &Now, camp: &Camp, u: &Seen, k: &Kind, s: &Stat, art: &Art, ready: 
             return (art.call, (t / CALL * art.call.many as f64) as i64);
         }
     }
-    if let (Some(&(cry, t, _)), false) = (camp.shows.get(&u.id), pre) {
+    if let (Some(&(cry, t, lands)), false) = (camp.shows.get(&u.id), pre) {
         let its = if cry { art.call } else { art.cast };
         let n = its.many as i64;
         let at = if !cry && n > 4 {
-            if t < LANDS { ((t / LANDS * 4.0) as i64).min(3) } else { (4 + ((t - LANDS) / (SPELL - LANDS) * (n - 4) as f64) as i64).min(n - 1) }
+            if t < lands { ((t / lands * 4.0) as i64).min(3) } else { (4 + ((t - lands) / (SPELL - LANDS) * (n - 4) as f64) as i64).min(n - 1) }
         } else {
             ((t / if cry { CRY } else { SPELL } * n as f64) as i64).min(n - 1)
         };

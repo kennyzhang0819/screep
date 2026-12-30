@@ -112,12 +112,13 @@ func event(e: Dictionary) -> bool:
 			return true
 		"cast":
 			if e.ability == "quake":
+				var lands: float = e.get("lands", Anim.LANDS)
 				var at: Vector2 = v.px(e.pos)
-				v.fx.ring(at, Color("ff7f56"), TILE * 4.0, 10.0, 0.16, 3.0) # the lamp draws all light to it
+				v.fx.ring(at, Color("ff7f56"), TILE * 4.0, 10.0, lands, 3.0) # the lamp draws all light to it
 				var u: Dictionary = v.sim.find(e.id)
 				if u.has("face"):
 					v.atk.star(lamp(u), "fire", true)
-					_lands.append({"at": v.px(v._unit_drawn(u)) + Rich.tip(e.kind, u.face), "t": e.get("lands", Anim.LANDS)})
+					_lands.append({"at": v.px(v._unit_drawn(u)) + Rich.tip(e.kind, u.face), "t": lands})
 		"strike":
 			if L.has("stomp"):
 				var u: Dictionary = v.sim.find(e.id)
