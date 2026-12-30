@@ -24,6 +24,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 
 **One interface for mouse and finger.** Godot sends mouse events for all the first finger does (`device` is `DEVICE_ID_EMULATION`), and before the touch event itself. So screens act on mouse events alone, or a tap would count twice, and ask `view/hand.gd` what is different about a finger:
 
+- **A browser sends a finger that moves twice**, first as a plain mouse (device 32) and then as a touch. `Hand` takes both for the finger while it is down; as a mouse, a drag up or down on the shop lifted the unit in place of scrolling. `slide` in `tests/touch_check.gd` sends both.
 - Every screen hands its events to `Hand.take` first. True means a second finger is down or the system took the first away: let go of everything, do nothing, and zoom by `Hand.pinch` if there is one.
 - A finger that is up is nowhere: `_mouse` goes to `Hand.AWAY`, so nothing stays lit.
 - Tooltips wait for a long press (`Hand.tells`), which is no drag. A tap on what does nothing but tell (a hero, the box) shows it until the next touch.
@@ -33,7 +34,7 @@ What the HUD looks and feels like, after osu!lazer's menus: its ideas and timing
 **The shop scrolls** (`view/rounds_hud.gd`, "scrolling the shop"). A slot is as high as five fill the list with, however many there are; the head, Reroll and Ready stay. Where all fit there is no bar and no arrow.
 
 - The wheel goes by a slot a notch, two fingers on a pad or a screen freely, and neither zooms the land while over the shop. One finger that goes up or down takes the list along, one that goes sideways lifts the unit. With a mouse there is the bar, and a drag on a slot always lifts.
-- It glides without a bounce and comes to rest where it begins or ends with a whole slot. An arrow on the edge and a slot cut off there say that there is more.
+- It glides without a bounce and comes to rest where it begins or ends with a whole slot. Two buttons beside its top, for a slot a press and more while they are held, are there only while there is more that way; the bar and a slot cut off at the edge say so too.
 - **Here clicks go by what is seen, not by where it will be:** `slot_rect` moves with the list (`_shown`), and only what is inside `list_rect` can be pressed or pointed at. The panel is drawn over the rest.
 - The list goes to a unit that flies in, to one picked by its key and to one that was cut off when it was clicked; back to the top with a reroll and a new round. What is bought leaves no hole, so the keys 1 to 9 count what is there.
 

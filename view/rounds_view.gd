@@ -862,6 +862,9 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	elif hit == "pad":
 		Sound.tap(hit)
 		_use_pad(had)
+	elif hit.begins_with("scroll:"):
+		Sound.tap(hit)
+		hud.step(int(hit.get_slice(":", 1)))
 	elif hit == "scroll":
 		hud.grab(at.y, true)
 	elif Hand.finger and hit == "panel" and hud.list_rect().has_point(at) and hud.most() > 0.0:

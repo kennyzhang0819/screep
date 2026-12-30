@@ -37,6 +37,7 @@ var _want := 0.0
 var _shown := 0.0
 var _turned := -INF # when somebody last scrolled
 var _grip := {} # while the list is held: {y, was, bar, last, at, speed}
+var _steps := {} # while one of its buttons is held: {way, next}
 var _round := -1
 var _flights: Array = [] # units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
 var _looked: Array = [] # what looked_at() told last
@@ -276,8 +277,10 @@ func drag_to(y: float) -> void:
 
 ## True if it was held. A finger that was still moving sends it on a little.
 func let_go() -> bool:
+	var pressed := not _steps.is_empty()
+	_steps = {}
 	if _grip.is_empty():
-		return false
+		return pressed
 	var on: float = 0.0 if _grip.bar or Motion.now - _grip.at > 0.08 else _grip.speed * CARRIES
 	_grip = {}
 	_want = _whole(clampf(_want + on, 0.0, most()))
@@ -296,6 +299,9 @@ func _roll() -> void:
 	if _round != v.run.round:
 		_round = v.run.round
 		to_top()
+	if not _steps.is_empty() and Motion.now >= _steps.next:
+		scroll(_steps.way)
+		_steps.next = Motion.now + 0.14
 	_want = clampf(_want, 0.0, most())
 	if gripped() or not Motion.full():
 		Motion.put("shop scroll", _want, _want)
@@ -342,8 +348,9 @@ func _draw_list(shop: Rect2) -> void:
 	v.ui.draw_rect(Ui.snapped_rect(Rect2(left, shop.position.y - Ui.bleed[1], wide, slots_y() + Ui.bleed[1])), Ui.CARD)
 	v.ui.draw_rect(Ui.snapped_rect(Rect2(left, list.end.y, wide, under() + Ui.bleed[3])), Ui.CARD)
 	for down: bool in [false, true]:
-		if _shown < most() - 1.0 if down else _shown > 1.0:
-			_draw_more(Vector2(list.get_center().x, list.end.y if down else list.position.y), 1.0 if down else -1.0)
+		if more(down):
+			v.ui.draw_rect(Ui.snapped_rect(Rect2(list.position.x, (list.end.y if down else list.position.y) - Ui.P / 2.0, list.size.x, Ui.P)), Ui.INK)
+	_draw_more()
 	var bar := Rect2(_thumb().position.x, list.position.y, _thumb().size.x, list.size.y)
 	Ui.slab(v.ui, bar, Ui.TRACK, 0)
 	var grip := Rect2(shop.end.x - 14.0, list.position.y, 14.0, list.size.y)
@@ -352,14 +359,34 @@ func _draw_list(shop: Rect2) -> void:
 		v._hits.append([grip, "scroll"])
 
 
-## The edge of the list where it goes on, with an arrow that way.
-func _draw_more(at: Vector2, way: float) -> void:
-	var list := list_rect()
-	v.ui.draw_rect(Ui.snapped_rect(Rect2(list.position.x, at.y - Ui.P / 2.0, list.size.x, Ui.P)), Ui.INK)
-	var tab := Rect2(at.x - 17.0, at.y - (10.0 if way > 0.0 else 0.0), 30.0, 10.0) # beside no name or price
-	Ui.slab(v.ui, tab, Ui.INK, 1)
-	for k in 3:
-		v.ui.draw_rect(Ui.snapped_rect(Rect2(at.x - (3 - k) * Ui.P, tab.get_center().y - Ui.P / 2.0 + (k - 1) * way * Ui.P, (3 - k) * 2.0 * Ui.P, Ui.P)), Ui.TEXT)
+## The button that goes up or down the list: both beside its top, clear of Freeze and the plots.
+func more_rect(down: bool) -> Rect2:
+	var size := Vector2.ONE * Ui.thick() if Ui.low else Vector2(48, 44)
+	return Rect2(Vector2(shop_rect().end.x + 8.0, list_rect().position.y + (size.y + 6.0) * float(down)), size)
+
+
+## Whether there is more that way.
+func more(down: bool) -> bool:
+	return _shown < most() - 1.0 if down else _shown > 1.0
+
+
+func _draw_more() -> void:
+	for down: bool in [false, true]:
+		if not more(down):
+			continue
+		var r := more_rect(down)
+		Ui.press(v.ui, r, Ui.CARD, v._hot(r))
+		for k in 4:
+			var wide := (4 - k if down else k + 1) * 4.0 * Ui.P
+			v.ui.draw_rect(Ui.snapped_rect(Rect2(r.get_center() + Vector2(-wide / 2.0, (k - 2) * 2.0 * Ui.P), Vector2(wide, 2.0 * Ui.P))), Ui.TEXT)
+		Ui.pop(v.ui)
+		v._hits.append([r, "scroll:%d" % (1 if down else -1)])
+
+
+## A press on one of them goes on by a slot, and by more for as long as it is held.
+func step(way: int) -> void:
+	scroll(way)
+	_steps = {"way": way, "next": Motion.now + 0.35}
 
 
 func _draw_build() -> void:
