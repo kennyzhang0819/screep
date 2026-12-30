@@ -19,9 +19,14 @@ core.RAMPS.update({
     "o_hair": ["#0b090f", "#1c1921", "#312c36", "#4d4651", "#756c76", "#aca3a7"],
     "o_paint": ["#28090b", "#5e1414", "#9c241c", "#d0412c", "#ee7752", "#ffc6a0"],
     "o_fur": ["#1b1412", "#45362d", "#6f5c4c", "#9a8570", "#c5b196", "#ecdfc4"],
+    "o_boar": ["#17100f", "#362624", "#5a4340", "#80645c", "#ab8d80", "#d9c0ae"],
+    "o_snout": ["#1f1211", "#4d302d", "#7d5149", "#a87468", "#cf9f8d", "#efcdb9"],
+    "o_wood": ["#1a1110", "#3b2620", "#604030", "#875f43", "#b0875c", "#dcb988"],
+    "o_drum": ["#33201a", "#70513c", "#a88560", "#d6b88a", "#f0deb4", "#fff6dc"],
+    "o_grey": ["#25211f", "#5c5651", "#8b837a", "#b8b0a3", "#dfd8c9", "#fbf6e8"],
     "o_eye": ["#4a2a08", "#8a5a10", "#d09a20", "#f6cf3c", "#fff08a", "#fffbdc"],
 })
-SKIN, IRON, HIDE, HAIR, PAINT, FUR, EYE, BONE = "o_skin", "o_iron", "o_hide", "o_hair", "o_paint", "o_fur", "o_eye", "bone"
+SKIN, IRON, HIDE, HAIR, PAINT, FUR, EYE, BONE, BOAR, WOOD_, DRUM = "o_skin", "o_iron", "o_hide", "o_hair", "o_paint", "o_fur", "o_eye", "bone", "o_boar", "o_wood", "o_drum"
 
 
 KEYS = ("012345", "ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "abcdef")
@@ -48,19 +53,26 @@ def still(c):
 
 # --- the small ones, pixel by pixel. The ground is row 25 ----------------------------------------------
 
-HEAD = patch(  # A hair, G paint, M eye, S bone
-    " C CDE         ",
-    "CDCDDEDJ       ",
-    " CD  BCI3444   ",
-    "2C  12233444443",
-    "3321 1200000000",
-    " 23321 2PQ#0345",
-    "  2332 2JJ33455",
-    "   12 122JI3X34",
-    "     1220JI0X00",
-    "      1223J3V44",
-    "      112233445",
-    "        12233  ", ramps=(SKIN, HAIR, PAINT, EYE, BONE))
+O = Place()
+
+
+def face(*hair, own=(), mine=IRON):
+    """The family's head, 15 by 12, the same for every small orc; `hair` is laid over its first rows (A hair, G paint, M iron or `mine`,
+    S bone, a hide), `own` over its last."""
+    c = patch(
+        "      223444   ",
+        "    12233444443",
+        "3321 1200000000",
+        " 23321 2PQ#0345",
+        "  2332 2JJ33455",
+        "   12 122JI3X34",
+        "     1220JI0X00",
+        "      1223J3V44",
+        "      112233445",
+        "        12233  ", ramps=(SKIN, HAIR, PAINT, EYE, BONE))
+    c.px.update({(x, y - 2): v for (x, y), v in patch(*hair, ramps=(SKIN, HAIR, PAINT, mine, BONE, HIDE)).px.items()})
+    c.px.update({(x, y + 10 - len(own)): v for (x, y), v in patch(*own, ramps=(SKIN, HAIR, PAINT, IRON, BONE, HIDE)).px.items()})
+    return c
 
 
 def grunt():
@@ -78,7 +90,7 @@ def grunt():
         " NOPOPPOPQ ",
         " NOPNPOPNPO",
         "  N  O N P ", ramps=(SKIN, HIDE, IRON, FUR)), (4, 11))
-    c.stamp(HEAD, (6, 0))
+    c.stamp(face(" C CDE   ", "CDCDDEDJ ", " CD  BCI ", "2C       "), (6, 2))
     c.stamp(patch(  # the cleaver
         "       CDE  ",
         "      CDDEF ",
@@ -102,6 +114,263 @@ def grunt():
         " 1122332HIJJ122",
         "  1112222HH    ", ramps=(SKIN, IRON, HIDE)), (3, 11))
     return c
+
+
+def spear_thrower():
+    """Lean and bare, his arm drawn back over his shoulder, the spear over his head."""
+    c = Zed()
+    c.stamp(patch("  233 ", "   233", "   123", "  1223", "  2333", ramps=(SKIN,)), (15, 24))  # far leg, set ahead
+    c.stamp(patch("  2233", " 1223 ", " 123  ", "1233  ", "1223  ", "22333 ", ramps=(SKIN,)), (5, 23))
+    c.stamp(patch("  2333  ", "    2334", "     234", ramps=(SKIN,)), (16, 17))  # the far arm points the way
+    c.stamp(patch(  # bare ribs, a strap, a kilt
+        "   2334444 ",
+        "  22CD34445",
+        "  122CD3445",
+        "   122CD344",
+        "   112CD33 ",
+        "   HIJIIJJ ",
+        "  BCDCDDCDE",
+        "  BCDCBDCDD",
+        "  B D  C CB", ramps=(SKIN, HIDE, PAINT)), (5, 15))
+    c.stamp(face("  ", "        333  ", " H   HHIIIJJKKJ ", " IH IH       "), (6, 6))
+    # the spear: a shaft, a leaf of iron, a red rag
+    for x in range(-3, 27):
+        c.px[x, 4 - (x + 3) // 10] = (HIDE, 4 if x % 5 else 2)
+    c.stamp(patch("  CCD   ", "CCDDEEF ", "BBCDDEEF", "  BCC   ", ramps=(SKIN, IRON)), (26, -1))
+    c.stamp(patch("KJ", "JI", "J ", "IH", " I", ramps=(SKIN, HIDE, PAINT)), (23, 2))
+    c.stamp(patch(  # the near arm, bent back
+        " 3344",
+        " 2334",
+        " 223 ",
+        " CDD ",
+        " BCD ",
+        " 223 ",
+        " 2233  ",
+        "  22333",
+        "  122334",
+        "   12233", ramps=(SKIN, FUR)), (0, 4))
+    return c
+
+
+def shaman():
+    """Old, grey and bent, with a pot of embers on his crook."""
+    c = Zed()
+    c.stamp(patch(" 1223", "12233", ramps=(SKIN,)), (15, 24))
+    # the crook, and what hangs from it
+    for y in range(3, 26):
+        c.px[24, y] = (HIDE, 3 if y % 4 else 1); c.px[25, y] = (HIDE, 4 if y % 4 else 2)
+    c.stamp(patch("   CDDE  ", "  CDBBDE ", " CD   CDE", " CD    CD", " D      C", ramps=(SKIN, HIDE)), (23, -1))
+    c.px[31, 4] = c.px[31, 5] = (FUR, 4)
+    c.stamp(patch(
+        "  CDDE  ",
+        " CNOPQD ",
+        "BCOQRPDE",
+        "BCNPPODE",
+        "BBCDDDDE",
+        " BBCCDD ", ramps=(SKIN, IRON, HIDE, "fire")), (28, 6))
+    c.stamp(patch(  # a cope of fur over hides, down to the ground
+        "     DDEE    ",
+        "   DDEEEEE   ",
+        "  CDDEEEEFE  ",
+        " CCDDDEEEEE  ",
+        " CCDDDDEEEE  ",
+        "BCCCDDDDDDD  ",
+        "BC CDDC DDC  ",
+        "BGGCGGCGGCHI ",
+        "BHHHIIIHIIIJ ",
+        "BHHIIIJHIIJJ ",
+        " HHIIIJHIIJJJ",
+        " MMOOMOONNOO ",
+        " HHIIIJHIIJJJ",
+        " H HI IJ HJ J", ramps=(SKIN, FUR, HIDE, PAINT)), (3, 12))
+    c.stamp(face("     PQQR      ", "   OPPQQRR     ", "  OPPO  PO     ", " NOP           ", "NOP            ",
+                 mine="o_grey"), (5, 6))
+    c.stamp(patch("DE", "CD", "DE", "CD", "HI", "DE", "CD", " C", ramps=(SKIN, "o_grey", PAINT)), (4, 12))  # a plait, tied in red
+    for x, y in ((7, 17), (9, 18), (11, 18)):  # teeth on a string
+        c.px[x, y] = (BONE, 4); c.px[x, y + 1] = (BONE, 3); c.px[x + 1, y] = (BONE, 0)
+    c.stamp(patch("  2334    344", " 122334 22334", "  12333333234", "    122222 12", ramps=(SKIN,)), (12, 19))
+    c.stamp(patch(" CDEEFF", "CCDDEEF", " CDDEF ", " CDDE  ", "  CDE  ", "  HI   ", "  DE   ", "   D   ", ramps=(SKIN, "o_grey", PAINT)), (12, 16))  # the beard
+    return c
+
+
+def boar(c, X):
+    """A wedge of black bristles that ends in a snout. Drawn 58 long, put in place and made smaller by `X`."""
+    D = lambda ramp, k, *q: c.dots(ramp, k, *[X(p) for p in q])
+    far = Zed()
+    for x, y in ((15, 32), (35, 32)):
+        far.slab(X, [(x - 5, y - 5), (x + 4, y - 5), (x + 2, y + 3), (x + 3, y + 9), (x - 2, y + 9), (x - 1, y + 4)], BOAR, 2)
+        far.slab(X, [(x - 2, y + 7), (x + 3, y + 7), (x + 4, y + 10), (x - 2, y + 10)], HAIR, 3)
+    c.stamp(far.dimmer())
+    D(HAIR, 3, (0, 29), (0, 30), (-1, 31)); c.stroke(X, [(3, 22), (0, 24), (0, 28)], BOAR, 3)
+    c.flesh(X, [
+        ([(4, 30), (3, 22), (8, 16), (18, 14), (30, 11), (38, 14), (41, 24), (36, 34), (22, 35), (9, 35)], BOAR, 11, 0),
+        ([(4, 32), (3, 23), (9, 17), (16, 20), (18, 29), (12, 38), (5, 38)], BOAR, 7, 4),
+        ([(25, 32), (24, 21), (31, 15), (38, 21), (38, 32), (33, 40), (28, 40)], BOAR, 7, 4),
+    ], seed=9, size=2.2, grain=.3)
+    for x, y in ((7, 35), (30, 36)):
+        c.slab(X, [(x - 4, y - 1), (x + 5, y - 2), (x + 2, y + 3), (x + 3.4, y + 6), (x - 2, y + 6), (x - 2, y + 3)], BOAR, 3, ((x, y - 3), (x + 1, y + 6)), 0)
+        c.slab(X, [(x - 2, y + 5), (x + 3, y + 5), (x + 4.4, y + 8), (x - 2, y + 8)], HAIR, 3)
+    c.flesh(X, [  # the head: low, a long wedge
+        ([(33, 16), (40, 14), (47, 19), (53, 23), (58, 25), (59, 29), (57, 32), (51, 34), (42, 35), (34, 32)], BOAR, 7, 0),
+        ([(40, 28), (50, 29), (56, 31), (53, 35), (44, 36), (38, 33)], BOAR, 3, 2),
+    ], seed=5, size=2, base=2.9, grain=.3)
+    c.slab(X, [(55, 23.6), (59, 24.4), (60.6, 27), (59.4, 30.4), (56, 31.6), (54, 28)], "o_snout", 3, ((56, 24), (57, 32)), 1)
+    D("o_snout", 0, (59, 28))
+    c.stroke(X, [(44, 32), (50, 32), (55, 32.4)], BOAR, 0)
+    c.slab(X, [(38, 15), (45, 16), (53, 21), (55, 25), (49, 24), (41, 21)], IRON, 3, ((43, 16), (53, 24)))  # iron over the brow
+    D(IRON, 5, (43, 18), (51, 22.6)); D(PAINT, 3, (47, 18.5), (47, 20), (46, 21)); D(PAINT, 2, (48.4, 20))
+    x, y = (round(v) for v in X((45, 25)))
+    for i, j, k in ((0, 0, 4), (1, 0, 5), (0, 1, 3)):
+        c.px[x + i, y + j] = (EYE, k)
+    c.px[x + 2, y] = c.px[x + 1, y + 1] = core.INK
+    c.spine(X, [(47, 34), (51.4, 31), (52, 25.6)], 3.6, 1.2, BONE, 3, 5)
+    c.slab(X, [(37, 17), (31, 9), (39, 11), (42, 17)], BOAR, 3, ((40, 17), (32, 10)))  # the ear
+    for i, (u, v, d, l) in enumerate(((24, 14, 206, 8), (27, 13, 216, 10), (30, 12.6, 226, 11), (33, 13, 238, 11), (36, 14, 250, 9))):
+        c.tuft(X, (u, v), d, l, 5, HAIR, 3 + i % 2, .1)
+    for i, (u, v) in enumerate(((27, 20), (30, 18), (33, 21), (36, 19), (28, 24), (34, 25), (7, 22), (10, 21), (8, 26), (19, 19), (21, 23))):
+        c.tuft(X, (u, v), 130, 5, 3, BOAR, 2 + i % 3, .08, 1)
+
+
+def boar_rider():
+    c = Zed()
+    k = .87
+    boar(c, lambda p: (p[0] * k + 3, p[1] * k + 5.6))
+    c.stamp(patch(  # a saddle of fur
+        "  DDEEEEFF  ",
+        " CDDEDEEDEF ",
+        " CCDEDDEDEE ",
+        "  C DC DC D ", ramps=(SKIN, FUR)), (13, 13))
+    # the mace, swung back
+    for i in range(12):
+        c.px[6 - i // 2, 5 - i] = (HIDE, 2 + i % 2); c.px[7 - i // 2, 5 - i] = (HIDE, 4 - i % 2)
+    c.stamp(patch(
+        "    F     ",
+        " F  E  E  ",
+        "  CDDEE   ",
+        "  CDDDEE  ",
+        "EDCCDDDEEF",
+        "  BCCDDE  ",
+        "  BBCCDD  ",
+        " D  C  E  ",
+        "    C     ", ramps=(SKIN, IRON)), (-4, -14))
+    c.stamp(patch(
+        "  CDDEE   ",
+        " CDDEEEE  ",
+        " CDDDEE34 ",
+        " BCDDDE344",
+        " BCCDDD334",
+        "  BCCDD33 ",
+        "  HIIJJJK ", ramps=(SKIN, HIDE, IRON)), (12, 5))
+    c.stamp(patch(  # the near leg along the flank
+        "  2334  ",
+        " 223344 ",
+        " 1223344",
+        "  122334",
+        "    1233",
+        "    CCDD",
+        "    BCDD",
+        "    BCDDE ",
+        "    BBCDDE", ramps=(SKIN, HIDE)), (14, 12))
+    c.stamp(face("    OPPQQ      ", "   OPPPQQQR    ", "   NOOPPPQQQ   ", "    HHHIIIJJJ  "), (14, -3))
+    c.spine(O, [(20, -5), (17, -9), (18, -13)], 4, 1, BONE, 3, 5)
+    # reins, and the far fist that holds them
+    c.stroke(O, [(28, 13), (33, 18), (42, 28)], FUR, 4)
+    c.stamp(patch("334 ", "2334", "1233", ramps=(SKIN,)), (25, 10))
+    c.stamp(patch(  # the near arm up and back, a fist round the haft
+        "334    ",
+        "2334   ",
+        "1223   ",
+        " 2233  ",
+        " 1223CDE",
+        "  12CDDEE",
+        "   1BCDD ", ramps=(SKIN, IRON)), (4, 1))
+    return c
+
+
+def war_drum():
+    """A drum taken from somebody's hall, on a cart; its drummer rides with it."""
+    c = Zed()
+    wheel(c, 14, 38, 7, 1); wheel(c, 47, 38, 7, 1)
+    c.slab(O, [(0, 31), (56, 31), (58, 36), (2, 36)], WOOD_, 2, None)
+    for x in (12, 26, 41):
+        c.stroke(O, [(x, 31), (x, 36)], WOOD_, 0)
+    c.slab(O, [(0, 30), (56, 30), (57, 32), (0, 32)], WOOD_, 4)
+    c.spine(O, [(56, 34), (62, 33), (67, 28)], 5, 1, BONE, 3, 5)  # a tusk for a prow
+    c.slab(O, [(53, 30), (59, 31), (59, 37), (53, 37)], IRON, 3); c.dots(IRON, 5, (55, 32), (57, 35))
+    # the drum: staves, two irons, a skin laced over its rim
+    x = Place((40, 30))
+    c.turned(x, [(-19, 13), (-12, 15), (-5, 14), (0, 11)], WOOD_, (), (1, 2, 2, 3, 4, 4, 3, 2))
+    for u in (-10, -5, .6, 6, 11):
+        c.stroke(x, [(u, -18), (u * 1.1, -11), (u * 1.04, -5), (u * .8, -1)], WOOD_, 1)
+    c.turned(x, [(-5.4, 14.4), (-2.6, 12.8)], IRON, (), (1, 2, 3, 3, 4, 5, 3, 2))
+    for u in (-10, -3, 4, 10):
+        c.dots(IRON, 5, x((u, -4))); c.dots(IRON, 0, x((u + 1, -3)))
+    for q in fill([x(p) for p in ((-3, -13), (2, -13.6), (7, -11), (5, -7), (0, -6.6), (-4, -9))]):  # painted: a red fist mark
+        if c.px[q][1] > 1 and core.rnd(q[0], q[1], 8) > .12:
+            c.px[q] = (PAINT, c.px[q][1])
+    for u in (-12, -7, -2, 3, 8):
+        c.stroke(x, [(u, -17), (u + 2, -6), (u + 4.4, -17)], DRUM, 3)
+    c.turned(x, [(-22, 14), (-18, 14.6)], DRUM, (), (1, 2, 2, 3, 3, 4, 3, 2))
+    for i, u in enumerate((-13, -8, -3, 2, 7, 11)):
+        c.slab(x, [(u - 1, -18.4), (u + 3.4, -18.4), (u + 2, -15.4 - i % 2)], DRUM, 2 + (i > 1), None, 2)
+    c.lay({q: (DRUM, 3 if q[0] < 34 or q[1] > 8.4 else 5 if (q[0] - 45) ** 2 / 20 + (q[1] - 7) ** 2 < 1.4 else 4) for q in fill(smooth([x(p) for p in ((-14, -22), (-8, -25), (0, -26), (8, -25), (14, -22), (8, -19.6), (0, -19), (-8, -19.6))], 5))}, 9)
+    wheel(c, 12, 38, 8, 0); wheel(c, 44, 38, 8, 0)
+    # the drummer
+    d = Zed()
+    d.stamp(patch("1223 ", "  233", "   33", ramps=(SKIN,)), (17, 14))
+    club(d, (21, 17), (31, 4))
+    d.stamp(patch(" 2233 233 ", " 1223 1233", " BCD  BCD ", "BCCDDBCCDD", ramps=(SKIN, HIDE)), (5, 26))
+    d.stamp(patch(
+        "  2334444  ",
+        " 22333444E ",
+        " 122333DE45",
+        " 1223CD3444",
+        " 122CD33444",
+        "  1CD23344 ",
+        "  HIIJIJJK ",
+        " NOPOPPOPQ ",
+        " NOPNPOPNP ",
+        "  N O N P  ", ramps=(SKIN, HIDE, HIDE, FUR)), (4, 16))
+    d.stamp(face("  HI JJ KJ     ", "   HIJJKJJKJ   ", "    HIIJJJK    "), (6, 7))
+    d.stamp(patch(" 344", "2334", "1223", ramps=(SKIN,)), (19, 17))
+    club(d, (3, 5), (10, -7))
+    d.stamp(patch(
+        "344   ",
+        "2334  ",
+        "1223  ",
+        " DEE  ",
+        " CDE  ",
+        " 2233 ",
+        " 12233",
+        "  12233 ",
+        "   12333", ramps=(SKIN, FUR)), (0, 4))
+    c.stamp(d, (0, 0))
+    return c
+
+
+def club(c, a, b):
+    """A thigh bone with its end wrapped in hide."""
+    c.spine(O, [a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), b], 2.2, 2.2, BONE, 3, 4)
+    x, y = b
+    c.stamp(patch(" DDE ", "CDDEE", "CCDDE", "BCCDD", " BCC ", ramps=(SKIN, HIDE)), (x - 2, y - 2))
+
+
+def wheel(c, x, y, r, far):
+    """Planks held by two irons, with a rim beaten round them."""
+    out = Zed()
+    for v in range(-r, r + 1):
+        for u in range(-r, r + 1):
+            d = math.hypot(u, v)
+            if d <= r + .3:
+                if d > r - 1.6:
+                    out.px[x + u, y + v] = (IRON, 4 if v < -r * .5 else 3 if v < r * .4 else 2)
+                elif d > r - 2.7:
+                    out.px[x + u, y + v] = (WOOD_, 0)
+                else:
+                    out.px[x + u, y + v] = (WOOD_, 1 if (u + 40) % 4 == 0 else 4 if v < -1 else 3)
+    out.slab(O, [(x - r + 3, y - 1), (x + r - 3, y - 1), (x + r - 3, y + 1), (x - r + 3, y + 1)], IRON, 3, None, 1)
+    out.slab(O, [(x - 2, y - 2), (x + 2, y - 2), (x + 2, y + 2), (x - 2, y + 2)], IRON, 4)
+    c.stamp(out.dimmer().dimmer() if far else out)
 
 
 # --- the Warlord. The ground is row 100 ----------------------------------------------------------------
@@ -342,7 +611,7 @@ def warlord():
 
 # --- the board --------------------------------------------------------------------------------------------
 
-ALL = {"grunt": grunt, "warlord": warlord}
+ALL = {"grunt": grunt, "spear_thrower": spear_thrower, "shaman": shaman, "boar_rider": boar_rider, "war_drum": war_drum, "warlord": warlord}
 MADE = {}
 
 
@@ -378,33 +647,27 @@ def board(path):
     for k in top:
         stand(a, k, x, 125); x += picture(k).width + 9
     W = w * 4
-    b = floor(W // 2, 150, (300, 360))
-    m = [k for k in ALL if k != "warlord"]
-    for i, (k, x, y) in enumerate([("titan", 20, 118), ("guard", 128, 78), ("guard", 140, 104), ("wolf", 120, 130), ("guard", 158, 128), ("raider", 96, 142)]):
-        stand(b, k, x, y)
-    stand(b, "warlord", min(b.width - 130, 330), 126, True)
-    spots = [(196, 84), (206, 112), (196, 140), (240, 74), (250, 100), (244, 134), (286, 64), (290, 118), (288, 143)]
-    for i, (x, y) in enumerate(sorted(spots, key=lambda q: q[1])):
-        stand(b, m[(i * 2 + i // len(m)) % len(m)], x, y, True)
-    shapes = [sk.picture(f(), (124, 34, 24, 255) if f in (sk.WARLORDS[0], sk.GRUNTS[1]) else (24, 18, 16, 255)) for f in sk.WARLORDS + sk.GRUNTS]  # the chosen in red
-    rows, row, used = [], [], 0
-    for im in shapes:
-        if used + (im.width + 12) * 2 > W:
-            rows.append(row); row, used = [], 0
-        row.append(im); used += (im.width + 12) * 2
-    rows.append(row)
-    H = sum(max(i.height for i in r) + 14 for r in rows) * 2
-    out = Image.new("RGBA", (W, a.height * 4 + b.height * 2 + H + 16), (30, 26, 22, 255))
+    b = floor(620, 270, (290, 290))
+    crowd = (("titan", 40, 150), ("titan", 20, 246), ("guard", 146, 118), ("guard", 158, 142), ("wolf", 170, 166), ("guard", 140, 196), ("raider", 152, 226), ("wolf", 176, 212), ("guard", 168, 250),
+             ("war_drum", 380, 70), ("boar_rider", 236, 92), ("spear_thrower", 340, 98), ("grunt", 206, 122), ("grunt", 246, 134), ("spear_thrower", 318, 132), ("shaman", 366, 120),
+             ("warlord", 400, 192), ("grunt", 216, 160), ("spear_thrower", 336, 168), ("grunt", 208, 194), ("boar_rider", 250, 194), ("grunt", 222, 226), ("shaman", 350, 214),
+             ("spear_thrower", 316, 232), ("boar_rider", 256, 254), ("grunt", 208, 256), ("war_drum", 392, 250))
+    for k, x, y in sorted(crowd, key=lambda q: q[2]):
+        stand(b, k, x, y, k in ALL)
+    out = Image.new("RGBA", (W, a.height * 4 + 8 + b.height * 2), (30, 26, 22, 255))
     out.paste(a.resize((a.width * 4, a.height * 4), 0), (0, 0))
-    out.paste(b.resize((b.width * 2, b.height * 2), 0), (0, a.height * 4 + 8))
-    y = a.height * 4 + b.height * 2 + 16
-    ImageDraw.Draw(out).rectangle((0, y, W, y + H), fill=(150, 140, 120, 255))
-    for r in rows:
-        x, h = 12, max(i.height for i in r) + 14
-        for im in r:
+    top_ = a.height * 4 + 8
+    out.paste(b.resize((b.width * 2, b.height * 2), 0), (0, top_))
+    left = b.width * 2 + 8
+    ImageDraw.Draw(out).rectangle((left, top_, W, out.height), fill=(150, 140, 120, 255))
+    shapes = [sk.picture(f(), (124, 34, 24, 255) if f in (sk.WARLORDS[0], sk.GRUNTS[1]) else (24, 18, 16, 255)) for f in sk.WARLORDS + sk.GRUNTS]  # the chosen in red
+    for part_, y in ((shapes[:4], top_ + 236), (shapes[4:7], top_ + 492), (shapes[7:], top_ + 530)):
+        x = left + 14 if len(part_) < 5 else W - 270
+        for i, im in enumerate(part_):
             j = im.resize((im.width * 2, im.height * 2), 0)
-            out.alpha_composite(j, (x, y + (h - 7 - im.height) * 2)); x += j.width + 24
-        y += h * 2
+            if len(part_) == 5:  # the grunts, one over the other
+                out.alpha_composite(j, (x + (i % 3) * 86, y - j.height - 60 * (1 - i // 3))); continue
+            out.alpha_composite(j, (x, y - j.height)); x += j.width + 24
     out.convert("RGB").save(path, optimize=True)
 
 
