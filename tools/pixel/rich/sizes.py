@@ -44,7 +44,7 @@ PLANTS = {
 }
 SPECIALS = {"whetstone": 0.88, "duplicator": 0.92, "fate_die": 0.92, "scapegoat": 1.15, "last_bell": 1.25, "lodestone": 1.3}
 ZOMBIES = {
-    "basic": 0.86, "basic_b": 0.86, "basic_c": 0.86, "runner": 0.86, "seer": 0.92, "ghoul": 0.92, "zombie_lurker": 0.95,
+    "basic": 0.86, "basic_b": 0.86, "basic_c": 0.86, "runner": 0.86, "seer": 0.92, "ghoul": 0.92, "zombie_lurker": 0.95, "gravemaw": 1.5,
     "thrall": 0.86,
 }
 # What a commander builds: the great halls cover three tiles by three. The 1s are kinds named like a unit they are not.

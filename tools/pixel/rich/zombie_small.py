@@ -4,9 +4,9 @@ import core
 from core import PACK
 from zombie_brush import *
 
-core.RAMPS.update({"z_robe": ["#140d1f", "#261a38", "#3d2b56", "#594279", "#7f65a0", "#b39ac9"]})
-ROBE, ACID, SOUL = "z_robe", "zb_acid", "zn_soul"
-core.RAMPS.setdefault(ACID, ["#26340c", "#566f10", "#97b31c", "#d3e53a", "#f4fb8c", "#ffffe6"])
+core.RAMPS.update({"z_pus": ["#371808", "#77370d", "#bd6a16", "#eaa02f", "#ffd268", "#fff3c0"],
+                    "z_robe": ["#140d1f", "#261a38", "#3d2b56", "#594279", "#7f65a0", "#b39ac9"]})
+ROBE, ACID, SOUL = "z_robe", "z_pus", "zn_soul"
 core.RAMPS.setdefault(SOUL, ["#26103f", "#5a1f96", "#a044e6", "#d98cff", "#f6d4ff", "#ffffff"])
 
 
@@ -132,25 +132,27 @@ def robe(c, sway, step):
     c.stroke(x, [(6, 23), (12, 24), (18, 22)], BELL, 4)
 
 
+VERTEBRAE = ((0, 17, 196, 4), (1, 13, 214, 5), (4, 10, 234, 6), (8, 8, 254, 5.4), (12, 8, 272, 4))
+
+
 @part
 def hump(c, glow):
-    """His back is an altar: candles that never go out."""
+    """His back has come through the cope: spine, and the skin that is left on it."""
     x = Place()
-    for i, (u, v, h) in enumerate(((2, 12, 4), (5.4, 9.4, 6), (9, 8, 4))):
-        c.slab(x, [(u - 1.2, v + 2), (u - 1.2, v - h), (u + 1.2, v - h), (u + 1.2, v + 2)], BONE, 3)
-        c.dots(BONE, 4, (u + 1, v - h + 1), (u + 1, v - h + 2))
+    for i, (u, v, a, l) in enumerate(VERTEBRAE):
+        a = math.radians(a)
+        c.spine(x, [(u + 1.4, v + 1.4), (u + l * math.cos(a), v + l * math.sin(a))], 3, 1, BONE, 3, 5)
     c.slab(x, [(0, 20), (0, 13), (5, 9), (12, 9), (17, 13), (16, 18), (8, 20)], ROBE, 3, ((9, 8), (8, 20)))
-    c.slab(x, ragged([(2, 13), (8, 10), (14, 12), (17, 15), (12, 17), (6, 17), (1, 19)], .8, 2.4, 3), MOSS, 2)
-    c.stroke(x, [(3, 15), (7, 13), (12, 13)], MOSS, 4)
+    c.slab(x, ragged([(0, 17), (3, 11), (9, 9), (12, 11), (7, 13), (4, 18)], .7, 2.4, 3), MEAT, 3)
+    c.stroke(x, [(2, 15), (5, 12), (10, 11)], MEAT, 4)
 
 
 @part
-def flame(c, h):
+def light(c, h):
+    """What gathers over the hump while he calls."""
     c.dots(SOUL, 5, (0, 0)); c.dots(SOUL, 4, (0, -1), (-1, 0) if h % 2 else (1, 0))
     if h > 1:
         c.dots(SOUL, 3, (0, -2))
-    if h > 2:
-        c.dots(SOUL, 3, (1, -3), (0, -3)); c.dots(SOUL, 2, (0, -4))
 
 
 @part
@@ -199,8 +201,9 @@ def call(d=(0, 0), hand=(24, 19), deg=0, glow=0, t=0.0, sway=0, arm2=28, head=(0
     c.stamp(robe(sway, step), (dx, 0))
     c.stamp(crook(turned(deg, 3), glow), q)
     c.stamp(hump(0), d)
-    for i, (u, v) in enumerate(((2, 6), (5, 2), (9, 2))):
-        c.stamp(flame(1 + (int(t * 8 + i * 3) % 3 == 0) + (glow > 0) + (glow > 2)), (u + dx, v + dy), 0)
+    for i, (u, v, a, l) in enumerate(VERTEBRAE[1:4]):
+        if glow > i:
+            c.stamp(light(1 + (int(t * 8 + i) % 2)), (u + l * math.cos(math.radians(a)) + dx, v + l * math.sin(math.radians(a)) - 2 + dy), 0)
     s = (14 + dx, 15 + dy)
     a = turned(math.degrees(math.atan2(s[0] - q[0], q[1] - s[1])))
     end = Place((0, 0), a)((0, 11))
@@ -252,12 +255,12 @@ def caller():
 def bust(t):
     """The gravecaller for the HUD, on the grid of the commanders' faces (portraits.py)."""
     c, x = Zed(), Place()
-    for i, (u, v, h) in enumerate(((3, 17, 7), (8, 12, 8), (13, 8, 5))):
-        c.slab(x, [(u - 1.6, v + 4), (u - 1.6, v - h), (u + 1.6, v - h), (u + 1.6, v + 4)], BONE, 3)
-        c.stroke(x, [(u + 1, v - h + 1), (u + 1, v - h + 4)], BONE, 5)
-        c.stamp(flame(2 + (int(t * 6 + i * 2) % 3 == 0)), (u, v - h - 1), 0)
+    up = round(.6 * wave(t))
+    for u, v, a, l in ((2, 23, 200, 6), (4, 17, 218, 8), (8, 12, 236, 9), (13, 9, 254, 7)):
+        a = math.radians(a)
+        c.spine(x, [(u + 2, v + 2 + up), (u + l * math.cos(a), v + l * math.sin(a) + up)], 4.4, 1.2, BONE, 3, 5)
     c.slab(x, ragged([(-1, 34), (-1, 19), (6, 13), (18, 12), (28, 22), (32, 34)], .8, 3, 2), ROBE, 2, ((12, 12), (10, 34)))
-    c.slab(x, ragged([(0, 19), (7, 14), (13, 15), (12, 20), (6, 21), (2, 26)], 1, 2.6, 3), MOSS, 2)
+    c.slab(x, ragged([(0, 24), (3, 17), (9, 13), (13, 14), (11, 18), (6, 21), (3, 27)], 1, 2.6, 3), MEAT, 3)
     for a, b in (((5, 24), (3, 33)), ((11, 23), (10, 33)), ((26, 25), (28, 33))):
         c.stroke(x, [a, b], ROBE, 1); c.stroke(x, [(a[0] + 1, a[1]), (b[0] + 1, b[1])], ROBE, 4)
     c.slab(x, [(14, 26), (25, 26), (26, 34), (14, 34)], HOLE, 1)

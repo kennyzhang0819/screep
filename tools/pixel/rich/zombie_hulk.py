@@ -1,5 +1,5 @@
-"""The Hulk: a giant sewn together out of a churchyard, his own coffin chained to his back and the bell that buried him in his
-fist. Drawn at the size he has in the game, every part once, like the Titan (beast_titan.py)."""
+"""The Hulk: a giant sewn together out of a churchyard, his spine grown out through a hump of torn muscle, the bell that buried
+him in his fist. Drawn at the size he has in the game, every part once, like the Titan (beast_titan.py)."""
 import math
 import beasts
 from core import PACK
@@ -24,47 +24,48 @@ def local(tilt):
 
 # --- the back ------------------------------------------------------------------------------------
 
-@part
-def coffin(c, tilt):
-    """Leaning on his back, foot end down, its lid stove in and somebody still in it."""
-    x = Place(local(tilt)((12, 34)), tilt - 17)
-    box = [(-7, 26), (-11, -14), (-6, -27), (6, -27), (11, -14), (7, 26)]
-    c.slab(x, [(u - 3.4, v + 1) for u, v in box], WOOD, 1)
-    c.slab(x, box, WOOD, 3)
-    for u, v0, v1 in ((-4.4, -25, 24), (.4, -26, 25), (5, -25, 24)):
-        c.stroke(x, [(u, v0), (u * .9, v1)], WOOD, 1)
-    for u, v0, v1 in ((-7.6, -14, 4), (-2, -20, -8), (3, 6, 20), (7.6, -10, 8), (-2.4, 8, 16)):
-        c.stroke(x, [(u, v0), (u, v1)], WOOD, 2)
-    c.stroke(x, [(-6, -26), (6, -26)], WOOD, 5); c.stroke(x, [(-6, -26), (-10.4, -14)], WOOD, 4)
-    # the hole in the lid
-    c.patch(x, [(-6, -20), (1, -23), (6, -17), (5, -6), (0, -2), (-5, -8)], HOLE, -1, 1.3, 4)
-    c.plate(x, [(-10, 6), (9.4, 6), (9, 11), (-9.4, 11)], 3, None, .45, 3, ((-7, 8), (0, 8), (6, 8)))
-    # brass cross on the lid's foot
-    c.stroke(x, [(0, 13), (0, 21)], BELL, 4); c.stroke(x, [(-2, 15), (2, 15)], BELL, 4)
+SPINE = [(3, 57), (1, 47), (3, 37), (8, 28), (15, 19), (24, 12), (34, 7), (44, 7), (53, 12)]
 
 
 @part
-def tenant(c, tilt):
-    """The arm and skull of whoever is in the coffin, hung out over its edge. The elbow is at 0."""
-    x = Place((0, 0), tilt)
-    c.spine(x, [(6, -3), (0, 0), (-3, 9)], 2.6, 2.0, BONE, 3, 3)
-    for a in (-6, -3.6, -1.2):
-        c.spine(x, [(-3, 9), (a, 12), (a - .4, 15.5)], 1.3, .8, BONE, 3, 4)
+def spine(c, tilt):
+    """It broke out through his back long ago: a comb of vertebrae in a trench of raw muscle, tallest over the hump."""
+    x = local(tilt)
+    P = smooth(SPINE, 3, False)
+    n = len(P)
+    for i, (u, v) in enumerate(P[1:-1:2], 1):
+        k = math.sin(math.pi * (i / (n / 2)) ** .8) ** .7
+        a = math.atan2(P[min(n - 1, 2 * i)][1] - P[2 * i - 2][1], P[min(n - 1, 2 * i)][0] - P[2 * i - 2][0]) - math.pi / 2 - .35
+        l = 4 + 9 * k
+        m = (u + math.cos(a) * l * .55, v + math.sin(a) * l * .55)
+        c.spine(x, [(u - math.cos(a) * 3, v - math.sin(a) * 3), m, (u + math.cos(a - .5) * l, v + math.sin(a - .5) * l)], 5.2, 1.4, BONE, 2 + (i % 3 > 0), 4)
+        c.slab(x, [(u - 3, v - 1), (u, v - 3.4), (u + 3.4, v - 1), (u + 2.6, v + 2.6), (u - 2.4, v + 2.6)], BONE, 3)
+
+
+@part
+def flap(c, i):
+    """A rag of his own hide, torn off the hump and hanging from 0 by one edge."""
+    w, l, ramp = ((14, 13, BRUISE), (11, 11, HIDE))[i]
+    x = Place((0, 0), (-14, 10)[i])
+    c.slab(x, [(-w * .5, 0), (-w * .1, -2), (w * .5, 0), (w * .4, l * .4), (w * .22, l * .55), (w * .14, l), (-w * .02, l * .6), (-w * .16, l * .5), (-w * .24, l * .84), (-w * .42, l * .45)], ramp, 3, ((w * .3, -2), (-w * .1, l)))
+    c.stroke(x, [(-w * .5, 0), (-w * .1, -2), (w * .5, 0)], MEAT, 4)
+    c.stroke(x, [(-w * .2, 2), (-w * .22, l * .5)], ramp, 1)
 
 
 @part
 def trunk(c, tilt):
     x = local(tilt)
     c.flesh(x, [
-        ([(14, 72), (9, 56), (12, 38), (20, 22), (34, 12), (50, 14), (62, 25), (67, 38), (64, 54), (60, 68), (46, 78), (26, 78)], HIDE, 20, 0),
+        ([(13, 72), (5, 58), (6, 40), (18, 22), (34, 12), (50, 14), (62, 25), (67, 38), (64, 54), (60, 68), (46, 78), (26, 78)], HIDE, 20, 0),
         ([(13, 58), (20, 50), (32, 52), (36, 64), (30, 76), (18, 77), (12, 70)], HIDE, 9, 5),             # haunch
         ([(34, 52), (50, 47), (63, 50), (67, 60), (60, 73), (46, 80), (34, 74), (30, 62)], PALE, 13, 6),   # the belly hangs over the belt
         ([(46, 34), (58, 27), (68, 34), (69, 44), (61, 52), (48, 50), (43, 42)], HIDE, 9, 9),              # breast
-        ([(12, 40), (17, 24), (30, 11), (45, 9), (56, 17), (55, 27), (42, 33), (26, 38), (16, 48)], HIDE, 11, 8),  # the hunch
+        ([(2, 48), (4, 34), (13, 20), (28, 9), (45, 7), (56, 15), (56, 27), (43, 35), (28, 42), (15, 54), (5, 58)], HIDE, 13, 8),  # the hunch
     ], seed=3)
-    # sections: a stranger's skin over the hunch, bare muscle down the flank, ribs under it
-    c.patch(x, [(26, 13), (40, 8), (50, 11), (48, 20), (38, 26), (29, 24)], BRUISE, 0, .8, 2)
-    c.stitch(x, [(27, 13), (28, 23), (38, 27), (48, 21), (51, 12)])
+    # sections: raw muscle where the spine tore out, a stranger's skin sewn over the rest of the hunch, ribs under it
+    c.meat(x, [(2, 54), (3, 38), (10, 27), (20, 16), (33, 9), (48, 8), (54, 13), (46, 16), (34, 18), (23, 26), (15, 36), (11, 50), (6, 58)], -48, 7)
+    c.patch(x, [(26, 26), (36, 19), (50, 17), (54, 23), (46, 31), (33, 35), (24, 33)], BRUISE, 0, 1, 2)
+    c.stitch(x, [(23, 29), (28, 23), (37, 18), (50, 16)])
     c.ribs(x, [(15, 44), (22, 38), (32, 40), (34, 50), (28, 57), (17, 56)],
            [[(33, 41), (24, 40), (15, 46)], [(34, 45.5), (25, 45), (15.5, 51)], [(34, 50), (26, 50), (17, 56)]], 2.8, 5)
     c.meat(x, [(9, 56), (16, 57), (25, 58), (29, 66), (22, 70), (11, 68)], 70, 3)
@@ -73,21 +74,17 @@ def trunk(c, tilt):
     c.meat(x, [(50, 33), (58, 30), (64, 34), (62, 41), (53, 42)], 30, 6)
     c.veins(x, [(40, 60), (44, 63), (43, 68), (47, 73)], [(44, 63), (49, 61)], [(38, 66), (40, 71)])
     c.sores(x, (22, 66), (57, 47), (47, 45), (42, 69), (60, 57))
-    c.crack(x, (38, 76), (46, 77), (54, 74)); c.crack(x, (15, 33), (20, 30), (22, 26)); c.crack(x, (52, 24), (55, 20))
-    # moss and fungus on what never sees the sun move
-    for i, (u, v) in enumerate(((22, 21), (25, 18), (29, 15), (33, 12), (37, 10), (41, 9), (45, 9), (49, 10), (18, 26), (52, 13))):
-        c.tuft(x, (u, v + 1), 250 + (u - 30) * 1.2, 3.4 + (i * 5 % 4), 3, MOSS, 2 + i % 3, .15)
-    c.shelf(x, (13, 40), 9, -12); c.shelf(x, (11.5, 46), 7, -10, step=2); c.shelf(x, (18, 33.5), 7, -20, step=4)
+    c.crack(x, (38, 76), (46, 77), (54, 74)); c.crack(x, (52, 24), (55, 20))
+    c.shelf(x, (7, 62), 9, -8); c.shelf(x, (8, 67), 7, -6, step=2)
 
 
 @part
 def harness(c, tilt):
-    """Chains that hold the coffin, over the shoulder and round the belly, and a belt of plate."""
+    """Chains he was once held with, over the shoulder and round the belly, and a plate nailed over the worst of it."""
     x = local(tilt)
-    c.chain([x(p) for p in ((15, 26), (28, 30), (42, 40), (54, 46), (66, 46))])
+    c.chain([x(p) for p in ((52, 18), (58, 28), (62, 38), (66, 46))])
     c.chain([x(p) for p in ((10, 60), (20, 64), (32, 69), (46, 72), (62, 66))], RUST, 4)
     c.plate(x, [(39, 64), (51, 63), (53, 71), (50, 77), (42, 78), (38, 72)], 3, ((45, 62), (46, 79)), .35, 7, ((41, 66), (50, 65), (42, 75)))
-    c.stroke(x, [(45, 66), (45, 74)], BELL, 4); c.stroke(x, [(43, 68), (47, 68)], BELL, 4)
 
 
 @part
@@ -180,11 +177,7 @@ def upper(c, deg, tilt):
     c.patch(x, [(-11, -4), (-6, -12), (3, -13), (5, -4), (-3, 3), (-10, 4)], BRUISE, 0, 1, 6)
     c.stitch(x, [(-11, 5), (-3, 4), (5, -3), (4, -13)])
     c.sores(x, (9, 1), (-6, 9), (10, -4))
-    # a board and a stone nailed on for a pauldron
-    z = Place((0, 0), deg * .5 + tilt * .5)
-    c.board(z, (-13, -4), (9, -13), 7, 3)
-    c.board(z, (-11, 3), (13, -5), 6.4, 4, split=1)
-    c.nails(z, (-8, -3), (6, -9))
+    c.nails(x, (-7, 1), (0, -3), (5, -9), (11, 5), (8, 8))
 
 
 @part
@@ -324,8 +317,7 @@ def draw(**pose):
     x = local(tilt)
     at = lambda q: (hip[0] + x(q)[0], hip[1] + x(q)[1])
     sw = lambda lag: p["sway"] + .8 * wave(p["t"], lag)
-    c.stamp(coffin(tilt), hip)
-    hang(c, tenant(turned(tilt)), at((1, 18)), sw(.2), 14)
+    c.stamp(spine(tilt), hip)
     # the far arm, thin and quick
     sh, el_to = at(FAR), p["far"]
     el = beasts.ik(sh, el_to[:2], 18, 20, p["bend"][1])
@@ -338,6 +330,8 @@ def draw(**pose):
     hang(c, shroud(1), at((56, 71)), sw(.3))
     leg(c, at((26, 72)), p["feet"][0][:2], p["feet"][0][2], 0)
     c.stamp(trunk(tilt), hip)
+    for i, q in ((1, (8, 47)), (0, (22, 28))):
+        hang(c, flap(i), at(q), sw(.15 * i), 20)
     c.stamp(neck(tilt), at(NECK))
     for i, q in ((0, (37, 72)), (2, (48, 75))):
         hang(c, shroud(i), at(q), sw(i * .1))
