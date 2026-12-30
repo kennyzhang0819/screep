@@ -316,6 +316,7 @@ pub struct Kind {
     pub leads: bool,
     pub door: Option<(f64, f64)>, // cut, front
     pub unbowed: bool, // nobody turns him against his own
+    pub part: bool, // hangs on another, who carries it
     pub parts: Vec<(Brood, V2)>, // that hang on him, and where
     pub twin: Option<Brood>, // who gets him up again: after `every` seconds, with the share `life` of his health
     pub next: Option<Brood>, // the form that follows him `every` seconds after he fell
@@ -879,6 +880,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         leads: false,
         door: None,
         unbowed: false,
+        part: false,
         parts: vec![],
         twin: None,
         next: None,
@@ -1011,7 +1013,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.stride = p.flag("stride")?;
         k.leads = p.flag("leads")?;
         k.unbowed = p.flag("unbowed")?;
-        p.flag("part")?; // only for how it is drawn
+        k.part = p.flag("part")?;
         if let Some(v) = p.get("parts") {
             for x in v.as_array().ok_or("parts")? {
                 let at: Vec<f64> = x["at"].as_array().ok_or("parts.at")?.iter().filter_map(Value::as_f64).collect();
@@ -1263,7 +1265,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
     }
     d.done(LOOKS)?;
     // A mirage of an egg has no name and no egg in it; nobody makes one.
-    if k.speed <= 0.0 && k.egg.is_none() && k.lays.is_none() && k.calls.is_none() && !k.building && s.contains_key("name") {
+    if k.speed <= 0.0 && k.egg.is_none() && k.lays.is_none() && k.calls.is_none() && !k.building && !k.part && s.contains_key("name") {
         return Err("no legs".into());
     }
     Ok(k)

@@ -975,43 +975,43 @@
 				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles."
 			}
 		},
-		"zombie_hexer": {
+		"act3_curse": {
 			"says": "Caster that takes control of your strongest unit for a while.",
 			"tips": {
 				"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies."
 			}
 		},
-		"zombie_rotter": {
+		"act3_venom": {
 			"says": "Ranged attacker that poisons.",
 			"tips": {
 				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
-		"zombie_hurler": {
+		"act3_thrower": {
 			"says": "Hits groups. Throws Zombies behind your front line.",
 			"tips": {
 				"sprout": "Throws {n} Zombies at the enemy farthest back. {reach} range."
 			}
 		},
-		"zombie_shrieker": {
+		"act3_flyer": {
 			"says": "Flyer whose scream makes units flee.",
 			"tips": {
 				"Ability": "Fears enemies within {ability.radius} tiles for {ability.time} s."
 			}
 		},
-		"zombie_doorman": {
+		"act3_wall": {
 			"says": "Its door stops shots from the front.",
 			"tips": {
 				"Ability": "Takes {passive.door.cut%} less damage from single shots from the front. Not from splash, beams, melee or spells."
 			}
 		},
-		"zombie_grave": {
+		"act3_nest": {
 			"says": "Building that keeps sending Zombies until it is destroyed.",
 			"tips": {
 				"Ability": "Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s."
 			}
 		},
-		"zombie_totem": {
+		"act3_totem": {
 			"says": "Building that protects all enemies near it until it is destroyed.",
 			"tips": {
 				"Ability": "Allies within {passive.aura.radius} tiles take {passive.aura.cut%} less damage."
@@ -1023,55 +1023,55 @@
 				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
 			}
 		},
-		"zombie_twin_jaw": {
-			"says": "Giant that hits groups. Gets up again while the Widow lives.",
+		"act3_twin_near": {
+			"says": "Giant that hits groups. Gets up again while the Far Twin lives.",
 			"tips": {
-				"Ability": "Walks over obstacles. Splash {cleave} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the Widow has fallen too."
+				"Ability": "Walks over obstacles. Splash {cleave} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the Far Twin has fallen too."
 			}
 		},
-		"zombie_twin_eye": {
-			"says": "Attacks groups from far away. Gets up again while the Butcher lives.",
+		"act3_twin_far": {
+			"says": "Attacks groups from far away. Gets up again while the Near Twin lives.",
 			"tips": {
-				"Ability": "Splash {splash} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the Butcher has fallen too."
+				"Ability": "Splash {splash} tiles. {passive.twin.time} s after it falls it gets up with {passive.twin.hp%} health, unless the Near Twin has fallen too."
 			}
 		},
-		"zombie_colossus": {
+		"act3_body": {
 			"says": "Giant with three heads. Cannot be hurt until all of them are dead.",
 			"tips": {
 				"Ability": "Walks over obstacles. Splash {cleave} tiles. Takes no damage and is not attacked while one of its heads lives."
 			}
 		},
-		"zombie_colossus_fist": {
+		"act3_part_a": {
 			"says": "Head that hits and stuns groups of enemies.",
 			"tips": {
 				"Ability": "Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
 			}
 		},
-		"zombie_colossus_maw": {
+		"act3_part_b": {
 			"says": "Head that poisons from far away.",
 			"tips": {
 				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
-		"zombie_colossus_eye": {
+		"act3_part_c": {
 			"says": "Head whose scream makes units flee.",
 			"tips": {
 				"Ability": "Fears enemies within {ability.radius} tiles for {ability.time} s."
 			}
 		},
-		"zombie_king": {
+		"act3_form_a": {
 			"says": "Slow giant that hits groups. Comes back in another form when it falls.",
 			"tips": {
-				"Ability": "Walks over obstacles. Splash {cleave} tiles. When it falls, the Flayed comes out."
+				"Ability": "Walks over obstacles. Splash {cleave} tiles. When it falls, the Second Form comes out."
 			}
 		},
-		"zombie_king_foot": {
+		"act3_form_b": {
 			"says": "Fast, hits groups. Comes back in another form when it falls.",
 			"tips": {
-				"Ability": "Splash {cleave} tiles. When it falls, the Unbound comes out."
+				"Ability": "Splash {cleave} tiles. When it falls, the Last Form comes out."
 			}
 		},
-		"zombie_king_ghost": {
+		"act3_form_c": {
 			"says": "Very fast attacker that regenerates health.",
 			"tips": {
 				"Ability": "Regenerates {passive.regen} health/s."
