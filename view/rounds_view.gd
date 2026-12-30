@@ -767,6 +767,39 @@ func _takes(x: Dictionary) -> bool:
 	return not x.get("body", x).has("of")
 
 
+## What a click at `p` (tiles) takes, of either side: whoever is drawn in front there, else the nearest within reach of a finger or a mouse.
+func _under(p: Vector2) -> int:
+	var best := NOTHING
+	var front := -INF
+	var near_by := NOTHING
+	var bd: float = maxf(0.25, (Hand.reach() if Hand.finger else TOUCH_PX) / zoom / TILE)
+	for x: Dictionary in m.units + m.turrets + foes():
+		if absf(x.pos.x - p.x) > 5.0 or absf(x.pos.y - p.y) > 6.0 or not _takes(x):
+			continue # nothing is drawn that far from where it stands
+		var c: Vector2 = x.pos + Vector2(0, -0.2)
+		var half := Vector2.ONE * float(x.get("wide", 0.65))
+		var up := false
+		if x.has("rank"):
+			c = _unit_drawn(x)
+			half = _unit_dims(x) * 0.5 / TILE
+			up = x.air
+		elif x.get("body", {}).has("rank"):
+			c = _middle(x, _bug_air(x)) / TILE
+			half = _bug_dims(x) * 0.5 / TILE
+			up = _bug_air(x)
+		var off := (p - c) / half
+		var far: float = maxf(0.0, off.length() - 1.0) * minf(half.x, half.y)
+		if far == 0.0:
+			var at: float = x.pos.y + (1000.0 if up else 0.0)
+			if at > front:
+				front = at
+				best = x.id
+		elif far < bd:
+			bd = far
+			near_by = x.id
+	return best if best != NOTHING else near_by
+
+
 func _boxed(units: Array, _built: Array, _all: bool) -> Array:
 	return units
 
