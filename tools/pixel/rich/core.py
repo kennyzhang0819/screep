@@ -71,6 +71,14 @@ EYES = {
     "zombie": ((0, 0, WHITE), (0, 1, WHITE), (1, 0, ("red", 3)), (1, 1, ("red", 2)), (0, -1, -1), (1, -1, -1)),
     "zombie_big": ((0, 0, WHITE), (1, 0, WHITE), (0, 1, WHITE), (1, 1, WHITE), (2, 0, ("red", 3)), (2, 1, ("red", 2)),
                    (-1, -1, -1), (0, -1, -2), (1, -1, -2), (2, -1, -2), (3, 0, -1), (-1, 0, -1), (0, 2, -1), (1, 2, -1), (2, 2, -1)),
+    # the family's eye on heads from 11 pixels up (docs/rich-style.md, The zombies' face): upright, white, the pupil at the
+    # front edge, one dark line of brow over it, sunk in a dark ring
+    "zombie_3": ((0, 0, WHITE), (1, 0, WHITE), (0, 1, WHITE), (1, 1, WHITE), (0, 2, WHITE), (1, 2, WHITE), (2, 0, ("red", 3)), (2, 1, ("red", 3)), (2, 2, ("red", 2)),
+                 (-1, -1, -5), (0, -1, -5), (1, -1, -5), (2, -1, -5), (3, -1, -5), (-1, 0, -2), (-1, 1, -2), (-1, 2, -1), (3, 1, -1), (0, 3, -2), (1, 3, -2), (2, 3, -2)),
+    "zombie_4": tuple((x, y, WHITE) for x in range(3) for y in range(4) if (x, y) != (0, 3)) + ((2, 1, ("red", 3)), (3, 1, ("red", 3)), (2, 2, ("red", 2)), (3, 2, ("red", 2)), (3, 0, WHITE), (3, 3, WHITE))
+                + tuple((x, -1, -5) for x in range(-2, 5)) + tuple((x, 4, -2) for x in range(0, 4)) + ((-1, 0, -3), (-1, 1, -2), (-1, 2, -2), (-1, 3, -2), (0, 3, -2), (4, 0, -3), (4, 1, -1), (4, 2, -1), (4, 3, -1)),
+    "zombie_5": tuple((x, y, WHITE) for x in range(5) for y in range(5) if (x, y) not in ((0, 0), (0, 4), (4, 4))) + tuple((x, y, ("red", 4 if (x, y) == (3, 1) else 3 if y < 3 else 2)) for x in (3, 4) for y in (1, 2, 3))
+                + tuple((x, y, -5) for x in range(-2, 6) for y in (-1,)) + tuple((x, -2, -5) for x in range(2, 6)) + tuple((x, 5, -2) for x in range(0, 5)) + ((-1, 0, -3), (0, 0, -3), (-1, 1, -3), (-1, 2, -2), (-1, 3, -2), (0, 4, -2), (4, 4, -2), (5, 0, -3), (5, 1, -2), (5, 2, -1), (5, 3, -1)),
     # one that somebody else looks out of
     "thrall": ((0, 0, WHITE), (0, 1, WHITE), (1, 0, ("cyan", 4)), (1, 1, ("cyan", 3)), (0, -1, -1), (1, -1, -1)),
     "thrall_big": ((0, 0, WHITE), (1, 0, WHITE), (0, 1, WHITE), (1, 1, WHITE), (2, 0, ("cyan", 4)), (2, 1, ("cyan", 3)),
@@ -78,6 +86,8 @@ EYES = {
     # bare bone: one hollow, a coal at the bottom of it
     "socket": ((0, 0, INK), (1, 0, INK), (0, 1, INK), (1, 1, ("red", 4))),
 }
+
+EYES["thrall_4"] = tuple((x, y, ("cyan", c[1] + 1) if isinstance(c, tuple) else c) for x, y, c in EYES["zombie_4"])
 
 
 def rgb(h):

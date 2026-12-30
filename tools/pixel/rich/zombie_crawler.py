@@ -179,7 +179,7 @@ def arm(c, kind, i, sh, w, hand, bend):
     return out
 
 
-# --- the head: small, long, bowed. Where the neck joins is 0 --------------------------------------------------
+# --- the head: small, long, bowed, tan as nobody else's, with the family's eye. Where the neck joins is 0 --------------------------------------------------
 
 @part
 def head(c, tilt):
@@ -191,8 +191,9 @@ def head(c, tilt):
     ], seed=2, size=2.4, base=3.6)
     c.patch(x, [(-7, -6), (-2, -10.4), (5, -10.6), (2, -6), (-3, -3)], BRUISE, 0, .6, 2)
     c.stitch(x, [(-8, 0), (-2, -3), (3, -6), (7, -11)], gap=3, long=1.3)
-    # three eyes, and a mouth that somebody has sewn shut
-    c.eye(x, (12, -4)); c.eye(x, (6, -6), "zombie"); c.eye(x, (8, -1), "zombie")
+    # three eyes, the family's in front, and a mouth that somebody has sewn shut
+    c.eye(x, (2, -8), "zombie"); c.eye(x, (3.4, -1.6), "zombie")
+    c.eye(x, (8.4, -5.4), "zombie_4")  # the family's, under its one dark line
     c.dots(HOLE, 0, x((20, 1)), x((19, 2)))
     c.stroke(x, [(20, 5.4), (14, 5), (9, 4.6)], FLESH, 0)
     for u in (11.5, 16):

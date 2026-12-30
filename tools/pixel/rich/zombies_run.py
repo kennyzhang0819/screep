@@ -1,5 +1,5 @@
 """The zombies that only a run against zombies has (docs/zombie-run.md): the lurker, who has stealth. The others wear the sheets of the old
-horde. It is of their family: rotten flesh, growths, torn cloth, and one sickly light, here two slits under a hood and an edge on its blades."""
+horde. It is of their family: rotten flesh, growths, torn cloth, and one sickly light, here an edge on its blades."""
 import math
 import core
 from core import Fig, PACK
@@ -29,12 +29,14 @@ class Lurker:
         cyst(f, sx - 6.2, sy + 3.4, 1.4)
         # the hood, its peak bent forward, and nothing in it but the eyes
         mass(f, [(sx + 1.2, sy - 3.6, 4.4, 4.0), (sx + 3.6, sy - 2.8, 3.0, 3.4), (sx - 1.6, sy - 1.8, 3.2, 3.0)], DUSK)
-        for y in range(-1, 3):
-            for x in range(0, 3):
-                f.dot(DUSK, 0, (round(sx + 3.4 + x), round(sy - 3.4 + y)))
-        lit = 3 if dim else 5
-        f.dot(SOUL, lit, (round(sx + 3.6), round(sy - 2.6)), (round(sx + 5.6), round(sy - 2.6)))
-        f.dot(SOUL, lit - 2, (round(sx + 4.6), round(sy - 2.6)))
+        # the family's face deep in the hood: a bit of cheek, the eye under the shadow for a brow
+        X, Y = round(sx + 2.4), round(sy - 4.4)
+        for y, row in enumerate(("00000", "02233", "02233", "01223", "00112")):
+            for x, ch in enumerate(row):
+                f.dot("rot", int(ch), (X + x, Y + y))
+        f.eye(X + 2, Y + 1, "zombie")
+        if not dim:
+            f.dot(SOUL, 3, (X + 1, Y + 2))
         self.arm(f, (sx - 0.4, sy + 2.0), near, 0, t)
         return f
 

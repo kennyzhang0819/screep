@@ -63,23 +63,11 @@ def cloth(c, i):
 
 @part
 def face(c, tilt, eye):
-    """A heavy bare head, a strap across it that once held a helmet. The neck is at 0."""
+    """The family's, broad, with a strap across it that once held a helmet. The neck is at 0."""
     x = Place((0, 0), tilt)
     c.flesh(x, [([(-6, -5), (3, -6), (6, 3), (-3, 6), (-8, 3)], HIDE, 5, 0)], seed=8, size=2, base=1.8)
-    c.flesh(x, [([(-3, -5), (-2, -10), (3, -12.6), (9, -12), (13, -8.6), (12, -2), (7, 1), (0, 0)], FRESH, 6, 0),
-                ([(5, -10.6), (10, -11.4), (14, -9.6), (13.6, -7.8), (6, -8)], FRESH, 2.2, 6), ([(-3, -5), (2, -7), (4, -2), (1, 1), (-3, 0)], FRESH, 3, 3)], seed=9, size=2.2, base=3, dark=9)
-    c.stroke(x, [(1, -12), (-1, -8), (-3, -5)], WOOD, 1); c.stroke(x, [(2, -12), (0, -8), (-2, -5)], WOOD, 2)
-    c.eye(x, (8, -9), {"zombie": "zombie_big", "thrall": "thrall_big"}[eye])
-    c.dots(HOLE, 0, x((13, -4)), x((12, -3)))
-
-
-@part
-def jaw(c, tilt):
-    """Shut, with one tusk out over the lip."""
-    x = Place((0, 0), tilt)
-    c.flesh(x, [([(-3, -3), (3, -2), (11, -3), (13, 1), (9, 5), (1, 5)], FRESH, 3.6, 0)], seed=5, size=2, base=2.4)
-    c.stroke(x, [(3, -2), (11, -3)], FRESH, 0)
-    c.spine(x, [(10, -1), (11, -4), (10.4, -7)], 2.6, 1, BONE, 4, 5)
+    zombie_head(c, x, 1.14, eye, 9, crown=.4)
+    c.stroke(x, [(1, -12), (-1, -8), (-4, -4)], WOOD, 1); c.stroke(x, [(2, -12), (0, -8), (-3, -4)], WOOD, 2)
 
 
 @part
@@ -151,14 +139,14 @@ def leg(c, deg, i):
         c.slab(x, [(a, 12.6), (a + 2, 12.4), (a + 3.2, 15.3), (a, 15.3)], BONE, 3 + (a > 2))
 
 
-STAND = dict(by=(0, 0), tilt=0, near=(31, 29, -48), far=(43, 32, -40), feet=((14, 0, 0), (28, 0, 0)), head=(0, 0, 0), gape=0, club=138, bend=(-1, 1), sway=0.0, t=0.0, front=True)
+STAND = dict(by=(0, 0), tilt=0, near=(31, 29, -48), far=(43, 32, -40), feet=((14, 0, 0), (28, 0, 0)), head=(0, 0, 0), club=138, bend=(-1, 1), sway=0.0, t=0.0, front=True)
 
 
 def angle(a, b):
     return turned(math.degrees(math.atan2(a[0] - b[0], b[1] - a[1])))
 
 
-def draw(eye="zombie", **pose):
+def draw(eye="zombie_4", **pose):
     """`club`: how far it is turned from upright; `front`: it is before him, not over his shoulder."""
     p = dict(STAND, **pose)
     c, tilt = Zed(), p["tilt"]
@@ -187,7 +175,6 @@ def draw(eye="zombie", **pose):
     top = face(ht, eye)
     c.px.update({q: (HIDE, 0) for x, y in top.px for a in (-2, -1, 0, 1) for b in (-1, 0) for q in ((x + nk[0] + a, y + nk[1] + b),) if y < -3})
     c.stamp(top, nk)
-    c.stamp(jaw(turned(ht + p["gape"])), Place(nk, ht)((1, 2)))
     if p["front"]:
         c.stamp(club(turned(p["club"])), hand)
     near = at(NEAR)
@@ -231,11 +218,11 @@ def frames(eye):
         "idle": [rest(i) for i in range(6)],
         "walk": [step(i) for i in range(8)],
         "wind": [D(by=(-1, 1), tilt=-6, near=(16, 30, 20), far=(43, 24, -90), club=-110, front=False, bend=(1, 1), t=.2, sway=-1, **F),
-                 D(by=(-2, 0), tilt=-12, near=(18, 7, -120), far=(42, 21, -110), club=-84, front=False, bend=(1, 1), head=(0, 0, -12), gape=6, t=.3, sway=-2, **F),
-                 D(by=(-2, -1), tilt=-12, near=(20, 3, -132), far=(42, 20, -110), club=-40, front=False, bend=(1, 1), head=(0, 0, -12), gape=6, t=.4, sway=-1, **F)],
-        "hit": [D(by=(2, -1), near=(38, 10, -120), far=(38, 32, -10), club=36, front=True, bend=(1, 1), gape=6, t=.5, sway=-2, **F),
-                D(by=(4, 2), tilt=12, near=(43, 28, -60), far=(35, 34, 10), club=126, front=True, bend=(1, 1), head=(0, 1, 6), gape=6, t=.6, sway=2, **F),
-                D(by=(4, 2), tilt=12, near=(43, 27, -60), far=(35, 34, 10), club=120, front=True, bend=(1, 1), head=(0, 1, 6), gape=6, t=.7, sway=-1, **F)],
+                 D(by=(-2, 0), tilt=-12, near=(18, 7, -120), far=(42, 21, -110), club=-84, front=False, bend=(1, 1), head=(0, 0, -12), t=.3, sway=-2, **F),
+                 D(by=(-2, -1), tilt=-12, near=(20, 3, -132), far=(42, 20, -110), club=-40, front=False, bend=(1, 1), head=(0, 0, -12), t=.4, sway=-1, **F)],
+        "hit": [D(by=(2, -1), near=(38, 10, -120), far=(38, 32, -10), club=36, front=True, bend=(1, 1), t=.5, sway=-2, **F),
+                D(by=(4, 2), tilt=12, near=(43, 28, -60), far=(35, 34, 10), club=126, front=True, bend=(1, 1), head=(0, 1, 6), t=.6, sway=2, **F),
+                D(by=(4, 2), tilt=12, near=(43, 27, -60), far=(35, 34, 10), club=120, front=True, bend=(1, 1), head=(0, 1, 6), t=.7, sway=-1, **F)],
         "rest": [D(by=(3, 1), tilt=6, near=(41, 24, -54), far=(38, 34, -10), club=108, front=True, bend=(1, 1), t=.8, sway=-1, **F),
                  D(by=(1, 1), near=(34, 24, -36), far=(41, 33, -30), club=138, t=.9, sway=1)],
     }
@@ -243,7 +230,7 @@ def frames(eye):
 
 def build():
     # added under names sizes.py does not know, so that nothing resizes him
-    for kind, name, eye in (("brute", "sexton", "zombie"), ("thrall_brute", "sexton_thrall", "thrall")):
+    for kind, name, eye in (("brute", "sexton", "zombie_4"), ("thrall_brute", "sexton_thrall", "thrall_4")):
         PACK.add(name, N, CELL, frames(eye), (68 - MIDDLE + N // 2, N - 2))
         him = PACK.kinds[kind] = PACK.kinds.pop(name)
         him["info"]["k"] = 1.3

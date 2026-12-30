@@ -11,8 +11,6 @@ from core import rnd
 core.RAMPS.update({
     # dead skin in three states, duller than leaf or poison
     "z_hide": ["#111c1b", "#233a37", "#3d5c4a", "#64855a", "#97ae70", "#cfd99c"],
-    # for heads: lighter than the bodies, so that in a crowd each is one light spot with an eye in it
-    "z_fresh": ["#0f1c14", "#3b5f3a", "#67934d", "#9dc265", "#cde08a", "#f0f6c0"],
     "z_pale": ["#1f1d2a", "#3f4150", "#6a7074", "#969e90", "#c2c7ad", "#ecebd0"],
     "z_bruise": ["#170f26", "#2f2045", "#503766", "#775488", "#a583ac", "#dac3d6"],
     "z_meat": ["#1f0b18", "#451629", "#7a2738", "#ac4746", "#d98468", "#f5c9a0"],
@@ -27,7 +25,7 @@ core.RAMPS.update({
     "z_bell": ["#20150f", "#4a3018", "#7b5524", "#ad8133", "#d9b254", "#f8e59a"],
     "z_shroud": ["#1b171d", "#3b343b", "#645a5c", "#91857d", "#bdb09c", "#e6dbc0"],
 })
-HIDE, FRESH, PALE, BRUISE, MEAT, HOLE, GROW, MOSS = "z_hide", "z_fresh", "z_pale", "z_bruise", "z_meat", "z_hole", "z_grow", "z_moss"
+HIDE, FRESH, PALE, BRUISE, MEAT, HOLE, GROW, MOSS = "z_hide", "rot", "z_pale", "z_bruise", "z_meat", "z_hole", "z_grow", "z_moss"
 IRON, RUST, GRAVE, WOOD, SOIL, BELL, SHROUD, BONE = "z_iron", "z_rust", "z_grave", "z_wood", "z_soil", "z_bell", "z_shroud", "bone"
 SKINS = (HIDE, FRESH, PALE, BRUISE)
 LIGHT = (0.40, -0.80, 0.45)
@@ -292,6 +290,27 @@ class Zed(Sheet):
         x, y = (round(v) for v in X(p))
         core.set_eye(self.px, x, y, name)
         self.px.update({q: ("white", 4) for q, v in self.px.items() if v == core.WHITE})
+
+
+def zombie_head(c, X, k, eye, seed=2, tooth=True, crown=1.0):
+    """The face all zombies share, `k` times 17 pixels high, the neck at 0 (docs/rich-style.md, The zombies' face): a round skull,
+    high behind the brow; a stub of a nose; one big upright eye under one dark line; hollow cheeks; a short shut mouth with one
+    tooth over the lip. `crown`: how high the skull is, for who stands in crowds. Hats, hair, scars and straps go on top of it."""
+    x = scaled(X, k)
+    c.flesh(x, [
+        ([(-4, -1), (-6, -6), (-4.6, -8 - 3.6 * crown), (0, -8 - 6.6 * crown), (5.4, -8 - 6.8 * crown), (9.6, -8 - 4 * crown), (11, -8), (11.4, -5), (12.8, -3.4), (11, -1.8), (10.6, 1), (5, 2), (-2, 2)], FRESH, 7 * k, 0),
+        ([(3, -10.6), (8, -11), (11.4, -9.4), (11, -7.6), (4, -8)], FRESH, 2 * k, 1.6 * k),
+        ([(9, -5.4), (12, -5), (13, -3.2), (10.6, -1.8), (9, -3)], FRESH, 1.6 * k, 1.4 * k),
+    ], seed=seed, size=2.4, base=2.9)
+    c.flesh(x, [([(-1, -.6), (4, 1), (11, .6), (12, 2.6), (9.6, 5.4), (4, 5.8), (-1, 3)], FRESH, 3.4 * k, 0)], seed=seed + 1, size=2.4, base=2.5)
+    c.stroke(x, [(4, .8), (7, 1.3), (11.6, .7)], FRESH, 0)
+    c.change({(round(u), round(v)) for u, v in (x(q) for q in ((1, -3), (2, -2.4), (3, -1.8), (1.4, -2), (2.4, -1.2)))}, -1)  # hollow cheek
+    if tooth:
+        u, v = (round(q) for q in x((9, 1)))
+        for j in range(max(1, round(1.8 * k))):
+            for i in range(max(1, round(1.1 * k))):
+                c.px[u + i, v - j] = (BONE, 4 if i else 5)
+    c.eye(x, (5.4 if k < 1.1 else 5.2, -7.6), eye)
 
 
 def hang(c, part_, at, sway, drop=22.0):

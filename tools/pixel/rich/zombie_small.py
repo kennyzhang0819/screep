@@ -49,15 +49,11 @@ def sack(c, s, lit):
 
 @part
 def noggin(c, tilt):
-    """Small, thrown back by what is under it."""
+    """The family's face, thrown back by what is under it; the skull has burst behind, and it dribbles."""
     x = Place((0, 0), tilt)
-    c.flesh(x, [([(-3, 1), (2, 1), (7, 0), (8, 2), (5, 4), (-1, 4)], FRESH, 2.4, 0)], seed=5, size=2, base=2.4)
-    c.flesh(x, [([(-3, 0), (-4, -4), (-1, -7), (4, -7.4), (7, -5), (7, -2), (6, 0), (0, 1)], FRESH, 5, 0)], seed=7, size=2, base=2.4)
-    # the skull has burst already, behind
-    c.dots(ACID, 4, x((-3, -5)), x((-2, -6)), x((-1, -7))); c.dots(ACID, 3, x((-3, -4)), x((-2, -5)))
-    c.eye(x, (4, -5), "zombie")
-    c.stroke(x, [(3, 1), (7, 1)], FRESH, 0)
-    c.dots(ACID, 3, x((6, 2)), x((6, 3)))  # it dribbles
+    zombie_head(c, x, .74, "zombie_3", 7)
+    c.dots(ACID, 4, x((-4, -5)), x((-3, -7)), x((-2, -9)), x((-1, -10))); c.dots(ACID, 3, x((-4, -4)), x((-3, -6)), x((-2, -8)))
+    c.dots(ACID, 3, x((7, 2)), x((7, 3))); c.dots(ACID, 2, x((7, 4)))
 
 
 @part
@@ -151,16 +147,13 @@ def light(c, h):
 
 
 @part
-def mask(c, tilt, open_):
-    """A long dead face in a cowl."""
+def mask(c, tilt):
+    """The family's face in a cowl, under a band of old gold."""
     x = Place((0, 0), tilt)
-    c.slab(x, [(-6, 3), (-7, -4), (-3, -9), (3, -10), (6, -7), (3, -4), (2, 4), (-2, 6)], ROBE, 3, ((-1, -10), (-3, 6)))
-    c.slab(x, [(1, 2 + open_), (6, 2 + open_), (7, 4 + open_), (4, 6 + open_), (1, 5 + open_)], FRESH, 2)
-    c.slab(x, [(0, -6), (4, -8), (8, -6), (9, -2), (7, 2), (3, 2.6), (0, -1)], FRESH, 4, ((0, -2), (9, -3)))
-    c.dots(FRESH, 1, x((3, 0)), x((4, 1)), x((2, -1)), x((4, 0)))
-    c.eye(x, (5, -4), "zombie")
-    c.dots(HOLE, 0, x((8, 0)))
-    c.slab(x, [(-1, -7), (4, -10), (9, -8), (9, -6), (4, -7.6), (0, -5)], BELL, 4)
+    c.slab(x, [(-6, 4), (-7, -4), (-4, -10), (2, -12), (7, -10), (4, -5), (2, 5), (-2, 7)], ROBE, 3, ((-1, -11), (-3, 6)))
+    zombie_head(c, Place(x((1, 2)), tilt), .74, "zombie_3", 5)
+    c.slab(x, [(-6, 5), (-7, -4), (-4, -10), (1, -12), (1, -8), (-1, -3), (0, 6), (-3, 7)], ROBE, 3, ((-3, -11), (-4, 6)))
+    c.slab(x, [(-1, -7.6), (3, -10), (8.6, -8.4), (9, -6.4), (4, -7.6), (0, -5)], BELL, 4)
 
 
 @part
@@ -189,7 +182,7 @@ def sleeve(c, deg, i):
     c.stroke(x, [(-3, 8.6), (4, 5.8)], BELL, 3 - i)
 
 
-def call(d=(0, 0), hand=(24, 19), deg=0, glow=0, t=0.0, sway=0, arm2=28, head=(0, 0, 0), open_=0, step=0):
+def call(d=(0, 0), hand=(24, 19), deg=0, glow=0, t=0.0, sway=0, arm2=28, head=(0, 0, 0), step=0):
     c = Zed()
     dx, dy = d
     q = (hand[0], hand[1])
@@ -203,7 +196,7 @@ def call(d=(0, 0), hand=(24, 19), deg=0, glow=0, t=0.0, sway=0, arm2=28, head=(0
     a = turned(math.degrees(math.atan2(s[0] - q[0], q[1] - s[1])))
     end = Place((0, 0), a)((0, 11))
     c.stamp(sleeve(a, 1), (q[0] - end[0], q[1] - end[1]))
-    c.stamp(mask(turned(head[2]), open_), (15 + dx + head[0], 12 + dy + head[1]))
+    c.stamp(mask(turned(head[2])), (15 + dx + head[0], 12 + dy + head[1]))
     c.stamp(sleeve(turned(arm2), 0), (8 + dx, 16 + dy))
     return figure(c, C_MIDDLE, C_GROUND, C_N)
 
@@ -241,8 +234,8 @@ def caller():
     return {
         "idle": [call(d=(0, (0, 0, 1, 1, 1, 0)[i]), t=i / 6, sway=(0, 0, 0, 1, 1, 0)[i], arm2=28 + 6 * wave(i / 6)) for i in range(6)],
         "walk": [step(i) for i in range(8)],
-        "wind": [call(d=(-1, 0), hand=(23, 14), deg=-6, glow=1, t=.1, arm2=-20, open_=1), call(d=(-1, -1), hand=(22, 10), deg=-12, glow=2, t=.2, arm2=-70, open_=1, head=(0, 0, -6)), call(d=(-1, -1), hand=(21, 8), deg=-15, glow=3, t=.35, arm2=-110, open_=1, head=(0, 0, -12), sway=-1)],
-        "hit": [call(d=(2, 1), hand=(27, 16), deg=18, glow=3, t=.5, arm2=-80, open_=1, sway=-3, head=(1, 0, 0)), call(d=(2, 1), hand=(27, 17), deg=15, glow=3, t=.6, arm2=-70, open_=1, sway=-2, head=(1, 1, 0)), call(d=(1, 1), hand=(26, 18), deg=9, glow=2, t=.75, arm2=-40, open_=1, sway=1)],
+        "wind": [call(d=(-1, 0), hand=(23, 14), deg=-6, glow=1, t=.1, arm2=-20), call(d=(-1, -1), hand=(22, 10), deg=-12, glow=2, t=.2, arm2=-70, head=(0, 0, -6)), call(d=(-1, -1), hand=(21, 8), deg=-15, glow=3, t=.35, arm2=-110, head=(0, 0, -12), sway=-1)],
+        "hit": [call(d=(2, 1), hand=(27, 16), deg=18, glow=3, t=.5, arm2=-80, sway=-3, head=(1, 0, 0)), call(d=(2, 1), hand=(27, 17), deg=15, glow=3, t=.6, arm2=-70, sway=-2, head=(1, 1, 0)), call(d=(1, 1), hand=(26, 18), deg=9, glow=2, t=.75, arm2=-40, sway=1)],
         "rest": [call(d=(1, 0), hand=(25, 19), deg=3, glow=1, t=.9, arm2=0), call(t=1.0)],
     }
 
@@ -264,11 +257,8 @@ def bust(t):
     c.stroke(x, [(4, 25), (13, 26), (18, 30)], BELL, 4)
     # the cowl, and what is left of a face in it
     c.slab(x, [(9, 25), (7, 14), (11, 6), (19, 3), (27, 6), (27, 9), (19, 9), (15, 14), (15, 24), (13, 28)], ROBE, 3, ((17, 3), (11, 26)))
-    c.slab(x, [(16, 22), (26, 22), (28, 25), (24, 29), (17, 27)], FRESH, 2)
-    c.flesh(x, [([(14, 10), (18, 7), (25, 8), (29, 12), (30, 17), (27, 21), (19, 22), (15, 18)], FRESH, 6, 0), ([(19, 11), (25, 10), (29, 12), (28, 14), (20, 14)], FRESH, 2.6, 4)], base=2.9, seed=4, size=2.4)
-    c.meat(x, [(17, 17), (22, 17), (23, 20), (18, 21)], 20, 2)
-    c.eye(x, (23, 14)); c.dots(HOLE, 0, (29, 18), (29, 19), (28, 19))
-    c.stroke(x, [(18, 22), (27, 21.6)], HOLE, 0)
+    zombie_head(c, Place((16, 23)), 1.06, "zombie_4", 4)
+    c.slab(x, [(9, 27), (7, 14), (11, 6), (17, 3.6), (15, 9), (13, 14), (14, 22), (13, 29)], ROBE, 3, ((12, 5), (10, 27)))
     c.slab(x, [(13, 11), (19, 6.4), (28, 8), (29, 11), (20, 9.6), (14, 14)], BELL, 4, ((20, 6), (19, 12)))
     c.dots(SOUL, 4, (25, 8), (25, 9)); c.dots(SOUL, 5, (26, 8))
     f = core.Fig()
