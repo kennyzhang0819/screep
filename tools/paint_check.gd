@@ -53,7 +53,7 @@ func _run() -> void:
 		var foes := all.filter(func(t: Dictionary) -> bool: return t.round == left.round and t.id != left.id)
 		var right: Dictionary = foes[dice.randi() % foes.size()]
 		if opts.has("zombies"):
-			right = Zombies.army(int(left.round), n % R.ZOMBIES.rounds[int(left.round) - 1].size())
+			right = Zombies.army(int(left.round), n % Zombies.armies(int(left.round)).size())
 		if n % int(part[1]) != int(part[0]):
 			continue
 		_open(left, right)

@@ -1,4 +1,4 @@
-"""How hard the zombie run is (docs/zombie-run.md): whole runs of the lab's players against the armies of data/rounds/zombies.json, with what
+"""How hard the zombie run is (docs/zombie-run.md): whole runs of the lab's players against the acts of data/rounds/zombies.json, the first there is for each place, with what
 share of them is won, where they end, how each army does the first time it is met, and all of it by hero.
 
     python3 tools/lab/zombies.py [--runs 24] [--seed 1] [--ideas FILE.belief.json] [--learn 6] [--draft]
@@ -13,7 +13,7 @@ from balance import lord
 
 HOME = os.path.join(rules.HOME, "zombies")
 ZOMBIES = "data/rounds/zombies.json"
-TURNS, LIVES, STAGES = list(range(1, 14)), 3, 10  # ten to win and at most two lost on the way, and one to spare
+TURNS, LIVES, STAGES = list(range(1, 19)), 3, 15  # fifteen to win and at most two lost on the way, and one to spare
 VERSION = int(re.search(r"^const VERSION := (\d+)", open(os.path.join(rules.ROOT, "sim", "rounds_defs.gd"), encoding="utf-8").read(), re.M)[1])
 PLACES = ("back", "middle", "front")
 WAYS = {"merges": {"pair": 0.8, "swap": 0.5, "scouts": 0}, "spreads": {"pair": -0.3, "swap": 0.5, "scouts": 0}, "at random": None}
@@ -70,7 +70,7 @@ def percent(rows):
 def paper(done, all_):
     L = []
     for way, players in done.items():
-        L += ["**%s**: %s%% of %d runs won, %.1f of ten armies beaten" % (way, percent(p.wins >= STAGES for p in players), len(players), statistics.fmean(p.wins for p in players)), ""]
+        L += ["**%s**: %s%% of %d runs won, %.1f of fifteen armies beaten" % (way, percent(p.wins >= STAGES for p in players), len(players), statistics.fmean(p.wins for p in players)), ""]
     first = lambda players, s, i=None: [r > 0 for p in players for k, (stage, at, r, _, _) in enumerate(p.log) if stage == s and (i is None or at == i) and (k == 0 or p.log[k - 1][0] != s)]
     again = lambda players, s: [r > 0 for p in players for k, (stage, _, r, _, _) in enumerate(p.log) if stage == s and k and p.log[k - 1][0] == s]
     ends = lambda players, s: percent(p.losses >= LIVES and p.wins == s - 1 for p in players)
@@ -109,7 +109,8 @@ def main():
     homes = {w: e.get("pack") for w, e in json.load(open(os.path.join(r.dir, rules.FILES["commanders"]), encoding="utf-8")).items()}
     os.makedirs(HOME, exist_ok=True)
     b = balance.Bench(balance.mixed(r.dir), a.jobs, os.path.join(HOME, "tmp-%d" % os.getpid()))
-    all_ = json.load(open(os.path.join(r.dir, ZOMBIES), encoding="utf-8"))["rounds"]
+    all_ = json.load(open(os.path.join(r.dir, ZOMBIES), encoding="utf-8"))["acts"]
+    all_ = [r for place in range(1, 4) for r in next(x for x in all_ if x["place"] == place)["rounds"]]
     say = lambda t: print(time.strftime("%H:%M:%S"), t, flush=True)
     pl = balance.Players(b, a.seed, say, json.load(open(a.ideas, encoding="utf-8")) if a.ideas else None)
     if not a.ideas:

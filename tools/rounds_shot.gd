@@ -4,7 +4,7 @@ extends SceneTree
 ## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
 ## [gifts=KIND,...: free units on offer] [levels=KIND,...: units offered for a new level] [copper=N] [scroll=N: the shop, by so many slots] `pack=ID` is the pack that is played.
 ## `start` is the page where a hero is picked, `mode=ID` the mode of the run: `zombies` or `versus`. In a run against zombies `round` is the stage, and
-## `army=N` which of its armies waits.
+## `army=N` which of its armies waits; `act=SECONDS` since its act began, with its name over the land.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -126,6 +126,7 @@ func _initialize() -> void:
 	v.admin = opts.has("admin")
 	v.menu = opts.has("menu")
 	v._mouse = mouse
+	v.act_since = Motion.now + 1.5 - float(opts.act) if opts.has("act") else -INF
 	if opts.has("scroll"):
 		v.hud.scroll(float(opts.scroll))
 	if opts.has("freeze"):

@@ -373,6 +373,7 @@ func _draw_build() -> void:
 	_draw_shop(shop)
 	Ui.pop(ui)
 	_draw_flights()
+	_draw_act()
 	if came >= 1.0:
 		_draw_pad()
 	_draw_looked() # after the pad, or that would lie over its tooltips
@@ -545,9 +546,41 @@ func _draw_score(x: float, off := 0.0) -> void:
 	var run = v.run
 	Ui.shift(v.ui, Vector2(0, -80.0 * off * Motion.amount()))
 	var y: float = v.screen.position.y + (14.0 if Ui.low else 22.0)
-	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage(), Ui.HEAD, Ui.TEXT)
-	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d wins, %d lives" % [run.wins, run.lives() - run.losses], "%d losses: defeat." % run.lives() if run.endless else "%d wins: victory. %d losses: defeat." % [R.WINS, run.lives()])
+	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage() if run.ahead().is_empty() else "Act %d: %s" % [_act_no(), run.act().name], Ui.HEAD, Ui.TEXT)
+	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d wins, %d lives" % [run.wins, run.lives() - run.losses], "%d losses: defeat." % run.lives() if run.endless else "%d wins: victory. %d losses: defeat." % [run.goal(), run.lives()])
 	Ui.pop(v.ui)
+
+
+func _act_no() -> int:
+	return (v.run.stage() - 1) / v.run.LONG + 1
+
+
+const ACT_LONG := 2.3 # seconds the name of an act stands over the land
+
+
+## An act begins: its name comes in over the land behind a blade, stands a moment and goes on out. Nothing waits for it.
+func _draw_act() -> void:
+	if v.run.ahead().is_empty():
+		return
+	var t: float = Motion.now - v.act_since
+	if t >= ACT_LONG or v.menu:
+		return
+	var ui: Node2D = v.ui
+	var all := Ui.whole(v.screen)
+	var left: float = shop_rect().end.x + 10.0
+	var y := roundf(v.screen.get_center().y)
+	var gone := clampf((t - ACT_LONG + 0.4) / 0.4, 0.0, 1.0)
+	var here := Motion.out(minf(1.0, t / 0.35)) * (1.0 - gone * gone)
+	var was := Ui.veil
+	Ui.veil *= here
+	Ui.shift(ui, Vector2((1.0 - Motion.out(minf(1.0, t / 0.35))) * 220.0 - gone * gone * 220.0, 0) * Motion.amount())
+	for band: Array in [[-60.0, 120.0, Color(Ui.INK, 0.82)], [-64.0, 4.0, Ui.ACCENT], [60.0, 4.0, Ui.ACCENT]]:
+		ui.draw_rect(Ui.snapped_rect(Rect2(left, y + band[0], all.end.x - left + 260.0, band[1])), Color(band[2], band[2].a * Ui.veil))
+	var x: float = (left + v.screen.end.x) / 2.0
+	Ui.text(ui, Vector2(x, y - 26.0), "Act %d" % _act_no(), Ui.HEAD, Ui.MUTED)
+	Ui.text(ui, Vector2(x, y + 16.0), v.run.act().name, 4.0, Ui.TEXT)
+	Ui.pop(ui)
+	Ui.veil = was
 
 
 const SKULL := [".###.", "#.#.#", "#####", ".#.#."]
@@ -877,7 +910,7 @@ func _result_card(t: float) -> void:
 	Ui.swell(ui, c - Vector2(0, 84), Vector2.ONE * Motion.grow(1.7, t - 0.08, 0.45), 0.12 * (1.0 - k) * Motion.amount())
 	Ui.text(ui, c - Vector2(0, 84), said[0], 3.0, Color(Color(said[1]), clampf(t * 12.0, 0.0, 1.0)))
 	Ui.pop(ui)
-	Ui.text(ui, c - Vector2(0, 42), "against %s" % v.m.rival.who.name if v.run.ahead().is_empty() else "Round %d" % v.foe.round, Ui.BODY, Ui.MUTED)
+	Ui.text(ui, c - Vector2(0, 42), "against %s" % v.m.rival.who.name if v.run.ahead().is_empty() else "%s, round %d" % [v.Zombies.act_at(v.foe.round, v.run.acts).name, (int(v.foe.round) - 1) % v.run.LONG + 1], Ui.BODY, Ui.MUTED)
 	_pips_row(c + Vector2(0, -6), v.outcome, t - 0.38)
 	var next := Rect2(c + Vector2(-110, 46), Vector2(220, Ui.thick() if Ui.low else 58.0))
 	Ui.button(ui, next, "Next", true, v._hot(next), true, Ui.HEAD)
@@ -889,19 +922,24 @@ func _result_card(t: float) -> void:
 func _pips_row(c: Vector2, outcome := 0, t := INF) -> Rect2:
 	var run = v.run
 	var count := "%d wins" % run.wins
-	var wide: float = Ui.text_w(count) + 14.0 if run.endless else R.WINS * 16.0 + 14.0
+	# Of a run in acts only the act is shown, and that of the fight just won until one goes on.
+	var acts: bool = not run.ahead().is_empty()
+	var many: int = run.LONG if acts else R.WINS
+	var from_at: int = (run.stage() - 1 if outcome != 1 else run.wins - 1) / many * many if acts else 0
+	var wide: float = Ui.text_w(count) + 14.0 if run.endless else many * 16.0 + 14.0
 	var from := Ui.snap(Vector2(c.x - (wide + run.lives() * 16.0) / 2.0, c.y))
-	var strong: Array = [] if run.ahead().is_empty() else [R.WINS / 2 - 1, R.WINS - 1]
+	var strong := many - 1 if acts else -1
 	var more := 6.0 * (1.0 - Motion.pop(t, 0.4)) * Motion.amount() if t > 0.0 else 0.0
 	var done: bool = t > 0.0
 	if run.endless:
 		Ui.float_text(v.ui, from + Vector2(0, 7), count, Ui.BODY, DAY, HORIZONTAL_ALIGNMENT_LEFT)
 	else:
-		for i in R.WINS:
-			var last: bool = outcome == 1 and i == run.wins - 1
-			_pip(from + Vector2(i * 16, 0), DAY if i < run.wins and (done or not last) else Ui.LINE, (more if last else 0.0) + (2.0 if i in strong else 0.0))
-			if i in strong:
-				_skull(from + Vector2(i * 16 + 7, 7), Ui.INK if i < run.wins else LIFE if i == R.WINS - 1 else Ui.TEXT)
+		for i in many:
+			var won: int = run.wins - from_at
+			var last: bool = outcome == 1 and i == won - 1
+			_pip(from + Vector2(i * 16, 0), DAY if i < won and (done or not last) else Ui.LINE, (more if last else 0.0) + (2.0 if i == strong else 0.0))
+			if i == strong:
+				_skull(from + Vector2(i * 16 + 7, 7), Ui.INK if i < won else LIFE)
 	for i in run.lives():
 		var last: bool = outcome == -1 and i == run.lives() - run.losses
 		_pip(from + Vector2(wide + i * 16, 0), LIFE if i < run.lives() - run.losses or last and not done else Ui.LINE, more if last else 0.0)
@@ -920,13 +958,13 @@ func _draw_run_end() -> void:
 	Ui.swell(ui, c, Vector2.ONE * Motion.grow(0.75, t, 0.5))
 	Ui.veil *= Motion.fade(t)
 	Ui.panel(ui, box)
-	var won: bool = run.wins >= R.WINS
+	var won: bool = run.won()
 	var horde: bool = not run.ahead().is_empty()
 	Ui.swell(ui, Vector2(c.x, box.position.y + 50), Vector2.ONE * Motion.grow(1.6, t - 0.1, 0.45))
 	Ui.text(ui, Vector2(c.x, box.position.y + 50), ("Victory" if won else "Defeat") if horde else "Ten wins" if won and not run.endless else "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], 3.0, DAY if won else Ui.TEXT)
 	Ui.pop(ui)
 	_portrait(Rect2(c.x - 34, box.position.y + 94, 68, 68), run.who)
-	Ui.text(ui, Vector2(c.x, box.position.y + 190), ("%s with %s, %d of 10 rounds, best %d" if horde else "%s with %s, %d rounds, best %d wins") % [run.who.name, R.PACKS[run.who.pack].name, run.wins if horde else run.history.size(), maxi(run.wins, v.Best.of(v.best_key()))], Ui.BODY, Ui.MUTED)
+	Ui.text(ui, Vector2(c.x, box.position.y + 190), ("%s with %s, %d of 15 rounds, best %d" if horde else "%s with %s, %d rounds, best %d wins") % [run.who.name, R.PACKS[run.who.pack].name, run.wins if horde else run.history.size(), maxi(run.wins, v.Best.of(v.best_key()))], Ui.BODY, Ui.MUTED)
 	var plots: Array = run.houses.keys()
 	plots.sort()
 	for i in plots.size():

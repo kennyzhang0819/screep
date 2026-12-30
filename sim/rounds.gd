@@ -56,9 +56,14 @@ func lives() -> int:
 	return R.LIVES
 
 
+## The wins that end it well.
+func goal() -> int:
+	return R.WINS
+
+
 ## Whether the run is a victory, however it goes on.
 func won() -> bool:
-	return wins >= R.WINS
+	return wins >= goal()
 
 
 ## What the player sees counted as rounds.
