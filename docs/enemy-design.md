@@ -47,6 +47,8 @@ Three bosses, one drawn for each run (`sim/kit_bosses.gd`):
 
 **Bosses are `unbowed`:** nobody takes control of them, eats them whole or raises them again, or the fight would be over before it is one, and a form eaten would have no next. This holds for the Alpha Hulk and the Crawler too.
 
+**How hard:** the lab's player who merges wins about 70% of his fights with each of the three, 80 to 90% of rounds 11 to 14, and with them in act 3 about 40% of whole runs (Marshal and Architect 40 to 60%, Duplicator none). Each kind's health and the armies are to be tried again once the world is there.
+
 Their health is a bar for each of them under the army's (`_draw_bosses` in `view/rounds_hud.gd`), in segments for parts and forms.
 
 ## A life back for a boss?
