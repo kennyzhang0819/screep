@@ -16,6 +16,7 @@ const Arena := preload("res://view/arena.gd")
 const Picks := preload("res://tests/rounds_picks.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
+const DragonLook := preload("res://view/extras/dragons.gd")
 const Words := preload("res://view/words.gd")
 const Texts := preload("res://view/texts.gd")
 const Sprites := preload("res://view/sprites.gd")
@@ -52,6 +53,7 @@ func _initialize() -> void:
 		check_boss()
 		check_factions()
 		check_bosses()
+		check_dragons()
 		check_camps()
 	if part in ["", "view"]:
 		await check_view()
@@ -553,6 +555,16 @@ func named(c: Clash, kind: String) -> Dictionary:
 		if u.kind == kind:
 			return u
 	return {}
+
+
+## What a dragon's rule asks to be seen is drawn (view/extras/dragons.gd).
+func check_dragons() -> void:
+	var needs := {"dragon_whelp": ["walk", "wind", "hit"], "dragon_drake": ["walk", "loop@0", "loop@4"], "dragon_horn": ["walk", "hit", "cast"], "dragon_wyvern": ["walk", "hit", "cast"],
+		"dragon_nest": ["call", "broke"], "dragon_near": ["walk", "lift", "hit", "fall", "rise"], "dragon_far": ["walk", "wind", "hit@0", "hit@4", "fall", "rise"]}
+	for k: String in needs:
+		expect(Rich.art(k) == k and needs[k].all(func(a: String) -> bool: return Rich.count(k, a) > 0), "%s has all its clips" % k)
+	var twin: Dictionary = D.stats("dragon_near").passive.twin
+	expect(DragonLook.lying("dragon_near", 0.0, twin.time) == ["fall", 0] and DragonLook.lying("dragon_near", 4.0, 4.0)[1] == Rich.count("dragon_near", "fall") - 1 and DragonLook.lying("dragon_near", twin.time, 0.01) == ["rise", Rich.count("dragon_near", "rise") - 1], "a fallen dragon goes down, lies and gets up")
 
 
 func check_bosses() -> void:

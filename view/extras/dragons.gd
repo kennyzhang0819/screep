@@ -12,7 +12,7 @@ const RISE := 0.9 # and to get up, the last of those it lies there
 const FLIGHT := 0.22 # seconds a barrier is on its way
 const LEAP := 0.2 # and a flame that goes over to the next
 const STOMP := 1.2 # seconds between two stamps of one Horned Drake
-const CROWD := 40 # how many may burn before each has fewer flames
+const CROWD := 14 # how many may burn before each has fewer flames
 const EMBER := [Color("8c1e10"), Color("dd4a10"), Color("ffd65c")]
 const HORN := [Color("6d5852"), Color("dac8a5"), Color("fffdf4")]
 
@@ -124,8 +124,9 @@ func _cry(e: Dictionary) -> void:
 	var at: Vector2 = v.px(v._unit_drawn(u)) if u.has("face") else v.px(e.pos)
 	var ahead := Vector2(-1.0 if Rich.left(u.get("face", 0.0)) else 1.0, 0.0)
 	var r: float = float(v.D.spell(v.D.stats(e.kind), e.ability).radius) * TILE
-	for i in 4:
-		v.fx.ring(at + ahead * (24 - 6 * i) * T, HORN[1 + i % 2], 6.0, r * (0.55 + 0.15 * i), Anim.LANDS + 0.2 + i * 0.09, 2.0)
+	var many: int = v.sim.units.filter(func(x: Dictionary) -> bool: return x.kind == e.kind).size()
+	for i in 3 if many < 4 else 1: # a flock cries as one
+		v.fx.ring(at + ahead * 26 * T, HORN[1], 6.0, r * (0.5 + 0.2 * i), Anim.LANDS + 0.16 + i * 0.1, 2.0 if many < 4 else 1.0)
 	v.atk.dust(at + ahead * 28 * T, "fire", 10, 260.0, {"dir": ahead.angle(), "cone": 0.9, "life": 0.5, "delay": Anim.LANDS})
 	v._shake = maxf(v._shake, 4.0)
 
@@ -191,10 +192,14 @@ func _flames(ci: CanvasItem, air: bool) -> void:
 		var d: Vector2 = v._unit_dims(u)
 		var big := d.x > 30 * T
 		var spots: Array = [Vector2(-0.24, 0.47), Vector2(0.2, 0.5)] if few else [Vector2(0.05, 0.48)]
-		if big:
-			spots = [Vector2(-0.3, 0.46), Vector2(0.02, 0.5), Vector2(0.3, 0.46), Vector2(-0.12, 0.02)] if few else [Vector2(-0.2, 0.47), Vector2(0.22, 0.5)]
+		if big and not few:
+			spots = [Vector2(0.0, 0.49)] if lit.size() > CROWD * 3 else [Vector2(-0.2, 0.47), Vector2(0.22, 0.5)]
+		elif big:
+			spots = [Vector2(-0.3, 0.46), Vector2(0.02, 0.5), Vector2(0.3, 0.46), Vector2(-0.12, 0.02)]
 		elif few:
 			spots.append(Vector2(-0.14, 0.05))
+		if not few and not big and (int(u.id) + int(_time * 1.5)) % 2 == 0: # it goes round among the small ones
+			continue
 		for i in spots.size():
 			if left < 0.5 and i >= ceili(spots.size() * left / 0.5): # they go out one by one
 				continue
