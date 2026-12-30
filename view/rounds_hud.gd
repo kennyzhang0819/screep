@@ -23,7 +23,7 @@ const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixel
 const UNDER := 140.0 # what is under the slots: Reroll and Ready, a row each
 const CARRIES := 0.16 # seconds the list goes on for as fast as the finger let it go
 const CALM := 0.2 # and until it comes to rest at a whole slot after a wheel
-const PLACE := Vector2(132, 104) # the place that freezes, thaws or sells what is in the hand
+const PLACE := Vector2(132, 104) # the place that freezes, unfreezes or sells what is in the hand
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
 const SINKS := 0.18 # and takes to sink
@@ -378,7 +378,7 @@ func _draw_build() -> void:
 	_draw_looked() # after the pad, or that would lie over its tooltips
 
 
-## Freeze or Thaw for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of
+## Freeze or Unfreeze for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of
 ## one over it.
 func _draw_pad() -> void:
 	var h: Dictionary = v.taken()
@@ -396,7 +396,7 @@ func _draw_pad() -> void:
 	var ink := Color.WHITE if on else col.lightened(0.35)
 	if cold:
 		v._pixel_icon(ui, Sprites.pixel("icon_frost"), mid - Vector2(0, 14), 48.0, Color.WHITE if not v.run.frozen(h.slot) else Color(1, 1, 1, 0.6))
-		Ui.text(ui, mid + Vector2(0, r.size.y / 2.0 - 18.0), "Thaw" if v.run.frozen(h.slot) else "Freeze", Ui.BODY, ink)
+		Ui.text(ui, mid + Vector2(0, r.size.y / 2.0 - 18.0), "Unfreeze" if v.run.frozen(h.slot) else "Freeze", Ui.BODY, ink)
 	else:
 		Ui.text(ui, mid - Vector2(0, 15), "+%d%s" % [v.run.worth(h.plot), Ui.COPPER], Ui.HEAD, ink)
 		Ui.text(ui, mid + Vector2(0, r.size.y / 2.0 - 24.0), "Sell", Ui.HEAD, ink)
@@ -633,8 +633,7 @@ func _draw_flights() -> void:
 		face(v.ui, f[0].kind, r.grow(-Ui.P))
 
 
-## A unit on offer in the colour of its tier, what it costs, and how far the one of its kind is that it merges with.
-## `seen` is what of it can be pressed.
+## A unit on offer in the colour of its tier and what it costs. `seen` is what of it can be pressed.
 func _draw_slot(r: Rect2, i: int, since: float, seen: Rect2) -> void:
 	var run = v.run
 	var s: Dictionary = run.slot(i)
@@ -670,24 +669,11 @@ func _draw_slot(r: Rect2, i: int, since: float, seen: Rect2) -> void:
 	for k in lines.size():
 		Ui.text(v.ui, from + Vector2(0, r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, Ui.TEXT if can else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-	var to: Array = run.takers(s.kind)
-	if not to.is_empty():
-		_draw_merged(run.houses[to[0]], Vector2(r.end.x - 8, r.position.y + r.size.y * 0.7))
 	if cold:
 		_draw_ice(r, pic)
 	if v.marked(i) or held:
 		Ui.rim(v.ui, r, Ui.TEXT, 2, 2)
 	Ui.pop(v.ui)
-
-
-## How far the house is that one more goes to, as on its plot: a dot for its level, a box for every copy the next one takes. `end` is
-## the middle of the right side.
-func _draw_merged(h: Dictionary, end: Vector2) -> void:
-	var n := R.merge(v.run.who)
-	for k in n:
-		Ui.box(v.ui, Rect2(end.x - (n - k) * 14, end.y - 6, 12, 12), DAY if k < v.marks(h) else Ui.TRACK, 1, Ui.INK, 1)
-	for k in h.level - 1:
-		Ui.box(v.ui, Rect2(end.x - n * 14 - 16 - k * 14, end.y - 6, 12, 12), v.AMBER, 2, Ui.INK, 1)
 
 
 ## A slot that is frozen: a rim of ice with icicles, ice over the picture, and a big snowflake.

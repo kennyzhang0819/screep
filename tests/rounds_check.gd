@@ -351,7 +351,7 @@ func check_shop() -> void:
 	var had := r.copper
 	r.settle(0, {})
 	expect(r.shop[2].kind == "cruiser" and r.frozen(2) and had > R.INCOME and r.copper == R.INCOME, "and in the next round, which brings as much copper as any, whatever was left")
-	expect(r.freeze(2) and not r.frozen(2) and r.reroll() and r.shop[2].kind != "cruiser", "until it is thawed")
+	expect(r.freeze(2) and not r.frozen(2) and r.reroll() and r.shop[2].kind != "cruiser", "until it is unfrozen")
 	r.freeze(1)
 	expect(r.buy(1, 0) and not r.frozen(1) and not r.freeze(1) and r.reroll() and not r.shop[1].is_empty(), "or bought, and an empty slot cannot be frozen")
 
@@ -942,7 +942,7 @@ func check_shop_rules() -> void:
 	r.settle(1, a_town("marshal", [[3, "wolf"]]))
 	had = r.copper
 	expect(r.frozen(R.SHOP) and is_same(r.gifts[0], first) and r.gifts.size() == 1 + some, "what he stole can be frozen too, and stays when the next comes")
-	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and thawed")
+	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and unfrozen")
 	expect(r.buy(R.SHOP, 0) and r.copper == had and r.houses.values()[0].kind == first.kind and Rounds.fair(r.town()), "he has it for nothing, and may")
 	var seen := {}
 	for i in 300:
@@ -2590,7 +2590,7 @@ func check_view() -> void:
 	await tap_action(v, "r_reroll")
 	expect(v.run.shop[1].kind == kept_kind, "which a reroll leaves alone")
 	await right_click(v.hud.slot_rect(1, R.SHOP).get_center())
-	expect(not v.run.frozen(1), "and another thaws it")
+	expect(not v.run.frozen(1), "and another unfreezes it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
 	var mid: Rect2 = v.hud.mid_block()

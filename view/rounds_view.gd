@@ -1089,7 +1089,7 @@ func _sent(h: Dictionary, over: Dictionary) -> bool:
 	return false
 
 
-## Freezes or thaws what is on offer, or sells the house.
+## Freezes or unfreezes what is on offer, or sells the house.
 func _use_pad(h: Dictionary) -> void:
 	if h.has("slot"):
 		run.freeze(h.slot)

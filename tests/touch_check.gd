@@ -221,7 +221,7 @@ func check_shop() -> void:
 	await tap(v.hud.pad_rect().get_center())
 	expect(v.run.frozen(3) and v.marked(3), "%s: Freeze freezes it, and it stays selected" % size)
 	await tap(v.hud.pad_rect().get_center())
-	expect(not v.run.frozen(3), "%s: and then it says Thaw" % size)
+	expect(not v.run.frozen(3), "%s: and then it says Unfreeze" % size)
 	var had: int = v.run.copper
 	var worth: int = v.run.worth(4)
 	await tap(plot(v, 4))
@@ -250,7 +250,7 @@ func check_shop() -> void:
 	await drag(slot(v, 3), v.hud.pad_rect().get_center())
 	expect(v.run.frozen(3) and v.run.copper == purse - 2 * R.PRICE, "%s: dropped on Freeze it is frozen" % size)
 	await drag(slot(v, 3), v.hud.pad_rect().get_center())
-	expect(not v.run.frozen(3), "%s: and thawed the next time" % size)
+	expect(not v.run.frozen(3), "%s: and unfrozen the next time" % size)
 	had = v.run.copper
 	worth = v.run.worth(4)
 	await drag(plot(v, 4), v.hud.shop_rect().get_center())

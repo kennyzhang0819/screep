@@ -19,6 +19,7 @@ One word for each thing:
 | Say | Not |
 |---|---|
 | hero (who is picked for a run; `commander` in code, data and saves) | commander |
+| unfreeze, unfrozen | thaw |
 | unit | troop, soldier, fighter, body |
 | enemy, ally | zombie, foe, friend |
 | unit, also for what is bought, placed and merged | house, building, barracks |
