@@ -89,7 +89,7 @@ func draw_floor(ci: CanvasItem) -> void:
 
 
 func draw_over(ci: CanvasItem) -> void:
-	for u: Dictionary in v.sim.units:
+	for u: Dictionary in v.special():
 		var cold: float = u.get("frost", 0.0)
 		var dark: int = u.get("curse", 0)
 		if (cold <= 0.0 and dark <= 0) or u.hp <= 0.0 or not v._on_screen(u):
