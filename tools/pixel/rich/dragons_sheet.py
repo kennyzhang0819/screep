@@ -10,8 +10,9 @@ import dragon_brush as D, dragon_shapes as S
 
 ROOT = os.path.join(HERE, "..", "..", "..")
 ART = os.path.join(ROOT, "art", "rich")
-MADE = {"Whelp": ("dragon_whelp", "draw"), "Heavy boss": ("dragon_bull", "draw")}
-ROWS = [["guard", "wolf", "Whelp", "bat", "Heavy boss"], ["titan", "dragon"]]
+MADE = {"Whelp": ("dragon_whelp", "draw"), "Drake": ("dragon_drake", "drake"), "Horned Drake": ("dragon_drake", "horned"), "Wyvern": ("dragon_wyvern", "draw"),
+        "Egg Nest": ("dragon_nest", "nest"), "Egg Nest, broken": ("dragon_nest", "broken"), "Boss, heavy": ("dragon_bull", "draw"), "Boss, lean": ("dragon_lean", "draw")}
+ROWS = [["Boss, heavy", "Boss, lean"], ["guard", "wolf", "Whelp", "Drake", "Horned Drake"], ["Wyvern", "Egg Nest", "Egg Nest, broken"], ["bat", "titan", "dragon"]]
 WIDE = 460  # art pixels
 
 
@@ -26,10 +27,10 @@ def still(name):
 def ground(w, h, y=0):
     """A piece of the arena's floor, without the ring in its middle."""
     fl = Image.open(os.path.join(ART, "maps", "arena_inferno.png")).convert("RGBA")
-    out, t = Image.new("RGBA", (w, h)), fl.crop((270, 300, 500, 640))
+    out, t = Image.new("RGBA", (w, h)), fl.crop((290, 300, 750, 380 + 260)).crop((0, 0, 230, 340))
     for i in range(0, w, 230):
         for j in range(-(y % 340), h, 340):
-            out.paste(t if i // 230 % 2 == 0 else t.transpose(Image.FLIP_LEFT_RIGHT), (i, j))
+            out.paste(t, (i, j))
     return out
 
 
@@ -68,7 +69,8 @@ def shapes(fns, chosen, wide, z):
 
 def main():
     big = [row(r, WIDE, 4, 90 * i) for i, r in enumerate(ROWS)]
-    parts = big + [row([n for r in ROWS for n in r], WIDE * 2, 2, 40, False),
+    parts = big + [row(["guard", "wolf"] + ["Whelp"] * 4 + ["Drake", "Horned Drake", "Wyvern", "Egg Nest", "titan"], WIDE * 2, 2, 40, False),
+                   row(["Whelp", "Boss, heavy", "Boss, lean", "guard", "wolf", "titan", "dragon"], WIDE * 2, 2, 120, False),
                    shapes(S.BOSSES, (S.boss_a, S.boss_f), WIDE * 2, 2), shapes(S.WHELPS, (S.whelp_b,), WIDE, 4)]
     page = Image.new("RGB", (WIDE * 4, sum(p.height + 8 for p in parts) - 8), (20, 18, 20))
     y = 0

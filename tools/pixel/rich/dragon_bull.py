@@ -2,26 +2,6 @@
 from dragon_brush import *
 
 
-def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0):
-    """`plate`: how much of the thigh is under crust."""
-    g = Fig()
-    shin = [knee, hock, add(toe, (0, -foot * .95))]
-    sweep(g, shin, (r[1] * .95, r[2], r[2]), lit(ramp, 2.4 - dim))
-    shingle(g, shin, (r[1], r[2], r[2]), 6, 5.5, ramp, -.8, .8, u0=.05, u1=.9, base=2.5 - dim, k=1.5, over=0, seed=seed)
-    claw_foot(g, add(toe, (-foot * .1, 0)), foot * .9, ramp, 6, dim)
-    t = Fig()
-    sweep(t, [hip, bow(hip, knee, .06), knee], (r[0], r[0] * .94, r[1]), lambda p: (ramp, 2.7 - dim + 1.9 * p.b - .9 * p.u))
-    shingle(t, [add(hip, (hip[0] - knee[0], hip[1] - knee[1]), .25), hip, knee], (r[0] * .9, r[0], r[1]), (10, 9, 7), (9, 8, 6), ramp, -.95, .95, base=2.5 - dim, k=1.7, over=0, seed=seed + 3)
-    for (x, y), (R, c) in list(t._px.items()):  # it darkens toward the ground
-        if c > 1 and rnd(x // 2, y // 2, 3) < (y - hip[1]) / 34:
-            dict.__setitem__(t._px, (x, y), (R, c - 1))
-    if plate:
-        cells = {q for q in t._px if (q[1] - hip[1]) * .9 - (q[0] - hip[0]) * .55 + 2.2 * math.sin(q[0] * .8) < plate}
-        crust(t, cells, lambda x, y: 3.7 - .055 * (y - hip[1] + r[0]) + .03 * (x - hip[0]), 9, seed, .5)
-    lay(g, dict(t._px), "hard")
-    lay(f, dict(g._px), "hard")
-
-
 def head(f, x, y, deg):
     with turned(deg, (0, 0), (x, y)):
         # far horn
@@ -67,12 +47,12 @@ def draw():
     shingle(f, A, (5, 4, 2.4), 7, 6, OB, base=1.8, seed=3, over=0)
     horn(f, (90, -1), -40, 11, 5, HORN, 2.6, .4)
     # tail
-    T, W = [(34, 58), (20, 64), (8, 77), (-4, 85), (-17, 81), (-23, 68), (-18, 56)], (13, 11, 8.5, 6.6, 5, 3.6, 2)
+    T, W = [(46, 57), (34, 58), (20, 64), (8, 77), (-4, 85), (-17, 81), (-23, 68), (-18, 56)], (12, 12.6, 11, 8.5, 6.6, 5, 3.6, 2)
     horn(f, (-20, 61), -66, 21, 6.5, HORN, 3.2, .35)
     sweep(f, T, W, lambda p: (BELLY, 2.5 + 1.6 * p.b + (-1.3 if p.s % 5 < 1 else .5 if p.s % 5 < 2 else 0)) if p.v < -.35 else (OB, 2.4 + 2 * p.b))
     shingle(f, T, W, (10, 8, 6, 5), (9, 7, 6, 4), OB, -.25, .9, u1=.95, base=2.5, seed=2)
     ln = spline(T, 12)
-    for i, (k, L) in enumerate(((62, 9), (54, 11), (46, 13), (37, 14), (28, 15), (19, 16))):  # slabs of crust down its upper side, each over the next
+    for i, (k, L) in enumerate(((74, 9), (66, 11), (58, 13), (49, 14), (40, 15), (31, 16))):  # slabs of crust down its upper side, each over the next
         (x, y), (a, b) = ln[k], ln[k - 3]
         d = heading((x, y), (a, b))
         o = polar((x, y), d - 90, 2.2 + i * .8)
@@ -92,7 +72,7 @@ def draw():
             return (BELLY, 2.6 + 1.5 * p.b + (-1.5 if s < 1 else .8 if s < 2.4 else 0))
         return (OB, 2.4 + 1.9 * p.b)
     sweep(f, B, BW, torso)
-    shingle(f, B, BW, 9, 8, OB, -.5, .25, base=2.5, seed=5, over=0)
+    hide(f, B, BW, 9, 8, OB, -.7, .25, base=2.5, seed=5)
     leg(f, (42, 60), (59, 72), (43, 83), (46, 97), (16, 8, 5.4), OB, 0, 9, 7.4, 2)
     # neck
     N, NW = [(92, 48), (110, 50), (127, 57)], (18, 18, 13)

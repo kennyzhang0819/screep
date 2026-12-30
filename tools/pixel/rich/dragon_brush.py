@@ -15,13 +15,14 @@ globals().update({n: getattr(F, n) for n in from_forms})
 core.RAMPS.update({
     "wyrm_ob":    ["#0c0c14", "#222431", "#3b3f4e", "#5e6576", "#8f98a9", "#d2dae0"],
     "wyrm_ash":   ["#1b1820", "#443f49", "#716b70", "#a39c99", "#cec7bb", "#f3eee0"],
+    "wyrm_smoke": ["#13161c", "#2e353e", "#55606a", "#84919a", "#b7c3c4", "#eef4ea"],
     "wyrm_web":   ["#07171f", "#0e323e", "#165560", "#248288", "#4cb5ae", "#a8e8d6"],
     "wyrm_belly": ["#231b22", "#4d4146", "#806f6b", "#b09d8e", "#d8c9b2", "#f7eed9"],
     "wyrm_horn":  ["#2a1f28", "#6d5852", "#aa927a", "#dac8a5", "#f4e9ce", "#fffdf4"],
     "wyrm_crust": ["#0f0b10", "#251d24", "#40343a", "#625254", "#8a7670", "#bda898"],
     "wyrm_heat":  ["#3a0a10", "#8c1e10", "#dd4a10", "#ff8f22", "#ffd65c", "#fffbe2"],
 })
-OB, ASH, WEB, BELLY, HORN, CRUST, HEAT = ("wyrm_" + n for n in ("ob", "ash", "web", "belly", "horn", "crust", "heat"))
+OB, ASH, SMOKE, WEB, BELLY, HORN, CRUST, HEAT = ("wyrm_" + n for n in ("ob", "ash", "smoke", "web", "belly", "horn", "crust", "heat"))
 
 
 def lit(ramp, base=2.6, k=2.0):
@@ -122,6 +123,96 @@ def claw_foot(f, toe, w, ramp, L=6, dim=0, n=3):
         X, Y = x + i * w * .72, y - i * .7
         horn(f, (X + w * .95, Y - r * 1.1), 30, L + w * .25, w * .55, HORN, 3.6 - dim, .35)
         sweep(f, [(X - w * .3, Y - w * .95), (X + w * .35, Y - w * .8), (X + w * .85, Y - r)], (r * .9, r * 1.1, r * .8), lambda p: (ramp, 2.7 - dim + 2 * p.b + (.6 if .4 < p.u < .7 else -.5 if p.u > .85 else 0)), "hard")
+
+
+def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes=3):
+    """`plate`: how much of the thigh is under crust."""
+    g = Fig()
+    shin = [knee, hock, add(toe, (0, -foot * .95))]
+    sweep(g, shin, (r[1] * .95, r[2], r[2]), lit(ramp, 2.4 - dim))
+    shingle(g, shin, (r[1], r[2], r[2]), 6, 5.5, ramp, -.8, .8, u0=.05, u1=.9, base=2.5 - dim, k=1.5, over=0, seed=seed)
+    claw_foot(g, add(toe, (-foot * .1, 0)), foot * .9, ramp, 6 if foot > 5.5 else 4, dim, toes)
+    t = Fig()
+    sweep(t, [hip, bow(hip, knee, .06), knee], (r[0], r[0] * .94, r[1]), lambda p: (ramp, 2.7 - dim + 1.9 * p.b - .9 * p.u))
+    shingle(t, [polar(hip, heading(knee, hip), r[0] * .95), hip, knee], (r[0] * .7, r[0], r[1]), (10, 9, 7), (9, 8, 6), ramp, -.95, .95, base=2.5 - dim, k=1.7, over=0, seed=seed + 3)
+    for (x, y), (R, c) in list(t._px.items()):  # it darkens toward the ground
+        if c > 1 and rnd(x // 2, y // 2, 3) < (y - hip[1]) / 34:
+            dict.__setitem__(t._px, (x, y), (R, c - 1))
+    if plate:
+        cells = {q for q in t._px if (q[1] - hip[1]) * .9 - (q[0] - hip[0]) * .55 + 2.2 * math.sin(q[0] * .8) < plate}
+        crust(t, cells, lambda x, y: 3.7 - .055 * (y - hip[1] + r[0]) + .03 * (x - hip[0]), 9, seed, .5)
+    lay(g, dict(t._px), "hard")
+    lay(f, dict(g._px), "hard")
+
+
+def hide(f, pts, w, L, W, ramp, v0, v1, **kw):
+    """Scutes over a trunk, begun a little behind it so that its rump is not bare."""
+    d = heading(pts[1], pts[0])
+    shingle(f, [polar(pts[0], d, w[0] * .9)] + pts, (w[0] * .8,) + tuple(w), L, W, ramp, v0, v1, over=0, **kw)
+
+
+def mark(f, polys, was, now, by=0):
+    """Stripes in the hide: the scales stay, their colour changes."""
+    for pts in polys:
+        for q in fill(spline(pts + pts[:1], 5)):
+            c = f._px.get(q)
+            if isinstance(c, tuple) and c[0] == was:
+                dict.__setitem__(f._px, q, (now, max(0, min(5, c[1] + by)) if c[1] else 0))
+
+
+def stripe(a, b, w, bend=.15):
+    """A stripe that runs out to a point, from `a` to `b`."""
+    d = heading(a, b)
+    m = bow(a, b, bend)
+    return [polar(a, d - 90, w / 2), polar(m, d - 90, w * .4), b, polar(m, d + 90, w * .4), polar(a, d + 90, w / 2)]
+
+
+def ringed(f, pts, w, tone=2.4, every=5):
+    """A ringed horn along a curve."""
+    sweep(f, pts, w, lambda p: (HORN, tone + 2 * p.b + 1.1 * p.u - (1.1 if p.u < .7 and p.s % every < 1 else 0)), "hard")
+
+
+def skull(f, x, y, deg, k, hide, horns=(), spikes=((-9, 1, 168, 13, 7),), jaw=0, teeth=((29, 6),), mask=ASH, nose=6):
+    """The head they all have, its joint at (x, y): a mask of pale bone over the brow and the nose, a hot eye deep under it, hide
+    behind the jaw. `horns`: (points, half widths, tone), the first ones behind the head; written at size 1 like the rest."""
+    P = lambda *pts: [(a * k, b * k) for a, b in pts]
+    with turned(deg, (0, 0), (x, y)):
+        for pts, w, tone, far in horns:
+            if far:
+                ringed(f, P(*pts), [v * k for v in w], tone, 4)
+        J = lambda *pts: [(a - .1 * jaw * (b > 4), b + jaw * max(0, a + 7) / 30) for a, b in P(*pts)]
+        if jaw:
+            slab(f, P((2, 3), (30, 3), (26, 6)) + J((26, 6), (2, 6)), HEAT, 0, None, False)
+            for q in fill([place(p) for p in P((2, 3), (30, 3), (26, 6)) + J((26, 6), (2, 6))]):
+                u = (q[0] - x) / (30 * k)
+                f.dot(HEAT, 4 if u < .42 else 3 if u < .58 else 2 if u < .72 else 1, q)
+        slab(f, J((-6, 3), (6, 5), (18, 6), (27, 5), (29, 7), (25, 11), (13, 13), (1, 13), (-7, 9)), hide, 2.3, "hard")
+        slab(f, J((3, 9), (14, 8.4), (26, 7), (24, 11), (13, 13), (2, 13)), BELLY, 3.3, "one")
+        slab(f, P((-12, 6), (-12, -4), (-4, -9), (6, -6), (10, 2), (5, 11), (-4, 13)), hide, 2.8, "hard")
+        for a, b, L, t in ((-2, 9, 8, 3), (2, 6, 7, 3.4), (-6, 5, 9, 2.6), (-2, 2, 8, 3.6)):
+            shard(f, ((a + 3) * k, b * k), 165, L * k, 6 * k, hide, t, .1, "soft")
+        slab(f, P((-9, -5), (-3, -12), (6, -13), (13, -9), (22, -8), (30, -6), (35, -1), (33, 6), (26, 5), (16, 6), (8, 7), (3, 2), (-5, 1)), mask, 3, "hard")
+        slab(f, P((12, -9), (22, -8), (30, -6), (33, -2), (24, -3), (14, -3)), mask, 4.2, "one", dark=1)
+        slab(f, P((8, 3), (15, 1), (25, 1), (33, 2), (33, 6), (26, 5), (16, 6), (8, 7)), mask, 2.4, "one")
+        for a, b in (((16, -8), (14, -3)), ((21, -7), (19, -2)), ((12, 4), (13, 1)), ((21, 5), (21, 2))):
+            scratch(f, *P(a, b), mask, 1)
+        n = at(P((31, -2))[0])
+        f.dot(mask, 0, n, (n[0] - 1, n[1]))
+        for a, L in teeth:
+            shard(f, P((a, 5))[0], 88, L * k, 3.4 * k, HORN, 4, 0, "hard")
+        if nose:
+            shard(f, P((29, -6))[0], -62, nose * k, 4.5 * k, HORN, 3.4, .1, "hard")
+        for pts, w, tone, far in horns:
+            if not far:
+                ringed(f, P(*pts), [v * k for v in w], tone)
+        for a, b, d, L, w in spikes:
+            shard(f, P((a, b))[0], d, L * k, w * k, HORN, 3, .3, "hard")
+        q = at(P((7, -3))[0])
+        slab(f, P((-3, -10), (6, -10), (14, -5), (13, -3), (5, -6), (-2, -6)), mask, 4, "one")
+        big = k > .75
+        f.ink(INK, *[(q[0] + i, q[1] + j) for j, r in ((-1, (-3, 3 + big)), (0, (-3, 4 + big)), (1, (-2, 3 + big))) for i in range(*r)])
+        for i, j, s in ((-2, 0, 2), (-1, 0, 3), (0, 0, 4), (1, 0, 5)) + (((2, 0, 4), (-1, 1, 2), (0, 1, 3), (1, 1, 4)) if big else ()):
+            f.dot(HEAT, s, (q[0] + i, q[1] + j))
 
 
 def finish(f, pad=3):
