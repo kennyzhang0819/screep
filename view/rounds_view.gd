@@ -742,14 +742,17 @@ func marked(i: int) -> bool:
 	return is_same(looked.get("of"), run.slot(i))
 
 
-## Buys what is in slot `i` for the free plot nearest the front, the top one first. It never merges.
+## Buys what is in slot `i`: into a house it merges with, the furthest merged first, else for the free plot nearest the front, the
+## top one first.
 func _buy_in_front(i: int) -> void:
 	if i < 0 or run.slot(i).is_empty():
 		return
-	var to := -1
-	for p: int in run.free_plots():
-		if to < 0 or R.plot_at(p)[0] > R.plot_at(to)[0]:
-			to = p
+	var mates := run.takers(run.slot(i).kind)
+	var to: int = -1 if mates.is_empty() else mates[0]
+	if to < 0:
+		for p: int in run.free_plots():
+			if to < 0 or R.plot_at(p)[0] > R.plot_at(to)[0]:
+				to = p
 	if run.buy(i, to):
 		_drop(to, Vector2(0, -1.6 * TILE), 6.0)
 		rebuild()
