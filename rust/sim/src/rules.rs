@@ -89,6 +89,7 @@ numbers! {
     HUG: Num "squad" "HUG",
     SOLID_SLOP: Num "squad" "SOLID_SLOP",
     ASIDE: Num "squad" "ASIDE",
+    LEADS: Num "squad" "LEADS",
     SHOT_SPEED: Num "squad" "SHOT_SPEED",
     OWN_BURN: Num "squad" "OWN_BURN",
     TURRET_SNAP: Num "squad" "TURRET_SNAP",

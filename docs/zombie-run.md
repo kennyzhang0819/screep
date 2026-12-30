@@ -28,7 +28,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Gravecaller | revives its allies, once each | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave`, 1.9 tiles of reach | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave`, `stride`, 2.5 tiles of reach | bonus vs armored, attackers from afar |
-| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, 2.8 tiles of reach | |
+| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake`, `stride`, `leads`, 2.8 tiles of reach | |
 
 One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
@@ -39,11 +39,13 @@ One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The
 | Hulk, round 5 | 3.9 → 2.5 | 22 → 13% | 7.3 → 8.8 | 0 → 0% |
 | Hulk, round 8 | 12.0 → 9.9 | 54 → 45% | 5.4 → 6.9 | 7 → 2% |
 | Brute, round 8 | 8.8 → 8.5 | 77 → 65% | 1.9 → 3.2 | 26 → 13% |
-| Crawler, round 10 | 14.5 → 6.7 | 39 → 18% | 10.9 → 15.0 | 0 → 0% |
+| Crawler, round 10 | 14.5 → 5.8 | 39 → 17% | 10.9 → 14.2 | 0 → 0% |
 | Hulk, round 10 | 11.7 → 9.1 | 51 → 37% | 6.6 → 8.4 | 6 → 0% |
 | Brute, round 10 | 7.5 → 5.7 | 82 → 61% | 1.3 → 2.7 | 33 → 15% |
 
 What is left is mostly the walk to the next one. No melee unit can hit a flyer, so an army of flyers alone still shoots them down unharmed. A blow from more than a tile off is drawn as a crack in the ground from the fists to whom it hits (`_rift` in `view/flair.gd`).
+
+**The boss leads** (`leads`): he does not keep in step with his army, presses on while he strikes until he is 2 tiles from whom he hits (`LEADS` in `sim/squad.gd`), and is drawn above everybody on the ground. Without that his long reach had him stop short at the first quick enemy, and his army ran past and hid him. In round 10 he has the front column to himself; the others come behind him and at his sides, without Hulks and with few flyers.
 
 ## The armies
 

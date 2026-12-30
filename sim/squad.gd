@@ -33,6 +33,7 @@ const STRIDE := 0.2 # tiles between two points of a way round solid allies
 const ROUND_STEPS := 120 # the longest such way, in strides
 const HUG := 0.03 # overlap at which a unit walks round a solid one: too little to be pushed off its way
 const SOLID_SLOP := 0.06 # and how far they ever may where one is solid to the other
+const LEADS := 2.0 # tiles to whom it strikes at which a kind that leads (`leads`) stops pressing on
 const ASIDE := 0.25 # tiles between two bodies that are no business of each other
 const CROWD := 0.85 # bugs in a pack squeeze this close to each other
 const SHOT_SPEED := 14.0
@@ -2533,6 +2534,9 @@ func _move_units() -> void:
 					_land(u, s)
 				if o.type != "hold":
 					u.push = plants
+				if gap > LEADS and o.type != "hold" and s.get("passive", {}).get("leads", false):
+					u.walking = true
+					_walk(u, foe.pos, s.speed, true)
 				_attack(u, s, foe)
 				continue
 			u.wind = 0.0

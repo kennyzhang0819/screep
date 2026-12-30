@@ -105,7 +105,7 @@ func _meet(kind: String) -> void:
 	var s := D.stats(kind)
 	var moded := D.stats(kind, true)
 	var p: Dictionary = s.get("passive", {})
-	var more := {"under": p.get("under", false), "s_under": moded.get("passive", {}).get("under", false), "noted": v.kits.notes(kind)}
+	var more := {"under": p.get("under", false), "s_under": moded.get("passive", {}).get("under", false), "noted": v.kits.notes(kind), "leads": p.get("leads", false)}
 	if s.has("mode"):
 		more.mode_time = s.mode.time
 		more.plated = not s.mode.name in v.NO_PLATE

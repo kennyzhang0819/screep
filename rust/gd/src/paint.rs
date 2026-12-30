@@ -257,6 +257,7 @@ pub struct Kind {
     plated: bool, // it sits on a plate in its other form
     rise: Option<(i64, i64, bool)>, // steps, sets of pictures, whether it attacks faster
     lays: Option<f64>,
+    leads: bool, // it lies above everybody else on the ground
     eggs: Vec<Color>,
     pub noted: bool, // the scripts have something to draw for it
     arts: [HashMap<i64, Art>; 2], // by side, and by how far it has risen
@@ -497,6 +498,7 @@ impl RustPaint {
             plated: is("plated"),
             rise: more.contains_key("steps").then(|| (num("steps") as i64, num("looks") as i64, is("hot"))),
             lays: more.contains_key("lays").then(|| num("lays")),
+            leads: is("leads"),
             eggs: more.get("eggs").and_then(|v| v.try_to::<PackedColorArray>().ok()).map_or(vec![], |c| c.to_vec()),
             noted: is("noted"),
             arts: Default::default(),
@@ -906,7 +908,7 @@ impl RustPaint {
         for (seat, houses) in [ours, theirs].iter().enumerate() {
             for (i, u) in self.camps[seat].units.iter().enumerate() {
                 if u.high <= 0.0 && u.shown && !self.kinds[u.kind].dug(u) {
-                    order.push((u.pos.y, Step::Body(seat, i)));
+                    order.push((u.pos.y + if self.kinds[u.kind].leads { 1000.0 } else { 0.0 }, Step::Body(seat, i)));
                 }
             }
             order.extend(houses.as_slice().iter().enumerate().map(|(i, &y)| (y, Step::House((seat * 100000 + i) as i64))));

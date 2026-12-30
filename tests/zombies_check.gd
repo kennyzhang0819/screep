@@ -45,6 +45,7 @@ func _initialize() -> void:
 		check_apart()
 		check_fight()
 		check_giants()
+		check_boss()
 	if part in ["", "view"]:
 		await check_view()
 		await check_still()
@@ -226,6 +227,26 @@ func check_giants() -> void:
 				for s: RefCounted in c.sides:
 					s.events.clear()
 			expect(struck >= 0 and struck - met < 6 * D.TICK_HZ, "%s strikes soon though %s stands before him (%.1f s after the first blow)" % [k, before, (struck - met) / float(D.TICK_HZ)])
+
+
+## The boss leads: he stands before all others, and his own do not stream past him while he fights.
+func check_boss() -> void:
+	for i: int in R.ZOMBIES.rounds[R.WINS - 1].size():
+		var c := Clash.new()
+		c.open(a_run("marshal", 9).town().merged({"houses": range(12).map(func(p: int) -> Dictionary: return {"plot": p, "kind": "guard" if p > 7 else "archer", "makes": "guard" if p > 7 else "archer", "level": 3})}, true), Zombies.army(R.WINS, i), 4)
+		var side: RefCounted = c.sides[1]
+		var boss: Dictionary = side.units.filter(func(u: Dictionary) -> bool: return R.ZOMBIES.houses.get(u.kind, {}).get("boss", false))[0]
+		expect(D.stats(boss.kind).passive.get("leads", false) and side.units.all(func(u: Dictionary) -> bool: return u.id == boss.id or u.pos.x > boss.pos.x + 2.0), "army %d stands behind its boss" % i)
+		expect(not side.units.any(func(u: Dictionary) -> bool: return u.kind == "zombie_hulk"), "with no Hulk to hide him")
+		var blows := 0
+		while c.tick < 9 * D.TICK_HZ:
+			c.step()
+			blows += side.events.filter(func(e: Dictionary) -> bool: return e.type == "strike" and e.id == boss.id).size()
+			side.events.clear()
+			if c.tick == int(2.5 * D.TICK_HZ):
+				var past: int = side.units.filter(func(u: Dictionary) -> bool: return not u.air and u.pos.x < boss.pos.x - 1.0).size()
+				expect(past <= 5, "nor do they pass him (%d)" % past)
+		expect(blows >= 2, "and he strikes from the start (%d blows)" % blows)
 
 
 # --- through the screens ---

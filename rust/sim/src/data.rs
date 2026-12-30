@@ -311,6 +311,7 @@ pub struct Kind {
     pub spell: bool, // its attack is one
     pub mingle: bool,
     pub stride: bool,
+    pub leads: bool,
     pub den: Option<Den>,
     pub aura: Option<Aura>,
     pub sting: Option<(f64, f64, f64)>, // dmg, rate, range
@@ -867,6 +868,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         spell: d.flag("spell")?,
         mingle: false,
         stride: false,
+        leads: false,
         den: None,
         aura: None,
         sting: None,
@@ -994,6 +996,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.under = p.flag("under")?;
         k.mingle = p.flag("mingle")?;
         k.stride = p.flag("stride")?;
+        k.leads = p.flag("leads")?;
         k.salvo = p.num("salvo", 0.0)? as usize;
         for (key, to) in [("rage", (&mut k.rage, "dmg")), ("twice", (&mut k.twice, "pays")), ("drilled", (&mut k.drilled, "rate")), ("hails", (&mut k.hails, "rate")), ("rushes", (&mut k.rushes, "more"))] {
             if let Some(mut x) = p.part(key, key)? {
