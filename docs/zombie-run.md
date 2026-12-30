@@ -32,14 +32,14 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 
 One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
-**The giants are never held up by their own small fry.** They strike over a row of plain zombies, Hulk and Gravemaw step over everybody (`stride`), and whoever strides goes round another strider who stands and fights (`_veer` in `sim/clash_side.gd`, as walkers do round walkers). Against 8 towns of players who merge, one of each hero, on average for each giant, from its first wound or from 5 tiles off, while there is somebody on the ground to hit:
+**The giants are never held up by their own small fry.** They strike over a row of plain zombies, Hulk and Crawler step over everybody (`stride`), and whoever strides goes round another strider who stands and fights (`_veer` in `sim/clash_side.gd`, as walkers do round walkers). Against 8 towns of players who merge, one of each hero, on average for each giant, from its first wound or from 5 tiles off, while there is somebody on the ground to hit:
 
 | | Seconds without a blow | Share of its fight | Blows | Never struck |
 |---|---|---|---|---|
 | Hulk, round 5 | 3.9 → 2.5 | 22 → 13% | 7.3 → 8.8 | 0 → 0% |
 | Hulk, round 8 | 12.0 → 9.9 | 54 → 45% | 5.4 → 6.9 | 7 → 2% |
 | Brute, round 8 | 8.8 → 8.5 | 77 → 65% | 1.9 → 3.2 | 26 → 13% |
-| Gravemaw, round 10 | 14.5 → 6.7 | 39 → 18% | 10.9 → 15.0 | 0 → 0% |
+| Crawler, round 10 | 14.5 → 6.7 | 39 → 18% | 10.9 → 15.0 | 0 → 0% |
 | Hulk, round 10 | 11.7 → 9.1 | 51 → 37% | 6.6 → 8.4 | 6 → 0% |
 | Brute, round 10 | 7.5 → 5.7 | 82 → 61% | 1.3 → 2.7 | 33 → 15% |
 
