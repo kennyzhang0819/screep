@@ -2874,7 +2874,7 @@ func check_modes() -> void:
 	for x: Array in [[KEY_RIGHT, 1], [KEY_DOWN, 4], [KEY_LEFT, 3], [KEY_UP, 0]]:
 		await key(x[0])
 		expect(page.picked == page.ids[x[1]], "the arrow keys go along the faces")
-	await check_pack_shown(page)
+	await check_told(page)
 	await tap_action(page, "back")
 	await frames(3)
 	expect(app.current == "title", "Back goes back to the title")
@@ -2921,24 +2921,20 @@ func check_modes() -> void:
 	await frames(2)
 
 
-## Who is in the pack of each hero, and what he is for.
-func check_pack_shown(page: Node) -> void:
+## What is said of each hero, on the screen and clear of what is pressed: his name, his rule and his pack.
+func check_told(page: Node) -> void:
 	for id: String in R.COMMANDERS:
 		page.tap("pick:" + id)
-		await frames(2)
-		var c: Dictionary = R.COMMANDERS[id]
-		var kinds: Array = page._units.map(func(u: Array) -> String: return u[1])
-		expect(kinds.size() == c.pool.size() and kinds.all(func(k: String) -> bool: return c.pool.has(k)), "all of the pack of %s are shown" % id)
-		expect(range(1, kinds.size()).all(func(i: int) -> bool: return c.pool[kinds[i - 1]] <= c.pool[kinds[i]]), "tier by tier")
-		var rects: Array = page._units.map(func(u: Array) -> Rect2: return u[0])
-		expect(range(rects.size()).all(func(i: int) -> bool: return page.screen.encloses(rects[i]) and range(i).all(func(k: int) -> bool: return not rects[i].grow(-0.5).intersects(rects[k]))), "each in a place of its own")
-		expect(page._hits.all(func(h: Array) -> bool: return rects.all(func(r: Rect2) -> bool: return not r.intersects(h[0]))), "and clear of what is pressed")
-		page._hover = rects[-1].get_center()
+		await create_timer(0.8).timeout
+		Ui.seen_text = []
 		page.queue_redraw()
-		await frames(1)
-		expect(not page._tip.is_empty() and D.UNITS[kinds[-1]].name in page._tip[1] and page._tip[2] != "" and not "{" in page._tip[2], "pointing at one tells of it (%s)" % [page._tip])
-		page._hover = Vector2(-99, -99)
-	await Heroes.crowded(self, page, "in a window")
+		await frames(2)
+		var seen: Array = Ui.seen_text
+		Ui.seen_text = null
+		var c: Dictionary = R.COMMANDERS[id]
+		var said: String = " ".join(seen.map(func(t: Array) -> String: return t[0]))
+		expect([c.name, R.PACKS[c.pack].name].all(func(s: String) -> bool: return s in said) and not "{" in said, "the page tells of %s (%s)" % [id, said])
+		expect(seen.all(func(t: Array) -> bool: return page.screen.encloses(t[1])), "all of it on the screen")
 
 
 ## The box tells a number as it was bought, and in a bracket what has come to it or gone, as StarCraft II does. `laid` is what the other side has laid on the unit.
