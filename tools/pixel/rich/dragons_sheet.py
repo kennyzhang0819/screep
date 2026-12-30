@@ -11,8 +11,8 @@ import dragon_brush as D, dragon_shapes as S
 ROOT = os.path.join(HERE, "..", "..", "..")
 ART = os.path.join(ROOT, "art", "rich")
 MADE = {"Whelp": ("dragon_whelp", "draw"), "Drake": ("dragon_drake", "drake"), "Horned Drake": ("dragon_drake", "horned"), "Wyvern": ("dragon_wyvern", "draw"),
-        "Egg Nest": ("dragon_nest", "nest"), "Egg Nest, broken": ("dragon_nest", "broken"), "Boss, heavy": ("dragon_bull", "draw"), "Boss, lean": ("dragon_lean", "draw")}
-ROWS = [["Boss, heavy", "Boss, lean"], ["guard", "wolf", "Whelp", "Drake", "Horned Drake"], ["Wyvern", "Egg Nest", "Egg Nest, broken"], ["bat", "titan", "dragon"]]
+        "Egg Nest": ("dragon_nest", "nest"), "Egg Nest, broken": ("dragon_nest", "broken"), "Slag": ("dragon_bull", "draw"), "Cinder": ("dragon_lean", "draw")}
+ROWS = [["Slag", "Cinder"], ["guard", "wolf", "Whelp", "Drake", "Horned Drake"], ["Wyvern", "Egg Nest", "Egg Nest, broken"], ["bat", "titan", "dragon"]]
 WIDE = 460  # art pixels
 
 
@@ -70,7 +70,7 @@ def shapes(fns, chosen, wide, z):
 def main():
     big = [row(r, WIDE, 4, 90 * i) for i, r in enumerate(ROWS)]
     parts = big + [row(["guard", "wolf"] + ["Whelp"] * 4 + ["Drake", "Horned Drake", "Wyvern", "Egg Nest", "titan"], WIDE * 2, 2, 40, False),
-                   row(["Whelp", "Boss, heavy", "Boss, lean", "guard", "wolf", "titan", "dragon"], WIDE * 2, 2, 120, False),
+                   row(["Whelp", "Slag", "Cinder", "guard", "wolf", "titan", "dragon"], WIDE * 2, 2, 120, False),
                    shapes(S.BOSSES, (S.boss_a, S.boss_f), WIDE * 2, 2), shapes(S.WHELPS, (S.whelp_b,), WIDE, 4)]
     page = Image.new("RGB", (WIDE * 4, sum(p.height + 8 for p in parts) - 8), (20, 18, 20))
     y = 0

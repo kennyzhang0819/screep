@@ -25,6 +25,29 @@ core.RAMPS.update({
 OB, ASH, SMOKE, WEB, BELLY, HORN, CRUST, HEAT = ("wyrm_" + n for n in ("ob", "ash", "smoke", "web", "belly", "horn", "crust", "heat"))
 
 
+class drawn_at:
+    """Inside it a figure is drawn at `k` times the size it is written at: forms shrink; scales, lines and eyes keep their pixels."""
+
+    def __init__(self, k):
+        self.k = k
+
+    def __enter__(self):
+        self.was, F.K = F.K, self.k
+
+    def __exit__(self, *_):
+        F.K = self.was
+
+
+def px(v):
+    """Written places and widths in pixels, however they are nested."""
+    return tuple(px(i) for i in v) if isinstance(v, (tuple, list)) else v * F.K
+
+
+def area(pts, n=5):
+    """The pixels inside a smooth outline."""
+    return fill(spline(px(pts) + px(pts[:1]), n))
+
+
 def lit(ramp, base=2.6, k=2.0):
     return lambda p: (ramp, base + k * p.b)
 
@@ -54,7 +77,7 @@ def crust(f, cells, light, size=9, seed=0, hot=.45, ramp=CRUST, line="hard", squ
             out[x, y] = (HEAT, max(1, min(5, round(glow - 1 + 1.6 * (rnd(x // 2, y // 2, seed) - .3))))) if burn else (ramp, 0)
             continue
         same = lambda i, j: own.get((x + i, y + j), (None,))[0] == a and (x + i, y + j) not in seam
-        s = light(x, y) + (P[a][2] - .5) * 1.1
+        s = light(x / F.K, y / F.K) + (P[a][2] - .5) * 1.1
         s += 1.1 if not same(0, -1) else -.9 if not same(0, 1) else .4 if not same(1, 0) else -.5 if not same(-1, 0) else 0
         if rnd(x // 2, y, seed + 5) < .08:
             s -= 1
@@ -77,7 +100,15 @@ def scales(f, cells, ramp, seed=0, w=4, h=3, by=1):
         dict.__setitem__(f._px, (x, y), (ramp, max(1, min(5, s + d))))
 
 
-def web(f, wrist, tips, rear, root, ramp=WEB, bone=HORN, skin=OB, dim=0, tears=(), pull=.22, seed=0, w=1.7, back=()):
+def web(f, wrist, tips, rear, root, back=(), w=1.7, tears=(), **kw):
+    """A wing's membrane, see _web; here its places become pixels."""
+    k = F.K
+    a = px(wrist), [(px(t), b) for t, b in tips], px(rear), px(root)
+    with drawn_at(1.0):
+        _web(f, *a, back=[(x * k, y * k) for x, y in back], w=max(1.0, w * k), tears=[(n, u, d * k, v * k) for n, u, d, v in tears], **kw)
+
+
+def _web(f, wrist, tips, rear, root, ramp=WEB, bone=HORN, skin=OB, dim=0, tears=(), pull=.22, seed=0, w=1.7, back=()):
     """A wing's membrane: panels between fingers that fan out from the wrist, the last one running down to the flank."""
     fingers = [bez(wrist, bow(wrist, t, b), t, 30) for t, b in tips]
     for i, a in enumerate(fingers):
@@ -125,7 +156,14 @@ def claw_foot(f, toe, w, ramp, L=6, dim=0, n=3):
         sweep(f, [(X - w * .3, Y - w * .95), (X + w * .35, Y - w * .8), (X + w * .85, Y - r)], (r * .9, r * 1.1, r * .8), lambda p: (ramp, 2.7 - dim + 2 * p.b + (.6 if .4 < p.u < .7 else -.5 if p.u > .85 else 0)), "hard")
 
 
-def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes=3, still=False):
+def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, **kw):
+    a = px((hip, knee, hock, toe, r))
+    foot, plate = foot * F.K, plate * F.K
+    with drawn_at(1.0):
+        _leg(f, *a, ramp, dim, seed, foot, plate, **kw)
+
+
+def _leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes=3, still=False):
     """`plate`: how much of the thigh is under crust."""
     g = Fig()
     shin = [knee, hock, add(toe, (0, -foot * .95))]
@@ -136,7 +174,7 @@ def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes
     sweep(t, [hip, bow(hip, knee, .06), knee], (r[0], r[0] * .94, r[1]), lambda p: (ramp, 2.7 - dim + 1.9 * p.b - .9 * p.u))
     shingle(t, [polar(hip, heading(knee, hip), r[0] * .95), hip, knee], (r[0] * .7, r[0], r[1]), (10, 9, 7), (9, 8, 6), ramp, -.95, .95, base=2.5 - dim, k=1.7, over=0, seed=seed + 3)
     if still:
-        for fig, pts, wide, L, W in ((g, shin, (r[1], r[2], r[2]), 9, 8), (t, [polar(hip, heading(knee, hip), r[0] * .95), hip, knee], (r[0] * .7, r[0], r[1]), 13, 11)):
+        for fig, pts, wide, L, W in ((g, shin, (r[1], r[2], r[2]), min(9, 2 + r[1]), min(8, 1.4 + r[1])), (t, [polar(hip, heading(knee, hip), r[0] * .95), hip, knee], (r[0] * .7, r[0], r[1]), min(13, 1.4 + r[0] * .72), min(11, 1 + r[0] * .62))):
             feet = {q: c for q, c in fig._px.items() if fig is g and q[1] > toe[1] - foot * 1.15}
             calm(fig, pts, wide, L, W, ramp, 2.5 - dim, seed)
             dict.update(fig._px, feet)
@@ -159,7 +197,7 @@ def hide(f, pts, w, L, W, ramp, v0, v1, **kw):
 def calm(f, pts, w, L, W, ramp, base=2.6, seed=0, top=1.0, v0=-.9, v1=.9, rest=.25):
     """Large scales in three quiet tones: only those along the upper edge catch the light."""
     ln = spline(pts, 24)
-    shingle(f, pts, w, L, W, ramp, v0, v1, base=base, k=.9, over=0, seed=seed)
+    shingle(f, pts, w, L, W, ramp, v0, v1, base=base, k=.9 if F.widths(W)(0) > 7 and F.K == 1 else 1.4, over=0, seed=seed)
     body = {q for q, c in f._px.items() if isinstance(c, tuple) and c[0] == ramp and c[1]}
     for x, y in body:
         up = next((i for i in range(1, 5) if (x, y - i) not in f._px), 9)
@@ -201,7 +239,7 @@ def skull(f, x, y, deg, k, hide, horns=(), spikes=((-9, 1, 168, 13, 7),), jaw=0,
         if jaw:
             slab(f, P((2, 3), (30, 3), (26, 6)) + J((26, 6), (2, 6)), HEAT, 0, None, False)
             for q in fill([place(p) for p in P((2, 3), (30, 3), (26, 6)) + J((26, 6), (2, 6))]):
-                u = (q[0] - x) / (30 * k)
+                u = (q[0] / F.K - x) / (30 * k)
                 f.dot(HEAT, 4 if u < .42 else 3 if u < .58 else 2 if u < .72 else 1, q)
         slab(f, J((-6, 3), (6, 5), (18, 6), (27, 5), (29, 7), (25, 11), (13, 13), (1, 13), (-7, 9)), hide, 2.3, "hard")
         slab(f, J((3, 9), (14, 8.4), (26, 7), (24, 11), (13, 13), (2, 13)), BELLY, 3.3, "one")
@@ -226,7 +264,7 @@ def skull(f, x, y, deg, k, hide, horns=(), spikes=((-9, 1, 168, 13, 7),), jaw=0,
             shard(f, P((a, b))[0], d, L * k, w * k, HORN, 3, .3, "hard")
         q = at(P((7, -3))[0])
         slab(f, P((-3, -10), (6, -10), (14, -5), (13, -3), (5, -6), (-2, -6)), mask, 4, "one")
-        big = k > .75
+        big = k * F.K > .75
         f.ink(INK, *[(q[0] + i, q[1] + j) for j, r in ((-1, (-3, 3 + big)), (0, (-3, 4 + big)), (1, (-2, 3 + big))) for i in range(*r)])
         for i, j, s in ((-2, 0, 2), (-1, 0, 3), (0, 0, 4), (1, 0, 5)) + (((2, 0, 4), (-1, 1, 2), (0, 1, 3), (1, 1, 4)) if big else ()):
             f.dot(HEAT, s, (q[0] + i, q[1] + j))
