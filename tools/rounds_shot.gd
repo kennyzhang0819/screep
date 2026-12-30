@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders a run of rounds and saves a PNG.
-## godot --path . -s tools/rounds_shot.gd -- out.png [start|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all: a unit clicked, or all of ours] [houses=PLOT:KIND:LEVEL:PARTS:PERCENT GAINED,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
+## godot --path . -s tools/rounds_shot.gd -- out.png [start|build|merged|fight|result|end] [commander] [round] [seed=N] [t=SECONDS into the fight] [open=SECONDS since Ready was pressed] [pick=ours|theirs|all|foes: a unit clicked, or all of ours or of theirs] [houses=PLOT:KIND:LEVEL:PARTS:PERCENT GAINED,...: these in place of the player's] [shop=KIND,...: on offer] [freeze=SLOT] [key=N: the slot that key selects] [paused=1: with the sign for it] [admin=1: with the admin panel] [menu=1: with the pause menu] [fight=scripts: played by them] [drag=SLOT of the shop, or drag=plotN, to the mouse] [mouse=X,Y] [win=WxH] [hide=1] [SETTING=VALUE, as bar_size=5] [zoom=Z, or zoom=out as far as it goes] [at=X,Y: the tile in the middle, as far as the view may go]
 ## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
 ## [gifts=KIND,...: free units on offer] [levels=KIND,...: units offered for a new level] [copper=N] [scroll=N: the shop, by so many slots] `pack=ID` is the pack that is played.
 ## `start` is the page where a hero is picked, `mode=ID` the mode of the run: `zombies` or `versus`. In a run against zombies `round` is the stage, and
@@ -112,7 +112,7 @@ func _initialize() -> void:
 	elif opts.get("pick", "") == "ours":
 		v._take([v.m.units[0].id])
 	elif opts.has("pick"):
-		v.watched = v.m.bugs.filter(func(b: Dictionary) -> bool: return b.body.has("rank"))[0].id
+		v._watch(v.foes().map(func(b: Dictionary) -> int: return b.id).slice(0, 1000 if opts.pick == "foes" else 1))
 	v.paused = true
 	if opts.has("zoom"):
 		v.zoom = clampf(float(opts.zoom), v._zoom_out(), v.ZOOM_MAX) if opts.zoom != "out" else v._zoom_out()

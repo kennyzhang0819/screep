@@ -274,7 +274,7 @@ One page, opened from the title page or the Escape menu, with four tabs. A chang
 - **Video:** display (window, borderless, fullscreen), monitor, resolution, V-Sync, frame limit, FPS counter, living maps, brightness. Resolution is the window's size; fullscreen always runs at the monitor's own, so the pixel art stays sharp.
 - **Audio:** master, music, effects and interface volume, and mute in the background. The game has no sounds yet: the volumes are the audio buses `Master`, `Music`, `Effects` and `Interface`, so play each sound on the bus it belongs to.
 - **Game:** screen shake, health bars, shields with them (always, damaged units only, or off), energy bars and status icons over heads, with every other mark beside the bars, as the arrows of whoever a finisher lifts (`marks` in `view/kits.gd`; both off at first), one opacity for all of these, pause in the background.
-- **Controls:** scroll and zoom speed, invert zoom, mouse lock (off, in fullscreen, always; never while a menu is open), and what the keys do.
+- **Controls:** scroll and zoom speed, invert zoom, and what the keys do.
 
 A new setting is an entry in `ALL` in `view/settings.gd`; the page draws itself from that list. Read it with `Settings.get_value(key)`, or handle it in `apply` if the engine has to be told.
 

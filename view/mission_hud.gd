@@ -522,9 +522,12 @@ func _name(x: Dictionary) -> String:
 	return M.setup(v.m.who, x.kind).name if x.has("of") else v._name(x.kind) if x.has("rank") else v.card.turret_name(x)
 
 
+var edge := Ui.INK # of the tiles
+
+
 func _draw_tile(r: Rect2, x: Dictionary, leads: bool) -> void:
 	var ui: Node2D = v.ui
-	Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else DAY if leads else Ui.INK, Ui.EMPTY.lightened(0.06) if leads else Ui.EMPTY)
+	Ui.slot(ui, r, Ui.ACCENT if v._hot(r) else DAY if leads else edge, Ui.EMPTY.lightened(0.06) if leads else Ui.EMPTY)
 	var busy: bool = x.get("built", 1.0) < 1.0 or x.has("makes")
 	_face(x.kind, Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - (24 if busy else 15))), Color(1, 1, 1, 0.6) if x.get("built", 1.0) < 1.0 else Color.WHITE)
 	if x.has("makes"):
