@@ -6,6 +6,7 @@ extends "res://sim/mission.gd"
 const R := preload("res://sim/rounds_defs.gd")
 const Wild := preload("res://sim/kit_beasts_wild.gd")
 const Bosses := preload("res://sim/kit_bosses.gd")
+const Camps := preload("res://sim/kit_camps.gd")
 const Venom := preload("res://sim/kit_plants_venom.gd")
 const Ranks := preload("res://sim/kit_humans_ranks.gd")
 const BIT := 0.05 # of a house that somebody without one is at stake for
@@ -30,8 +31,10 @@ var sheltered_at := -1 # the last tick somebody made the ground round our buildi
 var grove := 0.0 # the share of its shield everybody gets back a second, and
 var grove_at := -9 # the last tick somebody saw to that (kit_plants_bonds.gd)
 var _lusher := 0.0 # how much more shield all others of the army have for a tree in it
-var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army, how much poison was in him]
+var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army, how much poison was in him, whether he can be infected]
 var lasted := -1 # the plot of the house whose last unit fell last, of two at once the one in front
+var camp := {} # the rule of a faction of enemies (kit_camps.gd), and
+var cry_in := 0.0 # seconds to their next War Cry
 var veterans := false # whether units of this army have ranks
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
@@ -78,6 +81,8 @@ func settle_in() -> void:
 		_send(plots, i, groups[k][1], groups[k][2], many[k], there.get(i, 0), all[i])
 		there[i] = there.get(i, 0) + many[k]
 	Bosses.open(self)
+	camp = who.get("camp", {})
+	cry_in = camp.get("cry", {}).get("first", 0.0)
 	began = units.size() + _aboard(units).size()
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
@@ -404,7 +409,7 @@ func _count_lost() -> void:
 func _reap() -> void:
 	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
 	super()
-	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires"), u.get("venom", 0.0)])
+	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires"), u.get("venom", 0.0), Camps.soft(u.kind)])
 	var fell := down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and _of_house(u)).map(func(u: Dictionary) -> int: return int(u.plot))
 	if not fell.is_empty():
 		lasted = _front(fell)
@@ -482,6 +487,8 @@ func _passives() -> void:
 		for u: Dictionary in units:
 			if keen(u):
 				u.aura_rate += scented()
+	if not camp.is_empty():
+		Camps.work(self)
 
 
 ## Sleepers wake one after another, each at his share of the army lost, or all at once when nobody else who can fight is left.
@@ -548,7 +555,17 @@ func _come_up(u: Dictionary, at: Vector2) -> void:
 
 
 func unit_stat(u: Dictionary, key: String) -> float:
-	return R.even(super(u, key) * (1.0 + lush(u))) if key == "hp" else super(u, key)
+	var x := super(u, key)
+	return R.even(x * (1.0 + lush(u))) if key == "hp" else x * (1.0 + camp.cry.rate) if key == "rate" and wild(u) else x
+
+
+func haste(u: Dictionary) -> float:
+	return super(u) * (1.0 + camp.cry.speed) if wild(u) else super(u)
+
+
+## Whether a War Cry drives him on.
+func wild(u: Dictionary) -> bool:
+	return u.get("wild", 0.0) > 0.0 and camp.has("cry")
 
 
 func evened(x: float) -> float:

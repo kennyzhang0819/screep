@@ -158,6 +158,7 @@ pub struct Body {
     pub reel: Option<crate::fort::Reel>, // the cable he flies along
     pub reeled: bool, // his order is to hang on to it
     pub venom: f64, // stacks of poison
+    pub wild: f64, // seconds a War Cry lasts
     pub raged: f64, // how much harder he hits for what he has lost
     pub stood: i64, // the last tick nothing hurts one who has fallen
     pub reaped: i64, // how many poisoned it is quicker for
@@ -447,6 +448,7 @@ pub struct Husk {
     pub wave: bool,
     pub hp: Option<f64>,
     pub twin: Option<usize>, // who has to live for him to get up
+    pub life: Option<f64>, // seconds he is there for then
 }
 
 /// One who slept, on his way up.
@@ -466,6 +468,7 @@ pub enum Val {
     Word(String),
     Flag(bool),
     Places(Vec<V2>),
+    Ids(Vec<i64>),
 }
 
 /// What happened, for whoever draws it, worded as the scripts do.

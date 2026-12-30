@@ -18,6 +18,7 @@ const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
 const Words := preload("res://view/words.gd")
 const Texts := preload("res://view/texts.gd")
+const Sprites := preload("res://view/sprites.gd")
 const Flair := preload("res://view/flair.gd")
 const Checks := preload("res://tests/rounds_check.gd")
 
@@ -51,6 +52,7 @@ func _initialize() -> void:
 		check_boss()
 		check_factions()
 		check_bosses()
+		check_camps()
 	if part in ["", "view"]:
 		await check_view()
 		await check_still()
@@ -412,6 +414,62 @@ func check_factions() -> void:
 			z.hp = z.max_hp * 0.2
 		return z.hp > z.max_hp * 0.2 + 30.0), "a Shaman heals")
 	expect(seen.call("orc_drum", "guard", 6.0, 1.0, func(_m: Clash, z: Dictionary) -> bool: return z.get("aura_rate", 0.0) > 0.0), "a War Drum hurries")
+
+
+## A fight of one house of ours against one of theirs who have this rule.
+func camp_fight(ours: String, theirs: Array, camp: Dictionary) -> Clash:
+	var town := a_run().town()
+	town.houses = [{"plot": 9, "kind": ours, "makes": ours, "level": 1}]
+	var foes := Zombies.army(1, 0)
+	foes.foes = {"name": "Them", "camp": camp}
+	foes.houses = range(theirs.size()).map(func(i: int) -> Dictionary: return {"plot": 8 + i, "kind": theirs[i], "makes": theirs[i], "level": 1, "n": 2})
+	var c := Clash.new()
+	c.open(town, foes, 3)
+	return c
+
+
+## The one rule each faction has.
+func check_camps() -> void:
+	var land := func(id: String) -> Dictionary: return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == id)[0].foes.camp
+	for a: Dictionary in R.ZOMBIES.acts:
+		for t: Dictionary in Texts.camp(a.foes):
+			expect(Sprites.pixel(t.icon) != null and t.name != "" and not "{" in Words.fill(t.says, t.of), "%s: its rule has a sign and is told in full: %s" % [a.id, Words.fill(t.says, t.of)])
+	# War Cry: all at once, for a while, and sooner with a drum.
+	var cry: Dictionary = land.call("forest").cry
+	var first := {}
+	for with: Array in [["orc_grunt"], ["orc_grunt", "orc_drum"]]:
+		var c := camp_fight("bear", with, {"cry": cry})
+		var cries: Array = []
+		for s: RefCounted in c.sides:
+			for u: Dictionary in s.units:
+				u.max_hp = 1e6
+				u.hp = 1e6
+		var calm: float = c.sides[1].unit_stat(c.sides[1].units[0], "rate")
+		while c.tick < 40 * D.TICK_HZ and cries.size() < 2:
+			c.sides[1].events.clear()
+			c.step()
+			for e: Dictionary in c.sides[1].events:
+				if e.type == "cry":
+					cries.append(c.tick)
+					var u: Dictionary = c.sides[1].units[0]
+					expect(e.ids.size() == c.sides[1].units.size() and is_equal_approx(u.wild, cry.time), "all of them cry out")
+					expect(is_equal_approx(c.sides[1].unit_stat(u, "rate") - u.aura_rate * D.stats(u.kind).rate * (1.0 + cry.rate), calm * (1.0 + cry.rate)), "and attack faster")
+		expect(cries.size() == 2, "again and again")
+		first[with.size()] = cries[-1] - cries[0] if cries.size() == 2 else 0
+	expect(absf(first[1] - cry.every * D.TICK_HZ) <= 2 and first[2] < first[1] * 0.7, "two living drums bring it sooner (%s)" % first)
+	# Infection: light ones get up on their side for a while, heavy ones do not.
+	var infect: Dictionary = land.call("autumn").infect
+	for kind: String in ["archer", "rhino"]:
+		var c := camp_fight(kind, ["zombie_brute"], {"infect": infect})
+		var many: int = c.sides[0].units.size()
+		c.sides[0].units[0].hp = 0.0
+		for i in 3:
+			c.step()
+		expect(c.sides[1].husks.size() == (1 if kind == "archer" else 0), "a fallen %s" % kind)
+		for i in int((infect.time + 0.2) * D.TICK_HZ):
+			c.step()
+		var up: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == infect.kind)
+		expect(up.size() == (1 if kind == "archer" else 0) and up.all(func(u: Dictionary) -> bool: return u.has("expires") and u.expires <= infect.life), "%s of %d gets up as a Zombie or not (%d)" % [kind, many, up.size()])
 
 
 ## An army of bosses alone against a guard, with nobody able to hurt anybody but this test.

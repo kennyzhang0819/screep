@@ -52,27 +52,27 @@
 	"acts": [
 		{
 			"id": "forest", "name": "Forest", "place": 1, "arena": "grove",
-			"foes": {"name": "Orcs", "face": "face_orcs", "color": "6b8f3a"},
+			"foes": {"name": "Orcs", "face": "face_orcs", "color": "6b8f3a", "camp": {"cry": {"first": 3.0, "every": 12.0, "time": 4.0, "rate": 0.5, "speed": 0.4, "by": "orc_drum", "sooner": 0.5}}},
 			"rounds": [
 				[
 					{"name": "Grunts", "front": ["", "orc_grunt 1", "orc_grunt 1", ""]},
 					{"name": "Grunts and a Spear Thrower", "front": ["", "orc_grunt 1", "orc_grunt 1", ""], "middle": ["", "orc_spear 1", "", ""]}
 				],
 				[
-					{"name": "Spears behind Grunts", "front": ["", "orc_grunt 4", "orc_grunt 4", ""], "middle": ["", "orc_spear 2", "orc_spear 2", ""]},
+					{"name": "Spears behind Grunts", "front": ["", "orc_grunt 3", "orc_grunt 3", ""], "middle": ["", "orc_spear 2", "orc_spear 2", ""]},
 					{"name": "Boar Riders", "front": ["orc_boar 1", "orc_boar 1", "orc_boar 1", "orc_boar 1"]}
 				],
 				[
-					{"name": "Shamans behind Grunts", "front": ["orc_grunt 6", "orc_grunt 6", "orc_grunt 6", "orc_grunt 6"], "middle": ["", "orc_shaman 2", "orc_shaman 2", ""]},
-					{"name": "Boars before Spears", "front": ["", "orc_boar 2", "orc_boar 2", ""], "middle": ["orc_spear 2", "orc_spear 4", "orc_spear 4", "orc_spear 2"]}
+					{"name": "Shamans behind Grunts", "front": ["orc_grunt 5", "orc_grunt 5", "orc_grunt 5", "orc_grunt 5"], "middle": ["", "orc_shaman 2", "orc_shaman 2", ""]},
+					{"name": "Boars before Spears", "front": ["", "orc_boar 2", "orc_boar 2", ""], "middle": ["orc_spear 2", "orc_spear 3", "orc_spear 3", "orc_spear 2"]}
 				],
 				[
-					{"name": "War Drums", "front": ["orc_grunt 12", "orc_boar 5", "orc_boar 5", "orc_grunt 12"], "middle": ["", "orc_drum 2", "orc_drum 2", ""]},
-					{"name": "Drums behind Boars", "front": ["orc_boar 3", "orc_boar 3", "orc_boar 3", "orc_boar 3"], "middle": ["", "orc_drum 1", "orc_drum 1", ""], "back": ["orc_spear 4", "", "", "orc_spear 4"]}
+					{"name": "War Drums", "front": ["orc_grunt 9", "orc_boar 4", "orc_boar 4", "orc_grunt 9"], "middle": ["", "orc_drum 1", "orc_drum 1", ""]},
+					{"name": "Drums behind Boars", "front": ["orc_boar 3", "orc_boar 3", "orc_boar 3", "orc_boar 3"], "middle": ["", "orc_drum 1", "orc_drum 1", ""], "back": ["orc_spear 3", "", "", "orc_spear 3"]}
 				],
 				[
-					{"name": "The Warlord and his Grunts", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_grunt 7", "", "", "orc_grunt 7"], "back": ["orc_spear 4", "orc_shaman 1", "orc_shaman 1", "orc_spear 4"]},
-					{"name": "The Warlord and his Drums", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_boar 2", "orc_drum 1", "orc_drum 1", "orc_boar 2"], "back": ["orc_spear 4", "", "", "orc_spear 4"]}
+					{"name": "The Warlord and his Grunts", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_grunt 5", "", "", "orc_grunt 5"], "back": ["orc_spear 3", "orc_shaman 1", "orc_shaman 1", "orc_spear 3"]},
+					{"name": "The Warlord and his Drums", "front": ["", "orc_warlord 1", "", ""], "middle": ["orc_boar 1", "orc_drum 1", "orc_drum 1", "orc_boar 1"], "back": ["orc_spear 3", "", "", "orc_spear 3"]}
 				]
 			],
 			"until": [
@@ -176,7 +176,7 @@
 		},
 		{
 			"id": "autumn", "name": "Autumn", "place": 2, "arena": "autumn",
-			"foes": {"name": "Zombies", "face": "face_zombies", "color": "79a657"},
+			"foes": {"name": "Zombies", "face": "face_zombies", "color": "79a657", "camp": {"infect": {"kind": "zombie", "time": 1.5, "life": 12.0}}},
 			"rounds": [
 				[
 					{"name": "Bloaters before Brutes", "front": ["zombie_bloater 5 3", "zombie_bloater 5 3", "zombie_bloater 5 3", "zombie_bloater 5 3"], "middle": ["zombie_brute 3 3", "zombie_brute 4 3", "zombie_brute 4 3", "zombie_brute 3 3"]},

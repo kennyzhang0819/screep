@@ -20,25 +20,29 @@ WAYS = {"merges": {"pair": 0.8, "swap": 0.5, "scouts": 0}, "spreads": {"pair": -
 
 
 def army(b, all_, stage, i):
-    """army() of sim/zombies.gd."""
+    """army() of sim/zombies.gd. Its rule is in it as `camp` (played())."""
     houses = []
     for c, place in enumerate(PLACES):
         for r, what in enumerate(all_[stage - 1][i].get(place, [])):
             if what.split():
                 kind, n, level = (what.split() + ["1"])[:3]
                 houses.append({"plot": c * b.rows + r, "kind": kind, "makes": kind, "level": int(level), "n": int(n)})
-    return {"v": VERSION, "id": "zombies-%d-%d" % (stage, i), "run": 0, "who": "zombies", "round": stage, "wins": stage - 1, "losses": 0, "tier": 5, "hero": False, "houses": houses}
+    return {"v": VERSION, "id": "zombies-%d-%d" % (stage, i), "run": 0, "who": "zombies", "round": stage, "wins": stage - 1, "losses": 0, "tier": 5, "hero": False, "houses": houses, "foes": {"camp": all_[stage - 1][i].get("camp", {})}}
 
 
 def played(acts, lands):
-    """The rounds of a run through these lands with their own enemies, drawn or not, or without any the first of each act as the game has it."""
+    """The rounds of a run through these lands with their own enemies, drawn or not, or without any the first of each act as the game has it. Every
+    army has the rule of its faction with it."""
+    ruled = lambda a, r: [dict(x, camp=a["foes"].get("camp", {})) for x in r]
     if lands:
-        return [r for l in lands.split(",") for r in next(x for x in acts if x["id"] == l)["rounds"]]
+        return [ruled(a, r) for l in lands.split(",") for a in acts if a["id"] == l for r in a["rounds"]]
     by, out = {x["id"]: x for x in acts}, []
     for place in range(1, 4):
         a = next(x for x in acts if x["place"] == place)
-        key = "until" if "until" in a else "rounds"
-        out += [by[r][key][i] if isinstance(r, str) else r for i, r in enumerate(a[key])]
+        if "until" in a:
+            out += [by[r]["until"][i] if isinstance(r, str) else r for i, r in enumerate(a["until"])]
+        else:
+            out += [ruled(a, r) for r in a["rounds"]]
     return out
 
 

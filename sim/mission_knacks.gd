@@ -71,6 +71,8 @@ static func _relight(sim: RefCounted, h: Dictionary) -> void:
 		sim.events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos})
 		return
 	u.relit = true
+	if h.has("life"):
+		u.expires = h.life
 	u.hp = u.max_hp * (h.hp if h.has("hp") else sim.knack.husks.hp)
 	sim.events.append({"type": "relit", "id": u.id, "kind": u.kind, "pos": u.pos})
 

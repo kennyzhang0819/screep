@@ -65,6 +65,7 @@ impl Side {
             wave: false,
             hp: Some(hp),
             twin,
+            life: None,
         };
         let left = match (&k.twin, &k.next) {
             (Some(t), _) if self.lives(t.kind) => husk(u.kind, t.every, t.life, Some(t.kind)),

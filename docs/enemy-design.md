@@ -31,6 +31,17 @@ Every land has its own few enemies and its own boss, and none of them is met els
 
 How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.45, Rhino 0.95, Hulk 1.35, Crawler 1.8). Heavy ones are drawn medium or big, light ones small or medium. Reach is in tiles; **near** means up to one. Everybody is seen from the side and faces right.
 
+**Each faction has one rule that every kind of it obeys,** and it asks one question that is answered in the shop. It is `camp` of the land's `foes` in `data/rounds/zombies.json` with all its numbers, the code is in `sim/kit_camps.gd`, the texts are `camps` in `data/rounds/texts.json`. A sign beside the land's name in the shop and beside the enemy's in the fight tells it in a line, and so does a square in the box of each of them.
+
+| Faction | Rule | What happens | What answers it |
+|---|---|---|---|
+| Orcs | **War Cry** (`cry`) | 3 s after the first contact and every 12 s from then on all of them attack 50% and move 40% faster for 4 s. Each living War Drum has the clock run half as fast again. | walls, stuns, killing the drum |
+| Zombies | **Infection** (`infect`) | your light units that die get up as Zombies, 1.5 s later and for 12 s. Heavy units, structures and those who are only there for a while do not. | heavy units; keeping the light ones alive |
+
+Still to come: Frost (ice), Scorched ground (dragons), Curse (tomb), Tide (the deep).
+
+What they cost the player who merges: War Cry 5 to 25 points in the orcs' later rounds before their crowds were made a quarter smaller for it, Infection 3 to 5 in a round of autumn.
+
 ### Forest, act 1: Orcs
 
 Where one learns. One plain question each.

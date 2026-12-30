@@ -712,6 +712,9 @@ impl Side {
                 continue;
             }
             u.relit = true;
+            if h.life.is_some() {
+                u.expires = h.life;
+            }
             u.hp = u.max_hp * h.hp.unwrap_or(part);
             tell!(self, "relit", "id" => Val::Id(id), "kind" => Val::Kind(h.kind), "pos" => Val::At(pos));
         }

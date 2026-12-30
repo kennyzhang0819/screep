@@ -487,6 +487,8 @@ func more_squares(u: Dictionary) -> Array:
 	if sim.keen(u):
 		var pack: Dictionary = R.PACKS[sim.who.pack]
 		out.append({"icon": "icon_scent", "name": pack.trait, "tip": Words.fill(Texts.shared(u.kind, "Blood Scent"), pack.scent)})
+	for c: Dictionary in Texts.camp(sim.who):
+		out.append({"icon": c.icon, "name": c.name, "tip": Words.fill(c.says, c.of)})
 	return out
 
 

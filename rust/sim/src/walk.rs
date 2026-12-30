@@ -46,11 +46,8 @@ impl Side {
     pub fn rate_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
         let v = k.rate * (1.0 + 0.0 + u.aura_rate + u.quick.unwrap_or(0.0) + self.gang(i, k));
-        if u.stim > 0.0 {
-            v * (1.0 + k.spell(Spell::Stim).map_or(0.0, |a| a.rate))
-        } else {
-            v
-        }
+        let v = if u.stim > 0.0 { v * (1.0 + k.spell(Spell::Stim).map_or(0.0, |a| a.rate)) } else { v };
+        v * self.frenzy(i).0
     }
 
     /// How much faster it attacks for every ally who has just hit the same enemy.
@@ -723,7 +720,7 @@ impl Side {
             k *= 1.0 + c.d.kinds[u.kind].spell(Spell::Stim).map_or(0.0, |a| a.speed);
         }
         let k = k * (1.0 + 0.0);
-        match c.other.shades.get(i) {
+        let k = match c.other.shades.get(i) {
             Some(b) if b.exists => {
                 if b.pinned() {
                     0.0
@@ -732,7 +729,8 @@ impl Side {
                 }
             }
             _ => k,
-        }
+        };
+        k * self.frenzy(i).1
     }
 
     pub fn walk(&mut self, c: &mut Ctx, i: usize, k: &Kind, to: V2, speed: f64, chase: bool) {

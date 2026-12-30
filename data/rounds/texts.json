@@ -53,6 +53,16 @@
 			"says": "Blocks the way."
 		}
 	},
+	"camps": {
+		"cry": {
+			"name": "War Cry",
+			"says": "Every {every} s all of them attack {rate%} and move {speed%} faster for {time} s. Each living War Drum brings it sooner."
+		},
+		"infect": {
+			"name": "Infection",
+			"says": "Your light units that die get up as Zombies for {life} s."
+		}
+	},
 	"units": {
 		"guard": {
 			"says": "Sturdy melee fighter that holds the front line. Gains ranks twice as fast.",

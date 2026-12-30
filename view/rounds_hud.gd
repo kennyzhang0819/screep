@@ -3,6 +3,7 @@ extends "res://view/mission_hud.gd"
 ## the commander, the copper and Ready, and the round and the score over the land. In a fight: how much of either army is left, who fights, the time that is left and the speed at the top, and the unit that was clicked. What is known of a unit stands
 ## in one box at the bottom, in both, once it is clicked. Then how it went. It only reads the run (`v.run`).
 
+const Texts := preload("res://view/texts.gd")
 const R := preload("res://sim/rounds_defs.gd")
 const Hand := preload("res://view/hand.gd")
 const Rich := preload("res://view/rich.gd")
@@ -576,6 +577,8 @@ func _draw_score(x: float, off := 0.0) -> void:
 	Ui.shift(v.ui, Vector2(0, -80.0 * off * Motion.amount()))
 	var y: float = v.screen.position.y + (14.0 if Ui.low else 22.0)
 	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage() if run.ahead().is_empty() else run.act().name, Ui.HEAD, Ui.TEXT)
+	if not run.ahead().is_empty():
+		_camp_sign(run.ahead().foes, Vector2(x + Ui.text_w(run.act().name, Ui.HEAD) / 2.0 + 25.0, y))
 	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], "" if run.endless else "%d wins: victory." % run.goal())
 	var menu := menu_rect()
 	var wide: float = run.lives() * HEART_W
@@ -585,6 +588,14 @@ func _draw_score(x: float, off := 0.0) -> void:
 	var left: int = run.lives() - run.losses
 	_note(Rect2(at, Vector2(wide, HEART.size() * HEART_P)).grow(4), "%d %s left" % [left, "life" if left == 1 else "lives"], "A lost fight costs one.")
 	Ui.pop(v.ui)
+
+
+## The sign of the rule all of a faction have, which tells it.
+func _camp_sign(foes: Dictionary, at: Vector2) -> void:
+	for c: Dictionary in Texts.camp(foes):
+		Ui.slot(v.ui, Rect2(at, Vector2.ZERO).grow(15), Color(foes.color).darkened(0.1), Ui.CARD)
+		v._pixel_icon(v.ui, Sprites.pixel(c.icon), at, 24.0)
+		_note(Rect2(at, Vector2.ZERO).grow(22.0 if Ui.low else 16.0), c.name, Words.fill(c.says, c.of))
 
 
 ## The bosses of the other side under the bar of its army, side by side: a name and a bar for each, in pieces where he has parts or forms still to
@@ -830,7 +841,8 @@ func _draw_fight() -> void:
 			Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y + 20), "%d - %d" % [town.wins, town.losses], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
 		_note(face, s.who.name, _says_who(s.who))
 		if i == 1:
-			_draw_bosses(r, c.y + 34)
+			_camp_sign(s.town.get("foes", {}), Vector2(r.end.x - Ui.text_w(s.who.name, Ui.BODY) - 22.0, c.y + 24))
+			_draw_bosses(r, c.y + 43)
 		_draw_sleepers(s, Vector2(r.position.x + Ui.P if i == 0 else r.end.x - Ui.P, c.y + 46), -way)
 	for i in 4:
 		var b := speed_rect(i)
