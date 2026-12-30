@@ -69,7 +69,7 @@ One can tell a zombie by its face alone, whatever its body is ([zombie-faces.png
 - **Skin:** the ramp `rot`, on the head, whatever the body has: lighter than the bodies of the big ones, so that in a crowd each head is one light spot.
 - **Mouth:** short, shut, a dark line with one tooth over the lip.
 
-`zombie_head` in `zombie_brush.py` draws it for heads from 11 pixels up. Hat, hair, scar, strap, cowl, body and tool make each himself, and one feature may be his own: the Seer's one great eye, the Ghoul's bald bone of a scalp, the Lurker's hood, the Crawler's two more eyes and sewn mouth, the Brute's low crown.
+`zombie_head` in `zombie_brush.py` draws it for heads from 11 pixels up. Hat, hair, scar, strap, cowl, body and tool make each himself, and one feature may be his own: the Seer's one great eye, the Ghoul's bald bone of a scalp, the Lurker's hood, the Crawler's long tan head with two more eyes and a sewn mouth (of the family it has eye and brow, not skull and skin), the Brute's low crown.
 
 ## How it should move
 
