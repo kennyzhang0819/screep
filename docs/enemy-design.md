@@ -25,6 +25,81 @@ On bosses in general: two that revive each other turn into a [tiresome chase](ht
 - **It has to be seen in the fight:** a sign over whom it hits, a bar for what is left, a clock for what is coming.
 - **Bodies are few.** An army has 120 at most, and a player's town grows about as much from round 10 to 15 as in all rounds before: act 3 is for heavy bodies and for rules, not for crowds.
 
+## Six lands, six factions
+
+Every land has its own few enemies and its own boss, and none of them is met elsewhere. An act has two lands, which are about equally hard. A fight shows about three kinds, in crowds small enough to tell them apart. A land changes over as a whole once its faction is drawn; until then it has the armies it had.
+
+How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.45, Rhino 0.95, Hulk 1.35, Crawler 1.8). Heavy ones are drawn medium or big, light ones small or medium. Reach is in tiles; **near** means up to one. Everybody is seen from the side and faces right.
+
+### Forest, act 1: Orcs
+
+Where one learns. One plain question each.
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `orc_grunt` | Grunt | tough, comes in front | 0.5, light | axe, near | | anything; more damage |
+| `orc_spear` | Spear Thrower | hits from behind the Grunts | 0.45, light | thrown spear, 6 | | longer reach, flyers, quick units |
+| `orc_boar` | Boar Rider | runs into the first it sees and stuns | 0.8, heavy | tusks, near | `charge` | a wall in front |
+| `orc_shaman` | Shaman | heals those round it | 0.45, light | small bolt, 5 | `mend`, 3 tiles round it | many hits on one; reaching it |
+| `orc_drum` | War Drum | an orc who beats a drum he carries before him: all near him attack faster | 0.75, heavy | none | `aura` with `rate`, 5 tiles | reaching it; splash |
+| `orc_warlord` | Warlord, **boss** | leads, hits groups, stomps | 1.5, heavy | great axe, 2.5, in a sweep | `leads`, `cleave`, `quake` | bonus vs heavy, units spread out |
+
+### Desert, act 1: the tomb's guard
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `tomb_guard` | Jackal Guard | its shield stops shots from the front | 0.6, heavy | short spear, near | `door` | splash, spells, melee |
+| `tomb_archer` | Tomb Archer | hits from behind the shields | 0.42, light | bow, 6.5 | | longer reach, flyers |
+| `tomb_scarab` | Scarab | a swarm, quick and frail | 0.28, light | bite, near | | splash |
+| `tomb_cobra` | Sand Cobra | poison that goes through armor | 0.5, light | spits, 5 | `venom` | healers; killing fast |
+| `tomb_worm` | Sand Worm | comes up behind you once part of its army has fallen | 0.95, heavy | bite, near, hits groups | `wakes`, as the Titan | somebody tough at the back |
+| `tomb_scorpion` | Scorpion, **boss** | its body is shut until both claws and the tail are broken | 1.9, heavy | jaws, 2.5, in a sweep | `parts`, `leads` | damage that lasts |
+| `tomb_claw` | Claw, twice | snaps at groups in front | 0.85, heavy | 2, in a sweep | `part` | |
+| `tomb_tail` | Tail | stings from afar with poison, over the body | 0.7, heavy | 6.5 | `part`, `venom` | |
+
+### Autumn, act 2: Zombies
+
+Drawn already: Zombie, Slinger, Ghoul, Bloater, Gravecaller, Brute, and the Hulk, who there throws Zombies behind your front line (`zombie_hurler`, `like` the Hulk and with his sheets; `sprout` with `behind`). Boss: the Crawler, who keeps spawning Zombies.
+
+### Ocean, act 2: the deep
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `sea_crab` | Crab | much armor | 0.8, heavy | claws, near | `armor` | few big hits, spells |
+| `sea_trident` | Tideman | his trident goes through all in a line | 0.5, light | thrown trident, 6 | `line` | not standing one behind another |
+| `sea_jelly` | Jellyfish | flyer that stuns those under it | 0.65, light | sting from above, near | `nova`, 2 tiles round it | anti-air |
+| `sea_puffer` | Pufferfish | rolls in and explodes | 0.55, light | explodes on contact and on death | `burst`, `death` | reach |
+| `sea_siren` | Siren | sings a group to sleep until somebody hits it | 0.5, light | none | `lull`, 8 tiles, 2.5 round | several groups; reaching her |
+| `sea_hermit` | Hermit, **boss**, in its shell | slow, hardly to be hurt with small hits | 1.9, heavy | great claw, 2.5, in a sweep | much `armor`, `leads`, `next` | big hits |
+| `sea_hermit_bare` | the Hermit without its shell | the shell breaks: quick, soft and angry | 1.3, heavy | both claws, 1.5, in a sweep, fast | | strength that is left at the end |
+
+### Snow, act 3: hunters from under the ice
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `ice_picker` | Picker | blade of ice; whom it hits is slowed | 0.5, light | near | `chill` | reach |
+| `ice_lampling` | Lampling | takes control of your strongest unit for a while | 0.45, light | none | `leash`, 8 tiles | several strong units; stuns end it |
+| `ice_lancer` | Lancer | on four legs, runs at the first it sees and stuns all round there | 0.75, heavy | horn, near | `charge` with a radius | a wall in front, spread out |
+| `ice_ray` | Ice Ray | flyer that glides over your units and drops ice on groups | 0.7, light | falling ice, 2, splash, only on the ground | | anti-air; spread out |
+| `ice_lantern` | Lantern | stands: its light halves the damage all near it take | 0.75, heavy, stands still | none | `aura` with `cut`, 6 tiles | reach, flyers, quick units |
+| `ice_hunter` | Lamp Hunter, **boss** | its lamp drags units toward it, then it rears up and smashes them | 2.0, heavy | both arms, 2.8, in a sweep | `drags`, 6 tiles; `quake`, 3.5 | few in its reach at a time, long reach |
+
+### Inferno, act 3: Dragons
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `dragon_whelp` | Whelp | a flying swarm | 0.4, light | bite, near | | splash that hits flyers |
+| `dragon_drake` | Drake | walks and breathes fire on groups | 1.0, heavy | cone of fire, 3 | role `cone` | reach, not standing close together |
+| `dragon_wyvern` | Wyvern | flyer whose scream makes units flee | 0.85, heavy | claws, near | `fear`, 3.5 tiles round it | anti-air; not all in one place |
+| `dragon_nest` | Egg Nest | sends Whelps until it is broken | 1.0, heavy, stands still | none | `building`, `spawn` | reach, flyers |
+| `dragon_horn` | Horned Drake | shields those round it | 1.0, heavy | horns, near | `shield`, 3.5 tiles | killing it first; many hits |
+| `dragon_red` | Red Dragon, **boss** | walks in front; gets up again while the Black Dragon stands | 1.7, heavy | jaws, 2.5, in a sweep | `twin`, `leads` | damage in two places |
+| `dragon_black` | Black Dragon, **boss** | throws fire at groups from behind; gets up again while the Red Dragon stands | 1.5, heavy | ball of fire, 6.5, splash | `twin` | |
+
+Both dragons stay on the ground: a boss who flew would beat a town without anti-air for sure. No rule is new but one: a boss's shell, which is only `next`.
+
+**What each needs drawn,** by rule: a walk, a stand, an attack and a death for all; `charge` a run; `mend`, `lull`, `leash`, `shield`, `nova`, `fear` and `quake` a cast; `next` a break of the shell; `wakes` a coming up; what stands still only a stand and a death.
+
 ## The rules of act 3
 
 The rules stand and are tested; the world they get, with its looks, names and texts, is not chosen yet. Until then the ids say what each does, the names are plain, the sheets are borrowed (`SAME` in `view/rich.gd`), and the armies wait in an act no run draws (`act3` in `data/rounds/zombies.json`, `place` 0). `tests/zombies_check.gd` and `tests/rust_check.gd` fight them all the same.
