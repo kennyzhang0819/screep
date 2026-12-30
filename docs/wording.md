@@ -42,7 +42,7 @@ One word for each thing:
 - `without`: `says` and `tips` as a hero reads them to whom the unit does not bring what its pack gives it (feeding, growing, ranks, Blood Scent), as when the Night Agent has stolen it. Only what is another text.
 - `shared`, once for all: the squares Grows, Eats, Rank, Trains, Joins, Drills, Learns and Blood Scent. A unit with the same name among its `tips` has its own (the Twinbud).
 
-Numbers are always filled in from the stats (`{ability.dmg}`, `Words.fill`); `{gun}` the text of the gun a spell sets down (`TURRET`). The game itself only adds lines it works out: attack and defense, energy, cooldown, what a changed mode hits. After a change that should alter no word, or to see what did change: `tools/unit_texts.gd` writes down every box of every hero and holds two versions against each other.
+Numbers are always filled in from the stats (`{ability.dmg}`, `Words.fill`); a `!` behind one (`{mode:dmg!}`) is for what attacks and guns do, which is 1.3 times the stat, never for mines, poison, thorns, spells or health that is paid or healed by a post (`tests/rounds_tips.gd` holds the tips against what happens); `{gun}` the text of the gun a spell sets down (`TURRET`). The game itself only adds lines it works out: attack and defense, energy, cooldown, what a changed mode hits. After a change that should alter no word, or to see what did change: `tools/unit_texts.gd` writes down every box of every hero and holds two versions against each other.
 
 Other texts: the rules of heroes and packs in `data/rounds/commanders.json` and `packs.json` (`rule`), guns in `view/words.gd` (`TURRET`), statuses in `view/card.gd` and `view/extras/`. Units that only the old modes have keep their `desc` in the pack JSON.
 
