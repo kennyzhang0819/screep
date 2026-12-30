@@ -99,7 +99,10 @@ func crystal() -> void:
 
 
 ## A builder's turret, a dropped auto-gun, or a piece of wall.
-func turret(t: Dictionary) -> void:
+func turret(t: Dictionary, edge := Ui.INK) -> void:
+	if aside > 0.0:
+		_structure(t, edge)
+		return
 	var sim: Squad = v.sim
 	var fx: Array = []
 	if t.life < 1e5:
@@ -146,6 +149,54 @@ func turret(t: Dictionary) -> void:
 	_boost(fx, "Rate", "attack speed", sim.buffs.rate if s.has("rate") else 0.0, 0.0)
 	var hurts: String = "%s damage/s" % Words.num(s.dps * power * (1.0 + t.get("haste", 0.0))) if s.has("dps") else "%s damage" % Words.num(s.dmg * power)
 	_draw(t, turret_name(t), hurts, stats, tags, fx, Words.fill(Words.TURRET[t.kind], {"turret": t.kind}), Ui.INK)
+
+
+## A structure in the box units have, with its numbers as they are now.
+func _structure(t: Dictionary, edge: Color) -> void:
+	var sim: Squad = v.sim
+	var s: Dictionary = D.TURRETS.get(t.kind, {})
+	var said: Dictionary = Texts.structure(t.kind)
+	var power: float = t.get("power", 1.0)
+	var all := {}
+	var add := func(key: String, name: String, base: float, now: float, tail := "") -> void: all[key] = {"name": name, "base": base, "now": now, "tail": tail}
+	var hit: Array = []
+	if s.has("heal"):
+		add.call("dmg", "Heals", s.heal * power, s.heal * power, "/s")
+	elif s.has("dps"):
+		add.call("dmg", "Damage", s.dps * power * D.ALLY_POWER, s.dps * sim.turret_power(t) * (1.0 + t.get("haste", 0.0)), "/s")
+	elif s.has("dmg"):
+		add.call("dmg", "Damage", s.dmg * power * D.ALLY_POWER, s.dmg * sim.turret_power(t))
+		add.call("rate", "Attack speed", s.rate, s.rate * (1.0 + sim.buffs.rate + t.get("haste", 0.0)), "/s")
+	if all.has("dmg"):
+		add.call("range", "Range", s.range, s.range)
+		for key: String in ["dmg", "rate", "range"]:
+			if all.has(key):
+				hit.append("%s: %s" % [all[key].name, said_of(all[key])])
+		if not s.has("heal"):
+			hit.append("Hits: " + ("ground" if s.get("hits", "") == "ground" else "ground and air"))
+		if s.has("splash"):
+			hit.append("Splash: %s tiles" % Words.num(s.splash))
+	add.call("hp", "Health", t.max_hp, t.max_hp)
+	var squares: Array = []
+	if not hit.is_empty():
+		squares.append({"icon": "icon_mend" if s.has("heal") else "icon_attack", "name": "Healing" if s.has("heal") else "Attack", "tip": "\n".join(hit)})
+	squares.append({"icon": "icon_shield", "name": "Defense", "tip": "Health: " + said_of(all.hp)})
+	if said.has("tip"):
+		squares.append({"icon": "icon_building", "name": "Ability", "tip": Words.fill(said.tip, {"turret": t.kind})})
+	var tags: Array = ["Structure"]
+	if t.life < 1e5:
+		tags.append("%d s left" % ceili(t.life))
+	var k: float = clampf(t.hp / t.max_hp, 0.0, 1.0)
+	var left := [[ceili(t.hp - 0.01), ceili(t.max_hp - 0.01), Ui.BAD if edge == Ui.BAD or k <= 0.25 else v.AMBER if k <= 0.5 else v.SELECT]]
+	_draw_short(t, squares, said.get("says", ""), edge, {"name": turret_name(t), "left": left, "numbers": all, "tags": tags})
+
+
+## A mine on the ground, which has no health.
+func mine(z: Dictionary) -> void:
+	var said: Dictionary = Texts.structure("mine")
+	var all := {"dmg": {"name": "Damage", "base": z.dmg, "now": z.dmg, "tail": ""}}
+	var hit := "Damage: %s\nHits: ground\nSplash: %s tiles" % [said_of(all.dmg), Words.num(z.radius)]
+	_draw_short(z, [{"icon": "icon_attack", "name": "Attack", "tip": hit}], said.says, Ui.INK, {"name": "Mine", "icon": TRAIT_ICONS.mine, "left": [], "numbers": all, "tags": ["Structure"]})
 
 
 ## Where the zombies come from: how many waves, and a chip for each kind this round sends.
@@ -251,14 +302,20 @@ func _draw(b: Dictionary, name: String, hurts: String, stats: Array, tags: Array
 
 ## A unit in its seat as StarCraft II shows one: what it has left under its picture, squares that tell the rest
 ## when pointed at, and what it is for.
-func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> void:
+## `built` has what a structure shows in place of what is asked of a unit: {name, left, numbers, tags}.
+func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color, built := {}) -> void:
 	var ui: Node2D = v.ui
+	var name: String = built.get("name", "") if not built.is_empty() else v._name(u.kind)
+	var hue: Color = v.name_color(u.kind) if built.is_empty() else Ui.TEXT
 	top = seat.position.y
 	v._hits.append([seat, "panel"])
 	var pic := Rect2(seat.position + Vector2(10, 8), Vector2(76, 72))
-	Ui.slot(ui, pic, Ui.INK, v.name_color(u.kind).darkened(0.72))
-	v.hud.face(ui, u.kind, pic.grow(-Ui.P))
-	var left := left_of(u, edge)
+	Ui.slot(ui, pic, Ui.INK, (hue if built.is_empty() else Ui.MUTED).darkened(0.72))
+	if built.has("icon"):
+		v._pixel_icon(ui, Sprites.pixel(built.icon), pic.get_center(), 48.0)
+	else:
+		v.hud.face(ui, u.kind, pic.grow(-Ui.P))
+	var left: Array = left_of(u, edge) if built.is_empty() else built.left
 	var said := left.map(func(l: Array) -> String: return "%d/%d" % [l[0], l[1]])
 	if Ui.low: # what it has at most is among the numbers
 		said = range(left.size()).map(func(i: int) -> String: return said[i] if Ui.text_w(said[i]) <= TEXT_X - 14.0 else str(left[i][0]))
@@ -267,10 +324,10 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 		Ui.text(ui, Vector2(pic.get_center().x, pic.end.y + 13 + i * 17), said[i], big, left[i][2])
 	var at := seat.position + Vector2(TEXT_X, 0)
 	var room := seat.size.x - TEXT_X - 14 - aside
-	Ui.text(ui, at + Vector2(0, 20), v._name(u.kind), Ui.BODY, v.name_color(u.kind), HORIZONTAL_ALIGNMENT_LEFT)
-	var many: int = v.many(u)
+	Ui.text(ui, at + Vector2(0, 20), name, Ui.BODY, hue, HORIZONTAL_ALIGNMENT_LEFT)
+	var many: int = v.many(u) if built.is_empty() else 0
 	if many > 0:
-		Ui.text(ui, at + Vector2(Ui.text_w(v._name(u.kind)) + 12.0, 20), "×%d" % many, Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		Ui.text(ui, at + Vector2(Ui.text_w(name) + 12.0, 20), "×%d" % many, Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	var asked: Array = []
 	for i in squares.size():
 		var r := Rect2(at + Vector2(i * (SQUARE + 6.0), 36), Vector2(SQUARE, SQUARE))
@@ -282,9 +339,9 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 	# On a phone the numbers have the room under the squares, as they are bigger: the tags are beside the squares then, and the statuses beside the name.
 	var tag := Ui.BODY if Ui.low else Ui.TINY
 	var tags := Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)) if Ui.low else Rect2(at + Vector2(0, 87), Vector2(INF, 18))
-	_draw_numbers(Rect2(at + Vector2(0, 84), Vector2(room, 57)) if Ui.low else Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)), numbers(u))
+	_draw_numbers(Rect2(at + Vector2(0, 84), Vector2(room, 57)) if Ui.low else Rect2(at + Vector2(x, 36), Vector2(room - x, SQUARE)), numbers(u) if built.is_empty() else built.numbers)
 	var to := tags.position
-	for t: String in v.unit_tags(u):
+	for t: String in v.unit_tags(u) if built.is_empty() else built.tags:
 		var r := Rect2(to, Vector2(Ui.text_w(t, tag) + 12, 20 if Ui.low else 18))
 		if r.end.x > tags.end.x and to.x > tags.position.x:
 			to = Vector2(tags.position.x, to.y + 22)
@@ -295,8 +352,8 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color) -> vo
 		Ui.text(ui, r.get_center(), t, tag, Ui.MUTED)
 		to.x += r.size.x + 4
 	chips.clear()
-	x = Ui.text_w(v._name(u.kind)) + 12.0 + (Ui.text_w("×%d" % many) + 12.0 if many > 0 else 0.0) if Ui.low else 0.0
-	for c: Dictionary in statuses(u):
+	x = Ui.text_w(name) + 12.0 + (Ui.text_w("×%d" % many) + 12.0 if many > 0 else 0.0) if Ui.low else 0.0
+	for c: Dictionary in statuses(u) if built.is_empty() else []:
 		var r := Rect2(at + Vector2(x, 5 if Ui.low else 109), Vector2(28, 28))
 		if x + r.size.x > room:
 			break

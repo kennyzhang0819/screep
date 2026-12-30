@@ -11,6 +11,7 @@ const Bot := preload("res://sim/rounds_bot.gd")
 const View := preload("res://view/rounds_view.gd")
 const Towns := preload("res://view/towns.gd")
 const Best := preload("res://view/best.gd")
+const Picks := preload("res://tests/rounds_picks.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
 const Words := preload("res://view/words.gd")
@@ -47,6 +48,8 @@ func _initialize() -> void:
 	if part in ["", "view"]:
 		await check_view()
 		await check_still()
+		await Picks.of_mode(self, "zombies", false)
+		await Picks.of_mode(self, "zombies", true)
 	expect(ears.heard == 0, "%d script errors" % ears.heard)
 	print("zombies check %s" % ("ok" if failures == 0 else "FAILED (%d)" % failures))
 	quit(1 if failures else 0)
@@ -88,7 +91,7 @@ func check_armies() -> void:
 			var c := Clash.new()
 			c.open({"who": "marshal", "houses": [], "hero": false}, town, 1)
 			var side: RefCounted = c.sides[1]
-			expect(side.units.size() == many and Zombies.roll_call(town).all(func(k: Array) -> bool: return side.units.filter(func(u: Dictionary) -> bool: return u.kind == k[0]).size() == k[1]), "%s: as many come as are told" % name)
+			expect(side.units.size() == many and town.houses.all(func(h: Dictionary) -> bool: return side.units.filter(func(u: Dictionary) -> bool: return u.plot == h.plot and u.kind == h.kind).size() == h.n), "%s: as many come as are told" % name)
 			expect(side.units.all(func(u: Dictionary) -> bool: return is_equal_approx(side.rank_power(u), R.level_mult(u.rank))), "%s: they are as strong as their level" % name)
 			expect(side.units.all(func(u: Dictionary) -> bool: return u.pos.x > side.size.x / 2.0), "%s stands on its side" % name)
 		expect(seen.size() == all[stage - 1].size(), "the armies of round %d are not the same" % stage)
@@ -409,9 +412,7 @@ func check_view() -> void:
 	expect(theirs.size() == many and v.foes().size() == many, "all of the first army stand there while one shops")
 	expect(theirs.all(func(u: Dictionary) -> bool: return v.screen.has_point(v.hud_at_tile(u.pos))), "and all of them are on the screen")
 	expect(range(R.plots(v.run.who)).all(func(i: int) -> bool: return v.screen.encloses(v.plot_rect(i)) and not v.plot_rect(i).intersects(v.hud.shop_rect()) and not v.plot_rect(i).intersects(v.hud.pad_rect())), "and so are all of our plots, clear of the shop and of the place to sell")
-	for k: Array in Zombies.roll_call(town):
-		await tap_action(v, "ahead:" + k[0])
-		expect(v.foes().any(func(b: Dictionary) -> bool: return b.id == v.watched and b.kind == k[0]) and v.hud._boxed_at > 0.0, "a press on the face of a kind tells about it")
+	expect(not v._hits.any(func(h: Array) -> bool: return h[1].begins_with("ahead")), "with no list of them on the screen")
 	v._take([])
 	var one: Dictionary = theirs[0]
 	await click_at(v.hud_at_tile(one.pos))

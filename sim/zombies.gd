@@ -59,14 +59,3 @@ static func army(stage: int, i: int) -> Dictionary:
 			if not words.is_empty():
 				houses.append({"plot": c * R.ROWS + r, "kind": words[0], "makes": words[0], "level": int(words[2]) if words.size() > 2 else 1, "n": int(words[1])})
 	return {"v": R.VERSION, "id": "zombies-%d-%d" % [stage, i], "run": 0, "who": R.ZOMBIES.who.key, "round": stage, "wins": stage - 1, "losses": 0, "tier": R.TIERS, "hero": false, "houses": houses}
-
-
-## Whom an army has and how many, the most dangerous first: [[kind, how many]].
-static func roll_call(town: Dictionary) -> Array:
-	var many := {}
-	for h: Dictionary in town.houses:
-		many[h.kind] = many.get(h.kind, 0) + int(h.n)
-	var out: Array = many.keys().map(func(k: String) -> Array: return [k, many[k]])
-	var order: Array = R.ZOMBIES.houses.keys()
-	out.sort_custom(func(a: Array, b: Array) -> bool: return order.find(a[0]) > order.find(b[0]))
-	return out

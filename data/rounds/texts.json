@@ -10,6 +10,49 @@
 		"Learns": "Gains {learns} ranks at a time.",
 		"Blood Scent": "+{rate%} attack speed for every 10% of your units that are gone. Max +{most%}."
 	},
+	"structures": {
+		"autogun": {
+			"says": "Attacks the closest enemy."
+		},
+		"flame": {
+			"says": "Short-range flames that hit groups of ground enemies."
+		},
+		"lightning": {
+			"says": "Attacks the enemy with the most health."
+		},
+		"rocket": {
+			"says": "Long-range attacks that hit groups of enemies."
+		},
+		"mortar": {
+			"says": "Attacks groups of ground enemies from far away. Cannot hit enemies next to it."
+		},
+		"laser": {
+			"says": "Hits all enemies in a line."
+		},
+		"glue": {
+			"says": "Slows enemies it hits.",
+			"tip": "Slows by {turret:slow%} for {turret:slow_time} s."
+		},
+		"briar": {
+			"says": "Attacks the closest enemy."
+		},
+		"repair": {
+			"says": "Heals allies nearby."
+		},
+		"stew": {
+			"says": "Heals allies nearby."
+		},
+		"barricade": {
+			"says": "Blocks the way. Enemies nearby attack it first.",
+			"tip": "Taunts enemies within {turret:range} tiles."
+		},
+		"mine": {
+			"says": "Explodes when an enemy on the ground steps on it."
+		},
+		"stone": {
+			"says": "Blocks the way."
+		}
+	},
 	"units": {
 		"guard": {
 			"says": "Sturdy melee fighter that holds the front line. Gains ranks twice as fast.",

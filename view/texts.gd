@@ -30,6 +30,11 @@ static func tip(who: Dictionary, kind: String, square: String) -> String:
 	return of(who, kind).get("tips", {}).get(square, "")
 
 
+## {says, tip} of what units set up on the land: a gun, a wall, a repair post.
+static func structure(kind: String) -> Dictionary:
+	return ALL.structures.get(kind, {})
+
+
 ## A square that many units have.
 static func shared(kind: String, square: String) -> String:
 	return ALL.units.get(kind, {}).get("tips", {}).get(square, ALL.shared[square])

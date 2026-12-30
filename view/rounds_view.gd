@@ -579,9 +579,6 @@ func act(action: String) -> bool:
 		"r_next":
 			_next()
 			return true
-		"ahead":
-			_look_ahead(rest)
-			return true
 		"fights":
 			Native.by_scripts = not Native.by_scripts
 			return true
@@ -770,6 +767,67 @@ func _takes(x: Dictionary) -> bool:
 	return not x.get("body", x).has("of")
 
 
+## What a click at `p` (tiles) takes, of either side: whoever is drawn in front there, else the nearest within reach of a finger or a mouse.
+func _under(p: Vector2) -> int:
+	var best := NOTHING
+	var front := -INF
+	var near_by := NOTHING
+	var bd: float = maxf(0.25, (Hand.reach() if Hand.finger else TOUCH_PX) / zoom / TILE)
+	for x: Dictionary in m.units + m.turrets + foes():
+		if absf(x.pos.x - p.x) > 5.0 or absf(x.pos.y - p.y) > 6.0 or not _takes(x):
+			continue # nothing is drawn that far from where it stands
+		var c: Vector2 = x.pos + Vector2(0, -0.2)
+		var half := Vector2.ONE * float(x.get("wide", 0.65))
+		var up := false
+		if x.has("rank"):
+			c = _unit_drawn(x)
+			half = _unit_dims(x) * 0.5 / TILE
+			up = x.air
+		elif x.get("body", {}).has("rank"):
+			c = _middle(x, _bug_air(x)) / TILE
+			half = _bug_dims(x) * 0.5 / TILE
+			up = _bug_air(x)
+		var off := (p - c) / half
+		var far: float = maxf(0.0, off.length() - 1.0) * minf(half.x, half.y)
+		if far == 0.0:
+			var at: float = x.pos.y + (1000.0 if up else 0.0)
+			if at > front:
+				front = at
+				best = x.id
+		elif far < bd:
+			bd = far
+			near_by = x.id
+	return best if best != NOTHING else near_by
+
+
+## A mine is no body: it is known by its place, as {mine: where, side}, empty for none within reach of `p`.
+func _mine_under(p: Vector2) -> Dictionary:
+	var out := {}
+	var bd: float = maxf(0.4, (Hand.reach() if Hand.finger else TOUCH_PX) / zoom / TILE)
+	for i in 2:
+		for z: Dictionary in duel.sides[i].zones:
+			if z.kind == "mine" and z.pos.distance_to(p) < bd:
+				bd = z.pos.distance_to(p)
+				out = {"mine": z.pos, "side": i}
+	return out
+
+
+## The mine that is looked at, {} once it is gone.
+func mine_looked() -> Dictionary:
+	if looked.has("mine"):
+		for z: Dictionary in duel.sides[looked.side].zones:
+			if z.kind == "mine" and z.pos == looked.mine:
+				return z
+	return {}
+
+
+func _draw_rings() -> void:
+	super()
+	var z := mine_looked()
+	if not z.is_empty():
+		Pix.ring(self, px(z.pos), 7 * T, SELECT if looked.side == seat else Ui.BAD, 1)
+
+
 func _boxed(units: Array, _built: Array, _all: bool) -> Array:
 	return units
 
@@ -845,7 +903,9 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	if had.has("plot"):
 		_box = {"from": at, "to": at, "shift": shift, "double": had.double} # it was a click, on a unit or beside one
 	super(at, shift, ctrl)
-	if (phase == "fight" or not run.ahead().is_empty()) and not box.is_empty() and _chosen().is_empty() and watched == NOTHING:
+	if not box.is_empty() and _chosen().is_empty() and watched == NOTHING and box.from.distance_to(at) <= Hand.slack():
+		looked = _mine_under(board_at(at))
+	if (phase == "fight" or not run.ahead().is_empty()) and not box.is_empty() and _chosen().is_empty() and watched == NOTHING and not looked.has("mine"):
 		watched = _boxed_foe(Rect2(board_at(box.from), Vector2.ZERO).expand(board_at(at)))
 	if had.is_empty() or phase != "build":
 		return
@@ -1411,15 +1471,6 @@ func _fresh() -> Color:
 
 
 # --- what the box is about ---
-
-## The box is about the first of a kind among those who wait.
-func _look_ahead(kind: String) -> void:
-	_take([])
-	for b: Dictionary in foes():
-		if b.kind == kind:
-			watched = b.id
-			return
-
 
 ## The box is about the house at this point of the HUD, in the shop or on a plot, in place of the selection.
 func look_at_house(at: Vector2) -> void:

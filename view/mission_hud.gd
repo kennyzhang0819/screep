@@ -480,7 +480,7 @@ func _draw_one(x: Dictionary, edge := Ui.INK) -> void:
 	elif x.has("rank"):
 		v.card.unit(x, edge)
 	elif not x.is_empty():
-		v.card.turret(x) # a piece of a wall
+		v.card.turret(x, edge) # a piece of a wall, or what a unit has set up
 
 
 ## Several: a tile for each, those the command card is about with a bright rim, on pages when there are many.
