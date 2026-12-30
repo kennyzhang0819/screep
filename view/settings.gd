@@ -33,9 +33,8 @@ const ALL := {
 	"scroll_speed": {"tab": "Controls", "name": "Scroll speed", "section": "controls", "default": 5, "dial": [1, 9]},
 	"zoom_speed": {"tab": "Controls", "name": "Zoom speed", "section": "view", "default": 5, "dial": [1, 9]},
 	"invert_zoom": {"tab": "Controls", "name": "Invert zoom", "section": "controls", "default": 0, "pick": OFF_ON},
-	"lock_mouse": {"tab": "Controls", "name": "Lock mouse to window", "section": "controls", "default": "full", "pick": [["off", "Off"], ["full", "Fullscreen"], ["on", "Always"]]},
 }
-const NOT_IN_A_BROWSER := ["display", "monitor", "resolution", "vsync", "fps_cap", "lock_mouse"] # which has these in its own hands
+const NOT_IN_A_BROWSER := ["display", "monitor", "resolution", "vsync", "fps_cap"] # which has these in its own hands
 const SIZES := [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1920, 1200),
 	Vector2i(2560, 1440), Vector2i(2560, 1600), Vector2i(3440, 1440), Vector2i(3840, 2160)]
 const BUSES := {"master": "Master", "music": "Music", "effects": "Effects", "interface": "Interface"}
