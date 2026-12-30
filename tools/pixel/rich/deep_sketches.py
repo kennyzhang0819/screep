@@ -1,4 +1,4 @@
-"""The black shapes the people of the deep were chosen from: seven Sea Kings and five Tidemen, at the size they have in the game."""
+"""The black shapes the people of the deep were chosen from: eight Sea Kings and five Tidemen, at the size they have in the game."""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from orc_sketches import fist, limb, picture, poly, round_, shape
@@ -106,7 +106,61 @@ def k7():
     return c | head(88, 44, .8, "coral", False)
 
 
-KINGS = [k1, k2, k3, k4, k5, k6, k7]
+def brow(x, y, k=1.0, back=True):
+    """The second head: small, a rock of a brow, a heavy underjaw, feelers that hang clear, a comb of spines laid back."""
+    p = lambda *q: [(x + u * k, y + v * k) for u, v in q]
+    c = poly(*p((-12, 6), (-13, -6), (-7, -14), (4, -15), (14, -12), (21, -8), (21, -4), (17, -2), (23, 3), (22, 6), (17, 7), (24, 9), (23, 14), (14, 18), (0, 16)))
+    if back:
+        c |= poly(*p((8, -13), (-6, -26), (-4, -17), (-20, -26), (-14, -14), (-29, -17), (-16, -5), (-26, -2), (-10, 4)))
+    for u, l, b in ((2, 26, -4), (8, 30, 2), (14, 25, 6), (20, 17, 6)):
+        c |= limb(p((u, 12), (u + b * .3, 12 + l * .5), (u + b, 12 + l)), [6 * k, 5 * k, 1.4 * k])
+    return c
+
+
+def coil(tip=True):
+    """Two rolls of tail, one on the other, its end coming round behind him."""
+    c = round_((8, 100), (3, 93), (10, 86), (34, 82), (64, 82), (86, 86), (92, 94), (88, 100)) | round_((26, 87), (24, 79), (36, 73), (58, 72), (74, 76), (78, 83), (68, 89), (38, 90))
+    return c | (limb([(14, 93), (-2, 92), (-12, 82), (-11, 70)], [15, 12, 8, 5]) | fluke(-11, 70, -80, .9) if tip else set())
+
+
+def chest(lean=0, up=0):
+    """A deep chest in profile, a narrow waist, the neck rising out of the shoulders."""
+    q = [(42, 80), (38, 68), (28, 56), (24, 44), (30, 33), (44, 26), (62, 24), (76, 26), (86, 34), (90, 46), (84, 58), (74, 68), (72, 80)]
+    return round_(*[(x + lean * (80 - y) / 50, y - up * (80 - y) / 50) for x, y in q])
+
+
+HAND = ((104, 40), (108, 30), (112, 32), (113, 38), (122, 35), (123, 38), (115, 43), (122, 47), (120, 50), (111, 49), (104, 50))
+
+
+def k8():
+    """The trident level over his head, drawn back to strike, the free hand open ahead."""
+    c = coil() | chest(0, 8) | limb([(42, 33), (15, 35), (11, 2)], [26, 20, 14]) | fist(11, -4, 7) | trident(11, -4, 0, 88, 30, .95)
+    c |= limb([(80, 34), (95, 50), (107, 41)], [17, 14, 9]) | poly(*[(x + 1, y - 4) for x, y in HAND])
+    return c | brow(84, 20, .74)
+
+
+def k9():
+    """Leaning back for the blow, the trident steep behind him."""
+    c = coil() | chest(-12) | limb([(32, 40), (6, 34), (4, 8)], [28, 20, 14]) | fist(4, 2, 7) | trident(4, 1, -24, 66, 36, .95)
+    c |= limb([(70, 40), (90, 52), (104, 45)], [17, 14, 9]) | poly(*HAND)
+    return c | brow(74, 28, .72)
+
+
+def k10():
+    """Leaning into the throw, the trident far back and rising."""
+    c = coil() | chest(10) | limb([(50, 40), (22, 46), (6, 26)], [28, 20, 14]) | fist(3, 21, 7) | trident(3, 20, -10, 98, 26, .95)
+    c |= limb([(90, 42), (104, 56), (114, 47)], [17, 14, 9]) | poly(*[(x + 8, y + 2) for x, y in HAND])
+    return c | brow(94, 33, .7)
+
+
+def k11():
+    """Upright as a pillar, the trident at his side, the hand commanding."""
+    c = coil() | chest(0, 6) | limb([(40, 36), (16, 48), (10, 28)], [28, 20, 14]) | fist(10, 24, 7) | trident(10, 24, -86, 22, 66, .95)
+    c |= limb([(80, 36), (96, 44), (108, 38)], [17, 14, 9]) | poly((104, 33), (124, 33), (124, 37), (114, 39), (113, 45), (104, 44))
+    return c | brow(84, 21, .72)
+
+
+KINGS = [k8, k9, k10, k11, k1, k2, k3, k5]
 
 TIDEMEN = [
     lambda: shape(  # the trident levelled, a lunge
@@ -205,10 +259,10 @@ TIDEMEN = [
 
 if __name__ == "__main__":
     from PIL import Image
-    ims = [picture(f()) for f in KINGS + TIDEMEN]
-    c, x, y = Image.new("RGBA", (660, 330), (150, 140, 120, 255)), 6, 138
+    ims = [picture(f()) for f in KINGS[:4]]
+    c, x, y = Image.new("RGBA", (700, 170), (150, 140, 120, 255)), 6, 138
     for i, im in enumerate(ims):
-        if x + im.width > 654:
+        if x + im.width > 694:
             x, y = 6, y + 140
         c.alpha_composite(im, (x, y - im.height)); x += im.width + 10
-    c.resize((1980, 990), 0).save(sys.argv[1])
+    c.resize((2100, 510), 0).save(sys.argv[1])
