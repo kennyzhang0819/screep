@@ -21,12 +21,15 @@ void fragment() {
 		if (col.a < 0.5) {
 			// The heat over it: a row now and then stands an art pixel aside.
 			vec2 q = p + vec2(floor(sin(p.y * 0.55 + t * 2.6) * 0.62 + 0.5), 0.0);
-			float grain = textureLod(noise, (q + 0.5) / 256.0, 0.0).b - 0.5;
 			vec2 creeps = vec2(0.3, 1.0) * t;
+			vec2 on = q - floor(creeps * 1.3); // what swims on it goes along
+			float grain = textureLod(noise, (on + 0.5) / 256.0, 0.0).b - 0.5;
+			float floe = textureLod(noise, on * vec2(0.7, 1.0) / 130.0, 0.0).r;
 			float a = textureLod(noise, (q * vec2(0.8, 1.0) - creeps * 1.6) / 560.0, 0.0).r;
 			float b = textureLod(noise, (q * vec2(0.8, 1.0) - creeps * 1.1 + 90.0) / 480.0, 0.0).g;
 			float seam = abs(a - b) + grain * 0.035; // the crust is torn where two hills of the noise are as high
 			float heat = 3.6 - seam * 26.0 + breath * 0.9;
+			heat -= smoothstep(0.5, 0.62, floe) * 1.5; // floes of crust
 			heat += smoothstep(5.0, 0.0, bank) * 0.8; // it is torn along its banks
 			float tone = clamp(floor(heat + 0.5), 0.0, 5.0);
 			if (tone < 1.0 && grain > 0.12) {
