@@ -32,7 +32,7 @@ func tick(dt: float) -> void:
 		# Sand runs over the floor to its jaws, from as far as it pulls.
 		for i in int(GRAINS * dt * room + randf()):
 			var off: Vector2 = Vector2.from_angle(randf() * TAU) * sqrt(randf_range(0.1, 1.0)) * p.radius * TILE
-			v.atk.dust(v.px(u.pos) + off, "leather" if randf() < 0.7 else "gold", 1, off.length() / FLOW * 0.9, {"dir": (-off).angle(), "cone": 0.15, "life": FLOW, "drag": 0.0})
+			v.atk.dust(v.px(u.pos) + off, "earth" if randf() < 0.7 else "grit", 1, off.length() / FLOW * 0.9, {"dir": (-off).angle(), "cone": 0.15, "life": FLOW, "drag": 0.0})
 
 
 func event(e: Dictionary) -> bool:

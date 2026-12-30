@@ -323,6 +323,7 @@ struct Art {
     call: Clip,
     cast: Clip,
     lift: Clip,
+    lights: Vec<Vec<[i32; 4]>>, // by cell, what of it does not fade
     aimed: [[Clip; 10]; 5], // LOOP, WIND, HIT, REST, HOLD for every aim, then sieged
 }
 
@@ -581,6 +582,7 @@ impl RustPaint {
             call: clip("call"),
             cast: clip("cast"),
             lift: clip("lift"),
+            lights: boxes(&info),
             aimed,
         };
         self.kinds[i].arts[seat as usize].insert(look, art);
@@ -1216,6 +1218,13 @@ fn tint(camp: &Camp, u: &Seen, k: &Kind) -> Color {
     out
 }
 
+/// "lights" of an entry in Rich._info.
+fn boxes(info: &VarDictionary) -> Vec<Vec<[i32; 4]>> {
+    let list = |v: &Variant| v.try_to::<VarArray>().unwrap_or_default();
+    let all = info.get("lights").map(|v| list(&v)).unwrap_or_default();
+    all.iter_shared().map(|cell| list(&cell).iter_shared().map(|q| std::array::from_fn(|i| number(&list(&q).at(i)) as i32)).collect()).collect()
+}
+
 /// _draw_unit
 fn body(b: &mut Brush, now: &Now, camp: &Camp, u: &Seen, k: &Kind, art: &Art, dims: V2) {
     let (s, c, id) = (k.stat(u), u.top, u.id as f64);
@@ -1268,7 +1277,14 @@ fn body(b: &mut Brush, now: &Now, camp: &Camp, u: &Seen, k: &Kind, art: &Art, di
             let swim = middle + v2((now.time * 7.0 + id).sin() * 2.0 * T, 0.0);
             b.cut(Rect2::new(at(snap(swim - art.side.div(2.0), b.step)), size), sheet, from, rgba(0.4, 0.9, 1.0, 0.22));
         }
-        b.cut(Rect2::new(at(snap(middle - art.side.div(2.0), b.step)), size), sheet, from, p.tint);
+        let corner = at(snap(middle - art.side.div(2.0), b.step));
+        b.cut(Rect2::new(corner, size), sheet, from, p.tint);
+        for &[x, y, w, h] in art.lights.get(n as usize).filter(|_| u.fades).into_iter().flatten() { // Rich.draw_lights
+            let t = T as f32;
+            let to = corner + Vector2::new(if flip { art.cell - x - w } else { x } as f32, y as f32) * t;
+            let its = Vector2::new(w as f32, h as f32);
+            b.cut(Rect2::new(to, Vector2::new(if flip { -its.x } else { its.x }, its.y) * t), sheet, Rect2::new(from.position + Vector2::new(x as f32, y as f32), its), Color::WHITE);
+        }
     }
     if bigger {
         b.rs.canvas_item_add_set_transform(b.ci, Transform2D::from_cols(Vector2::RIGHT, Vector2::DOWN, at(now.base)));

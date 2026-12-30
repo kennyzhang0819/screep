@@ -473,6 +473,7 @@ KINDS = {
     "ice_picker": (picker_clips, 20, 23, 9, (27, 15), 1), "ice_lampling": (lampling_clips, 18, 22, 9, (16, 8), 1), "ice_lancer": (lancer_clips, 40, 36, 25, (60, 24), 1.2),
     "ice_ray": (ray_clips, 24, 35, 18, (20, 30), 1.3), "ice_lantern": (lantern_clips, 50, 55, 22, (46, 24), 1.2), "ice_hunter": (ice_hunter.clips, 104, 98, 58, (112, 94), 1.9),
 }
+HIDES = ("ice_picker", "ice_lancer")  # whom one sees faded until he is detected
 STILLS = {"ice_picker": picker, "ice_lampling": lampling, "ice_lancer": lancer, "ice_ray": ray, "ice_lantern": lantern, "ice_hunter": ice_hunter.hunter}
 
 
@@ -482,6 +483,27 @@ def light(c, kind):
     far = (min if kind == "ice_ray" else max)((q[0] for q in hot), default=0)
     near = [q for q in hot if abs(q[0] - far) <= 12]
     return (sum(q[0] for q in near) / len(near), sum(q[1] for q in near) / len(near)) if near else (0, 0)
+
+
+def glows(c, kind):
+    """The pixels of its light in a frame."""
+    x, y = light(c, kind)
+    return {q for q, v in c.px.items() if isinstance(v, tuple) and v[0] == LAMP and v[1] >= 2 and abs(q[0] - x) <= 9 and abs(q[1] - y) <= 9}
+
+
+def boxes(spots, at):
+    """The same as few boxes [x, y, wide, high] in its cell: what does not fade while nobody detects it (Rich.draw_lights)."""
+    left, out = {at(q) for q in spots}, []
+    while left:
+        x, y = min(left, key=lambda q: (q[1], q[0]))
+        w = h = 1
+        while (x + w, y) in left:
+            w += 1
+        while all((x + i, y + h) in left for i in range(w)):
+            h += 1
+        left -= {(x + i, y + j) for i in range(w) for j in range(h)}
+        out.append([x, y, w, h])
+    return out
 
 
 def mask(t):
@@ -523,7 +545,8 @@ def build():
         spots_ = [at(q) for v in clips.values() for c in v for q in c.px]
         reach = max(max(-min(x, y), x - n + 1, y - n + 1) for x, y in spots_) + 2
         eyes = [[round(v + .5 - n / 2, 1) for v in at(light(c, kind))] for v in clips.values() for c in v] if kind in ("ice_lampling", "ice_hunter") else None
-        core.PACK.add(kind, n, n + 2 * reach, {name: [figure(c, middle, ground, n) for c in v] for name, v in clips.items()}, at(tip), **({"eyes": eyes} if eyes else {}))
+        core.PACK.add(kind, n, n + 2 * reach, {name: [figure(c, middle, ground, n) for c in v] for name, v in clips.items()}, at(tip), **({"eyes": eyes} if eyes else {}),
+                      **({"lights": [boxes(glows(c, kind), lambda q: tuple(v + reach for v in at(q))) for v in clips.values() for c in v]} if kind in HIDES else {}))
         if k != 1:
             core.PACK.kinds[kind]["info"]["k"] = k
     core.PACK.add("face_ice", 32, 52, {"idle": [mask(k / 6) for k in range(6)]}, (16, 16))

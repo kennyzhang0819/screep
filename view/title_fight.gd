@@ -179,8 +179,8 @@ func _strike(u: Dictionary) -> void:
 		shake = maxf(shake, 9.0 if u.kind == "titan" else 6.0)
 		for i in 16:
 			var a := i * TAU / 16.0
-			_part("puff_s", _row("puff_s", "leather") * 3 + i % 3, foot + Vector2(cos(a), sin(a) * 0.5) * 18.0, Vector2(cos(a), sin(a) * 0.5) * 170.0, _rng.randf_range(0.4, 0.65), {"drag": 3.4})
-		_dust(foot, "stone", 16, 230.0, {"life": 0.6, "g": 480.0, "lift": -170.0, "wide": 24.0})
+			_part("puff_s", _row("puff_s", "earth") * 3 + i % 3, foot + Vector2(cos(a), sin(a) * 0.5) * 18.0, Vector2(cos(a), sin(a) * 0.5) * 170.0, _rng.randf_range(0.4, 0.65), {"drag": 3.4})
+		_dust(foot, "grit", 16, 230.0, {"life": 0.6, "g": 480.0, "lift": -170.0, "wide": 24.0})
 		for o: Dictionary in _foes_of(u):
 			if o != f and o.pos.distance_to(foot / TILE) < 1.6:
 				_hurt(o, 2.0, u.face)
@@ -218,7 +218,7 @@ func _land(s: Dictionary) -> void:
 	shake = maxf(shake, 4.0)
 	_play("boom_m", L.get("boom", "fire"), s.b, 0.62)
 	_dust(s.b, L.get("boom", "fire"), 12 + int(r / T), r * 4.0, {"life": 0.6, "g": 240.0, "lift": -70.0})
-	_dust(s.b, "stone", 8, r * 3.0, {"life": 0.6, "g": 420.0, "lift": -120.0})
+	_dust(s.b, "grit", 8, r * 3.0, {"life": 0.6, "g": 420.0, "lift": -120.0})
 	_puffs(s.b, "smoke", 3 + int(r / TILE * 2.0), r * 1.2)
 	if not s.foe.kind in FLYERS:
 		_marks.append({"p": s.b, "r": r * 0.5, "col": Color(0.05, 0.03, 0.04, 0.34), "t": 0.0, "life": 3.5})

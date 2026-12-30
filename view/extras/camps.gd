@@ -103,8 +103,6 @@ static func _about(c: Vector2, d: Vector2, sheet: String) -> Vector2:
 
 
 func draw_over(ci: CanvasItem) -> void:
-	for id: int in _ice:
-		_shut(ci, v.sim.find(id))
 	for u: Dictionary in v.special():
 		var cold: float = u.get("frost", 0.0)
 		var dark: int = u.get("curse", 0)
@@ -124,13 +122,18 @@ func draw_over(ci: CanvasItem) -> void:
 			Pix.dot(ci, at - Vector2(0, T), 1, CURSE[2])
 
 
-## Ice shut round one of theirs: it closes, light runs over it, it breaks (tick).
-func _shut(ci: CanvasItem, b: Dictionary) -> void:
-	if b.is_empty() or not b.has("body") or b.body.hp <= 0.0 or not Rich.has_fx("frozen_s") or not v._on_screen(b.body):
+## Whom on_bug() draws something on.
+func gripped() -> Array:
+	return _ice.keys()
+
+
+## Ice shut round one of theirs whose body is drawn at `c`: it closes, light runs over it, it breaks (tick).
+func on_bug(ci: CanvasItem, b: Dictionary, c: Vector2) -> void:
+	if not _ice.has(b.id) or not b.has("body") or b.body.hp <= 0.0 or not Rich.has_fx("frozen_s"):
 		return
 	var d: Vector2 = v._unit_dims(b.body)
 	var sheet := "frozen" + _size(d.x)
-	var at := _about(v.middle(b.body), d, sheet)
+	var at := _about(c, d, sheet)
 	var since: float = _whole[b.id] - _ice[b.id]
 	if since > SHUTS * 0.66:
 		Rich.fx(ci, sheet, 1, 0, at, v.fx.base, false, Color(1, 1, 1, 0.42))

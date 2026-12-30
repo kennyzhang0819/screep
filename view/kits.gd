@@ -194,7 +194,7 @@ func event(e: Dictionary) -> bool:
 				if Rich.on:
 					v.atk.dust(at, "pink", 8, 120.0, {"life": 0.4, "delay": WIND + LASH})
 			elif Rich.on:
-				v.atk.dust(at + Vector2(0, 14), "leather", 3, 110.0, {"life": 0.35, "lift": -40.0, "g": 240.0})
+				v.atk.dust(at + Vector2(0, 14), "earth", 3, 110.0, {"life": 0.35, "lift": -40.0, "g": 240.0})
 			_yank = -1
 			return true
 		"sweep":
@@ -330,7 +330,7 @@ func _boom(e: Dictionary, at: Vector2) -> bool:
 			v.fx.ring(at, Color.WHITE, r * 0.2, r * 1.3, 0.35, 5.0)
 			v.fx.ring(at, Color("ff9d2e"), r * 0.1, r * 1.1, 0.6, 4.0)
 			v.atk.dust(at, "fire", 60, r * 4.6, {"life": 1.0, "g": 200.0, "lift": -120.0})
-			v.atk.dust(at, "stone", 26, r * 3.4, {"life": 0.9, "g": 460.0, "lift": -170.0})
+			v.atk.dust(at, "grit", 26, r * 3.4, {"life": 0.9, "g": 460.0, "lift": -170.0})
 			for i in 22:
 				var out := Vector2.from_angle(i * TAU / 22.0) * Vector2(1.0, 0.6)
 				v.atk.puffs(at + out * r * 0.5, 1, r * 1.6, {"dir": out.angle(), "cone": 0.3, "life": 1.0, "delay": 0.05})
@@ -483,7 +483,7 @@ func _unit_tick(u: Dictionary, dt: float, room: float) -> void:
 		if u.shift > 0.0 and md.name == "siege" and randf() < 9.0 * dt * room:
 			v.atk.puffs(v.px(u.pos) + Vector2(randf_range(-34, 34), 26), 1, 40.0, {"small": true, "life": 0.5})
 		if u.shift > 0.0 and md.name == "burrow" and randf() < 26.0 * dt * room:
-			v.atk.dust(v.px(u.pos) + Vector2(randf_range(-14, 14), 18), "leather", 2, 130.0, {"dir": -PI / 2.0, "cone": 1.8, "life": 0.5, "g": 420.0, "lift": -50.0})
+			v.atk.dust(v.px(u.pos) + Vector2(randf_range(-14, 14), 18), "earth", 2, 130.0, {"dir": -PI / 2.0, "cone": 1.8, "life": 0.5, "g": 420.0, "lift": -50.0})
 	var sh: Dictionary = u.get("shade", {})
 	if not sh.is_empty() and sh.get("t", 1.0) > 0.0:
 		if randf() < 24.0 * dt * room:
@@ -523,7 +523,7 @@ func _changed(u: Dictionary, name: String) -> void:
 			v.atk._dig(at)
 		"land":
 			if u.air:
-				v.atk.puffs(at + Vector2(0, 24), 6, 120.0, {"col": "leather", "wide": 14.0, "life": 0.6})
+				v.atk.puffs(at + Vector2(0, 24), 6, 120.0, {"col": "earth", "wide": 14.0, "life": 0.6})
 			else:
 				v.atk._quake(at + Vector2(0, TILE * 0.35), TILE * 1.1)
 				v._shake = maxf(v._shake, 3.0)
@@ -738,7 +738,7 @@ func _horde(e: Dictionary, at: Vector2) -> void:
 			a.dust(at, "steel", 6, 140.0, {"life": 0.3, "g": 260.0})
 		"smash":
 			a._quake(at + Vector2(0, TILE * 0.3), e.radius * TILE)
-			a.dust(at, "stone", 16, 260.0, {"life": 0.6, "g": 420.0, "lift": -120.0, "wide": 20.0})
+			a.dust(at, "grit", 16, 260.0, {"life": 0.6, "g": 420.0, "lift": -120.0, "wide": 20.0})
 			v._shake = maxf(v._shake, 5.0)
 		"bile":
 			a.sheet("zb_burst", at, 0.45)
@@ -748,7 +748,7 @@ func _horde(e: Dictionary, at: Vector2) -> void:
 		"risen":
 			if Rich.has_fx("grave_open"):
 				a.sheet("grave_open", at + Vector2(0, 6 * T), 0.9)
-			a.dust(at + Vector2(0, 20), "leather", 10, 120.0, {"life": 0.6, "g": 320.0, "lift": -110.0})
+			a.dust(at + Vector2(0, 20), "earth", 10, 120.0, {"life": 0.6, "g": 320.0, "lift": -110.0})
 		"call":
 			a.star(at - Vector2(0, TILE * 0.5), "purple", true)
 			a.dust(at, "purple", 14, 110.0, {"life": 0.7, "lift": -40.0, "wide": 14.0})

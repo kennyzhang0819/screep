@@ -118,6 +118,7 @@ func _new_sim(game_seed: int) -> Squad:
 	Flair.dress(m.who.id)
 	arena = run.act().arena if not run.ahead().is_empty() else Arena.of_round(run.stage())
 	ambience.open(arena, m.size, int(m.plan.pad))
+	Rich.land = Arena.DUST[arena]
 	Web.tint(Color(Arena.FOG[arena][0]))
 	if phase == "build" and not run.ahead().is_empty() and run.act().id != _act:
 		_act = run.act().id

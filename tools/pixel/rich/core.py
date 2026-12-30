@@ -50,6 +50,9 @@ RAMPS = {
     "opal":       ["#3d1846", "#8a3f8e", "#d76fb8", "#7fd6d8", "#d6f7ea", "#ffffff"],
     # Every beast's eye.
     "beast_amber": ["#64240a", "#b04a08", "#ee8412", "#ffbc2c", "#ffe878", "#fffce0"],
+    "snow":   ["#3f4d61", "#6d7f94", "#97aabc", "#bfced9", "#dfe8ee", "#f6fafb"],
+    "sand":   ["#3a2c20", "#6b5540", "#8f755a", "#b39674", "#cfb894", "#e8d8ba"],
+    "ash":    ["#1d191a", "#393333", "#544d4d", "#736b69", "#938a86", "#b7afa9"],
     "smoke":  ["#2c2b33", "#46444d", "#66636b", "#8d8a8e", "#b6b3b1", "#dcdad4"],
     # What the missions mine.
     "copper": ["#3b120c", "#85301a", "#c4572a", "#ec8a4a", "#ffc08a", "#fff0d8"],

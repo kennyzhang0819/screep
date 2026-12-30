@@ -5,6 +5,7 @@ extends RefCounted
 
 const Pix := preload("res://view/pix.gd")
 const D := preload("res://sim/squad_defs.gd")
+const Arena := preload("res://view/arena.gd")
 const DIR := "res://art/rich/"
 const T := 3.0 # board units per art pixel, as Pix.T
 const AIMS := [-60.0, -30.0, 0.0, 30.0, 60.0] # degrees a gun can point, facing right
@@ -198,6 +199,21 @@ static func eye(kind: String, anim: String, frame: int, angle: float) -> Vector2
 	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
 
 
+## What glows on a body that is hard to see: those pixels once more, at full strength. For nobody without "lights".
+static func draw_lights(ci: CanvasItem, kind: String, anim: String, frame: int, at: Vector2, flip: bool) -> void:
+	var i: Dictionary = _info[art(kind)]
+	if not i.has("lights") or not i.anims.has(anim):
+		return
+	var its := _cut(kind)
+	var n: int = int(i.anims[anim][0]) + posmod(frame, int(i.anims[anim][1]))
+	var cell: int = its[2]
+	var corner := Pix.snap(at - its[4] / 2.0)
+	for q: Array in i.lights[n]:
+		var from := Rect2(q[0], q[1], q[2], q[3])
+		var to := Vector2(cell - q[0] - q[2] if flip else q[0], q[1])
+		ci.draw_texture_rect_region(its[0], Rect2(corner + to * T, Vector2(-q[2] if flip else q[2], q[3]) * T), Rect2(from.position + Vector2(n % its[3], n / its[3]) * cell, from.size))
+
+
 static func has_point(kind: String, what: String) -> bool:
 	return _info[art(kind)].has(what)
 
@@ -242,6 +258,9 @@ static func _blit(ci: CanvasItem, t: Texture2D, src: Rect2, at: Vector2, flip: b
 
 # --- effect sheets ---
 
+static var land: Dictionary = Arena.DUST.grove # what "earth" and "grit" are where one fights
+
+
 static func has_fx(sheet: String) -> bool:
 	return _fx.has(sheet)
 
@@ -255,7 +274,7 @@ static func fx_cell(sheet: String) -> float:
 
 
 static func fx_row(sheet: String, name: String) -> int:
-	return maxi(0, (_fx[sheet].names as Array).find(name))
+	return maxi(0, (_fx[sheet].names as Array).find(land.get(name, name)))
 
 
 static func fx_frames(sheet: String) -> int:
