@@ -1,6 +1,7 @@
-"""The dragons of the inferno beside units there are, for the owner to judge: docs/images/dragons.png. Nothing of this is in the game yet.
+"""The dragons of the inferno beside units there are, for the owner to judge: docs/images/dragons.png. 
 
 python -I tools/pixel/rich/dragons_sheet.py [out.png]
+python -I tools/pixel/rich/dragons_sheet.py film [out.gif]     their clips one after another, out of the built sheets: docs/images/dragons.gif
 """
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -82,4 +83,34 @@ def main():
     print(out, page.size)
 
 
-main()
+# kind -> where its canvas stands in the film, and what it does, each clip so many times
+ACTS = {"dragon_near": (110, 150, "walk idle lift wind hit rest fall lie lie rise idle"), "dragon_far": (330, 150, "walk idle wind hit@2 rest wind hit@3 rest fall lie lie rise"),
+        "dragon_wyvern": (70, 262, "idle walk wind hit rest cast idle idle"), "dragon_drake": (190, 262, "walk walk wind loop@2 loop@2 loop@2 loop@2 rest idle"),
+        "dragon_horn": (300, 262, "walk walk wind hit rest idle cast idle"), "dragon_nest": (410, 262, "idle call idle call"), "dragon_whelp": (470, 190, "idle idle walk wind hit rest idle")}
+
+
+def film(out):
+    import json
+    about = json.load(open(os.path.join(ART, "dragons.json")))
+    rows = {}
+    for kind, (x, y, does) in ACTS.items():
+        i, sheet, cells = about[kind], Image.open(os.path.join(ART, kind + "_sheet.png")).convert("RGBA"), []
+        for clip in does.split():
+            first, n = i["anims"]["fall" if clip == "lie" else clip]
+            cells += [first + n - 1] * 6 if clip == "lie" else [c for c in range(first, first + n) for _ in range(2 if clip in ("wind", "lift", "rest") else 1)]
+        rows[kind] = x, y, i["n"], i["cell"], sheet, cells
+    bg, frames = ground(520, 275, 60), []
+    for t in range(max(len(r[5]) for r in rows.values())):
+        im = bg.copy()
+        for x, y, n, c, sheet, cells in rows.values():
+            k = cells[t % len(cells)] * c
+            im.alpha_composite(sheet.crop((k, 0, k + c, c)), (max(0, x - c // 2), max(0, y - (c + n) // 2)), (max(0, c // 2 - x), max(0, (c + n) // 2 - y)))
+        frames.append(im.convert("RGB").resize((1040, 550), 0).quantize(96, dither=0))
+    frames[0].save(out, save_all=True, append_images=frames[1:], duration=90, loop=0, optimize=True)
+    print(out, len(frames), os.path.getsize(out))
+
+
+if sys.argv[1:2] == ["film"]:
+    film(sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "docs", "images", "dragons.gif"))
+else:
+    main()
