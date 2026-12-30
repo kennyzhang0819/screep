@@ -51,9 +51,9 @@
 			{"name": "The swarm in the air", "front": ["zombie_ghoul 24 3", "zombie_brute 14 2", "zombie_brute 14 2", "zombie_ghoul 24 3"], "middle": ["zombie_ghoul 15 3", "zombie_slinger 7 3", "zombie_slinger 7 3", "zombie_ghoul 15 3"]}
 		],
 		[
-			{"name": "The Gravemaw and the dead", "front": ["zombie 22 3", "zombie_gravemaw 1 3", "zombie 22 3", ""], "middle": ["zombie_slinger 13 3", "zombie_caller 8 2", "zombie_caller 8 2", "zombie_slinger 13 3"]},
-			{"name": "The Gravemaw and its Brutes", "front": ["zombie_brute 16", "zombie_gravemaw 1 3", "zombie_brute 16", ""], "middle": ["zombie_slinger 14 3", "zombie_seer 5", "zombie_seer 5", "zombie_slinger 14 3"]},
-			{"name": "The Gravemaw and its Ghouls", "front": ["zombie_ghoul 34 3", "zombie_gravemaw 1 3", "zombie_ghoul 34 3", ""], "middle": ["zombie_bloater 14 3", "zombie_hulk 2", "zombie_hulk 2", "zombie_bloater 14 3"]}
+			{"name": "The Crawler and the dead", "front": ["zombie 22 3", "zombie_gravemaw 1 3", "zombie 22 3", ""], "middle": ["zombie_slinger 13 3", "zombie_caller 8 2", "zombie_caller 8 2", "zombie_slinger 13 3"]},
+			{"name": "The Crawler and its Brutes", "front": ["zombie_brute 16", "zombie_gravemaw 1 3", "zombie_brute 16", ""], "middle": ["zombie_slinger 14 3", "zombie_seer 5", "zombie_seer 5", "zombie_slinger 14 3"]},
+			{"name": "The Crawler and its Ghouls", "front": ["zombie_ghoul 34 3", "zombie_gravemaw 1 3", "zombie_ghoul 34 3", ""], "middle": ["zombie_bloater 14 3", "zombie_hulk 2", "zombie_hulk 2", "zombie_bloater 14 3"]}
 		]
 	]
 }

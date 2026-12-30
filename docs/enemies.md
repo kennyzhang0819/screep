@@ -16,12 +16,12 @@ Later rounds are harder because new kinds of zombie join, never because old ones
 | Gravecaller (`caller`) | 5 | light | Hangs back and raises two fallen light zombies every 7 s, once each | Reach, abduct, snipers |
 | Hulk (`hulk`) | 6 | heavy | A giant whose fists hit everyone round the target | Everything against heavy |
 
-Two more are left from the old missions and nobody sends them now (`"mission": true` in `BUGS`; `D.run_bugs()` leaves them out): the **Gravemaw**, a boss that smashes like a Hulk and raises like a Gravecaller, and **the Bell**, which stands still and tolls. In a mission a Ghoul never leaves for the hive, there being none.
+Two more are left from the old missions and nobody sends them now (`"mission": true` in `BUGS`; `D.run_bugs()` leaves them out): the **Gravemaw**, which wears the look of the Crawler now, a boss that smashes like a Hulk and raises like a Gravecaller, and **the Bell**, which stands still and tolls. In a mission a Ghoul never leaves for the hive, there being none.
 
 - `BUGS` in `sim/squad_defs.gd` has the names, the lines on their cards, the numbers and the trait keys; `sim/horde.gd` has what each trait does.
 - `HORDE` there says how many of each kind a round's first and last wave hold; the waves between go evenly from one to the other, and plain zombies fill the rest. Kinds are spread through the wave.
 - Hooks and bile are zones (`hook`, `bile`). Events for the view: `spat`, `smash`, `bile`, `risen`, `call`.
-- Art: `tools/pixel/rich/zombies_new.py`, and `zombie_hulk.py`, `zombie_brute.py` and `zombie_small.py` (Bloater, Gravecaller) for the big ones (the Gravemaw is in `missions.py`); the slinger wears a plain zombie's sheet (`SAME` in `view/rich.gd`).
+- Art: `tools/pixel/rich/zombies_new.py`, and `zombie_hulk.py`, `zombie_crawler.py`, `zombie_brute.py` and `zombie_small.py` (Bloater, Gravecaller) for the big ones; the slinger wears a plain zombie's sheet (`SAME` in `view/rich.gd`).
 
 ## Aggro
 

@@ -108,7 +108,7 @@ def neck(c, tilt):
 
 @part
 def skull(c, tilt):
-    """Low brow, no nose left, no lips: a grin. The neck joins at 0."""
+    """Low brow, no nose left. The neck joins at 0."""
     x = scaled(Place((0, 0), tilt), SKULL)
     c.flesh(x, [
         ([(-6, 1), (-7, -9), (-2, -17), (7, -20), (16, -17), (20, -10), (21, -2), (14, 3), (2, 5)], FRESH, 9, 0),
@@ -124,42 +124,22 @@ def skull(c, tilt):
 
 
 @part
-def teeth(c, tilt):
-    """The upper row, set in what is left of his gums."""
-    x = scaled(Place((0, 0), tilt), SKULL)
-    c.slab(x, [(6, -2), (21, -4), (22, 0), (8, 2)], MEAT, 2)
-    for i in range(5):
-        u = 7.4 + i * 3.1
-        c.slab(x, [(u, -1.6 - i * .3), (u + 2.4, -2 - i * .3), (u + 2.3, 3 - i * .1), (u + .3, 3.2 - i * .1)], BONE, 4 - (i == 0), dark=9)
-
-
-@part
 def jaw(c, tilt):
-    """Hinged at 0, held by an iron strap."""
+    """A heavy underjaw, shut, that swallows the upper lip; one tusk still stands out of it. Hinged at 0."""
     x = scaled(Place((0, 0), tilt), SKULL)
-    c.flesh(x, [([(-4, -4), (3, -2), (9, 4), (20, 3), (22, 7), (19, 13), (8, 14), (0, 9)], FRESH, 5, 0)], seed=5, size=2.6)
-    c.slab(x, [(4, 1), (19, 1), (20, 5), (7, 6)], MEAT, 2)
-    for i in range(5):
-        u = 4.8 + i * 3.1
-        c.slab(x, [(u + .3, -.6), (u + 2.1, -.9), (u + 2.5, 4), (u, 4.2)], BONE, 4 - (i == 0), dark=9)
-    c.plate(x, [(9, 6), (14, 5.4), (14.6, 14), (10, 15)], 3, None, .5, 2, ((11, 8), (11, 12)))
-    c.tuft(x, (4, 11), 95, 6, 3, MOSS, 2); c.tuft(x, (8, 13), 90, 7, 3, MOSS, 3, .1)
-
-
-@part
-def gorge(c, tilt):
-    x = scaled(Place((0, 0), tilt), SKULL)
-    c.slab(x, [(1, -3), (20, -3), (21, 5), (16, 9), (3, 8)], HOLE, 2)
-    c.slab(x, [(6, 5), (15, 5), (17, 8), (8, 9)], MEAT, 3, dark=0)
+    c.flesh(x, [([(-5, -4), (3, -2), (12, 0), (21, -1), (24, 3), (22, 9), (15, 13), (6, 13), (-3, 8)], FRESH, 7, 0)], seed=5, size=2.6, base=2.3)
+    c.stroke(x, [(1, -2), (6, -.6), (13, .4), (23, -.6)], HOLE, 0); c.stroke(x, [(3, -.2), (12, 1.8), (22, .8)], FRESH, 4)
+    c.stitch(x, [(5, 1), (8, 5), (7, 11)], gap=3.4, long=1.4)
+    c.plate(x, [(10, 4), (15, 3.4), (15.6, 12), (11, 13)], 2, None, .5, 2, ((12, 6), (12, 10)))
+    c.spine(x, [(17, 1), (18.4, -2.6), (18, -5.6)], 3.6, 1.4, BONE, 3, 5)
+    c.tuft(x, (4, 9), 95, 6, 3, MOSS, 2); c.tuft(x, (8, 11), 90, 7, 3, MOSS, 3, .1)
 
 
 def head(c, at, tilt, gape):
+    """The jaw drops a little when he strains, never open: `gape` in degrees."""
     x = scaled(Place(at, tilt), SKULL)
-    hinge = x((3, 3))
-    c.stamp(gorge(tilt), x((0, 0)), 0)
-    c.stamp(jaw(turned(tilt + gape)), hinge)
     c.stamp(skull(tilt), at)
-    c.stamp(teeth(tilt), at)
+    c.stamp(jaw(turned(tilt + gape)), x((1, 3.4)))
 
 
 # --- the limbs, each hung from its joint at 0 -------------------------------------------------------
@@ -294,7 +274,7 @@ def bell(c, deg):
 
 # --- the poses -----------------------------------------------------------------------------------------
 
-STAND = dict(by=(0, 0), tilt=0, near=(55, 73, -6), far=(88, 52, -112), spread=0, feet=((25, 91, 0), (54, 89, 0)), head=(0, 0, 0), gape=6, bell=(82, 68, -10), slack=5, bend=(-1, 1), sway=0.0, t=0.0, shrug=(0, 0))
+STAND = dict(by=(0, 0), tilt=0, near=(55, 73, -6), far=(88, 52, -112), spread=0, feet=((25, 91, 0), (54, 89, 0)), head=(0, 0, 0), gape=0, bell=(82, 68, -10), slack=5, bend=(-1, 1), sway=0.0, t=0.0, shrug=(0, 0))
 
 
 def angle(a, b):
@@ -376,7 +356,7 @@ def walk(i, n=12):
     swing = wave(k, .3)
     hand = (64 + 2 * swing, 52.6 + drop * .7, -12)
     return draw(by=(lean, drop - 1), near=hand, far=(86 - 4 * wave(k, .15), 54 + drop, -96), feet=feet, head=(0, (0, 0, 1, 1, 0, 0)[i % 6], 0),
-                bell=(hand[0] + 9 - 2 * swing, hand[1] + 10, 12 * swing), slack=0, t=k * 2, sway=-1 - 2 * wave(k, .2), gape=(6, 12, 12, 6, 6, 6)[i % 6])
+                bell=(hand[0] + 9 - 2 * swing, hand[1] + 10, 12 * swing), slack=0, t=k * 2, sway=-1 - 2 * wave(k, .2), gape=(0, 6, 6, 0, 0, 0)[i % 6])
 
 
 def idle(i, n=8):
@@ -395,13 +375,13 @@ def frames():
         "walk": [walk(i) for i in range(12)],
         "wind": [
             draw(by=(-2, 2), tilt=-6, near=(44, 74, 12), far=(86, 40, -130), bell=(31, 64, 42), head=(0, 1, -6), t=.1, sway=-3, **B),
-            draw(by=(-5, 0), tilt=back, near=(11, 18, 120), far=(84, 34, -140), bell=(-6, 8, 102), bend=(1, 1), head=(2, 0, back), gape=24, spread=1, t=.2, sway=-4, shrug=(-3, -3), **B),
-            draw(by=(-4, -2), tilt=back, near=(26, -9, 162), far=(86, 36, -140), bell=(19, -26, 156), bend=(1, 1), head=(2, -1, back), gape=30, spread=1, t=.3, sway=2, shrug=(-2, -6), **B),
+            draw(by=(-5, 0), tilt=back, near=(11, 18, 120), far=(84, 34, -140), bell=(-6, 8, 102), bend=(1, 1), head=(2, 0, back), gape=6, spread=1, t=.2, sway=-4, shrug=(-3, -3), **B),
+            draw(by=(-4, -2), tilt=back, near=(26, -9, 162), far=(86, 36, -140), bell=(19, -26, 156), bend=(1, 1), head=(2, -1, back), gape=6, spread=1, t=.3, sway=2, shrug=(-2, -6), **B),
         ],
         "hit": [
-            draw(by=(3, -1), near=(72, 4, -132), far=(76, 58, -60), bell=(91, -10, -126), bend=(1, 1), head=(1, 0, 0), gape=30, spread=1, t=.4, sway=-5, shrug=(2, -4), **B),
-            draw(by=(8, 5), tilt=down, near=(92, 60, -66), far=(66, 62, -30), bell=(119, 68, -18), bend=(1, 1), head=(0, 3, 6), gape=24, t=.5, sway=5, shrug=(3, 0), **B),
-            draw(by=(7, 4), tilt=down, near=(91, 58, -60), far=(68, 62, -36), bell=(118, 63, -36), bend=(1, 1), head=(0, 2, 6), gape=18, t=.6, sway=-3, shrug=(3, 0), **B),
+            draw(by=(3, -1), near=(72, 4, -132), far=(76, 58, -60), bell=(91, -10, -126), bend=(1, 1), head=(1, 0, 0), gape=6, spread=1, t=.4, sway=-5, shrug=(2, -4), **B),
+            draw(by=(8, 5), tilt=down, near=(92, 60, -66), far=(66, 62, -30), bell=(119, 68, -18), bend=(1, 1), head=(0, 3, 6), gape=6, t=.5, sway=5, shrug=(3, 0), **B),
+            draw(by=(7, 4), tilt=down, near=(91, 58, -60), far=(68, 62, -36), bell=(118, 63, -36), bend=(1, 1), head=(0, 2, 6), gape=6, t=.6, sway=-3, shrug=(3, 0), **B),
         ],
         "rest": [
             draw(by=(6, 3), tilt=6, near=(86, 64, -42), far=(74, 60, -66), bell=(113, 68, -6), head=(0, 2, 0), t=.7, sway=-2, feet=wide, slack=4),

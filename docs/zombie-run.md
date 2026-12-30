@@ -4,7 +4,7 @@ Start on the title page: a run against ten armies of zombies, each of which one 
 
 ## A run
 
-- **Ten rounds,** one army each, a strong one in round 5 and the boss, the Gravemaw, in round 10. Whoever has beaten all ten has won.
+- **Ten rounds,** one army each, a strong one in round 5 and the boss, the Crawler, in round 10. Whoever has beaten all ten has won.
 - **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. At the top right is a face with a number for every kind of it, the most dangerous first. A press on a face, or on somebody over there, opens the box with his numbers and a plain line on what he does.
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
 - **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round, apart from the luck of the shop. The same seed is the same run.
@@ -28,7 +28,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Gravecaller | revives its allies, once each | `revive` | kill it first |
 | Brute | tough, armored, hits groups | `armor`, `cleave` | big hits, bonus vs armored |
 | Hulk | a giant with more of all that | `armor`, `cleave` | bonus vs armored, attackers from afar |
-| Gravemaw | the boss: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake` | |
+| Crawler | the boss, `zombie_gravemaw` in code: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake` | |
 
 One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
