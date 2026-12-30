@@ -89,7 +89,7 @@ func check_armies() -> void:
 			else:
 				expect(is_same(Zombies.armies(n, of), R.ZOMBIES.acts[ids.find(a.rounds[i])].rounds[i]), "%s shares round %d" % [a.id, i + 1])
 	var lands := func(place: int) -> Array: return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return int(a.place) == place).map(func(a: Dictionary) -> String: return a.id)
-	expect(lands.call(1) == ["forest", "desert"] and lands.call(2) == ["ocean", "autumn"] and lands.call(3)[0] == "snow", "the lands of the three acts")
+	expect(lands.call(1) == ["forest", "desert"] and lands.call(2) == ["ocean", "autumn"] and lands.call(3) == ["snow", "inferno"], "the lands of the three acts")
 	expect(Zombies.how_many() == 3 and a_run().goal() == 15, "three acts of five")
 	var used := {}
 	for r: Array in all:

@@ -2370,7 +2370,7 @@ LION_OPEN = [
 
 
 class PackAlpha(Quad):
-    """The lion that leads: a mane of banked fire, a crown, the pack's banner and its kills on a chain."""
+    """The lion that leads: a mane of banked fire, a crown and its kills on a chain."""
     n, foot, cell = 32, 30, 96
     hip, sho, rump = (6, 18), (21, 17), (1, 15)
     hind, fore = (7.5, 6.5), (7.5, 6.5)
@@ -2385,7 +2385,6 @@ class PackAlpha(Quad):
     small = 0.84
 
     def body(self, f, t):
-        flag("red", 9, 9, 24, 11)(f, t)
         mass(f, [(5.5, 17, 6.6, 6.8), (12, 16.5, 7.5, 5.8), (20, 16, 8, 8.8)], self.hide_, hide(9))
         # harness and trophies
         for x in (12, 13):
