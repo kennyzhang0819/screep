@@ -23,7 +23,7 @@ const ICICLES := [5, 9, 4, 7, 12, 6, 3, 8, 5, 10, 4, 6, 11, 5, 3, 7] # HUD pixel
 const UNDER := 140.0 # what is under the slots: Reroll and Ready, a row each
 const CARRIES := 0.16 # seconds the list goes on for as fast as the finger let it go
 const CALM := 0.2 # and until it comes to rest at a whole slot after a wheel
-const PLACE := Vector2(132, 104) # the place that freezes, thaws or sells what is in the hand
+const PLACE := Vector2(132, 104) # the place that freezes, unfreezes or sells what is in the hand
 const LIFE := Color("dc4a4a")
 const HELD := 0.09 # seconds the box at the bottom stays once the pointer has left
 const SINKS := 0.18 # and takes to sink
@@ -37,6 +37,7 @@ var _want := 0.0
 var _shown := 0.0
 var _turned := -INF # when somebody last scrolled
 var _grip := {} # while the list is held: {y, was, bar, last, at, speed}
+var _steps := {} # while one of its buttons is held: {way, next}
 var _round := -1
 var _flights: Array = [] # units on their way from the plot that earned them to the shop: [what the slot holds, plot, when it leaves]
 var _looked: Array = [] # what looked_at() told last
@@ -276,8 +277,10 @@ func drag_to(y: float) -> void:
 
 ## True if it was held. A finger that was still moving sends it on a little.
 func let_go() -> bool:
+	var pressed := not _steps.is_empty()
+	_steps = {}
 	if _grip.is_empty():
-		return false
+		return pressed
 	var on: float = 0.0 if _grip.bar or Motion.now - _grip.at > 0.08 else _grip.speed * CARRIES
 	_grip = {}
 	_want = _whole(clampf(_want + on, 0.0, most()))
@@ -296,6 +299,9 @@ func _roll() -> void:
 	if _round != v.run.round:
 		_round = v.run.round
 		to_top()
+	if not _steps.is_empty() and Motion.now >= _steps.next:
+		scroll(_steps.way)
+		_steps.next = Motion.now + 0.14
 	_want = clampf(_want, 0.0, most())
 	if gripped() or not Motion.full():
 		Motion.put("shop scroll", _want, _want)
@@ -342,8 +348,9 @@ func _draw_list(shop: Rect2) -> void:
 	v.ui.draw_rect(Ui.snapped_rect(Rect2(left, shop.position.y - Ui.bleed[1], wide, slots_y() + Ui.bleed[1])), Ui.CARD)
 	v.ui.draw_rect(Ui.snapped_rect(Rect2(left, list.end.y, wide, under() + Ui.bleed[3])), Ui.CARD)
 	for down: bool in [false, true]:
-		if _shown < most() - 1.0 if down else _shown > 1.0:
-			_draw_more(Vector2(list.get_center().x, list.end.y if down else list.position.y), 1.0 if down else -1.0)
+		if more(down):
+			v.ui.draw_rect(Ui.snapped_rect(Rect2(list.position.x, (list.end.y if down else list.position.y) - Ui.P / 2.0, list.size.x, Ui.P)), Ui.INK)
+	_draw_more()
 	var bar := Rect2(_thumb().position.x, list.position.y, _thumb().size.x, list.size.y)
 	Ui.slab(v.ui, bar, Ui.TRACK, 0)
 	var grip := Rect2(shop.end.x - 14.0, list.position.y, 14.0, list.size.y)
@@ -352,14 +359,34 @@ func _draw_list(shop: Rect2) -> void:
 		v._hits.append([grip, "scroll"])
 
 
-## The edge of the list where it goes on, with an arrow that way.
-func _draw_more(at: Vector2, way: float) -> void:
-	var list := list_rect()
-	v.ui.draw_rect(Ui.snapped_rect(Rect2(list.position.x, at.y - Ui.P / 2.0, list.size.x, Ui.P)), Ui.INK)
-	var tab := Rect2(at.x - 17.0, at.y - (10.0 if way > 0.0 else 0.0), 30.0, 10.0) # beside no name or price
-	Ui.slab(v.ui, tab, Ui.INK, 1)
-	for k in 3:
-		v.ui.draw_rect(Ui.snapped_rect(Rect2(at.x - (3 - k) * Ui.P, tab.get_center().y - Ui.P / 2.0 + (k - 1) * way * Ui.P, (3 - k) * 2.0 * Ui.P, Ui.P)), Ui.TEXT)
+## The button that goes up or down the list: both beside its top, clear of Freeze and the plots.
+func more_rect(down: bool) -> Rect2:
+	var size := Vector2.ONE * Ui.thick() if Ui.low else Vector2(48, 44)
+	return Rect2(Vector2(shop_rect().end.x + 8.0, list_rect().position.y + (size.y + 6.0) * float(down)), size)
+
+
+## Whether there is more that way.
+func more(down: bool) -> bool:
+	return _shown < most() - 1.0 if down else _shown > 1.0
+
+
+func _draw_more() -> void:
+	for down: bool in [false, true]:
+		if not more(down):
+			continue
+		var r := more_rect(down)
+		Ui.press(v.ui, r, Ui.CARD, v._hot(r))
+		for k in 4:
+			var wide := (4 - k if down else k + 1) * 4.0 * Ui.P
+			v.ui.draw_rect(Ui.snapped_rect(Rect2(r.get_center() + Vector2(-wide / 2.0, (k - 2) * 2.0 * Ui.P), Vector2(wide, 2.0 * Ui.P))), Ui.TEXT)
+		Ui.pop(v.ui)
+		v._hits.append([r, "scroll:%d" % (1 if down else -1)])
+
+
+## A press on one of them goes on by a slot, and by more for as long as it is held.
+func step(way: int) -> void:
+	scroll(way)
+	_steps = {"way": way, "next": Motion.now + 0.35}
 
 
 func _draw_build() -> void:
@@ -379,7 +406,7 @@ func _draw_build() -> void:
 	_draw_looked() # after the pad, or that would lie over its tooltips
 
 
-## Freeze or Thaw for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of
+## Freeze or Unfreeze for a unit of the shop in the hand, Sell for one of the grid: a tap on it does that to the one selected, and so does letting go of
 ## one over it.
 func _draw_pad() -> void:
 	var h: Dictionary = v.taken()
@@ -397,7 +424,7 @@ func _draw_pad() -> void:
 	var ink := Color.WHITE if on else col.lightened(0.35)
 	if cold:
 		v._pixel_icon(ui, Sprites.pixel("icon_frost"), mid - Vector2(0, 14), 48.0, Color.WHITE if not v.run.frozen(h.slot) else Color(1, 1, 1, 0.6))
-		Ui.text(ui, mid + Vector2(0, r.size.y / 2.0 - 18.0), "Thaw" if v.run.frozen(h.slot) else "Freeze", Ui.BODY, ink)
+		Ui.text(ui, mid + Vector2(0, r.size.y / 2.0 - 18.0), "Unfreeze" if v.run.frozen(h.slot) else "Freeze", Ui.BODY, ink)
 	else:
 		Ui.text(ui, mid - Vector2(0, 15), "+%d%s" % [v.run.worth(h.plot), Ui.COPPER], Ui.HEAD, ink)
 		Ui.text(ui, mid + Vector2(0, r.size.y / 2.0 - 24.0), "Sell", Ui.HEAD, ink)
@@ -666,8 +693,7 @@ func _draw_flights() -> void:
 		face(v.ui, f[0].kind, r.grow(-Ui.P))
 
 
-## A unit on offer in the colour of its tier, what it costs, and how far the one of its kind is that it merges with.
-## `seen` is what of it can be pressed.
+## A unit on offer in the colour of its tier and what it costs. `seen` is what of it can be pressed.
 func _draw_slot(r: Rect2, i: int, since: float, seen: Rect2) -> void:
 	var run = v.run
 	var s: Dictionary = run.slot(i)
@@ -703,24 +729,11 @@ func _draw_slot(r: Rect2, i: int, since: float, seen: Rect2) -> void:
 	for k in lines.size():
 		Ui.text(v.ui, from + Vector2(0, r.size.y * 0.32 + (k - (lines.size() - 1) / 2.0) * 18), lines[k], Ui.BODY, Ui.TEXT if can else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
 	Ui.text(v.ui, from + Vector2(0, r.size.y * 0.7), "Free" if s.price == 0 else "%d%s" % [s.price, Ui.COPPER], Ui.BODY, DAY if run.copper >= s.price else Ui.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
-	var to: Array = run.takers(s.kind)
-	if not to.is_empty():
-		_draw_merged(run.houses[to[0]], Vector2(r.end.x - 8, r.position.y + r.size.y * 0.7))
 	if cold:
 		_draw_ice(r, pic)
 	if v.marked(i) or held:
 		Ui.rim(v.ui, r, Ui.TEXT, 2, 2)
 	Ui.pop(v.ui)
-
-
-## How far the house is that one more goes to, as on its plot: a dot for its level, a box for every copy the next one takes. `end` is
-## the middle of the right side.
-func _draw_merged(h: Dictionary, end: Vector2) -> void:
-	var n := R.merge(v.run.who)
-	for k in n:
-		Ui.box(v.ui, Rect2(end.x - (n - k) * 14, end.y - 6, 12, 12), DAY if k < v.marks(h) else Ui.TRACK, 1, Ui.INK, 1)
-	for k in h.level - 1:
-		Ui.box(v.ui, Rect2(end.x - n * 14 - 16 - k * 14, end.y - 6, 12, 12), v.AMBER, 2, Ui.INK, 1)
 
 
 ## A slot that is frozen: a rim of ice with icicles, ice over the picture, and a big snowflake.

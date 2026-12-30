@@ -135,6 +135,7 @@ func _initialize() -> void:
 		await Gains.view(self)
 		await check_quick()
 		await Picks.of_mode(self, "versus", true)
+		await check_keys()
 		await check_pause()
 		await check_land()
 		await check_ambience()
@@ -351,7 +352,7 @@ func check_shop() -> void:
 	var had := r.copper
 	r.settle(0, {})
 	expect(r.shop[2].kind == "cruiser" and r.frozen(2) and had > R.INCOME and r.copper == R.INCOME, "and in the next round, which brings as much copper as any, whatever was left")
-	expect(r.freeze(2) and not r.frozen(2) and r.reroll() and r.shop[2].kind != "cruiser", "until it is thawed")
+	expect(r.freeze(2) and not r.frozen(2) and r.reroll() and r.shop[2].kind != "cruiser", "until it is unfrozen")
 	r.freeze(1)
 	expect(r.buy(1, 0) and not r.frozen(1) and not r.freeze(1) and r.reroll() and not r.shop[1].is_empty(), "or bought, and an empty slot cannot be frozen")
 
@@ -942,7 +943,7 @@ func check_shop_rules() -> void:
 	r.settle(1, a_town("marshal", [[3, "wolf"]]))
 	had = r.copper
 	expect(r.frozen(R.SHOP) and is_same(r.gifts[0], first) and r.gifts.size() == 1 + some, "what he stole can be frozen too, and stays when the next comes")
-	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and thawed")
+	expect(r.freeze(R.SHOP) and not r.frozen(R.SHOP), "and unfrozen")
 	expect(r.buy(R.SHOP, 0) and r.copper == had and r.houses.values()[0].kind == first.kind and Rounds.fair(r.town()), "he has it for nothing, and may")
 	var seen := {}
 	for i in 300:
@@ -2432,6 +2433,41 @@ func check_quick() -> void:
 		await frames(2)
 
 
+## No key of the old modes does anything, in the shop or in a fight, with somebody selected.
+func check_keys() -> void:
+	var v := View.new()
+	root.add_child(v)
+	await frames(3)
+	v.run.houses = {12: {"kind": "howitzer", "makes": "howitzer", "level": 1, "parts": 1, "paid": 3}, 4: {"kind": "guard", "makes": "guard", "level": 1, "parts": 1, "paid": 3}}
+	v.rebuild()
+	for fights in [false, true]:
+		if fights:
+			await key(KEY_ENTER)
+			v.opening = 9.0
+			v._glide()
+			v.paused = true
+		await frames(2)
+		v._take([v.m.units[0].id])
+		var as_is := func() -> Array: return [v.mode, v.selected.duplicate(), v.sites.duplicate(), v.watched, v.zoom, v.pan, v.paused, v.menu, v.phase, v.run.copper, v.groups.duplicate(true), v.m.units.map(func(u: Dictionary) -> Array: return [u.get("order", {}).duplicate(), u.get("moded", false)])]
+		var before: Array = as_is.call()
+		for code: Key in range(KEY_A, KEY_Z + 1) + [KEY_TAB, KEY_F2, KEY_F3, KEY_F5] + (range(KEY_1, KEY_9 + 1) if fights else []):
+			if code == (KEY_P if fights else KEY_R): # pause, and Reroll
+				continue
+			await key(code)
+			expect(as_is.call() == before, "%s does nothing %s" % [OS.get_keycode_string(code), "in a fight" if fights else "in the shop"])
+	for way: Array in [[KEY_A, Vector2.RIGHT], [KEY_W, Vector2.DOWN], [KEY_RIGHT, Vector2.LEFT], [KEY_DOWN, Vector2.UP]]:
+		var e := InputEventKey.new()
+		e.keycode = way[0]
+		for down in [true, false]:
+			e = e.duplicate()
+			e.pressed = down
+			Input.parse_input_event(e)
+			Input.flush_buffered_events()
+			expect(v._scroll_dir() == (way[1] if down else Vector2.ZERO), "held, %s moves the camera" % OS.get_keycode_string(way[0]))
+	v.queue_free()
+	await frames(2)
+
+
 ## Space stops a fight, and one can look round in it meanwhile.
 func check_pause() -> void:
 	var v := View.new()
@@ -2590,7 +2626,7 @@ func check_view() -> void:
 	await tap_action(v, "r_reroll")
 	expect(v.run.shop[1].kind == kept_kind, "which a reroll leaves alone")
 	await right_click(v.hud.slot_rect(1, R.SHOP).get_center())
-	expect(not v.run.frozen(1), "and another thaws it")
+	expect(not v.run.frozen(1), "and another unfreezes it")
 	var stood: Dictionary = v.m.units[-1]
 	expect(stood.kind == v.run.houses.values()[0].makes and v.m.turrets.is_empty(), "and its units stand in the formation, the house itself off the land")
 	var mid: Rect2 = v.hud.mid_block()

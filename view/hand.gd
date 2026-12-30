@@ -86,7 +86,8 @@ static func take(e: InputEvent) -> bool:
 		return many
 	if not e is InputEventMouse:
 		return false
-	finger = e.device == InputEvent.DEVICE_ID_EMULATION
+	# A browser tells of a finger that moves as a mouse as well, before it does so as a touch.
+	finger = e.device == InputEvent.DEVICE_ID_EMULATION or finger and down and e is InputEventMouseMotion
 	Ui.thumb = finger
 	at = e.position
 	if e is InputEventMouseMotion:

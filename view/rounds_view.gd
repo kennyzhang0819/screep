@@ -98,7 +98,7 @@ func _ready() -> void:
 	add_child(ambience)
 	_give_painter()
 	_arrive()
-	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
+	settings.keys = Settings.keys()
 
 
 func _new_sim(game_seed: int) -> Squad:
@@ -867,6 +867,9 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	elif hit == "pad":
 		Sound.tap(hit)
 		_use_pad(had)
+	elif hit.begins_with("scroll:"):
+		Sound.tap(hit)
+		hud.step(int(hit.get_slice(":", 1)))
 	elif hit == "scroll":
 		hud.grab(at.y, true)
 	elif Hand.finger and hit == "panel" and hud.list_rect().has_point(at) and hud.most() > 0.0:
@@ -1094,7 +1097,7 @@ func _sent(h: Dictionary, over: Dictionary) -> bool:
 	return false
 
 
-## Freezes or thaws what is on offer, or sells the house.
+## Freezes or unfreezes what is on offer, or sells the house.
 func _use_pad(h: Dictionary) -> void:
 	if h.has("slot"):
 		run.freeze(h.slot)

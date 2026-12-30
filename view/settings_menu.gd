@@ -210,7 +210,7 @@ func _arrow(ci: CanvasItem, c: Vector2, dir: int, col: Color) -> void:
 		ci.draw_rect(Ui.snapped_rect(Rect2(c.x + dir * (1.5 - i) * Ui.P - Ui.P / 2.0, c.y - h / 2.0, Ui.P, h)), col)
 
 
-## The keys of the picked scheme, in two columns.
+## What the keys do, in two columns.
 func _keys(ci: CanvasItem, at: Rect2) -> void:
 	var list: Array = Settings.keys() if keys.is_empty() else keys
 	var half := ceili(list.size() / 2.0)
