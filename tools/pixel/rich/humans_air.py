@@ -484,29 +484,6 @@ def chopper():
 def cruiser():
     BATTERY = [(6, 24), (14, 25), (22, 24), (8, 36), (17, 37), (24, 36)]
 
-    def spire(f, x, y, h, w=5):
-        """A needle of black iron on a stone shaft, crocketed in gold."""
-        m = w // 2
-        roof = w * 2 - 1
-        f.dot("gold", 5, (x + m, y - 3), (x + m, y - 2)); f.dot("gold", 4, (x + m - 1, y - 2), (x + m + 1, y - 2)); f.dot("gold", 3, (x + m, y - 1))
-        cells = {}
-        for j in range(roof):
-            r = (j + 1) * (m + 0.5) / roof
-            for i in range(-m, m + 1):
-                if abs(i) <= r:
-                    cells[x + m + i, y + j] = ("iron", 5 if i == 0 and j % 3 == 0 else 4 if i == 0 else 3 if i > 0 else 2)
-            if j % 4 == 3:
-                cells[x + m + int(r) + 1, y + j] = ("gold", 4); cells[x + m - int(r) - 1, y + j] = ("gold", 3)
-        for j in range(h):
-            for i in range(w):
-                cells[x + i, y + roof + j] = ("stone", (2, 2, 3, 3, 3, 4, 4)[i] if w > 5 else (2, 3, 3, 4, 4)[i])
-        for i in range(-1, w + 1):
-            cells[x + i, y + roof] = ("gold", 4 if i > m else 3)
-        f.paint(cells)
-        for i in range(1, w - 1, 2):
-            f.dot("fire", 5, (x + i, y + roof + 3)); f.dot("fire", 4, (x + i, y + roof + 4)); f.dot("fire", 3, (x + i, y + roof + 5))
-            f.dot("stone", 0, (x + i, y + roof + 2))
-
     def frame(k, burn=7, shots=(), warm=False, charge=0, blast=0, d=(0, 0)):
         f = Fig()
         x, y = d
@@ -517,12 +494,8 @@ def cruiser():
         plate(f, [(-1, 19), (4, 17), (6, 40), (1, 38), (-3, 34), (-3, 22)], "iron", 4, 1, (1,), 5, d=(x, y))
         for q in (21, 26, 31):
             f.g(-6 + x, q + y, [" 344", "d333", "e233", "e223", "d222", " 112"], "steel", "fire", rim=True)
-        # the bridge spire and its lesser ones, behind the nave
-        spire(f, 20 + x, 1 + y, 3, 5)
-        spire(f, 2 + x, 4 + y, 9, 5)
-        spire(f, 9 + x, -10 + y, 14, 7)
-        # the bridge itself: a lit gallery round the great spire
-        f.g(7 + x, 7 + y, ["ghhhhhhhhii", "34e4e4e4e45", "23d3d3d3d34", " 222222222 "], "stone", "fire", "gold", rim=True)
+        # the bridge: a low lit gallery on the roof
+        f.g(10 + x, 9 + y, ["ghhhhhhhhii", "34e4e4e4e45", "23d3d3d3d34", " 222222222 "], "stone", "fire", "gold", rim=True)
         # nave: a steep lead roof, a gallery of lancets
         plate(f, [(6, 16), (9, 11), (24, 11), (27, 16), (27, 24), (6, 24)], "stone", 3, 2, (), 4, d=(x, y))
         for j in range(4):
