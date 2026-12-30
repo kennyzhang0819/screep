@@ -43,7 +43,6 @@ const BUNKER := {"hp": 6000.0, "dmg": 45.0, "rate": 1.5, "range": 9.0, "splash":
 const LATE := 900.0
 const DRAIN := 20.0
 const WORSE := 240.0
-const SPOTTED := 2.5 # tiles from an enemy at which one with stealth is detected
 
 static var COMMANDERS := {}
 static var MISSIONS := {}

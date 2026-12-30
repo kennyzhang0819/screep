@@ -37,7 +37,6 @@ ICONS = {
     "anchored": "....gg.... ...g..g... ....gg.... ..gggggg.. ....gg.... g...gg...g gg..gg..gg .g..gg..g. ..gggggg.. ....gg....",
     "landed": "....bb.... ....bb.... ..bbbbbb.. ...bbbb... ....bb.... .......... ..gg..gg.. ..gg..gg.. .ggg..ggg. gggggggggg",
     "seen": "....rr.... ....rr.... .......... ..rrrrrr.. .rwwrrwwr. rwwrkkrwwr rwwrkkrwwr .rwwrrwwr. ..rrrrrr.. ..........",
-    "revealed": ".y..yy..y. ..y....y.. .......... ..yyyyyy.. .ywwoowwy. ywwokkowwy ywwokkowwy .ywwoowwy. ..yyyyyy.. ..........",
     "invisible": "bb........ .bb.cccc.. .cbbkwwwc. cwkbbkwwwc cwwkbbkwwc cwwwkbbkwc .cwwwkbbc. ..cccckbb. .......kbb .........b",
     # what helps it
     "barrier": "...cccc... ..c....c.. .c.ww...c. c.w......c c.w......c c........c c.......bc .c.....bc. ..c...bc.. ...cccc...",

@@ -791,12 +791,7 @@ static func boon(u: Dictionary, key: String) -> float:
 func hidden(x: Dictionary) -> bool:
 	if x.has("rank") and x.veil <= 0.0 and not x.moded and not x.has("form") and not _born(x.kind)[3]:
 		return false
-	return x.has("rank") and x.get("seen", 0.0) <= 0.0 and not bared(x) and (x.veil > 0.0 or ustats(x).get("passive", {}).get("hidden", false))
-
-
-## Whether a dug-in unit has given itself away: a mine that has fired is seen until it has reloaded.
-func bared(u: Dictionary) -> bool:
-	return u.moded and u.cd > 0.0 and ustats(u).get("passive", {}).get("bared", false)
+	return x.has("rank") and x.get("seen", 0.0) <= 0.0 and (x.veil > 0.0 or ustats(x).get("passive", {}).get("hidden", false))
 
 
 ## Whether a unit has stealth and nobody over there detects it. Bugs detect by `seen` alone.

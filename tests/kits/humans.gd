@@ -194,7 +194,7 @@ static func _snapmine(t: SceneTree) -> void:
 	t.expect(b.hp == 1e6 and not sim.hidden(m), "in which it has no stealth and is harmless")
 	t.run(sim, 1.5)
 	t.expect(m.moded and sim.under(m) and b.hp < 1e6, "then it fires")
-	t.expect(sim.bared(m) and not sim.hidden(m), "and its shot gives it away")
+	t.expect(m.cd > 0.0 and sim.undetected(m), "and its shot does not give it away")
 	m.max_hp = 1000.0
 	m.hp = 1000.0
 	var biter: Dictionary = t.a_bug(sim, c + Vector2(1.5, 0))
@@ -207,7 +207,7 @@ static func _snapmine(t: SceneTree) -> void:
 	m.cd = 0.02
 	b.pos = c + Vector2(9, 0)
 	t.run(sim, 0.2)
-	t.expect(sim.hidden(m), "reloaded, it has stealth again")
+	t.expect(sim.hidden(m), "it has stealth all along")
 	b.pos = c + Vector2(4, 0)
 	t.expect(sim.set_mode(m.id, false), "and it can come up again")
 	t.run(sim, D.stats("snapmine").mode.time + 0.1)

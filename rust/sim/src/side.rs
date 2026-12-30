@@ -735,15 +735,12 @@ impl Side {
     pub fn hidden(&self, d: &Data, i: usize) -> bool {
         let u = &self.all[i];
         let s = self.stats(d, i);
-        u.seen.unwrap_or(0.0) <= 0.0 && !(u.moded && u.cd > 0.0 && s.bared) && (u.veil > 0.0 || s.hidden)
+        u.seen.unwrap_or(0.0) <= 0.0 && (u.veil > 0.0 || s.hidden)
     }
 
-    /// Whether somebody of ours stands so near one with stealth that it is detected, or one with an eye for them has it in sight.
-    fn spots(&self, d: &Data, at: V2) -> bool {
-        self.units.iter().chain(&self.turrets).any(|&i| {
-            let u = &self.all[i];
-            at.distance_squared_to(u.pos) < self.r.SPOTTED * self.r.SPOTTED || u.unit && d.kinds[u.kind].sight.is_some_and(|(radius, _)| at.distance_to(u.pos) < radius)
-        })
+    /// Whether one of ours whose job it is has a unit with stealth, at `at` and `r` wide, in its radius.
+    fn spots(&self, d: &Data, at: V2, r: f64) -> bool {
+        self.units.iter().any(|&i| d.kinds[self.all[i].kind].sight.is_some_and(|(radius, _)| at.distance_to(self.all[i].pos) <= radius + r))
     }
 
     pub fn watch(&mut self, d: &Data, other: &mut Side) {
@@ -767,7 +764,7 @@ impl Side {
                 b.was = x.was;
                 b.target = x.target;
                 b.biting = !x.walking;
-                self.shades[i].dim = (x.veil > 0.0 || x.moded || d.kinds[x.kind].hidden) && other.hidden(d, i) && !(other.routed(d) || self.spots(d, other.all[i].pos));
+                self.shades[i].dim = (x.veil > 0.0 || x.moded || d.kinds[x.kind].hidden) && other.hidden(d, i) && !self.spots(d, other.all[i].pos, d.kinds[x.kind].r);
             }
             self.shades[i].known = true;
             self.bugs.push(i);

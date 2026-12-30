@@ -385,39 +385,22 @@ func undetected(x: Dictionary) -> bool:
 	return b.dim if b.has("dim") else hidden(x)
 
 
-var _looked := false # whether the two below are of this watch(), during which nobody moves
-var _eyes := PackedVector2Array() # where everybody of ours stands, from left to right
-var _scouts: Array = [] # [place, how far it detects]
+var _looked := false # whether those below are of this watch(), during which nobody moves
+var _scouts: Array = [] # [place, how far it detects] of ours who do
 
 
-func _look_about() -> void:
-	_looked = true
-	_eyes.clear()
-	_scouts.clear()
-	for list: Array in [units, turrets]:
-		for u: Dictionary in list:
-			_eyes.append(u.pos)
-			var eye: Dictionary = D.stats(u.kind).get("passive", {}).get("sight", {}) if u.has("rank") else {}
-			if not eye.is_empty():
-				_scouts.append([u.pos, eye.radius])
-	_eyes.sort()
-
-
-## Whether somebody of ours stands so near one with stealth that it is detected, or one with an eye for them has it in sight.
+## Whether one of ours whose job it is (`sight`) has a unit with stealth in its radius. Nothing else that a unit is near to, does or suffers ends
+## stealth, but for a Spotlight (`seen`).
 func _spots(x: Dictionary) -> bool:
 	if not _looked:
-		_look_about()
-	var at: Vector2 = x.pos
-	for i in range(_eyes.bsearch(Vector2(at.x - M.SPOTTED - 0.1, 0.0)), _eyes.size()):
-		var eye := _eyes[i]
-		if eye.x > at.x + M.SPOTTED + 0.1:
-			break
-		if at.distance_squared_to(eye) < M.SPOTTED * M.SPOTTED:
-			return true
-	for s: Array in _scouts:
-		if at.distance_to(s[0]) < s[1]:
-			return true
-	return false
+		_looked = true
+		_scouts.clear()
+		for u: Dictionary in units:
+			var eye: Dictionary = D.stats(u.kind).get("passive", {}).get("sight", {})
+			if not eye.is_empty():
+				_scouts.append([u.pos, eye.radius])
+	var r: float = D.BUGS[x.kind].r
+	return _scouts.any(func(s: Array) -> bool: return x.pos.distance_to(s[0]) <= s[1] + r)
 
 
 ## What this side's kits have done to a stand-in's place or health directly goes on to its body.

@@ -6,7 +6,7 @@
   "show": ["mammoth", "walker", "howitzer", "borer", "buggy"],
   "names": {"snapmine": "Ant Lion", "buggy": "Pillbug", "bomber": "Firefly", "howitzer": "Scorpion", "walker": "Mantis", "mammoth": "Hammerclaw"},
   "says": {
-    "snapmine": "Harmless until it digs its pit (E). Then it has stealth until it fires: a homing coal deals {mode:dmg!} damage within {mode:splash} tiles, and zombies see the pit for the {mode:rate/} s it reloads.",
+    "snapmine": "Harmless until it digs its pit (E). Then it has stealth, and a homing coal deals {mode:dmg!} damage within {mode:splash} tiles every {mode:rate/} s.",
     "buggy": "Curls up and rolls {speed} tiles a second. Its jet of fire burns every zombie in a {range}-tile line.",
     "bomber": "In the air: spits coals that splash {splash} tiles. E: hangs over a circle of {mode:circle.radius} tiles and hits only there, one zombie at a time for {mode:dmg!} damage.",
     "howitzer": "Its tail is the gun. E: digs its claws in and lobs slag up to {mode:range} tiles away, {mode:dmg!} damage within {mode:splash} tiles. Then it cannot hit within {mode:min} tiles.",

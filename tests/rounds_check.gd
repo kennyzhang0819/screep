@@ -1369,17 +1369,56 @@ func check_carrier() -> void:
 	expect(idle < D.TICK_HZ, "nor idle with somebody in reach (%d ticks)" % idle)
 
 
-## Who has stealth is detected by an enemy close by, or from afar by one with an eye for it.
+## Stealth ends by those whose job it is, in their radius or for their time, and by nothing else.
 func check_eyes() -> void:
-	var seen: Array = []
-	for scout: String in ["bat", "gazer"]:
-		var c := a_clash(a_town("marshal", [[4, scout]]), a_town("marshal", [[8, "nightthorn"]]), 0.0)
+	var here := Vector2(20.0, 9.5)
+	# One with stealth five tiles from `scout`, and `gap` more than its radius off when it has one.
+	var faced := func(scout: String, gap: float) -> Array:
+		var c := a_clash(a_town("marshal", [[4, "guard"]]), a_town("marshal", [[8, "nightthorn"], [0, "guard"]]), 0.0)
 		for s: RefCounted in c.sides:
 			for u: Dictionary in s.units:
-				s._set_down(u, Vector2(20.0 if s.seat == 0 else 25.0, 9.5))
+				s._set_down(u, Vector2(50.0, 9.5))
+		var eye: Dictionary = c.sides[0]._add_unit(scout, here)
+		c.sides[0]._set_down(eye, here)
+		var x := of_kind(c.sides[1], "nightthorn")
+		var far: float = D.stats(scout).get("passive", {}).get("sight", {}).get("radius", 0.0)
+		c.sides[1]._set_down(x, here + Vector2(far + D.stats("nightthorn").r + gap if far > 0.0 else 5.0, 0.0))
 		c._watch()
-		seen.append(not c.sides[1].undetected(c.sides[1].units[0]))
-	expect(seen == [false, true], "a scout detects one with stealth from five tiles, others do not (%s)" % [seen])
+		return [c, x]
+	var scouts: Array = R.HOUSES.keys().filter(func(k: String) -> bool: return D.stats(k).get("passive", {}).has("sight")) + ["changeling", "zombie_seer"]
+	expect(["spotter", "watchpod", "gazer"].all(scouts.has), "the scouts are among them: %s" % [scouts])
+	for k: String in scouts:
+		var got: Array = [-0.1, 0.1].map(func(gap: float) -> bool:
+			var f: Array = faced.call(k, gap)
+			return f[0].sides[1].undetected(f[1]))
+		expect(got == [false, true], "a %s detects as far as its radius and no farther (%s)" % [k, got])
+	for k: String in R.HOUSES.keys():
+		if not k in scouts:
+			var f: Array = faced.call(k, 0.0)
+			f[0].sides[1]._set_down(f[1], here + Vector2(0.3, 0.0))
+			f[0]._watch()
+			expect(f[0].sides[1].undetected(f[1]), "a %s detects nobody, however near" % k)
+	# Whatever it does and whatever is done to it, in a fight to the end.
+	for k: String in ["nightthorn", "nightshade", "marksman", "saboteur"]:
+		var c := a_clash(a_town("marshal", [[8, k, 3], [9, k, 2]]), a_town("marshal", [[8, "guard", 2], [9, "sapper"], [10, "mosquito"], [4, "thunderer"], [5, "hacker"], [6, "flamer"]]), 0.0)
+		var was := {}
+		while not c.decided and c.tick < 40 * D.TICK_HZ:
+			c.step()
+			for u: Dictionary in c.sides[0].units:
+				if u.kind == k and not c.sides[0].undetected(u):
+					was[c.tick] = [u.wind, u.dash, u.shift, u.hp]
+		expect(was.is_empty() and c.tick > 60, "a %s is never detected by those who are no detectors (%s)" % [k, was])
+	# Underground, between two shots.
+	var c := a_clash(a_town("marshal", [[8, "snapmine", 3]]), a_town("marshal", [[8, "guard", 3], [9, "guard", 3]]), 0.0)
+	var fired := 0
+	var bare := 0
+	while not c.decided:
+		c.step()
+		for u: Dictionary in c.sides[0].units:
+			if u.kind == "snapmine" and u.moded:
+				fired += int(u.cd > 0.0)
+				bare += int(not c.sides[0].undetected(u))
+	expect(fired > 0 and bare == 0, "a Snap Mine keeps its stealth while it reloads (%d, %d)" % [fired, bare])
 
 
 ## One with stealth is attacked like any other, for half as much until it is detected; what a spell does besides damage gets it too.
@@ -1406,7 +1445,7 @@ func check_stealth() -> void:
 		var s: RefCounted = c.sides[0]
 		s._fill_buckets()
 		expect(c.sides[1].undetected(got[2]) and s._unit_target(got[1], s.ustats(got[1]), got[1].order).get("id", -1) == got[2].id, "a %s picks one it does not detect" % kind)
-	# The same blow, on one with armor: undetected, detected by each way there is, and as a spell.
+	# The same blow, on one with armor: undetected, detected, near to somebody or the last of its side, and as a spell.
 	var lost := {}
 	for how: String in ["not", "seen", "near", "scout", "routed", "spell"]:
 		var got: Array = meet.call("archer", "nightthorn")
@@ -1425,12 +1464,13 @@ func check_stealth() -> void:
 				c.sides[1]._routed_at = c.sides[1].tick
 				c.sides[1]._routed = true
 		c._watch()
-		expect(c.sides[1].undetected(x) == (how in ["not", "spell"]), "it is detected or not (%s)" % how)
+		expect(c.sides[1].undetected(x) == (how in ["not", "spell", "near", "routed"]), "it is detected or not (%s)" % how)
 		c.sides[0]._hurt_bug(c.sides[0].find(x.id), 45.0, 1.0, how == "spell")
 		lost[how] = 1e5 - x.hp
 	var armor: float = D.stats("nightthorn").get("passive", {}).get("armor", 0.0) + 5.0
 	expect(is_equal_approx(lost.not, (45.0 - armor) * (1.0 - D.STEALTH)) and is_equal_approx(lost.spell, 45.0), "undetected it takes half of an attack and all of a spell (%s)" % [lost])
-	expect(["seen", "near", "scout", "routed"].all(func(how: String) -> bool: return is_equal_approx(lost[how], 45.0 - armor)), "detected it takes all (%s)" % [lost])
+	expect(["seen", "scout"].all(func(how: String) -> bool: return is_equal_approx(lost[how], 45.0 - armor)), "detected it takes all (%s)" % [lost])
+	expect(["near", "routed"].all(func(how: String) -> bool: return is_equal_approx(lost[how], lost.not)), "somebody beside it does not detect it, nor is it when it is the last (%s)" % [lost])
 	# What a gun, a steady flame and burning ground do is an attack.
 	for how: String in ["gun", "fire", "ground"]:
 		var took: Array = []
@@ -1665,7 +1705,7 @@ func check_spells() -> void:
 				continue
 			tried[a.name] = true
 			for hides: bool in [false, true]:
-				var c := a_clash(a_town("marshal", [[4, kind]]), a_town("marshal", [[8, "bat" if a.name == "cling" else "medic" if a.name == "backfire" else "bear"], [0, "guard"]]), 0.0) # with nobody armed left all are detected
+				var c := a_clash(a_town("marshal", [[4, kind]]), a_town("marshal", [[8, "bat" if a.name == "cling" else "medic" if a.name == "backfire" else "bear"], [0, "guard"]]), 0.0)
 				var s: RefCounted = c.sides[0]
 				var u: Dictionary = s.units[0]
 				var x: Dictionary = c.sides[1].units.filter(func(v: Dictionary) -> bool: return v.kind != "guard")[0]
@@ -2604,6 +2644,7 @@ func check_view() -> void:
 		var got: Array = v.looked_at()
 		v.with_side(got[0], func() -> void:
 			var names: Array = v.card.squares_of(got[1]).map(func(q: Dictionary) -> String: return q.name)
+			expect(v._fades(got[1]) == D.stats(k).get("passive", {}).get("hidden", false), "%s is half transparent in the shop phase if it has stealth" % k)
 			var wide := 0.0
 			for t: String in v.unit_tags(got[1]) + ["Lv. 2", "2/3 to Lv. 3"]:
 				wide += Ui.text_w(t, Ui.TINY) + 16.0
