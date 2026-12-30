@@ -275,9 +275,9 @@ func check_fights(n: int) -> void:
 		if f % 6 == 2:
 			a = town(HUMANS, "copyvine", 1, "humans")
 			b = town(["archer", "archer", "sapper", "guard", "rover", "marksman", "howitzer", "walker"], "stoker", 2, "humans")
-		if f % 6 == 3: # an army of a run against zombies, whose dead get up again
+		if f % 6 == 3: # an army of a run against zombies, whose dead get up again and whose giants step over them
 			a = town(BONDS, "marshal", 1, "plants")
-			b = Zombies.army(7, f / 6 % 2)
+			b = Zombies.army([10, 8][f / 6 % 2], f / 6 % 2)
 		if f % 6 == 0:
 			a = town(WILD, "marshal", 1, "beasts")
 		if f % 6 == 5:
