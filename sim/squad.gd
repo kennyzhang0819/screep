@@ -3220,7 +3220,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 		if dmg < INF and not spell:
 			for kit: GDScript in MORE:
 				dmg = kit.soften(self, x, dmg, from)
-			if dmg <= 0.0:
+			if dmg <= 0.0 or x.hp <= 0.0: # what it set off may have come back and killed it already
 				return
 		if not spell:
 			dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor") + frail(x))
