@@ -1,6 +1,6 @@
 extends RefCounted
 ## The one rule each faction of enemies has (docs/enemy-design.md): `camp` of a land's `foes` in data/rounds/zombies.json, which every kind of it
-## obeys. `sim` is its side (clash_side.gd).
+## obeys. It lives in the units and their hits, never in the land. `sim` is its side (clash_side.gd).
 
 const D := preload("res://sim/squad_defs.gd")
 const DT := D.DT
@@ -12,10 +12,8 @@ static func work(sim: RefCounted) -> void:
 		_cry(sim, sim.camp.cry)
 	if sim.camp.has("infect"):
 		_infect(sim, sim.camp.infect)
-	if sim.camp.has("scorch"):
-		_scorch(sim, sim.camp.scorch)
-	if sim.camp.has("tide"):
-		_tide(sim, sim.camp.tide)
+	if sim.camp.has("bubble"):
+		_blow(sim)
 
 
 ## War Cry: every so often all of them are `wild` for a while, the sooner the more of `by` are alive. The clock starts with the first contact.
@@ -47,54 +45,62 @@ static func _infect(sim: RefCounted, c: Dictionary) -> void:
 			sim.husks.append({"kind": c.kind, "pos": sim.room_point(0, x[0]), "face": sim.ahead.angle(), "rank": 1, "bulk": 1.0, "t": float(c.time), "time": float(c.time), "hp": 1.0, "life": float(c.life)})
 
 
-## Scorched ground: it burns where one of them falls, and every `every` seconds under whoever is in their fire.
-static func _scorch(sim: RefCounted, c: Dictionary) -> void:
+## Bubbles: a new one grows once the time of the last (`pop`) is over. Who `renews` gives all of them one the first time he is so low.
+static func _blow(sim: RefCounted) -> void:
+	for u: Dictionary in sim.units:
+		if not u.get("film", false):
+			u.pop = u.get("pop", 0.0) - DT
+			u.film = u.pop <= 0.0
+	for u: Dictionary in sim.units:
+		var at: float = D.stats(u.kind).get("passive", {}).get("renews", 0.0)
+		if at > 0.0 and u.hp > 0.0 and u.hp <= u.max_hp * at and not u.has("renewed"):
+			u.renewed = true
+			for v: Dictionary in sim.units:
+				v.film = true
+			sim.events.append({"type": "renew", "id": u.id, "pos": u.pos})
+
+
+## Whether a bubble takes a whole hit on one of theirs, and bursts. What hurts all the time (`over` a tick) goes through.
+static func bursts(sim: RefCounted, b: Dictionary, over: float) -> bool:
+	var x: Dictionary = b.get("body", {})
+	if over < 1.0 or not sim.rival.camp.has("bubble") or not x.get("film", false) or b.hp <= 0.0 or x.hp <= 0.0:
+		return false
+	x.film = false
+	x.pop = float(sim.rival.camp.bubble.every)
+	sim.events.append({"type": "pop", "bug": b.id, "pos": b.pos})
+	return true
+
+
+## Ignite, for the side that burns: whoever is alight loses health, armor or not, and one who dies of it or with it sets the nearest within `jump`
+## tiles alight who is not yet.
+static func burn(sim: RefCounted, c: Dictionary) -> void:
 	for x: Array in sim.dead:
-		if x[1]:
-			_burn(sim, c, x[0])
-	var turn := int(c.every * D.TICK_HZ)
-	for u: Dictionary in sim.units:
-		if (sim.tick + u.id) % turn != 0 or u.hp <= 0.0 or u.walking or u.target == -1 or not D.stats(u.kind).get("fire", false):
+		if not x[4]:
 			continue
-		var b: Dictionary = sim.find(u.target)
-		if not b.is_empty() and b.hp > 0.0 and b.pos.distance_to(u.pos) <= D.stats(u.kind).range + D.stats(u.kind).r + D.BUGS[b.kind].r:
-			_burn(sim, c, b.pos)
-
-
-## Fires do not add up: one that would lie over another only feeds it.
-static func _burn(sim: RefCounted, c: Dictionary, at: Vector2) -> void:
-	for z: Dictionary in sim.zones:
-		if z.has("camp") and z.pos.distance_to(at) < c.radius:
-			z.t = maxf(z.t, c.time)
-			return
-	sim.zones.append({"kind": "napalm", "camp": true, "pos": at, "radius": float(c.radius), "dps": float(c.dps), "dmg": 0.0, "edge": {}, "t": float(c.time), "stun": 0.0, "low": true})
-
-
-## Tide: every so often a wave from their side pushes back who is light and stands on the ground, and heals them.
-static func _tide(sim: RefCounted, c: Dictionary) -> void:
-	if sim.marching:
-		return
-	sim.tide_in -= DT
-	if sim.tide_in > 0.0:
-		return
-	sim.tide_in += c.every
-	sim.events.append({"type": "tide"})
-	for b: Dictionary in sim.bugs:
-		var s: Dictionary = D.BUGS[b.kind]
-		if b.hp > 0.0 and s.weight == "light" and not s.get("air", false) and s.speed > 0.0 and b.body.has("rank") and not b.body.moded and b.get("lift", 0.0) <= 0.0:
-			sim.fling(b, b.pos + sim.ahead * float(c.push))
+		var next := {}
+		for u: Dictionary in sim.units:
+			var d: float = u.pos.distance_to(x[0])
+			if u.hp > 0.0 and u.get("alight", 0.0) <= 0.0 and d <= c.jump and (next.is_empty() or d < next.pos.distance_to(x[0])):
+				next = u
+		if not next.is_empty():
+			next.alight = float(c.time)
+			sim.events.append({"type": "kindle", "id": next.id, "pos": x[0], "to": next.pos})
 	for u: Dictionary in sim.units:
-		if u.hp > 0.0:
-			u.hp = minf(u.max_hp, u.hp + u.max_hp * c.heal)
+		if u.get("alight", 0.0) > 0.0 and u.hp > 0.0:
+			sim._hurt_squad(u, c.dps * DT, {}, true)
+			if u.hp > 0.0:
+				u.alight = maxf(0.0, u.alight - DT)
 
 
-## One of theirs, `b`, has been hit. Frost: a stack more, not more often than every `gap` seconds, and at `most` it freezes. Curse: whoever has
+## One of theirs, `b`, has been hit. Ignite: he burns, from the start again. Frost: a stack more, not more often than every `gap` seconds, and at `most` it freezes. Curse: whoever has
 ## killed one of the cursed kind deals less damage for the rest of the fight; ours is `by`, who did it.
 static func struck(sim: RefCounted, b: Dictionary, by: int) -> void:
 	var x: Dictionary = b.body
 	if not x.has("rank"):
 		return
 	if x.hp > 0.0:
+		if sim.camp.has("ignite"):
+			x.alight = float(sim.camp.ignite.time)
 		if not sim.camp.has("frost") or sim.tick < x.get("frost_at", -999):
 			return
 		var c: Dictionary = sim.camp.frost

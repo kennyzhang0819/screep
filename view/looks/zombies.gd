@@ -23,6 +23,7 @@ const LOOK := {
 	"sea_trident": {"sheet": "shot_beasts_heroes", "shot": "toll", "dust": "purple", "star": "purple", "pop": "purple"},
 	"sea_jelly": {"cut": [C, "claw_red"], "star": "red", "dust": "purple"},
 	"sea_siren": {"dust": "purple", "star": "purple"},
+	"sea_king": {"stomp": 2.0, "fists": true, "big": true, "star": "white", "dust": "rot"},
 	"sea_hermit": {"stomp": 2.0, "fists": true, "big": true, "star": "white", "dust": "rot"},
 	"sea_hermit_bare": {"stomp": 1.4, "fists": true, "big": true, "star": "red", "dust": "rot"},
 	"ice_picker": {"cut": [C, "claw_red"], "star": "white", "dust": "rot"},

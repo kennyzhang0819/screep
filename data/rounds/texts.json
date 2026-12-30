@@ -66,17 +66,17 @@
 			"name": "Curse",
 			"says": "Each kill of one of them takes {less%} damage from the unit that made it, for the rest of the fight. {most} times at most."
 		},
-		"tide": {
-			"name": "Tide",
-			"says": "Every {every} s a wave pushes your light units on the ground back {push} tiles and heals all of them by {heal%}."
+		"bubble": {
+			"name": "Bubble",
+			"says": "Each of them has a bubble that takes one hit whole. It is back after {every} s. Splash bursts all it hits. Beams, fire and poison go through."
 		},
 		"frost": {
 			"name": "Frost",
 			"says": "Each hit of theirs takes {less%} attack speed. At {most} hits a unit freezes for {time} s. Healing takes it off."
 		},
-		"scorch": {
-			"name": "Scorched Ground",
-			"says": "The ground burns where one of them dies and where their fire hits: {dps} damage per second for {time} s, only on the ground."
+		"ignite": {
+			"name": "Ignite",
+			"says": "Whoever they hit burns for {time} s and takes {dps} damage per second. Does not stack. A burning unit that dies sets the nearest one within {jump} tiles alight."
 		}
 	},
 	"units": {
@@ -1108,6 +1108,12 @@
 			"says": "Caster that sings groups to sleep.",
 			"tips": {
 				"Ability": "Cannot attack. Puts enemies within {ability.radius} tiles to sleep for {ability.time} s: cannot move, attack or cast. Damage wakes them."
+			}
+		},
+		"sea_king": {
+			"says": "Giant whose trident hits all in a line. Gives its allies new bubbles once.",
+			"tips": {
+				"Ability": "Walks over obstacles. Hits all enemies in a line {range} tiles long. At {passive.renews%} health, all its allies get their bubble back at once."
 			}
 		},
 		"sea_hermit": {

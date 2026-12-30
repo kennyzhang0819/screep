@@ -31,6 +31,8 @@ Every land has its own few enemies and its own boss, and none of them is met els
 
 How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.45, Rhino 0.95, Hulk 1.35, Crawler 1.8). Heavy ones are drawn medium or big, light ones small or medium. Reach is in tiles; **near** means up to one. Everybody is seen from the side and faces right.
 
+**A rule lives in the units and their hits, never in the land.** No waves, no ground that burns, nothing that comes from the map: the owner took out a Tide and a Scorched Ground for that.
+
 **Each faction has one rule that every kind of it obeys,** and it asks one question that is answered in the shop. It is `camp` of the land's `foes` in `data/rounds/zombies.json` with all its numbers, the code is in `sim/kit_camps.gd`, the texts are `camps` in `data/rounds/texts.json`. A sign beside the land's name in the shop and beside the enemy's in the fight tells it in a line, and so does a square in the box of each of them.
 
 | Faction | Rule | What happens | What answers it |
@@ -38,13 +40,13 @@ How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.4
 | Orcs | **War Cry** (`cry`) | 3 s after the first contact and every 12 s from then on all of them attack 50% and move 40% faster for 4 s. Each living War Drum has the clock run half as fast again. | walls, stuns, killing the drum |
 | Tomb Guard | **Curse** (`curse`) | whoever kills one of them, by blade or by shot, deals 8% less damage for the rest of the fight, up to 8 times. Fire on the ground, blasts and spells curse nobody. | many killers instead of one |
 | Zombies | **Infection** (`infect`) | your light units that die get up as Zombies, 1.5 s later and for 12 s. Heavy units, structures and those who are only there for a while do not. | heavy units; keeping the light ones alive |
-| The Deep | **Tide** (`tide`) | 6 s after the first contact and every 15 s a wave takes your light units on the ground 3 tiles back and heals all of them by 8%. | heavy units, flyers, killing fast |
+| The Deep | **Bubble** (`bubble`) | each of them has a bubble that takes the next hit whole, however hard, and is back after 6 s. Splash bursts every bubble it hits; beams, cones of fire and poison go through. The Sea King gives all of his a new one once, at half health. | many quick or small hits, splash, flamers and beams instead of one big gun |
 | Ice Hunters | **Frost** (`frost`) | each of their hits takes 4% attack speed, at most one every half second; at 10 a unit is frozen for 2 s and then left alone for 4. Healing takes it off, one for every 33 health. | reach, healers |
-| Dragons | **Scorched Ground** (`scorch`) | the ground burns for 4 s where one of them dies and, every 2 s, under whoever a Drake or Cinder is burning: 40 damage a second. Two fires never lie on one spot. | flyers, reach, not standing in one heap |
+| Dragons | **Ignite** (`ignite`) | whoever they hit burns for 3 s and loses 30 health a second, armor or not, but a shield takes it first. It does not stack; a new hit starts it anew. One who dies burning sets the nearest who does not burn alight, within 3 tiles. | healers, few big bodies, not standing arm in arm |
 
-What they do to the level, each against the same armies without it: War Cry 5 to 25 points in the orcs' rounds 4 and 5, Scorched Ground about 20 in the dragons' first rounds, Infection 3 to 7, Curse, Tide and Frost at most 5. The armies were made smaller for the first three.
+What they do to the level, each against the same armies without it: War Cry 5 to 25 points in the orcs' rounds 4 and 5 (their crowds were made smaller for it), Infection 3 to 7 a round, Bubble 3 to 7, Ignite up to 9, Curse and Frost at most 5.
 
-Seen on the board (`view/extras/camps.gd`): ice climbs up from the feet, a stack each, and shuts round the frozen; a curse flies from the dead one to its killer and circles over him; the wave runs over the whole land. Each also is a line among the statuses in a unit's box.
+Seen on the board (`view/extras/camps.gd`), always on a body: ice climbs up from the feet, a stack each, and shuts round the frozen; a curse flies from the dead one to its killer and circles over him; a thin film round each of the deep, which pops; flames on whoever burns, and a flame that leaps to the next. Each also is a line among the statuses in a unit's box.
 
 ### Forest, act 1: Orcs
 
@@ -85,8 +87,9 @@ Drawn already: Zombie, Slinger, Ghoul, Bloater, Gravecaller, Brute, and the Hulk
 | `sea_jelly` | Jellyfish | flyer that stuns those under it | 0.65, light | sting from above, near | `nova`, 2 tiles round it | anti-air |
 | `sea_puffer` | Pufferfish | rolls in and explodes | 0.55, light | explodes on contact and on death | `burst`, `death` | reach |
 | `sea_siren` | Siren | sings a group to sleep until somebody hits it | 0.5, light | none | `lull`, 8 tiles, 2.5 round | several groups; reaching her |
-| `sea_hermit` | Hermit, **boss**, in its shell | slow, hardly to be hurt with small hits | 1.9, heavy | great claw, 2.5, in a sweep | much `armor`, `leads`, `next` | big hits |
-| `sea_hermit_bare` | the Hermit without its shell | the shell breaks: quick, soft and angry | 1.3, heavy | both claws, 1.5, in a sweep, fast | | strength that is left at the end |
+| `sea_king` | Sea King, **boss** | his trident goes through all in a line; at half health all of his get their bubble back at once | 1.8, heavy | trident, 5, in a line | `leads`, `line`, `renews` | not standing one behind another; strength left for the second half |
+
+The Hermit (`sea_hermit`, then `sea_hermit_bare` once its shell breaks, by `next`) is kept in the code and comes nowhere.
 
 ### Snow, act 3: hunters from under the ice
 
@@ -111,9 +114,9 @@ Drawn already: Zombie, Slinger, Ghoul, Bloater, Gravecaller, Brute, and the Hulk
 | `dragon_near` | Slag, **boss** | walks in front; gets up again while Cinder stands | 1.7, heavy | jaws, 2.5, in a sweep | `twin`, `leads` | damage in two places |
 | `dragon_far` | Cinder, **boss** | throws fire at groups from behind; gets up again while Slag stands | 1.5, heavy | ball of fire, 6.5, splash | `twin` | |
 
-Both dragons stay on the ground: a boss who flew would beat a town without anti-air for sure. No rule is new but one: a boss's shell, which is only `next`.
+Both dragons stay on the ground: a boss who flew would beat a town without anti-air for sure.
 
-**What each needs drawn,** by rule: a walk, a stand, an attack and a death for all; `charge` a run; `mend`, `lull`, `leash`, `nova`, `fear` and `quake` a cast; `next` a break of the shell; `wakes` a coming up; what stands still only a stand and a death.
+**What each needs drawn,** by rule: a walk, a stand, an attack and a death for all; `charge` a run; `mend`, `lull`, `leash`, `nova`, `fear` and `quake` a cast; `wakes` a coming up; what stands still only a stand and a death.
 
 ## How bosses work
 
@@ -128,7 +131,7 @@ Their health is a bar for each of them under the army's (`_draw_bosses` in `view
 
 ## How hard it is
 
-The lab's player who merges, two sets of 192 runs each, with the factions' rules: forest, autumn, snow 44 and 48% of whole runs won; desert, ocean, inferno 54 and 48%. Every hero wins some in each: Grease Monk, Architect and Marshal the most (48 to 73%), Stoker (21 and 29%) and Duplicator (35 and 17%) the fewest. As the game is played now (forest and autumn open, the others with the old armies): 49 and 46%, Night Agent 33, Duplicator 38, Stoker 42, the others 46 to 65%. Crowds are 2 to 58 bodies in act 1, 6 to 60 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
+The lab's player who merges, two sets of 192 runs each, with the factions' rules: desert, ocean, inferno 49 and 42% of whole runs won; forest, ocean, snow 40 and 40%; forest, autumn, snow 44 and 48%. Every hero wins some in each; Duplicator (15 to 35%) and Stoker (17 to 21%) lose most in act 3. As the game is played now (forest and autumn open, the others with the old armies): 49 and 46%, Night Agent 33, Duplicator 38, Stoker 42, the others 46 to 65%. Crowds are 2 to 58 bodies in act 1, 6 to 60 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
 
 ## Waiting for art
 

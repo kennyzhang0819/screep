@@ -47,7 +47,7 @@ const WILD := ["pangolin", "mind_leech", "blowfly", "antlion", "antlion", "locus
 const BONDS := ["nightshade", "snaptrap", "dewcup", "burstpod", "bindweed", "sporecaller", "sunbloom", "tangle_lily", "grove_mother", "dew_lens", "glaive_fern", "glaive_fern"] # who works on others
 const PLANTS := ["grave_bloom", "grave_bloom", "blight_lord", "ember_poppy", "hush_moss", "gourd_roller", "ironthorn", "heartwood", "thornblade", "thornblade", "thornblade"]
 const LANDS := [["tomb_guard", "zombie", "zombie_caller", "zombie_hurler", "dragon_wyvern", "dragon_far", "ice_lampling", "dragon_nest", "dragon_near", "sea_hermit", "tomb_scorpion", "ice_hunter"],
-	["orc_shaman", "orc_drum", "sea_siren", "sea_jelly", "tomb_worm", "sea_trident", "ice_ray", "dragon_horn", "ice_lancer", "dragon_drake", "sea_crab", "orc_boar"]] # by plot, the enemies who have rules of their own
+	["sea_king", "orc_drum", "sea_siren", "sea_jelly", "tomb_worm", "sea_trident", "ice_ray", "dragon_horn", "ice_lancer", "dragon_drake", "sea_crab", "orc_boar"]] # by plot, the enemies who have rules of their own
 const ALL := ["night_agent"] # who can have anybody, as he steals
 const WANTED := ["strike", "raise", "usurp", "ember", "hush", "shoot", "hit", "boom", "cast", "down", "over", "freed", "led astray", "sham", "deadeye", "leash", "sprout", "blackout", "backfire", "haze", "cling", "jam", "corrode", "mirage", "reveal", "oil", "ignite", "zap", "unload", "gone", "seeds", "venom", "pay", "stand"] # what has to come up in the fights
 const DOES := {"usurp": "blight_lord", "zap": "mechanic", "seeds": "bindweed", "venom": "nightshade", "pay": "rover", "stand": "thunderer"} # whose doing it is, where it is no ability

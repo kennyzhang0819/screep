@@ -98,8 +98,8 @@ def horde(rng, kinds, n, i):
     some = [k for k in kinds if k in ZOMBIES] + rng.sample(kinds, 2)
     camps = {"cry": {"first": rng.uniform(0, 6), "every": rng.uniform(4, 12), "time": rng.uniform(1, 5), "rate": 0.5, "speed": 0.4, "by": rng.choice(some), "sooner": 0.5},
              "infect": {"kind": rng.choice(some), "time": rng.uniform(0.5, 3), "life": rng.uniform(5, 20)},
-             "scorch": {"every": rng.uniform(0.5, 3), "radius": rng.uniform(0.6, 2), "dps": rng.uniform(5, 60), "time": rng.uniform(1, 6)},
-             "tide": {"first": rng.uniform(0, 6), "every": rng.uniform(3, 12), "push": rng.uniform(1, 4), "heal": rng.uniform(0, 0.2)},
+             "bubble": {"every": rng.uniform(1, 8)},
+             "ignite": {"time": rng.uniform(0.5, 5), "dps": rng.uniform(5, 80), "jump": rng.uniform(1, 5)},
              "frost": {"gap": rng.uniform(0.1, 1), "most": rng.randint(3, 10), "less": 0.05, "time": rng.uniform(0.5, 3), "rest": rng.uniform(1, 4), "cure": rng.uniform(0, 0.1)},
              "curse": {"less": 0.05, "most": rng.randint(3, 12)}}
     return {"v": VERSION, "id": "rust-%d" % i, "foes": {"camp": {k: c for k, c in camps.items() if rng.random() < 0.3}}, "run": 0, "who": "zombies", "round": rng.randint(1, 10), "wins": 0, "losses": 0, "hero": False, "tier": 5,

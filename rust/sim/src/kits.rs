@@ -1529,7 +1529,7 @@ impl Side {
                     for j in self.near(c, z.pos, z.radius) {
                         let b = &mut self.shades[j];
                         b.pin = Some(maxf(b.pin.unwrap_or(0.0), 0.1));
-                        self.strike(c, j, z.dps * DT);
+                        self.hurt_by(c, j, z.dps * DT, DT, true);
                     }
                 }
                 Does::Ball => {
@@ -1570,7 +1570,7 @@ impl Side {
                 Does::Storm => {
                     for j in self.near(c, z.pos, z.radius) {
                         if wet.contains(&(j, n)) {
-                            self.strike(c, j, z.dps * DT);
+                            self.hurt_by(c, j, z.dps * DT, DT, true);
                             self.poison(c, j, z.venom * DT);
                         }
                         if z.slow > 0.0 {
@@ -1584,7 +1584,7 @@ impl Side {
                     }
                     for j in self.near(c, z.pos, z.radius) {
                         if c.d.kinds[self.shades[j].kind].air && clung.iter().find(|w| w.0 == j).is_none_or(|w| w.1 == n) {
-                            self.strike(c, j, z.dps * DT);
+                            self.hurt_by(c, j, z.dps * DT, DT, true);
                         }
                     }
                 }
@@ -1651,7 +1651,7 @@ impl Side {
         let wading = self.low(c, self.near(c, z.pos, z.radius));
         if z.lit {
             for &j in &wading {
-                self.strike(c, j, z.dps * DT);
+                self.hurt_by(c, j, z.dps * DT, DT, true);
             }
         }
         if (self.tick + z.pos.x as i64) % self.r.OIL_LOOK as i64 != 0 {

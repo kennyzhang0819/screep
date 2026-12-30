@@ -33,7 +33,8 @@
 		"sea_jelly": {"house": "infirmary", "tier": 4, "units": 2, "might": 0.6},
 		"sea_puffer": {"house": "infirmary", "tier": 2, "units": 3},
 		"sea_siren": {"house": "infirmary", "tier": 4, "units": 2, "might": 0.6},
-		"sea_hermit": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"sea_king": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"sea_hermit": {"house": "infirmary", "tier": 5, "units": 1, "later": true, "boss": true},
 		"sea_hermit_bare": {"house": "infirmary", "tier": 5, "units": 1, "later": true, "boss": true},
 		"ice_picker": {"house": "infirmary", "tier": 3, "units": 3, "might": 0.6},
 		"ice_lampling": {"house": "infirmary", "tier": 4, "units": 2, "might": 0.5},
@@ -126,11 +127,11 @@
 		},
 		{
 			"id": "ocean", "name": "Ocean", "place": 2, "arena": "strand",
-			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a", "camp": {"tide": {"first": 6.0, "every": 15.0, "push": 3.0, "heal": 0.08}}},
+			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a", "camp": {"bubble": {"every": 6.0}}},
 			"rounds": [
 				[
 					{"name": "Crabs", "front": ["sea_crab 3", "sea_crab 3", "sea_crab 3", "sea_crab 3"], "middle": ["", "sea_trident 6", "sea_trident 6", ""]},
-					{"name": "Pufferfish before Tidemen", "front": ["sea_puffer 5", "sea_puffer 5", "sea_puffer 5", "sea_puffer 5"], "middle": ["sea_trident 5", "sea_trident 5", "sea_trident 5", "sea_trident 5"]}
+					{"name": "Pufferfish before Tidemen", "front": ["sea_puffer 5", "sea_puffer 5", "sea_puffer 5", "sea_puffer 5"], "middle": ["sea_trident 4", "sea_trident 4", "sea_trident 4", "sea_trident 4"]}
 				],
 				[
 					{"name": "Jellyfish over Crabs", "front": ["sea_crab 5", "sea_crab 5", "sea_crab 5", "sea_crab 5"], "middle": ["", "sea_jelly 6", "sea_jelly 6", ""]},
@@ -145,8 +146,8 @@
 					{"name": "The reef", "front": ["sea_crab 7", "sea_crab 7", "sea_crab 7", "sea_crab 7"], "middle": ["sea_jelly 6", "sea_jelly 6", "sea_jelly 6", "sea_jelly 6"]}
 				],
 				[
-					{"name": "The Hermit and its Crabs", "front": ["", "sea_hermit 1", "", ""], "middle": ["sea_crab 5", "", "", "sea_crab 5"], "back": ["sea_trident 7", "", "", "sea_trident 7"]},
-					{"name": "The Hermit and its Sirens", "front": ["", "sea_hermit 1", "", ""], "middle": ["sea_puffer 10", "", "", "sea_puffer 10"], "back": ["sea_trident 8", "sea_siren 2", "sea_siren 2", "sea_trident 8"]}
+					{"name": "The Sea King and his Crabs", "front": ["", "sea_king 1", "", ""], "middle": ["sea_crab 5", "", "", "sea_crab 5"], "back": ["sea_trident 7", "", "", "sea_trident 7"]},
+					{"name": "The Sea King and his Sirens", "front": ["", "sea_king 1", "", ""], "middle": ["sea_puffer 10", "", "", "sea_puffer 10"], "back": ["sea_trident 8", "sea_siren 2", "sea_siren 2", "sea_trident 8"]}
 				]
 			],
 			"until": [
@@ -249,7 +250,7 @@
 		},
 		{
 			"id": "inferno", "name": "Inferno", "place": 3, "arena": "inferno",
-			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a", "camp": {"scorch": {"every": 2.0, "radius": 1.2, "dps": 40.0, "time": 4.0}}},
+			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a", "camp": {"ignite": {"time": 3.0, "dps": 30.0, "jump": 3.0}}},
 			"rounds": [
 				[
 					{"name": "Drakes and Whelps", "front": ["dragon_drake 2", "dragon_drake 2", "dragon_drake 2", "dragon_drake 2"], "middle": ["dragon_whelp 6", "", "", "dragon_whelp 6"]},
@@ -265,7 +266,7 @@
 				],
 				[
 					{"name": "Nests behind horns", "front": ["dragon_drake 2", "dragon_horn 2", "dragon_horn 2", "dragon_drake 2"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "The brood", "front": ["dragon_drake 4", "dragon_drake 4", "dragon_drake 4", "dragon_drake 4"], "middle": ["dragon_wyvern 4", "", "", "dragon_wyvern 4"]}
+					{"name": "The brood", "front": ["dragon_drake 5", "dragon_drake 5", "dragon_drake 5", "dragon_drake 5"], "middle": ["dragon_wyvern 4", "", "", "dragon_wyvern 4"]}
 				],
 				[
 					{"name": "The dragons and their Drakes", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_drake 2", "", "", "dragon_drake 2"]},

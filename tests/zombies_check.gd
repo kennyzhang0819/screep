@@ -7,6 +7,7 @@ const R := preload("res://sim/rounds_defs.gd")
 const Rounds := preload("res://sim/rounds.gd")
 const Zombies := preload("res://sim/zombies.gd")
 const Clash := preload("res://sim/clash.gd")
+const Camps := preload("res://sim/kit_camps.gd")
 const Bot := preload("res://sim/rounds_bot.gd")
 const View := preload("res://view/rounds_view.gd")
 const Towns := preload("res://view/towns.gd")
@@ -470,34 +471,56 @@ func check_camps() -> void:
 			c.step()
 		var up: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == infect.kind)
 		expect(up.size() == (1 if kind == "archer" else 0) and up.all(func(u: Dictionary) -> bool: return u.has("expires") and u.expires <= infect.life), "%s of %d gets up as a Zombie or not (%d)" % [kind, many, up.size()])
-	# Scorched ground: under a dead one, and one fire where two would lie.
-	var scorch: Dictionary = land.call("inferno").scorch
-	var c := camp_fight("guard", ["dragon_whelp"], {"scorch": scorch})
-	var at := Vector2(20, 13)
-	for u: Dictionary in c.sides[1].units:
-		u.pos = at
-		u.hp = 0.0
-	c.sides[1].units.append(c.sides[1]._add_unit("dragon_nest", Vector2(38, 13)))
+	# Nothing of a rule lies on the land.
+	for a: Dictionary in R.ZOMBIES.acts:
+		expect(a.foes.camp.keys().all(func(k: String) -> bool: return k in ["cry", "curse", "infect", "bubble", "frost", "ignite"]), "%s: its rule is in its units" % a.id)
+	# Bubbles: one hit whole, not what goes on all the time, and back after a while; the Sea King gives all of his a new one.
+	var bubble: Dictionary = land.call("ocean").bubble
+	var c := camp_fight("guard", ["sea_crab", "sea_king"], {"bubble": bubble})
+	c.step()
+	var crab := named(c, "sea_crab")
+	var king := named(c, "sea_king")
+	expect(c.sides[1].units.all(func(u: Dictionary) -> bool: return u.film), "all of them have a bubble")
+	var there: Dictionary = c.sides[0].find(crab.id)
+	c.sides[0]._hurt_bug(there, 9999.0)
+	expect(crab.hp == crab.max_hp and not crab.film, "which takes a hit whole and bursts")
+	c.sides[0]._hurt_bug(there, 100.0)
+	expect(crab.hp < crab.max_hp, "the next one hurts")
+	crab.hp = crab.max_hp
+	for i in int((bubble.every - 0.2) * D.TICK_HZ):
+		Camps.work(c.sides[1])
+	expect(not crab.film, "it is not back at once")
+	for i in int(0.4 * D.TICK_HZ):
+		Camps.work(c.sides[1])
+	expect(crab.film, "but after a while")
+	for i in 30:
+		c.sides[0]._hurt_bug(there, 300.0 * D.DT, D.DT, true)
+	expect(crab.film and crab.hp < crab.max_hp, "a beam goes through")
+	crab.film = false
+	crab.pop = 5.0
+	king.hp = king.max_hp * D.stats("sea_king").passive.renews
+	Camps.work(c.sides[1])
+	expect(crab.film and king.has("renewed"), "the Sea King gives his a new one at half health")
+	# Ignite: whoever is hit burns, no harder for a second hit, and passes it on as he dies.
+	var ignite: Dictionary = land.call("inferno").ignite
+	c = camp_fight("guard", ["dragon_whelp"], {"ignite": ignite})
+	var ours: Array = c.sides[0].units
+	for u: Dictionary in ours:
+		u.max_hp = 1e5
+		u.hp = 1e5
+	var one: Dictionary = ours[0]
+	for i in 2:
+		c.sides[1]._hurt_bug(c.sides[1].find(one.id), 50.0)
+	expect(is_equal_approx(one.alight, ignite.time) and ours[1].get("alight", 0.0) == 0.0, "whoever is hit burns, and nobody else")
+	var had: float = one.hp
+	Camps.burn(c.sides[0], ignite)
+	expect(is_equal_approx(had - one.hp, ignite.dps * D.DT), "for so much a second, however often he was hit")
+	one.hp = 0.01
 	c.step()
 	c.step()
-	var fires: Array = c.sides[1].zones.filter(func(z: Dictionary) -> bool: return z.kind == "napalm")
-	expect(fires.size() == 1 and fires[0].pos.distance_to(at) < 1.0 and is_equal_approx(fires[0].dps, scorch.dps), "the ground burns once where two whelps died (%d)" % fires.size())
-	# Tide: light ones on the ground go back, others do not, and their own heal.
-	var tide: Dictionary = land.call("ocean").tide
-	for kind: String in ["guard", "rhino", "eagle"]:
-		c = camp_fight(kind, ["sea_crab"], {"tide": tide.merged({"first": 0.1}, true)})
-		for s: RefCounted in c.sides:
-			s.marching = false
-			for u: Dictionary in s.units:
-				u.max_hp = 1e6
-				u.hp = 5e5
-		var before: float = c.sides[0].units[0].pos.x
-		var healed: float = c.sides[1].units[0].hp
-		for i in 6:
-			c.step()
-		var back: float = before - c.sides[0].units[0].pos.x
-		expect((back > tide.push * 0.6) == (kind == "guard"), "a wave takes a %s back or not (%.1f)" % [kind, back])
-		expect(c.sides[1].units[0].hp > healed + 1e6 * tide.heal * 0.9, "and heals them")
+	expect(not ours.has(one) or one.hp <= 0.0, "he dies of it")
+	expect(c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.get("alight", 0.0) > 0.0).size() == 1, "and sets one alight, the nearest")
+	expect(c.sides[1].zones.is_empty() and c.sides[0].zones.is_empty(), "with nothing on the ground")
 	# Frost: a stack for a hit but not for each, slower with each, frozen at the last, and off with healing.
 	var frost: Dictionary = land.call("snow").frost
 	c = camp_fight("guard", ["ice_picker"], {"frost": frost})

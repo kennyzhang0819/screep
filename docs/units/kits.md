@@ -95,6 +95,7 @@ All have `reach`, `energy` and `cd`. How they end:
 - `sprout` with `behind`: throws to whoever stands farthest back.
 - `twin` {kind, time, hp}: `time` seconds after it falls it gets up with that share of its health, if one of `kind` stands then. `next` {kind, time}: leaves that form of itself where it falls. `parts` [{kind, at: [ahead, aside]}]: units with the trait `part` that hang on it; while one lives nothing can be done to the body. All in `sim/kit_bosses.gd`, for rounds only.
 - `like` of a unit: all of another's entry, with what this one says laid over it as a variant's is ([enemy-design.md](../enemy-design.md)).
+- `renews` trait: once, at this share of its health, all of its side get a new bubble ([enemy-design.md](../enemy-design.md)).
 - `unbowed` trait: not turned, not eaten whole, not raised again. For bosses.
 - `sight` {radius, more} trait: bugs within the radius are `expose`d, and in a match those with stealth are detected.
 - `double`: two shots at one bug each time it fires.

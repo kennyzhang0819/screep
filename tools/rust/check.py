@@ -71,8 +71,9 @@ def deal(at, rng):
     pooled = houses(at)
     units = [(k, s, part == "variants") for d in files.values() for part in ("units", "variants") for k, s in d.get(part, {}).items() if k in pooled]
     all_there_are = [a for _, s, _ in units for a in s.get("abilities") or ([s["ability"]] if s.get("ability") else [])]
-    for _, s, path in units:
-        some = {a["name"]: a for a in rng.sample(all_there_are, rng.randint(0, 3))}
+    sown = {a["sows"] for a in all_there_are if "sows" in a}
+    for k, s, path in units:
+        some = {a["name"]: a for a in rng.sample(all_there_are, rng.randint(0, 3)) if not (k in sown and "sows" in a)}  # or they would sow each other for ever
         s.pop("ability", None)
         s.pop("abilities", None)
         if some:

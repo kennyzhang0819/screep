@@ -31,11 +31,10 @@ var sheltered_at := -1 # the last tick somebody made the ground round our buildi
 var grove := 0.0 # the share of its shield everybody gets back a second, and
 var grove_at := -9 # the last tick somebody saw to that (kit_plants_bonds.gd)
 var _lusher := 0.0 # how much more shield all others of the army have for a tree in it
-var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army, how much poison was in him, whether he can be infected]
+var dead: Array = [] # who of ours fell last tick, [place, whether he was of the army, how much poison was in him, whether he can be infected, whether he burned]
 var lasted := -1 # the plot of the house whose last unit fell last, of two at once the one in front
 var camp := {} # the rule of a faction of enemies (kit_camps.gd), and
 var cry_in := 0.0 # seconds to their next War Cry
-var tide_in := 0.0 # and to their next wave
 var veterans := false # whether units of this army have ranks
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
@@ -84,7 +83,6 @@ func settle_in() -> void:
 	Bosses.open(self)
 	camp = who.get("camp", {})
 	cry_in = camp.get("cry", {}).get("first", 0.0)
-	tide_in = camp.get("tide", {}).get("first", 0.0)
 	began = units.size() + _aboard(units).size()
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
@@ -411,7 +409,7 @@ func _count_lost() -> void:
 func _reap() -> void:
 	var down := units.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0)
 	super()
-	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires"), u.get("venom", 0.0), Camps.soft(u.kind)])
+	dead = down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and not u.has("sham") and not u.has("eaten")).map(func(u: Dictionary) -> Array: return [u.pos, not u.has("expires"), u.get("venom", 0.0), Camps.soft(u.kind), u.get("alight", 0.0) > 0.0])
 	var fell := down.filter(func(u: Dictionary) -> bool: return u.hp <= 0.0 and _of_house(u)).map(func(u: Dictionary) -> int: return int(u.plot))
 	if not fell.is_empty():
 		lasted = _front(fell)
@@ -420,6 +418,8 @@ func _reap() -> void:
 			Bosses.fell(self, u)
 		if u.has("venom"):
 			u.venom = 0.0 # whoever gets up again is rid of it
+		if u.has("alight"):
+			u.alight = 0.0
 
 
 ## Whoever lays mines in a fight throws them `ahead` tiles short of the nearest on the ground within `reach`, in the middle and to either side.
@@ -491,6 +491,8 @@ func _passives() -> void:
 				u.aura_rate += scented()
 	if not camp.is_empty():
 		Camps.work(self)
+	if rival.camp.has("ignite"):
+		Camps.burn(self, rival.camp.ignite)
 
 
 ## Sleepers wake one after another, each at his share of the army lost, or all at once when nobody else who can fight is left.
@@ -570,6 +572,8 @@ func haste(u: Dictionary) -> float:
 
 
 func _hurt_bug(b: Dictionary, dmg: float, over := 1.0, spell := false) -> void:
+	if Camps.bursts(self, b, over):
+		return
 	var by := _author
 	var was: float = b.get("body", {}).get("hp", 0.0)
 	super(b, dmg, over, spell)

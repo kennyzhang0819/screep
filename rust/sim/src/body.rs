@@ -161,6 +161,10 @@ pub struct Body {
     pub wild: f64, // seconds a War Cry lasts
     pub curse: i64, // how many of those who curse it has killed
     pub frost: f64, // stacks
+    pub film: bool, // whether a bubble is round it, and
+    pub pop: f64, // the seconds until the next is
+    pub renewed: bool, // it has given all of its side a bubble
+    pub alight: f64, // seconds it burns for still
     pub frost_at: i64, // the tick from which the next can come
     pub raged: f64, // how much harder he hits for what he has lost
     pub stood: i64, // the last tick nothing hurts one who has fallen
@@ -373,7 +377,6 @@ pub struct Zone {
     pub arm: f64,
     pub armed: bool,
     pub low: bool,
-    pub camp: bool, // scorched ground
     pub spell: bool, // from an ability: all of it counts
     pub owner: i64,
     pub target: i64,
@@ -416,7 +419,6 @@ impl Zone {
             arm: 0.0,
             armed: false,
             low: false,
-            camp: false,
             spell: false,
             owner: NONE,
             target: NONE,

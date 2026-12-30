@@ -9,26 +9,17 @@ use crate::v2::*;
 pub struct Camp {
     pub cry: Option<Cry>,
     pub infect: Option<Infect>,
-    pub scorch: Option<Scorch>,
-    pub tide: Option<Tide>,
+    pub bubble: Option<f64>, // seconds until it is back
+    pub ignite: Option<Ignite>,
     pub frost: Option<Frost>,
     pub curse: Option<(f64, i64)>, // less, most
 }
 
 #[derive(Clone, Debug)]
-pub struct Scorch {
-    pub every: f64,
-    pub radius: f64,
-    pub dps: f64,
+pub struct Ignite {
     pub time: f64,
-}
-
-#[derive(Clone, Debug)]
-pub struct Tide {
-    pub first: f64,
-    pub every: f64,
-    pub push: f64,
-    pub heal: f64,
+    pub dps: f64,
+    pub jump: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -66,72 +57,83 @@ pub fn soft(k: &Kind) -> bool {
 
 impl Side {
     /// Once a tick, after the auras and before anybody moves.
-    pub fn camp_work(&mut self, c: &Ctx) {
+    pub fn camp_work(&mut self, c: &mut Ctx) {
         self.cry_out();
         self.infect(c);
-        self.scorch(c);
-        self.flood(c);
+        self.blow_bubbles(c);
+        self.smoulder(c);
     }
 
-    fn scorch(&mut self, c: &Ctx) {
-        let Some(e) = self.camp.scorch.clone() else { return };
-        for n in 0..self.dead.len() {
-            if self.dead[n].1 {
-                self.burn(&e, self.dead[n].0);
-            }
-        }
-        let turn = (e.every * TICK_HZ as f64) as i64;
-        for n in 0..self.units.len() {
-            let u = &self.all[self.units[n]];
-            let k = &c.d.kinds[u.kind];
-            if (self.tick + u.id) % turn != 0 || u.hp <= 0.0 || u.walking || u.target == NONE || !k.fire {
-                continue;
-            }
-            if let Some(j) = self.find(u.target) {
-                let b = &self.shades[j];
-                if b.hp > 0.0 && b.pos.distance_to(u.pos) <= k.range + k.r + c.d.kinds[b.kind].r {
-                    self.burn(&e, b.pos);
-                }
-            }
-        }
-    }
-
-    fn burn(&mut self, e: &Scorch, at: V2) {
-        if let Some(z) = self.zones.iter_mut().find(|z| z.camp && z.pos.distance_to(at) < e.radius) {
-            z.t = maxf(z.t, e.time);
+    fn blow_bubbles(&mut self, c: &Ctx) {
+        if self.camp.bubble.is_none() {
             return;
-        }
-        let mut z = Zone::new(Does::Burn, "napalm", at, e.radius, e.time);
-        z.camp = true;
-        z.dps = e.dps;
-        z.low = true;
-        self.add_zone(z);
-    }
-
-    fn flood(&mut self, c: &Ctx) {
-        let Some(e) = self.camp.tide.clone() else { return };
-        if self.marching {
-            return;
-        }
-        self.tide_in -= DT;
-        if self.tide_in > 0.0 {
-            return;
-        }
-        self.tide_in += e.every;
-        tell!(self, "tide");
-        let way = self.ahead.mul(e.push);
-        for j in self.bugs.clone() {
-            let b = &self.shades[j];
-            let k = &c.d.kinds[b.kind];
-            let x = &c.other.all[j];
-            if b.hp > 0.0 && k.light && !k.air && k.speed > 0.0 && x.unit && !x.moded && !b.lifted() {
-                self.fling(c, j, b.pos + way);
-            }
         }
         for &i in &self.units {
             let u = &mut self.all[i];
-            if u.hp > 0.0 {
-                u.hp = minf(u.max_hp, u.hp + u.max_hp * e.heal);
+            if !u.film {
+                u.pop -= DT;
+                u.film = u.pop <= 0.0;
+            }
+        }
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            let u = &mut self.all[i];
+            let at = c.d.kinds[u.kind].renews;
+            if at > 0.0 && u.hp > 0.0 && u.hp <= u.max_hp * at && !u.renewed {
+                u.renewed = true;
+                let (id, pos) = (u.id, u.pos);
+                for &j in &self.units {
+                    self.all[j].film = true;
+                }
+                tell!(self, "renew", "id" => Val::Id(id), "pos" => Val::At(pos));
+            }
+        }
+    }
+
+    /// Whether a bubble takes a whole hit on one of theirs, and bursts.
+    pub fn bursts(&mut self, c: &mut Ctx, j: usize, over: f64) -> bool {
+        let Some(every) = c.other.camp.bubble else { return false };
+        let x = &mut c.other.all[j];
+        if over < 1.0 || !x.film || self.shades[j].hp <= 0.0 || x.hp <= 0.0 {
+            return false;
+        }
+        x.film = false;
+        x.pop = every;
+        tell!(self, "pop", "bug" => Val::Id(self.foe_id(j)), "pos" => Val::At(self.shades[j].pos));
+        true
+    }
+
+    /// burn: what fire does to ours who are alight, and whom they pass it on to.
+    fn smoulder(&mut self, c: &mut Ctx) {
+        let Some(e) = self.against.ignite.clone() else { return };
+        for n in 0..self.dead.len() {
+            let (at, .., lit) = self.dead[n];
+            if !lit {
+                continue;
+            }
+            let mut next: Option<(f64, usize)> = None;
+            for &i in &self.units {
+                let u = &self.all[i];
+                let far = u.pos.distance_to(at);
+                if u.hp > 0.0 && u.alight <= 0.0 && far <= e.jump && next.map_or(true, |b| far < b.0) {
+                    next = Some((far, i));
+                }
+            }
+            if let Some((_, i)) = next {
+                let u = &mut self.all[i];
+                u.alight = e.time;
+                let (id, to) = (u.id, u.pos);
+                tell!(self, "kindle", "id" => Val::Id(id), "pos" => Val::At(at), "to" => Val::At(to));
+            }
+        }
+        for n in 0..self.units.len() {
+            let i = self.units[n];
+            if self.all[i].alight > 0.0 && self.all[i].hp > 0.0 {
+                self.hurt_own_by(c.d, i, e.dps * DT, 0.0, true, false);
+                let u = &mut self.all[i];
+                if u.hp > 0.0 {
+                    u.alight = maxf(0.0, u.alight - DT);
+                }
             }
         }
     }
@@ -143,6 +145,9 @@ impl Side {
             return;
         }
         if x.hp > 0.0 {
+            if let Some(e) = &self.camp.ignite {
+                x.alight = e.time;
+            }
             let Some(e) = &self.camp.frost else { return };
             if self.tick < x.frost_at {
                 return;
@@ -230,7 +235,7 @@ impl Side {
     fn infect(&mut self, c: &Ctx) {
         let Some(e) = &self.camp.infect else { return };
         let face = self.ahead.angle();
-        for &(at, army, _, soft) in &c.other.dead {
+        for &(at, army, _, soft, _) in &c.other.dead {
             if army && soft {
                 self.husks.push(Husk { kind: e.kind, pos: c.land.room_point(at), face, rank: 1, bulk: 1.0, grown: Default::default(), t: e.time, time: e.time, wave: false, hp: Some(1.0), twin: None, life: Some(e.life) });
             }
@@ -256,8 +261,8 @@ pub fn read(d: &Data, foes: Option<&serde_json::Value>) -> Result<Camp, String> 
         match what.as_str() {
             "cry" => out.cry = Some(Cry { first: num("first")?, every: num("every")?, time: num("time")?, rate: num("rate")?, speed: num("speed")?, by: kind("by")?, sooner: num("sooner")? }),
             "infect" => out.infect = Some(Infect { kind: kind("kind")?, time: num("time")?, life: num("life")? }),
-            "scorch" => out.scorch = Some(Scorch { every: num("every")?, radius: num("radius")?, dps: num("dps")?, time: num("time")? }),
-            "tide" => out.tide = Some(Tide { first: num("first")?, every: num("every")?, push: num("push")?, heal: num("heal")? }),
+            "bubble" => out.bubble = Some(num("every")?),
+            "ignite" => out.ignite = Some(Ignite { time: num("time")?, dps: num("dps")?, jump: num("jump")? }),
             "frost" => out.frost = Some(Frost { gap: num("gap")?, most: num("most")?, less: num("less")?, time: num("time")?, rest: num("rest")?, cure: num("cure")? }),
             "curse" => out.curse = Some((num("less")?, num("most")? as i64)),
             _ => return Err(format!("the camp's {what} is not ported yet")),

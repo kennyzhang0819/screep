@@ -556,7 +556,7 @@ static func notes(kind: String) -> bool:
 ## Whether the loops over units here and in extras/ may have something for this one: they ask v.special() for them. The library says the
 ## same after a tick (`noted` in rust/gd/src/lib.rs), and tools/paint_check.gd and tests/rust_check.gd that it leaves nobody out.
 static func special(u: Dictionary) -> bool:
-	return notes(u.kind) or u.firing or u.veil > 0.0 or u.get("holding", -1) >= 0 or u.get("ember", -1) >= 0 or u.get("court", 0) > 0 or u.get("wild", 0.0) > 0.0 or u.get("frost", 0.0) > 0.0 or u.get("curse", 0) > 0 or not u.cargo.is_empty() or not u.get("links", []).is_empty() or MARKS.any(func(k: String) -> bool: return u.has(k))
+	return notes(u.kind) or u.firing or u.veil > 0.0 or u.get("holding", -1) >= 0 or u.get("ember", -1) >= 0 or u.get("court", 0) > 0 or u.get("wild", 0.0) > 0.0 or u.get("film", false) or u.get("alight", 0.0) > 0.0 or u.get("frost", 0.0) > 0.0 or u.get("curse", 0) > 0 or not u.cargo.is_empty() or not u.get("links", []).is_empty() or MARKS.any(func(k: String) -> bool: return u.has(k))
 
 
 ## Whom an extra keeps in motion, by id.
