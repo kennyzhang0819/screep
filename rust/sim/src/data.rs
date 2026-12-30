@@ -1,5 +1,6 @@
 //! The game's own JSON, read as sim/squad_defs.gd and sim/rounds_defs.gd read it. A unit or commander with anything the rules
 //! here do not know is kept with the reason, and a fight with him is refused: never played without it.
+use crate::v2::*;
 use crate::rules::{self as R, Rules, Shop, DT};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -314,6 +315,10 @@ pub struct Kind {
     pub stride: bool,
     pub leads: bool,
     pub door: Option<(f64, f64)>, // cut, front
+    pub unbowed: bool, // nobody turns him against his own
+    pub parts: Vec<(Brood, V2)>, // that hang on him, and where
+    pub twin: Option<Brood>, // who gets him up again: after `every` seconds, with the share `life` of his health
+    pub next: Option<Brood>, // the form that follows him `every` seconds after he fell
     pub den: Option<Den>,
     pub aura: Option<Aura>,
     pub sting: Option<(f64, f64, f64)>, // dmg, rate, range
@@ -591,7 +596,7 @@ pub struct Data {
 
 /// Of no matter to a fight.
 const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb", "hatch"];
-const HOUSE_LOOKS: &[&str] = &["house", "tier", "says", "boss"];
+const HOUSE_LOOKS: &[&str] = &["house", "tier", "says", "boss", "later"];
 const MAP: &[&str] = &["note", "size", "ground", "pad", "front"]; // the last two are where it is drawn
 const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
 const WHO_LOOKS: &[&str] = &["name", "bends", "face", "color", "trait", "rule", "says", "blurb"];
@@ -873,6 +878,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         stride: false,
         leads: false,
         door: None,
+        unbowed: false,
+        parts: vec![],
+        twin: None,
+        next: None,
         den: None,
         aura: None,
         sting: None,
@@ -1001,6 +1010,23 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.mingle = p.flag("mingle")?;
         k.stride = p.flag("stride")?;
         k.leads = p.flag("leads")?;
+        k.unbowed = p.flag("unbowed")?;
+        p.flag("part")?; // only for how it is drawn
+        if let Some(v) = p.get("parts") {
+            for x in v.as_array().ok_or("parts")? {
+                let at: Vec<f64> = x["at"].as_array().ok_or("parts.at")?.iter().filter_map(Value::as_f64).collect();
+                let [ahead, side] = at[..] else { return Err("parts.at".into()) };
+                k.parts.push((young(x.get("kind"), 1.0, 0.0, 0.0)?, v2(ahead, side)));
+            }
+        }
+        if let Some(mut x) = p.part("twin", "twin.")? {
+            k.twin = Some(young(x.get("kind"), 1.0, x.must("time")?, x.must("hp")?)?);
+            x.done(&[])?;
+        }
+        if let Some(mut x) = p.part("next", "next.")? {
+            k.next = Some(young(x.get("kind"), 1.0, x.must("time")?, 0.0)?);
+            x.done(&[])?;
+        }
         if let Some(mut x) = p.part("door", "door.")? {
             k.door = Some((x.must("cut")?, x.must("front")?));
             x.done(&[])?;
@@ -1386,7 +1412,7 @@ fn kinds_of(all: &HashMap<String, Dict>, rules: &Rules) -> (Vec<Kind>, HashMap<S
     loop {
         let bad = names.iter().find_map(|n| {
             let (k, there) = got[n.as_str()].as_ref().ok()?;
-            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow, &k.lays, &k.breeds].into_iter().flatten().chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()).chain(k.crew.iter().map(|c| c.name.clone())).chain(k.egg_of.iter().map(|o| o.0.clone())));
+            let young = [Some(k), there.as_ref()].into_iter().flatten().flat_map(|k| [&k.spawn, &k.sow, &k.lays, &k.breeds, &k.twin, &k.next].into_iter().flatten().chain(k.parts.iter().map(|p| &p.0)).chain(k.abilities.iter().filter_map(|a| a.young.as_ref())).map(|y| y.name.clone()).chain(k.crew.iter().map(|c| c.name.clone())).chain(k.egg_of.iter().map(|o| o.0.clone())));
             let y = young.into_iter().find(|y| !matches!(got.get(y.as_str()), Some(Ok(_))))?;
             Some((n.as_str(), format!("its young, {y}")))
         });
@@ -1447,7 +1473,7 @@ fn kinds_of(all: &HashMap<String, Dict>, rules: &Rules) -> (Vec<Kind>, HashMap<S
     for i in 0..kinds.len() {
         let place = |y: &mut Brood| y.kind = *by_name[&y.name].as_ref().unwrap();
         let k = &mut kinds[i];
-        k.spawn.iter_mut().chain(k.sow.iter_mut()).chain(k.lays.iter_mut()).chain(k.breeds.iter_mut()).for_each(place);
+        k.spawn.iter_mut().chain(k.sow.iter_mut()).chain(k.lays.iter_mut()).chain(k.breeds.iter_mut()).chain(k.twin.iter_mut()).chain(k.next.iter_mut()).chain(k.parts.iter_mut().map(|p| &mut p.0)).for_each(place);
         k.abilities.iter_mut().filter_map(|a| a.young.as_mut()).for_each(place);
     }
     // Riders reach from the side of their bus.

@@ -7,6 +7,7 @@ extends RefCounted
 const D := preload("res://sim/squad_defs.gd")
 const M := preload("res://sim/mission_defs.gd")
 const Works := preload("res://sim/mission_works.gd")
+const Bosses := preload("res://sim/kit_bosses.gd")
 const DT := D.DT
 const RULES := ["dig_in", "husks", "web", "roots"]
 const WEAVE := 8 # ticks between two looks at who hangs together
@@ -34,6 +35,8 @@ static func tick(sim: RefCounted) -> void:
 		for u: Dictionary in sim.units:
 			if sim.has_trait(sim.ustats(u), "root"):
 				sim.feeders.append(u.pos)
+	if sim.husks.any(func(h: Dictionary) -> bool: return h.has("twin")):
+		sim.husks = sim.husks.filter(func(h: Dictionary) -> bool: return not Bosses.cold(sim, h))
 	for h: Dictionary in sim.husks.duplicate():
 		h.t -= DT
 		if h.t <= 0.0:
@@ -68,7 +71,7 @@ static func _relight(sim: RefCounted, h: Dictionary) -> void:
 		sim.events.append({"type": "hatch", "id": u.id, "kind": u.kind, "pos": u.pos})
 		return
 	u.relit = true
-	u.hp = u.max_hp * sim.knack.husks.hp
+	u.hp = u.max_hp * (h.hp if h.has("hp") else sim.knack.husks.hp)
 	sim.events.append({"type": "relit", "id": u.id, "kind": u.kind, "pos": u.pos})
 
 
