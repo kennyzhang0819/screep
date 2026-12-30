@@ -405,9 +405,14 @@ func _nudge() -> void:
 			_hops[over] = [Motion.now, 5.0]
 
 
+## The plot whose drags, drops and hops move a body, -1 for the other side's: its plots have the same numbers.
+func _moved_with(b: Dictionary) -> int:
+	return -1 if _is_theirs(b.id) else int(b.get("plot", -1))
+
+
 ## How high a unit is in such a hop, in board units: one of a house after another.
 func _hopping(u: Dictionary) -> float:
-	var hop: Array = _hops.get(u.get("plot", -1), [])
+	var hop: Array = _hops.get(_moved_with(u), [])
 	return hop[1] * T * Motion.hop(Motion.now - hop[0] - 0.025 * (u.id % 5)) if not hop.is_empty() else 0.0
 
 
@@ -1494,9 +1499,9 @@ func _raised() -> Vector2:
 ## Only as drawn: who is clicked goes by where they stand.
 func stands(b: Dictionary) -> Vector2:
 	var p := super(b)
-	if phase != "build":
+	var plot := _moved_with(b)
+	if phase != "build" or plot < 0:
 		return p
-	var plot: int = b.get("plot", -1)
 	if carry.has("plot") and plot == carry.plot and dragging():
 		var to := _taken_to(plot)
 		if to != Vector2.ZERO:
