@@ -63,6 +63,8 @@ var foe := {} # the town that is fought
 var _waits := {} # whoever waits for the town: {id, side}. It is the same one for as long as he does, so its units go on with what they are at
 var outcome := 0
 var arena := "grove" # the look of the land
+var act_since := -INF # when the act began that one is in
+var _act := "" # its id
 var ambience := Ambience.new() # which is drawn there
 var looked := {} # what was clicked while building, when it is no unit: {kind, level, of: what the slot held} in the shop or {plot}
 var samples := {} # "kind level" -> a side with only that house, for units that are not there yet
@@ -114,9 +116,12 @@ func _new_sim(game_seed: int) -> Squad:
 	_other.sim = duel.sides[1]
 	_other.m = _other.sim
 	Flair.dress(m.who.id)
-	arena = Arena.of_round(run.stage() if phase == "build" or run.ahead().is_empty() else foe.round)
+	arena = run.act().arena if not run.ahead().is_empty() else Arena.of_round(run.stage())
 	ambience.open(arena, m.size, int(m.plan.pad))
 	Web.tint(Color(Arena.FOG[arena][0]))
+	if phase == "build" and not run.ahead().is_empty() and run.act().id != _act:
+		_act = run.act().id
+		act_since = Motion.now
 	return m
 
 

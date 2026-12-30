@@ -1,14 +1,15 @@
 # The zombie run
 
-Start on the title page: a run against ten armies of zombies, each of which one sees before one fights it. It has the shop, the grid, merging, heroes and fights of [rounds](rounds.md); Versus, the other mode, has them against towns of other players. This is a first version, made to find out whether seeing the enemy makes the shop more fun.
+Start on the title page: a run against fifteen armies of zombies in three acts, each of which one sees before one fights it. It has the shop, the grid, merging, heroes and fights of [rounds](rounds.md); Versus, the other mode, has them against towns of other players. This is a first version, made to find out whether seeing the enemy makes the shop more fun.
 
 ## A run
 
-- **Ten rounds,** one army each, a strong one in round 5 and the boss, the Crawler, in round 10. Whoever has beaten all ten has won.
+- **Three acts of five rounds,** one army each, the last one a boss: the forest with the Alpha Hulk, the ocean with the Crawler, the desert (its own zombies and bosses are still to come; until then it has what there is). Whoever has beaten all fifteen has won. The land changes with the act and only then, and the act's name comes in over it for two seconds as it begins (`_draw_act` in `view/rounds_hud.gd`); nothing waits for that.
+- **An act is an entry of the data** with an `id`, a `name`, a `place` from 1 to 3 and an `arena`. A run draws one for each place, so another act can stand in the place of one by being written down there.
 - **The next army stands on its side of the land while one shops,** alive, every unit where it will stand as the fight begins. Whatever one does in the shop, nobody over there stirs: his plots have the same numbers as ours, so what moves a house (`_moved_with` in `view/rounds_view.gd`) asks whose a body is. A press on somebody over there opens the box with his numbers and a plain line on what he does.
 - **Three lives.** A lost fight costs one, and so does a draw. Then there is another turn in the shop, with the copper of a round, growth and step towards the next tier, and the same army waits.
-- **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round, apart from the luck of the shop. The same seed is the same run.
-- **At the top** are ten pips for the rounds, with a skull on the fifth and the tenth, and the lives beside them.
+- **Which army comes** is drawn from the run's seed as the run starts, out of two or three for every round (and which act, where there are several for a place), apart from the luck of the shop. The same seed is the same run.
+- **At the top** are the act and its name, five pips for its rounds with a skull on the boss, and the lives of the whole run beside them.
 - **Every hero has his rule here too,** and none of them asks who the enemy was: Night Agent steals from other heroes, never from the zombies.
 - **Nothing is shared with Versus:** no town of a zombie run is kept for others to meet, `Rounds.fair` turns down an army of zombies, and the best run of a hero is written down under a name of its own (`best_key` in `view/rounds_view.gd`).
 
@@ -52,14 +53,14 @@ What is left is mostly the walk to the next one. No melee unit can hit a flyer, 
 `data/rounds/zombies.json` has all of it; a change needs no code.
 
 ```json
-"rounds": [
+"acts": [{"id": "forest", "name": "Forest", "place": 1, "arena": "grove", "rounds": [
 	[
 		{"name": "Shamblers", "front": ["", "zombie 3", "zombie 4", ""]},
 		{"name": "Shamblers and a Slinger", "front": ["", "zombie 2", "zombie 2", ""], "middle": ["", "zombie_slinger 2", "", ""]}
 	],
 ```
 
-- **A round** is a list of armies, one of which comes. Ten rounds, in order.
+- **A round** is a list of armies, one of which comes. Five rounds in an act, in order.
 - **An army** has up to three columns, `front`, `middle` and `back`, each with four places from top to bottom, as the player's grid has. `"zombie 3"` is three Zombies on that place, `"zombie 3 2"` three of level 2 (+10% health and damage; level 3: +20%), `""` nobody. `name` is for us: the game never shows it, `tools/lab/zombies.py` does.
 - **Any unit of the game may stand among them:** `"rhino 2"` is two Rhinos, as strong as in the shop.
 - At most 120 units or the crowds shrink and get stronger (`LIMIT`). `tests/zombies_check.gd` holds all of this.
@@ -77,18 +78,24 @@ It says which share of runs is won, where they end, how every army does the firs
 
 It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
 
-On 30 December 2026, with giants that reach and stealth that only detectors end: two crowds of players who learned apart from each other (`--seed 6` and `7`), 64 runs of every hero for each way to play:
+On 30 December 2026, over fifteen rounds: two crowds of players who merge and learned apart from each other (`--seed 6` and `7`), 24 runs of every hero in each: 41 and 39% of runs won.
 
-| | Merges | Spreads | At random |
-|---|---|---|---|
-| Runs won | 42% | 26% | 10% |
+| Round | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | **10** | 11 | 12 | 13 | 14 | **15** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Won at first | 98 | 94 | 91 | 87 | 82 | 79 | 84 | 81 | 74 | 71 | 95 | 75 | 82 | 82 | 84 |
 
-| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Won at first, by the one who merges | 98 | 98 | 90 | 86 | 72 | 67 | 70 | 64 | 76 | 56 |
-| Runs of his that end there | 0 | 0 | 0 | 2 | 0 | 5 | 8 | 15 | 10 | 18 |
+By hero: The Architect and The Stoker 54%, Brood Matron and Grease Monk 44%, Copy Vine and The Marshal 38%, Night Agent 27%, Duplicator 21% (give or take 14).
 
-By hero, merging, in the two crowds: Duplicator 73 and 70%, Copy Vine 67 and 44%, The Architect 52 and 33%, Grease Monk 45 and 39%, Brood Matron 50 and 30%, The Stoker 33 and 28%, Night Agent 20 and 41%, The Marshal 38 and 16%. All of them meet the same armies. A crowd by itself is off by several points: these two won 47 and 38%, so look at more than one before changing an army.
+**What a player has over fifteen rounds** (mean of those who merge, 32 runs; 10 copper a round and tiers as in Versus):
+
+| Round | 1 | 3 | 5 | 7 | 9 | 11 | 13 | 15 | 17 |
+|---|---|---|---|---|---|---|---|---|---|
+| Tier of the shop | 1 | 2 | 2 | 3 | 4 | 4 | 5 | 5 | 5 |
+| Houses | 2 | 5 | 8 | 10 | 12 | 12 | 12 | 12 | 12 |
+| Of these level 2 / 3 | 0 / 0 | 1 / 0 | 3 / 0 | 4 / 1 | 4 / 1 | 5 / 1 | 5 / 2 | 6 / 2 | 6 / 3 |
+| Growth, percent | 0 | 5 | 8 | 9 | 14 | 18 | 21 | 22 | 24 |
+
+The shop is all open from round 12 and the board is full from round 9; from there on only merging adds strength, and it adds a lot: towns of round 10 beat the wall of Brutes of round 8 in 4 of 5 fights and those of round 12 in all, while hardly one of round 8 does. An army has at most 120 bodies, so from round 11 on it takes heavy ones, not more of them.
 
 ## Not in it yet
 
@@ -97,7 +104,6 @@ What is meant to come, and what is there for it:
 - **Paths:** a choice between two armies, both seen. `picks` in `sim/zombies.gd` is where the choice would go; `ahead()` is all the view asks.
 - **Relics:** a gift for a strong enemy, for the whole run. `settle` knows whom one has beaten.
 - **Levels of difficulty:** other armies, or more of each, by a number the run starts with.
-- **Three acts of five rounds,** each with an end of its own. `R.WINS` is the number of rounds of both modes now; a run would have its own, as it has `lives()`.
 - A run is lost when the game is closed, as in Versus.
 
 ## Code

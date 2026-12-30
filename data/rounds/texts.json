@@ -975,6 +975,12 @@
 				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles."
 			}
 		},
+		"zombie_alpha": {
+			"says": "Giant that hits and stuns groups of enemies.",
+			"tips": {
+				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles. Stomps at {game:auto.crowd}+ enemies: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles."
+			}
+		},
 		"zombie_gravemaw": {
 			"says": "Giant that hits and stuns groups of enemies. Keeps spawning Zombies.",
 			"tips": {
