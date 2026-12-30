@@ -125,7 +125,7 @@ def claw_foot(f, toe, w, ramp, L=6, dim=0, n=3):
         sweep(f, [(X - w * .3, Y - w * .95), (X + w * .35, Y - w * .8), (X + w * .85, Y - r)], (r * .9, r * 1.1, r * .8), lambda p: (ramp, 2.7 - dim + 2 * p.b + (.6 if .4 < p.u < .7 else -.5 if p.u > .85 else 0)), "hard")
 
 
-def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes=3):
+def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes=3, still=False):
     """`plate`: how much of the thigh is under crust."""
     g = Fig()
     shin = [knee, hock, add(toe, (0, -foot * .95))]
@@ -135,6 +135,11 @@ def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes
     t = Fig()
     sweep(t, [hip, bow(hip, knee, .06), knee], (r[0], r[0] * .94, r[1]), lambda p: (ramp, 2.7 - dim + 1.9 * p.b - .9 * p.u))
     shingle(t, [polar(hip, heading(knee, hip), r[0] * .95), hip, knee], (r[0] * .7, r[0], r[1]), (10, 9, 7), (9, 8, 6), ramp, -.95, .95, base=2.5 - dim, k=1.7, over=0, seed=seed + 3)
+    if still:
+        for fig, pts, wide, L, W in ((g, shin, (r[1], r[2], r[2]), 9, 8), (t, [polar(hip, heading(knee, hip), r[0] * .95), hip, knee], (r[0] * .7, r[0], r[1]), 13, 11)):
+            feet = {q: c for q, c in fig._px.items() if fig is g and q[1] > toe[1] - foot * 1.15}
+            calm(fig, pts, wide, L, W, ramp, 2.5 - dim, seed)
+            dict.update(fig._px, feet)
     for (x, y), (R, c) in list(t._px.items()):  # it darkens toward the ground
         if c > 1 and rnd(x // 2, y // 2, 3) < (y - hip[1]) / 34:
             dict.__setitem__(t._px, (x, y), (R, c - 1))
@@ -149,6 +154,18 @@ def hide(f, pts, w, L, W, ramp, v0, v1, **kw):
     """Scutes over a trunk, begun a little behind it so that its rump is not bare."""
     d = heading(pts[1], pts[0])
     shingle(f, [polar(pts[0], d, w[0] * .9)] + pts, (w[0] * .8,) + tuple(w), L, W, ramp, v0, v1, over=0, **kw)
+
+
+def calm(f, pts, w, L, W, ramp, base=2.6, seed=0, top=1.0, v0=-.9, v1=.9, rest=.25):
+    """Large scales in three quiet tones: only those along the upper edge catch the light."""
+    ln = spline(pts, 24)
+    shingle(f, pts, w, L, W, ramp, v0, v1, base=base, k=.9, over=0, seed=seed)
+    body = {q for q, c in f._px.items() if isinstance(c, tuple) and c[0] == ramp and c[1]}
+    for x, y in body:
+        up = next((i for i in range(1, 5) if (x, y - i) not in f._px), 9)
+        s = f._px[x, y][1]
+        s = min(5, s + 1) if up < 4 and top else min(s, 3)
+        dict.__setitem__(f._px, (x, y), (ramp, max(1, s)))
 
 
 def mark(f, polys, was, now, by=0):
