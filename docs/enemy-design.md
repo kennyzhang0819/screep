@@ -128,7 +128,7 @@ Their health is a bar for each of them under the army's (`_draw_bosses` in `view
 
 ## How hard it is
 
-The lab's player who merges, two sets of 192 runs each, with the factions' rules: forest, autumn, snow 44 and 48% of whole runs won; desert, ocean, inferno 54 and 48%. Every hero wins some in each: Grease Monk, Architect and Marshal the most (48 to 73%), Stoker (21 and 29%) and Duplicator (35 and 17%) the fewest. Crowds are 2 to 58 bodies in act 1, 6 to 60 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
+The lab's player who merges, two sets of 192 runs each, with the factions' rules: forest, autumn, snow 44 and 48% of whole runs won; desert, ocean, inferno 54 and 48%. Every hero wins some in each: Grease Monk, Architect and Marshal the most (48 to 73%), Stoker (21 and 29%) and Duplicator (35 and 17%) the fewest. As the game is played now (forest and autumn open, the others with the old armies): 49 and 46%, Night Agent 33, Duplicator 38, Stoker 42, the others 46 to 65%. Crowds are 2 to 58 bodies in act 1, 6 to 60 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
 
 ## Waiting for art
 
