@@ -592,7 +592,7 @@ func _cast(e: Dictionary) -> void:
 			v._shake = maxf(v._shake, 5.0)
 		"quake":
 			var r: float = D.spell(D.stats(e.kind), e.ability).get("radius", 2.5) * TILE
-			_later.append({"t": Anim.LANDS if Rich.count(e.kind, "cast") > 0 else 0.0, "at": at + Vector2(0, TILE * 0.4), "r": r})
+			_later.append({"t": e.get("lands", Anim.LANDS) if Rich.count(e.kind, "cast") > 0 else 0.0, "at": at + Vector2(0, TILE * 0.4), "r": r})
 		"dominate":
 			# A rope of thought from her to it.
 			for i in 3:

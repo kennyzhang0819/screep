@@ -811,6 +811,8 @@ func _cast_fx(e: Dictionary, at: Vector2) -> void:
 			fx.ring(at, Ui.GOOD, TILE * 0.4, TILE * 3.0, 0.5, 3.0)
 			fx.add("dots", at, 0.5, {"col": Ui.GOOD, "n": 10, "reach": TILE * 1.5, "r": 2.5})
 		"nova", "quake":
+			if e.has("lands"): # it has still to come down: Flair._later
+				return
 			fx.ring(at, col, TILE * 0.5, TILE * D.spell(D.stats(e.kind), e.ability).radius, 0.6, 6.0)
 			fx.discharge(at, col)
 			_shake = maxf(_shake, 7.0)
