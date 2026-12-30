@@ -40,13 +40,24 @@ How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.4
 | Orcs | **War Cry** (`cry`) | 3 s after the first contact and every 12 s from then on all of them attack 50% and move 40% faster for 4 s. Each living War Drum has the clock run half as fast again. | walls, stuns, killing the drum |
 | Tomb Guard | **Curse** (`curse`) | whoever kills one of them, by blade or by shot, deals 8% less damage for the rest of the fight, up to 8 times. Fire on the ground, blasts and spells curse nobody. | many killers instead of one |
 | Zombies | **Infection** (`infect`) | your light units that die get up as Zombies, 1.5 s later and for 12 s. Heavy units, structures and those who are only there for a while do not. | heavy units; keeping the light ones alive |
-| The Deep | **Bubble** (`bubble`) | each of them has a bubble that takes the next hit whole, however hard, and is back after 6 s. Splash bursts every bubble it hits; beams, cones of fire and poison go through. The Sea King gives all of his a new one once, at half health. | many quick or small hits, splash, flamers and beams instead of one big gun |
+| The Deep | **Water Shield** (`shield`) | all of them have shield points (`bark`, as plants have), which come back once they have taken no damage for 3 s. The Sea King fills everybody's once, at half health. | hitting one after another till it falls; reach, so that nobody rests |
 | Ice Hunters | **Frost** (`frost`) | each of their hits takes 4% attack speed, at most one every half second; at 10 a unit is frozen for 2 s and then left alone for 4. Healing takes it off, one for every 33 health. | reach, healers |
-| Dragons | **Ignite** (`ignite`) | whoever they hit burns for 3 s and loses 30 health a second, armor or not, but a shield takes it first. It does not stack; a new hit starts it anew. One who dies burning sets the nearest who does not burn alight, within 3 tiles. | healers, few big bodies, not standing arm in arm |
+| Dragons | **Ignite** (`ignite`) | whoever they hit burns for 3 s and loses 15 health a second, armor or not, but a shield takes it first (`ablaze`). It does not stack; a new hit starts it anew. One who dies burning sets the nearest who does not burn alight, within 3 tiles. | healers, few big bodies, not standing arm in arm |
 
-What they do to the level, each against the same armies without it: War Cry 5 to 25 points in the orcs' rounds 4 and 5 (their crowds were made smaller for it), Infection 3 to 7 a round, Bubble 3 to 7, Ignite up to 9, Curse and Frost at most 5.
+**A rule is one short sentence** (`says`), and is shown in the same three places: the sign, a square in the box of each of them, and one clear thing on the body in the fight (`view/extras/camps.gd`, `ice.gd`, `dragons.gd`): a film of water, rime that grows and shuts round the frozen, flames that leap, a curse that circles over the killer. What the sentence leaves out are only details.
 
-Seen on the board (`view/extras/camps.gd`): crystals grow at the feet, more with every second hit, and at the last ice shuts round the frozen, who is seen through it, and breaks (`rime` and `frozen` in `ice.py`, three sizes each); a curse flies from the dead one to its killer and circles over him; the wave runs over the whole land. Each also is a line among the statuses in a unit's box.
+**Each land leans on tags the player knows,** most of its kinds but never all, and no hero is without an answer: every faction detects at tier 1, and most units of each can hit flyers.
+
+| Land | Tag | Scale |
+|---|---|---|
+| Forest | light, melee; Boar Rider and Warlord are armored | mixed, a warlord |
+| Desert | light | mass, nobody big |
+| Autumn | light, a few armored | a horde and its Crawler |
+| Ocean | armored, with shields | middling, a king |
+| Snow | stealth: Pickers and Lancers | few and dangerous, 7 to 16 bodies, and the Lamp Hunter |
+| Inferno | armored, and half of them fly | the fewest and the biggest, 4 to 14 bodies, and two dragons |
+
+**The strength of act 3 is in the units' own numbers, not in ranks or crowds:** its armies are all at level 1. A Picker or a Drake is worth what a player has by then, tier 4 and 5 at level 2 and 3.
 
 ### Forest, act 1: Orcs
 
@@ -87,7 +98,7 @@ Drawn already: Zombie, Slinger, Ghoul, Bloater, Gravecaller, Brute, and the Hulk
 | `sea_jelly` | Jellyfish | flyer that stuns those under it | 0.65, light | sting from above, near | `nova`, 2 tiles round it | anti-air |
 | `sea_puffer` | Pufferfish | rolls in and explodes | 0.55, light | explodes on contact and on death | `burst`, `death` | reach |
 | `sea_siren` | Siren | sings a group to sleep until somebody hits it | 0.5, light | none | `lull`, 8 tiles, 2.5 round | several groups; reaching her |
-| `sea_king` | Sea King, **boss** | his trident goes through all in a line; at half health all of his get their bubble back at once | 1.8, heavy | trident, 5, in a line | `leads`, `line`, `renews` | not standing one behind another; strength left for the second half |
+| `sea_king` | Sea King, **boss** | his trident goes through all in a line; at half health the shields of all of his are full again | 1.8, heavy | trident, 5, in a line | `leads`, `line`, `renews` | not standing one behind another; strength left for the second half |
 
 The Hermit (`sea_hermit`, then `sea_hermit_bare` once its shell breaks, by `next`) is kept in the code and comes nowhere.
 
@@ -95,12 +106,12 @@ The Hermit (`sea_hermit`, then `sea_hermit_bare` once its shell breaks, by `next
 
 | Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
 |---|---|---|---|---|---|---|
-| `ice_picker` | Picker | blade of ice, deals much more damage to heavy units | 0.5, light | near | `bonus` | light units, reach |
+| `ice_picker` | Picker | stealth; blade of ice, deals much more damage to heavy units | 0.5, light | near | `hidden`, `bonus` | a unit that detects; light units, reach |
 | `ice_lampling` | Lampling | takes control of your strongest unit for a while | 0.45, light | none | `leash`, 8 tiles | several strong units; stuns end it |
-| `ice_lancer` | Lancer | on four legs, runs at the first it sees and stuns all round there | 0.75, heavy | horn, near | `charge` with a radius | a wall in front, spread out |
+| `ice_lancer` | Lancer | stealth; on four legs, runs at the first it sees and stuns all round there | 0.75, heavy | horn, near | `hidden`, `charge` with a radius | a unit that detects; a wall in front |
 | `ice_ray` | Ice Ray | flyer that glides over your units and drops ice on groups | 0.7, light | falling ice, 2, splash, only on the ground | | anti-air; spread out |
 | `ice_lantern` | Lantern | stands: its light halves the damage all near it take | 0.9, heavy, stands still | none | `aura` with `cut`, 6 tiles | reach, flyers, quick units |
-| `ice_hunter` | Lamp Hunter, **boss** | its lamp drags units toward it, then it rears up and smashes them | 2.0, heavy | both arms, 2.8, in a sweep | `drags`, 6 tiles; `quake`, 3.5 | few in its reach at a time, long reach |
+| `ice_hunter` | Lamp Hunter, **boss** | its lamp drags units toward it, then it rears up for half a second (`lands` of the ability) and smashes them | 2.0, heavy | both arms, 2.8, in a sweep | `drags`, 6 tiles; `quake`, 3.5 | few in its reach at a time, long reach |
 
 ### Inferno, act 3: Dragons
 
@@ -131,11 +142,13 @@ Their health is a bar for each of them under the army's (`_draw_bosses` in `view
 
 ## How hard it is
 
-The lab's player who merges, two sets of 192 runs each, with the factions' rules: desert, ocean, inferno 49 and 42% of whole runs won; forest, ocean, snow 40 and 40%; forest, autumn, snow 44 and 48%. Every hero wins some in each; Duplicator (15 to 35%) and Stoker (17 to 21%) lose most in act 3. As the game is played now (forest and autumn open, the others with the old armies): 49 and 46%, Night Agent 33, Duplicator 38, Stoker 42, the others 46 to 65%. Crowds are 2 to 58 bodies in act 1, 6 to 60 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
+The lab's player who merges, two sets of 192 runs each. As the game is played now (act 3 is snow or the inferno): forest, autumn, snow 44 and 47% of whole runs won; forest, autumn, inferno 48 and 51%. With the ocean, which still waits, before the snow 36 and 39%. Rounds 11 to 14 are won 72 to 89% of the time, the last one 71 to 72%. Plants find the inferno hardest: Duplicator wins 45 to 72% of each of its rounds, Copyvine 49 to 76%.
+
+**Strong bodies in small numbers are steep:** four more in an army of ten took 40 points off its round. Change the kinds and their numbers by little.
 
 ## Waiting for art
 
-A land with `until` in `data/rounds/zombies.json` is still played with those armies, and against "Zombies". Once its faction is drawn, delete its `until`: from then on it has its `rounds`, and the enemy's name and face at the top are its `foes`. Until then its kinds wear borrowed sheets (`SAME` in `view/rich.gd`; take a kind out there when its own are in). `Zombies.early` plays all lands as they will be: the tests do, and `tools/rounds_shot.gd` with `lands=desert,ocean,inferno`, and `tools/lab/zombies.py --lands desert,ocean,inferno`.
+A land with `until` in `data/rounds/zombies.json` is still played with those armies, and against "Zombies". Once its faction is drawn, delete its `until`: from then on it has its `rounds`, and the enemy's name and face at the top are its `foes`. Until then its kinds wear borrowed sheets (`SAME` in `view/rich.gd`; take a kind out there when its own are in). `Zombies.early` plays all lands as they will be: the tests do, and `tools/rounds_shot.gd` with `lands=desert,ocean,snow`, and `tools/lab/zombies.py --lands desert,ocean,snow`.
 
 **`like`:** `"like": "zombie_bloater"` gives a unit of the pack all of another's numbers, abilities and traits, and it says itself only what differs. Until it has its own, it also has the other's text, sheets and effects (`Texts._its`, `Rich.enable`, `Flair._looks`). It needs its own line under `houses` in `data/rounds/zombies.json`.
 

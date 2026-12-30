@@ -56,7 +56,7 @@
 	"camps": {
 		"cry": {
 			"name": "War Cry",
-			"says": "Every {every} s all of them attack {rate%} and move {speed%} faster for {time} s. Each living War Drum brings it sooner."
+			"says": "Every {every} s they all attack {rate%} and move {speed%} faster for {time} s."
 		},
 		"infect": {
 			"name": "Infection",
@@ -64,7 +64,7 @@
 		},
 		"curse": {
 			"name": "Curse",
-			"says": "Each kill of one of them takes {less%} damage from the unit that made it, for the rest of the fight. {most} times at most."
+			"says": "A unit deals {less%} less damage for each of them it kills, {most} times at most."
 		},
 		"shield": {
 			"name": "Water Shield",
@@ -72,11 +72,11 @@
 		},
 		"frost": {
 			"name": "Frost",
-			"says": "Each hit of theirs takes {less%} attack speed. At {most} hits a unit freezes for {time} s. Healing takes it off."
+			"says": "Each hit slows attacks by {less%}, and {most} hits freeze for {time} s."
 		},
 		"ignite": {
 			"name": "Ignite",
-			"says": "Whoever they hit burns: {dps} damage per second for {time} s. The fire of one who dies leaps to the nearest."
+			"says": "Their hits burn for {dps} damage per second, and fire leaps from the dead to the nearest."
 		}
 	},
 	"units": {

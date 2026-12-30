@@ -205,75 +205,52 @@
 			"foes": {"name": "Ice Hunters", "face": "face_ice", "color": "6c89a3", "camp": {"frost": {"gap": 0.5, "most": 10, "less": 0.04, "time": 2.0, "rest": 4.0, "cure": 0.03}}},
 			"rounds": [
 				[
-					{"name": "Pickers and Lancers", "front": ["ice_picker 3", "ice_lancer 1", "ice_lancer 1", "ice_picker 3"]},
+					{"name": "Pickers and Lancers", "front": ["ice_picker 3", "ice_lancer 1", "ice_lancer 2", "ice_picker 3"]},
 					{"name": "Pickers under Rays", "front": ["ice_picker 2", "ice_picker 2", "ice_picker 2", "ice_picker 2"], "middle": ["", "ice_ray 2", "ice_ray 2", ""]}
 				],
 				[
-					{"name": "Lamplings behind Pickers", "front": ["ice_picker 2", "ice_picker 3", "ice_picker 3", "ice_picker 2"], "middle": ["", "ice_lampling 1", "ice_lampling 1", ""]},
+					{"name": "Lamplings behind Pickers", "front": ["ice_picker 3", "ice_picker 4", "ice_picker 4", "ice_picker 3"], "middle": ["", "ice_lampling 1", "ice_lampling 1", ""]},
 					{"name": "Lancers under Rays", "front": ["", "ice_lancer 2", "ice_lancer 2", ""], "middle": ["ice_ray 2", "", "", "ice_ray 2"]}
 				],
 				[
-					{"name": "Lanterns", "front": ["ice_picker 2", "ice_lancer 1", "ice_lancer 1", "ice_picker 2"], "middle": ["", "ice_lantern 1", "ice_lantern 1", ""]},
-					{"name": "Lamplings and Lancers", "front": ["ice_lancer 1", "ice_lancer 2", "ice_lancer 2", "ice_lancer 1"], "middle": ["", "ice_lampling 1", "ice_lampling 1", ""]}
+					{"name": "Lanterns", "front": ["ice_picker 3", "ice_lancer 2", "ice_lancer 2", "ice_picker 3"], "middle": ["", "ice_lantern 1", "ice_lantern 1", ""]},
+					{"name": "Lamplings and Lancers", "front": ["ice_picker 2", "ice_lancer 2", "ice_lancer 2", "ice_picker 2"], "middle": ["ice_lampling 1", "ice_lampling 1", "ice_lampling 1", "ice_lampling 1"]}
 				],
 				[
 					{"name": "Lanterns under Rays", "front": ["ice_lancer 1", "ice_lancer 2", "ice_lancer 2", "ice_lancer 1"], "middle": ["", "ice_lantern 1", "ice_lantern 1", ""], "back": ["ice_ray 2", "", "", "ice_ray 2"]},
-					{"name": "The hunt", "front": ["ice_picker 3", "ice_lancer 2", "ice_lancer 2", "ice_picker 3"], "middle": ["", "ice_lampling 1", "ice_lampling 1", ""]}
+					{"name": "The hunt", "front": ["ice_picker 4", "ice_lancer 2", "ice_lancer 2", "ice_picker 4"], "middle": ["ice_lampling 1", "ice_lampling 1", "ice_lampling 1", "ice_lampling 1"]}
 				],
 				[
-					{"name": "The Lamp Hunter and its pack", "front": ["", "ice_hunter 1", "", ""], "middle": ["ice_picker 4", "", "", "ice_picker 4"], "back": ["ice_ray 2", "", "", "ice_ray 2"]},
+					{"name": "The Lamp Hunter and its pack", "front": ["", "ice_hunter 1", "", ""], "middle": ["ice_picker 5", "", "", "ice_picker 5"], "back": ["ice_ray 2", "", "", "ice_ray 2"]},
 					{"name": "The Lamp Hunter and its Lancers", "front": ["", "ice_hunter 1", "", ""], "middle": ["ice_lancer 2", "", "", "ice_lancer 2"], "back": ["", "ice_lampling 1", "ice_lampling 1", ""]}
-				]
-			],
-			"until": [
-				[
-					{"name": "Runners and Lurkers", "front": ["zombie_runner 18 3", "zombie_lurker 20 3", "zombie_lurker 20 3", "zombie_runner 18 3"], "middle": ["zombie_hulk 1 3", "zombie_brute 13 3", "zombie_brute 13 3", "zombie_hulk 1 3"]},
-					{"name": "Bloaters and Hulks", "front": ["zombie_bloater 18 3", "zombie_hulk 2 2", "zombie_hulk 2 2", "zombie_bloater 18 3"], "middle": ["zombie_slinger 14 3", "zombie_hulk 1 3", "zombie_hulk 1 3", "zombie_slinger 14 3"]}
-				],
-				[
-					{"name": "Ghouls over Brutes", "front": ["zombie_ghoul 20 3", "zombie_brute 15 3", "zombie_brute 15 3", "zombie_ghoul 20 3"], "middle": ["zombie_hulk 1 3", "zombie_caller 6 3", "zombie_caller 6 3", "zombie_hulk 1 3"]},
-					{"name": "The dead who rise again", "front": ["zombie 14 3", "zombie_hulk 2 3", "zombie_hulk 2 3", "zombie 14 3"], "middle": ["zombie_slinger 10 3", "zombie_caller 12 3", "zombie_caller 12 3", "zombie_slinger 10 3"]}
-				],
-				[
-					{"name": "Four Hulks", "front": ["zombie_brute 10 3", "zombie_hulk 2 3", "zombie_hulk 2 3", "zombie_brute 10 3"], "middle": ["zombie_hulk 2 3", "zombie_seer 5", "zombie_seer 5", "zombie_hulk 2 3"], "back": ["zombie_slinger 14 3", "", "", "zombie_slinger 14 3"]},
-					{"name": "Lurkers behind Brutes", "front": ["zombie_brute 18 3", "zombie_hulk 1 3", "zombie_hulk 1 3", "zombie_brute 18 3"], "middle": ["zombie_lurker 16 3", "zombie_brute 12 3", "zombie_brute 12 3", "zombie_lurker 16 3"], "back": ["", "zombie_seer 4", "zombie_seer 4", ""]}
-				],
-				[
-					{"name": "Hulks, two by two", "front": ["zombie_hulk 2 2", "zombie_hulk 2 2", "zombie_hulk 2 2", "zombie_hulk 2 2"], "middle": ["zombie_brute 10 3", "zombie_caller 4 3", "zombie_caller 4 3", "zombie_brute 10 3"], "back": ["zombie_slinger 14 3", "", "", "zombie_slinger 14 3"]},
-					{"name": "The great swarm", "front": ["zombie_ghoul 28 3", "zombie_brute 12 3", "zombie_brute 12 3", "zombie_ghoul 28 3"], "middle": ["zombie_hulk 2 3", "zombie_caller 8 3", "zombie_caller 8 3", "zombie_hulk 2 3"]}
-				],
-				[
-					{"name": "The Crawler and an Alpha Hulk", "front": ["", "zombie_alpha 1 3", "zombie_gravemaw 1 3", ""], "middle": ["zombie_hulk 1 3", "zombie_brute 9 3", "zombie_brute 9 3", "zombie_hulk 1 3"], "back": ["zombie_slinger 14 3", "zombie_caller 6 3", "zombie_caller 6 3", "zombie_slinger 14 3"]},
-					{"name": "The Crawler and its Callers", "front": ["", "", "zombie_gravemaw 1 3", ""], "middle": ["zombie_brute 13 3", "", "", "zombie_brute 13 3"], "back": ["zombie_slinger 14 3", "zombie_caller 10 3", "zombie_caller 10 3", "zombie_slinger 14 3"]}
 				]
 			]
 		},
 		{
 			"id": "inferno", "name": "Inferno", "place": 3, "arena": "inferno",
-			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a", "camp": {"ignite": {"time": 3.0, "dps": 30.0, "jump": 3.0}}},
+			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a", "camp": {"ignite": {"time": 3.0, "dps": 15.0, "jump": 3.0}}},
 			"rounds": [
 				[
 					{"name": "Drakes and Whelps", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_whelp 3", "", "", "dragon_whelp 3"]},
-					{"name": "Wyverns", "front": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
+					{"name": "Wyverns", "front": ["", "dragon_wyvern 2", "dragon_wyvern 1", ""], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				],
 				[
 					{"name": "Egg Nests", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
 					{"name": "Wyverns over Drakes", "front": ["", "dragon_drake 2", "dragon_drake 2", ""], "middle": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""]}
 				],
 				[
-					{"name": "Horned Drakes", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["", "dragon_wyvern 1", "dragon_wyvern 1", ""]},
+					{"name": "Horned Drakes", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"], "back": ["", "dragon_drake 1", "", ""]},
 					{"name": "Wyverns and Whelps", "front": ["dragon_wyvern 1", "dragon_wyvern 2", "dragon_wyvern 2", "dragon_wyvern 1"], "middle": ["dragon_whelp 4", "", "", "dragon_whelp 4"]}
 				],
 				[
 					{"name": "Nests behind horns", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "", "", "dragon_wyvern 2"]}
+					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 2", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "", "", "dragon_wyvern 2"]}
 				],
 				[
 					{"name": "The dragons and their Drakes", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_drake 1", "", "", "dragon_drake 1"]},
 					{"name": "The dragons and their Wyverns", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				]
-			],
-			"until": ["snow", "snow", "snow", "snow", "snow"]
+			]
 		}
 	]
 }
