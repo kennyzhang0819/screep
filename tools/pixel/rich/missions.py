@@ -2,11 +2,10 @@
 import math
 import core
 from core import Fig, PACK, INK, WHITE, rnd
-from beasts import mass, tube, ik, poly, piece, spike, curve, line
+from beasts import mass, tube, spike, curve
 from machines import wheel
 from structures import shard
 from icons import icon
-import zombies_big  # its ramps
 
 core.RAMPS.update({
     "oil":      ["#0c1c2b", "#12374c", "#1c5f78", "#2f93a4", "#7fd6d6", "#e6ffff"],
@@ -571,156 +570,6 @@ def cellar(k, open_=False):
     return f
 
 
-# --- the Gravemaw ---------------------------------------------------------------------------------------
-HEADSTONE = [
-    "   34444   ",
-    "  3444445  ",
-    " 344444455 ",
-    " 344414445 ",
-    " 344111445 ",
-    " 334414445 ",
-    " 334414445 ",
-    " 333444445 ",
-    " 333444444 ",
-    " 233333444 ",
-    " 233333344 ",
-    " 233333334 ",
-]
-GM_FIST = [
-    "      22333444       ",
-    "    222333344444     ",
-    "   22233333444444    ",
-    "  2222333333444444   ",
-    " 122223333333444445  ",
-    " 122222333333344444  ",
-    " 1122222333333344444 ",
-    " 1111222222333333344 ",
-    " 1hiii1hiij1hijj1ijj ",
-    " 1ghhi1ghii1hiij1hij ",
-    " 1gghh1gghi1ghhi1hii ",
-    " 01111011110111101111",
-    " 02333023330233302334",
-    " 01233012330123301233",
-    " 01223012230122301223",
-    "  0112.0112 0112 0112",
-]
-
-
-def patches(f, spots, ramp, step):
-    """Flat blotches with hard edges, to break up a big hide without shading it."""
-    for x, y, w, h in spots:
-        for j in range(h):
-            cut = 1 if j in (0, h - 1) else 0
-            for i in range(cut, w - cut):
-                q = (round(x) + i, round(y) + j)
-                c = f.px.get(q)
-                if isinstance(c, tuple) and c[0] == ramp and c[1] > 1:
-                    f.px[q] = (ramp, step)
-
-
-class Gravemaw:
-    """A graveyard that got up: a hill of dead flesh on two great arms, with a mouth where its chest should be."""
-    n, foot, cell = 66, 63, 176
-
-    def arm(self, f, sh, fist, dark, deg, flesh):
-        l = max(17.0, math.hypot(fist[0] - sh[0], fist[1] - sh[1]) / 2 + 1.0)
-        el = ik(sh, fist, l, l, -1)
-        a = math.atan2(fist[1] - el[1], fist[0] - el[0])
-        ca, sa = math.cos(a), math.sin(a)
-        tube(f, [sh, el], (11.0, 8.5), flesh, None, dark, hi=3)
-        tube(f, [el, (fist[0] - 4 * ca, fist[1] - 4 * sa)], (8.5, 9.5), flesh, None, dark, hi=3)
-        if not dark:
-            patches(f, [(sh[0] - 6, sh[1] - 2, 5, 4), (sh[0] + 1, sh[1] + 5, 4, 3), (el[0] - 5, el[1] + 1, 4, 3)], flesh, 2)
-        deg = round((math.degrees(a) - 90) / 45) * 45 if deg is None else deg
-        pc = piece(lambda q: q.g(0, 0, GM_FIST, flesh, "zb_dead", "bone"), (10.5, 6))
-        if dark:
-            pc.px = {k: (c[0], max(1, c[1] - 1)) for k, c in pc.px.items()}
-        f.paint(pc.at(fist, deg))
-        if not dark:
-            # the winding sheet it was buried in, three turns of it round the forearm
-            for i in range(3):
-                x, y = el[0] + ca * (l * 0.3 + i * 4.0), el[1] + sa * (l * 0.3 + i * 4.0)
-                P = lambda u, w: (x + ca * u - sa * w, y + sa * u + ca * w)
-                f.paint(poly([P(-1.2, -9.6), P(1.4, -9.2), P(2.4, 9.2), P(-0.2, 9.6)], lambda px, py: ("cloth_drab", 4 if (px - x) * sa - (py - y) * ca > 0 else 3)))
-
-    def draw(self, d=(0, 0), near=(10, 52), far=(60, 50), feet=((24, 0), (40, 0)), gape=0.3, t=0.0, deg=0):
-        f = Fig()
-        dx, dy = d
-        s = math.sin(TAU * t)
-        self.arm(f, (52 + dx, 24 + dy), far, 1, deg, "rot")
-        for (hx, foot, dark) in ((38, feet[1], 1), (24, feet[0], 0)):
-            fx, fy = foot[0], self.foot - round(foot[1])
-            tube(f, [(hx + dx * 0.6, 46 + dy), (max(hx, fx) + 3, (46 + fy) / 2 + 2), (fx, fy - 4)], (8.0, 7.0, 5.4), "zb_rag", None, dark)
-            f.g(round(fx) - 6, fy - 4, ["   122333    ", " 12223334444 ", "1222333444455", "1122233334445", "1111222333344"] if not dark else ["   112222    ", " 11122223333 ", "1112223333444", "1111222233334", "1111122222333"], "rot", rim=True)
-        # what stood on it stands on it still: a headstone and a cross
-        st = piece(lambda q: q.g(0, 0, HEADSTONE, "grave", rim=True), (5.5, 11))
-        f.paint(st.at((13 + dx, 5 + dy), -20))
-        f.limb([(30 + dx, 8 + dy), (27 + dx, -13 + dy)], "zb_gate", 4, 0)
-        f.limb([(20 + dx, -4 + dy), (36 + dx, -7 + dy)], "zb_gate", 4, 0)
-        o = (round(dx), round(dy))
-        mass(f, [(30 + dx, 40 + dy, 20, 13), (22 + dx, 22 + dy, 19, 16), (44 + dx, 24 + dy, 16, 15), (36 + dx, 14 + dy, 15, 11)], "zb_dead", None, hi=3, org=o)
-        patches(f, [(16 + dx, 38 + dy, 7, 4), (25 + dx, 45 + dy, 6, 3), (24 + dx, 22 + dy, 5, 5), (19 + dx, 28 + dy, 3, 3), (36 + dx, 47 + dy, 5, 3)], "zb_dead", 1)
-        patches(f, [(21 + dx, 15 + dy, 6, 3), (30 + dx, 35 + dy, 3, 4)], "zb_dead", 2)
-        # the turf it lay under
-        mass(f, [(17 + dx, 8 + dy, 11, 5), (31 + dx, 4 + dy, 11, 5)], "soil", None, hi=3, org=o)
-        for i in range(9):
-            x = 8 + i * 3.6
-            y = 6 - 5.5 * math.sin((i + 1) / 10.0 * math.pi) + (i % 2)
-            f.dot("rot", 3 + i % 2, (round(x + dx), round(y + dy)), (round(x + dx), round(y + dy) - 1)); f.dot("rot", 3, (round(x + dx) + 1, round(y + dy)))
-        for x, y, r in ((4, 17, 4.2), (47, 7, 3.8)):
-            f.ball(x + dx, y + dy, r, r + 0.4 * s, "purple", hi=4)
-        # the maw
-        cx, cy = 47 + dx, 30 + dy
-        rx, ry = 15.5, 9.0 + 7.0 * gape
-        cells = {}
-        for y in range(int(cy - ry - 4), int(cy + ry + 5)):
-            for x in range(int(cx - rx - 4), int(cx + rx + 5)):
-                e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-                lip = ((x - cx) / (rx + 3)) ** 2 + ((y - cy) / (ry + 3)) ** 2
-                if e <= 1:
-                    g = ((x - cx - 2) / rx) ** 2 + ((y - cy - 1) / ry) ** 2
-                    cells[x, y] = ("fire", 5 if g < 0.05 + 0.05 * gape else 4 if g < 0.14 + 0.06 * s else 3 if g < 0.26 else 2 if g < 0.42 else 1) if g < 0.55 else ("beast_wine", 1 if g < 0.8 else 0)
-                elif lip <= 1:
-                    cells[x, y] = ("beast_wine", 4 if y < cy - ry * 0.5 else 3 if x < cx else 2)
-        f.paint(cells)
-        for i in range(8):  # two rows of teeth, each its own length
-            q = -0.86 + i * 0.245
-            h = math.sqrt(max(0.05, 1 - q * q))
-            x = cx + q * rx
-            spike(f, (x, cy - ry * h - 1), (x + 0.6, cy - ry * h + 5 + 3 * rnd(i, 1)), 4)
-            spike(f, (x + 1.6, cy + ry * h + 1), (x + 1.0, cy + ry * h - 5 - 3 * rnd(i, 2)), 4)
-        # three eyes over it, none of them level
-        for x, y in ((44, 11), (51, 13), (57, 18)):
-            f.ball(x + dx, y + dy, 3.4, 2.8, "zb_dead", lo=1, hi=3)
-            f.eye(round(x + dx), round(y + dy) - 1, "zombie_big")
-        self.arm(f, (14 + dx, 26 + dy), near, 0, deg, "zb_dead")
-        return f
-
-    def anims(self):
-        D = self.draw
-        A = {"idle": [D(d=(0, (0, 1, 1, 0)[i]), gape=(0.25, 0.35, 0.45, 0.35)[i], t=i / 4.0) for i in range(4)], "walk": []}
-        for i in range(8):
-            k = i / 8.0
-
-            def swing(ph, c, r, up):
-                q = (k + ph) % 1.0
-                if q < 0.55:
-                    return c + r * (1 - 2 * q / 0.55), 0
-                u = (q - 0.55) / 0.45
-                return c + r * (2 * u - 1), up * math.sin(math.pi * u)
-            n, g = swing(0.0, 10, 7, 9), swing(0.5, 60, 7, 9)
-            h, m = swing(0.6, 24, 4.4, 4), swing(0.1, 40, 4.4, 4)
-            A["walk"].append(D(d=((2, 1, 0, 0, -2, -1, 0, 0)[i], (2, 0, -1, -1, 2, 0, -1, -1)[i]), near=(n[0], 52 - n[1]), far=(g[0], 50 - g[1]), feet=(h, m), gape=0.3 + 0.25 * abs(wave(k)), t=k))
-        A["wind"] = [D(d=(-3, -2), near=(-6, 24), far=(66, 18), gape=0.6, t=0.1, deg=None), D(d=(-5, -4), near=(8, -18), far=(50, -20), gape=1.0, t=0.2, deg=None)]
-        A["hit"] = [D(d=(3, -2), near=(54, -14), far=(70, -6), gape=1.0, t=0.4, deg=None, feet=((24, 0), (43, 0))),
-                    D(d=(9, 4), near=(62, 52), far=(80, 50), gape=0.9, t=0.6, feet=((25, 0), (44, 0))),
-                    D(d=(9, 4), near=(62, 52), far=(80, 50), gape=0.7, t=0.8, feet=((25, 0), (44, 0)))]
-        A["rest"] = [D(d=(5, 2), near=(46, 52), far=(72, 50), gape=0.5, t=0.9), D(d=(2, 0), near=(22, 52), far=(64, 50), gape=0.4, t=1.0)]
-        return A
-
-    tip = (70, 58)
-
-
 # --- HUD icons -------------------------------------------------------------------------------------------
 def fuel(f):  # a drop of lamp oil
     f.g(1, 0, ["   d    ", "  ccd   ", "  cdd   ", " bccdd  ", " bcddde ", "bbcddeed", "bbccdeed", "abbccddd", " abbccd ", "  aabb  "], "iron", "oil", rim=True)
@@ -774,8 +623,6 @@ def build():
     PACK.add("bell", 32, 72, {"idle": [the_bell(k) for k in range(8)], "hit": [the_bell(0, i) for i in (1, 2, 3)]}, (16, 8))
     PACK.add("cellar", 32, 56, {"idle": [cellar(k) for k in range(6)]}, (16, 10))
     PACK.add("scar", 32, 48, {"idle": [scar(k) for k in range(6)]}, (16, 16))
-    g = Gravemaw()
-    PACK.add("gravemaw", g.n, g.cell, g.anims(), g.tip)
     PACK.dress = dict(core.BEAST_DRESS)
     PACK.add("warren", 48, 88, {"idle": [warren(k) for k in range(8)]}, (24, -13))
     PACK.add("brood_pit", 32, 64, {"idle": [brood_pit(k) for k in range(8)]}, (16, 10))

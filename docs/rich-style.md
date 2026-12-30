@@ -48,7 +48,7 @@ A face that is slightly wrong is the first thing anyone sees. The rules are lear
   - embers with no pupil, under a shell or a brow: burrowers, nests (three over a long snout), the Sporecap, the Brood Matron, the Titan (a boar-ape under a lintel of stone)
   - a coal in a bare skull: the Plague Grub
 - **Plants have no face.** Each has one light instead: a seam of sap, the heart of a flower, a lantern.
-- **Zombies** share the white eye with a red pupil, so a crowd reads as one enemy. The Hulk keeps its grin (from the side), the Seer its great eye, the Ghoul its bare skull.
+- **Zombies** share the white eye with a red pupil, so a crowd reads as one enemy. The Hulk keeps its grin (from the side), the Gravemaw has one great eye and two that grew later, the Seer its great eye, the Ghoul its bare skull.
 - **Specials and machines** have a gem, a lens, a slit or a lamp. The scapegoat is an animal and keeps its eye.
 
 For all of them:
@@ -78,17 +78,19 @@ For all of them:
 | `rig.py` | the jointed person: legs, arms, bob, and the fighting styles `swing`, `gun`, `stream`, `throw`, `cast`, `bow` |
 | `humans.py` | soldiers as gear on the rig: `armor` (heavy plate on the big body), `soldier` (light, in cloth), `adept` (robed) |
 | `machines.py` | tanks, dreadnoughts, trikes, hover guns, the war engine, dropships |
-| `structures.py` | turrets, stone, the hive (a living crystal) and its shot, the three zombie looks, the brute |
+| `structures.py` | turrets, stone, the hive (a living crystal) and its shot, the three zombie looks |
 | `beasts.py`, `plants.py` | their packs |
 | `beast_dragon.py`, `beast_dragon_forms.py` | the Dragon, drawn at its final size: the wings spread and fold at their joints, trunk and plates are drawn once and moved |
 | `beast_rhino.py`, `beast_rhino_relief.py` | the Rhino, drawn at its final size: back, skull, club and locks are drawn once and only moved, the legs are one relief with the trunk |
 | `beast_titan.py` | the Titan, drawn at the size he has in the game: parts drawn once and stamped, so that only the pose changes. Its brushes for angular pieces (slabs, tufts, cracks) are in `beast_titan_brush.py` |
+| `zombie_brush.py` | what the big zombies are made of, on top of the Titan's brushes: `flesh` (one relief of several forms), `patch`, `meat`, `ribs`, `stitch`, and what is nailed into it: `tomb`, `board`, `plate`, `chain`, `shelf` |
+| `zombie_hulk.py`, `zombie_maw.py`, `zombie_brute.py`, `zombie_small.py` | the Hulk with his bell, the Gravemaw, the Brute, the Bloater and the Gravecaller, and the horde's face for the HUD, all drawn at their final size: parts drawn once and stamped, only the pose changes |
 | `unit_ambulance.py`, `unit_bomber.py`, `unit_flyer_plates.py` | two flyers drawn at their final size, and their plates, jets and muzzle fire. What turns (wings, jets, the great gun) is drawn from its corners at a few fixed tilts |
 | `unit_bear.py` | the Brute Bear, drawn at its final size with the brushes of the Rhino |
 | `unit_seed_gate.py` | the Seed Gate, drawn at its final size: husks, door and wings are the same parts shut and open |
 | `unit_rover.py`, `unit_battle_bus.py`, `unit_thunderer.py` | machines drawn at their final size out of cut plates, with the brushes of `unit_ground_brush.py`: every part is drawn once and stamped, only arms, legs and wheels turn. The Battle Bus has a `rail` (the battlement), which is laid over its riders |
 | `icons.py` | HUD icons, artifacts, room features, the nest, floor and wall pieces |
-| `missions.py` | what only missions need: bases, the Lantern, beacons, pods, the Bell and the Gravemaw |
+| `missions.py` | what only missions need: bases, the Lantern, beacons, pods and the Bell |
 | `missions_more.py` | three of the great halls, the icons of rolls, and the lamps by the stairs |
 | `annexes.py` | nine more buildings of the commanders; the halls among them are drawn small and made bigger by `sizes.py` |
 | `town_marshal.py`, `town_shepherd.py`, `town_fence.py` | what else each of them builds: miners, pumps, houses. They stand wall to wall, so nothing leaves its ground sideways and little rises over it |

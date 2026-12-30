@@ -10,7 +10,7 @@ const LOOK := {
 	"zombie_ghoul": {"cut": [C, "claw_red"], "star": "red", "dust": "purple"},
 	"zombie_lurker": {"cut": [C, "claw_glow"], "star": "purple", "dust": "purple"},
 	"zombie_caller": {"sheet": "shot_beasts_heroes", "shot": "toll", "dust": "purple", "star": "purple", "pop": "purple"},
-	"zombie_brute": {"stomp": 0.8, "big": true, "star": "white", "dust": "rot"},
-	"zombie_hulk": {"stomp": 1.4, "big": true, "star": "white", "dust": "rot"},
+	"zombie_brute": {"stomp": 0.8, "fists": true, "big": true, "star": "white", "dust": "rot"},
+	"zombie_hulk": {"stomp": 1.4, "fists": true, "big": true, "star": "gold", "dust": "rot"},
 	"zombie_gravemaw": {"stomp": 2.0, "cut": [C, "gore_red"], "big": true, "star": "red", "dust": "rot"},
 }
