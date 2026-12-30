@@ -329,7 +329,166 @@ def fist(c, at, deg):
         c.dots(FIN, 4, X((6, v + 2)))
 
 
-ALL = {"sea_trident": tideman, "sea_king": sea_king}
+# --- the others ------------------------------------------------------------------------------------------
+
+def brass_eye(c, x, y):
+    """The family's eye at the size of the small ones."""
+    c.px.update({(x + i, y + j): v for (i, j), v in patch(" 345", "3445", "345##", "34###", " 33#", ramps=(BRASS,)).px.items()})
+    c.px[x + 3, y + 1] = core.WHITE
+    c.px[x + 4, y + 1] = core.INK
+    c.px[x + 3, y] = (BRASS, 5)
+
+
+def crab():
+    """Side on: a dome of shell with a wall's worth of claw ahead of it."""
+    c = Zed()
+    legs = lambda out, dx, k: [(out.spine(O, [(x + dx, 29), (x + dx + b * 1.3, 30), (x + dx + b * 2.1, 33), (x + dx + b * 2.1, 38)], 5, 1.8, FIN, 2 + k, 3 + k), out.dots(BONE, 3 + k, (x + dx + b * 2.1, 38))) for x, b in ((9, -3.4), (17, -2), (25, 2), (32, 3.4))]
+    far = Zed()
+    legs(far, 4, 0)
+    c.stamp(far.dimmer())
+    small = Zed()  # the small claw, on the far side
+    small.spine(O, [(36, 26), (42, 28), (46, 25)], 5, 4, SKIN, 3, 3)
+    small.slab(O, [(43, 24), (49, 20), (55, 22), (50, 24), (56, 26), (49, 29), (44, 28)], SKIN, 3, ((43, 25), (56, 24)))
+    c.stamp(small.dimmer())
+    legs(c, 0, 1)
+    c.flesh(O, [([(5, 24), (12, 20), (30, 20), (41, 23), (42, 28), (34, 32), (14, 32), (6, 29)], BELLY, 6, 0)], seed=4, size=2.4)
+    for x in (12, 19, 26, 33):
+        c.stroke(O, [(x, 25), (x + 1, 31)], BELLY, 1)
+    c.slab(O, [(35, 23), (43, 22), (45, 25), (41, 28), (35, 27)], BELLY, 4, ((35, 26), (45, 25)))  # the lip
+    # the shell in three plates, each over the next
+    for pts, st in (([(30, 10), (38, 13), (43, 20), (42, 23), (32, 23), (28, 16)], 3), ([(16, 7), (26, 6), (33, 11), (35, 23), (15, 24), (12, 15)], 3), ([(4, 20), (7, 12), (16, 8), (20, 14), (20, 25), (7, 25), (3, 23)], 2)):
+        c.flesh(O, [(pts, SKIN, 9, 0)], seed=st + round(pts[0][0]), size=2.4, base=2.5, grain=.35)
+    c.crack(O, (13, 12), (16, 16), (14, 20)); c.crack(O, (24, 9), (22, 13), (25, 17)); c.crack(O, (35, 14), (34, 18))
+    for i, (x, y) in enumerate(((5, 13), (11, 8), (18, 5), (26, 5), (33, 9))):  # thorns along its ridge
+        c.spine(O, [(x + 1.6, y + 3), (x, y), (x - 1.6, y - 4 + i % 2)], 4.4, 1, BELLY, 3, 5)
+    bronze(c, O, [(18, 14), (28, 12), (31, 18), (28, 22), (19, 22)], 3, ((22, 12), (24, 23)), 3, .45, ((20, 16), (28, 14), (21, 20), (28, 20)))  # a ship's plate, nailed over a break
+    barnacles(c, (9, 17, 1.8), (13, 23, 1.4), (31, 21, 1.4))
+    c.spine(O, [(37, 17), (38, 12), (39, 8)], 4, 3, SKIN, 3, 4)  # his eye on its stalk
+    brass_eye(c, 37, 3)
+    # the great claw
+    for a, b, w in (((31, 27), (38, 32), 5), ((38, 32), (46, 27), 6)):  # two joints of an arm
+        c.flesh(O, [(tube(a, b, w, w), FIN, 3, 0)], seed=3, base=2.6)
+    claw = Zed()
+    claw.spine(O, [(52, 25), (59, 28), (66, 26), (70, 20)], 9, 2, SKIN, 2, 3)  # the finger that moves, under it
+    claw.spine(O, [(66, 26), (70, 20), (70, 18)], 4, 1.4, BELLY, 3, 5)
+    claw.flesh(O, [([(42, 27), (41, 18), (46, 11), (54, 8), (63, 9), (70, 14), (72, 20), (66, 17), (59, 18), (56, 22), (56, 28), (49, 31)], SKIN, 8, 0)], seed=12, size=2.4, base=2.8, grain=.35)
+    claw.spine(O, [(64, 11), (70, 14), (72, 21)], 5, 1.6, BELLY, 3, 5)
+    claw.stroke(O, [(57, 20), (62, 17), (67, 18)], SKIN, 1)
+    for x, y, r_ in ((47, 12, 1.8), (53, 9, 1.6), (59, 9.4, 1.3)):  # knobs along its back, worn flat
+        claw.slab(O, [(x - r_, y + 1), (x - r_ * .6, y - r_), (x + r_ * .6, y - r_), (x + r_, y + 1)], BELLY, 3, None, 2)
+    claw.crack(O, (50, 14), (53, 18), (51, 22), (53, 26)); claw.crack(O, (58, 12), (61, 14))
+    for x, y in ((47, 16), (55, 12), (47, 23), (62, 12)):
+        claw.dots(SKIN, 5, (x, y)); claw.dots(SKIN, 1, (x + 1, y + 1))
+    bronze(claw, O, [(40, 20), (45, 18), (48, 30), (42, 31)], 3, ((43, 18), (45, 31)), 8, .5, ((43, 22), (45, 27)))
+    c.stamp(claw, (-1, 1))
+    return c
+
+
+def jelly():
+    """Swimming to the right: the bell leans into its way, all that hangs from it trails behind."""
+    c = Zed()
+    X = Place((22, 13), 58)
+    # long threads that sting, and thick arms like wet cloth
+    for i, (v, l, b) in enumerate(((-7, 25, 3), (-4, 30, -2), (0, 27, 3), (4, 31, -3), (7, 24, 2))):
+        a, m, e = X((v, 4)), X((v * .9 + b, 4 + l * .5)), X((v * .7 - b * .4, 4 + l * .82))
+        c.spine(O, [a, (m[0], m[1] + 1), (e[0], e[1] + 4)], 3, 1.6, FIN, 3, 5)
+    for v, l, b, r in ((-3.4, 17, 2, BELLY), (3, 15, -2, SKIN), (0, 20, 1, BELLY)):
+        c.spine(X, [(v, 2), (v + b, 2 + l * .35), (v - b, 2 + l * .7), (v + b * .6, 2 + l)], 6, 2, r, 3, 4)
+    c.flesh(X, [([(-12, 3), (-12.6, -3), (-8, -11), (0, -14), (8, -11), (12.6, -3), (12, 3), (6, 1.4), (0, 3), (-6, 1.4)], SKIN, 10, 0),
+                ([(-9, -4), (-5, -10), (1, -12), (5, -10), (1, -5), (-4, -3)], SKIN, 4, 3)], seed=5, size=2.4, base=2.9, grain=.2, hi=5)
+    for a, b, d in (((-7, -10), (-10, -4), (-10, 1)), ((-2.4, -13), (-4, -5), (-3.4, 1)), ((3, -13), (4, -5), (3.4, 1)), ((8, -10), (10, -4), (10, 1))):  # the bell's folds
+        c.stroke(X, smooth([a, b, d], 4, False), FIN, 2)
+    for u, v in ((-6.6, -6), (0, -8.6), (6.6, -7), (-7, -1), (7.4, -1.6)):  # lights in it
+        x, y = (round(q) for q in X((u, v)))
+        c.px.update({(x, y): (BRASS, 5), (x + 1, y): (BRASS, 4), (x, y + 1): (BRASS, 4), (x + 1, y + 1): (BRASS, 3)})
+    for i in range(7):  # a frill of pearl round the rim
+        u = -11.4 + i * 3.8
+        c.slab(X, [(u - 2.2, 0), (u + 2.2, 0), (u + 1.6, 4), (u, 5.4), (u - 1.6, 4)], BELLY, 3 + i % 2)
+    x, y = (round(q) for q in X((-2.6, -4)))
+    brass_eye(c, x, y - 2)
+    return c
+
+
+def puffer():
+    """Blown up to bursting, and hot inside."""
+    c = Zed()
+    fan(c, O, (6, 17), ((150, 6), (176, 9), (200, 10), (224, 7)))
+    fan(c, O, (15, 6), ((222, 6), (248, 9), (274, 9), (300, 6)))
+    for d, r in ((200, 14), (226, 14.4), (252, 14.6), (278, 14.4), (304, 13.6), (162, 14), (138, 13)):  # thorns that stand on end
+        a = math.radians(d)
+        x, y = 16 + math.cos(a) * (r - 7), 17 + math.sin(a) * (r - 7)
+        c.spine(O, [(x, y), (16 + math.cos(a) * (r + 2.6), 17 + math.sin(a) * (r + 2.6))], 4, 1, BONE, 3, 5)
+    c.flesh(O, [([(4, 17), (6, 9), (13, 4.6), (21, 5), (28, 10), (31, 16), (29, 23), (22, 29), (13, 29), (6, 25)], SKIN, 12, 0),
+                ([(7, 22), (15, 21), (26, 20), (30, 20), (28, 25), (21, 29.4), (13, 29.4), (8, 26)], BELLY, 7, 2)], seed=6, size=2.4, grain=.3)
+    # the hide has come apart over what glows in it
+    for pts in ([(8, 13), (11, 15), (10, 18), (13, 20)], [(14, 7), (15, 11), (18, 12), (17, 16)], [(11, 15), (15, 14), (17, 16), (19, 19)]):
+        c.seam(O, pts, "fire", 5, 3)
+        c.change({(x, y + 1) for a, b in zip(pts, pts[1:]) for x, y in line(a, b)}, -1)
+    for x, y in ((9, 9), (19, 8), (6, 20), (14, 24), (20, 26), (25, 24)):
+        c.spine(O, [(x + 1, y + 1), (x - 1, y - 2)], 3, 1, BONE, 3, 5)
+    c.slab(O, [(24, 19), (29, 18), (32, 18.4), (32, 20.4), (29, 22), (25, 21.6)], BELLY, 3, ((24, 21), (33, 20)))
+    c.stroke(O, [(22, 18), (27, 17.4), (31, 17)], SKIN, 0)
+    brass_eye(c, 23, 10)
+    c.stroke(O, [(22, 8), (25, 8), (29, 10)], SKIN, 0)
+    fan(c, O, (16, 20), ((110, 6), (138, 8), (166, 8), (194, 6)))
+    for x in (13, 21):  # stubs of feet
+        c.slab(O, [(x - 2, 28), (x + 2, 28), (x + 5, 32), (x - 2, 32)], FIN, 3, ((x, 28), (x + 2, 32)))
+    return c
+
+
+def siren():
+    """Bent over the shell she sings into, wrapped in her own fins."""
+    c = Zed()
+    c.stamp(patch(  # what trails behind her, wet, on the ground
+        "    HHI        ",
+        "   HIIJJ       ",
+        "  HIIJJIJ      ",
+        " HIHIJIIJJ     ",
+        "HIIHHIIJIJJK   ",
+        "IJIIHHIIJJIJJK ", ramps=(SKIN, BELLY, FIN)), (0, 27))
+    c.stamp(patch(  # a long back, a pale front with its ribs, the fins wrapped round
+        "      2334    ",
+        "    2233444   ",
+        "   122334CDD  ",
+        "  1222332CDDE ",
+        "  H122333BCD  ",
+        " HIJ12233CDDE ",
+        " HIJJ1223BCD  ",
+        "HIIJJK123CDD  ",
+        "HIIJJJK2BCDDE ",
+        "HHIIJJJKNOPQ  ",
+        " HIIJIJJJKIJJ ",
+        " HHIIJIJJJKIJK",
+        "  HIIJHIJJJIJK",
+        "  HHIIJHIIJJJK",
+        "   HIIJJHIIJJK", ramps=(SKIN, BELLY, FIN, BRASS)), (5, 14))
+    c.stamp(face(  # kelp for hair, down over her frill
+        "      TUVUW     ",
+        "    TUUVVUVW    ",
+        "   TUVUUVVVW    "), (7, 5))
+    for i, (x, l, b) in enumerate(((8, 16, -3), (11, 18, -2), (5, 12, -4))):
+        frond(c, O, [(x, 7), (x + b * .4 - 1, 7 + l * .5), (x + b, 7 + l)], 3.4, 2 + i % 2)
+    # the shell she sings into: a whorl, opening ahead
+    shell = Zed()
+    shell.slab(O, [(23, 15), (28, 12), (35, 8), (40, 8), (42, 13), (40, 19), (34, 20), (27, 18)], SHELL, 3, ((23, 16), (42, 14)))
+    for a, b in (((27, 13), (28, 18)), ((31, 11), (33, 19))):
+        shell.stroke(O, [a, b], SHELL, 1); shell.stroke(O, [(a[0] + 1, a[1]), (b[0] + 1, b[1])], SHELL, 5)
+    shell.slab(O, [(38, 9), (41, 9), (42, 13), (40, 18), (37, 17), (36, 13)], SKIN, 2, ((38, 8), (39, 18)))
+    for x, y in ((30, 9), (35, 6)):
+        shell.spine(O, [(x, y + 3), (x - .6, y)], 3, 1, SHELL, 4, 5)
+    c.stamp(shell, (-1, -1))
+    c.stamp(patch("334", "233", "122", ramps=(SKIN,)), (32, 17))
+    c.stamp(patch(  # a thin arm with long fingers under it
+        "  223        ",
+        " 1223    33  ",
+        "H 1223  2334 ",
+        "HI 12233334  ",
+        " HI 122233   ",
+        "      11     ", ramps=(SKIN, BELLY, FIN)), (15, 17))
+    return c
+
+
+ALL = {"sea_trident": tideman, "sea_puffer": puffer, "sea_siren": siren, "sea_jelly": jelly, "sea_crab": crab, "sea_king": sea_king}
 MADE = {}
 
 
@@ -383,9 +542,8 @@ def board(path):
     W = w * 4
     b = flat(600, 270, (300, 330))
     foes = [("titan", 24, 150), ("titan", 10, 250), ("guard", 128, 118), ("guard", 140, 146), ("wolf", 150, 172), ("guard", 122, 200), ("raider", 130, 232), ("guard", 150, 254)]
-    small = [k for k in ALL if k != "sea_king"]
-    spots = [(214, 106), (208, 138), (216, 172), (206, 206), (214, 240), (286, 92), (280, 126), (290, 160), (282, 196), (288, 230), (276, 256), (352, 78), (350, 236), (346, 258)]
-    crowd = foes + [(small[(i * 2 + i // 5) % len(small)], x, y) for i, (x, y) in enumerate(spots)] + [("sea_king", 380, 196)]
+    crowd = foes + [("sea_trident", 190, 112), ("sea_crab", 176, 150), ("sea_trident", 196, 176), ("sea_trident", 180, 208), ("sea_puffer", 196, 240), ("sea_trident", 250, 98), ("sea_puffer", 252, 134), ("sea_jelly", 262, 176),
+                    ("sea_trident", 246, 206), ("sea_crab", 244, 250), ("sea_siren", 306, 112), ("sea_jelly", 330, 80), ("sea_trident", 318, 152), ("sea_siren", 318, 212), ("sea_jelly", 330, 254), ("sea_king", 372, 196)]
     for k, x, y in sorted(crowd, key=lambda q: q[2]):
         stand(b, k, x, y, k in ALL, FLOATS.get(k, 0))
     out = Image.new("RGBA", (max(W, 2260), a.height * 4 + 8 + b.height * 2), (30, 32, 32, 255))
@@ -395,12 +553,12 @@ def board(path):
     ImageDraw.Draw(out).rectangle((left, low, out.width, out.height), fill=(150, 140, 120, 255))
     chosen = (sk.KINGS[0], sk.TIDEMEN[0])
     ims = [sk.picture(f(), (124, 34, 24, 255) if f in chosen else (24, 18, 16, 255)) for f in sk.KINGS + sk.TIDEMEN]  # the chosen in red
-    x, y = left + 8, low + 176
+    x, y = left + 8, low + 240
     for i, im in enumerate(ims):
-        z = 2 if i > 6 else 1.6
-        j = im.resize((round(im.width * z), round(im.height * z)), 0)
+        z = 2
+        j = im.resize((im.width * z, im.height * z), 0)
         if x + j.width > out.width - 4:
-            x, y = left + 8, y + (176 if i < 7 else 60)
+            x, y = left + 8, y + (244 if i < 7 else 52)
         out.alpha_composite(j, (x, y - j.height)); x += j.width + 8
     out.convert("RGB").save(path, optimize=True)
 
