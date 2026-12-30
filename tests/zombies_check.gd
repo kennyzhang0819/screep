@@ -18,6 +18,7 @@ const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
 const Words := preload("res://view/words.gd")
 const Texts := preload("res://view/texts.gd")
+const Flair := preload("res://view/flair.gd")
 const Checks := preload("res://tests/rounds_check.gd")
 
 var failures := 0
@@ -412,23 +413,29 @@ func check_bosses() -> void:
 	run_on.call(c, 0.2)
 	expect(c.over() and c.result == 1 and c.sides[1].husks.is_empty(), "unless both have fallen")
 	# Of one with parts nobody knows while a part lives.
-	c = bosses(["act3_body"])
-	var body := named(c, "act3_body")
-	var parts: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.has("limb"))
-	expect(parts.size() == D.stats("act3_body").passive.parts.size() and c.sides[1].sealed(body), "it comes with its parts")
-	run_on.call(c, 5.0)
-	expect(parts.all(func(u: Dictionary) -> bool: return u.pos.is_equal_approx(body.pos + u.limb_at)), "which hang on it as it goes")
-	expect(not c.sides[0].bugs.any(func(b: Dictionary) -> bool: return b.id == body.id) and c.sides[0].near(body.pos, 6.0).all(func(b: Dictionary) -> bool: return b.id != body.id) and body.hp == body.max_hp, "nobody can aim at it or hurt it")
-	expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.target != body.id), "and nobody tries")
-	for i in parts.size():
-		expect(c.sides[1].sealed(body), "not while one part lives")
-		parts[i].hp = 0.0
+	for one: String in ["act3_body", "act3_shut"]:
+		c = bosses([one])
+		var body := named(c, one)
+		var parts: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.has("limb"))
+		expect(parts.size() == D.stats(one).passive.parts.size() and c.sides[1].sealed(body), "it comes with its parts")
+		run_on.call(c, 5.0)
+		expect(parts.all(func(u: Dictionary) -> bool: return u.pos.is_equal_approx(body.pos + u.limb_at)), "which hang on it as it goes")
+		expect(not c.sides[0].bugs.any(func(b: Dictionary) -> bool: return b.id == body.id) and c.sides[0].near(body.pos, 6.0).all(func(b: Dictionary) -> bool: return b.id != body.id) and body.hp == body.max_hp, "nobody can aim at it or hurt it")
+		expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.target != body.id), "and nobody tries")
+		for i in parts.size():
+			expect(c.sides[1].sealed(body), "not while one part lives")
+			parts[i].hp = 0.0
+			c.step()
 		c.step()
-	c.step()
-	expect(not c.sides[1].sealed(body) and c.sides[0].bugs.any(func(b: Dictionary) -> bool: return b.id == body.id), "with all of them dead it is open")
-	body.hp = 0.0
-	run_on.call(c, 0.2)
-	expect(c.over() and c.result == 1, "and can be killed")
+		expect(not c.sides[1].sealed(body) and c.sides[0].bugs.any(func(b: Dictionary) -> bool: return b.id == body.id), "with all of them dead it is open")
+		body.hp = 0.0
+		run_on.call(c, 0.2)
+		expect(c.over() and c.result == 1, "and can be killed")
+	# Who is like another has all of it but what he says himself.
+	var like: Dictionary = D.stats("act3_shard")
+	var of: Dictionary = D.stats("act3_part_b")
+	expect(like.name == "Shard" and like.hp != of.hp and like.passive == of.passive and like.range == of.range and like.pack == "zombies", "a kind can have the rules of another")
+	expect(Texts.says({}, "act3_shard") == Texts.says({}, "act3_part_b") and Rich.art("act3_shard") == Rich.art("act3_part_b") and Flair.LOOK.has("act3_shard"), "with his text, his sheets and his effects until it has its own")
 	# Forms follow each other, and the bar never fills up again.
 	c = bosses(["act3_form_a"])
 	var last: float = c.sides[1].share()
@@ -691,6 +698,17 @@ func check_view() -> void:
 	await tap_action(v, "r_next")
 	await frames(3)
 	expect(v.arena == "autumn" and v.run.act().id == "autumn" and Motion.now - v.act_since < 2.0, "and with its boss gone one is in the next")
+	# A boss's bar has a piece for each of his parts, and a dead one's is empty.
+	v.run.acts = ["forest", "ocean", "act3"]
+	v.run.wins = 14
+	v.run.picks[14] = Zombies.armies(15, v.run.acts).find_custom(func(x: Dictionary) -> bool: return "act3_shut 1 3" in x.front)
+	v.restart()
+	await frames(2)
+	await tap_action(v, "r_ready")
+	var pieces: Array = v.bosses()[0].segs
+	expect(v.bosses().size() == 1 and pieces.size() == 6 and pieces.all(func(p: Array) -> bool: return is_equal_approx(p[0], p[1])), "a piece for the body and each of five parts, all full (%s)" % [pieces])
+	v.run.acts = ["desert", "autumn", "snow"]
+	v.run.picks[14] = 0
 	v.run.wins = 14
 	v.restart()
 	await frames(2)

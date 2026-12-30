@@ -240,7 +240,7 @@ func check_texts() -> void:
 				wanted.append(a.sows)
 			if a.name == "changeling":
 				wanted.append("changeling")
-	expect(wanted.all(func(k: String) -> bool: return units.has(k)), "everybody one can buy or who comes out of him has his texts: %s" % [wanted.filter(func(k: String) -> bool: return not units.has(k))])
+	expect(wanted.all(func(k: String) -> bool: return not Texts._its(k).is_empty()), "everybody one can buy or who comes out of him has his texts: %s" % [wanted.filter(func(k: String) -> bool: return Texts._its(k).is_empty())])
 	for k: String in units:
 		expect(k in wanted, "%s has texts, and is a unit of the game" % k)
 		if not D.UNITS.has(k):
@@ -284,7 +284,7 @@ func check_data() -> void:
 	expect(R.HOUSES.keys().all(func(k: String) -> bool: return View.TIERS.has(R.tier_of({}, k))), "every tier has a colour")
 	for k: String in R.HOUSES:
 		var more: Dictionary = D.stats(k).get("bonus", D.stats(k).get("passive", {}).get("death", {}).get("bonus", {}))
-		for said: String in [Texts.ALL.units[k].says, Texts.says({}, k)]:
+		for said: String in [Texts._its(k).says, Texts.says({}, k)]:
 			expect(not range(10).any(func(n: int) -> bool: return str(n) in said) and not "house" in said, "%s is told without numbers: %s" % [k, said])
 			for w: String in Words.WEIGHTS:
 				expect(("Extra damage vs %s." % Words.WEIGHTS[w] in said) == (float(more.get(w, 0.0)) > 0.0), "%s says right what it is good against: %s" % [k, said])

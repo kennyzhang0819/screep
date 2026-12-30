@@ -77,6 +77,9 @@ static func _looks() -> Dictionary:
 	var d := {}
 	for f: GDScript in LOOKS:
 		d.merge(f.LOOK)
+	for k: String in D.UNITS:
+		if D.UNITS[k].has("like") and not d.has(k):
+			d[k] = d[D.UNITS[k].like]
 	return d
 
 

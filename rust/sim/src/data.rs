@@ -596,7 +596,7 @@ pub struct Data {
 }
 
 /// Of no matter to a fight.
-const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "brood", "trick", "pitch", "house", "blurb", "hatch"];
+const LOOKS: &[&str] = &["name", "desc", "emoji", "color", "faces", "pack", "shop", "tier", "cost", "paths", "from", "like", "brood", "trick", "pitch", "house", "blurb", "hatch"];
 const HOUSE_LOOKS: &[&str] = &["house", "tier", "says", "boss", "later"];
 const MAP: &[&str] = &["note", "size", "ground", "pad", "front"]; // the last two are where it is drawn
 const PLAN: &[&str] = &["name", "brief", "map", "home", "line"];
@@ -1535,10 +1535,6 @@ impl Data {
                     let mut s = dict(s, kind)?.clone();
                     if own {
                         s.insert("pack".into(), pack.clone().into());
-                        // The first of a list is its `ability` too.
-                        if let Some(a) = s.get("abilities").and_then(|l| l.get(0)).cloned() {
-                            s.insert("ability".into(), a);
-                        }
                         all.insert(kind.clone(), s);
                     } else {
                         variants.push((kind.clone(), pack.clone(), s));
@@ -1546,13 +1542,28 @@ impl Data {
                 }
             }
         }
-        for (kind, pack, v) in variants {
-            let from = v.get("from").and_then(Value::as_str).unwrap_or("");
-            let mut s = merge(all.get(from).ok_or_else(|| format!("{kind} is a path of nobody"))?, &v);
-            s.insert("pack".into(), pack.into());
+        let over = |base: &Dict, v: &Dict| {
+            let mut s = merge(base, v);
             if v.contains_key("ability") != v.contains_key("abilities") {
                 s.shift_remove(if v.contains_key("ability") { "abilities" } else { "ability" });
             }
+            s
+        };
+        let like: Vec<(String, String)> = all.iter().filter_map(|(k, s)| Some((k.clone(), s.get("like")?.as_str()?.to_string()))).collect();
+        for (kind, of) in like {
+            let s = over(all.get(&of).ok_or_else(|| format!("{kind} is like nobody"))?, &all[&kind]);
+            all.insert(kind, s);
+        }
+        // The first of a list is its `ability` too.
+        for s in all.values_mut() {
+            if let Some(a) = s.get("abilities").and_then(|l| l.get(0)).cloned() {
+                s.insert("ability".into(), a);
+            }
+        }
+        for (kind, pack, v) in variants {
+            let from = v.get("from").and_then(Value::as_str).unwrap_or("");
+            let mut s = over(all.get(from).ok_or_else(|| format!("{kind} is a path of nobody"))?, &v);
+            s.insert("pack".into(), pack.into());
             all.insert(kind, s);
         }
         let (kinds, by_name) = kinds_of(&all, &rules);

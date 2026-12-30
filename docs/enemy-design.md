@@ -42,12 +42,18 @@ The rules stand and are tested; the world they get, with its looks, names and te
 Three bosses, one drawn for each run (`sim/kit_bosses.gd`):
 
 - **Twins** (`act3_twin_near`, melee and tough; `act3_twin_far`, who shoots groups from behind; `twin`). When one falls, it gets up again after 8 seconds with half its health, as long as the other stands. A clock over the fallen one and beside its bar shows the time left. *Asks for damage in two places at once:* splash, long range and flyers besides a front.
-- **One of many parts** (`act3_body` with `act3_part_a`, `_b` and `_c`; `parts`). The body cannot be hurt, and nobody aims at it, while a part lives; then it is hurt like anybody. One part stuns groups, one poisons, one makes units flee; each is gone with its part. *Asks for damage that lasts and for units that stand spread out.*
+- **One of many parts** (`act3_body` with `act3_part_a`, `_b` and `_c`; `parts`). The body cannot be hurt, and nobody aims at it, while a part lives; then it is hurt like anybody. One part stuns groups, one poisons, one makes units flee; each is gone with its part. There may be any number of them, and several alike: `act3_shut` has five shards of one kind round it, each with a piece of the bar. *Asks for damage that lasts and for units that stand spread out.*
 - **One with three forms** (`act3_form_a`, `_b`, `_c`; `next`). A slow giant; then quick, with blows that hit groups; then quicker still, frail, and healing by itself. *Asks for strength that is left at the end.* Everybody can hit all three: a last form that flew would beat a town without anti-air for sure.
+
+**Two worlds, one set of rules:** `"like": "act3_twin_near"` gives a unit of the pack all of another's numbers, abilities and traits, and it says itself only what differs, its name, its colour, which kind is its twin, or a number. Until it has its own, it also has the other's text, sheets and effects (`Texts._its`, `Rich.enable`, `Flair._looks`). It needs its own line under `houses` in `data/rounds/zombies.json`.
+
+```json
+"act3_shard": {"like": "act3_part_b", "name": "Shard", "hp": 8000, "dmg": 60, "r": 0.8}
+```
 
 **Bosses are `unbowed`:** nobody takes control of them, eats them whole or raises them again, or the fight would be over before it is one, and a form eaten would have no next. This holds for the Alpha Hulk and the Crawler too.
 
-**How hard:** the lab's player who merges wins about 70% of his fights with each of the three, 80 to 90% of rounds 11 to 14, and with them in act 3 about 40% of whole runs (Marshal and Architect 40 to 60%, Duplicator none). Each kind's health and the armies are to be tried again once the world is there.
+**How hard:** the lab's player who merges wins about 70% of his fights with each of the three, 80 to 90% of rounds 11 to 14, and with them in act 3 about 40% of whole runs (most heroes 30 to 60%, Duplicator none). Each kind's health and the armies are to be tried again once the world is there.
 
 Their health is a bar for each of them under the army's (`_draw_bosses` in `view/rounds_hud.gd`), in segments for parts and forms.
 

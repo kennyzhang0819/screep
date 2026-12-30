@@ -4,6 +4,7 @@ extends RefCounted
 ## art it is drawn at TEXEL board units per art pixel, gliding by screen pixels, facing right, only mirrored.
 
 const Pix := preload("res://view/pix.gd")
+const D := preload("res://sim/squad_defs.gd")
 const DIR := "res://art/rich/"
 const T := 3.0 # board units per art pixel, as Pix.T
 const AIMS := [-60.0, -30.0, 0.0, 30.0, 60.0] # degrees a gun can point, facing right
@@ -37,6 +38,7 @@ static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest
 static var _tex := {} # file -> Texture2D
 static var keeps := false # whether somebody wants the pictures of the sheets for one of his own
+static var _like := {} # a kind with the rules of another and no sheets of its own -> whose it wears
 static var fresh := {} # file -> Image of those loaded since he took them
 static var _sheets := {} # name of a kind's art -> [its entry, its sheet, its still], looked up for every body in every frame
 static var _fx_sheets := {} # effect sheet -> [its cell, its picture]
@@ -52,6 +54,10 @@ static func enable(yes: bool) -> void:
 		on = not _info.is_empty()
 		for k: String in SAME if on else {}:
 			_info[k] = _info[SAME[k]]
+		for k: String in D.UNITS if on else {}:
+			if D.UNITS[k].has("like") and not _info.has(k):
+				_like[k] = SAME.get(D.UNITS[k].like, D.UNITS[k].like)
+				_info[k] = _info[_like[k]]
 
 
 static func _json(file: String) -> Dictionary:
@@ -103,7 +109,7 @@ static func cell_at(sheet: Texture2D, n: int, cell: int) -> Vector2:
 static func art(kind: String) -> String:
 	var name: Variant = _worn.get(kind)
 	if name == null:
-		name = army + "_" + kind if army != "" and _info.has(army + "_" + kind) else SAME.get(kind, kind)
+		name = army + "_" + kind if army != "" and _info.has(army + "_" + kind) else SAME.get(kind, _like.get(kind, kind))
 		_worn[kind] = name
 	return name
 

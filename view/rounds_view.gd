@@ -822,9 +822,12 @@ func bosses() -> Array:
 			forms.append(D.stats(forms[-1]).passive.next.kind)
 		var parts: Array = D.stats(h.kind).get("passive", {}).get("parts", []).map(func(p: Dictionary) -> String: return p.kind)
 		var now := {} # kind -> health
+		var each := {} # kind -> of every one, for parts of which he has several
 		var t := 0.0
 		for u: Dictionary in s.units:
 			now[u.kind] = now.get(u.kind, 0.0) + maxf(0.0, u.hp)
+			if u.kind in parts:
+				each.get_or_add(u.kind, []).append(maxf(0.0, u.hp))
 		var at := -1 # the form he has
 		for i in forms.size():
 			at = i if now.has(forms[i]) else at
@@ -836,7 +839,11 @@ func bosses() -> Array:
 		for i in forms.size() + parts.size():
 			var kind: String = (forms + parts)[i]
 			var most: float = s.evened(D.stats(kind).hp * s.rank_power({"kind": kind, "rank": h.level, "bulk": 1.0}))
-			segs.append([most if i < forms.size() and i > at and at >= 0 else now.get(kind, 0.0), most])
+			if i >= forms.size():
+				var left: Variant = each.get(kind, []).pop_front()
+				segs.append([left if left != null else 0.0, most])
+			else:
+				segs.append([most if i > at and at >= 0 else now.get(kind, 0.0), most])
 		out.append({"name": D.UNITS[forms[maxi(at, 0)]].name, "segs": segs, "t": t})
 	return out
 
