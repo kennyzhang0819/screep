@@ -232,19 +232,19 @@
 			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a", "camp": {"ignite": {"time": 3.0, "dps": 15.0, "jump": 3.0}}},
 			"rounds": [
 				[
-					{"name": "Drakes and Whelps", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_whelp 3", "", "", "dragon_whelp 3"]},
+					{"name": "Drakes and Whelps", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_whelp 3", "", "", "dragon_whelp 3"]},
 					{"name": "Wyverns", "front": ["", "dragon_wyvern 2", "dragon_wyvern 1", ""], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				],
 				[
 					{"name": "Egg Nests", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", ""], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "Wyverns over Drakes", "front": ["", "dragon_drake 2", "dragon_drake 2", ""], "middle": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""]}
+					{"name": "Wyverns over Drakes", "front": ["", "dragon_drake 3", "dragon_drake 2", ""], "middle": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""]}
 				],
 				[
-					{"name": "Horned Drakes", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"], "back": ["", "dragon_drake 1", "dragon_drake 1", ""]},
+					{"name": "Horned Drakes", "front": ["dragon_drake 2", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"], "back": ["", "dragon_drake 1", "dragon_drake 1", ""]},
 					{"name": "Wyverns and Whelps", "front": ["dragon_wyvern 1", "dragon_wyvern 2", "dragon_wyvern 2", "dragon_wyvern 1"], "middle": ["dragon_whelp 4", "", "", "dragon_whelp 4"]}
 				],
 				[
-					{"name": "Nests behind horns", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
+					{"name": "Nests behind horns", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 2"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
 					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 2", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "dragon_wyvern 1", "", "dragon_wyvern 2"]}
 				],
 				[

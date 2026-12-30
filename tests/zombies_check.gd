@@ -20,6 +20,7 @@ const Rich := preload("res://view/rich.gd")
 const DragonLook := preload("res://view/extras/dragons.gd")
 const Words := preload("res://view/words.gd")
 const Texts := preload("res://view/texts.gd")
+const Hud := preload("res://view/rounds_hud.gd")
 const Sprites := preload("res://view/sprites.gd")
 const Flair := preload("res://view/flair.gd")
 const Checks := preload("res://tests/rounds_check.gd")
@@ -149,6 +150,11 @@ func check_armies() -> void:
 			else:
 				expect(boss.call(town) == (r[0] % Zombies.LONG == 0), "a boss comes at the end of the act, and only there (%s)" % r[3])
 			c.open({"who": "marshal", "houses": [], "hero": false}, town, 1)
+			var those: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return not u.has("limb"))
+			var has := {"Light": func(u: Dictionary) -> bool: return D.stats(u.kind).weight == "light", "Armored": func(u: Dictionary) -> bool: return D.stats(u.kind).weight == "heavy", "Flyer": func(u: Dictionary) -> bool: return u.air,
+				"Stealth": func(u: Dictionary) -> bool: return D.stats(u.kind).get("passive", {}).has("hidden"), "Shielded": func(u: Dictionary) -> bool: return u.max_bark > 0.0}
+			var tags: Array = has.keys().filter(func(t: String) -> bool: return those.filter(has[t]).size() * 2 >= those.size())
+			expect(Hud.tags_of(town) == tags, "%s: its tags are what at least half of them are: %s, not %s" % [r[3], tags, Hud.tags_of(town)])
 			expect(c.sides[1].who.name == (land.foes.name if r[4] else R.ZOMBIES.who.name), "they fight under their name")
 	Zombies.early = false
 

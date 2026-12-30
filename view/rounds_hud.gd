@@ -579,6 +579,8 @@ func _draw_score(x: float, off := 0.0) -> void:
 	Ui.float_text(v.ui, Vector2(x, y), "Round %d" % run.stage() if run.ahead().is_empty() else run.act().name, Ui.HEAD, Ui.TEXT)
 	if not run.ahead().is_empty():
 		_camp_sign(run.ahead().foes, Vector2(x + Ui.text_w(run.act().name, Ui.HEAD) / 2.0 + 25.0, y))
+	if v.phase == "build":
+		_army_tags(Vector2(x, y + (40.0 if Ui.low else 52.0)))
 	_note(_pips_row(Vector2(x, y + (14.0 if Ui.low else 22.0))), "%d win%s" % [run.wins, "" if run.wins == 1 else "s"], "" if run.endless else "%d wins: victory." % run.goal())
 	var menu := menu_rect()
 	var wide: float = run.lives() * HEART_W
@@ -588,6 +590,32 @@ func _draw_score(x: float, off := 0.0) -> void:
 	var left: int = run.lives() - run.losses
 	_note(Rect2(at, Vector2(wide, HEART.size() * HEART_P)).grow(4), "%d %s left" % [left, "life" if left == 1 else "lives"], "A lost fight costs one.")
 	Ui.pop(v.ui)
+
+
+## What at least half of an army are, in the words of a unit's box.
+static func tags_of(town: Dictionary) -> Array:
+	var n := {"Light": 0, "Armored": 0, "Flyer": 0, "Stealth": 0, "Shielded": 0}
+	var all := 0
+	for h: Dictionary in town.get("houses", []):
+		var s: Dictionary = D.stats(h.kind)
+		all += h.n
+		n[Words.WEIGHTS[s.weight].capitalize()] += h.n
+		n.Flyer += h.n if s.get("air", false) else 0
+		n.Stealth += h.n if s.get("passive", {}).get("hidden", false) else 0
+		n.Shielded += h.n if s.get("bark", 0) > 0 else 0
+	return n.keys().filter(func(t: String) -> bool: return all > 0 and n[t] * 2 >= all)
+
+
+func _army_tags(c: Vector2) -> void:
+	var tags := tags_of(v.run.ahead())
+	var size := Ui.BODY if Ui.low else Ui.TINY
+	var wide: float = tags.reduce(func(sum: float, t: String) -> float: return sum + Ui.text_w(t, size) + 16.0, -4.0)
+	var at := Ui.snap(Vector2(c.x - wide / 2.0, c.y - 9.0))
+	for t: String in tags:
+		var r := Rect2(at, Vector2(Ui.text_w(t, size) + 12.0, 20.0 if Ui.low else 18.0))
+		Ui.slot(v.ui, r)
+		Ui.text(v.ui, r.get_center(), t, size, Ui.MUTED)
+		at.x += r.size.x + 4.0
 
 
 ## The sign of the rule all of a faction have, which tells it.

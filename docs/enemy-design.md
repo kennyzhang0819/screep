@@ -143,7 +143,7 @@ Their health is a bar for each of them under the army's (`_draw_bosses` in `view
 
 ## How hard it is
 
-The lab's player who merges, two sets of 192 runs each, in whole runs won: forest, autumn, inferno 52 and 54%; forest, autumn, snow 46 and 47%; desert, ocean, inferno 52 and 51%; desert, ocean, snow 40 and 42%. Every round is won 70 to 98% of the time, the last one 71 to 78%. Snow is hardest on humans (much of theirs is armored, which Pickers are made for), the inferno on plants: with so few lives to spare Duplicator wins fewest whole runs, 33% with snow and 17% with the inferno; Stoker wins 29 and 38%.
+The lab's player who merges, two sets of 192 runs each, in whole runs won: forest, autumn, inferno 49 and 50%; forest, autumn, snow 46 and 47%; desert, ocean, inferno 49 and 47%; desert, ocean, snow 40 and 42%. Every round is won 70 to 98% of the time, the last one 71 to 81%. Snow is hardest on humans (much of theirs is armored, which Pickers are made for), the inferno on plants: with so few lives to spare Duplicator wins fewest whole runs, 33% with snow and 15% with the inferno (4% after desert and ocean); Stoker wins 29 and 33%.
 
 What made the inferno so hard on plants was damage on groups, not armor: with three points of armor less nothing changed, with a third less in a Drake's breath and more health they won 20 to 40 points more.
 
@@ -159,9 +159,9 @@ A land with `until` in `data/rounds/zombies.json` is still played with those arm
 "sea_puffer": {"like": "zombie_bloater", "name": "Pufferfish", "hp": 300, "passive": {"charge": {"range": 6.0, "speed": 2.0, "cd": 1.0}}}
 ```
 
-## Tags at a glance?
+## Tags at a glance
 
-Not built, only proposed: under the pips, while one shops, the tags that at least half of the next army have, in the same small boxes as in a unit's ([picture](images/army-tags.png); desert and ocean there with borrowed sheets).
+Under the pips, while one shops, stand the tags that at least half of the bodies of the next army have, in the small boxes of a unit's (`tags_of` in `view/rounds_hud.gd`): Light or Armored, Flyer, Stealth, Shielded.
 
 ## A life back for a boss?
 
