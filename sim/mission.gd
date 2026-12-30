@@ -527,8 +527,10 @@ func _attack(u: Dictionary, s: Dictionary, foe: Dictionary) -> void:
 		u.wind = 0.0
 		return
 	_striker = u.id if s.role == "melee" else -1
+	_author = u.id
 	super(u, s, foe)
 	_striker = -1
+	_author = -1
 
 
 ## A hit goes to the body itself, whose own side knows its armor, shields and bark. A steady burn is dealt in lumps, since

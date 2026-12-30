@@ -10,6 +10,7 @@ const Ui := preload("res://view/ui.gd")
 const T := Pix.T
 const TILE := 48.0
 const COLD := Color(0.36, 0.33, 0.35) # a shell whose fire is out
+const SPORES := [Color("b6d47a"), Color("79a657")]
 const EMBERS := [Color("ffcb3c"), Color("f78d1b"), Color("bd440b")]
 const WEB := [Color("e4609f"), Color("76e9f0")]
 const BARK := [Color("1e1218"), Color("926340"), Color("c0935a")]
@@ -41,14 +42,15 @@ func _husk(h: Dictionary, base: Transform2D) -> void:
 	var left: float = h.t / h.time
 	Pix.oval(v, v.px(h.pos) + Vector2(0, 5 * T), 9 * T, 3 * T, Color(0, 0, 0, 0.3))
 	Rich.draw(v, h.kind, "idle", 0, at, Rich.left(h.face), base, COLD if left > 0.15 or fmod(v._time, 0.4) < 0.2 else COLD.lightened(0.4))
-	if h.has("hp"): # a boss, who gets up again when it is full
+	var sick := h.has("life") # one infected
+	if h.has("hp") and not sick: # a boss, who gets up again when it is full
 		v._hp_bar(at - Vector2(0, Rich.dims(h.kind).y * 0.3), Rich.dims(h.kind).x * 0.5, 1.0 - left, v.AMBER)
 	var n: float = Rich.dims(h.kind).x / T
 	for i in 2 + int(n / 14.0):
 		var beat := sin(v._time * (2.2 + i * 0.7) + i * 2.1 + h.pos.x)
 		if beat > 1.7 * left - 0.7:
 			var off := Vector2(fposmod(i * 7.3 + h.pos.x * 3.1, n * 0.5) - n * 0.25, fposmod(i * 4.7 + h.pos.y * 2.3, n * 0.28) - n * 0.06)
-			Pix.dot(v, at + off * T, 1, EMBERS[i % 3])
+			Pix.dot(v, at + off * T, 1, SPORES[i % 2] if sick else EMBERS[i % 3])
 
 
 ## A thread of light between two bodies, a spark running down it.

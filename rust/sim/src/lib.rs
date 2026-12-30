@@ -9,6 +9,7 @@ pub mod data;
 pub mod fight;
 pub mod fort;
 pub mod godot;
+pub mod camps;
 pub mod casters;
 pub mod kits;
 pub mod land;

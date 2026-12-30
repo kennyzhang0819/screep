@@ -1,6 +1,6 @@
 # Enemies and bosses
 
-What makes the enemies of other games good, what of it carries over to a fight that nobody commands, and from that the zombies and bosses of act 3. How a run and the armies work: [zombie-run.md](zombie-run.md). Read on 30 December 2026, from search results only: the pages themselves could not be opened from here, so numbers of other games are left out.
+What makes the enemies of other games good, what of it carries over to a fight that nobody commands, and from that the enemies and bosses of six lands. How a run and the armies work: [zombie-run.md](zombie-run.md). Read on 30 December 2026, from search results only: the pages themselves could not be opened from here, so numbers of other games are left out.
 
 ## What others do
 
@@ -25,37 +25,120 @@ On bosses in general: two that revive each other turn into a [tiresome chase](ht
 - **It has to be seen in the fight:** a sign over whom it hits, a bar for what is left, a clock for what is coming.
 - **Bodies are few.** An army has 120 at most, and a player's town grows about as much from round 10 to 15 as in all rounds before: act 3 is for heavy bodies and for rules, not for crowds.
 
-## The rules of act 3
+## Six lands, six factions
 
-The rules stand and are tested; the world they get, with its looks, names and texts, is not chosen yet. Until then the ids say what each does, the names are plain, the sheets are borrowed (`SAME` in `view/rich.gd`), and the armies wait in an act no run draws (`act3` in `data/rounds/zombies.json`, `place` 0). `tests/zombies_check.gd` and `tests/rust_check.gd` fight them all the same.
+Every land has its own few enemies and its own boss, and none of them is met elsewhere. An act has two lands, which are about equally hard. A fight shows about three kinds, in crowds small enough to tell them apart. A land changes over as a whole once its faction is drawn; until then it has the armies it had.
 
-| Id | What it does, in a line | Rule | What answers it |
+How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.45, Rhino 0.95, Hulk 1.35, Crawler 1.8). Heavy ones are drawn medium or big, light ones small or medium. Reach is in tiles; **near** means up to one. Everybody is seen from the side and faces right.
+
+**Each faction has one rule that every kind of it obeys,** and it asks one question that is answered in the shop. It is `camp` of the land's `foes` in `data/rounds/zombies.json` with all its numbers, the code is in `sim/kit_camps.gd`, the texts are `camps` in `data/rounds/texts.json`. A sign beside the land's name in the shop and beside the enemy's in the fight tells it in a line, and so does a square in the box of each of them.
+
+| Faction | Rule | What happens | What answers it |
 |---|---|---|---|
-| `act3_curse` | takes control of your strongest unit for some seconds | `leash` | several strong units instead of one; whoever reaches it: flyers, long range; stuns end it |
-| `act3_venom` | poison that goes through armor and shields | `venom` | healers, who take it off; killing fast |
-| `act3_thrower` | throws small ones over your front line | `sprout` with `behind` | somebody tough at the back |
-| `act3_flyer` | flyer whose scream makes units flee | `fear` | anti-air; not all in one place |
-| `act3_wall` | stops shots from the front | `door` | splash, spells, melee, whoever comes from the side |
-| `act3_nest` | building that keeps sending small ones until it falls | `building`, `spawn` | long range, flyers, quick units |
-| `act3_totem` | building: all near it take half damage until it falls | `aura` with `cut` | the same |
+| Orcs | **War Cry** (`cry`) | 3 s after the first contact and every 12 s from then on all of them attack 50% and move 40% faster for 4 s. Each living War Drum has the clock run half as fast again. | walls, stuns, killing the drum |
+| Tomb Guard | **Curse** (`curse`) | whoever kills one of them, by blade or by shot, deals 8% less damage for the rest of the fight, up to 8 times. Fire on the ground, blasts and spells curse nobody. | many killers instead of one |
+| Zombies | **Infection** (`infect`) | your light units that die get up as Zombies, 1.5 s later and for 12 s. Heavy units, structures and those who are only there for a while do not. | heavy units; keeping the light ones alive |
+| The Deep | **Tide** (`tide`) | 6 s after the first contact and every 15 s a wave takes your light units on the ground 3 tiles back and heals all of them by 8%. | heavy units, flyers, killing fast |
+| Ice Hunters | **Frost** (`frost`) | each of their hits takes 4% attack speed, at most one every half second; at 10 a unit is frozen for 2 s and then left alone for 4. Healing takes it off, one for every 33 health. | reach, healers |
+| Dragons | **Scorched Ground** (`scorch`) | the ground burns for 4 s where one of them dies and, every 2 s, under whoever a Drake or Cinder is burning: 40 damage a second. Two fires never lie on one spot. | flyers, reach, not standing in one heap |
 
-Three bosses, one drawn for each run (`sim/kit_bosses.gd`):
+What they do to the level, each against the same armies without it: War Cry 5 to 25 points in the orcs' rounds 4 and 5, Scorched Ground about 20 in the dragons' first rounds, Infection 3 to 7, Curse, Tide and Frost at most 5. The armies were made smaller for the first three.
 
-- **Twins** (`act3_twin_near`, melee and tough; `act3_twin_far`, who shoots groups from behind; `twin`). When one falls, it gets up again after 8 seconds with half its health, as long as the other stands. A clock over the fallen one and beside its bar shows the time left. *Asks for damage in two places at once:* splash, long range and flyers besides a front.
-- **One of many parts** (`act3_body` with `act3_part_a`, `_b` and `_c`; `parts`). The body cannot be hurt, and nobody aims at it, while a part lives; then it is hurt like anybody. One part stuns groups, one poisons, one makes units flee; each is gone with its part. There may be any number of them, and several alike: `act3_shut` has five shards of one kind round it, each with a piece of the bar. *Asks for damage that lasts and for units that stand spread out.*
-- **One with three forms** (`act3_form_a`, `_b`, `_c`; `next`). A slow giant; then quick, with blows that hit groups; then quicker still, frail, and healing by itself. *Asks for strength that is left at the end.* Everybody can hit all three: a last form that flew would beat a town without anti-air for sure.
+Seen on the board (`view/extras/camps.gd`): ice climbs up from the feet, a stack each, and shuts round the frozen; a curse flies from the dead one to its killer and circles over him; the wave runs over the whole land. Each also is a line among the statuses in a unit's box.
 
-**Two worlds, one set of rules:** `"like": "act3_twin_near"` gives a unit of the pack all of another's numbers, abilities and traits, and it says itself only what differs, its name, its colour, which kind is its twin, or a number. Until it has its own, it also has the other's text, sheets and effects (`Texts._its`, `Rich.enable`, `Flair._looks`). It needs its own line under `houses` in `data/rounds/zombies.json`.
+### Forest, act 1: Orcs
+
+Where one learns. One plain question each.
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `orc_grunt` | Grunt | tough, comes in front | 0.5, light | cleaver, near | | anything; more damage |
+| `orc_spear` | Spear Thrower | hits from behind the Grunts | 0.45, light | thrown spear, 6 | | longer reach, flyers, quick units |
+| `orc_boar` | Boar Rider | runs into the first it sees and stuns | 0.8, heavy | tusks and a mace, near | `charge` | a wall in front |
+| `orc_shaman` | Shaman | heals those round it | 0.45, light | small bolt, 5 | `mend`, 3 tiles round it | many hits on one; reaching it |
+| `orc_drum` | War Drum | an orc who beats a drum he carries before him: all near him attack faster | 0.75, heavy | none | `aura` with `rate`, 5 tiles | reaching it; splash |
+| `orc_warlord` | Warlord, **boss** | leads, hits groups, stomps | 1.5, heavy | great axe, 2.5, in a sweep | `leads`, `cleave`, `quake` | bonus vs heavy, units spread out |
+
+### Desert, act 1: the tomb's guard
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `tomb_guard` | Jackal Guard | its shield stops shots from the front | 0.6, heavy | short spear, near | `door` | splash, spells, melee |
+| `tomb_archer` | Tomb Archer | hits from behind the shields | 0.42, light | bow, 6.5 | | longer reach, flyers |
+| `tomb_scarab` | Scarab | a swarm, quick and frail | 0.28, light | bite, near | | splash |
+| `tomb_cobra` | Sand Cobra | poison that goes through armor | 0.5, light | spits, 5 | `venom` | healers; killing fast |
+| `tomb_worm` | Sand Worm | comes up behind you once part of its army has fallen | 0.95, heavy | bite, near, hits groups | `wakes`, as the Titan | somebody tough at the back |
+| `tomb_scorpion` | Scorpion, **boss** | its body is shut until both claws and the tail are broken | 1.9, heavy | jaws, 2.5, in a sweep | `parts`, `leads` | damage that lasts |
+| `tomb_claw` | Claw, twice | snaps at groups in front | 0.85, heavy | 2, in a sweep | `part` | |
+| `tomb_tail` | Tail | stings from afar with poison, over the body | 0.7, heavy | 6.5 | `part`, `venom` | |
+
+### Autumn, act 2: Zombies
+
+Drawn already: Zombie, Slinger, Ghoul, Bloater, Gravecaller, Brute, and the Hulk, who there throws Zombies behind your front line (`zombie_hurler`, `like` the Hulk and with his sheets; `sprout` with `behind`). Boss: the Crawler, who keeps spawning Zombies.
+
+### Ocean, act 2: the deep
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `sea_crab` | Crab | much armor | 0.8, heavy | claws, near | `armor` | few big hits, spells |
+| `sea_trident` | Tideman | his trident goes through all in a line | 0.5, light | thrown trident, 6 | `line` | not standing one behind another |
+| `sea_jelly` | Jellyfish | flyer that stuns those under it | 0.65, light | sting from above, near | `nova`, 2 tiles round it | anti-air |
+| `sea_puffer` | Pufferfish | rolls in and explodes | 0.55, light | explodes on contact and on death | `burst`, `death` | reach |
+| `sea_siren` | Siren | sings a group to sleep until somebody hits it | 0.5, light | none | `lull`, 8 tiles, 2.5 round | several groups; reaching her |
+| `sea_hermit` | Hermit, **boss**, in its shell | slow, hardly to be hurt with small hits | 1.9, heavy | great claw, 2.5, in a sweep | much `armor`, `leads`, `next` | big hits |
+| `sea_hermit_bare` | the Hermit without its shell | the shell breaks: quick, soft and angry | 1.3, heavy | both claws, 1.5, in a sweep, fast | | strength that is left at the end |
+
+### Snow, act 3: hunters from under the ice
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `ice_picker` | Picker | blade of ice, deals much more damage to heavy units | 0.5, light | near | `bonus` | light units, reach |
+| `ice_lampling` | Lampling | takes control of your strongest unit for a while | 0.45, light | none | `leash`, 8 tiles | several strong units; stuns end it |
+| `ice_lancer` | Lancer | on four legs, runs at the first it sees and stuns all round there | 0.75, heavy | horn, near | `charge` with a radius | a wall in front, spread out |
+| `ice_ray` | Ice Ray | flyer that glides over your units and drops ice on groups | 0.7, light | falling ice, 2, splash, only on the ground | | anti-air; spread out |
+| `ice_lantern` | Lantern | stands: its light halves the damage all near it take | 0.9, heavy, stands still | none | `aura` with `cut`, 6 tiles | reach, flyers, quick units |
+| `ice_hunter` | Lamp Hunter, **boss** | its lamp drags units toward it, then it rears up and smashes them | 2.0, heavy | both arms, 2.8, in a sweep | `drags`, 6 tiles; `quake`, 3.5 | few in its reach at a time, long reach |
+
+### Inferno, act 3: Dragons
+
+| Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
+|---|---|---|---|---|---|---|
+| `dragon_whelp` | Whelp | a flying swarm | 0.4, light | bite, near | | splash that hits flyers |
+| `dragon_drake` | Drake | walks and breathes fire on groups | 1.0, heavy | cone of fire, 3 | role `cone` | reach, not standing close together |
+| `dragon_wyvern` | Wyvern | flyer whose scream makes units flee | 0.85, heavy | claws, near | `fear`, 3.5 tiles round it | anti-air; not all in one place |
+| `dragon_nest` | Egg Nest | sends Whelps until it is broken | 1.0, heavy, stands still | none | `building`, `spawn` | reach, flyers |
+| `dragon_horn` | Horned Drake | gives a shield to those near it who are hit | 1.0, heavy | horns, near | `dew`, 4.5 tiles | killing it first; many hits |
+| `dragon_near` | Slag, **boss** | walks in front; gets up again while Cinder stands | 1.7, heavy | jaws, 2.5, in a sweep | `twin`, `leads` | damage in two places |
+| `dragon_far` | Cinder, **boss** | throws fire at groups from behind; gets up again while Slag stands | 1.5, heavy | ball of fire, 6.5, splash | `twin` | |
+
+Both dragons stay on the ground: a boss who flew would beat a town without anti-air for sure. No rule is new but one: a boss's shell, which is only `next`.
+
+**What each needs drawn,** by rule: a walk, a stand, an attack and a death for all; `charge` a run; `mend`, `lull`, `leash`, `nova`, `fear` and `quake` a cast; `next` a break of the shell; `wakes` a coming up; what stands still only a stand and a death.
+
+## How bosses work
+
+All in `sim/kit_bosses.gd`, and a rule of the unit's data, so any land can use any of them:
+
+- **`twin`:** when one falls, it gets up again after 8 seconds with half its health, as long as the other stands. A clock over the fallen one and beside its bar shows the time left. *Asks for damage in two places at once.*
+- **`parts`:** the body cannot be hurt, and nobody aims at it, while a part lives; then it is hurt like anybody. There may be any number of parts, alike or not; each has its own attack and its own piece of the bar. *Asks for damage that lasts.*
+- **`next`:** where it falls, another form of it comes out. There may be several in a row. *Asks for strength that is left at the end.*
+- **`unbowed`:** nobody takes control of a boss, eats it whole or raises it again, or the fight would be over before it is one, and a form eaten would have no next.
+
+Their health is a bar for each of them under the army's (`_draw_bosses` in `view/rounds_hud.gd`), in pieces for parts and forms.
+
+## How hard it is
+
+The lab's player who merges, two sets of 192 runs each, with the factions' rules: forest, autumn, snow 44 and 48% of whole runs won; desert, ocean, inferno 54 and 48%. Every hero wins some in each: Grease Monk, Architect and Marshal the most (48 to 73%), Stoker (21 and 29%) and Duplicator (35 and 17%) the fewest. As the game is played now (forest and autumn open, the others with the old armies): 49 and 46%, Night Agent 33, Duplicator 38, Stoker 42, the others 46 to 65%. Crowds are 2 to 58 bodies in act 1, 6 to 60 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
+
+## Waiting for art
+
+A land with `until` in `data/rounds/zombies.json` is still played with those armies, and against "Zombies". Once its faction is drawn, delete its `until`: from then on it has its `rounds`, and the enemy's name and face at the top are its `foes`. Until then its kinds wear borrowed sheets (`SAME` in `view/rich.gd`; take a kind out there when its own are in). `Zombies.early` plays all lands as they will be: the tests do, and `tools/rounds_shot.gd` with `lands=desert,ocean,inferno`, and `tools/lab/zombies.py --lands desert,ocean,inferno`.
+
+**`like`:** `"like": "zombie_bloater"` gives a unit of the pack all of another's numbers, abilities and traits, and it says itself only what differs. Until it has its own, it also has the other's text, sheets and effects (`Texts._its`, `Rich.enable`, `Flair._looks`). It needs its own line under `houses` in `data/rounds/zombies.json`.
 
 ```json
-"act3_shard": {"like": "act3_part_b", "name": "Shard", "hp": 8000, "dmg": 60, "r": 0.8}
+"sea_puffer": {"like": "zombie_bloater", "name": "Pufferfish", "hp": 300, "passive": {"charge": {"range": 6.0, "speed": 2.0, "cd": 1.0}}}
 ```
-
-**Bosses are `unbowed`:** nobody takes control of them, eats them whole or raises them again, or the fight would be over before it is one, and a form eaten would have no next. This holds for the Alpha Hulk and the Crawler too.
-
-**How hard:** the lab's player who merges wins about 70% of his fights with each of the three, 80 to 90% of rounds 11 to 14, and with them in act 3 about 40% of whole runs (most heroes 30 to 60%, Duplicator none). Each kind's health and the armies are to be tried again once the world is there.
-
-Their health is a bar for each of them under the army's (`_draw_bosses` in `view/rounds_hud.gd`), in segments for parts and forms.
 
 ## A life back for a boss?
 

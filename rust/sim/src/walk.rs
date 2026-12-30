@@ -40,17 +40,14 @@ impl Side {
     /// unit_stat(u, "dmg")
     pub fn dmg_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
-        k.dmg * (u.power * (1.0 + 0.0 + u.aura_dmg + u.more.unwrap_or(0.0)) * self.r.ALLY_POWER)
+        self.dulled(i, k.dmg * (u.power * (1.0 + 0.0 + u.aura_dmg + u.more.unwrap_or(0.0)) * self.r.ALLY_POWER))
     }
 
     pub fn rate_of(&self, i: usize, k: &Kind) -> f64 {
         let u = &self.all[i];
         let v = k.rate * (1.0 + 0.0 + u.aura_rate + u.quick.unwrap_or(0.0) + self.gang(i, k));
-        if u.stim > 0.0 {
-            v * (1.0 + k.spell(Spell::Stim).map_or(0.0, |a| a.rate))
-        } else {
-            v
-        }
+        let v = if u.stim > 0.0 { v * (1.0 + k.spell(Spell::Stim).map_or(0.0, |a| a.rate)) } else { v };
+        self.numbed(i, v * self.frenzy(i).0)
     }
 
     /// How much faster it attacks for every ally who has just hit the same enemy.
@@ -518,6 +515,7 @@ impl Side {
             crate::venom::cure(x, more, self.r.VENOM_CURE);
             crate::blood::swathe(k, power, x, more);
             let mended = x.id;
+            self.thaw(v, more);
             let u = &mut self.all[i];
             u.firing = true;
             u.target = mended;
@@ -561,8 +559,10 @@ impl Side {
 
     fn attack(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize) {
         self.striker = (k.role == Role::Melee).then_some(i);
+        self.author = self.all[i].id;
         self.strike_or_shoot(c, i, k, f);
         self.striker = None;
+        self.author = NONE;
     }
 
     fn strike_or_shoot(&mut self, c: &mut Ctx, i: usize, k: &Kind, f: usize) {
@@ -723,7 +723,7 @@ impl Side {
             k *= 1.0 + c.d.kinds[u.kind].spell(Spell::Stim).map_or(0.0, |a| a.speed);
         }
         let k = k * (1.0 + 0.0);
-        match c.other.shades.get(i) {
+        let k = match c.other.shades.get(i) {
             Some(b) if b.exists => {
                 if b.pinned() {
                     0.0
@@ -732,7 +732,8 @@ impl Side {
                 }
             }
             _ => k,
-        }
+        };
+        k * self.frenzy(i).1
     }
 
     pub fn walk(&mut self, c: &mut Ctx, i: usize, k: &Kind, to: V2, speed: f64, chase: bool) {

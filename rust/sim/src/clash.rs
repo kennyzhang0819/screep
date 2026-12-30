@@ -63,6 +63,7 @@ impl Clash {
             s.sicken(c);
             s.honor(d);
             s.smell();
+            s.camp_work(c);
             s.knacks(c);
             s.move_units(c);
             s.pass_on(c);

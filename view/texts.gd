@@ -7,6 +7,8 @@ extends RefCounted
 const R := preload("res://sim/rounds_defs.gd")
 const GIVEN := ["feeds", "grows", "trains", "learns", "drills", "food", "scent", "lifts"] # of an entry of a pack: what makes a unit another one there
 
+const CAMP_ICONS := {"cry": "icon_rally", "infect": "icon_breeds", "frost": "icon_frost", "scorch": "icon_napalm", "curse": "icon_fear", "tide": "icon_storm"}
+
 static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
 
 
@@ -38,6 +40,11 @@ static func tip(who: Dictionary, kind: String, square: String) -> String:
 ## {says, tip} of what units set up on the land: a gun, a wall, a repair post.
 static func structure(kind: String) -> Dictionary:
 	return ALL.structures.get(kind, {})
+
+
+## The rule a faction of enemies has: [{icon, name, tip}], with the numbers still to be filled in, or [] without one.
+static func camp(foes: Dictionary) -> Array:
+	return foes.get("camp", {}).keys().map(func(k: String) -> Dictionary: return {"icon": CAMP_ICONS[k], "name": ALL.camps[k].name, "says": ALL.camps[k].says, "of": foes.camp[k]})
 
 
 ## A square that many units have.
