@@ -426,7 +426,7 @@ def jelly():
     for v, l, b in ((-3.4, 17, 2), (3, 15, -2), (0, 20, 1)):
         c.spine(X, [(v, 2), (v + b, 2 + l * .35), (v - b, 2 + l * .7), (v + b * .6, 2 + l)], 4.2, 1.6, GLASS, 1, 3)
     dome = [(-12, 3), (-12.6, -3), (-8, -11), (0, -14), (8, -11), (12.6, -3), (12, 3), (6, 1.4), (0, 3), (-6, 1.4)]
-    c.flesh(X, [(dome, GLASS, 7, 0)], seed=5, size=2.6, base=2.2, grain=.15, hi=5)
+    c.flesh(X, [(dome, GLASS, 7, 0)], seed=5, size=2.6, base=1.5, grain=.15, hi=4)
     # what is inside shows through, darkest in the middle: a heart with four lobes
     own = back(X)
     for q in fill(smooth([X(p) for p in dome], 5)):
@@ -443,7 +443,7 @@ def jelly():
         c.dots(GLASS, 5, (x, y), (x, y - 1))
     for i in range(7):  # a frill round the rim
         u = -11.4 + i * 3.8
-        c.slab(X, [(u - 2.2, 0), (u + 2.2, 0), (u + 1.6, 4), (u, 5.4), (u - 1.6, 4)], GLASS, 2 + i % 2)
+        c.slab(X, [(u - 2.2, 0), (u + 2.2, 0), (u + 1.6, 4), (u, 5.4), (u - 1.6, 4)], GLASS, 1 + i % 2)
     x, y = (round(q) for q in X((5.6, -6)))
     c.slab(O, [(x - 5, y - 3), (x + 1, y - 4), (x + 4, y - 1), (x + 3, y + 3), (x - 3, y + 3)], GLOW, 1, None, 2)
     glower(c, x - 1, y, GLOW, 4)
@@ -496,15 +496,15 @@ def siren():
         c.px[round(x), round(y)] = (SHELL, 5); c.px[round(x), round(y) + 1] = (SHELL, 3)
     # the head: long, hollow, bent over what she plays
     h = patch(
-        "    3344445  ",
-        "   233444555 ",
-        "   2333344455",
-        "   1000VW#044",
-        "   1331V04454",
-        "    23333444 ",
-        "    12330000 ",
-        "     1233445 ",
-        "      123344 ", ramps=(PALE, BELLY, FIN, BRASS, EYE, BONE))
+        "    4445555  ",
+        "   344555555 ",
+        "   3444455555",
+        "   2000VW#055",
+        "   2442V05555",
+        "    34444555 ",
+        "    23440000 ",
+        "     2340000 ",
+        "      344555 ", ramps=(PALE, BELLY, FIN, BRASS, EYE, BONE))
     c.flesh(O, [(tube((19, 17), (18, 10), 6, 5), PALE, 3, 0)], seed=6, base=2.2)
     c.stamp(h, (14, 3))
     for i, (a, b, d) in enumerate((((17, 2), (11, 12), (7, 27)), ((18, 1), (13, 14), (11, 31)), ((19, 1), (15, 10), (14, 22)), ((21, 1), (19, 6), (17, 15)), ((23, 2), (24.6, 4), (24, 5)))):  # hair like weed, over half of it
@@ -513,16 +513,16 @@ def siren():
     for x, y in ((15, 1), (19, 0), (23, 0)):  # pearls in it
         c.px[x, y] = (SHELL, 5); c.px[x, y + 1] = (SHELL, 3); c.px[x + 1, y] = (SHELL, 4)
     horn = Zed()  # a whorl of shell, opening ahead
-    horn.slab(O, [(26, 11), (31, 8), (38, 4), (44, 4), (46, 10), (43, 16), (36, 16), (30, 14)], SHELL, 3, ((26, 12), (46, 9)))
+    horn.slab(O, [(26, 11), (31, 8), (38, 4), (44, 4), (46, 10), (43, 16), (36, 16), (30, 14)], SHELL, 2, ((26, 12), (46, 9)))
     for a, b in (((30, 9), (31, 14)), ((34, 7), (36, 16))):
-        horn.stroke(O, [a, b], SHELL, 1); horn.stroke(O, [(a[0] + 1, a[1]), (b[0] + 1, b[1])], SHELL, 5)
+        horn.stroke(O, [a, b], SHELL, 1); horn.stroke(O, [(a[0] + 1, a[1]), (b[0] + 1, b[1])], SHELL, 4)
     horn.slab(O, [(42, 5), (45, 5), (46, 10), (44, 15), (41, 13), (40, 9)], SKIN, 1, ((42, 4), (43, 15)))
     for x, y in ((33, 5), (38, 2)):
         horn.spine(O, [(x, y + 3), (x - .6, y)], 3, 1, SHELL, 4, 5)
     c.stamp(horn)
-    c.flesh(O, [(tube((23, 19), (31, 22), 4, 3), PALE, 2.4, 0)], seed=8, base=2.7); c.flesh(O, [(tube((31, 22), (36, 16), 3.4, 3), PALE, 2.4, 0)], seed=9, base=2.9)
+    c.flesh(O, [(tube((23, 19), (31, 22), 4, 3), PALE, 2.4, 0)], seed=8, base=3.5); c.flesh(O, [(tube((31, 22), (36, 16), 3.4, 3), PALE, 2.4, 0)], seed=9, base=3.9)
     for k in range(3):  # long fingers round it
-        c.stroke(O, [(35 + k * 2, 17), (36 + k * 2, 14)], PALE, 4); c.dots(PALE, 2, (35 + k * 2, 18))
+        c.stroke(O, [(35 + k * 2, 17), (36 + k * 2, 14)], PALE, 5); c.dots(PALE, 3, (35 + k * 2, 18))
     for i, (x, l) in enumerate(((24, 6), (28, 7), (31, 5))):
         c.spine(O, [(x, 20 + i), (x - 1, 21 + i + l)], 2.4, 1.2, KELP, 2 + i % 2, 4)
     return c
