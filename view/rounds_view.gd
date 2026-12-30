@@ -79,6 +79,8 @@ var _hops := {} # plot -> [when the units there were last nudged, how hard]
 var _drops := {} # plot -> [how far from it they were when they were let go, when]
 var _over_plot := -1
 var _hand := Vector2.ZERO # how far the first unit of the house in the hand is from its plot
+var _them: Array = [] # all of theirs that are selected; `watched` is the first
+var _tile := {"t": -INF, "id": NOTHING, "of": []} # the last tile of theirs that was clicked in the box, and who was selected then
 var _keyed := Vector2.INF # where the pointer was when a key selected a slot: until it moves, what it is on is not looked at
 
 
@@ -96,7 +98,7 @@ func _ready() -> void:
 	add_child(ambience)
 	_give_painter()
 	_arrive()
-	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
+	settings.keys = Settings.keys()
 
 
 func _new_sim(game_seed: int) -> Squad:
@@ -828,8 +830,8 @@ func _draw_rings() -> void:
 		Pix.ring(self, px(z.pos), 7 * T, SELECT if looked.side == seat else Ui.BAD, 1)
 
 
-func _boxed(units: Array, _built: Array, _all: bool) -> Array:
-	return units
+func _boxed(units: Array, built: Array, _all: bool) -> Array:
+	return built if units.is_empty() else units
 
 
 func _ours() -> Array:
@@ -843,6 +845,9 @@ func _structure_under(p: Vector2) -> int:
 
 func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	carry = {}
+	if double and not menu and Motion.now - _tile.t < 0.35 and _over_ui(at) and _is_foe(_tile.id):
+		_keep_theirs(_tile.id, _tile.of)
+		return
 	if phase != "build" and not menu:
 		if Hand.finger and double and phase == "fight" and _tap_ui(at, true) == "" and _under(board_at(at)) == NOTHING:
 			_look_closer(at)
@@ -862,6 +867,9 @@ func _left_down(at: Vector2, shift: bool, double: bool, ctrl := false) -> void:
 	elif hit == "pad":
 		Sound.tap(hit)
 		_use_pad(had)
+	elif hit.begins_with("scroll:"):
+		Sound.tap(hit)
+		hud.step(int(hit.get_slice(":", 1)))
 	elif hit == "scroll":
 		hud.grab(at.y, true)
 	elif Hand.finger and hit == "panel" and hud.list_rect().has_point(at) and hud.most() > 0.0:
@@ -902,11 +910,13 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 			return
 	if had.has("plot"):
 		_box = {"from": at, "to": at, "shift": shift, "double": had.double} # it was a click, on a unit or beside one
+	var them := watching()
+	box = _box
 	super(at, shift, ctrl)
+	if not box.is_empty() and _chosen().is_empty():
+		_pick_theirs(box, at, shift, ctrl, them)
 	if not box.is_empty() and _chosen().is_empty() and watched == NOTHING and box.from.distance_to(at) <= Hand.slack():
 		looked = _mine_under(board_at(at))
-	if (phase == "fight" or not run.ahead().is_empty()) and not box.is_empty() and _chosen().is_empty() and watched == NOTHING and not looked.has("mine"):
-		watched = _boxed_foe(Rect2(board_at(box.from), Vector2.ZERO).expand(board_at(at)))
 	if had.is_empty() or phase != "build":
 		return
 	if had.has("slot") or _chosen().is_empty():
@@ -1089,7 +1099,7 @@ func _sent(h: Dictionary, over: Dictionary) -> bool:
 	return false
 
 
-## Freezes or thaws what is on offer, or sells the house.
+## Freezes or unfreezes what is on offer, or sells the house.
 func _use_pad(h: Dictionary) -> void:
 	if h.has("slot"):
 		run.freeze(h.slot)
@@ -1130,17 +1140,117 @@ func _put_down(h: Dictionary, to: int) -> bool:
 	return true
 
 
-## A box with nobody of ours takes one of theirs, the nearest to its middle.
-func _boxed_foe(r: Rect2) -> int:
-	var best := NOTHING
-	var bd := INF
+# --- the other side, which is selected as ours is: a click, a box, Shift for more or less, a double or a Ctrl click for all of a kind ---
+
+## Whoever of theirs is selected, the one the box would tell about first.
+func watching() -> Array:
+	return _them.filter(_is_foe) if watched in _them else super()
+
+
+func _is_foe(id: int) -> bool:
+	return m.shades.has(id)
+
+
+## When the first of them falls the next one takes its place.
+func _watchable() -> bool:
+	if not super() and watched in _them:
+		_watch(_them.filter(_is_foe))
+	return super()
+
+
+func _watch(ids: Array) -> void:
+	_them = ids
+	watched = ids[0] if not ids.is_empty() else NOTHING
+
+
+func _kind_of(id: int) -> String:
+	if not _is_foe(id):
+		return super(id)
+	var x: Dictionary = m.shades[id].body
+	return x.kind if x.has("rank") else "site:" + x.kind
+
+
+func _foes_in_view(kind: String) -> Array:
+	var view := Rect2(board_at(screen.position), screen.size / zoom / TILE)
+	return foes().filter(func(b: Dictionary) -> bool: return _takes(b) and _kind_of(b.id) == kind and view.has_point(b.pos)).map(func(b: Dictionary) -> int: return b.id)
+
+
+## Those of theirs that a box in the HUD touches, by the same rule as ours.
+func _foes_in(r: Rect2) -> Array:
+	var units: Array = []
+	var built: Array = []
 	for b: Dictionary in foes():
-		var p := _middle(b, _bug_air(b)) / TILE
-		var d := p.distance_to(r.get_center())
-		if d < bd and _takes(b) and r.has_point(p):
-			bd = d
-			best = b.id
-	return best
+		if not _takes(b):
+			continue
+		var unit: bool = b.body.has("rank")
+		var c: Vector2 = (_middle(b, _bug_air(b)) if unit else px(b.pos)) * zoom + pan
+		if c.clamp(r.position, r.end).distance_to(c) <= (float(D.stats(b.body.kind).r) if unit else 0.65) * TILE * zoom:
+			(units if unit else built).append(b.id)
+	return _boxed(units, built, false)
+
+
+## What a click or a box does to their selection once it has taken nobody of ours. `was` is who of them was selected.
+func _pick_theirs(box: Dictionary, at: Vector2, shift: bool, ctrl: bool, was: Array) -> void:
+	var r := Rect2(box.from, Vector2.ZERO).expand(at)
+	var took: Array = []
+	if r.size.length() >= 6.0:
+		took = _foes_in(r)
+	else:
+		var id := _under(board_at(at))
+		if _is_foe(id):
+			took = [id]
+			if ctrl or box.double or _last_click.id == id and Time.get_ticks_msec() - _last_click.t < 350:
+				took += _foes_in_view(_kind_of(id)).filter(func(i: int) -> bool: return i != id)
+			elif shift and id in was:
+				was.erase(id)
+				took = []
+			_last_click = {"t": Time.get_ticks_msec(), "id": id}
+	if shift:
+		took = was + took.filter(func(id: int) -> bool: return not id in was)
+	else:
+		_page = 0
+	_watch(took)
+
+
+## A tile of theirs in the box: it alone, all but it with Shift, and its kind with Ctrl or a second click. False if it is no foe's.
+func tap_theirs(id: int) -> bool:
+	if not _is_foe(id):
+		return false
+	var all := watching()
+	_tile = {"t": Motion.now, "id": id, "of": all}
+	_watch(all.filter(func(i: int) -> bool: return i != id) if shifted else [id])
+	_page = 0
+	return true
+
+
+func _keep_theirs(id: int, from: Array) -> void:
+	var kind := _kind_of(id)
+	_watch(from.filter(func(i: int) -> bool: return _is_foe(i) and _kind_of(i) == kind))
+	_page = 0
+
+
+func _similar_at(at: Vector2, more := false) -> bool:
+	var hit := _tap_ui(at, true)
+	var id := int(hit.substr(5)) if hit.begins_with("unit:") else NOTHING if hit != "" else _under(board_at(at))
+	if not _is_foe(id):
+		return super(at, more)
+	if hit != "":
+		_keep_theirs(id, watching())
+	else:
+		_pick_theirs({"from": at, "double": true}, at, more, true, watching())
+		_choose([])
+	return true
+
+
+## Does something as their side would, with these selected.
+func as_chosen(ids: Array, does: Callable) -> void:
+	_as_rival(func() -> void:
+		var had := [selected, sites]
+		selected = ids.filter(func(id: int) -> bool: return m.find(id).has("rank"))
+		sites = ids.filter(func(id: int) -> bool: return not id in selected)
+		does.call()
+		selected = had[0]
+		sites = had[1])
 
 
 ## Whether an event scrolls the shop, by a wheel or two fingers on a pad over it: there none of them zooms the land.

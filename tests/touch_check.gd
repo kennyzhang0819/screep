@@ -115,6 +115,12 @@ func finger(at: Vector2, down: bool, index := 0, canceled := false) -> void:
 func slide(to: Vector2, index := 0, steps := 4) -> void:
 	var from: Vector2 = where_is[index]
 	for i in steps:
+		var twin := InputEventMouseMotion.new() # a browser sends this too, for the first finger, and first
+		twin.device = 32
+		twin.button_mask = MOUSE_BUTTON_MASK_LEFT
+		twin.position = root.get_final_transform() * from.lerp(to, (i + 1.0) / steps)
+		if index == 0:
+			Input.parse_input_event(twin)
 		var e := InputEventScreenDrag.new()
 		e.index = index
 		e.position = root.get_final_transform() * from.lerp(to, (i + 1.0) / steps)
@@ -221,7 +227,7 @@ func check_shop() -> void:
 	await tap(v.hud.pad_rect().get_center())
 	expect(v.run.frozen(3) and v.marked(3), "%s: Freeze freezes it, and it stays selected" % size)
 	await tap(v.hud.pad_rect().get_center())
-	expect(not v.run.frozen(3), "%s: and then it says Thaw" % size)
+	expect(not v.run.frozen(3), "%s: and then it says Unfreeze" % size)
 	var had: int = v.run.copper
 	var worth: int = v.run.worth(4)
 	await tap(plot(v, 4))
@@ -250,7 +256,7 @@ func check_shop() -> void:
 	await drag(slot(v, 3), v.hud.pad_rect().get_center())
 	expect(v.run.frozen(3) and v.run.copper == purse - 2 * R.PRICE, "%s: dropped on Freeze it is frozen" % size)
 	await drag(slot(v, 3), v.hud.pad_rect().get_center())
-	expect(not v.run.frozen(3), "%s: and thawed the next time" % size)
+	expect(not v.run.frozen(3), "%s: and unfrozen the next time" % size)
 	had = v.run.copper
 	worth = v.run.worth(4)
 	await drag(plot(v, 4), v.hud.shop_rect().get_center())
@@ -647,6 +653,27 @@ func check_scroll(size: String) -> void:
 	await settle()
 	expect(not hud.gripped() and hud._shown > 0.0 and absf(hud._shown - hud._whole(hud._shown)) <= 1.0, "%s: which comes to rest at a whole slot" % size)
 	expect(v.run.copper == copper and v.taken().is_empty() and v.looked_at().is_empty(), "%s: nothing is bought or selected by it" % size)
+	# The buttons beside it: one slot a press, more while it is held, and each only while there is more that way.
+	hud.to_top()
+	await settle()
+	var held: Dictionary = v.taken()
+	expect(not hud.more(false) and hud.more(true) and v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("scroll:")).size() == 1, "%s: at the top only the one down is there" % size)
+	for down: bool in [false, true]:
+		var r: Rect2 = hud.more_rect(down)
+		expect(minf(r.size.x, r.size.y) / Ui.point >= 44.0 and not r.intersects(hud.pad_rect()) and not r.intersects(hud.shop_rect()) and range(R.plots(v.run.who)).all(func(i: int) -> bool: return not r.intersects(v.plot_rect(i))), "%s: a button for a thumb, clear of all else" % size)
+	await tap(hud.more_rect(true).get_center())
+	await settle()
+	expect(absf(hud._shown - step) <= 1.0 and v.taken() == held, "%s: a press goes down by a slot (%.0f of %.0f)" % [size, hud._shown, step])
+	await tap(hud.more_rect(false).get_center())
+	await settle()
+	expect(hud._shown == 0.0, "%s: the other back up" % size)
+	finger(hud.more_rect(true).get_center(), true)
+	for i in 60:
+		Motion.advance(0.05)
+		await frames(1)
+	finger(where_is[0], false)
+	await settle()
+	expect(is_equal_approx(hud._shown, ceilf(hud.most())) and not hud.more(true) and hud.more(false), "%s: held it goes to the end" % size)
 	# Two fingers scroll too, and leave the land as it is.
 	hud.to_top()
 	await settle()

@@ -112,7 +112,7 @@ func frozen(i: int) -> bool:
 	return i >= 0 and slot(i).get("frozen", false)
 
 
-## Keeps what is in slot `i`, a gift too, through rerolls and into the next rounds, until it is bought or thawed the same way.
+## Keeps what is in slot `i`, a gift too, through rerolls and into the next rounds, until it is bought or unfrozen the same way.
 func freeze(i: int) -> bool:
 	if not _may() or i < 0 or slot(i).is_empty():
 		return false

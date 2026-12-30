@@ -30,13 +30,11 @@ const ALL := {
 	"statuses": {"tab": "Game", "name": "Status icons", "section": "game", "default": 0, "pick": OFF_ON},
 	"bar_opacity": {"tab": "Game", "name": "Bar and icon opacity", "section": "game", "default": 20, "dial": [2, 20, 5]},
 	"pause_away": {"tab": "Game", "name": "Pause in background", "section": "game", "default": 0, "pick": OFF_ON},
-	"scheme": {"tab": "Controls", "name": "Camera", "section": "controls", "default": "edge", "pick": [["edge", "Screen edge"], ["wasd", "WASD"]]},
 	"scroll_speed": {"tab": "Controls", "name": "Scroll speed", "section": "controls", "default": 5, "dial": [1, 9]},
 	"zoom_speed": {"tab": "Controls", "name": "Zoom speed", "section": "view", "default": 5, "dial": [1, 9]},
 	"invert_zoom": {"tab": "Controls", "name": "Invert zoom", "section": "controls", "default": 0, "pick": OFF_ON},
-	"lock_mouse": {"tab": "Controls", "name": "Lock mouse to window", "section": "controls", "default": "full", "pick": [["off", "Off"], ["full", "Fullscreen"], ["on", "Always"]]},
 }
-const NOT_IN_A_BROWSER := ["display", "monitor", "resolution", "vsync", "fps_cap", "lock_mouse"] # which has these in its own hands
+const NOT_IN_A_BROWSER := ["display", "monitor", "resolution", "vsync", "fps_cap"] # which has these in its own hands
 const SIZES := [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1920, 1200),
 	Vector2i(2560, 1440), Vector2i(2560, 1600), Vector2i(3440, 1440), Vector2i(3840, 2160)]
 const BUSES := {"master": "Master", "music": "Music", "effects": "Effects", "interface": "Interface"}
@@ -216,18 +214,9 @@ static func cycle(key: String, dir: int) -> void:
 	put(key, all[posmod(i + dir, all.size())])
 
 
-# --- the control schemes ---
+# --- the keys ---
 
-static func edge_scroll() -> bool:
-	return get_value("scheme") == "edge"
-
-
-## A, unless A moves the camera.
-static func attack_key() -> Key:
-	return KEY_A if edge_scroll() else KEY_F
-
-
-## The keys of the scheme in use, for the menu.
+## What the keys do, for the menu.
 static func keys() -> Array:
-	return [["Attack", OS.get_keycode_string(attack_key())], ["Hold", "H"], ["Ability", "Q"], ["Mode", "E"], ["Load", "L"], ["Ready, cross", "R"],
-		["Camera", "Edge" if edge_scroll() else "WASD"], ["Select all", "F2"], ["Next room", "Tab"], ["Busiest room", "Space"], ["Pause", "P"], ["Fullscreen", "F11"]]
+	return [["Move camera", "WASD, arrows"], ["Drag camera", "Middle button"], ["Zoom", "Wheel"], ["Select more", "Shift+click"], ["Select a kind", "Double click"], ["Select in shop", "1-9"], ["Buy and place", "Shift+click"],
+		["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"], ["Fullscreen", "F11"]]

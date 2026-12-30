@@ -41,7 +41,7 @@ All in `view/rounds_view.gd`, each a `Sound.play("name")` at the place that is n
 | two change places | `_put_down`, if `moved` has two | 0.3 |
 | copper goes, copper comes | after `run.buy`, unless it was free; after `run.sell` | 0.2, 0.4 |
 | Reroll | `act` | 0.4 |
-| Freeze, Thaw | after `run.freeze` | 0.5 |
+| Freeze, Unfreeze | after `run.freeze` | 0.5 |
 | one more in a house, a new level, the highest | `part` and `merge` in `_tell_of_run`; the level is `e.level` | 0.3, 0.8, 1.2 |
 | fed; trained or grown | `eat` and `grow` in `_tell_of_run` (`eat` brings a `grow` along) | 0.4 |
 | a shop tier opens | `_tell_of_run`, if `run.tier` is higher than the last time | 0.9 |
