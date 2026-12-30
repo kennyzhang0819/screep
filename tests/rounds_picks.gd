@@ -27,6 +27,7 @@ static func of_mode(t: SceneTree, mode: String, fights: bool) -> void:
 	await all(t, v, "%s, %s" % [mode, v.phase], [0, 1] if fights else [1])
 	if fights:
 		await mines(t, v, mode)
+	await many(t, v, "%s, %s" % [mode, v.phase], [0, 1] if fights else [1])
 	Native.by_scripts = false
 	v.queue_free()
 	await t.frames(2)
@@ -86,6 +87,119 @@ static func mines(t: Object, v: Node2D, name: String) -> void:
 		v.duel.sides[i].zones.erase(z)
 		await t.frames(1)
 		t.expect(v.mine_looked().is_empty(), "%s: until it is gone" % name)
+
+
+static func _click(t: SceneTree, at: Vector2, held := "", double := false, to := Vector2.INF) -> void:
+	for down in [true, false]:
+		var where: Vector2 = t.root.get_final_transform() * (at if down or to == Vector2.INF else to)
+		var move := InputEventMouseMotion.new()
+		move.position = where
+		t.root.push_input(move)
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		if held != "":
+			e.set(held + "_pressed", true)
+		e.double_click = double and down
+		e.pressed = down
+		e.position = where
+		t.root.push_input(e)
+	await t.frames(2)
+
+
+## Many at once, the same way on either side: all of a kind, more, less and a box, for units and structures, and never both sides.
+static func many(t: SceneTree, v: Node2D, name: String, sides: Array) -> void:
+	v.paused = true
+	var spots := [Vector2(26, 9), Vector2(26, 12), Vector2(26, 15), Vector2(30, 12)]
+	var ids := {} # side -> [three of a kind, another one, two guns]
+	for i: int in sides:
+		var s: RefCounted = v.duel.sides[i]
+		var one: Dictionary = s.units[0]
+		for x: Dictionary in s.units + s.turrets:
+			s._ids.erase(x.id)
+			s.rival.shades.erase(x.id)
+			s.rival._ids.erase(x.id)
+		s.units.clear()
+		s.turrets.clear()
+		ids[i] = []
+		for k in 6:
+			var x: Dictionary = one.duplicate(true)
+			if k == 3:
+				x.kind = "archer" if one.kind != "archer" else "guard"
+			elif k > 3:
+				x = {"kind": "auto_gun" if D.TURRETS.has("auto_gun") else D.TURRETS.keys()[0], "hp": 250.0, "max_hp": 250.0, "cd": 0.0, "life": 12.0, "max_life": 12.0, "aim": 0.0, "firing": false, "beam": Vector2.ZERO, "room": 0, "plinth": false, "owner": -1, "power": 1.0}
+			x.id = s._id()
+			x.pos = spots[k] if k < 4 else Vector2(26 + 4 * (k - 4), 20)
+			if i == 0:
+				x.pos.x = 42.0 - x.pos.x
+			(s.units if k < 4 else s.turrets).append(x)
+			s._ids[x.id] = x
+			ids[i].append(x.id)
+	_settle(v)
+	await t.frames(2)
+	var at := func(i: int, k: int) -> Vector2: return v.hud_at_tile(v.duel.sides[i]._ids[ids[i][k]].pos)
+	var now := func() -> Array:
+		var out: Array = v._chosen() + v.watching()
+		out.sort()
+		return out
+	for i: int in sides:
+		var its: Array = ids[i]
+		var who := "%s: of side %d" % [name, i]
+		v._take([])
+		await _click(t, at.call(i, 0), "", true)
+		t.expect(now.call() == its.slice(0, 3), "%s, a double click takes all of the kind in view: %s of %s" % [who, now.call(), its])
+		Ui.seen_text = []
+		await t.frames(3)
+		Ui.seen_text = null
+		var tiles: Array = v._hits.filter(func(h: Array) -> bool: return h[1].begins_with("unit:")).map(func(h: Array) -> int: return int(h[1].substr(5)))
+		tiles.sort()
+		t.expect(tiles == its.slice(0, 3), "%s, the box has a tile for each" % who)
+		await _click(t, at.call(i, 1), "shift")
+		t.expect(now.call() == [its[0], its[2]], "%s, Shift+click takes one away" % who)
+		await _click(t, at.call(i, 3), "shift")
+		t.expect(now.call() == [its[0], its[2], its[3]], "%s, and adds one" % who)
+		await _click(t, at.call(i, 1), "ctrl")
+		t.expect(now.call() == its.slice(0, 3), "%s, Ctrl+click takes the kind as well" % who)
+		await _click(t, at.call(i, 1), "meta")
+		t.expect(now.call() == its.slice(0, 3), "%s, so does Cmd+click" % who)
+		await _click(t, at.call(i, 4), "", true)
+		t.expect(now.call() == its.slice(4), "%s, and structures the same way" % who)
+		var corner := Vector2(90, 90)
+		await _click(t, at.call(i, 1) - corner, "", false, at.call(i, 1) + corner)
+		var boxed: Array = now.call()
+		t.expect(its[1] in boxed and not its[4] in boxed and boxed.all(func(id: int) -> bool: return id in its), "%s, a box takes units: %s" % [who, boxed])
+		await _click(t, at.call(i, 4) - Vector2(20, 20), "", false, at.call(i, 4) + Vector2(20, 20))
+		t.expect(now.call() == [its[4]], "%s, and structures where there are none" % who)
+		# On a tile: Shift takes it out, a click leaves it alone, Ctrl its kind.
+		await _click(t, at.call(i, 0), "", true)
+		await _click(t, at.call(i, 3), "shift")
+		var tile := func(id: int) -> Vector2: return v._hits.filter(func(h: Array) -> bool: return h[1] == "unit:%d" % id)[0][0].get_center()
+		await _click(t, tile.call(its[1]), "shift")
+		t.expect(now.call() == [its[0], its[2], its[3]], "%s, Shift+click on a tile takes it out" % who)
+		await _click(t, tile.call(its[0]), "ctrl")
+		t.expect(now.call() == [its[0], its[2]], "%s, Ctrl+click keeps its kind" % who)
+		await _click(t, tile.call(its[2]))
+		t.expect(now.call() == [its[2]], "%s, a click it alone" % who)
+		t.expect(v.watching().is_empty() == (i == 0) and v._chosen().is_empty() == (i == 1), "%s, on its own side" % who)
+	if sides.size() == 2:
+		await _click(t, at.call(1, 0), "", true)
+		await _click(t, at.call(0, 0), "shift")
+		t.expect(v.watching().is_empty() and v._chosen() == [ids[0][0]], "%s: one of ours takes the place of theirs, with Shift too" % name)
+		await _click(t, at.call(1, 0), "shift")
+		t.expect(v.watching().is_empty() and v._chosen() == [ids[0][0]], "%s: and Shift adds none of theirs to ours" % name)
+		await _click(t, at.call(0, 0) - Vector2(30, 30), "", false, at.call(1, 3) + Vector2(30, 60))
+		t.expect(v.watching().is_empty() and not v._chosen().is_empty(), "%s: a box over both takes ours" % name)
+	# The group goes on without one that falls.
+	await _click(t, at.call(1, 0), "", true)
+	var dead: int = v.watched
+	var side: RefCounted = v.duel.sides[1]
+	side.units = side.units.filter(func(u: Dictionary) -> bool: return u.id != dead)
+	side._ids.erase(dead)
+	side.rival.shades.erase(dead)
+	side.rival._ids.erase(dead)
+	await t.frames(3)
+	t.expect(v.watching().size() == 2 and not dead in v.watching(), "%s: who falls leaves the group, and the others stay" % name)
+	v._take([])
+	t.expect(v.watching().is_empty(), "%s: and all can be put away" % name)
 
 
 static func _settle(v: Node2D) -> void:

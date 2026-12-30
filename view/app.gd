@@ -92,11 +92,6 @@ func _process(delta: float) -> void:
 	_light.visible = bright != Settings.ALL.brightness.default
 	_light.material.set_shader_parameter("gamma", bright / 10.0)
 	AudioServer.set_bus_mute(0, _away and Settings.on("mute_away") or Settings.get_value("master") == 0)
-	var lock: String = Settings.get_value("lock_mouse")
-	var held: bool = current == "rounds" and not screen.menu and not _away and (lock == "on" or lock == "full" and Settings.is_full())
-	var want := Input.MOUSE_MODE_CONFINED if held else Input.MOUSE_MODE_VISIBLE
-	if Input.mouse_mode != want:
-		Input.mouse_mode = want
 
 
 func _notification(what: int) -> void:

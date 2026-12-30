@@ -3483,7 +3483,8 @@ func check_title() -> void:
 	await tap_action(run, "tab:Audio")
 	await tap_action(run, "dial:music:0")
 	expect(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) < -60.0, "a volume reaches its audio bus")
-	cfg.set_value("controls", "scheme", "wasd") # which there was once
+	cfg.set_value("controls", "scheme", "wasd") # which there were once
+	cfg.set_value("controls", "lock_mouse", "on")
 	cfg.set_value("controls", "scroll_speed", 7)
 	cfg.set_value("game", "shake", 99)
 	cfg.save(Settings.path)
