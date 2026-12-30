@@ -291,13 +291,12 @@ def sea_king():
     base = [(12, 100), (5, 95), (10, 87), (32, 82), (62, 81.4), (82, 84), (90, 90), (88, 97), (78, 100)]
     roll(c, base, 61)
     under = fill(smooth(base, 6))
-    for i, x in enumerate((18, 27, 36, 45, 54, 63, 71, 78, 84)):  # the plates it slides on: each lies over the one behind it, and they follow the turn
-        k = math.sin(math.pi * (i + 1.2) / 10.4)
-        top = 98.6 - 6 * k
+    for i, (x, r_) in enumerate(((21, 9), (37, 10.6), (54, 10.6), (70, 9), (83, 6.4))):  # long plates he slides on, each over the one behind it
+        top = 98.6 - 6.4 * math.sin(math.pi * (i + .9) / 5.8)
         plate_ = Zed()
-        plate_.slab(O, smooth([(x - 5, 101), (x - 5.4, top + 2), (x - 1, top), (x + 4, top + .6), (x + 5.6, top + 4), (x + 5, 101)], 3), SHELL, 2 + (2 <= i <= 6), ((x + 2, top - 2), (x + 3.4, 101)))
+        plate_.slab(O, smooth([(x - r_, 101), (x - r_ - .6, top + 3), (x - r_ * .5, top + .6), (x + r_ * .5, top), (x + r_ + .6, top + 3), (x + r_, 101)], 4), SHELL, 2 + (1 <= i <= 3), ((x, top - 2), (x + 2, 101)))
         c.lay({q: v for q, v in plate_.px.items() if q in under}, 9)
-        c.stroke(O, [(x - 4, 98), (x + 2, 98)], SHELL, 1) if i % 3 == 1 else None
+        c.stroke(O, [(x - r_ + 3, top + 4), (x + r_ - 4, top + 3.4)], SHELL, 1)
     barnacles(c, (15, 92, 2), (20, 95, 1.6), (85, 92, 2), (40, 92, 1.4))
     roll(c, [(26, 88), (24, 80), (36, 74), (58, 72), (75, 76), (79, 83), (69, 89.6), (38, 91)], 62)
     body = Zed()
@@ -328,24 +327,25 @@ def sea_king():
     scales(neck_, [(56, 6), (80, 6), (78, 34), (56, 34)], 5, 3.4, seed=12)
     c.stamp(neck_)
     f = Zed()
-    fork(f, Place((11, -4), 0), 88, 32, 1.0)
+    fork(f, Place((20, -14), 8), 80, 30, 1.0)
     c.stamp(f)
     h = Zed()
     king_head(h, scaled(Place((0, 0), 0), .82))
     c.stamp(h, (85, 21))
-    arm = Zed()
-    arm.flesh(O, [(tube((42, 33), (16, 36), 24, 19), SKIN, 10, 0), ([(20, 26), (34, 23), (40, 32), (32, 40), (20, 40)], SKIN, 6, 3)], seed=21, base=2.5)
-    arm.crack(O, (26, 40), (30, 37), (36, 39)); arm.crack(O, (22, 29), (28, 27))
-    fan(arm, O, (15, 40), ((96, 12), (122, 17), (148, 17), (176, 12)))
-    arm.flesh(O, [(tube((15, 36), (11, 2), 18, 12), SKIN, 8, 0)], seed=23, base=2.6)
-    bronze(arm, O, [(4.6, 8), (17.6, 7), (22, 25), (6, 27)], 3, ((11.6, 6), (15, 27)), 7, .45, ((8, 11), (15.6, 10), (9, 23), (18, 22)))
-    arm.stroke(O, [(5, 17), (20, 16)], BRASS, 1)
-    shell(arm, (52, 18), [(30, 28), (27, 36), (31, 42), (37, 43), (41, 48), (47, 47), (52, 51), (56, 46), (60, 43), (61, 36)], [(60, 24), (56, 16), (48, 15), (38, 19)], 4)
-    arm.slab(O, [(47, 14), (56, 14), (59, 20), (49, 21)], SHELL, 3)
-    barnacles(arm, (36, 26, 2.2), (41, 22, 1.7), (33, 32, 1.6), (54, 40, 1.8))
+    arm = Zed()  # bent for the throw: the shoulder lifted, the elbow back, the hand over it
+    arm.flesh(O, [(tube((44, 29), (9, 25), 25, 18), SKIN, 10, 0), ([(18, 17), (32, 16), (42, 24), (34, 35), (18, 33)], SKIN, 6, 3)], seed=21, base=2.5)
+    arm.crack(O, (24, 34), (29, 31), (35, 34)); arm.crack(O, (19, 20), (26, 19))
+    fan(arm, O, (7, 27), ((112, 12), (138, 17), (164, 17), (190, 12)))
+    arm.flesh(O, [(tube((8, 25), (19, -8), 18, 11), SKIN, 8, 0)], seed=23, base=2.6)
+    F = Place((8, 25), -71.6)  # along the forearm
+    bronze(arm, F, [(9, -9), (26, -7), (27, 6.6), (9, 9)], 3, ((8, 0), (28, 0)), 7, .45, ((12, -6), (23, -5), (12, 6), (23, 4)))
+    arm.stroke(F, [(17.6, -8), (17.6, 7)], BRASS, 1)
+    shell(arm, (54, 13), [(31, 19), (27, 27), (30, 34), (36, 36), (39, 41), (45, 41), (50, 45), (55, 41), (60, 38), (62, 31)], [(62, 19), (58, 11), (50, 10), (40, 12)], 4)
+    arm.slab(O, [(50, 9), (59, 10), (61, 16), (51, 16)], SHELL, 3)
+    barnacles(arm, (37, 20, 2.2), (42, 16, 1.7), (33, 26, 1.6), (56, 34, 1.8))
     c.stamp(arm)
     hand = Zed()
-    fist(hand, (11, -4), -8)
+    fist(hand, (20, -14), 8)
     c.stamp(hand)
     return c
 
@@ -529,7 +529,7 @@ def siren():
 
 
 # the middle of the body and how far the film stands off it: what is thrown out ahead (trident, hand, claw) goes through
-BUBBLE = {"sea_trident": (13, 16, 18, 20), "sea_king": (47, 50, 69, 60), "sea_puffer": (17, 17, 20, 19), "sea_siren": (18, 21, 17, 25), "sea_jelly": (20, 18, 21, 21), "sea_crab": (28, 24, 34, 24)}
+BUBBLE = {"sea_trident": (13, 16, 18, 20), "sea_king": (47, 48, 69, 62), "sea_puffer": (17, 17, 20, 19), "sea_siren": (18, 21, 17, 25), "sea_jelly": (20, 18, 21, 21), "sea_crab": (28, 24, 34, 24)}
 
 
 def film(rx, ry):
