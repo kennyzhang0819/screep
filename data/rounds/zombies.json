@@ -20,11 +20,12 @@
 		"orc_drum": {"house": "infirmary", "tier": 3, "units": 1, "might": 0.7},
 		"orc_warlord": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
 		"tomb_guard": {"house": "infirmary", "tier": 2, "units": 3},
+		"tomb_royal": {"house": "infirmary", "tier": 4, "units": 1, "might": 0.6},
 		"tomb_archer": {"house": "infirmary", "tier": 2, "units": 3},
 		"tomb_scarab": {"house": "infirmary", "tier": 1, "units": 6},
 		"tomb_cobra": {"house": "infirmary", "tier": 3, "units": 2, "might": 0.7},
-		"tomb_worm": {"house": "infirmary", "tier": 4, "units": 1, "might": 0.6},
-		"tomb_scorpion": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"tomb_worm": {"house": "infirmary", "tier": 4, "units": 1, "might": 0.6, "later": true},
+		"tomb_scorpion": {"house": "infirmary", "tier": 5, "units": 1, "later": true, "boss": true},
 		"tomb_claw": {"house": "infirmary", "tier": 5, "units": 1, "later": true},
 		"tomb_tail": {"house": "infirmary", "tier": 5, "units": 1, "later": true},
 		"zombie_hurler": {"house": "infirmary", "tier": 5, "units": 1, "might": 0.5},
@@ -79,27 +80,27 @@
 		},
 		{
 			"id": "desert", "name": "Desert", "place": 1, "arena": "desert",
-			"foes": {"name": "Tomb Guard", "face": "face_tomb", "color": "c8a24a", "camp": {"curse": {"less": 0.08, "most": 8}}},
+			"foes": {"name": "Tomb Guard", "face": "face_tomb", "color": "c8a24a", "camp": {"curse": {"less": 0.05, "most": 8}}},
 			"rounds": [
 				[
-					{"name": "Jackal Guards", "front": ["", "tomb_guard 1", "tomb_guard 1", ""]},
-					{"name": "Scarabs", "front": ["", "tomb_scarab 3", "tomb_scarab 3", ""]}
+					{"name": "Jackal Guards", "front": ["", "tomb_guard 2", "tomb_guard 1", ""]},
+					{"name": "Scarabs", "front": ["tomb_scarab 1", "tomb_scarab 4", "tomb_scarab 4", "tomb_scarab 1"]}
 				],
 				[
-					{"name": "Archers behind shields", "front": ["", "tomb_guard 2", "tomb_guard 2", ""], "middle": ["", "tomb_archer 2", "tomb_archer 2", ""]},
-					{"name": "Scarabs and Archers", "front": ["tomb_scarab 6", "tomb_scarab 6", "tomb_scarab 6", "tomb_scarab 6"], "middle": ["", "tomb_archer 2", "tomb_archer 2", ""]}
+					{"name": "Archers behind shields", "front": ["tomb_guard 1", "tomb_guard 4", "tomb_guard 4", "tomb_guard 1"], "middle": ["", "tomb_archer 3", "tomb_archer 3", ""]},
+					{"name": "Scarabs and Archers", "front": ["tomb_scarab 7", "tomb_scarab 7", "tomb_scarab 7", "tomb_scarab 7"], "middle": ["", "tomb_archer 4", "tomb_archer 4", ""]}
 				],
 				[
-					{"name": "Cobras behind shields", "front": ["", "tomb_guard 5", "tomb_guard 5", ""], "middle": ["", "tomb_cobra 3", "tomb_cobra 3", ""]},
-					{"name": "Cobras and Scarabs", "front": ["tomb_scarab 10", "tomb_scarab 10", "tomb_scarab 10", "tomb_scarab 10"], "middle": ["", "tomb_cobra 5", "tomb_cobra 5", ""]}
+					{"name": "Cobras behind shields", "front": ["tomb_guard 5", "tomb_guard 5", "tomb_guard 5", "tomb_guard 5"], "middle": ["", "tomb_cobra 5", "tomb_cobra 5", ""]},
+					{"name": "Cobras and Scarabs", "front": ["tomb_scarab 14", "tomb_scarab 14", "tomb_scarab 14", "tomb_scarab 14"], "middle": ["", "tomb_cobra 7", "tomb_cobra 7", ""]}
 				],
 				[
-					{"name": "A Worm behind you", "front": ["tomb_guard 4", "tomb_guard 4", "tomb_guard 4", "tomb_guard 4"], "middle": ["", "tomb_worm 1", "", ""], "back": ["tomb_archer 2", "tomb_archer 2", "tomb_archer 2", "tomb_archer 2"]},
-					{"name": "Two Worms and Scarabs", "front": ["tomb_scarab 12", "tomb_scarab 12", "tomb_scarab 12", "tomb_scarab 12"], "middle": ["", "tomb_cobra 4", "tomb_cobra 4", ""], "back": ["", "tomb_worm 1", "tomb_worm 1", ""]}
+					{"name": "A wall of shields", "front": ["tomb_guard 9", "tomb_guard 9", "tomb_guard 9", "tomb_guard 9"], "middle": ["tomb_archer 6", "tomb_archer 6", "tomb_archer 6", "tomb_archer 6"]},
+					{"name": "The flood", "front": ["tomb_scarab 18", "tomb_scarab 18", "tomb_scarab 18", "tomb_scarab 18"], "middle": ["tomb_cobra 7", "tomb_cobra 7", "tomb_cobra 7", "tomb_cobra 7"]}
 				],
 				[
-					{"name": "The Scorpion and its Guards", "front": ["", "tomb_scorpion 1", "", ""], "middle": ["tomb_guard 4", "", "", "tomb_guard 4"], "back": ["tomb_archer 4", "", "", "tomb_archer 4"]},
-					{"name": "The Scorpion and its young", "front": ["", "tomb_scorpion 1", "", ""], "middle": ["tomb_scarab 15", "", "", "tomb_scarab 15"], "back": ["tomb_cobra 7", "", "", "tomb_cobra 7"]}
+					{"name": "The Royal Guard", "front": ["tomb_guard 6", "tomb_royal 2", "tomb_royal 2", "tomb_guard 6"], "middle": ["tomb_archer 5", "tomb_archer 5", "tomb_archer 5", "tomb_archer 5"]},
+					{"name": "The Royal Guard and the flood", "front": ["tomb_scarab 15", "tomb_royal 2", "tomb_royal 3", "tomb_scarab 15"], "middle": ["tomb_cobra 4", "tomb_cobra 4", "tomb_cobra 4", "tomb_cobra 4"]}
 				]
 			],
 			"until": [
@@ -130,24 +131,24 @@
 			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a", "camp": {"shield": {}}},
 			"rounds": [
 				[
-					{"name": "Crabs", "front": ["sea_crab 3", "sea_crab 3", "sea_crab 3", "sea_crab 3"], "middle": ["", "sea_trident 6", "sea_trident 6", ""]},
-					{"name": "Pufferfish before Tidemen", "front": ["sea_puffer 5", "sea_puffer 5", "sea_puffer 5", "sea_puffer 5"], "middle": ["sea_trident 4", "sea_trident 4", "sea_trident 4", "sea_trident 4"]}
+					{"name": "Crabs", "front": ["sea_crab 2", "sea_crab 2", "sea_crab 2", "sea_crab 2"], "middle": ["", "sea_trident 2", "sea_trident 2", ""]},
+					{"name": "Pufferfish before Tidemen", "front": ["sea_puffer 5", "sea_puffer 5", "sea_puffer 5", "sea_puffer 5"], "middle": ["sea_trident 3", "sea_trident 3", "sea_trident 3", "sea_trident 3"]}
 				],
 				[
-					{"name": "Jellyfish over Crabs", "front": ["sea_crab 5", "sea_crab 5", "sea_crab 5", "sea_crab 5"], "middle": ["", "sea_jelly 6", "sea_jelly 6", ""]},
-					{"name": "Tidemen behind Crabs", "front": ["sea_crab 2", "sea_crab 2", "sea_crab 2", "sea_crab 2"], "middle": ["sea_trident 5", "sea_trident 5", "sea_trident 5", "sea_trident 5"]}
+					{"name": "Jellyfish over Crabs", "front": ["sea_crab 3", "sea_crab 3", "sea_crab 3", "sea_crab 3"], "middle": ["", "sea_jelly 3", "sea_jelly 3", ""]},
+					{"name": "Tidemen behind Crabs", "front": ["sea_crab 1", "sea_crab 1", "sea_crab 1", "sea_crab 1"], "middle": ["sea_trident 3", "sea_trident 3", "sea_trident 3", "sea_trident 3"]}
 				],
 				[
-					{"name": "Sirens", "front": ["sea_crab 6", "sea_crab 6", "sea_crab 6", "sea_crab 6"], "middle": ["", "sea_siren 3", "sea_siren 3", ""], "back": ["sea_trident 6", "", "", "sea_trident 6"]},
-					{"name": "Pufferfish under Jellyfish", "front": ["sea_puffer 10", "sea_puffer 10", "sea_puffer 10", "sea_puffer 10"], "middle": ["sea_jelly 5", "sea_jelly 5", "sea_jelly 5", "sea_jelly 5"]}
+					{"name": "Sirens", "front": ["sea_crab 3", "sea_crab 3", "sea_crab 3", "sea_crab 3"], "middle": ["", "sea_siren 2", "sea_siren 2", ""], "back": ["sea_trident 3", "", "", "sea_trident 3"]},
+					{"name": "Pufferfish under Jellyfish", "front": ["sea_puffer 8", "sea_puffer 8", "sea_puffer 8", "sea_puffer 8"], "middle": ["sea_jelly 3", "sea_jelly 3", "sea_jelly 3", "sea_jelly 3"]}
 				],
 				[
-					{"name": "Sirens and Pufferfish", "front": ["sea_crab 9", "sea_puffer 11", "sea_puffer 11", "sea_crab 9"], "middle": ["", "sea_siren 3", "sea_siren 3", ""], "back": ["sea_trident 10", "", "", "sea_trident 10"]},
-					{"name": "The reef", "front": ["sea_crab 7", "sea_crab 7", "sea_crab 7", "sea_crab 7"], "middle": ["sea_jelly 6", "sea_jelly 6", "sea_jelly 6", "sea_jelly 6"]}
+					{"name": "Sirens and Pufferfish", "front": ["sea_crab 5", "sea_puffer 9", "sea_puffer 9", "sea_crab 5"], "middle": ["", "sea_siren 2", "sea_siren 2", ""], "back": ["sea_trident 6", "", "", "sea_trident 6"]},
+					{"name": "The reef", "front": ["sea_crab 4", "sea_crab 4", "sea_crab 4", "sea_crab 4"], "middle": ["sea_jelly 3", "sea_jelly 3", "sea_jelly 3", "sea_jelly 3"]}
 				],
 				[
-					{"name": "The Sea King and his Crabs", "front": ["", "sea_king 1", "", ""], "middle": ["sea_crab 5", "", "", "sea_crab 5"], "back": ["sea_trident 7", "", "", "sea_trident 7"]},
-					{"name": "The Sea King and his Sirens", "front": ["", "sea_king 1", "", ""], "middle": ["sea_puffer 10", "", "", "sea_puffer 10"], "back": ["sea_trident 8", "sea_siren 2", "sea_siren 2", "sea_trident 8"]}
+					{"name": "The Sea King and his Crabs", "front": ["", "sea_king 1", "", ""], "middle": ["sea_crab 3", "", "", "sea_crab 3"], "back": ["sea_trident 4", "", "", "sea_trident 4"]},
+					{"name": "The Sea King and his Sirens", "front": ["", "sea_king 1", "", ""], "middle": ["sea_puffer 8", "", "", "sea_puffer 8"], "back": ["sea_trident 4", "sea_siren 1", "sea_siren 1", "sea_trident 4"]}
 				]
 			],
 			"until": [
@@ -235,20 +236,20 @@
 					{"name": "Wyverns", "front": ["", "dragon_wyvern 2", "dragon_wyvern 1", ""], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				],
 				[
-					{"name": "Egg Nests", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
+					{"name": "Egg Nests", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", ""], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
 					{"name": "Wyverns over Drakes", "front": ["", "dragon_drake 2", "dragon_drake 2", ""], "middle": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""]}
 				],
 				[
-					{"name": "Horned Drakes", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"], "back": ["", "dragon_drake 1", "", ""]},
+					{"name": "Horned Drakes", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"], "back": ["", "dragon_drake 1", "dragon_drake 1", ""]},
 					{"name": "Wyverns and Whelps", "front": ["dragon_wyvern 1", "dragon_wyvern 2", "dragon_wyvern 2", "dragon_wyvern 1"], "middle": ["dragon_whelp 4", "", "", "dragon_whelp 4"]}
 				],
 				[
 					{"name": "Nests behind horns", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 2", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "", "", "dragon_wyvern 2"]}
+					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 2", "dragon_drake 2", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "dragon_wyvern 1", "", "dragon_wyvern 2"]}
 				],
 				[
 					{"name": "The dragons and their Drakes", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_drake 1", "", "", "dragon_drake 1"]},
-					{"name": "The dragons and their Wyverns", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
+					{"name": "The dragons and their Wyverns", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_wyvern 1", "dragon_wyvern 1", "", "dragon_wyvern 1"]}
 				]
 			]
 		}

@@ -20,7 +20,7 @@ const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_n
 const SAME := {"slinger": "basic_b", "zombie": "basic", "zombie_c": "basic_c", "zombie_slinger": "basic_b", "zombie_runner": "runner", "zombie_brute": "brute",
 	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_alpha": "hulk", 
 	# waiting for their own sheets: their land is opened by taking its `until` out of data/rounds/zombies.json
-	"tomb_guard": "brute", "tomb_archer": "basic_b", "tomb_scarab": "runner", "tomb_cobra": "bloater", "tomb_worm": "brute", "tomb_scorpion": "crawler", "tomb_claw": "brute", "tomb_tail": "brute", "sea_crab": "brute", "sea_trident": "brute", "sea_jelly": "ghoul", "sea_siren": "seer", "sea_king": "hulk", "sea_hermit": "hulk", "sea_hermit_bare": "brute", 
+	"tomb_guard": "basic", "tomb_royal": "brute", "tomb_archer": "basic_b", "tomb_scarab": "runner", "tomb_cobra": "bloater", "tomb_worm": "brute", "tomb_scorpion": "crawler", "tomb_claw": "brute", "tomb_tail": "brute", "sea_crab": "brute", "sea_trident": "brute", "sea_jelly": "ghoul", "sea_siren": "seer", "sea_king": "hulk", "sea_hermit": "hulk", "sea_hermit_bare": "brute", 
 	"zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
 
 ## The commander whose army is on screen, or "". A kind he has drawings of his own for, `<army>_<kind>`, wears them

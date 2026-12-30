@@ -12,6 +12,7 @@ const LOOK := {
 	"zombie_caller": {"sheet": "shot_beasts_heroes", "shot": "toll", "dust": "purple", "star": "purple", "pop": "purple"},
 	"zombie_brute": {"stomp": 0.8, "fists": true, "big": true, "star": "white", "dust": "rot"},
 	"tomb_guard": {"star": "white", "dust": "rot"},
+	"tomb_royal": {"star": "gold", "dust": "gold", "big": true},
 	"tomb_archer": {"sheet": "shot_beasts_heroes", "shot": "needle", "dust": "gold", "star": "gold", "pop": "gold", "splash": "gold"},
 	"tomb_scarab": {"cut": [C, "claw_red"], "star": "gold", "dust": "rot"},
 	"tomb_cobra": {"sheet": "shot_beasts_heroes", "shot": "needle", "dust": "gold", "star": "gold", "pop": "gold", "splash": "gold"},

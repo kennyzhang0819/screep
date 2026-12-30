@@ -143,8 +143,11 @@ func check_armies() -> void:
 		Zombies.early = r[4]
 		for i: int in r[2].size():
 			var town := Zombies.army(r[0], i, r[1])
-			expect(boss.call(town) == (r[0] % Zombies.LONG == 0), "a boss comes at the end of every act, and only there (%s)" % r[3])
 			var land := Zombies.act_at(r[0], r[1])
+			if r[4] and land.id == "desert":
+				expect(not boss.call(town) and town.houses.any(func(h: Dictionary) -> bool: return h.kind == "tomb_royal") == (r[0] % Zombies.LONG == 0), "the desert has nobody big: its Royal Guard comes last (%s)" % r[3])
+			else:
+				expect(boss.call(town) == (r[0] % Zombies.LONG == 0), "a boss comes at the end of the act, and only there (%s)" % r[3])
 			c.open({"who": "marshal", "houses": [], "hero": false}, town, 1)
 			expect(c.sides[1].who.name == (land.foes.name if r[4] else R.ZOMBIES.who.name), "they fight under their name")
 	Zombies.early = false
@@ -661,7 +664,7 @@ func check_bosses() -> void:
 			run_on.call(c, 1.6)
 	# Nobody eats, turns or revives a boss.
 	for k: String in R.ZOMBIES.houses:
-		if R.ZOMBIES.houses[k].get("boss", false) or R.ZOMBIES.houses[k].get("later", false):
+		if R.ZOMBIES.houses[k].get("boss", false) or D.stats(k).get("passive", {}).get("part", false):
 			expect(D.stats(k).passive.get("unbowed", false), "%s is unbowed" % k)
 	c = bosses(["zombie_alpha", "zombie_caller"])
 	var alpha := named(c, "zombie_alpha")
@@ -906,13 +909,23 @@ func check_view() -> void:
 	await tap_action(v, "r_next")
 	await frames(3)
 	expect(v.arena == "autumn" and v.run.act().id == "autumn" and Motion.now - v.act_since < 2.0, "and with its boss gone one is in the next")
-	# A boss's bar has a piece for each of his parts, and a dead one's is empty.
+	# The desert ends without a boss and without his bar. A boss's has a piece for each of his parts.
 	Zombies.early = true
+	var last: Array = R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == "desert")[0].rounds
+	var guards: Array = last[4]
 	v.run.acts = ["desert", "ocean", "snow"]
 	v.run.wins = 4
 	v.restart()
 	await frames(2)
 	await tap_action(v, "r_ready")
+	expect(v.bosses().is_empty(), "a bar only where there is a boss")
+	last[4] = [{"name": "The Scorpion", "front": ["", "tomb_scorpion 1", "", ""]}]
+	v.run.picks[4] = 0
+	v.phase = "build"
+	v.restart()
+	await frames(2)
+	await tap_action(v, "r_ready")
+	last[4] = guards
 	var pieces: Array = v.bosses()[0].segs
 	expect(v.bosses().size() == 1 and pieces.size() == 4 and pieces.all(func(p: Array) -> bool: return is_equal_approx(p[0], p[1])), "a piece for the body, both claws and the tail, all full (%s)" % [pieces])
 	Zombies.early = false

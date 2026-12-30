@@ -1037,6 +1037,12 @@
 				"Ability": "Takes {passive.door.cut%} less damage from single shots from the front. Not from splash, beams, melee or spells."
 			}
 		},
+		"tomb_royal": {
+			"says": "Armored melee unit whose shield stops shots from the front.",
+			"tips": {
+				"Ability": "Splash {cleave} tiles. Takes {passive.door.cut%} less damage from single shots from the front. Not from splash, beams, melee or spells."
+			}
+		},
 		"tomb_archer": {
 			"says": "Ranged attacker with long reach."
 		},

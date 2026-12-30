@@ -38,7 +38,7 @@ How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.4
 | Faction | Rule | What happens | What answers it |
 |---|---|---|---|
 | Orcs | **War Cry** (`cry`) | 3 s after the first contact and every 12 s from then on all of them attack 50% and move 40% faster for 4 s. Each living War Drum has the clock run half as fast again. | walls, stuns, killing the drum |
-| Tomb Guard | **Curse** (`curse`) | whoever kills one of them, by blade or by shot, deals 8% less damage for the rest of the fight, up to 8 times. Fire on the ground, blasts and spells curse nobody. | many killers instead of one |
+| Tomb Guard | **Curse** (`curse`) | whoever kills one of them, by blade or by shot, deals 5% less damage for the rest of the fight, up to 8 times. Fire on the ground, blasts and spells curse nobody. | many killers instead of one |
 | Zombies | **Infection** (`infect`) | your light units that die get up as Zombies, 1.5 s later and for 12 s. Heavy units, structures and those who are only there for a while do not. | heavy units; keeping the light ones alive |
 | The Deep | **Water Shield** (`shield`) | all of them have shield points (`bark`, as plants have), which come back once they have taken no damage for 3 s. The Sea King fills everybody's once, at half health. | hitting one after another till it falls; reach, so that nobody rests |
 | Ice Hunters | **Frost** (`frost`) | each of their hits takes 4% attack speed, at most one every half second; at 10 a unit is frozen for 2 s and then left alone for 4. Healing takes it off, one for every 33 health. | reach, healers |
@@ -74,16 +74,17 @@ Where one learns. One plain question each.
 
 ### Desert, act 1: the tomb's guard
 
+Floods of small light bodies, up to 100 of them, and nobody big. Its last round has the skull like any other, but no boss and no bar: the same army, larger, with the Royal Guard.
+
 | Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
 |---|---|---|---|---|---|---|
-| `tomb_guard` | Jackal Guard | its shield stops shots from the front | 0.6, heavy | short spear, near | `door` | splash, spells, melee |
+| `tomb_guard` | Jackal Guard | its shield stops shots from the front | 0.5, light | short spear, near | `door` | splash, spells, melee |
+| `tomb_royal` | Royal Guard | a Jackal Guard of a higher rank, in gold: comes four or five at a time in the last round, in place of a boss | 0.8, heavy | long spear, 0.8, in a sweep | `like` the Jackal Guard, `door` | splash, spells, melee; bonus vs armored |
 | `tomb_archer` | Tomb Archer | hits from behind the shields | 0.42, light | bow, 6.5 | | longer reach, flyers |
 | `tomb_scarab` | Scarab | a swarm, quick and frail | 0.28, light | bite, near | | splash |
 | `tomb_cobra` | Sand Cobra | poison that goes through armor | 0.5, light | spits, 5 | `venom` | healers; killing fast |
-| `tomb_worm` | Sand Worm | comes up behind you once part of its army has fallen | 0.95, heavy | bite, near, hits groups | `wakes`, as the Titan | somebody tough at the back |
-| `tomb_scorpion` | Scorpion, **boss** | its body is shut until both claws and the tail are broken | 1.9, heavy | jaws, 2.5, in a sweep | `parts`, `leads` | damage that lasts |
-| `tomb_claw` | Claw, twice | snaps at groups in front | 0.85, heavy | 2, in a sweep | `part` | |
-| `tomb_tail` | Tail | stings from afar with poison, over the body | 0.7, heavy | 6.5 | `part`, `venom` | |
+
+Kept in the code, and coming nowhere (`later`): the Sand Worm (`tomb_worm`, `wakes`) and the Scorpion with its claws and tail (`tomb_scorpion`, `parts`).
 
 ### Autumn, act 2: Zombies
 
@@ -94,7 +95,7 @@ Drawn already: Zombie, Slinger, Ghoul, Bloater, Gravecaller, Brute, and the Hulk
 | Id | Name | What it does | `r` | Attack, reach | Ability | What answers it |
 |---|---|---|---|---|---|---|
 | `sea_crab` | Crab | much armor | 0.8, heavy | claws, near | `armor` | few big hits, spells |
-| `sea_trident` | Tideman | his trident goes through all in a line | 0.5, light | thrown trident, 6 | `line` | not standing one behind another |
+| `sea_trident` | Tideman | his trident goes through all in a line | 0.65, heavy | thrown trident, 6 | `line` | not standing one behind another |
 | `sea_jelly` | Jellyfish | flyer that stuns those under it | 0.65, light | sting from above, near | `nova`, 2 tiles round it | anti-air |
 | `sea_puffer` | Pufferfish | rolls in and explodes | 0.55, light | explodes on contact and on death | `burst`, `death` | reach |
 | `sea_siren` | Siren | sings a group to sleep until somebody hits it | 0.5, light | none | `lull`, 8 tiles, 2.5 round | several groups; reaching her |
@@ -142,7 +143,9 @@ Their health is a bar for each of them under the army's (`_draw_bosses` in `view
 
 ## How hard it is
 
-The lab's player who merges, two sets of 192 runs each. As the game is played now (act 3 is snow or the inferno): forest, autumn, snow 44 and 47% of whole runs won; forest, autumn, inferno 48 and 51%. With the ocean, which still waits, before the snow 36 and 39%. Rounds 11 to 14 are won 72 to 89% of the time, the last one 71 to 72%. Plants find the inferno hardest: Duplicator wins 45 to 72% of each of its rounds, Copyvine 49 to 76%.
+The lab's player who merges, two sets of 192 runs each, in whole runs won: forest, autumn, inferno 52 and 54%; forest, autumn, snow 46 and 47%; desert, ocean, inferno 52 and 51%; desert, ocean, snow 40 and 42%. Every round is won 70 to 98% of the time, the last one 71 to 78%. Snow is hardest on humans (much of theirs is armored, which Pickers are made for), the inferno on plants: with so few lives to spare Duplicator wins fewest whole runs, 33% with snow and 17% with the inferno; Stoker wins 29 and 38%.
+
+What made the inferno so hard on plants was damage on groups, not armor: with three points of armor less nothing changed, with a third less in a Drake's breath and more health they won 20 to 40 points more.
 
 **Strong bodies in small numbers are steep:** four more in an army of ten took 40 points off its round. Change the kinds and their numbers by little.
 
@@ -155,6 +158,10 @@ A land with `until` in `data/rounds/zombies.json` is still played with those arm
 ```json
 "sea_puffer": {"like": "zombie_bloater", "name": "Pufferfish", "hp": 300, "passive": {"charge": {"range": 6.0, "speed": 2.0, "cd": 1.0}}}
 ```
+
+## Tags at a glance?
+
+Not built, only proposed: under the pips, while one shops, the tags that at least half of the next army have, in the same small boxes as in a unit's ([picture](images/army-tags.png); desert and ocean there with borrowed sheets).
 
 ## A life back for a boss?
 
