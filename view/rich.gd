@@ -12,14 +12,14 @@ const INKS := {"leaf": "1f5132", "cyan": "165f86", "gold": "864617", "leather": 
 const DIRS := 9 # directions of a turned effect, from straight up to straight down
 
 const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
-	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_new", "zombies_run", "zombie_hulk", "zombie_crawler", "zombie_brute", "zombie_small", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beast_titan", "beast_dragon", "beast_rhino", "unit_ambulance", "unit_bomber", "unit_rover", "unit_battle_bus", "unit_thunderer", "unit_seed_gate", "unit_bear", "humans_late", "humans_fort", "beasts_late", "beasts_brood", "beasts_wild", "plants_late", "plants_bond", "plants_grown", "icons_more", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
+	"humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_new", "zombies_run", "zombie_hulk", "zombie_crawler", "zombie_brute", "zombie_small", "orcs", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beast_titan", "beast_dragon", "beast_rhino", "unit_ambulance", "unit_bomber", "unit_rover", "unit_battle_bus", "unit_thunderer", "unit_seed_gate", "unit_bear", "humans_late", "humans_fort", "beasts_late", "beasts_brood", "beasts_wild", "plants_late", "plants_bond", "plants_grown", "icons_more", "plants_more", "plants_heroes", "specials", "specials_more", "commands", "missions", "missions_more", "annexes", "town_marshal", "town_shepherd", "town_fence", "town_stoker", "town_architect", "town_gardener",
 	"army_marshal", "army_shepherd", "army_fence", "army_stoker", "army_architect", "army_gardener", "army_homes", "portraits"] # manifests of kinds
-const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beasts_brood", "beasts_wild", "humans_fort", "plants_bond", "plants_grown", "plants_more", "plants_heroes", "specials", "specials_more", "structures", "humans_late"] # manifests of effect sheets
+const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beasts_brood", "beasts_wild", "humans_fort", "plants_bond", "plants_grown", "plants_more", "plants_heroes", "specials", "specials_more", "structures", "humans_late", "orcs"] # manifests of effect sheets
 
 const SAME := {"slinger": "basic_b", "zombie": "basic", "zombie_c": "basic_c", "zombie_slinger": "basic_b", "zombie_runner": "runner", "zombie_brute": "brute",
 	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_alpha": "hulk", 
 	# waiting for their own sheets: a land is played once `drawn` is true for it in data/rounds/zombies.json
-	"orc_grunt": "basic", "orc_spear": "basic_b", "orc_boar": "brute", "orc_shaman": "seer", "orc_drum": "brute", "orc_warlord": "hulk", "tomb_guard": "brute", "tomb_archer": "basic_b", "tomb_scarab": "runner", "tomb_cobra": "bloater", "tomb_worm": "brute", "tomb_scorpion": "crawler", "tomb_claw": "brute", "tomb_tail": "brute", "sea_crab": "brute", "sea_trident": "basic_b", "sea_jelly": "ghoul", "sea_siren": "seer", "sea_hermit": "hulk", "sea_hermit_bare": "brute", "ice_picker": "basic", "ice_lampling": "seer", "ice_lancer": "brute", "ice_ray": "ghoul", "ice_lantern": "brute", "ice_hunter": "crawler", "dragon_whelp": "ghoul", "dragon_drake": "dragon", "dragon_wyvern": "brute", "dragon_nest": "brute", "dragon_horn": "brute", "dragon_near": "hulk", "dragon_far": "brute",
+	"tomb_guard": "brute", "tomb_archer": "basic_b", "tomb_scarab": "runner", "tomb_cobra": "bloater", "tomb_worm": "brute", "tomb_scorpion": "crawler", "tomb_claw": "brute", "tomb_tail": "brute", "sea_crab": "brute", "sea_trident": "basic_b", "sea_jelly": "ghoul", "sea_siren": "seer", "sea_hermit": "hulk", "sea_hermit_bare": "brute", "ice_picker": "basic", "ice_lampling": "seer", "ice_lancer": "brute", "ice_ray": "ghoul", "ice_lantern": "brute", "ice_hunter": "crawler", "dragon_whelp": "ghoul", "dragon_drake": "dragon", "dragon_wyvern": "brute", "dragon_nest": "brute", "dragon_horn": "brute", "dragon_near": "hulk", "dragon_far": "brute",
 	"zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
 
 ## The commander whose army is on screen, or "". A kind he has drawings of his own for, `<army>_<kind>`, wears them
@@ -186,6 +186,15 @@ static func tip(kind: String, angle: float, sieged := false) -> Vector2:
 ## Another named point (a smokestack), if the kind has it.
 static func point(kind: String, what: String, angle: float) -> Vector2:
 	var p: Array = _info[art(kind)].get(what, [0.0, 0.0])
+	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
+
+
+## Where the eye of a body is in this frame of its clip, from its centre, or INF if nobody has marked it.
+static func eye(kind: String, anim: String, frame: int, angle: float) -> Vector2:
+	var i: Dictionary = _info[art(kind)]
+	if not i.has("eyes") or not i.anims.has(anim):
+		return Vector2.INF
+	var p: Array = i.eyes[int(i.anims[anim][0]) + posmod(frame, int(i.anims[anim][1]))]
 	return Vector2(-p[0] if left(angle) else p[0], p[1]) * T
 
 

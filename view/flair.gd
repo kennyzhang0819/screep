@@ -13,7 +13,7 @@ const M := preload("res://sim/mission_defs.gd")
 const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd"),
 	preload("res://view/looks/humans_new.gd"), preload("res://view/looks/humans_air.gd"), preload("res://view/looks/beasts_new.gd"),
 	preload("res://view/looks/beasts_air.gd"), preload("res://view/looks/plants_new.gd"), preload("res://view/looks/plants_air.gd"),
-	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/beasts_wild.gd"), preload("res://view/looks/humans_fort.gd"), preload("res://view/looks/plants_bonds.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd"), preload("res://view/looks/late.gd"), preload("res://view/looks/zombies.gd")]
+	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/beasts_wild.gd"), preload("res://view/looks/humans_fort.gd"), preload("res://view/looks/plants_bonds.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd"), preload("res://view/looks/late.gd"), preload("res://view/looks/zombies.gd"), preload("res://view/looks/orcs.gd")]
 static var LOOK := _looks() # kind -> its look, from view/looks/
 const HEAVY := ["howitzer", "bastion", "breaker", "iron_sergeant", "war_engine", "walker", "thunderer", "aegis"] # shakes dust loose as it moves
 const WHEELS := ["buggy", "outrider", "torcher", "rover"]
@@ -25,6 +25,7 @@ const HEAL_ROW := {HOLY: "gold", COOL: "cyan"} # the sprites for a healing light
 const BITS := 220 # pieces of the dead lying about at most
 
 var bits: Array = [] # {row, p (ground, board px), v, z, vz, turn, spin, t, life}
+var _later: Array = [] # {t, at, r}: a foot that is still coming down
 var _steps := {} # body id -> the half stride it last put down
 var _cam := Transform2D.IDENTITY
 
@@ -36,6 +37,7 @@ func clear() -> void:
 	super()
 	bits.clear()
 	_steps.clear()
+	_later.clear()
 	seats.clear()
 
 
@@ -589,8 +591,8 @@ func _cast(e: Dictionary) -> void:
 				_part("dust", at, Vector2.from_angle(i * TAU / 40.0) * r * 3.4, 0.55, {"drag": 3.4, "rot": Rich.fx_row("dust", ("pink" if i % 2 == 0 else "gold") if bloom else "purple"), "s": 0})
 			v._shake = maxf(v._shake, 5.0)
 		"quake":
-			_quake(at + Vector2(0, TILE * 0.4), D.spell(D.stats(e.kind), e.ability).get("radius", 2.5) * TILE)
-			v._shake = maxf(v._shake, 7.0)
+			var r: float = D.spell(D.stats(e.kind), e.ability).get("radius", 2.5) * TILE
+			_later.append({"t": Anim.LANDS if Rich.count(e.kind, "cast") > 0 else 0.0, "at": at + Vector2(0, TILE * 0.4), "r": r})
 		"dominate":
 			# A rope of thought from her to it.
 			for i in 3:
@@ -647,6 +649,12 @@ func tick(dt: float) -> void:
 	super(dt)
 	if not Rich.on:
 		return
+	for q: Dictionary in _later:
+		q.t -= dt
+		if q.t <= 0.0:
+			_quake(q.at, q.r)
+			v._shake = maxf(v._shake, 7.0)
+	_later = _later.filter(func(q: Dictionary) -> bool: return q.t > 0.0)
 	var room := minf(1.0, _room())
 	var at := _shots_at()
 	for i in at.size():
