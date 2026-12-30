@@ -53,12 +53,10 @@ def noggin(c, tilt, open_):
     x = Place((0, 0), tilt)
     if open_:
         c.slab(x, [(1, -1), (7, -1), (7, 3), (2, 3)], ACID, 4)
-    c.flesh(x, [([(-3, 1), (2, 1 + open_), (7, open_), (8, 2 + open_), (5, 4 + open_), (-1, 4 + open_)], HIDE, 2.4, 0)], seed=5, size=2, base=2.4)
-    c.flesh(x, [([(-3, 0), (-4, -4), (-1, -7), (4, -7.4), (7, -5), (7, -2), (6, 0), (0, 1)], HIDE, 5, 0)], seed=7, size=2, base=2.4)
-    # the skull has burst already
-    for u, v, w in ((-3, -6, 4), (-1, -5, 4), (0, -4, 3)):
-        c.stroke(x, [(u, v), (u + w, v - 1)], ACID, 3)
-    c.dots(ACID, 5, x((0, -6)), x((1, -6))); c.dots(ACID, 4, x((-2, -4)), x((-3, -2)))
+    c.flesh(x, [([(-3, 1), (2, 1 + open_), (7, open_), (8, 2 + open_), (5, 4 + open_), (-1, 4 + open_)], FRESH, 2.4, 0)], seed=5, size=2, base=2.4)
+    c.flesh(x, [([(-3, 0), (-4, -4), (-1, -7), (4, -7.4), (7, -5), (7, -2), (6, 0), (0, 1)], FRESH, 5, 0)], seed=7, size=2, base=2.4)
+    # the skull has burst already, behind
+    c.dots(ACID, 4, x((-3, -5)), x((-2, -6)), x((-1, -7))); c.dots(ACID, 3, x((-3, -4)), x((-2, -5)))
     c.eye(x, (4, -5), "zombie")
     c.dots(BONE, 4, x((4, 0)), x((6, 0)))
     c.dots(ACID, 4, x((7, 1 + open_)), x((7, 2 + open_)))
@@ -89,7 +87,7 @@ def boils(c, lit):
     """His back, come up in blisters: they are what one sees of him in a crowd."""
     x = Place()
     c.flesh(x, [([(-7, 8), (-9, 0), (-5, -8), (2, -10), (6, -4), (4, 8)], BRUISE, 7, 0)], seed=15, size=2.2)
-    for u, v, w in ((-7.6, 2, 2.6), (-5.6, -5, 3.2), (0, -9.4, 2.8)):
+    for u, v, w in ((-7.6, 2, 2.4), (-5.4, -5, 2.8)):
         c.slab(x, [(u - w, v + 1), (u - w * .6, v - w * .8), (u + w * .4, v - w), (u + w, v), (u + w * .5, v + w * .8), (u - w * .5, v + w)], ACID, 3)
         c.dots(ACID, 4 + (lit > 0), (u, v), (u - 1, v), (u, v - 1))
         c.dots(ACID, 5, (u, v - w * .5))
@@ -161,8 +159,8 @@ def mask(c, tilt, open_):
     x = Place((0, 0), tilt)
     c.slab(x, [(-6, 3), (-7, -4), (-3, -9), (3, -10), (6, -7), (3, -4), (2, 4), (-2, 6)], ROBE, 3, ((-1, -10), (-3, 6)))
     c.slab(x, [(1, 2 + open_), (6, 2 + open_), (7, 4 + open_), (4, 6 + open_), (1, 5 + open_)], BONE, 3)
-    c.slab(x, [(0, -6), (4, -8), (8, -6), (9, -2), (7, 2), (3, 2.6), (0, -1)], HIDE, 4, ((0, -2), (9, -3)))
-    c.dots(HIDE, 1, x((3, 0)), x((4, 1)), x((2, -1)), x((4, 0)))
+    c.slab(x, [(0, -6), (4, -8), (8, -6), (9, -2), (7, 2), (3, 2.6), (0, -1)], FRESH, 4, ((0, -2), (9, -3)))
+    c.dots(FRESH, 1, x((3, 0)), x((4, 1)), x((2, -1)), x((4, 0)))
     c.eye(x, (5, -4), "zombie")
     c.dots(HOLE, 0, x((8, 0))); c.dots(BONE, 4, x((4, 3)), x((6, 3)))
     c.slab(x, [(-1, -7), (4, -10), (9, -8), (9, -6), (4, -7.6), (0, -5)], BELL, 4)

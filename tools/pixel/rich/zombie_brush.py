@@ -11,6 +11,8 @@ from core import rnd
 core.RAMPS.update({
     # dead skin in three states, duller than leaf or poison
     "z_hide": ["#111c1b", "#233a37", "#3d5c4a", "#64855a", "#97ae70", "#cfd99c"],
+    # for heads: lighter than the bodies, so that in a crowd each is one light spot with an eye in it
+    "z_fresh": ["#0f1c14", "#3b5f3a", "#67934d", "#9dc265", "#cde08a", "#f0f6c0"],
     "z_pale": ["#1f1d2a", "#3f4150", "#6a7074", "#969e90", "#c2c7ad", "#ecebd0"],
     "z_bruise": ["#170f26", "#2f2045", "#503766", "#775488", "#a583ac", "#dac3d6"],
     "z_meat": ["#1f0b18", "#451629", "#7a2738", "#ac4746", "#d98468", "#f5c9a0"],
@@ -25,9 +27,9 @@ core.RAMPS.update({
     "z_bell": ["#20150f", "#4a3018", "#7b5524", "#ad8133", "#d9b254", "#f8e59a"],
     "z_shroud": ["#1b171d", "#3b343b", "#645a5c", "#91857d", "#bdb09c", "#e6dbc0"],
 })
-HIDE, PALE, BRUISE, MEAT, HOLE, GROW, MOSS = "z_hide", "z_pale", "z_bruise", "z_meat", "z_hole", "z_grow", "z_moss"
+HIDE, FRESH, PALE, BRUISE, MEAT, HOLE, GROW, MOSS = "z_hide", "z_fresh", "z_pale", "z_bruise", "z_meat", "z_hole", "z_grow", "z_moss"
 IRON, RUST, GRAVE, WOOD, SOIL, BELL, SHROUD, BONE = "z_iron", "z_rust", "z_grave", "z_wood", "z_soil", "z_bell", "z_shroud", "bone"
-SKINS = (HIDE, PALE, BRUISE)
+SKINS = (HIDE, FRESH, PALE, BRUISE)
 LIGHT = (0.40, -0.80, 0.45)
 
 
