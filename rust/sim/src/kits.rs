@@ -685,6 +685,11 @@ impl Side {
             }
         }
         let mut up = vec![];
+        if self.husks.iter().any(|h| h.twin.is_some()) {
+            let mut all = std::mem::take(&mut self.husks);
+            all.retain(|h| !self.cold(h));
+            self.husks = all;
+        }
         self.husks.retain_mut(|h| {
             h.t -= DT;
             if h.t <= 0.0 {
@@ -707,7 +712,7 @@ impl Side {
                 continue;
             }
             u.relit = true;
-            u.hp = u.max_hp * part;
+            u.hp = u.max_hp * h.hp.unwrap_or(part);
             tell!(self, "relit", "id" => Val::Id(id), "kind" => Val::Kind(h.kind), "pos" => Val::At(pos));
         }
     }
@@ -831,7 +836,7 @@ impl Side {
 
     pub fn edible(&self, c: &Ctx, i: usize, a: &Ability, j: usize) -> bool {
         let (b, k) = (&self.shades[j], &c.d.kinds[self.shades[j].kind]);
-        c.other.all[j].unit && b.hp > 0.0 && (k.light || b.hp <= b.max_hp * a.giant) && b.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0) + k.r
+        c.other.all[j].unit && b.hp > 0.0 && !k.unbowed && (k.light || b.hp <= b.max_hp * a.giant) && b.pos.distance_to(self.all[i].pos) <= a.reach.unwrap_or(0.0) + k.r
     }
 
     /// The ally a needle aimed at `at` goes for.
@@ -1397,7 +1402,7 @@ impl Side {
                 }
                 tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
             } else if let Some(j) = target {
-                let dmg = hit(j, self);
+                let dmg = hit(j, self) * if spell { 1.0 } else { self.stopped(c, j, s.from) };
                 self.hurt_by(c, j, dmg, 1.0, spell);
                 self.afflict(j, chill, stun);
                 self.poison(c, j, s.venom);

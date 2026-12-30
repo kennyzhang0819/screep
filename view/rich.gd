@@ -4,6 +4,7 @@ extends RefCounted
 ## art it is drawn at TEXEL board units per art pixel, gliding by screen pixels, facing right, only mirrored.
 
 const Pix := preload("res://view/pix.gd")
+const D := preload("res://sim/squad_defs.gd")
 const DIR := "res://art/rich/"
 const T := 3.0 # board units per art pixel, as Pix.T
 const AIMS := [-60.0, -30.0, 0.0, 30.0, 60.0] # degrees a gun can point, facing right
@@ -16,7 +17,7 @@ const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
 const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beasts_brood", "beasts_wild", "humans_fort", "plants_bond", "plants_grown", "plants_more", "plants_heroes", "specials", "specials_more", "structures", "humans_late"] # manifests of effect sheets
 
 const SAME := {"slinger": "basic_b", "zombie": "basic", "zombie_c": "basic_c", "zombie_slinger": "basic_b", "zombie_runner": "runner", "zombie_brute": "brute",
-	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
+	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_alpha": "hulk", "act3_twin_near": "hulk", "act3_twin_far": "brute", "act3_body": "crawler", "act3_part_a": "brute", "act3_part_b": "bloater", "act3_part_c": "brute", "act3_form_a": "hulk", "act3_form_b": "brute", "act3_form_c": "brute", "act3_curse": "seer", "act3_venom": "bloater", "act3_thrower": "brute", "act3_flyer": "ghoul", "act3_wall": "brute", "act3_nest": "brute", "act3_totem": "brute", "zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
 
 ## The commander whose army is on screen, or "". A kind he has drawings of his own for, `<army>_<kind>`, wears them
 ## wherever it is shown (docs/missions/commanders.md).
@@ -37,6 +38,7 @@ static var _info := {} # kind -> its entry in a pack's manifest
 static var _fx := {} # effect sheet -> its entry in an effects manifest
 static var _tex := {} # file -> Texture2D
 static var keeps := false # whether somebody wants the pictures of the sheets for one of his own
+static var _like := {} # a kind with the rules of another and no sheets of its own -> whose it wears
 static var fresh := {} # file -> Image of those loaded since he took them
 static var _sheets := {} # name of a kind's art -> [its entry, its sheet, its still], looked up for every body in every frame
 static var _fx_sheets := {} # effect sheet -> [its cell, its picture]
@@ -52,6 +54,10 @@ static func enable(yes: bool) -> void:
 		on = not _info.is_empty()
 		for k: String in SAME if on else {}:
 			_info[k] = _info[SAME[k]]
+		for k: String in D.UNITS if on else {}:
+			if D.UNITS[k].has("like") and not _info.has(k):
+				_like[k] = SAME.get(D.UNITS[k].like, D.UNITS[k].like)
+				_info[k] = _info[_like[k]]
 
 
 static func _json(file: String) -> Dictionary:
@@ -103,7 +109,7 @@ static func cell_at(sheet: Texture2D, n: int, cell: int) -> Vector2:
 static func art(kind: String) -> String:
 	var name: Variant = _worn.get(kind)
 	if name == null:
-		name = army + "_" + kind if army != "" and _info.has(army + "_" + kind) else SAME.get(kind, kind)
+		name = army + "_" + kind if army != "" and _info.has(army + "_" + kind) else SAME.get(kind, _like.get(kind, kind))
 		_worn[kind] = name
 	return name
 

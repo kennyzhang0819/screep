@@ -5,6 +5,7 @@ extends "res://sim/mission.gd"
 
 const R := preload("res://sim/rounds_defs.gd")
 const Wild := preload("res://sim/kit_beasts_wild.gd")
+const Bosses := preload("res://sim/kit_bosses.gd")
 const Venom := preload("res://sim/kit_plants_venom.gd")
 const Ranks := preload("res://sim/kit_humans_ranks.gd")
 const BIT := 0.05 # of a house that somebody without one is at stake for
@@ -16,6 +17,7 @@ const VEER_LOOKS := 16 # ticks between two looks
 
 var town := {} # as sim/rounds.gd hands it out
 var marching := true # straight ahead and in step, so that the formation holds, until the first of them has somebody to fight or is at the middle
+var lineage := false # whether one of them has a form still to come (kit_bosses.gd)
 var pace := INF # of the slowest, whom the others wait for
 var whole := 0.0 # the health the army began with
 var began := 0 # units it began with
@@ -75,6 +77,7 @@ func settle_in() -> void:
 		var i: int = groups[k][0]
 		_send(plots, i, groups[k][1], groups[k][2], many[k], there.get(i, 0), all[i])
 		there[i] = there.get(i, 0) + many[k]
+	Bosses.open(self)
 	began = units.size() + _aboard(units).size()
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
@@ -82,6 +85,9 @@ func settle_in() -> void:
 		u.behind = (front - u.pos.x * ahead.x) * R.DEEP / R.PLOT
 		if ustats(u).speed > 0.0 and not _sleeps(u):
 			pace = minf(pace, ustats(u).speed)
+	lineage = units.any(func(u: Dictionary) -> bool: return D.stats(u.kind).get("passive", {}).has("next"))
+	if lineage:
+		whole += Bosses.coming(self)
 
 
 ## Whether a kind spawns once more later in the fight.
@@ -403,6 +409,8 @@ func _reap() -> void:
 	if not fell.is_empty():
 		lasted = _front(fell)
 	for u: Dictionary in down:
+		if u.hp <= 0.0:
+			Bosses.fell(self, u)
 		if u.has("venom"):
 			u.venom = 0.0 # whoever gets up again is rid of it
 
@@ -423,6 +431,31 @@ func mine_spot(u: Dictionary, p: Dictionary) -> Vector2:
 	if foe.is_empty():
 		return Vector2.INF
 	return room_point(0, foe.pos.move_toward(u.pos, p.ahead) + Vector2(0.0, p.radius * [0.0, 1.2, -1.2][(tick + u.id) % 3]))
+
+
+## A door (`door`: `cut`, and `front`, the cosine of how far to the side it reaches) takes most of a single shot from the front. Splash, rays,
+## blows and spells pass it.
+func stopped(b: Dictionary, from: Vector2) -> float:
+	var x: Dictionary = b.body
+	if not x.has("rank"):
+		return 1.0
+	var door: Dictionary = ustats(x).get("passive", {}).get("door", {})
+	if door.is_empty() or Vector2.from_angle(x.face).dot((from - x.pos).normalized()) < door.front:
+		return 1.0
+	return 1.0 - door.cut
+
+
+func sealed(x: Dictionary) -> bool:
+	return Bosses.sealed(self, x)
+
+
+func _keep_in_rooms() -> void:
+	super()
+	Bosses.hang(self)
+
+
+func untouched(u: Dictionary) -> bool:
+	return u.has("limb") or super(u)
 
 
 func barbs(x: Dictionary) -> float:
@@ -796,12 +829,12 @@ static func hurts(kind: String) -> bool:
 
 ## How much health all that is left has, as a part of what the army began with. It is nothing only when nothing is left.
 func share() -> float:
-	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + x.hp, 0.0) / whole if whole > 0.0 else 0.0
+	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + x.hp, Bosses.coming(self) if lineage else 0.0) / whole if whole > 0.0 else 0.0
 
 
 ## The same of the units it came with only: what the clock goes by.
 func army_share() -> float:
-	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + (x.hp if x.has("rank") and not x.has("expires") else 0.0), 0.0) / whole if whole > 0.0 else 0.0
+	return _all().reduce(func(sum: float, x: Dictionary) -> float: return sum + (x.hp if x.has("rank") and not x.has("expires") else 0.0), Bosses.coming(self) if lineage else 0.0) / whole if whole > 0.0 else 0.0
 
 
 func _all() -> Array:

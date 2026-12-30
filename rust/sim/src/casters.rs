@@ -297,7 +297,7 @@ impl Side {
             return false;
         }
         match a.spell {
-            Spell::Leash => x.expires.is_none() && c.other.units.len() > 1,
+            Spell::Leash => x.expires.is_none() && c.other.units.len() > 1 && !e.unbowed,
             Spell::Backfire => e.casts && x.energy > 0.0,
             Spell::Jam => !e.light && !b.jammed(),
             Spell::Cling => x.air && !self.zones.iter().any(|z| z.does == Does::Cling && z.target == self.foe_id(j)),
@@ -467,7 +467,7 @@ impl Side {
         let u = &self.all[i];
         let (mut best, mut bd) = (None, INF);
         self.each_near(c.d, c.land, u.pos, a.reach.unwrap_or(0.0), |_, b| {
-            let far = b.pos.distance_to(u.pos);
+            let far = if a.behind { -b.pos.x as f64 * self.ahead.x as f64 } else { b.pos.distance_to(u.pos) };
             if far < bd {
                 bd = far;
                 best = Some(b.pos);
@@ -477,7 +477,7 @@ impl Side {
         let k = &c.d.kinds[a.young.as_ref().unwrap().kind];
         let power = crate::data::power(&self.r, c.d.house(&k.name), u.rank) * u.bulk;
         let one = k.dmg * k.rate * self.r.ALLY_POWER * power;
-        Some(Got { at: at.move_toward(u.pos, self.r.NEAR), whom: None, worth: one * a.n as f64 * a.life * self.r.PART_YOUNG / mean.1 * mean.0 })
+        Some(Got { at: at.move_toward(u.pos, if a.behind { 0.0 } else { self.r.NEAR }), whom: None, worth: one * a.n as f64 * a.life * self.r.PART_YOUNG / mean.1 * mean.0 })
     }
 
     /// The strongest of ours in reach that is in the fight, and has no likeness yet.

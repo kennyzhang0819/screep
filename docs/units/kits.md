@@ -91,6 +91,11 @@ All have `reach`, `energy` and `cd`. How they end:
 - `warp` {radius} trait: troops for the area below it arrive under the unit instead of in the middle of it (`landing`): bought, rolled or summoned, in battle too.
 - `stride` trait: a ground unit that walks over rock, ledges and bodies, into any area (`footing`); its area is the floor it last stood over, it comes to rest only on an area's floor, and others pass under it. Only another who strides holds it up: in a round it goes round him where he stands and fights.
 - `leads` trait: presses on toward whom it strikes until 2 tiles off, walks at its own speed while its army marches in step, and is drawn above all others on the ground. For a boss.
+- `door` {cut, front} trait: takes `cut` less from single shots from the front (`stopped` in `sim/clash_side.gd`). `front` is the cosine of how far to the side it reaches.
+- `sprout` with `behind`: throws to whoever stands farthest back.
+- `twin` {kind, time, hp}: `time` seconds after it falls it gets up with that share of its health, if one of `kind` stands then. `next` {kind, time}: leaves that form of itself where it falls. `parts` [{kind, at: [ahead, aside]}]: units with the trait `part` that hang on it; while one lives nothing can be done to the body. All in `sim/kit_bosses.gd`, for rounds only.
+- `like` of a unit: all of another's entry, with what this one says laid over it as a variant's is ([enemy-design.md](../enemy-design.md)).
+- `unbowed` trait: not turned, not eaten whole, not raised again. For bosses.
 - `sight` {radius, more} trait: bugs within the radius are `expose`d, and in a match those with stealth are detected.
 - `double`: two shots at one bug each time it fires.
 - `hits`: `"ground"` on an ability (Earthshake, Rolling Sun) keeps it off flyers, as on a unit.

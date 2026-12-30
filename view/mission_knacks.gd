@@ -41,6 +41,8 @@ func _husk(h: Dictionary, base: Transform2D) -> void:
 	var left: float = h.t / h.time
 	Pix.oval(v, v.px(h.pos) + Vector2(0, 5 * T), 9 * T, 3 * T, Color(0, 0, 0, 0.3))
 	Rich.draw(v, h.kind, "idle", 0, at, Rich.left(h.face), base, COLD if left > 0.15 or fmod(v._time, 0.4) < 0.2 else COLD.lightened(0.4))
+	if h.has("hp"): # a boss, who gets up again when it is full
+		v._hp_bar(at - Vector2(0, Rich.dims(h.kind).y * 0.3), Rich.dims(h.kind).x * 0.5, 1.0 - left, v.AMBER)
 	var n: float = Rich.dims(h.kind).x / T
 	for i in 2 + int(n / 14.0):
 		var beat := sin(v._time * (2.2 + i * 0.7) + i * 2.1 + h.pos.x)

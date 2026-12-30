@@ -1,5 +1,5 @@
 extends Node2D
-## The land of a round and all that lives on it: the picture, the sea, what stands round the floor and sways, what drifts
+## The land of a round and all that lives on it: the picture, the sea or the lava, what stands round the floor and sways, what drifts
 ## about, and the fog all of it goes under. Every part is put up once and moved by its shader, which is only told the time;
 ## nothing here is drawn anew from frame to frame. It lies under the units, and no rule knows of it. See docs/missions/maps.md.
 
@@ -8,6 +8,7 @@ const Arena := preload("res://view/arena.gd")
 const Settings := preload("res://view/settings.gd")
 const T := preload("res://view/pix.gd").T
 const SEA := preload("res://view/shaders/sea.gdshader")
+const LAVA := preload("res://view/shaders/lava.gdshader")
 const THINGS := preload("res://view/shaders/things.gdshader")
 const DRIFT := preload("res://view/shaders/drift.gdshader")
 const FOG := preload("res://view/shaders/fog.gdshader")
@@ -17,12 +18,13 @@ const PACE := 10.0 # pictures a second of what moves
 const LOW := Vector2(92, 205) # art pixels from the floor where the fog begins and where it is shut
 const SHUT := 216.0 # and where nothing is seen through it any more: the picture has to go on that far
 const REACH := 9000.0 # art pixels it goes on round the land: more than a window ten times as wide as high shows
-const WAYS := ["snow", "firefly", "leaf", "puff", "gull", "sand", "devil"] # as numbered in drift.gdshader
+const WAYS := ["snow", "firefly", "leaf", "puff", "gull", "sand", "devil", "ember"] # as numbered in drift.gdshader
 const SHEET := ["dot", "leaf", "puff", "gull", "sand", "devil"] # the lines of drift.png
 const ROOM := 176.0 # art pixels round the floor in which snow falls
 const HEAVY := 7.0 # a blow that shakes the view this much shakes the trees too
 const SEA_COLS := ["0a2530", "0d313c", "124350", "1a5b66", "27777c", "3f9a94", "6cbfae"]
 const FOAM := ["7fb8b0", "b9ded2", "eef9f0"]
+const LAVA_COLS := ["1a1011", "2b1413", "471a14", "6e2516", "93361a", "b34a20"] # never as light as fire is
 
 var arena := ""
 var floor_box := Rect2() # in art pixels of the picture, as all here
@@ -54,12 +56,15 @@ func open(id: String, size: Vector2i, pad: int) -> void:
 	position = -Vector2.ONE * pad * TILE * T
 	floor_box = Rect2(Vector2.ONE * (pad + 1) * TILE, Vector2(size - Vector2i(2, 2)) * TILE)
 	var ground := _tex("arena_%s" % id)
-	var land := _layer(_material(SEA) if id == "strand" else null)
+	var land := _layer(_material(SEA) if id == "strand" else _material(LAVA) if id == "inferno" else null)
 	land.draw.connect(func() -> void: land.draw_texture(ground, Vector2.ZERO))
 	if id == "strand":
 		_told[-1].set_shader_parameter("sea_map", _tex("arena_strand_sea"))
 		_told[-1].set_shader_parameter("sea", _colours(SEA_COLS))
 		_told[-1].set_shader_parameter("foam", _colours(FOAM))
+	elif id == "inferno":
+		_told[-1].set_shader_parameter("lava_map", _tex("arena_inferno_lava"))
+		_told[-1].set_shader_parameter("lava", _colours(LAVA_COLS))
 	var things := _things()
 	var sheet := _tex("arena_%s_things" % id)
 	var trees := _layer(_material(THINGS))
@@ -208,6 +213,10 @@ func _home(way: String, dice: RandomNumberGenerator) -> Vector2:
 	if way == "snow":
 		return out.position + Vector2(dice.randf(), dice.randf()) * out.size
 	var near := {"firefly": [8.0, 70.0], "leaf": [4.0, 26.0], "puff": [40.0, 80.0]}
+	if way == "ember": # over the lava, which is at the sides
+		out = out.grow(-ROOM)
+		var aside := dice.randf_range(44.0, 120.0)
+		return Vector2(out.position.x - aside if dice.randf() < 0.5 else out.end.x + aside, dice.randf_range(out.position.y - 60.0, out.end.y + 80.0))
 	var far: Array = near.get(way, [30.0, 120.0])
 	out = floor_box.grow(dice.randf_range(far[0], far[1]))
 	var along := dice.randf() * 2.0 * (out.size.x + out.size.y)

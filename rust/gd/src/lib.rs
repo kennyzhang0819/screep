@@ -910,6 +910,12 @@ impl RustClash {
                 if h.wave {
                     out.set("wave", true);
                 }
+                if let Some(hp) = h.hp {
+                    out.set("hp", hp);
+                }
+                if let Some(t) = h.twin {
+                    out.set("twin", d.kinds[t].name.as_str());
+                }
                 for (key, gained) in [("grown", h.grown.hp), ("honed", h.grown.dmg)] {
                     if gained > 0 {
                         out.set(key, gained);

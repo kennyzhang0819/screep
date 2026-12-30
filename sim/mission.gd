@@ -376,8 +376,14 @@ func watch() -> void:
 				b.target = x.target
 				b.biting = not x.walking # one that stands is a wall, one that walks gives way
 				b.dim = (x.veil > 0.0 or x.moded or x.has("form") or _born(x.kind)[3]) and other.hidden(x) and not _spots(x)
-			bugs.append(b)
 			_ids[id] = b
+			if not other.sealed(x):
+				bugs.append(b)
+
+
+## Whether nobody of the other side can do anything to somebody of ours, or even knows of him.
+func sealed(_x: Dictionary) -> bool:
+	return false
 
 
 func undetected(x: Dictionary) -> bool:

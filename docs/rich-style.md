@@ -6,6 +6,17 @@ The game's art, in `art/rich/`: far-future, techno-gothic soldiers, war-beasts a
 - `godot --path . -s tools/pack_demo.gd -- pack=humans|beasts|plants` shows a pack squad by squad (left and right change squad, space pauses, F10 flips, Escape quits). `scene=NAME out=DIR secs=6 skip=2 fps=30` saves frames instead of opening for play; a beast or plant scene is named by its base unit's id.
 - `tools/squad_shot.gd -- out.png hall 10 guard` for a screenshot; `style=old` for the old art.
 
+## Hard rules
+
+The owner's, and no design is shown or built that breaks one of them. [good-art.png](images/good-art.png) has units that are right; look at it at full size before drawing anything, and put every new drawing beside it.
+
+1. **Everybody is seen from the side and faces right,** toward the enemy: head, chest, arms and feet. Nobody faces the screen, no small one, no boss, no spirit, no mask, no eye. The test: mirrored, it must look like another picture. What is the same on its left and its right is an emblem and not a creature. Only buildings may stand square.
+2. **A body, not a symbol.** It has weight, stands or flies on something, leans toward the enemy, and one sees how it walks and with what it hits. No floating icons, robes without a body, plain cubes, stars, rings or eyes.
+3. **Small units as in Terraria:** few pixels, each one placed; a big clear head, one weapon or feature one can name, three or four materials of five or six tones, a dark outline in the material's own colour, one bright spot. No lines one pixel thin that lead nowhere.
+4. **Large units are rich all over:** the body goes through sections that change (hide, plate, bone, moss, cloth, wounds), each part a thing of its own that overlaps the next, texture in clusters of 1 to 3 pixels. No large area of one colour, no plain tubes, balls or triangles, no joints of circles. The Titan, the Dragon, the Mammoth and the Crawler are the measure.
+5. **Small mouths, few teeth** (see Faces), and **nothing built on anybody's back**.
+6. **One finished thing before many:** a new family begins with one small unit and one large, finished and beside the units there are. The rest comes once the owner likes these.
+
 ## How it should look
 
 1. **Six steps per material** (outline, deep, shade, mid, light, glint) from `RAMPS` in `core.py`. Lights lean yellow or cyan. Each part is outlined in its own material's darkest step, which `Fig` does by itself; plain ink is only for eyes, mouths and slits.

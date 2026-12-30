@@ -101,6 +101,7 @@ pub struct Side {
     pub tick: i64,
     pub marching: bool,
     pub whole: f64,
+    pub lineage: bool, // whether one of them has a form still to come
     /// Something the port has no rule for came up: the fight is no result.
     pub astray: Option<String>,
     pub pace: f64,
@@ -177,6 +178,7 @@ impl Side {
             tick: 0,
             marching: true,
             whole: 0.0,
+            lineage: false,
             astray: None,
             pace: INF,
             sent: 0,
@@ -309,6 +311,7 @@ impl Side {
             sown: NONE,
             raised: false,
             relit: false,
+            limb: None,
             gone: false,
             waited: false,
             idle: 0.0,
@@ -438,6 +441,7 @@ impl Side {
             let on = |some: std::ops::Range<usize>| some.filter(|&o| groups[o].0 == plot).map(|o| many[o]).sum::<i64>();
             self.send(d, land, town, against, plot, (level, want, many[k]), (on(0..k), on(0..groups.len())));
         }
+        self.put_on(d, land);
         self.began = self.units.iter().map(|&i| 1 + self.all[i].cargo.len() as i64).sum();
         self.tier = town.tier;
         let ahead = self.ahead.x as f64;
@@ -449,6 +453,10 @@ impl Side {
             if d.kinds[u.kind].speed > 0.0 && d.kinds[u.kind].wakes.is_none() {
                 self.pace = minf(self.pace, d.kinds[u.kind].speed);
             }
+        }
+        self.lineage = self.units.iter().any(|&i| d.kinds[self.all[i].kind].next.is_some());
+        if self.lineage {
+            self.whole += self.coming(d);
         }
     }
 
@@ -508,7 +516,7 @@ impl Side {
             let off = V2::from_angle(j as f64 * 2.4).mul(apart).mul((j as f64).sqrt());
             let to = land.room_point(at + V2 { x: off.x * self.ahead.x, y: off.y });
             if let Some((t, _)) = wave.filter(|_| j >= before + now) {
-                self.husks.push(Husk { kind: h.makes, pos: to, face: self.ahead.x as f64, rank: level, bulk, grown: h.grown, t, time: t, wave: true });
+                self.husks.push(Husk { kind: h.makes, pos: to, face: self.ahead.x as f64, rank: level, bulk, grown: h.grown, t, time: t, wave: true, hp: None, twin: None });
                 self.sent += 1;
                 continue;
             }
@@ -767,7 +775,9 @@ impl Side {
                 self.shades[i].dim = (x.veil > 0.0 || x.moded || d.kinds[x.kind].hidden) && other.hidden(d, i) && !self.spots(d, other.all[i].pos, d.kinds[x.kind].r);
             }
             self.shades[i].known = true;
-            self.bugs.push(i);
+            if !other.sealed(d, i) {
+                self.bugs.push(i);
+            }
         }
     }
 
@@ -1076,6 +1086,9 @@ impl Side {
     }
 
     pub fn untouched(&self, d: &Data, i: usize) -> bool {
+        if self.all[i].limb.is_some() {
+            return true;
+        }
         let k = self.stats(d, i);
         k.under || k.mingle
     }
@@ -1296,6 +1309,7 @@ impl Side {
                 u.pos = u.last;
             }
         }
+        self.hang_on();
     }
 
     pub fn solid(&mut self, d: &Data, land: &Land) {
@@ -1451,6 +1465,9 @@ impl Side {
         }
         self.dead = down.iter().map(|&i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.sham.is_none() && !u.eaten).map(|u| (u.pos, u.expires.is_none(), u.venom)).collect();
         for i in down {
+            if self.all[i].hp <= 0.0 {
+                self.pass(d, land, i);
+            }
             self.all[i].venom = 0.0;
         }
     }
@@ -1463,7 +1480,7 @@ impl Side {
         if d.house(&k.name).is_none() || u.expires.is_some() || u.relit || u.eaten || e.light.is_some_and(|l| l != k.light) {
             return;
         }
-        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time, time: e.time, wave: false });
+        self.husks.push(Husk { kind: u.kind, pos: land.room_point(u.pos), face: u.face, rank: u.rank, bulk: u.bulk, grown: u.grown, t: e.time, time: e.time, wave: false, hp: None, twin: None });
     }
 
     /// What is left of one of ours is taken up by those near who sew.
@@ -1511,18 +1528,18 @@ impl Side {
     }
 
     /// How much health all that is left has, as a part of what the army began with.
-    pub fn share(&self) -> f64 {
+    pub fn share(&self, d: &Data) -> f64 {
         if self.whole > 0.0 {
-            self.left().fold(0.0, |sum, x| sum + x.hp) / self.whole
+            self.left().fold(if self.lineage { self.coming(d) } else { 0.0 }, |sum, x| sum + x.hp) / self.whole
         } else {
             0.0
         }
     }
 
     /// The same of the units it came with only: what the clock goes by.
-    pub fn army_share(&self) -> f64 {
+    pub fn army_share(&self, d: &Data) -> f64 {
         if self.whole > 0.0 {
-            self.left().fold(0.0, |sum, x| sum + if x.unit && x.expires.is_none() { x.hp } else { 0.0 }) / self.whole
+            self.left().fold(if self.lineage { self.coming(d) } else { 0.0 }, |sum, x| sum + if x.unit && x.expires.is_none() { x.hp } else { 0.0 }) / self.whole
         } else {
             0.0
         }

@@ -1049,7 +1049,7 @@ func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
 		return MORE[8].can_take(self, u, a, x)
 	if a.name == "sew":
 		return x.has("rank") and not x.has("expires") and x.get("sewn", 0) < a.max and x.pos.distance_to(u.pos) <= a.reach
-	if a.name == "devour" and D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant:
+	if a.name == "devour" and (D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant or unbowed(x.kind)):
 		return false
 	if a.name == "fuse_bomb" and x.get("fused", false):
 		return false
@@ -3220,7 +3220,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 		if dmg < INF and not spell:
 			for kit: GDScript in MORE:
 				dmg = kit.soften(self, x, dmg, from)
-			if dmg <= 0.0:
+			if dmg <= 0.0 or x.hp <= 0.0: # what it set off may have come back and killed it already
 				return
 		if not spell:
 			dmg = maxf(1.0, dmg - p.get("armor", 0.0) - x.aura_armor - boon(x, "armor") + frail(x))
@@ -3261,6 +3261,11 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 			zones.append({"kind": d.kind, "pos": x.pos, "radius": d.radius, "dps": d.get("dps", 0.0) * power, "dmg": d.get("dmg", 0.0) * power, "edge": d, "t": d.time, "stun": 0.0, "low": D.grounded(ustats(x))})
 			if p.get("burst", false):
 				x.raised = true # what burst never stands up to burst again
+
+
+## What is left of a shot from `from` at `b`, who may carry a door before him: only fights of two sides know that.
+func stopped(_b: Dictionary, _from: Vector2) -> float:
+	return 1.0
 
 
 ## How much more than its kind's thorns those of a unit do.
@@ -3848,7 +3853,7 @@ func _update_shots() -> void:
 					_poison(b, s.venom)
 			events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
 		elif not target.is_empty():
-			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight), 1.0, spell)
+			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight) * (1.0 if spell else stopped(target, s.from)), 1.0, spell)
 			if s.has("by"):
 				_provoke(target, s.by)
 			_afflict(target, s.get("chill", {}), s.get("stun", 0.0))
@@ -3958,6 +3963,8 @@ func _blow(z: Dictionary) -> void:
 
 ## A fallen unit stands up again, once a round, if one that revives is alive in its room with the energy.
 func _raise(u: Dictionary) -> void:
+	if unbowed(u.kind):
+		return
 	for v: Dictionary in units:
 		var p: Dictionary = ustats(v).get("passive", {}).get("revive", {})
 		if p.is_empty() or v.hp <= 0.0 or v.room != u.room or v.energy < p.energy or not may_raise(u, p):
@@ -3968,6 +3975,11 @@ func _raise(u: Dictionary) -> void:
 		u.cd = 0.0
 		events.append({"type": "raise", "id": u.id, "kind": u.kind, "pos": u.pos, "from": v.pos})
 		return
+
+
+## Bosses are neither eaten nor turned, and nobody but their own rule gets them up again.
+static func unbowed(kind: String) -> bool:
+	return D.UNITS.has(kind) and D.stats(kind).get("passive", {}).get("unbowed", false)
 
 
 ## Whether a trait `p` that revives is for a fallen unit `u`.
