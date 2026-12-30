@@ -48,19 +48,16 @@ def sack(c, s, lit):
 
 
 @part
-def noggin(c, tilt, open_):
+def noggin(c, tilt):
     """Small, thrown back by what is under it."""
     x = Place((0, 0), tilt)
-    if open_:
-        c.slab(x, [(1, -1), (7, -1), (7, 3), (2, 3)], ACID, 4)
-    c.flesh(x, [([(-3, 1), (2, 1 + open_), (7, open_), (8, 2 + open_), (5, 4 + open_), (-1, 4 + open_)], FRESH, 2.4, 0)], seed=5, size=2, base=2.4)
+    c.flesh(x, [([(-3, 1), (2, 1), (7, 0), (8, 2), (5, 4), (-1, 4)], FRESH, 2.4, 0)], seed=5, size=2, base=2.4)
     c.flesh(x, [([(-3, 0), (-4, -4), (-1, -7), (4, -7.4), (7, -5), (7, -2), (6, 0), (0, 1)], FRESH, 5, 0)], seed=7, size=2, base=2.4)
     # the skull has burst already, behind
     c.dots(ACID, 4, x((-3, -5)), x((-2, -6)), x((-1, -7))); c.dots(ACID, 3, x((-3, -4)), x((-2, -5)))
     c.eye(x, (4, -5), "zombie")
-    c.dots(BONE, 4, x((4, 0)), x((6, 0)))
-    c.dots(ACID, 4, x((7, 1 + open_)), x((7, 2 + open_)))
-    c.dots(ACID, 3, x((7, 3 + open_)))
+    c.stroke(x, [(3, 1), (7, 1)], FRESH, 0)
+    c.dots(ACID, 3, x((6, 2)), x((6, 3)))  # it dribbles
 
 
 @part
@@ -93,14 +90,14 @@ def boils(c, lit):
         c.dots(ACID, 5, (u, v - w * .5))
 
 
-def bloat(d=(0, 0), s=0, lit=0, head=(0, 0, 0), open_=0, arms=(28, -30), feet=((9, 0), (17, 0)), roll=0):
+def bloat(d=(0, 0), s=0, lit=0, head=(0, 0, 0), arms=(28, -30), feet=((9, 0), (17, 0)), roll=0):
     """`s`: how far it is blown up, `roll`: how far its belly has swung ahead."""
     c = Zed()
     x, y = 13 + d[0], 17 + d[1]
     c.stamp(limp(turned(arms[1]), 1), (x + 6, y - 8))
     c.stamp(stump(1), (feet[1][0], B_GROUND - feet[1][1]))
     c.stamp(boils(lit), (x - 5, y - 6))
-    c.stamp(noggin(turned(head[2]), open_), (x + 3 + head[0], y - 10 - s // 2 + head[1]))
+    c.stamp(noggin(turned(head[2])), (x + 3 + head[0], y - 10 - s // 2 + head[1]))
     c.stamp(stump(0), (feet[0][0], B_GROUND - feet[0][1]))
     c.stamp(sack(s, lit), (x + roll, y))
     c.stamp(limp(turned(arms[0]), 0), (x - 6, y - 7))
@@ -155,14 +152,14 @@ def light(c, h):
 
 @part
 def mask(c, tilt, open_):
-    """A long dead face in a cowl; a jaw of bare bone."""
+    """A long dead face in a cowl."""
     x = Place((0, 0), tilt)
     c.slab(x, [(-6, 3), (-7, -4), (-3, -9), (3, -10), (6, -7), (3, -4), (2, 4), (-2, 6)], ROBE, 3, ((-1, -10), (-3, 6)))
-    c.slab(x, [(1, 2 + open_), (6, 2 + open_), (7, 4 + open_), (4, 6 + open_), (1, 5 + open_)], BONE, 3)
+    c.slab(x, [(1, 2 + open_), (6, 2 + open_), (7, 4 + open_), (4, 6 + open_), (1, 5 + open_)], FRESH, 2)
     c.slab(x, [(0, -6), (4, -8), (8, -6), (9, -2), (7, 2), (3, 2.6), (0, -1)], FRESH, 4, ((0, -2), (9, -3)))
     c.dots(FRESH, 1, x((3, 0)), x((4, 1)), x((2, -1)), x((4, 0)))
     c.eye(x, (5, -4), "zombie")
-    c.dots(HOLE, 0, x((8, 0))); c.dots(BONE, 4, x((4, 3)), x((6, 3)))
+    c.dots(HOLE, 0, x((8, 0)))
     c.slab(x, [(-1, -7), (4, -10), (9, -8), (9, -6), (4, -7.6), (0, -5)], BELL, 4)
 
 
@@ -228,8 +225,8 @@ def bloater():
     return {
         "idle": [bloat(d=(0, (0, 0, 1, 1, 1, 0)[i]), roll=0, head=(0, (0, 0, 0, 1, 1, 0)[i] - (0, 0, 1, 1, 1, 0)[i] + 0, 0), arms=(28 + 6 * wave(i / 6), -30)) for i in range(6)],
         "walk": [step(i) for i in range(8)],
-        "wind": [bloat(d=(-1, 0), s=1, lit=1, head=(-1, 0, -12), open_=1, arms=(50, -50)), bloat(d=(-1, -1), s=2, lit=1, head=(-1, 0, -18), open_=2, arms=(70, -74)), bloat(d=(0, -2), s=3, lit=2, head=(-1, 0, -24), open_=2, arms=(92, -96))],
-        "hit": [bloat(d=(2, -1), s=3, lit=2, head=(1, 0, 0), open_=2, arms=(-40, -90), roll=1), bloat(d=(2, 0), s=2, lit=1, head=(1, 0, 12), open_=2, arms=(-50, -80), roll=1), bloat(d=(1, 0), s=1, lit=1, head=(0, 0, 6), open_=1, arms=(-20, -60))],
+        "wind": [bloat(d=(-1, 0), s=1, lit=1, head=(-1, 0, -12), arms=(50, -50)), bloat(d=(-1, -1), s=2, lit=1, head=(-1, 0, -18), arms=(70, -74)), bloat(d=(0, -2), s=3, lit=2, head=(-1, 0, -24), arms=(92, -96))],
+        "hit": [bloat(d=(2, -1), s=3, lit=2, head=(1, 0, 0), arms=(-40, -90), roll=1), bloat(d=(2, 0), s=2, lit=1, head=(1, 0, 12), arms=(-50, -80), roll=1), bloat(d=(1, 0), s=1, lit=1, head=(0, 0, 6), arms=(-20, -60))],
         "rest": [bloat(d=(1, 0), s=0, arms=(10, -44)), bloat()],
     }
 
@@ -244,8 +241,8 @@ def caller():
     return {
         "idle": [call(d=(0, (0, 0, 1, 1, 1, 0)[i]), t=i / 6, sway=(0, 0, 0, 1, 1, 0)[i], arm2=28 + 6 * wave(i / 6)) for i in range(6)],
         "walk": [step(i) for i in range(8)],
-        "wind": [call(d=(-1, 0), hand=(23, 14), deg=-6, glow=1, t=.1, arm2=-20, open_=1), call(d=(-1, -1), hand=(22, 10), deg=-12, glow=2, t=.2, arm2=-70, open_=1, head=(0, 0, -6)), call(d=(-1, -1), hand=(21, 8), deg=-15, glow=3, t=.35, arm2=-110, open_=2, head=(0, 0, -12), sway=-1)],
-        "hit": [call(d=(2, 1), hand=(27, 16), deg=18, glow=3, t=.5, arm2=-80, open_=2, sway=-3, head=(1, 0, 0)), call(d=(2, 1), hand=(27, 17), deg=15, glow=3, t=.6, arm2=-70, open_=2, sway=-2, head=(1, 1, 0)), call(d=(1, 1), hand=(26, 18), deg=9, glow=2, t=.75, arm2=-40, open_=1, sway=1)],
+        "wind": [call(d=(-1, 0), hand=(23, 14), deg=-6, glow=1, t=.1, arm2=-20, open_=1), call(d=(-1, -1), hand=(22, 10), deg=-12, glow=2, t=.2, arm2=-70, open_=1, head=(0, 0, -6)), call(d=(-1, -1), hand=(21, 8), deg=-15, glow=3, t=.35, arm2=-110, open_=1, head=(0, 0, -12), sway=-1)],
+        "hit": [call(d=(2, 1), hand=(27, 16), deg=18, glow=3, t=.5, arm2=-80, open_=1, sway=-3, head=(1, 0, 0)), call(d=(2, 1), hand=(27, 17), deg=15, glow=3, t=.6, arm2=-70, open_=1, sway=-2, head=(1, 1, 0)), call(d=(1, 1), hand=(26, 18), deg=9, glow=2, t=.75, arm2=-40, open_=1, sway=1)],
         "rest": [call(d=(1, 0), hand=(25, 19), deg=3, glow=1, t=.9, arm2=0), call(t=1.0)],
     }
 
@@ -267,12 +264,11 @@ def bust(t):
     c.stroke(x, [(4, 25), (13, 26), (18, 30)], BELL, 4)
     # the cowl, and what is left of a face in it
     c.slab(x, [(9, 25), (7, 14), (11, 6), (19, 3), (27, 6), (27, 9), (19, 9), (15, 14), (15, 24), (13, 28)], ROBE, 3, ((17, 3), (11, 26)))
-    c.slab(x, [(16, 22), (26, 22), (28, 25), (24, 29), (17, 27)], BONE, 3)
-    c.flesh(x, [([(14, 10), (18, 7), (25, 8), (29, 12), (30, 17), (27, 21), (19, 22), (15, 18)], HIDE, 6, 0), ([(19, 11), (25, 10), (29, 12), (28, 14), (20, 14)], HIDE, 2.6, 4)], base=2.9, seed=4, size=2.4)
+    c.slab(x, [(16, 22), (26, 22), (28, 25), (24, 29), (17, 27)], FRESH, 2)
+    c.flesh(x, [([(14, 10), (18, 7), (25, 8), (29, 12), (30, 17), (27, 21), (19, 22), (15, 18)], FRESH, 6, 0), ([(19, 11), (25, 10), (29, 12), (28, 14), (20, 14)], FRESH, 2.6, 4)], base=2.9, seed=4, size=2.4)
     c.meat(x, [(17, 17), (22, 17), (23, 20), (18, 21)], 20, 2)
     c.eye(x, (23, 14)); c.dots(HOLE, 0, (29, 18), (29, 19), (28, 19))
-    for i in range(4):
-        c.slab(x, [(18 + i * 2.6, 20.6), (19.6 + i * 2.6, 20.6), (19.6 + i * 2.6, 23.4), (18.2 + i * 2.6, 23.4)], BONE, 4)
+    c.stroke(x, [(18, 22), (27, 21.6)], HOLE, 0)
     c.slab(x, [(13, 11), (19, 6.4), (28, 8), (29, 11), (20, 9.6), (14, 14)], BELL, 4, ((20, 6), (19, 12)))
     c.dots(SOUL, 4, (25, 8), (25, 9)); c.dots(SOUL, 5, (26, 8))
     f = core.Fig()
