@@ -2552,7 +2552,7 @@ func check_controls() -> void:
 	sim.order([mover.id], "stop")
 	await tap_action(v, "hold")
 	expect(mover.order.type == "hold", "and so does the Hold button")
-	await key(KEY_A, false)
+	await key(KEY_F, false)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c0), true)
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, c0), false)
 	expect(mover.order.type == "attack_move" and v.mode == "", "A then a click attack-moves")
@@ -2594,33 +2594,33 @@ func check_controls() -> void:
 	v.focus = 1
 	await key(KEY_TAB, false)
 	expect(v.focus_room() == 0, "Tab cycles the focused room")
-	# The two control schemes.
+	# The camera goes by WASD and the arrow keys, never by the screen's edge.
 	v.selected = [tank.id]
 	v.mode = ""
-	await key(KEY_F, false)
-	expect(v.mode == "", "F is no attack key when the screen's edge scrolls")
+	await key(KEY_A, false)
+	expect(v.mode == "", "A is no attack key")
 	var mid: Vector2 = v.screen.get_center()
-	await motion(v, mid)
-	expect(v._scroll_dir() == Vector2.ZERO, "a pointer in the middle leaves the map alone")
-	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2.ONE]:
+	for side: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2.ONE]:
 		await motion(v, mid + side * (v.screen.size / 2.0 - Vector2.ONE * 2.0))
-		expect(v._scroll_dir() == -side, "the screen's edge scrolls that way %s" % side)
+		expect(v._scroll_dir() == Vector2.ZERO, "a pointer leaves the map alone, at the screen's edge %s too" % side)
+	for way: Array in [[KEY_A, KEY_LEFT, Vector2.LEFT], [KEY_D, KEY_RIGHT, Vector2.RIGHT], [KEY_W, KEY_UP, Vector2.UP], [KEY_S, KEY_DOWN, Vector2.DOWN]]:
+		for code: Key in way.slice(0, 2):
+			for down in [true, false]:
+				var press := InputEventKey.new()
+				press.keycode = code
+				press.pressed = down
+				Input.parse_input_event(press)
+				Input.flush_buffered_events()
+				expect(v._scroll_dir() == (-way[2] if down else Vector2.ZERO), "%s moves the camera while it is down" % OS.get_keycode_string(code))
+				v.menu = true
+				expect(v._scroll_dir() == Vector2.ZERO, "but not behind the menu")
+				v.menu = false
 	v._box = {"from": mid, "to": mid, "shift": false, "double": false}
 	var was_pan: Vector2 = v.pan
 	v._scroll(Vector2.RIGHT, 0.05)
 	expect(v.pan != was_pan and (v._box.from - mid).is_equal_approx(v.pan - was_pan), "a selection box stays on its ground as the map scrolls")
 	v._box = {}
-	v.menu = true
-	expect(v._scroll_dir() == Vector2.ZERO, "nothing scrolls behind the menu")
-	v.menu = false
-	Settings._values.scheme = "wasd"
-	expect(v._scroll_dir() == Vector2.ZERO, "in the WASD scheme the edge does nothing")
-	await key(KEY_A, false)
-	expect(v.mode == "", "nor does A attack")
-	await key(KEY_F, false)
-	expect(v.mode == "attack", "but F does")
 	v.mode = ""
-	Settings._values.clear()
 	await motion(v, mid)
 	# The admin panel and its speed dial.
 	await key(KEY_S, false)
@@ -2893,7 +2893,7 @@ func check_target_rings() -> void:
 	await mouse(v, MOUSE_BUTTON_RIGHT, await on.call(c + Vector2(0, -2.5)), true)
 	expect(v._marks.size() == 1 and v._blinks.is_empty(), "one on the floor marks the spot")
 	v._marks.clear()
-	await key(Settings.attack_key(), false)
+	await key(KEY_F, false)
 	var at: Vector2 = await on.call(z.pos)
 	expect(v._aim == {"id": z.id, "col": Ui.BAD} and v._cursor.ends_with("+"), "F lights the zombie under the pointer red, and the cursor with it")
 	await mouse(v, MOUSE_BUTTON_LEFT, at, true)
@@ -2903,12 +2903,12 @@ func check_target_rings() -> void:
 	expect(v._cursor == "", "then the arrow is back")
 	for x: Dictionary in [mate, t]:
 		v._blinks.clear()
-		await key(Settings.attack_key(), false)
+		await key(KEY_F, false)
 		at = await on.call(x.pos)
 		expect(v._aim == {"id": x.id, "col": Ui.BAD}, "F lights a %s of ours red too" % x.kind)
 		await mouse(v, MOUSE_BUTTON_LEFT, at, true)
 		expect(m.order.type == "attack_own" and m.order.target == x.id and v._blinks[0].id == x.id, "and a click attacks it")
-	await key(Settings.attack_key(), false)
+	await key(KEY_F, false)
 	await mouse(v, MOUSE_BUTTON_LEFT, await on.call(v._unit_drawn(m)), true)
 	expect(m.order.target != m.id, "but a unit never attacks itself")
 	v._blinks.clear()
@@ -2957,7 +2957,7 @@ func check_enemy_card() -> void:
 	var was: Dictionary = g.order.duplicate()
 	await mouse(v, MOUSE_BUTTON_RIGHT, on.call(z) + Vector2(60, 60), true)
 	await key(KEY_H, false)
-	await key(KEY_A, false)
+	await key(KEY_F, false)
 	expect(g.order == was and v.mode == "" and v.watched == z.id, "orders do nothing while one is looked at")
 	z.slow = 0.4
 	z.slow_t = 2.0
@@ -2984,7 +2984,7 @@ func check_enemy_card() -> void:
 	await mouse(v, MOUSE_BUTTON_RIGHT, hud(v, z.pos), true)
 	expect(g.order.type == "attack" and g.order.target == z.id and v.selected == [g.id], "a right-click still attacks it")
 	sim.order([g.id], "stop")
-	await key(KEY_A, false)
+	await key(KEY_F, false)
 	await click.call(hud(v, z.pos))
 	expect(g.order.type == "attack" and g.order.target == z.id and v.watched == -1 and v.selected == [g.id], "and so does F and a click")
 	await mouse(v, MOUSE_BUTTON_LEFT, hud(v, g.pos) - Vector2(60, 60), true)
@@ -3478,19 +3478,17 @@ func check_title() -> void:
 	await tap_action(run, "dial:zoom_speed:3")
 	cfg.load(Settings.path)
 	expect(Settings.get_value("zoom_speed") == 3 and int(cfg.get_value("view", "zoom_speed", -1)) == 3, "a zoom speed picked in the menu is kept in the settings file")
-	await tap_action(run, "pick:scheme:1")
-	Settings.load_file()
-	expect(not Settings.edge_scroll() and Settings.attack_key() == KEY_F, "so is the control scheme, and WASD attacks with F")
 	await tap_action(run, "reset")
-	expect(Settings.edge_scroll() and Settings.get_value("zoom_speed") == 5, "Defaults puts the tab back")
+	expect(Settings.get_value("zoom_speed") == 5, "Defaults puts the tab back")
 	await tap_action(run, "tab:Audio")
 	await tap_action(run, "dial:music:0")
 	expect(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) < -60.0, "a volume reaches its audio bus")
-	cfg.set_value("controls", "scheme", "nonsense")
+	cfg.set_value("controls", "scheme", "wasd") # which there was once
+	cfg.set_value("controls", "scroll_speed", 7)
 	cfg.set_value("game", "shake", 99)
 	cfg.save(Settings.path)
 	Settings.load_file()
-	expect(Settings.edge_scroll() and Settings.get_value("shake") == 10, "a broken settings file falls back to the defaults")
+	expect(Settings.get_value("scroll_speed") == 7 and not "scheme" in Settings._values and Settings.get_value("shake") == 10, "an old or broken settings file loads, with the default for what is wrong in it")
 	await key(KEY_ESCAPE, false)
 	expect(run.menu and not run.settings.open, "Escape goes back from the settings to the menu")
 	await tap_action(run, "resume")

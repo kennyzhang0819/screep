@@ -115,7 +115,7 @@ func _troop() -> Array:
 		_button(0, "move", KEY_M, "Move", "Goes there, whatever it meets on the way.", {"icon": "icon_move", "lit": v.mode == "move"}),
 		_button(1, "stop", KEY_Y, "Stop", "Drops what it was told to do.", {"icon": "icon_stop"}),
 		_button(3, "patrol", KEY_P, "Patrol", "Goes there and back, again and again,\nand fights whatever it meets.", {"icon": "icon_patrol", "glyph": "🔁", "lit": v.mode == "patrol"}),
-		_button(4, "attack", Settings.attack_key(), "Attack", "Goes there and fights whatever it meets,\nor goes for the one zombie clicked.", {"icon": "icon_attack", "lit": v.mode == "attack"})]
+		_button(4, "attack", KEY_F, "Attack", "Goes there and fights whatever it meets,\nor goes for the one zombie clicked.", {"icon": "icon_attack", "lit": v.mode == "attack"})]
 	for c: Dictionary in v._commands(v._lead()):
 		if ASIDE.has(c.action):
 			out.append(_button(ASIDE[c.action], c.action, OS.find_keycode_from_string(c.key) if c.key != "" else KEY_NONE, c.title, c.text, {"icon": c.px, "glyph": c.glyph, "wait": c.wait, "lit": c.hot}))

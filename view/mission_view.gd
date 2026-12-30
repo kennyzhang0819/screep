@@ -70,7 +70,7 @@ var drawer: Painter # the same, unless the scripts have to draw this frame
 func _ready() -> void:
 	hud.v = self
 	minimap.v = self
-	settings.keys = KEYS + ([["Attack", OS.get_keycode_string(Settings.attack_key())], ["All troops", "F2"]] if M.MICRO else [])
+	settings.keys = KEYS + ([["Attack", "F"], ["All troops", "F2"]] if M.MICRO else [])
 	_furnish()
 	super()
 

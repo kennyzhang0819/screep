@@ -234,7 +234,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
   - Shift adds to or toggles the selection.
 - **Orders:**
   - Right-click moves, or attacks the bug under the cursor. Right-click on a transport boards it; a transport right-clicking a ground unit picks it up.
-  - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; A then a click attack-moves (F in the WASD scheme), on the key only; on a zombie, or on a unit or turret of yours, it attacks that until it is dead (`_attack_own` in `sim/squad.gd`: the plain weapon, and only the target is hurt).
+  - Right-click moves, attacks the bug under the pointer, or follows the troop under it; Shift queues. Hold (H) has a button, lit while the lead unit holds; F then a click attack-moves, on the key only; on a zombie, or on a unit or turret of yours, it attacks that until it is dead (`_attack_own` in `sim/squad.gd`: the plain weapon, and only the target is hurt).
   - Abilities that take one body (`Squad.SINGLE`: lift, abduct, sun cannon, take over, copy) and a transport's Load (L) catch the one nearest the pointer (`_snap`), which has a ring: red on a zombie, green on one of ours, grey when it cannot be taken. The pointer is a crosshair in the same colour (`_show_cursor`), as it is for every order that waits for a click. A click that does nothing leaves the order waiting.
   - The command card (bottom right) shows the lead kind's ability (Q), mode (E), its way across rooms (R: Unload or Tunnel, see Crossing rooms), and its paths; a unit with none of these has no card. The hotkey sits in each button's corner, and hovering a button shows a tooltip saying what it does.
   - Shift with any order queues it. A click on the ground leaves a marker that is gone within half a second; one on a unit or structure blinks its ring instead (`_blink`); there are no path lines.
@@ -264,7 +264,7 @@ Mid-wave, most bundles ask for no button at all; only the plants have two active
 - **Camera and other keys:**
   - Ctrl or Cmd with a click on a unit, or a double click, selects every unit of its kind in view; on a tile of the selection panel, those of its kind in the selection. Ctrl or Cmd + A selects all of ours (as F2 does).
   - F2 selects everything, Space jumps to the busiest room.
-  - The pointer at the screen's edge pans, or WASD in the other control scheme; the arrow keys and a middle-drag pan in both; the wheel, a two-finger scroll or a pinch zooms one pixel-perfect step at a time.
+  - WASD, the arrow keys and a middle-drag pan; the wheel, a two-finger scroll or a pinch zooms one pixel-perfect step at a time.
   - P pauses.
 
 ## Settings
@@ -274,9 +274,7 @@ One page, opened from the title page or the Escape menu, with four tabs. A chang
 - **Video:** display (window, borderless, fullscreen), monitor, resolution, V-Sync, frame limit, FPS counter, living maps, brightness. Resolution is the window's size; fullscreen always runs at the monitor's own, so the pixel art stays sharp.
 - **Audio:** master, music, effects and interface volume, and mute in the background. The game has no sounds yet: the volumes are the audio buses `Master`, `Music`, `Effects` and `Interface`, so play each sound on the bus it belongs to.
 - **Game:** screen shake, health bars, shields with them (always, damaged units only, or off), energy bars and status icons over heads, with every other mark beside the bars, as the arrows of whoever a finisher lifts (`marks` in `view/kits.gd`; both off at first), one opacity for all of these, pause in the background.
-- **Controls:** the scheme, scroll and zoom speed, invert zoom, mouse lock (off, in fullscreen, always; never while a menu is open), and the scheme's keys.
-  - **Screen edge** (default): the pointer at the edge of the screen scrolls the map; A attacks.
-  - **WASD:** those keys scroll it, the edge does nothing; F attacks.
+- **Controls:** scroll and zoom speed, invert zoom, mouse lock (off, in fullscreen, always; never while a menu is open), and what the keys do.
 
 A new setting is an entry in `ALL` in `view/settings.gd`; the page draws itself from that list. Read it with `Settings.get_value(key)`, or handle it in `apply` if the engine has to be told.
 

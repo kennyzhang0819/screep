@@ -3,10 +3,10 @@ extends Node2D
 ## left of the base. The squad is commanded like in an RTS, in the build phase and in battle.
 ## Left-drag box-selects, a click picks one unit
 ## or structure (double-click: every one of its kind), shows the enemy under it, or focuses the room under it, right-click moves or attacks
-## the enemy under it, A (F in the WASD scheme) then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
+## the enemy under it, F then click attack-moves, H holds, Q uses the lead unit's ability, E switches its mode
 ## (siege; a mode with a circle waits for a click, and Shift+E moves the circle). Units of one kind show their paths beside the command card. Ctrl+1-9 sets a group and
-## 1-9 recalls it. Tab goes from room to room. The screen's edge or WASD
-## (by the scheme in view/settings.gd), the arrow keys or a middle-drag pan, the wheel, a two-finger scroll or a pinch zooms, Space looks at the busiest room. A finished run offers
+## 1-9 recalls it. Tab goes from room to room.
+## WASD, the arrow keys or a middle-drag pan, the wheel, a two-finger scroll or a pinch zooms, Space looks at the busiest room. A finished run offers
 ## unlocks. The view only reads `sim`; input becomes sim commands.
 
 const Sprites := preload("res://view/sprites.gd")
@@ -53,7 +53,7 @@ const RUIN_WAIT := 0.4 # seconds from the last bug falling to everything blowing
 const RUIN_REST := 1.4 # and to look at what is left before the artifact cards come up
 const SIM_BUDGET := 24000 # microseconds of a frame the sim may take before the game slows down instead
 const PLAIN_SPEED := 5 # the zoom and scroll speed settings that change nothing; a zoom step is half as fast again, two scroll steps are
-const EDGE := 6.0 # how near the edge of the screen the pointer scrolls the map
+const ATTACK := KEY_F # of the old modes, for A moves the camera
 const LIFT := 10 # art pixels a flyer hovers above its shadow
 const PAN_SPEED := 800.0
 const BAR_H := 46.0
@@ -152,7 +152,6 @@ var _box := {}
 var _pan_from := Vector2.INF
 var _mouse := Vector2.ZERO # in HUD coordinates
 var _pointed := false # the pointer has moved, so _mouse is where it is
-var _mouse_out := false # it has left the window
 var _away := false # another window has the focus
 var _hits: Array = []
 var _shop_open := false
@@ -540,27 +539,12 @@ func _glide_zoom(delta: float) -> void:
 
 # --- the loop ---
 
-## Which way the player scrolls the map: the arrow keys, and the screen's edge or WASD by the scheme.
+## Which way the player scrolls the map: the arrow keys and WASD.
 func _scroll_dir() -> Vector2:
-	if menu or sim.over() or _away:
+	if menu or sim.over() or _away or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META):
 		return Vector2.ZERO
-	var edge := Settings.edge_scroll()
-	var held := func(arrow: Key, letter: Key) -> float:
-		return float(Input.is_key_pressed(arrow) or not edge and Input.is_key_pressed(letter))
-	var dir := Vector2.ZERO
-	if not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_META):
-		dir = Vector2(held.call(KEY_LEFT, KEY_A) - held.call(KEY_RIGHT, KEY_D), held.call(KEY_UP, KEY_W) - held.call(KEY_DOWN, KEY_S))
-	if edge and _pointed and not Hand.finger and _pan_from == Vector2.INF and not _pointer_gone():
-		dir += Vector2(float(_mouse.x <= screen.position.x + EDGE) - float(_mouse.x >= screen.end.x - EDGE),
-			float(_mouse.y <= screen.position.y + EDGE) - float(_mouse.y >= screen.end.y - EDGE))
-	return dir.clamp(-Vector2.ONE, Vector2.ONE)
-
-
-## Whether the pointer is outside the window. A pointer pushed against the edge of a full screen can
-## be reported as gone, so its place is asked for as well.
-func _pointer_gone() -> bool:
-	var win := get_window()
-	return _mouse_out and not Rect2i(win.position, win.size).grow(2).has_point(DisplayServer.mouse_get_position())
+	var held := func(arrow: Key, letter: Key) -> float: return float(Input.is_key_pressed(arrow) or Input.is_key_pressed(letter))
+	return Vector2(held.call(KEY_LEFT, KEY_A) - held.call(KEY_RIGHT, KEY_D), held.call(KEY_UP, KEY_W) - held.call(KEY_DOWN, KEY_S))
 
 
 func _scroll(dir: Vector2, delta: float) -> void:
@@ -576,8 +560,6 @@ func _scroll(dir: Vector2, delta: float) -> void:
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_WM_MOUSE_EXIT: _mouse_out = true
-		NOTIFICATION_WM_MOUSE_ENTER: _mouse_out = false
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT: # a browser only tells of the window
 			_away = true
 			_drop_all()
@@ -957,7 +939,7 @@ func _key(k: InputEventKey) -> void:
 	if k.keycode == KEY_A and (k.ctrl_pressed or k.meta_pressed):
 		_select_all()
 		return
-	if k.keycode == Settings.attack_key():
+	if k.keycode == ATTACK:
 		if not selected.is_empty():
 			mode = "attack"
 		return

@@ -135,6 +135,7 @@ func _initialize() -> void:
 		await Gains.view(self)
 		await check_quick()
 		await Picks.of_mode(self, "versus", true)
+		await check_keys()
 		await check_pause()
 		await check_land()
 		await check_ambience()
@@ -2430,6 +2431,41 @@ func check_quick() -> void:
 		expect(v.run.frozen(1), "%s: a plain right click still freezes" % who)
 		v.queue_free()
 		await frames(2)
+
+
+## No key of the old modes does anything, in the shop or in a fight, with somebody selected.
+func check_keys() -> void:
+	var v := View.new()
+	root.add_child(v)
+	await frames(3)
+	v.run.houses = {12: {"kind": "howitzer", "makes": "howitzer", "level": 1, "parts": 1, "paid": 3}, 4: {"kind": "guard", "makes": "guard", "level": 1, "parts": 1, "paid": 3}}
+	v.rebuild()
+	for fights in [false, true]:
+		if fights:
+			await key(KEY_ENTER)
+			v.opening = 9.0
+			v._glide()
+			v.paused = true
+		await frames(2)
+		v._take([v.m.units[0].id])
+		var as_is := func() -> Array: return [v.mode, v.selected.duplicate(), v.sites.duplicate(), v.watched, v.zoom, v.pan, v.paused, v.menu, v.phase, v.run.copper, v.groups.duplicate(true), v.m.units.map(func(u: Dictionary) -> Array: return [u.get("order", {}).duplicate(), u.get("moded", false)])]
+		var before: Array = as_is.call()
+		for code: Key in range(KEY_A, KEY_Z + 1) + [KEY_TAB, KEY_F2, KEY_F3, KEY_F5] + (range(KEY_1, KEY_9 + 1) if fights else []):
+			if code == (KEY_P if fights else KEY_R): # pause, and Reroll
+				continue
+			await key(code)
+			expect(as_is.call() == before, "%s does nothing %s" % [OS.get_keycode_string(code), "in a fight" if fights else "in the shop"])
+	for way: Array in [[KEY_A, Vector2.RIGHT], [KEY_W, Vector2.DOWN], [KEY_RIGHT, Vector2.LEFT], [KEY_DOWN, Vector2.UP]]:
+		var e := InputEventKey.new()
+		e.keycode = way[0]
+		for down in [true, false]:
+			e = e.duplicate()
+			e.pressed = down
+			Input.parse_input_event(e)
+			Input.flush_buffered_events()
+			expect(v._scroll_dir() == (way[1] if down else Vector2.ZERO), "held, %s moves the camera" % OS.get_keycode_string(way[0]))
+	v.queue_free()
+	await frames(2)
 
 
 ## Space stops a fight, and one can look round in it meanwhile.
