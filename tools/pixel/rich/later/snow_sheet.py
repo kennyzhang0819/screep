@@ -1,9 +1,9 @@
-"""The sheet of the snow's boss and the three tries for its small enemy, docs/images/act3-snow-second.png: beside units of the game on the floor of the snow arena,
+"""The sheet of the snow's boss and its kin, docs/images/snow-family.png: beside units of the game on the floor of the snow arena,
 at x4 and x2, at x1 with their mirror images, and as black shapes."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageOps
-import snow_boss, snow_small
+import snow_boss, snow_family
 from core import OUT, ROOT, Fig
 
 W, BG, PALE, TEXT, ON = 1880, (24, 27, 35), (128, 142, 158), (214, 216, 212), (242, 170, 62)
@@ -39,36 +39,36 @@ def big(im, k):
 
 def main(out):
     b = boss()
-    tries = [snow_small.still(k) for k in snow_small.TRIES]
-    guard, wolf, snapper, quillback, titan, mammoth = (ours(k) for k in ("guard", "wolf", "snapper", "quillback", "titan", "mammoth"))
-    sheet = Image.new("RGB", (W, 1464), BG)
+    kin = {k: snow_family.still(k) for k in snow_family.KIN}
+    guard, wolf, titan = (ours(k) for k in ("guard", "wolf", "titan"))
+    fly = kin["flyer"]  # up in the air, as in the game
+    kin["flyer"] = Image.new("RGBA", (fly.width, fly.height + 14))
+    kin["flyer"].paste(fly)
+    sheet = Image.new("RGB", (W, 1610), BG)
     d = ImageDraw.Draw(sheet)
     say = lambda x, y, t: d.text((x, y), t, fill=TEXT, font_size=20)
-    say(20, 8, "small, x4: 1 lampling, 2 lancer, 3 picker, beside Guard, Wolf, Snapper, Quillback")
-    line = [*tries, guard, wolf, snapper, quillback]
-    sheet.paste(big(row(line, 300, 46, (300, 400), 14), 4).convert("RGB"), (20, 36))
-    say(1260, 8, "x2")
-    sheet.paste(big(row(line, 280, 46, (300, 400), 10), 2).convert("RGB"), (1260, 36))
-    say(1260, 140, "x1, and mirrored")
-    sheet.paste(row(line, 280, 46, (300, 400), 10).convert("RGB"), (1260, 166))
-    sheet.paste(ImageOps.mirror(row(line, 280, 46, (300, 400), 10)).convert("RGB"), (1550, 166))
-    say(20, 232, "the boss, x4, beside Titan and Mammoth")
-    sheet.paste(big(row([tries[2], b, titan, mammoth], 460, 136, (300, 330), 14), 4).convert("RGB"), (20, 260))
-    say(20, 816, "on the frozen pond, x4")
-    sheet.paste(big(row([tries[0], b, tries[1]], 260, 150, (470, 385), 12), 4).convert("RGB"), (20, 844))
-    say(1080, 816, "x2, as in the game")
+    say(20, 8, "x4: Picker, Lampling, Charger, Flyer, the Nest whole and broken, beside Guard and Wolf")
+    sheet.paste(big(row([kin["picker"], kin["lampling"], kin["charger"], kin["flyer"], kin["nest"], kin["nest_broken"], guard, wolf], 460, 76, (300, 390), 13), 4).convert("RGB"), (20, 36))
+    say(20, 352, "x4: the boss, beside Titan and Guard")
+    sheet.paste(big(row([kin["picker"], b, titan, guard], 460, 136, (300, 330), 20), 4).convert("RGB"), (20, 380))
+    say(20, 936, "x2, as in the game")
     m = ImageOps.mirror
-    sheet.paste(big(row([wolf, guard, titan, guard, m(tries[2]), m(b), m(tries[1])], 400, 150, (320, 330), 3), 2).convert("RGB"), (1080, 844))
+    foes = [m(kin[k]) for k in ("charger", "picker", "picker", "flyer", "lampling")]
+    sheet.paste(big(row([wolf, guard, guard, titan, guard, *foes, m(b), m(kin["nest"])], 620, 140, (270, 330), 4), 2).convert("RGB"), (20, 964))
+    say(1290, 936, "x1, and mirrored")
+    line = row([*(kin[k] for k in ("picker", "lampling", "charger", "flyer", "nest")), b], 560, 136, (300, 330), 10)
+    sheet.paste(line.convert("RGB"), (1290, 964)); sheet.paste(m(line).convert("RGB"), (1290, 1108))
     shade = lambda im: Image.composite(Image.new("RGBA", im.size, (18, 20, 30, 255)), Image.new("RGBA", im.size), im.getchannel("A"))
-    say(1080, 1160, "black, x2")
-    d.rectangle((1080, 1188, W - 1, 1443), fill=PALE)
-    x = 1100
-    for im in (b, *tries, guard, wolf):
+    say(20, 1256, "black, x2")
+    d.rectangle((20, 1284, W - 20, 1590), fill=PALE)
+    x = 40
+    for im in (kin["picker"], kin["lampling"], kin["charger"], kin["flyer"], kin["nest"], kin["nest_broken"], b, titan, guard, wolf):
         im = big(shade(im), 2)
-        sheet.paste(im, (x, 1430 - im.height), im)
-        x += im.width + 18
+        sheet.paste(im, (x, 1570 - im.height), im)
+        x += im.width + 22
+    print(x)
     sheet.save(out)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "images", "act3-snow-second.png"))
+    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "images", "snow-family.png"))
