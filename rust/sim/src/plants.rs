@@ -226,7 +226,7 @@ impl Side {
 
     /// _raise: one of the fallen stands up again, once, if somebody who revives has the energy.
     pub fn raise(&mut self, d: &Data, i: usize) {
-        if self.all[i].eaten {
+        if self.all[i].eaten || d.kinds[self.all[i].kind].unbowed {
             return;
         }
         for n in 0..self.units.len() {

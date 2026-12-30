@@ -25,23 +25,37 @@ On bosses in general: two that revive each other turn into a [tiresome chase](ht
 - **It has to be seen in the fight:** a sign over whom it hits, a bar for what is left, a clock for what is coming.
 - **Bodies are few.** An army has 120 at most, and a player's town grows about as much from round 10 to 15 as in all rounds before: act 3 is for heavy bodies and for rules, not for crowds.
 
-## Act 3, the desert
+## The rules of act 3
 
-| Id | Name | What it does, in a line | Rule | What answers it |
-|---|---|---|---|---|
-| `zombie_hexer` | Hexer | takes control of your strongest unit for some seconds | `leash`, there is | several strong units instead of one; whoever reaches him: flyers, long range; stuns end it |
-| `zombie_rotter` | Rotter | spits poison that goes through armor and shields | `venom`, there is | healers, who take it off; killing fast |
-| `zombie_hurler` | Hurler | throws Zombies over your front line | new: `hurls` | somebody tough at the back |
-| `zombie_shrieker` | Shrieker | flyer whose scream makes units flee | `fear`, there is, on a flyer | anti-air; not all in one place |
-| `zombie_doorman` | Doorman | his door stops shots from the front | new: `door` | splash, spells, melee, whoever comes from the side |
-| `zombie_grave` | Grave | building that keeps sending Zombies until it falls | `building`, `spawn`, there are | long range, flyers, quick units |
-| `zombie_totem` | Totem | building: all near it take half damage until it falls | `aura` with `cut`, there is | the same |
+The rules stand and are tested; the world they get, with its looks, names and texts, is not chosen yet. Until then the ids say what each does, the names are plain, the sheets are borrowed (`SAME` in `view/rich.gd`), and the armies wait in an act no run draws (`act3` in `data/rounds/zombies.json`, `place` 0). `tests/zombies_check.gd` and `tests/rust_check.gd` fight them all the same.
 
-Three bosses, one drawn for each run:
+| Id | What it does, in a line | Rule | What answers it |
+|---|---|---|---|
+| `act3_curse` | takes control of your strongest unit for some seconds | `leash` | several strong units instead of one; whoever reaches it: flyers, long range; stuns end it |
+| `act3_venom` | poison that goes through armor and shields | `venom` | healers, who take it off; killing fast |
+| `act3_thrower` | throws small ones over your front line | `sprout` with `behind` | somebody tough at the back |
+| `act3_flyer` | flyer whose scream makes units flee | `fear` | anti-air; not all in one place |
+| `act3_wall` | stops shots from the front | `door` | splash, spells, melee, whoever comes from the side |
+| `act3_nest` | building that keeps sending small ones until it falls | `building`, `spawn` | long range, flyers, quick units |
+| `act3_totem` | building: all near it take half damage until it falls | `aura` with `cut` | the same |
 
-- **The Twins** (`zombie_twin_jaw`, melee and tough; `zombie_twin_eye`, a caster who shoots from behind). When one falls, he gets up again after 8 seconds with half his health, as long as the other stands. A clock over the fallen one shows the time left. *Asks for damage in two places at once:* splash, long range and flyers besides a front. New: `twin`.
-- **The Colossus** (`zombie_colossus`, with `zombie_colossus_fist`, `_maw` and `_eye`). His body cannot be hurt and is not aimed at while a part lives. The fist stuns groups, the maw spews poison, the eye burns from afar; each is gone with its part. When all are dead he falls. *Asks for damage that lasts and for units that stand spread out.* New: `parts`.
-- **The Pale King** (`zombie_king`, then `zombie_king_foot`, then `zombie_king_ghost`). A slow giant on his throne; when it breaks he goes on on foot, quick, and cuts through groups; when he falls, his ghost goes on, quicker still and frail, and heals by every blow. *Asks for strength that is left at the end:* whoever spends all on the giant loses to the ghost. Everybody can hit all three: a last form that flew would beat a town without anti-air for sure. New: `next`.
+Three bosses, one drawn for each run (`sim/kit_bosses.gd`):
+
+- **Twins** (`act3_twin_near`, melee and tough; `act3_twin_far`, who shoots groups from behind; `twin`). When one falls, it gets up again after 8 seconds with half its health, as long as the other stands. A clock over the fallen one and beside its bar shows the time left. *Asks for damage in two places at once:* splash, long range and flyers besides a front.
+- **One of many parts** (`act3_body` with `act3_part_a`, `_b` and `_c`; `parts`). The body cannot be hurt, and nobody aims at it, while a part lives; then it is hurt like anybody. One part stuns groups, one poisons, one makes units flee; each is gone with its part. There may be any number of them, and several alike: `act3_shut` has five shards of one kind round it, each with a piece of the bar. *Asks for damage that lasts and for units that stand spread out.*
+- **One with three forms** (`act3_form_a`, `_b`, `_c`; `next`). A slow giant; then quick, with blows that hit groups; then quicker still, frail, and healing by itself. *Asks for strength that is left at the end.* Everybody can hit all three: a last form that flew would beat a town without anti-air for sure.
+
+**Two worlds, one set of rules:** `"like": "act3_twin_near"` gives a unit of the pack all of another's numbers, abilities and traits, and it says itself only what differs, its name, its colour, which kind is its twin, or a number. Until it has its own, it also has the other's text, sheets and effects (`Texts._its`, `Rich.enable`, `Flair._looks`). It needs its own line under `houses` in `data/rounds/zombies.json`.
+
+```json
+"act3_shard": {"like": "act3_part_b", "name": "Shard", "hp": 8000, "dmg": 60, "r": 0.8}
+```
+
+**Bosses are `unbowed`:** nobody takes control of them, eats them whole or raises them again, or the fight would be over before it is one, and a form eaten would have no next. This holds for the Alpha Hulk and the Crawler too.
+
+**How hard:** the lab's player who merges wins about 70% of his fights with each of the three, 80 to 90% of rounds 11 to 14, and with them in act 3 about 40% of whole runs (most heroes 30 to 60%, Duplicator none). Each kind's health and the armies are to be tried again once the world is there.
+
+Their health is a bar for each of them under the army's (`_draw_bosses` in `view/rounds_hud.gd`), in segments for parts and forms.
 
 ## A life back for a boss?
 

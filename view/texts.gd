@@ -10,9 +10,14 @@ const GIVEN := ["feeds", "grows", "trains", "learns", "drills", "food", "scent",
 static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
 
 
+## A kind's own entry, or that of the one whose rules it has.
+static func _its(kind: String) -> Dictionary:
+	return ALL.units.get(kind, ALL.units.get(R.D.UNITS.get(kind, {}).get("like", ""), {}))
+
+
 ## {says, tips} of a kind as this hero has it, {} for one that rounds do not know.
 static func of(who: Dictionary, kind: String) -> Dictionary:
-	var t: Dictionary = ALL.units.get(kind, {})
+	var t := _its(kind)
 	if not t.has("without"):
 		return t
 	var entry := R.entry(who, R.house_of(kind)) if who.has("stock") else {}
@@ -37,7 +42,7 @@ static func structure(kind: String) -> Dictionary:
 
 ## A square that many units have.
 static func shared(kind: String, square: String) -> String:
-	return ALL.units.get(kind, {}).get("tips", {}).get(square, ALL.shared[square])
+	return _its(kind).get("tips", {}).get(square, ALL.shared[square])
 
 
 ## What a spell does, whoever has it now: the text of the one it is told of.

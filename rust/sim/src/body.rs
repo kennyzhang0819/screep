@@ -131,6 +131,7 @@ pub struct Body {
     pub sown: i64,
     pub raised: bool,
     pub relit: bool,
+    pub limb: Option<(usize, V2)>, // whose part it is, and where on him
     pub gone: bool,
     pub waited: bool,
     pub idle: f64,
@@ -444,6 +445,8 @@ pub struct Husk {
     pub t: f64,
     pub time: f64,
     pub wave: bool,
+    pub hp: Option<f64>,
+    pub twin: Option<usize>, // who has to live for him to get up
 }
 
 /// One who slept, on his way up.

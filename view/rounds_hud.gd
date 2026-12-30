@@ -587,6 +587,22 @@ func _draw_score(x: float, off := 0.0) -> void:
 	Ui.pop(v.ui)
 
 
+## The bosses of the other side under the bar of its army, side by side: a name and a bar for each, in pieces where he has parts or forms still to
+## come, and a clock while one lies there who gets up again.
+func _draw_bosses(r: Rect2, y: float) -> void:
+	var all: Array = v.bosses()
+	var each: float = (r.size.x + 10.0) / maxi(all.size(), 1) - 10.0
+	for i in all.size():
+		var b: Dictionary = all[i]
+		var x := r.position.x + i * (each + 10.0)
+		var most: float = b.segs.reduce(func(sum: float, s: Array) -> float: return sum + s[1], 0.0)
+		for s: Array in b.segs:
+			var w := maxf(6.0, roundf((each - 4.0 * (b.segs.size() - 1)) * s[1] / most))
+			Ui.bar(v.ui, Rect2(x, y, w, 9.0), clampf(s[0] / s[1], 0.0, 1.0), LIFE)
+			x += w + 4.0
+		Ui.float_text(v.ui, Vector2(r.position.x + i * (each + 10.0) + each, y + 19.0), b.name + (" %d" % ceili(b.t) if b.t > 0.0 else ""), Ui.BODY, DAY if b.t > 0.0 else Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
 const ACT_LONG := 2.3 # seconds the name of an act stands over the land
 
 
@@ -813,6 +829,8 @@ func _draw_fight() -> void:
 		if v.run.ahead().is_empty():
 			Ui.float_text(ui, Vector2(r.end.x if i == 0 else r.position.x, c.y + 20), "%d - %d" % [town.wins, town.losses], Ui.BODY, Ui.MUTED, HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
 		_note(face, s.who.name, _says_who(s.who))
+		if i == 1:
+			_draw_bosses(r, c.y + 34)
 		_draw_sleepers(s, Vector2(r.position.x + Ui.P if i == 0 else r.end.x - Ui.P, c.y + 46), -way)
 	for i in 4:
 		var b := speed_rect(i)
