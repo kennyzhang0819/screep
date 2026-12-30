@@ -2,7 +2,7 @@
 Drawn at their final size with the brushes of the giants (zombie_brush.py); all have the family's face (docs/rich-style.md).
 On sand, purple, bone and dark green stand out; the one accent of each is never green, which is poison's."""
 import math
-import core
+import beasts, core
 from zombie_brush import *
 
 core.RAMPS.update({
@@ -34,16 +34,19 @@ def outline(P, W):
 
 def limb(c, a, b, e, w, ramp, step=3, seed=1, wrist=.56):
     """An arm or a leg a-b-e: a knotted upper half, a knob of bone at the joint, a forearm of cord."""
+    X = Place(a)
+    a, b, e = (0, 0), (b[0] - a[0], b[1] - a[1]), (e[0] - a[0], e[1] - a[1])
+
     def half(p, q, prof, bend):
         d, m = math.dist(p, q) or 1, len(prof) - 1
         n = (-(q[1] - p[1]) / d, (q[0] - p[0]) / d)
         k = [bend * math.sin(math.pi * i / m) for i in range(m + 1)]
         return outline([(p[0] + (q[0] - p[0]) * i / m + n[0] * k[i], p[1] + (q[1] - p[1]) * i / m + n[1] * k[i]) for i in range(m + 1)], [w * v for v in prof])
-    c.flesh(O, [(half(b, e, (.78, 1.12, .9, wrist, wrist), -w * .1), ramp, w * .5, 0), (half(a, b, (1.0, 1.32, 1.12, .74), w * .12), ramp, w * .6, 1.4)], seed=seed, size=2.3, base=step - .4)
+    c.flesh(X, [(half(b, e, (.78, 1.12, .9, wrist, wrist), -w * .1), ramp, w * .5, 0), (half(a, b, (1.0, 1.32, 1.12, .74), w * .12), ramp, w * .6, 1.4)], seed=seed, size=2.3, base=step - .4)
     if w > 5:
         t = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
         k = min(w, 8)
-        c.slab(O, [pt(b, t - 70, k * .42), pt(b, t - 10, k * .5), pt(b, t + 50, k * .3), pt(b, t + 190, k * .2)], BONE, 3)
+        c.slab(X, [pt(b, t - 70, k * .42), pt(b, t - 10, k * .5), pt(b, t + 50, k * .3), pt(b, t + 190, k * .2)], BONE, 3)
 
 
 def paw(c, p, a, k, ramp, step=3, nails=1.0, spread=1.0):
@@ -74,67 +77,141 @@ def corpse(c, p, deg, ramp=BRUISE, step=3):
     c.eye(O, (h[0], h[1] - 1), "zombie")
 
 
+def stride(k, reach, up, down=.6):
+    """One foot at k: how far ahead of its middle, and how high."""
+    k %= 1.0
+    if k < down:
+        return reach * (1 - 2 * k / down), 0
+    q = (k - down) / (1 - down)
+    return -reach * math.cos(math.pi * q), up * math.sin(math.pi * q)
+
+
+def leg(c, hip, x, lift, ground, w, ramp, step, seed, k=1.0):
+    """A leg from the hip to a foot at x, its knee ahead."""
+    a = (x, ground - 2 * k - lift)
+    l = math.dist(hip, a) / 2
+    knee = beasts.ik(hip, a, max(l + .3, w * 1.1), max(l + .3, w * 1.1), 1)
+    limb(c, hip, knee, a, w, ramp, step, seed)
+    foot(c, x + 1, ground - lift, ramp, k, round(step))
+
+
 # --- the hexer: ground 40 -------------------------------------------------------------------------------------------
 
-def hexer():
-    """A crone under a hat too big for her, with a doll of whom she means hung from her fingers by its threads."""
-    c = Zed()
-    limb(c, (17, 21), (24, 25), (30, 17), 4.6, HIDE, 2.4, 3); paw(c, (30, 17), -50, .8, HIDE, 2, 1.4)
-    # rags to the ground, layer over layer
+@part
+def hexer_robe(c):
     c.slab(O, ragged([(7, 20), (4, 30), (0, 40), (22, 40), (20, 30), (18, 20)], 1, 3, 1), ROBE, 1)
     for x0, y, w, r, s in ((3, 33, 17, SHROUD, 2), (4, 28, 15, ROBE, 3), (6, 23, 12, SHROUD, 3)):
         c.slab(O, ragged([(x0, y - 4), (x0 + w, y - 4), (x0 + w + 2, y + 4), (x0 + w * .7, y + 7), (x0 + w * .4, y + 3.6), (x0 + 1, y + 7), (x0 - 2, y + 3)], .8, 2.6, y), r, s)
     c.stroke(O, [(6, 24), (12, 26), (19, 24)], HEX, 3); c.dots(HEX, 4, (12, 27), (12, 28), (9, 26))
+
+
+@part
+def hexer_head(c):
     zombie_head(c, Place((14, 21), 6), .78, "zombie_3", 3)
-    # hair like wet string, and the hat
-    for u, l in ((9, 9), (11.4, 12), (13, 8)):
+    for u, l in ((9, 9), (11.4, 12), (13, 8)):  # hair like wet string
         c.spine(O, [(u, 14), (u - 2, 14 + l * .5), (u - .6, 14 + l)], 1.8, 1, SHROUD, 3, 2)
     c.slab(O, [(3, 13.4), (9, 10), (22, 8.6), (29, 10.4), (24, 12.6), (12, 14.4)], ROBE, 2, ((4, 12), (28, 10)))
     c.slab(O, [(9, 11), (10, 4), (7, -3), (1, -8), (9, -7), (15, -2), (18, 4), (20, 9.6)], ROBE, 3, ((8, -7), (15, 11)))
     c.stroke(O, [(9.4, 9.6), (15, 9.4), (19.4, 8)], HEX, 3); c.stroke(O, [(9.4, 10.6), (15, 10.4), (19.6, 9)], HEX, 2)
     c.stitch(O, [(10, 2), (14, 1), (16, 4)], gap=2.6, long=1.2)
-    # the doll, pins in it, its threads in her accent
-    limb(c, (10, 23), (15, 29), (25, 25), 5, HIDE, 3, 4); paw(c, (25, 25), 10, .9, HIDE, 3, 1.5)
-    for u in (28, 31, 34):
-        c.stroke(O, [(u - 2, 25), (32, 31)], HEX, 4)
-    c.slab(O, [(30, 31), (34, 31), (34.6, 36), (33.6, 39.4), (32, 37), (30.4, 39.4), (29.4, 36)], SHROUD, 4)
-    c.slab(O, [(30, 27.6), (34, 27.6), (34.6, 31), (29.6, 31)], SHROUD, 4); c.dots(HOLE, 0, (33, 29)); c.dots(HEX, 5, (32, 33), (36, 32), (28, 34)); c.stroke(O, [(35, 32), (33, 33)], IRON, 5); c.stroke(O, [(29, 34), (31, 34)], IRON, 5)
+
+
+@part
+def doll(c):
+    """Hung at 0 by its threads."""
+    c.slab(O, [(-2, 6), (2, 6), (2.6, 11), (1.6, 14.4), (0, 12), (-1.6, 14.4), (-2.6, 11)], SHROUD, 4)
+    c.slab(O, [(-2, 2.6), (2, 2.6), (2.6, 6), (-2.4, 6)], SHROUD, 4); c.dots(HOLE, 0, (1, 4)); c.dots(HEX, 5, (0, 8), (4, 7), (-4, 9)); c.stroke(O, [(3, 7), (1, 8)], IRON, 5); c.stroke(O, [(-3, 9), (-1, 9)], IRON, 5)
+
+
+def hexer(d=(0, 0), nod=0, far=(13, -4), hand=(25, 25), swing=0.0, sway=0.0):
+    """A crone under a hat too big for her, with a doll of whom she means hung from her fingers by its threads. `far`: how far her
+    raised hand is from its shoulder; `hand`: the one with the doll; `swing`: of the doll; `sway`: of her rags."""
+    c = Zed()
+    limb(c, (17 + d[0], 21 + d[1]), (17 + d[0] + far[0] * .54, 21 + d[1] + far[1] * .4 + 5), (17 + d[0] + far[0], 21 + d[1] + far[1]), 4.6, HIDE, 2.4, 3); paw(c, (17 + d[0] + far[0], 21 + d[1] + far[1]), -50, .8, HIDE, 2, 1.4)
+    c.stamp(hexer_robe().rows(lambda y: d[0] + sway * max(0, (y - 22) / 18)), (0, 0))
+    c.stamp(hexer_head(), (d[0], d[1] + nod))
+    h = (hand[0] + d[0], hand[1] + d[1])
+    limb(c, (10 + d[0], 23 + d[1]), ((10 + h[0]) / 2 - 2, h[1] + 4), h, 5, HIDE, 3, 4); paw(c, h, 10, .9, HIDE, 3, 1.5)
+    to = (h[0] + 7 + swing, h[1])
+    for u in (3, 6, 9):
+        c.stroke(O, [(h[0] + u - 2, h[1]), (to[0], to[1] + 4)], HEX, 4)
+    c.stamp(doll().rows(lambda y: swing * y / 14), to)
     return c
+
+
+def hexer_clips():
+    def step(i):
+        """She glides; only her rags and what hangs from her know that she walks."""
+        k = i / 8
+        return hexer((round(.7 * wave(k)), (0, -1, -1, 0)[i % 4]), (0, 0, 1, 0)[i % 4], (13, -4 + wave(k)), (25, 25 + .8 * wave(k, .2)), -2 + 2 * wave(k * 2, .1), -1.6 - 1.4 * wave(k * 2))
+    return {"idle": [hexer((0, (0, 0, 1, 1, 1, 0)[i]), (0, 0, 0, 0, 1, 0)[i], (13 + .8 * wave(i / 6), -4 + 1.4 * wave(i / 6, .2)), (25, 25), 1.4 * wave(i / 6, .1), .8 * wave(i / 6, .3)) for i in range(6)],
+            "walk": [step(i) for i in range(8)]}
+
 
 
 # --- the leech: ground 42 --------------------------------------------------------------------------------------------
 
-def leech():
-    """He takes what others live on: an arm that has become a needle, and a bladder of what he took slung under it."""
-    c = Zed()
-    limb(c, (18, 17), (26, 22), (31, 30), 4.6, PALE, 2.2, 5); paw(c, (31, 30), 60, .8, PALE, 2)
-    limb(c, (15, 27), (20, 33), (18, 40), 5, PALE, 2.2, 6); foot(c, 19, 42, PALE, .8, 2)
-    limb(c, (10, 27), (9, 34), (7, 40), 5.4, PALE, 3, 7); foot(c, 8, 42, PALE, .8, 3)
+@part
+def leech_body(c):
     # lean, bent, every rib to be counted
     c.flesh(O, [([(6, 28), (4, 18), (8, 10), (16, 9), (21, 14), (20, 22), (16, 29), (9, 31)], PALE, 8, 0), ([(5, 20), (6, 12), (13, 8), (19, 11), (14, 16), (9, 21)], BRUISE, 5, 3)], seed=3, size=2.3)
     for v in (18, 21, 24):
         c.spine(O, [(9, v + 1), (14, v + 1.6), (19, v - 1)], 1.8, 1.2, BONE, 2, 3)
-    c.slab(O, ragged([(6, 27), (17, 27), (19, 34), (14, 33), (11, 37), (5, 34)], .8, 2.4, 3), "za_door", 3); c.stroke(O, [(6, 28), (17, 28)], IRON, 4)
+    c.slab(O, ragged([(6, 27), (17, 27), (19, 34), (14, 33), (11, 37), (5, 34)], .8, 2.4, 3), DOOR, 3); c.stroke(O, [(6, 28), (17, 28)], IRON, 4)
+
+
+@part
+def leech_head(c):
     zombie_head(c, Place((19, 13), 8), .74, "zombie_3", 6)
-    c.slab(O, [(12, 5), (15, 1), (22, 0), (25, 3), (20, 3), (15, 7)], "za_door", 3)  # a barber's cap
-    # the bladder, its veins full, a tube to the needle
+    c.slab(O, [(12, 5), (15, 1), (22, 0), (25, 3), (20, 3), (15, 7)], DOOR, 3)  # a barber's cap
+
+
+@part
+def bladder(c):
+    """What he took, its veins full, on a strap."""
     c.flesh(O, [([(12, 19), (17, 17), (23, 20), (25, 27), (21, 33), (14, 32), (10, 26)], BLOOD, 7, 0)], seed=8, size=2.2, base=3)
     c.stroke(O, [(14, 20), (15, 25), (13, 29)], BLOOD, 1); c.stroke(O, [(15, 25), (19, 27), (20, 31)], BLOOD, 1); c.stroke(O, [(19, 27), (22, 24)], BLOOD, 1); c.dots(BLOOD, 5, (17, 20), (18, 20), (17, 21))
     c.stroke(O, [(11, 21), (17, 30)], SHROUD, 4); c.stroke(O, [(12, 21), (18, 30)], SHROUD, 2)
-    c.spine(O, [(22, 22), (28, 26), (33, 22), (35, 18)], 2.4, 2, BLOOD, 3, 3)
-    limb(c, (13, 14), (22, 17), (31, 14), 6, PALE, 3, 9)
-    c.slab(O, [(29, 11), (35, 10), (38, 13), (36, 17), (30, 17)], IRON, 3); c.stroke(O, [(31, 13), (36, 12)], IRON, 5)
-    c.spine(O, [(36, 13.6), (46, 14), (56, 17)], 3, 1, BONE, 4, 5); c.dots(BLOOD, 3, (55, 17), (56, 18), (56, 20), (54, 17), (53, 16))
+
+
+@part
+def needle(c, deg):
+    """The wrist at 0."""
+    x = Place((0, 0), deg)
+    c.slab(x, [(-2, -3), (4, -4), (7, -1), (5, 3), (-1, 3)], IRON, 3); c.stroke(x, [(0, -1), (5, -2)], IRON, 5)
+    c.spine(x, [(5, -.4), (15, 0), (25, 3)], 3, 1, BONE, 4, 5); c.dots(BLOOD, 3, x((24, 3)), x((25, 4)), x((23, 3)), x((22, 2)))
+
+
+def leech(d=(0, 0), nod=0, feet=((8, 0), (19, 0)), far=(31, 30), hand=(31, 14), deg=0, slosh=0):
+    """He takes what others live on: an arm that has become a needle, and a bladder of what he took slung under it."""
+    c = Zed()
+    X = Place(d)
+    limb(c, X((18, 17)), ((X((18, 17))[0] + far[0]) / 2 + 2, (X((18, 17))[1] + far[1]) / 2 - 1), far, 4.6, PALE, 2.2, 5); paw(c, far, 60, .8, PALE, 2)
+    leg(c, X((15, 27)), feet[1][0], feet[1][1], 42, 5, PALE, 2.2, 6, .8)
+    leg(c, X((10, 27)), feet[0][0], feet[0][1], 42, 5.4, PALE, 3, 7, .8)
+    c.stamp(leech_body(), d); c.stamp(leech_head(), (d[0], d[1] + nod)); c.stamp(bladder(), (d[0], d[1] + slosh))
+    h = X(hand)
+    m = Place(h, deg)
+    c.spine(O, [X((22, 22 + slosh)), X((28, 26 + slosh)), ((X((28, 26))[0] + m((4, 4))[0]) / 2 + 2, m((4, 4))[1] + 5), m((4, 4))], 2.4, 2, BLOOD, 3, 3)
+    limb(c, X((13, 14)), ((X((13, 14))[0] + h[0]) / 2, (X((13, 14))[1] + h[1]) / 2 + 3), h, 6, PALE, 3, 9)
+    c.stamp(needle(deg), h)
     return c
+
+
+def leech_clips():
+    def step(i):
+        k = i / 8
+        a, b = stride(k, 4.6, 3), stride(k + .5, 4.6, 3)
+        drop = (1, 1, 0, -1)[i % 4]
+        return leech((1, drop), (0, 1, 0, 0)[i % 4], ((10 + a[0], a[1]), (17 + b[0], b[1])), (30 - 3 * wave(k), 30), (31 + 1.4 * wave(k), 14), 6 * round(wave(k * 2, .2)), (0, 1, 1, 0)[i % 4])
+    return {"idle": [leech((0, (0, 0, 1, 1, 1, 0)[i]), (0, 0, 0, 0, 1, 0)[i], far=(31, 30 + wave(i / 6)), hand=(31, 14 + .8 * wave(i / 6, .2)), slosh=(0, 0, 0, 1, 1, 0)[i]) for i in range(6)], "walk": [step(i) for i in range(8)]}
+
 
 
 # --- the hurler: ground 66 ---------------------------------------------------------------------------------------------
 
-def hurler():
-    """All of him has gone into one arm; in its hand is one of his own, folded up to be thrown."""
-    c = Zed()
-    limb(c, (38, 26), (50, 34), (56, 26), 7, HIDE, 2.2, 3); paw(c, (56, 26), -20, 1.1, HIDE, 2)
-    limb(c, (34, 46), (43, 53), (41, 62), 10, HIDE, 2.2, 4); foot(c, 42, 66, HIDE, 1.3, 2)
+@part
+def hurler_body(c):
     c.flesh(O, [
         ([(10, 50), (6, 38), (9, 24), (18, 15), (32, 14), (42, 22), (44, 36), (40, 50), (28, 57), (15, 57)], HIDE, 15, 0),
         ([(20, 42), (32, 38), (43, 42), (40, 52), (28, 58), (18, 54)], PALE, 9, 6),
@@ -143,59 +220,120 @@ def hurler():
     c.stitch(O, [(20, 44), (30, 41), (42, 43)]); c.meat(O, [(8, 44), (17, 42), (20, 52), (12, 55)], 70, 3); c.sores(O, (34, 50), (26, 34))
     c.stitch(O, [(12, 30), (22, 27), (35, 21)])
     c.chain([(8, 50), (20, 54), (32, 54), (42, 48)], IRON)
+
+
+@part
+def hurler_rags(c):
     c.slab(O, ragged([(20, 53), (34, 53), (36, 62), (30, 60), (26, 66), (19, 61)], 1, 3, 4), ROBE, 3); c.slab(O, ragged([(12, 53), (20, 54), (19, 61), (12, 62)], .8, 3, 2), SHROUD, 2)
-    limb(c, (18, 48), (16, 56), (12, 62), 11, HIDE, 3, 6); foot(c, 14, 66, HIDE, 1.4, 3)
+
+
+@part
+def hurler_head(c):
     zombie_head(c, Place((38, 25), 4), 1.0, "zombie_4", 5, crown=.6)
     c.patch(O, [(35, 13), (40, 12), (42, 15), (37, 17)], BRUISE, 0, .4, 2)
-    # the arm: shoulder like a haunch, up and back, a fist round a dead man
-    corpse(c, (0, -7), -160); 
-    limb(c, (22, 25), (6, 14), (4, -4), 17, HIDE, 3.2, 3, .62)
-    c.meat(O, [(16, 14), (21, 17), (15, 25), (9, 20)], 40, 5); c.stitch(O, [(0, 4), (6, 5), (11, 3)]); c.plate(O, [(-2, 1), (9, 0), (9, 5), (-2, 6)], 3, None, .4, 3, ((1, 3), (6, 2)))
-    for u, s in ((-3, 2), (1, 3), (5, 3), (9, 4)):
-        c.spine(O, [(u, -3), (u - 1.4, -9), (u + 1.6, -12.4)], 4.4, 3.2, HIDE, s, s); c.slab(O, [(u + .4, -14), (u + 3, -13), (u + 2, -10.6)], BONE, 4)
+
+
+@part
+def hurler_fist(c, deg, full):
+    """The wrist at 0, the fingers up, round one of his own if it is `full`."""
+    x = Place((0, 0), deg)
+    if full:
+        corpse(c, x((-3, -8)), -160 + deg)
+    c.plate(x, [(-6, 0), (5, -1), (5, 4), (-6, 5)], 3, None, .4, 3, ((-3, 2), (2, 1)))
+    for u, s in ((-7, 2), (-3, 3), (1, 3), (5, 4)):
+        c.spine(x, [(u, -4), (u - 1.4, -10), (u + 1.6, -13.4)], 4.4, 3.2, HIDE, s, s); c.slab(x, [(u + .4, -15), (u + 3, -14), (u + 2, -11.6)], BONE, 4)
+
+
+def hurler(d=(0, 0), nod=0, feet=((13, 0), (41, 0)), far=(56, 26), hand=(4, -3), elbow=(6, 14), deg=0, full=True, sway=0.0):
+    """All of him has gone into one arm; in its hand is one of his own, folded up to be thrown."""
+    c = Zed()
+    X = Place(d)
+    s = X((38, 26))
+    limb(c, s, ((s[0] + far[0]) / 2 + 3, (s[1] + far[1]) / 2 + 8), far, 7, HIDE, 2.2, 3); paw(c, far, -20, 1.1, HIDE, 2)
+    leg(c, X((34, 46)), feet[1][0], feet[1][1], 66, 10, HIDE, 2.2, 4, 1.3)
+    c.stamp(hurler_body(), d)
+    c.stamp(hurler_rags().rows(lambda y: sway * max(0, (y - 53) / 12)), d)
+    leg(c, X((18, 48)), feet[0][0], feet[0][1], 66, 11, HIDE, 3, 6, 1.4)
+    c.stamp(hurler_head(), (d[0], d[1] + nod))
+    limb(c, X((22, 25)), X(elbow), X(hand), 17, HIDE, 3.2, 3, .62)
+    c.stamp(hurler_fist(deg, full), X(hand))
     return c
+
+
+def hurler_clips():
+    def step(i):
+        k = i / 10
+        a, b = stride(k, 6.5, 4), stride(k + .5, 6.5, 4)
+        drop = (2, 2, 1, 0, -1)[i % 5]
+        lag = (0, 1, 1, 0, 0)[i % 5]
+        return hurler((round(1.2 * wave(k)), drop), lag, ((15 + a[0], a[1]), (39 + b[0], b[1])), (55 - 4 * wave(k), 27 + drop), (4 + 1.4 * wave(k, .1), -3 + lag), (6, 14 + lag), 6 * round(.8 * wave(k * 2, .2)), sway=-1.6 * wave(k * 2, .1))
+    return {"idle": [hurler((0, (0, 0, 1, 1, 1, 1, 0, 0)[i]), (0, 0, 0, 0, 1, 0, 0, 0)[i], far=(56, 26 + 1.4 * wave(i / 8, .1)), hand=(4 + wave(i / 8, .2), -3 + .6 * wave(i / 8)), sway=.8 * wave(i / 8, .2)) for i in range(8)], "walk": [step(i) for i in range(10)]}
+
 
 
 # --- the shrieker: hangs in the air, its lowest rag at 40 --------------------------------------------------------------
 
-def shrieker():
-    """What is left of one who died crying out: a face between two long hands, hair, a shroud with nobody in it."""
-    c = Zed()
+@part
+def shrieker_shroud(c):
     for pts, r, s in (([(14, 16), (6, 26), (-4, 34), (-12, 36), (-2, 40), (6, 36), (12, 42), (16, 34), (24, 38), (23, 26), (22, 16)], SHROUD, 2),
                       ([(14, 16), (9, 26), (1, 33), (8, 33), (13, 39), (16, 31), (21, 33), (22, 17)], SHROUD, 4)):
         c.slab(O, ragged(pts, .9, 3, s), r, s, ((14, 16), (6, 38)))
     for a, b in (((15, 20), (9, 32)), ((18, 20), (15, 34))):
         c.stroke(O, [a, b], SHROUD, 2)
     c.ribs(O, [(13, 19), (21, 18), (21, 26), (14, 27)], [[(13, 21), (18, 20), (22, 21)], [(13, 24), (18, 23), (21, 24)]], 1.6, 3)
-    # hair, blown back
-    for v, l, d in ((2, 22, 186), (5, 27, 178), (8, 22, 170), (11, 26, 162), (0, 15, 198)):
-        m = pt((14, v), d, l * .5); c.spine(O, [(14, v), (m[0], m[1] - 2), pt((14, v), d - 6, l)], 4, 1, ROBE, 2 + (v % 2), 4)
+
+
+@part
+def shrieker_head(c, cries):
     zombie_head(c, Place((14, 16), -6), .92, "zombie_4", 8, False)
-    c.slab(O, [(20, 14), (23, 13), (25, 15), (24.4, 19), (21.6, 19.4), (20, 17)], HOLE, 1)  # the mouth: small, round, open
+    if cries:
+        c.slab(O, [(20, 14), (23, 13), (25, 15), (24.4, 19), (21.6, 19.4), (20, 17)], HOLE, 1)  # small, round, open
     c.slab(O, [(9, 2), (13, -1), (20, -.6), (23, 2), (16, 2.6), (11, 7)], ROBE, 3)
-    limb(c, (15, 22), (23, 28), (25, 19), 3.6, HIDE, 2.4, 4); limb(c, (12, 21), (12, 31), (18, 21), 4, HIDE, 3, 5)
+
+
+def shrieker(d=(0, 0), t=0.0, trail=0.0, cries=False, ring=0):
+    """What is left of one who died crying out: a face between two long hands, hair, a shroud with nobody in it. It hangs in the
+    air. `trail`: how far all that is loose is blown back; `ring`: how far the cry has come."""
+    c = Zed()
+    c.stamp(shrieker_shroud().rows(lambda y: (1.6 * wave(t, y / 40) - trail) * max(0, (y - 18) / 20)), d)
+    X = Place(d)
+    for v, l, a in ((2, 22, 186), (5, 27, 178), (8, 22, 170), (11, 26, 162), (0, 15, 198)):  # hair
+        a += 5 * wave(t, v * .06) + trail * 2
+        p = X((14, v)); m = pt(p, a, l * .5)
+        c.spine(O, [p, (m[0], m[1] - 2 + 1.4 * wave(t, .2 + v * .05)), pt(p, a - 6, l)], 4, 1, ROBE, 2 + (v % 2), 4)
+    c.stamp(shrieker_head(cries), d)
+    limb(c, X((15, 22)), X((23, 28)), X((25, 19)), 3.6, HIDE, 2.4, 4); limb(c, X((12, 21)), X((12, 31)), X((18, 21)), 4, HIDE, 3, 5)
     for u in (0, 1.8, 3.6):  # one hand laid along the cheek
-        c.spine(O, [(15.4 + u * .6, 22), (12.4 + u, 18), (12 + u, 13.6)], 1.8, 1.2, HIDE, 4, 4); c.dots(BONE, 5, (12 + u, 13))
-    # the cry
-    for r, s in ((7, 5), (11, 4), (15, 3)):
+        c.spine(O, [X((15.4 + u * .6, 22)), X((12.4 + u, 18)), X((12 + u, 13.6))], 1.8, 1.2, HIDE, 4, 4); c.dots(BONE, 5, X((12 + u, 13)))
+    for i in range(3 if ring else 0):
         for q in range(-34, 35, 5):
-            c.dots(WAIL, s, pt((25, 16), q, r)); 
+            c.dots(WAIL, 5 - i, pt(X((25, 16)), q, 3 + 4 * i + ring))
     return c
+
+
+def shrieker_clips():
+    return {"idle": [shrieker((0, round(1.4 * wave(i / 8))), i / 8) for i in range(8)], "walk": [shrieker((1, round(1.2 * wave(i / 8))), i / 8, 5) for i in range(8)]}
+
 
 
 # --- the shieldbearer: ground 38 -----------------------------------------------------------------------------------------
 
-def shieldbearer():
-    """The door of a church that is no more, carried before him: of him one sees eye, fingers and feet."""
-    c = Zed()
-    foot(c, 16, 38, HIDE, .9, 2); limb(c, (12, 26), (15, 31), (15, 36), 5, HIDE, 2.4, 3)
+@part
+def bearer_body(c):
     c.flesh(O, [([(4, 30), (2, 20), (6, 12), (14, 11), (19, 17), (18, 28), (11, 32)], HIDE, 8, 0), ([(3, 20), (6, 12), (13, 11), (12, 16), (6, 22)], BRUISE, 5, 3)], seed=5, size=2.3)
     c.meat(O, [(3, 24), (8, 22), (10, 28), (5, 30)], 60, 2); c.stitch(O, [(6, 16), (12, 17), (16, 14)], gap=2.6, long=1.2)
     c.slab(O, ragged([(4, 28), (15, 28), (16, 35), (10, 33), (4, 36)], .8, 2.4, 3), ROBE, 3); c.chain([(3, 28), (9, 30), (16, 28)], RUST, 4, 3.6)
-    limb(c, (7, 28), (8, 33), (5, 36), 5.4, HIDE, 3, 6); foot(c, 6, 38, HIDE, .9, 3)
+
+
+@part
+def bearer_head(c):
     zombie_head(c, Place((9, 13), 4), .78, "zombie_3", 7)
     c.slab(O, [(2, 6), (4, 1), (10, -1), (15, 1), (16, 4), (9, 3.4), (5, 8)], IRON, 3, ((9, -1), (6, 7))); c.stroke(O, [(5, 7), (9, 3), (16, 3.4)], IRON, 5)
-    # the door, seen a little from its edge
+
+
+@part
+def door(c):
+    """Seen a little from its edge, his fingers round it."""
     c.slab(O, [(18, 36), (18, 7), (21, -1), (27, -6), (30, -5), (24, 1), (21, 8), (21, 38)], DOOR, 1)
     c.slab(O, [(20, 38), (20, 8), (23, 0), (29, -6), (34, -1), (36, 7), (36, 37)], DOOR, 3)
     for u, v in ((24, 0), (28, -4), (32, -1)):
@@ -204,10 +342,31 @@ def shieldbearer():
         c.plate(O, [(20, v), (35.6, v), (35.6, v + 4), (20, v + 4)], 3, None, .3, v, ((22, v + 1), (27, v + 1), (33, v + 1)))
     c.slab(O, [(26, 13), (30, 13), (30, 22), (26, 22)], HOLE, 1); c.stroke(O, [(28, 13), (28, 22)], IRON, 4); c.stroke(O, [(26, 17), (30, 17)], IRON, 4)
     c.crack(O, (34, 24), (31, 26), (33, 31), (30, 35)); c.sores(O, (22, 24), (33, 14), ramp=HOLE)
-    for v in (15, 17.4, 19.8, 22.2):  # his fingers round its edge
+    for v in (15, 17.4, 19.8, 22.2):
         c.spine(O, [(17, v), (20.6, v - .4), (22.6, v + .2)], 2.4, 1.8, FRESH, 3, 4)
-    limb(c, (9, 15), (10, 22), (17, 19), 5.4, HIDE, 3, 8)
+
+
+def shieldbearer(d=(0, 0), nod=0, feet=((6, 0), (15, 0)), shield=(0, 0)):
+    """The door of a church that is no more, carried before him: of him one sees eye, fingers and feet."""
+    c = Zed()
+    X = Place(d)
+    leg(c, X((12, 26)), feet[1][0], feet[1][1], 38, 5, HIDE, 2.4, 3, .9)
+    c.stamp(bearer_body(), d)
+    leg(c, X((7, 28)), feet[0][0], feet[0][1], 38, 5.4, HIDE, 3, 6, .9)
+    c.stamp(bearer_head(), (d[0], d[1] + nod))
+    c.stamp(door(), shield)
+    limb(c, X((9, 15)), ((X((9, 15))[0] + 17 + shield[0]) / 2 - 3, 22 + shield[1]), (17 + shield[0], 19 + shield[1]), 5.4, HIDE, 3, 8)
     return c
+
+
+def shieldbearer_clips():
+    def step(i):
+        """The door is lifted, set down ahead, and he follows it."""
+        k = i / 8
+        a, b = stride(k, 3.8, 3), stride(k + .5, 3.8, 3)
+        return shieldbearer((0, (1, 0, 0, 1)[i % 4]), (0, 0, 1, 0)[i % 4], ((6 + a[0], a[1]), (14 + b[0], b[1])), ((0, 1, 2, 1)[i % 4], (0, -2, -1, 0)[i % 4]))
+    return {"idle": [shieldbearer((0, (0, 0, 1, 1, 1, 0)[i]), (0, 0, 0, 0, 1, 0)[i], shield=(0, 0)) for i in range(6)], "walk": [step(i) for i in range(8)]}
+
 
 
 # --- the grave: ground 34 ------------------------------------------------------------------------------------------------
@@ -223,7 +382,7 @@ def mound(c, open_):
         c.slab(O, [(u - w, v), (u, v - w), (u + w, v), (u, v + w * .8)], r, 3, dark=1)
 
 
-def grave(broken=False):
+def grave(broken=False, t=0.0):
     """It gives back whoever is in it, again and again. Broken: the stone split, the hole fallen in and dark."""
     c = Zed()
     if not broken:
@@ -238,18 +397,21 @@ def grave(broken=False):
         c.crack(O, (31, 18), (34, 22), (32, 26))
     mound(c, not broken)
     if not broken:
-        limb(c, (18, 31), (13, 25), (17, 17), 4.4, HIDE, 3, 3); paw(c, (17, 17), -70, .8, HIDE, 3)
-        limb(c, (31, 31), (37, 27), (36, 21), 4.2, FRESH, 2.4, 4); paw(c, (36, 21), -30, .75, HIDE, 3)
-        zombie_head(c, Place((24, 31), -8), .6, "zombie", 5)
+        a, b = (17 + 1.6 * wave(t), 17 + 1.4 * wave(t, .2)), (36 + 1.4 * wave(t, .4), 21 + 1.6 * wave(t, .6))
+        limb(c, (18, 31), (13, 25), a, 4.4, HIDE, 3, 3); paw(c, a, -70, .8, HIDE, 3)
+        limb(c, (31, 31), (37, 27), b, 4.2, HIDE, 2.4, 4); paw(c, b, -30, .75, HIDE, 3)
+        zombie_head(c, Place((24, 31 + round(.6 * wave(t, .3))), -8), .6, "zombie", 5)
         c.slab(O, ragged([(10, 34), (14, 31), (24, 33), (34, 31.4), (40, 34)], .6, 3, 9), SOIL, 3)
     else:
         c.slab(O, [(20, 30), (28, 29), (31, 31), (22, 32)], GRAVE, 2); c.spine(O, [(12, 33), (17, 30), (22, 31)], 2, 1.6, BONE, 3, 3)
+    for q in [q for q in c.px if q[1] > 34]:
+        del c.px[q]
     return c
 
 
 # --- the totem: ground 52 --------------------------------------------------------------------------------------------------
 
-def totem(broken=False):
+def totem(broken=False, t=0.0):
     """Three of them on one stake, who still keep watch: what stands near is under their eyes. Broken: the stake snapped, the
     light gone, the eyes shut."""
     c = Zed()
@@ -272,11 +434,23 @@ def totem(broken=False):
     for side in (-1, 1):
         for v, l, h in ((2, 13, 12), (22, 11, 9)):
             c.spine(O, [(16, v + 4), (16 + side * l * .7, v + 3), (16 + side * l, v - h)], 4, 1.4, BONE, 3 if side > 0 else 2, 4)
-            c.dots(WARD, 5, (16 + side * l, v - h - 2)); c.dots(WARD, 4, (16 + side * l, v - h - 3), (16 + side * l - 1, v - h - 2), (16 + side * l + 1, v - h - 2)); c.dots(WARD, 3, (16 + side * l, v - h - 4))
+            c.dots(WARD, 5, (16 + side * l, v - h - 2)); c.dots(WARD, 4, (16 + side * l, v - h - 3), (16 + side * l - 1, v - h - 2), (16 + side * l + 1, v - h - 2)); c.dots(WARD, 3, (16 + side * l, v - h - 4), *(((16 + side * l, v - h - 5),) if wave(t, .2 * (side + 1) + v * .02) > .3 else ()))
     for (p, k, s, n, t) in (((13, 46), 1.0, 3, "zombie_4", 4), ((14, 30), .86, 5, "zombie_3", -4), ((14, 15), .74, 7, "zombie_3", 6)):
         zombie_head(c, Place(p, t), k, eyes(n), s)
         c.stroke(O, [(p[0] - 5 * k, p[1] - 12.6 * k), (p[0] + 9 * k, p[1] - 12.4 * k)], WARD, 4); c.stroke(O, [(p[0] - 5 * k, p[1] - 11.6 * k), (p[0] + 9.6 * k, p[1] - 11.4 * k)], WARD, 2)
     c.slab(O, ragged([(9, 44), (24, 44), (25, 48), (20, 47), (17, 50), (9, 48)], .6, 2.4, 3), ROBE, 3)
     c.chain([(8, 33), (14, 36), (22, 34)], IRON, 4, 3.6)
-    c.slab(O, [(12, -2), (14, -9), (16, -14), (18, -9), (20, -2)], WARD, 3); c.slab(O, [(14.4, -4), (16, -10), (17.6, -4)], WARD, 5, dark=0)
+    c.slab(O, [(12, -2), (14, -9), (16, -14), (18, -9), (20, -2)], WARD, 3); c.slab(O, [(14.4, -4), (16, -10 - round(wave(t))), (17.6, -4)], WARD, 5, dark=0)
     return c
+
+
+CLIPS = {"hexer": hexer_clips, "leech": leech_clips, "hurler": hurler_clips, "shrieker": shrieker_clips, "shieldbearer": shieldbearer_clips,
+         "grave": lambda: {"idle": [grave(t=i / 8) for i in range(8)], "broken": [grave(True)]}, "totem": lambda: {"idle": [totem(t=i / 8) for i in range(8)], "broken": [totem(True)]}}
+#: canvas, cell, ground, the middle of what stands on it, where shots leave, the pace of its gait
+GRID = {"hexer": (22, 110, 40, 12, (32, 20), .92), "leech": (22, 130, 42, 14, (54, 17), .92), "hurler": (46, 180, 66, 26, (30, -10), 1.3), "shrieker": (24, 120, 42, 14, (27, 16), 1.0),
+        "shieldbearer": (28, 100, 38, 18, (38, 20), 1.0), "grave": (40, 90, 34, 24, (24, 20), 1), "totem": (26, 120, 52, 16, (16, -8), 1)}
+
+
+def frames(kind):
+    n, _, ground, middle = GRID[kind][:4]
+    return {name: [figure(c, middle, ground, n) for c in clip] for name, clip in CLIPS[kind]().items()}

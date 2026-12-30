@@ -44,7 +44,7 @@ def sheet(name, rows):
 
 zombie, hulk, crawler = ("Zombie", built("basic", "structures")), ("Hulk", built("hulk", "zombie_hulk")), ("Crawler", built("crawler", "zombie_crawler"))
 sheet("act3-enemies", [
-    [zombie, ("Hexer", fig(E.hexer())), ("Leech", fig(E.leech())), ("Shieldbearer", fig(E.shieldbearer())), ("Shrieker (flies)", fig(E.shrieker())), ("Hurler", fig(E.hurler())), hulk],
+    [zombie, ("Hexer", fig(E.hexer())), ("Leech", fig(E.leech())), ("Shieldbearer", fig(E.shieldbearer())), ("Shrieker (flies)", fig(E.shrieker(cries=True, ring=4))), ("Hurler", fig(E.hurler())), hulk],
     [zombie, ("Grave", fig(E.grave())), ("Grave, broken", fig(E.grave(True))), ("Totem", fig(E.totem())), ("Totem, broken", fig(E.totem(True))), crawler]])
 sheet("act3-bosses", [
     [zombie, ("Twins 1: the Sundered", fig(B.sundered())), ("Twins 2: Butcher and Widow", fig(B.butcher_and_widow()))],
