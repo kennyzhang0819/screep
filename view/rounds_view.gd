@@ -790,7 +790,7 @@ func _under(p: Vector2) -> int:
 		var off := (p - c) / half
 		var far: float = maxf(0.0, off.length() - 1.0) * minf(half.x, half.y)
 		if far == 0.0:
-			var at: float = x.pos.y + (1000.0 if up else 0.0)
+			var at: float = x.pos.y + (2000.0 if up else 1000.0 if D.UNITS.has(x.kind) and D.stats(x.kind).get("passive", {}).get("leads", false) else 0.0)
 			if at > front:
 				front = at
 				best = x.id

@@ -857,7 +857,7 @@ func _draw_bodies(_doomed: Array, base: Transform2D) -> void:
 	_on_both(func() -> void:
 		for u: Dictionary in sim.units:
 			if kits.high(u) <= 0.0 and not sim.under(u) and _on_screen(u):
-				order.append(Vector2(u.pos.y, rows.size()))
+				order.append(Vector2(u.pos.y + (1000.0 if D.stats(u.kind).get("passive", {}).get("leads", false) else 0.0), rows.size()))
 				rows.append([false, theirs, u])
 		for t: Dictionary in m.turrets:
 			if atk.view.grow(TILE * 2.0).has_point(px(t.pos)) and t.hp > 0.0:

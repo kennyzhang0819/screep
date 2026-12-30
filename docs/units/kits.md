@@ -90,6 +90,7 @@ All have `reach`, `energy` and `cd`. How they end:
 - Role `beam`: a steady ray, `dmg` a second, at one bug (`u.beam` its id, `u.firing`). `ramp` {step, max}: `u.heat` grows by `step` a second up to `max` while it stays on the same bug.
 - `warp` {radius} trait: troops for the area below it arrive under the unit instead of in the middle of it (`landing`): bought, rolled or summoned, in battle too.
 - `stride` trait: a ground unit that walks over rock, ledges and bodies, into any area (`footing`); its area is the floor it last stood over, it comes to rest only on an area's floor, and others pass under it. Only another who strides holds it up: in a round it goes round him where he stands and fights.
+- `leads` trait: presses on toward whom it strikes until 2 tiles off, walks at its own speed while its army marches in step, and is drawn above all others on the ground. For a boss.
 - `sight` {radius, more} trait: bugs within the radius are `expose`d, and in a match those with stealth are detected.
 - `double`: two shots at one bug each time it fires.
 - `hits`: `"ground"` on an ability (Earthshake, Rolling Sun) keeps it off flyers, as on a unit.

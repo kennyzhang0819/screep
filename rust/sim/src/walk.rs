@@ -262,6 +262,10 @@ impl Side {
                     self.land(c, i, k);
                 }
                 self.all[i].push = 0.0;
+                if gap > self.r.LEADS && k.leads && self.all[i].order != Order::Hold {
+                    self.all[i].walking = true;
+                    self.walk(c, i, k, at, k.speed, true);
+                }
                 self.attack(c, i, k, f);
                 return;
             }
@@ -732,7 +736,7 @@ impl Side {
     }
 
     pub fn walk(&mut self, c: &mut Ctx, i: usize, k: &Kind, to: V2, speed: f64, chase: bool) {
-        let mut speed = if self.marching { minf(speed, self.pace) } else { speed };
+        let mut speed = if self.marching && !k.leads { minf(speed, self.pace) } else { speed };
         speed *= self.haste(c, i);
         if self.all[i].air || k.stride {
             let r = c.d.kinds[self.all[i].kind].r;

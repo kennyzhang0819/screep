@@ -571,7 +571,7 @@ func _move_units() -> void:
 
 
 func _walk(u: Dictionary, to: Vector2, speed: float, chase: bool) -> void:
-	super(u, _bear_off(u, to) if strides(u) and not marching else to, minf(speed, pace) if marching else speed, chase)
+	super(u, _bear_off(u, to) if strides(u) and not marching else to, minf(speed, pace) if marching and not ustats(u).get("passive", {}).get("leads", false) else speed, chase)
 
 
 ## Behind allies who stand and fight nobody queues: he bears off until his way is clear, and so comes round the enemy's flank. Long legs are
