@@ -7,7 +7,7 @@ extends RefCounted
 const R := preload("res://sim/rounds_defs.gd")
 const GIVEN := ["feeds", "grows", "trains", "learns", "drills", "food", "scent", "lifts"] # of an entry of a pack: what makes a unit another one there
 
-const CAMP_ICONS := {"cry": "icon_rally", "infect": "icon_breeds", "frost": "icon_frost", "ignite": "icon_napalm", "curse": "icon_fear", "bubble": "icon_dew"}
+const CAMP_ICONS := {"cry": "icon_rally", "infect": "icon_breeds", "frost": "icon_frost", "ignite": "icon_napalm", "curse": "icon_fear", "shield": "icon_dew"}
 
 static var ALL: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rounds/texts.json"))
 

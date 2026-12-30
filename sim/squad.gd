@@ -1123,6 +1123,8 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 		_bleed(u, a.pays * rank_power(u))
 	var power: float = rank_power(u) * (1.0 + buffs.dmg)
 	events.append({"type": "cast", "id": u.id, "kind": u.kind, "ability": a.name, "pos": at, "from": u.pos})
+	if a.has("lands"): # it comes down so many seconds later, where he stands now
+		events[-1].lands = float(a.lands)
 	match a.name:
 		"brace":
 			u.brace = a.time
@@ -1161,6 +1163,8 @@ func _use(u: Dictionary, at: Vector2, which := 0) -> bool:
 				b.fear = a.time
 				b.target = -1
 				b.taunt_t = 0.0
+		"nova", "quake" when a.has("lands"):
+			zones.append({"kind": a.name, "owner": u.id, "pos": u.pos, "radius": a.radius, "dmg": a.dmg * power, "t": float(a.lands), "stun": a.stun, "low": a.get("hits", "") == "ground", "spell": true})
 		"nova", "quake":
 			for b: Dictionary in _low(near(u.pos, a.radius)) if a.get("hits", "") == "ground" else near(u.pos, a.radius):
 				b.stun = maxf(b.stun, a.stun)

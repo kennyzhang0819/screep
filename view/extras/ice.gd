@@ -117,7 +117,7 @@ func event(e: Dictionary) -> bool:
 				var u: Dictionary = v.sim.find(e.id)
 				if u.has("face"):
 					v.atk.star(lamp(u), "fire", true)
-					_lands.append({"at": v.px(v._unit_drawn(u)) + Rich.tip(e.kind, u.face), "t": Anim.LANDS})
+					_lands.append({"at": v.px(v._unit_drawn(u)) + Rich.tip(e.kind, u.face), "t": e.get("lands", Anim.LANDS)})
 		"strike":
 			if L.has("stomp"):
 				var u: Dictionary = v.sim.find(e.id)

@@ -38,6 +38,8 @@ func over() -> void:
 
 ## A machine with its fire out. Its embers come back as the time nears for it to get up.
 func _husk(h: Dictionary, base: Transform2D) -> void:
+	if Rich.has(h.kind) and Rich.count(h.kind, "fall") > 0: # it lies over those on the ground: view/extras/dragons.gd
+		return
 	var at: Vector2 = v.px(h.pos) - Vector2(0, v.rise(h) - 2 * T)
 	var left: float = h.t / h.time
 	Pix.oval(v, v.px(h.pos) + Vector2(0, 5 * T), 9 * T, 3 * T, Color(0, 0, 0, 0.3))
@@ -93,6 +95,8 @@ func event(e: Dictionary) -> bool:
 	var at: Vector2 = v.px(e.pos) if e.has("pos") else Vector2.ZERO
 	match e.type:
 		"relit":
+			if Rich.has(e.kind) and Rich.count(e.kind, "rise") > 0: # view/extras/dragons.gd tells it
+				return false
 			if Rich.on:
 				v.atk.blast(at, TILE * 0.9, "fire")
 				v.atk.dust(at, "fire", 14, 170.0, {"life": 0.6, "lift": -120.0})

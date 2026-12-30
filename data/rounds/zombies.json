@@ -127,7 +127,7 @@
 		},
 		{
 			"id": "ocean", "name": "Ocean", "place": 2, "arena": "strand",
-			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a", "camp": {"bubble": {"every": 6.0}}},
+			"foes": {"name": "The Deep", "face": "face_deep", "color": "3a8a9a", "camp": {"shield": {}}},
 			"rounds": [
 				[
 					{"name": "Crabs", "front": ["sea_crab 3", "sea_crab 3", "sea_crab 3", "sea_crab 3"], "middle": ["", "sea_trident 6", "sea_trident 6", ""]},
@@ -205,24 +205,24 @@
 			"foes": {"name": "Ice Hunters", "face": "face_ice", "color": "6c89a3", "camp": {"frost": {"gap": 0.5, "most": 10, "less": 0.04, "time": 2.0, "rest": 4.0, "cure": 0.03}}},
 			"rounds": [
 				[
-					{"name": "Pickers and Lancers", "front": ["ice_picker 17", "ice_lancer 5", "ice_lancer 5", "ice_picker 17"]},
-					{"name": "Pickers under Rays", "front": ["ice_picker 9", "ice_picker 9", "ice_picker 9", "ice_picker 9"], "middle": ["", "ice_ray 6", "ice_ray 6", ""]}
+					{"name": "Pickers and Lancers", "front": ["ice_picker 3", "ice_lancer 1", "ice_lancer 1", "ice_picker 3"]},
+					{"name": "Pickers under Rays", "front": ["ice_picker 2", "ice_picker 2", "ice_picker 2", "ice_picker 2"], "middle": ["", "ice_ray 2", "ice_ray 2", ""]}
 				],
 				[
-					{"name": "Lamplings behind Pickers", "front": ["ice_picker 15", "ice_lancer 4", "ice_lancer 4", "ice_picker 15"], "middle": ["", "ice_lampling 3", "ice_lampling 3", ""]},
-					{"name": "Lancers under Rays", "front": ["ice_lancer 3", "ice_lancer 3", "ice_lancer 3", "ice_lancer 3"], "middle": ["ice_ray 3", "ice_ray 3", "ice_ray 3", "ice_ray 3"]}
+					{"name": "Lamplings behind Pickers", "front": ["ice_picker 2", "ice_picker 3", "ice_picker 3", "ice_picker 2"], "middle": ["", "ice_lampling 1", "ice_lampling 1", ""]},
+					{"name": "Lancers under Rays", "front": ["", "ice_lancer 2", "ice_lancer 2", ""], "middle": ["ice_ray 2", "", "", "ice_ray 2"]}
 				],
 				[
-					{"name": "Lanterns", "front": ["ice_picker 21", "ice_lancer 9", "ice_lancer 9", "ice_picker 21"], "middle": ["", "ice_lantern 1", "ice_lantern 1", ""]},
-					{"name": "Lamplings and Lancers", "front": ["ice_lancer 4", "ice_lancer 6", "ice_lancer 6", "ice_lancer 4"], "middle": ["", "ice_lampling 2", "ice_lampling 2", ""]}
+					{"name": "Lanterns", "front": ["ice_picker 2", "ice_lancer 1", "ice_lancer 1", "ice_picker 2"], "middle": ["", "ice_lantern 1", "ice_lantern 1", ""]},
+					{"name": "Lamplings and Lancers", "front": ["ice_lancer 1", "ice_lancer 2", "ice_lancer 2", "ice_lancer 1"], "middle": ["", "ice_lampling 1", "ice_lampling 1", ""]}
 				],
 				[
-					{"name": "Lanterns under Rays", "front": ["ice_lancer 4", "ice_lancer 4", "ice_lancer 4", "ice_lancer 4"], "middle": ["", "ice_lantern 1", "ice_lantern 1", ""], "back": ["ice_ray 6", "", "", "ice_ray 6"]},
-					{"name": "The hunt", "front": ["ice_picker 18", "ice_lancer 5", "ice_lancer 5", "ice_picker 18"], "middle": ["ice_ray 6", "ice_lampling 1", "ice_lampling 1", "ice_ray 6"]}
+					{"name": "Lanterns under Rays", "front": ["ice_lancer 1", "ice_lancer 2", "ice_lancer 2", "ice_lancer 1"], "middle": ["", "ice_lantern 1", "ice_lantern 1", ""], "back": ["ice_ray 2", "", "", "ice_ray 2"]},
+					{"name": "The hunt", "front": ["ice_picker 3", "ice_lancer 2", "ice_lancer 2", "ice_picker 3"], "middle": ["", "ice_lampling 1", "ice_lampling 1", ""]}
 				],
 				[
-					{"name": "The Lamp Hunter and its pack", "front": ["", "ice_hunter 1", "", ""], "middle": ["ice_picker 16", "", "", "ice_picker 16"], "back": ["ice_ray 9", "", "", "ice_ray 9"]},
-					{"name": "The Lamp Hunter and its Lancers", "front": ["", "ice_hunter 1", "", ""], "middle": ["ice_lancer 5", "", "", "ice_lancer 5"], "back": ["", "ice_lampling 3", "ice_lampling 3", ""]}
+					{"name": "The Lamp Hunter and its pack", "front": ["", "ice_hunter 1", "", ""], "middle": ["ice_picker 4", "", "", "ice_picker 4"], "back": ["ice_ray 2", "", "", "ice_ray 2"]},
+					{"name": "The Lamp Hunter and its Lancers", "front": ["", "ice_hunter 1", "", ""], "middle": ["ice_lancer 2", "", "", "ice_lancer 2"], "back": ["", "ice_lampling 1", "ice_lampling 1", ""]}
 				]
 			],
 			"until": [
@@ -253,24 +253,24 @@
 			"foes": {"name": "Dragons", "face": "face_dragons", "color": "c02a1a", "camp": {"ignite": {"time": 3.0, "dps": 30.0, "jump": 3.0}}},
 			"rounds": [
 				[
-					{"name": "Drakes and Whelps", "front": ["dragon_drake 2", "dragon_drake 2", "dragon_drake 2", "dragon_drake 2"], "middle": ["dragon_whelp 6", "", "", "dragon_whelp 6"]},
-					{"name": "Whelps", "front": ["dragon_whelp 11", "dragon_whelp 11", "dragon_whelp 11", "dragon_whelp 11"]}
+					{"name": "Drakes and Whelps", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_whelp 3", "", "", "dragon_whelp 3"]},
+					{"name": "Wyverns", "front": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""], "middle": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				],
 				[
-					{"name": "Egg Nests", "front": ["dragon_drake 2", "dragon_drake 1", "dragon_drake 1", "dragon_drake 2"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "Wyverns over Drakes", "front": ["dragon_drake 2", "dragon_drake 3", "dragon_drake 3", "dragon_drake 2"], "middle": ["", "dragon_wyvern 5", "dragon_wyvern 5", ""]}
+					{"name": "Egg Nests", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
+					{"name": "Wyverns over Drakes", "front": ["", "dragon_drake 2", "dragon_drake 2", ""], "middle": ["", "dragon_wyvern 2", "dragon_wyvern 2", ""]}
 				],
 				[
-					{"name": "Horned Drakes", "front": ["dragon_drake 4", "dragon_horn 1", "dragon_horn 1", "dragon_drake 4"], "middle": ["dragon_whelp 7", "dragon_whelp 7", "dragon_whelp 7", "dragon_whelp 7"]},
-					{"name": "Wyverns and Whelps", "front": ["dragon_whelp 9", "dragon_whelp 9", "dragon_whelp 9", "dragon_whelp 9"], "middle": ["dragon_wyvern 3", "dragon_wyvern 3", "dragon_wyvern 3", "dragon_wyvern 3"]}
+					{"name": "Horned Drakes", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["", "dragon_wyvern 1", "dragon_wyvern 1", ""]},
+					{"name": "Wyverns and Whelps", "front": ["dragon_wyvern 1", "dragon_wyvern 2", "dragon_wyvern 2", "dragon_wyvern 1"], "middle": ["dragon_whelp 4", "", "", "dragon_whelp 4"]}
 				],
 				[
-					{"name": "Nests behind horns", "front": ["dragon_drake 2", "dragon_horn 2", "dragon_horn 2", "dragon_drake 2"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
-					{"name": "The brood", "front": ["dragon_drake 5", "dragon_drake 5", "dragon_drake 5", "dragon_drake 5"], "middle": ["dragon_wyvern 4", "", "", "dragon_wyvern 4"]}
+					{"name": "Nests behind horns", "front": ["dragon_drake 1", "dragon_horn 1", "dragon_horn 1", "dragon_drake 1"], "middle": ["", "dragon_nest 1", "dragon_nest 1", ""]},
+					{"name": "The brood", "front": ["dragon_drake 1", "dragon_drake 1", "dragon_drake 1", "dragon_drake 1"], "middle": ["dragon_wyvern 2", "", "", "dragon_wyvern 2"]}
 				],
 				[
-					{"name": "The dragons and their Drakes", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_drake 2", "", "", "dragon_drake 2"]},
-					{"name": "The dragons and their brood", "front": ["", "dragon_near 1", "", ""], "middle": ["", "dragon_nest 1", "dragon_far 1", ""], "back": ["dragon_whelp 6", "", "", "dragon_whelp 6"]}
+					{"name": "The dragons and their Drakes", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_drake 1", "", "", "dragon_drake 1"]},
+					{"name": "The dragons and their Wyverns", "front": ["", "dragon_near 1", "", ""], "middle": ["", "", "dragon_far 1", ""], "back": ["dragon_wyvern 1", "", "", "dragon_wyvern 1"]}
 				]
 			],
 			"until": ["snow", "snow", "snow", "snow", "snow"]

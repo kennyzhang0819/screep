@@ -1022,6 +1022,9 @@ impl Side {
         let power = u.power * (1.0 + 0.0);
         let rank = u.rank;
         tell!(self, "cast", "id" => Val::Id(id), "kind" => Val::Kind(kind), "ability" => Val::Word(a.name.clone()), "pos" => Val::At(at), "from" => Val::At(pos));
+        if let Some(t) = a.lands.filter(|_| self.record) {
+            self.events.last_mut().unwrap().with.push(("lands", Val::Num(t)));
+        }
         let mut z = Zone::new(Does::Blast, &a.name, at, a.radius, a.time);
         z.owner = id;
         match a.spell {
@@ -1063,6 +1066,11 @@ impl Side {
                         self.thaw(v, more);
                     }
                 }
+            }
+            Spell::Nova | Spell::Quake if a.lands.is_some() => {
+                (z.pos, z.dmg, z.stun, z.low, z.spell) = (pos, a.dmg * power, a.stun, a.low, true);
+                (z.t, z.time) = (a.lands.unwrap(), a.lands.unwrap());
+                self.add_zone(z);
             }
             Spell::Nova | Spell::Quake => {
                 let mut list = self.near(c, pos, a.radius);

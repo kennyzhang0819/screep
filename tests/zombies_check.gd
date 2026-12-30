@@ -17,6 +17,7 @@ const Arena := preload("res://view/arena.gd")
 const Picks := preload("res://tests/rounds_picks.gd")
 const Brief := preload("res://view/rounds_brief.gd")
 const Rich := preload("res://view/rich.gd")
+const DragonLook := preload("res://view/extras/dragons.gd")
 const Words := preload("res://view/words.gd")
 const Texts := preload("res://view/texts.gd")
 const Sprites := preload("res://view/sprites.gd")
@@ -53,6 +54,7 @@ func _initialize() -> void:
 		check_boss()
 		check_factions()
 		check_bosses()
+		check_dragons()
 		check_camps()
 	if part in ["", "view"]:
 		await check_view()
@@ -473,34 +475,43 @@ func check_camps() -> void:
 		expect(up.size() == (1 if kind == "archer" else 0) and up.all(func(u: Dictionary) -> bool: return u.has("expires") and u.expires <= infect.life), "%s of %d gets up as a Zombie or not (%d)" % [kind, many, up.size()])
 	# Nothing of a rule lies on the land.
 	for a: Dictionary in R.ZOMBIES.acts:
-		expect(a.foes.camp.keys().all(func(k: String) -> bool: return k in ["cry", "curse", "infect", "bubble", "frost", "ignite"]), "%s: its rule is in its units" % a.id)
-	# Bubbles: one hit whole, not what goes on all the time, and back after a while; the Sea King gives all of his a new one.
-	var bubble: Dictionary = land.call("ocean").bubble
-	var c := camp_fight("guard", ["sea_crab", "sea_king"], {"bubble": bubble})
-	c.step()
+		expect(a.foes.camp.keys().all(func(k: String) -> bool: return k in ["cry", "curse", "infect", "shield", "frost", "ignite"]), "%s: its rule is in its units" % a.id)
+	# The deep: all have a shield, and the Sea King fills them once.
+	for k: String in R.ZOMBIES.houses:
+		expect(not k.begins_with("sea_") or k.begins_with("sea_hermit") or D.stats(k).get("bark", 0.0) > 0.0, "%s has a shield" % k)
+	var c := camp_fight("guard", ["sea_crab", "sea_king"], {"shield": {}})
 	var crab := named(c, "sea_crab")
 	var king := named(c, "sea_king")
-	expect(c.sides[1].units.all(func(u: Dictionary) -> bool: return u.film), "all of them have a bubble")
-	var there: Dictionary = c.sides[0].find(crab.id)
-	c.sides[0]._hurt_bug(there, 9999.0)
-	expect(crab.hp == crab.max_hp and not crab.film, "which takes a hit whole and bursts")
-	c.sides[0]._hurt_bug(there, 100.0)
-	expect(crab.hp < crab.max_hp, "the next one hurts")
-	crab.hp = crab.max_hp
-	for i in int((bubble.every - 0.2) * D.TICK_HZ):
-		Camps.work(c.sides[1])
-	expect(not crab.film, "it is not back at once")
-	for i in int(0.4 * D.TICK_HZ):
-		Camps.work(c.sides[1])
-	expect(crab.film, "but after a while")
-	for i in 30:
-		c.sides[0]._hurt_bug(there, 300.0 * D.DT, D.DT, true)
-	expect(crab.film and crab.hp < crab.max_hp, "a beam goes through")
-	crab.film = false
-	crab.pop = 5.0
+	crab.bark = 0.0
+	king.bark = 0.0
+	Camps.work(c.sides[1])
+	expect(crab.bark == 0.0, "the Sea King waits")
 	king.hp = king.max_hp * D.stats("sea_king").passive.renews
 	Camps.work(c.sides[1])
-	expect(crab.film and king.has("renewed"), "the Sea King gives his a new one at half health")
+	expect(crab.bark == crab.max_bark and king.has("renewed"), "until he has half his health, and then all shields are full")
+	crab.bark = 0.0
+	Camps.work(c.sides[1])
+	expect(crab.bark == 0.0, "once")
+	# A smash that takes a while: seen at once, felt later.
+	c = camp_fight("guard", ["ice_hunter"], {})
+	var hunter := named(c, "ice_hunter")
+	var smash: Dictionary = D.stats("ice_hunter").ability
+	for u: Dictionary in c.sides[0].units:
+		u.pos = hunter.pos + Vector2(-2, 0)
+		u.max_hp = 1e6
+		u.hp = 1e6
+	c._watch()
+	c.sides[1]._use(hunter, hunter.pos)
+	var cast: Array = c.sides[1].events.filter(func(e: Dictionary) -> bool: return e.type == "cast")
+	expect(cast.size() == 1 and is_equal_approx(cast[0].lands, smash.lands), "he rears up")
+	var fell_at := 0
+	for i in D.TICK_HZ:
+		var had: Array = c.sides[1].zones.duplicate()
+		c.sides[1]._update_zones()
+		if fell_at == 0 and not had.is_empty() and c.sides[1].zones.is_empty():
+			fell_at = i + 1
+	expect(absi(fell_at - int(smash.lands * D.TICK_HZ)) <= 1, "and smashes %d ticks later" % fell_at)
+	expect(c.sides[0].units.all(func(u: Dictionary) -> bool: return u.hp <= 1e6 - smash.dmg), "all round him")
 	# Ignite: whoever is hit burns, no harder for a second hit, and passes it on as he dies.
 	var ignite: Dictionary = land.call("inferno").ignite
 	c = camp_fight("guard", ["dragon_whelp"], {"ignite": ignite})
@@ -511,7 +522,7 @@ func check_camps() -> void:
 	var one: Dictionary = ours[0]
 	for i in 2:
 		c.sides[1]._hurt_bug(c.sides[1].find(one.id), 50.0)
-	expect(is_equal_approx(one.alight, ignite.time) and ours[1].get("alight", 0.0) == 0.0, "whoever is hit burns, and nobody else")
+	expect(is_equal_approx(one.ablaze, ignite.time) and ours[1].get("ablaze", 0.0) == 0.0, "whoever is hit burns, and nobody else")
 	var had: float = one.hp
 	Camps.burn(c.sides[0], ignite)
 	expect(is_equal_approx(had - one.hp, ignite.dps * D.DT), "for so much a second, however often he was hit")
@@ -519,7 +530,7 @@ func check_camps() -> void:
 	c.step()
 	c.step()
 	expect(not ours.has(one) or one.hp <= 0.0, "he dies of it")
-	expect(c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.get("alight", 0.0) > 0.0).size() == 1, "and sets one alight, the nearest")
+	expect(c.sides[0].units.filter(func(u: Dictionary) -> bool: return u.get("ablaze", 0.0) > 0.0).size() == 1, "and sets one ablaze, the nearest")
 	expect(c.sides[1].zones.is_empty() and c.sides[0].zones.is_empty(), "with nothing on the ground")
 	# Frost: a stack for a hit but not for each, slower with each, frozen at the last, and off with healing.
 	var frost: Dictionary = land.call("snow").frost
@@ -576,6 +587,16 @@ func named(c: Clash, kind: String) -> Dictionary:
 		if u.kind == kind:
 			return u
 	return {}
+
+
+## What a dragon's rule asks to be seen is drawn (view/extras/dragons.gd).
+func check_dragons() -> void:
+	var needs := {"dragon_whelp": ["walk", "wind", "hit"], "dragon_drake": ["walk", "loop@0", "loop@4"], "dragon_horn": ["walk", "hit", "cast"], "dragon_wyvern": ["walk", "hit", "cast"],
+		"dragon_nest": ["call", "broke"], "dragon_near": ["walk", "lift", "hit", "fall", "rise"], "dragon_far": ["walk", "wind", "hit@0", "hit@4", "fall", "rise"]}
+	for k: String in needs:
+		expect(Rich.art(k) == k and needs[k].all(func(a: String) -> bool: return Rich.count(k, a) > 0), "%s has all its clips" % k)
+	var twin: Dictionary = D.stats("dragon_near").passive.twin
+	expect(DragonLook.lying("dragon_near", 0.0, twin.time) == ["fall", 0] and DragonLook.lying("dragon_near", 4.0, 4.0)[1] == Rich.count("dragon_near", "fall") - 1 and DragonLook.lying("dragon_near", twin.time, 0.01) == ["rise", Rich.count("dragon_near", "rise") - 1], "a fallen dragon goes down, lies and gets up")
 
 
 func check_bosses() -> void:

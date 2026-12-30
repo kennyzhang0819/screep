@@ -2252,7 +2252,7 @@ func _draw_hive(base: Transform2D) -> void:
 
 
 func _draw_zone(z: Dictionary) -> void:
-	if kits.draw_zone(self, z):
+	if kits.draw_zone(self, z) or z.kind in ["quake", "nova"]:
 		return
 	var c := px(z.pos)
 	var r: float = z.get("radius", 1.0) * TILE

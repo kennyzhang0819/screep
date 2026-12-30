@@ -161,10 +161,8 @@ pub struct Body {
     pub wild: f64, // seconds a War Cry lasts
     pub curse: i64, // how many of those who curse it has killed
     pub frost: f64, // stacks
-    pub film: bool, // whether a bubble is round it, and
-    pub pop: f64, // the seconds until the next is
-    pub renewed: bool, // it has given all of its side a bubble
-    pub alight: f64, // seconds it burns for still
+    pub renewed: bool, // it has filled the shields of all of its side
+    pub ablaze: f64, // seconds it burns for still
     pub frost_at: i64, // the tick from which the next can come
     pub raged: f64, // how much harder he hits for what he has lost
     pub stood: i64, // the last tick nothing hurts one who has fallen

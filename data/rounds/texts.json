@@ -66,9 +66,9 @@
 			"name": "Curse",
 			"says": "Each kill of one of them takes {less%} damage from the unit that made it, for the rest of the fight. {most} times at most."
 		},
-		"bubble": {
-			"name": "Bubble",
-			"says": "Each of them has a bubble that takes one hit whole. It is back after {every} s. Splash bursts all it hits. Beams, fire and poison go through."
+		"shield": {
+			"name": "Water Shield",
+			"says": "All have shields that come back after {game:bark_delay} s without damage."
 		},
 		"frost": {
 			"name": "Frost",
@@ -76,7 +76,7 @@
 		},
 		"ignite": {
 			"name": "Ignite",
-			"says": "Whoever they hit burns for {time} s and takes {dps} damage per second. Does not stack. A burning unit that dies sets the nearest one within {jump} tiles alight."
+			"says": "Whoever they hit burns: {dps} damage per second for {time} s. The fire of one who dies leaps to the nearest."
 		}
 	},
 	"units": {
@@ -1111,9 +1111,9 @@
 			}
 		},
 		"sea_king": {
-			"says": "Giant whose trident hits all in a line. Gives its allies new bubbles once.",
+			"says": "Giant whose trident hits all in a line. Restores the shields of its allies once.",
 			"tips": {
-				"Ability": "Walks over obstacles. Hits all enemies in a line {range} tiles long. At {passive.renews%} health, all its allies get their bubble back at once."
+				"Ability": "Walks over obstacles. Hits all enemies in a line {range} tiles long. At {passive.renews%} health it restores the shields of all its allies."
 			}
 		},
 		"sea_hermit": {
@@ -1129,7 +1129,10 @@
 			}
 		},
 		"ice_picker": {
-			"says": "Melee unit. Extra damage vs armored."
+			"says": "Melee unit with stealth. Extra damage vs armored.",
+			"tips": {
+				"Ability": "Stealth: takes {game:stealth%} less damage from attacks when undetected."
+			}
 		},
 		"ice_lampling": {
 			"says": "Caster that takes control of your strongest unit for a while.",
@@ -1138,9 +1141,9 @@
 			}
 		},
 		"ice_lancer": {
-			"says": "Runs into enemies and stuns groups.",
+			"says": "Has stealth. Runs into enemies and stuns groups.",
 			"tips": {
-				"Ability": "Charges enemies within {passive.charge.range} tiles and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s. Splash {cleave} tiles."
+				"Ability": "Charges enemies within {passive.charge.range} tiles and stuns all within {passive.charge.radius} tiles for {passive.charge.stun} s. Splash {cleave} tiles. Stealth: takes {game:stealth%} less damage from attacks when undetected."
 			}
 		},
 		"ice_ray": {

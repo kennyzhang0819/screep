@@ -98,7 +98,7 @@ def horde(rng, kinds, n, i):
     some = [k for k in kinds if k in ZOMBIES] + rng.sample(kinds, 2)
     camps = {"cry": {"first": rng.uniform(0, 6), "every": rng.uniform(4, 12), "time": rng.uniform(1, 5), "rate": 0.5, "speed": 0.4, "by": rng.choice(some), "sooner": 0.5},
              "infect": {"kind": rng.choice(some), "time": rng.uniform(0.5, 3), "life": rng.uniform(5, 20)},
-             "bubble": {"every": rng.uniform(1, 8)},
+             "shield": {},
              "ignite": {"time": rng.uniform(0.5, 5), "dps": rng.uniform(5, 80), "jump": rng.uniform(1, 5)},
              "frost": {"gap": rng.uniform(0.1, 1), "most": rng.randint(3, 10), "less": 0.05, "time": rng.uniform(0.5, 3), "rest": rng.uniform(1, 4), "cure": rng.uniform(0, 0.1)},
              "curse": {"less": 0.05, "most": rng.randint(3, 12)}}

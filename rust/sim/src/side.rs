@@ -106,7 +106,7 @@ pub struct Side {
     pub astray: Option<String>,
     pub pace: f64,
     pub sent: i64,
-    pub dead: Vec<(V2, bool, f64, bool, bool)>, // who of ours fell last tick, whether he was of the army, how much poison was in him, whether he can be infected, and whether he burned
+    pub dead: Vec<(V2, bool, f64, bool, bool, i64)>, // who of ours fell last tick, whether he was of the army, how much poison was in him, whether he can be infected, whether he burned, and his id
     pub camp: crate::camps::Camp,
     pub against: crate::camps::Camp, // that of the others
     pub cry_in: f64, // seconds to the next War Cry
@@ -322,10 +322,8 @@ impl Side {
             wild: 0.0,
             curse: 0,
             frost: 0.0,
-            film: false,
-            pop: 0.0,
             renewed: false,
-            alight: 0.0,
+            ablaze: 0.0,
             frost_at: -999,
             limb: None,
             gone: false,
@@ -918,9 +916,6 @@ impl Side {
     }
 
     pub fn hurt_by(&mut self, c: &mut Ctx, j: usize, dmg: f64, over: f64, spell: bool) {
-        if self.bursts(c, j, over) {
-            return;
-        }
         let (by, was) = (self.author, c.other.all[j].hp);
         self.hurt_them(c, j, dmg, over, spell);
         if was > 0.0 && c.other.all[j].hp < was {
@@ -1493,13 +1488,13 @@ impl Side {
                 self.fell(d, land, i);
             }
         }
-        self.dead = down.iter().map(|&i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.sham.is_none() && !u.eaten).map(|u| (u.pos, u.expires.is_none(), u.venom, crate::camps::soft(&d.kinds[u.kind]), u.alight > 0.0)).collect();
+        self.dead = down.iter().map(|&i| &self.all[i]).filter(|u| u.hp <= 0.0 && u.sham.is_none() && !u.eaten).map(|u| (u.pos, u.expires.is_none(), u.venom, crate::camps::soft(&d.kinds[u.kind]), u.ablaze > 0.0, u.id)).collect();
         for i in down {
             if self.all[i].hp <= 0.0 {
                 self.pass(d, land, i);
             }
             self.all[i].venom = 0.0;
-            self.all[i].alight = 0.0;
+            self.all[i].ablaze = 0.0;
         }
     }
 

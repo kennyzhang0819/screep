@@ -82,8 +82,22 @@ static func _about(c: Vector2, d: Vector2, sheet: String) -> Vector2:
 	return c + Vector2(0, d.y * 0.5 - T - Rich.fx_cell(sheet) * 0.25 * T)
 
 
+## The shield of the deep is water round them: a thin film with a gleam, thicker the more of it is left.
+func _film(ci: CanvasItem, u: Dictionary) -> void:
+	var c: Vector2 = v.middle(u)
+	var d: Vector2 = v._unit_dims(u)
+	var k: float = u.bark / u.max_bark
+	var r := maxf(d.x, d.y) * 0.46 + sin(_time * 2.4 + u.id) * 0.6 * T
+	Pix.ring(ci, c, r, Color(WATER[1], 0.25 + 0.45 * k), 2 if k > 0.66 else 1)
+	for i in 3:
+		var a := -2.5 + i * 0.22
+		Pix.dot(ci, c + Vector2(cos(a), sin(a)) * (r - 3 * T), 2 if i == 1 else 1, Color(WATER[2], 0.4 + 0.5 * k))
+
+
 func draw_over(ci: CanvasItem) -> void:
 	for u: Dictionary in v.special():
+		if u.hp > 0.0 and u.bark > 0.0 and u.kind.begins_with("sea_") and v._on_screen(u):
+			_film(ci, u)
 		var cold: float = u.get("frost", 0.0)
 		var dark: int = u.get("curse", 0)
 		if (cold <= 0.0 and dark <= 0) or u.hp <= 0.0 or not v._on_screen(u):

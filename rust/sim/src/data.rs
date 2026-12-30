@@ -241,6 +241,7 @@ pub struct Ability {
     pub len: f64,
     pub more: f64,
     pub fuse: f64,
+    pub lands: Option<f64>, // seconds until it comes down
     pub life: f64,
     pub max: i64,
     pub drain: f64,
@@ -316,7 +317,7 @@ pub struct Kind {
     pub leads: bool,
     pub door: Option<(f64, f64)>, // cut, front
     pub unbowed: bool, // nobody turns him against his own
-    pub renews: f64, // gives all of its side a bubble once it has this part of its health left
+    pub renews: f64, // fills the shields of all of its side once it has this part of its health left
     pub part: bool, // hangs on another, who carries it
     pub parts: Vec<(Brood, V2)>, // that hang on him, and where
     pub twin: Option<Brood>, // who gets him up again: after `every` seconds, with the share `life` of his health
@@ -780,6 +781,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         len: a.num("len", 0.0)?,
         more: a.num("more", 0.0)?,
         fuse: a.num("fuse", 0.35)?,
+        lands: a.maybe("lands")?,
         life: a.num("life", 0.0)?,
         max: a.num("max", if spell == Spell::Build { 1e9 } else { 0.0 })? as i64,
         drain: a.num("drain", 0.0)?,

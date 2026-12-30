@@ -13,7 +13,7 @@ const M := preload("res://sim/mission_defs.gd")
 const LOOKS := [preload("res://view/looks/humans.gd"), preload("res://view/looks/beasts.gd"), preload("res://view/looks/plants.gd"),
 	preload("res://view/looks/humans_new.gd"), preload("res://view/looks/humans_air.gd"), preload("res://view/looks/beasts_new.gd"),
 	preload("res://view/looks/beasts_air.gd"), preload("res://view/looks/plants_new.gd"), preload("res://view/looks/plants_air.gd"),
-	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/beasts_wild.gd"), preload("res://view/looks/humans_fort.gd"), preload("res://view/looks/plants_bonds.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd"), preload("res://view/looks/late.gd"), preload("res://view/looks/zombies.gd"), preload("res://view/looks/orcs.gd"), preload("res://view/looks/ice.gd")]
+	preload("res://view/looks/humans_more.gd"), preload("res://view/looks/humans_heroes.gd"), preload("res://view/looks/beasts_more.gd"), preload("res://view/looks/beasts_heroes.gd"), preload("res://view/looks/beasts_wild.gd"), preload("res://view/looks/humans_fort.gd"), preload("res://view/looks/plants_bonds.gd"), preload("res://view/looks/plants_more.gd"), preload("res://view/looks/plants_heroes.gd"), preload("res://view/looks/specials.gd"), preload("res://view/looks/specials_more.gd"), preload("res://view/looks/late.gd"), preload("res://view/looks/zombies.gd"), preload("res://view/looks/orcs.gd"), preload("res://view/looks/ice.gd"), preload("res://view/looks/dragons.gd")]
 static var LOOK := _looks() # kind -> its look, from view/looks/
 const HEAVY := ["howitzer", "bastion", "breaker", "iron_sergeant", "war_engine", "walker", "thunderer", "aegis"] # shakes dust loose as it moves
 const WHEELS := ["buggy", "outrider", "torcher", "rover"]
@@ -592,7 +592,7 @@ func _cast(e: Dictionary) -> void:
 			v._shake = maxf(v._shake, 5.0)
 		"quake":
 			var r: float = D.spell(D.stats(e.kind), e.ability).get("radius", 2.5) * TILE
-			_later.append({"t": Anim.LANDS if Rich.count(e.kind, "cast") > 0 else 0.0, "at": at + Vector2(0, TILE * 0.4), "r": r})
+			_later.append({"t": e.get("lands", Anim.LANDS if Rich.count(e.kind, "cast") > 0 else 0.0), "at": at + Vector2(0, TILE * 0.4), "r": r})
 		"dominate":
 			# A rope of thought from her to it.
 			for i in 3:

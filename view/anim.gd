@@ -44,13 +44,13 @@ func begin(id: int, dir: float, ranged: bool, t := 0.0, wind_only := false) -> v
 		painter.act(seat, id, t, dir, ranged, wind_only)
 
 
-## Plays a clip of SHOW once, if the kind has it.
-func play(id: int, kind: String, clip_: String) -> bool:
+## Plays a clip of SHOW once, if the kind has it, until its foot is down in `lands` seconds.
+func play(id: int, kind: String, clip_: String, lands := LANDS) -> bool:
 	if not Rich.has(kind) or Rich.count(kind, clip_) == 0:
 		return false
-	_shows[id] = {"clip": clip_, "t": 0.0}
+	_shows[id] = {"clip": clip_, "t": 0.0, "pace": LANDS / lands}
 	if painter != null:
-		painter.play(seat, id, clip_ == "call")
+		painter.play(seat, id, clip_ == "call", LANDS / lands)
 	return true
 
 
@@ -88,7 +88,7 @@ func event(e: Dictionary, at_px: Vector2, to_px: Vector2) -> void:
 			if e.get("target", -1) >= 0:
 				_wince(e.target, d)
 		"cast":
-			if play(e.id, e.kind, "cast"):
+			if play(e.id, e.kind, "cast", e.get("lands", LANDS)):
 				return
 			# Units with no gun keep their blow for casting.
 			if Rich.has(e.kind) and D.UNITS.has(e.kind) and D.UNITS[e.kind].get("dmg", 0.0) <= 0.0 and Rich.count(e.kind, "hit") > 0:
@@ -120,7 +120,7 @@ func advance(dt: float) -> void:
 		if _hurt[id].t > FLINCH:
 			_hurt.erase(id)
 	for id: int in _shows.keys():
-		_shows[id].t += dt
+		_shows[id].t += dt * (_shows[id].pace if _shows[id].t < LANDS else 1.0)
 		if _shows[id].t >= SHOW[_shows[id].clip]:
 			_shows.erase(id)
 	for c: Dictionary in _claws:
