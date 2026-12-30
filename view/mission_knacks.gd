@@ -6,6 +6,7 @@ const Knacks := preload("res://sim/mission_knacks.gd")
 const Pix := preload("res://view/pix.gd")
 const Rich := preload("res://view/rich.gd")
 const Ui := preload("res://view/ui.gd")
+const Fallen := preload("res://view/extras/dragons.gd")
 
 const T := Pix.T
 const TILE := 48.0
@@ -38,6 +39,9 @@ func over() -> void:
 
 ## A machine with its fire out. Its embers come back as the time nears for it to get up.
 func _husk(h: Dictionary, base: Transform2D) -> void:
+	if Rich.has(h.kind) and Rich.count(h.kind, "fall") > 0:
+		Fallen.draw_husk(v, h)
+		return
 	var at: Vector2 = v.px(h.pos) - Vector2(0, v.rise(h) - 2 * T)
 	var left: float = h.t / h.time
 	Pix.oval(v, v.px(h.pos) + Vector2(0, 5 * T), 9 * T, 3 * T, Color(0, 0, 0, 0.3))

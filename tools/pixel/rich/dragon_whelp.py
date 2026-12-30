@@ -3,7 +3,8 @@ from dragon_brush import *
 
 
 def draw():
-    f = Fig()
+    f = canvas()
+    cut(f, "fw")
     # far wing: only its leading edge shows before the near one
     f.g(8, -3, [
         "......rs",
@@ -18,6 +19,7 @@ def draw():
         "...ff2..",
         "....f2..",
     ], OB, ASH, WEB, BELLY, HORN, rim=True)
+    cut(f, "tail")
     # tail, thin and lifted, with a barb
     f.g(-9, 9, [
         "s...............",
@@ -31,6 +33,7 @@ def draw():
         "....112222333222",
         "......1111222211",
     ], OB, ASH, WEB, BELLY, HORN, rim=True)
+    cut(f, "hind")
     # hind leg, trailing
     f.g(-1, 17, [
         "....2333",
@@ -38,6 +41,7 @@ def draw():
         "..2322..",
         "srs.....",
     ], OB, ASH, WEB, BELLY, HORN, rim=True)
+    cut(f, "trunk")
     # trunk: scale over a pale belly
     f.g(4, 12, [
         ".....34444...",
@@ -49,6 +53,7 @@ def draw():
         "..1klmlmmmnn.",
         "....kllmmm...",
     ], OB, ASH, WEB, BELLY, HORN, rim=True)
+    cut(f, "fore")
     # foreleg tucked under the chest
     f.g(8, 17, [
         "..343.",
@@ -56,6 +61,7 @@ def draw():
         "s233..",
         ".s.rs.",
     ], OB, ASH, WEB, BELLY, HORN, rim=True)
+    cut(f, "nw")
     # near wing
     f.g(-8, -4, [
         "..................sst",
@@ -74,6 +80,7 @@ def draw():
         "........j.ihgg.23432.",
         "...........jh...3333.",
     ], OB, ASH, WEB, BELLY, HORN, rim=True)
+    cut(f, "head")
     # head: two horns laid back, a brow, a hot eye, a blunt nose, one tooth
     f.g(9, 4, [
         "......sr.........",

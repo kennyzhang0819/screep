@@ -49,16 +49,23 @@ def heap(f, line, hot, seed, rim=()):
 
 
 def nest():
-    f = Fig()
+    f = canvas()
+    cut(f, "behind")
     rib(f, (12, 44), (0, 24), (14, 6), 3, 1)
     rib(f, (72, 40), (84, 20), (72, 2), 3.2, 1)
     # the pit, lit by what lies in it
     lay(f, {q: (HEAT, 2 if rnd(q[0] // 3, q[1] // 2, 4) < .8 else 1) for q in fill(spline([(12, 42), (24, 33), (44, 30), (64, 32), (78, 42), (44, 52), (12, 42)], 6))}, "hard")
+    cut(f, "egg1")
     egg(f, 33, 36, 16, 22, -10, 3, 1)
+    cut(f, "egg2")
     egg(f, 58, 36, 16, 22, 10, 5, 1)
+    cut(f, "egg3")
     egg(f, 45, 47, 24, 34, 4, 7)
+    cut(f, "egg4")
     egg(f, 25, 46, 18, 24, -18, 9)
+    cut(f, "egg5")
     egg(f, 66, 47, 19, 26, 15, 11)
+    cut(f, "heap")
     heap(f, WALL, .55, 5, ((10, 46, -112, 15), (84, 46, -62, 14), (22, 42, -98, 12), (74, 42, -80, 13)))
     # ribs laid round it
     rib(f, (6, 58), (-8, 44), (-4, 24), 3.6)

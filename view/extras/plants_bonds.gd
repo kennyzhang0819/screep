@@ -49,6 +49,8 @@ func tint(u: Dictionary) -> Color:
 func event(e: Dictionary) -> bool:
 	match e.type:
 		"dew":
+			if e.kind == "dragon_horn": # view/extras/dragons.gd
+				return false
 			var u: Dictionary = v.sim.find(e.id)
 			_drops.append({"a": v.atk.unit_tip(u) if u.has("face") else v.px(e.pos), "id": e.bug, "t": 0.0})
 			return true

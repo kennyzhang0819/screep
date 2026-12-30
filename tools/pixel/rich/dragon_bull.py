@@ -4,11 +4,14 @@ from dragon_brush import *
 
 def head(f, x, y, deg):
     with turned(deg, (0, 0), (x, y)):
+        cut(f, "head.far")
         # far horn
         sweep(f, [(2, -9), (-1, -20), (7, -30), (19, -32)], (4, 3.6, 2.4, .5), lambda p: (HORN, 1.7 + 1.4 * p.b + p.u - (1 if p.u < .6 and p.s % 4 < 1 else 0)), "hard")
+        cut(f, "head.jaw")
         # lower jaw
         slab(f, [(-6, 3), (6, 5), (18, 6), (27, 5), (29, 7), (25, 11), (13, 14), (1, 14), (-7, 9)], OB, 2.3, "hard")
         slab(f, [(3, 10), (14, 9), (26, 7), (24, 11), (13, 14), (2, 14)], BELLY, 3.3, "one")
+        cut(f, "head.skull")
         # cheek: hide, folded behind the jaw
         slab(f, [(-12, 6), (-12, -4), (-4, -9), (6, -6), (10, 2), (5, 11), (-4, 13)], OB, 2.8, "hard")
         for x_, y_, L, t in ((-2, 9, 8, 3), (2, 6, 7, 3.4), (-6, 5, 9, 2.6), (-2, 2, 8, 3.6)):
@@ -39,13 +42,16 @@ def head(f, x, y, deg):
 
 
 def draw():
-    f = Fig()
+    f = canvas()
     # far wing, folded behind the near one
-    web(f, (90, 0), [((60, -15), .06), ((32, -5), .05)], (50, 40), (80, 40), dim=1, seed=4)
+    web(f, (90, 0), [((60, -15), .06), ((32, -5), .05)], (50, 40), (80, 40), dim=1, seed=4, name="fw")
+    cut(f, "fw.arm")
     A = [(80, 36), (76, 20), (90, 0)]
     sweep(f, A, (3.6, 3.2, 2.2), lit(OB, 1.7), "hard")
     shingle(f, A, (3.6, 3.2, 2.2), 7, 6, OB, base=1.8, seed=3, over=0)
+    cut(f, "fw.claw")
     horn(f, (90, -1), -40, 11, 5, HORN, 2.6, .4)
+    cut(f, "tail")
     # tail
     T, W = [(46, 57), (34, 58), (22, 65), (12, 77), (3, 82), (-6, 77), (-9, 66), (-4, 56)], (12, 12.6, 11, 8.5, 6.6, 5, 3.6, 2)
     horn(f, (-6, 60), -62, 18, 6.4, HORN, 3.2, .35)
@@ -61,8 +67,9 @@ def draw():
             q = at(polar(polar(o, d, 6.4), d + 90, j))
             if q in f._px:
                 f.dot(HEAT, t, q)
-    leg(f, (66, 60), (78, 72), (68, 82), (70, 94), (10, 6.5, 4.4), OB, 1, 5, 5.5, still=True)
-    leg(f, (106, 52), (110, 70), (116, 82), (114, 94), (11, 7.5, 5.6), OB, 1, 7, 6, still=True)
+    leg(f, (66, 60), (78, 72), (68, 82), (70, 94), (10, 6.5, 4.4), OB, 1, 5, 5.5, still=True, name="fh")
+    leg(f, (106, 52), (110, 70), (116, 82), (114, 94), (11, 7.5, 5.6), OB, 1, 7, 6, still=True, name="ff")
+    cut(f, "trunk")
     # trunk: belly plates, scale on the flank, crust along the back
     B, BW = [(30, 60), (50, 58), (72, 51), (92, 47), (102, 50)], (13, 17, 21, 21, 15)
 
@@ -73,7 +80,8 @@ def draw():
         return (OB, 2.4 + 1.9 * p.b)
     sweep(f, B, BW, torso)
     hide(f, B, BW, 9, 8, OB, -.7, .25, base=2.5, seed=5)
-    leg(f, (42, 60), (59, 72), (43, 83), (46, 97), (16, 8, 5.4), OB, 0, 9, 7.4, 2, still=True)
+    leg(f, (42, 60), (59, 72), (43, 83), (46, 97), (16, 8, 5.4), OB, 0, 9, 7.4, 2, still=True, name="nh")
+    cut(f, "neck")
     # neck
     N, NW = [(92, 48), (110, 50), (127, 57)], (18, 18, 13)
 
@@ -84,30 +92,35 @@ def draw():
         return (OB, 2.6 + 1.9 * p.b)
     sweep(f, N, NW, throat)
     shingle(f, N, NW, (9, 8), (8, 6), OB, -.4, .3, seed=6, over=0)
+    cut(f, "ridge")
     # crust from hip to nape
     ridge = [(18, 52), (24, 44), (34, 42), (48, 40), (62, 32), (76, 24), (92, 24), (106, 31), (120, 40), (126, 46), (112, 47), (98, 46), (84, 46), (66, 50), (48, 56), (32, 58), (20, 60)]
     crust(f, fill(spline(ridge, 6)), lambda x, y: 3.6 - .06 * max(0, y - (52 - .3 * x if x < 90 else 25 + .5 * (x - 90))), 11, 3, .6)
     # near foreleg: the heaviest thing on it
-    leg(f, (92, 54), (84, 71), (94, 83), (91, 98), (17, 9.5, 7), OB, 0, 11, 8.6, 1, still=True)
+    leg(f, (92, 54), (84, 71), (94, 83), (91, 98), (17, 9.5, 7), OB, 0, 11, 8.6, 1, still=True, name="nf")
     for a_, b_ in (((80, 61), (86, 70)), ((84, 59), (89, 67)), ((88, 59), (91, 64))):  # old claw marks
         scratch(f, a_, b_, BELLY, 1)
         scratch(f, add(a_, (1, 0)), add(b_, (1, 0)), BELLY, 3)
     head(f, 129, 52, 9)
     # near wing, shut over the back
-    web(f, (80, -2), [((42, -12), .06), ((14, 6), .07), ((-2, 34), .08)], (40, 54), (84, 40), seed=1,
+    web(f, (80, -2), [((42, -12), .06), ((14, 6), .07), ((-2, 34), .08)], (40, 54), (84, 40), seed=1, name="nw",
         tears=((0, .5, 9, 2.4), (1, .4, 12, 2.6), (1, .75, 6, 1.6), (2, .3, 10, 2.4), (2, .6, 14, 2.4)), back=[(58, 26)])
     # its arm: broad where it leaves the shoulder blade behind the neck, laid back along the ribs, thin at the elbow
-    g = Fig()
-    A, AW = [(58, 26), (67, 13), (80, -2)], (3.6, 3.2, 2.4)
-    sweep(g, A, AW, lit(OB, 2.9), "hard")
-    calm(g, A, AW, 8, 7, OB, 2.7, 12)
-    A, AW = [(108, 40), (99, 38), (86, 36), (72, 32), (58, 26)], (3, 8, 8.4, 5.4, 3.6)
-    sweep(g, A, AW, lit(OB, 2.7), "hard")
-    calm(g, A, AW, 11, 9, OB, 2.6, 8)
-    for a_, b_ in (((103, 43), (84, 40)), ((101, 37), (80, 34))):  # where one muscle lies on the next
-        scratch(g, a_, b_, OB, 1)
-    lay(f, dict(g._px), lambda x, y: "soft" if x > 96 else "hard")
+    def fore(g):
+        A, AW = [(58, 26), (67, 13), (80, -2)], (3.6, 3.2, 2.4)
+        sweep(g, A, AW, lit(OB, 2.9), "hard")
+        calm(g, A, AW, 8, 7, OB, 2.7, 12)
+
+    def upper(g):
+        A, AW = [(108, 40), (99, 38), (86, 36), (72, 32), (58, 26)], (3, 8, 8.4, 5.4, 3.6)
+        sweep(g, A, AW, lit(OB, 2.7), "hard")
+        calm(g, A, AW, 11, 9, OB, 2.6, 8)
+        for a_, b_ in (((103, 43), (84, 40)), ((101, 37), (80, 34))):  # where one muscle lies on the next
+            scratch(g, a_, b_, OB, 1)
+    lay_parts(f, (("nw.fore", fore), ("nw.arm", upper)), lambda x, y: "soft" if x > 96 else "hard")
+    cut(f, "withers")
     # the crust of the withers closes over its root
     crust(f, fill(spline([(90, 25), (100, 27), (110, 33), (120, 41), (116, 46), (108, 44), (102, 37), (95, 33), (90, 25)], 5)), lambda x, y: 3.7 - .05 * (y - 25), 10, 3, .6)
+    cut(f, "nw.claw")
     horn(f, (80, -3), -48, 14, 6, HORN, 3.6, .4)
     return f

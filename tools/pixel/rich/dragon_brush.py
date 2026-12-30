@@ -12,6 +12,40 @@ F.K = 1.0
 from_forms = ("turned", "place", "at", "add", "mix", "polar", "heading", "bow", "bez", "lay", "sweep", "fill", "slab", "shard", "horn", "shingle", "scratch")
 globals().update({n: getattr(F, n) for n in from_forms})
 
+notes = None  # dragon_rig.py's, while it writes a still down
+_lay = F.lay
+
+
+def lay(f, cells, line="soft"):
+    if hasattr(f, "notes"):
+        f.notes.laid.update(cells)
+    _lay(f, cells, line)
+
+
+F.lay = lay
+
+
+class Canvas(Fig):
+    def paint(self, cells, rim=True):
+        if hasattr(self, "notes"):
+            self.notes.laid.update(cells)
+        super().paint(cells, rim)
+
+
+def canvas():
+    """What a whole dragon is drawn on."""
+    f = Canvas()
+    if notes:
+        f.notes = notes(f)
+    return f
+
+
+def cut(f, name):
+    """What is drawn from here on is this part of him."""
+    if name and hasattr(f, "notes"):
+        f.notes.cut(name)
+
+
 core.RAMPS.update({
     "wyrm_ob":    ["#0c0c14", "#222431", "#3b3f4e", "#5e6576", "#8f98a9", "#d2dae0"],
     "wyrm_ash":   ["#1b1820", "#443f49", "#716b70", "#a39c99", "#cec7bb", "#f3eee0"],
@@ -100,17 +134,18 @@ def scales(f, cells, ramp, seed=0, w=4, h=3, by=1):
         dict.__setitem__(f._px, (x, y), (ramp, max(1, min(5, s + d))))
 
 
-def web(f, wrist, tips, rear, root, back=(), w=1.7, tears=(), **kw):
+def web(f, wrist, tips, rear, root, back=(), w=1.7, tears=(), name="", **kw):
     """A wing's membrane, see _web; here its places become pixels."""
     k = F.K
     a = px(wrist), [(px(t), b) for t, b in tips], px(rear), px(root)
     with drawn_at(1.0):
-        _web(f, *a, back=[(x * k, y * k) for x, y in back], w=max(1.0, w * k), tears=[(n, u, d * k, v * k) for n, u, d, v in tears], **kw)
+        _web(f, *a, back=[(x * k, y * k) for x, y in back], w=max(1.0, w * k), tears=[(n, u, d * k, v * k) for n, u, d, v in tears], name=name, **kw)
 
 
-def _web(f, wrist, tips, rear, root, ramp=WEB, bone=HORN, skin=OB, dim=0, tears=(), pull=.22, seed=0, w=1.7, back=()):
+def _web(f, wrist, tips, rear, root, ramp=WEB, bone=HORN, skin=OB, dim=0, tears=(), pull=.22, seed=0, w=1.7, back=(), name=""):
     """A wing's membrane: panels between fingers that fan out from the wrist, the last one running down to the flank."""
     fingers = [bez(wrist, bow(wrist, t, b), t, 30) for t, b in tips]
+    cut(f, name and name + ".web")
     for i, a in enumerate(fingers):
         end = fingers[i + 1] if i + 1 < len(fingers) else [mix(root, rear, k / 30) for k in range(31)]
         m = mix(mix(a[-1], end[-1], .5), wrist, pull)
@@ -142,6 +177,7 @@ def _web(f, wrist, tips, rear, root, ramp=WEB, bone=HORN, skin=OB, dim=0, tears=
             cells[x, y] = (ramp, s)
         lay(f, cells, None)
     for i, a in list(enumerate(fingers))[::-1]:
+        cut(f, name and "%s.f%d" % (name, i))
         sweep(f, a[::6], lambda u: (w + .5 if abs(u - .4) < .035 else w) * (1 - .75 * u) + .3, lambda p: (skin if p.u < .42 else bone, 2.7 + 1.7 * p.b + (.6 if p.u > .42 else 0) - dim), "hard")
         horn(f, a[-2], heading(a[-4], a[-1]), 4, 2.2, bone, 3.6 - dim, 0)
 
@@ -163,12 +199,16 @@ def leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, **kw
         _leg(f, *a, ramp, dim, seed, foot, plate, **kw)
 
 
-def _leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes=3, still=False):
+def _leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toes=3, still=False, name=""):
     """`plate`: how much of the thigh is under crust."""
     g = Fig()
     shin = [knee, hock, add(toe, (0, -foot * .95))]
     sweep(g, shin, (r[1] * .95, r[2], r[2]), lit(ramp, 2.4 - dim))
     shingle(g, shin, (r[1], r[2], r[2]), 6, 5.5, ramp, -.8, .8, u0=.05, u1=.9, base=2.5 - dim, k=1.5, over=0, seed=seed)
+    bare = dict(g._px)
+    sole = Fig()
+    claw_foot(sole, add(toe, (-foot * .1, 0)), foot * .9, ramp, 6 if foot > 5.5 else 4, dim, toes)
+    sole = set(sole._px)
     claw_foot(g, add(toe, (-foot * .1, 0)), foot * .9, ramp, 6 if foot > 5.5 else 4, dim, toes)
     t = Fig()
     sweep(t, [hip, bow(hip, knee, .06), knee], (r[0], r[0] * .94, r[1]), lambda p: (ramp, 2.7 - dim + 1.9 * p.b - .9 * p.u))
@@ -184,6 +224,20 @@ def _leg(f, hip, knee, hock, toe, r, ramp, dim=0, seed=0, foot=6.5, plate=0, toe
     if plate:
         cells = {q for q in t._px if (q[1] - hip[1]) * .9 - (q[0] - hip[0]) * .55 + 2.2 * math.sin(q[0] * .8) < plate}
         crust(t, cells, lambda x, y: 3.7 - .055 * (y - hip[1] + r[0]) + .03 * (x - hip[0]), 9, seed, .5)
+    if name and hasattr(f, "notes"):
+        for n, cells in ((".shin", {q: bare.get(q, c) if q in sole else c for q, c in g._px.items() if q not in sole or q in bare}), (".foot", {q: c for q, c in g._px.items() if q in sole}), (".thigh", dict(t._px))):
+            cut(f, name + n)
+            lay(f, cells, None if n == ".foot" else "hard")
+            if n == ".foot":
+                rim = {}
+                for (x, y), c in g._px.items():  # the same line as when the whole leg is laid down at once
+                    for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        rim.setdefault(q, c[0])
+                for x, y in cells:
+                    for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if q in f._px and q not in g._px:
+                            dict.__setitem__(f._px, q, (rim[q], 0))
+        return
     lay(g, dict(t._px), "hard")
     lay(f, dict(g._px), "hard")
 
@@ -227,22 +281,26 @@ def ringed(f, pts, w, tone=2.4, every=5):
     sweep(f, pts, w, lambda p: (HORN, tone + 2 * p.b + 1.1 * p.u - (1.1 if p.u < .7 and p.s % every < 1 else 0)), "hard")
 
 
-def skull(f, x, y, deg, k, hide, horns=(), spikes=((-9, 1, 168, 13, 7),), jaw=0, teeth=((29, 6),), mask=ASH, nose=6):
+def skull(f, x, y, deg, k, hide, horns=(), spikes=((-9, 1, 168, 13, 7),), jaw=0, teeth=((29, 6),), mask=ASH, nose=6, name=""):
     """The head they all have, its joint at (x, y): a mask of pale bone over the brow and the nose, a hot eye deep under it, hide
     behind the jaw. `horns`: (points, half widths, tone), the first ones behind the head; written at size 1 like the rest."""
     P = lambda *pts: [(a * k, b * k) for a, b in pts]
     with turned(deg, (0, 0), (x, y)):
+        cut(f, name and name + ".far")
         for pts, w, tone, far in horns:
             if far:
                 ringed(f, P(*pts), [v * k for v in w], tone, 4)
         J = lambda *pts: [(a - .1 * jaw * (b > 4), b + jaw * max(0, a + 7) / 30) for a, b in P(*pts)]
+        cut(f, name and name + ".mouth")
         if jaw:
             slab(f, P((2, 3), (30, 3), (26, 6)) + J((26, 6), (2, 6)), HEAT, 0, None, False)
             for q in fill([place(p) for p in P((2, 3), (30, 3), (26, 6)) + J((26, 6), (2, 6))]):
                 u = (q[0] / F.K - x) / (30 * k)
                 f.dot(HEAT, 4 if u < .42 else 3 if u < .58 else 2 if u < .72 else 1, q)
+        cut(f, name and name + ".jaw")
         slab(f, J((-6, 3), (6, 5), (18, 6), (27, 5), (29, 7), (25, 11), (13, 13), (1, 13), (-7, 9)), hide, 2.3, "hard")
         slab(f, J((3, 9), (14, 8.4), (26, 7), (24, 11), (13, 13), (2, 13)), BELLY, 3.3, "one")
+        cut(f, name and name + ".skull")
         slab(f, P((-12, 6), (-12, -4), (-4, -9), (6, -6), (10, 2), (5, 11), (-4, 13)), hide, 2.8, "hard")
         for a, b, L, t in ((-2, 9, 8, 3), (2, 6, 7, 3.4), (-6, 5, 9, 2.6), (-2, 2, 8, 3.6)):
             shard(f, ((a + 3) * k, b * k), 165, L * k, 6 * k, hide, t, .1, "soft")
@@ -268,6 +326,23 @@ def skull(f, x, y, deg, k, hide, horns=(), spikes=((-9, 1, 168, 13, 7),), jaw=0,
         f.ink(INK, *[(q[0] + i, q[1] + j) for j, r in ((-1, (-3, 3 + big)), (0, (-3, 4 + big)), (1, (-2, 3 + big))) for i in range(*r)])
         for i, j, s in ((-2, 0, 2), (-1, 0, 3), (0, 0, 4), (1, 0, 5)) + (((2, 0, 4), (-1, 1, 2), (0, 1, 3), (1, 1, 4)) if big else ()):
             f.dot(HEAT, s, (q[0] + i, q[1] + j))
+
+
+def lay_parts(f, pieces, line="hard"):
+    """Pieces drawn on one another in one go, each laid down as a part of its own. `line`: as for lay()."""
+    g, own, first = Fig(), [], {}
+    for name, draw in pieces:
+        alone = Fig()
+        draw(alone)
+        draw(g)
+        own.append((name, set(alone._px)))
+        first[name] = dict(g._px)
+    for i, (name, cells) in enumerate(own):
+        over = set().union(*[c for _, c in own[i + 1:]]) if own[i + 1:] else set()
+        cut(f, name)
+        lay(f, {q: first[name][q] if q in over else g._px[q] for q in cells}, line)
+        for q in set().union(*[c for _, c in own[:i]]) - cells if i else ():  # their seam is in them already
+            dict.__setitem__(f._px, q, g._px[q])
 
 
 def finish(f, pad=3):
