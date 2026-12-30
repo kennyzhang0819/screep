@@ -19,6 +19,15 @@
 		"zombie_grave": {"house": "infirmary", "tier": 4, "units": 1, "might": 0.5},
 		"zombie_totem": {"house": "infirmary", "tier": 4, "units": 1, "might": 0.5},
 		"zombie_alpha": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"zombie_twin_jaw": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"zombie_twin_eye": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"zombie_colossus": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"zombie_colossus_fist": {"house": "infirmary", "tier": 5, "units": 1, "later": true},
+		"zombie_colossus_maw": {"house": "infirmary", "tier": 5, "units": 1, "later": true},
+		"zombie_colossus_eye": {"house": "infirmary", "tier": 5, "units": 1, "later": true},
+		"zombie_king": {"house": "infirmary", "tier": 5, "units": 1, "boss": true},
+		"zombie_king_foot": {"house": "infirmary", "tier": 5, "units": 1, "later": true, "boss": true},
+		"zombie_king_ghost": {"house": "infirmary", "tier": 5, "units": 1, "later": true, "boss": true},
 		"zombie_gravemaw": {"house": "infirmary", "tier": 5, "units": 1, "boss": true}
 	},
 	"acts": [
@@ -93,8 +102,9 @@
 					{"name": "The guard of the desert", "front": ["zombie_doorman 9 3", "zombie_totem 1 3", "zombie_totem 1 3", "zombie_doorman 9 3"], "middle": ["zombie_hulk 1 3", "zombie_hurler 2 3", "zombie_hurler 2 3", "zombie_hulk 1 3"], "back": ["zombie_rotter 6 3", "zombie_hexer 1", "zombie_hexer 1", "zombie_rotter 6 3"]}
 				],
 				[
-					{"name": "The Crawler and an Alpha Hulk", "front": ["", "zombie_alpha 1 3", "zombie_gravemaw 1 3", ""], "middle": ["zombie_hulk 1 3", "zombie_brute 9 3", "zombie_brute 9 3", "zombie_hulk 1 3"], "back": ["zombie_slinger 14 3", "zombie_caller 6 3", "zombie_caller 6 3", "zombie_slinger 14 3"]},
-					{"name": "The Crawler and its Callers", "front": ["", "", "zombie_gravemaw 1 3", ""], "middle": ["zombie_brute 13 3", "", "", "zombie_brute 13 3"], "back": ["zombie_slinger 14 3", "zombie_caller 10 3", "zombie_caller 10 3", "zombie_slinger 14 3"]}
+					{"name": "The Butcher and the Widow", "front": ["", "zombie_twin_jaw 1 3", "", ""], "middle": ["zombie_doorman 8 3", "", "zombie_twin_eye 1 3", "zombie_doorman 8 3"], "back": ["zombie_slinger 10 3", "", "", "zombie_slinger 10 3"]},
+					{"name": "The Choir", "front": ["", "zombie_colossus 1 3", "", ""], "middle": ["zombie_brute 8 3", "", "", "zombie_brute 8 3"], "back": ["zombie_slinger 10 3", "zombie_caller 4 3", "zombie_caller 4 3", "zombie_slinger 10 3"]},
+					{"name": "The Shrouded", "front": ["", "zombie_king 1 3", "", ""], "middle": ["zombie_brute 8 3", "", "", "zombie_brute 8 3"], "back": ["zombie_rotter 5 3", "zombie_hexer 1", "zombie_hexer 1", "zombie_rotter 5 3"]}
 				]
 			]
 		}

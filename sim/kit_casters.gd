@@ -299,7 +299,7 @@ static func can_take(sim: RefCounted, u: Dictionary, a: Dictionary, x: Dictionar
 		return false
 	match a.name:
 		"leash":
-			return not y.has("expires") and sim.rival.units.size() > 1
+			return not y.has("expires") and sim.rival.units.size() > 1 and not sim.unbowed(y.kind)
 		"backfire":
 			return D.casts(y.kind) and y.energy > 0.0
 		"cling":

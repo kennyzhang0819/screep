@@ -3,6 +3,7 @@ pub mod auto;
 pub mod blood;
 pub mod body;
 pub mod bonds;
+pub mod bosses;
 pub mod clash;
 pub mod data;
 pub mod fight;

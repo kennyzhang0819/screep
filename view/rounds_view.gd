@@ -800,7 +800,7 @@ func _under(p: Vector2) -> int:
 		var off := (p - c) / half
 		var far: float = maxf(0.0, off.length() - 1.0) * minf(half.x, half.y)
 		if far == 0.0:
-			var at: float = x.pos.y + (2000.0 if up else 1000.0 if D.UNITS.has(x.kind) and D.stats(x.kind).get("passive", {}).get("leads", false) else 0.0)
+			var at: float = x.pos.y + (2000.0 if up else top_of(x.kind))
 			if at > front:
 				front = at
 				best = x.id
@@ -808,6 +808,37 @@ func _under(p: Vector2) -> int:
 			bd = far
 			near_by = x.id
 	return best if best != NOTHING else near_by
+
+
+## Of every boss they came with: {name, segs: [health, at most] for each of his parts or forms, t: seconds until he gets up again}.
+func bosses() -> Array:
+	var out: Array = []
+	var s: Mission = m.rival
+	for h: Dictionary in s.town.get("houses", []):
+		if not R.HOUSES.get(h.kind, {}).get("boss", false):
+			continue
+		var forms := [h.kind]
+		while D.stats(forms[-1]).get("passive", {}).has("next"):
+			forms.append(D.stats(forms[-1]).passive.next.kind)
+		var parts: Array = D.stats(h.kind).get("passive", {}).get("parts", []).map(func(p: Dictionary) -> String: return p.kind)
+		var now := {} # kind -> health
+		var t := 0.0
+		for u: Dictionary in s.units:
+			now[u.kind] = now.get(u.kind, 0.0) + maxf(0.0, u.hp)
+		var at := -1 # the form he has
+		for i in forms.size():
+			at = i if now.has(forms[i]) else at
+		for x: Dictionary in s.husks:
+			if x.kind in forms and x.has("hp"):
+				t = x.t
+				at = forms.find(x.kind) - (0 if x.has("twin") else 1)
+		var segs: Array = []
+		for i in forms.size() + parts.size():
+			var kind: String = (forms + parts)[i]
+			var most: float = s.evened(D.stats(kind).hp * s.rank_power({"kind": kind, "rank": h.level, "bulk": 1.0}))
+			segs.append([most if i < forms.size() and i > at and at >= 0 else now.get(kind, 0.0), most])
+		out.append({"name": D.UNITS[forms[maxi(at, 0)]].name, "segs": segs, "t": t})
+	return out
 
 
 ## A mine is no body: it is known by its place, as {mine: where, side}, empty for none within reach of `p`.

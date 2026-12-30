@@ -1049,7 +1049,7 @@ func can_take(u: Dictionary, a: Dictionary, x: Dictionary) -> bool:
 		return MORE[8].can_take(self, u, a, x)
 	if a.name == "sew":
 		return x.has("rank") and not x.has("expires") and x.get("sewn", 0) < a.max and x.pos.distance_to(u.pos) <= a.reach
-	if a.name == "devour" and D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant:
+	if a.name == "devour" and (D.BUGS[x.kind].weight == "heavy" and x.hp > x.max_hp * a.giant or unbowed(x.kind)):
 		return false
 	if a.name == "fuse_bomb" and x.get("fused", false):
 		return false
@@ -3963,6 +3963,8 @@ func _blow(z: Dictionary) -> void:
 
 ## A fallen unit stands up again, once a round, if one that revives is alive in its room with the energy.
 func _raise(u: Dictionary) -> void:
+	if unbowed(u.kind):
+		return
 	for v: Dictionary in units:
 		var p: Dictionary = ustats(v).get("passive", {}).get("revive", {})
 		if p.is_empty() or v.hp <= 0.0 or v.room != u.room or v.energy < p.energy or not may_raise(u, p):
@@ -3973,6 +3975,11 @@ func _raise(u: Dictionary) -> void:
 		u.cd = 0.0
 		events.append({"type": "raise", "id": u.id, "kind": u.kind, "pos": u.pos, "from": v.pos})
 		return
+
+
+## Bosses are neither eaten nor turned, and nobody but their own rule gets them up again.
+static func unbowed(kind: String) -> bool:
+	return D.UNITS.has(kind) and D.stats(kind).get("passive", {}).get("unbowed", false)
 
 
 ## Whether a trait `p` that revives is for a fallen unit `u`.

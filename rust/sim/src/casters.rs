@@ -297,7 +297,7 @@ impl Side {
             return false;
         }
         match a.spell {
-            Spell::Leash => x.expires.is_none() && c.other.units.len() > 1,
+            Spell::Leash => x.expires.is_none() && c.other.units.len() > 1 && !e.unbowed,
             Spell::Backfire => e.casts && x.energy > 0.0,
             Spell::Jam => !e.light && !b.jammed(),
             Spell::Cling => x.air && !self.zones.iter().any(|z| z.does == Does::Cling && z.target == self.foe_id(j)),
