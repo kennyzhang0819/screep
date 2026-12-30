@@ -108,7 +108,10 @@ pub struct Side {
     pub sent: i64,
     pub dead: Vec<(V2, bool, f64, bool)>, // who of ours fell last tick, whether he was of the army, how much poison was in him, and whether he can be infected
     pub camp: crate::camps::Camp,
+    pub against: crate::camps::Camp, // that of the others
     pub cry_in: f64, // seconds to the next War Cry
+    pub tide_in: f64, // and to the next wave
+    pub author: i64, // whose blow or shot is hitting somebody
     pub grove: (f64, i64), // the share of its shield everybody gets back a second, and the last tick somebody saw to that
     pub vets: (i64, i64), // the highest rank of a house, and those of all
     pub lusher: f64, // how much more shield all but the trees have
@@ -188,7 +191,10 @@ impl Side {
             upkeep: ((0.0, 0.0), -9),
             dead: vec![],
             camp: Default::default(),
+            against: Default::default(),
             cry_in: 0.0,
+            tide_in: 0.0,
+            author: NONE,
             grove: (0.0, -9),
             vets: (0, 0),
             lusher: 0.0,
@@ -316,6 +322,9 @@ impl Side {
             raised: false,
             relit: false,
             wild: 0.0,
+            curse: 0,
+            frost: 0.0,
+            frost_at: -999,
             limb: None,
             gone: false,
             waited: false,
@@ -449,6 +458,8 @@ impl Side {
         self.put_on(d, land);
         self.camp = town.camp.clone();
         self.cry_in = self.camp.cry.as_ref().map_or(0.0, |c| c.first);
+        self.tide_in = self.camp.tide.as_ref().map_or(0.0, |c| c.first);
+        self.against = against.camp.clone();
         self.began = self.units.iter().map(|&i| 1 + self.all[i].cargo.len() as i64).sum();
         self.tier = town.tier;
         let ahead = self.ahead.x as f64;
@@ -905,7 +916,15 @@ impl Side {
         self.hurt_by(c, j, dmg, 1.0, true);
     }
 
-    pub fn hurt_by(&mut self, c: &mut Ctx, j: usize, mut dmg: f64, over: f64, spell: bool) {
+    pub fn hurt_by(&mut self, c: &mut Ctx, j: usize, dmg: f64, over: f64, spell: bool) {
+        let (by, was) = (self.author, c.other.all[j].hp);
+        self.hurt_them(c, j, dmg, over, spell);
+        if was > 0.0 && c.other.all[j].hp < was {
+            self.struck(c, j, by);
+        }
+    }
+
+    fn hurt_them(&mut self, c: &mut Ctx, j: usize, mut dmg: f64, over: f64, spell: bool) {
         let b = &mut self.shades[j];
         let x = &c.other.all[j];
         if b.hp <= 0.0 || x.hp <= 0.0 {

@@ -3817,6 +3817,9 @@ func _update_turrets() -> void:
 					events.append({"type": "laser", "id": t.id, "pos": t.pos, "to": end})
 
 
+var _author := -1 # the unit whose blow or shot is hitting somebody
+
+
 func _update_shots() -> void:
 	var hops: Array = []
 	for s: Dictionary in shots:
@@ -3829,6 +3832,7 @@ func _update_shots() -> void:
 		if k < 1.0:
 			continue
 		s.done = true
+		_author = s.get("by", -1)
 		if s.has("own"):
 			if not target.is_empty():
 				_hurt_squad(target, s.dmg)
@@ -3865,6 +3869,7 @@ func _update_shots() -> void:
 			events.append({"type": "hit", "kind": s.kind, "pos": s.to, "dir": (s.to - s.from).angle()})
 		if s.get("bounce", 0) > 0:
 			_bounce(s, hops)
+	_author = -1
 	shots.append_array(hops)
 	shots = shots.filter(func(s: Dictionary) -> bool: return not s.get("done", false))
 

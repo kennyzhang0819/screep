@@ -61,6 +61,22 @@
 		"infect": {
 			"name": "Infection",
 			"says": "Your light units that die get up as Zombies for {life} s."
+		},
+		"curse": {
+			"name": "Curse",
+			"says": "Each kill of one of them takes {less%} damage from the unit that made it, for the rest of the fight. {most} times at most."
+		},
+		"tide": {
+			"name": "Tide",
+			"says": "Every {every} s a wave pushes your light units on the ground back {push} tiles and heals all of them by {heal%}."
+		},
+		"frost": {
+			"name": "Frost",
+			"says": "Each hit of theirs takes {less%} attack speed. At {most} hits a unit freezes for {time} s. Healing takes it off."
+		},
+		"scorch": {
+			"name": "Scorched Ground",
+			"says": "The ground burns where one of them dies and where their fire hits: {dps} damage per second for {time} s, only on the ground."
 		}
 	},
 	"units": {

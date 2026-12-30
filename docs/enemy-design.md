@@ -36,11 +36,15 @@ How to read it: `r` is half the width of the body in tiles (Guard and Zombie 0.4
 | Faction | Rule | What happens | What answers it |
 |---|---|---|---|
 | Orcs | **War Cry** (`cry`) | 3 s after the first contact and every 12 s from then on all of them attack 50% and move 40% faster for 4 s. Each living War Drum has the clock run half as fast again. | walls, stuns, killing the drum |
+| Tomb Guard | **Curse** (`curse`) | whoever kills one of them, by blade or by shot, deals 8% less damage for the rest of the fight, up to 8 times. Fire on the ground, blasts and spells curse nobody. | many killers instead of one |
 | Zombies | **Infection** (`infect`) | your light units that die get up as Zombies, 1.5 s later and for 12 s. Heavy units, structures and those who are only there for a while do not. | heavy units; keeping the light ones alive |
+| The Deep | **Tide** (`tide`) | 6 s after the first contact and every 15 s a wave takes your light units on the ground 3 tiles back and heals all of them by 8%. | heavy units, flyers, killing fast |
+| Ice Hunters | **Frost** (`frost`) | each of their hits takes 4% attack speed, at most one every half second; at 10 a unit is frozen for 2 s and then left alone for 4. Healing takes it off, one for every 33 health. | reach, healers |
+| Dragons | **Scorched Ground** (`scorch`) | the ground burns for 4 s where one of them dies and, every 2 s, under whoever a Drake or Cinder is burning: 40 damage a second. Two fires never lie on one spot. | flyers, reach, not standing in one heap |
 
-Still to come: Frost (ice), Scorched ground (dragons), Curse (tomb), Tide (the deep).
+What they do to the level, each against the same armies without it: War Cry 5 to 25 points in the orcs' rounds 4 and 5, Scorched Ground about 20 in the dragons' first rounds, Infection 3 to 7, Curse, Tide and Frost at most 5. The armies were made smaller for the first three.
 
-What they cost the player who merges: War Cry 5 to 25 points in the orcs' later rounds before their crowds were made a quarter smaller for it, Infection 3 to 5 in a round of autumn.
+Seen on the board (`view/extras/camps.gd`): ice climbs up from the feet, a stack each, and shuts round the frozen; a curse flies from the dead one to its killer and circles over him; the wave runs over the whole land. Each also is a line among the statuses in a unit's box.
 
 ### Forest, act 1: Orcs
 
@@ -124,7 +128,7 @@ Their health is a bar for each of them under the army's (`_draw_bosses` in `view
 
 ## How hard it is
 
-The lab's player who merges, two sets of 192 runs each: forest, autumn, snow 40 and 48% of whole runs won; desert, ocean, inferno 41 and 39%; as the game is now, with only autumn changed over, 51 and 50%. Each hero wins some in each, Duplicator and Stoker the fewest (in the second 15 and 8%). An act's two lands are within some points of each other. Crowds are 2 to 58 bodies in act 1, 10 to 66 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
+The lab's player who merges, two sets of 192 runs each, with the factions' rules: forest, autumn, snow 44 and 48% of whole runs won; desert, ocean, inferno 54 and 48%. Every hero wins some in each: Grease Monk, Architect and Marshal the most (48 to 73%), Stoker (21 and 29%) and Duplicator (35 and 17%) the fewest. Crowds are 2 to 58 bodies in act 1, 6 to 60 in acts 2 and 3; the biggest are Scarabs, Whelps and Pufferfish.
 
 ## Waiting for art
 

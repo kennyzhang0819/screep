@@ -35,6 +35,7 @@ var dead: Array = [] # who of ours fell last tick, [place, whether he was of the
 var lasted := -1 # the plot of the house whose last unit fell last, of two at once the one in front
 var camp := {} # the rule of a faction of enemies (kit_camps.gd), and
 var cry_in := 0.0 # seconds to their next War Cry
+var tide_in := 0.0 # and to their next wave
 var veterans := false # whether units of this army have ranks
 var _bulk := 1.0 # how much stronger than one of his house whoever is added now is
 var _grown := 0 # what he has gained of health for good, in percent, and
@@ -83,6 +84,7 @@ func settle_in() -> void:
 	Bosses.open(self)
 	camp = who.get("camp", {})
 	cry_in = camp.get("cry", {}).get("first", 0.0)
+	tide_in = camp.get("tide", {}).get("first", 0.0)
 	began = units.size() + _aboard(units).size()
 	var front := units.reduce(func(x: float, u: Dictionary) -> float: return maxf(x, u.pos.x * ahead.x), -INF) as float
 	for u: Dictionary in units:
@@ -556,11 +558,23 @@ func _come_up(u: Dictionary, at: Vector2) -> void:
 
 func unit_stat(u: Dictionary, key: String) -> float:
 	var x := super(u, key)
-	return R.even(x * (1.0 + lush(u))) if key == "hp" else x * (1.0 + camp.cry.rate) if key == "rate" and wild(u) else x
+	if key == "hp":
+		return R.even(x * (1.0 + lush(u)))
+	if key == "rate" and wild(u):
+		x *= 1.0 + camp.cry.rate
+	return Camps.dulled(self, u, key, x)
 
 
 func haste(u: Dictionary) -> float:
 	return super(u) * (1.0 + camp.cry.speed) if wild(u) else super(u)
+
+
+func _hurt_bug(b: Dictionary, dmg: float, over := 1.0, spell := false) -> void:
+	var by := _author
+	var was: float = b.get("body", {}).get("hp", 0.0)
+	super(b, dmg, over, spell)
+	if was > 0.0 and b.body.hp < was and not (camp.is_empty() and rival.camp.is_empty()):
+		Camps.struck(self, b, by)
 
 
 ## Whether a War Cry drives him on.
@@ -608,6 +622,7 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 
 func _cured(u: Dictionary, healed: float) -> void:
 	Venom.cure(u, healed)
+	Camps.thaw(self, u, healed)
 
 
 func fed(u: Dictionary) -> float:

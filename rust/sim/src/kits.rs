@@ -1060,6 +1060,7 @@ impl Side {
                         crate::venom::cure(x, more, self.r.VENOM_CURE);
                         x.mend_by = id;
                         x.mend_until = until;
+                        self.thaw(v, more);
                     }
                 }
             }
@@ -1353,6 +1354,7 @@ impl Side {
             }
             let k = s.edge.map(|e| &d.kinds[e]);
             let (kind, to) = (s.kind, s.to);
+            self.author = s.by;
             if s.sham {
                 tell!(self, "hit", "kind" => Val::Kind(kind), "pos" => Val::At(to), "dir" => Val::Num((to - s.from).angle()));
                 return false;
@@ -1437,6 +1439,7 @@ impl Side {
             }
             false
         });
+        self.author = NONE;
         shots.append(&mut hops);
         self.shots = shots;
     }

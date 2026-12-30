@@ -470,6 +470,68 @@ func check_camps() -> void:
 			c.step()
 		var up: Array = c.sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == infect.kind)
 		expect(up.size() == (1 if kind == "archer" else 0) and up.all(func(u: Dictionary) -> bool: return u.has("expires") and u.expires <= infect.life), "%s of %d gets up as a Zombie or not (%d)" % [kind, many, up.size()])
+	# Scorched ground: under a dead one, and one fire where two would lie.
+	var scorch: Dictionary = land.call("inferno").scorch
+	var c := camp_fight("guard", ["dragon_whelp"], {"scorch": scorch})
+	var at := Vector2(20, 13)
+	for u: Dictionary in c.sides[1].units:
+		u.pos = at
+		u.hp = 0.0
+	c.sides[1].units.append(c.sides[1]._add_unit("dragon_nest", Vector2(38, 13)))
+	c.step()
+	c.step()
+	var fires: Array = c.sides[1].zones.filter(func(z: Dictionary) -> bool: return z.kind == "napalm")
+	expect(fires.size() == 1 and fires[0].pos.distance_to(at) < 1.0 and is_equal_approx(fires[0].dps, scorch.dps), "the ground burns once where two whelps died (%d)" % fires.size())
+	# Tide: light ones on the ground go back, others do not, and their own heal.
+	var tide: Dictionary = land.call("ocean").tide
+	for kind: String in ["guard", "rhino", "eagle"]:
+		c = camp_fight(kind, ["sea_crab"], {"tide": tide.merged({"first": 0.1}, true)})
+		for s: RefCounted in c.sides:
+			s.marching = false
+			for u: Dictionary in s.units:
+				u.max_hp = 1e6
+				u.hp = 5e5
+		var before: float = c.sides[0].units[0].pos.x
+		var healed: float = c.sides[1].units[0].hp
+		for i in 6:
+			c.step()
+		var back: float = before - c.sides[0].units[0].pos.x
+		expect((back > tide.push * 0.6) == (kind == "guard"), "a wave takes a %s back or not (%.1f)" % [kind, back])
+		expect(c.sides[1].units[0].hp > healed + 1e6 * tide.heal * 0.9, "and heals them")
+	# Frost: a stack for a hit but not for each, slower with each, frozen at the last, and off with healing.
+	var frost: Dictionary = land.call("snow").frost
+	c = camp_fight("guard", ["ice_picker"], {"frost": frost})
+	var side: RefCounted = c.sides[1]
+	var x: Dictionary = c.sides[0].units[0]
+	x.max_hp = 1e6
+	x.hp = 1e6
+	var quick: float = c.sides[0].unit_stat(x, "rate")
+	var b: Dictionary = side.find(x.id)
+	for i in 3:
+		side._hurt_bug(b, 50.0)
+	expect(x.frost == 1.0 and is_equal_approx(c.sides[0].unit_stat(x, "rate"), quick * (1.0 - frost.less)), "three hits at once are one of frost")
+	c.sides[0]._cured(x, 1.0 / frost.cure)
+	expect(x.frost == 0.0, "and healing takes it off")
+	x.frost = frost.most - 1.0
+	x.frost_at = 0
+	side._hurt_bug(b, 50.0)
+	expect(x.frost == 0.0 and b.stun >= frost.time and x.frost_at > c.tick, "at the last it freezes, and is left alone for a while")
+	# Curse: whoever kills one deals less, by blade and by shot, up to a limit.
+	var curse: Dictionary = land.call("desert").curse
+	for kind: String in ["guard", "archer"]:
+		c = camp_fight(kind, ["tomb_scarab"], {"curse": curse})
+		for u: Dictionary in c.sides[0].units:
+			u.max_hp = 1e6
+			u.hp = 1e6
+		var whole: float = c.sides[0].unit_stat(c.sides[0].units[0], "dmg")
+		for i in 40 * D.TICK_HZ:
+			c.step()
+			if c.decided:
+				break
+		var kills: Array = c.sides[0].units.map(func(u: Dictionary) -> int: return u.get("curse", 0))
+		expect(kills.reduce(func(sum: int, n: int) -> int: return sum + n, 0) == 2, "two dead, two curses (%s, %s)" % [kind, kills])
+		c.sides[0].units[0].curse = 3
+		expect(is_equal_approx(c.sides[0].unit_stat(c.sides[0].units[0], "dmg"), whole * (1.0 - 3 * curse.less)), "each takes its part of the damage")
 
 
 ## An army of bosses alone against a guard, with nobody able to hurt anybody but this test.

@@ -188,6 +188,8 @@ const UNIT: Table<Body> = &[
     ("linked", |u| if u.risen > 0 { Not } else if u.linked != 0.0 { F(u.linked) } else { Ebb }),
     ("lives", |u| if u.lives > 0 { I(u.lives) } else { Not }),
     ("venom", |u| if u.venom > 0.0 { F(u.venom) } else { Ebb }),
+    ("curse", |u| if u.curse > 0 { I(u.curse) } else { Not }),
+    ("frost", |u| if u.frost > 0.0 { F(u.frost) } else if u.frost_at > -999 { Ebb } else { Not }),
     ("wild", |u| if u.wild > 0.0 { F(u.wild) } else { Ebb }),
     ("raged", |u| if u.raged != 0.0 { F(u.raged) } else { Ebb }),
     ("last_stand", |u| from_0(u.stood)),
