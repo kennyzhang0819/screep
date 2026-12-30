@@ -25,6 +25,8 @@ static func of_mode(t: SceneTree, mode: String, fights: bool) -> void:
 		v._glide()
 		v._advance()
 	await all(t, v, "%s, %s" % [mode, v.phase], [0, 1] if fights else [1])
+	if fights:
+		await mines(t, v, mode)
 	Native.by_scripts = false
 	v.queue_free()
 	await t.frames(2)
@@ -66,6 +68,24 @@ static func all(t: Object, v: Node2D, name: String, sides := [0, 1]) -> void:
 				_settle(v)
 			await t.frames(2)
 			t.expect(_told(v) == {}, "%s: and nothing once it is gone" % kind)
+
+
+## Mines are no bodies, and lie there to be looked at all the same.
+static func mines(t: Object, v: Node2D, name: String) -> void:
+	for i in 2:
+		var z := {"kind": "mine", "owner": -1, "pos": AT[i], "radius": 1.2, "dmg": 105.0, "t": 1e6, "arm": 1.0, "stun": 0.0, "low": false}
+		v.duel.sides[i].zones.append(z)
+		v._take([])
+		await t.click_at(v.hud_at_tile(AT[i]))
+		t.expect(is_same(v.mine_looked(), z) and v._chosen().is_empty() and v.watched == v.NOTHING, "%s: a mine of side %d can be selected" % [name, i])
+		Ui.seen_text = []
+		await t.frames(3)
+		var said: Array = Ui.seen_text.map(func(w: Array) -> String: return w[0])
+		Ui.seen_text = null
+		t.expect("Mine" in said and "105" in said and v.card.seat.has_area(), "%s: and tells what it does: %s" % [name, said])
+		v.duel.sides[i].zones.erase(z)
+		await t.frames(1)
+		t.expect(v.mine_looked().is_empty(), "%s: until it is gone" % name)
 
 
 static func _settle(v: Node2D) -> void:

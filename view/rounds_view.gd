@@ -800,6 +800,34 @@ func _under(p: Vector2) -> int:
 	return best if best != NOTHING else near_by
 
 
+## A mine is no body: it is known by its place, as {mine: where, side}, empty for none within reach of `p`.
+func _mine_under(p: Vector2) -> Dictionary:
+	var out := {}
+	var bd: float = maxf(0.4, (Hand.reach() if Hand.finger else TOUCH_PX) / zoom / TILE)
+	for i in 2:
+		for z: Dictionary in duel.sides[i].zones:
+			if z.kind == "mine" and z.pos.distance_to(p) < bd:
+				bd = z.pos.distance_to(p)
+				out = {"mine": z.pos, "side": i}
+	return out
+
+
+## The mine that is looked at, {} once it is gone.
+func mine_looked() -> Dictionary:
+	if looked.has("mine"):
+		for z: Dictionary in duel.sides[looked.side].zones:
+			if z.kind == "mine" and z.pos == looked.mine:
+				return z
+	return {}
+
+
+func _draw_rings() -> void:
+	super()
+	var z := mine_looked()
+	if not z.is_empty():
+		Pix.ring(self, px(z.pos), 7 * T, SELECT if looked.side == seat else Ui.BAD, 1)
+
+
 func _boxed(units: Array, _built: Array, _all: bool) -> Array:
 	return units
 
@@ -875,7 +903,9 @@ func _left_up(at: Vector2, shift: bool, ctrl := false) -> void:
 	if had.has("plot"):
 		_box = {"from": at, "to": at, "shift": shift, "double": had.double} # it was a click, on a unit or beside one
 	super(at, shift, ctrl)
-	if (phase == "fight" or not run.ahead().is_empty()) and not box.is_empty() and _chosen().is_empty() and watched == NOTHING:
+	if not box.is_empty() and _chosen().is_empty() and watched == NOTHING and box.from.distance_to(at) <= Hand.slack():
+		looked = _mine_under(board_at(at))
+	if (phase == "fight" or not run.ahead().is_empty()) and not box.is_empty() and _chosen().is_empty() and watched == NOTHING and not looked.has("mine"):
 		watched = _boxed_foe(Rect2(board_at(box.from), Vector2.ZERO).expand(board_at(at)))
 	if had.is_empty() or phase != "build":
 		return

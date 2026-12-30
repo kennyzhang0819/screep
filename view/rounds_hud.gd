@@ -836,6 +836,12 @@ func _draw_opening(x: float) -> void:
 
 ## Whoever was clicked, of either side; nothing while there is nobody.
 func _draw_picked() -> void:
+	var z: Dictionary = v.mine_looked()
+	if not z.is_empty():
+		_box([z.pos])
+		v.card.mine(z)
+		Ui.pop(v.ui)
+		return
 	if v._chosen().is_empty() and not v.body_of(v.watched).has("body"):
 		_sink()
 		return

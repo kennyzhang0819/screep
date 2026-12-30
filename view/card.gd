@@ -191,6 +191,14 @@ func _structure(t: Dictionary, edge: Color) -> void:
 	_draw_short(t, squares, said.get("says", ""), edge, {"name": turret_name(t), "left": left, "numbers": all, "tags": tags})
 
 
+## A mine on the ground, which has no health.
+func mine(z: Dictionary) -> void:
+	var said: Dictionary = Texts.structure("mine")
+	var all := {"dmg": {"name": "Damage", "base": z.dmg, "now": z.dmg, "tail": ""}}
+	var hit := "Damage: %s\nHits: ground\nSplash: %s tiles" % [said_of(all.dmg), Words.num(z.radius)]
+	_draw_short(z, [{"icon": "icon_attack", "name": "Attack", "tip": hit}], said.says, Ui.INK, {"name": "Mine", "icon": TRAIT_ICONS.mine, "left": [], "numbers": all, "tags": ["Structure"]})
+
+
 ## Where the zombies come from: how many waves, and a chip for each kind this round sends.
 func spawner() -> void:
 	var sim: Squad = v.sim
@@ -303,7 +311,10 @@ func _draw_short(u: Dictionary, squares: Array, desc: String, edge: Color, built
 	v._hits.append([seat, "panel"])
 	var pic := Rect2(seat.position + Vector2(10, 8), Vector2(76, 72))
 	Ui.slot(ui, pic, Ui.INK, (hue if built.is_empty() else Ui.MUTED).darkened(0.72))
-	v.hud.face(ui, u.kind, pic.grow(-Ui.P))
+	if built.has("icon"):
+		v._pixel_icon(ui, Sprites.pixel(built.icon), pic.get_center(), 48.0)
+	else:
+		v.hud.face(ui, u.kind, pic.grow(-Ui.P))
 	var left: Array = left_of(u, edge) if built.is_empty() else built.left
 	var said := left.map(func(l: Array) -> String: return "%d/%d" % [l[0], l[1]])
 	if Ui.low: # what it has at most is among the numbers

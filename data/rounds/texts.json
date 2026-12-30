@@ -46,6 +46,9 @@
 			"says": "Blocks the way. Enemies nearby attack it first.",
 			"tip": "Taunts enemies within {turret:range} tiles."
 		},
+		"mine": {
+			"says": "Explodes when an enemy on the ground steps on it."
+		},
 		"stone": {
 			"says": "Blocks the way."
 		}
