@@ -48,6 +48,7 @@ func _initialize() -> void:
 		check_fight()
 		check_giants()
 		check_boss()
+		check_desert()
 	if part in ["", "view"]:
 		await check_view()
 		await check_still()
@@ -255,6 +256,102 @@ func check_boss() -> void:
 				var past: int = side.units.filter(func(u: Dictionary) -> bool: return not u.air and u.pos.x < boss.pos.x - 1.0).size()
 				expect(past <= 5, "nor do they pass him (%d)" % past)
 		expect(blows >= 2, "and he strikes from the start (%d blows)" % blows)
+
+
+## A fight of one unit of ours against one of theirs, who both live long, at arm's length or `far`.
+func pair(ours: String, theirs: String, far := 1.5) -> Array:
+	var town := a_run().town()
+	town.houses = [{"plot": 5, "kind": ours, "makes": ours, "level": 1}]
+	var foes := Zombies.army(1, 0)
+	foes.houses = [{"plot": 9, "kind": theirs, "makes": theirs, "level": 1, "n": 1}]
+	var c := Clash.new()
+	c.open(town, foes, 3)
+	var u: Dictionary = c.sides[0].units[0]
+	var z: Dictionary = c.sides[1].units[0]
+	for x: Dictionary in c.sides[0].units + c.sides[1].units:
+		x.max_hp = 1e6
+		x.hp = 1e6
+	for x: Dictionary in c.sides[0].units:
+		x.pos = Vector2(4, 4)
+	u.pos = Vector2(20, 13)
+	z.pos = Vector2(20 + far, 13)
+	for s: RefCounted in c.sides:
+		s.marching = false
+	c._watch()
+	return [c, u, z]
+
+
+## What the zombies of the desert do, each by itself.
+func check_desert() -> void:
+	# A door takes most of a shot from the front, nothing from behind, and nothing of a blow or of splash.
+	var f := pair("archer", "zombie_doorman", 5.0)
+	var c: Clash = f[0]
+	var door: Dictionary = D.stats("zombie_doorman").passive.door
+	var hits := {}
+	for from: float in [-5.0, 5.0]:
+		f[2].face = PI
+		f[2].hp = 1e6
+		c.sides[0].shots = [{"kind": "archer", "pos": f[2].pos, "from": f[2].pos + Vector2(from, 0), "to": f[2].pos, "target": f[2].id, "dmg": 500.0, "splash": 0.0, "t": 1.0, "flight": 0.1, "lob": false}]
+		c.sides[0]._update_shots()
+		hits[from] = 1e6 - f[2].hp
+	var armor: float = D.stats("zombie_doorman").passive.armor
+	expect(is_equal_approx(hits[-5.0], 500.0 * (1.0 - door.cut) - armor) and is_equal_approx(hits[5.0], 500.0 - armor), "a door stops shots from the front only: %s" % hits)
+	f[2].hp = 1e6
+	c.sides[0].shots = [{"kind": "howitzer", "pos": f[2].pos, "from": f[2].pos - Vector2(5, 0), "to": f[2].pos, "target": f[2].id, "dmg": 500.0, "splash": 1.0, "t": 1.0, "flight": 0.1, "lob": true}]
+	c.sides[0]._update_shots()
+	expect(is_equal_approx(1e6 - f[2].hp, 500.0 - armor), "and no splash")
+	# Thrown Zombies land at the back.
+	f = pair("guard", "zombie_hurler", 3.0)
+	c = f[0]
+	var back: float = c.sides[0].units.reduce(func(x: float, u: Dictionary) -> float: return minf(x, u.pos.x), INF)
+	for u: Dictionary in c.sides[0].units:
+		if u.id != f[1].id:
+			u.pos = Vector2(11.5, 13)
+	for u: Dictionary in c.sides[0].units:
+		u.max_hp = 900.0 # or a few Zombies are not worth throwing
+		u.hp = 900.0
+	c._watch()
+	var landed := Vector2.INF
+	while c.tick < 10 * D.TICK_HZ and landed == Vector2.INF:
+		c.step()
+		for u: Dictionary in c.sides[1].units:
+			if u.has("expires"):
+				landed = u.pos
+	expect(back < 20.0 and landed.x < 17.0, "a Hurler throws over the front (%s)" % landed)
+	# A Hexer turns the strongest, and he comes back.
+	f = pair("rhino", "zombie_hexer", 4.0)
+	c = f[0]
+	var many: int = c.sides[0].units.size()
+	var turned := 0
+	for i in 12 * D.TICK_HZ:
+		c.step()
+		turned += int(c.sides[1].units.any(func(u: Dictionary) -> bool: return u.kind == "rhino"))
+		if turned > 0 and c.sides[0].units.size() == many:
+			break
+	expect(turned > 3 * D.TICK_HZ and c.sides[0].units.size() == many, "a Hexer has one of ours for a while, and then he is ours again (%d ticks)" % turned)
+	# A Rotter's poison, a scream, a Grave and a Totem.
+	f = pair("guard", "zombie_rotter", 4.0)
+	for i in 4 * D.TICK_HZ:
+		f[0].step()
+	expect(f[0].sides[0].units.any(func(u: Dictionary) -> bool: return u.get("venom", 0.0) > 0.0), "a Rotter poisons")
+	f = pair("guard", "zombie_shrieker", 1.0)
+	var fled := false
+	for i in 8 * D.TICK_HZ:
+		f[0].step()
+		fled = fled or f[0].sides[1].shades.values().any(func(b: Dictionary) -> bool: return b.get("fear", 0.0) > 0.0)
+	expect(fled, "a scream makes units flee")
+	f = pair("guard", "zombie_grave", 3.0)
+	for i in 6 * D.TICK_HZ:
+		f[0].step()
+	var sent: int = f[0].sides[1].units.filter(func(u: Dictionary) -> bool: return u.kind == "zombie").size()
+	expect(sent > 0 and sent <= 2 * D.stats("zombie_grave").passive.spawn.n and f[2].pos == Vector2(23, 13), "a Grave stands still and sends Zombies (%d, %s)" % [sent, f[2].pos])
+	f[2].hp = 1.0
+	for i in 6 * D.TICK_HZ:
+		f[0].step()
+	expect(not f[0].sides[1].units.has(f[2]), "until it is destroyed")
+	f = pair("guard", "zombie_totem", 3.0)
+	f[0].step()
+	expect(is_equal_approx(f[2].aura_cut, D.stats("zombie_totem").passive.aura.cut), "a Totem protects who is near it")
 
 
 # --- through the screens ---

@@ -266,6 +266,7 @@ pub struct Ability {
     pub rank: i64, // that it takes to cast it, in an army that has any
     pub share: f64,
     pub most: f64,
+    pub behind: bool, // its young land on whoever is farthest back
     pub spent: bool, // it costs its caster his life
 }
 
@@ -312,6 +313,7 @@ pub struct Kind {
     pub mingle: bool,
     pub stride: bool,
     pub leads: bool,
+    pub door: Option<(f64, f64)>, // cut, front
     pub den: Option<Den>,
     pub aura: Option<Aura>,
     pub sting: Option<(f64, f64, f64)>, // dmg, rate, range
@@ -794,6 +796,7 @@ fn ability_of(mut a: Reader) -> Result<Ability, String> {
         pays: a.maybe("pays")?,
         rank: a.num("rank", 0.0)? as i64,
         most: a.num("most", 0.0)?,
+        behind: a.flag("behind")?,
         spent: a.flag("spent")?,
         young: match spell {
             Spell::Changeling => Some(young(a.get("kind"), 1.0, 0.0, a.num("life", 0.0)?)?),
@@ -869,6 +872,7 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         mingle: false,
         stride: false,
         leads: false,
+        door: None,
         den: None,
         aura: None,
         sting: None,
@@ -997,6 +1001,10 @@ fn kind_of(name: &str, s: &Dict) -> Result<Kind, String> {
         k.mingle = p.flag("mingle")?;
         k.stride = p.flag("stride")?;
         k.leads = p.flag("leads")?;
+        if let Some(mut x) = p.part("door", "door.")? {
+            k.door = Some((x.must("cut")?, x.must("front")?));
+            x.done(&[])?;
+        }
         k.salvo = p.num("salvo", 0.0)? as usize;
         for (key, to) in [("rage", (&mut k.rage, "dmg")), ("twice", (&mut k.twice, "pays")), ("drilled", (&mut k.drilled, "rate")), ("hails", (&mut k.hails, "rate")), ("rushes", (&mut k.rushes, "more"))] {
             if let Some(mut x) = p.part(key, key)? {

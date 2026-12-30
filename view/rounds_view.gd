@@ -828,6 +828,12 @@ func mine_looked() -> Dictionary:
 
 func _draw_rings() -> void:
 	super()
+	# How far a building that protects its own does so.
+	_on_both(func() -> void:
+		for u: Dictionary in m.units:
+			var p: Dictionary = D.stats(u.kind).get("passive", {})
+			if u.hp > 0.0 and p.has("building") and p.get("aura", {}).has("cut"):
+				Pix.ring(self, px(u.pos), p.aura.radius * TILE, Color(THEIRS if theirs else SELECT, 0.45), 2))
 	var z := mine_looked()
 	if not z.is_empty():
 		Pix.ring(self, px(z.pos), 7 * T, SELECT if looked.side == seat else Ui.BAD, 1)

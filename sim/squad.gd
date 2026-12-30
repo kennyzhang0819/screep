@@ -3263,6 +3263,11 @@ func _hurt_squad(x: Dictionary, dmg: float, from := {}, spell := false) -> void:
 				x.raised = true # what burst never stands up to burst again
 
 
+## What is left of a shot from `from` at `b`, who may carry a door before him: only fights of two sides know that.
+func stopped(_b: Dictionary, _from: Vector2) -> float:
+	return 1.0
+
+
 ## How much more than its kind's thorns those of a unit do.
 func barbs(_x: Dictionary) -> float:
 	return 1.0
@@ -3848,7 +3853,7 @@ func _update_shots() -> void:
 					_poison(b, s.venom)
 			events.append({"type": "boom", "pos": s.to, "radius": s.splash, "kind": s.kind})
 		elif not target.is_empty():
-			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight), 1.0, spell)
+			_hurt_bug(target, s.dmg * D.edge(s.get("edge", {}), D.BUGS[target.kind].weight) * (1.0 if spell else stopped(target, s.from)), 1.0, spell)
 			if s.has("by"):
 				_provoke(target, s.by)
 			_afflict(target, s.get("chill", {}), s.get("stun", 0.0))

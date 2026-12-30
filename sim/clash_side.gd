@@ -425,6 +425,18 @@ func mine_spot(u: Dictionary, p: Dictionary) -> Vector2:
 	return room_point(0, foe.pos.move_toward(u.pos, p.ahead) + Vector2(0.0, p.radius * [0.0, 1.2, -1.2][(tick + u.id) % 3]))
 
 
+## A door (`door`: `cut`, and `front`, the cosine of how far to the side it reaches) takes most of a single shot from the front. Splash, rays,
+## blows and spells pass it.
+func stopped(b: Dictionary, from: Vector2) -> float:
+	var x: Dictionary = b.body
+	if not x.has("rank"):
+		return 1.0
+	var door: Dictionary = ustats(x).get("passive", {}).get("door", {})
+	if door.is_empty() or Vector2.from_angle(x.face).dot((from - x.pos).normalized()) < door.front:
+		return 1.0
+	return 1.0 - door.cut
+
+
 func barbs(x: Dictionary) -> float:
 	return rank_power(x)
 
