@@ -219,5 +219,5 @@ static func cycle(key: String, dir: int) -> void:
 
 ## What the keys do, for the menu.
 static func keys() -> Array:
-	return [["Move camera", "WASD, arrows"], ["Drag camera", "Middle button"], ["Zoom", "Wheel"], ["Select in shop", "1-9"], ["Buy and place", "Shift+click"],
+	return [["Move camera", "WASD, arrows"], ["Drag camera", "Middle button"], ["Zoom", "Wheel"], ["Select more", "Shift+click"], ["Select a kind", "Double click"], ["Select in shop", "1-9"], ["Buy and place", "Shift+click"],
 		["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"], ["Fullscreen", "F11"]]

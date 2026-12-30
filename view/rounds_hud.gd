@@ -103,7 +103,7 @@ func refuse(why: String) -> void:
 
 
 func tap(action: String) -> bool:
-	return v.act(action) or action.begins_with("unit:") and super(action)
+	return v.act(action) or action.begins_with("unit:") and (v.tap_theirs(int(action.get_slice(":", 1))) or super(action))
 
 
 func draw() -> void:
@@ -858,10 +858,15 @@ func _draw_picked() -> void:
 	if v._chosen().is_empty() and not v.body_of(v.watched).has("body"):
 		_sink()
 		return
-	_box([v._chosen().size(), v._chosen()[0] if not v._chosen().is_empty() else v.watched])
+	var them: Array = v.watching()
+	_box([maxi(v._chosen().size(), them.size()), v._chosen()[0] if not v._chosen().is_empty() else v.watched])
 	var x: Dictionary = v.body_of(v._chosen()[0] if v._chosen().size() == 1 else v.watched)
 	if v._chosen().size() > 1:
 		_draw_many()
+	elif them.size() > 1:
+		edge = Ui.BAD
+		v.as_chosen(them, _draw_many)
+		edge = Ui.INK
 	elif x.has("body"):
 		# One of theirs, on a card its own side would see.
 		v._as_rival(func() -> void: _draw_one(x.body, Ui.BAD))

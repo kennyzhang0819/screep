@@ -1532,6 +1532,11 @@ func _watchable() -> bool:
 	return watched == SPAWNER or sim.find(watched).has("slow")
 
 
+## Everybody of theirs that is looked at.
+func watching() -> Array:
+	return [watched] if watched != NOTHING else []
+
+
 ## The one ring round a unit's feet, a bug's or a structure, whatever it is there to say.
 func _draw_ring(id: int, col: Color) -> void:
 	if id == CRYSTAL:
@@ -1565,11 +1570,13 @@ func _draw_rings() -> void:
 			Pix.ring(self, px(t.pos), s.range * TILE, Color(SELECT, 0.4))
 			if s.has("min"):
 				Pix.ring(self, px(t.pos), s.min * TILE, Color(Ui.BAD, 0.4))
-	if watched != NOTHING and not watched in busy and watched != on:
-		_draw_ring(watched, Ui.BAD)
+	var seen := watching()
+	for id: int in seen:
+		if not id in busy and id != on:
+			_draw_ring(id, Ui.BAD)
 	if not _aim.is_empty() and not on in busy:
 		# Its own ring lights up when it has one already; there is never a second.
-		var own: Color = SELECT if on in _chosen() else (Ui.BAD if on == watched else HOVER)
+		var own: Color = SELECT if on in _chosen() else (Ui.BAD if on in seen else HOVER)
 		_draw_ring(on, own.lightened(0.45) if _aim.col == HOVER and own != HOVER else _aim.col)
 	for x: Dictionary in _blinks:
 		if fmod(x.t / BLINK_TIME * BLINKS, 1.0) < 0.6:
