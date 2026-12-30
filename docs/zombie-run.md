@@ -30,7 +30,7 @@ They are the horde of the old modes ([enemies.md](enemies.md)) as units: a pack 
 | Hulk | a giant with more of all that | `armor`, `cleave` | bonus vs armored, attackers from afar |
 | Gravemaw | the boss: a bigger giant that stomps and keeps spawning Zombies | `spawn`, `quake` | |
 
-Two have pictures of their own (`tools/pixel/rich/zombies_run.py`): the Lurker, and a Bloater as small as a light unit is. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
+One has pictures of its own (`tools/pixel/rich/zombies_run.py`): the Lurker. The others wear the sheets of the old horde (`SAME` in `view/rich.gd`).
 
 ## The armies
 

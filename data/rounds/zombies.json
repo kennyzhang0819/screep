@@ -1,5 +1,5 @@
 {
-	"who": {"name": "Zombies", "bends": "Horde", "face": "zombie_caller", "color": "79a657", "blurb": "Ten armies.", "trait": "Horde", "rule": "The same army waits until you beat it."},
+	"who": {"name": "Zombies", "bends": "Horde", "face": "face_zombies", "color": "79a657", "blurb": "Ten armies.", "trait": "Horde", "rule": "The same army waits until you beat it."},
 	"houses": {
 		"zombie": {"house": "infirmary", "tier": 1, "units": 4},
 		"zombie_runner": {"house": "infirmary", "tier": 1, "units": 5},

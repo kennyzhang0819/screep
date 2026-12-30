@@ -1,4 +1,4 @@
-"""The horde's specialists: runner, seer, ghoul and gravecaller, with the opening grave.
+"""The horde's specialists: runner, seer and ghoul, with the opening grave.
 
 One family: rotten green flesh, purple growths, scraps of the dead empire's cloth and metal, and one
 sickly light on each. Limbs and trunks are `mass`; heads are ASCII pieces turned with `Tool`.
@@ -6,7 +6,7 @@ sickly light on each. Limbs and trunks are `mass`; heads are ASCII pieces turned
 import math
 import core, fx
 from core import Fig, Tool, PACK, INK, rnd, brush
-from beasts import Piece, mass, tube, ik, line, spike, curve, skin
+from beasts import mass, tube, ik, line, spike, skin
 
 core.RAMPS.update({
     "zn_flesh": ["#14251f", "#27493a", "#467349", "#79a657", "#b6d47a", "#edf6b4"],
@@ -413,169 +413,6 @@ class Ghoul:
 
 
 # =================================================================================================
-# CALLER: the last priest, with a crown of corpse candles and a crook of bone
-# =================================================================================================
-
-CALL_HEAD = [
-    " 23333444 ",
-    " 234444445",
-    " 233444445",
-    " 233444445",
-    " 123344444",
-    " 122334433",
-    "  12233444",
-    "  1112222 ",
-]
-CALL_JAW = ["  11nnmn ", "   12234 ", "    123  "]
-
-
-#: the crook, upright: its hook opens forward, over a caged light
-CROOK_H = 27
-
-
-def crook(f, hand, deg, glow, t):
-    """A staff made of a spine, its top bent over into a hook; the hand holds it 13 from the foot."""
-    c = Fig()
-    for i in range(CROOK_H):
-        y = 13 - i
-        w = i % 3
-        c.dot("bone", (3, 4, 2)[w], (0, y))
-        c.dot("bone", (2, 3, 1)[w], (1, y))
-        if w == 1:
-            c.dot("bone", 3, (-1, y)); c.dot("bone", 2, (2, y))
-    top = 13 - CROOK_H
-    curve(c, [(0.5, top + 1), (-1.5, top - 9), (6.0, top - 6.5)], 4.4)
-    curve(c, [(5.0, top - 6.4), (9.5, top - 5.0), (7.4, top + 0.4)], 3.4)
-    # the parasite has climbed it
-    for y, s in ((top + 3, 1), (top + 8, -1)):
-        c.ball(0.5 + s, y, 1.6, 1.6, GROW)
-    a = math.radians(deg)
-    ca, sa = math.cos(a), math.sin(a)
-    f.paint(Piece(c.px, (0, 0)).at(hand, deg))
-    # the light in the hook
-    lx, ly = 3.9, top - 1.4
-    q = (hand[0] + lx * ca - ly * sa, hand[1] + lx * sa + ly * ca)
-    r = 1.5 + 0.55 * glow + 0.2 * wave(t)
-    f.ball(q[0], q[1], r, r, SOUL, lo=3, hi=5)
-    f.dot(SOUL, 5, (round(q[0]), round(q[1])))
-    if glow:
-        n = 6
-        for i in range(n):
-            b = TAU * (i / float(n) + t * 0.5)
-            for j in range(1, 1 + glow):
-                f.dot(SOUL, 5 - j, (round(q[0] + (r + 0.8 + j) * math.cos(b)), round(q[1] + (r + 0.8 + j) * math.sin(b))))
-    return q
-
-
-class Caller:
-    n = 24
-
-    def draw(self, d=(0, 0), hand=(20.5, 10.0), deg=0, glow=0, t=0.0, feet=((6.0, 0), (11.0, 0)), hand2=(7.5, 17.5), sway=0.0, mouth=0, nod=(0, 0), burst=0):
-        f = Fig()
-        dx, dy = d
-        G = self.n - 1
-        for i, (x, up) in enumerate(feet):
-            f.g(round(x), round(G - 1 - up), [" 334 ", "13344"] if i == 0 else [" 223 ", "12233"], SKIN, rim=True)
-        sx, sy = 9.0 + dx, 6.6 + dy
-        H = (hand[0] + dx, hand[1] + dy)
-        # the cope trails behind to the floor
-        cloth(f, [(sy, sx - 4, sx + 1), (sy + 6, sx - 5.4 + sway * 0.4, sx), (G - 1, sx - 9 + sway * 1.4, sx - 1 + sway)], RAG, t, folds=1.4, torn=4, seed=8, dark=1)
-        self.arm(f, (sx + 2.6, sy + 1.2), H, 1)
-        # a tall narrow robe
-        cloth(f, [(sy, sx - 3, sx + 3.6), (sy + 4, sx - 3.4, sx + 3.2), (sy + 9, sx - 3.6 + sway * 0.4, sx + 3.8 + sway * 0.3), (G - 1, sx - 5.2 + sway, sx + 5.4 + sway * 0.8)], "zn_robe", t, folds=2.0, torn=2.4, seed=5)
-        # its stole
-        for y in range(round(sy + 3), G - 2):
-            k = (y - sy) / (G - sy)
-            x = round(sx + 1.6 + 1.2 * k + sway * k * 0.8)
-            last = y >= G - 4
-            f.dot("gold" if last else "bone", 3 if last or y % 4 else 2, (x, y))
-            f.dot("gold" if last else "bone", 4 if last or y % 4 else 2, (x + 1, y))
-        # ribs for a collar, fanned behind the head
-        for a, L in ((196, 8.6), (232, 11.6)):
-            a = math.radians(a)
-            bx, by = sx - 2.4, sy + 1.4
-            m = (bx + L * 0.62 * math.cos(a - 0.3), by + L * 0.62 * math.sin(a - 0.3))
-            tube(f, [(bx, by), m, (bx + L * math.cos(a + 0.2), by + L * math.sin(a + 0.2))], (1.5, 1.3, 0.7), "bone")
-        mass(f, [(sx - 1.8, sy + 1.4, 3.4, 2.9), (sx + 2.2, sy + 1.2, 2.6, 2.4)], RAG)
-        f.dot("gold", 3, *[(round(sx - 4 + j), round(sy + 3 + (1 if 1 < j < 7 else 0))) for j in range(9) if j % 2])
-        hx, hy = round(sx - 2 + nod[0]), round(sy - 9 + nod[1])
-        jaw = 1 + (2 if mouth else 0)
-        # the parasite hangs from the jaw like a beard
-        for i, (x, L) in enumerate(((3.4, 4.6), (8.0, 4.4), (5.8, 7.2))):
-            w = wave(t, i * 0.21)
-            y = hy + 8 + jaw
-            tube(f, [(hx + x, y), (hx + x + 0.7 + w * 0.6, y + L * 0.5), (hx + x - 0.2 + w * 1.3, y + L)], (1.2, 1.0, 0.6), GROW, None, 0 if i == 2 else 1)
-        f.g(hx, hy + 7 + jaw, CALL_JAW, SKIN, SOUL, "red", "bone", rim=True)
-        if mouth:
-            f.g(hx, hy + 8, ["  1gFFFg", "  1gFFF "], SKIN, SOUL, "red", "bone")
-        f.g(hx, hy, CALL_HEAD, SKIN, SOUL, "red", "bone", rim=True)
-        f.eye(hx + 6, hy + 3, "zombie")
-        self.crown(f, hx, hy, t, glow)
-        crook(f, H, deg, glow, t)
-        X, Y = round(H[0]), round(H[1])
-        f.dot(SKIN, 4, (X, Y), (X + 1, Y)); f.dot(SKIN, 3, (X - 1, Y), (X, Y + 1), (X + 1, Y + 1), (X - 1, Y + 1)); f.dot(SKIN, 0, (X - 1, Y + 2), (X, Y + 2), (X + 1, Y + 2), (X + 2, Y + 1), (X + 2, Y))
-        self.arm(f, (sx - 0.6, sy + 2.4), (hand2[0] + dx, hand2[1] + dy), 0)
-        if burst:
-            self.strike(f, H, deg, burst, t)
-        return f
-
-    def crown(self, f, x, y, t, glow):
-        """A band of old gold and three candles set in the skull, burning violet."""
-        for i, (cx, h) in enumerate(((1, 3), (4, 5), (7, 3))):
-            up = y - 1
-            for j in range(h):
-                f.paint({(x + cx, up - j): ("bone", 3), (x + cx + 1, up - j): ("bone", 4)})
-            f.dot("bone", 2, (x + cx + (i % 2), up - h + 2))
-            top = up - h
-            tall = 2 + (int(t * 8 + i * 3) % 3 == 0) + (1 if glow > 1 else 0)
-            f.dot(SOUL, 4, (x + cx, top)); f.dot(SOUL, 5, (x + cx + 1, top))
-            for j in range(1, tall):
-                f.dot(SOUL, 4 if j == 1 else 3, (x + cx + ((j + int(t * 8)) % 2 if j > 1 else 1), top - j))
-        f.g(x + 1, y, ["22334445"], "gold", rim=True)
-
-    def arm(self, f, a, b, dark):
-        w = (a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5 + 0.9)
-        tube(f, [w, b], (1.0, 0.95), SKIN, None, dark)
-        if not dark:
-            claw(f, b[0], b[1], math.degrees(math.atan2(b[1] - w[1], b[0] - w[0])) + 5, L=2.8, fan=28)
-        tube(f, [a, w], (1.4, 2.0), RAG, None, dark)
-
-    def strike(self, f, H, deg, k, t):
-        """Light thrown out where the crook's foot meets the ground."""
-        a = math.radians(deg)
-        x, y = H[0] - 13 * math.sin(a), H[1] + 13 * math.cos(a)
-        y = min(y, self.n - 1)
-        for i in range(11):
-            b = math.pi + math.pi * i / 10.0
-            r0, r1 = ((1, 5), (4, 8), (6, 8))[k - 1]
-            r1 -= (i % 2) * 2
-            for j in range(r0, r1 + 1):
-                f.dot(SOUL, 5 if j < r0 + 2 and k < 3 else 4 if j < r1 else 3, (round(x + j * math.cos(b) * 1.25), round(y + j * math.sin(b) * 0.7)))
-
-    def anims(self):
-        def step(k):
-            def foot(p):
-                a = TAU * p
-                return (8.0 + 4.0 * math.cos(a), max(0.0, -math.sin(a)) * 2.0)
-            b = -1 if int(k * 8) % 4 in (2, 3) else 0
-            # the crook is planted, passed, and lifted on again
-            u = wave(k)
-            return self.draw(d=(0, b), feet=(foot(k), foot(k + 0.5)), t=k, sway=1.1 * wave(k, 0.1), hand=(20.5 + 1.0 * u, 9.8 - max(0, wave(k, 0.25)) * 1.6 - b), deg=5 * u, hand2=(8.0 - 2.4 * u, 17.2))
-        A = lambda **k: self.draw(feet=((5, 0), (13, 0)), **k)
-        return {
-            "idle": [self.draw(t=i / 4.0, hand2=(7.5, 17.5 + 0.5 * wave(i / 4.0)), d=(0, 1 if i in (1, 2) else 0), hand=(20.5, 10.0 - (1 if i in (1, 2) else 0))) for i in range(4)],
-            "walk": [step(i / 8.0) for i in range(8)],
-            "wind": [self.draw(d=(-1, 0), hand=(20.0, 7.0), deg=-4, glow=1, t=0.1, hand2=(13, 15), mouth=1),
-                     self.draw(d=(-1, -1), hand=(19.0, 3.0), deg=-8, glow=2, t=0.2, hand2=(16, 11), mouth=1),
-                     self.draw(d=(-1, -1), hand=(18.0, 0.5), deg=-12, glow=3, t=0.35, hand2=(17, 8), mouth=1, sway=-1)],
-            "hit": [A(d=(1, 1), hand=(21.5, 9.0), glow=3, t=0.5, hand2=(16, 14), mouth=1, burst=1, sway=1),
-                    A(d=(1, 1), hand=(21.5, 9.0), glow=3, t=0.6, hand2=(16, 15), mouth=1, burst=2, sway=1.4),
-                    A(d=(1, 1), hand=(21.5, 9.0), glow=2, t=0.75, hand2=(14, 16), burst=3, sway=0.6)],
-            "rest": [self.draw(d=(1, 0), hand=(20.5, 10.0), glow=1, t=0.9, hand2=(11, 17)), self.draw(t=1.0)],
-        }
-
-
-# =================================================================================================
 # EFFECTS
 # =================================================================================================
 
@@ -680,7 +517,7 @@ def build_fx():
 def build(only=None):
     # tips as they stand in the first frame of the blow: jaws, hand, claws, the light in the crook
     todo = {"runner": (Runner, 64, (28, 12), {}), "seer": (Seer, 64, (23, 9), {}),
-            "ghoul": (Ghoul, 88, (27, 9), {}), "caller": (Caller, 88, (26, -5), {"foot_tip": (22, 23)})}
+            "ghoul": (Ghoul, 88, (27, 9), {})}
     for kind, (cls, cell, tip, more) in todo.items():
         if not only or kind in only:
             PACK.add(kind, cls.n, cell, cls().anims(), tip, **more)
