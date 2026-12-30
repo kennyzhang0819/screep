@@ -48,7 +48,7 @@ A face that is slightly wrong is the first thing anyone sees. The rules are lear
   - embers with no pupil, under a shell or a brow: burrowers, nests (three over a long snout), the Sporecap, the Brood Matron, the Titan (a boar-ape under a lintel of stone)
   - a coal in a bare skull: the Plague Grub
 - **Plants have no face.** Each has one light instead: a seam of sap, the heart of a flower, a lantern.
-- **Zombies** share the white eye with a red pupil, so a crowd reads as one enemy. Heads of the big ones are in a lighter green than their bodies (`FRESH`), one light spot with an eye in it, or a crowd of them is one mass. The Seer its great eye, the Ghoul its bare skull.
+- **Zombies** are one family and share one face; see below.
 - **Specials and machines** have a gem, a lens, a slit or a lamp. The scapegoat is an animal and keeps its eye.
 
 For all of them:
@@ -58,6 +58,18 @@ For all of them:
 3. **Small mouths, few teeth.** A mouth is shut or nearly so, one or two tusks at most; no rows of long teeth, no gaping jaw, no light in it. Big teeth look odd, not frightening: the menace is in arms, weapons, eyes and size. Where older beasts show teeth, they stand apart, with lip or gum between: a row of single black and white pixels reads as noise.
 4. **No heavy yellow lid over a sideways slit**, and no black box round a lone eye.
 5. **No faces as ornaments** on gear: no skull badges, no grinning grates. A trophy skull is drawn side on, with one socket.
+
+### The zombies' face
+
+One can tell a zombie by its face alone, whatever its body is ([zombie-faces.png](images/zombie-faces.png)). The model is the plain Zombie:
+
+- **Eye:** one, white, upright, large: about a quarter of the head's height, in its front half, just above the middle. The pupil is red and at the front edge. `zombie` on heads up to 10 pixels, then `zombie_3`, `zombie_4`, `zombie_5` in `EYES`.
+- **Brow:** one dark line right over the eye, a dark ring round the rest of it.
+- **Skull:** round, high behind the brow, a stub of a nose, hollow cheeks, an underjaw that comes a little forward.
+- **Skin:** the ramp `rot`, on the head, whatever the body has: lighter than the bodies of the big ones, so that in a crowd each head is one light spot.
+- **Mouth:** short, shut, a dark line with one tooth over the lip.
+
+`zombie_head` in `zombie_brush.py` draws it for heads from 11 pixels up. Hat, hair, scar, strap, cowl, body and tool make each himself, and one feature may be his own: the Seer's one great eye, the Ghoul's bald bone of a scalp, the Lurker's hood, the Crawler's two more eyes and sewn mouth, the Brute's low crown.
 
 ## How it should move
 
@@ -84,6 +96,7 @@ For all of them:
 | `beast_rhino.py`, `beast_rhino_relief.py` | the Rhino, drawn at its final size: back, skull, club and locks are drawn once and only moved, the legs are one relief with the trunk |
 | `beast_titan.py` | the Titan, drawn at the size he has in the game: parts drawn once and stamped, so that only the pose changes. Its brushes for angular pieces (slabs, tufts, cracks) are in `beast_titan_brush.py` |
 | `zombie_brush.py` | what the big zombies are made of, on top of the Titan's brushes: `flesh` (one relief of several forms), `patch`, `meat`, `ribs`, `stitch`, and what is nailed into it: `tomb`, `board`, `plate`, `chain`, `shelf` |
+| `later/` | designs that are kept for later and built into nothing ([zombie-designs.md](zombie-designs.md)) |
 | `zombie_hulk.py`, `zombie_crawler.py`, `zombie_brute.py`, `zombie_small.py` | the Hulk with his bell, the Crawler (torsos strung on a line that each pose bends), the Brute, the Bloater and the Gravecaller, and the horde's face for the HUD, all drawn at their final size: parts drawn once and stamped, only the pose changes |
 | `unit_ambulance.py`, `unit_bomber.py`, `unit_flyer_plates.py` | two flyers drawn at their final size, and their plates, jets and muzzle fire. What turns (wings, jets, the great gun) is drawn from its corners at a few fixed tilts |
 | `unit_bear.py` | the Brute Bear, drawn at its final size with the brushes of the Rhino |

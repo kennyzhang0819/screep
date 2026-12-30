@@ -11,7 +11,7 @@ FLESH = "zc_flesh"
 N, CELL, GROUND, MIDDLE = 99, 293, 130, 72
 TURN = 6
 #: skin of one torso after the other, from the tail on
-SKIN = (FLESH, PALE, BRUISE, FLESH, HIDE, PALE, FLESH, BRUISE, PALE, FLESH, BRUISE, FLESH, PALE, FLESH, BRUISE, PALE, FLESH, BRUISE, FLESH)
+SKIN = (FLESH, PALE, BRUISE, FLESH, HIDE, PALE, FLESH, BRUISE, PALE, FLESH, BRUISE, FLESH, PALE, FLESH, HIDE, BRUISE, HIDE, BRUISE, FLESH)
 SEGS = len(SKIN)
 GAP = 15.0  # from one torso to the next
 #: the hind half, from the tail's tip: along the back row, round, and forward again before it
@@ -183,23 +183,17 @@ def arm(c, kind, i, sh, w, hand, bend):
 
 @part
 def head(c, tilt):
+    """The family's face in its own way: small for the body, the mouth sewn shut, two more eyes that grew behind the first."""
     x = Place((0, 0), tilt)
-    c.flesh(x, [
-        ([(-9, -5), (-3, -11), (6, -11.6), (14, -8), (20, -2), (21, 4), (17, 8.6), (9, 9), (0, 7), (-8, 6)], FLESH, 8, 0),
-        ([(3, -9.6), (12, -8), (18.6, -2.4), (16, .4), (7, -3)], FLESH, 3, 5),
-        ([(-1, 0), (7, 0), (9, 5), (3, 7), (-2, 5)], FLESH, 4, 3),
-    ], seed=2, size=2.4, base=3.6)
-    c.patch(x, [(-7, -6), (-2, -10.4), (5, -10.6), (2, -6), (-3, -3)], BRUISE, 0, .6, 2)
-    c.stitch(x, [(-8, 0), (-2, -3), (3, -6), (7, -11)], gap=3, long=1.3)
-    # three eyes, and a mouth that somebody has sewn shut
-    c.eye(x, (12, -4)); c.eye(x, (6, -6), "zombie"); c.eye(x, (8, -1), "zombie")
-    c.dots(HOLE, 0, x((20, 1)), x((19, 2)))
-    c.stroke(x, [(20, 5.4), (14, 5), (9, 4.6)], FLESH, 0)
-    for u in (11.5, 16):
-        c.stroke(x, [(u, 4), (u - .4, 6.4)], SHROUD, 3)
-    # hair, what there is
-    for u, l in ((-6, 9), (-3, 12), (0, 8)):
-        c.spine(x, [(u, 4), (u - 2, 4 + l * .5), (u - 1, 4 + l)], 1.8, .9, WOOD, 2, 1)
+    c.flesh(x, [([(-10, -5), (0, -8), (4, 2), (0, 8), (-9, 6)], HIDE, 6, 0)], seed=6, size=2.4)
+    zombie_head(c, x, 1.2, "zombie_4", 2, False)
+    c.patch(x, [(-7, -9), (-4, -15), (3, -17), (2, -12), (-3, -7)], BRUISE, 0, .6, 2)
+    c.stitch(x, [(-7, -5), (-2, -8), (2, -12), (4, -17)], gap=3, long=1.3)
+    c.eye(x, (0, -9), "zombie"); c.eye(x, (1, -4), "zombie")
+    for u in (7.4, 11):
+        c.stroke(x, [(u, .4), (u - .3, 3)], SHROUD, 3)
+    for u, l in ((-6, 9), (-3, 12), (0, 8)):  # hair, what there is
+        c.spine(x, [(u, 5), (u - 2, 5 + l * .5), (u - 1, 5 + l)], 1.8, .9, WOOD, 2, 1)
 
 
 # --- the pose ------------------------------------------------------------------------------------------------
