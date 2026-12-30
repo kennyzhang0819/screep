@@ -975,6 +975,48 @@
 				"Ability": "Armored melee. Walks over obstacles. Splash {cleave} tiles."
 			}
 		},
+		"zombie_hexer": {
+			"says": "Caster that takes control of your strongest unit for a while.",
+			"tips": {
+				"leash": "Takes control of an enemy for {time} s. {reach} range. Channeled: ends when the caster is stunned or dies."
+			}
+		},
+		"zombie_rotter": {
+			"says": "Ranged attacker that poisons.",
+			"tips": {
+				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
+			}
+		},
+		"zombie_hurler": {
+			"says": "Hits groups. Throws Zombies behind your front line.",
+			"tips": {
+				"sprout": "Throws {n} Zombies at the enemy farthest back. {reach} range."
+			}
+		},
+		"zombie_shrieker": {
+			"says": "Flyer whose scream makes units flee.",
+			"tips": {
+				"Ability": "Fears enemies within {ability.radius} tiles for {ability.time} s."
+			}
+		},
+		"zombie_doorman": {
+			"says": "Its door stops shots from the front.",
+			"tips": {
+				"Ability": "Takes {passive.door.cut%} less damage from single shots from the front. Not from splash, beams, melee or spells."
+			}
+		},
+		"zombie_grave": {
+			"says": "Building that keeps sending Zombies until it is destroyed.",
+			"tips": {
+				"Ability": "Spawns {passive.spawn.n} Zombies every {passive.spawn.every} s for {passive.spawn.life} s."
+			}
+		},
+		"zombie_totem": {
+			"says": "Building that protects all enemies near it until it is destroyed.",
+			"tips": {
+				"Ability": "Allies within {passive.aura.radius} tiles take {passive.aura.cut%} less damage."
+			}
+		},
 		"zombie_alpha": {
 			"says": "Giant that hits and stuns groups of enemies.",
 			"tips": {

@@ -278,6 +278,7 @@ func event(e: Dictionary) -> bool:
 				dust((v.px(e.from) as Vector2).lerp(at, i / 12.0), "ice", 1, 30.0, {"life": 0.6, "delay": i * 0.015})
 			return true
 		"hatch":
+			_thrown(e)
 			var col := "cyan" if e.kind in ["creeper_nest", "seed_gate"] else "gold"
 			_fxs("pop", v.px(e.pos), 0.28, {"name": col})
 			dust(v.px(e.pos), col, 16, 170.0, {"life": 0.6, "g": 380.0, "lift": -120.0})
@@ -372,6 +373,19 @@ func _quake(at: Vector2, r: float) -> void:
 		var a := randf() * TAU
 		_part("puff_s", at + Vector2(cos(a), sin(a) * 0.5) * r * 0.5, Vector2(cos(a), sin(a) * 0.5) * r * 2.2, randf_range(0.45, 0.7), {"g": -20.0, "drag": 3.6, "rot": Rich.fx_row("puff", "leather") * 3 + randi() % 3})
 	dust(at, "stone", 8 + int(r / TILE * 4.0), 200.0, {"life": 0.65, "g": 480.0, "lift": -150.0, "wide": r * 0.4})
+
+
+## Young that are thrown leave a trail of dust through the air, from who threw them to where they land.
+func _thrown(e: Dictionary) -> void:
+	var u: Dictionary = v.sim.find(e.get("id", -1))
+	if u.is_empty() or not D.spell(D.stats(e.kind), "sprout").get("behind", false):
+		return
+	var from: Vector2 = v.px(v._unit_drawn(u))
+	var to: Vector2 = v.px(e.pos)
+	for i in 12:
+		var k := i / 11.0
+		dust(from.lerp(to, k) - Vector2(0, sin(PI * k) * TILE * 3.0), "rot", 3, 40.0, {"life": 0.3 + 0.35 * k, "s": 0})
+	_quake(to + Vector2(0, TILE * 0.3), TILE * 1.2)
 
 
 ## The ground breaks open from where a long arm comes down to whom it hits, and quakes there.

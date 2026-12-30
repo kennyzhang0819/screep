@@ -1397,7 +1397,7 @@ impl Side {
                 }
                 tell!(self, "boom", "pos" => Val::At(to), "radius" => Val::Num(s.splash), "kind" => Val::Kind(kind));
             } else if let Some(j) = target {
-                let dmg = hit(j, self);
+                let dmg = hit(j, self) * if spell { 1.0 } else { self.stopped(c, j, s.from) };
                 self.hurt_by(c, j, dmg, 1.0, spell);
                 self.afflict(j, chill, stun);
                 self.poison(c, j, s.venom);

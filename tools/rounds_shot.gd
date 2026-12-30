@@ -4,7 +4,7 @@ extends SceneTree
 ## [phone=WxH: a phone of so many points, with win= its pixels] [notch=L,T,R,B: points it hides] [touch=1: a finger, not a mouse] [take=SLOT, or take=plotN: selected] [reduced=1]
 ## [gifts=KIND,...: free units on offer] [levels=KIND,...: units offered for a new level] [copper=N] [scroll=N: the shop, by so many slots] `pack=ID` is the pack that is played.
 ## `start` is the page where a hero is picked, `mode=ID` the mode of the run: `zombies` or `versus`. In a run against zombies `round` is the stage, and
-## `army=N` which of its armies waits; `act=SECONDS` since its act began, with its name over the land.
+## `army=N` which of its armies waits; `act=SECONDS` since its act began, with its name over the land; `lands=ID,ID,ID` the lands of its acts.
 ## The scripted player builds up to `round`; the fights before it are not played.
 
 const View := preload("res://view/rounds_view.gd")
@@ -69,6 +69,8 @@ func _initialize() -> void:
 	for i in (int(args[3]) if args.size() > 3 else 5) - 1:
 		bot.build(v.run)
 		v.run.settle(1 if i % 3 != 1 or v.mode_of_run == "zombies" else -1, {})
+	if opts.has("lands"):
+		v.run.acts = Array(opts.lands.split(","))
 	if v.mode_of_run == "zombies" and opts.has("army"):
 		v.run.picks[v.run.stage() - 1] = int(opts.army)
 	if what == "merged":

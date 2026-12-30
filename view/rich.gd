@@ -16,7 +16,7 @@ const PACKS := ["humans", "machines", "structures", "beasts", "plants", "icons",
 const FX := ["common", "beasts", "plants", "humans_new", "humans_air", "beasts_new", "beasts_air", "plants_new", "plants_air", "icons_new", "zombies_big", "zombies_new", "humans_more", "humans_heroes", "beasts_more", "beasts_heroes", "beasts_brood", "beasts_wild", "humans_fort", "plants_bond", "plants_grown", "plants_more", "plants_heroes", "specials", "specials_more", "structures", "humans_late"] # manifests of effect sheets
 
 const SAME := {"slinger": "basic_b", "zombie": "basic", "zombie_c": "basic_c", "zombie_slinger": "basic_b", "zombie_runner": "runner", "zombie_brute": "brute",
-	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_alpha": "hulk", "zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
+	"zombie_seer": "seer", "zombie_bloater": "bloater", "zombie_ghoul": "ghoul", "zombie_caller": "caller", "zombie_hulk": "hulk", "zombie_alpha": "hulk", "zombie_hexer": "seer", "zombie_rotter": "bloater", "zombie_hurler": "brute", "zombie_shrieker": "ghoul", "zombie_doorman": "brute", "zombie_grave": "caller", "zombie_totem": "caller", "zombie_gravemaw": "crawler", "gravemaw": "crawler"} # a kind drawn with another's sheets
 
 ## The commander whose army is on screen, or "". A kind he has drawings of his own for, `<army>_<kind>`, wears them
 ## wherever it is shown (docs/missions/commanders.md).
