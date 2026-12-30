@@ -75,18 +75,18 @@ It says which share of runs is won, where they end, how every army does the firs
 
 It is set with who comes and how many, in the armies; the player's units stay as they are. After a change to the balance of units or to the shop, run it again.
 
-On 29 December 2026, with 40 units in a pack: two crowds of players who learned apart from each other (`--seed 6` and `7`), 64 runs of every hero for each way to play:
+On 30 December 2026, with giants that reach and stealth that only detectors end: two crowds of players who learned apart from each other (`--seed 6` and `7`), 64 runs of every hero for each way to play:
 
 | | Merges | Spreads | At random |
 |---|---|---|---|
-| Runs won | 49% | 29% | 11% |
+| Runs won | 42% | 26% | 10% |
 
 | Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Won at first, by the one who merges | 99 | 98 | 86 | 78 | 74 | 76 | 72 | 70 | 77 | 62 |
-| Runs of his that end there | 0 | 0 | 0 | 4 | 1 | 2 | 7 | 11 | 11 | 17 |
+| Won at first, by the one who merges | 98 | 98 | 90 | 86 | 72 | 67 | 70 | 64 | 76 | 56 |
+| Runs of his that end there | 0 | 0 | 0 | 2 | 0 | 5 | 8 | 15 | 10 | 18 |
 
-By hero, merging: Duplicator 71%, The Architect 64%, The Marshal 63%, Brood Matron 63%, Grease Monk 44%, Copy Vine 41%, The Stoker 38%, Night Agent 9% (give or take 12). All of them meet the same armies. A crowd by itself is off by several points: these two won 46 and 52%, so look at more than one before changing an army.
+By hero, merging, in the two crowds: Duplicator 73 and 70%, Copy Vine 67 and 44%, The Architect 52 and 33%, Grease Monk 45 and 39%, Brood Matron 50 and 30%, The Stoker 33 and 28%, Night Agent 20 and 41%, The Marshal 38 and 16%. All of them meet the same armies. A crowd by itself is off by several points: these two won 47 and 38%, so look at more than one before changing an army.
 
 ## Not in it yet
 

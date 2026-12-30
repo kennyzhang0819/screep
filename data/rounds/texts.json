@@ -102,7 +102,7 @@
 		"rover": {
 			"says": "Fires while moving. Pays health for a second shot each time. Deals more and more damage to the same target.",
 			"tips": {
-				"Ability": "Fires while moving. Pays {passive.twice.pays!} health to shoot twice. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}."
+				"Ability": "Fires while moving. Pays {passive.twice.pays} health to shoot twice. +{passive.lock.step%} damage per hit on the same target. Max +{passive.lock.max%}."
 			}
 		},
 		"howitzer": {
@@ -222,13 +222,13 @@
 			"says": "Rains poison on groups. Drains an enemy's energy to damage it.",
 			"tips": {
 				"backfire": "Removes all energy of an enemy: {dmg} damage per energy. {reach} range.",
-				"storm": "{dmg} damage and {venom!} poison over {time} s within {radius} tiles. {reach} range. Each poison deals {game:venom} damage per second until healed, through armor and shields."
+				"storm": "{dmg} damage and {venom} poison over {time} s within {radius} tiles. {reach} range. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
 		"glaive_fern": {
 			"says": "Ranged attacker that poisons enemies. Extra damage vs light.",
 			"tips": {
-				"Ability": "Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
+				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
 		"ironbark": {
@@ -255,7 +255,7 @@
 		"raider": {
 			"says": "Pays health to throw bombs that knock enemies back. Leaps away when badly hurt.",
 			"tips": {
-				"Ability": "Below {game:hop%} health: leaps {ability.range} tiles back. Pays {passive.toss.pays!} health to throw a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat."
+				"Ability": "Below {game:hop%} health: leaps {ability.range} tiles back. Pays {passive.toss.pays} health to throw a bomb every {passive.toss.every} s: {passive.toss.dmg!} damage, {passive.toss.push} tiles knockback. Regenerates {passive.rest_regen.hp} health/s after {passive.rest_regen.after} s out of combat."
 			}
 		},
 		"watchpod": {
@@ -289,7 +289,7 @@
 		"ambulance": {
 			"says": "Flying healer that shields whom it heals. Sets up repair posts that heal everybody near them. Cannot attack.",
 			"tips": {
-				"Ability": "Flying healer. {dmg!} health/s to one ally, who gains {passive.swathes.share%} of it as a barrier for {passive.swathes.time} s, {passive.swathes.most} at most. Every {ability.cd} s, sets up a repair post near enemies for {ability.life} s: {turret:heal!} health/s to all allies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
+				"Ability": "Flying healer. {dmg!} health/s to one ally, who gains {passive.swathes.share%} of it as a barrier for {passive.swathes.time} s, {passive.swathes.most} at most. Every {ability.cd} s, sets up a repair post near enemies for {ability.life} s: {turret:heal} health/s to all allies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
 			}
 		},
 		"hacker": {
@@ -341,13 +341,13 @@
 		"nightthorn": {
 			"says": "Stealth assassin that poisons enemies heavily.",
 			"tips": {
-				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields. Below {game:hop%} health: leaps {ability.range} tiles back."
+				"Ability": "Melee. Stealth: takes {game:stealth%} less damage from attacks when undetected. Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields. Below {game:hop%} health: leaps {ability.range} tiles back."
 			}
 		},
 		"burstpod": {
 			"says": "Launches a ball of spores that explodes on groups and poisons them.",
 			"tips": {
-				"Ability": "Launches a ball of spores: {ability.dmg} damage and {ability.venom!} poison within {ability.radius} tiles. {ability.reach} range. Each poison deals {game:venom} damage per second until healed, through armor and shields."
+				"Ability": "Launches a ball of spores: {ability.dmg} damage and {ability.venom} poison within {ability.radius} tiles. {ability.reach} range. Each poison deals {game:venom} damage per second until healed, through armor and shields."
 			}
 		},
 		"kite_bloom": {
@@ -372,7 +372,7 @@
 		"thunderer": {
 			"says": "Huge and tough. Hits two enemies at once. Pays health to stun groups with rockets. Fights on for a while after it falls.",
 			"tips": {
-				"Ability": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Every {ability.cd} s, pays {ability.pays!} health to fire rockets at a group: {ability.dmg} damage and {ability.stun} s stun. At 0 health, it cannot be hurt for {passive.stands.time} s, once. It falls after that unless it is back to {passive.stands.least%} health."
+				"Ability": "Attacks {multi} enemies at once. Regenerates {passive.regen} health/s up to {passive.regen_cap%} health. Every {ability.cd} s, pays {ability.pays} health to fire rockets at a group: {ability.dmg} damage and {ability.stun} s stun. At 0 health, it cannot be hurt for {passive.stands.time} s, once. It falls after that unless it is back to {passive.stands.least%} health."
 			}
 		},
 		"bomber": {
@@ -637,7 +637,7 @@
 		"snaptrap": {
 			"says": "Melee fighter that poisons enemies. Can grow into a Maneater. Gets stronger each round.",
 			"tips": {
-				"Ability": "Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields.",
+				"Ability": "Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields.",
 				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
 			},
 			"without": {
@@ -647,7 +647,7 @@
 		"maneater": {
 			"says": "Tough melee fighter that eats enemies whole and poisons the rest. Gets stronger each round.",
 			"tips": {
-				"Ability": "Eats an enemy within {ability.reach} tiles and heals {ability.heal}, every {ability.cd} s. Armored enemies only below {ability.giant%} health. Each hit adds {passive.venom!} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields.",
+				"Ability": "Eats an enemy within {ability.reach} tiles and heals {ability.heal}, every {ability.cd} s. Armored enemies only below {ability.giant%} health. Each hit adds {passive.venom} poison. Each poison deals {game:venom} damage per second until healed, through armor and shields.",
 				"Grows": "+{grows}% health and damage for each round you keep it. Max +{most}%. Becomes a {turns.name} at +{turns.at}%."
 			},
 			"without": {
@@ -780,7 +780,7 @@
 		"pangolin": {
 			"says": "Taunts enemies. Damages whoever attacks it up close. Eats units you drop on it: grows for good.",
 			"tips": {
-				"Ability": "Taunts enemies within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s. Deals {passive.thorns!} damage to melee attackers with each hit."
+				"Ability": "Taunts enemies within {passive.taunt.radius} tiles for {passive.taunt.time} s every {passive.taunt.every} s. Deals {passive.thorns} damage to melee attackers with each hit."
 			},
 			"without": {
 				"says": "Taunts enemies. Damages whoever attacks it up close."
@@ -816,7 +816,7 @@
 		"barricader": {
 			"says": "Weak ranged attacker. Sets up one barricade that taunts enemies.",
 			"tips": {
-				"Ability": "Weak ranged. Once a fight, sets up a barricade right before an enemy for {ability.life} s: {turret:hp!} health, taunts enemies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
+				"Ability": "Weak ranged. Once a fight, sets up a barricade right before an enemy for {ability.life} s: {turret:hp} health, taunts enemies within {turret:range} tiles. Your army has at most {game:walls} barricades and repair posts: past that the oldest one goes."
 			}
 		},
 		"prowler": {
@@ -840,13 +840,13 @@
 		"harpooner": {
 			"says": "Pays health to hook itself into groups and stun them. Hits several at once.",
 			"tips": {
-				"Ability": "Pays {ability.pays!} health and pulls itself to a group within {ability.reach} tiles: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Every {ability.cd} s."
+				"Ability": "Pays {ability.pays} health and pulls itself to a group within {ability.reach} tiles: {ability.dmg} damage and {ability.stun} s stun within {ability.radius} tiles. Every {ability.cd} s."
 			}
 		},
 		"minelayer": {
 			"says": "Lays mines in front of enemies.",
 			"tips": {
-				"Ability": "Lays a mine every {passive.mine.every} s: {passive.mine.dmg!} damage within {passive.mine.radius} tiles to enemies on the ground. Max {passive.mine.max}."
+				"Ability": "Lays a mine every {passive.mine.every} s: {passive.mine.dmg} damage within {passive.mine.radius} tiles to enemies on the ground. Max {passive.mine.max}."
 			}
 		},
 		"guard_tower": {
