@@ -1,7 +1,7 @@
 extends "res://sim/rounds.gd"
 ## A run against zombies (docs/zombie-run.md): the shop, the grid and the heroes of rounds, and three acts of five armies, each of which is
-## seen before it is fought. Whoever is not beaten waits where he is, and costs a life. The acts are in data/rounds/zombies.json: which one
-## stands in each place, and which of a stage's armies come, is drawn as the run starts, apart from the shop's luck.
+## seen before it is fought. Whoever is not beaten waits where he is, and costs a life. The acts are in data/rounds/zombies.json: which land
+## each has, and which of a stage's armies come, is drawn as the run starts, apart from the shop's luck.
 
 const LIVES := 3
 const LONG := 5 # rounds of an act, the last its boss
@@ -41,9 +41,10 @@ static func act_at(n: int, of: Array = []) -> Dictionary:
 	return R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == of[place - 1] if not of.is_empty() else int(a.place) == place)[0]
 
 
-## Those that may come in a stage.
+## Those that may come in a stage. A round that is only the id of another act has the armies of that one.
 static func armies(n: int, of: Array = []) -> Array:
-	return act_at(n, of).rounds[(n - 1) % LONG]
+	var its: Variant = act_at(n, of).rounds[(n - 1) % LONG]
+	return its if its is Array else R.ZOMBIES.acts.filter(func(a: Dictionary) -> bool: return a.id == its)[0].rounds[(n - 1) % LONG]
 
 
 func lives() -> int:
