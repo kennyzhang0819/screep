@@ -41,14 +41,15 @@ def main(out):
     b = boss()
     kin = {k: snow_family.still(k) for k in snow_family.KIN}
     guard, wolf, titan = (ours(k) for k in ("guard", "wolf", "titan"))
-    fly = kin["flyer"]  # up in the air, as in the game
-    kin["flyer"] = Image.new("RGBA", (fly.width, fly.height + 14))
-    kin["flyer"].paste(fly)
+    for k in ("flyer", "flyer_up"):  # up in the air, as in the game
+        fly = kin[k]
+        kin[k] = Image.new("RGBA", (fly.width, fly.height + 12))
+        kin[k].paste(fly)
     sheet = Image.new("RGB", (W, 1610), BG)
     d = ImageDraw.Draw(sheet)
     say = lambda x, y, t: d.text((x, y), t, fill=TEXT, font_size=20)
-    say(20, 8, "x4: Picker, Lampling, Charger, Flyer, the Nest whole and broken, beside Guard and Wolf")
-    sheet.paste(big(row([kin["picker"], kin["lampling"], kin["charger"], kin["flyer"], kin["nest"], kin["nest_broken"], guard, wolf], 460, 76, (300, 390), 13), 4).convert("RGB"), (20, 36))
+    say(20, 8, "x4: Picker, Lampling, Charger, Flyer (fins down, fins up), the Nest whole and broken, beside Guard and Wolf")
+    sheet.paste(big(row([kin["picker"], kin["lampling"], kin["charger"], kin["flyer"], kin["flyer_up"], kin["nest"], kin["nest_broken"], guard, wolf], 460, 76, (300, 390), 3), 4).convert("RGB"), (20, 36))
     say(20, 352, "x4: the boss, beside Titan and Guard")
     sheet.paste(big(row([kin["picker"], b, titan, guard], 460, 136, (300, 330), 20), 4).convert("RGB"), (20, 380))
     say(20, 936, "x2, as in the game")
@@ -62,7 +63,7 @@ def main(out):
     say(20, 1256, "black, x2")
     d.rectangle((20, 1284, W - 20, 1590), fill=PALE)
     x = 40
-    for im in (kin["picker"], kin["lampling"], kin["charger"], kin["flyer"], kin["nest"], kin["nest_broken"], b, titan, guard, wolf):
+    for im in (kin["picker"], kin["lampling"], kin["charger"], kin["flyer"], kin["flyer_up"], kin["nest"], kin["nest_broken"], b, titan, guard, wolf):
         im = big(shade(im), 2)
         sheet.paste(im, (x, 1570 - im.height), im)
         x += im.width + 22

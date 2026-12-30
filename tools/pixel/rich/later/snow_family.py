@@ -94,8 +94,8 @@ def charger():
     """A bull seal with a wall of bone for a face, and ice packed on that."""
     c = Zed()
     far = Zed()
-    far.flesh(X, [([(32, 16), (39, 16), (40, 24), (38, 32), (34, 32), (33, 24)], HIDE, 4, 0), ([(13, 18), (20, 19), (19, 26), (21, 32), (17, 32), (14, 26)], HIDE, 4, 0)], base=2.4)
-    foot(far, 33, 32, 7); foot(far, 16, 32, 7)
+    far.flesh(X, [([(27, 16), (34, 16), (35, 24), (33, 32), (29, 32), (28, 24)], HIDE, 4, 0), ([(13, 18), (20, 19), (19, 26), (21, 32), (17, 32), (14, 26)], HIDE, 4, 0)], base=2.4)
+    foot(far, 29, 32, 7); foot(far, 16, 32, 7)
     c.stamp(far.dimmer())
     c.flesh(X, [([(8, 24), (3, 22), (-2, 16), (-4, 9), (0, 11), (5, 16), (11, 17)], HIDE, 4, 0)], base=2.6)
     c.slab(X, [(-4, 11), (-8, 4), (-3, 6), (0, 2), (1, 8), (4, 7), (0, 13)], BELLY, 3)
@@ -119,6 +119,11 @@ def charger():
         x, row = 13 + (i % 9) * 2.6, i // 9
         top = 11 - 9 * math.sin(max(0, min(1, (x - 10) / 18)) * 1.57) + (max(0, x - 31) * .6)
         c.tuft(X, (x + 3, top + 7 - row * 3.4), 172 - (x - 13) * 2.4 + 24 * (rnd(i, 3, 1) - .5) + row * 14, 6.5 + 2 * rnd(i, 5, 1), 3.6, FUR, 2 + row - (rnd(i, 6, 1) > .7), .15, 1)
+    c.flesh(X, [([(30, 8), (38, 11), (46, 13), (47, 22), (40, 21), (33, 21)], HIDE, 6, 0)], base=2.6, gain=3.1, grain=.2)
+    for u in (36, 39):
+        c.crack(X, (u, 11), (u + 1, 15), (u, 20))
+    for i, (u, v) in enumerate(((32, 9), (35, 10), (38, 11))):
+        c.tuft(X, (u + 3, v + 1), 160 + i * 6, 7, 3.6, FUR, 4 - i % 2, .15, 1)
     h = Zed()
     h.flesh(X, [([(33, 14), (39, 11), (45, 16), (46, 26), (41, 30), (34, 27)], HIDE, 6, 0)], base=2.6, gain=3, grain=.2)
     h.stroke(X, [(38, 26), (42, 27), (46, 26)], HIDE, 0)
@@ -133,31 +138,35 @@ def charger():
         h.seam(X, [(x + 1, 21), (x, 23), (x, 26)], LAMP, 3, 2)
     speckle(h, 34, 20, 46, 26, 8)
     h.spine(X, [(43, 29), (47, 30), (48, 26)], 2.6, 1, BN, 4, 5)
-    c.stamp(h)
+    c.stamp(h, (9, 2))
     return c
 
 
-def flyer():
+def flyer(down=True):
     """A ray that left the water: two great fins that beat, a head flat as a wedge, the ember in its tail."""
     c = Zed()
 
-    def fin(front, back, tip, rim, dark):
+    def fin(front, back, tip, rim, dark, way=1):
         # a sheet of skin: thick at its leading edge, thin and torn at the other
         f = Zed()
-        lead = smooth([front, ((front[0] + tip[0]) / 2 + 4, (front[1] + tip[1]) / 2 - 2), tip], 6, False)
+        lead = smooth([front, ((front[0] + tip[0]) / 2 + 4, (front[1] + tip[1]) / 2 - 2 * way), tip], 6, False)
         f.slab(X, lead + rim + [back], HIDE, 2 - dark)
-        f.slab(X, [(x - 2.4, y + 3) for x, y in lead[2:-3]] + [((x + back[0]) / 2, (y + back[1]) / 2) for x, y in rim] + [(back[0] + 2, back[1] - 2)], BELLY, 3 - dark, dark=0)
+        f.slab(X, [(x - 2.4, y + 3 * way) for x, y in lead[2:-3]] + [((x + back[0]) / 2, (y + back[1]) / 2) for x, y in rim] + [(back[0] + 2, back[1] - 2 * way)], BELLY, 3 - dark, dark=0)
         for x, y in rim[::2]:
             f.stroke(X, [((front[0] + back[0]) / 2, (front[1] + back[1]) / 2), (x, y)], HIDE, 3 - dark)
             f.dots(ICE, 4 - dark, (x, y))
         f.spine(X, lead[::3] + [tip], 4.4, 1.4, HIDE, 3 - dark, 4 - dark)
         f.dots(ICE, 5 - dark, tip)
         return f
-    c.stamp(fin((30, 16), (18, 17), (31, -5), [(26, 1), (24, 6), (20, 6), (20, 11)], 1))
+    if down:
+        c.stamp(fin((31, 19), (20, 20), (37, 36), [(32, 33), (30, 29), (26, 29), (24, 25)], 1, -1))
+    else:
+        c.stamp(fin((30, 16), (18, 17), (31, -5), [(26, 1), (24, 6), (20, 6), (20, 11)], 1))
     c.spine(X, [(17, 19), (7, 20), (-1, 17), (-7, 19)], 5, 1.4, HIDE, 2, 4)
     c.rows_of_letters(X, (-11, 17), [" lm ", "lnol", "lmnl", " kl "], HIDE, ICE, FUR, LAMP)
     c.flesh(X, [([(10, 18), (18, 14), (28, 14), (33, 18), (28, 23), (17, 23)], HIDE, 5, 0), ([(14, 22), (22, 21), (31, 20), (28, 25), (19, 25)], BELLY, 3, 1)], base=2.8, gain=3, grain=.2)
-    c.stamp(fin((28, 18), (12, 20), (4, -9), [(4, -1), (1, 1), (3, 6), (-1, 9), (3, 12), (1, 16), (6, 17)], 0))
+    if not down:
+        c.stamp(fin((28, 18), (12, 20), (4, -9), [(4, -1), (1, 1), (3, 6), (-1, 9), (3, 12), (1, 16), (6, 17)], 0))
     for i in range(3):
         c.seam(X, [(21.4 + i * 3, 18), (20 + i * 3, 20), (21 + i * 3, 22)], LAMP, 4, 2)
     c.rows_of_letters(X, (29, 13), [
@@ -172,6 +181,9 @@ def flyer():
     ], *RAMPS)
     # lobes that steer food to the mouth, and a keel
     c.spine(X, [(31, 21), (37, 24), (42, 22)], 3.4, 1.2, HIDE, 3, 5)
+    if down:
+        c.stamp(fin((28, 23), (10, 20), (9, 43), [(8, 37), (4, 35), (6, 31), (0, 29), (4, 26), (1, 22), (6, 21)], 0, -1))
+        return c
     c.slab(X, [(17, 24), (24, 24), (18, 30), (15, 31)], HIDE, 3, ((22, 24), (16, 31)))
     c.dots(ICE, 5, (15, 31)); c.dots(ICE, 4, (16, 30))
     return c
@@ -228,7 +240,7 @@ def nest(broken=False):
     return c
 
 
-KIN = {"picker": lambda: dots(PICKER), "lampling": lambda: dots(LAMPLING), "charger": charger, "flyer": flyer, "nest": nest, "nest_broken": lambda: nest(True)}
+KIN = {"picker": lambda: dots(PICKER), "lampling": lambda: dots(LAMPLING), "charger": charger, "flyer": flyer, "flyer_up": lambda: flyer(False), "nest": nest, "nest_broken": lambda: nest(True)}
 
 
 def still(name):
