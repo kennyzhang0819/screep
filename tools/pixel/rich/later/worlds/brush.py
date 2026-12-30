@@ -1,8 +1,8 @@
-"""What the third act's worlds are made of, on top of the giants' brushes (zombie_brush.py): robes, crystal, rings, curtains of
+"""Turned down (docs/act3-worlds.md). What the third act's worlds are made of, on top of the giants' brushes (zombie_brush.py): robes, crystal, rings, curtains of
 light, masks. All in the picture's own coordinates: x from the middle, y up from the ground is negative."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(HERE, "..", ".."))
 import math
 import core
 from core import rnd

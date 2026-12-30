@@ -1,6 +1,6 @@
-"""The sheets of the third act's worlds, on the floor of their arenas: docs/images/act3-world-<name>.png.
+"""Turned down (docs/act3-worlds.md). The sheets of the third act's worlds, on the floor of their arenas: docs/images/later/act3-world-<name>.png.
 
-python -I tools/pixel/rich/worlds/sheets.py snow
+python -I tools/pixel/rich/later/worlds/sheets.py snow
 """
 import importlib, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +31,7 @@ def sheet(name):
             page.paste(big, (x, y - FOOT - big.height), big)
             d.text((x, y - 31), text, fill=(250, 240, 220), font=FONT)
             x += big.width + GAP
-    page.save(os.path.join(core.ROOT, "docs", "images", "act3-world-%s.png" % name))
+    page.save(os.path.join(core.ROOT, "docs", "images", "later", "act3-world-%s.png" % name))
     print(name, page.size)
 
 

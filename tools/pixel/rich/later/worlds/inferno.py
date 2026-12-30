@@ -1,4 +1,4 @@
-"""The third act in the inferno, stills (docs/images/act3-world-inferno.png). The floor is dark basalt with embers in it, so orange
+"""Turned down (docs/act3-worlds.md). The third act in the inferno, stills (docs/images/later/act3-world-inferno.png). The floor is dark basalt with embers in it, so orange
 alone would drown: wax, ash and smoke are pale, iron is violet and lit at its rims, fire is white at its heart."""
 from brush import *
 

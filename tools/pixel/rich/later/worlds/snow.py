@@ -1,4 +1,4 @@
-"""The third act on snow, stills (docs/images/act3-world-snow.png). The floor is dark slate with pale drifts round it, so what
+"""Turned down (docs/act3-worlds.md). The third act on snow, stills (docs/images/later/act3-world-snow.png). The floor is dark slate with pale drifts round it, so what
 stands here is dark at its core and pale at its edges, and warm or aurora light sits deep inside."""
 from brush import *
 

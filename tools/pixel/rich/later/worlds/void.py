@@ -1,4 +1,4 @@
-"""The third act's void, stills (docs/images/act3-world-void.png), for either floor. Black glass would vanish on both, so every
+"""Turned down (docs/act3-worlds.md). The third act's void, stills (docs/images/later/act3-world-void.png), for either floor. Black glass would vanish on both, so every
 piece has a thin white line round it, and light in it is violet: nobody else in the game is drawn like this."""
 from brush import *
 
