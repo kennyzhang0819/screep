@@ -96,7 +96,7 @@ func _ready() -> void:
 	add_child(ambience)
 	_give_painter()
 	_arrive()
-	settings.keys = [["Select", "1-9"], ["Buy and place", "Shift+click"], ["Freeze", "Right click"], ["Reroll", "R"], ["Ready", "Enter"], ["Pause", "Space"]]
+	settings.keys = Settings.keys()
 
 
 func _new_sim(game_seed: int) -> Squad:
