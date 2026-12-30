@@ -68,8 +68,8 @@ const TURRET := {
 	"briar": "{turret:dmg!} damage, {turret:rate} attacks/s, {turret:range} range.",
 	"laser": "{turret:dmg!} damage in a {turret:reach}-tile line every {turret:rate/} s.",
 	"rocket": "{turret:dmg!} damage within {turret:splash} tiles, {turret:rate} attacks/s, {turret:range} range.",
-	"repair": "{turret:heal!} health/s to allies within {turret:range} tiles.",
-	"barricade": "{turret:hp!} health. Taunts enemies within {turret:range} tiles.",
+	"repair": "{turret:heal} health/s to allies within {turret:range} tiles.",
+	"barricade": "{turret:hp} health. Taunts enemies within {turret:range} tiles.",
 	"stew": "{turret:heal} health/s to allies within {turret:range} tiles.",
 }
 ## A path's new trait on its card, filled from the unit's passives.
@@ -111,12 +111,12 @@ static func num(x: float) -> String:
 
 ## What a unit's rank and house make of the numbers its sentence gives (Squad.rank_power); the card sets it.
 static var power := 1.0
-const POWERED := ["dmg", "dps", "heal", "soak", "light", "heavy", "venom", "pays"]
+const POWERED := ["dmg", "dps", "heal", "soak", "light", "heavy", "venom", "pays", "thorns"]
 
 
 ## `text` with each `{path}` replaced by that number in `s`. In front of the path, `mode:`, `turret:`,
-## `game:` or `<kind>:` reads elsewhere. Behind it, `%` makes a share a percentage, `!` damage what
-## a hit really does and `/` a rate the seconds between. A path that is not there keeps its braces.
+## `game:` or `<kind>:` reads elsewhere. Behind it, `%` makes a share a percentage, `!` what an attack or a gun
+## does, times ALLY_POWER (nothing else is: no mine, poison, thorns, healing post or spell), and `/` a rate the seconds between. A path that is not there keeps its braces.
 static func fill(text: String, s: Dictionary, moded := {}) -> String:
 	if _hole == null:
 		_hole = RegEx.create_from_string("\\{(?:(\\w+):)?([\\w.]+)([%!/]?)\\}")
@@ -136,7 +136,8 @@ static func fill(text: String, s: Dictionary, moded := {}) -> String:
 			out += m.get_string()
 		else:
 			var x := float(v)
-			if power != 1.0 and m.get_string(1) in ["", "mode", "turret"] and m.get_string(3) in ["", "!"] and not "scraps" in m.get_string(2) and m.get_string(2).get_slice(".", m.get_string(2).get_slice_count(".") - 1) in POWERED:
+			var last := m.get_string(2).get_slice(".", m.get_string(2).get_slice_count(".") - 1)
+			if power != 1.0 and m.get_string(1) in ["", "mode", "turret"] and m.get_string(3) in ["", "!"] and not "scraps" in m.get_string(2) and (last in POWERED or last == "hp" and m.get_string(1) == "turret"):
 				x *= power
 				x = roundf(x) if x >= 10.0 and m.get_string(3) == "" else x
 			match m.get_string(3):

@@ -16,6 +16,7 @@ const Blood := preload("res://tests/packs/blood.gd")
 const Ranks := preload("res://tests/packs/ranks.gd")
 const Pairs := preload("res://tests/rounds_pairs.gd")
 const Heroes := preload("res://tests/rounds_heroes.gd")
+const Tips := preload("res://tests/rounds_tips.gd")
 const Picks := preload("res://tests/rounds_picks.gd")
 const D := preload("res://sim/squad_defs.gd")
 const R := preload("res://sim/rounds_defs.gd")
@@ -77,6 +78,7 @@ func _initialize() -> void:
 		Pairs.run(self)
 		Heroes.run(self)
 	if part in ["", "rules"]:
+		Tips.all(self)
 		check_saves()
 		check_worth() # these two before anything is dealt out anew: the fast copy plays the units as they are in the packs
 		check_order()
