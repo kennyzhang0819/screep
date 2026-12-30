@@ -248,12 +248,17 @@ def stew():
 # --- prowler ---------------------------------------------------------------------------------------
 def prowler():
     def leg(f, hip, foot, dark, back, lift=0.0):
-        """Two thin struts on a brass knuckle, the paw a rubber pad."""
-        mx, my = (hip[0] + foot[0]) / 2.0, (hip[1] + foot[1]) / 2.0
-        knee = (mx + (-2.2 if back else 1.6), my - 0.6)
-        hock = ((knee[0] + foot[0]) / 2.0 + (1.2 if back else -0.8), (knee[1] + foot[1]) / 2.0 + 0.6)
-        f.limb([hip, knee], "steel", 2, dark)
-        f.limb([knee, hock, (foot[0], foot[1] - 1)], "steel", 1, dark - 1)
+        """A cat's leg: behind, the knee ahead of a heel off the ground; before, the elbow back under the shoulder. A thick strut,
+        a thinner one, a brass knuckle between them, the paw a rubber pad."""
+        if back:
+            joint = (foot[0] - 1.4, foot[1] - 4)
+            knee = ((hip[0] + joint[0]) / 2.0 + 1.6, (hip[1] + joint[1]) / 2.0 + 0.4)
+        else:
+            joint = (foot[0] - 0.2, foot[1] - 3)
+            knee = ((hip[0] + joint[0]) / 2.0 - 1.0, (hip[1] + joint[1]) / 2.0)
+        f.limb([joint, (foot[0], foot[1] - 1)], "steel", 1, dark)
+        f.limb([knee, joint], "steel", 2, dark)
+        f.limb([hip, knee], "steel", 3 if back else 2, dark)
         f.dot("gold", 4 - dark, (round(knee[0]), round(knee[1])))
         x, y = round(foot[0]), round(foot[1])
         f.paint({(x, y): ("leather", 3 - dark), (x + 1, y): ("leather", 4 - dark), (x - 1, y): ("leather", 2 - (dark > 0))})
@@ -262,7 +267,7 @@ def prowler():
         f = Fig()
         dx, dy = d
         rump, chest = (4 + dx - stretch, 10 + dy), (14 + dx + stretch, 9.5 + dy)
-        feet = feet or [(3, 21), (15, 21), (5, 21), (17, 21)]
+        feet = feet or [(5, 21), (13, 21), (7, 21), (15, 21)]
         # the tail: a whip of cable with a lit end
         pts = []
         for i in range(9):
@@ -331,22 +336,22 @@ def prowler():
         """A bounding gait: hind feet and fore feet land in turn, the back bowing between."""
         k = i / 8.0
         out = []
-        for home, ph, far in ((4, 0.0, 0), (15, 0.5, 0), (6, 0.1, 1), (17, 0.6, 1)):
+        for home, ph, far in ((5, 0.0, 0), (13, 0.5, 0), (7, 0.1, 1), (15, 0.6, 1)):
             q = (k + ph) % 1.0
             if q < 0.45:
-                out.append((home + 4.5 - 20.0 * q, 21))
+                out.append((home + 3.4 - 15.1 * q, 21))
             else:
                 s = (q - 0.45) / 0.55
-                out.append((home - 4.5 + 9.0 * s, 21 - 4.0 * math.sin(math.pi * s)))
+                out.append((home - 3.4 + 6.8 * s, 21 - 4.0 * math.sin(math.pi * s)))
         return frame((0, round(-1 + turn(k * 2) * 0.9)), stretch=turn(k) * 1.1, feet=out, neck=(turn(k, 0.1) * 0.8, 0), tail=-2 + turn(k), t=k, arch=max(0.0, -turn(k)) * 1.2)
-    low = [(2, 21), (13, 21), (4, 21), (15, 21)]
+    low = [(3, 21), (12, 21), (5, 21), (14, 21)]
     A = {
         "idle": [frame((0, (0, 0, 1, 1)[i]), t=i / 4.0) for i in range(4)],
         "walk": [run(i) for i in range(8)],
         "wind": [frame((-1, 2), feet=low, neck=(-1, 1), t=0.1, arch=1.5), frame((-2, 3), feet=low, neck=(-1.5, 2), jaw=1, t=0.2, arch=2.2, tail=-3)],
-        "hit": [frame((2, -2), 1.0, [(1, 20), (17, 13), (3, 21), (20, 15)], (1, 1), 1, -1, 0.4), frame((4, -1), 1.4, [(3, 21), (20, 14), (5, 21), (22, 17)], (2, 2), 1, 1, 0.5, spark=4),
-                frame((4, 1), 0.8, [(4, 21), (20, 19), (6, 21), (22, 20)], (2, 3), 0, 2, 0.6)],
-        "rest": [frame((2, 1), 0.3, [(4, 21), (17, 21), (6, 21), (19, 21)], (1, 1), 0, 1, 0.8), frame(t=0.9)],
+        "hit": [frame((2, -2), 1.0, [(4, 21), (18, 15), (6, 21), (20, 16)], (1, 1), 1, -1, 0.4), frame((4, -1), 1.4, [(6, 21), (21, 15), (8, 21), (22, 18)], (2, 2), 1, 1, 0.5, spark=4),
+                frame((4, 1), 0.8, [(7, 21), (19, 20), (9, 21), (21, 21)], (2, 3), 0, 2, 0.6)],
+        "rest": [frame((2, 1), 0.3, [(6, 21), (15, 21), (8, 21), (17, 21)], (1, 1), 0, 1, 0.8), frame(t=0.9)],
     }
     PACK.add("prowler", 22, 64, A, (22, 9))
 

@@ -1,4 +1,4 @@
-"""The Hulk: a giant sewn together out of a churchyard, his spine grown out through a hump of torn muscle, the bell that buried
+"""The Hulk: a giant sewn together out of a churchyard, his hunched back torn open here and there, the bell that buried
 him in his fist. Drawn at the size he has in the game, every part once, like the Titan (beast_titan.py)."""
 import math
 import beasts
@@ -24,24 +24,6 @@ def local(tilt):
 
 # --- the back ------------------------------------------------------------------------------------
 
-SPINE = [(3, 57), (1, 47), (3, 37), (8, 28), (15, 19), (24, 12), (34, 7), (44, 7), (53, 12)]
-
-
-@part
-def spine(c, tilt):
-    """It broke out through his back long ago: a comb of vertebrae in a trench of raw muscle, tallest over the hump."""
-    x = local(tilt)
-    P = smooth(SPINE, 3, False)
-    n = len(P)
-    for i, (u, v) in enumerate(P[1:-1:2], 1):
-        k = math.sin(math.pi * (i / (n / 2)) ** .8) ** .7
-        a = math.atan2(P[min(n - 1, 2 * i)][1] - P[2 * i - 2][1], P[min(n - 1, 2 * i)][0] - P[2 * i - 2][0]) - math.pi / 2 - .35
-        l = 4 + 9 * k
-        m = (u + math.cos(a) * l * .55, v + math.sin(a) * l * .55)
-        c.spine(x, [(u - math.cos(a) * 3, v - math.sin(a) * 3), m, (u + math.cos(a - .5) * l, v + math.sin(a - .5) * l)], 5.2, 1.4, BONE, 2 + (i % 3 > 0), 4)
-        c.slab(x, [(u - 3, v - 1), (u, v - 3.4), (u + 3.4, v - 1), (u + 2.6, v + 2.6), (u - 2.4, v + 2.6)], BONE, 3)
-
-
 @part
 def flap(c, i):
     """A rag of his own hide, torn off the hump and hanging from 0 by one edge."""
@@ -62,8 +44,11 @@ def trunk(c, tilt):
         ([(46, 34), (58, 27), (68, 34), (69, 44), (61, 52), (48, 50), (43, 42)], HIDE, 9, 9),              # breast
         ([(2, 48), (4, 34), (13, 20), (28, 9), (45, 7), (56, 15), (56, 27), (43, 35), (28, 42), (15, 54), (5, 58)], HIDE, 13, 8),  # the hunch
     ], seed=3)
-    # sections: raw muscle where the spine tore out, a stranger's skin sewn over the rest of the hunch, ribs under it
-    c.meat(x, [(2, 54), (3, 38), (10, 27), (20, 16), (33, 9), (48, 8), (54, 13), (46, 16), (34, 18), (23, 26), (15, 36), (11, 50), (6, 58)], -48, 7)
+    # sections: two tears down to the muscle in the hide of his back, a stranger's skin sewn over the rest of the hunch, ribs under it
+    c.meat(x, [(6, 53), (7, 40), (14, 29), (22, 21), (26, 24), (18, 33), (13, 42), (11, 52)], -52, 7)
+    c.meat(x, [(33, 11), (43, 9), (51, 11), (46, 14.6), (36, 16)], -8, 9)
+    c.stitch(x, [(5, 44), (9, 46), (14, 45)]); c.stitch(x, [(9, 32), (13, 35), (18, 36)])
+    c.sores(x, (20, 17), (28, 13), (5, 50))
     c.patch(x, [(26, 26), (36, 19), (50, 17), (54, 23), (46, 31), (33, 35), (24, 33)], BRUISE, 0, 1, 2)
     c.stitch(x, [(23, 29), (28, 23), (37, 18), (50, 16)])
     c.ribs(x, [(15, 44), (22, 38), (32, 40), (34, 50), (28, 57), (17, 56)],
@@ -278,7 +263,6 @@ def draw(**pose):
     x = local(tilt)
     at = lambda q: (hip[0] + x(q)[0], hip[1] + x(q)[1])
     sw = lambda lag: p["sway"] + .8 * wave(p["t"], lag)
-    c.stamp(spine(tilt), hip)
     # the far arm, thin and quick
     sh, el_to = at(FAR), p["far"]
     el = beasts.ik(sh, el_to[:2], 18, 20, p["bend"][1])

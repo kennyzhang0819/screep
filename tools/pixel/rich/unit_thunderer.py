@@ -119,12 +119,21 @@ def torso():
 
 @once
 def helm():
+    """Its head from the side: a neck of rings out of the collar, a dome with a gold comb, a visor open to the front, a jaw that juts."""
     s = Iron()
-    s.plate([(0, 4), (3, 0), (8, -1), (12, 3), (12, 9), (8, 12), (0, 11)], "mech_pale", 3, fold=((0, 4), (12, 4)))
-    s.plate([(5, 4), (12, 4), (12, 7), (5, 7)], "mech_dark", 0)
-    s.dots("purple", 4, (7, 5), (8, 5), (9, 5), (10, 5)); s.dots("purple", 5, (11, 5), (12, 5))
-    s.trim((2, 1), (8, -1), (11, 2))
-    s.seam((7, 8), (7, 11)); s.seam((10, 8), (10, 10))
+    s.plate([(0, 11), (13, 10), (16, 17), (-2, 17)], "mech_dark", 3)
+    for y in (12, 14):
+        s.dots("mech", 4, *[(x, y) for x in range(1, 13)])
+    s.plate([(-3, 15), (15, 14), (17, 17), (-3, 18)], "mech", 3)
+    s.plate([(0, 4), (3, -1), (9, -2), (13, 1), (14, 4), (14, 8), (10, 12), (3, 12), (0, 9)], "mech_pale", 3, fold=((0, 5), (13, 5)))
+    s.plate([(8, 7), (17, 7), (17, 9), (14, 13), (8, 13)], "mech", 3)
+    for x in (11, 13, 15):
+        s.dots("mech_dark", 0, (x, 9), (x, 10))
+    s.plate([(7, 3), (15, 3), (15, 6), (7, 6)], "mech_dark", 0)
+    s.dots("purple", 3, (10, 4), (11, 4)); s.dots("purple", 4, (12, 4), (12, 5), (13, 5)); s.dots("purple", 5, (13, 4), (14, 4), (14, 5))
+    s.plate([(2, 5), (5, 5), (5, 9), (2, 9)], "mech_dark", 3); s.dots("gold", 5, (3, 6)); s.dots("gold", 4, (4, 7))
+    for x, y in ((2, -1), (3, -2), (4, -3), (5, -3), (6, -3), (7, -3), (8, -3), (9, -3), (10, -2), (11, -1)):
+        s.dots("gold", 4 if x % 3 else 5, (x, y)); s.dots("gold", 3, (x, y + 1))
     return s
 
 
@@ -135,11 +144,11 @@ def frame(feet, d=(0, 0), hips=(0, 0), aim=2, back=(0, 0), hot=(0, 0), late=0, s
     x, y = d
     at = lambda p, q=(0, 0): (p[0] + q[0] + x, p[1] + q[1] + y)
     s.stamp(arm(lambda p: at(p, (FAR_ELBOW[0] - swing, FAR_ELBOW[1] + late)), aim, back[1], hot[1], True).dimmer())
-    s.stamp(battery(True), at((24, -7 + late)))
+    s.stamp(battery(True), at((13, -9 + late)))
     s.stamp(leg(at(HIP, (FAR_HIP[0] + hips[1], FAR_HIP[1])), *feet[1], True))
     s.stamp(pipes(), at((0, 0)))
     s.stamp(torso(), (x, y))
-    s.stamp(helm(), at((33, 0)))
+    s.stamp(helm(), at((34, -4)))
     s.stamp(cloth(9, 13, t), at((29, 37)))
     s.stamp(leg(at(HIP, (hips[0], 0)), *feet[0], False))
     s.stamp(arm(lambda p: at(p, (swing, late)), aim, back[0], hot[0], False))

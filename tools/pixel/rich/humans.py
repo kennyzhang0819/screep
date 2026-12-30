@@ -571,6 +571,12 @@ HANDCANNON = Tool([
     "qr12.......",
     "q..........",
 ], ["iron", "red", "gold", "steel", "leather"], (1, 3), tip=(11, 1.8))
+SPYGLASS = Tool([
+    "..........444h.",
+    "h33344444h333gd",
+    "g22233333g222gc",
+    "..........222g.",
+], ["leather", "cyan", "gold"], (4, 2), tip=(14, 1.5))
 BEAMRIFLE = Tool([
     "....ghhij........",
     "....g.g..........",
@@ -684,6 +690,17 @@ def heal(h):
 
 def register(kind, h, made, **meta):
     _reg(kind, h, made(h) if callable(made) else made, **meta)
+
+
+def watch(h):
+    """A glass at his eye, whatever else he does: both hands on it, and it goes slowly from one end of the land to the other."""
+    def at(deg, bob=0, t=0.0):
+        hand = (13 + (deg < -6), 5 + bob)
+        a = math.radians(deg)
+        return Pose(d=(0, bob), hand=hand, hand2=(hand[0] + 4 * math.cos(a), hand[1] + 4 * math.sin(a) + 1), deg=deg, t=t)
+    A = {"idle": [h.draw(at(deg, bob, i / 8)) for i, (deg, bob) in enumerate(((0, 0), (0, 0), (0, 1), (-6, 1), (-12, 0), (-12, 0), (-6, 1), (0, 1)))],
+         "walk": h.walk(lambda k, bob: at(0, bob))}
+    return A, h.tip_at(at(0)), {}
 
 
 def lower(fn, dx=0, dy=2):
@@ -972,8 +989,7 @@ def build():
     # --- bombardier: officers of the guns ---
     register("bombardier", adept("cloth_drab", "gold", patches(face(), hair("grey", "crop"), cap("cloth_drab")), HANDCANNON, back=satchel("leather", None, 0, 8), glove="skin", chest=COAT, cell=56), lambda h: gun(h, one=True, kick=2, grip=(13, 11)))
     register("cadet", soldier("navy", "gold", patches(face(), hair("ginger", "crop"), cap("navy")), HANDCANNON, chest=COAT, leg="white", back=both(banner("red", 3, -8), cape("navy", 7, 8, 5, 8)), cell=64), lambda h: gun(h, one=True, kick=2, grip=(13, 11)))
-    register("spotter", scout("dusk", "red", patches(hood("dusk", "red"), lens, antennae), "red", tool=BEAMRIFLE, back=cape("dusk", 7, 8, 7, 10)),
-             lambda h: gun(h, kick=2, fore=7, grip=(12, 11)))
+    register("spotter", scout("dusk", "red", patches(hood("dusk", "red"), lens, antennae), "red", tool=SPYGLASS, back=cape("dusk", 7, 8, 7, 10)), watch)
 
     # --- heroes ---
     def orbs(f, dx, dy, p):
