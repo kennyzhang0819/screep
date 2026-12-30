@@ -468,7 +468,7 @@ impl RustClash {
                         firing: u.firing,
                         aims: u.target >= 0,
                         cd: u.cd,
-                        rate: if s.stats(d, i).rate <= 0.5 { s.rate_of(i, s.stats(d, i)) } else { 0.0 }, // only slow guns show how they reload
+                        rate: if s.stats(d, i).rate <= 1.0 { s.rate_of(i, s.stats(d, i)) } else { 0.0 }, // only slow guns and heavy weapons that are lifted show how far they are
                         lay_cd: u.lay_cd,
                         dash: u.dash,
                         veil: u.veil,
