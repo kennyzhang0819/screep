@@ -302,63 +302,49 @@ def boar_rider():
 
 
 def war_drum():
-    """A drum taken from somebody's hall, on a cart; its drummer rides with it."""
+    """The fattest of them, with a drum of somebody's hall slung before him; he leans back against its weight."""
     c = Zed()
-    wheel(c, 14, 38, 7, 1); wheel(c, 47, 38, 7, 1)
-    c.slab(O, [(0, 31), (56, 31), (58, 36), (2, 36)], WOOD_, 2, None)
-    for x in (12, 26, 41):
-        c.stroke(O, [(x, 31), (x, 36)], WOOD_, 0)
-    c.slab(O, [(0, 30), (56, 30), (57, 32), (0, 32)], WOOD_, 4)
-    c.spine(O, [(56, 34), (62, 33), (67, 28)], 5, 1, BONE, 3, 5)  # a tusk for a prow
-    c.slab(O, [(53, 30), (59, 31), (59, 37), (53, 37)], IRON, 3); c.dots(IRON, 5, (55, 32), (57, 35))
-    # the drum: staves, two irons, a skin laced over its rim
-    x = Place((40, 30))
-    c.turned(x, [(-19, 13), (-12, 15), (-5, 14), (0, 11)], WOOD_, (), (1, 2, 2, 3, 4, 4, 3, 2))
-    for u in (-10, -5, .6, 6, 11):
-        c.stroke(x, [(u, -18), (u * 1.1, -11), (u * 1.04, -5), (u * .8, -1)], WOOD_, 1)
-    c.turned(x, [(-5.4, 14.4), (-2.6, 12.8)], IRON, (), (1, 2, 3, 3, 4, 5, 3, 2))
-    for u in (-10, -3, 4, 10):
-        c.dots(IRON, 5, x((u, -4))); c.dots(IRON, 0, x((u + 1, -3)))
-    for q in fill([x(p) for p in ((-3, -13), (2, -13.6), (7, -11), (5, -7), (0, -6.6), (-4, -9))]):  # painted: a red fist mark
-        if c.px[q][1] > 1 and core.rnd(q[0], q[1], 8) > .12:
+    c.stamp(patch(" 1222 ", " 1223 ", "BBCCD ", "BCCDDE", "BBCDDDE", ramps=(SKIN, HIDE)), (17, 36))  # far foot
+    c.stamp(patch(" 122333 ", " 122333 ", "  12233 ", " BCCDD  ", "BCCDDEE ", "BCCDDDEE", "BBCCDDDDE", ramps=(SKIN, HIDE)), (4, 34))
+    # the near side of him: shoulders, a back like a sack, the belly under the drum
+    c.flesh(O, [([(4, 34), (1, 28), (2, 21), (6, 16), (13, 15), (19, 18), (22, 26), (21, 34), (13, 37)], SKIN, 9, 0)], seed=12, size=2, grain=.3, base=2.7)
+    c.crack(O, (3, 27), (6, 29)); c.crack(O, (3, 31), (7, 33))
+    c.stamp(patch("  HHIJJJKKJJIH ", " NOOPOPPOPQPO  ", "NOPOPPOPQOPQPO ", " NOP OPPO PQO  ", " N  O NO  P    ", ramps=(SKIN, HAIR, HIDE, FUR)), (4, 33))
+    # the drum: staves, an iron, a skin laced over its rim
+    x = Place((29, 37), -8)
+    c.turned(x, [(-15, 9.4), (-9, 10.8), (-4, 10), (0, 8)], WOOD_, (), (1, 2, 3, 4, 4, 3, 2))
+    for u in (-6.4, -2, 2.6, 6.8):
+        c.stroke(x, [(u, -13), (u * 1.12, -7), (u * .9, -1)], WOOD_, 1)
+    c.turned(x, [(-4, 10.4), (-2, 9.4)], IRON, (), (1, 3, 3, 4, 5, 3, 2))
+    for u in (-6, 0, 6):
+        c.dots(IRON, 5, x((u, -3)))
+    for q in fill([x(p) for p in ((-3, -11), (1.6, -11.4), (5, -9), (3, -6), (-2, -6))]):
+        if c.px[q][1] > 1:
             c.px[q] = (PAINT, c.px[q][1])
-    for u in (-12, -7, -2, 3, 8):
-        c.stroke(x, [(u, -17), (u + 2, -6), (u + 4.4, -17)], DRUM, 3)
-    c.turned(x, [(-22, 14), (-18, 14.6)], DRUM, (), (1, 2, 2, 3, 3, 4, 3, 2))
-    for i, u in enumerate((-13, -8, -3, 2, 7, 11)):
-        c.slab(x, [(u - 1, -18.4), (u + 3.4, -18.4), (u + 2, -15.4 - i % 2)], DRUM, 2 + (i > 1), None, 2)
-    c.lay({q: (DRUM, 3 if q[0] < 34 or q[1] > 8.4 else 5 if (q[0] - 45) ** 2 / 20 + (q[1] - 7) ** 2 < 1.4 else 4) for q in fill(smooth([x(p) for p in ((-14, -22), (-8, -25), (0, -26), (8, -25), (14, -22), (8, -19.6), (0, -19), (-8, -19.6))], 5))}, 9)
-    wheel(c, 12, 38, 8, 0); wheel(c, 44, 38, 8, 0)
-    # the drummer
-    d = Zed()
-    d.stamp(patch("1223 ", "  233", "   33", ramps=(SKIN,)), (17, 14))
-    club(d, (21, 17), (31, 4))
-    d.stamp(patch(" 2233 233 ", " 1223 1233", " BCD  BCD ", "BCCDDBCCDD", ramps=(SKIN, HIDE)), (5, 26))
-    d.stamp(patch(
-        "  2334444  ",
-        " 22333444E ",
-        " 122333DE45",
-        " 1223CD3444",
-        " 122CD33444",
-        "  1CD23344 ",
-        "  HIIJIJJK ",
-        " NOPOPPOPQ ",
-        " NOPNPOPNP ",
-        "  N O N P  ", ramps=(SKIN, HIDE, HIDE, FUR)), (4, 16))
-    d.stamp(face("  HI JJ KJ     ", "   HIJJKJJKJ   ", "    HIIJJJK    "), (6, 7))
-    d.stamp(patch(" 344", "2334", "1223", ramps=(SKIN,)), (19, 17))
-    club(d, (3, 5), (10, -7))
-    d.stamp(patch(
-        "344   ",
-        "2334  ",
-        "1223  ",
-        " DEE  ",
-        " CDE  ",
-        " 2233 ",
-        " 12233",
-        "  12233 ",
-        "   12333", ramps=(SKIN, FUR)), (0, 4))
-    c.stamp(d, (0, 0))
+    c.turned(x, [(-17.6, 10), (-14.6, 10.4)], DRUM, (), (1, 2, 3, 3, 4, 3, 2))
+    for i, u in enumerate((-9.4, -5, -.6, 3.8, 7.4)):
+        c.slab(x, [(u - .6, -15), (u + 3, -15), (u + 1.2, -11.6 - i % 2)], DRUM, 2 + (i > 1), None, 2)
+    c.slab(x, [(-10, -17.6), (-6, -19.8), (0, -20.6), (6, -19.8), (10, -17.6), (6, -15.8), (0, -15.2), (-6, -15.8)], DRUM, 4)
+    c.dots(DRUM, 5, x((2, -18)), x((3, -18)), x((4, -18)), x((3, -17)))
+    # the sling, from the far shoulder round to the drum
+    c.slab(O, [(5, 17), (8, 15), (22, 30), (20, 33)], HIDE, 3)
+    for u, v in ((10, 20), (15, 25)):
+        c.dots(IRON, 5, (u, v))
+    c.stamp(face("  HI JJ KJ     ", "   HIJJKJJKJ   ", "    HIIJJJK    "), (8, 8))
+    c.stamp(patch(" 344", "2334", "1233", ramps=(SKIN,)), (20, 17))
+    club(c, (23, 17), (31, 10))
+    club(c, (3, 5), (10, -5))
+    c.stamp(patch(
+        "3444  ",
+        "23344 ",
+        "12233 ",
+        " DEEF ",
+        " CDDE ",
+        " 22334",
+        " 122334 ",
+        "  122334",
+        "  1122333",
+        "    12233", ramps=(SKIN, FUR)), (0, 6))
     return c
 
 
@@ -367,24 +353,6 @@ def club(c, a, b):
     c.spine(O, [a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), b], 2.2, 2.2, BONE, 3, 4)
     x, y = b
     c.stamp(patch(" DDE ", "CDDEE", "CCDDE", "BCCDD", " BCC ", ramps=(SKIN, HIDE)), (x - 2, y - 2))
-
-
-def wheel(c, x, y, r, far):
-    """Planks held by two irons, with a rim beaten round them."""
-    out = Zed()
-    for v in range(-r, r + 1):
-        for u in range(-r, r + 1):
-            d = math.hypot(u, v)
-            if d <= r + .3:
-                if d > r - 1.6:
-                    out.px[x + u, y + v] = (IRON, 4 if v < -r * .5 else 3 if v < r * .4 else 2)
-                elif d > r - 2.7:
-                    out.px[x + u, y + v] = (WOOD_, 0)
-                else:
-                    out.px[x + u, y + v] = (WOOD_, 1 if (u + 40) % 4 == 0 else 4 if v < -1 else 3)
-    out.slab(O, [(x - r + 3, y - 1), (x + r - 3, y - 1), (x + r - 3, y + 1), (x - r + 3, y + 1)], IRON, 3, None, 1)
-    out.slab(O, [(x - 2, y - 2), (x + 2, y - 2), (x + 2, y + 2), (x - 2, y + 2)], IRON, 4)
-    c.stamp(out.dimmer().dimmer() if far else out)
 
 
 # --- the Warlord. The ground is row 100 ----------------------------------------------------------------
